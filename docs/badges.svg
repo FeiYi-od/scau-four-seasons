@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="566" height="24" viewBox="0 0 566 24" role="img">
 <title>Blender 5.2 LTS · Python 3.13 · GPLv3 · MIT · CC BY 4.0</title>
-<g font-family="Verdana,Arial,sans-serif" font-size="11.5" fill="#fff" text-anchor="middle">
+<g font-family="system-ui,sans-serif" font-size="11.5" fill="#fff" text-anchor="middle">
   <g transform="translate(0,0)">
     <path fill="#2a3c40" d="M3 0 H59V24H3Q0 24 0 21V3Q0 0 3 0Z"/>
     <path fill="#b5491f" d="M59 0 H112Q115 0 115 3V21Q115 24 112 24H59Z"/>
@@ -13,17 +13,17 @@
   </g>
   <g transform="translate(226,0)">
     <path fill="#2a3c40" d="M3 0 H59V24H3Q0 24 0 21V3Q0 0 3 0Z"/>
-    <path fill="#176758" d="M59 0 H108Q111 0 111 3V21Q111 24 108 24H59Z"/>
+    <path fill="#047246" d="M59 0 H108Q111 0 111 3V21Q111 24 108 24H59Z"/>
     <text x="29.5" y="16.2">Scripts</text><text font-weight="600" x="85.0" y="16.2">GPLv3</text>
   </g>
   <g transform="translate(346,0)">
     <path fill="#2a3c40" d="M3 0 H46V24H3Q0 24 0 21V3Q0 0 3 0Z"/>
-    <path fill="#176758" d="M46 0 H79Q82 0 82 3V21Q82 24 79 24H46Z"/>
+    <path fill="#047246" d="M46 0 H79Q82 0 82 3V21Q82 24 79 24H46Z"/>
     <text x="23.0" y="16.2">Tools</text><text font-weight="600" x="64.0" y="16.2">MIT</text>
   </g>
   <g transform="translate(437,0)">
     <path fill="#2a3c40" d="M3 0 H52V24H3Q0 24 0 21V3Q0 0 3 0Z"/>
-    <path fill="#176758" d="M52 0 H126Q129 0 129 3V21Q129 24 126 24H52Z"/>
+    <path fill="#047246" d="M52 0 H126Q129 0 129 3V21Q129 24 126 24H52Z"/>
     <text x="26.0" y="16.2">Prompt</text><text font-weight="600" x="90.5" y="16.2">CC BY 4.0</text>
   </g>
 </g>
