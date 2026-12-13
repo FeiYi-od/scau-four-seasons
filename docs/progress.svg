@@ -1,0 +1,32 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="206" viewBox="0 0 900 206" role="img" aria-labelledby="title desc">
+<title id="title">普通楼体基础资料进度</title>
+<desc id="desc">553 条记录全部有轮廓，318 条有名称或用途，13 条有楼层资料。用于估算资料完整度。</desc>
+<style>
+ text {font: 500 25px "PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif; fill:#183c3b}
+ .num {font: 500 23px ui-monospace,Consolas,monospace}
+ .pct {font: 650 25px ui-monospace,Consolas,monospace}
+ .rail {fill:#dee6e3}
+ @media (prefers-color-scheme:dark){text{fill:#e4eeeb}.rail{fill:#324542} .base{fill:#45cfa8} .open{fill:#ff9a6a}}
+</style>
+<g transform="translate(0 37)">
+  <text x="4" y="8">轮廓已定位</text>
+  <rect class="rail" x="192" y="-8" width="402" height="16" rx="5"/>
+  <rect class="base" x="192" y="-8" width="402.00" height="16" rx="4" fill="#128570"/>
+  <text class="num" x="764" y="8" text-anchor="end">553 / 553</text>
+  <text class="pct" x="896" y="8" text-anchor="end">100.0%</text>
+ </g>
+<g transform="translate(0 103)">
+  <text x="4" y="8">有名称或用途</text>
+  <rect class="rail" x="192" y="-8" width="402" height="16" rx="5"/>
+  <rect class="base" x="192" y="-8" width="231.17" height="16" rx="4" fill="#128570"/>
+  <text class="num" x="764" y="8" text-anchor="end">318 / 553</text>
+  <text class="pct" x="896" y="8" text-anchor="end">57.5%</text>
+ </g>
+<g transform="translate(0 169)">
+  <text x="4" y="8">楼层有资料</text>
+  <rect class="rail" x="192" y="-8" width="402" height="16" rx="5"/>
+  <rect class="open" x="192" y="-8" width="9.45" height="16" rx="4" fill="#dc6436"/>
+  <text class="num" x="764" y="8" text-anchor="end">13 / 553</text>
+  <text class="pct" x="896" y="8" text-anchor="end">2.4%</text>
+ </g>
+</svg>
