@@ -1,0 +1,142 @@
+{
+  "id": "qilin_north",
+  "name": "启林北",
+  "owner": "qilin_north",
+  "stage": "building",
+  "focus": "稻香园前廊、57栋临街阳台、54栋社区办公室",
+  "sites": [
+    {
+      "id": "qilin-north-dining",
+      "name": "稻香园前廊",
+      "xy": [
+        1224.2,
+        663.12
+      ],
+      "ids": [
+        "4540665445"
+      ],
+      "pad": "4540665445",
+      "baseLevels": [
+        -1.73,
+        -10.708204727172852
+      ],
+      "levelObject": "启林北 ∙ 稻香园 ∙ 前廊题字和露台",
+      "view": [
+        1218.73,
+        627.5,
+        1215.3,
+        641.1
+      ],
+      "frontView": [
+        1215.0,
+        635.5,
+        1214.4,
+        641.0
+      ],
+      "done": [
+        "校方照片可辨前檐下双车、绿顶柜和折板棚，已核两版前廊地面均高出基面0.432米。"
+      ],
+      "todo": [
+        "补廊下柜车、折板棚，复核既有柱列、桌椅与车位。"
+      ],
+      "estimate": [
+        "移动设备按校方照片里同一时刻的排列估算，入口方向沿用原工程。"
+      ],
+      "links": [
+        "geo/research/north.png",
+        "pocket3/route/08.tsv",
+        "https://www.openstreetmap.org/node/4540665445",
+        "https://www.thepaper.cn/newsDetail_forward_19891968",
+        "https://imagepphcloud.thepaper.cn/pph/image/215/896/260.jpg"
+      ]
+    },
+    {
+      "id": "qilin-north-57",
+      "name": "启林北57栋北侧",
+      "xy": [
+        1210.938,
+        566.874
+      ],
+      "ids": [
+        "969710180"
+      ],
+      "pad": "969710180",
+      "view": [
+        1192.5,
+        592.73,
+        1198.6,
+        574.3
+      ],
+      "frontView": [
+        1187.0,
+        580.2,
+        1193.4,
+        574.3
+      ],
+      "done": [
+        "校方图和地图交叉定位楼号，核对两版旧阳台、门阶和启林北宿舍实拍。"
+      ],
+      "todo": [
+        "按已有开间补连续灰白分隔柱、栏杆、外机与架空层柱脚。"
+      ],
+      "estimate": [
+        "宿舍照片未标具体楼号，采用片区阳台样式。朝向、外机分布和柱距适配现有北面模型。"
+      ],
+      "links": [
+        "geo/research/north.png",
+        "https://www.openstreetmap.org/way/969710180",
+        "https://news.sina.cn/gn/2020-11-10/detail-iiznezxs0996485.d.html",
+        "r41/refs/triangle/plan2.pdf#page=74"
+      ]
+    },
+    {
+      "id": "qilin-north-54",
+      "name": "启林北54栋社区办公室",
+      "xy": [
+        1122.682,
+        544.433
+      ],
+      "ids": [
+        "969710181"
+      ],
+      "pad": "969710181",
+      "view": [
+        1142.75,
+        528.87,
+        1143.2,
+        536.6
+      ],
+      "done": [
+        "校方确认54栋一层社区办公室和落地窗。已核南侧原门外13级台阶与东段边坡。"
+      ],
+      "todo": [
+        "按启林北社区实拍做门窗、红色斜檐、金黄色包柱和白色格栅，测试两版高差。"
+      ],
+      "estimate": [
+        "校方配图标注启林北社区服务中心，未单独标楼号。饰面参考同区照片，办公室具体所在一侧与开间待核。"
+      ],
+      "links": [
+        "geo/research/north.png",
+        "https://www.openstreetmap.org/way/969710181",
+        "https://rw.scau.edu.cn/2026/0109/c17195a426622/page.htm",
+        "https://m.thepaper.cn/newsDetail_forward_32047246",
+        "https://imgpai.thepaper.cn/pphimage/20251126/73061925-9c8a-4c4e-9606-40a3fc3e1db7.jpg"
+      ]
+    }
+  ],
+  "gaps": [
+    "训练馆已核对五边形外廓及冠名，缺可确认入口朝向的实拍，暂保留原模型。",
+    "57栋实际层数与后侧开口待核。",
+    "未改取车点、车位、道路和宿舍楼层。"
+  ],
+  "seat": "qilin_north",
+  "paused": true,
+  "asOf": "2026-12-16",
+  "snapshot": "已定位",
+  "integration": "未发布到整校或网页",
+  "nextCheck": "先核稻香园节点地坪，沿 57 栋至 54 栋复查楼距和门阶。",
+  "openIssue": "已定位三个参考点。廊下设施、宿舍阳台和社区底层仍待补。",
+  "footprints": 89,
+  "estimatedFloors": 89,
+  "districtSurveyComplete": false
+}

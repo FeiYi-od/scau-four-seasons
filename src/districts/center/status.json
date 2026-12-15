@@ -1,0 +1,21 @@
+{
+  "id": "center",
+  "name": "中心区",
+  "stage": "unstarted",
+  "focus": "行政楼与图书馆、宁荫湖",
+  "sites": [],
+  "gaps": [
+    "轴线与总馆有近景。西北侧院落、背窗与湖岸转角缺双向核对。"
+  ],
+  "owner": "root",
+  "seat": "center",
+  "paused": true,
+  "asOf": "2026-12-16",
+  "snapshot": "本轮未开工",
+  "integration": "未发布到整校或网页",
+  "nextCheck": "从图书馆南入口绕到背面，核楼高、台阶和湖岸。",
+  "openIssue": "轴线与总馆有近景。西北侧院落、背窗与湖岸转角缺双向核对。",
+  "footprints": 30,
+  "estimatedFloors": 23,
+  "districtSurveyComplete": false
+}

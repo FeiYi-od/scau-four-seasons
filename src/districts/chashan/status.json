@@ -1,0 +1,90 @@
+{
+  "id": "chashan",
+  "name": "茶山",
+  "owner": "chashan",
+  "stage": "built",
+  "focus": "茶山广场南侧教工住宅的北立面、西端墙和退台转角",
+  "sites": [
+    {
+      "id": "chashan-north",
+      "name": "茶山教工住宅 · 牌坊对景",
+      "xy": [
+        -145.881,
+        -649.602
+      ],
+      "ids": [
+        "8c70f840-59f0-46bb-a9aa-939b605e7554"
+      ],
+      "view": [
+        -179.48,
+        -634.0,
+        -170.7,
+        -639.3
+      ],
+      "done": [
+        "比对校图、住宅地块、实拍和两版网格，定位牌坊对景的两段北墙",
+        "已补灰粉封窗、分扇玻璃、斜雨篷和外机托架，保留原有敞开阳台与门口",
+        "已补首层 14 扇窗、西端及退台 28 扇窗的实体窗楣、窗台和收边",
+        "核对旧地坪 3.354 米和地形版拟合地坪 6.319 米，分区模型按同一建筑编号挂接",
+        "检查两版局部叠合及道路净距，复查未见共面重叠"
+      ],
+      "todo": [
+        "核对总装后的骑行视角、树冠与地形遮挡"
+      ],
+      "estimate": [
+        "原型北墙沿用七层网格。按照片估算窗扇分格、雨篷出挑、外机数量与色彩，首层和西端窗套随既有开口补齐。"
+      ],
+      "links": [
+        "geo/research/tea.png",
+        "https://commons.wikimedia.org/wiki/File:华南农业大学_南校门牌楼北面_-_panoramio.jpg",
+        "https://www.openstreetmap.org/way/400487950",
+        "https://doi.org/10.5281/zenodo.8174931",
+        "terrain74/blocks.json",
+        "terrain74/final744/newcampus/terrain74/model/pads.csv"
+      ],
+      "views": [
+        {
+          "where": "西侧住宅路近看转角，视线上抬约 17°",
+          "view": [
+            -179.48,
+            -634.0,
+            -170.7,
+            -639.3
+          ]
+        },
+        {
+          "where": "广场东支路向西南从树间观察封窗，视线上抬约 18°",
+          "view": [
+            -114.974,
+            -619.643,
+            -132.0,
+            -645.25
+          ]
+        }
+      ],
+      "geometry": {
+        "triangles": 37300,
+        "groups": 50,
+        "enclosed_balconies": 30,
+        "awnings": 75,
+        "condensers": 31,
+        "window_surrounds": 42
+      }
+    }
+  ],
+  "gaps": [
+    "茶山片区既有的 43 个住宅网格与校报所记 19 栋高层住宅无法逐幢对应，未标具体门牌",
+    "加梯位置、商铺开间与出入口无可靠逐栋定位，暂不建模",
+    "照片拍于 2011 年，现状和朝南一侧仍需近年实拍核对"
+  ],
+  "seat": "chashan",
+  "paused": true,
+  "asOf": "2026-12-16",
+  "snapshot": "局部试装",
+  "integration": "未发布到整校或网页",
+  "nextCheck": "先按门洞和楼梯单元归并底图，再用近期实拍核对另一侧。",
+  "openIssue": "北墙依据含 2011 年照片。43 个住宅轮廓无法直接对应资料中的 19 栋，门牌、加梯和南侧未核。",
+  "footprints": 43,
+  "estimatedFloors": 43,
+  "districtSurveyComplete": false
+}

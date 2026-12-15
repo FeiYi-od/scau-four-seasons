@@ -1,0 +1,161 @@
+{
+  "id": "songshan",
+  "name": "嵩山",
+  "owner": "songshan",
+  "stage": "building",
+  "focus": "三角市 53 号楼南面铺廊、绿榕园西北门庭与嵩山住宅区沿路近景",
+  "sites": [
+    {
+      "id": "songshan-market",
+      "name": "三角市 · 53 号楼南面铺廊",
+      "xy": [
+        -321.69,
+        -82.423
+      ],
+      "ids": [
+        "205503559"
+      ],
+      "view": [
+        -322.0,
+        -96.0,
+        -321.69,
+        -82.423
+      ],
+      "done": [
+        "实拍核对咖啡、超市与面包档在弧口，南面再接红档、茶饮、窄餐档和眼镜店",
+        "核对网页面包档终点和 R74.4 旧楼南檐，两者平面有偏移",
+        "按现场顺序搭出红档餐牌、取餐口和益禾堂长柜、侧门、茶桶、弧鳞砖及挑檐"
+      ],
+      "todo": [
+        "完成右侧窄餐档和眼镜陈列，查弧角交接、净空和两版基座"
+      ],
+      "estimate": [
+        "单店开间、门槛高度和柜台进深按单店实拍量图与原楼协调，窄档不写店名与品类"
+      ],
+      "links": [
+        "https://www.bilibili.com/video/BV1XMF2zYEAw/?t=239",
+        "https://poi-pic-gz.cdn.bcebos.com/pic_23b3dac0aaa24a4b40c2f3bf5b02226a.jpeg",
+        "https://www.openstreetmap.org/way/205503559",
+        "day60/evidence63/moreangles/sources.md",
+        "day60/tea63/A03实景核对与接入.md",
+        "pocket3/sync/selected.json"
+      ],
+      "fallbackBlendShift": [
+        3.65,
+        -6.98,
+        0.0
+      ],
+      "blendShift": [
+        0,
+        0,
+        0
+      ],
+      "pads": [
+        12.199877738952637,
+        6.5
+      ]
+    },
+    {
+      "id": "songshan-market-upper",
+      "name": "三角市 · 南翼窗带与东端收口",
+      "xy": [
+        -307.4,
+        -79.46
+      ],
+      "ids": [
+        "205503559"
+      ],
+      "view": [
+        -314.0,
+        -101.0,
+        -307.4,
+        -79.46
+      ],
+      "blendShift": [
+        0,
+        0,
+        0
+      ],
+      "webOnly": true,
+      "pads": [
+        12.199877738952637,
+        6.5
+      ],
+      "done": [
+        "确认旧楼仅保留 Y≥−79.40 的截断面，核对航拍窗带、东端墙和沿街透视"
+      ],
+      "todo": [
+        "补齐被裁掉的实拍可见窗带，核对与弧窗的接缝"
+      ],
+      "estimate": [
+        "上层沿用旧楼标高，不另加整楼或楼层。只供已裁剪的场景使用。"
+      ],
+      "links": [
+        "https://imagepphcloud.thepaper.cn/pph/image/156/13/264.jpg",
+        "https://www.bilibili.com/video/BV1XMF2zYEAw/?t=240",
+        "pocket3/sync/pack.py",
+        "r41/triangle.py"
+      ]
+    },
+    {
+      "id": "songshan-green",
+      "name": "绿榕园 · 西北门庭",
+      "xy": [
+        -371.314,
+        -102.936
+      ],
+      "ids": [
+        "317102400"
+      ],
+      "view": [
+        -381.1,
+        -93.15,
+        -371.314,
+        -102.936
+      ],
+      "done": [
+        "对照同框实拍确认奇康入口和金字门廊，取现有西北门轴线，保留原台阶及侧坡"
+      ],
+      "todo": [
+        "补齐实拍可见的木槽和门前细部，检查两版场坪"
+      ],
+      "estimate": [
+        "花槽规格、叶片色形和数量按实拍近似，位置适应现存场坪"
+      ],
+      "links": [
+        "https://www.bilibili.com/video/BV18EcFzPEE3/?t=836",
+        "https://www.openstreetmap.org/way/317102400",
+        "day60/green63/交接.md",
+        "r41/green.py"
+      ],
+      "fallbackBlendShift": [
+        0,
+        0,
+        -0.0515
+      ],
+      "blendShift": [
+        0,
+        0,
+        0
+      ],
+      "pads": [
+        7.308887481689453,
+        4.2
+      ]
+    }
+  ],
+  "gaps": [
+    "旧工程 B56 · 三角市菜档 应在新副本内隐藏，网页不含该集合",
+    "嵩山住宅区逐栋用途、门牌和实拍方向待查"
+  ],
+  "seat": "songshan",
+  "paused": true,
+  "asOf": "2026-12-16",
+  "snapshot": "未装配草稿",
+  "integration": "未发布到整校或网页",
+  "nextCheck": "先统一商铺位置及地坪，核清在用集合，再查上下层接缝。",
+  "openIssue": "R74.4 留有旧菜档集合。网页南翼截面与旧楼相差约七米，二三层窗带缺口与入口花槽未完成。",
+  "footprints": 81,
+  "estimatedFloors": 78,
+  "districtSurveyComplete": false
+}

@@ -1,0 +1,21 @@
+{
+  "id": "qilin_south",
+  "name": "启林南",
+  "stage": "unstarted",
+  "focus": "教五、连廊、荷园、启林南运动场",
+  "sites": [],
+  "gaps": [
+    "其余楼翼层数、桥层与坡道待核，A702 只代表一间教室。"
+  ],
+  "owner": "root",
+  "seat": "qilin_south",
+  "paused": true,
+  "asOf": "2026-12-16",
+  "snapshot": "本轮未开工",
+  "integration": "未发布到整校或网页",
+  "nextCheck": "沿教五正门至北院核桥底、柱网和通往荷园的地面连续性。",
+  "openIssue": "其余楼翼层数、桥层与坡道待核，A702 只代表一间教室。",
+  "footprints": 16,
+  "estimatedFloors": 15,
+  "districtSurveyComplete": false
+}

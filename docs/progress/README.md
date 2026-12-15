@@ -1,6 +1,21 @@
 # 五山校园建模记录
 
-[返回分区进度](../../README.md#建模进度) · 2026 年 12 月 15 日
+[返回分区进度](../../README.md#建模进度) · 2026 年 12 月 16 日
+
+## R76 分区试装
+
+[分区责任、已做和缺口](districts/README.md) · [本轮代码及核查说明](../../src/districts/README.md)
+
+按原有四项标准，燕山和茶山各新增独立建模与近景实渲两项，合计从 26/40 到 30/40。两个区域的逐栋核对仍为零。华山已有近景记录，本轮不重复加分。
+
+下图采用 R74.4 整校底本，在 Blender 5.2.2 中用 Cycles 渲染。两列为同机位的旧版和内存试装，曝光与测试输出尺寸有调整。工作已暂停，画面中的改动尚未合入正式整校文件或网页。
+
+| 地点 | 原版 | 本轮试装 |
+|---|---|---|
+| [燕山六一运动场](../../src/districts/yanshan/evidence.md) | ![原先东侧只有草坡](districts/yanshan-liuyi-before.png) | ![试装东看台和显示屏](districts/yanshan-liuyi-after.png) |
+| [茶山教工住宅](../../src/districts/chashan/evidence.md) | ![原先采用通用阳台](districts/chashan-north-before.png) | ![试装转角封窗和遮雨篷](districts/chashan-north-after.png) |
+
+看台方位有校图和总平面支持，级数仍为估计。住宅参考含旧照，待查现状。[华山沿路四站](../../src/districts/huashan/evidence.md)有局部模型，泳场南墙被旧坡面遮住，教一的走查视线受树干影响。
 
 ## 启林南的两项外景记录
 

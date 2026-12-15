@@ -1,0 +1,21 @@
+{
+  "id": "south",
+  "name": "南区",
+  "stage": "unstarted",
+  "focus": "西南门、老宿舍、教六、综合体育馆",
+  "sites": [],
+  "gaps": [
+    "缺背窗露台、体育馆人行近景及校门到旧居的连续核对。"
+  ],
+  "owner": "root",
+  "seat": "south",
+  "paused": true,
+  "asOf": "2026-12-16",
+  "snapshot": "本轮未开工",
+  "integration": "未发布到整校或网页",
+  "nextCheck": "按西南门至教六、体育馆的顺序查入口台地和坡脚。",
+  "openIssue": "缺背窗露台、体育馆人行近景及校门到旧居的连续核对。",
+  "footprints": 42,
+  "estimatedFloors": 34,
+  "districtSurveyComplete": false
+}

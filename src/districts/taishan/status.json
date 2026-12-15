@@ -1,0 +1,21 @@
+{
+  "id": "taishan",
+  "name": "泰山",
+  "owner": "taishan",
+  "stage": "checking",
+  "focus": "教四两翼、东实与泰山生活区沿路立面",
+  "sites": [],
+  "gaps": [
+    "教四两翼开间、东实主梯与宿舍坡道仍缺成组实证。"
+  ],
+  "seat": "taishan",
+  "paused": true,
+  "asOf": "2026-12-16",
+  "snapshot": "核对起步",
+  "integration": "未发布到整校或网页",
+  "nextCheck": "先核对东实到教四平台与路口，沿线检查窗列。",
+  "openIssue": "教四两翼开间、东实主梯与宿舍坡道仍缺成组实证。",
+  "footprints": 32,
+  "estimatedFloors": 29,
+  "districtSurveyComplete": false
+}

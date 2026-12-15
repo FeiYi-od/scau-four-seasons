@@ -1,0 +1,21 @@
+{
+  "id": "history",
+  "name": "历史建筑区",
+  "stage": "unstarted",
+  "focus": "教三、竹铭草海、钟亭、五号楼、红满堂",
+  "sites": [],
+  "gaps": [
+    "教三草坪围界与树位、五号楼背墙、博物馆侧面仍待核。"
+  ],
+  "owner": "root",
+  "seat": "history",
+  "paused": true,
+  "asOf": "2026-12-16",
+  "snapshot": "本轮未开工",
+  "integration": "未发布到整校或网页",
+  "nextCheck": "先核教三门口到草坪步行线，再沿历史建筑核两侧立面。",
+  "openIssue": "教三草坪围界与树位、五号楼背墙、博物馆侧面仍待核。",
+  "footprints": 29,
+  "estimatedFloors": 21,
+  "districtSurveyComplete": false
+}
