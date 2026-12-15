@@ -1,0 +1,92 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#172523">
+<title>五山来信 · 华南农业大学四季漫游 · 小蓝骑行版</title>
+<style>/*CSS*/</style></head>
+<body>
+<div id="scene">
+
+ <canvas id="world" aria-label="华南农业大学五山校区三维模型，拖动旋转，滚动缩放，右键拖动平移"></canvas>
+ <div class="wash"></div>
+ <div id="pins"></div>
+</div>
+<header>
+ <button id="logo" title="回到行政楼" aria-label="五山来信，回到行政楼">
+  <svg viewBox="0 0 66 48" fill="none" stroke-width="1.5" stroke="currentColor" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">
+   <path d="M1 43h64M6 39V24m54 15V24M3 22q8 1 13-5h5m24 0h5q5 6 13 5l-3 3H6zM20 21V12m26 9v-9M15 9q7 1 12-6h12q5 7 12 6l-3 3H18zM25 17h16m-20 9v16m24-16v16M11 29h5v6h-5zm39 0h5v6h-5zM26 42V30h14v12m-7-12v12M3 39h17m26 0h17"/>
+  </svg>
+  <span>五山来信<small>华南农业大学</small></span>
+ </button>
+ <nav aria-label="浏览模式" id="modes"><button id="photos" aria-pressed="true"><i data-i="overview"></i>全校鸟瞰</button><button id="map" aria-pressed="false"><i data-i="cube"></i>景点漫游</button></nav>
+ <div class="tools">
+ <button id="grid" aria-label="景点目录" title="景点目录"><i data-i="grid"></i><span>目录</span></button>
+ <button id="sound" aria-pressed="false" title="播放音乐" aria-label="播放音乐"><i data-i="quiet"></i></button>
+ <button id="fullscreen" title="全屏" aria-label="全屏"><i data-i="screen"></i></button>
+ </div>
+</header>
+<div id="season" aria-label="切换季节"><button>春</button><button>夏</button><button>秋</button><button>冬</button></div>
+<div id="deck" class="onlyMap">
+ <nav id="rigs" aria-label="漫游镜头">
+  <button id="orbit" title="环绕景点 (1)" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M18 6C12 3 2 6 2 12s10 9 17 5c4-2 4-6 1-8M15 7l4-.5-.6-4"/></svg>环绕</button>
+  <button id="walk" title="在当前景点步行 (2)" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m5 13 2-4 5-2 4 5 4 1m-8-6-2 7 5 3 1 5m-6-8-2 5-4 2"/></svg>步行</button>
+  <button id="fly" title="从当前位置自由飞行 (3)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m2 11 19-8-7 19-3-9-9-2Zm9 2L21 3"/></svg>飞行</button>
+  <button id="ride" title="骑小蓝，或在骑行时切换起点 (4)" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="5.3" cy="16.5" r="3.6"/><circle cx="18.7" cy="16.5" r="3.6"/><path d="M3 10h6l2 6.5h2L17 8h-3m-3 8.5H5.5L8 10m11 6.5L16 5h-3"/></svg>骑小蓝</button>
+ </nav>
+ <button id="daylight" title="调整广州日照时间" aria-label="调整广州日照时间" aria-expanded="false" aria-controls="solar"><i data-i="sun"></i><span id="readout">15:40</span></button>
+ <div id="solar" hidden>
+ <label for="hour">五山日照 <output id="altitude"></output></label>
+ <input type="range" min="450" max="1020" value="940" step="5" id="hour">
+ <div><button data-time="480">晨光</button><button data-time="745">正午</button><button data-time="940">午后</button><button data-time="1010">斜阳</button></div>
+ </div>
+</div>
+<!--RIDING-->
+<main>
+ <section id="caption" aria-live="polite">
+  <div id="kicker"><span id="flower"></span><span id="mood"></span><b></b><span id="area"></span></div>
+  <h1 id="title"></h1>
+  <div id="desc"></div>
+  <div id="detailRow" class="onlyMap"><button id="study"><i data-i="center"></i><span>换个视角</span></button></div>
+ </section>
+ <div id="paging">
+   <div id="count"><span id="num">01</span><em>/</em><span id="total">32</span></div>
+   <button id="prev" title="上一站（←）" aria-label="上一站"><i data-i="prev"></i></button>
+   <button id="play" title="自动游览" aria-label="自动游览" aria-pressed="false"><i data-i="play"></i></button>
+   <button id="next" title="下一站（→）" aria-label="下一站"><i data-i="next"></i></button>
+ </div>
+</main>
+
+<aside id="instruments" class="onlyMap">
+ <button id="overview" title="全校鸟瞰" aria-label="全校鸟瞰"><i data-i="overview"></i><span>全校</span></button>
+ <button id="labels" title="地点标记" aria-label="地点标记" aria-pressed="true"><i data-i="pin"></i></button>
+ <button id="center" title="回到当前地点" aria-label="回到当前地点"><i data-i="center"></i></button>
+ <button id="in" title="拉近" aria-label="拉近"><i data-i="plus"></i></button>
+ <button id="out" title="拉远" aria-label="拉远"><i data-i="minus"></i></button>
+</aside>
+<div id="guide" class="onlyMap"><span id="range"></span><span id="hint"></span></div>
+<div id="credits"><button id="about">关于作品</button><span class="onlyMap"> · © OpenStreetMap contributors</span></div>
+<div id="toast" role="status"></div>
+<dialog id="panel">
+ <div id="panelbar"><h2 id="paneltitle">景点目录</h2><button id="close" aria-label="关闭目录"><i data-i="close"></i></button></div>
+ <div id="rides" hidden></div><div id="catalog"></div>
+ <article id="info">
+  <h3>华南农业大学 · 广州五山</h3>
+  <p>从华农牌坊出发，穿过门洞，去找你记忆中的那段路。点左上角的小地图，可以换车漆，也可以把车停到另一座地标前。</p>
+  <h3>骑上小蓝</h3>
+  <p>点左上角小地图或地名选择起点。按 W 或 ↑ 加速，A / D 或 ← / → 转向，空格刹车，S 或 ↓ 刹停后退。R 回到起点，B 响铃。拖动转向，右键拖动暂时环顾。长按画面向前骑，手机也能同时按住方向键和加速键，按住倒车键后退。点一下画面可收起控件。</p>
+  <p>按 4 可从步行处上车。再次点「骑小蓝」切换路线起点。目录上方的十二个地点可切换远近景。旅程使用五山本地坐标，借助网页可通行区域和前后轮高程模拟转向和过坎。地形和路权有简化，请勿作为现场导航。</p>
+  <h3>如何漫游</h3>
+  <p>向右拖或横向滚动向右看。竖向滚动或双指捏合控制距离，右键或 Shift 拖动可平移。数字键 1、2、3 切换环绕、步行和飞行。步行从景点附近的地面出发，飞行保留当前视角。长按画面持续前进，拖动转向，松手停下。WASD 移动，按住 Shift 加速，飞行时用 Q 降低、E 升高，或用双指上下滑动升降。点太阳可调日照时间。点地标或目录跳转，点「全校鸟瞰」返回鸟瞰。环绕显示距目标的距离，飞行显示距地形高度。点画面隐藏界面，再点恢复。环绕时左右方向键换景，步行和飞行时方向键控制朝向，空格自动游览。</p>
+  <p>校区位置采用以东经 113.353°、北纬 23.160° 为原点的局部米制坐标。地形、部分建筑高度、立面与种植点为近似复原，季节为代表性物候，非实测导航数据。</p>
+  <h3>制作与资料</h3>
+  <p>音乐《过湖的风》为本地合成器乐。校名题字权利归原权利人。本作品为独立数字重建实验。</p>
+  <p>地图数据 © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL 1.0<br>建筑补充数据 · Shi 等，East Asian Buildings，CC BY 4.0 / Overture Maps。材质 · Poly Haven，CC0，含 grass_ground、asphalt_02、Chinese Hackberry Bark、Kloofendal 38d、Qwantani Late Afternoon。<br>Produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.</p>
+ </article>
+</dialog>
+<audio id="audio" preload="none" loop></audio>
+<div id="landing"><svg viewBox="0 0 66 48" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><path d="M1 43h64M6 39V24m54 15V24M3 22q8 1 13-5h5m24 0h5q5 6 13 5l-3 3H6zM20 21V12m26 9v-9M15 9q7 1 12-6h12q5 7 12 6l-3 3H18zM25 17h16m-20 9v16m24-16v16M11 29h5v6h-5zm39 0h5v6h-5zM26 42V30h14v12m-7-12v12M3 39h17m26 0h17"/></svg><strong>五山来信</strong><span id="prepare">正在展开三维校园</span></div>
+<style>#see,#overview,#film,#viewer{display:none!important}#landing{position:absolute;z-index:90;inset:0;background:radial-gradient(ellipse at 50% 13%,#426255,#122824);color:#fffbef;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px;text-align:center}
+#landing strong{font:600 34px var(--serif);letter-spacing:.22em;padding-left:.22em}#landing svg{width:77px;color:#e9cda1}#prepare{font-size:14px;letter-spacing:.15em;color:#f4e4bf;max-width:78%}
+#landing::after{content:"";margin-top:8px;height:1px;width:154px;background:linear-gradient(90deg,#eedbb900,#f5e6cc,#eedbb900);animation:stroke 1.25s ease-in-out infinite alternate}@keyframes stroke{to{transform:scaleX(.3);opacity:.25}}
+</style><!--PACK-->
+<script>/*JS*/</script></body></html>

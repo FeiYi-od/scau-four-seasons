@@ -1,0 +1,18 @@
+{
+  "start": "gate",
+  "paints": [
+    {"name":"经典蓝","color":"#037bdf"},
+    {"name":"紫荆粉","color":"#f37caa"},
+    {"name":"风铃黄","color":"#ffbb27"},
+    {"name":"榕叶青","color":"#13b79b"}
+  ],
+  "landmarks": [
+    {"id":"gate",    "name":"华农牌坊",   "station":17, "position":[-134.48,-556.65,6.0], "season":2, "minutes":560, "tilt":-15},
+    {"id":"hall",    "name":"行政楼花径", "station":0,  "position":[-491,-292,0], "season":0, "minutes":930, "tilt":-6},
+    {"id":"no5",     "name":"五号楼",    "station":4,  "position":[-953,-22,90], "season":0, "minutes":955, "tilt":-6},
+    {"id":"library", "name":"图书馆前",  "station":6,  "position":[-490,-51,-5], "season":0, "minutes":555, "tilt":-6},
+    {"id":"red",     "name":"红满堂",    "station":5,  "position":[-683,-163,4], "season":1, "minutes":580, "tilt":-6},
+    {"id":"arena",   "name":"综合体育馆前", "station":12, "position":[97,-467,151], "season":1, "minutes":570, "tilt":-6},
+    {"id":"lake",    "name":"惠泽亭",    "station":30, "position":[-822,-233,0], "season":3, "minutes":555, "tilt":-6}
+  ]
+}

@@ -1,0 +1,25 @@
+<!-- SPDX-License-Identifier: MIT -->
+<section id="ridePanel" aria-label="小蓝骑行" hidden>
+ <div id="trail">
+  <button id="atlas" title="更换起点和车漆" aria-label="地图，选择起点和车漆"><canvas id="rmap" width="300" height="300"></canvas></button>
+  <button id="rideName" title="更换起点和车漆"><span id="rideCaption"></span><i data-i="next"></i></button>
+ </div>
+ <div id="trip">
+  <div><strong id="rate">0</strong><span id="rateUnit">km/h</span></div>
+  <span id="journey"><span id="mileage">0 m</span><small id="compass">北</small></span>
+ </div>
+ <div id="drivePads">
+  <div class="byhand">
+   <button data-key="a" title="左转 (A)" aria-label="左转"><i data-i="prev"></i></button>
+   <button data-key="d" title="右转 (D)" aria-label="右转"><i data-i="next"></i></button>
+  </div>
+  <div class="byfoot">
+   <button id="restart" title="回到骑行起点 (R)" aria-label="回到骑行起点"><svg viewBox="0 0 24 24"><path d="M4 11a8 8 0 1 1 2 6M4 5v6h6"/></svg></button>
+   <button id="ring" title="按铃 (B)" aria-label="按铃"><svg viewBox="0 0 24 24"><path d="M4 16h16l-2-3V9a6 6 0 0 0-12 0v4l-2 3Zm6 3q2 3 4 0M12 2v1"/></svg></button>
+   <button data-key="s" title="按住倒车" aria-label="按住倒车"><svg viewBox="0 0 24 24"><path d="m5 8 7 7 7-7M5 19h14"/></svg><span>倒车</span></button>
+   <button data-key="brake" title="按住刹车 (空格)" aria-label="刹车"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="8"/><path d="M9.5 9v6m5-6v6"/></svg><span>刹车</span></button>
+   <button data-key="w" title="按住加速 (W)" aria-label="按住加速"><svg viewBox="0 0 24 24"><path d="m5 17 7-7 7 7M5 11l7-7 7 7"/></svg><span>加速</span></button>
+  </div>
+ </div>
+ <div id="haltNote">前方受阻　转向或按 S 退车</div>
+</section>
