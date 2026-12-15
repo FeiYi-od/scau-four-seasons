@@ -36,6 +36,6 @@ python3 src/campus/ride69/quality/read_contact.py
 - `road/` 为教二分场的建模代码。需要 R66 分区、车辆、骨架、姿态缓存与材质等原始资产。文件名中的数字保留模块最初的版本号。当前剖面由 `profile67.py` 提供，`profile66.py` 为早期试算。
 - `helm/` 只收录取盔与扣盔有差异的模块。用单独的工作副本复制 `road/`，再以 `helm/` 的同名文件替换。两套姿态缓存分别与对应骨架匹配。不要混用。
 - `quality/` 保留核验代码。原工程使用 Blender 5.2.2 LTS，网格工具可在 macOS 用 `sh quality/build.sh` 编译。核验时使用工作副本，避免覆盖上一次的输出。
-- 公开版省略整校工程、分场、人物网格、姿态缓存、原片及字体。字体加载器改为读取自备的 `fonts/campus.otf` 与 `fonts/sign.ttf`。两条独立命令不依赖这些文件。仅凭这个目录无法重新渲染原片。
+- [下载三个可编辑的 R69 分场](../terrain74/README.md#单独打开骑行镜头)。本目录的源码不含整校底本、独立人物库、姿态缓存、原片及字体。字体加载器改为读取自备的 `fonts/campus.otf` 与 `fonts/sign.ttf`。两条独立命令不依赖这些文件。仅凭这个目录无法重新渲染原片。
 
 脚本许可见文件头和仓库根目录。地图数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，ODbL 1.0。

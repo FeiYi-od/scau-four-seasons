@@ -112,6 +112,8 @@
 
 ## 成果展示
 
+[下载可编辑模型](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/tag/blender-v1.0.0) · [复建整校 R74](src/campus/terrain74/README.md#重建整校-r74)
+
 从[五号楼、综合体育馆等五个独立示例](src/campus/terrain74/README.md#只用代码打开第一个模型)开始，也可以[生成五山地形与校道](src/campus/terrain74/README.md#只建地形校道和桥隧)、[下载车模](models/)或[骑小蓝逛校园](#骑小蓝)。
 
 ### 五号楼
