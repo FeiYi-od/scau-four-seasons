@@ -1,6 +1,6 @@
 # 怎样拿到五山校园，接着做自己的版本
 
-[最新正式版](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/latest) · [在线逛校园](https://wushan.kw-aigc.cn/) · [下载启动脚本](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.3/wushan.py) · [追踪源码](../src/campus/build_models.py) · [共建步骤](../CONTRIBUTING.md)
+[最新正式版](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/latest) · [在线逛校园](https://wushan.kw-aigc.cn/) · [下载启动脚本](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.4/wushan.py) · [追踪源码](../src/campus/build_models.py) · [共建步骤](../CONTRIBUTING.md)
 
 **想打开最新版整校，请看 R74.4。** GitHub 的「Download ZIP」提供仓库文件，几 GB 的整校底本和骑行镜头单独保存在 Releases。下面的脚本能按需下载、校验和组装。
 
@@ -13,13 +13,13 @@
 
 ## 从哪里开始
 
-**想先玩一玩，或拿现成工具做游戏**　[下载游戏工具包](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.3/Wushan-Tools.zip)，解压后双击《湖心》调日照，或在《下课之后》里从紫荆桥选一条路。两个示例都可以离线打开，无需安装 Blender。可单独复用[网页渲染算子](../tools/wushan-render/USAGE.md)和[HTML 打包器](../tools/html-pack/USAGE.md)。
+**想先玩一玩，或拿现成工具做游戏**　[下载游戏工具包](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.4/Wushan-Tools.zip)，解压后双击《湖心》调日照，或在《下课之后》里从紫荆桥选一条路。两个示例都可以离线打开，无需安装 Blender。可单独复用[网页渲染算子](../tools/wushan-render/USAGE.md)和[HTML 打包器](../tools/html-pack/USAGE.md)。
 
-**想用最少文件试建模**　[下载独立建模示例](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.3/Wushan-Examples.zip)。解压后在含启动脚本的文件夹运行 `python3 wushan.py examples --checkout .`。安装好 Python 和 Blender 后可断网生成 13 份工程，包括单车模型和双车组合。此包只提供示例。
+**想用最少文件试建模**　[下载独立建模示例](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.4/Wushan-Examples.zip)。解压后在含启动脚本的文件夹运行 `python3 wushan.py examples --checkout .`。安装好 Python 和 Blender 后可断网生成 13 份工程，包括单车模型和双车组合。此包只提供示例。
 
 **直接看或改一个模型**　装好 [Blender](https://www.blender.org/download/)，下载[五号楼分层模型](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.0.0/Demo-five-layers.blend)、[综合体育馆](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.0.0/Demo-arena.blend)或[小蓝与小黄](../models/)。单体示例与整校近景的范围不同。
 
-**用一个文件启动**　把 [wushan.py](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.3/wushan.py) 保存到新文件夹。首次运行需联网。在该文件夹打开终端，按目的选择一行。测试环境是 Python 3.13 和 Blender 5.2.2 LTS。Windows 可用 `py -3.13` 代替 `python3`，找不到 Blender 时在命令末尾加 `--blender "可执行文件的完整路径"`。
+**用一个文件启动**　把 [wushan.py](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.4/wushan.py) 保存到新文件夹。首次运行需联网。在该文件夹打开终端，按目的选择一行。测试环境是 Python 3.13 和 Blender 5.2.2 LTS。Windows 可用 `py -3.13` 代替 `python3`，找不到 Blender 时在命令末尾加 `--blender "可执行文件的完整路径"`。
 
 | 我想做什么 | 命令 | 去哪里找结果 |
 | --- | --- | --- |
@@ -63,7 +63,9 @@
 
 **改骑行人物和图标**　网页源码包里的 `source/web/src/body.js` 按坐垫、握把和地面高度生成骑行与步行姿势，头盔随头部转动。第一人称只画手臂和腿，太阳投影使用全身。改衣袖看 `bicycle.js`，改握把动画看 `motor.js`。这套人物属于 WebGL 漫游层。导出单车的 Blender 工程只包含车辆自身的建模内容。网站图标已随包附上，部署时请复制整个 `publish/` 目录。
 
-**只更新网页时**，用最新版启动器运行 `python3 wushan.py web --out Wushan-123`。这样可保留以前的输出，无需安装 Blender 或下载整校底本。若要从整校重导网页细节，按网页源码包《复建》运行 `pack_detail.py`，再运行 `node tools/check_detail.cjs tools/probes744.json.gz`，核对 385 段楼梯的坡脚和 2,689 个踏面中心。
+**改上下车动作**　在网页源码包的 `source/web/src/saddle.js` 调整视线、起身幅度和两手松开车把的时机。`fleet.js` 管理车辆归属和落脚点，`gl.js` 处理第一人称手脚与镜头视角。F 可在中途折返，移动、跳跃和油门会接管动作。开启系统「减少动态效果」可直接切换。构建静态站后，可运行 `python3 test47/qa/boarding.py` 检查两次切换后是否仍是同一辆车。测试用法见同目录 README。
+
+**只更新网页时**，用最新版启动器运行 `python3 wushan.py web --out Wushan-124`。这样可保留以前的输出，无需安装 Blender 或下载整校底本。若要从整校重导网页细节，按网页源码包《复建》运行 `pack_detail.py`，再运行 `node tools/check_detail.cjs tools/probes744.json.gz`，核对 385 段楼梯的坡脚和 2,689 个踏面中心。
 
 各模块互相独立。修改车模后，先在 Blender 检查材质与车把，再单独导出网页网格、构建和试骑。改 Blender 文件不会自动更新线上游戏。网页源包内的《复建》列出了动作和车辆导出步骤，仓库原有的 `web/` 保留早期版本，复建当前线上玩法请用上表的网页命令。
 

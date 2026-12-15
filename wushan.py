@@ -38,8 +38,8 @@ import zipfile
 REPO = 'KevinYoung-Kw/scau-four-seasons'
 COMMIT = 'c4198009ea828f8791e84be5bf583055587c2458'
 TREE = '25e1fdad2194137a3bae3158c606cb8426b9b7ab8560effe2ef4894d9a232f34'
-WEB_COMMIT = 'bf77ad8fbe0cbb91e83cfd64f1b8ab5c84a27d6a'
-WEB_HASH = 'bcc91977658100058bba1eab2e9bec74d8e72770f2c23149ed2dfd3f4fb89163'
+WEB_COMMIT = '743643abac0d4ed12db90d7d52b2eef6d23c542d'
+WEB_HASH = '4a43de5266ea87ecd413f0bee8b06ef625fb2c503a3c8b6d54a2dfec9ed6f875'
 
 
 def fingerprint(root):
