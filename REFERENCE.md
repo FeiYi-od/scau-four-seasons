@@ -1,26 +1,26 @@
 # 五山来信 · 共建手册
 
-[回到首页](README.md) · [小蓝车库](models/xiaolan/) · [网页版开发](web/) · [五山作品展](docs/showcase/) · [编辑本页](https://github.com/KevinYoung-Kw/scau-four-seasons/edit/main/REFERENCE.md)
+[回到首页](README.md) · [小黄与小蓝](models/) · [网页版开发](web/) · [五山作品展](docs/showcase/) · [编辑本页](https://github.com/KevinYoung-Kw/scau-four-seasons/edit/main/REFERENCE.md)
 
-这里是随代码一起维护的 Reference。地点记错了、路口少了一排树，或者你有一份新教程，都可以直接点「编辑本页」，预览后提交 PR。想先讨论，欢迎[开一个 Issue](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new)。
+这份手册随代码一起维护。地点记错了、路口少了一排树，或者你有一份新教程，都可以直接点「编辑本页」，预览后提交 PR。想先讨论，欢迎[开一个 Issue](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new)。
 
 ## 骑行与二创
 
 | 想做什么 | 从哪里开始 |
 | --- | --- |
-| 骑过牌坊、给车换色、选一条上课路 | [试玩和操作说明](web/README.md) |
-| 拆车改造、查看车身尺寸 | [R57 独立 Blender 车模和 R69 骑行网格](models/xiaolan/README.md) |
-| 改骑行起点、配色或渲染 | [网页源码与构建](web/README.md#自己动手) |
+| 骑过牌坊、选一条上课路 | [试玩和操作说明](web/README.md) |
+| 下载独立车模、查看车身尺寸 | [小黄与小蓝](models/README.md) · [小蓝的轻量骑行网格](models/xiaolan/README.md) |
+| 改骑行起点或渲染 | [网页源码与构建](web/README.md#自己动手) |
 | 了解过减速带与戴头盔的动画 | [骑行建模](src/campus/ride69/README.md) |
 | 展示自己的作品 | [五山作品展](docs/showcase/README.md) |
 
-投稿说明和展示示例见[作品展指南](docs/showcase/README.md)。发布后可以直接在同一条 Issue 里更新作品，不需要先合并代码。
+投稿说明见[作品展指南](docs/showcase/README.md)。发布后可以直接在同一条 Issue 里更新作品，不需要先合并代码。
 
 ## 参与贡献
 
-- [提交 Issue](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new) 时写明建筑、年份、观察方向和具体差异。附图请先去掉定位，遮住人脸、车牌和学号。
-- 提交 PR 时附上改动依据、Blender 版本、运行命令和同机位前后对照图。换个角度检查遮挡，再更新对应片区的记录。
-- 遇到建模难题，用中文和英文分别搜索所用的 Blender 版本和具体问题，对照[官方手册](https://docs.blender.org/manual/zh-hans/latest/)、[Blender 中国社区](https://www.blendercn.org/)和 [Blender Stack Exchange](https://blender.stackexchange.com/) 的做法。向国内外社区请教时，附最小示例和报错信息。
+[发来照片或线索](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml) · [模型和代码提交步骤](CONTRIBUTING.md) · [浏览社区投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/issues?q=is%3Aissue%20label%3Ashowcase%20sort%3Acreated-desc)
+
+遇到建模难题，用中文和英文分别搜索所用的 Blender 版本和具体问题，对照[官方手册](https://docs.blender.org/manual/zh-hans/latest/)、[Blender 中国社区](https://www.blendercn.org/)和 [Blender Stack Exchange](https://blender.stackexchange.com/) 的做法。向国内外社区请教时，附最小示例和报错信息。
 
 ## 建模进度
 
@@ -36,4 +36,4 @@
 
 ## 使用与商用
 
-[项目许可和商用说明](README.md#使用与商用) · [网页素材与署名](web/README.md#资料与署名) · [车模来源](models/xiaolan/)
+[项目许可和商用说明](README.md#使用与商用) · [网页素材与署名](web/README.md#资料与署名) · [车模来源](models/)

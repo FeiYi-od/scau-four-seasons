@@ -9,19 +9,46 @@
   <a href="#使用与商用"><img src="docs/badges.svg" alt="Blender 5.2 LTS · Python 3.13 · 脚本 GPLv3 · 工具 MIT · 提示词 CC BY 4.0"></a>
 </p>
 
+**SCAU Four Seasons** 用 Blender 和 Python 重建华南农业大学五山校区。你可以骑小蓝穿过牌坊，拆开五号楼的屋顶，也可以用一张老照片，帮我们补上记忆里的华农。
+
 <p align="center">
-  <a href="#建模进度">建模进度</a> ·
-  <a href="#骑小蓝">骑小蓝</a> ·
-  <a href="#五号楼">运行示例</a> ·
-  <a href="#复刻自己的校园">提示词</a> ·
-  <a href="PROMPT.md">华农原文</a> ·
-  <a href="#五山作品展">五山作品展</a> ·
-  <a href="#参与贡献">参与贡献</a>
+  <a href="https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/ride-v1.0.0/wushan-ride.html"><b>下载试玩</b></a> · <a href="#参与贡献">共建</a> · <a href="#五山作品展">作品展</a> · <a href="#建模进度">建模进度</a> · <a href="#五号楼">五号楼</a>
 </p>
 
-**SCAU Four Seasons** 用 Blender 和 Python 重建华南农业大学五山校区的四季外景。这里公开了建模脚本、机位校准工具和[原版提示词](PROMPT.md)，方便大家核对校园细节，继续补建。整校工程和素材库未随仓库发布。
+## 骑小蓝
 
-[**下载骑行版**](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/ride-v1.0.0/wushan-ride.html)　·　[蓝贴和绿贴两款独立 Blender 车模](models/xiaolan/)　·　[网页版源码](web/)
+<table>
+  <tr>
+    <th width="50%" align="center">Blender 车模</th>
+    <th width="50%" align="center">第一人称骑行</th>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="models/README.md"><img src="docs/ride/bikes.jpg" width="768" alt="小黄与小蓝独立模型的 Blender 同框渲染"></a></td>
+    <td width="50%" align="center"><a href="https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/ride-v1.0.0/wushan-ride.html"><img src="docs/ride/through.webp" width="768" alt="骑小蓝穿过华农牌坊，在花坛边遇见校巴"></a></td>
+  </tr>
+  <tr>
+    <td align="center"><a href="models/xiaohuang/">小黄</a> · <a href="models/xiaolan/">小蓝</a></td>
+    <td align="center"><a href="https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/ride-v1.0.0/wushan-ride.html">下载</a> · <a href="web/">操作与源码</a></td>
+  </tr>
+</table>
+
+小黄（紫荆出行）和小蓝（哈啰出行）都有独立的 Blender 模型。网页版目前骑的是**小蓝**。
+
+用电脑浏览器打开下载的 HTML（27.9 MB），按住 **W** 穿过牌坊，按 **B** 打铃。点小地图，从 25 个起点里挑一段你最熟悉的路。
+
+## 参与贡献
+
+**你每天路过的地方，可能正是模型里缺的那一面。**
+
+- **有照片**　五号楼的背立面还缺参照。[发一张照片](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)，注明年份和拍摄方向。
+- **认得路**　[三角市与绿榕园](docs/progress/README.md#三角市与绿榕园)的店招换过几回。你记得哪一年，哪家店开在哪扇门旁？[补一条线索](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)
+- **想动手**　[拆开五号楼](#五号楼)，或给[骑行地图加一个起点](web/README.md#加一个骑行起点)。附上前后对比，[提交改动](CONTRIBUTING.md)。
+
+### 五山作品展
+
+拍了校园短片、补建了一栋楼，或者在 Fork 里做了新玩法？发一张图或一个链接就能参展，无需合并代码。
+
+[**逛作品展**](https://github.com/KevinYoung-Kw/scau-four-seasons/issues?q=is%3Aissue%20label%3Ashowcase%20sort%3Acreated-desc)　·　[**贴出我的作品**](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=showcase.yml)　·　[投稿说明](docs/showcase/)
 
 ## 建模进度
 
@@ -34,11 +61,16 @@
 | 近景渲染 | 8/10 | `████████░░` |
 | 逐栋复核 | 0/10 | `░░░░░░░░░░` |
 
-进度只计 10 个片区的 40 项外景任务。逐栋复核仍为 0/10，室内单独记录。
+进度按 10 个片区的 40 项外景任务计算，室内和骑行单独记录。每个片区还有楼栋待核实。[查看建模记录](docs/progress/README.md) · [共建手册](REFERENCE.md)
+
+<details>
+<summary>近期更新 · 教五、三角市、绿榕园与早八骑行</summary>
 
 **2026 年 12 月 15 日**　启林南补记教五专项建模和近景实渲，各 1 项。新增[润华楼正门、连廊和 A702 自修室实渲](docs/progress/README.md)，同步记录三角市与绿榕园的实拍核对，以及启林北到华山游泳场的骑行支线。
 
 [早八游泳课 · 骑行建模](src/campus/ride69/README.md)　新增教二西侧六机位过带、启林北取盔与扣盔代码。可直接用 Python 复算前后轮的时间差。[五山地形](docs/progress/README.md#五山地形)另行校正，以上均不增加外景分数。
+
+</details>
 
 <details>
 <summary>十个片区的得分、机位和待核细节</summary>
@@ -64,21 +96,9 @@
 
 </details>
 
-## 骑小蓝
-
-**如果再给你一辆小蓝，你会先骑去哪儿？**
-
-![第一人称骑小蓝穿过华农牌坊，绕过花坛，遇见校巴](docs/ride/through.webp)
-
-用电脑浏览器打开[骑行版 HTML](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/ride-v1.0.0/wushan-ride.html)，按住 **W** 穿过牌坊。路过校巴，按 **B** 打个铃。
-
-点左上角小地图，从 **25 个起点** 里挑一站。可以换车漆，切换四季，也可以下车步行，飞到楼顶看看五山。
-
-| 行政楼前 · 风铃黄 | 五号楼前 · 榕叶青 | 图书馆前 · 紫荆粉 |
-| :---: | :---: | :---: |
-| ![骑向行政楼](docs/ride/hall.jpg) | ![骑向五号楼](docs/ride/five.jpg) | ![骑向图书馆](docs/ride/library.jpg) |
-
 ## 五号楼
+
+仓库提供建模脚本、机位校准工具和[原版提示词](PROMPT.md)。五号楼可以独立运行，完整校区的 Blender 母工程和原始素材库未随仓库发布。
 
 ![五号楼分层模型和门廊一跨的构件示意](docs/five.jpg)
 
@@ -135,14 +155,6 @@ python3 src/seasons/research/architecture/photocal/fit.py
 
 </details>
 
-## 五山作品展
-
-改装小蓝、校园短片、你的 Fork，都可以[贴到作品展](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=showcase.yml)。[逛逛大家的作品 →](https://github.com/KevinYoung-Kw/scau-four-seasons/issues?q=is%3Aissue%20label%3Ashowcase%20sort%3Acreated-desc)
-
-## 参与贡献
-
-[反馈校园细节](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new) · [动手改车漆](web/README.md#自己动手) · [共建手册与投稿说明](REFERENCE.md)
-
 ## 使用与商用
 
 允许个人、公益和商业使用。商用前欢迎[留言介绍项目](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?title=%E5%95%86%E7%94%A8%E4%BA%A4%E6%B5%81)，完全自愿，无需等待批准。
@@ -155,4 +167,4 @@ python3 src/seasons/research/architecture/photocal/fit.py
 
 各脚本以文件头的 SPDX 标识为准。地图数据来源包括 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。封面为项目实渲，SCAU 字标用几何路径绘制，封面中文采用[思源宋体](https://github.com/adobe-fonts/source-han-serif/blob/release/LICENSE.txt)，拆解图采用[思源黑体](https://github.com/adobe-fonts/source-han-sans/blob/release/LICENSE.txt)。第三方素材沿用各自许可。
 
-[网页素材与署名](web/README.md#资料与署名) · [独立车模说明](models/xiaolan/)
+[网页素材与署名](web/README.md#资料与署名) · [两款独立车模的来源](models/README.md)

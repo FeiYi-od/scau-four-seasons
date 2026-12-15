@@ -1,8 +1,8 @@
 # 五山来信 · 骑小蓝
 
-[下载离线版](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/ride-v1.0.0/wushan-ride.html) · [小蓝车库](../models/xiaolan/) · [作品展](../docs/showcase/) · [共建手册](../REFERENCE.md)
+[下载离线版](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/ride-v1.0.0/wushan-ride.html) · [小黄和小蓝的车模](../models/) · [作品展](../docs/showcase/) · [共建手册](../REFERENCE.md)
 
-下载后，用支持 WebGL 2 的新版 Chrome、Edge 或 Safari 打开 HTML。地图、模型、配乐都在文件里。电脑上体验最好。
+下载后，用支持 WebGL 2 的新版 Chrome、Edge 或 Safari 打开 HTML。地图、模型、配乐都在文件里。当前骑行车辆为小蓝。车漆选项是网页创作功能，不能用来判断校园里有哪些车型。
 
 ![从牌坊出发，左上角小地图可打开小蓝车站](../docs/ride/controls.jpg)
 
@@ -20,11 +20,7 @@
 
 ## 自己动手
 
-[Fork 仓库](https://github.com/KevinYoung-Kw/scau-four-seasons/fork)，把自己的版本克隆到本机。在 [customize.json](customize.json) 的 `paints` 中把第一项改成你喜欢的颜色，例如下面这行。
-
-```json
-{"name":"晚霞橙","color":"#F47942"}
-```
+[Fork 仓库](https://github.com/KevinYoung-Kw/scau-four-seasons/fork)，把自己的版本克隆到本机。在 [customize.json](customize.json) 中把 `start` 从 `"gate"` 改成 `"library"`，就可以从图书馆出发。
 
 在仓库根目录运行以下命令。只需要 Python 3.9+ 标准库。
 
@@ -32,13 +28,21 @@
 python3 web/build.py
 ```
 
-打开 `web/dist/wushan-ride.html`，小蓝就穿上了新衣服。每次修改后重新构建并刷新即可。[把你的版本贴到作品展](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=showcase.yml)。
+打开 `web/dist/wushan-ride.html`，检查起点是否变了。每次修改后重新构建并刷新即可。[把你的版本贴到作品展](../docs/showcase/README.md)。
 
 ### 加一个骑行起点
 
 1. 骑到合适的位置停好，打开浏览器开发者控制台，输入 `[cycle.x, cycle.y, cycle.yaw]`。依次是东向米数、北向米数、从正北顺时针转过的角度。
 2. 复制 `landmarks` 里的一项，修改 `id`、`name` 和 `position`。用 [places.json](src/places.json) 中对应地点的 **id 减一** 作为 `station`。`season` 从 0 到 3 对应春夏秋冬，`minutes` 为 450 至 1020 之间的 5 的倍数，`tilt` 调整初始俯仰角。
 3. 把 `start` 改为新地点的 id，或在打开的 HTML 地址末尾追加 `#library` 之类的片段再刷新。重建后检查起步、转向和复位。
+
+### 自定义车漆
+
+以下是个人创作示例。在 [customize.json](customize.json) 的 `paints` 中把第一项改成你喜欢的颜色，例如下面这行。
+
+```json
+{"name":"晚霞橙","color":"#F47942"}
+```
 
 [骑行控制](src/ride.js) · [车身运动](src/bicycle.js) · [地形碰撞](src/profile.js) · [WebGL 渲染与车漆](src/gl.js) · [日照](src/sun.js)
 

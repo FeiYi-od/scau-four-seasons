@@ -1,0 +1,24 @@
+name: 校园线索与纠错
+description: 指出建筑、道路或场景里需要核对的细节，文字和图片都欢迎。
+title: "[校园] "
+body:
+  - type: input
+    id: place
+    attributes:
+      label: 地点和观察方向
+      placeholder: 例如，背对五号楼正门，沿左侧绕到楼后
+    validations:
+      required: true
+  - type: input
+    id: year
+    attributes:
+      label: 你看到它的时间
+      placeholder: 可以写大概的年份、学期或季节
+  - type: textarea
+    id: detail
+    attributes:
+      label: 哪个细节需要核对？
+      description: 写出你看到的情况，或贴上来源链接。不确定的地方请标出来。上传照片前请去掉定位并遮挡人脸、车牌、学号。
+      placeholder: 可以从窗户数量、路口走向、相邻店铺或树的位置说起。
+    validations:
+      required: true

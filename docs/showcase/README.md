@@ -1,15 +1,17 @@
 # 五山作品展
 
-[浏览全部作品](https://github.com/KevinYoung-Kw/scau-four-seasons/issues?q=is%3Aissue%20label%3Ashowcase%20sort%3Acreated-desc) · [我要参展](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=showcase.yml) · [返回首页](../../README.md)
+[逛作品展](https://github.com/KevinYoung-Kw/scau-four-seasons/issues?q=is%3Aissue%20label%3Ashowcase%20sort%3Acreated-desc) · [贴出我的作品](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=showcase.yml) · [回到首页](../../README.md)
 
-每件作品占一个带 `showcase` 标签的 Issue。标题写作品名，正文拖入截图或贴链接，介绍一个你喜欢的细节。可以附上自己的 Fork，后续更新沿用同一条 Issue。无需提交 PR，也不用把大文件传进主仓库。
+这里收录用华农数字校园做出来的模型、短片、截图和独立 Fork。每件作品都有一个带 `showcase` 标签的 Issue，按投稿时间排列。
 
-## 第一站可以怎么玩
+## 参加方式
 
-| 给小蓝换个颜色 | 拍一段夏天的路 | 录一段冬天的湖 |
-| --- | --- | --- |
-| ![本项目示例，紫荆粉小蓝](../ride/library.jpg) | ![本项目示例，综合体育馆](../ride/arena.jpg) | ![本项目示例，惠泽亭](../ride/lake.jpg) |
+1. 点「贴出我的作品」，在标题写上作品名。
+2. 拖入一张预览图，或者贴上视频、试玩或仓库链接。写一句最想让大家看到的细节。
+3. 发布即可参展。更新作品时可以继续在同一条 Issue 下发新版本，无需提交 PR。
 
-上图来自项目自带的骑行版。想试试自己的点子，可以先[改一行车漆](../../web/README.md#自己动手)，也可以直接[下载独立车模](../../models/xiaolan/)。
+作品权利由作者保留。复用之前请查看作者说明，未写明许可时先联系作者。请勿上传未经授权的照片或包含个人信息的画面。
 
-看中别人的作品，复用前请先查看作者说明。投稿只用于公开展示，作者保留原有权利。
+## 从哪里开始
+
+想拍一条走过无数次的上课路，可以在[骑行版里加起点](../../web/README.md#加一个骑行起点)。想搭一片停车棚，可以用[小黄和小蓝的独立模型](../../models/)。如果你想把修改合进主项目，请看[共建指南](../../CONTRIBUTING.md)。

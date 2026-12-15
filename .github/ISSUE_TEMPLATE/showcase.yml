@@ -12,7 +12,7 @@ body:
     attributes:
       label: 你的作品
       description: 拖入一张截图或贴上视频、试玩、仓库链接，聊聊你最想让大家看到的细节。
-      placeholder: 我把小蓝刷成了紫荆粉，沿图书馆门前的花径骑了一圈……
+      placeholder: 我录了一段从宿舍出发的上课路，最喜欢拐过树荫的那个镜头……
     validations:
       required: true
   - type: input
