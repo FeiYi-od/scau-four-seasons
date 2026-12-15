@@ -6,7 +6,7 @@
 
 ## 只用代码打开第一个模型
 
-安装 [Blender](https://www.blender.org/download/) 和 Python 3，在仓库根目录运行下面的命令。四份文件会保存在新建的 `examples/` 目录。
+安装 [Blender](https://www.blender.org/download/) 和 Python 3，在仓库根目录运行下面的命令。五份文件会保存在新建的 `examples/` 目录。
 
 ~~~sh
 python3 src/export_examples.py
@@ -16,16 +16,32 @@ python3 src/export_examples.py
 | --- | --- |
 | `five.blend` | 五号楼整楼 |
 | `five-layers.blend` | 分层查看五号楼的构件 |
+| `arena.blend` | 综合体育馆的游泳馆、竞赛馆、训练馆与树伞广场 |
 | `landmark.blend` | 教四钟楼与圆厅 |
 | `lotus.blend` | 宁荫湖单株荷花 |
 
-只导出一份可以加 `--only five`。两个构建命令都支持用 `--blender` 指定 Blender 可执行文件，用 `--out` 选择新的输出目录。
+只导出一份可以加 `--only five`。导出和构建命令都支持用 `--blender` 指定 Blender 可执行文件，用 `--out` 选择新的输出目录。
+
+## 只建地形、校道和桥隧
+
+![按 R74 同一套地形计算生成的五山地面研究模型](ground.png)
+
+只想修一处坡度或桥头，就不用下载整校底本。使用 Python 3.13 和 Blender 5.2.2 LTS，在仓库根目录运行。以下命令采用 macOS 或 Linux 终端语法。
+
+~~~sh
+python3 -m venv .venv
+source .venv/bin/activate
+python -m pip install -r src/campus/terrain74/requirements.txt
+python src/campus/terrain74/rebuild.py --ground-only
+~~~
+
+打开 **Wushan-ground/Wushan-ground.blend**。地形、校道、桥隧、水面分成四组，用颜色区分。入口沿用整校版的高程、道路和桥面计算。仓库中另含从底本提取的步行铺地、路灯、河段和门口数据。此模式不含建筑、树木、远山、表演和正式材质。
 
 ## 重建整校 R74
 
-**当前快照为 R74 地形开发版，基准 I。** 这一版直接在可编辑的 R60.1 整校工程上重建地形和道路，再把建筑、树木、湖岸和镜头放回相应高度。底本里有四季、建筑内外、人物、动画和打包的贴图，Python 源码无法单独还原这些资产。
+**当前快照为 R74 地形开发版，基准 J。** 这一版直接在可编辑的 R60.1 整校工程上重建地形和道路，再把建筑、树木、湖岸和镜头放回相应高度。底本里有四季、建筑内外、人物、动画和打包的贴图，Python 源码无法单独还原这些资产。
 
-> 整校底本正在上传到 GitHub Releases。上传完成前，下载命令暂不可用。单体示例可以直接运行。
+> 整校底本与骑行分场正在上传到 GitHub Releases。上传完成前，下载命令暂不可用。单体示例和地形版可直接运行。
 
 以下命令在仓库根目录执行。验证环境为 macOS、Blender 5.2.2 LTS、Python 3.13。建议预留 16 GB 磁盘空间，供分卷、底本、构建缓存和成品使用。
 
@@ -42,11 +58,23 @@ python src/campus/terrain74/compare.py Wushan-R74
 2. 构建工具在新目录内提取底本的网格和定位数据，计算场地与道路，保存为 **Wushan-R74/Wushan-R74.blend**，随后重开检查。底本不会被覆盖。默认读取当前目录的底本，也可以用 `--base 路径` 指定通过校验的副本。
 3. 在 Blender 右上角选择「00 · R74 五山地形巡看」，用左右方向键逐帧切换机位。想换季节，选择「春 · 五山」等场景。旧镜头和表演时间线保留，地形改动后尚未逐镜重剪。
 
+## 单独打开骑行镜头
+
+R69 的动作分场独立于整校文件。按需运行其中一行，不用先合并整校底本。
+
+~~~sh
+python3 src/campus/terrain74/download.py --model bump
+python3 src/campus/terrain74/download.py --model pickup
+python3 src/campus/terrain74/download.py --model buckle
+~~~
+
+三行分别对应教二西侧过减速带、启林北从车筐取盔、扣好安全盔。每行得到一份可编辑的 .blend。打开时可禁用自动执行脚本。详见[分卷校验值](rides.json)和[骑行动作说明](../ride69/README.md)。
+
 ## 怎么确认建对了
 
 [重建脚本](rebuild.py)用独立的 Blender 进程重开输出文件，检查对象丢失、外链、相机切换、地形和道路的坐标误差。报告在 `Wushan-R74/terrain74/checked/reopen.json`。
 
-[比对脚本](compare.py)会进一步检查[基准指纹](reference.json)。本次同环境复建对齐了 13 个场景、49 个巡看机位、地形高度、96 组网格的顶点与三角面及材质索引、12 项水面记录，还有物体位移、树木和动画轨迹。跨平台浮点运算可能产生差异，脚本会列出变动项。这里没有逐像素比对所有镜头。
+[比对脚本](compare.py)会进一步检查[基准指纹](reference.json)。本次同环境复建对齐了 13 个场景、49 个巡看机位、地形高度、98 组网格的顶点与三角面及材质索引、12 项水面记录、近景与远山接缝，还有物体位移、树木和动画轨迹。跨平台浮点运算可能产生差异，脚本会列出变动项。这里没有逐像素比对所有镜头。
 
 ## 从哪里改起
 

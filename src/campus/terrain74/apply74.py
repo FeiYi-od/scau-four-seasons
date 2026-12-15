@@ -16,6 +16,23 @@ def ainterp(Z,x,y):
 def smooth(t):
  a=np.clip(t,0.,1.)
  return a*a*(3.-2.*a)
+def rimshader(d,weights):
+ # Use the same near-slope shader at the first row. At the outer edge
+ # its contribution is exactly zero, matching the unlit ridge albedo.
+ src=b.data.materials['五山 / outerground'];far=b.data.materials['五山 / distant']
+ v=d.attributes.new('R74_grade','FLOAT','POINT');v.data.foreach_set('value',weights)
+ mat=src.copy();mat.name='R74 · 天河地表 / 稀疏山林到远山'
+ nodes=mat.node_tree.nodes;links=mat.node_tree.links
+ active=next(n for n in nodes if n.type=='OUTPUT_MATERIAL'and n.is_active_output)
+ old=active.inputs['Surface'].links[0].from_socket
+ shade=nodes.new('ShaderNodeBsdfPrincipled');shade.location=(380,-780)
+ ff=next(n for n in far.node_tree.nodes if n.type=='BSDF_PRINCIPLED')
+ for a in ['Base Color','Roughness','Specular IOR Level','Metallic','IOR']:
+  shade.inputs[a].default_value=ff.inputs[a].default_value
+ att=nodes.new('ShaderNodeAttribute');att.attribute_name='R74_grade';att.location=(350,620)
+ mix=nodes.new('ShaderNodeMixShader');mix.location=(840,50);active.location=(1110,50)
+ links.new(att.outputs['Fac'],mix.inputs[0]);links.new(old,mix.inputs[1]);links.new(shade.outputs[0],mix.inputs[2]);links.new(mix.outputs[0],active.inputs['Surface'])
+ d.materials[0]=mat
 def makemesh(name,file,source=None):
  f=np.load(file)
  p,t=f['p'],f['t']
@@ -28,7 +45,8 @@ def makemesh(name,file,source=None):
  else:mats=[a for a in source.materials]
  for mat in mats:d.materials.append(mat)
  if 'm'in f:d.polygons.foreach_set('material_index',f['m'].astype('i',copy=False).ravel())
- d.polygons.foreach_set('use_smooth',np.full(len(t),file.stem in {'drive','foot','verge','paving'},bool))
+ d.polygons.foreach_set('use_smooth',np.full(len(t),file.stem in {'drive','foot','verge','paving','outerDEM','rim'},bool))
+ if file.stem=='rim':rimshader(d,f['w'].astype('f'))
  d.update(calc_edges=True)
  return d
 def modpoints(o,op):
@@ -145,7 +163,7 @@ def makecams(views):
  for screen in b.data.screens:
   for a in screen.areas:
    if a.type=='VIEW_3D':
-    s=a.spaces.active;s.clip_start=.06;s.clip_end=12000
+    s=a.spaces.active;s.clip_start=.06;s.clip_end=32000
     if s.region_3d:
      s.region_3d.view_perspective='CAMERA';s.region_3d.view_camera_zoom=0
      s.region_3d.view_distance=65
@@ -213,6 +231,7 @@ def apply():
   else:
    o=b.data.objects.new(name,makemesh(name,file))
    group='桥隧与快速路' if key.startswith('span')else '路网'
+   if key=='rim':group='校外环境'
    b.data.collections[group].objects.link(o)
   if key.startswith('river_'):
    mat=b.data.materials.get('五山 / lake · 岸浅风纹')

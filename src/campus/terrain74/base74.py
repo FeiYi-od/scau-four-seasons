@@ -4,6 +4,7 @@ from pathlib import Path
 from scipy.ndimage import map_coordinates,gaussian_filter
 from scipy.spatial import cKDTree
 from shapely import LineString,Polygon,Point,box
+import rasterio as rio
 import shapely as sh
 from shapely.ops import unary_union
 ROOT=Path(__file__).resolve().parent

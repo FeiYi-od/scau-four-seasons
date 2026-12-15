@@ -9,6 +9,7 @@ ROOT = Path(__file__).resolve().parent
 EXAMPLES = {
     "five": "campus/demo_five.py",
     "five-layers": "campus/demo_five.py",
+    "arena": "campus/demo_arena.py",
     "landmark": "campus/demo_landmark.py",
     "lotus": "seasons/demo_lotus.py",
 }
@@ -38,7 +39,8 @@ def main():
         if dest.exists():
             raise SystemExit(f"保留现有文件，请换一个 --out 目录。{dest}")
         command = [args.blender, "-b", "--factory-startup", "--disable-autoexec",
-                   "--python-exit-code", "1", "-P", str(ROOT / script), "--python-expr", SAVE]
+                   "--python-exit-code", "1", "--python-expr", "import sys; sys.dont_write_bytecode=True",
+                   "-P", str(ROOT / script), "--python-expr", SAVE]
         if key == "five-layers":
             command.extend(["--", "--explode"])
         subprocess.run(command, env=dict(os.environ, SCAU_EXAMPLE=str(dest)), check=True)

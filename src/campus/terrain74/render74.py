@@ -34,6 +34,7 @@ def cfg():
  S.render.image_settings.file_format='PNG';S.render.image_settings.color_mode='RGB';S.render.image_settings.color_depth='8'
  W=int(os.getenv('SIZE','800'));S.render.resolution_x=W;S.render.resolution_y=int(W*9/16);S.render.resolution_percentage=100
  if os.getenv('ROLL')=='1':S.render.fps=24
+ S.render.image_settings.color_depth=os.getenv('BITS','8')
  print(S.name,S.world.name,S.view_settings.view_transform,S.view_settings.look,S.view_settings.exposure,'objects',len(S.objects),flush=True)
 if not os.getenv('FULL'):
  exec((F/'viewset.py').read_text(),globals())
@@ -48,7 +49,7 @@ def render():
   cam.location=(x,y,h);cam.rotation_euler=Vector(vec).to_track_quat('-Z','Y').to_euler()
   S.camera=cam
   ex=dict(west=2.05,east=1.56,lower=1.10,lane=1.32,gate=1.3,tunnel=2.36,class5=2.26,
-          south=1.94,court=1.14,links=.69,zijing=.74,climb=1.65,gym=1.33,yue=1.43)
+          south=1.94,court=1.14,links=.69,zijing=.74,climb=1.65,gym=1.33,yue=2.04,fifth=.67,fiveentry=.85,decksteps=2.09,hallnorth=1.35,northramp=1.50)
   S.view_settings.exposure=float(os.environ.get('EXP',ex.get(key,1.0 if h>60 else 1.28)))
   S.render.filepath=str(folder/(key+'.png'))
   print('BEGIN',key,round(h,2),time.ctime(),flush=True);t=time.time()

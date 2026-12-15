@@ -89,7 +89,7 @@ def grade_cut(i,ds,w):
  A[ok]=np.minimum(A[ok],lim[ok]-.036)
  B[ok]=np.minimum(B[ok],lim[ok]+.028)
 def bridges74():
- out={};avoid={}
+ out={};avoid={};piers={}
  for i,l in ls.items():
   if i==693383709:continue
   name,w,th=local(i);junc=i in levels
@@ -153,6 +153,7 @@ def bridges74():
    base=sample(bed,*u.T)-.83;high=k-th-.51
    keep&=high>base+.85
    u,v,k,base,high=[a[keep]for a in [u,v,k,base,high]]
+   piers[str(i)]=[int(road.n),int(len(u))]
    road.boxes(u,v,base,1.21 if i in bridges else 1.83,max(.72,w*.27),high-base,1)
    road.boxes(u,v,high-.12,1.70 if i in bridges else 2.32,max(1.38,w*.75),.67,1)
   else:
@@ -172,6 +173,7 @@ def bridges74():
   delta=streamprofile(q,*u.transpose(2,0,1))-p[:,[0,1],2]
   p[:,:,2]+=delta[:,[0,1,1,0]*3]
   out.update([write(name,'river_'+str(q['id']),p.reshape(-1,3))])
+ (root/'pierIndex.json').write_text(json.dumps(piers))
  (root/'spans.json').write_text(json.dumps(out,ensure_ascii=False,indent=1))
  np.savez(root/'cut.npz',bed=bed,z=z)
 if __name__=='__main__':bridges74()

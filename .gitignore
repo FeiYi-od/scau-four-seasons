@@ -1,0 +1,12 @@
+# Local Python environments and Blender quick starts
+__pycache__/
+.venv/
+/examples/
+/.wushan-parts/
+/Wushan-ground/
+/Wushan-R74/
+/SCAU-Student-Day-R60.1.blend*
+/R69-Helmet-Buckle.blend*
+/R69-Helmet-Pickup.blend*
+/R69-Speed-Bump.blend*
+*.blend1

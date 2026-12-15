@@ -50,12 +50,13 @@ def road():
  z=fields['z']
  out={}
  for key,name,h,n in [('drive','校园车行道',.116,1),('verge','路缘石及慢行带',.067,1),('foot','人行道与连通路径',.014,2),('paving','入口铺地与校道侧缘',.003,2)]:
-  q=initial(name)
   if key in ('drive','verge'):
    src=np.load('geo_'+key+'.npz')
    uv,t=src['u'],src['t']
   elif key=='paving':uv,t,terrace=pave(z)
-  else:uv,t=triangulate(q['p'],q['t'],n)
+  else:
+   q=initial(name)
+   uv,t=triangulate(q['p'],q['t'],n)
   zz=rd(*uv.T)
   if key=='drive':zz+=crown(uv)
   if key=='paving':zz=terrace

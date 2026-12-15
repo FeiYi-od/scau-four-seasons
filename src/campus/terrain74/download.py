@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Fetch and verify the packed R60.1 scene. A completed part is never fetched twice."""
+"""Fetch and verify the campus base or one R69 riding scene. A completed part is never fetched twice."""
 import argparse
 import concurrent.futures
 import hashlib
@@ -74,5 +74,9 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, default=Path.cwd(), help="存放底本的目录")
     parser.add_argument("--parts", type=Path, help="从已有分卷离线合并")
+    rides = json.loads(Path(__file__).with_name("rides.json").read_text(encoding="utf-8"))
+    choices = {"campus": BASE, **rides}
+    parser.add_argument("--model", default="campus", choices=choices,
+                        help="campus 整校底本，bump 过带，pickup 取盔，buckle 扣盔")
     args = parser.parse_args()
-    print("底本校验通过", assemble(BASE, args.out, args.parts))
+    print("工程校验通过", assemble(choices[args.model], args.out, args.parts))

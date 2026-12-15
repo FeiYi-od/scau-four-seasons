@@ -16,6 +16,10 @@ def regions():
  opening=box(215.0,-598.,221.1,-488.)
  cleared=sh.set_precision(plaza,.006).difference(side.buffer(-.018),grid_size=.006).difference(foot.buffer(.012),grid_size=.006)
  cleared=cleared.difference(opening,grid_size=.006)
+ # Reserve the full fan of the two carriageways beneath the lower entrance.
+ # Kerbs follow the outside arc and do not continue over the split.
+ fan=Polygon([(62.74,-583.78),(75.08,-583.78),(75.23,-588),(76.47,-593),(78.71,-599),(80.46,-605),(81.53,-620),(57.70,-620),(58.32,-605),(59.34,-599),(61.37,-593),(62.57,-588)])
+ cleared=cleared.difference(fan.buffer(.18),grid_size=.006)
  # Avoid sliver masonry between an arcade and an existing road shoulder.
  cleared=cleared.buffer(-.24,quad_segs=2).buffer(.24,quad_segs=2)
  return [g for g in sh.get_parts(cleared)if g.area>3.2 and g.geom_type=='Polygon']

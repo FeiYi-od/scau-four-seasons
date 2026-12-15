@@ -1,0 +1,98 @@
+{
+  "bump": {
+    "name": "R69-Speed-Bump.blend",
+    "size": 411065759,
+    "sha256": "87ed1e3642e12095a3c4f2795a5928b3a3170c329db2da8a15d466f0612423a5",
+    "parts": [
+      {
+        "name": "R69-Speed-Bump.blend.001",
+        "size": 100663296,
+        "sha256": "991786a7d421e8b1871e3f9c0925c4b435d5d1d9ab99df86a8ca4e708a95e038"
+      },
+      {
+        "name": "R69-Speed-Bump.blend.002",
+        "size": 100663296,
+        "sha256": "ae4e32ad9cc477cc898384b758f47ffb58093c2fce1672e55b0da140d639b254"
+      },
+      {
+        "name": "R69-Speed-Bump.blend.003",
+        "size": 100663296,
+        "sha256": "7cf83d3095cb27f6fdf4cfb7ed139ede9064ec6714723b9d6271427a2f71de6c"
+      },
+      {
+        "name": "R69-Speed-Bump.blend.004",
+        "size": 100663296,
+        "sha256": "f257523cd6c3283a668c5edd9f03565ee7803138935f824b55886170f5a706d3"
+      },
+      {
+        "name": "R69-Speed-Bump.blend.005",
+        "size": 8412575,
+        "sha256": "80ade2f24275c283ed2524556971b89a677205707c151186d96973435202d1a0"
+      }
+    ]
+  },
+  "pickup": {
+    "name": "R69-Helmet-Pickup.blend",
+    "size": 441342595,
+    "sha256": "74e5362bcad891f998fd76214f1c422569ff7d89537565c78f780c008131c9f4",
+    "parts": [
+      {
+        "name": "R69-Helmet-Pickup.blend.001",
+        "size": 100663296,
+        "sha256": "437d49a3a461347f743ecee3430dae3832ca5fb4d392e04a5258088c4a2fd5b5"
+      },
+      {
+        "name": "R69-Helmet-Pickup.blend.002",
+        "size": 100663296,
+        "sha256": "2bbbb4cabe6ecbc915192517eb8349e655010c8ba7895119936e2fe7fedea226"
+      },
+      {
+        "name": "R69-Helmet-Pickup.blend.003",
+        "size": 100663296,
+        "sha256": "05a292f97c8aa649661aa3109097a4f8729e6f001fcb0e26f4fc8507f71f44b0"
+      },
+      {
+        "name": "R69-Helmet-Pickup.blend.004",
+        "size": 100663296,
+        "sha256": "7fbae613a95d2433dffbdd80f305823e000df3e8d74c0dbd0220b86da0121613"
+      },
+      {
+        "name": "R69-Helmet-Pickup.blend.005",
+        "size": 38689411,
+        "sha256": "6b7cb3ff78fc11d5a39848cef17a37bc0052e6e6888ebcd6ad0a8eaf1915d06b"
+      }
+    ]
+  },
+  "buckle": {
+    "name": "R69-Helmet-Buckle.blend",
+    "size": 441956075,
+    "sha256": "81e620fce58db10ebfb694c5ae31f219666c3c1cdd0c56053f9f8ea81de409fb",
+    "parts": [
+      {
+        "name": "R69-Helmet-Buckle.blend.001",
+        "size": 100663296,
+        "sha256": "67b0840c506ae415fa4c6a9fb3a8c6e300321c3f97b82824d988658c4320c208"
+      },
+      {
+        "name": "R69-Helmet-Buckle.blend.002",
+        "size": 100663296,
+        "sha256": "00c9d705d2b1bef245b3779db21db0696bc7200d95e672d673e833725ee47504"
+      },
+      {
+        "name": "R69-Helmet-Buckle.blend.003",
+        "size": 100663296,
+        "sha256": "957cf409e6a6ca6f33a8888346e0d343f43976e51a364004517670bd9ee7e94e"
+      },
+      {
+        "name": "R69-Helmet-Buckle.blend.004",
+        "size": 100663296,
+        "sha256": "c9472eafcba8bef19dc49dbede6fe343d0bded844a746a39b11a003b088fee94"
+      },
+      {
+        "name": "R69-Helmet-Buckle.blend.005",
+        "size": 39302891,
+        "sha256": "d1021e69bc8c75fc697826415629d16281ece82a44ae7d7c453d4cf31937e245"
+      }
+    ]
+  }
+}

@@ -13,7 +13,7 @@ def interact(src):
  # Project onto candidate faces then filter to geometry above the road and under roof.
  P=sh.points(A);tree=STRtree(P)
  ref=read(ROOT/src/'reopen.json');info,_=probes()
- avoid={'marks','drive','edrive','verge','everge','sportsPaint','west0','gate','reclipGate1','reclipGate2','reclipPort','west1'}
+ avoid={'outerDEM','rim','marks','drive','edrive','verge','everge','sportsPaint','west0','gate','reclipGate1','reclipGate2','reclipPort','west1'}
  out=[];summ={}
  for k,row in ref['mesh_diffs'].items():
   if k in avoid or k.startswith('river'):continue

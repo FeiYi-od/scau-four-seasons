@@ -56,13 +56,13 @@ def support():
  for a,b in [(742.3,749.2),(749.29,756.3),(766.1,775.4)]:
   count=6 if a<760 else 6
   dx=np.array([a,b]);y=edge(dx)
-  bottom=R(dx,251.4)+.146
+  bottom=R(dx,251.64)+.146
   upper=level(dx)+.001
   def row(offset,width,top,rib):
    plate([a,y[0]-offset],[b,y[1]-offset],top,width,rib)
   row(.063,.194,upper,False)
   for j in range(count):row(.16+.329*(j+.5),.33,upper+(bottom-upper)*j/count,True)
-  extra=y.mean()-251.16-.16-.329*count
+  extra=y.mean()-251.60-.16-.329*count
   row(.16+.329*count+extra*.5,extra+.07,bottom+.003,False)
   for i,x in enumerate(dx):
    fence([x,y[i]+.06],[x,y[i]-2.23],upper[i]+.052,bottom[i]+.125)

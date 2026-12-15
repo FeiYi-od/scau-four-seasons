@@ -157,7 +157,8 @@ def fit():
  from landing import cut
  z=cut(z,obs,d,f,w)
  # Preserve water shelves, river bottoms and custom ground relief relative to new bank.
- bed_old=initial('五山地貌 · DSM 滤波与场坪修正')['p'][:,2].reshape(old.shape)+.064
+ # The previous bed is needed only to move objects from the parent scene.
+ bed_old=np.empty(0,dtype='f') if os.environ.get('SCAU_GROUND_ONLY')=='1' else initial('五山地貌 · DSM 滤波与场坪修正')['p'][:,2].reshape(old.shape)+.064
  depth=np.minimum(edt(paint(water.buffer(1.5).buffer(-1.5).simplify(.19)))*2*.33,2.05)
  bed=z-.064-depth-1.96*paint(unary_union(channel))
  # Protect an uninterrupted water plane. Submerge all interior vertices even under a bank ramp.

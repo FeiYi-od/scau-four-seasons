@@ -22,6 +22,9 @@ def export():
  sc.frame_set(1);b.context.view_layer.update()
  missing=list(set(old)-set(o.name for o in D.objects))
  report.update(datafile=Path(b.data.filepath).name,version=b.app.version_string,scenes=len(D.scenes),objects=len(D.objects),lost_objects=missing,marked_views=len(sc.timeline_markers),opening_camera=sc.camera.name,external_libraries=len(D.libraries),images=len(D.images),unpacked_file_images=[a.name for a in D.images if a.source=='FILE'and not a.packed_file])
+ report['unpacked_fonts']=[fp.name for fp in D.fonts if fp.filepath not in ('','<builtin>') and not fp.packed_file]
+ report['font_count']=len(D.fonts)
+ report['unpacked_sounds']=[snd.name for snd in D.sounds if not snd.packed_file]
  print('app',report,flush=True)
  paths=get(md/'roads.json')|get(md/'spans.json')
  if (md/'extras.json').exists():paths.update(get(md/'extras.json'))
@@ -39,6 +42,12 @@ def export():
  t,m=tris(o);assert np.all(t[0]==[0,1780,1]) and np.all(t[-1]==[len(p)-1781,len(p)-2,len(p)-1])
  report['terrain_max_error_m']=float(np.max(abs(a-np.load(md/'final.npz')['bed'])))
  np.save(out/'bed.npy',a)
+ if 'rim'in rows:
+  collar=np.load(out/'rim.npz')['p'];idx=np.load(md/'outerDEM.npz')['ring']
+  first=np.vstack([p.reshape(1140,1780,3)[0,:-1],p.reshape(1140,1780,3)[:-1,-1],p.reshape(1140,1780,3)[-1,:0:-1],p.reshape(1140,1780,3)[:0:-1,0]])
+  both=np.vstack([first,np.load(out/'outerDEM.npz')['p'][idx]])
+  report['seams']={'near_points':len(first),'far_points':len(idx),'max_error_m':float(np.max(abs(collar[:len(both)]-both)))}
+  assert report['seams']['max_error_m']<.0001
  report['shared']={s.name:[o.name in s.objects,D.objects['校园车行道'].name in s.objects]for s in D.scenes}
  water={}
  for o in sc.objects:

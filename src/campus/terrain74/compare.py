@@ -25,7 +25,7 @@ def digest(*arrays):
 def fingerprint(checked):
     report = read(checked / "reopen.json")
     result = {k: report[k] for k in ("scenes", "objects", "images", "marked_views",
-                                     "opening_camera", "shore")}
+                                     "opening_camera", "shore", "seams")}
     result["terrain"] = digest(np.load(checked / "bed.npy"))
     result["meshes"] = {}
     for name in sorted(report["mesh_diffs"]):

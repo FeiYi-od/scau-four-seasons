@@ -12,8 +12,8 @@ import sys
 HERE = Path(__file__).resolve().parent
 BASE = json.loads((HERE / "base.json").read_text(encoding="utf-8"))
 STAGES = """
-trend design mesh74 earth roads74 profiles decks contacts edges shots place rooted
-details reclip portal74 footings returns74 waterpass wallplate west74 sport74 place west74
+trend design mesh74 earth roads74 profiles decks contacts edges shots place rooted details reclip portal74 footings returns74 waterpass wallplate west74 rim74 approaches
+sport74 place west74
 """.split()
 
 
@@ -26,7 +26,7 @@ def verify(path):
 
 def validate(report):
     errors = [key for key in ("lost_objects", "external_libraries", "unpacked_file_images",
-                              "unexpected_delta", "marker_mismatch") if report[key]]
+                              "unexpected_delta", "marker_mismatch", "unpacked_sounds", "unpacked_fonts") if report[key]]
     if report["terrain_max_error_m"] > 1e-4 or max(
             data[3] for data in report["mesh_diffs"].values()) > 1e-4:
         errors.append("geometry")
@@ -38,20 +38,23 @@ def validate(report):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--base", type=Path, default=Path(BASE["name"]))
-    parser.add_argument("--out", type=Path, default=Path("Wushan-R74"))
+    parser.add_argument("--out", type=Path)
     parser.add_argument("--blender", default="blender")
+    parser.add_argument("--ground-only", action="store_true",
+                        help="只生成地形、校道与桥梁研究模型，无需整校底本")
     args = parser.parse_args()
     blender = shutil.which(args.blender)
     if not blender:
         raise SystemExit("找不到 Blender，请用 --blender 指定可执行文件。")
     blender = str(Path(blender).absolute())
-    if not args.base.is_file():
+    if not args.ground_only and not args.base.is_file():
         raise SystemExit("请先下载底本，或用 --base 指定 R60.1 文件。")
     for package in ("numpy", "scipy", "rasterio", "shapely"):
         __import__(package)
     base = args.base.resolve()
-    verify(base)
-    out = args.out.resolve()
+    if not args.ground_only:
+        verify(base)
+    out = (args.out or Path("Wushan-ground" if args.ground_only else "Wushan-R74")).resolve()
     if out.exists():
         raise SystemExit(f"输出目录已存在，请用 --out 指定新目录。{out}")
     shutil.copytree(HERE / "inputs", out)
@@ -63,6 +66,7 @@ def main():
             shutil.copyfile(source, work / source.name)
     target = out / "Wushan-R74.blend"
     env = dict(os.environ, T=str(work), DEST="checked", PYTHONUTF8="1", PYTHONHASHSEED="0")
+    env["SCAU_GROUND_ONLY"] = "1" if args.ground_only else "0"
     env.pop("TARGET", None)
     env.pop("PYTHONPATH", None)
 
@@ -76,6 +80,18 @@ def main():
         for script in scripts:
             command.extend(("-P", script + ".py"))
         run(command, **extra)
+
+    if args.ground_only:
+        from ground_data import prepare
+        prepare(work, HERE / "street-seeds.npz")
+        for stage in STAGES[:STAGES.index("edges") + 1] + ["ground_data"]:
+            run([sys.executable, "-B", "-u", stage + ".py"])
+        result = out / "Wushan-ground.blend"
+        run([blender, "-b", "-t", "8", "--factory-startup", "--disable-autoexec",
+             "--python-exit-code", "1", "-P", "ground_scene.py"], TARGET=str(result))
+        scene(result, ["ground_verify"])
+        print("Blender 地形工程", result)
+        return
 
     scene(base, ["inventory74", "extract74", "anchors", "inspect_surfaces", "facade_scan"])
     for stage in STAGES:
