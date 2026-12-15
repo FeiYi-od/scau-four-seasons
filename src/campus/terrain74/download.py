@@ -2,6 +2,7 @@
 """Fetch and verify the campus base or one R69 riding scene. A completed part is never fetched twice."""
 import argparse
 import concurrent.futures
+import errno
 import hashlib
 import json
 import os
@@ -22,6 +23,18 @@ def valid(path, item):
         return hashlib.file_digest(stream, "sha256").hexdigest() == item["sha256"]
 
 
+def publish(staged, target):
+    """Publish a verified file without clobbering an existing project."""
+    try:
+        os.link(staged, target)
+    except OSError as exc:
+        if exc.errno not in (errno.ENOTSUP, errno.EPERM, errno.ENOSYS, errno.EXDEV) and getattr(exc, 'winerror', 0) not in (1, 50):
+            raise
+        # Some removable drives do not support hard links.
+        with staged.open("rb") as src, target.open("xb") as dst:
+            shutil.copyfileobj(src, dst, 1024 * 1024)
+
+
 def obtain(item, cache, offline):
     path = cache / item["name"]
     if valid(path, item):
@@ -37,7 +50,7 @@ def obtain(item, cache, offline):
                         shutil.copyfileobj(response, stream, 1024 * 1024)
                 if not valid(temp, item):
                     raise OSError("文件大小或 SHA-256 不符")
-                os.link(temp, path)
+                publish(temp, path)
                 print("已校验", path.name, flush=True)
                 return path
         except OSError as exc:
@@ -66,7 +79,7 @@ def assemble(spec, folder, parts=None):
                     shutil.copyfileobj(source, dest, 1024 * 1024)
         if not valid(joined, spec):
             raise ValueError("合并后的底本 SHA-256 不符")
-        os.link(joined, target)
+        publish(joined, target)
     return target
 
 

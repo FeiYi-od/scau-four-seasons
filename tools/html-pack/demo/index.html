@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>下课之后 · 五山散步</title>
+<style>
+body{margin:0;min-height:100svh;display:grid;place-items:center;background:#f4f1e6;color:#1f3e32;font:1.1rem/1.8 system-ui,sans-serif}
+main{max-width:29rem;padding:2rem}h1{font:600 2.6rem serif;margin:.6em 0}small{letter-spacing:.16em}
+button{background:#1f513b;color:white;border:0;border-radius:2rem;padding:.7em 1.2em;font:inherit;margin:.3em .5em 0 0;cursor:pointer}
+</style>
+<main>
+  <small>五山散步　/　下课之后</small>
+  <h1 id="place">去哪里坐坐？</h1>
+  <p id="story" aria-live="polite">正在读地图…</p>
+  <nav id="choices"></nav>
+</main>
+<!--WUSHAN-ASSETS-->
+<script>
+const story = document.querySelector('#story');
+WushanAssets.json('walk.json').then(map => {
+  const choices = document.querySelector('#choices');
+  function visit(name) {
+    const [line, ...exits] = map[name];
+    document.querySelector('#place').textContent = name;
+    story.textContent = line;
+    choices.replaceChildren(...exits.map(next => {
+      const button = document.createElement('button');
+      button.textContent = next;
+      button.onclick = () => visit(next);
+      return button;
+    }));
+  }
+  visit('紫荆桥');
+}).catch(error => { story.textContent = error.message; });
+</script>
+</html>

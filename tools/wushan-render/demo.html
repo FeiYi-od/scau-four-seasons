@@ -1,0 +1,127 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>湖心 · 五山渲染工具演示</title>
+<style>
+* {box-sizing:border-box}
+body {margin:0; font:16px system-ui,sans-serif; color:#fffbee; background:#103f40}
+canvas {position:fixed;inset:0;width:100%;height:100%}
+main {position:relative;height:100vh;height:100dvh;display:flex;flex-direction:column;justify-content:space-between;
+  padding:clamp(20px,5vw,78px);background:linear-gradient(#001c256b,transparent 36% 68%,#001f2bb3);text-shadow:0 1px 9px #10304180}
+small {font:12px ui-monospace,monospace;letter-spacing:.15em}
+h1 {font:500 clamp(34px,6vw,80px)/1.15 serif;letter-spacing:.07em;margin:.24em 0}
+footer,label {display:flex;gap:18px;align-items:center;flex-wrap:wrap}
+input {width:min(40vw,340px);margin:0;accent-color:#ffc77a;cursor:pointer}
+output {font:18px ui-monospace,monospace}
+button {height:42px;border:1px solid #ffffff96;background:#06272f66;color:inherit;border-radius:22px;padding:0 22px;cursor:pointer}
+button:hover {background:#123530}
+#info {margin-left:auto;font:13px ui-monospace,monospace}
+@media(max-width:540px){label{width:100%}input{flex:1}footer{gap:12px}}
+</style>
+<canvas aria-label="一只水鸟游过阳光下的水面"></canvas>
+<main>
+<header><small>WUSHAN  /  WEBGL 2</small><h1>湖心</h1>拖动时间，看看波光怎么变。</header>
+<footer>
+<label>夏日 <input type="range" min="360" max="1140" value="1020" aria-label="当天分钟数"><output></output></label>
+<button type="button">暂停</button>
+<span id="info" role="status"></span>
+</footer>
+</main>
+<script type="module">
+import {createFrameSizer, solarPosition, fullscreenVS, wakeGLSL} from './wushan.mjs';
+const canvas = document.querySelector('canvas');
+const time = document.querySelector('input'), btn = document.querySelector('button');
+const info = document.querySelector('#info');
+const gl = canvas.getContext('webgl2', {antialias:false});
+const fs = `#version 300 es
+precision highp float;
+uniform float elapsed, aspect;
+uniform vec3 sun;
+in vec2 screenUV;
+out vec4 result;
+${wakeGLSL}
+
+float oval(vec2 p, vec2 size) {
+  float d=length(p/size);
+  float e=max(.001, fwidth(d));
+  return 1.-smoothstep(1.-e, 1.+e, d);
+}
+void main(){
+  vec2 p=(screenUV-.5)*vec2(aspect,1.)*3.7/min(aspect,1.);
+  vec2 q=p-vec2(.55*sin(elapsed*.33),.18*cos(elapsed*.43));
+  float t=elapsed*.66;
+  float a=sin(p.y*68.+sin(p.x*8.-t)*1.4+t*2.1);
+  float b=sin(p.x*17.+p.y*47.+2.*sin(12.*p.y-1.7*t)+t*.73);
+  float c=sin(8.*p.x-56.*p.y+t+.8*a);
+  float w=wake(q,vec2(0.),vec2(1.,0.),.27,.4*b);
+  float warm=1.-smoothstep(.05,.68,sun.z);
+  vec3 lake=mix(vec3(.048,.32,.38),vec3(.52,.35,.24),warm);
+  float stripe=p.x+1.9*sun.x+.16*(a+b+c)+.34*w;
+  float shine=exp(-stripe*stripe*.91);
+  vec3 gold=mix(vec3(.92,.97,.9),vec3(1.,.69,.3),warm);
+  vec3 col=lake*(1.+.32*screenUV.y+.03*a+.04*b+.03*c)
+    +gold*shine*(.29+.85*smoothstep(.9,2.34,a+b+c+w))+.144*w;
+  vec2 v=q*vec2(1.,1.15);
+  col*=1.-.52*oval(v+sun.xy*.17,vec2(.29,.16));
+  float body=oval(v,vec2(.265,.138));
+  float wing=oval(v+vec2(.09,-.028),vec2(.21,.092));
+  float neck=oval(v-vec2(.204,.05),vec2(.075,.118));
+  float head=oval(v-vec2(.261,.15),vec2(.063,.056));
+  float bill=oval(v-vec2(.326,.15),vec2(.06,.022));
+  col=mix(col,vec3(.97,.37,.18),bill);
+  col=mix(col,vec3(.056,.093,.108),max(max(neck,head),body));
+  col=mix(col,vec3(.14,.19,.214),wing);
+  col+=.85*oval(v-vec2(.28,.154),vec2(.008));
+  result=vec4(col,1.);
+}`;
+function start(){
+  if (!gl) throw Error('此演示需要开启 WebGL 2');
+  const program = gl.createProgram();
+  for(const [type, source] of [[gl.VERTEX_SHADER, fullscreenVS],[gl.FRAGMENT_SHADER, fs]]){
+    const shader = gl.createShader(type);
+    gl.shaderSource(shader,source);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program,shader);
+    gl.deleteShader(shader);
+  }
+  gl.linkProgram(program);
+  if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+  gl.useProgram(program);
+  const loc = name => gl.getUniformLocation(program,name);
+  const sun = loc('sun'), aspect = loc('aspect'), elapsed = loc('elapsed');
+  const frame = createFrameSizer({compact:matchMedia('(pointer:coarse)').matches});
+  let running = !matchMedia('(prefers-reduced-motion:reduce)').matches, age=0, last=0, request;
+  function draw(now){
+    const {width,height,level} = frame(canvas.clientWidth,canvas.clientHeight,{moving:running,now});
+    if(canvas.width!==width || canvas.height!==height){
+      canvas.width=width; canvas.height=height;
+      gl.viewport(0,0,width,height);
+    }
+    if(last && running) age+=Math.min(.1,(now-last)*.001);
+    last=now;
+    const m=Number(time.value);
+    gl.uniform3fv(sun, solarPosition(1,m));
+    gl.uniform1f(aspect,width/height);
+    gl.uniform1f(elapsed,age);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    const label=width+' × '+height+'  /  L'+level;
+    if (info.textContent!==label) info.textContent=label;
+    if (running) request=requestAnimationFrame(draw);
+  }
+  function update(){
+    cancelAnimationFrame(request);
+    btn.textContent=running?'暂停':'继续';
+    document.querySelector('output').value=new Date(time.value*60000).toISOString().slice(11,16);
+    request=requestAnimationFrame(draw);
+  }
+  btn.onclick=()=>{running=!running; last=0; update()};
+  time.oninput=update;
+  window.onresize=update;
+  update();
+}
+try{start()}catch(error){info.textContent=error.message;throw error}
+</script>
+</html>

@@ -5,7 +5,7 @@ Use Blender 5.2.2 LTS. Supply a local campus reconstructed from the terrain
 scripts. The source is only read. No preview assets or external JSON required.
 
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 \
-  -P src/campus/addons/landmarks.py -- --campus build/Wushan-R74.3.blend --out build/addons
+  -P src/campus/addons/landmarks.py -- --campus build/Wushan-R74.4.blend --out build/addons
 """
 import argparse
 import bpy, math, json, sys
@@ -14,7 +14,7 @@ from mathutils import Vector
 
 parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument('--out', type=Path, required=True, help='Directory for the blend and object manifest')
-parser.add_argument('--campus', type=Path, required=True, help='Reconstructed campus .blend, tested on R74.3')
+parser.add_argument('--campus', type=Path, required=True, help='Reconstructed campus .blend, tested on R74.4')
 args = parser.parse_args(sys.argv[sys.argv.index('--') + 1:] if '--' in sys.argv else [])
 proj = args.out.expanduser().resolve()
 source = args.campus.expanduser().resolve(strict=True)
