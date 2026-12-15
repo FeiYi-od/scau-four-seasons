@@ -1,0 +1,82 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""五山来信 · 生成可编辑的 Blender 工程
+
+在仓库根目录运行。使用 Python 3.13 与 Blender 5.2.2 LTS。
+Blender 不在 PATH 时，可加 --blender 指向可执行文件。
+
+    python3 src/campus/build_models.py bridge --preview
+    python3 src/campus/build_models.py garage
+    python3 src/campus/build_models.py vehicles
+
+紫荆桥与彩蛋车库只需对应的 Python 脚本和 Blender。
+小蓝与小黄从仓库已有的 models 目录装配。单体默认写到 Wushan-parts 目录。
+
+    python3 -m pip install -r src/campus/terrain74/requirements.txt
+    python3 src/campus/build_models.py campus --download
+    python3 src/campus/build_models.py landmarks
+
+整校需使用公开 R60.1 底本和仓库原有地理输入。--download 会下载并
+校验约 3.23 GB 分卷，保留分卷以便续传。已有底本则改用 --base 文件名。
+打开 Wushan/Wushan-R74.3.blend，在巡看场景切到第 1 至 99 帧。
+landmarks 从生成的校园导出独立地标工程，可用 --campus 指定其他副本。
+网页试玩 https://kevinyoung-kw.github.io/scau-four-seasons/
+"""
+import argparse
+import os
+from pathlib import Path
+import shutil
+import subprocess
+import sys
+
+HERE = Path(__file__).resolve().parent
+BLENDER = os.environ.get('BLENDER') or shutil.which('blender') or '/Applications/Blender.app/Contents/MacOS/Blender'
+ADDONS = {'bridge': 'build_zijing', 'garage': 'garage', 'vehicles': 'vehicles', 'landmarks': 'landmarks'}
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    parser.add_argument('model', choices=['campus', *ADDONS])
+    parser.add_argument('--blender', default=BLENDER)
+    parser.add_argument('--out', type=Path, help='输出目录，整校需使用新目录')
+    base = parser.add_mutually_exclusive_group()
+    base.add_argument('--download', action='store_true', help='整校需要的公开底本，下载到当前目录')
+    base.add_argument('--base', type=Path, help='本地公开底本')
+    parser.add_argument('--gis', action='store_true', help='另存整校地形、校道与机位的地理数据')
+    parser.add_argument('--preview', action='store_true', help='渲染紫荆桥或双车的预览图')
+    parser.add_argument('--campus', type=Path, help='导出地标所用的校园 .blend')
+    args = parser.parse_args()
+    blender = shutil.which(str(Path(args.blender).expanduser()))
+    if not blender:
+        parser.error('没有找到 Blender，请添加 --blender 可执行文件路径。')
+    if args.model != 'campus' and (args.base or args.download or args.gis):
+        parser.error('--base、--download、--gis 仅适用于 campus')
+    if args.model != 'landmarks' and args.campus:
+        parser.error('--campus 仅适用于 landmarks')
+    if args.preview and args.model not in ('bridge', 'vehicles'):
+        parser.error('--preview 仅适用于 bridge 和 vehicles')
+    default = 'Wushan' if args.model == 'campus' else 'Wushan-parts'
+    out = (args.out or Path(default)).expanduser().resolve()
+    if args.model == 'campus':
+        cmd = [sys.executable, HERE/'terrain743/rebuild.py', '--blender', blender, '--out', out]
+        if args.download:
+            cmd.append('--download')
+        elif args.base:
+            cmd.extend(['--base', args.base])
+        if args.gis:
+            cmd.append('--gis')
+    else:
+        script = HERE/'addons'/(ADDONS[args.model]+'.py')
+        cmd = [blender, '-b', '--factory-startup', '--disable-autoexec', '--python-exit-code', '1',
+               '-P', script, '--', '--out', out]
+        if args.preview:
+            cmd.append('--preview')
+        if args.model == 'landmarks':
+            campus = args.campus or Path('Wushan/Wushan-R74.3.blend')
+            if not campus.expanduser().is_file():
+                parser.error('请先生成整校或用 --campus 指向已生成的校园工程。')
+            cmd.extend(['--campus', campus.expanduser().resolve()])
+    return subprocess.call(cmd)
+
+
+if __name__ == '__main__':
+    sys.exit(main())
