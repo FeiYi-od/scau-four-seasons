@@ -36,8 +36,8 @@ import venv
 import zipfile
 
 REPO = 'KevinYoung-Kw/scau-four-seasons'
-COMMIT = '4e391c63cf6dc913fe7467e5eab58d0b32bd7107'
-TREE = 'dc58a553b1ae3b086ec160f5d308d3c9b8ba20460382cfcfd7b55019ebb9e742'
+COMMIT = 'c4198009ea828f8791e84be5bf583055587c2458'
+TREE = '25e1fdad2194137a3bae3158c606cb8426b9b7ab8560effe2ef4894d9a232f34'
 WEB_COMMIT = 'bf77ad8fbe0cbb91e83cfd64f1b8ab5c84a27d6a'
 WEB_HASH = 'bcc91977658100058bba1eab2e9bec74d8e72770f2c23149ed2dfd3f4fb89163'
 
