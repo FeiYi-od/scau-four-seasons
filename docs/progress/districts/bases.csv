@@ -1,0 +1,24 @@
+﻿编号,层次,五山基地名称,核查负责人,现况,模型或证据,待补,校方名录,补充资料
+JD-01,功能区,水稻科教区,qilin_north,待定位,启林北 6 块邻接地仅是工程范围。西侧另有农林试验地的 6 件试验条田，不能指认水稻区。,取分区图，核田块、田埂、灌渠和教学楼相邻关系。,https://jd.scau.edu.cn/1048/list.htm,https://nxy.scau.edu.cn/2016/1209/c14476a299832/page.htm
+JD-02,功能区,旱作科教区,qilin_north,待定位,未找到归属明确的地块或专名建筑。,从农学站区分旱地、机耕道和附房。,https://jd.scau.edu.cn/1048/list.htm,https://nxy.scau.edu.cn/2016/1209/c14476a299832/page.htm
+JD-03,功能区,蔬菜科教区,qilin_north,待定位,通用地块无法证明作物分区。,核露地边界、棚体排数及田路。,https://jd.scau.edu.cn/1048/list.htm,
+JD-04,功能区,设施农业科教区,qilin_north,待核边界,学院资料列出玻璃温室和网室，未证明其覆盖本区。,与启林北温室、网室和智慧小院逐座比对，不重复计楼。,https://jd.scau.edu.cn/1048/list.htm,https://nxy.scau.edu.cn/2016/1209/c14476a299832/page.htm
+JD-05,功能区,生物技术科教区,qilin_north,待定位,未找到分区边界。,核楼栋名称、外围轮廓和场地归属。,https://jd.scau.edu.cn/1048/list.htm,
+JD-06,功能区,茶学科教区,south,待核边界,有树木园内茶园依据，科教区是否同界待核。,按现址查园路和教学用房，与 11d 交叉核对。,https://jd.scau.edu.cn/1048/list.htm,https://scau.edu.cn/2025/0225/c18787a399825/page.htm
+JD-07,功能区,新品种选育试验区,qilin_north,待定位,现有条田没有该区标识。,取得总平面后核相邻路和棚舍。,https://jd.scau.edu.cn/1048/list.htm,
+JD-08,功能区,园林花卉科教区,qilin_north,待核边界,公告列园林中心基地、林学院温网，二者与本区的对应未证实。,按园区名称检查场界、温网和沿路附房。,https://jd.scau.edu.cn/1048/list.htm,https://inc.scau.edu.cn/2025/0429/c7322a407688/page.htm
+JD-09,功能区,果树科教区,qilin_north,待定位,不能以绿地树冠覆盖代替果树区。,核果园位置、坡界、种植行和田间屋。,https://jd.scau.edu.cn/1048/list.htm,
+JD-10,功能区,农事实训圃,qilin_north,待核边界,有启林北农场教学基地依据，未取得分圃图。,先核实训场、入口和附属楼，再接 10a。,https://jd.scau.edu.cn/1048/list.htm,https://inc.scau.edu.cn/2025/0429/c7322a407688/page.htm
+JD-10a,子项 · 不重复统计,林业苗圃,songshan,待核边界,实验苗圃 way 205485832 仅是候选。底图中心在此的 a3f9a770… 未证名。,先核两个苗圃是否同址，再核小楼和林缘。,https://jd.scau.edu.cn/1048/list.htm,
+JD-11,功能区,热带亚热带生物种质资源圃,south,局部有模型,已有水岸与标本园传达室线索，七处分园尚未全部对位。,按 11a 至 11g 分别核实，汇总时只计一个功能区。,https://jd.scau.edu.cn/1048/list.htm,
+JD-11a,子项 · 不重复统计,树木园,south,局部有模型,底图 relation 12562302，整校有树木园池塘、水岸、浅滩。,核园界、林下步道、入口、亭廊和高差。,https://jd.scau.edu.cn/1048/list.htm,https://scau.edu.cn/2025/0225/c18787a399825/page.htm
+JD-11b,子项 · 不重复统计,园艺种质园,south,待定位,没有可核验的分园对象。,核园界、管理用房和分区通道。,https://jd.scau.edu.cn/1048/list.htm,
+JD-11c,子项 · 不重复统计,桑园,south,待定位,桑蚕实验楼不能代替桑园。,核桑园围界、作业路与相邻院楼。,https://jd.scau.edu.cn/1048/list.htm,
+JD-11d,子项 · 不重复统计,茶园,south,待核边界,校方明确在树木园内，茶山住宅不计入。,核真实茶垄与坡向，查与 06 的重合范围。,https://jd.scau.edu.cn/1048/list.htm,https://scau.edu.cn/2025/0225/c18787a399825/page.htm
+JD-11e,子项 · 不重复统计,木本饲料园,south,待定位,无单独地块依据。,核分园轮廓及附属建筑。,https://jd.scau.edu.cn/1048/list.htm,
+JD-11f,子项 · 不重复统计,中草药园,south,待定位,无单独地块依据。,核园路、围墙与房屋归属。,https://jd.scau.edu.cn/1048/list.htm,
+JD-11g,子项 · 不重复统计,杀虫植物标本园,huashan,局部有模型,way 875393864 内有 875393863，另有 1935 标本园传达室墙、屋瓦和门框。,核实门楼与传达室是否同一，查园内其他建筑与道路。,https://jd.scau.edu.cn/1048/list.htm,
+JD-12,功能区,生物农药产业化示范基地,yanshan,待定位,表 3-8 第 369 项北门研究中心仅作查证线索。,核这两处是否同址，保留同名异址的可能。,https://jd.scau.edu.cn/1048/list.htm,
+JD-13,功能区,实验兽药厂,huashan,待核边界,底图点 9787677314 和表 3-8 第 88 项原兽药厂不能证明现址。,分清新旧址与院内独立建筑。,https://jd.scau.edu.cn/1048/list.htm,
+JD-14,功能区,家禽实习场,qilin_north,待定位,智慧小院家禽工厂未证实为同一地点。,核对位置、建筑数量及场界。,https://jd.scau.edu.cn/1048/list.htm,
+JD-15,功能区,乳产品加工厂,qilin_north,待核边界,表 3-8 第 178 项有乳品厂。北侧食品园区只提供边界线索。,核厂区各栋。南区酸奶文化馆单列，不充当厂房。,https://jd.scau.edu.cn/1048/list.htm,

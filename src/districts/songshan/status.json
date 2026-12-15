@@ -157,5 +157,18 @@
   "openIssue": "R74.4 留有旧菜档集合。网页南翼截面与旧楼相差约七米，二三层窗带缺口与入口花槽未完成。",
   "footprints": 81,
   "estimatedFloors": 78,
-  "districtSurveyComplete": false
+  "districtSurveyComplete": false,
+  "buildingAudit": {
+    "asOf": "2026-12-16",
+    "baseline": "R74.4",
+    "lead": "songshan",
+    "named": 73,
+    "dedicated": 2,
+    "generic": 63,
+    "unresolvedMatch": 4,
+    "unmatched": 4,
+    "unassignedFootprints": 12,
+    "scope": "仅对名录和模型对象，不含整栋实景验收",
+    "record": "docs/progress/districts/audit/songshan.md"
+  }
 }

@@ -1,0 +1,264 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="966" viewBox="0 0 1420 966" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>燕山 · 主体对照图</title><desc>北朝上。标号对应 YS 区责任单的尾号。仅标注可落位的主体。</desc>
+<rect width="1420" height="966" fill="#ffffff"/>
+<text x="30.0" y="48.0" font-size="33" font-weight="700" fill="#112f38" text-anchor="start" >燕山  /  YS</text>
+<text x="30.0" y="82.0" font-size="19" font-weight="500" fill="#495e64" text-anchor="start" >具名主体 56 栋    ·    能确认专项模型 0 栋    ·    底图 115 个轮廓</text>
+<rect x="622" y="40" width="22" height="22" rx="3" fill="#16665a" stroke="#0e5146"/>
+<text x="653.0" y="58.0" font-size="18" font-weight="500" fill="#1d3741" text-anchor="start" >专项主体</text>
+<rect x="777" y="40" width="22" height="22" rx="3" fill="#e7b571" stroke="#af7541"/>
+<text x="808.0" y="58.0" font-size="18" font-weight="500" fill="#1d3741" text-anchor="start" >通用楼体</text>
+<rect x="932" y="40" width="22" height="22" rx="3" fill="#d87d64" stroke="#ad4731"/>
+<text x="963.0" y="58.0" font-size="18" font-weight="500" fill="#1d3741" text-anchor="start" >待核或共用</text>
+<rect x="1087" y="40" width="22" height="22" rx="3" fill="#c1c8cc" stroke="#8d999e"/>
+<text x="1118.0" y="58.0" font-size="18" font-weight="500" fill="#1d3741" text-anchor="start" >未定楼名</text>
+<rect x="1242" y="40" width="22" height="22" rx="3" fill="#b6b4cf" stroke="#8786a6"/>
+<text x="1273.0" y="58.0" font-size="18" font-weight="500" fill="#1d3741" text-anchor="start" >附属等</text>
+<defs><clipPath id="v"><rect x="20" y="108" width="1380" height="787" rx="12"/></clipPath></defs><g clip-path="url(#v)">
+<rect x="20" y="108" width="1380" height="787" fill="#e8ecec"/>
+<path d="M81.1,549.9 138.5,500.9 157.8,468.7 170.9,414.1 175.3,381.2 165.3,337.9 161.5,321.4 85.9,116.1 99.2,109.7 94.0,47.5 314.0,140.9 499.7,188.3 719.1,230.2 938.0,259.0 1005.7,269.5 1129.5,317.4 1191.3,355.7 1229.6,420.8 1228.3,561.7 1259.6,637.9 1217.6,681.6 1217.7,728.8 1247.2,771.3 1363.3,754.5 1374.4,822.7 1381.7,840.5 447.6,840.5 447.6,640.1 69.4,640.1 69.4,554.1 81.1,549.9Z" fill="#f8f7f0" stroke="#b9c7bd" stroke-width="2" stroke-dasharray="7,6" fill-rule="evenodd"/>
+<path d="M582.6,797.0 595.7,829.4 436.8,886.2 390.4,900.0 361.3,902.0 349.9,899.6 354.1,861.8 387.5,856.6 582.6,797.0Z" fill="#aed2df" fill-rule="evenodd"/>
+<path d="M1021.7,788.8 1043.9,781.9 1047.3,762.6 1014.1,720.6 1024.5,711.7 1023.1,697.2 1019.6,675.2 1023.6,660.0 1036.3,652.4 1100.0,644.2 1140.8,705.4 1172.5,713.7 1172.7,736.4 1183.6,742.6 1161.6,761.9 1156.1,788.8 1166.3,816.3 1143.6,816.3 1124.9,811.5 1097.9,814.9 1097.1,828.0 1082.0,829.4 1079.9,814.3 1052.7,810.1 1047.9,817.0 1030.6,815.6 1021.7,788.8Z" fill="#aed2df" fill-rule="evenodd"/>
+<path d="M318.2,881.5 255.2,882.4 211.4,894.8 189.3,890.9 176.2,886.0 167.7,876.1 167.9,816.9 159.3,804.4 153.8,668.3 157.8,547.5 163.7,525.7 174.6,511.5 189.9,504.8 208.5,507.3 214.4,520.1 204.9,541.4 188.8,563.5 178.1,600.8 176.1,701.3 194.8,750.2 230.1,805.3 295.9,848.0 335.4,863.5 354.1,861.8 349.9,899.6 318.2,881.5Z" fill="#aed2df" fill-rule="evenodd"/>
+<path d="M527.7,229.0 546.1,230.6 561.6,238.0 577.6,250.8 607.0,250.7 607.7,460.3 581.5,480.0 467.1,479.6 467.9,264.0 478.2,251.0 493.2,239.2 508.6,232.9 527.7,229.0Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M750.4,870.8 767.8,866.6 776.8,903.8 759.5,908.0 750.4,870.8Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M774.6,864.8 791.9,860.6 801.0,897.8 783.6,902.0 774.6,864.8Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M800.7,869.2 812.0,866.4 821.0,901.7 809.7,904.5 800.7,869.2Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M825.2,864.4 836.5,861.5 845.5,896.8 834.2,899.7 825.2,864.4Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M846.1,859.5 857.5,856.6 866.5,891.9 855.2,894.8 846.1,859.5Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M487.5,422.3 487.9,313.4 489.3,295.8 496.6,279.7 508.9,267.0 524.7,259.0 541.3,256.7 557.7,259.8 572.4,267.8 583.7,280.0 590.7,295.1 592.4,311.7 592.1,420.5 588.5,436.8 580.0,451.1 567.4,462.0 551.0,468.7 533.2,469.5 516.3,464.4 502.0,453.9 492.0,439.3 487.5,422.3Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M492.0,301.9 576.9,302.1 576.5,429.9 491.6,429.7 492.0,301.9Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M509.1,273.5 561.9,273.7 561.8,298.9 509.0,298.7 509.1,273.5Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M495.6,433.6 528.0,433.0 522.1,454.7 495.6,433.6Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M535.1,433.4 569.3,435.1 542.2,453.3 535.1,433.4Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M942.7,363.1 961.9,363.0 962.1,399.5 942.9,399.6 942.7,363.1Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M966.8,362.8 985.9,362.7 986.2,399.3 967.0,399.4 966.8,362.8Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M989.4,363.5 1008.6,363.4 1008.8,400.0 989.6,400.1 989.4,363.5Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M1163.1,496.1 1162.9,533.4 1159.4,558.4 1147.7,577.5 1131.7,593.0 1106.5,609.2 1084.6,613.4 1063.8,611.8 1039.7,615.5 1019.8,623.4 999.1,632.9" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M1068.2,876.9 1100.7,859.3 1125.6,854.0 1160.7,858.2 1198.8,873.0 1213.0,880.5 1236.4,892.7" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M835.1,403.7 838.1,400.5 841.9,398.4 846.3,397.5 850.4,398.0 854.1,399.6 857.3,402.2 859.5,405.6 860.7,409.7 860.6,411.3 860.5,414.0 859.1,418.0 856.5,421.4 853.0,423.9 848.6,425.3 843.9,425.1 839.6,423.4 836.0,420.4 833.7,416.4 832.7,412.1 833.2,407.7 835.1,403.7" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M1243.2,879.5 1201.1,858.7 1162.4,844.1 1124.2,838.6 1092.4,844.4 1057.6,864.7" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M1057.6,864.7 1049.5,857.1 1027.1,839.1 1007.0,826.0 973.3,816.2 944.7,812.9 915.1,815.5 887.3,830.3 846.7,840.4 805.0,842.5 741.4,837.5 681.8,829.2 652.2,829.8 626.0,834.9 616.3,836.7" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M832.7,412.1 722.8,413.0 621.1,413.2" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M846.3,397.5 846.2,363.8 845.9,274.7" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M846.2,363.8 734.7,363.6 722.6,363.5 621.8,363.7" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M1185.5,411.5 936.7,411.4 860.6,411.3" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M623.8,244.1 621.8,363.7 621.1,413.2 620.2,468.4" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M1007.0,826.0 980.6,705.6 980.6,683.4 987.5,656.8 999.1,632.9" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M1215.2,496.2 1163.1,496.1 988.5,495.9 850.3,495.7 741.4,495.5" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M1215.2,496.2 1207.3,446.1 1203.5,412.2 1195.2,389.2 1089.4,327.1 984.6,291.8 845.9,274.7 649.5,245.9 623.8,244.1" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M848.6,425.3 850.3,495.7 852.7,597.6" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M287.1,494.4 286.8,508.2 290.8,518.9 300.5,527.0 298.7,534.9 270.4,591.6 255.6,639.7 256.5,700.4 268.2,718.9 290.8,743.7 321.6,762.5 359.1,781.6 415.7,774.5 481.1,751.9 558.1,699.8" stroke="#d9dcd6" stroke-width="5.0" stroke-linecap="round" fill="none"/>
+<path d="M370.8,703.7 359.1,781.6 353.9,809.3 345.4,854.7" stroke="#d9dcd6" stroke-width="5.0" stroke-linecap="round" fill="none"/>
+<path d="M466.0,492.9 287.1,494.4 253.5,494.2 173.9,494.1" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M253.5,494.2 204.2,585.4 193.3,633.5 194.5,706.0 206.6,730.2 232.2,768.5 261.3,802.0 345.4,854.7" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M342.3,905.3 345.4,854.7" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M173.9,494.1 161.3,508.0 153.2,525.2 148.6,550.2 146.4,600.4" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M94.2,112.1 95.5,122.3 101.1,141.0 173.5,339.9 182.1,368.8 185.6,390.6 184.1,431.7 173.9,494.1" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M44.5,598.4 43.3,610.9 43.8,707.0 32.4,714.4 13.7,714.7 -44.3,714.3 -57.9,710.4 -66.3,702.1 -73.1,688.3 -152.5,687.7" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M-237.8,396.3 -132.4,520.7 -119.4,537.1 -96.0,554.6 -61.3,566.2 44.5,598.4 133.5,600.5 146.4,600.4" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M-252.0,825.7 -231.4,839.1 -165.5,840.9 -145.2,852.1 -124.0,863.5 -99.0,873.6 -62.1,875.2 -46.2,875.9 1.2,877.9 76.2,880.5" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M155.5,912.5 179.4,912.4 205.3,913.2 230.0,909.0 244.6,905.3 254.0,902.9 273.4,898.8 296.0,897.3 317.8,900.0 342.3,905.3" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M147.1,730.3 206.6,730.2" stroke="#d9dcd6" stroke-width="2.9" stroke-linecap="round" fill="none"/>
+<path d="M-165.5,840.9 -155.2,831.8 -134.9,812.9 -113.1,803.7 -25.5,803.8 0.2,816.8" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M7.4,767.9 0.2,816.8 1.2,877.9" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M7.4,767.9 13.7,714.7" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M354.4,910.6 375.7,912.5 397.1,910.0 436.0,900.6 473.1,887.5 506.6,875.6 604.4,841.0 616.3,836.7" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M762.6,1323.6 881.5,1154.5 948.4,1059.3 982.2,1011.2 1041.8,906.6 1062.6,883.2 1068.2,876.9" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M616.3,836.7 613.4,829.5 592.6,780.6 579.3,749.5 568.9,725.0 558.1,699.8 511.7,590.8 508.2,576.7 508.7,561.9 513.8,551.9 523.7,541.7 584.4,513.9 600.8,505.6 612.7,493.4 620.2,468.4" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M655.0,999.4 642.1,948.6 629.3,895.2 618.9,848.3 616.3,836.7" stroke="#d9dcd6" stroke-width="5.0" stroke-linecap="round" fill="none"/>
+<path d="M565.9,911.1 619.6,897.5" stroke="#d9dcd6" stroke-width="2.9" stroke-linecap="round" fill="none"/>
+<path d="M619.6,897.5 629.3,895.2" stroke="#d9dcd6" stroke-width="3.3" stroke-linecap="round" fill="none"/>
+<path d="M519.7,923.2 506.6,875.6" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M317.8,900.0 309.6,883.6" stroke="#d9dcd6" stroke-width="3.3" stroke-linecap="round" fill="none"/>
+<path d="M309.6,883.6 287.2,884.7 264.3,886.2 237.1,889.6 226.8,893.0 211.4,896.2 202.8,895.0 183.2,892.0 174.0,889.4 165.7,883.6 162.1,872.6 162.6,818.7" stroke="#d9dcd6" stroke-width="2.9" stroke-linecap="round" fill="none"/>
+<path d="M244.6,905.3 237.1,889.6" stroke="#d9dcd6" stroke-width="3.3" stroke-linecap="round" fill="none"/>
+<path d="M183.2,892.0 179.4,912.4" stroke="#d9dcd6" stroke-width="3.3" stroke-linecap="round" fill="none"/>
+<path d="M165.7,883.6 148.0,889.2" stroke="#d9dcd6" stroke-width="3.3" stroke-linecap="round" fill="none"/>
+<path d="M162.6,818.7 147.6,817.2" stroke="#d9dcd6" stroke-width="3.3" stroke-linecap="round" fill="none"/>
+<path d="M156.1,910.4 156.1,908.3 155.5,906.3 154.3,904.6 152.5,903.3 150.5,902.6 148.4,902.6 146.3,903.3 144.6,904.5 143.2,906.4 142.6,908.7 142.8,911.1 143.8,913.2 145.4,914.9 147.6,915.9 149.9,916.1 152.2,915.5 154.2,914.2 155.5,912.5 156.1,910.4" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M76.2,880.5 106.7,887.4 128.1,897.9 142.6,908.7" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M146.4,600.4 146.5,612.9 147.1,730.3 147.4,781.0 147.6,817.2 147.9,870.0 148.0,889.2 148.4,902.6" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M957.6,839.1 911.4,841.1 894.3,867.4 877.3,900.4 875.3,936.5 877.9,972.8 888.5,1000.8 898.9,1022.5 905.2,1035.6" stroke="#d9dcd6" stroke-width="5.0" stroke-linecap="round" fill="none"/>
+<path d="M642.1,948.6 651.5,946.6 780.1,920.3 849.6,906.1 877.3,900.4" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M147.4,781.0 89.3,780.3 69.9,695.6" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M1057.6,864.7 1051.7,871.5 1027.3,899.9 969.9,1002.6 935.6,1051.3 907.4,1091.4" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M1242.5,887.4 1243.2,879.5" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M1236.4,892.7 1242.5,887.4" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M1062.6,883.2 1051.7,871.5" stroke="#d9dcd6" stroke-width="2.9" stroke-linecap="round" fill="none"/>
+<path d="M1213.0,880.5 1198.9,987.5 1057.4,985.3" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M1242.5,887.4 1280.0,907.6 1328.8,922.1 1378.6,928.0 1417.8,925.5 1448.7,918.0" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M620.2,468.4 600.6,480.8 577.9,488.3 538.8,491.1 478.9,492.6 466.0,492.9" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M894.3,867.4 960.9,866.2 1012.8,865.2" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M957.6,839.1 960.9,866.2" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M877.3,900.4 958.6,900.1 1013.6,899.9" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M1012.8,865.2 1013.6,899.9" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M958.6,900.1 960.1,935.9" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M846.2,363.8 937.7,364.6" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M937.7,364.6 936.7,411.4" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M1196.9,694.4 1189.1,678.1 1169.0,684.2 1163.1,668.2 1152.3,651.9 1139.5,638.7 1113.9,622.8 1084.6,613.4" stroke="#d9dcd6" stroke-width="2.9" stroke-linecap="round" fill="none"/>
+<path d="M1196.9,694.4 1206.8,730.9 1237.8,775.6 1342.6,776.6 1366.8,886.1 1378.6,928.0" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M1215.2,496.2 1215.8,532.8 1220.7,564.5 1237.0,606.5 1248.2,635.6 1196.9,694.4" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M1237.0,606.5 1234.9,607.3" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M989.1,619.0 988.5,495.9" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M741.4,495.5 723.3,487.9 722.8,413.0 722.6,363.5" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M852.7,597.6 857.6,609.0 870.4,615.4 963.5,614.0 989.1,619.0 999.1,632.9" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M1068.2,876.9 1057.6,864.7" stroke="#d9dcd6" stroke-width="9.1" stroke-linecap="round" fill="none"/>
+<path d="M511.7,590.8 468.6,602.7 454.3,611.4 446.5,625.0 445.9,640.5 447.1,656.9 444.6,669.9 438.1,682.0 387.0,701.2 370.8,703.7 344.9,692.2 329.0,672.1 323.4,645.4 326.5,617.9 333.7,577.6 334.6,566.1 328.7,554.3 314.4,542.2 298.7,534.9" stroke="#d9dcd6" stroke-width="5.0" stroke-linecap="round" fill="none"/>
+<path d="M579.3,749.5 496.1,796.6" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M496.1,796.6 444.3,812.9 400.2,822.0 369.0,823.8 361.1,826.6 357.0,834.7 355.2,847.4 345.4,854.7" stroke="#d9dcd6" stroke-width="2.4" stroke-linecap="round" fill="none"/>
+<path d="M568.9,725.0 484.4,779.4 461.7,792.5 428.0,802.2 408.1,806.0 369.0,809.0 353.9,809.3" stroke="#d9dcd6" stroke-width="6.3" stroke-linecap="round" fill="none"/>
+<path d="M885.9,635.1 971.8,635.1 961.4,678.4 962.1,706.0 972.5,745.2 885.9,745.2 885.9,635.1Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-001 农学楼（农学院，76号楼）</title></path>
+<path d="M1178.0,535.6 1210.2,536.0 1209.8,566.6 1217.3,566.7 1217.0,588.3 1225.9,588.4 1225.7,603.8 1233.9,603.9 1233.5,637.5 1200.5,637.1 1183.9,652.2 1191.6,670.6 1171.8,678.9 1159.5,649.7 1143.9,631.0 1126.9,617.8 1177.6,567.5 1178.0,535.6Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-002 园艺楼（园艺学院，79号楼）</title></path>
+<path d="M823.5,471.4 752.0,471.0 752.2,426.8 823.7,427.2 823.5,471.4Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-003 燕山区研究生宿舍2幢</title></path>
+<path d="M861.4,427.4 923.2,427.5 923.1,469.1 861.2,468.9 861.4,427.4Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-004 燕山区研究生宿舍3幢</title></path>
+<path d="M856.6,375.4 873.5,375.4 873.5,373.3 885.2,373.3 885.2,375.3 912.6,375.3 912.6,385.1 927.0,385.1 927.0,397.7 922.0,397.7 922.0,399.4 865.3,399.5 865.3,388.9 856.6,388.9 856.6,375.4Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-005 燕山区研究生宿舍9幢</title></path>
+<path d="M750.8,398.9 750.8,390.4 750.8,386.3 760.3,386.3 760.2,380.4 758.8,380.4 758.8,376.0 828.8,375.9 828.8,378.2 836.8,378.2 836.8,383.0 833.8,383.0 833.8,388.6 827.2,388.6 827.3,398.8 750.8,398.9Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-006 燕山区研究生宿舍8幢</title></path>
+<path d="M643.4,399.4 643.4,388.6 632.1,388.7 632.1,377.9 636.4,377.9 636.4,374.9 673.7,374.8 673.7,372.3 683.9,372.3 683.9,374.8 693.2,374.8 693.2,380.0 691.4,380.0 691.4,385.6 702.5,385.5 702.5,388.6 702.5,399.3 643.4,399.4Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-007 燕山区研究生宿舍7幢</title></path>
+<path d="M645.6,336.7 645.7,332.6 645.8,309.8 645.8,291.6 679.0,291.8 679.0,299.4 750.9,299.7 750.9,303.5 796.2,303.7 796.2,309.9 823.4,310.1 823.4,310.6 815.7,332.8 808.1,332.8 808.0,337.3 645.6,336.7Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-008 莘园饭堂</title></path>
+<path d="M877.1,524.0 1154.8,524.3 1154.8,551.1 1107.1,551.1 1107.1,576.2 1100.1,584.7 1079.5,582.2 1056.6,583.7 1034.7,588.7 1016.7,598.4 1010.6,587.2 1010.6,553.7 973.3,553.6 973.3,586.6 877.1,586.5 877.1,524.0Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-009 科技资环楼（78号楼）</title></path>
+<path d="M120.5,537.0 125.3,537.5 127.7,541.9 126.3,580.1 80.6,582.2 80.0,571.1 107.6,570.1 95.4,557.6 120.5,537.0Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-010 艺术楼（音乐楼）</title></path>
+<path d="M940.1,426.1 1002.0,426.2 1001.8,467.8 940.0,467.6 940.1,426.1Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-011 燕山区研究生宿舍4幢</title></path>
+<path d="M1030.5,422.5 1092.3,422.7 1092.2,464.2 1030.3,464.0 1030.5,422.5Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-012 燕山区研究生宿舍5幢</title></path>
+<path d="M1114.1,424.5 1175.9,424.7 1175.8,466.3 1114.0,466.1 1114.1,424.5Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-013 燕山区研究生宿舍6幢</title></path>
+<path d="M1219.9,807.4 1212.5,809.1 1205.6,808.4 1199.3,805.5 1194.1,800.9 1190.7,794.8 1189.4,788.1 1190.2,781.2 1193.2,774.9 1198.0,769.9 1204.0,766.6 1210.9,765.4 1218.4,766.5 1225.0,770.1 1230.1,775.7 1232.9,782.7 1337.9,784.0 1340.0,853.4 1273.3,843.5 1218.8,843.0 1219.9,807.4Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-014 林学与风景园林大楼</title></path>
+<path d="M348.1,413.8 356.9,413.8 356.8,400.6 370.6,400.6 370.6,397.9 379.1,397.9 379.1,394.4 435.5,394.3 435.5,407.3 429.8,407.3 429.9,448.7 436.1,448.7 436.1,465.0 377.5,465.2 377.4,439.6 414.2,439.6 414.2,419.0 382.1,419.1 382.1,424.3 360.6,424.4 360.6,435.6 348.1,435.6 348.1,413.8Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-017 运动场西侧未具名建筑（1147537338）</title></path>
+<path d="M308.7,449.3 363.3,449.3 363.3,472.3 308.7,472.3 308.7,449.3Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-018 运动场西侧未具名建筑（1147537339）</title></path>
+<path d="M203.4,403.5 277.0,405.8 275.9,440.0 202.3,437.6 203.4,403.5Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-019 北门一带未具名建筑（1147537340）</title></path>
+<path d="M180.2,317.5 197.4,312.1 212.1,358.3 194.9,363.7 180.2,317.5Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-020 北门一带未具名建筑（1147537342）</title></path>
+<path d="M158.9,255.9 168.8,253.0 182.9,299.6 173.0,302.6 158.9,255.9Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-021 北门一带未具名建筑（1147537343）</title></path>
+<path d="M182.1,253.4 188.0,251.7 196.8,254.9 211.6,307.1 198.4,310.8 182.1,253.4Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-022 北门一带未具名建筑（1147537344）</title></path>
+<path d="M174.4,304.1 192.5,298.8 195.9,310.5 177.8,315.8 174.4,304.1Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-023 北门一带未具名建筑（1147537345）</title></path>
+<path d="M560.5,737.9 567.3,748.9 493.5,793.7 486.7,782.6 560.5,737.9Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-015 华南农业大学印务中心</title></path>
+<path d="M158.7,164.3 301.4,218.4 292.9,240.5 280.3,235.8 276.0,246.9 268.3,243.9 266.5,248.4 152.4,205.2 153.6,201.9 145.5,198.8 158.7,164.3Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>YS-016 校医院（北门新院）</title></path>
+<path d="M464.4,710.0 457.5,699.4 472.8,689.5 479.7,700.1 464.4,710.0Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-024 燕山南部未具名建筑（1575982214）</title></path>
+<path d="M450.7,687.9 443.7,677.3 459.0,667.4 465.9,678.0 450.7,687.9Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-025 燕山南部未具名建筑（1575982215）</title></path>
+<path d="M485.2,691.5 477.4,679.2 498.6,666.0 506.4,678.3 485.2,691.5Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-026 燕山南部未具名建筑（1575982217）</title></path>
+<path d="M523.9,797.2 520.7,786.1 564.2,773.7 567.4,784.8 523.9,797.2Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-027 燕山南部未具名建筑（1575982218）</title></path>
+<path d="M485.2,813.8 453.6,824.5 450.4,815.1 482.0,804.5 485.2,813.8Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-028 燕山南部未具名建筑（1575982219）</title></path>
+<path d="M539.1,734.0 532.8,724.4 554.5,710.4 560.8,719.9 539.1,734.0Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-029 燕山南部未具名建筑（1575982221）</title></path>
+<path d="M492.1,762.2 486.4,753.1 526.0,728.6 531.7,737.7 492.1,762.2Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-030 燕山南部未具名建筑（1575982222）</title></path>
+<path d="M688.2,817.2 688.4,805.2 753.2,806.1 753.0,818.1 688.2,817.2Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-031 燕山南部未具名建筑（1575982223）</title></path>
+<path d="M613.0,791.3 612.8,776.9 663.0,776.0 663.6,806.7 640.2,807.1 639.9,790.8 613.0,791.3Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-032 燕山南部未具名建筑（1575982225）</title></path>
+<path d="M500.8,715.6 493.7,704.5 529.1,682.3 536.1,693.4 500.8,715.6Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-033 燕山南部未具名建筑（1575982227）</title></path>
+<path d="M471.0,733.7 465.1,723.6 486.0,711.5 491.9,721.6 471.0,733.7Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-034 燕山南部未具名建筑（1575982228）</title></path>
+<path d="M437.8,792.0 432.5,782.0 470.7,761.9 476.1,771.9 437.8,792.0Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-035 燕山南部未具名建筑（1575982229）</title></path>
+<path d="M905.4,342.3 865.3,340.7 866.6,308.7 906.7,310.3 905.4,342.3Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-036 燕山北部未具名建筑（851311bc）</title></path>
+<path d="M709.4,512.8 703.0,505.1 709.6,499.5 716.1,507.2 709.4,512.8Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-037 燕山未具名建筑（6484eb17）</title></path>
+<path d="M715.3,491.8 738.6,498.9 736.2,506.5 713.0,499.5 715.3,491.8Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-038 燕山未具名建筑（077dd122）</title></path>
+<path d="M709.4,583.1 715.8,572.9 747.5,592.8 732.6,616.5 707.7,600.9 716.2,587.4 709.4,583.1Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-039 燕山未具名建筑（82dc306e）</title></path>
+<path d="M678.3,561.0 703.5,548.6 711.8,565.4 686.6,577.8 678.3,561.0Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-040 燕山未具名建筑（166c6e5f）</title></path>
+<path d="M681.9,519.6 696.2,539.0 680.0,550.9 665.8,531.5 681.9,519.6Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-041 燕山未具名建筑（0abaecbd）</title></path>
+<path d="M704.0,639.0 671.3,654.3 661.1,632.5 693.8,617.2 704.0,639.0Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-042 燕山未具名建筑（fd0e45db）</title></path>
+<path d="M745.0,667.2 652.0,711.4 637.7,681.2 730.6,637.0 745.0,667.2Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-043 燕山南部未具名建筑（d07bc38a）</title></path>
+<path d="M735.6,682.6 746.7,677.1 755.2,694.2 744.1,699.7 735.6,682.6Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-044 燕山南部未具名建筑（d84a01ae）</title></path>
+<path d="M755.7,604.5 767.3,611.1 760.7,622.8 749.0,616.1 755.7,604.5Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-045 燕山未具名建筑（14f3baea）</title></path>
+<path d="M745.2,630.7 751.8,621.4 758.0,625.8 751.4,635.1 745.2,630.7Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-046 燕山未具名建筑（d8222608）</title></path>
+<path d="M743.9,539.6 775.6,541.1 775.1,550.6 743.4,549.1 743.9,539.6Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-047 燕山未具名建筑（a9077bff）</title></path>
+<path d="M821.5,579.9 793.5,582.8 790.6,554.8 805.3,553.3 806.1,561.3 819.4,559.9 821.5,579.9Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-048 燕山未具名建筑（3126ec24）</title></path>
+<path d="M761.6,651.7 781.9,621.9 833.8,657.3 802.9,702.6 789.6,693.5 800.2,678.1 761.6,651.7Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-049 燕山未具名建筑（6d606fcc）</title></path>
+<path d="M869.9,677.8 844.8,710.8 832.0,701.1 857.2,668.1 869.9,677.8Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-050 燕山南部未具名建筑（ec7e7532）</title></path>
+<path d="M879.4,642.6 863.3,643.3 862.6,627.2 878.6,626.5 879.4,642.6Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-051 燕山未具名建筑（e7931bc5）</title></path>
+<path d="M874.5,555.6 866.5,554.8 867.6,544.2 875.5,544.9 874.5,555.6Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-052 燕山未具名建筑（f395f990）</title></path>
+<path d="M798.2,590.0 820.9,582.2 823.5,589.8 800.8,597.6 798.2,590.0Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-053 燕山未具名建筑（3eac84f6）</title></path>
+<path d="M792.5,512.1 842.2,512.3 842.1,546.6 792.4,546.4 792.5,512.1Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-054 燕山未具名建筑（cce6f259）</title></path>
+<path d="M888.3,519.9 876.3,521.0 875.5,511.7 887.5,510.6 888.3,519.9Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-055 燕山未具名建筑（80a4bc0c）</title></path>
+<path d="M1062.1,399.1 1030.1,398.4 1030.6,369.0 1062.7,369.7 1062.1,399.1Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-056 燕山北部未具名建筑（d0c28cbd）</title></path>
+<path d="M1052.3,366.5 1024.1,365.0 1024.6,355.4 1052.8,356.9 1052.3,366.5Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-057 燕山北部未具名建筑（be8b812d）</title></path>
+<path d="M930.5,352.6 1002.3,345.3 1003.1,353.3 931.2,360.6 930.5,352.6Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-058 燕山北部未具名建筑（69e92cd4）</title></path>
+<path d="M1051.9,345.4 1052.1,333.3 1061.4,333.5 1060.8,356.1 1024.5,355.1 1024.5,351.0 1021.2,350.6 1021.7,327.5 1031.7,327.6 1031.3,344.8 1051.9,345.4Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-059 燕山北部未具名建筑（74610b30）</title></path>
+<path d="M1072.6,371.5 1072.6,342.6 1082.8,342.5 1082.8,356.2 1077.5,356.4 1077.5,371.5 1072.6,371.5Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-060 燕山北部未具名建筑（b7c5d4c0）</title></path>
+<path d="M866.0,737.0 865.8,720.9 881.9,720.8 882.1,736.8 866.0,737.0Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-061 燕山南部未具名建筑（f72d873f）</title></path>
+<path d="M841.3,777.3 897.1,770.8 900.1,796.0 844.3,802.5 841.3,777.3Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-062 燕山南部未具名建筑（4d962c99）</title></path>
+<path d="M823.4,705.4 834.5,717.0 822.9,728.1 811.8,716.6 823.4,705.4Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-063 燕山南部未具名建筑（2f45fcd8）</title></path>
+<path d="M760.7,777.9 756.5,760.6 812.6,746.6 815.5,758.1 765.7,770.4 767.4,776.2 760.7,777.9Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-064 燕山南部未具名建筑（fc2e99b5）</title></path>
+<path d="M800.6,741.5 771.4,754.8 763.7,737.7 792.9,724.5 800.6,741.5Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-065 燕山南部未具名建筑（77196780）</title></path>
+<path d="M780.9,717.7 772.9,718.3 772.2,709.0 780.2,708.4 780.9,717.7Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-066 燕山南部未具名建筑（e854e84a）</title></path>
+<path d="M766.0,708.3 745.5,723.2 740.7,716.7 761.3,701.8 766.0,708.3Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-067 燕山南部未具名建筑（66e257b0）</title></path>
+<path d="M767.2,780.7 814.3,770.6 815.4,775.9 768.4,785.9 767.2,780.7Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-068 燕山南部未具名建筑（198279c3）</title></path>
+<path d="M763.4,805.9 829.5,805.6 829.5,816.2 763.4,816.5 763.4,805.9Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-069 燕山南部未具名建筑（d5cdabd9）</title></path>
+<path d="M685.8,790.7 685.6,776.0 752.5,775.2 752.6,789.9 685.8,790.7Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-070 燕山南部未具名建筑（6b663905）</title></path>
+<path d="M729.3,744.8 724.1,757.1 716.7,753.9 721.9,741.6 729.3,744.8Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-071 燕山南部未具名建筑（0a6d6ef3）</title></path>
+<path d="M721.3,707.7 719.1,725.0 708.5,723.6 710.7,706.4 721.3,707.7Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-072 燕山南部未具名建筑（49bad219）</title></path>
+<path d="M665.3,708.9 685.3,707.4 686.3,720.8 666.3,722.2 665.3,708.9Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-073 燕山南部未具名建筑（8c104dd4）</title></path>
+<path d="M698.3,729.4 672.0,729.3 672.0,722.4 698.3,722.5 698.3,729.4Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-074 燕山南部未具名建筑（be12c3bf）</title></path>
+<path d="M621.0,701.4 620.3,685.4 629.7,685.0 630.6,707.7 607.9,708.7 607.7,702.0 621.0,701.4Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-075 燕山南部未具名建筑（c190679c）</title></path>
+<path d="M635.0,754.3 616.3,752.6 617.1,744.6 635.7,746.4 635.0,754.3Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-076 燕山南部未具名建筑（0a6ddffe）</title></path>
+<path d="M628.0,744.2 619.0,737.1 625.1,729.4 634.1,736.5 628.0,744.2Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-077 燕山南部未具名建筑（6de51929）</title></path>
+<path d="M601.1,752.4 597.4,761.1 590.5,758.1 594.2,749.4 601.1,752.4Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-078 燕山南部未具名建筑（9bbd1b5d）</title></path>
+<path d="M576.2,711.6 587.7,708.0 591.3,719.5 579.8,723.1 576.2,711.6Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-079 燕山南部未具名建筑（19040e2d）</title></path>
+<path d="M234.2,596.9 225.0,591.5 229.0,584.5 238.2,589.9 234.2,596.9Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-080 燕山西部未具名建筑（da3cc760）</title></path>
+<path d="M205.9,156.6 211.5,174.4 201.3,177.6 195.7,159.7 205.9,156.6Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-081 北门一带未具名建筑（bdce20a9）</title></path>
+<path d="M236.9,296.3 222.2,305.6 214.3,293.2 227.9,284.6 232.2,291.4 234.4,290.0 229.4,282.0 241.8,274.2 251.1,288.9 243.9,295.0 253.0,289.3 257.3,296.1 221.1,318.9 216.8,312.2 238.3,298.6 236.9,296.3Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-082 北门一带未具名建筑（09300455）</title></path>
+<path d="M225.8,345.8 239.1,345.4 239.3,350.8 226.0,351.2 225.8,345.8Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-083 北门一带未具名建筑（bc28746d）</title></path>
+<path d="M258.9,276.1 255.2,267.5 298.3,249.2 304.0,262.8 297.9,265.4 295.8,260.4 258.9,276.1Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-084 北门一带未具名建筑（ed80c159）</title></path>
+<path d="M331.9,405.4 336.8,399.2 340.1,401.8 328.7,415.3 321.2,406.1 304.2,427.0 299.5,423.2 321.4,396.6 331.9,405.4Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-085 燕山北部未具名建筑（f2d81485）</title></path>
+<path d="M292.6,445.8 284.2,459.7 276.7,455.1 285.1,441.3 292.6,445.8Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-086 北门一带未具名建筑（4bc06366）</title></path>
+<path d="M286.6,599.7 291.0,589.3 307.1,596.1 302.7,606.5 286.6,599.7Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-087 燕山西部未具名建筑（3f350ea8）</title></path>
+<path d="M259.5,571.7 229.7,551.6 236.0,542.2 265.8,562.3 259.5,571.7Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-088 燕山西部未具名建筑（632be147）</title></path>
+<path d="M333.7,547.1 336.1,542.0 348.1,547.7 345.6,552.8 333.7,547.1Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-089 燕山西部未具名建筑（252be816）</title></path>
+<path d="M356.6,593.9 366.0,599.0 362.2,606.1 352.8,601.0 356.6,593.9Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-090 附小地块未具名建筑（e820c7db）</title></path>
+<path d="M371.4,599.9 403.7,608.4 401.0,618.7 368.7,610.2 371.4,599.9Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-091 附小地块未具名建筑（dad80732）</title></path>
+<path d="M418.3,628.6 411.2,620.6 417.3,615.3 424.3,623.3 418.3,628.6Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-092 附小地块未具名建筑（cc4f8188）</title></path>
+<path d="M477.5,529.8 486.9,530.0 485.9,562.1 407.1,559.9 407.4,550.5 476.9,552.5 477.5,529.8Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-093 附小地块未具名建筑（98c59440）</title></path>
+<path d="M402.6,595.1 381.9,587.8 384.1,581.5 404.9,588.8 402.6,595.1Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-094 附小地块未具名建筑（3f53edd9）</title></path>
+<path d="M484.3,523.8 402.8,521.7 403.0,513.7 484.5,515.8 484.3,523.8Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-095 附小地块未具名建筑（23f8848d）</title></path>
+<path d="M522.6,538.3 506.5,538.5 506.4,523.7 522.4,523.6 522.6,538.3Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-096 附小地块未具名建筑（7dd3a006）</title></path>
+<path d="M453.5,645.1 468.3,633.7 477.3,645.4 462.4,656.8 453.5,645.1Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-097 燕山未具名建筑（f41e2f2a）</title></path>
+<path d="M489.0,670.3 480.3,676.6 474.1,667.9 482.8,661.6 489.0,670.3Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-098 燕山南部未具名建筑（e9cc8a3c）</title></path>
+<path d="M494.8,661.7 487.4,652.2 493.7,647.2 501.1,656.7 494.8,661.7Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-099 燕山未具名建筑（ad2bbd19）</title></path>
+<path d="M504.1,652.5 498.4,643.4 507.5,637.7 513.1,646.8 504.1,652.5Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-100 燕山未具名建筑（6f5f781d）</title></path>
+<path d="M529.9,666.5 529.4,676.0 520.0,675.5 520.5,666.1 529.9,666.5Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-101 燕山南部未具名建筑（08c810a7）</title></path>
+<path d="M550.5,649.1 554.9,657.3 547.9,661.1 543.4,652.9 550.5,649.1Z M542.3,633.8 548.6,645.5 540.4,650.0 534.0,638.2 542.3,633.8Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-102 附小地块未具名建筑（61ae0720）</title></path>
+<path d="M526.3,573.1 541.7,565.0 546.7,574.5 531.3,582.6 526.3,573.1Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-103 附小地块未具名建筑（1e8355cf）</title></path>
+<path d="M521.8,557.9 537.5,550.5 542.1,560.2 526.3,567.6 521.8,557.9Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-104 附小地块未具名建筑（6a131fda）</title></path>
+<path d="M559.7,601.1 546.4,607.4 543.0,600.1 556.3,593.9 559.7,601.1Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-105 附小地块未具名建筑（a5181c33）</title></path>
+<path d="M562.2,591.4 556.1,570.9 574.0,565.6 580.1,586.1 562.2,591.4Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-106 附小地块未具名建筑（15afcf71）</title></path>
+<path d="M563.9,563.1 555.0,543.6 564.8,539.2 573.6,558.7 563.9,563.1Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-107 附小地块未具名建筑（e2935051）</title></path>
+<path d="M587.2,608.5 603.1,634.8 584.8,645.9 568.9,619.6 587.2,608.5Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-108 附小地块未具名建筑（d9b77ef5）</title></path>
+<path d="M599.9,674.2 579.0,678.9 575.8,664.5 608.4,657.2 609.9,663.7 598.2,666.4 599.9,674.2Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-109 附小地块未具名建筑（65c91f79）</title></path>
+<path d="M619.0,631.9 612.3,614.4 626.1,609.2 632.7,626.7 619.0,631.9Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-110 燕山未具名建筑（ffb073c6）</title></path>
+<path d="M629.9,648.6 658.5,637.2 665.4,654.6 636.8,666.0 629.9,648.6Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-111 燕山未具名建筑（2aef3528）</title></path>
+<path d="M637.9,602.9 662.9,593.4 661.0,588.4 608.5,608.3 598.6,582.0 662.3,557.9 677.0,596.7 638.2,611.3 639.2,613.8 636.7,614.8 634.8,609.8 639.8,607.9 637.9,602.9Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-112 燕山未具名建筑（ca606957）</title></path>
+<path d="M645.8,539.1 587.7,569.4 577.8,550.4 635.9,520.1 645.8,539.1Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-113 燕山未具名建筑（0551c615）</title></path>
+<path d="M614.5,500.0 625.7,488.5 631.5,494.1 620.2,505.6 614.5,500.0Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-114 燕山未具名建筑（b9203500）</title></path>
+<path d="M660.2,522.7 631.4,485.9 646.1,474.3 675.0,511.1 660.2,522.7Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>YS-115 燕山未具名建筑（b5db98fd）</title></path>
+</g>
+<path d="M1360 138 L1351 168 L1360 162 L1369 168 Z" fill="#163a43"/>
+<text x="1360.0" y="187.0" font-size="16" font-weight="700" fill="#163a43" text-anchor="middle" >N</text>
+<rect x="903.6" y="680.2" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="923.8" y="697.5" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >001</text>
+<rect x="1163.6" y="598.9" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="1183.8" y="616.1" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >002</text>
+<rect x="767.6" y="437.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="787.9" y="454.4" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >003</text>
+<rect x="872.0" y="436.2" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="892.2" y="453.5" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >004</text>
+<rect x="871.6" y="375.0" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="891.8" y="392.2" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >005</text>
+<rect x="772.1" y="375.4" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="792.3" y="392.7" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >006</text>
+<rect x="647.1" y="375.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="667.3" y="392.3" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >007</text>
+<rect x="712.4" y="309.6" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="732.7" y="326.8" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >008</text>
+<rect x="1038.6" y="553.0" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="1058.9" y="570.2" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >009</text>
+<rect x="94.0" y="551.8" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="114.2" y="569.1" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >010</text>
+<rect x="950.8" y="434.9" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="971.0" y="452.2" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >011</text>
+<rect x="1041.1" y="431.3" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="1061.3" y="448.6" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >012</text>
+<rect x="1124.7" y="433.4" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="1144.9" y="450.6" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >013</text>
+<rect x="1259.0" y="814.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="1279.2" y="831.3" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >014</text>
+<rect x="506.8" y="753.8" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="527.0" y="771.0" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >015</text>
+<rect x="206.7" y="199.8" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="226.9" y="217.0" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >016</text>
+<path d="M32,918 v7 h126.1 v-7" stroke="#253f48" fill="none" stroke-width="2"/>
+<text x="168.1" y="930.0" font-size="16" font-weight="500" fill="#1d3741" text-anchor="start" >100 m</text>
+<text x="340.0" y="931.0" font-size="18" font-weight="500" fill="#1d3741" text-anchor="start" >YS 后三位为清单编号。未能定位的主体只列入表格。</text>
+<text x="1388.0" y="931.0" font-size="14" font-weight="500" fill="#607176" text-anchor="end" >R74.4    ·    © OpenStreetMap contributors / Shi et al. EAB</text>
+</svg>

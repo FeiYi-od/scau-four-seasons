@@ -6,7 +6,9 @@
 
 ## 建模进度
 
-[首页的分区进度](README.md#建模进度)是统一记录。更新时请在[同一份 README](https://github.com/KevinYoung-Kw/scau-four-seasons/edit/main/README.md) 中同步修改分区、阶段和总分，并在[建模记录](docs/progress/README.md)附上复核依据。每项占 2.5 个百分点，总进度条每格 5%，半格用 `▌`。
+先在[十区核查表](docs/progress/districts/README.md)找负责人，按[主体清单](docs/progress/districts/buildings.csv)的编号更新，保留前后证据。新增楼名先查[校舍索引](docs/progress/districts/catalog.csv)、旧称、楼号和[轮廓](docs/progress/districts/footprints.csv)，防止同栋重复。未配名轮廓补上身份后须同步移出未配名列。附房、场地和存疑别名另记。
+
+有独立主体、能在整校版本定位且能与楼名对应，才能记入专项。只有通用楼体、单个内景或尚未合入的试装分别备注。每次按栋数重新汇总十区和全校，核对责任页、分区状态、首页数字与资料日期。竣工或验收另附实景和复核记录。旧版 40 项里程碑只保留作历史记录。
 
 ## 完善校园模型
 

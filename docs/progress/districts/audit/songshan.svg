@@ -1,0 +1,385 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1420" height="966" viewBox="0 0 1420 966" font-family="PingFang SC, Noto Sans CJK SC, Microsoft YaHei, sans-serif">
+<title>嵩山 · 主体对照图</title><desc>北朝上。标号对应 SS 区责任单的尾号。仅标注可落位的主体。</desc>
+<rect width="1420" height="966" fill="#ffffff"/>
+<text x="30.0" y="48.0" font-size="33" font-weight="700" fill="#112f38" text-anchor="start" >嵩山  /  SS</text>
+<text x="30.0" y="82.0" font-size="19" font-weight="500" fill="#495e64" text-anchor="start" >具名主体 73 栋    ·    能确认专项模型 2 栋    ·    底图 81 个轮廓</text>
+<rect x="622" y="40" width="22" height="22" rx="3" fill="#16665a" stroke="#0e5146"/>
+<text x="653.0" y="58.0" font-size="18" font-weight="500" fill="#1d3741" text-anchor="start" >专项主体</text>
+<rect x="777" y="40" width="22" height="22" rx="3" fill="#e7b571" stroke="#af7541"/>
+<text x="808.0" y="58.0" font-size="18" font-weight="500" fill="#1d3741" text-anchor="start" >通用楼体</text>
+<rect x="932" y="40" width="22" height="22" rx="3" fill="#d87d64" stroke="#ad4731"/>
+<text x="963.0" y="58.0" font-size="18" font-weight="500" fill="#1d3741" text-anchor="start" >待核或共用</text>
+<rect x="1087" y="40" width="22" height="22" rx="3" fill="#c1c8cc" stroke="#8d999e"/>
+<text x="1118.0" y="58.0" font-size="18" font-weight="500" fill="#1d3741" text-anchor="start" >未定楼名</text>
+<rect x="1242" y="40" width="22" height="22" rx="3" fill="#b6b4cf" stroke="#8786a6"/>
+<text x="1273.0" y="58.0" font-size="18" font-weight="500" fill="#1d3741" text-anchor="start" >附属等</text>
+<defs><clipPath id="v"><rect x="20" y="108" width="1380" height="787" rx="12"/></clipPath></defs><g clip-path="url(#v)">
+<rect x="20" y="108" width="1380" height="787" fill="#e8ecec"/>
+<path d="M1332.0,182.6 1341.8,207.0 1379.4,247.3 1412.5,268.9 1413.4,268.7 1446.9,258.0 1446.9,284.1 1435.8,287.6 1412.7,269.0 1440.8,291.7 1446.9,299.0 1446.9,578.0 1446.9,845.8 142.9,845.8 142.9,367.6 82.3,367.6 82.3,267.1 142.9,267.1 142.9,182.6 150.8,182.6 1332.0,182.6Z" fill="#f8f7f0" stroke="#b9c7bd" stroke-width="2" stroke-dasharray="7,6" fill-rule="evenodd"/>
+<path d="M321.6,127.7 338.2,168.6 137.2,240.5 78.6,257.8 41.7,260.4 27.4,257.4 32.6,209.5 74.9,203.0 321.6,127.7Z" fill="#aed2df" fill-rule="evenodd"/>
+<path d="M876.8,117.2 904.9,108.5 909.2,84.1 867.2,31.0 880.3,19.7 878.6,1.4 874.2,-26.5 879.3,-45.6 895.2,-55.2 975.8,-65.7 1027.5,11.9 1067.6,22.3 1067.8,51.0 1081.6,58.9 1053.7,83.3 1046.7,117.2 1059.7,152.1 1031.0,152.1 1007.3,145.9 973.2,150.3 972.1,166.9 953.0,168.6 950.4,149.4 916.1,144.2 909.9,152.9 888.1,151.2 876.8,117.2Z" fill="#aed2df" fill-rule="evenodd"/>
+<path d="M145.6,1046.3 194.5,862.6 214.8,853.0 227.9,835.6 466.1,831.3 468.7,840.0 461.6,859.2 462.4,901.8 412.7,904.4 391.7,884.4 342.5,884.4 335.4,896.6 313.6,899.2 307.4,907.9 267.3,929.6 238.2,950.6 215.7,986.2 199.7,1049.9 171.3,1048.0 145.6,1046.3Z" fill="#aed2df" fill-rule="evenodd"/>
+<path d="M-12.8,234.5 -92.4,235.6 -147.8,251.3 -175.7,246.4 -192.4,240.2 -203.1,227.7 -202.9,152.7 -213.7,136.9 -220.7,-35.2 -215.6,-187.9 -208.1,-215.4 -194.4,-233.4 -175.0,-241.8 -151.5,-238.7 -144.0,-222.5 -156.1,-195.6 -176.4,-167.6 -190.0,-120.5 -192.4,6.6 -168.8,68.4 -124.1,138.1 -40.9,192.1 9.0,211.7 32.6,209.5 27.4,257.4 -12.8,234.5Z" fill="#aed2df" fill-rule="evenodd"/>
+<path d="M1236.2,887.1 1252.5,871.7 1256.0,841.8 1274.2,818.4 1293.5,822.0 1291.2,849.5 1284.3,869.2 1272.3,893.1 1272.3,904.2 1262.8,924.7 1255.1,940.9 1242.2,940.9 1230.2,931.5 1236.2,908.5 1236.2,887.1Z" fill="#aed2df" fill-rule="evenodd"/>
+<path d="M533.8,221.0 555.7,215.7 567.2,262.7 545.3,268.0 533.8,221.0Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M564.3,213.3 586.2,208.0 597.7,255.1 575.8,260.3 564.3,213.3Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M597.3,219.0 611.7,215.3 623.1,260.0 608.7,263.6 597.3,219.0Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M628.3,212.8 642.7,209.2 654.1,253.8 639.7,257.4 628.3,212.8Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M654.8,206.6 669.2,203.0 680.6,247.7 666.2,251.3 654.8,206.6Z" fill="#dbe9d4" fill-rule="evenodd"/>
+<path d="M935.6,228.7 976.7,206.4 1008.2,199.7 1052.6,205.0 1100.8,223.8 1118.8,233.2 1148.3,248.7" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M1156.9,232.0 1103.7,205.6 1054.8,187.2 1006.4,180.2 966.2,187.6 922.2,213.2" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M922.2,213.2 911.9,203.6 883.6,180.9 858.2,164.3 815.6,151.8 779.5,147.7 742.0,151.0 706.9,169.7 655.6,182.6 602.8,185.1 522.3,178.8 447.1,168.3 409.6,169.1 376.5,175.5 364.2,177.9" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M858.2,164.3 824.8,12.0 824.8,-16.0 833.6,-49.7 848.2,-79.9" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M-52.1,-255.1 -52.5,-237.6 -47.4,-224.0 -35.2,-213.8 -37.4,-203.8 -73.2,-132.1 -92.0,-71.3 -90.7,5.4 -76.1,28.9 -47.4,60.2 -8.5,84.0 39.0,108.1 110.6,99.2 193.2,70.7 290.6,4.7" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M53.7,9.7 39.0,108.1 32.4,143.2 21.6,200.5" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M-94.6,-255.3 -156.9,-140.0 -170.7,-79.2 -169.1,12.5 -153.9,43.2 -121.5,91.5 -84.7,133.9 21.6,200.5" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M706.8,495.2 666.9,506.4 647.8,511.8 582.4,527.3 551.0,534.8 453.4,558.0" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M58.3,460.6 70.8,458.2 137.5,445.3" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M17.7,264.6 21.6,200.5" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M699.5,579.7 842.0,677.7" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M505.1,776.1 491.5,718.7 480.5,672.3 473.2,641.1 453.4,558.0" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M49.2,815.3 15.9,815.5 -28.0,815.7 -62.3,815.9 -102.6,816.1 -139.3,816.3 -174.5,816.5" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M-218.6,273.6 -188.3,273.6 -155.5,274.6 -124.3,269.2 -105.8,264.5 -94.0,261.5 -69.4,256.3 -40.8,254.5 -13.2,257.9 17.7,264.6" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M732.3,499.9 541.7,770.5" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M101.0,683.0 100.1,676.2 99.4,671.5 84.3,558.3 81.6,538.5 80.4,529.6 70.8,458.2" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M208.0,744.6 204.5,812.1 192.6,852.3 173.2,865.6" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M516.4,1061.2 516.0,1048.3 512.9,884.2 511.6,813.5 511.4,800.6" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M92.1,704.5 92.1,710.7 92.1,714.8 91.4,820.2 90.6,938.2 90.0,1039.9 89.9,1059.4" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M107.0,695.7 112.1,698.3 178.7,732.9 208.0,744.6 221.6,748.5 253.5,758.4 299.4,769.4 340.5,779.2 369.0,783.0 429.5,781.1 470.2,778.9 484.2,777.8 505.1,776.1" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M33.0,271.2 60.0,273.6 87.0,270.5 136.2,258.7 183.1,242.0 225.4,227.0 349.1,183.2 364.2,177.9" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M549.2,793.6 699.5,579.7 784.1,459.3 826.8,398.5 902.2,266.2 928.6,236.6 935.6,228.7" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M497.2,813.6 511.6,813.5" stroke="#d9dcd6" stroke-width="3.7" stroke-linecap="round" fill="none"/>
+<path d="M505.1,776.1 497.0,800.2" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M497.0,800.2 511.4,800.6" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M511.4,800.6 505.1,776.1" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M522.1,798.6 523.6,773.3" stroke="#d9dcd6" stroke-width="3.7" stroke-linecap="round" fill="none"/>
+<path d="M190.6,518.3 99.4,535.2 81.6,538.5 68.5,541.3" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M190.6,518.3 211.1,556.7 251.1,598.2 305.5,658.9 318.5,676.6 339.4,704.8 354.8,742.2 364.0,767.0" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M364.0,767.0 369.0,783.0" stroke="#d9dcd6" stroke-width="4.1" stroke-linecap="round" fill="none"/>
+<path d="M364.2,177.9 360.5,168.7 334.2,106.8 317.4,67.5 304.3,36.6 290.6,4.7 231.9,-133.1 227.5,-150.9 228.2,-169.6 234.6,-182.3 247.0,-195.2 323.9,-230.4 344.6,-240.9 359.6,-256.3 369.1,-287.9" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M413.2,383.6 396.8,319.3 380.6,251.8 367.4,192.5 364.2,177.9" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M1167.4,1102.6 1180.0,1045.4 1178.0,1027.6 1161.1,1010.3 1079.1,950.5 1070.6,942.5 1063.7,927.0 1059.2,921.8 1053.2,920.4 1040.3,923.3 1033.3,913.3 1024.8,904.2 1010.9,896.5 923.4,911.9 913.9,925.7 901.0,954.9 877.1,969.3 851.2,962.3 829.8,949.5 810.9,947.0 800.5,950.5 789.1,965.8 773.6,969.3 763.7,960.4 757.7,946.5 749.8,940.6 719.9,939.1 663.7,927.2 618.2,915.2" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M618.2,915.2 616.9,884.2" stroke="#d9dcd6" stroke-width="4.1" stroke-linecap="round" fill="none"/>
+<path d="M616.9,884.2 512.9,884.2" stroke="#d9dcd6" stroke-width="3.7" stroke-linecap="round" fill="none"/>
+<path d="M339.4,704.8 480.5,672.3" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M453.4,558.0 443.8,517.1 414.7,390.5 413.2,383.6" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M453.4,558.0 369.5,574.7 251.1,598.2" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M361.5,535.4 443.8,517.1" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M369.5,574.7 361.5,535.4 336.9,414.9" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M190.6,518.3 176.1,454.6" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M176.1,454.6 254.5,436.6" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M361.5,535.4 346.2,538.1" stroke="#d9dcd6" stroke-width="4.1" stroke-linecap="round" fill="none"/>
+<path d="M336.9,414.9 333.2,401.5" stroke="#d9dcd6" stroke-width="4.1" stroke-linecap="round" fill="none"/>
+<path d="M137.5,445.3 171.3,437.7" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M171.3,437.7 333.2,401.5 413.2,383.6" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M137.5,445.3 80.4,529.6 68.5,541.3" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M318.5,676.6 473.2,641.1" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M1048.5,1215.9 1077.2,1215.5 1115.1,1217.8 1177.4,1224.4 1245.1,1245.1 1261.8,1259.1 1269.9,1259.7 1276.4,1249.9 1277.0,1240.1 1288.7,1203.9 1332.4,1151.3 1293.3,979.3 1290.0,973.9 1288.0,965.3 1297.4,898.0 1309.4,870.7 1309.4,855.4 1319.5,830.1 1319.5,814.7 1312.8,808.1 1299.3,809.4 1288.0,813.4 1266.5,808.1 1239.1,800.7 1173.4,792.7" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M1173.4,792.7 1160.9,848.0 1154.8,855.3 1145.1,858.6 1130.8,857.4 1101.0,862.6 1063.9,870.7 1052.1,880.0 1039.1,893.0 1035.4,903.9 1033.3,913.3" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M1039.1,893.0 1010.9,896.5" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M107.2,692.0 106.1,688.3 104.0,685.2 101.0,683.0 97.4,681.8 93.5,681.8 89.8,683.0 86.8,685.4 84.7,688.7 83.7,692.4 84.1,696.4 85.8,700.0 88.6,702.8 92.1,704.5 96.1,705.0 100.0,704.1 103.2,702.2 105.6,699.2 107.0,695.7 107.2,692.0" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M98.6,1059.5 98.7,1039.9 99.4,864.9 99.5,820.2 99.9,715.0 99.9,710.9 100.0,704.1" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M173.2,865.6 168.0,887.4 126.2,1059.8" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M17.7,264.6 23.5,292.5 28.7,317.7 53.8,438.8 58.3,460.6" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M70.8,458.2 41.9,315.2 37.0,290.9 33.0,271.2" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M58.3,460.6 68.5,541.3 70.9,559.9 85.3,673.3 85.8,677.8 86.8,685.4" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M-124.3,269.2 -118.0,302.7 -110.9,317.4 -110.1,319.3 -99.6,334.6 -80.9,348.0 -60.6,352.9 2.1,350.8" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M300.5,271.9 368.4,254.7" stroke="#d9dcd6" stroke-width="3.7" stroke-linecap="round" fill="none"/>
+<path d="M368.4,254.7 380.6,251.8" stroke="#d9dcd6" stroke-width="4.1" stroke-linecap="round" fill="none"/>
+<path d="M300.5,271.9 242.0,287.2 80.6,327.9" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M242.0,287.2 225.4,227.0" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M-219.8,697.1 -209.9,696.1 -80.1,682.9 -63.1,681.8 -54.1,681.9 -43.3,682.1 70.4,690.7 83.7,692.4" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M346.2,538.1 271.2,551.9" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M271.2,551.9 258.1,503.1" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M258.1,503.1 190.6,518.3" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M577.7,698.1 491.5,718.7" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M577.7,698.1 610.9,652.3 665.3,577.1" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M647.8,511.8 665.3,577.1" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M706.8,495.2 691.4,420.8 669.5,315.3" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M729.5,429.4 732.3,499.9" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M729.5,429.4 754.1,434.7 768.0,449.1" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M795.7,180.8 737.3,183.4 715.7,216.6 694.2,258.4 691.7,304.1 695.0,349.9 708.4,385.3 721.5,412.8 729.5,429.4" stroke="#d9dcd6" stroke-width="6.4" stroke-linecap="round" fill="none"/>
+<path d="M396.8,319.3 408.7,316.8 571.3,283.5 659.2,265.6 694.2,258.4" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M23.5,292.5 37.0,290.9" stroke="#d9dcd6" stroke-width="3.7" stroke-linecap="round" fill="none"/>
+<path d="M242.0,287.2 275.3,333.8 287.5,356.5 289.9,371.2" stroke="#d9dcd6" stroke-width="4.1" stroke-linecap="round" fill="none"/>
+<path d="M287.5,356.5 347.8,343.9" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M80.6,327.9 72.5,291.7" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M72.5,291.7 37.0,290.9" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M-41.3,791.0 16.2,791.5 15.9,815.5 16.1,867.9" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M60.8,831.5 49.2,815.3" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M59.6,938.2 60.9,855.5 60.8,831.5" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M91.4,820.2 99.5,820.2" stroke="#d9dcd6" stroke-width="3.7" stroke-linecap="round" fill="none"/>
+<path d="M159.8,865.5 159.8,832.3" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M204.5,812.1 329.1,827.2 388.7,825.7 497.4,821.6" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M17.7,264.6 33.0,271.2" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M497.0,800.2 497.2,813.6 497.4,821.6 499.0,924.0 501.0,1048.3 501.3,1061.1" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M768.0,449.1 784.1,459.3" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M922.2,213.2 914.7,221.8 883.8,257.7 811.4,387.6 768.0,449.1 732.3,499.9" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M511.4,800.6 522.1,798.6 549.2,793.6" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M541.7,770.5 523.6,773.3 505.1,776.1" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M1156.0,241.9 1156.9,232.0" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M1148.3,248.7 1156.0,241.9" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M928.6,236.6 914.7,221.8" stroke="#d9dcd6" stroke-width="3.7" stroke-linecap="round" fill="none"/>
+<path d="M1118.8,233.2 1100.9,368.5 922.0,365.8" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M1430.6,471.6 1328.1,293.2" stroke="#d9dcd6" stroke-width="10.4" stroke-linecap="round" fill="none"/>
+<path d="M1156.0,241.9 1203.4,267.5 1265.1,285.8 1328.1,293.2 1377.7,290.1 1416.8,280.6" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M1416.8,280.6 1424.2,278.3 M1424.2,278.3 1475.4,262.0 1525.0,228.1" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M70.9,559.9 84.3,558.3" stroke="#d9dcd6" stroke-width="3.7" stroke-linecap="round" fill="none"/>
+<path d="M669.5,315.3 659.2,265.6" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M715.7,216.6 800.0,215.1 865.6,213.9" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M795.7,180.8 800.0,215.1" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M694.2,258.4 797.0,258.0 866.6,257.7" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M865.6,213.9 866.6,257.7" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M797.0,258.0 799.0,303.3" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M691.7,304.1 799.0,303.3 847.9,303.6" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M691.4,420.8 721.5,412.8" stroke="#d9dcd6" stroke-width="4.1" stroke-linecap="round" fill="none"/>
+<path d="M85.8,677.8 100.1,676.2" stroke="#d9dcd6" stroke-width="3.7" stroke-linecap="round" fill="none"/>
+<path d="M92.1,710.7 99.9,710.9" stroke="#d9dcd6" stroke-width="3.7" stroke-linecap="round" fill="none"/>
+<path d="M1098.3,-2.1 1110.9,44.0 1150.0,100.6 1282.6,101.8 1313.2,240.3 1328.1,293.2" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M53.8,438.8 28.6,444.6" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M28.6,444.6 13.8,379.6 -66.8,397.6" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M28.6,444.6 -49.6,462.8" stroke="#d9dcd6" stroke-width="4.1" stroke-linecap="round" fill="none"/>
+<path d="M173.2,865.6 159.8,865.5 99.4,864.9" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M669.5,315.3 626.9,325.5 584.6,335.6" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M584.6,335.6 579.1,314.1 571.3,283.5" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M579.1,314.1 569.1,316.9" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M414.7,390.5 514.9,368.1 575.2,355.0" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M551.0,534.8 549.2,526.2 514.9,368.1 504.0,318.3" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M610.9,652.3 582.4,527.3" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M584.6,335.6 575.6,338.2" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M666.9,506.4 626.9,325.5" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M549.2,526.2 610.0,513.0" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M610.0,513.0 575.2,355.0" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M499.0,924.0 426.7,923.4 409.0,911.7 393.4,893.5 347.7,893.5" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M935.6,228.7 922.2,213.2" stroke="#d9dcd6" stroke-width="11.5" stroke-linecap="round" fill="none"/>
+<path d="M317.4,67.5 212.2,127.1" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M212.2,127.1 146.7,147.7 90.9,159.2 51.5,161.5 41.5,165.0 36.3,175.3 34.0,191.3 21.6,200.5" stroke="#d9dcd6" stroke-width="3.0" stroke-linecap="round" fill="none"/>
+<path d="M304.3,36.6 197.4,105.3 168.6,122.0 126.0,134.2 100.9,139.0 51.5,142.8 32.4,143.2" stroke="#d9dcd6" stroke-width="8.0" stroke-linecap="round" fill="none"/>
+<path d="M175.0,629.5 206.8,629.0 207.6,679.8 261.1,679.0 261.6,714.9 199.0,717.2 186.4,712.9 179.0,703.4 175.7,686.2 175.0,629.5Z" fill="#16665a" fill-rule="evenodd" stroke="#0e5146" stroke-width="1.3"><title>SS-001 三角市综合楼（校本部53号楼）</title></path>
+<path d="M145.8,737.0 188.1,758.2 188.7,823.7 126.7,824.3 126.0,751.8 131.1,745.2 138.7,739.3 145.8,737.0Z" fill="#16665a" fill-rule="evenodd" stroke="#0e5146" stroke-width="1.3"><title>SS-002 绿榕园饭堂</title></path>
+<path d="M80.0,299.6 143.5,285.5 147.4,302.8 83.9,316.8 80.0,299.6Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-050 嵩山区44栋住宅</title></path>
+<path d="M418.4,705.7 466.8,694.5 470.0,708.4 421.6,719.6 418.4,705.7Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-012 嵩山区4栋住宅</title></path>
+<path d="M364.2,719.6 412.6,708.5 415.4,720.7 367.0,731.7 364.2,719.6Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-011 嵩山区3栋住宅</title></path>
+<path d="M297.4,358.3 339.5,350.5 343.2,370.4 329.4,372.9 328.0,365.5 310.0,368.8 311.2,375.3 300.9,377.2 297.4,358.3Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-041 嵩山区36栋住宅</title></path>
+<path d="M484.3,640.2 536.3,629.5 539.8,646.4 487.8,657.2 484.3,640.2Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-024 嵩山区17栋住宅</title></path>
+<path d="M305.0,281.5 371.0,264.4 375.4,281.4 309.5,298.5 305.0,281.5Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-044 嵩山区39栋住宅</title></path>
+<path d="M173.8,323.8 242.3,307.2 247.5,328.5 179.0,345.1 173.8,323.8Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-045 嵩山区40栋住宅</title></path>
+<path d="M83.2,344.6 151.6,327.9 156.9,349.2 88.4,365.9 83.2,344.6Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-046 嵩山区41栋住宅</title></path>
+<path d="M213.9,782.0 240.8,785.9 242.0,777.4 255.4,779.4 254.5,785.6 279.7,789.2 277.7,805.2 211.9,795.6 213.9,782.0Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-004 原校医院门诊楼（旧址）</title></path>
+<path d="M279.7,789.2 284.4,789.8 284.8,786.0 293.1,787.0 292.2,795.1 324.8,799.1 322.4,818.2 276.8,812.8 277.7,805.2 279.7,789.2Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-006 原校医院敬师疗养楼（旧址）</title></path>
+<path d="M324.8,799.1 371.2,804.8 369.5,818.3 348.1,815.7 347.4,821.3 322.4,818.2 324.8,799.1Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-005 原校医院诊疗楼（旧址）</title></path>
+<path d="M382.9,796.9 444.3,793.8 445.3,813.2 383.9,816.3 382.9,796.9Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-007 原校医院行政楼（旧址）</title></path>
+<path d="M422.6,733.9 472.1,723.5 475.5,739.6 426.1,750.0 422.6,733.9Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-010 嵩山区2栋住宅</title></path>
+<path d="M365.8,745.9 415.3,734.8 418.9,750.7 369.5,761.9 365.8,745.9Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-009 嵩山区1栋住宅</title></path>
+<path d="M501.0,720.6 550.5,710.2 553.9,726.2 504.4,736.7 501.0,720.6Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-022 嵩山区14栋住宅</title></path>
+<path d="M493.2,682.3 542.6,671.9 546.1,687.9 496.6,698.4 493.2,682.3Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-023 嵩山区15栋住宅</title></path>
+<path d="M544.1,630.4 593.5,619.9 597.0,636.0 547.5,646.5 544.1,630.4Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-025 嵩山区18栋住宅</title></path>
+<path d="M478.8,607.7 528.3,597.2 531.7,613.3 482.3,623.7 478.8,607.7Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-026 嵩山区19栋住宅</title></path>
+<path d="M535.6,594.7 585.1,584.2 588.5,600.3 539.0,610.7 535.6,594.7Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-027 嵩山区20栋住宅</title></path>
+<path d="M468.4,564.8 517.8,554.4 521.3,570.5 471.8,580.9 468.4,564.8Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-028 嵩山区22栋住宅</title></path>
+<path d="M525.2,553.8 574.6,543.4 578.1,559.4 528.6,569.9 525.2,553.8Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-029 嵩山区23栋住宅</title></path>
+<path d="M350.8,679.4 400.3,669.0 403.7,685.1 354.3,695.5 350.8,679.4Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-013 嵩山区5栋住宅</title></path>
+<path d="M406.1,666.6 455.5,656.2 458.9,672.3 409.5,682.7 406.1,666.6Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-014 嵩山区6栋住宅</title></path>
+<path d="M325.6,648.4 375.0,638.0 378.5,654.1 329.0,664.5 325.6,648.4Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-015 嵩山区7栋住宅</title></path>
+<path d="M395.2,636.6 444.7,626.2 448.1,642.2 398.6,652.7 395.2,636.6Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-016 嵩山区8栋住宅</title></path>
+<path d="M300.8,614.1 350.2,603.6 353.6,619.7 304.2,630.1 300.8,614.1Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-017 嵩山区9栋住宅</title></path>
+<path d="M391.8,595.5 441.3,585.0 444.7,601.1 395.2,611.5 391.8,595.5Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-018 嵩山区10栋住宅</title></path>
+<path d="M595.0,536.3 644.5,525.8 647.9,541.9 598.4,552.3 595.0,536.3Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-030 嵩山区24栋住宅</title></path>
+<path d="M360.1,501.1 417.1,488.0 422.1,509.2 365.1,522.3 360.1,501.1Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-019 嵩山区11栋住宅</title></path>
+<path d="M349.7,461.0 406.7,447.9 411.6,469.1 354.6,482.2 349.7,461.0Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-020 嵩山区12栋住宅</title></path>
+<path d="M344.6,418.7 401.6,405.5 406.5,426.7 349.5,439.9 344.6,418.7Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-021 嵩山区13栋住宅</title></path>
+<path d="M234.0,563.7 264.9,556.7 267.1,566.4 350.4,547.3 354.9,566.6 265.8,586.9 263.2,575.6 238.1,581.3 234.0,563.7Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-051 嵩山区45栋住宅</title></path>
+<path d="M209.9,528.2 251.5,516.3 256.6,533.9 215.0,545.8 209.9,528.2Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-053 嵩山区47栋住宅</title></path>
+<path d="M269.2,519.3 341.8,502.6 346.6,523.0 274.0,539.8 269.2,519.3Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-052 嵩山区46栋住宅</title></path>
+<path d="M190.6,473.8 263.0,458.3 268.2,476.8 194.4,493.1 190.6,473.8Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-054 嵩山区48栋住宅</title></path>
+<path d="M86.2,399.4 102.4,395.7 105.4,409.2 171.9,394.2 169.5,383.7 188.2,379.5 190.4,388.8 256.6,373.8 253.1,358.8 270.6,354.9 276.8,382.1 91.8,424.0 86.2,399.4Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>SS-076 嵩山西侧教学科研楼（正式楼名待核）</title></path>
+<path d="M153.6,282.6 214.9,260.9 220.9,277.6 159.6,299.3 153.6,282.6Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-048 嵩山区43A栋住宅</title></path>
+<path d="M295.4,236.5 358.9,222.4 362.8,239.7 299.3,253.7 295.4,236.5Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-047 嵩山区42栋住宅</title></path>
+<path d="M238.1,247.6 280.2,238.2 284.1,255.6 242.0,264.9 238.1,247.6Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-049 嵩山区43B栋住宅</title></path>
+<path d="M288.4,315.1 298.7,312.8 300.4,320.8 318.6,316.8 316.7,307.8 328.6,305.2 332.4,322.1 324.6,329.9 300.5,335.2 291.9,330.8 288.4,315.1Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-043 嵩山区38栋住宅</title></path>
+<path d="M340.1,305.5 350.8,303.1 352.5,310.9 370.8,306.8 369.0,298.8 380.2,296.3 383.9,312.5 376.3,320.3 352.4,325.7 343.7,321.5 340.1,305.5Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-042 嵩山区37栋住宅</title></path>
+<path d="M395.2,360.0 384.6,362.5 382.7,354.6 365.9,358.5 367.9,367.0 355.1,370.0 350.0,348.2 390.2,338.8 395.2,360.0Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-040 嵩山区35栋住宅</title></path>
+<path d="M447.7,473.1 511.6,457.4 516.9,479.2 452.0,494.0 447.7,473.1Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-031 嵩山区26栋住宅</title></path>
+<path d="M442.0,433.1 505.9,417.4 511.2,439.1 446.3,454.0 442.0,433.1Z" fill="#d87d64" fill-rule="evenodd" stroke="#ad4731" stroke-width="1.3"><title>SS-032 嵩山区27栋住宅</title></path>
+<path d="M430.2,391.4 494.1,375.7 499.3,397.5 434.6,412.3 430.2,391.4Z" fill="#d87d64" fill-rule="evenodd" stroke="#ad4731" stroke-width="1.3"><title>SS-033 嵩山区28栋住宅</title></path>
+<path d="M425.1,340.3 489.0,324.6 494.2,346.4 429.4,361.2 425.1,340.3Z" fill="#d87d64" fill-rule="evenodd" stroke="#ad4731" stroke-width="1.3"><title>SS-034 嵩山区29栋住宅</title></path>
+<path d="M514.3,322.4 553.4,314.0 557.9,334.8 518.9,343.3 514.3,322.4Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-039 嵩山区34栋住宅</title></path>
+<path d="M522.1,372.8 569.4,363.2 573.5,382.9 526.1,392.5 522.1,372.8Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-038 嵩山区33栋住宅</title></path>
+<path d="M531.2,411.8 578.6,402.3 582.7,422.0 535.3,431.6 531.2,411.8Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-037 嵩山区32栋住宅</title></path>
+<path d="M540.4,452.7 587.7,443.1 591.8,462.9 544.4,472.5 540.4,452.7Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-036 嵩山区31栋住宅</title></path>
+<path d="M547.6,496.2 594.9,486.6 599.0,506.4 551.6,516.0 547.6,496.2Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-035 嵩山区30栋住宅</title></path>
+<path d="M612.7,489.1 647.9,481.2 651.4,496.8 616.2,504.6 612.7,489.1Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-055 嵩山区49栋住宅</title></path>
+<path d="M604.2,444.9 639.4,437.1 642.9,452.6 607.7,460.4 604.2,444.9Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-056 嵩山区50栋住宅</title></path>
+<path d="M594.4,402.1 629.6,394.2 633.1,409.7 597.9,417.6 594.4,402.1Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-057 嵩山区51栋住宅</title></path>
+<path d="M585.3,354.7 620.5,346.8 624.0,362.4 588.8,370.2 585.3,354.7Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-058 嵩山区52栋住宅</title></path>
+<path d="M632.9,341.7 668.1,333.8 671.6,349.4 636.4,357.2 632.9,341.7Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-062 嵩山区56栋住宅</title></path>
+<path d="M642.7,389.1 677.9,381.2 681.4,396.8 646.2,404.6 642.7,389.1Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-061 嵩山区55栋住宅</title></path>
+<path d="M653.1,432.6 688.3,424.7 691.8,440.2 656.6,448.1 653.1,432.6Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-060 嵩山区54栋住宅</title></path>
+<path d="M662.3,478.0 697.5,470.1 701.0,485.7 665.8,493.5 662.3,478.0Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-059 嵩山区53栋住宅</title></path>
+<path d="M587.9,307.2 653.6,292.2 657.2,307.7 591.4,322.7 587.9,307.2Z" fill="#d87d64" fill-rule="evenodd" stroke="#ad4731" stroke-width="1.3"><title>SS-063 嵩山区57栋住宅</title></path>
+<path d="M725.4,363.7 797.5,364.0 797.5,384.1 725.3,383.9 725.4,363.7Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-064 嵩山区58栋住宅</title></path>
+<path d="M707.7,320.1 824.5,321.0 824.4,337.5 707.5,336.6 707.7,320.1Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-065 嵩山区59栋住宅</title></path>
+<path d="M705.1,277.7 787.3,276.5 787.6,295.6 705.4,296.8 705.1,277.7Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-066 嵩山区60栋住宅</title></path>
+<path d="M802.6,279.0 840.6,278.8 840.7,294.4 802.7,294.6 802.6,279.0Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-067 嵩山区61栋住宅</title></path>
+<path d="M726.4,235.5 766.8,235.6 766.8,253.0 726.4,253.0 726.4,235.5Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-068 嵩山区62栋住宅</title></path>
+<path d="M778.5,234.2 860.3,232.6 860.7,251.2 778.9,252.7 778.5,234.2Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-069 嵩山区63栋住宅</title></path>
+<path d="M745.6,193.4 786.1,193.4 786.1,210.8 745.6,210.8 745.6,193.4Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-070 嵩山区64栋住宅</title></path>
+<path d="M948.3,254.0 1056.7,253.7 1056.8,285.0 1095.3,284.8 1095.4,317.3 1081.9,317.3 1082.0,344.4 918.9,345.1 918.7,312.2 982.4,311.9 982.3,283.5 948.4,283.6 948.3,254.0Z" fill="#e7b571" fill-rule="evenodd" stroke="#af7541" stroke-width="1.3"><title>SS-003 生命科学学院大楼</title></path>
+<path d="M1328.6,207.3 1340.0,229.5 1330.0,234.6 1318.6,212.5 1328.6,207.3Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>SS-077 片区东北缘未具名建筑（64b7af24）</title></path>
+<path d="M823.6,716.4 845.2,700.3 850.7,707.7 829.1,723.8 823.6,716.4Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>SS-078 实验苗圃范围边缘未具名建筑（a3f9a770）</title></path>
+<path d="M495.4,623.1 510.5,621.2 511.8,631.3 496.7,633.2 495.4,623.1Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>SS-079 嵩山17、19栋之间未具名建筑（8b4406d0）</title></path>
+<path d="M600.7,587.2 620.7,584.3 622.7,597.7 602.6,600.6 600.7,587.2Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>SS-080 嵩山24栋以南未具名建筑（2c80fdbf）</title></path>
+<path d="M556.0,210.4 522.8,205.6 524.9,191.4 558.0,196.2 556.0,210.4Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>SS-081 嵩山球场西北侧未具名建筑（4aad2030）</title></path>
+<path d="M526.2,278.6 499.2,281.0 498.0,267.6 525.0,265.2 526.2,278.6Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>SS-082 离退休协会地块南侧未具名建筑（eff45570）</title></path>
+<path d="M460.6,228.8 455.5,206.4 468.1,203.5 473.2,226.0 460.6,228.8Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>SS-083 离退休协会地块中部未具名建筑（12125adc）</title></path>
+<path d="M452.8,214.5 411.2,228.6 401.4,199.8 443.0,185.7 452.8,214.5Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>SS-084 离退休协会地块西北缘未具名建筑（1fd5f20b）</title></path>
+<path d="M235.7,464.0 231.6,451.1 241.3,448.0 245.4,460.9 235.7,464.0Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>SS-085 嵩山48栋北侧未具名建筑（22bf2580）</title></path>
+<path d="M199.6,423.3 185.1,426.6 184.1,422.8 174.8,424.6 173.6,419.7 197.0,411.2 199.6,423.3Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>SS-086 未定名教学科研楼南侧未具名建筑（18a3933c）</title></path>
+<path d="M232.0,722.5 255.6,721.2 255.9,726.2 232.3,727.6 232.0,722.5Z" fill="#c1c8cc" fill-rule="evenodd" stroke="#8d999e" stroke-width="1.3"><title>SS-087 三角市南翼外侧未具名建筑（2c4c82a0）</title></path>
+</g>
+<path d="M1360 138 L1351 168 L1360 162 L1369 168 Z" fill="#163a43"/>
+<text x="1360.0" y="187.0" font-size="16" font-weight="700" fill="#163a43" text-anchor="middle" >N</text>
+<path d="M362.6,311.7 L384.6,311.7" stroke="#af7541" stroke-width="1.8"/><circle cx="362.6" cy="311.7" r="3.2" fill="#af7541"/>
+<rect x="171.0" y="642.3" width="40.5" height="24" rx="5" fill="#fff" stroke="#0e5146" stroke-width="1.6"/>
+<text x="191.3" y="659.5" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >001</text>
+<rect x="137.2" y="779.0" width="40.5" height="24" rx="5" fill="#fff" stroke="#0e5146" stroke-width="1.6"/>
+<text x="157.4" y="796.2" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >002</text>
+<rect x="93.5" y="289.2" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="113.7" y="306.5" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >050</text>
+<rect x="424.0" y="695.0" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="444.2" y="712.3" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >012</text>
+<rect x="369.5" y="708.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="389.8" y="725.4" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >011</text>
+<rect x="299.6" y="349.9" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="319.8" y="367.1" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >041</text>
+<rect x="491.8" y="631.3" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="512.1" y="648.6" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >024</text>
+<rect x="320.0" y="269.4" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="340.2" y="286.7" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >044</text>
+<rect x="190.4" y="314.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="210.6" y="331.4" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >045</text>
+<rect x="99.8" y="334.9" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="120.0" y="352.2" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >046</text>
+<rect x="225.6" y="780.4" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="245.8" y="797.7" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >004</text>
+<rect x="281.0" y="790.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="301.3" y="807.4" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >006</text>
+<rect x="326.7" y="798.2" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="347.0" y="815.5" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >005</text>
+<rect x="393.9" y="793.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="414.1" y="810.3" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >007</text>
+<rect x="428.9" y="724.7" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="449.1" y="742.0" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >010</text>
+<rect x="372.2" y="736.3" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="392.4" y="753.6" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >009</text>
+<rect x="507.2" y="711.4" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="527.5" y="728.7" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >022</text>
+<rect x="499.4" y="673.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="519.6" y="690.4" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >023</text>
+<rect x="550.3" y="621.2" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="570.5" y="638.5" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >025</text>
+<rect x="485.0" y="598.5" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="505.3" y="615.7" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >026</text>
+<rect x="541.8" y="585.5" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="562.1" y="602.8" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >027</text>
+<rect x="474.6" y="555.6" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="494.8" y="572.9" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >028</text>
+<rect x="531.4" y="544.6" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="551.6" y="561.9" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >029</text>
+<rect x="357.0" y="670.2" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="377.3" y="687.5" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >013</text>
+<rect x="412.3" y="657.5" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="432.5" y="674.7" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >014</text>
+<rect x="331.8" y="639.2" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="352.0" y="656.5" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >015</text>
+<rect x="401.4" y="627.4" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="421.7" y="644.7" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >016</text>
+<rect x="307.0" y="604.9" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="327.2" y="622.1" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >017</text>
+<rect x="398.0" y="586.3" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="418.2" y="603.6" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >018</text>
+<rect x="601.2" y="527.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="621.5" y="544.3" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >030</text>
+<rect x="370.9" y="493.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="391.1" y="510.4" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >019</text>
+<rect x="360.4" y="453.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="380.7" y="470.3" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >020</text>
+<rect x="355.3" y="410.7" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="375.6" y="427.9" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >021</text>
+<rect x="265.2" y="559.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="285.5" y="576.3" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >051</text>
+<rect x="213.0" y="519.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="233.2" y="536.3" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >053</text>
+<rect x="287.7" y="509.2" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="307.9" y="526.4" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >052</text>
+<rect x="209.1" y="463.3" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="229.3" y="480.6" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >054</text>
+<rect x="167.0" y="268.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="187.2" y="285.4" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >048</text>
+<rect x="308.8" y="226.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="329.1" y="243.3" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >047</text>
+<rect x="240.8" y="239.6" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="261.1" y="256.8" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >049</text>
+<rect x="300.4" y="306.8" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="320.6" y="324.0" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >043</text>
+<rect x="364.4" y="299.7" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="384.6" y="316.9" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >042</text>
+<rect x="351.7" y="339.4" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="371.9" y="356.6" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >040</text>
+<rect x="462.0" y="464.2" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="482.2" y="481.4" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >031</text>
+<rect x="456.3" y="424.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#ad4731" stroke-width="1.6"/>
+<text x="476.5" y="441.3" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >032</text>
+<rect x="444.5" y="382.5" width="40.5" height="24" rx="5" fill="#fff" stroke="#ad4731" stroke-width="1.6"/>
+<text x="464.7" y="399.7" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >033</text>
+<rect x="439.4" y="331.4" width="40.5" height="24" rx="5" fill="#fff" stroke="#ad4731" stroke-width="1.6"/>
+<text x="459.6" y="348.6" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >034</text>
+<rect x="515.9" y="316.6" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="536.1" y="333.9" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >039</text>
+<rect x="527.6" y="365.8" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="547.8" y="383.1" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >038</text>
+<rect x="536.7" y="404.9" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="557.0" y="422.2" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >037</text>
+<rect x="545.9" y="445.8" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="566.1" y="463.1" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >036</text>
+<rect x="553.1" y="489.3" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="573.3" y="506.6" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >035</text>
+<rect x="611.8" y="480.9" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="632.0" y="498.2" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >055</text>
+<rect x="603.3" y="436.7" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="623.5" y="454.0" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >056</text>
+<rect x="593.5" y="393.9" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="613.7" y="411.1" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >057</text>
+<rect x="584.4" y="346.5" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="604.6" y="363.8" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >058</text>
+<rect x="632.0" y="333.5" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="652.3" y="350.8" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >062</text>
+<rect x="641.8" y="380.9" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="662.0" y="398.2" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >061</text>
+<rect x="652.3" y="424.4" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="672.5" y="441.7" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >060</text>
+<rect x="661.4" y="469.8" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="681.6" y="487.1" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >059</text>
+<rect x="602.3" y="295.4" width="40.5" height="24" rx="5" fill="#fff" stroke="#ad4731" stroke-width="1.6"/>
+<text x="622.5" y="312.7" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >063</text>
+<rect x="741.2" y="361.9" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="761.4" y="379.2" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >064</text>
+<rect x="745.8" y="316.8" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="766.0" y="334.1" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >065</text>
+<rect x="726.1" y="274.6" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="746.3" y="291.9" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >066</text>
+<rect x="801.4" y="274.7" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="821.6" y="292.0" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >067</text>
+<rect x="726.3" y="232.3" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="746.6" y="249.5" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >068</text>
+<rect x="799.4" y="230.7" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="819.6" y="247.9" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >069</text>
+<rect x="745.6" y="190.1" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="765.8" y="207.3" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >070</text>
+<rect x="1018.6" y="286.5" width="40.5" height="24" rx="5" fill="#fff" stroke="#af7541" stroke-width="1.6"/>
+<text x="1038.9" y="303.7" font-size="15" font-weight="680" fill="#162e38" text-anchor="middle" >003</text>
+<path d="M32,918 v7 h159.4 v-7" stroke="#253f48" fill="none" stroke-width="2"/>
+<text x="201.4" y="930.0" font-size="16" font-weight="500" fill="#1d3741" text-anchor="start" >100 m</text>
+<text x="340.0" y="931.0" font-size="18" font-weight="500" fill="#1d3741" text-anchor="start" >SS 后三位为清单编号。未能定位的主体只列入表格。</text>
+<text x="1388.0" y="931.0" font-size="14" font-weight="500" fill="#607176" text-anchor="end" >R74.4    ·    © OpenStreetMap contributors / Shi et al. EAB</text>
+</svg>

@@ -86,5 +86,18 @@
   "openIssue": "北墙依据含 2011 年照片。43 个住宅轮廓无法直接对应资料中的 19 栋，门牌、加梯和南侧未核。",
   "footprints": 43,
   "estimatedFloors": 43,
-  "districtSurveyComplete": false
+  "districtSurveyComplete": false,
+  "buildingAudit": {
+    "asOf": "2026-12-16",
+    "baseline": "R74.4",
+    "lead": "chashan",
+    "named": 23,
+    "dedicated": 0,
+    "generic": 0,
+    "unresolvedMatch": 0,
+    "unmatched": 23,
+    "unassignedFootprints": 43,
+    "scope": "仅对名录和模型对象，不含整栋实景验收",
+    "record": "docs/progress/districts/audit/chashan.md"
+  }
 }

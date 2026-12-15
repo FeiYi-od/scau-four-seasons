@@ -144,5 +144,18 @@
   "openIssue": "跑道边缘有黑缝，莘园前场仍是草地。看台级数、器材室朝向和周边院楼待核。",
   "footprints": 115,
   "estimatedFloors": 115,
-  "districtSurveyComplete": false
+  "districtSurveyComplete": false,
+  "buildingAudit": {
+    "asOf": "2026-12-16",
+    "baseline": "R74.4",
+    "lead": "yanshan",
+    "named": 56,
+    "dedicated": 0,
+    "generic": 16,
+    "unresolvedMatch": 0,
+    "unmatched": 40,
+    "unassignedFootprints": 99,
+    "scope": "仅对名录和模型对象，不含整栋实景验收",
+    "record": "docs/progress/districts/audit/yanshan.md"
+  }
 }

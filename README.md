@@ -17,25 +17,24 @@
 
 ## 建模进度
 
-**外景里程碑 30/40（75%）**　`███████████████░░░░░`
+**五山校区仍在建模初期。** 逐栋查到的 372 栋主体里，27 栋能确认有专项模型（7.26%）。这 27 栋仍有待核细节，整栋验收率暂时无法给出。
 
-[查看十区责任图与待办](docs/progress/districts/README.md) · [逐栋台账](docs/progress/districts/footprints.csv) · [道路分工](docs/progress/districts/roads.csv) · [试装对照](docs/progress/README.md#r76-分区试装)
+| 已有专项模型 | 只有通用楼体 | 有候选，未对上楼号 | 未找到可靠对应 |
+| ---: | ---: | ---: | ---: |
+| 27 栋 | 196 栋 | 26 栋 | 123 栋 |
 
-**2026 年 12 月 16 日已暂停。** 校内底图有 573 个轮廓，其中 539 个仍沿用估算层数。逐栋复核完成 0 区。上面的百分比仅按每区四项里程碑计分，无法反映全校建筑还原率。正式整校和网页保持原版本。
+[十区地图和负责人](docs/progress/districts/README.md) · [逐栋查缺口](docs/progress/districts/buildings.csv) · [宿舍楼号](docs/progress/districts/dormitories.csv) · [五山基地](docs/progress/districts/bases.csv) · [原始轮廓](docs/progress/districts/footprints.csv) · [校道](docs/progress/districts/roads.csv)
 
-我们把五山校区划为 10 个片区，每区计 4 项外景任务。室内场景和骑行功能另行记录。
+例如[启林南](docs/progress/districts/audit/qilin_south.md)，教五 A 栋有专项模型，荷园饭堂、33 栋和 34 栋只有通用楼体，真维斯学生活动中心还在核位置。全校另有 327 个轮廓未配上明确楼名，可能和已有清单重合。**目前不能把楼栋占比换算成整个校园的完成度。**
 
-| 阶段 | 片区 | 进展与待办 |
-| --- | :---: | --- |
-| 基础布局 | 10/10 | 十个片区已连成一张底图，局部[坡度](docs/progress/README.md#五山地形)还在校正。 |
-| 地标建模 | 10/10 | 新增[六一东看台](src/districts/yanshan/model.py)和[茶山住宅](src/districts/chashan/model.py)的独立脚本。 |
-| 近景渲染 | 10/10 | 已有[教五门廊与连廊](docs/progress/README.md#启林南的两项外景记录)等近景，可对照实拍检查细节。 |
-| 逐栋复核 | 0/10 | 每个片区都还需要逐栋核对位置、层数和立面。 |
+2026 年 12 月 16 日按 R74.4 整校对象核查。建模和渲染已暂停。[核查方法与原始依据](docs/progress/districts/README.md#怎么算) · [此前的分区试装](docs/progress/README.md#r76-分区试装)
 
 <details>
-<summary>找到你熟悉的片区，看看还缺哪些细节</summary>
+<summary>历史记录 · 旧版分区计分方法与勘景机位</summary>
 
-| 片区 | 得分 | 建筑与机位 | 待核细节 |
+旧规则给每区的基础布局、至少一座地标单独建模、该地标近景渲染和全区逐栋复核各记一项。十区各有前三项记录，累计 30/40。即使同区还有几十栋没做，也会显示 75%。本页已停用这项进度条。
+
+| 片区 | 旧里程碑 | 建筑与机位 | 待核细节 |
 | --- | :---: | --- | --- |
 | 中心区 | 3/4 | [图书馆门廊](src/campus/libdetail.py) W65 | 周边楼高 |
 | 南区 | 3/4 | [五山老宿舍](src/campus/residence.py) W77 | 背窗和露台 |
@@ -48,9 +47,7 @@
 | 启林南 | 3/4 | [教五润华楼、北院连廊](docs/progress/README.md#启林南的两项外景记录) | 各翼层数、桥层与窗列 |
 | 茶山 | 3/4 | [教工住宅北面](src/districts/chashan/evidence.md) | 门牌归并、加梯与南立面 |
 
-每区按四项计分。建好基础布局、为至少一座地标单独编写建模代码、渲染该地标近景、逐栋核对位置和立面（含层数），各得 1 分。只计有记录的项目。
-
-[W 系列](src/campus/route.py#L95-L123)来自 83 个勘景机位，[G1](src/campus/r42/track42.py#L10-L11) 是绿榕园门前的近景。教五采用独立近景机位。四季样片每季另有 4 个标准机位，不重复计分。
+[W 系列](src/campus/route.py#L95-L123)为勘景机位，[G1](src/campus/r42/track42.py#L10-L11) 为绿榕园门前的近景。试装、渲染与正式整校分开登记。
 
 [补充照片或线索](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml) · [更新进度的方法](REFERENCE.md#建模进度)
 

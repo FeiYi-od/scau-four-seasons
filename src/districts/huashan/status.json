@@ -166,8 +166,21 @@
   "snapshot": "局部试装",
   "integration": "未发布到整校或网页",
   "nextCheck": "优先核泳场道路、挡墙与两池剖面，沿教二南北两侧复看。",
-  "openIssue": "泳场南墙局部埋坡，东侧两米网格跳变约五米。教一首个视角被树遮住，8503651 旧件隐藏待找替代。",
+  "openIssue": "泳场南墙局部埋坡，东侧两米网格跳变约五米。教一首个视角被树遮住，8503651 数信替换主体的背面待核。",
   "footprints": 96,
   "estimatedFloors": 92,
-  "districtSurveyComplete": false
+  "districtSurveyComplete": false,
+  "buildingAudit": {
+    "asOf": "2026-12-16",
+    "baseline": "R74.4",
+    "lead": "huashan",
+    "named": 83,
+    "dedicated": 4,
+    "generic": 47,
+    "unresolvedMatch": 12,
+    "unmatched": 20,
+    "unassignedFootprints": 38,
+    "scope": "仅对名录和模型对象，不含整栋实景验收",
+    "record": "docs/progress/districts/audit/huashan.md"
+  }
 }
