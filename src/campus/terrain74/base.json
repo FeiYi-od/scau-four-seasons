@@ -1,0 +1,172 @@
+{
+  "name": "SCAU-Student-Day-R60.1.blend",
+  "size": 3231559227,
+  "sha256": "bc9bc939e5b80fc29a1eb474077338528b49f9887e136f1e98f461f280026364",
+  "parts": [
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.001",
+      "size": 100663296,
+      "sha256": "f9a843b784cb8dd5ce0663f93e1f107779c45d6ec63156f3c8bf314d6c347594"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.002",
+      "size": 100663296,
+      "sha256": "5c8e890900e09bc373b0456d5590977c14a2b566e9a7671821a7a3e9448e05e3"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.003",
+      "size": 100663296,
+      "sha256": "509a27d809aa79d037bab2a8541806fdff4580982f78a7f1bbb3fe13d7202d17"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.004",
+      "size": 100663296,
+      "sha256": "8e71dd73f5951087513d598a895e31ae77fa598087e010ade0801bc534d3a6cd"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.005",
+      "size": 100663296,
+      "sha256": "991ca822f9f6708c9420cad2f0ead54b180a9e13e972f9d76677f8d0024d0a0d"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.006",
+      "size": 100663296,
+      "sha256": "82e12387187b42f6dc5eaad0fa00f50df5adf99717a3e25511747260d41c4a1f"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.007",
+      "size": 100663296,
+      "sha256": "20bada81ef62c8f5bc4af7b0f3958bad8df2ebad610d2001cd5ae3ca7dc16eb8"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.008",
+      "size": 100663296,
+      "sha256": "00f22e6ae403be78389c8a0445af352521dc47a2b1ff2d05a0f706a77290280a"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.009",
+      "size": 100663296,
+      "sha256": "cd6049c584dc5e6590d5ef1b05ff878f9ff0b6731d6767e748e3fca44a267f23"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.010",
+      "size": 100663296,
+      "sha256": "31a9ef19ffab8dd4a683aee71915d73c1d1694f66140d9b48e68148e91611ae3"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.011",
+      "size": 100663296,
+      "sha256": "f7cb5a84708e202d1d34db1f58f36c4529b545b7fafd436b360bf91229b44a71"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.012",
+      "size": 100663296,
+      "sha256": "98dbba77f400aa52b08591641e7756631b7f68fb8e58cf568a44d16f7b0d4de3"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.013",
+      "size": 100663296,
+      "sha256": "9e0adc0460a49aae1e1621659b7fa6e011934595926f2a75823deb7873549821"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.014",
+      "size": 100663296,
+      "sha256": "8845439977539dc4442b9083de2afb9ff94a3391897adf3f08820adb877900ab"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.015",
+      "size": 100663296,
+      "sha256": "ee44313cf80080f437f11d88183dcdb37e0312e3155f94b6417fd59c2b7db980"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.016",
+      "size": 100663296,
+      "sha256": "5cfc3a437880ff27c958200a3a30bd3ef5956f3260c170e3def57609a5136be2"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.017",
+      "size": 100663296,
+      "sha256": "bb3326565dac58b28b9f4e163ece71d4b7c1cf26a683d6f3670bcdc8a5b68dc5"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.018",
+      "size": 100663296,
+      "sha256": "6c73af5ad3b07fb38c45232d75274ad8b3ff69edea5f73c4f68447b6772b12b0"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.019",
+      "size": 100663296,
+      "sha256": "a2d24c771b3b8926847423fb747de189a7d21e0eb922c0f245a950cf77acf46b"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.020",
+      "size": 100663296,
+      "sha256": "db91415f7def505aa3d1687064f05d06ff691899a4ad6096d9217833819db354"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.021",
+      "size": 100663296,
+      "sha256": "cebb67afbc413723c899ddc50dfc646ecf4db87658c19c33ea7049f881139d48"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.022",
+      "size": 100663296,
+      "sha256": "747e76b7509bb2771ec5b0a2d887746fc0a19b798acdeee476ca81342ebfcfea"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.023",
+      "size": 100663296,
+      "sha256": "5f5d8dbde9cf1d7f678ceba756ef3add50543fa6b0598276d6f509d3673388bb"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.024",
+      "size": 100663296,
+      "sha256": "a294e725af0f990d08ef43c97176c843166494bb1f213211ebd64c7585c6d55d"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.025",
+      "size": 100663296,
+      "sha256": "ad85f269fa43cf9af9fe468804ad73eac3805fefff1a729e2f58f972facb84c0"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.026",
+      "size": 100663296,
+      "sha256": "e875df38a094ad292cfd12a1c22bae230d26f841670b1e3c108d1a9de6c8de25"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.027",
+      "size": 100663296,
+      "sha256": "816557cc02ca81591133375ee79322bbdd5fe87ff4790d2a951ce21f552f8893"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.028",
+      "size": 100663296,
+      "sha256": "1a1516fc3f2ab94841c6bae4e4d709eaa53b746da93d989fb22d9fac5c1f1b58"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.029",
+      "size": 100663296,
+      "sha256": "f13da68d766b2481d4404a6aa4e387c246570146220e6e043f486138cbcb0ab5"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.030",
+      "size": 100663296,
+      "sha256": "27b74f9405614727ab156427c5a7067508b5d2324071f74135f44a1dbf9bfcdf"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.031",
+      "size": 100663296,
+      "sha256": "cc7fe0947a2283b3f953fc2355a4016327c11c6c1328eecdf87741adc5408432"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.032",
+      "size": 100663296,
+      "sha256": "f8883bd7558a0644a8c8f38d140c3832ae4e0a77eb963bdb8db6a278e0d2e5a4"
+    },
+    {
+      "name": "SCAU-Student-Day-R60.1.blend.033",
+      "size": 10333755,
+      "sha256": "e51d29738675539fc6d3b0f48731aa168fb4956a08a08f4762a7afa487439527"
+    }
+  ]
+}

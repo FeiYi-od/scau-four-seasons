@@ -10,6 +10,8 @@
 
 ## 完善校园模型
 
+[用代码导出四个独立模型](src/campus/terrain74/README.md#只用代码打开第一个模型) · [重建整校 R74](src/campus/terrain74/README.md#重建整校-r74) · [对照基准检查结果](src/campus/terrain74/README.md#怎么确认建对了)
+
 [发来照片或线索](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml) · [模型和代码提交步骤](CONTRIBUTING.md)
 
 遇到建模难题，用中文和英文分别搜索所用的 Blender 版本和具体问题，对照[官方手册](https://docs.blender.org/manual/zh-hans/latest/)、[Blender 中国社区](https://www.blendercn.org/)和 [Blender Stack Exchange](https://blender.stackexchange.com/) 的做法。向国内外社区请教时，附最小示例和报错信息。

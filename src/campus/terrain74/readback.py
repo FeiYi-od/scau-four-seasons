@@ -1,0 +1,76 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Run on the saved binary, not on the builder state."""
+from pathlib import Path
+import bpy as b,json,os,numpy as np,collections,sys,hashlib
+T=Path(os.environ['T']);D=b.data;md=T/'model'
+out=T/os.environ.get('DEST','checked');out.mkdir(parents=True,exist_ok=True)
+def get(n):return json.loads(Path(n).read_text())
+def verts(o):
+ p=np.empty((len(o.data.vertices),3),'f');o.data.vertices.foreach_get('co',p.ravel())
+ mt=np.asarray(o.matrix_world,dtype='f')
+ return p if np.allclose(mt,np.eye(4)) else p@mt[:3,:3].T+mt[:3,3]
+def tris(o):
+ t=np.empty((len(o.data.loop_triangles),3),'i');o.data.loop_triangles.foreach_get('vertices',t.ravel())
+ m=np.empty(len(t),'i');o.data.loop_triangles.foreach_get('material_index',m)
+ return t,m
+def export():
+ report={}
+ obs={ob.name:ob for ob in D.objects}
+ old=get(T/'anchors.json')
+ sc=D.scenes['00 · R74 五山地形巡看']
+ b.context.window.scene=sc
+ sc.frame_set(1);b.context.view_layer.update()
+ missing=list(set(old)-set(o.name for o in D.objects))
+ report.update(datafile=Path(b.data.filepath).name,version=b.app.version_string,scenes=len(D.scenes),objects=len(D.objects),lost_objects=missing,marked_views=len(sc.timeline_markers),opening_camera=sc.camera.name,external_libraries=len(D.libraries),images=len(D.images),unpacked_file_images=[a.name for a in D.images if a.source=='FILE'and not a.packed_file])
+ print('app',report,flush=True)
+ paths=get(md/'roads.json')|get(md/'spans.json')
+ if (md/'extras.json').exists():paths.update(get(md/'extras.json'))
+ rows={}
+ for n,k in paths.items():
+  o=obs[n];p=verts(o);t,m=tris(o)
+  assert np.isfinite(p).all(),n
+  np.savez(out/(k+'.npz'),p=p,t=t,m=m)
+  v=np.load(md/(k+'.npz'))['p']
+  rows[k]=[n,len(p),len(t),float(np.max(abs(v-p))),o.hide_render]
+ report['mesh_diffs']=rows
+ o=D.objects['五山地貌 · DSM 滤波与场坪修正'];p=verts(o)
+ a=p[:,2].reshape(1140,1780)
+ assert np.allclose(p[0,:2],[-1779.,1269.]) and np.allclose(p[-1,:2],[1779,-1009])
+ t,m=tris(o);assert np.all(t[0]==[0,1780,1]) and np.all(t[-1]==[len(p)-1781,len(p)-2,len(p)-1])
+ report['terrain_max_error_m']=float(np.max(abs(a-np.load(md/'final.npz')['bed'])))
+ np.save(out/'bed.npy',a)
+ report['shared']={s.name:[o.name in s.objects,D.objects['校园车行道'].name in s.objects]for s in D.scenes}
+ water={}
+ for o in sc.objects:
+  if o.type!='MESH':continue
+  if o.name in ('西湖','鄱阳湖 · 西','鄱阳湖湿地','昭阳湖','树木园池塘','北侧养殖水塘','竹园宾馆北侧水面','泰山水面','湖上风 · hongze','湖上风 · ningyin','湖上风 · ningyin · 夏荷','宁荫湖 · 水岸','宁荫湖 · 水岸.001'):
+   p=verts(o);water[o.name]=[float(k)for k in [np.min(p[:,2]),np.median(p[:,2]),np.max(p[:,2])]]
+ report['shore']=water
+ for s in D.scenes:
+  if s.name[0] in '春夏秋冬':assert '校园车行道'in s.objects
+ op=get(md/'moves.json');actions=get(md/'tracks.json');bad=[];trees=get(md/'trunks.json')|get(md/'western.json')
+ for n,(action,dz,why)in op.items():
+  if action=='Z'and n not in actions and n not in trees:
+   if n.startswith('黑天鹅 · Cygnus atratus'):
+    if abs(obs[n].location.z-(dz-.58))>.065:bad.append((n,obs[n].location.z,dz))
+   elif abs(obs[n].delta_location.z-dz)>.0001:bad.append((n,obs[n].delta_location.z,dz))
+ report['unexpected_delta']=bad
+ # Compare buoyancy at four times after dependency graph evaluation.
+ birds=[n for n in op if n.startswith('黑天鹅 · Cygnus atratus')]
+ spring=D.scenes['春 · 五山'];b.context.window.scene=spring
+ rides={}
+ for frame in (1,73,154,250):
+  spring.frame_set(frame);b.context.view_layer.update()
+  rides[frame]={n:round(float(obs[n].matrix_world.translation.z-(op[n][1]-.55)),5) for n in birds}
+ report['bird_origin_minus_water']=rides
+ b.context.window.scene=sc;sc.frame_set(1)
+ cr=[]
+ for j,m in enumerate(sorted(sc.timeline_markers,key=lambda a:a.frame),1):
+  sc.frame_set(j)
+  if not sc.camera or sc.camera!=m.camera:cr.append(j)
+ report['marker_mismatch']=cr
+ sc.frame_set(1)
+ print('geometry',len(rows),'terrain',report['terrain_max_error_m'],'other',max(q[3]for q in rows.values()),'delta',len(bad),flush=True)
+ print('levels',water,flush=True)
+ (out/'reopen.json').write_text(json.dumps(report,ensure_ascii=False,indent=1))
+export()
