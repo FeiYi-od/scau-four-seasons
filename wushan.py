@@ -11,7 +11,7 @@
   python3 wushan.py check             核验上述 18 份工程，列出缺项
   python3 wushan.py all --install     下载已发布工程、构建新模型与网页
   python3 wushan.py verify            复核 all 的下载、生成文件及整校数据
-  python3 wushan.py web               解包并构建网页，含静态站和离线版
+  python3 wushan.py web               构建 R74.4 网页，含静态站和离线版
   python3 wushan.py rides             下载已有的 R69 骑行分场，约 1.25 GB
   python3 wushan.py sources           只取源码与随仓资料，不运行建模
 
@@ -38,8 +38,8 @@ import zipfile
 REPO = 'KevinYoung-Kw/scau-four-seasons'
 COMMIT = 'c4875ba03636e8729dcd75cc3b91d42b813323fb'
 TREE = '058afab1c095c54f64eec82766d8ba54e859aa1f7c462b98b0597eb8384f5d5a'
-WEB_COMMIT = '9de2effd33823198d69d6fed2d9f1ddab3d967ef'
-WEB_HASH = '9f47aad35136043488a79d2ffc0d6ed8ce53e6182e399329e59513c824943e46'
+WEB_COMMIT = '7dd04a56790ccdde94b3e6704cae69a2a5ace445'
+WEB_HASH = '95f6d530fe4d9270f84b7f412812a0fe8588b2c3fda43d702225352c34f19fbb'
 
 
 def fingerprint(root):

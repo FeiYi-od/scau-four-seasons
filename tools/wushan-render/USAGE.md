@@ -57,6 +57,8 @@ function resize(gl, moving, now) {
 
 使用 Node.js 18 或以上版本运行 `node test.mjs`。另可运行 `node test.mjs /path/to/source/web/grade.gz`，对照原版的六组坐标。
 
-参考 [五山来信 9de2eff 网页源码包](https://raw.githubusercontent.com/KevinYoung-Kw/scau-four-seasons/9de2effd33823198d69d6fed2d9f1ddab3d967ef/wushan-source.zip)，SHA-256 为 `9f47aad35136043488a79d2ffc0d6ed8ce53e6182e399329e59513c824943e46`。对照值取自包内 `source/web/src/` 的 `sun.js`、`gl.js` 的 loadLevel 与 cascade、`grade.js` 的 readGrade。三段着色器取自 `post.js`，测试逐段核对 SHA-256。工具增加了自定义地点、通用高度网格、输入检查和独立画布状态。
+参考 [五山来信 7dd04a5 网页源码包](https://raw.githubusercontent.com/KevinYoung-Kw/scau-four-seasons/7dd04a56790ccdde94b3e6704cae69a2a5ace445/wushan-source.zip)，SHA-256 为 `95f6d530fe4d9270f84b7f412812a0fe8588b2c3fda43d702225352c34f19fbb`。对照值取自包内 `source/web/src/` 的 `sun.js`、`gl.js` 的 loadLevel 与 cascade、`grade.js` 的 readGrade。三段着色器取自 `post.js`，测试逐段核对 SHA-256。工具增加了自定义地点、通用高度网格、输入检查和独立画布状态。
+
+本工具的地形接口读取 2 米基础高度层。R74.4 的局部坡面、台阶和灯座另见网页源码包的 `source/web/src/detail744.js` 及同目录模块。完整网页把两层组合起来，构建和测试方法见包内《复建》。
 
 代码沿用 MIT，分发请保留版权和许可声明。演示不含校园地图、模型或第三方素材。

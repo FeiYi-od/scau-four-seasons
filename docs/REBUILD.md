@@ -1,6 +1,6 @@
 # 怎样拿到五山校园，接着做自己的版本
 
-[最新正式版](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/latest) · [在线逛校园](https://wushan.kw-aigc.cn/) · [下载启动脚本](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.0/wushan.py) · [追踪源码](../src/campus/build_models.py) · [共建步骤](../CONTRIBUTING.md)
+[最新正式版](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/latest) · [在线逛校园](https://wushan.kw-aigc.cn/) · [下载启动脚本](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.1/wushan.py) · [追踪源码](../src/campus/build_models.py) · [共建步骤](../CONTRIBUTING.md)
 
 **想打开最新版整校，请看 R74.4。** GitHub 的「Download ZIP」提供仓库文件，几 GB 的整校底本和骑行镜头单独保存在 Releases。下面的脚本能按需下载、校验和组装。
 
@@ -13,13 +13,13 @@
 
 ## 从哪里开始
 
-**想先玩一玩，或拿现成工具做游戏**　[下载游戏工具包](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.0/Wushan-Tools.zip)，解压后双击《湖心》调日照，或在《下课之后》里从紫荆桥选一条路。两个示例都可以离线打开，无需安装 Blender。可单独复用[网页渲染算子](../tools/wushan-render/USAGE.md)和[HTML 打包器](../tools/html-pack/USAGE.md)。
+**想先玩一玩，或拿现成工具做游戏**　[下载游戏工具包](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.1/Wushan-Tools.zip)，解压后双击《湖心》调日照，或在《下课之后》里从紫荆桥选一条路。两个示例都可以离线打开，无需安装 Blender。可单独复用[网页渲染算子](../tools/wushan-render/USAGE.md)和[HTML 打包器](../tools/html-pack/USAGE.md)。
 
-**想用最少文件试建模**　[下载独立建模示例](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.0/Wushan-Examples.zip)。解压后在含启动脚本的文件夹运行 `python3 wushan.py examples --checkout .`。安装好 Python 和 Blender 后可断网生成 13 份工程，包括单车模型和双车组合。此包只提供示例。
+**想用最少文件试建模**　[下载独立建模示例](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.1/Wushan-Examples.zip)。解压后在含启动脚本的文件夹运行 `python3 wushan.py examples --checkout .`。安装好 Python 和 Blender 后可断网生成 13 份工程，包括单车模型和双车组合。此包只提供示例。
 
 **直接看或改一个模型**　装好 [Blender](https://www.blender.org/download/)，下载[五号楼分层模型](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.0.0/Demo-five-layers.blend)、[综合体育馆](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.0.0/Demo-arena.blend)或[小蓝与小黄](../models/)。单体示例与整校近景的范围不同。
 
-**用一个文件启动**　把 [wushan.py](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.0/wushan.py) 保存到新文件夹。首次运行需联网。在该文件夹打开终端，按目的选择一行。测试环境是 Python 3.13 和 Blender 5.2.2 LTS。Windows 可用 `py -3.13` 代替 `python3`，找不到 Blender 时在命令末尾加 `--blender "可执行文件的完整路径"`。
+**用一个文件启动**　把 [wushan.py](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.1/wushan.py) 保存到新文件夹。首次运行需联网。在该文件夹打开终端，按目的选择一行。测试环境是 Python 3.13 和 Blender 5.2.2 LTS。Windows 可用 `py -3.13` 代替 `python3`，找不到 Blender 时在命令末尾加 `--blender "可执行文件的完整路径"`。
 
 | 我想做什么 | 命令 | 去哪里找结果 |
 | --- | --- | --- |
@@ -43,7 +43,7 @@
 - **R74.4 是整校复建结果。** 在 Blender 的「00 · R74.4 五山地形巡看」场景切换第 1 至 110 帧。第 64 帧看燕山路，88 至 99 帧看教四东坪和泰山一路，100 至 110 帧看楼梯、坡脚和转向平台。季节从场景列表切换。地形含估算，不能用于测绘。老镜头没有逐条重新剪辑。
 - **19 处地标从整校提取。** 要改综合体育馆或行政楼，可打开地标工程，按场景选择。用 Blender 的「文件 → 追加 → Collection」把需要的集合加入自己的工程。导出保留校园坐标，重复追加会出现重叠。
 - **R69 是三个独立骑行镜头。** 过减速带、取盔和扣盔分别成档。另有 14 份已发布的模型，包括 R66 车手、三角市、教五与自修室。它们沿用各自的版本。与整校底本合计 18 份，[逐件清单和校验入口](../src/fetch_projects.py)。
-- **网页有自己的版本。** 本次网页使用 R74.3 高度层，另有紫荆桥、教四和泰山区的网页修正。R74.4 的局部细分、灯座和入口平台只在整校工程验证。网页使用轻量网格，不能反向恢复全部 Blender 细节。
+- **R74.4 网页漫游。** 网页版保留紫荆桥等处的通行修正，在 2 米基础地形上加入 R74.4 的 3,450 个局部细分格、入口台阶、平台、栏杆和灯座。16,524 棵树使用新版基点，其余 315 棵沿用原高度算法。网页使用轻量网格，完整编辑请打开整校 Blender 工程。 选一个起点进入骑行，按 F 下车看坡脚。[工程学院侧阶](https://kevinyoung-kw.github.io/scau-four-seasons/#engineering) · [图书馆后座](https://kevinyoung-kw.github.io/scau-four-seasons/#library-north) · [教师发展中心](https://kevinyoung-kw.github.io/scau-four-seasons/#faculty)
 
 原场景制作时用到的部分上游素材、个人工作目录、全部历史试验、成片和配乐不在这套复建流程中。用 `all` 可以得到本页列出的公开工程和构建结果，无法从空白场景重新创作每一个底本物件。
 
@@ -58,6 +58,8 @@
 | 建筑、植物和材质 | [建筑构件](../src/campus/addons/kit/) · [钟盘](../src/campus/addons/clock.py) · [积雪](../src/campus/addons/snow.py) | 在 `python3 src/campus/build_models.py kit` 中换用 `clock` 或 `snow`。钟盘不含整座塔，积雪是独立的虚构示例 |
 | 整校高差 | [地形求解](../src/campus/terrain743/) · [坡脚与入口](../src/campus/terrain744/) | 在已安装地形依赖的环境运行 `python3 src/campus/build_models.py campus --download`，再运行 `python3 src/campus/build_models.py landmarks` |
 | 起点、控车、网页渲染 | [在线版源包](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-source.zip) · [离线试玩](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) | 运行 `python3 wushan.py web`，改输出中的 `web/source/web/customize.json` 或 `web/source/web/src/`，在输出的 `web/` 内重新执行 `python3 pack.py` |
+
+**只更新网页时**，用最新版启动器运行 `python3 wushan.py web --out Wushan-744`。这样可保留以前的输出，无需安装 Blender 或下载整校底本。若要从整校重导网页细节，按网页源码包《复建》运行 `pack_detail.py`，再运行 `node tools/check_detail.cjs tools/probes744.json.gz`，核对 385 段楼梯的坡脚和 2,689 个踏面中心。
 
 各模块互相独立。修改车模后，先在 Blender 检查材质与车把，再单独导出网页网格、构建和试骑。改 Blender 文件不会自动更新线上游戏。网页源包内的《复建》列出了动作和车辆导出步骤，仓库原有的 `web/` 保留早期版本，复建当前线上玩法请用上表的网页命令。
 
