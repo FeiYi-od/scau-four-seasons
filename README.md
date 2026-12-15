@@ -1,15 +1,18 @@
-# 华农四季数字校园
-
-**SCAU Four Seasons 是一个开放共建的三维建模项目。** 我们用 Blender 和 Python 还原华南农业大学五山校区，把模型分享给想拍片、做动画、开发校园游戏的人。
-
-五号楼正面的六根廊柱已经建好了，背面的窗户还在核对。你拍的一张照片，能帮大家把窗户建对。下一位创作者，或许就会把镜头架在那扇窗前。
+<p align="center">
+  <picture id="华农四季数字校园">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.jpg">
+    <img src="docs/cover.jpg" width="100%" alt="华南农业大学四季数字校园封面。从左至右为行政楼花径、五号楼、华农牌坊和洪泽湖惠泽亭。">
+  </picture>
+</p>
 
 <p align="center">
   <a href="#使用与商用"><img src="docs/badges.svg" alt="Blender 5.2 LTS · Python 3.13 · 脚本 GPLv3 · 工具 MIT · 提示词 CC BY 4.0"></a>
 </p>
 
+**SCAU Four Seasons** 是一个开放共建的三维建模项目。我们用 Blender 和 Python 还原华南农业大学五山校区。你可以补上记忆里的校园细节，也可以拿现有模型拍短片、做动画、开发游戏。
+
 <p align="center">
-  <a href="#建模进度">建模进度</a> · <a href="#完善校园模型">完善模型</a> · <a href="#用模型做点好玩的">创作新玩法</a> · <a href="#成果展示">成果展示</a>
+  <a href="#建模进度">建模进度</a> · <a href="#完善校园模型">完善模型</a> · <a href="#用模型做点好玩的">探索玩法</a> · <a href="#成果展示">成果展示</a>
 </p>
 
 ## 建模进度
@@ -66,9 +69,9 @@
 
 ### 完善校园模型
 
-认得这个地方，就能帮上忙。
+五号楼正面的六根廊柱已经建好了，背面的窗户还在核对。你拍的一张照片，能帮大家把窗户建对。下一位创作者，或许就会把镜头架在那扇窗前。
 
-- **拍一面墙。** 五号楼背面的窗户怎么排？教四两翼的窗列一样吗？[发来照片](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)，注明年份和拍摄方向。
+- **补一个视角。** 拍下五号楼的背面，或教四两翼的窗列。[发来照片](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)，注明年份和拍摄方向。
 - **补一段记忆。** [三角市和绿榕园](docs/progress/README.md#三角市与绿榕园)的店招换过几回。写下你记得的年份、店名和隔壁那家店，就能帮大家[核对当年的街景](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)。
 - **改一处模型。** 从[五号楼示例](#五号楼)开始，改一处窗框或门廊，在同一机位渲染前后两张图，连同依据一起[提交修改](CONTRIBUTING.md#完善校园模型)。
 
@@ -103,22 +106,13 @@
 
 #### 五山作品展
 
-**把你做的版本带回来给大家玩。** 发一张截图、一段视频或一个 Fork 链接就能参展，无需合并代码。要是试骑时发现路口画错了，也欢迎[标出位置](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)，帮下一版把路修对。
+**把你的版本带回来给大家玩。** 一张截图、一段视频或一个 Fork 链接就能参展，无需合并代码。
 
 [**逛作品展**](https://github.com/KevinYoung-Kw/scau-four-seasons/issues?q=is%3Aissue%20label%3Ashowcase%20sort%3Acreated-desc)　·　[**贴出我的作品**](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=showcase.yml)　·　[投稿说明](docs/showcase/)
 
 ## 成果展示
 
-<p align="center">
-  <picture>
-    <source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.jpg">
-    <img src="docs/cover.jpg" width="100%" alt="华南农业大学四季数字校园。行政楼花径、五号楼、牌坊门和洪泽湖惠泽亭。">
-  </picture>
-</p>
-
-从左到右是行政楼花径、五号楼、华农牌坊和洪泽湖惠泽亭。
-
-五号楼脚本可独立运行，小黄和小蓝的 Blender 文件可单独打开。完整校区的 Blender 母工程和原始素材库未随仓库发布。
+你可以单独[运行五号楼示例](#五号楼)、[下载车模](models/)或[骑小蓝逛校园](#骑小蓝)。完整校区的 Blender 母工程和原始素材库未随仓库发布。
 
 ### 五号楼
 
@@ -199,7 +193,7 @@ python3 src/seasons/research/architecture/photocal/fit.py
 | 独立工具与网页客户端代码 | [MIT](LICENSE-MIT) · 分发时保留版权与许可声明 |
 | 原版提示词及模板 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans) · 署名 KevinYoung-Kw，附原文和许可链接，注明改动 |
 
-各脚本以文件头的 SPDX 标识为准。地图数据来源包括 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。四季组图为项目实渲，SCAU 字标用几何路径绘制，组图中文采用[思源宋体](https://github.com/adobe-fonts/source-han-serif/blob/release/LICENSE.txt)，拆解图采用[思源黑体](https://github.com/adobe-fonts/source-han-sans/blob/release/LICENSE.txt)。第三方素材沿用各自许可。
+各脚本以文件头的 SPDX 标识为准。地图数据来源包括 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。四季封面为项目实渲，SCAU 字标用几何路径绘制，封面中文采用[思源宋体](https://github.com/adobe-fonts/source-han-serif/blob/release/LICENSE.txt)，拆解图采用[思源黑体](https://github.com/adobe-fonts/source-han-sans/blob/release/LICENSE.txt)。第三方素材沿用各自许可。
 
 [网页素材与署名](web/README.md#资料与署名) · [两款独立车模的来源](models/README.md)
 
