@@ -38,8 +38,8 @@ import zipfile
 REPO = 'KevinYoung-Kw/scau-four-seasons'
 COMMIT = '4e391c63cf6dc913fe7467e5eab58d0b32bd7107'
 TREE = 'dc58a553b1ae3b086ec160f5d308d3c9b8ba20460382cfcfd7b55019ebb9e742'
-WEB_COMMIT = '8674fcf2b40e8e17d5c67b2f49407e7e3b2d48b3'
-WEB_HASH = '37a9201142e73c7420b7ec495bd594486b2d349e59e4e5cc6c9c215b3536c3ce'
+WEB_COMMIT = 'bf77ad8fbe0cbb91e83cfd64f1b8ab5c84a27d6a'
+WEB_HASH = 'bcc91977658100058bba1eab2e9bec74d8e72770f2c23149ed2dfd3f4fb89163'
 
 
 def fingerprint(root):
@@ -112,7 +112,12 @@ def run(argv, cwd):
 
 PARTS = ('bridge','garage','vehicles','clock','snow','kit')
 EXPECTED = {
-    'web': ['web/publish/index.html', 'web/publish/wushan-ride.zip', 'web/delivery/五山来信 · 双车离线版.html'],
+    'web': [
+        'web/publish/index.html', 'web/publish/wushan-ride.zip', 'web/delivery/五山来信 · 双车离线版.html',
+        'web/publish/favicon.ico', 'web/publish/favicon.svg', 'web/publish/favicon-32.png',
+        'web/publish/apple-touch-icon.png', 'web/publish/site.webmanifest',
+        'web/publish/wushan-192.png', 'web/publish/wushan-512.png',
+    ],
     'campus': ['Wushan/Wushan-R74.4.blend'],
     'landmarks': ['Wushan-parts/Wushan-Landmarks.blend','Wushan-parts/Wushan-Landmarks.json'],
     'examples': ['examples/'+key+'.blend' for key in ('five','five-layers','arena','landmark','lotus')],
