@@ -6,9 +6,9 @@
 
 ## 建模进度
 
-先在[十区核查表](docs/progress/districts/README.md)找负责人，按[主体清单](docs/progress/districts/buildings.csv)的编号更新，保留前后证据。新增楼名先查[校舍索引](docs/progress/districts/catalog.csv)、旧称、楼号和[轮廓](docs/progress/districts/footprints.csv)，防止同栋重复。未配名轮廓补上身份后须同步移出未配名列。附房、场地和存疑别名另记。
-
-有独立主体、能在整校版本定位且能与楼名对应，才能记入专项。只有通用楼体、单个内景或尚未合入的试装分别备注。每次按栋数重新汇总十区和全校，核对责任页、分区状态、首页数字与资料日期。竣工或验收另附实景和复核记录。旧版 40 项里程碑只保留作历史记录。
+1. **找到要改的楼。** 打开[分区地图](docs/progress/districts/README.md)，记下负责人和[楼栋编号](docs/progress/districts/buildings.csv)。新增楼名时，先查[校舍索引](docs/progress/districts/catalog.csv)和[建筑轮廓](docs/progress/districts/footprints.csv)，看旧楼名、楼号和地址是否指向同一栋楼。
+2. **说明改了什么。** 保留参考资料和前后对照图。只有在整校工程里找到为这栋楼单独建的模型，且位置和楼名都能确认，才在表里记为“专项”（独立模型）。只有通用模型、单间内景或试装图时，请分别写明。整栋验收还需要实拍和复核记录。
+3. **更新统计。** 确认楼名后，从“未配名”一栏移出相应轮廓。附房、场地和存疑的别名[另列](docs/progress/districts/additional.csv)。按[统计方法](docs/progress/districts/README.md#怎么算)重算各区与全校栋数，同步更新片区记录、进度表、首页数字和日期。
 
 ## 完善校园模型
 
@@ -42,4 +42,4 @@
 
 ## 使用与商用
 
-[项目许可和商用说明](README.md#使用与商用) · [网页素材与署名](web/README.md#资料与署名) · [车模来源](models/)
+[商用许可与署名要求](README.md#使用与商用) · [网页素材与署名](web/README.md#资料与署名) · [车模来源](models/)
