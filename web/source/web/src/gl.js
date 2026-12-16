@@ -4,6 +4,15 @@
 // 1 hides the outdoor sky and fog, weakens the sun, and switches ambient,
 // AO, glass/water reflection and the arena light grid to interior values.
 let worldIndoor=0;
+// The gym layer is modelled from the gym's own ground floor. arenaLift is the
+// campus terrain height at its north door minus that floor, so the interior
+// shares the campus datum with the walker and the gym lights. arenaFloor is
+// the lobby floor in campus metres; the doorway cuts hang off it.
+// worldArena is what the camera is doing at the gym, exposed as renderer.arena:
+// 0 outside, 1 at the doorway (layer drawn, doorway cut through the campus
+// facade), 2 inside the building (lobby glazing strip and footprint cut too),
+// 3 inside and below the campus terrain (no terrain is drawn at all).
+let arenaLift=0,arenaFloor=6.168,worldArena=0,relightArena=null;
 const clamp=(a,b,c)=>Math.min(c,Math.max(b,a)), rad=Math.PI/180;
 const subtract=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
  unit=a=>{let len=Math.hypot(...a)||1; return a.map(x=>x/len)},
@@ -195,6 +204,12 @@ uniform float fine;
 uniform vec2 facadeRange;
 uniform float texel;
 uniform float indoor;
+// arenaCut selects what the gym's doorway and footprint remove from this mesh:
+// 1 campus meshes at the doorway, 2 the same plus the strip behind the lobby
+// glazing, 3 the gym layer itself (the door opening in its glazing), 4 terrain
+// under the lobby, 5 terrain under the whole gym. arenaFloor is the lobby
+// floor in campus metres.
+uniform float arenaCut,arenaFloor;
 out vec4 outColor;
 float hash12(vec2 p){vec3 p3=fract(p.xyx*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float noise(vec2 p){return texture(grain,p/256.).r-.5;}
@@ -300,6 +315,24 @@ float pane(float t,float c,float halfsize,float blur){return 1.-smoothstep(halfs
 void main(){
  vec3 rgb=col, n=normalize(normal);
  if(pass==2 && (w.z<-.54||abs(kind-3.)<.05))discard;
+ if(arenaCut>.5){
+   // q is the fragment relative to the door centre on the facade line, with
+   // heights measured from the lobby floor.
+   vec3 q=w-vec3(146.5,-513.4,arenaFloor);
+   if(arenaCut<3.5){
+     // The doorway: 3.5 m wide, from the porch edge to the lobby glazing, 2.8 m
+     // high. The gym layer keeps its floor and a 15 cm sill. The terrain is
+     // never cut here: it is the porch floor.
+     if(abs(q.x)<1.75&&q.y>-3.&&q.y<3.&&q.z<2.8&&q.z>(abs(arenaCut-3.)<.5?.15:-.5))discard;
+     if(abs(arenaCut-2.)<.5&&abs(q.x-8.)<26.1&&q.y>-3.&&q.y<.2&&q.z>-.1&&q.z<7.1)discard;
+   }else{
+     // Terrain: under the lobby from the glazing south, and under the whole
+     // gym from the facade line south once the camera is inside. The porch
+     // strip between the facade and the glazing stays.
+     bool lobby=abs(q.x-8.)<26.1,vestibule=lobby&&q.y>-2.6;
+     if((lobby&&q.y<-2.6)||(arenaCut>4.5&&q.x>-42.5&&q.x<145.5&&q.y<-.5&&!vestibule))discard;
+   }
+ }
  float occ=ao;
  vec3 ray=eye-w;
  float dist=length(ray);
@@ -745,6 +778,11 @@ function districtObstacle(x,y){
 async function openWorld(canvas){
  const world=await openWorldScene(canvas);
  Object.defineProperty(world,'indoor',{enumerable:true,get:()=>worldIndoor,set:v=>{worldIndoor=clamp(+v||0,0,1)}});
+ // The walker learns the lift when it reaches the door; the gym lights are
+ // re-indexed then so they sit on the same datum as the layer.
+ Object.defineProperty(world,'lift',{enumerable:true,get:()=>arenaLift,set:v=>{arenaLift=+v||0;relightArena?.()}});
+ Object.defineProperty(world,'gymFloor',{enumerable:true,get:()=>arenaFloor,set:v=>{arenaFloor=+v||0}});
+ Object.defineProperty(world,'arena',{enumerable:true,get:()=>worldArena,set:v=>{worldArena=clamp(Math.round(+v||0),0,3)}});
  return world;
 }
 async function openWorldScene(canvas){
@@ -944,6 +982,7 @@ async function openWorldScene(canvas){
  // World slot 11 uses a 2D array. Its 2D binding stays dedicated to
  // depth in the post pass. Eight RGBA16F layers (street then gym) cost 3 MiB.
  const bulbs=grade.detail.lamps.lights;
+ let lightTexture=null;
  function indexLights(){
    const size=256*192,grid=new Array(size),interior=new Array(size),values=new Float32Array(size*32);
    function scatter(target,list,street){
@@ -959,7 +998,7 @@ async function openWorldScene(canvas){
        }
      }
    }
-   scatter(grid,bulbs,true);scatter(interior,arenaLights,false);
+   scatter(grid,bulbs,true);scatter(interior,arenaLights.map(l=>[l[0],l[1],l[2]+arenaLift,l[3]]),false);
    const pack=(near,i,offset)=>{
      near.sort((a,b)=>a.distance-b.distance);
      for(let j=0;j<Math.min(4,near.length);j++){
@@ -968,12 +1007,15 @@ async function openWorldScene(canvas){
    };
    grid.forEach((near,i)=>near&&pack(near,i,0));
    interior.forEach((near,i)=>near&&pack(near,i,4));
-   const target=gl.TEXTURE_2D_ARRAY;
-   gl.activeTexture(gl.TEXTURE11);gl.bindTexture(target,gl.createTexture());
+   const target=gl.TEXTURE_2D_ARRAY,tex=gl.createTexture();
+   gl.activeTexture(gl.TEXTURE11);gl.bindTexture(target,tex);
    gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
    gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
    gl.texImage3D(target,0,gl.RGBA16F,256,192,8,0,gl.RGBA,gl.FLOAT,values);
+   if(lightTexture)gl.deleteTexture(lightTexture);
+   lightTexture=tex;
  }
+ relightArena=indexLights;
  indexLights();
  // Depth-tested, energy-scaled point spread. Draw into the world buffer
  // before optical diffusion, preserving its water mask and original depth.
@@ -1164,7 +1206,7 @@ async function openWorldScene(canvas){
   const mirrorRange=high?(compact?210:470):(compact?105:185);
   const hasMirror=d<mirrorRange&&lakes.some(([x,y,r])=>Math.hypot(focus[0]-x,focus[1]-y)<r+Math.min(98,d*.54))?1:0;
   const uniforms={screen:[width,height],eye,forward,rightV,upV,sun,lightU,lightV,focus:near.focus,radius,farFocus:far.focus,farRadius:far.radius,farTexel:1/farRes,warmth,clipNear,phase:season,lens,haze,time,light,texel:1/res};
-  Object.assign(uniforms,{night,lightsOn,curfew,westGlow,indoor});
+  Object.assign(uniforms,{night,lightsOn,curfew,westGlow,indoor,arenaFloor});
   uniforms.breeze=windSeconds;
   uniforms.facadeRange=high?[142,184]:[84,110];
   const person=!!cycle||rig===1;
@@ -1204,24 +1246,44 @@ async function openWorldScene(canvas){
             Math.abs(x*upV[0]+y*upV[1]+z*upV[2])<=d*invY+r*ry;
    }
    const visible=(p,r)=>testSphere(p[0],p[1],p[2],r);
+   // The gym layer is drawn from the doorway inwards. While it is on screen
+   // the campus facade gets a doorway, the terrain under the building is cut
+   // away so the gym's own floors show, and below the terrain none is drawn.
+   const gym=pass===0?worldArena:0,arena=gym?meshes.find(m=>m.id==='arenaLayer'):null;
+   function drawArena(){
+    gl.bindVertexArray(arena.vao);if(u.fine!=null)gl.uniform1f(u.fine,arena.level>=2?1:0);
+    if(u.indoor!=null)gl.uniform1f(u.indoor,indoor);
+    if(u.arenaCut!=null)gl.uniform1f(u.arenaCut,3);
+    for(let c of arena.cells){
+      const centre=[c.center[0],c.center[1],c.center[2]+arenaLift];
+      if(!visible(centre,c.r))continue;
+      const range=c.r+(compact?34:64);
+      const x=centre[0]-eye[0],y=centre[1]-eye[1],z=centre[2]-eye[2];
+      if(x*x+y*y+z*z>range*range)continue;
+      gl.uniform3f(u.origin,c.origin[0],c.origin[1],c.origin[2]+arenaLift);gl.uniform3fv(u.unitMetres,c.unit);
+      gl.drawArrays(gl.TRIANGLES,c.first,c.n)
+    }
+   }
+   // The gym wins ties with the terrain where their decks meet.
+   if(arena){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-1);drawArena();gl.disable(gl.POLYGON_OFFSET_FILL)}
    for(let m of meshes){
      const vehicle=m.id==='blue'||m.id==='yellow';
      if(bikeOnly&&!vehicle)continue;
      if(pass===1&&!bikeOnly&&vehicle&&typeof fleetRevision==='undefined')continue;
+     if(m.id==='arenaLayer')continue;
+     if(gym===3&&m.id==='ground')continue;
+     const cut=worldArena>0?(m.id==='ground'?(worldArena>=2?5:4):worldArena>=2?2:1):0;
+     if(u.arenaCut!=null)gl.uniform1f(u.arenaCut,cut);
      const yellow=m.id==='yellow';
      if(yellow&&chosenBike!=='yellow')continue;
      const bike=m.id==='blue'||yellow;
      if(bike&&u.yellowMesh!=null)gl.uniform1f(u.yellowMesh,yellow?1:0);
      if(bike&&(!cycle||pass==2||pass==1&&uniforms.radius>100))continue;
      gl.bindVertexArray(m.vao);if(u.fine!=null)gl.uniform1f(u.fine,m.level>=2?1:0);
+     // Everything outside keeps the outdoor light, even when seen from inside.
+     if(u.indoor!=null)gl.uniform1f(u.indoor,0);
      for(let c of m.cells){
        if(c.summer&&season!=c.summer||!bike&&!visible(c.center,c.r))continue;
-       if(m.id==='arenaLayer'){
-         const range=c.r+(compact?34:64);
-         const x=c.center[0]-eye[0],y=c.center[1]-eye[1],z=c.center[2]-eye[2];
-         if(x*x+y*y+z*z>range*range||pass===2||(pass===1&&indoor>.5))continue;
-       }
-
        if(m.level>=2){
          const r=c.r+uniforms.facadeRange[1]+(pass===1?16:0);
          const x=c.center[0]-eye[0],y=c.center[1]-eye[1],z=c.center[2]-eye[2];

@@ -16,7 +16,9 @@ const file = process.argv[2] || resolve(here, '../../web/source/web/arena-indoor
 const model = JSON.parse(process.argv[2] ? readFileSync(file, 'utf8') : gunzipSync(readFileSync(file)).toString('utf8'))
 const source = readFileSync(resolve(here, '../../web/source/web/src/arena-surface.js'), 'utf8')
 // The page concatenates plain scripts in one scope; mirror that with a shim
-// that only supplies WalkMap and reads createArenaSurface.
+// that only supplies WalkMap and reads createArenaSurface. The second shim
+// also supplies the page's renderer and rideSurface, which is where the
+// adapter measures the lift between the campus datum and the gym's own.
 const {createArenaSurface} = new Function('WalkMap', source + '\nreturn {createArenaSurface}')(WalkMap)
 
 const map = new WalkMap(model)
@@ -24,6 +26,7 @@ const surface = createArenaSurface(WalkMap).load(model)
 const CAMPUS_FLOOR = 6.168 // rideSurface(146.5, -512.7), the campus side of the door
 const CAMPUS_DOOR = [146.5, -512.7]
 const EXIT_POSE = [146.5, -512.7, 0]
+const LIFT = CAMPUS_FLOOR - model.route.entry[2]
 
 const goals = Object.entries(model.rooms).map(([id, r]) => [id, r.target, r.name])
 goals.push(['door', model.route.entry, '北门出口'], ['desk', model.route.activity, '门厅活动台'])
@@ -41,33 +44,33 @@ function at(p) { return p?.map(v => v.toFixed(2)).join(', ') }
 // One frame of campus walking, mirroring navigation.translate for rig 1:
 // split into <= 0.17 m substeps, try diagonal then each axis, and switch
 // worlds through the adapter. Returns the resulting walker state.
-function moveWalker(x, y, floor, dx, dy, {onFloor, campus = false} = {}) {
+function moveWalker(x, y, floor, dx, dy, {onFloor, campus = false, world = surface} = {}) {
   const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / .17))
   dx /= n; dy /= n
   let entered = false
   for (let i = 0; i < n; i++) {
-    if (surface.active && surface.atExit(x + dx, y + dy)) {
-      const exit = surface.leave()
+    if (world.active && world.atExit(x + dx, y + dy)) {
+      const exit = world.leave()
       return {x: exit[0], y: exit[1], floor: CAMPUS_FLOOR, yaw: exit[2], exited: exit, entered}
     }
     const safe = (u, v) => {
-      if (surface.active) {
-        const next = surface.ground(u, v, floor)
+      if (world.active) {
+        const next = world.ground(u, v, floor)
         if (next == null || next > floor + .32) return false
-        return !surface.solid(u, v, floor, u - x, v - y)
+        return !world.solid(u, v, floor, u - x, v - y)
       }
-      if (surface.ready && surface.inside(u, v)) {
-        const next = surface.enter(u, v, floor)
+      if (world.ready && world.inside(u, v)) {
+        const next = world.enter(u, v, floor)
         if (next != null) { floor = next; entered = true; return true }
         return true // vestibule between the facade and the lobby door
       }
-      return campus // campus ground is flat on the door approach
+      return typeof campus === 'function' ? campus(u, v) : campus // campus ground on the door approach
     }
     if (safe(x + dx, y + dy)) { x += dx; y += dy }
     else if (safe(x + dx, y)) x += dx
     else if (safe(x, y + dy)) y += dy
-    if (surface.active) {
-      floor = surface.ground(x, y, floor) ?? floor
+    if (world.active) {
+      floor = world.ground(x, y, floor) ?? floor
       onFloor?.(floor)
     }
   }
@@ -121,15 +124,50 @@ function exitNorth(start, stride) {
 }
 
 // --- adapter contract ------------------------------------------------------
+// The campus porch edge is a continuous low wall at y≈-511.4, so the doorway
+// corridor starts where the walker's collision circle meets it (y≈-510.9).
 for (const [x, y, expected, why] of [
-  [146.5, -511, false, '拱廊外侧'],
-  [146.5, -513, false, '立面北侧'],
+  [146.5, -510.2, false, '草坪一侧，矮墙外'],
+  [146.5, -510.8, true, '门洞走廊起点'],
+  [146.5, -511, true, '矮墙处的门洞'],
+  [146.5, -513, true, '门洞中段'],
   [146.5, -513.9, true, '立面碰撞圈内侧的门洞'],
   [146.5, -514.5, true, '穿过立面的门洞'],
   [146.5, -516.5, true, '北门内侧'],
+  [144.7, -511, false, '走廊西侧'],
+  [148.3, -511, false, '走廊东侧'],
   [144.7, -515, false, '门洞西侧墙'],
   [148.3, -515, false, '门洞东侧墙'],
 ]) check(surface.inside(x, y) === expected, `inside(${x}, ${y}) 应为 ${expected}（${why}）`)
+for (const [x, y, expected, why] of [
+  [146.5, -511.5, false, '骑楼上，门厅地面之前'],
+  [146.5, -513.9, true, '立面以内的门洞'],
+  [146.5, -517, true, '门厅'],
+  [146.5, -510.2, false, '草坪'],
+]) check(surface.covered(x, y) === expected, `covered(${x}, ${y}) 应为 ${expected}（${why}）`)
+// What the engine is told about the camera. The layer appears a few metres
+// out on the lawn so the door reads as a door, and the indoor mix runs from
+// the porch to just past the facade.
+for (const [x, y, expected, why] of [
+  [146.5, -503, false, '草坪远处'],
+  [146.5, -505, true, '草坪上，门洞已在视野里'],
+  [146.5, -512, true, '骑楼'],
+  [139, -505, false, '门洞西侧 7.5 m'],
+  [146.5, -517, true, '门厅'],
+]) check(surface.shown(x, y) === expected, `shown(${x}, ${y}) 应为 ${expected}（${why}）`)
+for (const [y, expected, why] of [
+  [-512.7, 0, '骑楼上'],
+  [-513.6, .5, '立面处'],
+  [-514.5, 1, '立面以内'],
+  [-505, 0, '草坪'],
+]) check(Math.abs(surface.mix(146.5, y) - expected) < 1e-9, `mix(146.5, ${y}) 应为 ${expected}（${why}）`)
+surface.leave()
+check(surface.camera(146.5, -503, 8) === 0 && surface.camera(146.5, -508, 8) === 1 &&
+  surface.camera(146.5, -514.2, 8) === 2, 'camera：草坪外 0，门廊 1，立面以内 2')
+surface.enter(...model.route.entry)
+check(surface.camera(146.5, -517.44, model.route.entry[2] + 1.65) === 2, 'camera：门厅内 2（Node 里没有地形）')
+check(surface.shown(231.23, -520.22), 'shown：场馆地图上的东馆')
+surface.leave()
 
 // Multi-storey: the same x,y holds table, gym and class floors.
 for (const z of [2.17, 8.22, 17.01]) {
@@ -151,6 +189,67 @@ for (const stride of steps) {
   const hit = surface.active ? surface.map.at(x, y, floor) : null
   check(surface.active && hit?.q.room === 'lobby' && Math.abs(floor - model.route.entry[2]) < .02,
     `步长 ${stride} m 从校园进北门失败，停在 ${at([x, y, floor])}`)
+}
+
+// From the lawn side, north of the porch's low wall, at the same four step
+// lengths and from three approach angles. Outside the doorway the porch edge
+// is a low wall that stops the walker at y≈-510.9.
+const lawn = (u, v) => v > -510.9
+for (const angle of [0, -28, 28]) {
+  for (const stride of steps) {
+    entries++
+    surface.leave()
+    const a = angle * Math.PI / 180
+    let x = 146.5 - Math.sin(a) * 2.4, y = -510.2 + Math.cos(a) * 2.4, floor = CAMPUS_FLOOR, guard = 0
+    while (!surface.active && ++guard < 400 && y > -520) {
+      const res = moveWalker(x, y, floor, Math.sin(a) * stride, -Math.cos(a) * stride, {campus: lawn})
+      x = res.x; y = res.y; floor = res.floor
+      if (res.exited) break
+    }
+    const hit = surface.active ? surface.map.at(x, y, floor) : null
+    check(surface.active && hit?.q.room === 'lobby' && Math.abs(x - 146.5) <= 1.75,
+      `步长 ${stride} m、偏角 ${angle}° 从草坪进北门失败，停在 ${at([x, y, floor])}`)
+  }
+}
+
+// --- the page's datum: campus heights everywhere ---------------------------
+// The adapter measures the lift at the door once the campus terrain exists,
+// then reports gym heights in campus metres.
+const stub = {land: {}, lift: 0}
+const lifted = new Function('WalkMap', 'renderer', 'rideSurface', source + '\nreturn {createArenaSurface}')(
+  WalkMap, stub, () => CAMPUS_FLOOR).createArenaSurface(WalkMap).load(model)
+const entry = [model.route.entry[0], model.route.entry[1], model.route.entry[2] + LIFT]
+check(Math.abs(lifted.lift - LIFT) < 1e-9 && Math.abs(stub.lift - LIFT) < 1e-9,
+  `高程差应为 ${LIFT.toFixed(3)}，得到 ${lifted.lift}`)
+check(Math.abs(lifted.ground(...entry) - CAMPUS_FLOOR) < 1e-6,
+  `门厅地面应为校园高程 ${CAMPUS_FLOOR}，得到 ${lifted.ground(...entry)}`)
+check(lifted.room(...entry) === 'lobby', '门厅位置应报门厅')
+for (const z of [2.17, 8.22, 17.01]) {
+  check(Math.abs(lifted.ground(231.23, -520.22, z + LIFT) - (z + LIFT)) < .02, `多层取当前层失败（校园高程）：z=${z + LIFT}`)
+}
+const roomList = lifted.rooms()
+check(roomList.length === Object.keys(model.rooms).length &&
+  roomList.every(r => r.name && r.id && Math.abs(r.target[2] - model.rooms[r.id].target[2] - LIFT) < 1e-6),
+  '目的地清单应带名称和校园高程的目标点')
+for (const r of roomList) {
+  const path = lifted.route(entry, r.target)
+  check(path.length >= 2 && path.every(p => p.length === 3 && p.every(Number.isFinite)) &&
+    distance(path[0], entry) < .03 && distance(path[path.length - 1], r.target) < .03,
+    `北门 → ${r.name}：路线端点或高程不对`)
+}
+for (const stride of steps) {
+  entries++
+  lifted.leave()
+  let x = 146.5, y = -510.2, floor = CAMPUS_FLOOR, guard = 0, step = 0
+  while (!lifted.active && ++guard < 400 && y > -520) {
+    const before = floor
+    const res = moveWalker(x, y, floor, 0, -stride, {campus: lawn, world: lifted})
+    x = res.x; y = res.y; floor = res.floor
+    step = Math.max(step, Math.abs(floor - before))
+  }
+  const hit = lifted.active ? lifted.map.at(x, y, floor - LIFT) : null
+  check(lifted.active && hit?.q.room === 'lobby' && Math.abs(floor - CAMPUS_FLOOR) < .02 && step < .02,
+    `步长 ${stride} m 按校园高程进北门失败：地面 ${floor.toFixed(3)}，最大跳变 ${step.toFixed(3)}，停在 ${at([x, y, floor])}`)
 }
 
 // --- every destination pair at every step length --------------------------

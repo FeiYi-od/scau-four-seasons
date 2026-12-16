@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
-// 综合体育馆入口。场馆与校园共用同一文档：步行走到北门外墙就进馆，出馆时落在门外骑楼里。
-// 没有按钮，也不按键。场馆数据第一次进馆时才读取，不计入首屏载入。
+// 综合体育馆的场馆客户端（three.js）接入。场馆与校园共用同一文档：步行穿过竞赛馆北门后，
+// 内景由网页引擎自己绘制（见 arena-surface.js），这里只在场内按需打开运动。
+// 场馆数据第一次打开时才读取，不计入首屏载入。
 (function(){
   const host=document.createElement('div')
   host.id='gym'
@@ -10,20 +11,17 @@
   document.body.appendChild(host)
   const notices='<pre>three.js · MIT License · © three.js authors\n五山来信 · 校园模型脚本 GPL-3.0-only，网页客户端 MIT\n地图数据 © OpenStreetMap contributors · ODbL 1.0\n完整许可文本见本页源码注释与仓库 LICENSE。</pre>'
   // The north door is the competition hall's ground-floor entrance on the
-  // campus side, behind the arcade columns. In the campus model the porch in
-  // front of it is a raised platform with no steps, so its edge is a low wall
-  // at y≈-511.4. Walking up to that edge in front of the door opens the gym.
-  const DOOR={x:146.5,half:2.5,near:-509.8,far:-512.2,out:[146.5,-508.6]}
+  // campus side, behind the arcade columns. Walking through it is the campus
+  // walker's own move: the page engine draws the interior from there, so the
+  // gym client no longer opens by itself at the door. The client opens on
+  // request from inside, for the sports (see enter()).
+  const DOOR={out:[146.5,-508.6]}
   let parked=false,restore=false,busy=false,gym=null,hinted=false
   function ready(){
     return mode&&renderer&&view&&!document.hidden&&$('landing').hidden&&
       !document.querySelector('dialog[open]')&&$('solar').hidden&&!incident&&!boarding&&!saddle&&!leap
   }
   function onFoot(){return rig===1&&!cycle}
-  function atDoor(){
-    const [x,y]=eyeAt()
-    return Math.abs(x-DOOR.x)<=DOOR.half&&y<=DOOR.near&&y>=DOOR.far
-  }
   function near(){
     const [x,y]=eyeAt()
     // The same north approach can be reached from the tree-plaza walk to
@@ -33,7 +31,6 @@
   function sync(){
     if(parked||gymOpen||busy||!ready())return
     const close=near()
-    if(onFoot()&&close&&atDoor()){enter();return}
     if(close&&!hinted){
       hinted=true
       toast(cycle?'按 F 下车，步行到体育馆竞赛馆北门前进入':'走到体育馆竞赛馆北门前，继续向前进入')
@@ -61,7 +58,7 @@
     sync()
   }
   async function enter(){
-    if(busy||!ready()||!onFoot()||!atDoor())return
+    if(busy||!ready()||!onFoot()||!arenaSurface.active)return
     busy=true
     park()
     gymOpen=true
