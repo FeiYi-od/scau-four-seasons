@@ -24,6 +24,7 @@ web/
   pack.py                 # 唯一构建入口，生成 publish/ 与 delivery/
   README.md               # 本页：结构、构建、常见改动、QA 入口与署名
   复建.md                  # 建模数据重烘焙、动作与车辆导出、完整复测命令
+  LICENSE-MIT             # 网页客户端与构建/复测脚本的 MIT 许可（同 source/LICENSE-MIT）
   collision_qa.py cover_qa.py routes_qa.py screen_qa.py touch_qa.py ui_qa.py
   loadcheck.py secret_qa.py testfleet.py test_ui.sh
   bike.cjs motion.py motion_pack.py yellow_mesh.py grade.json
@@ -93,7 +94,7 @@ python3 wushan.py web --checkout . --out Wushan-web
 | 地形、分区、路面等预烘焙数据 | `source/web/pack_*.py` 与 `*.gz`，按 [复建.md](复建.md) 重烘焙 |
 | 上游基础素材 | `source/web/assets/`，来自固定提交 `2d285f9d`，一般不改 |
 
-`source/web/src/` 里的客户端代码与仓库一起维护，许可为 MIT（`source/LICENSE-MIT`，构建时嵌入页面）。修改后重新运行 `python3 web/pack.py`，不要把 `publish/`、`delivery/`、`dist/` 提交进仓库。模型重烘焙、骑行动作导出和车辆导出的完整命令见 [复建.md](复建.md)。
+`source/web/src/` 里的客户端代码与仓库一起维护，许可为 MIT（`LICENSE-MIT`，同 `source/LICENSE-MIT`，构建时嵌入页面）。修改后重新运行 `python3 web/pack.py`，不要把 `publish/`、`delivery/`、`dist/` 提交进仓库。模型重烘焙、骑行动作导出和车辆导出的完整命令见 [复建.md](复建.md)。
 
 ### 加一个骑行起点
 
@@ -124,7 +125,7 @@ python3 wushan.py web --checkout . --out Wushan-web
 
 ## 资料与署名
 
-网页客户端源码与构建、复测脚本以 [MIT 许可](source/LICENSE-MIT) 为主（生成的 HTML 内嵌版权声明）。源码包同时附带仓库根目录的 [`LICENSE`](LICENSE)（GPL-3.0-only）与 `source/LICENSE-MIT`；各脚本按文件 SPDX 标注适用对应许可，未单独标注 SPDX 的文件和数据在确认前不要默认套用 MIT。中文标题字使用 Iansui（[SIL Open Font License 1.1](source/web/OFL-Iansui.txt)，构建时嵌入页面）。配乐《过湖的风》为本地合成器乐；校名题字权利归原权利人。本作品为独立数字重建实验，代码许可不覆盖第三方模型、素材和标识。
+网页客户端源码、构建与复测脚本按包根 [`LICENSE-MIT`](LICENSE-MIT)（与 `source/LICENSE-MIT` 同文）以 MIT 许可提供，生成的 HTML 内嵌版权声明。`web/` 中已标注 SPDX 的文件均为 MIT；另有 20 个构建/复测脚本和 9 个 HTML/CSS 模板尚未逐文件标注 SPDX，待维护者确认后补齐，本次未擅自补标。仓库根目录的 `LICENSE`（GPL-3.0-only）对应 `src/` 等仓库内建模脚本，不在网页源码包内；`src/` 中 GPL 与 MIT 混用属既有状态，不在本次处理范围。中文标题字使用 Iansui（[SIL Open Font License 1.1](source/web/OFL-Iansui.txt)，构建时嵌入页面）。配乐《过湖的风》为本地合成器乐；校名题字权利归原权利人。本作品为独立数字重建实验，代码许可不覆盖第三方模型、素材和标识。
 
 - 地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。补充建筑数据来自 Shi 等的 East Asian Buildings（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）和 [Overture Maps](https://overturemaps.org/)。网页对数据做了局部坐标转换与简化。
 - 地形参考 Copernicus DEM 和校道资料，结合 [GEDTM30 v1.1](https://zenodo.org/records/15689805)（Yufeng Ho、Tom Hengl，OpenGeoHub，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）重采样并修正。高差是模型估计，2 米网格不表示测绘精度，不能用于现场导航。
