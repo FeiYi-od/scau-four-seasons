@@ -15,8 +15,8 @@ function startJump(){
  if(leap||!mode||!renderer||rig!==1||cycle||dialog.open||$('settings').open||
     !$('landing').hidden||document.hidden)return;
  stopAuto();cancel();panelSun(false);
- const [x,y]=eyeAt();
- leap={z:rideSurface(x,y,renderer.land),vz:3.35};
+ const [x,y,z]=eyeAt();
+ leap={z:arenaSurface.active?(arenaSurface.ground(x,y,z-1.65)??z-1.65):rideSurface(x,y,renderer.land),vz:3.35};
  jumpButton.setAttribute('aria-disabled','true');
  engage();
 }
@@ -48,8 +48,9 @@ function releaseMotion(){
  if(leap){
    endJump();
    if(rig===1&&renderer){
-     const [x,y]=eyeAt();
-     aim([x,y,rideSurface(x,y,renderer.land)+1.65],view[4],view[5]);
+     const [x,y,z]=eyeAt();
+     const floor=arenaSurface.active?(arenaSurface.ground(x,y,z-1.65)??z-1.65):rideSurface(x,y,renderer.land);
+     aim([x,y,floor+1.65],view[4],view[5]);
      request();
    }
  }
@@ -59,7 +60,7 @@ function releaseMotion(){
 function resetRig(){clearIncident();releaseMotion();leaveRide();rig=0;showRig();panelSun(false)}
 function selectRig(next){
  if(!mode||!renderer)return;
- if(next===3){rideHere();return}
+ if(next===3){if(!arenaSurface.active)rideHere();return}
  const before=next===1&&cycle?{ride:view.slice(),transition:saddle}:null;
  stopAuto();releaseMotion();cancel();panelSun(false);
  const eye=eyeAt(),land=renderer.land,last=rig;
@@ -74,6 +75,11 @@ function selectRig(next){
    request();return
  }
  if(rig==1){
+   if(arenaSurface.active){
+     const floor=arenaSurface.ground(eye[0],eye[1],eye[2]-1.65);
+     if(floor!=null){aim([eye[0],eye[1],floor+1.65],view[4],view[5]);request();return}
+     arenaSurface.leave();
+   }
    // A low flying camera can land where it is. From the air, use the station's surveyed approach.
    let [x,y,yaw,pitch]=land.spots[station];
    if(visit?.parking)[x,y,yaw]=visit.parking;
@@ -104,7 +110,20 @@ function translate(f,r,u=0){
  let dx=f*v[0]+r*Math.cos(a),dy=f*v[1]-r*Math.sin(a);
  if(rig==1){
    const startX=x,startY=y;
+   let floor=arenaSurface.active?(arenaSurface.ground(x,y,z-1.65)??z-1.65):groundAt(x,y);
    const safe=(u,v)=>{
+     if(arenaSurface.active){
+       const next=arenaSurface.ground(u,v,floor);
+       if(next==null||next>(leap?leap.z+.045:floor+.32))return false;
+       return !arenaSurface.solid(u,v,floor,u-x,v-y)
+     }
+     if(arenaSurface.ready&&arenaSurface.inside(u,v)){
+       // The campus facade is a continuous wall; only the lobby doorway opens
+       // through it. Switch to the gym map once its floor is under the step.
+       const next=arenaSurface.enter(u,v,floor);
+       if(next!=null){floor=next;return true}
+       return true
+     }
      const wet=contacts.lake(u,v)!=null;
      const here=groundAt(x,y),next=wet?here:groundAt(u,v);
      if(!wet&&next>(leap?leap.z+.045:here+.32))return false;
@@ -113,20 +132,33 @@ function translate(f,r,u=0){
    };
    let steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.17));dx/=steps;dy/=steps;
    for(let i=0;i<steps;i++){
+     if(arenaSurface.active&&arenaSurface.atExit(x+dx,y+dy)){
+       const exit=arenaSurface.leave();
+       x=exit[0];y=exit[1];view[4]=exit[2];
+       floor=groundAt(x,y);
+       break
+     }
+     const wasActive=arenaSurface.active;
      if(safe(x+dx,y+dy)){x+=dx;y+=dy}
      else if(safe(x+dx,y))x+=dx;
      else if(safe(x,y+dy))y+=dy;
-     const water=contacts.lake(x,y);
-     if(water!=null){
-       const yaw=Math.atan2(dx,dy)/rad;
-       enterSpill(water,x,y,yaw,keys.has('shift')?5:2.35,null,[startX,startY,view[4]]);
-       return
+     if(arenaSurface.active){
+       floor=arenaSurface.ground(x,y,floor)??floor;
+     }else if(wasActive){
+       floor=groundAt(x,y);
+     }else{
+       const water=contacts.lake(x,y);
+       if(water!=null){
+         const yaw=Math.atan2(dx,dy)/rad;
+         enterSpill(water,x,y,yaw,keys.has('shift')?5:2.35,null,[startX,startY,view[4]]);
+         return
+       }
      }
    }
    if(!leap)gaitPhase=(gaitPhase+Math.sign(f||r)*Math.hypot(x-startX,y-startY)*Math.PI/.71)%(2*Math.PI);
-   const floor=rideSurface(x,y,land);
-   if(leap&&leap.vz<=0&&leap.z<=floor)endJump();
-   z=(leap?Math.max(floor,leap.z):floor)+1.65;
+   const surface=arenaSurface.active?(arenaSurface.ground(x,y,floor)??floor):rideSurface(x,y,land);
+   if(leap&&leap.vz<=0&&leap.z<=surface)endJump();
+   z=(leap?Math.max(surface,leap.z):surface)+1.65;
  }else{
    x=clamp(x+dx,-2500,2500);y=clamp(y+dy,-2300,2300);
    z=clamp(z+u+f*v[2],rideSurface(x,y,land)+.72,4200)

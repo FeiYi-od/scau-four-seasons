@@ -1,0 +1,283 @@
+// SPDX-License-Identifier: MIT
+// Campus walker check for the gym adapter (arena-surface.js). It drives the
+// same ground/solid/inside/enter/atExit/leave rules that navigation.js uses,
+// with the campus walker's 0.17 m substep and 0.32 m step limit, over every
+// room pair at four step lengths, through the north door back to campus, and
+// against walls and void edges.
+//   node tools/arena/walk-campus-check.mjs [model.json]
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {dirname, resolve} from 'node:path'
+import {fileURLToPath} from 'node:url'
+import {WalkMap, distance} from '../../web/source/web/src/arena/walk.mjs'
+
+const here = dirname(fileURLToPath(import.meta.url))
+const file = process.argv[2] || resolve(here, '../../web/source/web/arena-indoor.gz')
+const model = JSON.parse(process.argv[2] ? readFileSync(file, 'utf8') : gunzipSync(readFileSync(file)).toString('utf8'))
+const source = readFileSync(resolve(here, '../../web/source/web/src/arena-surface.js'), 'utf8')
+// The page concatenates plain scripts in one scope; mirror that with a shim
+// that only supplies WalkMap and reads createArenaSurface.
+const {createArenaSurface} = new Function('WalkMap', source + '\nreturn {createArenaSurface}')(WalkMap)
+
+const map = new WalkMap(model)
+const surface = createArenaSurface(WalkMap).load(model)
+const CAMPUS_FLOOR = 6.168 // rideSurface(146.5, -512.7), the campus side of the door
+const CAMPUS_DOOR = [146.5, -512.7]
+const EXIT_POSE = [146.5, -512.7, 0]
+
+const goals = Object.entries(model.rooms).map(([id, r]) => [id, r.target, r.name])
+goals.push(['door', model.route.entry, '北门出口'], ['desk', model.route.activity, '门厅活动台'])
+const starts = goals
+const steps = [.05, .096, .2, .46]
+const problems = []
+let checks = 0
+function check(ok, message) {
+  checks++
+  if (!ok) problems.push(message)
+  return ok
+}
+function at(p) { return p?.map(v => v.toFixed(2)).join(', ') }
+
+// One frame of campus walking, mirroring navigation.translate for rig 1:
+// split into <= 0.17 m substeps, try diagonal then each axis, and switch
+// worlds through the adapter. Returns the resulting walker state.
+function moveWalker(x, y, floor, dx, dy, {onFloor, campus = false} = {}) {
+  const n = Math.max(1, Math.ceil(Math.hypot(dx, dy) / .17))
+  dx /= n; dy /= n
+  let entered = false
+  for (let i = 0; i < n; i++) {
+    if (surface.active && surface.atExit(x + dx, y + dy)) {
+      const exit = surface.leave()
+      return {x: exit[0], y: exit[1], floor: CAMPUS_FLOOR, yaw: exit[2], exited: exit, entered}
+    }
+    const safe = (u, v) => {
+      if (surface.active) {
+        const next = surface.ground(u, v, floor)
+        if (next == null || next > floor + .32) return false
+        return !surface.solid(u, v, floor, u - x, v - y)
+      }
+      if (surface.ready && surface.inside(u, v)) {
+        const next = surface.enter(u, v, floor)
+        if (next != null) { floor = next; entered = true; return true }
+        return true // vestibule between the facade and the lobby door
+      }
+      return campus // campus ground is flat on the door approach
+    }
+    if (safe(x + dx, y + dy)) { x += dx; y += dy }
+    else if (safe(x + dx, y)) x += dx
+    else if (safe(x, y + dy)) y += dy
+    if (surface.active) {
+      floor = surface.ground(x, y, floor) ?? floor
+      onFloor?.(floor)
+    }
+  }
+  return {x, y, floor, entered}
+}
+
+function walkRoute(start, goal, stride, heights, path) {
+  surface.leave()
+  if (surface.enter(...start) == null) return {reason: '起点不在场馆可走地面'}
+  if (!path.length) return {reason: '没有路径'}
+  const left = path.slice(1)
+  let pos = [...start], guard = 0
+  while (left.length) {
+    if (++guard > 40000) return {reason: '步数过多', at: pos}
+    const next = left[0], d = distance(pos, next)
+    if (d < .028) { pos = next; left.shift(); continue }
+    const k = Math.min(1, stride / Math.max(.001, d))
+    const res = moveWalker(pos[0], pos[1], pos[2], (next[0] - pos[0]) * k, (next[1] - pos[1]) * k, {
+      onFloor: h => heights.push(h),
+    })
+    if (res.exited) return {reason: '未到目标就离开了场馆', at: pos, next}
+    if (Math.hypot(res.x - pos[0], res.y - pos[1]) < 1e-6) return {reason: '被挡住', at: pos, next}
+    pos = [res.x, res.y, res.floor]
+    if (surface.ground(pos[0], pos[1], pos[2]) == null) return {reason: '走到地图外', at: pos, next}
+    if (distance(pos, next) < .028) { pos = [...next]; left.shift() }
+  }
+  return {pos}
+}
+
+function exitNorth(start, stride) {
+  surface.leave()
+  if (surface.enter(...start) == null) return {reason: '北门目标无法起步'}
+  let pos = [...start], travelled = 0
+  while (travelled < 4) {
+    const d = Math.min(stride, 4 - travelled)
+    const res = moveWalker(pos[0], pos[1], pos[2], 0, d)
+    travelled += d
+    if (res.exited) {
+      if (res.exited.some((v, i) => Math.abs(v - EXIT_POSE[i]) > 1e-6)) {
+        return {reason: '出馆落点不对 ' + JSON.stringify(res.exited)}
+      }
+      if (surface.active) return {reason: 'leave() 后仍留在场馆世界'}
+      return null
+    }
+    if (Math.hypot(res.x - pos[0], res.y - pos[1]) < 1e-6) {
+      return {reason: '还没到北门就被挡住', at: pos}
+    }
+    pos = [res.x, res.y, res.floor]
+  }
+  return {reason: '没有从北门回到校园', at: pos}
+}
+
+// --- adapter contract ------------------------------------------------------
+for (const [x, y, expected, why] of [
+  [146.5, -511, false, '拱廊外侧'],
+  [146.5, -513, false, '立面北侧'],
+  [146.5, -513.9, true, '立面碰撞圈内侧的门洞'],
+  [146.5, -514.5, true, '穿过立面的门洞'],
+  [146.5, -516.5, true, '北门内侧'],
+  [144.7, -515, false, '门洞西侧墙'],
+  [148.3, -515, false, '门洞东侧墙'],
+]) check(surface.inside(x, y) === expected, `inside(${x}, ${y}) 应为 ${expected}（${why}）`)
+
+// Multi-storey: the same x,y holds table, gym and class floors.
+for (const z of [2.17, 8.22, 17.01]) {
+  const h = surface.ground(231.23, -520.22, z)
+  check(h != null && Math.abs(h - z) < .02, `多层取当前层失败：z=${z} 得到 ${h}`)
+}
+
+// --- enter through the north door from campus ------------------------------
+let entries = 0
+for (const stride of steps) {
+  entries++
+  surface.leave()
+  let x = CAMPUS_DOOR[0], y = CAMPUS_DOOR[1], floor = CAMPUS_FLOOR, guard = 0
+  while (!surface.active && ++guard < 400 && y > -520) {
+    const res = moveWalker(x, y, floor, 0, -stride, {campus: true})
+    x = res.x; y = res.y; floor = res.floor
+    if (res.exited) break
+  }
+  const hit = surface.active ? surface.map.at(x, y, floor) : null
+  check(surface.active && hit?.q.room === 'lobby' && Math.abs(floor - model.route.entry[2]) < .02,
+    `步长 ${stride} m 从校园进北门失败，停在 ${at([x, y, floor])}`)
+}
+
+// --- every destination pair at every step length --------------------------
+let routes = 0
+const exitWalks = []
+for (const [from, start, fromName] of starts) {
+  for (const [to, goal, toName] of goals) {
+    if (from === to) continue
+    // Plan once per pair; the four step lengths walk the same route.
+    const path = map.path(start, goal)
+    for (const stride of steps) {
+      routes++
+      const heights = []
+      const result = walkRoute(start, goal, stride, heights, path)
+      if (result.reason) {
+        problems.push(`${from} → ${to}（步长 ${stride} m）：${result.reason}${result.at ? '，停在 ' + at(result.at) : ''}${result.next ? '，下一个点 ' + at(result.next) : ''}`)
+        continue
+      }
+      const pos = result.pos
+      if (!check(distance(pos, goal) < .03, `${from} → ${to}（${stride} m）：到达偏差 ${distance(pos, goal).toFixed(3)} m`)) continue
+      const endFloor = surface.ground(pos[0], pos[1], pos[2])
+      check(endFloor != null && Math.abs(endFloor - goal[2]) < .02,
+        `${from} → ${to}（${stride} m）：终点地面 ${endFloor}，目标 ${goal[2]}`)
+      let maxJump = 0
+      for (let i = 1; i < heights.length; i++) maxJump = Math.max(maxJump, Math.abs(heights[i] - heights[i - 1]))
+      check(maxJump <= .2, `${from} → ${to}（${stride} m）：单步高度跳变 ${maxJump.toFixed(3)} m`)
+      const dz = Math.abs(goal[2] - start[2])
+      if (dz > .5) {
+        const lo = Math.min(...heights), hi = Math.max(...heights)
+        check(hi - lo >= dz - .02, `${from} → ${to}（${stride} m）：高度变化 ${(hi - lo).toFixed(2)} 不足 ${dz.toFixed(2)}`)
+        const between = new Set(heights.filter(h => h > lo + .08 && h < hi - .08).map(h => h.toFixed(2)))
+        check(between.size >= 3, `${from} → ${to}（${stride} m）：楼梯高度没有逐级过渡`)
+      }
+      if (to === 'door') {
+        exitWalks.push({label: `${from} → 北门`, stride})
+        const bad = exitNorth(goal, stride)
+        if (bad?.reason) problems.push(`${from} 出北门（步长 ${stride} m）：${bad.reason}${bad.at ? '，停在 ' + at(bad.at) : ''}`)
+      }
+    }
+  }
+}
+// The north door itself as a start, for all four step lengths.
+for (const stride of steps) {
+  exitWalks.push({label: '北门', stride})
+  const bad = exitNorth(model.route.entry, stride)
+  if (bad?.reason) problems.push(`北门直接出馆（步长 ${stride} m）：${bad.reason}${bad.at ? '，停在 ' + at(bad.at) : ''}`)
+}
+
+// --- walls and void edges --------------------------------------------------
+// The lobby north wall either side of the 3.5 m door must hold a 3 m push.
+for (const x of [142, 144.45, 148.55, 151]) {
+  surface.leave()
+  const p = map.at(x, -517.8, .101) ? [x, -517.8, .101] : null
+  if (!p) { problems.push(`北墙探针 (${x}, -517.8) 不在门厅地面`); continue }
+  surface.enter(...p)
+  let pos = p, escaped = false
+  for (let i = 0; i < 16 && !escaped; i++) {
+    const res = moveWalker(pos[0], pos[1], pos[2], 0, .2)
+    if (res.exited) { escaped = true; break }
+    pos = [res.x, res.y, res.floor]
+  }
+  check(!escaped && surface.active && pos[1] < -517.2,
+    `门厅北墙 (${x}) 没有挡住推挤：停在 ${at(pos)}${escaped ? '，已离开' : ''}`)
+}
+
+// Void edges: above a landing, beside a B1 corridor, and across a room wall.
+const edgeCases = [
+  {name: '4F 楼梯转角北侧空边', start: [218.25, -520.5, 14.24], push: [0, .3], stayY: -519.1,
+   voidPoint: [218.25, -518.2, 14.24]},
+  {name: 'B1 东馆连廊北侧空边', start: [218, -505, -2.78], push: [0, .3], stayY: -502.3,
+   voidPoint: [218, -501.8, -2.78]},
+  {name: '篮球训练馆西墙', start: [200.55, -516.97, .08], push: [-.3, 0], stayX: 197.05,
+   voidPoint: [196.8, -516.97, .08]},
+]
+for (const c of edgeCases) {
+  surface.leave()
+  check(surface.enter(...c.start) != null, `${c.name}：起点 ${at(c.start)} 无法进入`)
+  const voidFloor = surface.ground(...c.voidPoint)
+  check(voidFloor == null, `${c.name}：空边外 ${at(c.voidPoint)} 不应有地面（得到 ${voidFloor}）`)
+  check(surface.solid(c.voidPoint[0], c.voidPoint[1], c.start[2], c.push[0], c.push[1]) === true,
+    `${c.name}：空边外一步应被 solid 挡住`)
+  let pos = [...c.start]
+  for (let i = 0; i < 12; i++) {
+    const res = moveWalker(pos[0], pos[1], pos[2], c.push[0], c.push[1])
+    if (res.exited) { problems.push(`${c.name}：从空边离开场馆`); break }
+    pos = [res.x, res.y, res.floor]
+  }
+  const stayed = c.stayY !== undefined ? pos[1] <= c.stayY : pos[0] >= c.stayX
+  check(stayed && surface.active && surface.ground(pos[0], pos[1], pos[2]) != null,
+    `${c.name}：推挤越过了边界，停在 ${at(pos)}`)
+}
+
+// A broad sweep from every destination: pushing in 12 directions never
+// leaves the walkable map; the only exit is the north door returning to campus.
+const swept = []
+for (const [id, point] of starts) {
+  for (let k = 0; k < 12; k++) {
+    const a = k * Math.PI / 6
+    surface.leave()
+    if (surface.enter(...point) == null) { problems.push(`${id}：起点不在可走地面`); continue }
+    let pos = [...point], left = false
+    for (let i = 0; i < 10; i++) {
+      const res = moveWalker(pos[0], pos[1], pos[2], Math.sin(a) * .2, Math.cos(a) * .2)
+      if (res.exited) {
+        left = true
+        if (Math.abs(res.x - EXIT_POSE[0]) > 1e-6 || Math.abs(res.y - EXIT_POSE[1]) > 1e-6 || Math.abs(res.yaw) > 1e-6)
+          problems.push(`${id} 方向 ${k}：离开姿势异常 ${JSON.stringify(res.exited)}`)
+        break
+      }
+      pos = [res.x, res.y, res.floor]
+      if (surface.ground(pos[0], pos[1], pos[2]) == null) {
+        problems.push(`${id} 方向 ${k}：走到了可走地面之外 ${at(pos)}`)
+        break
+      }
+    }
+    if (left) swept.push(id)
+  }
+}
+// An exit is legitimate only through the lobby's north door.
+for (const id of swept) {
+  check(id === 'lobby' || id === 'door' || id === 'desk', `${id}：从非门厅位置离开了场馆`)
+}
+
+if (problems.length) {
+  console.error(`FAIL ${problems.length} 处校园步行问题（${routes} 条路线，${checks} 项检查）`)
+  for (const line of problems.slice(0, 40)) console.error(' - ' + line)
+  if (problems.length > 40) console.error(` … 其余 ${problems.length - 40} 项省略`)
+  process.exit(1)
+}
+console.log(`OK ${routes} 条路线全部到达（${starts.length} 个目的地 × ${steps.length} 种步长），${exitWalks.length} 次北门出馆回到校园点，${entries} 次从校园入馆，${checks} 项检查通过`)

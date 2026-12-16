@@ -21,12 +21,20 @@ function bayHit(x,y,z,r,dx,dy){
  return null
 }
 function outsideMap(x,y){return x<CAMPUS_BOUNDS.minX||y<CAMPUS_BOUNDS.minY||x>CAMPUS_BOUNDS.maxX||y>CAMPUS_BOUNDS.maxY}
-function groundAt(x,y){return rideSurface(x,y,renderer.land)}
+function groundAt(x,y,z){
+ if(arenaSurface.active){
+  const floor=z??(view?view[2]-1.65:0);
+  return arenaSurface.ground(x,y,floor)??floor
+ }
+ return rideSurface(x,y,renderer.land)
+}
 function onSolid(x,y,land){
+ if(arenaSurface.active)return !arenaSurface.solid(x,y,view?view[2]-1.65:0,0,0);
  if(outsideMap(x,y)||contacts.lake(x,y)!=null)return false;
  return !contacts.hit(x,y,rideSurface(x,y,land),.24,1.66)
 }
 function obstacle(x,y,z,r,dx,dy){
+ if(arenaSurface.active)return arenaSurface.solid(x,y,z,dx,dy)?{nx:0,ny:0,kind:'edge'}:null;
  if(outsideMap(x,y))return {nx:0,ny:0,kind:'edge'};
  return contacts.hit(x,y,z,r,1.65,dx,dy)||bayHit(x,y,z,r,dx,dy)
 }

@@ -178,8 +178,12 @@ def build_online(commit, repo, mode):
     gl=replace_once(gl,"const roll=cycle?.lean*.53||0;","const roll=view.roll||cycle?.lean*.53||0;")
     engine = "\n".join(read(name + ".js") for name in
                        ("decoder","nav","sun","sprigs","post","markers","petal","clock"))
+    # The gym walk map shares the campus scope; strip its ESM exports and keep
+    # its helpers inside a closure so they cannot collide with page names.
+    arena_walk = "const WalkMap=(()=>{\n" + re.sub(
+        r"^export\s+", "", read("arena/walk.mjs"), flags=re.M) + "\nreturn WalkMap})();\n"
     controls = "\n".join([profile, constant("roadSpawns", json.loads(read("roads.json"))),
-                          constant("customize", config), constant("finds",json.loads(read("finds.json"))),constant("parkedStock",json.loads(read("parking.json"))),ride, visits, read("fleet.js"),read("saddle.js"),nav,read("bridges.js"),read("contact.js"),read("immersion.js")])
+                          constant("customize", config), constant("finds",json.loads(read("finds.json"))),constant("parkedStock",json.loads(read("parking.json"))),ride, visits, read("fleet.js"),read("saddle.js"),nav,read("bridges.js"),read("contact.js"),read("immersion.js"),arena_walk,read("arena-surface.js")])
     # The standalone editions embed compressed clips. The web editions request
     # only the selected shot and leave the album and the 3D data independent.
     manifest['films']={}
