@@ -82,14 +82,20 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 
 ### 加一个骑行起点
 
-**先试试图书馆。** [Fork 仓库](https://github.com/KevinYoung-Kw/scau-four-seasons/fork)并克隆到本机。在 [customize.json](source/web/customize.json) 里把 `start` 从 `"hall"` 改成 `"library"`。运行 `python3 web/pack.py`，打开离线版，点「骑行漫游」，看看是否从图书馆前出发。
+**骑到你想推荐的位置，在里程旁点「分享此刻」。** 用[本地预览](CONTRIBUTING.md#第一次改网页)试骑，离线 HTML 会隐藏分享按钮。想邀人一起看一段路，把链接里从 `#here_` 开始的部分贴在 PR 或相关 Issue 里就够了。切勿粘贴带有账号或访问参数的完整网址。
 
-**想选一个新位置**，可以用 Chrome 开发者工具读取坐标。
+以图书馆前为例，打开[本地示例](http://127.0.0.1:8000/#here_-4900_-510_355_0_555)。片段 `#here_-4900_-510_355_0_555` 里的五个数字对应下面这些值。
 
-1. 在本地页面骑到想出发的位置，停好车，保持骑行状态。打开「源代码」（Sources），在页面脚本里搜索 `function rideHUD()`，在函数内的 `const c=cycle` 一行设置断点。
-2. 回到页面轻按空格刹车。暂停后选中 `rideHUD` 调用帧，在控制台输入 `[cycle.x, cycle.y, cycle.yaw]`。记录东向米数、北向米数和从正北顺时针转过的角度，取消断点并继续运行。
-3. 复制 `landmarks` 里的一项，填入新的 `name`、`position` 和唯一的 `id`（小写字母、数字或连字符）。`station` 取 [places.json](source/web/src/places.json) 对应地点的 **id 减一**。`season` 的 0 至 3 对应春夏秋冬，`minutes` 取 450 到 1380 之间的 5 的倍数，`tilt` 控制初始俯仰角。
-4. 把 `start` 设为新 `id` 或在页面网址末尾加 `#新id`。重新构建并测试起步、转向、刹车和复位。提交时附上试骑截图，生成的页面留在本地。
+| 分享片段 | 写进 [customize.json](source/web/customize.json) 的值 |
+| --- | --- |
+| `-4900_-510_355` | `"position": [-490, -51, 355]`。前两项除以 10 得到东向、北向米数，第三项为从正北顺时针量的角度。355° 和原配置的 −5° 是同一朝向 |
+| `0_555` | `"season": 0, "minutes": 555`，即春季上午 9 点 15 分。0 至 3 代表春夏秋冬。入库时间取 450 到 1380 之间最接近的 5 的倍数 |
+
+图书馆已在列表中。要加自己的地点，按下面三步操作。
+
+1. 在 `landmarks` 末尾复制一条相邻起点，换成自己的坐标、季节和时间。填好显示名 `name` 和唯一的 `id`，可用小写字母、数字和连字符。保留已有 ID，`album` 留给四季影集。
+2. `station` 取[地图地点](source/web/src/places.json)的 **id 减一**。图书馆的 id 是 7，填 6。`tilt` 控制初始俯仰角，先沿用相邻地点的值再试骑。
+3. 重新运行 `python3 web/pack.py`，用 `http://127.0.0.1:8000/#新id` 测试起步、转向、刹车和复位。再打开一个旧链接，确认还能到原处。PR 附入口和截图，保留项目默认出发地。
 
 修改 Blender 文件后，需要[重新导出网页网格](复建.md)才能看到变化。想单独维护玩法，也可以[参加作品展](../docs/showcase/README.md)。
 

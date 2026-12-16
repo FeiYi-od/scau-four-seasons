@@ -4,10 +4,12 @@
 
 你可以只改一个起点，也可以做一整套新玩法。**不用认领，也不用提前开 Issue。** 想和大家共用的功能，直接向 `main` 提 PR。想把校园做成自己的游戏，可以独立维护 Fork，在作品展贴图和试玩链接。
 
+**先选一个入口。** 楼的位置、路面或车模不对，去[补校园线索](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)。打不开、卡住或操作异常，去[反馈网页问题](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=bug.yml)。想加一个起点，[骑过去，分享此刻](README.md#加一个骑行起点)，让别人也能找到它。
+
 ## 第一次改网页
 
 1. [Fork](https://github.com/KevinYoung-Kw/scau-four-seasons/fork) 后从最新的 `main` 建分支，一次做一件事。已有工作可以先开草稿 PR。需要接在别人尚未合并的改动上时，写明依赖的 PR 编号。
-2. 打开 [customize.json](source/web/customize.json)，试着把 `start` 从 `hall` 改成 `library`。这一步只改默认出发地，用不到 Blender。准备投稿时保留自己的新增起点，把全校默认值还原。
+2. 打开 [customize.json](source/web/customize.json)，试着把 `start` 从 `hall` 改成 `library`。这一步只改默认出发地，用不到 Blender。试完把默认值改回去。新增起点可用网址里的 `#地名ID` 单独进入。
 3. 用 Python 3.13 在仓库根目录运行下面三行，在浏览器打开 [本地校园](http://127.0.0.1:8000/)，点「骑行漫游」。改完文件后重新打包、刷新。检查默认地点时清掉网址里的 `#地点`。
 
 ```sh
@@ -28,7 +30,11 @@ python3 -m http.server 8000 --bind 127.0.0.1 -d web/source/web/dist/static
 | 调光影、加载或性能 | [WebGL](source/web/src/gl.js) · [加载](source/web/src/direct.js) | 固定地点、季节、时刻和画质再比较。优化速度请附设备、浏览器及改动前后的实测数据。 |
 | 补建筑、校道或车辆 | [建模源码](../docs/REBUILD.md#按模块共建) · [重导网格](复建.md#分区模型与动态渲染) | 对照 Blender 和网页的同一位置，检查接地、遮挡和双向通行。标明哪些细节只在 Blender 中保留。 |
 
-测试命令见[按模块复测](README.md#复测)。暂时没有设备或资料就写明待测项，欢迎别人补测。
+**PR 示例**　`五山 · 骑行 · 分享当前起点`
+
+> 从图书馆出发，切到冬天，点里程旁的分享按钮。把链接贴到新标签页，进入骑行，核对地点、朝向、季节和时间。再试一次无效链接，应该能回到默认起点。
+
+附上自己用过的设备和浏览器、实际看到的结果。测试命令见[按模块复测](README.md#复测)。暂时没有设备或资料就写明待测项，欢迎别人补测。
 
 ## 遇到问题
 

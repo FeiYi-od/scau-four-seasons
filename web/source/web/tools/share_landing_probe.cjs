@@ -44,6 +44,16 @@ async function check(name, fn) {
 
 (async () => {
   assert(fs.existsSync(path.join(dir, 'index.html')), 'missing built page: ' + path.join(dir, 'index.html') + ' (run python3 web/pack.py)');
+  const manifest = JSON.parse(fs.readFileSync(path.join(dir, 'manifest.json'), 'utf8'));
+  const [startName, startSeason] = new Map(manifest.starts).get(manifest.defaultStart);
+  // The cover has short labels (行政楼), while stops can be more specific (行政楼花径).
+  const defaultLabel = async page => {
+    const card = page.locator('#postcards button').nth(startSeason);
+    const name = await card.getAttribute('data-place') === manifest.defaultStart ?
+      await card.getAttribute('data-name') : startName;
+    return '从' + name + '出发';
+  };
+  const defaultCard = 'true:' + '春夏秋冬'[startSeason];
   const { server, base } = await startServer(dir);
   const browser = await chromium.launch({ headless: true, executablePath: process.env.TEST_BROWSER || undefined, args: ['--enable-webgl', '--ignore-gpu-blocklist', '--enable-unsafe-swiftshader'] });
   const ctx = await browser.newContext({ viewport: { width: 1280, height: 800 }, locale: 'zh-CN', reducedMotion: 'reduce' });
@@ -69,12 +79,12 @@ async function check(name, fn) {
     };
   });
 
-  await check('default landing: hall, no hash, static #goMap name matches visible text', async () => {
+  await check('default landing: configured start, no hash, static #goMap name matches visible text', async () => {
     const p = await newPage();
     const s = await state(p);
     assert.strictEqual(s.hash, '');
-    assert.strictEqual(s.start, '从行政楼出发');
-    assert.strictEqual(s.pressed[0], 'true:春');
+    assert.strictEqual(s.start, await defaultLabel(p));
+    assert.strictEqual(s.pressed[startSeason], defaultCard);
     assert.strictEqual(s.goMap, '全景地图，鸟瞰全校，点选地标');
     assert.strictEqual(s.goMapText, '全景地图 鸟瞰全校，点选地标');
     assert.strictEqual(await p.getByRole('button', { name: '全景地图，鸟瞰全校，点选地标', exact: true }).count(), 1);
@@ -156,7 +166,7 @@ async function check(name, fn) {
     for (const hash of ['', '#here_234000_0_0_3_690', '#album']) {
       await setHash(hash);
       s = await state(p);
-      assert.strictEqual(s.start, '从行政楼出发', 'stale shared start after ' + hash);
+      assert.strictEqual(s.start, await defaultLabel(p), 'stale shared start after ' + hash);
       if (s.albumOpen) await p.keyboard.press('Escape');
       await setHash('#here_-1345_-5566_6_2_560');
       assert.strictEqual((await state(p)).start, '从分享的位置出发');
@@ -207,8 +217,8 @@ async function check(name, fn) {
     for (const hash of bad) {
       const p = await newPage(hash);
       const s = await state(p);
-      assert.strictEqual(s.start, '从行政楼出发', hash + ' did not fall back: ' + s.start);
-      assert.strictEqual(s.pressed[0], 'true:春', hash);
+      assert.strictEqual(s.start, await defaultLabel(p), hash + ' did not fall back: ' + s.start);
+      assert.strictEqual(s.pressed[startSeason], defaultCard, hash);
       assert.strictEqual(s.hash, hash, hash + ' hash should be left untouched');
       await p.close();
     }

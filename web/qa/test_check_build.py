@@ -18,6 +18,7 @@ import io
 import json
 import os
 import re
+import runpy
 import shutil
 import subprocess
 import sys
@@ -73,8 +74,34 @@ class Harness:
         finally:
             self.write(path, original)
 
+    def check_landmarks(self):
+        source = self.root / 'source/web'
+        validate = runpy.run_path(str(source / 'build.py'))['validate']
+        config = json.loads((source / 'customize.json').read_text(encoding='utf-8'))
+        count = len(json.loads((source / 'src/places.json').read_text(encoding='utf-8')))
+        stops = config['landmarks']
+        # A local Fork may start at a different stop without changing the cover.
+        validate(dict(config, start=stops[-1]['id'], shareBase=''), count)
+        self.cases += 1
+        cover = (source / 'src/direct.html').read_text(encoding='utf-8')
+        target = re.search(r"""\bdata-place\s*=\s*["']([^"']+)["']""", cover)[1]
+        for change, marker in [
+            (dict(landmarks=[*stops, dict(stops[0], id='album')]), '#album'),
+            (dict(landmarks=[stop for stop in stops if stop['id'] != target]), '四季封面'),
+            (dict(shareBase='https://example.org/?share=1/'), 'shareBase'),
+            (dict(shareBase='https://user@example.org/'), 'shareBase'),
+        ]:
+            try:
+                validate({**config, **change}, count)
+            except ValueError as exc:
+                assert marker in str(exc), str(exc)
+                self.cases += 1
+            else:
+                raise AssertionError(f'expected rejection for {marker}')
+
     def run(self):
         self.expect_pass('clean build')
+        self.check_landmarks()
 
         # CSP hash in policy.txt no longer matches the inline script/meta.
         policy = self.root / 'source/web/dist/static/policy.txt'

@@ -48,6 +48,8 @@ def validate(config, count):
             raise ValueError("shareBase 请填以 / 结尾的 http(s) 目录地址，不含账号、密码或参数")
     ids = set()
     for stop in config["landmarks"]:
+        if stop["id"] == "album":
+            raise ValueError("地标 id 不能使用 album，#album 已留给四季影集")
         point = stop["position"]
         if (not re.fullmatch("[a-z0-9-]+", stop["id"]) or stop["id"] in ids
                 or not stop["name"].strip() or len(point) != 3
@@ -57,6 +59,11 @@ def validate(config, count):
                 or type(stop["minutes"]) != int or stop["minutes"] not in range(450, 1381, 5)):
             raise ValueError(f"地标配置有误 {stop}")
         ids.add(stop["id"])
+    # Use the actual postcard targets so forks can change the cover and stops together.
+    cover_ids = set(re.findall(r"""\bdata-place\s*=\s*["']([^"']+)["']""", read("direct.html")))
+    missing = sorted(cover_ids - ids)
+    if missing:
+        raise ValueError("四季封面的起点不在 landmarks 中 " + ", ".join(missing))
     if config["start"] not in ids:
         raise ValueError("start 必须是一个地标的 id")
 
