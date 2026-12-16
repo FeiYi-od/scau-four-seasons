@@ -36,7 +36,7 @@
     if(onFoot()&&close&&atDoor()){enter();return}
     if(close&&!hinted){
       hinted=true
-      toast(cycle?'按 F 下车，步行到竞赛馆北门前进入':'走到竞赛馆北门前，继续向前进入')
+      toast(cycle?'按 F 下车，步行到体育馆竞赛馆北门前进入':'走到体育馆竞赛馆北门前，继续向前进入')
     }else if(!close)hinted=false
   }
   function park(){

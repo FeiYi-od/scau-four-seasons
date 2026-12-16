@@ -93,7 +93,7 @@ function scheduleGuide(id,s=''){
   const r=model.rooms[id]
   const point=id==='door'?model.route.entry:virtual.includes(s)?model.route.activity:
     s==='climb'?model.route.climb:r.target
-  const title=id==='door'?'北门出口':(s?gameNames[s]:r.name)
+  const title=id==='door'?'竞赛馆北门':(s?gameNames[s]:r.name)
   closePanel()
   if(visit.room===id&&s&&canPlay(s))return config(s)
   if(!visit.navigate({id,sport:s,point,title})){
@@ -126,7 +126,7 @@ function arrived(goal){
   }
   visit.pitch=-.066
   updateHome()
-  message(goal.id==='door'?'已到北门，继续向前走出馆':goal.sport?'已到达 · '+goal.title+'　按 E 开始':'已到达 · '+goal.title)
+  message(goal.id==='door'?'已到竞赛馆北门，继续向前走出馆':goal.sport?'已到达 · '+goal.title+'　按 E 开始':'已到达 · '+goal.title)
 }
 function refreshLocation(force=false){
   if(mode!=='visit'||!$('locName'))return
@@ -189,7 +189,7 @@ function updateHome(){
   $('visit').innerHTML=`
     <header class="strip">
       <div class="mast"><div class="seal">${icon('brand',30)}</div><div><strong>华南农业大学</strong><small>综合体育馆 <span>·</span> ${edition()}</small></div></div>
-      <nav>${btn('ride','出馆','bike','control ride-button','aria-label="步行至北门出馆"')}${tool('sound',muted?'开启声音':'静音',muted?'mute':'sound')}${tool('full','切换全屏','full')}${tool('info','建模依据和使用说明','info')}</nav>
+      <nav>${btn('ride','出馆','bike','control ride-button','aria-label="步行至竞赛馆北门出馆"')}${tool('sound',muted?'开启声音':'静音',muted?'mute':'sound')}${tool('full','切换全屏','full')}${tool('info','建模依据和使用说明','info')}</nav>
     </header>
     <div id="lower">
       <div class="place">
@@ -253,7 +253,7 @@ function rooms(){
     <div class="central">主馆<span>比赛 · 训练</span></div><div class="east">东馆<span>训练</span></div>
     <small>北 ↑</small></div><div class="entry-grid">${entries.join('')}
     <button class="entry" data-action="route:door"><span class="pict">${icon('bike',24)}</span>
-      <span class="entry-name">北门出口<small>1F　返回校园</small></span>${icon('walk',19)}</button></div>
+      <span class="entry-name">竞赛馆北门<small>1F　北侧入口 · 返回校园</small></span>${icon('walk',19)}</button></div>
     <p class="fine">选好目的地后，沿金色箭头步行，或按住${isTouch()?'跟随按钮':'空格'}跟随。路线根据公开图纸估建，仅供游戏使用。</p>`,true)
 }
 function gameEntry(s){

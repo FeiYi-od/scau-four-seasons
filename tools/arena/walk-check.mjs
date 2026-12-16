@@ -15,7 +15,7 @@ const file = process.argv[2] || resolve(here, '../../web/source/web/arena-indoor
 const model = JSON.parse(process.argv[2] ? readFileSync(file, 'utf8') : gunzipSync(readFileSync(file)).toString('utf8'))
 const map = new WalkMap(model)
 const goals = Object.entries(model.rooms).map(([id, r]) => [id, r.target, r.name])
-goals.push(['door', model.route.entry, '北门出口'], ['desk', model.route.activity, '门厅活动台'])
+goals.push(['door', model.route.entry, '竞赛馆北门'], ['desk', model.route.activity, '门厅活动台'])
 const starts = goals
 const steps = [.05, .096, .2, .46]
 
