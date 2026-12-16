@@ -1,6 +1,6 @@
 # 怎样拿到五山校园，接着做自己的版本
 
-[最新正式版](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/latest) · [在线逛校园](https://wushan.kw-aigc.cn/) · [下载启动脚本](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.5/wushan.py) · [追踪源码](../src/campus/build_models.py) · [共建步骤](../CONTRIBUTING.md)
+[最新正式版](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/latest) · [在线逛校园](https://wushan.kw-aigc.cn/) · [下载启动脚本](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.6/wushan.py) · [追踪源码](../src/campus/build_models.py) · [共建步骤](../CONTRIBUTING.md)
 
 **想打开最新版整校，请看 R74.4。** GitHub 的「Download ZIP」提供仓库文件，几 GB 的整校底本和骑行镜头单独保存在 Releases。下面的脚本能按需下载、校验和组装。
 
@@ -13,13 +13,13 @@
 
 ## 从哪里开始
 
-**想先玩一玩，或拿现成工具做游戏**　[下载游戏工具包](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.5/Wushan-Tools.zip)，解压后双击《湖心》调日照，或在《下课之后》里从紫荆桥选一条路。两个示例都可以离线打开，无需安装 Blender。可单独复用[网页渲染算子](../tools/wushan-render/USAGE.md)和[HTML 打包器](../tools/html-pack/USAGE.md)。
+**想先玩一玩，或拿现成工具做游戏**　[下载游戏工具包](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.6/Wushan-Tools.zip)，解压后双击《湖心》调日照，或在《下课之后》里从紫荆桥选一条路。两个示例都可以离线打开，无需安装 Blender。可单独复用[网页渲染算子](../tools/wushan-render/USAGE.md)和[HTML 打包器](../tools/html-pack/USAGE.md)。
 
-**想用最少文件试建模**　[下载独立建模示例](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.5/Wushan-Examples.zip)。解压后在含启动脚本的文件夹运行 `python3 wushan.py examples --checkout .`。安装好 Python 和 Blender 后可断网生成 13 份工程，包括单车模型和双车组合。此包只提供示例。
+**想用最少文件试建模**　[下载独立建模示例](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.6/Wushan-Examples.zip)。解压后在含启动脚本的文件夹运行 `python3 wushan.py examples --checkout .`。安装好 Python 和 Blender 后可断网生成 13 份工程，包括单车模型和双车组合。此包只提供示例。
 
 **直接看或改一个模型**　装好 [Blender](https://www.blender.org/download/)，下载[五号楼分层模型](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.0.0/Demo-five-layers.blend)、[综合体育馆](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.0.0/Demo-arena.blend)或[小蓝与小黄](../models/)。单体示例与整校近景的范围不同。
 
-**用一个文件启动**　把 [wushan.py](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.5/wushan.py) 保存到新文件夹。首次运行需联网。在该文件夹打开终端，按目的选择一行。测试环境是 Python 3.13 和 Blender 5.2.2 LTS。Windows 可用 `py -3.13` 代替 `python3`，找不到 Blender 时在命令末尾加 `--blender "可执行文件的完整路径"`。
+**用一个文件启动**　把 [wushan.py](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/blender-v1.2.6/wushan.py) 保存到新文件夹。首次运行需联网。在该文件夹打开终端，按目的选择一行。测试环境是 Python 3.13 和 Blender 5.2.2 LTS。Windows 可用 `py -3.13` 代替 `python3`，找不到 Blender 时在命令末尾加 `--blender "可执行文件的完整路径"`。
 
 | 我想做什么 | 命令 | 去哪里找结果 |
 | --- | --- | --- |
@@ -69,7 +69,13 @@
 
 **调日照与画质**　点击时钟，输入 07:30 至 17:00 之间的时间，也可以拖动太阳、选取四个时段或播放。时间输入和日照轨迹在 `source/web/src/navigation.js`，水面反射、阴影和高光柔化在 `gl.js`、`post.js`。精细模式对亮部降采样后做两次一维高斯滤波，普通模式跳过这一步。
 
-**只更新网页时**，用最新版启动器运行 `python3 wushan.py web --out Wushan-125`。这样可保留以前的输出，无需安装 Blender 或下载整校底本。若要从整校重导网页细节，按网页源码包《复建》运行 `pack_detail.py`，再运行 `node tools/check_detail.cjs tools/probes744.json.gz`，核对 385 段楼梯的坡脚和 2,689 个踏面中心。
+**核对刚更新的分区模型**　网页已接入[茶山教工住宅](https://wushan.kw-aigc.cn/#chashan)、[教一](https://wushan.kw-aigc.cn/#teach1)、[教二](https://wushan.kw-aigc.cn/#teach2)、木材教学实践基地、[六一运动场东看台](https://wushan.kw-aigc.cn/#liuyi)和器材室的局部细节。它们来自 `src/districts` 的建模代码，整校 Blender 快照仍是 R74.4。打开 `web/source/web/districts.json` 可查接入清单、地坪和每处几何的校验值。
+
+从输出目录的 `web/source/web` 下运行 `python3 pack_districts.py /本地仓库/src/districts --check` 对比已接入的六处网格。它会运行你指定的建模代码，请使用可信的本地仓库。可加 `--pads /路径/terrain74/model/pads.csv` 核对地坪。若同一站点已修改，确认旧楼匹配和通行范围后去掉 `--check` 才会重新生成本地网格。用 `node tools/check_districts.cjs`、`node tools/check_facade.cjs` 和校道检测复核，再回到 `web` 目录构建。新站点需要单独登记和试装。修改本地文件不会自动发布到公网。
+
+**复测湖面节奏**　在 `web/source/web` 下，安装 Python Playwright 并把 `TEST_BROWSER` 指向 Chromium。运行 `python3 tools/bench.py sample --root dist/static`，分别记录起步、拖动时间、湖边日照和水波的 WebGL 提交间隔。每次用一个新名称替换 `sample`。实测环境为 macOS Metal，触控结果来自浏览器模拟。
+
+**只更新网页时**，用最新版启动器运行 `python3 wushan.py web --out Wushan-126`。这样可保留以前的输出，无需安装 Blender 或下载整校底本。若要从整校重导网页细节，按网页源码包《复建》运行 `pack_detail.py`，再运行 `node tools/check_detail.cjs tools/probes744.json.gz`，核对 385 段楼梯的坡脚和 2,689 个踏面中心。
 
 各模块互相独立。修改车模后，先在 Blender 检查材质与车把，再单独导出网页网格、构建和试骑。改 Blender 文件不会自动更新线上游戏。网页源包内的《复建》列出了动作和车辆导出步骤，仓库原有的 `web/` 保留早期版本，复建当前线上玩法请用上表的网页命令。
 

@@ -38,8 +38,8 @@ import zipfile
 REPO = 'KevinYoung-Kw/scau-four-seasons'
 COMMIT = '8972a32c382dd1d8af341fef988206ba73a99b9c'
 TREE = 'd798591361f31ffdc35983144c4b4ab92d435a33c8dbb6d60235a2f96586dca8'
-WEB_COMMIT = '31097dae46c228ce3b1f16dbe25e404558c9f819'
-WEB_HASH = '337dcd20a2129a0bf663e42d5b2b4f9ea17059572143b39bb980069d0ddfaad8'
+WEB_COMMIT = 'ea6c3c1f0b4a3bc7b7f981edde633cabb34a9934'
+WEB_HASH = '9a08405abb394f839089afdbf54b3da1287a92c093c36e98d3b027d3fd19f202'
 
 
 def fingerprint(root):
@@ -216,6 +216,12 @@ def main():
         web = obtain(f'https://raw.githubusercontent.com/{REPO}/{WEB_COMMIT}/wushan-source.zip',
                      out/'web',sha=WEB_HASH,local=args.web_zip)
         shutil.copytree(code/'web/assets',web/'source/web/assets')
+        # Compare the six selected meshes with the exact modelling source.
+        # A custom checkout may intentionally contain edits for a new bake.
+        if not args.checkout:
+            run([py,'-B','pack_districts.py',code/'src/districts','--check'], web/'source/web')
+        else:
+            print('本地代码模式使用包内已发布的网格。要核对分区改动，请在 web/source/web 执行 pack_districts.py 加 --check，见复建指南。')
         run([py,'-B','pack.py'], web)
         record(out,'web',save=True)
         print('网页已构建',web/'publish/index.html','离线文件',web/'delivery')
