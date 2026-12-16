@@ -25,4 +25,4 @@ npm i --no-save --prefix tools/arena playwright-core
 WS_BROWSER=chrome node tools/arena/test-arena.mjs
 ```
 
-脚本默认读取 `web/source/web/dist/offline/index.html`，断网打开，从北门前的分享位置出发，走完北门 → 竞赛馆 → 投篮 → 返回场边 → 泳馆 → 出馆，并把截图写到 `web/checks/arena/`。`WS_BROWSER` 选择浏览器通道，默认 `msedge`。只加载自己信任的构建产物。
+脚本默认读取 `web/source/web/dist/offline/index.html`，断网打开，从北门前的分享位置骑车到达，下车步行入馆，走完竞赛馆 → 投篮 → 返回场边 → 泳馆 → 步行出馆，并把截图写到 `web/checks/arena/`。北门指竞赛馆北立面的一层入口。`WS_BROWSER` 选择浏览器通道，默认 `msedge`。只加载自己信任的构建产物。

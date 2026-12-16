@@ -126,7 +126,7 @@ function arrived(goal){
   }
   visit.pitch=-.066
   updateHome()
-  message(goal.id==='door'?'已到北门，按 E 出馆':goal.sport?'已到达 · '+goal.title+'　按 E 开始':'已到达 · '+goal.title)
+  message(goal.id==='door'?'已到北门，继续向前走出馆':goal.sport?'已到达 · '+goal.title+'　按 E 开始':'已到达 · '+goal.title)
 }
 function refreshLocation(force=false){
   if(mode!=='visit'||!$('locName'))return
@@ -498,12 +498,7 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyM')rooms()
   if(e.code==='KeyE'){
     if(visit.target&&visit.target.sport&&canPlay(visit.target.sport))return config(visit.target.sport)
-    if(visit.atExit&&!visit.target&&Math.cos(visit.yaw)>.22){
-      // The campus listens for the same key to enter. Do not hand it on.
-      e.preventDefault()
-      e.stopImmediatePropagation()
-      return leave()
-    }
+    // Leaving is done by walking out of the north door, not with a key.
     if(!visit.target||visit.game||(virtual.length&&visit.atDesk))click(currentAction)
   }
   if(e.code==='Escape'){if(visit.mode!==2)visit.view(2);else visit.cancelRoute();updateHome()}
@@ -546,6 +541,7 @@ export async function boot(shadow,data,bridge){
   visit.onLocation=()=>refreshLocation(true)
   visit.onStep=stepHud
   visit.onArrive=arrived
+  visit.onExit=()=>leave()
   window.__wushan={app,visit,model,get mode(){return mode},get active(){return active}}
   mode='visit'
   loadStatus('')

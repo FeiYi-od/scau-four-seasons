@@ -303,6 +303,11 @@ export class Visit{
       const s=key('KeyD','ArrowRight')-key('KeyA','ArrowLeft')+this.stick[0]
       const turn=key('KeyQ')-key('KeyR')
       const guided=this.path.length&&(this.held||key('Space'))&&!(s||f||turn||this.drag)
+      // Walking out through the north door hands the page back to the campus.
+      if(this.atExit&&this.mode===2&&f>0&&Math.cos(this.yaw)>.22){
+        this.exitPush=(this.exitPush||0)+dt
+        if(this.exitPush>.2){this.exitPush=0;this.onExit?.();return}
+      }else this.exitPush=0
       if(this.mode!==2&&(f||s||guided)){
         this.view(2)
         this.onWalk?.()
