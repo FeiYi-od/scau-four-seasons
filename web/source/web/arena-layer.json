@@ -3,9 +3,9 @@
   "version": 1,
   "axis": "ENU",
   "units": "m",
-  "vertices": 2842308,
-  "triangles": 947436,
-  "gzipBytes": 1334967,
+  "vertices": 3326844,
+  "triangles": 1108948,
+  "gzipBytes": 2247720,
   "maxErrorMm": 0.879,
   "cells": [
     {
@@ -31,8 +31,8 @@
     {
       "name": "main:detail",
       "room": "main",
-      "vertices": 2069556,
-      "triangles": 689852,
+      "vertices": 2197401,
+      "triangles": 732467,
       "centre": [
         150.28,
         -547.899,
@@ -42,7 +42,7 @@
       "detail": true,
       "maxErrorMm": 0.873,
       "kinds": {
-        "0": 679876,
+        "0": 722491,
         "6": 216,
         "30": 9760
       }
@@ -70,18 +70,18 @@
     {
       "name": "hoops:detail",
       "room": "hoops",
-      "vertices": 49824,
-      "triangles": 16608,
+      "vertices": 66441,
+      "triangles": 22147,
       "centre": [
         204.5491,
-        -543.374,
+        -543.371,
         5.4142
       ],
-      "radius": 34.8534,
+      "radius": 34.8563,
       "detail": true,
       "maxErrorMm": 0.541,
       "kinds": {
-        "0": 16480,
+        "0": 22019,
         "6": 72,
         "30": 56
       }
@@ -109,18 +109,18 @@
     {
       "name": "bird:detail",
       "room": "bird",
-      "vertices": 43608,
-      "triangles": 14536,
+      "vertices": 57480,
+      "triangles": 19160,
       "centre": [
         204.5491,
-        -543.374,
+        -543.371,
         16.1442
       ],
-      "radius": 34.7819,
+      "radius": 34.7849,
       "detail": true,
       "maxErrorMm": 0.539,
       "kinds": {
-        "0": 14440,
+        "0": 19064,
         "6": 72,
         "30": 24
       }
@@ -148,18 +148,18 @@
     {
       "name": "net:detail",
       "room": "net",
-      "vertices": 50676,
-      "triangles": 16892,
+      "vertices": 63303,
+      "triangles": 21101,
       "centre": [
         262.1591,
-        -525.824,
+        -525.821,
         2.4692
       ],
-      "radius": 28.2588,
+      "radius": 28.2606,
       "detail": true,
       "maxErrorMm": 0.452,
       "kinds": {
-        "0": 16796,
+        "0": 21005,
         "6": 72,
         "30": 24
       }
@@ -187,18 +187,18 @@
     {
       "name": "upper:detail",
       "room": "upper",
-      "vertices": 50676,
-      "triangles": 16892,
+      "vertices": 62778,
+      "triangles": 20926,
       "centre": [
         262.1591,
-        -525.824,
+        -525.821,
         14.8142
       ],
-      "radius": 28.5349,
+      "radius": 28.5367,
       "detail": true,
       "maxErrorMm": 0.456,
       "kinds": {
-        "0": 16796,
+        "0": 20830,
         "6": 72,
         "30": 24
       }
@@ -226,18 +226,18 @@
     {
       "name": "table:detail",
       "room": "table",
-      "vertices": 22260,
-      "triangles": 7420,
+      "vertices": 41547,
+      "triangles": 13849,
       "centre": [
         231.23,
-        -528.114,
+        -528.111,
         4.2669
       ],
-      "radius": 15.5018,
+      "radius": 15.5046,
       "detail": true,
-      "maxErrorMm": 0.248,
+      "maxErrorMm": 0.249,
       "kinds": {
-        "0": 7304,
+        "0": 13733,
         "6": 48,
         "30": 68
       }
@@ -266,18 +266,18 @@
     {
       "name": "pool:detail",
       "room": "pool",
-      "vertices": 60912,
-      "triangles": 20304,
+      "vertices": 80931,
+      "triangles": 26977,
       "centre": [
-        -16.5337,
+        -16.5307,
         -522.21,
         -0.2715
       ],
-      "radius": 32.5187,
+      "radius": 32.5213,
       "detail": true,
       "maxErrorMm": 0.52,
       "kinds": {
-        "0": 20068,
+        "0": 26741,
         "6": 120,
         "30": 116
       }
@@ -306,18 +306,18 @@
     {
       "name": "short:detail",
       "room": "short",
-      "vertices": 24348,
-      "triangles": 8116,
+      "vertices": 39660,
+      "triangles": 13220,
       "centre": [
         20.34,
-        -538.5305,
+        -538.5275,
         -3.3387
       ],
-      "radius": 16.1414,
+      "radius": 16.1442,
       "detail": true,
       "maxErrorMm": 0.261,
       "kinds": {
-        "0": 7996,
+        "0": 13100,
         "6": 48,
         "30": 72
       }
@@ -345,18 +345,18 @@
     {
       "name": "lobby:detail",
       "room": "lobby",
-      "vertices": 10680,
-      "triangles": 3560,
+      "vertices": 68193,
+      "triangles": 22731,
       "centre": [
-        155.052,
+        155.049,
         -522.175,
         3.2705
       ],
-      "radius": 27.6486,
+      "radius": 27.6516,
       "detail": true,
       "maxErrorMm": 0.424,
       "kinds": {
-        "0": 2520,
+        "0": 21691,
         "6": 120,
         "30": 920
       }
@@ -419,18 +419,18 @@
     {
       "name": "gym:detail",
       "room": "gym",
-      "vertices": 24816,
-      "triangles": 8272,
+      "vertices": 42057,
+      "triangles": 14019,
       "centre": [
-        230.9095,
+        230.9065,
         -528.4328,
         10.7838
       ],
-      "radius": 15.3102,
+      "radius": 15.3114,
       "detail": true,
       "maxErrorMm": 0.248,
       "kinds": {
-        "0": 7956,
+        "0": 13703,
         "6": 72,
         "30": 244
       }
@@ -458,18 +458,18 @@
     {
       "name": "class:detail",
       "room": "class",
-      "vertices": 18540,
-      "triangles": 6180,
+      "vertices": 30681,
+      "triangles": 10227,
       "centre": [
         231.23,
-        -528.114,
+        -528.111,
         19.26
       ],
-      "radius": 15.4295,
+      "radius": 15.4322,
       "detail": true,
       "maxErrorMm": 0.249,
       "kinds": {
-        "0": 5552,
+        "0": 9599,
         "2": 560,
         "6": 48,
         "30": 20
@@ -498,18 +498,18 @@
     {
       "name": "cafe:detail",
       "room": "cafe",
-      "vertices": 11616,
-      "triangles": 3872,
+      "vertices": 20313,
+      "triangles": 6771,
       "centre": [
         -51.779,
-        -513.3022,
+        -513.2992,
         -2.725
       ],
-      "radius": 9.7849,
+      "radius": 9.7821,
       "detail": true,
       "maxErrorMm": 0.152,
       "kinds": {
-        "0": 3632,
+        "0": 6531,
         "2": 100,
         "6": 24,
         "30": 116
@@ -652,8 +652,8 @@
     {
       "name": "route/东馆连廊 · B1:detail",
       "room": "route",
-      "vertices": 660,
-      "triangles": 220,
+      "vertices": 4080,
+      "triangles": 1360,
       "centre": [
         232.0475,
         -507.2303,
@@ -663,7 +663,7 @@
       "detail": true,
       "maxErrorMm": 0.263,
       "kinds": {
-        "0": 108,
+        "0": 1248,
         "2": 108,
         "30": 4
       }
@@ -726,8 +726,8 @@
     {
       "name": "route/楼梯转角 · B1 · 1F:detail",
       "room": "route",
-      "vertices": 84,
-      "triangles": 28,
+      "vertices": 354,
+      "triangles": 118,
       "centre": [
         218.26,
         -520.4068,
@@ -737,7 +737,7 @@
       "detail": true,
       "maxErrorMm": 0.053,
       "kinds": {
-        "0": 12,
+        "0": 102,
         "2": 12,
         "30": 4
       }
@@ -765,8 +765,8 @@
     {
       "name": "route/东馆连廊 · 1F:detail",
       "room": "route",
-      "vertices": 300,
-      "triangles": 100,
+      "vertices": 5040,
+      "triangles": 1680,
       "centre": [
         223.88,
         -508.3453,
@@ -776,7 +776,7 @@
       "detail": true,
       "maxErrorMm": 0.173,
       "kinds": {
-        "0": 48,
+        "0": 1628,
         "2": 48,
         "30": 4
       }
@@ -839,8 +839,8 @@
     {
       "name": "route/楼梯转角 · 1F · 2F:detail",
       "room": "route",
-      "vertices": 84,
-      "triangles": 28,
+      "vertices": 300,
+      "triangles": 100,
       "centre": [
         218.26,
         -520.4068,
@@ -850,7 +850,7 @@
       "detail": true,
       "maxErrorMm": 0.053,
       "kinds": {
-        "0": 12,
+        "0": 84,
         "2": 12,
         "30": 4
       }
@@ -878,8 +878,8 @@
     {
       "name": "route/东馆连廊 · 2F:detail",
       "room": "route",
-      "vertices": 1668,
-      "triangles": 556,
+      "vertices": 6633,
+      "triangles": 2211,
       "centre": [
         231.385,
         -514.4005,
@@ -889,7 +889,7 @@
       "detail": true,
       "maxErrorMm": 0.319,
       "kinds": {
-        "0": 276,
+        "0": 1931,
         "2": 276,
         "30": 4
       }
@@ -952,8 +952,8 @@
     {
       "name": "route/楼梯转角 · 2F · 4F 西:detail",
       "room": "route",
-      "vertices": 84,
-      "triangles": 28,
+      "vertices": 906,
+      "triangles": 302,
       "centre": [
         218.26,
         -520.4068,
@@ -963,7 +963,7 @@
       "detail": true,
       "maxErrorMm": 0.053,
       "kinds": {
-        "0": 12,
+        "0": 286,
         "2": 12,
         "30": 4
       }
@@ -991,8 +991,8 @@
     {
       "name": "route/东馆连廊 · 4F 西:detail",
       "room": "route",
-      "vertices": 372,
-      "triangles": 124,
+      "vertices": 5460,
+      "triangles": 1820,
       "centre": [
         210.38,
         -507.2303,
@@ -1002,7 +1002,7 @@
       "detail": true,
       "maxErrorMm": 0.197,
       "kinds": {
-        "0": 60,
+        "0": 1756,
         "2": 60,
         "30": 4
       }
@@ -1065,8 +1065,8 @@
     {
       "name": "route/楼梯转角 · 4F 西 · 4F 东:detail",
       "room": "route",
-      "vertices": 84,
-      "triangles": 28,
+      "vertices": 1545,
+      "triangles": 515,
       "centre": [
         218.26,
         -520.4068,
@@ -1076,7 +1076,7 @@
       "detail": true,
       "maxErrorMm": 0.053,
       "kinds": {
-        "0": 12,
+        "0": 499,
         "2": 12,
         "30": 4
       }
@@ -1104,8 +1104,8 @@
     {
       "name": "route/东馆连廊 · 4F 东:detail",
       "room": "route",
-      "vertices": 228,
-      "triangles": 76,
+      "vertices": 4995,
+      "triangles": 1665,
       "centre": [
         223.88,
         -508.3453,
@@ -1115,7 +1115,7 @@
       "detail": true,
       "maxErrorMm": 0.173,
       "kinds": {
-        "0": 36,
+        "0": 1625,
         "2": 36,
         "30": 4
       }
@@ -1290,8 +1290,8 @@
     {
       "name": "route/北侧连廊 · 导视:detail",
       "room": "route",
-      "vertices": 540,
-      "triangles": 180,
+      "vertices": 22200,
+      "triangles": 7400,
       "centre": [
         189.355,
         -513.0882,
@@ -1301,7 +1301,7 @@
       "detail": true,
       "maxErrorMm": 0.173,
       "kinds": {
-        "0": 156,
+        "0": 7376,
         "30": 24
       }
     },
@@ -1326,18 +1326,18 @@
     {
       "name": "route/东馆连廊 · 导视:detail",
       "room": "route",
-      "vertices": 1440,
-      "triangles": 480,
+      "vertices": 54126,
+      "triangles": 18042,
       "centre": [
-        225.129,
-        -506.8573,
+        225.132,
+        -506.8603,
         9.9927
       ],
-      "radius": 14.5566,
+      "radius": 14.5555,
       "detail": true,
       "maxErrorMm": 0.222,
       "kinds": {
-        "0": 416,
+        "0": 17978,
         "30": 64
       }
     },
@@ -1362,8 +1362,8 @@
     {
       "name": "route/西侧连廊 · 导视:detail",
       "room": "route",
-      "vertices": 180,
-      "triangles": 60,
+      "vertices": 6456,
+      "triangles": 2152,
       "centre": [
         124.35,
         -519.9568,
@@ -1373,7 +1373,7 @@
       "detail": true,
       "maxErrorMm": 0.043,
       "kinds": {
-        "0": 52,
+        "0": 2144,
         "30": 8
       }
     },
@@ -1398,8 +1398,8 @@
     {
       "name": "route/树伞步道 · 导视:detail",
       "room": "route",
-      "vertices": 720,
-      "triangles": 240,
+      "vertices": 23760,
+      "triangles": 7920,
       "centre": [
         69.0,
         -499.04,
@@ -1409,7 +1409,7 @@
       "detail": true,
       "maxErrorMm": 0.643,
       "kinds": {
-        "0": 208,
+        "0": 7888,
         "30": 32
       }
     },
@@ -1434,18 +1434,18 @@
     {
       "name": "route/游泳馆门厅 · 导视:detail",
       "room": "route",
-      "vertices": 900,
-      "triangles": 300,
+      "vertices": 22752,
+      "triangles": 7584,
       "centre": [
-        -13.2473,
-        -506.544,
+        -13.2503,
+        -506.547,
         -1.9322
       ],
-      "radius": 34.7143,
+      "radius": 34.7159,
       "detail": true,
       "maxErrorMm": 0.53,
       "kinds": {
-        "0": 260,
+        "0": 7544,
         "30": 40
       }
     }
