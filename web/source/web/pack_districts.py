@@ -10,7 +10,7 @@ import gzip
 from hashlib import sha256
 import importlib.util
 import json
-from math import dist, hypot
+from math import dist, hypot, isclose
 from pathlib import Path
 import struct
 import sys
@@ -26,6 +26,25 @@ APPROVED = {
 }
 def digest(data):
     return sha256(data).hexdigest()
+
+def unpack(buf):
+    if len(buf)<8 or buf[:4]!=b'DS01':
+        raise ValueError('Not a DS01 district bundle')
+    size=struct.unpack('<I',buf[4:8])[0]
+    return json.loads(buf[8:8+size]), buf[8+size:]
+
+def same_header(a, b):
+    # libm hypot/sin can differ by 1-2 ulp between macOS and glibc. The packed
+    # vertex payload and per-site report are compared exactly; only the derived
+    # header floats (centre/scale/radius) tolerate last-bit rounding.
+    if len(a)!=len(b): return False
+    for row, col in zip(a,b):
+        if len(row)!=len(col): return False
+        for x,y in zip(row,col):
+            if isinstance(x,float) or isinstance(y,float):
+                if not isclose(float(x),float(y),rel_tol=1e-12,abs_tol=1e-12): return False
+            elif x!=y: return False
+    return True
 
 def source(root):
     spec = importlib.util.spec_from_file_location("wushan_scene", root / "scene.py")
@@ -138,11 +157,22 @@ def main():
     index=args.out/'districts.json'
     if args.check:
         prior=json.loads(index.read_text(encoding='utf-8'))
-        for name in sorted(set(report)|set(prior['sites'])):
-            if report.get(name)!=prior['sites'].get(name):
-                print('Geometry changed:',name)
-        if prior!=stamp or gzip.decompress(archive.read_bytes())!=buf:
-            raise SystemExit('District geometry changed. Review before publishing.')
+        changed=[name for name in sorted(set(report)|set(prior['sites']))
+                 if report.get(name)!=prior['sites'].get(name)]
+        for name in changed:
+            print('Geometry changed:',name)
+        if changed:
+            raise SystemExit('District report changed. Review before publishing.')
+        if prior!=stamp:
+            raise SystemExit('District metadata changed. Review before publishing.')
+        old_header,old_payload=unpack(gzip.decompress(archive.read_bytes()))
+        new_header,new_payload=unpack(buf)
+        if old_payload!=new_payload:
+            raise SystemExit('District packed payload changed. Review before publishing.')
+        if not same_header(old_header,new_header):
+            raise SystemExit('District header geometry changed beyond float rounding. Review before publishing.')
+        if old_header!=new_header:
+            print('Header floats differ within rounding tolerance; payload and report unchanged.')
     else:
         args.out.mkdir(exist_ok=True,parents=True)
         archive.write_bytes(gzip.compress(buf,compresslevel=9,mtime=0))
