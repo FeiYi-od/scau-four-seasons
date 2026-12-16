@@ -20,7 +20,7 @@ function bayHit(x,y,z,r,dx,dy){
  }
  return null
 }
-function outsideMap(x,y){return x< -1565||y< -797||x>1565||y>1117}
+function outsideMap(x,y){return x<CAMPUS_BOUNDS.minX||y<CAMPUS_BOUNDS.minY||x>CAMPUS_BOUNDS.maxX||y>CAMPUS_BOUNDS.maxY}
 function groundAt(x,y){return rideSurface(x,y,renderer.land)}
 function onSolid(x,y,land){
  if(outsideMap(x,y)||contacts.lake(x,y)!=null)return false;

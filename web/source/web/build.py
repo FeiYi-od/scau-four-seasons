@@ -36,6 +36,9 @@ def constant(name, data):
 def validate(config, count):
     if [b["id"] for b in config["bikes"]]!=["blue","yellow"]:
         raise ValueError("需要小蓝与小黄两个车模")
+    share_base = config.get("shareBase", "")
+    if not isinstance(share_base, str) or (share_base and not re.fullmatch(r"https?://[^\s#?]+/", share_base)):
+        raise ValueError("shareBase 必须是以 / 结尾的 http(s) 地址，例如 https://wushan.kw-aigc.cn/")
     ids = set()
     for stop in config["landmarks"]:
         point = stop["position"]

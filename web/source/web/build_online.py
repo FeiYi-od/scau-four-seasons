@@ -202,7 +202,7 @@ def build_online(commit, repo, mode):
     manifest["starts"] = [[p["id"],[p["name"],p["season"]]] for p in config["landmarks"]]
     manifest["defaultStart"] = config["start"]
     script = "\n".join([
-        constant("directManifest", manifest), read("folio.js"), read("direct.js"),
+        constant("directManifest", manifest), read("share.js"), read("folio.js"), read("direct.js"),
         read("grade.js"), read("pavement.js"), read("relief.js"), read("steps.js"), read("lamps.js"), read("detail744.js"), read("preferences.js"), read("motor.js"), "function runCampus(grade){", read("gate.js"), read("planters.js"), read("body.js"), bike, constant("reel", places), engine, gl,
         replace_once(main,"/*CAMERAS*/",controls), "}",
         "wushanNet.init();"
