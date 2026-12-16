@@ -81,7 +81,9 @@ def build_online(commit, repo, mode):
                 copyfile(file,out / info["pack"])
             else:
                 info["inline"] = base64.b64encode(file.read_bytes()).decode()
-    manifest = dict(sources=sources, files=files, sections=sections, localFirst=mode=="static",offline=mode=="offline")
+    # Static, deterministic build metadata for the copy-only failure diagnostics.
+    manifest = dict(sources=sources, files=files, sections=sections, localFirst=mode=="static",offline=mode=="offline",
+                    build=dict(mode=mode, dataCommit=commit))
     gl = read("localmap.js") + "\n" + read("gl.js")
     gl = replace_once(gl, """const bin=atob(document.getElementById(id).textContent.trim()),p=new Uint8Array(bin.length);
  for(let i=0;i<bin.length;i++)p[i]=bin.charCodeAt(i);""", "const p=wushanNet.take(id);")
@@ -96,8 +98,6 @@ def build_online(commit, repo, mode):
     main = replace_once(main, """if(!p.src){p.src='data:audio/mp4;base64,'+$('tune').textContent.trim();p.volume=.6}
  try{if(p.paused)await p.play();else p.pause()}catch(e){toast('当前浏览器无法播放 AAC 音频')}""",
                         "await wushanNet.music(p,$('sound'),toast);")
-    main = replace_once(main, "$('prepare').textContent='未能载入三维校园。请用开启硬件加速的新版 Chrome、Edge 或 Safari 打开。';",
-                        "wushanNet.fail('三维渲染未能启动，请打开硬件加速后重试。');")
     # Terrain, contact geometry, shadows, lake planes, trees, cameras and markers.
     gl = replace_once(gl, "const packed=new Uint8Array(bytes,4+len);",
                       """let packed=new Uint8Array(bytes,4+len);
@@ -202,10 +202,10 @@ def build_online(commit, repo, mode):
     manifest["starts"] = [[p["id"],[p["name"],p["season"]]] for p in config["landmarks"]]
     manifest["defaultStart"] = config["start"]
     script = "\n".join([
-        constant("directManifest", manifest), read("share.js"), read("folio.js"), read("direct.js"),
+        constant("directManifest", manifest), read("share.js"), read("failure.js"), read("folio.js"), read("direct.js"),
         read("grade.js"), read("pavement.js"), read("relief.js"), read("steps.js"), read("lamps.js"), read("detail744.js"), read("preferences.js"), read("motor.js"), "function runCampus(grade){", read("gate.js"), read("planters.js"), read("body.js"), bike, constant("reel", places), engine, gl,
         replace_once(main,"/*CAMERAS*/",controls), "}",
-        "wushanNet.init();"
+        "try{wushanNet.init()}catch(error){wushanNet.fail({code:'render',error})}"
     ])
     if "</script" in script.lower() or "base64," in script:
         raise ValueError("请检查是否意外嵌入了资源或脚本结束标签")

@@ -17,7 +17,7 @@
   </div>
   <div id="beforePrefs">
    <span class="prefName">画质</span><!--QUALITY-->
-   <div class="slip"><span id="prepare" role="status">正在准备校园</span><a id="download" href="https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip" download="wushan-ride.zip" rel="noreferrer" title="解压后打开 wushan-ride.html 即可游玩">离线版约 35 MB ↓</a></div>
+   <div class="slip"><span id="prepare" role="status">正在准备校园</span><span id="failureAdvice" hidden></span><a id="download" href="https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip" download="wushan-ride.zip" rel="noreferrer" title="解压后打开 wushan-ride.html 即可游玩">离线版约 39 MB ↓</a></div>
   </div>
   <div class="sheet">
    <section class="postmark" aria-labelledby="letterTitle">
@@ -48,7 +48,7 @@
    </div>
    <div class="join"><a id="repository" href="https://github.com/KevinYoung-Kw/scau-four-seasons" target="_blank" rel="noopener noreferrer" aria-label="GitHub 共建，打开项目仓库（新标签页）"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><use href="#githubMark"/></svg>GitHub 共建<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" stroke-width="1.4" fill="none"><path d="M3 13 13 3M4 3h9v9"/></svg></a><p>补一处细节，或用模型做自己的作品。</p></div>
   </div>
-  <div class="loadingState" hidden>
+  <section class="loadingState" hidden aria-label="加载与故障恢复">
    <div id="loadingGate"><!--GATE--></div>
    <div id="where"></div>
    <div id="firstRide"></div>
@@ -57,8 +57,14 @@
     <span id="downloadPercent" aria-hidden="true">0%</span>
    </div>
    <div id="loadingStatus"></div>
-   <div id="retry" hidden><button type="button">重新载入</button></div>
-  </div>
+   <p id="failureAnnounce" class="srOnly" role="alert" aria-atomic="true"></p>
+   <div id="failureActions" hidden>
+    <div id="retry" hidden><button type="button">重新载入</button></div>
+    <button type="button" id="copyDiagnostics">复制诊断信息</button>
+    <a id="reportIssue" href="https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer">反馈问题</a>
+   </div>
+   <p id="copyStatus" role="status" hidden></p>
+  </section>
  </div>
  <!--FOLIO-->
  <dialog id="journal" aria-labelledby="journalTitle">

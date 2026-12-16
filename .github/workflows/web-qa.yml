@@ -117,6 +117,7 @@ jobs:
           set -euo pipefail
           python3 qa/test_districts_check.py
           python3 qa/test_check_build.py
+          node qa/failure/helpers.test.cjs
 
       - name: Check extracted source package
         working-directory: ${{ runner.temp }}/web-build/web

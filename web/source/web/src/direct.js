@@ -9,16 +9,125 @@ const wushanNet = (() => {
   const required = Object.keys(files).filter(k => k !== 'tune' && k !== 'yellow' && !k.startsWith('thumb.'));
   const size = required.reduce((sum,k) => sum + files[k].size, 0);
   let completed = 0, cache, preferred = 0;
+  let failure = null, failureDiagnostics = '';
   retry.onclick = () => location.reload();
 
-  function fail(message) {
-    document.querySelector('#landing').hidden = false;
-    status.textContent = message;
+  function collectDiagnostics(record) {
+    try {
+      return WushanFailure.diagnostics({
+        failure: record,
+        manifest: directManifest,
+        protocol: location.protocol,
+        userAgent: navigator.userAgent,
+        viewport: {width: innerWidth, height: innerHeight, dpr: devicePixelRatio || 1},
+        online: navigator.onLine,
+        connection: navigator.connection || null,
+        features: {
+          webgl2: record?.code !== 'webgl2' && !!window.WebGL2RenderingContext,
+          decompression: !!window.DecompressionStream,
+          subtle: !!(window.crypto && window.crypto.subtle),
+          secureContext: !!window.isSecureContext,
+          reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches,
+          coarse: matchMedia('(pointer:coarse)').matches
+        },
+        now: new Date()
+      });
+    } catch (error) {
+      console.error(error);
+      return '';
+    }
+  }
+  function focusRetry() {
+    const button = retry.querySelector('button') || retry;
+    try { button.focus({preventScroll: true}); } catch { try { button.focus(); } catch {} }
+  }
+  function fail(detail) {
+    if (letter.classList.contains('failed')) {
+      console.warn('后续错误已忽略', WushanFailure.errorText(detail));
+      return failure;
+    }
+    failure = WushanFailure.describe(detail);
+    failureDiagnostics = collectDiagnostics(failure);
+    const landing = document.querySelector('#landing');
+    // A modal (catalogue or settings) may be open when the context is lost.
+    for (const dialog of document.querySelectorAll('dialog[open]')) {
+      dialog.addEventListener('close', () => {
+        if (landing.classList.contains('failed')) focusRetry();
+      }, {once: true});
+      try { dialog.close(); } catch {}
+    }
+    landing.hidden = false;
+    byId('loadingStatus').append(landing.querySelector('.slip'));
+    for (const media of document.querySelectorAll('audio, video')) media.pause();
+    landing.dataset.failure = failure.code;
+    landing.dataset.failureStage = failure.stage;
+    status.textContent = failure.title;
     letter.classList.remove('loading');
     letter.classList.add('failed');
-    letter.querySelector('.loadingState').hidden=false;
+    letter.querySelector('.loadingState').hidden = false;
     retry.hidden = false;
-    meter.parentElement.hidden = true;document.getElementById('invite').hidden=true;
+    meter.parentElement.hidden = true;
+    document.getElementById('invite').hidden = true;
+    const toast = document.getElementById('toast');
+    if (toast) toast.classList.remove('show');
+    // The seasonal cover is a visual backdrop once we are reporting a failure.
+    const scenery = document.getElementById('scenery');
+    if (scenery) scenery.setAttribute('aria-hidden', 'true');
+    const advice = document.getElementById('failureAdvice');
+    if (advice) { advice.textContent = failure.advice; advice.hidden = !failure.advice; }
+    const actions = document.getElementById('failureActions');
+    const download = document.getElementById('download');
+    if (download) {
+      if (failure.offline && !directManifest.offline && actions) {
+        actions.insertBefore(download, actions.querySelector('#copyDiagnostics') || null);
+        download.hidden = false;
+      } else {
+        download.hidden = true;
+      }
+    }
+    if (actions) actions.hidden = false;
+    const report = document.getElementById('reportIssue');
+    if (report) report.href = WushanFailure.reportUrl(failure);
+    const announce = document.getElementById('failureAnnounce');
+    if (announce) announce.textContent = failure.title + (failure.advice ? ' ' + failure.advice : '');
+    const copyStatus = document.getElementById('copyStatus');
+    if (copyStatus) { copyStatus.hidden = true; copyStatus.textContent = ''; }
+    focusRetry();
+    return failure;
+  }
+  async function copyText(text) {
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) {
+        await navigator.clipboard.writeText(text);
+        return 'clipboard';
+      }
+    } catch {}
+    try {
+      const area = document.createElement('textarea');
+      area.value = text;
+      area.setAttribute('readonly', '');
+      area.setAttribute('aria-hidden', 'true');
+      area.style.cssText = 'position:fixed;left:-9999px;top:0;opacity:0';
+      document.body.append(area);
+      area.select();
+      area.setSelectionRange(0, text.length);
+      try {
+        if (document.execCommand('copy')) return 'execCommand';
+      } finally { area.remove(); }
+    } catch {}
+    try {
+      window.prompt('请手动复制下面的诊断信息：', text);
+      return 'prompt';
+    } catch {}
+    return 'failed';
+  }
+  function attemptChannel(index) {
+    if (index === 2) return 'same-origin';
+    return String(sources[index]).includes('raw.githubusercontent.com') ? 'raw' : 'jsdelivr';
+  }
+  function attemptReason(error) {
+    if (error && error.name === 'AbortError') return 'timeout';
+    return WushanFailure.errorText(error);
   }
   async function verified(bytes, info) {
     if (bytes.byteLength !== info.size) return false;
@@ -41,7 +150,9 @@ const wushanNet = (() => {
     }
     if (info.inline) {
       const data=Uint8Array.from(atob(info.inline),ch=>ch.charCodeAt(0)).buffer;
-      if(!await verified(data,info)) throw Error(info.path);
+      if(!await verified(data,info)) {
+        throw WushanFailure.loadError(id, info.path, [{channel:'inline', reason:'inline data failed size/SHA-256 check'}], 'inline data failed size/SHA-256 check');
+      }
       return data;
     }
     const bundled = id === 'districts' || id === 'pavement' || id === 'fleet' || id === 'grade' || id === 'detail744' || id === 'grip' || id === 'yellow';
@@ -50,6 +161,8 @@ const wushanNet = (() => {
       if(directManifest.localFirst) order.unshift(2);
       else order.push(2);
     }
+    const attempts = [];
+    let lastReason = '';
     for (const index of order) {
       const control = new AbortController();
       let timer = setTimeout(() => control.abort(), index === 0 ? 7000 : 16000);
@@ -63,17 +176,20 @@ const wushanNet = (() => {
         clearTimeout(timer);
         timer = setTimeout(() => control.abort(), 60000);
         const bytes = await response.arrayBuffer();
+        if (bytes.byteLength !== info.size) throw Error('size mismatch (' + bytes.byteLength + '/' + info.size + ' bytes)');
         if (!await verified(bytes,info)) throw Error('SHA-256 mismatch');
         if (cache) cache.put(key,new Response(bytes)).catch(() => {});
         return bytes;
       } catch (error) {
+        lastReason = attemptReason(error);
+        attempts.push({channel: attemptChannel(index), reason: lastReason});
         if (index === preferred) preferred = 1 - preferred;
         console.warn(info.path, error.message);
       } finally {
         clearTimeout(timer);
       }
     }
-    throw Error(info.path);
+    throw WushanFailure.loadError(id, info.path, attempts, lastReason);
   }
   async function pool(list, concurrency, task) {
     let next = 0, stopped = false;
@@ -85,8 +201,12 @@ const wushanNet = (() => {
     }));
   }
   async function start() {
-    if (!window.crypto?.subtle || !window.DecompressionStream || !window.WebGL2RenderingContext) {
-      fail('请用支持 WebGL 2 的新版浏览器打开，在线部署需使用 HTTPS。');
+    const missing = [];
+    if (!window.WebGL2RenderingContext) missing.push('webgl2');
+    if (!window.DecompressionStream) missing.push('decompression');
+    if (!window.crypto?.subtle) missing.push('subtle');
+    if (missing.length) {
+      fail({stage:'feature', code:missing[0], detail:'缺少浏览器能力: ' + missing.join(', ')});
       return;
     }
     if(!directManifest.offline)try { cache = await caches.open('wushan-public-assets-v1'); } catch {}
@@ -105,24 +225,37 @@ const wushanNet = (() => {
         }
       });
     } catch (error) {
-      fail('未能载入 ' + error.message.split('/').pop() + '。请检查网络后重试，或下载离线版。');
+      fail(error && error.failure ? error.failure : {stage:'load', code:'network', detail:WushanFailure.errorText(error)});
       return;
     }
     status.textContent = '正在绘制建筑和树木…';
-    const profile = take('profile');
-    for (const [id,[first,last]] of Object.entries(sections)) {
-      payload.set(id,JSON.parse(new TextDecoder().decode(profile.slice(first,last))));
-    }
+    let step = 'profile';
     try{
-      const unpack=k=>new Response(new Blob([take(k)]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      const profile = take('profile');
+      for (const [id,[first,last]] of Object.entries(sections)) {
+        step = id;
+        payload.set(id,JSON.parse(new TextDecoder().decode(profile.slice(first,last))));
+      }
+      const unpack=async k=>{
+        try {
+          const bytes=take(k);
+          return await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+        } catch (error) {
+          const wrapped=Error('unpack failed');
+          wrapped.failure={stage:'decode',code:'decode',asset:k,path:files[k]&&files[k].path,detail:WushanFailure.errorText(error)};
+          throw wrapped;
+        }
+      };
+      step = 'model';
       const [grid,local,profileGrid]=await Promise.all([unpack('grade'),unpack('detail744'),unpack('pavement')]);
       const grade=readGrade(grid);
       grade.detail=readDetails744(local,grade);
       grade.pavement=readPavement(profileGrid);
+      step = 'render';
       runCampus(grade);
     }catch(error){
       console.error(error);
-      fail('校园模型未能解码，请刷新后重试或打开离线版。');
+      fail(error && error.failure ? error.failure : {stage:'decode', code:step==='render'?'render':'decode', asset:step, path:files[step]&&files[step].path, detail:WushanFailure.errorText(error)});
     }
   }
   function take(id) {
@@ -178,6 +311,29 @@ const wushanNet = (() => {
     const shots=Array.from(byId('scenery').querySelectorAll('img'));
     const go=byId('go'),goMap=byId('goMap'),prefs=byId('beforePrefs'),toggle=byId('openOptions');
     const film=byId('campusShot'),making=byId('makingShot'),control=byId('filmControl');
+    const copyButton=byId('copyDiagnostics'),copyStatus=byId('copyStatus');
+    let copyTimer=0;
+    copyButton.onclick=async()=>{
+      if(copyButton.disabled)return;
+      copyButton.disabled=true;
+      copyButton.setAttribute('aria-busy','true');
+      const text=failureDiagnostics||collectDiagnostics(failure);
+      const method=await copyText(text);
+      const copied=method==='clipboard'||method==='execCommand';
+      const messages={
+        clipboard:'诊断信息已复制，请粘贴到「反馈问题」表单里。',
+        execCommand:'诊断信息已复制，请粘贴到「反馈问题」表单里。',
+        prompt:'请在弹窗中手动复制诊断信息。',
+        failed:'复制没有成功，请再点一次，或手动抄写关键信息。'
+      };
+      clearTimeout(copyTimer);
+      copyStatus.textContent=messages[method]||messages.failed;
+      copyStatus.hidden=false;
+      copyButton.textContent=copied?'已复制诊断信息':'复制诊断信息';
+      if(copied)copyTimer=setTimeout(()=>{copyButton.textContent='复制诊断信息'},2400);
+      copyButton.disabled=false;
+      copyButton.removeAttribute('aria-busy');
+    };
     const motion=matchMedia('(prefers-reduced-motion: reduce)');
     const saveData=()=>navigator.connection?.saveData||['slow-2g','2g'].includes(navigator.connection?.effectiveType);
     let choice=0,paused=motion.matches||saveData(),resume=false,starting=false;
@@ -203,7 +359,7 @@ const wushanNet = (() => {
     film.onpause=film.onended=()=>playback(false);
     film.onerror=()=>{film.classList.remove('onAir');playback(false)};
     function play(){
-      if(starting||document.hidden||journal.open||photo.open||paused)return;
+      if(failure||starting||document.hidden||journal.open||photo.open||paused)return;
       const name=choices[choice].dataset.film;
       const version=requested;
       if(film.dataset.name!==name){
@@ -303,6 +459,7 @@ const wushanNet = (() => {
     if(initialShare){share=initialShare;select(initialShare.season,null,true)}
     else select(names.get(active)[1],active);
     window.addEventListener('hashchange',()=>{
+      if(failure)return;
       const id=location.hash.slice(1);
       const nextShare=decodeShare(location.hash);
       if(nextShare){
@@ -343,7 +500,7 @@ const wushanNet = (() => {
     document.addEventListener('keydown',quickStart);
     status.textContent=directManifest.offline?'离线版 · 资源已内置':'在线首载约 '+(size/1e6).toFixed(1)+' MB';
     function enter(wanted){
-      if(starting)return;
+      if(starting||failure)return;
       starting=true;startMode=wanted;
       document.removeEventListener('keydown',quickStart);
       stopFilm();options(false);
@@ -370,7 +527,7 @@ const wushanNet = (() => {
       meter.after(marker);
       meter.parentElement.hidden=false;
       status.textContent='正在加载校园模型…';
-      start().catch(error=>{console.error(error);fail('校园数据未能展开，请重新载入。')});
+      start().catch(error=>{console.error(error);fail({stage:'render',code:'render',detail:WushanFailure.errorText(error)})});
     }
     go.onclick=()=>enter('ride');
     goMap.onclick=()=>enter('map');

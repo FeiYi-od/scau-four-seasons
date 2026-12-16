@@ -81,3 +81,13 @@ blender --factory-startup -P tools/preview_landmark.py -- exhibit
 ### 五山作品展
 
 希望保留独立玩法或单独维护 Fork，可以[直接参展](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=showcase.yml)。贴一张图或一个链接，说说你做了什么。后续在同一条 Issue 里更新，浏览者就能看到作品的变化。
+
+## 遇到问题
+
+网页打不开、加载失败、画面异常或操作出错时，按下面顺序排查并反馈：
+
+- **复制诊断信息。** 出错页面的操作区有「复制诊断信息」按钮，复制后粘贴到[网页问题反馈表单](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=bug.yml)。诊断信息列出构建版本、打开方式、浏览器大版本、视口、网络状态、可用功能和错误摘要。复制只在本机进行，不记录完整网址或本地路径。提交前请检查内容，删掉不想公开的部分。
+- **网络不稳或想离线使用。** 下载[离线版](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip)（约 39 MB），解压后打开 `wushan-ride.html`。
+- **提示浏览器不支持。** 提示无法使用 WebGL 2 或版本过旧时，换用新版 Chrome、Edge 或 Safari；微信 / QQ 内置浏览器可点右上角「在浏览器打开」。离线版同样需要 WebGL 2 和本地解压能力，无法绕过。
+
+校园模型、建筑和店面的纠错请用[校园纠错表单](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)，不要混在网页故障里。

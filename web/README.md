@@ -109,6 +109,9 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 
 | 范围 | 入口 | 需要 |
 | --- | --- | --- |
+| 分享解析与故障诊断 | 仓库根目录运行 `node web/source/web/tools/share_check.cjs` 和 `node web/qa/failure/helpers.test.cjs` | Node 22，无需装包 |
+| 分享入口与失败重试 | 构建后运行 `node web/source/web/tools/share_landing_probe.cjs`、`node web/qa/failure/failure_ui.cjs` | Node Playwright、Chromium，后者还需 axe-core |
+| 显存释放后重新进入 | 按[共建指南](CONTRIBUTING.md#第一次改网页)启动本地服务，另开终端运行 `python3 web/qa/failure/context_loss_b450m.py --url http://127.0.0.1:8000/` | Python Playwright、WebGL 2 Chromium |
 | 门前铺地、湖桥、碰撞 | 在 `web/source/web` 下运行 `node tools/check_ground.cjs`、`node tools/check_bridges.cjs`、`node tools/check_contacts.cjs` | Node 18+ |
 | 校道贴地、紫荆桥 | 在 `web/source/web` 下运行 `node tools/check_ride_surface.cjs --compare`、`node tools/check_zijing.cjs` | Node 18+ |
 | 分区网格、立面、门前铺地 | 在 `web/source/web` 下运行 `node tools/check_districts.cjs`、`node tools/check_facade.cjs`、`node tools/check_aprons.cjs`；`python3 pack_districts.py <本地仓库>/src/districts --check`（命令会运行你指定的本地代码，请确认来源可信；需 Python 3.13） | Node 18+ |
@@ -117,7 +120,18 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 | 日照、灯光、动作、彩蛋车 | 在仓库根目录运行 `python3 web/solar-tests/check_daylight.py --map`、`python3 web/gpu-tests/regression.py`、`python3 web/gpu-tests/motion-regression.py`；`cd web && python3 testfleet.py landscape`、`python3 secret_qa.py mini` | 同上；后两条按 `复建.md` 准备 |
 | 界面与移动端 | 在仓库根目录运行 `python3 web/ui_qa.py static library`、`python3 web/ui_qa.py landscape`、`python3 web/ui_qa.py mini`、`python3 web/ui_qa.py mobile` | 同上 |
 
-提交前可在仓库根目录运行 `python3 web/qa/check_build.py` 检查构建产物。浏览器复测需要 Python Playwright 与支持 WebGL 2 的 Chromium。入口页的测试优先使用 `TEST_BROWSER`，其次使用 Playwright 安装的 Chromium，最后查找系统浏览器。`QA_OUT` 可指定截图与日志目录。
+提交前可在仓库根目录运行 `python3 web/qa/check_build.py` 检查构建产物。Python 浏览器脚本需要 Python Playwright 与支持 WebGL 2 的 Chromium。入口页的测试优先使用 `TEST_BROWSER`，其次使用 Playwright 安装的 Chromium，最后查找系统浏览器。`QA_OUT` 可指定截图与日志目录。
+
+Node 的浏览器测试单独安装依赖。下面的命令在仓库根目录运行，用临时目录存依赖，适用于 macOS 和 Linux。
+
+```sh
+qa_dir="$(mktemp -d)"
+npm install --prefix "$qa_dir" --no-save --ignore-scripts playwright@1.65.2 axe-core@4.11.0
+"$qa_dir/node_modules/.bin/playwright" install chromium
+export NODE_PATH="$qa_dir/node_modules"
+node web/source/web/tools/share_landing_probe.cjs
+node web/qa/failure/failure_ui.cjs
+```
 
 [Web QA](../.github/workflows/web-qa.yml) 会在网页、分区和相关工具变动时，检查四种页面的打包结果、网格、碰撞和入口页。真实设备的帧率、触控手感和近景观感仍需人工复核。
 
