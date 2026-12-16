@@ -17,7 +17,7 @@
   </div>
   <div id="beforePrefs">
    <span class="prefName">画质</span><!--QUALITY-->
-   <div class="slip"><span id="prepare" role="status">正在准备校园</span><a id="download" href="https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip" download="wushan-ride.zip" rel="noreferrer" title="解压后打开 wushan-ride.html 即可游玩">离线版约 35 MB ↓</a></div>
+   <div class="slip"><span id="prepare" role="status">正在准备校园</span><span id="failureAdvice" hidden></span><a id="download" href="https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip" download="wushan-ride.zip" rel="noreferrer" title="解压后打开 wushan-ride.html 即可游玩">离线版约 39 MB ↓</a></div>
   </div>
   <div class="sheet">
    <section class="postmark" aria-labelledby="letterTitle">
@@ -57,7 +57,13 @@
     <span id="downloadPercent" aria-hidden="true">0%</span>
    </div>
    <div id="loadingStatus"></div>
-   <div id="retry" hidden><button type="button">重新载入</button></div>
+   <p id="failureAnnounce" class="srOnly" role="alert" aria-atomic="true"></p>
+   <div id="failureActions" hidden>
+    <div id="retry" hidden><button type="button">重新载入</button></div>
+    <button type="button" id="copyDiagnostics">复制诊断信息</button>
+    <a id="reportIssue" href="https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=bug.yml" target="_blank" rel="noopener noreferrer">反馈问题</a>
+   </div>
+   <p id="copyStatus" role="status" hidden></p>
   </div>
  </div>
  <!--FOLIO-->

@@ -192,7 +192,7 @@ async function toggle(to){
    if(rendering)return;
    abandon=false;
    try{rendering=openWorld(canv);renderer=await rendering;$('toast').classList.remove('show');if(abandon)return}
-   catch(e){console.error(e);$('landing').hidden=false;$('prepare').textContent='未能载入三维校园。请用开启硬件加速的新版 Chrome、Edge 或 Safari 打开。';return}
+   catch(e){console.error(e);wushanNet.fail(e&&e.failure?e.failure:{stage:'render',code:'render',error:e});return}
    finally{rendering=null}
  }
  mode=to;a11y($('photos'),!to);a11y($('map'),to);document.body.classList.toggle('mapping',to);$('pins').hidden=!to;
@@ -209,7 +209,15 @@ function auto(){
  playing=setInterval(()=>{if(!document.hidden)gotoNeighbor(1)},mode?7450:7125)
 }
 /*CAMERAS*/
-canv.addEventListener('webglcontextlost',e=>{clearIncident();e.preventDefault();renderer?.rest();releaseMotion();leaveRide();renderer=null;toggle(false);$('prepare').textContent='浏览器释放了显存，请重新打开本页。'});
+canv.addEventListener('webglcontextlost',e=>{
+ e.preventDefault();
+ const during='webglcontextlost'+(mode?'（三维场景中）':'（启动过程中）');
+ clearIncident();releaseMotion();leaveRide();
+ try{renderer?.rest()}catch{}
+ renderer=null;
+ toggle(false);
+ wushanNet.fail({stage:'context',code:'context',detail:during});
+});
 $('in').onclick=()=>zoom(.7);$('out').onclick=()=>zoom(1.42);
 $('study').onclick=()=>{stopAuto();resetRig();inStudy=!inStudy;detailButton();travel(target(station))};
 $('center').onclick=()=>{stopAuto();if(visit){resetRig();inStudy=false;caption();travel(target(station),true)}else choose(station)};

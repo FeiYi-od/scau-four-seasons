@@ -1,0 +1,97 @@
+name: 网页问题反馈
+description: 打不开、加载失败、画面异常或操作出错时提交。先在出错页面点「复制诊断信息」，再把内容粘贴到下方。
+title: "[问题] "
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        遇到问题先别急着关页面：出错页面的操作区有「复制诊断信息」和「反馈问题」。
+        复制只在你的设备上生成文本，**不会自动上传**；粘贴前请看一眼，删掉不想公开的内容。
+        如果页面完全打不开，直接填写下面的表单即可，诊断信息可以留空。
+        网络不稳或想离线使用，可以先试[离线版](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip)（约 39 MB）。
+  - type: textarea
+    id: what
+    attributes:
+      label: 发生了什么？你期望看到什么？
+      description: 简要写出报错、卡住的位置或画面异常；也可以贴出错页面上的提示文字。
+      placeholder: 例如：点「骑行漫游」后一直停在加载页，提示校园资源没有加载完整；我期望能进入三维校园。
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: 出现在哪里？
+      options:
+        - 封面 / 进入页面
+        - 加载过程
+        - 全景地图
+        - 骑行漫游
+        - 步行 / 飞行 / 其他视角
+        - 影集 / 手记
+        - 设置 / 画质 / 音乐
+        - 分享链接
+        - 其他 / 不确定
+    validations:
+      required: true
+  - type: input
+    id: device
+    attributes:
+      label: 设备与浏览器
+      description: 写清系统、浏览器和大致版本；手机请说明是系统浏览器还是微信 / QQ 内置浏览器。
+      placeholder: 例如：iPhone 15 · iOS 18 · Safari；或 Windows 11 · Chrome 131；或微信内置浏览器
+    validations:
+      required: true
+  - type: dropdown
+    id: network
+    attributes:
+      label: 网络环境
+      description: 便于判断是加载超时还是网络拦截。
+      options:
+        - 校园网
+        - 手机流量
+        - 家庭 / 公司宽带
+        - VPN 或代理
+        - 不确定 / 其他
+  - type: textarea
+    id: steps
+    attributes:
+      label: 怎么操作会出现？出现几次？
+      description: 写出操作步骤、大约出现频率，以及是否每次都会出现。
+      placeholder: 例如：打开首页 → 点「骑行漫游」→ 约 10 秒后失败；换了网络仍然出现。
+    validations:
+      required: true
+  - type: textarea
+    id: diagnostics
+    attributes:
+      label: 诊断信息
+      description: 在出错页面点「复制诊断信息」，把复制到的全部文字粘贴到这里。没有也没关系。粘贴前请检查并删去不想公开的内容。
+      placeholder: 五山来信 · 故障诊断……
+      render: text
+  - type: input
+    id: url
+    attributes:
+      label: 页面链接（选填）
+      description: 如果地址栏里有 # 后面的内容，请一起保留；诊断信息通常已包含。
+      placeholder: https://wushan.kw-aigc.cn/#gate
+  - type: checkboxes
+    id: tried
+    attributes:
+      label: 已经试过哪些排查？（可多选）
+      options:
+        - label: 换一个浏览器或升级浏览器
+        - label: 换一个网络（如切到手机流量）
+        - label: 下载并打开离线版
+        - label: 清理缓存后重新打开
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: 截图或录屏（选填）
+      description: 可以直接把图片拖进输入框。上传前请遮挡人脸、车牌、学号和定位信息。
+  - type: checkboxes
+    id: privacy
+    attributes:
+      label: 隐私确认
+      options:
+        - label: 我已检查上面的文字、链接和图片，不含密码、Cookie、学号、人脸、车牌或精确位置等隐私信息。
+          required: true
