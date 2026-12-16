@@ -85,6 +85,7 @@
 #landing:is(.loading,.failed) :is(.paperHead,.sheet,.colophon,#beforePrefs){display:none}
 #landing:is(.loading,.failed) .album:after{background:linear-gradient(#04171585,#031712c7 67%),radial-gradient(ellipse,#0317159c,transparent 74%)}
 .loadingState{text-align:center;width:min(90%,490px);color:var(--paper)}
+.failed .loadingState{width:min(94%,560px)}
 #loadingGate{margin:0 auto clamp(18px,4vh,46px);width:min(80%,52dvh,380px);--gate-gold:#ffcd76}
 #where{font:600 clamp(22px,2vw,36px)/1.45 var(--serif);letter-spacing:.06em}
 #firstRide{font-size:15px;margin-top:10px;color:#f0f4ed}

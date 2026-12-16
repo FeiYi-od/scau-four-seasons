@@ -68,6 +68,9 @@ const wushanNet = (() => {
     document.getElementById('invite').hidden = true;
     const toast = document.getElementById('toast');
     if (toast) toast.classList.remove('show');
+    // The seasonal cover is a visual backdrop once we are reporting a failure.
+    const scenery = document.getElementById('scenery');
+    if (scenery) scenery.setAttribute('aria-hidden', 'true');
     const advice = document.getElementById('failureAdvice');
     if (advice) { advice.textContent = failure.advice; advice.hidden = !failure.advice; }
     const actions = document.getElementById('failureActions');

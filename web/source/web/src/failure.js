@@ -35,7 +35,7 @@
       stage: 'load', offline: true,
       title: '校园资源没有加载完整，请检查网络后重试。',
       short: '校园资源加载失败',
-      advice: '可能是网络中断、超时或服务暂时不可用。请检查网络后重新载入；也可以下载离线版，跳过在线加载。'
+      advice: '可能是网络中断、超时或服务暂时不可用。请检查网络后重新载入，或下载离线版。'
     },
     integrity: {
       stage: 'load', offline: true,
