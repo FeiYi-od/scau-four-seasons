@@ -454,6 +454,31 @@ async function runAxe(page) {
     await s.ctx.close();
   });
 
+  test('share hash #here_… stays verbatim in diagnostics with accurate privacy wording (real CSP)', async () => {
+    const s = await newPage(browser);
+    await s.page.addInitScript(sentinelInit);
+    await blockPacks(s.page);
+    const url = BASE + '#here_-4213_2982_74_2_930';
+    await s.page.goto(url, {waitUntil: 'domcontentloaded', timeout: 30000});
+    await s.page.waitForTimeout(900);
+    await s.page.locator('#go').click();
+    await waitFailed(s.page);
+    const st = await collect(s.page);
+    eq(st.failure, 'network', 'failure code');
+    has(decodeURIComponent(st.feedbackHref), '[问题] 校园资源加载失败', 'feedback title');
+    await s.page.locator('#copyDiagnostics').click();
+    await s.page.waitForTimeout(300);
+    const diag = await s.page.evaluate(() => window.__copied[0]);
+    has(diag, '页面: ' + url, 'share hash kept verbatim in diagnostics');
+    const header = diag.split('\n')[0];
+    has(header, '不含 Cookie、本地设置值、来源页或设备定位信息', 'accurate privacy wording');
+    has(header, '#here_… 是虚拟校园坐标，非 GPS/设备定位', 'virtual campus note');
+    for (const bad of ['SECRET_LS_SENTINEL', 'SECRET_COOKIE_SENTINEL']) lacks(diag, bad, 'share-hash diagnostics privacy');
+    eq(s.csp.length, 0, 'CSP violations');
+    eq(s.errors.length, 0, 'page errors');
+    await s.ctx.close();
+  });
+
   test('clipboard fallback: execCommand then prompt, with no network request', async () => {
     // (a) clipboard rejects; execCommand succeeds and copies the textarea value.
     {
