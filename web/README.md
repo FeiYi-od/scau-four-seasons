@@ -1,6 +1,6 @@
 # 五山来信 · 网页版
 
-[在线版](https://wushan.kw-aigc.cn/) · [离线版](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) · [复建与复测](复建.md) · [共建手册](../REFERENCE.md) · [回到首页](../README.md)
+[在线版](https://wushan.kw-aigc.cn/) · [离线版](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) · [参与 Web 共建](CONTRIBUTING.md) · [复建与复测](复建.md) · [共建手册](../REFERENCE.md) · [回到首页](../README.md)
 
 从全景地图找一栋熟悉的楼，或骑小蓝、小黄去上课。想把自己的路线加进来？[从改一个起点开始](#加一个骑行起点)。
 
@@ -42,7 +42,7 @@ python3 web/pack.py
 | `web/delivery/` | 单文件离线版 `五山来信 · 双车离线版.html`、在线试玩 `五山来信 · 在线试玩.html`、EdgeOne / Cloudflare 压缩包、`构建与复测.zip` |
 | `web/source/web/dist/{github,static,portable,offline}/` | 四种模式的中间产物；浏览器复测读取其中的 `static` 等目录 |
 
-生成的目录都留在本地。只有维护者发布时才把 `web/publish/` 的内容同步到 `gh-pages`，并保留已有的 `archive/` 和 `wushan-fleet.zip`。不要把 `source/` 当作站点根目录。
+生成的目录都留在本地。重新构建成功后，仅清理上次清单中已过期且内容未变的哈希资源。单独导出的车模等文件会保留。只有维护者发布时才把 `web/publish/` 的内容同步到 `gh-pages`，并保留已有的 `archive/` 和 `wushan-fleet.zip`。不要把 `source/` 当作站点根目录。
 
 **本地预览**可以直接打开 `web/delivery/五山来信 · 双车离线版.html`，也可以运行下面的命令，访问 [localhost:8000](http://localhost:8000/)。
 
@@ -106,7 +106,9 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 | 日照、灯光、动作、彩蛋车 | 在仓库根目录运行 `python3 web/solar-tests/check_daylight.py --map`、`python3 web/gpu-tests/regression.py`、`python3 web/gpu-tests/motion-regression.py`；`cd web && python3 testfleet.py landscape`、`python3 secret_qa.py mini` | 同上；后两条按 `复建.md` 准备 |
 | 界面与移动端 | 在仓库根目录运行 `python3 web/ui_qa.py static library`、`python3 web/ui_qa.py landscape`、`python3 web/ui_qa.py mini`、`python3 web/ui_qa.py mobile` | 同上 |
 
-浏览器复测依赖 Python Playwright 与支持 WebGL 2 的 Chromium；脚本默认按 macOS 的 Playwright / Chrome 路径查找浏览器，其他系统请安装 Playwright 的 Chromium 或直接用 `TEST_BROWSER` 指向可执行文件。自动检查范围见 [GitHub Actions 配置](../.github/workflows/)。
+提交前可在仓库根目录运行 `python3 web/qa/check_build.py` 检查构建产物。浏览器复测需要 Python Playwright 与支持 WebGL 2 的 Chromium。入口页的测试优先使用 `TEST_BROWSER`，其次使用 Playwright 安装的 Chromium，最后查找系统浏览器。`QA_OUT` 可指定截图与日志目录。
+
+[Web QA](../.github/workflows/web-qa.yml) 会在网页、分区和相关工具变动时，检查四种页面的打包结果、网格、碰撞和入口页。真实设备的帧率、触控手感和近景观感仍需人工复核。
 
 ## 资料与署名
 
