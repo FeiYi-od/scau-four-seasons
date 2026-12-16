@@ -20,11 +20,17 @@ def replace_once(text, old, new):
     return text.replace(old, new, 1)
 
 
-def build_online(commit, repo, mode):
+def build_online(commit, repo, mode, *, destination=None, offline_visit=None):
     if not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         raise ValueError("需要完整的 Git 提交号和 owner/repository")
     places = json.loads(read("places.json"))
     config = json.loads((ROOT / "customize.json").read_text(encoding="utf-8"))
+    ride_script = ""
+    if offline_visit is not None:
+        if mode != "offline":
+            raise ValueError("场馆扩展仅用于离线版")
+        # Customize only this build's in-memory config, before signing the script.
+        ride_script = "\n;" + offline_visit(config) + "\n"
     validate(config, len(places))
     # Remote sources are the pinned upstream commit, whose tree stores these files
     # at web/assets/... and web/src/profile.js. The repository now keeps the same
@@ -63,7 +69,7 @@ def build_online(commit, repo, mode):
         sections[name] = [len(original[:pos].encode()) for pos in (start,end)]
         profile = replace_once(profile, marker + original[start:end], marker + f"wushanNet.take('{name}')")
     from shutil import copyfile
-    out = ROOT / "dist" / mode
+    out = destination if destination is not None else ROOT / "dist" / mode
     out.mkdir(parents=True,exist_ok=True)
     add("fleet","fleet.gz")
     add("yellow","yellow.gz")
@@ -204,7 +210,7 @@ def build_online(commit, repo, mode):
     script = "\n".join([
         constant("directManifest", manifest), read("share.js"), read("failure.js"), read("folio.js"), read("direct.js"),
         read("grade.js"), read("pavement.js"), read("relief.js"), read("steps.js"), read("lamps.js"), read("detail744.js"), read("preferences.js"), read("motor.js"), "function runCampus(grade){", read("gate.js"), read("planters.js"), read("body.js"), bike, constant("reel", places), engine, gl,
-        replace_once(main,"/*CAMERAS*/",controls), "}",
+        replace_once(main,"/*CAMERAS*/",controls) + ride_script, "}",
         "try{wushanNet.init()}catch(error){wushanNet.fail({code:'render',error})}"
     ])
     if "</script" in script.lower() or "base64," in script:
