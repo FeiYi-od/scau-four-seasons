@@ -104,6 +104,8 @@ jobs:
           node tools/check_ground.cjs
           node tools/check_bridges.cjs
           node tools/check_contacts.cjs
+          # Product share parser/fallback tests (present once improve/share-this-moment lands).
+          if [ -f tools/share_check.cjs ]; then node tools/share_check.cjs; else echo 'share_check.cjs not present on this branch yet'; fi
 
       # Proves the checkers themselves fail on tampered inputs and that a
       # rebuild clears stale hashed files. Runs on the built copy only.

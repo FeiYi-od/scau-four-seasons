@@ -110,7 +110,8 @@ class Harness:
         manifest = json.loads((self.root / 'source/web/dist/github/manifest.json').read_text(encoding='utf-8'))
         entry = next(v for v in manifest['files'].values()
                      if v['path'].startswith('web/assets/') and v['path'].endswith('.webp'))
-        asset = self.root / 'source/web' / entry['path']
+        # manifest path is web/assets/... (remote layout); the local source is source/web/assets/...
+        asset = self.root / 'source/web' / entry['path'].removeprefix('web/')
         old_pack = f"data/{entry['sha256'][:24]}.bin"
         original = self.read(asset)
         rebuilt = False
