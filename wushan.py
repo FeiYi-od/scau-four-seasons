@@ -11,7 +11,7 @@
   python3 wushan.py check             核验上述 18 份工程，列出缺项
   python3 wushan.py all --install     下载已发布工程、构建新模型与网页
   python3 wushan.py verify            复核 all 的下载、生成文件及整校数据
-  python3 wushan.py web               构建 R74.4 网页，含静态站和离线版
+  python3 wushan.py web               构建含 R78 四区外景的网页，含静态站和离线版
   python3 wushan.py rides             下载已有的 R69 骑行分场，约 1.25 GB
   python3 wushan.py sources           只取源码与随仓资料，不运行建模
 
@@ -38,8 +38,8 @@ import zipfile
 REPO = 'KevinYoung-Kw/scau-four-seasons'
 COMMIT = '3e7dc639ba42015a74f68c4c49530c90f3139dd5'
 TREE = '015d169777ccf5523620ea63a40b5ae6e96357292c8373afedcf0c61245ec747'
-WEB_COMMIT = 'ea6c3c1f0b4a3bc7b7f981edde633cabb34a9934'
-WEB_HASH = '9a08405abb394f839089afdbf54b3da1287a92c093c36e98d3b027d3fd19f202'
+WEB_COMMIT = '16f7e8373e349635e036c6c3e1c952fe411b59b5'
+WEB_HASH = '06ab0f0fbc30d8715201624d66616138a64549097f7a45f3684d071b723409ce'
 
 
 def fingerprint(root):
@@ -216,7 +216,7 @@ def main():
         web = obtain(f'https://raw.githubusercontent.com/{REPO}/{WEB_COMMIT}/wushan-source.zip',
                      out/'web',sha=WEB_HASH,local=args.web_zip)
         shutil.copytree(code/'web/assets',web/'source/web/assets')
-        # Compare the six selected meshes with the exact modelling source.
+        # Compare the selected district meshes with the exact modelling source.
         # A custom checkout may intentionally contain edits for a new bake.
         if not args.checkout:
             run([py,'-B','pack_districts.py',code/'src/districts','--check'], web/'source/web')
