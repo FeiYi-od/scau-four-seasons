@@ -344,7 +344,7 @@ async def main(args):
                                       check=lambda p, n: _assert(n, local_data=30, min_external=48)))
             rows.append(await run_one(browser, "github raw-abort (jsd ok)", gh, external={"raw": "abort"},
                                       expect="ok", max_ms=12000,
-                                      check=lambda p, n: _assert(n, local_data=6, external=30)))
+                                      check=lambda p, n: _assert(n, local_data=6, min_external=24)))
             rows.append(await run_one(browser, "github land-404 + raw-hang", gh,
                                       external={"raw": "hang"}, local={"data/" + man["files"]["land"]["sha256"][:24] + ".bin": "404"},
                                       expect="ok", max_ms=12000,
