@@ -357,11 +357,11 @@ async def main(args):
                                       local={"data/" + man["files"]["land"]["sha256"][:24] + ".bin": "corrupt"},
                                       expect="ok", max_ms=15000,
                                       check=lambda p, n: _assert(n, external=24, local_data=6)))
-            rows.append(await run_one(browser, "github all-bad fast", gh,
+            rows.append(await run_one(browser, "github all-bad fast + failure.failure", gh,
                                       external={"raw": "tamper", "jsd": "tamper"},
                                       local={"data/" + man["files"]["land"]["sha256"][:24] + ".bin": "corrupt"},
                                       expect="error", max_ms=8000,
-                                      check=lambda p, n: _assert(n, min_errors=2)))
+                                      check=_failure_schema_check))
             rows.append(await run_one(browser, "github all-bad raw-hang", gh,
                                       external={"raw": "hang", "jsd": "tamper"},
                                       local={"data/" + man["files"]["land"]["sha256"][:24] + ".bin": "corrupt"},
@@ -378,10 +378,8 @@ async def main(args):
             rows.append(await run_one(browser, "github tune/thumbs/yellow", gh, expect="ok", max_ms=15000,
                                       check=_extras_check))
             # --- cache reuse + tampered cache ---
-            rows.append(await run_one(browser, "github warm cache (no data net)", gh, expect="ok", max_ms=15000,
-                                      check=_warm_cache_check))
-            rows.append(await run_one(browser, "github tampered cache re-fetch", gh,
-                                      check=_tampered_cache_check))
+            rows.append(await run_one(browser, "github cache reuse + tamper", gh, expect="ok", max_ms=15000,
+                                      check=_cache_cycle_check))
             # --- other modes ---
             rows.append(await run_one(browser, "static local-first", builds["static"], expect="ok", max_ms=12000,
                                       check=lambda p, n: _assert(n, external=0, local_data=30)))
@@ -471,8 +469,8 @@ async def _extras_check(page, net):
     return f"extras {res}"
 
 
-async def _warm_cache_check(page, net):
-    """Warm Cache API in the same context, then reload with all pack network blocked."""
+async def _cache_cycle_check(page, net):
+    """Same context: warm reload with all pack network blocked, then tamper one cache entry and re-fetch it."""
     await page.wait_for_timeout(500)
     net.block_data = True
     net.external.update({"raw": "abort", "jsd": "abort"})
@@ -480,42 +478,56 @@ async def _warm_cache_check(page, net):
     await page.reload(wait_until="domcontentloaded", timeout=60000)
     await page.wait_for_selector("#go", timeout=15000)
     await page.evaluate("document.querySelector('#go').click()")
-    state = await wait_data(page, 20)
-    await page.wait_for_timeout(400)
-    c = net.counts()
-    ok = "正在绘制" in state["prepare"] and not state["retryVisible"] and c["external"] == 0 and c["local_data"] == 0
-    if not ok:
-        raise AssertionError(f"warm cache state={state['prepare'][:40]} external={c['external']} local={c['local_data']}")
-    return "warm reload: 0 data/external requests"
+    warm_state = await wait_data(page, 20)
+    await page.wait_for_timeout(300)
+    warm = net.counts()
+    if not ("正在绘制" in warm_state["prepare"] and not warm_state["retryVisible"] and warm["external"] == 0 and warm["local_data"] == 0):
+        raise AssertionError(f"warm cache state={warm_state['prepare'][:40]} external={warm['external']} local={warm['local_data']}")
 
-
-async def _tampered_cache_check(page, net):
-    """Corrupt the cached land entry, then reload with external blocked; local pack must be re-fetched."""
     man = load_manifest(net.build)
-    pack = man["files"]["land"]["pack"]
-    tampered = await page.evaluate("""async (pack) => {
+    cache_key = man["files"]["land"]["path"]
+    tampered = await page.evaluate("""async (cacheKey) => {
         const c = await caches.open('wushan-public-assets-v1');
-        const key = (await c.keys()).find(k => k.url.endsWith(pack));
+        const key = (await c.keys()).find(k => k.url.endsWith(cacheKey));
         if (!key) return false;
         const b = new Uint8Array(await (await c.match(key)).arrayBuffer()); b[10] ^= 0xff;
         await c.put(key, new Response(b));
         return true;
-    }""", pack)
+    }""", cache_key)
     if not tampered:
         raise AssertionError("land cache entry not found")
     net.requests.clear(); net.local.clear(); net.block_data = False
-    net.external.update({"raw": "abort", "jsd": "abort"})
     await page.reload(wait_until="domcontentloaded", timeout=60000)
     await page.wait_for_selector("#go", timeout=15000)
     await page.evaluate("document.querySelector('#go').click()")
     state = await wait_data(page, 20)
-    await page.wait_for_timeout(400)
+    await page.wait_for_timeout(300)
     c = net.counts()
-    ok = "正在绘制" in state["prepare"] and not state["retryVisible"] and c["local_data"] == 1
-    reasons = [] if ok else [f"state={state['prepare'][:30]} local_data={c['local_data']}"]
+    # The tampered land entry is rejected, external raw/jsdelivr are attempted (and aborted here),
+    # then exactly one same-origin pack is fetched and verified.
+    if not ("正在绘制" in state["prepare"] and not state["retryVisible"] and c["local_data"] == 1 and c["external"] <= 2):
+        raise AssertionError(f"tampered cache state={state['prepare'][:40]} external={c['external']} local={c['local_data']}")
+    return f"warm reload: 0 data/external requests; tampered land cache rejected, re-fetched {c['local_data']} local pack (external attempts={c['external']})"
+
+
+async def _failure_schema_check(page, net):
+    """Direct read() failure must carry failure-ux's structured schema with all channels."""
+    failure = await page.evaluate("""async () => {
+        try { await wushanNet.read('land'); return null; }
+        catch (error) { return error.failure || {missing: true, message: error.message}; }
+    }""")
+    ok = isinstance(failure, dict) and failure.get("stage") == "load" and failure.get("code") == "integrity" \
+        and failure.get("asset") == "land" and failure.get("path") == "web/assets/campus.gz" \
+        and isinstance(failure.get("detail"), str) and failure["detail"]
+    chans = {a.get("channel"): a.get("reason") for a in (failure or {}).get("attempts", [])} if isinstance(failure, dict) else {}
+    for ch in ("raw", "jsdelivr", "same-origin"):
+        if ch not in chans:
+            ok = False
+    if not any("SHA-256 mismatch" in str(v) for v in chans.values()):
+        ok = False
     if not ok:
-        raise AssertionError("; ".join(reasons))
-    return f"tampered cache rejected; re-fetched {c['local_data']} local pack; external={c['external']}"
+        raise AssertionError(f"failure schema mismatch: {failure}")
+    return f"failure={{stage:{failure['stage']}, code:{failure['code']}, asset:{failure['asset']}, attempts:{len(failure['attempts'])}, channels:{sorted(chans)}}}"
 
 
 if __name__ == "__main__":
