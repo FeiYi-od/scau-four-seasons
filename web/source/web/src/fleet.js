@@ -127,6 +127,7 @@ function recall(){
  if(!renderer||!mode)return;
  if(cycle){toast('先按 F 下车，再召车');return}
  if(rig!==1){toast('切到步行后可以召车');return}
+ if(arenaSurface.active){toast('馆内不能召车，步行到竞赛馆北门出馆后再试');return}
  const [x,y,z]=eyeAt(),a=view[4]*rad;
  const key='home-'+selected;
  for(const r of [2.1,1.68,2.55])for(const d of [0,-.45,.45,-1,1,-1.6,1.6,Math.PI]){
@@ -149,7 +150,7 @@ async function boardNear(){
  if(boarding||!renderer||!mode)return;
  if(cycle){selectRig(1);return}
  const b=closestBike();
- if(!b){toast(rig===1?'走近车辆再按 F，或按 G 召车':'请先切换到步行');return}
+ if(!b){toast(arenaSurface.active?'馆内不能上车，步行到竞赛馆北门出馆后再试':rig===1?'走近车辆再按 F，或按 G 召车':'请先切换到步行');return}
  boarding=true;
  const world=renderer;
  try{

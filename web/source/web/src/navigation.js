@@ -42,7 +42,7 @@ function aim(eye,yaw,pitch){
 function showRig(){
  rigs.forEach((b,i)=>a11y(b,i==rig));
  $('hint').textContent=rig?(coarse?'长按前进 · 拖动转向'+(rig==2?' · 双指升降':''):'长按前进 · 拖动转向 · WASD 移动'+(rig==2?' · Q / E 升降':'')):(coarse?'拖动转向 · 双指缩放':'拖动转向 · 滚轮缩放 · 右键平移');
- if(rig===1)$('hint').textContent=coarse?'摇杆步行 · 滑动环顾 · 点按跳跃':'WASD 步行　空格跳跃　F 上车　G 召车　拖动环顾';
+ if(rig===1)$('hint').textContent=coarse?'摇杆步行 · 滑动环顾 · 点按跳跃':arenaSurface.active?'WASD 步行　空格跳跃　拖动环顾':'WASD 步行　空格跳跃　F 上车　G 召车　拖动环顾';
  if(rig===3)$('hint').textContent=(coarse||innerWidth<690)?(preferences.look?'摇杆骑行 · 滑动环顾':'摇杆骑行 · 滑动转向'):'W / S 前后　A / D 转向　Q / E 环顾　空格刹车　F 下车';
  ['in','out'].forEach((id,i)=>{let label=(rig?['前进','后退']:['拉近','拉远'])[i];$(id).title=label;$(id).setAttribute('aria-label',label)});
 }
@@ -64,6 +64,9 @@ function releaseMotion(){
 function resetRig(){clearIncident();releaseMotion();leaveRide();rig=0;showRig();panelSun(false)}
 function selectRig(next){
  if(!mode||!renderer)return;
+ // Inside the gym only walking works. Orbit would carry the walker back out
+ // through the north door, and flying would show the campus shell from within.
+ if(arenaSurface.active&&next!==1){toast(next===3?'馆内不能骑车，步行到竞赛馆北门出馆后再试':'馆内只能步行，步行到竞赛馆北门出馆后再切换');return}
  if(next===3){if(!arenaSurface.active)rideHere();return}
  const before=next===1&&cycle?{ride:view.slice(),transition:saddle}:null;
  stopAuto();releaseMotion();cancel();panelSun(false);

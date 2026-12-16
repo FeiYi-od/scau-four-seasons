@@ -152,7 +152,7 @@ function choose(i,jump=false){
  if(mode&&(station==10||station==11))season=1;
  caption();if(mode)travel(target(station),jump)
 }
-let frame=0,idle=0,flight=0,arenaDebug=false;
+let frame=0,idle=0,flight=0,arenaDebug=false,gymInside=false;
 // The campus engine draws the gym interior itself. The walker says how far
 // the camera has gone in (arena-surface.js): that switches the indoor light,
 // cuts the doorway through the campus facade and hides the terrain inside.
@@ -162,6 +162,9 @@ function syncGym(){
  renderer.arena=walking?arenaSurface.camera(x,y,z):0;
  renderer.indoor=walking?arenaSurface.mix(x,y):0;
  arenaTourSync();
+ // Crossing the north door changes what the walker may do: refresh the hint.
+ const inside=walking&&arenaSurface.active;
+ if(inside!==gymInside){gymInside=inside;showRig()}
 }
 function drawWorld(lightOnly=false){
  syncGym();
