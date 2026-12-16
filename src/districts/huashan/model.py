@@ -1,3 +1,4 @@
+# SPDX-License-Identifier: MIT
 """Roadside assemblies for the Huashan district. Dimensions in local metres.
 
 The wall frames follow existing footprint edges. Their positive Y faces the
