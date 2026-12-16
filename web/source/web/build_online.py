@@ -87,8 +87,12 @@ def build_online(commit, repo, mode):
             else:
                 info["inline"] = base64.b64encode(file.read_bytes()).decode()
     # Static, deterministic build metadata for the copy-only failure diagnostics.
-    manifest = dict(sources=sources, files=files, sections=sections, localFirst=mode=="static",offline=mode=="offline",
-                    build=dict(mode=mode, dataCommit=commit))
+    # github keeps external-first order and adds a 3 s stall hedge against
+    # the same-origin packs; static is local-first; portable/offline have no
+    # same-origin pack set to hedge with.
+    hedge = 3000 if mode == "github" else 0
+    manifest = dict(sources=sources, files=files, sections=sections, localFirst=mode=="static",hedgeMs=hedge,
+                    offline=mode=="offline",build=dict(mode=mode, dataCommit=commit))
     gl = read("localmap.js") + "\n" + read("gl.js")
     gl = replace_once(gl, """const bin=atob(document.getElementById(id).textContent.trim()),p=new Uint8Array(bin.length);
  for(let i=0;i<bin.length;i++)p[i]=bin.charCodeAt(i);""", "const p=wushanNet.take(id);")
