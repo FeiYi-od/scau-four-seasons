@@ -378,7 +378,10 @@ async def main(args):
             rows.append(await run_one(browser, "github tune/thumbs/yellow", gh, expect="ok", max_ms=15000,
                                       check=_extras_check))
             # --- cache reuse + tampered cache ---
-            rows.append(await run_one(browser, "github cache reuse + tamper", gh, expect="ok", max_ms=15000,
+            # The row's own bound is generous: its check does two extra reloads and runs
+            # under the same browser as the other SwiftShader-backed rows; hang latency is
+            # pinned by the raw-hang/both-hang rows instead.
+            rows.append(await run_one(browser, "github cache reuse + tamper", gh, expect="ok", max_ms=90000,
                                       check=_cache_cycle_check))
             # --- other modes ---
             rows.append(await run_one(browser, "static local-first", builds["static"], expect="ok", max_ms=12000,
