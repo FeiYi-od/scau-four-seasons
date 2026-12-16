@@ -102,6 +102,7 @@ jobs:
           python3 -I tools/ci/test_contributions.py -v
           python3 -I tools/ci/test_review.py -v
           python3 -I tools/ci/test_districts.py -v
+          python3 -I tools/ci/test_report.py -v
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             python3 -I tools/ci/check_contributions.py --base "$BASE" --head HEAD
           fi
@@ -169,6 +170,7 @@ jobs:
             ${{ runner.temp }}/candidate/web/publish/SHA256SUMS
             ${{ runner.temp }}/candidate/web/publish/COMMIT
           if-no-files-found: error
+          overwrite: true
           compression-level: 0
           retention-days: 3
 
@@ -179,59 +181,13 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 3
     steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
       - name: 汇总本次运行
         env:
           PREVIEW: ${{ github.event_name == 'workflow_dispatch' && inputs.offline_preview && github.ref == 'refs/heads/main' }}
           RESULTS: ${{ toJSON(needs) }}
           DRAFT: ${{ github.event.pull_request.draft || false }}
           AUTHOR_SHA: ${{ github.event.pull_request.head.sha }}
-        run: |
-          python3 -I - <<'PY'
-          import json, os
-          from pathlib import Path
-          jobs = json.loads(os.environ["RESULTS"])
-          data = jobs["check"].get("outputs") or {}
-          draft = os.environ["DRAFT"] == "true"
-          status = {"failure":"失败", "success":"通过", "skipped":"未运行", "cancelled":"已取消"}
-          missing = []
-          rows = []
-          tasks = [("check","源码"), ("rules","共建规则"), ("districts","分区建模"), ("web","网页构建与入口")]
-          if os.environ["PREVIEW"] == "true":
-              tasks.append(("preview", "离线候选包"))
-          for key, label in tasks:
-              result = jobs[key]["result"]
-              text = status.get(result, "未知")
-              if key != "check" and result == "skipped":
-                  if jobs["check"]["result"] != "success" or (key == "preview" and missing):
-                      text = "前置检查未完成"
-                  elif data.get(key) == "false":
-                      text = "不涉及"
-                  elif draft:
-                      text = "草稿，转为待审后运行"
-                  else:
-                      missing.append(label)
-              elif result != "success":
-                  missing.append(label)
-              if key == "web" and result != "skipped":
-                  outputs = jobs["web"].get("outputs") or {}
-                  for part, name in (("static", "构建"), ("browser", "入口")):
-                      if outputs.get(part):
-                          text += " · " + name + status.get(outputs[part], "未知")
-              rows.append(f"| {label} | {text} |")
-          title = "请处理检查异常" if missing else ("草稿，等待作者" if draft else "自动检查完成，待人工复核")
-          if os.environ["GITHUB_EVENT_NAME"] != "pull_request" and not missing:
-              title = "复测完成"
-          lines = ["## 五山共建 · " + title, ""]
-          if os.environ["AUTHOR_SHA"]:
-              lines += ["投稿提交 `" + os.environ["AUTHOR_SHA"][:12] + "`，下方对比基线与合并预览。", ""]
-          if os.environ["GITHUB_EVENT_NAME"] == "workflow_dispatch":
-              lines += ["已请求完整分区、规则与网页复测。文件差异仅对比最新提交和第一父提交。", ""]
-          lines += [data.get("note") or "范围读取失败，请看源码检查日志。", "",
-                    "### 本次运行", "", "| 检查 | 结果 |", "| --- | --- |", *rows, ""]
-          if missing:
-              lines.append("请先查看这些作业的失败步骤或缺失原因　" + "、".join(missing))
-          lines.append("需人工核对效果、许可与复现步骤。此流程不会批准、合并、发布 Release 或部署网站。")
-          Path(os.environ["GITHUB_STEP_SUMMARY"]).write_text("\n".join(lines) + "\n", encoding="utf-8")
-          if missing:
-              raise SystemExit(1)
-          PY
+        run: python3 -I tools/ci/report.py
