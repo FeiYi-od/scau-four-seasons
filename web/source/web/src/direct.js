@@ -167,12 +167,21 @@ const wushanNet = (() => {
         for (const chunk of chunks) { joined.set(chunk, offset); offset += chunk.byteLength; }
         bytes = joined.buffer;
       } else bytes = await response.arrayBuffer();
+      if (bytes.byteLength !== info.size) throw Error('size mismatch (' + bytes.byteLength + '/' + info.size + ' bytes)');
       if (!await verified(bytes, info)) throw Error('SHA-256 mismatch');
       return bytes;
     } finally {
       clearTimeout(timer);
       signal.removeEventListener('abort', abort);
     }
+  }
+  function channelName(index) {
+    if (index === 2) return 'same-origin';
+    return String(sources[index]).includes('raw.githubusercontent.com') ? 'raw' : 'jsdelivr';
+  }
+  function reasonOf(error) {
+    if (error && error.name === 'AbortError') return 'timeout';
+    return (error && error.message) || String(error);
   }
   // github only. External attempts keep their existing order and preference
   // logic. An attempt is hedged when no headers arrive within hedgeMs, when
@@ -184,7 +193,9 @@ const wushanNet = (() => {
   async function hedged(id, info, key) {
     const external = id === 'tune' ? [0] : [preferred, 1 - preferred];
     const stop = new AbortController();
-    let localStarted = false, wakeLocal, skipStalled = null;
+    let localStarted = false, wakeLocal, skipStalled = null, lastReason = '';
+    const attempts = [];
+    const note = (channel, reason) => { lastReason = reason; attempts.push({channel, reason}); };
     const localGate = new Promise(resolve => { wakeLocal = resolve; });
     const launchLocal = () => {
       if (localStarted || stop.signal.aborted) return;
@@ -225,7 +236,8 @@ const wushanNet = (() => {
           clearTimeout(headerTimer); clearTimeout(rateTimer); clearTimeout(idleTimer);
           skipStalled = null;
           if (stop.signal.aborted) throw error;
-          if (attempt.signal.aborted) continue; // local failed while this attempt had produced nothing: try next source now
+          if (attempt.signal.aborted) { note(channelName(index), 'aborted'); continue; } // local failed while this attempt had produced nothing: try next source now
+          note(channelName(index), reasonOf(error));
           if (index === preferred) preferred = 1 - preferred;
           console.warn(info.path, error.message);
         }
@@ -240,6 +252,7 @@ const wushanNet = (() => {
         return await fetchVerified(info.pack, info, 16000, stop.signal, null);
       } catch (error) {
         if (!stop.signal.aborted) {
+          note('same-origin', reasonOf(error));
           console.warn(info.path, error.message);
           skipStalled?.();
         }
@@ -253,7 +266,10 @@ const wushanNet = (() => {
       return bytes;
     } catch {
       wakeLocal(); stop.abort();
-      throw Error(info.path);
+      const integrity = attempts.some(a => /SHA-256 mismatch|size mismatch|checksum/i.test(a.reason));
+      const error = Error(info.path);
+      error.failure = {stage:'load', code: integrity ? 'integrity' : 'network', asset:id, path:info.path, detail:lastReason || 'asset load failed', attempts};
+      throw error;
     }
   }
   async function read(id) {
