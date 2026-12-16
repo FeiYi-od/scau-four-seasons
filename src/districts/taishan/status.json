@@ -2,19 +2,200 @@
   "id": "taishan",
   "name": "泰山",
   "owner": "taishan",
-  "stage": "checking",
-  "focus": "教四两翼、东实与泰山生活区沿路立面",
-  "sites": [],
+  "stage": "integrated",
+  "focus": "泰山一路学生社区服务中心、穿过架空层到 7 栋的步行路线、7 和 8 栋之间的车棚",
+  "sites": [
+    {
+      "id": "ts-dorm-03",
+      "name": "泰山 3 栋 · 西侧橙门与东阶",
+      "xy": [
+        852.132,
+        -540.438
+      ],
+      "ids": [
+        "205381524"
+      ],
+      "replaceIds": [
+        "205381524"
+      ],
+      "view": [
+        817.8,
+        -540.45,
+        829.8,
+        -540.4
+      ],
+      "done": [
+        "三色穿孔橙门、白砖端柱、饮水桶和红柜、架空通廊灯管与彩色地面",
+        "接人行道的中央低坡，东侧两段下行梯、踏口刻槽和上段扶手"
+      ],
+      "estimate": [
+        "门框所在楼按导览路径与 7 栋方位确认，照片未直接给出 3 字楼号",
+        "长边分格、背面和 35 级梯段按同组建筑及旧地图高差拟合"
+      ],
+      "todo": [
+        "复核 3 栋长边全景和梯段实数"
+      ],
+      "links": [
+        "https://gdic.scau.edu.cn/2026/0828/c11155a442315/page.htm",
+        "https://gf.gzggzy.cn/gz2/M00/43/51/CsUnsmbNkw6Aa-moAZvdJAzI81k615.pdf#page=72"
+      ]
+    },
+    {
+      "id": "ts-dorm-04",
+      "name": "泰山 4 栋 · 学生社区服务中心",
+      "xy": [
+        852.598,
+        -505.0975
+      ],
+      "ids": [
+        "205381525"
+      ],
+      "replaceIds": [
+        "205381525"
+      ],
+      "view": [
+        815,
+        -490,
+        828,
+        -504
+      ],
+      "done": [
+        "西立面瓷缝、外推窗、双灰线、跨廊、梯间出顶、4 字楼号",
+        "社区中心红楣和金字立碑、折把、通廊开扇、柱脚、花槽、前坡拼缝",
+        "东灰门、短梯、草坡、管卡和护壁"
+      ],
+      "estimate": [
+        "西侧挑台宽度与背面门廊尺寸按实拍比例拟合",
+        "原地形高差在东端门内外分配，门内梯级未实测"
+      ],
+      "todo": [
+        "实测东西端标高与架空层门窗"
+      ],
+      "links": [
+        "https://www.bilibili.com/video/BV18EcFzPEE3/?t=343",
+        "https://www.bilibili.com/video/BV18EcFzPEE3/?t=367",
+        "https://gf.gzggzy.cn/gz2/M00/43/51/CsUnsmbNkw6Aa-moAZvdJAzI81k615.pdf#page=72",
+        "https://www.scau.edu.cn/1254/list.htm"
+      ]
+    },
+    {
+      "id": "ts-dorm-07",
+      "name": "泰山 7 栋 · 西入口与通廊",
+      "xy": [
+        918.098,
+        -541.703
+      ],
+      "ids": [
+        "205502536"
+      ],
+      "replaceIds": [
+        "205502536"
+      ],
+      "view": [
+        880,
+        -540.5,
+        892,
+        -541.2
+      ],
+      "done": [
+        "蓝色圆楼号、消火栓、管箍、侧值班窗、低坡和西门内开敞走廊",
+        "朝车棚的架空柱、蓝栏板压顶、成对高窗、开闭阳台扇和双机架风栅"
+      ],
+      "estimate": [
+        "各层开间、内廊门洞与未拍全的南面按相向阳台比例拟合"
+      ],
+      "todo": [
+        "复核南面和屋顶"
+      ],
+      "links": [
+        "https://gdic.scau.edu.cn/2026/0828/c11155a442315/page.htm",
+        "https://www.bilibili.com/video/BV18EcFzPEE3/?t=359",
+        "https://gf.gzggzy.cn/gz2/M00/43/51/CsUnsmbNkw6Aa-moAZvdJAzI81k615.pdf#page=72"
+      ]
+    },
+    {
+      "id": "ts-dorm-08",
+      "name": "泰山 8 栋 · 北侧工作室与架空层",
+      "xy": [
+        917.54,
+        -504.973
+      ],
+      "ids": [
+        "205502535"
+      ],
+      "replaceIds": [
+        "205502535"
+      ],
+      "view": [
+        902,
+        -484,
+        914,
+        -495
+      ],
+      "done": [
+        "西面卷帘、玻璃窗和瓷砖包柱",
+        "北侧明德书苑、辅导员工作室玻璃字、夹胶门及彩带、两处进门红砖步道",
+        "南面架空层、阳台、晾衣、双外机支架、软管和风栅"
+      ],
+      "estimate": [
+        "书苑位置据骑行片转向和相邻 9 栋比对，入口宽度、立面分格和后墙尺寸为估算"
+      ],
+      "todo": [
+        "小卖部未能从现状实拍定位，未在书苑处设超市门牌"
+      ],
+      "links": [
+        "https://www.bilibili.com/video/BV18EcFzPEE3/?t=375",
+        "https://xg.scau.edu.cn/2024/0226/c11388a371725/page.htm",
+        "https://cfb.scau.edu.cn/2026/1005/c19631a447917/page.htm"
+      ]
+    },
+    {
+      "id": "ts-park-78",
+      "name": "泰山 7、8 栋之间 · 双列车棚",
+      "xy": [
+        914.86,
+        -523.2
+      ],
+      "ids": [
+        "205502535"
+      ],
+      "replaceIds": [],
+      "view": [
+        883,
+        -523.3,
+        913,
+        -523.2
+      ],
+      "done": [
+        "双排黄柱、角码螺帽、压型顶板、分段挡板、双黄线、红箱及入口钢管",
+        "坡口中央降至人行道标高附近，留出至少 3 米通道。车辆由总装复用 R57 实例",
+        "薄黄线、钢座、隔板、入口右侧检查盖及水泥缝，局部磨损和潮痕分材质制作"
+      ],
+      "estimate": [
+        "顶板材质和透光率、棚宽、柱距与停车分格以骑行片估计",
+        "检查盖用途和刻字不详。防滑纹、铁锈和地面水迹均为比例估计"
+      ],
+      "todo": [
+        "现场复核东端收口与遮阳板材质"
+      ],
+      "links": [
+        "https://www.bilibili.com/video/BV18EcFzPEE3/?t=356",
+        "https://www.bilibili.com/video/BV18EcFzPEE3/?t=362"
+      ]
+    }
+  ],
   "gaps": [
-    "教四两翼开间、东实主梯与宿舍坡道仍缺成组实证。"
+    "教四两翼开间、东实主梯仍缺成组实证。",
+    "3、4、7、8 栋背面、实测梯段与屋顶设施待补。",
+    "8 栋旧小卖部未核到现存门面。"
   ],
   "seat": "taishan",
   "paused": true,
   "asOf": "2026-12-16",
-  "snapshot": "核对起步",
-  "integration": "未发布到整校或网页",
-  "nextCheck": "先核对东实到教四平台与路口，沿线检查窗列。",
-  "openIssue": "教四两翼开间、东实主梯与宿舍坡道仍缺成组实证。",
+  "snapshot": "R78 · 3、4、7、8 栋与车棚已试装。13 栋超市及芷园另见 shop.json 和 zhiyuan.json。",
+  "integration": "已在 R74.4 的本地 Blender 副本中试装并复开检查。尚未并入正式底本和网页。",
+  "nextCheck": "补拍 3、4 栋长边立面、背面和梯段，复核 8 栋门楣及 13 栋超市改造后的门面。",
+  "openIssue": "3 栋和 4 栋东西两街标高差按旧地形消化，梯段须实测。8 栋旧小卖部未获当前门面证据。",
   "footprints": 32,
   "estimatedFloors": 29,
   "districtSurveyComplete": false,
@@ -30,5 +211,33 @@
     "unassignedFootprints": 5,
     "scope": "仅对名录和模型对象，不含整栋实景验收",
     "record": "docs/progress/districts/audit/taishan.md"
-  }
+  },
+  "replaceIds": [
+    "205381524",
+    "205381525",
+    "205502536",
+    "205502535"
+  ],
+  "localCheck": {
+    "baseline": "R74.4",
+    "sites": 5,
+    "triangles": 1078926,
+    "driveAndFootIntersections": 0,
+    "vergeRiseM": [
+      0.007,
+      0.141
+    ],
+    "record": "src/districts/taishan/evidence.md",
+    "westernCrossingsM": [
+      0.006,
+      0.008
+    ],
+    "localCycles": true,
+    "paintRiseM": 0.0015,
+    "maxCoverRiseM": 0.00495
+  },
+  "additionalModules": [
+    "shop.json",
+    "zhiyuan.json"
+  ]
 }

@@ -1,0 +1,252 @@
+{
+  "blender": "5.2.2 LTS",
+  "file": "Campus02.blend",
+  "sites": [
+    "center-lib-info",
+    "center-lib-west",
+    "center-zhuyuan",
+    "qilin-south-33",
+    "qilin-south-34",
+    "south-sixth",
+    "south-xiangyuan",
+    "ts-dorm-03",
+    "ts-dorm-04",
+    "ts-dorm-07",
+    "ts-dorm-08",
+    "ts-park-78",
+    "ts-shop-13",
+    "ts-zhiyuan"
+  ],
+  "views": {
+    "bamboo": 1,
+    "portico": 2,
+    "lobby": 3,
+    "flank": 4,
+    "breeze": 5,
+    "westwing": 6,
+    "rear": 7,
+    "garden": 8,
+    "sixth": 9,
+    "fan": 10,
+    "yogurt": 11,
+    "ts3": 12,
+    "ts4": 13,
+    "ts7": 14,
+    "ts8": 15,
+    "canopy": 16,
+    "ts13": 17,
+    "threshold": 18,
+    "cafe": 19,
+    "q33": 20,
+    "q34": 21,
+    "q34near": 22,
+    "sixclose": 23,
+    "sixair": 24,
+    "eaves": 25,
+    "roof": 26,
+    "street": 27,
+    "ts3pass": 28,
+    "tswide": 29,
+    "sixfront": 30,
+    "sixstep": 31,
+    "sixwin": 32,
+    "ridge": 33,
+    "bench": 34,
+    "patio": 35,
+    "bottles": 36,
+    "nqdoor": 37,
+    "westlib": 38,
+    "mainlib": 39,
+    "infocorner": 40,
+    "infogate": 41,
+    "itemdoor": 42,
+    "itemaisle": 43,
+    "itembags": 44,
+    "itemregister": 45,
+    "sixdeck": 46,
+    "sixround": 47,
+    "sixyard": 48,
+    "lounge": 49,
+    "checkin": 50,
+    "infoclose": 51,
+    "westclose": 52,
+    "canteen": 53,
+    "canstep": 54,
+    "canhigh": 55,
+    "canwalk": 56,
+    "canpool": 57,
+    "ts8near": 58,
+    "ts4near": 59,
+    "ts3eye": 60,
+    "sign": 61,
+    "cross": 62,
+    "itemtables": 63,
+    "itemclose": 64,
+    "itemseats": 65,
+    "ts13match": 66,
+    "ride1": 67,
+    "ride2": 68,
+    "store": 69,
+    "seats": 70,
+    "guest": 71,
+    "ride3": 72,
+    "stand": 73,
+    "carwalk": 74,
+    "shopfront": 75,
+    "broad": 76,
+    "q_plinth": 77,
+    "q_eye33": 78,
+    "q_walk": 79,
+    "q_pod": 80,
+    "q_machine": 81,
+    "q_hall": 82,
+    "q_alcove": 83,
+    "q_entry": 84,
+    "q_close34": 85,
+    "sixth_2": 86,
+    "sixth_3": 87,
+    "sixth_4": 88,
+    "sixth_5": 89,
+    "sixth_6": 90,
+    "sixth_8": 91,
+    "sixth_9": 92,
+    "sixth_12": 93,
+    "xiangyuan_2": 94,
+    "zhiyuan_4": 95,
+    "zhiyuan_5": 96,
+    "zhiyuan_7": 97,
+    "zhiyuan_8": 98,
+    "q_pod5": 99,
+    "q_pod2": 100,
+    "q_corner2": 101,
+    "q_plinth2": 102,
+    "cover": 103,
+    "sill": 104,
+    "curb": 105,
+    "broadside": 106,
+    "bell": 107,
+    "upright": 108,
+    "louver": 109,
+    "staircut": 110,
+    "read": 111,
+    "entry45": 112,
+    "eye": 113,
+    "q_edge34": 114,
+    "q_drain34": 115,
+    "q_west33": 116,
+    "q_lateral34": 117,
+    "q_courtyard": 118
+  },
+  "scenes": {
+    "00 · R56 建筑巡看": {
+      "sites": 14,
+      "R57": 225
+    },
+    "00 · R57 共享电单车巡看": {
+      "sites": 14,
+      "R57": 225
+    },
+    "00 · R60 多算一步": {
+      "sites": 14,
+      "R57": 225
+    },
+    "00 · R74.4 五山地形巡看": {
+      "sites": 14,
+      "R57": 225
+    },
+    "00 · R78 四区现场巡看": {
+      "sites": 14,
+      "R57": 225
+    },
+    "00 · 从草海到绿榕园 · 运镜": {
+      "sites": 14,
+      "R57": 225
+    },
+    "00 · 教三到绿榕园 · 机位复核": {
+      "sites": 14,
+      "R57": 225
+    },
+    "01 · R60 里外巡看": {
+      "sites": 14,
+      "R57": 225
+    },
+    "02 · R60 走进楼里": {
+      "sites": 14,
+      "R57": 225
+    },
+    "03 · R60 带着行李上四楼": {
+      "sites": 14,
+      "R57": 225
+    },
+    "冬 · 五山": {
+      "sites": 14,
+      "R57": 225
+    },
+    "夏 · 五山": {
+      "sites": 14,
+      "R57": 225
+    },
+    "春 · 五山": {
+      "sites": 14,
+      "R57": 225
+    },
+    "秋 · 五山": {
+      "sites": 14,
+      "R57": 225
+    }
+  },
+  "linked": [],
+  "unpacked": [],
+  "images": 196,
+  "missing": [],
+  "R57_visible": {
+    "小蓝": 115,
+    "小黄": 110
+  },
+  "R57_relocated": {
+    "ts-park-78": [
+      "R57 · 127 · 小蓝 · 泰山公寓前坪",
+      "R57 · 129 · 小黄 · 泰山公寓前坪",
+      "R57 · 131 · 小蓝 · 泰山公寓南",
+      "R57 · 133 · 小黄 · 泰山公寓南"
+    ],
+    "ts-shop-13": [
+      "R57 · 125 · 小蓝 · 泰山公寓前坪",
+      "R57 · 132 · 小蓝 · 泰山公寓南"
+    ]
+  },
+  "distances_mm": {
+    "R57 · 127 · 小蓝 · 泰山公寓前坪": {
+      "wheel_1": 0.0001,
+      "wheel_2": 0.0001,
+      "stand": 0.0001
+    },
+    "R57 · 129 · 小黄 · 泰山公寓前坪": {
+      "wheel_1": 0.0001,
+      "wheel_2": 0.0001,
+      "stand": 0.0001
+    },
+    "R57 · 131 · 小蓝 · 泰山公寓南": {
+      "wheel_1": 0.0001,
+      "wheel_2": 0.0001,
+      "stand": 0.0001
+    },
+    "R57 · 133 · 小黄 · 泰山公寓南": {
+      "wheel_1": 0.0001,
+      "wheel_2": 0.0001,
+      "stand": 0.0001
+    },
+    "R57 · 125 · 小蓝 · 泰山公寓前坪": {
+      "wheel_1": 0.0,
+      "wheel_2": 0.001,
+      "stand": 0.0
+    },
+    "R57 · 132 · 小蓝 · 泰山公寓南": {
+      "wheel_1": -0.0014,
+      "wheel_2": 0.0,
+      "stand": -0.0019
+    }
+  },
+  "version": "R74.4",
+  "changed_plants": 197
+}

@@ -1,8 +1,16 @@
-# R76 分区工作存档
+# 五山分区建模
 
 [分区责任图和缺口](../../docs/progress/districts/README.md) · [接口约定](CONTRACT.md) · [已有试装对照图](../../docs/progress/README.md#r76-分区试装)
 
-本目录为暂停时的工作记录，不改变现有整校构建入口。十个区各有一份 `status.json`。以 `paused` 和 `snapshot` 判断停在哪里，`stage` 保留最后一道工序。每个站点单独登记可见范围、待核项和参考资料。
+## R78 四区试装
+
+[装配和复核](facade78/README.md) · [试渲与未完成的部分](../../docs/progress/r78/README.md)
+
+南区、中心区、泰山、启林南的 14 处改动已在本地整校副本中复开检查。各区记录已暂停在当前状态。图书馆、超市和芷园单列在各区的补充记录里。正式构建入口未改。
+
+## R76 历史记录
+
+以下记录描述 R76 暂停时的状态，部分分区已在 R78 继续推进。十个区各有一份 `status.json`。以 `paused` 和 `snapshot` 判断停在哪里，`stage` 保留最后一道工序。每个站点单独登记可见范围、待核项和参考资料。
 
 - [燕山](yanshan/evidence.md)、[华山](huashan/evidence.md)、[茶山](chashan/evidence.md)有独立模型和测试。燕山的 `plaza.json` 只记录铺面范围，未铺设。华山泳场仍有地形遮挡。
 - [嵩山](songshan/status.json)保留不完整的 `frontage.partial.py`，没有统一入口，也没有通过装配。启林北和泰山只记录查证进度。其他四个区本轮没有新模型。
