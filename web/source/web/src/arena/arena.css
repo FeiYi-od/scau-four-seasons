@@ -94,10 +94,7 @@
 .emblem i:nth-child(2) {animation-delay:.27s;height:27px}
 .emblem i:nth-child(3) {animation-delay:.54s;height:21px}
 @keyframes rise {from{transform:scaleY(.44)}to{transform:scaleY(1)}}
-#swim,#ride {position:fixed;inset:0}
-#ride {z-index:120;background:#102e29}
-#ride iframe {height:100%;width:100%;border:none;display:block}
-#ride[hidden] {display:block!important;visibility:hidden;pointer-events:none;z-index:-1}
+#swim {position:fixed;inset:0}
 .route-hud {position:absolute;top:100px;left:50%;transform:translateX(-50%);display:grid;justify-items:center;gap:9px}
 .route-line,.ws #follow {display:flex;align-items:center;gap:13px;padding:9px 13px 9px 16px;background:#102923eb;border:1px solid #ffffff40;backdrop-filter:blur(12px);border-radius:18px;box-shadow:0 4px 22px #00160930}
 .route-line small {display:block;color:#bfd2c9;font-size:11px;letter-spacing:.09em}
@@ -172,12 +169,6 @@
 #joystick {position:absolute;bottom:145px;left:32px;display:grid;place-items:center;touch-action:none;width:110px;height:110px;background:#0e332977;border:1px solid #ffffff73;border-radius:50%}
 #joystick div {width:48px;height:48px;background:#fffde6d8;border-radius:50%}
 .touch-active #matchbar {display:none}
-#touchLayer .tc-joy,#touchLayer .tc-right,#touchLayer .tc-rotate-tip,#touchLayer .tc-btn {pointer-events:auto;touch-action:none}
-#touchLayer .tc-mini {min-width:44px;min-height:44px}
-#touchLayer .tc-btn.main {background:#e57922}
-#touchLayer .tc-btn.alt {background:#116b8c}
-#touchLayer .tc-btn.spec {background:#c9494a}
-#touchLayer .tc-btn.jump {background:#11765c}
 #stage canvas {outline:none}
 @media(max-width:970px){
   .ws .strip {top:max(17px,env(safe-area-inset-top))}

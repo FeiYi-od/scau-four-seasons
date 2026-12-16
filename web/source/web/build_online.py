@@ -20,17 +20,11 @@ def replace_once(text, old, new):
     return text.replace(old, new, 1)
 
 
-def build_online(commit, repo, mode, *, destination=None, offline_visit=None):
+def build_online(commit, repo, mode):
     if not re.fullmatch("[0-9a-f]{40}", commit) or not re.fullmatch(r"[\w.-]+/[\w.-]+", repo):
         raise ValueError("需要完整的 Git 提交号和 owner/repository")
     places = json.loads(read("places.json"))
     config = json.loads((ROOT / "customize.json").read_text(encoding="utf-8"))
-    ride_script = ""
-    if offline_visit is not None:
-        if mode != "offline":
-            raise ValueError("场馆扩展仅用于离线版")
-        # Customize only this build's in-memory config, before signing the script.
-        ride_script = "\n;" + offline_visit(config) + "\n"
     validate(config, len(places))
     # Remote sources are the pinned upstream commit, whose tree stores these files
     # at web/assets/... and web/src/profile.js. The repository now keeps the same
@@ -69,7 +63,7 @@ def build_online(commit, repo, mode, *, destination=None, offline_visit=None):
         sections[name] = [len(original[:pos].encode()) for pos in (start,end)]
         profile = replace_once(profile, marker + original[start:end], marker + f"wushanNet.take('{name}')")
     from shutil import copyfile
-    out = destination if destination is not None else ROOT / "dist" / mode
+    out = ROOT / "dist" / mode
     out.mkdir(parents=True,exist_ok=True)
     add("fleet","fleet.gz")
     add("yellow","yellow.gz")
@@ -78,9 +72,12 @@ def build_online(commit, repo, mode, *, destination=None, offline_visit=None):
     add("districts","districts.gz")
     add("detail744", "detail744.gz")
     add("grip", "grip.gz")
+    # 综合体育馆的内景模型和外景外壳。首次进馆时才读取，见 src/arena-link.js。
+    add("arenaIndoor", "arena-indoor.gz")
+    add("arenaShell", "arena-shell.bin.gz")
     (out/"data").mkdir(exist_ok=True)
     for key,info in files.items():
-        if key in ("grade","pavement","districts","detail744","grip","yellow","fleet") or mode != "portable":
+        if key in ("grade","pavement","districts","detail744","grip","yellow","fleet","arenaIndoor","arenaShell") or mode != "portable":
             file = ROOT / info["path"][4:]
             info["pack"] = f'data/{info["sha256"][:24]}.bin'
             if mode not in ("portable","offline"):
@@ -207,10 +204,11 @@ def build_online(commit, repo, mode, *, destination=None, offline_visit=None):
             manifest['album'][n]={'path':path}
     manifest["starts"] = [[p["id"],[p["name"],p["season"]]] for p in config["landmarks"]]
     manifest["defaultStart"] = config["start"]
+    arena_client = (ROOT / "arena-client.js").read_text(encoding="utf-8").strip()
     script = "\n".join([
         constant("directManifest", manifest), read("share.js"), read("failure.js"), read("folio.js"), read("direct.js"),
-        read("grade.js"), read("pavement.js"), read("relief.js"), read("steps.js"), read("lamps.js"), read("detail744.js"), read("preferences.js"), read("motor.js"), "function runCampus(grade){", read("gate.js"), read("planters.js"), read("body.js"), bike, constant("reel", places), engine, gl,
-        replace_once(main,"/*CAMERAS*/",controls) + ride_script, "}",
+        read("grade.js"), read("pavement.js"), read("relief.js"), read("steps.js"), read("lamps.js"), read("detail744.js"), read("preferences.js"), read("motor.js"), arena_client, "function runCampus(grade){", read("gate.js"), read("planters.js"), read("body.js"), bike, constant("reel", places), engine, gl,
+        replace_once(main,"/*CAMERAS*/",controls) + "\n" + read("arena-link.js"), "}",
         "try{wushanNet.init()}catch(error){wushanNet.fail({code:'render',error})}"
     ])
     if "</script" in script.lower() or "base64," in script:
@@ -249,8 +247,7 @@ def build_online(commit, repo, mode, *, destination=None, offline_visit=None):
             .replace("/*CSS*/",read("style.css")+read("ride.css")+read("immersion.css"))
             .replace("<!--RIDING-->",read("ride.html"))
             .replace("<!--PACK-->",f"<!-- Web client code\n{notice} -->")
-            .replace("<title>",links+'<meta name="referrer" content="no-referrer"><title>')
-            .replace("/*JS*/",script))
+            .replace("<title>",links+'<meta name="referrer" content="no-referrer"><title>'))
     page = replace_once(page, '<div id="trip">', '<div id="trip"><span id="ascent" title="与起点的相对高度"><span>相对起点</span><b id="slope">0.0 m</b></span>')
     page = replace_once(page, '<h3>制作与资料</h3>', '<h3>五山地形 · R74.4</h3><p>骑行仪表显示相对起点的高差。网页版沿用全校高程网格，并从 R74.4 导入局部坡脚、门前平台、台阶和路灯。远景和部分校园模型为轻量版本。地形参考 Copernicus DEM、GEDTM30 和校道资料，非现场测绘。</p><h3>制作与资料</h3>')
     page = replace_once(page,'<!--GATE-->',read('gate.svg'))
@@ -259,13 +256,20 @@ def build_online(commit, repo, mode, *, destination=None, offline_visit=None):
     page = replace_once(page,'<!--BLUE-CUT-->',read('blue-cut.svg'))
     ofl=(ROOT/'OFL-Iansui.txt').read_text(encoding='utf-8')
     page = page.replace('<!-- Web client code','<!-- 五山来信字形 · Iansui\n'+ofl+'-->\n<!-- Web client code')
+    # The gym module keeps each file's own SPDX identifier. Some of its files
+    # are GPL-3.0-only, so the page carries that licence next to the MIT one.
+    three=(ROOT/'three-LICENSE.txt').read_text(encoding='utf-8')
+    gpl=(ROOT.parent/'LICENSE').read_text(encoding='utf-8')
+    page = page.replace('<!-- Web client code','<!-- 综合体育馆模块 · three.js MIT；模块内部分文件为 GPL-3.0-only\n'+three+'\n'+gpl+'-->\n<!-- Web client code')
     page = replace_once(page,'/*LETTER*/',read('letter.css')+read('folio.css'))
     # One copy of each cover image per build, also for the offline file.
     def cover(match):
         data=(ROOT/'src'/(match[1]+'.webp')).read_bytes()
         return "data:image/webp;base64,"+base64.b64encode(data).decode("ascii")
     page = re.sub(r'@@([a-z0-9-]+)@@',cover,page)
-    page = add_controls(page)
+    # Insert the script last: the gym client carries its own markup, including
+    # tags such as </header> that add_controls replaces in the page template.
+    page = add_controls(page).replace("/*JS*/",script)
     if mode=="offline":
         page=re.sub(r'<a id="download"[^>]*>[^<]*</a>',"",page)
     if mode=='github':

@@ -57,8 +57,8 @@ def seat_bank(c, length, sectors, count, z, rise, pitch, label, folding=False):
         c.rail((-length/2, -1.416), (length/2, -1.416), z)
         for i in range(sectors):
             u = (i+.5)*bay-length/2
-            c.sign("chalk", "华南农业大学   •   SCAU" if i%2 == 0 else "修德 · 博学 · 求实 · 创新",
-                   u, -1.59, z-.38, bay*.82, .439)
+            # Photos show an LED ribbon here, not a fixed motto. Keep the venue name only.
+            c.sign("chalk", "华南农业大学   •   SCAU", u, -1.59, z-.38, bay*.82, .439)
             if label=="N" and i==2:
                 # Passage centre x = -3.50 in bowl coordinates.
                 c.box("black", u+2.16, -.92, (z-.83)/2, bay-4.32, .47, z-.83)

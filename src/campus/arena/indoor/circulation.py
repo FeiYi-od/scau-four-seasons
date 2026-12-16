@@ -8,7 +8,8 @@ from math import atan2, ceil, cos, pi, sin
 from kit import Parts
 
 GROUND, LOW = .08, -4.81
-# The terrain of the east wing is 2.09 m higher than the main hall.
+# The terrain of the east wing is 2.09 m higher than the main hall. This comes
+# from the R74 terrain; the published section shows the two floors nearly level.
 EAST = 2.09
 B, ONE, TWO, MID, FOUR = (-4.87+EAST, .08+EAST, 6.13+EAST, 11.47, 14.92+EAST)
 LOBBY_X, LOBBY_Y = 146.5, -519.88

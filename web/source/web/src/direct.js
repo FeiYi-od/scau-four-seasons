@@ -6,7 +6,8 @@ const wushanNet = (() => {
   const status = document.querySelector('#prepare');
   const meter = document.querySelector('#received');
   const retry = document.querySelector('#retry');
-  const required = Object.keys(files).filter(k => k !== 'tune' && k !== 'yellow' && !k.startsWith('thumb.'));
+  // The gym packs are read on first entry, not during the first paint.
+  const required = Object.keys(files).filter(k => k !== 'tune' && k !== 'yellow' && k !== 'arenaIndoor' && k !== 'arenaShell' && !k.startsWith('thumb.'));
   const size = required.reduce((sum,k) => sum + files[k].size, 0);
   let completed = 0, cache, preferred = 0;
   let failure = null, failureDiagnostics = '';
@@ -155,7 +156,8 @@ const wushanNet = (() => {
       }
       return data;
     }
-    const bundled = id === 'districts' || id === 'pavement' || id === 'fleet' || id === 'grade' || id === 'detail744' || id === 'grip' || id === 'yellow';
+    // The gym packs exist only in this build, never on the pinned CDN.
+    const bundled = id === 'districts' || id === 'pavement' || id === 'fleet' || id === 'grade' || id === 'detail744' || id === 'grip' || id === 'yellow' || id === 'arenaIndoor' || id === 'arenaShell';
     const order = bundled ? [2] : id === 'tune' ? [0] : [preferred, 1 - preferred];
     if (info.pack && !bundled) {
       if(directManifest.localFirst) order.unshift(2);

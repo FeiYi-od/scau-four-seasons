@@ -14,11 +14,11 @@ export function isClear(id,x,y,layout) {
   }
   if(id==='hoops')return ![-32.9,-.77,.77,32.9].some(t=>inside(0,t,1.16,2.61))
   if(id==='pool'||id==='short'){
-    const w=id==='pool'?50:25, d=id==='pool'?25:10
+    const w=id==='pool'?50:25, d=id==='pool'?25:12.5
     if(inside(0,0,w+1.91,d+.19))return false
     return !inside((x<0?-1:1)*(w/2-4),y<0?-d/2:d/2,.78,1.16)
   }
-  if(id==='bird')return !Array.from({length:8},(_,i)=>inside(0,(i-3.5)*8.11,.1,6.9)).some(Boolean)
+  if(id==='bird')return !Array.from({length:7},(_,i)=>inside(0,(i-3)*8.11,.1,6.9)).some(Boolean)
   if(id==='net'||id==='upper')return !inside(0,0,.06,36.1)&&!inside(x<0?-10.86:10.86,0,12.84,.1)
   if(id==='table')return !inside(0,y<0?-4.59:4.59,12.38,.1)&&
     ![-9.19,0,9.19].some(t=>inside(x<0?-3.42:3.42,t,1.88,2.78))
@@ -140,8 +140,11 @@ export class WalkMap {
   }
   // Sample the actual collision surface. A long frame and a guided walk
   // follow exactly the same checks, including the seams of every flight.
+  // The step is finer than the 0.22 m edge margin: a coarser one can step
+  // over the thin wedge an L-shaped deck leaves at an inner corner, and the
+  // walker then stops on a path the planner called clear.
   trace(p,to){
-    const n=Math.max(1,Math.ceil(Math.hypot(to[0]-p[0],to[1]-p[1])/.153))
+    const n=Math.max(1,Math.ceil(Math.hypot(to[0]-p[0],to[1]-p[1])/.04))
     let z=p[2],s
     for(let i=1;i<=n;i++){
       s=this.at(p[0]+(to[0]-p[0])*i/n,p[1]+(to[1]-p[1])*i/n,z)
@@ -150,9 +153,19 @@ export class WalkMap {
     }
     return s
   }
+  // A straight walk is offered only when a 0.1 m tube around it is clear. The
+  // centre line alone can graze the corner of a wall, a deck or a court, and
+  // one step then lands on the wrong side of that corner with no way forward.
+  // The tube stops short of both ends, which are valid points themselves.
   canSee(p,to){
     const s=this.trace(p,to)
-    return s&&Math.abs(s.p[2]-to[2])<.065
+    if(!s||Math.abs(s.p[2]-to[2])>=.065)return false
+    const dx=to[0]-p[0],dy=to[1]-p[1],len=Math.hypot(dx,dy)
+    if(len<.3)return true
+    const ux=dx/len,uy=dy/len,ox=-uy*.1,oy=ux*.1
+    const ax=p[0]+ux*.12,ay=p[1]+uy*.12,bx=to[0]-ux*.12,by=to[1]-uy*.12
+    return !!this.trace([ax+ox,ay+oy,p[2]],[bx+ox,by+oy,to[2]])&&
+      !!this.trace([ax-ox,ay-oy,p[2]],[bx-ox,by-oy,to[2]])
   }
   step(p,dx,dy,slide=true){
     const target=[p[0]+dx,p[1]+dy]

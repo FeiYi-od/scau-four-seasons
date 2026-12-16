@@ -32,3 +32,6 @@ __pycache__/
 /web/finish-*.log
 /web/*-*.png
 /web/gpu-tests/regression-*/
+
+# Gym client bundler dependencies (see tools/arena/bundle.mjs)
+/tools/arena/node_modules/

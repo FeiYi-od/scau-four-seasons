@@ -36,8 +36,8 @@ import zipfile
 from pathlib import Path
 
 MODES = ('github', 'static', 'portable', 'offline')
-PACK_COUNT = 64
-INLINE_PACKS = {'grade', 'pavement', 'districts', 'detail744', 'grip', 'yellow', 'fleet'}
+PACK_COUNT = 66
+INLINE_PACKS = {'grade', 'pavement', 'districts', 'detail744', 'grip', 'yellow', 'fleet', 'arenaIndoor', 'arenaShell'}
 ICONS = ('favicon.ico', 'favicon-32.png', 'favicon.svg', 'apple-touch-icon.png',
          'site.webmanifest', 'wushan-192.png', 'wushan-512.png')
 SOURCE_RE = re.compile(
@@ -54,6 +54,7 @@ ZIP_REQUIRED = (
     'qa/browser.py', 'qa/check_build.py', 'qa/test_districts_check.py',
     'qa/test_check_build.py', 'LICENSE-MIT', 'source/LICENSE-MIT',
     'source/web/build_online.py',
+    'source/web/arena-client.js', 'source/web/src/arena/app.js',
     'source/web/src/gl.js', 'source/web/tools/check_ground.cjs',
     'source/web/src/share.js', 'source/web/tools/share_check.cjs',
     'source/web/tools/share_landing_probe.cjs', 'source/web/src/failure.js',

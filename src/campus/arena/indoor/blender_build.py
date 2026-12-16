@@ -12,7 +12,7 @@ import numpy as np
 from mathutils import Vector, Matrix, Euler
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE), str(HERE.parent/"src/campus/arena")]
+sys.path[:0] = [str(HERE), str(HERE.parent)]
 import gym
 from model import build, summary
 from circulation import EAST

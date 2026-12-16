@@ -9,8 +9,10 @@ import {race} from './race.js'
 import {activity,program} from './activities.js'
 import {icon} from './icons.js'
 
-const $=id=>document.getElementById(id)
-const panel=$('sheet')
+// The campus page owns the document. Everything here lives in its own shadow
+// tree and only listens while the gym is the active view.
+let root=null,panel,active=false,hooks={}
+const $=id=>root.getElementById(id)
 const gameNames={basketball:'篮球',volleyball:'排球',badminton:'羽毛球',tennis:'网球','table-tennis':'乒乓球',
   swim50:'50 米自由泳',swim25:'25 米自由泳',bowling:'保龄球',soccer:'巨球足球',sword:'水上剑术'}
 const {extra,about,createApp,clearKeys}=runtime
@@ -23,15 +25,12 @@ const order=Object.keys(gameNames).filter(s=>swimming(s)||program[s]||SPORTS[s])
 const tourNames=['全景','场边','步行']
 const layouts={basketball:'篮球比赛',volleyball:'排球比赛',teaching:'排球教学'}
 
-async function decode(id){
-  const binary=atob($(id).textContent.trim())
-  const data=new Uint8Array(binary.length)
-  for(let i=0;i<binary.length;i++)data[i]=binary.charCodeAt(i)
-  const stream=new Blob([data]).stream().pipeThrough(new DecompressionStream('gzip'))
-  return new Response(stream).text()
+async function gunzip(bytes){
+  const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+  return new Response(stream).arrayBuffer()
 }
 
-let app, visit, model, rideFrame, roomKeys
+let app, visit, model, roomKeys
 let mode='loading',sport='basketball',muted=false,opponent=2,local=1
 let prefs={},records={},savedFocus
 const edition=()=>model.edition==='hd'?'HD':'WEB'
@@ -77,7 +76,7 @@ function closePanel(){
 }
 function sheet(title,small,content,wide=false){
   clearInput()
-  if(!panel.open)savedFocus=document.activeElement
+  if(!panel.open)savedFocus=root.activeElement
   panel.className='ws '+(wide?'wide':'')
   panel.innerHTML=`<div class="sheet-head"><div><div class="eyebrow">${small}</div><h2 id="sheetTitle">${title}</h2></div>${tool('close','关闭','close')}</div>${content}`
   if(!panel.open)panel.showModal()
@@ -89,12 +88,6 @@ function back(){
     app.session?.setPaused(!app.session.paused)
   }else closePanel()
 }
-panel.addEventListener('cancel',ev=>{ev.preventDefault();back()})
-panel.addEventListener('click',ev=>{
-  if(ev.target!==panel)return
-  const r=panel.getBoundingClientRect()
-  if(ev.clientX<r.x||ev.clientX>r.right||ev.clientY<r.y||ev.clientY>r.bottom)back()
-})
 let currentAction='',nearGame='',locationId=''
 function scheduleGuide(id,s=''){
   const r=model.rooms[id]
@@ -148,7 +141,7 @@ function refreshLocation(force=false){
   $('locName').textContent=visit.area.name
   $('locLevel').textContent=visit.area.level
   $('locNote').textContent=({
-    table:'活动球台 · 模拟布场',main:layouts[visit.layout],pool:'50 m · 10 道',short:'25 m · 模拟四道',
+    table:'活动球台 · 模拟布场',main:layouts[visit.layout],pool:'50 m · 10 道',short:'25 m · 6 道',
     lobby:atDesk?'趣味挑战 · 虚拟活动':'前往竞赛馆 · 训练区 · 泳馆',
     skate:'室外滑板池',gym:game==='climb'?'攀岩区 · 模拟布场':'单车区 · 模拟布场',
     class:'模拟教学 · '+displayNames[visit.layout],cafe:'休息区',upper:'上层 · 两片场地',net:'下层 · 两片场地',
@@ -163,7 +156,7 @@ function refreshLocation(force=false){
     label='开始'+gameNames[game]
   }else if(visit.atExit&&!visit.target&&Math.cos(visit.yaw)>.22){
     currentAction='outside'
-    label='出馆骑行'
+    label='返回校园'
     ic='bike'
   }else{
     currentAction='rooms'
@@ -244,7 +237,7 @@ function home(reset=false){
   $('visit').hidden=false
   visit.enter(reset)
   updateHome()
-  document.activeElement?.blur?.()
+  root.activeElement?.blur?.()
   loadStatus('')
 }
 function rooms(){
@@ -260,7 +253,7 @@ function rooms(){
     <div class="central">主馆<span>比赛 · 训练</span></div><div class="east">东馆<span>训练</span></div>
     <small>北 ↑</small></div><div class="entry-grid">${entries.join('')}
     <button class="entry" data-action="route:door"><span class="pict">${icon('bike',24)}</span>
-      <span class="entry-name">北门出口<small>1F　出馆骑行</small></span>${icon('walk',19)}</button></div>
+      <span class="entry-name">北门出口<small>1F　返回校园</small></span>${icon('walk',19)}</button></div>
     <p class="fine">选好目的地后，沿金色箭头步行，或按住${isTouch()?'跟随按钮':'空格'}跟随。路线根据公开图纸估建，仅供游戏使用。</p>`,true)
 }
 function gameEntry(s){
@@ -315,7 +308,7 @@ function config(s){
     ${best}
     <div class="form-end">${btn('games','切换项目','','secondary')}${btn('start','开始比赛','play','main-act control')}</div>`)
 }
-panel.addEventListener('change',ev=>{
+function settingChange(ev){
   const slug=ev.target.dataset.setting
   if(!slug)return
   const idx=Number(ev.target.value)
@@ -324,7 +317,7 @@ panel.addEventListener('change',ev=>{
   else prefs[sport][slug]=SPORTS[sport].options.find(o=>o.key===slug).values[idx]
   config(sport)
   panel.querySelector('[data-setting="'+slug+'"]')?.focus()
-})
+}
 function info(){
   sheet('建模依据与操作','华南农业大学　 /　综合体育馆',`
     <section class="copy"><h3>${visit.area.name}</h3><p>${visit.r?.note||'通道、门洞和楼梯结合公开图纸估建。请勿用游戏路线作现场导航。'}</p>
@@ -437,7 +430,7 @@ async function start(){
     window.__session=app.session
     mode='match'
     loadStatus('')
-    document.activeElement?.blur?.()
+    root.activeElement?.blur?.()
   }catch(error){
     console.error(error)
     disposeGame()
@@ -446,59 +439,25 @@ async function start(){
   }
 }
 
-async function ride(){
+// The campus page parks its own engine while the gym is open. Leaving is a
+// hand-back, not a page change: the rider continues from the same spot.
+function leave(){
   if(mode!=='visit')return
   closePanel()
-  mode='ride'
   clearInput()
   app.engine.stop()
-  $('visit').hidden=true
-  $('ride').hidden=false
-  if(!rideFrame){
-    loadStatus('正在展开五山校园')
-    try{
-      const text=await decode('campus')
-      rideFrame=document.createElement('iframe')
-      rideFrame.title='五山校园骑行'
-      rideFrame.allow='fullscreen'
-      rideFrame.srcdoc=text
-      rideFrame.onload=()=>{
-        if(mode==='ride'){
-          rideFrame.contentDocument?.getElementById('go')?.click()
-          loadStatus('')
-          rideFrame.focus()
-        }
-      }
-      $('ride').prepend(rideFrame)
-    }catch(e){
-      console.error(e)
-      loadStatus('校园加载失败，请重新打开本地文件')
-    }
-  }else{
-    rideFrame.contentWindow.postMessage('ws:ride','*')
-    rideFrame.focus()
-    loadStatus('')
-  }
+  active=false
+  hooks.leave?.()
 }
-function enterGym(){
-  if(mode!=='ride')return
-  $('ride').hidden=true
+function enter(){
+  active=true
   clearInput()
-  window.focus()
   home(true)
   app.engine.start()
   app.engine.resize()
   scheduleGuide('main')
   loadStatus('')
 }
-window.addEventListener('message',ev=>{
-  if(!rideFrame||ev.source!==rideFrame.contentWindow||mode!=='ride')return
-  if(ev.data==='ws:inside')enterGym()
-  if(ev.data==='ws:ready'){
-    loadStatus('')
-    rideFrame.focus()
-  }
-})
 
 function click(action){
   const [op,val]=action.split(':')
@@ -519,20 +478,14 @@ function click(action){
     case 'start':case 'restart':start();break
     case 'pause':case 'resume':app.session?.setPaused(!app.session.paused);break
     case 'exit':exitGame();break
-    case 'ride':if(visit.atExit)ride();else scheduleGuide('door');break
-    case 'outside':if(visit.atExit)ride();break
+    case 'ride':if(visit.atExit)leave();else scheduleGuide('door');break
+    case 'outside':if(visit.atExit)leave();break
     case 'sound':muted=!muted;app.audio.setMuted(muted);updateHome();break
     case 'full':(document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.())?.catch(()=>message('当前窗口不支持全屏'));break
   }
 }
-document.addEventListener('click',e=>{
-  const b=e.target.closest('[data-action]')
-  if(!b)return
-  sound()
-  click(b.dataset.action)
-})
 window.addEventListener('keydown',e=>{
-  if(e.repeat||e.altKey||e.metaKey||e.ctrlKey)return
+  if(!active||e.repeat||e.altKey||e.metaKey||e.ctrlKey)return
   if(panel.open){
     if(e.code==='Escape'){
       e.preventDefault()
@@ -545,34 +498,56 @@ window.addEventListener('keydown',e=>{
   if(e.code==='KeyM')rooms()
   if(e.code==='KeyE'){
     if(visit.target&&visit.target.sport&&canPlay(visit.target.sport))return config(visit.target.sport)
-    if(visit.atExit&&!visit.target&&Math.cos(visit.yaw)>.22)return ride()
+    if(visit.atExit&&!visit.target&&Math.cos(visit.yaw)>.22){
+      // The campus listens for the same key to enter. Do not hand it on.
+      e.preventDefault()
+      e.stopImmediatePropagation()
+      return leave()
+    }
     if(!visit.target||visit.game||(virtual.length&&visit.atDesk))click(currentAction)
   }
   if(e.code==='Escape'){if(visit.mode!==2)visit.view(2);else visit.cancelRoute();updateHome()}
 },{capture:true})
 window.addEventListener('blur',()=>{
+  if(!active)return
   clearInput()
   if(mode==='match'&&!app.session?.paused&&!app.session?.ended&&app.session?.state.phase!=='over')app.session?.setPaused(true)
 })
 
-async function init(){
-  model=JSON.parse(await decode('indoor'))
+// Build the gym once, on first entry. Data arrives as gzip buffers from the
+// campus loader; nothing is read from the page.
+export async function boot(shadow,data,bridge){
+  root=shadow
+  hooks=bridge||{}
+  panel=$('sheet')
+  panel.addEventListener('change',settingChange)
+  panel.addEventListener('cancel',ev=>{ev.preventDefault();back()})
+  panel.addEventListener('click',ev=>{
+    if(ev.target!==panel)return
+    const r=panel.getBoundingClientRect()
+    if(ev.clientX<r.x||ev.clientX>r.right||ev.clientY<r.y||ev.clientY>r.bottom)back()
+  })
+  root.addEventListener('click',e=>{
+    const b=e.target.closest('[data-action]')
+    if(!b)return
+    sound()
+    click(b.dataset.action)
+  })
+  $('notices').innerHTML=data.notices||''
+  model=JSON.parse(new TextDecoder().decode(await gunzip(data.indoor)))
   roomKeys=Object.keys(model.rooms)
-  await loadPlaza()
+  loadPlaza(await gunzip(data.shell))
   if(Object.keys(SPORTS).sort().join(',')!==order.filter(s=>!swimming(s)&&!program[s]).sort().join(','))throw Error('运动清单和原项目不一致')
   const indoor=populate&&((scene,parent)=>populate(scene,parent,model,visit,app,sport))
-  app=createApp($('stage'),$('hud'),pause,controls,message,indoor)
+  app=createApp($('stage'),$('hud'),pause,controls,message,indoor,()=>active)
   const engine=app.engine
-  visit=new Visit(model,engine,app.input,()=>mode==='visit'&&!panel.open)
+  visit=new Visit(model,engine,app.input,()=>active&&mode==='visit'&&!panel.open)
   visit.onWalk=updateHome
   visit.onLocation=()=>refreshLocation(true)
   visit.onStep=stepHud
   visit.onArrive=arrived
-  window.__wushan={app,visit,model,get mode(){return mode}}
+  window.__wushan={app,visit,model,get mode(){return mode},get active(){return active}}
   mode='visit'
-  await ride()
+  loadStatus('')
+  return {enter,leave}
 }
-init().catch(e=>{
-  console.error(e)
-  loadStatus('请使用支持 WebGL 2 和硬件加速的新版 Edge 或 Chrome 打开此文件')
-})

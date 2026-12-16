@@ -62,9 +62,10 @@ def practice(c):
 
 def shuttles(c):
     gym_room(c, 17.19, 67.9, 9.52, "羽 毛 球 训 练", "mint")
-    for i in range(8):
+    # The fourth-floor plan draws seven courts. The spacing follows the bays.
+    for i in range(7):
         c.layer("shuttle."+str(i))
-        with c.at(0, (i-3.5)*8.11, 0):
+        with c.at(0, (i-3)*8.11, 0):
             badminton(c)
 
 
@@ -177,7 +178,7 @@ def lobby(c):
             c.box(colour, 0, -2.699, 2.01, 4.71, .152, 3.808)
             c.box(colour, 1.15*s, 3.483, 4.688, 2.46, 1.691, .273)
             c.box(colour, 1.15*s, 4.227, 5.315, 2.46, .149, 1.147)
-            c.sign("chalk", "看台 · 暂未开放", 1.15*s, 4.331, 5.375, 2.18, .316, pi)
+            c.sign("chalk", "看台   ·   二层平台", 1.15*s, 4.331, 5.375, 2.18, .316, pi)
             c.rail((-2.29,2.91),(2.29,2.91),0)
             c.box(colour, 4.89*s, 3.486, 4.688, 5.061, 1.696, .273)
             for y in (2.684, 4.22):

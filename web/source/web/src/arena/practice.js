@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Standalone practice mode uses only Three.js and generated geometry.
+// Default practice mode uses only Three.js and generated geometry.
 import * as T from 'three'
 import {drills} from './drills.js'
 
@@ -69,6 +69,8 @@ class PracticeEngine {
   }
   resize(){
     const {clientWidth:w,clientHeight:h}=this.renderer.domElement.parentElement
+    // The gym is hidden while the campus is on screen.
+    if(!w||!h)return
     this.renderer.setSize(w,h,false)
     this.camera.aspect=w/Math.max(1,h)
     this.camera.updateProjectionMatrix()
@@ -111,12 +113,12 @@ class Chimes {
   }
 }
 
-export function createApp(stage){
+export function createApp(stage,hud,pause,controls,message,indoor,isActive=()=>true){
   const keys=new Set()
   window.addEventListener('keydown',event=>{
-    if(!event.altKey&&!event.ctrlKey&&!event.metaKey)keys.add(event.code)
+    if(isActive()&&!event.altKey&&!event.ctrlKey&&!event.metaKey)keys.add(event.code)
   })
-  window.addEventListener('keyup',event=>keys.delete(event.code))
+  window.addEventListener('keyup',event=>{if(isActive())keys.delete(event.code)})
   return {engine:new PracticeEngine(stage),input:{keys},audio:new Chimes()}
 }
 export const clearKeys=input=>input.keys.clear()

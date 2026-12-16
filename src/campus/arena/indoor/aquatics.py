@@ -26,15 +26,18 @@ def swim_parts(lib, web):
         p.box("inox", 0, -.372, -.174-.267*j, .636, .148, .042)
 
 
-def basin(c, length, lanes):
-    w, d = length, 2.5*lanes
+def basin(c, length, lanes, pool_width=None, deck=None):
+    # pool_width overrides the 2.5 m lane pitch; deck is the side deck width.
+    w, d = length, pool_width or 2.5*lanes
+    lane = d/lanes
     x, y = w/2, d/2
     depth = 2.06 if w == 50 else 1.55
     c.box("pooltile", 0, 0, -depth-.069, w, d, .138)
     for s in (-1, 1):
         c.box("tile", s*(x+.087), 0, -depth/2, .175, d, depth)
         c.box("tile", 0, s*(y+.087), -depth/2, w, .175, depth)
-        apron, side = (3.22, 3.336) if length==50 else (2.65, 2.64)
+        apron = 3.22 if length == 50 else 2.65
+        side = deck or (3.336 if length == 50 else 2.64)
         c.box("deck", s*(x+apron/2), 0, -.12, apron, d, .24)
         c.box("deck", 0, s*(y+side/2), -.12, w+2*apron, side, .24)
         for offset, mat, width in ((.054, "lapis", .057), (.298, "stone", .23),
@@ -47,7 +50,7 @@ def basin(c, length, lanes):
         for pos in (-x+4, x-4):
             c.use("ladder", pos, s*y, 0, 0 if s == 1 else pi)
         for i in range(lanes):
-            b = -y+1.25+i*2.5
+            b = -y+lane/2+i*lane
             c.use("block", s*(x+.389), b, .226, 0 if s<0 else pi)
             c.box("lapis", s*(x+.39), b-.24, .473, .312, .018, .41)
             c.sign("chalk", str(i+1), s*(x+.39), b-.254, .463, .263, .342)
@@ -63,9 +66,9 @@ def basin(c, length, lanes):
             c.face(("lapis", "honey", "chalk")[j%3], (a, b-.196, 2.15),
                    (a, b+.196, 2.15), (a, b, 1.775))
     for i in range(lanes):
-        c.box("lapis", 0, -y+1.25+i*2.5, -depth+.014, w-4, .236, .026)
+        c.box("lapis", 0, -y+lane/2+i*lane, -depth+.014, w-4, .236, .026)
     for i in range(lanes+1):
-        b = -y+2.5*i
+        b = -y+lane*i
         mat = "teal" if i in (0, lanes) else "gold" if abs(i-lanes/2)<2 else "lapis"
         for a in range(-int(w/2), int(w/2)+(w%2)):
             u = a-w%2*.5
@@ -148,7 +151,9 @@ def swimming(c):
 
 
 def small_pool(c):
-    basin(c, 25, 4)
+    # The basement plan draws six lanes in a pool about half as wide as the
+    # 50 m pool. 25 x 12.5 m with six lanes is the usual training size.
+    basin(c, 25, 6, pool_width=12.5, deck=1.29)
     c.box("porcelain", 0, 0, 8.67, 30.55, 15.31, .19)
     for s in (-1, 1):
         with c.at(y=s*7.64, yaw=0 if s>0 else pi):

@@ -19,6 +19,7 @@
 | 响铃与复位 | B 响铃，R 回到起点或起身复位 |
 | 季节与日照 | 右侧换季，点时钟输入 07:30 至 23:00 或拖动太阳 |
 | 分享此刻 | 骑行时点里程旁的分享按钮。离线版隐藏此按钮 |
+| 进综合体育馆 | 骑到体育馆北门前按 E 入馆。M 选目的地，按住空格跟随，到场按 E 开始运动，Esc 暂停；走回北门按 E 出馆 |
 | 隐藏界面 | H 或轻点画面 |
 
 ## 目录
@@ -26,6 +27,7 @@
 - [`source/web/src/`](source/web/src/) 包含客户端脚本、页面模板、图标与影集。起点配置在上一级的 [`customize.json`](source/web/customize.json)。
 - [`source/web/assets/`](source/web/assets/) 包含固定版本的基础素材。地形、路面和分区另有预先生成的 `.gz` 网格，由同级的 `pack_*.py` 导出。
 - [`pack.py`](pack.py) 调用 [`build_online.py`](source/web/build_online.py) 构建四种页面。网页复测和模型导出见[复建手册](复建.md)。
+- [`source/web/src/arena/`](source/web/src/arena/) 是综合体育馆的客户端源码，与 three.js 一起打包成 [`source/web/arena-client.js`](source/web/arena-client.js)。内景和外景数据是同级的 `arena-indoor.gz` 和 `arena-shell.bin.gz`，由 [`pack_arena.py`](source/web/pack_arena.py) 从[建模脚本](../src/campus/arena/indoor/README.md)生成。
 
 ## 构建
 
@@ -111,7 +113,7 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 
 ## 复测
 
-`pack.py` 只负责构建，并校验清单里 64 份数据包、影片和影集文件的路径与 SHA-256，不运行浏览器或几何复测。`source/web/dist/static` 等目录要先由 `python3 web/pack.py` 生成。按改动范围选择下表中的检查。完整参数和数据核对步骤见 [复建.md](复建.md)，桥与上下车见 [test47/qa/README.md](test47/qa/README.md)，GPU 测试见 [gpu-tests/回归脚本.md](gpu-tests/回归脚本.md)。
+`pack.py` 只负责构建，并校验清单里 66 份数据包、影片和影集文件的路径与 SHA-256，不运行浏览器或几何复测。`source/web/dist/static` 等目录要先由 `python3 web/pack.py` 生成。按改动范围选择下表中的检查。完整参数和数据核对步骤见 [复建.md](复建.md)，桥与上下车见 [test47/qa/README.md](test47/qa/README.md)，GPU 测试见 [gpu-tests/回归脚本.md](gpu-tests/回归脚本.md)。
 
 | 范围 | 入口 | 需要 |
 | --- | --- | --- |
@@ -125,6 +127,7 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 | 封面、深链接、触屏、碰撞、上下车 | 在仓库根目录运行 `python3 web/cover_qa.py`、`python3 web/routes_qa.py`、`python3 web/screen_qa.py`（加 `offline` 参数测离线资源）、`python3 web/collision_qa.py checks`、`python3 web/test47/qa/boarding.py` | Python Playwright、WebGL 2 Chromium，并设置 `TEST_BROWSER` |
 | 日照、灯光、动作、彩蛋车 | 在仓库根目录运行 `python3 web/solar-tests/check_daylight.py --map`、`python3 web/gpu-tests/regression.py`、`python3 web/gpu-tests/motion-regression.py`；`cd web && python3 testfleet.py landscape`、`python3 secret_qa.py mini` | 同上；后两条按 `复建.md` 准备 |
 | 界面与移动端 | 在仓库根目录运行 `python3 web/ui_qa.py static library`、`python3 web/ui_qa.py landscape`、`python3 web/ui_qa.py mini`、`python3 web/ui_qa.py mobile` | 同上 |
+| 综合体育馆入馆路线 | 构建后运行 `node tools/arena/walk-check.mjs` 和 `node tools/arena/test-arena.mjs` | Node Playwright、Chromium，见 [tools/arena](../tools/arena/USAGE.md) |
 
 提交前可在仓库根目录运行 `python3 web/qa/check_build.py` 检查构建产物。Python 浏览器脚本需要 Python Playwright 与支持 WebGL 2 的 Chromium。入口页的测试优先使用 `TEST_BROWSER`，其次使用 Playwright 安装的 Chromium，最后查找系统浏览器。`QA_OUT` 可指定截图与日志目录。
 
@@ -146,6 +149,8 @@ node web/qa/failure/failure_ui.cjs
 本目录的网页客户端、构建与复测脚本采用 [MIT](LICENSE-MIT)，生成的 HTML 内嵌版权声明。仓库内的建模脚本请按[各自许可](../README.md#使用与商用)使用。模型、配乐、标识与第三方素材另行署名。
 
 中文标题使用 Iansui 字体（[SIL Open Font License 1.1](source/web/OFL-Iansui.txt)）。配乐《过湖的风》为本地合成器乐。项目由社区独立重建，校名题字权利归原权利人。
+
+综合体育馆模块使用 [three.js](https://threejs.org/)（MIT，许可文本见 [`source/web/three-LICENSE.txt`](source/web/three-LICENSE.txt)）。模块内各文件沿用原有的 SPDX 标识，其中部分文件为 GPL-3.0-only，生成的 HTML 内嵌相应的许可文本。
 
 - 地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。补充建筑数据来自 Shi 等的 East Asian Buildings（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）和 [Overture Maps](https://overturemaps.org/)。网页对数据做了局部坐标转换与简化。
 - 地形参考 Copernicus DEM 和校道资料，结合 [GEDTM30 v1.1](https://zenodo.org/records/15689805)（Yufeng Ho、Tom Hengl，OpenGeoHub，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）重采样并修正。高差是模型估计，2 米网格不表示测绘精度，不能用于现场导航。

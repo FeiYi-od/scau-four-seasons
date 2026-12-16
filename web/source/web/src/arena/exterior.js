@@ -3,13 +3,10 @@ import * as T from 'three'
 import {makeSky} from '@engine'
 
 let buffer
-export async function loadPlaza() {
-  if(buffer)return
-  const raw=atob(document.getElementById('shell').textContent.trim())
-  const bytes=new Uint8Array(raw.length)
-  for(let i=0;i<bytes.length;i++)bytes[i]=raw.charCodeAt(i)
-  buffer=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
-  if(new DataView(buffer).getUint32(0)!==0x57534831)throw Error('找不到高清场馆外壳')
+// The caller hands over the decompressed WSH1 bytes from the campus loader.
+export function loadPlaza(bytes) {
+  if(new DataView(bytes).getUint32(0)!==0x57534831)throw Error('找不到场馆外壳')
+  buffer=bytes
 }
 
 // Preserve planting positions. Use three levels of procedural canopy at the gym scale.
