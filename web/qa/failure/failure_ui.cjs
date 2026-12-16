@@ -296,6 +296,74 @@ async function runAxe(page) {
     await s.ctx.close();
   });
 
+  test('external blocked, healthy local packs: falls back to same-origin without failing (real CSP)', async () => {
+    const s = await newPage(browser);
+    await s.page.route('https://raw.githubusercontent.com/**', r => r.abort('failed'));
+    await s.page.route('https://cdn.jsdelivr.net/**', r => r.abort('failed'));
+    await s.page.goto(BASE, {waitUntil: 'domcontentloaded', timeout: 30000});
+    await s.page.waitForTimeout(700);
+    await s.page.locator('#go').click();
+    const localPack = await s.page.waitForRequest(u => /\/data\/[0-9a-f]{24}\.bin$/.test(u.url()), {timeout: 20000});
+    check(localPack.url().startsWith(BASE), 'same-origin pack requested: ' + localPack.url());
+    await s.page.waitForFunction(() => {
+      const g = id => document.getElementById(id);
+      return g('landing').hidden || g('landing').classList.contains('failed') ||
+        Number(g('received').value) > 0 || /正在绘制|正在加载校园模型/.test(g('prepare').textContent);
+    }, null, {timeout: 15000});
+    await s.page.waitForTimeout(800);
+    const st = await s.page.evaluate(() => {
+      const g = id => document.getElementById(id);
+      return {failed: g('landing').classList.contains('failed'), cls: g('landing').className,
+        landingHidden: g('landing').hidden, retryHidden: g('retry').hidden,
+        prepare: g('prepare').textContent, received: Number(g('received').value)};
+    });
+    eq(st.failed, false, 'healthy local packs must not fail (prepare=' + st.prepare + ')');
+    eq(st.retryHidden, true, 'retry hidden while loading');
+    const localPacks = s.requests.filter(u => /\/data\/[0-9a-f]{24}\.bin$/.test(u)).length;
+    check(localPacks >= 1, 'same-origin packs fetched (' + localPacks + ')');
+    check(st.landingHidden || st.received > 0 || /载入五山校园|正在绘制|正在加载校园模型/.test(st.prepare),
+      'local packs consumed (prepare=' + st.prepare + ', received=' + st.received + ')');
+    eq(s.errors.length, 0, 'page errors');
+    eq(s.csp.length, 0, 'CSP violations');
+    await s.ctx.close();
+  });
+
+  test('external blocked + corrupt local pack: integrity failure keeps asset/attempts (real CSP)', async () => {
+    const s = await newPage(browser);
+    await s.page.addInitScript(sentinelInit);
+    await s.page.route('https://raw.githubusercontent.com/**', r => r.abort('failed'));
+    await s.page.route('https://cdn.jsdelivr.net/**', r => r.abort('failed'));
+    await s.page.route('**/data/*.bin', r => r.fulfill({status: 200, contentType: 'application/octet-stream', body: 'xxxxx'}));
+    await s.page.goto(BASE, {waitUntil: 'domcontentloaded', timeout: 30000});
+    await s.page.waitForTimeout(700);
+    await s.page.locator('#go').click();
+    await waitFailed(s.page);
+    const st = await collect(s.page);
+    eq(st.failure, 'integrity', 'integrity code');
+    eq(st.stage, 'load', 'integrity stage');
+    eq(st.prepare, '校园资源没有通过完整性校验，请重新载入。', 'integrity message');
+    has(st.advice, '离线版', 'integrity advice');
+    eq(st.downloadVisible, true, 'offline link visible on integrity failure');
+    eq(st.downloadParent, 'failureActions', 'offline link in action row');
+    eq(st.activeInsideRetry, true, 'focus on retry');
+    has(decodeURIComponent(st.feedbackHref), '[问题] 校园资源校验失败', 'integrity feedback title');
+    await s.page.screenshot({path: path.join(OUT, 'fail-integrity-desktop.png')});
+    await s.page.locator('#copyDiagnostics').click();
+    await s.page.waitForTimeout(300);
+    const diag = await s.page.evaluate(() => window.__copied[0]);
+    for (const needle of ['故障: load/integrity', '资源: land（web/assets/campus.gz）', '尝试: raw=', 'jsdelivr=', 'same-origin=']) {
+      has(diag, needle, 'integrity diagnostics');
+    }
+    const localAttempt = diag.split('\n').find(l => l.startsWith('尝试:')) || '';
+    check(/same-origin=(size mismatch|SHA-256 mismatch)/.test(localAttempt),
+      'local attempt keeps its integrity reason: ' + localAttempt);
+    check(/原始错误: .+/.test(diag), 'diagnostics keeps a raw error line');
+    for (const bad of ['SECRET_LS_SENTINEL', 'SECRET_COOKIE_SENTINEL']) lacks(diag, bad, 'integrity diagnostics privacy');
+    eq(s.csp.length, 0, 'CSP violations');
+    eq(s.errors.length, 0, 'page errors');
+    await s.ctx.close();
+  });
+
   test('no WebGL 2: friendly message, offline hidden, title+diagnostics, no pack fetch (real CSP)', async () => {
     const s = await newPage(browser);
     await s.page.addInitScript(() => {

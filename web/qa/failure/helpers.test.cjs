@@ -130,8 +130,47 @@ test('diagnostics never includes storage, cookies, referrer or location even if 
   assert.ok(!/Cookie=|localStorage|referrer=/i.test(text));
 });
 
-test('diagnostics reflects capability failures and offline builds', () => {
-  const gl = F.diagnostics({
+test('share hash stays reproducible while wording says it is virtual campus, not GPS', () => {
+  const url = 'https://wushan.kw-aigc.cn/#here_-4213_2982_74_2_930';
+  const text = F.diagnostics({...ENV, url, failure: NET});
+  assert.ok(text.split('\n').includes('页面: ' + url), 'share hash kept verbatim in 页面');
+  const header = text.split('\n')[0];
+  assert.match(header, /不含 Cookie、本地设置值、来源页或设备定位信息/);
+  assert.match(header, /#here_… 是虚拟校园坐标，非 GPS\/设备定位/);
+  assert.ok(!/lat[=:]|lng[=:]|latitude|longitude/i.test(text.replace(/#here_[^\s]+/g, '')));
+});
+
+test('loadFailure/loadError give read() and hedged() the same structured schema', () => {
+  const list = [
+    {channel: 'raw', reason: 'TypeError: Failed to fetch'},
+    {channel: 'jsdelivr', reason: 'TypeError: Failed to fetch'},
+    {channel: 'same-origin', reason: 'TypeError: Failed to fetch'}
+  ];
+  const network = F.loadError('land', 'web/assets/campus.gz', list);
+  assert.ok(network instanceof Error);
+  assert.deepEqual(network.failure, {
+    stage: 'load', code: 'network', asset: 'land', path: 'web/assets/campus.gz',
+    detail: 'TypeError: Failed to fetch', attempts: list
+  });
+  const corrupt = F.loadError('land', 'web/assets/campus.gz', [
+    {channel: 'raw', reason: 'TypeError: Failed to fetch'},
+    {channel: 'same-origin', reason: 'size mismatch (5/573215 bytes)'}
+  ]);
+  assert.equal(corrupt.failure.code, 'integrity');
+  assert.equal(corrupt.failure.detail, 'size mismatch (5/573215 bytes)');
+  const sha = F.loadFailure('land', 'web/assets/campus.gz', [{channel: 'raw', reason: 'SHA-256 mismatch'}]);
+  assert.equal(sha.code, 'integrity');
+  assert.equal(sha.detail, 'SHA-256 mismatch');
+  const bare = F.loadFailure('land', 'web/assets/campus.gz', []);
+  assert.equal(bare.code, 'network');
+  assert.equal(bare.detail, 'asset load failed');
+  const d = F.diagnostics({...ENV, failure: corrupt.failure});
+  assert.ok(d.includes('故障: load/integrity'));
+  assert.ok(d.includes('资源: land（web/assets/campus.gz）'));
+  assert.ok(d.includes('尝试: raw=TypeError: Failed to fetch；same-origin=size mismatch (5/573215 bytes)'));
+});
+
+test('diagnostics reflects capability failures and offline builds', () => {  const gl = F.diagnostics({
     ...ENV, failure: {stage: 'feature', code: 'webgl2', detail: '缺少浏览器能力: webgl2'},
     features: {webgl2: false, decompression: true, subtle: true, secureContext: true, reducedMotion: true, coarse: false}
   });

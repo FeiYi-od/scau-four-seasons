@@ -86,14 +86,45 @@
 
   function bool(value) { return value ? '是' : '否'; }
 
+  // Channel attempts are shared by read() and the github-mode hedged() race.
+  // `reason` keeps the raw message so integrity failures can be told apart from
+  // network ones without storing channel names twice.
+  const INTEGRITY_REASON = /SHA-256 mismatch|size mismatch|checksum/i;
+  function attemptsList(input) {
+    if (!Array.isArray(input)) return [];
+    return input.map(a => ({channel: oneLine(a && a.channel, 40), reason: oneLine(a && a.reason, 240)}))
+      .filter(a => a.channel || a.reason);
+  }
+
+  // Turn the attempts of a failed resource load into the same structured record
+  // read() and hedged() attach as `error.failure`.
+  function loadFailure(asset, path, attempts, detail) {
+    const list = attemptsList(attempts);
+    const last = detail != null && detail !== '' ? oneLine(detail, 600)
+      : (list.length ? list[list.length - 1].reason : 'asset load failed');
+    return {
+      stage: 'load',
+      code: list.some(a => INTEGRITY_REASON.test(a.reason)) ? 'integrity' : 'network',
+      asset: asset ? oneLine(asset, 80) : '',
+      path: path ? oneLine(path, 200) : '',
+      detail: last,
+      attempts: list
+    };
+  }
+
+  // Convenience wrapper for callers that throw: attach `.failure` to an Error.
+  function loadError(asset, path, attempts, detail) {
+    const error = Error('asset load failed');
+    error.failure = loadFailure(asset, path, attempts, detail);
+    return error;
+  }
+
   // Turn whatever a failure site can supply into one predictable record.
   function describe(input) {
     const raw = typeof input === 'string' ? {detail: input} : (input && typeof input === 'object' ? input : {});
     const known = Object.prototype.hasOwnProperty.call(RULES, raw.code) ? raw.code : 'unknown';
     const rule = RULES[known];
-    const attempts = Array.isArray(raw.attempts)
-      ? raw.attempts.map(a => ({channel: oneLine(a && a.channel, 40), reason: oneLine(a && a.reason, 240)}))
-      : [];
+    const attempts = attemptsList(raw.attempts);
     return {
       stage: known === 'unknown' ? (STAGES[raw.stage] ? raw.stage : rule.stage) : rule.stage,
       code: known,
@@ -134,7 +165,7 @@
     const now = data.now != null ? new Date(data.now) : new Date();
     const stamp = isNaN(now.getTime()) ? String(data.now) : now.toISOString();
     const lines = [];
-    lines.push('五山来信 · 故障诊断（仅在本机生成，不会自动发送；不含 Cookie、本地设置值、来源页或位置信息）');
+    lines.push('五山来信 · 故障诊断（仅在本机生成，不会自动发送；不含 Cookie、本地设置值、来源页或设备定位信息；页面地址中的 #here_… 是虚拟校园坐标，非 GPS/设备定位）');
     lines.push('时间: ' + stamp);
     const buildParts = [];
     if (build.mode) buildParts.push('模式=' + oneLine(build.mode, 24));
@@ -170,7 +201,8 @@
 
   const api = {
     REPO, ISSUE_BASE, TITLE_PREFIX, RULES, STAGES,
-    describe, offlineUseful, diagnostics, reportUrl, errorText
+    describe, offlineUseful, diagnostics, reportUrl, errorText,
+    attemptsList, loadFailure, loadError
   };
   root.WushanFailure = api;
   if (typeof module === 'object' && module.exports) module.exports = api;

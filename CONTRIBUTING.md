@@ -86,7 +86,7 @@ blender --factory-startup -P tools/preview_landmark.py -- exhibit
 
 网页打不开、加载失败、画面异常或操作出错时，按下面顺序排查并反馈：
 
-- **复制诊断信息。** 出错页面的操作区有「复制诊断信息」按钮，复制后粘贴到[网页问题反馈表单](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=bug.yml)。诊断信息只包含构建版本、页面地址、浏览器/视口、网络与能力开关和错误摘要，不含 Cookie、本地设置值、来源页或位置信息；复制不会自动上传，提交前可以自己检查、删改。
+- **复制诊断信息。** 出错页面的操作区有「复制诊断信息」按钮，复制后粘贴到[网页问题反馈表单](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=bug.yml)。诊断信息只包含构建版本、页面地址、浏览器/视口、网络与能力开关和错误摘要，不含 Cookie、本地设置值、来源页或设备定位信息；页面地址会原样保留 `#` 片段（分享链接里的 `#here_…` 是校园虚拟坐标，不是 GPS/设备定位）。复制不会自动上传，提交前可以自己检查、删改。
 - **网络不稳或想离线使用。** 下载[离线版](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip)（约 39 MB），解压后打开 `wushan-ride.html`。
 - **提示浏览器不支持。** 提示无法使用 WebGL 2 或版本过旧时，换用新版 Chrome、Edge 或 Safari；微信 / QQ 内置浏览器可点右上角「在浏览器打开」。离线版同样需要 WebGL 2 和本地解压能力，无法绕过。
 

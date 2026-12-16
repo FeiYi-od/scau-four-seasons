@@ -149,9 +149,7 @@ const wushanNet = (() => {
     if (info.inline) {
       const data=Uint8Array.from(atob(info.inline),ch=>ch.charCodeAt(0)).buffer;
       if(!await verified(data,info)) {
-        const error=Error('inline asset failed verification');
-        error.failure={stage:'load',code:'integrity',asset:id,path:info.path,detail:'inline data failed size/SHA-256 check'};
-        throw error;
+        throw WushanFailure.loadError(id, info.path, [{channel:'inline', reason:'inline size/SHA-256 check failed'}], 'inline data failed verification');
       }
       return data;
     }
@@ -189,11 +187,7 @@ const wushanNet = (() => {
         clearTimeout(timer);
       }
     }
-    const integrity = attempts.some(a => /SHA-256 mismatch|size mismatch|checksum/i.test(a.reason));
-    const failure = {stage:'load', code:integrity?'integrity':'network', asset:id, path:info.path, detail:lastReason||'asset load failed', attempts};
-    const error = Error('asset load failed');
-    error.failure = failure;
-    throw error;
+    throw WushanFailure.loadError(id, info.path, attempts, lastReason);
   }
   async function pool(list, concurrency, task) {
     let next = 0, stopped = false;
