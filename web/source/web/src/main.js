@@ -93,6 +93,7 @@ for(let i of order){
  b.onclick=()=>{stopAuto();choose(i)};$('pins').append(b);pins.push([b,i]);
 }
 function place(project){
+ arenaTourDraw(project);
  if(cycle)return;
  $('range').textContent='距中心 '+(view[3]>999?(view[3]/1000).toFixed(2)+' km':view[3].toFixed(view[3]<10?1:0)+' m');
  if(rig)$('range').textContent=rig==1?'视高 1.65 m':'离地 '+Math.max(0,eyeAt()[2]-renderer.land.height(...eyeAt())).toFixed(1)+' m';
@@ -160,6 +161,7 @@ function syncGym(){
  const walking=rig===1&&!cycle&&arenaSurface.ready,[x,y,z]=eyeAt();
  renderer.arena=walking?arenaSurface.camera(x,y,z):0;
  renderer.indoor=walking?arenaSurface.mix(x,y):0;
+ arenaTourSync();
 }
 function drawWorld(lightOnly=false){
  syncGym();
@@ -224,7 +226,8 @@ async function toggle(to){
 }
 function stopAuto(){
  clearInterval(playing);playing=0;
- buttonState('play','play',false,'自动游览')
+ buttonState('play','play',false,'自动游览');
+ arenaTourStop()
 }
 function auto(){
  if(playing){stopAuto();return}

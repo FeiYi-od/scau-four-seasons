@@ -9,3 +9,40 @@ body.spilled>:not(#scene):not(#spill),body.spilled #pins,body.spilled .wash {vis
 .spray i{position:absolute;border-radius:49% 54% 61% 50%;box-shadow:inset 1px -2px 2px #fff9,inset -1px 2px 2px #1d3b464a,0 1px 4px #34495259;background:radial-gradient(ellipse at 32% 18%,#fffe,transparent 20%);backdrop-filter:blur(1.5px);animation:drip 1.4s ease-in both}
 @keyframes drip{0%{opacity:0;transform:translateY(4vh)}16%{opacity:1;transform:translateY(-1vh)}100%{opacity:0;transform:translateY(16vh) scale(.68,1.1)}}
 @media(pointer:coarse){#spill kbd{display:none}}
+/* 场馆导览：校园的奶油白、深绿、宋体标题，与场馆客户端同一套配色 */
+#arenaDock{position:fixed;left:50%;bottom:calc(106px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:3;display:flex;flex-direction:column;gap:7px;width:max-content;max-width:min(1040px,calc(100vw - 2 * var(--x)));padding:10px 14px 11px;border-radius:20px;background:#fcf9eff2;color:#193b34;border:1px solid #fffcf2;box-shadow:0 10px 34px #0016072e;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);font-size:12.5px;line-height:1.3;text-align:left;pointer-events:auto}
+#arenaDock[hidden]{display:none!important}
+#arenaDock [data-slot="targets"]{display:flex;flex-wrap:wrap;align-items:flex-start;gap:7px 16px;min-width:0}
+#arenaDock [data-slot="sports"]{display:flex;justify-content:flex-end;gap:8px;border-top:1px solid #22412d1f;padding-top:8px}
+#arenaDock [data-slot="sports"][hidden],#arenaDock [data-slot="sports"]:empty{display:none!important}
+.arena-group{display:flex;flex-direction:column;gap:5px;min-width:0}
+.arena-group-title{margin:0;font:600 11px/1.2 var(--serif);letter-spacing:.14em;color:#2c5a4d;white-space:nowrap}
+.arena-group-list{display:flex;flex-wrap:wrap;gap:4px}
+#arenaDock button.arena-target,#arenaDock [data-slot="sports"] button{display:inline-flex;align-items:center;gap:5px;height:29px;padding:0 11px;border-radius:15px;border:1px solid #22412d26;background:#fffcf2;color:#193b34;font-size:12.5px;font-weight:550;letter-spacing:.03em;white-space:nowrap;cursor:pointer;transition:background .2s,color .2s,border-color .2s,opacity .2s}
+#arenaDock button.arena-target:hover,#arenaDock [data-slot="sports"] button:hover{background:#e7efe6;border-color:#2f6a5952}
+#arenaDock button.arena-target[aria-current="location"]{background:#143f34;border-color:#143f34;color:#fffaf0}
+#arenaDock button.arena-target[aria-current="location"]:before{content:"●";font-size:8px;opacity:.85}
+#arenaDock button.arena-target[data-walking]{background:#ffdc79;border-color:#e2bc50;color:#163732}
+#arenaDock button.arena-target[data-walking]:before{content:"▲";font-size:8px}
+#arenaDock button.arena-exit{border-style:dashed;color:#2c5a4d}
+#arenaDock button.arena-exit[data-walking]{border-style:solid}
+#arenaRoute{position:fixed;inset:0;width:100%;height:100%;z-index:2;overflow:hidden;pointer-events:none}
+#arenaRoute[hidden]{display:none!important}
+.arena-route-casing{fill:none;stroke:#0c211fb8;stroke-width:7.5;stroke-linecap:round;stroke-linejoin:round}
+.arena-route-line{fill:none;stroke:#ffe3a0;stroke-width:3.2;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:.1 9.5;animation:arena-route-flow 1.1s linear infinite}
+.arena-route-goal{fill:#ffdc79;stroke:#143f34;stroke-width:2.5}
+@keyframes arena-route-flow{to{stroke-dashoffset:-9.6}}
+@media(max-width:1080px){
+ #arenaDock{bottom:calc(64px + env(safe-area-inset-bottom))}
+}
+@media(max-width:690px){
+ #arenaDock{left:14px;right:14px;transform:none;max-width:none;padding:8px 10px 9px;border-radius:16px}
+ #arenaDock [data-slot="targets"]{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none;padding-bottom:2px}
+ #arenaDock [data-slot="targets"]::-webkit-scrollbar{display:none}
+ .arena-group-list{flex-wrap:nowrap}
+ #arenaDock button.arena-target,#arenaDock [data-slot="sports"] button{height:27px;font-size:12px;padding:0 9px}
+}
+@media(max-height:580px) and (orientation:landscape){
+ #arenaDock{bottom:calc(40px + env(safe-area-inset-bottom));padding:7px 10px 8px}
+}
+@media(prefers-reduced-motion:reduce){.arena-route-line{animation:none}}

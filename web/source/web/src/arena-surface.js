@@ -116,7 +116,13 @@ function createArenaSurface(WalkMap){
   get height(){return floor},
   get lift(){return datum()},
   get pose(){return spot?spot.slice():null},
-  get exit(){return [EXIT_X,EXIT_Y,EXIT_YAW]}
+  get exit(){return [EXIT_X,EXIT_Y,EXIT_YAW]},
+  // The lobby's north door on the gym map, in campus coordinates: the goal
+  // of the tour's "out through the north door" destination.
+  get entry(){
+   const e=model&&model.route&&model.route.entry;
+   return e?[e[0],e[1],e[2]+datum()]:null
+  }
  };
  return api
 }
@@ -131,4 +137,50 @@ if(typeof wushanNet!=='undefined'&&wushanNet&&!arenaSurface.ready){
   const decoded=typeof bytes==='string'?bytes:new TextDecoder().decode(bytes);
   arenaSurface.load(JSON.parse(decoded));
  }).catch(()=>{});
+}
+// Shared stepper for the campus arena tour: walks a planned route [x,y,z] at a
+// steady pace and turns toward each waypoint at a bounded rate. It only
+// decides this frame's displacement and facing; the page applies them through
+// the normal walker translate() (real collision), the Node walk check through
+// moveWalker(). No DOM and no walker state live here.
+function createArenaGuide(path,options){
+ const points=(path||[]).map(p=>[p[0],p[1],p[2]]);
+ const speed=options&&options.speed>0?options.speed:5.76;
+ const turn=options&&options.turn>0?options.turn:5.8*180/Math.PI;
+ const wrap=d=>((d+180)%360+360)%360-180;
+ let next=points.length>1?1:points.length;
+ const guide={
+  get path(){return points.map(p=>p.slice())},
+  get index(){return next},
+  get done(){return next>=points.length},
+  remaining(pos){
+   const out=[];
+   if(pos)out.push([pos[0],pos[1],pos[2]]);
+   for(let i=next;i<points.length;i++)out.push(points[i].slice());
+   return out
+  },
+  step(pos,yaw,dt){
+   if(next>=points.length)return {dx:0,dy:0,yaw:wrap(yaw),arrived:true,distance:0};
+   const h=Math.max(0,Math.min(dt||0,.25));
+   let budget=speed*h,px=pos[0],py=pos[1],dx=0,dy=0,heading=null;
+   while(next<points.length){
+    const to=points[next],ux=to[0]-px,uy=to[1]-py,d=Math.hypot(ux,uy);
+    if(d<.028){next++;continue}
+    heading=Math.atan2(ux,uy)*180/Math.PI;
+    if(budget<=0)break;
+    if(d-budget<.028){
+     // Land on the waypoint exactly, then spend what is left on the next leg.
+     px=to[0];py=to[1];dx+=ux;dy+=uy;budget-=d;next++;continue
+    }
+    const k=budget/d,uxK=ux*k,uyK=uy*k;
+    px+=uxK;py+=uyK;dx+=uxK;dy+=uyK;budget=0;break
+   }
+   const arrived=next>=points.length;
+   if(heading==null)heading=yaw;
+   const delta=wrap(heading-yaw),limit=turn*h;
+   const out=wrap(yaw+Math.max(-limit,Math.min(limit,delta)));
+   return {dx,dy,yaw:out,arrived,distance:Math.hypot(dx,dy)}
+  }
+ };
+ return guide
 }

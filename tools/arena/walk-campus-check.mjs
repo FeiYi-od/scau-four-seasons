@@ -373,10 +373,160 @@ for (const id of swept) {
   check(id === 'lobby' || id === 'door' || id === 'desk', `${id}：从非门厅位置离开了场馆`)
 }
 
+// --- arena tour auto-walk --------------------------------------------------
+// Mirrors the campus page's arena tour (immersion.js): plan with
+// surface.route(), step with the shared createArenaGuide() from
+// arena-surface.js, move the walker through moveWalker(), and leave the north
+// door by walking forward after reaching the lobby entry.
+const {createArenaGuide} = new Function('WalkMap', source + '\nreturn {createArenaGuide}')(WalkMap)
+check(typeof createArenaGuide === 'function', 'arena-surface.js 应提供 createArenaGuide 共享步进器')
+check(Array.isArray(lifted.entry) && lifted.entry.length === 3 &&
+  lifted.entry.every((v, i) => Math.abs(v - entry[i]) < 1e-9),
+  `北门目标点（校园高程）应由 entry 给出，得到 ${JSON.stringify(lifted.entry)}`)
+const TOUR_SPEED = 5.76, TOUR_TURN = 5.8 * 180 / Math.PI
+const tourDts = [1 / 60, .09]
+let tours = 0
+
+function arenaTourWalk({start, goal, roomId = null, kind = 'room', dt = .05, yaw = 0, cancelAfter = Infinity, maxFrames = 40000}) {
+  lifted.leave()
+  if (lifted.enter(...start) == null) return {reason: '起点不在场馆可走地面'}
+  let pos = [...start], heading = yaw, tour = null, frames = 0, maxTurn = 0, moved = 0, cancelled = false
+  function begin(target) {
+    const from = pos.slice()
+    let path = lifted.route(from, target)
+    if (!path.length) {
+      if (Math.hypot(target[0] - from[0], target[1] - from[1]) < .05) path = [from.slice(), target.slice()]
+      else return null
+    }
+    path[0] = from.slice()
+    tour = {guide: createArenaGuide(path, {speed: TOUR_SPEED, turn: TOUR_TURN}), phase: 'route', goal: target.slice(), key: kind}
+    return tour
+  }
+  function cancel() {
+    if (!tour) return false
+    tour = null
+    cancelled = true
+    return true
+  }
+  const target = kind === 'exit' ? lifted.entry : goal
+  if (!target || !begin(target)) return {reason: '没有规划出路线'}
+  while (frames < maxFrames) {
+    frames++
+    if (frames > cancelAfter) { cancel(); break }
+    if (!tour) break
+    if (tour.phase === 'route') {
+      const res = tour.guide.step(pos, heading, dt)
+      const dyaw = Math.abs(((res.yaw - heading + 180) % 360 + 360) % 360 - 180)
+      if (dyaw > TOUR_TURN * dt + 1e-6) return {reason: '单帧转向过大', at: pos}
+      maxTurn = Math.max(maxTurn, dyaw)
+      heading = res.yaw
+      if (res.dx || res.dy) {
+        // The page resolves the step into forward/right against the facing yaw
+        // and hands it to translate(); confirm that round trip is exact.
+        const a = heading * Math.PI / 180
+        const f = res.dx * Math.sin(a) + res.dy * Math.cos(a), r = res.dx * Math.cos(a) - res.dy * Math.sin(a)
+        const wx = f * Math.sin(a) + r * Math.cos(a), wy = f * Math.cos(a) - r * Math.sin(a)
+        if (Math.hypot(wx - res.dx, wy - res.dy) > 1e-6) return {reason: '前后/横移分解不一致', at: pos}
+        const stepDist = Math.hypot(res.dx, res.dy)
+        const move = moveWalker(pos[0], pos[1], pos[2], res.dx, res.dy, {world: lifted})
+        if (move.exited) return {reason: '未到出馆目标就离开场馆', at: pos}
+        const got = Math.hypot(move.x - pos[0], move.y - pos[1])
+        if (got < stepDist * .25 && stepDist > .005) return {reason: '被挡住', at: pos}
+        moved += got
+        pos = [move.x, move.y, move.floor]
+        if (lifted.ground(pos[0], pos[1], pos[2]) == null) return {reason: '走到地图外', at: pos}
+      }
+      if (res.arrived) {
+        if (tour.key === 'exit') tour.phase = 'exit'
+        else {
+          const d = Math.hypot(pos[0] - tour.goal[0], pos[1] - tour.goal[1])
+          if (d > .035) return {reason: '到达偏差 ' + d.toFixed(3), at: pos}
+          if (roomId && lifted.room(pos[0], pos[1], pos[2]) !== roomId) {
+            return {reason: `到达房间 ${lifted.room(pos[0], pos[1], pos[2])} 不是 ${roomId}`, at: pos}
+          }
+          return {pos, frames, heading, maxTurn, moved, tour: null}
+        }
+      }
+    } else {
+      // North exit: keep walking forward through the lobby door.
+      const delta = ((0 - heading + 180) % 360 + 360) % 360 - 180, limit = TOUR_TURN * dt
+      heading = ((heading + Math.max(-limit, Math.min(limit, delta)) + 180) % 360 + 360) % 360 - 180
+      const d = TOUR_SPEED * dt
+      const move = moveWalker(pos[0], pos[1], pos[2], 0, d, {world: lifted})
+      if (move.exited) {
+        if (lifted.active) return {reason: 'leave() 后仍留在场馆世界'}
+        return {pos: [move.x, move.y, CAMPUS_FLOOR], frames, heading, maxTurn, moved: moved + d, exited: move.exited, tour: null}
+      }
+      const got = Math.hypot(move.x - pos[0], move.y - pos[1])
+      if (got < d * .25) return {reason: '出馆途中被挡住', at: pos}
+      moved += got
+      pos = [move.x, move.y, move.floor]
+    }
+  }
+  if (cancelled) {
+    const clean = tour === null
+    cancel()
+    return {cancelled: true, clean, pos, frames, heading, moved, tour: null}
+  }
+  return {reason: '步数过多', at: pos, frames}
+}
+
+// Every room is reachable by auto-walk from the north lobby entry, at both a
+// 60 fps frame and the page's slowest frame (dt clamped to 0.09 s).
+for (const r of roomList) {
+  for (const dt of tourDts) {
+    tours++
+    const res = arenaTourWalk({start: entry, goal: r.target, roomId: r.id, kind: 'room', dt, yaw: 0})
+    if (res.reason) {
+      problems.push(`自动步行 北门 → ${r.name}（dt ${dt.toFixed(3)} s）：${res.reason}${res.at ? '，停在 ' + at(res.at) : ''}`)
+      continue
+    }
+    check(distance(res.pos, r.target) < .04, `自动步行 北门 → ${r.name}：到达偏差 ${distance(res.pos, r.target).toFixed(3)} m`)
+    check(res.maxTurn <= TOUR_TURN * dt + 1e-6, `自动步行 北门 → ${r.name}：单帧转向 ${res.maxTurn.toFixed(2)}° 超过限速`)
+    check(res.moved > 1 && res.frames > 1, `自动步行 北门 → ${r.name}：没有实际行走`)
+  }
+  // The exit destination walks back to the lobby door and straight out.
+  tours++
+  const ex = arenaTourWalk({start: r.target, goal: null, kind: 'exit', dt: .05, yaw: 137})
+  if (ex.reason) {
+    problems.push(`自动出馆 ${r.name} → 北门：${ex.reason}${ex.at ? '，停在 ' + at(ex.at) : ''}`)
+    continue
+  }
+  check(Array.isArray(ex.exited) && ex.exited.every((v, i) => Math.abs(v - EXIT_POSE[i]) < 1e-6),
+    `自动出馆 ${r.name}：落点不对 ${JSON.stringify(ex.exited)}`)
+  check(!lifted.active && Math.abs(ex.pos[2] - CAMPUS_FLOOR) < 1e-6,
+    `自动出馆 ${r.name}：出馆后应回到校园点`)
+  check(ex.maxTurn <= TOUR_TURN * .05 + 1e-6, `自动出馆 ${r.name}：单帧转向超过限速`)
+}
+
+// Cancelling (manual input / stopAuto) drops the guide cleanly: no waypoints,
+// the walker stays on valid floor, and a fresh auto-walk can start at once.
+tours++
+const farRoom = roomList.find(r => r.id === 'pool') || roomList[roomList.length - 1]
+const lobbyTarget = roomList.find(r => r.id === 'lobby')?.target || entry
+const cut = arenaTourWalk({start: entry, goal: farRoom.target, roomId: farRoom.id, kind: 'room', dt: .05, cancelAfter: 35})
+check(cut.cancelled === true && cut.clean === true && cut.tour === null && cut.frames === 36,
+  '取消自动步行后应清空导览状态')
+check(cut.pos && lifted.ground(cut.pos[0], cut.pos[1], cut.pos[2]) != null,
+  '取消自动步行后步行器应仍站在可走地面')
+check(Number.isFinite(cut.heading), '取消自动步行后朝向应保持有限值')
+tours++
+const resumed = arenaTourWalk({start: cut.pos, goal: lobbyTarget, roomId: 'lobby', kind: 'room', dt: .05, yaw: cut.heading})
+if (resumed.reason) problems.push(`取消后重新规划去门厅：${resumed.reason}${resumed.at ? '，停在 ' + at(resumed.at) : ''}`)
+else check(distance(resumed.pos, lobbyTarget) < .04, `取消后重新规划去门厅：到达偏差 ${distance(resumed.pos, lobbyTarget).toFixed(3)} m`)
+tours++
+const immediate = arenaTourWalk({start: entry, goal: farRoom.target, roomId: farRoom.id, kind: 'room', dt: .05, cancelAfter: 0})
+check(immediate.cancelled === true && immediate.clean === true && immediate.frames === 1,
+  '刚开始就取消也应立即清空导览状态')
+const emptyGuide = createArenaGuide([entry, entry], {speed: TOUR_SPEED, turn: TOUR_TURN})
+const emptyStep = emptyGuide.step(entry, 42, .05)
+check(emptyStep.arrived && emptyStep.dx === 0 && emptyStep.dy === 0 && Math.abs(emptyStep.yaw - 42) < 1e-9,
+  '零长度路线应原地到达并保持朝向')
+
 if (problems.length) {
   console.error(`FAIL ${problems.length} 处校园步行问题（${routes} 条路线，${checks} 项检查）`)
   for (const line of problems.slice(0, 40)) console.error(' - ' + line)
   if (problems.length > 40) console.error(` … 其余 ${problems.length - 40} 项省略`)
   process.exit(1)
 }
-console.log(`OK ${routes} 条路线全部到达（${starts.length} 个目的地 × ${steps.length} 种步长），${exitWalks.length} 次北门出馆回到校园点，${entries} 次从校园入馆，${checks} 项检查通过`)
+console.log(`OK ${routes} 条路线全部到达（${starts.length} 个目的地 × ${steps.length} 种步长），${exitWalks.length} 次北门出馆回到校园点，${entries} 次从校园入馆，${tours} 次场馆导览自动步行，${checks} 项检查通过`)

@@ -16,7 +16,10 @@ function startJump(){
     !$('landing').hidden||document.hidden)return;
  stopAuto();cancel();panelSun(false);
  const [x,y,z]=eyeAt();
- leap={z:arenaSurface.active?(arenaSurface.ground(x,y,z-1.65)??z-1.65):rideSurface(x,y,renderer.land),vz:3.35};
+ const floor=arenaSurface.active?(arenaSurface.ground(x,y,z-1.65)??z-1.65):rideSurface(x,y,renderer.land);
+ // The gym map only resolves a floor within 0.255 m, so carry the take-off
+ // floor as the landing datum while the feet are in the air.
+ leap={z:floor,base:floor,vz:3.35};
  jumpButton.setAttribute('aria-disabled','true');
  engage();
 }
@@ -44,6 +47,7 @@ function showRig(){
  ['in','out'].forEach((id,i)=>{let label=(rig?['前进','后退']:['拉近','拉远'])[i];$(id).title=label;$(id).setAttribute('aria-label',label)});
 }
 function releaseMotion(){
+ arenaTourStop();
  stopSaddle();
  if(leap){
    endJump();
@@ -94,6 +98,7 @@ function selectRig(next){
 rigs.forEach((b,i)=>b.onclick=e=>{selectRig(i);if(e.detail)b.blur()});
 function turn(x,y){
  if(!x&&!y)return;
+ arenaTourStop();
  if(rig)aim(eyeAt(),view[4]+x,clamp(view[5]+y,-87,88));
  else{view[4]+=x;view[5]=clamp(view[5]+y,Math.max(-18,-Math.asin(clamp((view[2]-.39)/view[3],-.99,.99))/rad),89)}
 }
@@ -110,7 +115,7 @@ function translate(f,r,u=0){
  let dx=f*v[0]+r*Math.cos(a),dy=f*v[1]-r*Math.sin(a);
  if(rig==1){
    const startX=x,startY=y;
-   let floor=arenaSurface.active?(arenaSurface.ground(x,y,z-1.65)??z-1.65):groundAt(x,y);
+   let floor=arenaSurface.active?(arenaSurface.ground(x,y,leap?leap.base:z-1.65)??(leap?leap.base:z-1.65)):groundAt(x,y);
    const safe=(u,v)=>{
      if(arenaSurface.active){
        const next=arenaSurface.ground(u,v,floor);
@@ -169,13 +174,14 @@ function dolly(logFactor){
  if(rig)translate(-logFactor*(rig==1?6:Math.max(7,view[3]*.72)),0);
  else{view[3]=clamp(view[3]*Math.exp(logFactor),.39,4400);if(view[3]<2)view[2]=Math.max(view[2],-.39)}
 }
-function zoom(f){if(cycle)return;stopSaddle();dolly(Math.log(f));manual()}
+function zoom(f){if(cycle)return;arenaTourStop();stopSaddle();dolly(Math.log(f));manual()}
 function pan(dx,dy){
  let m=(rig==1?8:view[3])*.85/innerHeight;
  if(rig==2)translate(0,m*dx,-dy*m);
  else translate(-dy*m/(rig?1:Math.max(.33,Math.sin(view[5]*rad))),dx*m)
 }
 function engage(){
+ arenaTourStop();
  stopSaddle();
  if(motor)return;
  lastTick=performance.now();motor=requestAnimationFrame(advance);

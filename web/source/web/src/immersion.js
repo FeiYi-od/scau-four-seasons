@@ -217,3 +217,241 @@ function stepSpill(now){
  if(t>(quiet?.86:a.wet?4.3:2.6)){standUp();return}
  a.frame=requestAnimationFrame(stepSpill)
 }
+/* 场馆导览：场馆内步行时列出目的地，点选后沿场馆地图自动步行并标出路线。
+   运动入口由 arena-link.js 往 [data-slot="sports"] 里追加，这里只留槽位。 */
+const ARENA_TOUR_SPEED=5.76,ARENA_TOUR_TURN=5.8*180/Math.PI;
+const ARENA_GROUPS=[
+ {id:'main',title:'竞赛馆',rooms:['main','hoops','bird']},
+ {id:'east',title:'东侧训练区',rooms:['net','upper','table','gym','class']},
+ {id:'pool',title:'西侧泳馆',rooms:['pool','short','cafe']},
+ {id:'hall',title:'门厅与公共区',rooms:['lobby','skate']}
+];
+const arenaDock=document.createElement('nav');
+arenaDock.id='arenaDock';arenaDock.hidden=true;arenaDock.setAttribute('aria-label','场馆导览');
+const arenaTargets=document.createElement('div');arenaTargets.dataset.slot='targets';
+const arenaSportsSlot=document.createElement('div');arenaSportsSlot.dataset.slot='sports';arenaSportsSlot.hidden=true;
+arenaDock.append(arenaTargets,arenaSportsSlot);
+document.body.append(arenaDock);
+const arenaRouteSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+arenaRouteSvg.id='arenaRoute';arenaRouteSvg.setAttribute('aria-hidden','true');arenaRouteSvg.hidden=true;
+document.body.append(arenaRouteSvg);
+const arenaTargetButtons=new Map();
+let arenaExitButton=null,arenaTour=null,arenaRooms=[],arenaRoomsKey='',arenaDockHere=null,arenaDockWalking=null,arenaSportsSeen=null;
+function arenaWrap(deg){return ((deg+180)%360+360)%360-180}
+function arenaFoot(){
+ const [x,y,z]=eyeAt();
+ const floor=arenaSurface.active?(arenaSurface.ground(x,y,z-1.65)??z-1.65):z-1.65;
+ return [x,y,floor]
+}
+function arenaRegion(id,room){
+ for(const group of ARENA_GROUPS)if(group.rooms.includes(id))return group.id;
+ // Unknown rooms fall back to the hall side their target sits on.
+ return room.target[0]<120?'pool':room.target[0]>180?'east':'main'
+}
+function arenaDockBuild(){
+ const lists=new Map(ARENA_GROUPS.map(g=>[g.id,[]]));
+ for(const r of arenaRooms)lists.get(arenaRegion(r.id,r)).push(r);
+ const frag=document.createDocumentFragment();
+ arenaTargetButtons.clear();arenaExitButton=null;
+ for(const group of ARENA_GROUPS){
+  const list=lists.get(group.id);
+  if(!list.length&&group.id!=='hall')continue;
+  const section=document.createElement('section');section.className='arena-group';section.setAttribute('aria-label',group.title);
+  const title=document.createElement('h3');title.className='arena-group-title';title.textContent=group.title;
+  const row=document.createElement('div');row.className='arena-group-list';
+  for(const r of list){
+   const b=document.createElement('button');b.type='button';b.className='arena-target';b.dataset.room=r.id;b.textContent=r.name;
+   row.append(b);arenaTargetButtons.set(r.id,b);
+  }
+  if(group.id==='hall'){
+   const b=document.createElement('button');b.type='button';b.className='arena-target arena-exit';b.dataset.exit='north';b.textContent='竞赛馆北门（出馆）';
+   row.append(b);arenaExitButton=b;
+  }
+  section.append(title,row);frag.append(section);
+ }
+ arenaTargets.replaceChildren(frag);
+ arenaDockHere=null;arenaDockWalking=null;
+}
+arenaTargets.addEventListener('click',e=>{
+ const b=e.target.closest('button.arena-target');if(!b)return;
+ if(b.dataset.exit)arenaTourGo({exit:true});
+ else if(b.dataset.room)arenaTourGo({room:b.dataset.room});
+ if(e.detail)b.blur()
+});
+function arenaTourSync(){
+ if(!arenaSurface)return;
+ const ready=!!arenaSurface.ready;
+ if(ready){
+  const rooms=arenaSurface.rooms(),key=rooms.map(r=>r.id+'|'+r.name).join(';');
+  if(key!==arenaRoomsKey){arenaRoomsKey=key;arenaRooms=rooms;arenaDockBuild()}
+ }
+ const active=ready&&arenaSurface.active;
+ if(arenaTour&&!active)arenaTourStop(false);
+ const show=active&&rig===1&&!cycle&&!incident;
+ if(arenaDock.hidden===show)arenaDock.hidden=!show;
+ let here=null;
+ if(active){
+  const p=arenaFoot();
+  here=arenaSurface.room(p[0],p[1],p[2]);
+ }
+ if(here!==arenaDockHere){
+  arenaDockHere=here;
+  for(const [id,b] of arenaTargetButtons){
+   if(id===here)b.setAttribute('aria-current','location');
+   else b.removeAttribute('aria-current');
+  }
+ }
+ const walking=arenaTour?arenaTour.key:'';
+ if(walking!==arenaDockWalking){
+  arenaDockWalking=walking;
+  for(const [id,b] of arenaTargetButtons)b.toggleAttribute('data-walking',walking==='room:'+id);
+  if(arenaExitButton)arenaExitButton.toggleAttribute('data-walking',walking==='exit:north');
+ }
+ // The sports entry belongs to arena-link.js; reflect its availability when present.
+ const sports=window.arenaSports;
+ if(sports&&sports!==arenaSportsSeen){
+  arenaSportsSeen=sports;
+  try{
+   const notify=()=>{try{arenaTourSync()}catch{}};
+   if(sports.onchange==null)sports.onchange=notify;
+   else if(typeof sports.onchange==='function')sports.onchange(notify);
+  }catch{}
+ }
+ let sportsOk=false;
+ if(sports){
+  try{const a=sports.available;sportsOk=(typeof a==='function'?a():a)!==false}catch{sportsOk=false}
+ }
+ if(arenaSportsSlot.hidden===sportsOk)arenaSportsSlot.hidden=!sportsOk;
+}
+function arenaTourClearRoute(){
+ if(!arenaRouteSvg.hidden||arenaRouteSvg.firstChild){arenaRouteSvg.replaceChildren();arenaRouteSvg.hidden=true}
+}
+function arenaTourStop(redraw=true){
+ const t=arenaTour;if(!t)return false;
+ arenaTour=null;
+ if(t.frame)cancelAnimationFrame(t.frame);
+ arenaTourClearRoute();
+ arenaDockWalking='';
+ for(const [,b] of arenaTargetButtons)b.removeAttribute('data-walking');
+ if(arenaExitButton)arenaExitButton.removeAttribute('data-walking');
+ if(redraw)request();
+ return true
+}
+function arenaTourGo(spec){
+ if(!mode||!renderer||rig!==1||cycle||incident||leap||!arenaSurface.ready||!arenaSurface.active||dialog.open||$('settings').open)return false;
+ const key=spec.exit?'exit:north':'room:'+spec.room;
+ if(arenaTour&&arenaTour.key===key){arenaTourStop();return false}
+ const from=arenaFoot();
+ let point=null,name='',roomId=null;
+ if(spec.exit){point=arenaSurface.entry;name='竞赛馆北门（出馆）'}
+ else{
+  const room=arenaRooms.find(r=>r.id===spec.room);
+  if(room){point=room.target;name=room.name;roomId=room.id}
+ }
+ if(!point)return false;
+ if(!spec.exit&&roomId&&arenaSurface.room(from[0],from[1],from[2])===roomId&&Math.hypot(point[0]-from[0],point[1]-from[1])<1){
+  arenaTourStop();return false
+ }
+ let path=arenaSurface.route(from,point);
+ if(!path.length){
+  if(Math.hypot(point[0]-from[0],point[1]-from[1])<.05)path=[from.slice(),point.slice()];
+  else{toast('暂时找不到前往'+name+'的步行路线');return false}
+ }
+ path[0]=from.slice();
+ const guide=createArenaGuide(path,{speed:ARENA_TOUR_SPEED,turn:ARENA_TOUR_TURN});
+ arenaTourStop(false);
+ arenaTour={key,kind:spec.exit?'exit':'room',room:roomId,name,goal:point.slice(),guide,phase:'route',last:performance.now(),frame:0,stuck:0};
+ for(const [id,b] of arenaTargetButtons)b.toggleAttribute('data-walking',key==='room:'+id);
+ if(arenaExitButton)arenaExitButton.toggleAttribute('data-walking',key==='exit:north');
+ arenaDockWalking=key;
+ request(true);
+ arenaTour.frame=requestAnimationFrame(arenaTourTick);
+ return true
+}
+function arenaTourTick(now){
+ const t=arenaTour;if(!t)return;
+ t.frame=0;
+ if(!mode||!renderer||rig!==1||cycle||incident||!arenaSurface.active||dialog.open||$('settings').open){arenaTourStop();return}
+ const dt=clamp((now-t.last)*.001,.001,.09);t.last=now;
+ const before=eyeAt();
+ let want=0;
+ if(t.phase==='route'){
+  const res=t.guide.step(arenaFoot(),view[4],dt);
+  // view holds the look-at point, so turn the camera around the eye (aim),
+  // not by overwriting view[4], which would swing the eye 16 m sideways.
+  if(res.yaw!==view[4])aim(before,res.yaw,view[5]);
+  if(res.dx||res.dy){
+   want=Math.hypot(res.dx,res.dy);
+   // Steer exactly along the path: forward/right are resolved against the
+   // facing yaw, so the camera turns smoothly while the walker follows the line.
+   const a=res.yaw*rad;
+   const f=res.dx*Math.sin(a)+res.dy*Math.cos(a),r=res.dx*Math.cos(a)-res.dy*Math.sin(a);
+   translate(f,r);
+  }
+  if(res.arrived){
+   if(t.kind==='exit')t.phase='exit';
+   else{const name=t.name;arenaTourStop();toast('已到达 · '+name);return}
+  }
+ }else{
+  // Keep walking north through the lobby door; translate() switches back to
+  // the campus world and sets the exit pose on its own.
+  const d=ARENA_TOUR_SPEED*dt,delta=arenaWrap(-view[4]),limit=ARENA_TOUR_TURN*dt;
+  const yaw=arenaWrap(view[4]+Math.max(-limit,Math.min(limit,delta)));
+  if(yaw!==view[4])aim(before,yaw,view[5]);
+  const a=yaw*rad;
+  want=d;translate(d*Math.cos(a),-d*Math.sin(a));
+  if(!arenaSurface.active){arenaTourStop();return}
+ }
+ const after=eyeAt();
+ if(want>.001&&Math.hypot(after[0]-before[0],after[1]-before[1])<want*.25){
+  if(++t.stuck>=14){toast('前方无法通行，已停止自动步行');arenaTourStop();return}
+ }else t.stuck=0;
+ if(!mode||!renderer)return;
+ request(true);
+ if(arenaTour===t)t.frame=requestAnimationFrame(arenaTourTick);
+}
+// Route overlay: project the remaining waypoints with the renderer's own
+// projection, the same one place() uses for landmark pins.
+function arenaTourDraw(project){
+ if(!arenaTour||!project||!arenaSurface.active){arenaTourClearRoute();return}
+ const pos=arenaFoot();
+ const line=arenaTour.phase==='exit'?[pos,[pos[0],pos[1]+4,pos[2]]]:arenaTour.guide.remaining(pos);
+ const segs=[];let cur=[];
+ const add=p=>{
+  const s=project([p[0],p[1],p[2]+.05]);
+  if(!s||!(s[2]>.18)){if(cur.length>1)segs.push(cur);cur=[];return}
+  cur.push(s[0].toFixed(1)+' '+s[1].toFixed(1));
+ };
+ for(let i=0;i<line.length-1;i++){
+  const a=line[i],b=line[i+1];
+  const n=Math.max(1,Math.ceil(Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])/1.2));
+  for(let j=0;j<n;j++){const u=j/n;add([a[0]+(b[0]-a[0])*u,a[1]+(b[1]-a[1])*u,a[2]+(b[2]-a[2])*u])}
+ }
+ add(line[line.length-1]);
+ if(cur.length>1)segs.push(cur);
+ let d='';
+ for(const seg of segs){if(seg.length<2)continue;d+='M'+seg[0]+'L'+seg.slice(1).join('L')}
+ if(!d){arenaTourClearRoute();return}
+ const goal=project([arenaTour.goal[0],arenaTour.goal[1],arenaTour.goal[2]+.12]);
+ const mark=goal&&goal[2]>.2?'<circle class="arena-route-goal" cx="'+goal[0].toFixed(1)+'" cy="'+goal[1].toFixed(1)+'" r="6"/>':'';
+ arenaRouteSvg.innerHTML='<path class="arena-route-casing" d="'+d+'"/><path class="arena-route-line" d="'+d+'"/>'+mark;
+ arenaRouteSvg.hidden=false;
+}
+// Read-only handle for automated checks; app scope variables are not reachable
+// from Playwright's evaluate().
+window.__arenaTour={
+ get active(){return arenaSurface.active},
+ get pose(){if(!view||!renderer)return null;const p=arenaFoot();return p},
+ get view(){return view?view.slice():null},
+ get room(){if(!view||!renderer||!arenaSurface.ready||!arenaSurface.active)return null;const p=arenaFoot();return arenaSurface.room(p[0],p[1],p[2])},
+ get walking(){return !!arenaTour},
+ get target(){return arenaTour?arenaTour.key:null},
+ get dock(){return !arenaDock.hidden},
+ get speed(){return ARENA_TOUR_SPEED},
+ get turnRate(){return ARENA_TOUR_TURN},
+ get path(){if(!arenaTour||!view||!renderer)return [];return arenaTour.guide.remaining(arenaFoot())},
+ get ready(){return !!arenaSurface.ready},
+ get rooms(){return arenaSurface.ready?arenaSurface.rooms():[]},
+ get exit(){return arenaSurface.exit},
+ get entry(){return arenaSurface.ready?arenaSurface.entry:null}
+};
