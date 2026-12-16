@@ -250,6 +250,7 @@ async def run_one(browser, name, build: Path, *, external=None, local=None, offl
     manifest = load_manifest(build)
     server = None if offline_file else Static(build)
     url = build.joinpath("index.html").as_uri() if offline_file else server.url
+    print(f"[load_qa] {name}", flush=True)
     net = Net(manifest, build)
     net.block_data = offline_data
     net.external.update(external or {})
@@ -299,6 +300,7 @@ async def run_one(browser, name, build: Path, *, external=None, local=None, offl
                "prepare": post["prepare"][:44], "retry": post["retryVisible"], "counts": counts,
                "failed": len(net.failed), "csp": len(net.csp_errors), "pageerrors": len(net.pageerrors),
                "logs": [c for c in net.console if c.startswith(("warning", "error"))][:4], "extra": extra}
+        print(f"[load_qa] {name}: {'PASS' if ok else 'FAIL'} data={round(t_data)}ms local={counts['local_data']} ext={counts['external']} {('; '.join(reasons))[:90]}", flush=True)
         return row
     finally:
         net.release.set()
