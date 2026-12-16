@@ -14,30 +14,32 @@
 
 ## 各片区还缺什么
 
-选片区查看地图和每栋楼的记录。以中心区为例，2/24 表示登记了 24 栋楼，其中 2 栋单独建了模型。
+点片区看地图和逐栋记录。2/24 表示登记了 24 栋楼，其中 2 栋有独立模型。点 **看投稿** 可以找到标题里写了该片区名的 PR，包括草稿和已合并的改动。
 
-| 片区 | 独立模型 | 要补的细节 |
-| --- | ---: | --- |
-| [中心区](audit/center.md) | 2/24 | 对照门牌，分清竹园宾馆的 A、B、C 栋。 |
-| [南区](audit/south.md) | 8/19 | 找出黑山 12 栋，核对教六与丁颖礼堂在哪儿相连。 |
-| [历史建筑区](audit/history.md) | 5/26 | 补五号楼背面的窗户，确认农博馆办公楼的位置。 |
-| [华山](audit/huashan.md) | 4/83 | 按入口分清 8 至 18 栋宿舍的楼号。 |
-| [嵩山](audit/songshan.md) | 2/73 | 找出 21 栋，核对三角市沿街铺面和绿榕园门前的台阶。 |
-| [泰山](audit/taishan.md) | 4/27 | 核对创新创业学院的门牌。校方资料写 18 栋，地图上标了 28 栋。 |
-| [启林北](audit/qilin_north.md) | 1/25 | 补 41 至 59 栋的阳台和一楼，找出农学院基地的综合楼和温室。 |
-| [燕山](audit/yanshan.md) | 0/56 | 核对六一北研究生宿舍 1 栋的位置，补莘园门前的台阶。 |
-| [启林南](audit/qilin_south.md) | 1/16 | 确认真维斯学生活动中心的入口，补 33 栋和 34 栋的连廊。 |
-| [茶山](audit/chashan.md) | 0/23 | 对照住宅门牌和楼梯间，查清哪些单元加装了电梯。 |
-| **合计** | **27/372** | [查看逐栋清单](buildings.csv) |
+[怎么提交](../../../CONTRIBUTING.md#修改模型) · [找已有建筑脚本](../../REBUILD.md#按模块共建) · [五山跨区投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E4%BA%94%E5%B1%B1%22) · [查看所有 PR](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr)
+
+| 片区 | 独立模型 | 要补的细节 | 共建 |
+| --- | ---: | --- | --- |
+| [中心区](audit/center.md) | 2/24 | 对照门牌，分清竹园宾馆的 A、B、C 栋。 | [分区源码](../../../src/districts/center/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E4%B8%AD%E5%BF%83%E5%8C%BA%22) |
+| [南区](audit/south.md) | 8/19 | 找出黑山 12 栋，核对教六与丁颖礼堂在哪儿相连。 | [分区源码](../../../src/districts/south/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%8D%97%E5%8C%BA%22) |
+| [历史建筑区](audit/history.md) | 5/26 | 补五号楼背面的窗户，确认农博馆办公楼的位置。 | [分区源码](../../../src/districts/history/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%8E%86%E5%8F%B2%E5%BB%BA%E7%AD%91%E5%8C%BA%22) |
+| [华山](audit/huashan.md) | 4/83 | 按入口分清 8 至 18 栋宿舍的楼号。 | [分区源码](../../../src/districts/huashan/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%8D%8E%E5%B1%B1%22) |
+| [嵩山](audit/songshan.md) | 2/73 | 找出 21 栋，核对三角市沿街铺面和绿榕园门前的台阶。 | [分区源码](../../../src/districts/songshan/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%B5%A9%E5%B1%B1%22) |
+| [泰山](audit/taishan.md) | 4/27 | 核对创新创业学院的门牌。校方资料写 18 栋，地图上标了 28 栋。 | [分区源码](../../../src/districts/taishan/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E6%B3%B0%E5%B1%B1%22) |
+| [启林北](audit/qilin_north.md) | 1/25 | 补 41 至 59 栋的阳台和一楼，找出农学院基地的综合楼和温室。 | [分区源码](../../../src/districts/qilin_north/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%90%AF%E6%9E%97%E5%8C%97%22) |
+| [燕山](audit/yanshan.md) | 0/56 | 核对六一北研究生宿舍 1 栋的位置，补莘园门前的台阶。 | [分区源码](../../../src/districts/yanshan/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E7%87%95%E5%B1%B1%22) |
+| [启林南](audit/qilin_south.md) | 1/16 | 确认真维斯学生活动中心的入口，补 33 栋和 34 栋的连廊。 | [分区源码](../../../src/districts/qilin_south/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%90%AF%E6%9E%97%E5%8D%97%22) |
+| [茶山](audit/chashan.md) | 0/23 | 对照住宅门牌和楼梯间，查清哪些单元加装了电梯。 | [分区源码](../../../src/districts/chashan/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E8%8C%B6%E5%B1%B1%22) |
+| **合计** | **27/372** | [查看逐栋清单](buildings.csv) | [分区接口](../../../src/districts/CONTRACT.md) |
 
 熟悉其中一栋楼，欢迎[补充照片或线索](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)。
 
 <details>
-<summary>各区负责人和完整统计</summary>
+<summary>各区目录和完整统计</summary>
 
-每栋楼由一个片区负责核对。负责人一栏列出对应的 Agent 代号。对于位置还没确定的楼，片区只表示由谁去查。
+表里的代号对应分区目录。位置还没确定的楼暂按核查片区归档。任何人都可以直接补充。
 
-| 片区 | 负责人 | 登记 | 独立模型 | 通用模型 | 楼号待确认 | 未找到模型 | 独立模型占比 |
+| 片区 | 目录 | 登记 | 独立模型 | 通用模型 | 楼号待确认 | 未找到模型 | 独立模型占比 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
 | 中心区 | `center` | 24 | 2 | 4 | 4 | 14 | 8.33% |
 | 南区 | `south` | 19 | 8 | 4 | 1 | 6 | 42.11% |
@@ -115,7 +117,7 @@
 <details>
 <summary>查看各项分工和检查方法</summary>
 
-`root` 负责整校工程和跨区问题，分区负责人见[分区统计表](areas.csv)。
+下表保留原核查分工，`root` 表示整校工程和跨区问题。投稿按地点归类，无需找对应人员登记。
 
 | 范围 | 负责人 | 接下来怎么查 |
 | --- | --- | --- |

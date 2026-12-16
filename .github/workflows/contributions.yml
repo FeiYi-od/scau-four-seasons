@@ -1,0 +1,43 @@
+name: 五山共建
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: contributions-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 源码与分区检查
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: 检查合并后相对主分支的变化
+        shell: bash
+        env:
+          BASE: ${{ github.event.pull_request.base.sha }}
+          HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
+        run: |
+          test "$(git rev-parse HEAD^1)" = "$BASE"
+          path=tools/ci/check_contributions.py
+          git cat-file -e "HEAD:$path"
+          # 使用主分支的检查器。仅首次引入工作流时允许同仓 PR 提供检查器。
+          source_rev=$BASE
+          if ! git cat-file -e "$BASE:$path" 2>/dev/null; then
+            test "$HEAD_REPO" = "$GITHUB_REPOSITORY"
+            source_rev=HEAD
+          fi
+          git cat-file blob "$source_rev:$path" > "$RUNNER_TEMP/check.py"
+          python3 -I "$RUNNER_TEMP/check.py" --base "$BASE" --head HEAD

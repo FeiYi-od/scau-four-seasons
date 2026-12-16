@@ -9,7 +9,10 @@ __pycache__/
 /R69-Helmet-Buckle.blend*
 /R69-Helmet-Pickup.blend*
 /R69-Speed-Bump.blend*
-*.blend1
+# Share new Blender files in Releases. Already tracked bike models are unaffected.
+*.blend
+*.blend[0-9]*
+*.blend@
 /Wushan-kit/
 /Wushan/
 /Wushan-parts/

@@ -1,30 +1,82 @@
 # 一起建华农
 
-[返回首页](README.md) · [十个片区的进度](README.md#建模进度) · [资料索引](REFERENCE.md)
+**想改哪儿就从哪儿开始。** 可以直接提 Pull Request（PR），无需提前登记。只做完一侧立面也欢迎发草稿。
+
+[按片区找楼和投稿](docs/progress/districts/README.md#各片区还缺什么) · [找建模脚本](docs/REBUILD.md#按模块共建) · [给编程助手的说明](AGENTS.md) · [五山作品展](#五山作品展)
 
 ## 完善校园模型
 
 ### 补一条校园线索
 
-[打开校园纠错表单](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)。写清在哪儿、哪一年、站在哪里往哪边看，以及画面中哪一处和你看到的有差别。没有照片也可以写，记不清的地方请标出来。
-
-比如要核对三角市的一家店，先看[现有的沿街记录](docs/progress/README.md#三角市与绿榕园)，再补上它的左右邻居或对面的建筑。不同年份的店面可以并存。附图请先去掉定位，遮住人脸、车牌和学号。
+记得三角市两家店的左右顺序，或知道宿舍哪一侧有坡道？[发一条线索](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)，写清地点、大概年份和观察方向。没照片也行。有照片请去掉定位，遮住人脸、车牌和学号。想找人一起核对，也可以在 Issue 里讨论。
 
 ### 修改模型
 
-1. [Fork 仓库](https://github.com/KevinYoung-Kw/scau-four-seasons/fork)，新建分支，每次集中改一个地点或一项功能。
-2. 可以从[五号楼示例](README.md#五号楼)开始。附上依据、Blender 版本、运行命令和同机位前后对照图。再换一个角度检查遮挡，更新对应的[建模记录](docs/progress/README.md)。
-3. [发起 Pull Request](https://github.com/KevinYoung-Kw/scau-four-seasons/compare)。写清改了什么、如何复现和哪些地方还需要别人核对。若已有对应的 Issue，附上链接。
+1. **用大家熟悉的地名。** 标题建议写「片区 · 地点 · 改动」，例如 **泰山 · 7 栋 · 调整西入口台阶**。十区地图按标题里的片区名查找投稿。楼号拿不准就写地标，跨区改动用「五山」，例如「五山 · 骑行 · 调整过桥时的镜头」。
+2. **在自己的分支上改。** [Fork 仓库](https://github.com/KevinYoung-Kw/scau-four-seasons/fork)，从最新的 `main` 建分支，一次集中改一个地点或功能。先看所在片区的地图和现有代码，别在原楼上再叠一栋。
+3. **把分支推到自己的 Fork，向本仓库的 `main` [提 PR](https://github.com/KevinYoung-Kw/scau-four-seasons/compare)。** 还在做就选 **Create draft pull request**，写下希望大家帮忙看的地方。继续推同一分支就能更新。准备好后点 **Ready for review**，由维护者复核、合并。
+
+<details>
+<summary>第一次用 Git？以泰山 7 栋为例</summary>
+
+先在 GitHub 上 Fork。把第一行的 YOUR_NAME 换成自己的 GitHub 用户名。分支名可以自取。
+
+```sh
+git clone https://github.com/YOUR_NAME/scau-four-seasons.git
+cd scau-four-seasons
+git switch -c taishan/dorm-07
+```
+
+[泰山 7 栋](docs/progress/districts/audit/taishan.md)在逐栋清单里是 `TS-019`，在[泰山分区](src/districts/taishan/)里是 `ts-dorm-07`。改完后，在仓库根目录用 Python 3.13 跑下面两条命令。它们检查局部网格和泰山区的测试，无需 Blender。
+
+```sh
+python3 -B src/districts/scene.py taishan
+python3 -B src/districts/taishan/test_model.py
+```
+
+只添加自己改过的文件。下面假设改了模型和参考记录。
+
+```sh
+git add src/districts/taishan/model.py src/districts/taishan/evidence.md
+git diff --cached --stat
+python3 -I tools/ci/check_contributions.py
+git commit -m "泰山 · 7 栋 · 调整西入口台阶"
+git push -u origin taishan/dorm-07
+```
+
+回到自己的 Fork，点 **Compare & pull request**，确认左侧是 `KevinYoung-Kw/scau-four-seasons` 的 `main`。想让 GitHub 正确显示你的[代码贡献](https://docs.github.com/en/repositories/viewing-activity-and-data-for-your-repository/viewing-a-projects-contributors)，提交前确认 Git 使用了关联该账号的邮箱或 GitHub 提供的 noreply 地址。
+
+</details>
+
+### 交 Python 还是 Blender 工程
+
+| 你手里的东西 | 怎么交 |
+| --- | --- |
+| Python 能完整生成的模型 | PR 里放生成脚本、必要输入和复现命令。生成的 `.blend` 留在本地。 |
+| 在 Blender 里手工改过，脚本还原不了 | 把工程和有权分发的贴图放到[自己 Fork 的 Release](tools/release/USAGE.md)。在 PR 里交接入说明或导入脚本，附固定版本链接、所需底本、SHA-256、来源与许可。 |
+| 只有效果图、视频或独立玩法 | 可以直接参加[五山作品展](#五山作品展)，无需合并代码。 |
+
+**只看一栋楼**也能开始。在仓库根目录用 Blender 5.2.2 LTS 运行下方命令，直接从当前[地标脚本](src/campus/landmarks/landmarks.py)生成华南农业博物馆。换成 `geo` 看五号楼，`aud` 看红满堂。无需整校底本。
+
+```sh
+blender --factory-startup -P tools/preview_landmark.py -- exhibit
+```
+
+[单楼工具](tools/preview_landmark.py)保留校园平面坐标，地坪设为 0 米。接地和周边通行还要在整校副本里看。其他建筑和道路请查[分区接口](src/districts/CONTRACT.md)与[复建手册](docs/REBUILD.md)。
+
+### 怎么验收
+
+- **让别人看得出变化。** 写上参考来源和估算部分，附同机位前后图，新建模型可用参考链接和预览图。再换个角度看门窗、接缝和遮挡。改到路面时，从两个方向走或骑一次。
+- **让别人跑得出来。** 写上版本、命令、机位和测试结果。还没测的地方直接列出来。三角面数用来说明性能开销，画面和通行效果要单独看。
+- **合并和发布分开。** [自动检查](.github/workflows/contributions.yml)检查改动文件里的 Python 语法、JSON、分区入口与记录，拦截误传的工程、常见构建产物和疑似凭据文件名。维护者再看源码、[素材许可](README.md#使用与商用)和实际效果，安排整校试装、网页导出和发布。提交 PR 不会自动启动整校渲染或更新网站。
 
 ## 用模型做点好玩的
 
-[五号楼](README.md#五号楼)可以独立运行，[小黄和小蓝](models/)可以追加到自己的 Blender 场景。想做校园游戏或录一段骑行视频，也可以从[网页版源码](web/)开始。
+[五号楼](README.md#五号楼)可以独立运行，[小黄和小蓝](models/)可以追加到自己的 Blender 场景。想做游戏也可以复用[网页渲染工具](tools/wushan-render/USAGE.md)。
 
 ### 试着加一段自己的上课路
 
-给网页[加一个起点](web/README.md#加一个骑行起点)。运行 `python3 web/build.py`，打开生成的 HTML，试一下起步、转弯、刹车和复位。提交配置或源码即可，生成的 HTML 留在本地。
-
-想把这个起点分享给所有人，可以[发起 Pull Request](https://github.com/KevinYoung-Kw/scau-four-seasons/compare)，附上起点截图和试骑结果。
+要改当前在线版，先运行 `python3 wushan.py web`，再按[网页复建步骤](docs/REBUILD.md#按模块共建)修改输出目录的 `web/source/web/customize.json`，重新打包，试一下起步、转弯、刹车和复位。仓库里的 [web/ 示例](web/README.md#加一个骑行起点)是早期版本。分享时写明所用版本，附配置改动和试玩截图，生成的 HTML 留在本地。
 
 ### 五山作品展
 

@@ -1,6 +1,6 @@
 # 五山分区建模
 
-[分区责任图和缺口](../../docs/progress/districts/README.md) · [接口约定](CONTRACT.md) · [已有试装对照图](../../docs/progress/README.md#r76-分区试装)
+[十区地图和投稿](../../docs/progress/districts/README.md) · [接口约定](CONTRACT.md) · [已有试装对照图](../../docs/progress/README.md#r76-分区试装)
 
 ## R78 四区试装
 
