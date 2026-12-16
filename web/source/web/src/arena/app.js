@@ -22,6 +22,7 @@ const displayNames={skateboard:'滑板绕标',cycle:'单车配速',climb:'攀岩
 Object.assign(gameNames,displayNames)
 const swimming=s=>s.startsWith('swim')
 const order=Object.keys(gameNames).filter(s=>swimming(s)||program[s]||SPORTS[s])
+const playable=order.filter(s=>swimming(s)||program[s])
 const tourNames=['全景','场边','步行']
 const layouts={basketball:'篮球比赛',volleyball:'排球比赛',teaching:'排球教学'}
 
@@ -31,7 +32,7 @@ async function gunzip(bytes){
 }
 
 let app, visit, model, roomKeys
-let mode='loading',sport='basketball',muted=false,opponent=2,local=1
+let mode='loading',sport='basketball',muted=false,opponent=2,local=1,panelKind=''
 let prefs={},records={},savedFocus
 const edition=()=>model.edition==='hd'?'HD':'WEB'
 const esc=s=>String(s).replaceAll('&','&amp;').replaceAll('<','&lt;').replaceAll('>','&gt;').replaceAll('"','&quot;')
@@ -46,10 +47,14 @@ function clearInput(){
   visit.stick=[0,0]
   visit.held=false
 }
+function homeOf(s){
+  if(virtual.includes(s))return 'lobby'
+  return roomKeys.find(id=>model.rooms[id].sports.includes(s))
+}
 function where(s){
   if(virtual.includes(s))return 'lobby'
   if(visit.r?.sports.includes(s))return visit.room
-  return roomKeys.find(id=>model.rooms[id].sports.includes(s))
+  return homeOf(s)
 }
 function message(text){
   $('toast').textContent=text
@@ -71,12 +76,14 @@ function sound(){
 function closePanel(){
   if(panel.open)panel.close()
   panel.innerHTML=''
+  panelKind=''
   clearInput()
   if(mode==='visit'&&savedFocus?.isConnected)savedFocus.focus({preventScroll:true})
 }
-function sheet(title,small,content,wide=false){
+function sheet(title,small,content,wide=false,kind=''){
   clearInput()
   if(!panel.open)savedFocus=root.activeElement
+  panelKind=kind
   panel.className='ws '+(wide?'wide':'')
   panel.innerHTML=`<div class="sheet-head"><div><div class="eyebrow">${small}</div><h2 id="sheetTitle">${title}</h2></div>${tool('close','关闭','close')}</div>${content}`
   if(!panel.open)panel.showModal()
@@ -86,7 +93,13 @@ function back(){
   if(mode==='match'){
     if(app.session?.ended||app.session?.state.phase==='over'&&swimming(sport))return exitGame()
     app.session?.setPaused(!app.session.paused)
-  }else closePanel()
+  }else if(panelKind==='sports'){
+    // Closing the sports list hands the page back to the campus.
+    leave()
+  }else{
+    closePanel()
+    if(active&&mode==='visit')sportsSheet()
+  }
 }
 let currentAction='',nearGame='',locationId=''
 function scheduleGuide(id,s=''){
@@ -110,9 +123,47 @@ function canPlay(s){
   if(visit.room==='gym')return s===visit.game
   return true
 }
+// Move the client-side player to a sport's own court. Only the gym's world
+// changes; the campus walker keeps its own position and comes back to it.
+function placeAt(id,s){
+  const r=model.rooms[id]
+  if(!r)return false
+  const point=s==='climb'?model.route.climb:r.target
+  visit.cancelRoute()
+  const put=p=>{visit.position=[...p];visit.room=null}
+  put(point)
+  if(!visit.map.at(...visit.position))put(r.target)
+  if(!visit.map.at(...visit.position))return false
+  visit.setGame(id,s)
+  visit.update(0)
+  if(visit.room!==id){put(r.target);visit.update(0)}
+  return visit.room===id
+}
 function routeOrPlay(s){
-  if(canPlay(s))config(s)
-  else scheduleGuide(where(s),s)
+  if(canPlay(s))return config(s)
+  const id=where(s)||homeOf(s)
+  if(id&&placeAt(id,s)&&canPlay(s))return config(s)
+  message('这处场地暂时无法开始这项练习')
+}
+function sportsEntry(s,here){
+  const at=here.includes(s)
+  const label=at?'当前场馆 · 可在此开始':virtual.includes(s)?'门厅 · 趣味挑战':'位于 '+model.rooms[homeOf(s)]?.name
+  return `<button class="entry" data-action="play:${s}"><span class="pict">${icon(s,24)}</span>
+    <span class="entry-name">${gameNames[s]}<small>${label}</small></span>${icon(at?'play':'arrow',19)}</button>`
+}
+function sportsSheet(){
+  const room=visit.room,r=model.rooms[room]
+  const here=r?playable.filter(s=>r.sports.includes(s)):[]
+  const others=playable.filter(s=>!here.includes(s))
+  const section=(title,list)=>list.length?`<div class="eyebrow subgroup">${title}　 /　${list.length} 项</div>
+    <div class="entry-grid">${list.map(s=>sportsEntry(s,here)).join('')}</div>`:''
+  const note=here.length?'':`<p class="fine">当前所在「${esc(r?.name||'场馆通道')}」没有可练的运动项目，请返回校园前往对应场地。</p>`
+  sheet('全部运动',`${esc(r?.name||'场馆')}　 /　${playable.length} 项可练运动`,`
+    ${note}
+    ${section('当前场馆',here)}
+    ${section('其他场地',others)}
+    <p class="fine">选择其他场地会直接在练习中站到场边，不影响校园里的步行位置。</p>
+    <div class="form-end">${btn('leave','返回校园','bike','secondary')}</div>`,true,'sports')
 }
 function arrived(goal){
   if(goal.sport&&!virtual.includes(goal.sport)&&goal.id===visit.room){
@@ -230,15 +281,19 @@ function updateHome(){
     joy.onlostpointercapture=()=>{visit.stick=[0,0];joy.firstChild.style.transform='none'}
   }
 }
-function home(reset=false){
+// The sports client no longer walks the visitor around: home is the sports
+// list, with the tour HUD kept out of the way.
+function home(){
   mode='visit'
   closePanel()
   $('matchbar').hidden=true
-  $('visit').hidden=false
-  visit.enter(reset)
-  updateHome()
-  root.activeElement?.blur?.()
+  $('swim').hidden=true
+  $('training').hidden=true
+  $('visit').hidden=true
+  visit.enter(false)
   loadStatus('')
+  sportsSheet()
+  root.activeElement?.blur?.()
 }
 function rooms(){
   const entries=roomKeys.map(id=>{
@@ -262,15 +317,8 @@ function gameEntry(s){
   return `<button class="entry" data-action="play:${s}"><span class="pict">${icon(s,24)}</span>
     <span class="entry-name">${gameNames[s]}<small>${ready?'可在此开赛':'前往 '+location}</small></span>${icon(ready?'play':'walk',19)}</button>`
 }
-function games(fun=false){
-  const lessons=model.rooms.class.sports
-  const official=order.filter(s=>!virtual.includes(s)&&!lessons.includes(s))
-  const section=(title,list)=>`<div class="eyebrow subgroup">${title}　 /　${list.length} 项玩法</div>
-    <div class="entry-grid">${list.map(gameEntry).join('')}</div>`
-  sheet(fun?'趣味挑战':'全部运动',fun?'北侧门厅　 /　虚拟活动':`选择场地　 /　${order.length} 项玩法`,`
-    ${fun?'':section('场馆运动',official)+section('教学布场 · 模拟',lessons)}
-    ${virtual.length?section('趣味挑战 · 虚拟',virtual):''}
-    <p class="fine">选择外馆项目会开启步行指引，抵达后即可开始。${virtual.length?'趣味挑战在门厅活动台启动。':''}</p>`,true)
+function games(){
+  sportsSheet()
 }
 function controls(s,count=1,inHud=false){
   if(program[s])return `<p>${program[s].help}</p>`
@@ -285,7 +333,11 @@ function controls(s,count=1,inHud=false){
   }).join('')
 }
 function config(s){
-  if(!canPlay(s))return scheduleGuide(where(s),s)
+  if(!canPlay(s)){
+    if(placeAt(where(s)||homeOf(s),s)&&canPlay(s))return config(s)
+    message('这处场地暂时无法开始这项练习')
+    return
+  }
   sport=s
   const meta=SPORTS[s]
   if(!prefs[s])prefs[s]=Object.fromEntries((meta?.options||[]).map(o=>[o.key,o.def]))
@@ -351,12 +403,12 @@ function pickLayout(){
 function pause(paused){
   if(!paused){closePanel();return}
   sheet('已暂停',gameNames[sport],`<div class="instructions">${controls(sport,local)}</div>
-    <div class="form-end">${btn('exit','返回场馆','','secondary')}${btn('restart','重新开始','reset','secondary')}${btn('resume','继续','play','control main-act')}</div>`)
+    <div class="form-end">${btn('leave','返回校园','bike','secondary')}${btn('exit','返回场馆','','secondary')}${btn('restart','重新开始','reset','secondary')}${btn('resume','继续','play','control main-act')}</div>`,'', 'pause')
 }
 function result(title,detail){
   records[sport]=detail
   sheet(title,gameNames[sport]+'　 /　完赛',`<div class="score-text">${esc(detail)}</div>
-    <div class="form-end">${btn('exit','返回场馆','','secondary')}${btn('restart','再来一局','reset','control main-act')}</div>`)
+    <div class="form-end">${btn('leave','返回校园','bike','secondary')}${btn('exit','返回场馆','','secondary')}${btn('restart','再来一局','reset','control main-act')}</div>`,'','result')
 }
 function matchResult(s,session){
   const f=session.sim.scoreboard?.(s)
@@ -441,24 +493,46 @@ async function start(){
 }
 
 // The campus page parks its own engine while the gym is open. Leaving is a
-// hand-back, not a page change: the rider continues from the same spot.
+// hand-back, not a page change: the walker continues from where it opened us.
 function leave(){
-  if(mode!=='visit')return
+  if(!active)return
+  if(mode==='match'||mode==='loading')disposeGame()
   closePanel()
   clearInput()
+  visit.leave()
   app.engine.stop()
+  mode='visit'
   active=false
   hooks.leave?.()
 }
-function enter(){
+// start: {position:[x,y,z] in the gym's own coordinates, yaw, pitch, room}
+// from the campus walker when the sports client opens.
+function enter(start){
   active=true
   refreshLook()
   clearInput()
-  home(true)
+  const pose=start&&typeof start==='object'?start:null
+  if(pose&&Array.isArray(pose.position)&&pose.position.length===3&&pose.position.every(Number.isFinite)){
+    visit.position=[pose.position[0],pose.position[1],pose.position[2]]
+    if(!visit.map.at(...visit.position))visit.position=[...model.route.entry]
+    if(Number.isFinite(pose.yaw))visit.yaw=pose.yaw
+    if(Number.isFinite(pose.pitch))visit.pitch=pose.pitch
+  }
+  visit.mode=2
+  visit.cancelRoute()
+  visit.room=null
+  mode='visit'
+  closePanel()
+  $('matchbar').hidden=true
+  $('swim').hidden=true
+  $('training').hidden=true
+  $('visit').hidden=true
+  visit.enter(false)
   app.engine.start()
   app.engine.resize()
-  scheduleGuide('main')
   loadStatus('')
+  sportsSheet()
+  root.activeElement?.blur?.()
 }
 
 function click(action){
@@ -480,6 +554,7 @@ function click(action){
     case 'start':case 'restart':start();break
     case 'pause':case 'resume':app.session?.setPaused(!app.session.paused);break
     case 'exit':exitGame();break
+    case 'leave':leave();break
     case 'ride':if(visit.atExit)leave();else scheduleGuide('door');break
     case 'outside':if(visit.atExit)leave();break
     case 'sound':muted=!muted;app.audio.setMuted(muted);updateHome();break

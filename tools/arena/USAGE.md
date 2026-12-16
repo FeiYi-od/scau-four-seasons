@@ -15,7 +15,7 @@ node tools/arena/bundle.mjs
 node tools/arena/walk-check.mjs
 ```
 
-## 实测入馆路线
+## 实测入馆与运动路线
 
 需要本机有 Chromium 内核浏览器和 playwright-core。
 
@@ -25,7 +25,11 @@ npm i --no-save --prefix tools/arena playwright-core
 WS_BROWSER=chrome node tools/arena/test-arena.mjs
 ```
 
-脚本默认读取 `web/source/web/dist/offline/index.html`，断网打开，从北门前的分享位置骑车到达，下车步行入馆，走完竞赛馆 → 投篮 → 返回场边 → 泳馆 → 步行出馆，再转身走回门前确认还能进馆，并把截图写到 `web/checks/arena/`。北门指综合体育馆竞赛馆北立面、骑楼下的一层入口，不是学校北门。`WS_BROWSER` 选择浏览器通道，默认 `msedge`。只加载自己信任的构建产物。
+场馆内景由校园网页引擎绘制：步行穿过竞赛馆北门后，校园步行器直接走在场馆地图上，three.js 场馆客户端不再自动打开。走到馆内后，点击校园导览栏里的「全部运动」按钮（`#arenaSports`，脚本注入在 `#arenaDock [data-slot="sports"]`，没有导览栏时用自带的临时容器），或调用 `window.arenaSports.open()`，才会按需打开运动客户端；客户端从步行器当前位置与朝向进入，直接列出可练的运动，结束后点「返回校园」把页面交回，步行器回到打开运动时的位置和朝向。
+
+脚本默认读取 `web/source/web/dist/offline/index.html`，断网打开，从北门前的分享位置骑车到达，下车步行入馆（不按键、不点按钮，确认客户端不会自己打开），走到竞赛馆，点「全部运动」进入运动列表，做一次投篮训练，退出后确认步行器回到打开运动时的位置且朝向一致、校园引擎恢复，再走回北门确认仍不会自动打开，并把截图写到 `web/checks/arena/`。北门指综合体育馆竞赛馆北立面、骑楼下的一层入口，不是学校北门。`WS_BROWSER` 选择浏览器通道，默认 `msedge`。只加载自己信任的构建产物。
+
+只读取场馆地面与步行状态的调试句柄是 `window.__arena`（`active`、`pose`、`view`、`room`、`eye`、`yaw`、`pitch`、`open`、`ready`、`lift`）。
 
 ## 引擎图层与室内灯光
 
