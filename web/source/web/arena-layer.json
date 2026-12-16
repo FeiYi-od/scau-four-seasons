@@ -1,0 +1,5368 @@
+{
+  "format": "DS01",
+  "version": 1,
+  "axis": "ENU",
+  "units": "m",
+  "vertices": 2842308,
+  "triangles": 947436,
+  "gzipBytes": 1334967,
+  "maxErrorMm": 0.879,
+  "cells": [
+    {
+      "name": "main",
+      "room": "main",
+      "vertices": 58008,
+      "triangles": 19336,
+      "centre": [
+        149.68,
+        -547.9,
+        10.629
+      ],
+      "radius": 57.4754,
+      "detail": false,
+      "maxErrorMm": 0.879,
+      "kinds": {
+        "0": 18220,
+        "2": 540,
+        "6": 288,
+        "30": 288
+      }
+    },
+    {
+      "name": "main:detail",
+      "room": "main",
+      "vertices": 2069556,
+      "triangles": 689852,
+      "centre": [
+        150.28,
+        -547.899,
+        10.6207
+      ],
+      "radius": 56.6781,
+      "detail": true,
+      "maxErrorMm": 0.873,
+      "kinds": {
+        "0": 679876,
+        "6": 216,
+        "30": 9760
+      }
+    },
+    {
+      "name": "hoops",
+      "room": "hoops",
+      "vertices": 18180,
+      "triangles": 6060,
+      "centre": [
+        204.55,
+        -543.5633,
+        5.4555
+      ],
+      "radius": 35.7087,
+      "detail": false,
+      "maxErrorMm": 0.545,
+      "kinds": {
+        "0": 4284,
+        "2": 912,
+        "6": 372,
+        "30": 492
+      }
+    },
+    {
+      "name": "hoops:detail",
+      "room": "hoops",
+      "vertices": 49824,
+      "triangles": 16608,
+      "centre": [
+        204.5491,
+        -543.374,
+        5.4142
+      ],
+      "radius": 34.8534,
+      "detail": true,
+      "maxErrorMm": 0.541,
+      "kinds": {
+        "0": 16480,
+        "6": 72,
+        "30": 56
+      }
+    },
+    {
+      "name": "bird",
+      "room": "bird",
+      "vertices": 19080,
+      "triangles": 6360,
+      "centre": [
+        204.55,
+        -543.5633,
+        16.1855
+      ],
+      "radius": 35.6136,
+      "detail": false,
+      "maxErrorMm": 0.544,
+      "kinds": {
+        "0": 4644,
+        "2": 900,
+        "6": 324,
+        "30": 492
+      }
+    },
+    {
+      "name": "bird:detail",
+      "room": "bird",
+      "vertices": 43608,
+      "triangles": 14536,
+      "centre": [
+        204.5491,
+        -543.374,
+        16.1442
+      ],
+      "radius": 34.7819,
+      "detail": true,
+      "maxErrorMm": 0.539,
+      "kinds": {
+        "0": 14440,
+        "6": 72,
+        "30": 24
+      }
+    },
+    {
+      "name": "net",
+      "room": "net",
+      "vertices": 15948,
+      "triangles": 5316,
+      "centre": [
+        262.16,
+        -526.0133,
+        2.5105
+      ],
+      "radius": 29.9503,
+      "detail": false,
+      "maxErrorMm": 0.459,
+      "kinds": {
+        "0": 3720,
+        "2": 540,
+        "6": 264,
+        "30": 792
+      }
+    },
+    {
+      "name": "net:detail",
+      "room": "net",
+      "vertices": 50676,
+      "triangles": 16892,
+      "centre": [
+        262.1591,
+        -525.824,
+        2.4692
+      ],
+      "radius": 28.2588,
+      "detail": true,
+      "maxErrorMm": 0.452,
+      "kinds": {
+        "0": 16796,
+        "6": 72,
+        "30": 24
+      }
+    },
+    {
+      "name": "upper",
+      "room": "upper",
+      "vertices": 15948,
+      "triangles": 5316,
+      "centre": [
+        262.16,
+        -526.0133,
+        14.8555
+      ],
+      "radius": 30.2209,
+      "detail": false,
+      "maxErrorMm": 0.463,
+      "kinds": {
+        "0": 3720,
+        "2": 540,
+        "6": 264,
+        "30": 792
+      }
+    },
+    {
+      "name": "upper:detail",
+      "room": "upper",
+      "vertices": 50676,
+      "triangles": 16892,
+      "centre": [
+        262.1591,
+        -525.824,
+        14.8142
+      ],
+      "radius": 28.5349,
+      "detail": true,
+      "maxErrorMm": 0.456,
+      "kinds": {
+        "0": 16796,
+        "6": 72,
+        "30": 24
+      }
+    },
+    {
+      "name": "table",
+      "room": "table",
+      "vertices": 11808,
+      "triangles": 3936,
+      "centre": [
+        231.23,
+        -528.3033,
+        4.8145
+      ],
+      "radius": 16.6872,
+      "detail": false,
+      "maxErrorMm": 0.256,
+      "kinds": {
+        "0": 3120,
+        "2": 420,
+        "6": 156,
+        "30": 240
+      }
+    },
+    {
+      "name": "table:detail",
+      "room": "table",
+      "vertices": 22260,
+      "triangles": 7420,
+      "centre": [
+        231.23,
+        -528.114,
+        4.2669
+      ],
+      "radius": 15.5018,
+      "detail": true,
+      "maxErrorMm": 0.248,
+      "kinds": {
+        "0": 7304,
+        "6": 48,
+        "30": 68
+      }
+    },
+    {
+      "name": "pool",
+      "room": "pool",
+      "vertices": 26268,
+      "triangles": 8756,
+      "centre": [
+        -16.8375,
+        -522.21,
+        1.7763
+      ],
+      "radius": 35.0149,
+      "detail": false,
+      "maxErrorMm": 0.538,
+      "kinds": {
+        "0": 7064,
+        "2": 900,
+        "3": 12,
+        "6": 348,
+        "30": 432
+      }
+    },
+    {
+      "name": "pool:detail",
+      "room": "pool",
+      "vertices": 60912,
+      "triangles": 20304,
+      "centre": [
+        -16.5337,
+        -522.21,
+        -0.2715
+      ],
+      "radius": 32.5187,
+      "detail": true,
+      "maxErrorMm": 0.52,
+      "kinds": {
+        "0": 20068,
+        "6": 120,
+        "30": 116
+      }
+    },
+    {
+      "name": "short",
+      "room": "short",
+      "vertices": 7572,
+      "triangles": 2524,
+      "centre": [
+        20.34,
+        -538.86,
+        -1.2715
+      ],
+      "radius": 17.9969,
+      "detail": false,
+      "maxErrorMm": 0.277,
+      "kinds": {
+        "0": 1924,
+        "2": 324,
+        "3": 12,
+        "6": 120,
+        "30": 144
+      }
+    },
+    {
+      "name": "short:detail",
+      "room": "short",
+      "vertices": 24348,
+      "triangles": 8116,
+      "centre": [
+        20.34,
+        -538.5305,
+        -3.3387
+      ],
+      "radius": 16.1414,
+      "detail": true,
+      "maxErrorMm": 0.261,
+      "kinds": {
+        "0": 7996,
+        "6": 48,
+        "30": 72
+      }
+    },
+    {
+      "name": "lobby",
+      "room": "lobby",
+      "vertices": 12120,
+      "triangles": 4040,
+      "centre": [
+        155.1355,
+        -522.175,
+        3.6102
+      ],
+      "radius": 27.7316,
+      "detail": false,
+      "maxErrorMm": 0.427,
+      "kinds": {
+        "0": 2912,
+        "2": 972,
+        "6": 48,
+        "30": 108
+      }
+    },
+    {
+      "name": "lobby:detail",
+      "room": "lobby",
+      "vertices": 10680,
+      "triangles": 3560,
+      "centre": [
+        155.052,
+        -522.175,
+        3.2705
+      ],
+      "radius": 27.6486,
+      "detail": true,
+      "maxErrorMm": 0.424,
+      "kinds": {
+        "0": 2520,
+        "6": 120,
+        "30": 920
+      }
+    },
+    {
+      "name": "skate",
+      "room": "skate",
+      "vertices": 21900,
+      "triangles": 7300,
+      "centre": [
+        43.9204,
+        -513.4004,
+        0.6394
+      ],
+      "radius": 12.8566,
+      "detail": false,
+      "maxErrorMm": 0.211,
+      "kinds": {
+        "0": 7300
+      }
+    },
+    {
+      "name": "skate:detail",
+      "room": "skate",
+      "vertices": 3264,
+      "triangles": 1088,
+      "centre": [
+        44.2,
+        -513.385,
+        3.2255
+      ],
+      "radius": 13.6567,
+      "detail": true,
+      "maxErrorMm": 0.213,
+      "kinds": {
+        "0": 1008,
+        "30": 80
+      }
+    },
+    {
+      "name": "gym",
+      "room": "gym",
+      "vertices": 10440,
+      "triangles": 3480,
+      "centre": [
+        231.1232,
+        -528.41,
+        11.1105
+      ],
+      "radius": 16.6865,
+      "detail": false,
+      "maxErrorMm": 0.256,
+      "kinds": {
+        "0": 2700,
+        "2": 384,
+        "6": 156,
+        "30": 240
+      }
+    },
+    {
+      "name": "gym:detail",
+      "room": "gym",
+      "vertices": 24816,
+      "triangles": 8272,
+      "centre": [
+        230.9095,
+        -528.4328,
+        10.7838
+      ],
+      "radius": 15.3102,
+      "detail": true,
+      "maxErrorMm": 0.248,
+      "kinds": {
+        "0": 7956,
+        "6": 72,
+        "30": 244
+      }
+    },
+    {
+      "name": "class",
+      "room": "class",
+      "vertices": 14652,
+      "triangles": 4884,
+      "centre": [
+        231.23,
+        -528.3033,
+        19.2275
+      ],
+      "radius": 16.6225,
+      "detail": false,
+      "maxErrorMm": 0.255,
+      "kinds": {
+        "0": 3156,
+        "2": 1152,
+        "6": 228,
+        "30": 348
+      }
+    },
+    {
+      "name": "class:detail",
+      "room": "class",
+      "vertices": 18540,
+      "triangles": 6180,
+      "centre": [
+        231.23,
+        -528.114,
+        19.26
+      ],
+      "radius": 15.4295,
+      "detail": true,
+      "maxErrorMm": 0.249,
+      "kinds": {
+        "0": 5552,
+        "2": 560,
+        "6": 48,
+        "30": 20
+      }
+    },
+    {
+      "name": "cafe",
+      "room": "cafe",
+      "vertices": 4284,
+      "triangles": 1428,
+      "centre": [
+        -51.66,
+        -513.4605,
+        -2.6835
+      ],
+      "radius": 10.436,
+      "detail": false,
+      "maxErrorMm": 0.159,
+      "kinds": {
+        "0": 780,
+        "2": 528,
+        "6": 24,
+        "30": 96
+      }
+    },
+    {
+      "name": "cafe:detail",
+      "room": "cafe",
+      "vertices": 11616,
+      "triangles": 3872,
+      "centre": [
+        -51.779,
+        -513.3022,
+        -2.725
+      ],
+      "radius": 9.7849,
+      "detail": true,
+      "maxErrorMm": 0.152,
+      "kinds": {
+        "0": 3632,
+        "2": 100,
+        "6": 24,
+        "30": 116
+      }
+    },
+    {
+      "name": "route/入场通道 · 1F",
+      "room": "route",
+      "vertices": 1008,
+      "triangles": 336,
+      "centre": [
+        146.5,
+        -530.155,
+        1.723
+      ],
+      "radius": 3.0159,
+      "detail": false,
+      "maxErrorMm": 0.047,
+      "kinds": {
+        "0": 264,
+        "2": 36,
+        "6": 24,
+        "30": 12
+      }
+    },
+    {
+      "name": "route/北侧连廊 · 1F",
+      "room": "route",
+      "vertices": 11232,
+      "triangles": 3744,
+      "centre": [
+        194.335,
+        -513.165,
+        1.76
+      ],
+      "radius": 16.7391,
+      "detail": false,
+      "maxErrorMm": 0.257,
+      "kinds": {
+        "0": 2928,
+        "2": 480,
+        "6": 216,
+        "30": 120
+      }
+    },
+    {
+      "name": "route/北侧连廊 · 1F:detail",
+      "room": "route",
+      "vertices": 720,
+      "triangles": 240,
+      "centre": [
+        194.335,
+        -513.165,
+        1.76
+      ],
+      "radius": 16.584,
+      "detail": true,
+      "maxErrorMm": 0.253,
+      "kinds": {
+        "0": 120,
+        "2": 120
+      }
+    },
+    {
+      "name": "route/东馆连接梯 · 1F",
+      "room": "route",
+      "vertices": 1032,
+      "triangles": 344,
+      "centre": [
+        211.25,
+        -506.45,
+        2.8575
+      ],
+      "radius": 4.7475,
+      "detail": false,
+      "maxErrorMm": 0.072,
+      "kinds": {
+        "0": 188,
+        "2": 144,
+        "30": 12
+      }
+    },
+    {
+      "name": "route/东馆连接梯 · 1F:detail",
+      "room": "route",
+      "vertices": 1944,
+      "triangles": 648,
+      "centre": [
+        211.25,
+        -506.45,
+        1.6468
+      ],
+      "radius": 3.9325,
+      "detail": true,
+      "maxErrorMm": 0.061,
+      "kinds": {
+        "0": 648
+      }
+    },
+    {
+      "name": "route/东馆楼梯 · 竖井",
+      "room": "route",
+      "vertices": 4284,
+      "triangles": 1428,
+      "centre": [
+        218.26,
+        -517.0293,
+        8.8092
+      ],
+      "radius": 13.3738,
+      "detail": false,
+      "maxErrorMm": 0.206,
+      "kinds": {
+        "0": 1200,
+        "2": 12,
+        "6": 120,
+        "30": 96
+      }
+    },
+    {
+      "name": "route/东馆连廊 · B1",
+      "room": "route",
+      "vertices": 9720,
+      "triangles": 3240,
+      "centre": [
+        231.385,
+        -507.135,
+        -1.1
+      ],
+      "radius": 18.0352,
+      "detail": false,
+      "maxErrorMm": 0.276,
+      "kinds": {
+        "0": 2604,
+        "2": 336,
+        "6": 192,
+        "30": 108
+      }
+    },
+    {
+      "name": "route/东馆连廊 · B1:detail",
+      "room": "route",
+      "vertices": 660,
+      "triangles": 220,
+      "centre": [
+        232.0475,
+        -507.2303,
+        -1.1
+      ],
+      "radius": 17.1365,
+      "detail": true,
+      "maxErrorMm": 0.263,
+      "kinds": {
+        "0": 108,
+        "2": 108,
+        "30": 4
+      }
+    },
+    {
+      "name": "route/东馆楼梯 · B1 → 1F",
+      "room": "route",
+      "vertices": 2208,
+      "triangles": 736,
+      "centre": [
+        218.265,
+        -515.42,
+        -0.0975
+      ],
+      "radius": 5.6805,
+      "detail": false,
+      "maxErrorMm": 0.087,
+      "kinds": {
+        "0": 376,
+        "2": 360
+      }
+    },
+    {
+      "name": "route/东馆楼梯 · B1 → 1F:detail",
+      "room": "route",
+      "vertices": 4560,
+      "triangles": 1520,
+      "centre": [
+        218.265,
+        -515.42,
+        0.2167
+      ],
+      "radius": 5.8185,
+      "detail": true,
+      "maxErrorMm": 0.089,
+      "kinds": {
+        "0": 1520
+      }
+    },
+    {
+      "name": "route/楼梯转角 · B1 · 1F",
+      "room": "route",
+      "vertices": 2268,
+      "triangles": 756,
+      "centre": [
+        218.265,
+        -520.525,
+        1.338
+      ],
+      "radius": 4.418,
+      "detail": false,
+      "maxErrorMm": 0.069,
+      "kinds": {
+        "0": 612,
+        "2": 72,
+        "6": 48,
+        "30": 24
+      }
+    },
+    {
+      "name": "route/楼梯转角 · B1 · 1F:detail",
+      "room": "route",
+      "vertices": 84,
+      "triangles": 28,
+      "centre": [
+        218.26,
+        -520.4068,
+        0.6432
+      ],
+      "radius": 3.1256,
+      "detail": true,
+      "maxErrorMm": 0.053,
+      "kinds": {
+        "0": 12,
+        "2": 12,
+        "30": 4
+      }
+    },
+    {
+      "name": "route/东馆连廊 · 1F",
+      "room": "route",
+      "vertices": 8604,
+      "triangles": 2868,
+      "centre": [
+        224.82,
+        -508.25,
+        3.85
+      ],
+      "radius": 12.3764,
+      "detail": false,
+      "maxErrorMm": 0.19,
+      "kinds": {
+        "0": 2076,
+        "2": 612,
+        "6": 108,
+        "30": 72
+      }
+    },
+    {
+      "name": "route/东馆连廊 · 1F:detail",
+      "room": "route",
+      "vertices": 300,
+      "triangles": 100,
+      "centre": [
+        223.88,
+        -508.3453,
+        3.1515
+      ],
+      "radius": 11.2874,
+      "detail": true,
+      "maxErrorMm": 0.173,
+      "kinds": {
+        "0": 48,
+        "2": 48,
+        "30": 4
+      }
+    },
+    {
+      "name": "route/东馆楼梯 · 1F → 2F",
+      "room": "route",
+      "vertices": 2640,
+      "triangles": 880,
+      "centre": [
+        218.265,
+        -515.42,
+        5.404
+      ],
+      "radius": 5.9619,
+      "detail": false,
+      "maxErrorMm": 0.091,
+      "kinds": {
+        "0": 448,
+        "2": 432
+      }
+    },
+    {
+      "name": "route/东馆楼梯 · 1F → 2F:detail",
+      "room": "route",
+      "vertices": 5472,
+      "triangles": 1824,
+      "centre": [
+        218.265,
+        -515.42,
+        5.7163
+      ],
+      "radius": 6.1202,
+      "detail": true,
+      "maxErrorMm": 0.094,
+      "kinds": {
+        "0": 1824
+      }
+    },
+    {
+      "name": "route/楼梯转角 · 1F · 2F",
+      "room": "route",
+      "vertices": 2268,
+      "triangles": 756,
+      "centre": [
+        218.265,
+        -520.525,
+        6.838
+      ],
+      "radius": 4.418,
+      "detail": false,
+      "maxErrorMm": 0.069,
+      "kinds": {
+        "0": 612,
+        "2": 72,
+        "6": 48,
+        "30": 24
+      }
+    },
+    {
+      "name": "route/楼梯转角 · 1F · 2F:detail",
+      "room": "route",
+      "vertices": 84,
+      "triangles": 28,
+      "centre": [
+        218.26,
+        -520.4068,
+        6.1433
+      ],
+      "radius": 3.1256,
+      "detail": true,
+      "maxErrorMm": 0.053,
+      "kinds": {
+        "0": 12,
+        "2": 12,
+        "30": 4
+      }
+    },
+    {
+      "name": "route/东馆连廊 · 2F",
+      "room": "route",
+      "vertices": 14580,
+      "triangles": 4860,
+      "centre": [
+        231.385,
+        -514.3,
+        9.863
+      ],
+      "radius": 21.1063,
+      "detail": false,
+      "maxErrorMm": 0.323,
+      "kinds": {
+        "0": 3672,
+        "2": 780,
+        "6": 240,
+        "30": 168
+      }
+    },
+    {
+      "name": "route/东馆连廊 · 2F:detail",
+      "room": "route",
+      "vertices": 1668,
+      "triangles": 556,
+      "centre": [
+        231.385,
+        -514.4005,
+        9.73
+      ],
+      "radius": 19.8824,
+      "detail": true,
+      "maxErrorMm": 0.319,
+      "kinds": {
+        "0": 276,
+        "2": 276,
+        "30": 4
+      }
+    },
+    {
+      "name": "route/东馆楼梯 · 2F → 4F 西",
+      "room": "route",
+      "vertices": 1488,
+      "triangles": 496,
+      "centre": [
+        218.265,
+        -515.42,
+        10.0512
+      ],
+      "radius": 5.3278,
+      "detail": false,
+      "maxErrorMm": 0.081,
+      "kinds": {
+        "0": 256,
+        "2": 240
+      }
+    },
+    {
+      "name": "route/东馆楼梯 · 2F → 4F 西:detail",
+      "room": "route",
+      "vertices": 3360,
+      "triangles": 1120,
+      "centre": [
+        218.265,
+        -515.42,
+        10.3673
+      ],
+      "radius": 5.4293,
+      "detail": true,
+      "maxErrorMm": 0.083,
+      "kinds": {
+        "0": 1120
+      }
+    },
+    {
+      "name": "route/楼梯转角 · 2F · 4F 西",
+      "room": "route",
+      "vertices": 2268,
+      "triangles": 756,
+      "centre": [
+        218.265,
+        -520.525,
+        11.488
+      ],
+      "radius": 4.418,
+      "detail": false,
+      "maxErrorMm": 0.069,
+      "kinds": {
+        "0": 612,
+        "2": 72,
+        "6": 48,
+        "30": 24
+      }
+    },
+    {
+      "name": "route/楼梯转角 · 2F · 4F 西:detail",
+      "room": "route",
+      "vertices": 84,
+      "triangles": 28,
+      "centre": [
+        218.26,
+        -520.4068,
+        10.7933
+      ],
+      "radius": 3.1256,
+      "detail": true,
+      "maxErrorMm": 0.053,
+      "kinds": {
+        "0": 12,
+        "2": 12,
+        "30": 4
+      }
+    },
+    {
+      "name": "route/东馆连廊 · 4F 西",
+      "room": "route",
+      "vertices": 9216,
+      "triangles": 3072,
+      "centre": [
+        210.38,
+        -507.135,
+        13.15
+      ],
+      "radius": 13.1163,
+      "detail": false,
+      "maxErrorMm": 0.201,
+      "kinds": {
+        "0": 2316,
+        "2": 528,
+        "6": 144,
+        "30": 84
+      }
+    },
+    {
+      "name": "route/东馆连廊 · 4F 西:detail",
+      "room": "route",
+      "vertices": 372,
+      "triangles": 124,
+      "centre": [
+        210.38,
+        -507.2303,
+        12.4515
+      ],
+      "radius": 12.8501,
+      "detail": true,
+      "maxErrorMm": 0.197,
+      "kinds": {
+        "0": 60,
+        "2": 60,
+        "30": 4
+      }
+    },
+    {
+      "name": "route/东馆楼梯 · 4F 西 → 4F 东",
+      "room": "route",
+      "vertices": 2352,
+      "triangles": 784,
+      "centre": [
+        218.265,
+        -515.42,
+        14.4516
+      ],
+      "radius": 5.825,
+      "detail": false,
+      "maxErrorMm": 0.089,
+      "kinds": {
+        "0": 400,
+        "2": 384
+      }
+    },
+    {
+      "name": "route/东馆楼梯 · 4F 西 → 4F 东:detail",
+      "room": "route",
+      "vertices": 4944,
+      "triangles": 1648,
+      "centre": [
+        218.265,
+        -515.42,
+        14.7615
+      ],
+      "radius": 5.9759,
+      "detail": true,
+      "maxErrorMm": 0.091,
+      "kinds": {
+        "0": 1648
+      }
+    },
+    {
+      "name": "route/楼梯转角 · 4F 西 · 4F 东",
+      "room": "route",
+      "vertices": 2268,
+      "triangles": 756,
+      "centre": [
+        218.265,
+        -520.525,
+        15.883
+      ],
+      "radius": 4.418,
+      "detail": false,
+      "maxErrorMm": 0.069,
+      "kinds": {
+        "0": 612,
+        "2": 72,
+        "6": 48,
+        "30": 24
+      }
+    },
+    {
+      "name": "route/楼梯转角 · 4F 西 · 4F 东:detail",
+      "room": "route",
+      "vertices": 84,
+      "triangles": 28,
+      "centre": [
+        218.26,
+        -520.4068,
+        15.1883
+      ],
+      "radius": 3.1256,
+      "detail": true,
+      "maxErrorMm": 0.053,
+      "kinds": {
+        "0": 12,
+        "2": 12,
+        "30": 4
+      }
+    },
+    {
+      "name": "route/东馆连廊 · 4F 东",
+      "room": "route",
+      "vertices": 7092,
+      "triangles": 2364,
+      "centre": [
+        224.82,
+        -508.25,
+        18.69
+      ],
+      "radius": 12.3764,
+      "detail": false,
+      "maxErrorMm": 0.19,
+      "kinds": {
+        "0": 1860,
+        "2": 312,
+        "6": 120,
+        "30": 72
+      }
+    },
+    {
+      "name": "route/东馆连廊 · 4F 东:detail",
+      "room": "route",
+      "vertices": 228,
+      "triangles": 76,
+      "centre": [
+        223.88,
+        -508.3453,
+        17.9915
+      ],
+      "radius": 11.2874,
+      "detail": true,
+      "maxErrorMm": 0.173,
+      "kinds": {
+        "0": 36,
+        "2": 36,
+        "30": 4
+      }
+    },
+    {
+      "name": "route/西侧连廊 · 1F",
+      "room": "route",
+      "vertices": 6408,
+      "triangles": 2136,
+      "centre": [
+        122.3,
+        -511.7663,
+        1.76
+      ],
+      "radius": 12.3102,
+      "detail": false,
+      "maxErrorMm": 0.189,
+      "kinds": {
+        "0": 1752,
+        "2": 156,
+        "6": 144,
+        "30": 84
+      }
+    },
+    {
+      "name": "route/西侧连廊 · 1F:detail",
+      "room": "route",
+      "vertices": 144,
+      "triangles": 48,
+      "centre": [
+        128.522,
+        -519.88,
+        0.6607
+      ],
+      "radius": 2.247,
+      "detail": true,
+      "maxErrorMm": 0.048,
+      "kinds": {
+        "0": 24,
+        "2": 24
+      }
+    },
+    {
+      "name": "route/树伞步道 · 1F",
+      "room": "route",
+      "vertices": 648,
+      "triangles": 216,
+      "centre": [
+        68.105,
+        -503.53,
+        0.0725
+      ],
+      "radius": 52.7867,
+      "detail": false,
+      "maxErrorMm": 0.806,
+      "kinds": {
+        "0": 72,
+        "2": 144
+      }
+    },
+    {
+      "name": "route/树伞步道 · 1F:detail",
+      "room": "route",
+      "vertices": 13236,
+      "triangles": 4412,
+      "centre": [
+        68.105,
+        -503.5285,
+        1.855
+      ],
+      "radius": 52.8378,
+      "detail": true,
+      "maxErrorMm": 0.806,
+      "kinds": {
+        "0": 4160,
+        "2": 12,
+        "30": 240
+      }
+    },
+    {
+      "name": "route/泳馆楼梯 · B1 · 1F",
+      "room": "route",
+      "vertices": 2436,
+      "triangles": 812,
+      "centre": [
+        18.27,
+        -506.83,
+        -0.83
+      ],
+      "radius": 7.1576,
+      "detail": false,
+      "maxErrorMm": 0.109,
+      "kinds": {
+        "0": 404,
+        "2": 372,
+        "30": 36
+      }
+    },
+    {
+      "name": "route/泳馆楼梯 · B1 · 1F:detail",
+      "room": "route",
+      "vertices": 4128,
+      "triangles": 1376,
+      "centre": [
+        18.27,
+        -506.8296,
+        -1.8189
+      ],
+      "radius": 6.5274,
+      "detail": true,
+      "maxErrorMm": 0.1,
+      "kinds": {
+        "0": 1376
+      }
+    },
+    {
+      "name": "route/游泳馆门厅 · B1",
+      "room": "route",
+      "vertices": 23220,
+      "triangles": 7740,
+      "centre": [
+        -15.745,
+        -510.98,
+        -3.13
+      ],
+      "radius": 42.412,
+      "detail": false,
+      "maxErrorMm": 0.648,
+      "kinds": {
+        "0": 6168,
+        "2": 804,
+        "6": 468,
+        "30": 300
+      }
+    },
+    {
+      "name": "route/游泳馆门厅 · B1:detail",
+      "room": "route",
+      "vertices": 720,
+      "triangles": 240,
+      "centre": [
+        -16.77,
+        -513.002,
+        -3.13
+      ],
+      "radius": 40.7023,
+      "detail": true,
+      "maxErrorMm": 0.621,
+      "kinds": {
+        "0": 120,
+        "2": 120
+      }
+    },
+    {
+      "name": "route/北侧连廊 · 导视",
+      "room": "route",
+      "vertices": 216,
+      "triangles": 72,
+      "centre": [
+        189.355,
+        -513.165,
+        2.778
+      ],
+      "radius": 11.2728,
+      "detail": false,
+      "maxErrorMm": 0.174,
+      "kinds": {
+        "0": 36,
+        "30": 36
+      }
+    },
+    {
+      "name": "route/北侧连廊 · 导视:detail",
+      "room": "route",
+      "vertices": 540,
+      "triangles": 180,
+      "centre": [
+        189.355,
+        -513.0882,
+        2.9577
+      ],
+      "radius": 11.2175,
+      "detail": true,
+      "maxErrorMm": 0.173,
+      "kinds": {
+        "0": 156,
+        "30": 24
+      }
+    },
+    {
+      "name": "route/东馆连廊 · 导视",
+      "room": "route",
+      "vertices": 576,
+      "triangles": 192,
+      "centre": [
+        225.0503,
+        -506.8553,
+        9.813
+      ],
+      "radius": 14.4951,
+      "detail": false,
+      "maxErrorMm": 0.221,
+      "kinds": {
+        "0": 96,
+        "30": 96
+      }
+    },
+    {
+      "name": "route/东馆连廊 · 导视:detail",
+      "room": "route",
+      "vertices": 1440,
+      "triangles": 480,
+      "centre": [
+        225.129,
+        -506.8573,
+        9.9927
+      ],
+      "radius": 14.5566,
+      "detail": true,
+      "maxErrorMm": 0.222,
+      "kinds": {
+        "0": 416,
+        "30": 64
+      }
+    },
+    {
+      "name": "route/西侧连廊 · 导视",
+      "room": "route",
+      "vertices": 72,
+      "triangles": 24,
+      "centre": [
+        124.35,
+        -519.88,
+        2.778
+      ],
+      "radius": 1.6948,
+      "detail": false,
+      "maxErrorMm": 0.043,
+      "kinds": {
+        "0": 12,
+        "30": 12
+      }
+    },
+    {
+      "name": "route/西侧连廊 · 导视:detail",
+      "room": "route",
+      "vertices": 180,
+      "triangles": 60,
+      "centre": [
+        124.35,
+        -519.9568,
+        2.9577
+      ],
+      "radius": 1.6541,
+      "detail": true,
+      "maxErrorMm": 0.043,
+      "kinds": {
+        "0": 52,
+        "30": 8
+      }
+    },
+    {
+      "name": "route/树伞步道 · 导视",
+      "room": "route",
+      "vertices": 288,
+      "triangles": 96,
+      "centre": [
+        69.0,
+        -499.04,
+        2.828
+      ],
+      "radius": 42.1241,
+      "detail": false,
+      "maxErrorMm": 0.643,
+      "kinds": {
+        "0": 48,
+        "30": 48
+      }
+    },
+    {
+      "name": "route/树伞步道 · 导视:detail",
+      "room": "route",
+      "vertices": 720,
+      "triangles": 240,
+      "centre": [
+        69.0,
+        -499.04,
+        1.6172
+      ],
+      "radius": 42.1429,
+      "detail": true,
+      "maxErrorMm": 0.643,
+      "kinds": {
+        "0": 208,
+        "30": 32
+      }
+    },
+    {
+      "name": "route/游泳馆门厅 · 导视",
+      "room": "route",
+      "vertices": 360,
+      "triangles": 120,
+      "centre": [
+        -13.2453,
+        -506.4653,
+        -2.112
+      ],
+      "radius": 34.7305,
+      "detail": false,
+      "maxErrorMm": 0.53,
+      "kinds": {
+        "0": 60,
+        "30": 60
+      }
+    },
+    {
+      "name": "route/游泳馆门厅 · 导视:detail",
+      "room": "route",
+      "vertices": 900,
+      "triangles": 300,
+      "centre": [
+        -13.2473,
+        -506.544,
+        -1.9322
+      ],
+      "radius": 34.7143,
+      "detail": true,
+      "maxErrorMm": 0.53,
+      "kinds": {
+        "0": 260,
+        "30": 40
+      }
+    }
+  ],
+  "signs": [
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        124.32,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "01",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        124.32,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        128.076,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "02",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        128.076,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        131.832,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "03",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        131.832,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        135.588,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "04",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        135.588,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        139.344,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "05",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        139.344,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        143.1,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "06",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        143.1,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        146.856,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "07",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        146.856,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        150.612,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "08",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        150.612,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        154.368,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "09",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        154.368,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        158.124,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "10",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        158.124,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        161.88,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "11",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        161.88,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        165.636,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "12",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        165.636,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        169.392,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "13",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        169.392,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        173.148,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "14",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        173.148,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        176.904,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "15",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        176.904,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        180.66,
+        -574.587,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "16",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        180.66,
+        -574.587,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        124.32,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "01",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        124.32,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        128.076,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "02",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        128.076,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        131.832,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "03",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        131.832,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        135.588,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "04",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        135.588,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        139.344,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "05",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        139.344,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        143.1,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "06",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        143.1,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        146.856,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "07",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        146.856,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        150.612,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "08",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        150.612,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        154.368,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "09",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        154.368,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        158.124,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "10",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        158.124,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        161.88,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "11",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        161.88,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        165.636,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "12",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        165.636,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        169.392,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "13",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        169.392,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        173.148,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "14",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        173.148,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        176.904,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "15",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        176.904,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        180.66,
+        -521.213,
+        15.496
+      ],
+      "width": 1.493,
+      "height": 0.277
+    },
+    {
+      "text": "16",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        180.66,
+        -521.213,
+        14.38
+      ],
+      "width": 1.29,
+      "height": 1.14
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        193.11,
+        -557.41,
+        3.53
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        193.11,
+        -538.39,
+        3.53
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "S C A U    /    华 南 农 业 大 学",
+      "material": "signal",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        188.491,
+        -547.9,
+        13.05
+      ],
+      "width": 12.4,
+      "height": 0.51
+    },
+    {
+      "text": "主 队",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        188.488,
+        -539.95,
+        11.78
+      ],
+      "width": 3.18,
+      "height": 0.88
+    },
+    {
+      "text": "00",
+      "material": "digit",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        188.488,
+        -543.6,
+        11.378
+      ],
+      "width": 3.48,
+      "height": 2.01
+    },
+    {
+      "text": "客 队",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        188.488,
+        -555.85,
+        11.78
+      ],
+      "width": 3.18,
+      "height": 0.88
+    },
+    {
+      "text": "00",
+      "material": "digit",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        188.488,
+        -552.2,
+        11.378
+      ],
+      "width": 3.48,
+      "height": 2.01
+    },
+    {
+      "text": "10:00",
+      "material": "digit",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        188.486,
+        -547.9,
+        11.61
+      ],
+      "width": 4.17,
+      "height": 1.27
+    },
+    {
+      "text": "第  1  节",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        188.486,
+        -547.9,
+        10.177
+      ],
+      "width": 3.6,
+      "height": 0.57
+    },
+    {
+      "text": "S01",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        180.75,
+        -570.394,
+        9.993
+      ],
+      "width": 1.19,
+      "height": 0.34
+    },
+    {
+      "text": "S03",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        159.75,
+        -570.394,
+        9.993
+      ],
+      "width": 1.19,
+      "height": 0.34
+    },
+    {
+      "text": "S05",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        138.75,
+        -570.394,
+        9.993
+      ],
+      "width": 1.19,
+      "height": 0.34
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        180.75,
+        -563.31,
+        3.98
+      ],
+      "width": 8.61,
+      "height": 0.439
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        180.75,
+        -563.49,
+        2.75
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        170.25,
+        -563.31,
+        3.98
+      ],
+      "width": 8.61,
+      "height": 0.439
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        159.75,
+        -563.31,
+        3.98
+      ],
+      "width": 8.61,
+      "height": 0.439
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        159.75,
+        -563.49,
+        2.75
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        149.25,
+        -563.31,
+        3.98
+      ],
+      "width": 8.61,
+      "height": 0.439
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        138.75,
+        -563.31,
+        3.98
+      ],
+      "width": 8.61,
+      "height": 0.439
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        138.75,
+        -563.49,
+        2.75
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        128.25,
+        -563.31,
+        3.98
+      ],
+      "width": 8.61,
+      "height": 0.439
+    },
+    {
+      "text": "N01",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        128.25,
+        -525.406,
+        9.993
+      ],
+      "width": 1.19,
+      "height": 0.34
+    },
+    {
+      "text": "N03",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        149.25,
+        -525.406,
+        9.993
+      ],
+      "width": 1.19,
+      "height": 0.34
+    },
+    {
+      "text": "N05",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        170.25,
+        -525.406,
+        9.993
+      ],
+      "width": 1.19,
+      "height": 0.34
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        128.25,
+        -532.49,
+        3.98
+      ],
+      "width": 8.61,
+      "height": 0.439
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        128.25,
+        -532.31,
+        2.75
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        138.75,
+        -532.49,
+        3.98
+      ],
+      "width": 8.61,
+      "height": 0.439
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        149.25,
+        -532.49,
+        3.98
+      ],
+      "width": 8.61,
+      "height": 0.439
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        159.75,
+        -532.49,
+        3.98
+      ],
+      "width": 8.61,
+      "height": 0.439
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        170.25,
+        -532.49,
+        3.98
+      ],
+      "width": 8.61,
+      "height": 0.439
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        170.25,
+        -532.31,
+        2.75
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        180.75,
+        -532.49,
+        3.98
+      ],
+      "width": 8.61,
+      "height": 0.439
+    },
+    {
+      "text": "W01",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        116.506,
+        -558.5667,
+        9.993
+      ],
+      "width": 1.19,
+      "height": 0.34
+    },
+    {
+      "text": "W03",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        116.506,
+        -537.2333,
+        9.993
+      ],
+      "width": 1.19,
+      "height": 0.34
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        123.59,
+        -558.5667,
+        3.98
+      ],
+      "width": 8.74667,
+      "height": 0.439
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        123.41,
+        -558.5667,
+        2.75
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        123.59,
+        -547.9,
+        3.98
+      ],
+      "width": 8.74667,
+      "height": 0.439
+    },
+    {
+      "text": "华南农业大学   •   SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        123.59,
+        -537.2333,
+        3.98
+      ],
+      "width": 8.74667,
+      "height": 0.439
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        123.41,
+        -537.2333,
+        2.75
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        139.6,
+        -538.27,
+        0.55
+      ],
+      "width": 1.92,
+      "height": 0.342
+    },
+    {
+      "text": "华南农业大学",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        141.68,
+        -538.27,
+        0.55
+      ],
+      "width": 1.92,
+      "height": 0.342
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        143.76,
+        -538.27,
+        0.55
+      ],
+      "width": 1.92,
+      "height": 0.342
+    },
+    {
+      "text": "华南农业大学",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        150.0,
+        -538.27,
+        0.55
+      ],
+      "width": 1.92,
+      "height": 0.342
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        152.08,
+        -538.27,
+        0.55
+      ],
+      "width": 1.92,
+      "height": 0.342
+    },
+    {
+      "text": "华南农业大学",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        154.16,
+        -538.27,
+        0.55
+      ],
+      "width": 1.92,
+      "height": 0.342
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        156.24,
+        -538.27,
+        0.55
+      ],
+      "width": 1.92,
+      "height": 0.342
+    },
+    {
+      "text": "华南农业大学",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        158.32,
+        -538.27,
+        0.55
+      ],
+      "width": 1.92,
+      "height": 0.342
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        160.4,
+        -538.27,
+        0.55
+      ],
+      "width": 1.92,
+      "height": 0.342
+    },
+    {
+      "text": "24",
+      "material": "digit",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        137.174,
+        -547.9,
+        4.52
+      ],
+      "width": 0.615,
+      "height": 0.47
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        134.325,
+        -547.9,
+        1.9
+      ],
+      "width": 0.81,
+      "height": 0.229
+    },
+    {
+      "text": "24",
+      "material": "digit",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        162.826,
+        -547.9,
+        4.52
+      ],
+      "width": 0.615,
+      "height": 0.47
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        165.675,
+        -547.9,
+        1.9
+      ],
+      "width": 0.81,
+      "height": 0.229
+    },
+    {
+      "text": "北侧门厅",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        146.5,
+        -532.326,
+        2.697
+      ],
+      "width": 2.47,
+      "height": 0.315
+    },
+    {
+      "text": "竞赛馆",
+      "material": "chalk",
+      "room": "main",
+      "cell": "main:detail",
+      "position": [
+        146.5,
+        -531.594,
+        2.697
+      ],
+      "width": 2.47,
+      "height": 0.315
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        204.55,
+        -510.067,
+        2.75
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "SCAU    /    篮 球 训 练",
+      "material": "chalk",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        204.55,
+        -577.394,
+        7.6897
+      ],
+      "width": 11,
+      "height": 0.837
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        210.535,
+        -577.297,
+        2.75
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        198.565,
+        -577.297,
+        2.75
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "24",
+      "material": "digit",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        204.55,
+        -573.396,
+        4.52
+      ],
+      "width": 0.615,
+      "height": 0.47
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        204.55,
+        -575.8491,
+        1.9
+      ],
+      "width": 0.81,
+      "height": 0.229
+    },
+    {
+      "text": "24",
+      "material": "digit",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        204.55,
+        -547.744,
+        4.52
+      ],
+      "width": 0.615,
+      "height": 0.47
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        204.55,
+        -545.2909,
+        1.9
+      ],
+      "width": 0.81,
+      "height": 0.229
+    },
+    {
+      "text": "24",
+      "material": "digit",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        204.55,
+        -539.596,
+        4.52
+      ],
+      "width": 0.615,
+      "height": 0.47
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        204.55,
+        -542.0491,
+        1.9
+      ],
+      "width": 0.81,
+      "height": 0.229
+    },
+    {
+      "text": "24",
+      "material": "digit",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        204.55,
+        -513.944,
+        4.52
+      ],
+      "width": 0.615,
+      "height": 0.47
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        204.55,
+        -511.4909,
+        1.9
+      ],
+      "width": 0.81,
+      "height": 0.229
+    },
+    {
+      "text": "北廊   /   东馆",
+      "material": "chalk",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        200.55,
+        -510.086,
+        2.697
+      ],
+      "width": 2.67,
+      "height": 0.315
+    },
+    {
+      "text": "篮球训练馆",
+      "material": "chalk",
+      "room": "hoops",
+      "cell": "hoops:detail",
+      "position": [
+        200.55,
+        -509.354,
+        2.697
+      ],
+      "width": 2.67,
+      "height": 0.315
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "bird",
+      "cell": "bird:detail",
+      "position": [
+        204.55,
+        -510.067,
+        14.14
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "SCAU    /    羽 毛 球 训 练",
+      "material": "chalk",
+      "room": "bird",
+      "cell": "bird:detail",
+      "position": [
+        204.55,
+        -577.394,
+        18.153
+      ],
+      "width": 11,
+      "height": 0.837
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "bird",
+      "cell": "bird:detail",
+      "position": [
+        210.535,
+        -577.297,
+        14.14
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "bird",
+      "cell": "bird:detail",
+      "position": [
+        198.565,
+        -577.297,
+        14.14
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "四层连廊",
+      "material": "chalk",
+      "room": "bird",
+      "cell": "bird:detail",
+      "position": [
+        200.55,
+        -510.086,
+        14.087
+      ],
+      "width": 2.67,
+      "height": 0.315
+    },
+    {
+      "text": "羽毛球训练馆",
+      "material": "chalk",
+      "room": "bird",
+      "cell": "bird:detail",
+      "position": [
+        200.55,
+        -509.354,
+        14.087
+      ],
+      "width": 2.67,
+      "height": 0.315
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "net",
+      "cell": "net:detail",
+      "position": [
+        262.16,
+        -507.212,
+        -0.11
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "SCAU    /    网 球 训 练    B1",
+      "material": "chalk",
+      "room": "net",
+      "cell": "net:detail",
+      "position": [
+        262.16,
+        -545.149,
+        4.7103
+      ],
+      "width": 11,
+      "height": 0.837
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "net",
+      "cell": "net:detail",
+      "position": [
+        281.58,
+        -545.052,
+        -0.11
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "net",
+      "cell": "net:detail",
+      "position": [
+        242.74,
+        -545.052,
+        -0.11
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "负一层连廊",
+      "material": "chalk",
+      "room": "net",
+      "cell": "net:detail",
+      "position": [
+        246.16,
+        -507.231,
+        -0.163
+      ],
+      "width": 2.54,
+      "height": 0.315
+    },
+    {
+      "text": "下层网球馆",
+      "material": "chalk",
+      "room": "net",
+      "cell": "net:detail",
+      "position": [
+        246.16,
+        -506.499,
+        -0.163
+      ],
+      "width": 2.54,
+      "height": 0.315
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "upper",
+      "cell": "upper:detail",
+      "position": [
+        262.16,
+        -507.212,
+        10.89
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "SCAU    /    网 球 训 练    2F",
+      "material": "chalk",
+      "room": "upper",
+      "cell": "upper:detail",
+      "position": [
+        262.16,
+        -545.149,
+        17.5987
+      ],
+      "width": 11,
+      "height": 0.837
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "upper",
+      "cell": "upper:detail",
+      "position": [
+        281.58,
+        -545.052,
+        10.89
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "upper",
+      "cell": "upper:detail",
+      "position": [
+        242.74,
+        -545.052,
+        10.89
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "二层连廊",
+      "material": "chalk",
+      "room": "upper",
+      "cell": "upper:detail",
+      "position": [
+        246.16,
+        -507.231,
+        10.837
+      ],
+      "width": 2.54,
+      "height": 0.315
+    },
+    {
+      "text": "上层网球馆",
+      "material": "chalk",
+      "room": "upper",
+      "cell": "upper:detail",
+      "position": [
+        246.16,
+        -506.499,
+        10.837
+      ],
+      "width": 2.54,
+      "height": 0.315
+    },
+    {
+      "text": "SCAU    /    多 功 能 训 练",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        231.23,
+        -542.444,
+        5.9454
+      ],
+      "width": 11,
+      "height": 0.837
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        236.34,
+        -542.347,
+        4.84
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        226.12,
+        -542.347,
+        4.84
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        226.0525,
+        -533.036,
+        2.512
+      ],
+      "width": 1.12,
+      "height": 0.24
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        228.1235,
+        -533.036,
+        2.512
+      ],
+      "width": 1.12,
+      "height": 0.24
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        230.1945,
+        -533.036,
+        2.512
+      ],
+      "width": 1.12,
+      "height": 0.24
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        232.2655,
+        -533.036,
+        2.512
+      ],
+      "width": 1.12,
+      "height": 0.24
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        234.3365,
+        -533.036,
+        2.512
+      ],
+      "width": 1.12,
+      "height": 0.24
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        236.4075,
+        -533.036,
+        2.512
+      ],
+      "width": 1.12,
+      "height": 0.24
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        226.0525,
+        -523.856,
+        2.512
+      ],
+      "width": 1.12,
+      "height": 0.24
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        228.1235,
+        -523.856,
+        2.512
+      ],
+      "width": 1.12,
+      "height": 0.24
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        230.1945,
+        -523.856,
+        2.512
+      ],
+      "width": 1.12,
+      "height": 0.24
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        232.2655,
+        -523.856,
+        2.512
+      ],
+      "width": 1.12,
+      "height": 0.24
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        234.3365,
+        -523.856,
+        2.512
+      ],
+      "width": 1.12,
+      "height": 0.24
+    },
+    {
+      "text": "SCAU",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        236.4075,
+        -523.856,
+        2.512
+      ],
+      "width": 1.12,
+      "height": 0.24
+    },
+    {
+      "text": "一层连廊",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        231.23,
+        -514.516,
+        4.787
+      ],
+      "width": 2.5,
+      "height": 0.315
+    },
+    {
+      "text": "多功能训练室",
+      "material": "chalk",
+      "room": "table",
+      "cell": "table:detail",
+      "position": [
+        231.23,
+        -513.784,
+        4.787
+      ],
+      "width": 2.5,
+      "height": 0.315
+    },
+    {
+      "text": "1",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -42.27,
+        -533.714,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "2",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -42.27,
+        -531.214,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "3",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -42.27,
+        -528.714,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "4",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -42.27,
+        -526.214,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "5",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -42.27,
+        -523.714,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "6",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -42.27,
+        -521.214,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "7",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -42.27,
+        -518.714,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "8",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -42.27,
+        -516.214,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "9",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -42.27,
+        -513.714,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "10",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -42.27,
+        -511.214,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "1",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        8.51,
+        -533.714,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "2",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        8.51,
+        -531.214,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "3",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        8.51,
+        -528.714,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "4",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        8.51,
+        -526.214,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "5",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        8.51,
+        -523.714,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "6",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        8.51,
+        -521.214,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "7",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        8.51,
+        -518.714,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "8",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        8.51,
+        -516.214,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "9",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        8.51,
+        -513.714,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "10",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        8.51,
+        -511.214,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -2.88,
+        -538.826,
+        -2.14
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -16.88,
+        -538.826,
+        -2.14
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -30.88,
+        -538.826,
+        -2.14
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -45.568,
+        -522.21,
+        -2.14
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "华南农业大学    /    游 泳 馆              S C A U    •    5 0  M",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -16.88,
+        -506.545,
+        -0.908
+      ],
+      "width": 29.4,
+      "height": 0.443
+    },
+    {
+      "text": "00:00",
+      "material": "digit",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        -16.88,
+        -506.71,
+        -1.84
+      ],
+      "width": 2.21,
+      "height": 0.684
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        11.808,
+        -522.21,
+        -2.14
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "游泳馆门厅",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        11.844,
+        -516.31,
+        -2.193
+      ],
+      "width": 2.65,
+      "height": 0.315
+    },
+    {
+      "text": "标准池   /   50 m",
+      "material": "chalk",
+      "room": "pool",
+      "cell": "pool:detail",
+      "position": [
+        12.576,
+        -516.31,
+        -2.193
+      ],
+      "width": 2.65,
+      "height": 0.315
+    },
+    {
+      "text": "1",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        25.8023,
+        -551.75,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "2",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        23.719,
+        -551.75,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "3",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        21.6357,
+        -551.75,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "4",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        19.5523,
+        -551.75,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "5",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        17.469,
+        -551.75,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "6",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        15.3857,
+        -551.75,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "1",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        25.8023,
+        -525.97,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "2",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        23.719,
+        -525.97,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "3",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        21.6357,
+        -525.97,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "4",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        19.5523,
+        -525.97,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "5",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        17.469,
+        -525.97,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "6",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        15.3857,
+        -525.97,
+        -4.347
+      ],
+      "width": 0.263,
+      "height": 0.342
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        27.615,
+        -529.49,
+        -2.14
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "25 m   /   训 练 池",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        20.34,
+        -553.727,
+        -0.807
+      ],
+      "width": 9.2,
+      "height": 0.639
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        13.065,
+        -548.23,
+        -2.14
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "25 m   /   训 练 池",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        20.34,
+        -523.993,
+        -0.807
+      ],
+      "width": 9.2,
+      "height": 0.639
+    },
+    {
+      "text": "游泳馆门厅",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        20.34,
+        -524.066,
+        -2.193
+      ],
+      "width": 2.46,
+      "height": 0.315
+    },
+    {
+      "text": "训练池   /   25 m",
+      "material": "chalk",
+      "room": "short",
+      "cell": "short:detail",
+      "position": [
+        20.34,
+        -523.334,
+        -2.193
+      ],
+      "width": 2.46,
+      "height": 0.315
+    },
+    {
+      "text": "华 南 农 业 大 学    /    综 合 体 育 馆",
+      "material": "porcelain",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        154.5,
+        -527.019,
+        3.641
+      ],
+      "width": 10.25,
+      "height": 0.426
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        162.5,
+        -528.026,
+        2.771
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "赛事服务  /  SERVICE",
+      "material": "gold",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        162.5,
+        -527.33,
+        3.329
+      ],
+      "width": 3.11,
+      "height": 0.312
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        177.5,
+        -528.026,
+        2.771
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "赛事服务  /  SERVICE",
+      "material": "gold",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        177.5,
+        -527.33,
+        3.329
+      ],
+      "width": 3.11,
+      "height": 0.312
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        131.5,
+        -528.026,
+        2.771
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "赛事服务  /  SERVICE",
+      "material": "gold",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        131.5,
+        -527.33,
+        3.329
+      ],
+      "width": 3.11,
+      "height": 0.312
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        128.833,
+        -524.44,
+        2.771
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "看台   ·   二层平台",
+      "material": "chalk",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        134.86,
+        -521.219,
+        5.476
+      ],
+      "width": 2.18,
+      "height": 0.316
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        180.167,
+        -524.44,
+        2.771
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "看台   ·   二层平台",
+      "material": "chalk",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        174.14,
+        -521.219,
+        5.476
+      ],
+      "width": 2.18,
+      "height": 0.316
+    },
+    {
+      "text": "北门   /   返回校园",
+      "material": "chalk",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        146.5,
+        -516.366,
+        2.718
+      ],
+      "width": 3.33,
+      "height": 0.315
+    },
+    {
+      "text": "北侧门厅",
+      "material": "chalk",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        146.5,
+        -515.634,
+        2.718
+      ],
+      "width": 3.33,
+      "height": 0.315
+    },
+    {
+      "text": "竞赛馆   /   ARENA",
+      "material": "chalk",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        146.5,
+        -527.984,
+        2.718
+      ],
+      "width": 2.79,
+      "height": 0.315
+    },
+    {
+      "text": "北侧门厅",
+      "material": "chalk",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        146.5,
+        -528.716,
+        2.718
+      ],
+      "width": 2.79,
+      "height": 0.315
+    },
+    {
+      "text": "篮球  ·  羽毛球  ·  东馆",
+      "material": "chalk",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        180.054,
+        -519.88,
+        2.718
+      ],
+      "width": 2.97,
+      "height": 0.315
+    },
+    {
+      "text": "北侧门厅",
+      "material": "chalk",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        180.786,
+        -519.88,
+        2.718
+      ],
+      "width": 2.97,
+      "height": 0.315
+    },
+    {
+      "text": "树伞广场  ·  游泳馆",
+      "material": "chalk",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        128.946,
+        -519.88,
+        2.718
+      ],
+      "width": 2.97,
+      "height": 0.315
+    },
+    {
+      "text": "北侧门厅",
+      "material": "chalk",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        128.214,
+        -519.88,
+        2.718
+      ],
+      "width": 2.97,
+      "height": 0.315
+    },
+    {
+      "text": "趣味挑战    /    PLAY",
+      "material": "signal",
+      "room": "lobby",
+      "cell": "lobby:detail",
+      "position": [
+        154.5,
+        -523.229,
+        1.626
+      ],
+      "width": 3.81,
+      "height": 0.421
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "gym",
+      "cell": "gym:detail",
+      "position": [
+        231.23,
+        -514.497,
+        10.89
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "SCAU    /    体 能 训 练",
+      "material": "chalk",
+      "room": "gym",
+      "cell": "gym:detail",
+      "position": [
+        231.23,
+        -542.444,
+        12.3407
+      ],
+      "width": 11,
+      "height": 0.837
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "gym",
+      "cell": "gym:detail",
+      "position": [
+        236.34,
+        -542.347,
+        10.89
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "gym",
+      "cell": "gym:detail",
+      "position": [
+        226.12,
+        -542.347,
+        10.89
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "S  C  A  U      /      攀 岩  练 习",
+      "material": "chalk",
+      "room": "gym",
+      "cell": "gym:detail",
+      "position": [
+        231.23,
+        -516.859,
+        13.192
+      ],
+      "width": 6.235,
+      "height": 0.311
+    },
+    {
+      "text": "二层连廊",
+      "material": "chalk",
+      "room": "gym",
+      "cell": "gym:detail",
+      "position": [
+        223.876,
+        -524.11,
+        10.837
+      ],
+      "width": 2.37,
+      "height": 0.315
+    },
+    {
+      "text": "体能训练室",
+      "material": "chalk",
+      "room": "gym",
+      "cell": "gym:detail",
+      "position": [
+        223.144,
+        -524.11,
+        10.837
+      ],
+      "width": 2.37,
+      "height": 0.315
+    },
+    {
+      "text": "SCAU    /    综 合 教 学",
+      "material": "chalk",
+      "room": "class",
+      "cell": "class:detail",
+      "position": [
+        231.23,
+        -542.444,
+        20.1859
+      ],
+      "width": 11,
+      "height": 0.837
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "class",
+      "cell": "class:detail",
+      "position": [
+        236.34,
+        -542.347,
+        19.68
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "class",
+      "cell": "class:detail",
+      "position": [
+        226.12,
+        -542.347,
+        19.68
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "四层连廊",
+      "material": "chalk",
+      "room": "class",
+      "cell": "class:detail",
+      "position": [
+        231.23,
+        -514.516,
+        19.627
+      ],
+      "width": 2.5,
+      "height": 0.315
+    },
+    {
+      "text": "综合教学室",
+      "material": "chalk",
+      "room": "class",
+      "cell": "class:detail",
+      "position": [
+        231.23,
+        -513.784,
+        19.627
+      ],
+      "width": 2.5,
+      "height": 0.315
+    },
+    {
+      "text": "出口  EXIT",
+      "material": "signal",
+      "room": "cafe",
+      "cell": "cafe:detail",
+      "position": [
+        -49.78,
+        -522.535,
+        -2.13
+      ],
+      "width": 0.69,
+      "height": 0.143
+    },
+    {
+      "text": "休 闲 吧    /    C A F É",
+      "material": "chalk",
+      "room": "cafe",
+      "cell": "cafe:detail",
+      "position": [
+        -49.243,
+        -512.6,
+        -1.943
+      ],
+      "width": 4.719,
+      "height": 0.469
+    },
+    {
+      "text": "泳馆长廊",
+      "material": "chalk",
+      "room": "cafe",
+      "cell": "cafe:detail",
+      "position": [
+        -53.54,
+        -504.726,
+        -2.183
+      ],
+      "width": 2.28,
+      "height": 0.315
+    },
+    {
+      "text": "泳馆休闲吧",
+      "material": "chalk",
+      "room": "cafe",
+      "cell": "cafe:detail",
+      "position": [
+        -53.54,
+        -503.994,
+        -2.183
+      ],
+      "width": 2.28,
+      "height": 0.315
+    },
+    {
+      "text": "B1   /   下层网球馆",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · B1:detail",
+      "position": [
+        218.24,
+        -502.551,
+        -1.082
+      ],
+      "width": 5.33,
+      "height": 0.528
+    },
+    {
+      "text": "1F  →     /     ←  B1",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/楼梯转角 · B1 · 1F:detail",
+      "position": [
+        218.26,
+        -521.883,
+        1.335
+      ],
+      "width": 5.15,
+      "height": 0.511
+    },
+    {
+      "text": "1F   /   多功能训练室",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 1F:detail",
+      "position": [
+        218.24,
+        -502.551,
+        3.868
+      ],
+      "width": 5.33,
+      "height": 0.528
+    },
+    {
+      "text": "2F  →     /     ←  1F",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/楼梯转角 · 1F · 2F:detail",
+      "position": [
+        218.26,
+        -521.883,
+        6.835
+      ],
+      "width": 5.15,
+      "height": 0.511
+    },
+    {
+      "text": "2F   /   体能  ·  上层网球馆",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 2F:detail",
+      "position": [
+        218.24,
+        -502.551,
+        9.918
+      ],
+      "width": 5.33,
+      "height": 0.528
+    },
+    {
+      "text": "4F 西  →     /     ←  2F",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/楼梯转角 · 2F · 4F 西:detail",
+      "position": [
+        218.26,
+        -521.883,
+        11.485
+      ],
+      "width": 5.15,
+      "height": 0.511
+    },
+    {
+      "text": "4F 西   /   羽毛球训练馆",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 4F 西:detail",
+      "position": [
+        218.24,
+        -502.551,
+        13.168
+      ],
+      "width": 5.33,
+      "height": 0.528
+    },
+    {
+      "text": "4F 东  →     /     ←  4F 西",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/楼梯转角 · 4F 西 · 4F 东:detail",
+      "position": [
+        218.26,
+        -521.883,
+        15.88
+      ],
+      "width": 5.15,
+      "height": 0.511
+    },
+    {
+      "text": "4F 东   /   综合教学室",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 4F 东:detail",
+      "position": [
+        218.24,
+        -502.551,
+        18.708
+      ],
+      "width": 5.33,
+      "height": 0.528
+    },
+    {
+      "text": "篮球训练馆   ↰   东馆",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/北侧连廊 · 导视:detail",
+      "position": [
+        181.827,
+        -519.88,
+        2.799
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "北侧门厅   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/北侧连廊 · 导视:detail",
+      "position": [
+        181.993,
+        -519.88,
+        2.799
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "篮球训练馆   →    东馆",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/北侧连廊 · 导视:detail",
+      "position": [
+        184.75,
+        -512.563,
+        2.799
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "北侧门厅   →",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/北侧连廊 · 导视:detail",
+      "position": [
+        184.75,
+        -512.397,
+        2.799
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "篮球   →    东馆   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/北侧连廊 · 导视:detail",
+      "position": [
+        196.717,
+        -506.45,
+        2.799
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "北侧门厅   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/北侧连廊 · 导视:detail",
+      "position": [
+        196.883,
+        -506.45,
+        2.799
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "B1      上楼 ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        218.25,
+        -510.657,
+        -0.061
+      ],
+      "width": 5.13,
+      "height": 0.315
+    },
+    {
+      "text": "→  下层网球馆",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        218.25,
+        -510.823,
+        -0.061
+      ],
+      "width": 5.13,
+      "height": 0.315
+    },
+    {
+      "text": "下层网球馆   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        234.407,
+        -504.55,
+        -0.061
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "楼梯   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        234.573,
+        -504.55,
+        -0.061
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "↓ 下楼      上楼 ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        218.25,
+        -510.657,
+        4.889
+      ],
+      "width": 5.13,
+      "height": 0.315
+    },
+    {
+      "text": "→  多功能训练室",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        218.25,
+        -510.823,
+        4.889
+      ],
+      "width": 5.13,
+      "height": 0.315
+    },
+    {
+      "text": "多功能训练室   →",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        225.617,
+        -507.71,
+        4.889
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "北侧门厅   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        225.783,
+        -507.71,
+        4.889
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "↓ 下楼      上楼 ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        218.25,
+        -510.657,
+        10.939
+      ],
+      "width": 5.13,
+      "height": 0.315
+    },
+    {
+      "text": "→  体能  ·  上层网球馆",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        218.25,
+        -510.823,
+        10.939
+      ],
+      "width": 5.13,
+      "height": 0.315
+    },
+    {
+      "text": "体能  ·  上层网球馆   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        234.407,
+        -504.55,
+        10.939
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "楼梯   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        234.573,
+        -504.55,
+        10.939
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "↓ 下楼      上楼 ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        218.25,
+        -510.657,
+        14.189
+      ],
+      "width": 5.13,
+      "height": 0.315
+    },
+    {
+      "text": "←  羽毛球训练馆",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        218.25,
+        -510.823,
+        14.189
+      ],
+      "width": 5.13,
+      "height": 0.315
+    },
+    {
+      "text": "↓ 下楼     4F",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        218.25,
+        -510.657,
+        19.729
+      ],
+      "width": 5.13,
+      "height": 0.315
+    },
+    {
+      "text": "→  综合教学室",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/东馆连廊 · 导视:detail",
+      "position": [
+        218.25,
+        -510.823,
+        19.729
+      ],
+      "width": 5.13,
+      "height": 0.315
+    },
+    {
+      "text": "树伞广场   ↱    泳馆",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/西侧连廊 · 导视:detail",
+      "position": [
+        124.433,
+        -519.88,
+        2.799
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "北侧门厅   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/西侧连廊 · 导视:detail",
+      "position": [
+        124.267,
+        -519.88,
+        2.799
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "←  滑板     游泳馆  ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/树伞步道 · 导视:detail",
+      "position": [
+        111.083,
+        -499.04,
+        2.849
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "北侧门厅   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/树伞步道 · 导视:detail",
+      "position": [
+        110.917,
+        -499.04,
+        2.849
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "←  滑板     游泳馆  ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/树伞步道 · 导视:detail",
+      "position": [
+        82.083,
+        -499.04,
+        2.849
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "北侧门厅   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/树伞步道 · 导视:detail",
+      "position": [
+        81.917,
+        -499.04,
+        2.849
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "←  滑板     游泳馆  ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/树伞步道 · 导视:detail",
+      "position": [
+        55.083,
+        -499.04,
+        2.849
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "北侧门厅   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/树伞步道 · 导视:detail",
+      "position": [
+        54.917,
+        -499.04,
+        2.849
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "游泳馆  ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/树伞步道 · 导视:detail",
+      "position": [
+        27.083,
+        -499.04,
+        2.849
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "滑板   →    门厅   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/树伞步道 · 导视:detail",
+      "position": [
+        26.917,
+        -499.04,
+        2.849
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "50 m 标准池   →    25 m   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/游泳馆门厅 · 导视:detail",
+      "position": [
+        18.27,
+        -514.087,
+        -2.091
+      ],
+      "width": 4.33,
+      "height": 0.315
+    },
+    {
+      "text": "树伞广场   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/游泳馆门厅 · 导视:detail",
+      "position": [
+        18.27,
+        -514.253,
+        -2.091
+      ],
+      "width": 4.33,
+      "height": 0.315
+    },
+    {
+      "text": "休闲吧   ↰",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/游泳馆门厅 · 导视:detail",
+      "position": [
+        14.92,
+        -509.623,
+        -2.091
+      ],
+      "width": 1.84,
+      "height": 0.315
+    },
+    {
+      "text": "游泳馆   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/游泳馆门厅 · 导视:detail",
+      "position": [
+        14.92,
+        -509.457,
+        -2.091
+      ],
+      "width": 1.84,
+      "height": 0.315
+    },
+    {
+      "text": "休闲吧   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/游泳馆门厅 · 导视:detail",
+      "position": [
+        2.083,
+        -500.34,
+        -2.091
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "泳馆门厅   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/游泳馆门厅 · 导视:detail",
+      "position": [
+        1.917,
+        -500.34,
+        -2.091
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "休闲吧   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/游泳馆门厅 · 导视:detail",
+      "position": [
+        -24.917,
+        -500.34,
+        -2.091
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "泳馆门厅   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/游泳馆门厅 · 导视:detail",
+      "position": [
+        -25.083,
+        -500.34,
+        -2.091
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "休闲吧   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/游泳馆门厅 · 导视:detail",
+      "position": [
+        -46.917,
+        -500.34,
+        -2.091
+      ],
+      "width": 3.01,
+      "height": 0.315
+    },
+    {
+      "text": "泳馆门厅   ↑",
+      "material": "chalk",
+      "room": "route",
+      "cell": "route/游泳馆门厅 · 导视:detail",
+      "position": [
+        -47.083,
+        -500.34,
+        -2.091
+      ],
+      "width": 3.01,
+      "height": 0.315
+    }
+  ]
+}
