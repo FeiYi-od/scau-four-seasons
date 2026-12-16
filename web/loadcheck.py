@@ -1,9 +1,10 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from qa import browser
 from http.server import ThreadingHTTPServer,SimpleHTTPRequestHandler
 import threading,functools,os,sys,time
 here=Path(__file__).resolve().parent
-out=here/'cover-tests';out.mkdir(exist_ok=True)
+out=browser.out_dir('cover-tests')
 root=here/'source/web/dist/static'
 class Quiet(SimpleHTTPRequestHandler):
  def log_message(self,*args):pass
@@ -14,9 +15,8 @@ class Quiet(SimpleHTTPRequestHandler):
 server=ThreadingHTTPServer(('127.0.0.1',0),functools.partial(Quiet,directory=str(root)))
 threading.Thread(target=server.serve_forever,daemon=True).start()
 web=f'http://127.0.0.1:{server.server_port}/'
-chrome=Path.home()/'Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'
 with sync_playwright() as pl:
- b=pl.chromium.launch(executable_path=os.getenv("TEST_BROWSER",str(chrome) if chrome.exists() else '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'),headless=True)
+ b=browser.launch(pl)
  for w,h in [(1440,900),(390,844),(568,320),(320,568)]:
   p=b.new_page(viewport=dict(width=w,height=h),has_touch=True)
   p.goto(web)

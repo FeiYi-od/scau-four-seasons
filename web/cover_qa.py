@@ -1,14 +1,13 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from qa import browser
 import os,sys,time
 here=Path(__file__).resolve().parent
-dest=here/'cover-tests'
-dest.mkdir(exist_ok=True)
+dest=browser.out_dir('cover-tests')
 live=sys.argv[1] if len(sys.argv)>1 else ''
 path=here/'source/web/dist/github/index.html'
-chrome=Path.home()/'Library/Caches/ms-playwright/chromium-1255/chrome-mac-arm64/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'
 with sync_playwright() as pl:
- b=pl.chromium.launch(executable_path=os.getenv("TEST_BROWSER",str(chrome) if chrome.exists() else '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'),headless=True)
+ b=browser.launch(pl)
  p=b.new_page(reduced_motion='reduce',device_scale_factor=1,has_touch=True)
  errs=[];req=[]
  p.on('pageerror',lambda e:(print('ERR',str(e)[:200]),errs.append(str(e))))

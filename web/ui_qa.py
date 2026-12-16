@@ -1,5 +1,6 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
+from qa import browser
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from urllib.parse import urlsplit
 from collections import Counter
@@ -36,7 +37,7 @@ website=f'http://127.0.0.1:{server.server_port}/'
 if mode=='live':website='https://kevinyoung-kw.github.io/scau-four-seasons/'+os.environ.get('PAGE_SUFFIX','')
 if mode in ['file','offline']:website=(root/'index.html').as_uri()
 with sync_playwright() as pl:
- b=pl.chromium.launch(executable_path=os.environ.get('TEST_BROWSER','/Applications/Google Chrome.app/Contents/MacOS/Google Chrome'),timeout=24000,headless=True,args=['--enable-webgl','--use-angle=metal','--ignore-gpu-blocklist','--enable-unsafe-swiftshader'])
+ b=browser.launch(pl,timeout=24000,args=['--enable-webgl','--use-angle=metal','--ignore-gpu-blocklist','--enable-unsafe-swiftshader'])
  mobile=mode in ['mobile','mini','landscape','error'] or len(sys.argv)>3 and sys.argv[3]=='touch'
  p=b.new_page(viewport=({'width':320,'height':568} if mode=='mini' else {'width':720,'height':320} if mode=='landscape' else {'width':390,'height':844}) if mobile else {'width':1440,'height':900},has_touch=mobile,is_mobile=mobile,locale='zh-CN')
  errors=[];requests=[];all_requests=[]; logs=[]
@@ -56,7 +57,7 @@ with sync_playwright() as pl:
  def shot(name):
   p.mouse.move(0,0)
   p.evaluate('document.activeElement?.blur()')
-  p.screenshot(path=str(here/(mode+'-'+name+'.png')),timeout=30000)
+  p.screenshot(path=str(browser.out_dir()/(mode+'-'+name+'.png')),timeout=30000)
  def start():
   p.locator('#go').click(timeout=12000)
   if mode in ['github','live']:

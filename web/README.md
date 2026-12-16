@@ -61,7 +61,7 @@ python3 web/pack.py
 | `web/delivery/` | 单文件离线版 `五山来信 · 双车离线版.html`、在线试玩 `五山来信 · 在线试玩.html`、EdgeOne / Cloudflare 压缩包、`构建与复测.zip` |
 | `web/source/web/dist/{github,static,portable,offline}/` | 四种模式的中间产物；浏览器复测读取其中的 `static` 等目录 |
 
-这些输出都不入库，见根目录 [`.gitignore`](../.gitignore)。`web/publish/` 的内容复制到 `gh-pages` 发布，保留原有的 `archive/` 和 `wushan-fleet.zip`；不要把 `source/` 当作站点根目录。
+这些输出都不入库，见根目录 [`.gitignore`](../.gitignore)。每次构建会先清空并重建 `source/web/dist/`、`publish/` 与 `delivery/`，避免改过素材、影片或配置后残留旧哈希文件；`web/publish/` 的内容复制到 `gh-pages` 发布，保留原有的 `archive/` 和 `wushan-fleet.zip`（它们不在 `publish/` 中生成）；不要把 `source/` 当作站点根目录。
 
 **快速预览。** 单文件离线版资源全部内嵌，可直接在浏览器打开，适合检查起点、季节和渲染改动。也可以在构建后把 `web/source/web/dist/static` 起一个本地静态服务：
 
@@ -121,7 +121,9 @@ python3 wushan.py web --checkout . --out Wushan-web
 | 日照、灯光、动作、彩蛋车 | 在仓库根目录运行 `python3 web/solar-tests/check_daylight.py --map`、`python3 web/gpu-tests/regression.py`、`python3 web/gpu-tests/motion-regression.py`；`cd web && python3 testfleet.py landscape`、`python3 secret_qa.py mini` | 同上；后两条按 `复建.md` 准备 |
 | 界面与移动端 | 在仓库根目录运行 `python3 web/ui_qa.py static library`、`python3 web/ui_qa.py landscape`、`python3 web/ui_qa.py mini`、`python3 web/ui_qa.py mobile` | 同上 |
 
-浏览器复测依赖 Python Playwright 与支持 WebGL 2 的 Chromium；脚本默认按 macOS 的 Playwright / Chrome 路径查找浏览器，其他系统请安装 Playwright 的 Chromium 或直接用 `TEST_BROWSER` 指向可执行文件。这些脚本都不在 `pack.py` 里自动运行；仓库若配置了 CI，以 `.github/workflows` 为准。
+浏览器复测依赖 Python Playwright 与支持 WebGL 2 的 Chromium。`web/qa/browser.py` 负责查找浏览器：优先 `TEST_BROWSER`，否则用 Playwright 安装的 Chromium，再退回系统 Chrome；macOS 传 Metal 参数，其他系统自动改用 SwiftShader 参数。入口冒烟脚本（`cover_qa.py`、`loadcheck.py`、`ui_qa.py error`）支持 `QA_OUT` 指定截图与日志目录；其余复测脚本按上表手动运行，并自行设置 `TEST_BROWSER`。
+
+`.github/workflows/web-qa.yml` 在改动 `web/`、`wushan.py`、`tools/` 或 `src/districts/` 的 PR 上运行两个任务：`web-static` 用 `wushan.py web --checkout .` 构建并校验产物、运行 `pack_districts.py --check`、构建确定性、Node 复测与工具单测；`web-landing-smoke` 运行上述三个入口冒烟脚本。完整 3D、触屏、音频、GPU 性能与建模导出仍需在真机/GPU 环境手动复测，不进入 PR 门禁。
 
 ## 资料与署名
 

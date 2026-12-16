@@ -1,0 +1,161 @@
+name: Web QA
+
+on:
+  pull_request:
+    paths:
+      - '.github/workflows/web-qa.yml'
+      - 'src/districts/**'
+      - 'tools/html-pack/**'
+      - 'tools/wushan-render/**'
+      - 'web/**'
+      - 'wushan.py'
+  push:
+    branches: [main]
+    paths:
+      - '.github/workflows/web-qa.yml'
+      - 'src/districts/**'
+      - 'tools/html-pack/**'
+      - 'tools/wushan-render/**'
+      - 'web/**'
+      - 'wushan.py'
+  workflow_dispatch:
+
+# Read-only gate: no deploy, no push, no secrets. All actions are pinned to a
+# commit SHA (the version comment is for humans updating the pin).
+permissions:
+  contents: read
+
+concurrency:
+  group: web-qa-${{ github.event_name }}-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  PYTHONDONTWRITEBYTECODE: '1'
+  PYTHONUNBUFFERED: '1'
+
+jobs:
+  web-static:
+    name: web-static
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Set up Node
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '22'
+
+      # Exercise the documented rebuild entry point, not just pack.py. Output
+      # goes to RUNNER_TEMP so the checkout stays clean.
+      - name: Build via wushan.py --checkout
+        run: python3 wushan.py web --checkout . --out "$RUNNER_TEMP/web-build"
+
+      - name: Check build outputs (CSP, manifests, publish/delivery, source zip)
+        working-directory: ${{ runner.temp }}/web-build/web
+        run: python3 qa/check_build.py
+
+      # The only link between src/districts and the pre-baked districts.gz.
+      # Semantic comparison tolerates 1-2 ulp header floats; payload/report are exact.
+      - name: Check district geometry against src/districts
+        working-directory: ${{ runner.temp }}/web-build/web/source/web
+        run: python3 -B pack_districts.py "$GITHUB_WORKSPACE/src/districts" --check
+
+      - name: Check build determinism
+        working-directory: ${{ runner.temp }}/web-build/web
+        run: |
+          set -euo pipefail
+          snapshot() {
+            find source/web/dist publish -type f \
+              ! -name 'wushan-source.zip' ! -name 'EdgeOne-Pages.zip' \
+              ! -name 'Cloudflare-Pages.zip' ! -name '构建与复测.zip' \
+              -print0 | sort -z | xargs -0 sha256sum
+            find delivery -maxdepth 1 -name '*.html' -print0 | sort -z | xargs -0 sha256sum
+          }
+          snapshot > "$RUNNER_TEMP/hashes-before.txt"
+          python3 pack.py > "$RUNNER_TEMP/rebuild.log"
+          snapshot > "$RUNNER_TEMP/hashes-after.txt"
+          diff -u "$RUNNER_TEMP/hashes-before.txt" "$RUNNER_TEMP/hashes-after.txt"
+
+      - name: Packer and renderer unit tests
+        run: |
+          set -euo pipefail
+          python3 tools/html-pack/test_pack.py -v
+          node tools/wushan-render/test.mjs
+
+      - name: Node geometry and collision fixtures
+        working-directory: ${{ runner.temp }}/web-build/web/source/web
+        run: |
+          set -euo pipefail
+          node tools/check_districts.cjs
+          node tools/check_zijing.cjs
+          node tools/check_aprons.cjs
+          node tools/check_ride_surface.cjs --compare
+          node tools/check_detail.cjs tools/probes744.json.gz
+          node tools/check_facade.cjs
+          node tools/check_ground.cjs
+          node tools/check_bridges.cjs
+          node tools/check_contacts.cjs
+
+      - name: Check extracted source package
+        working-directory: ${{ runner.temp }}/web-build/web
+        run: |
+          set -euo pipefail
+          rm -rf "$RUNNER_TEMP/source-unzip"
+          python3 -m zipfile -e delivery/构建与复测.zip "$RUNNER_TEMP/source-unzip"
+          cd "$RUNNER_TEMP/source-unzip"
+          python3 -c "from qa import browser; assert callable(browser.launch)"
+
+  web-landing-smoke:
+    name: web-landing-smoke
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    steps:
+      - name: Checkout
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Set up Python
+        uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+
+      - name: Install pinned Playwright Chromium
+        run: |
+          set -euo pipefail
+          python3 -m pip install --disable-pip-version-check -r web/qa/requirements-ci.txt
+          python3 -m playwright install --with-deps chromium
+
+      - name: Build via wushan.py --checkout
+        run: python3 wushan.py web --checkout . --out "$RUNNER_TEMP/web-build"
+
+      # Landing-only browser checks (no 3D boot): cover layout/album/journal/map,
+      # swipe/progress, and the data-failure retry state. Artifacts go to QA_OUT.
+      - name: Run landing smoke tests
+        working-directory: ${{ runner.temp }}/web-build/web
+        env:
+          QA_OUT: ${{ runner.temp }}/qa-artifacts
+        run: |
+          set -euo pipefail
+          mkdir -p "$QA_OUT"
+          python3 -u cover_qa.py 2>&1 | tee "$QA_OUT/cover_qa.log"
+          python3 -u loadcheck.py 2>&1 | tee "$QA_OUT/loadcheck.log"
+          python3 -u ui_qa.py error 2>&1 | tee "$QA_OUT/ui_qa-error.log"
+
+      - name: Upload landing smoke artifacts
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: web-landing-smoke
+          path: ${{ runner.temp }}/qa-artifacts
+          if-no-files-found: ignore
+          retention-days: 7

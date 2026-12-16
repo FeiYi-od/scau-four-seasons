@@ -1,0 +1,4 @@
+# CI-only dependency for the landing smoke job (ubuntu-24.04, Python 3.13).
+# Keep the version pinned; `python -m playwright install --with-deps chromium`
+# installs the matching Chromium build.
+playwright==1.66.0
