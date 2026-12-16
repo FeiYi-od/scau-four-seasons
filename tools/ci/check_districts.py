@@ -21,6 +21,9 @@ EXTRA_TESTS = {
     "taishan": ("shop_test.py", "zhiyuan_test.py"),
     "yanshan": ("check.py",),
 }
+# R78 的 package.py 汇总这些区的模型/status 与 fit.json 锚点；改其中任一区都应复测，
+# 否则锚点或“待移除 ID”不一致只能等到整校/手动 --all 才暴露。
+FACADE_DEPENDENCIES = ("south", "center", "taishan", "qilin_south")
 
 
 def paths(*args, scope=(ROOT,)):
@@ -68,7 +71,8 @@ def plan(base, head):
     if not shared and "south/test_model.py" in inputs and "taishan" not in touched:
         if present("taishan/zhiyuan_test.py"):
             tests.append((ROOT + "taishan/zhiyuan_test.py",))
-    if (full or "facade78" in touched or "scene.py" in inputs) and present("facade78/package.py"):
+    if (full or "facade78" in touched or "scene.py" in inputs
+            or touched.intersection(FACADE_DEPENDENCIES)) and present("facade78/package.py"):
         tests.append((ROOT + "facade78/package.py",))
     if models:  # scene.py 无参数会扫描整个目录，始终显式传区名。
         tests.insert(0, (ROOT + "scene.py", *models))

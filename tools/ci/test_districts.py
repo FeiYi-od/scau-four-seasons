@@ -112,6 +112,19 @@ class DistrictChecks(unittest.TestCase):
         self.assertIn("facade78/package.py", out)
         self.assertNotIn("scene.py", out)
 
+    def test_r78_package_runs_when_its_zones_change(self):
+        # package.py 汇总 south/center/taishan/qilin_south 与 addon 的锚点/移除 ID。
+        self.put("taishan/model.py", "changed")
+        out = self.check("--list")
+        self.assertIn("facade78/package.py", out)
+
+    def test_r78_package_not_run_for_unrelated_district(self):
+        self.put("chashan/model.py")
+        self.put("chashan/test_model.py")
+        out = self.check("--list")
+        self.assertIn("scene.py chashan\n", out)
+        self.assertNotIn("facade78/package.py", out)
+
     def test_deleted_test_and_cross_district_import(self):
         (self.src / "south/test_model.py").unlink()
         out = self.check("--list")
