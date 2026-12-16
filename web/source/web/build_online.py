@@ -51,7 +51,8 @@ def build_online(commit, repo, mode):
     # These two JSON arrays hold terrain samples/masks. Ship the decoder locally
     # and read only the verified data slices from the unmodified upstream file.
     add("profile", "src/profile.js")
-    profile = read("profile.js")
+    # The client slices the original UTF-8 bytes, including any CR in a CRLF checkout.
+    profile = (ROOT / "src/profile.js").read_bytes().decode("utf-8")
     original = profile
     sections = {}
     for name in ("asphalt", "sites"):

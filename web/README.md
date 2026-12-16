@@ -2,7 +2,9 @@
 
 [在线版](https://wushan.kw-aigc.cn/) · [离线版](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) · [复建与复测](复建.md) · [共建手册](../REFERENCE.md) · [回到首页](../README.md)
 
-本目录是网页版的唯一源码。仓库里的 `web/` 就是网页源码包根目录，`pack.py` 用这里的 `source/web/` 和素材离线构建线上页面；`gh-pages` 上的页面、`wushan-source.zip` 和 `wushan-ride.zip` 都由它生成。旧版早期骑行页面已经移出，改网页或复建线上玩法都以这里为准。
+从全景地图找一栋熟悉的楼，或骑小蓝、小黄去上课。想把自己的路线加进来？[从改一个起点开始](#加一个骑行起点)。
+
+[小黄和小蓝的 Blender 模型](../models/) · [五山作品展](../docs/showcase/) · [早期骑行版截图与车漆示例（历史存档）](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/682de5a17459370aff497fbf0fa5370776f1a1f8/web/README.md)
 
 ## 先玩一下
 
@@ -10,50 +12,29 @@
 
 | 想做什么 | 操作 |
 | --- | --- |
-| 开始与移动 | 封面选季节或起点；W 加速，S 倒车，A / D 转向，空格刹车。手机用左手摇杆和右侧踏板 |
-| 下车、换车 | F 上下车，G 把选中的小蓝或小黄召到面前；4 或点小地图换车、换地点 |
-| 步行与飞行 | 1 环绕、2 步行、3 飞行、4 骑车；步行按空格跳跃 |
+| 开始与移动 | 封面选季节和探索方式。W 加速，S 倒车，A / D 转向，空格刹车。手机左手用摇杆，右手按油门或刹车 |
+| 环顾四周 | 拖动画面，或按住 Q / E 向左或向右看 |
+| 上下车、换车 | F 下车，走近车座再按 F 上车。G 召唤选中的小蓝或小黄。骑行时按 4 或点小地图选车和起点 |
+| 步行与飞行 | 1 环绕、2 步行、3 飞行、4 骑车。步行按空格跳跃 |
 | 响铃与复位 | B 响铃，R 回到起点或起身复位 |
 | 季节与日照 | 右侧换季，点时钟输入 07:30 至 23:00 或拖动太阳 |
 | 隐藏界面 | H 或轻点画面 |
 
 ## 目录
 
-```text
-web/
-  pack.py                 # 唯一构建入口，生成 publish/ 与 delivery/
-  README.md               # 本页：结构、构建、常见改动、QA 入口与署名
-  复建.md                  # 建模数据重烘焙、动作与车辆导出、完整复测命令
-  LICENSE-MIT             # 网页客户端与构建/复测脚本的 MIT 许可（同 source/LICENSE-MIT）
-  collision_qa.py cover_qa.py routes_qa.py screen_qa.py touch_qa.py ui_qa.py
-  loadcheck.py secret_qa.py testfleet.py test_ui.sh
-  bike.cjs motion.py motion_pack.py yellow_mesh.py grade.json
-  fleet/  gpu-tests/  solar-tests/  test47/qa/
-  source/
-    LICENSE-MIT
-    web/
-      build_online.py     # 组装 github / static / portable / offline 四种页面
-      build.py            # 转发到 pack.py
-      src/                # 客户端源码、页面模板、影集、图标与字体
-      assets/             # 上游固定素材（来自提交 2d285f9d）
-      *.gz  pack_*.py     # 预烘焙地形、分区、路面、细部数据与导出脚本
-      tools/              # Node / Playwright 检测与导出工具
-```
-
-- `source/web/src/`：线上客户端源码与页面模板。`scene.html` 管页面和「关于作品」，`customize.json` 管起点，`places.json` 管地图地标。
-- `source/web/assets/`：与上游固定提交 `2d285f9d` 一致的基础素材（约 21 MB）。`build_online.py` 会把它们的摘要写进清单，在线读取时逐份校验。这里通常不单独改；换模型素材按 [复建.md](复建.md) 重烘焙。
-- `source/web/*.gz`、`pack_*.py`、`tools/`：预烘焙数据和重烘焙、核对脚本，步骤见 [复建.md](复建.md)。
-- `web/` 根目录的 `*_qa.py`、`test47/`、`gpu-tests/`、`solar-tests/`、`fleet/`：复测与建模导出脚本。
+- [`source/web/src/`](source/web/src/) 包含客户端脚本、页面模板、图标与影集。起点配置在上一级的 [`customize.json`](source/web/customize.json)。
+- [`source/web/assets/`](source/web/assets/) 包含固定版本的基础素材。地形、路面和分区另有预先生成的 `.gz` 网格，由同级的 `pack_*.py` 导出。
+- [`pack.py`](pack.py) 调用 [`build_online.py`](source/web/build_online.py) 构建四种页面。网页复测和模型导出见[复建手册](复建.md)。
 
 ## 构建
 
-需要 Python 3.9+，只用标准库；构建本身不联网。在仓库根目录运行：
+**修改当前仓库**用 Python 3.9+ 即可。仓库已含基础素材，在仓库根目录运行下面的命令可离线构建，无需安装 Blender。
 
 ```sh
 python3 web/pack.py
 ```
 
-也可以 `cd web && python3 pack.py`。本机（Python 3.14）约 12 秒，生成：
+**只下载了 `wushan-source.zip`** 的话，拿到的是发布时的网页快照。压缩包省略了基础素材，先按[复建步骤](复建.md#准备源码和素材)补齐，再运行 `python3 pack.py`。
 
 | 输出 | 内容 |
 | --- | --- |
@@ -61,55 +42,59 @@ python3 web/pack.py
 | `web/delivery/` | 单文件离线版 `五山来信 · 双车离线版.html`、在线试玩 `五山来信 · 在线试玩.html`、EdgeOne / Cloudflare 压缩包、`构建与复测.zip` |
 | `web/source/web/dist/{github,static,portable,offline}/` | 四种模式的中间产物；浏览器复测读取其中的 `static` 等目录 |
 
-这些输出都不入库，见根目录 [`.gitignore`](../.gitignore)。`web/publish/` 的内容复制到 `gh-pages` 发布，保留原有的 `archive/` 和 `wushan-fleet.zip`；不要把 `source/` 当作站点根目录。
+生成的目录都留在本地。只有维护者发布时才把 `web/publish/` 的内容同步到 `gh-pages`，并保留已有的 `archive/` 和 `wushan-fleet.zip`。不要把 `source/` 当作站点根目录。
 
-**快速预览。** 单文件离线版资源全部内嵌，可直接在浏览器打开，适合检查起点、季节和渲染改动。也可以在构建后把 `web/source/web/dist/static` 起一个本地静态服务：
+**本地预览**可以直接打开 `web/delivery/五山来信 · 双车离线版.html`，也可以运行下面的命令，访问 [localhost:8000](http://localhost:8000/)。
 
 ```sh
-python3 -m http.server 8000 -d web/source/web/dist/static
+python3 -m http.server 8000 --bind 127.0.0.1 -d web/source/web/dist/static
 ```
 
-`web/publish/` 是部署产物：其中的 GitHub 模式清单仍以固定上游提交 `2d285f9d` 为外部源（jsDelivr 镜像 `535e1c7`，路径为上游的 `web/assets/...` 与 `web/src/profile.js`），默认先取 raw / jsDelivr，失败才回退到同源 `data/`。仓库里的 `source/web/assets/` 和 `source/web/src/profile.js` 目前与它们逐字节一致，所以校验能通过；以后修改这两处时，需要一并评估 `build_online.py` 里的固定提交、镜像、路径和 CSP，否则外部源会校验失败并回退到同源 `data/`。其余 `src/` 代码都打进页面，不走外部源。无网环境请用离线单文件或 `dist/static`。
-
-**用启动器构建。** 使用本仓库的 `wushan.py`，在仓库根目录运行下面这行，会把当前工作区的 `web/` 复制到输出目录再构建，不下载网页源码，也不改动你的工作区：
+**在单独目录构建**时，用当前仓库的启动器把工作区里的网页源码复制到新的输出目录后再构建。产物在 `Wushan-web/web/publish/` 和 `Wushan-web/web/delivery/`。
 
 ```sh
 python3 wushan.py web --checkout . --out Wushan-web
 ```
 
-产物在 `Wushan-web/web/publish/` 和 `Wushan-web/web/delivery/`。启动器按新布局查找 `web/source/web`；`blender-v1.2.7` 等已发布 tag 的启动器仍固定取旧快照，用 `--checkout .` 指向新布局会因找不到 `web/assets` 报 `[Errno 2]`，请改用本仓库的启动器或直接 `python3 web/pack.py`。
+输出目录要放在仓库的 `web/` 之外。重复运行会核对输入和产物。改过源码、切换过构建方式或使用旧记录时，请换一个新的 `--out` 目录。频繁调试可直接用 `python3 web/pack.py`。正式发布前从干净目录构建，避免把旧的 `data/` 文件一并发出去。
 
-不带 `--checkout` 时，`wushan.py web` 仍按启动器里固定的发布快照下载构建；`--web-zip` 也仍可指定旧版 `wushan-source.zip`。发布新版本时再同步更新 `wushan.py` 里的固定提交与摘要；在那之前，默认命令构建的是上一次发布的网页快照。这条默认路径还会运行 `pack_districts.py --check` 对比分区网格；Linux 上该核对的浮点误报已在配套的 `improve/web-ci` 分支修复。新构建流程仍建议直接用 `python3 web/pack.py` 或加 `--checkout .`，并可用下面的 Node 检查另行复核分区。
+省略 `--checkout .` 时，启动器构建它锁定的发布快照。用 `--web-zip` 可提供与该快照校验值匹配的本地压缩包。`blender-v1.2.7` 的旧启动器仍按 `web/assets` 查找素材，不能用来构建当前工作区。
+
+<details>
+<summary>改动基础素材后，怎样检查线上加载？</summary>
+
+GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固定提交读取 `web/assets/` 与 `web/src/profile.js` 中的数据，校验失败时回退到同源 `data/`。修改 `source/web/assets/` 或 `source/web/src/profile.js` 后，发布前请复核 [`build_online.py`](source/web/build_online.py) 的提交号、镜像、文件路径和内容安全策略。仅在离线版里看到改动，还无法确认线上能命中外部资源。
+
+</details>
 
 ## 自己动手
 
-网页源码就在仓库里，改完直接重新构建。常见入口：
-
 | 想改什么 | 改哪里 |
 | --- | --- |
-| 起点、默认起点、季节与光照 | `source/web/customize.json`（见下节） |
-| 页面文案、操作说明、署名 | `source/web/src/scene.html`、`direct.html`、`folio.html` |
-| 骑行、镜头、渲染、人物 | `source/web/src/*.js`、`*.css`（入口见 [复建.md](复建.md) 各段） |
-| 地图地标、彩蛋车 | `source/web/src/places.json`、`finds.json` |
-| 地形、分区、路面等预烘焙数据 | `source/web/pack_*.py` 与 `*.gz`，按 [复建.md](复建.md) 重烘焙 |
-| 上游基础素材 | `source/web/assets/`，来自固定提交 `2d285f9d`，一般不改 |
+| 默认起点、季节、光照 | [customize.json](source/web/customize.json) |
+| 封面、影集、说明 | [direct.html](source/web/src/direct.html) · [folio.html](source/web/src/folio.html) · [scene.html](source/web/src/scene.html) |
+| 骑行和镜头 | [骑行控制](source/web/src/ride.js) · [车身运动](source/web/src/bicycle.js) · [视角与日照](source/web/src/navigation.js) |
+| 地形和渲染 | [地形采样](source/web/src/profile.js) · [路面](source/web/src/pavement.js) · [WebGL](source/web/src/gl.js) |
+| 地图地标、彩蛋车 | [places.json](source/web/src/places.json) · [finds.json](source/web/src/finds.json) |
 
-`source/web/src/` 里的客户端代码与仓库一起维护，许可为 MIT（`LICENSE-MIT`，同 `source/LICENSE-MIT`，构建时嵌入页面）。修改后重新运行 `python3 web/pack.py`，不要把 `publish/`、`delivery/`、`dist/` 提交进仓库。模型重烘焙、骑行动作导出和车辆导出的完整命令见 [复建.md](复建.md)。
+从早期骑行版迁移时，请把 `web/build.py` 换成 `web/pack.py`，把起点配置移到 `web/source/web/customize.json`。旧版 `paints` 已移除。新版 `bikes` 里的颜色用于界面标记，修改车身外观要[重新导出对应模型](复建.md#骑行动作与车辆)。
 
 ### 加一个骑行起点
 
-起点、默认起点和地标列表都在 [`source/web/customize.json`](source/web/customize.json)，字段校验在 `source/web/build.py` 的 `validate()`。以把默认起点从行政楼改到图书馆为例：
+**先试试图书馆。** [Fork 仓库](https://github.com/KevinYoung-Kw/scau-four-seasons/fork)并克隆到本机。在 [customize.json](source/web/customize.json) 里把 `start` 从 `"hall"` 改成 `"library"`。运行 `python3 web/pack.py`，打开离线版，点「骑行漫游」，看看是否从图书馆前出发。
 
-1. [Fork 仓库](https://github.com/KevinYoung-Kw/scau-four-seasons/fork) 并克隆到本机；在 `customize.json` 里把 `start` 从 `"hall"` 改成 `"library"`，运行 `python3 web/pack.py`，打开 `web/delivery/五山来信 · 双车离线版.html` 检查是否从图书馆出发。
-2. 新增地点时，先骑到合适的位置停好，在浏览器开发者控制台输入 `[cycle.x, cycle.y, cycle.yaw]`。依次是东向米数、北向米数和从正北顺时针转过的角度。
-3. 复制 `landmarks` 里的一项，修改 `id`（小写字母、数字和连字符）、`name` 和 `position`。`station` 用 [`source/web/src/places.json`](source/web/src/places.json) 中对应地点的 **id 减一**；`season` 从 0 到 3 对应春夏秋冬；`minutes` 为 450 至 1380 之间 5 的倍数；`tilt` 是初始俯仰角。`start` 必须是某个已登记的 `id`。
-4. 重新构建后检查起步位置、转向、刹车和复位；也可以给地址末尾加 `#library` 之类的片段直接进入。提交配置或源码即可，生成的页面留在本地。
+**想选一个新位置**，可以用 Chrome 开发者工具读取坐标。
 
-想保留独立玩法或单独维护 Fork，可以[贴到作品展](../docs/showcase/README.md)。
+1. 在本地页面骑到想出发的位置，停好车，保持骑行状态。打开「源代码」（Sources），在页面脚本里搜索 `function rideHUD()`，在函数内的 `const c=cycle` 一行设置断点。
+2. 回到页面轻按空格刹车。暂停后选中 `rideHUD` 调用帧，在控制台输入 `[cycle.x, cycle.y, cycle.yaw]`。记录东向米数、北向米数和从正北顺时针转过的角度，取消断点并继续运行。
+3. 复制 `landmarks` 里的一项，填入新的 `name`、`position` 和唯一的 `id`（小写字母、数字或连字符）。`station` 取 [places.json](source/web/src/places.json) 对应地点的 **id 减一**。`season` 的 0 至 3 对应春夏秋冬，`minutes` 取 450 到 1380 之间的 5 的倍数，`tilt` 控制初始俯仰角。
+4. 把 `start` 设为新 `id` 或在页面网址末尾加 `#新id`。重新构建并测试起步、转向、刹车和复位。提交时附上试骑截图，生成的页面留在本地。
+
+修改 Blender 文件后，需要[重新导出网页网格](复建.md)才能看到变化。想单独维护玩法，也可以[参加作品展](../docs/showcase/README.md)。
 
 ## 复测
 
-`pack.py` 只负责构建，并校验清单里 64 份数据包、影片和影集文件的路径与 SHA-256，不运行浏览器或几何复测。`source/web/dist/static` 等目录要先由 `python3 web/pack.py` 生成。改到哪里就按表复测；完整参数和数据核对步骤见 [复建.md](复建.md)，桥与上下车见 [test47/qa/README.md](test47/qa/README.md)，GPU 测试见 [gpu-tests/回归脚本.md](gpu-tests/回归脚本.md)。
+`pack.py` 只负责构建，并校验清单里 64 份数据包、影片和影集文件的路径与 SHA-256，不运行浏览器或几何复测。`source/web/dist/static` 等目录要先由 `python3 web/pack.py` 生成。按改动范围选择下表中的检查。完整参数和数据核对步骤见 [复建.md](复建.md)，桥与上下车见 [test47/qa/README.md](test47/qa/README.md)，GPU 测试见 [gpu-tests/回归脚本.md](gpu-tests/回归脚本.md)。
 
 | 范围 | 入口 | 需要 |
 | --- | --- | --- |
@@ -121,11 +106,13 @@ python3 wushan.py web --checkout . --out Wushan-web
 | 日照、灯光、动作、彩蛋车 | 在仓库根目录运行 `python3 web/solar-tests/check_daylight.py --map`、`python3 web/gpu-tests/regression.py`、`python3 web/gpu-tests/motion-regression.py`；`cd web && python3 testfleet.py landscape`、`python3 secret_qa.py mini` | 同上；后两条按 `复建.md` 准备 |
 | 界面与移动端 | 在仓库根目录运行 `python3 web/ui_qa.py static library`、`python3 web/ui_qa.py landscape`、`python3 web/ui_qa.py mini`、`python3 web/ui_qa.py mobile` | 同上 |
 
-浏览器复测依赖 Python Playwright 与支持 WebGL 2 的 Chromium；脚本默认按 macOS 的 Playwright / Chrome 路径查找浏览器，其他系统请安装 Playwright 的 Chromium 或直接用 `TEST_BROWSER` 指向可执行文件。这些脚本都不在 `pack.py` 里自动运行；仓库若配置了 CI，以 `.github/workflows` 为准。
+浏览器复测依赖 Python Playwright 与支持 WebGL 2 的 Chromium；脚本默认按 macOS 的 Playwright / Chrome 路径查找浏览器，其他系统请安装 Playwright 的 Chromium 或直接用 `TEST_BROWSER` 指向可执行文件。自动检查范围见 [GitHub Actions 配置](../.github/workflows/)。
 
 ## 资料与署名
 
-网页客户端源码、构建与复测脚本按包根 [`LICENSE-MIT`](LICENSE-MIT)（与 `source/LICENSE-MIT` 同文）以 MIT 许可提供，生成的 HTML 内嵌版权声明。`web/` 中已标注 SPDX 的文件均为 MIT；另有 20 个构建/复测脚本和 9 个 HTML/CSS 模板尚未逐文件标注 SPDX，待维护者确认后补齐，本次未擅自补标。仓库根目录的 `LICENSE`（GPL-3.0-only）对应 `src/` 等仓库内建模脚本，不在网页源码包内；`src/` 中 GPL 与 MIT 混用属既有状态，不在本次处理范围。中文标题字使用 Iansui（[SIL Open Font License 1.1](source/web/OFL-Iansui.txt)，构建时嵌入页面）。配乐《过湖的风》为本地合成器乐；校名题字权利归原权利人。本作品为独立数字重建实验，代码许可不覆盖第三方模型、素材和标识。
+本目录的网页客户端、构建与复测脚本采用 [MIT](LICENSE-MIT)，生成的 HTML 内嵌版权声明。仓库内的建模脚本请按[各自许可](../README.md#使用与商用)使用。模型、配乐、标识与第三方素材另行署名。
+
+中文标题使用 Iansui 字体（[SIL Open Font License 1.1](source/web/OFL-Iansui.txt)）。配乐《过湖的风》为本地合成器乐。项目由社区独立重建，校名题字权利归原权利人。
 
 - 地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。补充建筑数据来自 Shi 等的 East Asian Buildings（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）和 [Overture Maps](https://overturemaps.org/)。网页对数据做了局部坐标转换与简化。
 - 地形参考 Copernicus DEM 和校道资料，结合 [GEDTM30 v1.1](https://zenodo.org/records/15689805)（Yufeng Ho、Tom Hengl，OpenGeoHub，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）重采样并修正。高差是模型估计，2 米网格不表示测绘精度，不能用于现场导航。

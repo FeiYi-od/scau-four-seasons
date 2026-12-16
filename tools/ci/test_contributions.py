@@ -39,7 +39,7 @@ class ContributionChecks(unittest.TestCase):
         self.put(DISTRICT + "model.py", "open('ran', 'w')\ndef build(m): pass")
         self.put(DISTRICT + "status.json", '{"id":"center","stage":"building","sites":[]}')
         self.put("web/src/ride.html", "<main></main>")
-        self.put("web/assets/sites.bin.gz", "asset")
+        self.put("web/source/web/assets/sites.bin.gz", "asset")
         self.put(".env.example", "TOKEN=")
         (self.root / DISTRICT / "model.py").write_text("def invalid")
         self.check()
@@ -48,7 +48,9 @@ class ContributionChecks(unittest.TestCase):
 
     def test_changed_renamed_and_generated_files(self):
         files = ("models/xiaolan/blue.blend", "test.BLEND12", "x.blend.001",
-                 "web/dist/index.html", "release-files/demo.zip", ".env.local", "id_rsa")
+                 "web/dist/index.html", "web/source/web/dist/portable/index.html",
+                 "web/delivery/site.zip", "web/publish/index.html", "Wushan-web/web/pack.py",
+                 "release-files/demo.zip", ".env.local", "id_rsa")
         for name in files:
             self.put(name, "changed")
         self.git("mv", "old.py", "renamed.blend")
