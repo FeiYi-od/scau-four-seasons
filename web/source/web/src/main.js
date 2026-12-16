@@ -253,10 +253,16 @@ window.onresize=()=>{
 document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseMotion();renderer?.rest()}else if(mode)request()});
 $('pins').hidden=true;
 setTimeout(async()=>{
- const fromMap=wushanNet.startMode()==='map',origin=initialRide();
+ const fromMap=wushanNet.startMode()==='map',origin=initialRide(),shared=wushanNet.share?wushanNet.share():null;
+ if(shared){season=shared.season;minutes=shared.minutes}
  if(fromMap){
-   const start=customize.landmarks[origin-firstLandmark];
-   station=8;recent=start.station;season=start.season;minutes=start.minutes;
+   if(shared){
+     const start=customize.landmarks[nearestLandmark(shared)];
+     station=8;recent=start.station;
+   }else{
+     const start=customize.landmarks[origin-firstLandmark];
+     station=8;recent=start.station;season=start.season;minutes=start.minutes;
+   }
  }
  await toggle(true);
  if(!mode)return;
