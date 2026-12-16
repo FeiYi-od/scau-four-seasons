@@ -47,21 +47,27 @@ function decodeShare(hash) {
 // copied on github.io still points at the short public entry; forks change it.
 // Missing/invalid bases fall back to the page's own directory.
 function shareBaseUrl(base, fallback) {
-  if (typeof base === 'string' && base.trim()) {
+  for (const candidate of [base, fallback]) {
+    if (typeof candidate !== 'string' || !candidate.trim()) continue;
     try {
-      const url = new URL(base.trim());
+      const url = new URL(candidate.trim());
       if (url.protocol === 'https:' || url.protocol === 'http:') {
-        url.hash = ''; url.search = '';
+        url.username = ''; url.password = ''; url.hash = ''; url.search = '';
         const href = url.href;
         return href.endsWith('/') ? href : href + '/';
       }
     } catch { /* fall through to the current deployment */ }
   }
-  return fallback;
+  return '';
 }
 
 function buildShareUrl(fragment, base, fallback) {
-  return shareBaseUrl(base, fallback) + '#' + fragment;
+  const site = shareBaseUrl('', fallback);
+  let target = shareBaseUrl(base, fallback);
+  // A fork gets its own links even if it kept the upstream configuration.
+  if (target === 'https://wushan.kw-aigc.cn/' && site &&
+      site !== 'https://kevinyoung-kw.github.io/scau-four-seasons/') target = site;
+  return target + '#' + fragment;
 }
 
 if (typeof module !== 'undefined' && module.exports) {

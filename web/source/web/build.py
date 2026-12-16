@@ -4,6 +4,7 @@ import base64
 import json
 import re
 from pathlib import Path
+from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parent
 SRC = ROOT / "src"
@@ -37,8 +38,14 @@ def validate(config, count):
     if [b["id"] for b in config["bikes"]]!=["blue","yellow"]:
         raise ValueError("需要小蓝与小黄两个车模")
     share_base = config.get("shareBase", "")
-    if not isinstance(share_base, str) or (share_base and not re.fullmatch(r"https?://[^\s#?]+/", share_base)):
-        raise ValueError("shareBase 必须是以 / 结尾的 http(s) 地址，例如 https://wushan.kw-aigc.cn/")
+    if not isinstance(share_base, str):
+        raise ValueError("shareBase 必须是字符串")
+    if share_base:
+        base = urlsplit(share_base)
+        if (base.scheme not in {"https", "http"} or not base.hostname or base.username is not None
+                or not base.path.endswith("/") or re.search(r"[\s\\#?\x00-\x1f]", share_base)
+                or base.port == 0):
+            raise ValueError("shareBase 请填以 / 结尾的 http(s) 目录地址，不含账号、密码或参数")
     ids = set()
     for stop in config["landmarks"]:
         point = stop["position"]

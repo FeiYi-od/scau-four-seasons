@@ -137,7 +137,7 @@ python3 src/seasons/research/architecture/photocal/fit.py
 
 [小黄](models/xiaohuang/)和[小蓝](models/xiaolan/)都能在 Blender 里编辑。在网页里点小地图选车和起点，按 **W** 加速、**B** 打铃。看见路边停着别的车？按 **F** 下车，走近车座再按一次，就能换车试骑。
 
-[下载离线版](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) · [网页操作与源码](web/README.md) · [Blender 骑行镜头](src/campus/ride69/README.md)
+[下载离线版](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) · [网页操作与源码](web/README.md) · [参与 Web 共建](web/CONTRIBUTING.md) · [Blender 骑行镜头](src/campus/ride69/README.md)
 
 <a id="用模型做点好玩的"></a>
 

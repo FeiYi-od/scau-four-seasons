@@ -10,7 +10,7 @@ import gzip
 from hashlib import sha256
 import importlib.util
 import json
-from math import dist, hypot
+from math import dist, hypot, isfinite, ulp
 from pathlib import Path
 import struct
 import sys
@@ -26,6 +26,47 @@ APPROVED = {
 }
 def digest(data):
     return sha256(data).hexdigest()
+
+def unpack(buf):
+    if len(buf)<8 or buf[:4]!=b'DS01':
+        raise ValueError('Not a DS01 district bundle')
+    size=struct.unpack('<I',buf[4:8])[0]
+    return json.loads(buf[8:8+size]), buf[8+size:]
+
+def same_header(a, b):
+    # libm hypot/sin can differ by 1-2 ulp between macOS and glibc. The packed
+    # vertex payload and per-site report are compared exactly; only the derived
+    # header floats (centre/scale/radius) tolerate last-bit rounding.
+    if len(a)!=len(b): return False
+    for row, col in zip(a,b):
+        if len(row)!=12 or len(col)!=12: return False
+        for index,(x,y) in enumerate(zip(row,col)):
+            if index < 2:
+                if type(x) is not int or type(y) is not int or x != y: return False
+            elif (type(x) not in (int,float) or type(y) not in (int,float)
+                  or not isfinite(x) or not isfinite(y)
+                  or abs(x-y) > 4 * max(ulp(x),ulp(y))):
+                return False
+    return True
+
+def compare_bundle(prior, stamp, old_gz, new_buf, report):
+    """Compare a rebuilt bundle with the committed one; raise SystemExit on change."""
+    changed=[name for name in sorted(set(report)|set(prior['sites']))
+             if report.get(name)!=prior['sites'].get(name)]
+    for name in changed:
+        print('Geometry changed:',name)
+    if changed:
+        raise SystemExit('District report changed. Review before publishing.')
+    if prior!=stamp:
+        raise SystemExit('District metadata changed. Review before publishing.')
+    old_header,old_payload=unpack(gzip.decompress(old_gz))
+    new_header,new_payload=unpack(new_buf)
+    if old_payload!=new_payload:
+        raise SystemExit('District packed payload changed. Review before publishing.')
+    if not same_header(old_header,new_header):
+        raise SystemExit('District header geometry changed beyond float rounding. Review before publishing.')
+    if old_header!=new_header:
+        print('Header floats differ within rounding tolerance; payload and report unchanged.')
 
 def source(root):
     spec = importlib.util.spec_from_file_location("wushan_scene", root / "scene.py")
@@ -137,12 +178,7 @@ def main():
     archive=args.out/'districts.gz'
     index=args.out/'districts.json'
     if args.check:
-        prior=json.loads(index.read_text(encoding='utf-8'))
-        for name in sorted(set(report)|set(prior['sites'])):
-            if report.get(name)!=prior['sites'].get(name):
-                print('Geometry changed:',name)
-        if prior!=stamp or gzip.decompress(archive.read_bytes())!=buf:
-            raise SystemExit('District geometry changed. Review before publishing.')
+        compare_bundle(json.loads(index.read_text(encoding='utf-8')),stamp,archive.read_bytes(),buf,report)
     else:
         args.out.mkdir(exist_ok=True,parents=True)
         archive.write_bytes(gzip.compress(buf,compresslevel=9,mtime=0))

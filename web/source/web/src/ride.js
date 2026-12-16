@@ -396,12 +396,12 @@ if(coarse||innerWidth<900)$('haltNote').textContent='前方受阻　向下拉摇
 $('ring').onclick=ring;$('restart').onclick=resetRide;
 function copyShareLink(url,done){
  const fallback=()=>{
+   let area;
    try{
-     const area=document.createElement('textarea');area.value=url;area.setAttribute('readonly','');
+     area=document.createElement('textarea');area.value=url;area.setAttribute('readonly','');
      area.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';document.body.append(area);area.select();
-     const ok=document.execCommand('copy');area.remove();
-     if(ok){done();return}
-   }catch{}
+     if(document.execCommand('copy')){done();return}
+   }catch{}finally{area?.remove()}
    window.prompt('复制分享链接',url);
  };
  try{
@@ -409,16 +409,17 @@ function copyShareLink(url,done){
  }catch{}
  fallback();
 }
-function shareHere(){
+async function shareHere(){
  if(!cycle||directManifest.offline)return;
  const fragment=encodeShare({x:cycle.x,y:cycle.y,yaw:cycle.yaw,season,minutes:Math.round(minutes)});
  if(!fragment){toast('当前位置暂时无法生成分享链接');return}
  try{history.replaceState(history.state,'',location.pathname+'#'+fragment)}catch{}
  const url=buildShareUrl(fragment,customize.shareBase,new URL('.',location.href).href);
  const done=()=>toast('分享链接已复制 · 朋友会从你此刻的位置、季节和时间开始');
- if(navigator.share){
-   navigator.share({title:'五山来信 · 此刻的华农',url}).catch(error=>{if(error?.name!=='AbortError')copyShareLink(url,done)});
- }else copyShareLink(url,done);
+ try{
+   if(navigator.share){await navigator.share({title:'五山来信 · 此刻的华农',url});return}
+ }catch(error){if(error?.name==='AbortError')return}
+ copyShareLink(url,done);
 }
 // Only mounted riders can share a moment; map / walk / fly hide the control too.
 function syncShareButton(){

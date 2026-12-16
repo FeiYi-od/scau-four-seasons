@@ -304,17 +304,21 @@ const wushanNet = (() => {
     else select(names.get(active)[1],active);
     window.addEventListener('hashchange',()=>{
       const id=location.hash.slice(1);
-      if(id==='album'&&!starting&&!journal.open){
-        if(!photo.open)byId('viewAlbum').click();
-        return;
-      }
       const nextShare=decodeShare(location.hash);
       if(nextShare){
         if(starting){ location.reload();return }
         share=nextShare;select(nextShare.season,null,true);
         return;
       }
-      if(!names.has(id))return;
+      if(!names.has(id)){
+        // Match a fresh load when a fragment is cleared, malformed or opens the album.
+        if(!starting){
+          const fallback=directManifest.defaultStart;
+          select(names.get(fallback)[1],fallback);
+          if(id==='album'&&!journal.open&&!photo.open)byId('viewAlbum').click();
+        }
+        return;
+      }
       if(starting){ location.reload();return }
       share=null;select(names.get(id)[1],id);
     });

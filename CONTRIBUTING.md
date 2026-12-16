@@ -68,7 +68,7 @@ blender --factory-startup -P tools/preview_landmark.py -- exhibit
 
 - **让别人看得出变化。** 写上参考来源和估算部分，附同机位前后图，新建模型可用参考链接和预览图。再换个角度看门窗、接缝和遮挡。改到路面时，从两个方向走或骑一次。
 - **让别人跑得出来。** 写上版本、命令、机位和测试结果。还没测的地方直接列出来。三角面数用来说明性能开销，画面和通行效果要单独看。
-- **合并和发布分开。** [自动检查](.github/workflows/contributions.yml)检查改动文件里的 Python 语法、JSON、分区入口与记录，拦截误传的工程、常见构建产物和疑似凭据文件名。维护者再看源码、[素材许可](README.md#使用与商用)和实际效果，安排整校试装、网页导出和发布。提交 PR 不会自动启动整校渲染或更新网站。
+- **合并和发布分开。** [自动检查](.github/workflows/contributions.yml)检查改动文件里的 Python 语法、JSON、分区入口与记录，拦截误传的工程、常见构建产物和疑似凭据文件名。[网页检查](.github/workflows/web-qa.yml)另测构建、几何和页面入口。维护者再看源码、[素材许可](README.md#使用与商用)和实际效果，安排整校试装、网页导出和发布。提交 PR 不会自动启动整校渲染或更新网站。
 
 ## 用模型做点好玩的
 
@@ -76,9 +76,7 @@ blender --factory-startup -P tools/preview_landmark.py -- exhibit
 
 ### 试着加一段自己的上课路
 
-要改当前在线版，网页源码就在仓库的 [`web/`](web/README.md)：改 `web/source/web/customize.json` 后运行 `python3 web/pack.py`，打开 `web/delivery/五山来信 · 双车离线版.html`，试一下起步、转弯、刹车和复位。也可以用本仓库的启动器 `python3 wushan.py web --checkout . --out 输出目录` 在输出目录构建；已发布 tag 的旧启动器仍取旧快照，不能构建移动后的 `web/`。起点字段、渲染和复测入口见[网页源码与构建](web/README.md#自己动手)。
-
-想把这个起点分享给所有人，可以直接[发起 Pull Request](https://github.com/KevinYoung-Kw/scau-four-seasons/compare)，附上配置改动和试骑截图；`web/publish/`、`web/delivery/` 和 `dist/` 留在本地。
+在 [Web 共建指南](web/CONTRIBUTING.md) 里，用三条命令就能从图书馆出发。想[新增一处起点](web/README.md#加一个骑行起点)，或改进骑行、光影、地图和加载体验，可以直接提 PR，附上复现路线和实测结果。
 
 ### 五山作品展
 

@@ -119,6 +119,9 @@ check('outsideMap() in immersion.js uses the same CAMPUS_BOUNDS, no literals', (
 check('share base: configured short domain, trailing slash, no query/fragment', () => {
   const fragment = 'here_-1345_-5566_6_2_560';
   const fallback = 'https://kevinyoung-kw.github.io/scau-four-seasons/';
+  const fork = 'https://example.org/my-campus/';
+  assert.strictEqual(buildShareUrl(fragment, 'https://wushan.kw-aigc.cn/', fork), fork + '#' + fragment);
+  assert.strictEqual(buildShareUrl(fragment, 'https://campus.example.org/', fork), 'https://campus.example.org/#' + fragment);
   const short = buildShareUrl(fragment, 'https://wushan.kw-aigc.cn/', fallback);
   assert.strictEqual(short, 'https://wushan.kw-aigc.cn/#' + fragment);
   assert(!short.includes('?'), 'share URL must not carry ?v= or other query');
@@ -126,16 +129,24 @@ check('share base: configured short domain, trailing slash, no query/fragment', 
   assert.strictEqual(shareBaseUrl('https://wushan.kw-aigc.cn', fallback), 'https://wushan.kw-aigc.cn/');
   assert.strictEqual(shareBaseUrl('https://wushan.kw-aigc.cn/?v=old#x', fallback), 'https://wushan.kw-aigc.cn/');
   assert.strictEqual(shareBaseUrl('https://example.edu/scau/', fallback), 'https://example.edu/scau/');
+  const withCredentials = 'https://demo:private@example.edu/scau/?v=old#x';
+  assert.strictEqual(shareBaseUrl(withCredentials, fallback), 'https://example.edu/scau/');
+  assert.strictEqual(shareBaseUrl('', withCredentials), 'https://example.edu/scau/');
   assert.strictEqual(buildShareUrl(fragment, '', fallback), fallback + '#' + fragment);
   assert.strictEqual(buildShareUrl(fragment, 'not a url', fallback), fallback + '#' + fragment);
   assert.strictEqual(buildShareUrl(fragment, 'javascript:alert(1)', fallback), fallback + '#' + fragment);
   assert.strictEqual(buildShareUrl(fragment, 'file:///tmp/x/', fallback), fallback + '#' + fragment);
 });
 
-check('customize.json shareBase is the documented short base and parses', () => {
+check('customize.json works on the project site and independent forks', () => {
   const config = JSON.parse(fs.readFileSync(path.join(__dirname, '../customize.json'), 'utf8'));
-  assert.strictEqual(config.shareBase, 'https://wushan.kw-aigc.cn/');
-  assert.strictEqual(buildShareUrl('here_0_0_0_0_930', config.shareBase, 'https://fallback.example/'), 'https://wushan.kw-aigc.cn/#here_0_0_0_0_930');
+  const fragment = 'here_0_0_0_0_930';
+  const official = 'https://kevinyoung-kw.github.io/scau-four-seasons/';
+  const fork = 'https://fallback.example/';
+  const configured = config.shareBase || '';
+  assert.strictEqual(buildShareUrl(fragment, configured, official), (configured || official) + '#' + fragment);
+  const target = configured === 'https://wushan.kw-aigc.cn/' ? fork : (configured || fork);
+  assert.strictEqual(buildShareUrl(fragment, configured, fork), target + '#' + fragment);
 });
 
 console.log('share_check: ' + count + ' checks passed');

@@ -153,6 +153,14 @@ async function check(name, fn) {
     let s = await state(p);
     assert.strictEqual(s.start, '从分享的位置出发');
     assert.strictEqual(s.pressed[2], 'true:秋');
+    for (const hash of ['', '#here_234000_0_0_3_690', '#album']) {
+      await setHash(hash);
+      s = await state(p);
+      assert.strictEqual(s.start, '从行政楼出发', 'stale shared start after ' + hash);
+      if (s.albumOpen) await p.keyboard.press('Escape');
+      await setHash('#here_-1345_-5566_6_2_560');
+      assert.strictEqual((await state(p)).start, '从分享的位置出发');
+    }
     await setHash('#gate');
     s = await state(p);
     assert.strictEqual(s.start, '从华农牌坊出发');
