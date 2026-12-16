@@ -21,7 +21,7 @@ uniform vec3 westGlow;
 uniform int fast;
 uniform vec2 pixel,lens;
 uniform vec3 front,rightV,upV,sun,haze;
-uniform float clipNear,distanceToCenter;
+uniform float clipNear,distanceToCenter,indoor;
 float viewZ(vec2 p){
  float z=texture(depth,p).r;
  return (clipNear*9600.)/(9600.-z*(9600.-clipNear));
@@ -134,7 +134,8 @@ void main(){
 
  float seed=rnd(gl_FragCoord.xy);
  if(p.z>9350.){
-   col=skyRay(t);
+   // Interior view: a neutral wall-backed void instead of the outdoor sky.
+   col=mix(skyRay(t),vec3(.115,.128,.14),indoor);
  }else if(p.z<880.){
    vec2 x=vec2(pixel.x,0.),y=vec2(0.,pixel.y);
    vec3 a=shorter(positionAt(t+x)-p,p-positionAt(t-x));
@@ -163,7 +164,7 @@ void main(){
      }
      dir=mat2(-.737369,.67549,-.67549,-.737369)*dir;
    }
-   col*=1.-clamp(ao*1.08/float(count),0.,.36)*(1.-smoothstep(450.,880.,p.z));
+   col*=1.-clamp(ao*mix(1.08,1.42,indoor)/float(count),0.,mix(.36,.5,indoor))*(1.-smoothstep(450.,880.,p.z));
    if(weight>0.)col=mix(col,lensColor/weight,smoothstep(.75,5.,blur)*.82);
  }
  // The handlebar, dashboard and rider stay in sharp focus. Use a soft

@@ -36,8 +36,8 @@ import zipfile
 from pathlib import Path
 
 MODES = ('github', 'static', 'portable', 'offline')
-PACK_COUNT = 66
-INLINE_PACKS = {'grade', 'pavement', 'districts', 'detail744', 'grip', 'yellow', 'fleet', 'arenaIndoor', 'arenaShell'}
+PACK_COUNT = 67
+INLINE_PACKS = {'grade', 'pavement', 'districts', 'detail744', 'grip', 'yellow', 'fleet', 'arenaIndoor', 'arenaShell', 'arenaLayer'}
 ICONS = ('favicon.ico', 'favicon-32.png', 'favicon.svg', 'apple-touch-icon.png',
          'site.webmanifest', 'wushan-192.png', 'wushan-512.png')
 SOURCE_RE = re.compile(

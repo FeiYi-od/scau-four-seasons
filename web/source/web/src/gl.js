@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: MIT
 /* 五山 — standalone WebGL2 forward renderer. X east, Y north, Z up in metres. */
+// Indoor mix 0..1, exposed on the object openWorld() returns as renderer.indoor.
+// 1 hides the outdoor sky and fog, weakens the sun, and switches ambient,
+// AO, glass/water reflection and the arena light grid to interior values.
+let worldIndoor=0;
 const clamp=(a,b,c)=>Math.min(c,Math.max(b,a)), rad=Math.PI/180;
 const subtract=(a,b)=>a.map((v,i)=>v-b[i]), dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],
  unit=a=>{let len=Math.hypot(...a)||1; return a.map(x=>x/len)},
@@ -190,6 +194,7 @@ uniform vec2 screen;
 uniform float fine;
 uniform vec2 facadeRange;
 uniform float texel;
+uniform float indoor;
 out vec4 outColor;
 float hash12(vec2 p){vec3 p3=fract(p.xyx*.1031);p3+=dot(p3,p3.yzx+33.33);return fract((p3.x+p3.y)*p3.z);}
 float noise(vec2 p){return texture(grain,p/256.).r-.5;}
@@ -245,14 +250,14 @@ float shadow(vec3 n){
 }
 // A bounded list of light sources per 12 m tile, shared by every camera.
 // Fetch the nearest bulbs in local coordinates to preserve sub-metre precision.
-vec3 streetLight(vec3 n,bool leaf){
+vec3 streetLight(vec3 n,bool leaf,int base){
  vec2 tile=floor(w.xy/12.);
  vec2 local=w.xy-(tile+.5)*12.;
  ivec2 cell=ivec2(tile)+ivec2(128,80);
  if(any(lessThan(cell,ivec2(0)))||any(greaterThanEqual(cell,ivec2(256,192))))return vec3(0.);
  vec3 sum=vec3(0.);
  for(int i=0;i<4;i++){
-   vec4 src=texelFetch(sidewalks,ivec3(cell,i),0);
+   vec4 src=texelFetch(sidewalks,ivec3(cell,base+i),0);
    if(src.w<.01)break;
    vec3 q=src.xyz-vec3(local,w.z);
    float r2=dot(q,q);
@@ -263,7 +268,10 @@ vec3 streetLight(vec3 n,bool leaf){
    float diffuse=.115+max(0.,facing)+(leaf?.38*abs(facing):0.);
    float fade=(1.-smoothstep(84.,196.,r2))*smoothstep(-3.,-.32,q.z);
    vec3 bulb=mix(vec3(1.,.55,.235),vec3(.97,.826,.624),src.w);
-   sum+=bulb*diffuse*cone*fade*35./(r2+7.);
+   // Layers 0-3 hold street lamps; layers 4-7 hold the gym sidecar, whose w
+   // stores its intensity so the same short-radius path drives interior lights.
+   float gain=base>0?.35+1.35*src.w:1.;
+   sum+=bulb*diffuse*cone*fade*gain*35./(r2+7.);
  }
  return sum;
 }
@@ -283,7 +291,9 @@ vec3 glassLight(vec3 n,vec3 ray){
  float fresnel=pow(1.-abs(dot(ray,n)),4.);
  vec3 ground=mix(vec3(.19,.265,.232),haze*.64,smoothstep(-.36,.008,r.z));
  ground*=1.-.65*night;
- return mix(ground,sky,smoothstep(-.045,.063,r.z))*(.19+.44*fresnel);
+ vec3 outside=mix(ground,sky,smoothstep(-.045,.063,r.z))*(.19+.44*fresnel);
+ vec3 inside=mix(vec3(.41,.45,.47),vec3(.95,.89,.78),smoothstep(.30,.92,r.z))*(.34+.42*fresnel);
+ return mix(outside,inside,indoor);
 }
 `+dashboardFS+`
 float pane(float t,float c,float halfsize,float blur){return 1.-smoothstep(halfsize-blur,halfsize+blur,abs(t-c));}
@@ -335,7 +345,7 @@ void main(){
    }
  }
  float l=max(dot(n,sun),0.);
- float s=sun.z>.0?shadow(n)*smoothstep(0.,.035,sun.z):0.;
+ float s=(sun.z>.0&&indoor<.999)?shadow(n)*smoothstep(0.,.035,sun.z):0.;
  if(s>.015&&pass==0)s=min(s,movingShadow(n));
  if(tree&&uv.x>=0.)s=mix(s,.52,.105);
  float v=clamp(n.z*.52+.48,0.,1.);
@@ -439,7 +449,7 @@ void main(){
        rgb+=vec3(.034,.018,-.005)*stain*upclose;
      }
    }
-   if((k==0||k==1||k==11)&&dist<108.&&abs(n.z)<.3){
+   if((k==0||k==1||k==11)&&dist<108.&&abs(n.z)<.3&&indoor<.5){
      float elev=localHeight;
      vec2 face=vec2(dot(p,vec2(n.y,-n.x)),elev);
      float seep=noise(face*vec2(3.62,.79))+noise(face*vec2(13.,2.1))*.34;
@@ -482,7 +492,7 @@ void main(){
        rgb+=.016*wave2;
      }else{
        vec3 skyWater=glassLight(nw,ray);
-       rgb=mix(rgb,skyWater*vec3(1.16,1.23,1.29),.22+.48*rim);
+       rgb=mix(rgb,skyWater*vec3(1.16,1.23,1.29),(.22+.48*rim)*(1.-.72*indoor));
      }
      spec=pow(max(0.,dot(reflect(-ray,nw),sun)),148.)*.8;
    }else if((k==1||(k==11&&proxy))&&abs(n.z)<.3){
@@ -507,8 +517,8 @@ void main(){
    }else if(k==6){
      float a=pow(1.-abs(dot(ray,n)),2.);
      sheen=glassLight(n,ray);float paneID=hash12(floor(vec2(dot(n.xy,p)*2.+dot(vec2(n.y,-n.x),p)*.4,w.z*.287)));
-     sheen*=.57+.58*paneID;
-     if(lightsOn>0.&&abs(n.z)<.3&&uv.x< -1.9){
+     sheen*=(.57+.58*paneID)*(1.+.65*indoor);
+     if(lightsOn>0.&&indoor<.5&&abs(n.z)<.3&&uv.x< -1.9){
        float key=floor(-uv.x+.1);
        vec2 windowUV=vec2((-uv.x-key)*2.,uv.y);
        float ceiling=smoothstep(.51,.91,windowUV.y);
@@ -534,7 +544,7 @@ void main(){
    }else if(k==5)rgb*=1.+variation*.54;
    else rgb*=1.+variation*.29;
    // Integrate standing-seam specular contrast when the ribs are sub-pixel.
-   if(w.x>105.&&w.x<214.&&w.y< -503.&&w.y> -588.&&initialZ>21.55&&initialZ<24.&&rgb.b>.62){
+   if(w.x>105.&&w.x<214.&&w.y< -503.&&w.y> -588.&&initialZ>21.55&&initialZ<24.&&rgb.b>.62&&indoor<.5){
      float a=smoothstep(30.,122.,dist);
      rgb=mix(rgb,vec3(.663,.702,.729),a*.77);
      l=mix(l,sun.z,a*.90);v=mix(v,1.,a*.98);s=mix(s,.972,a*.94);
@@ -544,11 +554,13 @@ void main(){
  // The baked field attenuates indirect light at wall feet, under awnings and on recessed roofs.
  float low=1.-smoothstep(.55,4.2,localHeight);
  float sky=1.-.89*(1.-field.r)*low-.67*(1.-field.b)*(1.-low)*max(0.,n.z);
+ sky=mix(sky,1.,indoor);
  vec3 bounce=mix(vec3(.208,.168,.133),vec3(.257,.343,.456),v);
  bounce*=mix(1.12,.965,warmth)*(.84+.16*sun.z);
- vec3 indirect=bounce*sky;
+ bounce=mix(bounce,vec3(.43,.44,.46)*(.74+.26*v),indoor);
+ vec3 indirect=bounce*sky*mix(1.,1.18,indoor);
  // A small diffuse return from sunlit paving under low canopies and eaves.
- indirect+=vec3(.052,.038,.021)*low*(.4+.6*warmth)*(1.-s)*sky;
+ indirect+=vec3(.052,.038,.021)*low*(.4+.6*warmth)*(1.-s)*sky*(1.-indoor);
  // Warm transmitted light in backlit leaves, weaker response in a shaded crown.
  float transmitted=0.;
  if(tree&&uv.x>=0.){
@@ -557,11 +569,11 @@ void main(){
    l=l*.76+.16;
    indirect*=1.21;
  }
- if(night>0.)indirect=mix(indirect,vec3(.031,.055,.108)*sky*(.53+.59*v),night);
- if(lightsOn>0.){
-   indirect+=streetLight(n,tree&&uv.x>=0.)*lightsOn;
-   if(k==30)emission=lightsOn*vec3(1.,.82,.56);
- }
+ if(night>0.)indirect=mix(indirect,vec3(.031,.055,.108)*sky*(.53+.59*v),night*(1.-indoor));
+ if(lightsOn>0.)indirect+=streetLight(n,tree&&uv.x>=0.,0)*lightsOn;
+ // Gym ceiling lights stay on at every hour while the indoor mix is active.
+ if(indoor>0.)indirect+=streetLight(n,tree&&uv.x>=0.,4)*indoor*.62;
+ if(k==30)emission=max(lightsOn,indoor)*vec3(1.,.82,.56);
  float direct=(l+transmitted)*s*mix(1.,sky,.115);
  vec3 radiation=indirect+light*direct;
  vec3 tint=rgb*pow(max(vec3(.001),radiation),vec3(.45455))*occ;
@@ -577,14 +589,15 @@ void main(){
  float air=1.-exp(-max(0.,dist-18.)/(1090.+radius*4.2));
  float sunward=pow(max(0.,dot(-ray,sun)),6.);
  air=1.-pow(max(.00001,1.-air),1.+.44*sunward+.13*warmth);
+ air*=1.-indoor;
  vec3 veil=mix(haze,vec3(1.,.918,.758),sunward*(.25+.6*warmth)*(1.-night));
  veil+=sunward*westGlow*.46;
  // Thin the haze high over the campus without brightening the road view.
  float overview=smoothstep(460.,1850.,eye.z);
  tint=mix(tint,veil,air*mix(.95,.47,overview));
- if(k==9)tint=mix(tint,haze,smoothstep(480.,3600.,dist)*mix(.44,.25,overview));
+ if(k==9)tint=mix(tint,haze,smoothstep(480.,3600.,dist)*mix(.44,.25,overview)*(1.-indoor));
  float fadeout=smoothstep(.87,1.065,max(abs(w.x)/1610.,abs(w.y-165.)/996.));
- tint=mix(tint,haze,fadeout*smoothstep(450.,2200.,dist));
+ tint=mix(tint,haze,fadeout*smoothstep(450.,2200.,dist)*(1.-indoor));
  tint=(tint-.46)*1.055+.464;
  tint+=.009*(hash12(gl_FragCoord.xy)-.5);
  outColor=vec4(tint,lakeReflection?.0:1.);
@@ -707,6 +720,7 @@ async function unpack(id){
 }
 // Absolute district meshes use the Blender district datum, never a
 // second terrain offset. A CPU copy exists only while uploading the mesh.
+// The gym arena layer (arenaLayer) uses the same DS01 layout and coordinates.
 function districtBuffer(raw){
  const src=new DataView(raw),end=8+src.getUint32(4,true),n=(raw.byteLength-end)/14;
  if(src.getUint32(0)!==0x44533031||end<10||n<=0||n%3||n>3800000)throw Error('Invalid district mesh');
@@ -726,7 +740,14 @@ function districtObstacle(x,y){
  const dx=x+234.2,dy=y-626.657;
  return Math.abs(dy+.002777*dx)<42.05&&Math.abs(dx-.002777*dy+.075)<2.72;
 }
+// renderer.indoor is 0..1 (see worldIndoor at the top). The wrapper keeps the
+// switch out of draw()'s argument list and off the build-patched return line.
 async function openWorld(canvas){
+ const world=await openWorldScene(canvas);
+ Object.defineProperty(world,'indoor',{enumerable:true,get:()=>worldIndoor,set:v=>{worldIndoor=clamp(+v||0,0,1)}});
+ return world;
+}
+async function openWorldScene(canvas){
  const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
  if(!gl||!window.DecompressionStream){
    const error=Error('此浏览器不支持 WebGL 2 或本地解压');
@@ -826,12 +847,12 @@ async function openWorld(canvas){
    }
  }
  async function decode(id,level){
-  const bytes=(id==='districts'?districtBuffer:expandCells)(await unpack(id)),len=new DataView(bytes).getUint32(0,true);
+  const bytes=(id==='districts'||id==='arenaLayer'?districtBuffer:expandCells)(await unpack(id)),len=new DataView(bytes).getUint32(0,true);
   const groups=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,len)));
   const packed=new Uint8Array(bytes,4+len);
   if(id==='pond')petalNormals(packed,groups);
   if(id==='blue'){bikeNormals(packed);fitSleeves(packed,groups[0])}
-  const glass=['built','walls','fine','urban','urban_near','districts'].includes(id);
+  const glass=['built','walls','fine','urban','urban_near','districts','arenaLayer'].includes(id);
   if(glass)encodePanes(groups,packed);
   let vao=gl.createVertexArray();gl.bindVertexArray(vao);
   if(id==="blue"){let at=setDigits(packed,940);dial={at,vbo:send(packed),last:940}}else send(packed);
@@ -848,7 +869,7 @@ async function openWorld(canvas){
   meshes.push({vao,cells,level,id});
  }
  for(let [i,id]of ['ground','built','fine','pond','walls','shore','life'].entries())await decode(id,i);
- for(const id of ['urban','urban_near','streets','blue'])if(document.getElementById(id))await decode(id,id=='blue'?-1:id=='urban_near'?2:1);
+ for(const id of ['urban','urban_near','streets','blue','arenaLayer']){const level=id=='blue'?-1:id=='urban_near'||id=='arenaLayer'?2:1;if(document.getElementById(id))await decode(id,level)}
  await decode('districts',2);
  const tiles=[],p=new DataView(plants),nursery=new Float32Array(plants.byteLength/12*8);
  const heights=[10.5,12.8,9.5,8.6,15.4,13,8.5,8,11],widths=[4.2,6.4,4.9,4.3,2.9,3,3.7,3.9,4.25];
@@ -913,32 +934,45 @@ async function openWorld(canvas){
    gl.generateMipmap(T);gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);img.removeAttribute('src');
  }
  skies=null;
+ // Optional gym light positions [x,y,z,intensity] feed a second set of four
+ // layers in the same 12 m grid as street lamps. Offline builds embed the
+ // sidecar as arenaLightsData; an empty list leaves arena lights off.
+ let arenaLights=[];
+ if(typeof arenaLightsData!=='undefined')arenaLights=arenaLightsData;
+ else try{const r=await fetch('arena-lights.json');if(r.ok)arenaLights=await r.json()}catch{}
+ arenaLights=(Array.isArray(arenaLights)?arenaLights:[]).filter(l=>Array.isArray(l)&&l.length>=3&&Number.isFinite(l[0])&&Number.isFinite(l[1])&&Number.isFinite(l[2])&&(l.length<4||l[3]>0)).map(l=>[+l[0],+l[1],+l[2],l.length>3?+l[3]:1]);
  // World slot 11 uses a 2D array. Its 2D binding stays dedicated to
- // depth in the post pass. Four RGBA16F layers cost 1.5 MiB at runtime.
+ // depth in the post pass. Eight RGBA16F layers (street then gym) cost 3 MiB.
  const bulbs=grade.detail.lamps.lights;
  function indexLights(){
-   const size=256*192,grid=new Array(size),values=new Float32Array(size*16);
-   for(const [x,y,z] of bulbs){
-     const cx=Math.floor(x/12),cy=Math.floor(y/12);
-     for(let j=cy-2;j<=cy+2;j++)for(let i=cx-2;i<=cx+2;i++){
-       const dx=x-(i+.5)*12,dy=y-(j+.5)*12;
-       const r2=Math.max(Math.abs(dx)-6,0)**2+Math.max(Math.abs(dy)-6,0)**2;
-       if(r2>=196||i< -128||i>=128||j< -80||j>=112)continue;
-       const t=(j+80)*256+i+128;
-       (grid[t]??=[]).push({distance:r2+.01*(dx*dx+dy*dy),dx,dy,z,w:.12+.74*Math.abs(Math.sin(x*1.18+y*.63))});
+   const size=256*192,grid=new Array(size),interior=new Array(size),values=new Float32Array(size*32);
+   function scatter(target,list,street){
+     for(const [x,y,z,intensity] of list){
+       const cx=Math.floor(x/12),cy=Math.floor(y/12);
+       for(let j=cy-2;j<=cy+2;j++)for(let i=cx-2;i<=cx+2;i++){
+         const dx=x-(i+.5)*12,dy=y-(j+.5)*12;
+         const r2=Math.max(Math.abs(dx)-6,0)**2+Math.max(Math.abs(dy)-6,0)**2;
+         if(r2>=196||i< -128||i>=128||j< -80||j>=112)continue;
+         const t=(j+80)*256+i+128;
+         const w=street?.12+.74*Math.abs(Math.sin(x*1.18+y*.63)):Math.max(.02,Math.min(1,intensity));
+         (target[t]??=[]).push({distance:r2+.01*(dx*dx+dy*dy),dx,dy,z,w});
+       }
      }
    }
-   grid.forEach((near,i)=>{
+   scatter(grid,bulbs,true);scatter(interior,arenaLights,false);
+   const pack=(near,i,offset)=>{
      near.sort((a,b)=>a.distance-b.distance);
      for(let j=0;j<Math.min(4,near.length);j++){
-       const l=near[j];values.set([l.dx,l.dy,l.z,l.w],(i+j*size)*4);
+       const l=near[j];values.set([l.dx,l.dy,l.z,l.w],((offset+j)*size+i)*4);
      }
-   });
+   };
+   grid.forEach((near,i)=>near&&pack(near,i,0));
+   interior.forEach((near,i)=>near&&pack(near,i,4));
    const target=gl.TEXTURE_2D_ARRAY;
    gl.activeTexture(gl.TEXTURE11);gl.bindTexture(target,gl.createTexture());
    gl.texParameteri(target,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
    gl.texParameteri(target,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
-   gl.texImage3D(target,0,gl.RGBA16F,256,192,4,0,gl.RGBA,gl.FLOAT,values);
+   gl.texImage3D(target,0,gl.RGBA16F,256,192,8,0,gl.RGBA,gl.FLOAT,values);
  }
  indexLights();
  // Depth-tested, energy-scaled point spread. Draw into the world buffer
@@ -1086,7 +1120,9 @@ async function openWorld(canvas){
   const haze=[[.795,.865,.924],[.706,.823,.905],[.898,.858,.786],[.844,.864,.878]][season].map((c,i)=>
     (c+warmth*[.152,.039,-.099][i])*(1-night)+[.147,.201,.294][i]*night+
     [.108,-.018,.065][i]*afterglow);
-  const light=[1.58+.284*warmth,1.425-.377*warmth,1.222-.63*warmth].map(c=>c*directSun);
+  const indoor=worldIndoor,backdrop=[.115,.128,.14];
+  const clear=haze.map((c,i)=>c*(1-indoor)+backdrop[i]*indoor);
+  const light=[1.58+.284*warmth,1.425-.377*warmth,1.222-.63*warmth].map(c=>c*directSun*(1-.93*indoor));
   // The light itself follows fractional minutes. A cascade must use exactly
   // the same axes for drawing and sampling until its depth map is renewed.
   const closeHz=compact?10:16,farHz=compact?2:4;
@@ -1128,7 +1164,7 @@ async function openWorld(canvas){
   const mirrorRange=high?(compact?210:470):(compact?105:185);
   const hasMirror=d<mirrorRange&&lakes.some(([x,y,r])=>Math.hypot(focus[0]-x,focus[1]-y)<r+Math.min(98,d*.54))?1:0;
   const uniforms={screen:[width,height],eye,forward,rightV,upV,sun,lightU,lightV,focus:near.focus,radius,farFocus:far.focus,farRadius:far.radius,farTexel:1/farRes,warmth,clipNear,phase:season,lens,haze,time,light,texel:1/res};
-  Object.assign(uniforms,{night,lightsOn,curfew,westGlow});
+  Object.assign(uniforms,{night,lightsOn,curfew,westGlow,indoor});
   uniforms.breeze=windSeconds;
   uniforms.facadeRange=high?[142,184]:[84,110];
   const person=!!cycle||rig===1;
@@ -1180,6 +1216,11 @@ async function openWorld(canvas){
      gl.bindVertexArray(m.vao);if(u.fine!=null)gl.uniform1f(u.fine,m.level>=2?1:0);
      for(let c of m.cells){
        if(c.summer&&season!=c.summer||!bike&&!visible(c.center,c.r))continue;
+       if(m.id==='arenaLayer'){
+         const range=c.r+(compact?34:64);
+         const x=c.center[0]-eye[0],y=c.center[1]-eye[1],z=c.center[2]-eye[2];
+         if(x*x+y*y+z*z>range*range||pass===2||(pass===1&&indoor>.5))continue;
+       }
 
        if(m.level>=2){
          const r=c.r+uniforms.facadeRange[1]+(pass===1?16:0);
@@ -1252,13 +1293,13 @@ async function openWorld(canvas){
    gl.activeTexture(gl.TEXTURE10);gl.bindTexture(T,shadows.get(10));
    gl.activeTexture(gl.TEXTURE6);gl.bindTexture(T,null);
    gl.bindFramebuffer(gl.FRAMEBUFFER,mirrorFB);gl.viewport(0,0,mw,mh);
-   gl.clearColor(...haze,1.);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+   gl.clearColor(...clear,1.);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    drawing(2);
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(T,mirror);
   }
   attach(width,height);
   gl.activeTexture(gl.TEXTURE10);gl.bindTexture(T,shadows.get(10));
-  gl.viewport(0,0,width,height);gl.clearColor(...haze,1.);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+  gl.viewport(0,0,width,height);gl.clearColor(...clear,1.);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
   drawing(0);
   if(lightsOn>0)lampHalos(uniforms,height);
   {
@@ -1269,7 +1310,8 @@ async function openWorld(canvas){
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);
    gl.useProgram(post.p);const u=post.u;
    gl.uniform1i(u.diffusion,softLight?5:10);
-   gl.uniform1f(u.scatterGain,softLight?.097+.21*lightsOn:0.);
+   gl.uniform1f(u.scatterGain,softLight?(.097+.21*lightsOn)*(1.-.92*indoor):0.);
+   gl.uniform1f(u.indoor,indoor);
    gl.uniform1f(u.night,night);gl.uniform3fv(u.westGlow,westGlow);
    gl.uniform1f(u.elapsed,still.matches?0:performance.now()/1000);
    gl.uniform1f(u.lakeZ,waterZ);

@@ -157,7 +157,7 @@ const wushanNet = (() => {
       return data;
     }
     // The gym packs exist only in this build, never on the pinned CDN.
-    const bundled = id === 'districts' || id === 'pavement' || id === 'fleet' || id === 'grade' || id === 'detail744' || id === 'grip' || id === 'yellow' || id === 'arenaIndoor' || id === 'arenaShell';
+    const bundled = id === 'districts' || id === 'pavement' || id === 'fleet' || id === 'grade' || id === 'detail744' || id === 'grip' || id === 'yellow' || id === 'arenaIndoor' || id === 'arenaShell' || id === 'arenaLayer';
     const order = bundled ? [2] : id === 'tune' ? [0] : [preferred, 1 - preferred];
     if (info.pack && !bundled) {
       if(directManifest.localFirst) order.unshift(2);

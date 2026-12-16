@@ -274,6 +274,20 @@ window.onresize=()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseMotion();renderer?.rest()}else if(mode)request()});
 $('pins').hidden=true;
+// Debug interior view without the gym client:
+//   #arena-view=x,y,z,yaw,pitch  (metres and degrees; x,y,z is the eye,
+//   yaw 0 looks north/+Y, positive yaw turns east, positive pitch looks down)
+// Once the world opens it sets renderer.indoor=1, moves the camera and hides
+// the ride HUD. Used for engine screenshots only.
+function arenaView(hash){
+ const m=/^#arena-view=(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+),(-?[\d.]+)$/.exec(hash);
+ if(!m)return null;
+ const v=m.slice(1).map(Number);
+ if(!v.every(Number.isFinite))return null;
+ const [x,y,z,yaw,pitch]=v,r=Math.PI/180,a=yaw*r,h=pitch*r,d=6;
+ const f=[Math.sin(a)*Math.cos(h),Math.cos(a)*Math.cos(h),-Math.sin(h)];
+ return [x+f[0]*d,y+f[1]*d,z+f[2]*d,d,yaw,pitch];
+}
 async function bootCampus(){
  const fromMap=wushanNet.startMode()==='map',origin=initialRide(),shared=wushanNet.share?wushanNet.share():null;
  if(shared){season=shared.season;minutes=shared.minutes}
@@ -291,5 +305,7 @@ async function bootCampus(){
  seedFleet();
  if(fromMap)flowState(runningSun);
  else mountRide(origin);
+ const debug=arenaView(location.hash);
+ if(debug&&renderer){renderer.indoor=1;view=debug;document.body.classList.add('clear');request()}
 }
 setTimeout(()=>bootCampus().catch(renderFailure),25);

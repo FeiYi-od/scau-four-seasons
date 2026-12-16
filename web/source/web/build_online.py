@@ -75,9 +75,11 @@ def build_online(commit, repo, mode):
     # 综合体育馆的内景模型和外景外壳。首次进馆时才读取，见 src/arena-link.js。
     add("arenaIndoor", "arena-indoor.gz")
     add("arenaShell", "arena-shell.bin.gz")
+    # 校园引擎绘制的体育馆内景网格（DS01，绝对坐标）。
+    add("arenaLayer", "arena-layer.gz")
     (out/"data").mkdir(exist_ok=True)
     for key,info in files.items():
-        if key in ("grade","pavement","districts","detail744","grip","yellow","fleet","arenaIndoor","arenaShell") or mode != "portable":
+        if key in ("grade","pavement","districts","detail744","grip","yellow","fleet","arenaIndoor","arenaShell","arenaLayer") or mode != "portable":
             file = ROOT / info["path"][4:]
             info["pack"] = f'data/{info["sha256"][:24]}.bin'
             if mode not in ("portable","offline"):
@@ -104,7 +106,7 @@ def build_online(commit, repo, mode):
     # Terrain, contact geometry, shadows, lake planes, trees, cameras and markers.
     gl = replace_once(gl, "const packed=new Uint8Array(bytes,4+len);",
                       """let packed=new Uint8Array(bytes,4+len);
-  if(id!=='districts'){
+  if(id!=='districts'&&id!=='arenaLayer'){
   if(id==='ground')packed=grade.split(groups,packed);
   if(id==='fine')packed=gatePlanters(groups,gateStones(groups,packed));
   if(id!=='blue')grade.elevate(id,groups,packed);
@@ -172,7 +174,7 @@ def build_online(commit, repo, mode):
        if(m.level>=2){''')
     gl=replace_once(gl," for(let [i,id]of ['ground'", " contacts=campusContacts(grade,await groundPromise);\n for(let [i,id]of ['ground'")
     gl=replace_once(gl,"  if(id==='pond')petalNormals(packed,groups);",
-                    "  contacts.bake(id,groups,packed);\n  if(id==='pond')petalNormals(packed,groups);")
+                    "  if(id!=='arenaLayer')contacts.bake(id,groups,packed);\n  if(id==='pond')petalNormals(packed,groups);")
     gl=replace_once(gl,"  nursery.set([x,y,z,t,r,", "  contacts.trunk(x,y,z,r,heights[t]*p.getUint8(i+10)/110);\n  nursery.set([x,y,z,t,r,")
     gl=replace_once(gl," const occlusion=ink.getImageData", " contacts.finish();\n const occlusion=ink.getImageData")
     gl=replace_once(gl,"const roll=cycle?.lean*.53||0;","const roll=view.roll||cycle?.lean*.53||0;")
@@ -211,7 +213,7 @@ def build_online(commit, repo, mode):
     arena_client = (ROOT / "arena-client.js").read_text(encoding="utf-8").strip()
     script = "\n".join([
         constant("directManifest", manifest), read("share.js"), read("failure.js"), read("folio.js"), read("direct.js"),
-        read("grade.js"), read("pavement.js"), read("relief.js"), read("steps.js"), read("lamps.js"), read("detail744.js"), read("preferences.js"), read("motor.js"), arena_client, "function runCampus(grade){", read("gate.js"), read("planters.js"), read("body.js"), bike, constant("reel", places), engine, gl,
+        read("grade.js"), read("pavement.js"), read("relief.js"), read("steps.js"), read("lamps.js"), read("detail744.js"), read("preferences.js"), read("motor.js"), arena_client, "function runCampus(grade){", read("gate.js"), read("planters.js"), read("body.js"), bike, constant("reel", places), constant("arenaLightsData", json.loads((ROOT/"arena-lights.json").read_text(encoding="utf-8")) if (ROOT/"arena-lights.json").is_file() else []), engine, gl,
         replace_once(main,"/*CAMERAS*/",controls) + "\n" + read("arena-link.js"), "}",
         "try{wushanNet.init()}catch(error){wushanNet.fail({code:'render',error})}"
     ])

@@ -59,7 +59,7 @@ for mode in ("portable","github","static","offline"):
         continue
     manifest=json.loads((src/'manifest.json').read_text(encoding="utf-8"))
     paths=[info["pack"] for info in manifest["files"].values()]
-    assert len(paths)==len(set(paths))==66
+    assert len(paths)==len(set(paths))==67
     paths.extend(manifest["icons"])
     for clip in [*manifest['films'].values(),*manifest['album'].values()]:
         n=clip['path']
