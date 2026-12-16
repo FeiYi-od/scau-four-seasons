@@ -4,7 +4,8 @@
 Resolution order for the browser binary:
   1. TEST_BROWSER (explicit Chromium/Chrome executable)
   2. Playwright's installed Chromium (CI: `python -m playwright install chromium`)
-  3. macOS Playwright cache / system Chrome, Linux system Chrome/Chromium
+  3. only if that install is missing: macOS Playwright cache / system Chrome,
+     Linux system Chrome/Chromium
 
 Existing scripts keep their own assertions and page setup; this module only
 replaces the duplicated macOS-only paths and Metal-only flags. WebGL flags are
@@ -36,11 +37,17 @@ def out_dir(*parts: str) -> Path:
     return path
 
 
-def executable() -> str | None:
+def executable(playwright=None) -> str | None:
     """Chromium binary to pass to Playwright, or None to use its own browser."""
     env = os.environ.get('TEST_BROWSER')
     if env:
         return env
+    if playwright is not None:
+        try:
+            if Path(playwright.chromium.executable_path).is_file():
+                return None  # pinned Playwright Chromium wins over system Chrome
+        except Exception:
+            pass
     if platform.system() == 'Darwin':
         mac = sorted(MAC_CACHE.glob(
             'chromium-*/chrome-mac*/Google Chrome for Testing.app/Contents/MacOS/Google Chrome for Testing'))
@@ -72,7 +79,10 @@ def launch(playwright, args=(), *, headless=True, **options):
     options.setdefault('headless', headless)
     if args:
         options['args'] = normalize_args(args)
-    exe = executable()
+    exe = executable(playwright)
     if exe:
         options['executable_path'] = exe
-    return playwright.chromium.launch(**options)
+    browser = playwright.chromium.launch(**options)
+    path = options.get('executable_path') or playwright.chromium.executable_path
+    print(f'browser: {browser.version} ({path})', flush=True)
+    return browser

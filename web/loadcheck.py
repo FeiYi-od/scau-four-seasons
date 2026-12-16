@@ -29,6 +29,14 @@ with sync_playwright() as pl:
   p.locator('#goMap' if w in [1440,320] else '#go').click()
   p.mouse.move(0,0);p.evaluate('document.activeElement?.blur()')
   p.wait_for_timeout(2160)
+  # .progressMark animates left for .18s; compare only after the byte counter
+  # has been stable for one 250ms sample (CPU contention can delay loading).
+  prev=None
+  for _ in range(30):
+   p.wait_for_timeout(250)
+   cur=p.evaluate("()=>[document.querySelector('#received').value,document.querySelector('#received').max,document.querySelector('#prepare').textContent]")
+   if cur==prev: break
+   prev=cur
   print('progress', p.locator('#prepare').text_content(),p.evaluate("document.querySelector('#landing').scrollHeight-innerHeight"))
   assert p.evaluate('''()=>{let m=document.querySelector('.progressMark'),bar=document.getElementById('received'),v=m.getBoundingClientRect(),r=bar.getBoundingClientRect();
    return Math.abs(r.x+r.width*bar.position-v.x-v.width*.5)<5&&document.querySelector('#landing').scrollWidth<=innerWidth+1}'''),w

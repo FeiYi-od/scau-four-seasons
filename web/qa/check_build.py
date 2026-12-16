@@ -16,6 +16,7 @@ while building. This script checks the *outputs* it does not pin:
   * publish/ is exactly the github build; CDN zips carry the static build with
     the expected CSP/cache headers; wushan-ride.zip carries the offline page;
   * the source zip contains the QA scripts and no build outputs;
+  * the github fallback hedge is configured consistently (hedgeMs 3000/0);
   * the external data origins and PWA icon set did not change silently.
 
 It does not check layout/JS execution (cover_qa.py, loadcheck.py, ui_qa.py
@@ -50,7 +51,9 @@ ZIP_REQUIRED = (
     'pack.py', 'cover_qa.py', 'loadcheck.py', 'ui_qa.py', 'routes_qa.py', 'screen_qa.py',
     'collision_qa.py', 'secret_qa.py', 'testfleet.py', 'test47/qa/bridge_qa.py',
     'test47/qa/boarding.py', 'solar-tests/check_daylight.py', 'gpu-tests/regression.py',
-    'qa/browser.py', 'qa/check_build.py', 'source/web/build_online.py',
+    'qa/browser.py', 'qa/check_build.py', 'qa/test_districts_check.py',
+    'qa/test_check_build.py', 'LICENSE-MIT', 'source/LICENSE-MIT',
+    'source/web/build_online.py',
     'source/web/src/gl.js', 'source/web/tools/check_ground.cjs',
 )
 DELIVERY_FILES = {
@@ -186,9 +189,10 @@ class Checker:
                        f'{label}: offline={runtime.get("offline")!r} for mode {mode}')
             if 'hedgeMs' in runtime:
                 hedge = runtime['hedgeMs']
-                ok = isinstance(hedge, (int, float)) and not isinstance(hedge, bool) and (
-                    hedge > 0 if mode == 'github' else hedge == 0)
-                self.check(ok, f'{label}: hedgeMs={hedge!r} not valid for mode {mode}')
+                expected_hedge = 3000 if mode == 'github' else 0
+                self.check(isinstance(hedge, (int, float)) and not isinstance(hedge, bool)
+                           and hedge == expected_hedge,
+                           f'{label}: hedgeMs={hedge!r}, expected {expected_hedge}')
 
             expected_policy = (
                 "default-src 'none'; script-src 'sha256-" + script_hash + "'; "
@@ -481,8 +485,6 @@ class Checker:
         else:
             self.checks += 1
         required = list(ZIP_REQUIRED)
-        if (self.root.parent / 'LICENSE').is_file():
-            required.append('LICENSE')
         qa_files = [p.name for p in self.root.glob('*_qa.py')] + \
                    [f'qa/{p.name}' for p in (self.root / 'qa').glob('*.py')] + \
                    ['loadcheck.py', 'touch_qa.py', 'testfleet.py', 'test_ui.sh', 'bike.cjs']

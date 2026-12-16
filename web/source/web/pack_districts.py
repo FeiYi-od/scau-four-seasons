@@ -46,6 +46,25 @@ def same_header(a, b):
             elif x!=y: return False
     return True
 
+def compare_bundle(prior, stamp, old_gz, new_buf, report):
+    """Compare a rebuilt bundle with the committed one; raise SystemExit on change."""
+    changed=[name for name in sorted(set(report)|set(prior['sites']))
+             if report.get(name)!=prior['sites'].get(name)]
+    for name in changed:
+        print('Geometry changed:',name)
+    if changed:
+        raise SystemExit('District report changed. Review before publishing.')
+    if prior!=stamp:
+        raise SystemExit('District metadata changed. Review before publishing.')
+    old_header,old_payload=unpack(gzip.decompress(old_gz))
+    new_header,new_payload=unpack(new_buf)
+    if old_payload!=new_payload:
+        raise SystemExit('District packed payload changed. Review before publishing.')
+    if not same_header(old_header,new_header):
+        raise SystemExit('District header geometry changed beyond float rounding. Review before publishing.')
+    if old_header!=new_header:
+        print('Header floats differ within rounding tolerance; payload and report unchanged.')
+
 def source(root):
     spec = importlib.util.spec_from_file_location("wushan_scene", root / "scene.py")
     module = importlib.util.module_from_spec(spec)
@@ -156,23 +175,7 @@ def main():
     archive=args.out/'districts.gz'
     index=args.out/'districts.json'
     if args.check:
-        prior=json.loads(index.read_text(encoding='utf-8'))
-        changed=[name for name in sorted(set(report)|set(prior['sites']))
-                 if report.get(name)!=prior['sites'].get(name)]
-        for name in changed:
-            print('Geometry changed:',name)
-        if changed:
-            raise SystemExit('District report changed. Review before publishing.')
-        if prior!=stamp:
-            raise SystemExit('District metadata changed. Review before publishing.')
-        old_header,old_payload=unpack(gzip.decompress(archive.read_bytes()))
-        new_header,new_payload=unpack(buf)
-        if old_payload!=new_payload:
-            raise SystemExit('District packed payload changed. Review before publishing.')
-        if not same_header(old_header,new_header):
-            raise SystemExit('District header geometry changed beyond float rounding. Review before publishing.')
-        if old_header!=new_header:
-            print('Header floats differ within rounding tolerance; payload and report unchanged.')
+        compare_bundle(json.loads(index.read_text(encoding='utf-8')),stamp,archive.read_bytes(),buf,report)
     else:
         args.out.mkdir(exist_ok=True,parents=True)
         archive.write_bytes(gzip.compress(buf,compresslevel=9,mtime=0))

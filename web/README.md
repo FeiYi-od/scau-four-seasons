@@ -121,7 +121,7 @@ python3 wushan.py web --checkout . --out Wushan-web
 | 日照、灯光、动作、彩蛋车 | 在仓库根目录运行 `python3 web/solar-tests/check_daylight.py --map`、`python3 web/gpu-tests/regression.py`、`python3 web/gpu-tests/motion-regression.py`；`cd web && python3 testfleet.py landscape`、`python3 secret_qa.py mini` | 同上；后两条按 `复建.md` 准备 |
 | 界面与移动端 | 在仓库根目录运行 `python3 web/ui_qa.py static library`、`python3 web/ui_qa.py landscape`、`python3 web/ui_qa.py mini`、`python3 web/ui_qa.py mobile` | 同上 |
 
-浏览器复测依赖 Python Playwright 与支持 WebGL 2 的 Chromium。`web/qa/browser.py` 负责查找浏览器：优先 `TEST_BROWSER`，否则用 Playwright 安装的 Chromium，再退回系统 Chrome；macOS 传 Metal 参数，其他系统自动改用 SwiftShader 参数。入口冒烟脚本（`cover_qa.py`、`loadcheck.py`、`ui_qa.py error`）支持 `QA_OUT` 指定截图与日志目录；其余复测脚本按上表手动运行，并自行设置 `TEST_BROWSER`。
+浏览器复测依赖 Python Playwright 与支持 WebGL 2 的 Chromium。`web/qa/browser.py` 负责查找浏览器：优先 `TEST_BROWSER`，否则用 Playwright 安装的 Chromium（`python3 -m playwright install chromium`），仅当它未安装时才退回 macOS 缓存或系统 Chrome；macOS 传 Metal 参数，其他系统自动改用 SwiftShader 参数。入口冒烟脚本（`cover_qa.py`、`loadcheck.py`、`ui_qa.py error`）支持 `QA_OUT` 指定截图与日志目录；其余复测脚本按上表手动运行，并自行设置 `TEST_BROWSER`。
 
 `.github/workflows/web-qa.yml` 在改动 `web/`、`wushan.py`、`tools/` 或 `src/districts/` 的 PR 上运行两个任务：`web-static` 用 `wushan.py web --checkout .` 构建并校验产物、运行 `pack_districts.py --check`、构建确定性、Node 复测与工具单测；`web-landing-smoke` 运行上述三个入口冒烟脚本。完整 3D、触屏、音频、GPU 性能与建模导出仍需在真机/GPU 环境手动复测，不进入 PR 门禁。
 
