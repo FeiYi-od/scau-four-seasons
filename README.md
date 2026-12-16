@@ -40,7 +40,7 @@
 
 **12 月 16 日 · [四区试装进度和对照图](docs/progress/r78/README.md)**　教六、竹园宾馆、泰山超市和启林南宿舍等 14 处有了局部模型。网页已接入轻量外景，Blender 整校底本仍是 R74.4，可[另存一份 R78 试装版](src/districts/facade78/README.md)。
 
-下表统计的是 **R74.4**。我们对照楼名和楼号，查了五山校区的 **372 栋楼**。其中 **27 栋有独立模型（7.26%）**，其余 345 栋还要补建或核实。
+下表统计的是 **R74.4**。我们对照楼名和楼号，查了五山校区的 **372 栋楼**。其中 **27 栋有独立模型（7.26%）**，其余 345 栋还要补建或核实。R78 的完整模型仍在试装、不在整校工程里，不计入这份统计；网页用的是这些外景的轻量网格。
 
 | 数量 | 建模情况 |
 | ---: | --- |
@@ -133,9 +133,9 @@ python3 src/seasons/research/architecture/photocal/fit.py
 | :---: | :---: |
 | [![小黄和小蓝并排停放的模型渲染](docs/ride/bikes.jpg)](models/) | [![骑小蓝穿过华农牌坊，在花坛边遇到校巴](docs/ride/through.webp)](https://wushan.kw-aigc.cn/) |
 
-[小黄](models/xiaohuang/)和[小蓝](models/xiaolan/)都能在 Blender 里编辑。网页里骑的是小蓝，点小地图选起点，按 **W** 加速、**B** 打铃。
+[小黄](models/xiaohuang/)和[小蓝](models/xiaolan/)都能在 Blender 里编辑。网页里骑的是小蓝，点小地图选起点，按 **W** 加速、**B** 打铃。网页源码就在仓库的 [`web/`](web/README.md)：`web/source/web/` 是线上客户端与素材，改完运行 `python3 web/pack.py`。
 
-[下载离线版](https://github.com/KevinYoung-Kw/scau-four-seasons/releases/download/ride-v1.0.0/wushan-ride.html) · [网页操作与源码](web/README.md) · [Blender 骑行镜头](src/campus/ride69/README.md)
+[下载离线版](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) · [网页操作与源码](web/README.md) · [Blender 骑行镜头](src/campus/ride69/README.md)
 
 <a id="用模型做点好玩的"></a>
 

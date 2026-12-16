@@ -12,7 +12,7 @@
 
 - 优先交可复建的 Python 和必要输入。路径相对项目或脚本，随机变化可复现。保留各文件的 SPDX 声明和第三方署名。
 - 工程、渲染缓存、打包产物、密钥和私人资料不进 Git。手工模型按[发布教程](tools/release/USAGE.md)说明版本、来源、许可、校验值和导入方式。发布 Release 或部署站点须有维护者授权。
-- [复建手册](docs/REBUILD.md#按模块共建)说明各模块入口。检查本地修改时运行本地脚本，使用启动器时留意固定版本和 `--checkout .`。在线版用发布源包，仓库的 `web/` 是早期示例。不要用原版已导出的网格证明新改动生效。
+- [复建手册](docs/REBUILD.md#按模块共建)说明各模块入口。检查本地修改时运行本地脚本，使用启动器时留意固定版本和 `--checkout .`。网页源码就在仓库的 `web/`：改完运行 `python3 web/pack.py`，或用 `python3 wushan.py web --checkout . --out 输出目录` 在输出目录构建；已发布 tag 的旧启动器固定取旧快照，不能构建移动后的 `web/`。在线版的 `wushan-source.zip` 由仓库 `web/` 构建。不要用原版已导出的网格证明新改动生效。
 
 ## 验证
 
@@ -22,6 +22,7 @@
 | 范围 | 最小检查 |
 | --- | --- |
 | 已暂存文件 | `git diff --cached --check` 和 `python3 -I tools/ci/check_contributions.py` |
+| 网页与复建工具 | `python3 web/pack.py`，再按[网页复测](web/README.md#复测)运行对应检查 |
 | 分区主模型，以泰山为例 | `python3 -B src/districts/scene.py taishan` 和 `python3 -B src/districts/taishan/test_model.py`，另跑所改模块的独立测试 |
 | R78 试装 | `python3 -B src/districts/facade78/package.py`，装配时按[副本复核步骤](src/districts/facade78/README.md) |
 | 单体地标，以博物馆为例 | `blender --factory-startup -b --python-exit-code 1 -P tools/preview_landmark.py -- exhibit` |

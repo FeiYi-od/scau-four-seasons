@@ -29,6 +29,7 @@
 | 骑过牌坊、选一条上课路 | [试玩和操作说明](web/README.md) |
 | 下载独立车模、查看车身尺寸 | [小黄与小蓝](models/README.md) · [小蓝的轻量骑行网格](models/xiaolan/README.md) |
 | 改骑行起点或渲染 | [网页源码与构建](web/README.md#自己动手) |
+| 复测网页改动 | [复测入口](web/README.md#复测) · [复建与复测](web/复建.md) |
 | 了解过减速带与戴头盔的动画 | [骑行建模](src/campus/ride69/README.md) |
 | 展示自己的作品 | [五山作品展](docs/showcase/README.md) |
 

@@ -72,11 +72,13 @@ blender --factory-startup -P tools/preview_landmark.py -- exhibit
 
 ## 用模型做点好玩的
 
-[五号楼](README.md#五号楼)可以独立运行，[小黄和小蓝](models/)可以追加到自己的 Blender 场景。想做游戏也可以复用[网页渲染工具](tools/wushan-render/USAGE.md)。
+[五号楼](README.md#五号楼)可以独立运行，[小黄和小蓝](models/)可以追加到自己的 Blender 场景。想做游戏也可以复用[网页渲染工具](tools/wushan-render/USAGE.md)，或从仓库的 [`web/`](web/README.md) 开始改校园网页版。
 
 ### 试着加一段自己的上课路
 
-要改当前在线版，先运行 `python3 wushan.py web`，再按[网页复建步骤](docs/REBUILD.md#按模块共建)修改输出目录的 `web/source/web/customize.json`，重新打包，试一下起步、转弯、刹车和复位。仓库里的 [web/ 示例](web/README.md#加一个骑行起点)是早期版本。分享时写明所用版本，附配置改动和试玩截图，生成的 HTML 留在本地。
+要改当前在线版，网页源码就在仓库的 [`web/`](web/README.md)：改 `web/source/web/customize.json` 后运行 `python3 web/pack.py`，打开 `web/delivery/五山来信 · 双车离线版.html`，试一下起步、转弯、刹车和复位。也可以用本仓库的启动器 `python3 wushan.py web --checkout . --out 输出目录` 在输出目录构建；已发布 tag 的旧启动器仍取旧快照，不能构建移动后的 `web/`。起点字段、渲染和复测入口见[网页源码与构建](web/README.md#自己动手)。
+
+想把这个起点分享给所有人，可以直接[发起 Pull Request](https://github.com/KevinYoung-Kw/scau-four-seasons/compare)，附上配置改动和试骑截图；`web/publish/`、`web/delivery/` 和 `dist/` 留在本地。
 
 ### 五山作品展
 

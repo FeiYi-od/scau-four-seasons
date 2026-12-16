@@ -1,0 +1,238 @@
+{
+  "types": [
+    {
+      "id": "commute",
+      "name": "深远 T90",
+      "color": "#f0f3ed",
+      "accent": "#b21f32",
+      "top": 50,
+      "drive": 3.54,
+      "lamp": 0.826,
+      "wheelbase": 1.2,
+      "frontR": 0.2032,
+      "rearR": 0.2032,
+      "referenceKmh": 25,
+      "seat": 0.759,
+      "length": 1.68,
+      "width": 0.725,
+      "height": 1.066,
+      "bar": 1.037
+    },
+    {
+      "id": "round",
+      "name": "雅迪 Omee P",
+      "color": "#ede7d6",
+      "accent": "#4f8b78",
+      "top": 48,
+      "drive": 3.41,
+      "lamp": 1.005,
+      "wheelbase": 1.22,
+      "frontR": 0.22225,
+      "rearR": 0.22225,
+      "referenceKmh": 48,
+      "seat": 0.76,
+      "length": 1.75,
+      "width": 0.69,
+      "height": 1.07,
+      "bar": 1.015
+    },
+    {
+      "id": "sport",
+      "name": "九号 B110S",
+      "color": "#d83234",
+      "accent": "#292e33",
+      "top": 45,
+      "drive": 3.33,
+      "lamp": 0.595,
+      "wheelbase": 1.125,
+      "frontR": 0.206,
+      "rearR": 0.1905,
+      "referenceKmh": 45,
+      "seat": 0.779,
+      "length": 1.62,
+      "width": 0.725,
+      "height": 1.06,
+      "bar": 0.997
+    },
+    {
+      "id": "mint",
+      "name": "薄荷单车",
+      "color": "#4f9782",
+      "accent": "#ebcf84",
+      "pedal": true,
+      "wheelbase": 1.04006,
+      "frontR": 0.323,
+      "rearR": 0.323,
+      "referenceKmh": 20,
+      "seat": 0.883,
+      "length": 1.686,
+      "width": 0.632,
+      "height": 1.08,
+      "bar": 1.016
+    },
+    {
+      "id": "halo",
+      "name": "小牛 NQi Sport",
+      "color": "#b2c2cb",
+      "accent": "#e34528",
+      "top": 45,
+      "drive": 3.629038,
+      "lamp": 0.776,
+      "wheelbase": 1.335,
+      "frontR": 0.2588,
+      "rearR": 0.2658,
+      "referenceKmh": 45,
+      "seat": 0.81,
+      "length": 1.9,
+      "width": 0.774,
+      "height": 1.224,
+      "bar": 1.093
+    },
+    {
+      "id": "cargo",
+      "name": "雅迪 Ezeego",
+      "color": "#225743",
+      "accent": "#d8bc80",
+      "top": 45,
+      "drive": 3.19,
+      "lamp": 0.628,
+      "wheelbase": 1.305,
+      "frontR": 0.2244,
+      "rearR": 0.2244,
+      "referenceKmh": 45,
+      "seat": 0.788,
+      "length": 1.82,
+      "width": 0.675,
+      "height": 1.21,
+      "bar": 1.052
+    }
+  ],
+  "units": [
+    {
+      "key": "commute",
+      "model": "commute",
+      "stop": 9,
+      "side": 2.6,
+      "dist": 8,
+      "fast": true,
+      "plate": null
+    },
+    {
+      "key": "round",
+      "model": "round",
+      "stop": 5,
+      "side": -2.3,
+      "dist": 9,
+      "fast": true,
+      "plate": "07"
+    },
+    {
+      "key": "sport",
+      "model": "sport",
+      "stop": 7,
+      "side": -1.65,
+      "dist": 10,
+      "fast": true,
+      "plate": null
+    },
+    {
+      "key": "mint",
+      "model": "mint",
+      "stop": 17,
+      "side": -2.6,
+      "dist": 8,
+      "fast": false,
+      "plate": null
+    },
+    {
+      "key": "halo",
+      "model": "halo",
+      "stop": 16,
+      "side": 1.82,
+      "dist": 12,
+      "fast": true,
+      "plate": "23"
+    },
+    {
+      "key": "cargo",
+      "model": "cargo",
+      "stop": 11,
+      "side": -2.3,
+      "dist": 9,
+      "fast": true,
+      "plate": "41"
+    },
+    {
+      "key": "c01",
+      "model": "commute",
+      "stop": 3,
+      "side": 2.6,
+      "dist": 12,
+      "fast": false,
+      "plate": "12"
+    },
+    {
+      "key": "c02",
+      "model": "round",
+      "stop": 2,
+      "side": -2.3,
+      "dist": 11,
+      "fast": false,
+      "plate": "09"
+    },
+    {
+      "key": "c03",
+      "model": "sport",
+      "stop": 13,
+      "side": 2.45,
+      "dist": 9,
+      "fast": false,
+      "plate": "36"
+    },
+    {
+      "key": "c04",
+      "model": "halo",
+      "stop": 21,
+      "side": -2.9,
+      "dist": 13,
+      "fast": false,
+      "plate": "52"
+    },
+    {
+      "key": "c05",
+      "model": "cargo",
+      "stop": 14,
+      "side": 2.3,
+      "dist": 8,
+      "fast": false,
+      "plate": "17"
+    },
+    {
+      "key": "s01",
+      "model": "commute",
+      "stop": 8,
+      "side": -3.18,
+      "dist": 166,
+      "fast": true,
+      "plate": "63"
+    },
+    {
+      "key": "s02",
+      "model": "sport",
+      "stop": 12,
+      "side": 1.61,
+      "dist": 12,
+      "fast": true,
+      "plate": null
+    },
+    {
+      "key": "s03",
+      "model": "round",
+      "stop": 6,
+      "side": 1.22,
+      "dist": 9,
+      "fast": true,
+      "plate": null
+    }
+  ]
+}

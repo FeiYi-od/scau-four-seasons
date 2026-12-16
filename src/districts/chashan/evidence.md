@@ -33,4 +33,4 @@
 
 在仓库根目录执行 `python3 -B src/districts/scene.py chashan` 和 `python3 -B src/districts/chashan/test_model.py -v`。测试使用公共收集器，核对站点、构件清单、封闭性、外法线、旧门檐净空、道路距离和两处巡看点。现有构件按名称和材料分为 50 组，共 37,300 个三角面。
 
-另将本区构件分别与解码的 `web/assets/area.bin.gz`、`walls.bin.gz` 及 `build/structures.bin` 中的原住宅局部叠合检查。将三角面的单位法线和面常数取至小数点后五位，再投影检查同面面积，未发现超过 10⁻⁷ 平方米的重合面。局部预览未包含完整树冠，整区叠合后仍须巡看遮挡。
+另将本区构件分别与解码的 `web/source/web/assets/area.bin.gz`、`walls.bin.gz` 及 `build/structures.bin` 中的原住宅局部叠合检查。将三角面的单位法线和面常数取至小数点后五位，再投影检查同面面积，未发现超过 10⁻⁷ 平方米的重合面。局部预览未包含完整树冠，整区叠合后仍须巡看遮挡。

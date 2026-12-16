@@ -1,0 +1,11 @@
+body.spilled>:not(#scene):not(#spill),body.spilled #pins,body.spilled .wash {visibility:hidden!important;pointer-events:none!important}
+#spill,.spray {position:fixed;inset:0;overflow:hidden;pointer-events:none}
+#spill {z-index:120;pointer-events:auto;touch-action:none;background:radial-gradient(ellipse at 50% 44%,transparent 39%,#2a1b1666)}
+#spill[hidden],#spill button[hidden]{display:none!important}
+#spill.wet{background:linear-gradient(164deg,rgba(78,157,144,calc(.83 * var(--dip))),rgba(16,63,66,calc(.99 * var(--dip))))}
+#spill.wet:before {content:"";position:absolute;inset:0;background:radial-gradient(ellipse at 43% 0%,#abdfbb4d,transparent 57%,#103c3fb8);opacity:var(--dip);backdrop-filter:blur(5px)}
+#spill button{position:absolute;left:50%;transform:translateX(-50%);bottom:max(10%,calc(env(safe-area-inset-bottom) + 18px));display:flex;align-items:center;gap:13px;padding:0 19px;height:46px;background:#f6f5e9;color:#163732;font-size:15px;letter-spacing:.05em;font-weight:600;border-radius:26px;box-shadow:0 4px 24px #0b201e47;pointer-events:auto}
+#spill kbd{border:1px solid #254a4552;border-radius:5px;padding:1px 5px;font:12px system-ui}
+.spray i{position:absolute;border-radius:49% 54% 61% 50%;box-shadow:inset 1px -2px 2px #fff9,inset -1px 2px 2px #1d3b464a,0 1px 4px #34495259;background:radial-gradient(ellipse at 32% 18%,#fffe,transparent 20%);backdrop-filter:blur(1.5px);animation:drip 1.4s ease-in both}
+@keyframes drip{0%{opacity:0;transform:translateY(4vh)}16%{opacity:1;transform:translateY(-1vh)}100%{opacity:0;transform:translateY(16vh) scale(.68,1.1)}}
+@media(pointer:coarse){#spill kbd{display:none}}

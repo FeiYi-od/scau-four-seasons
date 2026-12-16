@@ -12,9 +12,12 @@
   python3 wushan.py all --install     下载已发布工程、构建新模型与网页
   python3 wushan.py verify            复核 all 的下载、生成文件及整校数据
   python3 wushan.py web               构建含 R78 四区外景的网页，含静态站和离线版
+  python3 wushan.py web --checkout .  从当前工作区构建网页，不下载源包
   python3 wushan.py rides             下载已有的 R69 骑行分场，约 1.25 GB
   python3 wushan.py sources           只取源码与随仓资料，不运行建模
 
+不带 --checkout 时，web 仍按发布时固定的源码包与网页快照下载构建；发布新版时
+再更新这里固定的提交与摘要。已发布 tag 里的启动器保持各自原来的固定版本。
 整校使用已公开的 3.23 GB R60.1 底本，含四季、人物和贴图。整校建议
 预留 16 GB，完整构建建议预留 20 GB。分卷保存在输出目录，重试时自动校验复用。已有底本可用 --base。
 --install 仅为整校构建创建隔离环境，安装锁定版本的地理库，不改全局 Python。
@@ -22,6 +25,7 @@
 历史渲染、录音、音乐和未授权素材不在本工具范围内。
 """
 import argparse
+import fnmatch
 import hashlib
 import json
 import os
@@ -35,6 +39,8 @@ import urllib.request
 import venv
 import zipfile
 
+# Pinned release snapshot for runs without --checkout. Bump these only when
+# publishing a new release; every released tag keeps its own pins and behaviour.
 REPO = 'KevinYoung-Kw/scau-four-seasons'
 COMMIT = '2ea62ca32a1460809871892084d919d7891e5914'
 TREE = '556757c0d98a9fd4166de6f950e3dc9f6b5cb36f0ada0c45d4481454bfc02549'
@@ -108,6 +114,38 @@ def obtain(url, dest, *, tree=None, sha=None, local=None):
 def run(argv, cwd):
     subprocess.run(argv, cwd=cwd, check=True,
                    env={**os.environ, 'PYTHONDONTWRITEBYTECODE': '1', 'PYTHONUTF8': '1'})
+
+
+WEB_IGNORE = {'dist', 'publish', 'delivery', '__pycache__', '.DS_Store'}
+WEB_IGNORE_ROOT = ('cover-tests', 'checks', 'finish-*.log', '*-*.png')
+
+
+def web_from_checkout(code, out):
+    """Copy the checkout's web/ source tree to --out, leaving build and QA outputs behind."""
+    source = code/'web'
+    web = out/'web'
+    if web.exists():
+        raise FileExistsError(f'保留已有文件，请使用另一 --out 目录。{web}')
+
+    def skip(directory, names):
+        ignored = WEB_IGNORE.intersection(names)
+        rel = Path(directory).relative_to(source).as_posix()
+        if rel == '.':
+            ignored |= {n for n in names if any(fnmatch.fnmatch(n, p) for p in WEB_IGNORE_ROOT)}
+        elif rel == 'gpu-tests':
+            ignored |= {n for n in names if fnmatch.fnmatch(n, 'regression-*')}
+        return ignored
+
+    shutil.copytree(source, web, ignore=skip)
+    return web
+
+
+def web_assets(code):
+    """Pinned web assets: old layout web/assets, current layout web/source/web/assets."""
+    for path in (code/'web/assets', code/'web/source/web/assets'):
+        if path.is_dir():
+            return path
+    raise FileNotFoundError('源码中没有 web/assets，无法补齐网页素材；请使用与启动器版本匹配的源码。')
 
 
 PARTS = ('bridge','garage','vehicles','clock','snow','kit')
@@ -213,15 +251,24 @@ def main():
         if task != 'all':
             return
     if task in ('web','all') and not record(out,'web'):
-        web = obtain(f'https://raw.githubusercontent.com/{REPO}/{WEB_COMMIT}/wushan-source.zip',
-                     out/'web',sha=WEB_HASH,local=args.web_zip)
-        shutil.copytree(code/'web/assets',web/'source/web/assets')
-        # Compare the selected district meshes with the exact modelling source.
-        # A custom checkout may intentionally contain edits for a new bake.
-        if not args.checkout:
-            run([py,'-B','pack_districts.py',code/'src/districts','--check'], web/'source/web')
+        local = (args.checkout and not args.web_zip and (code/'web/pack.py').is_file()
+                 and (code/'web/source/web').is_dir())
+        if local:
+            # The current layout already carries the web source and assets. Build a
+            # copy in --out: no download, no pinned snapshot, working tree untouched.
+            web = web_from_checkout(code, out)
+            print('从本地工作区构建网页', code/'web', '→', web, flush=True)
+            print('本地代码模式使用工作区中的素材与已发布的网格。要核对分区改动，请在 web/source/web 执行 pack_districts.py 加 --check，见复建指南。')
         else:
-            print('本地代码模式使用包内已发布的网格。要核对分区改动，请在 web/source/web 执行 pack_districts.py 加 --check，见复建指南。')
+            web = obtain(f'https://raw.githubusercontent.com/{REPO}/{WEB_COMMIT}/wushan-source.zip',
+                         out/'web',sha=WEB_HASH,local=args.web_zip)
+            shutil.copytree(web_assets(code),web/'source/web/assets')
+            # Compare the selected district meshes with the exact modelling source.
+            # A custom checkout may intentionally contain edits for a new bake.
+            if not args.checkout:
+                run([py,'-B','pack_districts.py',code/'src/districts','--check'], web/'source/web')
+            else:
+                print('本地代码模式使用包内已发布的网格。要核对分区改动，请在 web/source/web 执行 pack_districts.py 加 --check，见复建指南。')
         run([py,'-B','pack.py'], web)
         record(out,'web',save=True)
         print('网页已构建',web/'publish/index.html','离线文件',web/'delivery')

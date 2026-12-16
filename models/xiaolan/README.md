@@ -18,4 +18,4 @@
 
 这张图用的是网页骑行模型。导入 glTF 后可分别选中车架、前后轮、车把、车篮、前叉和仪表。只想看车就隐藏 Hands、Sleeves 和 Watch。材质名以 Enamel 开头的四项对应不同深浅的车漆。
 
-GLB 是第一人称轻量网格的静态快照，底盘等部位已简化。转把、车轮和车表的动态由网页实现。重建此文件可在仓库根目录运行 `node web/tools/export-bike.cjs`，输出在 `web/dist/xiaolan.glb`。
+GLB 是第一人称轻量网格的静态快照，底盘等部位已简化。转把、车轮和车表的动态由网页实现。重建此文件可在仓库根目录运行 `node web/source/web/tools/export-bike.cjs`，输出在 `web/source/web/dist/xiaolan.glb`。

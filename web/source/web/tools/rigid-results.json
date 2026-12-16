@@ -1,0 +1,190 @@
+{
+  "units": "metres",
+  "sha256": {
+    "prevGrid": "e110c84010bb5b700cd48d9c8867b9eff070c9630deb2d4c324b7dabd9d2a0b1",
+    "newGrid": "876fabdb7a7dac322a744051c71d1d74b44c41e83ee250702374c537e21c75b8",
+    "base": "e97cc27607c68ac971214e3b11a2d35b02598a1ee1e3725189e5c585f6197f9e",
+    "candidate": "83b0ffe830b25663df4cb8b2980e2d0f21033ad766b5634acabbe5b5941b1d9e"
+  },
+  "checks": {
+    "urban": {
+      "vertices": 1787340,
+      "turfChanged": 0,
+      "changedAbove2mm": 185607,
+      "offTargetAbove2mm": 0,
+      "maxOffTargetDz": 0.000054,
+      "xyChanges": 0,
+      "groundMaterialChangesAbove2mm": 0,
+      "mixedTriangles": 0
+    },
+    "urban_near": {
+      "vertices": 3649104,
+      "turfChanged": 0,
+      "changedAbove2mm": 310430,
+      "offTargetAbove2mm": 0,
+      "maxOffTargetDz": 0.000459,
+      "xyChanges": 0,
+      "groundMaterialChangesAbove2mm": 0,
+      "mixedTriangles": 0
+    },
+    "walls": {
+      "vertices": 3412098,
+      "turfChanged": 0,
+      "changedAbove2mm": 84952,
+      "offTargetAbove2mm": 0,
+      "maxOffTargetDz": 0.000385,
+      "xyChanges": 0,
+      "groundMaterialChangesAbove2mm": 0,
+      "mixedTriangles": 0
+    },
+    "ground": {
+      "vertices": 5960877,
+      "turfChanged": 521,
+      "changedAbove2mm": 6039,
+      "offTargetAbove2mm": 0,
+      "maxOffTargetDz": 0.000518,
+      "xyChanges": 0,
+      "groundMaterialChangesAbove2mm": 0,
+      "mixedTriangles": 0
+    }
+  },
+  "edges": {
+    "teaching_urban": {
+      "horizontalTriangleEdges": 102136,
+      "maxDz": [
+        6.033691,
+        2.815522,
+        0
+      ],
+      "over5cm": [
+        19953,
+        11600,
+        0
+      ]
+    },
+    "nine_urban": {
+      "horizontalTriangleEdges": 8786,
+      "maxDz": [
+        0.092965,
+        0.09336,
+        0
+      ],
+      "over5cm": [
+        296,
+        296,
+        0
+      ]
+    },
+    "teaching_urban_near": {
+      "horizontalTriangleEdges": 63056,
+      "maxDz": [
+        5.912574,
+        2.533744,
+        0
+      ],
+      "over5cm": [
+        13497,
+        7545,
+        0
+      ]
+    },
+    "nine_urban_near": {
+      "horizontalTriangleEdges": 4414,
+      "maxDz": [
+        0.084536,
+        0.083378,
+        0
+      ],
+      "over5cm": [
+        194,
+        194,
+        0
+      ]
+    },
+    "seven_walls": {
+      "horizontalTriangleEdges": 3460,
+      "maxDz": [
+        0.370783,
+        0.981462,
+        0
+      ],
+      "over5cm": [
+        758,
+        978,
+        0
+      ]
+    },
+    "seven_ground": {
+      "horizontalTriangleEdges": 960,
+      "maxDz": [
+        0.217222,
+        0.58009,
+        0
+      ],
+      "over5cm": [
+        131,
+        160,
+        0
+      ]
+    }
+  },
+  "targets": {
+    "urban": {
+      "a": [
+        812.21406,
+        -637.89102,
+        37.587
+      ],
+      "b": [
+        801.94306,
+        -652.64502,
+        37.587
+      ],
+      "dz": [
+        0.210575,
+        0.940765,
+        0
+      ]
+    },
+    "urban_near": {
+      "a": [
+        897.90506,
+        -446.28102,
+        9.1
+      ],
+      "b": [
+        898.01606,
+        -455.72602,
+        9.1
+      ],
+      "dz": [
+        0.073027,
+        0.073027,
+        0
+      ]
+    },
+    "walls": {
+      "a": [
+        891.23905,
+        -553.03105,
+        17.32
+      ],
+      "b": [
+        944.54005,
+        -552.67105,
+        17.32
+      ],
+      "dz": [
+        0.191772,
+        0.825784,
+        0
+      ]
+    }
+  },
+  "columns": [
+    "R742",
+    "R743",
+    "fixed"
+  ],
+  "passed": true
+}
