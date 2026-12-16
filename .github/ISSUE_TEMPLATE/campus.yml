@@ -1,7 +1,11 @@
 name: 校园线索与纠错
-description: 指出建筑、道路或场景里需要核对的细节，文字和图片都欢迎。
-title: "[校园] "
+description: 补充建筑、道路的细节，或找人一起核对。已有改动可以直接提 PR。
 body:
+  - type: markdown
+    attributes:
+      value: |
+        标题建议写成 **泰山 · 7 栋 · 西入口有几级台阶？** 方便同一个片区的同学找到你。
+        [查看五山十区地图](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/main/docs/progress/districts/README.md) · [直接提交修改](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/main/CONTRIBUTING.md)
   - type: input
     id: place
     attributes:

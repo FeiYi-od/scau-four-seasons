@@ -6,7 +6,7 @@
 
 ## 建模进度
 
-1. **找到要改的楼。** 打开[分区地图](docs/progress/districts/README.md)，记下负责人和[楼栋编号](docs/progress/districts/buildings.csv)。新增楼名时，先查[校舍索引](docs/progress/districts/catalog.csv)和[建筑轮廓](docs/progress/districts/footprints.csv)，看旧楼名、楼号和地址是否指向同一栋楼。
+1. **找到要改的楼。** 打开[分区地图](docs/progress/districts/README.md)，核对片区和[楼栋编号](docs/progress/districts/buildings.csv)。[按地点提 PR](CONTRIBUTING.md#修改模型) 即可，无需认领。新增楼名时，先查[校舍索引](docs/progress/districts/catalog.csv)和[建筑轮廓](docs/progress/districts/footprints.csv)，看旧楼名、楼号和地址是否指向同一栋楼。
 2. **说明改了什么。** 保留参考资料和前后对照图。只有在整校工程里找到为这栋楼单独建的模型，且位置和楼名都能确认，才在表里记为“专项”（独立模型）。只有通用模型、单间内景或试装图时，请分别写明。整栋验收还需要实拍和复核记录。
 3. **更新统计。** 确认楼名后，从“未配名”一栏移出相应轮廓。附房、场地和存疑的别名[另列](docs/progress/districts/additional.csv)。按[统计方法](docs/progress/districts/README.md#怎么算)重算各区与全校栋数，同步更新片区记录、进度表、首页数字和日期。
 
