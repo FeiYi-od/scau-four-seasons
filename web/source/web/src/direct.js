@@ -170,7 +170,7 @@ const wushanNet = (() => {
   }
   const byId=id=>document.getElementById(id);
   const letter=byId('landing');
-  let startId=location.hash.slice(1),startMode='ride';
+  let startId=location.hash.slice(1),startMode='ride',share=decodeShare(location.hash);
   function init(){
     const journal=byId('journal'),photo=byId('fullPhoto'),print=byId('printFrame');
     const choices=Array.from(byId('postcards').querySelectorAll('button'));
@@ -276,33 +276,47 @@ const wushanNet = (() => {
       };
     }
 
-    function select(i,origin){
+    function replaceHash(id){
+      try{history.replaceState(history.state,'',location.pathname+location.search+'#'+id)}catch{}
+    }
+    function select(i,origin,shared=false){
       const {place,story}=choices[i].dataset;
-      if(choice===i&&!origin&&startId===place)return;
-      stopFilm();choice=i;startId=origin||place;
+      const same=!shared&&choice===i&&!origin&&!share&&startId===place;
+      if(same){if(location.hash.slice(1)!==startId)replaceHash(startId);return}
+      stopFilm();choice=i;
+      if(shared){share=decodeShare(location.hash);if(!share)return;startId=location.hash.slice(1)}
+      else{share=null;startId=origin||place}
       choices.forEach((btn,j)=>{
         btn.setAttribute('aria-pressed',String(i===j));
         shots[j].classList.toggle('printed',i===j);
         shots[j].setAttribute('aria-hidden',String(i!==j));
       });
-      const title=(startId===place)?choices[i].dataset.name:names.get(startId)[0];
+      const title=shared?'分享的位置':(startId===place?choices[i].dataset.name:names.get(startId)[0]);
       byId('startPlace').textContent='从'+title+'出发';
       byId('shotName').textContent=story;
       go.setAttribute('aria-label','骑行漫游，从'+title+'出发');
-      goMap.setAttribute('aria-label','全景地图，鸟瞰'+choices[i].textContent+'季校园');
+      if(!origin&&!shared)replaceHash(startId);
       if(!paused)autoplayTimer=setTimeout(play,origin?380:120);
     }
+    const initialShare=decodeShare(location.hash);
     const active=names.has(startId)?startId:directManifest.defaultStart;
-    select(names.get(active)[1],active);
+    if(initialShare){share=initialShare;select(initialShare.season,null,true)}
+    else select(names.get(active)[1],active);
     window.addEventListener('hashchange',()=>{
       const id=location.hash.slice(1);
       if(id==='album'&&!starting&&!journal.open){
         if(!photo.open)byId('viewAlbum').click();
         return;
       }
+      const nextShare=decodeShare(location.hash);
+      if(nextShare){
+        if(starting){ location.reload();return }
+        share=nextShare;select(nextShare.season,null,true);
+        return;
+      }
       if(!names.has(id))return;
       if(starting){ location.reload();return }
-      select(names.get(id)[1],id);
+      share=null;select(names.get(id)[1],id);
     });
     if(location.hash==='#album')byId('viewAlbum').click();
     choices.forEach((btn,i)=>{
@@ -333,7 +347,7 @@ const wushanNet = (() => {
       letter.classList.add('loading');
 
       byId('loadingStatus').append(letter.querySelector('.slip'));
-      byId('where').textContent=wanted==='map'?'正在展开全景地图':'正在前往'+names.get(startId)[0];
+      byId('where').textContent=wanted==='map'?'正在展开全景地图':'正在前往'+(share?'分享的位置':names.get(startId)[0]);
       const touch=matchMedia('(pointer:coarse)').matches;
       byId('firstRide').textContent=wanted==='map'
         ?(touch?'双指缩放，点地标进入校园。':'滚轮缩放，点地标进入校园。')
@@ -357,5 +371,5 @@ const wushanNet = (() => {
     go.onclick=()=>enter('ride');
     goMap.onclick=()=>enter('map');
   }
-  return {init,startId:()=>startId,startMode:()=>startMode,fail,take,image,thumbnails,music,read,has:id=>payload.has(id)};
+  return {init,startId:()=>startId,startMode:()=>startMode,share:()=>decodeShare(location.hash),fail,take,image,thumbnails,music,read,has:id=>payload.has(id)};
 })();
