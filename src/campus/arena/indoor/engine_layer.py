@@ -23,7 +23,7 @@ byte at offset 13 stays 0 so a loader is free to reuse it for pane codes.
 from __future__ import annotations
 
 from array import array
-from math import cos, hypot, pi, radians, sin, sqrt
+from math import ceil, cos, hypot, pi, radians, sin, sqrt
 import json
 import struct
 
@@ -466,3 +466,58 @@ def report(cells, signs, gzip_bytes):
         "cells": rows,
         "signs": signs,
     }
+
+
+# Ceiling lights for the engine's 12 m lamp grid, as [x, y, z, intensity].
+# Heights are metres above the room floor. The engine's bulbs reach 14 m, so
+# tall halls hang their lights well below the roof instead of at the truss.
+# This is a game fit, not a lighting design: the rooms get an even grid over
+# their walkable rectangle, and indoor corridors get one row along each deck.
+LIGHT_HEIGHT = {
+    "main": 9.0, "pool": 8.0, "short": 8.0, "hoops": 8.0, "bird": 8.0,
+    "net": 7.0, "upper": 7.0, "lobby": 4.0, "cafe": 3.2,
+}
+LIGHT_SPACING = 11.0
+DECK_LIGHT_HEIGHT = 3.0
+# The engine keeps four bulbs per 12 m tile. Adjoining deck rectangles would
+# otherwise fill a tile with near-duplicates, so lights closer than this
+# horizontally are merged and the brighter one is kept.
+LIGHT_MERGE = 6.0
+
+
+def lights(model):
+    """Return [[x, y, z, intensity], ...] in campus metres for model.build(web=True)."""
+    out = []
+    for key, room in model["rooms"].items():
+        if room.get("wing") == "PLAZA":
+            continue
+        x0, y0, x1, y1 = room["walk"]
+        angle = radians(room["origin"][3])
+        c, s = cos(angle), sin(angle)
+        wx, wy, wz = room["world"]
+        nx = max(1, ceil((x1 - x0) / LIGHT_SPACING))
+        ny = max(1, ceil((y1 - y0) / LIGHT_SPACING))
+        for i in range(nx):
+            for j in range(ny):
+                lx = x0 + (i + .5) * (x1 - x0) / nx
+                ly = y0 + (j + .5) * (y1 - y0) / ny
+                out.append([round(wx + c * lx - s * ly, 3),
+                            round(wy + s * lx + c * ly, 3),
+                            round(wz + LIGHT_HEIGHT.get(key, 3.4), 3), .9])
+    for deck in model["route"]["decks"]:
+        if deck.get("outdoor"):
+            continue
+        for a, b, c2, d in deck["rects"]:
+            nx = max(1, ceil((c2 - a) / LIGHT_SPACING))
+            ny = max(1, ceil((d - b) / LIGHT_SPACING))
+            for i in range(nx):
+                for j in range(ny):
+                    out.append([round(a + (i + .5) * (c2 - a) / nx, 3),
+                                round(b + (j + .5) * (d - b) / ny, 3),
+                                round(deck["z"] + DECK_LIGHT_HEIGHT, 3), .6])
+    kept = []
+    for bulb in sorted(out, key=lambda b: (-b[3], b[2], b[1], b[0])):
+        if all(hypot(bulb[0] - k[0], bulb[1] - k[1]) >= LIGHT_MERGE or abs(bulb[2] - k[2]) > 4.5
+               for k in kept):
+            kept.append(bulb)
+    return kept

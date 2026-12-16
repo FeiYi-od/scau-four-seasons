@@ -1,7 +1,7 @@
 # SPDX-License-Identifier: MIT
 """Pack the gym interior model into the campus engine's DS01 geometry layer.
 
-    python3 web/source/web/pack_arena_layer.py           # write arena-layer.gz/.json
+    python3 web/source/web/pack_arena_layer.py           # write arena-layer.gz/.json and arena-lights.json
     python3 web/source/web/pack_arena_layer.py --check   # rebuild and compare, no writes
 
 Sources are src/campus/arena/indoor/ (model.build(web=True) and engine_layer.py).
@@ -39,11 +39,12 @@ def load_parts():
 
 def build_layer():
     engine, model = load_parts()
-    cells, signs = engine.build(model.build(web=True))
+    built = model.build(web=True)
+    cells, signs = engine.build(built)
     buf = engine.encode(cells)
     packed = gzip.compress(buf, compresslevel=9, mtime=0)
     sidecar = engine.report(cells, signs, len(packed))
-    return buf, packed, sidecar
+    return buf, packed, sidecar, engine.lights(built)
 
 
 def unpack(buf):
@@ -97,22 +98,28 @@ def main():
     parser.add_argument("--check", action="store_true",
                         help="Compare rebuilt geometry with the committed layer, no writes")
     args = parser.parse_args()
-    buf, packed, sidecar = build_layer()
+    buf, packed, sidecar, bulbs = build_layer()
     archive = args.out / "arena-layer.gz"
     index = args.out / "arena-layer.json"
+    lamps = args.out / "arena-lights.json"
     if args.check:
         compare_bundle(json.loads(index.read_text(encoding="utf-8")),
                        archive.read_bytes(), buf, sidecar)
+        if json.loads(lamps.read_text(encoding="utf-8")) != bulbs:
+            raise SystemExit("Gym light list changed. Review before publishing.")
     else:
         args.out.mkdir(exist_ok=True, parents=True)
         archive.write_bytes(packed)
         index.write_text(json.dumps(sidecar, ensure_ascii=False, indent=2) + "\n",
                          encoding="utf-8")
+        lamps.write_text(json.dumps(bulbs, separators=(",", ":")) + "\n",
+                         encoding="utf-8")
     print("OK", len(sidecar["cells"]), "cells,",
           sidecar["triangles"], "triangles,",
           sidecar["vertices"], "vertices,",
           sidecar["gzipBytes"], "compressed bytes,",
-          "max error", sidecar["maxErrorMm"], "mm")
+          "max error", sidecar["maxErrorMm"], "mm,",
+          len(bulbs), "lights")
 
 
 if __name__ == "__main__":

@@ -1,8 +1,9 @@
 // SPDX-License-Identifier: MIT
 // Verify the DS01 gym interior layer (web/source/web/arena-layer.gz + .json):
 // header/payload lengths, per-cell quantisation boxes, NaN, kind bytes, normals,
-// triangle counts against the sidecar, and byte-identical repeatability of the
-// packer. Decoding mirrors districtBuffer() in web/source/web/src/gl.js.
+// triangle counts against the sidecar, the gym light list, and byte-identical
+// repeatability of the packer. Decoding mirrors districtBuffer() in
+// web/source/web/src/gl.js.
 //   node tools/arena/check-arena-layer.mjs
 import {readFileSync, mkdtempSync, rmSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
@@ -148,6 +149,18 @@ verify(Array.isArray(sidecar.signs) && sidecar.signs.every(s =>
   Array.isArray(s.position) && s.position.length === 3 && s.position.every(Number.isFinite)),
   'sidecar sign entries are malformed')
 
+// 2b. Gym lights: finite [x, y, z, intensity], inside the layer's footprint.
+const lightsPath = resolve(root, 'web/source/web/arena-lights.json')
+const lights = JSON.parse(readFileSync(lightsPath, 'utf8'))
+verify(Array.isArray(lights) && lights.length > 0, 'arena-lights.json is empty')
+for (const [i, bulb] of (Array.isArray(lights) ? lights : []).entries()) {
+  if (!verify(Array.isArray(bulb) && bulb.length === 4 && bulb.every(Number.isFinite),
+    `light ${i} is malformed`)) continue
+  verify(bulb[3] > 0 && bulb[3] <= 1, `light ${i} intensity ${bulb[3]} outside 0..1`)
+  verify(header.some(row => Math.hypot(bulb[0] - row[8], bulb[1] - row[9], bulb[2] - row[10]) <= row[11] + 1),
+    `light ${i} lies outside the layer`)
+}
+
 // 3. Two fresh packer runs must reproduce the committed files byte for byte.
 function runPacker(python, out) {
   const r = spawnSync(python, [packer, '--out', out], {encoding: 'utf8'})
@@ -169,10 +182,14 @@ try {
     verify(readFileSync(join(outA, 'arena-layer.gz')).equals(gz), 'packer run 1 differs from committed .gz')
     verify(readFileSync(join(outA, 'arena-layer.json')).equals(readFileSync(jsonPath)),
       'packer run 1 differs from committed .json')
+    verify(readFileSync(join(outA, 'arena-lights.json')).equals(readFileSync(lightsPath)),
+      'packer run 1 differs from committed arena-lights.json')
     verify(readFileSync(join(outA, 'arena-layer.gz')).equals(readFileSync(join(outB, 'arena-layer.gz'))),
       'second packer run produced different .gz bytes')
     verify(readFileSync(join(outA, 'arena-layer.json')).equals(readFileSync(join(outB, 'arena-layer.json'))),
       'second packer run produced different .json bytes')
+    verify(readFileSync(join(outA, 'arena-lights.json')).equals(readFileSync(join(outB, 'arena-lights.json'))),
+      'second packer run produced different arena-lights.json')
     ran = true
     break
   }
@@ -188,4 +205,5 @@ if (failures.length) {
 }
 const kinds = Object.entries(kindTotals).map(([k, v]) => `${k}:${v}`).join(' ')
 console.log(`OK ${header.length} cells, ${totalVertices} vertices, ${totalTriangles} triangles, ` +
-  `${gz.length} compressed bytes, max error ${sidecar.maxErrorMm} mm, kinds [${kinds}], packer repeatable`)
+  `${gz.length} compressed bytes, max error ${sidecar.maxErrorMm} mm, kinds [${kinds}], ` +
+  `${lights.length} lights, packer repeatable`)
