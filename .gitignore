@@ -20,3 +20,13 @@ __pycache__/
 /Wushan-R744/
 /Wushan-game/
 /release-files/
+
+# Web build outputs and local QA reports (see web/README.md)
+/web/publish/
+/web/delivery/
+/web/source/web/dist/
+/web/cover-tests/
+/web/checks/
+/web/finish-*.log
+/web/*-*.png
+/web/gpu-tests/regression-*/

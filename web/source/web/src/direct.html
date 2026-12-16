@@ -1,0 +1,88 @@
+<div id="landing">
+ <div class="letter">
+  <div class="album" id="scenery" aria-label="五山四季 · 校园模型运镜" role="group">
+   <img src="@@home-spring@@" alt="行政楼前的紫荆和黄花风铃木" class="printed" fetchpriority="high">
+   <img src="@@home-summer@@" alt="夏日宁荫湖，黑天鹅游过桥下">
+   <img src="@@home-autumn@@" alt="华农牌坊旁的美丽异木棉">
+   <img src="@@home-winter@@" alt="洪泽湖畔的落羽杉与惠泽亭">
+   <video id="campusShot" muted playsinline preload="none" aria-hidden="true" disablepictureinpicture></video>
+  </div>
+  <div class="paperHead">
+   <div class="masthead"><div class="engraving"><!--SMALLGATE--></div><div>华南农业大学<small>五山校区</small></div></div>
+   <nav class="links" aria-label="校园影像和制作">
+    <button type="button" id="viewAlbum" aria-haspopup="dialog" aria-controls="fullPhoto"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.7"/><path d="m4 18 5-5 4 4 4-6 4 5"/></svg>四季影集</button>
+    <button type="button" id="readJournal" aria-haspopup="dialog" aria-controls="journal"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg>建模手记</button>
+    <button type="button" id="openOptions" aria-label="画质与离线下载" aria-expanded="false" aria-controls="beforePrefs" title="画质与离线下载"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 7h10m5 0h3M3 17h3m5 0h10"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
+   </nav>
+  </div>
+  <div id="beforePrefs">
+   <span class="prefName">画质</span><!--QUALITY-->
+   <div class="slip"><span id="prepare" role="status">正在准备校园</span><a id="download" href="https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip" download="wushan-ride.zip" rel="noreferrer" title="解压后打开 wushan-ride.html 即可游玩">离线版约 35 MB ↓</a></div>
+  </div>
+  <div class="sheet">
+   <section class="postmark" aria-labelledby="letterTitle">
+    <div id="letterTitle" role="heading" aria-level="1" aria-label="五山来信"><!--MARK--><span class="seal" aria-hidden="true">四季</span></div>
+    <p>我们正用 Blender 重建你记忆里的华农。</p>
+   </section>
+   <div id="invite" role="group" aria-label="选择探索方式">
+    <button id="goMap" type="button">
+     <!--MAP-CUT-->
+     <span>全景地图<small>鸟瞰全校，点选地标</small></span>
+    </button>
+    <button id="go" type="button">
+     <!--BLUE-CUT-->
+     <span>骑行漫游<small id="startPlace">从行政楼出发</small></span>
+    </button>
+   </div>
+  </div>
+  <div class="colophon">
+   <div class="filmDesk">
+    <button type="button" id="filmControl" aria-label="播放校园短片" title="播放校园短片"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="18" stroke="currentColor" stroke-width="1.25" opacity=".46"/><circle id="filmMeter" cx="22" cy="22" r="18" pathLength="1" stroke="currentColor" stroke-width="1.6" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 22 22)"/><path fill="currentColor" id="motionSign" d="M19 15.9 28 22l-9 6.1Z"/></svg></button>
+    <div id="postcards" role="group" aria-label="切换季节与起点">
+     <button type="button" data-place="hall" data-film="spring" data-name="行政楼" data-story="春 · 行政楼前的紫荆和黄花风铃木" aria-label="春，行政楼">春</button>
+     <button type="button" data-place="ningyin" data-film="summer" data-name="宁荫湖" data-story="夏 · 宁荫湖的荷塘和黑天鹅" aria-label="夏，宁荫湖">夏</button>
+     <button type="button" data-place="gate" data-film="autumn" data-name="华农牌坊" data-story="秋 · 牌坊前的美丽异木棉" aria-label="秋，华农牌坊">秋</button>
+     <button type="button" data-place="lake" data-film="winter" data-name="洪泽湖" data-story="冬 · 洪泽湖畔的落羽杉" aria-label="冬，洪泽湖">冬</button>
+    </div>
+    <span id="shotName" aria-live="polite"></span>
+   </div>
+   <div class="join"><a id="repository" href="https://github.com/KevinYoung-Kw/scau-four-seasons" target="_blank" rel="noopener noreferrer" aria-label="GitHub 共建，打开项目仓库（新标签页）"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><use href="#githubMark"/></svg>GitHub 共建<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" stroke-width="1.4" fill="none"><path d="M3 13 13 3M4 3h9v9"/></svg></a><p>补一处细节，或用模型做自己的作品。</p></div>
+  </div>
+  <div class="loadingState" hidden>
+   <div id="loadingGate"><!--GATE--></div>
+   <div id="where"></div>
+   <div id="firstRide"></div>
+   <div class="track" hidden>
+    <progress aria-label="校园资源加载进度" id="received" value="0" max="1"></progress>
+    <span id="downloadPercent" aria-hidden="true">0%</span>
+   </div>
+   <div id="loadingStatus"></div>
+   <div id="retry" hidden><button type="button">重新载入</button></div>
+  </div>
+ </div>
+ <!--FOLIO-->
+ <dialog id="journal" aria-labelledby="journalTitle">
+  <div class="notesHead"><h2 id="journalTitle">五山建模手记</h2><button type="button" id="closeJournal" aria-label="关闭建模手记" autofocus><svg width="18" height="18" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M2 2l14 14M2 16 16 2"/></svg></button></div>
+  <div class="notesBody">
+   <h3>从一栋楼，到一朵花</h3>
+   <p>封面上的四季短片，用 Blender 里的华农模型拍成。进校后，浏览器会实时绘制轻量版校园。沿哪条路走、在哪棵树下停，都由你决定。</p>
+   <video id="makingShot" controls muted playsinline preload="none" aria-label="行政楼从线框、白模到成片的建模过程" disablepictureinpicture hidden></video>
+   <div class="contactSheet" id="makingStills"><img src="@@hall-0010@@" alt="行政楼结构线稿"><img src="@@hall-0047@@" alt="正立面白模"><img src="@@hall-0066@@" alt="红墙绿瓦与玻璃幕墙"></div>
+   <h4>行政楼</h4><p>先从斜侧面看屋顶的进深，再转到正面，一排排核对窗户。最后，给红墙、绿瓦和玻璃分别加上材质。</p>
+   <div class="contactSheet"><img src="@@lotus-0010@@" alt="荷花花瓣网格"><img src="@@lotus-0047@@" alt="花瓣层叠与花蕊"><img src="@@lotus-0092@@" alt="着色后的荷花"></div>
+   <h4>宁荫湖的荷花</h4><p>绕到花的背面，也能看到一层层花瓣。放大花心，你会发现莲蓬周围的花蕊也是一根根建出来的。</p>
+   <h3>还缺你熟悉的那一角</h3>
+   <p>五号楼背面有几扇窗？宿舍和食堂之间有没有一条我们漏掉的小路？在 GitHub 留下位置和照片，就能帮我们校准模型。也欢迎拿模型去创作，带着作品回来。</p>
+   <a href="https://github.com/KevinYoung-Kw/scau-four-seasons" target="_blank" rel="noopener noreferrer"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#githubMark"/></svg>去 GitHub 看进度和参与方式 ↗</a>
+  </div>
+ </dialog>
+</div>
+<style>
+#see,#overview,#film,#viewer{display:none!important}
+#sound[aria-busy=true]{opacity:.55}
+#ascent{display:grid;gap:5px;order:3;padding-left:12px;border-left:1px solid #fff4;min-width:61px}
+#ascent span{opacity:.82;font-size:10px}
+#slope{color:#c9efff;font-variant-numeric:tabular-nums}
+@media(max-width:1170px){#ascent{min-width:48px;padding-left:8px}}
+/*LETTER*/
+</style>

@@ -1,0 +1,178 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html>
+<html lang="zh-CN">
+<head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#172523">
+<meta name="description" content="华南农业大学五山校区的三维共建项目。打开全景地图，看华农四季，骑上小蓝，沿着校园的路自由漫游。">
+<title>五山来信 · 华南农业大学全景地图与四季漫游</title>
+<style>/*CSS*/</style></head>
+<body>
+<!-- Official GitHub mark, https://github.com/primer/octicons/blob/main/icons/mark-github-24.svg
+MIT License
+
+Copyright (c) 2026 GitHub Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<svg width="0" height="0" class="brandSymbols" aria-hidden="true" focusable="false">
+ <defs><path id="githubMark" d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></defs>
+</svg>
+<div id="scene">
+
+ <canvas id="world" aria-label="华南农业大学五山校区三维模型，拖动旋转，滚动缩放，右键拖动平移"></canvas>
+ <div class="wash"></div>
+ <div id="pins"></div>
+</div>
+<header>
+ <div class="campusBrand">
+ <button id="logo" title="回到行政楼" aria-label="五山来信，回到行政楼">
+  <!--SMALLGATE--><span><!--SIGNATURE--><small>华南农业大学</small></span>
+ </button>
+ <a id="campusRepo" class="repoLink" href="https://github.com/KevinYoung-Kw/scau-four-seasons" target="_blank" rel="noopener noreferrer" title="在 GitHub 上关注五山来信" aria-label="GitHub 关注五山来信，打开项目仓库（新标签页）"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><use href="#githubMark"/></svg><span>GitHub<span class="repoAction"> 关注</span></span></a>
+ </div>
+ <nav aria-label="浏览模式" id="modes"><button id="photos" aria-pressed="true"><i data-i="overview"></i>全景地图</button><button id="map" aria-pressed="false"><i data-i="cube"></i>景点漫游</button></nav>
+ <div class="tools">
+ <button id="rideSun" type="button" title="调整校园时间" aria-label="调整校园时间" aria-expanded="false" aria-controls="solar"><i data-i="sun"></i><span id="rideTime">15:40</span></button>
+ <button id="grid" aria-label="景点目录" title="景点目录"><i data-i="grid"></i><span>目录</span></button>
+ <button id="sound" aria-pressed="false" title="播放音乐" aria-label="播放音乐"><i data-i="quiet"></i></button>
+ <button id="fullscreen" title="全屏" aria-label="全屏"><i data-i="screen"></i></button>
+ </div>
+</header>
+<aside id="seasonDock" aria-label="四季">
+ <button type="button" id="seasonSwitch" aria-controls="season" aria-expanded="false" aria-label="切换季节">
+  <svg width="12" height="16" viewBox="0 0 12 16" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m8 4-4 4 4 4"/></svg><span>春</span>
+ </button>
+ <div id="season" role="group" aria-label="切换季节" hidden><button>春</button><button>夏</button><button>秋</button><button>冬</button></div>
+</aside>
+<div id="deck" class="onlyMap">
+ <nav id="rigs" aria-label="漫游镜头">
+  <button id="orbit" title="环绕景点 (1)" aria-pressed="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M18 6C12 3 2 6 2 12s10 9 17 5c4-2 4-6 1-8M15 7l4-.5-.6-4"/></svg>环绕</button>
+  <button id="walk" title="在当前景点步行 (2)" aria-pressed="false"><svg viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m5 13 2-4 5-2 4 5 4 1m-8-6-2 7 5 3 1 5m-6-8-2 5-4 2"/></svg>步行</button>
+  <button id="fly" title="从当前位置自由飞行 (3)" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m2 11 19-8-7 19-3-9-9-2Zm9 2L21 3"/></svg>飞行</button>
+  <button id="ride" title="骑车，或在骑行时切换起点 (4)" aria-pressed="false"><svg class="blueMark" aria-hidden="true" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 152 102">
+  <path transform="translate(152 0) scale(-1 1)" fill="currentColor" fill-rule="evenodd" d="
+    M1 37H6Q18 23 29 37H31L40 13Q41 10 45 10H52Q56 10 55 14Q54 17 51 17L43 44L52 70H84V43Q84 39 88 39H116Q121 39 121 44V58Q137 56 146 71L150 73Q152 76 150 80L145 81
+    A19.5 19.5 0 0 1 107 87L96 85L102 98Q103 101 99 101L96 100L89 85H55Q47 85 43 79H41A19.5 19.5 0 1 1 8 67L7 64Q14 57 26 58L18 54H7Q5 54 4 50Z
+    M12 81a9 9 0 1 0 18 0a9 9 0 1 0-18 0
+    M116 81a9 9 0 1 0 18 0a9 9 0 1 0-18 0
+    M9 40H26L25 44H10Z
+    M81 31Q82 25 89 24L108 22Q118 21 118 30V35H82Q79 35 81 31"/>
+</svg><span id="rideText">骑车</span><kbd aria-hidden="true">F</kbd></button>
+ </nav>
+ <button id="daylight" title="调整校园时间" aria-label="调整校园时间" aria-expanded="false" aria-controls="solar"><i data-i="sun"></i><span id="readout">15:40</span></button>
+</div>
+<section id="solar" aria-label="校园时光" hidden>
+ <div class="sunTop">
+  <label for="sunTime">校园时间<span id="sunSummary" aria-hidden="true"></span></label><input type="time" class="sunInput" id="sunTime" aria-label="调整校园时间" aria-describedby="sunHelp sunError" min="07:30" max="23:00" step="60" value="15:40" required>
+  <button id="sunFlow" type="button" aria-label="暂停时间"><i></i></button>
+  <button id="sunClose" type="button" aria-label="收起时间面板"><i data-i="close"></i></button>
+ </div>
+ <div class="sunPlot">
+  <svg viewBox="0 0 280 46" preserveAspectRatio="none" aria-hidden="true">
+   <defs><clipPath id="sunPast"><rect id="sunCut" width="0" height="46"/></clipPath><linearGradient id="sunTint" x2="0" y2="1"><stop stop-color="#ffd284" stop-opacity=".3"/><stop offset="1" stop-color="#ffd284" stop-opacity=".03"/></linearGradient></defs>
+   <path d="M0 28H280" stroke="#e6e4d8" stroke-opacity=".25"/>
+   <path id="sunPath" fill="none" stroke="#d9e6cb" stroke-width="1.35" stroke-dasharray="2 3" stroke-opacity=".8"/>
+   <g clip-path="url(#sunPast)">
+    <path id="sunFill" fill="url(#sunTint)"/>
+    <path id="sunLine" fill="none" stroke="#ffda95" stroke-width="1.7"/>
+   </g>
+   <path id="sunTicks" stroke="#e5ecdc" stroke-width="1" stroke-opacity=".6"/>
+   <path id="sunAxis" stroke="#fff8dc" stroke-width="1.25" stroke-dasharray="2 2"/>
+  </svg>
+  <span id="sunPoint" aria-hidden="true"></span>
+  <input type="range" min="450" max="1380" value="940" step="1" id="hour" aria-label="拖动调整校园时间" aria-describedby="sunHelp">
+ </div>
+ <div id="sunHelp" aria-live="off"><span>07:30</span><span id="altitude"></span><span>23:00</span></div>
+ <span class="sunError" id="sunError" role="alert"></span>
+ <div class="sunStops">
+  <button type="button" data-time="480" aria-label="晨光，08:00">晨光<span>08:00</span></button>
+  <button type="button" data-time="745" aria-label="正午，12:25">正午<span>12:25</span></button>
+  <button type="button" data-time="940" aria-label="午后，15:40">午后<span>15:40</span></button>
+  <button type="button" data-time="1110" id="eveningStop" aria-label="暮色，18:30">暮色<span>18:30</span></button>
+  <button type="button" data-time="1230" aria-label="夜游，20:30">夜游<span>20:30</span></button>
+ </div>
+</section>
+<!--RIDING-->
+<main>
+ <section id="caption" aria-live="polite">
+  <div id="kicker"><span id="flower"></span><span id="mood"></span><b></b><span id="area"></span></div>
+  <h1 id="title"></h1>
+  <div id="desc"></div>
+  <div id="detailRow" class="onlyMap"><button id="study"><i data-i="center"></i><span>换个视角</span></button></div>
+ </section>
+ <div id="paging">
+   <div id="count"><span id="num">01</span><em>/</em><span id="total">32</span></div>
+   <button id="prev" title="上一站（←）" aria-label="上一站"><i data-i="prev"></i></button>
+   <button id="play" title="自动游览" aria-label="自动游览" aria-pressed="false"><i data-i="play"></i></button>
+   <button id="next" title="下一站（→）" aria-label="下一站"><i data-i="next"></i></button>
+ </div>
+</main>
+
+<aside id="instruments" class="onlyMap">
+ <button id="overview" title="全景地图" aria-label="全景地图"><i data-i="overview"></i><span>全校</span></button>
+ <button id="labels" title="地点标记" aria-label="地点标记" aria-pressed="true"><i data-i="pin"></i></button>
+ <button id="center" title="回到当前地点" aria-label="回到当前地点"><i data-i="center"></i></button>
+ <button id="in" title="拉近" aria-label="拉近"><i data-i="plus"></i></button>
+ <button id="out" title="拉远" aria-label="拉远"><i data-i="minus"></i></button>
+</aside>
+<div id="guide" class="onlyMap"><span id="range"></span><span id="hint"></span></div>
+<div id="credits"><button id="about">关于作品</button><span class="onlyMap"> · © OpenStreetMap contributors</span></div>
+<div id="board" hidden></div>
+<div id="toast" role="status"></div>
+<dialog id="panel">
+ <div id="panelbar"><h2 id="paneltitle">景点目录</h2><button id="close" aria-label="关闭目录"><i data-i="close"></i></button></div>
+ <div id="rides" hidden></div><div id="catalog"></div>
+ <article id="info">
+  <h3>华南农业大学 · 广州五山</h3>
+  <p>在封面挑个季节，从对应的地标出发，去找你记忆中的那段路。点左上角的小地图，可以换车，也可以把车停到另一座地标前。</p>
+  <p>还记得哪条小路？来 <a href="https://github.com/KevinYoung-Kw/scau-four-seasons" target="_blank" rel="noopener noreferrer" class="repoNote" aria-label="在 GitHub 上给五山来信点 Star（新标签页）"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><use href="#githubMark"/></svg>GitHub 上点个 Star ↗</a>，也欢迎来补一段路，或者给小黄和小蓝添个新玩法。</p>
+  <section class="makingNotes" aria-labelledby="makingTitle">
+   <div><h3 id="makingTitle">从校园实况到模型开源</h3>
+    <a href="https://www.xiaohongshu.com/user/profile/642c383e000000001001e9e4" target="_blank" rel="noopener noreferrer" aria-label="水的离子积的小红书主页（新标签页）">小红书 · 水的离子积主页 <span aria-hidden="true">↗</span></a>
+   </div>
+   <ol>
+    <li><a href="https://www.xiaohongshu.com/explore/6b1cdb8000000000130075bb" target="_blank" rel="noopener noreferrer"><small>实况图文</small><span>复刻了广东最美校园华农</span><span aria-hidden="true">↗</span></a></li>
+    <li><a href="https://www.xiaohongshu.com/explore/6b1e5fd9000000000e001cf7" target="_blank" rel="noopener noreferrer"><small>视频</small><span>我复刻了广东最美校园华农【附提示词】</span><span aria-hidden="true">↗</span></a></li>
+    <li><a href="https://www.xiaohongshu.com/explore/6b21172c000000002501c898" target="_blank" rel="noopener noreferrer"><small>视频</small><span>广东下雪了？华农3D建模直接开源，随便造</span><span aria-hidden="true">↗</span></a></li>
+   </ol>
+   <p class="findNotes">链接打不开时，可在小红书搜「水的离子积 华农」。</p>
+  </section>
+  <h3>骑行操作</h3>
+  <p>轻擦障碍物时可以沿边滑行。高速正撞会摔下车，驶出湖岸会落水。按 R 或点「起身」「回到岸边」恢复，走到车旁按 F 再骑。</p>
+  <p>手机左手用摇杆控制方向，右手滑动看四周。步行时点右侧跳跃键，骑行时按住油门或刹车。骑行时松手看回前方。想用手指控制车头，可在设置里把「骑行滑动」改为「转向」。</p>
+  <p>电脑上，W 加速，S 倒车，A 和 D 转向，空格刹车。按 R 回到起点，按 B 响铃。拖动画面环顾，或按住 Q 看左边、E 看右边。松开回正。右键拖动随时可以环顾。</p>
+  <p>点右侧的季节换景，右上角的设置可以暂停时间、调整画质或隐藏手臂和腿。轻点路面或按 H 隐藏操作界面，再点恢复。</p>
+  <p>上车自动戴头盔。按 F 下车，走近另一辆车，对准车座再按 F 上车。按 G 把选中的小蓝或小黄召到面前。手机点「下车」，走近后点「骑上」，走远后点「召车」。点小地图或按 4 可以换车或换起点。</p>
+  <h3>路边的彩蛋</h3>
+  <p>路边藏着五款电动车和一辆薄荷单车，只有走近才能骑走。离开后，车留在你停车的地方。刷新页面会重置车辆。</p>
+  <p>骑上彩蛋电动车，按 T 或点灯图标开灯。带牌的通勤版固定在 25 km/h。有些车能按 L 或点时速旁的档位切换极速，最高 50 km/h。试着找找同款车的区别。</p>
+  <p>车型为原创演绎，挂牌和速度档位是游戏设定。校园道路与高差有简化，请勿用作现场导航。</p>
+  <p>向右拖或横向滚动向右看。竖向滚动或双指捏合控制距离，右键或 Shift 拖动可平移。数字键 1、2、3 切换环绕、步行和飞行。步行从景点附近的地面出发，飞行保留当前视角。手机用摇杆步行，飞行时长按画面前进，滑动转向。WASD 移动，按住 Shift 加速，飞行时用 Q 降低、E 升高，或用双指上下滑动升降。点时钟可拖动或输入 07:30 至 23:00 的时间。四季日落时间各不相同，入夜后路灯和小蓝、小黄的近光灯会自动亮起。点地标或目录跳转，点「全景地图」返回鸟瞰。环绕显示距目标的距离，飞行显示距地形高度。点画面隐藏界面，再点恢复。环绕时左右方向键换景，步行和飞行时方向键控制朝向。步行按空格跳跃，骑行按空格刹车，环绕和飞行时按空格切换自动游览。</p>
+  <p>校区位置采用以东经 113.353°、北纬 23.160° 为原点的局部米制坐标。地形、部分建筑高度、立面与种植点为近似复原，季节为代表性物候，非实测导航数据。</p>
+  <h3>制作与资料</h3>
+  <p>音乐《过湖的风》为本地合成器乐。校名题字权利归原权利人。本作品为独立数字重建实验。</p>
+  <p>地图数据 © <a target="_blank" rel="noopener" href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · ODbL 1.0<br>建筑补充数据 · Shi 等，East Asian Buildings，CC BY 4.0 / Overture Maps。材质 · Poly Haven，CC0，含 grass_ground、asphalt_02、Chinese Hackberry Bark、Kloofendal 38d、Qwantani Late Afternoon。<br>Produced using Copernicus WorldDEM-30 © DLR e.V. 2010–2014 and © Airbus Defence and Space GmbH 2014–2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.</p>
+ </article>
+</dialog>
+<audio id="audio" preload="none" loop></audio>
+<div id="landing"><svg viewBox="0 0 66 48" fill="none" stroke="currentColor" stroke-width="1.35" stroke-linejoin="round"><path d="M1 43h64M6 39V24m54 15V24M3 22q8 1 13-5h5m24 0h5q5 6 13 5l-3 3H6zM20 21V12m26 9v-9M15 9q7 1 12-6h12q5 7 12 6l-3 3H18zM25 17h16m-20 9v16m24-16v16M11 29h5v6h-5zm39 0h5v6h-5zM26 42V30h14v12m-7-12v12M3 39h17m26 0h17"/></svg><div class="arrivalTitle"><strong>五山来信</strong><a id="repository" class="repoLink" href="https://github.com/KevinYoung-Kw/scau-four-seasons" target="_blank" rel="noopener noreferrer" title="在 GitHub 上关注五山来信" aria-label="GitHub 关注五山来信，打开项目仓库（新标签页）"><svg width="20" height="20" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><use href="#githubMark"/></svg><span>GitHub<span class="repoAction"> 关注</span></span></a></div><span id="prepare">正在展开三维校园</span></div>
+<style>#see,#overview,#film,#viewer{display:none!important}#landing{position:absolute;z-index:90;inset:0;background:radial-gradient(ellipse at 50% 13%,#426255,#122824);color:#fffbef;display:flex;align-items:center;justify-content:center;flex-direction:column;gap:15px;text-align:center}
+#landing strong{font:600 34px var(--serif);letter-spacing:.22em;padding-left:.22em}#landing>svg{width:77px;color:#e9cda1}#prepare{font-size:14px;letter-spacing:.15em;color:#f4e4bf;max-width:78%}
+#landing::after{content:"";margin-top:8px;height:1px;width:154px;background:linear-gradient(90deg,#eedbb900,#f5e6cc,#eedbb900);animation:stroke 1.25s ease-in-out infinite alternate}@keyframes stroke{to{transform:scaleX(.3);opacity:.25}}
+</style><!--PACK-->
+<script>/*JS*/</script></body></html>
