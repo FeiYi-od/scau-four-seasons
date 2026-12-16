@@ -18,6 +18,7 @@
 | 步行与飞行 | 1 环绕、2 步行、3 飞行、4 骑车。步行按空格跳跃 |
 | 响铃与复位 | B 响铃，R 回到起点或起身复位 |
 | 季节与日照 | 右侧换季，点时钟输入 07:30 至 23:00 或拖动太阳 |
+| 分享此刻 | 骑行时点里程旁的分享按钮。离线版隐藏此按钮 |
 | 隐藏界面 | H 或轻点画面 |
 
 ## 目录
@@ -71,7 +72,7 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 
 | 想改什么 | 改哪里 |
 | --- | --- |
-| 默认起点、季节、光照 | [customize.json](source/web/customize.json) |
+| 默认起点、季节、光照和分享域名 | [customize.json](source/web/customize.json) |
 | 封面、影集、说明 | [direct.html](source/web/src/direct.html) · [folio.html](source/web/src/folio.html) · [scene.html](source/web/src/scene.html) |
 | 骑行和镜头 | [骑行控制](source/web/src/ride.js) · [车身运动](source/web/src/bicycle.js) · [视角与日照](source/web/src/navigation.js) |
 | 地形和渲染 | [地形采样](source/web/src/profile.js) · [路面](source/web/src/pavement.js) · [WebGL](source/web/src/gl.js) |
@@ -91,6 +92,16 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 4. 把 `start` 设为新 `id` 或在页面网址末尾加 `#新id`。重新构建并测试起步、转向、刹车和复位。提交时附上试骑截图，生成的页面留在本地。
 
 修改 Blender 文件后，需要[重新导出网页网格](复建.md)才能看到变化。想单独维护玩法，也可以[参加作品展](../docs/showcase/README.md)。
+
+### 分享此刻
+
+在骑行中点分享，朋友打开链接、选择「骑行漫游」，就能从相同的校园位置、朝向、季节与时间出发。若落点被挡住，页面会尝试附近可骑的位置，必要时回到邻近地标。
+
+链接以 `#here_` 开头，记录虚拟坐标、方向、季节和分钟，不包含真实定位、所骑车辆或彩蛋进度。按 R 回到分享落点。切换封面季节时，地址栏会改为对应的地标。无效分享链接回到默认出发地。
+
+**部署自己的 Fork** 时，分享默认留在你自己的站点。主项目的 GitHub Pages 才会自动用五山短域名。想使用其他域名，请修改 [shareBase](source/web/customize.json)，填写能保留网址片段的 HTTPS 目录地址。留空使用当前目录。
+
+在仓库根目录运行 `node web/source/web/tools/share_check.cjs` 可测链接解析和回退。若已安装 Node Playwright 和 Chromium，构建后运行 `node web/source/web/tools/share_landing_probe.cjs` 复测封面入口。
 
 ## 复测
 

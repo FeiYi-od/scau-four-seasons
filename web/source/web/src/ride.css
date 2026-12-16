@@ -16,6 +16,10 @@
 #trip>div{display:flex;align-items:baseline;gap:6px}
 #rate{font:500 34px/1 -apple-system,BlinkMacSystemFont,sans-serif;letter-spacing:-.04em;color:#fffef3}
 #journey{display:grid;gap:5px;border-left:1px solid #fff4;padding-left:13px;min-width:50px}
+#trip #share{width:32px;height:32px;border-radius:50%;border:1px solid #ffffff3d;background:#ffffff12;flex:none;padding:0;color:#fffef3}
+#trip #share:hover,#trip #share:focus-visible{background:#ffffff2a}
+#trip #share svg{width:17px;height:17px}
+#trip #share[hidden]{display:none}
 #compass{font-size:11px;color:#b2ebff}
 #drivePads>div{display:flex;position:absolute;align-items:center;gap:10px;bottom:50px;right:var(--x)}
 #drivePads .byhand{display:none;left:var(--x);right:auto}
@@ -54,6 +58,7 @@
  .riding #season{top:45%}
  #ridePanel #trip{left:16px;bottom:calc(125px + env(safe-area-inset-bottom));padding:7px 10px;gap:9px;border-radius:15px;font-size:11px}
  #rate{font-size:25px}#journey{padding-left:9px;min-width:36px}
+ #trip #share{width:28px;height:28px}#trip #share svg{width:15px;height:15px}
  #drivePads>div{right:15px;bottom:calc(56px + env(safe-area-inset-bottom));gap:7px}
  #drivePads .byhand{left:15px}
  #drivePads button{width:45px;height:45px}

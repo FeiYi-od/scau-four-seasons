@@ -156,7 +156,17 @@ body.riding #drivePads .rideExtras button:active{background:#ffffff30}
 #trip #lamp[aria-pressed=true]{color:#162c26;background:#ffe3a2;border-color:#fff3ce}
 #trip #lamp[hidden]{display:none!important}
 #trip:has(#lamp:not([hidden])){gap:9px}
-@media(max-width:400px){
+/* Keep the ride label below the instruments as speed, mileage and elevation grow. */
+@media(max-width:480px){
+ body.riding #trail{grid-template-rows:102px auto;align-items:start}
+ body.riding #ridePanel #trip{gap:6px;padding:5px 7px}
+ #trip #share{width:34px;height:34px}
+}
+@media(max-width:355px){
+ body.riding #ridePanel #trip{gap:4px;padding-inline:5px}
+ #trip #ascent,#trip #journey{font-size:11px;padding-left:5px;min-width:0}
+}
+@media(max-width:455px){
  body.riding #ridePanel #trip:has(#lamp:not([hidden])){gap:5px}
  #trip:has(#lamp:not([hidden])) #journey{display:none}
 }

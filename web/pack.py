@@ -166,6 +166,8 @@ SOURCE_FILES = (
     'source/web/tools/probes744.json.gz',
     'source/web/tools/ride-lines.json.gz',
     'source/web/tools/rigid-results.json',
+    'source/web/tools/share_check.cjs',
+    'source/web/tools/share_landing_probe.cjs',
     'source/web/tools/site_icons.cjs',
     'source/web/tools/zijing_results.json',
     'source/web/tower.py',

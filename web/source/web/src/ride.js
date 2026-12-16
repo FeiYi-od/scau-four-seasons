@@ -19,7 +19,24 @@ const rideStops=[['扬子江路 · 教二西侧',7,rideStarts[0]],['启林北 ·
 // Append landmarks so the visit table keeps stable road indices.
 const firstLandmark=rideStops.length;
 for(const place of customize.landmarks)rideStops.push([place.name,place.station,place.position]);
+// A shared moment is an ephemeral start after the curated landmarks. Its state
+// is read from the current hash at mount time (the landing may have changed it
+// via hashchange or a postcard click), never cached at script load. It never
+// appears in the station list and carries no vehicle, visit or unlock state.
+const sharedStop=firstLandmark+customize.landmarks.length;
+function nearestLandmark(s){
+ let near=0,best=Infinity;
+ customize.landmarks.forEach((p,i)=>{const d=(p.position[0]-s.x)**2+(p.position[1]-s.y)**2;if(d<best){best=d;near=i}});
+ return near;
+}
+function shareData(){return wushanNet.share?wushanNet.share():null}
 function initialRide(){
+ const share=shareData();
+ if(share){
+   const near=nearestLandmark(share),stop=['分享的位置',customize.landmarks[near].station,[share.x,share.y,share.yaw]];
+   if(rideStops.length>sharedStop)rideStops[sharedStop]=stop;else rideStops.push(stop);
+   return sharedStop;
+ }
  const find=id=>customize.landmarks.findIndex(p=>p.id===id);
  const hash=find(wushanNet.startId());
  return firstLandmark+(hash<0?find(customize.start):hash);
@@ -103,8 +120,8 @@ function haltRide(){
  if(cycle){cycle.headPitch=0;cycle.look=0;cycle.speed=0;cycle.drag=0;cycle.steer=0;cycle.lean=0;cycle.block=false;cycle.spin=0;cycle.repaint=-100;setBikeView(cycle,1);rideHUD()}
 }
 function leaveRide(){
- if(!cycle)return;
- haltRide();cycle.lamp=false;park(cycle);cycle=null;document.body.classList.remove('onPedal');document.body.classList.remove('riding');$('ridePanel').hidden=true;
+ if(!cycle){syncShareButton();return}
+ haltRide();cycle.lamp=false;park(cycle);cycle=null;document.body.classList.remove('onPedal');document.body.classList.remove('riding');$('ridePanel').hidden=true;syncShareButton();
 }
 function bikespot(raw,unitOnFoot=false){
  let [x,y,yaw]=raw;const land=renderer.land;
@@ -117,9 +134,19 @@ function bikespot(raw,unitOnFoot=false){
  return null;
 }
 function mountRide(which,custom=null,unit=null){
- if(!renderer||!mode||incident)return;
+ if(!renderer||!mode||incident)return false;
  const [label,st,raw]=custom||rideStops[which],spot=bikespot(raw,!!unit||which>=firstLandmark);
- if(!spot){toast('这里暂时无法起步，请换一个骑行点');return}
+ if(!spot){
+   if(!custom&&which===sharedStop){
+     const share=shareData();
+     if(share){
+       const near=nearestLandmark(share),p=customize.landmarks[near];
+       toast('分享的位置暂时无法到达，已从'+p.name+'出发');
+       return mountRide(firstLandmark+near,[p.name,p.station,p.position]);
+     }
+   }
+   toast('这里暂时无法起步，请换一个骑行点');return false
+ }
  releaseMotion();leaveRide();stopAuto();cancel();panelSun(false);
  rig=3;visit=visits.find(v=>v[0]===which)||null;station=st;inStudy=false;
  const place=customize.landmarks[which-firstLandmark];
@@ -138,7 +165,7 @@ function mountRide(which,custom=null,unit=null){
    cycle.total=unit.total;cycle.trail=unit.trail;cycle.startZ=unit.startZ;cycle.spot=unit.spot;cycle.phase=unit.phase;cycle.frontPhase=unit.frontPhase??0;
  }
  setVehicle(model);
- showRig();caption();$('ridePanel').hidden=false;
+ showRig();caption();$('ridePanel').hidden=false;syncShareButton();
  document.body.classList.remove('clear');document.body.classList.add('riding');
  setBikeView(cycle,1);rideHUD();request();
  const spec=byUnit.get(key);
@@ -146,6 +173,8 @@ function mountRide(which,custom=null,unit=null){
    const bike=models.get(model);
    if(!bike.pedal)toast(bike.name+' · '+(spec.plate?'华农 '+spec.plate:'无牌')+' · '+(spec.fast?(coarse?'点限速切档':'L 切档'):'通勤版')+(coarse?'':' · T 车灯'),2300);
  }
+ if(which!==sharedStop&&location.hash.startsWith('#'+SHARE_PREFIX))syncRideHash(which);
+ return true;
 }
 function rideHere(){
  if(rig===3){openRides();return}
@@ -365,6 +394,45 @@ for(const b of $$('#drivePads button[data-key]')){
 }
 if(coarse||innerWidth<900)$('haltNote').textContent='前方受阻　向下拉摇杆倒车';
 $('ring').onclick=ring;$('restart').onclick=resetRide;
+function copyShareLink(url,done){
+ const fallback=()=>{
+   let area;
+   try{
+     area=document.createElement('textarea');area.value=url;area.setAttribute('readonly','');
+     area.style.cssText='position:fixed;left:-9999px;top:0;opacity:0';document.body.append(area);area.select();
+     if(document.execCommand('copy')){done();return}
+   }catch{}finally{area?.remove()}
+   window.prompt('复制分享链接',url);
+ };
+ try{
+   if(navigator.clipboard?.writeText){navigator.clipboard.writeText(url).then(done).catch(fallback);return}
+ }catch{}
+ fallback();
+}
+async function shareHere(){
+ if(!cycle||directManifest.offline)return;
+ const fragment=encodeShare({x:cycle.x,y:cycle.y,yaw:cycle.yaw,season,minutes:Math.round(minutes)});
+ if(!fragment){toast('当前位置暂时无法生成分享链接');return}
+ try{history.replaceState(history.state,'',location.pathname+'#'+fragment)}catch{}
+ const url=buildShareUrl(fragment,customize.shareBase,new URL('.',location.href).href);
+ const done=()=>toast('分享链接已复制 · 朋友会从你此刻的位置、季节和时间开始');
+ try{
+   if(navigator.share){await navigator.share({title:'五山来信 · 此刻的华农',url});return}
+ }catch(error){if(error?.name==='AbortError')return}
+ copyShareLink(url,done);
+}
+// Only mounted riders can share a moment; map / walk / fly hide the control too.
+function syncShareButton(){
+ const button=$('share');
+ if(!button)return;
+ const online=!directManifest.offline&&/^https?:$/.test(location.protocol);
+ button.hidden=!online||!cycle;
+}
+{
+ const shareButton=$('share');
+ if(shareButton)shareButton.onclick=shareHere;
+ syncShareButton();
+}
 function openRides(){
  stopAuto();releaseMotion();panelSun(false);$('info').hidden=true;$('catalog').hidden=true;$('rides').hidden=false;
  $('paneltitle').textContent='校园车站';dialog.showModal();dialog.scrollTop=0;
@@ -410,11 +478,20 @@ for(const vehicle of customize.bikes){
  bikes.append(b);
 }
 dialog.addEventListener('close',()=>{bikeRequest++;bikeStatus.textContent=''});
+// Keep the address bar honest when a curated start replaces a shared moment
+// (or when a shared link turned out to be unrideable and fell back).
+function syncRideHash(which){
+ try{
+   const curated=which>=firstLandmark&&which<sharedStop;
+   const id=curated?customize.landmarks[which-firstLandmark].id:'';
+   history.replaceState(history.state,'',location.pathname+(id?'#'+id:''));
+ }catch{}
+}
 function rideButton(i,number){
  const b=document.createElement('button'),s=document.createElement('span'),arrow=document.createElement('i');
  s.textContent=fmt(number);arrow.innerHTML=icon('next');
  b.append(s,document.createTextNode(rideStops[i][0]),arrow);b.dataset.ride=i;
- b.onclick=()=>{dialog.close();mountRide(i)};$('rides').append(b);
+ b.onclick=()=>{dialog.close();if(mountRide(i))syncRideHash(i)};$('rides').append(b);
 }
 rideSection('从地标出发');
 customize.landmarks.forEach((p,i)=>rideButton(firstLandmark+i,i+1));
