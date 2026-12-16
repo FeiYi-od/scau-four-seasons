@@ -2,7 +2,7 @@
 
 把同一个游戏做成两份。发给朋友用 `offline.html`，双击可玩。部署到静态站用 `static/`，浏览器按需取资源，改一张贴图只需换掉对应的数据文件和入口页。
 
-工具取自五山来信网页的 `build_online.py` 和 `src/direct.js` 的资源分发做法。[网页源码快照](https://raw.githubusercontent.com/KevinYoung-Kw/scau-four-seasons/743643abac0d4ed12db90d7d52b2eef6d23c542d/wushan-source.zip)中还有校园特有的路网、车辆和着色器。要复建整套校园请看[复建指南](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/main/docs/REBUILD.md)。
+工具取自五山来信网页的 `build_online.py` 和 `src/direct.js` 的资源分发做法。[网页源码快照](https://raw.githubusercontent.com/KevinYoung-Kw/scau-four-seasons/31097dae46c228ce3b1f16dbe25e404558c9f819/wushan-source.zip)中还有校园特有的路网、车辆和着色器。要复建整套校园请看[复建指南](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/main/docs/REBUILD.md)。
 
 ## 一分钟试玩
 
