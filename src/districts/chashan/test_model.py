@@ -82,9 +82,12 @@ class CheckFront(unittest.TestCase):
                 self.assertTrue(min(u) > 1.93 or max(u) < -1.93, group)
 
     def test_web_viewpoints(self):
-        campus = HERE.parents[2] / "web" / "assets" / "campus.gz"
-        if not campus.exists():
-            self.skipTest("No local web ground mask")
+        web = HERE.parents[2] / "web"
+        campus = web / "source" / "web" / "assets" / "campus.gz"
+        if not campus.exists() and not (web / "source").exists():
+            campus = web / "assets" / "campus.gz"
+        if not web.is_dir():
+            self.skipTest("Standalone district checkout without web data")
         with gzip.open(campus, "rb") as f:
             w, h, step, _, x0, y0 = struct.unpack("<6H", f.read(12))
             f.seek(12 + 2*math.ceil(w/step)*math.ceil(h/step))

@@ -4,6 +4,8 @@
 
 [按片区找楼和投稿](docs/progress/districts/README.md#各片区还缺什么) · [找建模脚本](docs/REBUILD.md#按模块共建) · [给编程助手的说明](AGENTS.md) · [五山作品展](#五山作品展)
 
+**用 AI 一起改？** 请先亲自看过最后的差异，写下别人怎样看到效果、测了什么、还有哪些不确定。只让 Agent 找改进点时，先保留为本地建议。维护者可用[共建审查 Skill 和 CI 指南](docs/MAINTAINERS.md)复核。
+
 ## 完善校园模型
 
 ### 补一条校园线索

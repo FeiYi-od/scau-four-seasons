@@ -1,0 +1,4 @@
+interface:
+  display_name: "五山共建审查"
+  short_description: "为维护者核对五山校园投稿，复测模型和网页并整理合并依据"
+  default_prompt: "用 $wushan-maintain 审查这次五山共建投稿，列出证据、待核项和合入建议，先不发布。"

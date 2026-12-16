@@ -1,25 +1,12 @@
 name: Web QA
 
 on:
-  pull_request:
-    paths:
-      - '.github/workflows/web-qa.yml'
-      - 'src/districts/**'
-      - 'tools/html-pack/**'
-      - 'tools/wushan-render/**'
-      - 'web/**'
-      - 'wushan.py'
-      - 'tools/ci/test_web_checkout.py'
-  push:
-    branches: [main]
-    paths:
-      - '.github/workflows/web-qa.yml'
-      - 'src/districts/**'
-      - 'tools/html-pack/**'
-      - 'tools/wushan-render/**'
-      - 'web/**'
-      - 'wushan.py'
-      - 'tools/ci/test_web_checkout.py'
+  workflow_call:
+    outputs:
+      static:
+        value: ${{ jobs.web-static.outputs.outcome }}
+      browser:
+        value: ${{ jobs.web-landing-smoke.outputs.outcome }}
   workflow_dispatch:
 
 # Read-only gate: no deploy, no push, no secrets. All actions are pinned to a
@@ -28,7 +15,7 @@ permissions:
   contents: read
 
 concurrency:
-  group: web-qa-${{ github.event_name }}-${{ github.ref }}
+  group: web-qa-${{ github.workflow }}-${{ github.event_name }}-${{ github.ref }}
   cancel-in-progress: true
 
 env:
@@ -40,6 +27,8 @@ jobs:
     name: web-static
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      outcome: ${{ steps.state.outputs.outcome }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -133,10 +122,17 @@ jobs:
             cmp "publish/$file" "$RUNNER_TEMP/web-build/web/publish/$file"
           done
 
+      - name: 记录作业状态
+        id: state
+        if: always()
+        run: echo "outcome=${{ job.status }}" >> "$GITHUB_OUTPUT"
+
   web-landing-smoke:
     name: web-landing-smoke
     runs-on: ubuntu-24.04
     timeout-minutes: 15
+    outputs:
+      outcome: ${{ steps.state.outputs.outcome }}
     steps:
       - name: Checkout
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -180,3 +176,8 @@ jobs:
           path: ${{ runner.temp }}/qa-artifacts
           if-no-files-found: ignore
           retention-days: 3
+
+      - name: 记录作业状态
+        id: state
+        if: always()
+        run: echo "outcome=${{ job.status }}" >> "$GITHUB_OUTPUT"
