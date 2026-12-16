@@ -59,7 +59,7 @@ for mode in ("portable","github","static","offline"):
         continue
     manifest=json.loads((src/'manifest.json').read_text(encoding="utf-8"))
     paths=[info["pack"] for info in manifest["files"].values()]
-    assert len(paths)==len(set(paths))==64
+    assert len(paths)==len(set(paths))==66
     paths.extend(manifest["icons"])
     for clip in [*manifest['films'].values(),*manifest['album'].values()]:
         n=clip['path']
@@ -128,8 +128,12 @@ SOURCE_FILES = (
     'screen_qa.py',
     'secret_qa.py',
     'solar-tests/check_daylight.py',
+    'source/LICENSE',
     'source/LICENSE-MIT',
     'source/web/OFL-Iansui.txt',
+    'source/web/arena-client.js',
+    'source/web/arena-indoor.gz',
+    'source/web/arena-shell.bin.gz',
     'source/web/build.py',
     'source/web/build_online.py',
     'source/web/customize.json',
@@ -140,6 +144,7 @@ SOURCE_FILES = (
     'source/web/fleet.gz',
     'source/web/grade.gz',
     'source/web/grip.gz',
+    'source/web/pack_arena.py',
     'source/web/pack_detail.py',
     'source/web/pack_districts.py',
     'source/web/pack_grade.py',
@@ -173,6 +178,7 @@ SOURCE_FILES = (
     'source/web/tools/share_landing_probe.cjs',
     'source/web/tools/site_icons.cjs',
     'source/web/tools/zijing_results.json',
+    'source/web/three-LICENSE.txt',
     'source/web/tower.py',
     'source/web/yellow.gz',
     'test_ui.sh',
@@ -192,6 +198,9 @@ with zipfile.ZipFile(exports/'构建与复测.zip','w',zipfile.ZIP_DEFLATED) as 
             add_source(zipout, item)
     for item in sorted((web/'src').iterdir(), key=lambda p: p.name):
         if not item.name.startswith('pov-') and item.suffix in {'.js','.css','.html','.json','.webp','.svg','.mp4','.png','.ico','.webmanifest'}:
+            add_source(zipout, item)
+    for item in sorted((web/'src'/'arena').iterdir(), key=lambda p: p.name):
+        if item.suffix in {'.js','.mjs','.css'}:
             add_source(zipout, item)
     add_source(zipout, lab/"复建.md")
 shutil.copyfile(exports/"构建与复测.zip", pub/"wushan-source.zip")

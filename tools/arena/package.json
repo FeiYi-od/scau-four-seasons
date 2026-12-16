@@ -1,0 +1,14 @@
+{
+  "name": "wushan-arena",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node bundle.mjs"
+  },
+  "dependencies": {
+    "three": "0.187.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.12"
+  }
+}

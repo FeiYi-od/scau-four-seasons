@@ -223,13 +223,15 @@ canv.oncontextmenu=e=>e.preventDefault();
 canv.ondblclick=()=>{document.body.classList.remove('clear');zoom(.61)};
 // A keyboard visitor can activate a Tab-selected tool with Space. A recent
 // pointer click or movement key must never steal the next brake / jump.
-let tabFocus=false;
+// gymOpen is raised by the gym entry while its own view and keys are on screen.
+let tabFocus=false,gymOpen=false;
 document.addEventListener('pointerdown',()=>{tabFocus=false},true);
 document.addEventListener('keydown',e=>{
  if(e.key==='Tab')tabFocus=true;
  else if(e.code!=='Space'&&!e.metaKey&&!e.altKey&&!e.ctrlKey)tabFocus=false;
 },true);
 document.onkeydown=e=>{
+ if(gymOpen)return;
  if(incident){
    if(e.metaKey||e.ctrlKey)return;
    e.preventDefault();
@@ -289,7 +291,7 @@ document.onkeydown=e=>{
  }
  if(k=='h'&&!e.repeat)document.body.classList.toggle('clear');if(k=='+'||k=='=')zoom(.8);if(k=='-')zoom(1.25)
 };
-document.onkeyup=e=>keys.delete(e.key.toLowerCase());
+document.onkeyup=e=>{if(!gymOpen)keys.delete(e.key.toLowerCase())};
 window.addEventListener('blur',()=>{releaseMotion();if(mode)request()});
 const sunButtons=[$('daylight'),$('rideSun')],sunFields=[$('sunTime'),$('settingsTime')];
 const sunStops=$$('#solar button[data-time]');
