@@ -10,7 +10,7 @@ import gzip
 from hashlib import sha256
 import importlib.util
 import json
-from math import dist, hypot, isclose
+from math import dist, hypot, isfinite, ulp
 from pathlib import Path
 import struct
 import sys
@@ -39,11 +39,14 @@ def same_header(a, b):
     # header floats (centre/scale/radius) tolerate last-bit rounding.
     if len(a)!=len(b): return False
     for row, col in zip(a,b):
-        if len(row)!=len(col): return False
-        for x,y in zip(row,col):
-            if isinstance(x,float) or isinstance(y,float):
-                if not isclose(float(x),float(y),rel_tol=1e-12,abs_tol=1e-12): return False
-            elif x!=y: return False
+        if len(row)!=12 or len(col)!=12: return False
+        for index,(x,y) in enumerate(zip(row,col)):
+            if index < 2:
+                if type(x) is not int or type(y) is not int or x != y: return False
+            elif (type(x) not in (int,float) or type(y) not in (int,float)
+                  or not isfinite(x) or not isfinite(y)
+                  or abs(x-y) > 4 * max(ulp(x),ulp(y))):
+                return False
     return True
 
 def compare_bundle(prior, stamp, old_gz, new_buf, report):

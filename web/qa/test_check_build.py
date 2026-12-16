@@ -18,8 +18,10 @@ import io
 import json
 import os
 import re
+import shutil
 import subprocess
 import sys
+import tempfile
 from pathlib import Path
 
 
@@ -106,7 +108,9 @@ class Harness:
             print('SKIP wrong hedgeMs (runtime hedge not in this branch)')
 
         # build -> edit one packed asset -> rebuild -> check: old pack must vanish,
-        # new manifest/check must pass (pack.py cleans dist/publish/delivery).
+        # new manifest/check must pass. Other exports must survive the rebuild.
+        other = self.root / 'source/web/dist/xiaolan.glb'
+        other.write_bytes(b'independent export')
         manifest = json.loads((self.root / 'source/web/dist/github/manifest.json').read_text(encoding='utf-8'))
         entry = next(v for v in manifest['files'].values()
                      if v['path'].startswith('web/assets/') and v['path'].endswith('.webp'))
@@ -119,6 +123,7 @@ class Harness:
             self.write(asset, original + b'\0')
             self.rebuild()
             rebuilt = True
+            assert other.read_bytes() == b'independent export', 'unrelated GLB was overwritten'
             assert not (self.root / 'source/web/dist/github' / old_pack).exists(), \
                 f'old pack {old_pack} survived rebuild'
             assert not (self.root / 'publish' / old_pack).exists(), f'old pack {old_pack} survived in publish'
@@ -146,7 +151,14 @@ def main():
     root = args.root.resolve()
     if not (root / 'pack.py').is_file():
         parser.error(f'{root} is not a built web package root')
-    return Harness(root).run()
+    # Mutate only a disposable copy, even when someone runs the suite directly
+    # from a checkout and interrupts it halfway through.
+    if any(p.is_symlink() for p in root.rglob('*')):
+        parser.error('run the destructive checks from a package without symlinks')
+    with tempfile.TemporaryDirectory() as temp:
+        copy = shutil.copytree(root, Path(temp) / 'web',
+                               ignore=shutil.ignore_patterns('.git', '.venv', 'node_modules', '__pycache__'))
+        return Harness(copy.resolve()).run()
 
 
 if __name__ == '__main__':

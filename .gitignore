@@ -22,6 +22,8 @@ __pycache__/
 /release-files/
 
 # Web build outputs and local QA reports (see web/README.md)
+/Wushan-web/
+/web/dist/
 /web/publish/
 /web/delivery/
 /web/source/web/dist/

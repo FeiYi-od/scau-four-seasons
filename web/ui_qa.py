@@ -50,7 +50,9 @@ with sync_playwright() as pl:
  p.on('console',log);p.on('pageerror',lambda e:(print('ERR',str(e)[:500]),errors.append(str(e))))
  p.on('request',request)
  if mode=='offline':p.context.set_offline(True)
- if mode=='error':p.route('**/data/*',lambda r:r.abort('failed'))
+ if mode=='error':
+  p.route('**/data/*',lambda r:r.abort('failed'))
+  p.route('https://**/*',lambda r:r.abort('failed'))
  if mode=='backup':p.route('https://raw.githubusercontent.com/**',lambda r:r.abort('failed'))
  def info(label):
   print(mode,label,round(time.monotonic()-t,2),'s',p.locator('#prepare').text_content(),p.locator('#rideCaption').text_content(),Counter(urlsplit(u).hostname for u in requests))
@@ -98,6 +100,7 @@ with sync_playwright() as pl:
  shot('welcome')
  if mode=='error':
   p.locator('#go').click();p.wait_for_selector('#retry:visible',timeout=30000);shot('error')
+  assert not errors and p.locator('#retry').is_enabled(),errors
   print('error state ok');b.close();server.shutdown();sys.exit(0)
  t=time.monotonic();start();shot('ride')
  def inspectUI():

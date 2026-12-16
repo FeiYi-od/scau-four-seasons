@@ -351,13 +351,13 @@ class Checker:
             }
 
         # Cross-mode agreement.
-        self.check(len(set(src_hashes.values())) == len(MODES) or all(src_hashes.values()),
+        self.check(set(src_hashes) == set(MODES) and all(src_hashes.values()),
                    'script hash missing for a mode')
-        for mode in ('portable', 'offline'):
+        for mode in ('static', 'portable', 'offline'):
             if mode in media_hashes and 'github' in media_hashes:
                 self.check(media_hashes[mode] == media_hashes['github'],
                            f'media content differs between {mode} and github')
-        for mode in ('portable', 'offline'):
+        for mode in ('static', 'portable', 'offline'):
             if mode in mode_summary and 'github' in mode_summary:
                 summary, github = mode_summary[mode], mode_summary['github']
                 for kind in ('films', 'album', 'starts', 'defaultStart', 'sections'):
@@ -365,9 +365,6 @@ class Checker:
                                f'{mode}: {kind} differs from github build')
                 self.check(summary['hashes'] == github['hashes'],
                            f'{mode}: pack hashes differ from github build')
-        if 'github' in mode_summary and 'static' in mode_summary:
-            self.check(mode_summary['github']['hashes'] == mode_summary['static']['hashes'],
-                       'github/static pack hashes differ')
 
         # publish/ is the github build.
         expected_publish = {'index.html', 'credits.txt', '.nojekyll', 'wushan-ride.zip',
@@ -472,6 +469,14 @@ class Checker:
         try:
             with zipfile.ZipFile(source_zip) as z:
                 names = z.namelist()
+                for name in names:
+                    path = self.root / name
+                    if (not name or '\\' in name or ':' in name or name.startswith('/')
+                            or any(part in {'', '.', '..'} for part in name.split('/'))
+                            or not path.resolve().is_relative_to(self.root) or not path.is_file()
+                            or self.zip_sha(z, name) != self.sha_file(path)):
+                        self.fail(f'wushan-source.zip: unexpected or stale source file: {name}')
+                        break
         except zipfile.BadZipFile as exc:
             self.fail(f'wushan-source.zip unreadable: {exc}')
             return

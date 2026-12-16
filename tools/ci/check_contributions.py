@@ -23,9 +23,10 @@ def check_path(path, mode):
     if (name in CREDENTIALS or name.endswith((".pem", ".key", ".p12", ".pfx"))
             or name.startswith(".env.") and not name.endswith((".example", ".sample", ".template"))):
         raise ValueError("疑似凭据文件，请移出提交。示例配置可用 .env.example 和占位符")
-    if (path.parts[:2] == ("web", "dist")
+    if (path.parts[:2] in {("web", "dist"), ("web", "publish"), ("web", "delivery")}
+            or path.parts[:4] == ("web", "source", "web", "dist")
             or path.parts[0] in {"release-files", "examples", ".wushan-parts", "dist"}
-            or re.fullmatch(r"Wushan(?:-(?:ground|kit|parts|game|R\d+))?", path.parts[0])
+            or re.fullmatch(r"Wushan(?:-(?:ground|kit|parts|game|web|R\d+))?", path.parts[0])
             or {".venv", "__pycache__", "node_modules"}.intersection(path.parts)
             or name.endswith((".pyc", ".pyo")) or name in {".ds_store", "wushan-ride.html"}):
         raise ValueError("本地构建物或缓存，请移出提交，保留源码和必要输入")

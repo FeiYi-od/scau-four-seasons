@@ -16,6 +16,7 @@ import gzip
 import importlib.util
 import io
 import json
+import math
 import struct
 import sys
 from pathlib import Path
@@ -80,13 +81,20 @@ def main():
     assert msg and 'header geometry changed' in msg, msg
     cases += 1
 
-    # Header float moved within tolerance (1e-13 relative to ~146 m) -> passes.
+    # Two ulps of platform-dependent rounding in a derived field are OK.
     head3 = copy.deepcopy(header)
-    head3[0][2] += 1e-13
+    head3[0][2] += 2 * math.ulp(head3[0][2])
     msg, out = run(pd, prior, prior, old_gz, build(head3, payload), report)
     assert msg is None, (msg, out)
     assert 'within rounding tolerance' in out, out
     cases += 1
+
+    for index, value in ((0, float(header[0][0])), (1, False), (2, str(header[0][2])),
+                         (5, header[0][5] + 1e-13), (11, float('nan'))):
+        malformed = copy.deepcopy(header)
+        malformed[0][index] = value
+        assert not pd.same_header(header, malformed), (index, value)
+        cases += 1
 
     # Metadata change (non-geometry header of districts.json) must fail.
     stamp2 = dict(prior)

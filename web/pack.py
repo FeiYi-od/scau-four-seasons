@@ -4,10 +4,27 @@ lab=Path(__file__).resolve().parent
 web=lab/"source/web"
 pub=lab/"publish"
 exports=lab/"delivery"
-# Rebuild generated outputs from scratch so a changed pack/film/icon never leaves
-# a stale hashed file behind in data/ or an old digest in delivery/.
-for stale in (web/"dist", pub, exports):
-    if stale.exists():shutil.rmtree(stale)
+# dist/ also holds independent exports (e.g. xiaolan.glb). Never clear whole
+# directories. Only retire files owned by the previous manifest, after success.
+for root in (web/"dist", pub, exports):
+    if root.resolve() != root or any(p.is_symlink() for p in root.rglob("*")):
+        raise ValueError(f"输出目录不能包含符号链接，请改用干净的输出目录 {root}")
+
+
+def data_paths(manifest):
+    paths = {info["pack"] for info in manifest["files"].values()}
+    for kind in ("films", "album"):
+        paths.update(clip["path"] for clip in manifest[kind].values())
+    return paths
+
+
+retired = []
+for variant in ("github", "static"):
+    directory = web/"dist"/variant
+    previous = directory/"manifest.json"
+    if previous.is_file():
+        paths = data_paths(json.loads(previous.read_text(encoding="utf-8")))
+        retired.append((directory, paths))
 exports.mkdir(exist_ok=True)
 credits="""五山来信 · 华南农业大学四季漫游
 
@@ -23,14 +40,14 @@ https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/web
 for mode in ("portable","github","static","offline"):
     subprocess.run([sys.executable,str(web/"build_online.py"),"--mode",mode],check=True)
     src=web/"dist"/mode
-    policy=(src/"policy.txt").read_text().strip()
-    page=(src/"index.html").read_text().replace("地形参考 Copernicus DEM、GEDTM30 和校道资料，非现场测绘。",'''地形参考 Copernicus DEM 和校道资料，结合 <a href="https://zenodo.org/records/15689805" rel="noreferrer" target="_blank">GEDTM30 v1.1</a>（Yufeng Ho、Tom Hengl，OpenGeoHub，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>）重采样并修正。高差是模型估计，非现场测绘。''')
+    policy=(src/"policy.txt").read_text(encoding="utf-8").strip()
+    page=(src/"index.html").read_text(encoding="utf-8").replace("地形参考 Copernicus DEM、GEDTM30 和校道资料，非现场测绘。",'''地形参考 Copernicus DEM 和校道资料，结合 <a href="https://zenodo.org/records/15689805" rel="noreferrer" target="_blank">GEDTM30 v1.1</a>（Yufeng Ho、Tom Hengl，OpenGeoHub，<a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noreferrer">CC BY 4.0</a>）重采样并修正。高差是模型估计，非现场测绘。''')
     if mode!='portable':
         meta=html.escape(policy.replace("frame-ancestors 'self'; ",""),quote=True)
         page=page.replace('<meta charset="utf-8">','<meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="'+meta+'">')
-    (src/'index.html').write_text(page)
+    (src/'index.html').write_bytes(page.encode("utf-8"))
     if mode=='offline':
-        (exports/'五山来信 · 双车离线版.html').write_text(page)
+        (exports/'五山来信 · 双车离线版.html').write_bytes(page.encode("utf-8"))
         with zipfile.ZipFile(pub/'wushan-ride.zip','w',zipfile.ZIP_DEFLATED,compresslevel=6) as z:
             for name,part in [('wushan-ride.html',page),('credits.txt',credits)]:
                 info=zipfile.ZipInfo(name,(2026,12,16,0,0,0))
@@ -38,9 +55,9 @@ for mode in ("portable","github","static","offline"):
                 z.writestr(info,part)
         continue
     if mode=='portable':
-        (exports/'五山来信 · 在线试玩.html').write_text(page)
+        (exports/'五山来信 · 在线试玩.html').write_bytes(page.encode("utf-8"))
         continue
-    manifest=json.loads((src/'manifest.json').read_text())
+    manifest=json.loads((src/'manifest.json').read_text(encoding="utf-8"))
     paths=[info["pack"] for info in manifest["files"].values()]
     assert len(paths)==len(set(paths))==64
     paths.extend(manifest["icons"])
@@ -55,7 +72,7 @@ for mode in ("portable","github","static","offline"):
         (pub/"data").mkdir(exist_ok=True)
         for n in ["index.html"]+paths:shutil.copyfile(src/n,pub/n)
         (pub/".nojekyll").write_bytes(b'')
-        (pub/"credits.txt").write_text(credits)
+        (pub/"credits.txt").write_bytes(credits.encode("utf-8"))
     else:
         common={"Content-Security-Policy":policy,"X-Content-Type-Options":"nosniff",
           "Referrer-Policy":"no-referrer","Permissions-Policy":"camera=(), microphone=(), geolocation=()"}
@@ -70,12 +87,118 @@ for mode in ("portable","github","static","offline"):
                     archive.writestr("edgeone.json",json.dumps({"headers":rules},indent=2))
                 else:
                     archive.writestr('_headers',''.join(s+'\n'+''.join("  "+k+": "+v+"\n" for k,v in h.items()) for s,h in headers.items()))
+
+
+def add_source(archive, path):
+    """固定源码包元数据，避免检出时间、时区和文件权限改变发布摘要。"""
+    info = zipfile.ZipInfo(path.relative_to(lab).as_posix(), (2026, 12, 16, 0, 0, 0))
+    info.create_system = 3
+    info.external_attr = 0o100644 << 16
+    archive.writestr(info, path.read_bytes(), compress_type=zipfile.ZIP_DEFLATED, compresslevel=6)
+
+
+# Only explicitly distributable tools and inputs go in the public source zip.
+# The client folder below is handled separately from generated web assets.
+SOURCE_FILES = (
+    'GitHub 入口规范.md',
+    'LICENSE-MIT',
+    'bike.cjs',
+    'collision_qa.py',
+    'cover_qa.py',
+    'fleet/generate.py',
+    'fleet/preview44.py',
+    'fleet/side45.py',
+    'gpu-tests/motion-regression.py',
+    'gpu-tests/regression.py',
+    'gpu-tests/回归脚本.md',
+    'grade.json',
+    'loadcheck.py',
+    'motion.py',
+    'motion_pack.py',
+    'pack.py',
+    'qa/browser.py',
+    'qa/check_build.py',
+    'qa/requirements-ci.txt',
+    'qa/test_check_build.py',
+    'qa/test_districts_check.py',
+    'routes_qa.py',
+    'screen_qa.py',
+    'secret_qa.py',
+    'solar-tests/check_daylight.py',
+    'source/LICENSE-MIT',
+    'source/web/OFL-Iansui.txt',
+    'source/web/build.py',
+    'source/web/build_online.py',
+    'source/web/customize.json',
+    'source/web/detail744.gz',
+    'source/web/districts.gz',
+    'source/web/districts.json',
+    'source/web/enhanced.py',
+    'source/web/fleet.gz',
+    'source/web/grade.gz',
+    'source/web/grip.gz',
+    'source/web/pack_detail.py',
+    'source/web/pack_districts.py',
+    'source/web/pack_grade.py',
+    'source/web/pack_lamps.py',
+    'source/web/pack_pavement.py',
+    'source/web/pack_relief.py',
+    'source/web/pack_roots.py',
+    'source/web/pack_steps.py',
+    'source/web/parked.py',
+    'source/web/pavement.gz',
+    'source/web/tools/bench.js',
+    'source/web/tools/bench.py',
+    'source/web/tools/check_aprons.cjs',
+    'source/web/tools/check_bridges.cjs',
+    'source/web/tools/check_contacts.cjs',
+    'source/web/tools/check_detail.cjs',
+    'source/web/tools/check_districts.cjs',
+    'source/web/tools/check_facade.cjs',
+    'source/web/tools/check_ground.cjs',
+    'source/web/tools/check_ride_surface.cjs',
+    'source/web/tools/check_rigid.cjs',
+    'source/web/tools/check_zijing.cjs',
+    'source/web/tools/compare.py',
+    'source/web/tools/export-bike.cjs',
+    'source/web/tools/grade.before.js',
+    'source/web/tools/ground-faces.bin.gz',
+    'source/web/tools/probes744.json.gz',
+    'source/web/tools/ride-lines.json.gz',
+    'source/web/tools/rigid-results.json',
+    'source/web/tools/site_icons.cjs',
+    'source/web/tools/zijing_results.json',
+    'source/web/tower.py',
+    'source/web/yellow.gz',
+    'test_ui.sh',
+    'testfleet.py',
+    'touch_qa.py',
+    'ui_qa.py',
+    'yellow_mesh.py',
+    '封面与素材.md',
+    '车型与速度.md',
+)
+
 with zipfile.ZipFile(exports/'构建与复测.zip','w',zipfile.ZIP_DEFLATED) as zipout:
-    for n in ['collision_qa.py','source/web/tools/check_ground.cjs','source/web/tools/ground-faces.bin.gz','source/web/tools/check_bridges.cjs','source/web/tools/check_contacts.cjs','source/web/tools/check_aprons.cjs','source/web/tools/check_facade.cjs','source/web/tools/check_districts.cjs','source/web/tools/bench.py','source/web/tools/bench.js','source/web/tools/compare.py','source/web/pack_districts.py','source/web/districts.json','source/web/districts.gz','source/web/tools/check_ride_surface.cjs','source/web/tools/ride-lines.json.gz','source/web/pack_pavement.py','source/web/pavement.gz','source/web/tools/site_icons.cjs','source/web/tools/export-bike.cjs','source/web/pack_detail.py','source/web/pack_roots.py','source/web/pack_steps.py','source/web/pack_relief.py','source/web/pack_lamps.py','source/web/detail744.gz','source/web/tools/check_detail.cjs','source/web/tools/probes744.json.gz','pack.py','qa/test_districts_check.py','qa/test_check_build.py','qa/browser.py','qa/check_build.py','screen_qa.py','solar-tests/check_daylight.py','source/web/tools/check_zijing.cjs','source/web/tools/zijing_results.json','source/web/tools/check_rigid.cjs','source/web/tools/grade.before.js','source/web/tools/rigid-results.json','cover_qa.py','routes_qa.py','loadcheck.py','source/web/OFL-Iansui.txt','ui_qa.py','touch_qa.py','test_ui.sh','bike.cjs','motion.py','motion_pack.py','yellow_mesh.py','fleet/generate.py','fleet/preview44.py','fleet/side45.py','gpu-tests/regression.py','gpu-tests/motion-regression.py','gpu-tests/回归脚本.md','车型与速度.md','封面与素材.md','GitHub 入口规范.md','testfleet.py','secret_qa.py','source/web/tower.py','source/web/parked.py','source/web/fleet.gz','grade.json','LICENSE-MIT','source/LICENSE-MIT','source/web/build_online.py','source/web/build.py','source/web/enhanced.py','source/web/customize.json','source/web/pack_grade.py','source/web/grade.gz','source/web/grip.gz','source/web/yellow.gz']:
-        zipout.write(lab/n,n)
-    for item in sorted((lab/'test47/qa').iterdir()):
-        if item.suffix in {'.md','.json','.py','.js'}:zipout.write(item,item.relative_to(lab))
-    for item in sorted((web/'src').iterdir()):
-        if not item.name.startswith('pov-') and item.suffix in {'.js','.css','.html','.json','.webp','.svg','.mp4','.png','.ico','.webmanifest'}:zipout.write(item,item.relative_to(lab))
-    zipout.writestr("复建.md",(lab/"复建.md").read_text(encoding="utf-8"))
+    for n in SOURCE_FILES:
+        add_source(zipout, lab/n)
+    for item in sorted((lab/'test47/qa').iterdir(), key=lambda p: p.name):
+        if item.suffix in {'.md','.json','.py','.js'}:
+            add_source(zipout, item)
+    for item in sorted((web/'src').iterdir(), key=lambda p: p.name):
+        if not item.name.startswith('pov-') and item.suffix in {'.js','.css','.html','.json','.webp','.svg','.mp4','.png','.ico','.webmanifest'}:
+            add_source(zipout, item)
+    add_source(zipout, lab/"复建.md")
 shutil.copyfile(exports/"构建与复测.zip", pub/"wushan-source.zip")
+
+for directory, old_paths in retired:
+    current = json.loads((directory/"manifest.json").read_text(encoding="utf-8"))
+    for rel in old_paths - data_paths(current):
+        name = Path(rel)
+        if (name.parent != Path("data") or name.suffix not in {".bin", ".webp", ".mp4"}
+                or len(name.stem) != 24):
+            continue
+        for output in ([directory, pub] if directory.name == "github" else [directory]):
+            target = output/name
+            if target.is_file() and hashlib.sha256(target.read_bytes()).hexdigest()[:24] == name.stem:
+                target.unlink()
