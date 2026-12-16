@@ -165,7 +165,10 @@ function drawWorld(lightOnly=false){
 }
 function request(isMoving=false){
  moving=isMoving;if(frame||!renderer||!mode)return;
- frame=requestAnimationFrame(()=>{frame=0;if(!mode||!renderer)return;drawWorld()})
+ frame=requestAnimationFrame(()=>{
+   frame=0;if(!mode||!renderer)return;
+   try{drawWorld()}catch(error){renderFailure(error)}
+ })
 }
 function cancel(){cancelAnimationFrame(flight);flight=0;clearTimeout(idle)}
 function manual(){fitOverview=false;if(playing)stopAuto();cancel();request(true);idle=setTimeout(()=>request(),185)}
@@ -184,19 +187,30 @@ function travel(end,jump=false){
  }
  flight=requestAnimationFrame(step)
 }
+function renderFailure(error){
+ console.error(error);
+ wushanNet.fail(error?.failure||{code:'render',error});
+ stopAuto();cancel();releaseMotion();leaveRide();
+ renderer=null;mode=false;
+ document.body.classList.remove('mapping');
+ $('pins').hidden=true;
+}
 async function toggle(to){
+ if(to&&$('landing').classList.contains('failed'))return;
  if(!to&&rendering){abandon=true;return}
  if(to==mode)return;
  stopAuto();resetRig();cancel();document.body.classList.remove('clear');
  if(to&&!renderer){
    if(rendering)return;
    abandon=false;
-   try{rendering=openWorld(canv);renderer=await rendering;$('toast').classList.remove('show');if(abandon)return}
-   catch(e){console.error(e);wushanNet.fail(e&&e.failure?e.failure:{stage:'render',code:'render',error:e});return}
+   try{rendering=openWorld(canv);const ready=await rendering;if(abandon)return;renderer=ready;$('toast').classList.remove('show')}
+   catch(e){renderFailure(e);return}
    finally{rendering=null}
  }
  mode=to;a11y($('photos'),!to);a11y($('map'),to);document.body.classList.toggle('mapping',to);$('pins').hidden=!to;
- if(to){caption();view=target(station);request();requestAnimationFrame(()=>requestAnimationFrame(()=>$('landing').hidden=true))}else{$('landing').hidden=false;$('prepare').textContent='浏览器释放了显存，请重新打开本页。'}
+ if(to){caption();view=target(station);request();requestAnimationFrame(()=>requestAnimationFrame(()=>{
+   if(mode&&renderer&&!$('landing').classList.contains('failed'))$('landing').hidden=true
+ }))}else{$('landing').hidden=false;$('prepare').textContent='浏览器释放了显存，请重新打开本页。'}
 }
 function stopAuto(){
  clearInterval(playing);playing=0;
@@ -260,15 +274,22 @@ window.onresize=()=>{
 };
 document.addEventListener('visibilitychange',()=>{if(document.hidden){releaseMotion();renderer?.rest()}else if(mode)request()});
 $('pins').hidden=true;
-setTimeout(async()=>{
- const fromMap=wushanNet.startMode()==='map',origin=initialRide();
+async function bootCampus(){
+ const fromMap=wushanNet.startMode()==='map',origin=initialRide(),shared=wushanNet.share?wushanNet.share():null;
+ if(shared){season=shared.season;minutes=shared.minutes}
  if(fromMap){
-   const start=customize.landmarks[origin-firstLandmark];
-   station=8;recent=start.station;season=start.season;minutes=start.minutes;
+   if(shared){
+     const start=customize.landmarks[nearestLandmark(shared)];
+     station=8;recent=start.station;
+   }else{
+     const start=customize.landmarks[origin-firstLandmark];
+     station=8;recent=start.station;season=start.season;minutes=start.minutes;
+   }
  }
  await toggle(true);
  if(!mode)return;
  seedFleet();
  if(fromMap)flowState(runningSun);
  else mountRide(origin);
-},25);
+}
+setTimeout(()=>bootCampus().catch(renderFailure),25);

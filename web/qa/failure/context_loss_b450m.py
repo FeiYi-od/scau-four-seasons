@@ -1,16 +1,11 @@
 #!/usr/bin/env python3
 # SPDX-License-Identifier: MIT
-"""WebGL context-loss recovery check on a built static site (headful Chromium).
+"""Check WebGL context-loss recovery in Chromium with the app CSP intact.
 
-Headless Chromium/SwiftShader on the B450M WSL box does not give a usable WebGL2
-context; run this on a display (WSLg DISPLAY=:0 or a real desktop) against
-``web/source/web/dist/static`` served over HTTP. Example:
+Serve web/source/web/dist/static over HTTP, then run:
+  python3 web/qa/failure/context_loss_b450m.py --url http://127.0.0.1:41900/
 
-  /home/b450m/scau-qa/.venv/bin/python context_loss_b450m.py \
-      --url http://127.0.0.1:41900/ \
-      --exe /root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome \
-      --out /home/b450m/scau-qa/failure-ux/out
-
+Add --headed if headless WebGL is unavailable. --exe selects a custom browser.
 The script boots the normal 3D ride, opens the About dialog, forces
 WEBGL_lose_context.loseContext(), checks the failure UI/focus/diagnostics, then
 clicks 「重新载入」 and re-enters 3D to prove the recovery path works end to end.
@@ -23,12 +18,16 @@ from pathlib import Path
 
 from playwright.sync_api import sync_playwright
 
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
+from browser import executable, normalize_args
+
 
 def main():
     ap = argparse.ArgumentParser(description=__doc__)
     ap.add_argument("--url", default="http://127.0.0.1:41900/")
-    ap.add_argument("--exe", default="/root/.cache/ms-playwright/chromium-1248/chrome-linux64/chrome")
-    ap.add_argument("--out", default="/home/b450m/scau-qa/failure-ux/out")
+    ap.add_argument("--exe")
+    ap.add_argument("--headed", action="store_true")
+    ap.add_argument("--out", default="web/dist/qa-context")
     ap.add_argument("--boot-timeout", type=int, default=180)
     ap.add_argument("--no-dialog", action="store_true", help="do not open About before losing the context")
     args = ap.parse_args()
@@ -36,8 +35,8 @@ def main():
     out.mkdir(parents=True, exist_ok=True)
     result = {"url": args.url, "steps": {}}
     with sync_playwright() as p:
-        browser = p.chromium.launch(executable_path=args.exe, headless=False,
-                                    args=["--no-sandbox", "--enable-webgl", "--ignore-gpu-blocklist", "--enable-unsafe-swiftshader"])
+        browser = p.chromium.launch(executable_path=args.exe or executable(p), headless=not args.headed,
+                                    args=normalize_args(["--enable-webgl", "--ignore-gpu-blocklist", "--use-angle=metal"]))
         ctx = browser.new_context(viewport={"width": 1440, "height": 900}, locale="zh-CN")
         page = ctx.new_page()
         errors = []
@@ -51,7 +50,7 @@ def main():
 
         t0 = time.time()
         page.locator("#go").click()
-        page.wait_for_function("() => document.querySelector('#landing').hidden || !document.querySelector('#retry').hidden",
+        page.wait_for_selector("#landing[hidden], #landing.failed", state="attached",
                                timeout=args.boot_timeout * 1000)
         result["steps"]["boot"] = {"landingHidden": page.evaluate("() => document.querySelector('#landing').hidden"),
                                    "retryHidden": page.evaluate("() => document.querySelector('#retry').hidden"),
@@ -116,7 +115,7 @@ def main():
             "length": len(diag),
             "lines": diag.splitlines()[:12],
             "hasContextFailure": "故障: context/context" in diag,
-            "hasRawEvent": "原始错误: webglcontextlost" in diag,
+            "hasContextEvent": "错误摘要: webglcontextlost" in diag,
             "hasBuild": "构建: 模式=static · 资源快照=" in diag,
         }
 
@@ -140,7 +139,7 @@ def main():
             })""")
             page.locator("#go").click()
             t2 = time.time()
-            page.wait_for_function("() => document.querySelector('#landing').hidden || !document.querySelector('#retry').hidden",
+            page.wait_for_selector("#landing[hidden], #landing.failed", state="attached",
                                    timeout=args.boot_timeout * 1000)
             result["steps"]["reenter"] = {
                 "landingHidden": page.evaluate("() => document.querySelector('#landing').hidden"),
@@ -156,7 +155,13 @@ def main():
         result["pageErrors"] = errors[:8]
         print(json.dumps(result, ensure_ascii=False, indent=1))
         browser.close()
-        return 0 if result.get("steps", {}).get("reenter", {}).get("landingHidden") else 1
+        steps = result["steps"]
+        failure = steps["failure"]
+        passed = (failure["failure"] == "context" and failure["retryVisible"]
+                  and not failure["dialogOpen"] and failure["focusInsideRetry"]
+                  and steps["diagnostics"]["hasContextFailure"] and not errors
+                  and steps.get("reenter", {}).get("landingHidden"))
+        return 0 if passed else 1
 
 
 if __name__ == "__main__":

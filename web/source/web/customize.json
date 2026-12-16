@@ -1,5 +1,6 @@
 {
   "start": "hall",
+  "shareBase": "https://wushan.kw-aigc.cn/",
   "bikes": [
     {
       "name": "小蓝",

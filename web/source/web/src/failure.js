@@ -89,7 +89,7 @@
   // Channel attempts are shared by read() and the github-mode hedged() race.
   // `reason` keeps the raw message so integrity failures can be told apart from
   // network ones without storing channel names twice.
-  const INTEGRITY_REASON = /SHA-256 mismatch|size mismatch|checksum/i;
+  const INTEGRITY_REASON = /SHA-256 mismatch|size mismatch|checksum|inline data failed size\/SHA-256 check/i;
   function attemptsList(input) {
     if (!Array.isArray(input)) return [];
     return input.map(a => ({channel: oneLine(a && a.channel, 40), reason: oneLine(a && a.reason, 240)}))
@@ -126,7 +126,7 @@
     const rule = RULES[known];
     const attempts = attemptsList(raw.attempts);
     return {
-      stage: known === 'unknown' ? (STAGES[raw.stage] ? raw.stage : rule.stage) : rule.stage,
+      stage: known === 'unknown' && Object.prototype.hasOwnProperty.call(STAGES, raw.stage) ? raw.stage : rule.stage,
       code: known,
       title: rule.title,
       short: rule.short,
@@ -152,9 +152,24 @@
     return parts.length ? parts.join(' · ') : '未知';
   }
 
-  // Build the text the user copies. Only the fields documented here are read;
-  // cookies, localStorage/settings values, referrer and location are never
-  // accepted as inputs, so they cannot leak into the report.
+  // A file URL may include a real name. Online paths, query strings, fragments
+  // and native exception messages can contain credentials. Copy only labels.
+  function pageType(protocol) {
+    return protocol === 'file:' ? '本地文件' : protocol === 'https:' ? 'HTTPS' :
+      protocol === 'http:' ? 'HTTP' : '未知';
+  }
+  function browserFamily(ua) {
+    const match = /\b(Edg|Firefox|FxiOS|CriOS|Chrome|Version)\/(\d{1,3})\b/.exec(
+      String(ua || '').replace(/.*(?=\bEdg\/)/, ''));
+    if (!match) return '未知';
+    const names = {Edg:'Edge', FxiOS:'Firefox', CriOS:'Chrome', Version:'Safari'};
+    return (names[match[1]] || match[1]) + '/' + match[2];
+  }
+  function safeReason(reason) {
+    if (!reason) return '无';
+    if (/^(?:HTTP [1-5]\d\d|timeout|SHA-256 mismatch|size mismatch \(\d+\/\d+ bytes\)|inline data failed size\/SHA-256 check|TypeError: Failed to fetch|webglcontextlost(?:（三维场景中）|（启动过程中）)?|缺少浏览器能力: (?:webgl2|subtle|decompression)(?:, (?:webgl2|subtle|decompression))*)$/.test(reason)) return reason;
+    return /^(?:TypeError|SyntaxError|RangeError|AbortError|SecurityError|NetworkError)\b/.exec(reason)?.[0] || '其他错误';
+  }
   function diagnostics(input) {
     const data = input || {};
     const failure = describe(data.failure);
@@ -163,25 +178,26 @@
     const features = data.features && typeof data.features === 'object' ? data.features : {};
     const viewport = data.viewport && typeof data.viewport === 'object' ? data.viewport : {};
     const now = data.now != null ? new Date(data.now) : new Date();
-    const stamp = isNaN(now.getTime()) ? String(data.now) : now.toISOString();
+    const stamp = isNaN(now.getTime()) ? '未知' : now.toISOString();
     const lines = [];
-    lines.push('五山来信 · 故障诊断（仅在本机生成，不会自动发送；不含 Cookie、本地设置值、来源页或设备定位信息；页面地址中的 #here_… 是虚拟校园坐标，非 GPS/设备定位）');
+    lines.push('五山来信 · 故障诊断（仅在本机生成，不会自动发送；不含 Cookie、本地设置值、来源页或设备定位信息、页面链接或分享坐标）');
     lines.push('时间: ' + stamp);
     const buildParts = [];
     if (build.mode) buildParts.push('模式=' + oneLine(build.mode, 24));
     if (build.dataCommit) buildParts.push('资源快照=' + oneLine(build.dataCommit, 48));
     if (manifest.offline) buildParts.push('离线版=是');
     lines.push('构建: ' + (buildParts.length ? buildParts.join(' · ') : '未知'));
-    lines.push('页面: ' + oneLine(data.url, 400));
+    lines.push('页面: ' + pageType(data.protocol));
     lines.push('故障: ' + failure.stage + '/' + failure.code + ' — ' + failure.title);
-    const rawParts = [];
-    if (failure.asset) rawParts.push(failure.asset + (failure.path ? '（' + failure.path + '）' : ''));
-    lines.push('资源: ' + (rawParts.length ? rawParts.join('；') : '无'));
+    // Asset IDs come from the embedded manifest. Never echo an arbitrary path.
+    const knownAsset = /^[a-z0-9_.-]+$/i.test(failure.asset) &&
+      Object.prototype.hasOwnProperty.call(manifest.files || {}, failure.asset);
+    lines.push('资源: ' + (knownAsset ? failure.asset : '无'));
     if (failure.attempts.length) {
-      lines.push('尝试: ' + failure.attempts.map(a => (a.channel || '?') + '=' + (a.reason || '?')).join('；'));
+      lines.push('尝试: ' + failure.attempts.map(a => (['raw','jsdelivr','same-origin','inline'].includes(a.channel) ? a.channel : '?') + '=' + safeReason(a.reason)).join('；'));
     }
-    lines.push('原始错误: ' + (failure.detail || '无'));
-    lines.push('浏览器: ' + (oneLine(data.userAgent, 360) || '未知'));
+    lines.push('错误摘要: ' + safeReason(failure.detail));
+    lines.push('浏览器: ' + browserFamily(data.userAgent));
     const viewBits = [];
     if (viewport.width != null && viewport.height != null) viewBits.push(viewport.width + '×' + viewport.height);
     if (viewport.dpr != null) viewBits.push('像素比=' + viewport.dpr);

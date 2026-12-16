@@ -6,10 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        遇到问题先别急着关页面：出错页面的操作区有「复制诊断信息」和「反馈问题」。
-        复制只在你的设备上生成文本，**不会自动上传**；粘贴前请看一眼，删掉不想公开的内容。
-        页面地址会保留地址栏里的 `#` 片段；分享链接里的 `#here_…` 只是校园虚拟坐标，不是 GPS/设备定位。
-        如果页面完全打不开，直接填写下面的表单即可，诊断信息可以留空。
+        如果出错页面有「复制诊断信息」，点一下就可以把摘要粘贴到下方。**复制不会自动上传**，请先检查内容。
+        诊断摘要不含页面链接或分享坐标。需要复现时可单独写下校园地名和操作步骤。
+        页面完全打不开时，诊断信息可以留空。
         网络不稳或想离线使用，可以先试[离线版](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip)（约 39 MB）。
   - type: textarea
     id: what
@@ -73,7 +72,7 @@ body:
     id: url
     attributes:
       label: 页面链接（选填）
-      description: 如果地址栏里有 # 后面的内容，请一起保留（分享链接中的 #here_… 为校园虚拟坐标）；诊断信息通常已包含。
+      description: 只填公开页面地址。请先移除查询参数、私人分享码和本地文件路径。需要定位时可以另写地点名称。
       placeholder: https://wushan.kw-aigc.cn/#gate
   - type: checkboxes
     id: tried

@@ -32,7 +32,7 @@ python3 -m http.server 8000 --bind 127.0.0.1 -d web/source/web/dist/static
 
 ## 遇到问题
 
-线上页面打不开、加载失败或画面异常时，先看[遇到问题](../CONTRIBUTING.md#遇到问题)：出错页面的操作区可以「复制诊断信息」，再通过[网页问题反馈表单](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=bug.yml)提交。诊断信息只在本机生成、不会自动上传，不含 Cookie、本地设置值或设备定位；页面地址里的 `#here_…` 只是校园虚拟坐标。改网页时遇到加载或渲染报错，也可以把复制的诊断信息贴进 PR 或 Issue 便于定位。
+打不开或画面异常时，可以先[排查常见问题](../CONTRIBUTING.md#遇到问题)，或直接[反馈网页问题](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=bug.yml)。写下设备、浏览器、从哪里出发、做了什么。若页面能「复制诊断信息」，检查后再贴到表单。复制只在本机进行，链接和分享坐标由你决定是否另附。
 
 ## 如何让下一位同学接着改
 

@@ -8,9 +8,10 @@ const F = require(path.join(__dirname, '../../source/web/src/failure.js'));
 
 const BUILD = {mode: 'github', dataCommit: '2d285f9d8d55dd13026788c2fb4eb59dc8478a0b'};
 const ENV = {
-  manifest: {build: BUILD, offline: false},
+  manifest: {build: BUILD, offline: false, files:{land:{},grade:{}}},
+  protocol: 'https:',
   url: 'https://wushan.kw-aigc.cn/#gate',
-  userAgent: 'TestUA/1.0',
+  userAgent: 'Mozilla/5.0 Chrome/134.0.0.0 Safari/537.36',
   viewport: {width: 390, height: 844, dpr: 3},
   online: true,
   connection: {effectiveType: '4g', saveData: false},
@@ -98,14 +99,14 @@ test('diagnostics contains the useful, privacy-safe fields', () => {
   const lines = {
     build: '构建: 模式=github · 资源快照=2d285f9d8d55dd13026788c2fb4eb59dc8478a0b',
     failure: '故障: load/network — 校园资源没有加载完整，请检查网络后重试。',
-    asset: '资源: land（web/assets/campus.gz）',
+    asset: '资源: land',
     attempts: '尝试: raw=TypeError: Failed to fetch；jsdelivr=TypeError: Failed to fetch；same-origin=TypeError: Failed to fetch',
-    raw: '原始错误: TypeError: Failed to fetch',
-    ua: '浏览器: TestUA/1.0',
+    raw: '错误摘要: TypeError: Failed to fetch',
+    ua: '浏览器: Chrome/134',
     viewport: '视口: 390×844 · 像素比=3 · 减弱动效=否 · 触屏=是',
     network: '网络: 在线=是 · 连接=4g · 省流量=否',
     caps: '能力: WebGL2=是 · DecompressionStream=是 · SubtleCrypto=是 · 安全上下文=是',
-    url: '页面: https://wushan.kw-aigc.cn/#gate',
+    url: '页面: HTTPS',
     time: '时间: 2026-12-16T13:50:00.000Z'
   };
   for (const [name, line] of Object.entries(lines)) assert.ok(text.split('\n').includes(line), name + ' line missing:\n' + text);
@@ -130,14 +131,11 @@ test('diagnostics never includes storage, cookies, referrer or location even if 
   assert.ok(!/Cookie=|localStorage|referrer=/i.test(text));
 });
 
-test('share hash stays reproducible while wording says it is virtual campus, not GPS', () => {
+test('diagnostics omit the URL and the virtual ride location', () => {
   const url = 'https://wushan.kw-aigc.cn/#here_-4213_2982_74_2_930';
   const text = F.diagnostics({...ENV, url, failure: NET});
-  assert.ok(text.split('\n').includes('页面: ' + url), 'share hash kept verbatim in 页面');
-  const header = text.split('\n')[0];
-  assert.match(header, /不含 Cookie、本地设置值、来源页或设备定位信息/);
-  assert.match(header, /#here_… 是虚拟校园坐标，非 GPS\/设备定位/);
-  assert.ok(!/lat[=:]|lng[=:]|latitude|longitude/i.test(text.replace(/#here_[^\s]+/g, '')));
+  assert.ok(text.includes('页面: HTTPS'));
+  assert.ok(!text.includes(url) && !text.includes('#here_') && !text.includes('4213'));
 });
 
 test('loadFailure/loadError give read() and hedged() the same structured schema', () => {
@@ -161,24 +159,28 @@ test('loadFailure/loadError give read() and hedged() the same structured schema'
   const sha = F.loadFailure('land', 'web/assets/campus.gz', [{channel: 'raw', reason: 'SHA-256 mismatch'}]);
   assert.equal(sha.code, 'integrity');
   assert.equal(sha.detail, 'SHA-256 mismatch');
+  const inline = F.loadFailure('land', '', [{channel: 'inline', reason: 'inline data failed size/SHA-256 check'}]);
+  assert.equal(inline.code, 'integrity');
+  assert.ok(F.diagnostics({...ENV, failure: inline}).includes('inline=inline data failed size/SHA-256 check'));
   const bare = F.loadFailure('land', 'web/assets/campus.gz', []);
   assert.equal(bare.code, 'network');
   assert.equal(bare.detail, 'asset load failed');
   const d = F.diagnostics({...ENV, failure: corrupt.failure});
   assert.ok(d.includes('故障: load/integrity'));
-  assert.ok(d.includes('资源: land（web/assets/campus.gz）'));
+  assert.ok(d.includes('资源: land') && !d.includes('campus.gz'));
   assert.ok(d.includes('尝试: raw=TypeError: Failed to fetch；same-origin=size mismatch (5/573215 bytes)'));
 });
 
-test('diagnostics reflects capability failures and offline builds', () => {  const gl = F.diagnostics({
+test('diagnostics reflects capability failures and offline builds', () => {
+  const gl = F.diagnostics({
     ...ENV, failure: {stage: 'feature', code: 'webgl2', detail: '缺少浏览器能力: webgl2'},
     features: {webgl2: false, decompression: true, subtle: true, secureContext: true, reducedMotion: true, coarse: false}
   });
   assert.ok(gl.includes('故障: feature/webgl2'));
   assert.ok(gl.includes('WebGL2=否'));
-  assert.ok(gl.includes('原始错误: 缺少浏览器能力: webgl2'));
+  assert.ok(gl.includes('错误摘要: 缺少浏览器能力: webgl2'));
   assert.ok(gl.includes('减弱动效=是'));
-  const off = F.diagnostics({...ENV, manifest: {build: BUILD, offline: true}, failure: {code: 'decode', asset: 'grade'}});
+  const off = F.diagnostics({...ENV, manifest: {build: BUILD, offline: true, files:{grade:{}}}, failure: {code: 'decode', asset: 'grade'}});
   assert.ok(off.includes('离线版=是'));
   assert.ok(off.includes('资源: grade'));
 });
@@ -190,5 +192,19 @@ test('missing/unknown environment fields degrade to 未知 without throwing', ()
   assert.ok(text.includes('视口: 未知'));
   assert.ok(text.includes('故障: context/context'));
   // A bad timestamp must not crash the builder.
-  assert.match(F.diagnostics({...ENV, failure: NET, now: 'not-a-date'}), /时间: not-a-date/);
+  assert.match(F.diagnostics({...ENV, failure: NET, now: 'not-a-date'}), /时间: 未知/);
+});
+
+test('reports exclude personal paths and free-form errors, including nested attempts', () => {
+  const secret = 'PRIVATE_SENTINEL';
+  for (const url of ['file:///Users/' + secret + '/ride.html', 'https://example.org/?token=' + secret + '#private']) {
+    const text = F.diagnostics({
+      ...ENV, url, protocol: new URL(url).protocol,
+      userAgent: 'Chrome/140.0.0 ' + secret,
+      failure: {...NET, path: url, detail: 'TypeError: ' + url,
+        attempts: [{channel:'raw', reason: url}, {channel: secret, reason: 'HTTP 403'}]}
+    });
+    assert.doesNotMatch(text, /PRIVATE_SENTINEL|example\.org|\/Users/);
+    assert.match(text, /HTTP 403/);
+  }
 });

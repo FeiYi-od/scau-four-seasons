@@ -17,13 +17,13 @@ const wushanNet = (() => {
       return WushanFailure.diagnostics({
         failure: record,
         manifest: directManifest,
-        url: location.href,
+        protocol: location.protocol,
         userAgent: navigator.userAgent,
         viewport: {width: innerWidth, height: innerHeight, dpr: devicePixelRatio || 1},
         online: navigator.onLine,
         connection: navigator.connection || null,
         features: {
-          webgl2: !!window.WebGL2RenderingContext,
+          webgl2: record?.code !== 'webgl2' && !!window.WebGL2RenderingContext,
           decompression: !!window.DecompressionStream,
           subtle: !!(window.crypto && window.crypto.subtle),
           secureContext: !!window.isSecureContext,
@@ -57,6 +57,8 @@ const wushanNet = (() => {
       try { dialog.close(); } catch {}
     }
     landing.hidden = false;
+    byId('loadingStatus').append(landing.querySelector('.slip'));
+    for (const media of document.querySelectorAll('audio, video')) media.pause();
     landing.dataset.failure = failure.code;
     landing.dataset.failureStage = failure.stage;
     status.textContent = failure.title;
@@ -109,9 +111,9 @@ const wushanNet = (() => {
       document.body.append(area);
       area.select();
       area.setSelectionRange(0, text.length);
-      const ok = document.execCommand('copy');
-      area.remove();
-      if (ok) return 'execCommand';
+      try {
+        if (document.execCommand('copy')) return 'execCommand';
+      } finally { area.remove(); }
     } catch {}
     try {
       window.prompt('请手动复制下面的诊断信息：', text);
@@ -149,7 +151,7 @@ const wushanNet = (() => {
     if (info.inline) {
       const data=Uint8Array.from(atob(info.inline),ch=>ch.charCodeAt(0)).buffer;
       if(!await verified(data,info)) {
-        throw WushanFailure.loadError(id, info.path, [{channel:'inline', reason:'inline size/SHA-256 check failed'}], 'inline data failed verification');
+        throw WushanFailure.loadError(id, info.path, [{channel:'inline', reason:'inline data failed size/SHA-256 check'}], 'inline data failed size/SHA-256 check');
       }
       return data;
     }
@@ -249,10 +251,11 @@ const wushanNet = (() => {
       const grade=readGrade(grid);
       grade.detail=readDetails744(local,grade);
       grade.pavement=readPavement(profileGrid);
+      step = 'render';
       runCampus(grade);
     }catch(error){
       console.error(error);
-      fail(error && error.failure ? error.failure : {stage:'decode', code:'decode', asset:step, path:files[step]&&files[step].path, detail:WushanFailure.errorText(error)});
+      fail(error && error.failure ? error.failure : {stage:'decode', code:step==='render'?'render':'decode', asset:step, path:files[step]&&files[step].path, detail:WushanFailure.errorText(error)});
     }
   }
   function take(id) {
@@ -300,7 +303,7 @@ const wushanNet = (() => {
   }
   const byId=id=>document.getElementById(id);
   const letter=byId('landing');
-  let startId=location.hash.slice(1),startMode='ride';
+  let startId=location.hash.slice(1),startMode='ride',share=decodeShare(location.hash);
   function init(){
     const journal=byId('journal'),photo=byId('fullPhoto'),print=byId('printFrame');
     const choices=Array.from(byId('postcards').querySelectorAll('button'));
@@ -356,7 +359,7 @@ const wushanNet = (() => {
     film.onpause=film.onended=()=>playback(false);
     film.onerror=()=>{film.classList.remove('onAir');playback(false)};
     function play(){
-      if(starting||document.hidden||journal.open||photo.open||paused)return;
+      if(failure||starting||document.hidden||journal.open||photo.open||paused)return;
       const name=choices[choice].dataset.film;
       const version=requested;
       if(film.dataset.name!==name){
@@ -429,33 +432,52 @@ const wushanNet = (() => {
       };
     }
 
-    function select(i,origin){
+    function replaceHash(id){
+      try{history.replaceState(history.state,'',location.pathname+location.search+'#'+id)}catch{}
+    }
+    function select(i,origin,shared=false){
       const {place,story}=choices[i].dataset;
-      if(choice===i&&!origin&&startId===place)return;
-      stopFilm();choice=i;startId=origin||place;
+      const same=!shared&&choice===i&&!origin&&!share&&startId===place;
+      if(same){if(location.hash.slice(1)!==startId)replaceHash(startId);return}
+      stopFilm();choice=i;
+      if(shared){share=decodeShare(location.hash);if(!share)return;startId=location.hash.slice(1)}
+      else{share=null;startId=origin||place}
       choices.forEach((btn,j)=>{
         btn.setAttribute('aria-pressed',String(i===j));
         shots[j].classList.toggle('printed',i===j);
         shots[j].setAttribute('aria-hidden',String(i!==j));
       });
-      const title=(startId===place)?choices[i].dataset.name:names.get(startId)[0];
+      const title=shared?'分享的位置':(startId===place?choices[i].dataset.name:names.get(startId)[0]);
       byId('startPlace').textContent='从'+title+'出发';
       byId('shotName').textContent=story;
       go.setAttribute('aria-label','骑行漫游，从'+title+'出发');
-      goMap.setAttribute('aria-label','全景地图，鸟瞰'+choices[i].textContent+'季校园');
+      if(!origin&&!shared)replaceHash(startId);
       if(!paused)autoplayTimer=setTimeout(play,origin?380:120);
     }
+    const initialShare=decodeShare(location.hash);
     const active=names.has(startId)?startId:directManifest.defaultStart;
-    select(names.get(active)[1],active);
+    if(initialShare){share=initialShare;select(initialShare.season,null,true)}
+    else select(names.get(active)[1],active);
     window.addEventListener('hashchange',()=>{
+      if(failure)return;
       const id=location.hash.slice(1);
-      if(id==='album'&&!starting&&!journal.open){
-        if(!photo.open)byId('viewAlbum').click();
+      const nextShare=decodeShare(location.hash);
+      if(nextShare){
+        if(starting){ location.reload();return }
+        share=nextShare;select(nextShare.season,null,true);
         return;
       }
-      if(!names.has(id))return;
+      if(!names.has(id)){
+        // Match a fresh load when a fragment is cleared, malformed or opens the album.
+        if(!starting){
+          const fallback=directManifest.defaultStart;
+          select(names.get(fallback)[1],fallback);
+          if(id==='album'&&!journal.open&&!photo.open)byId('viewAlbum').click();
+        }
+        return;
+      }
       if(starting){ location.reload();return }
-      select(names.get(id)[1],id);
+      share=null;select(names.get(id)[1],id);
     });
     if(location.hash==='#album')byId('viewAlbum').click();
     choices.forEach((btn,i)=>{
@@ -478,7 +500,7 @@ const wushanNet = (() => {
     document.addEventListener('keydown',quickStart);
     status.textContent=directManifest.offline?'离线版 · 资源已内置':'在线首载约 '+(size/1e6).toFixed(1)+' MB';
     function enter(wanted){
-      if(starting)return;
+      if(starting||failure)return;
       starting=true;startMode=wanted;
       document.removeEventListener('keydown',quickStart);
       stopFilm();options(false);
@@ -486,7 +508,7 @@ const wushanNet = (() => {
       letter.classList.add('loading');
 
       byId('loadingStatus').append(letter.querySelector('.slip'));
-      byId('where').textContent=wanted==='map'?'正在展开全景地图':'正在前往'+names.get(startId)[0];
+      byId('where').textContent=wanted==='map'?'正在展开全景地图':'正在前往'+(share?'分享的位置':names.get(startId)[0]);
       const touch=matchMedia('(pointer:coarse)').matches;
       byId('firstRide').textContent=wanted==='map'
         ?(touch?'双指缩放，点地标进入校园。':'滚轮缩放，点地标进入校园。')
@@ -510,5 +532,5 @@ const wushanNet = (() => {
     go.onclick=()=>enter('ride');
     goMap.onclick=()=>enter('map');
   }
-  return {init,startId:()=>startId,startMode:()=>startMode,fail,take,image,thumbnails,music,read,has:id=>payload.has(id)};
+  return {init,startId:()=>startId,startMode:()=>startMode,share:()=>decodeShare(location.hash),fail,take,image,thumbnails,music,read,has:id=>payload.has(id)};
 })();

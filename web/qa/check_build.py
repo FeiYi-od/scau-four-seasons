@@ -55,6 +55,10 @@ ZIP_REQUIRED = (
     'qa/test_check_build.py', 'LICENSE-MIT', 'source/LICENSE-MIT',
     'source/web/build_online.py',
     'source/web/src/gl.js', 'source/web/tools/check_ground.cjs',
+    'source/web/src/share.js', 'source/web/tools/share_check.cjs',
+    'source/web/tools/share_landing_probe.cjs', 'source/web/src/failure.js',
+    'qa/failure/context_loss_b450m.py', 'qa/failure/helpers.test.cjs',
+    'qa/failure/failure_ui.cjs',
 )
 DELIVERY_FILES = {
     'EdgeOne-Pages.zip', 'Cloudflare-Pages.zip', '构建与复测.zip',
@@ -491,7 +495,8 @@ class Checker:
             self.checks += 1
         required = list(ZIP_REQUIRED)
         qa_files = [p.name for p in self.root.glob('*_qa.py')] + \
-                   [f'qa/{p.name}' for p in (self.root / 'qa').glob('*.py')] + \
+                   [p.relative_to(self.root).as_posix() for p in (self.root / 'qa').rglob('*')
+                    if p.suffix in {'.py', '.cjs'}] + \
                    ['loadcheck.py', 'touch_qa.py', 'testfleet.py', 'test_ui.sh', 'bike.cjs']
         missing = [entry for entry in [*required, *sorted(set(qa_files))] if entry not in names]
         self.check(not missing, f'wushan-source.zip missing QA/source entries: {missing}')

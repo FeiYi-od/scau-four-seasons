@@ -1,7 +1,7 @@
 // Playwright checks for the failure recovery, diagnostics and feedback UI.
 // Serves the built github edition locally with its real CSP enforced.
 // Run: node web/qa/failure/failure_ui.cjs
-// Env: FAILURE_OUT (screenshots, default research/audit/failure-ux), AXE_PATH.
+// Env: FAILURE_OUT (screenshots, default web/dist/qa-failure), AXE_PATH.
 'use strict';
 const http = require('node:http');
 const fs = require('node:fs');
@@ -10,8 +10,8 @@ const { chromium } = require('playwright');
 
 const ROOT = path.resolve(__dirname, '../..');
 const DIST = path.join(ROOT, 'source/web/dist/github');
-const OUT = process.env.FAILURE_OUT || path.resolve(__dirname, '../../../../../research/audit/failure-ux');
-const AXE = process.env.AXE_PATH || '/home/oncall/scau/research/node_modules/axe-core/axe.min.js';
+const OUT = process.env.FAILURE_OUT || path.join(ROOT, 'dist/qa-failure');
+const AXE = process.env.AXE_PATH || require.resolve('axe-core/axe.min.js');
 const AXE_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa', 'wcag22aa', 'best-practice'];
 const MIME = {'.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.json': 'application/json',
   '.bin': 'application/octet-stream', '.webp': 'image/webp', '.mp4': 'video/mp4', '.png': 'image/png',
@@ -210,7 +210,7 @@ async function runAxe(page) {
     const s = await newPage(browser);
     await s.page.addInitScript(sentinelInit);
     await blockPacks(s.page);
-    await s.page.goto(BASE, {waitUntil: 'domcontentloaded', timeout: 30000});
+    await s.page.goto(BASE+'?token=SECRET_QUERY#SECRET_HASH', {waitUntil: 'domcontentloaded', timeout: 30000});
     await s.page.waitForTimeout(700);
     const beforeClick = s.requests.length;
     await s.page.locator('#go').click();
@@ -244,7 +244,7 @@ async function runAxe(page) {
     check(packCount >= 3, 'failed pack fetch should have been attempted (got ' + packCount + ')');
     await s.page.screenshot({path: path.join(OUT, 'fail-data-desktop.png')});
 
-    // Copy diagnostics: clipboard path, no network, no sentinels, raw detail included.
+    // Copy diagnostics: clipboard path, no network, no sentinels, failure codes included.
     await s.page.locator('#copyDiagnostics').click();
     await s.page.waitForTimeout(300);
     const copy = await s.page.evaluate(() => ({
@@ -262,11 +262,11 @@ async function runAxe(page) {
     for (const needle of [
       '五山来信 · 故障诊断', '不会自动发送',
       '构建: 模式=github · 资源快照=2d285f9d8d55dd13026788c2fb4eb59dc8478a0b',
-      '页面: ' + BASE, '故障: load/network', '资源: land（web/assets/campus.gz）',
-      '尝试: raw=', 'same-origin=', '原始错误:', '浏览器: ', '视口: 1440×900', '网络: 在线=',
+      '页面: HTTP', '故障: load/network', '资源: ',
+      '尝试: raw=', 'same-origin=', '错误摘要:', '浏览器: ', '视口: 1440×900', '网络: 在线=',
       '能力: WebGL2=是 · DecompressionStream=是 · SubtleCrypto=是 · 安全上下文=是'
     ]) has(diag, needle, 'diagnostics');
-    for (const bad of ['SECRET_LS_SENTINEL', 'SECRET_COOKIE_SENTINEL', 'wushan-display-v1', 'wushan_test=']) lacks(diag, bad, 'diagnostics privacy');
+    for (const bad of ['SECRET_LS_SENTINEL', 'SECRET_COOKIE_SENTINEL', 'SECRET_QUERY', 'SECRET_HASH', 'wushan-display-v1', 'wushan_test=']) lacks(diag, bad, 'diagnostics privacy');
     await s.page.screenshot({path: path.join(OUT, 'fail-data-after-copy.png')});
     const afterCopy = s.requests.length;
     await s.page.waitForTimeout(300);
@@ -302,8 +302,10 @@ async function runAxe(page) {
     await s.page.route('https://cdn.jsdelivr.net/**', r => r.abort('failed'));
     await s.page.goto(BASE, {waitUntil: 'domcontentloaded', timeout: 30000});
     await s.page.waitForTimeout(700);
-    await s.page.locator('#go').click();
-    const localPack = await s.page.waitForRequest(u => /\/data\/[0-9a-f]{24}\.bin$/.test(u.url()), {timeout: 20000});
+    const [localPack] = await Promise.all([
+      s.page.waitForRequest(req => req.url().startsWith(BASE + 'data/') && req.url().endsWith('.bin'), {timeout: 20000}),
+      s.page.locator('#go').click()
+    ]);
     check(localPack.url().startsWith(BASE), 'same-origin pack requested: ' + localPack.url());
     await s.page.waitForFunction(() => {
       const g = id => document.getElementById(id);
@@ -333,7 +335,9 @@ async function runAxe(page) {
     await s.page.addInitScript(sentinelInit);
     await s.page.route('https://raw.githubusercontent.com/**', r => r.abort('failed'));
     await s.page.route('https://cdn.jsdelivr.net/**', r => r.abort('failed'));
-    await s.page.route('**/data/*.bin', r => r.fulfill({status: 200, contentType: 'application/octet-stream', body: 'xxxxx'}));
+    // Do not race other packs. Only the land response should fail integrity.
+    const {files} = JSON.parse(fs.readFileSync(path.join(DIST, 'manifest.json'), 'utf8'));
+    await s.page.route(BASE + files.land.pack, r => r.fulfill({status: 200, contentType: 'application/octet-stream', body: 'xxxxx'}));
     await s.page.goto(BASE, {waitUntil: 'domcontentloaded', timeout: 30000});
     await s.page.waitForTimeout(700);
     await s.page.locator('#go').click();
@@ -351,13 +355,13 @@ async function runAxe(page) {
     await s.page.locator('#copyDiagnostics').click();
     await s.page.waitForTimeout(300);
     const diag = await s.page.evaluate(() => window.__copied[0]);
-    for (const needle of ['故障: load/integrity', '资源: land（web/assets/campus.gz）', '尝试: raw=', 'jsdelivr=', 'same-origin=']) {
+    for (const needle of ['故障: load/integrity', '资源: land', '尝试: raw=', 'jsdelivr=', 'same-origin=']) {
       has(diag, needle, 'integrity diagnostics');
     }
     const localAttempt = diag.split('\n').find(l => l.startsWith('尝试:')) || '';
     check(/same-origin=(size mismatch|SHA-256 mismatch)/.test(localAttempt),
       'local attempt keeps its integrity reason: ' + localAttempt);
-    check(/原始错误: .+/.test(diag), 'diagnostics keeps a raw error line');
+    check(/错误摘要: .+/.test(diag) && !diag.includes('campus.gz'), 'diagnostics redact raw paths');
     for (const bad of ['SECRET_LS_SENTINEL', 'SECRET_COOKIE_SENTINEL']) lacks(diag, bad, 'integrity diagnostics privacy');
     eq(s.csp.length, 0, 'CSP violations');
     eq(s.errors.length, 0, 'page errors');
@@ -393,7 +397,7 @@ async function runAxe(page) {
     await s.page.locator('#copyDiagnostics').click();
     await s.page.waitForTimeout(300);
     const diag = await s.page.evaluate(() => window.__copied[0]);
-    for (const needle of ['故障: feature/webgl2', '原始错误: 缺少浏览器能力: webgl2', '能力: WebGL2=否', '构建: 模式=github']) has(diag, needle, 'webgl2 diagnostics');
+    for (const needle of ['故障: feature/webgl2', '错误摘要: 缺少浏览器能力: webgl2', '能力: WebGL2=否', '构建: 模式=github']) has(diag, needle, 'webgl2 diagnostics');
     for (const bad of ['SECRET_LS_SENTINEL', 'SECRET_COOKIE_SENTINEL']) lacks(diag, bad, 'webgl2 diagnostics privacy');
     eq(s.csp.length, 0, 'CSP violations');
     eq(s.errors.length, 0, 'page errors');
@@ -454,7 +458,7 @@ async function runAxe(page) {
     await s.ctx.close();
   });
 
-  test('share hash #here_… stays verbatim in diagnostics with accurate privacy wording (real CSP)', async () => {
+  test('diagnostics exclude share locations and private URL fields (real CSP)', async () => {
     const s = await newPage(browser);
     await s.page.addInitScript(sentinelInit);
     await blockPacks(s.page);
@@ -469,10 +473,10 @@ async function runAxe(page) {
     await s.page.locator('#copyDiagnostics').click();
     await s.page.waitForTimeout(300);
     const diag = await s.page.evaluate(() => window.__copied[0]);
-    has(diag, '页面: ' + url, 'share hash kept verbatim in diagnostics');
+    has(diag, '页面: HTTP', 'transport type only');
     const header = diag.split('\n')[0];
     has(header, '不含 Cookie、本地设置值、来源页或设备定位信息', 'accurate privacy wording');
-    has(header, '#here_… 是虚拟校园坐标，非 GPS/设备定位', 'virtual campus note');
+    for (const bad of [url, '#here_', '4213']) lacks(diag, bad, 'no shared location in report');
     for (const bad of ['SECRET_LS_SENTINEL', 'SECRET_COOKIE_SENTINEL']) lacks(diag, bad, 'share-hash diagnostics privacy');
     eq(s.csp.length, 0, 'CSP violations');
     eq(s.errors.length, 0, 'page errors');

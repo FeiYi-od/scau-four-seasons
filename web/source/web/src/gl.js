@@ -728,7 +728,11 @@ function districtObstacle(x,y){
 }
 async function openWorld(canvas){
  const gl=canvas.getContext('webgl2',{antialias:false,alpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
- if(!gl||!window.DecompressionStream)throw Error('此浏览器不支持 WebGL 2 或本地解压');
+ if(!gl||!window.DecompressionStream){
+   const error=Error('此浏览器不支持 WebGL 2 或本地解压');
+   error.failure={code:!gl?'webgl2':'decompression'};
+   throw error
+ }
  const groundPromise=unpack('land').then(groundModel);
  let plants=await unpack('forest');
  const botanical=growTrees(await unpack('shoots'));
