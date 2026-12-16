@@ -68,15 +68,17 @@ python3 web/pack.py
 python3 -m http.server 8000 -d web/source/web/dist/static
 ```
 
-`web/publish/` 是部署产物：其中的 GitHub 模式清单默认先取固定提交的 raw / jsDelivr 资源，失败才回退到同源 `data/`。无网环境请用离线单文件或 `dist/static`。
+`web/publish/` 是部署产物：其中的 GitHub 模式清单仍以固定上游提交 `2d285f9d` 为外部源（jsDelivr 镜像 `535e1c7`，路径为上游的 `web/assets/...` 与 `web/src/profile.js`），默认先取 raw / jsDelivr，失败才回退到同源 `data/`。仓库里的 `source/web/assets/` 和 `source/web/src/profile.js` 目前与它们逐字节一致，所以校验能通过；以后修改这两处时，需要一并评估 `build_online.py` 里的固定提交、镜像、路径和 CSP，否则外部源会校验失败并回退到同源 `data/`。其余 `src/` 代码都打进页面，不走外部源。无网环境请用离线单文件或 `dist/static`。
 
-**用启动器构建。** 在仓库根目录运行下面这行，会把当前工作区的 `web/` 复制到输出目录再构建，不下载网页源码，也不改动你的工作区：
+**用启动器构建。** 使用本仓库的 `wushan.py`，在仓库根目录运行下面这行，会把当前工作区的 `web/` 复制到输出目录再构建，不下载网页源码，也不改动你的工作区：
 
 ```sh
 python3 wushan.py web --checkout . --out Wushan-web
 ```
 
-产物在 `Wushan-web/web/publish/` 和 `Wushan-web/web/delivery/`。不带 `--checkout` 时，`wushan.py web` 仍按启动器里固定的发布快照下载构建；已发布 tag 的启动器保持原行为，`--web-zip` 也仍可指定旧版 `wushan-source.zip`。发布新版本时再同步更新 `wushan.py` 里的固定提交与摘要；在那之前，默认命令构建的是上一次发布的网页快照。
+产物在 `Wushan-web/web/publish/` 和 `Wushan-web/web/delivery/`。启动器按新布局查找 `web/source/web`；`blender-v1.2.7` 等已发布 tag 的启动器仍固定取旧快照，用 `--checkout .` 指向新布局会因找不到 `web/assets` 报 `[Errno 2]`，请改用本仓库的启动器或直接 `python3 web/pack.py`。
+
+不带 `--checkout` 时，`wushan.py web` 仍按启动器里固定的发布快照下载构建；`--web-zip` 也仍可指定旧版 `wushan-source.zip`。发布新版本时再同步更新 `wushan.py` 里的固定提交与摘要；在那之前，默认命令构建的是上一次发布的网页快照。这条默认路径还会运行 `pack_districts.py --check` 对比分区网格；Linux 上该核对的浮点误报已在配套的 `improve/web-ci` 分支修复。新构建流程仍建议直接用 `python3 web/pack.py` 或加 `--checkout .`，并可用下面的 Node 检查另行复核分区。
 
 ## 自己动手
 
@@ -122,7 +124,7 @@ python3 wushan.py web --checkout . --out Wushan-web
 
 ## 资料与署名
 
-网页程序使用 [MIT 许可](source/LICENSE-MIT)（仓库根目录另有同文 `LICENSE-MIT`，生成的 HTML 内嵌版权声明）。中文标题字使用 Iansui（[SIL Open Font License 1.1](source/web/OFL-Iansui.txt)，构建时嵌入页面）。配乐《过湖的风》为本地合成器乐；校名题字权利归原权利人。本作品为独立数字重建实验，代码许可不覆盖第三方模型、素材和标识。
+网页客户端源码与构建、复测脚本以 [MIT 许可](source/LICENSE-MIT) 为主（生成的 HTML 内嵌版权声明）。源码包同时附带仓库根目录的 [`LICENSE`](LICENSE)（GPL-3.0-only）与 `source/LICENSE-MIT`；各脚本按文件 SPDX 标注适用对应许可，未单独标注 SPDX 的文件和数据在确认前不要默认套用 MIT。中文标题字使用 Iansui（[SIL Open Font License 1.1](source/web/OFL-Iansui.txt)，构建时嵌入页面）。配乐《过湖的风》为本地合成器乐；校名题字权利归原权利人。本作品为独立数字重建实验，代码许可不覆盖第三方模型、素材和标识。
 
 - 地图数据 © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright)，[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。补充建筑数据来自 Shi 等的 East Asian Buildings（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）和 [Overture Maps](https://overturemaps.org/)。网页对数据做了局部坐标转换与简化。
 - 地形参考 Copernicus DEM 和校道资料，结合 [GEDTM30 v1.1](https://zenodo.org/records/15689805)（Yufeng Ho、Tom Hengl，OpenGeoHub，[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）重采样并修正。高差是模型估计，2 米网格不表示测绘精度，不能用于现场导航。

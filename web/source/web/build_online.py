@@ -26,6 +26,11 @@ def build_online(commit, repo, mode):
     places = json.loads(read("places.json"))
     config = json.loads((ROOT / "customize.json").read_text(encoding="utf-8"))
     validate(config, len(places))
+    # Remote sources are the pinned upstream commit, whose tree stores these files
+    # at web/assets/... and web/src/profile.js. The repository now keeps the same
+    # assets at source/web/assets/... and source/web/src/profile.js. They must stay
+    # byte-identical to the pin; changing them means updating the pin, CDN mirror,
+    # paths and CSP together, or remote verification fails over to local data/.
     # Git trees for web/assets and web/src/profile.js are identical in these two
     # commits. Only mirror the verified snapshot that fits the CDN package limit.
     mirror = ("535e1c713874f413a546c00936a96581f53f7992"
