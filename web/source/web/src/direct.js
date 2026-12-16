@@ -119,11 +119,11 @@ const wushanNet = (() => {
     } catch {}
     return 'failed';
   }
-  function channelName(index) {
+  function attemptChannel(index) {
     if (index === 2) return 'same-origin';
     return String(sources[index]).includes('raw.githubusercontent.com') ? 'raw' : 'jsdelivr';
   }
-  function reasonOf(error) {
+  function attemptReason(error) {
     if (error && error.name === 'AbortError') return 'timeout';
     return WushanFailure.errorText(error);
   }
@@ -179,8 +179,8 @@ const wushanNet = (() => {
         if (cache) cache.put(key,new Response(bytes)).catch(() => {});
         return bytes;
       } catch (error) {
-        lastReason = reasonOf(error);
-        attempts.push({channel: channelName(index), reason: lastReason});
+        lastReason = attemptReason(error);
+        attempts.push({channel: attemptChannel(index), reason: lastReason});
         if (index === preferred) preferred = 1 - preferred;
         console.warn(info.path, error.message);
       } finally {
