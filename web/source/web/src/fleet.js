@@ -55,7 +55,9 @@ function seedFleet(){
  }
 }
 function closestBike(){
- if(!renderer||!mode||rig!==1)return null;
+ // Inside the gym the walker is on the venue's own map: a bike parked by the
+ // north door must not pull the walker back out through it.
+ if(!renderer||!mode||rig!==1||arenaSurface.active)return null;
  const [x,y,z]=eyeAt(),a=view[4]*rad;
  let best=null,score=Infinity;
  function test(b){
