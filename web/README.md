@@ -19,7 +19,7 @@
 | 响铃与复位 | B 响铃，R 回到起点或起身复位 |
 | 季节与日照 | 右侧换季，点时钟输入 07:30 至 23:00 或拖动太阳 |
 | 分享此刻 | 骑行时点里程旁的分享按钮。离线版隐藏此按钮 |
-| 进综合体育馆 | 北门指综合体育馆竞赛馆北立面、骑楼下的一层入口，不是学校北门。骑到北门前按 F 下车，步行走到门前继续向前就入馆。M 选目的地，按住空格跟随，到场按 E 开始运动，Esc 暂停；走回北门继续向前就出馆 |
+| 进综合体育馆 | 北门指综合体育馆竞赛馆北立面、骑楼下的一层入口，不是学校北门。骑到北门前按 F 下车，步行走到门前继续向前就入馆，在竞赛馆、训练馆和游泳馆之间步行。馆内点「全部运动」开始练习，Esc 暂停，「返回校园」回到入馆前的位置；走回北门继续向前就出馆 |
 | 隐藏界面 | H 或轻点画面 |
 
 ## 目录
@@ -127,7 +127,7 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 | 封面、深链接、触屏、碰撞、上下车 | 在仓库根目录运行 `python3 web/cover_qa.py`、`python3 web/routes_qa.py`、`python3 web/screen_qa.py`（加 `offline` 参数测离线资源）、`python3 web/collision_qa.py checks`、`python3 web/test47/qa/boarding.py` | Python Playwright、WebGL 2 Chromium，并设置 `TEST_BROWSER` |
 | 日照、灯光、动作、彩蛋车 | 在仓库根目录运行 `python3 web/solar-tests/check_daylight.py --map`、`python3 web/gpu-tests/regression.py`、`python3 web/gpu-tests/motion-regression.py`；`cd web && python3 testfleet.py landscape`、`python3 secret_qa.py mini` | 同上；后两条按 `复建.md` 准备 |
 | 界面与移动端 | 在仓库根目录运行 `python3 web/ui_qa.py static library`、`python3 web/ui_qa.py landscape`、`python3 web/ui_qa.py mini`、`python3 web/ui_qa.py mobile` | 同上 |
-| 综合体育馆入馆路线 | 构建后运行 `node tools/arena/walk-check.mjs` 和 `node tools/arena/test-arena.mjs` | Node Playwright、Chromium，见 [tools/arena](../tools/arena/USAGE.md) |
+| 综合体育馆入馆路线 | 构建后运行 `node tools/arena/walk-campus-check.mjs`（只需 Node）、`node tools/arena/walk-check.mjs` 和 `node tools/arena/test-arena.mjs` | 后两条需 Node Playwright、Chromium，见 [tools/arena](../tools/arena/USAGE.md) |
 
 提交前可在仓库根目录运行 `python3 web/qa/check_build.py` 检查构建产物。Python 浏览器脚本需要 Python Playwright 与支持 WebGL 2 的 Chromium。入口页的测试优先使用 `TEST_BROWSER`，其次使用 Playwright 安装的 Chromium，最后查找系统浏览器。`QA_OUT` 可指定截图与日志目录。
 
