@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
-import {makeSun} from '@engine'
+import {makeSun, refreshLook} from '@engine'
 import {campusShell} from './exterior.js'
 
 export const xyz = ([x,y,z]) => new T.Vector3(x,z,-y)
@@ -289,9 +289,12 @@ export function addInterior(model,id,scene,parent,engine,layout='basketball',spo
   }
   const pool=['pool','short'].includes(id)
   const main=id==='main'
+  const look=refreshLook()
   scene.userData.venue=id
   scene.userData.envIntensity=main?.29:.39
-  scene.background=new T.Color(main?0x171d22:0xc5d3cf)
+  // Indoor skylight shows the campus sky through glass; the arena keeps its dark backing.
+  scene.background=main?new T.Color(0x171d22):new T.Color().copy(look.background)
+  if(!main)scene.userData.lookHaze=true
   const {hemi,sun}=makeSun(parent,{size:id==='skate'?54:match?16:main?37:25,dir:[-5,27,8],
     intensity:main?1.93:1.76,color:pool?'#ddf6ff':'#fff2da',shadowMap:engine.q.shadow})
   hemi.intensity=main?1.13:1.57

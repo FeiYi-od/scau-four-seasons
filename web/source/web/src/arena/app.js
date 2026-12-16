@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import * as T from 'three'
 import * as runtime from '@runtime'
-import {disposeScene} from '@engine'
+import {disposeScene,setLook,refreshLook} from '@engine'
 import {addInterior} from './interior.js'
 import {Visit} from './visit.js'
 import {loadPlaza} from './exterior.js'
@@ -385,6 +385,7 @@ function exitGame(){
 }
 async function start(){
   if(!canPlay(sport))return
+  refreshLook()
   sound()
   if(mode==='match')disposeGame()
   mode='loading'
@@ -451,6 +452,7 @@ function leave(){
 }
 function enter(){
   active=true
+  refreshLook()
   clearInput()
   home(true)
   app.engine.start()
@@ -514,6 +516,8 @@ window.addEventListener('blur',()=>{
 export async function boot(shadow,data,bridge){
   root=shadow
   hooks=bridge||{}
+  // hooks.look() (optional) returns {season, minutes, sun} from the campus clock.
+  setLook(()=>{const look=hooks.look; return typeof look==='function'?look():look})
   panel=$('sheet')
   panel.addEventListener('change',settingChange)
   panel.addEventListener('cancel',ev=>{ev.preventDefault();back()})

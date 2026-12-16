@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import * as T from 'three'
-import {makeSky} from '@engine'
+import {makeSky, bindSky, refreshLook} from '@engine'
 
 let buffer
 // The caller hands over the decompressed WSH1 bytes from the campus loader.
@@ -10,7 +10,7 @@ export function loadPlaza(bytes) {
 }
 
 // Preserve planting positions. Use three levels of procedural canopy at the gym scale.
-function groves(scene,points,web) {
+function groves(scene,points,web,foliage) {
   const box=new T.Object3D()
   let seed=1345
   const rnd=()=> (seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296
@@ -36,7 +36,8 @@ function groves(scene,points,web) {
       box.updateMatrix()
       stems.setMatrixAt(t++,box.matrix)
     }
-    const hue=.194+.11*rnd(),light=.248+.149*rnd()
+    const hue=foliage.hue[0]+(foliage.hue[1]-foliage.hue[0])*rnd()
+    const light=foliage.light[0]+(foliage.light[1]-foliage.light[0])*rnd()
     for(let j=0;j<(shrub?1:web?4:9);j++){
       const angle=j*2.399
       const r=!j?0:.68*volume
@@ -46,7 +47,8 @@ function groves(scene,points,web) {
       box.scale.set(size*(1+rnd()*.31),size*(shrub?.77:.983),size)
       box.updateMatrix()
       leaves.setMatrixAt(l,box.matrix)
-      leaves.setColorAt(l++,new T.Color().setHSL(hue,.326+rnd()*.22,light+rnd()*.076))
+      const sat=foliage.sat[0]+(foliage.sat[1]-foliage.sat[0])*rnd()
+      leaves.setColorAt(l++,new T.Color().setHSL(hue,sat,light+rnd()*.076))
     }
   }
   leaves.castShadow=stems.castShadow=true
@@ -56,6 +58,7 @@ function groves(scene,points,web) {
 }
 
 export function campusShell(scene,origin,web,sun) {
+  const look=refreshLook()
   const [,scale,n,k,plants]=new Uint32Array(buffer,0,5)
   const Coord=scale===100?Int16Array:Int32Array
   const coords=new Coord(buffer,20,n*3)
@@ -85,15 +88,17 @@ export function campusShell(scene,origin,web,sun) {
   const site=new T.Group()
   site.position.set(-origin[0],-origin[2],origin[1])
   site.add(mesh)
-  groves(site,points,web)
+  groves(site,points,web,look.foliage)
   scene.add(site)
-  scene.background=new T.Color('#dbe9ec')
-  scene.fog=new T.FogExp2(0xd8e7ee,.00345)
+  // Background, fog, sky gradient and planting follow the campus time of day.
+  scene.background=new T.Color().copy(look.background)
+  scene.fog=new T.FogExp2(look.fog,.00345)
   // The sky is outside all overview positions. Exterior shadows favour the street.
-  const sky=makeSky('#5597cd','#e6eee7','#f5f8f6')
+  const sky=makeSky(look.sky.top,look.sky.horizon,look.sky.ground)
   sky.scale.setScalar(1.55)
   scene.add(sky)
-  const ground=new T.Mesh(new T.PlaneGeometry(1300,1300),new T.MeshLambertMaterial({color:0x96ad76}))
+  bindSky(scene.isScene?scene:scene.parent,sky)
+  const ground=new T.Mesh(new T.PlaneGeometry(1300,1300),new T.MeshLambertMaterial({color:look.groundAlbedo}))
   ground.rotation.x=-Math.PI/2
   ground.position.y=-5.7
   scene.add(ground)
