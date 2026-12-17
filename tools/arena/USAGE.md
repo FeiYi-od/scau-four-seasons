@@ -18,13 +18,22 @@ node tools/arena/walk-campus-check.mjs
 
 ## 实测入馆与运动路线
 
-需要本机有 Chromium 内核浏览器和 playwright-core。
+需要本机有 Chromium 内核浏览器；`playwright-core` 已固定在 `tools/arena` 的 devDependencies，随 `npm ci` 安装（不会下载浏览器）。
 
 ```sh
 python3 web/pack.py
-npm i --no-save --prefix tools/arena playwright-core
+npm ci --prefix tools/arena --ignore-scripts
 WS_BROWSER=chrome node tools/arena/test-arena.mjs
 ```
+
+`WS_BROWSER` 选择该浏览器通道（默认 `msedge`；也可用 `WS_CHROMIUM=/path/to/chrome` 指定可执行文件）。脚本默认无头运行；若本机无头 Chromium 没有 WebGL 2（例如 WSL），改用有头 GPU：
+
+```sh
+# 有头 + GPU；WSL 上可用 WS_BROWSER_ARGS 追加 --use-angle=gl（按本机 GL 情况）
+WS_HEADLESS=0 WS_BROWSER=chromium WS_BROWSER_ARGS='--use-angle=gl' node tools/arena/test-arena.mjs
+```
+
+脚本把单步等待默认设为 180 秒（软件渲染首次出画面可能较慢），完整走完路线在 4 核/GPU 机器上约需数分钟；超时或浏览器启动失败时先看退出日志与 `web/checks/arena/` 截图。`playwright-core` 只提供驱动，浏览器仍需本机已有或有头/GPU 环境。
 
 场馆内景由校园网页引擎绘制：步行穿过竞赛馆北门后，校园步行器直接走在场馆地图上，three.js 场馆客户端不再自动打开。走到馆内后，点击校园导览栏里的「全部运动」按钮（`#arenaSports`，脚本注入在 `#arenaDock [data-slot="sports"]`，没有导览栏时用自带的临时容器），或调用 `window.arenaSports.open()`，才会按需打开运动客户端；客户端从步行器当前位置与朝向进入，直接列出可练的运动，结束后点「返回校园」把页面交回，步行器回到打开运动时的位置和朝向。
 

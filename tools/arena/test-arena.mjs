@@ -1,9 +1,12 @@
 // SPDX-License-Identifier: MIT
 // Smoke test for the sports-only gym client inside the built campus page.
 //   node tools/arena/test-arena.mjs [page] [outDir]
-// The default page is the offline single-file build. Install playwright-core
-// next to this tool first (npm i --no-save --prefix tools/arena playwright-core)
-// and set WS_BROWSER to the Chromium channel you have. Only load a build you trust.
+// The default page is the offline single-file build. Run `npm ci --prefix
+// tools/arena --ignore-scripts` once to install playwright-core. WS_BROWSER
+// picks the Chromium-channel browser (default msedge); WS_CHROMIUM overrides
+// it with an explicit executable. Set WS_HEADLESS=0 for a headed GPU run
+// (required where headless Chromium has no WebGL 2, e.g. WSL); extra launch
+// flags can be appended via WS_BROWSER_ARGS. Only load a build you trust.
 import {createRequire} from 'node:module'
 import {resolve,join,dirname} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
@@ -14,10 +17,21 @@ const here=dirname(fileURLToPath(import.meta.url))
 const root=resolve(here,'../..')
 const [page=resolve(root,'web/source/web/dist/offline/index.html'),dir=resolve(root,'web/checks/arena')]=process.argv.slice(2)
 const {chromium}=createRequire(resolve(here,'package.json'))('playwright-core')
-const browser=await chromium.launch({channel:process.env.WS_BROWSER||'msedge',headless:true})
+const headless=process.env.WS_HEADLESS!=='0'
+const launch={
+  ...(process.env.WS_CHROMIUM?{executablePath:process.env.WS_CHROMIUM}:{channel:process.env.WS_BROWSER||'msedge'}),
+  headless,
+}
+if(!headless){
+  launch.args=['--enable-gpu','--ignore-gpu-blocklist','--enable-webgl',
+    ...(process.env.WS_BROWSER_ARGS||'').split(/\s+/).filter(Boolean)]
+}
+const browser=await chromium.launch(launch)
 try{
   const p=await browser.newPage({viewport:{width:1280,height:760},offline:true})
-  p.setDefaultTimeout(90000)
+  // Software GL can take ~50 s to the first visible ride panel; leave room for
+  // slower machines while still failing on a real hang.
+  p.setDefaultTimeout(180000)
   const errors=[]
   p.on('pageerror',error=>{errors.push(error.message);console.error(error.message)})
   p.on('console',entry=>{if(entry.type()==='error')console.error(entry.text().slice(0,230))})
