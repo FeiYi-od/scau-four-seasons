@@ -27,7 +27,7 @@
 - [`source/web/src/`](source/web/src/) 包含客户端脚本、页面模板、图标与影集。起点配置在上一级的 [`customize.json`](source/web/customize.json)。
 - [`source/web/assets/`](source/web/assets/) 包含固定版本的基础素材。地形、路面和分区另有预先生成的 `.gz` 网格，由同级的 `pack_*.py` 导出。
 - [`pack.py`](pack.py) 调用 [`build_online.py`](source/web/build_online.py) 构建四种页面。网页复测和模型导出见[复建手册](复建.md)。
-- [`source/web/src/arena/`](source/web/src/arena/) 是综合体育馆的客户端源码，与 three.js 一起打包成 [`source/web/arena-client.js`](source/web/arena-client.js)。内景和外景数据是同级的 `arena-indoor.gz` 和 `arena-shell.bin.gz`，由 [`pack_arena.py`](source/web/pack_arena.py) 从[建模脚本](../src/campus/arena/indoor/README.md)生成。
+- [`source/web/src/arena/`](source/web/src/arena/) 是综合体育馆的客户端源码，与 three.js 一起打包成 [`source/web/arena-client.js`](source/web/arena-client.js)。内景（HD 版）和外景数据是同级的 `arena-indoor.gz` 和 `arena-shell.bin.gz`，由 [`pack_arena.py`](source/web/pack_arena.py) 从[建模脚本](../src/campus/arena/indoor/README.md)生成。
 
 ## 构建
 

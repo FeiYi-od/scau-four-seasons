@@ -3,10 +3,17 @@
 
     python3 pack_arena.py                 # interior only, keeps the shipped shell
     python3 pack_arena.py --shell         # also rebuild Gym.blend and re-export the shell
+    python3 pack_arena.py --web           # interior only, in the lighter web edition
 
 Sources are src/campus/arena/indoor/. The interior needs only the standard
 library; the shell needs Blender and a Chinese font. Normal HTML builds use
 the shipped files and need neither.
+
+The shipped interior is the HD edition: the sports client draws the full seat
+shells and 12-sided rods. The campus walker reads the same file but only its
+walk data (decks, stairs, entry), which is identical in both editions; the
+campus engine's own geometry layer is exported separately by
+pack_arena_layer.py and stays in the web edition.
 """
 import argparse
 import gzip
@@ -25,12 +32,13 @@ def report(name, raw):
     print(json.dumps({name: dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())}))
 
 
-def interior():
+def interior(web=False):
+    edition = "web" if web else "hd"
     with tempfile.TemporaryDirectory() as folder:
         out = Path(folder) / "indoor.json"
-        subprocess.run([sys.executable, "-B", str(INDOOR / "model.py"), "--web", "--out", str(out)], check=True)
+        subprocess.run([sys.executable, "-B", str(INDOOR / "model.py"), *(["--web"] if web else []), "--out", str(out)], check=True)
         raw = out.read_bytes()
-    assert json.loads(raw)["edition"] == "web"
+    assert json.loads(raw)["edition"] == edition
     packed = gzip.compress(raw, compresslevel=9, mtime=0)
     (ROOT / "arena-indoor.gz").write_bytes(packed)
     report("arena-indoor.gz", packed)
@@ -52,10 +60,11 @@ def shell(blender, font):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--shell", action="store_true", help="用 Blender 重新生成并导出外景外壳")
+    parser.add_argument("--web", action="store_true", help="内景打包网页版而不是默认的 HD 版")
     parser.add_argument("--blender", default="blender")
     parser.add_argument("--font", type=Path, help="中文字体路径，找不到默认字体时使用")
     args = parser.parse_args()
-    interior()
+    interior(args.web)
     if args.shell:
         shell(args.blender, args.font)
     elif not (ROOT / "arena-shell.bin.gz").is_file():

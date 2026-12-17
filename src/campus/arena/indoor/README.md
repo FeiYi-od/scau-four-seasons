@@ -21,7 +21,7 @@ blender -b Gym.blend -P src/campus/arena/indoor/render_campus.py -- --out render
 
 找不到默认中文字体时给 `blender_build.py` 加 `--font 字体路径`。`Gym.blend`、外壳和渲染图都留在本地，不进 Git。`blender_build.py` 加 `--campus` 可在 R74 整校底本里装配，并挖出负一层的池体。
 
-模型有两个版本。`--web` 是网页版，省略 `fine=True` 的小构件（座位五金、柜门通风槽、灯吊杆、门踢脚板、栏杆柱帽等），圆杆用 6 边；不带 `--web` 是 HD 版，座位壳体用完整轮廓，圆杆用 12 边，Blender 工程和渲染图用的就是它。两个版本的通行数据（平台、楼梯、入口）完全相同。网页的练习客户端和校园引擎图层目前都用网页版。
+模型有两个版本。`--web` 是网页版，省略 `fine=True` 的小构件（座位五金、柜门通风槽、灯吊杆、门踢脚板、栏杆柱帽等），圆杆用 6 边；不带 `--web` 是 HD 版，座位壳体用完整轮廓，圆杆用 12 边，Blender 工程和渲染图用的就是它。两个版本的通行数据（平台、楼梯、入口）完全相同。网页的练习客户端用 HD 版，校园引擎图层用网页版。
 
 网页数据包由 [pack_arena.py](../../../../web/source/web/pack_arena.py) 生成，客户端打包和实测见 [tools/arena](../../../../tools/arena/USAGE.md)。
 

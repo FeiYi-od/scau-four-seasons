@@ -7,7 +7,7 @@ npm ci --prefix tools/arena --ignore-scripts
 node tools/arena/bundle.mjs
 ```
 
-场馆的内景模型和外景外壳由 `python3 web/source/web/pack_arena.py` 生成，来源是 [src/campus/arena/indoor](../../src/campus/arena/indoor/README.md)。只改内景时不用 Blender；加 `--shell` 才重新生成外壳。
+场馆的内景模型和外景外壳由 `python3 web/source/web/pack_arena.py` 生成，来源是 [src/campus/arena/indoor](../../src/campus/arena/indoor/README.md)。只改内景时不用 Blender；加 `--shell` 才重新生成外壳。默认打包 HD 版（座位完整壳体、12 边圆杆），加 `--web` 打包网页版；两版的通行数据相同，校园步行器读的就是这份文件。
 
 改了场地数量、尺寸或通道后，运行通行检查。它从每个目的地出发，按四种步长模拟引导步行，确认每个房间、北门和门厅活动台都走得到。校园侧的检查不需要浏览器：它用网页里的场馆地面适配器（`arena-surface.js`）走同样的路线，并覆盖进出北门和导览栏的自动步行。
 
