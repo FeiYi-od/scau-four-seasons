@@ -6,7 +6,7 @@ Run from the web package root, or point at a `wushan.py web --checkout` output:
 
     python3 qa/check_build.py [--root DIR]
 
-`pack.py` already checks the 64 pack paths/SHA-256 values and film/album names
+`pack.py` already checks the 67 pack paths/SHA-256 values and film/album names
 while building. This script checks the *outputs* it does not pin:
 
   * the CSP hash in policy.txt, the inline <script>, and the meta tag match;

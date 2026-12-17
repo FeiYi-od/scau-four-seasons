@@ -113,7 +113,7 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 
 ## 复测
 
-`pack.py` 只负责构建，并校验清单里 66 份数据包、影片和影集文件的路径与 SHA-256，不运行浏览器或几何复测。`source/web/dist/static` 等目录要先由 `python3 web/pack.py` 生成。按改动范围选择下表中的检查。完整参数和数据核对步骤见 [复建.md](复建.md)，桥与上下车见 [test47/qa/README.md](test47/qa/README.md)，GPU 测试见 [gpu-tests/回归脚本.md](gpu-tests/回归脚本.md)。
+`pack.py` 只负责构建，并校验清单里 67 份数据包、影片和影集文件的路径与 SHA-256，不运行浏览器或几何复测。`source/web/dist/static` 等目录要先由 `python3 web/pack.py` 生成。按改动范围选择下表中的检查。完整参数和数据核对步骤见 [复建.md](复建.md)，桥与上下车见 [test47/qa/README.md](test47/qa/README.md)，GPU 测试见 [gpu-tests/回归脚本.md](gpu-tests/回归脚本.md)。
 
 | 范围 | 入口 | 需要 |
 | --- | --- | --- |
@@ -127,7 +127,7 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 | 封面、深链接、触屏、碰撞、上下车 | 在仓库根目录运行 `python3 web/cover_qa.py`、`python3 web/routes_qa.py`、`python3 web/screen_qa.py`（加 `offline` 参数测离线资源）、`python3 web/collision_qa.py checks`、`python3 web/test47/qa/boarding.py` | Python Playwright、WebGL 2 Chromium，并设置 `TEST_BROWSER` |
 | 日照、灯光、动作、彩蛋车 | 在仓库根目录运行 `python3 web/solar-tests/check_daylight.py --map`、`python3 web/gpu-tests/regression.py`、`python3 web/gpu-tests/motion-regression.py`；`cd web && python3 testfleet.py landscape`、`python3 secret_qa.py mini` | 同上；后两条按 `复建.md` 准备 |
 | 界面与移动端 | 在仓库根目录运行 `python3 web/ui_qa.py static library`、`python3 web/ui_qa.py landscape`、`python3 web/ui_qa.py mini`、`python3 web/ui_qa.py mobile` | 同上 |
-| 综合体育馆入馆路线 | 构建后运行 `node tools/arena/walk-campus-check.mjs`（只需 Node）、`node tools/arena/walk-check.mjs` 和 `node tools/arena/test-arena.mjs` | 后两条需 Node Playwright、Chromium，见 [tools/arena](../tools/arena/USAGE.md) |
+| 综合体育馆入馆路线 | 改到 arena 文件时 CI 另跑 `walk-campus-check.mjs`、`check-arena-layer.mjs` 和打包一致性检查；本机复测运行 `node tools/arena/walk-campus-check.mjs`（只需 Node）、`node tools/arena/walk-check.mjs` 和 `node tools/arena/test-arena.mjs` | 后两条需 Node Playwright、Chromium，见 [tools/arena](../tools/arena/USAGE.md) |
 
 提交前可在仓库根目录运行 `python3 web/qa/check_build.py` 检查构建产物。Python 浏览器脚本需要 Python Playwright 与支持 WebGL 2 的 Chromium。入口页的测试优先使用 `TEST_BROWSER`，其次使用 Playwright 安装的 Chromium，最后查找系统浏览器。`QA_OUT` 可指定截图与日志目录。
 
