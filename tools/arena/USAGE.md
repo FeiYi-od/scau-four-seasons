@@ -9,10 +9,11 @@ node tools/arena/bundle.mjs
 
 场馆的内景模型和外景外壳由 `python3 web/source/web/pack_arena.py` 生成，来源是 [src/campus/arena/indoor](../../src/campus/arena/indoor/README.md)。只改内景时不用 Blender；加 `--shell` 才重新生成外壳。
 
-改了场地数量、尺寸或通道后，运行通行检查。它从每个目的地出发，按四种步长模拟引导步行，确认每个房间、北门和门厅活动台都走得到。
+改了场地数量、尺寸或通道后，运行通行检查。它从每个目的地出发，按四种步长模拟引导步行，确认每个房间、北门和门厅活动台都走得到。校园侧的检查不需要浏览器：它用网页里的场馆地面适配器（`arena-surface.js`）走同样的路线，并覆盖进出北门和导览栏的自动步行。
 
 ```sh
 node tools/arena/walk-check.mjs
+node tools/arena/walk-campus-check.mjs
 ```
 
 ## 实测入馆与运动路线
@@ -29,7 +30,7 @@ WS_BROWSER=chrome node tools/arena/test-arena.mjs
 
 脚本默认读取 `web/source/web/dist/offline/index.html`，断网打开，从北门前的分享位置骑车到达，下车步行入馆（不按键、不点按钮，确认客户端不会自己打开），走到竞赛馆，点「全部运动」进入运动列表，做一次投篮训练，退出后确认步行器回到打开运动时的位置且朝向一致、校园引擎恢复，再走回北门确认仍不会自动打开，并把截图写到 `web/checks/arena/`。北门指综合体育馆竞赛馆北立面、骑楼下的一层入口，不是学校北门。`WS_BROWSER` 选择浏览器通道，默认 `msedge`。只加载自己信任的构建产物。
 
-只读取场馆地面与步行状态的调试句柄是 `window.__arena`（`active`、`pose`、`view`、`room`、`eye`、`yaw`、`pitch`、`open`、`ready`、`lift`）。
+只读取场馆地面与步行状态的调试句柄是 `window.__arena`（`active`、`pose`、`view`、`room`、`eye`、`yaw`、`pitch`、`open`、`ready`、`lift`）。校园侧导览栏（`#arenaDock`）、自动步行和路线叠加在 `immersion.js`，只读句柄是 `window.__arenaTour`（`active`、`pose`、`room`、`walking`、`target`、`dock`、`path`）。
 
 ## 引擎图层与室内灯光
 
