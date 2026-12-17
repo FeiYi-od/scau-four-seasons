@@ -32,6 +32,15 @@ def report(name, raw):
     print(json.dumps({name: dict(bytes=len(raw), sha256=hashlib.sha256(raw).hexdigest())}))
 
 
+def gzip_deterministic(data, level=9):
+    # Python <3.14 lets zlib write OS=3 in the gzip header when mtime=0, while
+    # 3.14+ writes OS=255. Pin the OS byte so committed packs regenerate
+    # byte-for-byte on CI (3.13) and local (3.14+).
+    packed = bytearray(gzip.compress(data, compresslevel=level, mtime=0))
+    packed[9] = 0xFF
+    return bytes(packed)
+
+
 def interior(web=False):
     edition = "web" if web else "hd"
     with tempfile.TemporaryDirectory() as folder:
@@ -39,7 +48,7 @@ def interior(web=False):
         subprocess.run([sys.executable, "-B", str(INDOOR / "model.py"), *(["--web"] if web else []), "--out", str(out)], check=True)
         raw = out.read_bytes()
     assert json.loads(raw)["edition"] == edition
-    packed = gzip.compress(raw, compresslevel=9, mtime=0)
+    packed = gzip_deterministic(raw)
     (ROOT / "arena-indoor.gz").write_bytes(packed)
     report("arena-indoor.gz", packed)
 
