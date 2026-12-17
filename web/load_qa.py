@@ -127,6 +127,9 @@ class Net:
     def __init__(self, manifest: dict, build: Path):
         self.packs = {info["pack"]: key for key, info in manifest["files"].items() if info.get("pack")}
         self.pack_names = {p.rsplit("/", 1)[1] for p in self.packs}
+        # Same-origin-only layers in direct.js's `bundled` list (required + arena/optional).
+        self.bundled = {"districts", "pavement", "fleet", "grade", "detail744", "grip", "yellow",
+                        "arenaIndoor", "arenaShell", "arenaLayer"}
         self.build = build
         self.external: dict[str, str] = {}      # 'raw'/'jsd' -> pass|mirror|abort|hang|tamper|delay:<ms>
         self.local: dict[str, str] = {}         # pack -> 404|corrupt|truncate|delay:<ms>
@@ -204,13 +207,17 @@ class Net:
 
     def counts(self) -> dict:
         hosts: dict[str, int] = {}
-        packs = 0
+        packs = ext_first = 0
         for u in self.requests:
             h = urlsplit(u).hostname
             hosts[h] = hosts.get(h, 0) + 1
-            if h == "127.0.0.1" and urlsplit(u).path.rsplit("/", 1)[-1] in self.pack_names:
+            path = urlsplit(u).path
+            if h == "127.0.0.1" and path.rsplit("/", 1)[-1] in self.pack_names:
                 packs += 1
-        return {"hosts": hosts, "local_data": packs,
+                rel = "data/" + path.rsplit("/", 1)[-1]
+                if self.packs.get(rel) not in self.bundled:
+                    ext_first += 1
+        return {"hosts": hosts, "local_data": packs, "local_ext": ext_first,
                 "external": sum(n for h, n in hosts.items() if h != "127.0.0.1")}
 
 
@@ -334,31 +341,31 @@ async def main(args):
         try:
             # --- github hedge matrix (deterministic external mirror by default) ---
             rows.append(await run_one(browser, "github healthy", gh, expect="ok", max_ms=15000,
-                                      check=lambda p, n: _assert(n, external=24, local_data=6)))
+                                      check=lambda p, n: _assert(n, external=24, local_ext=0)))
             rows.append(await run_one(browser, "github raw-hang (jsd ok)", gh, external={"raw": "hang"},
                                       expect="ok", max_ms=12000,
-                                      check=lambda p, n: _assert(n, external=24, local_data=30, min_external=24)))
+                                      check=lambda p, n: _assert(n, local_ext=24, min_external=24)))
             rows.append(await run_one(browser, "github both-hang", gh, external={"raw": "hang", "jsd": "hang"},
                                       expect="ok", max_ms=15000,
-                                      check=lambda p, n: _assert(n, external=24, local_data=30)))
+                                      check=lambda p, n: _assert(n, local_ext=24, min_external=24)))
             rows.append(await run_one(browser, "github both-abort", gh, external={"raw": "abort", "jsd": "abort"},
                                       expect="ok", max_ms=8000,
-                                      check=lambda p, n: _assert(n, local_data=30, min_external=48)))
+                                      check=lambda p, n: _assert(n, local_ext=24, min_external=48)))
             rows.append(await run_one(browser, "github raw-abort (jsd ok)", gh, external={"raw": "abort"},
                                       expect="ok", max_ms=12000,
-                                      check=lambda p, n: _assert(n, local_data=6, min_external=24)))
+                                      check=lambda p, n: _assert(n, local_ext=0, min_external=24)))
             rows.append(await run_one(browser, "github land-404 + raw-hang", gh,
                                       external={"raw": "hang"}, local={"data/" + man["files"]["land"]["sha256"][:24] + ".bin": "404"},
                                       expect="ok", max_ms=12000,
-                                      check=lambda p, n: _assert(n, local_data=30, min_external=25)))
+                                      check=lambda p, n: _assert(n, local_ext=24, min_external=25)))
             rows.append(await run_one(browser, "github land-corrupt + raw-hang", gh,
                                       external={"raw": "hang"}, local={"data/" + man["files"]["land"]["sha256"][:24] + ".bin": "corrupt"},
                                       expect="ok", max_ms=12000,
-                                      check=lambda p, n: _assert(n, local_data=30, min_external=25)))
+                                      check=lambda p, n: _assert(n, local_ext=24, min_external=25)))
             rows.append(await run_one(browser, "github land-corrupt (external ok)", gh,
                                       local={"data/" + man["files"]["land"]["sha256"][:24] + ".bin": "corrupt"},
                                       expect="ok", max_ms=15000,
-                                      check=lambda p, n: _assert(n, external=24, local_data=6)))
+                                      check=lambda p, n: _assert(n, external=24, local_ext=0)))
             rows.append(await run_one(browser, "github all-bad fast + failure.failure", gh,
                                       external={"raw": "tamper", "jsd": "tamper"},
                                       local={"data/" + man["files"]["land"]["sha256"][:24] + ".bin": "corrupt"},
@@ -371,13 +378,13 @@ async def main(args):
             rows.append(await run_one(browser, "github land-truncate + raw-hang", gh,
                                       external={"raw": "hang"}, local={"data/" + man["files"]["land"]["sha256"][:24] + ".bin": "truncate"},
                                       expect="ok", max_ms=12000,
-                                      check=lambda p, n: _assert(n, local_data=30, min_external=25)))
+                                      check=lambda p, n: _assert(n, local_ext=24, min_external=25)))
             if args.live:
                 rows.append(await run_one(browser, "github healthy LIVE", gh, live=True, external={"raw": "live", "jsd": "live"},
                                           expect="ok", max_ms=20000,
-                                          check=lambda p, n: _assert(n, external=24, local_data=6)))
+                                          check=lambda p, n: _assert(n, external=24, local_ext=0)))
             # --- extras via the same verified read path ---
-            rows.append(await run_one(browser, "github tune/thumbs/yellow", gh, expect="ok", max_ms=15000,
+            rows.append(await run_one(browser, "github tune/thumbs/yellow/arena", gh, expect="ok", max_ms=15000,
                                       check=_extras_check))
             # --- cache reuse + tampered cache ---
             # The row's own bound is generous: its check does two extra reloads and runs
@@ -387,7 +394,7 @@ async def main(args):
                                       check=_cache_cycle_check))
             # --- other modes ---
             rows.append(await run_one(browser, "static local-first", builds["static"], expect="ok", max_ms=12000,
-                                      check=lambda p, n: _assert(n, external=0, local_data=30)))
+                                      check=lambda p, n: _assert(n, external=0, local_ext=24)))
             sman = load_manifest(builds["static"])
             rows.append(await run_one(browser, "static land-404 -> external", builds["static"],
                                       external={"raw": "mirror"} if False else {},
@@ -411,7 +418,7 @@ async def main(args):
                                           expect="error", max_ms=40000))
                 rows.append(await run_one(browser, "github slow TTFB 2.0s healthy", gh,
                                           external={"raw": "delay:2000"}, expect="ok", max_ms=15000,
-                                          check=lambda p, n: _assert(n, local_data=6)))
+                                          check=lambda p, n: _assert(n, external=24, local_ext=0)))
         finally:
             await browser.close()
 
@@ -427,12 +434,14 @@ async def main(args):
     return 1 if failed else 0
 
 
-def _check(ok, reasons, n, *, external=None, local_data=None, min_external=None, min_errors=None):
+def _check(ok, reasons, n, *, external=None, local_data=None, local_ext=None, min_external=None, min_errors=None):
     c = n.counts()
     if external is not None and c["external"] != external:
         ok = False; reasons.append(f"external {c['external']} != {external}")
     if local_data is not None and c["local_data"] != local_data:
         ok = False; reasons.append(f"local_data {c['local_data']} != {local_data}")
+    if local_ext is not None and c["local_ext"] != local_ext:
+        ok = False; reasons.append(f"local_ext {c['local_ext']} != {local_ext}")
     if min_external is not None and c["external"] < min_external:
         ok = False; reasons.append(f"external {c['external']} < {min_external}")
     if min_errors is not None:
@@ -450,7 +459,7 @@ def _assert(n, **kw):
 
 
 async def _extras_check(page, net):
-    """tune, a thumbnail and yellow through direct.js's verified read path."""
+    """tune, thumbnails, yellow and the optional arena packs through direct.js's verified read path."""
     res = await page.evaluate("""async () => {
         const out = {};
         const read = async (id) => { try { return (await wushanNet.read(id)).byteLength; } catch (e) { return 'ERR ' + e.message; } };
@@ -458,12 +467,17 @@ async def _extras_check(page, net):
         out.tune = await read('tune');
         out.thumb1 = await read('thumb.1');
         out.thumb32 = await read('thumb.32');
+        out.arenaIndoor = await read('arenaIndoor');
+        out.arenaShell = await read('arenaShell');
         await wushanNet.music(document.getElementById('audio'), document.getElementById('sound'), () => {});
         await new Promise(r => setTimeout(r, 250));
         out.audio = document.getElementById('audio').src.startsWith('blob:');
         return out;
     }""")
-    ok, reasons = _check(True, [], net, external=27, local_data=7)  # 24 required + tune + thumb.1 + thumb.32; 6 bundled + yellow
+    # 24 required external + tune + thumb.1 + thumb.32 = 27 external; no required
+    # external-first pack may come from local. Arena/background local reads are
+    # allowed (arena-surface.js loads arenaIndoor after the data phase).
+    ok, reasons = _check(True, [], net, external=27, local_ext=0)
     for k, v in res.items():
         if k != "audio" and (not isinstance(v, int) or v <= 0):
             ok = False; reasons.append(f"{k}={v}")
@@ -486,8 +500,8 @@ async def _cache_cycle_check(page, net):
     warm_state = await wait_data(page, 20)
     await page.wait_for_timeout(300)
     warm = net.counts()
-    if not ("正在绘制" in warm_state["prepare"] and not warm_state["retryVisible"] and warm["external"] == 0 and warm["local_data"] == 0):
-        raise AssertionError(f"warm cache state={warm_state['prepare'][:40]} external={warm['external']} local={warm['local_data']}")
+    if not ("正在绘制" in warm_state["prepare"] and not warm_state["retryVisible"] and warm["external"] == 0 and warm["local_ext"] == 0):
+        raise AssertionError(f"warm cache state={warm_state['prepare'][:40]} external={warm['external']} local_ext={warm['local_ext']}")
 
     man = load_manifest(net.build)
     cache_key = man["files"]["land"]["path"]
@@ -510,9 +524,9 @@ async def _cache_cycle_check(page, net):
     c = net.counts()
     # The tampered land entry is rejected, external raw/jsdelivr are attempted (and aborted here),
     # then exactly one same-origin pack is fetched and verified.
-    if not ("正在绘制" in state["prepare"] and not state["retryVisible"] and c["local_data"] == 1 and c["external"] <= 2):
-        raise AssertionError(f"tampered cache state={state['prepare'][:40]} external={c['external']} local={c['local_data']}")
-    return f"warm reload: 0 data/external requests; tampered land cache rejected, re-fetched {c['local_data']} local pack (external attempts={c['external']})"
+    if not ("正在绘制" in state["prepare"] and not state["retryVisible"] and c["local_ext"] == 1 and c["external"] <= 2):
+        raise AssertionError(f"tampered cache state={state['prepare'][:40]} external={c['external']} local_ext={c['local_ext']}")
+    return f"warm reload: 0 data/external requests; tampered land cache rejected, re-fetched {c['local_ext']} external-first local pack (external attempts={c['external']})"
 
 
 async def _failure_schema_check(page, net):
