@@ -253,7 +253,8 @@ async def open_page(browser, url: str, net: Net, *, offline=False, offline_data=
 
 
 async def run_one(browser, name, build: Path, *, external=None, local=None, offline_file=False,
-                  offline_data=False, expect="ok", max_ms=15000, live=False, check=None, settle_ms=300):
+                  offline_data=False, expect="ok", max_ms=15000, live=False, check=None, settle_ms=300,
+                  allow_render_fail=False):
     manifest = load_manifest(build)
     server = None if offline_file else Static(build)
     url = build.joinpath("index.html").as_uri() if offline_file else server.url
@@ -288,10 +289,16 @@ async def run_one(browser, name, build: Path, *, external=None, local=None, offl
         ok = True
         reasons = []
         if expect == "ok":
-            if state["retryVisible"] or post["retryVisible"]:
-                ok = False; reasons.append("retry shown")
-            if "正在绘制" not in state["prepare"]:
-                ok = False; reasons.append(f"data phase not reached: {state['prepare'][:40]}")
+            if allow_render_fail:
+                # Data phase must still be reached; the renderer is intentionally absent
+                # in this browser (see the extras row), so the later WebGL feature error is expected.
+                if "正在绘制" not in state["prepare"]:
+                    ok = False; reasons.append(f"data phase not reached: {state['prepare'][:40]}")
+            else:
+                if state["retryVisible"] or post["retryVisible"]:
+                    ok = False; reasons.append("retry shown")
+                if "正在绘制" not in state["prepare"]:
+                    ok = False; reasons.append(f"data phase not reached: {state['prepare'][:40]}")
         else:
             if not (state["retryVisible"] or post["retryVisible"]):
                 ok = False; reasons.append("expected retry/error state")
@@ -338,6 +345,12 @@ async def main(args):
     async with async_playwright() as pw:
         exe = os.environ.get("TEST_BROWSER") or None
         browser = await pw.chromium.launch(headless=True, executable_path=exe, args=LAUNCH_ARGS)
+        # The extras row only exercises the verified read path; run it without a WebGL
+        # renderer so the SwiftShader/arena 3D loop cannot crash the renderer while the
+        # reads are in flight (full rendering is covered by ui_qa.py). Data phase is
+        # still required before the reads.
+        browser_flat = await pw.chromium.launch(headless=True, executable_path=exe,
+                                                args=["--disable-gpu", "--disable-software-rasterizer"])
         try:
             # --- github hedge matrix (deterministic external mirror by default) ---
             rows.append(await run_one(browser, "github healthy", gh, expect="ok", max_ms=15000,
@@ -384,8 +397,8 @@ async def main(args):
                                           expect="ok", max_ms=20000,
                                           check=lambda p, n: _assert(n, external=24, local_ext=0)))
             # --- extras via the same verified read path ---
-            rows.append(await run_one(browser, "github tune/thumbs/yellow/arena", gh, expect="ok", max_ms=15000,
-                                      check=_extras_check))
+            rows.append(await run_one(browser_flat, "github tune/thumbs/yellow/arena", gh, expect="ok", max_ms=15000,
+                                      allow_render_fail=True, check=_extras_check))
             # --- cache reuse + tampered cache ---
             # The row's own bound is generous: its check does two extra reloads and runs
             # under the same browser as the other SwiftShader-backed rows; hang latency is
@@ -420,6 +433,7 @@ async def main(args):
                                           external={"raw": "delay:2000"}, expect="ok", max_ms=15000,
                                           check=lambda p, n: _assert(n, external=24, local_ext=0)))
         finally:
+            await browser_flat.close()
             await browser.close()
 
     failed = [r for r in rows if not r["ok"]]
