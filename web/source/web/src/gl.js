@@ -333,6 +333,16 @@ void main(){
      if((lobby&&q.y<-2.6)||(arenaCut>4.5&&q.x>-42.5&&q.x<145.5&&q.y<-.5&&!vestibule))discard;
    }
  }
+ // The arcade column on the north door's axis: 0.56 m across on a 0.61 m
+ // plinth, from the porch floor up through the arcade roof into the slab above.
+ // It stands in the doorway, so every campus mesh drops it, door cut or not.
+ // Inside its footprint the base goes (below 6.6 m) and so does every vertical
+ // face except the arcade slab's south edge, which runs through the column;
+ // the horizontal faces are the two slabs' own and stay.
+ if(arenaCut<2.5&&w.z>6.19&&w.z<13.2){
+   vec2 c=w.xy-vec2(146.546,-510.626);
+   if(dot(c,c)<.1089&&(w.z<6.6||abs(n.z)<.5&&n.y>-.99))discard;
+ }
  float occ=ao;
  vec3 ray=eye-w;
  float dist=length(ray);

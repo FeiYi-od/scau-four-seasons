@@ -5,6 +5,10 @@ function campusContacts(grade,land){
  const bridges=makeWaterDecks(),landings=new Map();
  const solids=new Map(),water=new Map(),decks=new Map(),key=(x,y)=>Math.floor(x/8)*4096+Math.floor(y/8);
  const survey=new Map();
+ // The arcade column on the north door's axis is cut from the render so the
+ // doorway is clear; its faces must not collide either. 0.4 m covers the 0.305 m
+ // plinth, and the facade behind it is 0.68 m away.
+ const doorColumn=(x,y)=>Math.hypot(x-146.546,y+510.626)<.4;
  let faces=0,trees=0,count=0;
  const pages=[],kinds=[];
  // Fixed 13-float records. Bins reference record IDs; even long facades have one copy.
@@ -117,6 +121,7 @@ function campusContacts(grade,land){
        const x=X+p.getInt16(o,true)*sx,y=Y+p.getInt16(o+2,true)*sy;
        const u=X+p.getInt16(o+14,true)*sx,v=Y+p.getInt16(o+16,true)*sy;
        const a=X+p.getInt16(o+28,true)*sx,b=Y+p.getInt16(o+30,true)*sy;
+       if(!base&&doorColumn(x,y)&&doorColumn(u,v)&&doorColumn(a,b))continue;
        if(floor){
          if(Math.max(x,u,a)-Math.min(x,u,a)>360||Math.max(y,v,b)-Math.min(y,v,b)>360)continue;
          // Only generate deck coverage in cells that actually contain water.
