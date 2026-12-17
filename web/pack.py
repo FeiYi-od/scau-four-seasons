@@ -133,6 +133,8 @@ SOURCE_FILES = (
     'source/web/OFL-Iansui.txt',
     'source/web/arena-client.js',
     'source/web/arena-indoor.gz',
+    'source/web/arena-layer.gz',
+    'source/web/arena-lights.json',
     'source/web/arena-shell.bin.gz',
     'source/web/build.py',
     'source/web/build_online.py',
