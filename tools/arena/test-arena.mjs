@@ -18,13 +18,15 @@ const root=resolve(here,'../..')
 const [page=resolve(root,'web/source/web/dist/offline/index.html'),dir=resolve(root,'web/checks/arena')]=process.argv.slice(2)
 const {chromium}=createRequire(resolve(here,'package.json'))('playwright-core')
 const headless=process.env.WS_HEADLESS!=='0'
+const extraArgs=(process.env.WS_BROWSER_ARGS||'').split(/\s+/).filter(Boolean)
 const launch={
   ...(process.env.WS_CHROMIUM?{executablePath:process.env.WS_CHROMIUM}:{channel:process.env.WS_BROWSER||'msedge'}),
   headless,
 }
 if(!headless){
-  launch.args=['--enable-gpu','--ignore-gpu-blocklist','--enable-webgl',
-    ...(process.env.WS_BROWSER_ARGS||'').split(/\s+/).filter(Boolean)]
+  launch.args=['--enable-gpu','--ignore-gpu-blocklist','--enable-webgl',...extraArgs]
+}else if(extraArgs.length){
+  launch.args=extraArgs
 }
 const browser=await chromium.launch(launch)
 try{

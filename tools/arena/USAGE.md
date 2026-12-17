@@ -26,14 +26,16 @@ npm ci --prefix tools/arena --ignore-scripts
 WS_BROWSER=chrome node tools/arena/test-arena.mjs
 ```
 
-`WS_BROWSER` 选择该浏览器通道（默认 `msedge`；也可用 `WS_CHROMIUM=/path/to/chrome` 指定可执行文件）。脚本默认无头运行；若本机无头 Chromium 没有 WebGL 2（例如 WSL），改用有头 GPU：
+`WS_BROWSER` 选择该浏览器通道（默认 `msedge`；也可用 `WS_CHROMIUM=/path/to/chrome` 指定可执行文件）。脚本默认无头运行；若本机无头 Chromium 没有 WebGL 2（例如 WSL 上 headless 常无 WebGL，页面会停在「当前浏览器无法使用 WebGL 2」），改用有头：
 
 ```sh
-# 有头 + GPU；WSL 上可用 WS_BROWSER_ARGS 追加 --use-angle=gl（按本机 GL 情况）
+# 有头；WSL 可用 WS_BROWSER_ARGS 追加 --use-angle=gl（按本机 GL 情况）
 WS_HEADLESS=0 WS_BROWSER=chromium WS_BROWSER_ARGS='--use-angle=gl' node tools/arena/test-arena.mjs
+# 需要指定浏览器可执行文件时：
+WS_HEADLESS=0 WS_CHROMIUM=/path/to/chrome node tools/arena/test-arena.mjs
 ```
 
-脚本把单步等待默认设为 180 秒（软件渲染首次出画面可能较慢），完整走完路线在 4 核/GPU 机器上约需数分钟；超时或浏览器启动失败时先看退出日志与 `web/checks/arena/` 截图。`playwright-core` 只提供驱动，浏览器仍需本机已有或有头/GPU 环境。
+脚本把单步等待默认设为 180 秒（只防挂起，**不能**让缺少 WebGL 2 的浏览器变成可用）；有头软件渲染（如 WSL 的 llvmpipe）完整走完可能超过 5 分钟，请单独运行、避免并发，并给外层命令足够时间（如 `timeout 600`）。超时或浏览器启动失败时先看退出日志与 `web/checks/arena/` 截图。`playwright-core` 只提供驱动，浏览器仍需本机已有；它不会下载浏览器。`WS_BROWSER_ARGS` 在无头模式下也会透传（用于实验性参数）。
 
 场馆内景由校园网页引擎绘制：步行穿过竞赛馆北门后，校园步行器直接走在场馆地图上，three.js 场馆客户端不再自动打开。走到馆内后，点击校园导览栏里的「全部运动」按钮（`#arenaSports`，脚本注入在 `#arenaDock [data-slot="sports"]`，没有导览栏时用自带的临时容器），或调用 `window.arenaSports.open()`，才会按需打开运动客户端；客户端从步行器当前位置与朝向进入，直接列出可练的运动，结束后点「返回校园」把页面交回，步行器回到打开运动时的位置和朝向。
 
