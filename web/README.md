@@ -85,7 +85,7 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 
 </details>
 
-**首载与回退（`github` 模式）。** `github` 清单为 `localFirst:false`、`hedgeMs:3000`：默认先取 raw / jsDelivr，保持健康路径的 CDN 分流；若 3 秒内没有响应头、收到响应头后 1.8 秒内正文不足 64 KB，或正文静默 3 秒，就并行启动同源 `data/<sha>.bin` 包。先通过大小与 SHA-256 校验的一方生效，另一方中止且不写缓存；外部源快速失败时仍按原顺序回退。连续两次观察到停滞后，后续数据包直接并行取同源包。`source/web` 里的 6 个重包、`yellow` 与 3 个场馆包（`districts`、`detail744`、`grade`、`pavement`、`fleet`、`grip`、`yellow`、`arenaIndoor`、`arenaShell`、`arenaLayer`）的外部仓库副本不存在，只从同源 `data/` 读取（场馆内景与外壳首次进馆时读取），缺失即报错。`static` 模式保持 `localFirst:true`、全程同源；`portable` / `offline` 不启用对冲。健康外部下载不触发同源包；外部被黑洞或限速时，最多多等约 3 秒后由同源包接管；若同源包本身缺失/损坏且两个外部源同时卡死，错误态约 19 秒出现（原外部优先实现约 92 秒）。所有候选都必须通过大小和 SHA-256 校验才会被采用或写入缓存。当前未注册 Service Worker，已安装的 PWA 在断网后不能重新打开页面；离线请用 `wushan-ride.zip` 或 `dist/static`。细节与已知边界见 [`复建.md`](复建.md) 的「首载与回退」。
+**首载与回退（`github` 模式）。** `github` 清单为 `localFirst:false`、`hedgeMs:3000`：默认先取 raw / jsDelivr，保持健康路径的 CDN 分流；若 3 秒内没有响应头、收到响应头后 1.8 秒内正文不足 64 KB，或正文静默 3 秒，就并行启动同源 `data/<sha>.bin` 包。先通过大小与 SHA-256 校验的一方生效，另一方中止且不写缓存；外部源快速失败时仍按原顺序回退。连续两次观察到停滞后，后续数据包直接并行取同源包。`source/web` 里的 6 个重包、`yellow`、3 个场馆包与 7 个站点包（`districts`、`detail744`、`grade`、`pavement`、`fleet`、`grip`、`yellow`、`arenaIndoor`、`arenaShell`、`arenaLayer`、`site.base`、`site.nav`、`site.hs`、`site.js`、`site.xy`、`site.signs`、`site.facade`）的外部仓库副本不存在，只从同源 `data/` 读取（场馆内景与外壳首次进馆时读取，`site.hs/js/xy` 走近细节时读取，`site.signs/facade` 为西园图集），缺失即报错。`static` 模式保持 `localFirst:true`、全程同源；`portable` / `offline` 不启用对冲。健康外部下载不触发同源包；外部被黑洞或限速时，最多多等约 3 秒后由同源包接管；若同源包本身缺失/损坏且两个外部源同时卡死，错误态约 19 秒出现（原外部优先实现约 92 秒）。所有候选都必须通过大小和 SHA-256 校验才会被采用或写入缓存。当前未注册 Service Worker，已安装的 PWA 在断网后不能重新打开页面；离线请用 `wushan-ride.zip` 或 `dist/static`。细节与已知边界见 [`复建.md`](复建.md) 的「首载与回退」。
 
 ## 自己动手
 
