@@ -27,10 +27,13 @@ EXTRA_TESTS = {
 FACADE_DEPENDENCIES = ("south", "center", "taishan", "qilin_south")
 
 # CI 没有 Blender：新的嵌套单楼贡献若只有 Blender 脚本，自动检查跑不了，必须显式
-# 列出，摘要才不会把“未运行”写成通过。纯 Python/数据模块应优先接入 EXTRA_TESTS；
-# 已由区内注册测试覆盖的嵌套数据目录列入 NESTED_COVERED；其余嵌套目录按未覆盖处理。
-NESTED_MANUAL = ("history/jiaosan", "huashan/dorm_12_13")
-NESTED_COVERED = ("taishan/shop_super62",)
+# 列出，摘要才不会把“未运行”写成通过。纯 Python 测试登记为 EXTRA_TESTS 的嵌套路径
+# （zone/nested/test.py）即自动覆盖该嵌套目录；也可在 NESTED_COVERED 显式登记
+# 已由区内注册入口覆盖的嵌套目录；其余嵌套目录按未覆盖处理。
+# taishan/shop_super62 只被 shop_verify.py / facade78/assemble.py 的 Blender 调用读取，
+# shop_test.py 不读它，故不能算已覆盖。
+NESTED_MANUAL = ("history/jiaosan", "huashan/dorm_12_13", "taishan/shop_super62")
+NESTED_COVERED = ()
 
 
 def paths(*args, scope=(ROOT,)):
@@ -90,6 +93,17 @@ def _safe(value):
     return "".join(ch if ch.isalnum() or ch in "._-/" else "?" for ch in str(value))[:48] or "?"
 
 
+def extra_nested():
+    """EXTRA_TESTS 里形如 zone/nested/test.py 的入口覆盖对应嵌套目录。"""
+    covered = set()
+    for zone, tests in EXTRA_TESTS.items():
+        for name in tests:
+            parts = name.split("/")
+            if len(parts) >= 2:
+                covered.add(zone + "/" + parts[0])
+    return covered
+
+
 def coverage(base, head):
     """返回 (manual, uncovered)：需人工的已知嵌套模块、未登记/未覆盖入口。"""
     if not base:
@@ -108,9 +122,10 @@ def coverage(base, head):
             continue
         if len(parts) >= 3:
             nested = zone + "/" + parts[1]
+            covered = set(NESTED_COVERED) | extra_nested()
             if nested in NESTED_MANUAL:
                 manual.add(nested)
-            elif nested not in NESTED_COVERED:
+            elif nested not in covered:
                 uncovered.add(nested)
     return sorted(manual), sorted(uncovered)
 

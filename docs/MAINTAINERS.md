@@ -47,7 +47,7 @@
 
 [五山共建](../.github/workflows/contributions.yml)也支持手动复测，文件差异对比第一父提交，完整测试覆盖共建规则、已登记的分区入口和 [Web QA](../.github/workflows/web-qa.yml)（含 arena 打包、图层灯光与校园步行检查；手动/合入 main 的完整复测也会运行；`walk-check.mjs`/`test-arena.mjs` 仍需本机浏览器，仍手工）。自动检查不会启动整校 Blender 渲染。素材许可、视觉质量、缺少测试入口的区域和未验证的设备仍要人看。出现合并冲突、等待 Fork 运行授权或没有本次结果时，按待核处理。
 
-纯 Blender 的嵌套单楼（当前为 `history/jiaosan` 教三、`huashan/dorm_12_13` 华山 12、13 栋）无法在无 Blender 的 CI 中自动复建/校验，在 [`check_districts.py`](../tools/ci/check_districts.py) 的 `NESTED_MANUAL` 显式登记；摘要显示“需人工”，不会写成通过。新增嵌套目录若未登记（也未列入 `NESTED_COVERED` 或 `EXTRA_TESTS`），或改了未登记分区，摘要显示“未登记/未覆盖”并标为“请处理检查异常”，需先补登记或按模块复建。
+纯 Blender 的嵌套单楼（当前为 `history/jiaosan` 教三、`huashan/dorm_12_13` 华山 12、13 栋、`taishan/shop_super62` 泰山 13 栋精装——只被 Blender 的 `shop_verify.py`/`facade78/assemble.py` 读取，`shop_test.py` 不读它）无法在无 Blender 的 CI 中自动复建/校验，在 [`check_districts.py`](../tools/ci/check_districts.py) 的 `NESTED_MANUAL` 显式登记；摘要显示“需人工”，不会写成通过。纯 Python 嵌套测试登记为 `EXTRA_TESTS` 的 `zone/nested/test.py` 会自动覆盖该嵌套目录（从 `NESTED_MANUAL` 移除后生效）；`NESTED_COVERED` 用于显式列出由区内已登记入口覆盖的嵌套目录（当前为空）。新增嵌套目录若未登记（也未列入 `NESTED_COVERED` 或 `EXTRA_TESTS` 嵌套路径），或改了未登记分区，摘要显示“未登记/未覆盖”并标为“请处理检查异常”，需先补登记或按模块复建。仅改 `status.json` 这类没有模型/测试入口的元数据时，`ran=0` 且无 manual/uncovered 会显示“未运行（无已运行入口）”并标异常（fail-closed）；若某类元数据不应触发复测，需在 `review.py` 调整触发范围。
 
 ## 本地怎样复核
 

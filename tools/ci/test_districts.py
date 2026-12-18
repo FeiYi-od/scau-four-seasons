@@ -111,20 +111,40 @@ class DistrictChecks(unittest.TestCase):
         self.put("huashan/model.py")
         self.put("huashan/test_model.py")
         self.put("huashan/dorm_12_13/check.py")
+        self.put("taishan/shop_super62/checkout62.py")
         out, values = self.outputs()
         self.assertIn("huashan/test_model.py", out)
         self.assertIn("需人工复测", out)
-        self.assertEqual(json.loads(values["manual"]), ["history/jiaosan", "huashan/dorm_12_13"])
+        self.assertEqual(json.loads(values["manual"]),
+                         ["history/jiaosan", "huashan/dorm_12_13", "taishan/shop_super62"])
         self.assertEqual(json.loads(values["uncovered"]), [])
         self.assertGreater(int(values["ran"]), 0)
 
-    def test_nested_covered_module_is_not_flagged(self):
-        self.put("taishan/shop_super62/checkout62.py")
-        out, values = self.outputs()
+    def test_nested_python_extra_test_covers_nested_dir(self):
+        # 把测试登记为 EXTRA_TESTS 的嵌套路径 zone/nested/test.py，coverage 应视为已覆盖；
+        # 用临时复制的 checker 替换登记表，避免改仓库里的真实登记。
+        checker = self.root / "tools/ci/check_districts.py"
+        checker.parent.mkdir(parents=True, exist_ok=True)
+        source = CHECK.read_text(encoding="utf-8")
+        old = '"taishan": ("shop_test.py", "zhiyuan_test.py"),'
+        assert old in source
+        checker.write_text(source.replace(
+            old, '"taishan": ("shop_test.py", "zhiyuan_test.py", "shop_extra/unit_test.py"),'),
+            encoding="utf-8")
+        self.put("taishan/shop_extra/unit_test.py")
+        self.put("taishan/shop_extra/extra.py")
+        out_path = self.root / "outputs"
+        result = subprocess.run([sys.executable, "-I", "tools/ci/check_districts.py",
+                                 "--base", self.base, "--head", self.tree()],
+                                cwd=self.root, capture_output=True, text=True,
+                                env={**os.environ, "GITHUB_OUTPUT": str(out_path)})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        values = dict(line.split("=", 1) for line in out_path.read_text(encoding="utf-8").splitlines()
+                      if "=" in line)
+        self.assertIn("taishan/shop_extra/unit_test.py", result.stdout)
         self.assertEqual(json.loads(values["manual"]), [])
         self.assertEqual(json.loads(values["uncovered"]), [])
         self.assertGreater(int(values["ran"]), 0)
-        self.assertIn("taishan/shop_test.py", out)
 
     def test_unregistered_zone_and_unknown_nested_are_uncovered(self):
         self.put("history/other/build.py")
@@ -137,7 +157,8 @@ class DistrictChecks(unittest.TestCase):
 
     def test_all_reports_manual_modules_without_uncovered(self):
         out, values = self.outputs("--all", GITHUB_EVENT_NAME="workflow_dispatch")
-        self.assertEqual(json.loads(values["manual"]), ["history/jiaosan", "huashan/dorm_12_13"])
+        self.assertEqual(json.loads(values["manual"]),
+                         ["history/jiaosan", "huashan/dorm_12_13", "taishan/shop_super62"])
         self.assertEqual(json.loads(values["uncovered"]), [])
         self.assertGreater(int(values["ran"]), 0)
 
