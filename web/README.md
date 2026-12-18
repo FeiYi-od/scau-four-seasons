@@ -4,6 +4,21 @@
 
 从全景地图找一栋熟悉的楼，或骑小蓝、小黄去上课。想把自己的路线加进来？[从改一个起点开始](#加一个骑行起点)。
 
+## 在同一张地图里到达新楼
+
+打开「全景地图」点击地标，或在骑行和步行时打开右上角「目录」。窄屏和相邻地标会避让，目录始终列出四个地点。骑车时会带着同一辆车到达，里程不增加，路线从新位置重新画。步行时直接站在门外，保留当前时间和季节。按 F 或点「下车」后继续往前走。
+
+| 地标 | 到达后 | 直达起点 |
+| --- | --- | --- |
+| 西园饭堂 | 从正门进入二楼餐厅，沿楼梯去湖侧或三楼 | [西园](https://wushan.kw-aigc.cn/#xiyuan) |
+| 第三教学楼 | 从北广场上台阶，沿走廊去树庭和楼梯间 | [教三](https://wushan.kw-aigc.cn/#jiaosan) |
+| 华山 12、13 栋 | 从圆塔东门进入连廊、公共楼道和内院 | [华山](https://wushan.kw-aigc.cn/#huashan) |
+| 综合体育馆 | 从北门穿过门厅，按需打开「场馆导览」或「全部运动」 | [北门](https://wushan.kw-aigc.cn/#arena-north) · [原西北广场](https://wushan.kw-aigc.cn/#arena) |
+
+直达链接会选中骑行起点，在封面点「骑行漫游」进入。游玩时无需重新经过封面。三栋建筑使用共建单楼的轻量网格，位置、高差、开放房间和门洞按模型适配，不能用于实地导航。华山开放公共区域，宿舍房间和管理用房保持关闭。
+
+这一版作为《五山来信》的网页存档。继续投稿单楼模型时保留单体的局部坐标、来源与授权。网页整合使用的[配准数据和通行复测](../tools/site-geometry/README.md)可供复建或独立开发参考。
+
 [小黄和小蓝的 Blender 模型](../models/) · [五山作品展](../docs/showcase/) · [早期骑行版截图与车漆示例（历史存档）](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/682de5a17459370aff497fbf0fa5370776f1a1f8/web/README.md)
 
 ## 先玩一下
@@ -80,6 +95,7 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 | 封面、影集、说明 | [direct.html](source/web/src/direct.html) · [folio.html](source/web/src/folio.html) · [scene.html](source/web/src/scene.html) |
 | 骑行和镜头 | [骑行控制](source/web/src/ride.js) · [车身运动](source/web/src/bicycle.js) · [视角与日照](source/web/src/navigation.js) |
 | 地形和渲染 | [地形采样](source/web/src/profile.js) · [路面](source/web/src/pavement.js) · [WebGL](source/web/src/gl.js) |
+| 新楼起点与入口 | [地标](source/web/customize.json) · [步行接触](source/web/src/site-walk.js) · [单楼布局](../tools/site-geometry/layouts/) |
 | 地图地标、彩蛋车 | [places.json](source/web/src/places.json) · [finds.json](source/web/src/finds.json) |
 
 从早期骑行版迁移时，请把 `web/build.py` 换成 `web/pack.py`，把起点配置移到 `web/source/web/customize.json`。旧版 `paints` 已移除。新版 `bikes` 里的颜色用于界面标记，修改车身外观要[重新导出对应模型](复建.md#骑行动作与车辆)。
@@ -115,7 +131,7 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 
 ## 复测
 
-`pack.py` 只负责构建，并校验清单里 67 份数据包、影片和影集文件的路径与 SHA-256，不运行浏览器或几何复测。`source/web/dist/static` 等目录要先由 `python3 web/pack.py` 生成。按改动范围选择下表中的检查。完整参数和数据核对步骤见 [复建.md](复建.md)，桥与上下车见 [test47/qa/README.md](test47/qa/README.md)，GPU 测试见 [gpu-tests/回归脚本.md](gpu-tests/回归脚本.md)。
+`pack.py` 只负责构建，并校验清单里 74 份数据包、影片和影集文件的路径与 SHA-256，不运行浏览器或几何复测。`source/web/dist/static` 等目录要先由 `python3 web/pack.py` 生成。按改动范围选择下表中的检查。完整参数和数据核对步骤见 [复建.md](复建.md)，桥与上下车见 [test47/qa/README.md](test47/qa/README.md)，GPU 测试见 [gpu-tests/回归脚本.md](gpu-tests/回归脚本.md)。
 
 | 范围 | 入口 | 需要 |
 | --- | --- | --- |

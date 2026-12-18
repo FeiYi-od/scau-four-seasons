@@ -108,6 +108,9 @@ h2{font:600 29px/1.2 var(--serif);letter-spacing:.12em}
 .pin{position:absolute;left:0;top:0;transform:translate(-50%,-100%);padding:5px 11px;color:#273d37;background:#fffcf2f7;font-size:13px;font-weight:550;border-radius:5px;box-shadow:0 2px 12px #0004;pointer-events:auto;letter-spacing:.03em}
 .pin:before,.pin:after{content:"";position:absolute;top:100%;width:1px;height:14px;background:white}
 .pin:after{top:calc(100% + 13px);width:6px;height:6px;border-radius:50%;box-shadow:0 1px 5px #0007}
+.pin.below{transform:translate(-50%,0)}
+.pin.below:before{top:auto;bottom:100%}
+.pin.below:after{top:auto;bottom:calc(100% + 13px)}
 .pin:hover{color:#fff;background:#134435}
 .onlyMap,.mapping #film,.mapping #desc,.mapping #viewer,.mapping #count{display:none!important}
 .mapping #world{opacity:1;pointer-events:auto}

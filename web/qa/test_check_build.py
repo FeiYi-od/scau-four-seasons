@@ -87,6 +87,9 @@ class Harness:
         target = re.search(r"""\bdata-place\s*=\s*["']([^"']+)["']""", cover)[1]
         for change, marker in [
             (dict(landmarks=[*stops, dict(stops[0], id='album')]), '#album'),
+            (dict(landmarks=[*stops, dict(stops[0], id='no-door', site='unknown')]), '建筑入口'),
+            (dict(landmarks=[*stops, dict(stops[0], id='bad-pin', site='xy', pin=[1, 2])]), 'pin'),
+            (dict(landmarks=[*stops, dict(stops[0], id='bad-xyz', position=[0, 0, float("nan")])]), '地标配置'),
             (dict(landmarks=[stop for stop in stops if stop['id'] != target]), '四季封面'),
             (dict(shareBase='https://example.org/?share=1/'), 'shareBase'),
             (dict(shareBase='https://user@example.org/'), 'shareBase'),

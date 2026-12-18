@@ -7,12 +7,14 @@ const unpack=f=>Uint8Array.from(zlib.gunzipSync(read(f))).buffer;
 const {expandCells,readGrade,readDetails744,readPavement,groundModel}=new Function(['decoder','nav','grade','steps','lamps','relief','detail744','pavement'].map(src).join('\n')+'\nreturn {expandCells,readGrade,readDetails744,readPavement,groundModel}')();
 const grade=readGrade(unpack('grade.gz')),land=groundModel(unpack('assets/campus.gz'));
 const detail=grade.detail=readDetails744(unpack('detail744.gz'),grade);
+const buildings=grade.buildings=new Function(src('site-walk')+'\nreturn campusBuildings')()(
+ JSON.parse(zlib.gunzipSync(read('site-nav.gz'))));
 grade.pavement=readPavement(unpack('pavement.gz'));
 // Run with node tools/check_contacts.cjs. Feed the runtime collision builder
 // the same corrected coordinates and rack/visitor exclusions as the renderer.
-const {campusContacts,installFrontage,retiredFaces,visitorFaces,compactCampusFaces,rideTerrain,gatePlanters,gateStones}=new Function('grade',
+const {campusContacts,installFrontage,openArenaGallery,retiredFaces,visitorFaces,compactCampusFaces,rideTerrain,gatePlanters,gateStones}=new Function('grade',
  ['facades78','bridges','contact','tower','profile','gate','planters'].map(src).join('\n')+'\n'+src('ride').split('let cycle=null')[0]+
- '\nreturn {campusContacts,installFrontage,retiredFaces,visitorFaces,compactCampusFaces,rideTerrain,gatePlanters,gateStones}')(grade);
+ '\nreturn {campusContacts,installFrontage,openArenaGallery,retiredFaces,visitorFaces,compactCampusFaces,rideTerrain,gatePlanters,gateStones}')(grade);
 const con=campusContacts(grade,land);
 const ground=(x,y)=>grade.zijing(x,y)??con.surface(x,y,grade.detail.support(x,y,rideTerrain.surface(x,y,land)+grade.rise(x,y)));
 for(const id of ['ground','built','fine','walls','life','urban','urban_near','streets','districts']){
@@ -29,7 +31,9 @@ for(const id of ['ground','built','fine','walls','life','urban','urban_near','st
  if(id==='ground')p=grade.split(gs,p);
  if(id==='fine')p=gatePlanters(gs,gateStones(gs,p));
  if(id!=='districts'){grade.elevate(id,gs,p);p=detail.apply(id,gs,p)}
- con.bake(id,gs,installFrontage(id,gs,p))
+ p=installFrontage(id,gs,p);
+ buildings.retire(id,p);
+ con.bake(id,gs,openArenaGallery(id,gs,p))
 }
 const plants=new DataView(unpack('assets/forest.gz')),pivots=grade.detail.roots,n=plants.byteLength/12;
 for(let j=0;j<n;j++){
@@ -37,11 +41,15 @@ for(let j=0;j<n;j++){
  let x=plants.getInt16(i,true)*.1,y=plants.getInt16(i+2,true)*.1,z=plants.getInt16(i+4,true)*.01;
  if(pivots[j+3*n]){x+=pivots[j]*.001;y+=pivots[j+n]*.001;z=pivots[j+2*n]+.001*(pivots[j+3*n]-1)}
  else z+=grade.rise(x,y);
+ if(buildings.tree(x,y))continue;
  con.trunk(x,y,z,[4.2,6.4,4.9,4.3,2.9,3,3.7,3.9,4.25][t]*plants.getUint8(i+8)/110,[10.5,12.8,9.5,8.6,15.4,13,8.5,8,11][t]*plants.getUint8(i+10)/110)
 }
-console.log(con.finish());
+const report=con.finish();
+module.exports={ground,con,land,buildings};
+if(require.main===module){
+console.log(report);
 const starts=JSON.parse(read('customize.json')).landmarks;
-const test=(x,y)=>con.hit(x,y,ground(x,y),.275,1.63)?.kind||(con.lake(x,y)!=null?'water':null);
+const test=(x,y)=>buildings.vehicle(x,y,ground(x,y),.275)?'building':con.hit(x,y,ground(x,y),.275,1.63)?.kind||(con.lake(x,y)!=null?'water':null);
 for(const {id,position:[x,y,yaw]} of starts){
  const a=yaw*Math.PI/180;
  for(let u=-.55;u<=(id==='zijing'?270:70);u+=.1){
@@ -56,3 +64,4 @@ assert.equal(test(-577,338),'water');
 assert(Math.abs(ground(-585,335.5)-5.397)<.025);
 assert.equal(con.hit(-822,-213.5,ground(-822,-213.5),.275,1.6)?.kind,'tree');
 console.log('Clear starts:',starts.length,'; water, shore, trees, Ningyin and Zijin OK');
+}

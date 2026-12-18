@@ -16,7 +16,7 @@ function startJump(){
     !$('landing').hidden||document.hidden)return;
  stopAuto();cancel();panelSun(false);
  const [x,y,z]=eyeAt();
- const floor=arenaSurface.active?(arenaSurface.ground(x,y,z-1.65)??z-1.65):rideSurface(x,y,renderer.land);
+ const floor=arenaSurface.active?(arenaSurface.ground(x,y,z-1.65)??z-1.65):groundAt(x,y,z-1.65);
  // The gym map only resolves a floor within 0.255 m, so carry the take-off
  // floor as the landing datum while the feet are in the air.
  leap={z:floor,base:floor,vz:3.35};
@@ -50,10 +50,13 @@ function releaseMotion(){
  arenaTourStop();
  stopSaddle();
  if(leap){
+   // The eye can be higher than the stair / lobby contact tolerance during
+   // a jump. Use the actual support under the arc when a panel interrupts it.
+   const base=leap.base;
    endJump();
    if(rig===1&&renderer){
-     const [x,y,z]=eyeAt();
-     const floor=arenaSurface.active?(arenaSurface.ground(x,y,z-1.65)??z-1.65):rideSurface(x,y,renderer.land);
+     const [x,y]=eyeAt();
+     const floor=groundAt(x,y,base);
      aim([x,y,floor+1.65],view[4],view[5]);
      request();
    }
@@ -61,7 +64,11 @@ function releaseMotion(){
  if(cycle)haltRide();else releaseStick();
  clearTimeout(hold);stride=false;press=null;ptr.clear();keys.clear();cancelAnimationFrame(motor);motor=0;lastTick=0;wheelX=wheelY=0;
 }
-function resetRig(){clearIncident();releaseMotion();leaveRide();rig=0;showRig();panelSun(false)}
+function resetRig(){
+ clearIncident();releaseMotion();leaveRide();
+ if(arenaSurface.active)arenaSurface.leave();
+ rig=0;showRig();panelSun(false);
+}
 function selectRig(next){
  if(!mode||!renderer)return;
  // Inside the gym only walking works. Orbit would carry the walker back out
@@ -88,6 +95,10 @@ function selectRig(next){
      arenaSurface.leave();
    }
    // A low flying camera can land where it is. From the air, use the station's surveyed approach.
+   if(visit?.walk&&last===0){
+     const [x,y,z,yaw,pitch]=visit.walk;
+     aim([x,y,z+1.65],yaw,pitch);request();return
+   }
    let [x,y,yaw,pitch]=land.spots[station];
    if(visit?.parking)[x,y,yaw]=visit.parking;
    else if(visit&&visit[0]>=0)[x,y,yaw]=rideStops[visit[0]][2];
@@ -118,7 +129,8 @@ function translate(f,r,u=0){
  let dx=f*v[0]+r*Math.cos(a),dy=f*v[1]-r*Math.sin(a);
  if(rig==1){
    const startX=x,startY=y;
-   let floor=arenaSurface.active?(arenaSurface.ground(x,y,leap?leap.base:z-1.65)??(leap?leap.base:z-1.65)):groundAt(x,y);
+   const prior=leap?leap.base:z-1.65;
+   let floor=arenaSurface.active?(arenaSurface.ground(x,y,prior)??prior):groundAt(x,y,prior);
    const safe=(u,v)=>{
      if(arenaSurface.active){
        const next=arenaSurface.ground(u,v,floor);
@@ -132,19 +144,33 @@ function translate(f,r,u=0){
        if(next!=null){floor=next;return true}
        return true
      }
+     // The proposed depth is still behind the facade at the current X.
+     // The doorway test above failed, so this step crosses a side jamb.
+     if(arenaSurface.ready&&arenaSurface.covered(x,v))return false;
+     const road=rideSurface(u,v,land);
+     const site=buildings?.step(u,v,floor,road);
+     if(site===false)return false;
+     if(site!=null){
+       if(bayHit(u,v,site,.225,u-x,v-y))return false;
+       floor=site;return true
+     }
      const wet=contacts.lake(u,v)!=null;
-     const here=groundAt(x,y),next=wet?here:groundAt(u,v);
+     const here=floor,next=wet?here:road;
      if(!wet&&next>(leap?leap.z+.045:here+.32))return false;
      if(obstacle(u,v,leap?Math.max(leap.z,here):here,.225,u-x,v-y))return false;
+     floor=next;
      return true
    };
    let steps=Math.max(1,Math.ceil(Math.hypot(dx,dy)/.17));dx/=steps;dy/=steps;
    for(let i=0;i<steps;i++){
      if(arenaSurface.active&&arenaSurface.atExit(x+dx,y+dy)){
-       const exit=arenaSurface.leave();
-       x=exit[0];y=exit[1];view[4]=exit[2];
-       floor=groundAt(x,y);
-       break
+       // A natural exit is one measured step. Keep the walker's heading.
+       // Explicit guided exits may still request the surveyed north spawn.
+       arenaSurface.leave();
+       // Slide along the jamb on a diagonal exit, keeping the porch visible.
+       if(arenaSurface.inside(x+dx,y+dy))x+=dx;
+       y+=dy;floor=groundAt(x,y);
+       continue
      }
      const wasActive=arenaSurface.active;
      if(safe(x+dx,y+dy)){x+=dx;y+=dy}
@@ -155,7 +181,7 @@ function translate(f,r,u=0){
      }else if(wasActive){
        floor=groundAt(x,y);
      }else{
-       const water=contacts.lake(x,y);
+       const water=buildings?.ground(x,y,floor)!=null?null:contacts.lake(x,y);
        if(water!=null){
          const yaw=Math.atan2(dx,dy)/rad;
          enterSpill(water,x,y,yaw,keys.has('shift')?5:2.35,null,[startX,startY,view[4]]);
@@ -164,7 +190,8 @@ function translate(f,r,u=0){
      }
    }
    if(!leap)gaitPhase=(gaitPhase+Math.sign(f||r)*Math.hypot(x-startX,y-startY)*Math.PI/.71)%(2*Math.PI);
-   const surface=arenaSurface.active?(arenaSurface.ground(x,y,floor)??floor):rideSurface(x,y,land);
+   const surface=arenaSurface.active?(arenaSurface.ground(x,y,floor)??floor):floor;
+   if(leap)leap.base=surface;
    if(leap&&leap.vz<=0&&leap.z<=surface)endJump();
    z=(leap?Math.max(surface,leap.z):surface)+1.65;
  }else{
@@ -273,6 +300,9 @@ document.addEventListener('keydown',e=>{
 },true);
 document.onkeydown=e=>{
  if(gymOpen)return;
+ if(e.key==='Escape'&&!arenaTargets.hidden&&!arenaDock.hidden&&!dialog.open&&!$('settings').open){
+   showArenaGuide(false);arenaGuide.focus({preventScroll:true});return
+ }
  if(incident){
    if(e.metaKey||e.ctrlKey)return;
    e.preventDefault();

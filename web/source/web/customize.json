@@ -312,6 +312,73 @@
       "season": 1,
       "minutes": 1080,
       "tilt": -13
+    },
+    {
+      "id": "xiyuan",
+      "name": "西园饭堂",
+      "station": 7,
+      "position": [
+        -1098.7,
+        435.75,
+        -72.52
+      ],
+      "season": 0,
+      "minutes": 690,
+      "tilt": 1,
+      "site": "xy"
+    },
+    {
+      "id": "jiaosan",
+      "name": "第三教学楼",
+      "station": 5,
+      "position": [
+        -685.025,
+        122.405,
+        -179.23
+      ],
+      "season": 1,
+      "minutes": 660,
+      "tilt": -3,
+      "site": "js",
+      "replacesVisit": 9
+    },
+    {
+      "id": "huashan",
+      "name": "华山 12、13 栋",
+      "station": 7,
+      "position": [
+        -1004.7,
+        384.885,
+        -90.17
+      ],
+      "season": 2,
+      "minutes": 965,
+      "tilt": -4,
+      "site": "hs"
+    },
+    {
+      "id": "arena-north",
+      "name": "体育馆北门",
+      "station": 12,
+      "position": [
+        146.5,
+        -502,
+        180
+      ],
+      "season": 1,
+      "minutes": 940,
+      "tilt": 0,
+      "site": "arenaOutside",
+      "pin": [
+        146.5,
+        -510,
+        10
+      ],
+      "overview": [
+        141,
+        -427,
+        42
+      ]
     }
   ]
 }

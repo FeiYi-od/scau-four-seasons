@@ -7,7 +7,7 @@ const wushanNet = (() => {
   const meter = document.querySelector('#received');
   const retry = document.querySelector('#retry');
   // The gym packs are read on first entry, not during the first paint.
-  const required = Object.keys(files).filter(k => k !== 'tune' && k !== 'yellow' && k !== 'arenaIndoor' && k !== 'arenaShell' && !k.startsWith('thumb.'));
+  const required = Object.keys(files).filter(k => k !== 'tune' && k !== 'yellow' && k !== 'arenaIndoor' && k !== 'arenaShell' && !k.startsWith('thumb.') && (!k.startsWith('site.')||['site.base','site.nav'].includes(k)));
   const size = required.reduce((sum,k) => sum + files[k].size, 0);
   let completed = 0, cache, preferred = 0;
   let failure = null, failureDiagnostics = '';
@@ -287,14 +287,17 @@ const wushanNet = (() => {
       } catch { /* Network still works if local storage is unavailable. */ }
     }
     if (info.inline) {
-      const data=Uint8Array.from(atob(info.inline),ch=>ch.charCodeAt(0)).buffer;
+      // Avoid materialising one array entry per character of an offline pack.
+      const binary=atob(info.inline), bytes=new Uint8Array(binary.length);
+      for(let i=0;i<bytes.length;i++)bytes[i]=binary.charCodeAt(i);
+      const data=bytes.buffer;
       if(!await verified(data,info)) {
         throw WushanFailure.loadError(id, info.path, [{channel:'inline', reason:'inline data failed size/SHA-256 check'}], 'inline data failed size/SHA-256 check');
       }
       return data;
     }
     // The gym packs exist only in this build, never on the pinned CDN.
-    const bundled = id === 'districts' || id === 'pavement' || id === 'fleet' || id === 'grade' || id === 'detail744' || id === 'grip' || id === 'yellow' || id === 'arenaIndoor' || id === 'arenaShell' || id === 'arenaLayer';
+    const bundled = id.startsWith('site.') || id === 'districts' || id === 'pavement' || id === 'fleet' || id === 'grade' || id === 'detail744' || id === 'grip' || id === 'yellow' || id === 'arenaIndoor' || id === 'arenaShell' || id === 'arenaLayer';
     if (hedgeMs > 0 && info.pack && !bundled) return hedged(id, info, key);
     const order = bundled ? [2] : id === 'tune' ? [0] : [preferred, 1 - preferred];
     if (info.pack && !bundled) {
@@ -387,10 +390,11 @@ const wushanNet = (() => {
         }
       };
       step = 'model';
-      const [grid,local,profileGrid]=await Promise.all([unpack('grade'),unpack('detail744'),unpack('pavement')]);
+      const [grid,local,profileGrid,walk]=await Promise.all([unpack('grade'),unpack('detail744'),unpack('pavement'),unpack('site.nav')]);
       const grade=readGrade(grid);
       grade.detail=readDetails744(local,grade);
       grade.pavement=readPavement(profileGrid);
+      grade.buildings=campusBuildings(JSON.parse(new TextDecoder().decode(walk)));
       step = 'render';
       runCampus(grade);
     }catch(error){

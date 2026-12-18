@@ -149,10 +149,13 @@ for (const [x, y, expected, why] of [
 // out on the lawn so the door reads as a door, and the indoor mix runs from
 // the porch to just past the facade.
 for (const [x, y, expected, why] of [
-  [146.5, -503, false, '草坪远处'],
+  [146.5, -486, false, '草坪远处'],
+  [146.5, -502, true, '体育馆北门骑行起点'],
+  [146.5, -503, true, '下车后门洞仍然可见'],
   [146.5, -505, true, '草坪上，门洞已在视野里'],
   [146.5, -512, true, '骑楼'],
-  [139, -505, false, '门洞西侧 7.5 m'],
+  [139, -505, true, '从西侧斜向靠近'],
+  [128, -505, false, '门洞以西超过 18 m'],
   [146.5, -517, true, '门厅'],
 ]) check(surface.shown(x, y) === expected, `shown(${x}, ${y}) 应为 ${expected}（${why}）`)
 for (const [y, expected, why] of [
@@ -162,7 +165,8 @@ for (const [y, expected, why] of [
   [-505, 0, '草坪'],
 ]) check(Math.abs(surface.mix(146.5, y) - expected) < 1e-9, `mix(146.5, ${y}) 应为 ${expected}（${why}）`)
 surface.leave()
-check(surface.camera(146.5, -503, 8) === 0 && surface.camera(146.5, -508, 8) === 1 &&
+check(surface.camera(146.5, -486, 8) === 0 && surface.camera(146.5, -503, 8) === 1 &&
+  surface.camera(146.5, -508, 8) === 1 &&
   surface.camera(146.5, -514.2, 8) === 2, 'camera：草坪外 0，门廊 1，立面以内 2')
 surface.enter(...model.route.entry)
 check(surface.camera(146.5, -517.44, model.route.entry[2] + 1.65) === 2, 'camera：门厅内 2（Node 里没有地形）')

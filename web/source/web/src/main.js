@@ -92,6 +92,59 @@ for(let i of order){
  let b=document.createElement('button');b.className='pin';b.hidden=true;b.textContent=address(i);
  b.onclick=()=>{stopAuto();choose(i)};$('pins').append(b);pins.push([b,i]);
 }
+// A new building is a destination in the same world. Its coordinate, rider
+// spawn and walk-in approach are shared by map, directory and bike station.
+const buildingPins=[];
+function linkBuildings(){
+ for(const [i,p] of customize.landmarks.entries()){
+   if(!p.site)continue;
+   const site=buildings.sites.find(q=>q.id===p.site);
+   if(!site)throw Error('Missing landmark geometry '+p.id);
+   const b=document.createElement('button');b.className='pin';b.hidden=true;
+   b.dataset.landmark=p.id;b.textContent=p.name;
+   b.onclick=()=>goToLandmark(p.id);
+   $('pins').append(b);
+   const anchor=p.pin||site.center;
+   buildingPins.push([b,-1,anchor]);
+   const spawn=site.spawns[0],foot=site.world(spawn.at),eye=foot.slice(),look=site.world(spawn.target);
+   eye[2]+=1.65;
+   const [x,y,z]=foot,dx=look[0]-x,dy=look[1]-y;
+   const yaw=Math.atan2(dx,dy)/rad,pitch=Math.atan2(eye[2]-look[2],Math.hypot(dx,dy))/rad;
+   const aerial=p.overview||[x+(x-anchor[0])*.65,y+(y-anchor[1])*.65,z+39];
+   const v=[firstLandmark+i,p.name,aerial,anchor,eye,look];
+   v.walk=[x,y,z,yaw,pitch];v.landmark=p.id;
+   // Teaching 3 already occupied a directory slot. Its old ride stop stays
+   // on the road, while the shared map link targets the open north gate.
+   const prior=visits.findIndex(q=>q[0]===p.replacesVisit);
+   if(prior>=0)visits[prior]=v;else visits.push(v);
+ }
+}
+async function goToLandmark(id){
+ if(incident||gymOpen)return;
+ const dst=visits.find(v=>v.landmark===id);
+ if(!dst)return;
+ if(dialog.open)dialog.close();
+ if(!mode)await toggle(true);
+ if(!mode)return;
+ stopAuto();releaseMotion();cancel();panelSun(false);
+ if(arenaSurface.active)arenaSurface.leave();
+ const which=dst[0],[label,st,position]=rideStops[which];
+ if(cycle){
+   // Keep the actual borrowed vehicle and its odometer. Teleport distance
+   // must never be counted as riding or draw a diagonal across the map.
+   const old=cycle;
+   const unit={key:old.key,model:old.model,lamp:old.lamp,unlocked:old.unlocked};
+   if(!mountRide(which,[label,st,position],unit))return;
+   cycle.total=old.total;cycle.phase=old.phase;cycle.frontPhase=old.frontPhase;
+   rideHUD();request();
+ }else{
+   const [x,y,z,yaw,pitch]=dst.walk;
+   visit=dst;station=st;inStudy=false;rig=1;showRig();caption();
+   aim([x,y,z+1.65],yaw,pitch);
+   document.body.classList.remove('clear');syncShareButton();request();
+ }
+ syncRideHash(which);
+}
 function place(project){
  arenaTourDraw(project);
  if(cycle)return;
@@ -107,10 +160,10 @@ function place(project){
  const overview=station===8&&!rig;
  const controls=overview&&showPins&&!moving?$$('header,#modes,#instruments,#deck,#seasonDock,#caption,#paging,#guide,#credits')
    .map(el=>el.getBoundingClientRect()).filter(r=>r.width&&r.height):[];
- for(let [b,i]of pins){
+ for(let [b,i,anchor]of [...buildingPins,...pins]){
    b.hidden=true;
-   if(!showPins||moving||station==i)continue;
-   let v=sites[i],pos=project([v[0],v[1],v[2]+Math.min(12,view[3]*.04)]);
+   if(!showPins||moving||station==i||(anchor&&visit?.landmark===b.dataset.landmark))continue;
+   let v=anchor||sites[i],pos=project([v[0],v[1],v[2]+Math.min(12,view[3]*.04)]);
    if(!pos)continue;
    let [x,y,d]=pos;
    if((rig?(d<12||d>350):(d>view[3]*1.72||d<.51*view[3]||d<19&&view[3]<11))||Math.hypot(x-innerWidth/2,y-innerHeight/2)<65&&station!=8)continue;
@@ -126,9 +179,18 @@ function place(project){
   if(moving||!mode||!showPins)return;
   let used=[];
   for(let [x,y,d,b] of points){
-   if(used.length>=(innerWidth<690?6:11))break;
-   if(used.some(p=>Math.abs(x-p[0])<128&&Math.abs(y-p[1])<65))continue;
-   used.push([x,y]);b.style.left=x+'px';b.style.top=y-17+'px';b.hidden=false;
+   if(used.length>=(innerWidth<690?7:13))break;
+   // Neighbouring stops can be closer than the width of a label. Place
+   // one caption below its point without moving the geographic anchor.
+   let below=false;
+   if(used.some(p=>Math.abs(x-p[0])<128&&Math.abs(y-p[1])<65)){
+     if(!overview||!b.dataset.landmark||y>innerHeight-60||
+        used.some(p=>Math.abs(x-p[0])<116&&Math.abs(y+64-p[1])<57)||
+        controls.some(r=>x+62>r.left&&x-62<r.right&&y+56>r.top&&y<r.bottom))continue;
+     below=true;
+   }
+   used.push([x,y+(below?64:0)]);
+   b.classList.toggle('below',below);b.style.left=x+'px';b.style.top=(below?y+17:y-17)+'px';b.hidden=false;
   }
  }
  if(project.filter)project.filter(candidates,reveal);else reveal(candidates)
@@ -157,9 +219,15 @@ let frame=0,idle=0,flight=0,arenaDebug=false,gymInside=false;
 // the camera has gone in (arena-surface.js): that switches the indoor light,
 // cuts the doorway through the campus facade and hides the terrain inside.
 function syncGym(){
- if(!renderer||arenaDebug)return;
- const walking=rig===1&&!cycle&&arenaSurface.ready,[x,y,z]=eyeAt();
- renderer.arena=walking?arenaSurface.camera(x,y,z):0;
+ if(!renderer)return;
+ if(arenaDebug){if(arenaSurface.ready)void arenaSurface.lift;return}
+ const [x,y,z]=eyeAt();
+ if(!arenaSurface.ready&&arenaSurface.shown(x,y))prepareArena();
+ const walking=rig===1&&!cycle&&arenaSurface.ready;
+ // Reveal the lobby when approaching on a bike or on foot. Riding past a
+ // door should never enable the indoor movement or lighting controls.
+ renderer.arena=walking?arenaSurface.camera(x,y,z):
+   cycle&&arenaSurface.ready&&arenaSurface.shown(x,y)?1:0;
  renderer.indoor=walking?arenaSurface.mix(x,y):0;
  arenaTourSync();
  // Crossing the north door changes what the walker may do: refresh the hint.
@@ -263,7 +331,8 @@ $('close').onclick=()=>dialog.close();dialog.onclick=e=>{if(e.target===dialog){l
 const extraGroup=document.createElement('section');extraGroup.id='newTour';
  const rideEntry=document.createElement('button');rideEntry.textContent='校园车站 · 选车和起点';
  rideEntry.onclick=async()=>{dialog.close();if(!mode)await toggle(true);if(mode)openRides()};
- extraGroup.append(rideEntry);addVisits(extraGroup);const tag=document.createElement('h3');tag.textContent='本次更新 · 实时三维';$('catalog').prepend(tag,extraGroup);
+ linkBuildings();
+ extraGroup.append(rideEntry);addVisits(extraGroup);const tag=document.createElement('h3');tag.textContent='快速到达 · 校园地标';$('catalog').prepend(tag,extraGroup);
 function openPanel(isInfo){
  stopAuto();releaseMotion();$('rides').hidden=true;$('info').hidden=!isInfo;$('catalog').hidden=isInfo;$('paneltitle').textContent=isInfo?'关于作品':'景点目录';dialog.showModal();dialog.scrollTop=0;
  if(!isInfo)for(const b of $$('#newTour [data-visit]'))a11y(b,visits[b.dataset.visit]===visit)

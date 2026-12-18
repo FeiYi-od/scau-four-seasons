@@ -2,6 +2,7 @@
 // A capsule along each vehicle's wheelbase. Dynamic bays vacate the same
 // position in rendering and in physics when a parked vehicle is picked up.
 let contacts=null,incident=null;
+const buildings=typeof grade==='undefined'?null:grade.buildings;
 function bayHit(x,y,z,r,dx,dy){
  function check(b){
    if(b.stock&&borrowed.has(b.key)||Math.abs(x-b.x)>1.4||Math.abs(y-b.y)>1.4)return null;
@@ -28,12 +29,17 @@ function groundAt(x,y,z){
   const floor=z??(view?eyeAt()[2]-1.65:0);
   return arenaSurface.ground(x,y,floor)??floor
  }
+ if(buildings&&Number.isFinite(z)){
+   const surface=buildings.ground(x,y,z);
+   if(surface!=null)return surface;
+ }
  return rideSurface(x,y,renderer.land)
 }
 function onSolid(x,y,land){
  if(arenaSurface.active)return !arenaSurface.solid(x,y,view?eyeAt()[2]-1.65:0,0,0);
  if(outsideMap(x,y)||contacts.lake(x,y)!=null)return false;
- return !contacts.hit(x,y,rideSurface(x,y,land),.24,1.66)
+ const road=rideSurface(x,y,land);
+ return !buildings?.vehicle(x,y,road)&&!contacts.hit(x,y,road,.24,1.66)
 }
 function obstacle(x,y,z,r,dx,dy){
  if(arenaSurface.active)return arenaSurface.solid(x,y,z,dx,dy)?{nx:0,ny:0,kind:'edge'}:null;
@@ -44,7 +50,9 @@ function bikeContact(c,x,y,s,n,reach){
  const dx=x-c.x,dy=y-c.y;
  for(const d of [reach,0,-reach]){
    const u=x+s*d,v=y+n*d;
-   const h=obstacle(u,v,groundAt(u,v),d===0?.276:.224,dx,dy);
+   const road=groundAt(u,v),r=d===0?.276:.224;
+   if(buildings?.vehicle(u,v,road,r))return {nx:-s,ny:-n,kind:'building'};
+   const h=obstacle(u,v,road,r,dx,dy);
    if(h)return h
  }
  return null
@@ -232,7 +240,21 @@ const arenaDock=document.createElement('nav');
 arenaDock.id='arenaDock';arenaDock.hidden=true;arenaDock.setAttribute('aria-label','场馆导览');
 const arenaTargets=document.createElement('div');arenaTargets.dataset.slot='targets';
 const arenaSportsSlot=document.createElement('div');arenaSportsSlot.dataset.slot='sports';arenaSportsSlot.hidden=true;
-arenaDock.append(arenaTargets,arenaSportsSlot);
+// Entering the lobby leaves the whole court visible. Keep only the two
+// main actions on screen until the player asks for a route.
+const arenaBar=document.createElement('div');arenaBar.className='arena-bar';
+const arenaGuide=document.createElement('button');arenaGuide.type='button';
+arenaGuide.id='arenaGuide';arenaGuide.textContent='场馆导览';
+arenaTargets.id='arenaDestinations';arenaGuide.setAttribute('aria-controls',arenaTargets.id);
+function showArenaGuide(open){
+ arenaTargets.hidden=!open;
+ arenaGuide.setAttribute('aria-expanded',String(open));
+ arenaDock.classList.toggle('expanded',open);
+}
+showArenaGuide(false);
+arenaGuide.onclick=()=>showArenaGuide(arenaTargets.hidden);
+arenaBar.append(arenaGuide,arenaSportsSlot);
+arenaDock.append(arenaBar,arenaTargets);
 document.body.append(arenaDock);
 const arenaRouteSvg=document.createElementNS('http://www.w3.org/2000/svg','svg');
 arenaRouteSvg.id='arenaRoute';arenaRouteSvg.setAttribute('aria-hidden','true');arenaRouteSvg.hidden=true;
@@ -278,6 +300,10 @@ arenaTargets.addEventListener('click',e=>{
  const b=e.target.closest('button.arena-target');if(!b)return;
  if(b.dataset.exit)arenaTourGo({exit:true});
  else if(b.dataset.room)arenaTourGo({room:b.dataset.room});
+ if(arenaTour){
+  showArenaGuide(false);
+  if(!e.detail)arenaGuide.focus({preventScroll:true});
+ }
  if(e.detail)b.blur()
 });
 function arenaTourSync(){
@@ -290,7 +316,10 @@ function arenaTourSync(){
  const active=ready&&arenaSurface.active;
  if(arenaTour&&!active)arenaTourStop(false);
  const show=active&&rig===1&&!cycle&&!incident;
- if(arenaDock.hidden===show)arenaDock.hidden=!show;
+ if(arenaDock.hidden===show){
+   arenaDock.hidden=!show;
+   if(!show)showArenaGuide(false);
+ }
  let here=null;
  if(active){
   const p=arenaFoot();

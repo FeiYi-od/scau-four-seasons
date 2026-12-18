@@ -77,9 +77,21 @@ def build_online(commit, repo, mode):
     add("arenaShell", "arena-shell.bin.gz")
     # 校园引擎绘制的体育馆内景网格（DS01，绝对坐标）。
     add("arenaLayer", "arena-layer.gz")
+    # Pack IDs index the post-grade R78 triangle stream. Abort if the input changed.
+    inventory=json.loads((ROOT/'site-assets.json').read_text(encoding='utf-8'))
+    for name,expected in inventory["source"].items():
+        if hashlib.sha256((ROOT/name).read_bytes()).hexdigest()!=expected:
+            raise ValueError("需重测楼体和地形范围 " + name)
+    for name,record in inventory["packs"].items():
+        key='site.'+name
+        add(key,'site-'+name+'.gz')
+        if files[key]['sha256']!=record['sha256']:
+            raise ValueError("建筑网格及步行图未同步 " + name)
+    for key in ('signs','facade'):
+        add('site.'+key,'site-'+key+'.webp')
     (out/"data").mkdir(exist_ok=True)
     for key,info in files.items():
-        if key in ("grade","pavement","districts","detail744","grip","yellow","fleet","arenaIndoor","arenaShell","arenaLayer") or mode != "portable":
+        if key.startswith("site.") or key in ("grade","pavement","districts","detail744","grip","yellow","fleet","arenaIndoor","arenaShell","arenaLayer") or mode != "portable":
             file = ROOT / info["path"][4:]
             info["pack"] = f'data/{info["sha256"][:24]}.bin'
             if mode not in ("portable","offline"):
@@ -110,13 +122,14 @@ def build_online(commit, repo, mode):
     # Terrain, contact geometry, shadows, lake planes, trees, cameras and markers.
     gl = replace_once(gl, "const packed=new Uint8Array(bytes,4+len);",
                       """let packed=new Uint8Array(bytes,4+len);
-  if(id!=='districts'&&id!=='arenaLayer'){
+  if(id!=='districts'&&id!=='arenaLayer'&&!id.startsWith('site.')){
   if(id==='ground')packed=grade.split(groups,packed);
   if(id==='fine')packed=gatePlanters(groups,gateStones(groups,packed));
   if(id!=='blue')grade.elevate(id,groups,packed);
   packed=grade.detail.apply(id,groups,packed);
   if(id==='ground')planDistricts(groups,packed);
   packed=installFrontage(id,groups,packed);
+  grade.buildings.retire(id,packed);
   }""")
     gl = replace_once(gl,"  let k=Math.floor(x/47), l=Math.floor(y/47);", """  const pivots=grade.detail.roots,treeCount=plants.byteLength/12,slot=i/12;
   if(pivots.length!==treeCount*4)throw Error('R74.4 forest mismatch');
@@ -124,6 +137,7 @@ def build_online(commit, repo, mode):
     x+=.001*pivots[slot];y+=.001*pivots[slot+treeCount];
     z=pivots[slot+2*treeCount]+.001*(pivots[slot+3*treeCount]-1);
   }else z+=grade.rise(x,y);
+  if(grade.buildings.tree(x,y)){tile=null;continue}
   let k=Math.floor(x/47), l=Math.floor(y/47);""")
     gl = replace_once(gl,"r:g[11],first", "r:g[11],cut:g[12]||0,first")
     gl = replace_once(gl,"if(c.summer&&season!=c.summer||!bike&&!visible(c.center,c.r))continue;", """if(c.summer&&season!=c.summer||!bike&&!visible(c.center,c.r))continue;
@@ -176,9 +190,11 @@ def build_online(commit, repo, mode):
          continue;
        }
        if(m.level>=2){''')
+    gl=replace_once(gl,"  if(id==='pond')petalNormals(packed,groups);",
+                    "  packed=openArenaGallery(id,groups,packed);\n  if(id==='pond')petalNormals(packed,groups);")
     gl=replace_once(gl," for(let [i,id]of ['ground'", " contacts=campusContacts(grade,await groundPromise);\n for(let [i,id]of ['ground'")
     gl=replace_once(gl,"  if(id==='pond')petalNormals(packed,groups);",
-                    "  if(id!=='arenaLayer')contacts.bake(id,groups,packed);\n  if(id==='pond')petalNormals(packed,groups);")
+                    "  if(id!=='arenaLayer'&&!id.startsWith('site.'))contacts.bake(id,groups,packed);\n  if(id==='pond')petalNormals(packed,groups);")
     gl=replace_once(gl,"  nursery.set([x,y,z,t,r,", "  contacts.trunk(x,y,z,r,heights[t]*p.getUint8(i+10)/110);\n  nursery.set([x,y,z,t,r,")
     gl=replace_once(gl," const occlusion=ink.getImageData", " contacts.finish();\n const occlusion=ink.getImageData")
     gl=replace_once(gl,"const roll=cycle?.lean*.53||0;","const roll=view.roll||cycle?.lean*.53||0;")
@@ -216,7 +232,7 @@ def build_online(commit, repo, mode):
     manifest["defaultStart"] = config["start"]
     arena_client = (ROOT / "arena-client.js").read_text(encoding="utf-8").strip()
     script = "\n".join([
-        constant("directManifest", manifest), read("share.js"), read("failure.js"), read("folio.js"), read("direct.js"),
+        constant("directManifest", manifest), read("share.js"), read("failure.js"), read("folio.js"), read("site-walk.js"), read("direct.js"),
         read("grade.js"), read("pavement.js"), read("relief.js"), read("steps.js"), read("lamps.js"), read("detail744.js"), read("preferences.js"), read("motor.js"), arena_client, "function runCampus(grade){", read("gate.js"), read("planters.js"), read("body.js"), bike, constant("reel", places), constant("arenaLightsData", json.loads((ROOT/"arena-lights.json").read_text(encoding="utf-8")) if (ROOT/"arena-lights.json").is_file() else []), engine, gl,
         replace_once(main,"/*CAMERAS*/",controls) + "\n" + read("arena-link.js"), "}",
         "try{wushanNet.init()}catch(error){wushanNet.fail({code:'render',error})}"

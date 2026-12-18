@@ -34,14 +34,16 @@ function createArenaSurface(WalkMap){
   }
   return lift||0
  }
- function inside(x,y){return Math.abs(x-DOOR_X)<=DOOR_HALF&&y<=PORCH_Y}
+ // Match the indoor map's .255 m clearance. Never override campus
+ // collisions along the entire north-south line beyond this vestibule.
+ function inside(x,y){return Math.abs(x-DOOR_X)<=DOOR_HALF-.255&&y<=PORCH_Y&&y>=DOOR_Y-1.5}
  // Under the building: in the doorway beyond the facade, or anywhere on the map.
- function covered(x,y){return on||Math.abs(x-DOOR_X)<=DOOR_HALF&&y<=FACADE_Y}
+ function covered(x,y){return on||inside(x,y)&&y<=FACADE_Y}
  // The engine draws the gym layer, and cuts the doorway through the campus
  // facade, from a few metres out on the lawn so the door reads as a door.
- function shown(x,y){return on||inside(x,y)||Math.abs(x-DOOR_X)<=7&&y<=-504.5&&y>=-516.5}
+ function shown(x,y){return on||inside(x,y)||Math.abs(x-DOOR_X)<=18&&y<=-487&&y>=-516.5}
  // How far the camera has gone in: 0 on the porch, 1 past the facade.
- function mix(x,y){return on?1:Math.min(1,Math.max(0,(EXIT_Y-y)/(EXIT_Y-FACADE_Y+.8)))}
+ function mix(x,y){return on?1:inside(x,y)?Math.min(1,Math.max(0,(EXIT_Y-y)/(EXIT_Y-FACADE_Y+.8))):0}
  // What the engine should do for a camera at campus eye position [x,y,z]:
  // 0 outside, 1 at the doorway, 2 inside the building, 3 inside and below
  // the campus terrain (the basement, where no terrain may be drawn).
@@ -129,15 +131,22 @@ function createArenaSurface(WalkMap){
 const arenaSurface=createArenaSurface(WalkMap);
 // Load the gym model in the background through the same verified pack the gym
 // client uses; the facade stays closed until the map is ready.
-if(typeof wushanNet!=='undefined'&&wushanNet&&!arenaSurface.ready){
- wushanNet.read('arenaIndoor').then(async buffer=>{
+let doorLoad=null,doorRetryAt=0;
+function prepareArena(){
+ if(arenaSurface.ready||doorLoad||performance.now()<doorRetryAt)return;
+ doorLoad=wushanNet.read('arenaIndoor').then(async buffer=>{
   let bytes=new Uint8Array(buffer);
   if(bytes[0]===0x1f&&bytes[1]===0x8b)
    bytes=await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
   const decoded=typeof bytes==='string'?bytes:new TextDecoder().decode(bytes);
   arenaSurface.load(JSON.parse(decoded));
- }).catch(()=>{});
+  if(typeof request==='function'&&typeof renderer!=='undefined'&&renderer)request();
+ }).catch(error=>{
+  doorRetryAt=performance.now()+5000;
+  console.warn('体育馆地面暂未载入',error);
+ }).finally(()=>{doorLoad=null});
 }
+if(typeof wushanNet!=='undefined'&&wushanNet)prepareArena();
 // Shared stepper for the campus arena tour: walks a planned route [x,y,z] at a
 // steady pace and turns toward each waypoint at a bounded rate. It only
 // decides this frame's displacement and facing; the page applies them through

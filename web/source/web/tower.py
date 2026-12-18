@@ -15,8 +15,6 @@ def campus_upgrade(gl, read, once):
         buf = (ROOT / 'assets' / (layer + '.bin.gz')).read_bytes()
         if sha256(buf).hexdigest() != expected:
             raise ValueError('源资产已变化，请先重新核对三角形范围 ' + layer)
-    gl = once(gl, ' async function decode(id,level){',
-              ' let campusClock;\n async function decode(id,level){')
     gl = once(gl, "  if(id==='ground')packed=grade.split(groups,packed);",
               """  if(id==='life')packed=compactCampusFaces(groups,packed,retiredFaces);
   if(id==='ground')packed=grade.split(groups,packed);""")

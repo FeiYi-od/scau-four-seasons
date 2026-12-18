@@ -33,6 +33,9 @@ credits="""五山来信 · 华南农业大学四季漫游
 GEDTM30 v1.1，Yufeng Ho、Tom Hengl，OpenGeoHub，https://zenodo.org/records/15689805 ，CC BY 4.0，https://creativecommons.org/licenses/by/4.0/
 截取五山周边，重采样，结合道路和场地条件修正。网页导出相对位移，量化到厘米。网格间隔 2 米不表示测绘精度。
 produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA; all rights reserved.
+Qiongkura 贡献华山 12、13 栋与内院、第三教学楼 V16 及西园饭堂 V11。yc5991 贡献综合体育馆，stlin256 贡献网页、场馆和共建检查。建筑位置和接地为模型拟合。
+西园店招与灯箱按参考照片近似还原，商标、店招和第三方素材归各自权利人。
+https://github.com/KevinYoung-Kw/scau-four-seasons/blob/main/models/xiyuan/NOTICE.txt
 其余资产署名与模型说明
 https://github.com/KevinYoung-Kw/scau-four-seasons/blob/main/src/campus/terrain74/CREDITS.md
 https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/web
@@ -59,7 +62,7 @@ for mode in ("portable","github","static","offline"):
         continue
     manifest=json.loads((src/'manifest.json').read_text(encoding="utf-8"))
     paths=[info["pack"] for info in manifest["files"].values()]
-    assert len(paths)==len(set(paths))==67
+    assert len(paths)==len(set(paths))==74
     paths.extend(manifest["icons"])
     for clip in [*manifest['films'].values(),*manifest['album'].values()]:
         n=clip['path']
@@ -137,6 +140,14 @@ SOURCE_FILES = (
     'source/web/arena-layer.gz',
     'source/web/arena-lights.json',
     'source/web/arena-shell.bin.gz',
+    'source/web/site-assets.json',
+    'source/web/site-base.gz',
+    'source/web/site-nav.gz',
+    'source/web/site-js.gz',
+    'source/web/site-hs.gz',
+    'source/web/site-xy.gz',
+    'source/web/site-signs.webp',
+    'source/web/site-facade.webp',
     'source/web/build.py',
     'source/web/build_online.py',
     'source/web/customize.json',

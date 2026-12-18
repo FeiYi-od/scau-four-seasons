@@ -13,6 +13,8 @@
 
 [在线骑行](https://wushan.kw-aigc.cn/) · [下载模型](docs/REBUILD.md#从哪里开始) · [建模进度](#建模进度) · [参与建模](#完善校园模型)
 
+《五山来信》网页存档保留四季影集、双车骑行、步行和运动。打开全景地图点「西园饭堂」，或从右上角「目录」选择地点。也可以从 [西园](https://wushan.kw-aigc.cn/#xiyuan)、[教三](https://wushan.kw-aigc.cn/#jiaosan)、[华山 12、13 栋](https://wushan.kw-aigc.cn/#huashan)或[体育馆北门](https://wushan.kw-aigc.cn/#arena-north)出发。模型共建继续在各自目录进行，网页存档与后续引擎分开维护。
+
 <details>
 <summary><strong>商用许可</strong> · 代码和提示词可商用，查看具体条件</summary>
 

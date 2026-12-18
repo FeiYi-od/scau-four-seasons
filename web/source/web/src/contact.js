@@ -184,3 +184,65 @@ function campusContacts(grade,land){
  }
  return {bake,trunk,hit,lake,finish,bridges,surface}
 }
+
+// R78 competition hall. Edit the same elevated vertices consumed by contact
+// baking and WebGL. Keep all original face offsets (clock/bike lookup keys).
+function openArenaGallery(id,groups,packed){
+ if(id!=='built'&&id!=='fine')return packed;
+ const p=new DataView(packed.buffer,packed.byteOffset,packed.byteLength);
+ function requireMesh(ok){if(!ok)throw Error('R78 arena outside mesh changed: '+id)}
+ function group(face,n){
+   let i=0;
+   for(const g of groups){
+     const end=i+g[0]/3;
+     if(face>=i&&face+n<=end)return g;
+     i=end
+   }
+   requireMesh(false)
+ }
+ requireMesh(packed.length===42*(id==='built'?297266:834349));
+ if(id==='fine'){
+   // Remove only the pickets between the two retained 48 mm edge posts.
+   for(const [face,n]of [[776007,120],[778641,16]]){
+     const [,,X,Y,Z,sx,sy,sz]=group(face,n);
+     for(let i=face*42;i<(face+n)*42;i+=14){
+       const x=X+sx*p.getInt16(i,true),y=Y+sy*p.getInt16(i+2,true),z=Z+sz*p.getInt16(i+4,true);
+       requireMesh(x>175.27&&x<179.58&&Math.abs(y+503.47)<.04&&z>11.8&&z<13.1)
+     }
+     packed.fill(0,face*42,(face+n)*42)
+   }
+   return packed
+ }
+ // The adjoining timber terrace (top 7.10 m) ended in a gap above the
+ // three lowest stair treads. Join them to it as one shallow landing.
+ const [,,ox,oy,oz,ux,uy,uz]=group(171879,22);
+ for(let step=0;step<3;step++){
+   const first=42*(171879+8*step);
+   for(let i=first;i<first+42*6;i+=14){
+     let x=ox+ux*p.getInt16(i,true),y=oy+uy*p.getInt16(i+2,true),z=oz+uz*p.getInt16(i+4,true);
+     requireMesh(x>116.74&&x<118.13&&y> -509.17&&y< -503.27&&z>6.08&&z<6.98);
+     if(x<116.76){x=116.596;p.setInt16(i,Math.round((x-ox)/ux),true)}
+     if(z>6.51){
+       const t=(x-116.596)/1.53,h=(y+509.16)/5.88;
+       const deck=(1-t)*(7.082+.025*h)+t*(7.05+.078*h);
+       p.setInt16(i+4,Math.round((deck-oz)/uz),true)
+     }
+   }
+ }
+ // Three rails cross the landing. Shorten their western parts, append
+ // matching eastern pieces, and terminate both inside the original posts.
+ const start=170361*42,n=24*42,g=group(170361,24),[,,X,Y,,sx,sy]=g;
+ const out=new Uint8Array(packed.length+n),q=new DataView(out.buffer);
+ out.set(packed);out.set(packed.subarray(start,start+n),packed.length);
+ for(let block=0;block<n;block+=84)for(let j=0;j<6;j++){
+   const i=start+block+j*14,k=start+block+[5,2,1,5,1,0][j]*14;
+   const x=X+sx*p.getInt16(i,true),u=X+sx*p.getInt16(k,true);
+   const right=x>170,a=right?175.24:179.61,d=right?i:packed.length+i-start;
+   requireMesh(Math.abs(x-(right?195.646:131.5))<.01&&Math.abs(x-u)>64&&Math.abs(Y+sy*p.getInt16(i+2,true)+503.47)<.05);
+   const z=p.getInt16(i+4,true),w=p.getInt16(k+4,true);
+   q.setInt16(d,Math.round((a-X)/sx),true);
+   q.setInt16(d+4,Math.round(z+(w-z)*(a-x)/(u-x)),true)
+ }
+ const east=g.slice();east[0]=n/14;groups.push(east);
+ return out
+}

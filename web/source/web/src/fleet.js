@@ -103,12 +103,25 @@ function updateWalk(){
 function beside(b){
  const a=b.yaw*rad,s=Math.sin(a),c=Math.cos(a);
  const z=rideSurface(b.x,b.y,renderer.land);
+ // At the four surveyed stops dismount facing the open door. A player
+ // parking elsewhere still steps to the side and looks back at the bike.
+ const stop=customize.landmarks[b.which-firstLandmark];
+ if(stop?.site&&Math.hypot(b.x-stop.position[0],b.y-stop.position[1])<.35){
+   const yaw=stop.position[2],dir=yaw*rad;
+   const x=b.x+1.95*Math.sin(dir),y=b.y+1.95*Math.cos(dir);
+   const floor=rideSurface(x,y,renderer.land);
+   if(Math.abs(z-floor)<.32&&rideClear(x,y,renderer.land)&&clearOfParked(x,y,.39)
+      &&!buildings.across(x,y,floor,b,z)){
+     aim([x,y,floor+1.65],yaw,0);return true
+   }
+ }
  for(const radius of (innerWidth<innerHeight?[2.65,2.43,2.1,1.6,1.15]:[2.18,1.8,1.15,2.5,.91])){
   for(const delta of [-1.92,1.92,-1.42,1.42,-2.58,2.58,Math.PI,0]){
    const x=b.x+radius*Math.sin(a+delta),y=b.y+radius*Math.cos(a+delta);
    if(!rideClear(x,y,renderer.land)||!clearOfParked(x,y,.39))continue;
    const floor=rideSurface(x,y,renderer.land);
    if(Math.abs(z-floor)>.8)continue;
+   if(typeof buildings!=='undefined'&&buildings?.across(x,y,floor,b,z))continue;
    aim([x,y,floor+1.65],Math.atan2(b.x-x,b.y-y)/rad,Math.atan2(floor-z+1.06,radius)/rad);return true
   }
  }

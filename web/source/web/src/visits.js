@@ -33,8 +33,9 @@ function rideView(c){
  spot.parking=[c.x,c.y,c.yaw];return spot
 }
 function addVisits(container){
- for(const v of visits){
-   let b=document.createElement('button');b.textContent=v[1];b.onclick=()=>loadVisit(v);
+ for(const v of [...visits].sort((a,b)=>Number(!!b.landmark)-Number(!!a.landmark))){
+   let b=document.createElement('button');b.textContent=v[1];b.onclick=()=>v.landmark?goToLandmark(v.landmark):loadVisit(v);
+   if(v.landmark)b.dataset.landmark=v.landmark;
    b.dataset.visit=visits.indexOf(v);container.append(b)
  }
 }

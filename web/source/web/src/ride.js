@@ -148,6 +148,7 @@ function mountRide(which,custom=null,unit=null){
    toast('这里暂时无法起步，请换一个骑行点');return false
  }
  releaseMotion();leaveRide();stopAuto();cancel();panelSun(false);
+ if(arenaSurface.active)arenaSurface.leave();
  rig=3;visit=visits.find(v=>v[0]===which)||null;station=st;inStudy=false;
  const place=customize.landmarks[which-firstLandmark];
  if(place&&!custom){season=place.season;minutes=place.minutes;flowState(runningSun);$('hour').value=minutes}
@@ -491,7 +492,11 @@ function rideButton(i,number){
  const b=document.createElement('button'),s=document.createElement('span'),arrow=document.createElement('i');
  s.textContent=fmt(number);arrow.innerHTML=icon('next');
  b.append(s,document.createTextNode(rideStops[i][0]),arrow);b.dataset.ride=i;
- b.onclick=()=>{dialog.close();if(mountRide(i))syncRideHash(i)};$('rides').append(b);
+ b.onclick=()=>{
+   const place=customize.landmarks[i-firstLandmark];
+   if(cycle&&place?.site){goToLandmark(place.id);return}
+   dialog.close();if(mountRide(i))syncRideHash(i)
+ };$('rides').append(b);
 }
 rideSection('从地标出发');
 customize.landmarks.forEach((p,i)=>rideButton(firstLandmark+i,i+1));

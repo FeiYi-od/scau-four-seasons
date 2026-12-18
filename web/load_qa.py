@@ -129,7 +129,8 @@ class Net:
         self.pack_names = {p.rsplit("/", 1)[1] for p in self.packs}
         # Same-origin-only layers in direct.js's `bundled` list (required + arena/optional).
         self.bundled = {"districts", "pavement", "fleet", "grade", "detail744", "grip", "yellow",
-                        "arenaIndoor", "arenaShell", "arenaLayer"}
+                        "arenaIndoor", "arenaShell", "arenaLayer",
+                        'site.base', 'site.nav', 'site.hs', 'site.js', 'site.xy', 'site.signs', 'site.facade'}
         self.build = build
         self.external: dict[str, str] = {}      # 'raw'/'jsd' -> pass|mirror|abort|hang|tamper|delay:<ms>
         self.local: dict[str, str] = {}         # pack -> 404|corrupt|truncate|delay:<ms>

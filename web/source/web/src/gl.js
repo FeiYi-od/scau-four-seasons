@@ -46,6 +46,11 @@ out float ao;
 void main(){
  w=origin+pos*unitMetres; col=paint.rgb;normal=normalIn;kind=paint.a*255.;uv=vec2(-1.);ao=1.;
  #ifndef TREE
+ if(kind>70.5&&kind<72.5){
+   vec3 q=floor(paint.rgb*255.+.5);
+   uv=vec2(q.x*16.+floor(q.y/16.),4095.-mod(q.y,16.)*256.-q.z)/4095.;
+   col=vec3(1.);
+ }
  if(abs(kind-6.)<.2&&paneCode>0.){
    uv=vec2(-2.-floor(paneCode*.25)-.5*mod(paneCode,2.),mod(floor(paneCode*.5),2.));
  }
@@ -359,6 +364,13 @@ void main(){
  float localHeight=initialZ-(32.*field.g-5.);
  int k=int(kind+.5);
  bool lakeReflection=(k==3&&hasMirror==1&&pass==0);
+ // Unit 7 is the tree bark sampler. During a sign draw only, it holds
+ // the authored shopfront atlas. Restore it before drawing trees.
+ if(k==71||k==72){
+   vec4 signColor=texture(bark,uv);
+   if(signColor.a<.38)discard;
+   rgb=signColor.rgb;
+ }
  bool tree=k==10;
  if(!tree && dot(ray,n)<0.)n=-n;
  vec3 geomN=n; // keep facade modules locked to the slab, independent of bump normals
@@ -617,6 +629,7 @@ void main(){
  // Gym ceiling lights stay on at every hour while the indoor mix is active.
  if(indoor>0.)indirect+=streetLight(n,tree&&uv.x>=0.,4)*indoor*.62;
  if(k==30)emission=max(lightsOn,indoor)*vec3(1.,.82,.56);
+ if(k==71||k==72)emission=rgb*(.16+.60*lightsOn);
  float direct=(l+transmitted)*s*mix(1.,sky,.115);
  vec3 radiation=indirect+light*direct;
  vec3 tint=rgb*pow(max(vec3(.001),radiation),vec3(.45455))*occ;
@@ -643,7 +656,11 @@ void main(){
  tint=mix(tint,haze,fadeout*smoothstep(450.,2200.,dist)*(1.-indoor));
  tint=(tint-.46)*1.055+.464;
  tint+=.009*(hash12(gl_FragCoord.xy)-.5);
- outColor=vec4(tint,lakeReflection?.0:1.);
+ if(k==70){
+   float rim=pow(1.-abs(dot(ray,n)),2.);
+   tint=mix(tint,glassLight(n,ray),.47+.42*rim);
+   outColor=vec4(tint,.23+.39*rim);
+ }else outColor=vec4(tint,lakeReflection?.0:1.);
 }`;
 // Seeded branchlets and folded leaves. The atlas holds coverage and fine normal variation, never a camera view.
 function randStream(seed){return ()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296)}
@@ -894,8 +911,13 @@ async function openWorldScene(canvas){
      }
    }
  }
- async function decode(id,level){
-  const bytes=(id==='districts'||id==='arenaLayer'?districtBuffer:expandCells)(await unpack(id)),len=new DataView(bytes).getUint32(0,true);
+ let campusClock;
+ async function decode(id,level,near){
+  const site=id.startsWith('site.');
+  const raw=near?await detailBytes(id,near):await unpack(id);
+  if(near&&(!raw||!near()))return;
+  const bytes=(site||id==='districts'||id==='arenaLayer'?districtBuffer:expandCells)(raw);
+  const len=new DataView(bytes).getUint32(0,true);
   const groups=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,len)));
   const packed=new Uint8Array(bytes,4+len);
   if(id==='pond')petalNormals(packed,groups);
@@ -910,15 +932,74 @@ async function openWorldScene(canvas){
   if(glass){gl.enableVertexAttribArray(6);gl.vertexAttribPointer(6,1,gl.UNSIGNED_BYTE,false,14,13)}
   let first=0;
   const cells=groups.map(g=>{
-   let cell={n:g[0],summer:g[1],origin:g.slice(2,5),unit:g.slice(5,8),center:g.slice(8,11),r:g[11],first};
+   let cell={n:g[0],summer:g[1],origin:g.slice(2,5),unit:g.slice(5,8),center:g.slice(8,11),r:g[11],first,material:g[13]||0};
    first+=cell.n;return cell;
   });
   if(first*14!=packed.length)throw Error('Unexpected cell size');
-  meshes.push({vao,cells,level,id});
+  meshes.push({vao,cells,level,id,vbo:site?gl.getParameter(gl.ARRAY_BUFFER_BINDING):null});
  }
  for(let [i,id]of ['ground','built','fine','pond','walls','shore','life'].entries())await decode(id,i);
  for(const id of ['urban','urban_near','streets','blue','arenaLayer']){const level=id=='blue'?-1:id=='urban_near'||id=='arenaLayer'?2:1;if(document.getElementById(id))await decode(id,level)}
  await decode('districts',2);
+ await decode('site.base',1);
+ // Fine geometry is additive. Failure of an optional local pack leaves the
+ // structural shell and collision running and does not restart the campus.
+ const pending=new Map(),retryAt=new Map(),shopTextures=new Map();
+ let barkTexture;
+ async function detailBytes(id,near){
+   const bytes=await wushanNet.read(id);
+   if(!near())return null;
+   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+   return new Response(stream).arrayBuffer();
+ }
+ async function shop(id,material,near){
+   const data=await wushanNet.read(id);
+   if(!near())return;
+   const bitmap=await createImageBitmap(new Blob([data],{type:'image/webp'}));
+   try{
+     if(!near()||gl.isContextLost())return;
+     const map=tex(7);
+     gl.texImage2D(T,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,bitmap);
+     gl.generateMipmap(T);gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+     shopTextures.set(material,map);
+   }finally{gl.bindTexture(T,barkTexture);bitmap.close()}
+ }
+ function nearBuildings(eye){
+   const now=performance.now();
+   function fetchOnce(id,load){
+     if(pending.has(id)||now<(retryAt.get(id)||0))return;
+     pending.set(id,load().then(()=>{retryAt.delete(id);request()}).catch(error=>{
+       console.warn('可选建筑细节暂未载入',id,error);
+       retryAt.set(id,performance.now()+15000);
+     }).finally(()=>pending.delete(id)));
+   }
+   for(const site of grade.buildings.sites){
+     if(site.existing)continue;
+     const id='site.'+site.id,distance=site.distance(eye);
+     const index=meshes.findIndex(m=>m.id===id);
+     const enter=compact?23:28,leave=compact?43:74;
+     // Finish a slow download in the cache, but skip GPU uploads if a second
+     // trip has already taken the visitor to the other side of the campus.
+     site.resident=distance<enter||(site.resident&&distance<=leave);
+     if(distance<enter){
+       const near=()=>site.resident&&!gl.isContextLost();
+       if(index<0)fetchOnce(id,()=>decode(id,2,near));
+       if(site.id==='xy'){
+         if(!shopTextures.has(71))fetchOnce('site.signs',()=>shop('site.signs',71,near));
+         if(!shopTextures.has(72))fetchOnce('site.facade',()=>shop('site.facade',72,near));
+       }
+     }else if(distance>leave){
+       if(index>=0){
+         const [m]=meshes.splice(index,1);
+         gl.deleteVertexArray(m.vao);gl.deleteBuffer(m.vbo);
+       }
+       if(site.id==='xy'&&shopTextures.size){
+         for(const tex of shopTextures.values())gl.deleteTexture(tex);
+         shopTextures.clear();
+       }
+     }
+   }
+ }
  const tiles=[],p=new DataView(plants),nursery=new Float32Array(plants.byteLength/12*8);
  const heights=[10.5,12.8,9.5,8.6,15.4,13,8.5,8,11],widths=[4.2,6.4,4.9,4.3,2.9,3,3.7,3.9,4.25];
  let tile=null;
@@ -978,7 +1059,7 @@ async function openWorldScene(canvas){
  }
  atlases=null;
  for(let [i,img]of (await skies).entries()){
-   tex(i==5?15:i<=2?7+i:9+i,i>2?gl.CLAMP_TO_EDGE:gl.REPEAT);gl.texImage2D(T,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
+   const skyMap=tex(i==5?15:i<=2?7+i:9+i,i>2?gl.CLAMP_TO_EDGE:gl.REPEAT);if(i===0)barkTexture=skyMap;gl.texImage2D(T,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,img);
    gl.generateMipmap(T);gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);img.removeAttribute('src');
  }
  skies=null;
@@ -1156,6 +1237,7 @@ async function openWorldScene(canvas){
   const d=view[3],a=view[4]*rad,h=view[5]*rad,focus=view.slice(0,3);
   const forward=[Math.sin(a)*Math.cos(h),Math.cos(a)*Math.cos(h),-Math.sin(h)],eye=focus.map((v,i)=>v-d*forward[i]);
   const R=[Math.cos(a),-Math.sin(a),0],U=cross(R,forward);
+  nearBuildings(eye);
   const roll=cycle?.lean*.53||0;
   const rightV=R.map((v,i)=>v*Math.cos(roll)-U[i]*Math.sin(roll)),upV=cross(rightV,forward);
   const sun=solarPosition(season,minutes);
@@ -1274,6 +1356,7 @@ async function openWorldScene(canvas){
       gl.drawArrays(gl.TRIANGLES,c.first,c.n)
     }
    }
+   const glazing=[];
    // The gym wins ties with the terrain where their decks meet.
    if(arena){gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-1);drawArena();gl.disable(gl.POLYGON_OFFSET_FILL)}
    for(let m of meshes){
@@ -1299,8 +1382,17 @@ async function openWorldScene(canvas){
          const x=c.center[0]-eye[0],y=c.center[1]-eye[1],z=c.center[2]-eye[2];
          if(x*x+y*y+z*z>r*r)continue;
        }
+       if(c.material===70){
+         if(pass===0)glazing.push([m.vao,c]);
+         continue;
+       }
+       if(c.material===71||c.material===72){
+         if(pass!==0||!shopTextures.has(c.material))continue;
+         gl.activeTexture(gl.TEXTURE7);gl.bindTexture(T,shopTextures.get(c.material));
+       }
        gl.uniform3fv(u.origin,c.origin);gl.uniform3fv(u.unitMetres,c.unit);
        gl.drawArrays(gl.TRIANGLES,c.first,c.n)
+       if(c.material===71||c.material===72)gl.bindTexture(T,barkTexture);
      }
    }
    if(bikeOnly){drawBodyShadow(u,cycle,eye,a,h);return}
@@ -1327,7 +1419,7 @@ async function openWorldScene(canvas){
        for(let k=0;k<8;k++)visibleTrees[cursor++]=nursery[offset+k];
      }
    }
-   if(!cursor)return;
+   if(cursor){
    bind(pass,1);
    gl.bindBuffer(gl.ARRAY_BUFFER,instanceBuf);
    gl.bufferData(gl.ARRAY_BUFFER,visibleTrees,gl.STREAM_DRAW,0,cursor);
@@ -1336,6 +1428,21 @@ async function openWorldScene(canvas){
      gl.bindVertexArray(group.vao);
      attr(3,4,8,group.start,true);attr(4,4,8,group.start+4,true);
      gl.drawArraysInstanced(gl.TRIANGLES,0,group.n,group.count)
+   }
+   }
+   // Glaze after opaque paint and trees. Keep the screen alpha used by water.
+   if(glazing.length){
+     u=bind(pass,0);
+     gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
+     gl.depthMask(false);
+     if(u.arenaCut!=null)gl.uniform1f(u.arenaCut,0);
+     if(u.indoor!=null)gl.uniform1f(u.indoor,0);
+     for(const [vao,c] of glazing){
+       gl.bindVertexArray(vao);
+       gl.uniform3fv(u.origin,c.origin);gl.uniform3fv(u.unitMetres,c.unit);
+       gl.drawArrays(gl.TRIANGLES, c.first, c.n);
+     }
+     gl.depthMask(true);gl.disable(gl.BLEND);
    }
   }
   function shadowPass(buffer,size,center,extent,bikeOnly){

@@ -6,7 +6,7 @@ Run from the web package root, or point at a `wushan.py web --checkout` output:
 
     python3 qa/check_build.py [--root DIR]
 
-`pack.py` already checks the 67 pack paths/SHA-256 values and film/album names
+`pack.py` already checks the 74 pack paths/SHA-256 values and film/album names
 while building. This script checks the *outputs* it does not pin:
 
   * the CSP hash in policy.txt, the inline <script>, and the meta tag match;
@@ -36,8 +36,9 @@ import zipfile
 from pathlib import Path
 
 MODES = ('github', 'static', 'portable', 'offline')
-PACK_COUNT = 67
-INLINE_PACKS = {'grade', 'pavement', 'districts', 'detail744', 'grip', 'yellow', 'fleet', 'arenaIndoor', 'arenaShell', 'arenaLayer'}
+PACK_COUNT = 74
+INLINE_PACKS = {'grade', 'pavement', 'districts', 'detail744', 'grip', 'yellow', 'fleet', 'arenaIndoor', 'arenaShell', 'arenaLayer',
+                'site.base', 'site.nav', 'site.hs', 'site.js', 'site.xy', 'site.signs', 'site.facade'}
 ICONS = ('favicon.ico', 'favicon-32.png', 'favicon.svg', 'apple-touch-icon.png',
          'site.webmanifest', 'wushan-192.png', 'wushan-512.png')
 SOURCE_RE = re.compile(

@@ -17,7 +17,7 @@
   // request from inside, for the sports (see open()).
   let parked=false,restore=false,busy=false,gym=null,hinted=false,snap=null
   const listeners=new Set()
-  let lastState='',button=null,fallback=null
+  let lastState='',button=null,fallback=null,doorHint='',riderHint=false
   function ready(){
     return mode&&renderer&&view&&!document.hidden&&$('landing').hidden&&
       !document.querySelector('dialog[open]')&&$('solar').hidden&&!incident&&!boarding&&!saddle&&!leap
@@ -31,10 +31,19 @@
   }
   function sync(){
     if(parked||gymOpen||busy||!ready())return
-    const close=near()
-    if(close&&!hinted){
+    const close=near()&&!arenaSurface.active
+    if(doorHint&&(!close||riderHint&&!cycle)&&$('toast').textContent===doorHint){
+      $('toast').classList.remove('show')
+      doorHint=''
+    }
+    if(close&&!hinted&&Math.cos(view[4]*rad)<-.1){
       hinted=true
-      toast(cycle?'按 F 下车，步行到体育馆竞赛馆北门前进入':'走到体育馆竞赛馆北门前，继续向前进入')
+      const front=Math.abs(eyeAt()[0]-146.5)<1.5
+      const message=cycle?(coarse?'下车后从竞赛馆北门进入':'按 F 下车，从竞赛馆北门进入'):
+        front?'从前方北门走进竞赛馆':'竞赛馆入口在北面廊下'
+      doorHint=message
+      riderHint=!!cycle
+      toast(message,2100)
     }else if(!close)hinted=false
   }
   function park(){
@@ -121,6 +130,7 @@
     }
     if(!ready())return false
     busy=true
+    showArenaGuide(false)
     // Remember where the campus walker stood, in campus coordinates, so the
     // hand-back can put it on exactly the same spot and heading.
     const [ex,ey,ez]=eyeAt()
