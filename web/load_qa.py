@@ -270,6 +270,21 @@ async def run_one(browser, name, build: Path, *, external=None, local=None, offl
     ctx, page, t_dom = await open_page(browser, url, net, offline=offline_file, offline_data=offline_data)
     try:
         await page.wait_for_selector("#go", timeout=15000)
+        # Capture the transient data-to-render handoff before the click.
+        # With WebGL disabled a fast machine can replace it in the same frame.
+        if allow_render_fail:
+            await page.evaluate("""() => {
+                const status = document.querySelector('#prepare');
+                window.__qaDrew = false;
+                const observer = new MutationObserver(records => {
+                    if (records.some(r => [...r.addedNodes].some(
+                            node => node.textContent.includes('正在绘制')))) {
+                        window.__qaDrew = true;
+                        observer.disconnect();
+                    }
+                });
+                observer.observe(status, {childList: true});
+            }""")
         await page.evaluate("document.querySelector('#go').click()")
         t_click = time.monotonic()
         state = await wait_data(page, timeout_s=max(5, max_ms / 1000 + 10))
@@ -281,6 +296,8 @@ async def run_one(browser, name, build: Path, *, external=None, local=None, offl
             prepare: document.querySelector('#prepare')?.textContent?.trim() || '',
             retryVisible: !document.querySelector('#retry')?.hidden,
             pageAlive: !!document.querySelector('#landing'),
+            drew: !!window.__qaDrew,
+            failure: document.querySelector('#landing')?.dataset.failure,
         })""")
         counts = net.counts()
         extra = check(page, net) if check else None
@@ -292,7 +309,9 @@ async def run_one(browser, name, build: Path, *, external=None, local=None, offl
             if allow_render_fail:
                 # Data phase must still be reached; the renderer is intentionally absent
                 # in this browser (see the extras row), so the later WebGL feature error is expected.
-                if "正在绘制" not in state["prepare"]:
+                if post["retryVisible"] and post.get("failure") != "webgl2":
+                    ok = False; reasons.append(f"unexpected failure: {post.get('failure')}")
+                if not post["drew"] and "正在绘制" not in state["prepare"]:
                     ok = False; reasons.append(f"data phase not reached: {state['prepare'][:40]}")
             else:
                 if state["retryVisible"] or post["retryVisible"]:

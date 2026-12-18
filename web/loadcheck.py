@@ -34,18 +34,22 @@ with sync_playwright() as pl:
   p.locator('#goMap' if w in [1440,320] else '#go').click()
   p.mouse.move(0,0);p.evaluate('document.activeElement?.blur()')
   p.wait_for_timeout(2160)
-  # .progressMark animates left for .18s; compare only after the byte counter
-  # has been stable for one 250ms sample (CPU contention can delay loading).
+  # Read the marker, bar and label in one frame. Two identical byte counts
+  # alone don't imply an idle CSS transition or an unchanged following frame.
   prev=None
   for _ in range(30):
    p.wait_for_timeout(250)
-   cur=p.evaluate("()=>[document.querySelector('#received').value,document.querySelector('#received').max,document.querySelector('#prepare').textContent]")
-   if cur==prev: break
-   prev=cur
-  print('progress', p.locator('#prepare').text_content(),p.evaluate("document.querySelector('#landing').scrollHeight-innerHeight"))
-  assert not errors and 0 < cur[0] <= cur[1],(w,cur,errors)
-  assert p.evaluate('''()=>{let m=document.querySelector('.progressMark'),bar=document.getElementById('received'),v=m.getBoundingClientRect(),r=bar.getBoundingClientRect();
-   return Math.abs(r.x+r.width*bar.position-v.x-v.width*.5)<5&&document.querySelector('#landing').scrollWidth<=innerWidth+1}'''),w
+   cur=p.evaluate("""()=>{const m=document.querySelector('.progressMark'),bar=document.getElementById('received'),
+      v=m.getBoundingClientRect(),r=bar.getBoundingClientRect(),landing=document.querySelector('#landing');
+    return {bytes:bar.value,max:bar.max,label:document.querySelector('#prepare').textContent,
+            idle:!m.getAnimations().some(a=>a.playState==='running'||a.pending),
+            offset:Math.abs(r.x+r.width*bar.position-v.x-v.width*.5),
+            overflow:landing.scrollWidth-innerWidth,vertical:landing.scrollHeight-innerHeight};}""")
+   if 0 < cur['bytes'] == prev and cur['idle']: break
+   prev=cur['bytes']
+  print('progress', cur)
+  assert not errors and 0 < cur['bytes'] <= cur['max'], (w,cur,errors)
+  assert cur['idle'] and cur['offset']<5 and cur['overflow']<=1, (w,cur)
   p.screenshot(path=str(out/f'load-{w}.png'))
   p.close()
  b.close()
