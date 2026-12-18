@@ -70,7 +70,7 @@ blender --factory-startup -P tools/preview_landmark.py -- exhibit
 
 - **让别人看得出变化。** 写上参考来源和估算部分，附同机位前后图，新建模型可用参考链接和预览图。再换个角度看门窗、接缝和遮挡。改到路面时，从两个方向走或骑一次。
 - **让别人跑得出来。** 写上版本、命令、机位和测试结果。还没测的地方直接列出来。三角面数用来说明性能开销，画面和通行效果要单独看。
-- **合并和发布分开。** [自动检查](.github/workflows/contributions.yml)检查改动文件里的 Python 语法、JSON、分区入口与记录，拦截误传的工程、常见构建产物和疑似凭据文件名。[网页检查](.github/workflows/web-qa.yml)另测构建、几何和页面入口。维护者再看源码、[素材许可](README.md#使用与商用)和实际效果，安排整校试装、网页导出和发布。提交 PR 不会自动启动整校渲染或更新网站。改到综合体育馆（`tools/arena/`、`src/campus/arena/`、`web/source/web/src/arena/` 等 arena 路径）时，[网页检查](.github/workflows/web-qa.yml)会追加客户端打包一致性、内景图层灯光和校园侧步行路线（`walk-campus-check.mjs`）检查；[tools/arena/USAGE.md](tools/arena/USAGE.md) 里的 Blender 外壳、`walk-check.mjs`、`test-arena.mjs` 仍需本机按说明运行。
+- **合并和发布分开。** [自动检查](.github/workflows/contributions.yml)检查改动文件里的 Python 语法、JSON、分区入口与记录，拦截误传的工程、常见构建产物和疑似凭据文件名。[网页检查](.github/workflows/web-qa.yml)另测构建、几何和页面入口。维护者再看源码、[素材许可](README.md#使用与商用)和实际效果，安排整校试装、网页导出和发布。提交 PR 不会自动启动整校渲染或更新网站。改到综合体育馆（`tools/arena/`、`src/campus/arena/`、`web/source/web/src/arena/` 等 arena 路径）时，[网页检查](.github/workflows/web-qa.yml)会追加客户端打包一致性、内景图层灯光和校园侧步行路线（`walk-campus-check.mjs`）检查；[tools/arena/USAGE.md](tools/arena/USAGE.md) 里的 Blender 外壳、`walk-check.mjs`、`test-arena.mjs` 仍需本机按说明运行。改到西园、教三、华山与体育馆北门的站点几何（`tools/site-geometry/`、`web/source/web/site-*`）时，网页检查还会运行 `check.cjs`/`portal.cjs`；Blender/NumPy/Shapely 重算与 `browser.py` 真实 WebGL 旅程仍按 [tools/site-geometry/README.md](tools/site-geometry/README.md) 在本机执行。
 
 ## 用模型做点好玩的
 

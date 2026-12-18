@@ -42,10 +42,11 @@
 | 分区建模 | 按受影响的已登记入口生成模型并跑对应测试，核对网页网格 | 参考来源、估算、地坪、遮挡、同机位前后图和第二个角度 |
 | Web、网页工具 | 四种页面构建、源码包复建、几何和碰撞样例、Chromium 入口与错误状态 | 真实骑行、触屏手感、旧链接、断网和恢复后流量 |
 | 综合体育馆（arena） | 改到 `tools/arena/**`、`src/campus/arena/**`、`web/source/web/src/arena*`、`arena-client.js`、`arena-*.gz`、`arena-*.json` 或 `pack_arena*.py` 时，随 Web 复测追加：客户端打包可复建且与提交一致、内景图层与灯光校验、校园侧步行路线 | 内景建模与 HD 外壳（Blender）、馆内浏览器实测、导览与练习效果 |
+| 站点几何与步行（site-geometry） | 改到 `tools/site-geometry/**`（文档除外）、`web/source/web/site-*`、`src/site-walk.js` 或 `tools/check_contacts.cjs` 时，随 Web 复测运行 55 条站点路线与北门/门洞检查 | 布局与生成器的 Blender/NumPy/Shapely 重算、`browser.py` 真实 WebGL 旅程、配准与素材许可 |
 | 共建规则和工作流 | 规则自测，工作流变动按影响追加复测 | 权限有没有扩大，测试能否识别错误样例 |
 | 合入 main | 对实际推送范围重新检查 | 记录合并提交和结果，决定何时发布 |
 
-[五山共建](../.github/workflows/contributions.yml)也支持手动复测，文件差异对比第一父提交，完整测试覆盖共建规则、已登记的分区入口和 [Web QA](../.github/workflows/web-qa.yml)（含 arena 打包、图层灯光与校园步行检查；手动/合入 main 的完整复测也会运行；`walk-check.mjs`/`test-arena.mjs` 仍需本机浏览器，仍手工）。自动检查不会启动整校 Blender 渲染。素材许可、视觉质量、缺少测试入口的区域和未验证的设备仍要人看。出现合并冲突、等待 Fork 运行授权或没有本次结果时，按待核处理。
+[五山共建](../.github/workflows/contributions.yml)也支持手动复测，文件差异对比第一父提交，完整测试覆盖共建规则、已登记的分区入口和 [Web QA](../.github/workflows/web-qa.yml)（含 arena 打包、图层灯光与校园步行检查，以及 site 路线与门洞检查；手动/合入 main 的完整复测也会运行；`walk-check.mjs`/`test-arena.mjs` 仍需本机浏览器，仍手工）。自动检查不会启动整校 Blender 渲染。素材许可、视觉质量、缺少测试入口的区域和未验证的设备仍要人看。出现合并冲突、等待 Fork 运行授权或没有本次结果时，按待核处理。
 
 ## 本地怎样复核
 
@@ -68,6 +69,8 @@ python3 -I tools/ci/check_districts.py --base "$base" --head HEAD --list
 实际生成模型会运行投稿代码。先读差异，在无凭据的隔离环境检出待审提交，再去掉 `--list`。本地全量检查用 `python3 -I tools/ci/check_districts.py --all`。独立地标、手工模型或没有入口的分区，按[模块复建](REBUILD.md#按模块共建)验证。
 
 改到综合体育馆时，CI 会在 Web 复测中追加 `node tools/arena/check-arena-layer.mjs`、`node tools/arena/walk-campus-check.mjs` 和打包一致性检查；本机可单独运行它们。需要 Blender 外壳或馆内浏览器实测时按 [tools/arena/USAGE.md](../tools/arena/USAGE.md) 准备；`walk-check.mjs`、`test-arena.mjs` 不在自动检查内。
+
+改到站点几何（西园、教三、华山、体育馆北门）时，CI 会在 Web 复测中运行 `node tools/site-geometry/check.cjs` 与 `node tools/site-geometry/portal.cjs`；布局/生成器的 Blender、NumPy、Shapely 重算和 `browser.py` 的真实 WebGL 旅程仍按 [tools/site-geometry/README.md](../tools/site-geometry/README.md) 在本机执行。
 
 ## 从源码到上线
 
