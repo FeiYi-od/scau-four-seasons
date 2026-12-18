@@ -27,6 +27,7 @@ jobs:
     outputs:
       base: ${{ steps.scope.outputs.base }}
       web: ${{ steps.scope.outputs.web }}
+      arena: ${{ steps.scope.outputs.arena }}
       districts: ${{ steps.scope.outputs.districts }}
       all_districts: ${{ steps.scope.outputs.all_districts }}
       rules: ${{ steps.scope.outputs.rules }}
@@ -137,6 +138,8 @@ jobs:
     needs: check
     if: needs.check.outputs.web == 'true' && !github.event.pull_request.draft
     uses: ./.github/workflows/web-qa.yml
+    with:
+      arena: ${{ needs.check.outputs.arena == 'true' }}
 
   preview:
     name: 离线候选包

@@ -23,13 +23,15 @@ function bayHit(x,y,z,r,dx,dy){
 function outsideMap(x,y){return x<CAMPUS_BOUNDS.minX||y<CAMPUS_BOUNDS.minY||x>CAMPUS_BOUNDS.maxX||y>CAMPUS_BOUNDS.maxY}
 function groundAt(x,y,z){
  if(arenaSurface.active){
-  const floor=z??(view?view[2]-1.65:0);
+  // view[2] is the look-at point (eye + 16 m along the view), not a floor
+  // datum. On foot the walker's eye sits one eye-height above the gym floor.
+  const floor=z??(view?eyeAt()[2]-1.65:0);
   return arenaSurface.ground(x,y,floor)??floor
  }
  return rideSurface(x,y,renderer.land)
 }
 function onSolid(x,y,land){
- if(arenaSurface.active)return !arenaSurface.solid(x,y,view?view[2]-1.65:0,0,0);
+ if(arenaSurface.active)return !arenaSurface.solid(x,y,view?eyeAt()[2]-1.65:0,0,0);
  if(outsideMap(x,y)||contacts.lake(x,y)!=null)return false;
  return !contacts.hit(x,y,rideSurface(x,y,land),.24,1.66)
 }

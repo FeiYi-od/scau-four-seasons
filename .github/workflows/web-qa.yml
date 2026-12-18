@@ -2,12 +2,22 @@ name: Web QA
 
 on:
   workflow_call:
+    inputs:
+      arena:
+        description: 复测综合体育馆客户端打包、内景图层灯光与校园步行路线
+        type: boolean
+        default: false
     outputs:
       static:
         value: ${{ jobs.web-static.outputs.outcome }}
       browser:
         value: ${{ jobs.web-landing-smoke.outputs.outcome }}
   workflow_dispatch:
+    inputs:
+      arena:
+        description: 复测综合体育馆客户端打包、内景图层灯光与校园步行路线
+        type: boolean
+        default: false
 
 # Read-only gate: no deploy, no push, no secrets. All actions are pinned to a
 # commit SHA (the version comment is for humans updating the pin).
@@ -53,6 +63,26 @@ jobs:
       - name: Check build outputs (CSP, manifests, publish/delivery, source zip)
         working-directory: ${{ runner.temp }}/web-build/web
         run: python3 qa/check_build.py
+
+      - name: Install arena bundler dependencies
+        if: inputs.arena == true
+        run: npm ci --prefix tools/arena --ignore-scripts
+
+      - name: Check arena client bundle and interior package are current
+        if: inputs.arena == true
+        run: |
+          set -euo pipefail
+          node tools/arena/bundle.mjs
+          git diff --exit-code -- web/source/web/arena-client.js
+          python3 web/source/web/pack_arena.py
+          git diff --exit-code -- web/source/web/arena-indoor.gz
+
+      - name: Check arena layer, lights and campus walk routes
+        if: inputs.arena == true
+        run: |
+          set -euo pipefail
+          node tools/arena/check-arena-layer.mjs
+          node tools/arena/walk-campus-check.mjs
 
       # The only link between src/districts and the pre-baked districts.gz.
       # Compare derived header floats within 4 ULP; payload/report are exact.
