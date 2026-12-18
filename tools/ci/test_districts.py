@@ -1,5 +1,6 @@
 # SPDX-License-Identifier: MIT
 """用临时 Git 树验证分区检查，运行 python3 -I tools/ci/test_districts.py -v。"""
+import json
 import os
 from pathlib import Path
 import subprocess
@@ -88,6 +89,63 @@ class DistrictChecks(unittest.TestCase):
         out = self.check("--all", GITHUB_EVENT_NAME="workflow_dispatch")
         self.assertIn("scene.py center south history taishan yanshan", out)
         self.assertIn("ran scene", out)
+
+    def outputs(self, *args, **env):
+        path = self.root / "outputs"
+        if path.exists():
+            path.unlink()
+        out = self.check(*args, GITHUB_OUTPUT=str(path), **env)
+        values = dict(line.split("=", 1) for line in path.read_text(encoding="utf-8").splitlines()
+                      if "=" in line)
+        return out, values
+
+    def test_nested_blender_modules_reported_manual_not_pass(self):
+        self.put("history/jiaosan/build.py")
+        out, values = self.outputs()
+        self.assertIn("跳过", out)
+        self.assertIn("需人工复测", out)
+        self.assertIn("history/jiaosan", out)
+        self.assertEqual(values["ran"], "0")
+        self.assertEqual(json.loads(values["manual"]), ["history/jiaosan"])
+        self.assertEqual(json.loads(values["uncovered"]), [])
+        self.put("huashan/model.py")
+        self.put("huashan/test_model.py")
+        self.put("huashan/dorm_12_13/check.py")
+        out, values = self.outputs()
+        self.assertIn("huashan/test_model.py", out)
+        self.assertIn("需人工复测", out)
+        self.assertEqual(json.loads(values["manual"]), ["history/jiaosan", "huashan/dorm_12_13"])
+        self.assertEqual(json.loads(values["uncovered"]), [])
+        self.assertGreater(int(values["ran"]), 0)
+
+    def test_nested_covered_module_is_not_flagged(self):
+        self.put("taishan/shop_super62/checkout62.py")
+        out, values = self.outputs()
+        self.assertEqual(json.loads(values["manual"]), [])
+        self.assertEqual(json.loads(values["uncovered"]), [])
+        self.assertGreater(int(values["ran"]), 0)
+        self.assertIn("taishan/shop_test.py", out)
+
+    def test_unregistered_zone_and_unknown_nested_are_uncovered(self):
+        self.put("history/other/build.py")
+        self.put("fake/model.py")
+        out, values = self.outputs()
+        self.assertEqual(json.loads(values["uncovered"]), ["fake", "history/other"])
+        self.assertEqual(values["ran"], "0")
+        self.assertIn("未登记/未自动覆盖", out)
+        self.assertIn("不视为通过", out)
+
+    def test_all_reports_manual_modules_without_uncovered(self):
+        out, values = self.outputs("--all", GITHUB_EVENT_NAME="workflow_dispatch")
+        self.assertEqual(json.loads(values["manual"]), ["history/jiaosan", "huashan/dorm_12_13"])
+        self.assertEqual(json.loads(values["uncovered"]), [])
+        self.assertGreater(int(values["ran"]), 0)
+
+    def test_list_does_not_write_outputs(self):
+        self.put("history/jiaosan/build.py")
+        path = self.root / "outputs"
+        self.check("--list", GITHUB_OUTPUT=str(path))
+        self.assertFalse(path.exists())
 
     def test_campus_mask_only_checks_chashan(self):
         self.put("chashan/model.py")
