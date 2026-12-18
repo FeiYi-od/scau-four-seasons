@@ -11,7 +11,7 @@ import json
 import os
 import shlex
 
-from playwright.sync_api import sync_playwright
+from playwright.sync_api import expect, sync_playwright
 
 HERE = Path(__file__).resolve().parent
 WEB = HERE.parents[1] / 'web/source/web'
@@ -53,10 +53,9 @@ def instrument(route):
 
 
 def assert_location(page, key, riding):
-    page.wait_for_function("""([id,label,riding]) => location.hash==='#'+id &&
-        document.getElementById('title').textContent===label &&
-        document.body.classList.contains(riding?'riding':'onFoot')""",
-        arg=[key, PLACES[key]['name'], riding])
+    state = 'riding' if riding else 'onFoot'
+    expect(page.locator('body.'+state+' #title')).to_have_text(PLACES[key]['name'])
+    assert urlsplit(page.url).fragment == key, page.url
     assert not page.locator('dialog[open]').count(), key
 
 
@@ -132,8 +131,9 @@ def inspect(browser, url, args):
     if PLACES.get(args.start, {}).get('site'):
         assert PLACES[args.start]['name'] in page.locator('#go').get_attribute('aria-label')
     click('#goMap' if args.map else '#go')
-    page.wait_for_function("""document.body.classList.contains('mapping') &&
-        document.getElementById('landing').hidden""")
+    # Production and offline editions forbid dynamic string evaluation.
+    # Observe the same DOM transition without changing either page's policy.
+    page.wait_for_selector('body.mapping #landing[hidden]', state='attached')
     assert page.locator('#newTour [data-landmark]').count() == 4
     if args.map:
         page.wait_for_selector('.pin:visible')
