@@ -32,6 +32,7 @@ TIPS = {
     "模型与场景": "核对尺度、资产来源和可编辑性，说明试装范围与仍需下载的底本。",
     "路面与通行": "沿路线双向试骑，检查桥头、坡口、碰撞与车轮接地。",
     "网页交互": "列出起点及操作，试键盘、触屏、旧链接和退出或复位。",
+    "场馆内景与步行": "对照入馆、馆内步行与返回位置；复核 arena 客户端打包、内景图层和灯光。",
     "资源加载": "对比正常、断网、慢网恢复时的请求与字节，检查重试、离线和隐私。",
     "复建与发布": "从干净目录复建，核对版本、所需输入、校验值和许可。",
     "说明与资料": "核对链接、来源和进度，确认没有把试装写成已上线。",
@@ -39,14 +40,32 @@ TIPS = {
 }
 
 
+def is_arena(path):
+    """Arena, gym indoor client, and the generated web files they own."""
+    return (path.startswith(("tools/arena/", "src/campus/arena/",
+                             "web/source/web/src/arena/"))
+            or path in ("web/source/web/arena-client.js",
+                        "web/source/web/arena-lights.json",
+                        "web/source/web/arena-layer.json",
+                        "web/source/web/src/arena-link.js",
+                        "web/source/web/src/arena-surface.js")
+            or (path.startswith("web/source/web/arena-")
+                and path.endswith((".gz", ".json")))
+            or (path.startswith("web/source/web/pack_arena")
+                and path.endswith(".py")))
+
+
 def plan(entries, full=False):
     groups = Counter()
-    web = districts = rules = full
+    web = districts = rules = arena = full
     all_districts = full
     for _, path in entries:
         lower = path.lower()
         doc = lower.endswith((".md", ".rst"))
         tags = set()
+        if is_arena(path):
+            tags.add("场馆内景与步行")
+            arena = True
         if path.startswith((".github/", ".agents/", "tools/ci/")) or path == "AGENTS.md":
             tags.add("维护规则")
             rules = True
@@ -79,7 +98,8 @@ def plan(entries, full=False):
         if path in ("tools/ci/check_districts.py", "tools/ci/test_districts.py",
                     ".github/workflows/contributions.yml"):
             all_districts = True
-    return dict(web=web, districts=districts or all_districts, all_districts=all_districts,
+    return dict(web=web or arena, arena=arena,
+                districts=districts or all_districts, all_districts=all_districts,
                 rules=rules, counts=dict(groups), files=len(entries),
                 removed=sum(kind == "D" for kind, _ in entries))
 
@@ -93,6 +113,8 @@ def brief(data, base, head):
     for label, hint in TIPS.items():
         if label in data["counts"]:
             lines.append(f'- **{label}**　{hint}')
+    if data["arena"] and "场馆内景与步行" not in data["counts"]:
+        lines.append(f'- **场馆内景与步行**　{TIPS["场馆内景与步行"]}')
     if not data["files"]:
         lines.append("未发现文件差异，请核对比较范围。")
     return lines[0] + "\n\n" + "\n".join(lines[1:])
@@ -111,12 +133,13 @@ def main():
     data = plan(entries, args.all)
     note = brief(data, base, head)
     checks = ["源码"] + [name for key, name in (
-        ("rules", "检查器自测"), ("districts", "分区"), ("web", "Web 构建与入口")
+        ("rules", "检查器自测"), ("districts", "分区"), ("web", "Web 构建与入口"),
+        ("arena", "场馆内景与步行（arena）")
     ) if data[key]]
     print("## 五山共建 · 复核计划\n\n" + note + "\n\n计划检查 " + "、".join(checks) + "。尚未执行。")
     if args.actions:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-            for key in ("web", "districts", "all_districts", "rules"):
+            for key in ("web", "arena", "districts", "all_districts", "rules"):
                 print(f"{key}={json.dumps(data[key])}", file=out)
             print(f"base={base}", file=out)
             print(f"note<<END_NOTE\n{note}\nEND_NOTE", file=out)

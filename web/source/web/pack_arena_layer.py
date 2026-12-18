@@ -37,12 +37,21 @@ def load_parts():
     return engine, model
 
 
+def gzip_deterministic(data, level=9):
+    # Python <3.14 lets zlib write OS=3 in the gzip header when mtime=0, while
+    # 3.14+ writes OS=255. Pin the OS byte so committed packs regenerate
+    # byte-for-byte on CI (3.13) and local (3.14+).
+    packed = bytearray(gzip.compress(data, compresslevel=level, mtime=0))
+    packed[9] = 0xFF
+    return bytes(packed)
+
+
 def build_layer():
     engine, model = load_parts()
     built = model.build(web=True)
     cells, signs = engine.build(built)
     buf = engine.encode(cells)
-    packed = gzip.compress(buf, compresslevel=9, mtime=0)
+    packed = gzip_deterministic(buf)
     sidecar = engine.report(cells, signs, len(packed))
     return buf, packed, sidecar, engine.lights(built)
 
