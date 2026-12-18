@@ -189,6 +189,29 @@ def inspect(browser, url, args):
             capture(key+'-bike')
         result['ride'] = [key for key, _ in STOPS]
         if trace:
+            # A teleport plus an immediate dismount never exercises the approach.
+            # Hold the real accelerator across the graded edge and stop at the sill.
+            start = arrive('xiyuan', True)['bike']
+            page.keyboard.down('w')
+            try:
+                page.wait_for_selector('body.riding #ridePanel.blocked #haltNote', timeout=25000)
+                expect(page.locator('#haltNote')).to_contain_text('下车')
+                end = page.evaluate('campusJourney.state().bike')
+                distance = end['total'] - start['total']
+                assert 20 < distance < 21 and end['key'] == start['key'], (start, end)
+                capture('xiyuan-arrival')
+            finally:
+                page.keyboard.up('w')
+            if phone:
+                page.locator('#getOff').tap()
+            else:
+                page.keyboard.press('f')
+            page.wait_for_selector('body.onFoot')
+            off = page.evaluate('campusJourney.state()')
+            assert abs(off['yaw'] - start['position'][2]) < .05, off
+            into = page.evaluate('campusJourney.forward(3)')
+            assert into['feet'][0] < off['feet'][0] - 2.7 and abs(into['feet'][2]-8.32)<.05, into
+            result['xiyuanRide'] = {'metres': round(distance, 2), 'off': off['feet'], 'in': into['feet']}
             result['entrances'] = {}
             for key, dist in STOPS:
                 if not page.locator('body.riding').count():

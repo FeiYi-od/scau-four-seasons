@@ -43,24 +43,24 @@ def _survey(path,site,ys):
 
 def prepare_frontage(path,site):
     """Call once during the ground cut. Returns world-space base geometry.
-    Additional ramps stay inside the existing foot-only boundary."""
+    The graded strips and corners inherit travel permissions from the forecourt."""
     if site['id']!='xy':return []
     ys=_Y
     road,actor=_survey(path,site,ys)
     z=np.maximum(road+.010,actor)
     site['_apron']=z.tolist()
+    base=next(f for f in site['floors'] if f['id']=='street.forecourt')
     ramps=site['ramps']
     ramps[:]=[r for r in ramps if not r['id'].startswith('apron.tie.')]
     for n,(a,b) in enumerate(zip(_Y,_Y[1:])):
         y=round((a+b)*.5,5)
         h=round(.003+(z[n]+z[n+1])*.5,5)
-        ramps.append(dict(id=f'apron.tie.{n}',a=[_X0,y,.003],b=[_X1,y,h],width=round(b-a,6)))
+        ramps.append(dict(id=f'apron.tie.{n}',a=[_X0,y,.003],b=[_X1,y,h],width=round(b-a,6),ride=base.get('ride',False)))
     # The two corners end on oblique edges. Follow the exact original boundary.
     # Equal-height strips keep the contact within 14 mm of the paving at each tip.
     # A rectangular ramp into either corner would block part of the bike lane.
     floors=site['floors']
     floors[:]=[f for f in floors if not f['id'].startswith('apron.tip.')]
-    base=next(f for f in floors if f['id']=='street.forecourt')
     boundary=np.asarray(base['poly'])
     for side,limit,dz in (('n',_Y1,z[-1]),('s',_Y0,z[0])):
         right=int(np.argmin(np.linalg.norm(boundary-[_X1,limit],axis=1)))
@@ -80,7 +80,7 @@ def prepare_frontage(path,site):
             if b<_X1:poly.append([b,ordinate(b)])
             poly.append([a,ordinate(a)])
             h=round(.003+((a+b)/2-_X0)/(_X1-_X0)*dz,5)
-            floors.append(dict(id=f'apron.tip.{side}{n}',z=h,poly=poly))
+            floors.append(dict(id=f'apron.tip.{side}{n}',z=h,poly=poly,ride=base.get('ride',False)))
     # A narrow granite edge with a continuous face down into the actual road.
     # Its side sits just inside the apron so the deep excavation skirt does not flicker.
     origin,scale,rot=_basis(site)

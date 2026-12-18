@@ -154,9 +154,10 @@ def build_online(commit, repo, mode):
     gl = replace_once(gl,"const uniforms={screen:", "const waterZ=grade.water(focus[0],focus[1])-.55;const uniforms={waterZ,screen:")
     gl = replace_once(gl, "bool lakeReflection=(k==3&&hasMirror==1&&pass==0);","bool lakeReflection=(k==3&&hasMirror==1&&pass==0&&abs(w.z-waterZ)<.3);")
     profile = replace_once(profile,"return rideTerrain.surface(x,y,land)",
+        "const deck=grade.buildings.rideHeight(x,y);if(deck!=null)return deck;"
         "const z=rideTerrain.surface(x,y,land)+grade.rise(x,y);if(grade.zijing(x,y)!=null)return z;const road=grade.detail.support(x,y,z);return contacts?.surface(x,y,road)??road")
     profile = replace_once(profile,"return rideTerrain.clear(x,y,land)",
-        "return onSolid(x,y,land)&&(grade.zijing(x,y)!=null||contacts.bridges.height(x,y)!=null||rideTerrain.clear(x,y,land))")
+        "return onSolid(x,y,land)&&(grade.buildings.rideHeight(x,y)!=null||grade.zijing(x,y)!=null||contacts.bridges.height(x,y)!=null||rideTerrain.clear(x,y,land))")
     main = replace_once(main,"let inStudy=false;", "sites.forEach(grade.relocate);Object.values(study).forEach(grade.relocate);let inStudy=false;")
     main = replace_once(main,"renderer.land.height(...eyeAt())","rideSurface(...eyeAt().slice(0,2),renderer.land)")
     visits = replace_once(read("visits.js"),"let visit=null;", "for(const stop of visits)stop.slice(2).forEach(grade.relocate);let visit=null;")

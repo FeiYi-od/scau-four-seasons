@@ -38,6 +38,11 @@ def main():
         item['floors']=[[f['z'],f['poly'],f.get('holes',[])] for f in site['floors']]
         item['ramps']=[[*r['a'],*r['b'],r['width']] for r in site['ramps']]
         item['walls']=[[*w['a'],*w['b'],w['bottom'],w['top'],w.get('radius',0)] for w in site['walls']]
+        # Keep the compact geometry tuples unchanged. Only surfaces with
+        # explicit opt-in support wheels. Other sites keep their old encoding.
+        ride={kind:[i for i,face in enumerate(site[kind]) if face.get('ride') is True]
+              for kind in ('floors','ramps')}
+        if any(ride.values()):item['ride']=ride
         nav.append(item)
     packs['base']=write(out/'site-base.gz',bases)
     paths=['assets/'+n+'.bin.gz' for n in ('urban','urban_near','walls','area','sites','details','life')]+['grade.gz','detail744.gz','site-signs.webp','site-facade.webp']

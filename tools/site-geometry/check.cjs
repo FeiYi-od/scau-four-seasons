@@ -32,6 +32,13 @@ for(const site of world.sites){
     same([z,poly,apron?holes.slice(0,original.length):holes],[f.z,f.poly,original],'floor '+f.id);
   });
   layout.ramps.forEach((r,i)=>same(site.ramps[i],[...r.a,...r.b,r.width],'ramp '+r.id));
+  const ride={};
+  for(const k of ['floors','ramps']){
+    ride[k]=layout[k].flatMap((face,i)=>face.ride===true?[i]:[]);
+    if(xy&&layout.floors.some(f=>f.id==='street.forecourt'&&f.ride===true))
+      for(let i=layout[k].length;i<site[k].length;i++)ride[k].push(i);
+  }
+  same(site.ride,ride.floors.length||ride.ramps.length?ride:undefined,'ride surfaces');
   assert(Array.isArray(routes)&&routes.length,site.id+' has no routes');
   for(const r of routes)assert(Array.isArray(r.points)&&r.points.length>1&&
     r.points.every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)),site.id+' invalid route '+r.id);

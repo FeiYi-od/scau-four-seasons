@@ -782,8 +782,7 @@ async function unpack(id){
 // second terrain offset. A CPU copy exists only while uploading the mesh.
 // The gym arena layer (arenaLayer) uses the same DS01 layout and coordinates.
 function districtBuffer(raw){
- const src=new DataView(raw),end=8+src.getUint32(4,true),n=(raw.byteLength-end)/14;
- if(src.getUint32(0)!==0x44533031||end<10||n<=0||n%3||n>3800000)throw Error('Invalid district mesh');
+ const {end,n}=districtHeader(raw);
  const bytes=new Uint8Array(raw.byteLength-4);
  bytes.set(new Uint8Array(raw,4,end-4));
  const column=new Uint8Array(raw,end);
@@ -792,6 +791,11 @@ function districtBuffer(raw){
    for(let j=i*n,last=j+n;j<last;j++,k+=14)bytes[k]=column[j];
  }
  return bytes.buffer;
+}
+function districtHeader(raw){
+ const src=new DataView(raw),end=8+src.getUint32(4,true),n=(raw.byteLength-end)/14;
+ if(src.getUint32(0)!==0x44533031||end<10||n<=0||n%3||n>3800000)throw Error('Invalid district mesh');
+ return {end,n};
 }
 // East stand and the equipment room have volume. Leave the track open.
 function districtObstacle(x,y){
@@ -912,10 +916,49 @@ async function openWorldScene(canvas){
    }
  }
  let campusClock;
+ // Upload optional DS01 meshes in short batches. Keep the base visible until
+ // every vertex is ready; never publish a partial or abandoned mesh.
+ async function uploadDetail(id,level,raw,near){
+  const {end,n}=districtHeader(raw),column=new Uint8Array(raw,end);
+  const groups=JSON.parse(new TextDecoder().decode(new Uint8Array(raw,8,end-8)));
+  const step=65536,slab=new Uint8Array(Math.min(step,n)*14);
+  let vbo=gl.createBuffer(),vao=null;
+  if(!vbo)throw Error('No buffer for '+id);
+  try{
+   gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
+   gl.bufferData(gl.ARRAY_BUFFER,n*14,gl.STATIC_DRAW);
+   if(gl.getBufferParameter(gl.ARRAY_BUFFER,gl.BUFFER_SIZE)!==n*14)throw Error('Incomplete buffer for '+id);
+   let start=performance.now();
+   for(let first=0;first<n;first+=step){
+    const count=Math.min(step,n-first);
+    for(let i=0;i<14;i++){
+     for(let k=i,j=i*n+first,last=j+count;j<last;j++,k+=14)slab[k]=column[j];
+    }
+    gl.bindBuffer(gl.ARRAY_BUFFER,vbo);
+    gl.bufferSubData(gl.ARRAY_BUFFER,first*14,slab,0,count*14);
+    if(first+count<n&&performance.now()-start>=2){
+     await new Promise(requestAnimationFrame);
+     if(!near())return;
+     start=performance.now();
+    }
+   }
+   if(!near())return;
+   vao=gl.createVertexArray();
+   if(!vao)throw Error('No vertex array for '+id);
+   gl.bindVertexArray(vao);
+   await finishMesh(vao,vbo,id,level,groups,column,false);
+   vbo=null;
+  }finally{
+   if(vbo){gl.deleteBuffer(vbo);if(vao)gl.deleteVertexArray(vao)}
+  }
+ }
  async function decode(id,level,near){
   const site=id.startsWith('site.');
   const raw=near?await detailBytes(id,near):await unpack(id);
-  if(near&&(!raw||!near()))return;
+  if(near){
+   if(raw&&near())await uploadDetail(id,level,raw,near);
+   return;
+  }
   const bytes=(site||id==='districts'||id==='arenaLayer'?districtBuffer:expandCells)(raw);
   const len=new DataView(bytes).getUint32(0,true);
   const groups=JSON.parse(new TextDecoder().decode(new Uint8Array(bytes,4,len)));
@@ -926,6 +969,9 @@ async function openWorldScene(canvas){
   if(glass)encodePanes(groups,packed);
   let vao=gl.createVertexArray();gl.bindVertexArray(vao);
   if(id==="blue"){let at=setDigits(packed,940);dial={at,vbo:send(packed),last:940}}else send(packed);
+  await finishMesh(vao,site?gl.getParameter(gl.ARRAY_BUFFER_BINDING):null,id,level,groups,packed,glass);
+ }
+ async function finishMesh(vao,vbo,id,level,groups,packed,glass){
   for(let [a,n,t,o]of [[0,3,gl.SHORT,0],[1,4,gl.UNSIGNED_BYTE,6],[2,3,gl.BYTE,10]]){
    gl.enableVertexAttribArray(a);gl.vertexAttribPointer(a,n,t,a>0,14,o)
   }
@@ -936,7 +982,7 @@ async function openWorldScene(canvas){
    first+=cell.n;return cell;
   });
   if(first*14!=packed.length)throw Error('Unexpected cell size');
-  meshes.push({vao,cells,level,id,vbo:site?gl.getParameter(gl.ARRAY_BUFFER_BINDING):null});
+  meshes.push({vao,cells,level,id,vbo});
  }
  for(let [i,id]of ['ground','built','fine','pond','walls','shore','life'].entries())await decode(id,i);
  for(const id of ['urban','urban_near','streets','blue','arenaLayer']){const level=id=='blue'?-1:id=='urban_near'||id=='arenaLayer'?2:1;if(document.getElementById(id))await decode(id,level)}
@@ -1364,6 +1410,9 @@ async function openWorldScene(canvas){
      if(bikeOnly&&!vehicle)continue;
      if(pass===1&&!bikeOnly&&vehicle&&typeof fleetRevision==='undefined')continue;
      if(m.id==='arenaLayer')continue;
+     // The opaque forecourt and hall already reflect via site.base. Skip the
+     // 1.19M extra interior and furniture triangles only in the lake pass.
+     if(pass===2&&m.id==='site.xy')continue;
      if(gym===3&&m.id==='ground')continue;
      const cut=worldArena>0?(m.id==='ground'?(worldArena>=2?5:4):worldArena>=2?2:1):0;
      if(u.arenaCut!=null)gl.uniform1f(u.arenaCut,cut);

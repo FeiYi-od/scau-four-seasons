@@ -111,6 +111,10 @@ function rideHUD(){
  $('mileage').textContent=c.total<999.5?Math.round(c.total)+' m':(c.total*.001).toFixed(2)+' km';
  $('compass').textContent=['北','东北','东','东南','南','西南','西','西北'][((Math.round(c.yaw/45)%8)+8)%8];
  $('rideCaption').textContent=c.label;
+ if(c.block){
+   const hint=c.block==='walk'?(coarse||innerWidth<900?'前方步行　点上方「下车」':'前方步行　按 F 下车'):blockedHint;
+   if($('haltNote').textContent!==hint)$('haltNote').textContent=hint;
+ }
  $('ridePanel').classList.toggle('blocked',!!c.block);
  mapAt(c)
 }
@@ -255,6 +259,17 @@ function integrateRide(c,dt){
  else if(power)c.speed=Math.min(top,v0+dt*(v0<0?3.7:c.model==='mint'?1.52-.031*v0*v0:top>7?models.get(c.model).drive-.013*v0*v0:2.19-.032*v0*v0)*throttle);
  else c.speed=Math.sign(v0)*Math.max(0,Math.abs(v0)-dt*(.59+.20*Math.abs(v0)));
  if(Math.abs(c.speed)<.008&&!power&&!back)c.speed=0;
+ const reach=Math.max(.55,.5*c.axles+.015);
+ // Brake smoothly before a walking entrance while leaving the road exit,
+ // reverse, steering and normal wall impacts under the rider's control.
+ if(c.speed>1&&v0>0){
+   const deck=buildings?.rideHeight(c.x,c.y);
+   if(deck!=null){
+     const look=reach+.38+Math.min(6,v0*v0/10),a=c.yaw*rad;
+     if(buildings.walkEntry(c.x+look*Math.sin(a),c.y+look*Math.cos(a),deck))
+       c.speed=Math.min(c.speed,Math.max(1,v0-5.5*dt));
+   }
+ }
  const strideM=(c.speed+v0)*.5*dt,curve=Math.tan(c.steer)/c.axles;
  let spin=curve*strideM/rad;
  if(Math.abs(v0)<.12&&!power&&!back)spin+=clamp(axis+c.drag,-1,1)*50*dt;
@@ -275,11 +290,13 @@ function integrateRide(c,dt){
  const sn=Math.sin(c.yaw*rad),cs=Math.cos(c.yaw*rad);
  let x=c.x+sn*strideM,y=c.y+cs*strideM;
  const spec=models.get(c.model);
- const reach=Math.max(.55,.5*c.axles+.015);
  const ahead=strideM<0?-reach:reach,land=renderer.land;
  if(Math.abs(strideM)>.000001){
   const hit=bikeContact(c,x,y,sn,cs,ahead);
   if(hit){
+   if(hit.kind==='walk'){
+     c.block='walk';c.speed=0;coastUntil=0;return
+   }
    const inward=-(sn*hit.nx+cs*hit.ny)*Math.sign(strideM);
    const impulse=Math.abs(c.speed)*inward;
    if(c===cycle&&impulse>4.55&&hit.kind!=='edge'){
@@ -312,7 +329,7 @@ function integrateRide(c,dt){
    let last=c.trail[c.trail.length-1];
    if(Math.hypot(x-last[0],y-last[1])>1.4){c.trail.push([x,y]);if(c.trail.length>360)c.trail.shift()}
   }
- }else if(!power&&!back)c.block=false;
+ }else if(!power&&!back&&(c.block!=='walk'||spin))c.block=false;
  if(Math.abs(c.spin)<.03)c.spin=0;
 }
 
@@ -393,7 +410,7 @@ for(const b of $$('#drivePads button[data-key]')){
   startMotor()};
  b.onclick=e=>{if(!e.detail&&cycle){pedals.set(-1,b.dataset.key);startMotor();setTimeout(()=>pedals.delete(-1),350)}}
 }
-if(coarse||innerWidth<900)$('haltNote').textContent='前方受阻　向下拉摇杆倒车';
+const blockedHint=coarse||innerWidth<900?'前方受阻　向下拉摇杆倒车':$('haltNote').textContent;
 $('ring').onclick=ring;$('restart').onclick=resetRide;
 function copyShareLink(url,done){
  const fallback=()=>{

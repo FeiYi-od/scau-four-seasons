@@ -20,6 +20,13 @@ function campusBuildings({sites,cuts}) {
     const c=Math.cos(angle),s=Math.sin(angle),grid=new Map();
     site.world=([x,y,z])=>[tx+scale*(x*c-y*s),ty+scale*(x*s+y*c),tz+z];
     site.local=(x,y)=>[((x-tx)*c+(y-ty)*s)/scale,((y-ty)*c-(x-tx)*s)/scale];
+    // Keep the authored geometry shared by pedestrians and wheels. A surface
+    // can be walkable without granting vehicle access (stairs, thresholds).
+    if(site.ride){
+      site.rideFaces=new Set();
+      for(const kind of ['floors','ramps'])for(const index of site.ride[kind])
+        site.rideFaces.add(site[kind][index]);
+    }
     const extent=[Infinity,Infinity,-Infinity,-Infinity];
     function add(type,data,points,pad) {
       let a=Infinity,b=Infinity,d=-Infinity,e=-Infinity;
@@ -63,21 +70,25 @@ function campusBuildings({sites,cuts}) {
     return null;
   }
   const inArea=(q,k)=>q.bucket[k].some(p=>inside(q.u,q.v,p));
-  function height(q,previous){
+  function height(q,previous,wheels=false){
     const {site,bucket,u,v}=q,offset=site.placement.translation[2],last=previous-offset;
     let best=null;
     function consider(z){
-      if(z<last-.3805||z>last+.3205)return;
+      if(!wheels&&(z<last-.3805||z>last+.3205))return;
       if(best==null||Math.abs(z-last)<Math.abs(best-last)||Math.abs(z-last)===Math.abs(best-last)&&z>best)best=z;
     }
-    for(const [x,y,z,a,b,h,w] of bucket.ramps) {
+    for(const ramp of bucket.ramps) {
+      if(wheels&&!site.rideFaces.has(ramp))continue;
+      const [x,y,z,a,b,h,w]=ramp;
       const dx=a-x,dy=b-y,len=dx*dx+dy*dy,t=((u-x)*dx+(v-y)*dy)/len;
       if(t>=-.0001&&t<=1.0001&&Math.abs((u-x)*dy-(v-y)*dx)<=(w*.5+slack)*Math.sqrt(len))
         consider(z+(h-z)*t);
     }
     if(best!=null)return best+offset;
-    for(const [z,p,holes] of bucket.floors) {
-      if(z>=last-.3805&&z<=last+.3205&&inside(u,v,p)&&!holes.some(h=>inside(u,v,h)))consider(z);
+    for(const floor of bucket.floors) {
+      if(wheels&&!site.rideFaces.has(floor))continue;
+      const [z,p,holes]=floor;
+      if((wheels||z>=last-.3805&&z<=last+.3205)&&inside(u,v,p)&&!holes.some(h=>inside(u,v,h)))consider(z);
     }
     return best==null?null:best+offset;
   }
@@ -104,9 +115,23 @@ function campusBuildings({sites,cuts}) {
     }
     return wall(q,z,r)?false:z;
   }
+  // One exterior riding level per XY. Sample it even if the old height map
+  // is far below the replacement paving. Real walls still stop a vehicle.
+  function deck(q){
+    return q?.site.rideFaces?height(q,q.site.placement.translation[2],true):null;
+  }
+  function rideHeight(x,y){return deck(locate(x,y))}
+  function walkEntry(x,y,from,r=.224){
+    const q=locate(x,y);
+    if(!q?.site.rideFaces||deck(q)!=null)return false;
+    const z=height(q,from);
+    return z!=null&&!wall(q,z,r,2.12);
+  }
   function vehicle(x,y,road,r=.27){
     const q=locate(x,y);
     if(!q)return false;
+    const z=deck(q);
+    if(z!=null)return wall(q,z,r,2.12);
     return inArea(q,'terrain')||wall(q,road,r,2.12)||height(q,road)!=null;
   }
   function tree(x,y) {
@@ -135,5 +160,5 @@ function campusBuildings({sites,cuts}) {
     }
     return false;
   }
-  return {sites,ground,step,vehicle,tree,retire,across};
+  return {sites,ground,step,vehicle,rideHeight,walkEntry,tree,retire,across};
 }

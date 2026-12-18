@@ -103,6 +103,20 @@ function updateWalk(){
 function beside(b){
  const a=b.yaw*rad,s=Math.sin(a),c=Math.cos(a);
  const z=rideSurface(b.x,b.y,renderer.land);
+ // At a walking entrance, step through in the direction of travel. Check
+ // the entire segment, including the parked vehicle and the new threshold.
+ if(buildings.rideHeight(b.x,b.y)!=null){
+   let floor=z;
+   for(let i=1;i<=14;i++){
+     const x=b.x+i*.12*s,y=b.y+i*.12*c;
+     const h=buildings.step(x,y,floor,rideSurface(x,y,renderer.land));
+     if(typeof h!=='number'||Math.abs(h-floor)>.14||!clearOfParked(x,y,.39,b.key))break;
+     floor=h;
+     if(i===14&&buildings.rideHeight(x,y)==null){
+       aim([x,y,h+1.65],b.yaw,0);return true
+     }
+   }
+ }
  // At the four surveyed stops dismount facing the open door. A player
  // parking elsewhere still steps to the side and looks back at the bike.
  const stop=customize.landmarks[b.which-firstLandmark];

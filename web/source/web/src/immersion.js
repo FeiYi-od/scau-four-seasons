@@ -48,10 +48,21 @@ function obstacle(x,y,z,r,dx,dy){
 }
 function bikeContact(c,x,y,s,n,reach){
  const dx=x-c.x,dy=y-c.y;
+ const deck=buildings?.rideHeight(c.x,c.y);
  for(const d of [reach,0,-reach]){
    const u=x+s*d,v=y+n*d;
-   const road=groundAt(u,v),r=d===0?.276:.224;
-   if(buildings?.vehicle(u,v,road,r))return {nx:-s,ny:-n,kind:'building'};
+   const surface=buildings?.rideHeight(u,v);
+   const road=surface??groundAt(u,v),r=d===0?.276:.224;
+   if(buildings?.vehicle(u,v,road,r)){
+     // A traversable entrance at the end of a rideable deck is a stop, not
+     // a high-speed collision. Do not suppress impacts with real walls.
+     const walk=deck!=null&&buildings.walkEntry(u,v,deck,r);
+     return {nx:-s,ny:-n,kind:walk?'walk':'building'};
+   }
+   // A cut beside the deck can drop over a metre. Check the leading
+   // wheel against the last safe centre in both travel directions.
+   if((deck!=null)!==(surface!=null)&&Math.abs(road-(deck??groundAt(c.x,c.y)))>.15)
+     return {nx:0,ny:0,kind:'edge'};
    const h=obstacle(u,v,road,r,dx,dy);
    if(h)return h
  }

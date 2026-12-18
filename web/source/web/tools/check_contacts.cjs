@@ -16,7 +16,7 @@ const {campusContacts,installFrontage,openArenaGallery,retiredFaces,visitorFaces
  ['facades78','bridges','contact','tower','profile','gate','planters'].map(src).join('\n')+'\n'+src('ride').split('let cycle=null')[0]+
  '\nreturn {campusContacts,installFrontage,openArenaGallery,retiredFaces,visitorFaces,compactCampusFaces,rideTerrain,gatePlanters,gateStones}')(grade);
 const con=campusContacts(grade,land);
-const ground=(x,y)=>grade.zijing(x,y)??con.surface(x,y,grade.detail.support(x,y,rideTerrain.surface(x,y,land)+grade.rise(x,y)));
+const ground=(x,y)=>buildings.rideHeight(x,y)??grade.zijing(x,y)??con.surface(x,y,grade.detail.support(x,y,rideTerrain.surface(x,y,land)+grade.rise(x,y)));
 for(const id of ['ground','built','fine','walls','life','urban','urban_near','streets','districts']){
  const name=({ground:'area',built:'sites',fine:'details'})[id]||id;
  const district=new Function(src('gl').split('function districtBuffer(raw){').length===2?'function districtBuffer(raw){'+src('gl').split('function districtBuffer(raw){')[1].split('function districtObstacle')[0]+';return districtBuffer':"throw Error('districtBuffer missing')")();
@@ -64,4 +64,63 @@ assert.equal(test(-577,338),'water');
 assert(Math.abs(ground(-585,335.5)-5.397)<.025);
 assert.equal(con.hit(-822,-213.5,ground(-822,-213.5),.275,1.6)?.kind,'tree');
 console.log('Clear starts:',starts.length,'; water, shore, trees, Ningyin and Zijin OK');
+// A clear first two metres masked a false stop at 2.83 m. Exercise the actual
+// throttle, wheel sweeps, braking and reverse, including the stock rack index.
+function checkXiyuan(){
+ const customize=JSON.parse(read('customize.json'));
+ const [x,y,yaw]=customize.landmarks.find(s=>s.id==='xiyuan').position;
+ const ride=src('ride'),fleet=src('fleet'),immersion=src('immersion');
+ const code=[
+   'const rad=Math.PI/180,clamp=(x,l,h)=>Math.max(l,Math.min(x,h));',
+   'const CAMPUS_BOUNDS={minX:-2000,maxX:2000,minY:-2000,maxY:2000};',
+   'const arenaSurface={active:false},keys=new Set(),pedals=new Map(),stick={x:0,y:0};',
+   'let stride=false,coastUntil=0,ridePointer=null,reduce=true,cycle=null;',
+   'function enterSpill(){throw Error("Unexpected spill")} function contactSound(){}',
+   fleet.slice(0,fleet.indexOf('function park(')),
+   fleet.slice(fleet.indexOf('function speedLimit('),fleet.indexOf('function updateLimit(')),
+   immersion.slice(immersion.indexOf('function bayHit('),immersion.indexOf('function contactSound(')),
+   ride.slice(ride.indexOf('function integrateRide('),ride.indexOf('function startMotor(')),
+   'return {models,bikeContact,run(c,key){cycle=c;keys.clear();keys.add(key);integrateRide(c,1/120)}}'
+ ].join('\n');
+ const driver=new Function('customize','finds','parkedStock','renderer','rideSurface','contacts','buildings',code)(
+   customize,JSON.parse(read('src/finds.json')),JSON.parse(read('src/parking.json')),{land},ground,con,buildings);
+ let runs=0;
+ for(const [model,spec] of driver.models)for(const unlocked of spec.top?[false,true]:[false]){
+   const c={model,key:model,x,y,yaw,axles:spec.wheelbase??(model==='yellow'?1.061:1.04006),
+     speed:0,spin:0,lean:0,steer:0,drag:0,look:0,headPitch:0,phase:0,total:0,trail:[[x,y]],unlocked};
+   let peak=0,last=0,z=ground(x,y);
+   for(let i=0;i<1800&&!c.block;i++){
+     last=c.speed;
+     driver.run(c,'w');
+     const next=ground(c.x,c.y);
+     assert(Math.abs(next-z)<.06,model+' discontinuity at '+c.total);
+     z=next;peak=Math.max(peak,c.speed);
+   }
+   assert.equal(c.block,'walk',model+' should stop at the entrance');
+   assert(c.total>20&&c.total<21&&peak>3&&last<peak,model+' bad approach '+c.total);
+   assert(Math.abs(z-8.26)<.02,model+' incorrect deck elevation');
+   for(let i=0;i<1800&&c.total<42;i++)driver.run(c,'s');
+   assert(c.total>=42&&!c.block&&Math.hypot(c.x-x,c.y-y)<1.3,model+' cannot reverse to the road');
+   runs++;
+ }
+ const site=buildings.sites.find(s=>s.id==='xy');
+ for(const [u,v,h] of [[33,17.465,.063],[56.35,38.25,1.697],[16,-12.92,-5],[75.526,22.786,.003]]){
+   const [a,b,z]=site.world([u,v,h]);
+   assert(buildings.vehicle(a,b,z,.275),'dining, stairs, lower court or planter open to wheels '+[u,v]);
+ }
+ // Sweep both ways through the high side of the forecourt. The open graded
+ // east edge is already crossed twice by each vehicle above.
+ for(const direction of [-1,1]){
+   let blocked=false;
+   for(let i=-20;i<=20;i++){
+     const [a,b]=site.world([66.59,.735+direction*i*.05,0]);
+     const dx=-Math.sin(site.placement.angle)*direction,dy=Math.cos(site.placement.angle)*direction;
+     const hit=driver.bikeContact({x:a-.05*dx,y:b-.05*dy},a,b,dx,dy,.55);
+     if(hit?.kind==='edge'){blocked=true;break}
+   }
+   assert(blocked,'unguarded forecourt drop');
+ }
+ console.log('Xiyuan forecourt:',runs,'ride and reverse runs, walk-only entrances and side drop OK');
+}
+checkXiyuan();
 }
