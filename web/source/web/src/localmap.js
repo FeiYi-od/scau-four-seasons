@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 // Use the same XY vertices as the 3D scene where the original guide map
-// stops at the gate. Rasterise only two small insets, once per world.
+// stops at the gate. Rasterise the corrected insets once per world.
 const sitePlans=[];
 function planDistricts(groups,packed){
   const data=new DataView(packed.buffer,packed.byteOffset,packed.byteLength);
   sitePlans.length=0;
+  for(const site of grade.buildings.sites)if(site.road)planApproach(site);
   for(const [cx,cy,r] of [[-166,-650,164],[-278,631,115]]){
     const img=document.createElement('canvas'),size=img.width=img.height=r*4;
     const ctx=img.getContext('2d');
@@ -48,4 +49,33 @@ function planDistricts(groups,packed){
     ctx.fillStyle=mask;ctx.fillRect(0,0,size,size);
     sitePlans.push({img,cx,cy,r});
   }
+}
+
+// Use exactly the profile which supplies the road mesh and wheel heights.
+// The old base image otherwise directs the rider into the foot of the stairs.
+function planApproach(site){
+  const [cx,cy]=site.center,r=94,scale=4;
+  const img=document.createElement('canvas');
+  img.width=img.height=r*2*scale;
+  const ctx=img.getContext('2d');
+  if(!ctx)return;
+  ctx.translate(r*scale,r*scale);ctx.scale(scale,-scale);ctx.translate(-cx,-cy);
+  const {basis:[x,y,a,b],profile}=site.road;
+  function fill(points,color){
+    ctx.fillStyle=color;ctx.beginPath();
+    for(const [u,v] of points)ctx.lineTo(u,v);
+    ctx.closePath();ctx.fill();
+  }
+  function strip(width,color){
+    const edge=sign=>profile.map(p=>{
+      const t=p[0],d=width(p,sign);return [x+a*t+b*d,y+b*t-a*d];
+    });
+    fill([...edge(-1),...edge(1).reverse()],color);
+  }
+  strip((p,s)=>s*3.35,'#40594c');
+  for(const poly of site.terrain)fill(poly.map(p=>site.world([...p,0])),'#849487');
+  for(const poly of site.mask)fill(poly.map(p=>site.world([...p,0])),'#61776e');
+  strip((p,s)=>p[1]+s*p[3],'#979f8e');
+  strip((p,s)=>p[1]+s*p[2],'#e4e2c9');
+  sitePlans.push({img,cx,cy,r});
 }

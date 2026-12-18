@@ -195,6 +195,14 @@ def layer(src,site,extras):
         p=np.concatenate((p,x))
         c=np.concatenate((c,y))
         coarse=np.r_[coarse,np.ones(len(x),bool)]
+    return tiles(site['id'],p,c,coarse)
+
+def road_layer(parts):
+    p,c=map(np.concatenate,zip(*parts))
+    base,=tiles('road',p,c,np.ones(len(p),bool))
+    return base
+
+def tiles(name,p,c,coarse):
     lo,hi=p.min((0,1)),p.max((0,1))
     center=(lo+hi)/2
     scale=np.maximum((hi-lo)/65530,.00005)
@@ -212,6 +220,7 @@ def layer(src,site,extras):
     result=[]
     for isbase in [True,False]:
         mask=keep&(coarse==isbase)
+        if not mask.any():continue
         step=42 if isbase else 19
         index=np.floor((middle-lo)/[step,step,16 if isbase else 9]).astype(int)
         group=index[:,0]*10000+index[:,1]*100+index[:,2]+np.where(face>=70,face.astype(int)-69,0)*10000000
@@ -227,7 +236,7 @@ def layer(src,site,extras):
             cells.append([int(3*len(ids)),0,*center,*scale,*ctr,radius,0,mat if mat>=70 else 0])
         result.append((cells,packed[order].reshape(-1,14)))
     assert np.linalg.norm(scale)*500<2.,'Recheck clipped bounds and units before releasing a coarse mesh'
-    print(site['id'],'base / detail',*[len(b)//3 for _,b in result], 'tiles',*[len(g) for g,_ in result],'error mm',round(np.linalg.norm(scale)*500,2),'bounds',lo.round(2),hi.round(2),flush=True)
+    print(name,'base / detail',*[len(b)//3 for _,b in result], 'tiles',*[len(g) for g,_ in result],'error mm',round(np.linalg.norm(scale)*500,2),'bounds',lo.round(2),hi.round(2),flush=True)
     return result
 
 def write(path,layers):

@@ -18,6 +18,22 @@ for(const site of world.sites){
   const layout=authored.get(site.id),{routes}=layout;
   const same=(a,b,field)=>assert(equal(a,b),site.id+' '+field+' differs from site-nav.gz (rebuild the site packs)');
   for(const k of ['name','placement','mask','terrain','spawns','existing'])same(site[k],layout[k],k);
+  same(site.road?.source,layout.southRoad,'south road layout');
+  if(layout.southRoad){
+    const {way,segment,stations:[start,apex,end],outset}=layout.southRoad;
+    const {profile,basis}=site.road;
+    const {segments}=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(web,'tools/ride-lines.json.gz'))));
+    const row=segments.find(r=>r[0]===way&&r[2]===segment);
+    same(basis,row?.slice(3,7),'south road centreline');
+    assert.equal(profile.length,2*(end-start)+1,'incomplete road');
+    profile.forEach(([t,u,half,edge,z],i)=>{
+      assert([t,u,half,edge,z].every(Number.isFinite)&&t===start+i*.5,'bad road station');
+      assert(half>=1.75&&edge>half&&u>=0&&u<=outset,'road width or offset');
+      if(t===apex)assert.equal(u,outset);
+      if(t===start||t===end)assert.equal(u,0,'road does not rejoin');
+      if(i)assert(Math.abs(profile[i-1][4]-z)<=.050001,'road step');
+    });
+  }
   same(site.walls,layout.walls.map(w=>[...w.a,...w.b,w.bottom,w.top,w.radius??0]),'walls');
   // frontage.py appends approach surfaces and cuts two holes in the forecourt.
   const xy=site.id==='xy';

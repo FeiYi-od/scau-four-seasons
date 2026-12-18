@@ -10,7 +10,8 @@
     "grade.gz": "876fabdb7a7dac322a744051c71d1d74b44c41e83ee250702374c537e21c75b8",
     "detail744.gz": "e292501dc64e849a444ccec24c5001b65f911357a19c12b57955349d72733f70",
     "site-signs.webp": "f9b01f71a5c8567422fde91ea49d138d0eaf711deb363c747cc2578e83977349",
-    "site-facade.webp": "ba6bc07d106a047412c7d487df0f01bc218752dca1d97e69be8dae0fd615b647"
+    "site-facade.webp": "ba6bc07d106a047412c7d487df0f01bc218752dca1d97e69be8dae0fd615b647",
+    "tools/ride-lines.json.gz": "3f6de5e38653abbb7944dfdd0362fac777266716afc1000505d21de261058dcc"
   },
   "packs": {
     "hs": {
@@ -29,13 +30,13 @@
       "sha256": "ec6305ece2ae102bbd16526a30d95d17c06c98850888c0db979414b6f0ea26e1"
     },
     "base": {
-      "bytes": 2398123,
-      "triangles": 432734,
-      "sha256": "b199749857287f94550e840f7d719836115de7ccde9c75d8e4b9ceb41b19e977"
+      "bytes": 2418321,
+      "triangles": 434031,
+      "sha256": "3cdbf93f692e3ee2711c79df73648750119e85f445f4eb0d5b400592d2767732"
     },
     "nav": {
-      "bytes": 133995,
-      "sha256": "1f7096d601859e561d9b8a92839baf262da7954a07425481d9eb77cb4b1dda34"
+      "bytes": 135962,
+      "sha256": "40311c1c2d7b14141263268eaf708ef87b08aed89fad6b153675e42a794783ca"
     }
   }
 }

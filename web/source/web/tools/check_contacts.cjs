@@ -120,6 +120,34 @@ function checkXiyuan(){
    }
    assert(blocked,'unguarded forecourt drop');
  }
+ // Ride the whole lakeside bend, including both seams with the original
+ // road. A visual-only patch, a stale height map or a single blocked axle
+ // must fail even if teleporting to the entrance still succeeds.
+ const {profile,basis:[ox,oy,a,b]}=site.road;
+ const reach=Math.max(.55,...Array.from(driver.models.values(),s=>(s.wheelbase??1.061)*.5+.015));
+ let samples=0;
+ for(const dir of [-1,1])for(const side of [-1.25,0,1.25]){
+   const path=profile.slice(),end=path.at(-1);
+   path.unshift([path[0][0]-1,0]);path.push([end[0]+1,0]);
+   if(dir<0)path.reverse();
+   let last;
+   for(let i=1;i<path.length;i++){
+     const p=path[i-1],q=path[i],dt=q[0]-p[0],du=q[1]-p[1];
+     const len=Math.hypot(dt,du),n=Math.ceil(len/.07);
+     const dx=(dt*a+du*b)/len,dy=(dt*b-du*a)/len;
+     for(let j=0;j<n;j++){
+       const t=p[0]+dt*j/n,u=side+p[1]+du*j/n;
+       const x=ox+a*t+b*u,y=oy+b*t-a*u,z=ground(x,y);
+       const hit=driver.bikeContact({x:x-.04*dx,y:y-.04*dy},x,y,dx,dy,reach);
+       assert(!hit&&con.lake(x,y)==null,'Xiyuan road blocked at '+[t,side,dir,hit?.kind]);
+       if(last!=null)assert(Math.abs(z-last)<.06,'Xiyuan road step at '+[t,side,dir]);
+       if(p[4]!=null&&q[4]!=null)
+         assert(Math.abs(z-(p[4]+(q[4]-p[4])*j/n))<.0001,'Xiyuan road height at '+[t,side]);
+       last=z;samples++;
+     }
+   }
+ }
+ console.log('Xiyuan south road:',samples,'wheel samples on 3 tracks in both directions OK');
  console.log('Xiyuan forecourt:',runs,'ride and reverse runs, walk-only entrances and side drop OK');
 }
 checkXiyuan();

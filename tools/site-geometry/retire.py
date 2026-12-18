@@ -11,6 +11,7 @@ import shapely as sh
 
 from layers import masks, flat, pieces, unfit, fit
 from frontage import prepare_frontage
+from south_road import SouthRoad
 
 ROOT=Path(__file__).resolve().parents[2]
 WEB=ROOT/'web/source/web'
@@ -109,7 +110,11 @@ def retire(path,layouts):
                 edge=np.array([[37.4,41.04],[74.9,41.04],[74.9,52.93],[37.4,52.93]])
                 plaza=sh.Polygon(fit(by_id[key]['placement'],np.c_[edge,np.zeros(len(edge))])[:,:2])
             else:plaza=None
+            road=None
             work=terrain if plaza is None else sh.union(terrain,plaza)
+            if key=='xy' and by_id[key].get('southRoad'):
+                road=SouthRoad(by_id[key],path,WEB/'tools/ride-lines.json.gz',terrain)
+                work=sh.union(terrain,road.cut)
             # Remove only the interior of each excavation. Recreate the exterior
             # fragments of crossing triangles using the exact original plane.
             x0,y0,x1,y1=work.bounds
@@ -120,12 +125,14 @@ def retire(path,layouts):
                 if not g.is_valid or g.area<1e-9:
                     if terrain.covers(sh.Point(centers[i,:2])):selected[i]=True
                     continue
-                area=work if plaza is not None and kind[i]==4 else terrain
+                road_face=road is not None and road.surface(A[i]) and g.intersects(road.cut)
+                area=work if road_face or (plaza is not None and kind[i]==4) else terrain
                 if not area.intersects(g):continue
                 part=g.difference(area)
                 if g.area-part.area<1e-9:continue
                 selected[i]=True
                 abc=np.linalg.solve(np.c_[pts[i,:,:2],np.ones(3)],pts[i,:,2])
+                if road_face:road.join(g,abc)
                 if area is work and plaza is not None:
                     brick=g.intersection(plaza)
                     if brick.area>1.e-8:
@@ -133,7 +140,12 @@ def retire(path,layouts):
                         extras[key].append(pieces(top,[168,125,107]))
                 if part.area<1e-8:continue
                 left=[np.c_[points,np.c_[points,np.ones(3)]@abc] for points in flat(part)]
-                if left:extras[key].append(pieces(left,A[i,10:13],kind[i]))
+                if left:
+                    # Preserve the original building's quantisation bounds.
+                    # Fragments touched only by the road use its own tiles.
+                    target=road.parts if road_face and g.intersection(terrain).area<1e-9 else extras[key]
+                    target.append(pieces(left,A[i,10:13],kind[i]))
+            if road:by_id[key]['_roadMesh']=road.parts
         ids=indices[selected]
         if layer=='urban_near':assert not np.intersect1d(ids,stock).size
         print('R78',layer,len(ids),'of',count,'in',len(runs(ids)),'ranges',flush=True)

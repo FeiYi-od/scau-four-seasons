@@ -5,7 +5,7 @@ from pathlib import Path
 import json
 import gzip
 from hashlib import sha256
-from layers import layer,write
+from layers import layer,road_layer,write
 from retire import WEB,retire
 
 HERE=Path(__file__).resolve().parent
@@ -32,6 +32,7 @@ def main():
         if not site.get('existing'):
             base,detail=layer(args.models,site,extras[key])
             bases.append(base)
+            if '_roadMesh' in site:bases.append(road_layer(site['_roadMesh']))
             packs[key]=write(out/('site-'+key+'.gz'),[detail])
         item={k:site[k] for k in ('id','name','placement','mask','terrain','spawns')}
         if site.get('existing'):item['existing']=True
@@ -43,9 +44,10 @@ def main():
         ride={kind:[i for i,face in enumerate(site[kind]) if face.get('ride') is True]
               for kind in ('floors','ramps')}
         if any(ride.values()):item['ride']=ride
+        if '_road' in site:item['road']=site['_road']
         nav.append(item)
     packs['base']=write(out/'site-base.gz',bases)
-    paths=['assets/'+n+'.bin.gz' for n in ('urban','urban_near','walls','area','sites','details','life')]+['grade.gz','detail744.gz','site-signs.webp','site-facade.webp']
+    paths=['assets/'+n+'.bin.gz' for n in ('urban','urban_near','walls','area','sites','details','life')]+['grade.gz','detail744.gz','site-signs.webp','site-facade.webp','tools/ride-lines.json.gz']
     source={f:sha256((WEB/f).read_bytes()).hexdigest() for f in paths}
     body=gzip.compress(encode(dict(sites=nav,cuts=cuts)),mtime=0)
     (out/'site-nav.gz').write_bytes(body)

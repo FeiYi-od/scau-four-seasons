@@ -87,7 +87,7 @@ def inspect(browser, url, args):
         if not args.out:
             return
         args.out.mkdir(exist_ok=True, parents=True)
-        page.mouse.move(0, 0)
+        page.mouse.move(-12, -12)
         page.evaluate('document.activeElement?.blur()')
         page.wait_for_timeout(850)
         page.screenshot(path=args.out/(name+'.jpg'), type='jpeg', quality=94, animations='disabled')
@@ -101,7 +101,8 @@ def inspect(browser, url, args):
         capture('arena-guide')
         page.keyboard.press('Escape')
         assert not page.locator('#arenaDestinations').is_visible()
-        assert page.locator('#arenaSports').is_visible()
+        # arena-link mounts its button on a separate 95 ms tick.
+        expect(page.locator('#arenaSports')).to_be_visible()
         box = page.locator('#arenaDock').bounding_box()
         assert box and box['height'] < 65 and box['x'] >= 0 and box['x']+box['width'] <= width, box
 

@@ -120,7 +120,22 @@ function campusBuildings({sites,cuts}) {
   function deck(q){
     return q?.site.rideFaces?height(q,q.site.placement.translation[2],true):null;
   }
-  function rideHeight(x,y){return deck(locate(x,y))}
+  // Road stations share the same linear planes as the rendered strips.
+  // Sample the original centreline grade, not the hill under the new curve.
+  const roads=sites.filter(s=>s.road).map(s=>s.road);
+  function rideHeight(x,y){
+    for(const {basis:[ox,oy,dx,dy],profile} of roads){
+      const u=x-ox,v=y-oy,along=u*dx+v*dy,side=u*dy-v*dx;
+      const a=profile[0][0],b=profile.at(-1)[0];
+      if(along<a-slack||along>b+slack)continue;
+      const t=Math.max(a,Math.min(b,along));
+      const i=Math.min(profile.length-2,Math.floor((t-a)*(profile.length-1)/(b-a)));
+      const p=profile[i],q=profile[i+1],f=(t-p[0])/(q[0]-p[0]);
+      const at=k=>p[k]+f*(q[k]-p[k]);
+      if(Math.abs(side-at(1))<=at(3)+slack)return at(4);
+    }
+    return deck(locate(x,y));
+  }
   function walkEntry(x,y,from,r=.224){
     const q=locate(x,y);
     if(!q?.site.rideFaces||deck(q)!=null)return false;

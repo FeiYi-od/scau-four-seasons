@@ -10,7 +10,7 @@
 
 | 地标 | 到达后 | 直达起点 |
 | --- | --- | --- |
-| 西园饭堂 | 沿缓坡骑到门前，按 F 或点「下车」后进入二楼餐厅，沿楼梯去湖侧或三楼 | [西园](https://wushan.kw-aigc.cn/#xiyuan) |
+| 西园饭堂 | 湖边沿楼梯外侧的弯道上坡，到路口左转。也可以从西园起点直骑到正门，按 F 或点「下车」进入二楼餐厅 | [西园](https://wushan.kw-aigc.cn/#xiyuan) |
 | 第三教学楼 | 从北广场上台阶，沿走廊去树庭和楼梯间 | [教三](https://wushan.kw-aigc.cn/#jiaosan) |
 | 华山 12、13 栋 | 从圆塔东门进入连廊、公共楼道和内院 | [华山](https://wushan.kw-aigc.cn/#huashan) |
 | 综合体育馆 | 从北门穿过门厅，按需打开「场馆导览」或「全部运动」 | [北门](https://wushan.kw-aigc.cn/#arena-north) · [原西北广场](https://wushan.kw-aigc.cn/#arena) |
