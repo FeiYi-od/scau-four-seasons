@@ -1,0 +1,6 @@
+cache/
+output/
+node_modules/
+__pycache__/
+*.zip
+*.blend*

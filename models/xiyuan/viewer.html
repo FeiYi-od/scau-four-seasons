@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>西园 · 建筑模型</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;color:#243f38;font:14px "Microsoft YaHei UI","PingFang SC",sans-serif;background:#eeeDE7;user-select:none}
+canvas,svg{position:absolute;inset:0;display:block;width:100%;height:100%}canvas{touch-action:none;cursor:grab}canvas:active{cursor:grabbing}body.measuring canvas{cursor:crosshair}svg{pointer-events:none}
+header,footer{display:flex;position:absolute;left:24px;right:24px;align-items:center;justify-content:space-between;gap:14px;pointer-events:none}header{top:22px}footer{bottom:22px}
+nav,.tools,.tag,.clip{pointer-events:auto;display:flex;align-items:center;gap:4px;background:#fffefaee;padding:5px;border:1px solid #d7d9ce;border-radius:12px;box-shadow:0 3px 14px #30443d0a;backdrop-filter:blur(12px)}
+.tag{gap:12px;padding:9px 15px}.tag b{font-size:19px;letter-spacing:.12em}.tag small{font-size:12px;border-left:1px solid #d1d9ce;padding-left:12px;color:#4f625c;letter-spacing:.1em}
+button,select{font:inherit;color:inherit;cursor:pointer;border:none;background:transparent;border-radius:8px;padding:9px 14px;font-weight:500;white-space:nowrap}button:hover,select:hover{background:#e4ebe2}
+.on,.on:hover{background:#215849;color:white}select{max-width:190px;padding:8px 12px;background:#f2f3ee}nav button{min-width:70px}
+.clip{height:49px;gap:12px;padding:8px 16px}.clip span{font:13px Consolas,monospace;width:68px;text-align:right}.clip label{font-size:13px}
+input{width:clamp(100px,14vw,230px);accent-color:#266652;cursor:pointer}
+#info,#loading{position:absolute;left:50%;transform:translateX(-50%);background:#fffefaed;border:1px solid #263d331a;padding:10px 19px;border-radius:12px;white-space:nowrap;font-size:13px;color:#435952;pointer-events:none}
+#info{bottom:27px}#loading{top:45%;font-size:16px;letter-spacing:.13em}
+#aside{overflow:auto;max-height:calc(100% - 210px);position:absolute;top:88px;left:24px;max-width:275px;background:#fffefaf7;padding:18px 19px;border-radius:12px;box-shadow:0 6px 36px #2a362818;line-height:1.9;font-size:13px}
+#aside h3{margin:0;font-size:16px}#aside p{margin:7px 0 3px}#aside strong{color:#a15234}
+@media(max-width:1230px){#info{bottom:83px}.tag small{display:none}button{padding:9px 11px}nav button{min-width:0}header,footer{left:12px;right:12px}}
+@media(max-width:935px){.tag{padding:7px 12px}.tag b{font-size:16px}header,footer{flex-wrap:wrap;gap:8px;top:10px}header nav{position:absolute;left:50%;transform:translateX(-50%);top:54px}.tools{margin-left:auto}footer{top:auto;bottom:10px}.clip{margin-left:auto}button,select{padding:8px;font-size:13px}#info{font-size:11px;padding:7px 10px;bottom:72px}#aside{top:113px;left:12px}}
+@media(max-width:570px){.clip{width:100%;justify-content:space-between;height:40px}input{flex:1}#info{bottom:110px}footer .tools{width:100%;justify-content:space-between}footer select{flex:1}}
+@media(max-width:390px){header .tools{gap:0}header .tools button{padding:8px 6px}nav{gap:1px}nav button{padding:8px 6px}}
+</style></head><body>
+<canvas></canvas><svg id="dims"></svg>
+<header>
+<div class="tag"><b>西园</b><small>建筑模型　07</small></div>
+<nav><button data-key="overall" class="on">全貌</button><button data-key="one">一层</button><button data-key="two">二层</button><button data-key="room">餐区</button><button data-key="three">三层</button><button data-key="plan">俯视</button></nav>
+<div class="tools"><button id="trees" class="on" aria-pressed="true" title="显示或隐藏室外乔木">树木</button><button id="showDims" class="on">标注</button><button id="measure">测距</button><button id="guide">依据</button><button id="reset">复位</button></div>
+</header>
+<footer><div class="tools"><button id="back" aria-label="上一机位">◀</button><select id="pose" aria-label="切换机位"><option value="">建筑机位</option></select><button id="next" aria-label="下一机位">▶</button><button id="focus">近看</button></div>
+<div class="clip"><label for="cut">水平剖切</label><input aria-label="剖切高度" type="range" id="cut" min="-4.5" max="18" step=".05" value="18"><span id="value">完整</span></div></footer>
+<div id="info">拖动旋转　·　滚轮缩放　·　右键平移　·　双击聚焦</div>
+<div id="aside" hidden><h3>尺度与资料</h3><p>图中三条直边按地图量距建模。西侧 <strong>91 m</strong>，临街斜边 <strong>73 m</strong>，湖侧投影 <strong>29 m</strong>。湖侧投影含玻璃楼梯间与雨棚。露台、玻璃窗带、柱廊按标线连续转弯。</p><p>二层为 ±0.00 m，湖侧主地坪 −4.70 m，露台 +5.00 m。茶餐厅门线从挑板外沿内收约 2.78 米。湖侧一楼洗手池背靠实墙，二楼长槽上方开窗。两层水槽右端、女厕入口与相邻食堂门框分别共线。选「一层对齐线」或「二层对齐线」可查看俯视剖面，点「标注」可隐藏红线。</p><p>从茶餐厅绕过大台阶到广场，挑檐连续转弯，二楼正门和两侧玻璃内退。挑檐在上三楼入口左边接入楼梯塔。门洞和临街墙面共线，与道路平行。上楼后从连廊玻璃门进餐厅，右手是蜜雪冰城，前方是干蒸。往左前方转弯可到其他档口。临街正门左边的短槽从圆柱伸向玻璃，使用者站在正门侧。大台阶右侧为绿坡，沿车道上行可经小台阶到达门前。「地形总览」和「绿坡与路口」默认隐藏乔木，点「树木」可切换。路宽、坡度、级数及树位按照片估计。</p><p>二层主通道预留 3.12 米，蓝桌每节 1.28 米。棕色虚线表示原位，绿色实线表示调整后的位置。正门短槽沿半径布置，俯视图标出槽身和幕墙切线的直角，湖侧斜门与小卖部对照 04 与 05 版。侧门偏角以阳台进深方向为准，店面和寄存柜以餐区横轴为准。玻璃、桌椅和柱网按照片推算，弧度、座位数量、档口名称及后场布置仍有推定。</p><p>在近景中，可拖动环视，用 W A S D 平移、R F 升降。自由查看可穿过墙体，点「复位」返回原机位。</p></div>
+<div id="loading">正在载入西园模型…</div>
+<script id="data" type="application/octet-stream">__DATA__</script>
+<script>const config=__CONFIG__;</script>
+<script>__SCRIPT__</script>
+</body></html>
