@@ -112,6 +112,7 @@ SOURCE_FILES = (
     'gpu-tests/regression.py',
     'gpu-tests/回归脚本.md',
     'grade.json',
+    'load_qa.py',
     'loadcheck.py',
     'motion.py',
     'motion_pack.py',

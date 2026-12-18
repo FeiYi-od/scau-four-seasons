@@ -11,6 +11,10 @@ const wushanNet = (() => {
   const size = required.reduce((sum,k) => sum + files[k].size, 0);
   let completed = 0, cache, preferred = 0;
   let failure = null, failureDiagnostics = '';
+  // github mode adds hedgeMs: an external attempt that shows no progress for
+  // this long is raced against the verified same-origin pack (0 = disabled).
+  const hedgeMs = directManifest.hedgeMs || 0;
+  let stalledCount = 0;
   retry.onclick = () => location.reload();
 
   function collectDiagnostics(record) {
@@ -135,6 +139,139 @@ const wushanNet = (() => {
     const hash = new Uint8Array(await crypto.subtle.digest('SHA-256',bytes));
     return Array.from(hash, b => b.toString(16).padStart(2,'0')).join('') === info.sha256;
   }
+  const HEDGE_FLOOR = 65536;   // bytes expected within the rate window after headers
+  const HEDGE_RATE_MS = 1800;  // throughput check window once headers arrive
+  async function fetchVerified(url, info, timeout, signal, progress) {
+    const control = new AbortController(), abort = () => control.abort();
+    if (signal.aborted) abort(); else signal.addEventListener('abort', abort, {once:true});
+    let timer = setTimeout(abort, timeout);
+    try {
+      const response = await fetch(url, {
+        signal:control.signal, credentials:'omit', mode:'cors',
+        redirect:'error', referrerPolicy:'no-referrer'
+      });
+      if (!response.ok) throw Error('HTTP ' + response.status);
+      clearTimeout(timer); timer = setTimeout(abort, 60000);
+      progress?.(0);
+      let bytes;
+      if (response.body) {
+        const reader = response.body.getReader(), chunks = [];
+        let total = 0;
+        for (;;) {
+          const {done, value} = await reader.read();
+          if (done) break;
+          if (value?.byteLength) { chunks.push(value); total += value.byteLength; progress?.(value.byteLength); }
+        }
+        const joined = new Uint8Array(total);
+        let offset = 0;
+        for (const chunk of chunks) { joined.set(chunk, offset); offset += chunk.byteLength; }
+        bytes = joined.buffer;
+      } else bytes = await response.arrayBuffer();
+      if (bytes.byteLength !== info.size) throw Error('size mismatch (' + bytes.byteLength + '/' + info.size + ' bytes)');
+      if (!await verified(bytes, info)) throw Error('SHA-256 mismatch');
+      return bytes;
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', abort);
+    }
+  }
+  function channelName(index) {
+    if (index === 2) return 'same-origin';
+    return String(sources[index]).includes('raw.githubusercontent.com') ? 'raw' : 'jsdelivr';
+  }
+  function reasonOf(error) {
+    if (error && error.name === 'AbortError') return 'timeout';
+    return (error && error.message) || String(error);
+  }
+  // github only. External attempts keep their existing order and preference
+  // logic. An attempt is hedged when no headers arrive within hedgeMs, when
+  // it trickles (under HEDGE_FLOOR bytes within HEDGE_RATE_MS of headers), or
+  // when it goes silent for hedgeMs mid-body: the same-origin pack is then
+  // raced against it. First size+SHA-verified candidate wins; the loser is aborted
+  // and never cached. After two observed stalls, later packs start local
+  // immediately alongside the external attempt.
+  async function hedged(id, info, key) {
+    const external = id === 'tune' ? [0] : [preferred, 1 - preferred];
+    const stop = new AbortController();
+    let localStarted = false, wakeLocal, skipStalled = null, lastReason = '';
+    const attempts = [];
+    const note = (channel, reason) => { lastReason = reason; attempts.push({channel, reason}); };
+    const localGate = new Promise(resolve => { wakeLocal = resolve; });
+    const launchLocal = () => {
+      if (localStarted || stop.signal.aborted) return;
+      localStarted = true; wakeLocal();
+    };
+    const externalChain = (async () => {
+      for (const index of external) {
+        if (stop.signal.aborted) throw Error('aborted');
+        if (stalledCount >= 2) launchLocal();
+        const attempt = new AbortController();
+        const relay = () => attempt.abort();
+        stop.signal.addEventListener('abort', relay, {once:true});
+        let headerTimer = 0, rateTimer = 0, idleTimer = 0, bytes = 0;
+        const hedgeNow = () => {
+          clearTimeout(headerTimer); clearTimeout(rateTimer); clearTimeout(idleTimer);
+          if (localStarted || stop.signal.aborted) return;
+          stalledCount++;
+          launchLocal();
+        };
+        const onProgress = n => {
+          if (localStarted || stop.signal.aborted) return;
+          if (!n) { // headers arrived: only a trickle or a mid-body silence can hedge now
+            clearTimeout(headerTimer);
+            clearTimeout(rateTimer);
+            rateTimer = setTimeout(() => { if (bytes < HEDGE_FLOOR) hedgeNow(); }, HEDGE_RATE_MS);
+          } else bytes += n;
+          clearTimeout(idleTimer); idleTimer = setTimeout(hedgeNow, hedgeMs);
+        };
+        try {
+          if (!localStarted) {
+            headerTimer = setTimeout(hedgeNow, hedgeMs);
+            idleTimer = setTimeout(hedgeNow, hedgeMs);
+          }
+          skipStalled = () => { if (!bytes) attempt.abort(); };
+          return await fetchVerified(sources[index] + info.path, info, index === 0 ? 7000 : 16000, attempt.signal, onProgress);
+        } catch (error) {
+          stop.signal.removeEventListener('abort', relay);
+          clearTimeout(headerTimer); clearTimeout(rateTimer); clearTimeout(idleTimer);
+          skipStalled = null;
+          if (stop.signal.aborted) throw error;
+          if (attempt.signal.aborted) { note(channelName(index), 'aborted'); continue; } // local failed while this attempt had produced nothing: try next source now
+          note(channelName(index), reasonOf(error));
+          if (index === preferred) preferred = 1 - preferred;
+          console.warn(info.path, error.message);
+        }
+      }
+      throw Error(info.path);
+    })();
+    externalChain.catch(() => launchLocal());
+    const localChain = (async () => {
+      await localGate;
+      if (stop.signal.aborted) throw Error('aborted');
+      try {
+        return await fetchVerified(info.pack, info, 16000, stop.signal, null);
+      } catch (error) {
+        if (!stop.signal.aborted) {
+          note('same-origin', reasonOf(error));
+          console.warn(info.path, error.message);
+          skipStalled?.();
+        }
+        throw error;
+      }
+    })();
+    try {
+      const bytes = await Promise.any([externalChain, localChain]);
+      wakeLocal(); stop.abort();
+      if (cache) cache.put(key, new Response(bytes)).catch(() => {});
+      return bytes;
+    } catch {
+      wakeLocal(); stop.abort();
+      const integrity = attempts.some(a => /SHA-256 mismatch|size mismatch|checksum/i.test(a.reason));
+      const error = Error(info.path);
+      error.failure = {stage:'load', code: integrity ? 'integrity' : 'network', asset:id, path:info.path, detail:lastReason || 'asset load failed', attempts};
+      throw error;
+    }
+  }
   async function read(id) {
     const info = files[id];
     // Stable key per path, checked against the current build's SHA-256 on every use.
@@ -158,6 +295,7 @@ const wushanNet = (() => {
     }
     // The gym packs exist only in this build, never on the pinned CDN.
     const bundled = id === 'districts' || id === 'pavement' || id === 'fleet' || id === 'grade' || id === 'detail744' || id === 'grip' || id === 'yellow' || id === 'arenaIndoor' || id === 'arenaShell' || id === 'arenaLayer';
+    if (hedgeMs > 0 && info.pack && !bundled) return hedged(id, info, key);
     const order = bundled ? [2] : id === 'tune' ? [0] : [preferred, 1 - preferred];
     if (info.pack && !bundled) {
       if(directManifest.localFirst) order.unshift(2);
