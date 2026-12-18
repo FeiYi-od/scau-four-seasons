@@ -177,14 +177,14 @@ def main():
         all_manual, all_uncovered = coverage(None, head)
         manual = sorted(set(manual) | set(all_manual))
         uncovered = sorted(set(uncovered) | set(all_uncovered))
-    if not args.list:
-        publish(len(commands), manual, uncovered)
     if manual:
         print("需人工复测的嵌套模块（Blender/本机）：" + "、".join(_safe(x) for x in manual))
     if uncovered:
         print("未登记/未自动覆盖的入口（不视为通过）：" + "、".join(_safe(x) for x in uncovered),
               file=sys.stderr)
     if not commands:
+        if not args.list:
+            publish(0, manual, uncovered)
         print("跳过分区建模检查，未涉及已登记的可运行入口。")
         return 0
     if not args.list:
@@ -194,16 +194,23 @@ def main():
             parser.error("工作区的分区文件与 --head 不一致，请检出目标版本或使用 --list")
 
     print(f"分区建模检查共 {len(commands)} 项" + ("（仅列计划）" if args.list else ""), flush=True)
-    for command in commands:
+    for ran, command in enumerate(commands, 1):
         # 禁用 Python 环境变量、第三方包和字节码缓存，保留同目录导入（R78 的 garden）。
         print("python3 -E -S -B", *command, flush=True)
         if not args.list:
             code = subprocess.run([sys.executable, "-E", "-S", "-B", *command]).returncode
             if code:
+                publish(ran, manual, uncovered)
                 print("分区检查失败", *command, file=sys.stderr)
                 return code
     if not args.list:
-        print("分区建模检查通过。")
+        publish(len(commands), manual, uncovered)
+        if uncovered:
+            print("已执行的检查完成，仍有未覆盖的入口。")
+        elif manual:
+            print("已执行的检查通过，另有模块需要人工复测。")
+        else:
+            print("分区建模检查通过。")
     return 0
 
 

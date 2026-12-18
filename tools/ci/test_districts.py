@@ -271,6 +271,18 @@ class DistrictChecks(unittest.TestCase):
         self.assertIn("taishan/zhiyuan_test.py", out)
         self.assertIn("分区检查失败", self.check(code=2))
 
+    def test_publishes_actual_attempts_after_early_failure(self):
+        self.put("scene.py", "raise SystemExit(17)")
+        out, values = self.outputs("--all", code=17)
+        self.assertEqual(values["ran"], "1")
+        self.assertNotIn("center/test_model.py", out)
+
+    def test_partial_success_has_no_blanket_pass(self):
+        self.put("center/new_single/build.py")
+        out, _ = self.outputs()
+        self.assertNotIn("分区建模检查通过", out)
+        self.assertIn("仍有未覆盖", out)
+
     def test_failure_preserves_exit_code(self):
         self.put("center/test_model.py", "raise SystemExit(17)")
         self.assertIn("分区检查失败", self.check(code=17))
