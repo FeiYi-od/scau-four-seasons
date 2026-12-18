@@ -146,7 +146,7 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 | 日照、灯光、动作、彩蛋车 | 在仓库根目录运行 `python3 web/solar-tests/check_daylight.py --map`、`python3 web/gpu-tests/regression.py`、`python3 web/gpu-tests/motion-regression.py`；`cd web && python3 testfleet.py landscape`、`python3 secret_qa.py mini` | 同上；后两条按 `复建.md` 准备 |
 | 界面与移动端 | 在仓库根目录运行 `python3 web/ui_qa.py static library`、`python3 web/ui_qa.py landscape`、`python3 web/ui_qa.py mini`、`python3 web/ui_qa.py mobile` | 同上 |
 | 综合体育馆入馆路线 | 改到 arena 文件时 CI 另跑 `walk-campus-check.mjs`、`check-arena-layer.mjs` 和打包一致性检查；本机复测运行 `node tools/arena/walk-campus-check.mjs`（只需 Node）、`node tools/arena/walk-check.mjs` 和 `node tools/arena/test-arena.mjs` | 后两条需 Node Playwright、Chromium，见 [tools/arena](../tools/arena/USAGE.md) |
-| 首载、回退与缓存 | 在 `web/` 下运行 `python3 load_qa.py`（快速门禁：github 健康/卡顿/失败/本地损坏/缓存、static、portable、offline、tune/缩略图/yellow/场馆包）；加 `--full` 测本地与双 CDN 同时卡死的错误路径，加 `--live` 加测真实网络 | Python Playwright、WebGL 2 Chromium；先运行 `python3 pack.py` |
+| 首载、回退与缓存 | 在 `web/` 下运行 `python3 load_qa.py`（快速门禁：github 健康/卡顿/失败/本地损坏/缓存、static、portable、offline、tune/缩略图/yellow/场馆包/站点懒包）；加 `--full` 测本地与双 CDN 同时卡死的错误路径，加 `--live` 加测真实网络。4 核软件渲染下列表默认约 2–3 分钟、`--full` 约 3–8 分钟，超时建议 ≥600 s | Python Playwright、WebGL 2 Chromium；先运行 `python3 pack.py` |
 
 提交前可在仓库根目录运行 `python3 web/qa/check_build.py` 检查构建产物。Python 浏览器脚本需要 Python Playwright 与支持 WebGL 2 的 Chromium。入口页的测试优先使用 `TEST_BROWSER`，其次使用 Playwright 安装的 Chromium，最后查找系统浏览器。`QA_OUT` 可指定截图与日志目录。
 
