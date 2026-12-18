@@ -47,11 +47,11 @@ def diff(*revisions, scope=(ROOT,)):
                  "--no-textconv", "--end-of-options", *revisions, scope=scope)
 
 
-def plan(base, head):
+def plan(base, head, *, full=False):
     changed = diff(base, head, scope=(ROOT, CAMPUS, *CHECKERS)) if base else set()
     inputs = {p.removeprefix(ROOT) for p in changed
               if p.startswith(ROOT) and p.lower().endswith((".py", ".json", ".json.gz"))}
-    full = not base or bool(changed.intersection(CHECKERS))
+    full = full or not base or bool(changed.intersection(CHECKERS))
     shared = full or any("/" not in p for p in inputs)
     touched = {p.split("/", 1)[0] for p in inputs if "/" in p}
     if CAMPUS in changed:  # 茶山的视点测试依赖网页地面掩码。
@@ -93,26 +93,35 @@ def _safe(value):
     return "".join(ch if ch.isalnum() or ch in "._-/" else "?" for ch in str(value))[:48] or "?"
 
 
-def extra_nested():
+def extra_nested(available):
     """EXTRA_TESTS 里形如 zone/nested/test.py 的入口覆盖对应嵌套目录。"""
     covered = set()
     for zone, tests in EXTRA_TESTS.items():
         for name in tests:
             parts = name.split("/")
-            if len(parts) >= 2:
+            if len(parts) >= 2 and zone in DISTRICTS and f"{zone}/{name}" in available:
                 covered.add(zone + "/" + parts[0])
     return covered
 
 
 def coverage(base, head):
     """返回 (manual, uncovered)：需人工的已知嵌套模块、未登记/未覆盖入口。"""
-    if not base:
-        return sorted(NESTED_MANUAL), []
-    changed = diff(base, head, scope=(ROOT, CAMPUS, *CHECKERS))
-    inputs = sorted({p.removeprefix(ROOT) for p in changed
-                     if p.startswith(ROOT) and p.lower().endswith((".py", ".json", ".json.gz"))})
-    manual, uncovered = set(), set()
+    if base:
+        changed = diff(base, head)
+        inputs = {p.removeprefix(ROOT) for p in changed if p.startswith(ROOT)}
+        available = {p.removeprefix(ROOT) for p in
+                     paths("ls-tree", "-rz", "--name-only", "--end-of-options", head)}
+        manual = set()
+    else:
+        # 工作流或检查器变更也走 --all。扫描输入以发现遗漏，不执行未登记的脚本。
+        available = {p.relative_to(ROOT).as_posix() for p in Path(ROOT).rglob("*") if p.is_file()}
+        inputs = available
+        manual = set(NESTED_MANUAL)
+    covered = set(NESTED_COVERED) | extra_nested(available)
+    uncovered, unchecked = set(), set()
     for rel in inputs:
+        if not rel.lower().endswith((".py", ".json", ".json.gz")):
+            continue
         parts = rel.split("/")
         if len(parts) < 2:
             continue
@@ -120,13 +129,23 @@ def coverage(base, head):
         if zone not in DISTRICTS and zone != "facade78":
             uncovered.add(zone)
             continue
+        if base and len(parts) == 2:
+            # 全量清单允许保留未开工区，本次直接改动的区必须单独核对。
+            names = (("package.py",) if zone == "facade78" else
+                     ("model.py", "test_model.py", *EXTRA_TESTS.get(zone, ())))
+            if not any(f"{zone}/{name}" in available for name in names):
+                unchecked.add((zone, parts[1]))
         if len(parts) >= 3:
             nested = zone + "/" + parts[1]
-            covered = set(NESTED_COVERED) | extra_nested()
             if nested in NESTED_MANUAL:
                 manual.add(nested)
             elif nested not in covered:
                 uncovered.add(nested)
+    for zone, name in unchecked:
+        # 同区 Blender 投稿附带的进度记录随该投稿一起人工复核（如教三 #14）。
+        if name == "status.json" and any(item.startswith(zone + "/") for item in manual):
+            continue
+        uncovered.add(zone)
     return sorted(manual), sorted(uncovered)
 
 
@@ -142,17 +161,22 @@ def publish(ran, manual, uncovered):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    mode = parser.add_mutually_exclusive_group(required=True)
-    mode.add_argument("--base", help="基线提交 SHA")
-    mode.add_argument("--all", action="store_true", help="检查当前工作区所有可用入口")
+    parser.add_argument("--base", help="基线提交 SHA，与 --all 同用时另核对本次改动的覆盖情况")
+    parser.add_argument("--all", action="store_true", help="检查当前工作区所有可用入口")
     parser.add_argument("--head", help="与 --base 搭配的目标提交，默认 HEAD")
     parser.add_argument("--list", action="store_true", help="只列出检查命令")
     args = parser.parse_args()
+    if not args.all and not args.base:
+        parser.error("请指定 --all 或 --base")
     if args.all and args.head:
-        parser.error("--head 只与 --base 搭配使用")
+        parser.error("--all 检查当前工作区，不能指定 --head")
     head = args.head or "HEAD"
-    commands = plan(args.base, head)
+    commands = plan(args.base, head, full=args.all)
     manual, uncovered = coverage(args.base, head)
+    if args.all and args.base:
+        all_manual, all_uncovered = coverage(None, head)
+        manual = sorted(set(manual) | set(all_manual))
+        uncovered = sorted(set(uncovered) | set(all_uncovered))
     if not args.list:
         publish(len(commands), manual, uncovered)
     if manual:

@@ -33,10 +33,12 @@ def render(jobs, *, draft, preview, event, author_sha="", note=None):
 
     def output_list(key):
         try:
-            value = json.loads(districts_out.get(key) or "[]")
+            value = json.loads(districts_out.get(key))
         except (TypeError, ValueError):
-            return []
-        return [str(item) for item in value if item] if isinstance(value, list) else []
+            return None
+        if isinstance(value, list) and all(isinstance(item, str) and item for item in value):
+            return value
+        return None
 
     manual = output_list("manual")
     uncovered = output_list("uncovered")
@@ -74,7 +76,13 @@ def render(jobs, *, draft, preview, event, author_sha="", note=None):
                 if outputs.get(part):
                     text += " · " + name + STATUS.get(outputs[part], "未知")
         if key == "districts" and not superseded and result == "success":
-            if uncovered:
+            # A skipped or malformed job output must never turn into an all-clear.
+            if not (isinstance(ran, str) and ran.isascii() and ran.isdecimal()
+                    and (ran == "0" or not ran.startswith("0"))
+                    and manual is not None and uncovered is not None):
+                text = "未收到有效的分区检查记录"
+                missing.append("分区建模（记录缺失或格式错误）")
+            elif uncovered:
                 extra = f"；另有需人工：{listed(manual)}" if manual else ""
                 if ran == "0":
                     text = f"未自动运行（未登记/未覆盖：{listed(uncovered)}{extra}）"

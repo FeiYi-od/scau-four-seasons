@@ -46,9 +46,13 @@
 | 共建规则和工作流 | 规则自测，工作流变动按影响追加复测 | 权限有没有扩大，测试能否识别错误样例 |
 | 合入 main | 对实际推送范围重新检查 | 记录合并提交和结果，决定何时发布 |
 
-[五山共建](../.github/workflows/contributions.yml)也支持手动复测，文件差异对比第一父提交，完整测试覆盖共建规则、已登记的分区入口和 [Web QA](../.github/workflows/web-qa.yml)（含 arena 打包、图层灯光与校园步行检查，以及 site 路线与门洞检查；手动/合入 main 的完整复测也会运行；`walk-check.mjs`/`test-arena.mjs` 仍需本机浏览器，仍手工）。自动检查不会启动整校 Blender 渲染。素材许可、视觉质量、缺少测试入口的区域和未验证的设备仍要人看。出现合并冲突、等待 Fork 运行授权或没有本次结果时，按待核处理。
+[五山共建](../.github/workflows/contributions.yml)支持手动复测。工作流用第一父提交比较文件差异，复测共建规则、已登记的分区入口和[网页](../.github/workflows/web-qa.yml)，包括场馆打包、图层灯光、校园步行、站点路线和门洞。请在本机补跑 `walk-check.mjs` 和浏览器里的 `test-arena.mjs`。自动检查不启动整校 Blender 渲染。视觉效果、素材许可和未验证的设备仍需人工确认。合并冲突、等待 Fork 运行授权和缺少本次运行结果都记为待核。
 
-纯 Blender 的嵌套单楼（当前为 `history/jiaosan` 教三、`huashan/dorm_12_13` 华山 12、13 栋、`taishan/shop_super62` 泰山 13 栋精装——只被 Blender 的 `shop_verify.py`/`facade78/assemble.py` 读取，`shop_test.py` 不读它）无法在无 Blender 的 CI 中自动复建/校验，在 [`check_districts.py`](../tools/ci/check_districts.py) 的 `NESTED_MANUAL` 显式登记；摘要显示“需人工”，不会写成通过。纯 Python 嵌套测试登记为 `EXTRA_TESTS` 的 `zone/nested/test.py` 会自动覆盖该嵌套目录（从 `NESTED_MANUAL` 移除后生效）；`NESTED_COVERED` 用于显式列出由区内已登记入口覆盖的嵌套目录（当前为空）。新增嵌套目录若未登记（也未列入 `NESTED_COVERED` 或 `EXTRA_TESTS` 嵌套路径），或改了未登记分区，摘要显示“未登记/未覆盖”并标为“请处理检查异常”，需先补登记或按模块复建。仅改 `status.json` 这类没有模型/测试入口的元数据时，`ran=0` 且无 manual/uncovered 会显示“未运行（无已运行入口）”并标异常（fail-closed）；若某类元数据不应触发复测，需在 `review.py` 调整触发范围。
+#### 分区结果怎么看
+
+- 教三 `history/jiaosan`、华山 12、13 栋 `huashan/dorm_12_13`、泰山 13 栋精装 `taishan/shop_super62` 已在 [分区检查脚本](../tools/ci/check_districts.py) 的 `NESTED_MANUAL` 中登记。CI 没有 Blender，摘要会把这些模块列为「需人工」。例如，`shop_test.py` 没有读取泰山 13 栋的精装模型，仍需用 Blender 运行 `shop_verify.py` 或 `facade78/assemble.py`。
+- 新增嵌套测试时，在 `EXTRA_TESTS` 中登记相对分区的路径，如 `nested/test.py`。测试文件存在且已从 `NESTED_MANUAL` 移除后，自动检查才会计入。若原有入口已覆盖整个子目录，可在 `NESTED_COVERED` 中登记并注明依据。
+- 工作流用 `--all --base "$BASE"` 同时复核完整清单与本次变更。独立运行 `--all` 只查工作区，无法识别本次新改的进度记录。未登记的分区、未覆盖的嵌套模块、没有可运行入口或检查记录缺失都要处理。同区 Blender 投稿附带的 `status.json` 随该投稿人工复核。
 
 ## 本地怎样复核
 
@@ -72,7 +76,7 @@ python3 -I tools/ci/check_districts.py --base "$base" --head HEAD --list
 
 改到综合体育馆时，CI 会在 Web 复测中追加 `node tools/arena/check-arena-layer.mjs`、`node tools/arena/walk-campus-check.mjs` 和打包一致性检查；本机可单独运行它们。需要 Blender 外壳或馆内浏览器实测时按 [tools/arena/USAGE.md](../tools/arena/USAGE.md) 准备；`walk-check.mjs`、`test-arena.mjs` 不在自动检查内。
 
-网页检查的 `web-static` 会运行 `node tools/site-geometry/check.cjs` 与 `node tools/site-geometry/portal.cjs`（只要触发网页检查就执行；改到 `tools/site-geometry/**` 非文档、`web/source/web/site-*`、`web/source/web/src/site-walk.js`、`web/source/web/tools/check_contacts.cjs` 会确保触发）。只改单楼来源（如 `models/xiyuan/**`、教三/华山脚本）本身不会触发网页检查；生成并替换 `site-*` 后再复测。布局/生成器的 Blender、NumPy、Shapely 重算和 `browser.py` 的真实 WebGL 旅程仍按 [tools/site-geometry/README.md](../tools/site-geometry/README.md) 在本机执行。
+网页检查的 `web-static` 会运行 `node tools/site-geometry/check.cjs` 与 `node tools/site-geometry/portal.cjs`（只要触发网页检查就执行；改到 `tools/site-geometry/**` 非文档、`web/source/web/site-*`、`web/source/web/src/site-walk.js`、`web/source/web/tools/check_contacts.cjs` 会确保触发）。只改 `models/xiyuan/**` 不触发网页检查。教三、华山的 `src/districts/` 建模脚本会触发分区和网页检查。网页检查使用已提交的模型包，改动单楼后要重新生成并替换 `site-*` 才能看到效果。布局/生成器的 Blender、NumPy、Shapely 重算和 `browser.py` 的真实 WebGL 旅程仍按 [tools/site-geometry/README.md](../tools/site-geometry/README.md) 在本机执行。
 
 ## 从源码到上线
 

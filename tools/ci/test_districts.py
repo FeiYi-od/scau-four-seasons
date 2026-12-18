@@ -146,6 +146,66 @@ class DistrictChecks(unittest.TestCase):
         self.assertEqual(json.loads(values["uncovered"]), [])
         self.assertGreater(int(values["ran"]), 0)
 
+        # 声明仍在，测试文件缺失时不能用同区成功入口冒充覆盖。
+        out_path.unlink()
+        (self.src / "taishan/shop_extra/unit_test.py").unlink()
+        result = subprocess.run([sys.executable, "-I", checker, "--base", self.base,
+                                 "--head", self.tree()], cwd=self.root,
+                                capture_output=True, text=True,
+                                env={**os.environ, "GITHUB_OUTPUT": str(out_path)})
+        self.assertEqual(result.returncode, 0, result.stdout + result.stderr)
+        values = dict(line.split("=", 1) for line in out_path.read_text().splitlines())
+        self.assertEqual(json.loads(values["uncovered"]), ["taishan/shop_extra"])
+
+    def test_all_reports_unknown_modules_without_running_them(self):
+        self.put("center/new_single/build.py", "raise SystemExit(9)")
+        self.put("new_zone/model.py", "raise SystemExit(10)")
+        self.put("history/docs/notes.md")
+        out, values = self.outputs("--all", GITHUB_EVENT_NAME="pull_request")
+        self.assertEqual(json.loads(values["uncovered"]), ["center/new_single", "new_zone"])
+        self.assertNotIn("build.py", out)
+        self.assertNotIn("new_zone/model.py", out)
+        self.assertGreater(int(values["ran"]), 0)
+
+    def test_unbuilt_zones_cannot_borrow_results_from_another_zone(self):
+        self.put("center/test_model.py", "print('ok')")
+        self.put("songshan/frontage.partial.py")
+        self.put("history/status.json", "{}")
+        _, values = self.outputs()
+        self.assertGreater(int(values["ran"]), 0)
+        self.assertEqual(json.loads(values["uncovered"]), ["history", "songshan"])
+
+    def test_manual_module_can_include_its_own_status(self):
+        self.put("history/jiaosan/build.py")
+        self.put("history/status.json", "{}")
+        _, values = self.outputs()
+        self.assertEqual(values["ran"], "0")
+        self.assertEqual(json.loads(values["manual"]), ["history/jiaosan"])
+        self.assertEqual(json.loads(values["uncovered"]), [])
+        self.put("history/other.py")
+        _, values = self.outputs()
+        self.assertEqual(json.loads(values["uncovered"]), ["history"])
+
+    def commit_fixture(self):
+        self.git("add", "-A")
+        self.git("-c", "user.name=Fixture", "-c", "user.email=fixture@example.invalid",
+                 "-c", "commit.gpgsign=false", "commit", "-qm", "fixture")
+
+    def test_all_with_base_includes_deleted_entry(self):
+        (self.src / "south/test_model.py").unlink()
+        self.commit_fixture()
+        out = self.check("--all", "--base", self.base, code=2)
+        self.assertIn("分区检查失败", out)
+        self.assertIn("south/test_model.py", out)
+
+    def test_all_with_base_preserves_changed_unbuilt_zone(self):
+        self.put("history/status.json", "{}")
+        self.commit_fixture()
+        out, values = self.outputs("--all", "--base", self.base)
+        self.assertIn("scene.py center south taishan yanshan", out)
+        self.assertIn("history/jiaosan", json.loads(values["manual"]))
+        self.assertEqual(json.loads(values["uncovered"]), ["history"])
+
     def test_unregistered_zone_and_unknown_nested_are_uncovered(self):
         self.put("history/other/build.py")
         self.put("fake/model.py")

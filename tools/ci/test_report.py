@@ -128,6 +128,20 @@ class Summary(unittest.TestCase):
         self.assertTrue(failed)
         self.assertIn("已运行已登记入口 · 未覆盖：`history/other`", text)
 
+    def test_districts_missing_or_malformed_report_cannot_pass(self):
+        for broken in ({}, {"manual": ""}, {"manual": "[false]"}, {"uncovered": "{}"},
+                       {"uncovered": "truncated"}, {"ran": None}, {"ran": "00"}):
+            with self.subTest(broken=broken):
+                outputs = dict(ran="1", manual="[]", uncovered="[]") if broken else {}
+                outputs.update(broken)
+                jobs = {"check": job("success", web="false", districts="true", rules="false"),
+                        "rules": job("skipped"), "web": job("skipped"),
+                        "districts": job("success", **outputs)}
+                text, failed = self.render(jobs)
+                self.assertTrue(failed)
+                self.assertIn("未收到有效的分区检查记录", text)
+                self.assertNotIn("| 分区建模 | 通过 |", text)
+
     def test_districts_zero_ran_is_error(self):
         jobs = {"check": job("success", note="n", web="false", districts="true", rules="false"),
                 "rules": job("skipped"),

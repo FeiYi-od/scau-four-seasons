@@ -133,10 +133,10 @@ jobs:
           FULL: ${{ needs.check.outputs.all_districts }}
         run: |
           set -euo pipefail
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$BASE"
           if [ "$FULL" = true ]; then
-            python3 -I tools/ci/check_districts.py --all
+            python3 -I tools/ci/check_districts.py --all --base "$BASE"
           else
-            git cat-file -e "$BASE^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$BASE"
             python3 -I tools/ci/check_districts.py --base "$BASE" --head HEAD
           fi
 
