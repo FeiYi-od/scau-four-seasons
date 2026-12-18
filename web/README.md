@@ -148,7 +148,7 @@ GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固�
 | 综合体育馆入馆路线 | 改到 arena 文件时 CI 另跑 `walk-campus-check.mjs`、`check-arena-layer.mjs` 和打包一致性检查；本机复测运行 `node tools/arena/walk-campus-check.mjs`（只需 Node）、`node tools/arena/walk-check.mjs` 和 `node tools/arena/test-arena.mjs` | 后两条需 Node Playwright、Chromium，见 [tools/arena](../tools/arena/USAGE.md) |
 | 首载、回退与缓存 | 在 `web/` 下运行 `python3 load_qa.py`（快速门禁：github 健康/卡顿/失败/本地损坏/缓存、static、portable、offline、tune/缩略图/yellow/场馆包）；加 `--full` 测本地与双 CDN 同时卡死的错误路径，加 `--live` 加测真实网络 | Python Playwright、WebGL 2 Chromium；先运行 `python3 pack.py` |
 
-提交前可在仓库根目录运行 `python3 web/qa/check_build.py` 检查构建产物。Python 浏览器脚本需要 Python Playwright 与支持 WebGL 2 的 Chromium。入口页的测试优先使用 `TEST_BROWSER`，其次使用 Playwright 安装的 Chromium，最后查找系统浏览器。`QA_OUT` 可指定截图与日志目录。
+提交前可在仓库根目录运行 `python3 web/qa/check_build.py` 检查构建产物（含离线单文件 ≤ 100,000,000 字节的体积预算；旧 `arena/build.py` 的 100 MB 上限随合入收回，当前约 87.5 MB）。Python 浏览器脚本需要 Python Playwright 与支持 WebGL 2 的 Chromium。入口页的测试优先使用 `TEST_BROWSER`，其次使用 Playwright 安装的 Chromium，最后查找系统浏览器。`QA_OUT` 可指定截图与日志目录。
 
 Node 的浏览器测试单独安装依赖。下面的命令在仓库根目录运行，用临时目录存依赖，适用于 macOS 和 Linux。
 
