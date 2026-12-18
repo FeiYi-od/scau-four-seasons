@@ -5,10 +5,36 @@ const web=path.resolve(__dirname,'../../web/source/web');
 const nav=JSON.parse(zlib.gunzipSync(fs.readFileSync(path.join(web,'site-nav.gz'))));
 const world=new Function(fs.readFileSync(path.join(web,'src/site-walk.js'),'utf8')+';return campusBuildings')()(nav);
 const errors=[],report=[];
+// Check the submitted navigation data against its authored inputs. The route
+// loop alone follows the packed walls and spawn points, even if a layout changed.
+const {isDeepStrictEqual:equal}=require('node:util');
+const layouts=path.join(__dirname,'layouts');
+const files=fs.readdirSync(layouts).filter(f=>f.endsWith('.json'));
+const readLayout=f=>JSON.parse(fs.readFileSync(path.join(layouts,f),'utf8'));
+const authored=new Map(files.map(f=>{const s=readLayout(f);return [s.id,s]}));
+assert.equal(authored.size,files.length,'duplicate layout id');
+assert.deepEqual([...authored.keys()].sort(),world.sites.map(s=>s.id).sort(),'layout / site-nav.gz IDs');
 for(const site of world.sites){
-  const file=path.join(__dirname,'layouts',(site.existing?'arena-outside':site.id)+'.json');
-  if(!fs.existsSync(file))throw Error(file+' missing');
-  const {routes}=JSON.parse(fs.readFileSync(file));
+  const layout=authored.get(site.id),{routes}=layout;
+  const same=(a,b,field)=>assert(equal(a,b),site.id+' '+field+' differs from site-nav.gz (rebuild the site packs)');
+  for(const k of ['name','placement','mask','terrain','spawns','existing'])same(site[k],layout[k],k);
+  same(site.walls,layout.walls.map(w=>[...w.a,...w.b,w.bottom,w.top,w.radius??0]),'walls');
+  // frontage.py appends approach surfaces and cuts two holes in the forecourt.
+  const xy=site.id==='xy';
+  for(const k of ['floors','ramps']){
+    if(xy)assert(site[k].length>layout[k].length,'missing Xiyuan approach '+k);
+    else same(site[k].length,layout[k].length,k+' count');
+  }
+  layout.floors.forEach((f,i)=>{
+    const [z,poly,holes]=site.floors[i],original=f.holes||[];
+    const apron=xy&&f.id==='street.forecourt';
+    if(apron)same(holes.length,original.length+2,'forecourt corners');
+    same([z,poly,apron?holes.slice(0,original.length):holes],[f.z,f.poly,original],'floor '+f.id);
+  });
+  layout.ramps.forEach((r,i)=>same(site.ramps[i],[...r.a,...r.b,r.width],'ramp '+r.id));
+  assert(Array.isArray(routes)&&routes.length,site.id+' has no routes');
+  for(const r of routes)assert(Array.isArray(r.points)&&r.points.length>1&&
+    r.points.every(p=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)),site.id+' invalid route '+r.id);
   const [,,tz]=site.placement.translation;
   let legs=0,n=0,max=0,outdoor=0;
   for(const s of site.spawns){

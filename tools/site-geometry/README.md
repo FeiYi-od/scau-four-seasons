@@ -31,7 +31,14 @@ python3 tools/site-geometry/browser.py --trace --block
 
 浏览器复测需要 Python Playwright 和支持 WebGL 2 的 Chromium，可用 `TEST_BROWSER` 指定程序。附加 `--out ../inspection` 保存截图和 JSON（示例写到仓库外的同级目录；要留在仓库内可改为 `--out inspection`，勿提交截图）。`--trace` 只在本机测试副本中接入真实的移动函数。`--block` 在本地模拟西园精细网格加载失败。实际站点可用 `--url https://wushan.kw-aigc.cn/ --map` 检查，自动关闭注入和资源模拟。
 
-`check.cjs` 用两种步幅双向检查 55 条路线。`portal.cjs` 检查北门直进直出、斜向退出、两侧门框、门廊、外墙和上层通道。两者只依赖 Node 标准库，已由网页检查的 `web-static` 自动运行（只要触发网页检查就执行；改到本目录非文档、`site-*`、`site-walk.js` 或 `check_contacts.cjs` 会确保触发）。只改单楼来源（如 `models/xiyuan/**`、教三/华山脚本）本身不会触发网页检查，生成/替换 `site-*` 后再复测。浏览器再用实际的步行逻辑往返门口和楼内，包括中断跳跃、切换场馆、手动车辆下车和路线投影前的状态。运动客户端复测参见[场馆说明](../arena/USAGE.md)。
+每次 `web-static` 都用 Node 标准库完成两项检查。
+
+- `check.cjs` 比对布局与 `site-nav.gz` 的定位、出生点、墙体、楼板和坡面，再用两种步幅双向检查 55 条路线。西园自动生成的接坡还需从原始网格重建后复核。
+- `portal.cjs` 检查北门直进直出、斜向退出、两侧门框、门廊、外墙和上层通道。
+
+改动本目录的非文档文件，或改动 `web/source/web/` 下的 `site-*`、`src/site-walk.js`、`tools/check_contacts.cjs`，均会触发网页检查。教三、华山的分区脚本会触发分区和网页检查。单改 `models/xiyuan/**` 不触发网页检查。自动检查读取已提交的模型包，单楼变化仍需重新导出。
+
+在浏览器中用实际的步行逻辑往返门口和楼内，检查中断跳跃、切换场馆、下车及路线投影前的状态。运动客户端复测见[场馆说明](../arena/USAGE.md)。
 
 ## 从单体模型重新生成网页数据
 
@@ -39,7 +46,7 @@ python3 tools/site-geometry/browser.py --trace --block
 
 本次使用 Blender 5.2.2 LTS、Node.js 22、Python 3.13、NumPy 2.3.4、Shapely 2.1.2。将 `../models` 换成独立模型实际目录。导出时保留材质和路径的大小写。
 
-> **Blender 版本注意**：三个单楼来源（[西园](../../models/xiyuan/README.md)、[教三](../../src/districts/history/jiaosan/README.md)、[华山 12、13 栋](../../src/districts/huashan/dorm_12_13/README.md)）的 README 要求 **Blender 5.3.1** 复建/打开，而本目录 12-18 的导出/整合记录为 **5.2.2 LTS**。跨版本打开 5.3.1 工程后的网格、接地与 `site-*` 结果未做专门的版本一致性验证；重算前先确认 `.blend` 的来源/保存版本，按对应 README 准备 Blender，并在导出后核对 `check.cjs`/`portal.cjs` 与 `site-*` 摘要。
+> [西园](../../models/xiyuan/README.md)和[教三](../../src/districts/history/jiaosan/README.md)的重建步骤使用 Blender 5.3.1，[华山 12、13 栋](../../src/districts/huashan/dorm_12_13/README.md)记录的测试版本也是 5.3.1。本次校园导出使用 Blender 5.2.2 LTS，尚未逐项比较两个版本的网格与接地结果。重算前请记录输入工程的来源和保存版本。导出后运行 `check.cjs` 和 `portal.cjs`，并核对 `site-*` 摘要。
 
 ```sh
 mkdir -p ../geometry/survey ../geometry/meshes ../geometry/out

@@ -91,6 +91,12 @@ class Scope(unittest.TestCase):
                      "web/README.md", "web/复建.md", "web/source/web/src/ride.js",
                      "src/districts/history/jiaosan/build.py"):
             self.assertFalse(self.plan(item)["site"], item)
+        self.assertFalse(self.plan("models/xiyuan/xiyuan_v11.py")["web"])
+        for source in ("src/districts/history/jiaosan/build.py",
+                       "src/districts/huashan/dorm_12_13/build.py"):
+            scope = self.plan(source)
+            self.assertTrue(scope["districts"] and scope["web"], source)
+            self.assertFalse(scope["site"], source)
         self.assertTrue(self.plan(full=True)["site"])
         note = review["brief"](self.plan("tools/site-geometry/check.cjs"), "0" * 40, "1" * 40)
         self.assertIn("站点几何与步行", note)
