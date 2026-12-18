@@ -128,6 +128,7 @@ class Net:
     def __init__(self, manifest: dict, build: Path):
         self.packs = {info["pack"]: key for key, info in manifest["files"].items() if info.get("pack")}
         self.pack_names = {p.rsplit("/", 1)[1] for p in self.packs}
+        self.site_sizes = {k: v["size"] for k, v in manifest["files"].items() if k.startswith("site.")}
         # Same-origin-only layers in direct.js's `bundled` list (required + arena/optional).
         self.bundled = {"districts", "pavement", "fleet", "grade", "detail744", "grip", "yellow",
                         "arenaIndoor", "arenaShell", "arenaLayer",
@@ -206,6 +207,10 @@ class Net:
                 return await route.fulfill(status=200, headers={"Content-Type": "application/octet-stream", "Content-Length": str(len(data))}, body=bytes(data))
             return await route.continue_()
         return await route.continue_()
+
+    def requested_sites(self):
+        paths = (urlsplit(url).path.lstrip("/") for url in self.requests)
+        return {self.packs[p] for p in paths if self.packs.get(p) in self.site_sizes}
 
     def counts(self) -> dict:
         hosts: dict[str, int] = {}
@@ -495,7 +500,16 @@ def _assert(n, **kw):
 
 async def _extras_check(page, net):
     """tune, thumbnails, yellow, arena and the lazy site packs through direct.js's verified read path."""
-    res = await page.evaluate("""async () => {
+    # This row uses a fresh context without a renderer. No building has been approached.
+    initial = {"site.base", "site.nav"}
+    early = net.requested_sites()
+    if early != initial:
+        raise AssertionError(f"unexpected first-load sites: {sorted(early)}")
+    sites = {name for name in net.bundled if name.startswith("site.")}
+    if set(net.site_sizes) != sites:
+        raise AssertionError(f"site manifest mismatch: {sorted(sites ^ net.site_sizes.keys())}")
+    lazy = sorted(sites - initial)
+    res = await page.evaluate("""async (lazy) => {
         const out = {};
         const read = async (id) => { try { return (await wushanNet.read(id)).byteLength; } catch (e) { return 'ERR ' + e.message; } };
         out.yellow = await read('yellow');
@@ -504,20 +518,20 @@ async def _extras_check(page, net):
         out.thumb32 = await read('thumb.32');
         out.arenaIndoor = await read('arenaIndoor');
         out.arenaShell = await read('arenaShell');
-        out.siteHs = await read('site.hs');
-        out.siteJs = await read('site.js');
-        out.siteXy = await read('site.xy');
-        out.siteSigns = await read('site.signs');
-        out.siteFacade = await read('site.facade');
+        for (const id of lazy) out[id] = await read(id);
         await wushanNet.music(document.getElementById('audio'), document.getElementById('sound'), () => {});
         await new Promise(r => setTimeout(r, 250));
         out.audio = document.getElementById('audio').src.startsWith('blob:');
         return out;
-    }""")
+    }""", lazy)
     # 24 required external + tune + thumb.1 + thumb.32 = 27 external; no required
     # external-first pack may come from local. Arena/background local reads are
     # allowed (arena-surface.js loads arenaIndoor after the data phase).
     ok, reasons = _check(True, [], net, external=27, local_ext=0)
+    requested = net.requested_sites()
+    for k in lazy:
+        if k not in requested or res.get(k) != net.site_sizes[k]:
+            ok = False; reasons.append(f"{k}: requested={k in requested}, bytes={res.get(k)}/{net.site_sizes[k]}")
     for k, v in res.items():
         if k != "audio" and (not isinstance(v, int) or v <= 0):
             ok = False; reasons.append(f"{k}={v}")
