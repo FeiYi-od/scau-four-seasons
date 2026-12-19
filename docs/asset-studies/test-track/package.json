@@ -1,0 +1,13 @@
+{
+  "name": "wushan-shuttle-road-test",
+  "version": "1.0.0",
+  "type": "module",
+  "private": true,
+  "license": "GPL-3.0-only",
+  "dependencies": {
+    "three": "0.180.0"
+  },
+  "devDependencies": {
+    "esbuild": "0.25.10"
+  }
+}

@@ -1,0 +1,97 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: GPL-3.0-only -->
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+<meta name="theme-color" content="#1b4b3e">
+<title>购物车兜风 · 五山环线</title>
+<style>
+*{box-sizing:border-box}
+:root{font-family:"Microsoft YaHei","PingFang SC",system-ui,sans-serif;color:#173e34;--paper:#fffef5f2;--pine:#155742;--shadow:0 5px 18px #102c2826;--pad:clamp(14px,2vw,30px)}
+html,body{margin:0;background:#bcdada;width:100%;height:100%;overflow:hidden;user-select:none;overscroll-behavior:none}
+button{font:inherit;font-weight:600;color:inherit;border:0;cursor:pointer;background:transparent;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;border-radius:14px;padding:0 17px;height:44px;outline-offset:3px;touch-action:manipulation}
+button:focus-visible{outline:2px solid #f9a240}
+svg{fill:none;stroke:currentColor;stroke-width:1.9;stroke-linecap:round;stroke-linejoin:round;width:20px;height:20px}
+@media(hover:hover){button:hover{background:#dce8d9}}
+button:active,.held{transform:scale(.95)}
+#screen{display:block;width:100%;height:100%;touch-action:none;cursor:grab}#screen:active{cursor:grabbing}
+.plate{background:var(--paper);box-shadow:var(--shadow);border:1px solid #fffc;border-radius:20px}
+header{position:fixed;top:var(--pad);left:var(--pad);display:flex;gap:13px;align-items:center;padding:10px 21px 10px 11px;pointer-events:none}
+.mark{background:#195944;color:#fff8cd;display:grid;place-items:center;width:50px;height:50px;border-radius:15px;transform:rotate(-3deg)}
+.mark svg{width:32px;height:32px;stroke-width:1.45}
+header strong{font-size:21px;font-weight:800;letter-spacing:.07em;line-height:1.4}
+header small{display:block;color:#526d60;font-size:12px;line-height:1.6}
+aside{position:fixed;top:var(--pad);right:var(--pad);min-width:171px;padding:10px 17px 12px;pointer-events:none}
+.metric{display:flex;align-items:baseline;gap:5px}
+.metric b{font:700 30px/1.2 system-ui;letter-spacing:-1px;font-variant-numeric:tabular-nums}
+.metric span,.metric i{font:600 12px/1.2 system-ui;color:#537064} .metric i{margin-left:auto}
+progress{display:block;appearance:none;border:0;border-radius:5px;height:5px;width:100%;overflow:hidden;background:#dce8da;margin-top:5px}
+progress::-webkit-progress-bar{background:#dce8da}progress::-webkit-progress-value{background:#2f8761;border-radius:5px}
+progress::-moz-progress-bar{background:#2f8761}
+#deck{position:fixed;bottom:max(20px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:10px;max-width:100%}
+#deck nav{display:flex;align-items:center;padding:7px;gap:4px;font-size:14px}
+#views{display:flex;gap:1px;background:#e9efe5;border-radius:14px}
+#views button{color:#587167;padding:0 13px}
+#views button[aria-pressed=true]{background:var(--pine);color:white;box-shadow:0 3px 9px #10403222}
+#auto{margin-left:2px;padding:0 10px;min-width:105px}
+#auto[aria-pressed=true]{color:#14664c}
+#auto::before{content:"";width:8px;height:8px;border-radius:50%;background:#a87c3d}
+#auto[aria-pressed=true]::before{background:#329b64;box-shadow:0 0 0 4px #329b6422}
+.round{padding:0;width:44px}.go{color:#214334;background:#ffcf67}.go:hover{background:#ffda89}
+#keys,#notice{font-size:12px;color:#fff;line-height:1.6;white-space:nowrap;text-shadow:0 1px 5px #0007;background:#10271ec2;border-radius:14px;padding:7px 16px}
+#notice{font-size:14px;display:none;position:fixed;bottom:calc(100vh - 173px);left:50%;transform:translateX(-50%);pointer-events:none}#notice[data-show=true]{display:block}
+#keys b{font-size:13px;color:#ffe59a;margin-right:4px}
+#loading{position:fixed;inset:0;display:grid;place-items:center;background:#eaf0e5;color:#215944;white-space:pre-line;padding:24px;z-index:5}
+#loading[hidden]{display:none}
+.pad{display:none;position:fixed;bottom:114px;gap:10px}
+.pad button{background:var(--paper);box-shadow:var(--shadow);width:62px;height:62px;border-radius:50%;touch-action:none;padding:0;font-size:14px}
+.pad button.held{color:white;background:#155742}
+.pad.left{left:var(--pad)} .pad.right{right:var(--pad)}
+.pad svg{width:28px;height:28px}
+.pad button[data-key=ArrowUp]{background:#ffd270;color:#204436}
+@media(pointer:coarse),(max-width:790px){
+ .pad{display:flex}#keys{display:none}#deck{bottom:max(12px,env(safe-area-inset-bottom))}#deck nav{font-size:13px}
+ header{padding:8px 13px 8px 9px;gap:10px}.mark{width:40px;height:40px}.mark svg{width:25px;height:25px}
+ header strong{font-size:17px}header small{font-size:11px}aside{min-width:132px;padding:9px 12px}.metric b{font-size:24px}.metric i{font-size:11px}
+}
+@media(max-width:570px){
+ #deck{width:100%;gap:6px}#deck nav{gap:2px;padding:5px;font-size:12px}#views button{padding:0 10px;height:39px}
+ #auto{min-width:65px;padding:0 7px;gap:6px}.round{width:36px;height:39px}#auto span{font-size:0}#auto span::before{font-size:12px;content:"手动"}#auto[aria-pressed=true] span::before{content:"自动"}
+ .mark{display:none}header{padding:8px 11px}header small{font-size:10px}header strong{font-size:16px}
+ .pad{bottom:100px;gap:7px}.pad button{width:53px;height:53px}#notice{font-size:12px}.metric b{font-size:21px}aside{min-width:103px;border-radius:16px}
+ .metric span,.metric i{font-size:10px}
+}
+@media(max-width:370px){.metric i{display:none}aside{min-width:75px}#views button{padding:0 6px}}
+@media(max-height:560px) and (min-width:571px){
+ :root{--pad:10px}.pad{bottom:14px;gap:6px}.pad button{width:42px;height:42px;font-size:12px}.pad svg{width:22px;height:22px}
+ #deck{bottom:9px}#deck nav{font-size:11px;padding:4px;gap:1px;border-radius:14px}#views button{height:37px;padding:0 8px}
+ .round{width:34px;height:36px}#auto{min-width:62px;height:37px}.mark{width:32px;height:32px;border-radius:10px}
+ header{border-radius:14px;padding:5px 10px 5px 6px}header strong{font-size:14px}header small{font-size:10px}
+ aside{padding:5px 11px;min-width:120px;border-radius:14px}.metric b{font-size:18px}
+ #keys{display:none}#notice{font-size:11px}
+}
+</style>
+</head>
+<body>
+<canvas id="screen" aria-label="坐在购物车里沿虚拟校园环线兜风"></canvas>
+<header class="plate"><div class="mark">
+<svg viewBox="0 0 28 28" aria-hidden="true"><path d="M2 5h4l4 13h12l3-10H7M10 18l-2 3h15M11 8l2 10M16 8v10m5-10-2 10M9 13h14"/><circle cx="11" cy="24" r="1.5"/><circle cx="21" cy="24" r="1.5"/></svg></div>
+<div><strong>购物车兜风</strong><small>虚拟校园 · 车体放大 1.65 倍 · 请勿模仿</small></div></header>
+<aside class="plate"><div class="metric"><b id="speed">0.0</b><span>km/h</span><i id="distance">0 m</i></div><progress id="progress" max="1" value="0" aria-label="本圈进度"></progress></aside>
+<div class="pad left"><button data-key="ArrowLeft" aria-label="向左"><svg viewBox="0 0 24 24"><path d="m14 5-7 7 7 7"/></svg></button><button data-key="ArrowRight" aria-label="向右"><svg viewBox="0 0 24 24"><path d="m10 5 7 7-7 7"/></svg></button></div>
+<div class="pad right"><button data-key="ArrowDown">刹停</button><button data-key="ArrowUp">推行</button></div>
+<div id="deck">
+<div role="status" id="notice"></div>
+<nav class="plate" aria-label="试驾选项">
+ <div id="views" role="group" aria-label="选择视角"><button data-view="0" aria-pressed="false">侧拍</button><button data-view="1" aria-pressed="false">跟随</button><button data-view="2" aria-pressed="true">乘客视角</button></div>
+ <button id="auto" aria-pressed="true" title="切换自动推行 (F)"><span>自动推行</span></button>
+ <button id="pause" class="round go" title="暂停 / 继续 (空格)" aria-label="暂停"><svg viewBox="0 0 24 24"><path id="pauseIcon" stroke-width="3.5" d="M8 5v14M16 5v14"/></svg></button>
+ <button id="reset" class="round" title="回到起点 (R)" aria-label="回到起点"><svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 1 7M4 4v6h6"/></svg></button>
+</nav>
+<div id="keys"><b>↑</b>推行　<b>↓</b>刹停　<b>← →</b>转向　<b>V</b>视角　<b>F</b>自动　<b>空格</b>暂停　拖动环视</div>
+</div>
+<div id="loading">正在组装小车与校园…</div>
+<script>/*BUNDLE*/</script>
+<!--THREE_LICENSE-->
+</body></html>
