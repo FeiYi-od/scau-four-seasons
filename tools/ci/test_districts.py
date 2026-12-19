@@ -123,6 +123,16 @@ class DistrictChecks(unittest.TestCase):
         self.assertEqual(json.loads(values["uncovered"]), [])
         self.assertGreater(int(values["ran"]), 0)
 
+    def test_yanshan_check_does_not_cover_hospital_blender_model(self):
+        self.put("yanshan/hospital/build.py", "raise SystemExit(9)")
+        self.put("yanshan/hospital/check.py", "raise SystemExit(9)")
+        self.put("yanshan/status.json", "{}")
+        out, values = self.outputs()
+        self.assertIn("scene.py yanshan", out)
+        self.assertIn("yanshan/check.py", out)
+        self.assertEqual(json.loads(values["manual"]), ["yanshan/hospital"])
+        self.assertEqual(json.loads(values["uncovered"]), [])
+
     def test_nested_python_extra_test_covers_nested_dir(self):
         # 把测试登记为 EXTRA_TESTS 的嵌套路径 zone/nested/test.py，coverage 应视为已覆盖；
         # 用临时复制的 checker 替换登记表，避免改仓库里的真实登记。
@@ -222,7 +232,8 @@ class DistrictChecks(unittest.TestCase):
         out, values = self.outputs("--all", GITHUB_EVENT_NAME="workflow_dispatch")
         self.assertEqual(json.loads(values["manual"]),
                          ["history/jiaosan", "huashan/dorm_12_13", "taishan/eastpool",
-                          "taishan/maker18", "taishan/shop_super62", "taishan/weststand"])
+                          "taishan/maker18", "taishan/shop_super62", "taishan/weststand",
+                          "yanshan/hospital"])
         self.assertEqual(json.loads(values["uncovered"]), [])
         self.assertGreater(int(values["ran"]), 0)
 
