@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "wrist.left",
+  "map": "campus",
+  "title": "左手挂点",
+  "entities": [],
+  "rules": [
+    {
+      "id": "wrist.left.catch",
+      "on": {"type": "tether.attached", "subject": "player", "where": {"hand": "left"}},
+      "do": [
+        {"op": "signal", "type": "custom.wrist.left.ready", "subject": "player"}
+      ]
+    }
+  ]
+}

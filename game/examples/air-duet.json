@@ -1,0 +1,75 @@
+{
+  "schema": 1,
+  "id": "air.duet",
+  "map": "campus",
+  "title": "飞索接力",
+  "requires": ["wrist.left"],
+  "entities": [],
+  "actions": [
+    {
+      "id": "air.duet.first",
+      "title": "左手试飞",
+      "description": "穿戴飞索，用左手挂住高处，离地后松开落地。",
+      "icon": "flag",
+      "steps": [
+        {
+          "label": "左手挂住高处",
+          "on": {"type": "custom.wrist.left.ready", "subject": "player"}
+        },
+        {
+          "label": "让飞索带你离地，松开后落地",
+          "on": {"type": "flight.landed", "subject": "player"}
+        }
+      ]
+    },
+    {
+      "id": "air.duet.pair",
+      "title": "双索合拍",
+      "result": {"key": "air.duet.height", "label": "双索最高", "unit": "m"},
+      "description": "让两根索同时挂住，再松开双手落地。",
+      "icon": "flag",
+      "steps": [
+        {
+          "label": "左手挂住高处，保持牵引",
+          "on": {
+            "type": "custom.wrist.left.ready",
+            "subject": "player",
+            "where": {"rule": "wrist.left.catch"}
+          }
+        },
+        {
+          "label": "两根索同时挂稳后，松开双手落地",
+          "on": {"type": "flight.landed", "subject": "player", "where": {"paired": true}}
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "air.duet.finish",
+      "on": {"type": "activity.completed", "subject": "air.duet.pair"},
+      "do": [
+        {"op": "increment", "key": "air.duet.pairs", "amount": 1}
+      ]
+    },
+    {
+      "id": "air.duet.log",
+      "on": {"type": "flight.landed", "subject": "player", "where": {"paired": true}},
+      "do": [
+        {"op": "measure", "key": "air.duet.height", "field": "rise", "keep": "max"}
+      ]
+    }
+  ],
+  "apps": [
+    {
+      "id": "air.duet.phone",
+      "title": "飞索接力",
+      "description": "穿戴飞索，在开阔处找两面高墙。",
+      "icon": "hand",
+      "entries": [
+        {"id": "first", "title": "左手试飞", "icon": "flag", "cmd": {"type": "action", "id": "air.duet.first"}},
+        {"id": "pair", "title": "双索合拍", "icon": "hand", "cmd": {"type": "action", "id": "air.duet.pair"}}
+      ]
+    }
+  ]
+}

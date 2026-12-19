@@ -15,7 +15,28 @@ _PATH = re.compile(r"(?:[a-zA-Z0-9_-][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_-][a-zA-Z0-9_.
 _RESERVED = {"player", "world", "navigation.pin"}
 _SECTIONS = {"entities": 128, "actions": 32, "rules": 64, "apps": 8}
 _PHONE_ICONS = "bench compass pin route flag map bookmark bell box ride ball timer hand sun"
-_PLACES = {"seat", "anchor", "travel", "zone"}
+_RIDES = {"ride", "carrier"}
+_ITEMS = {"item", "ball"}
+_PLACES = {"seat", "anchor", "travel", "zone"} | _RIDES | _ITEMS
+
+# Only first-level scalar data from player facts. A hit position is a vector;
+# target and transferred.from are runtime colliders, not stable pack references.
+_HAND = {"hand": ("left", "right")}
+_FAULTS = ("range", "arrived", "obstructed")
+_PLAYER_EVENTS = {
+    "tether.fired": {**_HAND, "distance": "number", "ticks": "count"},
+    "tether.attached": {**_HAND, "length": "number"},
+    "tether.transferred": {**_HAND, "speed": "number"},
+    "tether.released": {**_HAND, "speed": "number", "tension": "number",
+                        "reason": _FAULTS + ("release", "stowed", "cancelled", "relocated", "travel",
+                                             "grip", "transfer", "righting", "handoff", "recovery")},
+    "tether.missed": {**_HAND, "reason": _FAULTS + ("no-surface",)},
+    "actor.apex": {"height": "signed", "speed": "number"},
+    "actor.landed": {"speed": "number", "surface": (
+        "solid", "stone", "wood", "metal", "glass", "rubber", "soil", "grass", "cloth")},
+    "flight.landed": {"distance": "number", "rise": "number", "seconds": "number",
+                      "relays": "count", "paired": "bool"},
+}
 
 
 def _check(ok, message):
@@ -58,6 +79,31 @@ def _num(value, low=-100000, high=100000):
     return value
 
 
+def _player_fact(event):
+    _fields(event, "type subject", "where")
+    _check(event["subject"] == "player", "只允许监听 player")
+    if "where" not in event:
+        return
+    fields, where = _PLAYER_EVENTS[event["type"]], event["where"]
+    _fields(where, "", " ".join(fields))
+    _check(where, "where 不可为空")
+    for key, value in where.items():
+        kind = fields[key]
+        if isinstance(kind, tuple):
+            _check(value in kind, f"{key} 应为 " + "/".join(kind))
+        elif kind == "bool":
+            _check(type(value) is bool, f"{key} 应为布尔值")
+        else:
+            # Numeric comparisons have the same inclusive bounds as kernel.matches.
+            bounds = value if type(value) is dict else {"gte": value}
+            _fields(bounds, "", "gte lte")
+            _check(bounds, f"{key} 需要数值或区间")
+            for number in bounds.values():
+                _num(number, -100000 if kind == "signed" else 0)
+                _check(kind != "count" or int(number) == number, f"{key} 需要整数")
+            _check(bounds.get("gte", -100000) <= bounds.get("lte", 100000), f"{key} 区间反向")
+
+
 def _vec(value, low=-100000, high=100000):
     return tuple(_num(x, low, high) for x in _rows(value, 3, 3))
 
@@ -73,6 +119,11 @@ def _place(e):
         return "zone"
     if "anchor" in e:
         return "travel" if e["anchor"].get("travel") else "anchor"
+    if "ride" in e:
+        return "carrier" if e["ride"].get("basket") else "ride"
+    if "grip" in e:
+        body = e.get("body", {})
+        return "ball" if body.get("mode") == "dynamic" and body.get("shape") == "ball" else "item"
     return "reserved"
 
 
@@ -120,7 +171,11 @@ def preview_index(world: dict) -> dict:
                 if min(w, d) >= .75:
                     x, y, z = e["p"]
                     tops.append([e["id"], x, y + h / 2, z, w / 2, d / 2, e.get("yaw", 0)])
-        out["gamekit"] = {"format": 1, "names": names, "tops": sorted(tops),
+        # Inspection data comes entirely from the locked base. A contributor
+        # may observe an existing basket but cannot declare its own capacity.
+        radii = {e["id"]: e["body"]["radius"] for e in world["entities"] if kinds[e["id"]] == "ball"}
+        rims = {e["id"]: e["ride"]["basket"]["rim"] for e in world["entities"] if kinds[e["id"]] == "carrier"}
+        out["gamekit"] = {"format": 1, "names": names, "tops": sorted(tops), "radii": radii, "rims": rims,
                           "taken": sorted(taken), "files": sorted(files)}
         return deepcopy(out)
     except (TypeError, KeyError, AttributeError, IndexError) as exc:
@@ -196,6 +251,7 @@ class _Builder:
         self.map = base["id"]
         self.base_packs = set(base["packs"])
         self.tops = data["tops"]
+        self.radii, self.rims = data.get("radii", {}), data.get("rims", {})
         self.files = {path.casefold() for path in data["files"]}
         self.taken = set(data["taken"]) | _RESERVED | set(base["packs"])
         self.catalog = {name: (owner, kind)
@@ -203,6 +259,8 @@ class _Builder:
                         for kind, names in groups.items() for name in names}
         self.taken.update(self.catalog)
         self.deps, self.index, self.refs = {}, {}, {}
+        self.publishers = {}
+        self.records = {}
         self.benches = []
         self.location = ""
 
@@ -246,9 +304,17 @@ class _Builder:
             waiting -= ready
         return [packs[name] for name in sorted(packs)]
 
+    def owned(self, name):
+        # A pack named "wrist" cannot claim "wrist.left.*" when both exist.
+        prefix = self.owner + "."
+        _check(_id(name).startswith(prefix), "ID 须以 " + prefix + " 开头")
+        for pack in self.base_packs | self.deps.keys():
+            if pack.startswith(prefix) and (name == pack or name.startswith(pack + ".")):
+                raise ValueError(f"{name} 属于另一个包 {pack}")
+
     def add(self, name, pointer, kind="reserved"):
         self.location = self.file + "#" + pointer
-        _check(_id(name).startswith(self.owner + "."), "ID 须以 " + self.owner + ". 开头")
+        self.owned(name)
         self.reserve(name)
         self.catalog[name] = (self.owner, kind)
         self.index[name] = {"file": self.file, "pointer": pointer, "pack": self.owner}
@@ -290,6 +356,9 @@ class _Builder:
                         _fields(item, "id name p anchor")
                         _fields(item["anchor"], "target")
                         _check(p != _vec(item["anchor"]["target"]), "地点的观察目标须与位置不同")
+                elif section == "rules":
+                    self.add(name, pointer, "rule")
+                    self.register_rule(item, pointer)
                 else:
                     self.add(name, pointer, "action" if section == "actions" else "reserved")
                     if section == "apps":
@@ -306,8 +375,15 @@ class _Builder:
         if source not in users:
             users.append(source)
 
+    def load_pair(self, owner, vehicle, item):
+        self.ref(owner, vehicle, {"carrier"})
+        self.ref(owner, item, {"ball"})
+        radius, rim = self.radii[item], self.rims[vehicle]
+        _check(max(rim) >= 2 * radius and min(rim) > 1.55 * radius,
+               f"{item} 与 {vehicle} 的筐口尺寸不匹配")
+
     def listen(self, name, event, *, rule=False):
-        typ = event["type"]
+        typ = _id(event["type"])
         if typ in ("seat.occupied", "seat.vacated"):
             _fields(event, "type where")
             _fields(event["where"], "host")
@@ -316,9 +392,36 @@ class _Builder:
             _fields(event, "type subject target")
             _check(event["subject"] == "player", "区域仅监听玩家进出")
             self.ref(name, event["target"], {"zone"})
+        elif typ in ("basket.entered", "basket.left"):
+            _fields(event, "type subject target")
+            self.load_pair(name, event["subject"], event["target"])
+        elif typ in ("vehicle.mounted", "vehicle.dismounted", "vehicle.righted"):
+            _fields(event, "type subject target")
+            _check(event["subject"] == "player", "车辆仅监听玩家")
+            self.ref(name, event["target"], _RIDES)
+        elif typ in ("vehicle.summoned", "vehicle.parked"):
+            _fields(event, "type subject target")
+            _check(event["target"] == "player", "车辆目标应为玩家")
+            self.ref(name, event["subject"], _RIDES)
+        elif typ in ("grip.taken", "grip.released", "grip.lost"):
+            _fields(event, "type subject target")
+            _check(event["subject"] == "player", "手持只监听玩家")
+            self.ref(name, event["target"], _ITEMS)
         elif rule and typ == "activity.completed":
             _fields(event, "type subject")
             self.ref(name, event["subject"], {"action"})
+        elif typ in _PLAYER_EVENTS:
+            _player_fact(event)
+        elif typ.startswith("custom."):
+            _fields(event, "type subject", "where")
+            _check(event["subject"] == "player", "信号仅支持 player")
+            publisher = self.publishers.get(typ)
+            _check(publisher, f"没有内容包发布 {typ}")
+            _check(self.catalog[publisher][0] != self.owner, "只能订阅其他依赖包发布的信号")
+            if "where" in event:
+                _fields(event["where"], "rule")
+                _check(event["where"]["rule"] == publisher, f"{typ} 来自规则 {publisher}")
+            self.ref(name, publisher, {"rule"})
         else:
             raise ValueError("不支持的事件类型")
 
@@ -344,22 +447,47 @@ class _Builder:
             self.ref(name, cmd["id"], commands[cmd["type"]])
 
     def link_action(self, action):
-        _fields(action, "id title description icon steps")
+        _fields(action, "id title description icon steps", "result")
+        if "result" in action:
+            self.location += "/result"
+            result = action["result"]
+            _fields(result, "key label unit")
+            _label(result["label"])
+            _check(len(result["label"].encode("utf-16-le")) <= 28, "成绩标签最多 14 字")
+            record = self.records.get(_id(result["key"]))
+            _check(record is not None, "找不到记录此成绩的规则")
+            writer, units = record
+            _check(result["unit"] in units, "成绩单位应为 " + " 或 ".join(units))
+            self.ref(action["id"], writer, {"rule"})
+            self.location = self.location[:-len("/result")]
         _label(action["title"])
         _label(action["description"])
         _icon(action["icon"], "flag bell box ball ride")
-        for step in _rows(action["steps"], 32):
-            _fields(step, "label on", "guide")
+        pointer = self.location
+        for i, step in enumerate(_rows(action["steps"], 32)):
+            self.location = f"{pointer}/steps/{i}"
+            _fields(step, "label on", "guide inside riding holding inBasket")
+            if "inside" in step:
+                self.ref(action["id"], step["inside"], {"zone"})
+            if "riding" in step:
+                _check(type(step["riding"]) is bool, "riding 需要布尔值")
+            if "holding" in step:
+                self.ref(action["id"], step["holding"], _ITEMS)
+            if "inBasket" in step:
+                load = step["inBasket"]
+                _fields(load, "vehicle item")
+                self.load_pair(action["id"], load["vehicle"], load["item"])
+                _check(step.get("holding") != load["item"], "同一物件不能既在手中又在筐中")
             _label(step["label"])
             self.listen(action["id"], step["on"])
             if "guide" in step:
                 self.ref(action["id"], step["guide"], _PLACES)
 
-    def link_rule(self, rule):
+    def register_rule(self, rule, pointer):
         _fields(rule, "id on do", "cooldown")
-        self.listen(rule["id"], rule["on"], rule=True)
         _num(rule.get("cooldown", 0), 0, 3600)
-        for effect in _rows(rule["do"], 8):
+        for i, effect in enumerate(_rows(rule["do"], 8)):
+            self.location = f"{self.file}#{pointer}/do/{i}"
             op = effect["op"]
             if op == "notice":
                 _fields(effect, "op text")
@@ -367,17 +495,37 @@ class _Builder:
             elif op == "increment":
                 _fields(effect, "op key amount")
                 key = _id(effect["key"])
-                _check(key.startswith(self.owner + "."), "计数器只能写入本包")
+                self.owned(key)
                 self.reserve(key)
                 _num(effect["amount"], 1, 1000)
+                self.records[key] = rule["id"], ("count", "points")
+            elif op == "measure":
+                _fields(effect, "op key field keep")
+                key = _id(effect["key"])
+                self.owned(key)
+                self.reserve(key)
+                _check(effect["keep"] in ("max", "min", "last"), "keep 应为 max、min 或 last")
+                field, typ = _id(effect["field"]), _id(rule["on"]["type"])
+                kind = _PLAYER_EVENTS.get(typ, {}).get(field)
+                units = {"distance": "m", "length": "m", "rise": "m", "height": "m",
+                         "seconds": "s", "relays": "count", "ticks": "count"}
+                _check(kind in ("number", "count", "signed") and field in units,
+                       f"无法记录 {typ} 的 {field}")
+                self.records[key] = rule["id"], (units[field],)
             elif op == "signal":
                 _fields(effect, "op type subject")
                 signal = _id(effect["type"])
                 _check(effect["subject"] == "player" and signal.startswith("custom." + self.owner + "."),
                        "信号应以 custom.包名. 开头，subject 应为 player")
+                self.owned(signal[len("custom."):])
                 self.reserve(signal)
+                self.publishers[signal] = rule["id"]
             else:
-                raise ValueError("规则仅支持 notice、increment、signal")
+                raise ValueError("规则仅支持 notice、increment、measure、signal")
+
+    def link_rule(self, rule):
+        self.location += "/on"
+        self.listen(rule["id"], rule["on"], rule=True)
 
     def validate(self, sources):
         packs = self.headers(sources)

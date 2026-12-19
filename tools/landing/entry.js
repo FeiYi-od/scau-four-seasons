@@ -5,10 +5,11 @@ let selected=false,quality='auto';
 const tiers=[byId('qualityLow'),byId('qualityHigh')];
 function setQuality(i){
   quality=i?'clear':'auto';
+  byId('explore').href='./explore.html'+(i?'?quality=clear':'');
   tiers.forEach((button,n)=>button.setAttribute('aria-pressed',String(i===n)));
 }
 tiers.forEach((button,i)=>button.onclick=()=>setQuality(i));
-setQuality(0);
+setQuality(new URLSearchParams(location.search).get('quality')==='clear'?1:0);
 function select(i,initial=false){
   const {name,story}=choices[i].dataset;
   selected=!initial;

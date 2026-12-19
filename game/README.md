@@ -10,6 +10,8 @@
   <img src="guide/sat.png" alt="坐下后活动目标变成起身，继续散步。" width="30%">
 </p>
 
+**第一次游玩**　点击画面后直接移动鼠标环顾。按 `L` 释放鼠标，再点画面或再按 `L` 恢复。触屏用右手滑动。`M` 打开地图，搜「西南门」或「五山站 A 口」可以直接前往。`P` 打开手机，出行里可以召车，靠近后按 `E` 上车，`C` 切换到驾驶位视角。
+
 ## 先跑一次
 
 已装 Git 和 Python 3.10+ 的同学，在仓库根目录运行下面一条命令。Windows 可以将 `python3` 换成 `py -3`。无需 Blender、Node.js、私仓账号或访问令牌。
@@ -32,6 +34,30 @@ cd scau-four-seasons
 git sparse-checkout set game tools/gamekit .agents/skills/wushan-game-pack
 git switch -c game/my-walk
 ```
+
+## 两个人一起做一项运动
+
+一位作者写[左腕传感器](examples/wrist-left.json)。另一位在[飞索接力](examples/air-duet.json)里订阅左手挂稳的信号，让两根索都挂稳后的一次着陆成为比赛成绩。删除第一个包，构建器会指出第二个包缺哪条依赖。普通玩家默认不会安装这两个示例。
+
+```sh
+python3 -I tools/gamekit/build.py --duet --serve
+```
+
+打开[启林南 40 栋](http://127.0.0.1:4187/play.html#district.qilin40.entry)。手机设置里给当前人物佩戴腕部飞索，再点手机的「飞索接力」→「双索合拍」。仰视两侧楼檐，分别按住鼠标左、右键或触屏的左索、右索，等两根索都挂住后松手。落地时看到本次上升高度，手机「场地活动」里能看个人纪录。详见[字段和跨包事件](../tools/gamekit/PACKS.md)。
+
+<img src="guide/duet.png" width="580" alt="启林南 40 栋前，两只手各挂着一根索，触屏的左索和右索分别亮起。">
+
+## 用游戏里已经有的东西
+
+[顺路带球](examples/carry-home.json)复用了北门球场的热身球、小蓝和车筐，没有加新模型。它等玩家自己完成动作。把球颠出筐不会误算成取回，空车上车也不会过关。可以在任意地点下车，仍然有同一颗球才能继续。
+
+```sh
+python3 -I tools/gamekit/build.py --errand --serve
+```
+
+手机「球友会」→「顺路带球」。去体育馆北门，从看台前沿拿起热身球，按 `R` 抱稳。手机出行召小蓝，走到前轮旁低头看车筐，按 `E` 放入，等球落稳再骑。下车后站在筐边，面向球按 `G` 取回。中途把球弄掉了，可以捡起重新装筐。仓库的 Game Preview 也能单独或同时勾选这三个示例。
+
+<img src="guide/cargo.png" width="580" alt="球已经放进小蓝的车筐。顺路带球的下一步是带着球上车。">
 
 ## 写自己的包
 

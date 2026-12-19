@@ -1,0 +1,68 @@
+{
+  "schema": 1,
+  "map": "campus",
+  "id": "errand",
+  "title": "顺路带球",
+  "requires": ["campus.sport", "fleet"],
+  "entities": [],
+  "actions": [
+    {
+      "id": "errand.home",
+      "title": "顺路带球",
+      "description": "在体育馆拿热身球，用小蓝带走，再从筐里拿回来。",
+      "icon": "ball",
+      "result": {"key": "errand.trips", "label": "已送回", "unit": "count"},
+      "steps": [
+        {
+          "label": "到球场拿起热身球",
+          "guide": "sport.entryball",
+          "on": {"type": "grip.taken", "subject": "player", "target": "sport.entryball"},
+          "holding": "sport.entryball"
+        },
+        {
+          "label": "把球放进小蓝的车筐",
+          "guide": "fleet.blue",
+          "on": {"type": "basket.entered", "subject": "fleet.blue", "target": "sport.entryball"},
+          "inBasket": {"vehicle": "fleet.blue", "item": "sport.entryball"}
+        },
+        {
+          "label": "带着球骑上小蓝",
+          "on": {"type": "vehicle.mounted", "subject": "player", "target": "fleet.blue"},
+          "riding": true,
+          "inBasket": {"vehicle": "fleet.blue", "item": "sport.entryball"}
+        },
+        {
+          "label": "选个喜欢的地方下车",
+          "on": {"type": "vehicle.dismounted", "subject": "player", "target": "fleet.blue"},
+          "riding": false,
+          "inBasket": {"vehicle": "fleet.blue", "item": "sport.entryball"}
+        },
+        {
+          "label": "把热身球从车筐取回",
+          "guide": "fleet.blue",
+          "on": {"type": "basket.left", "subject": "fleet.blue", "target": "sport.entryball"},
+          "holding": "sport.entryball"
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "errand.finish",
+      "on": {"type": "activity.completed", "subject": "errand.home"},
+      "do": [{"op": "increment", "key": "errand.trips", "amount": 1}]
+    }
+  ],
+  "apps": [
+    {
+      "id": "errand.club",
+      "title": "球友会",
+      "description": "骑行和篮球的自由组合。想在哪一站下车都行。",
+      "icon": "ball",
+      "entries": [
+        {"id": "carry", "title": "顺路带球", "icon": "ride", "cmd": {"type": "action", "id": "errand.home"}},
+        {"id": "ball", "title": "只找热身球", "icon": "pin", "cmd": {"type": "mark", "id": "sport.entryball"}}
+      ]
+    }
+  ]
+}

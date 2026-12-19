@@ -36,10 +36,35 @@ def landing(out):
         body = body.replace("<!--"+placeholder+"-->", read(name))
     body = body.replace("骑行漫游<small", "进入游戏<small").replace("从行政楼出发", "从体育馆广场出发")
     body = body.replace("GitHub 共建，打开项目仓库", "在 GitHub 上给项目点 Star 或参与共建，打开仓库")
-    body = body.replace("补一处细节，或用模型做自己的作品。", "给项目点个 Star，或补上你熟悉的一角。")
+    guide = "https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/game"
+    link = f'href="{guide}" target="_blank" rel="noopener noreferrer"'
+    body = body.replace("GitHub 共建<svg", "<span>GitHub </span>共建<svg")
+    body = body.replace("<p>补一处细节，或用模型做自己的作品。</p>",
+                        '<p>给项目点个 Star</p><a id="gameGuide" '+link+
+                        ' aria-label="五山引擎玩法开发指南（新标签页）">玩法开发<span aria-hidden="true">↗</span></a>')
+    journal = """<h3>在广场加一张能坐的长椅</h3>
+   <p>用一个 JSON 把长椅、手机导航和坐下的动作连起来。你可以在自己的 GitHub Pages 试玩，也可以提 PR，由维护者合入、复测后发布到这里。无需官网部署权限。</p>
+   <a id="journalGameGuide" """ + link + """>跟着示例开发玩法 ↗</a>
+   """
+    body = body.replace("<h3>还缺你熟悉的那一角</h3>", journal+"<h3>还缺你熟悉的那一角</h3>")
+    if body.count(guide) != 2:
+        raise ValueError("Check both links to the engine author guide")
     body = body.replace("普通</button>", "自动</button>").replace("精细</button>", "清晰</button>")
     body = body.replace("正在准备校园", "《五山来信》存档").replace("离线版约 39 MB", "离线版 62 MiB")
     body = body.replace("鸟瞰全校，点选地标", "选择地标，规划路线")
+    # Keep the original illustrated buttons at their full width, even on phones.
+    footer = '  <div class="colophon">'
+    if body.count(footer) != 1:
+        raise ValueError("Check the cover's season controls")
+    departure = """  <div class="departure">
+   <a id="explore" href="./explore.html">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 10c0 5-5 9-8 12-3-3-8-7-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.9"/></svg>
+    选起点
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg>
+   </a>
+  </div>
+"""
+    body = body.replace(footer, departure+footer)
     files = {name+".webp" for name in re.findall(r"@@([a-z0-9-]+)@@", body)}
     files.update("leaf-"+str(i).zfill(2)+".webp" for i in (6,7,8,9,10,23,24,34))
     files.update("film-"+season+".mp4" for season in ("spring","summer","autumn","winter","making"))
@@ -73,7 +98,24 @@ a{color:inherit}
 .brandSymbols{position:absolute}
 #beforePrefs .slip{padding-top:12px}
 #prepare{font-size:12px}
+.sheet{padding-block-end:clamp(6px,7dvh - 22px,100px)}
+.departure{display:flex;align-items:center;gap:14px}
+.departure::before,.departure::after{content:"";height:1px;flex:1;background:#ffffff50}
+#explore{display:inline-flex;align-items:center;min-height:44px;gap:7px;color:#ffe4af;text-decoration:none;font-size:clamp(14px,1.08vw,19px);font-weight:600;letter-spacing:.12em;text-shadow:0 1px 6px #0d1d24}
+#explore:hover,#explore:focus-visible{color:var(--paper);text-decoration:underline;text-underline-offset:5px}
+.colophon{border-top:0;padding-block-start:clamp(2px,2.2dvh - 22px,10px)}
+@media(orientation:portrait),(max-width:710px) and (min-height:530px){.sheet{padding-block-end:clamp(4px,3dvh - 22px,22px)}}
+@media(orientation:landscape) and (max-height:570px){.sheet{padding-block-end:3px}.colophon{padding-block-start:0}}
 #repository{font-weight:600}
+#repository span{margin-right:-.28em}
+#gameGuide{display:inline-flex;min-height:44px;gap:5px;align-items:center;position:relative;font-size:15px;font-weight:550;text-decoration:none;white-space:nowrap;padding-inline-start:17px}
+#gameGuide::before{position:absolute;inset-inline-start:0;width:1px;height:15px;content:"";background:#fffffe59}
+#gameGuide span{font:16px/1 system-ui}
+#gameGuide:hover{text-decoration:underline;text-underline-offset:5px}
+@media(max-width:1000px){.join p{display:none}#gameGuide{font-size:14px;padding-inline-start:12px}.join{gap:12px}}
+@media(max-width:520px){#repository span,#repository svg:last-child,#gameGuide span{display:none}#gameGuide{font-size:13px;padding-inline-start:9px}.join{gap:9px}}
+@media(max-width:375px){#gameGuide{padding-inline-start:6px}.join{gap:6px}#repository{gap:4px}.colophon{gap:4px}}
+@media(max-width:340px){#postcards button{min-width:31px}#postcards{gap:2px}}
 """
     mark = between(read("scene.html"), "<!-- Official GitHub mark", '<div id="scene">')
     front = """<!-- SPDX-License-Identifier: MIT -->

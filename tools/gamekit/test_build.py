@@ -21,7 +21,8 @@ class Preview(unittest.TestCase):
         self.root = Path(tmp.name).resolve()
         self.folder = self.root / "game/packs"
         self.folder.mkdir(parents=True)
-        for name in ("base.json", "runtime.lock.json", "examples/plaza-rest.json"):
+        for name in ("base.json", "runtime.lock.json", "examples/plaza-rest.json",
+                     "examples/wrist-left.json", "examples/air-duet.json", "examples/carry-home.json"):
             dest = self.root / "game" / name
             dest.parent.mkdir(exist_ok=True)
             shutil.copyfile(ROOT / "game" / name, dest)
@@ -34,6 +35,21 @@ class Preview(unittest.TestCase):
         self.assertEqual(result["index"]["plaza.rest.bench"]["file"], build.EXAMPLE)
         self.assertNotEqual(result["version"], lock["world"])
         self.assertNotIn("plaza.rest", base["packs"])
+
+    def test_opt_in_duet(self):
+        _, base, dual = build.inputs(self.root, duet=True)
+        self.assertEqual(set(dual), set(build.DUET))
+        _, _, both = build.inputs(self.root, example=True, duet=True)
+        self.assertEqual(set(both), {build.EXAMPLE, *build.DUET})
+        model = packs.compose(base, both)
+        self.assertIn("air.duet.pair", model["index"])
+        self.assertIn("plaza.rest.bench", model["index"])
+        self.assertNotIn("air.duet", base["packs"])
+        _, _, all_examples = build.inputs(self.root, example=True, duet=True, errand=True)
+        self.assertEqual(set(all_examples), {build.EXAMPLE, *build.DUET, build.ERRAND})
+        game = packs.compose(base, all_examples)
+        self.assertEqual(len(game["apps"]), 3)
+        self.assertIn("errand.home", game["index"])
 
     def test_independent_author_and_source_pointer(self):
         example = (self.root / build.EXAMPLE).read_text(encoding="utf-8")

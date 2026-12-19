@@ -4,7 +4,15 @@ on:
   workflow_dispatch:
     inputs:
       example:
-        description: 在自己的扩展包之外加入随附示例
+        description: 加入「广场小憩」示例
+        type: boolean
+        default: false
+      duet:
+        description: 加入两位作者的「飞索接力」示例
+        type: boolean
+        default: false
+      errand:
+        description: 加入「顺路带球」示例
         type: boolean
         default: false
       publish:
@@ -46,10 +54,14 @@ jobs:
       - name: 生成静态站点
         env:
           EXAMPLE: ${{ inputs.example }}
+          DUET: ${{ inputs.duet }}
+          ERRAND: ${{ inputs.errand }}
         shell: bash
         run: |
           args=()
           if [[ "$EXAMPLE" == true ]]; then args+=(--example); fi
+          if [[ "$DUET" == true ]]; then args+=(--duet); fi
+          if [[ "$ERRAND" == true ]]; then args+=(--errand); fi
           python3 -I tools/gamekit/build.py --out _site "${args[@]}"
           test -s _site/index.html
           # 两种归档均保留 .nojekyll，拒绝链接和其他隐藏内容。
