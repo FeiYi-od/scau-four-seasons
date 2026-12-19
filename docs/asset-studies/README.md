@@ -90,6 +90,22 @@ blender --factory-startup -b --disable-autoexec out/Campus-Cart.blend --python-e
 | 08 | [两楼 · 总平面](views/Hongze-North-08.jpg) | 4096 × 2560 |
 | 09 | [湖畔 · 全景](views/Hongze-North-09.jpg) | 4096 × 2560 |
 
+## 十四号楼 · 方案对照
+
+01–04 为底本地形候选，05 为原通用楼体，06–07 为按实拍推测的坡地版本。01 和 05 同机位、同光线。两种版本只选其一。原底本仍保留。 [复建源码和资料](../../models/house14/)
+
+![十四号楼 · 方案对照](views/House14-01.jpg)
+
+| 机位 | 全尺寸图 | 分辨率 |
+|---|---|---|
+| 01 | [地形适配 · 珠江路 · 西北全景](views/House14-01.jpg) | 4096 × 2560 |
+| 02 | [地形适配 · 西入口 · 门廊与楼号](views/House14-02.jpg) | 4096 × 2560 |
+| 03 | [地形适配 · 东南 · 侧立面](views/House14-03.jpg) | 4096 × 2560 |
+| 04 | [地形适配 · 东入口 · 下层核对](views/House14-04.jpg) | 4096 × 2560 |
+| 05 | [原通用体 · 珠江路 · 西北全景](views/House14-05.jpg) | 4096 × 2560 |
+| 06 | [坡地研究 · 东南 · 侧立面](views/House14-06.jpg) | 4096 × 2560 |
+| 07 | [坡地研究 · 东入口 · 下层核对](views/House14-07.jpg) | 4096 × 2560 |
+
 ## 署名
 
 地理参照数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，ODbL 1.0。模型及脚本的来源、许可与估算项见各自 README。参考照片和字体文件未随附。
