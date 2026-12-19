@@ -403,7 +403,7 @@ def hall(b):
                       (1,1,1),0.,(pi if sign<0 else 0.,0.))
 
 
-def hotel(b,site):
+def hotel(b,site,mod):
     rng=b.rng
     # Use exactly the triangles that carry the lawn, not an independently fitted incline.
     parts=[m for m in site['parts'] if m['name']=='院前 · 起坡草地']
@@ -418,17 +418,17 @@ def hotel(b,site):
             raise RuntimeError('Slope edge: '+str((x,y)))
         return hit.z-f
     for s in (-1,1):
-        for j in range(3380):
+        for j in range(2340):
             x=rng.uniform(4.285,18.2)
-            y=rng.uniform(9.257,23.22)
-            if x<5.22 and y<15.73:continue
-            if x>11 and y>21:continue
+            y=rng.uniform(9.257,mod.STAIR_FOOT-.14)
+            if x<5.22 and y<mod.STAIR_HEAD+.08:continue
+            if x>11 and y>mod.LOWER_FLIGHT+.4:continue
             if x>13 and rng.random()<.67:continue
             if x>8 and rng.random()<.27:continue
             z=ground(s*x,y)
-            b.put(6,(s*x,y,z-.002),rng.uniform(.45,.94),tilt=(-.18 if y>16 else 0.,s*.103))
-        for x,y in ((5.22,16.37),(6.64,20.71),(10.39,20.23),(7.23,13.09),
-                   (12.87,15.62),(16.92,13.47),(9.51,10.71),(10.4,14.25)):
+            b.put(6,(s*x,y,z-.002),rng.uniform(.45,.94),tilt=(-.18 if y>mod.STAIR_HEAD else 0.,s*.103))
+        for x,y in ((5.42,13.28),(6.64,16.64),(10.39,16.23),(7.23,11.34),
+                   (12.87,13.62),(16.92,12.47),(9.51,10.71),(10.4,12.75)):
             x=s*x+rng.uniform(-.26,.26)
             y=y+rng.uniform(-.55,.55)
             a=rng.uniform(1.28,1.93)
@@ -439,7 +439,7 @@ def hotel(b,site):
                 b.put(rng.choice((1,1,1,2)),(q,w,ground(q,w)-.009),a*rng.uniform(.69,1.))
         for i in range(134):
             x=s*rng.uniform(4.46,11.15)
-            y=rng.uniform(15.81,23.06)
+            y=rng.uniform(mod.STAIR_HEAD+.16,mod.STAIR_FOOT-.31)
             b.put(7,(x,y,ground(x,y)+.006),rng.uniform(.68,1.42))
         for i in range(54):
             x=s*(9.15+i*.262+rng.uniform(-.074,.074))
@@ -447,9 +447,9 @@ def hotel(b,site):
             b.put(rng.choice((4,4,4,1)),(x,y,ground(x,y)),rng.uniform(.54,1.18))
         for j in range(20):
             k=rng.randrange(17)
-            start=15.65 if k<8 else 20.13
-            b.put(7,(s*rng.uniform(2.05,3.39),start+(k if k<8 else k-8)*.36+rng.uniform(.081,.287),
-                     -(k+1)*.138+.0435),rng.uniform(.82,1.41))
+            start=mod.STAIR_HEAD if k<8 else mod.LOWER_FLIGHT
+            b.put(7,(s*rng.uniform(2.05,3.39),start+(k if k<8 else k-8)*mod.TREAD+rng.uniform(.075,mod.TREAD-.075),
+                     -(k+1)*mod.RISE+.0435),rng.uniform(.82,1.41))
         b.row((s*4.18,7.438,.341),(s*4.18,9.51,.341),.829,.219,(0,0,4),.73,2)
     # Generate the foliage from the actual positions of the pot rims.
     rims=next(m for m in site['parts'] if m['name']=='门下 · 盆边')
@@ -535,7 +535,7 @@ def landscape(pack,root,site,mod):
     sid=site['id']
     if sid=='center-zhuyuan':
         b=Border(mod.Local(None),pack,root,site)
-        hotel(b,site)
+        hotel(b,site,mod)
     elif sid=='south-sixth':
         b=Border(mod.sixth_frame(None),pack,root,site)
         sixth(b)
