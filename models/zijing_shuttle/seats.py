@@ -10,6 +10,8 @@ fixings, steering controls, mirror and the instrument layout are approximated.
 from math import pi, sin, cos, tau
 
 
+WHEEL_ORIGIN = (0.42, -2.060, 1.071)
+TILT = 0.309
 ROWS = (-1.635, -0.790, 0.055, 0.900, 1.680, 2.218)
 
 
@@ -127,7 +129,7 @@ def build(g):
     def pedestal(i, y):
         # The two wheel housings occupy the space below the outer ends.
         over_arch = i in (0, 4, 5)
-        width = 1.08 if over_arch else 1.27
+        width = 0.874 if i == 0 else 1.08 if over_arch else 1.27
         lift = 0.049 if over_arch else 0.0
         center = at(0, y, 0)
         shell(
@@ -563,11 +565,11 @@ def build(g):
     def steering():
         # A tilted steering shaft and its three-spoke wheel. The torus has
         # a continuous rim, an elliptical section and a raised centre pad.
-        tilt = 0.309
-        c, s = cos(tilt), sin(tilt)
+        c, s = cos(TILT), sin(TILT)
+        ox, oy, oz = WHEEL_ORIGIN
 
         def wheel(x, y, z):
-            return (0.42 + x, -2.060 + c * y + s * z, 1.071 - s * y + c * z)
+            return (ox + x, oy + c * y + s * z, oz - s * y + c * z)
 
         g.rod("Cab.Column", black, wheel(0, 0, -0.75), wheel(0, 0, -0.315), 0.045, 16)
         g.rod("Cab.Column", trim, wheel(0, 0, -0.36), wheel(0, 0, -0.075), 0.052, 16)
@@ -645,10 +647,10 @@ def build(g):
         emboss([(7, -3), (8, 0), (7, 3)])
 
     def footwell():
-        fascia("Cab.FloorMat", rubber, at(0.306, -2.079, 0), 0.454, 0.321, 0.029, 0.346, 0.353)
+        fascia("Cab.FloorMat", rubber, at(0.306, -2.153, 0), 0.454, 0.173, 0.029, 0.346, 0.353)
         for j in range(11):
-            g.box("Cab.MatTread", black, (0.124 + 0.037 * j, -2.08, 0.354), (0.007, 0.267, 0.003))
-        for x, w, h in ((0.246, 0.058, 0.143), (0.503, 0.091, 0.102)):
+            g.box("Cab.MatTread", black, (0.124 + 0.037 * j, -2.153, 0.354), (0.007, 0.154, 0.003))
+        for x, w, h in ((0.20, 0.058, 0.143), (0.34, 0.091, 0.102)):
             p = rear(x, -2.136, 0.417, 0.83)
             g.rod("Cab.PedalPivot", black, (x, -2.218, 0.354), p(0, 0, -0.012), 0.013, 8)
             fascia("Cab.Pedal", black, p, w, h, 0.009, -0.014, 0.0, 3)

@@ -4,7 +4,7 @@
 
 ## 文件
 
-- 复建/Zijing-04.blend　Blender 5.2.2 LTS 可编辑工程，含材质、车辆、站牌、植被、灯光和七个视角。默认使用 CPU。只切换相机，不包含行驶动画。几何体与字形均内置，无需额外贴图与字体。
+- 复建/Zijing-04.blend　Blender 5.2.2 LTS 可编辑工程，含材质、车辆、站牌、植被、灯光和八个视角。默认使用 CPU。八个机位默认静止，车辆可通过主节点属性驱动。几何体与字形均内置，无需额外贴图与字体。
 - 复建/Zijing-04.glb　仅小巴，优先用来接入项目。轮心节点 Hub.FL、Hub.FR、Hub.RL、Hub.RR 支持单独转动。驾驶员左侧为车身局部 +X，右侧为 −X，轮子半径约 0.285 米。
 - 复建/Taishan-9.glb　仅站牌及其灯杆，几何底端靠近局部原点。文字和路线为 2023 年试运行版本，站序按照去西南门方向。未制作付费码或运营信息。
 - 复建/Zijing-04-Scene.glb　含小巴、站牌及完整道路植栽。三份 GLB 采用基础 PBR 材质，省略 Blender 相机、灯光、部分小倒角和程序纹理。完整环境的树叶用共享网格，展开后面数较高。
@@ -15,7 +15,31 @@
 | 1 | 泰山九栋站到站全景 | 2 | 上车侧和红色安全环 |
 | 3 | 后排与脚踏板 | 4 | 仪表台、方向盘 |
 | 5 | 侧面正交视图 | 6 | 弧形前挡和灯组 |
-| 7 | 泰山九栋站牌 | | |
+| 7 | 泰山九栋站牌 | 8 | 乘客视角与 06 至 08 号座位牌 |
+
+## 驾驶与乘客挂点
+
+在大纲视图选中根对象 `Zijing.04`，打开对象属性底部的自定义属性。将「转角」设为正值时向左转，最大 26 度，负值向右转。改变「前进距离」可预览直行、倒车和转弯，单位为米。两个值归零即可恢复原来八个机位的停靠姿态。选中属性按 I 可打关键帧。驱动只用 Blender 的简单表达式，关闭自动执行也能回放。
+
+Blender 的每个预览姿态都从停车点按**当前固定转角**计算后轴中心的圆弧。给定一个转角后让距离变化即可预览单个弯道。连续改变转角的路线需由游戏按步长累积位姿，不能把整条路线的里程和最后一次转角直接代入。GLB 保存零位、可旋转的层级和参数，不保存 Blender 驱动及脚本。
+
+| 对象 | 用途 |
+|---|---|
+| `Zijing.04` | 车辆原点在地面。Blender 前向 −Y，上向 +Z。glTF 前向 +Z，上向 +Y，两者左侧均为 +X。 |
+| `Steer.FL`、`Steer.FR` | 前轮主销，各自的子节点为同名后缀的 Hub。正角为左转，绕 Blender Z 或 glTF Y 轴。 |
+| `Hub.FL`、`Hub.FR`、`Hub.RL`、`Hub.RR` | 四轮沿局部 X 轴正转时向前。末尾的 L 代表驾驶员左侧。 |
+| `SteeringWheel` | 方向盘中心在 Blender (0.42, −2.06, 1.071)。按初始绕 X 轴 −0.309 弧度的姿态，继续沿局部 Z 轴旋转。glTF 对应局部 Y 轴，保留原始四元数后右乘本次旋转。 |
+| `Driver`、`Seat.01` 至 `Seat.17` | 原点在坐垫顶面，人物臀部接触点对齐原点，面朝本地前方。每排三位，中心距 0.42 米。首排从驾驶员左侧至右侧依次为司机、01、02，其他排按同一列序编号，末排 15 至 17 反向。 |
+| `Entry.01` 至 `Entry.06` | 右侧车外路面接近点，局部前方向车内。乘客座位的 `entry` 属性给出入口名。各入口的 `step_height_m` 给出对应踏步高度，最后一排经后踏板。 |
+| `Camera.Driver`、`Camera.Chase`、`Camera.Target` | 第一人称眼位、第三人称跟车位、跟车视线目标。第一人称请隐藏本车驾驶员头部。 |
+
+车轮半径 0.285 米，轴距 3.385 米，轮距 1.316 米。前轮已预留转动空间。后轴中心在车辆原点后方 1.75 米。令 a 表示以弧度计的前轴中央等效转角，限制在 ±26°。曲率 k = tan(a) / 3.385，车轮横向坐标为 x。主销角为 atan(tan(a) / (1 − x·k))。以后轴中点行进距离 d 为基准，后轮行程为 d·(1 − x·k)，前轮为 d·hypot(1 − x·k, tan(a))。各轮行程除以半径即为自转弧度，方向盘转角取 12a。
+
+车辆根节点的 glTF extras 含 `wheel_radius_m`、`track_m`、`wheelbase_m`、`max_steer_deg`、`steering_ratio`、`passenger_capacity` 和 `collision_*`。粗碰撞盒半宽 0.84 米、半长 2.70 米，高 2.07 米，不含外伸后视镜。狭窄通道建议另按 `mirror_half_width_m` 核对。每排座位数依据校友补充的乘车信息。活动范围、转向比和碰撞尺寸仅用作此模型交互估算，不能作为实车核载与驾驶规格。
+
+## 座号与示意码
+
+据乘车者补充，车上每排有三座，乘客面前有扫码牌和座号。本模型为 01 至 17 号乘客分别设置一块示意牌，前排固定于仪表台，中间四排固定于前排靠背，末排朝向后护栏。牌面尺寸、位置、编号顺序和视觉样式为示意设计，仍待实拍确认。二维码仅编码纯文本 DEMO-SEAT-01 至 DEMO-SEAT-17，没有支付地址、个人信息或任何收款功能。编码矩阵由 qrcode 8.2 离线生成，复建无需安装编码库。
 
 ## 精修版
 
@@ -27,7 +51,7 @@
 ## 实景依据与估算
 
 - [华南农业大学发布的试运行图文](https://m.thepaper.cn/newsDetail_forward_25650057)给出四条线路。参考[4 号车及站牌](https://imagepphcloud.thepaper.cn/pph/image/282/437/218.jpg)、[空车侧面](https://imagepphcloud.thepaper.cn/pph/image/282/437/199.jpg)、[驾驶座](https://imagepphcloud.thepaper.cn/pph/image/282/437/223.jpg)以及[同款车头近景](https://imagepphcloud.thepaper.cn/pph/image/282/437/224.jpg)。4 号站序采用西南门、教六、经管学院、教四、泰山九栋。未将这份旧线路表当作现行出行指南。
-- [华农返校图文](https://m.thepaper.cn/newsDetail_forward_26464332)中的[车尾](https://imagepphcloud.thepaper.cn/pph/image/292/921/408.jpg)、[车顶和安全环](https://imagepphcloud.thepaper.cn/pph/image/292/921/406.jpg)及[车头组照](https://imagepphcloud.thepaper.cn/pph/image/292/921/402.jpg)可见开放式长椅、前后座布局、侧栏杆和灯组。参考车尾照片拍到其他线路，尾牌用本车线路重排。
+- [华农返校图文](https://m.thepaper.cn/newsDetail_forward_26464332)中的[车尾](https://imagepphcloud.thepaper.cn/pph/image/292/921/408.jpg)、[车顶和安全环](https://imagepphcloud.thepaper.cn/pph/image/292/921/406.jpg)及[车头组照](https://imagepphcloud.thepaper.cn/pph/image/292/921/402.jpg)可见开放式长椅、前后座布局、侧栏杆和灯组。参考车尾照片拍到其他线路，尾牌用本车线路重排。为避开反向排座的膝部和头部，将尾牌内容组合在车顶原有显示框内，支架移至两侧。此处是适配载客的布局估算。
 - 未获得厂家规格、准确型号和现场量测。外形参考约 5.35 米长、1.55 米车身宽、2.07 米高，后视镜伸出车身，轮距、底盘、车尾连接、座椅底箱和仪表布局均为估算。车头字样、编号与标牌是自行排版的近似表现。未分发字体、校方照片或标志原件。
 - 道路、站位、草地与植物用于画面展示，没有测量站点的绝对坐标。接入时应保留原校园道路，单独置入小巴及站牌。项目中[已有的校巴](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/main/src/seasons/street.py#L341-L342)为另一种较长的封闭车型。
 
@@ -38,9 +62,11 @@
 ~~~powershell
 $blender = (Get-Command blender).Source
 & $blender -b --factory-startup --disable-autoexec -t 8 --python-exit-code 1 -P build.py -- 复建 --glb
-& $blender -b 复建\Zijing-04.blend --disable-autoexec -t 8 --python-exit-code 1 -P preview.py -- 小图 10 1152 01 02 03 04 05 06 07
+& $blender -b 复建\Zijing-04.blend --disable-autoexec -t 8 --python-exit-code 1 -P preview.py -- 小图 10 1152 01 02 03 04 05 06 07 08
 & $blender -b --factory-startup --disable-autoexec -t 8 --python-exit-code 1 -P verify.py -- 复建
 ~~~
+
+验证脚本会从磁盘重开工程，检查八个机位、轮心、最大左右转角、前进和倒车、轮胎接地与相交、方向盘倾轴、座位和入口朝向，再读取并导入三份 GLB，复核层级和轴向。使用局部水平路面检查，可动部件的测试不包含行驶路线或校园母工程碰撞。
 
 模型生成脚本按 GPL-3.0-only 提供。校方图像和名称标识保留各自权利。
 

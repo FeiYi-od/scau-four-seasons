@@ -242,8 +242,11 @@ def build(g):
 
     # The middle deck stays flat for the seat plinths, the outboard deck
     # is interrupted at the wheel arches. Do not pass a slab through the tyres.
-    box("Footwell", deck, (0, -0.095, 0.318), (1.082, 4.57, 0.054))
-    box("Undertray", iron, (0, -0.095, 0.283), (1.069, 4.561, 0.020))
+    # Cut the front wheel wells down to x = ±0.437 m. At full lock the
+    # inside tyre shoulders sweep past the original full-width floor.
+    for a, b, half in ((-2.38, -2.059, 0.541), (-2.059, -1.211, 0.437), (-1.211, 2.19, 0.541)):
+        box("Footwell", deck, (0, (a + b) / 2, 0.318), (half * 2, b - a, 0.054))
+        box("Undertray", iron, (0, (a + b) / 2, 0.283), (half * 2 - 0.013, b - a, 0.020))
     for sign in (-1, 1):
         X = lambda d: sign * d
         for a, b in ((-2.38, -2.059), (-1.211, 1.326), (2.174, 2.19)):
@@ -285,13 +288,14 @@ def build(g):
                 (yc + 0.424, 0.716),
                 (yc + 0.424, 0.236),
             ] + cut
-            profile("ArchPanel", paint, X(0.541), X(0.768), shell)
+            inset = 0.437 if yc < 0 else 0.541
+            profile("ArchPanel", paint, X(inset), X(0.768), shell)
             # Recessed inboard panel shields the seating area.
-            box("InnerWheelhouse", paint, (X(0.546), yc, 0.502), (0.012, 0.844, 0.453))
+            box("InnerWheelhouse", paint, (X(inset + 0.005), yc, 0.502), (0.012, 0.844, 0.453))
             over = [(yc - 0.423, 0.236)] + crown(0.423)[::-1] + [(yc + 0.423, 0.236)] + cut
             profile("ArchLip", seal, X(0.767), X(0.775), over)
             lining = [(yc - 0.399, 0.236)] + crown(0.399)[::-1] + [(yc + 0.399, 0.236)] + cut
-            profile("ArchLiner", dark, X(0.548), X(0.774), lining)
+            profile("ArchLiner", dark, X(inset + 0.007), X(0.774), lining)
             profile(
                 "Mudflap",
                 tyre,
@@ -338,19 +342,21 @@ def build(g):
         rod("Axle", iron, (-0.582, y, 0.265), (0.582, y, 0.265), 0.044, 14)
         for s in (-1, 1):
             rod("AxleEnd", alloy, (0.504 * s, y, 0.285), (0.575 * s, y, 0.285), 0.068, 12)
-            rod("Shock", alloy, (0.46 * s, y, 0.196), (0.47 * s, y + 0.192, 0.327), 0.027, 10)
-            rod("Shock", iron, (0.46 * s, y, 0.196), (0.46 * s, y + 0.102, 0.263), 0.041, 10)
+            shock = 0.404 if y < 0 else 0.46
+            spring = 0.404 if y < 0 else 0.437
+            rod("Shock", alloy, (shock * s, y, 0.196), ((shock + 0.01) * s, y + 0.192, 0.327), 0.027, 10)
+            rod("Shock", iron, (shock * s, y, 0.196), (shock * s, y + 0.102, 0.263), 0.041, 10)
             for i in range(3):
                 a = 0.336 - i * 0.067
                 for j in range(5):
 
                     def tip(t):
                         u = t / 2.5 - 1
-                        return 0.437 * s, y + a * u, 0.176 + i * 0.011 + 0.031 * u * u
+                        return spring * s, y + a * u, 0.176 + i * 0.011 + 0.031 * u * u
 
                     beam("SpringLeaves", iron, tip(j), tip(j + 1), 0.061, 0.011)
             for dy in (-0.069, 0.069):
-                box("SpringClamp", alloy, (0.437 * s, y + dy, 0.218), (0.074, 0.018, 0.102))
+                box("SpringClamp", alloy, (spring * s, y + dy, 0.218), (0.074, 0.018, 0.102))
     rod("RearMotor", iron, (-0.261, 1.752, 0.226), (0.176, 1.752, 0.226), 0.103, 16)
     for b in (-0.271, -0.179, -0.098, 0.036, 0.144):
         rod("MotorFins", alloy, (b, 1.752, 0.226), (b + 0.014, 1.752, 0.226), 0.109, 16)

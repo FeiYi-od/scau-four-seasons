@@ -1,0 +1,200 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""Mechanical and glTF assertions for the independently editable shuttle rig."""
+import math
+from mathutils import Matrix, Vector, Quaternion
+from mathutils.bvhtree import BVHTree
+from bpy_extras.object_utils import world_to_camera_view
+import bpy
+
+import chassis
+import rig
+import seats
+
+
+def same(a, b, eps=1e-5):
+    return (Vector(a) - Vector(b)).length < eps
+
+
+def check_pivots(scene):
+    root = scene.objects["Zijing.04"]
+    for name, pos in chassis.CENTRES.items():
+        hub = scene.objects["Hub." + name]
+        assert len(hub.children) > 3
+        assert same(hub.matrix_world.translation, pos)
+        if name.startswith("F"):
+            assert hub.parent.name == "Steer." + name and hub.parent.parent == root
+            assert hub.location.length < 1e-6
+        else:
+            assert hub.parent == root
+    cushions = [obj for obj in root.children if obj.name.startswith("Benches.Cushions.")]
+    assert len(cushions) == 1
+    cushion, _, _ = shell(cushions, lambda obj: obj.matrix_local)
+    for i in range(18):
+        anchor = scene.objects[f"Seat.{i:02}" if i else "Driver"]
+        entry = scene.objects[anchor["entry"]]
+        assert anchor.parent == root and entry.parent == root
+        assert anchor["row"] == entry["row"] == (i // 3 + 1)
+        assert entry.location.x < -0.98 and entry.location.z == 0
+        assert abs(anchor.location.y - seats.ROWS[i // 3]) < 1e-5
+        assert abs(anchor.location.x - (0.42, 0.0, -0.42)[i % 3]) < 1e-5
+        # The anchor sits on the cushion and 400 mm of width have support,
+        # including at the rounded outer edge of each bench.
+        for dx in (-0.20, 0.0, 0.20):
+            pos = anchor.location + Vector((dx, 0, 0.05))
+            hit, _, _, _ = cushion.ray_cast(pos, (0, 0, -1), 0.10)
+            assert hit is not None and abs(hit.z - anchor.location.z) < (0.03 if dx else 1e-5)
+        direction = anchor.matrix_local.to_3x3() @ Vector((0, -1, 0))
+        assert same(direction, (0, 1 if i >= 15 else -1, 0))
+    for name, pos in rig.MOUNTS.items():
+        assert scene.objects[name].parent == root and same(scene.objects[name].location, pos)
+    hand = scene.objects["SteeringWheel"]
+    assert hand.parent == root and same(hand.location, seats.WHEEL_ORIGIN)
+    assert same(hand.matrix_local.to_3x3() @ Vector((0, 0, 1)), (0, math.sin(seats.TILT), math.cos(seats.TILT)))
+    assert {child.name.rsplit(".", 1)[0] for child in hand.children} == rig.HAND_PARTS
+
+
+def shell(objects, transform):
+    verts, faces, source = [], [], []
+    for obj in objects:
+        offset = len(verts)
+        mat = transform(obj)
+        verts.extend(mat @ v.co for v in obj.data.vertices)
+        obj.data.calc_loop_triangles()
+        for tri in obj.data.loop_triangles:
+            faces.append(tuple(index + offset for index in tri.vertices))
+            source.append(obj.name)
+    return BVHTree.FromPolygons(verts, faces, all_triangles=True), source, verts
+
+
+def drive(scene):
+    root = scene.objects["Zijing.04"]
+    hand = scene.objects["SteeringWheel"]
+    # In local vehicle space compare tyres to the chassis, floor, seats,
+    # liners, suspension and body. The axle must mate with the hub.
+    fixed = [o for o in root.children if o.type == "MESH" and min(p[2] for p in o.bound_box) < 0.60]
+    static, labels, _ = shell(fixed, lambda ob: ob.matrix_local)
+    count = 0
+    highest_gap = 0.0
+    for angle, d in ((0, 0), (0, 2.31), (0, -1.5), (26, 0.0), (-26, 0.0),
+                     (26, 2.2), (-26, -1.37), (12, 4.82), (-12, 0.34), (40, 1.08)):
+        root[rig.STEERING], root[rig.DISTANCE] = float(angle), float(d)
+        root.update_tag()
+        bpy.context.view_layer.update()
+        a = math.radians(min(26, max(angle, -26)))
+        k = math.tan(a) / 3.385
+        theta = k * d
+        rear = root.matrix_world @ Vector((0, 1.75, 0))
+        expected = ((1 - math.cos(theta)) / k, 1.75 - math.sin(theta) / k, 0) if k else (0, 1.75 - d, 0)
+        assert same(rear, expected) and abs(root.rotation_euler.z - theta) < 1e-5, (rear, expected)
+        turn = Matrix.Rotation(-seats.TILT, 3, "X") @ Matrix.Rotation(12 * a, 3, "Z")
+        for axis in ((1, 0, 0), (0, 0, 1)):
+            assert same(hand.matrix_local.to_3x3() @ Vector(axis), turn @ Vector(axis))
+        inv = root.matrix_world.inverted()
+        for name, pos in chassis.CENTRES.items():
+            hub = scene.objects["Hub." + name]
+            assert same(inv @ hub.matrix_world.translation, pos)
+            scale = 1 - k * pos[0]
+            if name.startswith("F"):
+                expected = math.atan(math.tan(a) / scale)
+                assert abs(hub.parent.rotation_euler.z - expected) < 1e-5
+                scale = math.hypot(scale, math.tan(a))
+            assert abs(hub.rotation_euler.x - d * scale / 0.285) < 1e-5
+            rubber = [o for o in hub.children if o.name.split(".")[1] in
+                      ("Tyre", "Tread", "Moulding", "Sipes", "Bead")]
+            assert len(rubber) == 5
+            moving, tags, verts = shell(rubber, lambda ob: inv @ ob.matrix_world)
+            overlap = moving.overlap(static)
+            assert not overlap, (angle, d, name, {(tags[i], labels[j]) for i, j in overlap})
+            gap = min(v.z for v in verts)
+            assert -0.00001 <= gap <= 0.00016, (angle, d, name, gap)
+            highest_gap = max(highest_gap, gap)
+            count += 1
+    root[rig.STEERING], root[rig.DISTANCE] = 0.0, 0.0
+    root.update_tag()
+    bpy.context.view_layer.update()
+    for obj in scene.objects:
+        if obj.animation_data:
+            for fcurve in obj.animation_data.drivers:
+                assert fcurve.driver.is_simple_expression and fcurve.driver.is_valid
+    print("DRIVE OK", count, "tyre poses, maximum gap (m)", highest_gap, flush=True)
+
+
+def check_glb(gl):
+    nodes = {node["name"]: node for node in gl["nodes"]}
+    root = nodes["Zijing.04"]
+    assert root["extras"]["forward"] == "+Z" and not gl.get("animations")
+    for key, value in rig.SHARED.items():
+        assert root["extras"][key] == value
+
+    def child(parent, name):
+        node = nodes[name]
+        assert any(gl["nodes"][idx] == node for idx in parent["children"]), name
+        return node
+
+    def rot(node, axis):
+        x, y, z, w = node.get("rotation", [0, 0, 0, 1])
+        return Quaternion((w, x, y, z)) @ Vector(axis)
+
+    def yup(pos):
+        return pos[0], pos[2], -pos[1]
+
+    for name, pos in chassis.CENTRES.items():
+        parent = root
+        if name.startswith("F"):
+            parent = child(root, "Steer." + name)
+            assert parent["extras"]["local_axis"] == "Y"
+            assert same(parent["translation"], yup(pos))
+        hub = child(parent, "Hub." + name)
+        assert hub["extras"]["local_axis"] == "X"
+        assert same(hub.get("translation", [0, 0, 0]), yup(pos) if parent == root else (0, 0, 0))
+        assert len(hub["children"]) > 3
+    hand = child(root, "SteeringWheel")
+    assert hand["extras"]["local_axis"] == "Y"
+    assert same(hand["translation"], yup(seats.WHEEL_ORIGIN))
+    assert same(rot(hand, (0, 1, 0)), (0, math.cos(seats.TILT), -math.sin(seats.TILT)))
+    for i in range(18):
+        seat = child(root, f"Seat.{i:02}" if i else "Driver")
+        entry = child(root, seat["extras"]["entry"])
+        assert entry["extras"]["row"] == seat["extras"]["row"] == (i // 3 + 1)
+        assert same(rot(entry, (0, 0, 1)), (1, 0, 0))
+        assert same(rot(seat, (0, 0, 1)), (0, 0, -1 if i >= 15 else 1))
+        assert abs(seat["translation"][0] - (0.42, 0.0, -0.42)[i % 3]) < 1e-5
+        assert abs(seat["translation"][2] + seats.ROWS[i // 3]) < 1e-5
+    for name, pos in rig.MOUNTS.items():
+        assert same(child(root, name)["translation"], yup(pos))
+
+
+def check_fare(scene):
+    cards = [obj for obj in scene.objects if obj.name.startswith("Fare.QR")]
+    assert len(cards) == 17
+    root = scene.objects["Zijing.04"]
+    camera = scene.camera
+    assert camera.name.startswith("08 ")
+    # Project all four corners of the complete placard, including the number.
+    for i in range(1, 18):
+        obj = scene.objects[f"Fare.QR{i:02}.fare_ink"]
+        assert obj.parent == root and obj.type == "MESH"
+        sign = -1 if i >= 15 else 1
+        assert all(p.normal.y * sign > 0.99 for p in obj.data.polygons)
+        if i in (6, 7, 8):
+            x = scene.objects[f"Seat.{i:02}"].location.x
+            for dx in (-0.078, 0.078):
+                for dz in (-0.051, 0.051):
+                    point = Vector((x + dx, obj.data.vertices[0].co.y, 1.085 + dz))
+                    projected = world_to_camera_view(scene, camera, point)
+                    assert 0.02 < projected.x < 0.98 and 0.02 < projected.y < 0.98
+                    assert projected.z > camera.data.clip_start
+    print("FARE OK", len(cards), "seat plates, camera 08 framing", flush=True)
+
+
+def check_replay(scene):
+    # Insert temporary in-memory test keys. No action is stored in the asset.
+    root = scene.objects["Zijing.04"]
+    for frame, d in ((1, 0.0), (7, 3.0)):
+        root[rig.DISTANCE] = d
+        root.keyframe_insert(data_path=f'["{rig.DISTANCE}"]', frame=frame)
+    for frame, d in ((7, 3.0), (1, 0.0), (4, 1.5)):
+        scene.frame_set(frame)
+        assert abs(root.location.y + d) < 1e-5
+        assert abs(scene.objects["Hub.FL"].rotation_euler.x - d / rig.RADIUS) < 1e-5
+    print("REPLAY OK", flush=True)

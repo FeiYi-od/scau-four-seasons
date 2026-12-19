@@ -5,6 +5,9 @@ import bpy as b
 import sys, json, math, struct
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import check_rig
+
 args = sys.argv[sys.argv.index("--") + 1 :]
 path = Path(args[0]).resolve()
 assert b.app.background and not b.data.filepath
@@ -13,7 +16,7 @@ assert b.app.background and not b.data.filepath
 def verify():
     name = "Zijing-04"
     stats = json.loads((path / (name + ".json")).read_text("utf-8"))
-    assert all(stats[i]["degenerate"] == 0 for i in ("coach", "chassis", "seats", "taishan", "station"))
+    assert all(stats[i]["degenerate"] == 0 for i in ("coach", "chassis", "seats", "fare", "taishan", "station"))
     b.ops.wm.open_mainfile(filepath=str(path / (name + ".blend")), load_ui=False, use_scripts=False)
     scene = b.context.scene
     assert not b.data.libraries
@@ -25,7 +28,7 @@ def verify():
     assert not [
         im for im in b.data.images if im.source == "FILE" and im.filepath and not im.packed_file
     ]
-    check = 7
+    check = 8
     assert scene.cycles.device == "CPU" and not scene.cycles.denoising_use_gpu
     assert len(scene.timeline_markers) == check
     for i in range(1, check + 1):
@@ -38,10 +41,10 @@ def verify():
         assert me.materials[:] and None not in me.materials[:]
         assert all(math.isfinite(v) for pt in me.vertices for v in pt.co)
         assert all(0 <= p.material_index < len(me.materials) for p in me.polygons)
-    for wheel, coords in stats["wheel_centres"].items():
-        hub = scene.objects["Hub." + wheel]
-        assert all(abs(hub.location[i] - v) < 0.00001 for i, v in enumerate(coords))
-        assert len(hub.children) > 3 and hub.parent.name == "Zijing.04"
+    check_rig.check_pivots(scene)
+    check_rig.check_fare(scene)
+    check_rig.drive(scene)
+    check_rig.check_replay(scene)
     print("BLEND REOPEN OK", check, stats["linked_triangles"], flush=True)
     for pr in ("Zijing-04.glb", "Taishan-9.glb", "Zijing-04-Scene.glb"):
         f = path / pr
@@ -60,6 +63,8 @@ def verify():
             roots = gl["scenes"][gl["scene"]]["nodes"]
             assert len(roots) == (3 if "Scene" in pr else 1)
             if "Zijing" in pr:
+                check_rig.check_glb(gl)
+                assert sum(o["name"].startswith("Fare.QR") for o in gl["nodes"]) == 17
                 assert sum(o["name"].startswith("Hub.") for o in gl["nodes"]) == 4
                 assert any(
                     "shuttle_glass" in m.get("name", "") and m.get("alphaMode") == "BLEND"
@@ -67,8 +72,13 @@ def verify():
                 )
         b.ops.wm.read_factory_settings(use_empty=True)
         assert "FINISHED" in b.ops.import_scene.gltf(filepath=str(f))
+        if "Zijing" in pr:
+            check_rig.check_pivots(b.context.scene)
         meshobj = [o for o in b.context.scene.objects if o.type == "MESH"]
-        assert len(meshobj) > 25 and (len(meshobj) > 800 if "Scene" in pr else len(meshobj) < 400)
+        assert len(meshobj) > 25
+        assert len(meshobj) == sum("mesh" in node for node in gl["nodes"])
+        if "Scene" in pr:
+            assert len(meshobj) == stats["mesh_objects"]
         assert all(all(math.isfinite(t) for t in xy) for ob in meshobj for xy in ob.bound_box)
         print("GLB IMPORT OK", f.name, len(meshobj), len(b.data.meshes), flush=True)
 

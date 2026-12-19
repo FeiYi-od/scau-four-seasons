@@ -82,10 +82,10 @@ def typeset(bus, post, get, station):
     glyph("SOUTH CHINA AGRICULTURAL UNIVERSITY", 0.319, 0.0124, 1.787, 0.515, 0.026)
     glyph("紫荆小巴", 0, 0.010, 0.559, 0.493, 0.104, "minibus_text", "cowl")
     glyph("2", -0.548, 0.011, 0.947, 0.043, 0.058, "minibus_ink")
-    glyph("4  泰山线", 0, 2.497, 1.153, 0.497, 0.077, mode="back")
-    glyph("紫荆小巴", 0, 2.497, 1.018, 0.483, 0.047, mode="back")
-    glyph("华南农业大学", 0, 2.489, 0.803, 0.477, 0.052, "minibus_text", "back", script="simkai.ttf")
-    glyph("TAISHAN  /  04", 0, 2.489, 0.699, 0.425, 0.030, "minibus_text", "back")
+    glyph("4  泰山线", 0.215, 2.393, 1.905, 0.385, 0.065, mode="back")
+    glyph("紫荆小巴", 0.215, 2.393, 1.840, 0.365, 0.037, mode="back")
+    glyph("华南农业大学", -0.220, 2.388, 1.906, 0.383, 0.052, "minibus_text", "back", script="simkai.ttf")
+    glyph("TAISHAN  /  04", -0.220, 2.388, 1.846, 0.350, 0.027, "minibus_text", "back")
     for i, (t, loc, w, h, k) in enumerate(station.TEXTS):
         legend(post, "Stop.Label.%02d" % i, t, loc, w, h, k)
     for font in fonts.values():

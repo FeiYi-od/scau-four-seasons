@@ -441,16 +441,24 @@ def make(g):
                 a = tau * k / 20
                 p = lambda r: (xx + r * cos(a), 2.496, 0.465 + r * sin(a))
                 g.rod("Rear.Ribs", c, p(0.015), p(0.029), 0.00125, 6)
-        g.beam("Rear.Guard", black, (s * 0.32, 2.26, 1.975), (s * 0.32, 2.488, 0.716), 0.022, 0.022)
+        # Keep the passenger footwell clear. The two outboard rails meet
+        # the rear passenger display bar at its exposed ends.
+        top = (s * 0.680, 2.342, 1.987)
+        elbow = (s * 0.680, 2.635, 1.250)
+        base = (s * 0.680, 2.404, 0.674)
+        for u, v in ((top, elbow), (elbow, base)):
+            g.rod("Rear.Guard", black, u, v, 0.014, 16)
+        g.rod("Rear.GuardCap", alloy, (s * 0.666, 2.635, 1.250),
+              (s * 0.695, 2.635, 1.250), 0.019, 16)
+    # Reuse the overhead display shell. Route and operator occupy adjacent
+    # panels so the original legends can clear all three rear seats.
     rect("Rear.Marquee", graphite, 0, 2.268, 1.88, 0.943, 0.201, 0.187, 0.022)
-    rect("Rear.BlankLED", black, 0, 2.376, 1.884, 0.887, 0.023, 0.139, 0.012)
-    for i in range(10):
-        g.box("Rear.Louvre", graphite, (0, 2.388, 1.832 + i * 0.011), (0.846, 0.002, 0.002))
-    rect("Rear.Notice", paint, 0, 2.468, 0.915, 0.617, 0.031, 0.698, 0.026)
-    rect("Rear.NoticeBand", band, 0, 2.487, 1.088, 0.601, 0.012, 0.319, 0.015)
+    rect("Rear.Notice", paint, 0, 2.376, 1.880, 0.915, 0.022, 0.161, 0.014)
+    rect("Rear.NoticeBand", band, 0.222, 2.389, 1.880, 0.461, 0.006, 0.151, 0.011)
     for s in (-1, 1):
-        for z in (0.656, 1.175):
-            g.rod("Rear.NoticeBolt", chrome, (s * 0.276, 2.489, z), (s * 0.276, 2.502, z), 0.009, 12)
+        for z in (1.824, 1.936):
+            g.rod("Rear.NoticeBolt", chrome, (s * 0.431, 2.386, z),
+                  (s * 0.431, 2.395, z), 0.0055, 12)
     for y in [-0.78, 0.76]:
         rect("Canopy.Luminaire", trim, 0, y, 1.968, 0.18, 0.020, 0.53, 0.053, 5, 2)
         rect("Canopy.Lens", lamp, 0, y, 1.955, 0.139, 0.009, 0.482, 0.034, 5, 2)
