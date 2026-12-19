@@ -34,6 +34,12 @@ blender --factory-startup -b --disable-autoexec out/Campus-Cart.blend --python-e
 | 机位 | 全尺寸图 | 分辨率 |
 |---|---|---|
 | 01 | [泰山九栋站 · 到站](views/Zijing-04-01.jpg) | 4096 × 2560 |
+| 02 | [乘车侧 · 红色安全环](views/Zijing-04-02.jpg) | 4096 × 2560 |
+| 03 | [车尾 · 反向排座](views/Zijing-04-03.jpg) | 4096 × 2560 |
+| 04 | [驾驶位 · 仪表盘](views/Zijing-04-04.jpg) | 4096 × 2560 |
+| 05 | [车辆侧视](views/Zijing-04-05.jpg) | 4096 × 2560 |
+| 06 | [正面 · 车头铭牌](views/Zijing-04-06.jpg) | 4096 × 2560 |
+| 07 | [站牌 · 泰山线](views/Zijing-04-07.jpg) | 4096 × 2560 |
 | 08 | [乘客视角 · 06 至 08 号座位](views/Zijing-04-08.jpg) | 4096 × 2560 |
 
 ## 东门 · 原汇景北门
