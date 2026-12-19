@@ -1,6 +1,8 @@
-# 五山来信 · 网页版
+# 五山来信 · 网页存档
 
-[在线版](https://wushan.kw-aigc.cn/) · [离线版](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) · [参与 Web 共建](CONTRIBUTING.md) · [复建与复测](复建.md) · [共建手册](../REFERENCE.md) · [回到首页](../README.md)
+> [游历五山](https://wushan.kw-aigc.cn/) 已换用五山引擎。下方操作、源码和构建步骤对应《五山来信》存档。地标链接会在新站打开相应地点。
+
+[下载《五山来信》离线存档](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) · [参与 Web 共建](CONTRIBUTING.md) · [复建与复测](复建.md) · [共建手册](../REFERENCE.md) · [回到首页](../README.md)
 
 从全景地图找一栋熟悉的楼，或骑小蓝、小黄去上课。想把自己的路线加进来？[从改一个起点开始](#加一个骑行起点)。
 
@@ -23,7 +25,7 @@
 
 ## 先玩一下
 
-下载离线包后解压，用支持 WebGL 2 的新版 Chrome、Edge 或 Safari 打开 `wushan-ride.html`，地图、模型和配乐都在文件里，可断网游玩。也可以直接访问在线版。完整操作说明在页面内的「关于作品」。
+下载离线包后解压，用支持 WebGL 2 的新版 Chrome、Edge 或 Safari 打开 `wushan-ride.html`，地图、模型和配乐都在文件里，可断网游玩。完整操作说明在页面内的「关于作品」。
 
 | 想做什么 | 操作 |
 | --- | --- |
@@ -56,7 +58,7 @@ python3 web/pack.py
 
 | 输出 | 内容 |
 | --- | --- |
-| `web/publish/` | GitHub Pages 发布目录：`index.html`、`data/`、图标、`credits.txt`、`wushan-ride.zip`、`wushan-source.zip` |
+| `web/publish/` | 存档版的静态构建目录：`index.html`、`data/`、图标、`credits.txt`、`wushan-ride.zip`、`wushan-source.zip` |
 | `web/delivery/` | 单文件离线版 `五山来信 · 双车离线版.html`、在线试玩 `五山来信 · 在线试玩.html`、EdgeOne / Cloudflare 压缩包、`构建与复测.zip` |
 | `web/source/web/dist/{github,static,portable,offline}/` | 四种模式的中间产物；浏览器复测读取其中的 `static` 等目录 |
 
@@ -81,7 +83,7 @@ python3 wushan.py web --checkout . --out Wushan-web
 <details>
 <summary>改动基础素材后，怎样检查线上加载？</summary>
 
-GitHub Pages 版从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固定提交读取 `web/assets/` 与 `web/src/profile.js` 中的数据，校验失败时回退到同源 `data/`。修改 `source/web/assets/` 或 `source/web/src/profile.js` 后，发布前请复核 [`build_online.py`](source/web/build_online.py) 的提交号、镜像、文件路径和内容安全策略。仅在离线版里看到改动，还无法确认线上能命中外部资源。
+存档的在线构建从 GitHub Raw（`2d285f9d`）和 jsDelivr（`535e1c7`）的固定提交读取 `web/assets/` 与 `web/src/profile.js` 中的数据，校验失败时回退到同源 `data/`。修改 `source/web/assets/` 或 `source/web/src/profile.js` 后，发布前请复核 [`build_online.py`](source/web/build_online.py) 的提交号、镜像、文件路径和内容安全策略。仅在离线版里看到改动，还无法确认线上能命中外部资源。
 
 </details>
 

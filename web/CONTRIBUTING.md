@@ -1,5 +1,7 @@
 # 给五山来信加点新东西
 
+> 本指南适用于存档和独立衍生作品。当前线上《游历五山》单独构建。要改建筑，先看[单楼取出与回填](../tools/site_patch/README.md)。
+
 [网页源码地图](README.md#自己动手) · [看正在做的改动](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls) · [提 PR](https://github.com/KevinYoung-Kw/scau-four-seasons/compare) · [五山作品展](../docs/showcase/README.md)
 
 你可以只改一个起点，也可以做一整套新玩法。**不用认领，也不用提前开 Issue。** 想和大家共用的功能，直接向 `main` 提 PR。想把校园做成自己的游戏，可以独立维护 Fork，在作品展贴图和试玩链接。
@@ -47,4 +49,4 @@ python3 -m http.server 8000 --bind 127.0.0.1 -d web/source/web/dist/static
 - 新玩法尽量给一个独立入口，保留原有浏览路线和离线玩法。依赖网络的功能要说明断网时如何处理。改公共配置、网格格式或已有链接时，附上兼容旧内容的做法。
 - 提交可复建的代码、配置、必要数据和测试。贴图或前后截图可附在 PR 中。生成的 `dist/`、`publish/`、`delivery/` 和整包 HTML 留在本地，手工工程见[发布办法](../tools/release/USAGE.md)。
 
-自动检查能发现漏打包、部分几何变化和入口故障。维护者还会看实际操作和画面，决定是否合并。合入 `main` 后由维护者安排发布，线上站点可能稍后更新。
+自动检查能发现漏打包、部分几何变化和入口故障。维护者还会看实际操作和画面，决定是否合并。这里的修改不会自动发布到《游历五山》。

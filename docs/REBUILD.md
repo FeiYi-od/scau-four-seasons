@@ -44,7 +44,7 @@
 - **19 处地标从整校提取。** 要改综合体育馆或行政楼，可打开地标工程，按场景选择。用 Blender 的「文件 → 追加 → Collection」把需要的集合加入自己的工程。导出保留校园坐标，重复追加会出现重叠。
 - **R69 是三个独立骑行镜头。** 过减速带、取盔和扣盔分别成档。另有 14 份已发布的模型，包括 R66 车手、三角市、教五与自修室。它们沿用各自的版本。与整校底本合计 18 份，[逐件清单和校验入口](../src/fetch_projects.py)。
 - **R74.4 网页漫游。** 网页版保留紫荆桥等处的通行修正，在 2 米基础地形上加入 R74.4 的 3,450 个局部细分格、入口台阶、平台、栏杆和灯座。16,524 棵树使用新版基点，其余 315 棵沿用原高度算法。网页使用轻量网格，完整编辑请打开整校 Blender 工程。 选一个起点进入骑行，按 F 下车看坡脚。[工程学院侧阶](https://kevinyoung-kw.github.io/scau-four-seasons/#engineering) · [图书馆后座](https://kevinyoung-kw.github.io/scau-four-seasons/#library-north) · [教师发展中心](https://kevinyoung-kw.github.io/scau-four-seasons/#faculty)
-- **网页版源码在仓库 `web/`。** 构建、起点配置和复测入口见[网页源码与构建](../web/README.md)与[网页复建与复测](../web/复建.md)；`gh-pages` 上的网页、`wushan-source.zip` 和 `wushan-ride.zip` 都由它构建。
+- **《五山来信》网页存档源码在仓库 `web/`。** 构建、起点配置和复测入口见[网页源码与构建](../web/README.md)与[网页复建与复测](../web/复建.md)。`wushan-source.zip` 和 `wushan-ride.zip` 供复建旧版使用。当前《游历五山》使用单独的引擎构建。
 
 原场景制作时用到的部分上游素材、个人工作目录、全部历史试验、成片和配乐不在这套复建流程中。用 `all` 可以得到本页列出的公开工程和构建结果，无法从空白场景重新创作每一个底本物件。
 
@@ -61,7 +61,7 @@
 | 历史地标单体 | [九处地标](../src/campus/landmarks/landmarks.py) · [单体预览](../tools/preview_landmark.py) | `blender --factory-startup -P tools/preview_landmark.py -- exhibit` 从工作区源码单独生成博物馆。把 `exhibit` 换成 `--help` 查看其他地标。追加 `--out examples/exhibit.blend` 另存新文件，需目标磁盘支持硬链接。 |
 | 建筑、植物和材质 | [建筑构件](../src/campus/addons/kit/) · [钟盘](../src/campus/addons/clock.py) · [积雪](../src/campus/addons/snow.py) | 在 `python3 src/campus/build_models.py kit` 中换用 `clock` 或 `snow`。钟盘不含整座塔，积雪是独立的虚构示例 |
 | 整校高差 | [地形求解](../src/campus/terrain743/) · [坡脚与入口](../src/campus/terrain744/) | 在已安装地形依赖的环境运行 `python3 src/campus/build_models.py campus --download`，再运行 `python3 src/campus/build_models.py landmarks` |
-| 起点、控车、网页渲染 | [网页源码与构建](../web/README.md) · [在线版](https://wushan.kw-aigc.cn/) · [离线试玩](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) | 改仓库中的 `web/source/web/customize.json` 或 `web/source/web/src/`，运行 `python3 web/pack.py`；或运行 `python3 wushan.py web --checkout . --out 输出目录` |
+| 存档的起点、控车、网页渲染 | [网页源码与构建](../web/README.md) · [新站](https://wushan.kw-aigc.cn/) · [旧版离线试玩](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) | 改仓库中的 `web/source/web/customize.json` 或 `web/source/web/src/`，运行 `python3 web/pack.py`；或运行 `python3 wushan.py web --checkout . --out 输出目录` |
 
 **改四季影集或操作**　[四季影集](https://kevinyoung-kw.github.io/scau-four-seasons/#album) 每季三幅，翻到对应季节才取内页。网页源码包里的 `source/web/src/folio.js` 管照片顺序和图注，`folio.html` 与 `folio.css` 管相册布局。`paifang.svg` 是茶山牌坊小标志，`gate.svg` 用于加载详图。步行按空格或点触屏跳跃键，骑行按空格刹车，按 F 上下车。跳跃和地面接触见同目录的 `navigation.js`。
 
@@ -83,7 +83,7 @@
 
 **只更新网页时**，在仓库里改完直接运行 `python3 web/pack.py` 即可，无需安装 Blender 或下载整校底本。也可以用启动器 `python3 wushan.py web --checkout . --out 输出目录` 从当前工作区构建（不下载网页源码，不改动工作区），或运行 `python3 wushan.py web --out 输出目录` 取最近一次发布的网页快照。用启动器时需使用本仓库的 `wushan.py`：已发布 tag 的启动器固定取旧快照，不能构建移动后的 `web/`。不带 `--checkout` 的默认路径会下载固定快照并运行 `pack_districts.py --check`；Linux 上该核对的浮点误报已在配套的 `improve/web-ci` 分支修复。Linux 或 CI 可直接用 `python3 web/pack.py` 或 `--checkout .`，再用 Node 检查另行复核分区。若要从整校重导网页细节，按网页源码包《复建》（仓库中为 [`web/复建.md`](../web/复建.md)）运行 `pack_detail.py`，再运行 `node tools/check_detail.cjs tools/probes744.json.gz`，核对 385 段楼梯的坡脚和 2,689 个踏面中心。
 
-各模块互相独立。修改车模后，先在 Blender 检查材质与车把，再单独导出网页网格、构建和试骑。改 Blender 文件不会自动更新线上游戏。网页源包内的《复建》（仓库中为 [`web/复建.md`](../web/复建.md)）列出了动作和车辆导出步骤；仓库的 `web/` 就是当前线上源码，早期版本已移出。`wushan.py` 里的固定提交与网页包摘要仍指向最近一次发布，发布新版时需要同步更新；在更新之前，不带 `--checkout` 的 `python3 wushan.py web` 构建的是那次发布的快照。
+各模块互相独立。修改车模后，先在 Blender 检查材质与车把，再单独导出网页网格、构建和试骑。改 Blender 文件不会自动更新线上游戏。网页源包内的《复建》（仓库中为 [`web/复建.md`](../web/复建.md)）列出了动作和车辆导出步骤，对应仓库的 `web/` 存档。`wushan.py` 里的固定提交与网页包摘要仍指向最近一次发布，发布新版时需要同步更新；在更新之前，不带 `--checkout` 的 `python3 wushan.py web` 构建的是那次发布的快照。
 
 ## 怎样分享自己的版本
 

@@ -11,9 +11,13 @@
 
 **华农四季数字校园**是一个非官方开源项目。我们用 Blender 和 Python 重建华南农业大学五山校区。你可以在网页里骑小蓝或小黄逛校园，也可以下载模型，接着建自己熟悉的那栋楼。
 
-[在线骑行](https://wushan.kw-aigc.cn/) · [下载模型](docs/REBUILD.md#从哪里开始) · [建模进度](#建模进度) · [参与建模](#完善校园模型) · [单独取出一栋楼再放回](tools/site_patch/README.md)
+[游历五山 · 在线试玩](https://wushan.kw-aigc.cn/) · [下载模型](docs/REBUILD.md#从哪里开始) · [建模进度](#建模进度) · [参与建模](#完善校园模型) · [单独取出一栋楼再放回](tools/site_patch/README.md)
 
-《五山来信》网页存档保留四季影集、双车骑行、步行和运动。打开全景地图点「西园饭堂」，或从右上角「目录」选择地点。也可以从 [西园](https://wushan.kw-aigc.cn/#xiyuan)、[教三](https://wushan.kw-aigc.cn/#jiaosan)、[华山 12、13 栋](https://wushan.kw-aigc.cn/#huashan)或[体育馆北门](https://wushan.kw-aigc.cn/#arena-north)出发。模型共建继续在各自目录进行，网页存档与后续引擎分开维护。
+《游历五山》现由五山引擎运行。默认从综合体育馆西北广场的早上八点出发。按 **M** 打开地图，**Z** 显示或隐藏小地图，**P** 打开手机。也可以从 [西园](https://wushan.kw-aigc.cn/#xiyuan)、[教三](https://wushan.kw-aigc.cn/#jiaosan)、[华山 12、13 栋](https://wushan.kw-aigc.cn/#huashan)或[体育馆北门](https://wushan.kw-aigc.cn/#arena-north)出发。
+
+**给校园添一栋楼**　请从正在用的同一份 Blender 底本取出目标，保留周边参照，改完先比对再放回。发现错位、比例或高程偏差时，把位置、量值、原因和复测结果写进[偏差记录](docs/model-deviations/README.md)。Agent 可读取[单楼建模 Skill](.agents/skills/wushan-site-edit/SKILL.md)。
+
+仓库中的 `web/` 和旧的离线包保留《五山来信》。新站单独构建，模型合入后还要做坐标、碰撞和通行验收。
 
 <details>
 <summary><strong>商用许可</strong> · 代码和提示词可商用，查看具体条件</summary>
@@ -137,13 +141,13 @@ python3 src/seasons/research/architecture/photocal/fit.py
 | :---: | :---: |
 | [![小黄和小蓝并排停放的模型渲染](docs/ride/bikes.jpg)](models/) | [![骑小蓝穿过华农牌坊，在花坛边遇到校巴](docs/ride/through.webp)](https://wushan.kw-aigc.cn/#gate) |
 
-[小黄](models/xiaohuang/)和[小蓝](models/xiaolan/)都能在 Blender 里编辑。在网页里点小地图选车和起点，按 **W** 加速、**B** 打铃。看见路边停着别的车？按 **F** 下车，走近车座再按一次，就能换车试骑。
+[小黄](models/xiaohuang/)和[小蓝](models/xiaolan/)都能在 Blender 里编辑。打开手机选车或找车。走近座位按 **E** 上车，按 **W** 加速、**B** 打铃，再按 **E** 下车。
 
-[下载离线版](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) · [网页操作与源码](web/README.md) · [参与 Web 共建](web/CONTRIBUTING.md) · [Blender 骑行镜头](src/campus/ride69/README.md)
+[下载《五山来信》离线存档](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) · [旧版操作与源码](web/README.md) · [复建旧网页](web/CONTRIBUTING.md) · [Blender 骑行镜头](src/campus/ride69/README.md)
 
 <a id="用模型做点好玩的"></a>
 
-做[早八游泳课](docs/progress/README.md#早上的游泳课)这段动画时，我们把镜头放在教二西侧的减速带旁。前轮先颠一下，过了将近半秒，后轮才跟上。想骑一遍自己上课的路线，可以[给地图加一个骑行起点](web/README.md#加一个骑行起点)。
+做[早八游泳课](docs/progress/README.md#早上的游泳课)这段动画时，我们把镜头放在教二西侧的减速带旁。前轮先颠一下，过了将近半秒，后轮才跟上。想用存档做自己的路线，可以[给旧版地图加一个骑行起点](web/README.md#加一个骑行起点)。
 
 ### 五山作品展
 
