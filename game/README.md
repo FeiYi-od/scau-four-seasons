@@ -1,5 +1,7 @@
 # 给《游历五山》加一个玩法
 
+本分支试玩默认接入[华山路网、前后实景与复测方法](roads/README.md)。使用 `--original-roads` 可对照原版。
+
 [进游戏](https://kevinyoung-kw.github.io/scau-four-seasons/play.html) · [Fork 仓库](https://github.com/KevinYoung-Kw/scau-four-seasons/fork) · [示例 JSON](examples/plaza-rest.json) · [字段与事件](../tools/gamekit/PACKS.md) · [给 Agent 的 Skill](../.agents/skills/wushan-game-pack/SKILL.md)
 
 **只改一个 JSON，就能在官网同款引擎里给广场加一把能坐的长椅。** 玩家打开手机，沿导航走到椅子前，坐下、起身，完成你写的活动。你可以把试玩版挂在自己的 GitHub Pages，也可以向本仓库提 PR，合入并经维护者复测后一起上官网。

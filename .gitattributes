@@ -1,2 +1,4 @@
 # The hosted profile is addressed by its exact bytes and byte offsets.
 /web/source/web/src/profile.js text eol=lf
+# The gamekit lock also pins the exact bytes of its preview index.
+/game/base.json text eol=lf

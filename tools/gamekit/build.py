@@ -103,7 +103,7 @@ def variant(release, base, sources):
     return release.assemble(model)
 
 
-def build(target, source, lock, base, sources):
+def build(target, source, lock, base, sources, roads=None):
     if target.is_symlink() or (target.exists() and (not target.is_dir() or any(target.iterdir()))):
         raise ValueError("请使用不存在或空的输出目录，以免覆盖已有文件")
     target = target.resolve()
@@ -118,6 +118,9 @@ def build(target, source, lock, base, sources):
         (staged / path).parent.mkdir(parents=True, exist_ok=True)
         (staged / path).write_bytes(data)
         (staged / "play.html").write_bytes(html)
+        if roads:
+            import huashan
+            path = huashan.apply(staged, roads)
         checked = Release(staged)
         if checked.path != path or checked.script != lock["script"]:
             raise ValueError("预览入口引用错误")
@@ -146,6 +149,12 @@ class Server(SimpleHTTPRequestHandler):
 
 def run(args):
     lock, base, sources = inputs(example=args.example, duet=args.duet, errand=args.errand, props=args.props)
+    roads = None
+    if not args.original_roads:
+        import huashan
+        roads = read(ROOT, "game/roads/huashan.json")
+        huashan.check(roads)
+        print("启用华山路网 · 完整路面和通行检查需要构建试玩站")
     model = packs.compose(base, sources)
     print(f'{len(sources)} 个扩展包 · {model["id"]} · {model["version"][:12]}', flush=True)
     if args.check:
@@ -162,7 +171,7 @@ def run(args):
     source = args.base or acquire(lock, CACHE)
     with contextlib.ExitStack() as stack:
         target = args.out or Path(stack.enter_context(tempfile.TemporaryDirectory())) / "site"
-        build(target, source, lock, base, sources)
+        build(target, source, lock, base, sources, roads)
         if args.serve is not None:
             handler = partial(Server, directory=str(target.resolve()))
             with ThreadingHTTPServer(("127.0.0.1", args.serve), handler) as server:
@@ -173,6 +182,7 @@ def run(args):
 def main():
     cli = argparse.ArgumentParser(description="五山引擎 · 从公开运行版生成个人试玩站")
     cli.add_argument("--check", action="store_true", help="仅用随仓库提供的索引离线检查")
+    cli.add_argument("--original-roads", action="store_true", help="保留基础版道路，用于同机位对照")
     cli.add_argument("--errand", action="store_true", help="加入「顺路带球」示例")
     cli.add_argument("--props", action="store_true", help="加入青柠软球、蓝木箱和「广场试投」示例")
     cli.add_argument("--duet", action="store_true", help="加入两位作者的「飞索接力」示例")
