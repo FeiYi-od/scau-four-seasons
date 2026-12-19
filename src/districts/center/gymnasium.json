@@ -1,0 +1,78 @@
+{
+  "id": "gymnasium",
+  "name": "田家炳体育馆（综合训练馆）",
+  "stage": "built",
+  "focus": "大跨度S型波浪钢桁架屋盖、四向半透明阳光板挑檐、14跨西立面（北侧三层翼+通高玻璃楼梯厅+11跨主场）、5跨南入口与北立面",
+  "sites": [
+    {
+      "id": "center-tianjiabing",
+      "name": "田家炳体育馆 · 综合训练馆",
+      "xy": [
+        -93.8702,
+        -246.9532
+      ],
+      "ids": [
+        "205485826"
+      ],
+      "replaceNames": [
+        "田家炳体育馆 ｜ 205485826"
+      ],
+      "view": [
+        -144.5,
+        -324.6,
+        -93.9,
+        -247.0
+      ],
+      "done": [
+        "按 OSM way/205485826 四角轮廓（49.30m × 104.88m）及两张带定位的 Wikimedia Commons 实拍（西南路口与宁荫湖北岸对望）重建全馆主体结构。",
+        "重建标志性大跨度纵向 S 型波浪金属屋盖（北端挑高至局部 +20.48m、中北段下凹至 +13.86m、南段微拱至 +16.92m）、四向悬挑半透明阳光板挑檐、暗灰封边、南北空腹钢桁架及西/东每柱挑檐斜撑。",
+        "重建 15 对外凸白色混凝土主柱墩与 14×5 结构柱网：西侧 11 跨主场白瓷砖凸板（5道水平分缝+侧缝竖窗）、墨绿瓷砖首层基座与双层绿框百叶高窗。",
+        "重建西侧第 12 跨通高玻璃幕墙楼梯厅（5×11格幕墙、可见三层白色折返楼梯与扶手、首层悬挑雨棚与暖色门厅内墙）及北侧两跨三层翼（二层浅绿磨砂窗带、三层通透窗、墨绿窗裙及随屋面起坡的斜三角绿百叶高窗）。",
+        "重建南立面 5 跨主入口（双组带红防撞条玻璃门、斜拉钢杆雨棚、入口花岗岩平台、东向无障碍坡道、场馆石铭牌与底层通风窗）及北立面 5 跨外推气窗与双层高窗，并向下延伸毛石勒脚至局部 -6.40m 以贴合西北角坡地，且与北侧既有 4 辆 R57 共享单车保持 >3.9m 水平净距。"
+      ],
+      "estimate": [
+        "东立面（背靠东侧林坡）缺直接近拍，按西立面 14 跨柱网、白砖凸板、墨绿基座与绿百叶高窗对称推定，未凭空增设东侧门洞或铭牌。",
+        "波浪屋面各控制点标高、挑檐挑出宽度（东西 3.45m / 南北 3.75m）及柱墩断面按两张实拍的透视单应性拟合估算。",
+        "南入口场馆石铭牌因实拍分辨率无法逐字辨认，仅做石板与刻线示意，未编造铭文；门厅内部仅建浅进深可见段，未建室内羽毛球场完整陈设。"
+      ],
+      "todo": [
+        "补充东立面及南入口石铭牌近景实拍，核对东立面开窗、次出入口及铭牌文字内容。",
+        "后续并入整校试装时，将 center-tianjiabing 登记入公共清单，并按整校树木点云复核西侧行道树与南侧广场绿篱的避让关系。"
+      ],
+      "links": [
+        "https://commons.wikimedia.org/wiki/File:%E5%8D%8E%E5%8D%97%E5%86%9C%E4%B8%9A%E5%A4%A7%E5%AD%A6%EF%BC%8C%E7%BB%BC%E5%90%88%E8%AE%AD%E7%BB%83%E9%A6%86_-_panoramio.jpg",
+        "https://commons.wikimedia.org/wiki/File:%E5%B9%BF%E5%B7%9E%EF%BC%8C%E5%8D%8E%E5%8D%97%E5%86%9C%E4%B8%9A%E5%A4%A7%E5%AD%A6%EF%BC%8C%E7%BB%BC%E5%90%88%E8%AE%AD%E7%BB%83%E9%A6%86_-_panoramio.jpg",
+        "https://www.openstreetmap.org/way/205485826",
+        "src/campus/terrain74/inputs/terrain74/blocks.json"
+      ]
+    }
+  ],
+  "gaps": [
+    "东立面缺直接实拍，当前按西立面柱网与立面语汇对称推定。",
+    "南入口石铭牌文字与室内 20 片羽毛球场馆内景未实测建模。"
+  ],
+  "localCheck": {
+    "baseline": "R78",
+    "padZ": 10.873,
+    "groups": 210,
+    "triangles": 50144,
+    "tests": 5,
+    "blender": "5.2.2 LTS",
+    "views": [
+      "review/tianjiabing/00_before_sw.png",
+      "review/tianjiabing/00_before_nw.png",
+      "review/tianjiabing/01_sw_road_match.png",
+      "review/tianjiabing/02_nw_lake_match.png",
+      "review/tianjiabing/03_south_entrance_close.png",
+      "review/tianjiabing/04_west_lobby_stair.png",
+      "review/tianjiabing/05_north_bikes_check.png",
+      "review/tianjiabing/06_aerial_east_overview.png"
+    ],
+    "scene": "review/tianjiabing_local.blend",
+    "evidence": "src/districts/center/gymnasium.md"
+  },
+  "asOf": "2026-12-19",
+  "snapshot": "本地分区小场景已建成田家炳体育馆可编辑 Blender 网格与 Cycles 材质，完成同机位前后对比及多角度核验。",
+  "integration": "独立模块，尚未登记进 facade78/fit.json，未修改公共底本或其他分区。",
+  "nextCheck": "补采东立面与南入口铭牌近照，核实丁颖旧居及图书馆信息楼/档案馆外部立面。"
+}

@@ -3,7 +3,7 @@
   "name": "泰山",
   "owner": "taishan",
   "stage": "integrated",
-  "focus": "泰山一路学生社区服务中心、穿过架空层到 7 栋的步行路线、7 和 8 栋之间的车棚",
+  "focus": "创新创业学院、东区游泳场、更衣室看台和运动场西看台",
   "sites": [
     {
       "id": "ts-dorm-03",
@@ -187,15 +187,16 @@
   "gaps": [
     "教四两翼开间、东实主梯仍缺成组实证。",
     "3、4、7、8 栋背面、实测梯段与屋顶设施待补。",
-    "8 栋旧小卖部未核到现存门面。"
+    "8 栋旧小卖部未核到现存门面。",
+    "校方称 18 栋，地图轮廓 205502513 标为 28，暂不计入独立楼栋。"
   ],
   "seat": "taishan",
-  "paused": true,
-  "asOf": "2026-12-16",
-  "snapshot": "R78 · 3、4、7、8 栋与车棚已试装。13 栋超市及芷园另见 shop.json 和 zhiyuan.json。",
-  "integration": "已在 R74.4 的本地 Blender 副本中试装并复开检查。尚未并入正式底本和网页。",
-  "nextCheck": "补拍 3、4 栋长边立面、背面和梯段，复核 8 栋门楣及 13 栋超市改造后的门面。",
-  "openIssue": "3 栋和 4 栋东西两街标高差按旧地形消化，梯段须实测。8 栋旧小卖部未获当前门面证据。",
+  "paused": false,
+  "asOf": "2026-12-19",
+  "snapshot": "R79 · 创新创业学院、东区游泳场、更衣室看台和运动场西看台。",
+  "integration": "已装入 R79 整校工作场景，Blender 5.2.2 复开通过。sites 保留 R78 生成输入。尚未同步至四季场景、公开下载包和网页。",
+  "nextCheck": "用现场门牌核对 18 栋，确认更衣室入口与看台下方布局。",
+  "openIssue": "校方称 18 栋，地图轮廓 205502513 标为 28，暂不计入独立楼栋。",
   "footprints": 32,
   "estimatedFloors": 29,
   "districtSurveyComplete": false,
@@ -239,5 +240,38 @@
   "additionalModules": [
     "shop.json",
     "zhiyuan.json"
-  ]
+  ],
+  "history78": {
+    "asOf": "2026-12-16",
+    "focus": "泰山一路学生社区服务中心、穿过架空层到 7 栋的步行路线、7 和 8 栋之间的车棚",
+    "snapshot": "R78 · 3、4、7、8 栋与车棚已试装。13 栋超市及芷园另见 shop.json 和 zhiyuan.json。",
+    "nextCheck": "补拍 3、4 栋长边立面、背面和梯段，复核 8 栋门楣及 13 栋超市改造后的门面。",
+    "openIssue": "3 栋和 4 栋东西两街标高差按旧地形消化，梯段须实测。8 栋旧小卖部未获当前门面证据。",
+    "integration": "已在 R74.4 的本地 Blender 副本中试装并复开检查。尚未并入正式底本和网页。"
+  },
+  "integration79": {
+    "entries": [
+      "TS-012",
+      "TS-009",
+      "TS-010",
+      "TS-008"
+    ],
+    "sites": [
+      "TS-012",
+      "TS-009",
+      "TS-010",
+      "TS-008"
+    ],
+    "frames": [
+      269,
+      278
+    ],
+    "addedBuildings": [],
+    "named": 27,
+    "dedicated": 8,
+    "generic": 17,
+    "pending": 1,
+    "unmatched": 1,
+    "ledger": "docs/progress/r79/areas.csv"
+  }
 }

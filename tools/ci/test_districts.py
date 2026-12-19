@@ -112,11 +112,14 @@ class DistrictChecks(unittest.TestCase):
         self.put("huashan/test_model.py")
         self.put("huashan/dorm_12_13/check.py")
         self.put("taishan/shop_super62/checkout62.py")
+        for name in ("maker18", "eastpool", "weststand"):
+            self.put("taishan/" + name + "/build.py", "raise SystemExit(9)")
         out, values = self.outputs()
         self.assertIn("huashan/test_model.py", out)
         self.assertIn("需人工复测", out)
         self.assertEqual(json.loads(values["manual"]),
-                         ["history/jiaosan", "huashan/dorm_12_13", "taishan/shop_super62"])
+                         ["history/jiaosan", "huashan/dorm_12_13", "taishan/eastpool",
+                          "taishan/maker18", "taishan/shop_super62", "taishan/weststand"])
         self.assertEqual(json.loads(values["uncovered"]), [])
         self.assertGreater(int(values["ran"]), 0)
 
@@ -218,7 +221,8 @@ class DistrictChecks(unittest.TestCase):
     def test_all_reports_manual_modules_without_uncovered(self):
         out, values = self.outputs("--all", GITHUB_EVENT_NAME="workflow_dispatch")
         self.assertEqual(json.loads(values["manual"]),
-                         ["history/jiaosan", "huashan/dorm_12_13", "taishan/shop_super62"])
+                         ["history/jiaosan", "huashan/dorm_12_13", "taishan/eastpool",
+                          "taishan/maker18", "taishan/shop_super62", "taishan/weststand"])
         self.assertEqual(json.loads(values["uncovered"]), [])
         self.assertGreater(int(values["ran"]), 0)
 
@@ -244,6 +248,16 @@ class DistrictChecks(unittest.TestCase):
         out = self.check()
         self.assertIn("scene.py south yanshan\n", out)
         self.assertIn("yanshan/check.py", out)
+
+    def test_r79_runs_ledger_and_flags_blender(self):
+        self.put("integration79/check.py")
+        self.put("integration79/assemble.py", "raise SystemExit(9)")
+        self.put("qilin_south/dorm35_test.py")
+        out, values = self.outputs(GITHUB_EVENT_NAME="pull_request")
+        self.assertIn("integration79/check.py", out)
+        self.assertIn("qilin_south/dorm35_test.py", out)
+        self.assertEqual(json.loads(values["manual"]), ["integration79"])
+        self.assertEqual(json.loads(values["uncovered"]), [])
 
     def test_only_r78(self):
         self.put("facade78/fit.json")

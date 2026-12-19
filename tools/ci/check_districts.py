@@ -18,7 +18,9 @@ DISTRICTS = (
     "qilin_north", "yanshan", "qilin_south", "chashan",
 )
 EXTRA_TESTS = {
-    "center": ("library_test.py",),
+    "center": ("library_test.py", "lakeside_test.py", "gymnasium_test.py", "archives_test.py"),
+    "south": ("huarui_test.py", "ruting_test.py", "linfeng_test.py"),
+    "qilin_south": ("dorm32_test.py", "dorm35_test.py", "dorm36_test.py"),
     "taishan": ("shop_test.py", "zhiyuan_test.py"),
     "yanshan": ("check.py",),
 }
@@ -32,7 +34,8 @@ FACADE_DEPENDENCIES = ("south", "center", "taishan", "qilin_south")
 # 已由区内注册入口覆盖的嵌套目录；其余嵌套目录按未覆盖处理。
 # taishan/shop_super62 只被 shop_verify.py / facade78/assemble.py 的 Blender 调用读取，
 # shop_test.py 不读它，故不能算已覆盖。
-NESTED_MANUAL = ("history/jiaosan", "huashan/dorm_12_13", "taishan/shop_super62")
+NESTED_MANUAL = ("history/jiaosan", "huashan/dorm_12_13", "taishan/shop_super62",
+                 "taishan/maker18", "taishan/eastpool", "taishan/weststand")
 NESTED_COVERED = ()
 
 
@@ -56,7 +59,7 @@ def plan(base, head, *, full=False):
     touched = {p.split("/", 1)[0] for p in inputs if "/" in p}
     if CAMPUS in changed:  # 茶山的视点测试依赖网页地面掩码。
         touched.add("chashan")
-    if not shared and not touched.intersection((*DISTRICTS, "facade78")):
+    if not shared and not touched.intersection((*DISTRICTS, "facade78", "integration79")):
         return []
 
     # --list 可查看历史提交。被删的入口仍要检查，不能因删除变绿。
@@ -84,6 +87,9 @@ def plan(base, head, *, full=False):
     if (full or "facade78" in touched or "scene.py" in inputs
             or touched.intersection(FACADE_DEPENDENCIES)) and present("facade78/package.py"):
         tests.append((ROOT + "facade78/package.py",))
+    if (shared or "integration79" in touched or touched.intersection(FACADE_DEPENDENCIES)):
+        if present("integration79/check.py"):
+            tests.append((ROOT + "integration79/check.py",))
     if models:  # scene.py 无参数会扫描整个目录，始终显式传区名。
         tests.insert(0, (ROOT + "scene.py", *models))
     return tests
@@ -126,6 +132,11 @@ def coverage(base, head):
         if len(parts) < 2:
             continue
         zone = parts[0]
+        if zone == "integration79" and len(parts) == 2:
+            manual.add(zone)
+            if "integration79/check.py" not in available:
+                uncovered.add(zone)
+            continue
         if zone not in DISTRICTS and zone != "facade78":
             uncovered.add(zone)
             continue

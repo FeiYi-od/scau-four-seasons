@@ -1,0 +1,324 @@
+{
+  "blender": "5.2.2 LTS",
+  "base": "00 · 五山全校 · 三座新楼与综合体育馆",
+  "objects": 49451,
+  "first": 254,
+  "fleet": {
+    "total": 227,
+    "visible": {
+      "小蓝": 115,
+      "小黄": 110
+    },
+    "fingerprint": "46401f235145688e5b01c1852aaa8d059f5c7df9e344efbfc5cf7e7c9825180b"
+  },
+  "reopened": true,
+  "baseSHA256": "366e93eef671edcd9251f388b67008fab47b8c710417be65dc5fe04c43eea8d1",
+  "campusSHA256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+  "retainedScenes": 15,
+  "retainedMarkers": 253,
+  "previous": {
+    "NQ-008": [
+      "R78 / south-sixth",
+      439
+    ],
+    "NQ-009": [
+      "R78 / south-xiangyuan",
+      320
+    ],
+    "TS-015": [
+      "R78 / ts-dorm-03",
+      230
+    ],
+    "TS-016": [
+      "R78 / ts-dorm-04",
+      268
+    ],
+    "TS-019": [
+      "R78 / ts-dorm-07",
+      181
+    ],
+    "TS-020": [
+      "R78 / ts-dorm-08",
+      237
+    ],
+    "QN-009": [
+      "R78 / qilin-south-33",
+      442
+    ],
+    "QN-010": [
+      "R78 / qilin-south-34",
+      1304
+    ],
+    "HS-052": [
+      "XY / 测地原点",
+      1377
+    ]
+  },
+  "zones": {
+    "south": {
+      "sites": [
+        "south-huarui",
+        "south-ruting",
+        "south-linfeng"
+      ],
+      "objects": 251,
+      "frames": [
+        254,
+        262
+      ],
+      "retired": [
+        "华瑞亭 ｜ 693383712",
+        "湿地水亭 ｜ 693481410"
+      ],
+      "adjusted": [
+        "R74 · 按底图台阶线修坡 · 踏步",
+        "R74 · 台阶防滑边",
+        "三馆林带 · 乔木 1",
+        "三馆林带 · 乔木 2",
+        "三馆林带 · 林下 0",
+        "三馆林带 · 林下 1",
+        "滨水步桥 693481411"
+      ]
+    },
+    "center": {
+      "sites": [
+        "center-zhuyuan-east",
+        "center-tianjiabing",
+        "center-archives"
+      ],
+      "objects": 771,
+      "frames": [
+        263,
+        268
+      ],
+      "retired": [
+        "竹园宾馆 ∙ 湖畔东翼",
+        "竹园宾馆 ∙ 露台与弧形雨棚",
+        "接管26 ｜ 竹园宾馆 ∙ 湖畔东翼",
+        "田家炳体育馆 ｜ 205485826",
+        "图书馆 · 后座 ｜ 614119183",
+        "检修层 ｜ 614119183"
+      ],
+      "adjusted": []
+    },
+    "taishan": {
+      "sites": [
+        "TS-012",
+        "TS-009",
+        "TS-010",
+        "TS-008"
+      ],
+      "objects": 275,
+      "frames": [
+        269,
+        278
+      ],
+      "retired": [
+        "教学科研楼 ｜ 205502513",
+        "屋面25 ｜ 教学科研楼 ｜ 205502513",
+        "检修层 ｜ 205502513",
+        "窗内24 / 遮光与内衬 · 教学科研楼 ｜ 205502513",
+        "泰山 · 泳池 205495148",
+        "泰山 · 泳池 205495155",
+        "泰山 · 泳池铺装",
+        "泰山 · 西看台"
+      ],
+      "adjusted": []
+    },
+    "qilin_south": {
+      "sites": [
+        "qilin-south-32",
+        "qilin-south-36",
+        "qilin-south-35"
+      ],
+      "objects": 8926,
+      "frames": [
+        279,
+        287
+      ],
+      "retired": [
+        "住宅 ｜ 1159609637",
+        "检修层 ｜ 1159609637",
+        "屋面25 ｜ 住宅 ｜ 1159609637",
+        "住宅 ｜ 1159609640",
+        "检修层 ｜ 1159609640",
+        "屋面25 ｜ 住宅 ｜ 1159609640",
+        "住宅 ｜ 1159609635",
+        "检修层 ｜ 1159609635",
+        "屋面25 ｜ 住宅 ｜ 1159609635"
+      ],
+      "adjusted": [
+        "入校 · 入校 · 全域 · 乔木 0",
+        "入校 · 入校 · 全域 · 乔木 3",
+        "入校 · 入校 · 全域 · 林下 0",
+        "入校 · 入校 · 全域 · 林下 1",
+        "入校 · 入校 · 全域 · 林下 2",
+        "入校 · 入校 · 全域 · 林下 3",
+        "入校 · 全域 · 乔木 2"
+      ]
+    }
+  },
+  "transplants": 25,
+  "bridge": {
+    "landingZ": -5.176,
+    "minRadiusAtSection": 4.107287014681075,
+    "opening": 3.128281842362163,
+    "maxCenterlineGrade": 0.108517171638612
+  },
+  "taishan": {
+    "maker18": {
+      "objects": 113,
+      "vertices": 49790,
+      "triangles": 71316,
+      "zeroAreaFaces": 0,
+      "worldBounds": [
+        1049.487,
+        -685.561,
+        -1.07,
+        1140.041,
+        -650.407,
+        26.48
+      ],
+      "westMinX": 1049.487,
+      "westRoadClearanceM": 0.287,
+      "swTreeClearanceM": 1.49,
+      "westCarsMinDistM": 6.577,
+      "entryClearWidthM": 2.8,
+      "cornerAboveTerrainMinM": 0.0391,
+      "roadOverlaps": 0
+    },
+    "eastpool": {
+      "objects": 88,
+      "vertices": 26204,
+      "triangles": 43032,
+      "zeroAreaFaces": 0,
+      "worldBounds": [
+        683.23,
+        -471.166,
+        2.2,
+        735.16,
+        -387.916,
+        14.798
+      ],
+      "footingMinZ": 2.2,
+      "basinAboveTerrainMinM": 0.064,
+      "streetLampClearanceM": 2.26,
+      "r57CarsClearanceM": 3.604,
+      "portalClearWidthM": 2.9,
+      "roadOverlaps": 0,
+      "terrainChecked": true
+    },
+    "weststand": {
+      "objects": 64,
+      "vertices": 28374,
+      "triangles": 46948,
+      "zeroAreaFaces": 0,
+      "worldBounds": [
+        543.39,
+        -429.15,
+        5.7,
+        571.576,
+        -297.739,
+        28.373
+      ],
+      "footingMinZ": 5.7,
+      "mastClearanceXYM": 2.169,
+      "southBasketballClearanceM": 3.965,
+      "nwTreeClearanceM": 20.966,
+      "colonnadeClearM": [
+        2.75,
+        2.6
+      ],
+      "roadOverlaps": 0,
+      "trackGroundOverlaps": 0,
+      "terrainChecked": true
+    }
+  },
+  "dorms": {
+    "qilin-south-32": {
+      "clearances": {
+        "south-door-bed": 0.46544,
+        "south-bed-light": 0.54429,
+        "south-bed-back": 0.40899,
+        "south-veil-bed": 0.50237,
+        "south-veil-door": 0.05191,
+        "south-veil-window": 0.10844,
+        "south-pot-window": 0.02424,
+        "south-door-drape": 0.44344,
+        "south-garment-gap": 0.08949,
+        "north-door-bed": 0.26326,
+        "north-bed-light": 0.038,
+        "north-bed-back": 0.29316,
+        "north-door-drape": 0.24129
+      },
+      "counts": {
+        "objects": 2620,
+        "meshCount": 50,
+        "triangles": 245596,
+        "southDoors": 168,
+        "northDoors": 80,
+        "acUnits": 168,
+        "clothes": 221,
+        "lights": 56
+      },
+      "pad": -2.474873
+    },
+    "qilin-south-36": {
+      "clearances": {
+        "north-door-bed": 0.33443,
+        "north-bed-light": 0.54424,
+        "north-bed-core": 0.34304,
+        "north-door-drape": 0.21909,
+        "north-veil-bed": 0.50642,
+        "north-veil-door": 0.0561,
+        "north-veil-window": 0.09638,
+        "north-garment-gap": 0.14755,
+        "north-pot-window": 0.02945,
+        "south-door-bed": 0.2218,
+        "south-bed-light": 0.65928,
+        "south-bed-core": 0.184,
+        "south-door-drape": 0.123
+      },
+      "counts": {
+        "objects": 3708,
+        "meshCount": 50,
+        "triangles": 245596,
+        "northDoors": 264,
+        "southDoors": 80,
+        "acUnits": 264,
+        "clothes": 327,
+        "lights": 63
+      },
+      "pad": -1.87202
+    },
+    "qilin-south-35": {
+      "clearances": {
+        "south-door-bed": 0.46772,
+        "south-bed-light": 0.58524,
+        "south-bed-core": 0.40899,
+        "south-door-drape": 0.44348,
+        "south-veil-bed": 0.50238,
+        "south-veil-door": 0.07783,
+        "south-veil-window": 0.10943,
+        "south-garment-gap": 0.12524,
+        "south-pot-window": 0.02492,
+        "north-door-bed": 0.25694,
+        "north-bed-light": 0.038,
+        "north-bed-core": 0.12506,
+        "north-door-drape": 0.23497
+      },
+      "counts": {
+        "objects": 1911,
+        "meshCount": 50,
+        "triangles": 245596,
+        "southDoors": 104,
+        "northDoors": 80,
+        "acUnits": 120,
+        "cornerAcUnits": 16,
+        "clothes": 148,
+        "lights": 45
+      },
+      "pad": -0.842062
+    }
+  }
+}

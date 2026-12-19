@@ -1,6 +1,6 @@
 # 竹园宾馆南排与接待厅
 
-本次只处理南排面向院子的两翼、入口台阶、门廊及门内接待区。[图书馆与信息馆](library.md)另记。
+本次只处理南排面向院子的两翼、入口台阶、门廊及门内接待区。竹园宾馆湖畔东翼另见 [lakeside.md](lakeside.md)，[田家炳体育馆](gymnasium.md)、[档案馆（49号楼）](archives.md)与[图书馆与信息馆](library.md)另记。
 
 - [正面](https://dimg04.tripcdn.com/images/20010800000032ahr3348.jpg)和[斜侧](https://dimg04.tripcdn.com/images/02316224x9babmwfh7D24.jpg)可见两跑石阶、四根圆柱、玻璃挑棚、黑底红字电子屏及上方的「竹園賓館」。模型按上段 8 级、下段 9 级拟合，踏步高 138 毫米。屏幕用欢迎词代替临时活动内容。
 - [侧面窗格](https://dimg04.tripcdn.com/images/20040800000032ajkC006.jpg)与[入口近照](https://dimg04.tripcdn.com/images/200t0j000000ak1ur2165.jpg)用于核对四层红色遮阳格构、开窗、横百叶与浅色面板。用[南排轮廓](https://www.openstreetmap.org/way/986109451)定位，每层按 3.17 米、两翼各十个大开间估算。背面缺近照，窗位仅作推定。

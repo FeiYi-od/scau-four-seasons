@@ -4,33 +4,33 @@
 
 [返回首页](../../../README.md) · [楼栋清单](buildings.csv) · [查宿舍](#宿舍) · [查基地](#五山基地)
 
-**十个片区共登记了 372 栋楼，其中 27 栋有独立模型，占 7.26%。** 另有 196 栋用的是通用模型，26 栋的楼号待确认，123 栋暂时没找到对应模型。
+**2026 年 12 月 19 日 · R79 整校工作版**　372 栋楼里有 41 栋可确认有独立外部模型，182 栋沿用通用模型，26 栋待对号，123 栋还没匹配到模型。独立模型占 11.02%。楼内、道路和地形要单独核查。
 
-这 27 栋楼也还有没做完的地方。背面的窗户、楼里的房间和门前的坡路都要另查。**目前还无法估算全校的完成率。**
+[四区对照图](../r79/README.md) · [14 栋变更](../r79/changes.csv) · [十区统计](../r79/areas.csv) · [统计方法](#怎么算)
 
-<sub>2026-12-16 · R74.4 · [统计方法](#怎么算) · [建模记录](../README.md)</sub>
+逐栋清单和地图保留 R74.4 调查原貌。下表在原清单上叠加已经合入整校的变更，包含 R78 工作版补记的 9 栋和 R79 新增的 5 栋。
 
 <a id="按区查缺口"></a>
 
 ## 各片区还缺什么
 
-点片区看地图和逐栋记录。2/24 表示登记了 24 栋楼，其中 2 栋有独立模型。点 **看投稿** 可以找到标题里写了该片区名的 PR，包括草稿和已合并的改动。
+点片区看地图和逐栋记录。4/24 表示登记了 24 栋楼，其中 4 栋有独立模型。点 **看投稿** 可以找到标题里写了该片区名的 PR，包括草稿和已合并的改动。
 
 [怎么提交](../../../CONTRIBUTING.md#修改模型) · [找已有建筑脚本](../../REBUILD.md#按模块共建) · [五山跨区投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E4%BA%94%E5%B1%B1%22) · [查看所有 PR](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr)
 
 | 片区 | 独立模型 | 要补的细节 | 共建 |
 | --- | ---: | --- | --- |
-| [中心区](audit/center.md) | 2/24 | 对照门牌，分清竹园宾馆的 A、B、C 栋。 | [分区源码](../../../src/districts/center/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E4%B8%AD%E5%BF%83%E5%8C%BA%22) |
-| [南区](audit/south.md) | 8/19 | 找出黑山 12 栋，核对教六与丁颖礼堂在哪儿相连。 | [分区源码](../../../src/districts/south/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%8D%97%E5%8C%BA%22) |
+| [中心区](audit/center.md) | 4/24 | 对照门牌，分清竹园宾馆的 A、B、C 栋。 | [分区源码](../../../src/districts/center/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E4%B8%AD%E5%BF%83%E5%8C%BA%22) |
+| [南区](audit/south.md) | 10/19 | 找出黑山 12 栋，核对教六与丁颖礼堂在哪儿相连。 | [分区源码](../../../src/districts/south/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%8D%97%E5%8C%BA%22) |
 | [历史建筑区](audit/history.md) | 5/26 | 补五号楼背面的窗户，确认农博馆办公楼的位置。 | [分区源码](../../../src/districts/history/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%8E%86%E5%8F%B2%E5%BB%BA%E7%AD%91%E5%8C%BA%22) |
-| [华山](audit/huashan.md) | 4/83 | 按入口分清 8 至 18 栋宿舍的楼号。 | [分区源码](../../../src/districts/huashan/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%8D%8E%E5%B1%B1%22) |
+| [华山](audit/huashan.md) | 5/83 | 按入口分清 8 至 18 栋宿舍的楼号。 | [分区源码](../../../src/districts/huashan/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%8D%8E%E5%B1%B1%22) |
 | [嵩山](audit/songshan.md) | 2/73 | 找出 21 栋，核对三角市沿街铺面和绿榕园门前的台阶。 | [分区源码](../../../src/districts/songshan/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%B5%A9%E5%B1%B1%22) |
-| [泰山](audit/taishan.md) | 4/27 | 核对创新创业学院的门牌。校方资料写 18 栋，地图上标了 28 栋。 | [分区源码](../../../src/districts/taishan/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E6%B3%B0%E5%B1%B1%22) |
+| [泰山](audit/taishan.md) | 8/27 | 核对创新创业学院的门牌。校方资料写 18 栋，地图上标了 28 栋。 | [分区源码](../../../src/districts/taishan/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E6%B3%B0%E5%B1%B1%22) |
 | [启林北](audit/qilin_north.md) | 1/25 | 补 41 至 59 栋的阳台和一楼，找出农学院基地的综合楼和温室。 | [分区源码](../../../src/districts/qilin_north/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%90%AF%E6%9E%97%E5%8C%97%22) |
 | [燕山](audit/yanshan.md) | 0/56 | 核对六一北研究生宿舍 1 栋的位置，补莘园门前的台阶。 | [分区源码](../../../src/districts/yanshan/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E7%87%95%E5%B1%B1%22) |
-| [启林南](audit/qilin_south.md) | 1/16 | 确认真维斯学生活动中心的入口，补 33 栋和 34 栋的连廊。 | [分区源码](../../../src/districts/qilin_south/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%90%AF%E6%9E%97%E5%8D%97%22) |
+| [启林南](audit/qilin_south.md) | 6/16 | 确认真维斯学生活动中心的入口，核对 32 至 36 栋的连廊高差。 | [分区源码](../../../src/districts/qilin_south/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E5%90%AF%E6%9E%97%E5%8D%97%22) |
 | [茶山](audit/chashan.md) | 0/23 | 对照住宅门牌和楼梯间，查清哪些单元加装了电梯。 | [分区源码](../../../src/districts/chashan/) · [看投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls?q=is%3Apr%20in%3Atitle%20%22%E8%8C%B6%E5%B1%B1%22) |
-| **合计** | **27/372** | [查看逐栋清单](buildings.csv) | [分区接口](../../../src/districts/CONTRACT.md) |
+| **合计** | **41/372** | [逐栋变更](../r79/changes.csv) | [分区接口](../../../src/districts/CONTRACT.md) |
 
 熟悉其中一栋楼，欢迎[补充照片或线索](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)。
 
@@ -41,17 +41,17 @@
 
 | 片区 | 目录 | 登记 | 独立模型 | 通用模型 | 楼号待确认 | 未找到模型 | 独立模型占比 |
 | --- | --- | ---: | ---: | ---: | ---: | ---: | ---: |
-| 中心区 | `center` | 24 | 2 | 4 | 4 | 14 | 8.33% |
-| 南区 | `south` | 19 | 8 | 4 | 1 | 6 | 42.11% |
+| 中心区 | `center` | 24 | 4 | 2 | 4 | 14 | 16.67% |
+| 南区 | `south` | 19 | 10 | 2 | 1 | 6 | 52.63% |
 | 历史建筑区 | `history` | 26 | 5 | 10 | 0 | 11 | 19.23% |
-| 华山 | `huashan` | 83 | 4 | 47 | 12 | 20 | 4.82% |
+| 华山 | `huashan` | 83 | 5 | 46 | 12 | 20 | 6.02% |
 | 嵩山 | `songshan` | 73 | 2 | 63 | 4 | 4 | 2.74% |
-| 泰山 | `taishan` | 27 | 4 | 21 | 1 | 1 | 14.81% |
+| 泰山 | `taishan` | 27 | 8 | 17 | 1 | 1 | 29.63% |
 | 启林北 | `qilin_north` | 25 | 1 | 20 | 0 | 4 | 4.00% |
 | 燕山 | `yanshan` | 56 | 0 | 16 | 0 | 40 | 0.00% |
-| 启林南 | `qilin_south` | 16 | 1 | 11 | 4 | 0 | 6.25% |
+| 启林南 | `qilin_south` | 16 | 6 | 6 | 4 | 0 | 37.50% |
 | 茶山 | `chashan` | 23 | 0 | 0 | 0 | 23 | 0.00% |
-| **合计** | 10 区 | **372** | **27** | **196** | **26** | **123** | **7.26%** |
+| **合计** | 10 区 | **372** | **41** | **182** | **26** | **123** | **11.02%** |
 
 [分区统计表](areas.csv)还列出了各区有多少处建筑轮廓没对上楼名。这些轮廓可能和上表重复，另行统计。
 
@@ -65,7 +65,7 @@
 
 ## 在启林南找一栋楼
 
-[启林南地图](audit/qilin_south.md)上的 **009** 和 **010** 分别是 **33 栋**和 **34 栋**。在清单里搜 **QN-009** 和 **QN-010**，能看到两栋楼的占地面积相差一倍多。工程里都按六层建，实际层数和入口还得分别核实。
+[启林南地图](audit/qilin_south.md)的 **009** 和 **010** 对应 33 栋和 34 栋。R79 里可以连着看 32 到 36 栋的外廊和楼间高差，房间只做了从窗外能看到的部分。
 
 | 地图编号 | 地点 | 已经知道什么 | 还缺什么 |
 | --- | --- | --- | --- |
@@ -73,6 +73,7 @@
 | 002–004 | 教五 B、C、D 栋 | [校方列了四栋](https://inc.scau.edu.cn/2025/0429/c7322a407688/page.htm)。除 A 栋外，模型里还建了南、中、北三翼。 | 标有楼号的入口照片或楼层导览图，用来辨认这三翼。 |
 | 005 | 真维斯学生活动中心 | 校园地图把它标在教五和荷园之间。图上带问号的楼位于荷园西侧。 | 确认哪栋楼是活动中心，再核对入口、层数、报告厅和体验馆。 |
 | 006 | 荷园饭堂 | 位置已确认，模型暂按三层搭建。 | 东入口、圆形餐厅、屋顶和通往活动中心的高差。 |
+| 008、011、012 | 启林南 32、35、36 栋 | 三栋楼的外立面、连廊、窗边家具已入整校。 | 连廊实际高差、首层用途。 |
 | 009 | 启林南 33 栋 | 地图标了楼号，占地约 1,152 平方米。 | 一楼入口、阳台、走廊和实际层数。 |
 | 010 | 启林南 34 栋 | 占地约 547 平方米，旧资料提过一楼商铺。 | 商铺现在的用途、楼梯、外廊和实际层数。 |
 
@@ -80,19 +81,19 @@
 
 ## 宿舍
 
-[登记的 92 栋学生宿舍](dormitories.csv)中，只有 **小五山四栋和泰山 9 栋** 有独立模型。小五山的四栋暂按方位区分，还需要核对新旧门牌。
+[登记的 92 栋学生宿舍](dormitories.csv)中，有 **14 栋**可确认有独立模型，包括小五山四栋、泰山 3、4、7、8、9 栋和启林南 32 至 36 栋。小五山的四栋暂按方位区分，还需要核对新旧门牌。
 
 | 宿舍区 | 登记 | 独立模型 | 通用模型 | 楼号待确认 | 未找到模型 |
 | --- | --- | --- | --- | --- | --- |
-| 启林南 | 10 | 0 | 10 | 0 | 0 |
+| 启林南 | 10 | 5 | 5 | 0 | 0 |
 | 启林北 | 19 | 0 | 19 | 0 | 0 |
 | 华山 | 24 | 0 | 13 | 11 | 0 |
-| 泰山 | 23 | 1 | 21 | 0 | 1 |
+| 泰山 | 23 | 5 | 17 | 0 | 1 |
 | 燕山 | 9 | 0 | 8 | 0 | 1 |
 | 小五山 | 4 | 4 | 0 | 0 | 0 |
 | 黑山 | 2 | 0 | 1 | 1 | 0 |
 | 国际教育学院 | 1 | 0 | 0 | 0 | 1 |
-| 合计 | 92 | 5 | 72 | 12 | 3 |
+| 合计 | 92 | 14 | 63 | 12 | 3 |
 
 这张表只统计有记录的学生宿舍，楼号不连续时也不按顺序补齐。启林南 40 栋有旧校舍记录和地址，现用途待确认。教师和博士后住宅列在[楼栋清单](buildings.csv)里。
 
@@ -133,7 +134,7 @@
 
 ## 怎么算
 
-每栋楼只记一次。五山校区[登记了 372 栋楼](buildings.csv)，其中 27 栋有独立模型，**27 ÷ 372 ≈ 7.26%**。各片区只算本区登记的楼。
+每栋楼只记一次。五山校区[登记了 372 栋楼](buildings.csv)，按[变更表](../r79/changes.csv)复算后 41 栋有独立模型，**41 ÷ 372 ≈ 11.02%**。各片区只算本区登记的楼。
 
 | 本页用词 | 原始表格里的写法 | 判断依据 |
 | --- | --- | --- |

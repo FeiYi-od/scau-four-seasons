@@ -340,6 +340,208 @@ class Finish:
         self.bs.inputs['Coat Roughness'].default_value=.089
         self.link(self.bump(ripple,.00737,.327,-379,10),self.bs.inputs['Normal'])
 
+    def washed_stone(self):
+        """Pinkish-terracotta washed stone / sandstone plaster for Huarui columns & drum."""
+        uv=self.vector(True)
+        grit=self.noise(uv,168.,4.2,-1520,260)
+        blotch=self.noise(uv,1.45,5.1,-1520,620)
+        speck=self.tint(grit,self.ratio((.78,.75,.74)),self.ratio((1.22,1.18,1.16)),.28,.74,-1080,260)
+        tone=self.mix(speck,blotch,.34,-720,420,'OVERLAY')
+        self.link(self.rain(tone,uv,.28),self.bs.inputs['Base Color'])
+        rough=self.tint(grit,(.56,)*3+(1.,),(.84,)*3+(1.,),.22,.78,-720,-60)
+        self.link(rough,self.bs.inputs['Roughness'])
+        self.link(self.bump(grit,.0022,.34,-240,-140),self.bs.inputs['Normal'])
+
+    def pale_granite(self):
+        """Crystalline grey or white granite for Huarui plinth, steps, column bases & benches."""
+        tex=self.vector()
+        grain=self.noise(tex,95.,4.8,-1540,220)
+        broad=self.noise(tex,2.1,4.4,-1540,560)
+        base=self.tint(broad,self.ratio((.84,.84,.84)),self.ratio((1.12,1.12,1.11)),.24,.78,-1060,520)
+        speck=self.mix(base,grain,.28,-640,360,'OVERLAY')
+        self.link(speck,self.bs.inputs['Base Color'])
+        rough=self.tint(grain,(.48,)*3+(1.,),(.78,)*3+(1.,),.25,.75,-640,-40)
+        self.link(rough,self.bs.inputs['Roughness'])
+        self.link(self.bump(grain,.0018,.26,-220,-130),self.bs.inputs['Normal'])
+
+    def glazed_jade(self,is_finial=False):
+        """Glazed jade-green ceramic roof tiles, Wadang caps, ridges & apex gourd finial."""
+        tex=self.vector()
+        var=self.noise(tex,2.6 if not is_finial else 4.2,4.6,-1520,480)
+        micro=self.noise(tex,38.,3.2,-1520,120)
+        c1=self.ratio((.72,.78,.76))
+        c2=self.ratio((1.24,1.18,1.12))
+        col=self.tint(var,c1,c2,.22,.78,-1020,460)
+        self.link(self.mix(col,micro,.16,-620,380,'OVERLAY'),self.bs.inputs['Base Color'])
+        self.bs.inputs['Coat Weight'].default_value=.68 if is_finial else .52
+        self.bs.inputs['Coat Roughness'].default_value=.12 if is_finial else .19
+        self.bs.inputs['IOR'].default_value=1.54
+        rough=self.tint(var,(.16,)*3+(1.,),(.38,)*3+(1.,),.25,.78,-620,-20)
+        self.link(rough,self.bs.inputs['Roughness'])
+        self.link(self.bump(micro,.0011,.16,-220,-140),self.bs.inputs['Normal'])
+
+    def gilt(self):
+        """Brushed gold-leaf 3D calligraphy for Huarui plaque and boulder inscription."""
+        tex=self.vector()
+        n=self.noise(tex,85.,3.0,-1420,240)
+        col=self.tint(n,self.ratio((.86,.82,.74)),self.ratio((1.12,1.08,1.0)),.25,.75,-960,240)
+        self.link(col,self.bs.inputs['Base Color'])
+        self.bs.inputs['Metallic'].default_value=.92
+        self.bs.inputs['Coat Weight'].default_value=.22
+        self.bs.inputs['Coat Roughness'].default_value=.18
+        self.link(self.bump(n,.0003,.12,-240,-120),self.bs.inputs['Normal'])
+
+    def sandstone_boulder(self):
+        """Weathered reddish-ochre landscape sandstone monolith beside Huarui Pavilion."""
+        v=self.vector()
+        strata=self.multiply(v,(.75,.75,3.4),-1960,460)
+        band=self.noise(strata,3.2,6.2,-1580,460)
+        detail=self.noise(v,18.5,5.0,-1580,100)
+        col=self.tint(band,'#592914','#9E512B',.26,.76,-1060,460)
+        mix1=self.mix(col,detail,.24,-660,360,'OVERLAY')
+        z=self.node('SeparateXYZ',-1680,820)
+        self.link(v,z.inputs[0])
+        damp=self.tint(z.outputs[2],(.48,)*3+(1.,),(0.,)*3+(1.,),.15,.58,-1120,820)
+        self.link(self.mix(mix1,'#382618',damp,-320,420,'MULTIPLY'),self.bs.inputs['Base Color'])
+        b1=self.bump(detail,.004,.34,-620,-160)
+        self.link(self.bump(band,.016,.48,-240,-140,False,b1),self.bs.inputs['Normal'])
+
+    def painted_stucco(self,rain_strength=.24,grain_scale=140.,bump_dist=.0015):
+        """Matte painted architectural concrete/plaster for Ru Pavilion burgundy columns,
+        white curved soffits/friezes, and patinated celadon fretwork."""
+        uv=self.vector(True)
+        grit=self.noise(uv,grain_scale,4.0,-1520,260)
+        blotch=self.noise(uv,1.35,4.8,-1520,620)
+        speck=self.tint(grit,self.ratio((.86,.86,.86)),self.ratio((1.12,1.12,1.11)),.28,.74,-1080,260)
+        tone=self.mix(speck,blotch,.26,-720,420,'OVERLAY')
+        if rain_strength>0.:
+            tone=self.rain(tone,uv,rain_strength)
+        self.link(tone,self.bs.inputs['Base Color'])
+        rough=self.tint(grit,(.52,)*3+(1.,),(.80,)*3+(1.,),.22,.78,-720,-60)
+        self.link(rough,self.bs.inputs['Roughness'])
+        self.link(self.bump(grit,bump_dist,.24,-240,-140),self.bs.inputs['Normal'])
+
+    def ceramic_paver(self):
+        """Warm matte buff-terracotta ceramic floor tiles inside Ru Pavilion."""
+        tex=self.vector()
+        var=self.noise(tex,3.8,4.2,-1520,420)
+        fine=self.noise(tex,90.,3.2,-1520,100)
+        col=self.tint(var,self.ratio((.84,.82,.80)),self.ratio((1.14,1.12,1.09)),.24,.78,-1020,420)
+        self.link(self.mix(col,fine,.16,-620,340,'OVERLAY'),self.bs.inputs['Base Color'])
+        self.bs.inputs['Coat Weight'].default_value=.12
+        self.bs.inputs['Coat Roughness'].default_value=.36
+        rough=self.tint(var,(.44,)*3+(1.,),(.66,)*3+(1.,),.25,.75,-620,-40)
+        self.link(rough,self.bs.inputs['Roughness'])
+        self.link(self.bump(fine,.0008,.14,-220,-140),self.bs.inputs['Normal'])
+
+    def cantonese_tile(self):
+        """Matte-satin charcoal-grey Cantonese clay barrel tiles (岭南青灰素瓦) with soft
+        weathered mineral variation and subtle rainwater sheen."""
+        tex=self.vector()
+        var=self.noise(tex,3.4,4.8,-1520,480)
+        micro=self.noise(tex,48.,3.8,-1520,120)
+        c1=self.ratio((.76,.78,.80))
+        c2=self.ratio((1.22,1.22,1.20))
+        col=self.tint(var,c1,c2,.24,.76,-1020,460)
+        self.link(self.mix(col,micro,.20,-620,380,'OVERLAY'),self.bs.inputs['Base Color'])
+        self.bs.inputs['Coat Weight'].default_value=.14
+        self.bs.inputs['Coat Roughness'].default_value=.42
+        rough=self.tint(var,(.46,)*3+(1.,),(.74,)*3+(1.,),.25,.78,-620,-20)
+        self.link(rough,self.bs.inputs['Roughness'])
+        self.link(self.bump(micro,.0018,.24,-220,-140),self.bs.inputs['Normal'])
+
+    def huangla_boulder(self):
+        """Guangdong yellow-ochre Huangla wax-stone landscape monolith (黄蜡石) beside Linfeng
+        Pavilion stairs: rich warm golden-amber body with pale quartz veins and dark rock crevices."""
+        v=self.vector()
+        vein=self.noise(self.multiply(v,(.85,.85,2.4),-1960,460),2.6,6.0,-1580,460)
+        detail=self.noise(v,18.0,5.2,-1580,100)
+        col=self.tint(vein,'#8F510D','#DF9F28',.24,.76,-1060,460)
+        mix1=self.mix(col,detail,.24,-660,360,'OVERLAY')
+        self.link(mix1,self.bs.inputs['Base Color'])
+        self.bs.inputs['Coat Weight'].default_value=.18
+        self.bs.inputs['Coat Roughness'].default_value=.42
+        rough=self.tint(detail,(.42,)*3+(1.,),(.72,)*3+(1.,),.24,.76,-620,-40)
+        self.link(rough,self.bs.inputs['Roughness'])
+        b1=self.bump(detail,.004,.34,-620,-160)
+        self.link(self.bump(vein,.015,.46,-240,-140,False,b1),self.bs.inputs['Normal'])
+
+def choose_linfeng(label,key):
+    if key in ('#CFA138','#C99B35'):
+        return '贴金',.24
+    if key in ('#1B1A19','#1A1918'):
+        return '黑漆匾',.36
+    if key in ('#C92A22','#B8231B'):
+        return '朱红刻漆',.38
+    if key in ('#C98A2B','#C57B1B'):
+        return '黄蜡景石',.56
+    if key in ('#3F4245','#313437','#36393C','#3C3F42','#2D3033','#333639'):
+        return '青灰素瓦',.58
+    if key in ('#D8D7D2','#B7B6B0','#7D7D78','#C4BEB4','#CFCFC9','#C4C3BD','#9F9E98','#6E6E69','#B2ACA2','#C2C1BB'):
+        return '花岗石',.64
+    if key in ('#4D2620','#3B1E1A','#4A241E','#371B17'):
+        return '暗栗漆木',.46
+    if key in ('#1D4D8A','#268173','#2A8A58','#B9C852','#9A382B','#5A211F',
+               '#1B467E','#237167','#267D50','#A9B957','#873125','#541D1B'):
+        return '广式彩画',.54
+    if key in ('#DCD6C4','#D6D1C6','#D8D6CE','#D8D1BE','#CFCAC0','#CECCC4'):
+        return '白底灰泥',.66
+    return None,0.
+
+
+def choose_ruting(label,key):
+    if key in ('#CCA03A','#CFA23B'):
+        return '贴金',.24
+    if key in ('#2B211A','#3A291C'):
+        return '暗铜漆匾',.34
+    if key in ('#3A2C22','#483424','#7E2E26','#82342A'):
+        return '深漆',.46
+    if key=='#1D5248':
+        return '琉璃宝顶',.17
+    if key in ('#296050','#1D4A3E'):
+        return '绿琉璃釉',.23
+    if key in ('#6E2A2D','#542022'):
+        return '枣红漆石',.64
+    if key=='#E0DCD0':
+        return '白底灰泥',.68
+    if key in ('#4F7767','#3B5C4F','#648877','#48685A'):
+        return '青绿花格',.58
+    if key in ('#7E868C','#5C6368','#C5C6C2','#DDD9D0'):
+        return '花岗石',.62
+    if key=='#C8B09A':
+        return '暖米地砖',.54
+    if key=='#989B98':
+        return '碎砾',.86
+    if key=='#4B5054':
+        return '氧化铝',.32
+    return None,0.
+
+
+def choose_huarui(label,key):
+    if key=='#CFA53D':
+        return '贴金',.24
+    if key=='#141517':
+        return '黑漆匾',.42
+    if key=='#25211D':
+        return '深漆',.40
+    if key=='#205649':
+        return '琉璃宝顶',.18
+    if key in ('#2A5E4F','#1F4B3F'):
+        return '绿琉璃釉',.24
+    if key in ('#A86153','#6E332A'):
+        return '红砂水刷石',.72
+    if key=='#4F3020':
+        return '木料',.50
+    if key=='#DDD4C0':
+        return '分带',.64
+    if key in ('#899095','#666C70','#AEB1AE','#D9D3C7'):
+        return '花岗石',.64
+    if key=='#854220':
+        return '红砂景石',.78
+    if key=='#8F3124':
+        return '深漆',.55
+    return None,0.
+
 
 def choose(label,key):
     if label=='宽阶 · 前沿缓坡':
@@ -386,16 +588,24 @@ def choose(label,key):
 
 
 def dress(obj):
-    """Apply only swatches used in the two south districts."""
+    """Apply only swatches used in the south district modules."""
     import bpy
-    if obj.type!='MESH' or obj.get('site') not in ('south-sixth','south-xiangyuan'):
+    site=obj.get('site')
+    if obj.type!='MESH' or site not in ('south-sixth','south-xiangyuan','south-huarui','south-ruting','south-linfeng'):
         return
     key=obj.get('swatch','').upper()
     label=obj.get('part','')
-    kind,rough=choose(label,key)
+    if site=='south-huarui':
+        kind,rough=choose_huarui(label,key)
+    elif site=='south-ruting':
+        kind,rough=choose_ruting(label,key)
+    elif site=='south-linfeng':
+        kind,rough=choose_linfeng(label,key)
+    else:
+        kind,rough=choose(label,key)
     if not kind:
         return
-    if kind in ('红砖','檐板','分带','木料','深漆'):
+    if kind in ('红砖','檐板','分带','木料','深漆','红砂水刷石','枣红漆石','白底灰泥','青绿花格','暗栗漆木','广式彩画'):
         mapped(obj.data)
     if kind=='琉璃瓦':
         side=label.split('坡')[0][-1]
@@ -421,7 +631,8 @@ def dress(obj):
         n=len(v)//2
         for j in range(n):
             a.data[j].value=max(0.,min(1.,((v[j].co-v[n+j].co).length-.0076)/.00061))
-    if kind in ('池石','淡刻铜牌'):
+    if kind in ('池石','淡刻铜牌','红砂景石','黄蜡景石','琉璃宝顶') or any(
+            k in label for k in ('亭柱','柱础','曲面琉璃筒瓦','放射琉璃筒瓦','绿釉垂脊','鼓座围脊盖瓦','老角梁','弯背栏条','花窗圆环','金属避雷针','荷苞柱头','青灰曲面筒瓦','青灰垂脊','垂脊白灰边线','青灰宝顶','青蓝彩绘角柱','鹅颈弯背条','灭火器罐体','灭火器肩部','灭火器阀头','校徽绿圈','校徽白底盘','校徽内绿环','蓝牌立杆','镀锌立柱','禁火红圈')):
         for p in obj.data.polygons:
             p.use_smooth=True
         for m in list(obj.modifiers):
@@ -437,6 +648,46 @@ def dress(obj):
             finish.brick(key)
         elif kind=='琉璃瓦':
             finish.tile(pitch)
+        elif kind=='绿琉璃釉':
+            finish.glazed_jade(False)
+        elif kind=='琉璃宝顶':
+            finish.glazed_jade(True)
+        elif kind=='红砂水刷石':
+            finish.washed_stone()
+        elif kind=='枣红漆石':
+            finish.painted_stucco(rain_strength=.26,grain_scale=150.,bump_dist=.0016)
+        elif kind=='白底灰泥':
+            finish.painted_stucco(rain_strength=.14,grain_scale=120.,bump_dist=.0011)
+        elif kind=='青绿花格':
+            finish.painted_stucco(rain_strength=.18,grain_scale=165.,bump_dist=.0018)
+        elif kind=='暖米地砖':
+            finish.ceramic_paver()
+        elif kind=='花岗石':
+            finish.pale_granite()
+        elif kind=='贴金':
+            finish.gilt()
+        elif kind in ('黑漆匾','暗铜漆匾'):
+            finish.bs.inputs['Coat Weight'].default_value=.18 if kind=='暗铜漆匾' else .14
+            finish.bs.inputs['Coat Roughness'].default_value=.30 if kind=='暗铜漆匾' else .32
+            if kind=='暗铜漆匾':
+                finish.bs.inputs['Metallic'].default_value=.12
+        elif kind=='红砂景石':
+            finish.sandstone_boulder()
+        elif kind=='黄蜡景石':
+            finish.huangla_boulder()
+        elif kind=='青灰素瓦':
+            finish.cantonese_tile()
+        elif kind=='暗栗漆木':
+            finish.painted_stucco(rain_strength=.20,grain_scale=130.,bump_dist=.0012)
+            finish.bs.inputs['Coat Weight'].default_value=.16
+            finish.bs.inputs['Coat Roughness'].default_value=.34
+        elif kind=='广式彩画':
+            finish.painted_stucco(rain_strength=.16,grain_scale=150.,bump_dist=.0013)
+            finish.bs.inputs['Coat Weight'].default_value=.10
+            finish.bs.inputs['Coat Roughness'].default_value=.38
+        elif kind=='朱红刻漆':
+            finish.bs.inputs['Coat Weight'].default_value=.24
+            finish.bs.inputs['Coat Roughness'].default_value=.30
         elif kind in ('北门','窗玻璃','钢窗玻璃','夹层','带窗'):
             finish.glass({'北门':.908,'窗玻璃':.531,'钢窗玻璃':.657,'夹层':.766,'带窗':.772}[kind])
         elif kind=='碎砾':

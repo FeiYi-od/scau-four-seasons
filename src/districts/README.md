@@ -2,6 +2,10 @@
 
 [十区地图和投稿](../../docs/progress/districts/README.md) · [接口约定](CONTRACT.md) · [已有试装对照图](../../docs/progress/README.md#r76-分区试装)
 
+## R79 四区整校工作版
+
+[装配和复开](integration79/README.md) · [同机位检查与进度](../../docs/progress/r79/README.md)。分区 status.json 的 sites 保留 R78 构建输入，integration79 单列本轮地点、检查帧和楼栋数。
+
 ## R78 四区试装
 
 [装配和复核](facade78/README.md) · [试渲与未完成的部分](../../docs/progress/r78/README.md)

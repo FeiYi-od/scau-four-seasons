@@ -1,0 +1,78 @@
+{
+  "id": "lakeside",
+  "name": "竹园宾馆湖畔东翼",
+  "stage": "built",
+  "focus": "湖畔东翼临湖矮楼、屋顶采光夹层与三竖墩、二层弧形透光棚及三层退台格构/五窗翼",
+  "sites": [
+    {
+      "id": "center-zhuyuan-east",
+      "name": "竹园宾馆 · 湖畔东翼",
+      "xy": [
+        -181.467,
+        -247.701
+      ],
+      "ids": [
+        "03148d54-005f-426a-99f6-f6ea00ca288f"
+      ],
+      "replaceNames": [
+        "竹园宾馆 ∙ 湖畔东翼",
+        "竹园宾馆 ∙ 露台与弧形雨棚",
+        "接管26 ｜ 竹园宾馆 ∙ 湖畔东翼"
+      ],
+      "view": [
+        -224.0,
+        -178.0,
+        -182.0,
+        -242.0
+      ],
+      "done": [
+        "按 EAB 03148d54 十点折线轮廓与华农植保学院湖岸实拍重建湖畔东翼北侧全貌与西侧转角。",
+        "重建东段三层陶红格构翼（十列百叶/窗/浅绿板交替、高檐带及屋顶独立金字「竹園賓館」、屋顶灯臂与水箱）。",
+        "重建西段退进三层光滑陶红五窗翼，含西端外墙红色钢爬梯、二层门头挑板雨棚与外置红墙折梯。",
+        "重建二层露台铺装、弧形钢桁架透光雨棚、女儿墙外机、白色排水弯管与砖砌花池。",
+        "重建一层滨湖采光矮楼（深挑檐、大开间暗铝框玻璃、圆排风扇、室内餐桌陈设、屋顶采光夹层与三座红烟道竖墩）、西段浅绿玻璃窗带与东段小红坡雨棚及驳岸铁栏球灯。"
+      ],
+      "estimate": [
+        "层高按同宾馆南排 3.17 米估算，二层露台标高按局部 +4.10 米（全校 Z 7.71 米）衔接上坡庭院。",
+        "南侧背立面、东端背面、屋面梯间、室内餐桌陈设及底层石裙接地深度缺乏反向实拍，均为按建筑构造规律推定。",
+        "竹园餐厅门头与弧形海鲜池（trip17）未在湖岸照确认具体朝向与落位，本模块不凭空贴附。"
+      ],
+      "todo": [
+        "补采南面、东面与西侧庭院通道近照以核对背窗与出入口，核清竹园餐厅入口及 A/B/C 栋号对应关系。",
+        "后续并入整校时，按实测 R74.4 地形网格复核东端驳岸与西侧外梯落脚高差，并避让既有乔木点云。"
+      ],
+      "links": [
+        "https://zb.scau.edu.cn/2024/0314/c15028a368409/page.htm",
+        "src/campus/dining.py",
+        "src/campus/terrain74/inputs/terrain74/blocks.json"
+      ]
+    }
+  ],
+  "gaps": [
+    "湖畔东翼南侧与东侧缺实拍，当前按同类白框窗与女儿墙推定。",
+    "湖畔西翼（72bc83a8）及竹园餐厅石门头/海鲜池落位仍待补实拍与核对。"
+  ],
+  "localCheck": {
+    "baseline": "R74.4",
+    "padZ": 3.605,
+    "groups": 304,
+    "triangles": 33572,
+    "tests": 4,
+    "blender": "5.2.2 LTS",
+    "views": [
+      "review/00_before_r74.png",
+      "review/01_lake_match.png",
+      "review/02_canopy_terrace.png",
+      "review/03_pavilion_close.png",
+      "review/04_west_ladder_stair.png",
+      "review/05_overview_southrow.png",
+      "review/06_rear_east_check.png"
+    ],
+    "scene": "review/zhuyuan_east_local.blend",
+    "evidence": "src/districts/center/lakeside.md"
+  },
+  "asOf": "2026-12-19",
+  "snapshot": "本地分区小场景已建成湖畔东翼可编辑 Blender 网格与 Cycles 材质，待后续整校试装复核接地。",
+  "integration": "独立模块，尚未登记进 facade78/fit.json，未修改公共底本或其他分区。",
+  "nextCheck": "核实湖畔东翼南/东背立面、湖畔西翼 72bc83a8 及竹园餐厅门头确切位置。"
+}

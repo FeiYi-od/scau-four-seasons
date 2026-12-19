@@ -2,7 +2,7 @@
   "id": "qilin_south",
   "name": "启林南",
   "stage": "integrated",
-  "focus": "33 外廊及坡脚，34 南院阳台、两段雨棚及步道，两楼靠窗首段",
+  "focus": "32、35、36 栋及连接 33、34 栋的连廊",
   "sites": [
     {
       "id": "qilin-south-33",
@@ -93,16 +93,17 @@
   "gaps": [
     "其余楼翼层数、桥层与坡道待核，A702 只代表一间教室。",
     "33、34 栋北面开窗、首层进出口及房号，33 与 32 跨楼层的接法未核。",
-    "真维斯仍为候选。荷园入口方位和层数未核，本次未改这两栋。31、32 及 35 至 40 栋仍为通用体量。"
+    "真维斯仍为候选。荷园入口方位和层数未核，31、37 至 40 栋仍为通用体量。",
+    "窗内仅布置可见部分，室内与跨楼净高待核。真维斯、荷园入口仍待核对。"
   ],
   "owner": "qilin_south",
   "seat": "qilin_south",
-  "paused": true,
-  "asOf": "2026-12-16",
-  "snapshot": "R78 · 33、34 栋南院外廊、阳台、雨棚及近窗家具已试装。",
-  "integration": "已在 R74.4 的本地 Blender 副本中试装并复开检查。尚未并入正式底本和网页。",
-  "nextCheck": "复核北面、首层和 32 栋连廊。确认沿路树冠、外廊净空及荷园入口方位。",
-  "openIssue": "两楼背面和首层门店不作实景认定。32 栋仍为通用体量，33 端横廊未接到 32。荷园照片中有宿舍倒影，原东入口方位有疑点。",
+  "paused": false,
+  "asOf": "2026-12-19",
+  "snapshot": "R79 · 32、35、36 栋及连接 33、34 栋的连廊。",
+  "integration": "已装入 R79 整校工作场景，Blender 5.2.2 复开通过。sites 保留 R78 生成输入。尚未同步至四季场景、公开下载包和网页。",
+  "nextCheck": "复核 287 帧左前方雨棚外铺面与校道的衔接，再查连廊高差和底层用途。",
+  "openIssue": "窗内仅布置可见部分，室内与跨楼净高待核。真维斯、荷园入口仍待核对。",
   "footprints": 16,
   "estimatedFloors": 15,
   "districtSurveyComplete": false,
@@ -326,5 +327,40 @@
     "treeCount": 8,
     "understoryCount": 5,
     "gradeChange": false
+  },
+  "history78": {
+    "asOf": "2026-12-16",
+    "focus": "33 外廊及坡脚，34 南院阳台、两段雨棚及步道，两楼靠窗首段",
+    "snapshot": "R78 · 33、34 栋南院外廊、阳台、雨棚及近窗家具已试装。",
+    "nextCheck": "复核北面、首层和 32 栋连廊。确认沿路树冠、外廊净空及荷园入口方位。",
+    "openIssue": "两楼背面和首层门店不作实景认定。32 栋仍为通用体量，33 端横廊未接到 32。荷园照片中有宿舍倒影，原东入口方位有疑点。",
+    "integration": "已在 R74.4 的本地 Blender 副本中试装并复开检查。尚未并入正式底本和网页。"
+  },
+  "integration79": {
+    "entries": [
+      "QN-008",
+      "QN-012",
+      "QN-011"
+    ],
+    "sites": [
+      "qilin-south-32",
+      "qilin-south-36",
+      "qilin-south-35"
+    ],
+    "frames": [
+      279,
+      287
+    ],
+    "addedBuildings": [
+      "QN-008",
+      "QN-012",
+      "QN-011"
+    ],
+    "named": 16,
+    "dedicated": 6,
+    "generic": 6,
+    "pending": 4,
+    "unmatched": 0,
+    "ledger": "docs/progress/r79/areas.csv"
   }
 }

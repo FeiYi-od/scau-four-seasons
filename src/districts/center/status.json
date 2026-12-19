@@ -2,7 +2,7 @@
   "id": "center",
   "name": "中心区",
   "stage": "integrated",
-  "focus": "竹园宾馆南排客房、接待厅与院前石阶",
+  "focus": "竹园宾馆湖畔东翼、田家炳体育馆、档案楼",
   "sites": [
     {
       "id": "center-zhuyuan",
@@ -55,16 +55,17 @@
     }
   ],
   "gaps": [
-    "西北院落、南排背窗、餐厅与湖岸转角缺少相反方向的近照。信息馆缺少可核对的室外实拍。"
+    "西北院落、南排背窗、餐厅与湖岸转角缺少相反方向的近照。信息馆缺少可核对的室外实拍。",
+    "湖畔东翼暂不对应 A、B、C 楼。档案楼部分侧窗、场馆内部待核。"
   ],
   "owner": "center",
   "seat": "center",
-  "paused": true,
-  "asOf": "2026-12-16",
-  "snapshot": "R78 · 竹园宾馆南排窗格、门廊、外阶及前台。总馆西翼和信息馆另见 library.json。",
-  "integration": "已在 R74.4 的本地 Blender 副本中试装并复开检查。尚未并入正式底本和网页。",
-  "nextCheck": "核实 A、B、C 栋对应关系、南排背窗、前院高差和信息馆外立面。",
-  "openIssue": "A、B、C 仍待栋号和独立平面位置对应，餐厅入口未落位。",
+  "paused": false,
+  "asOf": "2026-12-19",
+  "snapshot": "R79 · 竹园宾馆湖畔东翼、田家炳体育馆、档案楼。",
+  "integration": "已装入 R79 整校工作场景，Blender 5.2.2 复开通过。sites 保留 R78 生成输入。尚未同步至四季场景、公开下载包和网页。",
+  "nextCheck": "复核竹园楼号、档案楼后墙和体育馆背侧。",
+  "openIssue": "湖畔东翼暂不对应 A、B、C 楼。档案楼部分侧窗、场馆内部待核。",
   "footprints": 30,
   "estimatedFloors": 23,
   "districtSurveyComplete": false,
@@ -83,5 +84,39 @@
   },
   "additionalModules": [
     "library.json"
-  ]
+  ],
+  "history78": {
+    "asOf": "2026-12-16",
+    "focus": "竹园宾馆南排客房、接待厅与院前石阶",
+    "snapshot": "R78 · 竹园宾馆南排窗格、门廊、外阶及前台。总馆西翼和信息馆另见 library.json。",
+    "nextCheck": "核实 A、B、C 栋对应关系、南排背窗、前院高差和信息馆外立面。",
+    "openIssue": "A、B、C 仍待栋号和独立平面位置对应，餐厅入口未落位。",
+    "integration": "已在 R74.4 的本地 Blender 副本中试装并复开检查。尚未并入正式底本和网页。"
+  },
+  "integration79": {
+    "entries": [
+      "ZX-024",
+      "ZX-005",
+      "ZX-003"
+    ],
+    "sites": [
+      "center-zhuyuan-east",
+      "center-tianjiabing",
+      "center-archives"
+    ],
+    "frames": [
+      263,
+      268
+    ],
+    "addedBuildings": [
+      "ZX-005",
+      "ZX-003"
+    ],
+    "named": 24,
+    "dedicated": 4,
+    "generic": 2,
+    "pending": 4,
+    "unmatched": 14,
+    "ledger": "docs/progress/r79/areas.csv"
+  }
 }

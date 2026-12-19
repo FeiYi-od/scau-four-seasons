@@ -1,0 +1,35 @@
+﻿工作版帧号,分区,检查机位,焦距 mm,标识
+254,south,华瑞亭 · 正面实拍对照,34,huarui_0
+255,south,华瑞亭 · 西北侧与奋进石,30,huarui_3
+256,south,华瑞亭 · 南侧背坡与后阶,32,huarui_4
+257,south,儒亭 · 正面实拍对照,35,ruting_0
+258,south,儒亭 · 北入口人视近景,24,ruting_2
+259,south,儒亭 · 匾额挂落与青绿雀替微距,48,ruting_3
+260,south,林风亭 · 长阶与重檐仰视,28,linfeng_1
+261,south,林风亭 · 匾额与楹联,46,linfeng_2
+262,south,林风亭 · 紫荆路至树木园俯视,32,linfeng_8
+263,center,竹园东翼 · 二层露台与弧棚近景,26.0,lakeside_02_canopy_terrace
+264,center,竹园东翼 · 鸟瞰东翼与南排衔接,28.0,lakeside_05_overview_southrow
+265,center,田家炳体育馆 · 东南鸟瞰波浪屋盖与东立面,28.0,gymnasium_06_aerial_east_overview
+266,center,田家炳体育馆 · 南入口门厅与雨棚,21.0,gymnasium_south_portal
+267,center,档案馆 · 西南鸟瞰平屋面大天窗与周边总馆尺度,26.0,archives_06_aerial_skylight_roof
+268,center,档案馆 · 西入口门框与门廊,21.0,archives_west_portal
+269,taishan,创客空间 · 西立面,22.0,ts_maker18_front_clear
+270,taishan,创客空间 · 门廊,22.0,ts_maker18_entry_close
+271,taishan,创客空间 · 塔楼,24.0,ts_maker18_tower_close
+272,taishan,东区游泳场 · 双池,26.0,ts_eastpool_se_aerial
+273,taishan,东区游泳场 · 出发台,28.0,ts_eastpool_south_blocks
+274,taishan,更衣室看台 · 滨池侧,28.0,ts_eastpool_grandstand_hero
+275,taishan,更衣室看台 · 中央入口,24.0,ts_eastpool_portal_close
+276,taishan,东区运动场 · 西看台,34.0,ts_weststand_hero_271
+277,taishan,东区运动场 · 跑道侧,20.0,ts_weststand_track_front
+278,taishan,东区运动场 · 主拱下方,24.0,ts_weststand_arch_underside
+279,qilin_south,启南32 · 32 栋南立面阳台、百叶与外机中景,28.0,q32_south32_mid
+280,qilin_south,启南32 · 33-32 中庭东望北外廊、电梯核心筒与东连廊,24.0,q32_courtyard_core
+281,qilin_south,启南32 · 东连廊全貌、屋顶白色机房与首层架空,24.0,q32_east_bridge
+282,qilin_south,启南36 · 西北望 36 栋北立面、西山墙与 36-34 西连廊（同 qln2007 方向）,28.0,q36_hero2007_west
+283,qilin_south,启南36 · 36 栋北向沿街阳台立面、蓝灰边框与坡地台基中景,26.0,q36_north36_mid
+284,qilin_south,启南36 · 36-34 西连廊双圆立柱、白实心栏板、青灰雨棚与坡脚近景,28.0,q36_west_bridge_detail
+285,qilin_south,启南35 · 35 栋南向 13 跨阳台立面、百叶、西南角槽与坡地台基全幅中景,25.0,q35_south35_mid
+286,qilin_south,启南35 · 34-35 通道望 35 栋西山墙、西北凹槽与 35-36 西连廊实体井筒/蓝裙桥,29.0,q35_west_gap_bridge
+287,qilin_south,启南35 · 西南航拍对照 36-35-34-33-32 五楼完整组团（同 qln247 方向）,26.0,q35_aerial247_cluster

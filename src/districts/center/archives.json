@@ -1,0 +1,80 @@
+{
+  "id": "archives",
+  "name": "华南农业大学档案馆（档案楼 / 49号楼）",
+  "stage": "built",
+  "focus": "纠偏 R74.4 误建五层通高盒体，按实拍与卫星图重建三层红砖条砖主体、西立面标志性非对称白色巨型门框与悬挑三层阳台、南北角塔开敞转角阳台、三层深凹玻璃梯厅与屋面中庭大天窗",
+  "sites": [
+    {
+      "id": "center-archives",
+      "name": "华南农业大学档案馆（档案楼 · 49号楼）",
+      "xy": [
+        -465.45,
+        95.3
+      ],
+      "ids": [
+        "614119183"
+      ],
+      "replaceNames": [
+        "图书馆 · 后座 ｜ 614119183",
+        "检修层 ｜ 614119183"
+      ],
+      "view": [
+        -488.3,
+        83.1,
+        -465.45,
+        95.3
+      ],
+      "done": [
+        "核实表 3-8 第 111 项档案楼（2006年建，3,051 m² ÷ 937 m² 占地 ≈ 3.26 层）及 Wikimedia Commons 两张高清实拍，纠偏 R74.4 误将本栋按图书馆后座建为 5 层（高至 Z=36.70 m）的层数错误，恢复真实三层体量（檐口女儿墙局部 +13.90 m，全校 Z=25.16 m）。",
+        "重建西立面标志性非对称白色巨型门框（含物理 recessed 25 mm 水平拼缝、顶部矩形透空槽、上部独立幕屏与后侧天井空隙、屋顶双杆不锈钢护栏）、向北挑出 0.85 m / 向西挑出 1.51 m 的非对称三层白马赛克观景阳台及五横杆不锈钢护栏。",
+        "重建主入口双级棕色花岗岩台阶、深红门垫、退进双层暗玻幕墙、三格银铝门楣横梁、带双红防撞条与不锈钢拉手的无框玻璃双开门、右墩「华南农业大学档案馆」金属挂牌及左墩三联学术机构挂牌。",
+        "重建西南与西北三层深凹暗玻窗井（含探入红砖腰线的白马赛克窗间梁及窗后可见三层折返中庭楼梯）、四座转角开敞挑空阳台塔（实拍核实西南与西北角）与红砖条砖/白色马赛克水平腰线语汇。",
+        "按 z19 卫星影像重建平屋面中央 12.3 m × 9.0 m 白框矩形中庭采光大天窗、东檐 8 道花架横梁、东北角小型屋面风箱及全周双杆不锈钢屋面护栏，并将暗灰石质基座延伸至局部 -2.20 m（全校 Z=9.06 m）贴合东北角坡地。"
+      ],
+      "estimate": [
+        "层高（首层 3.90 m、二层 3.85 m、三层 3.85 m、女儿墙至 +13.90 m）与白门框高度（+12.50 m）由 Canon EOS 450D 17 mm 镜头实拍透视标定与 OSM 轮廓拟合估算。",
+        "南立面凹进五跨窗格与底廊玻璃雨棚、北立面凹进五跨窗格、东立面侧翼及东凸翼梯间窗为同馆（图书馆总馆）立面语汇与卫星轮廓推定，未凭空增设次入口或牌匾。",
+        "门前金属挂牌因字形许可与远景尺度采用拉丝金属板加刻线示意，未自造字体轮廓；室内仅建入口门厅、中庭回廊及西南窗后可见折返楼梯段，未建档案库房隔间。"
+      ],
+      "todo": [
+        "补充南侧凹进中段、北立面与东立面（含东凸翼）的现场近景实拍，核对背侧窗格尺寸、次出入口及东檐花架细部。",
+        "后续并入整校试装时，将 center-archives 登记进公共清单并隐藏旧版 图书馆 · 后座 ｜ 614119183 与 检修层 ｜ 614119183。"
+      ],
+      "links": [
+        "https://commons.wikimedia.org/wiki/File:%E5%8D%8E%E5%8D%97%E5%86%9C%E4%B8%9A%E5%A4%A7%E5%AD%A6%EF%BC%8C%E6%A1%A3%E6%A1%88%E9%A6%86_-_panoramio.jpg",
+        "https://commons.wikimedia.org/wiki/File:%E5%8D%8E%E5%8D%97%E5%86%9C%E4%B8%9A%E5%A4%A7%E5%AD%A6%EF%BC%8C%E5%9B%BE%E4%B9%A6%E9%A6%86%E8%A5%BF%E5%8C%97%E8%A7%92_-_panoramio.jpg",
+        "https://commons.wikimedia.org/wiki/File:%E5%8D%8E%E5%8D%97%E5%86%9C%E4%B8%9A%E5%A4%A7%E5%AD%A6%EF%BC%8C%E5%9B%BE%E4%B9%A6%E9%A6%86%E4%B8%9C%E5%8C%97%E8%A7%92_-_panoramio.jpg",
+        "https://www.openstreetmap.org/way/614119183",
+        "src/campus/terrain74/inputs/terrain74/blocks.json"
+      ]
+    }
+  ],
+  "gaps": [
+    "南立面凹进中段、北立面及东立面缺近距离实拍，当前按图书馆同系红砖腰线与卫星影像轮廓推定。",
+    "挂牌文字以拉丝不锈钢板与刻线示意，室内档案库房隔间未建。"
+  ],
+  "localCheck": {
+    "baseline": "R78",
+    "padZ": 11.26,
+    "groups": 243,
+    "triangles": 28816,
+    "tests": 5,
+    "blender": "5.2.2 LTS",
+    "views": [
+      "review/archives/00_before_west.png",
+      "review/archives/00_before_aerial.png",
+      "review/archives/01_west_photo_match.png",
+      "review/archives/02_entrance_balcony_close.png",
+      "review/archives/03_sw_glass_corner_close.png",
+      "review/archives/04_nw_corridor_match.png",
+      "review/archives/05_se_rear_east_check.png",
+      "review/archives/06_aerial_skylight_roof.png"
+    ],
+    "scene": "review/archives_local.blend",
+    "evidence": "src/districts/center/archives.md"
+  },
+  "asOf": "2026-12-19",
+  "snapshot": "本地分区小场景已建成华南农业大学档案馆（49号楼）可编辑 Blender 网格与 Cycles 材质，完成同机位前后对比及多角度核验。",
+  "integration": "独立模块，尚未登记进 facade78/fit.json，未修改公共底本或其他分区。",
+  "nextCheck": "补采南/北/东三侧立面实拍，并推进丁颖旧居（693341412）与竹园湖畔西翼（72bc83a8）。"
+}

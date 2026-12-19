@@ -2,7 +2,7 @@
   "id": "south",
   "name": "南区",
   "stage": "integrated",
-  "focus": "第六教学大楼西南主入口、东南扇翼和原乙组膳堂（华农酸奶文化馆）",
+  "focus": "华瑞亭、儒亭步桥、林风亭与石阶",
   "sites": [
     {
       "id": "south-sixth",
@@ -454,16 +454,17 @@
     }
   ],
   "gaps": [
-    "缺背窗露台、体育馆人行近景及校门到旧居的连续核对。"
+    "缺背窗露台、体育馆人行近景及校门到旧居的连续核对。",
+    "三座亭子另列。桥位按现有地形拟合，仍缺桥面和踏步实测。"
   ],
   "owner": "south",
   "seat": "south",
-  "paused": true,
-  "asOf": "2026-12-16",
-  "snapshot": "R78 · 教六西南宽阶、弧形东翼和原乙组膳堂临街段已试装。",
-  "integration": "已在 R74.4 的本地 Blender 副本中试装并复开检查。尚未并入正式底本和网页。",
-  "nextCheck": "复核教六与礼堂的分界、旧台阶交接和酸奶文化馆北侧。",
-  "openIssue": "教六与礼堂合建，室内分界缺图。乙组膳堂北侧和端墙缺近景。",
+  "paused": false,
+  "asOf": "2026-12-19",
+  "snapshot": "R79 · 华瑞亭、儒亭步桥、林风亭与石阶。",
+  "integration": "已装入 R79 整校工作场景，Blender 5.2.2 复开通过。sites 保留 R78 生成输入。尚未同步至四季场景、公开下载包和网页。",
+  "nextCheck": "对照岛岸和林风亭坡脚复测步桥纵坡、台阶和扶手。",
+  "openIssue": "三座亭子另列。桥位按现有地形拟合，仍缺桥面和踏步实测。",
   "footprints": 42,
   "estimatedFloors": 34,
   "districtSurveyComplete": false,
@@ -479,5 +480,36 @@
     "unassignedFootprints": 26,
     "scope": "仅对名录和模型对象，不含整栋实景验收",
     "record": "docs/progress/districts/audit/south.md"
+  },
+  "history78": {
+    "asOf": "2026-12-16",
+    "focus": "第六教学大楼西南主入口、东南扇翼和原乙组膳堂（华农酸奶文化馆）",
+    "snapshot": "R78 · 教六西南宽阶、弧形东翼和原乙组膳堂临街段已试装。",
+    "nextCheck": "复核教六与礼堂的分界、旧台阶交接和酸奶文化馆北侧。",
+    "openIssue": "教六与礼堂合建，室内分界缺图。乙组膳堂北侧和端墙缺近景。",
+    "integration": "已在 R74.4 的本地 Blender 副本中试装并复开检查。尚未并入正式底本和网页。"
+  },
+  "integration79": {
+    "entries": [
+      "NQ-023",
+      "NQ-024",
+      "JD-11a"
+    ],
+    "sites": [
+      "south-huarui",
+      "south-ruting",
+      "south-linfeng"
+    ],
+    "frames": [
+      254,
+      262
+    ],
+    "addedBuildings": [],
+    "named": 19,
+    "dedicated": 10,
+    "generic": 2,
+    "pending": 1,
+    "unmatched": 6,
+    "ledger": "docs/progress/r79/areas.csv"
   }
 }
