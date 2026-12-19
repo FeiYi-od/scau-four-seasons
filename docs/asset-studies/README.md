@@ -53,6 +53,7 @@ blender --factory-startup -b --disable-autoexec out/Campus-Cart.blend --python-e
 | 04 | [入校 · 鸟瞰](views/West-Gate-04.jpg) | 4096 × 2560 |
 | 05 | [蓝调 · 西门广场](views/West-Gate-05.jpg) | 4096 × 2560 |
 | 06 | [灯影 · 稻穗纹样](views/West-Gate-06.jpg) | 4096 × 2560 |
+| 07 | [灯影 · 古榕与红砖](views/West-Gate-07.jpg) | 4096 × 2560 |
 
 ## 洪泽湖北岸 · 12、13 号楼
 
