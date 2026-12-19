@@ -68,6 +68,8 @@ def _fragments(directory, pages, selected, expected):
 
 
 def _building_faces(atlas, header, body, targets, removed=()):
+    import huashan_dorms
+    dorms = {f"campus.plot.{key}" for key in (*huashan_dorms.IDS, huashan_dorms.ANNEX_ID)}
     # The architecture stream starts with local supports, followed by runs of
     # (absolute first triangle, count, part). A run may straddle several pages.
     elevation = header["elevation"]
@@ -82,7 +84,9 @@ def _building_faces(atlas, header, body, targets, removed=()):
         if (host, role) not in removed:
             if host in _RETAIN_STEPS and role.startswith("entry-"):
                 continue
-            if host == "campus.plot.1207105385" and role.startswith(("entry-", "apron-")):
+            # The runtime also retires a landing's physical support when
+            # all of its entry faces disappear in a wall-ground placement.
+            if host in dorms and role.startswith(("entry-", "apron-")):
                 continue
         replace.add(i)
     offset = sum(row[3] for row in header["pages"])*18
@@ -329,12 +333,27 @@ def verges(scene, cover):
     cover.turf = seen
 
 
-def _surfaces(row, chunks, data, road_cover, edits, boxes):
+def _dorm_roofs(world, targets):
+    """Old R74 roof fittings are outside the architecture part directory."""
+    import huashan_dorms as dorm
+    hosts = targets & {f"campus.plot.{key}" for key in (*dorm.IDS, dorm.ANNEX_ID)}
+    for entity in world["entities"]:
+        if entity["id"] in hosts:
+            plot = entity["plot"]
+            xs, zs = zip(*plot["shape"][0][0])
+            h = plot["base"]+.44+float(plot["floorsHint"])*dorm.FLOOR+.67
+            yield min(xs), max(xs), h-1.3, h+1.3, min(zs), max(zs)
+
+
+def _surfaces(row, chunks, data, road_cover, edits, boxes, roofs):
     from huashan_sport import surface
 
     sports = row[7] >= -1503 and row[4] <= -1328 and row[6] <= -125 and row[9] >= -388
-    stairs = [box for box in boxes if all(row[i+7] >= box[2*i] and row[i+4] <= box[2*i+1]
-                                          for i in range(3))]
+    def overlaps(box):
+        return all(row[i+7] >= box[2*i] and row[i+4] <= box[2*i+1] for i in range(3))
+
+    stairs = [box for box in boxes if overlaps(box)]
+    fittings = [box for box in roofs if overlaps(box)]
     offset = fragment = 0
     for chunk, (n, x, y, z, step, texture) in enumerate(chunks):
         ink = offset+18*n
@@ -346,11 +365,14 @@ def _surfaces(row, chunks, data, road_cover, edits, boxes):
             for k in range(4):
                 pigment[(k+1) % 4::4] = data[ink+k*n:ink+(k+1)*n]
             for i, (key,) in enumerate(struct.iter_unpack(">I", pigment)):
-                if stairs and key in _STAIR_TRIM:
+                # The slanted metal racks would float beyond the new setbacks.
+                # Check both the old roof envelope and its two palette keys.
+                rack = fittings and key in (0x009fa9a7, 0x00aeb2b2)
+                if rack or (stairs and key in _STAIR_TRIM):
                     u, h, v = (sum(_axis(data, offset, n, i, origin, step, axis))/3
                                for axis, origin in enumerate((x,y,z)))
                     if any(x0 <= u <= x1 and y0 <= h <= y1 and z0 <= v <= z1
-                           for x0,x1,y0,y1,z0,z1 in stairs):
+                           for x0,x1,y0,y1,z0,z1 in (fittings if rack else stairs)):
                         yield fragment+i
                     continue
                 if sports and key in _SPORT:
@@ -380,7 +402,7 @@ def _surfaces(row, chunks, data, road_cover, edits, boxes):
                 # Grade each strip of sod according to the distance of its
                 # centroid from the walk. A continuous level lawn is snapped
                 # back up to the original terrain by automatic grass fitting.
-                sod = (row[11],chunk,i) in road_cover.turf
+                sod = road_cover is not None and (row[11],chunk,i) in road_cover.turf
                 pool = (key == _GRASS and min(xs) < -1370 and max(xs) > -1431
                         and min(zs) < -135 and max(zs) > -195)
                 if sod:
@@ -416,7 +438,7 @@ def _surfaces(row, chunks, data, road_cover, edits, boxes):
         fragment += n
 
 
-def _render(site, pages, selected, road_cover, bed, boxes):
+def _render(site, pages, selected, road_cover, bed, boxes, roofs):
     # The runtime takes drop ranges in chunk-local coordinates, with one
     # descriptor per affected chunk. Coalesce consecutive faces in each chunk.
     render = []
@@ -434,7 +456,7 @@ def _render(site, pages, selected, road_cover, bed, boxes):
         chunks, data = _page(site, row)
         faces = selected[page]
         if nearby:
-            faces.update(_surfaces(row, chunks, data, road_cover, edits, boxes))
+            faces.update(_surfaces(row, chunks, data, road_cover, edits, boxes, roofs))
         start = 0
         for chunk, (count, *_) in enumerate(chunks):
             address = (row[11], chunk)
@@ -473,7 +495,8 @@ def make_layer(site, building_ids, asset, digest, *, road_cover, roadbed, trees,
     terrace = bool(steps) and ("campus.plot.865860587", "entry-4") in removed
     physical, boxes = _entry_cuts(site, atlas, header, body, removed, terrace)
     pages, payload = _step_pages(steps, terrace)
-    render = _render(site, atlas["pages"], selected, road_cover, roadbed, boxes)
+    roofs = list(_dorm_roofs(world, targets))
+    render = _render(site, atlas["pages"], selected, road_cover, roadbed, boxes, roofs)
     placement = dict(site="huashan", asset=asset, sha256=digest, grid=[], physical=physical, render=render,
                      trees=trees)
     layer = dict(schema=1, name="hsreal", geometry=atlas["geometry"]["sha256"],

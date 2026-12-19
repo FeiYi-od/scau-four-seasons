@@ -1,12 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Exercise the public game API against a running gamekit preview.
 const assert = require('node:assert/strict')
+const { readFileSync } = require('node:fs')
 const { gunzipSync } = require('node:zlib')
 const { chromium } = require('playwright')
 const { ways, approaches, pathsEN } = require('../../game/roads/huashan.json')
 
 async function check() {
   const port = Number(process.argv[2] || 4187)
+  const entrances = process.argv[3] === '--entrances' ? JSON.parse(readFileSync(0, 'utf8')) : []
+  if (process.argv[3] === '--entrances') assert.equal(entrances.length, 51)
   const browser = await chromium.launch({
     channel: process.env.WUSHAN_BROWSER || undefined,
     args: ['--enable-webgl', '--ignore-gpu-blocklist']
@@ -23,7 +26,7 @@ async function check() {
     const lines = roads.filter(([id]) => scope.has(id) || id.startsWith('hs.'))
     assert.equal(lines.length, ways.length + Object.keys(approaches).length + Object.keys(pathsEN).length + 1)
     await page.waitForFunction(() => !!window.wushan?.renderSteps, null, { timeout: 90000 })
-    const report = await page.evaluate(async ({ lines, approaches }) => {
+    const report = await page.evaluate(async ({ lines, approaches, entrances }) => {
       const game = window.wushan
       game.renderSteps(5)
       await game.warm()
@@ -104,6 +107,27 @@ async function check() {
           }
         }
       }
+      // Load each doorway from outside. A visible tread alone does not
+      // guarantee that the runtime retained its corresponding support.
+      let treads = 0, transitions = 0
+      for (const [name, path] of entrances) {
+        const a = path[0], b = path.at(-1)
+        const t = 2.15 / Math.hypot(a[0]-b[0], a[2]-b[2])
+        await visit(onGround([a[0]+t*(a[0]-b[0]), a[2]+t*(a[2]-b[2])]))
+        for (const [i,p] of path.entries()) {
+          const { support } = describe(p, 'walk')
+          if (!support?.id?.includes(name) || Math.abs(support.y-p[1]) > .035)
+            failed.push(['support',name,i,p,support?.id,support?.y])
+          treads++
+          if (!i) continue
+          for (const [from,to] of [[p,path[i-1]], [path[i-1],p]]) {
+            const step = trace(from,to,'walk')
+            if (step.status !== 'clear' || step.evidence !== 'live')
+              failed.push(['entry',name,i,step.reason])
+            transitions++
+          }
+        }
+      }
       // Walk the character up and down each run. The east stair turns at
       // the shared intermediate landing, so test its two legs separately.
       const key = down => document.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup',
@@ -133,11 +157,12 @@ async function check() {
         }
       }
       return { model: game.inspect('district.hsroads')?.source?.pack,
-               trips: lines.length * 2, checks, live, flights, bridge, failed }
-    }, { lines, approaches })
+               trips: lines.length * 2, checks, live, flights, treads, transitions, bridge, failed }
+    }, { lines, approaches, entrances })
     console.log(JSON.stringify(report))
     assert.equal(report.model, 'campus.hsroads')
     assert.deepEqual(report.failed, [])
+    if (entrances.length) assert.deepEqual([report.treads, report.transitions], [235, 368])
     assert.ok(report.bridge.every(d => d > 44 && d < 52))
   } finally {
     await browser.close()

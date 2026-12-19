@@ -2,6 +2,7 @@
 """Offline regression tests. A cached public runtime enables the full grid checks."""
 import csv
 from itertools import pairwise
+import json
 import math
 from pathlib import Path
 import sys
@@ -266,6 +267,22 @@ class Silhouettes(unittest.TestCase):
         index = {r['id']:r['drop'] for r in drops}
         self.assertEqual(index["surface.architecture-entry-3-693341427.-42.-8"], [[0,62]])
         self.assertNotIn("surface.architecture-entry-1-693341426.-40.-8", index)
+        # Removing just the *visible* faces also retires the corresponding
+        # runtime support, even when the collision drop list is correct.
+        dorm = hs.huashan_dorms
+        hosts = {f"campus.plot.{key}" for key in (*dorm.IDS, dorm.ANNEX_ID)}
+        cut = pages._building_faces(atlas, header, data, targets, removed)
+        elevation = header["elevation"]
+        parts = elevation["parts"]
+        keep = {i for i, (host, role, *_) in enumerate(parts)
+                if host in hosts and role.startswith(("entry-", "apron-"))
+                and (host, role) not in removed}
+        offset = sum(row[3] for row in header["pages"])*18
+        runs = data[offset:offset+elevation["mesh"][0]*8]
+        retained = pages._fragments(runs, atlas["pages"], keep, sum(parts[i][3] for i in keep))
+        self.assertTrue(retained)
+        for page, faces in retained.items():
+            self.assertTrue(faces.isdisjoint(cut[page]), page)
         # Preserve the first twelve building shell faces and the light base.
         self.assertEqual(index["surface.wall-ground.-42.-8"], [[23,327]])
         for row in drops:
@@ -290,6 +307,81 @@ class Silhouettes(unittest.TestCase):
                                   0., 6, "#ca8476", {})
         for a, b in pairwise(steps):
             self.assertGreater(max(section.hits[b])-max(section.hits[a]), 2.8)
+
+    def test_north_dorm_sections(self):
+        dorm = hs.huashan_dorms
+        # Test each link through its width, away from the columns. The
+        # round glazed first storey is visible only on the three-wing group.
+        for n, joins, floors in ((14, (1,5), 7), (17, (2,), 5)):
+            ring = self.buildings[dorm.BLOCKS[n]]["xy"]
+            for k in joins:
+                e = dorm.Edge(None,ring[k],ring[k+1])
+                x,y,_ = e.p(e.length*.55,0)
+                section = Section([(y,h) for h in (4.8,10.,11.)], axis=0)
+                dorm._block(section,n,ring,dict(base=0.,floorsHint=floors),{})
+                self.assertEqual(any(-5.6 < t-x < -4.3 for t in section.hits[y,4.8]), n == 14)
+                self.assertTrue(any(-.5 < t-x < 0 for t in section.hits[y,10.]))
+                self.assertFalse(any(-1 < t-x < 2.7 for t in section.hits[y,11.]))
+        # The west and east ends of 19 both have terraces below the central roof.
+        probes = [(-1334,372),(-1254,372),(-1300,373)]
+        section = Section(probes)
+        dorm._block(section,19,self.buildings[dorm.BLOCKS[19]]["xy"],
+                    dict(base=0.,floorsHint=6),{})
+        for p in probes[:2]:
+            self.assertGreater(max(section.hits[probes[2]])-max(section.hits[p]),3.)
+
+    @unittest.skipUnless(BASE.is_dir(), "首次构建后复查宿舍门口净空")
+    def test_dorm_entrances(self):
+        dorm = hs.huashan_dorms
+        site = Release(BASE)
+        atlas = site.world["atlas"]
+        bed = next(r for r in atlas["layers"] if r["path"] == "campus/roadbed.bin.gz")
+        ground = hs.Ground(*_read(site,atlas["contact"]), _read(site,bed)[0]["roadbed"])
+        scene = Scene(site,ground)
+        plots = {e["plot"]["key"]:e["plot"] for e in site.world["entities"] if "plot" in e}
+        gates = dorm._gate_meshes(scene.arch)
+        count = 0
+        for n, ident in {**dorm.BLOCKS,25:dorm.ANNEX_ID}.items():
+            if not gates[ident]:
+                self.assertIn(n,(1,4))
+                continue
+            tops = {}
+            for name, triangles in gates[ident].items():
+                if 'entry-' not in name:
+                    continue
+                z = max(p[2] for t in triangles for p in t)
+                points = {p for tri in triangles for p in tri if p[2] > z-.012}
+                x,y,_ = (sum(col)/len(col) for col in zip(*points))
+                tops[x,y] = z
+            section = Section(tops)
+            section.ground = scene.ground
+            plot = plots.get(str(ident),plots.get(ident))
+            if ident == dorm.ANNEX_ID:
+                dorm._annex(section,plot,gates[ident])
+            else:
+                dorm._block(section,n,self.buildings[ident]["xy"],plot,gates[ident])
+            self.assertFalse(section.steps)
+            for point, z in tops.items():
+                self.assertFalse(any(.05 < h-z < 2.1 for h in section.hits[point]), (n,point))
+                count += 1
+        self.assertEqual(count,51)
+
+    @unittest.skipUnless(BASE.is_dir(), "首次构建后复查退台上方旧构件")
+    def test_dorm_roof_trim(self):
+        import huashan_pages as pages
+        site = Release(BASE)
+        host = f"campus.plot.{hs.huashan_dorms.BLOCKS[10]}"
+        roofs = list(pages._dorm_roofs(site.world, {host}))
+        self.assertEqual(len(roofs), 1)
+        # R74 leaves a small diagonal metal rack beyond each of the two
+        # receding roof edges. Nearby, unrelated geometry must survive.
+        for page, first in ((764,86165), (765,2326)):
+            row = site.world["atlas"]["pages"][page]
+            chunks, data = pages._page(site,row)
+            hidden = set(pages._surfaces(row, chunks, data, None, {}, [], roofs))
+            self.assertTrue(set(range(first, first+16)) <= hidden)
+            self.assertNotIn(first-1, hidden)
+            self.assertNotIn(first+16, hidden)
 
     def test_bridge_and_podium(self):
         section = Section([(112.48, h) for h in (3,10,15,21)], axis=0)
@@ -321,5 +413,29 @@ class Silhouettes(unittest.TestCase):
             self.assertGreater(max(a), max(b))
 
 
+def entrance_samples():
+    """Export the centres of retained treads to the live browser test."""
+    site = Release(BASE)
+    arch = next(r for r in site.world["atlas"]["layers"] if r["path"] == "campus/architecture.bin.gz")
+    for parts in hs.huashan_dorms._gate_meshes(_read(site, arch)).values():
+        for name, triangles in parts.items():
+            if not name.startswith("architecture-entry-"):
+                continue
+            by_height = {}
+            for triangle in triangles:
+                by_height.setdefault(round(triangle[0][2], 2), set()).update(triangle)
+            path = []
+            for z, points in sorted(by_height.items()):
+                # Two patches of the annex landing differ by one centimetre.
+                if path and z-path[-1][1] < .02:
+                    continue
+                x, y, _ = (sum(col)/len(points) for col in zip(*points))
+                path.append([round(x,4), z, round(-y,4)])
+            yield name, path
+
+
 if __name__ == "__main__":
-    unittest.main()
+    if sys.argv[1:] == ["--entrances"]:
+        print(json.dumps(list(entrance_samples())))
+    else:
+        unittest.main()
