@@ -1,0 +1,43 @@
+// SPDX-License-Identifier: MIT
+// A bare entry keeps the engine's default plaza. A postcard explicitly
+// chooses a landmark and season. The static cover never loads the game.
+let selected=false,quality='auto';
+const tiers=[byId('qualityLow'),byId('qualityHigh')];
+function setQuality(i){
+  quality=i?'clear':'auto';
+  tiers.forEach((button,n)=>button.setAttribute('aria-pressed',String(i===n)));
+}
+tiers.forEach((button,i)=>button.onclick=()=>setQuality(i));
+setQuality(0);
+function select(i,initial=false){
+  const {name,story}=choices[i].dataset;
+  selected=!initial;
+  stopFilm();choice=i;
+  choices.forEach((btn,j)=>{
+    btn.setAttribute('aria-pressed',String(i===j));
+    shots[j].classList.toggle('printed',i===j);
+    shots[j].setAttribute('aria-hidden',String(i!==j));
+  });
+  byId('startPlace').textContent='从'+(initial?'体育馆广场':name)+'出发';
+  byId('shotName').textContent=story;
+  if(!paused)autoplayTimer=setTimeout(play,initial?480:120);
+}
+function enter(map){
+  if(starting)return;
+  starting=true;
+  suspend();
+  const dest=new URL('./play.html',location.href);
+  if(selected){
+    dest.hash=choices[choice].dataset.place;
+    dest.searchParams.set('season',choices[choice].dataset.film);
+  }
+  if(map)dest.searchParams.set('open','map');
+  if(quality==='clear')dest.searchParams.set('quality',quality);
+  location.assign(dest.href);
+}
+go.onclick=()=>enter(false);
+goMap.onclick=()=>enter(true);
+window.addEventListener('pageshow',e=>{
+  if(e.persisted){starting=false;continueFilm()}
+});
+select(0,true);

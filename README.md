@@ -13,7 +13,7 @@
 
 [游历五山 · 在线试玩](https://wushan.kw-aigc.cn/) · [下载模型](docs/REBUILD.md#从哪里开始) · [建模进度](#建模进度) · [参与建模](#完善校园模型) · [单独取出一栋楼再放回](tools/site_patch/README.md)
 
-《游历五山》现由五山引擎运行。默认从综合体育馆西北广场的早上八点出发。按 **M** 打开地图，**Z** 显示或隐藏小地图，**P** 打开手机。也可以从 [西园](https://wushan.kw-aigc.cn/#xiyuan)、[教三](https://wushan.kw-aigc.cn/#jiaosan)、[华山 12、13 栋](https://wushan.kw-aigc.cn/#huashan)或[体育馆北门](https://wushan.kw-aigc.cn/#arena-north)出发。
+在[五山来信首页](https://wushan.kw-aigc.cn/)可以翻阅影集、观看四季短片、打开地图，或[进入《游历五山》](https://wushan.kw-aigc.cn/play.html)。五山引擎默认从综合体育馆西北广场的早上八点开始。按 **M** 打开地图，**Z** 显示或隐藏小地图，**P** 打开手机。也可以从 [西园](https://wushan.kw-aigc.cn/#xiyuan)、[教三](https://wushan.kw-aigc.cn/#jiaosan)、[华山 12、13 栋](https://wushan.kw-aigc.cn/#huashan)或[体育馆北门](https://wushan.kw-aigc.cn/#arena-north)出发。
 
 **给校园添一栋楼**　请从正在用的同一份 Blender 底本取出目标，保留周边参照，改完先比对再放回。发现错位、比例或高程偏差时，把位置、量值、原因和复测结果写进[偏差记录](docs/model-deviations/README.md)。Agent 可读取[单楼建模 Skill](.agents/skills/wushan-site-edit/SKILL.md)。
 
