@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Zhuyuan's south range. Local +Y is the courtyard, +Z starts at lobby FFL.
+"""Zhuyuan's south range. Local +Y faces Poyang Road, +Z starts at lobby FFL.
 OSM provides the range, not its internal divisions. See evidence.md for scope."""
 from math import cos, sin, pi, tau, atan2, hypot
 from pathlib import Path
@@ -7,8 +7,19 @@ import random
 import json
 
 ANCHOR = (-212.79840347, -276.46221857)
-ANGLE = -.005195
-FLOOR = 1.355
+ANGLE = pi - .005195
+PAD_Z = 6.546529576857204  # facade78/fit.json, OSM 986109451
+FLOOR = 2.684
+# South entrance. Keep the two granite flights at full scale and shorten
+# the forecourt so that the bottom tread clears the road and its kerb.
+TREAD = .32
+RISE = .138
+STAIR_HEAD = 11.975
+LANDING = STAIR_HEAD + 8*TREAD
+LOWER_FLIGHT = LANDING + 1.4
+STAIR_FOOT = LOWER_FLIGHT + 9*TREAD
+VERGE_Y = 20.8
+DOOR_WIDTH = 4.5
 LEVEL = 3.17
 HEIGHT = LEVEL*4
 WALL = '#A34436'
@@ -173,16 +184,16 @@ def slats(g,key,x,w,z):
 def rooms(g, side):
     """Recessed openings with deep terracotta brise-soleil, split screens and rails."""
     b=g.b
-    key = '东翼' if side>0 else '西翼'
+    key = '东翼' if side<0 else '西翼'
     rng = random.Random(2686+side)
     start, span, bays = 5.27, 36.76, 10
     step = span/bays
     mid = side*(start+span/2)
     end = side*(start+span)
-    b(key+' · 石勒脚',mid,-.31,-1.205,span,12.32,2.41,'#655955')
+    b(key+' · 石勒脚',mid,-.31,-1.86,span,12.32,3.72,'#655955')
     # Carry the outboard fins down to the apron. The wing base stops at
     # y=5.85, whereas the outside edge of the ribs is at y=6.482.
-    b(key+' · 窗前石裙',mid-side*.08,6.19,-1.221,span+.16,.897,2.384,'#68584E')
+    b(key+' · 窗前石裙',mid-side*.08,6.19,-1.871,span+.16,.897,3.684,'#68584E')
     tile=(span+.16)/47
     for i in range(47):
         u=side*(start-.16+(i+.5)*tile)
@@ -251,7 +262,7 @@ def rooms(g, side):
         b(key+' · 背墙层间带',mid,-6.503,z+.062,span+.011,.046,.076,EDGE)
     for j in (1,4,7):
         x=side*(start+step*(j+.03))
-        g.pole(key+' · 落水管',x,-6.601,-1.43,HEIGHT+.25,.061,'#A28071')
+        g.pole(key+' · 落水管',x,-6.601,-3.55,HEIGHT+.25,.061,'#A28071')
         for k in range(8):
             g.pole(key+' · 管箍',x,-6.601,k*1.57+.726,k*1.57+.761,.077,'#615951')
     b(key+' · 上檐带',mid,6.097,HEIGHT+.326,span+.147,.83,.955,WALL)
@@ -292,7 +303,7 @@ def sign(g):
 def lobby(g):
     b=g.b
     # 10.54 × 10.55 m, close to the recorded 111.24 m². A roofed canopy is extra.
-    b('大堂 · 地台',0,.710,-1.161,10.54,10.55,2.268,'#87766A')
+    b('大堂 · 地台',0,.710,-1.871,10.54,10.55,3.688,'#87766A')
     b('大堂 · 石地',0,.704,-.014,10.526,10.539,.028,'#AF9374')
     # Fine stone inlay beyond the carpet; dark meander with one pale ceramic stem.
     for side in (-1,1):
@@ -322,23 +333,23 @@ def lobby(g):
         for y,length in [(-3.208,2.33),(2.8,6.34)]:
             b('大堂 · 侧墙',s*5.188,y,2.106,.141,length,4.252,TRIM)
         b('大堂 · 过梁',s*5.184,-1.208,3.259,.146,1.704,1.992,TRIM)
-        b('大堂 · 石材门套',s*3.892,5.884,2.091,2.66,.383,4.202,TERRAZZO)
+        b('大堂 · 石材门套',s*4.142,5.884,2.091,2.16,.383,4.202,TERRAZZO)
         for z in (.59,1.187,1.784,2.381,2.978,3.575):
-            b('大堂 · 石材横缝',s*3.893,6.077,z,2.642,.006,.009,'#967F6F')
-        b('大堂 · 侧玻固定扇',s*2.19,5.942,1.687,.746,.021,3.374,'#82A5A6')
-        b('大堂 · 安全腰线',s*2.19,5.959,1.013,.73,.008,.063,'#208975')
-        b('大堂 · 浅石门梃',s*1.702,5.959,1.174,.218,.318,2.348,'#E1D8CB')
-        b('大堂 · 推拉玻璃',s*1.412,5.847,1.127,1.641,.018,2.25,'#8FAAA7')
-        b('大堂 · 门扇竖边',s*.592,5.846,1.126,.024,.036,2.252,STAINLESS)
-        b('大堂 · 防撞条',s*1.405,5.865,1.012,1.631,.008,.066,'#288670')
-        b('大堂 · 门扇下边',s*1.413,5.845,.048,1.665,.032,.068,STAINLESS)
-        b('大堂 · 门扇导轨',s*.842,5.873,.009,1.683,.021,.015,'#9F988F')
-    b('大堂 · 石材横楣',0,5.961,2.432,3.618,.316,.197,'#E1D8CB')
+            b('大堂 · 石材横缝',s*4.143,6.077,z,2.142,.006,.009,'#967F6F')
+        b('大堂 · 侧玻固定扇',s*2.65,5.942,1.267,.792,.021,2.534,'#82A5A6')
+        b('大堂 · 安全腰线',s*2.65,5.959,1.013,.775,.008,.063,'#208975')
+        b('大堂 · 浅石门梃',s*(DOOR_WIDTH/2-.109),5.959,1.174,.218,.318,2.348,'#E1D8CB')
+        b('大堂 · 推拉玻璃',s*1.927,5.757,1.166,2.062,.018,2.322,'#8FAAA7')
+        b('大堂 · 门扇竖边',s*.896,5.756,1.166,.024,.036,2.326,STAINLESS)
+        b('大堂 · 防撞条',s*1.927,5.775,1.012,2.04,.008,.066,'#288670')
+        b('大堂 · 门扇下边',s*1.927,5.755,.048,2.08,.032,.068,STAINLESS)
+        b('大堂 · 门扇导轨',s*1.017,5.783,.009,2.032,.021,.015,'#9F988F')
+    b('大堂 · 石材横楣',0,5.961,2.432,DOOR_WIDTH,.316,.197,'#E1D8CB')
     b('大堂 · 门感应器',0,6.129,2.487,.14,.049,.051,DARK)
     for j in range(-2,3):
-        b('大堂 · 高侧玻璃',j*1.021,5.922,3.388,1.012,.023,1.698,'#789698')
+        b('大堂 · 高侧玻璃',j*1.22,5.922,3.388,1.211,.023,1.698,'#789698')
         if j!=2:
-            b('大堂 · 玻璃细缝',(j+.5)*1.021,5.918,3.388,.011,.021,1.699,STAINLESS)
+            b('大堂 · 玻璃细缝',(j+.5)*1.22,5.918,3.388,.011,.021,1.699,STAINLESS)
     # The lobby, information counter and first side passages can be inspected from within.
     b('大堂 · 接待台',0,-2.223,.509,7.668,.767,1.007,'#3D2822')
     b('大堂 · 前台石面',0,-2.222,1.046,7.819,.841,.081,TERRAZZO)
@@ -414,48 +425,68 @@ def canopy(g):
     lettering(g)
 
 
+def canopy_joints(g):
+    """Seat the actual six glass bays. Keep the two outside half-widths equal."""
+    for j in range(-3,4):
+        x=1.755*j
+        edge=(1 if j>0 else -1) if abs(j)==3 else 0
+        g.b('雨棚 · 玻璃承垫',x-.0305*edge,8.625,5.01975,
+            .05 if edge else .08,5.212,.0055,'#272623')
+        # The outer sheets terminate on the last beam. There is no glass beyond it.
+        g.b('雨棚 · 边缝硅酮',x+.0005*edge,8.625,5.0355,
+            .010 if edge else .011,5.212,.026,'#596164')
+        for dx in (-.04,.04):
+            for dz in (-.10,.10):
+                z=4.894+dz
+                g.tube('雨棚 · 不锈钢垫圈',(x+dx,11.4695,z),(x+dx,11.471,z),.010,'#92989C',12)
+                g.tube('雨棚 · 不锈钢螺钉',(x+dx,11.471,z),(x+dx,11.4745,z),.0055,'#C6C9CD',6)
+        if j<3:
+            centre=x+.8775
+            g.b('雨棚 · 前缘封胶',centre,11.233,5.037,1.742,.004,.027,'#596164')
+            g.b('雨棚 · 铝梁滴水条',centre,11.2365,5.03275,1.744,.003,.0315,'#A2A7AC')
+
+
 def stairs(g):
     b=g.b
-    rise=.138
-    # Two separate runs, a landing with sloping granite cheeks, no stretched riser.
-    b('前场 · 台基',0,10.816,-1.22,10.236,9.678,2.328,'#655E57')
-    b('前场 · 石板灰缝',0,10.809,-.054,10.221,9.675,.042,'#8A817B')
+    # Six metres from the lobby threshold to the first step.
+    b('前场 · 台基',0,8.975,-1.882,10.236,6.,3.652,'#655E57')
+    b('前场 · 石板灰缝',0,8.975,-.054,10.221,6.,.042,'#8A817B')
     for i in range(12):
-        for j in range(12):
-            b('前场 · 铺地石',(i-5.5)*.852,5.975+(j+.5)*.806,-.021,.847,.801,.041,('#CBC2B9','#C3BAAE','#C7BCAF')[(i*j+2*j+i)%3])
+        for j in range(8):
+            b('前场 · 铺地石',(i-5.5)*.852,5.975+(j+.5)*.75,-.021,.847,.745,.041,('#CBC2B9','#C3BAAE','#C7BCAF')[(i*j+2*j+i)%3])
     for s in (-1,1):
         b('前场 · 侧廊路面',s*18.31,7.866,-.12,26.38,2.489,.207,'#A39B8D')
-        b('前场 · 侧廊挡土',s*18.31,7.856,-1.61,26.354,2.458,2.79,'#8A7A6E')
+        b('前场 · 侧廊挡土',s*18.31,7.856,-2.01,26.354,2.458,3.81,'#8A7A6E')
         b('前场 · 平缘石',s*18.31,9.131,-.073,26.377,.157,.202,FLINT)
     b('前场 · 短毯',0,6.731,.0044,3.742,1.231,.011,'#76281F')
-    for idx,(first,n,y) in enumerate([(0,8,15.65),(8,9,20.13)]):
+    for first,n,y in [(0,8,STAIR_HEAD),(8,9,LOWER_FLIGHT)]:
         for j in range(n):
             k=first+j+1
-            z=-k*rise
-            a=y+j*.36
-            b('上下两跑 · 踏步',0,a+.18,(z-3.452)/2,6.923,.36,z+3.452,'#7D7773')
+            z=-k*RISE
+            a=y+j*TREAD
+            b('上下两跑 · 踏步',0,a+TREAD/2,(z-3.652)/2,6.923,TREAD,z+3.652,'#7D7773')
             # Visibly staggered joints on the rising edge as well as on the treads.
             # The bearing concrete below remains independent from the thin stone finish.
             marks=[-3.461]+[u+(k%2)*.484 for u in (-2.625,-1.606,-.637,.393,1.524,2.539)]+[3.461]
             for j0,(lo,hi) in enumerate(zip(marks,marks[1:])):
                 center=(hi+lo)*.5
                 shade=('#9A9894','#A39F99','#999491','#A2A098')[(k*5+j0*7)%4]
-                b('上下两跑 · 石踏面',center,a+.193,z+.021,hi-lo-.0045,.372,.043,shade)
-                for v in (.319,.338):
+                b('上下两跑 · 石踏面',center,a+TREAD/2+.007,z+.021,hi-lo-.0045,TREAD+.01,.043,shade)
+                for v in (TREAD-.041,TREAD-.022):
                     b('上下两跑 · 防滑槽',center,a+v,z+.04235,hi-lo-.011,.006,.0016,'#756F6D')
             seams=[-3.46]+[r*.848+(.436 if k%2==1 else -.179) for r in range(-3,4)]+[3.46]
             for r,(lo,hi) in enumerate(zip(seams,seams[1:])):
-                b('上下两跑 · 立石板',(hi+lo)*.5,a+.363,z-.047,hi-lo-.004,.014,.096,
+                b('上下两跑 · 立石板',(hi+lo)*.5,a+TREAD+.003,z-.047,hi-lo-.004,.014,.096,
                   ('#938B83','#938E87','#8D8985')[(r+k)%3])
-                b('上下两跑 · 立缝压边',(hi+lo)*.5,a+.369,z-.005,hi-lo-.006,.008,.004,'#77716A')
+                b('上下两跑 · 立缝压边',(hi+lo)*.5,a+TREAD+.009,z-.005,hi-lo-.006,.008,.004,'#77716A')
     for i in range(6):
         for j in (0,1):
-            b('上下两跑 · 歇台面层',(i-2.5)*1.153,18.933+j*.794,-1.0624,1.147,.787,.0032,
+            b('上下两跑 · 歇台面层',(i-2.5)*1.153,LANDING+.359+j*.691,-8*RISE+.0416,1.147,.685,.0032,
               ('#A4A09A','#A19C98','#A4A09D')[(i*2+j)%3])
     for s in (-1,1):
         x=s*3.824
-        ys=[14.862,15.65,18.53,20.13,23.37,23.751]
-        zs=[.448,.448,.448-8*rise,.448-8*rise,.448-17*rise,.448-17*rise]
+        ys=[STAIR_HEAD-.57,STAIR_HEAD,LANDING,LOWER_FLIGHT,STAIR_FOOT,STAIR_FOOT+.381]
+        zs=[.448,.448,.448-8*RISE,.448-8*RISE,.448-17*RISE,.448-17*RISE]
         g.ridge('两段扶墙 · 斜墙身',x,.751,ys,zs,-3.921,'#877F79')
         for i in range(len(ys)-1):
             p,q=ys[i:i+2]
@@ -467,28 +498,37 @@ def stairs(g):
                 a=(x,p+(q-p)*lo+.002,z0+(z1-z0)*lo+.054)
                 c=(x,p+(q-p)*hi-.002,z0+(z1-z0)*hi+.054)
                 g.beam('两段扶墙 · 灰石压顶',a,c,.807,.117,'#AAA5A2')
-        b('前场 · 落地挡墙',s*7.761,23.406,-2.856,7.128,.357,1.827,'#655952')
-        b('前场 · 落地墙压顶',s*7.759,23.433,-1.901,7.142,.434,.085,'#897E72')
-    z=-8*rise
-    b('上下两跑 · 歇脚平台',0,19.33,(z-3.671)/2,6.92,1.6,z+3.671,'#817F7A')
-    b('上下两跑 · 平台压石',0,19.331,z+.02,6.92,1.593,.041,'#A39E9B')
-    g.ridge('前场 · 道路衔接',0,8.523,[23.36,23.779,26.,29.,32.],[-2.304,-2.331,-2.626,-2.976,-3.395],-4.63,'#827B71')
-    # Low lawn shoulders taper into the existing two-metre survey grid.
+        b('前场 · 落地挡墙',s*7.761,STAIR_FOOT+.036,-2.956,7.128,.357,2.027,'#655952')
+        b('前场 · 落地墙压顶',s*7.759,STAIR_FOOT+.063,-1.901,7.142,.434,.085,'#897E72')
+    z=-8*RISE
+    b('上下两跑 · 歇脚平台',0,LANDING+.7,(z-3.671)/2,6.92,1.4,z+3.671,'#817F7A')
+    b('上下两跑 · 平台压石',0,LANDING+.701,z+.02,6.92,1.393,.041,'#A39E9B')
+    street_apron(g)
+    # R74.4 terrain drops toward the west end of Poyang Road. Embed
+    # the lawn's free edges below the bed, retaining the centre by the steps.
     for s in (-1,1):
         xsections=(4.18,5.129,6.62,9.22,11.5,15.77,22,29.4,32.8)
-        ys=(6.68,9.04,12,15.65,18.7,20.1,23.24,24.5,30.)
-        earth=[[-1.47,-1.65,-1.97,-2.37,-2.78,-3.01,-3.41,-3.67,-4.15],
-               [-1.46,-1.5,-1.72,-1.9,-2.13,-2.24,-2.74,-3.,-3.71]][s<0]
+        ys=(6.59,9.04,10.5,STAIR_HEAD,LANDING,LOWER_FLIGHT,STAIR_FOOT-.125,19.5,20.55)
+        # Bed samples at x=4.18, 15.77, 32.8, in world metres.
+        earth=([(6.49,6.49,6.49),(6.62,6.63,6.61),(6.69,6.72,6.68),
+                (6.76,6.81,6.77),(6.85,6.95,6.93),(6.86,7.01,7.02),
+                (6.85,7.10,7.20),(6.84,7.13,7.25),(6.83,7.16,7.30)] if s<0 else
+               [(6.49,6.48,6.48),(6.58,6.48,6.24),(6.63,6.48,6.07),
+                (6.67,6.45,5.87),(6.68,6.33,5.45),(6.64,6.20,5.19),
+                (6.51,5.91,4.65),(6.47,5.81,4.61),(6.42,5.70,4.57)])
         vs=[];fs=[]
-        for j,(y,base) in enumerate(zip(ys,earth)):
-            h=(-.135,-.079,-.094,-.15,-.896,-1.021,-2.046,-2.677,-3.274)[j]
+        for j,(y,(inner,mid,outer)) in enumerate(zip(ys,earth)):
+            h=(-.135,-.079,-.094,-.15,-.896,-1.021,-2.046,-2.8,-3.3)[j]
             for i,x in enumerate(xsections):
                 # Keep bearing faces embedded in the adjacent granite, under surface.
-                fall=min(1,max(0,(x-5.40)/(13.1 if y<19 else 7.0)))
-                if y<9.1:fall=max(fall-.6,0.)
-                if x>29:fall=1
+                bed=(inner+(mid-inner)*(x-4.18)/11.59 if x<=15.77 else
+                     mid+(outer-mid)*(x-15.77)/17.03)
+                base=bed-PAD_Z-FLOOR-.16
+                fall=min(1,max(0,(x-5.40)/(22 if j<4 else 10)))
+                if y<9.1:fall=max(fall-.75,0.)
+                if x>32 or j>6:fall=1
                 z=h+(base-h)*fall
-                if x>11.5 and j>5:z-=.46
+                if j==6 and x<11.5:z=h
                 if i==0 and j<4:z-=.04
                 vs.append((x*s,y,z))
                 if i and j:
@@ -497,7 +537,33 @@ def stairs(g):
                         fs.append(face if s==1 else tuple(reversed(face)))
         g.surface('院前 · 起坡草地',vs,fs,'#627240')
         # A retaining return closes the narrow gap beside the stone terrace.
-        b('前场 · 侧挡缘',s*5.036,12.4,-.84,.131,6.528,1.626,'#807667')
+        b('前场 · 侧挡缘',s*5.036,10.56,-.84,.131,2.831,1.626,'#807667')
+
+
+def street_apron(g):
+    # Sampled on R74.4 verge.npz at local Y=20.80. A level first
+    # section beneath the last tread twists onto the crossfall of the walk.
+    xs=(-4.2,-2.1,0.,2.1,4.2)
+    lip=(6.960,6.870,6.770,6.661,6.544)
+    top=-17*RISE+.042
+    pts=[]; faces=[]
+    for j,(y,t) in enumerate(((STAIR_FOOT-.02,0.),(STAIR_FOOT+.20,0.),
+                              (19.9,.5),(VERGE_Y,1.))):
+        for i,(x,z) in enumerate(zip(xs,lip)):
+            pts.append((x,y,top+(z+.005-PAD_Z-FLOOR-top)*t))
+            if i and j:
+                k=len(pts)-1
+                faces.extend(((k-6,k-5,k),(k-6,k,k-1)))
+    # Closed sides below the verge, split at the same grades as the top.
+    ring=[0,1,2,3,4,9,14,19,18,17,16,15,10,5]
+    base=len(pts)
+    pts.extend((pts[i][0],pts[i][1],-3.7) for i in ring)
+    centre=len(pts)
+    pts.append((0.,19.8,-3.7))
+    for i,k in enumerate(ring):
+        j=(i+1)%len(ring)
+        faces.extend(((k,base+i,base+j,ring[j]),(centre,base+j,base+i)))
+    g.surface('前场 · 道路衔接',pts,faces,'#827B71')
 
 
 def frond(g, origin, direction, scale, rng):
@@ -766,10 +832,10 @@ def reception(g):
             for z in (.61,1.207,1.804):
                 b('大堂 · 挂石分缝',s*5.112,y,z,.009,1.129,.005,'#AD9481')
         # Two steel stanchions and anti-slip mat stop short of the door track.
-        b('大堂 · 侧幕墙收口',s*2.548,5.941,2.123,.029,.048,4.229,STAINLESS)
-        b('大堂 · 自动门胶条',s*.604,5.825,1.173,.013,.009,2.203,'#231F1D')
+        b('大堂 · 侧幕墙收口',s*3.048,5.941,2.123,.029,.048,4.229,STAINLESS)
+        b('大堂 · 自动门胶条',s*.908,5.735,1.173,.013,.009,2.203,'#231F1D')
         for k in range(3):
-            b('大堂 · 红外光栅',s*1.571,5.896,.249+.35*k,.017,.044,.039,DARK)
+            b('大堂 · 红外光栅',s*2.026,5.896,.249+.35*k,.017,.044,.039,DARK)
         b('大堂 · 钢包柱',s*3.924,-4.059,2.003,.455,.576,4.003,ebony)
         b('大堂 · 柜台边墩',s*3.739,-2.22,.55,.427,.871,1.093,'#CDAF8E')
         b('大堂 · 柜脚铜线',s*3.733,-1.787,.086,.445,.019,.044,gold)
@@ -807,6 +873,20 @@ def reception(g):
         b('接待 · 台面细金线',x,-1.796,.953,.917,.011,.017,gold)
 
 
+def lock_details(g,x,y,n):
+    """The same escutcheon projects towards the aisle from both door faces."""
+    def sleeve(name,dx,z,a,b,radius,colour):
+        g.tube('内廊 · '+name,(x+dx,y+n*a,z),(x+dx,y+n*b,z),radius,colour,12)
+    for part,a,b,r,c in [('金属压圈',.0265,.0345,.0225,'#7D858A'),
+                         ('金属颈座',.0345,.046,.0155,'#B9BEC2'),
+                         ('金属轴套',.046,.052,.0185,'#A7ADB1')]:
+        sleeve(part,-.347,1.01,a,b,r,c)
+    g.b('内廊 · 读卡片',x-.347,y+n*.0278,1.125,.052,.0026,.038,'#101820')
+    sleeve('门镜金属压环',0,1.53,0,.0035,.016,'#7B8286')
+    sleeve('门镜金属短筒',0,1.53,.0035,.0075,.013,'#AFB5B9')
+    sleeve('门镜暗色镜片',0,1.53,.0075,.008,.009,'#07111A')
+
+
 def joinery(g,side,key,start,span,bays):
     """Cross section through the two real door openings in the entrance photographs.
     Corridor width, returns and room doors beyond the threshold remain estimates."""
@@ -837,6 +917,7 @@ def joinery(g,side,key,start,span,bays):
             b(key+' · 木门上框',threshold,y-sign*.101,2.186,1.058,.089,.089,'#492F24')
             b(key+' · 门锁面板',threshold-.347,y-sign*.102,1.024,.076,.047,.271,STAINLESS)
             b(key+' · 门锁执手',threshold-.297,y-sign*.167,1.01,.159,.032,.033,STAINLESS)
+            lock_details(g,threshold,y-sign*.099,-sign)
             b(key+' · 内廊石线',x+.91,y-sign*.058,1.336,.024,.009,2.41,'#AC9D8B')
         g.pole(key+' · 通廊筒灯',x,-1.208,2.505,2.551,.087,'#FFE2AB')
     for i in range(46):
@@ -906,6 +987,30 @@ def desk_art(g):
     g.b('候客 · 落款朱印',-5.033,2.09,2.222,.004,.082,.096,'#963D2A')
 
 
+def tea_joinery(g):
+    """East waiting nook. Use the actual leg centres, offset from the top."""
+    def wood(name,x,y,z,w,d,h,col='#66351F'):
+        g.b('候客 · 木茶几'+name,-3.598+x,2.866+y,z,w,d,h,col)
+    xs,ys=(-.246,.248),(-.571,.559)
+    # The feet rest on the bare stone at z=0, outside the carpet and inlay.
+    for x in xs:
+        for y in ys:
+            wood('脚垫',x,y,.00425,.073,.083,.0085,'#3A1F12')
+    x0,x1=xs[0]+.0345,xs[1]-.0345
+    y0,y1=ys[0]+.0395,ys[1]-.0395
+    for i,x in zip((-1,1),xs):
+        wood('低枨',x,-.006,.072,.030,y1-y0,.034,'#5A2F1B')
+        wood('牙板',x+i*.0255,-.006,.2995,.018,y1-y0,.038)
+        for j,y in ((1,y0),(-1,y1)):
+            wood('角牙',x+i*.0255,y+j*.0225,.2655,.014,.045,.030,'#5A2F1B')
+    for j,y in zip((-1,1),ys):
+        wood('低枨',.001,y,.072,x1-x0,.034,.034,'#5A2F1B')
+        wood('牙板',.001,y+j*.0305,.2995,x1-x0,.018,.038)
+    for i in (-1,1):
+        wood('收边',i*.317,0,.4445,.006,1.327,.020,'#7A4528')
+        wood('收边',0,i*.6605,.4445,.628,.006,.020,'#7A4528')
+
+
 def waiting(g):
     b=g.b
     timber='#66351F'
@@ -938,9 +1043,25 @@ def waiting(g):
     for i in (-1,1):
         for j in (-1,1):
             b('候客 · 茶桌腿',-3.597+i*.247,2.86+j*.565,.173,.069,.079,.329,timber)
-    b('候客 · 茶盘',-3.544,2.841,.47,.319,.451,.029,'#3E2419')
-    for i in range(3):
-        turned(g,'候客 · 青瓷杯',-3.56,2.72+i*.107,[(.485,.026),(.516,.031),(.539,.038),(.539,.033),(.516,.025)],'#BBCDC0',10)
+    tea_joinery(g)
+    b('候客 · 木茶盘',-3.544,2.841,.468,.319,.451,.025,'#392015')
+    for x in (-.152,.152):
+        b('候客 · 木盘围边',-3.544+x,2.841,.487,.015,.451,.013,'#53291A')
+    for y in (-.218,.218):
+        b('候客 · 木盘围边',-3.544,2.841+y,.487,.289,.015,.013,'#53291A')
+    for i in range(15):
+        b('候客 · 木盘沥条',-3.544,2.841+(i-7)*.026,.483,.279,.022,.005,'#61351E')
+    # The foot ring bridges two adjacent tea tray slats. The mouth rolls
+    # back into the interior instead of capping the cup at the brim.
+    for i,(dx,dy) in enumerate(((.004,-.121),(-.036,-.007),(.011,.108))):
+        turned(g,'候客 · 青瓷杯',-3.544+dx,2.841+dy,
+               [(.4855,.017),(.486,.018),(.4895,.018),(.4905,.017),
+                (.4925,.019),(.495,.022),(.500,.026),(.507,.0295),
+                (.516,.032),(.526,.033),(.533,.034),(.536,.0355),
+                (.537,.0353),(.5375,.0345),(.537,.0333),(.533,.0318),
+                (.526,.0306),(.516,.0295),(.507,.0265),(.502,.0235),
+                (.499,.020),(.497,.015),(.496,.011)],
+               ('#ABC2B5','#B8C9BD','#B2C5B9')[i],48)
 
 
 def orchid(g,x,y,seed):
@@ -1000,5 +1121,6 @@ def build(m):
         rooms(g,side)
     lobby(g)
     canopy(g)
+    canopy_joints(g)
     stairs(g)
     garden(g)

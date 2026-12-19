@@ -79,8 +79,10 @@ def install(group,site,record,hook,full):
         south_courtyard(pack,root,site,module(SRC/'qilin_south/model.py'),full)
     if sid in ('center-zhuyuan','south-xiangyuan','south-sixth'):
         from planting import landscape
-        landscape(pack,root,site,module(SRC/site['zone']/'model.py'))
+        model=module(SRC/site['zone']/'model.py')
+        landscape(pack,root,site,model)
     if sid=='center-zhuyuan':
+        frame=model.Local(None)
         for i,(y,energy,size) in enumerate([(1.65,267.,1.882),(4.89,96.,2.065),(-1.47,142.,2.1)]):
             data=D.lights.new('接待厅 · 顶部暖光 '+str(i),'AREA')
             data.color=(1.,.758,.548)
@@ -91,7 +93,23 @@ def install(group,site,record,hook,full):
             l.visible_glossy=False
             l.visible_transmission=False
             l.parent=root
-            l.location=(0,y,5.317)
+            px,py,pz=frame.point(0,y,3.962)
+            l.location=(px-site['xy'][0],py-site['xy'][1],pz)
+        # Actual downlight apertures in both corridors, not a camera fill.
+        spots=[part for part in site['parts'] if part['name'].endswith(' · 通廊筒灯')]
+        for part in spots:
+            for j in range(0,len(part['verts']),32):
+                points=part['verts'][j:j+32]
+                px,py,pz=sum((Vector(p) for p in points),Vector())/len(points)
+                data=D.lights.new('竹园 · 内廊筒灯','AREA')
+                data.shape='DISK'
+                data.size=.155
+                data.color=(1.,.799,.612)
+                data.energy=9.
+                light=D.objects.new(data.name,data)
+                pack.objects.link(light)
+                light.parent=root
+                light.location=(px-x,py-y,pz-.028)
     print('Built',sid,site['z'],len(site['parts']),flush=True)
     return pack
 
