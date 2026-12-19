@@ -8,11 +8,11 @@ from itertools import pairwise
 
 from runtime import Release, ROOT
 from road_preview import _read, install, read_navigation
-import huashan_dorms, huashan_sport, huashan_north, huashan_south
+import huashan_dorms, huashan_sport, huashan_north, huashan_south, huashan_colleges
 
 BRIDGE = "613986242.0"
 ACTIVITY = "860508656.0"
-MODELS = (huashan_sport, huashan_dorms, huashan_north, huashan_south)
+MODELS = (huashan_sport, huashan_dorms, huashan_north, huashan_south, huashan_colleges)
 
 # Old stair walls left hard blocks across three mapped paths. Only reopen
 # their intersections with the road corridor, preserving all other flags.
@@ -275,12 +275,73 @@ def fit_sports(ground):
             del ground.fine[j]
 
 
+def _observatory_grade(ground):
+    """Ease the two-metre grid under the existing, cross-sloped first tread."""
+    from math import cos, radians, sin
+
+    angle = radians(5.5001)
+    c, s = cos(angle), sin(angle)
+    fine = []
+    for i in range(-1582, -1538):
+        for j in range(-618, -589):
+            x, z = i/2, j/2
+            u = c*(x+780.9024)-s*(z+313.1)
+            v = s*(x+780.9024)+c*(z+313.1)
+            weight = min(1., (8.2-abs(u))/1.4, (v-5.7)/1.65, (14.9-v)/5.2)
+            if weight <= 0:
+                continue
+            # The old nosing ends at 10.028 m and 10.524 m, 11.84 m apart.
+            # Leave 5.5 cm for the paving and about 10 cm below that lip.
+            target = 10.12+.0419*u
+            value = round(100*(ground.height(x,z)*(1-weight)+target*weight))
+            if i%4 or j%4:
+                fine.append((x,z,value))
+            else:
+                k = (i+3200)//4+1601*((2304+j)//4)
+                old = ground.bed.get(k,[k,ground.grid[k]])[1]
+                ground.grid[k] = value
+                if old == value:
+                    ground.bed.pop(k,None)
+                else:
+                    ground.bed[k] = [k,old,value]
+    for x,z,value in fine:
+        k = int(2*x+3200)+6401*int(2*z+2304)
+        delta = ground.fine.get(k,0)+value-round(100*ground.height(x,z))
+        if delta:
+            ground.fine[k] = delta
+        else:
+            ground.fine.pop(k,None)
+
+
 def grade_paths(ground, rows):
     """Ease the banks between dorms. Interpolate surveyed end elevations along
     each segment, tapering into the cross street and the slopes on both sides."""
     from collections import defaultdict
+    _observatory_grade(ground)
     samples = defaultdict(list)
     for key, _, width, _, line in rows:
+        if key == "hs.path.quadrangle":
+            # Retire the terrain spikes under both legacy porticos. Their
+            # original floor heights leaked through the adjoining path. The
+            # new plinths are solid with separate supports on top.
+            for cx,cz,w,d in ((-1184.286,-53.326,18.2,9.25),(-1113.754,-59.706,16.6,8.9)):
+                for x in range(-1198,-1099,2):
+                    for z in range(-82,-30,2):
+                        u = .0744*(x-cx)+.99723*(z-cz)
+                        v = .99723*(x-cx)-.0744*(z-cz)
+                        if abs(u)<w+2.5 and abs(v)<d+2.5:
+                            idx = ((z+1152)//2)*1601+(x+1600)//2
+                            samples[idx].append(-74-ground.grid[idx])
+            # The former circular hardstand and pool raised the contact
+            # grid by up to 56 cm. Continue the existing courtyard grade
+            # through the lawn and beneath both rebuilt stair approaches.
+            for x in range(-1174, -1123, 2):
+                for z in range(-70, -31, 2):
+                    if (hypot(x+1148.77,z+50.11) <= 19.2 or
+                            -1174 <= x <= -1166 and -58 <= z <= -50 or
+                            -1132 <= x <= -1124 and -64 <= z <= -54):
+                        idx = ((z+1152)//2)*1601 + (x+1600)//2
+                        samples[idx].append(-74-ground.grid[idx])
         if not key.startswith("hs.path.d"):
             continue
         for a, b in pairwise(line):
@@ -383,6 +444,7 @@ def apply(staged, plan):
     path = install(staged, roads, cost, glb, triangles, refine=sorted(ground.fine.items()),
                    grid=sorted(ground.bed.values()), buildings=replaced,
                    obstacles=huashan_sport.obstacles(), poles=poles, road_cover=cover,
-                   trees=tree_moves(), steps=scene.steps, walls=scene.barriers)
+                   trees=tree_moves(), steps=scene.steps, walls=scene.barriers,
+                   colleges=scene.colleges)
     print(f"华山 · {len(ways)} 条原道路 · {len(plan['pathsEN'])} 条新路 · {len(replaced)} 处换楼 · {triangles} 个三角面")
     return path

@@ -67,6 +67,54 @@ def _fragments(directory, pages, selected, expected):
     return out
 
 
+_CHEM = "campus.plot.614119153"
+_AGRO = "campus.plot.614119152"
+
+
+def _chem_shell(atlas, out):
+    # Unlike No.3, the historic No.2 landmark only registers its roof in
+    # architecture. These complete runs in the original built/fine pages
+    # cover the rotated shell, stair and glazed trim, excluding grass and
+    # the path. Check page hashes before using any absolute face numbers.
+    ranges = {
+        81: ("b7ee4a7a8d1382cf", [(8082,47), (8289,1187), (10057,844)]),
+        712: ("9734f9dc84a451b3", [(126,1174), (1522,867)]),
+        713: ("bfc9dcf6823adf91", [(899,2510), (3457,3455)]),
+        2066: ("5066f238f3fd7478", [(40,27), (88,8)]),
+        2067: ("3e3f482a89a76b26", [(695,89)]),
+        2089: ("f4f71af5cc872046", [(0,17)]),
+        2090: ("412efa92e73f8d78", [(0,86)]),
+    }
+    for page, (digest, runs) in ranges.items():
+        if atlas["pages"][page][11] != digest:
+            raise ValueError("二号楼旧模型分片已变")
+        for start, length in runs:
+            out[page].update(range(start, start+length))
+
+
+def _college_contacts(site, atlas, header, targets):
+    # These wall fragments are in the immutable surface archive. Page
+    # 2955 also contains the neighbouring block: keep the last 174 faces.
+    if not targets.intersection({_CHEM, _AGRO}):
+        return []
+    if atlas["contact"]["sha256"] != "ace3d87bafe448da4038c346078cdb255c5dc60791b66d6b9aea1290c7592236":
+        raise ValueError("二、三号楼碰撞底图已变")
+    contact, _ = _read(site, atlas["contact"])
+    drops = []
+    for owner, start, lengths in (
+            (_CHEM, 2954, [48,76,65,280]), (_CHEM, 3043, [280,340,182,582]),
+            (_AGRO, 2958, [127,379,176,284]), (_AGRO, 3047, [272,284,502,518])):
+        if owner in targets:
+            for i, length in enumerate(lengths):
+                tx,tz,name,n = contact["pages"][start+i][:4]
+                drops.append(dict(id=f"surface.{name}.{tx}.{tz}", faces=n, drop=[[0,length]]))
+    for tx,tz,name,n,*_ in header["pages"]:
+        if name.startswith(("architecture-roof-", "architecture-edge-")) and (
+                "campus.plot."+name.split("-")[-1] in targets.intersection({_CHEM, _AGRO})):
+            drops.append(dict(id=f"surface.{name}.{tx}.{tz}", faces=n, drop=[[0,n]]))
+    return drops
+
+
 def _building_faces(atlas, header, body, targets, removed=()):
     import huashan_dorms
     dorms = {f"campus.plot.{key}" for key in (*huashan_dorms.IDS, huashan_dorms.ANNEX_ID)}
@@ -75,7 +123,7 @@ def _building_faces(atlas, header, body, targets, removed=()):
     elevation = header["elevation"]
     parts = elevation["parts"]
     shells = {host for host, role, *_ in parts if role == "shell"}
-    if targets - shells:
+    if targets - shells - {_CHEM}:
         raise ValueError(f"缺少原楼体构件 {sorted(targets-shells)}")
     replace = set()
     for i, (host, role, *_) in enumerate(parts):
@@ -92,7 +140,10 @@ def _building_faces(atlas, header, body, targets, removed=()):
     offset = sum(row[3] for row in header["pages"])*18
     directory = body[offset:offset+elevation["mesh"][0]*8]
     expected = sum(parts[i][3] for i in replace)
-    return _fragments(directory, atlas["pages"], replace, expected)
+    out = _fragments(directory, atlas["pages"], replace, expected)
+    if _CHEM in targets:
+        _chem_shell(atlas, out)
+    return out
 
 
 def _removed_entries(targets):
@@ -345,7 +396,8 @@ def verges(scene, cover):
     from math import hypot
     seen = set()
     for row in scene.site.world["atlas"]["pages"]:
-        if row[0] or row[4]>-1150 or row[7]<-1510 or row[6]>20 or row[9]<-409:
+        observatory = row[4] <= -769 and row[7] >= -791 and row[6] <= -294 and row[9] >= -310
+        if row[0] or (row[4]>-1150 and not observatory) or row[7]<-1510 or row[6]>20 or row[9]<-409:
             continue
         chunks, data = _page(scene.site,row)
         offset = 0
@@ -357,6 +409,8 @@ def verges(scene, cover):
                         continue
                     xs = _axis(data,offset,n,i,x,step,0)
                     zs = _axis(data,offset,n,i,z,step,2)
+                    if observatory and (max(xs)<-791 or min(xs)>-769 or max(zs)<-310 or min(zs)>-294):
+                        continue
                     tri = tuple(zip(xs,zs))
                     near = min(cover.margin(u,v) for u,v in tri) < .35
                     centre = sum(xs)/3,sum(zs)/3
@@ -401,6 +455,7 @@ def _surfaces(row, chunks, data, road_cover, edits, boxes, roofs):
         return all(row[i+7] >= box[2*i] and row[i+4] <= box[2*i+1] for i in range(3))
 
     stairs = [box for box in boxes if overlaps(box)]
+    court = road_cover and overlaps((-1164,-1135,-2,2,-70,-42))
     fittings = [box for box in roofs if overlaps(box)]
     offset = fragment = 0
     for chunk, (n, x, y, z, step, texture) in enumerate(chunks):
@@ -413,6 +468,15 @@ def _surfaces(row, chunks, data, road_cover, edits, boxes, roofs):
             for k in range(4):
                 pigment[(k+1) % 4::4] = data[ink+k*n:ink+(k+1)*n]
             for i, (key,) in enumerate(struct.iter_unpack(">I", pigment)):
+                # The old circular pool, paving and kerb between Nos. 2 and 3.
+                # Keep identical materials elsewhere, even in the same tile.
+                if court and key in (0xaa947a, 0x03517f77, 0xd8ceba, 0x3f6d61):
+                    xs = _axis(data, offset, n, i, x, step, 0)
+                    zs = _axis(data, offset, n, i, z, step, 2)
+                    if (all((u+1149.52)**2+(v+56.23)**2 < 13.65**2 for u,v in zip(xs,zs))
+                            and max(_axis(data, offset, n, i, y, step, 1)) < 2):
+                        yield fragment+i
+                    continue
                 # The slanted metal racks would float beyond the new setbacks.
                 # Check both the old roof envelope and its two palette keys.
                 rack = fittings and key in (0x009fa9a7, 0x00aeb2b2)
@@ -542,6 +606,7 @@ def make_layer(site, building_ids, asset, digest, *, road_cover, roadbed, trees,
     selected = _building_faces(atlas, header, body, targets, removed)
     terrace = bool(steps) and ("campus.plot.865860587", "entry-4") in removed
     physical, boxes = _entry_cuts(site, atlas, header, body, removed, terrace)
+    physical.extend(_college_contacts(site, atlas, header, targets))
     if ("campus.plot.693341417", "entry-2") in removed:
         # Separate old curb returns protruding through the pool-side
         # stair cheeks. Match only the trim palette, leaving the lane alone.

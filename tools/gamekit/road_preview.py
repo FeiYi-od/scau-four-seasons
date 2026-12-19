@@ -75,7 +75,7 @@ def _add_model(world, glb, triangles):
 
 
 def install(staged: Path, roads, cost, glb, triangles, *, refine, grid, buildings, obstacles,
-            road_cover, poles, trees, steps=(), walls=()):
+            road_cover, poles, trees, steps=(), walls=(), colleges=()):
     """Update only a disposable build.py output. Return its new map path."""
     root = staged.resolve()
     if (staged.is_symlink() or (root / ".git").exists() or root.is_relative_to(ROOT / "game")
@@ -159,8 +159,17 @@ def install(staged: Path, roads, cost, glb, triangles, *, refine, grid, building
     layers.append(ref)
     names.append(_filename(ref))
     pending[_filename(ref)] = cut
+    # Retain the inventory name and ID. Let the game map find the same
+    # college by its filmed and current names as well as its historic name.
+    if 614119153 in buildings:
+        chemistry = next(e for e in world["entities"] if e["id"] == "campus.plot.614119153")
+        labels = chemistry["plot"].setdefault("aliases", [])
+        labels.extend(dict(name=name, kind="label", source="game/roads/huashan-colleges.md")
+                      for name in ("农林化学馆", "电子工程学院", "人工智能学院", "人工智能与低空技术学院")
+                      if not any(a["name"] == name for a in labels))
     objects = (("barrier", "华山运动区围界", "huashan_sport", obstacles),
-               ("wall", "华山宿舍挡墙", "huashan_dorms", walls),
+               ("wall", "华山挡墙与庭院边界", "huashan_dorms", walls),
+               ("college", "二、三号楼墙体和石栏", "huashan_colleges", colleges),
                ("lamp", "华山校道路灯", "road_mesh", poles))
     entries = ((f"hsreal.{kind}.{j}", label, source, item)
                for kind, label, source, items in objects for j, item in enumerate(items))

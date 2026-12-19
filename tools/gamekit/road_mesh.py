@@ -219,6 +219,17 @@ class Coverage:
         return d
 
     def level(self, x, z, *, grass=False):
+        if grass and -792 < x < -768 and -301 < z < -291:
+            # Feather the grass back into the downhill edge at HS-027.
+            # The generic deck treatment would reveal a high retaining wall.
+            return self.height(x,z)-.065 if self.margin(x,z)<1.8 else None
+        # The original rectangular aprons and the public model's circular
+        # paving extend under the new lawn. Keep the surrounding turf.
+        if (-1174 < x < -1124 and -72 < z < -29 and
+                (dist((x,z), (-1148.77,-50.11)) < 18.26 or
+                 -1174 < x < -1164 and -59 < z < -50 or
+                 -1133 < x < -1124 and -64 < z < -54)):
+            return self.height(x,z)-(.21 if grass else .26)
         if not grass and -1346 < x < -1324 and -212 < z < -204:
             # The original sidewalk skirt ran diagonally across the planted
             # slope under no. 4's former south-facing flight.
@@ -293,6 +304,145 @@ def _lake_court(mesh, cover):
                       start=i-.019,end=dist(a,b)-i-.019,lift=.095)
 
 
+def _observatory_apron(mesh, cover, scene):
+    """Only the paved forecourt in the school's HS-027 facade photograph.
+    https://scau.edu.cn/2025/0220/c18772a399733/page.htm
+    Stop before the trees. The route to 755197933.0 is not visible."""
+    angle = radians(5.5001)
+    def point(depth):
+        return -780.9024+depth*sin(angle), -313.1+depth*cos(angle)
+
+    # Match the existing plate in src/campus/landmarks/landmarks.py.
+    # Overlap the first nosing slightly without obscuring its front.
+    a,b = point(8.24),point(16.3)
+    cover.register(a,b,17.5,walk=True)
+    for j in range(10):
+        lo,hi = j*1.75-8.75,(j+1)*1.75-8.75
+        mesh.band(a,b,lo,hi,(100,91,77,255) if j%3 else (104,96,83,255),
+                  lift=.055, step=.27, skirt=(-1 if j == 0 else 1 if j == 9 else 0))
+    for i in range(1,5):
+        mesh.band(a,b,-8.75,8.75,(62,57,51,255),start=i*1.61-.012,
+                  end=dist(a,b)-i*1.61-.012,lift=.064)
+    # Close the outside cut and back the lowest tread with a stone face.
+    # The existing stair is a thin cap with a hollow underside.
+    def line(depth,w):
+        x,z = point(depth)
+        return [(x+u*cos(angle),z-u*sin(angle)) for u in (-w,w)]
+    mesh.band(*line(16.3,8.75),-.11,.015,(87,82,71,255),lift=.071,step=.23,skirt=1)
+    x,z = point(6.82)
+    scene.box((x,-z,9.93),(12.08,2.86,1.0),'#ada492',angle)
+    for x,z in line(6.883,7.607):
+        scene.box((x,-z,10.17),(1.07,1.07,.54),'#a69d8d',angle)
+    # The two urns stand beside the cheeks, on short returns of the apron.
+    for side in (-1,1):
+        lo,hi = sorted((6.04*side,8.75*side))
+        apr = point(5.59)
+        mid = (lo+hi)/2
+        cover.register(*[(x+mid*cos(angle),z-mid*sin(angle)) for x,z in (apr,a)],
+                       hi-lo,walk=True)
+        mesh.band(apr,a,lo,hi,(115,106,92,255),lift=.055,step=.25,skirt=side)
+
+
+def _quadrangle(mesh, cover, scene, paths):
+    """Buildings 2 and 3. The aerial shows a lawn, a small rectangular
+    basin and a stone ring. The proposal (PDF p.98, photos 3–5) shows the
+    narrow paving along both sides of the chemistry hall stair."""
+    from math import pi, sqrt
+
+    ring = paths["quadrangle"][3]
+    x, y = interpolate(ring[0], ring[len(ring)//2], .5)
+    yaw = radians(4.266)
+    c, s = cos(yaw), sin(yaw)
+    radius = dist((x,y), ring[0])
+    inner, outer = radius-1.98, radius+1.98
+    floor = -.69
+    def p(u,v,h=floor):
+        return x+c*u-s*v, y+s*u+c*v, h
+
+    def strip(u,v,w,d,h,tone,thickness=.09):
+        scene.box(p(u,v,h-thickness/2), (w,d,thickness), tone, yaw)
+
+    def quad(a,b,c,d,tone):
+        scene.mesh([a,b,c,d],[(0,1,2,3)],tone)
+
+    def edge(a,b):
+        # Close the exposed ends against the lowered turf and the cut
+        # through the original, wider, off-centre apron.
+        quad(a,b,(*b[:2],-1.52),(*a[:2],-1.52),'#8f8a7c')
+
+    # Register the full walk and the approaches separately. Keep the
+    # routing ring coarse but use fine radial courses for the paving.
+    for a,b in pairwise(ring):
+        cover.register((a[0],-a[1]),(b[0],-b[1]),3.96,walk=True)
+    tones = ('#a7a397','#b1ab9f','#aaa69e','#a4a095','#aaa699')
+    for i in range(144):
+        a,b = i*pi/72,(i+1)*pi/72
+        def fan(t,r,h=floor):
+            return p(cos(t)*r,sin(t)*r,h)
+        # Start under the stone basin. Vary the turf in small patches
+        # according to world position, without radial colour bands.
+        for j in range(24):
+            r = 1+(inner-1)*j/24
+            t = 1+(inner-1)*(j+1)/24
+            u,v = r*cos(a),r*sin(a)
+            shade = (sin(1.6*u+v)+cos(1.39*v-u*.51)+sin(.57*v+u*.73)
+                     +.8*sin(7*u-4*v))/3.8
+            tone = tuple(round(k+m*shade) for k,m in ((106,14),(137,15),(68,8)))
+            quad(fan(a,r,-.708),fan(a,t,-.708),fan(b,t,-.708),fan(b,r,-.708),
+                 '#%02x%02x%02x'%tone)
+        edge(fan(b,inner),fan(a,inner))
+        for j,(r,t) in enumerate(pairwise((inner,inner+.17,inner+.31,outer-.17,outer))):
+            tone = ('#888379','#c7c1b0',tones[(i//4)%5],'#918c81')[j]
+            quad(fan(a,r),fan(a,t),fan(b,t),fan(b,r),tone)
+        edge(fan(a,outer),fan(b,outer))
+        if i%2 == 0:
+            quad(fan(a,inner,.004+floor),fan(a,outer,.004+floor),
+                 fan(a+.001,outer,.004+floor),fan(a+.001,inner,.004+floor),'#726f6a')
+
+    # Carry each flight all the way back to the existing one-metre
+    # splash strip. The outer edge of the apron follows the curved walk.
+    for sign,door,v,span in ((-1,19.25,5.86,2.80),(1,20.19,6.96,3.64)):
+        start,stop = p(sign*(door+5.77),v),p(sign*(door-1.9),v)
+        cover.register((start[0],-start[1]),(stop[0],-stop[1]),2*span,walk=True)
+        for k in (-1,1):
+            strip(sign*(door+2.76), v+k*(span+.035), 5.99, .78, -.698, '#a9a599', .78)
+        # End each longitudinal row on the outside of the annulus.
+        for j in range(12):
+            lo,hi = v-span+j*span/6,v-span+(j+1)*span/6
+            def vertex(b,t):
+                distance = sqrt((outer-.12)**2-b*b)
+                return p(sign*(distance+(door+.27-distance)*t),b,floor+.009)
+            if j == 0:
+                edge(vertex(lo,0),vertex(lo,1))
+            if j == 11:
+                edge(vertex(hi,0),vertex(hi,1))
+            edge(vertex(lo,1),vertex(hi,1))
+            for k in range(6):
+                a,b = k/6,(k+1)/6
+                face = [vertex(lo,a),vertex(lo,b),vertex(hi,b),vertex(hi,a)]
+                scene.mesh(face, [(0,1,2,3) if sign>0 else (3,2,1,0)], tones[(7*j+3*k)%5])
+
+    # The flat garden meets the sloping north footway at its southern edge.
+    a,b = [(u,-v) for u,v in paths["quadrangle-n"][3]]
+    a = interpolate(a,b,1.02/dist(a,b))
+    b = interpolate(b,a,1.8/dist(a,b))
+    cover.register(a,b,3.7,walk=True)
+    for lo,hi,tone in ((-1.85,-1.7,KERB),(-1.7,1.7,(111,102,89,255)),(1.7,1.85,KERB)):
+        mesh.band(a,b,lo,hi,tone,lift=.084,step=.3,
+                  skirt=-1 if hi<0 else 1 if lo>0 else 0)
+
+    # The orientation and proportions of the low stone rim come from the
+    # aerial. No fountain mechanism or other unseen interior is assumed.
+    scene.box(p(0,0,-.615),(5.79,3.46,.31),'#767568',yaw)
+    strip(0,0,5.16,2.82,-.45,'#32433e')
+    for side in (-1,1):
+        for j in range(6):
+            strip((j-2.5)*.966,1.59*side,.957,.29,-.371,tones[j%3])
+        for j in range(3):
+            strip(2.755*side,(j-1)*.96,.29,.95,-.371,tones[j%3])
+    scene.colleges.append((p(0,0,-.575),(5.8,3.47,.44),yaw))
+
+
 def pavement(original, roads, ways, ground, scene, plan):
     # Use map alignments for the visible road. The navigation line can detour.
     mesh = Surface(ground)
@@ -300,6 +450,9 @@ def pavement(original, roads, ways, ground, scene, plan):
     landings = list(_landing_edges(scene))
     if "d02-03" in plan["pathsEN"]:
         _lake_court(mesh, cover)
+    if "quadrangle" in plan["pathsEN"]:
+        _quadrangle(mesh, cover, scene, plan["pathsEN"])
+    _observatory_apron(mesh, cover, scene)
     lanes = {}
     for key, _, _, _, line in original:
         if key not in plan["pavement"]:
@@ -308,6 +461,9 @@ def pavement(original, roads, ways, ground, scene, plan):
             line = [[x,-y] for x,y in plan["bendsEN"][key]]
         lanes[key] = (line, plan["pavement"][key])
     for key, _, width, _, line in roads:
+        if key in {"hs.path.quadrangle", "hs.path.quadrangle-n",
+                   "hs.path.chem-entry", "hs.path.agro-entry"}:
+            continue
         if key.startswith("hs.path.") or key in ("693341422.0", "614119191.0"):
             # Keep the dorm lanes aligned with their walk graph.
             lanes[key] = (line, width)

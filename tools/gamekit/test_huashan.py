@@ -25,7 +25,7 @@ class Roads(unittest.TestCase):
         subset = hs.footprints()
         source = ROOT / subset["source"]
         original = build.read(ROOT, subset["source"], limit=2**21) if source.is_file() else None
-        for group, count in (("buildings", 26), ("sport", 16)):
+        for group, count in (("buildings", 28), ("sport", 16)):
             rows = subset[group]
             self.assertEqual(len(rows), count)
             self.assertEqual(len({r["id"] for r in rows}), count)
@@ -224,6 +224,40 @@ class Section(Scene):
 class Silhouettes(unittest.TestCase):
     buildings = {r["id"]:r for r in hs.footprints()["buildings"]}
 
+    def test_college_hips_and_stairs(self):
+        # A missing slope used to leave sky directly beneath the ridge.
+        # Probe the visible tile shell, not just the roof collision surface.
+        hall = hs.huashan_colleges
+        for chem,a,b in ((True,20.47,11.09), (False,18.87,10.74)):
+            with self.subTest(chem=chem):
+                points = [(0.,0.), (0.,b*.45), (0.,-b*.83),
+                          (-a+1.4,0.), (a-2.,1.), (a-3.15,b-3.14)]
+                m = Section(points)
+                f = hall.Frame(m,0,0,0)
+                hall._roof(f,a,b,10.,6.)
+                self.assertTrue(all(m.hits.values()))
+                levels = [max(hits) for hits in m.hits.values()]
+                self.assertTrue(16.2 < levels[0] < 17)
+                self.assertTrue(levels[0] > levels[1] > levels[2] > 10.)
+                self.assertTrue(all(10 < z < 13.5 for z in levels[3:]))
+                self.assertTrue(all(hs.huashan_dorms._cross(*tri)>0 for tri in m.steps))
+
+                m = Section([])
+                m.colleges = []
+                f = hall.Frame(m,0,0,0)
+                count = 16 if chem else 18
+                h = hall.GRADE+.165*count
+                hall._stairs(f,9.25 if chem else 8.9,15.93 if chem else 15.44,
+                             2.50 if chem else 2.20,4.80 if chem else 6.44,h,chem)
+                treads = m.steps[::2]
+                self.assertEqual(len(treads),count+1+int(chem))
+                self.assertEqual(len(m.colleges),2 if chem else 4)
+                self.assertEqual(len(set(round(t[0][2],3) for t in treads)),count)
+                for t,u in pairwise(treads):
+                    self.assertAlmostEqual(max(p[1] for p in t),min(p[1] for p in u))
+                    self.assertTrue(0 <= u[0][2]-t[0][2] <= .166)
+                self.assertAlmostEqual(treads[-1][0][2],h)
+
     def test_track_entrance(self):
         # On a 2.5 m plinth, both flights climb away from the bookshop.
         dorms = hs.huashan_dorms
@@ -275,6 +309,12 @@ class Silhouettes(unittest.TestCase):
         dorm = hs.huashan_dorms
         hosts = {f"campus.plot.{key}" for key in (*dorm.IDS, dorm.ANNEX_ID)}
         cut = pages._building_faces(atlas, header, data, targets, removed)
+        self.assertTrue(set(range(8289,9476)) <= cut[81])
+        self.assertNotIn(8081, cut[81])
+        historic = pages._college_contacts(site, atlas, header, targets)
+        self.assertEqual(len(historic), len({row["id"] for row in historic}))
+        self.assertEqual(next(row["drop"] for row in historic
+                              if row["id"] == "surface.wall-built.-38.-2"), [[0,76]])
         elevation = header["elevation"]
         parts = elevation["parts"]
         keep = {i for i, (host, role, *_) in enumerate(parts)
