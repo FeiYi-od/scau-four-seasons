@@ -146,7 +146,7 @@ class Surface:
         data.update()
 
 
-def body(obj, q, r, gold, bright, satin, flutes):
+def body(obj, q, r, gold, bright, satin, flutes, band=None):
     surface = Surface(obj)
     # 大曲面只留浅槽，避免把展柜和灯影切割成密集的镜面碎片。
     profile = [
@@ -171,10 +171,25 @@ def body(obj, q, r, gold, bright, satin, flutes):
         (.605, .697), (.56, .582), (.53, .447), (.515, .297), (.51, .15), (.51, 0),
     ]
 
+    if band:
+        # 在杯身直壁两端车出窄槽。用同一回转剖面收口，不叠加贴片。
+        start = profile.index((.803, .925)) + 1
+        profile[start:profile.index((.938, .966))] = [
+            (.812, .925), (.815, .9252), (.816, .9246), (.8175, .9226),
+            (.8188, .923), (.820, .9254), (.821, .9259), (.829, .9273),
+            (.846, .9313), (.87, .9381), (.895, .9465),
+            (.912, .9528), (.914, .9535), (.915, .9533), (.9165, .9514),
+            (.9178, .9521), (.919, .9551), (.920, .9559), (.928, .9594),
+        ]
+
     def relief(t, a):
         if .49 < t < .77:
             u = (t - .49) / .28
-            return r * .017 * sin(pi * u) ** 1.5 * cos(flutes * a - 1.8 * u)
+            phase = flutes * a - 1.8 * u
+            if band:
+                # 压纹谷底收紧，圆顶留较大的连续反射面。
+                return r * .019 * sin(pi * u) ** 1.5 * (cos(phase) - .085 * cos(2 * phase))
+            return r * .017 * sin(pi * u) ** 1.5 * cos(phase)
         if .05 < t < .14:
             return r * .009 * sin(pi * (t - .05) / .09) ** 1.5 * cos(16 * a)
         return 0
@@ -183,7 +198,14 @@ def body(obj, q, r, gold, bright, satin, flutes):
     rim = profile.index((1, .989))
     wall = [(.072 + q * t, r * d, t) for t, d in profile[:rim]]
     wall.extend((.072 + q * t, r * d) for t, d in profile[rim:])
-    surface.turn(wall, gold, n=192, flute=relief)
+    segments = 288 if band else 192
+    surface.turn(wall, gold, n=segments, flute=relief)
+    if band:
+        # 一圈对应 segments 个面，顺序与外壁剖面一致。内膛和杯腹仍用旋压金。
+        surface.slots.append(band)
+        lo = profile.index((.820, .9254)) * segments
+        hi = profile.index((.915, .9533)) * segments
+        surface.indices[lo:hi] = [len(surface.slots) - 1] * (hi - lo)
     collar = next((m for m in obj.data.materials if m.name.startswith("ruby")), satin)
     for t, radius, width, mat in (
         (.025, .60, .021, bright), (.135, .26, .024, bright), (.30, .221, .02, bright),

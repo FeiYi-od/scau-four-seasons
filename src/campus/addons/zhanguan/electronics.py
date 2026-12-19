@@ -2,7 +2,7 @@
 """启林 37 · M3 桌面电子设备与线缆精细建模模块。
 
 在只读基线 Wushan-Zhanguan-Sofa.blend 上原位精修 35 个独占电子与线缆部件：
-- 两台 CNC 倒角铝合金轻薄笔记本（立体 78 键帽矩阵、玻璃触控板、阻尼转轴、侧接口凹槽与保留转轴原点的屏盖）
+- 两台喷砂铝合金轻薄笔记本（78 颗圆角塑料键帽、内嵌字符遮罩、下沉式玻璃触控板、阻尼转轴和侧接口）
 - 4 只人体工学流线鼠标与 3.5 mm 包边鼠标垫
 - 国标新五孔插线板（含船型总控开关与微光点）、GaN 快充头、旗舰手机与拉丝铝嵌入式理线口
 - 7 条平滑贴桌/立柱样条线缆（含两端模压接头、SR 防折弯网尾护套及壁挂卡扣）
@@ -14,8 +14,11 @@ from math import cos, pi, radians, sin, tau
 from pathlib import Path
 import sys
 
+import blf
 import bpy
+import imbuf
 from mathutils import Euler, Matrix, Vector
+from mathutils.geometry import delaunay_2d_cdt
 import numpy as np
 
 PATH_KEY = "部件路径"
@@ -28,7 +31,7 @@ Z_REPAIR = 0.760
 Z_MOUSEPAD_TOP = 0.7635
 Z_RECEPT_PAPER = 0.8785
 
-# 78 键 ANSI 紧凑型笔记本键盘排布：(相对宽度 u, 是否占位)
+# 78 键紧凑布局。负宽度表示上下两个半高键共用一列。
 _KEY_ROWS = [
     # 第 0 行：功能键区（14 键，高度较窄）
     (10.2, [1.15, 0.98, 0.98, 0.98, 0.98, 0.98, 0.98, 0.98, 0.98, 0.98, 0.98, 0.98, 0.98, 1.15]),
@@ -43,6 +46,15 @@ _KEY_ROWS = [
     # 第 5 行：底行含空格与半高方向键（11 键，其中倒 T 上下键拆为双半高）
     (15.8, [1.05, 1.05, 1.05, 1.25, 5.20, 1.25, 1.05, 0.90, -0.90, 0.90]),
 ]
+
+_LEGENDS = (
+    "Esc F1 F2 F3 F4 F5 F6 F7 F8 F9 F10 F11 F12 ⏻".split(),
+    [*"`1234567890-=", "Delete"],
+    ["Tab", *"QWERTYUIOP[]\\"],
+    ["Caps", *"ASDFGHJKL;'", "Enter"],
+    ["Shift", *"ZXCVBNM,./", "Shift"],
+    ["Fn", "Ctrl", "Alt", "Meta", "", "Alt", "Ctrl", "←", "↑", "↓", "→"],
+)
 
 
 # ---------------------------------------------------------------------------
@@ -69,6 +81,8 @@ def _make_material(
     noise_amp=0.0,
     anisotropic=0.0,
     brushed_axis=None,
+    grain_depth=0.0,
+    grain_contrast=0.0,
 ):
     name = MAT_PREFIX + label
     mat = bpy.data.materials.get(name)
@@ -127,6 +141,25 @@ def _make_material(
         tree.links.new(noise.outputs["Fac"], mr.inputs["Value"])
         tree.links.new(mr.outputs["Result"], bsdf.inputs["Roughness"])
 
+        if grain_depth:
+            # 沿用米制物体坐标，细纹随部件一起移动。
+            noise.inputs["Detail"].default_value = 1.5
+            bump = tree.nodes.new("ShaderNodeBump")
+            bump.location = (-100, -430)
+            bump.inputs["Strength"].default_value = 0.35
+            bump.inputs["Distance"].default_value = grain_depth
+            tree.links.new(noise.outputs["Fac"], bump.inputs["Height"])
+            tree.links.new(bump.outputs["Normal"], bsdf.inputs["Normal"])
+
+            if grain_contrast:
+                # 金属的反射率也随砂粒轻微变化，近看经降噪仍能分辨纹理。
+                tint = tree.nodes.new("ShaderNodeMixRGB")
+                tint.location = (-100, 160)
+                tint.inputs[1].default_value = tuple(c * (1 - grain_contrast) for c in color) + (1.0,)
+                tint.inputs[2].default_value = tuple(c * (1 + grain_contrast) for c in color) + (1.0,)
+                tree.links.new(noise.outputs["Fac"], tint.inputs[0])
+                tree.links.new(tint.outputs[0], bsdf.inputs["Base Color"])
+
     return mat
 
 
@@ -152,22 +185,29 @@ def _clone_print_material(source_mat, new_label, coat=0.0, coat_rough=0.04, roug
     return mat
 
 
+def _laptop_alloy(label, color):
+    return _make_material(
+        label, color, roughness=0.412, metallic=0.92,
+        noise_scale=2450.0, noise_amp=0.04, grain_depth=0.000024, grain_contrast=0.20,
+    )
+
+
 def _build_palette():
     return {
-        "alu_silver": _make_material(
-            "阳极氧化银铝", (0.64, 0.66, 0.69), roughness=0.28, metallic=0.88, noise_scale=380.0, noise_amp=0.035
-        ),
-        "alu_space": _make_material(
-            "阳极氧化深灰铝", (0.36, 0.38, 0.41), roughness=0.28, metallic=0.88, noise_scale=380.0, noise_amp=0.035
-        ),
+        "alu_silver": _laptop_alloy("阳极氧化银铝", (0.585, 0.615, 0.66)),
+        "alu_space": _laptop_alloy("阳极氧化深灰铝", (0.275, 0.30, 0.34)),
+        "alu_cut": _make_material("铝壳切削亮边", (0.73, 0.76, 0.80), roughness=0.245, metallic=0.96),
         "lid_bezel": _make_material("屏幕深色边框", (0.018, 0.020, 0.024), roughness=0.14, coat=0.75, coat_rough=0.05),
-        "keycap": _make_material("哑黑键帽", (0.028, 0.030, 0.034), roughness=0.48, noise_scale=620.0, noise_amp=0.04),
-        "key_well": _make_material("键盘凹槽底板", (0.045, 0.048, 0.054), roughness=0.52, metallic=0.25),
+        "keycap": _make_material(
+            "哑黑键帽", (0.028, 0.031, 0.037), roughness=0.49, ior=1.50,
+            noise_scale=1750.0, noise_amp=0.062, grain_depth=0.000040,
+        ),
+        "key_well": _make_material("键盘凹槽底板", (0.009, 0.010, 0.013), roughness=0.62),
         "trackpad": _make_material(
-            "玻璃触控板", (0.48, 0.50, 0.53), roughness=0.17, metallic=0.45, coat=0.65, coat_rough=0.06
+            "玻璃触控板", (0.455, 0.48, 0.52), roughness=0.32, coat=0.22, coat_rough=0.24
         ),
         "trackpad_dark": _make_material(
-            "深灰玻璃触控板", (0.28, 0.30, 0.33), roughness=0.17, metallic=0.45, coat=0.65, coat_rough=0.06
+            "深灰玻璃触控板", (0.185, 0.205, 0.235), roughness=0.32, coat=0.22, coat_rough=0.24
         ),
         "hinge_metal": _make_material(
             "转轴拉丝金属", (0.12, 0.13, 0.15), roughness=0.30, metallic=0.82, brushed_axis=(12.0, 260.0, 260.0), noise_scale=1.0, noise_amp=0.04
@@ -250,12 +290,16 @@ class MeshBuilder:
         return self.slots.index(mat)
 
     def add_mesh(self, pts, faces, mat, smooth=True, uvs=None):
-        s = self.slot(mat)
         base = len(self.verts)
         self.verts.extend((float(p[0]), float(p[1]), float(p[2])) for p in pts)
+        self.add_faces((tuple(base + i for i in f) for f in faces), mat, smooth, uvs)
+
+    def add_faces(self, faces, mat, smooth=False, uvs=None):
+        """复用已有顶点索引，允许不同材质沿同一圈边相接。"""
+        s = self.slot(mat)
         for fi, f in enumerate(faces):
             idx = len(self.faces)
-            self.faces.append(tuple(base + i for i in f))
+            self.faces.append(f)
             self.mat_ids.append(s)
             self.smooths.append(smooth)
             if uvs is not None and fi < len(uvs):
@@ -529,12 +573,108 @@ def _add_sr_connector(mb, tip_pos, exit_dir, body_size, boot_len, cable_r, mat_b
 # ---------------------------------------------------------------------------
 
 
+def _profile(mb, rings, bands, bottom=None, top=None, smooth_top=False):
+    """每个截面带独立指定材质和平滑方式。默认平面封口不参与边缘平滑。"""
+    n = len(rings[0])
+    if len(bands) != len(rings) - 1 or any(len(ring) != n for ring in rings):
+        raise ValueError("截面带数量或轮廓顶点数不匹配")
+    base = len(mb.verts)
+    for ring in rings:
+        mb.verts.extend(ring)
+    if bottom:
+        mb.add_faces([tuple(reversed(range(base, base + n)))], bottom)
+    for i, (mat, smooth) in enumerate(bands):
+        start = base + i * n
+        faces = []
+        for j in range(n):
+            a, b = start + j, start + (j + 1) % n
+            faces.append((a, b, b + n, a + n))
+        mb.add_faces(faces, mat, smooth)
+    last = base + (len(rings) - 1) * n
+    if top:
+        mb.add_faces([tuple(range(last, last + n))], top, smooth=smooth_top)
+    return base, last
+
+
+def _deck_ring(hx, hy, radius, y, z):
+    return [(x, y + dy, z) for x, dy in _rounded_rect_ring(hx, hy, radius, corner_seg=6)]
+
+
+def _add_laptop_shell(mb, alu, pal):
+    """从底面放样至掌托，键盘和触控板从掌托向下放样，共用开孔边界。"""
+    cut = pal["alu_cut"]
+    rings = []
+    # 高度、轮廓内缩、圆角、前缘指槽的内缩量和高度偏移。
+    for z, inset, radius, dy, dz in (
+        (0.0014, 0.0100, 0.0140, 0, 0),
+        (0.0022, 0.0050, 0.0120, 0, 0),
+        (0.0042, 0.0015, 0.0105, 0, 0),
+        (0.0082, 0.0000, 0.0100, 0, 0),
+        (0.0136, 0.0000, 0.0100, 0, -0.0019),
+        (0.01395, 0.00005, 0.00995, 0.0001, -0.0019),
+        (0.01435, 0.00025, 0.00975, 0.0032, 0),
+        (0.0148, 0.00070, 0.00930, 0.0032, 0),
+    ):
+        ring = _deck_ring(0.168 - inset, 0.118 - inset, radius, 0.0, z)
+        if 0.002 <= z < 0.006:
+            # 保留前缘收薄，底面仍与四个脚垫接触。
+            ring = [(x, y, z + 0.001 * max(0.0, -y / 0.118)) for x, y, z in ring]
+        # 原圆角轮廓在前缘只有两端顶点，补入中段后才能铣出开盖指槽。
+        front = min(y for x, y, h in ring)
+        index = next(i for i, (x, y, h) in enumerate(ring) if y == front and x > 0)
+        scoop = []
+        for step in range(-20, 21):
+            t = min(1.0, (20 - abs(step)) / 8)
+            f = t * t * (3 - 2 * t)
+            scoop.append((step * 0.002, front + dy * f, ring[index][2] + dz * f))
+        ring[index:index] = scoop
+        rings.append(ring)
+    _, outer = _profile(mb, rings, [(alu, True)] * 6 + [(cut, False)], bottom=alu)
+    contours = [range(outer, outer + len(rings[-1]))]
+
+    def opening(rings, bands, floor_mat):
+        start, _ = _profile(mb, rings, bands, top=floor_mat)
+        contours.append(range(start, start + len(rings[0])))
+
+    well = pal["key_well"]
+    for y, hx, hy, radius, floor in (
+        (0.035, 0.1470, 0.0570, 0.0046, 0.01415),
+        (-0.069, 0.0554, 0.0364, 0.0042, 0.01400),
+    ):
+        recess = [
+            _deck_ring(hx, hy, radius, y, 0.0148),
+            _deck_ring(hx - 0.00035, hy - 0.00035, radius - 0.00035, y, 0.01448),
+            _deck_ring(hx - 0.00035, hy - 0.00035, radius - 0.00035, y, floor),
+        ]
+        opening(recess, [(cut, False), (well, True)], well)
+
+    # 两侧各四列扬声器微孔。孔壁和底面与掌托连为一体。
+    circle = [(0.00039 * cos(a * tau / 8), 0.00039 * sin(a * tau / 8)) for a in range(8)]
+    for sx in (-1.0, 1.0):
+        for col in range(4):
+            x = sx * (0.1526 + col * 0.0016)
+            for k in range(-32, 33):
+                y = 0.035 + k * 0.0016
+                hole = [[(x + u, y + v, z) for u, v in circle] for z in (0.0148, 0.0144)]
+                opening(hole, [(well, True)], pal["port_cavity"])
+
+    # 成排微孔有大量共线顶点。约束三角剖分后只保留属于外轮廓且不在孔内的面。
+    indices, loops = [], []
+    for contour in contours:
+        loops.append(list(range(len(indices), len(indices) + len(contour))))
+        indices.extend(contour)
+    xy = [Vector(mb.verts[i][:2]) for i in indices]
+    _, _, triangles, origins, _, regions = delaunay_2d_cdt(xy, [], loops, 1, 1e-8)
+    ids = [indices[src[0]] for src in origins]
+    deck = (tuple(ids[i] for i in tri) for tri, region in zip(triangles, regions, strict=True) if region == [0])
+    mb.add_faces(deck, alu)
+
+
 def _build_laptop_chassis(obj, pal, is_dark=False):
     """构建 CNC 倒角楔形铝合金底座、4 条底脚垫（严贴 z=0）、下沉键盘槽、触控板框与双侧接口凹槽。"""
     mb = MeshBuilder()
     mat_alu = pal["alu_space"] if is_dark else pal["alu_silver"]
     mat_foot = pal["rubber_foot"]
-    mat_well = pal["key_well"]
     mat_cav = pal["port_cavity"]
 
     # 1) 4 条橡胶防滑脚垫（局部 z=0.0000..0.0016，严贴世界 z=0.7500）
@@ -542,51 +682,15 @@ def _build_laptop_chassis(obj, pal, is_dark=False):
         for sy in (-1.0, 1.0):
             mb.add_bevel_box((sx * 0.130, sy * 0.088, 0.0008), (0.036, 0.011, 0.0016), 0.0006, mat_foot, seg=2)
 
-    # 2) CNC 倒角楔形铝合金机身（z=0.0014..0.0148，前缘轻微楔形收薄）
-    hx, hy = 0.168, 0.118
-    # 由底到顶 7 圈截面放样，呈现精密圆润底壳 + 锐利 CNC 亮边顶倒角
-    profile = [
-        (0.0014, 0.010, 0.010, 0.014),
-        (0.0022, 0.005, 0.005, 0.012),
-        (0.0042, 0.0015, 0.0015, 0.0105),
-        (0.0082, 0.0, 0.0, 0.010),
-        (0.0132, 0.0, 0.0, 0.010),
-        (0.0144, 0.0008, 0.0008, 0.0095),
-        (0.0148, 0.0016, 0.0016, 0.0090),
-    ]
-    rings = []
-    for z, ix, iy, cr in profile:
-        xy = _rounded_rect_ring(hx - ix, hy - iy, cr, corner_seg=5)
-        # 前端（y < 0）温和楔形减薄 1.1 mm，呈现轻薄本侧面轮廓
-        ring = []
-        for x, y in xy:
-            t_front = max(0.0, (-y) / hy)
-            z_adj = z + (0.0010 * t_front if z < 0.006 else -0.0004 * t_front if z > 0.013 else 0.0)
-            # 前端中央开合拇指凹槽（x ∈ [-0.038, 0.038]）
-            if y < -hy + 0.008 and abs(x) < 0.040 and z > 0.010:
-                scoop = cos(pi * 0.5 * (abs(x) / 0.040)) ** 2
-                z_adj -= 0.0014 * scoop
-            ring.append((x, y, z_adj))
-        rings.append(ring)
-    mb.add_loft(rings, mat_alu, cap_bottom=True, cap_top=True, smooth=True)
+    # 2) 铝壳、键盘槽、触控板槽与扬声器
+    _add_laptop_shell(mb, mat_alu, pal)
 
-    # 3) 键盘下沉凹槽底板与内壁暗框（略低于 C 面顶面，衬托 78 颗独立立体键帽）
-    mb.add_bevel_box((0.0, 0.035, 0.0143), (0.294, 0.114, 0.0010), 0.0004, mat_well, seg=1)
-    # 键盘左右双侧微孔扬声器装饰暗条
-    for sx in (-1.0, 1.0):
-        for k in range(11):
-            yk = -0.014 + k * 0.0095
-            mb.add_box((sx * 0.155, yk, 0.01475), (0.0075, 0.0022, 0.0003), mat_cav)
-
-    # 4) 触控板微下沉暗框（围绕触控板四周形成精密工艺缝）
-    mb.add_bevel_box((0.0, -0.069, 0.01435), (0.112, 0.074, 0.0009), 0.0004, mat_well, seg=1)
-
-    # 5) 底部散热进风条栅（位于底面后半区，贴合底壳）
+    # 3) 底部散热进风条栅（位于底面后半区，贴合底壳）
     for k in range(12):
         xk = -0.088 + k * 0.016
         mb.add_box((xk, 0.068, 0.00155), (0.010, 0.022, 0.0004), mat_cav)
 
-    # 6) 两侧真实凹陷 I/O 接口暗腔（配合作业于转轴和接口中的金属内套）
+    # 4) 两侧 I/O 接口暗腔（配合转轴和接口中的金属内套）
     # 左侧接口（x = -0.1678）：2× USB-C + 1× 3.5mm 音频口
     for yp in (-0.010, 0.028, 0.056):
         mb.add_bevel_box((-0.1676, yp, 0.0080), (0.0024, 0.0092, 0.0036), 0.0010, mat_cav, seg=2)
@@ -600,82 +704,113 @@ def _build_laptop_chassis(obj, pal, is_dark=False):
     mb.commit_to(obj)
 
 
-def _build_laptop_keys(obj, pal, key_print_mat):
-    """构建 78 颗独立立体倒角巧克力键帽，顶面完整保留原 prints.png keys UV（印刷版面）。"""
-    mb = MeshBuilder()
-    mat_side = pal["keycap"]
-
-    # 键盘矩阵在对象局部坐标内覆盖 [-0.144, 0.144] × [-0.054, 0.054]
-    total_w = 0.288
-    gap_x = 0.0024
-    gap_y = 0.0023
-    row_hs_mm = [r[0] for r in _KEY_ROWS]
-    total_h_mm = sum(row_hs_mm) + (len(_KEY_ROWS) - 1) * 2.3
-    scale_y = 0.106 / total_h_mm
-
-    # 原 prints.png 中 keys 贴图单个深黑键帽内部的干净 UV 区域（保留印刷字符横条，避开灰边）
-    u_min, u_max = 0.8630, 0.9797
-    v_min, v_max = 0.0543, 0.0880
-    u_span = u_max - u_min
-    v_span = v_max - v_min
-
-    # 采样一个标准单键内框与空格键内框（与 typeset.py 480×177 像素坐标精确对应）
-    def cell_uv(px0, py0, px1, py1):
-        # typeset.py 中 y=0 在顶，Blender V=v_max 在顶
-        ua = u_min + (px0 / 480.0) * u_span
-        ub = u_min + (px1 / 480.0) * u_span
-        vb = v_max - (py0 / 177.0) * v_span
-        va = v_max - (py1 / 177.0) * v_span
-        return [(ua, va), (ub, va), (ub, vb), (ua, vb)]
-
-    std_uv = cell_uv(6.5, 6.5, 28.5, 25.5)
-    spc_uv = cell_uv(132.0, 146.5, 305.0, 165.5)
-
-    def add_keycap(cx, cy, kw, kh, h=0.00175, is_space=False):
-        bx0, bx1 = cx - kw * 0.5, cx + kw * 0.5
-        by0, by1 = cy - kh * 0.5, cy + kh * 0.5
-        tx0, tx1 = cx - kw * 0.44, cx + kw * 0.44
-        ty0, ty1 = cy - kh * 0.44, cy + kh * 0.44
-        pts = [
-            (bx0, by0, 0.0), (bx1, by0, 0.0), (bx1, by1, 0.0), (bx0, by1, 0.0),
-            (tx0, ty0, h), (tx1, ty0, h), (tx1, ty1, h), (tx0, ty1, h),
-        ]
-        side_faces = [(0, 1, 5, 4), (1, 2, 6, 5), (2, 3, 7, 6), (3, 0, 4, 7)]
-        mb.add_mesh(pts, side_faces, mat_side, smooth=False)
-        top_pts = [pts[4], pts[5], pts[6], pts[7]]
-        mb.add_mesh(top_pts, [(0, 1, 2, 3)], key_print_mat, smooth=False, uvs=[spc_uv if is_space else std_uv])
-
-    y_cur = 0.053
-    key_count = 0
-    for row_idx, (rh_mm, widths) in enumerate(_KEY_ROWS):
-        rh = rh_mm * scale_y
-        yc = y_cur - rh * 0.5
-        sum_u = sum(abs(w) for w in widths)
-        unit_w = (total_w - (len(widths) - 1) * gap_x) / sum_u
-        x_cur = -total_w * 0.5
-        for col_idx, w_u in enumerate(widths):
-            kw = abs(w_u) * unit_w
-            xc = x_cur + kw * 0.5
-            if w_u < 0.0:
-                # 倒 T 方向键中列的上下双半高键
-                half_h = (rh - gap_y * 0.7) * 0.5
-                add_keycap(xc, yc + half_h * 0.5 + gap_y * 0.35, kw, half_h)
-                add_keycap(xc, yc - half_h * 0.5 - gap_y * 0.35, kw, half_h)
-                key_count += 2
+def _key_layout():
+    """产出局部中心、宽高和键名，键帽与印字共用布局，避免宽键拉伸。"""
+    gap = 0.0020
+    scale_y = (0.106 - (len(_KEY_ROWS) - 1) * gap) / sum(h for h, _ in _KEY_ROWS)
+    y = 0.053
+    for (rh_mm, widths), labels in zip(_KEY_ROWS, _LEGENDS, strict=True):
+        height = rh_mm * scale_y
+        unit = (0.288 - (len(widths) - 1) * gap) / sum(abs(w) for w in widths)
+        x = -0.144
+        cells = []
+        for w in widths:
+            width = abs(w) * unit
+            if w < 0:
+                half = (height - 0.0014) / 2
+                cells.append((x + width / 2, y - half / 2, width, half))
+                cells.append((x + width / 2, y - height + half / 2, width, half))
             else:
-                add_keycap(xc, yc, kw, rh, is_space=(row_idx == 5 and w_u > 4.0))
-                key_count += 1
-            x_cur += kw + gap_x
-        y_cur -= rh + gap_y
+                cells.append((x + width / 2, y - height / 2, width, height))
+            x += width + gap
+        for cell, label in zip(cells, labels, strict=True):
+            yield (*cell, label)
+        y -= height + gap
 
+
+# 8 像素/mm，键盘四周留有空白，避免远景采样串色。
+_KEY_MASK = (2400, 960)
+_PX_PER_M = 8000
+
+
+def _print_key_legends(mat, layout):
+    """用 Blender 内置字体生成共享遮罩。只改变塑料底色，保留键面细纹和高光。"""
+    width, height = _KEY_MASK
+    buffer = imbuf.new(_KEY_MASK)
+    with blf.bind_imbuf(0, buffer):
+        blf.color(0, 1.0, 1.0, 1.0, 1.0)
+        for x, y, _, h, label in layout:
+            if not label:
+                continue
+            blf.size(0, 42 if len(label) == 1 and h > 0.012 else 29)
+            tw, _ = blf.dimensions(0, label)
+            _, th = blf.dimensions(0, "H")
+            blf.position(0, (width - tw) / 2 + x * _PX_PER_M, (height - th) / 2 + y * _PX_PER_M, 0)
+            blf.draw_buffer(0, label)
+    image = bpy.data.images.new("laptop_legends.png", width=width, height=height, alpha=False)
+    image.colorspace_settings.name = "Non-Color"
+    with buffer.with_buffer() as pixels:
+        mask = np.asarray(pixels)[:, :, 3:4].astype(np.float32) / 255
+        rgba = np.repeat(mask, 4, axis=2)
+        rgba[:, :, 3] = 1.0
+        image.pixels.foreach_set(rgba.ravel())
+    image.filepath_raw = "//" + image.name
+    image.file_format = "PNG"
+    image.pack()
+
+    tree = mat.node_tree
+    bsdf = next(n for n in tree.nodes if n.type == "BSDF_PRINCIPLED")
+    tex = tree.nodes.new("ShaderNodeTexImage")
+    tex.location = (-460, 340)
+    tex.image = image
+    mix = tree.nodes.new("ShaderNodeMixRGB")
+    mix.location = (-100, 320)
+    mix.inputs[1].default_value = mat.diffuse_color
+    mix.inputs[2].default_value = (0.72, 0.74, 0.75, 1.0)
+    tree.links.new(tex.outputs["Color"], mix.inputs[0])
+    tree.links.new(mix.outputs[0], bsdf.inputs["Base Color"])
+
+
+def _build_laptop_keys(obj, pal, layout):
+    """独立闭合键帽，裙边等距内收，肩部圆滑过渡到微凹指面。"""
+    mb = MeshBuilder()
+    mat = pal["keycap"]
+    for cx, cy, kw, kh, label in layout:
+        hx, hy = kw / 2, kh / 2
+        r = min(0.0021, hy * 0.42)
+        rings = []
+        for inset, z in (
+            (0.0, -0.00035), (0.00018, 0.00105), (0.00028, 0.00140),
+            (0.00048, 0.00162), (0.00078, 0.00173), (0.00125, 0.00174),
+        ):
+            xy = _rounded_rect_ring(hx - inset, hy - inset, r - inset, corner_seg=3)
+            rings.append([(x + cx, y + cy, z) for x, y in xy])
+        # 空格键略拱，其余键面向中心下凹约 0.12 mm。
+        z = 0.00186 if not label else 0.00162
+        xy = _rounded_rect_ring(hx * 0.62, hy * 0.55, 0.0012, corner_seg=3)
+        rings.append([(x + cx, y + cy, z) for x, y in xy])
+        _profile(mb, rings, [(mat, True)] * (len(rings) - 1), bottom=mat, top=mat, smooth_top=True)
+
+    for i, face in enumerate(mb.faces):
+        if not mb.smooths[i]:  # 键帽底面不印字
+            continue
+        mb.face_uvs[i] = [
+            (0.5 + mb.verts[j][0] * _PX_PER_M / _KEY_MASK[0],
+             0.5 + mb.verts[j][1] * _PX_PER_M / _KEY_MASK[1]) for j in face
+        ]
     mb.commit_to(obj, uv_name="印刷版面")
-    return key_count
+    return len(layout)
 
 
 def _build_laptop_trackpad(obj, pal, is_dark=False):
     mb = MeshBuilder()
     mat = pal["trackpad_dark"] if is_dark else pal["trackpad"]
-    mb.add_bevel_box((0.0, 0.0, 0.0), (0.109, 0.071, 0.0009), 0.00035, mat, seg=2)
+    rings = [
+        _deck_ring(0.0545, 0.0355, 0.0033, 0, -0.00045),
+        _deck_ring(0.0545, 0.0355, 0.0033, 0, 0.00005),
+        _deck_ring(0.0543, 0.0353, 0.0031, 0, 0.00020),
+    ]
+    _profile(mb, rings, [(mat, True), (mat, False)], bottom=mat, top=mat)
     mb.commit_to(obj)
 
 
@@ -740,20 +875,22 @@ def _build_laptop_lid(obj, pal, is_dark=False):
     # 1) CNC 薄铝合金屏壳（局部 z ∈ [0.003, 0.209]，避让下方转轴筒，绕 X 轴旋转无自穿）
     hx, hz = 0.168, 0.103
     zc = 0.106
-    # 沿屏幕法向（Y 轴）放样 6 圈形成流线枕形金属背盖 + 精致前缘倒角
+    # 沿屏幕法向（Y 轴）放样，末端增加相切的截面，平顺过渡到背盖。
     y_profile = [
         (-0.0022, 0.0010, 0.0010, 0.0090),
         (-0.0016, 0.0002, 0.0002, 0.0096),
         (0.0018, 0.0, 0.0, 0.0098),
         (0.0030, 0.0014, 0.0014, 0.0090),
+        (0.0035, 0.0030, 0.0030, 0.0084),
         (0.0036, 0.0040, 0.0040, 0.0080),
+        (0.0036, 0.0045, 0.0045, 0.0075),
     ]
     rings = []
     for y_val, ix, iz, cr in y_profile:
         xz = _rounded_rect_ring(hx - ix, hz - iz, cr, corner_seg=5)
         # 放样沿 +Y，确保外法向朝外（在 XZ 平面逆时针则沿 +Y 放样需反向绕序）
         rings.append([(x, y_val, zc + z) for x, z in reversed(xz)])
-    mb.add_loft(rings, mat_alu, cap_bottom=True, cap_top=True, smooth=True)
+    _profile(mb, rings, [(pal["alu_cut"], False)] + [(mat_alu, True)] * 5, bottom=mat_alu, top=mat_alu)
 
     # 2) 内侧深色窄边框玻璃基底（位于 y = -0.0024）
     mb.add_bevel_box((0.0, -0.00235, zc), (0.329, 0.0008, 0.199), 0.0003, mat_bezel, seg=1)
@@ -788,7 +925,7 @@ def _build_laptop_emblem(obj, pal):
     mb.commit_to(obj)
 
 
-def _refine_laptop(idx, pal):
+def _refine_laptop(idx, pal, layout):
     prefix = f"笔记本电脑 {idx:02d}"
     base = bpy.data.objects[prefix]
     keys_obj = bpy.data.objects[f"{prefix} · 图面"]
@@ -804,10 +941,8 @@ def _refine_laptop(idx, pal):
     base.location.z = Z_ISLAND
     base.scale = (1.0, 1.0, 1.0)
 
-    # 提取原有 prints.png 图面材质并无损克隆为 "电子 · ..." 前缀材质
-    orig_key_mat = keys_obj.data.materials[0]
+    # 屏幕保留原有 prints.png 图面及其节点组。
     orig_scr_mat = scr_obj.data.materials[0]
-    key_mat = _clone_print_material(orig_key_mat, f"键盘图面 {idx:02d}", roughness=0.45)
     scr_mat = _clone_print_material(
         orig_scr_mat, f"屏幕图面 {idx:02d}", coat=0.85, coat_rough=0.04, roughness=0.08, emission_strength=0.82
     )
@@ -828,7 +963,7 @@ def _refine_laptop(idx, pal):
     emb_obj.rotation_euler = (0.0, 0.0, 0.0)
 
     _build_laptop_chassis(base, pal, is_dark=is_dark)
-    n_keys = _build_laptop_keys(keys_obj, pal, key_mat)
+    n_keys = _build_laptop_keys(keys_obj, pal, layout)
     _build_laptop_trackpad(track_obj, pal, is_dark=is_dark)
     _build_laptop_hinge_and_ports(hinge_obj, pal)
     _build_laptop_lid(lid_obj, pal, is_dark=is_dark)
@@ -1413,12 +1548,14 @@ def _add_cameras(scene):
 
 def apply(scene, maps_dir=None, add_cameras=True):
     """在当前场景原地精修 35 个桌面电子设备与线缆部件，返回精简统计字典。"""
-    _ = maps_dir  # 本模块纯程序化几何与材质并保留原 prints.png UV，不额外落盘贴图
+    _ = maps_dir  # 键盘遮罩在内存生成并打包，不额外落盘贴图。
     pal = _build_palette()
 
     # 1. 两台轻薄铝合金笔记本电脑
-    keys_01 = _refine_laptop(1, pal)
-    keys_02 = _refine_laptop(2, pal)
+    layout = list(_key_layout())
+    _print_key_legends(pal["keycap"], layout)
+    keys_01 = _refine_laptop(1, pal, layout)
+    keys_02 = _refine_laptop(2, pal, layout)
 
     # 2. 4 只流线人体工学鼠标与 3.5 mm 包边鼠标垫
     _build_ergo_mouse(bpy.data.objects["无线鼠标 01"], pal, "mouse_black", (-1.43, 4.83, Z_BLUE_MAT), rot_z_deg=-12.0)

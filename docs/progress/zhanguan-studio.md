@@ -142,6 +142,25 @@ blender --factory-startup -b -Y $source --python-exit-code 1 -P "$module/surface
 
 ## 荣誉廊金杯编辑版
 
+### 分区抛光版
+
+目标是“杯身像磨砂金，想要清晰流动的亮带，仍看不清周围物件的倒影”。本次从含笔记本更新的整馆工程另存 `Wushan-parts/zhanguan_trophies_polished/Wushan-Zhanguan-Polished.blend`，保留原版。打开后在第 **36 帧**按 **Z** 选「渲染」，或用 **F12** 输出 4K。同目录 `compare.html` 配合 `views/` 显示第 36、34、35、32 帧的同机位对照。右侧可拖动查看 12 号杯从 −24° 到 +24° 的 13 个角度。这些角度只用于评审，未写入工程时间线。
+
+先对 12 号试调三轮，再套用整排。外壁每圈从 192 段改为 288 段，直壁上下各增加一道车槽，收紧压纹谷底。直壁、压纹与杯脚、盖面、抛光收边的粗糙度基准分别为 0.168、0.193、0.242、0.145。调整 4 盏奖杯反射灯，新增 2 盏只照金属部件的面光和 2 盏分排照杯身的下方补光。用窄条搭配错位的柔光面塑造亮带，保留少量红台与包装盒的环境色。造型和光位为视觉估计。
+
+参照现场 219 视频第 1009 帧、[Fifth Wall 的 UEFA 奖杯](https://www.fifthwallvfx.com/work/uefatrophies)、[Tektura 的波兰杯](https://www.tektura.studio/work/sts-puchar-polski)及 [Lightmap 的产品布光示例](https://www.lightmap.co.uk/learning/5-tips-for-better-studio-lighting/)。只借鉴高光、暗部与轮廓的关系，未导入外部模型和图像。
+
+从原柔光版或保留其奖杯的后续版运行[分区抛光脚本](../../src/campus/addons/zhanguan/trophy_finish.py)，输出文件须为新路径。加 `--sample-only` 可只看 12 号试样。全馆回读命令适用于已完成 73 个机位的整馆正式版。
+
+```powershell
+$src = 'Wushan-parts/zhanguan_laptop/Wushan-Zhanguan-Detail.blend'
+$dst = 'Wushan-parts/zhanguan_polished_rebuild/Wushan-Zhanguan-Polished.blend'
+blender --factory-startup -b -Y $src --python-exit-code 1 -P src/campus/addons/zhanguan/trophy_finish.py -- --out $dst
+blender --factory-startup -b -Y $dst --python-exit-code 1 -P src/campus/addons/zhanguan/check.py
+```
+
+Blender 5.2.2 LTS、Cycles OptiX 下四组对照为 3840 × 2160、最多 64 采样，单杯角度为 1040 × 1300、最多 40 采样。工程保留 128 采样、曝光 −0.53。回读核对 78 盏灯、73 个相机标记和 42 张内嵌图。1,142 个网格中仅 13 个杯身几何变动，外包尺寸不变。13 组底座随动通过，78 对奖杯之间无网格穿插。
+
 ### 柔光版
 
 打开复建后的 `Wushan-parts/zhanguan_trophies_satin/Wushan-Zhanguan-Trophies.blend`。默认第 **36 帧**看前排正面，视角按截图估计。回读时 Blender 显示实体视图，按 **Z** 选「渲染」看实时反射。第 **34 帧**看杯盖和旋纹，**32 帧**看整排。两版对照均以 3840 × 2160 渲染，保持相同机位与曝光。

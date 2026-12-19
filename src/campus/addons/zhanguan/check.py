@@ -117,8 +117,25 @@ def check_scene_and_lights(scene: bpy.types.Scene) -> tuple[bool, str, list[str]
         )
 
     lights = [o for o in scene.objects if o.type == "LIGHT"]
-    if len(lights) != EXPECTED_LIGHT_COUNT:
-        issues.append(f"灯具数量异常：{len(lights)} 盏（期望 {EXPECTED_LIGHT_COUNT} 盏）")
+    expected = EXPECTED_LIGHT_COUNT
+    if scene.get("金杯分区抛光") == "13 座":
+        roots = {f"奖杯 {i:02}" for i in range(1, 14)}
+        bodies = {f"{root} · 杯身" for root in roots}
+        metal = {o.name for o in scene.objects if o.parent and o.parent.name in roots
+                 and o.name.endswith(("杯身", "双耳", "杯盖"))}
+        front = {f"奖杯 {i:02} · 杯身" for i in range(9, 14)}
+        targets = {"左侧条光": metal, "杯腹掠光": metal, "前排下反光": front, "后排下反光": bodies - front}
+        expected += len(targets)
+        for name, parts in targets.items():
+            light = scene.objects.get("金杯 · " + name)
+            if not light or light.type != "LIGHT" or light.data.type != "AREA":
+                issues.append(f"缺少金杯面光源 {name}")
+                continue
+            receivers = light.light_linking.receiver_collection
+            if not receivers or set(receivers.all_objects.keys()) != parts:
+                issues.append(f"{name} 的灯光链接与奖杯部件不匹配")
+    if len(lights) != expected:
+        issues.append(f"灯具数量异常：{len(lights)} 盏（期望 {expected} 盏）")
 
     detail = (
         f"属性={ {k: scene.get(k) for k in REQUIRED_SCENE_FLAGS} }，"
