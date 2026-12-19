@@ -10,6 +10,19 @@
 blender --factory-startup -b --disable-autoexec out/Campus-Cart.blend --python-exit-code 1 -P render_hq.py -- stills 1 4
 ~~~
 
+## 校园购物车
+
+黑色钢丝网篮、后翻网与万向轮。车体约 0.79 × 0.45 × 0.94 米，尺寸和隐藏连接件依据单张照片估算。 [复建源码和资料](../../models/campus_cart/)
+
+![校园购物车](views/Campus-Cart-01.jpg)
+
+| 机位 | 全尺寸图 | 分辨率 |
+|---|---|---|
+| 01 | [路灯下的购物车](views/Campus-Cart-01.jpg) | 4096 × 2560 |
+| 02 | [整车与下层置物架](views/Campus-Cart-02.jpg) | 4096 × 2560 |
+| 03 | [后翻网与握把](views/Campus-Cart-03.jpg) | 4096 × 2560 |
+| 04 | [万向脚轮](views/Campus-Cart-04.jpg) | 4096 × 2560 |
+
 ## 洪泽湖北岸 · 12、13 号楼
 
 12 号楼为体育教研部，13 号楼为校友之家。临湖面参考校方资料，侧后立面、层高与植被为估计。 [复建源码和资料](../../models/hongze_north/)
