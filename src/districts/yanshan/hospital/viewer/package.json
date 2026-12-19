@@ -1,0 +1,15 @@
+{
+  "name": "scau-hospital-viewer",
+  "private": true,
+  "license": "MIT",
+  "scripts": {
+    "build": "node build.cjs",
+    "test": "node check.cjs ../out/校医院漫游.html",
+    "test:walk": "node check.cjs --walk-only"
+  },
+  "devDependencies": {
+    "three": "0.180.0",
+    "esbuild": "0.28.2",
+    "playwright-core": "1.66.0"
+  }
+}
