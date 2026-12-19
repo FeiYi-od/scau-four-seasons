@@ -75,7 +75,7 @@ def _add_model(world, glb, triangles):
 
 
 def install(staged: Path, roads, cost, glb, triangles, *, refine, grid, buildings, obstacles,
-            road_cover, poles, trees):
+            road_cover, poles, trees, steps=(), walls=()):
     """Update only a disposable build.py output. Return its new map path."""
     root = staged.resolve()
     if (staged.is_symlink() or (root / ".git").exists() or root.is_relative_to(ROOT / "game")
@@ -132,7 +132,7 @@ def install(staged: Path, roads, cost, glb, triangles, *, refine, grid, building
     campus["paths"]["hsreal"] = name
     pending[name] = pending_data
     cut = make_layer(site, buildings, "hsreal", sha(pending_data), road_cover=road_cover,
-                     roadbed=header["roadbed"], trees=trees)
+                     roadbed=header["roadbed"], trees=trees, steps=steps)
     if refine is not None:
         # Half-metre samples are offsets in cm. Original 2 m vertices stay fixed.
         last = -1
@@ -159,14 +159,17 @@ def install(staged: Path, roads, cost, glb, triangles, *, refine, grid, building
     layers.append(ref)
     names.append(_filename(ref))
     pending[_filename(ref)] = cut
-    for j, ((x, y, z), (w, d, h), angle) in enumerate([*obstacles, *poles]):
-        lamp = j >= len(obstacles)
-        key = f"hsreal.lamp.{j-len(obstacles)}" if lamp else f"hsreal.barrier.{j}"
+    objects = (("barrier", "华山运动区围界", "huashan_sport", obstacles),
+               ("wall", "华山宿舍挡墙", "huashan_dorms", walls),
+               ("lamp", "华山校道路灯", "road_mesh", poles))
+    entries = ((f"hsreal.{kind}.{j}", label, source, item)
+               for kind, label, source, items in objects for j, item in enumerate(items))
+    for key, label, source, ((x, y, z), (w, d, h), angle) in entries:
         if key in world["index"] or min(w, d, h) <= 0:
             raise ValueError(f"无效场地碰撞 {key}")
-        world["index"][key] = dict(pack="campus.hsroads", file="tools/gamekit/road_mesh.py" if lamp else "tools/gamekit/huashan_sport.py",
+        world["index"][key] = dict(pack="campus.hsroads", file=f"tools/gamekit/{source}.py",
                                    pointer=f'/entities/{len(world["entities"])}')
-        world["entities"].append(dict(id=key, name="华山校道路灯" if lamp else "华山运动区围界", p=[x,z,-y], yaw=angle,
+        world["entities"].append(dict(id=key, name=label, p=[x,z,-y], yaw=angle,
                                       body=dict(mode="fixed", shape="box", size=[w,h,d], friction=.72)))
     for name, data in pending.items():
         files[name] = dict(bytes=len(data), sha256=sha(data))

@@ -1,8 +1,9 @@
 # SPDX-License-Identifier: MIT
 """Four Huashan engineering buildings, in survey metres east / north / up.
 
-OSM outlines © OpenStreetMap contributors (ODbL 1.0). The entry stairwells
-are retained from the engine's architecture layer. Roof pitches, storeys,
+OSM outlines © OpenStreetMap contributors (ODbL 1.0). Stair locations and
+portico: https://country.southcn.com/xczx/b3e38f5f1c.shtml (photo 3).
+Riser counts follow local terrain. Roof pitches, storeys,
 planting beds, fenestration and materials are estimates from the 8–17 s
 fly-through and the overhead reference, not measured construction details.
 """
@@ -11,6 +12,9 @@ from itertools import pairwise
 
 
 IDS = [865860587, 693341416, 1065818651, 1065818652]
+# Suppress corresponding supports as well as the original generic geometry.
+REMOVED_ENTRIES = {865860587: (1, 2, 3, 4, 5), 693341416: (1, 5, 6),
+                   1065818651: (1,), 1065818652: (2,)}
 WHITE = '#efece1'
 TRIM = '#d6d4c9'
 CONCRETE = '#bab7af'
@@ -159,6 +163,62 @@ def traditional_roof(f, w, d, eave, rise, hip, rows=8, gable=False):
     f.box(0, 0, eave+rise+.227, w-2*hip+.19, .24, .095, '#7c8b74')
 
 
+def terrace_steps(f):
+    """Visible east dogleg and the separate north pavilion approach."""
+    def surface(x0, x1, y0, y1, top):
+        f.m.step(f.p(x0,y0,top), f.p(x1,y0,top), f.p(x1,y1,top), f.p(x0,y1,top))
+
+    def tread(x, y, w, d, top, low):
+        f.box(x, y, (top+low)/2, w, d, top-low, '#d9d6ce')
+        surface(x-w/2, x+w/2, y-d/2, y+d/2, top)
+
+    # Carry the walking surface from the eastern landing across the paving
+    # to the main door, and along the terrace to the north pavilion steps.
+    # Keep it outside the hall and both wings.
+    surface(6.49,20.88,-44.46,44.46,.398)
+    surface(20.88,21.305,-44.46,44.46,.354)
+    surface(1.6,6.49,-10.71,10.71,.398)
+    # The ground meets the paving at the northwest corner.
+    surface(-18.35,4.03,39.93,44.46,.398)
+    surface(4.03,6.49,39.93,44.46,.354)
+    surface(-20.43,4.03,-44.46,-39.93,.398)
+    surface(4.03,6.49,-44.46,-39.93,.354)
+    for y in (-44.705,44.705):
+        surface(-18.35,21.305,y-.245,y+.245,.354)
+    for x in (6.62,14.04):
+        surface(x-.1295,x+.1295,-44.42,44.42,.477)
+
+    # East stair turns north at a landing. Terrain rises west of the
+    # second run, so its foot exits to the west along the same contour.
+    tread(21.24, 0, .52, 3.18, .41, -.74)
+    for i in range(10):
+        tread(21.68+.36*i, 0, .36, 3.18, .41-.12*(i+1), -2.34)
+    tread(26.54, 0, 2.88, 3.18, -.79, -3.55)
+    for i in range(9):
+        tread(26.54, 1.77+.36*i, 2.88, .36, -.79-.117*(i+1), -3.45)
+    tread(26.54, 5.63, 2.88, 1.6, -1.843, -3.28)
+    for a,b in [((21.41,-1.55,1.39),(25.1,-1.55,.19)),
+                ((21.41,1.55,1.39),(25.1,1.55,.19)),
+                ((25.1,-1.55,.19),(27.94,-1.55,.19)),
+                ((27.94,-1.55,.19),(27.94,1.59,.19)),
+                ((25.14,1.59,.19),(25.14,4.83,-.863)),
+                ((27.94,1.59,.19),(27.94,4.83,-.863)),
+                ((27.94,4.83,-.863),(27.94,6.36,-.863)),
+                ((27.94,6.36,-.863),(25.2,6.36,-.863))]:
+        f.line(a,b,.123,.126,WHITE)
+        for i in range(5):
+            u,v,h = (x+(y-x)*i/5 for x,y in zip(a,b))
+            f.box(u,v,h-.48,.107,.108,1.201,TRIM)
+    # Short north approach to the raised central door between two posts.
+    tread(-7.8,40.29,3.94,1.3,1.358,.34)
+    for j in range(6):
+        tread(-7.8,41.1+.32*j,3.94,.32,1.358-.137*(j+1),.34)
+    for x in (-9.7,-5.9):
+        f.line((x,40.94,2.246),(x,42.86,1.424),.146,.131,WHITE)
+        for i in range(4):
+            f.box(x,40.94+i*.64,1.79-.274*i,.133,.136,1.02,TRIM)
+
+
 def agricultural(m, record):
     p = record['xy']
     yaw = atan2(p[5][1]-p[0][1], p[5][0]-p[0][0])
@@ -169,9 +229,11 @@ def agricultural(m, record):
     f.box(0, 0, -2.122, 42.63, 89.9, 4.86, '#d3d2c9')
     f.box(-25.34, -34.12, -1.59, 8.099, 21.66, 3.794, '#d2d2c6')
     f.box(0, 0, .332, 42.61, 89.9, .044, '#b6b0a4')
+    terrace_steps(f)
     for x, w, c in [(10.32, 7.16, '#d2cdbf'), (15.41, 2.66, '#bdb7a8'),
                     (18.88, 4, '#aaa49d'), (-8.2, 24.46, '#c4bcae')]:
         f.box(x, 0, .374, w, 88.92, .048, c)
+    f.box(5.26, 0, .374, 2.46, 21.42, .048, '#c4bcae')
     for x in (6.62, 14.04):
         f.box(x, 0, .418, .259, 88.84, .118, '#716f69')
     for side in (-1, 1):
@@ -187,8 +249,7 @@ def agricultural(m, record):
         x = (i-5)*7.87
         garage.panel(x, -.04, -1.93, 6.63, 2.179, SHADOW)
         garage.box(x, -.108, -.76, 7.02, .342, .21, WHITE)
-    # South portal below the driveway. Keep the original entry stair at
-    # centre clear. The portal is only a recess in this exterior model.
+    # South vehicle portal below the driveway, without the generic staircase.
     portal = f.at(11.65, -45.106)
     portal.panel(0, -.019, -2.193, 5.74, 3.18, '#485250')
     portal.box(0, -.26, -.526, 6.17, .617, .44, WHITE)
@@ -206,8 +267,14 @@ def agricultural(m, record):
         for k in (-1, 1):
             side = g.at(0, k*8.195, 0, 0 if k < 0 else pi)
             for j in range(6):
+                if d > 0 and k > 0 and j in (2, 3):
+                    continue
                 window(side, (j-2.5)*3.48, 2.55, 2.53, 2.21, 3, '#354247', '#d6ada0')
+            if d > 0 and k > 0:
+                door(side.at(0,0,1.358),0,3.47,2.89)
             for j in range(7):
+                if d > 0 and k > 0 and j == 3:
+                    continue
                 x = (j-3)*3.48
                 side.box(x, -.8, 3.09, .41, .49, 5.38, '#ce8f7f')
                 side.box(x, -.8, .724, .66, .75, .65, '#d3c5b4')
@@ -228,17 +295,21 @@ def agricultural(m, record):
         for i in range(-5,6):
             x = i*3.941
             window(side, x, 6.117, 1.607, 1.843, 2, '#37444a', '#8b594b')
-            if (d < 0 and abs(i)>1) or (d > 0 and i != -2):
+            if (d < 0 and abs(i)>1) or d > 0:
                 window(side, x, 2.531, 1.746, 1.99, 2, '#304047', '#865246')
-        door(side.at(0, 0, .396), 0 if d < 0 else -7.882, 3.28)
         if d > 0:
             continue
+        door(side.at(0, 0, .398), 0, 3.28)
         for k in (-6.21,-2.28,2.28,6.21):
-            side.box(k, -3.18, 2.185, .425, .422, 3.64, '#ae684d')
-            side.box(k, -3.18, .756, .594, .618, .729, TRIM)
+            side.rod(k, -3.18, 2.185, .258, 3.64, '#be322c', 16)
+            side.rod(k, -3.18, .681, .397, .567, TRIM, 12)
+            side.rod(k, -3.18, .96, .359, .117, WHITE, 12)
+        side.box(0,-3.18,3.741,13.131,.398,.423,'#205a60')
+        for i in range(-6,7):
+            side.box(i,-3.391,3.733,.749,.052,.139,'#c69d4c')
+        for x in (-3.977,3.977):
+            window(side,x,2.21,2.46,1.84,3,'#354247','#63554b')
         traditional_roof(side.at(0, -2.24), 15.31, 6.232, 3.917, 1.78, 1.955, 4, gable=True)
-        for j in range(4):
-            side.box(0, -2.764-j*.382, .371-j*.074, 8.18, .413, .219, '#d4c6b5')
     traditional_roof(main, 52.79, 24.468, 7.803, 6.24, 11.387, 10)
     # Columns beneath the veranda and the strip of shade on the eave line.
     for d in (-1, 1):
@@ -257,7 +328,7 @@ def lab_wing(f, front_gate, back_gate, end_gates):
     f.box(0, 0, .155, 55.59, 34, .398, '#b2aaa1')
     for side in (-1, 1):
         # Both long bars enclose a skylit court. The inner one has a plain roof.
-        # Short east end of the outboard bar opens onto an exterior stair.
+        # The east corner is open to the air above a stack of pale slabs.
         cut = 4.31 if side < 0 else 0
         f.box(-east*cut/2, side*11.25, roof/2, 54.92-cut, 11.32, roof, BRICK)
         f.box(0, side*11.25, roof+.1, 55.45, 11.64, .29, '#827d73')
@@ -265,10 +336,14 @@ def lab_wing(f, front_gate, back_gate, end_gates):
         face = f.at(0, side*16.92, 0, 0 if side < 0 else pi)
         face.box(-east*cut/2, -.054, 2.454, 54.93-cut, .15, 4.96, WHITE)
         gate = front_gate if side<0 else back_gate
-        door(face.at(0, -.127, .404), gate, 3.82, 3.49)
-        face.box(gate,-.96,4.12,5.94,2.16,.23,WHITE)
-        face.box(gate,-2.01,4.18,6.04,.14,.31,'#a15949')
-        for a,b in ((-21.8,gate-2.74),(gate+2.74,21.8)):
+        # South facade at 10.1 s: uninterrupted line of workshop shutters.
+        portals = [(-21.8,21.8)]
+        if not (side < 0 and east > 0):
+            door(face.at(0, -.127, .404), gate, 3.82, 3.49)
+            face.box(gate,-.96,4.12,5.94,2.16,.23,WHITE)
+            face.box(gate,-2.01,4.18,6.04,.14,.31,'#a15949')
+            portals = [(-21.8,gate-2.74),(gate+2.74,21.8)]
+        for a,b in portals:
             count = round((b-a)/6.48)
             dx = (b-a)/count
             for i in range(count+1):
@@ -299,7 +374,7 @@ def lab_wing(f, front_gate, back_gate, end_gates):
             face.box(0, -.246, z+3.468, 44.93, .36, .158, '#c5bbb0')
         if side < 0:
             # Red corner pier, left of the continuous ribbon windows in
-            # the southern view. The opposite end is a stair, not a pier.
+            # the southern view. The opposite end opens to the corner loggia.
             face.box(-east*24.87,-.095,roof/2,5.17,.31,roof,BRICK)
             for j in range(5):
                 face.box(-east*24.87,-.267,first+floor*j,5.19,.13,.157,WHITE)
@@ -308,13 +383,13 @@ def lab_wing(f, front_gate, back_gate, end_gates):
     for k in (-1, 1):
         f.box(k*23.85, 0, roof/2, 7.18, 11.25, roof, BRICK)
         side = f.at(k*27.473, 0, 0, k*pi/2)
-        side.box(0, .059, 1.859, 33.64, .196, 3.861, '#dad1c4')
+        side.box(0, .059, 1.859, 33.64, .196, 3.861, '#dad1c4' if k == east else BRICK)
         if k in end_gates:
             x = end_gates[k]
             door(side.at(0,0,.408), x, 2.77, 2.99)
             side.box(x,-.91,3.664,4.44,2.09,.232,WHITE)
         if k == east:
-            east_stair(f, k, first, floor, roof)
+            east_loggia(f, k, first, floor, roof)
         else:
             west_tower(f, side, k, first, floor, roof)
         # Glazing facing the rooftop light court.
@@ -361,8 +436,8 @@ def west_tower(f, side, k, first, floor, roof):
     """Pool side at 16.6 s. Solid stepped cheek walls and one vertical slit."""
     f.box(k*24.11,0,roof+1.65,6.61,8.04,3.32,BRICK)
     f.box(k*24.11,0,roof+3.39,6.88,8.37,.208,TRIM)
-    # Narrow plinth leaves the south wing's west door and apron exposed.
-    side.box(0,-.23,2.085,6.04,.61,4.17,BRICK)
+    # At 16.58 s the west wall runs down to the grass beneath the glass.
+    side.box(0,-.23,2.085,7.8,.61,4.17,BRICK)
     side.box(0,-.23,(roof+7.45)/2,7.8,.61,roof-.89,BRICK)
     side.panel(-.67,-.56,roof/2+.328,3.24,roof-.73,'#314754')
     for x in (-2.28,-1.56,.26,.94):
@@ -381,16 +456,14 @@ def west_tower(f, side, k, first, floor, roof):
                         side.panel(d*11.87+u*.45,-.124,z+1.82+v*.393,.214,.199,'#844737')
 
 
-def east_stair(f, k, first, floor, roof):
-    """Open corner stair beyond the last bay of the ribbon windows."""
+def east_loggia(f, k, first, floor, roof):
+    """Only the pier and landing edges are visible at 9–11 s."""
     for y in (-16.73,-11.6,-5.79):
         f.box(27.19*k,y,roof/2+1.61,.41,.39,roof+3.23,BRICK)
     for j in range(5):
         z = first+floor*j
         f.box(k*25.26,-11.22,z,4.27,11.32,.295,WHITE)
         f.box(k*25.26,-11.53,z+1.72,3.19,6.21,3.18,'#625e58')
-        f.line((k*23.49,-15.87,z+.15),(k*27.05,-15.87,z+3.53),1.51,.2,'#8c8982')
-        f.line((k*23.49,-16.55,z+1.05),(k*27.05,-16.55,z+4.43),.071,.078,SHADOW)
         f.box(k*25.25,-16.799,z+1.19,4.11,.102,.084,TRIM)
         f.box(k*27.32,-11.259,z+1.19,.084,11.41,.083,TRIM)
         for i in range(8):
@@ -482,8 +555,8 @@ def annex(m, base):
 
 def engineering(m, record):
     base = m.pads[record['id']]
-    lab_wing(Block(m, base, (-1332.21, 84.277), .00662), -1.81, 4.35, {-1:4.75,1:6.23})
-    lab_wing(Block(m, base, (-1331.685, 139.489), pi+.00662), 3.15, -4.59, {1:6.61})
+    lab_wing(Block(m, base, (-1332.21, 84.277), .00662), -1.81, 4.35, {1:6.23})
+    lab_wing(Block(m, base, (-1331.685, 139.489), pi+.00662), 3.15, -4.59, {})
     # The dark upper bridge spans the gap above a much lower entrance
     # canopy. Keep the original doors below, aligned to their game steps.
     link = Block(m, base, (-1307.818, 112.012), -.149)
@@ -508,7 +581,7 @@ def engineering(m, record):
         bridge.box(d*2.28,0,21.167,.13,21.63,.103,TRIM)
         for i in range(13):
             bridge.box(d*2.24,(i-6)*1.781,21.72,.135,.127,3.58,WHITE)
-    # Narrow covered walkway visible on the east of the southern stair.
+    # Narrow covered walkway visible on the east of the southern corner.
     canopy = Block(m,base,(-1303.13,87.39))
     canopy.box(0,0,4.89,4.38,34.94,.241,TRIM)
     canopy.box(0,0,5.027,4.21,34.82,.081,'#988d80')
@@ -541,8 +614,7 @@ def workshop(f, w, d, floors, color, bays, *, wing=0):
             stride = (span-.57)/count
             for k in range(count+1):
                 x = (k-count*.5)*stride
-                over_gate = not wing and front and sign<0 and k==count//2+1
-                bottom = 3.58 if over_gate else -.36
+                bottom = -.36
                 g.box(x, -.132, (height+.36+bottom)/2, .411, .445, height+.36-bottom, '#efebe2')
                 g.box(x, -.166, height+.66, .516, .457, .694, '#d8d4cb')
             for j, floor in enumerate(floors):
@@ -552,13 +624,10 @@ def workshop(f, w, d, floors, color, bays, *, wing=0):
                     x = (k-(count-1)/2)*stride
                     if not wing and not front and sign>0 and x>=0:
                         continue
-                    if j == 0 and k == count//2 and (front or (not wing and sign<0)):
-                        if not wing and sign<0 and front:
-                            x += 2.21
+                    if j == 0 and k == count//2 and (front and (wing or sign>0)
+                                                       or not wing and not front and sign<0):
                         door(g.at(0,0,.412), x, min(3.11, stride-.71), 3.062)
                         g.box(x,-.81,3.593,4.19,1.78,.143,WHITE)
-                    elif not wing and front and sign < 0 and not j and k == count//2+1:
-                        window(g,x+.72,2.112,stride-2.29,1.93,4)
                     else:
                         band = 1.76 if wing and j else 3.41 if j==1 else 2.14 if j else 1.68
                         window(g, x, z+floor*.52, stride-.759, band, 7,
@@ -577,7 +646,10 @@ def training(m, record):
     g = f.at(0, 0)
     g.box(0, 0, 3.894, 38.65, 5.83, 10.16, '#d7c4bc')
     for k in (-1, 1):
-        door(g.at(k*19.33, 0, .413, k*pi/2))
+        if k > 0:
+            door(g.at(k*19.33, 0, .413, k*pi/2))
+        else:
+            window(g.at(k*19.33,0,0,k*pi/2),0,2.21,3.78,1.89,5)
         window(g.at(k*19.33,0,0,k*pi/2),0,7.24,3.78,1.89,5)
     # At 12 s only a short, three-bay roof monitor is visible.
     g.box(-3.2,0,9.526,19.24,4.76,1.19,'#737a79')

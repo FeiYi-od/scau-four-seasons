@@ -9,15 +9,24 @@ IDS = [614119144, 8503653, 8503652, 8503654]
 CREAM, SILL, BRICK = "#f2e8d9", "#cebbae", "#af5646"
 GLASS = ["#344756", "#607381", "#465860", "#415a69"]
 
-# Project the retained architecture-entry landings onto the survey edge
-# (ring index, edge index, distance from start). The studio starts at pt 28.
-DOORS = {
+# Neither the fly-through nor the college entrance photos in SCAU Alumni
+# (110th anniversary, pp. 128, 132) locate these long generated stairs at 48.
+# Keep the original one-based architecture-entry IDs for the scene and physics.
+REMOVED_ENTRIES = {8503654: (1, 4, 5, 6, 7)}
+
+# Landings in original entry order (ring, edge, distance from start).
+# The studio starts at pt 28.
+_ENTRY_SITES = {
     614119144: [(0,0,16.11),(0,2,10),(0,9,1.63)],
     8503652: [(0,6,18.92),(0,7,20.12),(0,8,14.04),(1,0,14.28),(1,2,14.28)],
     8503653: [(0,0,26.78),(0,3,27.54),(0,12,14.35),(0,13,47.37),
               (1,0,10.68),(1,2,10.68),(2,0,10.68),(2,1,18.98),(2,2,10.67),(2,3,18.98)],
     8503654: [(0,0,15.05),(0,6,18.41),(0,7,36.64),(0,14,21.91),(0,17,18.91),
               (0,18,15.45),(0,19,19.04),(1,0,10.88),(1,2,10.9)],
+}
+DOORS = {
+    ident: [site for i, site in enumerate(sites, 1) if i not in REMOVED_ENTRIES.get(ident, ())]
+    for ident, sites in _ENTRY_SITES.items()
 }
 
 

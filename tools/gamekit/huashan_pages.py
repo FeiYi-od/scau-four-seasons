@@ -6,6 +6,7 @@ shared page, its visibility tiers, or the terrain and building contact meshes.
 """
 from bisect import bisect_right
 from collections import defaultdict
+from itertools import accumulate
 import gzip
 import json
 import struct
@@ -26,6 +27,10 @@ _SPORT = {
 _ASPHALT = {0x05797b77, 0x05747775, 0x05727575, 0x05777773}
 _GRASS = 0x0499b761
 _PAVING = _ASPHALT | {0xb5ad99, 0xaeaa99}
+# R74 puts the risers, stone returns, tread strips, plate feet and tubular
+# rails in separate LOD pages, outside the architecture run directory.
+_STAIR_TRIM = {0x28a19f97, 0x29807a6e, 0x2a4e5051, 0x008f9494, 0x00515b5c,
+               0x297e776a, 0x2899958a}
 _RETAIN_STEPS = {f"campus.plot.{key}" for key in (
     865860587, 693341416, 1065818651, 1065818652, 614119144, 8503653, 8503652, 8503654)}
 
@@ -43,26 +48,12 @@ def _page(site, row):
     return chunks, raw[offset:]
 
 
-def _building_faces(atlas, header, body, targets):
-    # The architecture stream starts with local supports, followed by runs of
-    # (absolute first triangle, count, part). A run may straddle several pages.
-    elevation = header["elevation"]
-    parts = elevation["parts"]
-    shells = {host for host, role, *_ in parts if role == "shell"}
-    if targets - shells:
-        raise ValueError(f"缺少原楼体构件 {sorted(targets-shells)}")
-    replace = {i for i, (host, role, *_) in enumerate(parts) if host in targets
-               and not (host in _RETAIN_STEPS and role.startswith("entry-"))
-               and not (host == "campus.plot.1207105385" and role.startswith(("entry-", "apron-")))}
-    offset = sum(row[3] for row in header["pages"])*18
-    directory = body[offset:offset+elevation["mesh"][0]*8]
-    pages = atlas["pages"]
-    ends = []
-    for row in pages:
-        ends.append((ends[-1] if ends else 0)+row[3])
+def _fragments(directory, pages, selected, expected):
+    """Resolve absolute triangle runs to local indices in each source page."""
+    ends = list(accumulate(row[3] for row in pages))
     out = defaultdict(set)
     for first, count, part in struct.iter_unpack("<IHH", directory):
-        if part not in replace:
+        if part not in selected:
             continue
         end = first+count
         page = bisect_right(ends, first)
@@ -71,10 +62,202 @@ def _building_faces(atlas, header, body, targets):
             stop = min(end, ends[page])
             out[page].update(range(first-base, stop-base))
             first, page = stop, page+1
-    expected = sum(parts[i][3] for i in replace)
     if sum(map(len, out.values())) != expected:
         raise ValueError("华山旧楼面索引不完整")
     return out
+
+
+def _building_faces(atlas, header, body, targets, removed=()):
+    # The architecture stream starts with local supports, followed by runs of
+    # (absolute first triangle, count, part). A run may straddle several pages.
+    elevation = header["elevation"]
+    parts = elevation["parts"]
+    shells = {host for host, role, *_ in parts if role == "shell"}
+    if targets - shells:
+        raise ValueError(f"缺少原楼体构件 {sorted(targets-shells)}")
+    replace = set()
+    for i, (host, role, *_) in enumerate(parts):
+        if host not in targets:
+            continue
+        if (host, role) not in removed:
+            if host in _RETAIN_STEPS and role.startswith("entry-"):
+                continue
+            if host == "campus.plot.1207105385" and role.startswith(("entry-", "apron-")):
+                continue
+        replace.add(i)
+    offset = sum(row[3] for row in header["pages"])*18
+    directory = body[offset:offset+elevation["mesh"][0]*8]
+    expected = sum(parts[i][3] for i in replace)
+    return _fragments(directory, atlas["pages"], replace, expected)
+
+
+def _removed_entries(targets):
+    import huashan_dorms, huashan_north, huashan_south
+    return {(f"campus.plot.{key}", f"{role}-{number}")
+            for module in (huashan_dorms, huashan_north, huashan_south)
+            for key, numbers in module.REMOVED_ENTRIES.items()
+            if f"campus.plot.{key}" in targets
+            for number in numbers for role in ("entry", "apron", "portico")}
+
+
+def _terrace_opening(atlas, pages, cuts):
+    """Open only the agricultural engineering building's east stair bay."""
+    # Pinned R74 faces. The east wall spans two tiles and crosses the new
+    # landing. Its two triangles are replaced below, except for the opening.
+    # The remaining wall-ground faces are the old straight stair's bases and
+    # railings. The glazing and handles are in the shared wall-walls page.
+    if atlas["contact"]["sha256"] != "ace3d87bafe448da4038c346078cdb255c5dc60791b66d6b9aea1290c7592236":
+        raise ValueError("农业工程楼东阶碰撞底图已变")
+    for page, row, first in ((533, [-42, -1, "wall-ground", 1], 0),
+                             (534, [-42, 0, "wall-ground", 28], 0),
+                             (3157, [-42, 0, "wall-walls", 71], 53)):
+        if pages[page][:4] != row:
+            raise ValueError("农业工程楼东阶碰撞分片已变")
+        cuts[page].update(range(first, row[3]))
+
+
+def _contact_triangle(body, offset, row, i):
+    tx, tz, _, n = row[:4]
+    corners = []
+    for j in (0, 3, 6):
+        point = []
+        for axis, origin in enumerate((32*tx, 0, 32*tz)):
+            k = offset+2*(j+axis)*n+i
+            value = body[k] | body[k+n] << 8
+            point.append(origin+((value+32768) % 65536-32768)*.01)
+        corners.append(point)
+    return corners
+
+
+def _stair_walls(pages, data, directory, boxes, cuts):
+    """The old R74 stair sides and rails are independent wall-ground faces."""
+    # Never remove an indexed building part just because its bounds cross a
+    # stair. Leave those to the architecture directory and the terrace opening.
+    runs = sorted((first, first+n) for first,n,_ in struct.iter_unpack("<IHH", directory))
+    starts = [a for a,b in runs]
+    base = len(data)-sum(p[3] for p in pages)*18
+    first = 0
+    for page, row in enumerate(pages):
+        tx,tz,name,n,x0,z0,x1,z1 = row
+        if name == 'wall-ground':
+            local = [(a,b,c,d,e,f) for a,b,c,d,e,f in boxes
+                     if a <= x1 and b >= x0 and e <= z1 and f >= z0]
+            for i in range(n if local else 0):
+                index = bisect_right(starts, first+i)-1
+                if index >= 0 and first+i < runs[index][1]:
+                    continue
+                tri = _contact_triangle(data, base+18*first, row, i)
+                if any(all(a <= x <= b and c <= y <= d and e <= z <= f for x,y,z in tri)
+                       for a,b,c,d,e,f in local):
+                    cuts[page].add(i)
+        first += n
+
+
+def _entry_cuts(site, atlas, header, body, removed, terrace=False):
+    """Mask tread supports and only the corresponding old portico collisions."""
+    groups = {f"architecture-{role}-{host.rsplit('.', 1)[1]}" for host, role in removed
+              if role.startswith(("entry-", "apron-"))}
+    missing = {s for s in groups if s.startswith("architecture-entry-")}
+    physical = []
+    footprints = defaultdict(list)
+    offset = 0
+    for row in header["pages"]:
+        tx, tz, name, n = row[:4]
+        if name in groups:
+            missing.discard(name)
+            physical.append(dict(id=f"surface.{name}.{tx}.{tz}", faces=n, drop=[[0, n]]))
+            for i in range(n):
+                footprints[name].extend(_contact_triangle(body, offset, row, i))
+        offset += 18*n
+    if missing:
+        raise ValueError(f"华山门阶支撑页缺失 {sorted(missing)}")
+
+    # Each box covers just one discontinued landing or run, including its
+    # rail above and footing below. Restrict the colour match to these boxes.
+    boxes = []
+    for points in footprints.values():
+        xs, ys, zs = zip(*points)
+        boxes.append((min(xs)-.26, max(xs)+.26, min(ys)-2, max(ys)+1.12,
+                      min(zs)-.26, max(zs)+.26))
+    if ("campus.plot.693341427", "entry-1") in removed:
+        # Short freestanding toe of the old south retaining wall. The new
+        # curve sits on the uphill side of this same strip.
+        boxes.append((-1340.,-1337.45,-2.75,-1.4,-204.89,-204.19))
+
+    # Wall hits are in the base contact stream. Its run directory in the
+    # architecture layer follows both the mesh runs and their three heights.
+    elevation = header["elevation"]
+    parts = elevation["parts"]
+    selected = {i for i, (host, role, *_) in enumerate(parts) if (host, role) in removed}
+    expected = sum(parts[i][4] for i in selected)
+    if boxes:
+        runs, faces = elevation["mesh"]
+        start = sum(row[3] for row in header["pages"])*18 + runs*8 + faces*6
+        directory = body[start:start+elevation["contact"][0]*8]
+        contact, data = _read(site, atlas["contact"])
+        pages = contact["pages"]
+        cuts = _fragments(directory, pages, selected, expected)
+        _stair_walls(pages, data, directory, boxes, cuts)
+        if terrace:
+            _terrace_opening(atlas, pages, cuts)
+        for page, indices in cuts.items():
+            tx, tz, name, n, *_ = pages[page]
+            drops = []
+            for face in sorted(indices):
+                if drops and sum(drops[-1]) == face:
+                    drops[-1][1] += 1
+                else:
+                    drops.append([face, 1])
+            physical.append(dict(id=f"surface.{name}.{tx}.{tz}", faces=n, drop=drops))
+    return physical, boxes
+
+
+def _terrace_wall():
+    """Restore the original wall around a 3.18 m stair opening (game cm)."""
+    def edge(z, low=None, high=None):
+        t = (z+3710)/8980
+        x = round(-131510+210*t)
+        lo = round(-313+3*t) if low is None else low
+        hi = round(1438+3*t) if high is None else high
+        return (x, lo, z), (x, hi, z)
+
+    for z0, z1, low, high in ((-3710, 620, None, None), (938, 5270, None, None),
+                              (620, 938, None, 0), (620, 938, 300, None)):
+        a, b = edge(z0, low, high)
+        c, d = edge(z1, low, high)
+        yield c, b, a
+        yield c, d, b
+
+
+def _step_pages(steps, terrace=False):
+    """Encode ENU treads as upward-facing centimetre triangles in 32 m tiles."""
+    tiles = defaultdict(list)
+    for triangle in steps:
+        a, b, c = points = [(round(100*x), round(100*z), round(-100*y))
+                            for x, y, z in triangle]
+        if (b[2]-a[2])*(c[0]-a[0]) <= (b[0]-a[0])*(c[2]-a[2]):
+            raise ValueError(f"华山踏面翻转或退化 {triangle}")
+        tile = tuple(sum(p[j] for p in points)//9600 for j in (0, 2))
+        tiles[(*tile, "hsreal-steps")].append(points)
+    if terrace:
+        for points in _terrace_wall():
+            tile = tuple(sum(p[j] for p in points)//9600 for j in (0, 2))
+            tiles[(*tile, "hsreal-terrace-wall")].append(points)
+    pages, payload = [], bytearray()
+    for (tx, tz, name), triangles in sorted(tiles.items()):
+        xs, _, zs = zip(*(p for tri in triangles for p in tri))
+        pages.append([tx, tz, name, len(triangles),
+                      min(xs)//100, min(zs)//100, -(-max(xs)//100), -(-max(zs)//100)])
+        # The game stores nine signed int16 fields per face, each split into
+        # low and high byte planes. Only horizontal coordinates are tile-local.
+        for vertex in range(3):
+            for axis, origin in enumerate((tx*3200, 0, tz*3200)):
+                values = [tri[vertex][axis]-origin for tri in triangles]
+                if min(values) < -32768 or max(values) > 32767:
+                    raise ValueError("华山踏面超出分片范围")
+                payload.extend(value & 255 for value in values)
+                payload.extend((value >> 8) & 255 for value in values)
+    return pages, payload
 
 
 def _venue(x, z, key):
@@ -146,10 +329,12 @@ def verges(scene, cover):
     cover.turf = seen
 
 
-def _surfaces(row, chunks, data, road_cover, edits):
+def _surfaces(row, chunks, data, road_cover, edits, boxes):
     from huashan_sport import surface
 
     sports = row[7] >= -1503 and row[4] <= -1328 and row[6] <= -125 and row[9] >= -388
+    stairs = [box for box in boxes if all(row[i+7] >= box[2*i] and row[i+4] <= box[2*i+1]
+                                          for i in range(3))]
     offset = fragment = 0
     for chunk, (n, x, y, z, step, texture) in enumerate(chunks):
         ink = offset+18*n
@@ -161,6 +346,13 @@ def _surfaces(row, chunks, data, road_cover, edits):
             for k in range(4):
                 pigment[(k+1) % 4::4] = data[ink+k*n:ink+(k+1)*n]
             for i, (key,) in enumerate(struct.iter_unpack(">I", pigment)):
+                if stairs and key in _STAIR_TRIM:
+                    u, h, v = (sum(_axis(data, offset, n, i, origin, step, axis))/3
+                               for axis, origin in enumerate((x,y,z)))
+                    if any(x0 <= u <= x1 and y0 <= h <= y1 and z0 <= v <= z1
+                           for x0,x1,y0,y1,z0,z1 in stairs):
+                        yield fragment+i
+                    continue
                 if sports and key in _SPORT:
                     decor = True
                 elif sports and key == 0xe2ddd0:
@@ -224,7 +416,7 @@ def _surfaces(row, chunks, data, road_cover, edits):
         fragment += n
 
 
-def _render(site, pages, selected, road_cover, bed):
+def _render(site, pages, selected, road_cover, bed, boxes):
     # The runtime takes drop ranges in chunk-local coordinates, with one
     # descriptor per affected chunk. Coalesce consecutive faces in each chunk.
     render = []
@@ -242,7 +434,7 @@ def _render(site, pages, selected, road_cover, bed):
         chunks, data = _page(site, row)
         faces = selected[page]
         if nearby:
-            faces.update(_surfaces(row, chunks, data, road_cover, edits))
+            faces.update(_surfaces(row, chunks, data, road_cover, edits, boxes))
         start = 0
         for chunk, (count, *_) in enumerate(chunks):
             address = (row[11], chunk)
@@ -265,7 +457,7 @@ def _render(site, pages, selected, road_cover, bed):
     return render
 
 
-def make_layer(site, building_ids, asset, digest, *, road_cover, roadbed, trees):
+def make_layer(site, building_ids, asset, digest, *, road_cover, roadbed, trees, steps=()):
     """Mask buildings and sports grounds. Optional road_cover(x,z) uses game axes."""
     world = site.world
     atlas = world["atlas"]
@@ -276,12 +468,17 @@ def make_layer(site, building_ids, asset, digest, *, road_cover, roadbed, trees)
         raise ValueError("仅支持替换华山普通楼体")
     arch = next(ref for ref in atlas["layers"] if ref["path"] == "campus/architecture.bin.gz")
     header, body = _read(site, arch)
-    selected = _building_faces(atlas, header, body, targets)
-    render = _render(site, atlas["pages"], selected, road_cover, roadbed)
-    placement = dict(site="huashan", asset=asset, sha256=digest, grid=[], physical=[], render=render,
+    removed = _removed_entries(targets)
+    selected = _building_faces(atlas, header, body, targets, removed)
+    terrace = bool(steps) and ("campus.plot.865860587", "entry-4") in removed
+    physical, boxes = _entry_cuts(site, atlas, header, body, removed, terrace)
+    pages, payload = _step_pages(steps, terrace)
+    render = _render(site, atlas["pages"], selected, road_cover, roadbed, boxes)
+    placement = dict(site="huashan", asset=asset, sha256=digest, grid=[], physical=physical, render=render,
                      trees=trees)
     layer = dict(schema=1, name="hsreal", geometry=atlas["geometry"]["sha256"],
                  contact=atlas["contact"]["sha256"], parentLayer=arch["sha256"],
-                 pages=[], supports=[], models={asset: digest}, placements=[placement])
+                 pages=pages, supports=["hsreal-steps"] if pages else [],
+                 models={asset: digest}, placements=[placement])
     raw = json.dumps(layer, separators=(",", ":")).encode()
-    return gzip.compress(struct.pack("<I", len(raw))+raw, mtime=0)
+    return gzip.compress(struct.pack("<I", len(raw))+raw+payload, mtime=0)

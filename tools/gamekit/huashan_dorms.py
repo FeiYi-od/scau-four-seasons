@@ -2,7 +2,7 @@
 """Huashan residence exteriors. Local metres, X east, Y north, Z above datum.
 
 Building footprints © OpenStreetMap contributors (ODbL). The game supplies
-ground, roof and landing levels and keeps its original collision triangles.
+ground, roof and landing levels. Custom entry slabs share their walking mesh.
 The user video at 14–16 s shows the peach wings and square stair heads,
 18–22 s the curved lake galleries and 26–28 s the paired high corridors.
 At 17 s the lake wings step back twice, at 26.5 s the eastern pair
@@ -13,7 +13,7 @@ from __future__ import annotations
 
 from collections import defaultdict
 from itertools import pairwise
-from math import atan2, cos, dist, hypot, pi, sin, sqrt
+from math import atan2, ceil, cos, dist, hypot, pi, sin, sqrt
 
 # First number in each outline. The 12/13 courtyard is an existing interior.
 BLOCKS = {
@@ -25,8 +25,15 @@ BLOCKS = {
 }
 IDS = list(BLOCKS.values())
 # Attached five-storey block, supplied by the game rather than the survey
-# footprint subset. Keep its two original visible flights and bottom apron.
+# footprint subset. Its short approach remains in the original building layer.
 ANNEX_ID = 1207105385
+
+# Generated slope-spanning stairs with no matching exterior flight in the
+# references. Use the same exclusion list for doors, visual pages and physics.
+REMOVED_ENTRIES = {
+    BLOCKS[1]: (1,), BLOCKS[2]: (2,), BLOCKS[4]: (1, 2, 3), BLOCKS[7]: (4,),
+    BLOCKS[10]: (1,), BLOCKS[14]: (2, 4), BLOCKS[20]: (2,), ANNEX_ID: (1,),
+}
 
 PORCELAIN = '#f5f1e7'
 IVORY = '#e9e2d7'
@@ -132,7 +139,8 @@ def _gate_meshes(arch):
     for tx, tz, name, n, *_ in header['pages']:
         key = name.rsplit('-', 1)[-1]
         if (key.isdecimal() and (int(key) in IDS or int(key) == ANNEX_ID) and
-                name.startswith(('architecture-entry-', 'architecture-apron-'))):
+                name.startswith(('architecture-entry-', 'architecture-apron-')) and
+                int(name.split('-')[-2]) not in REMOVED_ENTRIES.get(int(key), ())):
             for i in range(n):
                 values = []
                 for col in range(9):
@@ -148,35 +156,129 @@ def _gate_meshes(arch):
     return grouped
 
 
-def _handrails(m, levels):
-    """Use tread centres to follow the steep flights down to the lake."""
-    if len(levels) < 8:
-        return
-    flight = []
-    for z in sorted(levels, reverse=True)[1:]:
-        corners = {p for t in levels[z] for p in t}
-        x, y, _ = (sum(axis)/len(axis) for axis in zip(*corners))
-        if flight and dist((x, y), flight[-1][:2]) > .43:
-            return
-        flight.append((x, y, z))
-    path = Edge(m, flight[0], flight[-1])
-    radius = min(max(abs(path.local(p)[1]) for t in levels[z] for p in t)
-                 for _, _, z in flight)-.08
-    if radius < .44 or path.length < 1.1:
-        return
-    for side in (-radius, radius):
-        start = path.p(0, side, flight[0][2]+.94)
-        end = path.p(path.length, side, flight[-1][2]+.94)
-        m.beam(start, end, .065, .072, IRON)
-        m.beam(_up(start, start[2]-.39), _up(end, end[2]-.39), .04, .04, IRON)
-        for i, p in enumerate(flight):
-            if i % 5 == 0 or i == len(flight)-1:
-                m.box(path.p(path.local(p)[0], side, p[2]+.46), (.064, .064, .98), IRON)
+def _track_stairs(e, base, direction):
+    """No. 1, two flights parallel to the gallery, climbing away from the lobby."""
+    m = e.m
+    start = .68 if direction > 0 else e.length-.68
+    inner, outer = 1.38, 3.05
+    mid = (inner+outer)*.5
+    # The direction and landing are visible in the track aerial. Match the
+    # game's height at each foot independently. The step count is estimated.
+    foot = m.ground(*e.p(start, mid)[:2])
+    count = max(1, ceil((base-foot)/.165))
+    rise, run = (base-foot)/count, .315
+    end = start+direction*count*run
+    landing = end+direction*.92
+    e.gates.append(landing)
+    e.flights.append(tuple(sorted((start, landing+direction*.92))))
+
+    def slab(u, length, inside, z, thick, color):
+        e.box(u, (outer+inside)/2, z-thick/2, length, outer-inside, thick, color)
+        a, b = u-length/2, u+length/2
+        m.step(e.p(a, inside, z), e.p(b, inside, z),
+               e.p(b, outer, z), e.p(a, outer, z))
+
+    # Keep the space below open. The sloping soffit meets each riser.
+    for j in range(count):
+        u = start+direction*(j+.5)*run
+        top = foot+(j+1)*rise
+        slab(u, run, inner, top, rise+.035, '#c4bdb3')
+        e.box(u-direction*(run/2-.023), mid, top-.012, .046, outer-inner, .026, TILE)
+    m.beam(e.p(start, mid, foot-.09), e.p(end, mid, base-.09),
+           outer-inner-.08, .19, CONCRETE)
+    slab(landing, 1.84, .01, base, .24, IVORY)
+    for d in (inner+.06, outer-.06):
+        for z, w, h, col in ((.13, .13, .73, PORCELAIN), (.86, .065, .065, IRON)):
+            m.beam(e.p(start, d, foot+z), e.p(end, d, base+z), w, h, col)
+        for j in range(0, count+1, 3):
+            e.box(start+direction*j*run, d, foot+j*rise+.67, .05, .05, .4, IRON)
+    # Solid white upstand on the landing, with a fine horizontal rail.
+    for u, d, w, depth in ((landing, outer-.06, 1.84, .13),
+                            (landing+direction*.86, mid, .13, outer-inner)):
+        e.box(u, d, base+.24, w, depth, .51, PORCELAIN)
+        e.box(u, d, base+.86, w, depth, .065, IRON)
+    for u in (end, landing+direction*.86):
+        e.box(u, outer-.06, base+.67, .06, .06, .41, IRON)
+        bottom = m.ground(*e.p(u, outer-.22)[:2])-.16
+        e.box(u, outer-.22, (base+bottom)/2, .32, .34, base-bottom, IVORY)
+    e.face(landing, .085, base, 1.8, 2.48, RECESS)
+    for sign in (-1, 1):
+        e.face(landing+sign*.415, .1, base+.085, .78, 2.23, GLASS[2])
+        e.face(landing+sign*.10, .13, base+.82, .04, .55, PORCELAIN)
+    e.box(landing, .69, base+2.53, 2.14, 1.4, .12, PORCELAIN)
+
+
+def _shop_sign(e, base):
+    # 竹铭书屋. Local strokes keep the small fascia legible without depending
+    # on the player's installed fonts or packaging a photograph of the sign.
+    characters = (
+        ("201204", "1242", "2229", "706254", "6292", "727968"),
+        ("201203", "1232", "1444", "0646", "242947", "706143", "61916446", "5364", "5559898555"),
+        ("127275", "05959978", "4049", "8192"),
+        ("111709", "11919313", "1494", "442686", "7586", "5659", "2787", "1999"),
+    )
+    for i, strokes in enumerate(characters):
+        for line in strokes:
+            points = [e.p(e.length/2+(i-1.5)*.49+(int(x)-4.5)*.039, 1.76,
+                          base+.47-int(y)*.039) for x,y in zip(line[::2],line[1::2])]
+            for a, b in pairwise(points):
+                e.m.beam(a, b, .032, .03, '#304251')
+
+
+def _bookshop(e, base):
+    """Open colonnade and flush glazed shopfront below the central gallery."""
+    m, mid = e.m, e.length/2
+    pitch = e.length/3
+    floor = m.ground(*e.p(mid, .58)[:2])
+    e.flights.append((0., e.length))
+    e.gates.extend((pitch/2, mid, e.length-pitch/2))
+    # White piers extend to the gallery above the entrance. Keep the centre
+    # open down to grade, without a basement window strip across the doors.
+    e.wall(.032, floor-.48, base+FLOOR-floor+.48, PORCELAIN)
+    for i in range(4):
+        u = .19+(e.length-.38)*i/3
+        bottom = m.ground(*e.p(u, 1.48)[:2])-.16
+        e.box(u, 1.48, (bottom+base+FLOOR)/2, .41, .44, base+FLOOR-bottom, PORCELAIN)
+        e.box(u, 1.48, bottom+.34, .425, .455, .68, '#878385')
+    e.box(mid, .87, base+.29, e.length, 1.72, .50, PORCELAIN)
+    _shop_sign(e, base)
+    e.box(mid, .86, base+FLOOR-.22, e.length, 1.73, .32, IVORY)
+    for i in range(3):
+        u = pitch*(i+.5)
+        sill = floor if i == 1 else floor+.44
+        e.face(u, .08, sill, pitch-.42, base+.02-sill, '#31383b')
+        e.face(u, .09, base+1.54, pitch-.4, 1.22, GLASS[0])
+        for delta in (-1, 0, 1):
+            e.face(u+delta*(pitch-.4)/4, .11, base+1.54, .048, 1.22, IVORY)
+        if i == 1:
+            for sign in (-1, 1):
+                e.face(u+.72*sign, .105, sill, 1.39, base-sill, '#354549')
+                e.box(u+.14*sign, .16, sill+1.14, .038, .045, .99, IVORY)
+        else:
+            # Dark glazing, low book stacks and warm pendants behind it.
+            e.face(u, .108, sill+.055, pitch-.56, base-sill-.1, '#574739')
+            for j in range(3):
+                x = u+(j-1)*.91
+                e.face(x, .122, sill+.11, .80, .66, ('#755844', '#725341', '#654934')[j])
+                e.face(x, .132, sill+.44, .8, .04, '#ab855c')
+                e.face(x, .132, base-.42, .026, .42, RECESS)
+                e.face(x, .14, base-.46, .16, .11, '#ffcd76')
+            e.face(u, .15, sill+.08, .052, base-sill-.1, SLATE)
+    # The path flares into a shallow forecourt connecting both flights.
+    def surface(t, depth):
+        x, y, _ = e.p(t, depth)
+        return x, y, m.ground(x,y)+.058
+
+    for j in range(-1, 13):
+        u, v = j*e.length/12, (j+1)*e.length/12
+        for a, b in ((.04,.82), (.82,1.68), (1.68,2.44), (2.44,3.15)):
+            if a < .82 and j in (-1, 12):
+                continue
+            _quad(m, '#c4bcb0', surface(u,a), surface(u,b), surface(v,b), surface(v,a))
 
 
 def _landings(m, edges, supports, *, keep_steps=False):
-    # Each horizontal sheet gets a closed stone nosing. Long flights retain
-    # their exact turn and elevation, including the lower lakeside entrances.
+    # Reuse the game's remaining short entrance pads at their original height.
     for name, tris in supports.items():
         levels = defaultdict(list)
         for t in tris:
@@ -199,8 +301,6 @@ def _landings(m, edges, supports, *, keep_steps=False):
                     _line(m, a, b, low-.25, z-low+.25, CONCRETE)
         if 'apron' in name:
             continue
-        if not keep_steps:
-            _handrails(m, levels)
         # The annex's upper landing is split into two patches 1 cm apart.
         points = {p for h, ts in levels.items() if h >= max(levels)-.011
                   for t in ts for p in t}
@@ -218,8 +318,7 @@ def _landings(m, edges, supports, *, keep_steps=False):
             us, ds = zip(*(edge.local(p) for p in tri))
             if min(ds) < 1.46 and max(ds) > .52:
                 edge.flights.append((min(us), max(us)))
-        # A landing of no. 4 straddles an almost straight survey seam.
-        # Reserve both bays for the one door and its canopy.
+        # Reserve both bays when a landing straddles a survey seam.
         k = edges.index(edge)
         for neighbor in (edges[k-1], edges[(k+1) % len(edges)]):
             if edge.x*neighbor.x+edge.y*neighbor.y < .97:
@@ -717,9 +816,53 @@ def _terrace_end(e, n, low, high, level):
             e.face(x, .044, low+1.88, .57, .063, TILE)
 
 
+def _corner_wall(m):
+    """Short planted retaining curve by the west end of no. 4 (16.6 s)."""
+    # Keep the existing gap to the street and stop short of the side path.
+    run = [(-1343.95, 212.6), (-1344.23, 211.24), (-1344.02, 209.76),
+           (-1343.35, 208.32), (-1342.28, 207.22), (-1340.97, 206.51),
+           (-1339.4, 206.15), (-1336.35, 205.96), (-1332.25, 205.73),
+           (-1328.52, 205.56), (-1325.75, 205.47)]
+    tones = ('#655d56', '#736960', '#84786a', '#564f49', '#7e7164')
+    for k, (a, b) in enumerate(pairwise(run)):
+        e = Edge(m,a,b)
+        u = e.length/2
+        ground = m.ground(*e.p(u, .18)[:2])
+        top = ground+1.1
+        e.box(u, 0, ground+.12, e.length+.09, .46, 1.92, '#51473d')
+        e.box(u, 0, top, e.length+.09, .49, .12, '#918478')
+        m.barriers.append((e.p(u, 0, ground+.12), (e.length+.09, .46, 1.92), e.yaw))
+        for row in range(4):
+            count = max(2, round(e.length/.47)+row%2)
+            for i in range(count):
+                t = (i+.5)*e.length/count
+                e.box(t, .23, top-.195-.265*row, e.length/count-.025, .058, .242,
+                      tones[(k+2*row+3*i) % len(tones)])
+        # Low irregular shrubs behind the coping.
+        for j in range(ceil(e.length/.52)):
+            t = (j+.5)*e.length/ceil(e.length/.52)
+            x,y,_ = e.p(t,-.43)
+            bottom = min(top-.25, m.ground(x,y)-.1)
+            crown = top+.55+.13*sin(19*k+3*j)
+            color = ('#496537','#556f3b','#405933')[(k+j)%3]
+            m.cylinder((x,y,(bottom+crown-.17)/2), .4, crown-.17-bottom, color, 7)
+            for s in range(3):
+                angle = j+3.12*k+s*2.095
+                cx,cy = x+.19*cos(angle), y+.19*sin(angle)
+                h = crown+.1*sin(angle*3.78)
+                ring = [(cx+.32*cos(i*pi/3),cy+.32*sin(i*pi/3),h-.18) for i in range(6)]
+                upper = [(cx+.19*cos(i*pi/3+.3),cy+.19*sin(i*pi/3+.3),h+.04)
+                         for i in range(6)]
+                m.mesh(ring+upper, [(i,(i+1)%6,6+(i+1)%6,i+6) for i in range(6)]
+                       + [tuple(range(6,12))], ('#628247','#587b39','#486735')[s])
+
+
+
 def _terraces(m, n, ring, base, floors, brick, entries):
     """Lake-side wings step back on their upper floors. The plinth and
     landings retain the surveyed footprint. The recesses are visual only."""
+    if n == 4:
+        _corner_wall(m)
     if n == 8:
         wings = (ring[:11], ring[16:22])
         link = ring[10:17]+ring[21:]
@@ -769,7 +912,25 @@ def _terraces(m, n, ring, base, floors, brick, entries):
                                  m.ground(*e.p(e.length*.5, 0)[:2]))
                     bottom = min(base-.65, ground-1.)
                     e.wall(0, bottom, low-bottom, '#a89b91')
-                    if low-ground > 1.95 and e.length > 5.5:
+                    if n == 1 and k in (22, 23, 24):
+                        if k == 23:
+                            _bookshop(e, low)
+                        else:
+                            _track_stairs(e, low, -1 if k == 22 else 1)
+                    elif n == 4 and k in (0, 1):
+                        # The west end is a blind pink panel. The recessed
+                        # south side sits on white piers above the planting.
+                        e.wall(.018, bottom, low-bottom, '#bc8980' if k == 0 else '#8d867d')
+                        if k == 1:
+                            for j in range(5):
+                                u = .21+(e.length-.42)*(j+.5)/5
+                                e.face(u, .04, low-2.45, 2.75, 2.26, RECESS)
+                                for sign in (-1,1):
+                                    e.face(u+sign*.463, .055, low-2.45, .077, 2.26, SHADE)
+                        for j in range(2 if k == 0 else 6):
+                            u = .21+(e.length-.42)*j/(1 if k == 0 else 5)
+                            e.box(u, .14, (low+bottom)/2, .38, .33, low-bottom, PORCELAIN)
+                    elif low-ground > 1.95 and e.length > 5.5:
                         # Half-basement on the track and lake slopes.
                         slots = max(1, round(e.length/3.85))
                         for j in range(slots):
@@ -946,8 +1107,7 @@ def _annex(m, plot, supports):
         setback = 1.18 if k == 1 else .34
         e = Edge(m, edge.p(setback, 0), edge.p(edge.length-setback, 0))
         e.gates = [u-setback for u in edge.gates]
-        # The western stair turns along the wall. Reserve its full run,
-        # including the intermediate landing, below the first gallery.
+        # Keep the remaining short entry clear below the first gallery.
         e.flights = [(a-setback, b-setback) for a, b in edge.flights]
         for name, triangles in supports.items():
             if 'apron' in name:

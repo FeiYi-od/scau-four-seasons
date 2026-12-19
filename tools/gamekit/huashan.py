@@ -14,6 +14,13 @@ BRIDGE = "613986242.0"
 ACTIVITY = "860508656.0"
 MODELS = (huashan_sport, huashan_dorms, huashan_north, huashan_south)
 
+# Old stair walls left hard blocks across three mapped paths. Only reopen
+# their intersections with the road corridor, preserving all other flags.
+CLEARED_ROAD = {
+    "614119191.0": ((-1327, -1322, -231, -230), (-1081, -1078, -282, -279)),
+    "693341422.0": ((-1402, -1399, -130, -129),),
+}
+
 
 def tree_moves():
     """Signed placement format: tree index, source XYZ, target XYZ (cm).
@@ -329,6 +336,9 @@ def weights(original, rows, ways, ground):
                 if ground.lake(x, z):
                     continue
                 value = (old & 64) | 128 | 17
+            elif old == 64 and any(x0 <= x <= x1 and z0 <= z <= z1
+                                   for x0,x1,z0,z1 in CLEARED_ROAD.get(key, ())):
+                value = old | 128 | 17
             elif not old & 63 or old & 64:
                 continue
             else:
@@ -373,6 +383,6 @@ def apply(staged, plan):
     path = install(staged, roads, cost, glb, triangles, refine=sorted(ground.fine.items()),
                    grid=sorted(ground.bed.values()), buildings=replaced,
                    obstacles=huashan_sport.obstacles(), poles=poles, road_cover=cover,
-                   trees=tree_moves())
+                   trees=tree_moves(), steps=scene.steps, walls=scene.barriers)
     print(f"华山 · {len(ways)} 条原道路 · {len(plan['pathsEN'])} 条新路 · {len(replaced)} 处换楼 · {triangles} 个三角面")
     return path

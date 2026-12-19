@@ -219,6 +219,18 @@ class Coverage:
         return d
 
     def level(self, x, z, *, grass=False):
+        if not grass and -1346 < x < -1324 and -212 < z < -204:
+            # The original sidewalk skirt ran diagonally across the planted
+            # slope under no. 4's former south-facing flight.
+            return self.height(x,z)-.47
+        # The old paving is triangulated through the raised plinth of no. 1.
+        # Tuck the interior vertices below the glass doors, keeping the road
+        # and the building's original terrain samples intact.
+        if not grass and -1323 < x < -1286 and -291 < z < -258:
+            u = -.8234*(x+1303.224)+.5676*(z+274.804)
+            d = -.5676*(x+1303.224)-.8234*(z+274.804)
+            if abs(u) < 17.3 and -8.5 < d < 2.9:
+                return min(-4.62, self.height(x,z)-.13)
         depth = 0.
         for u, v, c, s, length, half, _ in self.cells.get((int(x//16),int(z//16)), ()):
             along = (x-u)*c+(z-v)*s
@@ -246,8 +258,7 @@ def pavement(original, roads, ways, ground, scene, plan):
         lanes[key] = (line, plan["pavement"][key])
     for key, _, width, _, line in roads:
         if key.startswith("hs.path.") or key in ("693341422.0", "614119191.0"):
-            # Skirt the stair landings of 4 and 20 on both the visible mesh
-            # and the walk graph.
+            # Keep the dorm lanes aligned with their walk graph.
             lanes[key] = (line, width)
     degree = Counter(tuple(p) for key, _, _, _, original_line in original
                      for a,b in pairwise(lanes.get(key,(original_line,))[0]) for p in (a,b))

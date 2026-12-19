@@ -46,8 +46,20 @@ class Scene:
         self.normals = bytearray()
         self.colors = bytearray()
         self.indices = array('I')
+        self.steps = []
+        self.barriers = []
         self.pads = {int(e["plot"]["key"]): e["plot"]["base"] for e in site.world["entities"]
                      if str(e.get("plot", {}).get("key", "")).isdigit() and "base" in e["plot"]}
+
+    def step(self, a, b, c, d):
+        """Register a level tread in survey metres, using the model's four corners."""
+        if max(p[2] for p in (a, b, c, d)) - min(p[2] for p in (a, b, c, d)) > 1e-6:
+            raise ValueError("踏面必须水平")
+        for p, q in ((b, c), (c, d)):
+            area = cross(difference(p, a), difference(q, a))[2]
+            if abs(area) < 1e-6:
+                raise ValueError("踏面三角形退化")
+            self.steps.append((a, p, q) if area > 0 else (a, q, p))
 
     def mesh(self, vertices, faces, color):
         points = [local(p) for p in vertices]

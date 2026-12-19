@@ -23,7 +23,7 @@ async function check() {
     const lines = roads.filter(([id]) => scope.has(id) || id.startsWith('hs.'))
     assert.equal(lines.length, ways.length + Object.keys(approaches).length + Object.keys(pathsEN).length + 1)
     await page.waitForFunction(() => !!window.wushan?.renderSteps, null, { timeout: 90000 })
-    const report = await page.evaluate(async lines => {
+    const report = await page.evaluate(async ({ lines, approaches }) => {
       const game = window.wushan
       game.renderSteps(5)
       await game.warm()
@@ -73,9 +73,68 @@ async function check() {
           if (step.status !== 'clear') failed.push(['bridge', a, b, step.reason])
         }
       }
+      // Remote routing alone misses rail and stair-base triangles which only
+      // appear when the player loads the corresponding contact pages.
+      const visit = async p => {
+        game.command({ type: 'visit', p, yaw: 0, pitch: -.08 })
+        game.renderSteps(5)
+        await game.warm()
+      }
+      let live = 0
+      for (const path of [
+        [[-1339.84,-230], [-1319.72,-230.76]],
+        [[-1091.06,-284.43], [-1078.39,-279.73], [-1074.99,-287.56], [-1064.83,-291.52]],
+        [[-1408,-129.51], [-1392,-129.62]],
+        approaches['d01.1'][1]
+      ]) {
+        await visit(onGround(path[0]))
+        let prev = onGround(path[0])
+        for (let i = 1; i < path.length; i++) {
+          const a = path[i-1], b = path[i]
+          const n = Math.ceil(Math.hypot(b[0]-a[0], b[1]-a[1]) * 4)
+          for (let j = 1; j <= n; j++) {
+            const next = onGround(a.map((v,k) => v+(b[k]-v)*j/n))
+            for (const [p,q] of [[prev,next], [next,prev]]) {
+              const step = trace(p,q,'walk')
+              if (step.status !== 'clear' || step.evidence !== 'live')
+                failed.push(['local',p,q,step.reason])
+              live++
+            }
+            prev = next
+          }
+        }
+      }
+      // Walk the character up and down each run. The east stair turns at
+      // the shared intermediate landing, so test its two legs separately.
+      const key = down => document.dispatchEvent(new KeyboardEvent(down ? 'keydown' : 'keyup',
+        { key: 'w', code: 'KeyW', bubbles: true, cancelable: true }))
+      const distance = (a,b) => Math.hypot(a[0]-b[0],a[2]-b[2])
+      let flights = 0
+      for (const [a,b] of [
+        [[-1309.0312,-4.4294,-273.5378], [-1314.0712,-1.84,-268.6973]],
+        [[-1300.1256,-4.2472,-279.664], [-1294.3494,-1.84,-283.0058]],
+        [[-1315.0898,.29,7.805], [-1308.85,-.9,7.665]],
+        [[-1308.85,-.9,7.665], [-1308.98,-1.95,2.035]],
+        [[-1344.1162,.29,-35.4373], [-1344.125,1.25,-31.815]]
+      ]) {
+        await visit(a)
+        for (const [from,to] of [[a,b],[b,a]]) {
+          const yaw = Math.atan2(from[0]-to[0],from[2]-to[2])
+          game.command({ type: 'visit', p: [from[0],from[1]+.018,from[2]], yaw, pitch: -.08 })
+          let pos = game.renderSteps(3).fixed
+          key(true)
+          for (let t = 0; t < 380 && distance(pos,to) >= .38; t += 10)
+            pos = game.renderSteps(10).fixed
+          key(false)
+          game.renderSteps(3)
+          if (distance(pos,to) >= .5 || Math.abs(pos[1]-to[1]) >= .25)
+            failed.push(['stairs',from,to,pos])
+          flights++
+        }
+      }
       return { model: game.inspect('district.hsroads')?.source?.pack,
-               trips: lines.length * 2, checks, bridge, failed }
-    }, lines)
+               trips: lines.length * 2, checks, live, flights, bridge, failed }
+    }, { lines, approaches })
     console.log(JSON.stringify(report))
     assert.equal(report.model, 'campus.hsroads')
     assert.deepEqual(report.failed, [])

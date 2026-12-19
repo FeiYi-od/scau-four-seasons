@@ -149,11 +149,14 @@ class Roads(unittest.TestCase):
         for x in (-1432,-1434):
             for y in range(130,140):
                 self.assertLess(abs(ground.height(x,-y)-ground.height(x,-y-1)),.26)
-        # The only reopened cells are the bridge and graded pool approach.
+        # Bridge, pool approach and the former stair walls on three road segments.
         permitted = {(z+1152)*3201+x+1600 for x, z, _ in hs.corridor(lines[hs.BRIDGE], 1.15)
                      if not ground.lake(x, z)}
         permitted.update((z+1152)*3201+x+1600 for x,z,_ in hs.corridor(lines["hs.path.pool"],1.15)
                          if -1369 <= x <= -1356 and -204 <= z <= -197 and not ground.lake(x,z))
+        for key, spans in hs.CLEARED_ROAD.items():
+            permitted.update((z+1152)*3201+x+1600 for x,z,_ in hs.corridor(lines[key],1.15)
+                             if any(a <= x <= b and c <= z <= d for a,b,c,d in spans))
         for i, (a, b) in enumerate(zip(before, after)):
             if i >= 3201*1985:
                 break
@@ -186,6 +189,8 @@ class Section(Scene):
 
     def __init__(self, probes, axis=2):
         self.axis = axis
+        self.steps = []
+        self.barriers = []
         self.hits = {point: [] for point in probes}
         self.ground = lambda x, y: 0.
         self.pads = {record["id"]: 0. for record in hs.footprints()["buildings"]}
@@ -217,6 +222,59 @@ class Section(Scene):
 
 class Silhouettes(unittest.TestCase):
     buildings = {r["id"]:r for r in hs.footprints()["buildings"]}
+
+    def test_track_entrance(self):
+        # On a 2.5 m plinth, both flights climb away from the bookshop.
+        dorms = hs.huashan_dorms
+        section = Section([])
+        ring = self.buildings[dorms.BLOCKS[1]]["xy"][:-1]
+        center = dorms.Edge(section, ring[23], ring[24])
+        dorms._terraces(section, 1, ring, 2.5, 6, "#ca8476", {})
+        flights = [[], []]
+        for tri in section.steps:
+            self.assertGreater(dorms._cross(*tri), 0)
+            self.assertEqual(len({p[2] for p in tri}), 1)
+            u = sum(center.local(p)[0] for p in tri)/3
+            self.assertFalse(0 < u < center.length)
+            flights[int(u > 0)].append((u,tri[0][2]))
+        for direction, steps in zip((-1,1),flights):
+            self.assertTrue(steps)
+            self.assertAlmostEqual(steps[-1][1], 2.5)
+            for (u,z),(v,h) in pairwise(steps):
+                if h != z:
+                    self.assertGreater((v-u)*direction, 0)
+                    self.assertTrue(0 < h-z <= .165)
+        self.assertNotIn("d04.3", PLAN["approaches"])
+        x, z = PLAN["approaches"]["d01.1"][1][-1]
+        along, depth = center.local((x,-z))
+        self.assertAlmostEqual(along, center.length/2, delta=.1)
+        self.assertTrue(1.7 < depth < 3.15)
+
+    @unittest.skipUnless(BASE.is_dir(), "首次完整构建后核对入口页面")
+    def test_retired_stair_contacts(self):
+        import huashan_pages as pages
+        site = Release(BASE)
+        atlas = site.world["atlas"]
+        arch = next(r for r in atlas["layers"] if r["path"] == "campus/architecture.bin.gz")
+        header, data = _read(site, arch)
+        targets = {f"campus.plot.{key}" for mod in hs.MODELS for key in mod.IDS}
+        targets.add(f"campus.plot.{hs.huashan_dorms.ANNEX_ID}")
+        removed = pages._removed_entries(targets)
+        drops, boxes = pages._entry_cuts(site, atlas, header, data, removed, True)
+        self.assertEqual(len({r['id'] for r in drops}), len(drops))
+        self.assertEqual(len(boxes), 31)
+        index = {r['id']:r['drop'] for r in drops}
+        self.assertEqual(index["surface.architecture-entry-3-693341427.-42.-8"], [[0,62]])
+        self.assertNotIn("surface.architecture-entry-1-693341426.-40.-8", index)
+        # Preserve the first twelve building shell faces and the light base.
+        self.assertEqual(index["surface.wall-ground.-42.-8"], [[23,327]])
+        for row in drops:
+            last = 0
+            for start, count in row["drop"]:
+                self.assertGreaterEqual(start,last)
+                self.assertGreater(count,0)
+                last = start+count
+                self.assertLessEqual(last,row["faces"])
 
     def test_gallery_and_terraces(self):
         for key, center, roof in [(614119148, (-955.45,263.32), (-988,248)),
