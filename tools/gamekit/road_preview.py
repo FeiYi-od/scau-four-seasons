@@ -58,23 +58,24 @@ def _add_model(world, glb, triangles):
             or triangles <= 0 or any("uri" in item for item in doc["buffers"] + doc.get("images", []))):
         raise ValueError("路面需为内嵌资源的单节点单网格模型，且三角面数大于零")
     entity, pack = "district.hsroads", "campus.hsroads"
-    if "hsroads" in world["models"] or entity in world["index"] or pack in world["packs"]:
+    if "hsreal" in world["models"] or entity in world["index"] or pack in world["packs"]:
         raise ValueError("华山路面 ID 已占用")
     data = gzip.compress(glb, mtime=0)
-    ref = dict(path="models/hsroads.glb.gz", bytes=len(data), sha256=sha(data),
+    ref = dict(path="models/hsreal.glb.gz", bytes=len(data), sha256=sha(data),
                rawBytes=len(glb), nodes=1, triangles=triangles, instances=1)
-    world["models"]["hsroads"] = ref
+    world["models"]["hsreal"] = ref
     world["packs"].append(pack)
     source = dict(pack=pack, file="tools/gamekit/road_preview.py")
     world["index"][entity] = dict(source, pointer=f'/entities/{len(world["entities"])}')
-    world["index"]["asset.hsroads"] = dict(source, pointer="/models/hsroads")
-    world["refs"]["asset.hsroads"] = [entity]
-    world["entities"].append(dict(id=entity, name="华山路面", p=[0, 0, 0],
-                                  view=dict(kind="model", asset="hsroads")))
+    world["index"]["asset.hsreal"] = dict(source, pointer="/models/hsreal")
+    world["refs"]["asset.hsreal"] = [entity]
+    world["entities"].append(dict(id=entity, name="华山 · 路网、校舍与运动区", p=[0, 0, 0],
+                                  view=dict(kind="model", asset="hsreal")))
     return _filename(ref), data
 
 
-def install(staged: Path, roads, cost, glb=None, triangles=0, *, refine=None):
+def install(staged: Path, roads, cost, glb, triangles, *, refine, grid, buildings, obstacles,
+            road_cover=None):
     """Update only a disposable build.py output. Return its new map path."""
     root = staged.resolve()
     if (staged.is_symlink() or (root / ".git").exists() or root.is_relative_to(ROOT / "game")
@@ -125,6 +126,7 @@ def install(staged: Path, roads, cost, glb=None, triangles=0, *, refine=None):
         raise ValueError("路基与原始导航不匹配")
     previous = bed["sha256"]
     header["roadbed"]["navigation"] = nav["sha256"]
+    header["roadbed"]["grid"] = grid
     if refine is not None:
         # Half-metre samples are offsets in cm. Original 2 m vertices stay fixed.
         last = -1
@@ -147,10 +149,23 @@ def install(staged: Path, roads, cost, glb=None, triangles=0, *, refine=None):
                     raise ValueError(f"分区与原始路基不匹配 {layer}")
                 survey["road"] = bed["sha256"]
         names[i] = encode(layers[i], names[i], header, body)
-    if glb is not None:
-        name, pending_data = _add_model(world, glb, triangles)
-        campus["paths"]["hsroads"] = name
-        pending[name] = pending_data
+    from huashan_pages import make_layer
+    name, pending_data = _add_model(world, glb, triangles)
+    campus["paths"]["hsreal"] = name
+    pending[name] = pending_data
+    cut = make_layer(site, buildings, "hsreal", sha(pending_data), road_cover=road_cover)
+    ref = dict(path="campus/hsreal.bin.gz", sha256=sha(cut), bytes=len(cut))
+    layers.append(ref)
+    names.append(_filename(ref))
+    pending[_filename(ref)] = cut
+    for j, ((x, y, z), (w, d, h), angle) in enumerate(obstacles):
+        key = f"hsreal.barrier.{j}"
+        if key in world["index"] or min(w, d, h) <= 0:
+            raise ValueError(f"无效场地碰撞 {key}")
+        world["index"][key] = dict(pack="campus.hsroads", file="tools/gamekit/huashan_sport.py",
+                                   pointer=f'/entities/{len(world["entities"])}')
+        world["entities"].append(dict(id=key, name="华山运动区围界", p=[x,z,-y], yaw=angle,
+                                      body=dict(mode="fixed", shape="box", size=[w,h,d], friction=.72)))
     for name, data in pending.items():
         files[name] = dict(bytes=len(data), sha256=sha(data))
 

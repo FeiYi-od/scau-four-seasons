@@ -3,7 +3,7 @@
 const assert = require('node:assert/strict')
 const { gunzipSync } = require('node:zlib')
 const { chromium } = require('playwright')
-const { ways, approaches } = require('../../game/roads/huashan.json')
+const { ways, approaches, pathsEN } = require('../../game/roads/huashan.json')
 
 async function check() {
   const port = Number(process.argv[2] || 4187)
@@ -21,7 +21,7 @@ async function check() {
     const { roads } = JSON.parse(data.toString('utf8', 4, 4 + data.readUInt32LE(0)))
     const scope = new Set(ways.map(id => id + '.0'))
     const lines = roads.filter(([id]) => scope.has(id) || id.startsWith('hs.'))
-    assert.equal(lines.length, ways.length + Object.keys(approaches).length + 1)
+    assert.equal(lines.length, ways.length + Object.keys(approaches).length + Object.keys(pathsEN).length + 1)
     await page.waitForFunction(() => !!window.wushan?.renderSteps, null, { timeout: 90000 })
     const report = await page.evaluate(async lines => {
       const game = window.wushan
@@ -38,6 +38,7 @@ async function check() {
           failed.push([key, a, b, result.reason])
         return result.distance
       }
+      let checks = 0
       for (const [id, , , , points] of lines) {
         const a = points[0]
         let b = points.at(-1)
@@ -46,6 +47,23 @@ async function check() {
           b = points[Math.floor(points.length / 2)]
         walk(id, a, b)
         walk(id, b, a)
+        // An endpoint route can conceal a detour around a wall. Check that
+        // each half-metre of a new link can also be traversed directly.
+        if (!id.startsWith('hs.')) continue
+        for (let i = 1; i < points.length; i++) {
+          const from = points[i - 1], to = points[i]
+          const steps = Math.ceil(2 * Math.hypot(from[0] - to[0], from[1] - to[1]))
+          let prev = onGround(from)
+          for (let j = 1; j <= steps; j++) {
+            const next = onGround(from.map((v, k) => v + (to[k] - v) * j / steps))
+            for (const [p, q] of [[prev, next], [next, prev]]) {
+              const step = trace(p, q, 'walk')
+              if (step.status !== 'clear') failed.push([id, p, q, step.reason])
+              checks++
+            }
+            prev = next
+          }
+        }
       }
       const bank = [-1228.5, -374.82], opposite = [-1217.6, -330.62]
       const bridge = [walk('south', bank, opposite), walk('north', opposite, bank)]
@@ -57,7 +75,7 @@ async function check() {
         }
       }
       return { model: game.inspect('district.hsroads')?.source?.pack,
-               trips: lines.length * 2, bridge, failed }
+               trips: lines.length * 2, checks, bridge, failed }
     }, lines)
     console.log(JSON.stringify(report))
     assert.equal(report.model, 'campus.hsroads')

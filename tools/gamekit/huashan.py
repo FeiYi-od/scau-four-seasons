@@ -6,11 +6,30 @@ from array import array
 from math import ceil, dist, floor, hypot
 from itertools import pairwise
 
-from runtime import Release
+from runtime import Release, ROOT
 from road_preview import _read, install, read_navigation
+import huashan_dorms, huashan_sport, huashan_north, huashan_south
 
 BRIDGE = "613986242.0"
 ACTIVITY = "860508656.0"
+MODELS = (huashan_sport, huashan_dorms, huashan_north, huashan_south)
+
+
+def footprints():
+    """The game-only checkout includes just the source polygons used here."""
+    from build import read
+    geo = read(ROOT, "game/roads/footprints.json")
+    required = {"buildings": [key for module in MODELS for key in module.IDS],
+                "sport": [*huashan_sport.COURTS, 316797587, 693294863, 693383728,
+                          693383729, 922693988, 922693989]}
+    for group, keys in required.items():
+        if sorted(row["id"] for row in geo[group]) != sorted(keys):
+            raise ValueError(f"华山轮廓编号不完整 {group}")
+        for row in geo[group]:
+            if len(row["xy"]) < 4 or any(not (-1510 < x < -830 and -140 < y < 620)
+                                       for x, y in row["xy"]):
+                raise ValueError(f"华山轮廓越界 {row['id']}")
+    return geo
 
 
 def check(plan):
@@ -30,6 +49,21 @@ def check(plan):
     for name, (_, path) in plan["approaches"].items():
         if any(type(p) is int for p in path) or (name.startswith("d") and len(path) != 2):
             raise ValueError(f"无效入口线 {name}")
+    known = set(ways)
+    if (not plan["pavement"].keys() <= ways or not plan["bendsEN"].keys() <= plan["pavement"].keys()
+            or plan["bendsEN"].keys() & plan["detours"].keys()
+            or any(not 1 <= w <= 8 for w in plan["pavement"].values())):
+        raise ValueError("校道宽度或编号不匹配")
+    for key, path in plan["bendsEN"].items():
+        if (not 2 <= len(path) <= 128 or any(a == b for a, b in pairwise(path))
+                or any(not (-1490 < x < -580 and -120 < y < 720) for x,y in path)):
+            raise ValueError(f"无效校道转弯 {key}")
+    for name, (first, last, width, path) in plan["pathsEN"].items():
+        if (first not in known or (last is not None and last not in known) or not 1 <= width <= 5
+                or not 2 <= len(path) <= 50 or any(a == b for a, b in pairwise(path))
+                or any(not (-1505 < x < -880 and -88 < y < 580) for x, y in path)):
+            raise ValueError(f"无效实景道路 {name}")
+        known.add("hs.path."+name)
     return ways
 
 
@@ -66,6 +100,12 @@ def rebuild(original, plan):
     # Preserve the engine's stable way keys, ordering and existing cross-district ties.
     for key in sorted(ways):
         *info, line = rows[key]
+        if key in plan["bendsEN"]:
+            revised = [[x,-y] for x,y in plan["bendsEN"][key]]
+            if line[0] != revised[0] or line[-1] != revised[-1]:
+                raise ValueError(f"校准后丢失原有路口 {key}")
+            line = revised
+        info[2] = plan["pavement"].get(key, info[2])
         if key in plan["detours"]:
             if any(isinstance(p, int) and p >= len(line) for p in plan["detours"][key]):
                 raise ValueError(f"绕行点编号超出原道路范围 {key}")
@@ -80,6 +120,13 @@ def rebuild(original, plan):
     for name, (key, path) in plan["approaches"].items():
         access = [tie(rows[key][4], path[0]), *path[1:]]
         rows["hs.link."+name] = ["hs.link."+name, "", 2, "footway", access]
+    for name, (first, last, width, path) in plan["pathsEN"].items():
+        line = [[x, -y] for x, y in path]
+        line[0] = tie(rows[first][4], line[0])
+        if last:
+            line[-1] = tie(rows[last][4], line[-1])
+        key = "hs.path."+name
+        rows[key] = [key, "", width, "footway", line]
     return list(rows.values())
 
 
@@ -104,6 +151,7 @@ class Ground:
             grid[i] = new
         self.wet = data[2*n:2*n+ceil(n/8)]
         self.fine = dict(bed["refine"])
+        self.bed = {k: [k, old, new] for k, old, new in bed["grid"]}
 
     def height(self, x, z):
         a, b = (x+1600)/2, (z+1152)/2
@@ -158,6 +206,38 @@ def fit_bridge(line, ground):
             ground.fine.pop(j, None)
 
 
+def fit_sports(ground):
+    """Grade the sports pads and two short approaches, preserving the rest of campus."""
+    from huashan_sport import surface
+    for x in range(-1504, -1324, 2):
+        for y in range(126, 385, 2):
+            k = (x+1600)//2+1601*((1152-y)//2)
+            z = ground.grid[k]/100
+            level = surface(x, y)
+            if level is not None:
+                z = level-.09
+            elif -1376 <= x <= -1354 and 196 <= y <= 206:
+                # Stair apron between pool and track. Fill the sharp terrain cut
+                # with a pedestrian ramp instead of snapping both sides together.
+                z = max(z, -2.98-.25*max(0, -1358-x))
+            elif -1338 <= x <= -1326 and 284 <= y <= 294:
+                z = max(z, -5.05-.145*(-1326-x))
+            else:
+                continue
+            if ground.lake(x, -y):
+                raise ValueError("体育场地与水域重叠")
+            old = ground.bed.get(k, [k, ground.grid[k]])[1]
+            new = round(z*100)
+            ground.grid[k] = new
+            if old != new:
+                ground.bed[k] = [k, old, new]
+            else:
+                ground.bed.pop(k, None)
+    for j in list(ground.fine):
+        if surface(j % 6401/2-1600, 1152-j//6401/2) is not None:
+            del ground.fine[j]
+
+
 def portals(cost, changed):
     """Refresh the west and north edges of affected 8 m routing tiles only."""
     start = 3201*1985
@@ -187,6 +267,10 @@ def weights(original, rows, ways, ground):
                 if ground.lake(x, z):
                     continue
                 value = (old & 64) | 128 | 17
+            elif key == "hs.path.pool" and -1369 <= x <= -1356 and -204 <= z <= -197:
+                if ground.lake(x, z):
+                    continue
+                value = (old & 64) | 128 | 17
             elif not old & 63 or old & 64:
                 continue
             else:
@@ -195,7 +279,7 @@ def weights(original, rows, ways, ground):
                 if (old & 63) > 24 and not walking:
                     continue
                 value = (old & 192) | min(old & 63, base)
-                if key.startswith("hs.link.d") and (old & 63) > 24:
+                if key.startswith(("hs.link.d", "hs.path.")) and (old & 63) > 24:
                     value |= 128
             if old != value:
                 cost[pos] = value
@@ -206,6 +290,7 @@ def weights(original, rows, ways, ground):
 
 def apply(staged, plan):
     from road_mesh import pavement
+    from huashan_scene import Scene
 
     site = Release(staged)
     atlas = site.world["atlas"]
@@ -215,8 +300,17 @@ def apply(staged, plan):
     ways = check(plan)
     roads = rebuild(meta["roads"], plan)
     fit_bridge(next(r[4] for r in roads if r[0] == BRIDGE), ground)
+    fit_sports(ground)
     cost = weights(original, roads, ways, ground)
-    glb, triangles = pavement(meta["roads"], roads, ways, ground)
-    path = install(staged, roads, cost, glb, triangles, refine=sorted(ground.fine.items()))
-    print(f"华山 · {len(ways)} 条底图道路 · {len(plan['approaches'])} 条入口接线 · {triangles} 个三角面")
+    geo = footprints()
+    scene = Scene(site, ground)
+    replaced = []
+    for district in MODELS:
+        district.build(scene, geo)
+        replaced.extend(district.IDS)
+    glb, triangles, cover = pavement(meta["roads"], roads, ways, ground, scene, plan)
+    path = install(staged, roads, cost, glb, triangles, refine=sorted(ground.fine.items()),
+                   grid=sorted(ground.bed.values()), buildings=replaced,
+                   obstacles=huashan_sport.obstacles(), road_cover=cover)
+    print(f"华山 · {len(ways)} 条原道路 · {len(plan['pathsEN'])} 条新路 · {len(replaced)} 处换楼 · {triangles} 个三角面")
     return path

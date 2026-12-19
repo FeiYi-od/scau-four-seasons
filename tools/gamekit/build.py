@@ -154,7 +154,8 @@ def run(args):
         import huashan
         roads = read(ROOT, "game/roads/huashan.json")
         huashan.check(roads)
-        print("启用华山路网 · 完整路面和通行检查需要构建试玩站")
+        huashan.footprints()
+        print("启用华山路网、校舍与运动区 · 完整通行检查需要构建试玩站")
     model = packs.compose(base, sources)
     print(f'{len(sources)} 个扩展包 · {model["id"]} · {model["version"][:12]}', flush=True)
     if args.check:
@@ -182,7 +183,7 @@ def run(args):
 def main():
     cli = argparse.ArgumentParser(description="五山引擎 · 从公开运行版生成个人试玩站")
     cli.add_argument("--check", action="store_true", help="仅用随仓库提供的索引离线检查")
-    cli.add_argument("--original-roads", action="store_true", help="保留基础版道路，用于同机位对照")
+    cli.add_argument("--original-roads", action="store_true", help="保留基础版华山道路、建筑和场地，用于同机位对照")
     cli.add_argument("--errand", action="store_true", help="加入「顺路带球」示例")
     cli.add_argument("--props", action="store_true", help="加入青柠软球、蓝木箱和「广场试投」示例")
     cli.add_argument("--duet", action="store_true", help="加入两位作者的「飞索接力」示例")
