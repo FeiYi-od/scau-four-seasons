@@ -47,7 +47,7 @@ class Roads(unittest.TestCase):
             hs.tie([[-1000, -320], [-980, -320]], [-997, -324])
         with self.assertRaises(ValueError):
             hs.tie([[-995, -320], [-995, -320]], [-995, -320])
-        plan = dict(PLAN, detours={"613986259.0": [0, 2]})
+        plan = dict(PLAN, bendsEN={}, detours={"613986259.0": [0, 2]})
         with self.assertRaisesRegex(ValueError, "613986259"):
             hs.rebuild([[key, "", 4, "service", [[-910, -240], [-906, -236]]]
                         for key in hs.check(plan)], plan)
@@ -57,6 +57,63 @@ class Roads(unittest.TestCase):
         self.assertEqual(hs.tie(lane, [-995, -320.1]), [-995, -320])
         hs.tie(lane, [-995, -320])
         self.assertEqual(len(lane), 3)
+
+    @unittest.skipUnless(BASE.is_dir(), "首次完整构建后核对原树位")
+    def test_tree_moves(self):
+        site = Release(BASE)
+        atlas = site.world["atlas"]
+        header, data = _read(site, atlas["contact"])
+        bed = next(row for row in atlas["layers"] if row["path"] == "campus/roadbed.bin.gz")
+        base = _read(site,bed)[0]["roadbed"]
+        ground = hs.Ground(header,data,base)
+        lines = hs.rebuild(read_navigation(BASE)[0]["roads"],PLAN)
+        hs.fit_sports(ground)
+        hs.grade_paths(ground,lines)
+        count = header["trees"]
+        offset = 1601*993*2+math.ceil(1601*993/8)+1600*992//8
+        raised = {idx:y for idx,_,y in base["roots"]}
+        lamps = [(x,-y) for arr in PLAN["lampsEN"].values() for x,y,_ in arr]
+        for idx,x,y,z,u,v,w in hs.tree_moves():
+            original = []
+            for j in range(3):
+                d = offset+idx+2*j*count
+                value = (data[d]+256*data[d+count]+32768)%65536-32768
+                original.append(value*(1 if j==1 else 10))
+            original[1] = raised.get(idx,original[1])
+            self.assertEqual(original,[x,y,z])
+            q = (u/100,w/100)
+            self.assertFalse(ground.lake(*q))
+            self.assertLessEqual(abs(ground.height(*q)-v/100),.00501)
+            self.assertGreater(min(math.dist(q,p) for p in lamps),2.35)
+
+    def test_clearance(self):
+        import road_mesh
+        def distance(p, a, b):
+            t = sum((q-x)*(y-x) for q,x,y in zip(p,a,b))/math.dist(a,b)**2
+            return math.dist(p,hs.interpolate(a,b,max(0,min(t,1))))
+
+        # Check both directions of the closest-point tests around the lamp
+        # footing at the southeast bend and two building corners.
+        plots = {r["id"]:r["xy"] for r in hs.footprints()["buildings"]}
+        pole = [[-1344.25,225.9],[-1342.7,225.9],[-1342.7,227.45],
+                [-1344.25,227.45],[-1344.25,225.9]]
+        for key, shape in [("865860585.0",pole), ("865860585.0",plots[693341427]),
+                           ("693383718.0",plots[614119144])]:
+            line = PLAN["bendsEN"][key]
+            half = PLAN["pavement"][key]/2
+            for path, border in [(line,shape),(shape,line)]:
+                for p in path:
+                    self.assertGreater(min(distance(p,a,b) for a,b in pairwise(border)), half+.12)
+            normals = road_mesh.joins(line,2*half)
+            for side in (-1,1):
+                edge = [[x+side*half*u,y+side*half*v] for (x,y),(u,v) in zip(line,normals)]
+                for p in shape:
+                    self.assertGreater(min(distance(p,a,b) for a,b in pairwise(edge)),.10)
+
+        poles = [p[:2] for fixtures in PLAN["lampsEN"].values() for p in fixtures]
+        for i,p in enumerate(poles):
+            for q in poles[i+1:]:
+                self.assertGreater(math.dist(p,q),23.9)
 
     @unittest.skipUnless(BASE.is_dir(), "首次完整构建后复测网格")
     def test_runtime(self):
@@ -70,6 +127,7 @@ class Roads(unittest.TestCase):
         lines = {key: line for key, _, _, _, line in rebuilt}
         hs.fit_bridge(lines[hs.BRIDGE], ground)
         hs.fit_sports(ground)
+        hs.grade_paths(ground, rebuilt)
         after = hs.weights(before, rebuilt, ways, ground)
         self.assertEqual(len(rebuilt), len(meta["roads"])+1+len(PLAN["approaches"])+len(PLAN["pathsEN"]))
         self.assertEqual(len(lines), len(rebuilt))
@@ -87,6 +145,9 @@ class Roads(unittest.TestCase):
                 self.assertIn(lines["hs.path."+name][-1], lines[last])
         self.assertAlmostEqual(ground.height(-1404, -170), -6.38)
         self.assertAlmostEqual(ground.height(-1384, -290), -6.38)
+        for x in (-1432,-1434):
+            for y in range(130,140):
+                self.assertLess(abs(ground.height(x,-y)-ground.height(x,-y-1)),.26)
         # The only reopened cells are the bridge and graded pool approach.
         permitted = {(z+1152)*3201+x+1600 for x, z, _ in hs.corridor(lines[hs.BRIDGE], 1.15)
                      if not ground.lake(x, z)}

@@ -4,6 +4,11 @@
 Ground control comes from the campus OSM polygons (© OpenStreetMap contributors,
 ODbL 1.0). The 14–23 s fly-through supplies colours, profiles and visible fittings.
 The deck, roof and barrier heights and fine details are visual estimates.
+
+References: SCAU Sports, Huashan field, https://tyb.scau.edu.cn/tycg/list.htm
+2024 swimming meet, https://rw.scau.edu.cn/2024/0520/c3694a375078/page.htm
+See src/districts/huashan/evidence.md for the survey and canopy studies.
+The clerestory details, downpipes and wall fixtures are approximations.
 """
 from math import atan2, ceil, cos, dist, hypot, pi, sin, sqrt, tau
 from itertools import pairwise
@@ -38,20 +43,26 @@ _AXES = [(x, y, w/2+.91, h/2+.91, cos(a), sin(a)) for x, y, w, h, a in _PADS]
 
 def surface(x, y):
     """Target walk level. Keep all road shoulders outside these footprints."""
-    if not (-1502 < x < -1329 and 126 < y < 382):
+    if not (-1504 <= x <= -1327 and 126 <= y <= 384):
         return None
-    if -1430.55 <= x <= -1371.45 and 134.9 <= y <= 195.5:
+    # The active ground is a 2 m triangulation. Grade every vertex of the
+    # edge triangles, including the ones just outside the visible floor.
+    if -1432 <= x <= -1370 and 134 <= y <= 196:
         return LEVEL
     if y > 200:
         dx, dy = x-TRACK[0], y-TRACK[1]
         c, s = cos(TRACK[2]), sin(TRACK[2])
         u, v = dx*c+dy*s, dy*c-dx*s
-        if hypot(u, max(abs(v)-40, 0)) <= 44.5:
+        if 43 < u <= 49.43 and -48.3 < v < 47.5 and not (2.5 < v < 13):
             return LEVEL
-    if x < -1433:
+        if hypot(u, max(abs(v)-40, 0)) <= 47.34:
+            return LEVEL
+        if -50.8 <= u <= -42 and -35.6 <= v <= 33.4:
+            return LEVEL
+    if x < -1432:
         for cx, cy, w, h, c, s in _AXES:
             dx, dy = x-cx, y-cy
-            if abs(dx*c+dy*s) <= w and abs(dy*c-dx*s) <= h:
+            if abs(dx*c+dy*s) <= w+2.24 and abs(dy*c-dx*s) <= h+2.24:
                 return LEVEL
     return None
 
@@ -124,38 +135,56 @@ def pool(m, record, lanes):
             f.rect(x, d*(h/2-.1), -.024, .23, .22, '#144a65')
             if lanes > 4:
                 # North bank blue blocks, pale blocks against the south wall.
-                f.box(x, d*(h/2+.42), .245, .44, .48, .48, '#c3c8be')
-                f.box(x, d*(h/2+.36), .53, .75, .69, .12, STEEL)
-                f.box(x, d*(h/2+.36), .603, .71, .65, .032,
-                      '#4196c3' if d > 0 else '#e4d4b6')
-                f.box(x, d*(h/2+.06), .32, .54, .045, .048, '#63767c')
+                front = h/2
+                f.box(x, d*(front+.434), .016, .593, .576, .183, '#a8ac9e')
+                f.box(x, d*(front+.42), .263, .363, .427, .412, '#b6c3bb')
+                f.box(x, d*(front+.36), .508, .746, .691, .101, '#dddcd0')
+                f.box(x, d*(front+.36), .58, .719, .65, .046,
+                      '#378cb4' if d > 0 else '#ddccaf')
+                for side in (-1, 1):
+                    f.box(x+.223*side, d*(front+.074), .373, .033, .04, .183, '#63767c')
+                    f.box(x+.223*side, d*(front+.196), .308, .033, .269, .034, '#63767c')
+                f.box(x, d*(front+.06), .309, .477, .045, .041, '#63767c')
+                for j in range(4):
+                    f.rect(x, d*(front+.19+j*.115), .607, .659, .023, '#8ababf' if d > 0 else '#eed9c1')
         for j in range(ceil(h*.91)):
             # Deterministic small broken highlights, with no coplanar layers.
-            u = x + pitch*.39*sin(3.3*j+.15*i+1.1)
+            u = x + pitch*.35*sin(3.3*j+.15*i+1.1)
             v = (j+.45+.24*sin(i+j*2.1))*h/ceil(h*.91)-h/2
-            b = .15+.25*(1+sin(i*3+j*13))
-            f.face([(u-b, v-.055, -.014), (u+b, v+.028, -.014),
-                    (u+b*.29, v+.065, -.014)], '#7ee6e0' if j % 3 else '#59ddd9')
+            b = .09+.115*(1+sin(i*3+j*13))
+            for k in range(3):
+                uu = u+.094*k+.062*sin(j*3+k)
+                vv = v+.058*k
+                f.face([(uu-b, vv-.012, -.014), (uu+b, vv+.008, -.014),
+                        (uu+b*.29, vv+.024, -.014)], '#7ee6e0' if k == 1 else '#59ddd9')
     if lanes > 4:
         for d in (-1, 1):
             f.rect(0, d*12.5, -.021, w, .17, '#24566e')
         for i in range(1, lanes):
             x = (i-lanes/2)*pitch
-            f.box(x, 0, .017, .089, h, .072, '#cdf0e8')
-            for j in range(50):
-                f.box(x, (j-24.5)*h/50, .023, .132, .68, .099,
-                      '#f4f3e9' if j % 3 else '#9edcde')
+            f.box(x, 0, -.002, .054, h, .067, '#a9e4df')
+            # Separate rounded discs threaded on the lane-line cable.
+            for j in range(100):
+                y = (j-49.5)*h/100
+                col = '#f6f3e9' if j % 4 else '#a1d9dc'
+                pts = [f.p(x+.068*cos(k*pi/4), y+offset, .01+.068*sin(k*pi/4))
+                       for offset in (-.196, .196) for k in range(5)]
+                m.mesh(pts, [(k, k+5, k+6, k+1) for k in range(4)]+[
+                    (0, 1, 2, 3, 4), (9, 8, 7, 6, 5)], col)
     for d in (-1, 1):
         f.box(d*(w/2+.145), 0, .031, .29, h, .116, '#e5d5b6')
         f.box(0, d*(h/2+.145), .031, w+.58, .29, .116, '#e9dbbd')
-        f.rect(d*(w/2+.48), 0, -.002, .2, h, '#617575')
+        f.rect(d*(w/2+.435), 0, -.044, .203, h, '#536566')
+        for k in range(int(h*5)):
+            f.rect(d*(w/2+.435), -.5*h+(k+.5)*.2, -.032, .192, .126, '#abb8ae')
         for y in (-h/2+2.1, h/2-2.1):
             if lanes == 4 and (d < 0 or y < 0):
                 continue
             for offset in (-.27, .27):
                 x0 = d*(w/2-.23)
                 f.box(x0, y+offset, .235, .048, .048, .77, STEEL)
-                f.box(x0+d*.6, y+offset, .302, .048, .048, .61, STEEL)
+                f.box(x0+d*.6, y+offset, .265, .048, .048, .681, STEEL)
+                f.disc(x0+d*.6, y+offset, -.018, .073, .066, '#93a3a3', 10)
                 line = [(x0+d*(.3-.3*cos(k*pi/7)), y+offset, .6+.3*sin(k*pi/7))
                         for k in range(8)]
                 for a, b in pairwise(line):
@@ -163,69 +192,151 @@ def pool(m, record, lanes):
             f.box(d*(w/2-.23), y, .17, .115, .59, .048, STEEL)
 
 
-def canopy(m):
-    f = Frame(m, -1391.51, 164.69, .003)
-    # A shallow barrel vault runs between the water and the changing room.
-    # Specifying both skins makes the segmented underside visible at eye level.
-    profile = [(1.99*sin(i*pi/32)/sin(6*pi/32),
-                2.38+2.29*(cos(i*pi/32)-cos(6*pi/32))) for i in range(-6, 7)]
-    for i, ((x, z), (u, v)) in enumerate(pairwise(profile)):
-        f.face([(x, -26.46, z), (u, -26.46, v), (u, 26.46, v), (x, 26.46, z)],
-               ('#258d75', '#289e80', '#2fad89', '#37b08d', '#42bc99', '#56bfa1')[min(i, 11-i)])
-        f.face([(x, -26.46, z-.039), (x, 26.46, z-.039), (u, 26.46, v-.039),
-                (u, -26.46, v-.039)], '#306957')
-    for i in range(31):
-        y = -26.42 + 52.84*i/30
-        for (x, z), (u, v) in pairwise(profile):
-            f.beam((x, y, z), (u, y, v), .051, .064, '#9ccbbd')
-        if i % 3:
-            continue
+CANOPY_X = -1391.48
+CANOPY_Y = (136.12+189.05)/2
+SPAN = (189.05-136.12)/2
+
+
+def posts():
+    for i in range(16):
+        y = -SPAN+.035+i*(2*SPAN-.07)/15
         for d in (-1, 1):
-            f.box(d*1.76, y, 1.2, .087, .091, 2.42, '#788e87')
-            f.beam((d*1.76, y, 1.88), (d*1.09, y, 2.62), .045, .06, '#aab9af')
-            f.box(d*1.76, y, .095, .19, .19, .19, '#b2b9ab')
-        f.box(0, y, 2.36, 3.88, .069, .078, '#869d94')
+            if d > 0 and 174 < y+CANOPY_Y < 185.5:
+                continue
+            yield 1.036*d, y
+
+
+def canopy(m):
+    f = Frame(m, CANOPY_X, CANOPY_Y)
+    # Keep the whole post shoe between the coping and the building. The
+    # concrete service steps and two access bays interrupt the eastern row.
+    profile = [(2.43*sin(i*.11), .672+2.43*cos(i*.11)) for i in range(-6, 7)]
+    for i, ((x, z), (u, v)) in enumerate(pairwise(profile)):
+        for j in range(15):
+            a = -SPAN+j*2*SPAN/15
+            b = a+2*SPAN/15
+            f.face([(x, a, z), (u, a, v), (u, b, v), (x, b, z)],
+                   ('#258d75', '#289e80', '#2fad89', '#37b08d', '#42bc99', '#56bfa1')[
+                       min(5, min(i, 11-i)+(j % 2))])
+        f.face([(x, -SPAN, z-.039), (x, SPAN, z-.039), (u, SPAN, v-.039),
+                (u, -SPAN, v-.039)], '#427968')
+    for i in range(31):
+        y = -SPAN+.035+i*(2*SPAN-.07)/30
+        for (x, z), (u, v) in pairwise(profile):
+            f.beam((x, y, z), (u, y, v), .045 if i % 2 else .074, .115, '#a0cfbe')
+        if i % 2 == 0:
+            f.box(0, y, 2.602, 2.97, .078, .091, '#72a099')
+    for x, y in posts():
+        f.box(x, y, 1.294, .112, .12, 2.727, '#6d9289')
+        f.beam((x, y, 2.08), (.47*x, y, 2.602), .073, .09, '#81a99b')
+        f.box(x, y, .077, .294, .29, .285, '#58695f')
+        f.box(x, y, .233, .269, .259, .032, '#adbdaf')
+        for sign in (-1, 1):
+            f.box(x+.093*sign, y+.095, .258, .023, .023, .026, STEEL)
     for d in (-1, 1):
-        f.box(d*1.98, 0, 2.335, .119, 53, .122, '#7ba592')
-        for y in (-25.51, 25.51):
-            f.disc(d*1.93, y, 1.175, .045, 2.35, '#a8b6ab', 8)
+        f.box(d*1.488, 0, 2.568, .12, 2*SPAN+.089, .129, '#80a99a')
+        f.box(d*1.529, 0, 2.634, .039, 2*SPAN+.091, .062, '#adc8b9')
+        for y in (-SPAN+.52, SPAN-.52):
+            f.disc(d*1.362, y, 1.227, .053, 2.571, '#8daaa1', 8)
+            f.beam((d*1.364, y, 2.429), (d*1.5, y, 2.545), .093, .095, '#91b5a8')
+            for h in (.32, 2.31):
+                f.disc(d*1.362, y, h, .064, .058, '#64776c', 8)
 
 
 def changing_room(m, record):
     f, w, h = measured(m, record)
-    f.box(0, 0, 1.685, w, h, 3.55, '#86a8b1')
-    f.box(0, 0, .23, w+.15, h+.15, .52, '#697e83')
-    # Low clerestories along the east wall. Open bays under the canopy.
+    # Disjoint sill pieces at the west entrances: the dark base used to run
+    # straight through the four doors, and the two end bays covered the trim.
+    f.box(0, 0, 1.646, w, h, 3.486, '#83aab2')
     for sign in (-1, 1):
-        for j in range(11):
-            y = (j-5)*1.52
-            tall = sign == -1 and j in (2, 3, 7, 8)
-            h0 = 2.24 if tall else .84
-            z = 1.17 if tall else 2.55
-            f.box(sign*(w/2+.044), y, z, .104, 1.14, h0+.13, '#deebe6')
-            f.box(sign*(w/2+.103), y, z, .03, 1.015, h0, '#385560')
-            for k in (-1, 1):
-                f.box(sign*(w/2+.123), y+.174*k, z, .02, .035, h0, '#aabfc1')
-        for j in range(7):
-            f.box((j-3)*1.76, sign*(h/2+.044), 2.51, 1.23, .09, .92, '#c0d3d5')
-            f.box((j-3)*1.76, sign*(h/2+.105), 2.51, 1.07, .049, .76, '#3c5b68')
-    f.box(0, 0, 3.485, w+.74, h+.88, .26, '#e7e8de')
-    f.box(0, 0, 3.636, w+.54, h+.68, .05, '#605e5b')
+        # Work along each wall using a consistent outward-facing local frame.
+        # Y is local inward distance, with negative values toward the deck.
+        for long in (True, False):
+            side = (Frame(m, *f.p(sign*w/2, 0)[:2], f.a+sign*pi/2) if long
+                    else Frame(m, *f.p(0, sign*h/2)[:2], f.a+(pi if sign > 0 else 0)))
+            length, n = (h, 11) if long else (w, 7)
+            pitch = (length-.52)/n
+            entries = long and sign < 0
+            side.box(0, -.051, 3.209, length, .116, .119, '#c1d5d3')
+            side.box(0, -.063, 3.344, length, .142, .117, '#49727c')
+            for j in range(n):
+                x = (j-(n-1)/2)*pitch
+                entrance = entries and j in (2, 3, 7, 8)
+                if entrance:
+                    if j not in (2, 7):
+                        continue
+                    x += pitch/2
+                    extent = pitch*2
+                    side.box(x, -.035, 1.29, extent-.022, .082, 2.697, '#315561')
+                    for d in (-1, 1):
+                        u = x+d*extent*.241
+                        side.box(u, -.08, 1.139, extent*.46, .07, 2.236, '#466d73')
+                        side.box(u, -.12, 1.441, extent*.389, .026, 1.424, '#314957')
+                        side.box(u, -.143, 1.936, extent*.40, .022, .036, STEEL)
+                        side.box(u, -.12, .37, extent*.394, .021, .486, '#79989c')
+                        for b in range(4):
+                            side.box(u, -.135, .236+b*.09, extent*.32, .032, .038, '#597177')
+                        side.box(x+d*.146, -.164, 1.115, .039, .058, .426, '#e0dbc9')
+                        side.box(x+d*(extent/2-.045), -.077, 1.283, .094, .18, 2.72, '#c6d9d7')
+                        side.box(u, -.085, 2.442, extent*.426, .04, .23, '#637b82')
+                    side.box(x, -.086, 2.272, extent, .14, .095, '#c6d9d7')
+                    side.box(x, -.117, 1.099, .056, .066, 2.303, '#acc7c5')
+                    side.box(x, -.131, 2.679, extent+.16, .292, .093, '#dde8e2')
+                    side.box(x, -.254, -.019, extent+.042, .507, .099, '#c8c3ae')
+                    side.box(x, -.462, .035, extent, .054, .012, '#8d9182')
+                    continue
+                side.box(x, -.038, .155, pitch-.007, .091, .462, '#637e82')
+                side.box(x, -.067, .395, pitch-.007, .061, .051, '#acc2be')
+                # Recessed fanlights, blue upper glass, an opening sash and
+                # pale projecting sills are visible from the approach road.
+                width = pitch-.395
+                side.box(x, -.038, 2.55, width+.141, .091, .969, '#dde8e2')
+                side.box(x, -.089, 2.55, width, .035, .834, '#344c58')
+                side.box(x, -.111, 2.797, width-.056, .023, .252, '#6f909b')
+                side.box(x, -.136, 2.648, width, .049, .051, '#aac3c5')
+                for d in (-1, 1):
+                    side.box(x+d*width/6, -.132, 2.55, .044, .054, .806, '#adc3bf')
+                side.box(x, -.084, 2.047, width+.211, .207, .075, '#d8d8c9')
+                side.box(x, -.021, 1.071, .014, .045, 1.285, '#6d9599')
+            for d in (-1, 1):
+                side.box(d*(length/2-.133), -.051, 1.618, .244, .128, 3.373, '#adc4c5')
+                if not long:
+                    x = d*(length/2-.378)
+                    side.disc(x, -.161, 1.648, .062, 3.412, '#aac1bf', 10)
+                    for z in (.23, 1.52, 2.877):
+                        side.disc(x, -.161, z, .081, .062, '#718e92', 10)
+                    side.beam((x, -.161, .231), (x, -.366, .052), .113, .109, '#9aacab')
+            # Evenly spaced ceramic bands stay behind the window returns.
+            for j in range(7):
+                for a, b in (((0, 1), (4, 6), (9, 10)) if entries else ((0, n-1),)):
+                    side.box((a+b-n+1)*pitch/2, -.009, .565+j*.215,
+                             (b-a+1)*pitch-.016, .021, .011, '#759ea4')
+    f.box(0, 0, 3.477, w+.746, h+.879, .229, '#e3e6df')
+    f.box(0, 0, 3.614, w+.54, h+.68, .05, '#605e5b')
+    for i in range(8):
+        f.rect(0, (i-3.5)*2.316, 3.646, w+.45, 2.287, ('#646361', '#686560')[i % 2])
+    for k in range(7):
+        f.rect((k-3)*1.937, 0, 3.653, .022, h+.57, '#565552')
     for d in (-1, 1):
-        f.box(d*(w/2+.31), 0, 3.71, .117, h+.88, .229, '#d6ddda')
-        f.box(0, d*(h/2+.385), 3.71, w+.55, .121, .229, '#d6ddda')
+        f.box(d*(w/2+.31), 0, 3.711, .117, h+.878, .239, '#d6ddda')
+        f.box(0, d*(h/2+.385), 3.711, w+.48, .119, .239, '#d6ddda')
+        f.box(d*(w/2+.31), 0, 3.86, .173, h+.934, .063, '#f1eee0')
+        f.box(0, d*(h/2+.385), 3.86, w+.44, .173, .063, '#f1eee0')
     # Open circular rooftop enclosure at the northwest corner.
     x, y = -3.68, 5.41
-    f.disc(x, y, 3.672, 2.2, .027, '#547f92', 28)
-    for i in range(28):
-        a, b = i*tau/28, (i+1)*tau/28
-        def rim(t, r, z):
-            return x+r*cos(t), y+r*sin(t), z
+    f.disc(x, y, 3.68, 2.113, .041, '#547f92', 40)
+    def rim(t, r, z):
+        return x+r*cos(t), y+r*sin(t), z
+    for i in range(40):
+        a, b = i*tau/40, (i+1)*tau/40
         f.face([rim(a, 2.23, 3.65), rim(b, 2.23, 3.65), rim(b, 2.23, 4.74),
                 rim(a, 2.23, 4.74)], '#eee7db')
         f.face([rim(a, 2.1, 4.74), rim(b, 2.1, 4.74), rim(b, 2.1, 3.65),
                 rim(a, 2.1, 3.65)], '#8cb8c3')
-    f.arc(x, y, 4.742, 2.165, .15, '#ebebe0', n=28)
+        f.beam(rim(a, 2.173, 4.749), rim(b, 2.173, 4.749), .193, .089, '#faf3e6')
+        f.beam(rim(a, 2.236, 3.761), rim(b, 2.236, 3.761), .096, .156, '#c7c6bc')
+        if i % 5 == 0:
+            f.beam(rim(a, 2.23, 3.809), rim(a, 2.23, 4.713), .061, .07, '#d6ded7')
 
 
 def rail(f, length, gap=4.9, foot=.24, top=1.87, stone=False):
@@ -279,6 +390,49 @@ def retaining(m, a, b):
         f.box(t-span/2, -.08, height+1.30, .498, .535, .09, '#995247')
 
 
+# A narrow raised planting bed closes the join against the foot of the east
+# retaining wall. This landscaped edge is a game treatment, not a survey item.
+BED = (-1372.49, 151.99, 1.584, 26.33)
+
+
+def planting_bed(m):
+    x, y, w, d = BED
+    f = Frame(m, x, y)
+    f.box(0, 0, .217, w-.09, d-.11, .617, '#907361')
+    f.box(0, 0, .54, w-.352, d-.348, .047, '#594b39')
+    for sign in (-1, 1):
+        f.box(0, sign*(d/2-.106), .558, w, .212, .142, '#cebaa0')
+        f.box(sign*(w/2-.108), 0, .558, .215, d-.438, .142, '#cebaa0')
+        for i in range(16):
+            f.box(sign*(w/2-.048), (i-7.5)*(d-.18)/16, .222, .064, (d-.18)/16-.022,
+                  .496, ('#af785e', '#ac735a', '#b47c5d')[i % 3])
+    # Staggered low plants. Every tip remains inside the stone edge.
+    for j in range(72):
+        t = (j-35.5)*.35
+        u = (-1 if j % 2 else 1)*.243
+        high = .895+.087*sin(j*2.05)
+        phase = j*2.39996
+        for k in range(9):
+            a = phase+tau*k/9
+            r = .336+.063*sin(3.47*k+j)
+            c, s = cos(a), sin(a)
+            b = .559
+            mid = (u+r*.42*c, t+r*.42*s, high-.098)
+            base = (u, t, b)
+            side1 = (mid[0]-.097*s, mid[1]+.097*c, mid[2]-.054)
+            side2 = (mid[0]+.097*s, mid[1]-.097*c, mid[2]-.054)
+            tip = (u+r*c, t+r*s, high-.055+.105*sin(k*2.893+j))
+            shade = ('#567837', '#6f913f', '#487243', '#89a34e', '#6b8b40')[(k+3*j) % 5]
+            f.m.mesh([f.p(*pt) for pt in (base, side2, mid, side1, tip)],
+                     [(0, 1, 2), (1, 4, 2), (4, 3, 2), (3, 0, 2)], shade)
+        if j % 3 == 1:
+            f.disc(u, t, high-.08, .018, .34, '#658c4a', 5)
+            for k in range(5):
+                a = phase+tau*k/5
+                f.disc(u+.045*cos(a), t+.045*sin(a), high+.075, .042, .043,
+                       '#e9b076' if j % 2 else '#ebd9b5', 6)
+
+
 def pool_deck(m, sport, house):
     f = Frame(m, -1401, 165.2)
     # The tiled deck is below the water plane. Slightly raised precast
@@ -286,11 +440,11 @@ def pool_deck(m, sport, house):
     f.box(0, 0, -.193, 59.1, 60.6, .25, '#c8c3b4')
     for k in range(51):
         y = (k-25)*1.18
-        f.rect(0, y, -.063, 59.03, 1.156, ('#c9c8bd', '#c7c6b9', '#d2cfc3')[k % 3])
+        f.rect(0, y, -.059, 59.03, 1.148, ('#c9c8bd', '#c7c6b9', '#d2cfc3')[k % 3])
     for k in range(49):
-        f.rect((k-24)*1.19, 0, -.058, .022, 60.48, '#989991')
+        f.rect((k-24)*1.19, 0, -.054, .019, 60.48, '#96978d')
     for k in range(51):
-        f.rect(0, (k-25)*1.18+.59, -.054, 59.05, .018, '#a7a59b')
+        f.rect(0, (k-25)*1.18+.59, -.05, 59.05, .016, '#a7a59b')
     for x in (-25, -19, -9, 1, 12, 22):
         f.rect(x, 27.02, -.047, .5, .55, '#687575')
         for j in range(4):
@@ -299,6 +453,7 @@ def pool_deck(m, sport, house):
     pool(m, sport[693383728], 4)
     canopy(m)
     changing_room(m, house)
+    planting_bed(m)
     retaining(m, (-1430.16, 135.04), (-1371.28, 135.04))
     retaining(m, (-1371.28, 135.04), (-1371.28, 189.13))
     rail(Frame(m, -1430.22, 165.1, pi/2), 59.74)
@@ -352,13 +507,22 @@ def football(m, record):
     f, width, length = measured(m, record)
     # The 18 s view shows a series of transverse light and dark strips.
     # Inset the white markings from the surveyed grass perimeter.
+    # The north corners of the survey rectangle extend into lane one.
+    # Bevel the grass only, retaining the full surveyed line layout.
     for i in range(22):
         y = (i-10.5)*length/22
-        f.rect(0, y, .013, width, length/22,
+        a, b = i*length/22-length/2, (i+1)*length/22-length/2
+        xa = width/2-.04
+        xb = xa-(.945 if i == 21 else 0)
+        f.face([(-xa, a, .013), (xa, a, .013), (xb, b, .013), (-xb, b, .013)],
                ('#487553', '#28503f', '#4e7f50', '#294d3b')[i % 4])
         for d in (-1, 1):
-            f.rect(d*(width/2-.36), y, .019, .72, length/22,
-                   '#36715a' if i % 2 else '#42765a')
+            pts = [(d*(xa-.72), a, .019), (d*xa, a, .019),
+                   (d*xb, b, .019), (d*(xb-.72), b, .019)]
+            f.face(pts if d > 0 else pts[::-1], '#36715a' if i % 2 else '#42765a')
+        for j in range(11):
+            f.rect((j-5)*5.74, y, .021, .035, length/22,
+                   '#42724e' if i % 2 == 0 else '#2c5340')
     w, h = width-3.02, length-3.34
     ink = '#dfdfcd'
     f.boundary(0, 0, .041, w, h, .15, ink)
@@ -418,6 +582,12 @@ def stadium(m, sport):
             p, q = pts[k+1], pts[k+2]
             f.face([p[:2]+(-.46,), q[:2]+(-.46,), q, p], '#805f52')
         f.arc(0, d*40, -.01, 43.89, 1.03, '#4c775e', t-pi/2, t+pi/2, 72)
+        # Full outer fascia. The previous bend had a free horizontal flange.
+        for k in range(72):
+            a, b = t-pi/2+k*pi/72, t-pi/2+(k+1)*pi/72
+            x, y = 44.405*cos(a), d*40+44.405*sin(a)
+            u, v = 44.405*cos(b), d*40+44.405*sin(b)
+            f.face([(x, y, -.428), (u, v, -.428), (u, v, -.01), (x, y, -.01)], '#527961')
     for i in range(6):
         track_ring(f, 37.4+i+.5, 1, .011,
                    ('#ac4443', '#b74b48', '#b74e4a', '#b04747', '#ad4647', '#b04a48')[i])
@@ -430,7 +600,7 @@ def stadium(m, sport):
             f.rect((37.9+i)*s, s*(24.7-i*3.32), .046, .87, .072, '#edd6be')
             f.rect((37.9+i)*s, s*(26.8-i*3.32), .047, .208, .45, '#69a59f')
         # Long jump sand and runway on opposite ends.
-        y = -52.35 if s < 0 else 56.4
+        y = -52.35 if s < 0 else 56.9
         x = 20.45*s
         f.rect(x, y, .019, 8.06, 4.78, '#e0b995')
         f.rect(x, y, .028, 7.77, 4.5, '#f3d6aa')
@@ -447,8 +617,13 @@ def stadium(m, sport):
         f.box(16+s*2.56, 82.91, 2.6, .225, .26, 5.56, '#54574f')
     f.box(16, 82.91, 4.05, 7.04, .415, 3.85, '#77796b')
     f.box(16, 82.68, 4.05, 6.79, .061, 3.56, '#2c3637')
+    for sign in (-1, 1):
+        f.box(16+sign*3.466, 82.651, 4.051, .086, .099, 3.765, '#757a70')
+        f.box(16, 82.656, 4.05+sign*1.846, 6.921, .092, .065, '#808477')
+        f.beam((16+sign*2.56, 82.868, 1.023),
+               (16+sign*1.025, 82.868, 2.151), .115, .124, '#63665a')
     football(m, sport[316797587])
-    tent(f, -34.06, -35.4)
+    tent(f, -35.42, -35.4)
     tent(f, -46.2, 48.24)
     for j in range(6):
         for k in range(3):
@@ -550,10 +725,19 @@ def obstacles():
         out.append((f.p(x, 61.13, .52), (7.1, 4.27, 1.05), f.a))
     for x in (-2.56, 2.56):
         out.append((f.p(16+x, 82.91, 2.6), (.24, .28, 5.5), f.a))
-    for i in range(11):
-        for d in (-1, 1):
-            out.append((Frame(None, -1391.51, 164.69, .003).p(d*1.76, -26.42+5.284*i, 1.2),
-                        (.1, .1, 2.4), .003))
+    for x, y in posts():
+        out.append(((CANOPY_X+x, CANOPY_Y+y, low+1.25), (.28, .28, 2.67), 0))
+    for x, y in ((-35.42, -35.4), (-46.2, 48.24)):
+        for dx in (-1.66, 1.66):
+            for dy in (-1.77, 1.77):
+                out.append((f.p(x+dx, y+dy, 1.08), (.086, .086, 2.183), f.a))
+        out.append((f.p(x, y, .225), (1.18, 3.18, .51), f.a))
+    net = Frame(None, -1383.972, 292.38, -.09302)
+    for y in (-49.582, 49.582):
+        sign = 1 if y > 0 else -1
+        for x in (-3.66, 3.66):
+            out.append((net.p(x, y+sign*.902, 1.215), (.109, 1.833, 2.446), net.a))
+        out.append((net.p(0, y+sign*1.248, 1.174), (7.316, .35, 2.387), net.a))
     for n, (x, y, w, h, a) in zip(COURTS, _PADS):
         f = Frame(None, x, y, a)
         if 922693990 <= n <= 922693994:
@@ -562,6 +746,8 @@ def obstacles():
         else:
             span = 11.47 if n in COURTS[:3] else 9.12
             out.append((f.p(0, 0, .76), (span, .08, 1.52), a))
+    x, y, w, d = BED
+    out.append(((x, y, low+.425), (w, d, .979), 0))
     return out
 
 

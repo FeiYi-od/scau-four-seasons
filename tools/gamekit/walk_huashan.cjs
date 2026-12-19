@@ -48,8 +48,7 @@ async function check() {
         walk(id, a, b)
         walk(id, b, a)
         // An endpoint route can conceal a detour around a wall. Check that
-        // each half-metre of a new link can also be traversed directly.
-        if (!id.startsWith('hs.')) continue
+        // each half-metre of every Huashan line can be traversed directly.
         for (let i = 1; i < points.length; i++) {
           const from = points[i - 1], to = points[i]
           const steps = Math.ceil(2 * Math.hypot(from[0] - to[0], from[1] - to[1]))

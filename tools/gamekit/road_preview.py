@@ -75,7 +75,7 @@ def _add_model(world, glb, triangles):
 
 
 def install(staged: Path, roads, cost, glb, triangles, *, refine, grid, buildings, obstacles,
-            road_cover=None):
+            road_cover, poles, trees):
     """Update only a disposable build.py output. Return its new map path."""
     root = staged.resolve()
     if (staged.is_symlink() or (root / ".git").exists() or root.is_relative_to(ROOT / "game")
@@ -127,6 +127,12 @@ def install(staged: Path, roads, cost, glb, triangles, *, refine, grid, building
     previous = bed["sha256"]
     header["roadbed"]["navigation"] = nav["sha256"]
     header["roadbed"]["grid"] = grid
+    from huashan_pages import make_layer
+    name, pending_data = _add_model(world, glb, triangles)
+    campus["paths"]["hsreal"] = name
+    pending[name] = pending_data
+    cut = make_layer(site, buildings, "hsreal", sha(pending_data), road_cover=road_cover,
+                     roadbed=header["roadbed"], trees=trees)
     if refine is not None:
         # Half-metre samples are offsets in cm. Original 2 m vertices stay fixed.
         last = -1
@@ -149,22 +155,18 @@ def install(staged: Path, roads, cost, glb, triangles, *, refine, grid, building
                     raise ValueError(f"分区与原始路基不匹配 {layer}")
                 survey["road"] = bed["sha256"]
         names[i] = encode(layers[i], names[i], header, body)
-    from huashan_pages import make_layer
-    name, pending_data = _add_model(world, glb, triangles)
-    campus["paths"]["hsreal"] = name
-    pending[name] = pending_data
-    cut = make_layer(site, buildings, "hsreal", sha(pending_data), road_cover=road_cover)
     ref = dict(path="campus/hsreal.bin.gz", sha256=sha(cut), bytes=len(cut))
     layers.append(ref)
     names.append(_filename(ref))
     pending[_filename(ref)] = cut
-    for j, ((x, y, z), (w, d, h), angle) in enumerate(obstacles):
-        key = f"hsreal.barrier.{j}"
+    for j, ((x, y, z), (w, d, h), angle) in enumerate([*obstacles, *poles]):
+        lamp = j >= len(obstacles)
+        key = f"hsreal.lamp.{j-len(obstacles)}" if lamp else f"hsreal.barrier.{j}"
         if key in world["index"] or min(w, d, h) <= 0:
             raise ValueError(f"无效场地碰撞 {key}")
-        world["index"][key] = dict(pack="campus.hsroads", file="tools/gamekit/huashan_sport.py",
+        world["index"][key] = dict(pack="campus.hsroads", file="tools/gamekit/road_mesh.py" if lamp else "tools/gamekit/huashan_sport.py",
                                    pointer=f'/entities/{len(world["entities"])}')
-        world["entities"].append(dict(id=key, name="华山运动区围界", p=[x,z,-y], yaw=angle,
+        world["entities"].append(dict(id=key, name="华山校道路灯" if lamp else "华山运动区围界", p=[x,z,-y], yaw=angle,
                                       body=dict(mode="fixed", shape="box", size=[w,h,d], friction=.72)))
     for name, data in pending.items():
         files[name] = dict(bytes=len(data), sha256=sha(data))

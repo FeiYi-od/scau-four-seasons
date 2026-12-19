@@ -15,6 +15,26 @@ ACTIVITY = "860508656.0"
 MODELS = (huashan_sport, huashan_dorms, huashan_north, huashan_south)
 
 
+def tree_moves():
+    """Signed placement format: tree index, source XYZ, target XYZ (cm).
+
+    Only the positions change, retaining the original species, trunk and crown.
+    """
+    from build import read
+    data = read(ROOT, "game/roads/huashan-trees.json")
+    if data["schema"] != 1:
+        raise ValueError("华山树木位置版本不符")
+    last = -1
+    for row in data["moves"]:
+        index,x,y,z,u,h,v = row
+        if (not all(type(x) is int for x in row) or not last < index < 16537
+                or not (-150000 < u < -58000 and -76000 < v < 12500)
+                or abs(h-y)>200 or not 0 < hypot(u-x,v-z) <= 1000):
+            raise ValueError(f"无效的华山树位 {index}")
+        last = index
+    return data["moves"]
+
+
 def footprints():
     """The game-only checkout includes just the source polygons used here."""
     from build import read
@@ -50,6 +70,11 @@ def check(plan):
         if any(type(p) is int for p in path) or (name.startswith("d") and len(path) != 2):
             raise ValueError(f"无效入口线 {name}")
     known = set(ways)
+    for key, lamps in plan["lampsEN"].items():
+        if key not in ways or not 1 <= len(lamps) <= 30 or any(
+                not (-1490 < x < -580 and -120 < y < 720 and -180 <= az <= 180)
+                for x, y, az in lamps):
+            raise ValueError(f"无效路灯位置 {key}")
     if (not plan["pavement"].keys() <= ways or not plan["bendsEN"].keys() <= plan["pavement"].keys()
             or plan["bendsEN"].keys() & plan["detours"].keys()
             or any(not 1 <= w <= 8 for w in plan["pavement"].values())):
@@ -214,14 +239,19 @@ def fit_sports(ground):
             k = (x+1600)//2+1601*((1152-y)//2)
             z = ground.grid[k]/100
             level = surface(x, y)
-            if level is not None:
+            if x in (-1434, -1432) and 130 <= y <= 140:
+                # Western approach is squeezed between the pool wall and a
+                # ball court. Only grade the two shoulder vertices.
+                z = -4.12-(y-130)*.226
+            elif level is not None:
                 z = level-.09
             elif -1376 <= x <= -1354 and 196 <= y <= 206:
                 # Stair apron between pool and track. Fill the sharp terrain cut
                 # with a pedestrian ramp instead of snapping both sides together.
-                z = max(z, -2.98-.25*max(0, -1358-x))
+                if -1374 <= x <= -1358:
+                    z = -2.99-.212*min(16, -1358-x)
             elif -1338 <= x <= -1326 and 284 <= y <= 294:
-                z = max(z, -5.05-.145*(-1326-x))
+                z = -5.03-.133*min(10, -1328-x) if x <= -1328 else z
             else:
                 continue
             if ground.lake(x, -y):
@@ -236,6 +266,34 @@ def fit_sports(ground):
     for j in list(ground.fine):
         if surface(j % 6401/2-1600, 1152-j//6401/2) is not None:
             del ground.fine[j]
+
+
+def grade_paths(ground, rows):
+    """Ease the banks between dorms. Interpolate surveyed end elevations along
+    each segment, tapering into the cross street and the slopes on both sides."""
+    from collections import defaultdict
+    samples = defaultdict(list)
+    for key, _, width, _, line in rows:
+        if not key.startswith("hs.path.d"):
+            continue
+        for a, b in pairwise(line):
+            ha, hb = ground.height(*a), ground.height(*b)
+            for x, z, t in corridor([a,b], width/2+1.35, 2):
+                if ground.lake(x,z):
+                    continue
+                lateral = dist((x,z), interpolate(a,b,t))
+                weight = min(1, (width/2+1.35-lateral)/1.15, dist((x,z),line[0])/3)
+                idx = floor((x+1600)/2)+1601*floor((z+1152)/2)
+                diff = 100*(ha+(hb-ha)*t)-ground.grid[idx]
+                samples[idx].append(weight*min(65, max(-65, diff)))
+    for k, values in samples.items():
+        old = ground.bed.get(k, [k, ground.grid[k]])[1]
+        new = ground.grid[k]+round(sum(values)/len(values))
+        ground.grid[k] = new
+        if new != old:
+            ground.bed[k] = [k, old, new]
+        else:
+            ground.bed.pop(k, None)
 
 
 def portals(cost, changed):
@@ -289,7 +347,7 @@ def weights(original, rows, ways, ground):
 
 
 def apply(staged, plan):
-    from road_mesh import pavement
+    from road_mesh import pavement, streetlights
     from huashan_scene import Scene
 
     site = Release(staged)
@@ -301,6 +359,7 @@ def apply(staged, plan):
     roads = rebuild(meta["roads"], plan)
     fit_bridge(next(r[4] for r in roads if r[0] == BRIDGE), ground)
     fit_sports(ground)
+    grade_paths(ground, roads)
     cost = weights(original, roads, ways, ground)
     geo = footprints()
     scene = Scene(site, ground)
@@ -308,9 +367,12 @@ def apply(staged, plan):
     for district in MODELS:
         district.build(scene, geo)
         replaced.extend(district.IDS)
+    replaced.append(huashan_dorms.ANNEX_ID)
+    poles = streetlights(scene, plan)
     glb, triangles, cover = pavement(meta["roads"], roads, ways, ground, scene, plan)
     path = install(staged, roads, cost, glb, triangles, refine=sorted(ground.fine.items()),
                    grid=sorted(ground.bed.values()), buildings=replaced,
-                   obstacles=huashan_sport.obstacles(), road_cover=cover)
+                   obstacles=huashan_sport.obstacles(), poles=poles, road_cover=cover,
+                   trees=tree_moves())
     print(f"华山 · {len(ways)} 条原道路 · {len(plan['pathsEN'])} 条新路 · {len(replaced)} 处换楼 · {triangles} 个三角面")
     return path

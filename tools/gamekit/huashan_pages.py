@@ -11,7 +11,7 @@ import json
 import struct
 
 from road_preview import _read
-from runtime import Release, regular, sha
+from runtime import regular, sha
 
 # The pinned outdoor sports meshes share the palette of src/campus/fields.py,
 # with additional track and turf pigments in the published scene. These are
@@ -25,6 +25,7 @@ _SPORT = {
 }
 _ASPHALT = {0x05797b77, 0x05747775, 0x05727575, 0x05777773}
 _GRASS = 0x0499b761
+_PAVING = _ASPHALT | {0xb5ad99, 0xaeaa99}
 _RETAIN_STEPS = {f"campus.plot.{key}" for key in (
     865860587, 693341416, 1065818651, 1065818652, 614119144, 8503653, 8503652, 8503654)}
 
@@ -51,7 +52,8 @@ def _building_faces(atlas, header, body, targets):
     if targets - shells:
         raise ValueError(f"缺少原楼体构件 {sorted(targets-shells)}")
     replace = {i for i, (host, role, *_) in enumerate(parts) if host in targets
-               and not (host in _RETAIN_STEPS and role.startswith("entry-"))}
+               and not (host in _RETAIN_STEPS and role.startswith("entry-"))
+               and not (host == "campus.plot.1207105385" and role.startswith(("entry-", "apron-")))}
     offset = sum(row[3] for row in header["pages"])*18
     directory = body[offset:offset+elevation["mesh"][0]*8]
     pages = atlas["pages"]
@@ -102,13 +104,57 @@ def _axis(data, offset, count, face, origin, step, axis):
             for delta in (0, value(axis+3), value(axis+6))]
 
 
-def _surfaces(row, chunks, data, road_cover):
+def verges(scene, cover):
+    """A dark subgrade beneath the retained turf beside the new walks."""
+    from huashan_sport import surface
+    from math import hypot
+    seen = set()
+    for row in scene.site.world["atlas"]["pages"]:
+        if row[0] or row[4]>-1150 or row[7]<-1510 or row[6]>20 or row[9]<-409:
+            continue
+        chunks, data = _page(scene.site,row)
+        offset = 0
+        for ch, (n,x,y,z,step,tex) in enumerate(chunks):
+            ink = offset+18*n
+            if tex < 2:
+                for i in range(n):
+                    if (data[ink+3*n+i],data[ink+i],data[ink+n+i],data[ink+2*n+i]) != (4,0x99,0xb7,0x61):
+                        continue
+                    xs = _axis(data,offset,n,i,x,step,0)
+                    zs = _axis(data,offset,n,i,z,step,2)
+                    tri = tuple(zip(xs,zs))
+                    near = min(cover.margin(u,v) for u,v in tri) < .35
+                    centre = sum(xs)/3,sum(zs)/3
+                    near |= cover.margin(*centre) < .4
+                    # The berm immediately behind the track is separated
+                    # from the asphalt by a narrow, steep change of level.
+                    if not near and not (-1356 < centre[0] < -1330 and -254 < centre[1] < -208):
+                        continue
+                    if max(hypot(u-xs[0],v-zs[0]) for u,v in tri)>13:
+                        continue
+                    # Match the source topology, taking the lower of the
+                    # original surface and the new grade at every corner.
+                    heights = _axis(data,offset,n,i,y,step,1)
+                    points = []
+                    for (u,v),old in zip(tri,heights):
+                        pad = surface(u,-v)
+                        h = min(old, scene.ground(u,-v), 1e3 if pad is None else pad)
+                        points.append((u,-v,h-.56))
+                    scene.mesh(points,[(0,1,2)],"#495e32")
+                    seen.add((row[11],ch,i))
+            offset = ink+n*(4 if tex<2 else 9)
+    cover.turf = seen
+
+
+def _surfaces(row, chunks, data, road_cover, edits):
     from huashan_sport import surface
 
     sports = row[7] >= -1503 and row[4] <= -1328 and row[6] <= -125 and row[9] >= -388
     offset = fragment = 0
-    for n, x, _, z, step, texture in chunks:
+    for chunk, (n, x, y, z, step, texture) in enumerate(chunks):
         ink = offset+18*n
+        address = (row[11], chunk)
+        lower = edits.get(address, {})
         if texture < 2:
             # Reassemble flat colours in bulk before decoding candidate triangles.
             pigment = bytearray(n*4)
@@ -116,30 +162,76 @@ def _surfaces(row, chunks, data, road_cover):
                 pigment[(k+1) % 4::4] = data[ink+k*n:ink+(k+1)*n]
             for i, (key,) in enumerate(struct.iter_unpack(">I", pigment)):
                 if sports and key in _SPORT:
-                    test = None
-                elif sports and key == _GRASS:
-                    test = lambda u, v: surface(u, -v) is not None
-                elif road_cover and key in _ASPHALT:
-                    test = road_cover
+                    decor = True
+                elif sports and key == 0xe2ddd0:
+                    # The white porch lip and two posts extend past the
+                    # architecture index of the swimming pool service house.
+                    xs = _axis(data, offset, n, i, x, step, 0)
+                    zs = _axis(data, offset, n, i, z, step, 2)
+                    if all(-1392 < u < -1388.9 and -183 < v < -176 for u, v in zip(xs, zs)):
+                        yield fragment+i
+                    continue
+                elif key == _GRASS or key in _PAVING:
+                    decor = False
                 else:
                     continue
                 xs = _axis(data, offset, n, i, x, step, 0)
                 zs = _axis(data, offset, n, i, z, step, 2)
-                # Only trim underlying grass/paving when the entire triangle is
-                # covered. Leave border triangles in place around the new mesh.
-                if test is None:
+                if decor:
                     if _venue(sum(xs)/3, sum(zs)/3, key):
                         yield fragment+i
-                elif all(test(u, v) for u, v in zip(xs, zs)):
+                    continue
+                # Grass and kerb faces often straddle the replacement. Dropping
+                # the whole face leaves a hole on the outside. Lower its covered
+                # vertices using the engine's checked placement edits instead.
+                heights = None
+                # Grade each strip of sod according to the distance of its
+                # centroid from the walk. A continuous level lawn is snapped
+                # back up to the original terrain by automatic grass fitting.
+                sod = (row[11],chunk,i) in road_cover.turf
+                pool = (key == _GRASS and min(xs) < -1370 and max(xs) > -1431
+                        and min(zs) < -135 and max(zs) > -195)
+                if sod:
+                    centre = road_cover.margin(sum(xs)/3,sum(zs)/3)
+                    relief = min(.03, max(0., .015-.007*centre))
+                for corner, (u, v) in enumerate(zip(xs, zs)):
+                    pad = surface(u, -v) if sports and key == _GRASS else None
+                    if pool and -1432 <= u <= -1368.26 and -196 <= v <= -132.25:
+                        pad = -6.29
+                    deck = road_cover.level(u, v, grass=key == _GRASS) if road_cover else None
+                    if deck is None and pad is None:
+                        continue
+                    if heights is None:
+                        heights = _axis(data, offset, n, i, 0, 1, 1)
+                    old = heights[corner]
+                    target = min(deck if deck is not None else 1e3,
+                                 pad-.4 if pad is not None else 1e3)
+                    if sod:
+                        target -= relief
+                    elif pool:
+                        # Continue the cut under the concrete coping and
+                        # stagger the turf joints at the retaining wall.
+                        target -= .004*(1+i%5)
+                    new = round((target-y)/step)
+                    vertex = 3*i+corner
+                    if -32768 < new < old and vertex not in lower:
+                        lower[vertex] = [vertex, old, new]
+                if road_cover and key in _PAVING and all(road_cover(u, v) for u, v in zip(xs, zs)):
                     yield fragment+i
+        if lower:
+            edits[address] = lower
         offset = ink+n*(4 if texture < 2 else 9)
         fragment += n
 
 
-def _render(site, pages, selected, road_cover):
+def _render(site, pages, selected, road_cover, bed):
     # The runtime takes drop ranges in chunk-local coordinates, with one
     # descriptor per affected chunk. Coalesce consecutive faces in each chunk.
     render = []
+    # The engine forbids any overlap between roadbed chunks and placements,
+    # even when individual vertices are disjoint.
+    protected = {(r["page"], r["chunk"]) for r in bed["render"]}
+    edits = {}
     for page, row in enumerate(pages):
         # Page bounds in the pinned game are [minX,minY,minZ,maxX,maxY,maxZ].
         nearby = (row[7] >= -1510 and row[4] <= (-570 if road_cover else -1328)
@@ -150,11 +242,14 @@ def _render(site, pages, selected, road_cover):
         chunks, data = _page(site, row)
         faces = selected[page]
         if nearby:
-            faces.update(_surfaces(row, chunks, data, road_cover))
-        if not faces:
-            continue
+            faces.update(_surfaces(row, chunks, data, road_cover, edits))
         start = 0
         for chunk, (count, *_) in enumerate(chunks):
+            address = (row[11], chunk)
+            if address in protected:
+                start += count
+                continue
+            lower = [v for j, v in sorted(edits.get(address, {}).items()) if start+j//3 not in faces]
             drops = []
             for face in range(start, start+count):
                 if face not in faces:
@@ -163,14 +258,14 @@ def _render(site, pages, selected, road_cover):
                     drops[-1][1] += 1
                 else:
                     drops.append([face-start, 1])
-            if drops:
+            if drops or lower:
                 render.append(dict(page=row[11], chunk=chunk, fragment=start,
-                                   faces=count, drop=drops, lower=[]))
+                                   faces=count, drop=drops, lower=lower))
             start += count
     return render
 
 
-def make_layer(site, building_ids, asset, digest, *, road_cover=None):
+def make_layer(site, building_ids, asset, digest, *, road_cover, roadbed, trees):
     """Mask buildings and sports grounds. Optional road_cover(x,z) uses game axes."""
     world = site.world
     atlas = world["atlas"]
@@ -182,21 +277,9 @@ def make_layer(site, building_ids, asset, digest, *, road_cover=None):
     arch = next(ref for ref in atlas["layers"] if ref["path"] == "campus/architecture.bin.gz")
     header, body = _read(site, arch)
     selected = _building_faces(atlas, header, body, targets)
-    render = _render(site, atlas["pages"], selected, road_cover)
-    if road_cover:
-        # After placement, the original roadbed verifies its own vertex edits.
-        # Preserve their triangles, even when a new lane completely covers them.
-        upstream = Release(site.root)
-        bed = next(ref for ref in upstream.world["atlas"]["layers"]
-                   if ref["path"] == "campus/roadbed.bin.gz")
-        edits = _read(upstream, bed)[0]["roadbed"]["render"]
-        protected = {(e["page"], e["chunk"]): {i//3 for i, *_ in e["lower"]} for e in edits}
-        for cut in render:
-            keep = protected.get((cut["page"], cut["chunk"]))
-            if keep:
-                cut["drop"] = [[i, 1] for start, count in cut["drop"]
-                               for i in range(start, start+count) if i not in keep]
-    placement = dict(site="huashan", asset=asset, sha256=digest, grid=[], physical=[], render=render)
+    render = _render(site, atlas["pages"], selected, road_cover, roadbed)
+    placement = dict(site="huashan", asset=asset, sha256=digest, grid=[], physical=[], render=render,
+                     trees=trees)
     layer = dict(schema=1, name="hsreal", geometry=atlas["geometry"]["sha256"],
                  contact=atlas["contact"]["sha256"], parentLayer=arch["sha256"],
                  pages=[], supports=[], models={asset: digest}, placements=[placement])

@@ -155,6 +155,7 @@ def run(args):
         roads = read(ROOT, "game/roads/huashan.json")
         huashan.check(roads)
         huashan.footprints()
+        huashan.tree_moves()
         print("启用华山路网、校舍与运动区 · 完整通行检查需要构建试玩站")
     model = packs.compose(base, sources)
     print(f'{len(sources)} 个扩展包 · {model["id"]} · {model["version"][:12]}', flush=True)
