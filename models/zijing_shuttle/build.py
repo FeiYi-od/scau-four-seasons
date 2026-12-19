@@ -10,6 +10,8 @@ from math import radians
 ROOT = Path(__file__).resolve().parent
 sys.path.insert(0, str(ROOT))
 import materials, trees, taishan, station, chassis, seats, coach, legends
+import rig as vehicle_rig
+import fare
 from geometry import Geometry
 
 args = sys.argv[sys.argv.index("--") + 1 :]
@@ -61,15 +63,13 @@ subject["forward"] = "-Y"
 subject["name_cn"] = "紫荆小巴 · 泰山线"
 subject["dimensions"] = "Estimated, see README"
 rolling = collection("14 · 四轮与轴心", bus)
-hubs = {s: pivot("Hub." + s, rolling, pos, subject) for s, pos in chassis.CENTRES.items()}
-for s, ob in hubs.items():
-    ob["wheel_radius_m"] = 0.285
-    ob["local_axis"] = "X"
+points = collection("15 · 座位、入口和跟车机位", bus)
+hubs, hand = vehicle_rig.install(subject, rolling, points, pivot)
 stop = collection("02 · 泰山九栋站")
 post = pivot("Taishan.09", stop)
 site = collection("03 · 道路和植栽")
 land = pivot("CampusRoad", site)
-stats = {"wheel_centres": chassis.CENTRES, "estimate": True}
+stats = {"wheel_centres": chassis.CENTRES, "rig": vehicle_rig.SHARED, "estimate": True}
 mats = {}
 custom = {}
 
@@ -97,6 +97,8 @@ def group(mod, c, root):
         g.rod("Pole.Arm", "station_frame", (x, y, 4.26), (x + 1.07, y, 4.79), 0.022, 10)
         g.box("Pole.Lamp", "station_frame", (x + 1.15, y, 4.802), (0.464, 0.178, 0.059))
         g.box("Pole.Lamp", "station_white", (x + 1.15, y, 4.763), (0.401, 0.122, 0.034))
+    if not g.buffers:
+        return
     custom.update(g.colors)
     stat = stats[mod.__name__] = g.inspect()
     assert not stat["degenerate"], stat
@@ -113,7 +115,11 @@ def group(mod, c, root):
         if me.validate(verbose=False):
             raise ValueError(name)
         ob = D.objects.new(name, me)
-        ob.parent = hubs[hub] if iswheel else root
+        if mod == seats and part in vehicle_rig.HAND_PARTS:
+            vehicle_rig.to_local(me)
+            ob.parent = hand
+        else:
+            ob.parent = hubs[hub] if iswheel else root
         (rolling if iswheel else c).objects.link(ob)
         me.materials.append(get(k))
         if part in ("AvenueWood", "Limewash"):
@@ -203,7 +209,9 @@ def group(mod, c, root):
 
 
 group(coach, collection("11 · 曲面前脸与车身", bus), subject)
-group(seats, collection("12 · 座椅和驾驶台", bus), subject)
+seat_group = collection("12 · 座椅和驾驶台", bus)
+group(seats, seat_group, subject)
+group(fare, seat_group, subject)
 group(chassis, collection("13 · 底盘", bus), subject)
 group(station, stop, post)
 group(taishan, site, land)
@@ -249,8 +257,9 @@ camera(4, "驾驶位 · 仪表盘", (-0.335, -1.632, 1.135), (0.311, -2.152, 1.0
 camera(5, "车辆侧视", (5.68, 0, 2.02), (0, 0, 1.01), 35, ortho=6.42)
 camera(6, "正面 · 车头铭牌", (0.0, -6.48, 1.14), (0.0, -2.15, 1.08), 46.7)
 camera(7, "站牌 · 泰山线", (-1.0, -4.53, 1.97), (-1.83, -1.57, 1.917), 54)
+camera(8, "乘客视角 · 06 至 08 号座位", (0, 0.075, 1.435), (0, -0.505, 1.085), 19)
 scene.frame_start = 1
-scene.frame_end = 7
+scene.frame_end = 8
 scene.render.fps = 1
 sun = D.lights.new("岭南日光", "SUN")
 sun.energy = 3.15
@@ -387,6 +396,7 @@ D.texts.new("生成记录.json").write(s)
 (out / (key + ".json")).write_text(s, encoding="utf8")
 b.ops.wm.save_as_mainfile(filepath=str(target), compress=True)
 if "--glb" in args:
+    vehicle_rig.gltf_axes(subject, hand, hubs)
     flat = {
         k: (v if k.startswith("Foliage_") else materials.material(k, custom, simple=True))
         for k, v in mats.items()
