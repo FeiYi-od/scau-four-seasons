@@ -14,6 +14,8 @@
 
 ### 修改模型
 
+用 Blender 精修现有楼栋，先[单独取出这一块](tools/site_patch/README.md)，把周围道路、底座和邻楼留作锁定参照。编辑后放回同版底本的副本，复开核对改动范围。发现偏差请[写进项目](docs/model-deviations/)，标清哪处、偏了多少、为什么、怎么核实。可让 Agent 使用 [wushan-site-edit](.agents/skills/wushan-site-edit/SKILL.md)。用脚本建模的同学仍沿用原来的分区入口。
+
 1. **用大家熟悉的地名。** 标题建议写「片区 · 地点 · 改动」，例如 **泰山 · 7 栋 · 调整西入口台阶**。十区地图按标题里的片区名查找投稿。楼号拿不准就写地标，跨区改动用「五山」，例如「五山 · 骑行 · 调整过桥时的镜头」。
 2. **在自己的分支上改。** [Fork 仓库](https://github.com/KevinYoung-Kw/scau-four-seasons/fork)，从最新的 `main` 建分支，一次集中改一个地点或功能。先看所在片区的地图和现有代码，别在原楼上再叠一栋。
 3. **把分支推到自己的 Fork，向本仓库的 `main` [提 PR](https://github.com/KevinYoung-Kw/scau-four-seasons/compare)。** 还在做就选 **Create draft pull request**，写下希望大家帮忙看的地方。继续推同一分支就能更新。准备好后点 **Ready for review**，由维护者复核、合并。

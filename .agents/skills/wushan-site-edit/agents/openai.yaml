@@ -1,0 +1,4 @@
+interface:
+  display_name: "五山 · 建筑局部建模"
+  short_description: "从底本单独取出楼栋，核对锚点与接地，记录偏差并验证回装"
+  default_prompt: "使用 $wushan-site-edit 在指定底本中取出目标楼栋，保留周围参照，按原位回装到副本，把实测偏差、原因与证据写进项目。"

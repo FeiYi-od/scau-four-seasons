@@ -12,6 +12,10 @@
 - 先查[十区地图](docs/progress/districts/README.md)和[楼栋清单](docs/progress/districts/buildings.csv)，用楼名、轮廓号和朝向核对。沿用现有目录、站点 ID 和生成脚本。楼栋编号、地图轮廓号与站点 ID 各有用途。
 - 分区改动遵循[接口约定](src/districts/CONTRACT.md)。不要凭空补牌匾、层数和尺寸。把实拍、地图依据、估算和待核项分开记录。局部试装不自动计入[整校进度](REFERENCE.md#建模进度)。
 
+## 从 Blender 底本精修一处建筑
+
+先读 [局部建模 Skill](.agents/skills/wushan-site-edit/SKILL.md)。从同版母工程只取目标，锁定底座和邻域作参照。另存精修，按稳定 ID 审计并回装到新副本。核对原点、铺地、可站立点和非目标对象。若有偏差，在[项目内登记](docs/model-deviations/)，写明位置、差值、单位、成因、证据和处理结果。原因不明就标待查。检查记录不能代替复验。
+
 ## 修改与交付
 
 - 优先交可复建的 Python 和必要输入。路径相对项目或脚本，随机变化可复现。保留各文件的 SPDX 声明和第三方署名。
