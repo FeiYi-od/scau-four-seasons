@@ -18,7 +18,14 @@ description: 在 scau-four-seasons 五山校园项目中，按现有底本单独
 
 - **模型定位点**沿用原件锚点。全校为 X 东、Y 北、Z 上。独立母件可能有自己的原点。使用相同的未改构件验证旋转、平移、比例及残差。缺少可靠对应就保留待查。禁止用包围盒中心重定位。
 - **地坪和台阶**按真实入口和铺地取样。按[分区约定](../../../src/districts/CONTRACT.md)核实 Z 是站点相对高程还是母工程世界高程。只计入一次地势，建筑保持刚性，坡道和台阶单独衔接。不要随地形逐顶点拉弯建筑。
-- **可站立点**取碰撞表面，检查门扇、头顶净空、双向行走和轮车。引擎用米和 Y 向上时，完成放置后再将 Blender 坐标转成 `[x, z, -y]`。回装 Blender 时保留 Blender 坐标。参考[惠泽亭实测](../../../docs/model-deviations/huize.md)。
+- **可站立点**取碰撞表面，检查门扇、头顶净空、双向行走和轮车。回装 Blender 时保留 Blender 坐标。转到游戏前核对目标地图的基准面。五山现版整校世界点 `[X, Y, Z]` 对应 `[X, Z − 6.13, −Y]` 米，独立件先在 Blender 定位。局部方向向量只换轴，不能减基准面。不要对已转换的 GLB 再变换。参考[惠泽亭实测](../../../docs/model-deviations/huize.md)。
+
+若有独立件和整校件两份未改清单，先运行 [anchor.py](../../../tools/site_patch/anchor.py) 核对。`--expect X Y Z` 只填有独立依据的坐标。校核结果不授权混用底本。
+
+~~~sh
+python3 -B tools/site_patch/anchor.py --local "$JOB/standalone/manifest.json" \
+  --world "$JOB/take/manifest.json" --out "$JOB/anchor"
+~~~
 
 ## 编辑、登记与交还
 

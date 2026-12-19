@@ -43,6 +43,8 @@ site_patch_cli apply --base "$BASE" --manifest "$JOB/take/manifest.json" \
 
 ### 如何读偏差
 
+将实测位置、预期和实际、原因及证据写入[项目偏差记录](../../docs/model-deviations/)。AI Agent 可以按[仓库 Skill](../../.agents/skills/wushan-site-edit/SKILL.md)执行。
+
 `audit.json` 使用 schema 1。通过 `site`、`source.sha256`、`edited.sha256` 和 `manifestSha256` 对应同一次改动。`changes` 逐对象列出原值、现值和差量。世界矩阵仍按原 Blender 单位，平移乘 `units.metersPerUnit` 后才是米。边界为求值包围盒在世界坐标的外接框。坐标次序是 X、Y、Z，Z 向上。全校工程的 X 向东、Y 向北。
 
 `issues` 每条有 `id`、`name`、`code`、`severity`、`value`、`unit`、`expected`、`actual`、`cause`、`evidence`。值可为 null，成因无法判断时写“待查”。全局问题用 `@scene`。其中 `position` 比较对象原点，`elevation` 比较世界边界的最低处，`boundary` 比较六个极值。请同时查看 `delta.elevationM` 和 `delta.boundaryM` 中的正负方向。高差本身不能证明地面塌陷或台阶能通行。
