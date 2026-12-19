@@ -5,7 +5,9 @@ Building footprints © OpenStreetMap contributors (ODbL). The game supplies
 ground, roof and landing levels and keeps its original collision triangles.
 The user video at 14–16 s shows the peach wings and square stair heads,
 18–22 s the curved lake galleries and 26–28 s the paired high corridors.
-Bay counts, flat colours and equipment on hidden faces are approximations.
+At 17 s the lake wings step back twice, at 26.5 s the eastern pair
+has deeper terraces. Also see https://tyb.scau.edu.cn/tycg/list.htm .
+Bay counts, setback dimensions and equipment on hidden faces are estimates.
 """
 from __future__ import annotations
 
@@ -35,7 +37,7 @@ RECESS = '#473d3b'
 GLASS = ('#394c56', '#526770', '#34505b', '#69818a', '#445960')
 BRICK = '#af6356'
 ROSE = '#ce9083'
-SALMON = '#d88970'
+SALMON = '#db917f'
 RUST = '#b96750'
 TILE = '#e1d6c8'
 SLATE = '#626f76'
@@ -345,7 +347,7 @@ def _gallery(e, story, z, length, width, group, shade):
                 t0, a = point(k)
                 t1, b = point(k+1)
                 panel(t0, t1, a, b, 'bow')
-    elif count > 1 and group < 20:
+    elif count > 1 and 7 < group < 20:
         for j in range(count):
             pivot = (j+.38)/count
             panel(j/count, pivot, width, width, 'rail')
@@ -399,7 +401,7 @@ def _kerb_clearance(e, u, width):
                ((-1341.05, 223.49), (-1251.54, 366.48), (-1384.7, 74.86)))
 
 
-def _rooms(e, n, base, floors, width, brick, seed):
+def _rooms(e, n, base, floors, width, brick, seed, *, raised=False):
     """Alternating open bays and recessed sash windows."""
     if e.length < 2.75:
         return
@@ -416,9 +418,10 @@ def _rooms(e, n, base, floors, width, brick, seed):
             # Keep the outer piers under the slab where the plan bends.
             if j > 0:
                 p = e.trim[0]+(e.length-sum(e.trim))*j/count
-                foot = (base+FLOOR if not e.clear_gate(p) or not _kerb_clearance(e, p, width)
+                foot = (base if raised else
+                        base+FLOOR if not e.clear_gate(p) or not _kerb_clearance(e, p, width)
                         else min(base-.12, e.m.ground(*e.p(p, width)[:2])-.18))
-                ht = base+floors*FLOOR+.25-foot
+                ht = base+floors*FLOOR+(.67 if raised else .25)-foot
                 e.box(p, width-.09, foot+ht*.5, .15, .18, ht,
                       PORCELAIN if n < 20 else SALMON)
             if (n in (14, 17) or n >= 20) and j % 2 == 0 and j > 0:
@@ -523,47 +526,35 @@ def _collectors(e, deck, start, end):
 def _rooftop(m, edges, deck, n, wall):
     # Pick one representative long edge per roof wing from the footprint.
     # Each station specifies a real edge in the original CCW walk.
+    if n == 19:
+        _roof_bank(m, [e.a for e in edges], edges[12], deck, wall)
+        return
     roofs = {
-        1: (19, 24), 2: (20, 23), 3: (6, 9), 4: (1, 6),
-        5: (1, 2), 6: (2, 3), 7: (1, 2), 8: (4, 7, 18),
-        10: (0, 14), 14: (8, 14, 18), 17: (5, 13), 19: (12,),
+        14: (8, 14, 18), 17: (5, 13),
         20: (1,), 21: (1,), 22: (2,), 23: (1,), 24: (1,)
     }
-    for ix, j in enumerate(roofs[n]):
+    for j in roofs[n]:
         e = edges[j]
         length = e.length
-        if length < 6:
-            continue
-        u = length*.53
-        width = min(length*.65, 5.5)
         if n in (14, 17):
-            # A continuous pair of tilted solar strips is visible on the
-            # narrow wings in the upper courtyard shot.
-            depth = 4.6 if j == 18 else 6.05
-            count = max(2, int((length-7)/2.25))
-            pitch = (length-7)/count
-            for k in range(count):
-                a, b = 1.5+pitch*k, 1.5+pitch*(k+1)-.08
-                _quad(m, '#62737f', e.p(a, -1.55, deck+.45), e.p(b, -1.55, deck+.45),
-                      e.p(b, -depth, deck+1.37), e.p(a, -depth, deck+1.37))
-            e.box((length-4)*.5, -depth, deck+.66, length-7, .12, 1.32, CONCRETE)
-            _head(e, deck, length-2.65, 4.8, depth, 2.43, wall)
-        elif n >= 20:
-            # Three raised blocks cap the continuous salmon stair bays.
-            for k in (2.75, u, length-2.82):
-                _head(e, deck, k, 4.63, 4.89, 2.45, SALMON)
-                e.box(k, .18, deck+.12, 4.5, .55, 1.2, SALMON)
-                e.box(k, .41, deck+.73, 4.76, .20, .11, PORCELAIN)
-            _collectors(e, deck, 6.55, min(u-3.3, 17.2))
-            _collectors(e, deck, u+3.3, length-6.5)
+            # A central stair divides the tilted strips on each bar.
+            depth = 5.1 if j == 18 else 6.25
+            u = length*.52
+            _head(e, deck, u, 4.8, depth, 2.43, wall)
+            for side in (e, Edge(m, e.p(0, -2.68), e.p(length, -2.68))):
+                _collectors(side, deck, 1., u-2.9)
+                if (n, j) not in ((14, 14), (17, 13)):
+                    _collectors(side, deck, u+2.9, length-1.)
+            if (n, j) in ((14, 14), (17, 13)):
+                for x in (u+6, u+9, u+12):
+                    m.cylinder(e.p(x, -3., deck+1.08), 1., 2.16, IVORY)
         else:
-            _head(e, deck, u, width, 4.21, 2.53, wall)
-            if length > 25:
-                _head(e, deck, length-.14*length, 3.62, 4.25, 1.34, wall, False)
-            # Drain and pipe enclosure on the inward side of the stair.
-            e.box(u+1.72, -4.84, deck+.54, 1.38, 1.15, 1.08, CONCRETE)
-            e.box(u+1.72, -4.84, deck+1.11, 1.51, 1.27, .09, IVORY)
-            _collectors(e, deck, 1.25, min(u-.5*width-1., 19.4))
+            # West end stair and an off-centre head, leaving the pale
+            # concrete roof open as seen over the swimming pool at 15.4 s.
+            for k in ((2.48, length*.62) if n != 22 else (-5.96, length*.55)):
+                _head(e, deck, k, 4.46, 8.04, 2.34, SALMON)
+                e.box(k, -4.02, deck+2.40, 4.64, 8.25, .12, CONCRETE)
+            _collectors(e, deck, 5.6, length*.53-1.1)
 
 
 def _bridge_face(e, base, deck, floors):
@@ -575,8 +566,9 @@ def _bridge_face(e, base, deck, floors):
         e.wall(.087, z+.025, 2.95, '#534745')
         if e.gates and not level:
             continue
-        e.wall(.14, z+.28, .68, BRICK)
-        e.wall(.15, z+.95, .09, PORCELAIN)
+        e.wall(.14, z+.13, .94, BRICK)
+        e.wall(.15, z+1.07, .09, PORCELAIN)
+        e.wall(.15, z+2.46, .31, '#795146')
         e.wall(.15, z+1.24, .047, IRON)
         for i in range(4):
             s = (i+.5)*span/4
@@ -593,24 +585,229 @@ def _bridge_face(e, base, deck, floors):
             a, b = j*pi/10, (j+1)*pi/10
             p = e.p(center-radius*cos(a), .24+radius*sin(a))
             q = e.p(center-radius*cos(b), .24+radius*sin(b))
+            # At 27.7 s there is a projecting, glazed storey below each
+            # half-round terrace. The space under it stays clear at grade.
+            s, t = (e.p(center-(radius-.39)*cos(v), .24+(radius-.39)*sin(v))
+                    for v in (a,b))
+            _line(e.m, s, t, top-2.95, 2.37, '#9a9d96')
+            glazing = Edge(e.m, s, t)
+            glazing.wall(.021, top-2.31, 1.51, '#485560')
+            for u in (0., glazing.length/2):
+                glazing.box(u, .055, top-1.55, .064, .066, 1.57, IVORY)
+            glazing.wall(.045, top-2.36, .068, PORCELAIN)
+            glazing.wall(.033, top-2.95, .18, IVORY)
+            e.m.mesh([e.p(center,.24,top-2.95), _up(t,top-2.95), _up(s,top-2.95)],
+                     [(0,1,2)], CONCRETE)
+            _quad(e.m, IVORY, _up(s,top-.59), _up(t,top-.59), _up(q,top-.59), _up(p,top-.59))
             _line(e.m, p, q, top-.59, .74, BRICK)
             _line(e.m, p, q, top+.15, .13, IVORY)
             e.m.mesh([e.p(center, .24, top+.19), _up(p, top+.19), _up(q, top+.19)],
                      [(0, 1, 2)], TILE)
-            e.m.mesh([e.p(center, .24, top-.59), _up(q, top-.59), _up(p, top-.59)],
-                     [(0, 1, 2)], CONCRETE)
+            if j in (2,8):
+                e.m.cylinder(_up(s, top-1.755), .165, 2.45, PORCELAIN)
 
 def _stair_end(e, base, deck, color):
-    """Paired narrow stair windows and a return of the brick banding."""
+    """Solid salmon stair end with white belts and narrow corner windows."""
     height = deck-base
-    p = e.length*.45
-    e.box(p, .18, base+height*.5, 3.27, .48, height+.08, color)
-    e.face(p, .44, base+.40, 1.53, height-.42, '#f0dcce')
-    e.face(p, .462, base+.50, 1.32, height-.56, GLASS[0])
-    e.face(p, .475, base+.50, .062, height-.56, CONCRETE)
-    for i in range(1, int(height/FLOOR)*2):
-        e.face(p, .483, base+i*FLOOR*.5, 1.37, .056, CONCRETE)
-    e.box(p, .23, deck+.18, 3.55, .76, .24, IVORY)
+    e.wall(.034, base+.26, height-.26, color)
+    for level in range(int(height/FLOOR)):
+        z = base+level*FLOOR
+        if level:
+            e.box(e.length*.5, .125, z+.13, e.length, .31, .84, PORCELAIN)
+            e.wall(.29, z+.07, .11, IVORY)
+        for p in (1.12, e.length-1.12):
+            e.face(p, .054, z+.88, 1.22, 1.83, IVORY)
+            e.face(p, .07, z+.97, 1.05, 1.64, GLASS[0])
+            e.face(p, .083, z+.97, .065, 1.64, CONCRETE)
+            e.face(p, .086, z+2.19, 1.05, .067, CONCRETE)
+
+
+def _cut_end(ring, axis, limit, sign):
+    """Cut a terrace perpendicular to the long axis, retaining curved sides."""
+    result = []
+    for a, b in pairwise(ring+[ring[0]]):
+        x, y = (sign*(axis.local(p)[0]-limit) for p in (a, b))
+        if x >= 0:
+            result.append(a)
+        if x*y < 0:
+            result.append(tuple(v+(w-v)*x/(x-y) for v, w in zip(a, b)))
+    return result
+
+
+def _roof_bank(m, ring, axis, deck, brick, *, panels=True):
+    """Stair towers flank the central collectors. Fit along the roof chord."""
+    stations = [axis.local(p)[0] for p in ring]
+    a, b = min(stations), max(stations)
+
+    def across(u):
+        ds = []
+        for s, t in pairwise(ring+[ring[0]]):
+            x, d = axis.local(s)
+            y, f = axis.local(t)
+            if min(x, y) <= u < max(x, y):
+                ds.append(d+(u-x)*(f-d)/(y-x))
+        return max(ds), min(ds)
+
+    for u in (a+2.8, b-2.8):
+        front, back = across(u)
+        depth = min(8.5, front-back-1.1)
+        edge = Edge(m, axis.p(u-2.25, (front+back+depth)*.5),
+                    axis.p(u+2.25, (front+back+depth)*.5))
+        _head(edge, deck, 2.25, 4.5, depth, 2.53, brick)
+        edge.box(2.25, -depth*.5, deck+2.22, 4.55, depth+.06, .41, IVORY)
+    if not panels:
+        return
+    length = b-a-12.
+    count = max(2, round(length/3.8))
+    for j in range(count):
+        start = a+6+j*length/count
+        end = start+length/count-.085
+        front, back = across((start+end)*.5)
+        mid = (front+back)/2
+        for offset in (-3., 0., 3.):
+            d = mid+offset
+            _quad(m, '#536270', axis.p(start, d+1.17, deck+.33),
+                  axis.p(end, d+1.17, deck+.33), axis.p(end, d-1.17, deck+1.48),
+                  axis.p(start, d-1.17, deck+1.48))
+            axis.box((start+end)*.5, d-1.17, deck+.72, end-start, .09, 1.44, IRON)
+            axis.box((start+end)*.5, d+1.17, deck+.21, end-start, .085, .33, TILE)
+
+
+def _open_link(m, outline, base, deck, floors, brick):
+    """An open oval gallery surrounds a light well between the two wings."""
+    xs, ys = zip(*outline)
+    cx, cy = (min(xs)+max(xs))/2, (min(ys)+max(ys))/2
+    inner = [(cx+(x-cx)*.69, cy+(y-cy)*.66) for x, y in outline]
+    for j, (a, b) in enumerate(pairwise(outline+[outline[0]])):
+        c, d = inner[(j+1) % len(inner)], inner[j]
+        # Floor plates on the straight north and south edges join the
+        # wings. Avoid putting a second wall across the gallery entrances.
+        joined = dist(a, b) > 7 and abs(b[0]-a[0]) > abs(b[1]-a[1])
+        foot = min(base, m.ground(*a))-.18
+        m.box((*a, (foot+deck)/2), (.24, .24, deck-foot), PORCELAIN)
+        for level in range(floors+1):
+            z = base+level*FLOOR if level < floors else deck
+            _quad(m, TILE, *(_up(q, z) for q in (a, b, c, d)))
+            _quad(m, SHADE, *(_up(q, z-.23) for q in (d, c, b, a)))
+            for p, q in (((c, d),) if joined else ((a, b), (c, d))):
+                _line(m, p, q, z-.23, .36, PORCELAIN)
+                _line(m, p, q, z+.13, .62, brick)
+                _line(m, q, p, z-.23, .98, CONCRETE)
+                _line(m, p, q, z+.75, .10, PORCELAIN)
+                _line(m, p, q, z+.96, .055, IRON)
+
+
+def _terrace_end(e, n, low, high, level):
+    """Short side returns with white corner piers and stepped balcony edges."""
+    if e.length < 4.4:
+        return
+    for u in (.135, e.length-.135):
+        e.box(u, .061, (low+high)/2, .27, .18, high-low, PORCELAIN)
+    if level and e.length > 6.5:
+        # The last room opens onto an uncovered terrace. The service pipe
+        # and condenser are visible on the upper setbacks in the 27.7 s view.
+        u = e.length-1.12 if e.y < 0 else 1.12
+        if n in (8,10) or level == 1:
+            _condenser(e, u, low+1.77)
+        e.box(u+.41, .079, (low+high)/2, .074, .103, high-low, IVORY)
+        if level >= 2:
+            x = e.length-u
+            e.face(x, .023, low+.72, .674, 1.62, IVORY)
+            e.face(x, .031, low+.81, .56, 1.44, GLASS[2])
+            e.face(x, .044, low+1.88, .57, .063, TILE)
+
+
+def _terraces(m, n, ring, base, floors, brick, entries):
+    """Lake-side wings step back on their upper floors. The plinth and
+    landings retain the surveyed footprint. The recesses are visual only."""
+    if n == 8:
+        wings = (ring[:11], ring[16:22])
+        link = ring[10:17]+ring[21:]
+    elif n == 10:
+        wings = (ring[:4]+ring[22:], ring[13:18])
+        link = ring[3:14]+ring[17:23]
+    else:
+        wings = (ring,)
+    deck = base+floors*FLOOR+.67
+    if len(wings) > 1:
+        _open_link(m, link, base, deck, floors, brick)
+    perimeters = [[Edge(m, a, b) for a, b in pairwise(wing+[wing[0]])]
+                  for wing in wings]
+    _landings(m, [e for edges in perimeters for e in edges], entries)
+    for outline, perimeter in zip(wings, perimeters):
+        # Endpoints of the long axis, from the cadastral polygon.
+        west, east = min(outline), max(outline)
+        if n in (8, 10):
+            east = (east[0], west[1])
+        else:
+            i, j = {1: (0, 16), 2: (0, 18), 3: (3, 13), 4: (1, 7),
+                    5: (1, 3), 6: (1, 5), 7: (1, 4)}[n]
+            west, east = ring[i], ring[j]
+        axis = Edge(m, west, east)
+        stations = [axis.local(p)[0] for p in outline]
+        start, end = min(stations), max(stations)
+        steps = 3 if n in (8, 10) else 2
+        for level in range(steps+1):
+            count = floors-steps if level == 0 else 1
+            low = base if level == 0 else base+(floors-steps+level-1)*FLOOR
+            high = low+count*FLOOR if level < steps else deck
+            face = outline
+            edges = perimeter
+            if level:
+                face = _cut_end(outline, axis, start+level*(5.2 if steps == 3 else 6.4), 1)
+                if steps == 2:
+                    face = _cut_end(face, axis, end-level*6.4, -1)
+                edges = [Edge(m, a, b) for a, b in pairwise(face+[face[0]])]
+            m.mesh([_up(p, high) for p in face], _roof(face), '#d2c4b9')
+            spans = [1.27 if abs(e.x*axis.x+e.y*axis.y) > .63 else .39 for e in edges]
+            _trim_joints(edges, spans)
+            for k, e in enumerate(edges):
+                width = spans[k]
+                nxt = (k+1) % len(edges)
+                if not level:
+                    ground = min(m.ground(*e.a), m.ground(*e.b),
+                                 m.ground(*e.p(e.length*.5, 0)[:2]))
+                    bottom = min(base-.65, ground-1.)
+                    e.wall(0, bottom, low-bottom, '#a89b91')
+                    if low-ground > 1.95 and e.length > 5.5:
+                        # Half-basement on the track and lake slopes.
+                        slots = max(1, round(e.length/3.85))
+                        for j in range(slots):
+                            u = (j+.5)*e.length/slots
+                            if e.clear_gate(u):
+                                e.face(u, .03, low-1.92, 1.7, 1.18, IVORY)
+                                e.face(u, .047, low-1.81, 1.51, .97, GLASS[0])
+                                e.face(u, .065, low-1.81, .061, .97, IVORY)
+                        e.wall(.018, low-.51, .45, CONCRETE)
+                e.wall(0, low, high-low, brick)
+                if width <= .7:
+                    _terrace_end(e, n, low, high, level)
+                if width > .7:
+                    _rooms(e, n, low, count, width, brick, k+13*n, raised=bool(level))
+                    for p in (.12+e.trim[0], e.length-.12-e.trim[1]):
+                        foot = low if level or not e.clear_gate(p) else min(
+                            low, m.ground(*e.p(p, width)[:2])-.14)
+                        if e.length > 1.2 and (level or (e.clear_gate(p) and
+                                _kerb_clearance(e, p, width))):
+                            e.box(p, width-.105, (foot+high)/2, .165, .18, high-foot, IVORY)
+                for i in range(1, count+1):
+                    z = high if i == count else low+i*FLOOR
+                    rail = not (level == steps and i == count)
+                    _gallery(e, rail and width > .7, z, e.length, width, n, SHADE)
+                    if width <= .7 or not rail:
+                        e.wall(width+.012, z-.34, .47, PORCELAIN)
+                        end_color = brick if steps == 3 and rail else IVORY
+                        e.wall(width+.017, z+.13, .55, end_color)
+                        e.wall(width+.02, z+.68, .08, PORCELAIN)
+                        e.wall(width+.021, z-.22, .123, CERAMIC)
+                        _line(m, e.p(e.length, width), e.p(0, width), z, .68, CONCRETE)
+                    _corner(m, e, edges[nxt], e.b, width, spans[nxt], z,
+                            True, IVORY, True)
+                    if not rail:
+                        _quad(m, TILE, e.p(0, width, z+.68), e.p(e.length, width, z+.68),
+                              e.p(e.length, width-.15, z+.68), e.p(0, width-.15, z+.68))
+            if level == steps:
+                _roof_bank(m, face, axis, deck, brick, panels=n <= 7)
 
 
 def _block(m, n, points, plot, entries):
@@ -622,26 +819,22 @@ def _block(m, n, points, plot, entries):
     edges = [Edge(m, a, b) for a, b in pairwise(ring+[ring[0]])]
     base = plot['base']+.44
     floors = int(plot['floorsHint'])
+    if n <= 10:
+        _terraces(m, n, ring, base, floors, '#d99c92' if n <= 7 else '#dfa095', entries)
+        return
     deck = base+FLOOR*floors+.67
     # Match the highest continuous surface in architecture-roof-<way>.
     m.mesh([_up(p, deck) for p in ring], _roof(ring), '#b7ada4')
-    brick = (SALMON if n >= 20 else BRICK if n in (14, 17) else
-             '#c47b6b' if n in (8, 10, 19) else ROSE)
+    brick = SALMON if n >= 20 else '#ca8476' if n in (14, 17) else ROSE
     links = {14: (1, 5, 11, 15), 17: (2, 10)}.get(n, ())
-    arc = ((set(range(10, 16)) | set(range(21, 28))) if n == 8 else
-           set(range(3, 12)) if n == 10 else set())
     _landings(m, edges, entries)
     spans = []
     for k, e in enumerate(edges):
         long = e.length >= 5.8 and abs(e.x) > .57
-        if n <= 3 and k in ({1: (4, 13, 26), 2: (4, 15), 3: (4, 12)})[n]:
-            long = False
         if k in links:
             depth = .68
-        elif k in arc:
-            depth = .78
         elif long:
-            depth = (1.32 if n <= 3 else 1.18 if n < 20 else 1.04)
+            depth = 1.18 if n < 20 else 1.04
         elif n < 20 and e.length < 3.4:
             depth = .67
         else:
@@ -672,18 +865,14 @@ def _block(m, n, points, plot, entries):
         e.wall(.009, base, .24, SHADE)
         if k in links:
             _bridge_face(e, base, deck, floors)
-        elif k in arc:
-            # Continuous circular landing, separate from the straight wings.
-            for level in range(floors):
-                z = base+level*FLOOR
-                e.wall(.035, z+.21, 2.47, GLASS[0])
-                e.wall(.062, z+.27, .46, brick)
-                e.box(.05, .07, z+1.46, .13, .19, 2.66, PORCELAIN)
         elif width < .5 and length > 8.5 and n >= 20:
             _stair_end(e, base, deck, brick)
         else:
-            _rooms(e, n, base, floors, width, brick, k+13*n)
+            if not (n in (14, 17) and width < .5 and e.y < -.6):
+                _rooms(e, n, base, floors, width, brick, k+13*n)
         if n in (14, 17) and width < .5 and e.length > 5.5:
+            if e.y < -.6:
+                e.box(length*.79, .053, (base+deck)*.5, .48, .178, deck-base, PORCELAIN)
             for i in range(floors-1):
                 e.face(center, .018, base+FLOOR*i+.21, length-.78, 2.63, brick)
         nxt = (k+1) % len(edges)
@@ -705,7 +894,7 @@ def _block(m, n, points, plot, entries):
         e.wall(.022, deck+rim-.10, .10, PORCELAIN)
         _quad(m, TILE, e.p(0, .045, deck+rim), e.p(length, .045, deck+rim),
               e.p(length, -.19, deck+rim), e.p(0, -.19, deck+rim))
-        if k in links or k in arc or length < 6.5:
+        if k in links or length < 6.5:
             continue
         # End piers, downpipes and upper head band.
         height = deck-base

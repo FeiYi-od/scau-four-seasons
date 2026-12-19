@@ -3,7 +3,7 @@
 
 OSM outlines © OpenStreetMap contributors (ODbL 1.0). The entry stairwells
 are retained from the engine's architecture layer. Roof pitches, storeys,
-planting beds, fenestration and materials are estimates from the 8–13 s
+planting beds, fenestration and materials are estimates from the 8–17 s
 fly-through and the overhead reference, not measured construction details.
 """
 from math import atan2, cos, sin, pi, tau
@@ -222,19 +222,21 @@ def agricultural(m, record):
     main = f.at(-7.85, 0, 0, pi/2)
     main.box(0, 0, 4.228, 47.5, 18.88, 7.67, '#a76150')
     main.box(0, 0, .718, 47.88, 19.47, .64, WHITE)
-    main.box(0, 0, 4.132, 47.76, 18.96, .164, '#cf9481')
+    # The projecting entrance faces the east terrace only (9.8 and 13 s).
     for d in (-1, 1):
         side = main.at(0, d*9.45, 0, pi if d > 0 else 0)
-        for i in range(13):
-            x = (i-6)*3.553
-            window(side, x, 6.117, 1.679, 2.12, 3, '#37444a', '#8b594b')
-            if abs(i-6) > 1:
-                window(side, x, 2.531, 1.773, 2.04, 3, '#304047', '#865246')
-        door(side.at(0, 0, .396), 0, 3.28)
-        for k in (-1, 1):
-            side.box(3.69*k, -1.62, 2.185, .425, .422, 3.64, '#ae684d')
-            side.box(3.69*k, -1.62, .756, .594, .618, .729, TRIM)
-        traditional_roof(side.at(0, -1.38), 10.1, 4.927, 3.917, 1.55, 1.557, 4)
+        for i in range(-5,6):
+            x = i*3.941
+            window(side, x, 6.117, 1.607, 1.843, 2, '#37444a', '#8b594b')
+            if (d < 0 and abs(i)>1) or (d > 0 and i != -2):
+                window(side, x, 2.531, 1.746, 1.99, 2, '#304047', '#865246')
+        door(side.at(0, 0, .396), 0 if d < 0 else -7.882, 3.28)
+        if d > 0:
+            continue
+        for k in (-6.21,-2.28,2.28,6.21):
+            side.box(k, -3.18, 2.185, .425, .422, 3.64, '#ae684d')
+            side.box(k, -3.18, .756, .594, .618, .729, TRIM)
+        traditional_roof(side.at(0, -2.24), 15.31, 6.232, 3.917, 1.78, 1.955, 4, gable=True)
         for j in range(4):
             side.box(0, -2.764-j*.382, .371-j*.074, 8.18, .413, .219, '#d4c6b5')
     traditional_roof(main, 52.79, 24.468, 7.803, 6.24, 11.387, 10)
@@ -250,20 +252,23 @@ def lab_wing(f, front_gate, back_gate, end_gates):
     """Engineering main range, local front looking outwards to the street."""
     floor, first = 3.69, 4.98
     roof = first+floor*5
+    east = 1 if f.c > 0 else -1
     f.box(0, 0, -2.384, 55.63, 34.06, 5.13, '#ac9d8f')
     f.box(0, 0, .155, 55.59, 34, .398, '#b2aaa1')
     for side in (-1, 1):
         # Both long bars enclose a skylit court. The inner one has a plain roof.
-        f.box(0, side*11.25, roof/2, 54.92, 11.32, roof, BRICK)
+        # Short east end of the outboard bar opens onto an exterior stair.
+        cut = 4.31 if side < 0 else 0
+        f.box(-east*cut/2, side*11.25, roof/2, 54.92-cut, 11.32, roof, BRICK)
         f.box(0, side*11.25, roof+.1, 55.45, 11.64, .29, '#827d73')
         f.box(0, side*11.25, roof-.19, 55.22, 11.76, .27, '#e8e2d4')
         face = f.at(0, side*16.92, 0, 0 if side < 0 else pi)
-        face.box(0, -.054, 2.454, 54.93, .15, 4.96, WHITE)
+        face.box(-east*cut/2, -.054, 2.454, 54.93-cut, .15, 4.96, WHITE)
         gate = front_gate if side<0 else back_gate
         door(face.at(0, -.127, .404), gate, 3.82, 3.49)
         face.box(gate,-.96,4.12,5.94,2.16,.23,WHITE)
         face.box(gate,-2.01,4.18,6.04,.14,.31,'#a15949')
-        for a,b in ((-24.1,gate-2.74),(gate+2.74,24.1)):
+        for a,b in ((-21.8,gate-2.74),(gate+2.74,21.8)):
             count = round((b-a)/6.48)
             dx = (b-a)/count
             for i in range(count+1):
@@ -279,42 +284,39 @@ def lab_wing(f, front_gate, back_gate, end_gates):
         # of external air conditioners along the south face.
         for j in range(5):
             z = first+floor*j
-            face.box(0, -.134, z+.371, 55.37, .343, .234, WHITE)
-            face.box(0, -.234, z+3.18, 55.49, .64, .219, '#e2ddd3')
+            face.box(0, -.134, z+.371, 44.94, .343, .234, WHITE)
+            face.box(0, -.234, z+3.18, 45.19, .64, .219, '#e2ddd3')
             for i in range(15):
                 face.box((i-7)*3.21,-.297,z+3.409,.135,.441,.32,WHITE)
             for i in range(7):
                 x = (i-3)*6.416
-                window(face, x, z+2, 5.954, 1.985, 7,
-                       ('#788084', '#656e73', '#7b8281')[(i+2*j) % 3])
+                window(face, x, z+2, 6.219, 1.985, 8,
+                       ('#8c9090', '#717a7f', '#909597')[(i+2*j) % 3])
                 if side < 0 and j < 4:
                     ac(face, x+2.53, z+.744)
-                    if (i+j) % 3 == 0:
+                    if (i+j) % 3 == 0 or j==1:
                         ac(face, x+1.48, z+.744)
             face.box(0, -.246, z+3.468, 44.93, .36, .158, '#c5bbb0')
-        for x in (-24.7,24.7):
-            face.box(x,-.205,roof/2+2.43,.159,.21,roof-4.8,TRIM)
+        if side < 0:
+            # Red corner pier, left of the continuous ribbon windows in
+            # the southern view. The opposite end is a stair, not a pier.
+            face.box(-east*24.87,-.095,roof/2,5.17,.31,roof,BRICK)
+            for j in range(5):
+                face.box(-east*24.87,-.267,first+floor*j,5.19,.13,.157,WHITE)
+            face.box(0,-.29,roof-.11,45.33,.34,.47,WHITE)
         parapet(f.at(0, side*11.25), 55.45, 11.67, roof+.238)
     for k in (-1, 1):
-        f.box(k*23.85, 0, roof/2, 7.18, 19.72, roof, BRICK)
+        f.box(k*23.85, 0, roof/2, 7.18, 11.25, roof, BRICK)
         side = f.at(k*27.473, 0, 0, k*pi/2)
         side.box(0, .059, 1.859, 33.64, .196, 3.861, '#dad1c4')
         if k in end_gates:
             x = end_gates[k]
             door(side.at(0,0,.408), x, 2.77, 2.99)
             side.box(x,-.91,3.664,4.44,2.09,.232,WHITE)
-        # Solid red lift tower and a recessed gallery at either side.
-        side.box(0, -.042, 13.786, 6.17, .28, 21.01, '#aa6052')
-        for i in range(5):
-            z = first+floor*i
-            side.box(0, -.203, z, 34.19, .439, .234, '#efebe1')
-            side.panel(0, -.207, z+1.671, 2.31, 3.236, '#414e54')
-            side.panel(0, -.217, z+1.625, .079, 3.236, WHITE)
-            for j in (-1, 1):
-                for d in (5.29, 9.25, 13.29):
-                    window(side, j*d, z+1.967, 3.27, 1.994, 4)
-        f.box(k*24.17, 0, roof+.871, 6.38, 8.83, 1.864, '#ae6451')
-        f.box(k*24.17, 0, roof+1.885, 6.73, 9.14, .225, '#d7cfc2')
+        if k == east:
+            east_stair(f, k, first, floor, roof)
+        else:
+            west_tower(f, side, k, first, floor, roof)
         # Glazing facing the rooftop light court.
         interior = f.at(0, k*5.52, 0, 0 if k > 0 else pi)
         for j in range(5):
@@ -326,35 +328,77 @@ def lab_wing(f, front_gate, back_gate, end_gates):
             for i in range(9):
                 interior.panel((i-4)*4.64, -.08, z+1.983, .179, 2.245, WHITE)
                 interior.box((i-4)*4.64,-1.12,z+.99,.081,.077,1.14,TRIM)
-    # Open concrete pergola across the roof, with occasional shade panels.
-    for x in (-24.56, 24.56):
-        f.box(x, -11.39, roof+1.715, 5.4, 9.63, 3.268, '#ac6151')
-        f.box(x, -11.39, roof+3.411, 5.72, 9.95, .212, WHITE)
+    # A shaded, open top storey. The exposed Y-shaped brackets are visible
+    # in profile in the western fly-by, particularly at 14.8 s.
+    f.box(24.73*east, -11.39, roof+3.438, 5.51, 10.91, .285, WHITE)
+    f.box(-24.64*east,-11.36,roof+1.22,5.5,10.98,2.37,BRICK)
+    f.box(-24.64*east,-11.36,roof+2.46,5.61,11.12,.19,TRIM)
     for k in range(10):
         x = (k-4.5)*5.039
         f.box(x, -4, roof+3.305, .368, 25.42, .442, WHITE)
-        for y in (-15.7, -6.49, 6.923):
+        for y in (-16.51, -6.49, 6.923):
             f.box(x, y, roof+1.67, .37, .37, 3.289, '#ede9da')
-        if 1 <= k <= 3:
+        for sign in (-1,1):
+            f.line((x,-16.51,roof+1.85),(x+1.38*sign,-16.51,roof+3.38),.282,.254,WHITE)
+        if k < 9:
+            f.box(x+2.52,-16.83,roof+1.34,5.04,.08,.086,TRIM)
+            for i in range(12):
+                f.box(x+.21+i*.42,-16.83,roof+1.06,.045,.063,.618,TRIM)
+        if 0 <= k <= 8:
             for y in (-14.85,-9.17):
                 f.box(x+2.52,y,roof+3.46,5.16,.155,.22,TRIM)
-            f.box(x+2.52, -12.02, roof+3.596, 4.43, 6.78, .163, '#646563')
+            f.box(x+2.52, -12.02, roof+3.596, 4.43, 6.78, .163, '#4f5150')
             for j in range(4):
                 f.box(x+2.52, -14.57+1.72*j, roof+3.695, 4.46, .071, .055, '#aaa99e')
-    for y in (-16.05, -6.91, 7.91):
+    for y in (-16.56, -6.91, 7.91):
         f.box(0, y, roof+3.439, 50.02, .335, .367, '#f5f1e6')
-    # Roof plant mounted on the rear bar, clear of the light well.
-    for x in (-18,-12,12,18):
-        f.box(x,12.1,roof+.451,4.49,3.76,.438,CONCRETE)
-        f.box(x,12.1,roof+1.378,4.04,3.22,1.49,'#b8b7ae')
+    # The two inward facing roof strips are flat and empty in the overhead view.
+    f.box(0,16.91,roof+.86,54.59,.22,1.27,BRICK)
+    f.box(0,16.91,roof+1.52,54.74,.28,.11,WHITE)
+
+
+def west_tower(f, side, k, first, floor, roof):
+    """Pool side at 16.6 s. Solid stepped cheek walls and one vertical slit."""
+    f.box(k*24.11,0,roof+1.65,6.61,8.04,3.32,BRICK)
+    f.box(k*24.11,0,roof+3.39,6.88,8.37,.208,TRIM)
+    # Narrow plinth leaves the south wing's west door and apron exposed.
+    side.box(0,-.23,2.085,6.04,.61,4.17,BRICK)
+    side.box(0,-.23,(roof+7.45)/2,7.8,.61,roof-.89,BRICK)
+    side.panel(-.67,-.56,roof/2+.328,3.24,roof-.73,'#314754')
+    for x in (-2.28,-1.56,.26,.94):
+        side.box(x,-.63,roof/2+.328,.075,.103,roof-.73,TRIM)
+    for j in range(27):
+        side.box(-.67,-.688,.725+j*.869,3.26,.085,.065,TRIM)
+    side.box(-.67,-.68,roof+.05,3.48,.44,.27,WHITE)
+    for d in (-1,1):
+        side.box(d*9.56,-.026,roof/2+2.16,10.26,.139,roof-4.32,BRICK)
         for i in range(5):
-            f.box(x,13.75,roof+.89+i*.228,3.83,.14,.075,SHADOW)
-        for sign in (-1,1):
-            f.rod(x+sign,12.1,roof+2.204,.821,.194,'#5b6564',12)
-            f.rod(x+sign,12.1,roof+2.316,.216,.068,TRIM)
-    for x in (-6,6):
-        f.rod(x,12.2,roof+1.131,.513,1.788,'#959993')
-        f.rod(x,12.2,roof+2.109,.714,.206,WHITE)
+            z = first+floor*i
+            side.box(d*10.49,-.104,z,12.64,.212,.155,WHITE)
+            if d == -k:
+                for u in (-1,0,1):
+                    for v in (-1,0,1):
+                        side.panel(d*11.87+u*.45,-.124,z+1.82+v*.393,.214,.199,'#844737')
+
+
+def east_stair(f, k, first, floor, roof):
+    """Open corner stair beyond the last bay of the ribbon windows."""
+    for y in (-16.73,-11.6,-5.79):
+        f.box(27.19*k,y,roof/2+1.61,.41,.39,roof+3.23,BRICK)
+    for j in range(5):
+        z = first+floor*j
+        f.box(k*25.26,-11.22,z,4.27,11.32,.295,WHITE)
+        f.box(k*25.26,-11.53,z+1.72,3.19,6.21,3.18,'#625e58')
+        f.line((k*23.49,-15.87,z+.15),(k*27.05,-15.87,z+3.53),1.51,.2,'#8c8982')
+        f.line((k*23.49,-16.55,z+1.05),(k*27.05,-16.55,z+4.43),.071,.078,SHADOW)
+        f.box(k*25.25,-16.799,z+1.19,4.11,.102,.084,TRIM)
+        f.box(k*27.32,-11.259,z+1.19,.084,11.41,.083,TRIM)
+        for i in range(8):
+            f.box(k*(23.47+i*.5),-16.799,z+.632,.044,.048,1.13,TRIM)
+        for i in range(19):
+            f.box(k*27.32,-16.55+i*.59,z+.656,.054,.051,1.09,TRIM)
+        f.box(k*27.48,5.66,z,.217,22.4,.19,WHITE)
+    f.box(k*23.13,-11.22,first/2,.21,11.21,first,BRICK)
 
 
 def annex(m, base):
@@ -364,7 +408,11 @@ def annex(m, base):
         return (r*cos(a), r*sin(a), z)
 
     def count(i):
-        return 1 if 21 <= i <= 31 else 3 if i in (19, 20, 32, 33) else 4
+        if 21 <= i <= 31:
+            return 1
+        if i >= 32 or i < 2:
+            return 2
+        return 3 if i < 8 or i > 17 else 4
 
     def band(a, b, inner, outer, z, top, color, cap):
         pts = [p(r, t, h) for h in (z, top) for r, t in
@@ -388,42 +436,47 @@ def annex(m, base):
         band(a, b, 10.26, 22.58, -2.05, .11, '#ab9886', '#b6b09f')
         for j in range(levels):
             z = 4.11*j
-            band(a, b, 11.82, 22.15, z+.083, z+3.89, '#af6654', '#968c7f')
+            band(a, b, 13.51, 22.15, z+.083, z+3.89, '#af6654', '#968c7f')
             band(a, b, 10.29, 22.74, z+3.89, z+4.21, '#f0e8d9', '#88857b')
             for inward in (False, True):
-                r = 11.716 if inward else 22.115
+                r = 13.442 if inward else 22.115
                 # Chord length multiplied by the cosine inset avoids
                 # placing window panels behind the faceted curtain wall.
                 x, y, _ = p(r, t, z)
                 face = f.at(x, y, z, t-pi/2 if inward else t+pi/2)
                 if j==0 and i in (23,27,30):
                     door(face.at(0,0,.162),0,1.54 if inward else 2.84,2.93)
-                elif inward or (levels > 1 and i % 5):
+                elif inward:
+                    face.panel(0,-.033,2.02,2.23,3.57,'#62463e')
+                    if i%3==0:
+                        face.panel(0,-.058,1.65,1.37,3.02,'#443c37')
+                elif levels > 1 and i % 5:
                     window(face, 0, 2.028, 1.678 if inward else 3.349,
                            2.134, 2 if inward else 4, '#546367', '#d3c7b3')
             if levels > 1 and j:
+                band(a,b,10.31,10.54,z+.09,z+.846,'#d9cec5',WHITE)
                 f.line(p(10.334, a, z+1.193), p(10.334, b, z+1.193), .062, .095, SHADOW)
-                f.line(p(10.334, a, z+.522), p(10.334, b, z+.522), .086, .098, '#efebde')
                 x,y,_ = p(10.302,t,z)
                 f.box(x,y,z+.643,.073,.081,1.16,SHADOW,t)
         for r in (10.398, 22.42):
+            if r < 11 and i%2 and count((i-1)%36)==levels:
+                continue
             x, y, _ = p(r, a, 0)
             rise = max(levels,count((i-1)%36))*4.11
             f.box(x, y, rise/2, .317, .383, rise+.26, WHITE, a)
             f.box(x,y,.43,.49,.54,.69,TRIM,a)
         if levels == 1:
-            band(a+.009, b-.009, 11.38, 21.79, top+.09, top+.294, '#b6ad98', '#6b894b')
+            band(a+.009, b-.009, 11.38, 21.79, top+.09, top+.294, '#b6ad98', '#4f723c')
+            for j in range(4):
+                x,y,_=p(12.6+2.49*j,t,0)
+                f.rod(x,y,top+.327,1.03+j*.1,.513 if (i+j)%3 else .73,
+                      ('#648744','#5a7539','#486738')[(j+i)%3],8)
             f.line(p(11.01, a, top+.21), p(22.49, a, top+.21), .175, .37, TRIM)
         else:
             band(a, b, 10.29, 10.55, top+.098, top+.799, TRIM, WHITE)
             band(a, b, 22.47, 22.68, top+.098, top+.72, TRIM, WHITE)
-            if i%3==1:
-                x,y,_ = p(16.57,t,0)
-                f.box(x,y,top+.49,4.83,1.98,.81,TRIM,t)
-                f.box(x,y,top+.94,4.94,2.06,.14,'#82989c',t)
-                for r in (15.1,16.57,18.04):
-                    x,y,_=p(r,t,0)
-                    f.box(x,y,top+1.023,.096,2.11,.077,WHITE,t)
+            if 4 <= i < 8:
+                band(a,b,11.08,22.29,top+.21,top+.985,TRIM,'#c18775')
     f.rod(0, 0, .086, 10.247, .172, '#bbb3a1', 36)
 
 
@@ -431,28 +484,45 @@ def engineering(m, record):
     base = m.pads[record['id']]
     lab_wing(Block(m, base, (-1332.21, 84.277), .00662), -1.81, 4.35, {-1:4.75,1:6.23})
     lab_wing(Block(m, base, (-1331.685, 139.489), pi+.00662), 3.15, -4.59, {1:6.61})
-    # The connecting range leaves both street-side stair landings free.
+    # The dark upper bridge spans the gap above a much lower entrance
+    # canopy. Keep the original doors below, aligned to their game steps.
     link = Block(m, base, (-1307.818, 112.012), -.149)
-    link.box(0, 0, 8.989, 10.7, 22.11, 19.62, BRICK)
-    link.box(0, 0, 18.85, 11.05, 22.31, .38, WHITE)
-    link.box(0, 0, 19.098, 10.79, 22.09, .153, '#8b8a83')
+    link.box(0,0,1.579,10.7,22.11,6.482,'#6e625b')
+    link.box(0,0,4.897,11.17,22.31,.275,WHITE)
+    link.box(0,0,5.061,10.79,22.09,.092,'#bdaea0')
+    bridge = Block(m,base,(-1309.27,111.965))
+    bridge.box(0,0,19.752,4.72,21.67,.464,WHITE)
+    bridge.box(0,0,23.56,4.72,21.67,.283,TRIM)
+    bridge.box(0,0,23.726,4.49,21.53,.09,'#475158')
+    for i in range(18):
+        bridge.box(0,(i-8.5)*1.19,23.828,4.46,.059,.118,'#818f96')
     for d in (-1, 1):
         side = link.at(5.37*d, 0, 0, d*pi/2)
         gate = 4.47 if d>0 else .94
         door(side.at(0,0,.4), gate, 3.1, 3.04)
         side.box(gate,-.97,3.71,4.66,2.08,.26,WHITE)
-        for i in range(4):
-            z = 5.04+3.512*i
-            side.box(0, -.18, z-.84, 21.9, .451, .265, WHITE)
-            for j in range(4):
-                window(side, (j-1.5)*5.1, z+1.032, 4.642, 2.142, 5)
+        for x in (-10.37,-5.14,0,5.14,10.37):
+            if abs(x-gate)>2.3:
+                side.box(x,-.087,2.391,.381,.39,4.95,BRICK)
+        bridge.box(d*2.13,0,21.705,.103,21.57,3.49,'#445660')
+        bridge.box(d*2.28,0,21.167,.13,21.63,.103,TRIM)
+        for i in range(13):
+            bridge.box(d*2.24,(i-6)*1.781,21.72,.135,.127,3.58,WHITE)
+    # Narrow covered walkway visible on the east of the southern stair.
+    canopy = Block(m,base,(-1303.13,87.39))
+    canopy.box(0,0,4.89,4.38,34.94,.241,TRIM)
+    canopy.box(0,0,5.027,4.21,34.82,.081,'#988d80')
+    for i in range(7):
+        y = (i-3)*5.76
+        canopy.box(0,y,5.09,4.49,.194,.213,WHITE)
+        if abs(y-3.23)>3.12:
+            canopy.box(1.93,y,2.18,.236,.246,5.34,BRICK)
     annex(m, base)
 
 
-def workshop(f, w, d, levels, color, bays, *, wing=0):
+def workshop(f, w, d, floors, color, bays, *, wing=0):
     """Factory sash glazing and deep spandrels between concrete piers."""
-    floor = 3.92
-    height = levels*floor
+    height = sum(floors)
     f.box(0, 0, height/2-1.803, w, d, height+3.606, color)
     f.box(0, 0, -.612, w+.29, d+.292, 1.471, '#a7a49c')
     f.box(0, 0, height-.033, w+.46, d+.46, .24, '#e5dfd1')
@@ -475,8 +545,8 @@ def workshop(f, w, d, levels, color, bays, *, wing=0):
                 bottom = 3.58 if over_gate else -.36
                 g.box(x, -.132, (height+.36+bottom)/2, .411, .445, height+.36-bottom, '#efebe2')
                 g.box(x, -.166, height+.66, .516, .457, .694, '#d8d4cb')
-            for j in range(levels):
-                z = j*floor
+            for j, floor in enumerate(floors):
+                z = sum(floors[:j])
                 g.box(0, -.099, z+.112, span, .269, .212, '#d0ccc4')
                 for k in range(count):
                     x = (k-(count-1)/2)*stride
@@ -490,7 +560,8 @@ def workshop(f, w, d, levels, color, bays, *, wing=0):
                     elif not wing and front and sign < 0 and not j and k == count//2+1:
                         window(g,x+.72,2.112,stride-2.29,1.93,4)
                     else:
-                        window(g, x, z+2.112, stride-.836, 2.57 if j else 1.93, 6,
+                        band = 1.76 if wing and j else 3.41 if j==1 else 2.14 if j else 1.68
+                        window(g, x, z+floor*.52, stride-.759, band, 7,
                                ('#6a7882', '#727d85', '#516169')[(k+j) % 3], '#c4c8c8')
                         if j == 1 and (k+1) % 3 == 0:
                             ac(g, x+.61, z+.446)
@@ -499,49 +570,50 @@ def workshop(f, w, d, levels, color, bays, *, wing=0):
 
 def training(m, record):
     f = Block(m, m.pads[record['id']], record['center'], .01594)
-    # Two pink workshop ranges, separated by a long narrow roof light.
+    # Two pink workshop ranges, separated by a strip of roof lights.
     for k in (-1, 1):
         g = f.at(0, k*8.64)
-        workshop(g, 38.69, 11.48, 3, '#e3c7c4', 7, wing=k)
+        workshop(g, 38.69, 11.48, (5.38,3.94), '#e3c7c4', 7, wing=k)
     g = f.at(0, 0)
-    g.box(0, 0, 5.024, 38.65, 5.83, 12.71, '#d7c4bc')
+    g.box(0, 0, 3.894, 38.65, 5.83, 10.16, '#d7c4bc')
     for k in (-1, 1):
         door(g.at(k*19.33, 0, .413, k*pi/2))
-        for z in (5.84,9.56):
-            window(g.at(k*19.33,0,0,k*pi/2),0,z,3.78,2.81,5)
-    for j in range(6):
-        x = (j-2.5)*4.055
-        f.box(x, 0, 11.781, 3.97, 4.032, 1.79, '#7d8991')
-        f.box(x, 0, 12.716, 4.05, 5.144, .184, '#faf6e8')
-        f.box(x+1.94, 0, 12.41, .226, 5.217, 1.72, WHITE)
+        window(g.at(k*19.33,0,0,k*pi/2),0,7.24,3.78,1.89,5)
+    # At 12 s only a short, three-bay roof monitor is visible.
+    g.box(-3.2,0,9.526,19.24,4.76,1.19,'#737a79')
+    g.box(-3.2,0,10.184,19.54,5.36,.16,WHITE)
+    for j in range(4):
+        g.box(-12.8+j*6.4,0,10.045,.263,5.48,1.03,WHITE)
     # Sloped corrugated red canopy on the southern facade.
     for i in range(17):
-        x = (i-8)*1.57
-        f.line((x, -14.43, 7.741), (x, -18.74, 6.167), 1.571, .143,
+        x = 5.69+(i-8)*1.57
+        f.line((x, -14.43, 5.584), (x, -19.21, 3.255), 1.571, .143,
                '#813a37' if i % 2 else '#933f41')
-        f.line((x+.765, -14.43, 7.879), (x+.765, -18.74, 6.274), .063, .075, '#ac655e')
+        f.line((x+.765, -14.43, 5.688), (x+.765, -19.21, 3.362), .063, .075, '#ac655e')
     for d in (-1, 1):
-        f.box(d*12.64, -18.58, 3.121, .207, .236, 6.194, '#948882')
+        f.box(5.69+d*12.64, -18.99, 1.615, .207, .236, 3.414, '#948882')
 
 
 def mechanical(m, record):
     p = record['xy']
     center = [(p[0][i]+p[2][i])/2 for i in range(2)]
     f = Block(m, m.pads[record['id']], center, .00876)
-    z = workshop(f, 44.284, 28.95, 4, '#e6e2d7', 7)
+    # 10.5 s shows three distinct bands and a taller middle sash.
+    floors = (4.05,5.19,3.82)
+    z = workshop(f, 44.284, 28.95, floors, '#e6e2d7', 7)
     # Small east return on the northern half of the workshop.
     g = f.at(24.78, 7.614)
     g.box(0, 0, z/2-1.6, 5.31, 13.68, z+3.22, '#e6e1d6')
     g.box(0, 0, z+.123, 5.42, 13.69, .34, '#969186')
     side = g.at(2.67, 0, 0, pi/2)
-    for j in range(4):
+    for j, floor in enumerate(floors):
         for d in (-1, 1):
-            window(side, d*3.131, j*3.92+2.01, 4.92, 2.31, 6)
+            window(side,d*3.131,sum(floors[:j])+floor*.52,4.92,3.41 if j==1 else 1.96,7)
     # Distinctive roof ventilator flanked by white service enclosures.
     hood = f.at(2.15, 1.84, z+.171)
-    for d in (-1, 1):
-        hood.box(14.61*d, 0, 1.163, 4.21, 6.028, 2.357, WHITE)
-        hood.box(14.61*d, 0, 2.364, 4.39, 6.194, .19, '#b5aba0')
+    for x,w,h in ((-14.41,3.12,2.28),(16.36,6.87,3.28)):
+        hood.box(x,0,h/2,w,6.82,h,WHITE)
+        hood.box(x,0,h+.075,w+.12,6.96,.16,'#a8a29e')
     hood.box(0, 0, .84, 25.4, 6.37, 1.68, '#758083')
     for i in range(20):
         x = (i-9.5)*1.29
@@ -553,11 +625,6 @@ def mechanical(m, record):
     hood.box(0, 0, 3.131, 25.93, .275, .142, '#8c4943')
     for sign in (-1,1):
         hood.box(0,sign*3.19,1.836,25.37,.192,.372,TRIM)
-        for x in (-14.61,14.61):
-            for j in range(6):
-                hood.box(x,sign*3.033,.46+j*.244,3.24,.19,.094,SHADOW)
-            hood.rod(x,sign*1.29,2.574,1.014,.248,'#677072',12)
-            hood.rod(x,sign*1.29,2.716,.28,.097,TRIM)
 
 
 def build(m, geo):

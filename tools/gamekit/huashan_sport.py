@@ -8,7 +8,8 @@ The deck, roof and barrier heights and fine details are visual estimates.
 References: SCAU Sports, Huashan field, https://tyb.scau.edu.cn/tycg/list.htm
 2024 swimming meet, https://rw.scau.edu.cn/2024/0520/c3694a375078/page.htm
 See src/districts/huashan/evidence.md for the survey and canopy studies.
-The clerestory details, downpipes and wall fixtures are approximations.
+Pool facade: https://m.thepaper.cn/newsDetail_forward_27596796
+The rear openings, wall fixtures and shadowed recess depth are estimates.
 """
 from math import atan2, ceil, cos, dist, hypot, pi, sin, sqrt, tau
 from itertools import pairwise
@@ -166,7 +167,8 @@ def pool(m, record, lanes):
             # Separate rounded discs threaded on the lane-line cable.
             for j in range(100):
                 y = (j-49.5)*h/100
-                col = '#f6f3e9' if j % 4 else '#a1d9dc'
+                col = ('#b33442' if j < 10 or j > 89 else
+                       '#e7aa39' if i in (3,4,5) else '#165479') if j % 2 else '#f6f3e9'
                 pts = [f.p(x+.068*cos(k*pi/4), y+offset, .01+.068*sin(k*pi/4))
                        for offset in (-.196, .196) for k in range(5)]
                 m.mesh(pts, [(k, k+5, k+6, k+1) for k in range(4)]+[
@@ -216,7 +218,7 @@ def canopy(m):
             a = -SPAN+j*2*SPAN/15
             b = a+2*SPAN/15
             f.face([(x, a, z), (u, a, v), (u, b, v), (x, b, z)],
-                   ('#258d75', '#289e80', '#2fad89', '#37b08d', '#42bc99', '#56bfa1')[
+                   ('#2b9681', '#2ca389', '#33b794', '#42b997', '#48bc9b', '#56bfa1')[
                        min(5, min(i, 11-i)+(j % 2))])
         f.face([(x, -SPAN, z-.039), (x, SPAN, z-.039), (u, SPAN, v-.039),
                 (u, -SPAN, v-.039)], '#427968')
@@ -243,100 +245,155 @@ def canopy(m):
                 f.disc(d*1.362, y, h, .064, .058, '#64776c', 8)
 
 
+def _pool_windows(side, positions):
+    """High, narrow openings in the blue tiled wall. Local +y points in."""
+    for u in positions:
+        side.box(u, -.012, 2.371, .723, .053, 1.50, '#466577')
+        side.box(u, -.051, 2.397, .608, .034, 1.361, '#193648')
+        for i in range(9):
+            side.box(u, -.082, 1.778+i*.154, .602, .065, .035, '#899999')
+        side.box(u, -.058, 1.601, .789, .161, .061, '#b1cecf')
+
+
+def _pool_wall(side, start, end, windows):
+    width, x = end-start, (start+end)/2
+    # Continuous tiled dado and glazed border below the vent sills.
+    side.box(x, -.012, .066, width, .033, .209, '#60747b')
+    side.box(x, -.017, .838, width, .047, 1.335, '#659db9')
+    side.box(x, -.029, 1.528, width, .059, .055, '#b6cfd0')
+    for i in range(1, 11):
+        side.box(x, -.043, .168+i*.121, width, .009, .009, '#81b5c9')
+    count = round(width/.153)
+    for i in range(1, count):
+        side.box(start+i*width/count, -.043, .836, .007, .008, 1.325, '#8ab7cd')
+    _pool_windows(side, windows)
+
+
+def _pool_eaves(f, w, h):
+    # Flared white concrete lip, blue-grey underside and shallow dark roof.
+    # Only the rim projects over the inner edge of the barrel vault.
+    hw, hh = w/2, h/2
+    profile = [(0, 3.251), (.38, 3.317), (.81, 3.543), (1.014, 3.753),
+               (1.037, 3.895), (.906, 3.907), (.899, 3.798)]
+    colors = ['#527d8f', '#7baabc', '#bed3d5', '#eeeeda', '#f7f5ea', '#afb8b9']
+    def edge(d, z):
+        return [(a*(hw+d), b*(hh+d), z) for a, b in ((-1,-1), (1,-1), (1,1), (-1,1))]
+    for (lo, hi), color in zip(pairwise(profile), colors):
+        a, b = edge(*lo), edge(*hi)
+        for i in range(4):
+            f.face([a[i-1], a[i], b[i], b[i-1]], color)
+    # Dark membrane, with irregularly offset seams at the roll ends.
+    f.box(0, 0, 3.603, w+.92, h+.92, .358, '#464346')
+    for i in range(12):
+        pitch = (w+1.806)/12
+        x = (i-5.5)*pitch
+        k = h*.244*sin(i*4.36)
+        for j,(a,b) in enumerate(pairwise([-hh-.903,k,hh+.903])):
+            f.rect(x,(a+b)/2,3.798,pitch,b-a,
+                   ('#464649','#494748','#454445','#4c4a49')[(i*3+j)%4])
+
+
+def _pool_ring(f):
+    # The fly-through (16.1–17.2 s) shows the blue inside of this open drum.
+    # Its outer diameter occupies just over a quarter of the long roof edge.
+    x, y, r = -3.69, 5.53, 2.689
+    f.disc(x, y, 3.82, r-.12, .036, '#568aa3', 48)
+
+    def rim(t, radius, z):
+        return x+radius*cos(t), y+radius*sin(t), z
+    for i in range(48):
+        a, b = i*tau/48, (i+1)*tau/48
+        f.face([rim(a,r,3.79),rim(b,r,3.79),rim(b,r,5.133),rim(a,r,5.133)], '#eeeadd')
+        f.face([rim(a,r-.141,5.133),rim(b,r-.141,5.133),rim(b,r-.141,3.79),
+                rim(a,r-.141,3.79)], '#7db4cd')
+        f.beam(rim(a,r-.07,5.141), rim(b,r-.07,5.141), .19, .064, '#f4f2e8')
+        f.beam(rim(a,r,3.85), rim(b,r,3.85), .094, .105, '#aca79e')
+    f.disc(x-2.588, y-.825, 4.476, .048, 1.373, '#867e74', 10)
+    f.box(x+1.725,y+1.815,4.703,.427,.165,.251,'#506777', yaw=-.76)
+
+
 def changing_room(m, record):
+    """HS-048. West entrance from the SCAU meet photos, south wall from 16.09 s."""
     f, w, h = measured(m, record)
-    # Disjoint sill pieces at the west entrances: the dark base used to run
-    # straight through the four doors, and the two end bays covered the trim.
-    f.box(0, 0, 1.646, w, h, 3.486, '#83aab2')
-    for sign in (-1, 1):
-        # Work along each wall using a consistent outward-facing local frame.
-        # Y is local inward distance, with negative values toward the deck.
-        for long in (True, False):
-            side = (Frame(m, *f.p(sign*w/2, 0)[:2], f.a+sign*pi/2) if long
-                    else Frame(m, *f.p(0, sign*h/2)[:2], f.a+(pi if sign > 0 else 0)))
-            length, n = (h, 11) if long else (w, 7)
-            pitch = (length-.52)/n
-            entries = long and sign < 0
-            side.box(0, -.051, 3.209, length, .116, .119, '#c1d5d3')
-            side.box(0, -.063, 3.344, length, .142, .117, '#49727c')
-            for j in range(n):
-                x = (j-(n-1)/2)*pitch
-                entrance = entries and j in (2, 3, 7, 8)
-                if entrance:
-                    if j not in (2, 7):
-                        continue
-                    x += pitch/2
-                    extent = pitch*2
-                    side.box(x, -.035, 1.29, extent-.022, .082, 2.697, '#315561')
-                    for d in (-1, 1):
-                        u = x+d*extent*.241
-                        side.box(u, -.08, 1.139, extent*.46, .07, 2.236, '#466d73')
-                        side.box(u, -.12, 1.441, extent*.389, .026, 1.424, '#314957')
-                        side.box(u, -.143, 1.936, extent*.40, .022, .036, STEEL)
-                        side.box(u, -.12, .37, extent*.394, .021, .486, '#79989c')
-                        for b in range(4):
-                            side.box(u, -.135, .236+b*.09, extent*.32, .032, .038, '#597177')
-                        side.box(x+d*.146, -.164, 1.115, .039, .058, .426, '#e0dbc9')
-                        side.box(x+d*(extent/2-.045), -.077, 1.283, .094, .18, 2.72, '#c6d9d7')
-                        side.box(u, -.085, 2.442, extent*.426, .04, .23, '#637b82')
-                    side.box(x, -.086, 2.272, extent, .14, .095, '#c6d9d7')
-                    side.box(x, -.117, 1.099, .056, .066, 2.303, '#acc7c5')
-                    side.box(x, -.131, 2.679, extent+.16, .292, .093, '#dde8e2')
-                    side.box(x, -.254, -.019, extent+.042, .507, .099, '#c8c3ae')
-                    side.box(x, -.462, .035, extent, .054, .012, '#8d9182')
-                    continue
-                side.box(x, -.038, .155, pitch-.007, .091, .462, '#637e82')
-                side.box(x, -.067, .395, pitch-.007, .061, .051, '#acc2be')
-                # Recessed fanlights, blue upper glass, an opening sash and
-                # pale projecting sills are visible from the approach road.
-                width = pitch-.395
-                side.box(x, -.038, 2.55, width+.141, .091, .969, '#dde8e2')
-                side.box(x, -.089, 2.55, width, .035, .834, '#344c58')
-                side.box(x, -.111, 2.797, width-.056, .023, .252, '#6f909b')
-                side.box(x, -.136, 2.648, width, .049, .051, '#aac3c5')
-                for d in (-1, 1):
-                    side.box(x+d*width/6, -.132, 2.55, .044, .054, .806, '#adc3bf')
-                side.box(x, -.084, 2.047, width+.211, .207, .075, '#d8d8c9')
-                side.box(x, -.021, 1.071, .014, .045, 1.285, '#6d9599')
-            for d in (-1, 1):
-                side.box(d*(length/2-.133), -.051, 1.618, .244, .128, 3.373, '#adc4c5')
-                if not long:
-                    x = d*(length/2-.378)
-                    side.disc(x, -.161, 1.648, .062, 3.412, '#aac1bf', 10)
-                    for z in (.23, 1.52, 2.877):
-                        side.disc(x, -.161, z, .081, .062, '#718e92', 10)
-                    side.beam((x, -.161, .231), (x, -.366, .052), .113, .109, '#9aacab')
-            # Evenly spaced ceramic bands stay behind the window returns.
-            for j in range(7):
-                for a, b in (((0, 1), (4, 6), (9, 10)) if entries else ((0, n-1),)):
-                    side.box((a+b-n+1)*pitch/2, -.009, .565+j*.215,
-                             (b-a+1)*pitch-.016, .021, .011, '#759ea4')
-    f.box(0, 0, 3.477, w+.746, h+.879, .229, '#e3e6df')
-    f.box(0, 0, 3.614, w+.54, h+.68, .05, '#605e5b')
-    for i in range(8):
-        f.rect(0, (i-3.5)*2.316, 3.646, w+.45, 2.287, ('#646361', '#686560')[i % 2])
-    for k in range(7):
-        f.rect((k-3)*1.937, 0, 3.653, .022, h+.57, '#565552')
-    for d in (-1, 1):
-        f.box(d*(w/2+.31), 0, 3.711, .117, h+.878, .239, '#d6ddda')
-        f.box(0, d*(h/2+.385), 3.711, w+.48, .119, .239, '#d6ddda')
-        f.box(d*(w/2+.31), 0, 3.86, .173, h+.934, .063, '#f1eee0')
-        f.box(0, d*(h/2+.385), 3.86, w+.44, .173, .063, '#f1eee0')
-    # Open circular rooftop enclosure at the northwest corner.
-    x, y = -3.68, 5.41
-    f.disc(x, y, 3.68, 2.113, .041, '#547f92', 40)
-    def rim(t, r, z):
-        return x+r*cos(t), y+r*sin(t), z
-    for i in range(40):
-        a, b = i*tau/40, (i+1)*tau/40
-        f.face([rim(a, 2.23, 3.65), rim(b, 2.23, 3.65), rim(b, 2.23, 4.74),
-                rim(a, 2.23, 4.74)], '#eee7db')
-        f.face([rim(a, 2.1, 4.74), rim(b, 2.1, 4.74), rim(b, 2.1, 3.65),
-                rim(a, 2.1, 3.65)], '#8cb8c3')
-        f.beam(rim(a, 2.173, 4.749), rim(b, 2.173, 4.749), .193, .089, '#faf3e6')
-        f.beam(rim(a, 2.236, 3.761), rim(b, 2.236, 3.761), .096, .156, '#c7c6bc')
-        if i % 5 == 0:
-            f.beam(rim(a, 2.23, 3.809), rim(a, 2.23, 4.713), .061, .07, '#d6ded7')
+    # One deep porch interrupts the single-storey facade. Put the two unequal
+    # wings either side of it, leaving an actual shadowed reveal, not a decal.
+    west = Frame(m, *f.p(-w/2,0)[:2], f.a-pi/2)
+    left, right, depth = -3.67, 1.64, 1.48
+    blue = '#70b1ce'
+    f.box(depth/2, 0, 1.601, w-depth, h, 3.39, blue)
+    for a,b in ((-h/2,left),(right,h/2)):
+        west.box((a+b)/2,depth/2,1.601,b-a,depth,3.39,blue)
+    west.box((left+right)/2,depth/2,3.038,right-left,depth,.507,blue)
+    _pool_wall(west,-h/2,left,[-8.07,-6.96,-5.85,-4.74])
+    _pool_wall(west,right,h/2,[2.72,4,5.28,6.56,7.84])
+    mid = (left+right)/2
+    west.box(mid,depth/2,.001,right-left,depth+.136,.113,'#bab4a3')
+    west.box(mid,.657,2.762,right-left,.948,.053,'#bdcbc6')
+    west.box(mid,1.454,1.374,right-left-.008,.058,2.736,'#455964')
+    west.box(mid-.77,1.406,1.195,2.573,.067,2.313,'#172f37')
+    for d in (-1,1):
+        west.box(mid-.77+d*.682,1.353,1.205,1.25,.079,2.331,'#527881')
+        west.box(mid-.77+d*.682,1.297,1.53,1.117,.036,1.426,'#2c4c55')
+        west.box(mid-.77+d*.119,1.214,1.227,.045,.11,.407,STEEL)
+    # Low metal entry turn rails align with the original game collision edge.
+    for x in (left+.13,mid-.69,right-.13):
+        west.disc(x,.019,.555,.047,1.117,STEEL,10)
+        west.box(x,.568,1.095,.073,1.136,.074,STEEL)
+        west.disc(x,1.103,.555,.047,1.116,STEEL,10)
+    for a,b in ((left+.14,mid-.71),(mid-.66,right-.14)):
+        west.box((a+b)/2,.02,1.093,b-a,.077,.075,STEEL)
+        for i in range(1,12):
+            west.box(a+i*(b-a)/12,.02,.652,.026,.027,.854,'#829391')
+    for x in (left-.172,right+.172):
+        west.disc(x,-.103,1.591,.057,3.278,'#d8e0d7',10)
+        west.beam((x,-.103,3.187),(x,-.451,3.331),.101,.105,'#d4dcd5')
+    # The short wall facing the small pool has two distinct groups of slots.
+    south = Frame(m, *f.p(0,-h/2)[:2], f.a)
+    north = Frame(m, *f.p(0,h/2)[:2], f.a+pi)
+    east = Frame(m, *f.p(w/2,0)[:2], f.a+pi/2)
+    for side in (south,north):
+        _pool_wall(side,-w/2,w/2,[-5.57,-4.43,-3.29,.97,2.11,3.25,4.39,5.53])
+    _pool_wall(east,-h/2,h/2,[(i-6)*1.302 for i in range(13) if i not in (5,6,7)])
+    _pool_eaves(f, w, h)
+    _pool_ring(f)
+
+
+def pool_stand(m):
+    """White west stand. Eight stepped rows face east, service bays face the courts."""
+    # Section from the survey photographs and the survey at 16.9 s. The roofline
+    # seen from the courts is a split red backboard, not a flat shed roof.
+    f = Frame(m, -1426.91, 165.5, pi/2)
+    n, run, rise = 8, .676, .412
+    for i in range(n):
+        top = rise*(i+1)
+        y = -2.84+(i+.5)*run
+        f.box(0,y,top/2-.053,22.98,run,top+.106,'#bcbcb6')
+        f.box(0,y,top+.01,23.007,run-.008,.041,'#deddd5')
+        f.box(0,y-run/2,top-.057,23.009,.065,.084,'#aaa59c')
+        for x in (-9.91,-5.15,-.39,4.37,9.13):
+            f.box(x,y,top+.034,.022,run-.021,.014,'#aaa79b')
+    f.box(0,2.702,1.816,22.98,.276,3.804,'#efede7')
+    for x in (-5.75,5.75):
+        f.box(x,2.526,3.945,10.41,.094,.761,'#a02342')
+        f.box(x,2.527,4.349,10.454,.124,.065,'#cb465e')
+        for d in (-1,1):
+            f.box(x+d*4.932,2.659,3.794,.062,.176,1.068,'#937b73')
+    for x in (-8.75,-4.19,.64,5.45,9.63):
+        f.box(x,2.861,1.664,1.865,.092,1.17,'#cdcbc6')
+        f.box(x,2.929,1.664,1.698,.061,1.03,'#394852')
+        f.box(x,2.971,1.664,.049,.036,1.046,'#b3b3ad')
+        f.box(x,2.971,1.664,1.717,.037,.062,'#b3b3ad')
+    for x in (-6.48,2.96,11.02):
+        f.box(x,2.875,1.124,1.36 if x<10 else .842,.105,2.289,'#959591')
+        f.box(x,2.94,1.115,.055,.033,2.215,'#565653')
+        f.box(x-.13,2.976,1.09,.032,.052,.271,'#acb3af')
+    for x in (6.9,7.67):
+        f.box(x,2.886,2.935,.328,.118,.328,'#7d7e7e')
+    for sign in (-1,1):
+        for i in range(n):
+            y = -2.84+(i+.5)*run
+            top = (i+1)*rise
+            f.box(sign*11.38,y,top/2, .224,run,top+.29,'#eeece5')
 
 
 def rail(f, length, gap=4.9, foot=.24, top=1.87, stone=False):
@@ -468,17 +525,7 @@ def pool_deck(m, sport, house):
             t = tau*j/12
             col = ('#e5ca7f', '#7abfb3', '#ece5d2', '#79b9b4')[i % 4]
             f.box(x, 29.05+.371*cos(t), .622+.371*sin(t), .904, .21, .213, col)
-    # Single-storey service shed on the court side with a red fascia.
-    shed = Frame(m, -1426.91, 165.5, pi/2)
-    shed.box(0, 0, 1.46, 22.98, 5.68, 3.02, '#d5d3c7')
-    shed.box(0, 0, 3.025, 23.3, 5.92, .21, '#928b7f')
-    for d in (-1, 1):
-        shed.box(0, d*2.94, 3.181, 23.45, .16, .4, '#ac3346')
-        for j in range(9):
-            x = (j-4)*2.49
-            shed.box(x, d*2.865, 1.52, 1.79, .092, 1.13, '#f1ecde')
-            shed.box(x, d*2.928, 1.52, 1.61, .054, .98, '#57636a')
-            shed.box(x, d*2.962, 1.52, .055, .049, .98, '#d6dbd1')
+    pool_stand(m)
     for j in range(6):
         y = -19.5+j*7.67
         f.box(-29.48, y, .98, .062, 4.23, 1.17, '#e4ded8')
@@ -706,8 +753,8 @@ def obstacles():
     """Oriented boxes, excluding the open approach across y=201 and both gates."""
     low = LEVEL
     out = [
-        ((-1382.441, 179.825, low+1.76), (13.349, 17.982, 3.58), .01367),
-        ((-1426.91, 165.5, low+1.52), (5.68, 22.98, 3.16), 0),
+        ((-1382.441, 179.825, low+1.927), (13.349, 17.982, 3.918), .01367),
+        ((-1426.91, 165.5, low+1.844), (5.68, 22.98, 3.796), 0),
         ((-1430.22, 165.1, low+.88), (.39, 59.74, 1.89), 0),
         ((-1414.5, 195.12, low+.9), (31.45, .39, 1.89), 0),
         ((-1421.92, 194.25, low+.54), (14.18, 1.22, 1.08), 0),

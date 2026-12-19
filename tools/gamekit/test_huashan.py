@@ -10,6 +10,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build
 import huashan as hs
+from huashan_scene import Scene
 from runtime import ROOT, Release
 from road_preview import _read, read_navigation
 
@@ -178,6 +179,88 @@ class Roads(unittest.TestCase):
                     cell = (math.floor(z+.5)+1152)*3201+math.floor(x+.5)+1600
                     if not after[cell] & 63:
                         self.fail(f"{key} 在 {x:.2f}, {z:.2f} 经过禁行格")
+
+
+class Section(Scene):
+    """Cross-sections in survey metres without the game cache or a renderer."""
+
+    def __init__(self, probes, axis=2):
+        self.axis = axis
+        self.hits = {point: [] for point in probes}
+        self.ground = lambda x, y: 0.
+        self.pads = {record["id"]: 0. for record in hs.footprints()["buildings"]}
+
+    def mesh(self, vertices, faces, color):
+        # Intersect a line parallel to the chosen axis with the same triangle
+        # fan as Scene.mesh. Project first for barycentric coordinates.
+        k = self.axis
+        i, j = (k+1) % 3, (k+2) % 3
+        for x, y in self.hits:
+            if all(p[i] < x for p in vertices) or all(p[i] > x for p in vertices):
+                continue
+            if all(p[j] < y for p in vertices) or all(p[j] > y for p in vertices):
+                continue
+            for face in faces:
+                a = vertices[face[0]]
+                for s, t in pairwise(face[1:]):
+                    b, c = vertices[s], vertices[t]
+                    u, v = b[i]-a[i], b[j]-a[j]
+                    w, z = c[i]-a[i], c[j]-a[j]
+                    det = u*z-v*w
+                    if abs(det) < 1e-9:
+                        continue
+                    r = ((x-a[i])*z-(y-a[j])*w)/det
+                    q = (u*(y-a[j])-v*(x-a[i]))/det
+                    if min(r, q, 1-r-q) >= 0:
+                        self.hits[x,y].append(a[k]+r*(b[k]-a[k])+q*(c[k]-a[k]))
+
+
+class Silhouettes(unittest.TestCase):
+    buildings = {r["id"]:r for r in hs.footprints()["buildings"]}
+
+    def test_gallery_and_terraces(self):
+        for key, center, roof in [(614119148, (-955.45,263.32), (-988,248)),
+                                  (614119150, (-1003.83,320.48), (-1014,307))]:
+            section = Section([center, roof])
+            hs.huashan_dorms._terraces(section, 8 if key == 614119148 else 10,
+                                      self.buildings[key]["xy"][:-1], 0., 6, "#ca8476", {})
+            self.assertFalse(section.hits[center])
+            self.assertGreater(max(section.hits[roof]), 17)
+        steps = [(-1339.41,215.66), (-1333.,216.48), (-1324.13,217.52)]
+        section = Section(steps)
+        hs.huashan_dorms._terraces(section, 4, self.buildings[693341427]["xy"][:-1],
+                                  0., 6, "#ca8476", {})
+        for a, b in pairwise(steps):
+            self.assertGreater(max(section.hits[b])-max(section.hits[a]), 2.8)
+
+    def test_bridge_and_podium(self):
+        section = Section([(112.48, h) for h in (3,10,15,21)], axis=0)
+        hs.huashan_south.engineering(section, self.buildings[693341416])
+        for (_, h), hits in section.hits.items():
+            self.assertEqual(any(-1319 < x < -1297 for x in hits), h in (3,21))
+        court, roof = (-944.75,507.94), (-953.12,525.08)
+        section = Section([court,roof])
+        hs.huashan_north.courtyard(section, self.buildings[8503652])
+        self.assertFalse(section.hits[court])
+        self.assertTrue(3 < max(section.hits[roof]) < 5)
+
+    def test_pool_house_and_stand(self):
+        # An open roof drum has a low floor inside its rim. The wall flanks
+        # project past the entrance, which is recessed behind the turn rail.
+        sport = hs.huashan_sport
+        house = self.buildings[921932536]
+        roof = Section([(-1386.22,185.32), (-1381.26,179.35)])
+        sport.changing_room(roof, house)
+        for hits in roof.hits.values():
+            self.assertTrue(3.7 < max(hits)-sport.LEVEL < 4)
+        facade = Section([(y, sport.LEVEL+1.45) for y in (180.25,175.14)], axis=0)
+        sport.changing_room(facade, house)
+        entry, flank = facade.hits.values()
+        self.assertGreater(min(entry)-min(flank), 1.)
+        section = Section([(-1428.60,166.61), (-1427.1,166.61), (-1425.,166.61)])
+        hs.huashan_sport.pool_stand(section)
+        for a, b in pairwise(section.hits.values()):
+            self.assertGreater(max(a), max(b))
 
 
 if __name__ == "__main__":
