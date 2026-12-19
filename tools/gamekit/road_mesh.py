@@ -245,10 +245,61 @@ class Coverage:
         return self.height(x,z)-depth if depth else None
 
 
+def _landing_edges(scene):
+    """Bottom tread centres in XZ. Do not infer a door from an empty wall."""
+    from huashan_dorms import _gate_meshes
+    for entries in _gate_meshes(scene.arch).values():
+        for role, triangles in entries.items():
+            if not role.startswith("architecture-entry-"):
+                continue
+            bottom = min(p[2] for tri in triangles for p in tri)
+            points = {p for tri in triangles for p in tri if p[2] < bottom+.004}
+            x, y, _ = (sum(c)/len(points) for c in zip(*points))
+            yield x, -y
+
+
+def _apron(mesh, cover, line, landings):
+    # The last walkable grid cell can be a metre short of the physical
+    # tread. Finish only a mapped approach, never draw a link across grass
+    # to a nearby side entrance. The original steps retain their supports.
+    a, b = line[-2:]
+    toe = min(landings, key=lambda p: dist(p,b))
+    gap = dist(toe,b)
+    if not .08 < gap < 1.55:
+        return
+    ahead = sum((x-y)*(z-x) for x,y,z in zip(b,a,toe))/(dist(a,b)*gap)
+    if ahead < .73:
+        return
+    start = interpolate(b, a, .075/dist(a,b))
+    cover.register(start, toe, 1.82, walk=True)
+    for left,right,tone in ((-.91,-.77,KERB),(-.77,.77,PAVER),(.77,.91,KERB)):
+        mesh.band(start, toe, left, right, tone, lift=.066, step=.23)
+
+
+def _lake_court(mesh, cover):
+    """Paved gap visible between 2 and 3. Leave the central walk and trees."""
+    for x, stop in ((-1174.73, -301.6), (-1165.27, -295.9)):
+        # Two runs flank d02-03. Stop the western paving short of the tree
+        # at (-1176.1, -300.2) and the east side before the north tree bed.
+        a,b = (x,-309.35),(x,stop)
+        half = 3.05
+        cover.register(a,b,2*half,walk=True)
+        mesh.band(a,b,-half,half,(147,136,121,255),step=.43,lift=.084)
+        for side in (-1,1):
+            u = side*(half-.095)
+            mesh.band(a,b,u-.095,u+.095,KERB,step=.43,lift=.098,skirt=side)
+        for i in range(1, int(dist(a,b))):
+            mesh.band(a,b,-half+.18,half-.18,(105,94,83,255),
+                      start=i-.019,end=dist(a,b)-i-.019,lift=.095)
+
+
 def pavement(original, roads, ways, ground, scene, plan):
     # Use map alignments for the visible road. The navigation line can detour.
     mesh = Surface(ground)
     cover = Coverage(ground)
+    landings = list(_landing_edges(scene))
+    if "d02-03" in plan["pathsEN"]:
+        _lake_court(mesh, cover)
     lanes = {}
     for key, _, _, _, line in original:
         if key not in plan["pavement"]:
@@ -272,6 +323,14 @@ def pavement(original, roads, ways, ground, scene, plan):
                 setback = plan["pavement"][parent]/2-.19
                 line[0] = interpolate(*line[:2], setback/dist(*line[:2]))
         normals = joins(line, width)
+        if key.startswith("hs.path.d"):
+            _apron(mesh, cover, line, landings)
+        if key == "693341422.0":
+            # At the north approach to dorm 20 the path passes between
+            # the foot of the stairs and the pool retaining wall. Taper
+            # only that section and share both edge vertices at the bends.
+            normals = [(u*2.98/width,v*2.98/width) if -1399 <= x <= -1385 and z < -130
+                       else (u,v) for (x,z),(u,v) in zip(line,normals)]
         for i, (a,b) in enumerate(pairwise(line)):
             ends = normals[i:i+2]
             if key == "hs.path.track-gate" or (key == "hs.path.pool" and i < 2):
@@ -327,13 +386,14 @@ def pavement(original, roads, ways, ground, scene, plan):
                 if end == 4 and tuple(b) not in marked:
                     mesh.crossing(b, a, width)
                     marked.add(tuple(b))
-    # All nine landings approach the road at right angles. Stop the paving
+    # Short links approach the road at right angles. Stop the paving
     # at the kerb, while joining the navigation line at the centre.
     widths = {tuple(p): width for key, _, width, _, line in roads if key in ways for p in line}
     for key, _, _, _, line in roads:
         if key.startswith("hs.link.d"):
-            cover.register(*line,1.8)
+            cover.register(*line,1.8,walk=True)
             mesh.path(*line, widths[tuple(line[0])]/2+.05)
+            _apron(mesh, cover, line, landings)
     from huashan_pages import verges
     verges(scene,cover)
     return (*mesh.encode(scene),cover)

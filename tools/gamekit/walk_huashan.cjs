@@ -87,7 +87,7 @@ async function check() {
       for (const path of [
         [[-1339.84,-230], [-1319.72,-230.76]],
         [[-1091.06,-284.43], [-1078.39,-279.73], [-1074.99,-287.56], [-1064.83,-291.52]],
-        [[-1408,-129.51], [-1392,-129.62]],
+        [[-1408,-129.92], [-1399,-130.53], [-1385,-130.53]],
         approaches['d01.1'][1]
       ]) {
         await visit(onGround(path[0]))
@@ -109,11 +109,24 @@ async function check() {
       }
       // Load each doorway from outside. A visible tread alone does not
       // guarantee that the runtime retained its corresponding support.
-      let treads = 0, transitions = 0
+      let treads = 0, transitions = 0, aprons = 0
+      const ends = lines.filter(([id]) => /^hs\.(link|path)\.d/.test(id)).map(row => row[4].at(-1))
       for (const [name, path] of entrances) {
         const a = path[0], b = path.at(-1)
         const t = 2.15 / Math.hypot(a[0]-b[0], a[2]-b[2])
         await visit(onGround([a[0]+t*(a[0]-b[0]), a[2]+t*(a[2]-b[2])]))
+        // Also cross the seam between the last road vertex and the first
+        // tread. The navigation grid alone cannot test this short gap.
+        for (const end of ends) {
+          if (Math.hypot(end[0]-a[0], end[1]-a[2]) > 1.55) continue
+          const foot = onGround(end)
+          for (const [from,to] of [[foot,a], [a,foot]]) {
+            const step = trace(from,to,'walk')
+            if (step.status !== 'clear' || step.evidence !== 'live')
+              failed.push(['apron',name,from,to,step.reason])
+            aprons++
+          }
+        }
         for (const [i,p] of path.entries()) {
           const { support } = describe(p, 'walk')
           if (!support?.id?.includes(name) || Math.abs(support.y-p[1]) > .035)
@@ -139,7 +152,8 @@ async function check() {
         [[-1300.1256,-4.2472,-279.664], [-1294.3494,-1.84,-283.0058]],
         [[-1315.0898,.29,7.805], [-1308.85,-.9,7.665]],
         [[-1308.85,-.9,7.665], [-1308.98,-1.95,2.035]],
-        [[-1344.1162,.29,-35.4373], [-1344.125,1.25,-31.815]]
+        [[-1344.1162,.29,-35.4373], [-1344.125,1.25,-31.815]],
+        [[-1392.45,-1.72,-130.46], [-1392.40,-.25,-126.57]]
       ]) {
         await visit(a)
         for (const [from,to] of [[a,b],[b,a]]) {
@@ -157,12 +171,12 @@ async function check() {
         }
       }
       return { model: game.inspect('district.hsroads')?.source?.pack,
-               trips: lines.length * 2, checks, live, flights, treads, transitions, bridge, failed }
+               trips: lines.length * 2, checks, live, flights, treads, transitions, aprons, bridge, failed }
     }, { lines, approaches, entrances })
     console.log(JSON.stringify(report))
     assert.equal(report.model, 'campus.hsroads')
     assert.deepEqual(report.failed, [])
-    if (entrances.length) assert.deepEqual([report.treads, report.transitions], [235, 368])
+    if (entrances.length) assert.deepEqual([report.treads, report.transitions, report.aprons], [235, 368, 50])
     assert.ok(report.bridge.every(d => d > 44 && d < 52))
   } finally {
     await browser.close()

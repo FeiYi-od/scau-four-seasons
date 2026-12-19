@@ -216,6 +216,54 @@ def _entry_cuts(site, atlas, header, body, removed, terrace=False):
     return physical, boxes
 
 
+def _return_supports(world, header, body, targets):
+    """Move the old high roof over the curved bays down to the first slab."""
+    import huashan_dorms as dorm
+    blocks = {str(dorm.BLOCKS[n]):n for n in (20, 21, 24)}
+    plans, pads, cuts = {}, [], []
+    for entity in world["entities"]:
+        if entity["id"] not in targets:
+            continue
+        plot = entity["plot"]
+        key = str(plot["key"])
+        if key not in blocks:
+            continue
+        # The engine stores clockwise XZ coordinates, without the closing point.
+        ring = [(x,-z) for x,z in plot["shape"][0][0]]
+        ring = ring[:1]+ring[:0:-1]
+        edges = [dorm.Edge(None,a,b) for a,b in zip(ring,ring[1:]+ring[:1])]
+        n = blocks[key]
+        upper, main, low = dorm._return_plan(None,n,edges)
+        base = plot["base"]+.44
+        top = base+dorm.FLOOR-.05
+        plans[key] = (main[3 if n == 24 else 1], top)
+        for face, height in ((upper, base+int(plot["floorsHint"])*dorm.FLOOR+.67), (low,top)):
+            for tri in dorm._roof(face):
+                pads.append(tuple((*face[i],height) for i in tri))
+    offset = 0
+    for row in header["pages"]:
+        tx,tz,name,count = row[:4]
+        key = name.rsplit("-",1)[-1]
+        if key in plans and name.startswith(("architecture-roof-", "architecture-edge-",
+                                            "architecture-guard-", "architecture-balcony-")):
+            edge, top = plans[key]
+            drops = []
+            for i in range(count):
+                if not name.startswith("architecture-roof-"):
+                    tri = _contact_triangle(body, offset, row, i)
+                    if not any(h >= top-.3 and edge.local((x,-z))[1] > 1.45
+                               for x,h,z in tri):
+                        continue
+                if drops and sum(drops[-1]) == i:
+                    drops[-1][1] += 1
+                else:
+                    drops.append([i,1])
+            if drops:
+                cuts.append(dict(id=f"surface.{name}.{tx}.{tz}", faces=count, drop=drops))
+        offset += count*18
+    return cuts, pads
+
+
 def _terrace_wall():
     """Restore the original wall around a 3.18 m stair opening (game cm)."""
     def edge(z, low=None, high=None):
@@ -494,7 +542,13 @@ def make_layer(site, building_ids, asset, digest, *, road_cover, roadbed, trees,
     selected = _building_faces(atlas, header, body, targets, removed)
     terrace = bool(steps) and ("campus.plot.865860587", "entry-4") in removed
     physical, boxes = _entry_cuts(site, atlas, header, body, removed, terrace)
-    pages, payload = _step_pages(steps, terrace)
+    if ("campus.plot.693341417", "entry-2") in removed:
+        # Separate old curb returns protruding through the pool-side
+        # stair cheeks. Match only the trim palette, leaving the lane alone.
+        boxes.append((-1395.6, -1389.0, -2.35, -.72, -128.36, -126.50))
+    cuts, roofs = _return_supports(world, header, body, targets)
+    physical.extend(cuts)
+    pages, payload = _step_pages([*steps, *roofs], terrace)
     roofs = list(_dorm_roofs(world, targets))
     render = _render(site, atlas["pages"], selected, road_cover, roadbed, boxes, roofs)
     placement = dict(site="huashan", asset=asset, sha256=digest, grid=[], physical=physical, render=render,

@@ -261,6 +261,9 @@ class Silhouettes(unittest.TestCase):
         targets = {f"campus.plot.{key}" for mod in hs.MODELS for key in mod.IDS}
         targets.add(f"campus.plot.{hs.huashan_dorms.ANNEX_ID}")
         removed = pages._removed_entries(targets)
+        cuts, pads = pages._return_supports(site.world, header, data, targets)
+        self.assertEqual(len(pads), 15)
+        self.assertEqual(len({r["id"] for r in cuts}), len(cuts))
         drops, boxes = pages._entry_cuts(site, atlas, header, data, removed, True)
         self.assertEqual(len({r['id'] for r in drops}), len(drops))
         self.assertEqual(len(boxes), 31)
@@ -307,6 +310,21 @@ class Silhouettes(unittest.TestCase):
                                   0., 6, "#ca8476", {})
         for a, b in pairwise(steps):
             self.assertGreater(max(section.hits[b])-max(section.hits[a]), 2.8)
+
+    def test_lower_returns(self):
+        dorm = hs.huashan_dorms
+
+        def area(points):
+            return abs(sum(x*v-u*y for (x,y),(u,v) in pairwise(points+points[:1])))*.5
+
+        for n in (20, 21, 24):
+            with self.subTest(block=n):
+                ring = [tuple(p) for p in self.buildings[dorm.BLOCKS[n]]["xy"][:-1]]
+                edges = [dorm.Edge(None,a,b) for a,b in pairwise(ring+ring[:1])]
+                upper, _, low = dorm._return_plan(None,n,edges)
+                self.assertEqual(len(upper), 4)
+                self.assertGreater(area(low), 1.)
+                self.assertAlmostEqual(area(upper)+area(low), area(ring), delta=.1)
 
     def test_north_dorm_sections(self):
         dorm = hs.huashan_dorms
@@ -360,7 +378,14 @@ class Silhouettes(unittest.TestCase):
                 dorm._annex(section,plot,gates[ident])
             else:
                 dorm._block(section,n,self.buildings[ident]["xy"],plot,gates[ident])
-            self.assertFalse(section.steps)
+            if n == 20:
+                # Only the raised opening facing the pool has a new flight.
+                self.assertTrue(section.steps)
+                for tri in section.steps:
+                    self.assertTrue(all(-1395 < x < -1390 and 125.6 < y < 129.3
+                                        for x,y,_ in tri))
+            else:
+                self.assertFalse(section.steps)
             for point, z in tops.items():
                 self.assertFalse(any(.05 < h-z < 2.1 for h in section.hits[point]), (n,point))
                 count += 1
