@@ -55,9 +55,25 @@ python3 -I tools/gamekit/build.py --duet --serve
 python3 -I tools/gamekit/build.py --errand --serve
 ```
 
-手机「球友会」→「顺路带球」。去体育馆北门，从看台前沿拿起热身球，按 `R` 抱稳。手机出行召小蓝，走到前轮旁低头看车筐，按 `E` 放入，等球落稳再骑。下车后站在筐边，面向球按 `G` 取回。中途把球弄掉了，可以捡起重新装筐。仓库的 Game Preview 也能单独或同时勾选这三个示例。
+手机「球友会」→「顺路带球」。去体育馆北门，从看台前沿拿起热身球，按 `R` 抱稳。手机出行召小蓝，走到前轮旁低头看车筐，按 `E` 放入，等球落稳再骑。下车后站在筐边，面向球按 `G` 取回。中途把球弄掉了，可以捡起重新装筐。
 
 <img src="guide/cargo.png" width="580" alt="球已经放进小蓝的车筐。顺路带球的下一步是带着球上车。">
+
+## 做一件能拿走的新道具
+
+[道具作者](examples/courier.json)在广场放了青柠软球和蓝木箱。[玩法作者](examples/observer.json)只订阅抛球信号，加上「广场试投」应用。两人都可以单独改自己的 JSON。球入筐、木箱放下和抛球次数各自有记录。
+
+```sh
+python3 -I tools/gamekit/build.py --props --serve
+```
+
+在初始广场打开手机，点「广场试投 → 软球试投」。球在左前方，箱子在右边。按 `G` 或点「拿起」，按住鼠标左键或「投出」蓄力，松手抛出。球可以弹很多次，一次出手只计一次。想改外观、质量或弹性，先看[道具字段和落点检查](../tools/gamekit/PACKS.md)。
+
+Game Preview 的四组选项可以单选或同时开启。想在本机试六个包的组合，可以这样运行。
+
+```sh
+python3 -I tools/gamekit/build.py --example --duet --errand --props --serve
+```
 
 ## 写自己的包
 
