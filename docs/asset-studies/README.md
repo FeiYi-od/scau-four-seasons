@@ -23,6 +23,35 @@ blender --factory-startup -b --disable-autoexec out/Campus-Cart.blend --python-e
 | 03 | [后翻网与握把](views/Campus-Cart-03.jpg) | 4096 × 2560 |
 | 04 | [万向脚轮](views/Campus-Cart-04.jpg) | 4096 × 2560 |
 
+## 东门 · 原汇景北门
+
+两片雨棚向弧窗门房相接。窗后陈设与照明为推测，门禁按公开照片表现。 [复建源码和资料](../../models/wushan_gates/)
+
+![东门 · 原汇景北门](views/East-Gate-01.jpg)
+
+| 机位 | 全尺寸图 | 分辨率 |
+|---|---|---|
+| 01 | [校外 · 向内俯视](views/East-Gate-01.jpg) | 4096 × 2560 |
+| 02 | [校内 · 临近出口](views/East-Gate-02.jpg) | 4096 × 2560 |
+| 03 | [弧窗 · 东南侧](views/East-Gate-03.jpg) | 4096 × 2560 |
+| 04 | [东门 · 鸟瞰](views/East-Gate-04.jpg) | 4096 × 2560 |
+| 05 | [傍晚 · 雨棚下](views/East-Gate-05.jpg) | 4096 × 2560 |
+
+## 西门 · 榕树广场
+
+树池、折线景墙和穿孔稻穗板。校名按本地字形重排，柱高和门区位置待核。 [复建源码和资料](../../models/wushan_gates/)
+
+![西门 · 榕树广场](views/West-Gate-01.jpg)
+
+| 机位 | 全尺寸图 | 分辨率 |
+|---|---|---|
+| 01 | [西门 · 正面](views/West-Gate-01.jpg) | 4096 × 2560 |
+| 02 | [树池 · 题字与景墙](views/West-Gate-02.jpg) | 4096 × 2560 |
+| 03 | [西门 · 校名柱](views/West-Gate-03.jpg) | 4096 × 2560 |
+| 04 | [入校 · 鸟瞰](views/West-Gate-04.jpg) | 4096 × 2560 |
+| 05 | [蓝调 · 西门广场](views/West-Gate-05.jpg) | 4096 × 2560 |
+| 06 | [灯影 · 稻穗纹样](views/West-Gate-06.jpg) | 4096 × 2560 |
+
 ## 洪泽湖北岸 · 12、13 号楼
 
 12 号楼为体育教研部，13 号楼为校友之家。临湖面参考校方资料，侧后立面、层高与植被为估计。 [复建源码和资料](../../models/hongze_north/)
