@@ -272,6 +272,20 @@ def finish(kind,tint):
         rough(streak,.36,.58)
         bump(streak,.18,.0012)
         return mat
+    if kind=='青瓷':
+        spec['Base Color'].default_value=(*base,1.)
+        spec['Coat Weight'].default_value=.53
+        spec['Coat Roughness'].default_value=.107
+        spec['Roughness'].default_value=.235
+        return mat
+    if kind=='织面坐垫':
+        fine=noise(-920,300,735.,'布纹',2.3,(1.,1.38,1.))
+        col=ramp(fine,-540,360,'棕色织面',[(.19,amount(.59)),(.8,amount(.92))])
+        link(col,spec['Base Color'])
+        spec['Sheen Weight'].default_value=.19
+        spec['Roughness'].default_value=.79
+        bump(fine,.16,.00043)
+        return mat
     if kind=='榉木清漆':
         v=noise(-969,346,3.81,'木纹走向',4.6,(1.36,1.28,13.07))
         r=noise(-966,-34,47.3,'细直纹',3.,(1.,.9,3.78))
@@ -434,6 +448,14 @@ def dress(o):
         kind='金线米黄'
     elif match('陶红 上檐带 红山墙 靠门竖肋 背墙窗下砖带 排水挑边 端部封墙 屋顶女儿墙'):
         kind='红褐色面漆'
+    elif match('青瓷杯'):
+        kind='青瓷'
+    elif match('候客') and match('底垫'):
+        kind='织面坐垫'
+    elif match('内廊木门 木门竖边 木门上框'):
+        kind='榉木清漆'
+    elif match('门锁执手 门锁面板 不锈钢垫圈 不锈钢螺钉 金属压圈 金属颈座 金属轴套 门镜金属'):
+        kind='不锈钢金属'
     elif match('铝梁 封口 百叶铝槽 雨棚封檐 窗挺 不锈钢包边 水平百叶'):
         kind='金属边沿'
     elif match('侧玻固定扇 推拉玻璃 高侧玻璃 窗下固定玻璃 微开气窗 深窗玻璃'):
@@ -443,11 +465,19 @@ def dress(o):
     else:
         return
     o.data.materials[0]=finish(kind,o['swatch'])
-    if kind=='榉木清漆' and not o.modifiers:
-        mod=o.modifiers.new('家具圆边','BEVEL')
-        mod.width=.007
-        mod.segments=3
+    if kind=='青瓷':
+        for poly in o.data.polygons:
+            poly.use_smooth=len(poly.vertices)==4
+    if kind in ('榉木清漆','织面坐垫') or match('门锁执手 门锁面板'):
+        mod=next((m for m in o.modifiers if m.type=='BEVEL'),None)
+        if not mod:
+            mod=o.modifiers.new('细部圆角','BEVEL')
+        mod.width=(.016 if kind=='织面坐垫' else .001 if match('木盘 木茶几')
+                   else .009 if match('门锁执手') else .0045 if match('门锁面板')
+                   else .003 if match('内廊木门 木门') else .006)
+        mod.segments=4
         mod.harden_normals=True
+        mod.limit_method='ANGLE'
     if kind=='红麻石':
         for face in o.data.polygons:
             face.use_smooth=abs(face.normal.z)<.3
