@@ -35,3 +35,6 @@ __pycache__/
 
 # Gym client bundler dependencies (see tools/arena/bundle.mjs)
 /tools/arena/node_modules/
+
+# Local Wushan preview
+/_site/

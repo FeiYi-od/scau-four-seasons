@@ -1,0 +1,179 @@
+# SPDX-License-Identifier: MIT
+"""Build a playable Wushan site from a public release and local JSON packs."""
+from __future__ import annotations
+
+import argparse
+import contextlib
+from functools import partial
+from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
+import json
+import math
+from pathlib import Path
+import re
+import subprocess
+import sys
+import tempfile
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import packs
+from runtime import ROOT, Release, acquire, regular, sha
+
+EXAMPLE = "game/examples/plaza-rest.json"
+CACHE = ROOT / ".wushan-parts/gamekit"
+
+
+def _fields(pairs):
+    result = {}
+    for key, value in pairs:
+        if key in result:
+            raise ValueError(f"JSON 字段重复 {key!r}")
+        result[key] = value
+    return result
+
+
+def _number(text):
+    value = float(text)
+    if not math.isfinite(value):
+        raise ValueError("JSON 数值必须有限")
+    return value
+
+
+def read(root, name, limit=256 * 1024, expected=None):
+    path = regular(root, name)
+    if path.stat().st_size > limit:
+        raise ValueError(f"{name} 超过 {limit} 字节")
+    data = path.read_bytes()
+    if expected is not None and sha(data) != expected:
+        raise ValueError(f"{name} 与运行版不匹配")
+    try:
+        value = json.loads(data.decode("utf-8"), object_pairs_hook=_fields,
+                           parse_float=_number, parse_constant=_number)
+    except (ValueError, RecursionError) as exc:
+        raise ValueError(f"{name} — {exc}") from exc
+    if not isinstance(value, dict):
+        raise ValueError(f"{name} 顶层应为对象")
+    return value
+
+
+def inputs(root=ROOT, example=False):
+    lock = read(root, "game/runtime.lock.json")
+    if (lock["schema"] != 1 or not re.fullmatch("[a-f0-9]{40}", lock["commit"])
+            or not all(re.fullmatch("[a-f0-9]{64}", lock[k]) for k in ("game", "inventory", "index", "world"))):
+        raise ValueError("运行版本记录无效")
+    base = read(root, "game/base.json", 4 * 1024 * 1024, lock["index"])
+    if base["id"] != "campus" or base["version"] != lock["world"] or base["gamekit"]["format"] != 1:
+        raise ValueError("地图索引版本不符")
+    folder = root / "game/packs"
+    if folder.is_symlink() or not folder.is_dir():
+        raise ValueError("game/packs 应为目录")
+    sources = {}
+    seen = set()
+    for path in sorted(folder.rglob("*")):
+        name = path.relative_to(root).as_posix()
+        if path.is_symlink() or name.casefold() in seen:
+            raise ValueError(f"不能使用链接或仅大小写不同的文件 {name}")
+        seen.add(name.casefold())
+        if path.is_dir() or name == "game/packs/README.md":
+            continue
+        if not name.endswith(".json") or len(sources) >= 32:
+            raise ValueError("game/packs 仅接收最多 32 个 .json 包")
+        sources[name] = read(root, name)
+    if example:
+        sources[EXAMPLE] = read(root, EXAMPLE)
+    return lock, base, sources
+
+
+def variant(release, base, sources):
+    if packs.preview_index(release.world) != base:
+        raise ValueError("公开运行版与索引不符，请维护者重新生成索引")
+    model = packs.compose(release.world, sources)
+    if model["version"] != packs.compose(base, sources)["version"]:
+        raise ValueError("地图与索引预览不一致")
+    return release.assemble(model)
+
+
+def build(target, source, lock, base, sources):
+    if target.is_symlink() or (target.exists() and (not target.is_dir() or any(target.iterdir()))):
+        raise ValueError("请使用不存在或空的输出目录，以免覆盖已有文件")
+    target = target.resolve()
+    if target.is_relative_to(source.resolve()) or target.is_relative_to(ROOT / "game"):
+        raise ValueError("输出目录不能位于基础版本或 game 内")
+    release = Release(source)
+    path, data, html = variant(release, base, sources)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.TemporaryDirectory(dir=target.parent) as temp:
+        staged = Path(temp) / "site"
+        release.verify(lock, staged)
+        (staged / path).parent.mkdir(parents=True, exist_ok=True)
+        (staged / path).write_bytes(data)
+        (staged / "play.html").write_bytes(html)
+        checked = Release(staged)
+        if checked.path != path or checked.script != lock["script"]:
+            raise ValueError("预览入口引用错误")
+        if target.exists():
+            target.rmdir()  # Only an empty directory, including on Windows.
+        staged.rename(target)
+    print(f"已生成 {target} · {path}", flush=True)
+
+
+class Server(SimpleHTTPRequestHandler):
+    extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".gz": "application/gzip",
+                      ".js": "text/javascript", ".webp": "image/webp", ".glb": "model/gltf-binary"}
+
+    def end_headers(self):
+        self.send_header("Cache-Control", "no-cache")
+        super().end_headers()
+
+    def list_directory(self, path):
+        self.send_error(404)
+        return None
+
+    def log_request(self, code="-", size="-"):
+        if str(code).startswith(("4", "5")):
+            super().log_request(code, size)
+
+
+def run(args):
+    lock, base, sources = inputs(example=args.example)
+    model = packs.compose(base, sources)
+    print(f'{len(sources)} 个扩展包 · {model["id"]} · {model["version"][:12]}', flush=True)
+    if args.check:
+        if not args.example:
+            packs.compose(base, {EXAMPLE: read(ROOT, EXAMPLE)})
+        print("包、依赖、来源、事件和随附示例校验通过")
+        return
+    source = args.base or acquire(lock, CACHE)
+    with contextlib.ExitStack() as stack:
+        target = args.out or Path(stack.enter_context(tempfile.TemporaryDirectory())) / "site"
+        build(target, source, lock, base, sources)
+        if args.serve is not None:
+            handler = partial(Server, directory=str(target.resolve()))
+            with ThreadingHTTPServer(("127.0.0.1", args.serve), handler) as server:
+                print(f"本机试玩 http://127.0.0.1:{server.server_port}/play.html · Ctrl+C 停止", flush=True)
+                server.serve_forever()
+
+
+def main():
+    cli = argparse.ArgumentParser(description="五山引擎 · 从公开运行版生成个人试玩站")
+    cli.add_argument("--check", action="store_true", help="仅用随仓库提供的索引离线检查")
+    cli.add_argument("--example", action="store_true", help="加入「广场小憩」示例")
+    cli.add_argument("--out", type=Path, help="保存完整网站到新目录或空目录")
+    cli.add_argument("--base", type=Path, help="使用已有的锁定版本目录，跳过下载")
+    cli.add_argument("--serve", type=int, nargs="?", const=4187, help="仅在本机启动，端口默认 4187")
+    args = cli.parse_args()
+    if args.check and (args.out or args.serve is not None or args.base):
+        cli.error("--check 仅离线检查，不能同时构建或启动")
+    if not args.check and not args.out and args.serve is None:
+        cli.error("请选择 --check、--serve 或 --out")
+    if args.serve is not None and not 0 <= args.serve <= 65535:
+        cli.error("端口应为 0–65535")
+    try:
+        run(args)
+    except KeyboardInterrupt:
+        pass
+    except (OSError, ValueError, KeyError, TypeError, subprocess.SubprocessError) as exc:
+        cli.exit(1, f"预览未生成 — {exc}\n")
+
+
+if __name__ == "__main__":
+    main()

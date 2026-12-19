@@ -1,0 +1,96 @@
+name: Game Preview
+
+on:
+  workflow_dispatch:
+    inputs:
+      example:
+        description: 在自己的扩展包之外加入随附示例
+        type: boolean
+        default: false
+      publish:
+        description: 发布到自己的 GitHub Pages（仅限 Fork 默认分支，需先将 Pages 来源设为 GitHub Actions）
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: 构建可下载的完整站点
+    runs-on: ubuntu-24.04
+    timeout-minutes: 15
+    outputs:
+      default_branch: ${{ steps.branch.outputs.matched }}
+    steps:
+      # GitHub 表达式忽略大小写，检出代码前用 Bash 精确核对分支名。
+      - name: 核对 Fork 默认分支
+        id: branch
+        if: inputs.publish
+        env:
+          IS_FORK: ${{ github.event.repository.fork }}
+          DEFAULT_BRANCH: ${{ github.event.repository.default_branch }}
+        run: |
+          if [[ "$IS_FORK" == true && "$GITHUB_REF" == "refs/heads/$DEFAULT_BRANCH" ]]; then
+            echo "matched=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::notice::仅 Fork 默认分支可以发布。本次生成可下载的 game-preview。"
+          fi
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /game/
+            /tools/gamekit/
+      - name: 生成静态站点
+        env:
+          EXAMPLE: ${{ inputs.example }}
+        shell: bash
+        run: |
+          args=()
+          if [[ "$EXAMPLE" == true ]]; then args+=(--example); fi
+          python3 -I tools/gamekit/build.py --out _site "${args[@]}"
+          test -s _site/index.html
+          # 两种归档均保留 .nojekyll，拒绝链接和其他隐藏内容。
+          test -z "$(find _site ! -type d ! -type f -print -quit)"
+          test -z "$(find _site -name '.*' ! -path '_site/.nojekyll' -print -quit)"
+      - name: 上传站点压缩包
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: game-preview
+          path: _site/
+          include-hidden-files: true
+          if-no-files-found: error
+          retention-days: 3
+          compression-level: 1
+      - name: 打包 Fork 的 Pages 站点
+        if: steps.branch.outputs.matched == 'true'
+        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
+        with:
+          path: _site/
+          include-hidden-files: true
+
+  deploy:
+    name: 发布到自己的 Fork
+    needs: build
+    if: >-
+      inputs.publish &&
+      github.event.repository.fork == true &&
+      github.repository != 'KevinYoung-Kw/scau-four-seasons' &&
+      github.repository_id != '1494771661' &&
+      needs.build.outputs.default_branch == 'true'
+    runs-on: ubuntu-24.04
+    timeout-minutes: 12
+    permissions:
+      pages: write
+      id-token: write
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - id: deployment
+        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

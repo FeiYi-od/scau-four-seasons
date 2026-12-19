@@ -1,0 +1,40 @@
+name: Game Check
+
+on:
+  pull_request:
+    paths:
+      - 'game/**'
+      - 'tools/gamekit/**'
+      - '.github/workflows/game-check.yml'
+      - '.github/workflows/game-preview.yml'
+  push:
+    branches: ['**']
+    paths:
+      - 'game/**'
+      - 'tools/gamekit/**'
+      - '.github/workflows/game-check.yml'
+      - '.github/workflows/game-preview.yml'
+
+permissions:
+  contents: read
+
+concurrency:
+  group: game-check-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    name: 检查游戏扩展包
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /game/
+            /tools/gamekit/
+      - run: python3 -I tools/gamekit/build.py --check
+      - run: python3 -I tools/gamekit/test_build.py
+      - run: python3 -I tools/gamekit/test_packs.py

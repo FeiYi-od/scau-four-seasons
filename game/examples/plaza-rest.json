@@ -1,0 +1,81 @@
+{
+  "schema": 1,
+  "id": "plaza.rest",
+  "map": "campus",
+  "title": "广场小憩",
+  "requires": ["arena"],
+  "entities": [
+    {
+      "id": "plaza.rest.bench",
+      "name": "广场木长椅",
+      "p": [97, 0.34, 472],
+      "body": {"mode": "fixed", "shape": "box", "size": [2, 0.48, 0.44], "friction": 0.8},
+      "view": {"kind": "bench", "color": "#ad6538"},
+      "seat": {
+        "slots": [
+          {"id": "west", "at": [-0.6, 0.24, 0], "height": 0.48, "depth": 0.44},
+          {"id": "middle", "at": [0, 0.24, 0], "height": 0.48, "depth": 0.44},
+          {"id": "east", "at": [0.6, 0.24, 0], "height": 0.48, "depth": 0.44}
+        ]
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "plaza.rest.pause",
+      "title": "在广场歇一会儿",
+      "description": "沿导航走到广场木长椅，坐下再起身。",
+      "icon": "flag",
+      "steps": [
+        {
+          "label": "走到木长椅前坐下",
+          "guide": "plaza.rest.bench",
+          "on": {"type": "seat.occupied", "where": {"host": "plaza.rest.bench"}}
+        },
+        {
+          "label": "起身，继续散步",
+          "on": {"type": "seat.vacated", "where": {"host": "plaza.rest.bench"}}
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "plaza.rest.arrival",
+      "on": {"type": "seat.occupied", "where": {"host": "plaza.rest.bench"}},
+      "do": [
+        {"op": "increment", "key": "plaza.rest.visits", "amount": 1},
+        {"op": "signal", "type": "custom.plaza.rest.checked", "subject": "player"},
+        {"op": "notice", "text": "已记下这次小憩。起身后可继续散步。"}
+      ]
+    }
+  ],
+  "apps": [
+    {
+      "id": "plaza.rest.guide",
+      "title": "广场小憩",
+      "description": "找一张木长椅，歇一歇。",
+      "icon": "bench",
+      "entries": [
+        {
+          "id": "start",
+          "title": "找长椅坐下",
+          "icon": "flag",
+          "cmd": {"type": "action", "id": "plaza.rest.pause"}
+        },
+        {
+          "id": "pin",
+          "title": "只标记长椅",
+          "icon": "pin",
+          "cmd": {"type": "mark", "id": "plaza.rest.bench"}
+        },
+        {
+          "id": "home",
+          "title": "回到广场出发点",
+          "icon": "compass",
+          "cmd": {"type": "travel", "id": "arena.point.plaza"}
+        }
+      ]
+    }
+  ]
+}

@@ -1,6 +1,6 @@
 # 给五山来信加点新东西
 
-> 本指南适用于存档和独立衍生作品。当前线上《游历五山》单独构建。要改建筑，先看[单楼取出与回填](../tools/site_patch/README.md)。
+> 本指南适用于存档和独立衍生作品。当前线上《游历五山》单独构建。开发新玩法请看[五山引擎开发与 Fork 预览](../game/README.md)。要改建筑，先看[单楼取出与回填](../tools/site_patch/README.md)。
 
 [网页源码地图](README.md#自己动手) · [看正在做的改动](https://github.com/KevinYoung-Kw/scau-four-seasons/pulls) · [提 PR](https://github.com/KevinYoung-Kw/scau-four-seasons/compare) · [五山作品展](../docs/showcase/README.md)
 

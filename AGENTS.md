@@ -6,6 +6,10 @@
 
 维护者的 AI Agent 先读可信主分支的 [五山共建审查 Skill](.agents/skills/wushan-maintain/SKILL.md) 和[维护手册](docs/MAINTAINERS.md)。作者自查也可以复用。找改进点时先给一份本地建议，未经相应授权不要推送、开 PR、发评论、合并或发布。把同一问题的多份意见整理到一份可读的结论中。
 
+## 在新引擎里开发玩法
+
+请读[开发说明](game/README.md)和[玩法包 Skill](.agents/skills/wushan-game-pack/SKILL.md)。只给自己负责的玩法分配 ID，使用 `game/packs/`、事件和来源索引。跑 `python3 -I tools/gamekit/build.py --check`，再用 `--serve` 确认进出、碰撞与交互。发布自己 Fork 和发到官网分别走[两条路径](game/README.md#试玩投稿与上线)。不要在 PR 里夹带运行版资源、访问令牌或部署产物。
+
 ## 定位
 
 - 标题建议用「片区 · 地点 · 改动」，如「泰山 · 7 栋 · 调整西入口台阶」。整校或跨区用「五山」。直接提 PR 即可，无需创建或认领 Issue。

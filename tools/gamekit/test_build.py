@@ -1,0 +1,92 @@
+# SPDX-License-Identifier: MIT
+"""Offline checks for the authoring boundary. Never contact GitHub or publish."""
+import os
+import json
+from pathlib import Path
+import shutil
+import sys
+import tempfile
+import unittest
+
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+import build
+import packs
+from runtime import ROOT, regular, sha
+
+
+class Preview(unittest.TestCase):
+    def setUp(self):
+        tmp = tempfile.TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        self.root = Path(tmp.name).resolve()
+        self.folder = self.root / "game/packs"
+        self.folder.mkdir(parents=True)
+        for name in ("base.json", "runtime.lock.json", "examples/plaza-rest.json"):
+            dest = self.root / "game" / name
+            dest.parent.mkdir(exist_ok=True)
+            shutil.copyfile(ROOT / "game" / name, dest)
+
+    def test_split_indexes(self):
+        lock, base, empty = build.inputs(self.root)
+        self.assertIs(packs.compose(base, empty), base)
+        _, _, demo = build.inputs(self.root, True)
+        result = packs.compose(base, demo)
+        self.assertEqual(result["index"]["plaza.rest.bench"]["file"], build.EXAMPLE)
+        self.assertNotEqual(result["version"], lock["world"])
+        self.assertNotIn("plaza.rest", base["packs"])
+
+    def test_independent_author_and_source_pointer(self):
+        example = (self.root / build.EXAMPLE).read_text(encoding="utf-8")
+        (self.folder / "demo").mkdir()
+        (self.folder / "demo/my.json").write_text(example.replace("plaza.rest", "demo.my"), encoding="utf-8")
+        _, base, local = build.inputs(self.root)
+        edit = packs.compose(base, local)
+        self.assertEqual(edit["index"]["demo.my.bench"]["file"], "game/packs/demo/my.json")
+        self.assertNotIn("plaza.rest", edit["packs"])
+
+    def test_reject_changed_index(self):
+        path = self.root / "game/base.json"
+        path.write_bytes(path.read_bytes() + b" ")
+        with self.assertRaisesRegex(ValueError, "不匹配"):
+            build.inputs(self.root)
+
+    def test_reject_ambiguous_input(self):
+        for text in ('{"a":1,"a":2}', '{"b":NaN}', '{"c":-1e500}', '[1]', '// note', 'x' * 262145):
+            with self.subTest(text=text[:16]):
+                (self.folder / "new.json").write_text(text, encoding="utf-8")
+                with self.assertRaises(ValueError):
+                    build.inputs(self.root)
+
+    def test_reject_executable_file(self):
+        (self.folder / "addon.js").touch()
+        with self.assertRaises(ValueError):
+            build.inputs(self.root)
+
+    @unittest.skipIf(os.name == "nt", "symlink privileges vary on Windows")
+    def test_reject_link(self):
+        (self.folder / "example.json").symlink_to(self.root / build.EXAMPLE)
+        with self.assertRaises(ValueError):
+            build.inputs(self.root)
+
+    def test_protect_paths(self):
+        for name in ("../outside", "game//base.json", "game/../game/base.json", ".git/config", "/tmp/secret"):
+            with self.assertRaises(ValueError):
+                regular(self.root, name)
+        with self.assertRaisesRegex(ValueError, "覆盖"):
+            build.build(self.root, self.root / "in", {}, {}, {})
+
+    def test_untrusted_extra_index(self):
+        path = self.root / "game/base.json"
+        data = json.loads(path.read_bytes())
+        data["version"] = "0000"
+        path.write_bytes(json.dumps(data).encode())
+        lock_file = self.root / "game/runtime.lock.json"
+        lock = json.loads(lock_file.read_bytes())
+        lock["index"] = sha(path.read_bytes())
+        lock_file.write_bytes(json.dumps(lock).encode())
+        with self.assertRaisesRegex(ValueError, "索引版本"):
+            build.inputs(self.root)
+
+
+if __name__ == "__main__":
+    unittest.main()

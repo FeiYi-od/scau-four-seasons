@@ -1,0 +1,103 @@
+# 给《游历五山》加一个玩法
+
+[进游戏](https://kevinyoung-kw.github.io/scau-four-seasons/play.html) · [Fork 仓库](https://github.com/KevinYoung-Kw/scau-four-seasons/fork) · [示例 JSON](examples/plaza-rest.json) · [字段与事件](../tools/gamekit/PACKS.md) · [给 Agent 的 Skill](../.agents/skills/wushan-game-pack/SKILL.md)
+
+**只改一个 JSON，就能在官网同款引擎里给广场加一把能坐的长椅。** 玩家打开手机，沿导航走到椅子前，坐下、起身，完成你写的活动。你可以把试玩版挂在自己的 GitHub Pages，也可以向本仓库提 PR，合入并经维护者复测后一起上官网。
+
+<p>
+  <img src="guide/phone.png" alt="玩家手机里的广场小憩应用，可启动活动或只标记位置。" width="30%">
+  <img src="guide/near.png" alt="沿导航抵达长椅，右下出现坐下按钮。" width="30%">
+  <img src="guide/sat.png" alt="坐下后活动目标变成起身，继续散步。" width="30%">
+</p>
+
+## 先跑一次
+
+已装 Git 和 Python 3.10+ 的同学，在仓库根目录运行下面一条命令。Windows 可以将 `python3` 换成 `py -3`。无需 Blender、Node.js、私仓账号或访问令牌。
+
+```sh
+python3 -I tools/gamekit/build.py --example --serve
+```
+
+打开 [本机试玩](http://127.0.0.1:4187/play.html)。首次从[本站发布分支](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/gh-pages)拉取公开游戏资源，随后复用 `.wushan-parts/gamekit/` 中的缓存。端口被占用时用 `--serve 4287`，访问终端打印的地址。
+
+1. 在默认的体育馆西北广场，按 **P** 或点屏幕上的手机，打开底部的 **广场小憩 → 找长椅坐下**。
+2. 顺着小地图往南走约 5 米，靠近长椅，按 **E** 或点 **坐下**。坐稳后再按 **E** 或点 **起身**。**M** 打开大地图，**Z** 隐藏或显示小地图。
+3. 试试只标记地点，或从另一个方向抵达。长椅即使不接活动也可以坐。
+
+还没有仓库，可以先 Fork，然后把下方的 `YOUR-NAME` 换成自己的 GitHub 用户名。只做玩法时可以只取两个目录。
+
+```sh
+git clone --depth=1 --filter=blob:none --sparse https://github.com/YOUR-NAME/scau-four-seasons.git
+cd scau-four-seasons
+git sparse-checkout set game tools/gamekit .agents/skills/wushan-game-pack
+git switch -c game/my-walk
+```
+
+## 写自己的包
+
+复制 [plaza-rest.json](examples/plaza-rest.json) 到 `game/packs/my-walk.json`，全文把 `plaza.rest` 改为独立前缀，例如 `my.walk`。改手机名称、活动步骤、位置和交互。此时去掉 `--example`，避免两把椅子放在同一位置。按 Ctrl+C 停掉旧进程，保存后重新启动。
+
+```sh
+python3 -I tools/gamekit/build.py --check
+python3 -I tools/gamekit/build.py --serve
+```
+
+| 你要做的事 | 从哪里开始 |
+| --- | --- |
+| 加新座位、地点、感应区 | [实体和坐标](../tools/gamekit/PACKS.md)。椅子有碰撞和多个坐点，进出区域也能触发事件。 |
+| 做一段校园路线或手机程序 | 用 `apps` 放入口，`actions` 定义步骤，`rules` 听事件、计数或发送信号。可组合多个包，通过 `requires` 引用别人的地点。 |
+| 追到是谁写的、改了哪里 | 按实体 ID 查来源文件、JSON 指针和引用。用浏览器里的 Agent 接口预演改动。 |
+| 改楼、地形和模型 | 按[建模流程](../tools/site_patch/README.md)从同版底本取件、回装、登记[偏差](../docs/model-deviations/)。模型经编译和通行检查后再随新版底图上线。 |
+
+这里开放的是**游戏运行版、玩法数据接口和共建工具**。底层渲染、物理、模型导入和新组件的源码另行维护，需要相应仓库权限。可以直接提需求并附可复现的点位、数据包或录像。旧 `web/` 是《五山来信》存档。不要直接改压缩后的引擎、`base.json` 或 `gh-pages`。
+
+## 试玩、投稿与上线
+
+| 目的 | 操作 | 谁能发布 |
+| --- | --- | --- |
+| 自己检查 | 本机 `--check` 或向 Fork 推送包，查看 **Game Check**。离线检查不下载全校。 | 不发布 |
+| 给别人看 | 在自己 Fork 的 **Actions → Game Preview → Run workflow** 选择分支。保留 `publish` 未勾选，完成后下载 **game-preview**，保留 3 天。 | 只生成压缩包 |
+| 发到自己的站 | 在 Fork 的 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。把要发布的修改合入自己 Fork 的默认分支，选这个分支运行 **Game Preview** 并勾选 `publish`。 | 仅部署到你的 Fork，成功后打开部署任务给出的地址 |
+| 发到校园官网 | 从你的分支向本仓库 `main` 发 PR，附能走到该地点的路线、操作、预期结果、截图或试玩链接。 | 合入后由[维护者](../docs/MAINTAINERS.md#更新游历五山的共建内容)复测，再单独发布到官网 |
+
+首次使用 Fork 可在 **Actions** 页面启用工作流。看不到按钮时，先同步上游默认分支，确保已经包含 [Game Preview](../.github/workflows/game-preview.yml)。`example` 和 `publish` 默认都关闭。只想看示例时勾选 `example`。发布会更新自己仓库原有的 Pages 站点，已有其他网站时请先用下载包预览。
+
+**贡献者不需要官方 Actions 写权限。** 普通 PR 只读检查，没有官网部署步骤。即使在上游运行 Game Preview 也只生成预览包。自己的 Fork 用自己的 Pages 权限，不需要提交令牌、复制密钥或找维护者代跑。参考 GitHub 的[手动运行工作流](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)与[部署 Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)说明。
+
+要部署到自己的其他静态站，用 `python3 -I tools/gamekit/build.py --out _site` 生成完整站点。也可以解压 Actions 下载包，在包含 `index.html` 的目录运行以下命令。通过 HTTP 打开，别直接双击 `play.html`。保留署名与[素材许可](../README.md#使用与商用)。
+
+```sh
+python3 -m http.server 4287 --bind 127.0.0.1
+```
+
+## 让 Agent 查来源、试改、撤销
+
+在已启动的示例页打开开发者工具。下面的查询只读取当前浏览器的游戏，不会改服务器或 Git 仓库。
+
+```js
+const game = window.wushan
+game.inspect('plaza.rest.bench')   // source.file、source.pointer、references
+game.author.seats(8)               // 身边 8 米内的座位和占用情况
+game.catalog()                     // 引擎已登记的事件
+game.events().events.filter(e => e.type === 'custom.plaza.rest.checked')
+game.data().state.flags['plaza.rest.visits']
+```
+
+打开游戏内手机让世界暂停，再执行以下示例。可先单独执行到 `plan`，检查 `plan.changes`、`plan.history` 和事件断言结果。提交只作用于当前会话，在继续游戏或提交其他命令前可以撤销。
+
+```js
+const editor = window.wushan.author
+const plan = editor.preview({
+  schema: 1, id: 'demo.light', author: 'editor', base: editor.status().base,
+  steps: [
+    {cmd: {type: 'time', hour: 17}, ticks: 3},
+    {cmd: {type: 'weather', mode: 'rain', seconds: 0}, ticks: 4}
+  ],
+  expect: [{type: 'time.changed', where: {hour: 17}},
+           {type: 'weather.changed', where: {mode: 'rain'}}]
+})
+const receipt = editor.commit(plan)
+editor.rollback(receipt)
+```
+
+世界已经继续运行时，先重新读取状态并预演。要让其他人也获得修改，请把玩法写回独立 JSON 并提 PR。地图或包版本改变后，旧进度不会自动迁入。调试不同版本建议用不同端口，避免共用本机存档。

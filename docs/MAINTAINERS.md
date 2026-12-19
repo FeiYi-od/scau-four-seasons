@@ -83,3 +83,12 @@ python3 -I tools/ci/check_districts.py --base "$base" --head HEAD --list
 - **模型**　Python 是生成步骤，`.blend` 是可编辑工程。脚本还需要对应输入和底本。可重建部分交脚本及必要数据。手工内容另附有权分发的工程、固定 Release、校验值和导入办法。片区试装与整校验收分开登记。
 - **网页**　用当前代码运行 `python3 web/pack.py` 或 `python3 wushan.py web --checkout . --out 新目录`。改 Blender 后按[网格导出说明](../web/复建.md)更新相应网页数据。重新打包旧网格无法验证新模型。
 - **交付**　在 Actions 的「五山共建」选择主分支手动运行，按需勾选「离线候选包」。检查通过后，可在该次运行的 Artifacts 下载离线网页、提交号和 SHA-256 清单，保留 3 天。发布要记录来源提交、校验值和上个可用版本。对外分别说明已合入、已发包和已上线，保留可回退的版本。CI 不持有部署密钥，不会自动修改站点。
+
+## 更新游历五山的共建内容
+
+[玩法指南](../game/README.md)中有投稿者和 Fork 的操作。普通 PR 只读检查，Game Preview 只提供下载和个人 Fork 部署。官网仍由维护者核对后从 `gh-pages` 发布，无需给投稿者仓库写权限或部署令牌。
+
+1. 在可信的 `main` 版本审查新包及依赖。检查站点、署名、信息与隐私，对照 [Game Check](../.github/workflows/game-check.yml) 的结果。工作流或工具本身有变化时单独复核，避免把 PR 的脚本交给有发布权限的环境。合入后用最新干净 `main`，运行 `python3 -I tools/gamekit/build.py --check` 和 `python3 -I tools/gamekit/build.py --serve`。不加 `--example`。
+2. 用独立的干净目录检出最新 `gh-pages`。在 `main` 根目录运行 `python3 -I tools/gamekit/stage.py --pages ../scau-pages`，把末尾路径换成该目录。工具核对两端公开分支、运行版清单和来源，始终从基准图重建所有已合入的共建包。只准备 `play.html` 和一个新版本地图文件，不会自动暂存、提交或推送。重复版本或基础引擎变化会停下提示。
+3. 在该 Pages 目录启动本机 HTTP，检查首页、进入游戏、来源、路线、交互、手机与旧存档兼容性。换包会产生独立存档版本，需要先说明兼容结果。检查 `git status --short`，只暂存入口和工具列出的地图，保留旧资源。记录 `main` 版本与上一个 Pages 提交，确认授权后一并提交，正常推送 `gh-pages`。有并发变更时基于最新分支重新准备。核对部署结果及[公网入口](https://kevinyoung-kw.github.io/scau-four-seasons/play.html)。若需回退，复核并还原该次入口改动，保留已被浏览器引用的资源。
+4. 更新引擎或整校底图时，先留一份可核验的纯基础发布版本，不能把已叠包的图作为新基准。运行 `python3 -I tools/gamekit/pin.py --source ../scau-pages` 生成 `game/runtime.lock.json` 和 `game/base.json`。复测现有包及示例，复核两个文件的差异再合入。随后按上述步骤叠加共建内容。不要把私有引擎工程、源映射或测试数据放入公开站点。

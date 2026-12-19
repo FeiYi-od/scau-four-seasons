@@ -1,0 +1,4 @@
+interface:
+  display_name: "五山 · 玩法共建"
+  short_description: "在公开五山引擎里开发实体、手机应用和事件，检查来源并在本机或 Fork 试玩"
+  default_prompt: "使用 $wushan-game-pack 给指定地点增加一个独立玩法包，检查来源、碰撞和事件顺序，验证可进入、可退出，说明如何在自己的 Fork 预览。"
