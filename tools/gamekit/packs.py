@@ -17,6 +17,10 @@ _SECTIONS = {"entities": 128, "actions": 32, "rules": 64, "apps": 8}
 _PHONE_ICONS = "bench compass pin route flag map bookmark bell box ride ball timer hand sun"
 _RIDES = {"ride", "carrier"}
 _ITEMS = {"item", "ball"}
+_ITEM_EVENTS = {
+    "grip.thrown": {"charge": "ratio"},
+    "body.impact": {"speed": "number", "normalSpeed": "number", "energy": "number", "impulse": "number"},
+}
 _PLACES = {"seat", "anchor", "travel", "zone"} | _RIDES | _ITEMS
 
 # Only first-level scalar data from player facts. A hit position is a vector;
@@ -79,12 +83,10 @@ def _num(value, low=-100000, high=100000):
     return value
 
 
-def _player_fact(event):
-    _fields(event, "type subject", "where")
-    _check(event["subject"] == "player", "只允许监听 player")
+def _filters(event, fields):
     if "where" not in event:
         return
-    fields, where = _PLAYER_EVENTS[event["type"]], event["where"]
+    where = event["where"]
     _fields(where, "", " ".join(fields))
     _check(where, "where 不可为空")
     for key, value in where.items():
@@ -99,7 +101,7 @@ def _player_fact(event):
             _fields(bounds, "", "gte lte")
             _check(bounds, f"{key} 需要数值或区间")
             for number in bounds.values():
-                _num(number, -100000 if kind == "signed" else 0)
+                _num(number, -100000 if kind == "signed" else 0, 1 if kind == "ratio" else 100000)
                 _check(kind != "count" or int(number) == number, f"{key} 需要整数")
             _check(bounds.get("gte", -100000) <= bounds.get("lte", 100000), f"{key} 区间反向")
 
@@ -187,24 +189,23 @@ def _local(x, z, angle):
     return x * c - z * s, x * s + z * c
 
 
-def _supported(bench, support):
-    x, y, z, width, depth, yaw = bench
+def _supported(box, support):
+    x, y, z, width, depth, yaw, _ = box
     _, cx, top, cz, hw, hd, angle = support
     if abs(y - top) > .002:
         return False
     u, v = _local(x - cx, z - cz, angle)
-    # Require a level landing on the front side (-Z), as well as all four feet.
     for dx in (-width / 2, width / 2):
-        for dz in (-1.22, depth / 2):
+        for dz in (-depth / 2, depth / 2):
             a, b = _local(dx, dz, angle - yaw)
             if abs(u + a) > hw or abs(v + b) > hd:
                 return False
     return True
 
 
-def _overlap(a, b):
-    """Separating axes of two new benches (both are upright)."""
-    if abs(a[1] - b[1]) >= .55:
+def _overlap(a, b, *, tolerance=0):
+    """Upright envelopes. Layout is x, bottom, z, width, depth, yaw, height."""
+    if min(a[1] + a[6], b[1] + b[6]) - max(a[1], b[1]) <= tolerance:
         return False
     for p, q in ((a, b), (b, a)):
         x, z = _local(p[0] - q[0], p[2] - q[2], p[5])
@@ -238,7 +239,72 @@ def _bench(entity):
                "坐点应在长椅上表面，离两端至少 22 厘米，高度与深度须匹配")
         _check(all(abs(sx - px) >= .46 for px in places), "相邻坐点间距不足 46 厘米")
         places.append(sx)
-    return (x, y - h / 2, z, w, d, yaw)
+    # Keep the existing 55 cm clearance across seats of different heights.
+    return (x, y - h / 2, z, w, d, yaw, .55)
+
+
+def _item(entity):
+    _fields(entity, "id name p body view grip", "yaw")
+    x, y, z = _vec(entity["p"])
+    body, view = entity["body"], entity["view"]
+    _fields(view, "kind", "color")
+    _check(re.fullmatch(r"#[0-9a-fA-F]{6}", view.get("color", "#000000")), "颜色应为 #rrggbb")
+    _fields(entity["grip"], "reach")
+    if body["shape"] == "ball":
+        _fields(body, "mode shape radius mass", "friction restitution surface")
+        _check(view["kind"] == "sphere" and "yaw" not in entity, "球需要 sphere 外观，不设 yaw")
+        w = h = d = 2 * _num(body["radius"], .07, .16)
+        _num(entity["grip"]["reach"], .38, .6)
+        yaw = 0
+    else:
+        _fields(body, "mode shape size mass", "friction restitution surface")
+        _check(body["shape"] == "box" and view["kind"] in ("crate", "box"), "箱子需要 box 碰撞体和 crate 或 box 外观")
+        w, h, d = _vec(body["size"], .18, .48)
+        _check(h <= .4 and d <= .42, "箱子最高 40 厘米、最深 42 厘米")
+        _check(view["kind"] != "crate" or w >= .25, "木箱至少宽 25 厘米")
+        _num(entity["grip"]["reach"], .45, .65)
+        yaw = _num(entity.get("yaw", 0), -math.pi, math.pi)
+    _check(body["mode"] == "dynamic", "可拿道具需要 dynamic 碰撞体")
+    if "surface" in body:
+        _check(body["surface"] in ("rubber", "wood"), "道具材质仅支持 rubber 或 wood")
+    _num(body["mass"], .15, 3)
+    _num(body.get("friction", .7), .1, 2)
+    _num(body.get("restitution", 0), 0, .85)
+    return (x, y - h / 2, z, w, d, yaw, h)
+
+
+def _seat_clearance(box):
+    """Include the 1.22 m approach used by the seat check."""
+    x, y, z, w, d, yaw, h = box
+    extra = max(0, 1.22 - d / 2)
+    dx, dz = _local(0, -extra / 2, -yaw)
+    return (x + dx, y, z + dz, w, d + extra, yaw, h)
+
+
+def _obstacles(world):
+    """Additional checks at build time. Only the release has the full layout."""
+    for e in world["entities"]:
+        x, y, z = e["p"]
+        if e["id"] == world.get("spawn") or e.get("anchor", {}).get("travel"):
+            yield e["id"], (x, y, z, 1, 1, 0, 1.8)
+        body = e.get("body")
+        if not body:
+            continue
+        yaw = e.get("yaw", 0)
+        if body["shape"] == "ball":
+            w = h = d = body["radius"] * 2
+        elif body["shape"] == "lathe":
+            profile = body["profile"]
+            w = d = 2 * max(radius for _, radius in profile)
+            h = 2 * max(abs(level) for level, _ in profile)
+        else:
+            w, h, d = body["size"]
+            if body.get("rotation") or e.get("ride", {}).get("parkPitch"):
+                # Reserve a conservative envelope around tilted bodies.
+                w = h = d = math.hypot(w, h, d)
+                yaw = 0
+        box = (x, y - h / 2, z, w, d, yaw, h)
+        yield e["id"], _seat_clearance(box) if "seat" in e else box
 
 
 class _Builder:
@@ -251,7 +317,7 @@ class _Builder:
         self.map = base["id"]
         self.base_packs = set(base["packs"])
         self.tops = data["tops"]
-        self.radii, self.rims = data.get("radii", {}), data.get("rims", {})
+        self.radii, self.rims = dict(data.get("radii", {})), data.get("rims", {})
         self.files = {path.casefold() for path in data["files"]}
         self.taken = set(data["taken"]) | _RESERVED | set(base["packs"])
         self.catalog = {name: (owner, kind)
@@ -262,6 +328,7 @@ class _Builder:
         self.publishers = {}
         self.records = {}
         self.benches = []
+        self.items = []
         self.location = ""
 
     def reserve(self, name):
@@ -340,18 +407,31 @@ class _Builder:
                     p = _vec(item["p"])
                     if kind == "seat":
                         bench = _bench(item)
+                        landing = _seat_clearance(bench)
                         _check(len(self.benches) < 256, "长椅数量超过 256 张")
                         _check(any(self.catalog[s[0]][0] in self.deps[self.owner]
-                                   and _supported(bench, s) for s in self.tops),
+                                   and _supported(landing, s) for s in self.tops),
                                "长椅及前方落脚处未贴合已声明依赖的固定平面，请检查 requires、p 与 yaw")
                         for other, box in self.benches:
                             _check(not _overlap(bench, box), f"长椅与 {other} 重叠")
                         self.benches.append((name, bench))
                         self.children(name, pointer + "/seat/slots", item["seat"]["slots"])
+                    elif kind in _ITEMS:
+                        box = _item(item)
+                        _check(len(self.items) < 16, "新增可拿道具合计超过 16 件")
+                        floor = next((s[0] for s in self.tops if self.catalog[s[0]][0] in self.deps[self.owner]
+                                      and _supported(box, s)), None)
+                        _check(floor, "道具底部未完全贴合已声明依赖的固定平面，请检查 requires、p 和尺寸")
+                        self.refs.setdefault(floor, []).append(name)
+                        self.items.append((name, box))
+                        if kind == "ball":
+                            self.radii[name] = item["body"]["radius"]
                     elif kind == "zone":
                         _fields(item, "id name p zone")
                         _fields(item["zone"], "size")
                         _vec(item["zone"]["size"], .1, 50)
+                    elif "body" in item:
+                        raise ValueError("可拿道具须声明 grip.reach，且不能混用其他实体能力")
                     else:
                         _fields(item, "id name p anchor")
                         _fields(item["anchor"], "target")
@@ -407,11 +487,17 @@ class _Builder:
             _fields(event, "type subject target")
             _check(event["subject"] == "player", "手持只监听玩家")
             self.ref(name, event["target"], _ITEMS)
+        elif typ in _ITEM_EVENTS:
+            _fields(event, "type subject", "where")
+            self.ref(name, event["subject"], _ITEMS)
+            _filters(event, _ITEM_EVENTS[typ])
         elif rule and typ == "activity.completed":
             _fields(event, "type subject")
             self.ref(name, event["subject"], {"action"})
         elif typ in _PLAYER_EVENTS:
-            _player_fact(event)
+            _fields(event, "type subject", "where")
+            _check(event["subject"] == "player", "只允许监听 player")
+            _filters(event, _PLAYER_EVENTS[typ])
         elif typ.startswith("custom."):
             _fields(event, "type subject", "where")
             _check(event["subject"] == "player", "信号仅支持 player")
@@ -527,11 +613,23 @@ class _Builder:
         self.location += "/on"
         self.listen(rule["id"], rule["on"], rule=True)
 
-    def validate(self, sources):
+    def validate(self, sources, world=None):
         packs = self.headers(sources)
         # Index every definition before resolving forward or cross-pack links.
         for file, pack in packs:
             self.register(file, pack)
+        # Check after registration so a later pack's seats get the same protection.
+        if self.items:
+            blocked = [(name, _seat_clearance(box)) for name, box in self.benches]
+            base = list(_obstacles(world)) if world is not None else []
+            for name, box in self.items:
+                loc = self.index[name]
+                self.location = loc["file"] + "#" + loc["pointer"]
+                for other, obstacle in blocked:
+                    _check(not _overlap(box, obstacle), f"道具与 {other} 或其落脚区重叠")
+                for other, obstacle in base:
+                    _check(not _overlap(box, obstacle, tolerance=.002), f"道具占用了底图 {other} 的空间")
+                blocked.append((name, box))
         for key, link in (("apps", self.link_app), ("actions", self.link_action), ("rules", self.link_rule)):
             for file, pack in packs:
                 self.file, self.owner = file, pack["id"]
@@ -559,7 +657,7 @@ def compose(world: dict, sources: dict[str, dict]) -> dict:
     builder = None
     try:
         builder = _Builder(base)
-        packs = builder.validate(sources)
+        packs = builder.validate(sources, None if preview else world)
     except (AttributeError, KeyError, IndexError, TypeError, ValueError, OverflowError) as exc:
         where = builder.location if builder else "地图索引"
         reason = str(exc) if isinstance(exc, ValueError) else "缺少必需字段或字段类型不正确"

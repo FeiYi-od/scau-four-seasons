@@ -22,7 +22,8 @@ class Preview(unittest.TestCase):
         self.folder = self.root / "game/packs"
         self.folder.mkdir(parents=True)
         for name in ("base.json", "runtime.lock.json", "examples/plaza-rest.json",
-                     "examples/wrist-left.json", "examples/air-duet.json", "examples/carry-home.json"):
+                     "examples/wrist-left.json", "examples/air-duet.json", "examples/carry-home.json",
+                     "examples/courier.json", "examples/observer.json"):
             dest = self.root / "game" / name
             dest.parent.mkdir(exist_ok=True)
             shutil.copyfile(ROOT / "game" / name, dest)
@@ -50,6 +51,40 @@ class Preview(unittest.TestCase):
         game = packs.compose(base, all_examples)
         self.assertEqual(len(game["apps"]), 3)
         self.assertIn("errand.home", game["index"])
+
+    def test_props_are_optional_and_all_six_packs_link(self):
+        _, base, props = build.inputs(self.root, props=True)
+        self.assertEqual(tuple(props), build.PROPS)
+        model = packs.compose(base, props)
+        self.assertEqual(model["index"]["courier.lime"]["file"], build.PROPS[0])
+        self.assertEqual(model["index"]["observer.toss"]["file"], build.PROPS[1])
+        _, _, sources = build.inputs(self.root, example=True, duet=True, errand=True, props=True)
+        self.assertEqual(set(sources), {build.EXAMPLE, *build.DUET, build.ERRAND, *build.PROPS})
+        game = packs.compose(base, sources)
+        self.assertEqual(len(game["apps"]), 4)
+        self.assertEqual(len(game["entities"]), 3)
+        self.assertEqual({a["id"] for a in game["actions"]},
+                         {"plaza.rest.pause", "air.duet.first", "air.duet.pair", "errand.home", "observer.toss"})
+        self.assertEqual(game["refs"]["courier.lime"], model["refs"]["courier.lime"])
+        self.assertEqual(game["refs"]["sport.entryball"], ["errand.club.ball", "errand.home"])
+        self.assertIn("observer.store", game["refs"]["fleet.blue"])
+        self.assertIn("errand.home", game["refs"]["fleet.blue"])
+        self.assertEqual(game, packs.compose(base, dict(reversed(list(sources.items())))))
+        self.assertNotEqual(game["compatibility"], model["compatibility"])
+        self.assertNotIn("courier.lime", base["gamekit"]["radii"])
+
+    def test_props_cannot_bypass_source_limit_or_load_twice(self):
+        shutil.copyfile(self.root / build.PROPS[0], self.folder / "local.json")
+        _, base, solo = build.inputs(self.root)
+        self.assertEqual(packs.compose(base, solo)["index"]["courier.parcel"]["file"], "game/packs/local.json")
+        _, _, duplicate = build.inputs(self.root, props=True)
+        with self.assertRaisesRegex(ValueError, "重复"):
+            packs.compose(base, duplicate)
+        for i in range(30):
+            (self.folder / f"sample-{i}.json").write_text("{}", encoding="utf-8")
+        _, _, many = build.inputs(self.root, props=True)
+        with self.assertRaisesRegex(ValueError, "32"):
+            packs.compose(base, many)
 
     def test_independent_author_and_source_pointer(self):
         example = (self.root / build.EXAMPLE).read_text(encoding="utf-8")

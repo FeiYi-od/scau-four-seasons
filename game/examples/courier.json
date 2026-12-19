@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "map": "campus",
+  "id": "courier",
+  "title": "广场练习道具",
+  "requires": ["arena"],
+  "entities": [
+    {
+      "id": "courier.lime",
+      "name": "青柠软球",
+      "p": [98.10, 0.22, 467.44],
+      "body": {"mode": "dynamic", "shape": "ball", "radius": 0.12, "mass": 0.55, "surface": "rubber", "restitution": 0.62},
+      "view": {"kind": "sphere", "color": "#77B94E"},
+      "grip": {"reach": 0.46}
+    },
+    {
+      "id": "courier.parcel",
+      "name": "蓝木箱",
+      "p": [96, 0.25, 467.8],
+      "body": {"mode": "dynamic", "shape": "box", "size": [0.38, 0.30, 0.32], "mass": 1.3, "surface": "wood"},
+      "view": {"kind": "crate", "color": "#4785BF"},
+      "grip": {"reach": 0.59}
+    }
+  ],
+  "rules": [
+    {
+      "id": "courier.throw",
+      "on": {"type": "grip.thrown", "subject": "courier.lime"},
+      "do": [{"op": "signal", "type": "custom.courier.thrown", "subject": "player"}]
+    }
+  ]
+}

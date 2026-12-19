@@ -21,6 +21,7 @@ from runtime import ROOT, Release, acquire, regular, sha
 EXAMPLE = "game/examples/plaza-rest.json"
 DUET = ("game/examples/wrist-left.json", "game/examples/air-duet.json")
 ERRAND = "game/examples/carry-home.json"
+PROPS = ("game/examples/courier.json", "game/examples/observer.json")
 CACHE = ROOT / ".wushan-parts/gamekit"
 
 
@@ -57,7 +58,7 @@ def read(root, name, limit=256 * 1024, expected=None):
     return value
 
 
-def inputs(root=ROOT, example=False, duet=False, errand=False):
+def inputs(root=ROOT, example=False, duet=False, errand=False, props=False):
     lock = read(root, "game/runtime.lock.json")
     if (lock["schema"] != 1 or not re.fullmatch("[a-f0-9]{40}", lock["commit"])
             or not all(re.fullmatch("[a-f0-9]{64}", lock[k]) for k in ("game", "inventory", "index", "world"))):
@@ -87,6 +88,9 @@ def inputs(root=ROOT, example=False, duet=False, errand=False):
             sources[name] = read(root, name)
     if errand:
         sources[ERRAND] = read(root, ERRAND)
+    if props:
+        for name in PROPS:
+            sources[name] = read(root, name)
     return lock, base, sources
 
 
@@ -141,7 +145,7 @@ class Server(SimpleHTTPRequestHandler):
 
 
 def run(args):
-    lock, base, sources = inputs(example=args.example, duet=args.duet, errand=args.errand)
+    lock, base, sources = inputs(example=args.example, duet=args.duet, errand=args.errand, props=args.props)
     model = packs.compose(base, sources)
     print(f'{len(sources)} 个扩展包 · {model["id"]} · {model["version"][:12]}', flush=True)
     if args.check:
@@ -151,6 +155,8 @@ def run(args):
             packs.compose(base, {name: read(ROOT, name) for name in DUET})
         if not args.errand:
             packs.compose(base, {ERRAND: read(ROOT, ERRAND)})
+        if not args.props:
+            packs.compose(base, {name: read(ROOT, name) for name in PROPS})
         print("包、依赖、来源、事件和随附示例校验通过")
         return
     source = args.base or acquire(lock, CACHE)
@@ -168,6 +174,7 @@ def main():
     cli = argparse.ArgumentParser(description="五山引擎 · 从公开运行版生成个人试玩站")
     cli.add_argument("--check", action="store_true", help="仅用随仓库提供的索引离线检查")
     cli.add_argument("--errand", action="store_true", help="加入「顺路带球」示例")
+    cli.add_argument("--props", action="store_true", help="加入青柠软球、蓝木箱和「广场试投」示例")
     cli.add_argument("--duet", action="store_true", help="加入两位作者的「飞索接力」示例")
     cli.add_argument("--example", action="store_true", help="加入「广场小憩」示例")
     cli.add_argument("--out", type=Path, help="保存完整网站到新目录或空目录")

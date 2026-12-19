@@ -3,6 +3,7 @@
 
 from copy import deepcopy
 import json
+import math
 from pathlib import Path
 import sys
 import unittest
@@ -20,6 +21,8 @@ BENCH = "plaza.rest.bench"
 WRIST = "game/examples/wrist-left.json"
 DUET = "game/examples/air-duet.json"
 ERRAND = "game/examples/carry-home.json"
+COURIER = "game/examples/courier.json"
+OBSERVER = "game/examples/observer.json"
 
 
 def flight_packs():
@@ -387,6 +390,163 @@ class GamePacks(unittest.TestCase):
             {"type": "actor.apex"}, {**attached, "subject": "arena.floor"},
             {**attached, "target": "arena.floor"}, {**attached, "origin": "physics"},
             {**attached, "type": "command.requested"}, {**attached, "where": {"hand": ["left"]}})])
+
+
+class PortableProps(unittest.TestCase):
+    def setUp(self):
+        self.world = playground()
+        self.world["packs"].append("fleet")
+        self.world["entities"].append({"id": "fleet.blue", "name": "小车", "p": [103, .6, 466],
+                                       "ride": {"basket": {"rim": [.3, .29]}}})
+        self.world["index"]["fleet.blue"] = {"pack": "fleet", "file": "fleet.json", "pointer": "/entities/0"}
+        self.sources = {path: json.loads((ROOT / path).read_text(encoding="utf-8"))
+                        for path in (COURIER, OBSERVER)}
+        self.items = self.sources[COURIER]["entities"]
+
+    def test_shape_registration_actual_writer_and_independent_source(self):
+        original = deepcopy(self.sources)
+        preview = preview_index(self.world)
+        snapshot = deepcopy(preview)
+        solo = compose(self.world, {COURIER: self.sources[COURIER]})
+        self.assertFalse(solo["apps"])
+        self.assertEqual(solo["entities"][-2]["p"], [98.10, .22, 467.44])
+        self.assertEqual([e["body"]["surface"] for e in solo["entities"][-2:]], ["rubber", "wood"])
+        self.assertEqual(solo["refs"]["arena.floor"], ["courier.lime", "courier.parcel"])
+        self.assertEqual(preview_index(solo)["gamekit"]["radii"]["courier.lime"], .12)
+        with self.assertRaisesRegex(ValueError, "依赖包 courier"):
+            compose(self.world, {OBSERVER: self.sources[OBSERVER]})
+        small = compose(preview, self.sources)
+        both = compose(self.world, self.sources)
+        for field in ("refs", "packs", "version", "compatibility"):
+            self.assertEqual(both[field], small[field])
+        self.assertEqual(both["index"]["courier.parcel"],
+                         {"file": COURIER, "pointer": "/entities/1", "pack": "courier"})
+        self.assertEqual(both["refs"]["courier.lime"],
+                         ["observer.find.ball", "observer.toss", "courier.throw", "observer.store"])
+        self.assertEqual(both["refs"]["courier.throw"], ["observer.toss", "observer.count"])
+        self.assertEqual(both["refs"]["observer.count"], ["observer.toss"])
+        self.assertEqual(both["actions"][0]["result"]["key"], "observer.throws")
+        self.assertEqual(both["rules"][1]["on"]["where"]["rule"], "courier.throw")
+        self.assertEqual(both["rules"][1]["do"][0]["key"], "observer.throws")
+        self.assertEqual(preview, snapshot)
+        self.assertEqual(self.sources, original)
+
+    def test_only_two_dynamic_shapes_with_matching_builtin_art(self):
+        self.items[1]["view"]["kind"] = "box"
+        self.items[1]["yaw"] = math.pi / 4
+        self.items[0]["body"]["friction"] = .4
+        for item in self.items:
+            del item["body"]["surface"]
+        classic = compose(self.world, self.sources)
+        self.assertTrue(all("surface" not in e["body"] for e in classic["entities"][-2:]))
+        for i, section, key, bad in (
+            (0, "body", "surface", "stone"), (1, "body", "surface", None),
+            (0, "body", "radius", True), (0, "body", "radius", .01), (0, "body", "restitution", 1.3),
+            (0, "body", "mass", 0), (0, "body", "size", [.24] * 3), (0, "body", "rotation", [0, 0, 0]),
+            (0, "grip", "tool", "prop"), (0, "grip", "reach", .8), (0, "", "tags", ["basketball"]),
+            (0, "view", "kind", "ball"), (0, "view", "color", "url(x)"), (0, "", "yaw", 0),
+            (1, "body", "mode", "fixed"), (1, "body", "mass", 50), (1, "body", "friction", float("nan")),
+            (1, "body", "size", [.1, .3, .3]), (1, "body", "size", [.3, .3, .48]),
+            (1, "grip", "reach", float("inf")), (1, "", "yaw", -4), (1, "body", "shape", "lathe"),
+            (1, "view", "kind", "sphere"), (1, "view", "model", "https://bad.example"),
+            (1, "", "anchor", {"target": [1, 1, 1]}), (1, "", "zone", {"size": [1, 1, 1]}),
+        ):
+            sources = deepcopy(self.sources)
+            item = sources[COURIER]["entities"][i]
+            (item[section] if section else item)[key] = bad
+            with self.subTest(key=key, value=bad), self.assertRaisesRegex(ValueError, f"courier.json#/entities/{i}"):
+                compose(self.world, sources)
+
+    def test_full_footprint_height_owner_and_rotated_plane(self):
+        index = preview_index(self.world)
+        for p in ([98.10, .21, 467.44], [98.10, .26, 467.44], [84.1, .22, 468]):
+            self.items[0]["p"] = p
+            with self.subTest(p=p), self.assertRaisesRegex(ValueError, "固定平面"):
+                compose(index, self.sources)
+        self.items[0]["p"] = [98.10, .22, 467.44]
+        self.sources[COURIER]["requires"] = ["fleet"]
+        with self.assertRaisesRegex(ValueError, "requires"):
+            compose(index, self.sources)
+        self.sources[COURIER]["requires"] = ["arena"]
+        self.world["entities"][0].update(p=[97, 0, 467.44], yaw=math.pi / 2)
+        self.world["entities"][0]["body"]["size"] = [.98, .2, 8]
+        self.items[1]["p"] = [96, .25, 467.13]
+        compose(self.world, self.sources)
+        self.items[1]["yaw"] = math.pi / 2
+        with self.assertRaisesRegex(ValueError, "固定平面"):
+            compose(self.world, self.sources)
+
+    def test_initial_overlap_and_seat_approach_in_a_later_pack(self):
+        self.sources[EXAMPLE] = json.loads((ROOT / EXAMPLE).read_text(encoding="utf-8"))
+        for p in ([96, .22, 467.8], [97, .22, 472], [97, .22, 471]):
+            self.items[0]["p"] = p
+            with self.subTest(p=p), self.assertRaisesRegex(ValueError, "重叠"):
+                compose(preview_index(self.world), self.sources)
+        self.sources[EXAMPLE]["entities"][0]["yaw"] = math.pi / 2
+        self.items[0]["p"] = [96, .22, 472]
+        with self.assertRaisesRegex(ValueError, "plaza.rest.bench"):
+            compose(self.world, self.sources)
+
+    def test_full_build_checks_travel_spawn_and_base_bodies(self):
+        self.items[0]["p"] = [97, .22, 467]
+        # The compact index deliberately lacks all anchor positions and walls.
+        compose(preview_index(self.world), self.sources)
+        for travel in (True, False):
+            self.world["entities"][1]["anchor"]["travel"] = travel
+            if not travel:
+                self.world["spawn"] = "arena.point.plaza"
+            with self.assertRaisesRegex(ValueError, "arena.point.plaza"):
+                compose(self.world, self.sources)
+        self.items[0]["p"] = [98.10, .22, 467.44]
+        self.world["entities"][2]["p"] = [98.2, .2, 467.44]
+        for body in ({"shape": "box", "size": [.3, .4, .5]}, {"shape": "ball", "radius": .1},
+                     {"shape": "lathe", "profile": [[-.2, .1], [.2, .1]]},
+                     {"shape": "box", "size": [.3, .4, .5], "rotation": [1, 0, 0]}):
+            self.world["entities"][2]["body"] = body
+            with self.subTest(body=body), self.assertRaisesRegex(ValueError, "底图 fleet.blue"):
+                compose(self.world, self.sources)
+
+    def test_basket_checks_custom_radius_type_and_direct_dependency(self):
+        store = self.sources[OBSERVER]["rules"][2]["on"]
+        store["target"] = "courier.parcel"
+        with self.assertRaisesRegex(ValueError, "能力 ball"):
+            compose(self.world, self.sources)
+        store["target"] = "courier.lime"
+        self.items[0]["body"]["radius"] = .16
+        self.items[0]["p"][1] = .26
+        with self.assertRaisesRegex(ValueError, "筐口尺寸"):
+            compose(self.world, self.sources)
+        self.sources[OBSERVER]["requires"].remove("fleet")
+        with self.assertRaisesRegex(ValueError, "requires.*fleet"):
+            compose(self.world, self.sources)
+
+    def test_item_event_subjects_and_typed_scalar_filters(self):
+        observer = self.sources[OBSERVER]
+        for typ, where in (("grip.thrown", {"charge": {"gte": .4, "lte": 1}}),
+                           ("body.impact", {"energy": 4, "normalSpeed": {"gte": 1}, "impulse": 1, "speed": 3})):
+            event = {"type": typ, "subject": "courier.parcel", "where": where}
+            observer["actions"][0]["steps"][1]["on"] = event
+            observer["rules"][1]["on"] = event
+            compose(self.world, self.sources)
+        for patch in ({"subject": "player"}, {"subject": "fleet.blue"}, {"target": "arena.floor"},
+                      {"where": {"charge": 1.01}}, {"where": {"charge": True}}, {"where": {"velocity": 2}},
+                      {"type": "body.impact", "where": {"energy": -1}},
+                      {"type": "body.impact", "where": {"normalSpeed": {"lte": 12, "gte": 20}}},
+                      {"type": "body.impact", "where": {"at": [1, 1, 1]}}):
+            observer["rules"][1]["on"] = {"type": "grip.thrown", "subject": "courier.lime", **patch}
+            with self.subTest(patch=patch), self.assertRaisesRegex(ValueError, "observer.json#/rules/1/on"):
+                compose(self.world, self.sources)
+
+    def test_shared_dynamic_budget(self):
+        objects = []
+        self.sources["more.json"] = {"schema": 1, "id": "more", "map": "campus", "title": "更多",
+                                     "requires": ["arena"], "entities": objects}
+        for i in range(14):
+            objects.append({**self.items[0], "id": f"more.ball{i}", "p": [90 + i, .22, 462]})
+        compose(self.world, self.sources)
+        objects.append({**self.items[0], "id": "more.extra", "p": [108, .22, 462]})
+        with self.assertRaisesRegex(ValueError, "more.json#/entities/14.*16"):
+            compose(self.world, self.sources)
 
 
 if __name__ == "__main__":

@@ -47,6 +47,58 @@ python3 -I tools/gamekit/build.py --duet --serve
 - `grip.taken`、`grip.released`、`grip.lost` 由玩家指向可手持物。上车、下车、扶正用 `vehicle.mounted`、`vehicle.dismounted`、`vehicle.righted`，由玩家指向车。召车和停稳用 `vehicle.summoned`、`vehicle.parked`，由车指向玩家。
 - `basket.entered` 和 `basket.left` 由车指向筐中物，按实际接触位置产生。用 `game/base.json` 的 `gamekit.names` 查 `carrier` 和 `ball`，构建器会核对实测筐口与球半径。修改事件、标记和条件里的 ID 时一起检查依赖。改例子时将 JSON 移入自己的包目录并去掉对应的示例参数。
 
+## 放一颗能拿起、抛出和装筐的球
+
+[广场练习道具](../../game/examples/courier.json)提供青柠软球、蓝木箱和一个投出信号，单独装入就能玩。[广场试投](../../game/examples/observer.json)订阅信号，增加可选活动和两个寻物按钮。两个文件一起试用以下命令。
+
+```sh
+python3 -I tools/gamekit/build.py --props --check
+python3 -I tools/gamekit/build.py --props --serve
+```
+
+1. 在体育馆西北广场打开手机「广场试投」→「软球试投」。看向左前方的青柠软球，按 **G** 或点「搬动」。朝空处按住鼠标左键或「投出」，松开抛球。手机的「累计抛球」加一。平时直接抛球也计数。
+2. 丢了球就用「找青柠软球」。拿起后走近小蓝车筐，看到「放入」再按 **G** 或点按钮。成功入筐会让 `observer.loaded` 加一，可以再取回。软球没有篮球的运球和进球判定。
+3. 选「找蓝木箱」，靠近后拿起再放下，`observer.releases` 加一。抛箱子和放下箱子是两个事件。木箱不进车筐。
+
+想自己摆一颗球时，把下面的完整文件保存为 `game/packs/lime.json`，去掉 `--props`，避免两个球重叠。示例以米为单位，球心高度为地面 0.10 加半径 0.12。
+
+```json
+{
+  "schema": 1, "map": "campus", "id": "lime", "title": "我的软球",
+  "requires": ["arena"],
+  "entities": [{
+    "id": "lime.ball", "name": "青柠软球", "p": [98.10, 0.22, 467.44],
+    "body": {"mode": "dynamic", "shape": "ball", "radius": 0.12, "mass": 0.55, "surface": "rubber"},
+    "view": {"kind": "sphere", "color": "#77B94E"},
+    "grip": {"reach": 0.46}
+  }]
+}
+```
+
+| 形状 | 必填尺寸 | 外观 | `grip.reach` 持握前伸距离 |
+| --- | --- | --- | --- |
+| `ball` | `radius` 0.07–0.16 | `sphere` | 0.38–0.60 |
+| `box` | `size` 全宽 0.18–0.48、高 0.18–0.40、深 0.18–0.42 | `box` 或 `crate`，木箱至少宽 0.25 | 0.45–0.65 |
+
+两种道具都用 `body.mode: "dynamic"`，`mass` 为 0.15–3 千克。可选 `body.surface` 为 `rubber` 或 `wood`，影响表面、碰撞声和物理响应。可单独指定摩擦 `friction` 0.1–2 和回弹 `restitution` 0–0.85。可选 `view.color` 用 `#rrggbb`。箱子可加 `yaw`，范围为负 π 到 π。拿取时仍需走近并避开遮挡。
+
+全部扩展合计最多新增 16 件可拿道具。`--check` 核对包依赖、底面四角、支撑高度（误差不超过 2 毫米）、新道具之间及与新增长椅和前方落脚区的重叠。球按外接方形留位。建站时会读取完整地图，另查出生点、旅行点和底图已有碰撞体的包围范围。斜放物件会多留空间。地形网格、狭窄通路和抛出后的滚动要进游戏复测。
+
+### 查一次抛球的来源
+
+拿起、放下或失手使用 `grip.taken`、`grip.released`、`grip.lost`，填 `subject: "player"` 和物品 `target`。下面两类事件把**物品**写在 `subject`，不填 `target`。
+
+```json
+{"type": "grip.thrown", "subject": "courier.lime", "where": {"charge": {"gte": 0.4}}}
+```
+
+- `grip.thrown` 只在抛出时触发。省略 `where` 可接收任意蓄力，`charge` 范围为 0–1。
+- `body.impact` 可筛选 `speed`、`normalSpeed`、`energy`、`impulse`，使用非负数或含端点的区间。同一球落地回弹会产生多次撞击，两个运动物体相撞时另一个物体也可能是事件主体。统计抛球次数应监听投出事件。
+
+在浏览器控制台用 `window.wushan.events().events` 看最近事件。从 `state.changed` 的 `data.key` 找到 `observer.throws`，沿 `cause` 匹配上一个事件的 `id`，依次回到 `custom.courier.thrown` 和 `grip.thrown`。用 `window.wushan.inspect("courier.throw")` 查发布规则的文件和订阅者。若只关心主动参加活动的次数，可另用规则监听 `observer.toss` 的 `activity.completed`。
+
+六个示例可用 `python3 -I tools/gamekit/build.py --example --duet --errand --props --check` 一起检查。把 `--check` 改为 `--serve` 即可同场试玩。
+
 ## 做自己的包
 
 复制长椅示例到 `game/packs/my-rest.json`，全文把 `plaza.rest` 换成自己的前缀，改标题、位置和提示。之后**去掉 `--example`**，避免两张椅子重叠。用 `--check` 自查，`--serve` 试玩，`--out my-site` 导出完整站点到空目录。部署步骤见[开发指南](../../game/README.md)。
@@ -59,11 +111,11 @@ python3 -I tools/gamekit/build.py --duet --serve
 
 | 字段 | 支持范围 |
 | --- | --- |
-| `entities` | 每项填 `id/name/p`。可选带 `anchor.target` 的定位点、带 `zone.size` 的感应区或示例的固定长椅。 |
+| `entities` | 每项填 `id/name/p`。可选带 `anchor.target` 的定位点、带 `zone.size` 的感应区、固定长椅或带 `body/view/grip` 的球与箱子。 |
 | `seat.slots` | 椅宽 0.75–4 米，高 0.35–0.55 米，深 0.32–0.70 米。坐点位于椅面中线，距端头至少 22 厘米，间距至少 46 厘米。`height/depth` 与碰撞体相同。 |
 | `actions[].steps` | 每步填 `label` 和 `on`，可用 `guide` 标记导航目标。座位事件用 `seat.occupied`、`seat.vacated` 和 `where.host`。进出感应区用 `zone.entered`、`zone.exited`，指定 `subject` 为 `player`、`target` 为区域 ID。 |
 | `rules` | 监听上述事件，或用 `activity.completed` 和 `subject` 指定完成的活动。`do` 可提示、增加本包计数、记录实测数值或发出 `custom.包名.事件`。计数器和信号各自只有一个写入处，信号供外部订阅。 |
-| `apps[].entries[].cmd` | `action` 启动活动，`mark` 标记地点、区域或长椅，`travel` 仅限底图已开放的旅行点。应用可用 `zone` 限定出现的区域。 |
+| `apps[].entries[].cmd` | `action` 启动活动，`mark` 标记地点、区域、长椅、车辆或道具，`travel` 仅限底图已开放的旅行点。应用可用 `zone` 限定出现的区域。 |
 
 `--check` 会检查长椅和前方 1.22 米是否在同一已知水平支撑面上。支撑面见 `gamekit.tops`，每行依次为 ID、中心 X、顶面 Y、中心 Z、半宽、半深、朝向。地形网格、行人净空和通路仍须试玩，至少试过迎面碰撞、绕行、每个位置的坐下与起身。
 
