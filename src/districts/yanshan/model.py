@@ -9,7 +9,7 @@ from math import atan2, cos, sin
 
 # Reference positions are also used by the local geometry checks.
 STAND = (-234.20, 626.657)
-STORE = (-240.85, 706.30)
+STORE = (-233.402, 571.855)
 HALL = (-136.489, 647.3835)
 PITCH_YAW = atan2(-.563, 202.762)
 HALL_YAW = atan2(-.543, 128.82)
@@ -45,6 +45,16 @@ class Local:
         for j in range(n):
             k = (j+1) % n
             faces.append((j,j+n,k+n,k))
+        self.m.mesh(name, verts, faces, mat)
+
+    def along_x(self, name, section_yz, x0, x1, mat):
+        # A CCW section in YZ faces +X. Caps have outward winding for x0 < x1.
+        n = len(section_yz)
+        verts = [self.p(x, y, z) for x in (x0, x1) for y, z in section_yz]
+        faces = [tuple(range(n - 1, -1, -1)), tuple(range(n, 2 * n))]
+        for j in range(n):
+            k = (j + 1) % n
+            faces.append((j, k, k + n, j + n))
         self.m.mesh(name, verts, faces, mat)
 
 
@@ -239,24 +249,32 @@ def _ball_finial(f, px, py, z_top, mat="#D6DBDE"):
     f.tube("附房 · 栏柱球冠", (px, py, z_top + 0.056), (px, py, z_top + 0.078), 0.026, mat, 8)
 
 
-def _rail_segment(f, x0, y0, x1, y1, z0, height=1.05, spacing=0.25):
+def _rail_segment(f, x0, y0, x1, y1, z0, height=1.05, spacing=0.25,
+                  post_z0=None, bot_z=None, start_post=True, end_post=True):
     """Architectural tubular stainless-steel roof railing with ball-topped posts."""
     steel = "#C5CACD"
     dx, dy = x1 - x0, y1 - y0
     length = (dx * dx + dy * dy) ** 0.5
     if length < 0.15:
         return
+    pz0 = z0 if post_z0 is None else post_z0
+    z_top = z0 + height
+    z_bot = (z0 + 0.14) if bot_z is None else bot_z
     # Top and bottom cylindrical horizontal rails.
-    f.tube("附房 · 不锈钢扶手", (x0, y0, z0 + height), (x1, y1, z0 + height), 0.024, steel, 8)
-    f.tube("附房 · 不锈钢底杆", (x0, y0, z0 + 0.11), (x1, y1, z0 + 0.11), 0.017, steel, 6)
+    f.tube("附房 · 不锈钢扶手", (x0, y0, z_top), (x1, y1, z_top), 0.024, steel, 8)
+    f.tube("附房 · 不锈钢底杆", (x0, y0, z_bot), (x1, y1, z_bot), 0.017, steel, 6)
     # Main tubular posts with square base flanges and spherical ball finials.
     n_post = max(1, round(length / 2.4))
     for i in range(n_post + 1):
+        if i == 0 and not start_post:
+            continue
+        if i == n_post and not end_post:
+            continue
         t = i / n_post
         px, py = x0 + dx * t, y0 + dy * t
-        f.box("附房 · 栏柱法兰", (px, py, z0 + 0.010), (0.092, 0.092, 0.020), "#AEB4B8")
-        f.tube("附房 · 不锈钢栏柱", (px, py, z0 + 0.020), (px, py, z0 + height), 0.024, steel, 8)
-        _ball_finial(f, px, py, z0 + height)
+        f.box("附房 · 栏柱法兰", (px, py, pz0 + 0.010), (0.092, 0.092, 0.020), "#AEB4B8")
+        f.tube("附房 · 不锈钢栏柱", (px, py, pz0 + 0.020), (px, py, z_top), 0.024, steel, 8)
+        _ball_finial(f, px, py, z_top)
     # Dense vertical balusters.
     n_bal = max(1, int(length / spacing))
     for i in range(1, n_bal):
@@ -265,7 +283,7 @@ def _rail_segment(f, x0, y0, x1, y1, z0, height=1.05, spacing=0.25):
         # Skip baluster overlapping a main post.
         if any(abs(t - j / n_post) * length < 0.08 for j in range(n_post + 1)):
             continue
-        f.tube("附房 · 不锈钢竖栏", (px, py, z0 + 0.11), (px, py, z0 + height), 0.010, steel, 6)
+        f.tube("附房 · 不锈钢竖栏", (px, py, z_bot), (px, py, z_top), 0.010, steel, 6)
 
 
 def _ac_unit(f, x, y, z0, face_x=True):
@@ -468,10 +486,10 @@ def _toilet_vestibule(f, x_w, y0, y1, z0, z1, depth=1.50):
             f.box("附房 · 洗手台面", (d_xc - 0.06, y_wall + side * 0.16, 0.84), (0.52, 0.16, 0.06), "#9E9D96")
 
 
-def _downpipe(f, x, y, z0, z1):
+def _downpipe(f, x, y, z0, z1, wall_top=2.25):
     pipe_mat, clamp_mat = "#B5B8B4", "#7E8380"
     f.tube("附房 · 落水管", (x, y, z0), (x, y, z1), 0.042, pipe_mat, 8)
-    for z in (z0 + 0.45, z0 + 1.25, z1 - 0.25):
+    for z in (z0 + 0.45, z0 + 1.25, min(z1 - 0.25, wall_top - 0.20)):
         f.box("附房 · 管卡", (x + 0.028, y, z), (0.09, 0.11, 0.030), clamp_mat)
 
 
@@ -491,22 +509,22 @@ def _solid_south_stair(f, y_out, stair_end, deck_z, tile, plinth, mortar):
         zt = deck_z - (deck_z - z_mid) * (j + 0.5) / up_n
         sy = y_out - (j + 0.5) * up_dy
         # Solid terracotta base block seated below datum (no open gap underneath).
-        f.box("附房 · 楼梯实心台体", (cx, sy, 0.5 * (zt - 0.18)), (w, up_dy - 0.002, zt + 0.18), tile)
-        f.box("附房 · 楼梯踏面", (cx + 0.04, sy, zt + 0.014), (w - 0.08, up_dy - 0.004, 0.028), "#A8A49B")
+        f.box("附房 · 楼梯实心台体", (cx, sy, 0.5 * ((zt - 0.028) - 0.18)), (w, up_dy - 0.002, (zt - 0.028) + 0.18), tile)
+        f.box("附房 · 楼梯踏面", (cx + 0.04, sy, zt - 0.014), (w - 0.08, up_dy - 0.004, 0.028), "#A8A49B")
 
     # Flat mid-landing solid masonry block.
     l_cy = 0.5 * (y_land0 + y_land1)
     l_len = abs(y_land1 - y_land0)
-    f.box("附房 · 休息平台台体", (cx, l_cy, 0.5 * (z_mid - 0.18)), (w, l_len - 0.002, z_mid + 0.18), tile)
-    f.box("附房 · 休息平台面", (cx + 0.04, l_cy, z_mid + 0.014), (w - 0.08, l_len - 0.004, 0.028), "#A8A49B")
+    f.box("附房 · 休息平台台体", (cx, l_cy, 0.5 * ((z_mid - 0.028) - 0.18)), (w, l_len - 0.002, (z_mid - 0.028) + 0.18), tile)
+    f.box("附房 · 休息平台面", (cx + 0.04, l_cy, z_mid - 0.014), (w - 0.08, l_len - 0.004, 0.028), "#A8A49B")
 
     lo_n = 5
     lo_dy = abs(stair_end - y_land1) / lo_n
     for j in range(lo_n):
         zt = z_mid * (1.0 - (j + 0.5) / lo_n)
         sy = y_land1 - (j + 0.5) * lo_dy
-        f.box("附房 · 楼梯实心台体", (cx, sy, 0.5 * (zt - 0.18)), (w, lo_dy - 0.002, zt + 0.18), tile)
-        f.box("附房 · 楼梯踏面", (cx + 0.04, sy, zt + 0.014), (w - 0.08, lo_dy - 0.004, 0.028), "#A8A49B")
+        f.box("附房 · 楼梯实心台体", (cx, sy, 0.5 * ((zt - 0.028) - 0.18)), (w, lo_dy - 0.002, (zt - 0.028) + 0.18), tile)
+        f.box("附房 · 楼梯踏面", (cx + 0.04, sy, zt - 0.014), (w - 0.08, lo_dy - 0.004, 0.028), "#A8A49B")
 
     # Plinth band & mortar seam along the solid west side face.
     full_len = abs(stair_end - y_out)
@@ -517,33 +535,88 @@ def _solid_south_stair(f, y_out, stair_end, deck_z, tile, plinth, mortar):
 
     # Stainless-steel tubular railings following upper slope -> flat landing -> lower slope.
     steel = "#C5CACD"
-    h_rail = 1.02
+    h_rail = 1.05
     nodes = [
         (y_out + 0.08, deck_z),
-        (y_land0, z_mid),
-        (y_land1, z_mid),
-        (stair_end, 0.0),
+        (y_out, deck_z),
+        (y_land0, z_mid + 0.04),
+        (y_land1, z_mid + 0.04),
+        (stair_end, 0.04),
     ]
-    for rx in (x_w + 0.04, x_e - 0.04):
+    for rx in (x_w + 0.06, x_e - 0.04):
         for (ya, za), (yb, zb) in zip(nodes, nodes[1:]):
             f.tube("附房 · 楼梯扶手", (rx, ya, za + h_rail), (rx, yb, zb + h_rail), 0.022, steel, 8)
             f.tube("附房 · 楼梯底杆", (rx, ya, za + 0.14), (rx, yb, zb + 0.14), 0.014, steel, 6)
             # Intermediate vertical balusters inside each segment.
             seg_len = abs(yb - ya)
+            if seg_len < 0.15:
+                continue
             n_b = max(2, int(seg_len / 0.25))
             for i in range(1, n_b):
                 t = i / n_b
                 py = ya + (yb - ya) * t
                 pz = za + (zb - za) * t
                 f.tube("附房 · 楼梯竖栏", (rx, py, pz + 0.14), (rx, py, pz + h_rail), 0.010, steel, 6)
-        for py, pz in nodes[1:]:
+        for py, pz in nodes[2:]:
+            f.tube("附房 · 楼梯栏柱", (rx, py, pz), (rx, py, pz + h_rail), 0.020, steel, 8)
+            _ball_finial(f, rx, py, pz + h_rail)
+
+
+def _hollow_north_stair(f, y_wall, stair_end, deck_z, tile):
+    """Single-flight north restroom stair with open triangular hollow (2026-12-20 photo)."""
+    x_w = -2.02
+    x_e = -0.78
+    cx = 0.5 * (x_w + x_e)
+    w = x_e - x_w
+    # Inclined terracotta waist slab extruded along X leaving dark hollow underneath.
+    sec_yz = [
+        (y_wall, deck_z - 0.50),
+        (stair_end, -0.18),
+        (stair_end, 0.24),
+        (y_wall, deck_z - 0.02),
+    ]
+    f.along_x("附房 · 北梯斜梁", sec_yz, x_w, x_e, tile)
+
+    # 10 concrete treads descending north from roof deck (y_wall) to ground (stair_end).
+    n_steps = 10
+    dy = (stair_end - y_wall) / n_steps
+    for j in range(n_steps):
+        t = (j + 0.5) / n_steps
+        t_s = j / n_steps
+        zt = deck_z * (1.0 - t)
+        sy = y_wall + t * (stair_end - y_wall)
+        # Check soffit at south/higher edge so neither end of the tread pokes below the waist slab.
+        slab_bot_s = (deck_z - 0.50) * (1.0 - t_s) + (-0.18) * t_s
+        bot = slab_bot_s + 0.04
+        f.box("附房 · 楼梯踏面", (cx, sy, 0.5 * (zt + bot)), (w - 0.10, dy - 0.004, zt - bot), "#A8A49B")
+
+    # Stainless-steel tubular balustrades meeting the north roof railing smoothly.
+    steel = "#C5CACD"
+    h_rail = 1.05
+    y_top, z_top = y_wall - 0.08, deck_z
+    y_edge = y_wall
+    y_bot, z_bot = stair_end, 0.24
+    y_mid, z_mid = 0.5 * (y_edge + y_bot), 0.5 * (z_top + z_bot)
+    for rx in (x_w + 0.06, x_e - 0.04):
+        f.tube("附房 · 楼梯扶手", (rx, y_top, z_top + h_rail), (rx, y_edge, z_top + h_rail), 0.022, steel, 8)
+        f.tube("附房 · 楼梯底杆", (rx, y_top, z_top + 0.14), (rx, y_edge, z_top + 0.14), 0.014, steel, 6)
+        f.tube("附房 · 楼梯扶手", (rx, y_edge, z_top + h_rail), (rx, y_bot, z_bot + h_rail), 0.022, steel, 8)
+        f.tube("附房 · 楼梯底杆", (rx, y_edge, z_top + 0.14), (rx, y_bot, z_bot + 0.14), 0.014, steel, 6)
+        n_b = max(2, int(abs(y_bot - y_edge) / 0.24))
+        for i in range(1, n_b):
+            t = i / n_b
+            py = y_edge + (y_bot - y_edge) * t
+            pz = z_top + (z_bot - z_top) * t
+            f.tube("附房 · 楼梯竖栏", (rx, py, pz + 0.14), (rx, py, pz + h_rail), 0.010, steel, 6)
+        for py, pz in ((y_mid, z_mid), (y_bot, z_bot)):
             f.tube("附房 · 楼梯栏柱", (rx, py, pz), (rx, py, pz + h_rail), 0.020, steel, 8)
             _ball_finial(f, rx, py, pz + h_rail)
 
 
 def _end_room(f, side, deck_z):
     # South (-1) and north (+1) orange-tile flat-roof utility rooms updated from
-    # 2026-12-20 high-res photo crops (130645, 130648, 130821, 131052, 131144).
+    # 2026-12-20 high-res photo crops (130645, 130648, 130821, 131052, 131144)
+    # and north restroom stair supplement photo.
     tile, plinth, mortar = "#C7784F", "#9E5D3D", "#A9603E"
     roof_mat, canopy_mat = "#C4C0B6", "#D6D2C8"
     if side < 0:
@@ -555,7 +628,7 @@ def _end_room(f, side, deck_z):
         y_in, y_out = 36.0, 42.4
         # Keep north restroom east edge <= 2.38 to preserve oblique east-wall margin.
         x_e = 2.38
-        stair_end = None  # NO exterior staircase on north end (131144.jpg).
+        stair_end = 46.8  # Single-flight hollow-under stair on north wall.
         # Symmetric openings: south barred window, centered open vestibule, north barred window.
         gaps = [(37.05, 37.65, 1.46, 1.96), (38.45, 39.95, 0.06, 2.18), (40.75, 41.35, 1.46, 1.96)]
 
@@ -663,52 +736,65 @@ def _end_room(f, side, deck_z):
         _barred_window(f, x_w, 37.05, 37.65, 1.46, 1.96)
         _toilet_vestibule(f, x_w, 38.45, 39.95, 0.06, 2.18, depth=1.50)
         _barred_window(f, x_w, 40.75, 41.35, 1.46, 1.96)
-        # Small white electrical box, SW dark recessed slot, waste bin beside south entrance jamb.
+        # Small white electrical box, SW/NW dark recessed slots, tall NW vent/downpipe,
+        # and waste bin beside south entrance jamb.
         f.box("附房 · 小配电盒", (x_w - 0.032, 38.05, 1.66), (0.064, 0.18, 0.24), "#E4E3DD")
         f.box("附房 · 小暗槽", (x_w - 0.014, 36.52, 1.92), (0.028, 0.18, 0.26), "#2C3235")
-        _downpipe(f, x_w - 0.05, 42.26, 0.04, body_h)
+        f.box("附房 · 小暗槽", (x_w - 0.014, 41.82, 2.02), (0.028, 0.18, 0.24), "#2C3235")
+        _downpipe(f, x_w - 0.05, 42.26, 0.04, deck_z + 1.25)
         f.box("附房 · 垃圾桶身", (x_w - 0.22, 38.22, 0.32), (0.36, 0.40, 0.62), "#7E8284")
         f.box("附房 · 垃圾桶盖", (x_w - 0.22, 38.22, 0.65), (0.39, 0.43, 0.06), "#5A5F62")
 
     # Roof perimeter tubular stainless-steel railings.
     y_rail_out = y_out - side * 0.08
     if side < 0:
-        _rail_segment(f, x_w - 0.02, y_in, x_w - 0.02, y_rail_out, deck_z)
-        _rail_segment(f, x_e - 0.06, y_in, x_e - 0.06, y_rail_out, deck_z)
-        # Leave stair opening at x in [-2.02, -0.78] on south edge.
-        _rail_segment(f, -0.74, y_rail_out, x_e - 0.06, y_rail_out, deck_z)
+        _rail_segment(f, x_w + 0.06, -36.18, x_w + 0.06, y_rail_out, deck_z,
+                      post_z0=deck_z, bot_z=deck_z + 0.14)
+        _rail_segment(f, x_e - 0.06, -36.18, x_e - 0.06, y_rail_out, deck_z,
+                      post_z0=deck_z + 0.05, bot_z=deck_z + 0.14)
+        # Leave stair opening at x in [-2.02, -0.78] on south edge; share SE corner post with east rail.
+        _rail_segment(f, -0.82, y_rail_out, x_e - 0.06, y_rail_out, deck_z,
+                      post_z0=deck_z, bot_z=deck_z + 0.14, end_post=False)
         _solid_south_stair(f, y_out, stair_end, deck_z, tile, plinth, mortar)
     else:
-        _rail_segment(f, x_w + 0.06, 36.06, x_w + 0.06, y_rail_out, deck_z, spacing=0.22)
-        _rail_segment(f, x_w + 0.06, y_rail_out, x_e - 0.06, y_rail_out, deck_z, spacing=0.22)
-        _rail_segment(f, x_e - 0.06, 36.06, x_e - 0.06, y_rail_out, deck_z, spacing=0.22)
-        # South roof edge: horizontal section east to x=+0.95, then angled slope down to purple deck.
-        _rail_segment(f, x_w + 0.06, 36.06, 0.95, 36.06, deck_z, spacing=0.22)
+        _rail_segment(f, x_w + 0.06, 36.06, x_w + 0.06, y_rail_out, deck_z, spacing=0.22,
+                      post_z0=deck_z, bot_z=deck_z + 0.14, start_post=False)
+        # Leave stair opening at x in [-2.02, -0.78] on north edge; share NE corner post with east rail.
+        _rail_segment(f, -0.82, y_rail_out, x_e - 0.06, y_rail_out, deck_z, spacing=0.22,
+                      post_z0=deck_z, bot_z=deck_z + 0.14, end_post=False)
+        _rail_segment(f, x_e - 0.06, 36.18, x_e - 0.06, y_rail_out, deck_z, spacing=0.22,
+                      post_z0=deck_z + 0.05, bot_z=deck_z + 0.14)
+        _hollow_north_stair(f, y_out, stair_end, deck_z, tile)
+        # South roof edge: horizontal section east to x=+0.95 (seated on curb), then sloped down.
+        _rail_segment(f, x_w + 0.06, 36.06, 0.95, 36.06, deck_z, spacing=0.22,
+                      post_z0=deck_z + 0.05, bot_z=deck_z + 0.14)
         steel = "#C5CACD"
         f.tube("附房 · 过渡斜扶手", (0.95, 36.06, deck_z + 1.05), (1.42, 36.06, deck_z + 0.48), 0.022, steel, 8)
-        f.tube("附房 · 过渡斜底杆", (0.95, 36.06, deck_z + 0.11), (1.42, 36.06, deck_z + 0.04), 0.015, steel, 6)
-        f.tube("附房 · 过渡斜栏柱", (1.42, 36.06, deck_z - 0.02), (1.42, 36.06, deck_z + 0.48), 0.020, steel, 8)
+        f.tube("附房 · 过渡斜底杆", (0.95, 36.06, deck_z + 0.14), (1.42, 36.06, deck_z + 0.09), 0.015, steel, 6)
+        f.box("附房 · 栏柱法兰", (1.42, 36.06, deck_z + 0.060), (0.092, 0.092, 0.020), "#AEB4B8")
+        f.tube("附房 · 过渡斜栏柱", (1.42, 36.06, deck_z + 0.070), (1.42, 36.06, deck_z + 0.48), 0.020, steel, 8)
         _ball_finial(f, 1.42, 36.06, deck_z + 0.48)
         for i in range(1, 3):
             t = i / 3.0
             px = 0.95 + (1.42 - 0.95) * t
-            pz_bot = deck_z + 0.11 + (0.04 - 0.11) * t
+            pz_bot = deck_z + 0.14 + (0.09 - 0.14) * t
             pz_top = deck_z + 1.05 + (0.48 - 1.05) * t
             f.tube("附房 · 过渡竖栏", (px, 36.06, pz_bot), (px, 36.06, pz_top), 0.010, steel, 6)
 
 
 def _green_container(f):
-    """South-end green corrugated steel container booth with blue frame (131052, 130645)."""
-    x0, x1 = -0.45, 2.35
-    y0, y1 = -57.8, -51.8
+    """South-end green corrugated steel container equipment room (yanshan-store)."""
+    # Shifted from STAND frame by (dx=-0.95, dy=+54.8) so world coords match PR #36.
+    x0, x1 = -1.40, 1.40
+    y0, y1 = -3.00, 3.00
     z0, z1 = 0.04, 2.66
     cx, cy, cz = 0.5 * (x0 + x1), 0.5 * (y0 + y1), 0.5 * (z0 + z1)
     w, l, h = x1 - x0, y1 - y0, z1 - z0
     blue, wall, rib = "#2C64AA", "#357768", "#2D685B"
 
     # Concrete apron extending 0.90 m north in front of the entry door.
-    f.box("铁皮房 · 混凝土地坪", (0.5 * (-0.60 + 2.45), 0.5 * (-57.95 + -50.90), -0.05),
-          (2.45 + 0.60, 57.95 - 50.90, 0.18), "#B5B2A8")
+    f.box("铁皮房 · 混凝土地坪", (0.5 * (-1.55 + 1.50), 0.5 * (-3.15 + 3.90), -0.05),
+          (1.55 + 1.50, 3.15 + 3.90, 0.18), "#B5B2A8")
 
     # Main corrugated green body.
     f.box("铁皮房 · 绿箱主体", (cx, cy, cz), (w - 0.04, l - 0.04, h - 0.04), wall)
@@ -734,8 +820,8 @@ def _green_container(f):
     for i in range(nx + 1):
         rx = x0 + 0.18 + (w - 0.36) * i / nx
         f.box("铁皮房 · 瓦楞竖肋", (rx, y0 + 0.015, cz), (0.045, 0.026, h - 0.24), rib)
-        # Skip north wall ribs overlapping window [-0.18, 0.82] or door [1.22, 2.04].
-        if (-0.22 <= rx <= 0.86) or (1.18 <= rx <= 2.08):
+        # Skip north wall ribs overlapping window [-1.13, -0.13] or door [0.27, 1.09].
+        if (-1.17 <= rx <= -0.09) or (0.23 <= rx <= 1.13):
             continue
         f.box("铁皮房 · 瓦楞竖肋", (rx, y1 - 0.015, cz), (0.045, 0.026, h - 0.24), rib)
 
@@ -743,10 +829,10 @@ def _green_container(f):
     f.box("铁皮房 · 浅白屋顶", (cx, cy, z1 + 0.018), (w - 0.08, l - 0.08, 0.036), "#CECBC2")
     f.box("铁皮房 · 屋顶锈斑", (cx + 0.08, cy + 0.15, z1 + 0.040), (1.35, 3.40, 0.010), "#9B7860")
 
-    # North facade (y = y1 = -51.8, facing south stair):
+    # North facade (y = y1 = +3.00, facing south stair):
     ny_f = y1 - 0.012
-    # East entry door: x in [1.22, 2.04], z in [0.10, 2.10].
-    dx0, dx1, dz0, dz1 = 1.22, 2.04, 0.10, 2.10
+    # East entry door: x in [0.27, 1.09], z in [0.10, 2.10].
+    dx0, dx1, dz0, dz1 = 0.27, 1.09, 0.10, 2.10
     dxc, dzc, dw, dh = 0.5 * (dx0 + dx1), 0.5 * (dz0 + dz1), dx1 - dx0, dz1 - dz0
     f.box("铁皮房 · 门框", (dxc, ny_f + 0.012, dzc), (dw + 0.08, 0.055, dh + 0.06), "#E2E4E0")
     f.box("铁皮房 · 铁门扇", (dxc, ny_f + 0.026, dzc), (dw - 0.02, 0.032, dh - 0.02), "#9BA1A3")
@@ -754,10 +840,10 @@ def _green_container(f):
     f.box("铁皮房 · 门把手", (dx0 + 0.10, ny_f + 0.056, 1.02), (0.04, 0.030, 0.08), "#5A6062")
     f.box("铁皮房 · 门上横楣", (dxc, ny_f + 0.016, 2.28), (dw + 0.04, 0.032, 0.24), "#275B4F")
     # Small electrical box between window and door.
-    f.box("铁皮房 · 小电箱", (0.96, ny_f + 0.032, 1.48), (0.18, 0.064, 0.24), "#D2D5D0")
+    f.box("铁皮房 · 小电箱", (0.01, ny_f + 0.032, 1.48), (0.18, 0.064, 0.24), "#D2D5D0")
 
-    # West sliding window with exterior white grille: x in [-0.18, 0.82], z in [0.95, 2.02].
-    wx0, wx1, wz0, wz1 = -0.18, 0.82, 0.95, 2.02
+    # West sliding window with exterior white grille: x in [-1.13, -0.13], z in [0.95, 2.02].
+    wx0, wx1, wz0, wz1 = -1.13, -0.13, 0.95, 2.02
     wxc, wzc, ww, wh = 0.5 * (wx0 + wx1), 0.5 * (wz0 + wz1), wx1 - wx0, wz1 - wz0
     f.box("铁皮房 · 窗框", (wxc, ny_f + 0.014, wzc), (ww + 0.06, 0.055, wh + 0.06), "#E2E4E0")
     f.box("铁皮房 · 窗内暗腔", (wxc, ny_f + 0.020, wzc), (ww - 0.06, 0.024, wh - 0.06), "#232B2E")
@@ -771,8 +857,8 @@ def _green_container(f):
         f.box("铁皮房 · 窗护横栏", (wxc, ny_f + 0.054, gz), (ww - 0.04, 0.014, 0.014), "#E4E6E2")
 
     # Grey lidded waste bin on the south-west exterior corner (131052.jpg).
-    f.box("铁皮房 · 垃圾桶身", (-0.10, -58.18, 0.34), (0.42, 0.44, 0.64), "#505456")
-    f.box("铁皮房 · 垃圾桶盖", (-0.10, -58.18, 0.68), (0.46, 0.48, 0.06), "#3C4042")
+    f.box("铁皮房 · 垃圾桶身", (-1.05, -3.38, 0.34), (0.42, 0.44, 0.64), "#505456")
+    f.box("铁皮房 · 垃圾桶盖", (-1.05, -3.38, 0.68), (0.46, 0.48, 0.06), "#3C4042")
 
 
 def _stand(m):
@@ -783,130 +869,12 @@ def _stand(m):
     _screen(f, deck_z, y_center=5.0)
     _end_room(f, -1, deck_z)
     _end_room(f, 1, deck_z)
-    _green_container(f)
-
-
-def _store_door(f, x, w):
-    # The right-hand door in the survey has a lattice in two leaves separated
-    # by a broad solid rail. Its handle is left of centre.
-    steel = "#919494"
-    h = 2.49
-    f.box("附房 · 门内暗面",(x,-4.926,1.32),(w,.049,2.4),"#464D4D")
-    for side in (-1,1):
-        f.box("附房 · 门框",(x+side*(w*.5-.037),-5.057,1.32),
-              (.074,.153,2.4),steel)
-    f.box("附房 · 门楣",(x,-5.059,h),(w-.14,.148,.077),"#C1C1B8")
-    f.box("附房 · 门槛",(x,-5.235,.083),(w+.13,.53,.166),"#99988F")
-    f.box("附房 · 不锈钢门中梃",(x,-5.094,1.213),(w-.142,.068,.312),"#BCB9B0")
-    for z in (.206,1.046,1.385,2.414):
-        f.box("附房 · 门格边框",(x,-5.069,z),(w-.148,.064,.052),steel)
-    n = round(w/.086)
-    for j in range(n):
-        xx = x+(w-.154)*((j+.5)/n-.5)
-        for z,dz in ((.628,.798),(1.9,.992)):
-            f.box("附房 · 不锈钢竖向门栅",(xx,-5.059,z),(.032,.044,dz),"#ACADA7")
-    for j in range(20):
-        z = .285+j*.077 if j<10 else 1.482+(j-10)*.095
-        f.box("附房 · 不锈钢横向门栅",(x,-5.034,z),(w-.15,.018,.023),"#8C8F8A")
-    xx = x-w*.279
-    for z in (1.134,1.31):
-        f.tube("附房 · 门拉手",(xx,-5.121,z),(xx,-5.22,z),.015,"#545F61")
-    f.tube("附房 · 门拉手",(xx,-5.22,1.134),(xx,-5.22,1.31),.017,"#545F61")
 
 
 def _store(m):
-    m.site("yanshan-store","六一运动场东北角器材室",STORE,pad="liuyi")
-    f = Local(m,STORE,0)
-    tile, joint = "#E0DED2", "#B0ABA3"
-    w, d = 12.6, 10.2
-    # The long side faces the pitch. The survey photograph has a door at
-    # each end and one continuous high window between the doors.
-    f.box("附房 · 勒脚",(0,0,-.081),(w+.12,d+.12,.398),"#999891")
-    f.box("附房 · 背墙",(0,5.01,1.63),(w,.18,3.024),tile)
-    for s in (-1,1):
-        f.box("附房 · 山墙",(6.21*s,0,1.63),(.18,9.84,3.024),tile)
-    gaps = [(-5.79,-4.55,.118,2.53),(-3.39,.83,1.664,2.491),
-            (3.402,4.978,.118,2.53)]
-    def panel(x0,x1,z0,z1):
-        if min(x1-x0,z1-z0)<.012:
-            return
-        f.box("附房 · 白瓷砖面",((x0+x1)/2,-5.01,(z0+z1)/2),
-              (x1-x0,.18,z1-z0),tile)
-        for j in range(1,84):
-            x = -6.3+.15*j
-            if x0+.006<x<x1-.006:
-                f.box("附房 · 瓷砖竖缝",(x,-5.103,(z0+z1)/2),
-                      (.009,.006,z1-z0),joint)
-        for j in range(1,21):
-            z = .118+j*.15
-            if z0+.006<z<z1-.006:
-                f.box("附房 · 瓷砖横缝",((x0+x1)/2,-5.107,z),
-                      (x1-x0,.008,.009),joint)
-    x = -6.30
-    for a,b,c,e in gaps:
-        panel(x,a,.118,3.142)
-        panel(a,b,.118,c)
-        panel(a,b,e,3.142)
-        x = b
-    panel(x,6.30,.118,3.142)
-    for x0,x1,_,_ in (gaps[0],gaps[2]):
-        _store_door(f,(x0+x1)/2,x1-x0)
-    f.box("附房 · 条窗阴影",(-1.28,-4.952,2.0775),(4.22,.046,.827),"#394849")
-    for z in (1.681,2.465):
-        f.box("附房 · 条窗框",(-1.28,-5.014,z),(4.22,.095,.038),"#6F7778")
-    for j in range(29):
-        x = -3.36+j*4.16/28
-        f.box("附房 · 条窗护栅",(x,-5.072,2.073),(.025,.032,.771),"#767A79")
-    f.box("附房 · 设备暗箱",(2.217,-5.19,2.224),(.433,.16,.466),"#59605F")
-    f.box("附房 · 箱体挡雨盖",(2.217,-5.212,2.49),(.564,.266,.067),"#8A8D87")
-    f.tube("附房 · 明装线管",(2.217,-5.144,2.49),(2.217,-5.144,2.87),.019,"#6F7775")
-    f.tube("附房 · 明装线管",(-5.95,-5.144,2.87),(5.72,-5.144,2.87),.019,"#6F7775")
-    # The visible right side repeats only the ceramic finish and drainage.
-    # The small photograph gives no reliable pattern of side openings.
-    for j in range(1,21):
-        f.box("附房 · 山墙横缝", (6.303,0,.118+j*.15), (.007,d,.009),joint)
-    for j in range(1,68):
-        f.box("附房 · 山墙竖缝", (6.309,-5.10+j*.15,1.63), (.007,.009,3.024),joint)
-    f.box("附房 · 平屋面",(0,0,3.232),(w+.18,d+.15,.18),"#B8B8AE")
-    f.box("附房 · 金属挑檐",(0,-5.645,3.132),(13.002,1.076,.096),"#BBC0BE")
-    f.box("附房 · 挑檐折边",(0,-6.204,3.117),(13.026,.051,.163),"#727E80")
-    for j in range(8):
-        x = -6.077+j*12.154/7
-        f.box("附房 · 檐底挑梁",(x,-5.64,3.049),(.058,1.079,.079),"#646D6E")
-        f.beam("附房 · 檐下斜撑",(x,-5.114,2.649),(x,-5.963,3.049),.043,.045,"#697575")
-    for side in (-1,1):
-        x = side*6.455
-        f.tube("附房 · 落水管",(x,-4.761,.138),(x,-4.761,3.205),.061,"#BDC0B9")
-        f.tube("附房 · 管顶转角",(x,-4.761,3.205),(side*6.338,-4.761,3.205),.063,"#B5B7B1")
-        for z in (.612,2.677):
-            f.box("附房 · 管卡",(side*6.389,-4.761,z),(.16,.155,.035),"#858D88")
-    for j in range(9):
-        x = -6.17+1.5425*j
-        f.tube("附房 · 屋面栏柱",(x,-5.019,3.32),(x,-5.019,4.242),.026,"#D4D7D2")
-    for z in (3.59,3.891,4.233):
-        f.tube("附房 · 屋面横栏",(-6.21,-5.019,z),(6.21,-5.019,z),.024,"#E1E1DA")
-    for x in (-2.765,-1.411):
-        f.box("附房 · 水箱支座",(x,-4.133,3.413),(.194,.79,.182),"#828D91")
-    f.tube("附房 · 卧式屋顶水箱",(-3.156,-4.133,3.982),(-1.02,-4.133,3.982),
-           .518,"#E2E4E2",20)
-    for x in (-3.068,-1.124):
-        f.tube("附房 · 水箱包带",(x-.041,-4.133,3.982),(x+.041,-4.133,3.982),
-               .532,"#B2BFC1",20)
-    f.tube("附房 · 水箱顶盖",(-2.02,-4.133,4.472),(-2.02,-4.133,4.57),.118,"#ADB6B3")
-    f.tube("附房 · 水管",(-1.02,-4.133,3.765),(-.788,-4.133,3.765),.031,"#8F9D9C")
-    f.tube("附房 · 水管",(-.788,-4.133,3.765),(-.788,-4.133,3.322),.031,"#8F9D9C")
-    # The survey shows a continuous apron, and a drain under the right
-    # door. Leave an actual opening in the apron so the bars are readable.
-    for left,right,front,back in [(-6.45,6.45,-5.50,-5.16),
-                                  (-6.45,3.114,-5.762,-5.50),
-                                  (5.258,6.45,-5.762,-5.50),
-                                  (-6.45,6.45,-6.65,-5.762)]:
-        f.box("附房 · 檐下散水",((left+right)/2,(front+back)/2,-.028),
-              (right-left,back-front,.252),"#8D9690")
-    f.box("附房 · 沟槽内衬",(4.186,-5.631,-.026),(2.144,.262,.192),"#595B58")
-    for j in range(26):
-        f.box("附房 · 地沟格栅",(3.164+j*.0818,-5.631,.084),
-              (.053,.262,.028),"#8C9392")
+    m.site("yanshan-store","六一运动场东南角器材室",STORE,pad="liuyi")
+    f = Local(m,STORE,PITCH_YAW)
+    _green_container(f)
 
 
 def _porch(f):
