@@ -1,8 +1,8 @@
 # 六一运动场 · 东看台、器材室与球场接地
 
-[现场进球门](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#liuyi.kickoff) · [看台下](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.liuyi.arrival) · [东北角器材室](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.liuyistore.arrival)
+[现场进球门](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#liuyi.kickoff) · [看台下](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.liuyi.arrival) · [东南角器材室](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.liuyistore.arrival)
 
-采用 long45343 的 [#36 更新](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/36)及仓内已有的[燕山分区源码](../../src/districts/yanshan/model.py)。建筑细节的依据见[现场记录](../../src/districts/yanshan/evidence.md)。这一页记录分区进入游戏时的处理，尺寸均以米为单位。
+采用 long45343 的 [#36 更新](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/36)、[#41 实地校准](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/41)及仓内已有的[燕山分区源码](../../src/districts/yanshan/model.py)。建筑细节的依据见[现场记录](../../src/districts/yanshan/evidence.md)。这一页记录分区进入游戏时的处理，尺寸均以米为单位。
 
 ## 坐标和高度
 
@@ -24,7 +24,10 @@ Z = −626.657 − s·x − c·y
 | 跑道弯道、球门后 | 南北弯有原始草坡穿过塑胶和混凝土。仅限制草面贴地仍会露出三角形。 | [草坡处理](../../engine/src/view/botany/trackBed.ts)沿外缘分割相交的地形面，只降低铺装下的顶点。沿[原有内外边](../../engine/scripts/inspection/liuyi/curb.ts)接回 203 段侧壁，保留相邻草坡与沙坑。 |
 | 跑道、缓冲带与路缘 | 原地形网格间距为 2 米，窄路缘会让轮胎经过斜向边界时反复起落。 | [局部校准](../../engine/scripts/inspection/liuyi/grade.ts)按原模型区分跑道 −2.87、红色缓冲带 −2.94、混凝土 −2.97。718 个网格点保存修改前后高度，边缘连续过渡，保留球场及门框下的原支撑。 |
 | 高处俯视 | 细长的实心铺装被归到细节层，白线投影不足一像素时会断开。 | 让 61 个含有原铺装的图块随地面显示。[线漆覆盖](../../engine/src/view/grounds/lanes.ts)仅用于六一对应批次。近处保留实测线漆，高处按原稿轮廓和打包后的涂漆面积计算像素覆盖。 |
-| 看台下沿 | 跑道到原基座存在高差，容易在第一步被卡住 | 运行时补一段 0.82 米宽的平台，局部 x 从 −3.05 到 −2.23，y 从 −36 到 36，h 为 0.27。外沿与踏面共四个三角形，显示和支撑面来自同一份几何。 |
+| 看台下沿 | 跑道到原基座存在高差。第四条梯道靠着跳远区，整段加宽会遮住沙坑边和起跳板。 | 平台在局部 y −36 至 36 之间，通常从 x −3.05 到 −2.18，高 0.27。y 14.30 至 36 段外沿收到 x −2.4378，高度由 0.29 过渡到与首排基座齐平的 0.34。第四条梯道前沿单独放缓到 0.18 至 0.27，两侧各用 0.20 接回。显示和支撑共用几何。 |
+| 北梯斜梁 | 原斜梁上缘露出首级踏面，角色在梯脚被拦。 | 仅在运行时转换时将斜梁上缘两端降到 2.24 和 −0.14。保留底面原有的 1.88 至 −0.18 斜度和梯下空间，十级踏面中心高度不变。 |
+| 南北楼梯、看台梯道和顶层走道 | 支撑网格以厘米存储，板缝量化后可能漏空。楼梯单级最高约 0.24。 | 支撑面在接缝处共用边线，踏面前 0.06 范围做高差 0.04 的碰撞倒角。保留可见分缝和每级踏面中心高度。按 20 段扶手的轴线生成挡面。 |
+| 器材室 | 旧入口在东北，实地校准后为东南角蓝框绿墙铁皮房。 | 保留 `district.liuyistore.arrival`，移到局部 (−2.2, −49.2, −0.047)，朝向北面入口。东北原建筑和碰撞一同撤下。 |
 | 入口和座位 | 混凝土长凳没有单个座位编号，平台上方直接落点的净空有限 | 入口放第三条梯道下的跑道边。按五排坐面高度从低到高编号，四条 1.44 米通道留空。席距按 0.69 米估算，生成 460 个可坐位置。这是游戏交互点的数量，不能推算实际场馆容量。 |
 | 电子屏与场地 | 原模型提供屏体。活动需要时钟、队名、比分和球网 | 复用同一块屏体。常态显示校园时间，开赛时显示比分。器材室保留建筑外观和实体碰撞，未添加室内玩法。 |
 

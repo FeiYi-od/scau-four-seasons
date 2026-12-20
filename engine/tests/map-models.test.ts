@@ -62,7 +62,7 @@ test('the original work register remains distinct when district assets are not i
 const samples:Record<string,[x:number,y:number,z:number,role:string]>={
   hs17:[-1052,24.4,-370,'roof'],
   tianhe:[-522.82,44.15,-583.29,'roof'],
-  liuyi:[-235.67,-2.33,-626.66,'seat'],liuyistore:[-244.28,.29,-706.25,'roof'],
+  liuyi:[-235.67,-2.33,-626.66,'seat'],liuyistore:[-233.4022,-.325,-571.8546,'roof'],
   archives:[-464.735,16.73,-95.577,'roof'],dingying:[-509.2507,9.7733,93.6622,'window'],
   dulei:[-480.3079,8.112,87.6411,'roof'],infobldg:[-532.3187,15.87,41.7287,'roof'],
   tianjiabing:[-93.8702,19.7586,246.9532,'roof'],zhuyuan:[-212.8121,8.152,283.2814,'roof'],
@@ -163,7 +163,7 @@ test('district assets / every real GLB and source range resolves through the gam
   }
   // Shared prototypes are stored once. Each source placement references
   // the full prototype, even when the renderer streams only a subset.
-  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[101,27663,24309,8035387,114087147])
+  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[101,27623,24309,8028979,114080739])
 })
 test('holes, second wing and independent world',()=>{
   const outline:Parameters<typeof footprintDistance>[0]=[[[[0,0],[10,0],[10,10],[0,10]],[[3,3],[7,3],[7,7],[3,7]]],

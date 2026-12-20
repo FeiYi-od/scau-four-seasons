@@ -1252,59 +1252,59 @@
         "district.liuyi.arrival"
       ],
       "source": "src/districts/yanshan/model.py / _stand",
-      "sha256": "a58f3f095a45c93af44a8c35841bc80a112b6eedf3289cf7ec521e90445e2045",
-      "glbSHA256": "b1849fe50ffbfc4ef71d1d5d2509dddd08bb94646a0251923044e1fefda362bb",
-      "digest": "473896fa2d2dcdebc7e577d4f386107c3a6a16deb0345f54fe924a7a405dc2dc",
-      "bytes": 7048,
-      "objects": 159,
+      "sha256": "53ef5c865d4f139033eac005bd1eccdd1b7be760a2ab10e81eb6d14ec60915d8",
+      "glbSHA256": "75e8359625259f85b576b350d33e7bb8fd44bb3b9ab72b3ccec474bbbf13f717",
+      "digest": "541df8b00cf66e0f20dfa3c7505032fd6cff1f2bf21103217975b82f91b5084d",
+      "bytes": 6163,
+      "objects": 137,
       "status": "installed",
       "bounds": [
         [
           -237.34995,
           -3.23,
-          -669.103
+          -673.50626
         ],
         [
           -231.55005,
           5.329,
-          -568.23686
+          -579.21546
         ]
       ],
       "parcel": null,
-      "note": "六一运动场 3.10 m 基准，按原稿坐标接入。"
+      "note": "六一运动场 3.10 m 基准。北梯斜梁上缘避让十级踏面，第四梯道前平台为跳远区留出边界。"
     },
     {
       "id": "yanshan-store",
-      "name": "六一运动场东北角器材室",
+      "name": "六一运动场东南角器材室",
       "area": "yanshan",
       "codes": [],
-      "collection": "六一运动场东北角器材室",
+      "collection": "六一运动场东南角器材室",
       "asset": "liuyistore",
       "owner": "district.liuyistore",
       "anchors": [
         "district.liuyistore.arrival"
       ],
       "source": "src/districts/yanshan/model.py / _store",
-      "sha256": "a58f3f095a45c93af44a8c35841bc80a112b6eedf3289cf7ec521e90445e2045",
-      "glbSHA256": "75c49917c3edd777b1aec69a10073dc95b9d8e993a6d47ac69c9de4eb5450ae9",
-      "digest": "ae42c7b61b3e656e684aec53f433d26f38bae53911643997c2b76c6bca85aba8",
-      "bytes": 2033,
-      "objects": 41,
+      "sha256": "53ef5c865d4f139033eac005bd1eccdd1b7be760a2ab10e81eb6d14ec60915d8",
+      "glbSHA256": "aefc0ba28a3973526906475259306417b1c451bfcf73e14cba28badf87059b38",
+      "digest": "2663052c327015ab073813fa7ccc8ead11cdc8c6c72a19623185ca8f71e707d9",
+      "bytes": 1361,
+      "objects": 23,
       "status": "installed",
       "bounds": [
         [
-          -247.366,
-          -3.31,
-          -711.475
+          -234.96074,
+          -3.17,
+          -575.75929
         ],
         [
-          -234.334,
-          1.54,
-          -699.65
+          -231.89118,
+          -0.325,
+          -568.23729
         ]
       ],
       "parcel": null,
-      "note": "六一运动场 3.10 m 基准，按原稿坐标接入。"
+      "note": "六一运动场 3.10 m 基准。东南铁皮器材室沿用原场地位置，保留站点编号。"
     },
     {
       "id": "yanshan-tianhe",
