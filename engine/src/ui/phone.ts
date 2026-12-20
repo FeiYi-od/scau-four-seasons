@@ -185,7 +185,7 @@ export class Phone{
     }
     if(page==='addon'&&choice){this.application=choice;choice=undefined}
     this.gallery.dispose();this.kit?.dispose();this.fleet.dispose();this.directory.dispose()
-    if(page==='shuttle')this.fleet.open('fleet.zijing')
+    if(page==='shuttle')this.fleet.open('fleet.zijing',false)
     if(page==='seats'&&choice)this.fleet.open(choice)
     if(page==='garage'){
       this.fromList=(this.page==='rides'&&!!choice)||((this.page==='garage'||this.page==='seats')&&this.fromList)
@@ -230,7 +230,7 @@ export class Phone{
       updateDistances(this.panel,this.tracker)
     }
     if(page==='gear')this.kit?.mount(this.panel)
-    if(page==='garage'||page==='shuttle')this.fleet.mount(this.panel)
+    if(page==='garage'||page==='shuttle')this.fleet.mount(this.panel,()=>this.sound.click())
     if(page==='album')this.gallery.mount(this.panel)
     if(page==='wallpapers')paintPapers(this.panel)
     if(page==='rides')this.directory.mount(this.panel,this.fleet.current)
@@ -438,6 +438,11 @@ export class Phone{
   powers(){return studioPage(false,'powers')}
   weather(){return skyPage(this.w.state.weather,this.w.state.hour,this.w.place,this.w.def.sky?.cycle)}
   gear(){return (this.kit??=new Gear(this.w,this.view)).html()}
+  vehicle(id:string){
+    if(this.page!=='garage'){this.show('garage',id);return}
+    this.fleet.choose(id)
+    this.syncDisplay()
+  }
   garage(){
     const ride=this.w.actor.riding
     const drive=ride&&!this.w.defs.get(ride)?.ride?.cart

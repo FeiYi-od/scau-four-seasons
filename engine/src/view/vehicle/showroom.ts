@@ -30,8 +30,40 @@ export class Showroom{
     light(0xd9eeff,1,2.5,2.4,2.3)
     light(0xe0faff,3.2,.94,2.75,-3.12)
     this.scene.add(this.pivot,new T.HemisphereLight(0xfff9f4,0xb3cbd4,1.69))
+    this.choose(id,still)
+    if(still){this.paint();return}
+    this.observer=new ResizeObserver(()=>this.queue());this.observer.observe(canvas)
+    let pointer:number|undefined,x=0,start=0
+    canvas.onpointerdown=e=>{
+      if(pointer!==undefined||e.button!==0)return
+      pointer=e.pointerId;x=screenPoint(e).x;start=this.yaw;canvas.setPointerCapture(pointer)
+    }
+    canvas.onpointermove=e=>{
+      if(pointer!==e.pointerId)return
+      this.yaw=start+(screenPoint(e).x-x)*Math.PI*1.82/Math.max(1,canvas.clientWidth)
+      this.queue()
+    }
+    canvas.onlostpointercapture=e=>{if(pointer===e.pointerId)pointer=undefined}
+    canvas.onkeydown=e=>{
+      if(e.code!=='ArrowLeft'&&e.code!=='ArrowRight')return
+      e.preventDefault();this.yaw+=(e.code==='ArrowLeft'?-1:1)*Math.PI/8;this.queue()
+    }
+    this.paint()
+  }
+  private key=''
+  private empty(){
+    this.pivot.clear()
+    for(const s of this.shadows){s.geometry.dispose();s.material.dispose()}
+    this.shadows.length=0
+  }
+  /** Keep one camera, target and turn angle throughout a browsing session. */
+  choose(id:string,still=false){
+    if(id===this.key)return
+    this.key=id
+    this.empty()
+    const view=this.view
     const e=view.w.defs.get(id)
-    const mesh=view.previewVehicle(id,still?undefined:()=>{if(this.observer)this.queue()})
+    const mesh=view.previewVehicle(id,still?undefined:()=>{if(this.observer&&id===this.key)this.queue()})
     if(mesh){
       mesh.visible=true;mesh.rotation.set(0,0,0);mesh.position.set(0,0,0)
       const box=new T.Box3()
@@ -69,24 +101,8 @@ export class Showroom{
         mesh.add(shadow);this.shadows.push(shadow)
       }
     }
-    if(still){this.paint();return}
-    this.observer=new ResizeObserver(()=>this.queue());this.observer.observe(canvas)
-    let pointer:number|undefined,x=0,start=0
-    canvas.onpointerdown=e=>{
-      if(pointer!==undefined||e.button!==0)return
-      pointer=e.pointerId;x=screenPoint(e).x;start=this.yaw;canvas.setPointerCapture(pointer)
-    }
-    canvas.onpointermove=e=>{
-      if(pointer!==e.pointerId)return
-      this.yaw=start+(screenPoint(e).x-x)*Math.PI*1.82/Math.max(1,canvas.clientWidth)
-      this.queue()
-    }
-    canvas.onlostpointercapture=e=>{if(pointer===e.pointerId)pointer=undefined}
-    canvas.onkeydown=e=>{
-      if(e.code!=='ArrowLeft'&&e.code!=='ArrowRight')return
-      e.preventDefault();this.yaw+=(e.code==='ArrowLeft'?-1:1)*Math.PI/8;this.queue()
-    }
-    this.paint()
+
+    if(this.observer)this.queue()
   }
   private queue(){
     if(this.pending)return
@@ -97,7 +113,13 @@ export class Showroom{
     if(!c.clientWidth||!c.clientHeight||!c.isConnected)return
     this.pivot.rotation.y=this.yaw
     cam.aspect=c.clientWidth/c.clientHeight
-    const distance=Math.max(this.radius/(.89*cam.aspect),this.height*1.39)/Math.tan(cam.fov*Math.PI/360)
+    // Fit all corners after rotation, including the near bumper in the short
+    // landscape viewport. Looking down on a long car needs more headroom.
+    const tan=Math.tan(cam.fov*Math.PI/360)
+    const ax=Math.abs(Math.sin(this.yaw)),az=Math.abs(Math.cos(this.yaw))
+    const depth=(this.size.z*az+this.size.x*ax)*.5
+    const distance=Math.max(this.radius/(.90*cam.aspect*tan)+depth*.38,
+      (this.height*1.045+depth*.17)/(.91*tan)+depth)
     cam.far=distance+this.radius*2+2
     cam.position.set(0,.171*distance,distance);cam.lookAt(0,-this.height*.035,0);cam.updateProjectionMatrix()
     this.target.paint(this.scene,cam)
@@ -105,6 +127,6 @@ export class Showroom{
   }
   dispose(){
     cancelAnimationFrame(this.pending);this.observer?.disconnect();this.observer=undefined;this.target.dispose()
-    for(const s of this.shadows){s.geometry.dispose();s.material.dispose()}
+    this.empty()
   }
 }

@@ -505,7 +505,7 @@ export class HUD{
         break
       }
       case 'select':this.open('map',id);break
-      case 'fleet-group':case 'unit':p.show('garage',id);break
+      case 'fleet-group':case 'unit':p.vehicle(id);break
       case 'seats':p.show('seats',id);break
       case 'locate-bike':send({type:'bell',id});break
       case 'admission':this.onAdmission?.();break
