@@ -2091,7 +2091,7 @@ export class World{
     // There is no grace period over a real ledge and jumping remains ballistic.
     if(!result.grounded&&a.grounded&&a.v[1]<=0&&!fluid){
       const foot=vadd(a.p,result.d)
-      result.grounded=!!this.physics.support(foot,.006,.024)
+      result.grounded=!!this.physics.support(foot,.006,.024)||(result.d[1]>0&&this.physics.onIncline(foot))
     }
     const requested=Math.hypot(d[0],d[2])
     const progress=d[0]*result.d[0]+d[2]*result.d[2]

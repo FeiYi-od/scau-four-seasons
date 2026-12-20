@@ -38,7 +38,7 @@ for(const fitted of [false,true])test(fitted?
     const a=w.actor,base=a.p[1],start=a.p[2]
     w.request({type:'look',yaw:177*Math.PI/180,pitch:-.085})
     w.request({type:'move',forward:1,right:0,sprint:true})
-    let wall=false,last=base,crest=base
+    let wall=false,last=base,crest=base,checkedSlope=false
     for(let i=0;i<386;i++){
       for(const e of w.step()){
         if(e.type==='actor.blocked'&&e.target?.startsWith('surface.retaining.'))wall=true
@@ -47,12 +47,23 @@ for(const fitted of [false,true])test(fitted?
       if(fitted){
         assert.ok(Math.abs(a.p[1]-last)<.052,'abrupt height change at the join')
         assert.ok(a.grounded,'lost the graded road')
+        // The curved sole is supported at the uphill contact even when
+        // the vertical distance below its centre exceeds two skins.
+        if(!checkedSlope&&a.p[1]-last>.012&&!w.physics.support(a.p,.006,.024)&&w.physics.onIncline(a.p)){
+          checkedSlope=true
+          const [x,y,z]=a.p
+          assert.equal(w.physics.onIncline([x,y+.08,z]),false,'slope must not carry an airborne player')
+          assert.equal(w.physics.onIncline([x,y+1,z]),false,'no support above a real drop')
+        }
         last=a.p[1]
         crest=Math.max(crest,last)
       }
       assert.ok(a.p[1]>=base-.06,'fell beneath the slab')
     }
-    if(fitted)assert.ok(a.p[2]>start+22&&crest-base>1.5&&!wall)
+    if(fitted){
+      assert.ok(a.p[2]>start+22&&crest-base>1.5&&!wall)
+      assert.ok(checkedSlope,'exercise uphill capsule contact')
+    }
     else assert.ok(a.p[2]>start+3&&a.grounded&&wall)
     // A buried footing is not another accessible room under the plaza.
     assert.equal(w.physics.stream!.data.levels(a.p[0],a.p[2]).filter(x=>Math.abs(x.y-a.p[1])<.24).length,1)

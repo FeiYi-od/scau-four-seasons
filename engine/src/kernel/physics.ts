@@ -589,6 +589,19 @@ export class Physics{
       if(r&&Math.abs(l.y-r.y)<.024)return {id:l.id,y:(l.y+r.y)*.5}
     }
   }
+  /** On an incline the capsule bears on its uphill side, so the ground
+   * below its centre may be more than two skins away. Confirm the same
+   * static face underfoot and within reach of the rounded sole. Never
+   * extend the controller's jump, ledge or vehicle snap distances. */
+  onIncline(foot:Vec){
+    const skin=this.walk.offset()*2,minY=Math.cos(this.walk.maxSlopeClimbAngle())
+    const ray=new R.Ray(xyz(foot),{x:0,y:-1,z:0})
+    const h=this.world.castRayAndGetNormal(ray,(RADIUS+skin)/minY-RADIUS,false,undefined,undefined,undefined,undefined,
+      c=>!this.bodies.has(this.id(c))&&!this.steps.has(this.id(c)))
+    if(!h||h.normal.y<minY||h.normal.y>=.9999||(RADIUS+h.timeOfImpact)*h.normal.y>RADIUS+skin)return false
+    const near=h.collider.contactShape(this.person,xyz(this.centre(foot)),this.object('player').rotation(),skin)
+    return !!near&&near.normal1.y>=minY
+  }
   reserve(id:string,reserved:boolean){
     if(!this.dynamic.includes(id))return
     // Stay at the exact transform that settled on the floor. Never respawn a bench.
