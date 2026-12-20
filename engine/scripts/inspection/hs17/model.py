@@ -56,26 +56,50 @@ def turn_doors(v, rows):
         v[selected,1] = row['y'] + d*(-.1265+(x[selected]+.446))
 
 
+# Pitch, mortar, cells per texture repeat and roughness. The six-bed
+# Blender pass changes room_floor from the old 60 cm to 50 cm. The
+# external galleries remain 60 cm, independent of the indoor joints.
+MODULES = {
+    'tile': (.50,.50,.0030,4,.46), 'walk': (.60,.60,.0034,4,.50),
+    'square': (.10,.10,.0016,8,.52), 'paver': (.20,.10,.0028,8,.65),
+    'brick': (.05,.10,.0016,8,.61), 'strip': (.05,.10,.0018,8,.48),
+    'mosaic': (.05,.05,.0016,8,.49),
+}
+
+
 def tile_map(k):
-    # Seamless, mipmapped relief in the same metric grid as the source floor.
     rng = np.random.default_rng(121306)
     size = 512
-    n = 8 if k=='brick' else 4
-    y,x = np.indices((size,size),dtype='f4')/(size/n)
+    w,h,joint,n,_ = MODULES[k]
+    # Integrate the edge coverage at each texel centre. Mipmaps then
+    # filter a continuous mortar line even on the oblique gallery view.
+    y,x = (np.indices((size,size),dtype='f4')+.5)/(size/n)
+    if k=='paver':x += (np.floor(y)%2)*.5
+    def line(position,pitch):
+        dist = np.abs(np.mod(position+.5,1)-.5)
+        return np.clip(.5+(joint/(2*pitch)-dist)*(size/n),0,1)
+    seams = np.maximum(line(x,w),line(y,h))
+    shades = rng.uniform(-8,8,(n,n))[np.floor(y).astype(int),np.floor(x).astype(int)%n]
+    base = 238 + shades + 3*field(rng,size,size,5) + 3*field(rng,size,size,0)
     if k=='brick':
-        x += np.floor(y)*.5
-    edge = np.minimum(np.abs(np.mod(x+.5,1)-.5),np.abs(np.mod(y+.5,1)-.5))
-    seams = 1-np.clip((edge-.005)*64,0,1)
-    shades = rng.uniform(-6,6,(n,n))[np.floor(y).astype(int),np.floor(x).astype(int)%n]
-    base = 232 + shades + 3*field(rng,size,size,5) + 5*field(rng,size,size,0)
-    base += (-55 if k=='tile' else 15)*seams
-    return jpeg(np.broadcast_to(base[:,:,None],(size,size,3)),92)
+        # The author's grout is paler and less saturated than red clay.
+        rgb = base[:,:,None]*[1.,.953,.93]
+        rgb += seams[:,:,None]*[-6,29,32]
+    else:
+        base -= (97 if k in ('tile','walk') else 62)*seams
+        rgb = np.broadcast_to(base[:,:,None],(size,size,3))
+    return jpeg(np.clip(rgb,0,255),92)
 
 
 def style(material):
     m = material.split('|')[-1].strip()
-    if m in ('room_floor','floor_tile','floor_grey','paving','plaza_tile'):return 'tile'
+    if m in ('room_floor','floor_grey'):return 'tile'
+    if m=='floor_tile':return 'walk'
+    if m in ('floor9','plaza_tile'):return 'square'
+    if m=='paving':return 'paver'
     if m=='red_brick':return 'brick'
+    if m in ('white_tile','sage_tile'):return 'strip'
+    if m=='white_mosaic':return 'mosaic'
     if m in ('glass','glass_room','glass_strip','glass_dark','glass_blue','glazing_8'):return 'pane'
     if m.startswith('emit_') or m=='lamp':return 'lamp'
     return 'paint'
@@ -113,9 +137,10 @@ class Dorm(Model):
             m['name'] = 'HS17 '+key
             if key=='lamp':
                 m['emissiveFactor'] = [.80,.70,.52]
-            if key in ('tile','brick'):
+            if key in MODULES:
                 self.bitmap(i,tile_map(key),False)
-                m['pbrMetallicRoughness']['roughnessFactor'] = .48 if key=='tile' else .78
+                m['pbrMetallicRoughness']['roughnessFactor'] = MODULES[key][4]
+                m['extras'] = dict(moduleMetres=list(MODULES[key][:2]))
         return self.indices[key]
 
     def add_part(self, label, key, v, tri, rgb, refs, matrices=None):
@@ -136,10 +161,11 @@ class Dorm(Model):
         attrs = dict(POSITION=self.add(loc.astype('<f4'),'VEC3'),
                      NORMAL=self.add(colors[:,:3].view('i1'),'VEC3',True),
                      COLOR_0=self.add(colors[:,3:],'VEC3',True))
-        if key in ('tile','brick'):
+        if key in MODULES:
             side = abs(colors[:,:3].view('i1').astype(int)).argmax(1)
             uv = np.c_[np.where(side==0,loc[:,2],loc[:,0]),np.where(side==1,loc[:,2],loc[:,1])]
-            uv /= ([1.92,.64] if key=='brick' else [2.,2.])
+            w,h,_,n,_ = MODULES[key]
+            uv /= (w*n,h*n)
             attrs['TEXCOORD_0'] = self.add(uv.astype('<f4'),'VEC2')
         indices = self.add(index.ravel().astype('<u2' if len(unique)<65535 else '<u4'),'SCALAR')
         primitive = dict(attributes=attrs, indices=indices, material=self.material(key))
@@ -228,6 +254,11 @@ def build(raw, dest, rows):
             styles = np.array([style(name) for name in m['materials']])[slots]
             colors = m['colors'][slots].copy()
         name = obs[0][0]['name']
+        if len(obs)>1 and '悬空瓷砖洗台' in name:
+            # Each suspended basin already contains its glazed trim and
+            # counter grid as solid parts. Keep their original vertex
+            # colours together instead of 304 extra draw instances.
+            styles[np.isin(styles,['square','strip'])] = 'paint'
         if name.endswith('02_立面'):
             doors = [r for r in rows if r['bay'] in OPEN and name.startswith('HS_'+r['bay'][:2]+'栋_'+r['bay'][3:5]+'_')]
             turn_doors(v,doors)
@@ -245,9 +276,18 @@ def build(raw, dest, rows):
                 q[:,0] = np.interp(q[:,0],[-4.615,5.06247,21.93153,90.25405,93.385],
                                     [0,5.06247,21.93153,90.25405,98*SCALE])
                 q[(v[:,0]==24)&(v[:,1]<=0),0] = 20*SCALE
+                west = (v[:,0]<27)&(v[:,1]<=0)&(v[:,2]<-5)
+                assert west.sum()==4
+                q[west,2] = -10.65
             else:
                 assert block in ('12','13'),o['name']
                 q = v@a[:3,:3].T+a[:3,3]+shift(block)
+                if name.endswith('栋_B1_01_结构'):
+                    # Set the four underside corners below the surveyed
+                    # bank. Never move the slab top or its finished edge.
+                    base = q[:,2]<-3.68
+                    assert base.sum()==4
+                    q[base,2] = np.where((q[base,0]<23)&(block=='12'),-10.65,-4.12)
             lo,hi = q.min(0),q.max(0)
             box = world(np.array([[x,y,z] for x in (lo[0],hi[0]) for y in (lo[1],hi[1]) for z in (lo[2],hi[2])]))
             ref = metadata(o)
