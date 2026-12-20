@@ -82,7 +82,7 @@ export function lensTravel(p:Physics,skip:string[],from:Vec,to:Vec){
   const d=dist(from,to)
   if(d<.0001)return 1
   const end=vadd(to,delta(to,from),.21/d)
-  const hit=p.cast(from,end,.185,skip,false,undefined,true)
+  const hit=p.castCamera(from,end,.185,skip,true)
   const panel=p.stream?.data.cover?.cast(from,end)
   return clamp(Math.min(hit?hit.distance-.055:d,panel?panel.distance-.21:d)/d)
 }

@@ -196,6 +196,9 @@ export class ResidentView{
     }
     this.talking=talkingId
   }
+  visitMounted(visit:(root:Group,id:string)=>void){
+    for(const slot of this.slots)if(slot.body?.root.parent)visit(slot.body.root,slot.row.id)
+  }
   dispose(){
     for(const slot of this.slots)slot.body?.dispose()
     this.slots.length=0

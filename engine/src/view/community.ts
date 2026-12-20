@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import type {Vec} from '../content/schema'
-import type {Group,Scene,Texture} from 'three'
+import type {Group,Scene,Texture,Vector3} from 'three'
+import {Sightlines} from './sightlines'
+import {crouchDepth} from '../systems/stance'
 import type {World} from '../kernel/world'
 import {disposePigment,type Cage} from './atelier/cage'
 import {CoverMarks} from './communityFocus'
@@ -21,6 +23,7 @@ import type {BodyRig} from './avatar/identity'
 import type {Offer} from './equipmentOffer'
 
 export class Neighbours{
+  private sight=new Sightlines()
   private marks:CoverMarks
   private local:ResidentView
   private participants:ParticipantView
@@ -105,7 +108,23 @@ export class Neighbours{
     }
     this.participants.update(observer,t,dt,rows)
   }
+  protect(s:TravelState,eye:Vector3,dt:number,first:boolean){
+    this.sight.begin(dt)
+    const match=s.football
+    const talking=match?.phase==='invite'||match?.phase==='huddle'
+    const host=talking?this.w.football.current?.host?.id:s.social?.reply?.id
+    const ball=match?.players.length&&!talking?this.w.football.current?.field.pitch.ball:undefined
+    const at=ball?this.w.position(ball):undefined
+    const low=!!s.actor.seated||crouchDepth(s.actor)>.5
+    const visit=(body:Group,id:string)=>{
+      if(id!==host)this.sight.apply(body,eye,s.actor.p,first,dt,at,low)
+    }
+    this.local.visitMounted(visit)
+    this.participants.visitMounted(visit)
+  }
+  restore(){this.sight.end()}
   dispose(){
+    this.sight.dispose()
     this.marks.dispose();this.local.dispose();this.participants.dispose()
     if(this.atelier)disposePigment(this.atelier)
   }

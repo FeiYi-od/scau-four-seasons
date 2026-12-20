@@ -908,22 +908,29 @@ export class Physics{
   cast(from:Vec,to:Vec,r:number,ignore:string[]=[],fixed=false,witness?:Vec,refine=false){
     return this.sweep(from,to,new R.Ball(r),ignore,fixed,witness,refine?r:undefined)
   }
+  /** A crossing pedestrian is handled by the view's sightline pass. Let
+   * the camera keep its distance while still stopping at solid scenery. */
+  castCamera(from:Vec,to:Vec,r:number,ignore:string[]=[],refine=false){
+    return this.sweep(from,to,new R.Ball(r),ignore,false,undefined,refine?r:undefined,false,yawQ(0),'camera')
+  }
   /** A solid that the hands cannot displace, including a closed door,
    * a parked vehicle or a reserved seat. Ignore the player's step-only
    * helpers and other people, exactly as for the held rigid body. */
   castGrip(from:Vec,to:Vec,r:number){
-    return this.sweep(from,to,new R.Ball(r),[],false,undefined,undefined,false,yawQ(0),true)
+    return this.sweep(from,to,new R.Ball(r),[],false,undefined,undefined,false,yawQ(0),'grip')
   }
   castFixedShape(from:Vec,to:Vec,shape:R.Shape,q:Quat,witness?:Vec){
     return this.sweep(from,to,shape,[],true,witness,undefined,false,q)
   }
-  private sweep(from:Vec,to:Vec,shape:R.Shape,ignore:string[],fixed:boolean,witness?:Vec,refine?:number,walking=false,q=yawQ(0),holding=false){
+  private sweep(from:Vec,to:Vec,shape:R.Shape,ignore:string[],fixed:boolean,witness?:Vec,refine?:number,walking=false,q=yawQ(0),filter?:'grip'|'camera'){
+    const holding=filter==='grip'
     const diff=delta(to,from),d=norm(diff)
     if(d<.00001)return null
     const h=this.world.castShape(xyz(from),rot(q),xyz(diff),shape,0,1,true,undefined,holding?groups(HELD,65535^PERSON):undefined,undefined,undefined,
       c=>{
         const k=this.id(c)
-        return !this.moved.has(k)&&!ignore.includes(k)&&(!fixed||!this.bodies.has(k))&&(!walking||!this.steps.has(k))&&
+        return !this.moved.has(k)&&!ignore.includes(k)&&(filter!=='camera'||!this.pedestrians.has(k))&&
+          (!fixed||!this.bodies.has(k))&&(!walking||!this.steps.has(k))&&
           (!holding||!this.loose.get(k)?.body.isDynamic())
       })
     let best=h?{id:this.id(h.collider),distance:d*h.time_of_impact}:null

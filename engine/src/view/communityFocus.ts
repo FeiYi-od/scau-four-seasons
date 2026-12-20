@@ -78,7 +78,7 @@ export class ConversationFocus{
     const arc=vadd(vector,facing,close*amount*Math.max(0,dot(to,facing)-.88))
     arc[1]=Math.min(0,mid[1]+.24-eye[1])*close*amount
     const proposed=vadd(eye,arc)
-    const wall=w.physics.cast(eye,proposed,.125,skip)
+    const wall=w.physics.castCamera(eye,proposed,.125,skip)
     const shift=wall?clamp((wall.distance-.06)/Math.max(.01,dist(eye,proposed))):1
     const pivot=vadd(eye,arc,shift)
     if(w.physics.cast(pivot,centre,.03,skip,true))return

@@ -784,7 +784,8 @@ export class View{
     // rise they cross that *target*, never the lens. An initial overlap
     // would switch to first person exactly at the top of the lift.
     if(lifting||frame>.004&&a.preferred)skip.push(lifting?.id??a.preferred!)
-    const hit=w.physics.cast(pivot,goal,.185,skip,false,undefined,true)
+    if(pitchBall)skip.push(pitchBall)
+    const hit=w.physics.castCamera(pivot,goal,.185,skip,true)
     const panel=w.physics.stream?.data.cover?.cast(pivot,goal)
     let max=Math.max(0,Math.min(hit?hit.distance-.055:d,panel?panel.distance-.21:d))
     // Turning to face a partner can put a narrow post directly behind
@@ -1003,7 +1004,7 @@ export class View{
       const rim=inspect?(long?.341:.246)*Math.sqrt(clamp(toy?carry*(1-toy.lift):accepting)):0
       this.player.fitEye(vector(pos),cam.quaternion,fov*Math.PI/360+rim,seatUp).toArray(pos)
       // Retain a safe eye point when the player looks around a pillar.
-      const clip=w.physics.cast(pivot,pos,.115,skip)
+      const clip=w.physics.castCamera(pivot,pos,.115,skip)
       if(clip){
         const u=clamp((clip.distance-.03)/(dist(pos,pivot)||1))
         for(let k=0;k<3;k++)pos[k]=pivot[k]+(pos[k]-pivot[k])*u
@@ -1191,7 +1192,13 @@ export class View{
         subject.visible=visible
         if(body)body.visible=!!shown
       }
-    }else if(!flight?.prime(this.renderer,this.scene,this.camera,!!this.finish))this.renderScene()
+    }else if(!flight?.prime(this.renderer,this.scene,this.camera,!!this.finish)){
+      if(this.witness||this.orbit||flight?.active)this.renderScene()
+      else try{
+        this.neighbours.protect(s,eye,dt,this.first)
+        this.renderScene()
+      }finally{this.neighbours.restore()}
+    }
     flight?.draw(this.renderer,this.sky,this.camera)
     this.drawFrame++
   }

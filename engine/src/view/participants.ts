@@ -364,6 +364,9 @@ export class ParticipantView{
       if(!slot.root.parent)this.scene.add(slot.root)
     }
   }
+  visitMounted(visit:(root:Group,id:string)=>void){
+    for(const [id,slot] of this.pool)if(slot.root.parent)visit(slot.root,id)
+  }
   dispose(){
     this.closed=true
     for(const slot of this.pool.values())slot.dispose()

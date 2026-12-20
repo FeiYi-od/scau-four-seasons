@@ -96,6 +96,17 @@ test('a pitch compiles its own rotated goals and stable sources, with only the o
   assert.equal(checkCommand({type:'football',op:'goal'}),'invalid-op')
   w.dispose()
 })
+test('a player passing the camera is still solid to bodies and does not hide a wall from the boom',()=>{
+  const {f}=fixture(),p=(x:number)=>worldPoint(f,[x,1,2.25])
+  const w=make([{id:'wall',p:p(3),name:'wall',body:{mode:'fixed',shape:'box',size:[.28,2,.28]}}])
+  try{
+    assert.equal(w.physics.cast(p(0),p(4),.16)?.id,f.pitch.host)
+    assert.equal(w.physics.castCamera(p(0),p(4),.16,[],true)?.id,'wall')
+    assert.equal(w.physics.castCamera(p(0),p(2),.16),null)
+    assert.equal(w.physics.cast(p(0),p(2),.16)?.id,f.pitch.host)
+  }finally{w.dispose()}
+})
+
 test('the complete ball must enter from the front, not beside the upright or above the crossbar',()=>{
   const {f}=fixture(),r=.11,z=f.pitch.length/2
   const line=(x:number,y:number,a=0,b=.2)=>crossing(f,[x,y,z+a],[x,y,z+b],r)
