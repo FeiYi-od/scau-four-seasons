@@ -1,6 +1,6 @@
 # 华山 · 游戏路网和建筑重建
 
-> 本页记录 PR #28 在历史底包上的对照实验。新底包的 `campus.hsroads` 已经包含这批改动。本分支默认在内置路网上[修整宿舍门厅、门前步道、西园路口并接入桥、学活和看台](huashan-east.md)，`--original-roads` 跳过局部修整，保留底包内置路网。
+> 本页记录 PR #28 的历史底包对照。最新引擎的 `campus.hsroads` 已包含这批道路和 [#40 的宿舍门厅、西园路口、石拱桥、新学活和西看台](huashan-east.md)。构建器直接使用已装配的校园，避免给同一位置重复加路和碰撞面。
 
 从地图搜「华山」，在 12、13 栋往西园走，沿西湖北岸去 19 栋。过步桥后，可以从 1、2 栋之间穿到南排宿舍，也可以贴着湖岸走到田径场东门，再转向泳场。
 
@@ -133,27 +133,29 @@
 
 ## 构建与复测
 
-分支的 Game Preview 和本地构建默认使用新版，存档与基础版隔离。首次构建需要获取锁定的公开运行版。Windows 可把 `python3` 换成 `py -3`。
+首次构建会获取锁定的公开运行版。Windows 可把 `python3` 换成 `py -3`。要做浏览器复测，先在仓库根目录运行 `npm --prefix engine ci`。
 
 ```sh
 python3 -I tools/gamekit/build.py --check
 python3 -I tools/gamekit/build.py --serve
 ```
 
-打开[华山试玩](http://127.0.0.1:4187/play.html#huashan)。在另一终端复测。浏览器检查需要 Node.js、Playwright 和 Chromium，使用系统 Edge 可设置环境变量 `WUSHAN_BROWSER=msedge`。
+打开[华山试玩](http://127.0.0.1:4187/play.html#huashan)。在另一终端运行下列命令。脚本优先使用引擎的 `playwright-core` 与浏览器启动器。若使用系统 Edge，可设置 `WUSHAN_BROWSER=msedge`。
 
 ```sh
 python3 -I tools/gamekit/test_huashan.py -v
 node tools/gamekit/walk_huashan.cjs 4187
 ```
 
-在已缓存基础版的机器上，可加测 51 处宿舍短门阶。脚本从基础版读取各级中心点，依次加载游戏里的碰撞页，核对踏面高度和相邻两级之间的双向通行。
+底包缓存就绪后，可加测当前保留的 50 组宿舍短门阶。旧版第 51 组已随 15 栋门前重建撤除。脚本按各级中心点读取游戏碰撞，核对踏面高度和相邻两级之间的双向通行。
 
 ```sh
 python3 -I tools/gamekit/test_huashan.py --entrances | node tools/gamekit/walk_huashan.cjs 4187 --entrances
 ```
 
-运行 `python3 -I tools/gamekit/build.py --original-roads --serve 4188` 可同机位对照。两个版本都可用 `--out` 构建到各自的新目录。换底图或引擎后应重新核对路基、入口和几何页。离线检查只验证配置，完整网格测试需缓存。
+`--original-roads` 只跳过额外的道路加工。对于已内置华山的版本，两种构建均保留当前路网。如需观察改造前的差异，请在独立目录检出 `wushan-engine-20261220.3`，使用该版本的锁文件另起服务。换底图或引擎后应重新核对路基、入口和几何页。离线 `--check` 只验证配置，完整网格测试需缓存。
+
+### PR #28 历史测试环境
 
 本次在 Windows、Python 3.10 和 Edge 下复测。基础版 `a4269f5d0644`。新模型 1,030,790 个三角面，gzip 后约 10.26 MiB。
 

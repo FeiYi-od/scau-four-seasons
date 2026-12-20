@@ -1,12 +1,12 @@
 # 华山宿舍、西园、湖桥、新学活和运动场
 
-当前运行版为 [`29d20d2`](https://github.com/KevinYoung-Kw/scau-four-seasons/commit/29d20d2b2f4a82e987e95c659dc99cf56b336f2d)，游戏索引同步自 [`e7d3824`](https://github.com/KevinYoung-Kw/scau-four-seasons/commit/e7d3824ebbb1d0d9d3c9bb9c4a28c03bffd59a1a)。从地图选择「华山 12、13 栋东门」，或打开 `play.html#huashan`。在东门外车道的游戏坐标 X −1001、Z −392 朝门厅回望，可以检查原先被白色平台盖住的车道。由门厅向外看，可以检查过街线和对面山坡。
+从地图选择「华山 12、13 栋东门」，或打开 `play.html#huashan`。在东门外车道的游戏坐标 X −1001、Z −392 朝门厅回望，可以检查原先被白色平台盖住的车道。由门厅向外看，可以检查过街线和对面山坡。当前底图和构建记录见[运行版锁文件](../runtime.lock.json)，与投稿相比的调整见[华山东片接入说明](../../docs/model-deviations/huashan-east.md)。
 
 ## 从独立模型接入的场景
 
 可直接访问 `play.html#huashan.bridge`、`play.html#huashan.activity`、`play.html#huashan.stands`。原版开球入口为 `play.html#liuyi.kickoff`。
 
-固定运行版用 `python -B -I tools/gamekit/build.py --out <新目录>`。安装引擎依赖后也可以用 `--source --out <新目录>` 编译社区试玩站。`--source --base-only` 保持纯基础站。运行版内置华山路网。默认构建在原切片中替换新学活、更新步桥和西看台，保留宿舍、西园、球场座阶、导航数据与湖面高度。固定运行版用 `--original-roads` 可生成未做这些改动的原版对照。六一运动场的足球玩法沿用上游的位置和触发条件。
+固定运行版用 `python -B -I tools/gamekit/build.py --out <新目录>`。在根目录运行 `npm --prefix engine ci` 后也可用 `--source --out <新目录>` 编译社区试玩站。`--source --base-only` 生成不加载社区玩法包的基础站。两条路径均保留已装配的华山、12 和 13 栋原有室内及六一运动场的足球玩法。
 
 * 星湖石拱桥沿步道 `613986242`，按游戏的七个桥面高程断面接岸。保留独立试样第五版的券石、石柱、垂链、翼墙和花槽。拱顶厚约 0.89 米，尺寸按图片估算。没有引入展示水面或灯光。原路网中的「西湖步桥北口」仍可用于定位。
 * 新学活按 `614119144` 放置圆厅、采光顶、折形侧翼、就业服务区和外阶。广场铺装随地形接到进场道路。仅在圆厅南侧和东侧的接坡处微调地面，短阶旧碰撞随模型一起撤掉。共享车 139 的停放和上车点在广场东南侧。侧翼门洞和部分室内陈设采用交接模型的推定位置。室内按展示模型处理，未开放完整室内寻路。
@@ -20,7 +20,7 @@ blender --background --factory-startup --disable-autoexec --python-exit-code 1 -
 blender --background --factory-startup --disable-autoexec 星湖石拱桥.blend --python-exit-code 1 --python tools/gamekit/export_huashan.py -- <输出目录>
 ```
 
-## 9 至 13 栋的入口
+## 8 至 13 栋的入口
 
 在地图中搜「圆廊门厅」可直接前往两座新门厅。以游戏里可进入的 12、13 栋为参考，复用其入口布局。两座新门厅从外到内依次为红白格铺地、弧形门沿、敞开的玻璃双扇门、值班台和两翼通道，向西接内院。没有给新门厅增加楼梯。12、13 栋保留原有室内、东门和室内寻路，西面按原踏步末端高度接入坡道。
 
@@ -58,7 +58,7 @@ blender --background --factory-startup --disable-autoexec 星湖石拱桥.blend 
 
 ## 构建和复测
 
-在项目根目录执行下列命令。第一个进程启动后，在另一终端运行两条 Node 命令。浏览器测试依赖 Playwright，使用已安装的 Edge 时可以把环境变量 `WUSHAN_BROWSER` 设为 `msedge`。
+在项目根目录安装引擎依赖后执行下列命令。启动服务后，在另一终端运行后两条命令。脚本共用引擎的 `playwright-core` 和浏览器配置。使用系统 Edge 时可设 `WUSHAN_BROWSER=msedge`。
 
 ```text
 python -B -I tools/gamekit/build.py --serve 4402
@@ -66,6 +66,6 @@ python -B -I tools/gamekit/test_huashan.py --entrances | node tools/gamekit/walk
 node tools/gamekit/walk_huashan_east.cjs 4402
 ```
 
-默认构建改动原生华山的 6 个局部模型，同步导航、接地、台阶、障碍和停车点。不会再安装整包华山道路。固定运行版使用 `--original-roads` 可对照未经修整的底包。切片依赖底包的网格和导航版本，升级底包后须重新核对索引。源码构建发现华山接触层或导航摘要已改变时会提示并保留新版底图。试玩存档与原版隔离。门阶导出命令读取默认构建缓存中的锁定底包。
+引擎内置 6 份局部模型的修整及导航、接地、台阶、障碍和停车点。新底包无需再加工一次。空玩法包保留底包的存档标识。`--original-roads` 无法撤下底包内置的模型，如需原貌对照可另建 `wushan-engine-20261220.3` 工作目录，单独构建。门阶导出命令读取默认构建缓存中的锁定底包。换底图时需要重新核对网格和导航索引。
 
 两个测试都在浏览器加载游戏前禁用后台指针锁定，使用窗口模式，不会验证真实鼠标锁定。第一个测试检查 198 条游戏线路双向寻路、步桥和既有楼梯。50 组保留门阶共检查 230 个踏面、360 次踏面切换和 100 次接路。第二个测试把角色移到待查区域加载现场碰撞，按不超过半米的间隔双向检测每条中心线。另用移动输入分段实走两座新门厅及两翼、东门、斑马线、坡道台阶和停车区，从西园正门往返路口和两处斑马线，检查 12、13 栋走廊往返寻路，再驾驶原版邮政三轮车从门前出弯，经过 15 栋路口和西园下坡弯道到湖边。另从两端实走西园大台阶、侧梯、上平台和正门铺地。中心线可走不能证明整幅道路、所有路肩或每处建筑都符合实景。

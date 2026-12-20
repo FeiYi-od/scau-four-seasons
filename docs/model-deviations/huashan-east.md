@@ -1,0 +1,30 @@
+# 华山东片、西园与星湖桥
+
+原稿是 [Qiongkura 的 #40](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/40)，固定在 [9825629](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/9825629cb6413d381a280a0b4eee62e27459acdb/game/roads)。保留作者提供的 Blender 复建工程、颜色和取景来源。引擎接入时还保留 [#37 的华山 12、13 栋](huashan-12-13.md)和六一运动场。地形用游戏米，Y 轴向上。下面列的是游戏中的换算与处理，实际建筑尺寸和铺装材料仍需现场核对。
+
+## 哪些地方可以进
+
+| 入口 | 可以抵达的范围 | 建模依据与限制 |
+| --- | --- | --- |
+| [8、9 栋](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.hs.d08-09.lobby)与[10、11 栋](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.hs.d10-11.lobby) | 两处圆廊、门厅、值班台旁和两翼通道 | 底图分别按组团给出轮廓。开门和通道参照 12、13 栋估建。未增加楼上寝室 |
+| [15 栋](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.hs.d15.court) | 前场、架空层、门厅和车棚 | 前后地面有高差。旧门阶已撤，不会在新通道中留下隐形台阶 |
+| 西园 | 门前路口、过街线、上层平台、大台阶与侧梯 | 原饭堂模型与新平台在相接处按实际踏面处理 |
+| [星湖石拱桥](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#huashan.bridge) | 两端步道、桥面和岸坡 | “西湖步桥北口”是旧路网名称。沿 7 个断面接岸，券石、花槽和链环参照照片估建 |
+| [新学活](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#huashan.activity) | 南广场、入口与外阶 | 部分室内是展示细节，尚未开放完整室内路线 |
+| [华山田径场](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#huashan.stands) | 西看台、座阶、跑道边 | 配楼背面深度按现有坡地调整。五人制比赛入口仍在[六一运动场](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#liuyi.kickoff) |
+
+[分区复建工程](../../src/districts/huashan/precinct/README.md)还收录了利寅楼、二号楼、三号楼、标本园、华山双池等素材。工程入库与新增可进入的场景分别登记。
+
+## 相对原稿做了哪些调整
+
+- 两处圆廊的落点向外移动 3.61 米，朝向门厅。原点会把第三人称镜头放在玻璃门楣里面。8、9 栋的一米寻路格贴到门柱，保留立柱和地砖，把经过该格的引导折点从 `(-969.19, -261.35)` 改到 `(-969.19, -261.65)`。
+- 旧 14 至 16 栋使用统一的 7.92 米楼底。15 栋前场实际支撑面在 3.63 米。落点沿入口内移 0.90 米，后门过渡处的过梁按上侧楼层接回，避免插进头顶。12、13 栋西门最后 1.41 米接坡与 1.18 米平台连续。后续换楼时要保留这些高差。
+- 桥身加载后才撤下旧桥的 488 个面。湖岸更换地形网格后，原路面清单中的 41 片草坡与 19 片已替换的沥青停止套用，只留仍承接路面的 12 片下部铺装。旧面号不再写入新网格。
+- 跑道、石拱桥和铺砖区域取自 7 个模型的 20 个节点，共 53,191 个面。保留标线、拼花和底色，细纹在近景显示。植物使用同一份轮廓筛去穿过铺装的草。材质是美术近似，不据此认定现实石材品种。
+- 新学活小蓝 `fleet.stock.139` 和邮政三轮 `fleet.post` 随新广场与路口挪位。沿用实体编号，读入旧存档时保留玩家已经移动的车。原始路网和待替换三角面的签名仍校验。
+
+## 复核
+
+[引擎复建](../../engine/docs/huashan.md)给出固定输入和安装步骤。[通行实测](../../game/roads/huashan-east.md)从游戏里读取当前路面与碰撞。两套脚本覆盖同一批 198 条中心线，双向共 49,620 段，不能相加。另核对 50 处短门阶的 230 级踏面、360 次相邻切换和 100 次接路。实驶邮政三轮约 174 米，未检查每一处路肩。
+
+换模型后，按[铺装检查](../../engine/docs/campus-art.md)重建面清单，并用 [地图选点页](../../tools/landing/README.md)检查实际落点和预览。每处同时从脚下和斜上方检查一次。若门外能走、镜头却卡进墙，应分别记录转身方向、角色位置和墙面高度。

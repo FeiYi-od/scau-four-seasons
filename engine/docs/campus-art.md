@@ -65,6 +65,12 @@ node scripts/inspection/library/shelf-check.mjs "$out" "$out/proof" --districts
 
 例如，广州市天河区国家档案馆的独立工程与华南农业大学档案馆分开。仅凭同名、缩略图或相近坐标无法判定两者相同。
 
+## 铺装和草地怎样共用一张边界
+
+华山东片的门厅、广场、桥面、西看台和湖岸使用[同一份面清单](../src/adapters/commonsDecks.json)。用[导出脚本](../scripts/inspection/sitefit/commons.py)从实际交付的模型取三角面。保留作者的拼花、砖缝、标线和底色，按面分类添加近处表面纹理，植被也用这些面筛去硬铺装内的草。新增建筑必须同时核对看得见的表面与脚下的碰撞，贴面本身不提供支撑。
+
+在美术库查询条目的 `detail.surfaceFaces` 可查看各材质的三角面数，`detail.definition` 指向定义文件。模型换序后先重做清单，再检查门槛两侧、拼花边界、透水铺装和相邻草坪，勿把一整块包围盒都标成禁草区。复建与偏差见[华山东片](../../docs/model-deviations/huashan-east.md)。
+
 ## 一次修改沿哪些路径传递
 
 | 修改 | 统一入口 | 派生数据 |
