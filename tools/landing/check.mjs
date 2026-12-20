@@ -56,7 +56,7 @@ try{
     await press('#explore')
     await page.waitForURL(/explore\.html\?quality=clear/)
     await page.waitForFunction(()=>document.querySelector('#photo')?.naturalWidth>0)
-    assert((await page.locator('#places button').count())>=29)
+    assert((await page.locator('#places button').count())>=35)
     assert(await page.evaluate(()=>{
       const tabs=document.querySelector('#tabs')
       return tabs.scrollWidth<=tabs.clientWidth+1&&[...tabs.children].every((t,i,all)=>
@@ -88,7 +88,13 @@ try{
       ['华农档案馆','华农档案馆',['district.archives.entry'],''],
       ['天河档案馆','天河区国家档案馆',['district.tianhe.arrival','district.tianhe.gallery','district.tianhe.lobby'],'archives'],
       ['华山十二栋','华山 12 栋',['district.hs17.open'],''],
-      ['华山13栋','华山 13 栋',['district.hs17.mixed'],'room']
+      ['华山13栋','华山 13 栋',['district.hs17.mixed'],'room'],
+      ['西湖步桥','星湖石拱桥',['huashan.bridge'],'bridge'],
+      ['华山9栋','华山 8、9 栋',['campus.hs.d08-09.lobby'],''],
+      ['华山十一栋','华山 10、11 栋',['campus.hs.d10-11.lobby'],''],
+      ['华山15栋','华山 15 栋',['campus.hs.d15.court'],'yard'],
+      ['新学活','新学活',['huashan.activity'],''],
+      ['华山运动场','华山田径场',['huashan.stands'],'track']
     ]){
       await page.fill('#find',term)
       assert.equal(await page.locator('#title').textContent(),title)

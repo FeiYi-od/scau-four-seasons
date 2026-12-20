@@ -620,6 +620,84 @@
         }
       ],
       "main": "district.hs17.mixed"
+    },
+    {
+      "area": "huashan",
+      "name": "星湖石拱桥",
+      "alias": "星湖桥 西湖步桥 西湖步桥北口 湖边步道 石桥",
+      "description": "从北岸上桥，走到拱顶就能看到水面和对岸的宿舍。下桥后，沿岸的小路通往西园。",
+      "points": [
+        {
+          "id": "huashan.bridge",
+          "label": "北岸桥头"
+        }
+      ],
+      "main": "huashan.bridge"
+    },
+    {
+      "area": "huashan",
+      "name": "华山 8、9 栋",
+      "alias": "华山八栋 华山九栋 华山8栋 华山9栋 华山八九栋 宿舍 门厅",
+      "description": "红砖楼之间的连廊正对着宿舍门厅。沿黄线走到车棚边，可以看到瓷砖拼花。",
+      "points": [
+        {
+          "id": "campus.hs.d08-09.lobby",
+          "label": "门厅"
+        }
+      ],
+      "main": "campus.hs.d08-09.lobby"
+    },
+    {
+      "area": "huashan",
+      "name": "华山 10、11 栋",
+      "alias": "华山十栋 华山十一栋 华山10栋 华山11栋 宿舍 门厅",
+      "description": "从弧形门厅前出发，经过花坛就到楼前的柏油路。回头能看到两侧的连廊。",
+      "points": [
+        {
+          "id": "campus.hs.d10-11.lobby",
+          "label": "门厅"
+        }
+      ],
+      "main": "campus.hs.d10-11.lobby"
+    },
+    {
+      "area": "huashan",
+      "name": "华山 15 栋",
+      "alias": "华山十五栋 华山15栋 宿舍 架空层 车棚",
+      "description": "绕过树下的圆形拼花，进架空层看看停放的单车。门厅就在车棚旁。",
+      "points": [
+        {
+          "id": "campus.hs.d15.court",
+          "label": "架空层前"
+        }
+      ],
+      "main": "campus.hs.d15.court"
+    },
+    {
+      "area": "huashan",
+      "name": "新学活",
+      "alias": "新学生活动中心 大学生活动中心 华山学活 学活广场",
+      "description": "从树荫下穿过南广场，沿着红砖墙走到门廊。广场边停着一辆小蓝。",
+      "points": [
+        {
+          "id": "huashan.activity",
+          "label": "南广场"
+        }
+      ],
+      "main": "huashan.activity"
+    },
+    {
+      "area": "huashan",
+      "name": "华山田径场",
+      "alias": "华山运动场 田径场西看台 华山西看台 华山跑道",
+      "description": "从西看台旁踏上红色跑道，沿内圈走到弯道回望整座看台。",
+      "points": [
+        {
+          "id": "huashan.stands",
+          "label": "西看台"
+        }
+      ],
+      "main": "huashan.stands"
     }
   ],
   "photos": {
@@ -974,6 +1052,30 @@
     "district.hs17.mixed": [
       "./explore/1d9560d5decbf8094563496b.webp",
       "./explore/7969b1138b0b7dd4f198f728.webp"
+    ],
+    "huashan.bridge": [
+      "./explore/ab3517794987ffd6749ec2c6.webp",
+      "./explore/305a06cc32f2d22352bb196d.webp"
+    ],
+    "campus.hs.d08-09.lobby": [
+      "./explore/aa55035c57c9afc7ba34c3bd.webp",
+      "./explore/ebe62dd380140a45c163b890.webp"
+    ],
+    "campus.hs.d10-11.lobby": [
+      "./explore/d3e8256ee950af25bdaa18aa.webp",
+      "./explore/0d97b8cc0eec165369cb12cf.webp"
+    ],
+    "campus.hs.d15.court": [
+      "./explore/898ddd0598fad2500a96672f.webp",
+      "./explore/962af0de9f64377edf7622de.webp"
+    ],
+    "huashan.activity": [
+      "./explore/9e5c2f02daf72e1766a5f00d.webp",
+      "./explore/2566d62fd3505cc4f02ca768.webp"
+    ],
+    "huashan.stands": [
+      "./explore/6edf20a40971b869994a578d.webp",
+      "./explore/9c5c68a45456580c9ec1a790.webp"
     ]
   },
   "game": "play.html",
