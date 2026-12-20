@@ -3,6 +3,7 @@ import {Matrix4,Quaternion,Vector3,type Bone} from 'three'
 import type {Vec} from '../content/schema'
 import {clamp,wave} from '../kernel/math'
 import {EYE} from '../kernel/protocol'
+import type {HandStory} from './handStories'
 import {courtPose} from './courtPose'
 import {Pedestrian} from './pedestrian'
 import {dialogue} from './residentsDialogue'
@@ -68,7 +69,7 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
   let coach:ReturnType<typeof courtPose>|undefined,lace:ReturnType<typeof lacing>|undefined
   let started=false,liftArm=0,signal=0,raiseRate=4.25,prepared=false,drive=0
   return (row:Participant,observer:Readonly<Vec>,time:number,dt:number,near:boolean,reset:boolean,
-    yaw:number,width:number,height:number,up=0,palmWidth=1)=>{
+    yaw:number,width:number,height:number,up=0,palmWidth=1,story?:HandStory)=>{
     if(reset&&started){
       gaze=undefined
       for(const grip of grips)grip.reset()
@@ -83,7 +84,7 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
       ?row.lace:undefined
     const tie=knot?lace??=lacing(rig):undefined
     const busy=knot?ease(knot.depth/.58):0
-    const cue=!coach&&row.wave!==undefined&&!row.toy&&!row.offer&&pass===undefined?row.gesture??'invite':undefined
+    const cue=!story&&!coach&&row.wave!==undefined&&!row.toy&&!row.offer&&pass===undefined?row.gesture??'invite':undefined
     speech.begin(cue,row.wave??0,dt,reset)
     const lift=rising(t),push=serving(t),take=ease(t/pickupAt)*(1-lift)
     const bag=t>0?row.receiving:undefined
@@ -126,8 +127,12 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
     // An explicit vertical cue (e.g. the photograph being shown) can draw
     // attention away from the listener's face without losing the turn.
     const eyeContact=row.observing&&!row.toy?attend*(1-ease(Math.abs(row.pitch)/.16)):attend
-    const pitch=mix(row.pitch,Math.atan2(oy+EYE-1.629*height,dist),eyeContact)-take*.55-.327*forwardReach-nod-.43*tip
-    gaze=sampleAim({yaw,time,dt,support:row.toy?'carry':'free',looking:look,pitch,walking:walk>.12},gaze)
+    const seated=story?.anchor(row,width,height,yaw,dt,reset)??0
+    const eyeHeight=mix(1.629,1.24,seated)
+    const pitch=mix(row.pitch,Math.atan2(oy+EYE-eyeHeight*height,dist),eyeContact)-take*.55-.327*forwardReach-nod-.43*tip
+    story?.sample(row,time,dt,reset,look,pitch,yaw,walk)
+    gaze=sampleAim({yaw,time,dt,support:row.toy?'carry':'free',looking:story?.angle??look,
+      pitch:story?.pitch??pitch,walking:walk>.12},gaze)
     const eyeX=gaze.eyeX*(1-busy),eyeY=mix(gaze.eyeY,-.08,busy),blink=Math.max(gaze.blink,.85*struck)
     cloth.setEyes(eyeX,eyeY,blink)
     face?.(eyeX,eyeY,blink)
@@ -150,7 +155,7 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
     if(knot)tie?.begin(knot)
     // The approaching host straddles a sloping verge. Probe in each
     // shoe's actual frame, including the body scale and eased turn.
-    const floor=(near||row.toy&&dist<24)&&row.floor
+    const floor=seated<1&&(near||row.toy&&dist<24)&&row.floor
     const c=Math.cos(yaw)*width,s=Math.sin(yaw)*width
     const surface=floor?{rise:(p[1]-previousY)/height,height:(x:number,z:number)=>{
       const y=floor([p[0]+c*x+s*z,p[1],p[2]-s*x+c*z])
@@ -161,7 +166,7 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
       previousY=p[1]
     }
     if(reset||!surface||row.toy)soles?.forEach(sole=>sole.clear())
-    for(const side of sides){
+    if(seated<1)for(const side of sides){
       const foot=rig[`foot${key(side)}`],a=foot.position
       // The gait already rolled and planted each crouching shoe. Only a
       // reach for an object needs the extra short, wide stance here.
@@ -213,6 +218,7 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
       const span=((size.thigh+size.shin)*1.03)**2-(a.x-hip.position.x-side*.089)**2-(a.z-hip.position.z)**2
       hip.position.y=Math.min(hip.position.y,a.y+Math.sqrt(Math.max(.01,span)))
     }
+    if(seated)story!.sit(seated)
     // The donor shifts the ribcage forward over the planted feet as the
     // recipient takes the weight. Let the right shoulder lead the drop.
     const extend=forwardReach*(row.offer?.reach??0)
@@ -224,13 +230,13 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
     drive=reset||!row.toy?pace:drive+clamp(pace-drive,-4.8*dt,4.8*dt)
     const travel=drive*(1-ease(liftArm))
     const brace=long?.178+.033*liftArm:support?.036+.115*liftArm:runner?.045+.052*liftArm:0
-    const lean=mix(clamp(stride.lean,-.39,-.025)-brace*(1-.59*walk),-.66+.20*duck,low)
+    const lean=(story?.lean??0)+mix(clamp(stride.lean,-.39,-.025)-brace*(1-.59*walk),-.66+.20*duck,low)
       -.51*take+.011*breath+(long?.049:.091)*struck-.116*forwardReach-.094*extend-1.13*dip-.17*tip-.092*travel*Math.max(0,-gait.vz)
     const stance=long?-.152:support?-.12*liftArm:runner?.165*liftArm:0
     let twist=gaze.shoulders*(long?.28:1)+stride.yaw*(row.toy?.29:1)-.06*gait.turn+.073*extend+stance
       +travel*(.21*clamp(wave(row.yaw-yaw),-.89,.89)+.27*stride.yaw)
     const sport=row.sport
-    const roll=.7*stride.roll+gait.bank-.027*rest-.63*cover*gait.hipRoll+(sport?.leg?.roll??0)-.69*(sport?.lunge??0)
+    const roll=(story?.roll??0)+.7*stride.roll+gait.bank-.027*rest-.63*cover*gait.hipRoll+(sport?.leg?.roll??0)-.69*(sport?.lunge??0)
     if(sport?.leg)twist+=sport.leg.twist
     const recoil=sit*walk*stride.ribMotion
     const waist=lean-sit*(.063+.062*walk)-recoil
@@ -247,7 +253,7 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
     }
     // Follow the toe as it passes under the belt. Keeping the wide
     // pickup pole through a running step bows the knees away from it.
-    const track=.123+.49*low-.32*duck-(.064+.07*walk)*sit
+    const track=mix(.123+.49*low-.32*duck-(.064+.07*walk)*sit,.021,seated)
     for(const side of sides){
       const k=key(side),thigh=rig[`thigh${k}`],foot=rig[`foot${k}`]
       thigh.position.set(side*.089,0,0).applyQuaternion(hip.quaternion).add(hip.position)
@@ -257,12 +263,13 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
     }
     spine.position.copy(hip.position)
     head.rotation.set(gaze.pitch+.025*breath-.54*take-.11*struck,gaze.head+.135*twist,
-      .5*roll-.036*gaze.head,'YXZ')
+      .5*roll-.036*gaze.head+(story?.tilt??0),'YXZ')
     tie?.bend()
     thorax.position.set(0,size.thorax,0).applyQuaternion(spine.quaternion).add(spine.position)
     neck.position.set(0,size.neck-size.thorax,.001).applyQuaternion(thorax.quaternion).add(thorax.position)
     neck.quaternion.slerpQuaternions(thorax.quaternion,head.quaternion,.414)
     head.position.set(0,size.head-size.neck,-.013).applyQuaternion(neck.quaternion).add(neck.position)
+    story?.place()
     const swing=drive?clamp(1.3*(stride.shoulder(-1)-stride.shoulder(1)),-1,1):0
     const tool=toolPose(row,near,liftArm,gait.bounce,drive,swing)
     const scaled=tool&&(width!==1||height!==1)
@@ -283,7 +290,7 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
       const arm=rig[`arm${k}`],b=rig[`sleeve${k}`],mid=rig[`elbow${k}`]
       const socket=rig[`shoulder${k}`],hand=rig[`hand${k}`],wrist=rig[`wrist${k}`]
       const shoulder=arm.position,target=hand.position,pose=hand.quaternion
-      shoulder.set(side*size.shoulder,size.spine-size.thorax+.013*stride.shoulder(side),size.shoulderZ)
+      shoulder.set(side*size.shoulder,size.spine-size.thorax+.013*stride.shoulder(side)+(story?.shrug??0),size.shoulderZ)
         .applyQuaternion(thorax.quaternion).add(thorax.position)
       stride.arm(side,gait,upper,lower)
       stride.palm(side,lower,palm).applyQuaternion(turn)
@@ -373,7 +380,9 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
       if(tie)curl=tie.wrist(side,shoulder,target,pose,pole,curl)
       const offer=row.offer?present.place(side,shoulder,target,pose,pole):0
       if(offer)curl=mix(curl,side>0?.333:.235,offer)
-      if(socketFit||refill||gather||offer||support&&side<0){
+      const contact=story?.palm(side,target,pose,pole)
+      if(contact!==undefined)curl=contact
+      if(contact!==undefined||socketFit||refill||gather||offer||support&&side<0){
         reach.subVectors(target,shoulder)
         const excess=reach.length()-(size.arm+size.sleeve-.021)
         shoulder.addScaledVector(reach.normalize(),Math.min(.068,.5*(excess+Math.hypot(excess,.014))))
@@ -390,7 +399,7 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
       tips.position.set(0,-.033,0).applyQuaternion(fingers.quaternion).add(fingers.position)
       tips.quaternion.multiplyQuaternions(fingers.quaternion,crease.setFromAxisAngle(along,-side*(wrap?.99:1.176*curl)))
       wraps[i]=wrap
-      contacts[i]=Math.max(socketFit?1:0,refill,gather,offer,side<0&&support?liftArm*(1-signal):0,tie?busy:0)
+      contacts[i]=Math.max(contact!==undefined||socketFit?1:0,refill,gather,offer,side<0&&support?liftArm*(1-signal):0,tie?busy:0)
     }
     const heading=row.guideYaw===undefined?undefined:wave(row.guideYaw-yaw)
     speech.pose(heading,reset,1-busy)
@@ -400,6 +409,7 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
     for(const [i,k] of (['L','R'] as const).entries()){
       const hand=rig[`hand${k}`]
       hands[i](wraps[i]?1:0,false,dt,hand.position,hand.quaternion,undefined,undefined,0,grips[i].button)
+      story?.thumb(i)
     }
     cloth.strain.sample(hip.quaternion,thorax.quaternion,rig.armL.quaternion,rig.armR.quaternion,breath)
     return contacts

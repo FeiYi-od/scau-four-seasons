@@ -7,7 +7,7 @@ import type {World} from '../kernel/world'
 import {disposePigment,type Cage} from './atelier/cage'
 import {CoverMarks} from './communityFocus'
 import {HZ,type TravelState} from '../kernel/protocol'
-import {clamp,look,plane} from '../kernel/math'
+import {clamp,look,plane,wave} from '../kernel/math'
 import {drillRoster} from '../systems/football/state'
 import {cue as courtCue} from '../systems/courtMentor/cue'
 import {gripTime} from '../systems/errands/receipt'
@@ -16,6 +16,7 @@ import {laceAt} from '../systems/story/lace'
 import {changeTicks} from '../systems/community/game'
 import {players,teamAt} from '../systems/community/squads'
 import {boundPose,feet} from '../systems/community/bound'
+import {residentProp,type HandProp} from './handStories'
 import {ResidentView} from './residents'
 import {teamRows} from './pitch'
 import {ParticipantView,type Participant} from './participants'
@@ -30,6 +31,7 @@ export class Neighbours{
   private participants:ParticipantView
   private floor=(p:Vec)=>this.w.physics.support(p,.25,.31)?.y
   private grass:ReturnType<typeof participantGround>
+  private props=new Map<string,HandProp['kind']>()
   private still=new Set<string>()
   private walkers=new Set<string>()
   constructor(private w:World,scene:Scene,player:{rig:BodyRig},compact:boolean,readonly atelier?:Cage,bodies?:import('../app/bodyLibrary').ModelSource){
@@ -41,6 +43,10 @@ export class Neighbours{
     for(const {errand:r} of w.society.errands.offers.values()){
       live.add(r.host)
       if(r.kind==='deliver')live.add(r.recipient)
+    }
+    for(const e of w.society.neighbours){
+      const kind=residentProp(e)
+      if(kind){live.add(e.id);this.props.set(e.id,kind)}
     }
     const locals=w.society.neighbours.filter(({resident:r,id})=>!live.has(id)&&!r.walk&&!r.camo&&!r.returnItem&&!(r.offer&&w.society.games.has(r.offer))).map(e=>{
       this.still.add(e.id)
@@ -99,16 +105,22 @@ export class Neighbours{
       // The host is already on duty when the player arrives. A loan,
       // the starting signal or a substitution must not change the jacket.
       const hosting=!!r.offer&&this.w.society.games.get(r.offer)?.scrimmage.host===id
-      const row={id,p:feet(m,t),bound:boundPose(m,t),lace:m.lace&&laceAt((t-m.lace.at)/HZ),yaw:m.yaw,pitch:m.pitch,velocity:m.v,stride:m.stride,outfit:r.outfit,face:r.face,
+      const kind=this.props.get(id)
+      const prop=kind&&{kind,home:kind==='reader'?e.p:undefined,turn:q.reply?.id===id?q.reply.aside:undefined,
+        peer:kind==='reader'?q.people['town.wen']?.p:kind==='artist'?q.people['town.qiao']?.p:undefined,
+        paused:kind==='artist'&&q.contacts?.some(c=>c.who===id&&c.topic==='blank'&&c.choice==='pause')}
+      // Only the seated reader turns her head independently of the stool.
+      const yaw=kind==='reader'?e.yaw??0:m.yaw
+      const row={id,prop,p:feet(m,t),bound:boundPose(m,t),lace:m.lace&&laceAt((t-m.lace.at)/HZ),yaw,pitch:m.pitch,velocity:m.v,stride:m.stride,outfit:r.outfit,face:r.face,
         appearance:r.appearance,overlay:m.appearance,
         speech:ago(q.reply?.id===id?q.reply.tick:b?.call?.who===id?b.call.tick:undefined),
         team:slot?.team??(venue&&kit?venue.roster[0]===id||venue.extra?.roster[0]===id?'jade':'amber':'none'),camo:r.camo&&(!styled||r.face!=='lin'||hosting),
         toy:kit?this.w.defs.get(kit.id)!.resident!.kit==='kit.sun'?'kit.sun':kit.grip?.handling?.stance==='long'?'kit.wave':'kit.toy':undefined,
         coach:r.courtMentor?courtCue(this.w,id):undefined,
-        headYaw:m.headYaw,crouch:m.crouch,observing:m.intent==='greet'||m.intent==='watch'&&m.reason==='guiding',
+        headYaw:kind==='reader'?wave(m.yaw-yaw+(m.headYaw??0)):m.headYaw,crouch:m.crouch,observing:m.intent==='greet'||m.intent==='watch'&&m.reason==='guiding',
         focus:m.intent==='play'&&m.reason==='sight'?1:m.intent==='support'||m.intent==='search'?.48:0,
         tag:ago(slot?.tag),fire:ago(slot?.fire),wave:signal&&cue!==undefined?cue*1.43:cue,offer:offer?.host===id?offer:undefined,
-        floor:this.walkers.has(id)||r.offer&&this.w.society.games.has(r.offer)?this.floor:kit?this.grass:undefined,
+        floor:kind==='reader'||this.walkers.has(id)||r.offer&&this.w.society.games.has(r.offer)?this.floor:kit?this.grass:undefined,
         gesture:signal||q.intro?.host===id?'guide':q.reply?.id===id&&q.reply.kind==='offer'&&!q.reply.page&&r.inviteRange?'invite':'speak',
         guideYaw:signal?m.yaw+signal*clamp(signal*(m.headYaw??0),.31,.78):
           venue?.host===id&&venue.guide[0]?look(e.p,venue.guide[0]):undefined,

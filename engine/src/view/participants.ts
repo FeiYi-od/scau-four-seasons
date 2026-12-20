@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {HandStory,type HandProp} from './handStories'
 import {palmWidth} from './atelier/figure'
 import {proportion} from './atelier/surface'
 import {BackSide,Bone,BufferGeometry,Float32BufferAttribute,Group,Light,Matrix4,Mesh,MeshDepthMaterial,MeshStandardMaterial,
@@ -29,6 +30,7 @@ import {builds} from './residentsPose'
 export type Participant=Readonly<Looks&{
   id:string;p:Readonly<Vec>;yaw:number;pitch:number;velocity:Readonly<Vec>;stride?:number
   team:'jade'|'amber'|'none';outfit:keyof typeof builds
+  prop?:HandProp
   sport?:{number:number;keeper:boolean;brace?:number;low:number;lunge:number;celebrate:boolean;leg?:import('./strikePose').FootMotion}
   toy?:'kit.toy'|'kit.wave'|'kit.sun';camo?:boolean;face?:string;offer?:Offer
   coach?:CourtCue;lace?:Lace;floor?:(p:Vec)=>number|undefined
@@ -161,6 +163,7 @@ function actor(source:ReturnType<typeof pattern>,rack:ToyRack,field:FieldCloth,p
   }
   const portrait=portraitRig(portraits,rig,skin,cloth)
   const held=heldToy(rack,root)
+  let story:HandStory|undefined
   let mechanism:Participant['toy'],raised=0
   const animate=participantPose(rig,cloth,hands.grip,
     (row,_near,lift,bob,drive,swing)=>{raised=lift;return held(row,!!mechanism,lift,bob,drive,swing)},portrait.look)
@@ -233,7 +236,10 @@ function actor(source:ReturnType<typeof pattern>,rack:ToyRack,field:FieldCloth,p
       // Require a closer approach to start the moving parts. Keep them up
       // to the existing near limit, but never inherit the last actor's tier.
       const next=near&&(engage||!reset&&mechanism===row.toy)?row.toy:undefined
-      const detailChanged=dress(row,near)||next!==mechanism
+      // Physical hand-offs and sports own the hands, even on a paused frame.
+      const kind=row.toy||row.offer||row.returnBall!==undefined||row.receiving||row.lace||row.coach||row.sport
+        ?undefined:row.prop?.kind
+      const detailChanged=dress(row,near)||next!==mechanism||kind!==story?.kind
       mechanism=next
       const elapsed=reset?0:Math.min(.11,Math.max(0,dt,(tick-last)/HZ))
       const time=tick/HZ+offset
@@ -251,13 +257,18 @@ function actor(source:ReturnType<typeof pattern>,rack:ToyRack,field:FieldCloth,p
       if(!reset&&!detailChanged&&tick-last<stride&&row.returnBall===undefined&&!row.offer)return
       root.rotation.y=row.toy?runHeading(row,speed,yaw,elapsed,reset,up):
         reset||row.returnBall!==undefined?row.yaw:yaw+clamp(delta*(1-Math.exp(-16*elapsed)),-elapsed*5.8,elapsed*5.8)
+      if(kind!==story?.kind){
+        story?.dispose()
+        story=kind?new HandStory(kind,rig,root):undefined
+      }
+      story?.fit(portrait.shape)
       const [left,right]=animate(row,p,time,elapsed,near,reset,root.rotation.y,root.scale.x,root.scale.y,up,
-        row.offer?palmWidth(portrait.shape?.bodyFrame):1)
+        row.offer?palmWidth(portrait.shape?.bodyFrame):1,story)
       portrait.pose(tick/HZ,row.speech,row.toy&&row.team!=='jade'?undefined:row.wave,row.tag,left,right,!!row.offer)
       last=tick;duck=row.crouch??0;room=row.crouchRoom??1
     },
     dispose(){
-      portrait.dispose();root.removeFromParent();kit.dispose();skeleton.dispose()
+      story?.dispose();portrait.dispose();root.removeFromParent();kit.dispose();skeleton.dispose()
       cloth.material.dispose();cloth.depth.dispose();cloth.printed.dispose();cloth.fibreMap.dispose()
       frames?.geometry.dispose();frames?.material.dispose()
       shade?.geometry.dispose();shade?.material.dispose()
