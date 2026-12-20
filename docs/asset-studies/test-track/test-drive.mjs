@@ -67,18 +67,22 @@ console.log('Drive, reverse, steering and brake passed');
  run.exchange(.5);
  assert.equal(run.riders.length,1);
  assert(!run.riders[0].belted&&run.locked);
+ assert(!run.togglePassengerBelt(run.riders[0].seat));
  run.exchange(4);
  assert(run.riders.every(r=>r.belted)&&!run.busy&&run.locked);
  run.exchange(1);
  assert(run.locked&&run.toggleBelt()&&!run.locked);
  // A missing belt independently prevents motion even outside a boarding sequence.
- run.riders[0].belted=false;
+ const seat=run.riders[0].seat;
+ assert(!run.togglePassengerBelt(seats.at(-1)));
+ assert(run.togglePassengerBelt(seat));
  assert(run.locked&&!run.secured);
  car.step(.1,{drive:1,lock:run.locked},run.stop);
  assert.equal(car.v,0);
- run.riders[0].belted=true;
+ assert(run.togglePassengerBelt(seat)&&run.secured);
  car.step(.1,{drive:1,lock:run.locked},run.stop);
  assert(car.v>0&&!run.toggleBelt()&&run.driverBelt);
+ assert(!run.togglePassengerBelt(seat)&&run.secured);
  car.step(.1,{brake:true},run.stop);
  assert(car.v===0&&run.toggleBelt()&&run.locked);
 }

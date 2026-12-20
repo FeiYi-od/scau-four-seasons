@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import {makeDriver} from './driver.js';
 import {radioControls} from './radio.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
@@ -97,12 +98,13 @@ async function start(){
   const seatCount=bus.userData.passenger_capacity;
   if(seatCount!==16)throw Error('座位版本不一致');
   const seats=Array.from({length:seatCount},(_,i)=>node('Seat.'+String(i+1).padStart(2,'0')));
-  const driver=node('Driver');
+  const driver=node('Driver'),updateDriver=makeDriver(bus,node);
+  await updateDriver.ready;
   const keys=new Set(),run=new ShuttleService(car,seats);
   let auto=false,view=2,drag=null,az=0,elev=0,zoom=1,wall=0;
   const radio=radioControls({node,run,canvas,cam,el,view:()=>view});
-  const cameraNames=['跟车','驾驶位','车外','乘客位','副驾','手咪','安全带'];
-  const cameraDriver=node('Camera.Driver').position.clone();
+  const cameraNames=['跟车','驾驶位','车外','乘客位','副驾','手咪','安全带','驾驶侧'];
+  const cameraDriver=node('Camera.Driver').position.clone().add(v(0,0,.045));
   const layout=el('layout');
   const entries=Array.from({length:6},(_,i)=>node('Entry.0'+(i+1)));
   const belts=[driver,...seats].map((anchor,pos)=>{
@@ -112,13 +114,31 @@ async function start(){
     const open=node('Belt.'+id+'.Open'),closed=node('Belt.'+id+'.Closed');
     // Closed groups are exported at near-zero scale so generic GLB viewers show an empty bus.
     closed.scale.setScalar(1);closed.visible=false;
-    const cell=document.createElement('span');
+    const cell=document.createElement('button');
+    cell.onclick=()=>{
+      if(!pos)return buckle();
+      if(!run.togglePassengerBelt(anchor))return;
+      keys.clear();if(!run.secured)mode(false);
+    };
     cell.textContent=pos?id:'驾';
     cell.style.gridColumn=row;
     cell.style.gridRow=2-Math.sign(anchor.position.x);
     layout.appendChild(cell);
     const label=(pos?id+' 号座':'驾驶位')+' · 第 '+row+' 排 · '+(rear_facing?'朝后':'朝前');
     return {anchor,open,closed,cell,label};
+  });
+  // The engine's seated student has a raised thigh. Ease the centre of the
+  // webbing over the lap, preserving the rigid tongue, reel and stitching.
+  belts[0].closed.traverse(part=>{
+    if(!part.isMesh||!/^seat_(thread|webbing)/.test(part.material.name))return;
+    const g=part.geometry=part.geometry.clone();
+    const p=g.getAttribute('position');
+    for(let i=0;i<p.count;i++){
+      const gap=T.MathUtils.smoothstep(p.getZ(i),.071,.146);
+      p.setY(i,p.getY(i)+.042*gap);
+      p.setZ(i,p.getZ(i)+.009*gap);
+    }
+    g.computeVertexNormals();g.computeBoundingSphere();g.computeBoundingBox();
   });
   function updateBelts(){
     belts.forEach(({anchor,open,closed,cell,label},pos)=>{
@@ -127,10 +147,13 @@ async function start(){
       const belted=occupied&&(pos?rider.belted:run.driverBelt);
       open.visible=!belted;closed.visible=belted;
       const style=!occupied?'free':belted?'taken':'unbelted';
+      cell.disabled=!occupied||!run.canToggleBelt||!!(pos&&run.busy);
       if(cell.className===style)return;
+      cell.setAttribute('aria-pressed',String(belted));
       cell.className=style;
       cell.title=label+' · '+(!occupied?'空位':belted?'已系安全带':'未系安全带');
       cell.setAttribute('aria-label',cell.title);
+      if(occupied)cell.title+=' · 停稳后点击切换';
       if(!pos)cell.textContent=occupied?'驾':'空';
     });
   }
@@ -139,7 +162,7 @@ async function start(){
     el('cam').textContent='C　'+cameraNames[view];
   }
   function mode(on){
-    if(on&&(!run.driverBelt||run.parked))return;
+    if(on&&(!run.secured||run.parked))return;
     auto=on;el('auto').classList.toggle('on',on);
     el('auto').textContent=on?'P　接管驾驶':'P　自动驾驶';
     if(on){keys.clear();if(view===2)switchView(0)}
@@ -164,9 +187,15 @@ async function start(){
   }
   const handset=node('Radio.Handset');
   function camera(){
-    const fov= view===5?clamp(33*zoom,24,48):view===6?clamp(64*zoom,50,81):view===1?77:view>=3?73:clamp(45+(1.55-cam.aspect)*17,44,72);
-    if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
-    if(view===5||view===6){
+    const fov= view===7?clamp(68*zoom,31,83):view===5?clamp(33*zoom,24,48):view===6?clamp(64*zoom,50,81):view===1?83:view>=3?73:clamp(45+(1.55-cam.aspect)*17,44,72);
+    const near=view===1?.135:.035;
+    if(cam.fov!==fov||cam.near!==near){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}
+    if(view===7){
+      const target=v(.395,1.245,1.79);
+      const offset=v(-1.04,.17,.507).applyAxisAngle(Y,az);offset.y+=elev*.8;
+      cam.position.copy(bus.localToWorld(target.clone().add(offset)));
+      cam.lookAt(bus.localToWorld(target));
+    }else if(view===5||view===6){
       const mic=view===5;
       const lift=mic?Math.min(1,Math.max(0,(handset.position.y-.9385)/.4695)):0;
       const target=mic?handset.position.clone():v(.05,.865,1.645);
@@ -177,8 +206,9 @@ async function start(){
     }else if(view===1||view>=3){
       const p=view===1?cameraDriver.clone():seats[view===4?0:5].position.clone().add(v(0,.673,.119));
       cam.position.copy(bus.localToWorld(p));
-      const pitch=view===1?-.235:view===4?-.47:-.545;
-      const dir=v(sin(az),pitch+elev,cos(az)).applyAxisAngle(Y,car.a);
+      const pitch=view===1?-.36:view===4?-.47:-.545;
+      const yaw=view===1?az-.11:az;
+      const dir=v(sin(yaw),pitch+elev,cos(yaw)).applyAxisAngle(Y,car.a);
       cam.lookAt(cam.position.clone().add(dir));
     }else{
       const angle=car.a+(view===0?PI+.13:-.96)+az;
@@ -214,7 +244,7 @@ async function start(){
     el('park').textContent=parked?'F　返回驾驶':'F　离车停放';
     el('park').classList.toggle('on',parked);
     el('reset').disabled=parked||!!busy;
-    el('auto').disabled=parked||!driverBelt;
+    el('auto').disabled=parked||(!auto&&!run.secured);
     el('radio').disabled=parked;
     el('belt').disabled=!run.canToggleBelt;
     el('belt').textContent=driverBelt?'B　解开安全带':'B　系上安全带';
@@ -229,6 +259,10 @@ async function start(){
       const step=action?.started?(alighting?'已解带，正在下车':'正在系安全带'):(alighting?'等候下车':'上车');
       notice=step+(alighting?' '+Math.ceil(busy.dwell-busy.t)+' 秒':'')+seat;
     }else if(!driverBelt)notice=run.canPark?'B 系好安全带后发车　·　F 离车停放':'按 B 系好驾驶位安全带后发车';
+    else if(!run.secured){
+      const id=seats.indexOf(riders.find(r=>!r.belted).seat)+1;
+      notice='请点座位图 '+String(id).padStart(2,'0')+' 号系好安全带';
+    }
     else if(layover)notice='B 解带后按 F 停放　·　'+Math.ceil(hold)+' 秒后'+(auto?'自动接客':'可按 E 接客');
     else if(wall>0)notice='已到路缘，倒车调整或按 R 回站';
     else if(run.emptyEndpoint)notice='E 接客或 P 自动驾驶　·　离车前按 B 解带';
@@ -249,7 +283,7 @@ async function start(){
     if(run.parked&&k!=='KeyF'&&k!=='KeyC')return;
     if(handles[k])return handles[k]();
     if(!['KeyW','KeyS','KeyA','KeyD','Space'].includes(k))return;
-    if(!run.driverBelt)return;
+    if(!run.secured)return;
     if(auto)mode(false);
     keys.add(k);if(view===2&&k==='KeyW'&&!run.busy)switchView(0);
   }
@@ -270,25 +304,32 @@ async function start(){
   canvas.onpointermove=e=>{if(drag){az=drag[2]+(e.clientX-drag[0])*.006;elev=clamp(drag[3]+(e.clientY-drag[1])*.002,-.33,.72)}};
   canvas.onpointerup=canvas.onlostpointercapture=()=>drag=null;
   canvas.onwheel=e=>{zoom=clamp(zoom+e.deltaY*.001,.65,1.65)};
+  let brakeMix=0;
   function tick(dt){
     wall=max(0,wall-dt);
     let input={auto,lock:run.locked,drive:+keys.has('KeyW')-keys.has('KeyS'),
                turn:+keys.has('KeyA')-keys.has('KeyD'),brake:keys.has('Space')};
+    const before=abs(car.v);
     car.step(dt,input,run.stop);syncBus();
+    const brake=input.brake||input.lock||(auto&&abs(car.v)<before);
+    brakeMix=clamp(brakeMix+(brake?1:-1)*dt*5,0,1);
     if(car.blocked){wall=1.5;if(auto)mode(false)}
     if(auto&&run.boardable&&abs(car.v)<.01)run.service();
     run.exchange(dt);radio.tick(dt);
   }
-  function draw(){
-    radio.pose();camera();updateUI();
+  // Keep both equipment inspection views unobstructed.
+  function draw(dt=1/60){
+    const mic=radio.pose();
+    updateDriver(dt,!run.parked&&view!==5&&view!==6,mic.lift>0,view===1,brakeMix);
+    camera();updateUI();
     sun.position.set(car.x-17,32,car.z+16);sun.target.position.copy(bus.position);
     renderer.render(scene,cam);
   }
   let last=performance.now();
   function loop(now){
-    let delta=Math.min(.16,(now-last)/1000);last=now;
+    const elapsed=clamp((now-last)/1000,0,.16);last=now;let delta=elapsed;
     while(delta>0){const h=Math.min(delta,1/90);tick(h);delta-=h}
-    draw();requestAnimationFrame(loop);
+    draw(elapsed);requestAnimationFrame(loop);
   }
   switchView(2);syncBus();draw();el('load').hidden=true;
   if(location.hash==='#test'){
@@ -304,7 +345,7 @@ async function start(){
         belts:belts.map(({open,closed})=>open.visible===closed.visible||closed.scale.x!==1||closed.children.some(c=>c.scale.x<.99)?null:closed.visible),
         dwell:run.busy?max(0,run.busy.dwell-run.busy.t):0,speed:car.v,steer:car.steer,roll:wheels[0].rotation.x,
         wheel:steer[0].rotation.y,passengers:run.riders.length,delivered:run.delivered,view,auto,busy:!!run.busy,
-        radio:radio.pose(),seatCount,driverMount:driver.name,xyz:bus.position.toArray(),draws:renderer.info.render.calls}},
+        radio:radio.pose(),seatCount,pose:updateDriver.inspect(),driverMount:driver.name,xyz:bus.position.toArray(),draws:renderer.info.render.calls}},
       view(i){switchView(i);draw()}};
   }else requestAnimationFrame(loop);
 }

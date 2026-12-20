@@ -55,6 +55,13 @@ export class ShuttleService{
     this.driverBelt=!this.driverBelt;
     return true;
   }
+  togglePassengerBelt(seat){
+    if(!this.canToggleBelt||this.busy)return false;
+    const passenger=this.riders.find(r=>r.seat===seat);
+    if(!passenger)return false;
+    passenger.belted=!passenger.belted;
+    return true;
+  }
   toggleParking(){
     if(!this.parked&&!this.canPark)return false;
     this.parked=!this.parked;
