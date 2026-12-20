@@ -100,3 +100,15 @@ node --import tsx --test tests/map-hs17.test.ts tests/map-ascent.test.ts tests/m
 ```
 
 `walk.ts` 在原东门外生成角色，逐帧执行转向和移动，核对每次落脚与支撑，进房走到最后一个床位后折返。另起本地试玩服务后设置 `WUSHAN_URL` 为含 `127.0.0.1` 的校园入口，用 `SAMPLE_FRAMES=60 QA_OUT="$WORK/desktop" node "$D/check.mjs"` 保存实机画面和渲染计数。设置 `MOBILE=1` 并更换输出目录可复测触屏布局。
+
+### 与广场、道路装配合测
+
+在合并后的独立工作树保留道路版本的 `garden`、`hsreal`、`sitefit`，从本次装配接入 `ascent`、`hs17` 和 `cover`。各目录索引按资产 ID 增量合并。同一处接触页先撤旧楼，再按广场调查拆面。渲染页保留原面号和加载新楼前的远景底色。
+
+```sh
+python3 -B scripts/inspection/hs17/sitefit.py --install
+python3 -B scripts/inspection/hs17/sitefit.py
+node --import tsx --test tests/map-{huashan,hs17,parkway,junctions}.test.ts
+```
+
+这一步只在 `sitefit` 包含华山广场细分时改写文件。按原始九个整数坐标核对存留面，若改动只涉及接触面数或面号，就同步 `atlas` 及原来指向同一版本的道路依赖。若已发生其他改动则终止，需按新调查重新核对。当前装配里 `surface.floor.-33.-13` 由 203 面减至 123 面，第 21 号面的坐标和编号均未变。

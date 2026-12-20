@@ -22,7 +22,19 @@ test('HS17 / one regional replacement withdraws only the two authored wings',()=
   assert.equal(site.render.reduce((n,r)=>n+r.drop.reduce((a,p)=>a+p[1],0),0),929266)
   const group=s.layers!.cuts!.sites.find(v=>v.asset==='hs17')!
   assert.deepEqual(group.retire,['campus.plot.613986275.roof'])
-  assert.equal(group.physical.reduce((n,r)=>n+r.drop.reduce((a,p)=>a+p[1],0),0),194*12+308)
+  const removed=(match:RegExp)=>group.physical.filter(r=>match.test(r.id))
+    .reduce((n,r)=>n+r.drop.reduce((a,p)=>a+p[1],0),0)
+  assert.equal(removed(/^surface\.(floor|building)\./),194*12+308)
+  assert.equal(removed(/^surface\.(land|retaining)\./),233)
+  assert.equal(group.grid.length,74)
+  assert.equal(group.render.reduce((n,r)=>n+r.lower.length,0),3101)
+  for(const x of [-1059.78,-1034.48]){
+    for(const z of [-365.26,-365.7,-366.11]){
+      const hits=s.levels(x,z).filter(r=>r.y<5)
+      assert.ok(hits.some(r=>r.id.startsWith('surface.hs17-floor.')&&Math.abs(r.y-3)<.01))
+      assert.ok(hits.every(r=>r.y<=3.01),'grass over B1 at '+x+','+z)
+    }
+  }
   for(const [x,h,z]of [[-1052,24.4,-370],[-1041.51,24.4,-398.5],[-1095,17.4,-398.5]]){
     assert.ok(s.levels(x,z).some(v=>v.id.startsWith('surface.hs17-roof-613986275.')&&Math.abs(v.y-h)<.01))
   }

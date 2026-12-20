@@ -11,7 +11,8 @@ import numpy as np
 
 from contact import physical, structure
 from model import PIVOT
-from routes import refit
+from grade import grid, panels, landscape
+from routes import refit, probes
 from rebase import ref
 from stage import INPUTS
 from supports import pages
@@ -52,7 +53,7 @@ def build(out,work):
     assert sha256(blob).hexdigest()==asset['sha256']
     write(out/'public'/asset['path'],blob)
     site,demos = refit(raw/'after',out)
-    write(work/'demos.json',compact(demos))
+    write(work/'demos.json',compact(demos+probes(site)))
     entities = [dict(id=OWNER,name=NAME,p=PIVOT.tolist(),yaw=.003,view=dict(kind='model',asset='hs17'))]
     paths,anchors = [],[]
     for room,label in [(demos[0],'open'),(demos[2],'mixed')]:
@@ -73,15 +74,21 @@ def build(out,work):
     assert any(r['path']=='campus/architecture.bin.gz' and r['sha256']==parent for r in atlas['layers'])
     render = json.loads((raw/'render.json').read_bytes())
     assert sum(n for p in render for a,n in p['drop'])==929266
+    lowered = landscape(atlas,render)
+    plan = structure(atlas,raw/'after')
+    cut = physical(atlas)
+    panels(atlas,cut,plan)
+    terrain = grid(atlas)
+    print('South bank:',lowered,'corners,',len(terrain),'ground vertices,',sum(n for row in cut for a,n in row['drop']),'contact faces')
     placement = dict(site=ID,asset='hs17',sha256=asset['sha256'],retire=['campus.plot.613986275.roof'],
-                     grid=[],physical=physical(atlas),render=render)
+                     grid=terrain,physical=cut,render=render)
     low,high = np.array(box)[:,[0,2]]
     bounds = np.r_[np.floor(low),np.ceil(high)].astype(int).tolist()
     header = dict(schema=1,name='hs17',geometry=atlas['geometry']['sha256'],contact=atlas['contact']['sha256'],
                   parentLayer=parent,models={'hs17':asset['sha256']},regions={'hs17':bounds},pages=[],
                   supports=['hs17-floor','hs17-roof-613986275'],placements=[placement])
     body = []
-    for kind,points in structure(atlas,raw/'after').items():
+    for kind,points in plan.items():
         for row,part in pages(points,kind):
             header['pages'].append(row)
             body.append(part)

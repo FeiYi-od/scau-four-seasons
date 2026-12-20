@@ -82,3 +82,18 @@ def refit(raw,dest):
         entry = start+[point(-1.58 if tag=='13' and r['d']==-1 else -1.14),point(-.44),point(.63),point(3.06)]
         demos.append(dict(id=key,kind=r['kind'],target=point(7.9,1.48),points=entry,end=point(8.04)))
     return site,demos
+
+
+def probes(site):
+    b = site['branches']
+    z = LEVELS[0]
+    down = b['campus.hs.dorm12'][:6]+stairs('12',1,0)
+    aisle = b['campus.hs.yard'][:16]+[at('13',60.8,28.19,z)]
+    def path(name,steps):
+        return dict(id=name,points=steps[:-1],end=steps[-1])
+    return [
+        path('east-passage',down+[at('12',76.10,-1,z),at('12',76.10,-12.13,z),at('12',76.10,-13.25,z),at('12',76.10,-14.15,-3.82)]),
+        path('west-passage',down+[at('12',50.82,-1,z),at('12',50.82,-12.13,z),at('12',50.82,-13.25,z),at('12',50.82,-14.15,-3.82)]),
+        path('bike-aisle',aisle+[at('13',10.74,28.19,z)]),
+        path('west-stair',aisle+[at('13',31.96,28.19,z)]+stairs('13',0,1,True)),
+    ]

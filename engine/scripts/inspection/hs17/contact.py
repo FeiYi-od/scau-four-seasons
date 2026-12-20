@@ -156,6 +156,7 @@ def structure(atlas,raw):
         quad(floor,tag,[(x-w,y,z),(x+w,y,z),(X+w,Y,Z),(X-w,Y,Z)])
     for row in WALLS:
         key = row['id']
+        if key in ('12w.0.balcony','12e.0.balcony'):continue
         if key.startswith('L') and not key.startswith('L0'):
             if '.room.' in key or key.endswith('northNorthEast'):continue
             if key.startswith(('L4','L5')) and key.endswith('.w'):continue
@@ -163,6 +164,13 @@ def structure(atlas,raw):
         a,b = (flex(tag,row[k]) for k in ('a','b'))
         if key.endswith('north.guardWest'):b = (70.66,16)
         wall(walls,tag,a,b,row['bottom'],row['top'],row['radius'])
+    # The two southern B1 openings lead outdoors. The former balcony
+    # barriers closed both lanes while leaving the adjoining brick hollow.
+    outer = axes('12')[1]
+    for i,j in [(0,6),(7,13),(14,19)]:
+        wall(walls,'12',(outer[i],-13.192),(outer[j],-13.192),-7.0,-.08,.10)
+    for i in [0,6,7,13,14,19]:
+        wall(walls,'12',(outer[i],-13.292),(outer[i],-11.17),-6.9,-.08,.085)
     # Centimetre quantization of the old circular threshold can leave a
     # narrow seam at y=0/16. Extend the tangent strip under its stone sill.
     for h in LEVELS:
@@ -177,7 +185,21 @@ def structure(atlas,raw):
         x,y,z = (site(p.mean(1))/[SCALE,SCALE,1]).T
         part = p[(x>62)&(y>0)&(y<16)&(z>15)]
         (roof if 'roof' in kind else walls).extend(part)
+    bikes = 0
     for ob in json.loads((raw/'objects.json').read_bytes()):
+        if ob['name'].startswith('HS_13栋_B1_自行车'):
+            # Keep the aisle between the parked front wheels and the rail
+            # open. Only the actual tyre frames and their handlebars block.
+            with np.load(raw/(str(ob['key'])+'.npz')) as m:
+                a = np.asarray(ob['matrix'])
+                v = m['vertices']@a[:3,:3].T+a[:3,3]
+            lo,hi = v.min(0),v.max(0)
+            assert hi[1]-lo[1]>1.5 and hi[0]-lo[0]<.7
+            x = (lo[0]+hi[0])/2
+            bar = v[v[:,2]>hi[2]-.12].mean(0)[1]
+            wall(walls,'13',(x,lo[1]+.05),(x,hi[1]-.05),lo[2]-.02,hi[2],.12)
+            wall(walls,'13',(lo[0],bar),(hi[0],bar),hi[2]-.16,hi[2],.05)
+            bikes += 1
         if not ob['name'].endswith('屋面_01_结构'):continue
         tag = ob['name'][3:5]
         with np.load(raw/(str(ob['key'])+'.npz')) as m:
@@ -196,6 +218,7 @@ def structure(atlas,raw):
                 a,c = (-13.292,-2.01) if tag=='12' else (16,26.18)
             else:a,c = yb,yt
             wall(walls,tag,(X,a),(X,c),z-.04,z+1.04)
+    assert bikes == 16, bikes
     # Fixed apron at the cut ends where the narrowed wings meet the old yard.
     west12,west13 = axes('12')[1][0],axes('13')[1][0]
     deck(floor,'12',20*SCALE-shift('12')[0],-13.292,west12,0,-3.87)
