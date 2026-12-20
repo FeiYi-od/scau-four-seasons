@@ -16,8 +16,81 @@ export function progress(x,z){
   if(z< -60)return half+120+R*atan2(-z-60,x);
   return x<0?z+60:half+60-z;
 }
-const names=['泰山九栋','教四','经管学院','教六'];
-export const stops=[26,94,half+26,half+94].map((s,i)=>({...point(s),s,name:names[i]}));
+// Station names from models/zijing_shuttle/station.py. Spacing and return leg are illustrative.
+const names=['泰山九栋','教四','经管学院','教六','西南门'];
+export const baysPerSide=[26,46,74,94];
+export const stops=[0,half].flatMap(offset=>baysPerSide.map((d,i)=>{
+  const s=offset+d;
+  return {...point(s),s,name:names[offset?names.length-1-i:i],terminal:i===0};
+}));
+const next=i=>(i+1)%stops.length;
+const transferTime=.98, alightTime=3, layover=4;
+
+export class ShuttleService{
+  constructor(car,seats){
+    this.car=car;
+    this.seats=seats;
+    this.riders=[];
+    this.station=0;
+    this.lastServed=0;
+    this.delivered=0;
+    this.parked=false;
+    this.busy=null;
+    this.hold=0;
+  }
+  get stop(){return stops[this.station]}
+  get locked(){return this.parked||!!this.busy||this.hold>0}
+  get boardable(){return !this.locked&&this.car.at(this.stop)&&abs(this.car.v)<.09}
+  get canPark(){
+    return !this.parked&&!this.busy&&!this.riders.length&&this.stop.terminal&&
+           this.car.at(this.stop)&&this.car.v===0;
+  }
+  toggleParking(){
+    if(!this.parked&&!this.canPark)return false;
+    this.parked=!this.parked;
+    this.hold=0;
+    return true;
+  }
+  service(){
+    if(!this.boardable)return;
+    this.car.v=0;
+    const off=this.riders.filter(r=>r.goal===this.station);
+    // Unload at a terminal before offering the driver a choice to park or reload.
+    const arrival=this.stop.terminal&&off.length>0;
+    const free=this.seats.filter(s=>!this.riders.some(r=>r.seat===s&&!off.includes(r)));
+    const on=[];
+    while(!arrival&&on.length<4&&free.length){
+      const i=free.findIndex(s=>!on.some(r=>r.seat.userData.row===s.userData.row));
+      const seat=free.splice(max(0,i),1)[0];
+      // Alternating local and through passengers, all off by the next endpoint.
+      const terminus=this.station<baysPerSide.length?baysPerSide.length:0;
+      const goal=on.length%2?terminus:next(this.station);
+      on.push({seat,goal});
+    }
+    const actions=[...off.map(r=>({r,out:true})),...on.map(r=>({r,out:false}))];
+    const dwell=off.length?max(alightTime,off.length*transferTime):0;
+    this.busy={actions,step:0,t:0,board:on.length,exit:off.length,dwell,arrival};
+  }
+  exchange(dt){
+    this.hold=max(0,this.hold-dt);
+    const b=this.busy;
+    if(!b)return;
+    b.t+=dt;
+    while(b.step<b.actions.length){
+      const {r,out}=b.actions[b.step];
+      const due=out?(b.step+1)*transferTime:b.dwell+(b.step-b.exit+1)*transferTime;
+      if(b.t<due)return;
+      if(out){this.riders.splice(this.riders.indexOf(r),1);this.delivered++}
+      else this.riders.push(r);
+      b.step++;
+    }
+    if(b.t<b.dwell)return;
+    this.lastServed=this.station;
+    if(!b.arrival)this.station=next(this.station);
+    this.hold=b.arrival?layover:.65;
+    this.busy=null;
+  }
+}
 export const distanceRoad=(x,z)=>hypot(x,max(0,abs(z)-60))-24;
 export class Vehicle{
   constructor(meta) {

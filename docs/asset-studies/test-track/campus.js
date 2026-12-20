@@ -2,7 +2,7 @@
 // A fictional, level training circuit. All dimensions in metres, Three.js Y up.
 import * as THREE from 'three';
 
-export function campus(scene) {
+export function campus(scene,boardingPositions=[26,94]) {
   const root = new THREE.Group();
   root.name = '五山 · 练习环线';
   scene.add(root);
@@ -187,7 +187,7 @@ export function campus(scene) {
       stripe(t-3.1,t-2.82,.14,3.8,0xf4edd7);
       stripe(t+2.82,t+3.1,-3.8,-.14,0xf4edd7);
     }
-    for(const position of [26,94]){
+    for(const position of boardingPositions){
       const t=side+position;
       for(let j=-3;j<=3;j++) stripe(t+1.8*j-.50,t+1.8*j+.50,1.38,1.5,0xf4d277);
       for(const k of [-6.5,6.38]){
@@ -197,7 +197,8 @@ export function campus(scene) {
     }
   }
   for (const side of [-1,1]){
-    for(const z of [-34,34]) {
+    for(const position of boardingPositions) {
+      const z=side*(60-position);
       // Warning paving is flush, not a collider or an extra kerb.
       for (let i=-19;i<=19;i++){
         box(0xe1b15f,side*28.67,grade+.0022,z+i*.33,.32,.004,.32,0,false);
@@ -405,7 +406,7 @@ export function campus(scene) {
       if(j%4===0) box(0x8d897a,j,h*.5,0,.42,h-.15,2.26);
     }
   }
-  // Park furniture is kept outside the four 13 m boarding zones.
+  // Park furniture is kept outside the 13 m boarding zones.
   function bench(x,z,a){
     const at=(u,y,d)=>V(x+u*cos(a)+d*sin(a),y,z-u*sin(a)+d*cos(a));
     function slab(col,u,y,d,w,h,l) {
@@ -437,7 +438,11 @@ export function campus(scene) {
     for(let i=0;i<16;i++)plant(-65+i*8.6,s*rand(108,120),rand(12,20),false,true);
   }
   for(const k of [0,lap/2]){
-    for(const t of [1,16,48,72,104,119,135,155,173,187]) lamp(k+t);
+    for(const t of [1,16,48,72,104,119,135,155,173,187]){
+      // Keep the lamp bases outside the bus boarding areas on both straights.
+      const inBay=boardingPositions.some(b=>Math.abs(t-b)<6.5);
+      lamp(k+(inBay?t+(t<60?-10:10):t));
+    }
     for(const t of [13,26,39,52,68,81,94,107,126,142,158,174,190]){
       const [x,z]=route(k+t,-7.81);
       plant(x,z,rand(7.8,10.7), t%2===0 && t>100);

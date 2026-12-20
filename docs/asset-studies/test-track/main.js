@@ -3,7 +3,7 @@ import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
 import {campus} from './campus.js';
-import {Vehicle,stops,clamp,R} from './drive.js';
+import {Vehicle,ShuttleService,stops,baysPerSide,clamp,R} from './drive.js';
 import model from 'bus.glb';
 
 const el=id=>document.getElementById(id);
@@ -39,11 +39,11 @@ function resize(){
   renderer.setPixelRatio(min(1.5,devicePixelRatio));renderer.setSize(w,h,false);
 }
 addEventListener('resize',resize);
-resize();campus(scene);
+resize();campus(scene,baysPerSide);
 
 function board(place,i) {
   const sign=new T.Group();
-  sign.position.set(Math.sign(place.x)*29.35,.115,place.z-cos(place.a)*4.26);
+  sign.position.set(Math.sign(place.x)*29.35,.115,place.z-cos(place.a)*2.53);
   sign.rotation.y=place.a-.38;
   scene.add(sign);
   const c=document.createElement('canvas'); c.width=768;c.height=480;
@@ -54,14 +54,16 @@ function board(place,i) {
   g.fillStyle='#d67838';g.fillRect(0,211,188,269);
   g.fillStyle='#fffaf0';g.font='bold 181px sans-serif';g.fillText('4',94,414);
   g.font='bold 65px sans-serif';g.fillStyle='#0a504a';g.fillText('紫荆小巴',475,326);
-  g.font='48px sans-serif';g.fillText('试驾环线  →',475,415);
+  g.font='48px sans-serif';g.fillText(place.terminal?'端点 · 可停放':'中途 · 上下客',475,415);
   const tx=new T.CanvasTexture(c);tx.colorSpace=T.SRGBColorSpace;
   const plate=new T.Mesh(new T.BoxGeometry(1.51,.944,.052),new T.MeshStandardMaterial({map:tx,roughness:.67}));
   plate.position.y=2.04;sign.add(plate);
   const pole=new T.Mesh(new T.CylinderGeometry(.046,.062,1.68,16),new T.MeshStandardMaterial({color:0x28655e}));
-  pole.position.set(0,.84,0);pole.castShadow=true;sign.add(pole);
-  const dot=document.createElementNS('http://www.w3.org/2000/svg','circle');
-  dot.setAttribute('cx',120+place.z*1.25);dot.setAttribute('cy',place.x<0?10:65);dot.setAttribute('r',5.4);
+  pole.position.set(0,.84,-.09);pole.castShadow=true;sign.add(pole);
+  const dot=document.createElementNS('http://www.w3.org/2000/svg',place.terminal?'rect':'circle');
+  const x=120+place.z*1.25,y=place.x<0?10:65;
+  const attrs=place.terminal?{x:x-7,y:y-7,width:14,height:14,rx:2}:{cx:x,cy:y,r:5.4};
+  for(const [k,v] of Object.entries(attrs))dot.setAttribute(k,v);
   el('markers').appendChild(dot);
   const outline=new T.Group();outline.position.set(place.x,.028,place.z);
   const mat=new T.MeshBasicMaterial({color:0x38c999,transparent:true,opacity:.83});
@@ -92,27 +94,26 @@ async function start(){
   const wheels=['FL','FR','RL','RR'].map(k=>node('Hub.'+k)),steer=['FL','FR'].map(k=>node('Steer.'+k));
   const hand=node('SteeringWheel'),base=hand.quaternion.clone(),q=new T.Quaternion();
   const seatCount=bus.userData.passenger_capacity;
-  if(seatCount!==17)throw Error('座位版本不一致');
+  if(seatCount!==16)throw Error('座位版本不一致');
   const seats=Array.from({length:seatCount},(_,i)=>node('Seat.'+String(i+1).padStart(2,'0')));
   const driver=node('Driver');
-  const keys=new Set(),riders=[],waiting=stops.map(()=>[]);
-  let auto=false,station=0,delivered=0,lastServed=-1,elapsed=0,busy=null;
-  let view=2,drag=null,az=0,elev=0,zoom=1,wall=0,hold=0;
-  const cameraNames=['跟车','驾驶位','车外','乘客位'];
+  const keys=new Set(),run=new ShuttleService(car,seats);
+  let auto=false,view=2,drag=null,az=0,elev=0,zoom=1,wall=0;
+  const cameraNames=['跟车','驾驶位','车外','乘客位','副驾'];
   const cameraDriver=node('Camera.Driver').position.clone();
-  const driverSeat=seats[6];
   const layout=el('layout');
-  for(let pos=0;pos<18;pos++){
+  const entries=Array.from({length:6},(_,i)=>node('Entry.0'+(i+1)));
+  [driver,...seats].forEach((anchor,pos)=>{
+    const {row,entry,rear_facing}=anchor.userData;
+    if(!entries[row-1]||entry!=='Entry.0'+row||!!rear_facing!==(pos>=14))throw Error('座位挂点不匹配 '+pos);
     const cell=document.createElement('span');
     cell.textContent=pos?String(pos).padStart(2,'0'):'驾';
     cell.className=pos?'free':'pilot';
+    cell.style.gridColumn=row;
+    cell.style.gridRow=2-Math.sign(anchor.position.x);
+    cell.title='第 '+row+' 排 · '+(rear_facing?'朝后':'朝前');
     layout.appendChild(cell);
-  }
-  let nextId=0;
-  function stock(i){
-    while(waiting[i].length<4)waiting[i].push({goal:(i+1+(nextId++%3))%4});
-  }
-  stops.forEach((_,i)=>stock(i));
+  });
   function switchView(i){
     view=i;az=0;elev=0;zoom=1;
     el('cam').textContent='C　'+cameraNames[view];
@@ -122,38 +123,10 @@ async function start(){
     el('auto').textContent=on?'P　接管驾驶':'P　自动驾驶';
     if(on){keys.clear();if(view===2)switchView(0)}
   }
-  function boardable(){return !busy&&car.at(stops[station])&&abs(car.v)<.09;}
-  function service(){
-    if(!boardable())return;
-    car.v=0;hold=0;
-    const off=riders.filter(r=>r.goal===station);
-    const free=seats.filter(s=>!riders.some(r=>r.seat===s&&!off.includes(r)));
-    const on=waiting[station].splice(0,min(free.length,4));
-    let available=free.slice();
-    for(const r of on){
-      const prior=on.slice(0,on.indexOf(r));
-      // Prefer different aisles to let multiple people board in sequence.
-      const seat=available.find(s=>!prior.some(o=>o.seat.userData.row===s.userData.row))||available[0];
-      available=available.filter(s=>s!==seat);r.seat=seat;
-    }
-    const actions=[...off.map(r=>({r,out:true})),...on.map(r=>({r,out:false}))];
-    busy={actions,step:0,t:0,board:on.length,exit:off.length};
-
-    startAction();
-  }
-  function startAction(){
-    if(!busy.actions[busy.step]){
-      lastServed=station;station=(station+1)%4;busy=null;hold=.65;
-      stock((station+2)%4);
-    }
-  }
-  function exchange(dt){
-    if(!busy)return;
-    busy.t+=dt;
-    if(busy.t<.98)return;
-    const {r,out}=busy.actions[busy.step];
-    if(out){riders.splice(riders.indexOf(r),1);delivered++}else riders.push(r);
-    busy.step++;busy.t=0;startAction();
+  function parking(){
+    if(!run.toggleParking())return;
+    keys.clear();mode(false);
+    if(run.parked)switchView(2);
   }
   function syncBus(){
     bus.position.set(car.x,0,car.z);bus.rotation.y=car.a;
@@ -164,58 +137,82 @@ async function start(){
     bus.updateMatrixWorld(true);
   }
   function camera(){
-    const fov= view===1?77:view===3?73:clamp(45+(1.55-cam.aspect)*17,44,72);
+    const fov= view===1?77:view>=3?73:clamp(45+(1.55-cam.aspect)*17,44,72);
     if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
-    if(view===1||view===3){
-      const p=view===1?cameraDriver.clone():driverSeat.position.clone().add(v(0,.673,.119));
+    if(view===1||view>=3){
+      const p=view===1?cameraDriver.clone():seats[view===4?0:5].position.clone().add(v(0,.673,.119));
       cam.position.copy(bus.localToWorld(p));
-      const dir=v(sin(az),view===1?-.235+elev:-.405+elev,cos(az)).applyAxisAngle(Y,car.a);
+      const pitch=view===1?-.235:view===4?-.47:-.545;
+      const dir=v(sin(az),pitch+elev,cos(az)).applyAxisAngle(Y,car.a);
       cam.lookAt(cam.position.clone().add(dir));
     }else{
       const angle=car.a+(view===0?PI+.13:-.96)+az;
       const radius=(view===0?8.6:8.24)*zoom*max(1,.81/cam.aspect);
       const target=bus.localToWorld(v(0,view===0?.95:.86,view===0?1.32:0));
       cam.position.set(car.x+radius*sin(angle),max(.32,(view===0?3.85:2.98)+elev*8)*zoom,car.z+radius*cos(angle));
+      if(view===2&&innerWidth>=1000){
+        // Leave room for the passenger diagram without changing the orbit pivot.
+        const shift=v(cos(angle),0,-sin(angle)).multiplyScalar(.59*zoom);
+        cam.position.add(shift);target.add(shift);
+      }
       cam.lookAt(target);
     }
 
   }
   function updateUI(){
-    const p=stops[station],near=car.at(p),ok=boardable(),kmh=abs(car.v)*3.6;
+    const {stop:p,busy,parked,riders,station,delivered,hold}=run;
+    const near=car.at(p),ok=run.boardable,kmh=abs(car.v)*3.6;
+    const action=busy?.actions[busy.step],alighting=busy&&busy.t<busy.dwell;
+    const layover=near&&p.terminal&&hold>0;
     el('speed').textContent=Math.round(kmh);
-    el('gear').textContent=kmh<.28?'P':car.v>0?'D':'R';
+    el('gear').textContent=parked?'P':kmh<.28?'N':car.v>0?'D':'R';
     el('power').style.width=(kmh/40*100)+'%';
     el('count').textContent=riders.length+' / '+seatCount;
     el('delivered').textContent=delivered;
     seats.forEach((seat,index)=>{
-      const target=busy&&busy.actions[busy.step].r.seat===seat;
+      const target=action?.r.seat===seat&&(!alighting||action.out);
       layout.children[index+1].className=target?'changing':riders.some(r=>r.seat===seat)?'taken':'free';
     });
     el('stop').textContent=p.name;
     el('dist').textContent=(near?0:Math.round(car.distance(p)))+' m';
-    el('status').textContent=near?'当前站点':'下一站';
+    el('status').textContent=(near?'当前站点':'下一站')+(p.terminal?' · 端点':' · 中途站');
     el('action').disabled=!ok;
-    el('action').textContent=busy?'上下客中':'E　上下客';
-    el('event').textContent=busy?'下车 '+busy.exit+' 人　上车 '+busy.board+' 人':
+    el('action').textContent=busy?(alighting?'下车中':'上车中'):'E　上下客';
+    el('park').disabled=!parked&&!run.canPark;
+    el('park').textContent=parked?'F　返回驾驶':'F　离车停放';
+    el('park').classList.toggle('on',parked);
+    el('reset').disabled=parked||!!busy;
+    el('auto').disabled=parked;
+    layout.firstChild.textContent=parked?'空':'驾';
+    el('event').textContent=parked?'无人停放':busy?'下车 '+busy.exit+' 人　上车 '+busy.board+' 人':
         (auto?'自动驾驶':'手动驾驶')+'　·　'+cameraNames[view];
-    el('notice').textContent=busy?(busy.actions[busy.step].out?'下车':'上车')+'　·　'+String(1+seats.indexOf(busy.actions[busy.step].r.seat)).padStart(2,'0')+' 号座':wall>0?'已到路缘，倒车调整或按 R 回站':
-        near?(ok?(auto?'已停稳，准备接客':'已停稳，按 E 上下客'):'按空格刹车，停稳后按 E'):
-        auto?'自动沿模拟环线行驶　·　按 P 接管':'沿外侧车道行驶，进入绿色停车区';
+    let notice;
+    if(parked)notice='已在端点停放　·　按 F 返回驾驶';
+    else if(busy){
+      const seat=action&&(!alighting||action.out)?'　·　'+String(1+seats.indexOf(action.r.seat)).padStart(2,'0')+' 号座':'';
+      notice=alighting?'等候下车 '+Math.ceil(busy.dwell-busy.t)+' 秒'+seat:'上车'+seat;
+    }else if(layover)notice='已清客　·　按 F 停放或 '+Math.ceil(hold)+' 秒后'+(auto?'自动接客':'按 E 接客');
+    else if(wall>0)notice='已到路缘，倒车调整或按 R 回站';
+    else if(run.canPark)notice='端点空车　·　按 E 接客或 F 离车停放';
+    else if(near)notice=ok?(auto?'已停稳，准备接客':'已停稳，按 E 上下客'):'按空格刹车，停稳后按 E';
+    else notice=auto?'自动沿模拟环线行驶　·　按 P 接管':'沿外侧车道行驶，进入绿色停车区';
+    el('notice').textContent=notice;
     el('carpoint').setAttribute('cx',120+car.z*1.25);
     el('carpoint').setAttribute('cy',37.5+car.x*27.5/R);
     bays.forEach((b,i)=>{b.outline.visible=i===station;b.dot.setAttribute('fill',i===station?'#efbd43':'#fff9eb')});
   }
   function reset(){
-    if(busy)return;
+    if(run.busy||run.parked)return;
     mode(false);keys.clear();wall=0;
-    car.reset(lastServed<0?0:lastServed);syncBus();switchView(2);
+    car.reset(run.lastServed);syncBus();switchView(2);
   }
-  const handles={KeyC:()=>switchView((view+1)%4),KeyP:()=>mode(!auto),KeyE:service,KeyR:reset};
+  const handles={KeyC:()=>switchView((view+1)%cameraNames.length),KeyP:()=>mode(!auto),KeyE:()=>run.service(),KeyR:reset,KeyF:parking};
   function down(k){
+    if(run.parked&&k!=='KeyF'&&k!=='KeyC')return;
     if(handles[k])return handles[k]();
     if(!['KeyW','KeyS','KeyA','KeyD','Space'].includes(k))return;
     if(auto)mode(false);
-    keys.add(k);if(view===2&&k==='KeyW'&&!busy)switchView(0);
+    keys.add(k);if(view===2&&k==='KeyW'&&!run.busy)switchView(0);
   }
   const arrow={ArrowLeft:'KeyA',ArrowRight:'KeyD',ArrowDown:'KeyS',ArrowUp:'KeyW'};
   addEventListener('keydown',e=>{
@@ -225,7 +222,7 @@ async function start(){
   });
   addEventListener('keyup',e=>keys.delete(arrow[e.code]||e.code));
   addEventListener('blur',()=>keys.clear());
-  for(const [id,k] of Object.entries({auto:'KeyP',cam:'KeyC',reset:'KeyR',action:'KeyE'}))el(id).onclick=()=>down(k);
+  for(const [id,k] of Object.entries({auto:'KeyP',cam:'KeyC',reset:'KeyR',action:'KeyE',park:'KeyF'}))el(id).onclick=()=>down(k);
   for(const b of document.querySelectorAll('[data-key]')){
     b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);down(b.dataset.key)};
     b.onpointerup=b.onlostpointercapture=b.onpointercancel=()=>keys.delete(b.dataset.key);
@@ -235,13 +232,13 @@ async function start(){
   canvas.onpointerup=canvas.onlostpointercapture=()=>drag=null;
   canvas.onwheel=e=>{zoom=clamp(zoom+e.deltaY*.001,.65,1.65)};
   function tick(dt){
-    hold=max(0,hold-dt);wall=max(0,wall-dt);
-    let input={auto,lock:!!busy||hold>0,drive:+keys.has('KeyW')-keys.has('KeyS'),
+    wall=max(0,wall-dt);
+    let input={auto,lock:run.locked,drive:+keys.has('KeyW')-keys.has('KeyS'),
                turn:+keys.has('KeyA')-keys.has('KeyD'),brake:keys.has('Space')};
-    car.step(dt,input,stops[station]);syncBus();
+    car.step(dt,input,run.stop);syncBus();
     if(car.blocked){wall=1.5;if(auto)mode(false)}
-    if(auto&&!busy&&boardable()&&abs(car.v)<.01)service();
-    exchange(dt);elapsed+=dt;
+    if(auto&&run.boardable&&abs(car.v)<.01)run.service();
+    run.exchange(dt);
   }
   function draw(){
     camera();updateUI();
@@ -256,9 +253,16 @@ async function start(){
   }
   switchView(2);syncBus();draw();el('load').hidden=true;
   if(location.hash==='#test'){
-    window.rideTest={advance(seconds){for(let i=0;i<Math.round(seconds*60);i++)tick(1/60);draw();
-      return {name:stops[station].name,speed:car.v,steer:car.steer,roll:wheels[0].rotation.x,
-        wheel:steer[0].rotation.y,passengers:riders.length,delivered,view,auto,busy:!!busy,
+    window.rideTest={advance(seconds,until){
+      for(let i=0;i<Math.round(seconds*60);i++){
+        tick(1/60);
+        if(until==='alighting'&&run.busy?.exit&&!run.stop.terminal)break;
+        if(until==='layover'&&run.canPark)break;
+      }
+      draw();
+      return {name:run.stop.name,terminal:run.stop.terminal,parked:run.parked,canPark:run.canPark,
+        dwell:run.busy?max(0,run.busy.dwell-run.busy.t):0,speed:car.v,steer:car.steer,roll:wheels[0].rotation.x,
+        wheel:steer[0].rotation.y,passengers:run.riders.length,delivered:run.delivered,view,auto,busy:!!run.busy,
         seatCount,driverMount:driver.name,xyz:bus.position.toArray(),draws:renderer.info.render.calls}},
       view(i){switchView(i);draw()}};
   }else requestAnimationFrame(loop);
