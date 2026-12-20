@@ -30,7 +30,9 @@ export const headwear=['auto','none','cap','bucket','beanie','clip','flower','bo
 export const headColors=['pine','wine','oat','blue','ink','apricot'] as const
 export type Headwear=typeof headwear[number]
 export type HeadColor=typeof headColors[number]
-export type HeadStyle={headwear?:Headwear;headColor?:HeadColor}
+export const pinSides=['right','left'] as const
+export type HeadStyle={headwear?:Headwear;headColor?:HeadColor;pinSide?:typeof pinSides[number]}
+export const hairPin=(id?:Headwear)=>id==='clip'||id==='flower'||id==='bow'
 export const coversCrown=(id?:Headwear)=>id==='cap'||id==='bucket'||id==='beanie'
 export const headNames:Record<Headwear,string>={auto:'随套装',none:'不佩戴',cap:'棒球帽',bucket:'渔夫帽',beanie:'针织帽',clip:'双发夹',flower:'紫荆发饰',bow:'蝴蝶结'}
 export const tints:Record<HeadColor,{name:string;base:string;deep:string;thread:string}>={

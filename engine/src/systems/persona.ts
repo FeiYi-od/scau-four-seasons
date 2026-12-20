@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {bottoms,shoes,headwear,headColors,type Separates,type HeadStyle} from './garments'
+import {bottoms,shoes,headwear,headColors,hairPin,pinSides,type Separates,type HeadStyle} from './garments'
 /** Character and equipment are independent. Switching a rig preserves the
  * actor's body, seat, vehicle, held objects, trajectory and input. Local
  * bytes and filenames never enter a save, command, event or recording. */
@@ -24,9 +24,10 @@ export function digestId(x:unknown):x is string{
 export function validPersona(x:unknown):x is Persona{
   if(!x||typeof x!=='object'||Array.isArray(x))return false
   const a=x as Persona
-  return Object.keys(a).every(k=>['asset','model','outfit','reel','mask','maskStyle','bottom','shoes','headwear','headColor'].includes(k))&&models.includes(a.model)&&
+  return Object.keys(a).every(k=>['asset','model','outfit','reel','mask','maskStyle','bottom','shoes','headwear','headColor','pinSide'].includes(k))&&models.includes(a.model)&&
     (a.headwear===undefined||a.model==='human'&&headwear.includes(a.headwear))&&
-    (a.headColor===undefined||a.model==='human'&&headColors.includes(a.headColor))&&
+    (a.headColor===undefined||a.model==='human'&&!!a.headwear&&a.headwear!=='auto'&&a.headwear!=='none'&&headColors.includes(a.headColor))&&
+    (a.pinSide===undefined||hairPin(a.headwear)&&pinSides.includes(a.pinSide))&&
     (a.bottom===undefined||a.model==='human'&&bottoms.includes(a.bottom))&&
     (a.shoes===undefined||a.model==='human'&&shoes.includes(a.shoes))&&
     outfits.includes(a.outfit)&&typeof a.reel==='boolean'&&
@@ -47,5 +48,11 @@ export function wearing(current:Persona|undefined,c:Partial<Persona>):Persona{
   const shoes=model==='human'?(c.shoes??(keep?before.shoes:undefined)):undefined
   const hat=model==='human'?(c.headwear??before.headwear):undefined
   const tint=c.headColor??(c.headwear===undefined||hat===before.headwear?before.headColor:undefined)
-  return {model,outfit,reel,...(hat&&hat!=='auto'?{headwear:hat,...hat!=='none'&&tint?{headColor:tint}:{}}:{}),...(bottom&&bottom!=='match'?{bottom}:{}),...(shoes&&shoes!=='match'?{shoes}:{}),...(model==='human'&&maskStyle?{maskStyle}:{}),...(model==='human'&&mask!==undefined?{mask}:{}),...(model==='custom'?{asset:c.asset??before.asset}:{})}
+  const worn:HeadStyle={}
+  if(hat&&hat!=='auto'){
+    worn.headwear=hat
+    if(hat!=='none'&&tint)worn.headColor=tint
+    if(hairPin(hat))worn.pinSide=c.pinSide??before.pinSide??'right'
+  }
+  return {model,outfit,reel,...worn,...(bottom&&bottom!=='match'?{bottom}:{}),...(shoes&&shoes!=='match'?{shoes}:{}),...(model==='human'&&maskStyle?{maskStyle}:{}),...(model==='human'&&mask!==undefined?{mask}:{}),...(model==='custom'?{asset:c.asset??before.asset}:{})}
 }

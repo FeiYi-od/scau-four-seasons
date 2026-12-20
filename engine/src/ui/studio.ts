@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {bottoms,shoes,trousers,sneakers,headwear,headColors,headColour,tints,headNames} from '../systems/garments'
+import {bottoms,shoes,trousers,sneakers,headwear,headColors,headColour,hairPin,tints,headNames} from '../systems/garments'
 import {groups,cuts,clothIcon,hatIcon,comboIcon,loadStars,storeStars,type Group,lookKey,fromKey,keepPair,shoeIcon,trouserIcon} from './clothing'
 import {modelAccept} from '../app/modelFiles'
 import type {View} from '../view/scene'
@@ -32,7 +32,8 @@ export function studioPage(atelier?:boolean,mode:Page=atelier===undefined?'model
     '<div class="mannequin"><canvas class="model-stage" aria-label="拖动或按方向键旋转角色" tabindex="0"></canvas>'+
     '<div class="fitting-tools">'+btn('turn-body','axes','转动角色')+btn('fit-body','expand','查看细节')+
     (mode==='closet'?btn('shuffle-outfit','shuffle','换一件'):'')+'</div>'+
-    (mode==='closet'?'<div class="studio-shortcuts">'+(atelier?btn('atelier','adjust','人物工坊','<span>捏脸</span>'):'')+'</div>':'')+
+    (mode==='closet'?'<div class="studio-shortcuts">'+(atelier?btn('atelier','adjust','人物工坊','<span>捏脸</span>'):'')+
+      '<button data-action="swap-pin" hidden>换边</button></div>':'')+
     '<span class="model-state" role="status"></span></div>'+
     '<div class="dresser"><div class="garments"></div><div class="equipment"></div>'+
     '<div class="hood-style"></div><div class="choice"></div><div class="wardrobe-response" role="status"></div>'+
@@ -82,7 +83,16 @@ export class Studio{
     row.className='swatch-colors'
     row.innerHTML=hats&&customHat?headColors.map(id=>'<button data-action="head-color:'+id+
       '" style="--swatch:'+tints[id].base+'" aria-label="'+tints[id].name+'" title="'+tints[id].name+'" aria-pressed="'+(tint===id)+'"></button>').join(''):''
-    const item=hats?{name:headNames[hat],detail:customHat?tints[tint].name:'头饰'}:this.collection==='下装'?trousers[p.bottom??'match']:this.collection==='鞋履'?sneakers[p.shoes??'match']:undefined
+    const pin=surface.querySelector<HTMLButtonElement>('[data-action=swap-pin]')
+    const atelier=surface.querySelector<HTMLButtonElement>('[data-action=atelier]')
+    if(pin){
+      pin.hidden=!hats||!hairPin(hat)
+      pin.title=p.pinSide==='left'?'戴到右侧':'戴到左侧'
+      pin.setAttribute('aria-label',pin.title)
+      if(atelier)atelier.hidden=!pin.hidden
+    }
+    const location=hairPin(hat)?(p.pinSide==='left'?' · 左侧':' · 右侧'):''
+    const item=hats?{name:headNames[hat],detail:customHat?tints[tint].name+location:'头饰'}:this.collection==='下装'?trousers[p.bottom??'match']:this.collection==='鞋履'?sneakers[p.shoes??'match']:undefined
     const name=item?.name??(native?(p.model==='kite'?flight:clothes)[p.outfit]:this.style(p))
     const parts=[customHat&&headNames[hat],p.bottom&&trousers[p.bottom].name,p.shoes&&sneakers[p.shoes].name].filter(Boolean)
     const detail=item?.detail??(parts.length?parts.join(' · '):native?cuts[p.outfit].fabric:this.name(p))
@@ -170,7 +180,7 @@ export class Studio{
         const p=this.draft
         if(name==='collection'){
           this.collection=groups[Number(id)]??'套装'
-          const zoomed=this.fitting.region(this.collection==='下装'?'legs':this.collection==='鞋履'?'feet':this.collection==='头饰'?'head':'body')
+          const zoomed=this.fitting.region(this.collection==='下装'?'legs':this.collection==='鞋履'?'feet':this.collection==='头饰'?'head':'body',p.pinSide==='left')
           const zoom=this.host.querySelector<HTMLButtonElement>('[data-action="fit-body"]')!
           zoom.innerHTML=ico(zoomed?'min':'expand');zoom.setAttribute('aria-label',zoom.title=zoomed?'查看全身':'查看细节')
         }else{
@@ -214,9 +224,16 @@ export class Studio{
           void this.set({model:'human',outfit:'weave',reel:true,mask:true})
         }
         break
+      case 'swap-pin':{
+        if(!hairPin(this.draft.headwear)||this.collection!=='头饰')return false
+        const side=this.draft.pinSide==='left'?'right':'left'
+        this.fitting.facePin(side==='left')
+        void this.set({pinSide:side});break
+      }
       case 'hat':{
         const hat=headwear.find(h=>h===id)
         if(!hat||this.draft.model!=='human')return false
+        if(hairPin(hat)&&!hairPin(this.draft.headwear))this.fitting.facePin(false)
         void this.set({headwear:hat,...this.draft.headColor&&{headColor:this.draft.headColor}})
         break
       }

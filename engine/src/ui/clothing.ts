@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {headwear,headColors,headColour,tints,type Headwear,type HeadColor} from '../systems/garments'
+import {headwear,headColors,headColour,hairPin,tints,type Headwear,type HeadColor} from '../systems/garments'
 import {bottoms,shoes,sneakers,trousers,type Swatch,type Bottom,type Shoes,type Separates} from '../systems/garments'
 import type {Persona} from '../systems/persona'
 type Outfit=Persona['outfit']
@@ -43,22 +43,23 @@ export function clothIcon(id:Outfit){
     '<path d="M44 26 Q39 38 40 54 L46 55Z" fill="#173439" opacity=".11"/>'+
     '<path d="M18 55 Q32 58 46 55" stroke="#152735" opacity=".2" stroke-width="1.3"/></svg>'
 }
-export type Combination=Pick<Persona,'outfit'|'bottom'|'shoes'|'headwear'|'headColor'>
+export type Combination=Pick<Persona,'outfit'|'bottom'|'shoes'|'headwear'|'headColor'|'pinSide'>
 const starKey='wushan.closet.stars.1'
 // Older releases saved just a kit ID. Keep those favourites in the same slot.
 export function lookKey(c:Combination){
   const pieces=[c.outfit,c.bottom??'match',c.shoes??'match']
   if(c.headwear&&c.headwear!=='auto')
-    return [...pieces,c.headwear,c.headwear==='none'?'default':headColour(c)].join('/')
+    return [...pieces,c.headwear,c.headwear==='none'?'default':headColour(c),...c.pinSide==='left'?['left']:[]].join('/')
   return c.bottom||c.shoes?pieces.join('/'):c.outfit
 }
 export function fromKey(value:string):Combination|undefined{
   const parts=value.split('/')
   const [outfit,bottom='match',pair='match',hat,ink]=parts as [Outfit,Bottom,Shoes,Headwear,HeadColor|'default']
-  if(!Object.hasOwn(cuts,outfit)||!bottoms.includes(bottom)||!shoes.includes(pair)||![1,3,5].includes(parts.length))return
-  if(parts.length===5&&(!headwear.includes(hat)||(hat==='none'?ink!=='default':ink==='default'||!headColors.includes(ink))))return
+  if(!Object.hasOwn(cuts,outfit)||!bottoms.includes(bottom)||!shoes.includes(pair)||![1,3,5,6].includes(parts.length))return
+  if(parts.length===6&&(parts[5]!=='left'||!hairPin(hat)))return
+  if(parts.length>=5&&(!headwear.includes(hat)||hat==='auto'||(hat==='none'?ink!=='default':ink==='default'||!headColors.includes(ink))))return
   return {outfit,...bottom!=='match'&&{bottom},...pair!=='match'&&{shoes:pair},
-    ...hat&&{headwear:hat},...ink&&ink!=='default'&&{headColor:ink}}
+    ...hat&&{headwear:hat},...hairPin(hat)&&{pinSide:parts[5]==='left'?'left':'right'},...ink&&ink!=='default'&&{headColor:ink}}
 }
 export function loadStars(){
   const result=new Set<string>()

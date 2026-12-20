@@ -141,18 +141,18 @@ function hairpin(m:Tailor,kind:Headwear,ink:number,deep:number,light:number){
 
 /** Find a supporting lock near the temple. The geometry is sampled only on
  * a haircut change, in head coordinates (before its animated transform). */
-function anchor(hair:Mesh|undefined,body:BufferGeometry,y:number,scale:number){
+function anchor(hair:Mesh|undefined,body:BufferGeometry,y:number,scale:number,sign:1|-1){
   const pts=(hair?.geometry??body).getAttribute('position')
-  const p=new Vector3(),best=new Vector3(.084,y,-.052)
-  const out=new Vector3(.79,0,-.613).normalize()
+  const p=new Vector3(),best=new Vector3(.084*sign,y,-.052)
+  const out=new Vector3(.79*sign,0,-.613).normalize()
   hair?.updateMatrix()
   let score=-Infinity
   for(let i=0;i<pts.count;i++){
     p.fromBufferAttribute(pts,i)
     if(hair)p.applyMatrix4(hair.matrix)
     else{p.y-=1.55;p.z-=.01}
-    if(p.x<.031||Math.abs(p.y-y)>.027*scale)continue
-    const along=p.dot(out),side=.613*p.x+.79*(p.z-.009)
+    if(sign*p.x<.031||Math.abs(p.y-y)>.027*scale)continue
+    const along=p.dot(out),side=.613*sign*p.x+.79*(p.z-.009)
     // Penalise high buns and distant tails, which are not attachment sites.
     const rank=Math.min(.136*scale,along)-1.4*Math.abs(p.y-y)-1.35*Math.abs(side)
     if(rank>score){best.copy(p);score=rank}
@@ -163,6 +163,7 @@ function anchor(hair:Mesh|undefined,body:BufferGeometry,y:number,scale:number){
 export function headSlot(parent:Object3D,body:BufferGeometry){
   let mesh:Mesh|undefined,cut:ReturnType<typeof eyeCut>|undefined
   let last:Headwear|undefined,tone:HeadColor|undefined,source:Mesh|undefined
+  let side:1|-1=1
   const fabric=new MeshStandardMaterial({vertexColors:true,roughness:.83})
   const clear=()=>{mesh?.removeFromParent();mesh?.geometry.dispose();mesh=undefined;cut=undefined}
   function fitItem(hair?:Mesh){
@@ -174,16 +175,21 @@ export function headSlot(parent:Object3D,body:BufferGeometry){
       mesh.position.set(0,size.y,size.z)
       mesh.quaternion.identity()
     }else{
-      const {at,out}=anchor(hair,body,size.y+.143*size.sy,size.x)
+      const {at,out}=anchor(hair,body,size.y+.143*size.sy,size.x,side)
       mesh.position.copy(at)
       mesh.quaternion.setFromUnitVectors(new Vector3(0,0,1),out)
-      mesh.rotateZ(last==='clip'?-.26:.12)
+      mesh.rotateZ(side*(last==='clip'?-.26:.12))
     }
   }
   return {
     set(p:HeadStyle){
       const colour=headColour(p)
-      if(p.headwear===last&&colour===tone)return
+      const previous=side
+      side=p.pinSide==='left'?-1:1
+      if(p.headwear===last&&colour===tone){
+        if(previous!==side)fitItem(source)
+        return
+      }
       last=p.headwear;tone=colour;clear()
       if(!last||last==='auto'||last==='none')return
       const sw=tints[colour],m=new Tailor()

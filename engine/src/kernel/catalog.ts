@@ -118,7 +118,7 @@ export const catalog:Readonly<Record<string,Descriptor>>={
   'tether.released':event('player','collider','reason','speed','tension','hand'),
   'portrait.changed':{...input('resident or player',undefined,...Object.keys(neutral),'reset'),
     numbers:Object.keys(portraitRanges),values:{...portraitChoices,reset:[false,true]}},
-  'appearance.changed':input('player',undefined,'model','outfit','reel','mask','maskStyle','asset','bottom','shoes','headwear','headColor'),
+  'appearance.changed':input('player',undefined,'model','outfit','reel','mask','maskStyle','asset','bottom','shoes','headwear','headColor','pinSide'),
   'app.invoked':event('player','app entry','cmd'),
   'command.requested':command,'command.accepted':command,'command.rejected':input('player','entity?','cmd','reason'),
   'actor.crouched':physics('player',undefined,'height'),'actor.stood':physics('player',undefined,'height'),

@@ -18,8 +18,27 @@ export class Fitting{
   private focus:'body'|'legs'|'feet'|'head'='body'
   private priorZoom=false
   private priorYaw=this.yaw
-  region(focus:typeof this.focus){
-    if(this.focus!=='head'&&focus==='head'){this.priorZoom=this.close;this.priorYaw=this.yaw;this.close=true;this.yaw=Math.PI+.47}
+  private pan=0
+  facePin(left:boolean,smooth=true){
+    cancelAnimationFrame(this.pan)
+    if(this.focus!=='head')return
+    const end=Math.PI+(left?-.51:.51)
+    const turn=Math.atan2(Math.sin(end-this.yaw),Math.cos(end-this.yaw))
+    if(!smooth||window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      this.yaw=end;this.queue();return
+    }
+    const start=this.yaw,begin=performance.now()
+    const frame=(now:number)=>{
+      const t=Math.min(1,Math.max(0,(now-begin)/274))
+      this.yaw=start+turn*t*t*(3-2*t)
+      this.queue()
+      if(t<1)this.pan=requestAnimationFrame(frame)
+    }
+    this.pan=requestAnimationFrame(frame)
+  }
+  region(focus:typeof this.focus,left=false){
+    cancelAnimationFrame(this.pan)
+    if(this.focus!=='head'&&focus==='head'){this.priorZoom=this.close;this.priorYaw=this.yaw;this.close=true;this.yaw=Math.PI+(left?-.5:.5)}
     if(this.focus==='head'&&focus!=='head'){this.close=this.priorZoom;this.yaw=this.priorYaw}
     this.focus=focus;this.queue()
     return this.close
@@ -49,6 +68,7 @@ export class Fitting{
     let drag=-1,start=0,initial=0
     canvas.onpointerdown=e=>{
       if(drag>=0)return
+      cancelAnimationFrame(this.pan)
       drag=e.pointerId;start=screenPoint(e).x;initial=this.yaw;canvas.setPointerCapture(drag)
     }
     canvas.onpointermove=e=>{
@@ -63,7 +83,7 @@ export class Fitting{
       }
     }
   }
-  rotate(direction:number){this.yaw+=direction*Math.PI*.5;this.queue()}
+  rotate(direction:number){cancelAnimationFrame(this.pan);this.yaw+=direction*Math.PI*.5;this.queue()}
   zoom(){
     this.close=!this.close;this.queue()
     return this.close
@@ -99,7 +119,7 @@ export class Fitting{
     this.target.paint(this.scene,cam)
   }
   dispose(){
-    this.generation++;this.visible=false;this.rack.stop();cancelAnimationFrame(this.pending)
+    this.generation++;this.visible=false;this.rack.stop();cancelAnimationFrame(this.pending);cancelAnimationFrame(this.pan)
     this.observer.disconnect();this.target.dispose();this.model.dispose()
   }
 }

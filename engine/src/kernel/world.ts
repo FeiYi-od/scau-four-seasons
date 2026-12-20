@@ -45,7 +45,7 @@ import {Space} from '../systems/space'
 import {Locality} from '../systems/locality'
 import {Rules} from './rules'
 import {landing as deliverySite,orderable,parcelReach,parcelCompatible} from '../systems/delivery'
-import {bottoms,shoes,headwear,headColors} from '../systems/garments'
+import {bottoms,shoes,headwear,headColors,pinSides,hairPin} from '../systems/garments'
 import {wearing,initialPersona,models,outfits,personalHelmet} from '../systems/persona'
 import {footSpeed} from '../systems/pace'
 import {actorHeight,actorEye,crouchDepth,advanceStance} from '../systems/stance'
@@ -291,7 +291,7 @@ export class World{
     const pack=this.state.parcel
     const parcel=pack?{...pack,p:[...pack.p],ready:this.state.tick>=pack.arrival,reachable:parcelReach(this)}:undefined
     return {...description,...parcel&&{parcel},...football&&{football},focus:objective?null:aim,...objective?{objective}:{},...(retrieve?{retrieve}:{}),appearance:{...(this.state.appearance??initialPersona)},
-      ...(this.state.playerPortrait?{portrait:{...this.state.playerPortrait}}:{}),models:[...models],outfits:[...outfits],bottoms:[...bottoms],shoes:[...shoes],headwear:[...headwear],headColors:[...headColors],...(panel?{panel}:{}),...(storage?{storage}:{})}
+      ...(this.state.playerPortrait?{portrait:{...this.state.playerPortrait}}:{}),models:[...models],outfits:[...outfits],bottoms:[...bottoms],shoes:[...shoes],headwear:[...headwear],headColors:[...headColors],pinSides:[...pinSides],...(panel?{panel}:{}),...(storage?{storage}:{})}
   }
   private apply(c:Cmd,fromAction=false):string|undefined{
     const s=this.state,a=s.actor,p=this.physics
@@ -494,7 +494,9 @@ export class World{
       case 'portrait':return editPortrait(this,c.id,c.appearance,(...args)=>this.emit(...args),c.replace)
       case 'appearance':{
         if((c.mask!==undefined||c.maskStyle!==undefined)&&(c.model??s.appearance?.model??'human')!=='human')return 'mask-unavailable'
-        if((c.bottom!==undefined||c.shoes!==undefined||c.headwear!==undefined||c.headColor!==undefined)&&(c.model??s.appearance?.model??'human')!=='human')return 'garment-unavailable'
+        if((c.bottom!==undefined||c.shoes!==undefined||c.headwear!==undefined||c.headColor!==undefined||c.pinSide!==undefined)&&(c.model??s.appearance?.model??'human')!=='human')return 'garment-unavailable'
+        const hat=c.headwear??s.appearance?.headwear
+        if(c.pinSide!==undefined&&!hairPin(hat)||c.headColor!==undefined&&(!hat||hat==='auto'||hat==='none'))return 'garment-unavailable'
         s.appearance=wearing(s.appearance,c)
         wearPlayerKit(s)
         if(!s.appearance.reel)this.detach('stowed')

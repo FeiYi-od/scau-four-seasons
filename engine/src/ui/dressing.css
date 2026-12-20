@@ -10,7 +10,8 @@
 }
 #handset .studio .mannequin .fitting-tools svg{width:18px;height:18px}
 #handset .studio .studio-shortcuts{inset:8px auto auto 8px}
-#handset .studio .studio-shortcuts [data-action=atelier]{background:#ffffffd6;color:#183e37;font-size:12px;min-height:34px;height:34px}
+#handset .studio .studio-shortcuts [hidden]{display:none}
+#handset .studio .studio-shortcuts :is([data-action=atelier],[data-action=swap-pin]){background:#ffffffd6;color:#183e37;font-size:12px;min-height:34px;height:34px}
 #handset .studio .models-state{z-index:1}
 #handset .studio .mannequin{
   background:radial-gradient(ellipse at 46% 31%,#faf9ef 0,#e3e5de 60%,#cdd2ca 100%);
