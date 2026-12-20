@@ -1,6 +1,8 @@
 # 给《游历五山》加一个玩法
 
-本分支试玩默认启用[华山路网和建筑重建，查看落位图与游戏实拍](roads/README.md)。用 `--original-roads` 可对照原版，下方官网链接仍指向上游版本。
+游戏包含[华山路网和建筑重建，可查看落位图与实拍](roads/README.md)。含有 `campus.hsroads` 的基础版已内置整片区域，构建时自动沿用原生地形和碰撞。`--original-roads` 始终保留锁定的基础版，只在旧版上能看到重建前的对照。
+
+想在西北广场试骑滑板车或驾驶方程式赛车？[校园载具试玩](rides/README.md)可用 `--rides` 从 Blender 源码装配 11 款车，沿用手机「出行」和原有驾驶操作。
 
 [进游戏](https://kevinyoung-kw.github.io/scau-four-seasons/play.html) · [Fork 仓库](https://github.com/KevinYoung-Kw/scau-four-seasons/fork) · [示例 JSON](examples/plaza-rest.json) · [字段与事件](../tools/gamekit/PACKS.md) · [给 Agent 的 Skill](../.agents/skills/wushan-game-pack/SKILL.md)
 
@@ -13,6 +15,26 @@
 </p>
 
 **第一次游玩**　点击画面后直接移动鼠标环顾。按 `L` 释放鼠标，再点画面或再按 `L` 恢复。触屏用右手滑动。`M` 打开地图，搜「西南门」或「五山站 A 口」可以直接前往。`P` 打开手机，出行里可以召车，靠近后按 `E` 上车，`C` 切换到驾驶位视角。
+
+## 调整校园人物
+
+[直接打开人物工坊](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#atelier)，选一位同学，进入「五官 → 嘴唇」选择唇形。下滑可调唇线、唇峰间距、上下唇厚度比例和唇色。切到侧面和交谈动作检查轮廓。发型页提供弯度和碎发，发色页可以调发根和渐染。要比较同一张脸的不同方案，先锁定发型、身形、肤色与衣装。
+
+右上角「⋯」可导入或导出造型 JSON。跨设备复用时保留完整造型。使用外部模型的同学还需另存并分享有权分发的模型文件。角色模型库支持 GLB、VRM 和带配套文件的 FBX、OBJ、PMX、PMD。请同时选择主文件、材质和贴图，查看导入结果里的关节数。OBJ 只做整体跟随。内置脸部滑杆仅作用于工坊头模。
+
+在游戏加载完成后，Agent 可以先查看当前形象和可选配方。下面只预览，不修改存档。
+
+```js
+const desk = window.wushan.portraits
+const current = desk('town.lin')[0].appearance
+const shapes = desk.features().shapes.嘴唇
+const draft = desk.preview('town.lin', {
+  ...shapes.find(([name]) => name === '浅弓')[1],
+  lipSpan: 0.21, lipEdge: -0.15, hairWave: 0.26
+})
+```
+
+确认后使用 `desk.apply('town.lin', draft.overlay)` 应用。需要还原时先检查 `desk.canUndo('town.lin')`，再调用 `desk.undo('town.lin')`。这些操作只影响当前玩家的记录。
 
 ## 先跑一次
 

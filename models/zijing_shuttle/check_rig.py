@@ -15,6 +15,15 @@ def same(a, b, eps=1e-5):
     return (Vector(a) - Vector(b)).length < eps
 
 
+def expected_seats():
+    """Independent reference layout, driver followed by the 16 numbered seats."""
+    yield 0, 0.42
+    yield 0, -0.38
+    for row in range(1, 6):
+        for x in (0.42, 0.0, -0.42):
+            yield row, x
+
+
 def check_pivots(scene):
     root = scene.objects["Zijing.04"]
     for name, pos in chassis.CENTRES.items():
@@ -29,14 +38,16 @@ def check_pivots(scene):
     cushions = [obj for obj in root.children if obj.name.startswith("Benches.Cushions.")]
     assert len(cushions) == 1
     cushion, _, _ = shell(cushions, lambda obj: obj.matrix_local)
-    for i in range(18):
+    assert root["passenger_capacity"] == 16 and root["front_passengers"] == 1
+    assert sum(child.name.startswith("Seat.") for child in root.children) == 16
+    for i, (row, x) in enumerate(expected_seats()):
         anchor = scene.objects[f"Seat.{i:02}" if i else "Driver"]
         entry = scene.objects[anchor["entry"]]
         assert anchor.parent == root and entry.parent == root
-        assert anchor["row"] == entry["row"] == (i // 3 + 1)
+        assert anchor["row"] == entry["row"] == (row + 1)
         assert entry.location.x < -0.98 and entry.location.z == 0
-        assert abs(anchor.location.y - seats.ROWS[i // 3]) < 1e-5
-        assert abs(anchor.location.x - (0.42, 0.0, -0.42)[i % 3]) < 1e-5
+        assert abs(anchor.location.y - seats.ROWS[row]) < 1e-5
+        assert abs(anchor.location.x - x) < 1e-5
         # The anchor sits on the cushion and 400 mm of width have support,
         # including at the rounded outer edge of each bench.
         for dx in (-0.20, 0.0, 0.20):
@@ -44,7 +55,7 @@ def check_pivots(scene):
             hit, _, _, _ = cushion.ray_cast(pos, (0, 0, -1), 0.10)
             assert hit is not None and abs(hit.z - anchor.location.z) < (0.03 if dx else 1e-5)
         direction = anchor.matrix_local.to_3x3() @ Vector((0, -1, 0))
-        assert same(direction, (0, 1 if i >= 15 else -1, 0))
+        assert same(direction, (0, 1 if i >= 14 else -1, 0))
     for name, pos in rig.MOUNTS.items():
         assert scene.objects[name].parent == root and same(scene.objects[name].location, pos)
     hand = scene.objects["SteeringWheel"]
@@ -152,31 +163,38 @@ def check_glb(gl):
     assert hand["extras"]["local_axis"] == "Y"
     assert same(hand["translation"], yup(seats.WHEEL_ORIGIN))
     assert same(rot(hand, (0, 1, 0)), (0, math.cos(seats.TILT), -math.sin(seats.TILT)))
-    for i in range(18):
+    assert root["extras"]["passenger_capacity"] == 16 and "Seat.17" not in nodes
+    for i, (row, x) in enumerate(expected_seats()):
         seat = child(root, f"Seat.{i:02}" if i else "Driver")
         entry = child(root, seat["extras"]["entry"])
-        assert entry["extras"]["row"] == seat["extras"]["row"] == (i // 3 + 1)
+        assert entry["extras"]["row"] == seat["extras"]["row"] == (row + 1)
         assert same(rot(entry, (0, 0, 1)), (1, 0, 0))
-        assert same(rot(seat, (0, 0, 1)), (0, 0, -1 if i >= 15 else 1))
-        assert abs(seat["translation"][0] - (0.42, 0.0, -0.42)[i % 3]) < 1e-5
-        assert abs(seat["translation"][2] + seats.ROWS[i // 3]) < 1e-5
+        assert same(rot(seat, (0, 0, 1)), (0, 0, -1 if i >= 14 else 1))
+        assert abs(seat["translation"][0] - x) < 1e-5
+        assert abs(seat["translation"][2] + seats.ROWS[row]) < 1e-5
     for name, pos in rig.MOUNTS.items():
         assert same(child(root, name)["translation"], yup(pos))
 
 
 def check_fare(scene):
     cards = [obj for obj in scene.objects if obj.name.startswith("Fare.QR")]
-    assert len(cards) == 17
+    assert len(cards) == 16
     root = scene.objects["Zijing.04"]
+    scene.frame_set(8)
     camera = scene.camera
     assert camera.name.startswith("08 ")
     # Project all four corners of the complete placard, including the number.
-    for i in range(1, 18):
+    for i in range(1, 17):
         obj = scene.objects[f"Fare.QR{i:02}.fare_ink"]
         assert obj.parent == root and obj.type == "MESH"
-        sign = -1 if i >= 15 else 1
+        if i == 1:
+            assert all(p.normal.z > 0.99 for p in obj.data.polygons)
+            assert all(-0.46 < v.co.x < -0.30 and -2.33 < v.co.y < -2.215
+                       and 0.9245 < v.co.z < 0.928 for v in obj.data.vertices)
+            continue
+        sign = -1 if i >= 14 else 1
         assert all(p.normal.y * sign > 0.99 for p in obj.data.polygons)
-        if i in (6, 7, 8):
+        if i in (5, 6, 7):
             x = scene.objects[f"Seat.{i:02}"].location.x
             for dx in (-0.078, 0.078):
                 for dz in (-0.051, 0.051):

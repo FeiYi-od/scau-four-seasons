@@ -23,7 +23,7 @@ RATIO = 12.0
 DISTANCE = "前进距离"
 STEERING = "转角"
 SHARED = {
-    "rig_version": 1,
+    "rig_version": 2,
     "forward_blender": "-Y",
     "forward_gltf": "+Z",
     "wheelbase_m": WHEELBASE,
@@ -32,7 +32,8 @@ SHARED = {
     "rear_axle_forward_m": -REAR_Y,
     "max_steer_deg": LIMIT,
     "steering_ratio": RATIO,
-    "passenger_capacity": 17,
+    "passenger_capacity": 16,
+    "front_passengers": 1,
     "collision_half_width_m": 0.84,
     "collision_half_length_m": 2.70,
     "collision_height_m": 2.07,
@@ -137,7 +138,7 @@ def install(root, rolling, points, pivot):
         entry.rotation_euler.z = pi / 2
         entry["step_height_m"] = 0.322 if rear else 0.345
         entry["row"] = row
-        for x in (0.42, 0.0, -0.42):
+        for x in seats.PLACES[i]:
             driver = i == 0 and x > 0
             if not driver:
                 count += 1

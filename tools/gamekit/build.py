@@ -103,7 +103,7 @@ def variant(release, base, sources):
     return release.assemble(model)
 
 
-def build(target, source, lock, base, sources, roads=None):
+def build(target, source, lock, base, sources, roads=None, vehicles=None, blender=None):
     if target.is_symlink() or (target.exists() and (not target.is_dir() or any(target.iterdir()))):
         raise ValueError("请使用不存在或空的输出目录，以免覆盖已有文件")
     target = target.resolve()
@@ -121,6 +121,9 @@ def build(target, source, lock, base, sources, roads=None):
         if roads:
             import huashan
             path = huashan.apply(staged, roads)
+        if vehicles:
+            import rides
+            path = rides.apply(staged, vehicles, blender)
         checked = Release(staged)
         if checked.path != path or checked.script != lock["script"]:
             raise ValueError("预览入口引用错误")
@@ -147,10 +150,26 @@ class Server(SimpleHTTPRequestHandler):
             super().log_request(code, size)
 
 
+def road_overlay(base, original_roads):
+    # An engine-authored layer already owns the contacts, routes and roof
+    # geometry. Reapplying the legacy overlay would fork the same district.
+    return not original_roads and "campus.hsroads" not in base["packs"]
+
+
 def run(args):
     lock, base, sources = inputs(example=args.example, duet=args.duet, errand=args.errand, props=args.props)
+    vehicles = None
+    if args.rides or args.check:
+        import rides
+        plan = read(ROOT, rides.SOURCE)
+        rides.check(plan)
+        print(f"校园载具 · {len(plan['vehicles'])} 款车的车位和驾驶参数校验通过")
+        if args.rides:
+            vehicles = plan
     roads = None
-    if not args.original_roads:
+    if "campus.hsroads" in base["packs"]:
+        print("当前基础版已原生包含华山路网、校舍与运动区，沿用基础版。")
+    if road_overlay(base, args.original_roads):
         import huashan
         roads = read(ROOT, "game/roads/huashan.json")
         huashan.check(roads)
@@ -173,7 +192,7 @@ def run(args):
     source = args.base or acquire(lock, CACHE)
     with contextlib.ExitStack() as stack:
         target = args.out or Path(stack.enter_context(tempfile.TemporaryDirectory())) / "site"
-        build(target, source, lock, base, sources, roads)
+        build(target, source, lock, base, sources, roads, vehicles, args.blender)
         if args.serve is not None:
             handler = partial(Server, directory=str(target.resolve()))
             with ThreadingHTTPServer(("127.0.0.1", args.serve), handler) as server:
@@ -183,6 +202,8 @@ def run(args):
 
 def main():
     cli = argparse.ArgumentParser(description="五山引擎 · 从公开运行版生成个人试玩站")
+    cli.add_argument("--rides", action="store_true", help="从 Blender 源码构建并接入 11 款校园载具")
+    cli.add_argument("--blender", type=Path, help="为 --rides 指定 Blender 可执行文件")
     cli.add_argument("--check", action="store_true", help="仅用随仓库提供的索引离线检查")
     cli.add_argument("--original-roads", action="store_true", help="保留基础版华山道路、建筑和场地，用于同机位对照")
     cli.add_argument("--errand", action="store_true", help="加入「顺路带球」示例")
@@ -193,6 +214,8 @@ def main():
     cli.add_argument("--base", type=Path, help="使用已有的锁定版本目录，跳过下载")
     cli.add_argument("--serve", type=int, nargs="?", const=4187, help="仅在本机启动，端口默认 4187")
     args = cli.parse_args()
+    if args.blender and not args.rides:
+        cli.error("--blender 仅用于 --rides")
     if args.check and (args.out or args.serve is not None or args.base):
         cli.error("--check 仅离线检查，不能同时构建或启动")
     if not args.check and not args.out and args.serve is None:

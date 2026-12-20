@@ -60,6 +60,8 @@ def typeset(bus, post, get, station):
             w = z + h
             if mode == "glass":
                 v.co = (u, coach.front(u, w) - y - d, w)
+            elif mode == "inside":
+                v.co = (x - a, coach.front(x - a, w) + y + d, w)
             elif mode == "cowl":
                 v.co = (u, coach.nose(u, w) - y - d, w)
             elif mode == "back":
@@ -76,12 +78,15 @@ def typeset(bus, post, get, station):
     def glyph(t, x, y, z, w, h, k="minibus_ivory", mode="glass", slant=0, script="simhei.ttf"):
         legend(bus, "Line4." + t, t, (x, y, z), w, h, k, mode, script, slant)
 
-    glyph("4", -0.551, 0.0135, 1.83, 0.114, 0.147, slant=0.10)
-    glyph("泰山线", -0.252, 0.0126, 1.83, 0.439, 0.107, slant=0.085)
-    glyph("华南农业大学", 0.320, 0.0124, 1.851, 0.533, 0.068, slant=0.12, script="simkai.ttf")
-    glyph("SOUTH CHINA AGRICULTURAL UNIVERSITY", 0.319, 0.0124, 1.787, 0.515, 0.026)
+    glyph("紫荆小巴", 0, 0.012, 1.845, 0.635, 0.111, slant=0.23)
     glyph("紫荆小巴", 0, 0.010, 0.559, 0.493, 0.104, "minibus_text", "cowl")
-    glyph("2", -0.548, 0.011, 0.947, 0.043, 0.058, "minibus_ink")
+    glyph("8", -0.58, 0.011, 0.978, 0.046, 0.070)
+    for text, z, width in (
+        ("紫荆小巴收费标准", 1.767, 0.225),
+        ("校内师生员工：1元/人·次", 1.705, 0.365),
+        ("校 外 乘 客：2元/人·次", 1.651, 0.354),
+    ):
+        glyph(text, -0.423, 0.015, z, width, 0.027, "fare_cream", "inside")
     glyph("4  泰山线", 0.215, 2.393, 1.905, 0.385, 0.065, mode="back")
     glyph("紫荆小巴", 0.215, 2.393, 1.840, 0.365, 0.037, mode="back")
     glyph("华南农业大学", -0.220, 2.388, 1.906, 0.383, 0.052, "minibus_text", "back", script="simkai.ttf")

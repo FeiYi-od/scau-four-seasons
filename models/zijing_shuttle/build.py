@@ -12,6 +12,7 @@ sys.path.insert(0, str(ROOT))
 import materials, trees, taishan, station, chassis, seats, coach, legends
 import rig as vehicle_rig
 import fare
+import notice
 from geometry import Geometry
 
 args = sys.argv[sys.argv.index("--") + 1 :]
@@ -139,7 +140,6 @@ def group(mod, c, root):
                 "Bonnet",
                 "Canopy.Moulding",
                 "Windscreen",
-                "Line4.Strip",
                 "Quarterlight",
                 "SignPost",
                 "Safety.RedLoops",
@@ -158,7 +158,9 @@ def group(mod, c, root):
                 "Mirror.Arm",
                 "Safety.Rail",
             )
-            or part.startswith(("Benches.", "Cab.", "Wiper.", "Belts."))
+            or part.startswith(
+                ("Benches.", "Cab.", "Wiper.", "Belts.", "RainCurtain.", "Canopy.", "Windscreen.", "Safety.")
+            )
             or iswheel
             and not part.endswith((".Tread", ".Lugs"))
         ):
@@ -212,6 +214,7 @@ group(coach, collection("11 · 曲面前脸与车身", bus), subject)
 seat_group = collection("12 · 座椅和驾驶台", bus)
 group(seats, seat_group, subject)
 group(fare, seat_group, subject)
+group(notice, seat_group, subject)
 group(chassis, collection("13 · 底盘", bus), subject)
 group(station, stop, post)
 group(taishan, site, land)
@@ -253,13 +256,14 @@ def camera(n, label, position, focus, lens, shift=0, ortho=0):
 camera(1, "泰山九栋站 · 到站", (6.87, -11.91, 2.245), (-0.74, -0.22, 1.078), 70)
 camera(2, "乘车侧 · 红色安全环", (-3.6, -7.8, 1.78), (-0.21, -0.08, 1.065), 50)
 camera(3, "车尾 · 反向排座", (4.58, 6.9, 2.25), (0, 0.27, 1.03), 47)
-camera(4, "驾驶位 · 仪表盘", (-0.335, -1.632, 1.135), (0.311, -2.152, 1.014), 34)
-camera(5, "车辆侧视", (5.68, 0, 2.02), (0, 0, 1.01), 35, ortho=6.42)
+camera(4, "副驾 · 仪表台与支付贴", (-0.315, -1.545, 1.505), (0.025, -2.20, 1.004), 17)
+camera(5, "驾驶侧 · 分段雨帘", (5.68, 0, 2.02), (0, 0, 1.01), 35, ortho=6.42)
 camera(6, "正面 · 车头铭牌", (0.0, -6.48, 1.14), (0.0, -2.15, 1.08), 46.7)
 camera(7, "站牌 · 泰山线", (-1.0, -4.53, 1.97), (-1.83, -1.57, 1.917), 54)
-camera(8, "乘客视角 · 06 至 08 号座位", (0, 0.075, 1.435), (0, -0.505, 1.085), 19)
+camera(8, "乘客视角 · 05 至 07 号座位", (0, 0.075, 1.435), (0, -0.505, 1.085), 19)
+camera(9, "前窗 · 收费标准", (-0.235, -1.621, 1.461), (-0.355, -2.25, 1.545), 21)
 scene.frame_start = 1
-scene.frame_end = 8
+scene.frame_end = 9
 scene.render.fps = 1
 sun = D.lights.new("岭南日光", "SUN")
 sun.energy = 3.15
