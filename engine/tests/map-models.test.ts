@@ -155,7 +155,7 @@ test('district assets / every real GLB and source range resolves through the gam
   }
   // Shared prototypes are stored once. Each source placement references
   // the full prototype, even when the renderer streams only a subset.
-  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[99,19754,13326,6574864,96866034])
+  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[99,19754,13326,6574906,96866076])
 })
 test('holes, second wing and independent world',()=>{
   const outline:Parameters<typeof footprintDistance>[0]=[[[[0,0],[10,0],[10,10],[0,10]],[[3,3],[7,3],[7,7],[3,7]]],

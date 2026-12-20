@@ -1286,9 +1286,9 @@
       ],
       "source": "src/districts/yanshan/tianhe_archives/build.py",
       "sha256": "8522035396f3a5c434c82ffdb0b94df1dd1fff1224aa96075ef5ce5a17f9cae2",
-      "glbSHA256": "8a69705a952ccab83db7e39e5d2200055eef25d751f55953d2bc3e6a81e14ea4",
-      "digest": "5acc3748463526a066e59ba283b86ad213c53f0cca969b072d103406bf05f178",
-      "bytes": 14891,
+      "glbSHA256": "6425816166139cd037eeb1b2c43fe96114fcf7b5069812817df128b33506c4d5",
+      "digest": "95fbc0951954c587cd6ef301e3b000cea2e6a5a5e5ba9ddbb7d6bdbac3c89dba",
+      "bytes": 14852,
       "objects": 276,
       "status": "installed",
       "bounds": [
@@ -1300,7 +1300,7 @@
         [
           -492.68995,
           44.15,
-          -526.44467
+          -526.32973
         ]
       ],
       "parcel": "1147537340",

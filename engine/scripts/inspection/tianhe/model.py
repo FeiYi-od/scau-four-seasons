@@ -9,6 +9,7 @@ import numpy as np
 from common import compact, zipped
 from inspection.gates.geometry import Archive, GLB
 from lot import ASSET, BASE, GATE, SITE
+from tilework import PANELS, coordinates, dressed, texture
 
 SOURCE = 'src/districts/yanshan/tianhe_archives'
 GLB_SHA = '8522035396f3a5c434c82ffdb0b94df1dd1fff1224aa96075ef5ce5a17f9cae2'
@@ -18,6 +19,7 @@ RETAIN = {*range(7), *range(13,25), 26, 30, 31, 218, 219, *range(221,225), 226,
           *range(228,234), *range(235,239), *range(241,245)}
 STYLE = {
     'brick': (.67,0), 'grain': (.62,0), 'steel': (.29,.51), 'window': (.21,.32),
+    'slab': (.30,0), 'flags': (.68,0), 'step': (.57,0),
     'stone': (.45,0), 'timber': (.65,0), 'leaves': (.73,0), 'roof': (.48,.01)
 }
 
@@ -118,12 +120,17 @@ class Building(Archive):
             extensionsUsed=['KHR_mesh_quantization',*source.gl.get('extensionsUsed',[])],
             extensionsRequired=['KHR_mesh_quantization'],
             scene=0, scenes=[dict(nodes=[])], nodes=[], meshes=[], materials=[], accessors=[], bufferViews=[],
-            images=[], textures=source.gl['textures'])
+            images=[], textures=list(source.gl['textures']))
         for image in source.gl['images']:
             view = source.gl['bufferViews'][image['bufferView']]
             pos = view['byteOffset']
             blob = source.buf[pos:pos+view['byteLength']]
             self.gl['images'].append(dict(image, bufferView=self.view(blob)))
+        self.maps = {'brick':0, 'grain':1}
+        for key in PANELS:
+            self.maps[key] = len(self.gl['textures'])
+            self.gl['textures'].append(dict(source=len(self.gl['images'])))
+            self.gl['images'].append(dict(name=key,mimeType='image/jpeg',bufferView=self.view(texture(key))))
         self.palette = [m['name'] for m in source.gl['materials']]
         nodes = {node['name']:i for i,node in enumerate(source.gl['nodes'])}
         selected = set()
@@ -139,12 +146,18 @@ class Building(Archive):
                 if not len(faces):
                     continue
                 # Do not keep the rest of a clipped fence's vertices in the
-                # draw bounds. Per-triangle order and UVs remain unchanged.
+                # draw bounds. Preserve original triangle order and source ranges.
                 used, indices = np.unique(faces, return_inverse=True)
                 style = 'plaque' if index==231 else finish(index,mid,material)
                 attr = prim['attributes']
                 uv = source.array(attr['TEXCOORD_0'])[used] if style in ('grain','brick') else None
                 color = material['pbrMetallicRoughness'].get('baseColorFactor', [1,1,1,1])[:3]
+                surface = dressed(index,mid,xyz,normals,ramp)
+                if surface:
+                    style,uv = surface
+                    uv = uv[used]
+                    if style=='slab':
+                        color = np.asarray(color)*1.12
                 key = f'{SITE}.n{index}.p{j}'
                 if index==31 and mid==73:
                     faces = self.chair_pads(xyz,normals,faces,name,key,style,color)
@@ -197,9 +210,11 @@ class Building(Archive):
         n /= np.maximum(1e-10,np.linalg.norm(n,axis=1)[:,None])
         key = SITE+'.'+key
         p = t.reshape(-1,3)
-        uv = np.column_stack((p[:,0]+.42*p[:,2], -p[:,1]+.69*p[:,2]))/3.7
+        n = np.repeat(n,3,axis=0)
+        surface = 'flags' if key.split('.')[-1] in ('fan','drive','gate','underlay') else 'step'
+        uv = coordinates(surface,p,n)
         rgb = (np.array(list(bytes.fromhex(color)),float)/255)**2.2
-        self.add(key,name,p,np.repeat(n,3,axis=0),np.arange(len(p)).reshape(-1,3),'grain',rgb,uv)
+        self.add(key,name,p,n,np.arange(len(p)).reshape(-1,3),surface,rgb,uv)
         self.parents[key] = dict(source='engine/scripts/inspection/tianhe/court.py')
 
     def flush(self,style,items):
@@ -239,7 +254,7 @@ class Building(Archive):
             rough, metal = STYLE[style]
             props = dict(metallicFactor=metal,roughnessFactor=rough)
             if uvs:
-                props['baseColorTexture'] = dict(index=0 if style=='brick' else 1)
+                props['baseColorTexture'] = dict(index=self.maps[style])
             mat = dict(name='天河档案 · '+style,doubleSided=True,pbrMetallicRoughness=props)
         extras = dict(sourceSpans=spans,siteZone='plant' if style=='leaves' else 'shell')
         if plaque:

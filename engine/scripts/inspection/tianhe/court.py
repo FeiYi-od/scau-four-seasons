@@ -76,7 +76,16 @@ class Court:
         for a,b in zip(pts,pts[1:]):
             for i in (0,-1):
                 edges.extend(quad(a[i],b[i],b[i][:2]+[-3],a[i][:2]+[-3]))
-        self.model.paving('kerbs','紫薇路 · 接坡侧石',edges,'938B82')
+        # Close the 26 mm edge above the existing pavement. Keep the
+        # original sidewalk and collision profile under this return.
+        lip = []
+        def bevel(p):
+            return [p[0],p[1]-.115,p[2]-.065]
+        for a,b in zip(pts[0],pts[0][1:]):
+            lip.extend(quad(a,bevel(a),bevel(b),b))
+        for a in (pts[0][0],pts[0][-1]):
+            lip.append([a,bevel(a),[a[0],a[1],a[2]-.065]])
+        self.model.paving('kerbs','紫薇路 · 接坡侧石',edges+lip,'A99F93')
         self.tiles['base'].extend(edges)
         top = self.strip(-10.05,8.59,[(-45.38,g),(-41.82,g)],'gate-base')
         self.model.paving('gate','院门 · 值班亭平台',top,'A9A49C')
@@ -84,7 +93,7 @@ class Court:
         # Underlay is slightly below the contributor's actual stone tiles.
         apron = self.strip(-7.2,7.2,[(-41.82,g),(-39.29,ramp(-39.29)+.014),
                     (-32.70,ramp(-32.70)+.014),(-32.10,.124)],'drive-base')
-        self.model.paving('drive','院门 · 入馆通路',apron,'9D968D')
+        self.model.paving('drive','院门 · 入馆通路',apron,'DAD7CF')
         self.floor('forecourt-floor',-7.2,7.2,-41.82,-39.29,g,ramp(-39.29)+.021)
         self.floor('forecourt-floor',-7.2,7.2,-39.29,-32.70,ramp(-39.29)+.021,ramp(-32.70)+.021)
         self.floor('forecourt-floor',-7.2,7.2,-32.70,-32.1,ramp(-32.70)+.021,.142)

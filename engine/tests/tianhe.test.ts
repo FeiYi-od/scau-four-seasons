@@ -1,5 +1,9 @@
 // SPDX-License-Identifier: MIT
 import {test} from 'node:test'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import * as T from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import assert from 'node:assert/strict'
 import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
@@ -30,6 +34,46 @@ test('Tianhe occupies YS-019 only, replacing its old shell, roof and forecourt t
   const levels=ground.levels(-523,-580)
   assert(!levels.some(l=>l.id.includes('1147537340')))
   for(const group of ['lobby','gallery','roof'])assert(levels.some(l=>l.id.includes('tianhe-'+group)))
+})
+
+test('Public paving keeps the authored pitch, full coverage and undistorted stair risers',async()=>{
+  const bytes=gunzipSync(readFileSync('public/'+def.models.tianhe.path))
+  const loader=new GLTFLoader().register(()=>({name:'no_browser_images',loadTexture:async()=>new T.Texture()}))
+  const {scene}=await loader.parseAsync(Uint8Array.from(bytes).buffer,'')
+  const areas={slab:0,flags:0,step:0}
+  scene.traverse(mesh=>{
+    if(!(mesh instanceof T.Mesh))return
+    for(const [start,length,source] of mesh.userData.sourceSpans){
+      const key=source.replace('yanshan-tianhe.','')
+      const kind=['n13.p1','n16.p1'].includes(key)?'slab':
+        ['n21.p0','n21.p1','n21.p2','fan','gate','drive'].includes(key)?'flags':
+        ['n22.p0','n24.p1'].includes(key)?'step':null
+      if(!kind)continue
+      assert.equal(mesh.material.name,'天河档案 · '+kind)
+      assert(mesh.material.map)
+      const [w,h]=kind==='flags'?[3.2,2.4]:kind==='slab'?[2,2]:[1.2,1.2]
+      const {position:p,uv,normal}=mesh.geometry.attributes,ix=mesh.geometry.index!
+      for(let i=start;i<start+length;i++){
+        const a=ix.getX(i*3),b=ix.getX(i*3+1),c=ix.getX(i*3+2)
+        if(kind!=='step'&&normal.getY(a)<.9)continue
+        if(key==='n21.p1'&&p.getZ(a)<28)continue // foundation, same source material
+        const edge=(j:number,k:number)=>{
+          const metres=Math.hypot(p.getX(k)-p.getX(j),p.getZ(k)-p.getZ(j),kind==='step'?p.getY(k)-p.getY(j):0)
+          const span=Math.hypot((uv.getX(k)-uv.getX(j))*w,(uv.getY(k)-uv.getY(j))*h)
+          assert(Math.abs(span-metres)<.00002,key+' '+i+' '+metres+' / '+span)
+        }
+        edge(a,b);edge(b,c);edge(c,a)
+        areas[kind]+=w*h*Math.abs((uv.getX(b)-uv.getX(a))*(uv.getY(c)-uv.getY(a))-
+          (uv.getX(c)-uv.getX(a))*(uv.getY(b)-uv.getY(a)))*.5
+      }
+    }
+  })
+  // First floor 30 × 32 m and second 30 × 31 m less the 3 × 10 m stairwell.
+  assert.equal(areas.slab,1860)
+  // Count each flag separately from the ramp's continuous underlay.
+  const outside=276*.8*.6+9.5*8.22+18.64*3.56+14.4*9.72
+  assert(Math.abs(areas.flags-outside)<.001,String(areas.flags))
+  assert(areas.step>60)
 })
 
 test('Walk through the gate and lobby to EX25, then return via the side ramp',async()=>{
