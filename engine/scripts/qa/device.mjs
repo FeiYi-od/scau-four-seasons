@@ -32,7 +32,7 @@ try{
   async function shot(tag){
     await p.mouse.move(-9,-9)
     await p.evaluate(()=>document.activeElement?.blur())
-    await p.waitForTimeout(120)
+    await p.waitForTimeout(300)
     const result=await p.evaluate(()=>{
       const body=document.querySelector('#handset .phone-body')
       const c=body.querySelector('canvas.bike-preview')
@@ -43,12 +43,12 @@ try{
       }).map(e=>e.dataset.action)
       if(!c)return {outside,dx:body.scrollWidth-body.clientWidth,dy:body.scrollHeight-body.clientHeight}
       const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data
-      let opaque=0,key=0
+      let opaque=0,key=0,silhouette=0
       for(let i=0;i<d.length;i+=4)if(d[i+3]>85){
-        opaque++;key=Math.imul(key^i^d[i]^d[i+1]*31^d[i+2]*79,16777619)
+        opaque++;silhouette=Math.imul(silhouette^i,16777619);key=Math.imul(key^i^d[i]^d[i+1]*31^d[i+2]*79,16777619)
       }
       return {outside,dx:body.scrollWidth-body.clientWidth,dy:body.scrollHeight-body.clientHeight,
-        size:[o.width,o.height],ratio:opaque/(d.length/4),key,spin:Number(c.dataset.spin)}
+        size:[o.width,o.height],silhouette,ratio:opaque/(d.length/4),key,spin:Number(c.dataset.spin)}
     })
     report.shots.push({tag,...result})
     console.log(width,tag,JSON.stringify(result))
@@ -127,7 +127,12 @@ try{
     await p.waitForFunction(()=>document.querySelector('#modal').hidden)
     await phone();await press('garage')
     assert(await node('ride:fleet.yellow').isVisible())
-    assert.equal((await shot('near')).key,yellow.key)
+    // The live vehicle can have different light and signal materials
+    // after recall. Compare the actual projected shape in the same pose.
+    const near=await shot('near')
+    assert.equal(near.silhouette,yellow.silhouette)
+    assert.equal(near.spin,yellow.spin)
+    assert.equal(await node('unit:fleet.yellow').getAttribute('aria-selected'),'true')
     await press('ride:fleet.yellow')
     const riding=await tick(300)
     assert.equal(riding.actor.riding,'fleet.yellow')
