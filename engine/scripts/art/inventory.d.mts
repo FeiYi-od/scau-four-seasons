@@ -1,4 +1,10 @@
 // SPDX-License-Identifier: MIT
+export declare function artFiles(root:string):{
+  regular:(path:string)=>boolean|undefined
+  files:(path:string,deep?:boolean)=>string[]
+  text:(path:string)=>string
+  json:(path:string)=>unknown
+}
 export declare function assetId(relativePath:string):string
 export type SiteRecord={id:string;asset?:string;source?:string;codes:string[];digest:string;bytes:number;sha256:string;
   glbSHA256?:string;status?:string;collection:string}

@@ -109,7 +109,7 @@ python3 -I tools/ci/terrain.py world
 
 装配版检查要求全部指定测试通过。落点取自当前装配的地图，步行离开和实驾路线分别读取 [departures.json](../engine/scripts/inspection/sitefit/departures.json) 和 [drives.json](../engine/scripts/inspection/sitefit/drives.json)。版本必须一致，路线证据缺失或跳过均会报错。两车分别在两条桥上双向通过并落地，坡道和岸线按输入重放。传送落点缺支撑、落地失败或偏移超过原测试限值会报错。预检盒的触碰单独列出，结合实际行走判断。回归只能覆盖既有路线，修新问题时补上相关地点和退化样例。
 
-新增或替换模型时，查[校园美术库](../engine/docs/campus-art.md)与[地表装配](../engine/docs/map-assembly.md)。修改装配数据、美术定义或图册代码时会重建图册。只改图册界面时不额外跑道路物理。原始建模工程、离线图册和运行版之间通过来源与内容指纹对应。归档试跑产物时保留可恢复的清单。
+新增或替换模型时，查[校园美术库](../engine/docs/campus-art.md)与[地表装配](../engine/docs/map-assembly.md)。修改分区模型、装配数据、美术定义或图册代码时会重建图册。共建工程目录从 Git 副本生成，源文件指纹变化会提示复核，站点编号相同不能证明已换版。只改图册界面时不额外跑道路物理。原始建模工程、离线图册和运行版之间通过来源与内容指纹对应。归档试跑产物时保留可恢复的清单。
 
 网页复核使用 `python3 -I tools/gamekit/serve_site.py "$SITE" --port 4187` 预览已生成的整站目录，再运行 `node tools/landing/check.mjs http://127.0.0.1:4187/`。它沿用项目预览服务的连接队列和资源类型。除主动取消的请求外，连接重置和 HTTP 错误都要检查。
 

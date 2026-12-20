@@ -39,6 +39,8 @@ function sources(root){
   return {regular,files,text,json}
 }
 
+export {sources as artFiles}
+
 function catalog({files,text,json,regular}){
   const index=new Map()
   function bind(file,kind,source,data={}){

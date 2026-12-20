@@ -10,7 +10,7 @@
 | 与角色交谈、选择分支 | [共用对话](../engine/src/ui/exchange.ts) · [校园人物](../engine/src/ui/community.ts) · [字幕通道](../engine/src/ui/subtitles.ts) | 写登场条件、说话人、台词和选项对应的命令。参见[六一场边对话](../engine/src/systems/football/dialogue.ts) |
 | 物品上手、放进车筐、坐下 | [抓取](../engine/src/systems/grip.ts) · [运输](../engine/src/systems/freight.ts) · [上下车和坐起](../engine/src/systems/transfer.ts) | 先定义物体的抓点、容积、支撑面和座位，沿用物理实体与占用关系 |
 | 新增输入、进球或其他判定 | [输入](../engine/src/app/input.ts) · [命令](../engine/src/kernel/protocol.ts) · [事件](../engine/src/kernel/catalog.ts) · [回放](../engine/src/kernel/replay.ts) | 在模拟里判定，画面、音效和任务订阅同一结果。设备按键留在客户端 |
-| 复用校园模型、树木、铺装或传送底图 | [校园美术库](../engine/docs/campus-art.md) · [文件登记表](../engine/docs/art-inventory.md) · [地表装配](../engine/docs/map-assembly.md) | 先按文件或地点查宿主与来源，再编辑所属分区或共用定义。旧资产退场时核对所有使用位置和替代分区 |
+| 复用校园模型、树木、铺装或传送底图 | [校园美术库](../engine/docs/campus-art.md) · [文件登记表](../engine/docs/art-inventory.md) · [地表装配](../engine/docs/map-assembly.md) | 按文件或地点查宿主与来源。独立工程查[共建工程索引](../engine/docs/campus-art.md#共建工程与装配版本)。旧资产退场时核对所有使用位置和替代分区 |
 | 换造型、导入模型或替换建筑 | [人物](../engine/docs/character-models.md) · [分区规范](../src/districts/CONTRACT.md) · [模型回装](../.agents/skills/wushan-site-edit/SKILL.md) | 尽量沿用骨架、挂点、坐标、来源 ID 与原有加载路径 |
 
 表中的 TypeScript 能力供引擎源码开发使用。外部 JSON 包可用的命令和事件以[玩法校验器](../tools/gamekit/packs.py)为准，例如用 JSON 调用 NPC 问答的需求在 [#39](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/39) 跟踪。
