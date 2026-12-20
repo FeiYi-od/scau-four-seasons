@@ -8,7 +8,9 @@ from pathlib import Path
 import numpy as np
 import struct,math,random
 
-SLAB,BRICK,COPING,DRAIN,SOIL,LEAF,PLINTH,ACCENT=range(88,96)
+from landscape_kit import PAVING,COVER
+SLAB,BRICK,COPING=[PAVING[key][0] for key in ('path.stone','path.clay','path.edge')]
+DRAIN,SOIL,LEAF,PLINTH,ACCENT=range(91,96)
 STEP=.002
 
 class Grade:
@@ -70,7 +72,9 @@ class Trim:
         if skirt:
             for edge in [sections[0],sections[-1]]:
                 for a,b in zip(edge,edge[1:]):self.side(a,b,d=skirt)
-    def tuft(self,p,size,form=0,hue=0):
+    def tuft(self,p,size,form="cover.ribbon",hue=0):
+        if isinstance(form,str):form=COVER[form]
+        check(form in COVER.values() and 0<round(200*size)<=255 and hue in (0,1,2),"Invalid landscape specimen")
         self.instances.append(struct.pack('<3h4B',*self.point(p),round(200*size),form,hue,self.rng.randrange(256)))
     def garden(self,spine,width,bed,depth=.07,low=False,edge=True):
         # Bedded groundcovers. Leave the route between slabs empty. Every
@@ -94,11 +98,17 @@ class Trim:
                 f=(j+rng.uniform(.18,.82))/n
                 u,v=([x,z]+norm*((r-.084)*(f*2-1)))*.53+(np.array(a)+norm*((r-.084)*(f*2-1)))*.47
                 y=bed(u,v)+depth-.032
-                form=1 if (j+i)%7==0 else 0
-                if not low and j==n//2 and i%3==1:form=2
-                size=(.71 if form==2 else .36 if low else .485)*rng.uniform(.79,1.21)
+                form='cover.sedge' if (j+i)%7==0 else 'cover.ribbon'
+                if not low and j==n//2 and i%3==1:form='cover.broad'
+                # Preserve the old seed order, root, rotation and bed outlines.
+                # Alternate small pale blooms on the low border with shade
+                # ferns or clipped clusters inside the deeper planter.
+                elif low and (i+2*j)%6==0:form='cover.primrose'
+                elif not low and j==0 and i%4==3:form='cover.fern'
+                elif not low and j==n//2 and i%3==0:form='cover.hedge'
+                size=(.71 if form=='cover.broad' else .36 if low else .485)*rng.uniform(.79,1.21)
                 self.tuft([u,y,v],size,form,1 if (i//5+j)%5==1 else 0)
-        stone=(COPING,'afa797')
+        stone=PAVING['path.edge']
         self.rib(rows,[stone,(SOIL,'544637'),stone] if edge else [(SOIL,'544637')],False,depth+.136)
     def finish(self):
         self.desc.update(faces=len(self.draw),clumps=len(self.instances),contacts=len(self.contacts))
@@ -147,7 +157,7 @@ def community(book,folder):
             y-=.027*max(0,1-(end-z)/.78)
             r.append([x,y,z])
         rows.append(r)
-    a.rib(rows,[(COPING,'beb39e'),(COPING,'796d5e'),(SLAB,'c9bfae'),(SLAB,'c9bfae'),(SLAB,'c9bfae'),
+    a.rib(rows,[(COPING,'beb39e'),(COPING,'796d5e'),PAVING['path.stone'],PAVING['path.stone'],PAVING['path.stone'],
                 (COPING,'796d5e'),(COPING,'beb39e')],True,.112)
     for sign in [-1,1]:
         x=center+sign*2.15
@@ -176,6 +186,6 @@ def community(book,folder):
                 height=max(height,g(x,z)+.019*t)
                 row.append([x,height,z])
             path.append(row)
-        b.rib(path,[(COPING,'978470'),(BRICK,'ac6f56'),(BRICK,'ae7157'),(BRICK,'b0765d'),(COPING,'b29e85')],True,.55)
+        b.rib(path,[(COPING,'978470'),PAVING['path.clay'],(BRICK,'ae7157'),(BRICK,'b0765d'),(COPING,'b29e85')],True,.55)
         b.garden(line([x0+sign*2.16,-229.30],[limit,-229.30],.368),lambda v:1.14+.24*math.sin(math.pi*v),g,.094)
     return [a,b],hints

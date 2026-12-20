@@ -3,9 +3,8 @@ import * as T from 'three'
 import {leafBase} from './atlas'
 import {Shape,random,type XYZ} from '../grounds/shape'
 
-export const families=['broad','banyan','flower','cypress','palm'] as const
-export type Family=typeof families[number]
-export const family=(code:number)=>code===1?1:code===4?3:code===5?4:code===0?0:2
+import {families,type Family} from '../../content/landscape'
+export {families,family,type Family} from '../../content/landscape'
 /** Garden trunks start 6 mm below the planted box. The picker resolves the
  * exact instance translation and species, including on stepped ground. */
 export function groveRoot(index:number,centerY:number,height:number){

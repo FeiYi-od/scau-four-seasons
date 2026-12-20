@@ -6,10 +6,7 @@ from assembly import *
 from scipy.ndimage import distance_transform_edt
 from PIL import Image
 
-SWATCH={
- 'plaza':'682fd87de7beacf562d72f669a86635cdc04bf654a9d55457a208f0f1c182a2b',
- 'floor':'21ac47e679335faa69a4534540af36d1068ce56ab35db2a135985505a5f13134',
- 'granite':'feabd21d2b8f319b304090410312f1cf43e309d1211177de1dc8107dc7300342'}
+from landscape_kit import SWATCH
 # Densities and orientations from V11/finishes.py. A keyed source shader is
 # used on the other two assemblies as a shared material, not photo evidence.
 def finish(a):

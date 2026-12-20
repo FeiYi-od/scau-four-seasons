@@ -1,0 +1,173 @@
+// SPDX-License-Identifier: MIT
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+import * as T from 'three'
+import {resolve} from 'node:path'
+import {inventory} from '../scripts/art/inventory.mjs'
+import {compile} from '../src/content/compiler'
+import {loadSources} from '../src/content/load'
+import {surfaceFor} from '../src/content/surface'
+import {artDirectory,mapArtRequest,searchArt} from '../src/adapters/mapArt'
+import {covers,family,paving} from '../src/content/landscape'
+import kit from '../src/content/landscape-kit.json'
+import {ApronStream} from '../src/view/aprons'
+import {groundcover} from '../src/view/botany/understory'
+import {finishStone} from '../src/view/sitePaint'
+import {fragment} from '../src/view/campusMaterials'
+const def=compile(loadSources('campus'),'campus')
+const s=surfaceFor(def)!,index=artDirectory(def,'.',true)
+const get=(args:object)=>searchArt(index,def,mapArtRequest.parse({schema:1,audit:true,...args}))
+
+test('art / query joins the actual model, deck, apron and original site without parsing each mesh',()=>{
+  const hall=get({asset:'qilin37'})
+  for(const id of ['model.qilin37','apron.q37','path.stone','cover.ribbon'])
+    assert(hall.items.some(r=>r.id===id),id)
+  const model=get({id:'model.qilin37'}).items[0]
+  assert(model.files.some(f=>f.path.endsWith('/qilin37.json.gz')))
+  assert(model.files.some(f=>f.path.includes('content/authoring/districts/')))
+  assert(get({host:model.hosts[0]}).items.some(r=>r.id===model.id))
+  assert(get({kind:'finish',query:'西园'}).total>=3)
+  const huize=get({id:'model.huize'}).items[0]
+  assert(huize.files.some(f=>f.sha256===def.models.huizeDetail.sha256))
+  assert(!index.rows.some(r=>r.kind==='model'&&r.assets.includes('blue')))
+  assert.equal(index.rows.filter(r=>r.kind==='tree').flatMap(r=>r.uses)
+    .filter(u=>u.id==='surface.trunk').reduce((n,u)=>n+u.count,0),[...s.forest.values()].reduce((n,v)=>n+v.length,0))
+  const first=get({kind:'model',limit:1})
+  assert(first.next)
+  assert.notEqual(get({kind:'model',limit:1,cursor:first.next}).items[0].id,first.items[0].id)
+  assert.throws(()=>get({kind:'flight',cursor:first.next}),/stale-cursor/)
+  assert.throws(()=>get({file:'any'}))
+})
+
+test('art / metre pitch, tree codes and signed cover slots agree with generated geometry and shaders',()=>{
+  const entries=[...kit.trees,...covers,...kit.finishes]
+  assert.equal(new Set(entries.map(r=>r.id)).size,entries.length)
+  assert.deepEqual(kit.trees.flatMap(t=>t.codes).sort(),[0,1,2,3,4,5,6,7,8])
+  for(const [i,t]of kit.trees.entries())for(const code of t.codes)assert.equal(family(code),i)
+  for(const f of kit.finishes){
+    if(f.channel){
+      assert(f.repeat&&f.pitch[0]===f.pitch[1]&&f.repeat[0]===f.repeat[1])
+      assert.match(f.sha256!,/^[a-f0-9]{64}$/)
+    }
+  }
+  for(const m of [paving.plaza,paving.tile,paving.stone]){
+    assert(finishStone.includes(m.span!));assert(finishStone.includes(m.pitch))
+  }
+  for(const m of [paving.clay,paving.slab,paving.edge])assert(fragment.includes(m.vec))
+  for(const [i,c] of covers.entries()){
+    assert.equal(c.slot,i)
+    for(const tone of c.palette)assert.match(tone,/^[a-f0-9]{6}$/)
+    const near=groundcover(i),far=groundcover(i,true)
+    assert.equal(near.name,c.id+'.near')
+    for(const g of [near,far]){
+      const p=g.getAttribute('position')
+      assert.equal(p.count%3,0)
+      assert.equal(p.count,g.getAttribute('ink').count)
+      assert(g.boundingSphere!.radius>0&&g.boundingSphere!.radius<1.5)
+      const a=new T.Vector3(),b=a.clone(),v=a.clone()
+      for(let j=0;j<p.count;j+=3){
+        a.fromBufferAttribute(p,j);b.fromBufferAttribute(p,j+1);v.fromBufferAttribute(p,j+2)
+        assert(b.sub(a).cross(v.sub(a)).lengthSq()>1e-14,c.id+' degenerate '+j)
+      }
+    }
+    assert(far.getAttribute('position').count<near.getAttribute('position').count)
+    assert.deepEqual(near.getAttribute('position').array,groundcover(i).getAttribute('position').array)
+  }
+  assert.throws(()=>groundcover(covers.length))
+})
+
+test('art / adjacent beds share a prototype and release it only when its last cell unloads',()=>{
+  const fronts=s.layers!.fit!.frontages
+  const cells=['q36','q37'].map(id=>fronts.find(r=>r.spec.id===id)!)
+  const material=new T.ShaderMaterial()
+  for(const compact of [false,true]){
+    const group=new T.Group(),stream=new ApronStream(cells,group,material,compact)
+    const path=(x:number)=>stream.update(new T.Vector3(x,-8,-241))
+    const plants=()=>group.children.flatMap(g=>g.children.filter(m=>m instanceof T.InstancedMesh&&
+      m.userData.prototype==='cover.ribbon') as T.InstancedMesh[])
+    path(1000)
+    assert.equal(plants().length,0)
+    path(872)
+    const [east,west]=plants()
+    assert.notEqual(east,west)
+    assert.equal(east.geometry,west.geometry)
+    let disposed=0
+    west.geometry.addEventListener('dispose',()=>disposed++)
+    path(compact?826:798)
+    assert.deepEqual(plants(),[west])
+    assert.equal(disposed,0)
+    path(600)
+    assert.equal(group.children.length,0)
+    assert.equal(disposed,1)
+    path(871)
+    assert.notEqual(plants()[0].geometry,west.geometry)
+    path(500)
+  }
+  material.dispose()
+})
+
+test('art / authoring pages, public map references, shards and agent IDs join the project file inventory without stale images',async()=>{
+  assert.deepEqual(index.issues,[])
+  const all=await inventory(resolve('.'),{withSources:true})
+  const lookup=new Map(all.assets.map(row=>[row.file,row]))
+  const linked=new Set<string>()
+  for(const row of index.rows)for(const file of row.files){
+    const r=lookup.get(file.path)
+    assert.ok(r,file.path)
+    assert.equal(file.id,r.id)
+    assert.equal(file.sha256,r.sha256)
+    assert.equal(file.bytes,r.bytes)
+    linked.add(file.path)
+  }
+  type Part={path:string;bytes:number;id:string}
+  const {volumes}=get({id:'atlas.geometry'}).items[0].detail as {volumes:{files:Part[]}[]}
+  for(const volume of volumes)for(const part of volume.files){
+    const ref=lookup.get(part.path)
+    assert.equal(ref?.id,part.id)
+    assert.equal(ref?.bytes,part.bytes)
+    linked.add(part.path)
+  }
+  for(const file of lookup.keys())if(file.startsWith('public/campus/')||file.startsWith('content/authoring/'))
+    assert.ok(linked.has(file),file)
+  assert.equal(linked.size,index.files)
+  const source='content/authoring/blender/south-linfeng.json.gz'
+  const forest=lookup.get(source)!
+  assert.equal(forest.kind,'source')
+  const original=get({query:forest.id}).items
+  assert.deepEqual(original.map(r=>r.id),['model.linfeng'])
+  assert.ok(original[0].files.some(f=>f.path.endsWith('districts/south-linfeng.json.gz')))
+  assert.ok(get({id:'model.eastlab'}).items[0].files.some(f=>f.path.endsWith('roof/taishan-eastlab-roof.json.gz')))
+  assert.equal(get({query:lookup.get('public/models/qilin37.glb.gz')!.id}).items[0].id,'model.qilin37')
+  for(const id of ['road.qnsouth','apron.qnsouth','path.edge','tree.flower'])
+    assert.ok(get({host:'campus.plot.957193796'}).items.some(r=>r.id===id),id)
+  const support=s.levels(758,-468).find(r=>r.id.startsWith('surface.sitefit-qnsouth-floor.'))!
+  assert.equal(get({query:support.id}).items[0].id,'apron.qnsouth')
+  const landing=get({asset:'hsyard'})
+  for(const id of ['road.lake','apron.hscross','path.stone'])assert.ok(landing.items.some(r=>r.id===id),id)
+})
+
+test('art / a long mobile planting bed loads at its edges and reuses buffers across the visibility margin',()=>{
+  const entry=s.layers!.fit!.frontages.find(r=>r.spec.id==='qnsouth')!
+  const base=new T.ShaderMaterial(),root=new T.Group(),stream=new ApronStream([entry],root,base,true)
+  const move=(x:number)=>stream.update(new T.Vector3(x,-7.96,-469))
+  const plants=()=>root.children.flatMap(g=>g.children.filter(m=>m instanceof T.InstancedMesh))
+  move(688)
+  const west=plants()
+  assert.ok(west.length>0)
+  assert.equal(west.reduce((n,m)=>n+m.count,0),entry.spec.clumps)
+  let disposed=0
+  west[0].geometry.addEventListener('dispose',()=>disposed++)
+  move(781)
+  assert.equal(plants()[0],west[0])
+  move(832)
+  assert.equal(plants().length,0)
+  assert.equal(disposed,0)
+  move(780)
+  assert.equal(plants()[0],west[0])
+  move(851)
+  assert.equal(disposed,1)
+  assert.equal(root.children.length,1)
+  move(901)
+  assert.equal(root.children.length,0)
+  base.dispose()
+})

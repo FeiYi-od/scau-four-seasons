@@ -19,6 +19,7 @@ import {schema,verification} from '../src/authoring/edits'
 import {batchLimits,batchSchema} from '../src/authoring/batch'
 import {context,contextSchema,discover} from '../src/authoring/discovery'
 import {mapComponents,mapComponentsRequest} from '../src/adapters/mapComponents'
+import {mapArt,mapArtRequest} from '../src/adapters/mapArt'
 import {mapLibrary,mapLibraryRequest} from '../src/adapters/mapLibrary'
 import {mapAscent,mapAscentRequest} from '../src/adapters/mapAscent'
 import {mapModels,mapModelsRequest} from '../src/adapters/mapModels'
@@ -94,7 +95,7 @@ async function main(){
       portrait:json(portraitRequest),portraitPatch:json(PortraitPatchSchema),
       pack:packSchema,proposal:schema,verification:json(verification),plan:json(planSchema),receipt:json(receiptSchema),
       inverse:json(inverseSchema),verifyRequest:json(verifyRequest),
-      models:json(mapModelsRequest),components:json(mapComponentsRequest),ascent:json(mapAscentRequest),library:json(mapLibraryRequest),
+      models:json(mapModelsRequest),components:json(mapComponentsRequest),ascent:json(mapAscentRequest),library:json(mapLibraryRequest),art:json(mapArtRequest),
       geometry:json(mapGeometryRequest),
       'drop-test':json(dropRequest,'input'),ground:json(mapGroundRequest),placement:json(placementRequest,'input'),
       limits:()=>limits,runLimits:()=>runLimits,batchLimits:()=>batchLimits,context:json(contextSchema),parts:json(partsRequest),space:json(spaceSchema),fleet:json(fleetRequest),
@@ -130,6 +131,7 @@ async function main(){
     const list=installed?(await import('./art/cast.mjs')).shipCast(path=>path):[]
     return {schema:1,map,version:def.version,characters:characterDirectory(list,def.entities)}
   }
+  if(operation==='art')return mapArt(def,input())
   if(operation==='library')return mapLibrary(def,input())
   if(operation==='ascent')return mapAscent(def,input())
   if(operation==='components')return mapComponents(def,input())

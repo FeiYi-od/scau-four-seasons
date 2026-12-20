@@ -58,5 +58,36 @@ test('shipped map volumes, fleet and character have production references',async
   assert.equal(byFile.get('public/campus/scene.000.wsp')?.refs[0].pack,'campus.world')
   assert.equal(byFile.get('public/models/so7.glb.gz')?.kind,'vehicle')
   assert.equal(byFile.get('public/models/player.bin.gz')?.kind,'character')
+  assert.equal(byFile.get('public/campus/art/qilin37.json.gz')?.refs[0].pack,'campus.art')
+  assert.equal(byFile.get('public/campus/overflight.bin.gz')?.refs[0].pack,'campus.flight')
+  assert.ok([...byFile].some(([file,row])=>file.startsWith('public/campus/flight/')&&row.refs[0].pack==='campus.flight'))
   assert.equal(byFile.get('src/app/arrival/court.webp')?.refs[0].source,'scripts/arrival.mjs')
+})
+
+test('authoring surveys must have the same site and revision as a published drawing',async t=>{
+  const {mapDocuments,inventory}=await import('../scripts/art/inventory.mjs')
+  const root=mkdtempSync(resolve('.art-source-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  const sha256='a'.repeat(64),record={id:'terrace',sha256,asset:'porch'}
+  const save=(name:string,sites:object[])=>{
+    const folder=join(root,'content/authoring',name)
+    mkdirSync(folder,{recursive:true})
+    writeFileSync(join(folder,'index.json'),JSON.stringify({schema:1,sites}))
+    writeFileSync(join(folder,'terrace.json.gz'),name)
+  }
+  save('districts',[record])
+  save('blender',[{id:'terrace',sha256}])
+  assert.equal((await inventory(root)).assets.length,0)
+  assert.equal((await inventory(root,{withSources:true})).assets.length,2)
+  assert.deepEqual(mapDocuments(root).map(d=>[d.asset,d.role]),[['porch','drawing'],['porch','survey']])
+  save('blender',[{id:'terrace',sha256:'c'.repeat(64)}])
+  const revised=mapDocuments(root)[1]
+  assert.equal(revised.role,'revision')
+  assert.equal(revised.asset,undefined)
+  save('blender',[{id:'other',sha256}])
+  assert.equal(mapDocuments(root)[1].role,'unassigned')
+  save('blender',[record,record])
+  assert.throws(()=>mapDocuments(root),/district-site/)
+  save('blender',[{id:'../outside'}])
+  assert.throws(()=>mapDocuments(root),/district-site/)
 })

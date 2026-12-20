@@ -66,6 +66,7 @@ function catalog({files,text,json,regular}){
     }
   }
   const build='scripts/build.mjs'
+  if(text(build).includes('models/atelier.bin.gz'))bind('public/models/atelier.bin.gz','character',build,{key:'atelier'})
   if(text(build).includes('models/player.bin.gz'))bind('public/models/player.bin.gz','character',build,{key:'player'})
 
   const cast='art/catalog.json'
@@ -93,6 +94,20 @@ function catalog({files,text,json,regular}){
   a.layers?.forEach((l,i)=>layer(l,'/layers/'+i))
   a.textures?.forEach((l,i)=>layer(l,'/textures/'+i,'texture'))
 
+  // Map sidecars have their own declarations. A preview is a derived
+  // product, so only include files owned by the active authoring receipts.
+  const art='content/authoring/campus-art.json'
+  for(const [key,ref] of Object.entries(json(art))){
+    if(!/^[a-zA-Z0-9_-]+$/.test(key)||ref?.path!=='campus/art/'+key+'.json.gz')continue
+    bind('public/'+ref.path,'map',art,{pack:'campus.art',map:'campus',key,model:ref.model})
+  }
+  const base='content/authoring/overflight.json',regional='content/authoring/flight-regions.json'
+  if(json(base).schema===1)bind('public/campus/overflight.bin.gz','map',base,{pack:'campus.flight',map:'campus',key:'base'})
+  const sectors=json(regional)
+  if(sectors.schema===1)for(const [i,tile]of (sectors.tiles??[]).entries()){
+    if(/^sector--?\d+--?\d+\.bin\.gz$/.test(tile.file))bind('public/campus/flight/'+tile.file,'map',regional,
+      {pack:'campus.flight',map:'campus',key:tile.file.split('.')[0],pointer:'/tiles/'+i})
+  }
   const clips='content/audio/index.json'
   json(clips).clips?.forEach(({id,bank,group},i)=>
     bind('content/audio/'+id+'.wav','audio',clips,{key:id,bank,group,pointer:'/clips/'+i}))
@@ -102,6 +117,8 @@ function catalog({files,text,json,regular}){
     bind('src/app/arrival/'+key+'.webp','arrival',arrival,{key})
   return index
 }
+
+export const assetId=file=>'art.'+createHash('sha256').update(file).digest('hex').slice(0,24)
 
 function report(assets,notices){
   const byHash=new Map(),byKind={}
@@ -118,10 +135,51 @@ function report(assets,notices){
   return {schema:1,assets,duplicates,totals:{count:assets.length,bytes,byKind},notices}
 }
 
-export async function inventory(root){
+// The mesh reader uses the draw ranges from installed packets. Earlier
+// Blender surveys are provenance only, even when they describe that model.
+// A shared site key alone cannot establish that both came from the same revision.
+const bindings={
+  dorm9:{'taishan-dorm-09':'dorm9'},blender:{'taishan-eastlab':'eastlab'},
+  signs:{'taishan-eastlab-signs':'eastlab'},roof:{'taishan-eastlab-roof':'eastlab'},
+  shop:{'ts-shop-13':'ts13'},banner:{'ts-shop-13-sign':'ts13sign'}
+}
+export function mapDocuments(root){
+  const {regular,json}=sources(root)
+  const docs=[],installed=new Map()
+  for(const name of ['districts','huashan',...Object.keys(bindings)]){
+    const folder='content/authoring/'+name,source=folder+'/index.json'
+    if(!regular(source))continue
+    const index=json(source),seen=new Set()
+    if(index.schema!==1||!Array.isArray(index.sites))throw Error('district-source-register '+source)
+    for(const [i,site] of index.sites.entries()){
+      if(typeof site.id!=='string'||!/^[a-z][a-z0-9-]{0,79}$/.test(site.id)||seen.has(site.id))
+        throw Error('district-site '+source)
+      seen.add(site.id)
+      const file=folder+'/'+site.id+'.json.gz'
+      const mapped=Object.hasOwn(bindings,name)?
+        (Object.hasOwn(bindings[name],site.id)?bindings[name][site.id]:undefined):site.asset
+      const target=name==='blender'&&!mapped?installed.get(site.id):undefined
+      const same=target&&typeof site.sha256==='string'&&/^[a-f0-9]{64}$/.test(site.sha256)&&site.sha256===target.sha256
+      const asset=mapped||(same?target.asset:undefined)
+      const role=mapped?'drawing':same?'survey':target?'revision':'unassigned'
+      if(name==='districts'&&mapped)installed.set(site.id,site)
+      docs.push({name,asset,site,role,source,file,pointer:'/sites/'+i})
+    }
+  }
+  return docs
+}
+
+export async function inventory(root,{withSources=false}={}){
   if(!isAbsolute(root)||!lstatSync(root).isDirectory())throw Error('Expected absolute repository directory')
   const dirs=sources(root),refs=catalog(dirs)
-  const paths=[...dirs.files('public',true),...dirs.files('content/audio').filter(f=>sound.test(f)),
+  const registered=[]
+  if(withSources)for(const {name,site,asset,role,file,source,pointer} of mapDocuments(root)){
+    if(!dirs.regular(file))continue
+    registered.push(file)
+    refs.set(file,{kind:'source',refs:[{pack:'campus.'+name,map:'campus',source,pointer,site:site.id,
+      role,...(asset&&{key:asset})}]})
+  }
+  const paths=[...registered,...dirs.files('public',true),...dirs.files('content/audio').filter(f=>sound.test(f)),
     ...dirs.files('src/app/arrival').filter(f=>image.test(f))].sort()
   const assets=[]
   for(const file of paths){
@@ -135,7 +193,7 @@ export async function inventory(root){
       digest.update(chunk)
       bytes+=chunk.length
     }
-    const id='art.'+createHash('sha256').update(file).digest('hex').slice(0,24)
+    const id=assetId(file)
     assets.push({id,kind,file,sha256:digest.digest('hex'),bytes,refs:declaration?.refs??[]})
   }
   const notices=['CREDITS.md','LICENSE-MIT','LICENSE','Apache-2.0.txt','upstream.json']
@@ -144,10 +202,10 @@ export async function inventory(root){
 }
 
 if(process.argv[1]&&pathToFileURL(process.argv[1]).href===import.meta.url){
-  const {values:{kind,query,help}}=parseArgs({options:{kind:{type:'string'},query:{type:'string'},help:{type:'boolean'}}})
-  if(help)console.log('node scripts/art/inventory.mjs [--kind vehicle] [--query so7]')
+  const {values:{kind,query,help,'with-sources':withSources}}=parseArgs({options:{'with-sources':{type:'boolean'},kind:{type:'string'},query:{type:'string'},help:{type:'boolean'}}})
+  if(help)console.log('node scripts/art/inventory.mjs [--kind vehicle] [--query so7] [--with-sources]')
   else{
-    const {assets,notices}=await inventory(fileURLToPath(new URL('../../',import.meta.url)))
+    const {assets,notices}=await inventory(fileURLToPath(new URL('../../',import.meta.url)),{withSources})
     const find=query?.toLowerCase()
     const matches=assets.filter(({id,file,sha256,kind:type,refs})=>(!kind||type===kind)&&
       (!find||[id,file,sha256,type,...refs.flatMap(Object.values)].some(v=>String(v).toLowerCase().includes(find))))

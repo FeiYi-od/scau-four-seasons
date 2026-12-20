@@ -20,17 +20,25 @@ const repark:Record<string,Vec>={
 }
 const change:Resurfacing={base:'arena.floor',layer:'garden',rise:3.55,
   cover:['garden-ridge','garden-return','garden-flight','garden-porch','garden-terrace']}
-const old=loadSources('campus')
-for(const e of (old.find(s=>s.file==='content/vehicles/parking.json')!.data as Pack).entities)
-  if(repark[e.id])e.p=repark[e.id]
-const original=compile(old,'campus')
 const to=compile(loadSources('campus'),'campus').compatibility!
-function registration(replacement:Resurfacing){
-  const inputs=loadSources('campus')
-  inputs.find(i=>i.upgrades)!.upgrades=[{from:[original.compatibility!],to,repark,resurfaced:[replacement]}]
-  return compile(inputs,'campus')
+function scenario(repark:Record<string,Vec>){
+  const old=loadSources('campus')
+  for(const e of (old.find(s=>s.file==='content/vehicles/parking.json')!.data as Pack).entities)
+    if(repark[e.id])e.p=repark[e.id]
+  const original=compile(old,'campus')
+  function registration(replacement:Resurfacing){
+    const inputs=loadSources('campus')
+    inputs.find(i=>i.upgrades)!.upgrades=[{from:[original.compatibility!],to,repark,resurfaced:[replacement]}]
+    return compile(inputs,'campus')
+  }
+  const updated=registration(change)
+  return {original,updated,registration}
 }
-const updated=registration(change)
+const {original,updated,registration}=scenario(repark)
+// The historical lane at 147,452 is now clear. Exercise the obstruction
+// and explicit-recovery paths with a separate occupied edge, next to the
+// actual grove-06 trunk. Keep the old save coordinates for the open case.
+const verge=scenario({...repark,'fleet.so7':[151.5,.8475,457.58]})
 
 function outside(w:World,id:string){
   const s=w.defs.get(id)!.ride!,v=w.state.vehicles[id]
@@ -73,7 +81,7 @@ test('garden restores / exact original bays, walking clearance and a moving car 
 })
 
 test('garden restores / no interrupted boarding or automatic escape through a tree',()=>{
-  const before=new World(original,true),w=new World(updated)
+  const before=new World(verge.original,true),w=new World(verge.updated)
   try{
     const id='fleet.so7'
     outside(before,id)
@@ -102,7 +110,7 @@ test('garden restores / compiler rejects an unregistered wall family and enforce
 })
 
 test('garden restores / explicit recovery parks the confirmed driver without losing progress or writing into a busy bay',()=>{
-  const before=new World(original,true),w=new World(updated)
+  const before=new World(verge.original,true),w=new World(verge.updated)
   try{
     const id='fleet.so7',options={recover:'parking',vehicle:id} as const
     before.run({type:'appearance',outfit:'trail',reel:true,mask:true})
@@ -145,7 +153,7 @@ test('garden restores / explicit recovery parks the confirmed driver without los
 })
 
 test('garden restores / recovery of an unattended vehicle leaves the pedestrian in place',()=>{
-  const before=new World(original,true),w=new World(updated)
+  const before=new World(verge.original,true),w=new World(verge.updated)
   try{
     const id='fleet.so7'
     before.advance(18)
@@ -156,5 +164,24 @@ test('garden restores / recovery of an unattended vehicle leaves the pedestrian 
     assert(dist(w.position(id),w.defs.get(id)!.p)<.025)
     assert(!w.actor.riding&&!w.actor.transition)
     assert(dist(w.actor.p,source.state.actor.p)<.02)
+  }finally{before.dispose();w.dispose()}
+})
+
+test('garden restores / the cleared original lane accepts a real driver without recovery',()=>{
+  const before=new World(original,true),w=new World(updated)
+  try{
+    const id='fleet.so7'
+    outside(before,id)
+    before.run({type:'ride',id});before.advance(50)
+    assert.throws(()=>w.resume(before.save()),(e:unknown)=>e instanceof VehicleRestoreError&&e.vehicle===id)
+    before.advance(185)
+    const driving=before.save()
+    assert.equal(driving.state.actor.riding,id)
+    assert.equal(w.resume(driving),'upgrade')
+    assert.equal(w.actor.riding,id)
+    assert(plane(w.actor.p,driving.state.actor.p)<.001&&w.actor.p[1]>2)
+    assert.equal(w.state.vehicles[id].odometer,driving.state.vehicles[id].odometer)
+    assert.deepEqual(before.save(),driving)
+    w.advance(18);assert.equal(w.actor.riding,id)
   }finally{before.dispose();w.dispose()}
 })

@@ -1,3 +1,4 @@
+import {paving as metric} from '../content/landscape'
 import {finishHeader,finishStone} from './sitePaint'
 import {meadow,paving,shade,soil} from './groundPaint'
 // SPDX-License-Identifier: MIT
@@ -210,7 +211,7 @@ ${latheLighting}
       }else if(k==92.){
         tint*=.8+fleck.r*.28+scale.b*.12;
       }else{
-        vec2 cell=k==89.?vec2(.229,.115):k==88.?vec2(.598,.399):vec2(.641,.232);
+        vec2 cell=k==89.?${metric.clay.vec}:k==88.?${metric.slab.vec}:${metric.edge.vec};
         float joint=joints(uv,cell,k==89.?.0044:.0034,pixel);
         vec2 tile=uv/cell;tile.x+=.5*mod(floor(tile.y),2.);
         float varied=seed(floor(tile))-.5;

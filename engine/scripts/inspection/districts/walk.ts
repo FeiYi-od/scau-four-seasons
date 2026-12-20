@@ -9,15 +9,32 @@ import {ready} from '../../../src/kernel/physics'
 import {clamp,dist,look,plane} from '../../../src/kernel/math'
 import type {Vec} from '../../../src/content/schema'
 const [root,file,...names]=process.argv.slice(2)
-type Walk={from:string;via:([number,number]|string)[];require?:string[];swim?:number;seat?:string}
+type Step=[number,number]|string
+type Walk={from:string;require?:string[];swim?:number;seat?:string}&({path:string;via?:never}|{via:Step[];path?:never})
 const routes:Record<string,Walk>=JSON.parse(readFileSync(file,'utf8'))
 process.chdir(resolve(root))
 const def=compile(loadSources('campus'),'campus')
 await ready()
-mkdirSync('checks/walk',{recursive:true})
+const out=resolve(process.env.QA_OUT||'checks','walk')
+mkdirSync(out,{recursive:true})
+// Follow the installed path, in either direction, without a second set of
+// baked coordinates in the test plan. Walk-only paths may end off an anchor.
+function journey(row:Walk):{via:Step[];last?:Vec}{
+  if(row.via)return {via:row.via}
+  const path=def.paths.find(p=>p.id===row.path)
+  if(!path?.walkOnly||path.site!==row.from&&path.destination!==row.from)throw Error('Unbound walk '+row.path)
+  const points=path.points.slice()
+  if(path.destination===row.from)points.reverse()
+  const a=def.entities.find(e=>e.id===row.from)
+  if(!a?.anchor?.travel||dist(points[0],a.p)>.3)throw Error('Path does not start at '+row.from)
+  return {via:points.slice(1).map(([x,,z])=>[x,z]),last:points.at(-1)}
+}
+if(!Object.keys(routes).length||names.some(k=>!Object.hasOwn(routes,k)))throw Error('Empty or unknown journey')
 const r=(v:number)=>+v.toFixed(3)
-for(const [name,{from,via,require=[],swim=0,seat}] of Object.entries(routes)){
+for(const [name,row] of Object.entries(routes)){
   if(names.length&&!names.includes(name))continue
+  if(!name||/[\\/]/.test(name)||name.startsWith('.'))throw Error('Invalid route key')
+  const {from,require=[],swim=0,seat}=row,{via,last}=journey(row)
   const world=new World(def,true),a=world.actor,trace:unknown[]=[],stops:unknown[]=[]
   const blocks=new Set<string>(),hits=new Set<string>()
   let step=0,swimming=0,metres=0,air=0,longest=0,highest=0,index=-1,passed=false
@@ -72,6 +89,7 @@ for(const [name,{from,via,require=[],swim=0,seat}] of Object.entries(routes)){
       }
       stops.push(a.p.map(r))
     }
+    if(last&&(!a.grounded||dist(a.p,last)>.35))throw Error('Missed path landing '+row.path)
     if(seat){
       const finish=()=>{
         world.advance(1)
@@ -92,9 +110,9 @@ for(const [name,{from,via,require=[],swim=0,seat}] of Object.entries(routes)){
     passed=true
   }catch(e){process.exitCode=1;console.error(name,String(e))}
   finally{
-    const report={name,passed,seat,swimming,step,index,p:a.p.map(r),metres:r(metres),longest,highest:r(highest),blocks:[...blocks]}
+    const report={name,from,path:row.path,version:def.version,passed,seat,swimming,step,index,p:a.p.map(r),metres:r(metres),longest,highest:r(highest),blocks:[...blocks]}
     console.log(name,passed,index,report.p,report.metres,longest,report.highest,report.blocks.slice(-3))
-    writeFileSync('checks/walk/'+name+'.json',JSON.stringify({...report,hits:[...hits],stops,trace}))
+    writeFileSync(resolve(out,name+'.json'),JSON.stringify({...report,hits:[...hits],stops,trace}))
     world.dispose()
   }
 }

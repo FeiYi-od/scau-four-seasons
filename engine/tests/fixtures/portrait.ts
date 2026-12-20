@@ -7,7 +7,8 @@ import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {compile} from '../../src/content/compiler'
 import {loadSources} from '../../src/content/load'
-import type {Pack} from '../../src/content/schema'
+import type {Pack,Vec} from '../../src/content/schema'
+import parkway from './ten/parkway.json'
 
 const ten=fileURLToPath(new URL('./ten/',import.meta.url))
 // Keep the previous contact page & matching GLB together. These bytes
@@ -27,7 +28,21 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
         try{symlinkSync(from,to)}catch{copyFileSync(from,to)}
       }
     }
-    return compile(sources,'campus',{root})
+    // The historical garden layer, tree colliders and east fence are
+    // one version. Keep these few authored poses out of the live street.
+    const prior=structuredClone(sources)
+    const boxes=new Map(parkway.map(row=>['grounds.'+row.id,row]))
+    for(const input of prior){
+      for(const entity of (input.data as Pack).entities??[]){
+        const box=boxes.get(entity.id)
+        if(!box)continue
+        if(entity.body?.shape!=='box')throw Error('Missing historical fixture '+entity.id)
+        entity.p=[...box.center] as Vec;entity.body.size=[...box.size] as Vec
+        boxes.delete(entity.id)
+      }
+    }
+    if(boxes.size)throw Error('Missing historical fixtures')
+    return compile(prior,'campus',{root})
   }finally{rmSync(root,{recursive:true,force:true})}
 }
 

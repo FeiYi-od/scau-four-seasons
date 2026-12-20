@@ -4,7 +4,7 @@ import {Finishes} from './finishes'
 import {Cover} from './cover'
 import {Roads} from './roads'
 import {readFileSync,statSync} from 'node:fs'
-import {resolve} from 'node:path'
+import {resolve,relative} from 'node:path'
 import {createHash} from 'node:crypto'
 import {gunzipSync} from 'node:zlib'
 import {SurfaceData,unpack,type Atlas,type FileRef,type Page} from './surface'
@@ -59,6 +59,13 @@ function read({ref,parts}:ReturnType<typeof plan>){
   return verified(ref,Buffer.concat(ref.storage.spans.map(([i,at,n])=>bytes[i].subarray(at,at+n))))
 }
 export const readSpatialAsset=(a:Stored,root='.')=>read(plan(a,root))
+// For the authoring directory, report every physical volume even if a
+// revision has superseded every face of a base range. Hash ownership stays
+// with the complete part checked by read(), not an invented per-shard hash.
+export function spatialVolumes(a:Stored,root='.'){
+  return plan(a,root).parts.map(({asset,files})=>({sha256:asset.sha256,bytes:asset.bytes,
+    files:files.map(f=>({path:relative(resolve(root),f.file).replaceAll('\\','/'),bytes:f.size}))}))
+}
 const cache=new Map<string,{meta:Atlas;surface:SurfaceData}>()
 export function compileAtlas(file:string,root='.'){
   const path=resolve(root,file)

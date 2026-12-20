@@ -2,6 +2,7 @@
 """Tie V11 to the through-road and restore the lakeside terrace datum."""
 from assembly import *
 from collections import Counter
+from lane_fit import bank
 
 def ease(t):
     u=np.clip(t,0,1)
@@ -207,7 +208,14 @@ class Shore:
         back=(1.-ease((np.abs(v+14.)-.34)/2.94))*ease((x-63.98)/1.02)*(1.-ease((x-67.)/2.97))
         fall=-5.+.172*np.maximum(0.,v+14.)+.041*np.maximum(0.,x-65.31)
         grade+=back*(np.minimum(grade,fall)-grade)
-        return grade+self.datum
+        level=grade+self.datum
+        if not getattr(self.a,'lake',False):return level
+        # Terrain cells are two metres across. Hold the entire first ring
+        # against each *existing* cut before grading the carriageway.
+        held=(1.-ease((abs(v+14.)-.58)/.69))*(1.-ease((x-65.43)/.87))
+        held=np.maximum(held,(1.-ease((np.maximum(north,west)-2.38)/1.41))*
+                        (1.-ease((u-79.)/4.)))
+        return level+(bank(p,level,self.datum)-level)*(1.-held)
     def sample(self,p,g):
         h=self.h;u=(p[:,0]-h['x'])/h['cell'];v=(p[:,2]-h['z'])/h['cell']
         c=h['cols'];i=np.floor(u).astype(int).clip(0,c-2);j=np.floor(v).astype(int).clip(0,h['rows']-2)
@@ -298,6 +306,17 @@ class Shore:
         dressing[turf]=0.
         after[:,:,1]=np.where(valid&((np.abs(new-old)>.001).reshape(-1,3)),
             z+np.where(wall[:,None],-.018,dressing),p[:,:,1])
+        if getattr(a,'lake',False):
+            # Pull in the one shared corner of the old paved apron. It
+            # projected across the embankment. Move BOTH materials in
+            # source space, keeping the north walk clear of the dorm wall.
+            corner=(abs(p[:,:,0]+1108.1)<.012)&(abs(p[:,:,2]+405.)<.012)
+            check(corner.sum()==11 and set(ink[corner.any(1),0])=={153,174},
+                  'New Huashan apron corner')
+            goal=self.world(np.array([ -1.19,28.51,0. ]))
+            goal[1]=self.sample(goal[None],self.baked)[0]
+            after[corner]=goal
+            a.stats['sharedApronCorners']=int(corner.sum())
         # Old roadside coping, treads and their balustrade are not turf.
         # Preserve their profile, bend with the shared grade. The upright
         # tube uses a single footing displacement, not a per-height warp.

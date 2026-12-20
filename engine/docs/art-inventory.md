@@ -7,10 +7,13 @@
 node scripts/art/inventory.mjs
 node scripts/art/inventory.mjs --kind vehicle --query so7
 node scripts/art/inventory.mjs --query campus.world
+node scripts/art/inventory.mjs --with-sources --kind source
 node --import tsx --test tests/art-inventory.test.ts
 ~~~
 
-脚本导出异步函数 `inventory(root)`，传入仓库绝对路径。返回 schema 1，包含按仓库相对路径排序的 assets、相同字节的 duplicates、按类型统计的 totals 和来源文件列表 notices。--kind 精确匹配类型，--query 无视大小写检索路径、ID、SHA-256 和引用字段。统计与重复项仅计算命中的文件。
+校园资源按地点、宿主、材质或接触面查找，见[校园美术库](campus-art.md)。默认清点运行文件。`--with-sources` 会另收录装配清单中的调查和制作来源，类型为 `source`。遇到同指纹的条目先核实使用方、许可和版本，重复项不能直接作为删除依据。
+
+脚本导出异步函数 `inventory(root, {withSources: true})`（第二个参数可省略），传入引擎根目录绝对路径。返回 schema 1，包含按仓库相对路径排序的 assets、相同字节的 duplicates、按类型统计的 totals 和来源文件列表 notices。--kind 精确匹配类型，--query 无视大小写检索路径、ID、SHA-256 和引用字段。统计与重复项仅计算命中的文件。
 
 - id 取路径 SHA-256 的前 24 位十六进制字符，加 art. 前缀。同路径替换文件保留 ID，重命名产生新 ID。
 - bytes 和 sha256 针对磁盘原始字节，压缩文件不解包。地图分卷分别计量。refs 中的 source 指向使用它的清单或脚本，已知时附带包名、键、JSON 指针或分卷编号。

@@ -5,10 +5,12 @@ import {compile} from '../../../src/content/compiler'
 import {loadSources} from '../../../src/content/load'
 import {surfaceFor} from '../../../src/content/surface'
 import {SpatialPages} from '../../../src/adapters/mapGeometryPages'
+import {flightInputs} from '../../../src/adapters/artSources'
 import {plantingFor} from '../../../src/adapters/sitePlantings'
 import {groundBackdrop} from '../../../src/view/groundBackdrop'
 import {alignJoints} from '../../../src/view/joints'
 import {drape,allowance} from '../../../src/view/botany/ground'
+import {roadSurfaces} from '../../../src/view/roads'
 import {pavingUnder} from '../../../src/view/botany/paving'
 import {openSync,writeFileSync,writeSync,closeSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
@@ -18,6 +20,7 @@ const [x0,z0,x1,z1,step=.5]=args.map(Number)
 const w=Math.ceil((x1-x0)/step),h=Math.ceil((z1-z0)/step)
 assert.ok(out&&x1>x0&&z1>z0&&step>=.05&&w*h<3000000)
 const d=compile(loadSources('campus'),'campus'),s=surfaceFor(d)!,atlas=d.atlas!
+const overlay=args.includes('--source-road')?undefined:roadSurfaces(atlas)
 const pages=new SpatialPages(atlas,'.'),grove=plantingFor(atlas)
 const plane=new Float32Array(w*h*5),tile=new Set<number>()
 for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++){
@@ -32,7 +35,12 @@ for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++){
 }
 mkdirSync(out,{recursive:true})
 const {x,z,width,height,tile:stride,step:cell}=s.shape
-const meta={frame:{x,z,width,height,stride,cell,cols:s.cols,rows:s.rows},navigation:atlas.navigation?.sha256,geometry:atlas.geometry.sha256,source:atlas.source,contact:atlas.contact.sha256,layers:atlas.layers,
+const aerial=overlay&&x0===x&&z0===z&&x1===x+width&&z1===z+height?flightInputs(d):undefined
+if(aerial){
+  writeFileSync(join(out,'fronts.bin'),aerial.cells)
+  writeFileSync(join(out,'plantings.f32'),aerial.trees)
+}
+const meta={projection:aerial?.signature,treeCount:aerial?.count,frame:{x,z,width,height,stride,cell,cols:s.cols,rows:s.rows},navigation:atlas.navigation?.sha256,geometry:atlas.geometry.sha256,source:atlas.source,contact:atlas.contact.sha256,layers:atlas.layers,
   rect:[x0,z0,x1,z1],step,w,h,format:1}
 writeFileSync(join(out,'capture.json'),JSON.stringify(meta,null,2))
 writeFileSync(join(out,'grid.f32'),new Uint8Array(plane.buffer))
@@ -49,14 +57,14 @@ for(const row of rows){
 closeSync(records)
 writeFileSync(join(out,'active.json'),JSON.stringify(blocks))
 const target=openSync(join(out,'visible.bin'),'w')
-const catalogue:unknown[]=[]
+const catalogue:unknown[]=[],frames:unknown[]=[]
 for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
   const band=ref.bounds[0],key=ref.page
   let budget=allowance(ref.bounds[3])
   for(const b of pages.blocks(ref)){
     const {chunk,fragment,part}=b,[size,ox,oy,oz,q,material]=part
     if(material!==0||!(b.ink instanceof Uint8Array))continue
-    let position=b.position.slice(),ink=b.ink.slice()
+    let position:Int16Array=b.position.slice(),ink:Uint8Array=b.ink.slice()
     s.layers?.elevation?.adjust(key,fragment,position)
     s.layers?.cuts?.render(key,chunk,fragment,position)
     s.layers?.roadbed?.render(key,chunk,fragment,position)
@@ -75,6 +83,8 @@ for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
         parents=fit.parents
       }
     }
+    const panels=overlay?.fit(key,chunk,part,position,ink,parents)
+    if(panels){position=panels.position;ink=panels.ink;parents=panels.parents}
     const n=position.length/9,index=grove?.indices(key,chunk,size,n-size)
     const data=Buffer.allocUnsafe(n*44)
     let cursor=0
@@ -91,9 +101,11 @@ for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
     }
     if(!cursor)continue
     catalogue.push([key,chunk,band,fragment,size,cursor/44])
+    frames.push([size,ox,oy,oz,q])
     writeSync(target,data.subarray(0,cursor))
   }
 }
 closeSync(target)
 writeFileSync(join(out,'visible.json'),JSON.stringify(catalogue))
+writeFileSync(join(out,'fragment-frames.json'),JSON.stringify({geometry:atlas.geometry.sha256,native:!overlay,frames}))
 console.log(w,h,'samples;',rows.length,'physics blocks;',catalogue.length,'scene blocks')

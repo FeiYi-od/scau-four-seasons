@@ -1,0 +1,70 @@
+[
+  {
+    "name": "xiyuan-up",
+    "way": "613986273.0",
+    "start": 1,
+    "end": 65
+  },
+  {
+    "name": "xiyuan-down",
+    "way": "613986273.0",
+    "start": 65,
+    "end": 1
+  },
+  {
+    "name": "huashan-road",
+    "way": "1062376768.0",
+    "start": 38,
+    "end": 128
+  },
+  {
+    "name": "huashan-in",
+    "way": "613986269.0",
+    "start": 93,
+    "end": 232
+  },
+  {
+    "name": "qilin-east",
+    "way": "1052608578.0",
+    "start": 0,
+    "end": 124
+  },
+  {
+    "name": "qilin-west",
+    "way": "1052608578.0",
+    "start": 124,
+    "end": 0
+  },
+  {
+    "name": "garden-east",
+    "side": 1,
+    "way": "854103391.0",
+    "start": 106,
+    "end": 201
+  },
+  {
+    "name": "garden-west",
+    "way": "854103391.0",
+    "side": 1,
+    "start": 201,
+    "end": 106
+  },
+  {
+    "name": "garden-lake",
+    "way": "854103391.0",
+    "start": 205,
+    "end": 272
+  },
+  {
+    "name": "bridge-east",
+    "way": "188244779.0",
+    "start": 0,
+    "end": 243
+  },
+  {
+    "name": "bridge-west",
+    "way": "853584765.0",
+    "start": 0,
+    "end": 245
+  }
+]

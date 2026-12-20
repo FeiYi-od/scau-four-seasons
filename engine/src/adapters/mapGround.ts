@@ -88,6 +88,11 @@ export function mapGround(def:WorldDef,input:unknown){
   if(wanted('tree')){
     const stem=target&&trunk.exec(target),single=target&&/^ground\.tree\.(-?\d+)\.(-?\d+)$/.exec(target)
     const a=s.trees,t=h.tile
+    // Preserve the catalogue identity a contributor saved before a verge
+    // was rebuilt. The new position is also a valid alias within its cell.
+    const transplants=new Map((s.layers?.fit?.frontages??[]).flatMap(({spec})=>
+      (spec.transplants??[]).map(([i,x,y,z])=>[i,{id:treeID(x/100,z/100),from:[x/100,y/100,z/100],
+        owner:'apron.'+spec.id,source:spec.source}] as const)))
     const group=draw?draw[1]:undefined
     const valid=(x:number,y:number,z:number,code:number)=>{
       if(group&&families[family(code)]!==group)return false
@@ -99,13 +104,15 @@ export function mapGround(def:WorldDef,input:unknown){
       if(!ids)return
       for(let j=0;j<ids.length;j++){
         const i=ids[j],x=a[i],y=a[i+1],z=a[i+2],code=a[i+5]
-        const key=treeID(x,z),page='surface.trunk.'+Math.floor(x/t)+'.'+Math.floor(z/t)
-        if(target&&target!==key&&target!==page||!valid(x,y,z,code))continue
+        const origin=transplants.get(i/6),location=treeID(x,z)
+        const key=origin?.id??location,page='surface.trunk.'+Math.floor(x/t)+'.'+Math.floor(z/t)
+        if(target&&target!==key&&target!==location&&target!==page||!valid(x,y,z,code))continue
         const name=families[family(code)]
         offer('tree',key,name,xz&&nearby(xz,x,z),()=>{
           const width=a[i+3],height=a[i+4],base=Math.min(.32,Math.max(.067,width*.045))
           return {p:[round(x),round(y),round(z)],code,width:round(width),height:round(height),material:'wood',
-            source:{channel:'contact',row:i/6,recipe:'scripts/campus/roots.py'},
+            source:{channel:'contact',row:i/6,recipe:'scripts/campus/roots.py',
+              ...origin&&{transplant:origin,location}},
             collision:{id:page,firstFace:j*16,faces:16,radius:round(base),topRadius:round(base*.69),
               bottom:round(y-.18),top:round(y+height*.69)},
             capabilities:['render','trunk-contact'],reason:'shared-trunk-page'}
