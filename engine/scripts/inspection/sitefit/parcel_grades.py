@@ -8,6 +8,7 @@ from pathlib import Path
 from hashlib import sha256
 import gzip,json,struct
 import numpy as np
+from lane_fit import bend,coordinates,OUT,offset
 
 def encode(x):
     return json.dumps(x,ensure_ascii=False,allow_nan=False,separators=(',',':')).encode()
@@ -39,6 +40,7 @@ class Grade:
         for i,d in bed['refine']:self.extra[i]=d
         self.xy=fit['paint']['axes'][0]
         self.lamps=[]
+        self.lake=any(r['id']=='613986273.0' for r in fit.get('lanes',[]))
     def sample(self,p,table,steps=1):
         w=self.cols if steps==1 else self.fine
         u=(p[:,0]-self.x)*steps/self.cell
@@ -73,48 +75,85 @@ class Grade:
         stairs=smooth((u-61.85)/3.)*smooth((v+13.6)/3.5)
         tie+=stairs*np.clip((v+13.6)*.29,0,1.68)
         return delta+apron*(np.minimum(tie,y+delta)-(y+delta))
+    def transfer(self,p):
+        delta=np.zeros_like(p,dtype=float)
+        if self.lake:
+            delta[:,[0,2]]=bend(p)[:,None]*OUT
+        dest=p+delta
+        delta[:,1]=self.settle(dest)
+        moved=delta[:,0]!=0.
+        if moved.any():
+            # Keep the original vertical residual of each drain, stripe and
+            # kerb over its lane. Use the new bed, not the height at the stair.
+            # Sample the running surface for the outside kerb too. At a
+            # tight hairpin its last 20 cm can share a cell with the bank.
+            s,t=coordinates(p[moved])
+            support=dest[moved].copy()
+            inset=np.maximum(t-1.70,0.)*smooth((s-7.)/2.)*smooth((17.-s)/2.)
+            support[:,[0,2]]-=inset[:,None]*OUT
+            delta[moved,1]=self.grade(support)+self.settle(support)-self.grade(p[moved])
+        return delta
     def road(self,p,n):
-        dy=self.settle(p)
-        active=np.flatnonzero(abs(dy)>.00012)
+        delta=self.transfer(p.astype(float))
+        # Preserve single-precision survey rounding on untouched roads. A
+        # re-export of this bend must not invalidate adjacent model cards.
+        still=delta[:,0]==0.
+        delta[still,1]=self.settle(p[still])
+        active=np.flatnonzero(np.max(abs(delta),axis=1)>.00012)
         if not len(active):return 0
         q=p[active].astype(float)
-        # Inverse-transpose of the vertical deformation. Respect each of
-        # the authored normals along kerbs rather than averaging a hard edge.
-        def derivative(k):
+        # Inverse transpose of the complete deformation. Preserve split
+        # normals at kerbs rather than averaging them with the carriageway.
+        jac=np.tile(np.eye(3),(len(q),1,1))
+        for k in [0,2]:
             r=np.eye(3)[k]*.061
-            return (self.settle(q+r)-self.settle(q-r))/.122
-        v=n[active].astype(float)
-        v[:,0]-=derivative(0)*v[:,1]
-        v[:,2]-=derivative(2)*v[:,1]
+            jac[:,k,:]+=(self.transfer(q+r)-self.transfer(q-r))/.122
+        check(np.all(np.linalg.det(jac)>.4),'Folded road station')
+        v=np.linalg.solve(jac,n[active].astype(float)[:,:,None])[:,:,0]
         n[active]=np.rint(v/np.maximum(1.e-9,np.linalg.norm(v,axis=1)[:,None])*127.).astype('i1')
-        p[active,1]+=dy[active]
+        p[active]+=delta[active]
         return len(active)
     def lights(self,p):
-        if not np.any(np.abs(self.shift(p))>.00001):return 0
+        if not np.any(np.abs(self.shift(p))>.00001):
+            if not self.lake:return 0
+            s,t=coordinates(p)
+            if not np.any((abs(t-3.16)<.27)&(abs(s-3.49)<.27)):return 0
         check(len(p)%360==0,'Changed lamp topology')
         hits=0
         for unit in p.reshape(-1,360,3):
             foot=unit[unit[:,1]<unit[:,1].min()+.001].mean(0,dtype=float)
-            dy=int(np.rint(self.shift(foot[None,:])[0]*100))
-            if not dy:continue
+            step=np.zeros(3,dtype=int)
+            step[1]=int(np.rint(self.shift(foot[None,:])[0]*100))
+            if self.lake:
+                s,t=coordinates(foot[None,:])
+                if abs(t[0]-3.16)<.1 and abs(s[0]-3.49)<.12:
+                    step[[0,2]]=np.rint(offset(s[0])*OUT*100)
+                    goal=foot[None,:]+step*.01
+                    step[1]=int(np.rint(100*(self.grade(goal)+self.shift(goal)-self.grade(foot[None,:]))[0]))
+            if not step.any():continue
             check(np.ptp(unit,axis=0)[1]>5.8 and max(np.ptp(unit[:,[0,2]],axis=0))<3.,'Split lamp')
-            unit[:,1]+=dy*.01
-            self.lamps.append((foot,dy))
+            unit+=step*.01
+            self.lamps.append((foot,step))
             hits+=360
         return hits
     def posts(self,head,tail):
         out=bytearray(tail)
         offset=0;hits=[0]*len(self.lamps)
-        for tx,tz,kind,count,*_ in head['pages']:
+        for page in head['pages']:
+            tx,tz,kind,count,*_=page
             end=offset+count*18
             if kind=='hsreal-lamp':
                 arr=np.frombuffer(tail[offset:end],'u1').reshape(18,count).T.copy().view('<i2').reshape(-1,3,3)
                 center=arr.mean(1)[:,[0,2]]*.01+[tx*32,tz*32]
-                for i,(foot,dy) in enumerate(self.lamps):
+                for i,(foot,step) in enumerate(self.lamps):
                     pick=np.linalg.norm(center-foot[[0,2]],axis=1)<.40
                     if not pick.any():continue
                     hits[i]+=int(pick.sum())
-                    arr[pick,:,1]+=dy
+                    arr[pick]+=step
+                    if step[0] or step[2]:
+                        xyz=arr.reshape(-1,3)[:,[0,2]]*.01+[tx*32,tz*32]
+                        check(np.all(np.floor(xyz/32)==[tx,tz]),'Repartition lamp')
+                        page[4:]=np.r_[np.floor(xyz.min(0)),np.ceil(xyz.max(0))].astype(int).tolist()
                 out[offset:end]=arr.view('u1').reshape(-1,18).T.tobytes()
             offset=end
         check(all(v==12 for v in hits),('Unmatched lamp collision',hits))

@@ -2,6 +2,7 @@
 import * as T from 'three'
 import {rainUniforms,type Precipitation} from '../precipitation'
 import {random,type GroundsBox} from './shape'
+import {parkwayShader,trailDistance,shoulder} from './parkway'
 
 /** Portal and plaza share the original arena slab. The campus field meets its rim. */
 export function heightAt(_x:number,z:number) {
@@ -14,7 +15,7 @@ export function lawnHeight(x:number,z:number){
   if(x<83.22||x>200.78||z<448.2||z>472.41||Math.abs(z-482.1-.0075*(x-97))<9.4)return
   if(Math.abs(x-98.5)<1.63||Math.abs(x-124.02)<1.59)return
   if(Math.abs(x-100.72)<9.28&&Math.abs(z-468.88)<5.89)return
-  if(Math.abs(z-Math.min(454.25+.017*(x-173),448.4+.246*(x-135)))<3.56)return
+  if(trailDistance(x,z)<shoulder.kerb+.41)return
   return heightAt(x,z)
 }
 
@@ -145,6 +146,7 @@ const shading=/* glsl */`
 varying vec2 yard;
 uniform sampler2D mineral;
 uniform sampler2D shadeField;
+${parkwayShader}
 float strip(float v,float width,float edge){
   return 1.0-smoothstep(max(0.0,width-edge),width+edge,abs(v));
 }
@@ -209,8 +211,8 @@ vec3 plaza(vec2 p,out vec3 relief){
   float grout=cutCoverage(vec2(abs(edge-.129)),.006,vec2(px)).x;
   vec3 course=vec3(.40,.383,.339)*(1.+dust+.074*grains.w-.44*grout);
   stone=mix(stone,course,curb)*(1.-.33*grout);
-  float trail=p.y-min(454.25+.017*(p.x-173.),448.4+.246*(p.x-135.));
-  float hillroad=strip(trail,3.31,px);
+  float trail=trailDistance(p);
+  float hillroad=strip(trail,parkAsphalt,px);
   vec3 lawn=mix(vec3(.046,.122,.03),vec3(.168,.267,.065),.49+.81*cloud.r+.43*patina.r);
   lawn*=1.+.31*grains.z+.38*speck.r+.29*patina.g-.17*cloud.g+.17*speck.g;
   lawn*=.78+.22*smoothstep(420.,458.,p.y);
@@ -233,6 +235,16 @@ vec3 plaza(vec2 p,out vec3 relief){
   paint=max(paint,crossing*zebra);
   float wear=.70+(.29*speck.g+.25*patina.g+.22*grains.r);
   asphalt=mix(asphalt,vec3(.781,.755,.683),paint*wear*(1.-xroad));
+  // Carry both stone shoulders past the park into the arena apron.
+  // The adjacent road surface is darker and has a centre marking.
+  float intoStreet=smoothstep(183.,201.,p.x);
+  float collar=strip(trail,parkKerb,px);
+  float joint=strip(abs(fract((p.x+.01271*p.y)/.83)-.5),.021,px);
+  vec3 borderStone=vec3(.38,.366,.334)*(1.+dust-.19*joint);
+  stone=mix(stone,borderStone,collar);
+  vec3 macadam=mix(vec3(.077,.080,.086),vec3(.046,.053,.060),intoStreet)*(1.+.275*speck.b+.189*grains.z+dust);
+  float stripe=strip(trail,.064,px)*strip(fract((p.x-204.8)/5.8)-.5,.212,px)*smoothstep(186.,202.,p.x);
+  asphalt=mix(asphalt,mix(macadam,vec3(.59,.555,.468),stripe*wear),hillroad);
   vec3 ground=mix(stone,asphalt,road);
   ground=mix(ground,vec3(.398,.387,.34)*(1.+dust),kerb*.82*(1.-xroad)*(1.-grass));
   vec2 ocUV=(p-vec2(65.,425.))/vec2(152.,100.);

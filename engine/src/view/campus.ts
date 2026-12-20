@@ -31,8 +31,8 @@ import type {StreetLights} from './lighting/street'
 import {roadLamps} from './lighting/streetSources'
 import {StockMask} from './stockMask'
 import {FixtureShadows,fixtures} from './fixtureShadows'
-import {RoadOverlay} from './roadOverlay'
-import apron from './gateApron.json'
+import type {RoadOverlay} from './roadOverlay'
+import {roadSurfaces} from './roads'
 import {GateFit} from './gateFit'
 import {FixtureDistance} from './fixtureDistance'
 import {inscriptions,InscriptionRange,type Inscription,type InscriptionPlan} from './lettering'
@@ -153,7 +153,7 @@ export class Landscape{
     private detail?:{lettering?:InscriptionPlan;structures?:StructurePlan;layers?:SurfaceLayerPlan;screen:Pick<HTMLCanvasElement,'height'>}){
     const writing=detail?.lettering&&params.get('inscriptions')!=='0'?inscriptions(atlas.geometry.sha256,detail.lettering):undefined
     if(detail?.layers&&params.get('surfaceLayers')!=='0')this.layers=new SurfaceLayers(atlas.geometry.sha256,detail.layers)
-    if(params.get('gateApron')!=='0')this.overlay=new RoadOverlay(atlas.geometry.sha256,apron)
+    this.overlay=roadSurfaces(atlas,params.get('gateApron')!=='0')
     if(params.get('gateFit')!=='0')this.gate=new GateFit(atlas.geometry.sha256,atlas,params.get('latheShading')==='0'?undefined:entities)
     if(params.get('fixtureDistance')!=='0')this.approach=this.gate?.distances(atlas,entities)
     this.stock=new StockMask(atlas.stock,atlas.geometry.sha256)

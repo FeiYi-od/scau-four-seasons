@@ -48,7 +48,14 @@ class Plate:
             # The stream bands include facade details and ground surfaces.
             # Depth resolves real roofs and terraces at different heights.
             self.draw(f['p'],f['ink'])
-        self.trees=np.fromfile(survey/'forest.f32','<f4').reshape(-1,6)
+        fronts=(survey/'fronts.bin').read_bytes()
+        plants=(survey/'plantings.f32').read_bytes()
+        for name,data in [('fronts',fronts),('plantings',plants)]:
+            require(hashlib.sha256(data).hexdigest()==cap['projection'][name],'Changed transfer sample '+name)
+        aprons=np.frombuffer(fronts,dtype=FACE)
+        self.draw(aprons['p'],aprons['ink'])
+        self.trees=np.concatenate((np.fromfile(survey/'forest.f32','<f4'),np.frombuffer(plants,'<f4'))).reshape(-1,6)
+        require(len(self.trees)==cap['treeCount'],'Missing tree placements')
     def draw(self,tri,ink,uv=None,texture=None):
         if len(tri)==0:return
         rows=np.empty(len(tri),dtype=FACE)
@@ -115,11 +122,10 @@ def main():
     source=read(args.root/'content/campus/atlas.json')
     for key in ['contact','geometry','navigation']:
         require(source[key]['sha256']==meta[key],'Capture changed '+key)
-    require(all(next(a['sha256'] for a in source['layers'] if a['path']==row['path'])==row['sha256']
-        for row in meta['layers']),'Survey and active releases differ')
+    require(meta.get('projection') and source['layers']==meta['layers'],'Repeat a complete, rendered survey')
     require(assets['geometry']==meta['geometry'] and assets['contact']==meta['contact'],'Asset survey does not match WSP')
     require(assets['source']==meta['source'],'Mismatched source release')
-    signature=dict(schema=1,geometry=meta['geometry'],contact=meta['contact'],source=meta['source'],
+    signature=dict(schema=1,projection=meta['projection'],geometry=meta['geometry'],contact=meta['contact'],source=meta['source'],
         box=meta['rect'],scale=args.scale,layers={r['path']:r['sha256'] for r in meta['layers']},
         models={r['asset']:r['sha256'] for r in assets['files']})
     if args.reuse:
@@ -140,7 +146,7 @@ def main():
     colour,mime=block(rgb,83)
     altitude=codec(depth.resize((rgb.width//2,rgb.height//2),Image.Resampling.BILINEAR),'PNG',compress_level=6)
     head=dict(schema=1,geometry=meta['geometry'],box=meta['rect'],mime=mime,
-        models=len(assets['files']),trees=assets['trees'],width=rgb.width,height=rgb.height,albedo=len(colour),heightBytes=len(altitude))
+        models=len(assets['files']),trees=meta['treeCount'],width=rgb.width,height=rgb.height,albedo=len(colour),heightBytes=len(altitude))
     require(rgb.size==depth.size and rgb.width%2==0 and rgb.height%2==0,'Expected matching even dimensions')
     raw=json.dumps(head,separators=(',',':')).encode()
     payload=gzip.compress(struct.pack('<I',len(raw))+raw+colour+altitude,mtime=0)

@@ -26,7 +26,7 @@ def install(base,detail,target):
     atlas=read(target/'content/campus/atlas.json')
     a=read(base/'overflight.json')
     d=read(detail/'regions.json')
-    for key in ('geometry','source','contact','layers','models','box'):
+    for key in ('geometry','source','contact','layers','models','box','projection'):
         checked(a[key]==d['source'][key],'Independent releases '+key)
     for key in ('geometry','contact'):
         checked(a[key]==atlas[key]['sha256'],'Changed terrain '+key)
@@ -50,6 +50,8 @@ def install(base,detail,target):
         k=assets/'flight'/f
         checked(k not in edits,'Duplicate sector '+f)
         edits[k]=verify(detail/f,r,a['geometry'])
+    anchors=[v['id'] for v in read(base/'fixed.json')['points']]
+    checked(len(anchors)==len(ids) and ids==set(anchors),'Missing or repeated transfer destinations')
     for p in edits:
         if p.exists():checked(digest(p.read_bytes())in (known.get(p),digest(edits[p])),'Untracked edit '+str(p))
     edits[book/'overflight.json']=(base/'overflight.json').read_bytes()

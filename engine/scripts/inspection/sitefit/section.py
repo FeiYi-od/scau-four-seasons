@@ -39,7 +39,7 @@ class Field:
 
 class Section:
     def __init__(self,base):
-        base=Path(base)
+        self.path=base=Path(base)
         self.meta=read(base/'capture.json')
         self.physics=read(base/'active.json')
         self.scene=read(base/'visible.json')

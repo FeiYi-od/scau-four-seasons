@@ -1,19 +1,25 @@
 // SPDX-License-Identifier: MIT
+import {covers} from './landscape'
 // Optional outputs of the site compiler. One survey is shared by hidden
 // physics tiles, terrain queries and rendered pages. No proximity triggers.
+import type {XZ,Way} from './roads'
 import type {Page,SurfaceData,ContactPage,FileRef} from './surface'
 type Change=[offset:number,before:number,after:number]
 type Span=[firstFace:number,count:number]
 type Block={page:string;chunk:number;fragment:number;faces:number;move?:Change[];omit?:Span[];finish?:[number,number,number][]}
-type Contact={page:string;faces:number;move?:Change[];omit?:Span[];divide?:[number,number[],number[]][]}
+type Retraction=[x:number,z:number,baseX:number,baseZ:number,newX:number,newZ:number]
+type Contact={page:string;faces:number;retract?:Retraction[];move?:Change[];omit?:Span[];divide?:[number,number[],number[]][]}
 type PaintPlan={size:number;axes:number[][];rect:number[];volume:number[]}
-export type Apron={id:string;name:string;source:string;hosts:string[];origin:[number,number,number];faces:number;clumps:number;contacts:number}
+type Transplant=[index:number,x:number,y:number,z:number,targetX:number,targetY:number,targetZ:number]
+type GallerySource={page:string;source:string;floor:[number,number][];lip:[number,number][]}
+export type Apron={gallery?:GallerySource;transplants?:Transplant[];id:string;name:string;source:string;hosts:string[];origin:[number,number,number];faces:number;clumps:number;contacts:number}
 export function paintBytes(fit:SiteFitSpec){
   if(fit.aprons&&(!fit.paint||!Array.isArray(fit.aprons)||fit.aprons.length>128))throw Error('Invalid site additions')
   const palette=fit.paint?4*fit.paint.size**2:0
   return (fit.aprons??[]).reduce((n,r)=>n+22*r.faces+10*r.clumps,palette)
 }
 export type SiteFitSpec={
+  lanes?:{id:string;before:XZ[];after:XZ[]}[];costs?:Change[]
   schema:1;roadbed:string;paint?:PaintPlan;aprons?:Apron[];grid:Change[];roots:Change[];display:Block[];contact:Contact[]
 }
 
@@ -21,6 +27,33 @@ function guard(value:unknown):asserts value{
   if(!value)throw Error('Stale or conflicting site boundary')
 }
 const integer=Number.isSafeInteger
+// A single open-ended rectangular wall can be shortened along its two
+// long edges. Tie all incident triangles to the exact old columns in cm.
+// A changed page, taper, reversal, extension or unrelated wall is rejected.
+function shorten(p:Float32Array,lines:Retraction[]){
+  guard(p.length===10*9&&Array.isArray(lines)&&lines.length===2)
+  const columns=new Set<string>(),y=new Set<number>(),q=p.slice()
+  for(let i=0;i<p.length;i+=3){
+    columns.add(Math.round(p[i]*100)+','+Math.round(p[i+2]*100))
+    y.add(Math.round(p[i+1]*100))
+  }
+  guard(columns.size===4&&y.size===2)
+  for(const row of lines){
+    guard(Array.isArray(row)&&row.length===6&&row.every(integer))
+    const [x,z,a,b,u,v]=row,n=Math.hypot(x-a,z-b)
+    guard(columns.delete(x+','+z)&&columns.delete(a+','+b)&&n>2&&
+      Math.abs((x-a)*(v-b)-(z-b)*(u-a))<=n&&
+      (u-a)*(x-a)+(v-b)*(z-b)>0&&Math.hypot(u-a,v-b)<n)
+    for(let i=0;i<p.length;i+=3)if(Math.round(p[i]*100)===x&&Math.round(p[i+2]*100)===z){
+      q[i]=u*.01;q[i+2]=v*.01
+    }
+  }
+  const [left,right]=lines
+  for(const k of [0,1])guard(Math.abs((left[k]-left[k+4])-(right[k]-right[k+4]))<=1&&
+    Math.abs((left[k]-left[k+2])-(right[k]-right[k+2]))<=1)
+  return q
+}
+
 function changes(rows:Change[],count:number,get?:(i:number)=>number){
   guard(Array.isArray(rows)&&rows.length<=count)
   let prev=-1
@@ -68,12 +101,26 @@ export class SiteFit{
         const end=at+22*a.faces+10*a.clumps
         const data=bytes!.subarray(at,end)
         for(let i=21;i<a.faces*22;i+=22)guard(data[i]>=88&&data[i]<=95)
-        for(let i=a.faces*22+6;i<data.length;i+=10)guard(data[i]>0&&data[i+1]<=2&&data[i+2]<=2)
+        for(let i=a.faces*22+6;i<data.length;i+=10)guard(data[i]>0&&data[i+1]<covers.length&&data[i+2]<=2)
         this.frontages.push({spec:a,data});at=end
       }
       guard(at===bytes!.length)
     }else guard(!spec.aprons&&!payload?.length)
     const bounds=new Map(pages.map(p=>[p[11],p[3]]))
+    for(const {gallery:g} of spec.aprons??[]){
+      if(!g)continue
+      guard(bounds.has(g.page)&&/^[a-f0-9]{64}$/.test(g.source))
+      const seen=new Set<string>()
+      for(const part of [g.floor,g.lip]){
+        guard(Array.isArray(part)&&part.length>0&&part.length<=256)
+        for(const row of part){
+          guard(Array.isArray(row)&&row.length===2&&row.every(n=>integer(n)&&n>=0&&n<bounds.get(g.page)!))
+          const key=row.join('/')
+          guard(!seen.has(key))
+          seen.add(key)
+        }
+      }
+    }
     for(const b of spec.display){
       const table=this.pages.get(b?.page)??new Map<number,Block>()
       guard(bounds.has(b.page)&&!table.has(b.chunk)&&[b.chunk,b.fragment,b.faces].every(integer)&&
@@ -103,6 +150,11 @@ export class SiteFit{
     for(const r of spec.contact){
       const row=base.get(r.page)!,p=s.triangles(row)
       guard(p.length===9*r.faces&&integer(r.faces))
+      if(r.retract!==undefined){
+        guard(row.kind==='building'&&!r.move&&!r.divide&&!r.omit&&row.length===r.faces)
+        edits.set(r.page,shorten(p,r.retract))
+        continue
+      }
       if(r.omit){
         guard(row.kind==='building'&&!r.move&&!r.divide&&row.length===r.faces)
         validateRanges(r.omit,r.faces)
@@ -138,6 +190,43 @@ export class SiteFit{
       }
       edits.set(r.page,q)
     }
+    // Forest cell indices have already been built. A verge may resite an
+    // existing trunk within its own cell, without changing owner or species.
+    const transplants=new Map<number,Transplant>()
+    const owned=new Set([...spec.roots.map(r=>r[0]),...s.layers?.cuts?.sites.flatMap(c=>c.trees?.map(r=>r[0])??[])??[]])
+    for(const {spec:{transplants:rows}} of this.frontages){
+      if(rows===undefined)continue
+      guard(Array.isArray(rows)&&rows.length<=256)
+      for(const row of rows){
+        guard(Array.isArray(row)&&row.length===7&&row.every(integer))
+        const [k,x,y,z,u,h,v]=row
+        guard(k>=0&&k*6<s.trees.length&&!owned.has(k)&&!transplants.has(k)&&
+          [x,y,z].every((q,j)=>Math.round(s.trees[6*k+j]*100)===q)&&
+          Math.hypot(u-x,v-z)<=1600&&Math.abs(h-y)<300&&s.inBounds(u/100,v/100)&&!s.isWet(u/100,v/100)&&
+          s.cell(u/100,v/100)===s.cell(s.trees[k*6],s.trees[k*6+2]))
+        transplants.set(k,row)
+      }
+    }
+    if(spec.lanes||spec.costs){
+      const roads=s.roads
+      guard(roads&&Array.isArray(spec.lanes)&&spec.lanes.length>0&&spec.lanes.length<=32&&
+        Array.isArray(spec.costs)&&spec.costs.length<=8192)
+      const routes=new Map<Way,XZ[]>()
+      for(const {id,before,after} of spec.lanes){
+        const way=roads.meta.roads.find(r=>r[0]===id)
+        guard(way&&!routes.has(way)&&JSON.stringify(way[4])===JSON.stringify(before)&&
+          Array.isArray(after)&&after.length>=2&&after.length<=512&&after.every((p,i)=>
+            Array.isArray(p)&&p.length===2&&p.every(Number.isFinite)&&roads.cell(p[0],p[1])>=0&&
+            (!i||p[0]!==after[i-1][0]||p[1]!==after[i-1][1])))
+        routes.set(way,after)
+      }
+      // Preference only. Preserve permissions and zero-cost barriers.
+      changes(spec.costs,roads.cost.length,i=>roads.cost[i])
+      for(const [,from,to]of spec.costs)guard((from&63)>0&&(to&63)>0&&(from&~63)===(to&~63))
+      for(const [way,path]of routes)way[4]=path
+      for(const [i,,to]of spec.costs)roads.cost[i]=to
+    }
+    for(const [k,,,,x,y,z]of transplants.values())s.trees.set([x/100,y/100,z/100],6*k)
     s.layers?.cuts?.settleRoots(spec.roots)
     for(const [i,,to]of spec.grid)s.grid[i]=to
     for(const [i,,to]of spec.roots)s.trees[6*i+1]=.01*to

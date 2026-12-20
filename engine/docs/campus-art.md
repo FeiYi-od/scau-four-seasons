@@ -1,0 +1,59 @@
+<!-- SPDX-License-Identifier: MIT -->
+# 五山校园美术库
+
+拿到一个楼名、一块铺装、一个落脚碰撞编号或一个文件 ID，都可以从这里开始。图册、命令行和原型提取共用已装配的地图和来源记录。所有命令从引擎根目录执行。先用 `npm ci` 安装锁定依赖。
+
+## 先找已有资源
+
+~~~sh
+printf '%s\n' '{"schema":1,"asset":"qilin37"}' | node --import tsx scripts/agent.ts campus art
+printf '%s\n' '{"schema":1,"query":"林风亭"}' | node --import tsx scripts/agent.ts campus art
+printf '%s\n' '{"schema":1,"query":"surface.sitefit-qnsouth-floor.23.-15"}' | node --import tsx scripts/agent.ts campus art
+printf '%s\n' '{"schema":1,"kind":"cover","shared":true}' | node --import tsx scripts/agent.ts campus art
+printf '%s\n' '{"schema":1,"id":"path.stone","audit":true}' | node --import tsx scripts/agent.ts campus art
+node scripts/art/inventory.mjs --with-sources --query south-linfeng
+~~~
+
+- `id` 精确选一项，例如 `model.linfeng`、`path.stone`。`asset` 查模型及与它关联的地面。`host` 查场景实体。`query` 在记录内容中查楼名、文件名、碰撞编号、文件 ID 和指纹。`shared` 按是否有多个使用记录筛选，同处摆放多次可能仍只有一条。
+- `kind` 支持 `model`、`tree`、`cover`、`finish`、`apron`、`road`、`atlas`、`flight`。`limit` 默认 16，最大 128。续页保留之前的参数，把 `data.next` 作为 `cursor`。地图或条件变化时重新查第一页。
+- `data.version` 是此次编译的世界版本。`audit:true` 校验整个校园的依赖与实际文件，`data.issues` 也覆盖筛选结果以外的条目。流程接入时检查 `ok`、`data.audited` 和 `data.issues`，不能只看进程退出码。核验通过仍需在变更位置检查形状、贴图、通行和来源。
+- 要找一把椅子或一扇窗，再用[静态模型共享库](../scripts/inspection/library/README.md)按资产加载网格，查实例和原型。要查地面高度、楼层和桥下空间，见[地物查询](map-ground.md)及[模型对照](map-models.md)。
+
+## 导出离线图册
+
+用本机 Chrome 或 Chromium。可通过 `CHROME_PATH` 指定可执行文件。使用全新的导出和检查目录，缓存目录可复用。图册无需联网，游戏也不会下载它。
+
+~~~sh
+out=local/campus-art-01
+node --import tsx scripts/inspection/library/shelf.mjs "$out" local/campus-art-cache
+node scripts/inspection/library/shelf-check.mjs "$out" "$out/proof"
+~~~
+
+图册有未登记、过期或缺失依赖时先从 `campus art` 的 `audit` 结果查原因，导出会在生成预览前中止。检查脚本逐条核对 HTML 内嵌索引、两份 JSON 和应有预览，三者应随同一版本更新。
+
+打开 `五山校园美术库.html`。按 `/` 搜索，点素材查看来源、宿主、文件与指纹。可从启林南 37 栋进入门前地面，继续查看它与华山、西园共享的庭院石。详情里的「复制 Agent 查询」可直接作为 `campus art` 的标准输入。支持导出当前筛选或完整 JSON。
+
+| 输出 | 收录内容 | 适用场景 |
+| --- | --- | --- |
+| 五山校园美术库.html | 真实模型、植物原型、地面组合、材质样片和传送图的离线预览，数据层保留文字记录 | 浏览选材与查来源 |
+| 美术资源索引.json | 校园语义记录、制作配方、实际用途、文件引用、核验结果和版本 | 地图作者和 Agent 查询 |
+| 全项目文件表.json | [文件盘点](art-inventory.md)加登记的创作资料，涵盖音频、角色、载具等运行资源 | 路径、署名线索与内容查重 |
+
+三份输出是同一版的不同视图。校园关联文件已经包含在项目文件表中。语义 ID 可以跨多个文件，例如惠泽亭含近景细模。一个文件也可以被多个素材共用。模板和配方可能直接生成几何。图册中的棚拍预览只用于辨认，贴地、天气、投影和阴影以游戏为准。原始 `.blend` 保留在上游，目录只登记能确认的来源、导出记录和装配文件。
+
+## 一次修改沿哪些路径传递
+
+| 修改 | 统一入口 | 派生数据 |
+| --- | --- | --- |
+| 建筑和室内 | 分区装配包、`content/authoring/<分区>/index.json` 和实际 GLB | 来源页、楼板表、近景细节、碰撞、航拍 |
+| 乔木、地被、铺装 | [共用定义](../src/content/landscape-kit.json)，[造型](../src/view/botany/)，[贴面](../src/view/sitePaint.ts) | 尺寸、色板、近远几何、铺装纹理 |
+| 楼前空地、花池和道路 | [道路与场地](map-roadbed.md)，`content/authoring/roads/` | 原有三角面、接触页、导航、种植位置 |
+| 传送与远景 | [地图重建顺序](map-assembly.md)，`scripts/inspection/sitefit/` | 全景、近景分区和依赖清单 |
+
+1. 从现有原型、来源页或制作脚本开始。复用树形时保留原树的身份和空间位置记录。相邻分区共享几何，按实际覆盖范围加载，最后一个使用方卸载才释放。材质间距以米为单位。
+2. 保留源键、站点、许可、位置和指纹。相同站点、相同上游指纹的 Blender 调查页可以关联装配页。原始绘制索引仍由装配页提供。出现 `revision` 或 `unassigned` 需核对版本或补登记。不得从同名、近似位置或外观推断原件。
+3. 相邻分区共用边界高度。道路覆盖限定到原块和面，保留其它楼层。脚下支撑、可见面和导航分别核验。增加接触层时，将来源、宿主和可查的接触页一起导出。教五外廊是保留多个高度的例子。
+4. 基于实际装配版生成预览并审查 `issues`。图层或模型变化后重新计算覆盖范围和传送图依赖。等价文件复用已有内容。附上相关位置的同机位对照，写清补建和实测的区别。
+5. 清理时先查文件引用、载入清单、旧存档、来源和既有分享链接。相同字节可以有不同用途。过期试跑目录移入有逐项校验的可恢复归档。新加入、待审、只有来源记录、尚未装配等状态都不能单独作为删除依据。
+
+图册和查询是只读的。作者的修改仍从各自源目录进入版本控制，保留上游许可和贡献者信息。不要把生成的离线 HTML、缓存、账号文件或本机路径加入提交。

@@ -2,6 +2,7 @@
 // Cache only within a loaded model. The masks are compiled against the
 // original index order before partitions and do not introduce another mesh.
 import * as T from 'three'
+import {paving as metric} from '../content/landscape'
 import type {surfaceLibrary} from './sitePaint'
 
 type Profile={name:string;vertices:number;faces:number;material:string;axis:number;runs:number[][]}
@@ -27,7 +28,7 @@ const finish=/*glsl*/`
     float sheen=slab?.61:.425;
     float pigmentChange=.985+fade*(.125*mottling.b+.084*quartz.g+.071*quartz.r);
     if(!laid){
-      float rate=slab?.25:(1./2.40);
+      float rate=1./(slab?${metric.stone.span}:${metric.tile.span});
       vec3 fabric=texture2DGradEXT(deckPalette,deckUV*rate,deckDX*rate,deckDY*rate).rgb;
       float chip=slab?fabric.b:fabric.g;
       pigmentChange+=fade*(chip-(slab?.856:.863))*.85;

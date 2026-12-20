@@ -31,6 +31,11 @@ jobs:
       districts: ${{ steps.scope.outputs.districts }}
       all_districts: ${{ steps.scope.outputs.all_districts }}
       rules: ${{ steps.scope.outputs.rules }}
+      # A PR is scoped by the trusted base revision. During the first rollout
+      # older planners omit new flags. Exercise new checks in active jobs.
+      art: ${{ steps.scope.outputs.art || 'true' }}
+      terrain: ${{ steps.scope.outputs.terrain || 'true' }}
+      ground_inputs: ${{ steps.scope.outputs.ground_inputs || 'true' }}
       note: ${{ steps.scope.outputs.note }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -87,6 +92,8 @@ jobs:
     if: needs.check.outputs.rules == 'true' && !github.event.pull_request.draft
     runs-on: ubuntu-24.04
     timeout-minutes: 5
+    outputs:
+      ground_inputs: ${{ steps.ground_inputs.outcome }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -105,9 +112,16 @@ jobs:
           python3 -I tools/ci/test_districts.py -v
           python3 -I tools/ci/test_report.py -v
           python3 -I tools/ci/test_launcher.py -v
+          python3 -I tools/ci/test_terrain.py -v
+          python3 -I tools/ci/test_skills.py -v
+          python3 -I .agents/skills/wushan-site-edit/scripts/test_record.py -v
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             python3 -I tools/ci/check_contributions.py --base "$BASE" --head HEAD
           fi
+      - name: 检查地形源数据和回装工具
+        id: ground_inputs
+        if: needs.check.outputs.ground_inputs == 'true'
+        run: python3 -I tools/ci/terrain.py inputs
 
   districts:
     name: 分区建模复测
@@ -147,6 +161,8 @@ jobs:
     uses: ./.github/workflows/engine-qa.yml
     with:
       arena: ${{ needs.check.outputs.arena == 'true' }}
+      art: ${{ needs.check.outputs.art == 'true' }}
+      terrain: ${{ needs.check.outputs.terrain == 'true' }}
 
   preview:
     name: 离线候选包

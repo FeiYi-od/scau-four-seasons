@@ -67,15 +67,18 @@ def ground(r,tree_roots):
         q,u,t=fine[j],cloud[j],tuft[j]
         dx,dz=x-GATE[0],z-GATE[1]
         lx,ly=dx*U[0]+dz*U[1],dx*V[0]+dz*V[1]
-        main,ms=oneway(x,z,roads[854103391][1:])
+        line=r.street['line'];shoulder=r.street['shoulder']
+        main,ms=oneway(x,z,line)
+        ms-=np.linalg.norm(np.subtract(line[0],line[1]))
         gate,gs=oneway(x,z,roads[854396418]+roads[854396419][1:2])
         front,fs=oneway(x,z,roads[856024876])
         rear,rs=oneway(x,z,[[99.05,447.3],[99.07,445.85],roads[856024877][-1]])
         back,bs=oneway(x,z,roads[853584769])
         foot=np.minimum(np.minimum(front-1.285,rear-1.115),back-1.15)
         way=np.where(back<np.minimum(front,rear),bs,np.where(front<rear,fs,rs))
-        border=np.minimum(main-3.31,gate-2.49)
-        kerb=np.minimum(main-3.79,gate-3.48)
+        inside=main-shoulder['asphalt']
+        border=np.minimum(inside,gate-2.49)
+        kerb=np.minimum(main-shoulder['kerb'],gate-3.48)
         # Sun-bleached clumps, dark root collars and slightly worn margins.
         gr=1+.063*u+.059*t+.089*q
         for a,b in tree_roots:
@@ -92,7 +95,7 @@ def ground(r,tree_roots):
         walk=slab[...,None]*[1.04,1.015,.959]
         paving=mask((.036-foot+t*.008)/.072)
         c=mix(sod,walk,paving)
-        curb=166+4.5*q+2.6*u-32*seam(repeat(np.where(gate-2.49<main-3.31,gs,ms),.83),.016)
+        curb=166+4.5*q+2.6*u-32*seam(repeat(np.where(gate-2.49<inside,gs,ms),.83),.016)
         curb-=23*seam(border-.155,.012)+20*seam(kerb+.076,.013)
         sidewalk=mix(curb[...,None]*grey,walk,mask((.2-foot)/.3))
         shoulder=mask((.026-kerb)/.052)
@@ -103,7 +106,7 @@ def ground(r,tree_roots):
         concrete-=22*seam(repeat(gs+.40,3.6),.017)+9*seam(gate,.011)
         concrete-=5.5*np.exp(-((gate-1.02)*2.7)**2)
         macadam=79+6*q+1.7*t+1.4*u-3*np.cos(gate*4)
-        fore=mask((main-3.38)/1.7)*mask((3.43-ly)/3.0)*mask((3.-gate)/.62)
+        fore=mask((inside-.07)/1.7)*mask((3.43-ly)/3.0)*mask((3.-gate)/.62)
         road=mix(macadam[...,None]*[.971,1.,1.022],concrete[...,None]*[1.04,1.016,.95],fore)
         road*=1-(.16*seam(border+.061,.059)+.10*seam(border+.148,.008))[...,None]
         drive=mask((.027-border+q*.005)/.054)

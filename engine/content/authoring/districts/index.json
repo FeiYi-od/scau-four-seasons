@@ -729,19 +729,19 @@
       ],
       "source": "R74.4 · 长岗山园路与真实等高线",
       "sha256": "e63d980d3105579a615f3ecd364f75cc920178676487e58fbb67937ffd00ecd2",
-      "glbSHA256": "9d2fd9fbb6b8365b9d92a0a34b06129e44329aa8ce1f9b30a3cd4a255e2e9424",
-      "digest": "b46492d85c0d0fa91adc188f19c4f857a5edaad2d7e35c2da688f92889120e42",
-      "bytes": 563,
+      "glbSHA256": "45a87990b62a4938c3b4a7208a8a2fb148d2296b757cb2fd357f78b41191bdf0",
+      "digest": "5bacb093f1cf1777b21d7a844a3b4ff35df52983ae8b9a2c77de215fd49bdaaa",
+      "bytes": 565,
       "objects": 3,
       "status": "installed",
       "bounds": [
         [
-          82,
+          82.0,
           -0.364,
           426.5
         ],
         [
-          181,
+          181.0,
           6.20608,
           473.5
         ]

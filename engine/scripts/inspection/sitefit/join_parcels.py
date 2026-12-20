@@ -104,6 +104,10 @@ def main():
     check(pixels==tail,'Painting changed')
     fit=active['fit']
     stats['beneath']=underpass(source['fit'],fit,h)
+    if any(r['id']=='hscross' for r in fit.get('aprons',[])):
+        from lane_fit import align
+        align(fit,unpack(root/author/'base/navigation.bin.gz')[0],*unpack(pub/'campus/navigation.bin.gz'),check)
+        stats['lines']=[v['id']for v in fit['lanes']]
     g=Grade(mesh,road,fit)
     stats['roots']=replant(h,fit,g)
     stats['geometry']={}

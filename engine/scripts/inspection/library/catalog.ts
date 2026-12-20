@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 // Development-only join. Each compressed model is opened at most once per
 // scan. The returned tables retain no mesh or binary buffers.
-import {existsSync,readFileSync} from 'node:fs'
+import {readFileSync} from 'node:fs'
+import {mapDocuments,type MapDocument} from '../../art/inventory.mjs'
 import {join} from 'node:path'
 import {gunzipSync} from 'node:zlib'
 import {Euler,Matrix4} from 'three'
@@ -15,18 +16,12 @@ import {Model,type Occurrence,type Signature} from './glb'
 type Draw={node:string;instance?:number;firstFace?:number;faces?:number}
 type Source={materials?:(string|null)[];id:string;name:string;role?:string;mesh?:string;collection?:string;site?:string;codes?:string[];
   sha256?:string;status?:string;packet?:string;first?:number;triangles?:number;vertex?:number;room?:string;floors?:number[];draw?:Draw}
-type Site={id:string;codes:string[];digest:string;bytes:number;sha256:string;glbSHA256?:string;status?:string;collection:string}
 type Part=Omit<Source,'draw'|'materials'>&{materials?:number[]}&{source?:string;start?:number;draw?:Draw[]}
 export type AssetEntry={id:string;owner:SourceRef;model:Asset;hosts:string[];pages:Record<string,string>;generator?:string;copyright?:string;declaredOrigin?:{prototype:string;verified:false}}
 export type Instance={id:string;prototype:string;asset:string;host:string;node:string;nodeIndex:number;mesh:number;
   ordinal?:number;matrix:number[];sources:Source[];renderGroup?:string;attachment?:string}
 export type Prototype={id:string;scope:string;signature:Signature;uses:Instance[]}
 export type Catalog={assets:Map<string,AssetEntry>;prototypes:Map<string,Prototype>;instances:Map<string,Instance>}
-const pages:Record<string,[string,string][]>={
-  dorm9:[['dorm9','taishan-dorm-09']],
-  eastlab:[['blender','taishan-eastlab'],['signs','taishan-eastlab-signs'],['roof','taishan-eastlab-roof']],
-  ts13:[['shop','ts-shop-13']],ts13sign:[['banner','ts-shop-13-sign']]
-}
 export function sourceModel(root:string,a:Asset){
   ensure(/^models\/[a-zA-Z0-9_-]+\.glb\.gz$/.test(a.path),'library-path')
   const bytes=readFileSync(join(root,'public',a.path))
@@ -36,29 +31,26 @@ export function sourceModel(root:string,a:Asset){
   return new Model(raw)
 }
 
-function addresses(root:string,asset:string,sha:string,revisions:Record<string,string>){
-  const byId=new Map<string,Source>(),byDraw=new Map<string,Source[]>()
-  const list:[string,string][]=[...Object.hasOwn(pages,asset)?pages[asset]:[]]
-  // Positional sources may also be generated directly from the Huashan
-  // road survey. Keep its registry independent of the Blender site count.
-  for(const area of ['districts','huashan']){
-    const district=join(root,'content/authoring',area,'index.json')
-    if(!existsSync(district))continue
-    const index:{schema:number;sites:(Site&{asset:string})[]}=JSON.parse(readFileSync(district,'utf8'))
-    ensure(index.schema===1&&Array.isArray(index.sites),'district-source-register')
-    for(const row of index.sites)if(row.asset===asset&&row.glbSHA256===sha){
-      ensure(/^[a-z][a-z0-9-]{0,79}$/.test(row.id),'district-site')
-      list.push([area,row.id])
-    }
+// Resolve provenance once per collection, independently of the mesh parser.
+// The lighter art directory also uses this table, including stale bindings.
+export function sourcePages(root:string,documents=mapDocuments(root),withSurveys=false){
+  const rows=new Map<string,MapDocument[]>()
+  for(const row of documents){
+    if(!row.asset||(!withSurveys&&row.role!=='drawing'))continue
+    const bucket=rows.get(row.asset)??[]
+    bucket.push(row)
+    rows.set(row.asset,bucket)
   }
-  for(const [name,id]of list){
-    const path=join(root,'content/authoring',name)
-    if(!existsSync(join(path,'index.json')))continue
-    const index:{schema:number;sites:Site[]}=JSON.parse(readFileSync(join(path,'index.json'),'utf8'))
-    const site=index.sites.find(s=>s.id===id)
-    if(!site||site.glbSHA256&&site.glbSHA256!==sha)continue
-    const zip=readFileSync(join(path,id+'.json.gz'))
-    ensure(index.schema===1&&site.bytes===zip.length&&hash(zip)===site.digest,'stale-library-source',{id})
+  return rows
+}
+
+function addresses(root:string,asset:string,sha:string,revisions:Record<string,string>,pages:ReturnType<typeof sourcePages>){
+  const byId=new Map<string,Source>(),byDraw=new Map<string,Source[]>()
+  for(const {name,site} of pages.get(asset)??[]){
+    const id=site.id
+    if(site.glbSHA256&&site.glbSHA256!==sha)continue
+    const zip=readFileSync(join(root,'content/authoring',name,id+'.json.gz'))
+    ensure(site.bytes===zip.length&&hash(zip)===site.digest,'stale-library-source',{id})
     const data:{schema:number;id:string;objects:Part[];materials:(string|null)[];glbSHA256?:string}=JSON.parse(gunzipSync(zip,{maxOutputLength:16777216}).toString())
     ensure(data.schema===1&&data.id===id&&data.glbSHA256===site.glbSHA256,'library-page')
     revisions[id]=digest(site)
@@ -120,11 +112,12 @@ export function catalog(d:WorldDef,root:string,asset?:string):Catalog{
     list.push(e)
     groups.set(v.asset,list)
   }
+  const registry=sourcePages(root)
   for(const [key,hosts]of groups){
     const a=d.models[key],owner=d.index['asset.'+key]
     ensure(a&&owner,'library-unowned-model')
     const revisions:Record<string,string>={}
-    const file=sourceModel(root,a),lookup=addresses(root,key,a.sha256,revisions),rows=file.occurrences()
+    const file=sourceModel(root,a),lookup=addresses(root,key,a.sha256,revisions,registry),rows=file.occurrences()
     ensure(rows.length===a.instances,'library-scene-count',{key})
     const info:AssetEntry={id:key,owner,model:a,hosts:hosts.map(e=>e.id),pages:revisions,
       generator:file.g.asset.generator,copyright:file.g.asset.copyright}

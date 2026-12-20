@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "units": "m",
+  "up": "+Y",
+  "seed": 45583,
+  "trees": [
+    {"id":"tree.broad","name":"阔叶乔木","family":"broad","codes":[0]},
+    {"id":"tree.banyan","name":"展冠榕树","family":"banyan","codes":[1]},
+    {"id":"tree.flower","name":"浅粉花树","family":"flower","codes":[2,3,6,7,8]},
+    {"id":"tree.cypress","name":"窄冠常绿树","family":"cypress","codes":[4]},
+    {"id":"tree.palm","name":"羽叶棕榈","family":"palm","codes":[5]}
+  ],
+  "groundcover": [
+    {"slot":0,"id":"cover.ribbon","name":"曲叶沿阶草","palette":["29391e","577636","acc365"],"scaleRange":[0.29,0.62]},
+    {"slot":1,"id":"cover.sedge","name":"金边细叶草","palette":["3d4823","909735","d6cc70"],"scaleRange":[0.23,0.58]},
+    {"slot":2,"id":"cover.broad","name":"阔叶蕉丛","palette":["193121","486c35","90b058"],"scaleRange":[0.43,1.12]},
+    {"slot":3,"id":"cover.hedge","name":"细叶绿篱","palette":["253421","4d6d32","9eaf4c"],"scaleRange":[0.41,1.18]},
+    {"slot":4,"id":"cover.primrose","name":"奶白小花","palette":["273d1c","618338","a6b34f"],"scaleRange":[0.24,0.49]},
+    {"slot":5,"id":"cover.fern","name":"林下羽叶蕨","palette":["263918","6d8b38","a5b746"],"scaleRange":[0.32,0.73]}
+  ],
+  "finishes": [
+    {"id":"floor.plaza","name":"小方砖","map":"plaza","pitch":[0.128,0.128],"repeat":[24,24],"channel":"r","sha256":"682fd87de7beacf562d72f669a86635cdc04bf654a9d55457a208f0f1c182a2b","codes":[80,81,82]},
+    {"id":"floor.porcelain","name":"室内浅釉砖","map":"floor","pitch":[0.6,0.6],"repeat":[4,4],"channel":"g","sha256":"21ac47e679335faa69a4534540af36d1068ce56ab35db2a135985505a5f13134","codes":[83,85,86]},
+    {"id":"floor.granite","name":"浅灰花岗岩","map":"granite","pitch":[0.5,0.5],"repeat":[8,8],"channel":"b","sha256":"feabd21d2b8f319b304090410312f1cf43e309d1211177de1dc8107dc7300342","codes":[84]},
+    {"id":"path.stone","name":"错缝庭院石","kind":88,"pitch":[0.598,0.399],"tone":"c9bfae"},
+    {"id":"path.clay","name":"陶红透水砖","kind":89,"pitch":[0.229,0.115],"tone":"ac6f56"},
+    {"id":"path.edge","name":"路缘压顶石","kind":90,"pitch":[0.641,0.232],"tone":"afa797"}
+  ]
+}

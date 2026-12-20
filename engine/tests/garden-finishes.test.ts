@@ -27,8 +27,27 @@ test('finish layer / exact model and geometry bindings, no coverage outside its 
   const raw=gunzipSync(compressed)
   const {header:h,data:b}=unpack<{finishBytes:number;materials:Record<string,string>}>(raw)
   const triangles=b.subarray(0,b.length-h.finishBytes)
-  // The terrain, stairs and original pavilion contact bytes before the chart was added.
-  assert.equal(hash(Buffer.from(triangles)),'d7a9a623fb9e0640f2b91353be09368f865d94237db6bc34bbb42e435e5b4997')
+  // The ridge changed grade. Check both epochs and require every non-ridge
+  // contact and its tile address to remain byte-identical.
+  type Page=[number,number,string,number,...number[]]
+  type Garden={pages:Page[];finishBytes:number}
+  const prior=unpack<Garden>(gunzipSync(readFileSync('tests/fixtures/ten/garden.bin.gz')))
+  const before=prior.data.subarray(0,prior.data.length-prior.header.finishBytes)
+  assert.equal(hash(Buffer.from(before)),'d7a9a623fb9e0640f2b91353be09368f865d94237db6bc34bbb42e435e5b4997')
+  assert.equal(hash(Buffer.from(triangles)),'6bdec1ba8d2ac787a2ff73400ea8ead74579c4fd2b359038e966bf6a8aa1a3f0')
+  const fixed=(pages:Page[],body:Uint8Array)=>{
+    let at=0
+    const records=[]
+    for(const p of pages){
+      const next=at+18*p[3]
+      if(p[2]!=='garden-ridge')records.push([p,hash(Buffer.from(body.subarray(at,next)))])
+      at=next
+    }
+    assert.equal(at,body.length)
+    assert.equal(records.length,13)
+    return records
+  }
+  assert.deepEqual(fixed(unpack<Garden>(raw).header.pages,triangles),fixed(prior.header.pages,before))
   const layers=(bytes:Uint8Array)=>new ContactLayers({...atlas,layers:[ref]},[bytes])
   const add=layers(raw)
   add.verifyModels(def.models)

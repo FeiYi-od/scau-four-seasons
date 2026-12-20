@@ -5,6 +5,7 @@ import {leafEdge} from '../botany/coverage'
 import {groveRoot} from '../botany/forms'
 import {glassGarden} from './groveLight'
 import {lawnHeight} from './terrain'
+import {hedgeStations} from './parkway'
 import {color,random,Shape,type GroundsBox,type XYZ} from './shape'
 
 const TAU=2*Math.PI
@@ -103,7 +104,8 @@ function groundcover(root:T.Group,trees:TreeRoot[],compact:boolean){
   root.add(mesh)
 }
 
-export function trees(root:T.Group,boxes:GroundsBox[],compact:boolean){
+// Aerial and ground views must start with the same planted instances.
+export function planGrove(boxes:GroundsBox[]){
   const rng=random(817951)
   const roots:TreeRoot[]=[]
   const undergrowth=new Shape()
@@ -121,16 +123,13 @@ export function trees(root:T.Group,boxes:GroundsBox[],compact:boolean){
       }
     }
   }
-  // Shrubs back the perimeter rails. Keep both crossings and pavement clear.
-  for(let i=0;i<164;i++){
-    const x=82+i*.745,z=447.85+.38*(rng()-.5)
-    if(x>117.6&&x<130.4)continue
-    tuft(undergrowth,rng,[x,.68,z],1.59,1.65,wash(color(0x84a95d),.61+.39*rng()),2)
-  }
-  for(const x of [82.87,201.35])for(let i=0;i<68;i++){
-    const z=449+i*.70
-    if(z>471&&z<491)continue
-    tuft(undergrowth,rng,[x,.62,z],1.88,1.65,wash(color(0x86a752),.70+.35*rng()),2)
+  return {roots,undergrowth,rng}
+}
+export function trees(root:T.Group,boxes:GroundsBox[],compact:boolean){
+  const {roots,undergrowth,rng}=planGrove(boxes)
+  for(const {x,z,across} of hedgeStations(boxes)){
+    const width=across?1.59:1.88
+    tuft(undergrowth,rng,[x,across?.68:.62,z],width,1.65,wash(color(0x84a95d),.66+.34*rng()),2)
   }
   groundcover(root,roots,compact)
   const map=brushMap(compact)

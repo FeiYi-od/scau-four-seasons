@@ -21,4 +21,4 @@ description: 在五山开源引擎里开发、调试和审查 JSON 玩法包。�
 
 新增物件时先试 `--props --check` 和 `--props --serve`。用 `game/examples/courier.json` 建立物件与动作信号，`observer.json` 订阅信号并做应用。检查支撑面所属包、米制全尺寸与中心、手持距离、表面材质和质量。检查普通放下、主动抛出和触地反弹三种事件，沿 `cause` 回查，别把同一抛的多次触地当成多次出手。完整构建复查物件、座位和出生点冲突。用合并后的六包做一次键鼠和触屏实测，确保拾取目标可见、移动不受挤压。去掉 `--props` 后仍可漫游。
 
-球和物体可作为 `zone.entered`、`zone.exited`、`zone.settled` 的主体。复测空手、持物经过、放下、从另一方向进入和停稳。判断完整过线、触球冲量等新机制时，直接在同仓 [引擎](../../../engine/README.md) 的内核、命令和事件目录扩展。补[最小回归](../../../engine/tests/contributions.test.ts)、[公开包校验器](../../../tools/gamekit/packs.py)与示例。区分区域触发和完整的得分判定。不要手改已发布文件或固定索引。涉及模型另读[局部建模](../wushan-site-edit/SKILL.md)。
+球和物体可作为 `zone.entered`、`zone.exited`、`zone.settled` 的主体。复测空手、持物经过、放下、从另一方向进入和停稳。判断完整过线、触球冲量等新机制时，直接在同仓 [引擎](../../../engine/README.md) 的内核、命令和事件目录扩展。补[最小回归](../../../engine/tests/contributions.test.ts)、[公开包校验器](../../../tools/gamekit/packs.py)与示例。区分区域触发和完整的得分判定。不要手改已发布文件或固定索引。放置物件或选活动落点时，若道路和楼层重叠，先按[地形与通行](../wushan-terrain/SKILL.md)确认支撑的宿主和高度。涉及模型另读[局部建模](../wushan-site-edit/SKILL.md)。

@@ -95,6 +95,11 @@ def grounds(path,r):
         (164,446.8),(172.5,442.8),(176,449.2),(170,453.9),(174,435.4)]):
         at=round(float(max(.10,r.sample(x,z))+2.52),4)
         keep.append(dict(id=f'grove-{i+201}',center=[x,at,z],size=[.45,5.04,.45]))
+    from corridor import resolve
+    resolve(keep,r)
+    # A small copy of the measured centreline travels with the slab. No
+    # runtime authoring directory, spatial query or road-specific body.
+    doc['parkway']={k:r.street[k] for k in ('way','line','shoulder')}
     doc['boxes']=keep
     path.write_bytes(compact(doc)+b'\n')
     return [(b['center'][0],b['center'][2]) for b in keep if b['id'].startswith('grove-')]

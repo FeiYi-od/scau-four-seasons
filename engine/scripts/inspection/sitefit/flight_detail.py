@@ -11,7 +11,8 @@ def signature(base,root):
     require(meta['layers']==atlas['layers'],'Changed support or render layers')
     code={name:hashlib.sha256(Path(__file__).with_name(name).read_bytes()).hexdigest()
           for name in ['overflight.cpp','overflight.py']}
-    return dict(schema=1,geometry=meta['geometry'],contact=meta['contact'],source=meta['source'],
+    require(meta.get('projection'),'Capture the complete, rendered campus')
+    return dict(schema=1,projection=meta['projection'],geometry=meta['geometry'],contact=meta['contact'],source=meta['source'],
         box=meta['rect'],scale=8,layers={r['path']:r['sha256'] for r in meta['layers']},
         models={r['asset']:r['sha256'] for r in assets['files']},code=code)
 

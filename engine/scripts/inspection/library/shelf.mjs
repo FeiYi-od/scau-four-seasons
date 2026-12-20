@@ -1,0 +1,107 @@
+// SPDX-License-Identifier: MIT
+// Run with node --import tsx. All inputs are local. The exported catalogue
+// contains reduced previews and provenance, never the full geometry.
+import {mkdirSync,readFileSync,writeFileSync,existsSync} from 'node:fs'
+import {fileURLToPath} from 'node:url'
+import {resolve,join} from 'node:path'
+import {gunzipSync} from 'node:zlib'
+import {createHash} from 'node:crypto'
+import {build} from 'esbuild'
+import {launch} from '../../chrome.mjs'
+import {loadSources} from '../../../src/content/load'
+import {compile} from '../../../src/content/compiler'
+import {surfaceFor} from '../../../src/content/surface'
+import {inventory} from '../../art/inventory.mjs'
+import {artDirectory} from '../../../src/adapters/mapArt'
+import {plateHeader} from '../../../src/view/flightPlate'
+
+const [dest,cacheFolder,...scope]=process.argv.slice(2)
+if(!dest)throw Error('shelf.mjs <new export dir> [image cache dir] [kind or id ...]')
+const output=resolve(dest),cache=resolve(cacheFolder??join(output,'cache'))
+const library=fileURLToPath(new URL('.',import.meta.url))
+const world=compile(loadSources('campus'),'campus')
+const {rows,...audit}=artDirectory(world,'.',true)
+if(audit.issues.length){
+  console.error(audit.issues)
+  throw Error('Resolve missing, stale or unexpected dependencies before rendering the catalogue')
+}
+const fit=surfaceFor(world).layers.fit
+const [filename,nav,list]=['五山校园美术库.html','美术资源索引.json','全项目文件表.json'].map(n=>join(output,n))
+const data={schema:1,map:world.id,version:world.version,...audit,rows}
+const {outputFiles}=await build({entryPoints:[join(library,'shelf-render.mjs')],write:false,
+  bundle:true,platform:'browser',format:'iife',minify:true,target:'es2022'})
+const script=outputFiles[0].text
+const stamp=createHash('sha256').update(script).digest('hex')
+const hash=s=>createHash('sha256').update(s).digest('hex')
+const photos={}
+mkdirSync(cache,{recursive:true})
+function sample(row){
+  const {id,kind,files,detail}=row
+  if(scope.length&&!scope.includes(kind)&&!scope.includes(id))return
+  const item={id,kind,spec:detail.spec}
+  if(kind==='flight'){
+    const bytes=gunzipSync(readFileSync(files[0].path))
+    const h=plateHeader(bytes.buffer.slice(bytes.byteOffset,bytes.byteOffset+bytes.byteLength))
+    item.data=bytes.subarray(h.start,h.split).toString('base64')
+    item.mime=h.mime
+  }else if(kind==='model')item.data=readFileSync(files[0].path).toString('base64')
+  else if(kind==='apron'){
+    const record=fit.frontages.find(a=>'apron.'+a.spec.id===id)
+    item.spec=record.spec
+    item.data=Buffer.from(record.data).toString('base64')
+  }else if(kind==='finish'&&id!=='floor.authored'){
+    item.size=fit.palette.size
+    item.data=item.spec.channel?Buffer.from(fit.palette.data).toString('base64'):''
+  }else if(!['tree','cover'].includes(kind))return
+  return item
+}
+const browser=await launch()
+try{
+  const page=await browser.newPage({offline:true,serviceWorkers:'block'})
+  const errors=[]
+  page.on('pageerror',e=>errors.push(String(e)))
+  page.on('console',msg=>{if(msg.type()==='error')errors.push(msg.text())})
+  await page.addScriptTag({content:script})
+  for(const row of rows){
+    const task=sample(row)
+    if(!task)continue
+    const key=hash(stamp+JSON.stringify(task))
+    const path=join(cache,key+'.json')
+    if(!existsSync(path)){
+      console.log('Render',row.id)
+      const photo=await page.evaluate(args=>window.paintSample(args),task)
+      if(errors.length)throw Error(errors.join('\n').slice(0,1024))
+      if(!/^data:image\/webp;base64,/.test(photo.image)||photo.image.length<850)throw Error('Empty sample '+row.id)
+      writeFileSync(path,JSON.stringify({id:row.id,...photo}),{flag:'wx'})
+    }
+    const photo=JSON.parse(readFileSync(path,'utf8'))
+    if(photo.id!==row.id||!/^data:image\/webp;base64,[a-zA-Z0-9+/=]+$/.test(photo.image))throw Error('Invalid cache '+row.id)
+    photos[row.id]=photo
+  }
+}finally{await browser.close()}
+console.log(Object.keys(photos).length,'previews',rows.length,'entries')
+if(!scope.length){
+  const files=await inventory(resolve('.'),{withSources:true})
+  const registered=new Map(files.assets.map(f=>[f.id,f]))
+  const found=new Set()
+  for(const r of rows){
+    for(const ref of [...r.files,...(r.detail.volumes||[]).flatMap(v=>v.files)]){
+      const f=registered.get(ref.id)
+      if(!f||ref.path!==f.file||ref.bytes!==f.bytes||ref.sha256&&ref.sha256!==f.sha256)
+        throw Error('Rebuild or register the actual file before export '+ref.path)
+      found.add(ref.id)
+    }
+  }
+  if(found.size!==data.files||registered.size!==files.assets.length)throw Error('Incomplete file registry')
+  const names=Object.fromEntries(world.entities.filter(r=>r.name).map(r=>[r.id,r.name]))
+  const used=new Set(rows.flatMap(row=>[...row.hosts,...row.uses.map(v=>v.id)]))
+  const labels=Object.fromEntries(Object.entries(names).filter(([id])=>used.has(id)))
+  const page=readFileSync(join(library,'shelf.html'),'utf8').replace('/*CATALOGUE*/',
+    ()=>JSON.stringify({data,photos,labels,files}).replaceAll('<','\\u003c'))
+  if([filename,nav,list].some(p=>existsSync(p)))throw Error('Choose an empty export directory')
+  mkdirSync(output,{recursive:true})
+  writeFileSync(list,JSON.stringify(files,null,2)+'\n',{flag:'wx'})
+  writeFileSync(nav,JSON.stringify(data,null,2)+'\n',{flag:'wx'})
+  writeFileSync(filename,page,{flag:'wx'})
+  console.log(filename,Buffer.byteLength(page),'bytes')
+}

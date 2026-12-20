@@ -2,6 +2,7 @@
 // Inventory of the *compiled* static campus and all anchor heights, without loading a renderer.
 import {writeFileSync,readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {staticModels} from '../../../src/adapters/mapArt'
 import {groundProbe} from '../../../src/adapters/mapGroundSite'
 import {WaterField} from '../../../src/content/water'
 import {compile} from '../../../src/content/compiler'
@@ -35,9 +36,7 @@ const points=list.map(e=>{
   const [x,y,z]=e.p
   return {...e,support:support(x,y,z)}
 })
-const files=Object.entries(d.models).filter(([asset])=>d.entities.some(e=>e.view?.asset===asset&&
-    e.view.kind==='model'&&!e.ride&&(!e.body||e.body.mode==='fixed')))
-    .map(([asset,v])=>{
+const files=staticModels(d).map(([asset,v])=>{
       const owners=d.entities.filter(e=>e.view?.asset===asset)
       return {asset,...v,owners:owners.map(e=>e.id),origins:owners.map(e=>e.p)}
     })

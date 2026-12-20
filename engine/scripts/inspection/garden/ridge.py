@@ -8,6 +8,7 @@ from scipy.ndimage import gaussian_filter
 import hashlib,json,gzip
 
 from authored import Part, normals,linear
+from corridor import description,landing
 from common import SURVEY,DEST,DATUM,field,sample
 from inspection.shells import unpack
 
@@ -89,8 +90,12 @@ class Ridge:
         current=sample(x,z)
         natural=sample(x,z,field('height',False))
         y=gaussian_filter(natural,.93)
-        main=roads[854103391][1:]
+        self.street=description(self)
+        # This district continues across the tile edge. The last bend in
+        # the garden is not the end of the road or a circular cul-de-sac.
+        main=self.street['line']
         dMain,sMain=oneway(x,z,main)
+        sMain-=np.linalg.norm(np.subtract(main[0],main[1]))
         entry=roads[854396418]+roads[854396419][1:2]
         dGate,sGate=oneway(x,z,entry)
         dBack,sBack=oneway(x,z,[[99.05,447.3],[99.07,445.85],roads[856024877][-1]])
@@ -157,7 +162,7 @@ class Ridge:
             e=np.hypot(np.maximum(0,np.abs(x-px)-w),np.maximum(0,np.abs(z-pz)-d))
             y=paint(current-.075,y,mask(e/(3.6 if px>108 else 1.55)))
         y=paint(y,current-.075,mask((z-464.4)/.93)*mask((4.4-np.abs(x-centre))/1.9))
-        self.height=y
+        self.height=landing(self,dMain,y)
         self.base=current
         self.distances=[dMain,dGate,dLower,dBack,dReturn]
         self.stations=[sMain,sGate,sLower,sBack,sReturn]

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
+import {paving as metric} from '../content/landscape'
 import type {SiteFit} from '../content/siteFit'
 
 // One linear sample set per campus, shared with the independent GLB floors.
@@ -47,11 +48,11 @@ export const finishStone=/*glsl*/`
       vec2 entry=q-vec2(64.51,31.755);
       deck=vec2(dot(entry,vec2(.700815,.713343)),dot(entry,vec2(.713343,-.700815)));
     }
-    vec3 sampleStone=texture2D(siteFinish,deck/(walkway?3.072:polished?2.40:4.)).rgb;
+    vec3 sampleStone=texture2D(siteFinish,deck/(walkway?${metric.plaza.span}:polished?${metric.tile.span}:${metric.stone.span})).rgb;
     float fabric=walkway?sampleStone.r:polished?sampleStone.g:sampleStone.b;
     float stoneGate=1.-smoothstep(21.,64.,d);
     float pits=walkway?contactBake(q):0.;
-    vec2 tile=deck/(walkway?.128:polished?.60:.50);
+    vec2 tile=deck/(walkway?${metric.plaza.pitch}:polished?${metric.tile.pitch}:${metric.stone.pitch});
     float cut=seed(floor(tile))-.5;
     float bias=walkway?.895:polished?.977:.941;
     float grade=walkway?.754:polished?.863:.856;

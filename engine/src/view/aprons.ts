@@ -2,9 +2,30 @@
 // Edges between a building and a different source of terrain. Compact packed
 // cells stay in the signed map. Only nearby cells allocate any GPU resources.
 import * as T from 'three'
+import {groundcover} from './botany/understory'
+import {covers} from '../content/landscape'
 import type {SiteFit} from '../content/siteFit'
 type Entry=SiteFit['frontages'][number]
-type Batch={record:Entry;centre:T.Vector3;radius:number;group?:T.Group}
+type Batch={record:Entry;area:T.Box3;bed:T.Box3;group?:T.Group;plants?:T.InstancedMesh[]}
+
+// The signed Int16 origin is a packing pivot, not a distance proxy. Long
+// borders can start beside the camera while their pivot is a block away.
+// Read packed coordinates once without expanding any render geometry.
+function extent(record:Entry):Batch{
+  const {spec,data}=record,area=new T.Box3(),bed=new T.Box3()
+  const v=new DataView(data.buffer,data.byteOffset,data.byteLength)
+  const origin=new T.Vector3(...spec.origin),p=new T.Vector3(),end=spec.faces*22
+  const point=(i:number)=>p.set(v.getInt16(i,true),v.getInt16(i+2,true),v.getInt16(i+4,true))
+    .multiplyScalar(.002).add(origin)
+  for(let i=0;i<end;i+=22){
+    area.expandByPoint(point(i))
+    area.expandByPoint(point(i+6))
+    area.expandByPoint(point(i+12))
+  }
+  for(let i=end;i<data.byteLength;i+=10)bed.expandByPoint(point(i))
+  area.union(bed)
+  return {record,area,bed}
+}
 
 function surface(record:Entry,material:T.ShaderMaterial){
   const {spec,data}=record
@@ -24,92 +45,105 @@ function surface(record:Entry,material:T.ShaderMaterial){
   return mesh
 }
 
-// One little rosette, rush or broad-leaf clump is shared by the whole bed.
-// The narrow root, twisted tip, bent spine and ridgeline use true 3D faces.
-function plant(form:number,compact:boolean){
-  const p:number[]=[],ink:number[]=[]
-  const count=form===2?(compact?17:27):compact?10:16
-  for(let i=0;i<count;i++){
-    const t=(i+.5)/count
-    const a=2.399963*i+form,ax=Math.cos(a),az=Math.sin(a)
-    const radius=(.68-.49*t)*(.87+.13*Math.sin(i*7.95))
-    const high=(form===1?1.18:form===2?1.36:.84)*(.48+.42*t+.12*Math.sin(i*3.18))
-    const half=(form===1?.047:form===2?.12:.082)*(.64+.36*(1-t))
-    const arch=(form===1?.05:.32)*(1-t)
-    const turn=(i%2?1:-1)*.22
-    const v=(s:number,f:number)=>{
-      const width=f*half*Math.sin(s*3.14)
-      const reach=radius*(.17+.83*s)+(form===2?.26:0)*Math.sin(s*2.38)
-      p.push(ax*reach-az*(width+turn*s*s),high*s+arch*Math.sin(4.5*s)-Math.abs(width)*.4,
-             az*reach+ax*(width+turn*s*s))
-      const gain=(.41+s*.63)*(1-.145*Math.abs(f))*(.91+.18*Math.cos(i*4.2))
-      ink.push(Math.round((form===1?166:92)*gain),Math.round((form===1?178:149)*gain),Math.round((form===2?69:54)*gain),93)
+// A stream owns the shared prototypes. A cell owns only its instance buffer,
+// transform and pavement. Dropping one of two adjacent cells must never
+// invalidate the other cell's vertex attributes.
+class BedLibrary{
+  private entries=new Map<number,{geometry:T.BufferGeometry;users:number}>()
+  constructor(private compact:boolean){}
+  take(slot:number){
+    let row=this.entries.get(slot)
+    if(!row){
+      row={geometry:groundcover(slot,this.compact),users:0}
+      this.entries.set(slot,row)
     }
-    const face=(...a:number[])=>{for(let j=0;j<a.length;j+=2)v(a[j],a[j+1])}
-    if(compact){
-      face(0,0,.56,1,.56,-1)
-      face(.56,-1,.56,1,1,0)
-    }else for(const r of [1,-1]){
-      face(0,0,.42,r,.44,0)
-      face(.44,0,.42,r,.74,r)
-      face(.44,0,.74,r,.74,0)
-      face(.74,0,.74,r,1,0)
+    row.users++
+    return row.geometry
+  }
+  release(o:T.InstancedMesh){
+    const slot=o.userData.coverSlot,row=this.entries.get(slot)!
+    o.dispose()
+    if(!--row.users){
+      row.geometry.dispose()
+      this.entries.delete(slot)
     }
   }
-  const g=new T.BufferGeometry()
-  g.setAttribute('position',new T.Float32BufferAttribute(p,3))
-  g.setAttribute('ink',new T.Uint8BufferAttribute(ink,4,true))
-  return g
+}
+
+function plantings(record:Entry,material:T.ShaderMaterial,compact:boolean,pool:BedLibrary){
+  const {spec,data}=record,plants:T.InstancedMesh[]=[]
+  const buffer=new DataView(data.buffer,data.byteOffset,data.byteLength)
+  const beds=covers.map(():number[]=>[])
+  for(let i=spec.faces*22;i<data.length;i+=10)beds[data[i+7]].push(i)
+  const m=new T.Matrix4(),scale=new T.Vector3()
+  for(const [type,offsets]of beds.entries()){
+    if(!offsets.length)continue
+    const group=new T.InstancedMesh(pool.take(type),material,offsets.length)
+    group.name='site.'+spec.id+'.plants.'+type
+    group.userData.coverSlot=type
+    group.userData.prototype=covers[type].id
+    for(const [instance,i]of offsets.entries()){
+      const size=data[i+6]/200
+      m.makeRotationY(data[i+9]*.024543693).scale(scale.set(size,size*(1+.12*data[i+8]),size))
+      m.setPosition(.002*buffer.getInt16(i,true),.002*buffer.getInt16(i+2,true),.002*buffer.getInt16(i+4,true))
+      group.setMatrixAt(instance,m)
+    }
+    group.receiveShadow=true
+    group.castShadow=!compact
+    plants.push(group)
+  }
+  return plants
+}
+
+function paving(record:Entry,material:T.ShaderMaterial){
+  const group=new T.Group()
+  group.position.fromArray(record.spec.origin)
+  group.name=record.spec.name;group.userData.frontage=record.spec.id
+  group.add(surface(record,material))
+  return group
 }
 
 export function assembleApron(record:Entry,material:T.ShaderMaterial,compact:boolean){
-  const {spec,data}=record,group=new T.Group()
-  const buffer=new DataView(data.buffer,data.byteOffset,data.byteLength)
-  group.position.fromArray(spec.origin)
-  group.name=spec.name;group.userData.frontage=spec.id
-  group.add(surface(record,material))
-  const beds:number[][]=[[],[],[]]
-  for(let i=spec.faces*22;i<data.length;i+=10)beds[data[i+7]].push(i)
-  const m=new T.Matrix4()
-  for(const [type,offsets]of beds.entries()){
-    if(!offsets.length)continue
-    const plants=new T.InstancedMesh(plant(type,compact),material,offsets.length)
-    plants.name='site.'+spec.id+'.plants.'+type
-    for(const [instance,i]of offsets.entries()){
-      const size=data[i+6]/200
-      m.makeRotationY(data[i+9]*.024543693).scale(new T.Vector3(size,size*(1+.12*data[i+8]),size))
-      m.setPosition(.002*buffer.getInt16(i,true),.002*buffer.getInt16(i+2,true),.002*buffer.getInt16(i+4,true))
-      plants.setMatrixAt(instance,m)
-    }
-    plants.receiveShadow=true
-    plants.castShadow=!compact
-    group.add(plants)
-  }
+  const group=paving(record,material)
+  for(const mesh of plantings(record,material,compact,new BedLibrary(compact)))group.add(mesh)
   return group
 }
 
 export class ApronStream{
   private readonly batches:Batch[]
+  private readonly pool:BedLibrary
   constructor(records:Entry[],private root:T.Group,private base:T.ShaderMaterial,private compact:boolean){
-    this.batches=records.map(record=>({record,centre:new T.Vector3(...record.spec.origin),radius:compact?95:145}))
+    this.batches=records.map(extent)
+    this.pool=new BedLibrary(compact)
   }
   update(eye:T.Vector3){
+    const near=this.compact?48:76,radius=this.compact?95:145
     for(const row of this.batches){
-      const d=row.centre.distanceTo(eye)
+      const d=row.area.distanceToPoint(eye)
       if(!row.group){
-        if(d>row.radius)continue
-        row.group=assembleApron(row.record,this.base,this.compact)
+        if(d>radius)continue
+        row.group=paving(row.record,this.base)
         this.root.add(row.group)
       }
-      if(d>row.radius+24){
-        row.group.removeFromParent()
-        for(const o of row.group.children)if(o instanceof T.Mesh){
-          if(o instanceof T.InstancedMesh)o.dispose()
-          o.geometry.dispose()
+      const distance=row.record.spec.clumps?row.bed.distanceToPoint(eye):Infinity
+      if(!row.plants&&distance<near){
+        row.plants=plantings(row.record,this.base,this.compact,this.pool)
+      }
+      if(row.plants){
+        if(distance>near+14){
+          for(const mesh of row.plants){mesh.removeFromParent();this.pool.release(mesh)}
+          row.plants=undefined
+        }else for(const mesh of row.plants){
+          // Retain warmed buffers within the release margin, off the draw list.
+          if(distance>=near){if(mesh.parent)mesh.removeFromParent()}
+          else if(!mesh.parent)row.group.add(mesh)
         }
+      }
+      if(d>radius+24){
+        row.group.removeFromParent()
+        for(const o of row.group.children)if(o instanceof T.Mesh)o.geometry.dispose()
         row.group=undefined
-      }else for(const mesh of row.group.children)if(mesh instanceof T.InstancedMesh)
-        mesh.visible=d<(this.compact?48:76)
+      }
     }
   }
 }
