@@ -24,7 +24,7 @@ export const stops=[0,half].flatMap(offset=>baysPerSide.map((d,i)=>{
   return {...point(s),s,name:names[offset?names.length-1-i:i],terminal:i===0};
 }));
 const next=i=>(i+1)%stops.length;
-const transferTime=.98, alightTime=3, layover=4;
+const transferTime=.98, beltTime=.58, alightTime=3, layover=4;
 
 export class ShuttleService{
   constructor(car,seats){
@@ -35,15 +35,25 @@ export class ShuttleService{
     this.lastServed=0;
     this.delivered=0;
     this.parked=false;
+    this.driverBelt=false;
     this.busy=null;
     this.hold=0;
   }
   get stop(){return stops[this.station]}
-  get locked(){return this.parked||!!this.busy||this.hold>0}
-  get boardable(){return !this.locked&&this.car.at(this.stop)&&abs(this.car.v)<.09}
-  get canPark(){
+  get secured(){return this.driverBelt&&this.riders.every(r=>r.belted)}
+  get locked(){return this.parked||!this.secured||!!this.busy||this.hold>0}
+  // Manual boarding is possible before the driver buckles up, but driving is not.
+  get boardable(){return !this.parked&&!this.busy&&this.hold===0&&this.car.at(this.stop)&&abs(this.car.v)<.09}
+  get emptyEndpoint(){
     return !this.parked&&!this.busy&&!this.riders.length&&this.stop.terminal&&
            this.car.at(this.stop)&&this.car.v===0;
+  }
+  get canPark(){return !this.driverBelt&&this.emptyEndpoint}
+  get canToggleBelt(){return !this.parked&&this.car.v===0}
+  toggleBelt(){
+    if(!this.canToggleBelt)return false;
+    this.driverBelt=!this.driverBelt;
+    return true;
   }
   toggleParking(){
     if(!this.parked&&!this.canPark)return false;
@@ -65,7 +75,7 @@ export class ShuttleService{
       // Alternating local and through passengers, all off by the next endpoint.
       const terminus=this.station<baysPerSide.length?baysPerSide.length:0;
       const goal=on.length%2?terminus:next(this.station);
-      on.push({seat,goal});
+      on.push({seat,goal,belted:false});
     }
     const actions=[...off.map(r=>({r,out:true})),...on.map(r=>({r,out:false}))];
     const dwell=off.length?max(alightTime,off.length*transferTime):0;
@@ -77,11 +87,17 @@ export class ShuttleService{
     if(!b)return;
     b.t+=dt;
     while(b.step<b.actions.length){
-      const {r,out}=b.actions[b.step];
+      const action=b.actions[b.step],{r,out}=action;
       const due=out?(b.step+1)*transferTime:b.dwell+(b.step-b.exit+1)*transferTime;
+      // A passenger enters the seat before fastening, and unfastens before leaving.
+      if(!action.started&&b.t>=due-beltTime){
+        if(out)r.belted=false;
+        else this.riders.push(r);
+        action.started=true;
+      }
       if(b.t<due)return;
       if(out){this.riders.splice(this.riders.indexOf(r),1);this.delivered++}
-      else this.riders.push(r);
+      else r.belted=true;
       b.step++;
     }
     if(b.t<b.dwell)return;

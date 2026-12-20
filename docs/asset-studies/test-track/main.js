@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import {radioControls} from './radio.js';
 import * as T from 'three';
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js';
 import {RoomEnvironment} from 'three/addons/environments/RoomEnvironment.js';
@@ -99,26 +100,46 @@ async function start(){
   const driver=node('Driver');
   const keys=new Set(),run=new ShuttleService(car,seats);
   let auto=false,view=2,drag=null,az=0,elev=0,zoom=1,wall=0;
-  const cameraNames=['跟车','驾驶位','车外','乘客位','副驾'];
+  const radio=radioControls({node,run,canvas,cam,el,view:()=>view});
+  const cameraNames=['跟车','驾驶位','车外','乘客位','副驾','手咪','安全带'];
   const cameraDriver=node('Camera.Driver').position.clone();
   const layout=el('layout');
   const entries=Array.from({length:6},(_,i)=>node('Entry.0'+(i+1)));
-  [driver,...seats].forEach((anchor,pos)=>{
+  const belts=[driver,...seats].map((anchor,pos)=>{
     const {row,entry,rear_facing}=anchor.userData;
     if(!entries[row-1]||entry!=='Entry.0'+row||!!rear_facing!==(pos>=14))throw Error('座位挂点不匹配 '+pos);
+    const id=String(pos).padStart(2,'0');
+    const open=node('Belt.'+id+'.Open'),closed=node('Belt.'+id+'.Closed');
+    // Closed groups are exported at near-zero scale so generic GLB viewers show an empty bus.
+    closed.scale.setScalar(1);closed.visible=false;
     const cell=document.createElement('span');
-    cell.textContent=pos?String(pos).padStart(2,'0'):'驾';
-    cell.className=pos?'free':'pilot';
+    cell.textContent=pos?id:'驾';
     cell.style.gridColumn=row;
     cell.style.gridRow=2-Math.sign(anchor.position.x);
-    cell.title='第 '+row+' 排 · '+(rear_facing?'朝后':'朝前');
     layout.appendChild(cell);
+    const label=(pos?id+' 号座':'驾驶位')+' · 第 '+row+' 排 · '+(rear_facing?'朝后':'朝前');
+    return {anchor,open,closed,cell,label};
   });
+  function updateBelts(){
+    belts.forEach(({anchor,open,closed,cell,label},pos)=>{
+      const rider=pos&&run.riders.find(r=>r.seat===anchor);
+      const occupied=pos?!!rider:!run.parked;
+      const belted=occupied&&(pos?rider.belted:run.driverBelt);
+      open.visible=!belted;closed.visible=belted;
+      const style=!occupied?'free':belted?'taken':'unbelted';
+      if(cell.className===style)return;
+      cell.className=style;
+      cell.title=label+' · '+(!occupied?'空位':belted?'已系安全带':'未系安全带');
+      cell.setAttribute('aria-label',cell.title);
+      if(!pos)cell.textContent=occupied?'驾':'空';
+    });
+  }
   function switchView(i){
     view=i;az=0;elev=0;zoom=1;
     el('cam').textContent='C　'+cameraNames[view];
   }
   function mode(on){
+    if(on&&(!run.driverBelt||run.parked))return;
     auto=on;el('auto').classList.toggle('on',on);
     el('auto').textContent=on?'P　接管驾驶':'P　自动驾驶';
     if(on){keys.clear();if(view===2)switchView(0)}
@@ -128,6 +149,11 @@ async function start(){
     keys.clear();mode(false);
     if(run.parked)switchView(2);
   }
+  function buckle(){
+    if(!run.toggleBelt())return;
+    keys.clear();
+    if(!run.driverBelt)mode(false);
+  }
   function syncBus(){
     bus.position.set(car.x,0,car.z);bus.rotation.y=car.a;
     for(let i=0;i<4;i++){
@@ -136,10 +162,19 @@ async function start(){
     hand.quaternion.copy(base).multiply(q.setFromAxisAngle(Y,car.steer*bus.userData.steering_ratio));
     bus.updateMatrixWorld(true);
   }
+  const handset=node('Radio.Handset');
   function camera(){
-    const fov= view===1?77:view>=3?73:clamp(45+(1.55-cam.aspect)*17,44,72);
+    const fov= view===5?clamp(33*zoom,24,48):view===6?clamp(64*zoom,50,81):view===1?77:view>=3?73:clamp(45+(1.55-cam.aspect)*17,44,72);
     if(cam.fov!==fov){cam.fov=fov;cam.updateProjectionMatrix()}
-    if(view===1||view>=3){
+    if(view===5||view===6){
+      const mic=view===5;
+      const lift=mic?Math.min(1,Math.max(0,(handset.position.y-.9385)/.4695)):0;
+      const target=mic?handset.position.clone():v(.05,.865,1.645);
+      const offset=mic?v(.052,.31,-.257).lerp(v(.025,.113,-.285),lift):v(.04,.66,.46);
+      offset.applyAxisAngle(Y,az);offset.y+=elev*.36;
+      cam.position.copy(bus.localToWorld(target.clone().add(offset)));
+      cam.lookAt(bus.localToWorld(target));
+    }else if(view===1||view>=3){
       const p=view===1?cameraDriver.clone():seats[view===4?0:5].position.clone().add(v(0,.673,.119));
       cam.position.copy(bus.localToWorld(p));
       const pitch=view===1?-.235:view===4?-.47:-.545;
@@ -160,7 +195,7 @@ async function start(){
 
   }
   function updateUI(){
-    const {stop:p,busy,parked,riders,station,delivered,hold}=run;
+    const {stop:p,busy,parked,riders,station,delivered,hold,driverBelt}=run;
     const near=car.at(p),ok=run.boardable,kmh=abs(car.v)*3.6;
     const action=busy?.actions[busy.step],alighting=busy&&busy.t<busy.dwell;
     const layover=near&&p.terminal&&hold>0;
@@ -169,10 +204,7 @@ async function start(){
     el('power').style.width=(kmh/40*100)+'%';
     el('count').textContent=riders.length+' / '+seatCount;
     el('delivered').textContent=delivered;
-    seats.forEach((seat,index)=>{
-      const target=action?.r.seat===seat&&(!alighting||action.out);
-      layout.children[index+1].className=target?'changing':riders.some(r=>r.seat===seat)?'taken':'free';
-    });
+    updateBelts();
     el('stop').textContent=p.name;
     el('dist').textContent=(near?0:Math.round(car.distance(p)))+' m';
     el('status').textContent=(near?'当前站点':'下一站')+(p.terminal?' · 端点':' · 中途站');
@@ -182,18 +214,24 @@ async function start(){
     el('park').textContent=parked?'F　返回驾驶':'F　离车停放';
     el('park').classList.toggle('on',parked);
     el('reset').disabled=parked||!!busy;
-    el('auto').disabled=parked;
-    layout.firstChild.textContent=parked?'空':'驾';
+    el('auto').disabled=parked||!driverBelt;
+    el('radio').disabled=parked;
+    el('belt').disabled=!run.canToggleBelt;
+    el('belt').textContent=driverBelt?'B　解开安全带':'B　系上安全带';
+    el('belt').classList.toggle('on',driverBelt);
+    el('belt').setAttribute('aria-pressed',String(driverBelt));
     el('event').textContent=parked?'无人停放':busy?'下车 '+busy.exit+' 人　上车 '+busy.board+' 人':
         (auto?'自动驾驶':'手动驾驶')+'　·　'+cameraNames[view];
     let notice;
     if(parked)notice='已在端点停放　·　按 F 返回驾驶';
     else if(busy){
       const seat=action&&(!alighting||action.out)?'　·　'+String(1+seats.indexOf(action.r.seat)).padStart(2,'0')+' 号座':'';
-      notice=alighting?'等候下车 '+Math.ceil(busy.dwell-busy.t)+' 秒'+seat:'上车'+seat;
-    }else if(layover)notice='已清客　·　按 F 停放或 '+Math.ceil(hold)+' 秒后'+(auto?'自动接客':'按 E 接客');
+      const step=action?.started?(alighting?'已解带，正在下车':'正在系安全带'):(alighting?'等候下车':'上车');
+      notice=step+(alighting?' '+Math.ceil(busy.dwell-busy.t)+' 秒':'')+seat;
+    }else if(!driverBelt)notice=run.canPark?'B 系好安全带后发车　·　F 离车停放':'按 B 系好驾驶位安全带后发车';
+    else if(layover)notice='B 解带后按 F 停放　·　'+Math.ceil(hold)+' 秒后'+(auto?'自动接客':'可按 E 接客');
     else if(wall>0)notice='已到路缘，倒车调整或按 R 回站';
-    else if(run.canPark)notice='端点空车　·　按 E 接客或 F 离车停放';
+    else if(run.emptyEndpoint)notice='E 接客或 P 自动驾驶　·　离车前按 B 解带';
     else if(near)notice=ok?(auto?'已停稳，准备接客':'已停稳，按 E 上下客'):'按空格刹车，停稳后按 E';
     else notice=auto?'自动沿模拟环线行驶　·　按 P 接管':'沿外侧车道行驶，进入绿色停车区';
     el('notice').textContent=notice;
@@ -206,11 +244,12 @@ async function start(){
     mode(false);keys.clear();wall=0;
     car.reset(run.lastServed);syncBus();switchView(2);
   }
-  const handles={KeyC:()=>switchView((view+1)%cameraNames.length),KeyP:()=>mode(!auto),KeyE:()=>run.service(),KeyR:reset,KeyF:parking};
+  const handles={KeyC:()=>switchView((view+1)%cameraNames.length),KeyP:()=>mode(!auto),KeyE:()=>run.service(),KeyR:reset,KeyF:parking,KeyB:buckle};
   function down(k){
     if(run.parked&&k!=='KeyF'&&k!=='KeyC')return;
     if(handles[k])return handles[k]();
     if(!['KeyW','KeyS','KeyA','KeyD','Space'].includes(k))return;
+    if(!run.driverBelt)return;
     if(auto)mode(false);
     keys.add(k);if(view===2&&k==='KeyW'&&!run.busy)switchView(0);
   }
@@ -222,7 +261,7 @@ async function start(){
   });
   addEventListener('keyup',e=>keys.delete(arrow[e.code]||e.code));
   addEventListener('blur',()=>keys.clear());
-  for(const [id,k] of Object.entries({auto:'KeyP',cam:'KeyC',reset:'KeyR',action:'KeyE',park:'KeyF'}))el(id).onclick=()=>down(k);
+  for(const [id,k] of Object.entries({auto:'KeyP',cam:'KeyC',reset:'KeyR',action:'KeyE',park:'KeyF',belt:'KeyB'}))el(id).onclick=()=>down(k);
   for(const b of document.querySelectorAll('[data-key]')){
     b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);down(b.dataset.key)};
     b.onpointerup=b.onlostpointercapture=b.onpointercancel=()=>keys.delete(b.dataset.key);
@@ -238,10 +277,10 @@ async function start(){
     car.step(dt,input,run.stop);syncBus();
     if(car.blocked){wall=1.5;if(auto)mode(false)}
     if(auto&&run.boardable&&abs(car.v)<.01)run.service();
-    run.exchange(dt);
+    run.exchange(dt);radio.tick(dt);
   }
   function draw(){
-    camera();updateUI();
+    radio.pose();camera();updateUI();
     sun.position.set(car.x-17,32,car.z+16);sun.target.position.copy(bus.position);
     renderer.render(scene,cam);
   }
@@ -257,13 +296,15 @@ async function start(){
       for(let i=0;i<Math.round(seconds*60);i++){
         tick(1/60);
         if(until==='alighting'&&run.busy?.exit&&!run.stop.terminal)break;
-        if(until==='layover'&&run.canPark)break;
+        if(until==='layover'&&run.emptyEndpoint&&run.hold>0)break;
       }
       draw();
       return {name:run.stop.name,terminal:run.stop.terminal,parked:run.parked,canPark:run.canPark,
+        driverBelt:run.driverBelt,secured:run.secured,locked:run.locked,
+        belts:belts.map(({open,closed})=>open.visible===closed.visible||closed.scale.x!==1||closed.children.some(c=>c.scale.x<.99)?null:closed.visible),
         dwell:run.busy?max(0,run.busy.dwell-run.busy.t):0,speed:car.v,steer:car.steer,roll:wheels[0].rotation.x,
         wheel:steer[0].rotation.y,passengers:run.riders.length,delivered:run.delivered,view,auto,busy:!!run.busy,
-        seatCount,driverMount:driver.name,xyz:bus.position.toArray(),draws:renderer.info.render.calls}},
+        radio:radio.pose(),seatCount,driverMount:driver.name,xyz:bus.position.toArray(),draws:renderer.info.render.calls}},
       view(i){switchView(i);draw()}};
   }else requestAnimationFrame(loop);
 }

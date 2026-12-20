@@ -17,24 +17,63 @@ canvas#road{position:fixed;inset:0;touch-action:none;width:100%;height:100%;curs
 @media(max-width:530px){.title small{display:none}.title b{font-size:14px}.route{width:165px}.dash .row{flex-wrap:wrap}.map{margin-bottom:4px}.line{font-size:12px}.lower{gap:5px}}
 #layout{display:grid;grid-template-columns:repeat(6,1fr);grid-template-rows:repeat(3,1fr);gap:3px;margin:10px 0}
 #layout span{font:600 11px/18px system-ui;border-radius:4px;text-align:center}
-.free{background:#dfebe2;color:#64766c}.pilot{background:#c4d4cf}.taken{color:#fff;background:#1e6f5e}.changing{color:#173a33;background:#ffd476}
+.free{background:#dfebe2;color:#64766c}.taken{color:#fff;background:#1e6f5e}.unbelted{color:#522908;background:#ffd476}
+.legend,.notes{display:flex;justify-content:space-between;gap:6px;font-size:12px}
+.legend{margin:-3px 0 8px;color:#526f66}
+.legend span:before{content:'';display:inline-block;vertical-align:1px;width:8px;height:8px;border-radius:2px;margin-right:5px;background:#dfebe2}
+.legend span:nth-child(2):before{background:#ffd476}.legend span:last-child:before{background:#1e6f5e}
+.notes{align-items:baseline;flex-wrap:wrap;color:#466559}
+#radioStatus{overflow-wrap:anywhere;margin-top:6px}
+#radioStatus:empty{display:none}
+#belt:not(:disabled):not(.on){background:#ffd476;color:#522908}
 .dash .row small{display:inline}
 @media(min-width:1000px) and (min-height:561px){.middle{position:absolute;top:clamp(14px,2.7vw,36px);left:50%;transform:translateX(-50%);max-width:calc(100vw - 620px);text-align:center}}
-@media(max-width:810px),(max-height:620px){#layout{display:none}}
+@media(min-width:811px) and (min-height:561px){
+ .controls{max-width:calc(100vw - 350px);padding:12px 16px}
+ .buttons{gap:6px}.buttons button{font-size:13px;padding:8px 9px}
+}
+@media(max-width:810px),(max-height:620px){
+ #layout{margin:6px 0;gap:2px}#layout span{font-size:10px;line-height:15px}
+ .legend,.notes{font-size:10px}.legend{margin:0 0 4px}
+}
+@media(max-width:530px){
+ .controls{width:calc(100vw - 154px);max-width:none}
+ .buttons{display:grid;grid-template-columns:repeat(6,minmax(0,1fr))}
+ .buttons button{grid-column:span 3;padding:7px 1px;white-space:nowrap}
+ .buttons button:nth-child(n+5){grid-column:span 2}
+}
+@media(max-width:355px){.buttons button{font-size:10px}.title{gap:4px}.title b{font-size:12px}}
+@media(max-height:500px) and (min-width:650px){
+ .middle{display:block;position:absolute;top:12px;left:47%;transform:translateX(-50%);max-width:calc(100vw - 435px);text-align:center;padding:7px 10px}
+ .buttons{gap:4px}.buttons button{font-size:11px;padding:5px}
+}
+#localVoice{pointer-events:auto;display:block;margin-top:6px;padding:4px 8px;font-size:11px;background:#e1eee5;border-radius:7px;line-height:1.3}
+#localVoice[aria-pressed=true]{background:#e9ba63;color:#503108}
+#radio{touch-action:none}
+#radio[aria-pressed=true]{background:#b33533;color:white}
+#radioStatus{font-weight:bold;max-width:100%}
+@media(max-width:530px){#localVoice{font-size:10px;padding:3px 4px}}
 </style></head>
 <body><canvas id="road"></canvas>
 <div id="hud">
 <div class="top">
-<div class="title row paper"><div class="badge">4</div><div><b>紫荆小巴</b><small>五山试驾场　/　模拟环线</small></div></div>
+<div class="title row paper"><div class="badge">4</div><div><b>紫荆小巴</b><small>五山试驾场　/　模拟环线</small><button id="localVoice" title="同一浏览器的两个试驾页可手动开启按键语音" aria-pressed="false">双页语音 · 关</button></div></div>
 <div class="route paper"><div class="eyebrow" id="status">下一站</div><div class="row"><h2 id="stop">泰山九栋</h2><span class="number" id="dist"></span></div>
 <svg class="map" viewBox="0 0 240 75"><rect x="17" y="10" width="206" height="55" rx="27.5" fill="#eaf2e8" stroke="#246e5e" stroke-width="5"/><path d="M114 4l12 6-12 6zm12 55-12 6 12 6z" fill="#246e5e"/>
 <g id="markers" fill="#fff7e4" stroke="#0d604f" stroke-width="3"></g><circle id="carpoint" cx="74" cy="10" r="7" stroke="#fff" fill="#e96034" stroke-width="2.8"/></svg>
-<div id="layout" aria-label="车头向左，司机和 01 号同排，14 至 16 号朝后。深绿为已占用"></div><div class="row line"><span>车上 <b id="count">0 / 16</b></span><span>送达 <b id="delivered">0</b> 人</span></div></div>
+<div id="layout" aria-label="车头向左，司机和 01 号同排，14 至 16 号朝后。座位及安全带状态"></div>
+<div class="legend"><span>空位</span><span>未系</span><span>已系</span></div>
+<div class="row line"><span>车上 <b id="count">0 / 16</b></span><span>送达 <b id="delivered">0</b> 人</span></div></div>
 </div>
-<div class="middle" id="notice">靠站停稳，按 E 接乘客</div>
+<div class="middle" id="notice">按 B 系好驾驶位安全带后发车</div>
 <div class="lower">
 <div class="dash"><div class="row"><span><b id="speed">0</b> <small>km/h</small></span><span id="gear" class="gear">N</span></div><div class="meter"><div id="power"></div></div><div id="event">已停稳</div></div>
-<div class="controls paper"><div class="buttons"><button id="action">E　接乘客</button><button id="cam">C　视角</button><button id="auto">P　自动驾驶</button><button id="reset">R　回站</button><button id="park" title="空车停稳在端点后可离车">F　离车停放</button></div><div class="caption">W / S 前进和倒车　　 A / D 转向　　 空格刹车　　 拖动环视</div></div>
+<div class="controls paper"><div class="buttons">
+<button id="belt" title="停稳后可系上或解开驾驶位安全带">B　系上安全带</button>
+<button id="action">E　上下客</button><button id="auto">P　自动驾驶</button>
+<button id="park" title="空车在端点停稳、驾驶员解开安全带后可离车">F　离车停放</button>
+<button id="cam">C　视角</button><button id="reset">R　回站</button><button id="radio" aria-pressed="false" title="按住 V 呼叫调度，松开发送">V　对讲</button></div>
+<div class="notes"><div class="caption">W / S 前进和倒车　　 A / D 转向　　 空格刹车　　 拖动环视</div><div id="radioStatus" role="status"></div></div></div>
 </div>
 <div class="touch"><div><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button></div><div><button data-key="KeyS">倒</button><button data-key="Space">刹</button><button data-key="KeyW">进</button></div></div>
 </div><div id="load">正在准备紫荆小巴 …</div><script>/*BUNDLE*/</script></body></html>
