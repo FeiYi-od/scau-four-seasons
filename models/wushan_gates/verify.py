@@ -43,6 +43,24 @@ for gate in ("East", "West"):
         from access_rig import check as check_actuators
 
         check_actuators(scene, stats)
+        from east_paving import tile_family, SIDE
+
+        # The centre is four gold units flanked by six ash units per side.
+        stripe = [1] * 2 + [0] * 6 + [2] * 4 + [0] * 6 + [1] * 2
+        assert [tile_family(i, 10) for i in range(20)] == stripe
+        assert [tile_family(10, j) for j in range(20)] == stripe
+        pattern = ["RYYR", "YRRY", "YRRY", "RYYR"]
+        for i in range(8):
+            for j in range(8):
+                assert tile_family(i - 4, j - 4) == ".RY".index(pattern[j // 2][i // 2])
+        slab = stats["02"]["plaza"]
+        assert slab["units"] == sum(slab[k] for k in ("ash", "red", "ochre"))
+        tiles = b.data.objects["E02.PlazaTiles.e_plaza"].data
+        assert sum(p.normal.z > 0.9999 for p in tiles.polygons) == slab["units"]
+        assert tiles.uv_layers.active.name == "PlazaUV"
+        for which in ("Color", "Normal"):
+            tex = b.data.images["East-Pavers-" + which]
+            assert tex.packed_file and tuple(tex.size) == (SIDE, SIDE)
     if gate == "West":
         assert sum(o.name.startswith("RiceCut") for o in scene.objects) == 10
         assert len([o for o in scene.objects if o.name.startswith(("School.", "Gate."))]) == 8
@@ -64,6 +82,12 @@ for gate in ("East", "West"):
                 assert all(n.get("children") and "channel" in n["extras"] for n in pivots)
                 names = {n.get("name", "") for n in gl["nodes"]}
                 assert any(n.startswith("E01.TakeawayRack.") for n in names)
+                assert ("E02.PlazaTiles.e_plaza" in names) == ("Core" not in pr)
+                if "Core" not in pr:
+                    paver = next(m for m in gl["materials"] if m["name"] == "e_plaza")
+                    assert "baseColorTexture" in paver["pbrMetallicRoughness"]
+                    assert "normalTexture" in paver
+                    assert len(gl["images"]) >= 2 and all("bufferView" in im for im in gl["images"])
             for mesh in gl["meshes"]:
                 for group in mesh["primitives"]:
                     assert "POSITION" in group["attributes"]

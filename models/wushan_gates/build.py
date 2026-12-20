@@ -111,6 +111,11 @@ def module(code, title, func):
         ob.parent = joint or root
         group.objects.link(ob)
         me.materials.append(get(k))
+        if k == "e_plaza":
+            from east_paving import apply_surface
+
+            stat["plaza"] = g.plaza_stats
+            apply_surface(g, me, me.materials[0])
         if k == "bark":
             for face in me.polygons:
                 face.use_smooth = len(face.vertices) == 4
@@ -418,7 +423,11 @@ D.texts.new("生成记录.json").write(s)
 b.ops.wm.save_as_mainfile(filepath=str(target), compress=True)
 if "--glb" in args:
     flat = {
-        k: (v if k.startswith("Foliage_") else materials.material(k, custom, simple=True))
+        k: (
+            v
+            if k.startswith("Foliage_") or k == "e_plaza"
+            else materials.material(k, custom, simple=True)
+        )
         for k, v in mats.items()
     }
     for me in D.meshes:

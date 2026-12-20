@@ -142,9 +142,7 @@ def crossing(g, x, y, span=9, length=3.4):
 
 def paving(g, x, y, X, Y, mode):
     rect(g, "paver_joint", x, y, X, Y, 0.124, 0.152, "Subbase")
-    rx, ry = {"east": (0.44, 0.44), "main": (0.6, 0.36), "west": (0.78, 0.38), "path": (0.45, 0.45)}[
-        mode
-    ]
+    rx, ry = {"main": (0.6, 0.36), "west": (0.78, 0.38), "path": (0.45, 0.45)}[mode]
     nx, ny = round((X - x) / rx), round((Y - y) / ry)
     dx, dy = (X - x) / nx, (Y - y) / ny
     for j in range(ny):
@@ -152,16 +150,7 @@ def paving(g, x, y, X, Y, mode):
             l = x + i * dx
             b = y + j * dy
             m = "paver_gray" if (i * 3 + j * 5 + i * j) % 10 < 3 else "paver_white"
-            if mode == "east":
-                q = i % 9
-                t = j % 9
-                if q == 0 or t == 0:
-                    m = "paver_rose" if (j + i) % 4 else "paver_red"
-                elif q in (4, 5) and t in (4, 5) or (q in (1, 8) and t in (1, 8)):
-                    m = "paver_yellow"
-                else:
-                    m = "paver_cream" if (3 * i + j) % 7 == 0 else "paver_white"
-            elif mode == "west":
+            if mode == "west":
                 m = ("paver_cool", "paver_dark", "paver_gray", "paver_gray", "paver_cool")[
                     (i + 3 * j + i * j) % 5
                 ]
@@ -346,7 +335,9 @@ def east_paving(g):
     roadway(g, -10.0, 58.65)
     road_detail(g, True)
     avenue(g)
-    paving(g, 4.5, -9.98, 36.5, 24, "east")
+    from east_paving import plaza
+
+    plaza(g)
     paving(g, -9.6, -10, -4.5, 34, "path")
     rect(g, "paver_cream", 4.5, 24, 50, 58.65, 0.125, 0.155)
     rect(g, "paver_gray", -35, 34, -4.5, 58.65, 0.12, 0.156)
