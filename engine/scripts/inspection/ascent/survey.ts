@@ -57,8 +57,9 @@ export function survey(world:WorldDef,sites?:SiteIndex){
   const surface=surfaceFor(world)!
   const pages=new Map<string,Set<ContactPage>>()
   for(const list of surface.pages.values())for(const row of list){
-    if(!row.kind.startsWith('architecture-roof-'))continue
-    const key=row.kind.slice('architecture-roof-'.length)
+    const key=row.kind==='hs17-roof-613986275'?'613986275':
+      row.kind.startsWith('architecture-roof-')?row.kind.slice('architecture-roof-'.length):undefined
+    if(!key)continue
     const set=pages.get(key)??new Set()
     set.add(row);pages.set(key,set)
   }

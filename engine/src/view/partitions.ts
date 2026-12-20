@@ -4,12 +4,13 @@ import {reflectionPose} from './reflection'
 
 type Indices=Uint32Array|Uint16Array
 type Cell={box:T.Box3;levels:Indices[];last:number}
-type Batch={mesh:T.Mesh;signs:boolean;cells:Cell[];draw:T.BufferAttribute;count:number}
+type Batch={mesh:T.Mesh;detailScale:number;signs:boolean;cells:Cell[];draw:T.BufferAttribute;count:number}
 export type InstanceDetail={geometry:T.BufferGeometry;material?:T.Material|T.Material[];enter:number;leave:number;sourceOrdinal?:boolean;reflectOriginal?:boolean}
 type Near={mesh:T.InstancedMesh;enter2:number;leave2:number;selected:Uint8Array;ordinal?:T.InstancedBufferAttribute}
-type SiteBands={near:number;reach:number;faces:number[]}
+type SiteBands={near:number;reach:number;faces:number[];rooms?:number[][]}
+type Rooms={local:T.Matrix4;eye:T.Vector3;boxes:number[][]}
 type Range={enter2:number;leave2:number;reach2:number}
-type Repeated={band?:Range;mesh:T.InstancedMesh;source:Float32Array;colors?:Float32Array;world:Float32Array;near?:Near;far?:T.InstancedMesh;coarse?:Uint8Array;radius:number}
+type Repeated={band?:Range;rooms?:Rooms;mesh:T.InstancedMesh;source:Float32Array;colors?:Float32Array;world:Float32Array;near?:Near;far?:T.InstancedMesh;coarse?:Uint8Array;radius:number}
 const details=new WeakMap<T.InstancedMesh,InstanceDetail>()
 const indices=new WeakMap<T.InstancedMesh,Uint32Array>()
 const levels=new WeakMap<T.InstancedMesh,{source:T.InstancedMesh;kind:'detail'|'far'}>()
@@ -42,7 +43,12 @@ function siteBands(o:T.InstancedMesh):SiteBands|undefined{
   if(!Number.isFinite(near)||!Number.isFinite(reach)||near<1||reach<=near||reach>300||
       !Array.isArray(faces)||faces.length>512||faces.length>=n||
       !faces.every(i=>Number.isInteger(i)&&i>=0&&i<n)||new Set(faces).size!==faces.length)return
-  return {near,reach,faces}
+  const rooms=bands.rooms
+  // Per-instance interior bounds in mesh space. Outside an opaque slab
+  // only keep the coarse silhouette that may be visible through glazing.
+  const valid=Array.isArray(rooms)&&rooms.length===o.count&&rooms.every(b=>Array.isArray(b)&&
+    b.length===6&&b.every(Number.isFinite)&&b[0]<b[3]&&b[1]<b[4]&&b[2]<b[5])
+  return {near,reach,faces,rooms:valid?rooms:undefined}
 }
 const cuts=[0,.00047,.00235,.013,.066,.275]
 const ranges=[7,14,27,47,83]
@@ -136,6 +142,7 @@ export class Partitions{
     // The registered slots always use the full source geometry up close.
     if(bands&&g.index){
       const scale=this.software?.62:this.compact?.76:1
+      if(bands.rooms)batch.rooms={local:mesh.matrixWorld.clone().invert(),eye:new T.Vector3(),boxes:bands.rooms}
       const handoff=bands.near*scale
       batch.band={enter2:handoff**2,leave2:(handoff*1.16)**2,
         reach2:(bands.reach*(this.software?.72:this.compact?.82:1)+radius)**2}
@@ -192,7 +199,11 @@ export class Partitions{
     draw.setUsage(T.DynamicDrawUsage);out.setIndex(draw)
     out.boundingBox=g.boundingBox;out.boundingSphere=g.boundingSphere
     mesh.geometry=out;mesh.frustumCulled=false
-    this.batches.push({mesh,signs:!Array.isArray(mesh.material)&&mesh.material.name==='gym-sign',cells,draw,count:0})
+    // Dense assemblies can opt into faster transitions for their own
+    // tiny fittings. The distance test still uses each full triangle box.
+    const hint=mesh.userData.siteDetailScale
+    const detailScale=Number.isFinite(hint)&&hint>=1&&hint<=6?hint:1
+    this.batches.push({mesh,detailScale,signs:!Array.isArray(mesh.material)&&mesh.material.name==='gym-sign',cells,draw,count:0})
   }
   update(camera:T.PerspectiveCamera){
     const eye=camera.position,dims=camera.aspect+camera.fov*10
@@ -218,7 +229,7 @@ export class Partitions{
         })
         if(!visible)level=-1
         else if(!b.signs){
-          const scaled=d*weight
+          const scaled=d*weight*b.detailScale
           // Moving back and forth over a threshold must not alternately
           // discard and restore whole batches of small triangles.
           level=Math.max(0,item.last)
@@ -241,7 +252,8 @@ export class Partitions{
         b.draw.needsUpdate=true
       }
     }
-    for(const {mesh,near,far,coarse,radius,world,source,colors,band} of this.repeated){
+    for(const {mesh,near,far,coarse,radius,world,source,colors,band,rooms} of this.repeated){
+      if(rooms)rooms.eye.copy(eye).applyMatrix4(rooms.local)
       mesh.count=0
       if(near)near.mesh.count=0
       if(far)far.count=0
@@ -251,9 +263,14 @@ export class Partitions{
         if(band&&d2>band.reach2)continue
         this.sphere.radius=radius+guard*Math.sqrt(d2)
         if((!mesh.castShadow||d2>caster*caster)&&!this.frustum.intersectsSphere(this.sphere))continue
-        let m=mesh
+        let m=mesh,interior=true
+        if(rooms){
+          const p=rooms.eye,b=rooms.boxes[id]
+          interior=p.x>=b[0]&&p.y>=b[1]&&p.z>=b[2]&&p.x<=b[3]&&p.y<=b[4]&&p.z<=b[5]
+          if(!interior&&!far)continue
+        }
         if(far&&coarse){
-          const reduced=band?d2>(coarse[id]?band.enter2:band.leave2):d2*weight*weight>(coarse[id]?7.2**2:8.8**2)
+          const reduced=!interior|| (band?d2>(coarse[id]?band.enter2:band.leave2):d2*weight*weight>(coarse[id]?7.2**2:8.8**2))
           coarse[id]=+reduced
           if(reduced)m=far
         }

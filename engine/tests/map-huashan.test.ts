@@ -108,7 +108,7 @@ test('Huashan / each replaced roof follows its actual GLB, including the high la
   const pages=new Set([...s.pages.values()].flat())
   const casts=new Map<number,number>()
   for(const site of s.layers!.cuts!.sites){
-    if(!site.asset.startsWith('hs')||!site.retire?.length)continue
+    if(!index.sites.some(s=>s.asset===site.asset)||!site.retire?.length)continue
     const blob=gunzipSync(readFileSync('public/'+def.models[site.asset].path))
     const model=await loader.parseAsync(Uint8Array.from(blob).buffer,'')
     model.scene.updateMatrixWorld(true)

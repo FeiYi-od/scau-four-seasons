@@ -13,7 +13,6 @@ import {r78Flights} from './r78'
 import {encode} from './encode'
 import {SurfaceData} from '../../../src/content/surface'
 import type {Pack,Vec} from '../../../src/content/schema'
-import {openings,portalProof} from './portals'
 
 const geometry='e74b7c7ef72a54c369af5f9863853078583037fc7ad347261bf22000b94cd5f2'
 const contact='ace3d87bafe448da4038c346078cdb255c5dc60791b66d6b9aea1290c7592236'
@@ -75,9 +74,8 @@ export function buildAscent(root='.'){
   const a=p(end,hi),b=p(end,lo),c=p(glass,lo),d=p(glass,hi)
   faces.push({...sill,triangle:[a,b,c]},{...sill,triangle:[a,c,d]})
   const tile=surface.shape.tile
-  const portals=portalProof(pages,surface)
-  for(const q of portals)for(const triangle of q.triangles)
-    faces.push({...q.sources[0],kind:'threshold',triangle})
+  // The new HS17 floors meet their own west terraces. Both the original
+  // wall boxes and their four interim thresholds belong to retired geometry.
   const extra=flights(face)
   const south=extra&&qilinFlights(face)
   const pack=extra?{...apron,title:'室外楼梯、数信楼、总馆、启林南与教五',entities:[...apron.entities,extra.entity]}:apron
@@ -85,7 +83,7 @@ export function buildAscent(root='.'){
   const replacement=r78Flights(face,surface.layers?.cuts?.renewal,surface.pages)
   if(replacement)faces.push(...replacement.faces)
   const {rows,parts}=encode('ascent',tile,faces)
-  const header=Buffer.from(JSON.stringify({schema:1,name:'ascent',contact,geometry,pages:rows,openings,supports:['ascent-training','ascent-bridge','ascent-threshold',...(extra?['ascent-library','ascent-college','ascent-qilin','ascent-fifth']:[]),...(replacement?.supports??[])]}))
+  const header=Buffer.from(JSON.stringify({schema:1,name:'ascent',contact,geometry,pages:rows,supports:['ascent-training','ascent-bridge',...(extra?['ascent-library','ascent-college','ascent-qilin','ascent-fifth']:[]),...(replacement?.supports??[])]}))
   const size=Buffer.alloc(4);size.writeUInt32LE(header.length)
   const bytes=gzipSync(Buffer.concat([size,header,...parts]),{level:9})
   const ref={path,bytes:bytes.length,sha256:sha(bytes)}
@@ -93,7 +91,7 @@ export function buildAscent(root='.'){
   const layers=new ContactLayers(atlas,[...refs.map(r=>gunzipSync(readSpatialAsset(r,root),{maxOutputLength:maxLayerBytes})),gunzipSync(bytes)])
   const data=new SurfaceData(gunzipSync(readSpatialAsset(meta.contact,root),{maxOutputLength:96*1048576}),
     surface.roads,surface.cover,surface.finishes,layers)
-  const proof={schema:1,source:meta.source,geometry,contact,building,ref,ranges,rows,openings,portals,flights:extra?.evidence,qilin:south?.evidence,r78:replacement?.evidence}
+  const proof={schema:1,source:meta.source,geometry,contact,building,ref,ranges,rows,flights:extra?.evidence,qilin:south?.evidence,r78:replacement?.evidence}
   return {atlas,data,faces,bytes,proof,pack}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href){

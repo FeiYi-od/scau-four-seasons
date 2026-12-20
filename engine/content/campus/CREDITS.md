@@ -16,3 +16,4 @@
 - 2026-12-20 · Qiongkura 的燕山校医院。以门厅为基准，转向靠墙的三排候诊椅。院外采用原校园道路与绿化。GPL-3.0-only。https://github.com/KevinYoung-Kw/scau-four-seasons/tree/df46fc18465306ca588b6d9e591b033b94a7cf27/src/districts/yanshan/hospital
 - 2026-12-20 · FeiYi-od 的洪泽湖以北十二号楼、十三号楼。按两处门前台阶分别校正标高。GPL-3.0-only。https://github.com/KevinYoung-Kw/scau-four-seasons/tree/fc7ebc1462331d459c669218e26005a2281eb52f/models/hongze_north
 - Three.js、fflate 和 meshoptimizer 适用 MIT。Rapier 3D 与 JavaScript 绑定来自 Dimforge / Sébastien Crozet，适用 Apache-2.0。具体版本随 package-lock.json 固定。
+- 2026-12-20 · Qiongkura 的华山 12、13 栋六人间，投稿 #37。两翼沿用作者的开间、进深和陈设，接回原校园圆塔与庭院。游戏开放六间宿舍。模型源及衍生资源 GPL-3.0-only。https://github.com/KevinYoung-Kw/scau-four-seasons/tree/34a9ed124517b793d2508817ed0824616b53c71b/src/districts/huashan/dorm_12_13

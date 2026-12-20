@@ -166,7 +166,11 @@ export function catalog(d:WorldDef,root:string,asset?:string):Catalog{
       }
       const {node,nodeIndex,mesh,ordinal}=row
       for(const host of hosts){
-        const address=sources.length===1?{source:sources[0].id}:{node,ordinal,index:duplicates.has(node)?nodeIndex:undefined}
+        // A single authored fixture can feed separate lamp and body
+        // primitives. Only an unsplit occurrence owns the source id alone.
+        const part=sources[0]
+        const split=part?.draw?.faces!==undefined&&part.triangles!==undefined&&part.draw.faces<part.triangles
+        const address=sources.length===1&&!split?{source:part.id}:{node,ordinal,index:duplicates.has(node)?nodeIndex:undefined}
         const id='instance.'+digest({asset:key,host:host.id,address})
         ensure(!result.instances.has(id),'duplicate-library-instance',{id,node})
         const matrix=placement(host).multiply(new Matrix4().fromArray(row.matrix)).toArray()

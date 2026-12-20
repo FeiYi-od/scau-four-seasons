@@ -72,3 +72,31 @@ MOBILE=1 SAMPLE_FRAMES=80 QA_OUT=local/huashan-touch \
 ```
 
 全量步行检查覆盖 162 条双向路线、46,644 个分段方向、1,670 个加载碰撞后的短步方向、51 处入口 235 级保留踏步及 418 次踏步和入口过渡。另以实际角色指令上下 10 组梯道、双向走桥，每帧检查着地和异常位移事件。旅行回归包含新 7 处和华山、西园原有 15 处。
+
+## 华山 12、13 栋六人间
+
+手机搜索「六人间」可选两栋首层的开放宿舍。也能从华山东门进圆塔，沿两侧走廊找开着的房门。从 12 栋东梯向上走，经连廊可达两翼的三层开放房和四、五层西退台。从 13 栋东梯下行到地下庭院和西出口。主屋面仍是封板。
+
+[Qiongkura 的 #37 投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/37)采用[34a9ed1 的六人间版本](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/34a9ed124517b793d2508817ed0824616b53c71b/src/districts/huashan/dorm_12_13)。源脚本及衍生模型使用 GPL-3.0-only。两翼共 152 间、912 个床位，保留 79 间开放式、64 间包厢式、9 间混合式布置。开放参观的六间以及与原圆塔的装配偏移见[接缝记录](../../docs/model-deviations/huashan-12-13.md)。运行时使用作者基础网格和实例变换，细部的倒角修改器、Cycles 材质与灯光改用浏览器可绘制的材质和日照。
+
+新模型以 `hs17` 在接近时加载，并在加载完成后接管旧楼的渲染面。碰撞、避雨和相机传感器沿用校园世界坐标。每件家具均可按房间与原始实例序号查询，例如 `mapLibrary` 输入 `{"schema":1,"layer":"sources","asset":"hs17","room":"12/1F/14","role":"bed"}`。接入后仍能从 `mapGeometry` 反查旧接触页的撤下记录。
+
+### 复建与回归
+
+先按[来源说明](../../src/districts/huashan/dorm_12_13/README.md)生成原始及六人间两个 Blender 文件，放在同一目录。下面从 `engine/` 运行，`WORK` 使用新的临时目录。需要 Blender、装有 NumPy 与 Pillow 的 Python、工程的 Node 依赖，以及含历史校园测绘提交 `d699161` 和遮挡底稿 `eb01ec1` 的本地仓库。安装脚本默认逐文件核对，在审阅后的工作树里加 `--install` 才会写入。
+
+```sh
+WORK=local/check-hs17
+mkdir -p "$WORK"
+D=scripts/inspection/hs17
+blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P "$D/extract.py" -- "$BLENDS" "$WORK/raw"
+python3 -B "$D/retire.py" "$WORK/raw"
+python3 -B "$D/model.py" "$WORK/raw/after" "$WORK/model"
+python3 -B "$D/shelter.py" "$WORK"
+node --import tsx scripts/inspection/ascent/build.ts "$WORK/ascent"
+python3 -B "$D/install.py" "$WORK"
+node --import tsx scripts/inspection/hs17/walk.ts "$WORK/walk"
+node --import tsx --test tests/map-hs17.test.ts tests/map-ascent.test.ts tests/map-models.test.ts
+```
+
+`walk.ts` 在原东门外生成角色，逐帧执行转向和移动，核对每次落脚与支撑，进房走到最后一个床位后折返。另起本地试玩服务后设置 `WUSHAN_URL` 为含 `127.0.0.1` 的校园入口，用 `SAMPLE_FRAMES=60 QA_OUT="$WORK/desktop" node "$D/check.mjs"` 保存实机画面和渲染计数。设置 `MOBILE=1` 并更换输出目录可复测触屏布局。

@@ -102,8 +102,8 @@ export function walk(def:WorldDef,course:Route){
     if(id==='lib1'&&!summit?.startsWith('surface.ascent-library.'))throw Error('missing-library-landing')
     if(id==='qn33'&&!summit?.startsWith('surface.ascent-qilin.'))throw Error('missing-qilin-landing')
     if(id==='a702'&&!summit?.startsWith('surface.ascent-fifth.'))throw Error('missing-fifth-landing')
-    if(id.startsWith('hs1')&&(!trace.some(t=>t[5]?.includes('ascent-threshold.'))||
-      !marks.filter(m=>m.stage==='outbound').at(-1)?.support?.startsWith('surface.architecture-roof-613986275.')))
+    if(id.startsWith('hs1')&&(!trace.some(t=>t[5]?.includes('hs17-floor.'))||
+      !marks.filter(m=>m.stage==='outbound').at(-1)?.support?.startsWith('surface.hs17-roof-613986275.')))
       throw Error('not-on-terrace')
   }catch(e){error=String(e);mark()}
   finally{w.dispose()}
