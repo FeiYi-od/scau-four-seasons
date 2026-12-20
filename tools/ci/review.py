@@ -69,16 +69,18 @@ def terrain_scope(path):
                                  "engine/content/authoring/", "engine/content/campus/",
                                  "engine/content/venues/grounds.", "engine/content/packs/campus."))
     runtime = path.startswith((
-        "engine/src/content/compileAtlas", "engine/src/content/contact", "engine/src/content/site",
+        "engine/src/content/landscape", "engine/src/content/compileAtlas", "engine/src/content/contact", "engine/src/content/site",
         "engine/src/content/surface", "engine/src/content/road", "engine/src/content/elevation",
         "engine/src/content/cover", "engine/src/content/water", "engine/src/content/modelRegions",
-        "engine/src/adapters/map", "engine/src/adapters/sitePlant", "engine/src/adapters/road",
+        "engine/src/adapters/artSources", "engine/src/adapters/map", "engine/src/adapters/sitePlant", "engine/src/adapters/road",
         "engine/src/adapters/surface", "engine/src/adapters/campus", "engine/src/kernel/physics",
         "engine/src/view/campus", "engine/src/view/ground", "engine/src/view/joints",
         "engine/src/view/road", "engine/src/view/botany/", "engine/src/view/aprons",
         "engine/src/view/water", "engine/src/view/site", "engine/src/view/surface",
         "engine/src/view/gateApron", "engine/src/view/crossings", "engine/src/view/landing",
-        "engine/scripts/inspection/sitefit/", "engine/scripts/inspection/roadbed/",
+        "engine/scripts/inspection/districts/walk.", "engine/scripts/inspection/sitefit/", "engine/scripts/inspection/roadbed/",
+        "engine/scripts/art/inventory.", "engine/scripts/inspection/library/catalog.",
+        "engine/tests/art-inventory.", "engine/tests/transit.", "engine/src/view/flight",
         "engine/scripts/inspection/huashan/", "engine/scripts/inspection/garden/",
         "engine/scripts/inspection/entries/", "engine/scripts/inspection/ground",
         "engine/scripts/inspection/map-", "engine/scripts/inspection/joins.",
@@ -94,7 +96,7 @@ def plan(entries, full=False):
     groups = Counter()
     web = districts = rules = arena = site = full
     all_districts = full
-    terrain = inputs = full
+    terrain = inputs = art = full
     source_change = asset_change = False
     for _, path in entries:
         lower = path.lower()
@@ -107,6 +109,15 @@ def plan(entries, full=False):
                              ".github/workflows/engine-qa.yml", ".github/workflows/contributions.yml")
         inputs |= src or self_test
         terrain |= asset or logic or self_test
+        # Art previews read the compiled model, art cards and material recipes.
+        # A shelf-only change should not re-run physics for every road.
+        art |= asset or self_test or (not doc and path.startswith((
+            "engine/scripts/art/inventory.", "engine/scripts/inspection/library/shelf",
+            "engine/src/adapters/mapArt", "engine/src/adapters/artSources", "engine/src/adapters/surfaceDecks",
+            "engine/src/content/landscape", "engine/src/view/botany/", "engine/src/view/aprons",
+            "engine/src/view/roadSurfaces.", "engine/src/view/sitePaint.", "engine/src/view/flightPlate.",
+            "engine/tests/map-art.", "engine/tests/art-inventory.",
+        )))
         if is_arena(path):
             tags.add("场馆内景与步行")
             arena = True
@@ -152,7 +163,7 @@ def plan(entries, full=False):
         if path in ("tools/ci/check_districts.py", "tools/ci/test_districts.py",
                     ".github/workflows/contributions.yml"):
             all_districts = True
-    return dict(web=web or arena or site or terrain, arena=arena, site=site,
+    return dict(web=web or arena or site or terrain or art, art=art, arena=arena, site=site,
                 terrain=terrain, ground_inputs=inputs, source_change=source_change, asset_change=asset_change,
                 districts=districts or all_districts, all_districts=all_districts,
                 rules=rules or inputs, counts=dict(groups), files=len(entries),
@@ -196,13 +207,13 @@ def main():
     note = brief(data, base, head)
     checks = ["源码"] + [name for key, name in (
         ("rules", "检查器自测"), ("districts", "分区"), ("web", "引擎构建与入口"),
-        ("ground_inputs", "地形输入与回装工具"), ("terrain", "已装配地形与通行"),
+        ("ground_inputs", "地形输入与回装工具"), ("terrain", "已装配地形与通行"), ("art", "美术来源与离线图册"),
         ("arena", "场馆内景与步行（arena）")
     ) if data[key]]
     print("## 五山共建 · 复核计划\n\n" + note + "\n\n计划检查 " + "、".join(checks) + "。尚未执行。")
     if args.actions:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-            for key in ("web", "arena", "districts", "all_districts", "rules", "terrain", "ground_inputs"):
+            for key in ("web", "arena", "districts", "all_districts", "rules", "terrain", "ground_inputs", "art"):
                 print(f"{key}={json.dumps(data[key])}", file=out)
             print(f"base={base}", file=out)
             print(f"note<<END_NOTE\n{note}\nEND_NOTE", file=out)

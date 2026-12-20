@@ -70,7 +70,8 @@ def render(jobs, *, draft, preview, event, author_sha="", note=None):
                 missing.append(label)
         elif result != "success":
             missing.append(label)
-        for job, field, title in (("rules", "ground_inputs", "地形输入"), ("web", "terrain", "装配地形")):
+        for job, field, title in (("rules", "ground_inputs", "地形输入"), ("web", "terrain", "装配地形"),
+                                  ("web", "art", "美术库")):
             if key != job or data.get(field) != "true" or result in ("skipped", "cancelled", None):
                 continue
             actual = (jobs[job].get("outputs") or {}).get(field)

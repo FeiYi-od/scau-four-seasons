@@ -1,6 +1,6 @@
 ---
 name: wushan-terrain
-description: 在五山校园源工程和已装配引擎间定位、修复地形接缝、路面覆盖、门槛、桥面、岸线、树根和传送落脚异常。用于查清可见模型、碰撞与导航的版本和空间关系。单体 Blender 取件回装请用 wushan-site-edit。
+description: 在五山校园源工程和已装配引擎间定位、修复地形接缝、路面覆盖、门槛、桥面、岸线、树根和传送落脚异常，查找共享美术资源、装配来源和过期图册。用于查清可见模型、碰撞与导航的版本和空间关系。单体 Blender 取件回装请用 wushan-site-edit。
 ---
 
 # 五山地形与通行
@@ -11,12 +11,13 @@ description: 在五山校园源工程和已装配引擎间定位、修复地形�
 
 记录版本、起点、方向和问题坐标。游戏米制坐标依次为东、上、南。独立楼体先校准锚点，坐标轴和高程转换见[模型对照](../../../engine/docs/map-models.md)。拿到运行版世界坐标后不再做一次转换。
 
-安装过依赖后在 `engine/` 调用只读查询。下例分别查看华山路口的垂直剖面、西园落点和单个树干接触记录。
+安装过依赖后在 `engine/` 调用只读查询。下例分别查看华山路口的垂直剖面、西园落点、单个树干接触记录和启林南 37 栋的美术依赖。
 
 ~~~sh
 printf '%s\n' '{"schema":1,"xz":[-1012,-404]}' | node --import tsx scripts/agent.ts campus geometry
 printf '%s\n' '{"schema":1,"kind":"ground","around":{"center":"campus.xy.terrace","radius":8}}' | node --import tsx scripts/agent.ts campus ground
 printf '%s\n' '{"schema":1,"id":"surface.trunk.-17.3","point":[-522.35,-0.3832,96.95]}' | node --import tsx scripts/agent.ts campus ground
+printf '%s\n' '{"schema":1,"asset":"qilin37","audit":true}' | node --import tsx scripts/agent.ts campus art
 ~~~
 
 - 保留 `atlas.source`、几何和接触版本、分区、原始面号或实体 ID。用 [geometry](../../../engine/docs/map-geometry.md) 查 WSP 和被替换的面，GLB 另查 `parts`、`models` 及 `content/authoring/` 中的来源。用 [ground](../../../engine/docs/map-ground.md) 区分可站立面、原始地表、桥、树和水。一个 XZ 上可能有屋顶、楼层和下穿路，沿接近方向跟踪同一层。
@@ -24,9 +25,15 @@ printf '%s\n' '{"schema":1,"id":"surface.trunk.-17.3","point":[-522.35,-0.3832,9
 - 接缝处对照左右边线、中心和标线，在转折和分区边界两侧加密。沿同一断面比较可见面、脚下支撑和导航，查明是否存在缺口、悬空、重复面、错误碰撞或道路穿过楼体。修生成器或带来源的装配数据，记录变换和未改对象。保留旧档锚点，复验邻接区冷加载。
 - 在游戏里步行并按路线双向试骑，比较同机位和贴地斜视画面。保留失败的坐标与所属面。预检盒碰到树或地面要再看角色能否落稳并正常离开。游戏内传送到达不能代替从路上连续通过。
 
+## 复用与清理
+
+先在[校园美术库](../../../engine/docs/campus-art.md)按宿主、文件或来源查询。核对 `data.version`、`data.audited` 和 `data.issues`，再用 `node scripts/art/inventory.mjs --with-sources` 对照文件 ID。相同字节可以用于多个地点。调查页、未装配模型和原始 Blender 保留来源。清理旧预览前先查存档和已有的链接，只归档能确认归属且可恢复的副本。
+
+涉及多个地块时按[装配次序](../../../engine/docs/map-assembly.md)区分采样底图、宿主、候选和传送分区。叠加后的路面不能反过来当原始调查。复查原路和新路、楼梯下方、连廊上下两层的交界。
+
 ## 按改动验证
 
-从仓库根目录运行适用的命令。`inputs` 只读地形输入并测锚点工具。`world` 使用已装配版本，跑接缝、路面、建筑切口等测试和真实物理回放。首次运行后者前用 `npm --prefix engine ci --ignore-scripts` 安装锁定依赖。
+从仓库根目录运行适用的命令。`inputs` 只读地形输入并测锚点工具。`world` 使用已装配版本，跑接缝、路面、建筑切口等测试，核对传送、离开路线、过桥、坡岸回放和双向驾驶。首次运行后者前用 `npm --prefix engine ci --ignore-scripts` 安装锁定依赖。
 
 ~~~sh
 python3 -I tools/ci/terrain.py inputs

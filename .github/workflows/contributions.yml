@@ -32,7 +32,8 @@ jobs:
       all_districts: ${{ steps.scope.outputs.all_districts }}
       rules: ${{ steps.scope.outputs.rules }}
       # A PR is scoped by the trusted base revision. During the first rollout
-      # older planners omit both flags. Exercise both new checks in active jobs.
+      # older planners omit new flags. Exercise new checks in active jobs.
+      art: ${{ steps.scope.outputs.art || 'true' }}
       terrain: ${{ steps.scope.outputs.terrain || 'true' }}
       ground_inputs: ${{ steps.scope.outputs.ground_inputs || 'true' }}
       note: ${{ steps.scope.outputs.note }}
@@ -160,6 +161,7 @@ jobs:
     uses: ./.github/workflows/engine-qa.yml
     with:
       arena: ${{ needs.check.outputs.arena == 'true' }}
+      art: ${{ needs.check.outputs.art == 'true' }}
       terrain: ${{ needs.check.outputs.terrain == 'true' }}
 
   preview:

@@ -18,6 +18,15 @@ try{
     page.setDefaultTimeout(30000)
     page.on('pageerror',error=>{errors.push(String(error));console.error(String(error))})
     page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url())})
+    // A connection reset has no HTTP status. Ignore navigations cancelling old
+    // preloads, but never let an interrupted map page or thumbnail pass silently.
+    page.on('requestfailed',request=>{
+      const reason=request.failure()?.errorText
+      if(reason==='net::ERR_ABORTED'||page.isClosed())return
+      const message=reason+' '+request.url()
+      errors.push(message)
+      console.error(label,message)
+    })
     page.on('request',request=>requests.push(request.url()))
     const press=async selector=>touch?page.locator(selector).tap():page.locator(selector).click()
     async function frame(name){

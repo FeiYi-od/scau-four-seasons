@@ -24,11 +24,30 @@ class Terrain(unittest.TestCase):
         for changed in (asset, "engine/src/content/siteFit.ts", "engine/public/campus/surface.bin.gz",
                         "engine/content/authoring/huashan/index.json", "engine/content/venues/grounds.json",
                         "engine/src/view/grounds/verge.ts", "engine/src/view/roadOverlay.ts",
-                        "engine/tests/map-roadbed.test.ts", "engine/scripts/qa/terrain.ts"):
+                        "engine/tests/map-roadbed.test.ts", "engine/scripts/qa/terrain.ts",
+                        "engine/scripts/inspection/districts/walk.ts", "engine/scripts/inspection/sitefit/gallery.py",
+                        "engine/src/content/landscape-kit.json", "engine/src/adapters/artSources.ts",
+                        "engine/scripts/art/inventory.mjs", "engine/src/view/botany/understory.ts",
+                        "engine/tests/map-gallery.test.ts", "engine/tests/transit.test.ts"):
             plan = scope([("D", changed)])
             self.assertTrue(plan["terrain"] and plan["web"], changed)
         self.assertTrue(scope([], full=True)["terrain"])
         self.assertTrue(scope([], full=True)["ground_inputs"])
+
+    def test_shelf_scope_and_installed_art(self):
+        for name in ("shelf.html", "shelf-check.mjs", "shelf-render.mjs", "shelf.mjs"):
+            data = scope([("M", "engine/scripts/inspection/library/" + name)])
+            self.assertTrue(data["art"] and data["web"], name)
+            self.assertFalse(data["ground_inputs"] or data["terrain"], name)
+        for path in ("engine/public/models/linfeng.glb.gz", "engine/content/authoring/roads/qnsouth.json",
+                     "engine/src/content/landscape-kit.json", "engine/scripts/art/inventory.mjs",
+                     "engine/src/view/flightPlate.ts", "engine/src/adapters/artSources.ts"):
+            data = scope([("D", path)])
+            self.assertTrue(data["art"] and data["web"] and data["terrain"], path)
+        for path in ("src/districts/huashan/dorm_12_13/six.py", "engine/scripts/inspection/library/README.md",
+                     "engine/docs/campus-art.md", "engine/src/ui/avatar.ts", "engine/src/kernel/physics.ts"):
+            self.assertFalse(scope([("M", path)])["art"], path)
+        self.assertTrue(scope([], full=True)["art"])
 
     def test_docs_game_and_skills(self):
         for path in ("engine/src/ui/avatar.ts", "engine/content/campus/README.md",
@@ -70,19 +89,54 @@ class Terrain(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, "过桥"):
             qa["evidence"]([landing], [], [])
 
+    def test_drive_requires_every_direction_and_vehicle_on_the_recorded_version(self):
+        check = qa["drive_evidence"]
+        version = "f" * 64
+        road = dict(name="hill", way="97854.1", start=39, end=2)
+        entry = dict(name="hill", way=road["way"], id="fleet.blue", stage="arrived",
+                     end=2.05, goal=.51, travel=36.8, version=version)
+        car = dict(entry, id="fleet.arrow")
+        self.assertEqual(check([road], [entry, car], version), 2)
+        for plan in ([], [road, road], [dict(road, vehicles=[])], [dict(road, start=2)],
+                     [dict(road, vehicles=["fleet.blue", "fleet.blue"])]):
+            with self.assertRaises(ValueError):
+                check(plan, [entry, car], version)
+        for rows in ([], [entry], [entry, entry], [entry, car, car]):
+            with self.assertRaises(ValueError):
+                check([road], rows, version)
+        for patch in (dict(first={"target": "wall"}), dict(way="97854.2"), dict(error="jam"),
+                      dict(version="c" * 64), dict(stage="parked"), dict(end=5), dict(goal=8),
+                      dict(travel=1), dict(travel=float("inf")), dict(goal=float("nan"))):
+            with self.assertRaises(ValueError):
+                check([road], [entry, dict(car, **patch)], version)
+
+    def test_departure_cannot_borrow_another_door_or_a_stale_walk(self):
+        check = qa["departures"]
+        anchors = {"a": "v1"}
+        plan = {"exit": {"path": "walk.f", "from": "a"}}
+        walk = dict(plan["exit"], version="v1", step=120, metres=4, passed=True, swimming=0, longest=2)
+        self.assertEqual(check(plan, {"exit": walk}, anchors), {"a"})
+        for patch in ({"from": "b"}, dict(path="walk.g"), dict(version="v2"), dict(metres=.2),
+                      dict(longest=42), dict(passed=False), dict(step=0), dict(swimming=9)):
+            with self.assertRaises(ValueError):
+                check(plan, {"exit": dict(walk, **patch)}, anchors)
+        with self.assertRaises(ValueError):
+            check(plan, {}, anchors)
+
     def test_report_detects_missing_or_skipped_steps(self):
         job = lambda **data: dict(result="success", outputs=data)
-        flags = dict(terrain="true", ground_inputs="true", web="true", rules="true", districts="false")
-        jobs = dict(check=job(**flags), web=job(terrain="success"), rules=job(ground_inputs="success"),
+        flags = dict(art="true", terrain="true", ground_inputs="true", web="true", rules="true", districts="false")
+        jobs = dict(check=job(**flags), web=job(terrain="success", art="success"), rules=job(ground_inputs="success"),
                     districts=dict(result="skipped"))
-        for name, field in (("web", "terrain"), ("rules", "ground_inputs")):
+        for name, field in (("web", "terrain"), ("web", "art"), ("rules", "ground_inputs")):
             for value in ("skipped", "", "cancelled", "failure"):
-                _, bad = render({**jobs, name: job(**{field: value})}, event="push", draft=False, preview=False)
+                _, bad = render({**jobs, name: job(**{**jobs[name]["outputs"], field: value})}, event="push", draft=False, preview=False)
                 self.assertTrue(bad, field)
         text, bad = render(jobs, event="push", draft=False, preview=False)
         self.assertFalse(bad)
         self.assertIn("地形输入通过", text)
         self.assertIn("装配地形通过", text)
+        self.assertIn("美术库通过", text)
 
 
 if __name__ == "__main__":

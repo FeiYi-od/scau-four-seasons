@@ -14,6 +14,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE = ROOT / "engine"
 TESTS = (
+    "map-art", "art-inventory", "map-library", "map-gallery", "map-parkway", "map-junctions", "transit",
     "site-fit", "map-huashan", "map-roadbed", "map-roadbed-land", "map-roadbed-edges",
     "map-roadbed-clip", "map-roadbed-shore", "map-roadbed-arcade", "road-shoulder",
     "gate-apron", "map-ground-backdrop", "contact-layers", "surface-layers", "surface-decks",
@@ -104,6 +105,65 @@ def evidence(landings, crossings, replays):
     return (len(landings), len(crossings), len(replays), [r for r in landings if r.get("hit")])
 
 
+def departures(plan, records, landings):
+    """A broad box can clip a tree or a stair riser. Check real fixed-step exits."""
+    need(plan and set(records) == set(plan), "缺少出发路线")
+    checked = set()
+    for name, leg in plan.items():
+        mark = leg["from"]
+        row = records[name]
+        need(row.get("version") == landings.get(mark) and mark in landings and
+             row.get("from") == mark and row.get("path") == leg["path"], "出发路线与落点版本不符")
+        need(row.get("passed") is True and row.get("swimming") == 0 and row["longest"] <= 25 and
+             row["step"] > 0 and math.isfinite(row["metres"]) and row["metres"] > .5, "落脚后未能离开")
+        checked.add(mark)
+    return checked
+
+
+def walk(node, folder, env, landing):
+    path = "scripts/inspection/sitefit/departures.json"
+    plan = json.loads((ENGINE / path).read_bytes())
+    need(all(re.fullmatch("[a-z0-9_-]+", k) for k in plan), "出发路线名无效")
+    subprocess.run([*node, "scripts/inspection/districts/walk.ts", ".", path],
+                   cwd=ENGINE, check=True, env=env)
+    records = {k: json.loads((folder / "walk" / (k + ".json")).read_bytes()) for k in plan}
+    checked = departures(plan, records, {r["id"]: r["version"] for r in landing})
+    return len(records), checked
+
+
+def drive_evidence(plan, records, version):
+    need(isinstance(version, str) and re.fullmatch("[a-f0-9]{64}", version), "无效地图版本")
+    need(plan and len({r["name"] for r in plan}) == len(plan), "重复或空的路测计划")
+    need(all(math.isfinite(r["start"]) and math.isfinite(r["end"]) and r["start"] != r["end"]
+             for r in plan), "无效路测范围")
+    matches = {(r["name"], v): r for r in plan for v in r.get("vehicles", ["fleet.blue", "fleet.arrow"])}
+    need(matches and len(matches) == sum(len(r.get("vehicles", ["fleet.blue", "fleet.arrow"])) for r in plan)
+         and all(r.get("vehicles", True) for r in plan), "路测缺少车型或同一路线重复")
+    need(len(records) == len(matches), "路测结果数量不同")
+    for item in records:
+        route = matches.pop((item["name"], item["id"]), None)
+        need(route and item.get("way") == route["way"] and item.get("version") == version, "路测路线或版本不同")
+        need(all(math.isfinite(item[k]) for k in ("end", "goal", "travel"))
+             and item.get("stage") == "arrived" and not item.get("error") and not item.get("first")
+             and 0 <= item["goal"] <= 4 and item["travel"] >= .8 * abs(route["end"] - route["start"])
+             and abs(item["end"] - route["end"]) < 2, "路测未达终点或沿途碰撞")
+    return len(records)
+
+
+def drive(node, folder, env, version):
+    scripts = "scripts/inspection/sitefit/"
+    plan = scripts + "drives.json"
+    routes = json.loads((ENGINE / plan).read_bytes())
+    ways = sorted(set(r["way"] for r in routes))
+    need(ways and all(re.fullmatch(r"[0-9]+\.[0-9]+", w) for w in ways), "缺少路测路段")
+    survey, trial = folder / "survey", folder / "drives"
+    subprocess.run([*node, scripts + "network.ts", str(survey), "1.5", "--wide", "--hull", *ways],
+                   cwd=ENGINE, check=True, env=env)
+    subprocess.run([*node, scripts + "drive.ts", str(survey), str(trial), plan], cwd=ENGINE, check=True, env=env)
+    need(json.loads((survey / "roads.json").read_bytes())["version"] == version, "路网与落点版本不符")
+    return drive_evidence(routes, json.loads((trial / "report.json").read_bytes()), version)
+
+
 def world():
     with tempfile.TemporaryDirectory(prefix="wushan-terrain-") as tmp:
         folder = Path(tmp)
@@ -118,13 +178,19 @@ def world():
         for entry in ("landing", "bridges", "terrain"):
             args = [tmp] if entry == "landing" else []
             subprocess.run([*node, "scripts/qa/"+entry+".ts", *args], check=True, cwd=ENGINE, env=env)
-        land, bridges, replays, nearby = evidence(*(json.loads((folder / file).read_bytes())
-                                                  for file in ("landing.json", "bridges.json", "terrain.json")))
+        landing, bridge, replay = (json.loads((folder / file).read_bytes())
+                                   for file in ("landing.json", "bridges.json", "terrain.json"))
+        land, bridges, replays, nearby = evidence(landing, bridge, replay)
+        versions = {r["version"] for r in landing}
+        need(len(versions) == 1, "混用地图版本")
+        walked, exits = walk(node, folder, env, landing)
+        drives = drive(node, folder, env, versions.pop())
+        nearby = [r for r in nearby if r["id"] not in exits]
         note = ""
         if nearby:
             ids = [re.sub(r"[^a-zA-Z0-9_.-]", "?", r["id"])[:80] for r in nearby[:8]]
             note = f" 落点预检盒有 {len(nearby)} 处接触，落稳后仍需复看。" + "、".join(ids)
-        return f"{count} 项地形测试，{land} 个传送落点，{bridges} 次双向过桥，{replays} 次地形回放。" + note
+        return f"{count} 项地形测试，{land} 个传送落点，{walked} 条步行离开路线，{bridges} 次双向过桥，{replays} 次地形回放，{drives} 次实驾。" + note
 
 
 def main():

@@ -3,6 +3,10 @@ name: Engine QA
 on:
   workflow_call:
     inputs:
+      art:
+        description: 从实际素材导出离线图册并核对来源、预览和文件清单
+        type: boolean
+        default: false
       terrain:
         description: 验证装配版地表、门槛、落点与双向通行
         type: boolean
@@ -12,6 +16,8 @@ on:
         type: boolean
         default: false
     outputs:
+      art:
+        value: ${{ jobs.engine.outputs.art }}
       terrain:
         value: ${{ jobs.engine.outputs.terrain }}
       static:
@@ -28,6 +34,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
+      art: ${{ steps.art.outcome }}
       terrain: ${{ steps.terrain.outcome }}
       static: ${{ steps.site.outcome }}
       browser: ${{ steps.browser.outcome }}
@@ -52,6 +59,15 @@ jobs:
         id: terrain
         if: inputs.terrain
         run: python3 -I tools/ci/terrain.py world
+      - name: 美术来源、预览完整性与离线浏览
+        id: art
+        if: inputs.art
+        working-directory: engine
+        run: |
+          set -euo pipefail
+          out="$(mktemp -d "$RUNNER_TEMP/art.XXXXXXXX")"
+          node --import tsx scripts/inspection/library/shelf.mjs "$out/catalogue" "$out/cache"
+          node scripts/inspection/library/shelf-check.mjs "$out/catalogue" "$out/proof"
       - name: 体育馆
         if: inputs.arena
         working-directory: engine
@@ -63,8 +79,9 @@ jobs:
         id: browser
         run: |
           set -euo pipefail
-          python3 -m http.server 4187 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" > "$RUNNER_TEMP/http.log" 2>&1 &
+          python3 -I tools/gamekit/serve_site.py "$RUNNER_TEMP/site" --port 4187 > "$RUNNER_TEMP/http.log" 2>&1 &
           pid=$!
           trap 'kill "$pid" 2>/dev/null || true' EXIT
           curl --fail --retry 4 --retry-connrefused --silent --output /dev/null http://127.0.0.1:4187/
+          kill -0 "$pid"
           node tools/landing/check.mjs http://127.0.0.1:4187/

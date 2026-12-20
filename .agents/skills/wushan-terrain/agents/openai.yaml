@@ -1,4 +1,4 @@
 interface:
   display_name: "五山 · 地形与通行"
-  short_description: "查找地表、道路和楼前平台的几何来源，核验接缝、碰撞、传送与双向通行"
+  short_description: "查找地表、道路和共享美术的来源，核验接缝、碰撞、传送和双向通行"
   default_prompt: "使用 $wushan-terrain 追查这段道路的覆盖和接缝，分别检查建模源、游戏中实际装配的版本和通行证据。"
