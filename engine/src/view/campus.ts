@@ -15,8 +15,10 @@ import type {Sky} from './sky'
 import {addCrossings} from './crossings'
 import {alignJoints} from './joints'
 import {Meadow} from './botany/meadow'
+import {courseDetail,laneBatch} from './grounds/lanes'
 import {vergeNormals} from './grounds/verge'
 import {lawnHeight} from './grounds/terrain'
+import {bendReserve,trackBed} from './botany/trackBed'
 import {pavingUnder} from './botany/paving'
 import {backdropReserve,groundBackdrop} from './groundBackdrop'
 import {drape,allowance} from './botany/ground'
@@ -45,9 +47,9 @@ import {SiteBudget} from './siteBudget'
 import {Partitions} from './partitions'
 import {Lintels} from './lintel'
 
-type Chunk={mesh:T.Mesh;box:T.Box3;count:number;distance:number;level:number;shown?:boolean;
+type Chunk={mesh:T.Mesh;course?:boolean;box:T.Box3;count:number;distance:number;level:number;shown?:boolean;
   material:number;bytes:number;uploaded?:boolean;foot?:T.BufferGeometry;approach?:FixtureDistance;title?:InscriptionRange;fixtures?:ReturnType<typeof fixtures>}
-type Entry={row:Page;approach?:boolean;labels?:Inscription[];structure?:StructurePage[];ordinal:number;reserved:number;actual?:number;box:T.Box3;distance:number;
+type Entry={row:Page;course?:number[];approach?:boolean;labels?:Inscription[];structure?:StructurePage[];ordinal:number;reserved:number;actual?:number;box:T.Box3;distance:number;
   resident?:Chunk[];last:number;failures:number;retry:number}
 type Failure={url:string;message:string;blocked:boolean;attempts:number}
 type Label={pending?:Promise<void>;ready:boolean;retry:number;failures:number}
@@ -114,6 +116,7 @@ export class Landscape{
   private readonly colors={sunDir:{value:new T.Vector3()},lightColor:{value:new T.Color()},
     day:{value:1},veil:{value:new T.Vector4()},sunPower:{value:1},cloud:{value:0}}
   private readonly paints:T.ShaderMaterial[]=[]
+  private lanes?:T.ShaderMaterial
   private readonly textures=new Map<number,Label>()
   private readonly near=new T.Vector3()
   private readonly aim=new T.Vector3()
@@ -174,8 +177,8 @@ export class Landscape{
       (e,error)=>this.failure(e,this.url(e),error))
     const elevation=contacts.layers?.elevation
     this.index=new RegionIndex(atlas.pages.map((row,ordinal)=>({
-      ordinal,approach:this.approach?.has(row[11]),labels:writing?.get(row[11]),structure:this.structures?.pages.get(row[11]),
-      row,reserved:row[3]+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
+      ordinal,course:courseDetail(row[11]),approach:this.approach?.has(row[11]),labels:writing?.get(row[11]),structure:this.structures?.pages.get(row[11]),
+      row,reserved:row[3]+bendReserve(row[11])+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
         (row[0]===0?allowance(row[3]):0),
       box:this.stock.bounds(row[11],new T.Box3(new T.Vector3(row[4],elevation?.height(row[11])?.[0]??row[5],row[6]),
         new T.Vector3(row[7],elevation?.height(row[11])?.[1]??row[8],row[9])).expandByVector(
@@ -253,9 +256,10 @@ export class Landscape{
       if(e.row[0]===0&&material===0&&ink instanceof Uint8Array){
         const background=groundBackdrop(e.row[11],chunks.length,part,position,ink)
         const covered=pavingUnder(this.atlas,e.row[11],chunks.length)
-        const soil=background??drape(this.contacts,position,ink,x,y,z,step,plantRoom,
+        const fitted=background??drape(this.contacts,position,ink,x,y,z,step,plantRoom,
           params.get('roadCover')==='0'?undefined:this.contacts.layers?.roadbed?.protect(e.row[11],chunks.length,covered)??covered)
-        if(!background)plantRoom-=soil.added
+        if(!background)plantRoom-=fitted.added
+        const soil=trackBed(e.row[11],chunks.length,part,fitted)
         split=soil.parents
         extra=soil.added;added+=extra
         position=soil.position;ink=soil.ink
@@ -279,7 +283,17 @@ export class Landscape{
         vergeNormals(this.contacts,parked,ink,x,y,z,step)
       g.setAttribute('position',vertices)
       g.setAttribute('ink',new T.BufferAttribute(ink,4,ink instanceof Uint8Array))
-      const mesh=new T.Mesh(g,this.paints[material])
+      let paint=this.paints[material]
+      if(material===0&&laneBatch(e.row[11],chunks.length)){
+        if(!this.lanes){
+          this.lanes=new T.ShaderMaterial({lights:true,uniforms:paint.uniforms,side:paint.side,
+            defines:{...paint.defines,LIUYI_LANES:1},vertexShader:vertex,fragmentShader:fragment})
+          this.lanes.defaultAttributeValues=paint.defaultAttributeValues
+          paint.addEventListener('dispose',()=>this.lanes?.dispose())
+        }
+        paint=this.lanes
+      }
+      const mesh=new T.Mesh(g,paint)
       mesh.position.set(x,y,z);mesh.scale.setScalar(step);mesh.updateMatrix()
       mesh.matrixAutoUpdate=false;mesh.visible=false;mesh.frustumCulled=true
       mesh.receiveShadow=true
@@ -289,7 +303,7 @@ export class Landscape{
       mesh.userData.chunk=chunks.length
       if(split){mesh.userData.parents=split;mesh.userData.originalCount=count}
       const box=bounds.box.clone().applyMatrix4(mesh.matrix)
-      const item:Chunk={mesh,box,count:count+extra,distance:0,level:e.row[0],material,
+      const item:Chunk={mesh,box,course:e.course?.includes(chunks.length),count:count+extra,distance:0,level:e.row[0],material,
         bytes:parked.byteLength+ink.byteLength+(corners?.byteLength??0)}
       if(foot){
         mesh.add(foot.mesh)
@@ -401,7 +415,7 @@ export class Landscape{
       const next=Math.min(d,e.box.distanceToPoint(this.aim)+3)
       if(next>(e.approach?this.reach:this.range[band])+(e.resident?9:5)){
         if(!frustum)continue
-        const promoted=e.structure?.some(p=>p.level===1&&p.root.visible(at,frustum,this.focal,true))
+        const promoted=e.course&&next<this.range[0]+5&&frustum.intersectsBox(e.box)||e.structure?.some(p=>p.level===1&&p.root.visible(at,frustum,this.focal,true))
         if(!promoted&&!e.labels?.some(t=>t.readable(t.pixels(at,frustum,this.focal),true)))continue
       }
       const rear=frustum&&!frustum.intersectsBox(e.box)
@@ -544,12 +558,12 @@ export class Landscape{
       // main camera has turned away. Fine signage and glass never cast.
       const d=item.box.distanceToPoint(eye.position)
       if(item.level===1&&item.material===0&&d<8)this.lintels.include(item.mesh)
-      const cast=item.level===0&&d<this.shadows+(item.mesh.castShadow?2:0)&&item.mesh.material===this.paints[0]
+      const cast=item.level===0&&d<this.shadows+(item.mesh.castShadow?2:0)&&(item.mesh.material===this.paints[0]||item.mesh.material===this.lanes)
       if(item.fixtures&&d<25&&item.uploaded)this.shapes!.include(item.fixtures)
       item.mesh.castShadow=cast
       item.mesh.visible=cast
       item.approach?.select(d,this.range[item.level],!!item.shown)
-      item.distance=drawPriority(d,item.level,item.approach?this.reach:this.range[item.level],!!item.shown)
+      item.distance=drawPriority(d,item.level,item.approach?this.reach:this.range[item.course?0:item.level],!!item.shown)
       item.shown=false
       if(item.distance===Infinity||!this.frustum.intersectsBox(item.box))continue
       show.push(item)

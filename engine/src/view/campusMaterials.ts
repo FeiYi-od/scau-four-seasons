@@ -1,4 +1,5 @@
 import {paving as metric} from '../content/landscape'
+import {laneHeader,laneColour} from './grounds/lanes'
 import {finishHeader,finishStone} from './sitePaint'
 import {meadow,paving,shade,soil} from './groundPaint'
 // SPDX-License-Identifier: MIT
@@ -120,6 +121,7 @@ float seed(vec2 p){
 }
 #ifndef LABEL
 ${exterior}
+${laneHeader}
 #endif
 float visibility(float d){
   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -166,6 +168,7 @@ void main(){
       n=dot(n,axis)<0.?-axis:axis;
     }
   #endif
+${laneColour}
   float up=smoothstep(.6,.9,n.y);
   float facing=1.-clamp(dot(n,eye),0.,1.);
   float close=1.-smoothstep(9.,48.,d);

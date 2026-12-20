@@ -10,6 +10,7 @@ import {surfaceFor,unpack,type Page,type SurfaceData} from '../../src/content/su
 import type {WorldDef} from '../../src/content/schema'
 import {checkLayout,decodeFragment,type Fragment} from '../../src/view/pageGeometry'
 import {alignJoints} from '../../src/view/joints'
+import {trackBed} from '../../src/view/botany/trackBed'
 import {pavingUnder} from '../../src/view/botany/paving'
 import {groundBackdrop} from '../../src/view/groundBackdrop'
 import {allowance,drape} from '../../src/view/botany/ground'
@@ -141,10 +142,11 @@ export class Rays{
         if(band===0){
           const key=header.pages[p][11],backdrop=groundBackdrop(key,chunk,part,position,ink)
           const covered=pavingUnder(atlas,key,chunk)
-          const mesh=backdrop??drape(this.data,position,ink,x,y,z,step,budget,
+          const fitted=backdrop??drape(this.data,position,ink,x,y,z,step,budget,
             this.data.layers?.roadbed?.protect(key,chunk,covered)??covered)
+          if(!backdrop)budget-=fitted.added
+          const mesh=trackBed(key,chunk,part,fitted)
           this.added+=mesh.added
-          if(!backdrop)budget-=mesh.added
           this.project(mesh.position,mesh.ink,part,p,chunk,undefined,!!backdrop)
         }else this.project(position,ink,part,p,chunk)
       }
