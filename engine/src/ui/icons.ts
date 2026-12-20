@@ -6,9 +6,10 @@ import {
   Route,MousePointer2,Laptop,SlidersHorizontal,Moon,Sunset,Medal,History,ScanLine,ArrowUpRight,ArrowDown,
   CircleArrowUp,Armchair,Volleyball,Bookmark,Share2,FileJson,BadgeCheck,Radio,Dot,Aperture,SunMedium,Monitor,
   Eye,Mouse,BellRing,ParkingCircle,Shirt,FolderClock,Loader,Download,Milestone,Ellipsis,Keyboard,Drama,WifiOff,
-  BetweenHorizontalEnd,ChevronUp,ChartNoAxesCombined,Locate,Rotate3d,Send,Flashlight,Search,RotateCwSquare
+  BetweenHorizontalEnd,ChevronUp,ChartNoAxesCombined,Locate,Rotate3d,Send,Flashlight,Search,RotateCwSquare,Github,Clapperboard
 } from 'lucide'
 const symbols={
+  github:Github,film:Clapperboard,
   rain:CloudRain,cloud:CloudSun,fog:CloudFog,phone:Smartphone,bus:Bus,car:CarFront,bike:Bike,cart:ShoppingCart,map:FoldMap,pin:MapPin,compass:Compass,sun:Sun,camera:Camera,switch:SwitchCamera,
   sound:Volume2,mute:VolumeX,menu:Menu,close:X,check:Check,walk:Footprints,up:ArrowUp,back:ArrowLeft,next:ArrowRight,
   locate:LocateFixed,nav:Navigation,cross:Crosshair,move:Move3d,box:Package,cube:Box,timer:Timer,flag:Flag,ring:CircleDot,

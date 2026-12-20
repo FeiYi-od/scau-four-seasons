@@ -81,7 +81,9 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
       label(b.textContent??'',x,y+31,9.5,paper,'center',46)
     }
     const bottom=read('.bottom-apps b')
-    if(bottom){box(13,409,198,32,12,'#79a8be55');label(bottom,30,429,10,paper,'left',163)}
+    if(bottom){box(13,409,111,32,14,'#79a8be55');label(bottom,68,429,10,paper,'center',98)}
+    const source=read('.source-link')
+    if(source){box(bottom?130:72,409,81,32,14,'#20405090');label(source,bottom?170:112,429,11,paper)}
   }else{
     const preview=panel.querySelector<HTMLCanvasElement>('.bike-preview,.model-stage')
     const climate=q('.weather-now')

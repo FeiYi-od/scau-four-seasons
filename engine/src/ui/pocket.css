@@ -212,3 +212,84 @@
  #handset .phone-body .bottom-apps .row{min-height:32px}
  #handset .phone-foot{height:16px}
 }
+
+/* The travel handbook and the public project share a dock. App packs can
+   still overflow horizontally without pushing the project off the glass. */
+#handset .pocket-dock{display:flex;justify-content:center;align-items:stretch;gap:6px;min-width:0}
+#handset .pocket-dock .bottom-apps{margin:0;min-width:0;flex:0 1 auto;background:#10243475}
+#handset .pocket-dock .bottom-apps .row{min-height:42px;padding-inline:10px}
+#handset .pocket-dock .row b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#handset .source-link{
+  display:flex;flex:none;align-items:center;justify-content:center;gap:5px;min-height:42px;
+  font:570 13px/1.1 system-ui,sans-serif;padding:0 13px;color:#fff;text-decoration:none;
+  background:#10243496;box-shadow:inset 0 1px #ffffff40;border-radius:24px
+}
+#handset .source-link svg{width:17px;height:17px;stroke-width:1.85}
+#handset .source-link:focus-visible{outline:2px solid #ffdb93;outline-offset:-2px}
+#handset .source-link:active{background:#163245db}
+@media(hover:hover){#handset .source-link:hover{background:#203543e6}}
+@media(max-width:670px) and (orientation:portrait){
+  #hud.touch #modal{
+    padding-bottom:calc(max(env(safe-area-inset-bottom),13px) + clamp(118px,18dvh,151px));
+    padding-right:max(calc(env(safe-area-inset-right) + 8px),15px)
+  }
+  #hud.touch #handset{
+    width:clamp(225px,min(73vw,36dvh),318px);height:min(73dvh,147vw,636px);border-radius:clamp(30px,9vw,41px)
+  }
+}
+@media(max-height:515px) and (orientation:landscape){
+  #hud.touch #handset{width:clamp(242px,68dvh,294px)}
+}
+@container case (max-width:258px){
+  #handset .pocket-dock .bottom-apps .row{padding-inline:7px}
+  #handset .source-link{padding-inline:9px;font-size:12.5px}
+}
+@container case (max-height:470px){
+  #handset .pocket-dock .bottom-apps .row,#handset .source-link{min-height:38px}
+}
+@container case (max-height:330px){
+  #handset .pocket-dock .bottom-apps .row,#handset .source-link{min-height:34px}
+}
+/* The primary vehicle controls take priority over statistics on a short
+   screen. Keep all secondary information available by scrolling. */
+@container case (max-height:610px){
+  #handset .drive-tools{display:flex;gap:6px;margin-bottom:8px}
+  #handset .phone-body .drive-tools .row{
+    flex:1;min-width:0;min-height:44px;padding:3px 2px;gap:5px;justify-content:center;
+    border:0;border-radius:15px;background:var(--wash);color:var(--paint)
+  }
+  #handset .phone-body .drive-tools .row:active{background:var(--paint);color:white}
+  #handset .drive-tools .row span{flex:none;max-width:calc(100% - 23px)}
+  #handset .drive-tools .row small,#handset .drive-tools .row>:last-child:not(span){display:none}
+  #handset .phone-body .drive-tools .row b{font-size:13px;letter-spacing:0;font-weight:620}
+  #handset .drive-tools .row>svg:first-child{width:18px;height:18px;color:inherit}
+  #handset .mobility{min-height:100%}
+  #handset .bike-telemetry{display:contents}
+  #handset .bike-ops{
+    margin-top:4px;order:1;padding:4px 0 3px
+  }
+  #handset .bike-ops button{min-height:44px}
+  #handset .bike-where{margin-top:10px}
+  #handset .bike-location{margin-top:6px}
+  #handset .bike-mileage{padding:8px 0;margin:6px 0 0}
+  #handset .bike-where button{min-height:40px}
+  #handset .ride-groups button{min-height:36px}
+  #handset .ride-groups button[aria-selected=true]{font-weight:600}
+}
+@container case (max-height:430px){
+  #handset .mobility.grouped:has(.two-rows) .bike-scene{min-height:78px}
+  #handset .phone-body .bike-tabs.two-rows button{height:31px}
+  #handset .ride-groups button{padding-inline:3px;font-size:12px}
+  #handset .drive-tools{margin-bottom:4px}
+  #handset .bike-ops{order:0}
+  #handset .bike-where,#handset .bike-location,#handset .bike-mileage{order:1}
+  #handset .drive-tools+.mobility.grouped:has(.two-rows) .bike-scene{min-height:59px}
+}
+@container case (max-height:344px){
+  #handset .mobility.grouped:has(.two-rows) .bike-scene{min-height:65px}
+  #handset .phone-body .bike-tabs.two-rows{
+    display:flex;justify-content:flex-start;overflow-x:auto;scrollbar-width:none;scroll-snap-type:x proximity
+  }
+  #handset .phone-body .bike-tabs.two-rows button{flex:0 0 auto;min-width:58px;scroll-snap-align:start}
+  #handset .drive-tools+.mobility .bike-ops{order:-1;margin:0;padding:2px 0 6px}
+}

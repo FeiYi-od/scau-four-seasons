@@ -1,3 +1,4 @@
+import {repository} from '../../package.json'
 import {screenPoint,screenBox,orientationLabel} from '../app/display'
 import {measureText} from './attempt'
 import {Gear} from './gear'
@@ -78,6 +79,12 @@ export class Phone{
     this.directory=new FleetList(w,view)
     this.slot='wushan.save.'+mapId
     this.panel=root.querySelector('#handset')!
+    // offsetLeft is local to the untransformed phone overlay. A hand
+    // animation or a virtual landscape rotation must not swing the camera.
+    const measureDock=new ResizeObserver(()=>{
+      if(this.panel.offsetWidth)this.view.handsetEdge=this.panel.offsetLeft
+    })
+    measureDock.observe(root);measureDock.observe(this.panel)
     // While dragging a 3D preview, let the large panel respond at once.
     // Refresh the phone in the hand once the drag or list update settles.
     const settle=()=>{
@@ -90,7 +97,7 @@ export class Phone{
       if(!this.open||this.reduced.matches||this.view.handset<1||a.held||a.riding||a.transition||a.tether||a.water?.swimming||
         this.w.state.badminton||this.w.state.appearance?.model==='custom'&&!this.view.wardrobe.cast?.find(this.w.state.appearance.asset)||!a.grounded&&!a.seated||
         !(event.target instanceof Element))return
-      const b=event.target.closest<HTMLElement>('button:not([disabled]),input[type="search"],canvas[tabindex="0"]')
+      const b=event.target.closest<HTMLElement>('button:not([disabled]),a[href],input[type="search"],canvas[tabindex="0"]')
       if(!b||b.dataset.action==='dismiss')return
       const r=screenBox(this.panel)
       if(r.width<=0||r.height<=0)return
@@ -124,7 +131,7 @@ export class Phone{
     this.panel.addEventListener('fleetpaint',settle)
     root.addEventListener('keydown',e=>{
       if(e.code!=='Tab'||!this.open)return
-      const options=[...this.panel.querySelectorAll<HTMLButtonElement>('button:not([disabled]),input:not([disabled]),canvas[tabindex="0"]')]
+      const options=[...this.panel.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),canvas[tabindex="0"]')]
       if(!options.length)return
       const at=options.indexOf(document.activeElement as HTMLButtonElement)
       if(at<0||at===0&&e.shiftKey||!e.shiftKey&&at===options.length-1){
@@ -355,8 +362,9 @@ export class Phone{
       '<div class="apps">'+garage+tile('activities','game','活动')+tile('photo','camera','相机')+
       (w.tools.length?tile('gear','box','装备'):tile('weather',weatherIcon(w.state.weather,w.state.hour),'天气'))+tile('saves','saves','进度')+tile('closet','shirt','衣橱')+
       tile('missions','flag','任务')+tile('settings','adjust','设置')+'</div>'+
-      '<div class="bottom-apps">'+(a.returnPoint?row('back','revert','回到上次位置'):'')+
-      extra.map(app=>row('addon:'+app.id,app.icon,app.title)).join('')+'</div>'
+      '<div class="pocket-dock"><div class="bottom-apps">'+(a.returnPoint?row('back','revert','回到上次位置'):'')+
+      extra.map(app=>row('addon:'+app.id,app.icon,app.title)).join('')+'</div>'+
+      '<a class="source-link" href="'+esc(repository.url)+'" target="_blank" rel="noopener noreferrer" aria-label="在新标签页打开 GitHub 开源仓库">'+ico('github')+'GitHub</a></div>'
   }
   weather(){return skyPage(this.w.state.weather,this.w.state.hour,this.w.place,this.w.def.sky?.cycle)}
   gear(){return (this.kit??=new Gear(this.w,this.view)).html()}
@@ -367,9 +375,9 @@ export class Phone{
   }
   private drivingTools(){
     const dest=this.tracker.destination
-    return row('autodrive','nav',this.autoDriving()?'结束自动驾驶':'自动驾驶',
+    return '<div class="drive-tools">'+row('autodrive','nav',this.autoDriving()?'结束自动驾驶':'自动驾驶',
       dest?this.w.targetName(dest):'先在地图上设置导航',this.view.compact?'':tag('I'))+
-      row('cinema','camera','电影模式','跟随镜头，轻触右下角退出',this.view.compact?'':tag('O'))
+      row('cinema','film','电影模式',this.view.reducedMotion?'平稳跟拍':'行进中自动切换机位',this.view.compact?'':tag('O'))+'</div>'
   }
   seats(){return this.fleet.seats()}
   rides(){return this.directory.html()}
@@ -472,7 +480,7 @@ export class Phone{
       row('models','person','人物模型',view.wardrobe.inspect().warning,tag(this.studio.name(this.w.state.appearance)))+
       row('closet','shirt','更换服装','',tag(this.studio.style(this.w.state.appearance)))+
       row('camera','switch','镜头','',tag(view.first?'第一人称':'第三人称'))+
-      row('cinema','camera','电影模式',view.compact?'轻触右下角退出':'O 开启或退出')+
+      row('cinema','film','电影模式',view.compact?'轻触右下角退出':'O 开启或退出')+
       row('sound','sound','音效','',tag(this.sound.enabled?'开启':'关闭'))+
       row('assist','target','投篮瞄准辅助','',tag(view.assist?'开启':'关闭'))+
       row('quality','monitor','画质','',tag(this.automatic?'自动':view.scale>.96?'清晰':'流畅'))+

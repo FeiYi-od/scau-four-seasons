@@ -44,12 +44,27 @@ export class Garage{
       vehicle(a.destination)??vehicle(a.arrivalAim?.id)??vehicle(w.focus()?.id)??vehicle(w.seatChoice()?.seat.host)??
       vehicle(a.preferred)??vehicle(this.picked)??vehicle(a.helmet)??localRide(w)
   }
+  private tabSize?:ResizeObserver
   mount(panel:HTMLElement){
     this.dispose()
+    const strip=panel.querySelector<HTMLElement>('.bike-tabs.two-rows')
+    const active=strip?.querySelector<HTMLElement>('[aria-selected=true]')
+    if(strip&&active){
+      this.tabSize=new ResizeObserver(()=>{
+        if(strip.scrollWidth<=strip.clientWidth)return
+        // Reveal only the active model in a narrow horizontal strip.
+        // scrollIntoView would also shift the outer phone and page.
+        strip.scrollLeft=active.offsetLeft-strip.offsetLeft+(active.offsetWidth-strip.clientWidth)*.5
+      })
+      this.tabSize.observe(strip)
+    }
     const c=panel.querySelector<HTMLCanvasElement>('.bike-preview')
     if(c&&this.selected)this.room=new Showroom(this.view,c,this.selected)
   }
-  dispose(){this.room?.dispose();this.room=undefined}
+  dispose(){
+    this.tabSize?.disconnect();this.tabSize=undefined
+    this.room?.dispose();this.room=undefined
+  }
   seats(){
     const w=this.w,e=this.selected&&w.defs.get(this.selected)
     if(!e||!e.ride?.cabin||!e.seat)return '<p>这里没有可选的乘客座位。</p>'
