@@ -1252,22 +1252,22 @@
         "district.liuyi.arrival"
       ],
       "source": "src/districts/yanshan/model.py / _stand",
-      "sha256": "9ab2fcd0ff4baf74128c8bb1652a250ec041b402983d6564960d701eefa71efc",
-      "glbSHA256": "5fe9d5104eca662b83067561bbb472570bbfc44bbc2041170c2ca0df896e8170",
-      "digest": "a4f04e35be4f8bc0d07b81cc14d7d234c8b07e4680718aa284ebb8c3d72a6230",
-      "bytes": 6166,
-      "objects": 137,
+      "sha256": "a58f3f095a45c93af44a8c35841bc80a112b6eedf3289cf7ec521e90445e2045",
+      "glbSHA256": "b1849fe50ffbfc4ef71d1d5d2509dddd08bb94646a0251923044e1fefda362bb",
+      "digest": "473896fa2d2dcdebc7e577d4f386107c3a6a16deb0345f54fe924a7a405dc2dc",
+      "bytes": 7048,
+      "objects": 159,
       "status": "installed",
       "bounds": [
         [
           -237.34995,
           -3.23,
-          -673.50626
+          -669.103
         ],
         [
           -231.55005,
           5.329,
-          -579.21546
+          -568.23686
         ]
       ],
       "parcel": null,
@@ -1275,32 +1275,32 @@
     },
     {
       "id": "yanshan-store",
-      "name": "六一运动场东南角器材室",
+      "name": "六一运动场东北角器材室",
       "area": "yanshan",
       "codes": [],
-      "collection": "六一运动场东南角器材室",
+      "collection": "六一运动场东北角器材室",
       "asset": "liuyistore",
       "owner": "district.liuyistore",
       "anchors": [
         "district.liuyistore.arrival"
       ],
       "source": "src/districts/yanshan/model.py / _store",
-      "sha256": "9ab2fcd0ff4baf74128c8bb1652a250ec041b402983d6564960d701eefa71efc",
-      "glbSHA256": "aefc0ba28a3973526906475259306417b1c451bfcf73e14cba28badf87059b38",
-      "digest": "b71c95b103502db3ea68e37efe68b4217d8f4ac403b40c92e9695b157a2dc01d",
-      "bytes": 1362,
-      "objects": 23,
+      "sha256": "a58f3f095a45c93af44a8c35841bc80a112b6eedf3289cf7ec521e90445e2045",
+      "glbSHA256": "75c49917c3edd777b1aec69a10073dc95b9d8e993a6d47ac69c9de4eb5450ae9",
+      "digest": "ae42c7b61b3e656e684aec53f433d26f38bae53911643997c2b76c6bca85aba8",
+      "bytes": 2033,
+      "objects": 41,
       "status": "installed",
       "bounds": [
         [
-          -234.96074,
-          -3.17,
-          -575.75929
+          -247.366,
+          -3.31,
+          -711.475
         ],
         [
-          -231.89118,
-          -0.325,
-          -568.23729
+          -234.334,
+          1.54,
+          -699.65
         ]
       ],
       "parcel": null,
