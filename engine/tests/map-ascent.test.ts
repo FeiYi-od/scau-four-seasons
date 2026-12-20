@@ -10,8 +10,12 @@ import {courses} from '../scripts/inspection/ascent/walk'
 import {openings} from '../scripts/inspection/ascent/portals'
 
 test('HS17 supersedes the four interim openings without changing the bridge or training stairs',()=>{
-  const {meta}=compileAtlas('content/campus/atlas.json')
+  const {meta,surface}=compileAtlas('content/campus/atlas.json')
   const {proof,data,atlas,faces,bytes}=buildAscent()
+  assert.ok(data.roads&&surface.roads)
+  assert.notEqual(data.roads,surface.roads)
+  assert.deepEqual(data.roads.meta.roads,surface.roads.meta.roads)
+  assert.deepEqual(data.roads.cost,surface.roads.cost)
   const index=new GeometryPlacements(data,atlas)
   const dorm=data.layers!.cuts!.sites.find(s=>s.asset==='hs17')!
   assert.ok(dorm)
