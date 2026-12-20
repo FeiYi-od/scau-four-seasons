@@ -91,8 +91,8 @@ function checkFace(mesh:T.Mesh,source:string,faceIndex:number,instanceId?:number
 test('district assets / every real GLB and source range resolves through the game picker',async()=>{
   const loader=new GLTFLoader().register(()=>({name:'no_browser_images',loadTexture:async()=>new T.Texture()}))
   const all=models({limit:100})
-  assert.equal(all.total,35)
-  assert.equal(districts.sites.length,35)
+  assert.equal(all.total,36)
+  assert.equal(districts.sites.length,36)
   const anchors=new Set<string>()
   let faces=0,objects=0,instances=0,uniqueFaces=0
   for(const site of districts.sites){
