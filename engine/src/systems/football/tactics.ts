@@ -47,7 +47,7 @@ function nearest(team:Side,all:Footballer[],b:Ball,m:Match){
       ((r as Runner).task==='press'?1.8:0)-(r.id===m.last?.to?4:0)
     if(cost<score){score=cost;pick=r}
   }
-  return pick!
+  return pick
 }
 function keeperLine(f:Field,m:Match,r:Runner,b:Ball,opponent:boolean,dist:number,tick:number){
   const dir=attacks(r.team),goal=-dir*f.pitch.length/2
@@ -113,7 +113,7 @@ export function think(m:Match,f:Field,all:Footballer[],b:Ball,tick:number){
     const receiver=m.last?.to===r.id&&tick-m.last.at<195
     const learning=r.team===1&&m.level==='training'
     const delay=learning?80:r.team===1&&m.level==='challenge'?3:19
-    const chase=key[r.team].id===r.id&&(!holder||team!==r.team&&tick-m.controlAt>=delay)
+    const chase=key[r.team]?.id===r.id&&(!holder||team!==r.team&&tick-m.controlAt>=delay)
     if(!chase&&learning&&holder?.team===0&&distance<4.5&&tick-m.controlAt<delay){
       // Give the receiver space for a settling touch, then close down.
       seek(f,r,'cover',vadd(holder.p,direction(holder.p,[0,0,-half]),4.4))
@@ -291,7 +291,7 @@ export function catchShot(m:Match,f:Field,b:Ball,all:Footballer[],tick:number){
   }
 }
 export function run(w:World,roster:Roster,m:Match,r:Runner,all:Footballer[],b:Ball,tick:number,index:number){
-  const f=roster.field,person=roster.players[index].footballer
+  const f=roster.field,person=(m.drill?roster.players.find(p=>p.id===r.id)!:roster.players[index]).footballer
   if(r.blockAt!==undefined){
     if(tick-r.blockAt<HZ*.739){
       r.task='wait';r.v=[0,0,0]

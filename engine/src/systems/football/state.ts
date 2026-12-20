@@ -59,8 +59,20 @@ export function within(f:Field,p:Vec,pad:number){
 }
 export const matchTime=(field:Field,m:Match)=>Math.max(0,Math.ceil((m.extra?45:field.pitch.seconds)-m.elapsed/HZ))
 export const duration=(m:Match,tick:number)=>(tick-m.since)/HZ
+// Only the keeper and the two defenders actually forming a wall take
+// the field for solo drills. Preserve roster order for deterministic saves.
+export function drillRoster(g:Roster,drill:Drill){
+  let wall=0
+  return g.players.filter(({footballer:r})=>r.team===1&&
+    (r.role==='keeper'||drill==='free-kick'&&wall++<2))
+}
 export function matchOverlay(m:Match,tick:number){
   const t=duration(m,tick)
+  if(m.drill){
+    if(m.phase==='lineup')return clamp(t/.14)
+    if(m.phase==='ready')return clamp(1-t/.14)
+    return 0
+  }
   if(m.phase==='gather')return Math.min(clamp(t/.42),clamp((2.75-t)/.56))
   if(m.phase==='lineup')return clamp(t/.33)
   if(m.phase==='leave')return Math.min(clamp(t/.32),clamp((1.04-t)/.4))

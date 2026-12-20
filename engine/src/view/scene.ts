@@ -711,6 +711,13 @@ export class View{
     const lateral=rel?dot(rel,side):0,alongBall=rel?dot(rel,forward(yaw)):0
     const drift=pitchBall?w.physics.velocity(pitchBall):undefined
     const framingBall=fieldLens(lateral,alongBall,drift?dot(drift,side):0,drift?dot(drift,forward(yaw)):0,cam.aspect,this.zoom)
+    // A practice restart reuses the very same ball. Keep the taker and
+    // goal in frame instead of chasing a rebound then whipping back.
+    if(football?.drill){
+      framingBall.depth=clamp(framingBall.depth,-.55,1.25)
+      framingBall.pull=Math.min(framingBall.pull,.75)
+      framingBall.side=clamp(framingBall.side,-.9,.9)
+    }
     const snapBall=this.reducedMotion||!pitchBall||matchFrame<.02
     // The same lag can lose the first lateral pass on a narrow display.
     this.ballSide.move(framingBall.side,10.8+5.6*narrow,dt,snapBall)

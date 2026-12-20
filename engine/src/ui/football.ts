@@ -26,10 +26,12 @@ const setText=(e:HTMLElement,text:string)=>{if(e.textContent!==text)e.textConten
 /** Event beats are timed in simulation ticks. An off-screen ball keeps
  * just one direction cue, even with the optional help overlay turned off. */
 export class FootballHud{
+  private leave:HTMLButtonElement
   private board:HTMLElement
   private veil:HTMLElement
   private caption:HTMLElement
   private note:HTMLElement
+  private target:HTMLElement
   private signal:HTMLElement
   private edge:HTMLElement
   private power:HTMLElement
@@ -43,10 +45,13 @@ export class FootballHud{
   private practiceSince=-Infinity
   private practicing=false
   constructor(private el:HTMLElement,private w:World,private v:View,private keys:FootballKeys){
-    el.innerHTML='<div class="ws-line" hidden></div><div class="ws-message"></div><div class="ws-cue"></div>'+
-      '<div class="ws-ball" hidden><i></i><b></b></div><div class="ws-power" hidden><i></i></div>'
+    el.innerHTML='<div class="ws-strip"><div class="ws-line" hidden></div><button type="button" class="ws-exit" data-action="football:leave" aria-label="退出练习" hidden>退出练习<kbd>X</kbd></button></div>'+
+      '<div class="ws-message"></div><div class="ws-cue"></div>'+
+      '<div class="ws-target" hidden></div><div class="ws-ball" hidden><i></i><b></b></div><div class="ws-power" hidden><i></i></div>'
     const find=(selector:string)=>el.querySelector<HTMLElement>(selector)!
+    this.leave=el.querySelector<HTMLButtonElement>('.ws-exit')!
     this.board=find('.ws-line');this.caption=find('.ws-message');this.note=find('.ws-cue')
+    this.target=find('.ws-target')
     this.edge=find('.ws-ball');this.signal=find('.ws-ball b');this.power=find('.ws-power')
     this.veil=document.createElement('div');this.veil.className='ws-fade';this.veil.hidden=true
     el.parentElement!.parentElement!.appendChild(this.veil)
@@ -54,7 +59,15 @@ export class FootballHud{
   goal(){this.practiceGoal=this.w.state.tick}
   // Use the same interpolated ball and camera as the frame on screen.
   // During a pass the previous camera can put the cue over the ball.
-  project(){
+  project(aim?:[number,number,number]){
+    if(aim&&!this.el.hidden){
+      const clip=this.projection.fromArray(aim).project(this.v.camera)
+      this.target.hidden=Math.abs(clip.x)>1||Math.abs(clip.y)>1||Math.abs(clip.z)>1
+      if(!this.target.hidden){
+        this.target.style.left=(50+50*clip.x)+'%'
+        this.target.style.top=(50-50*clip.y)+'%'
+      }
+    }else if(!this.target.hidden)this.target.hidden=true
     if(!this.track)return
     const {camera,bindings}=this.v,mesh=bindings.get(this.track)?.mesh
     const point=this.w.position(this.track),d=plane(this.w.actor.p,point)
@@ -102,6 +115,7 @@ export class FootballHud{
     const f=this.w.football.current?.field??this.w.football.nearby()?.field
     const [home,away]=soccer.teams.map(esc)
     const phase=m?.phase,live=!!m&&!!m.players.length&&!['gather','leave','result','huddle','lineup'].includes(m.phase)
+    this.leave.hidden=!m?.drill
     this.board.hidden=!live
     this.power.hidden=!this.v.footballWind
     if(!this.power.hidden)this.power.style.setProperty('--power',String(clamp(this.v.footballWind+.22)))
@@ -146,7 +160,7 @@ export class FootballHud{
             const take=m.server==='player',shot='<kbd>'+(classic?'D':'K')+'</kbd>',pass='<kbd>'+(classic?'S':'J')+'</kbd>'
             const aimed=m.drill||m.restart==='penalty'||m.restart==='free-kick'
             const instruction=aimed?(this.v.compact?'摇杆选角度 · 按住射门，松开起脚':
-              shot+' 蓄力　左右选角度　松开射门'+(m.drill?'　<kbd>'+(m.drill==='penalty'?'3':'2')+'</kbd> 换练习':'')):
+              shot+' 蓄力　<kbd>'+(classic?'← →':'A D')+'</kbd> 选角度　松开射门'+(m.drill?'　<kbd>'+(m.drill==='penalty'?'3':'2')+'</kbd> 换练习':'')):
               (this.v.compact?'按传球开出':pass+' 传球　方向选队友'+(m.restart==='kickoff'?toggle:''))
             hint=take?labels[m.restart]+'　'+instruction:side+' · '+labels[m.restart]
           }else if(m.drill||m.set)hint=''

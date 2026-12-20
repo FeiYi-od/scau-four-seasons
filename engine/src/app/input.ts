@@ -154,6 +154,12 @@ export class Controls{
         this.onAction('crouch');return
       }
       if(e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return
+      // Quitting a solo drill must work during the run-up, on the
+      // result beat and while pointer lock still owns the mouse.
+      if(this.active&&w.state.football?.drill&&(e.code==='KeyX'||e.code==='Escape')){
+        if(!e.repeat)this.onAction('football:leave')
+        e.preventDefault();return
+      }
       if(e.code==='Escape'&&this.active&&this.mouse.engaged){
         this.mouse.toggle();e.preventDefault();return
       }
@@ -369,15 +375,23 @@ export class Controls{
     const c=this.w.football.context()
     return c?.available&&(c.play&&footballActions(c)!=='watch'||c.training&&c.phase==='practice'&&c.distance<2.9)
   }
+  private aimFor(op:BallAction){
+    const thumb=op==='shoot'&&this.releasedAim&&this.releasedAim.until>=this.heldTime&&
+      !this.joystick.x&&!this.joystick.y?this.releasedAim.thumb:this.joystick
+    const keys=this.footballKeys.axes(this.keys)
+    return op==='shoot'&&!this.shotKey&&!thumb.x&&!thumb.y&&!keys.x&&!keys.y?{}:
+      this.footballKeys.aim(this.keys,thumb,this.w.actor.yaw,op)
+  }
+  private get shotPower(){return clamp(.26+this.heldTime*1.25)}
+  practiceAim(){
+    if(this.shooting&&this.w.state.football?.drill)return this.w.football.practiceAim(this.shotPower,this.aimFor('shoot'))
+  }
   /** Buffer an early press for less than a stride. Seeing a pass
    * coming should be enough to play a first-time shot or a one-two. */
   private kick(op:BallAction,power?:number){
     const c=this.w.football.context()
     if(!c?.available||!c.play&&!c.training)return
-    const thumb=op==='shoot'&&this.releasedAim&&this.releasedAim.until>=this.heldTime&&
-      !this.joystick.x&&!this.joystick.y?this.releasedAim.thumb:this.joystick
-    const aim=op==='shoot'&&!this.shotKey&&!thumb.x&&!thumb.y?{}:
-      this.footballKeys.aim(this.keys,thumb,this.w.actor.yaw,op)
+    const aim=this.aimFor(op)
     this.passBuffer=undefined
     if(c.kick)this.w.request({type:'football',op,power,...aim})
     else if(c.distance<6)this.passBuffer={until:this.w.state.tick+24,op,power,field:c.field,...aim}
@@ -424,7 +438,7 @@ export class Controls{
   }
   endShot(cancel=false){
     if(this.shooting){
-      if(!cancel)this.kick('shoot',clamp(.26+this.heldTime*1.25))
+      if(!cancel)this.kick('shoot',this.shotPower)
       this.releasedAim=undefined;this.shooting=false;this.view.footballWind=0;this.shotKey=undefined
     }
     if(this.view.holding&&this.w.actor.held){

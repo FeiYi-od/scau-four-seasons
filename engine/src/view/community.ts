@@ -8,6 +8,7 @@ import {disposePigment,type Cage} from './atelier/cage'
 import {CoverMarks} from './communityFocus'
 import {HZ,type TravelState} from '../kernel/protocol'
 import {clamp,look,plane} from '../kernel/math'
+import {drillRoster} from '../systems/football/state'
 import {cue as courtCue} from '../systems/courtMentor/cue'
 import {gripTime} from '../systems/errands/receipt'
 import {passTicks} from '../systems/community/habits'
@@ -51,6 +52,17 @@ export class Neighbours{
     this.participants=new ParticipantView(scene,player,compact,atelier,bodies,w.defs)
   }
   warm(compile:(objects:Group,map:Texture,loan?:string)=>void){
+    // Entering via a pitch anchor should warm the people about to play,
+    // not the equipment and five faces at a distant club activity.
+    const field=this.w.football.nearby()
+    if(field){
+      const group=drillRoster(field,'free-kick')
+      if(field.host&&!group.includes(field.host))group.unshift(field.host)
+      this.participants.warm(group.map(({id,footballer:r})=>({
+        id,outfit:'court',face:r.face,team:r.team===0?'jade':'amber',appearance:r.appearance
+      })),compile)
+      return
+    }
     const distance=(host:string)=>plane(this.w.actor.p,this.w.defs.get(host)!.p)
     const event=[...this.w.society.games.values()].sort((a,b)=>distance(a.scrimmage.host)-distance(b.scrimmage.host))[0]
     if(!event)return

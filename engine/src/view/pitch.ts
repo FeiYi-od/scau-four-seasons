@@ -28,7 +28,7 @@ export function teamRows(w:World,s:TravelState,rows:Participant[]){
   const current=w.football.current!,field=current.field,yaw=field.yaw??0
   const b=localPoint(field,w.physics.p(field.pitch.ball))
   for(let i=0;i<m.players.length;i++){
-    const r=m.players[i],e=current.players[i].footballer,keeper=r.role==='keeper'
+    const r=m.players[i],e=(m.drill?current.players.find(p=>p.id===r.id)!:current.players[i]).footballer,keeper=r.role==='keeper'
     const group=m.phase==='huddle'||m.phase==='gather'||m.phase==='lineup'
     const greeting=group&&r.id===talk?.speaker.id?talk.age:undefined
     const watch=group?0:wave(look(r.p,b)-r.yaw)

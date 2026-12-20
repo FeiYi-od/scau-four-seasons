@@ -134,17 +134,22 @@ export function setFormation(w:World,g:Roster,m:Match,hero:Footballer){
   return true
 }
 
-export function restartShot(f:Field,m:Match,b:Ball,power:number,corner:number){
+/** The intent at the plane of the goal. Actual drag, curl, blocks and
+ * the keeper still belong to the physical ball after foot contact. */
+export function restartTarget(f:Field,m:Match,power:number,corner:number):Vec{
   const pen=m.restart==='penalty',dir=attacks(m.serve),wide=f.pitch.goal[0]/2
   const goalX=-dir*corner*(wide-(pen?.63:.85)+Math.max(0,power-.83)*6)
-  const at:Vec=[goalX,0,dir*f.pitch.length*.5],out=direction(b.p,at)
-  const vel=(pen?12:11)+17*power,dist=plane(b.p,at),t=dist/vel
   // Lift a placed shot over the wall. Full power sacrifices accuracy;
   // the keeper still has to reach a rolling shot or track its arc.
   const height=pen?.23+1.62*power+Math.max(0,power-.84)*5:
     .52+1.21*power+Math.max(0,power-.79)*6
-  const v=mul(out,vel)
-  v[1]=clamp((height-b.p[1])/t+5.12*t,.42,9.2)
+  return [goalX,height,dir*f.pitch.length*.5]
+}
+export function restartShot(f:Field,m:Match,b:Ball,power:number,corner:number){
+  const pen=m.restart==='penalty',at=restartTarget(f,m,power,corner)
+  const vel=(pen?12:11)+17*power,t=plane(b.p,at)/vel
+  const v=mul(direction(b.p,at),vel)
+  v[1]=clamp((at[1]-b.p[1])/t+5.12*t,.42,9.2)
   return {v,kind:'shot' as const,bend:corner*(pen?.7:5.3)}
 }
 

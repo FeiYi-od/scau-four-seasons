@@ -5,10 +5,10 @@ import {clamp,delta,dot,forward,look,mul,norm,plane,vadd,wave,xyz,yawQ,zero} fro
 import {DT,HZ,type Cmd} from '../../kernel/protocol'
 import type {World} from '../../kernel/world'
 import type {Emit} from '../community/state'
-import {advance,direction,duration,footPoint,matchTime,other,speed,within,swingLeg,type Ball,type Footballer,type Drill,type Match,type Restart,type RunUp,type Side,type Roster,type Runner} from './state'
+import {advance,direction,drillRoster,duration,footPoint,matchTime,other,speed,within,swingLeg,type Ball,type Footballer,type Drill,type Match,type Restart,type RunUp,type Side,type Roster,type Runner} from './state'
 import {crossing,loft,option,outOfPlay,pass,shot,type Strike} from './strikes'
 import {catchShot,decision,ownerOf,run,tap,think} from './tactics'
-import {computerService,lateContact,pickServer,practiceSpot,restartShot,setFormation,startRun} from './setPieces'
+import {computerService,lateContact,pickServer,practiceSpot,restartShot,restartTarget,setFormation,startRun} from './setPieces'
 import {ballAt,form,turf} from './formation'
 
 /** The same dynamic body is used in a match, as a loose ball and as
@@ -42,9 +42,9 @@ export class Football{
     const p=this.w.physics
     for(const {field,players,host} of this.fields)for(const {id} of players){
       const r=m?.players.find(r=>r.id===id)
-      p.projectResident(id,!!r||id===host?.id,undefined,!!r)
+      p.projectResident(id,!!r||id===host?.id&&(!m?.players.length||m.field!==field.id),undefined,!!r)
       if(r)p.warp(id,worldPoint(field,footPoint(r,this.w.state.tick)),yawQ(r.yaw+(field.yaw??0)))
-      else if(host?.id===id)p.warp(id,host.p,yawQ(host.yaw??0))
+      else if(host?.id===id&&(!m?.players.length||m.field!==field.id))p.warp(id,host.p,yawQ(host.yaw??0))
     }
   }
   get current(){
@@ -111,6 +111,7 @@ export class Football{
   leave(){
     const s=this.w.state,m=s.football
     if(!m){this.endPractice();return}
+    if(m.drill){this.clear('left');return}
     if(m.phase==='leave')return
     if(!m.players.length){this.clear('cancelled');return}
     delete m.set;advance(m,'leave',s.tick)
@@ -136,6 +137,16 @@ export class Football{
       players:[],controlAt:s.tick,serve:0,restart:'kickoff',spot:zero(),nextThink:s.tick,
       passes:[0,0],shots:[0,0],saves:[0,0]}
     return
+  }
+  private corner(f:Field,b:Ball,heading:number){
+    return clamp(wave(look(b.p,[0,0,-f.pitch.length/2])-heading)*4.1,-1,1)
+  }
+  practiceAim(power:number,aim:{heading?:number;corner?:number}){
+    const m=this.w.state.football
+    if(!m?.drill||!m.set||m.set.run)return
+    const f=this.current!.field
+    const side=aim.corner??this.corner(f,this.ball(f),(aim.heading??this.w.actor.yaw)-(f.yaw??0))
+    return worldPoint(f,restartTarget(f,m,power,side))
   }
   command(c:Extract<Cmd,{type:'football'}>):string|undefined{
     const w=this.w,s=w.state,m=s.football,t=s.tick
@@ -211,9 +222,7 @@ export class Football{
     const aim=forward((c.heading??w.actor.yaw)-(f.yaw??0))
     let hit:Strike
     if(c.op==='shoot'&&m?.set&&(m.restart==='penalty'||m.restart==='free-kick'&&Math.abs(f.pitch.length/2+b.p[2])<31)){
-      const angle=look(b.p,[0,0,-f.pitch.length/2])
-      const side=clamp(wave(angle-look(zero(),aim))*4.1,-1,1)
-      hit=restartShot(f,m,b,c.power??.53,c.corner??side)
+      hit=restartShot(f,m,b,c.power??.53,c.corner??this.corner(f,b,look(zero(),aim)))
     }
     else if(c.op==='shoot')hit=shot(f,b,!m&&aim[2]>0?1:0,aim,c.power??.53,w.actor.pitch,undefined,c.corner)
     else if(c.op==='challenge'){
@@ -305,7 +314,9 @@ export class Football{
   }
   private setupAgain(g:Roster,m:Match){
     if(!setFormation(this.w,g,m,this.hero(g.field))){this.clear('blocked');return}
-    advance(m,'ready',this.w.state.tick)
+    delete m.attempt
+    if(m.drill&&m.phase!=='lineup')this.resume(g,m)
+    else advance(m,'ready',this.w.state.tick)
   }
   private service(g:Roster,m:Match){
     const f=g.field,t=this.w.state.tick,b=this.ball(f),hero=this.hero(f)
@@ -375,6 +386,10 @@ export class Football{
         score:[0,0],elapsed:0,extra:false,players:[],controlAt:t,serve:0,restart:type,spot:zero(),nextThink:t,
         passes:[0,0],shots:[0,0],saves:[0,0]}
     }else if(m.drill!==type){
+      // A change of drill may add/remove a wall. Unproject those
+      // bodies before the new roster enters, including after a save.
+      if(m.players.length){this.restore();m.players=[]}
+      delete m.last;delete m.firstTouch;delete m.scorer
       m.score=[0,0];m.shots=[0,0];m.saves=[0,0]
       m.cause=this.emit('football.drill','player',f.id,{kind:type}).id
     }
@@ -397,8 +412,15 @@ export class Football{
     if(m.phase==='huddle')return true
     if(m.phase==='lineup'){
       if(m.drill){
-        if(age>=.43){
-          if(!m.players.length&&!form(this.w,g,m)){this.clear('blocked');return true}
+        if(age>=.15){
+          if(!m.players.length){
+            // Set up at the spot directly. Centre-circle occupancy and
+            // teammates outside the drill should not delay the kick.
+            m.players=drillRoster(g,m.drill).map(({id,footballer:{team,role}})=>({
+              id,role,team,p:zero(),v:zero(),yaw:0,stride:0,task:'wait',aim:zero()
+            }))
+            if(g.host&&!m.players.some(r=>r.id===g.host!.id))this.w.physics.projectResident(g.host.id,false)
+          }
           m.restart=m.drill;m.spot=practiceSpot(f,m.drill);m.server='player'
           this.setupAgain(g,m)
         }
@@ -408,14 +430,14 @@ export class Football{
       return true
     }
     if(m.phase==='goal'){
-      if(age>=2.02){
+      if(age>=(m.drill ? .94 : 2.02)){
         if(m.drill)this.setupAgain(g,m)
         else if(this.setup(g,m))advance(m,'ready',t)
       }
       return true
     }
     if(m.phase==='ready'){
-      if(age>=.6)this.resume(g,m)
+      if(age>=(m.drill ? .15 : .6))this.resume(g,m)
       return true
     }
     if(m.phase==='leave'){
@@ -431,12 +453,15 @@ export class Football{
       return true
     }
     if(m.phase==='out'){
-      if(age>1.02)this.setupAgain(g,m)
+      if(age>(m.drill ? .68 : 1.02))this.setupAgain(g,m)
       return true
     }
     if(m.set){this.service(g,m);return true}
     if(m.drill){
-      if(m.attempt!==undefined&&t-m.attempt>HZ*3.2)advance(m,'out',t)
+      if(m.attempt!==undefined){
+        const elapsed=(t-m.attempt)/HZ
+        if(elapsed>2.1||elapsed>.86&&(m.last?.kind==='save'||norm(this.ball(f).v)<.28))advance(m,'out',t)
+      }
       return false
     }
     if(++m.elapsed>=(m.extra?45:f.pitch.seconds)*HZ){

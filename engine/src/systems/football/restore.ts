@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {within,type Kick,type Side,type RunUp} from './state'
+import {drillRoster,within,type Kick,type Side,type RunUp} from './state'
 import {HZ,type Save} from '../../kernel/protocol'
 import type {World} from '../../kernel/world'
 import type {Vec} from '../../content/schema'
@@ -69,9 +69,11 @@ export function validFootball(w:World,data:Save){
   const q=m.last
   if(q!==undefined&&(!q||!has(q.id)||!link(q.to)||team(q.id)!==q.team||!hits.includes(q.kind)||!integer(q.at,tick)))return false
   if(m.players.length===0)return ['invite','gather','leave'].includes(m.phase)||!!m.drill&&m.phase==='lineup'
-  if(m.players.length!==players.length||m.phase==='invite')return false
-  for(let i=0;i<players.length;i++){
-    const r=m.players[i],spec=players[i]
+  // Previous saves include a full match roster even for a penalty.
+  const expected=m.drill&&m.players.length!==players.length?drillRoster(g,m.drill):players
+  if(m.players.length!==expected.length||m.phase==='invite')return false
+  for(let i=0;i<expected.length;i++){
+    const r=m.players[i],spec=expected[i]
     if(!r||r.id!==spec.id||r.team!==spec.footballer.team||r.role!==spec.footballer.role||
       !xyz(r.p)||!within(f,r.p,.1)||Math.abs(r.p[1])>.44||!xyz(r.v)||norm(r.v)>14||
       !xyz(r.aim)||!within(f,r.aim,.1)||!yaw(r.yaw)||!tasks.includes(r.task)||!link(r.mark)||

@@ -472,6 +472,12 @@ test('penalty and free-kick drills share the match ball, wait for contact and le
     const m=w.state.football!
     assert(m.set)
     assert.equal(m.drill,'penalty');assert.equal(m.elapsed,0)
+    assert.equal(m.players.length,1)
+    assert.equal(m.players[0].role,'keeper')
+    const left=w.football.practiceAim(.55,{corner:-1})!,right=w.football.practiceAim(.55,{corner:1})!
+    assert(localPoint(f,left)[0]<-2.5&&localPoint(f,right)[0]>2.5)
+    assert(Math.abs(localPoint(f,left)[2]+end)<.001)
+    assert(right[1]<w.football.practiceAim(.82,{corner:1})![1])
     assert.equal(footballActions(w.football.context()!),'shoot')
     assert.equal(m.server,'player')
     const b=pos(w),keeper=m.players.find(r=>r.role==='keeper'&&r.team===1)!
@@ -492,6 +498,7 @@ test('penalty and free-kick drills share the match ball, wait for contact and le
     assert(m.set&&m.phase==='play')
     send(w,{type:'football',op:'free-kick'});w.advance(148)
     assert.equal(m.drill,'free-kick');assert.equal(m.shots[0],0)
+    assert.equal(m.players.length,3)
     assert.equal(m.players.filter(r=>r.team===1&&Math.abs(plane(pos(w),r.p)-9.43)<.1).length,2)
     send(w,{type:'football',op:'shoot',power:.69,corner:1});w.advance(38)
     assert.equal(m.shots[0],1)
@@ -503,9 +510,43 @@ test('penalty and free-kick drills share the match ball, wait for contact and le
     w.load(w.save());w.advance(540)
     assert.equal(w.state.football?.drill,'free-kick')
     assert(w.state.football?.set)
-    send(w,{type:'cancel'});w.advance(108)
+    send(w,{type:'cancel'})
     assert(!w.state.football)
   }finally{w.dispose()}
+})
+
+test('solo drills release movement, the ball and the temporary cast on the very next step',()=>{
+  for(const stage of ['lineup','ready','aim','approach','flying','result','next']){
+    const w=make(),g=w.football.fields[0]
+    try{
+      send(w,{type:'football',op:'practice'})
+      send(w,{type:'football',op:'penalty'})
+      if(stage!=='lineup')w.advance(stage==='ready'?15:40)
+      if(['approach','flying','result','next'].includes(stage)){
+        send(w,{type:'football',op:'shoot',power:.67,corner:-1})
+        w.advance(stage==='approach'?6:stage==='flying'?30:stage==='result'?90:207)
+      }
+      const m=w.state.football!
+      if(stage==='approach')assert(m.set?.run)
+      if(stage==='flying')assert(m.attempt!==undefined)
+      if(stage==='result')assert.equal(m.phase,'goal')
+      if(stage==='next')assert(m.set&&!m.set.run)
+      if(stage==='ready'||stage==='lineup')assert.equal(m.phase,stage)
+      w.load(w.save())
+      const p=[...w.actor.p] as Vec
+      const events=send(w,stage==='result'?{type:'cancel'}:{type:'football',op:'leave'})
+      assert.equal(events.filter(e=>e.type==='football.ended').length,1)
+      assert(!w.state.football&&!w.state.training&&!w.state.footwork&&!w.state.footRun,stage)
+      for(const r of g.players)assert.equal(w.football.active(r.id),r===g.host)
+      assert(!w.football.practiceAim(.5,{}))
+      const before=pos(w)
+      send(w,{type:'move',forward:-1,right:0,sprint:false,brake:false})
+      w.advance(36)
+      assert(plane(p,w.actor.p)>.18,stage)
+      if(stage==='approach')assert(plane(before,pos(w))<.06,'cancel must not dispatch a late shot')
+      assert(!w.state.football)
+    }finally{w.dispose()}
+  }
 })
 
 test('a late challenge at our goal sets an away penalty, waits for their run and charges no clock time',()=>{

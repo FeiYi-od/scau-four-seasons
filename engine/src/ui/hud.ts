@@ -573,6 +573,7 @@ export class HUD{
         break
       }
       case 'football':
+        if(w.state.football?.drill&&['leave','reset','penalty','free-kick'].includes(id))c.reset()
         if(id==='training'||id==='friendly'||id==='challenge'&&w.state.football?.phase==='huddle')send({type:'football',op:'play',level:id})
         else if(id==='practice'||id==='invite'||id==='start'||id==='leave'||id==='reset'||id==='call'||id==='challenge'||id==='penalty'||id==='free-kick')send({type:'football',op:id})
         break
@@ -838,8 +839,7 @@ export class HUD{
       const playing=foot?.play
       const sport=foot?.phase==='invite'||w.state.football&&!playing?' ':
         foot?.drill?(actions==='watch'?'':touch('shoot','ball','射门','primary',true))+touch('football:reset','ball','重来','minor')+
-          (foot.drill==='penalty'?touch('football:free-kick','up','任意球','alt'):touch('football:penalty','up','点球','alt'))+
-          touch('football:leave','close','结束','ball-action'):
+          (foot.drill==='penalty'?touch('football:free-kick','up','任意球','alt'):touch('football:penalty','up','点球','alt')):
         playing&&actions!=='all'?(actions==='shoot'?touch('shoot','ball','射门','primary',true):'')+
           touch('foot:find','focus','看球','rise')+touch('football:leave','close','离场','ball-action'):
         foot?.canAsk&&!foot.training?touch('football:invite','game','约球','primary')+
@@ -940,7 +940,7 @@ export class HUD{
   }
   projectGuides(){
     this.catchGuide.frame()
-    this.football.project()
+    this.football.project(this.controls.practiceAim())
   }
   update(dt:number,force=false){
     const c=this.cache,w=this.w,a=w.actor,v=this.view
@@ -977,7 +977,7 @@ export class HUD{
     const now=performance.now()
     // An open pitch has no menu to tap through. Keep the touch controls
     // available on a restart while the player considers a pass.
-    if(this.view.compact&&this.w.state.football?.set&&!this.phone.open)this.presence.wake()
+    if(this.view.compact&&(this.w.state.football?.drill||this.w.state.football?.set)&&!this.phone.open)this.presence.wake()
     this.presence.frame()
     this.atlas.update()
     this.football.frame(this.photo||this.muted||this.phone.open||this.worldMap.open)
