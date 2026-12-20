@@ -8,7 +8,7 @@ import type {Entity,Pack,Vec} from '../src/content/schema'
 import {axes,isField,localPoint,worldPoint} from '../src/content/pitch'
 import {goalFrame} from '../src/view/groundBoard'
 import {cueFor} from '../src/systems/acoustics'
-import {FootballKeys} from '../src/app/footballKeys'
+import {FootballKeys,footballActions} from '../src/app/footballKeys'
 import {ready} from '../src/kernel/physics'
 import {checkCommand,HZ,type Cmd} from '../src/kernel/protocol'
 import {World} from '../src/kernel/world'
@@ -204,7 +204,9 @@ test('kick power, a lead pass, and a defender crossing the passing lane change p
   assert(lane(b.p,[0,0,-51],0,[blocker])<lane(b.p,[0,0,-51],0,[]))
   const w=make();match(w)
   const seq=w.events.seq
+  assert.equal(footballActions(w.football.context()!),'all')
   const events=send(w,{type:'football',op:'pass'})
+  assert.equal(footballActions(w.football.context()!),'watch')
   assert(!events.some(e=>e.type==='football.kick'))
   const run=w.state.football?.set?.run
   assert(run)
@@ -250,7 +252,9 @@ test('the referee awards the right restart, counts once, and gives the next kick
   w.advance(60)
   assert.equal(m.phase,'play');assert.equal(m.score[0],1);assert.equal(m.serve,1)
   assert(m.set);assert.equal(!!m.last,false)
+  assert.equal(footballActions(w.football.context()!),'watch')
   w.advance(50)
+  assert.equal(footballActions(w.football.context()!),'all')
   assert.equal(w.state.football?.last?.team,1)
   w.dispose()
 })
@@ -430,6 +434,7 @@ test('penalty and free-kick drills share the match ball, wait for contact and le
     const m=w.state.football!
     assert(m.set)
     assert.equal(m.drill,'penalty');assert.equal(m.elapsed,0)
+    assert.equal(footballActions(w.football.context()!),'shoot')
     assert.equal(m.server,'player')
     const b=pos(w),keeper=m.players.find(r=>r.role==='keeper'&&r.team===1)!
     assert(Math.abs(b[2]+end-11)<.02&&Math.abs(b[0])<.01)

@@ -1,4 +1,5 @@
 import {nativeEditor,screenPoint,screenBox,orientationLabel,turnScreen,screenWidth} from '../app/display'
+import {footballActions} from '../app/footballKeys'
 import {SkinCycle} from '../systems/skinCycle'
 import {isPace} from '../systems/clock'
 import {isClimate,isSeason} from '../systems/weather'
@@ -703,7 +704,7 @@ export class HUD{
     const portable=canSit&&focus?.grip
     const retrieve=controlsNeeded?w.basketFocus():undefined
     const game=w.challenge,b=w.state.badminton,racket=a.racket
-    const foot=w.football.context()
+    const foot=w.football.context(),actions=foot&&footballActions(foot)
     const feed=racket&&(!racket.shuttle||racket.landed!==undefined)
     const shooting=!!a.dribble||item?.tags?.includes('basketball')
     const auto=w.state.returnAt>w.state.tick
@@ -755,7 +756,10 @@ export class HUD{
     if(foot?.available&&(foot.training||foot.play)){
       label='';cmd=''
       const classic=this.controls.footballKeys.classic
-      commands=[[classic?'S':'J',foot.challenge?'抢断':foot.kick?'传球':'要球'],[classic?'D':'K','射门'],[classic?'W':'I','直塞'],[classic?'A':'O','高传'],['Q','看球'],foot.play?['X','结束']:['B','回球']]
+      const shot=[classic?'D':'K','射门']
+      commands=actions==='watch'?[]:actions==='shoot'?[shot]:
+        [[classic?'S':'J',foot.challenge?'抢断':foot.kick?'传球':'要球'],shot,[classic?'W':'I','直塞'],[classic?'A':'O','高传']]
+      commands.push(['Q','看球'],foot.play?['X','结束']:['B','回球'])
     }
     if(guided&&a.tether)commands=[['左键 / 右键','各手持索'],['W / S','收放'],['A / D','转向'],['空格',a.tether.other?'松开双索':'接索']]
     if(guided&&!commands.length)commands=[['WASD','移动'],['鼠标','环顾'],['Shift','跑'],['空格','跳跃'],['Ctrl',a.stance?.low?'起身':'蹲下'],['C','视角']]
@@ -798,9 +802,11 @@ export class HUD{
         touch('crouch',a.stance?.low?'up':'down',a.stance?.low?'起身':'蹲下','minor'):''
       const playing=foot?.play
       const sport=foot?.phase==='invite'||w.state.football&&!playing?' ':
-        foot?.drill?touch('shoot','ball','射门','primary',true)+touch('football:reset','ball','重来','minor')+
+        foot?.drill?(actions==='watch'?'':touch('shoot','ball','射门','primary',true))+touch('football:reset','ball','重来','minor')+
           (foot.drill==='penalty'?touch('football:free-kick','up','任意球','alt'):touch('football:penalty','up','点球','alt'))+
           touch('football:leave','close','结束','ball-action'):
+        playing&&actions!=='all'?(actions==='shoot'?touch('shoot','ball','射门','primary',true):'')+
+          touch('foot:find','focus','看球','rise')+touch('football:leave','close','离场','ball-action'):
         foot?.canAsk&&!foot.training?touch('football:invite','game','约球','primary')+
           (foot.kick||foot.carrying?touch('football:practice','ball','踢球','alt'):rise):
         foot&&!foot.training&&!playing&&(foot.carrying||foot.available&&foot.distance<1.82)?

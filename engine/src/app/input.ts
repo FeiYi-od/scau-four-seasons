@@ -5,7 +5,7 @@ import {walkStick} from '../systems/pace'
 import {drivingStick} from './drivingStick'
 import {crouchDepth} from '../systems/stance'
 import {screenDelta} from './display'
-import {FootballKeys,type BallAction} from './footballKeys'
+import {FootballKeys,footballActions,type BallAction} from './footballKeys'
 import {MouseLook} from './mouseLook'
 import {FlightLook} from './flightLook'
 import {releaseInputs} from '../systems/actor'
@@ -353,7 +353,7 @@ export class Controls{
   }
   private footballReady(){
     const c=this.w.football.context()
-    return c?.available&&(c.play&&(!c.drill&&!c.restart||c.kick)||c.training&&c.phase==='practice'&&c.distance<2.9)
+    return c?.available&&(c.play&&footballActions(c)!=='watch'||c.training&&c.phase==='practice'&&c.distance<2.9)
   }
   /** Buffer an early press for less than a stride. Seeing a pass
    * coming should be enough to play a first-time shot or a one-two. */
@@ -391,7 +391,7 @@ export class Controls{
     if(c.phase!=='practice'&&!c.play)return true
     if(!c.available||!c.play&&(!c.training||!c.kick))return false
     if(intent==='through'||intent==='use'||intent==='loft'||intent==='pass'){
-      if(c.drill||c.restart==='penalty')return true
+      if(footballActions(c)!=='all')return true
       if(c.challenge)this.onAction('football:challenge')
       else if(c.play&&!c.kick&&c.distance>2.5)this.onAction('football:call')
       else this.kick(intent==='use'?'pass':intent)

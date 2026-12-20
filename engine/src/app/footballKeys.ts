@@ -1,7 +1,14 @@
 // SPDX-License-Identifier: MIT
+import type {Drill,Restart} from '../systems/football/state'
 import {clamp} from '../kernel/math'
 export type Layout='classic'|'campus'
 export type BallAction='shoot'|'pass'|'through'|'loft'
+// Set pieces still use the play phase. Do not offer a pass or queue a
+// call during someone else's restart or once the run-up has started.
+export function footballActions(c:{restart?:Restart;drill?:Drill;kick:boolean}){
+  if((c.restart||c.drill)&&!c.kick)return 'watch'
+  return c.drill||c.restart==='penalty'?'shoot':'all'
+}
 const classic:Partial<Record<string,BallAction>>={KeyD:'shoot',KeyS:'pass',KeyW:'through',KeyA:'loft'}
 const extra:Partial<Record<string,BallAction>>={KeyK:'shoot',KeyJ:'pass',KeyI:'through',KeyO:'loft'}
 const arrow=/^Arrow(Left|Right|Up|Down)$/
