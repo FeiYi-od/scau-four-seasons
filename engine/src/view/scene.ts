@@ -1,5 +1,6 @@
 import {PitchView} from './pitch'
-import {strikePose} from './strikePose'
+import {fieldLens} from './fieldLens'
+import {playerStrike} from './strikePose'
 import {screenWidth,screenHeight} from '../app/display'
 import * as T from 'three'
 import {Wardrobe} from '../app/wardrobe'
@@ -527,7 +528,7 @@ export class View{
     this.player.update(receiveOffer(offer,root,{dt,time:s.tick/HZ,action:seatedCart?'sit':cartBody?'free':sample.action,cart,
       callForPass:!this.first&&s.football?.phase==='play'&&s.football.called!==undefined
         ?(s.tick-s.football.called)/HZ:undefined,
-      strike:!a.held&&!ride&&!a.seated&&!a.transition?strikePose(s.footwork,s.tick,angle,this.footballWind):undefined,
+      strike:!a.held&&!ride&&!a.seated&&!a.transition?playerStrike(w,s,angle,this.footballWind):undefined,
       basketSeat:seatedCart?{origin:local(seatedCart.mesh.position.toArray()),stroke:vehicle!.cartSeat!,height:underShoe,air:vehicle!.axles?.air===3}:undefined,
       suspended:this.suspended,handset:physical?this.handset:0,righting,flight,acquisition,
       ...physical&&this.handsetTap&&{handsetTap:this.handsetTap},crouch:crouchDepth(a),
@@ -704,14 +705,13 @@ export class View{
     const pitchBall=liveFootball&&!this.first?w.football.current?.field.pitch.ball:undefined
     const rel=pitchBall?delta(w.position(pitchBall),a.p):undefined
     const lateral=rel?dot(rel,side):0,alongBall=rel?dot(rel,forward(yaw)):0
-    const zoomSpace=clamp((this.zoom-2)/2.4)
-    const stretch=clamp((Math.hypot(lateral,alongBall)-1.9)/11)*zoomSpace
+    const drift=pitchBall?w.physics.velocity(pitchBall):undefined
+    const framingBall=fieldLens(lateral,alongBall,drift?dot(drift,side):0,drift?dot(drift,forward(yaw)):0,cam.aspect,this.zoom)
     const snapBall=this.reducedMotion||!pitchBall||matchFrame<.02
-    const limit=(portrait?2.3:4.15)*zoomSpace
-    this.ballSide.move(clamp(lateral*.43,-limit,limit),8,dt,snapBall)
-    this.ballDepth.move(clamp(alongBall*.36,-3.6*zoomSpace,2.5*zoomSpace),7,dt,snapBall)
-    this.pitchWidth.move(stretch,5.4,dt,snapBall)
-    const wideBall=this.pitchWidth.x*matchFrame
+    this.ballSide.move(framingBall.side,10.8,dt,snapBall)
+    this.ballDepth.move(framingBall.depth,10,dt,snapBall)
+    this.pitchWidth.move(framingBall.pull,framingBall.pull>this.pitchWidth.x?9.5:5.2,dt,snapBall)
+    const wideBall=clamp(this.pitchWidth.x/6.8)*matchFrame
     const shift=opening+matchFrame*(portrait?.76:1.15)+focus*((.738-.232*narrow)*focusSide-opening)
     // Blend crouch, sit and saddle height through the transfer. Use the
     // animated head for near views, damp only small footstep motion.
@@ -747,13 +747,13 @@ export class View{
     // at normal follow distance. Never push in over an intentional close-up.
     if(matchFrame>.001){
       const ahead=forward(a.yaw)
-      const lead=1.05+this.ballDepth.x
+      const lead=1.05+this.ballDepth.x-.64*wideBall
       pivot[0]+=matchFrame*(ahead[0]*lead+side[0]*this.ballSide.x)
       pivot[2]+=matchFrame*(ahead[2]*lead+side[2]*this.ballSide.x)
       pivot[1]-=matchFrame*.18
     }
     const framing=this.playView.x*clamp((this.zoom-3)/2)*(portrait?.185:.096)
-    const boom=(this.zoom+wideBall*(portrait?4.3:3.6)+matchFrame*(portrait?2.82:2.44)+(cabin?ride*mount!.wheelbase*1.22:0))*(portrait?1.13:1)*(1+.24*ride-.28*sit-.584*flank-.059*basket)*(1-.44*dive)*(1-framing)*(1+this.lineView.x*.14+this.chaseView.x*.072)
+    const boom=(this.zoom+this.pitchWidth.x*matchFrame+matchFrame*(portrait?2.82:2.44)+(cabin?ride*mount!.wheelbase*1.22:0))*(portrait?1.13:1)*(1+.24*ride-.28*sit-.584*flank-.059*basket)*(1-.44*dive)*(1-framing)*(1+this.lineView.x*.14+this.chaseView.x*.072)
     const baseBoom=boom+frame*(Math.min(boom,2.82+.66*Number(portrait))-boom)+place*(Math.min(boom,2.46+.44*Number(portrait))-boom)+door*(Math.min(boom,4.45)-boom)
     const shoulderD=baseBoom-tight*Math.max(0,baseBoom-(1.65+.082*narrow)*clamp(this.zoom/5.25,.76,1.49))
     const horizontal=shoulderD+focus*(Math.min(shoulderD,2.13+.76*narrow)-shoulderD)

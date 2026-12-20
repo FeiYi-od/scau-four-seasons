@@ -6,6 +6,7 @@ import {clamp,plane} from '../kernel/math'
 import {HZ} from '../kernel/protocol'
 import type {World} from '../kernel/world'
 import type {View} from '../view/scene'
+import {labels} from '../systems/football/setPieces'
 import {duration,matchOverlay,matchTime,type Match} from '../systems/football/state'
 import {esc} from './icons'
 
@@ -115,21 +116,34 @@ export class FootballHud{
           stat(m.passes,'传球')+stat(m.saves,'扑救')+action('leave','回到球场','X')+'</div>'
       }else if(live){
         const seconds=matchTime(f,m)
-        put(this.board,'<span>'+home+'</span><b>'+m.score[0]+'</b><time class="'+(seconds<=20?'last':'')+'">'+
+        this.board.classList.toggle('ws-drill',!!m.drill)
+        put(this.board,m.drill?'<span>'+labels[m.drill]+'练习</span><strong>'+m.score[0]+'</strong><small>进球</small><strong>'+m.shots[0]+'</strong><small>射门</small>':
+          '<span>'+home+'</span><b>'+m.score[0]+'</b><time class="'+(seconds<=20?'last':'')+'">'+
           (m.extra?'<i>金球</i>':'')+time(seconds)+'</time><b>'+m.score[1]+'</b><span>'+away+'</span>')
         const side=m.serve?away:home
-        if(phase==='goal'){
+        if(m.drill&&(phase==='goal'||phase==='out')){
+          const result=phase==='goal'?'进了':m.last?.kind==='save'?'被扑出':'没打进'
+          message='<div class="ws-whistle"><strong>'+result+'</strong></div>'
+        }else if(phase==='goal'){
           const own=m.scorer==='player'?m.serve===0:m.players.some(r=>r.id===m.scorer&&r.team===m.serve)
           const who=m.scorer==='player'?'你':m.scorer?esc(this.w.targetName(m.scorer)):''
           message='<div class="ws-whistle"><small>'+(m.serve?home:away)+'</small><strong>'+
             (own?'乌龙球':who?who+'进球了':'进球了')+'</strong></div>'
         }else if(phase==='out'){
           message='<div class="ws-whistle"><small>'+side+'</small><strong>'+
-            ({sideline:'边线球','goal-kick':'球门球',corner:'角球',kickoff:'中圈开球'})[m.restart]+'</strong></div>'
+            labels[m.restart]+'</strong></div>'
         }else if(phase==='play'){
-          this.finder(soccer.ball)
+          if(!m.set)this.finder(soccer.ball)
           if(m.extra&&m.elapsed<HZ*2)message='<div class="ws-whistle"><strong>金球决胜</strong></div>'
-          if(m.called!==undefined&&t-m.called<55)hint='已要球'
+          if(m.set&&!m.set.run&&!this.v.footballWind){
+            const take=m.server==='player',shot='<kbd>'+(classic?'D':'K')+'</kbd>',pass='<kbd>'+(classic?'S':'J')+'</kbd>'
+            const aimed=m.drill||m.restart==='penalty'||m.restart==='free-kick'
+            const instruction=aimed?(this.v.compact?'摇杆选角度 · 按住射门，松开起脚':
+              shot+' 蓄力　左右选角度　松开射门'+(m.drill?'　<kbd>'+(m.drill==='penalty'?'3':'2')+'</kbd> 换练习':'')):
+              (this.v.compact?'按传球开出':pass+' 传球　方向选队友'+(m.restart==='kickoff'?toggle:''))
+            hint=take?labels[m.restart]+'　'+instruction:side+' · '+labels[m.restart]
+          }else if(m.drill||m.set)hint=''
+          else if(m.called!==undefined&&t-m.called<55)hint='已要球'
           else if(!this.v.compact&&(switched||age<7&&m.elapsed<HZ*7))hint=map+toggle
           else if(!this.v.compact&&age<10&&m.elapsed<HZ*10)hint='<kbd>Q</kbd> 看球　按住 '+(classic?'D':'K')+' 蓄力，按左或右选角度，松开射门'
         }
@@ -145,7 +159,7 @@ export class FootballHud{
           hint+='　找门边的'+esc(this.w.targetName(soccer.host))+'约球'
       }else if(soccer.training&&desktop&&(switched||t-this.practiceSince<9*HZ)){
         hint=switched?map+toggle:'<kbd>'+(classic?'方向键':this.keys.pending?'方向键 / WASD':'WASD')+'</kbd> 带球　<kbd>'+(classic?'D':'K')+'</kbd> 蓄力射门　'+
-          (soccer.zone?'<kbd>B</kbd> 回球　':'')+'<kbd>X</kbd> 结束'+toggle
+          (soccer.zone?'<kbd>B</kbd> 回球　<kbd>2</kbd> 点球　<kbd>3</kbd> 任意球　':'')+'<kbd>X</kbd> 结束'+toggle
       }
       if(soccer.distance>6&&soccer.distance<84&&(soccer.training||t-this.entered<8*HZ))this.finder(soccer.ball)
     }

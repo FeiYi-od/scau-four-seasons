@@ -38,7 +38,7 @@ export type { AvatarOutfit } from './avatar/outfit'
 
 /** All targets are local to the soles, or to the vehicle root when riding.
  * Forward is -Z. Grips already include steering. Rests mark sole centres. */
-import {counterArm,stepBall,type FootMotion} from './strikePose'
+import {counterArm,stepBall,shiftWeight,type FootMotion} from './strikePose'
 
 export interface AvatarFrame {
   strike?:FootMotion
@@ -470,6 +470,7 @@ export function createAvatar(playerData:ArrayBuffer){
       pelvis.z+=clamp(.408+stem,.08,.248)*crossing
     }
 
+    if(f.strike)shiftWeight(f.strike,pelvis)
     if(recover)righting.pelvis(recover,pelvis)
     if(swim)water.pelvis(pelvis)
     if(landing)pelvis.lerp(entry[0].p,landing)

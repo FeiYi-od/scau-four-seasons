@@ -2,15 +2,28 @@
 import {attacks,axes,worldPoint,type Field} from '../../content/pitch'
 import type {Vec} from '../../content/schema'
 import {clamp,delta,dot,forward,look,mul,plane,rot,vadd,wave,xyz,yawQ} from '../../kernel/math'
-import {DT,HZ} from '../../kernel/protocol'
+import {DT,G,HZ} from '../../kernel/protocol'
 import type {World} from '../../kernel/world'
-import {direction,other,speed,type Ball,type Footballer,type Match,type Roster,type Runner,type Side,type Task} from './state'
+import {direction,footPoint,other,speed,type Ball,type Footballer,type Match,type Roster,type Runner,type Side,type Task} from './state'
 import {keeperSave,lane,option,pass,shot,type Strike} from './strikes'
 
 /** Positioning is decided at 9 Hz. The motor, first touches and saves use
  * the physics tick. Only one player presses. A second covers a lane,
  * wide players hold width and the keeper tracks the goal mouth. */
-function intercept(r:Footballer,b:Ball,pace:number,max=2.05){
+export function intercept(r:Footballer,b:Ball,pace:number,max=2.05){
+  // A high clearance can pass directly above the nearest player. Race
+  // to its descending playable height, not to its current ground shadow.
+  // Re-estimate on each decision so a deflection changes the run at once.
+  if(b.p[1]>.94||b.v[1]>4.15){
+    const disc=b.v[1]**2+2*G*(b.p[1]-.82)
+    if(disc>=0){
+      const time=clamp((b.v[1]+Math.sqrt(disc))/G,0,2.55)
+      if(time>.14){
+        const travel=time/(1+time*(.025+speed(b.v)*.0027))
+        return [b.p[0]+b.v[0]*travel,.82,b.p[2]+b.v[2]*travel] as Vec
+      }
+    }
+  }
   const t=clamp(plane(r.p,b.p)/pace*.62,.05,max)
   for(let i=.08;i<t+.3;i+=.14){
     const point=vadd(b.p,b.v,i/(1+.19*i))
@@ -28,7 +41,7 @@ function seek(f:Field,r:Runner,task:Task,to:Vec,pad=.52){
 function nearest(team:Side,all:Footballer[],b:Ball,m:Match){
   let score=Infinity,pick:Footballer|undefined
   for(const r of all){
-    if(r.team!==team||r.role==='keeper')continue
+    if(r.team!==team||r.role==='keeper'||m.firstTouch===r.id)continue
     const point=intercept(r,b,6.6,.8)
     const cost=.75*plane(point,r.p)+.25*plane(b.p,r.p)+(r.id==='player'?2.25:0)-
       ((r as Runner).task==='press'?1.8:0)-(r.id===m.last?.to?4:0)
@@ -48,6 +61,12 @@ function keeperLine(f:Field,m:Match,r:Runner,b:Ball,opponent:boolean,dist:number
   const reaction=!m.last||m.last.team===r.team||tick-m.last.at>=read
   if(danger&&!reaction&&r.task==='keep')return
   const block=danger&&reaction?b.p[0]+b.v[0]*clamp((b.p[2]-along)*dir/approach,0,1.25):b.p[0]*front/Math.max(3,gap)
+  // Read the trajectory, then commit to one side even when the shot
+  // will beat the gloves. A save is still decided on physical arrival.
+  if(!r.dive&&danger&&reaction&&m.last?.kind==='shot'&&m.last.team!==r.team&&
+    gap/approach<.33&&Math.abs(block-r.p[0])>.61&&Math.abs(block)<width+.97){
+    r.dive={at:tick,side:block>r.p[0]?1:-1}
+  }
   if(!danger&&gap<9&&Math.abs(b.p[0])<9&&(dist<6||!opponent)&&m.owner!==r.id){
     seek(f,r,'press',intercept(r,b,5.4,.4));return
   }
@@ -151,7 +170,7 @@ export function ownerOf(b:Ball,m:Match,all:Footballer[],tick:number){
   if(b.p[1]>.94||b.p[1]<-.03)return
   let owner:Footballer|undefined,best=1.04
   for(const r of all){
-    if(Math.abs(r.p[1]-b.p[1])>.95)continue
+    if(m.firstTouch===r.id||(r as Runner).blockAt!==undefined||Math.abs(r.p[1]-b.p[1])>.95)continue
     const toBall=direction(r.p,b.p),d=plane(r.p,b.p),align=dot(toBall,forward(r.yaw))
     // A player's reaction and follow-through belong to their body, not
     // to the last known owner. A quick deflection cannot reset either.
@@ -254,19 +273,32 @@ export function catchShot(m:Match,f:Field,b:Ball,all:Footballer[],tick:number){
   for(const r of m.players)if(r.role==='keeper'){
     const action=keeperSave(f,m,r,b,tick,all)
     if(action){
-      if(Math.abs(r.p[0]-b.p[0])>.41)r.dive={at:tick,side:b.p[0]>r.p[0]?1:-1}
+      if(!r.dive&&Math.abs(r.p[0]-b.p[0])>.41)r.dive={at:tick,side:b.p[0]>r.p[0]?1:-1}
       return {r,action}
     }
   }
 }
 export function run(w:World,roster:Roster,m:Match,r:Runner,all:Footballer[],b:Ball,tick:number,index:number){
   const f=roster.field,person=roster.players[index].footballer
+  if(r.blockAt!==undefined){
+    if(tick-r.blockAt<HZ*.739){
+      r.task='wait';r.v=[0,0,0]
+      w.physics.object(r.id).setNextKinematicTranslation(xyz(worldPoint(f,footPoint(r,tick))))
+      return
+    }
+    delete r.blockAt
+  }
   const d=plane(r.aim,r.p),u=direction(r.p,r.aim),pivot=r.task==='keep'||r.task==='wait'||r.task==='cover'
   const diving=r.dive&&tick-r.dive.at<36
   const sprint=r.task==='press'||r.task==='retrieve'||r.task==='receive'||d>9
   const effort=r.team===0||r.task==='retrieve'?1:m.level==='training'?.8:m.level==='challenge'?1.043:1
   const maximum=person.pace*effort*(r.task==='carry'?.79:r.task==='celebrate'?.63:sprint?1:.73)
   const desired=mul(u,diving?0:Math.min(maximum,Math.max(0,d-(pivot?.16:.072))*(pivot?4.1:6.4)))
+  if(diving&&r.dive){
+    const progress=clamp((tick-r.dive.at)/33)
+    desired[0]=r.dive.side*3.37*Math.sin(progress*Math.PI)
+    desired[2]=0
+  }
   const padding=r.task==='press'?.85:1.25
   for(const a of all){
     if(a.id===r.id)continue
@@ -314,7 +346,7 @@ export function run(w:World,roster:Roster,m:Match,r:Runner,all:Footballer[],b:Ba
       else{next[0]=r.p[0];next[2]=r.p[2];v[0]=0;v[2]=0}
     }
   }
-  const lookAt=diving||pivot||speed(v)<.53?b.p:vadd(r.p,v)
+  const lookAt=diving?vadd(r.p,[0,0,attacks(r.team)]):pivot||speed(v)<.53?b.p:vadd(r.p,v)
   if(plane(lookAt,r.p)>.02)r.yaw=wave(r.yaw+clamp(wave(look(r.p,lookAt)-r.yaw),-8*DT,8*DT))
   r.v=v;r.stride=(r.stride+plane(next,r.p)/clamp(1.17+.25*speed(v),1.22,2.82))%1;r.p=next
   if(r.dive&&tick-r.dive.at>HZ)delete r.dive

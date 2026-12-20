@@ -5,9 +5,10 @@ import type {World} from '../kernel/world'
 import {clamp,look,plane,wave} from '../kernel/math'
 import {HZ,type TravelState} from '../kernel/protocol'
 import type {Participant} from './participants'
+import {footPoint,wallMotion} from '../systems/football/state'
 import {teamTalk} from '../systems/football/dialogue'
 import {goalFrame,scoreboard} from './groundBoard'
-import {strikePose} from './strikePose'
+import {strikePose,windUp} from './strikePose'
 
 export function teamRows(w:World,s:TravelState,rows:Participant[]){
   const m=s.football,talk=teamTalk(m,w.football.current,s.tick)
@@ -31,15 +32,20 @@ export function teamRows(w:World,s:TravelState,rows:Participant[]){
     const group=m.phase==='huddle'||m.phase==='gather'||m.phase==='lineup'
     const greeting=group&&r.id===talk?.speaker.id?talk.age:undefined
     const watch=group?0:wave(look(r.p,b)-r.yaw)
+    const jump=r.blockAt!==undefined?wallMotion(r,s.tick):undefined
+    const screen=m.restart==='free-kick'&&m.serve!==r.team&&!keeper&&plane(r.p,m.spot)<10.3
+    const brace=jump?.brace??(screen&&(m.set||m.phase==='ready')?1:0)
+    const run=m.server===r.id&&m.set?.run
+    const kick=run?windUp(run,m.spot,r.p,yaw):r.kick
     const low=keeper&&!group?clamp(1-plane(r.p,b)/18):0
     const dive=r.dive,age=dive?(s.tick-dive.at)/HZ:1
     const lunge=dive?Math.sin(Math.PI*clamp(age/.71))*dive.side*(r.team===1?-1:1):0
-    rows.push({id:r.id,p:worldPoint(field,r.p),yaw:r.yaw+yaw,pitch:group?-.018:clamp((b[1]-1.6)/Math.max(1,plane(r.p,b)),-.36,.25),
+    rows.push({id:r.id,p:worldPoint(field,footPoint(r,s.tick)),yaw:r.yaw+yaw,pitch:group?-.018:clamp((b[1]-1.6)/Math.max(1,plane(r.p,b)),-.36,.25),
       wave:greeting,speech:greeting,gesture:'speak',observing:group,
       headYaw:clamp(watch,-.85,.85),velocity:axes(r.v,yaw),stride:r.stride,
       team:r.team===0?'jade':'amber',outfit:'court',face:e.face,appearance:e.appearance,
-      sport:{number:e.number,keeper,lunge,celebrate:r.task==='celebrate',low,leg:strikePose(r.kick,s.tick,yaw+r.yaw)},
-      crouch:low*.225+Math.abs(lunge)*.42})
+      sport:{number:e.number,keeper,lunge,brace,celebrate:r.task==='celebrate',low,leg:strikePose(kick,s.tick,yaw+r.yaw)},
+      crouch:low*.225+Math.abs(lunge)*.42+(jump?.bend??0)*.18})
   }
 }
 

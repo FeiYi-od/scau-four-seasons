@@ -4,6 +4,7 @@ import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type {Field} from '../content/pitch'
 import {localPoint} from '../content/pitch'
 import type {TravelState} from '../kernel/protocol'
+import {labels} from '../systems/football/setPieces'
 import {matchTime} from '../systems/football/state'
 
 /** Geometry is shared by both ends and derived from the same dimensions as
@@ -62,10 +63,10 @@ export function scoreboard(field:Field,root:T.Group){
   }
   return (s:TravelState)=>{
     const m=s.football?.field===field.id&&s.football.players.length?s.football:undefined
-    const t=m?matchTime(field,m):Math.floor(s.hour*60)%1440
+    const t=m&&!m.drill?matchTime(field,m):Math.floor(s.hour*60)%1440
     const time=pair(Math.floor(t/60))+':'+pair(t%60)
-    const label=m?.phase==='result'?'全场结束':m?.phase==='goal'?'进  球':m?.extra?'金球决胜':'五人制足球'
-    const key=time+(m?label+m.score.join('-'):'')
+    const label=m?.drill?labels[m.drill]+'练习':m?.phase==='result'?'全场结束':m?.phase==='goal'?'进  球':m?.extra?'金球决胜':'五人制足球'
+    const key=time+(m?label+m.score.join('-')+'|'+m.shots[0]:'')
     if(key===previous)return
     previous=key
     c.fillStyle='#081618';c.fillRect(0,0,768,348)
@@ -75,7 +76,14 @@ export function scoreboard(field:Field,root:T.Group){
     }
     c.textAlign='center';c.textBaseline='middle'
     const text=(value:string,x:number,y:number,size:number,color='#effbf2')=>words(c,value,x,y,size,color)
-    if(m){
+    if(m?.drill){
+      text(label,384,74,43,'#eefae8')
+      text(String(m.score[0]),170,181,145,'#71f4c7')
+      text('进球',170,285,46)
+      text(String(m.shots[0]),598,181,145,'#ff9d60')
+      text('射门',598,285,46)
+      text(time,384,188,54,'#ffe69c')
+    }else if(m){
       text(label,384,74,43,'#eefae8')
       for(const i of [0,1]){
         text(String(m.score[i]),163+i*442,177,152,i?'#ff9d60':'#71f4c7')

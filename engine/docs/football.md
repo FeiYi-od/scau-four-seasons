@@ -6,9 +6,18 @@
 
 球在身边时按 **1**。手里抱着球也可以按 **1**，它会从手里落到草地上。向球门带几步，按住射门键，选角度，松开起脚。球滚远了，在球场边按 **B** 回球。**G** 抱起或放下，**X** 结束练球。可以把球带离运动场，比赛和练习用的是同一个物理实体。
 
+想反复试脚法，先按 **1** 进入单练，再按 **2** 练点球、**3** 练任意球，**B** 重摆、**X** 离开。手机先点「踢球」和「点球」，在练习中切换任意球。摇杆左右选角，右手按住射门，松手后会有短距离助跑。角度打满时再加大力度，球有机会偏出或飞过横梁。练习时看台大屏和场上记分条只统计进球、射门。
+
 走到南边球门旁，找蓝衣的阿潘按 **E** 约球。已经在用经典足球键位时按 **F** 或回车。对话用方向键选择、回车确认，也可以按选项标出的键。答应后，校园时间快进十二分钟。等队友到场，按 **1** 选练习赛、**2** 选友谊赛、**3** 选挑战赛。难度影响对手反应、跑动和决策，不改球的质量和门的尺寸。
 
-你踢榕树队前锋，身边有四名队友，对面是紫荆队的五名球员。**目前是一名真人和九名 NPC 在本机比赛。** 双方沿用六一运动场现有草地与球门。先到三球获胜，常规时间三分钟，平分再踢 45 秒金球，仍平则握手。比赛有边线球、角球、门球和丢球方重新开球。**X** 可以离场。
+你踢榕树队前锋，身边有四名队友，对面是紫荆队的五名球员。**目前是一名真人和九名 NPC 在本机比赛。** 双方沿用六一运动场现有草地与球门。先到三球获胜，常规时间三分钟，平分再踢 45 秒金球，仍平则握手。**X** 可以离场。
+
+## 球停了，谁来开
+
+- 开场由你在中圈传出第一脚。开球等你操作，触球后比赛时钟才走。进球后由丢球方开球，同一人要等别人碰过球才能再踢。中圈站位参照 [IFAB 开球规则](https://www.theifab.com/laws/latest/the-start-and-restart-of-play/)。
+- 边线用脚发球。最后碰球的人决定边线球、角球或球门球的归属，包括球碰到防守者后折射出界。发球时会看见队员实际跑向球。
+- 身后追抢时错过球、先撞持球人，禁区内判[点球](https://www.theifab.com/laws/latest/the-penalty-kick/)，禁区外判[直接任意球](https://www.theifab.com/laws/latest/free-kicks/)。近门任意球会有两人排墙起跳。可以传给空当中的队友，也可以直接射门。
+- 这里用十一人制场地办校园五人赛，按场地调整了人数、赛时、重开和出界处理。当前没有越位、红黄牌或完整的裁判规则。
 
 ## 全程只用键盘
 
@@ -51,17 +60,21 @@ if (context?.phase === 'practice' && !context.training &&
 
 | 阶段 | 命令的 op | 可观察事件 |
 | --- | --- | --- |
-| 单练 | `practice`、`reset`、`leave` | `football.practice`、`football.goal` |
+| 单练 | `practice`、`penalty`、`free-kick`、`reset`、`leave` | `football.practice`、`football.drill`、`football.goal` |
 | 约球 | `invite`、`start`、`play`，仅 play 可传 level 为 training、friendly、challenge | `football.invited`、`football.organising`、`football.gathered`、`football.started` |
-| 比赛 | `call`、`pass`、`through`、`loft`、`shoot`、`challenge` | `football.called`、`football.kick`、`football.save`、`football.goal`、`football.restart` |
+| 比赛 | `call`、`pass`、`through`、`loft`、`shoot`、`challenge` | `football.called`、`football.kick`、`football.save`、`football.goal`、`football.foul`、`football.deflected`、`football.restart` |
 | 结束 | `leave` | `football.finished`、`football.ended` |
+
+`context.restart` 与 `context.taker` 给出待发球类型和主罚人。`match.set.run` 记录已提交的助跑，`match.firstTouch` 标识重开后仍需等待第二人触球的队员。`football.deflected` 记录真实触碰，不添加额外冲量。
 
 `heading` 为世界朝向弧度。只有射门接受 `power`（0 到 1）和 `corner`（−1 到 1）。命令字段见[协议](../src/kernel/protocol.ts)，事件字段见[目录](../src/kernel/catalog.ts)。先检查 `context.canAsk`、`context.kick` 和当前阶段。退出、读档和重放走[模拟](../src/systems/football/index.ts)与[快照校验](../src/systems/football/restore.ts)，不要直接写界面或改物理坐标。
 
 从 `engine/` 运行。浏览器检查需要 Chromium 和已运行的开发服务器，示例地址适用于 `npm run dev`。
 
 ```sh
-node --import tsx --test tests/football.test.ts
+node --import tsx --test tests/football.test.ts tests/footballMotion.test.ts tests/sightlines.test.ts
+WUSHAN_URL=http://127.0.0.1:4187/ node scripts/qa/football-drills.mjs
+MOBILE=1 WUSHAN_URL=http://127.0.0.1:4187/ node scripts/qa/football-drills.mjs
 WUSHAN_URL=http://127.0.0.1:4187/ node scripts/qa/football.mjs
 MOBILE=1 WUSHAN_URL=http://127.0.0.1:4187/ node scripts/qa/football.mjs
 MOBILE=1 WIDE=1 WUSHAN_URL=http://127.0.0.1:4187/ node scripts/qa/football.mjs

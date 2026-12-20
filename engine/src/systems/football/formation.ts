@@ -9,14 +9,14 @@ import type {Match,Roster,Runner,Side,TeamRole} from './state'
 
 /** Find a real patch of turf. A bike left on a starting mark stays
  * parked. Pick a neighbouring mark instead of moving or deleting it. */
-export function turf(w:World,g:Roster,pt:Vec,used:Vec[],radius=2.5){
+export function turf(w:World,g:Roster,pt:Vec,used:Vec[],radius=2.5,accept?:(v:Vec)=>boolean){
   const p=w.physics,f=g.field
   for(let k=0;k<=radius;k+=.8){
     const count=k?10:1
     for(let i=0;i<count;i++){
       const a=i*2*Math.PI/count
       const v:Vec=[pt[0]+Math.cos(a)*k,0,pt[2]+Math.sin(a)*k]
-      if(used.some(other=>plane(other,v)<.74))continue
+      if(accept&&!accept(v)||used.some(other=>plane(other,v)<.74))continue
       const world=worldPoint(f,v)
       p.ensure(world)
       const level=p.support(world,.48,.67,g.ignore)
@@ -46,7 +46,7 @@ export function form(w:World,g:Roster,m:Match,huddle=false){
   const center=turf(w,g,zero(),[],2)
   if(!center)return false
   const occupied=[center]
-  const home=turf(w,g,huddle?[0,0,3.2]:m.serve===0?vadd(center,[-.37,0,.91]):mark(f,0,'forward',m.serve),occupied)
+  const home=turf(w,g,huddle?[0,0,3.2]:m.serve===0?vadd(center,[-.135,0,.88]):mark(f,0,'forward',m.serve),occupied)
   if(!home)return false
   occupied.push(home)
   const list:Runner[]=[]
@@ -56,7 +56,7 @@ export function form(w:World,g:Roster,m:Match,huddle=false){
     // Friends in a loose arc face the player. The other side has its
     // own conversation in the background. No separate cut-scene actors.
     const withHost=team===host.footballer.team
-    const markAt:Vec=role==='forward'&&m.serve===1?vadd(center,[0,0,-.83]):mark(f,team,role,m.serve)
+    const markAt:Vec=role==='forward'&&m.serve===1?vadd(center,[.135,0,-.88]):mark(f,team,role,m.serve)
     let rendezvous=markAt
     if(huddle){
       const n=withHost?homeIndex++:awayIndex++
@@ -75,7 +75,7 @@ export function form(w:World,g:Roster,m:Match,huddle=false){
   m.players=list
   m.restart='kickoff';m.spot=center;m.controlAt=w.state.tick
   m.server=m.serve===0?'player':list.find(r=>r.role==='forward')!.id
-  delete m.last;delete m.owner;delete m.called;delete m.outsideSince;delete m.challenge
+  delete m.set;delete m.firstTouch;delete m.last;delete m.owner;delete m.called;delete m.outsideSince;delete m.challenge
   delete w.state.footwork;delete a.arrivalAim;delete a.preferred
   a.p=worldPoint(f,home);a.v=zero();a.motion=rest();a.yaw=wave(angle+(huddle?look(home,list.find(r=>r.id===host.id)!.p):0));a.facing=face(a.yaw)
   a.pitch=huddle?-.04:-.19;a.grounded=true;p.place(a.p)

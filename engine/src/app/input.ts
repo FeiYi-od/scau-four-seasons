@@ -28,6 +28,13 @@ export class Controls{
   private shooting=false
   readonly footballKeys=new FootballKeys()
   private shotKey?:string
+  private releasedAim?:{thumb:{x:number;y:number};until:number}
+  /** Touch hardware can deliver the two releases in either order. Stop
+   * locomotion immediately, preserving aim only for this charged shot. */
+  releaseStick(){
+    if(this.shooting&&!this.shotKey)this.releasedAim={thumb:this.joystick,until:this.heldTime+.11}
+    this.joystick={x:0,y:0}
+  }
   private alignBall=0
   private passBuffer?:{until:number;op:BallAction;power?:number;field:string;heading?:number;corner?:number}
   private last:Motion=rest()
@@ -179,6 +186,9 @@ export class Controls{
         if(this.footballKeys.classic&&e.code==='KeyE')return
       }
       switch(e.code){
+        case 'Digit2':case 'Numpad2':case 'Digit3':case 'Numpad3':
+          if(w.state.training||w.state.football?.drill)this.onAction(e.code.endsWith('2')?'football:penalty':'football:free-kick')
+          break
         case 'Digit1':case 'Numpad1':this.soccer('practice');break
         case 'KeyE':if(!this.soccer('use'))this.onAction('use');break
         case 'KeyF':{
@@ -309,6 +319,7 @@ export class Controls{
     this.flightLook.reset()
     this.braking=false;this.running=false;this.stroke=0
     this.drag=null;this.shot=null;this.dx=0;this.dy=0
+    this.releasedAim=undefined
     if(!keepWalk)this.joystick={x:0,y:0}
     this.view.holding=false;this.heldTime=0
     this.shooting=false;this.view.footballWind=0;this.alignBall=0;this.passBuffer=undefined;this.shotKey=undefined
@@ -342,15 +353,17 @@ export class Controls{
   }
   private footballReady(){
     const c=this.w.football.context()
-    return c?.available&&(c.play||c.training&&c.phase==='practice'&&c.distance<2.9)
+    return c?.available&&(c.play&&(!c.drill&&!c.restart||c.kick)||c.training&&c.phase==='practice'&&c.distance<2.9)
   }
   /** Buffer an early press for less than a stride. Seeing a pass
    * coming should be enough to play a first-time shot or a one-two. */
   private kick(op:BallAction,power?:number){
     const c=this.w.football.context()
     if(!c?.available||!c.play&&!c.training)return
-    const aim=op==='shoot'&&!this.shotKey&&!this.joystick.x&&!this.joystick.y?{}:
-      this.footballKeys.aim(this.keys,this.joystick,this.w.actor.yaw,op)
+    const thumb=op==='shoot'&&this.releasedAim&&this.releasedAim.until>=this.heldTime&&
+      !this.joystick.x&&!this.joystick.y?this.releasedAim.thumb:this.joystick
+    const aim=op==='shoot'&&!this.shotKey&&!thumb.x&&!thumb.y?{}:
+      this.footballKeys.aim(this.keys,thumb,this.w.actor.yaw,op)
     this.passBuffer=undefined
     if(c.kick)this.w.request({type:'football',op,power,...aim})
     else if(c.distance<6)this.passBuffer={until:this.w.state.tick+24,op,power,field:c.field,...aim}
@@ -372,12 +385,13 @@ export class Controls{
       this.alignBall=.58;return true
     }
     if(intent==='reset'){
-      if(!c.zone||c.phase!=='practice')return false
+      if(!c.zone||c.phase!=='practice'&&!c.drill)return false
       this.onAction('football:reset');return true
     }
     if(c.phase!=='practice'&&!c.play)return true
     if(!c.available||!c.play&&(!c.training||!c.kick))return false
     if(intent==='through'||intent==='use'||intent==='loft'||intent==='pass'){
+      if(c.drill||c.restart==='penalty')return true
       if(c.challenge)this.onAction('football:challenge')
       else if(c.play&&!c.kick&&c.distance>2.5)this.onAction('football:call')
       else this.kick(intent==='use'?'pass':intent)
@@ -389,7 +403,7 @@ export class Controls{
     if(this.active&&this.w.actor.device){this.w.request({type:'activate'});return}
     if(this.active&&(this.w.state.badminton||this.w.actor.racket)){this.swing('clear');return}
     if(this.active&&!this.shooting&&this.footballReady()){
-      this.heldTime=0;this.shooting=true;return
+      this.releasedAim=undefined;this.heldTime=0;this.shooting=true;return
     }
     if(!this.active||!this.w.actor.held||this.view.holding)return
     this.view.holding=true;this.heldTime=0
@@ -397,7 +411,7 @@ export class Controls{
   endShot(cancel=false){
     if(this.shooting){
       if(!cancel)this.kick('shoot',clamp(.26+this.heldTime*1.25))
-      this.shooting=false;this.view.footballWind=0;this.shotKey=undefined
+      this.releasedAim=undefined;this.shooting=false;this.view.footballWind=0;this.shotKey=undefined
     }
     if(this.view.holding&&this.w.actor.held){
       if(cancel)this.w.request({type:'charge',value:0})
@@ -458,7 +472,7 @@ export class Controls{
       x=rate.x;y=rate.y;sprint=rate.sprint
     }else if(!a.riding&&reach>0&&reach<.89){x=clamp(x*1.24,-1,1);y=clamp(y*1.24,-1,1)}
     const phase=this.w.state.football?.phase
-    if(phase==='gather'||phase==='ready'||phase==='huddle'||phase==='lineup'||phase==='leave')x=y=0
+    if(this.w.state.football?.set||phase==='gather'||phase==='ready'||phase==='huddle'||phase==='lineup'||phase==='leave')x=y=0
     const vertical=a.water?.swimming?clamp(this.stroke+down('Space')-down('KeyQ'),-1,1):0
     const travel=!this.view.first&&!a.held&&!a.riding&&!a.transition&&!a.seated&&!a.water?.swimming
     const orient=this.w.state.badminton?'view':travel&&(x||y||this.last.orient==='travel'&&a.facing?.course)?'travel':undefined

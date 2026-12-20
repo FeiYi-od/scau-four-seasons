@@ -89,6 +89,7 @@ export type TravelState={tick:number;actor:Actor;hour:number;weather:Weather;pin
   mission?:string
   football?:import('../systems/football/state').Match
   training?:string
+  footRun?:import('../systems/football/state').RunUp&{spot:Vec}
   footwork?:import('../systems/football/state').Kick
   social?:import('../systems/community/state').Social
   appearance?:Persona
@@ -133,7 +134,7 @@ export function checkCommand(cmd:unknown,debug=false):string|null{
       :t==='side'?v==='left'||v==='right'
       :t==='tether'?v==='cast'||v==='transfer'||v==='release'
       :t==='football-level'?v==='training'||v==='friendly'||v==='challenge'
-      :t==='football'?typeof v==='string'&&['practice','play','invite','start','leave','reset','shoot','pass','through','loft','challenge','call'].includes(v)
+      :t==='football'?typeof v==='string'&&['practice','play','invite','start','leave','reset','shoot','pass','through','loft','challenge','call','penalty','free-kick'].includes(v)
       :t==='match'?v==='start'||v==='end':t==='stroke'?v==='clear'||v==='drop'||v==='smash'
       :t==='dribble'?v==='auto'||v==='once'||v==='hold':t==='hand'?v===1||v===-1
       :t==='orientation'?v==='travel'||v==='view':t==='boolean'?typeof v==='boolean':t==='weather'?isClimate(v):t==='pace'?isPace(v):t==='season'?isSeason(v):t==='gate'?v==='auto'||v==='closed'||v==='open'

@@ -209,7 +209,7 @@ export class HUD{
   private bindTouch(cancelTaps:()=>void){
     const stick=this.cache.stick,knob=stick.firstElementChild as HTMLElement,c=this.controls
     const reset=()=>{
-      knob.style.transform='translate(0,0)';c.joystick={x:0,y:0};stick.classList.remove('pressed');this.moveId=-1
+      knob.style.transform='translate(0,0)';c.releaseStick();stick.classList.remove('pressed');this.moveId=-1
     }
     const steer=(e:PointerEvent)=>{
       if(e.pointerId!==this.moveId)return
@@ -538,7 +538,7 @@ export class HUD{
       }
       case 'football':
         if(id==='training'||id==='friendly'||id==='challenge'&&w.state.football?.phase==='huddle')send({type:'football',op:'play',level:id})
-        else if(id==='practice'||id==='invite'||id==='start'||id==='leave'||id==='reset'||id==='call'||id==='challenge')send({type:'football',op:id})
+        else if(id==='practice'||id==='invite'||id==='start'||id==='leave'||id==='reset'||id==='call'||id==='challenge'||id==='penalty'||id==='free-kick')send({type:'football',op:id})
         break
       case 'foot':if(id==='layout')c.switchFootballKeys();else c.soccer(id);break
       case 'badminton':send({type:'badminton',op:'start',id});break
@@ -588,7 +588,7 @@ export class HUD{
     const w=this.w,d=e.data
     switch(e.type){
       case 'football.goal':if(d?.practice)this.football.goal();break
-      case 'football.ended':if(d?.reason==='blocked')this.notice('中圈有障碍，换个位置再约球','info');break
+      case 'football.ended':if(d?.reason==='blocked')this.notice('发球区有障碍，清空后再试','info');break
       case 'vehicle.mounted':this.showModel(e.target,e.tick);break
       case 'toy.launched':{
         const aim=this.cache.sight
@@ -647,7 +647,7 @@ export class HUD{
         this.pointsUntil=w.state.tick+147
         this.cache.score.innerHTML=ico('target')+'<b>命中</b><span>第 '+Object.values(w.state.points).reduce((k,v)=>k+v,0)+' 球</span>'
         this.cache.score.classList.add('show');break
-      case 'scrimmage.accepted':case 'scrimmage.started':
+      case 'football.restart':case 'scrimmage.accepted':case 'scrimmage.started':
         // The teams' walk-in is long enough for the touch pad to fade.
         if(this.view.compact)this.presence.wake()
         break
@@ -798,6 +798,9 @@ export class HUD{
         touch('crouch',a.stance?.low?'up':'down',a.stance?.low?'起身':'蹲下','minor'):''
       const playing=foot?.play
       const sport=foot?.phase==='invite'||w.state.football&&!playing?' ':
+        foot?.drill?touch('shoot','ball','射门','primary',true)+touch('football:reset','ball','重来','minor')+
+          (foot.drill==='penalty'?touch('football:free-kick','up','任意球','alt'):touch('football:penalty','up','点球','alt'))+
+          touch('football:leave','close','结束','ball-action'):
         foot?.canAsk&&!foot.training?touch('football:invite','game','约球','primary')+
           (foot.kick||foot.carrying?touch('football:practice','ball','踢球','alt'):rise):
         foot&&!foot.training&&!playing&&(foot.carrying||foot.available&&foot.distance<1.82)?
@@ -807,7 +810,7 @@ export class HUD{
         (playing||foot.distance<2.9?touch('shoot','ball','射门','primary',true):touch('football:reset','ball','回球','primary'))+
         (playing||foot.kick?touch('foot:use','send',foot.challenge?'抢断':foot.kick?'传球':'要球','minor'):rise)+
         (playing?touch('foot:through','up','直塞','alt'):foot.canAsk?touch('football:invite','game','约球','alt'):touch('football:leave','close','结束','alt'))+
-        (playing||foot.kick?touch('foot:find','focus','看球','rise'):'')+
+        (foot.training&&foot.zone?touch('football:penalty','up','点球','rise'):playing||foot.kick?touch('foot:find','focus','看球','rise'):'')+
         (playing?touch('football:leave','close','离场','ball-action')+touch('foot:loft','up','高传','ball-action swap'):foot.kick?touch('lift','grab','抱球','ball-action')+touch('football:reset','ball','回球','ball-action swap'):''):''
       setHTML(c['touch-buttons'],sport||walkIn||(b?touch('clear','up',b.phase==='serve'?'发球':'高远','primary'+(b.ready?' ready':''))+
         touch('net-drop','send','吊球','minor')+touch('smash','down','扣杀','alt')+touch('jump','jump','跳跃','rise'):device||practice||main+minor+(wrists||alt)+lift+squat+dribble))
@@ -927,6 +930,9 @@ export class HUD{
     this.rideLabel()
     if(v.first)c['mark-center'].style.top=v.reticle.toFixed(2)+'%'
     const now=performance.now()
+    // An open pitch has no menu to tap through. Keep the touch controls
+    // available on a restart while the player considers a pass.
+    if(this.view.compact&&this.w.state.football?.set&&!this.phone.open)this.presence.wake()
     this.presence.frame()
     this.atlas.update()
     this.football.frame(this.photo||this.muted||this.phone.open||this.worldMap.open)

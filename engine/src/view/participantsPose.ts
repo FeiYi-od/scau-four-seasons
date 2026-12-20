@@ -13,7 +13,7 @@ import {soleHeight,SoleMotion} from './avatar/ground'
 import {anatomy as size,type BodyRig} from './avatar/identity'
 import type {outfit} from './avatar/outfit'
 import {palmOffset,SupplyPalm,ToolPalm} from './avatar/palms'
-import {stepBall,counterArm} from './strikePose'
+import {stepBall,counterArm,shiftWeight} from './strikePose'
 import type {Participant} from './participants'
 import {ease,pickupAt,releaseAt,returnBallPoint,rising,serving} from '../systems/returnBallPath'
 import type {heldToy} from './participantsToy'
@@ -144,6 +144,7 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
       const room=roomToRise(row.crouchRoom)
       hip.position.y+=sit*(.014*walk*room-.021-crouchLift*(1-room))
     }
+    if(row.sport?.leg)shiftWeight(row.sport.leg,hip.position)
     hip.position.y-=dip;hip.position.z+=.39*dip
     hip.rotation.set(-.19*sit,gait.hipYaw*.58+stride.hips*.42,gait.hipRoll+.037*rest,'YXZ')
     if(knot)tie?.begin(knot)
@@ -291,6 +292,7 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
       target.copy(shoulder).addScaledVector(upper,size.arm).addScaledVector(lower,size.sleeve)
       if(!tie&&side*target.x<.253&&target.y<1.06&&target.z>-.217)target.x=side*.253
       if(sport?.leg)counterArm(sport.leg,side,target)
+      if(sport?.brace)target.lerp(goal.set(-side*.072,shoulder.y-(side<0?.22:.34),-.282),sport.brace)
       if(sport?.keeper){
         target.x+=side*.176*sport.low
         target.z-=.19*sport.low

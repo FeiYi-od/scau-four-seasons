@@ -705,7 +705,7 @@ export class World{
       this.jam=0
     }
     if(this.challenge||s.badminton||s.social?.reply||s.social?.intro||s.social?.coaching)this.stopAction()
-    this.football.clear('travel');delete s.footwork;delete s.training
+    this.football.clear('travel');delete s.footwork;delete s.footRun;delete s.training
     const from=this.view
     this.detach('travel');delete a.flight
     if(!fromAction||!this.personalRoute){
@@ -2056,6 +2056,7 @@ export class World{
     const a=this.actor,m=a.motion
     const q=this.physics.water.at(a.p[0],a.p[2],a.p[1]),fluid=q&&wade(a,q)
     const match=this.state.football
+    const approachBall=match?.set||this.state.footRun?this.football.restartVelocity():undefined
     const runUp=match&&(match.phase==='play'||match.phase==='out')||this.state.training&&!match?(m.sprint?1.31:1.51):1
     const speed=footSpeed(m.sprint,crouchDepth(a))*runUp*(a.held?.84:1)*(fluid?.speed??1)/Math.max(1,Math.hypot(m.forward,m.right))
     const line=this.cable()
@@ -2074,7 +2075,7 @@ export class World{
       if(a.flight&&!a.grounded&&!fluid)steerFlight(a)
       else if(ballistic&&!fluid){
         for(const i of [0,2])a.v[i]+=DT*(v[i]*.73-.068*a.v[i])
-      }else for(const i of [0,2])a.v[i]=approach(a.v[i],v[i],deltaV)
+      }else for(const i of [0,2])a.v[i]=approachBall?.[i]??approach(a.v[i],v[i],deltaV)
     }
     const vertical=fluid?.vertical??Math.max(-32,a.v[1]-G*DT)
     a.v[1]=a.grounded&&vertical<=0?-.135:vertical
@@ -2476,6 +2477,7 @@ export class World{
       const frames=this.falling()
       p.baskets.sync(s.vehicles)
       p.step((i,j,strike)=>{
+        if(s.football)this.football.contact(i,j)
         const id=speeds.has(i)?i:j,target=i===id?j:i
         const velocity=speeds.get(id)
         if(!velocity)return

@@ -29,7 +29,7 @@ import {builds} from './residentsPose'
 export type Participant=Readonly<Looks&{
   id:string;p:Readonly<Vec>;yaw:number;pitch:number;velocity:Readonly<Vec>;stride?:number
   team:'jade'|'amber'|'none';outfit:keyof typeof builds
-  sport?:{number:number;keeper:boolean;low:number;lunge:number;celebrate:boolean;leg?:import('./strikePose').FootMotion}
+  sport?:{number:number;keeper:boolean;brace?:number;low:number;lunge:number;celebrate:boolean;leg?:import('./strikePose').FootMotion}
   toy?:'kit.toy'|'kit.wave'|'kit.sun';camo?:boolean;face?:string;offer?:Offer
   coach?:CourtCue;lace?:Lace;floor?:(p:Vec)=>number|undefined
   /** Elapsed seconds from a world event. Omitted when inactive. */
@@ -247,7 +247,7 @@ function actor(source:ReturnType<typeof pattern>,rack:ToyRack,field:FieldCloth,p
       if(reset)settled=0
       if(row.toy&&(motion||up===1||Math.abs(delta)>.007||Math.abs(raised-up)>.001||duck!==(row.crouch??0)||room!==(row.crouchRoom??1)||
         (row.tag??1)<.39||row.bound||row.reload!==undefined))settled=tick+HZ*.2
-      const stride=near||row.sport&&(row.sport.leg||row.sport.lunge)||row.toy&&tick<settled?1:motion||row.toy||row.lace?3:12
+      const stride=near||row.sport&&(row.sport.leg||row.sport.lunge||row.sport.brace)||row.toy&&tick<settled?1:motion||row.toy||row.lace?3:12
       if(!reset&&!detailChanged&&tick-last<stride&&row.returnBall===undefined&&!row.offer)return
       root.rotation.y=row.toy?runHeading(row,speed,yaw,elapsed,reset,up):
         reset||row.returnBall!==undefined?row.yaw:yaw+clamp(delta*(1-Math.exp(-16*elapsed)),-elapsed*5.8,elapsed*5.8)

@@ -15,6 +15,7 @@ import {World} from '../src/kernel/world'
 import {replay} from '../src/kernel/replay'
 import {dist,look,plane,yawQ} from '../src/kernel/math'
 import {crossing,lane,outOfPlay,pass,shot} from '../src/systems/football/strikes'
+import {lateContact} from '../src/systems/football/setPieces'
 import {setUp} from '../src/systems/football/tactics'
 import {matchOverlay,type Footballer} from '../src/systems/football/state'
 await ready()
@@ -159,6 +160,12 @@ test('one command starts close control on the ground or drops the ball from the 
   assert(plane(w.actor.p,w.position(ball))<1.49)
   assert(w.football.context()?.kick)
   send(w,{type:'football',op:'shoot',power:.33})
+  const run=w.state.footRun!
+  assert(run.ticks>0&&run.right)
+  w.advance(run.ticks-1)
+  assert(plane(w.actor.p,w.position(ball))<.7,'take the last stride before striking')
+  w.step()
+  assert.equal(w.state.footwork?.at,w.state.tick)
   w.advance(22)
   assert(plane(w.actor.p,w.position(ball))>3)
   send(w,{type:'cancel'})
@@ -196,15 +203,23 @@ test('kick power, a lead pass, and a defender crossing the passing lane change p
   const blocker:Footballer={id:'r',p:[.5,0,-42],v:[-2,0,0],team:1,role:'back',yaw:0}
   assert(lane(b.p,[0,0,-51],0,[blocker])<lane(b.p,[0,0,-51],0,[]))
   const w=make();match(w)
+  const seq=w.events.seq
   const events=send(w,{type:'football',op:'pass'})
-  const hit=events.find(e=>e.type==='football.kick')!
+  assert(!events.some(e=>e.type==='football.kick'))
+  const run=w.state.football?.set?.run
+  assert(run)
+  w.advance(run.ticks-1)
+  assert(plane(pos(w),[0,0,0])<.012)
+  assert.equal(w.state.football!.elapsed,0)
+  w.step()
+  const hit=w.events.since(seq).events.find(e=>e.type==='football.kick')!
   assert(hit.data?.receiver)
   assert.equal(w.state.football!.passes[0],1)
   assert.equal(w.state.footwork?.kind,'pass')
   assert(w.run({type:'football',op:'shoot'}).some(e=>e.data?.reason==='cooldown'))
   w.advance(96)
   assert(plane(pos(w),[0,0,0])>4)
-  assert(w.state.football!.players.some(r=>r.task==='receive'||r.task==='press'))
+  assert(w.state.football!.players.some(r=>r.task==='receive'||r.task==='press'||r.task==='carry'&&r.id===hit.data?.receiver),'the intended receiver must either be running onto this pass or already have it')
   w.dispose()
 })
 test('a striker facing away moves the ball off the standing leg before shooting',()=>{
@@ -219,6 +234,8 @@ test('a striker facing away moves the ball off the standing leg before shooting'
 
 test('the referee awards the right restart, counts once, and gives the next kickoff to the conceding side',()=>{
   const w=make(),m=match(w),f=w.football.fields[0].field,z=f.pitch.length/2
+  send(w,{type:'football',op:'pass'});w.advance(21)
+  assert(!m.set)
   const x=crossing(f,[6,.2,-z+.3],[6,.2,-z-.3],.11)!
   m.last={id:'player',at:w.state.tick,team:0,kind:'shot'}
   assert.equal(outOfPlay(f,m,x).type,'goal-kick')
@@ -232,11 +249,14 @@ test('the referee awards the right restart, counts once, and gives the next kick
   w.advance(180);assert.equal(matchOverlay(m,w.state.tick),1)
   w.advance(60)
   assert.equal(m.phase,'play');assert.equal(m.score[0],1);assert.equal(m.serve,1)
-  assert.equal(m.last?.team,1)
+  assert(m.set);assert.equal(!!m.last,false)
+  w.advance(50)
+  assert.equal(w.state.football?.last?.team,1)
   w.dispose()
 })
 test('a reachable shot can be parried, a ball beyond the keeper goes in, extra time ends on a goal',()=>{
   const w=make(),m=match(w),g=w.football.fields[0],z=g.field.pitch.length/2
+  send(w,{type:'football',op:'pass'});w.advance(21)
   const r=m.players.find(q=>q.role==='keeper'&&q.team===1)!
   m.last={id:'player',team:0,kind:'shot',at:w.state.tick-16}
   place(w,[r.p[0]+.53,.56,r.p[2]+1.24],[0,.15,-18]);w.advance(3)
@@ -331,7 +351,14 @@ test('football / contact sound is tied to the strike, the save and restart do no
   const w=make()
   try{
     send(w,{type:'football',op:'practice'})
-    const fact=send(w,{type:'football',op:'shoot',power:.78}).find(a=>a.type==='football.kick')!
+    const seq=w.events.seq
+    send(w,{type:'football',op:'shoot',power:.78})
+    assert.equal(w.events.since(seq,{type:'football.kick'}).events.length,0)
+    w.advance(w.state.footRun!.ticks)
+    const shots=w.events.since(seq,{type:'football.kick'}).events
+    assert.equal(shots.length,1)
+    const fact=shots[0]
+    assert.equal(fact.tick,w.state.tick)
     const sound=cueFor(w,fact)!
     assert(sound.parts.length>0&&sound.samples?.length)
     assert(sound.distance<3&&sound.gain>0&&Math.abs(sound.pan)<1)
@@ -340,5 +367,169 @@ test('football / contact sound is tied to the strike, the save and restart do no
     assert.equal(cueFor(w,{...fact,type:'football.save'}),undefined)
     assert.equal(cueFor(w,{...fact,type:'football.restart',data:{kind:'sideline'}}),undefined)
     assert.equal(cueFor(w,{...fact,type:'football.finished'})?.parts.length,9)
+  }finally{w.dispose()}
+})
+
+test('a live kickoff waits for the pass, respects both halves and survives a mid-stride save',()=>{
+  const w=make(),m=match(w),f=w.football.fields[0].field
+  try{
+    const start=pos(w),seq=w.events.seq
+    send(w,{type:'move',forward:1,right:0,sprint:true,brake:false})
+    w.advance(480)
+    assert.equal(m.server,'player')
+    assert.equal(m.elapsed,0)
+    assert(plane(start,pos(w))<.008)
+    assert(plane(localPoint(f,w.actor.p),start)<1)
+    for(const r of m.players){
+      assert(r.team?r.p[2]<=0:r.p[2]>=0)
+      if(r.team)assert(plane(r.p,start)>=9.15)
+    }
+    assert.equal(w.events.since(seq,{type:'football.kick'}).events.length,0)
+    send(w,{type:'football',op:'pass'});w.advance(4)
+    const snap=w.save(),run=m.set?.run
+    assert(run&&run.ticks>5)
+    assert(w.run({type:'football',op:'shoot'}).some(e=>e.data?.reason==='cooldown'))
+    w.advance(32)
+    const kicked=pos(w)
+    assert(plane(start,kicked)>2)
+    assert.equal(m.passes[0],1);assert(m.elapsed>0)
+    w.load(snap);w.advance(33)
+    assert(plane(kicked,pos(w))<.01)
+    assert.equal(w.state.football?.passes[0],1)
+    for(const change of [{ticks:0},{target:[11,0,0]},{hit:{v:[0,100,0],kind:'shot'}}]){
+      const invalid=structuredClone(snap)
+      Object.assign(invalid.state.football!.set!.run!,change)
+      assert.throws(()=>w.load(invalid),/invalid-football/)
+    }
+  }finally{w.dispose()}
+})
+
+test('a late shoulder through the runner differs from a clean interception inside or outside the box',()=>{
+  const {f}=fixture()
+  const attacker:Footballer={id:'player',team:0,role:'forward',p:[0,0,-37],v:[0,0,-1],yaw:0}
+  const defender:Footballer={id:'away',team:1,role:'back',p:[0,0,-36.17],v:[0,0,-5],yaw:0}
+  const b={p:[0,.11,-37.52] as Vec,v:[0,0,-2] as Vec}
+  assert.equal(lateContact(f,b,attacker,defender)?.type,'penalty')
+  assert(!lateContact(f,b,attacker,{...defender,v:[0,0,0]}))
+  assert(!lateContact(f,b,attacker,{...defender,p:[0,0,-37.8]}))
+  b.p[2]+=10;attacker.p[2]+=10;defender.p[2]+=10
+  assert.equal(lateContact(f,b,attacker,defender)?.type,'free-kick')
+  assert(!lateContact(f,b,attacker,{...defender,team:0},true))
+})
+
+test('penalty and free-kick drills share the match ball, wait for contact and let the keeper play',()=>{
+  const w=make(),f=w.football.fields[0].field,end=f.pitch.length/2
+  try{
+    assert(w.run({type:'football',op:'penalty'}).some(e=>e.data?.reason==='not-practising'))
+    send(w,{type:'football',op:'practice'})
+    send(w,{type:'football',op:'penalty'})
+    w.load(w.save())
+    w.advance(132)
+    const m=w.state.football!
+    assert(m.set)
+    assert.equal(m.drill,'penalty');assert.equal(m.elapsed,0)
+    assert.equal(m.server,'player')
+    const b=pos(w),keeper=m.players.find(r=>r.role==='keeper'&&r.team===1)!
+    assert(Math.abs(b[2]+end-11)<.02&&Math.abs(b[0])<.01)
+    assert(Math.abs(keeper.p[2]+end)<.14)
+    for(const r of m.players)if(r!==keeper)assert(plane(b,r.p)>9.15&&r.p[2]>b[2])
+    send(w,{type:'football',op:'shoot',power:.6,corner:0})
+    w.advance(9)
+    assert(plane(b,pos(w))<.01)
+    w.advance(90)
+    assert.equal(m.shots[0],1)
+    assert.equal(m.saves[1],1)
+    send(w,{type:'football',op:'reset'});w.advance(135)
+    send(w,{type:'football',op:'shoot',power:.67,corner:-1});w.advance(104)
+    assert.equal(m.score[0],1)
+    assert.equal(m.shots[0],2)
+    w.advance(274)
+    assert(m.set&&m.phase==='play')
+    send(w,{type:'football',op:'free-kick'});w.advance(148)
+    assert.equal(m.drill,'free-kick');assert.equal(m.shots[0],0)
+    assert.equal(m.players.filter(r=>r.team===1&&Math.abs(plane(pos(w),r.p)-9.43)<.1).length,2)
+    send(w,{type:'football',op:'shoot',power:.69,corner:1});w.advance(38)
+    assert.equal(m.shots[0],1)
+    assert(pos(w)[1]>.26)
+    const wall=m.players.filter(r=>r.blockAt!==undefined)
+    assert.equal(wall.length,2)
+    for(const r of wall)assert(w.position(r.id)[1]-worldPoint(f,r.p)[1]>.025,'both wall capsules should leave the grass')
+    assert(wall.every(r=>r.team===1))
+    w.load(w.save());w.advance(540)
+    assert.equal(w.state.football?.drill,'free-kick')
+    assert(w.state.football?.set)
+    send(w,{type:'cancel'});w.advance(108)
+    assert(!w.state.football)
+  }finally{w.dispose()}
+})
+
+test('a late challenge at our goal sets an away penalty, waits for their run and charges no clock time',()=>{
+  const w=make(),m=match(w),g=w.football.fields[0],f=g.field
+  try{
+    send(w,{type:'football',op:'pass'});w.advance(100)
+    const away=m.players.find(r=>r.role==='forward')!
+    away.p=[0,.01,38];away.yaw=Math.PI;away.v=[0,0,1];m.owner=away.id
+    w.physics.warp(away.id,worldPoint(f,away.p),yawQ(Math.PI+(f.yaw??0)))
+    w.actor.p=worldPoint(f,[0,.01,37.17]);w.actor.v=[0,0,0]
+    w.actor.yaw=(f.yaw??0)-Math.PI;delete w.actor.facing
+    w.physics.place(w.actor.p);place(w,[0,.11,38.47],[0,0,1])
+    const at=m.elapsed,seq=w.events.seq
+    const facts=send(w,{type:'football',op:'challenge'})
+    assert(facts.some(e=>e.type==='football.foul'&&e.subject==='player'&&e.target===away.id))
+    assert.equal(m.phase,'out');assert.equal(m.serve,1);assert.equal(m.restart,'penalty')
+    assert(Math.abs(m.spot[2]-f.pitch.length/2+11)<.02)
+    w.advance(150)
+    assert.equal(w.football.context()?.taker,away.id)
+    assert.equal(w.football.context()?.kick,false)
+    assert.equal(m.elapsed,at)
+    w.advance(90)
+    const hits=w.events.since(seq,{type:'football.kick'}).events
+    assert.equal(hits.length,1)
+    assert.equal(hits[0].subject,away.id)
+    assert.equal(hits[0].data?.kind,'shot')
+    assert.equal(m.shots[1],1)
+    assert(m.elapsed>at&&m.elapsed<at+16)
+  }finally{w.dispose()}
+})
+test('a wall deflection awards the corner to the shooters without a phantom second strike',()=>{
+  const w=make(),m=match(w),g=w.football.fields[0],z=g.field.pitch.length/2
+  try{
+    send(w,{type:'football',op:'pass'});w.advance(100)
+    const d=m.players.find(r=>r.role==='back'&&r.team===1)!
+    const seq=w.events.seq
+    m.last={id:'player',kind:'shot',at:w.state.tick,team:0}
+    w.football.contact('liuyi.ball',d.id)
+    w.football.contact(d.id,'liuyi.ball')
+    place(w,[7,.18,-z+.15],[0,0,-22]);w.advance(4)
+    assert.equal(m.phase,'out');assert.equal(m.restart,'corner')
+    assert.equal(m.serve,0)
+    assert.equal(w.events.since(seq,{type:'football.deflected'}).events.length,1)
+    assert.equal(w.events.since(seq,{type:'football.kick'}).events.length,0)
+    w.advance(150)
+    assert.equal(m.server===undefined,false)
+    assert.equal(w.football.context()?.restart,'corner')
+    w.advance(100)
+    assert.equal(m.last?.kind,'loft')
+    assert.equal(m.passes[0],2)
+  }finally{w.dispose()}
+})
+test('a practice run-up is cancelled if another body moves the ball or the player travels',()=>{
+  const w=make()
+  try{
+    send(w,{type:'football',op:'practice'})
+    const seq=w.events.seq
+    send(w,{type:'football',op:'shoot'})
+    w.advance(3);const snap=w.save()
+    assert(snap.state.footRun)
+    place(w,[0,.12,-2],[0,0,0]);w.advance(32)
+    assert.equal(w.state.footRun,undefined)
+    assert.equal(w.events.since(seq,{type:'football.kick'}).events.length,0)
+    w.load(snap)
+    send(w,{type:'travel',id:start})
+    assert.equal(w.state.footRun,undefined)
+    assert.equal(w.state.training,undefined)
+    const invalid=structuredClone(snap)
+    invalid.state.footRun!.hit.v=[NaN,0,1]
+    assert.throws(()=>w.load(invalid),/invalid-football/)
   }finally{w.dispose()}
 })
