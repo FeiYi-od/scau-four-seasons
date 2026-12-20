@@ -288,11 +288,11 @@ mesh(
     ],
 )
 r.group("Soffit")
-r.slab(-clear / 2, clear / 2, 0, 8.45, 2.95, 2.993, "wall")
+r.slab(-clear / 2, clear / 2, 0, 8.45, r.CEILING, 2.993, "wall")
 mesh("Soffit", [("Soffit", lambda p: p)])
 mesh(
     "Overhead",
-    [(k, lambda p: (p[0], p[1] - 2.36, p[2] - 2.95)) for k in ("AirConditioner", "LightFittings")],
+    [(k, lambda p: (p[0], p[1] - 2.36, p[2] - r.CEILING)) for k in ("AirConditioner", "LightFittings")],
 )
 
 
@@ -338,7 +338,7 @@ for key in sorted(doors, key=lambda v: tuple(int(t.rstrip("F")) for t in v.split
     unit["kind"] = kind
     unit["seed"] = seed
     put(c, label + " entry", bank["Service"], unit)
-    put(c, label + " ceiling", bank["Overhead"], unit, (0, front, 2.95))
+    put(c, label + " ceiling", bank["Overhead"], unit, (0, front, r.CEILING))
     put(c, label + " soffit", bank["Soffit"], unit)
     for bed, m in layout.items():
         pos = (-shift if bed[0] == "L" else shift, front + (int(bed[1]) - 0.5) * pitch, 0)
@@ -360,7 +360,7 @@ for key in sorted(doors, key=lambda v: tuple(int(t.rstrip("F")) for t in v.split
             front=front,
             pitch=pitch,
             depth=depth,
-            height=2.95,
+            height=r.CEILING,
             clear_width=clear,
             bay_pitch=step,
             skirting_gap=skirting_gap,
@@ -390,6 +390,7 @@ for a in rows:
             (0, 8.45 if rev else 0, 0),
             rev=rev,
         )
+s["HS17_estimated_canopy_gap_m"] = r.CANOPY_GAP
 s["HS17_measured_skirting_gap_m"] = skirting_gap
 s["HS17_skirting_projection_m"] = skirting_thickness
 s["HS17_clear_width_m"] = clear

@@ -14,17 +14,23 @@ assert len(rooms) == 152
 for role in ("hinged_door", "washbench"):
     keys = [o["bay"] for o in s.objects if o.get("role") == role]
     assert len(keys) == 152 and set(keys) == set(rooms)
+canopy_gaps = []
 for key, rw in rooms.items():
     parent = s.objects["HS17 " + key]
     assert (
         parent.rotation_euler.z == 0 if rw["d"] == 1 else abs(parent.rotation_euler.z - 3.14159265) < 0.0001
     )
+    ceiling = s.objects[parent.name + " soffit"]
+    ceiling_z = min((ceiling.matrix_world @ Vector(p)).z for p in ceiling.bound_box)
     for hand in "LR":
         centers = []
         for j in range(1, 4):
             identity = parent.name + " " + hand + str(j)
             loft = s.objects[identity + " Loft"]
             corners = [loft.matrix_world @ Vector(p) for p in loft.bound_box]
+            gap = ceiling_z - max(p.z for p in corners)
+            assert abs(gap - 0.05) < 0.00002, (identity, gap)
+            canopy_gaps.append(gap)
             centers.append((min(q.y for q in corners) + max(q.y for q in corners)) / 2)
             for part in ("Loft", "Study", "Locker", "Chair"):
                 ob = s.objects[identity + " " + part]
@@ -186,6 +192,12 @@ for prefix in sorted({k[:5] for k in rooms}):
                 )
         assert all(tuple(o.scale) == (1.0, 1.0, 1.0) for o in parent.children)
         assert abs(row["depth"] - 8.45) < 1e-6 and row["front"] == 2.36 and row["pitch"] == 2.03
+        overhead = s.objects[parent.name + " ceiling"]
+        bm = bmesh.new()
+        bm.from_mesh(overhead.data)
+        bm.transform(overhead.matrix_world)
+        overhead_tree = BVHTree.FromBMesh(bm)
+        bm.free()
         for obj in parent.children:
             if obj.type != "MESH":
                 continue
@@ -194,6 +206,8 @@ for prefix in sorted({k[:5] for k in rooms}):
             bm.transform(obj.matrix_world)
             tr = BVHTree.FromBMesh(bm)
             bm.free()
+            if obj.name.endswith(" Loft"):
+                assert not tr.overlap(overhead_tree), (obj.name, "空调管线或灯具")
             for o, tree in trees:
                 hit = tr.overlap(tree)
                 if not hit:
@@ -243,5 +257,7 @@ assert len(samples) == 152 and len(widths) == 17024
 assert sum(map(len, skirts.values())) == 2128
 assert len(pairs) == 124
 assert len(gaps) == 152
+assert len(canopy_gaps) == 912
+print("CANOPY CLEARANCE", len(canopy_gaps), min(canopy_gaps), max(canopy_gaps))
 print("CLOSED PANELS", len(gaps), min(gaps.values()), max(gaps.values()))
 print("PASS 152 rooms, 912 beds, scale 1:1")
