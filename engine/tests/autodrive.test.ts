@@ -89,9 +89,18 @@ test('auto / normal summons, ride physics, steering and braking on the campus',a
         const {message,arrived,gap}=run(id,road,angle)
         assert(arrived&&gap<1.6,message+' '+gap)
       })
-    await t.test('a parked bike offset from the centre ray blocks the car before impact',()=>{
+    await t.test('the car steers round an offset parked bike and finishes without contact',()=>{
       const {message,arrived,gap}=run('fleet.so7',cross)
-      assert(!arrived&&gap>9&&message.includes('障碍'),message)
+      assert(arrived&&gap<1.6,message+' '+gap)
+    })
+    await t.test('a full-width obstruction leaves no escape, brakes and releases the driver',()=>{
+      // Deliberately close every lateral alternative across the straight.
+      const blocked=w.physics.blocked.bind(w.physics)
+      w.physics.blocked=(p,...args)=>p[0]>198&&p[0]<203?'temporary.crossing':blocked(p,...args)
+      try{
+        const {message,arrived,gap}=run('fleet.so7',road)
+        assert(!arrived&&gap>26&&message.includes('障碍'),message+' '+gap)
+      }finally{w.physics.blocked=blocked}
     })
     await t.test('a two-wheeler can take the same crossing without a premature stop',()=>{
       const {arrived,gap}=run('fleet.cycle',cross,Math.PI)

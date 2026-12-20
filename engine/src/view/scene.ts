@@ -1,3 +1,4 @@
+import {ShuttleCrew} from './vehicle/shuttleCrew'
 import {TravelShot} from './travelShot'
 import {PitchView} from './pitch'
 import {fieldLens,fieldPan} from './fieldLens'
@@ -100,6 +101,7 @@ export class View{
   private layer?:Layer
   private singlesLens=new BadmintonCamera()
   private neighbours:Neighbours
+  private shuttle:ShuttleCrew
   private pitch:PitchView
   footballWind=0
   private draw=new EquipmentDraw()
@@ -310,6 +312,7 @@ export class View{
     this.aim=baskets(w,this.scene)
     this.badminton=new BadmintonView(this.scene,data.body,compact)
     this.player=createAvatar(data.body)
+    this.shuttle=new ShuttleCrew(this.scene,data.body,data.atelier)
     const cast=(typeof __HAS_CAST__==='undefined'||__HAS_CAST__)&&data.art?new Cast(data.art.list,data.art.read,(compact?9:16)*1024**2):undefined
     this.wardrobe=new Wardrobe(this.player,data.body,cast,data.readBody)
     this.pitch=new PitchView(w,this.scene)
@@ -567,6 +570,7 @@ export class View{
         turn:new T.Euler().setFromQuaternion(this.bindings.get(held.id)!.mesh.quaternion,'YXZ').y-angle}:null}))
     this.badminton.update(s.badminton,a,s.tick,dt,root)
     this.neighbours.update(s,dt,offer)
+    this.shuttle.update(s,dt,this.bindings)
     this.pitch.update(s)
     const rig=this.player.rig
     this.draw.follow(acquisition,s,this.bindings,root,rig)

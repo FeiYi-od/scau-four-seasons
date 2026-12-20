@@ -151,12 +151,16 @@ test('directions / exact public badge, archived key and common vehicle types are
   assert.ok(!matches('电车').includes('fleet.commuter.pond-001-02'))
 })
 const huashanEastBase='d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb'
-test('checkpoints / Huashan east moves just the two unclaimed vehicles, preserving prior uses',()=>{
+const afterHuashanEast=['3091900fd59393c910663279596872c434b3001eb135379a1c077ac337f8e261',
+  'a52fd5dd480b8f92ae2f2eae44313e165bef66edd7065da75eaf3ff29cac09ba']
+const loopBays=['fleet.arrow','fleet.cove','fleet.furrow','fleet.orchard','fleet.ruby']
+test('checkpoints / Huashan east and loop bays move only unclaimed vehicles',()=>{
   const ids=['fleet.stock.139','fleet.post']
   const rule=def.upgrades!.find(r=>r.from.includes(huashanEastBase))!
-  assert.deepEqual(Object.keys(rule.repark!).sort(),[...ids].sort())
+  assert.deepEqual(Object.keys(rule.repark!).sort(),[...ids,...loopBays].sort())
   for(const r of def.upgrades!)for(const id of ids)
-    assert.notEqual(!!r.parked?.includes(id),!!r.repark?.[id],r.from[0]+' '+id)
+    assert.equal(Number(!!r.parked?.includes(id))+Number(!!r.repark?.[id]),
+      Number(!afterHuashanEast.includes(r.from[0])),r.from[0]+' '+id)
   const w=new World(def),copy=new World(def)
   try{
     const data=w.save()
@@ -187,7 +191,7 @@ test('checkpoints / the 16 former HS67 bays move as one set, without reclaiming 
   // Saves created after the HS67 move must keep all sixteen current bays.
   for(const r of def.upgrades!)for(const id of ids){
     const entered=Number(!!r.parked?.includes(id))+Number(!!r.repark?.[id])
-    assert.equal(entered,Number(!r.from.includes(huashanEastBase)),r.from[0]+' '+id)
+    assert.equal(entered,Number(![huashanEastBase,...afterHuashanEast].includes(r.from[0])),r.from[0]+' '+id)
   }
   const w=new World(def),copy=new World(def)
   try{
@@ -236,4 +240,22 @@ test('checkpoints / re-site only the unused original, never a summoned machine o
     assert.ok(dist(copy.position(id),w.position(id))<.001)
     assert.equal(copy.state.vehicles[id].lastUsed,w.state.vehicles[id].lastUsed)
   }finally{copy.dispose();w.dispose()}
+})
+
+test('checkpoints / a used vehicle remains borrowed while empty loop bays move to the verge',()=>{
+  const w=new World(def),copy=new World(def)
+  try{
+    for(const base of afterHuashanEast){
+      const rule=def.upgrades!.find(r=>r.from.includes(base))!
+      assert.deepEqual(Object.keys(rule.repark!).sort(),loopBays)
+      const data=w.save()
+      data.version=data.compatibility=base
+      for(const id of loopBays)data.objects[id].p=[...rule.repark![id]]
+      data.state.vehicles['fleet.arrow'].lastUsed=0
+      assert.equal(copy.resume(data),'upgrade')
+      for(const id of loopBays){
+        assert(dist(copy.position(id),id==='fleet.arrow'?rule.repark![id]:w.position(id))<.001,id)
+      }
+    }
+  }finally{w.dispose();copy.dispose()}
 })

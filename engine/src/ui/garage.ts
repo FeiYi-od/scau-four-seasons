@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {journey,nextStation,stopAt} from '../systems/shuttleService'
 import {vehicleKind} from '../systems/vehicleDirectory'
 import type {World} from '../kernel/world'
 import type {View} from '../view/scene'
@@ -72,6 +73,7 @@ export class Garage{
     const button=(action:string,label:string,ready:boolean,title:string,rear=false)=>
       '<button type="button" aria-label="'+esc(title)+'"'+(ready?' data-action="'+esc(action)+'"':' disabled')+
       (rear?' class="rear"':'')+'>'+label+'</button>'
+    const stop=stopAt(id,w.position(id),w.state.vehicles[id].yaw)
     const tiles=e.seat.slots.map((s,i)=>{
       const key=id+'.'+s.id,away=Math.cos(s.yaw??0)<0,num=String(i+1).padStart(2,'0')
       return {at:s.at,html:button('passenger:'+key,num,!!w.seatChoice(key),num+' 号座'+(away?' · 朝后':''),away)}
@@ -84,7 +86,7 @@ export class Garage{
     return '<section class="shuttle-plan"><b>'+esc(e.name)+'</b><p>走到右侧踏步旁，选亮起的座位。</p>'+
       '<div class="shuttle-cabin"><small>车头 ↑</small><div style="grid-template-columns:repeat('+cols+',1fr)">'+
       tiles.map(t=>t.html).join('')+'</div><small>车尾</small></div>'+
-      '<p>横线标出靠背。乘客可以坐着看风景，开车请选驾驶位。</p></section>'
+      '<p>'+(stop?'乘客落座后由司机发车，下一站 '+esc(nextStation(stop.line,stop.i).name)+'。选「驾驶」可自己开。':'横线标出靠背。这里可以坐下休息，开车请选驾驶位。')+'</p></section>'
   }
   html(){
     const w=this.w,a=w.actor,bikes=w.rides
@@ -96,9 +98,10 @@ export class Garage{
     const contents=w.basketContents(id)
     const cart=!!e.ride?.cart
     const aboard=a.seated?.host===id
-    const state=aboard?'乘坐中':riding?v.cartSeat?'坐在车筐里':cart?'推行中':e.ride?.cabin?'驾驶中':'骑行中':v.fall?v.fall.phase==='loose'?'滑动中':'已倒地':v.coast?'滑行中':near?'就在身边':range<2.75?'换侧靠近':'已停放'
+    const bus=v.service&&journey(id,v.service)
+    const state=bus?bus.label:aboard?'乘坐中':riding?v.cartSeat?'坐在车筐里':cart?'推行中':e.ride?.cabin?'驾驶中':'骑行中':v.fall?v.fall.phase==='loose'?'滑动中':'已倒地':v.coast?'滑行中':near?'就在身边':range<2.75?'换侧靠近':'已停放'
     const blocked=!!(a.riding||a.seated||a.transition||a.righting)
-    const action=aboard?pill('stand','up','下车',true):riding?pill('use',cart?'cart':'garage',cart&&!v.cartSeat?'松手':'下车',true):
+    const action=aboard?pill('stand','up',bus?.action??'下车',true):riding?pill('use',cart?'cart':'garage',cart&&!v.cartSeat?'松手':'下车',true):
       blocked?'':v.fall&&range<2.7?pill('right:'+id,'bike','扶起',true):near?pill('ride:'+id,cart?'cart':e.ride?.cabin?'car':'bike',cart?'推车':e.ride?.cabin?e.seat?'驾驶':'上车':'骑上',true):e.ride?.summon?pill('summon:'+id,'bell','召到身边',true):''
     const sit=cart&&near&&!blocked&&!contents.length?pill('cart-seat:'+id,'bench','坐进车'):
       e.seat&&!blocked&&range<6?pill('seats:'+id,'bench','选座'):''

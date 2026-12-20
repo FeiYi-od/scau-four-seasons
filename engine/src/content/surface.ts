@@ -2,6 +2,7 @@
 import type {ContactLayers} from './contactLayers'
 import type {Finishes} from './finishes'
 import type {Cover} from './cover'
+import {roadProfile} from './roadProfile'
 import {edgeKind} from './roadEdges'
 import type {Roads} from './roads'
 import type {WorldDef,Vec} from './schema'
@@ -27,6 +28,7 @@ export function unpack<T>(bytes:Uint8Array){
 /** Immutable after compilation. Several independent headless worlds can share
  * the compressed contact table. Rapier colliders still belong to one world. */
 export class SurfaceData{
+  readonly alignRoad?:ReturnType<typeof roadProfile>
   readonly grid:Int16Array
   readonly trees:Float32Array
   readonly pages=new Map<number,ContactPage[]>()
@@ -100,6 +102,7 @@ export class SurfaceData{
     }
     layers?.mount(h.tile,h.pages,attach)
     layers?.fit?.mount(this)
+    this.alignRoad=roadProfile(this)
   }
   cell(x:number,z:number){return Math.floor(x/this.shape.tile)*65536+Math.floor(z/this.shape.tile)}
   omitted(k:number){return !!(this.gaps[k>>3]&(1<<(k&7)))}

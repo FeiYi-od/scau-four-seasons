@@ -1,11 +1,10 @@
 // SPDX-License-Identifier: MIT
-import {DriveLane,driveGuide,progress} from './driveLane'
+import {DriveLane,driveGuide,progress,steerCurve} from './driveLane'
 import type {Vec} from '../content/schema'
 import type {World} from '../kernel/world'
 import {clamp,delta,forward,look,plane,vadd,wave} from '../kernel/math'
 import {HZ} from '../kernel/protocol'
-import {cycleLock,vehicleFoot} from './riding'
-import {steeringDemand} from './steering'
+import {vehicleFoot} from './riding'
 
 type Input={forward:number;right:number;brake:boolean}
 type Trip={
@@ -157,8 +156,7 @@ export class AutoDrive{
       if(rem<.62)return finish('已到停车点，余下路程步行')
     }
     const {err,curve,gap,shift}=t.lane.choose(cursor,p,terminal?Math.max(.15,run-rear-.55):Infinity)
-    const right=clamp(spec.cabin?-curve*wheel/Math.tan(steeringDemand(spec,1,speed)):
-      -Math.atan(curve*wheel)/cycleLock(spec,speed),-1,1)
+    const right=steerCurve(spec,speed,curve)
     if(gap<.2){
       if(speed>.01)return t.input=stop
       if(spec.cabin&&!terminal&&(t.retried===undefined||t.i-t.retried>9)){

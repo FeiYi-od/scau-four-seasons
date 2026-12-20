@@ -11,6 +11,42 @@ type Spec=NonNullable<Entity['ride']>
 type Position={i:number;p:Vec}
 type Trial={curve:number;err:number;gap:number;shift:number;block?:string}
 
+// Sweep the whole bumper and the roof rather than a single centre ray.
+// The chassis is pitched with the road. Keep the lower face above the
+// tyre patch and include the lateral swing over the braking horizon.
+export function clearance(w:World,id:string,reverse:boolean,curve:number,speed:number){
+  const e=w.defs.get(id)!,s=e.ride!,v=w.state.vehicles[id],p=w.physics
+  if(e.body?.shape!=='box')return 0
+  const [width,height,length]=e.body.size,sign=reverse?-1:1
+  const foot=vehicleFoot(p.p(id),s,v.yaw,v.pitch,v.roll)
+  const reach=.95+speed*.24+speed*speed/8.6
+  const skip=['player',id,...(w.actor.held?[w.actor.held]:[])]
+  const q=vehicleQ(v.yaw,v.pitch)
+  const base=s.cabin?Math.min(.43,s.wheelRadius*.82):.15,top=s.cabin?height:1.75
+  function occupied(d:number){
+    const turn=Math.min(.48,Math.abs(curve)*d*(length*.48+d*.42))
+    const shape=new R.Cuboid(width*.5+.046+turn,(top-base)*.5,d*.5+.025)
+    const at=toVehicle([0,(base+top)*.5,-sign*(length+d)*.5],v.yaw,v.pitch)
+    return p.blocked(vadd(foot,at),shape,skip,q)
+  }
+  if(!occupied(reach))return Infinity
+  let low=0,high=reach
+  for(let i=0;i<5;i++){
+    const m=(low+high)*.5
+    if(occupied(m))high=m
+    else low=m
+  }
+  return low
+}
+
+export function steerCurve(spec:Spec,speed:number,curve:number){
+  return clamp(spec.cabin?-curve*spec.wheelbase/Math.tan(steeringDemand(spec,1,speed)):
+    -Math.atan(curve*spec.wheelbase)/cycleLock(spec,speed),-1,1)
+}
+export function pursuitCurve(err:number,distance:number){
+  return 2*Math.sin(clamp(err,-1.55,1.55))/Math.max(1,distance)
+}
+
 function nearest(a:Vec,b:Vec,p:Vec){
   const x=b[0]-a[0],z=b[2]-a[2]
   const t=clamp(((p[0]-a[0])*x+(p[2]-a[2])*z)/(x*x+z*z||1))
@@ -93,7 +129,7 @@ function target(path:Vec[],at:Position,reach:number,offset:number){
 function pursuit(path:Vec[],at:Position,p:Vec,yaw:number,reach:number,shift:number){
   const aim=target(path,at,reach,shift)
   const err=wave(look(p,aim)-yaw)
-  return {curve:2*Math.sin(clamp(err,-1.55,1.55))/Math.max(1,plane(p,aim)),err}
+  return {curve:pursuitCurve(err,plane(p,aim)),err}
 }
 
 /** Short-horizon steering on top of the campus route. A trial is a series

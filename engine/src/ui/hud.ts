@@ -1,3 +1,4 @@
+import {journey} from '../systems/shuttleService'
 import {nativeEditor,screenPoint,screenBox,orientationLabel,turnScreen,screenWidth} from '../app/display'
 import {footballActions} from '../app/footballKeys'
 import {SkinCycle} from '../systems/skinCycle'
@@ -628,6 +629,11 @@ export class HUD{
     switch(e.type){
       case 'football.goal':if(d?.practice)this.football.goal();break
       case 'football.ended':if(d?.reason==='blocked')this.notice('发球区有障碍，清空后再试','info');break
+      case 'shuttle.boarding':this.notice('紫荆小巴 · 下一站 '+d?.next,'garage',2400);break
+      case 'shuttle.departed':if(!d?.initial)this.notice('下一站 · '+d?.next,'garage',2200);break
+      case 'shuttle.requested':this.notice('收到，停车后下车','garage',1450);break
+      case 'shuttle.arrived':this.notice('到站 · '+d?.stop+(this.view.compact?'':'　E 下车'),'garage',3200);break
+      case 'shuttle.blocked':this.notice(d?.reason?'踏步受阻，暂时无法下车':'前方受阻，已停车','garage');break
       case 'vehicle.mounted':this.showModel(e.target,e.tick);break
       case 'toy.launched':{
         const aim=this.cache.sight
@@ -757,7 +763,8 @@ export class HUD{
       label=a.transition.reversing?'退回中':a.transition.inCart?a.transition.kind==='mount'?'坐进车筐':'迈出车筐':a.transition.cart?'握住推把':({mount:'上车中',dismount:'下车中',sit:'落座中',stand:'起身中'})[a.transition.kind]
       key='X';cmd='cancel';commands=[['X','取消动作']]
     }else if(a.seated){
-      label=w.defs.get(a.seated.host)?.ride?'下车':'起身';commands=[['鼠标','环顾'],['E',label],['C','视角']]
+      const service=w.state.vehicles[a.seated.host]?.service
+      label=service?journey(a.seated.host,service).action:w.defs.get(a.seated.host)?.ride?'下车':'起身';commands=[['鼠标','环顾'],['E',label],['C','视角']]
     }else if(greeting){
       label=greeting.text;commands=[['E','交谈']]
     }else if(canSit){

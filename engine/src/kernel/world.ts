@@ -16,6 +16,7 @@ import {tailShape,gateTicks} from './vehicleShell'
 import {loadTarget,loadingGuide,tailFocus} from '../systems/freight'
 import {basketGrip,basketLoad,basketPickup,relocateBasket} from '../systems/basket'
 import {parcelLift} from '../systems/parcelLift'
+import {boardService,dispatch,journey,services} from '../systems/shuttleService'
 import {advanceChassis,parkingPose} from '../systems/chassis'
 import {slideChassis,strike,strikeLoose,type Crash} from '../systems/vehicleImpact'
 import {bikeAngles,calm,imbalance} from '../systems/balance'
@@ -24,7 +25,7 @@ import {pushRoom} from '../systems/cargo'
 import {shaft} from '../systems/powertrain'
 import {sittingInCart} from '../systems/cart'
 import {cabinDoor,pilot,chassisCenter,interactAt} from '../systems/cabin'
-import {SeatIndex,cabinApproach,cabinTransfer,cartTransfer,cartSeatTransfer,seatedSole,maxCabinApproach,movedTransfer,entering,seated,passengerTransfer,planTransfer,passage,transferSample,helmetClearance,residentTransfers,type TransferSpace} from '../systems/transfer'
+import {SeatIndex,passengerFrame,cabinApproach,cabinTransfer,cartTransfer,cartSeatTransfer,seatedSole,maxCabinApproach,movedTransfer,entering,seated,passengerTransfer,planTransfer,passage,transferSample,helmetClearance,residentTransfers,type TransferSpace} from '../systems/transfer'
 import {chairPassage,sideLanding} from '../systems/chairStep'
 import {arrivalActive,focusTarget,BoardingHint} from '../systems/focus'
 import {pickupOptions} from '../systems/pickup'
@@ -1409,7 +1410,13 @@ export class World{
         this.emit('vehicle.parked',t.host,'player',data,cause)
       }
     }
-    else this.emit(t.kind==='sit'?'seat.occupied':'seat.vacated','player',t.id,{host:t.host},t.cause)
+    else{
+      const cause=this.emit(t.kind==='sit'?'seat.occupied':'seat.vacated','player',t.id,{host:t.host},t.cause)
+      if(t.passenger&&t.kind==='sit'){
+        const next=boardService(this,t.host,cause.id)
+        if(next)this.emit('shuttle.boarding',t.host,'player',{next},cause.id)
+      }else if(t.passenger)delete this.state.vehicles[t.host].service
+    }
   }
   private rightBike(id:string,ride:boolean){
     const e=this.defs.get(id),p=this.physics,a=this.actor,v=this.state.vehicles[id]
@@ -1597,6 +1604,12 @@ export class World{
   private stand(){
     const a=this.actor,seat=a.seated
     if(!seat)return 'not-seated'
+    const bus=this.state.vehicles[seat.host]?.service
+    if(bus&&journey(seat.host,bus).moving){
+      if(!bus.exit)this.emit('shuttle.requested',seat.host,'player',{},bus.cause)
+      bus.exit=true
+      return
+    }
     const location=this.seats.resolve(seat.slot)!
     const t=location.entry?passengerTransfer(this.physics,a,location,true,this.current):
       planTransfer(this.physics,a,'stand',seat.host,seat.slot,a.p,seat.yaw,1,this.current)
@@ -1616,7 +1629,13 @@ export class World{
     // possible. In tight aisles the first safe push-only bay still works.
     const proposals=pickupOptions(p,a,e,fallback,()=>this.space.navigation,aboard)
     let pushOnly:Position|undefined
+    // Calling a campus shuttle from its origin should let a passenger
+    // repeat the route. The original bay still has to pass every clearance,
+    // approach and occupancy check, just like any other proposed bay.
+    const depot=services.has(id)&&e.ride.access&&dist(e.ride.access.entry,a.p)<6
+      ?{p:vehicleFoot(e.p,e.ride,e.yaw??0,e.ride.parkPitch??0),yaw:e.yaw??0,pitch:0}:undefined
     function* bays(){
+      if(depot)yield {spot:depot,close:true}
       yield* proposals
       if(pushOnly)yield {spot:pushOnly,close:true}
     }
@@ -1841,14 +1860,24 @@ export class World{
       this.emit('vehicle.parked',id,'player',{odometer:v.odometer,side:v.side},link)
     }
   }
-  private drive(id:string,t?:Transition){
+  private rideShuttle(id:string){
+    const bus=this.state.vehicles[id].service!
+    const controls=dispatch(this,id,bus,(...args)=>this.emit(...args))
+    if(controls)this.drive(id,undefined,controls)
+    else if(bus.exit){
+      bus.exit=false;bus.phase='blocked'
+      const reason=this.stand()
+      if(reason)this.emit('shuttle.blocked',id,'player',{reason},bus.cause)
+    }
+  }
+  private drive(id:string,t?:Transition,service?:ReturnType<typeof rest>){
     const a=this.actor,p=this.physics,e=this.defs.get(id)!,v=this.state.vehicles[id]
-    const cause=v.coast?.cause??t?.cause,occupied=a.riding===id
-    const before=v.yaw,spec=e.ride!,from=occupied?chassisCenter(t?t.dock:a.p,spec,v):vehicleFoot(p.p(id),spec,v.yaw,v.pitch,v.roll)
+    const cause=v.coast?.cause??t?.cause??v.service?.cause,occupied=a.riding===id||!!service
+    const before=v.yaw,spec=e.ride!,from=occupied&&!service?chassisCenter(t?t.dock:a.p,spec,v):vehicleFoot(p.p(id),spec,v.yaw,v.pitch,v.roll)
     if(!occupied)p.ensure(from)
     // Releasing the controls removes motor torque. A dismount is not a
     // brake request, and an unattended vehicle is not steered by the player.
-    const m=t||!occupied?rest():a.motion
+    const m=service??(t||!occupied?rest():a.motion)
     const check=t?(q:Vec,yaw:number)=>{
       const pose=transferSample(movedTransfer(p,t,pilot(q,spec,{yaw,pitch:v.pitch,roll:v.roll,cartSeat:v.cartSeat}),yaw,t.index))
       const sole=seatedSole(spec)*pose.dock
@@ -1891,6 +1920,15 @@ export class World{
       return
     }
     a.yaw=wave(a.yaw+wave(v.yaw-before))
+    if(service){
+      const seat=a.seated!,slot=this.seats.byKey.get(seat.slot)!.slot
+      const point=passengerFrame(slot,{p:vehicleBody(foot,spec,v.yaw,v.pitch,v.roll),
+        q:vehicleQ(v.yaw,v.pitch,v.roll),v:zero(),spin:zero(),sleep:false})
+      seat.yaw=point.yaw
+      a.p=point.p
+      p.follow(a.p)
+      return
+    }
     const driver=pilot(foot,spec,v)
     if(t){
       Object.assign(t,movedTransfer(p,t,driver,v.yaw,t.index))
@@ -2447,6 +2485,7 @@ export class World{
       if(lifting)step=this.advanceLift(lifting)
       else if(transferring)this.animateTransfer(transferring)
       else if(a.riding)this.drive(a.riding)
+      else if(a.seated&&s.vehicles[a.seated.host]?.service)this.rideShuttle(a.seated.host)
       else if(!a.seated)step=this.walk()
       // Resolve once both participants have proposed their next pose. A
       // newly displaced vehicle never also consumes one of this tick's steps.
@@ -2493,6 +2532,9 @@ export class World{
         const v=s.vehicles[a.riding]
         const r=this.defs.get(a.riding)!.ride!
         a.p=pilot(vehicleFoot(p.p(a.riding),r,v.yaw,v.pitch,v.roll),r,v)
+      }else if(a.seated&&!a.transition&&s.vehicles[a.seated.host]?.service){
+        const point=this.seats.resolve(a.seated.slot)!
+        a.p=point.p;a.seated.yaw=point.yaw
       }else if(!a.seated&&!a.transition)a.p=p.foot()
       if(!a.seated&&!a.transition&&!a.righting&&!a.riding&&a.grounded&&s.tick%200===0&&!p.waterAt(a.p)&&p.canStand(a.p))s.lastSafe=this.view
       if(this.lost(a.p)){
@@ -2579,7 +2621,7 @@ export class World{
     const s=this.state
     const parents=this.events.ancestors([this.causes.rule?.event,s.actor.righting?.cause,s.actor.device?.pending?.cause,s.actor.device?.feed?.cause,s.actor.device?.pass?.cause,s.football?.cause,s.badminton?.cause,s.actor.racket?.cause,s.actor.stance?.cause,s.actor.tether?.cause,s.actor.tether?.next?.cause,s.actor.tether?.other?.cause,s.challenge?.cause,s.actor.transition?.cause,s.weather.cause,
       s.actor.dribble?.cause,s.actor.dribble?.pending?.cause,s.actor.loading?.cause,
-      ...this.society.causes(),...Object.values(s.vehicles).flatMap(v=>[v.coast?.cause??v.fall?.cause,v.tail?.cause]),
+      ...this.society.causes(),...Object.values(s.vehicles).flatMap(v=>[v.coast?.cause??v.fall?.cause,v.tail?.cause,v.service?.cause]),
       this.causes.navigation,this.causes.jump,this.causes.stroke,this.causes.dive,...Object.values(this.causes.items),
       ...Object.values(s.gates).map(d=>d.cause),...s.timers.map(t=>t.cause)])
     return {format:1,version:this.def.version,compatibility:this.def.compatibility,map:this.def.id,seq:this.events.seq,state:structuredClone(this.state),objects,transient:{parents,jam:this.jam,causes:structuredClone(this.causes),impacts:{...this.impacts},blocked:this.blocked,ruleFault:this.ruleFault}}
