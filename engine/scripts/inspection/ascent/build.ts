@@ -5,14 +5,13 @@ import {join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import {SpatialPages} from '../../../src/adapters/mapGeometryPages'
-import {compileAtlas,readSpatialAsset} from '../../../src/content/compileAtlas'
+import {compileAtlas,freshRoads,readSpatialAsset} from '../../../src/content/compileAtlas'
 import {ContactLayers,maxLayerBytes} from '../../../src/content/contactLayers'
 import {qilinFlights} from './qilin'
 import {flights} from './flights'
 import {r78Flights} from './r78'
 import {encode} from './encode'
 import {SurfaceData} from '../../../src/content/surface'
-import {Roads} from '../../../src/content/roads'
 import type {Pack,Vec} from '../../../src/content/schema'
 
 const geometry='e74b7c7ef72a54c369af5f9863853078583037fc7ad347261bf22000b94cd5f2'
@@ -93,7 +92,7 @@ export function buildAscent(root='.'){
   // SiteFit installs the surveyed lanes and routing costs on first mount.
   // The cached world already owns them. Start this independent assembly
   // from the same signed navigation bytes so every patch applies once.
-  const roads=meta.navigation?new Roads(gunzipSync(readSpatialAsset(meta.navigation,root),{maxOutputLength:24*1048576})):undefined
+  const roads=freshRoads(meta,root)
   const data=new SurfaceData(gunzipSync(readSpatialAsset(meta.contact,root),{maxOutputLength:96*1048576}),
     roads,surface.cover,surface.finishes,layers)
   const proof={schema:1,source:meta.source,geometry,contact,building,ref,ranges,rows,flights:extra?.evidence,qilin:south?.evidence,r78:replacement?.evidence}

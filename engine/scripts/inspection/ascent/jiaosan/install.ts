@@ -4,7 +4,7 @@ import {dirname,join} from 'node:path'
 import {fileURLToPath,pathToFileURL} from 'node:url'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import {SpatialPages} from '../../../../src/adapters/mapGeometryPages'
-import {compileAtlas,readSpatialAsset} from '../../../../src/content/compileAtlas'
+import {compileAtlas,freshRoads,readSpatialAsset} from '../../../../src/content/compileAtlas'
 import {hash} from '../../../../src/content/compiler'
 import {ContactLayers,maxLayerBytes} from '../../../../src/content/contactLayers'
 import type {Pack} from '../../../../src/content/schema'
@@ -66,7 +66,7 @@ export function buildJiaosan(root='.'){
   const atlas={...meta,layers:[...meta.layers,ref]}
   const layers=new ContactLayers(atlas,[...meta.layers.map(r=>gunzipSync(readSpatialAsset(r,root),{maxOutputLength:maxLayerBytes})),gunzipSync(bytes)])
   const data=new SurfaceData(gunzipSync(readSpatialAsset(meta.contact,root),{maxOutputLength:96*1048576}),
-    surface.roads,surface.cover,surface.finishes,layers)
+    freshRoads(meta,root),surface.cover,surface.finishes,layers)
   const proof={schema:1,source:meta.source,parentLayer,ref,placement,triangles:triangles.length,meshBytes:model.length,rows}
   return {atlas,data,model,bytes,pack,proof}
 }

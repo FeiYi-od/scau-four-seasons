@@ -7,7 +7,7 @@ import {join,resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {gzipSync,gunzipSync} from 'node:zlib'
 import {SpatialPages} from '../../../src/adapters/mapGeometryPages'
-import {compileAtlas,readSpatialAsset} from '../../../src/content/compileAtlas'
+import {compileAtlas,freshRoads,readSpatialAsset} from '../../../src/content/compileAtlas'
 import type {Vec} from '../../../src/content/schema'
 import {SurfaceData,type ContactRow,type FileRef} from '../../../src/content/surface'
 import {ContactLayers,maxLayerBytes} from '../../../src/content/contactLayers'
@@ -82,7 +82,7 @@ export function terraceVariant(root:string,trial?:{bytes:Buffer;proof:{ref:FileR
   const atlas={...meta,layers:refs}
   const layers=new ContactLayers(atlas,data)
   return {meta:atlas,surface:new SurfaceData(gunzipSync(readSpatialAsset(meta.contact,root),{maxOutputLength:96*1048576}),
-    surface.roads,surface.cover,surface.finishes,layers)}
+    freshRoads(meta,root),surface.cover,surface.finishes,layers)}
 }
 
 export function buildTerraces(root='.',stationsOnly=false){

@@ -59,6 +59,12 @@ function read({ref,parts}:ReturnType<typeof plan>){
   return verified(ref,Buffer.concat(ref.storage.spans.map(([i,at,n])=>bytes[i].subarray(at,at+n))))
 }
 export const readSpatialAsset=(a:Stored,root='.')=>read(plan(a,root))
+const decodeRoads=(bytes:Buffer)=>new Roads(gunzipSync(bytes,{maxOutputLength:24*1048576}))
+/** Rebuilding a contact layer calls SiteFit.mount again. The compiled
+ * Roads has already had its surveyed costs applied. Give every independent
+ * assembly a fresh graph from the verified, unadjusted source. */
+export const freshRoads=(meta:Pick<Atlas,'navigation'>,root='.')=>
+  meta.navigation?decodeRoads(readSpatialAsset(meta.navigation,root)):undefined
 // For the authoring directory, report every physical volume even if a
 // revision has superseded every face of a base range. Hash ownership stays
 // with the complete part checked by read(), not an invented per-shard hash.
@@ -102,7 +108,7 @@ export function compileAtlas(file:string,root='.'){
   }
   if(offset!==data.length||sums.some((n,i)=>n!==Object.values(atlas.totals).reduce((s,a)=>s+a[i],0)))throw Error('Geometry count mismatch')
   atlas.pages=header.pages
-  const roads=atlas.navigation?new Roads(gunzipSync(other.at(-1)!,{maxOutputLength:24*1048576})):undefined
+  const roads=atlas.navigation?decodeRoads(other.at(-1)!):undefined
   const i=atlas.textures.length
   const finish=atlas.finishes?new Finishes(gunzipSync(other[i],{maxOutputLength:12*1048576}),
     {geometry:atlas.geometry.sha256,contact:atlas.contact.sha256}):undefined

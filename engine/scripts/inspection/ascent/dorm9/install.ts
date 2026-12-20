@@ -5,7 +5,7 @@ import {fileURLToPath,pathToFileURL} from 'node:url'
 import {gunzipSync,gzipSync} from 'node:zlib'
 import assert from 'node:assert/strict'
 import {SpatialPages} from '../../../../src/adapters/mapGeometryPages'
-import {compileAtlas,readSpatialAsset} from '../../../../src/content/compileAtlas'
+import {compileAtlas,freshRoads,readSpatialAsset} from '../../../../src/content/compileAtlas'
 import {hash,inspectGLB} from '../../../../src/content/compiler'
 import {ContactLayers,maxLayerBytes} from '../../../../src/content/contactLayers'
 import type {SiteCut} from '../../../../src/content/siteCuts'
@@ -99,7 +99,7 @@ export function buildDorm9(root:string,study:string){
   const ref={path:layer,bytes:bytes.length,sha256:hash(bytes)}
   const atlas={...meta,layers:[...meta.layers,ref]}
   const layers=new ContactLayers(atlas,[...meta.layers.map(r=>gunzipSync(readSpatialAsset(r,root),{maxOutputLength:maxLayerBytes})),gunzipSync(bytes)])
-  new SurfaceData(gunzipSync(readSpatialAsset(meta.contact,root),{maxOutputLength:96*1048576}),surface.roads,surface.cover,surface.finishes,layers)
+  new SurfaceData(gunzipSync(readSpatialAsset(meta.contact,root),{maxOutputLength:96*1048576}),freshRoads(meta,root),surface.cover,surface.finishes,layers)
   const proof={schema:1,site,parentLayer,ref,sha256,source:meta.source,packet,signatures,...(approach?{approachDigest}:{}),placement,faces:cut.matched,contacts:cut.contacts,maxError:cut.maxError}
   return {bytes,model,proof,pack,route,components}
 }
