@@ -5,11 +5,14 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {compile,hash} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
+import {matchesPlace,placeMatcher} from '../src/content/places'
+import type {Vec} from '../src/content/schema'
 import {surfaceFor} from '../src/content/surface'
 import {mapLibrary} from '../src/adapters/mapLibrary'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
-import {dist} from '../src/kernel/math'
+import {dist,plane} from '../src/kernel/math'
+import {driver} from '../scripts/qa/path-driver'
 import {entrances,walk} from '../scripts/inspection/huashan/walk'
 import index from '../content/authoring/huashan/index.json'
 import grades from '../scripts/inspection/huashan/root-grades.json'
@@ -87,6 +90,45 @@ test('Huashan / source pointers, bounded regional GLBs and signed replacements',
   assert(source.items.every(s=>'packet'in s&&s.packet===packet&&s.sha256===index.files[packet]))
 })
 
+test('Huashan / the split stone bridge withdraws the original span exactly once',()=>{
+  const layers=surfaceFor(def)!.layers!,cuts=layers.cuts!.sites
+  const packet='tools/gamekit/huashan_landmarks.py'
+  for(const [asset,faces]of [['hsarch',84385],['hslinks',57595]] as const){
+    const refs=mapLibrary(def,{schema:1,layer:'sources',asset,role:'building'})
+    assert.equal(refs.total,3,asset)
+    let total=0
+    for(const row of refs.items){
+      assert('packet'in row&&row.packet===packet&&row.sha256===index.additions[packet])
+      assert(row.draw&&typeof row.draw.faces==='number')
+      assert(row.draw.node.startsWith(asset+'-613986242-')&&row.triangles===row.draw.faces)
+      total+=row.draw.faces
+    }
+    assert.equal(total,faces,asset)
+    assert.equal(layers.regionSites.filter(r=>r.asset===asset).length,1,asset)
+  }
+  const changes=cuts.filter(s=>s.asset==='hsarch'||s.asset==='hslinks')
+  assert.deepEqual(changes.map(c=>c.asset),['hsarch'])
+  const [span]=changes
+  assert.equal(span.physical.length,0)
+  assert.equal(span.retire?.length??0,0)
+  // Only the old bridge faces are removed. Its neighbours share chunks.
+  const faces=new Set<string>()
+  for(const r of span.render){
+    assert.equal(r.lower.length,0)
+    for(const [start,n]of r.drop)for(let i=start;i<start+n;i++){
+      const key=r.page+'/'+(r.fragment+i)
+      assert(!faces.has(key),key)
+      faces.add(key)
+    }
+  }
+  assert.equal(faces.size,488)
+  for(const c of cuts)if(c!==span)for(const r of c.render){
+    if(!span.render.some(a=>a.page===r.page&&a.chunk===r.chunk))continue
+    for(const [start,n]of r.drop)for(let i=start;i<start+n;i++)
+      assert(!faces.has(r.page+'/'+(r.fragment+i)),c.asset)
+  }
+})
+
 test('Huashan / new travel points and existing dormitory and Xiyuan landings',()=>{
   const w=new World(def)
   try{
@@ -94,6 +136,13 @@ test('Huashan / new travel points and existing dormitory and Xiyuan landings',()
     const points=def.entities.filter(e=>e.anchor?.travel&&/^(huashan\.|campus\.(hs|xy)\.)/.test(e.id))
     assert.equal(points.filter(e=>e.id.startsWith('huashan.')).length,9)
     assert(points.length>=27)
+    for(const [query,id]of [['星湖石拱桥','huashan.bridge'],['星湖桥','huashan.bridge'],
+      ['新学活','huashan.activity'],['华山西看台','huashan.stands']]){
+      const match=placeMatcher(query)
+      assert.deepEqual(def.entities.filter(e=>e.anchor?.travel&&matchesPlace(def,e,match)).map(e=>e.id),[id])
+    }
+    assert.deepEqual(w.defs.get('huashan.activity')!.p,[-962,1.51,-184])
+    assert.deepEqual(w.defs.get('huashan.stands')!.p,[-1406,-6.36,-289])
     for(const {id,p}of points){
       const route=w.space.route({id},'walk')
       assert(route.reachable&&dist(route.points.at(-1)!,p)<.06,id)
@@ -101,6 +150,66 @@ test('Huashan / new travel points and existing dormitory and Xiyuan landings',()
       w.advance(24)
       assert(w.actor.grounded&&dist(w.actor.p,p)<.03,id)
       assert.equal(w.locality.at(w.actor.p).reference,id)
+    }
+  }finally{w.dispose()}
+})
+
+test('Huashan / lobby mats face into both halls and their thresholds work on foot in both directions',()=>{
+  const w=new World(def,true)
+  const halls:[string,Vec,Vec][]=[
+    ['campus.hs.d08-09.lobby',[-943.377,4.06,-262.98],[-947,4.042,-262.98]],
+    ['campus.hs.d10-11.lobby',[-994.362,5.93,-320.63],[-998,5.912,-320.63]]
+  ]
+  const move=driver(w,'',(cmd,n)=>{
+    if(cmd.type==='move')cmd.sprint=false
+    w.request(cmd,'agent')
+    for(let k=0;k<n;k++){
+      for(const e of w.step())
+        assert(!['actor.blocked','actor.jumped','actor.travelled','actor.recovered','command.rejected'].includes(e.type),e.type)
+      assert(w.actor.grounded,'lost contact at '+w.actor.p)
+    }
+  })
+  try{
+    for(const [id,mat,inside]of halls){
+      const e=w.defs.get(id)!
+      assert(dist(e.p,mat)<.001,id)
+      assert(dist(e.anchor!.target!,[mat[0]-5,mat[1]+1.49,mat[2]])<.001,id)
+      assert(w.run({type:'travel',id}).some(e=>e.type==='actor.travelled'),id)
+      w.advance(18)
+      for(const end of [inside,mat]){
+        move.walk([w.actor.p,end])
+        assert(plane(end,w.actor.p)<.14&&Math.abs(w.actor.p[1]-end[1])<.03,id+' at '+w.actor.p)
+      }
+    }
+  }finally{w.dispose()}
+})
+
+test('Huashan / every dormitory walk clears the remote street grid and the live contacts in both directions',()=>{
+  const w=new World(def,true),s=w.physics.stream!.data
+  try{
+    const lines=s.roads!.meta.roads.filter(([id])=>id.startsWith('hs.walk.'))
+    assert.equal(lines.length,36)
+    const point=(x:number,z:number):Vec=>[x,s.height(x,z),z]
+    // Complete the remote pass before bringing any dormitory tiles into
+    // memory. Loaded contacts alone cannot catch a blocked street cell.
+    for(const evidence of ['static','live']){
+      for(const [id,,,,line]of lines){
+        let from=point(...line[0])
+        if(evidence==='live')w.physics.refresh(from)
+        for(let i=1;i<line.length;i++){
+          const [x,z]=line[i-1],dx=line[i][0]-x,dz=line[i][1]-z
+          const n=Math.ceil(2*Math.hypot(dx,dz))
+          for(let j=1;j<=n;j++){
+            const to=point(x+dx*j/n,z+dz*j/n)
+            if(evidence==='live')w.physics.ensure(to)
+            for(const [p,q]of [[from,to],[to,from]]){
+              const r=w.space.trace(p,q,'walk')
+              assert(r.status==='clear'&&r.evidence===evidence,JSON.stringify({id,evidence,p,q,r}))
+            }
+            from=to
+          }
+        }
+      }
     }
   }finally{w.dispose()}
 })

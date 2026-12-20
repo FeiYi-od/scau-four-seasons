@@ -28,16 +28,29 @@ test('junction / Huashan: keep the stair support, taper the square and release t
     [-1010.2,-412.2],[-1016,-413.14],[-1022,-414.66],[-1032.12,-419.41],
     [-1081.73,-437.76]
   ])
+  for(const id of ['1062376768.0','613986269.0','1062376772.0']){
+    const edits=fit.spec.lanes!.filter(e=>e.id===id)
+    assert.equal(edits.length,1,id)
+    assert.notDeepEqual(edits[0].before,edits[0].after)
+    assert.deepEqual(roads.meta.roads.filter(r=>r[0]===id).map(r=>r[4]),[edits[0].after])
+  }
   assert.deepEqual(lane('1062376772.0'),[outer.at(-4),inner[3]])
-  assert.deepEqual(lane('hs.link.hs.front')[0],inner[10])
+  assert.deepEqual(lane('hs.link.hs.front'),[inner[10],[-1008,-385]])
+  assert.deepEqual(lane('693294867.0'),[outer.at(-11),[-984.87,-391.45],[-979.5,-397.27]])
   const span=fit.spec.contact.find(c=>c.retract)!
   assert.equal(span.page,'surface.building.-32.-13')
   const p=fit.physical(span.page)!
   assert.equal(p.length,span.faces*9)
   assert.ok(Math.max(...p.filter((_,i)=>i%3===0))<-1023.5)
-  const ramp=fit.frontages.find(a=>a.spec.id==='hscross')!
+  const ramps=fit.frontages.filter(a=>a.spec.id==='hscross')
+  assert.equal(ramps.length,1)
+  const [ramp]=ramps
   const buf=new DataView(ramp.data.buffer,ramp.data.byteOffset,ramp.data.length)
-  assert.ok(ramp.spec.contacts>1000)
+  assert.equal(ramp.spec.contacts,1392)
+  assert.equal(ramp.spec.faces,1604)
+  // The old shelter aisle must continue onto the retained apron.
+  assert.ok(s.levels(-1024,-399.8).some(q=>q.id.startsWith('surface.sitefit-hscross-floor.')&&
+    Math.abs(q.y-6.4703)<.001))
   for(let i=0;i<ramp.spec.faces;i++){
     const point=ramp.spec.origin.map((v,j)=>v+
       [0,1,2].reduce((sum,k)=>sum+buf.getInt16(22*i+6*k+2*j,true),0)*.002/3)
