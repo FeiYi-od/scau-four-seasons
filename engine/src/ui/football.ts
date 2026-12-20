@@ -45,7 +45,7 @@ export class FootballHud{
   private practiceSince=-Infinity
   private practicing=false
   constructor(private el:HTMLElement,private w:World,private v:View,private keys:FootballKeys){
-    el.innerHTML='<div class="ws-strip"><div class="ws-line" hidden></div><button type="button" class="ws-exit" data-action="football:leave" aria-label="退出练习" hidden>退出练习<kbd>X</kbd></button></div>'+
+    el.innerHTML='<div class="ws-strip"><div class="ws-line" hidden></div><button type="button" class="ws-exit" data-action="football:leave" aria-label="退出练习" hidden>退出<span>练习</span><kbd>X</kbd></button></div>'+
       '<div class="ws-message"></div><div class="ws-cue"></div>'+
       '<div class="ws-target" hidden></div><div class="ws-ball" hidden><i></i><b></b></div><div class="ws-power" hidden><i></i></div>'
     const find=(selector:string)=>el.querySelector<HTMLElement>(selector)!
@@ -109,6 +109,7 @@ export class FootballHud{
     else if(this.outside){this.outside=false;this.entered=t}
     this.el.hidden=!shown
     this.el.parentElement!.classList.toggle('ws-playing',match)
+    this.el.parentElement!.classList.toggle('ws-drilling',!!m?.drill)
     this.el.parentElement!.classList.toggle('ws-listening',!!m&&['invite','gather','huddle','lineup','leave','result'].includes(m.phase))
     this.track=undefined
     if(!shown||!soccer)return
@@ -138,7 +139,7 @@ export class FootballHud{
       }else if(live){
         const seconds=matchTime(f,m)
         this.board.classList.toggle('ws-drill',!!m.drill)
-        put(this.board,m.drill?'<span>'+labels[m.drill]+'练习</span><strong>'+m.score[0]+'</strong><small>进球</small><strong>'+m.shots[0]+'</strong><small>射门</small>':
+        put(this.board,m.drill?'<span>'+labels[m.drill]+'<i>练习</i></span><strong>'+m.score[0]+'</strong><small>进球</small><strong>'+m.shots[0]+'</strong><small>射门</small>':
           '<span>'+home+'</span><b>'+m.score[0]+'</b><time class="'+(seconds<=20?'last':'')+'">'+
           (m.extra?'<i>金球</i>':'')+time(seconds)+'</time><b>'+m.score[1]+'</b><span>'+away+'</span>')
         const side=m.serve?away:home
@@ -159,7 +160,7 @@ export class FootballHud{
           if(m.set&&!m.set.run&&!this.v.footballWind){
             const take=m.server==='player',shot='<kbd>'+(classic?'D':'K')+'</kbd>',pass='<kbd>'+(classic?'S':'J')+'</kbd>'
             const aimed=m.drill||m.restart==='penalty'||m.restart==='free-kick'
-            const instruction=aimed?(this.v.compact?'摇杆选角度 · 按住射门，松开起脚':
+            const instruction=aimed?(this.v.compact?'摇杆选角 · 按住蓄力，松开射门':
               shot+' 蓄力　<kbd>'+(classic?'← →':'A D')+'</kbd> 选角度　松开射门'+(m.drill?'　<kbd>'+(m.drill==='penalty'?'3':'2')+'</kbd> 换练习':'')):
               (this.v.compact?'按传球开出':pass+' 传球　方向选队友'+(m.restart==='kickoff'?toggle:''))
             hint=take?labels[m.restart]+'　'+instruction:side+' · '+labels[m.restart]

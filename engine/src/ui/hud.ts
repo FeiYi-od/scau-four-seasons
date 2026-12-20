@@ -573,7 +573,9 @@ export class HUD{
         break
       }
       case 'football':
-        if(w.state.football?.drill&&['leave','reset','penalty','free-kick'].includes(id))c.reset()
+        if(w.state.football?.drill&&['leave','reset','penalty','free-kick'].includes(id)){
+          this.releaseTouch();c.reset()
+        }
         if(id==='training'||id==='friendly'||id==='challenge'&&w.state.football?.phase==='huddle')send({type:'football',op:'play',level:id})
         else if(id==='practice'||id==='invite'||id==='start'||id==='leave'||id==='reset'||id==='call'||id==='challenge'||id==='penalty'||id==='free-kick')send({type:'football',op:id})
         break
@@ -977,7 +979,7 @@ export class HUD{
     const now=performance.now()
     // An open pitch has no menu to tap through. Keep the touch controls
     // available on a restart while the player considers a pass.
-    if(this.view.compact&&(this.w.state.football?.drill||this.w.state.football?.set)&&!this.phone.open)this.presence.wake()
+    if(this.view.compact&&(this.w.state.training||this.w.state.football?.drill||this.w.state.football?.set)&&!this.phone.open)this.presence.wake()
     this.presence.frame()
     this.atlas.update()
     this.football.frame(this.photo||this.muted||this.phone.open||this.worldMap.open)

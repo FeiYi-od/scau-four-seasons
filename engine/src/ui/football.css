@@ -18,7 +18,8 @@
 .ws-line span:first-child{border-left:4px solid var(--mint)}
 .ws-line span:last-child{border-right:4px solid var(--citrus)}
 .ws-line.ws-drill{padding-right:12px;gap:5px}
-.ws-line.ws-drill span{padding:0 10px;background:#133335;font-weight:520}
+.ws-line.ws-drill span{padding:0 10px;background:#133335;font-weight:520;display:flex;align-items:center}
+.ws-line.ws-drill i{font-style:normal}
 .ws-line.ws-drill strong{font:650 17px/1 system-ui;padding-left:7px}
 .ws-line.ws-drill strong:first-of-type{color:#8aeccc}
 .ws-line.ws-drill small{font:480 12px/1 system-ui;color:#dbedea}
@@ -89,6 +90,20 @@
  #ws-pitch .ws-line.ws-drill span{padding:0 6px}
  #ws-pitch .ws-line.ws-drill strong{font-size:15px;padding-left:4px}
  #ws-pitch .ws-line span{min-width:53px}
+}
+@media(max-width:440px){
+ .touch #play.ws-drilling #quick{gap:4px}
+ .touch #play.ws-drilling #quick button{width:37px;height:37px}
+ .touch #play.ws-drilling .ws-strip{gap:4px;top:var(--top)}
+ .touch #play.ws-drilling .ws-line.ws-drill span{min-width:0;padding:0 5px;height:37px}
+ .touch #play.ws-drilling .ws-line.ws-drill i,.touch #play.ws-drilling .ws-exit span{display:none}
+ .touch #play.ws-drilling .ws-exit{min-width:44px;padding:0 7px}
+}
+@media(max-width:360px){
+ .touch #play.ws-drilling .ws-line.ws-drill{gap:2px;padding-right:4px}
+ .touch #play.ws-drilling .ws-line.ws-drill strong{font-size:13px;padding-left:1px}
+ .touch #play.ws-drilling .ws-line.ws-drill small{font-size:10px}
+ .touch #play.ws-drilling #quick button{width:34px;height:34px}
 }
 #play.ws-listening :is(#radar,#interaction,#status,#goal,#keys,#guide,#mark-center){visibility:hidden}
 .ws-skip{display:flex;flex-direction:column;align-items:center;gap:19px}

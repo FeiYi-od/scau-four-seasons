@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict'
-import {launch,enterWorld,settleCapture,cleanShot} from '../chrome.mjs'
+import {launch,enterWorld,settleCapture,cleanShot,wakeControls} from '../chrome.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 const mobile=!!process.env.MOBILE,wide=mobile&&!!process.env.WIDE
@@ -39,7 +39,11 @@ try{
   return row
  }
  const button=action=>p.locator('[data-action="'+action+'"]:visible').first()
- const key=k=>mobile?button('football:'+({'1':'practice','2':'penalty','3':'free-kick','x':'leave'})[k]).tap({timeout:5000}):p.keyboard.press(k)
+ const key=async k=>{
+   if(!mobile)return p.keyboard.press(k)
+   await wakeControls(p,true)
+   await button('football:'+({'1':'practice','2':'penalty','3':'free-kick','x':'leave'})[k]).tap({timeout:5000})
+ }
  const input=mobile?await p.context().newCDPSession(p):undefined
  let stick,fire
  async function wind(left){
@@ -73,6 +77,13 @@ try{
  await snap('penalty',25)
  const quit=button('football:leave')
  assert(await quit.isVisible(),'practice can be cancelled before charging')
+ if(mobile)assert(await p.evaluate(()=>{
+   const b=document.querySelector('.ws-exit').getBoundingClientRect()
+   return Array.from(document.querySelectorAll('#quick button')).every(el=>{
+     const r=el.getBoundingClientRect()
+     return !r.width||r.left>=b.right||r.top>=b.bottom
+   })
+ }),'practice exit stays clear of the camera and rotation controls')
  assert.equal(await p.evaluate(()=>wushan.football().match.players.length),1)
  await wind(true)
  await snap('aim',19)
@@ -123,7 +134,7 @@ try{
    assert(box)
    const finger={x:box.x+box.width/2,y:box.y+box.height/2,id:2}
    await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[stick,fire,finger]})
-   await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[stick,fire]})
+   await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[finger]})
  }else await p.keyboard.press('Escape')
  await step(1);await ended()
  await release(false);await step(2)
