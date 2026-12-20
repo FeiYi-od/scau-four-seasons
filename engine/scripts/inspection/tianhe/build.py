@@ -85,8 +85,11 @@ def locations(lot,asset,chairs):
                      at(0,-22.66,.613),at(0,-20.6,.615),lobby]
     upper = indoor[:-1] + [at(0,-19.23,.615),at(10.5,-19.23,.615),at(10.5,-18.12,.615),
                       at(10.5,-8.08,6.12),at(10.5,-7.41,6.12),at(5,-7.41,6.12),gallery]
+    # All three exhibits share the real stair and first landing. Branch
+    # before the last turn. The final leg clears all three panel layouts.
+    routes = [road,indoor] + [upper[:-1]+[e['p']] for e in entries if e['id'] in anchors[2:]]
     paths = [dict(id='route.tianhe.'+a.split('.')[-1],points=p,walkOnly=True,destination=a,site=ASSET)
-             for a,p in zip(anchors,[road,indoor,upper])]
+             for a,p in zip(anchors,routes,strict=True)]
     return dict(schema=1,id='campus.tianhe',title='燕山 · '+NAME,map='campus',
                 requires=['campus.world'],models={ASSET:asset['path']},entities=entries,paths=paths), anchors
 

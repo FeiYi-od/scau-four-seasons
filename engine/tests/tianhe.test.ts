@@ -202,6 +202,15 @@ test('Three arrangements share one gallery, swapping render and physical walls t
     const verify=(active:number)=>{
       w.advance(12)
       assert(w.actor.grounded&&Math.abs(w.actor.p[1]-2.7)<.05)
+      for(const key of ['gallery','kapok','family']){
+        const path=def.paths.find(p=>p.destination===id+key)!
+        const end=path.points.at(-1)!,landing=path.points.at(-2)!
+        assert.deepEqual(end,w.defs.get(id+key)!.p)
+        for(let i=0;i<=40;i++){
+          const p=landing.map((x,k)=>x+(end[k]-x)*i/40) as Vec
+          assert(w.physics.canStand(p),'blocked '+key+' in layout '+active)
+        }
+      }
       update(new T.Vector3(0,6,0))
       const visible=new Set<string>()
       scene.traverseVisible(n=>{if(n.userData.layout)visible.add(n.userData.layout)})
