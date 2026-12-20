@@ -1,4 +1,4 @@
 interface:
-  display_name: "五山共建审查"
-  short_description: "为维护者核对五山校园投稿，复测模型和网页并整理合并依据"
-  default_prompt: "用 $wushan-maintain 审查这次五山共建投稿，列出证据、待核项和合入建议，先不发布。"
+  display_name: "五山共建审查与接入"
+  short_description: "核对五山投稿与玩法声明，追踪外部原型，按授权接入引擎并复测"
+  default_prompt: "用 $wushan-maintain 核对这次投稿的玩法声明、实际提交和主游戏体验，按本次授权范围完成审查或接入，列出逐项验证结果。"

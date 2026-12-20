@@ -10,6 +10,8 @@
 
 仓库自带 [`$wushan-maintain`](../.agents/skills/wushan-maintain/SKILL.md)。在可信的仓库副本中使用。能发现仓库 Skill 的工具可直接调用，其他 Agent 可从 [AGENTS.md](../AGENTS.md) 读同一文件。无需作者的电脑、聊天记录或模型账号。
 
+每次合入前核对[玩法声明](../CONTRIBUTING.md#玩法声明)，包括模型投稿附带的演示。由负责合入的 Agent 按[统一流程](../.agents/skills/wushan-maintain/SKILL.md#逐项接入声明的玩法)接入并复测。可以分开列出已入库的资产、主游戏可玩的行为和待发布的内容。
+
 > 用 $wushan-maintain 只审我指定的投稿。先说值不值得合，再给出复现方法、证据和还缺什么。给我一页说明，先别动远端。
 
 | 谁 | 交给下一位的内容 |
