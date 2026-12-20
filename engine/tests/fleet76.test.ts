@@ -43,6 +43,13 @@ test('garage / every new vehicle is reachable by the phone tabs without summonin
         assert(html.includes('unit:fleet.blue'))
       }
       reachable.add(id)
+      // Read the same page commands the held arrows issue, including a
+      // partial last row. Vehicles on other pages have no mounted tabs.
+      for(const arrow of html.matchAll(/data-turn="(-?1)" data-hold="pager" (?!hidden)/g)){
+        const choice=garage.pageTarget(Number(arrow[1]))
+        assert(choice&&choice!==id,'invalid page at '+id)
+        open.push(choice)
+      }
       for(const link of html.matchAll(/data-action="(?:fleet-group|unit):([^"]+)"/g))open.push(link[1])
     }
     assert(series.every(e=>reachable.has(e.id)&&e.tags?.includes('fleet76')))

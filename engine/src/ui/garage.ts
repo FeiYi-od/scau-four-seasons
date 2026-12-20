@@ -56,6 +56,10 @@ export class Garage{
   private page=0
   private modelList:string[]=[]
   private root?:HTMLElement
+  pageTarget(direction:number){
+    const count=this.pages.length
+    if(count>1)return this.pages[(this.page+direction+count)%count]
+  }
   mount(panel:HTMLElement,click:()=>void){
     this.dispose()
     const c=panel.querySelector<HTMLCanvasElement>('.bike-preview')
@@ -63,7 +67,7 @@ export class Garage{
     const root=this.root=panel.querySelector<HTMLElement>('.mobility')??undefined
     if(!root)return
     this.unbind=bindPager(root,d=>{
-      const id=this.pages[(this.page+d+this.pages.length)%this.pages.length]
+      const id=this.pageTarget(d)
       if(id){click();this.choose(id,d)}
     })
     root.onkeydown=e=>{
