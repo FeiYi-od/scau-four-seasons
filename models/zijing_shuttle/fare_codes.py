@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Original demonstration QR matrices, 21 bits per row from top left.
-Each encodes the plain text DEMO-SEAT-01 through DEMO-SEAT-17.
+Each encodes the plain text DEMO-SEAT-01 through DEMO-SEAT-16.
 Generated with qrcode 8.2, version 1, ECC M, border 0. No URLs or payment data.
 """
 
@@ -84,10 +84,5 @@ MATRICES = (
         0x1fd57f, 0x105b41, 0x17415d, 0x175d5d, 0x174e5d, 0x104741, 0x1fd57f,
         0x001b00, 0x16eb4b, 0x1913af, 0x07de07, 0x0cb20c, 0x066d62, 0x001244,
         0x1fdfba, 0x105409, 0x174563, 0x175a5a, 0x175564, 0x104480, 0x1fdcba,
-    ),
-    (  # Seat.17
-        0x1fd07f, 0x105841, 0x17415d, 0x175c5d, 0x174e5d, 0x104f41, 0x1fd57f,
-        0x001300, 0x16ef4b, 0x028faf, 0x0f6207, 0x078acc, 0x04cd22, 0x001244,
-        0x1fdbba, 0x105409, 0x174163, 0x175a5a, 0x175d64, 0x104480, 0x1fd8ba,
     ),
 )

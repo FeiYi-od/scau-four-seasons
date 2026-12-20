@@ -28,7 +28,7 @@ def verify():
     assert not [
         im for im in b.data.images if im.source == "FILE" and im.filepath and not im.packed_file
     ]
-    check = 8
+    check = 9
     assert scene.cycles.device == "CPU" and not scene.cycles.denoising_use_gpu
     assert len(scene.timeline_markers) == check
     for i in range(1, check + 1):
@@ -64,12 +64,13 @@ def verify():
             assert len(roots) == (3 if "Scene" in pr else 1)
             if "Zijing" in pr:
                 check_rig.check_glb(gl)
-                assert sum(o["name"].startswith("Fare.QR") for o in gl["nodes"]) == 17
+                assert sum(o["name"].startswith("Fare.QR") for o in gl["nodes"]) == 16
                 assert sum(o["name"].startswith("Hub.") for o in gl["nodes"]) == 4
-                assert any(
-                    "shuttle_glass" in m.get("name", "") and m.get("alphaMode") == "BLEND"
-                    for m in gl["materials"]
-                )
+                for name in ("shuttle_glass", "shuttle_vinyl", "shuttle_tint"):
+                    assert any(
+                        name + ".GLB" == m.get("name") and m.get("alphaMode") == "BLEND"
+                        for m in gl["materials"]
+                    ), name
         b.ops.wm.read_factory_settings(use_empty=True)
         assert "FINISHED" in b.ops.import_scene.gltf(filepath=str(f))
         if "Zijing" in pr:
