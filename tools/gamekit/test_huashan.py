@@ -11,6 +11,12 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build
 import huashan as hs
+import huashan_court as court
+import huashan_east as east
+import huashan_entries as entries
+import huashan_lake as lake
+import huashan_landmarks as landmarks
+import huashan_xiyuan as xiyuan
 from huashan_scene import Scene
 from runtime import ROOT, Release
 from road_preview import _read, read_navigation
@@ -36,6 +42,210 @@ def navigation(site):
 
 
 class Roads(unittest.TestCase):
+    def test_survey_requires_both_base_layers(self):
+        layer = {"path": "campus/hsreal.bin.gz", "sha256": east.HS}
+        atlas = {"navigation": {"sha256": east.NAV}, "layers": [layer]}
+        self.assertTrue(east.supports(atlas))
+        self.assertFalse(east.supports({**atlas, "layers": []}))
+        self.assertFalse(east.supports({**atlas, "navigation": {"sha256": "other"}}))
+        self.assertFalse(east.supports({**atlas, "layers": [{**layer, "sha256": "other"}]}))
+
+    def test_landmark_survey(self):
+        # Old and new decks share all seven survey stations. Check the fitted
+        # deck against the source crown, landings and longitudinal orientation.
+        for j, h in enumerate((-5.26, -5.01, -4.55, -4.38, -4.55, -5.01, -5.11)):
+            x, y = -1227.407 + j * 7.966 / 6, 368.786 - j * 29.991 / 6
+            t = math.hypot(x + 1223.424, y - 353.7905)
+            z = (1.68 - 1.665 * t * t / (9.7 * 6.3)) if t < 6.3 else 0.015
+            self.assertAlmostEqual(landmarks.bridge(x, y, z)[2], h + 0.025)
+        cx, cy = -1223.424, 353.7905
+        self.assertAlmostEqual(
+            landmarks.bridge(cx, cy, 1.68)[2] - landmarks.bridge(cx, cy, 0.79)[2], 0.89
+        )
+        for name in (
+            "bridge",
+            "rotunda",
+            "wing",
+            "careers",
+            "skylight",
+            "square",
+            "stands",
+            *landmarks.BLOCKS,
+        ):
+            pts, color = next(landmarks.model(name, lambda *p: p))
+            self.assertEqual(len(color), 4)
+            self.assertEqual(len(pts), 3)
+            self.assertTrue(all(-1473 < x < -915 and 178 < y < 375 for x, y, h in pts))
+
+    @unittest.skipUnless(BASE.is_dir(), "需要内置华山的底图")
+    def test_landmark_replacement(self):
+        site = Release(BASE)
+        atlas = site.world["atlas"]
+        ref = next(i for i in atlas["layers"] if i["path"] == "campus/hsreal.bin.gz")
+        placements = {i["asset"]: i for i in _read(site, ref)[0]["placements"]}
+        for key, digest in landmarks.TARGETS.items():
+            self.assertEqual(placements[key]["sha256"], digest)
+        lake = placements["hslake"]
+        before = sum(n for row in lake["render"] for _, n in row["drop"])
+        landmarks.hide_bridge(site, lake)
+        self.assertEqual(
+            sum(n for row in lake["render"] for _, n in row["drop"]) - before, 488
+        )
+        self.assertTrue(all(isinstance(r["lower"], list) for r in lake["render"]))
+
+        landmarks.hide_entry(site, placements["hsactivity"])
+        self.assertIn(
+            "surface.architecture-entry-1-614119144.-31.-7",
+            [r["id"] for r in placements["hsactivity"]["physical"]],
+        )
+        track = placements["hstrack"]
+        landmarks.stadium(track)
+        pages, _ = _read(site, atlas["contact"])
+        counts = {f"surface.{name}.{x}.{z}": n for x, z, name, n, *_ in pages["pages"]}
+        self.assertEqual(
+            sum(n for cut in track["physical"] for _, n in cut["drop"]), 48
+        )
+        for cut in track["physical"]:
+            self.assertEqual(counts[cut["id"]], cut["faces"])
+        landmarks.locations(site.world)
+        for key in ("huashan.activity", "huashan.stands"):
+            i = int(site.world["index"][key]["pointer"].split("/")[-1])
+            self.assertEqual(site.world["entities"][i]["id"], key)
+            self.assertTrue(site.world["entities"][i]["anchor"]["travel"])
+
+    def test_xiyuan_level_and_facade(self):
+        self.assertAlmostEqual(court.THRESHOLD, 2.13 + 1.50)
+        self.assertAlmostEqual(court.UPPER - court.THRESHOLD, 3.24)
+        for u, v in [(23.36, -8.2), (12.12, -1.46), (21.2, -28.28)]:
+            self.assertAlmostEqual(
+                court.elevation(court.PORTAL_SILL, u, v, court.PORTAL_SILL),
+                court.THRESHOLD)
+            self.assertAlmostEqual(
+                court.elevation(court.REAR, u, v, court.PORTAL_SILL), court.UPPER)
+        plot = next(b for b in hs.footprints()["buildings"] if b["id"] == court.PLOT)
+        self.assertEqual(tuple(plot["xy"][4]), court.FRONT.a)
+        self.assertEqual(tuple(plot["xy"][5]), court.FRONT.b)
+        self.assertAlmostEqual(court.elevation(court.REAR, 12, -1), court.UPPER)
+        self.assertAlmostEqual(court.elevation(court.REAR, 12, 10), court.REAR)
+        for u, v in [(12, -1), (21, -27), (5, 12), (22, 28)]:
+            heights = [court.elevation(court.REAR+i*hs.huashan_dorms.FLOOR,u,v)
+                       for i in range(7)]
+            self.assertTrue(all(b-a > 2.6 for a,b in pairwise(heights)))
+            self.assertAlmostEqual(heights[-1], court.UPPER+6*court.PITCH)
+
+    def test_no_15_plaza(self):
+        paths = entries.walks()
+        self.assertEqual(paths["d14-16.gate"][-1], paths["d15.bay"][0])
+        self.assertIn(paths["d15.bay"][0], paths["d14-16.3"])
+        samples = {}
+        def collect(x, y, z, weight):
+            if weight >= .999:
+                samples[x,y] = z
+        court.grade(collect)
+        for x,y in (paths["d14-16.3"][-1],paths["d15.bay"][-1]):
+            level = samples[round(2*x)/2,round(2*y)/2]+court.PAVING
+            self.assertAlmostEqual(level, court.THRESHOLD, delta=.015)
+        for x,y in samples:
+            self.assertGreater(min(court.reach(*court.uv(x,y))),2.25)
+
+    @unittest.skipUnless(BASE.is_dir(), "需要锁定底包中的西园 V11 铺装")
+    def test_xiyuan_native_forecourt(self):
+        site = Release(BASE)
+        atlas = site.world["atlas"]
+        def layer(name):
+            ref = next(r for r in atlas["layers"] if r["path"] == "campus/"+name+".bin.gz")
+            return _read(site, ref)[0]
+        fit = layer("sitefit")["fit"]
+        ground = hs.Ground(*_read(site, atlas["contact"]), layer("roadbed")["roadbed"])
+        apron = xiyuan.Forecourt(fit, ground)
+        support = []
+        xiyuan.extend(site, fit, ground, support)
+        # Paved support follows the full return, including the curved
+        # edge that the former road cut off at u=76.
+        vertices = {pt for tri in support for pt in tri}
+        for i in range(12,37):
+            self.assertIn(lake.wing(i),vertices)
+        self.assertIn((*lake.CREST,lake.FLAT),vertices)
+        self.assertTrue(all(p[2] == lake.FLAT for p in vertices
+                            if apron.local(*p[:2])[1] < apron.crest))
+        self.assertTrue(all(sum((p[0]-tri[0][0])*(q[1]-tri[0][1])
+                                - (p[1]-tri[0][1])*(q[0]-tri[0][0])
+                                for p,q in pairwise(tri)) > 0 for tri in support))
+        for row in apron.panels():
+            self.assertAlmostEqual(row[0][2], 2.127, delta=.004)
+            for x,y,z in row:
+                u,v = apron.local(x,y)
+                self.assertAlmostEqual(apron.height(u,v), z, delta=.001)
+            x,y,_ = row[-1]
+            if apron.local(x,y)[1] < apron.crest-.001:
+                self.assertAlmostEqual(apron.local(x,y)[0],76)
+                continue
+            dx,dy = x-xiyuan.TIP[0], y-xiyuan.TIP[1]
+            self.assertAlmostEqual(min(dy-xiyuan.LAKE*dx, -dy-xiyuan.HILL*dx), .005)
+        for colour in (xiyuan.PINK,xiyuan.YELLOW):
+            for side in (0,1):
+                for edges in apron.inlays(colour,side):
+                    for x,y,z in edges:
+                        u,v = apron.local(x,y)
+                        self.assertGreater(z,apron.height(u,v))
+                        self.assertLessEqual(u,76+apron.span(v)+.001)
+
+    def test_xiyuan_lake_lane(self):
+        # V11 sections[120] and sections[0], transformed into map metres.
+        for x,y in [(-1112.252,409.286),(-1112.52,413.938),
+                    (-1112.468,417.336),(-1111.433,424.077)]:
+            self.assertGreater(lake.profile(x,y)[0],2.125+.42)
+        for i in range(37):
+            self.assertGreater(lake.profile(*lake.wing(i)[:2])[0],2.125)
+        self.assertLess(math.dist(lake.stair(lake.RUN*lake.COUNT,0,2.127),
+                                  (-1093.191,425.003,2.127)),.01)
+        self.assertAlmostEqual(lake.FLAT+.003-.17*lake.COUNT,.087)
+        for a,b in pairwise(lake.LANE):
+            self.assertLess(abs(a[2]-b[2])/math.dist(a[:2],b[:2]),.24)
+
+    def test_hall_depth_and_passages(self):
+        plots = {row["id"]: row["xy"] for row in hs.footprints()["buildings"]}
+        paths = entries.walks()
+        for name, east, west, y, _, radius in entries.HALLS:
+            # The east arc and courtyard chord have different lengths on
+            # the two mapped plots. Avoid scaling a copy of the 12/13 hall.
+            outline = plots[hs.huashan_dorms.BLOCKS[int(name[1:3])]]
+            chord = [x + (u-x)*(y-a)/(b-a)
+                     for (x, a), (u, b) in pairwise(outline) if min(a, b) <= y < max(a, b)]
+            self.assertAlmostEqual(max(chord), east, delta=.05)
+            self.assertAlmostEqual(min(chord), west, delta=.05)
+            front = paths[name + ".front"]
+            back = paths[name + ".court"]
+            self.assertGreater(front[0][0], east)
+            self.assertLess(back[0][0], west)
+            for suffix, sign in ((".hallA", -1), (".hallB", 1)):
+                line = paths[name + suffix]
+                self.assertEqual((line[0], line[-1]), (front[-1], back[-1]))
+                for x, north in line[1:-1]:
+                    self.assertTrue(west < x < east)
+                    self.assertTrue(3.5 < sign*(north-y) < radius)
+
+    def test_entrance_walks(self):
+        paths = entries.walks()
+        self.assertEqual(sum(key.split(".")[-1].isdigit() for key in paths), 26)
+        head = {"roads": [["hs.link.hs.west", "", 1, "footway", []]]}
+        raw = bytearray(3201*1985 + 400*248*2)
+        def index(x, y):
+            return (1152-round(y))*3201 + 1600+round(x)
+        # Preserve the original vehicle lane and the exclusion at the porch.
+        start, end = paths["d21.2"]
+        raw[index(*start)], raw[index(*end)] = 10, 64
+        result = entries.route_walks(head, raw, paths)
+        self.assertEqual(result[index(*start)], 10)
+        self.assertEqual(result[index(*end)], 64 | 128 | 15)
+        self.assertEqual(result[index(end[0]+4, end[1])], 0)
+        for name, line in paths.items():
+            self.assertGreaterEqual(len(line), 2, name)
+            for a, b in pairwise(line):
+                self.assertGreater(math.dist(a, b), .1, name)
+                for point in (a, b):
+                    self.assertTrue(result[index(*point)] & 63, name)
+
     def test_footprints(self):
         subset = hs.footprints()
         source = ROOT / subset["source"]

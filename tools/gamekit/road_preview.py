@@ -180,13 +180,20 @@ def install(staged: Path, roads, cost, glb, triangles, *, refine, grid, building
                                    pointer=f'/entities/{len(world["entities"])}')
         world["entities"].append(dict(id=key, name=label, p=[x,z,-y], yaw=angle,
                                       body=dict(mode="fixed", shape="box", size=[w,h,d], friction=.72)))
+    return finish(site, world, pending, "hsroads")
+
+
+def finish(site, world, pending, prefix):
+    """Commit changed, content-addressed files to a disposable staged build."""
+    root, manifest = site.root, site.manifest
+    files = manifest["files"]
     for name, data in pending.items():
         files[name] = dict(bytes=len(data), sha256=sha(data))
 
     # Use the same save isolation and manifest assembly as a normal pack build.
     world.pop("upgrades", None)
     world["version"] = sha(_json(world).encode())
-    world["compatibility"] = sha(("hsroads/save/" + world["version"]).encode())
+    world["compatibility"] = sha((prefix + "/save/" + world["version"]).encode())
     encoded = _json(manifest).replace("<", "\\u003c")
     site.html = DIRECTORY.sub(lambda m: m[1]+encoded+m[3], site.html)
     path, pending_map, html = site.assemble(world)

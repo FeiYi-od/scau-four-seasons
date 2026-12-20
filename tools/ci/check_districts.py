@@ -18,6 +18,7 @@ DISTRICTS = (
     "qilin_north", "yanshan", "qilin_south", "chashan",
 )
 EXTRA_TESTS = {
+    "huashan": ("precinct/check.py",),
     "center": ("library_test.py", "lakeside_test.py", "gymnasium_test.py", "archives_test.py"),
     "south": ("huarui_test.py", "ruting_test.py", "linfeng_test.py"),
     "qilin_south": ("dorm32_test.py", "dorm35_test.py", "dorm36_test.py"),

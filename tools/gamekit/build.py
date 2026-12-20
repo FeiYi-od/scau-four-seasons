@@ -103,7 +103,7 @@ def variant(release, base, sources):
     return release.assemble(model)
 
 
-def build(target, source, lock, base, sources, roads=None, vehicles=None, blender=None):
+def build(target, source, lock, base, sources, roads=None, vehicles=None, blender=None, *, east=False):
     if target.is_symlink() or (target.exists() and (not target.is_dir() or any(target.iterdir()))):
         raise ValueError("请使用不存在或空的输出目录，以免覆盖已有文件")
     target = target.resolve()
@@ -121,6 +121,9 @@ def build(target, source, lock, base, sources, roads=None, vehicles=None, blende
         if roads:
             import huashan
             path = huashan.apply(staged, roads)
+        elif east:
+            import huashan_east
+            path = huashan_east.apply(staged)
         if vehicles:
             import rides
             path = rides.apply(staged, vehicles, blender)
@@ -175,7 +178,12 @@ def run(args):
         if args.rides:
             vehicles = plan
     roads = None
-    if "campus.hsroads" in base["packs"]:
+    east = "campus.hsroads" in base["packs"] and not (args.original_roads or args.source)
+    if east:
+        import huashan_east
+        huashan_east.check()
+        print("沿用原生华山路网，接入门厅、西园路口、湖桥、新学活和运动场。")
+    elif "campus.hsroads" in base["packs"] and not args.source:
         print("当前基础版已原生包含华山路网、校舍与运动区，沿用基础版。")
     if road_overlay(base, args.original_roads):
         import huashan
@@ -204,7 +212,7 @@ def run(args):
             from from_source import compile_site
             compile_site(target, sources, baseline=args.base_only)
         else:
-            build(target, source, lock, base, sources, roads, vehicles, args.blender)
+            build(target, source, lock, base, sources, roads, vehicles, args.blender, east=east)
         if args.serve is not None:
             handler = partial(Server, directory=str(target.resolve()))
             with PreviewServer(("127.0.0.1", args.serve), handler) as server:

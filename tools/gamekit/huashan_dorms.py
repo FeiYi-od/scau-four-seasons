@@ -621,7 +621,7 @@ def _north_door(e, u, z, number, ordinal):
     e.box(u, .57, z+2.716, .67, .24, .052, '#fff4d7')
 
 
-def _link_bay(e, base, floors, deck, curved):
+def _link_bay(e, base, floors, deck, curved, *, lower=False):
     """The gaps between parallel bars are open above the ground-floor lobby."""
     m = e.m
     # The fly-through shows a continuous parapet alternating with short
@@ -649,6 +649,8 @@ def _link_bay(e, base, floors, deck, curved):
     radius = min(4.88, width*.354)
     center = (a+b)*.5
     top, sill = base+2*FLOOR, base+FLOOR-.23
+    if lower:
+        top, sill = base+FLOOR, base-.23
     for j in range(16):
         def arc(k,r):
             return e.p(center-r*cos(k*pi/16), .48+r*sin(k*pi/16))
@@ -740,7 +742,7 @@ def _nineteen_rail(e, base, width):
             e.box(u+sign*w*.28,width-.19,base+.78,.67,.21,.15,'#688644')
 
 
-def _north_dorm(m, n, ring, edges, base, floors, entries):
+def _north_dorm(m, n, ring, edges, base, floors, entries, *, front=None):
     """14–18 around Xiyuan and the long single lakeside block 19."""
     _landings(m, edges, entries, number=n)
     links = {14: {1:15, 5:11}, 17: {2:10}, 19: {}}[n]
@@ -755,8 +757,8 @@ def _north_dorm(m, n, ring, edges, base, floors, entries):
         outline = _cut_end(outline, axis, axis.length+9.7, -1)
         m.mesh([_up(p,deck-.67-FLOOR) for p in ring], _roof(ring), TILE)
     m.mesh([_up(p,deck) for p in outline], _roof(outline), '#c0b8ae')
-    for front,back in links.items():
-        e,f = edges[front],edges[back]
+    for side,back in links.items():
+        e,f = edges[side],edges[back]
         for i in range(1,floors):
             z = base+i*FLOOR
             pts = [e.a,e.b,f.a,f.b]
@@ -776,11 +778,14 @@ def _north_dorm(m, n, ring, edges, base, floors, entries):
             length = e.length
             center = length*.5
             color = ROSE if n == 19 else '#d89082'
-            if not section:
+            if front and k == 4:
+                front(e, bottom, count, high)
+                continue
+            if not section and not (front and k in (5, 6, 7, 8)):
                 low = min(m.ground(*e.a),m.ground(*e.b),bottom)-.55
                 e.wall(0,low,bottom-low,'#9e8f81')
             if k in both:
-                _link_bay(e,bottom,count,high, n == 14 and k in links)
+                _link_bay(e,bottom,count,high, n == 14 and k in links, lower=bool(front and k==5))
             elif gallery:
                 e.wall(0,bottom,high-bottom,color)
                 _rooms(e,n,bottom,count,width,color,k+13*n,raised=bool(section))

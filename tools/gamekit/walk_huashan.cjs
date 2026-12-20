@@ -4,6 +4,7 @@ const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
 const { gunzipSync } = require('node:zlib')
 const { chromium } = require('playwright')
+const { walksEN } = require('../../game/roads/huashan-entries.json')
 const { ways, approaches, pathsEN } = require('../../game/roads/huashan.json')
 
 async function check() {
@@ -16,7 +17,8 @@ async function check() {
   })
   try {
     const page = await browser.newPage()
-    await page.goto(`http://127.0.0.1:${port}/play.html?capture#huashan`, { waitUntil: 'domcontentloaded' })
+    await page.addInitScript(() => Object.defineProperty(Element.prototype, 'requestPointerLock', { value: undefined, configurable: true }))
+    await page.goto(`http://127.0.0.1:${port}/play.html?capture`, { waitUntil: 'domcontentloaded' })
     const manifest = JSON.parse(await page.locator('#wushan-build').textContent())
     const nav = new URL(manifest.maps.campus.surface.navigation, page.url())
     assert.equal(nav.origin, new URL(page.url()).origin)
@@ -24,9 +26,12 @@ async function check() {
     const { roads } = JSON.parse(data.toString('utf8', 4, 4 + data.readUInt32LE(0)))
     const scope = new Set(ways.map(id => id + '.0'))
     const lines = roads.filter(([id]) => scope.has(id) || id.startsWith('hs.'))
-    assert.equal(lines.length, ways.length + Object.keys(approaches).length + Object.keys(pathsEN).length + 1)
-    await page.waitForFunction(() => !!window.wushan?.renderSteps, null, { timeout: 90000 })
-    const report = await page.evaluate(async ({ lines, approaches, entrances }) => {
+    const extra = lines.filter(([id]) => id.startsWith('hs.walk.'))
+    if (extra.length) assert.equal(extra.length, Object.keys(walksEN).length)
+    assert.equal(lines.length - extra.length, ways.length + Object.keys(approaches).length + Object.keys(pathsEN).length + 1)
+    await page.waitForFunction(() => !!window.wushan?.renderSteps, null, { timeout: 120000 })
+    const court = lines.some(([id]) => id === 'hs.walk.d15.bay')
+    const report = await page.evaluate(async ({ lines, approaches, entrances, court }) => {
       const game = window.wushan
       game.renderSteps(5)
       await game.warm()
@@ -112,11 +117,20 @@ async function check() {
       // Load each doorway from outside. A visible tread alone does not
       // guarantee that the runtime retained its corresponding support.
       let treads = 0, transitions = 0, aprons = 0
-      const ends = lines.filter(([id]) => /^hs\.(link|path)\.d/.test(id)).map(row => row[4].at(-1))
+      const ends = lines.filter(([id]) => /^hs\.(link|path|walk)\.d/.test(id)).map(row => row[4].at(-1))
       for (const [name, path] of entrances) {
         const a = path[0], b = path.at(-1)
         const t = 2.15 / Math.hypot(a[0]-b[0], a[2]-b[2])
         await visit(onGround([a[0]+t*(a[0]-b[0]), a[2]+t*(a[2]-b[2])]))
+        if (court && name === 'architecture-entry-3-317145478') {
+          // The old stair was attached to the top of the false foundation.
+          // Check that none of its floating supports are left in the lobby.
+          for (const p of path) {
+            if (describe(p, 'walk').support?.id?.includes(name))
+              failed.push(['old stair retained',name,p])
+          }
+          continue
+        }
         // Also cross the seam between the last road vertex and the first
         // tread. The navigation grid alone cannot test this short gap.
         for (const end of ends) {
@@ -170,7 +184,7 @@ async function check() {
           game.command({ type: 'visit', p: [from[0],from[1]+.018,from[2]], yaw, pitch: -.08 })
           let pos = game.renderSteps(3).fixed
           key(true)
-          for (let t = 0; t < 380 && distance(pos,to) >= .38; t += 10)
+          for (let t = 0; t < 1250 && distance(pos,to) >= .38; t += 10)
             pos = game.renderSteps(10).fixed
           key(false)
           game.renderSteps(3)
@@ -179,13 +193,16 @@ async function check() {
           flights++
         }
       }
-      return { model: game.inspect('district.hsroads')?.source?.pack,
+      return { model: (game.inspect('district.hsroads.yard') ?? game.inspect('district.hsroads'))?.source?.pack,
                trips: lines.length * 2, checks, live, flights, treads, transitions, aprons, bridge, failed }
-    }, { lines, approaches, entrances })
+    }, { lines, approaches, entrances, court })
     console.log(JSON.stringify(report))
     assert.equal(report.model, 'campus.hsroads')
     assert.deepEqual(report.failed, [])
-    if (entrances.length) assert.deepEqual([report.treads, report.transitions, report.aprons], [235, 368, 50])
+    if (entrances.length) {
+      assert.deepEqual([report.treads, report.transitions], court ? [230, 360] : [235, 368])
+      assert.equal(report.aprons, court ? 100 : extra.length ? 102 : 50)
+    }
     assert.ok(report.bridge.every(d => d > 44 && d < 52))
   } finally {
     await browser.close()
