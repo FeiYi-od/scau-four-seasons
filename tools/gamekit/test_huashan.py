@@ -20,6 +20,21 @@ BASE = build.CACHE / build.read(ROOT, "game/runtime.lock.json")["commit"]
 CSV = ROOT / "docs/progress/districts/roads.csv"
 
 
+def navigation(site):
+    # The old overlay is tied to one source layout. A later campus is
+    # already graded and has signed delta layers. Read that data directly,
+    # without relaxing the input checks on the legacy overlay writer.
+    if "campus.hsroads" not in site.world["packs"]:
+        return read_navigation(BASE)
+    lock = build.read(ROOT, "game/runtime.lock.json")
+    meta, data = _read(site, site.world["atlas"]["navigation"])
+    if (site.script != lock["script"] or site.world["version"] != lock["world"]
+            or (meta["x"], meta["z"], meta["cols"], meta["rows"]) != (-1600, -1152, 3201, 1985)
+            or len(data) != 3201 * 1985 + 3200 * 1984 // 32):
+        raise ValueError("当前路网与锁定版本或栅格尺寸不符")
+    return meta, data
+
+
 class Roads(unittest.TestCase):
     def test_footprints(self):
         subset = hs.footprints()
@@ -68,9 +83,18 @@ class Roads(unittest.TestCase):
         bed = next(row for row in atlas["layers"] if row["path"] == "campus/roadbed.bin.gz")
         base = _read(site,bed)[0]["roadbed"]
         ground = hs.Ground(header,data,base)
-        lines = hs.rebuild(read_navigation(BASE)[0]["roads"],PLAN)
-        hs.fit_sports(ground)
-        hs.grade_paths(ground,lines)
+        roads = navigation(site)[0]["roads"]
+        if "campus.hsroads" in site.world["packs"]:
+            layer = next(row for row in atlas["layers"] if row["path"] == "campus/hsreal.bin.gz")
+            placements = _read(site, layer)[0]["placements"]
+            moves = [t for row in placements for t in row["trees"]]
+            self.assertEqual(len(moves), len({t[0] for t in moves}))
+            self.assertLessEqual(set(map(tuple, hs.tree_moves())), set(map(tuple, moves)))
+            self.assertEqual(base["navigation"], atlas["navigation"]["sha256"])
+        else:
+            lines = hs.rebuild(roads, PLAN)
+            hs.fit_sports(ground)
+            hs.grade_paths(ground, lines)
         count = header["trees"]
         offset = 1601*993*2+math.ceil(1601*993/8)+1600*992//8
         raised = {idx:y for idx,_,y in base["roots"]}
@@ -123,22 +147,37 @@ class Roads(unittest.TestCase):
         atlas = site.world["atlas"]
         bed = next(row for row in atlas["layers"] if row["path"] == "campus/roadbed.bin.gz")
         ground = hs.Ground(*_read(site, atlas["contact"]), _read(site, bed)[0]["roadbed"])
-        meta, before = read_navigation(BASE)
+        meta, before = navigation(site)
         ways = hs.check(PLAN)
-        rebuilt = hs.rebuild(meta["roads"], PLAN)
+        native = "campus.hsroads" in site.world["packs"]
+        rebuilt = meta["roads"] if native else hs.rebuild(meta["roads"], PLAN)
         lines = {key: line for key, _, _, _, line in rebuilt}
-        hs.fit_bridge(lines[hs.BRIDGE], ground)
-        hs.fit_sports(ground)
-        hs.grade_paths(ground, rebuilt)
-        after = hs.weights(before, rebuilt, ways, ground)
-        self.assertEqual(len(rebuilt), len(meta["roads"])+1+len(PLAN["approaches"])+len(PLAN["pathsEN"]))
+        if native:
+            expected = ({"hs.activity.s"} | {"hs.link." + k for k in PLAN["approaches"]}
+                        | {"hs.path." + k for k in PLAN["pathsEN"]})
+            self.assertEqual({k for k in lines if k.startswith("hs.")}, expected)
+            self.assertLessEqual(set(ways), set(lines))
+            # Validate shipped heights, costs, portals and connectivity,
+            # without painting another road over the one under test.
+            after = before
+        else:
+            hs.fit_bridge(lines[hs.BRIDGE], ground)
+            hs.fit_sports(ground)
+            hs.grade_paths(ground, rebuilt)
+            after = hs.weights(before, rebuilt, ways, ground)
+            self.assertEqual(len(rebuilt), len(meta["roads"])+1+len(PLAN["approaches"])+len(PLAN["pathsEN"]))
         self.assertEqual(len(lines), len(rebuilt))
         self.assertAlmostEqual(ground.height(-1223, -354), -4.38, places=2)
-        for old, new in zip(meta["roads"], rebuilt):
-            self.assertEqual(old[:2]+old[3:4], new[:2]+new[3:4])
-            self.assertEqual(new[2], PLAN["pavement"].get(old[0], old[2]))
-            if old[0] not in ways:
-                self.assertEqual(old, new)
+        if native:
+            pavement = {key: width for key, _, width, _, _ in rebuilt}
+            for key, expected_width in PLAN["pavement"].items():
+                self.assertEqual(pavement[key], expected_width, key)
+        else:
+            for old, new in zip(meta["roads"], rebuilt):
+                self.assertEqual(old[:2]+old[3:4], new[:2]+new[3:4])
+                self.assertEqual(new[2], PLAN["pavement"].get(old[0], old[2]))
+                if old[0] not in ways:
+                    self.assertEqual(old, new)
         for name, (parent, _) in PLAN["approaches"].items():
             self.assertIn(lines["hs.link."+name][0], lines[parent])
         for name, (parent, last, _, _) in PLAN["pathsEN"].items():
@@ -150,23 +189,24 @@ class Roads(unittest.TestCase):
         for x in (-1432,-1434):
             for y in range(130,140):
                 self.assertLess(abs(ground.height(x,-y)-ground.height(x,-y-1)),.26)
-        # Bridge, pool approach and the former stair walls on three road segments.
-        permitted = {(z+1152)*3201+x+1600 for x, z, _ in hs.corridor(lines[hs.BRIDGE], 1.15)
-                     if not ground.lake(x, z)}
-        permitted.update((z+1152)*3201+x+1600 for x,z,_ in hs.corridor(lines["hs.path.pool"],1.15)
-                         if -1369 <= x <= -1356 and -204 <= z <= -197 and not ground.lake(x,z))
-        for key, spans in hs.CLEARED_ROAD.items():
-            permitted.update((z+1152)*3201+x+1600 for x,z,_ in hs.corridor(lines[key],1.15)
-                             if any(a <= x <= b and c <= z <= d for a,b,c,d in spans))
-        for i, (a, b) in enumerate(zip(before, after)):
-            if i >= 3201*1985:
-                break
-            if a == b:
-                continue
-            if not a & 63:
-                self.assertIn(i, permitted)
-                self.assertTrue(b & 128)
-            self.assertEqual(a & b & 192, a & 192)
+        if not native:
+            # Bridge, pool approach and the former stair walls on three road segments.
+            permitted = {(z+1152)*3201+x+1600 for x, z, _ in hs.corridor(lines[hs.BRIDGE], 1.15)
+                         if not ground.lake(x, z)}
+            permitted.update((z+1152)*3201+x+1600 for x,z,_ in hs.corridor(lines["hs.path.pool"],1.15)
+                             if -1369 <= x <= -1356 and -204 <= z <= -197 and not ground.lake(x,z))
+            for key, spans in hs.CLEARED_ROAD.items():
+                permitted.update((z+1152)*3201+x+1600 for x,z,_ in hs.corridor(lines[key],1.15)
+                                 if any(a <= x <= b and c <= z <= d for a,b,c,d in spans))
+            for i, (a, b) in enumerate(zip(before, after)):
+                if i >= 3201*1985:
+                    break
+                if a == b:
+                    continue
+                if not a & 63:
+                    self.assertIn(i, permitted)
+                    self.assertTrue(b & 128)
+                self.assertEqual(a & b & 192, a & 192)
         reference = bytearray(after)
         hs.portals(reference, ((x, z) for z in range(248) for x in range(400)))
         self.assertTrue(reference == after)
