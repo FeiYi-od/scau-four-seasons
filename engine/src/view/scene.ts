@@ -1,3 +1,4 @@
+import {serviceRange} from '../systems/shuttleCall'
 import {ShuttleCrew} from './vehicle/shuttleCrew'
 import {phoneFrame,type PhoneLens} from './phoneLens'
 import {DeliveryView} from './parcel'
@@ -427,13 +428,16 @@ export class View{
     const t=a.transition,{pose,vehicleId,engage,contact,bodyYaw:angle}=sample
     let stroke:[ReturnType<typeof pedalPose>,ReturnType<typeof pedalPose>]|undefined
     this.shared?.update(s)
+    let hailAge:number|undefined
     for(const [id,b] of this.bindings){
       const {mesh,e}=b,pos=this.presentation.position(id,p.p(id)),body=e.body!
-      mesh.visible=!p.stored.has(id)&&dist(a.p,pos)<(e.ride?(this.software?41:102):160)
+      mesh.visible=!p.stored.has(id)&&(s.vehicles[id]?.service?plane(a.p,pos)<serviceRange:dist(a.p,pos)<(e.ride?(this.software?41:102):160))
       if(!mesh.visible){if(b.shadow)b.shadow.visible=false;continue}
       mesh.position.fromArray(pos);mesh.quaternion.fromArray(this.presentation.rotation(id,p.q(id)))
       if(e.view?.offset)mesh.position.add(vector(e.view.offset).applyQuaternion(mesh.quaternion))
       const vehicle=s.vehicles[id]
+      const hail=vehicle?.service?.hail
+      if(hail&&!this.first&&!this.phone&&!a.held&&!a.seated&&!a.transition&&!a.riding)hailAge=(s.tick-hail.tick)/HZ
       b.tool?.(s)
       if(vehicle&&e.ride){
         b.cart?.(vehicle,vehicleId===id?sample.stage:0)
@@ -568,7 +572,7 @@ export class View{
       contact,side:sample.side,still:ride?.cabin?0:sample.still,yaw:angle,rain:sample.rain,water:a.water,
       transfer:t&&engage&&(!cartBody||!!seatedCart)?{via:local(t.via),dock:local(t.dock),stage:pose!.stage,gear:pose!.gear,
         rolling:t.rolling,equipped:t.equipped||this.player.personalHelmet()}:undefined,
-      acceleration:this.acceleration,looking:sample.looking,
+      acceleration:this.acceleration,looking:sample.looking,hailAge,
       ...{turnRate:sample.turnRate,turnPhase:sample.turnPhase,pivotWeight:sample.pivotWeight},
       sitting:seatedCart?{height:seatedCart.e.ride!.basket!.floor[1],depth:.45,yaw:sample.looking}:seat&&engage?{height:seat.height,depth:seat.depth,yaw:wave(a.yaw-seat.yaw),
         passengerTurn:t?.passenger?wave(t.yaw-angle):undefined,
@@ -1106,9 +1110,12 @@ export class View{
     return !this.water?.throughWater&&this.detail&&this.scale>.74&&!!this.finish
   }
   private renderScene(){
-    if(this.water?.throughWater)this.water.render(this.renderer,this.camera)
-    else if(this.finish)this.finish.render(this.renderer,this.scene,this.camera,this.contactShading)
-    else this.renderer.render(this.scene,this.camera)
+    try{
+      this.shuttle.cover(this.w.state,this.bindings)
+      if(this.water?.throughWater)this.water.render(this.renderer,this.camera)
+      else if(this.finish)this.finish.render(this.renderer,this.scene,this.camera,this.contactShading)
+      else this.renderer.render(this.scene,this.camera)
+    }finally{this.shuttle.restore()}
   }
   /** Project the physical launch axis after gravity, at a maximum of
    * 350 ms. An intervening wall shortens this reference, never the shot. */

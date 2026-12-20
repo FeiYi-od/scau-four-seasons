@@ -7,6 +7,7 @@ import { FootBalance, SoleMotion, type FootSurface } from './avatar/ground'
 import { UpperMotion } from './avatar/upper'
 import { StridePose } from './avatar/stridePose'
 import { PalmClearance } from './avatar/clearance'
+import {socialGestures} from './avatar/socialGestures'
 import { RiderBalance } from './avatar/rider'
 import {BasketMotion,type BasketSeat} from './avatar/cartSeat'
 import {CartPush,type CartContact} from './avatar/cartPush'
@@ -62,6 +63,7 @@ export interface AvatarFrame {
   vertical:number
   /** One cycle per pair of real support contacts. */
   stridePhase?:number
+  hailAge?:number
   action:'free'|'carry'|'phone'|'ride'|'sit'
   /** Reversible pocket-to-reading phase, independent of the physical action. */
   handset?:number
@@ -226,6 +228,7 @@ export function createAvatar(playerData:ArrayBuffer){
   const palms=new PalmClearance()
   const balance=new FootBalance()
   const soles=[new SoleMotion(),new SoleMotion()] as const
+  let hail:ReturnType<typeof socialGestures>|undefined
   const rider=new RiderBalance(),push=new CartPush(),basketPose=new BasketMotion()
   const water=new WaterMotion()
   const exit=new Departure()
@@ -1396,6 +1399,14 @@ export function createAvatar(playerData:ArrayBuffer){
         (1-ease(load))*(1-ease(walk*2.8))*(1-air)*(1-swim)*(1-handling.open):0
       shapeGrip[handIndex](rimContact||touch,!!ride?.brake,dt,from,gripQ,ride?.bar,unhook,pointing,socketHand.button,thin,relax)
     }
+    if(f.hailAge!==undefined&&f.hailAge<2.4&&action==='free'&&!f.handset&&!grasp){
+      hail??=socialGestures(rig,'arms')
+      hail('invite',f.hailAge*1.36)
+      // The articulated fingertips are independent skin joints. The gesture
+      // moves the wrists after IK, so resample both hands in that same frame.
+      shapeGrip[0](0,false,0,rig.handL.position,rig.handL.quaternion)
+      shapeGrip[1](0,false,0,rig.handR.position,rig.handR.quaternion)
+    }else if(hail){hail();hail=undefined}
     strain.sample(hips,chest,rig.armL.quaternion,rig.armR.quaternion,breath)
     posePortrait(t,leftLoad,rightLoad,gear)
     leavingCabin=!!boarding&&stage<.21

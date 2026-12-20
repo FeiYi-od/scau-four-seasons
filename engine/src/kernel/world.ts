@@ -16,7 +16,9 @@ import {tailShape,gateTicks} from './vehicleShell'
 import {loadTarget,loadingGuide,tailFocus} from '../systems/freight'
 import {basketGrip,basketLoad,basketPickup,relocateBasket} from '../systems/basket'
 import {parcelLift} from '../systems/parcelLift'
-import {boardService,dispatch,journey,services,startService,stopAt,requestPickup} from '../systems/shuttleService'
+import {advanceTraffic} from '../systems/shuttleFoot'
+import {hailPoint} from '../systems/shuttleCall'
+import {boardService,dispatch,journey,services,startService,stopAt,requestPickup,cancelPickup} from '../systems/shuttleService'
 import {advanceChassis,parkingPose} from '../systems/chassis'
 import {slideChassis,strike,strikeLoose,type Crash} from '../systems/vehicleImpact'
 import {bikeAngles,calm,imbalance} from '../systems/balance'
@@ -330,7 +332,7 @@ export class World{
         return
       }
       case 'sit':return this.sit(c.id)
-      case 'stand':return this.stand()
+      case 'stand':return this.stand(c.at)
       case 'move':
         if(this.current&&c.vertical)this.causes.stroke=this.current
         if(!c.vertical)delete this.causes.stroke
@@ -424,11 +426,15 @@ export class World{
         const e=typeof plan==='string'?undefined:target
         const slot=this.pickSeat(p)
         if(slot&&this.chooseSeat(e,slot.seat))return this.begin(slot.t)
+        const reserved=e?.ride&&s.vehicles[e.id]?.service
+        if(reserved&&(reserved.hail||reserved.pickup===reserved.stop))return 'use-passenger-side'
         if(!e){
           const panel=this.panelFocus()
           if(panel)return this.setPanel(panel.id,panel.open)
           const resident=this.society.touch()
           if(resident)return this.apply({type:'talk',id:resident})
+          const shuttle=this.hailable()
+          if(shuttle)return this.summon(shuttle,'hail')
           return typeof plan==='string'?plan:'nothing-in-reach'
         }
         return e.ride?this.mount(e.id,plan):this.grab(e.id)
@@ -452,7 +458,7 @@ export class World{
       case 'stow':
         this.emit('equipment.stowed','player',a.helmet)
         delete a.helmet;return
-      case 'summon':return this.summon(c.id)
+      case 'summon':return this.summon(c.id,c.pickup)
       case 'bell':{
         const id=c.id??a.riding
         if(!id)return 'not-riding'
@@ -768,6 +774,10 @@ export class World{
   chooseSeat(e:Entity|undefined,seat?:{host:string;p:Vec}){
     if(!seat)return false
     if(!e||!e.ride&&e.id===seat.host)return true
+    // An explicit invitation to board takes priority over the driver's
+    // position. Unreserved parked vehicles retain the usual E/F choice.
+    const service=this.state.vehicles[seat.host]?.service
+    if(e.id===seat.host&&service&&(service.hail||service.pickup===service.stop))return true
     if(!e.ride||e.id===seat.host||e.id===this.actor.preferred||e.id===this.actor.arrivalAim?.id&&arrivalActive(this.actor,this.state.tick))return false
     const a=this.actor,f=forward(a.yaw)
     const score=(p:Vec)=>{
@@ -1634,6 +1644,17 @@ export class World{
     const a=this.actor
     if(a.seated||a.riding||a.held||a.transition||!a.grounded)return
     const options=id&&this.seats.byKey.has(id)?[this.seats.resolve(id)!]:this.seats.near(a.p,2.2,a.yaw)
+    if(!id&&options.length>1){
+      // Prefer a separate opening when another rider is changing seats.
+      // A manually selected seat is still honoured, including that row.
+      const shared=(seat:typeof options[number])=>{
+        const guest=this.state.vehicles[seat.host]?.service?.seat
+        if(!guest||!seat.entry)return 0
+        const other=this.seats.resolve(seat.host+'.'+guest)?.entry
+        return other&&plane(other,seat.entry)<.55?1:0
+      }
+      options.sort((a,b)=>shared(a)-shared(b))
+    }
     for(const seat of options){
       if((id&&id!==seat.host&&id!==seat.slot)||!seat.stable)continue
       const vehicle=seat.entry&&this.state.vehicles[seat.host]
@@ -1669,10 +1690,28 @@ export class World{
     if(!choice)return 'seat-blocked'
     this.begin(choice.t)
   }
-  private stand(){
+  private stand(at?:number|'cancel'){
     const a=this.actor,seat=a.seated
     if(!seat)return 'not-seated'
     const bus=this.state.vehicles[seat.host]?.service
+    if(at!==undefined){
+      const line=services.get(seat.host)
+      if(!bus||!line)return 'unknown-stop'
+      if(at==='cancel'){
+        if(bus.drop===undefined)return 'no-reservation'
+        this.emit('shuttle.cancelled',seat.host,'player',{stop:line.stops[bus.drop].name},this.current)
+        delete bus.drop
+        return
+      }
+      if(!line.stops[at])return 'unknown-stop'
+      if(bus.exit)return 'actor-busy'
+      if(bus.phase!=='boarding'||bus.stop!==at){
+        bus.drop=at
+        this.emit('shuttle.destination',seat.host,'player',{stop:line.stops[at].name},this.current)
+        return
+      }
+    }
+    if(bus)delete bus.drop
     if(bus&&journey(seat.host,bus).moving){
       if(!bus.exit)this.emit('shuttle.requested',seat.host,'player',{},bus.cause)
       bus.exit=true
@@ -1684,14 +1723,36 @@ export class World{
     if(!t)return 'no-stand-space'
     this.begin(t)
   }
-  private summon(id:string){
+  hailable(){
+    for(const id of services.keys())if(hailPoint(this,id,true))return id
+  }
+  private summon(id:string,pickup?:number|'cancel'|'hail'){
     const a=this.actor,p=this.physics,e=this.defs.get(id)
     if(!e?.ride?.summon||e.body?.shape!=='box')return 'not-summonable'
-    if(a.riding)return 'actor-busy'
     const bus=this.state.vehicles[id].service
+    if(pickup!==undefined&&(!bus||typeof pickup==='number'&&!services.get(id)?.stops[pickup]))return 'unknown-stop'
+    if(pickup==='hail'){
+      const at=hailPoint(this,id)
+      if(!bus||!at)return 'hail-missed'
+      cancelPickup(bus,this.state.tick)
+      const stops=services.get(id)!.stops,next=(bus.stop+1)%stops.length
+      if(plane(at,stops[next].at)<4)requestPickup(id,bus,a.p,this.state.tick,next)
+      else bus.hail={at,tick:this.state.tick}
+      this.emit('shuttle.hailed',id,'player',{p:at},this.current)
+      return
+    }
+    if(pickup==='cancel'){
+      if(!bus)return 'unknown-stop'
+      const existing=bus.pickup
+      if(existing===undefined&&!bus.hail)return 'no-reservation'
+      cancelPickup(bus,this.state.tick)
+      this.emit('shuttle.cancelled',id,'player',{stop:existing===undefined?'路边':services.get(id)!.stops[existing].name},this.current)
+      return
+    }
+    if(a.riding)return 'actor-busy'
     if(bus){
       if(a.seated||a.transition)return 'actor-busy'
-      const stop=requestPickup(id,bus,a.p,this.state.tick)
+      const stop=requestPickup(id,bus,a.p,this.state.tick,pickup)
       this.emit('shuttle.pickup',id,'player',{stop:stop.name,p:stop.at},this.current)
       return
     }
@@ -1940,7 +2001,12 @@ export class World{
     if(this.actor.seated?.host!==id&&bus.phase!=='boarding')this.physics.ensure(this.physics.p(id))
     const controls=dispatch(this,id,bus,(...args)=>this.emit(...args))
     if(controls)this.drive(id,undefined,controls)
-    else if(bus.exit){
+    else if(bus.phase==='boarding'&&bus.drop===bus.stop&&!this.actor.transition&&this.state.tick-bus.since>=HZ*5.64){
+      // The previous rider has cleared the footboard and the next one
+      // has folded into the seat. An explicit stand can still go earlier.
+      const reason=this.stand()
+      if(reason)this.emit('shuttle.blocked',id,'player',{reason},bus.cause)
+    }else if(bus.exit){
       bus.exit=false
       if(this.actor.seated?.host!==id)return
       const reason=this.stand()
@@ -2562,6 +2628,7 @@ export class World{
       // player's action, camera or navigation. Never move during a transfer.
       for(const id of services.keys()){
         const v=s.vehicles[id]
+        if(v?.curb)advanceTraffic(this,id)
         if(!v||v.coast||v.fall||a.riding===id)continue
         if(!v.service&&!v.speed&&a.transition?.host!==id&&stopAt(id,p.p(id),v.yaw)){
           const onDuty=this.emit('shuttle.driver',id,id+'.driver',{seat:'00'})

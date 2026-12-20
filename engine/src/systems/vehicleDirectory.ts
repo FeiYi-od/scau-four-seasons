@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
-import {journey,manifest} from '../systems/shuttleService'
+import {approaching,journey,manifest,services} from '../systems/shuttleService'
+import {waitingPose,walkingAt} from './shuttleFoot'
 import type {Entity,Vec,WorldDef} from '../content/schema'
 import {matchesPlace,placeMatcher} from '../content/places'
 import type {World} from '../kernel/world'
@@ -29,8 +30,16 @@ function collect(w:Source){
     return {entity:e,row:{id,name:e.name,kind:vehicleKind(e),asset:e.view?.asset,
       ...e.view?.badge&&{model:{...e.view.badge}},position:[...p] as Vec,
       ...e.ride?.basket&&{basket:w.basketContents?.(id)??[]},
+      ...v.curb?.walking.length&&{alighting:v.curb.walking.map(k=>({id:id+'.rider.'+k.rider,...walkingAt(k,w.state.tick)}))},
       ...service&&{service:{...journey(id,service),phase:service.phase,...crew,
-        ...a.seated?.host===id?{leave:{type:'stand'}}:{pickupRequest:{type:'summon',id}}}},
+        stations:services.get(id)!.stops.map(({name,platform},index)=>({
+          index,name,platform,arrival:approaching(id,service,p,index,w.state.tick),
+          waiting:waitingPose(id,index,v,w.state.tick),navigate:{type:'pin',p:platform},
+          command:a.seated?.host===id?{type:'stand',at:index}:{type:'summon',id,pickup:index}
+        })),
+        ...a.seated?.host===id?{leave:{type:'stand'},...service.drop!==undefined&&{cancelStop:{type:'stand',at:'cancel'}}}:
+          {pickupRequest:{type:'summon',id},hailRequest:{type:'summon',id,pickup:'hail'},
+          ...(service.pickup!==undefined||service.hail)&&{cancelPickup:{type:'summon',id,pickup:'cancel'}}}}},
       ...e.ride?.cabin&&e.seat&&{passengers:e.seat.slots.map((slot,i)=>({
         number:i+1,sit:{type:'sit',id:id+'.'+slot.id},rearFacing:Math.cos(slot.yaw??0)<0,
         occupied:a.seated?.slot===id+'.'+slot.id||!!crew?.riders.some(r=>r.seat===slot.id&&r.progress===1)

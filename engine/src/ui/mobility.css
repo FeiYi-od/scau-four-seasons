@@ -1,42 +1,56 @@
 /* SPDX-License-Identifier: MIT */
-#handset[data-page=shuttle]{background:linear-gradient(#f9f7fc 0%,#e3dcef 55%,#eeeef5);color:#29263f}
-#handset[data-page=shuttle] .phone-body{padding:0 clamp(10px,4cqw,19px);display:flex}
-.shuttle-app{display:flex;flex-direction:column;min-width:0;width:100%;min-height:100%;gap:clamp(6px,2.4cqh,16px)}
-.shuttle-app header{display:flex;align-items:center;gap:8px;margin:1cqh 1cqw 0}
-.shuttle-app header span{width:42px;height:42px;line-height:42px;background:#663da0;color:white;border-radius:13px;
-  font:690 19px/42px system-ui;text-align:center}
-.shuttle-app header div{display:grid;gap:1px}
-.shuttle-app header b{font-size:16px;letter-spacing:.015em}
-#handset .shuttle-app header small{color:#6f6783;font-size:12px}
-.shuttle-app header em{margin-left:auto;display:flex;align-items:center;gap:3px;font-size:12px;font-style:normal}
-.shuttle-app header em svg{height:14px;width:14px}
-.shuttle-app .bus-image{position:relative;flex:1;isolation:isolate;min-height:clamp(84px,24cqh,147px)}
+/* The page chrome, station rail and two controls keep a fixed hit area. */
+#handset[data-page=shuttle]{background:linear-gradient(164deg,#fff 8%,#efe8fa 46%,#f6f5fa 84%);color:#261d3c}
+#handset[data-page=shuttle] .phone-head{border:0}
+#handset[data-page=shuttle] .phone-body{padding:0 4cqw 2px;display:flex}
+.shuttle-app{display:flex;flex-direction:column;min-width:0;width:100%;min-height:100%;gap:clamp(7px,2.1cqh,16px)}
+.shuttle-app header{display:flex;align-items:center;gap:7px;margin:1cqh 0 0}
+.shuttle-app header span{flex:none;width:41px;font:650 19px/41px system-ui;text-align:center;background:#6636a3;color:white;border-radius:13px}
+.shuttle-app header div{display:grid;gap:2px;flex:none}
+.shuttle-app header b{font-size:16px}
+#handset .shuttle-app header small{color:#69607e;font-size:12px}
+.shuttle-app header em{margin-left:auto;display:flex;align-items:center;gap:4px;min-width:0;font-size:clamp(11px,3.9cqw,13px);font-style:normal;color:#532781}
+.shuttle-app header strong,.bus-tray b,.bus-tray span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-weight:530}
+.shuttle-app header em svg{height:16px;width:16px;flex:none}
+.shuttle-app .bus-image{position:relative;flex:1;isolation:isolate;min-height:48px}
 .shuttle-app .bus-image:before{content:"";position:absolute;inset:4% 4% 5%;background:radial-gradient(ellipse,#fffffff5,#ffffff00 72%);z-index:-1}
-.shuttle-app .bus-image:after{content:"";position:absolute;inset:82% 12% 4%;background:radial-gradient(ellipse,#3925512e,#39255100 68%);z-index:-1}
-.shuttle-app .bus-line{display:grid;grid-template-columns:repeat(5,1fr);padding:0 0 1.4cqh;position:relative;margin-inline:-2.4cqw}
-.shuttle-app .bus-line:before{content:"";position:absolute;left:10%;right:10%;height:2px;background:#b4a1d0;top:12px}
-.shuttle-app .bus-line button{display:flex;flex-direction:column;gap:7px;white-space:nowrap;padding:6px 0;font-size:clamp(10px,3.9cqw,13px);line-height:1.3;color:#51466b}
-.shuttle-app .bus-line button i{height:14px;width:14px;background:white;border:3px solid #8867bc;border-radius:50%;z-index:1}
-.shuttle-app .bus-line button.at{font-weight:620;color:#55398b}
-.shuttle-app .bus-line button.at i{background:#6236a8;border-color:white;box-shadow:0 0 0 3px #9973d360}
-.bus-tray{display:grid;background:white;border-radius:20px;padding:15px 12px;gap:12px;box-shadow:0 7px 29px #28213808}
-.bus-tray b{font-size:15px;font-weight:600;text-align:center}
-.bus-tray div{display:flex;gap:6px}
-#handset .bus-tray button{display:flex;font-size:clamp(12px,4.6cqw,15px);gap:4px;flex:1;white-space:nowrap;min-height:44px;padding:5px;border-radius:26px;color:#5a4189;background:#eee9f7}
+.shuttle-app .bus-line{display:grid;grid-template-columns:repeat(5,1fr);padding:0 0 1.2cqh;position:relative;margin-inline:-2.8cqw}
+.shuttle-app .bus-line:before{content:"";position:absolute;left:10%;right:10%;height:3px;background:#c8b5df;top:14px}
+.shuttle-app .bus-line button{display:flex;flex-direction:column;gap:9px;white-space:nowrap;padding:9px 0;font-size:clamp(10px,3.95cqw,13px);line-height:1.3;color:#51466b}
+.shuttle-app .bus-line button i{height:13px;width:13px;background:white;border:3px solid #9479bb;border-radius:50%;z-index:1}
+.shuttle-app .bus-line button.at i{background:#14a677;border-color:#faf9ff;box-shadow:0 0 0 2px #168b74}
+.shuttle-app .bus-line button.booked i{background:#713aa9;border-color:#713aa9}
+.shuttle-app .bus-line button[aria-pressed=true]{font-weight:640;color:#592887}
+.shuttle-app .bus-line button[aria-pressed=true] i{background:#682ead;border:2px solid white;box-shadow:0 0 0 2px #7c4ac0,0 0 0 6px #733ca62b}
+.bus-tray{display:grid;min-width:0;background:white;border-radius:22px;padding:clamp(9px,2.6cqh,17px) 3.5cqw;gap:clamp(10px,2.4cqh,18px);box-shadow:0 5px 16px #28213808}
+.bus-tray section,.bus-tray div{display:flex;gap:6px;align-items:center;min-width:0}
+.bus-tray b{font-size:clamp(14px,5.8cqw,18px);font-weight:630}
+.bus-tray span{margin-left:auto;color:#685d79;font-size:clamp(11px,4.2cqw,14px);font-variant-numeric:tabular-nums;flex:none}
+#handset .bus-tray button{display:flex;font-size:clamp(12px,4.6cqw,15px);gap:4px;flex:1;white-space:nowrap;min-height:45px;padding:5px 2px;border-radius:26px;color:#5a4189;background:#eee9f7}
 #handset .bus-tray button svg{width:17px;height:17px}
 #handset .bus-tray button.solid{background:#693ead;color:white}
 #handset .bus-tray button:active{filter:brightness(.91)}
-@container case (max-height:438px){
- .shuttle-app{gap:4px}
- .shuttle-app header{margin:0 4px}
- .shuttle-app header span{font-size:16px;width:34px;height:30px;line-height:30px;border-radius:9px}
- .shuttle-app header b{display:none}
- #handset .shuttle-app header small{color:#342859;font-weight:610;font-size:14px}
- .shuttle-app .bus-line{padding:0}
- .shuttle-app .bus-image{min-height:71px}
- .bus-tray{padding:6px;gap:5px}
+@container case (max-width:255px){
+ .shuttle-app header div{display:none}
+ #handset .bus-tray button{font-size:12px}
  .bus-tray b{font-size:13px}
+}
+@container case (max-height:438px){
+ .shuttle-app{gap:3px}
+ .shuttle-app header{margin:0 3px}
+ .shuttle-app header span{font-size:16px;width:34px;height:30px;line-height:30px;border-radius:9px}
+ .shuttle-app header b{font-size:12px}
+ #handset .shuttle-app header small{display:none}
+ .shuttle-app .bus-line{padding:0}
+ .shuttle-app .bus-line button{gap:6px;padding-bottom:6px}
+ .bus-tray{padding:8px;gap:6px;border-radius:16px}
+ .bus-tray b{font-size:14px}
  #handset .bus-tray button{min-height:38px}
+}
+@container case (max-height:340px){
+ .shuttle-app .bus-image{min-height:37px}
+ .bus-tray{padding-block:6px;gap:4px}
+ #handset .bus-tray button{min-height:34px}
 }
 
 /* A single fixed rail shared by every vehicle family. The same preview
@@ -161,6 +175,8 @@
  #handset .bike-ops{margin-top:3px}
  #handset .bike-ops button{min-height:35px}
  #handset .drive-tools+.mobility .bike-where{display:none}
+ #handset .drive-tools+.mobility .bike-telemetry{padding-block:4px}
+ #handset .drive-tools+.mobility .bike-ops{margin-top:0}
  #handset .bike-pages{height:8px}
 }
 @container case (max-width:255px){

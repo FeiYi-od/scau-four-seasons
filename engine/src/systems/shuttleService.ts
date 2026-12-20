@@ -7,13 +7,15 @@ import {HZ,rest,type Motion,type Vehicle} from '../kernel/protocol'
 import {clamp,delta,forward,look,plane,vadd,wave} from '../kernel/math'
 import {clearance,steerCurve,pursuitCurve} from './driveLane'
 
-import {services,lanes,nextStation} from './shuttleLines'
+import {clearQueue,stepOut,openDoor} from './shuttleFoot'
+import {services,nextStation} from './shuttleLines'
+import {joinApproach,serviceLanes as paths} from './shuttleCall'
 export {services,nextStation} from './shuttleLines'
-const paths=new Map([...services].map(([id,line])=>[id,lanes(line)]))
 
 export type Service={
   initial:boolean;turnback?:'out'|'back'|'exit';stop:number;segment:number;phase:'boarding'|'driving'|'braking'|'blocked'|'paused'
-  departAt?:number;guestAt?:number;pickup?:number
+  departAt?:number;guestAt?:number;pickup?:number;callAt?:number;drop?:number
+  hail?:{at:Vec;tick:number};door?:Vec;doorYaw?:number
   since:number;seat:string;cause:number;exit:boolean
   throttle:number;turn:number;brake:boolean;halt:number
 }
@@ -40,6 +42,7 @@ export function startService(w:World,id:string,cause:number){
   if(!seat)return
   v.service={initial:true,segment:0,stop:stop.i,seat,phase:'boarding',since:tick,exit:false,cause,
     guestAt:tick+4*HZ,departAt:tick+20*HZ,throttle:0,turn:0,brake:true,halt:0}
+  openDoor(w,id)
 }
 function guestSeat(w:World,id:string){
   const slots=w.defs.get(id)!.seat!.slots
@@ -52,26 +55,83 @@ export function boardService(w:World,id:string){
   if(!s)return
   const tick=w.state.tick
   v.lastUsed=tick
+  delete s.pickup;delete s.callAt
+  if(s.hail){
+    delete s.hail
+    if(s.phase==='paused')s.departAt=tick+HZ
+  }
   if(s.phase==='boarding'){
-    if(s.pickup===s.stop)delete s.pickup
-    if(s.initial&&s.guestAt&&tick<=s.guestAt)s.guestAt=tick
+    if(s.initial&&s.guestAt&&tick<s.guestAt)s.guestAt=Math.min(s.guestAt,tick+HZ)
     const ready=s.initial?(s.guestAt??s.since)+boardTicks:s.since+changeTicks
     s.departAt=Math.max(ready,tick+HZ)
   }
   return nextStation(services.get(id)!,s.stop).name
 }
-export function requestPickup(id:string,s:Service,p:Vec,tick:number){
+/** Stops use chassis centres. Route walkers to the open passenger side, so
+ * someone waiting exactly on the marker never blocks the bus they called. */
+export function platform(id:string,index:number){
+  const at=services.get(id)?.stops[index]?.platform
+  return at?[...at] as Vec:undefined
+}
+export function nearestStation(id:string,p:Vec){
   const stops=services.get(id)!.stops
-  const k=stops.reduce((best,b,i)=>plane(b.at,p)<plane(stops[best].at,p)?i:best,0)
+  return stops.reduce((best,b,i)=>plane(b.at,p)<plane(stops[best].at,p)?i:best,0)
+}
+// A reservation made across campus stays valid while walking to the
+// stop. Do not exhaust the dwell time on a passenger still a kilometre away.
+export function enRoute(id:string,s:Service,p:Vec){
+  return s.callAt!==undefined&&s.pickup!==undefined&&plane(p,services.get(id)!.stops[s.pickup].platform)>52
+}
+export function cancelPickup(s:Service,tick:number){
+  if(s.phase==='boarding'&&s.pickup===s.stop&&!s.initial){
+    s.departAt=Math.max(s.since+changeTicks,tick+HZ)
+  }
+  delete s.pickup;delete s.callAt
+  if(s.hail){
+    if(s.phase==='paused')s.departAt=tick+HZ
+    if(s.phase==='braking')s.phase='driving'
+    delete s.hail
+  }
+}
+export function requestPickup(id:string,s:Service,p:Vec,tick:number,index?:number){
+  const k=index??nearestStation(id,p)
+  const stops=services.get(id)!.stops
+  if(s.pickup!==k)cancelPickup(s,tick)
   s.pickup=k
-  if(s.phase==='boarding'&&s.stop===k)s.departAt=Math.max(s.departAt??0,tick+20*HZ)
+  if(index!==undefined)s.callAt??=tick
+  if(s.phase==='boarding'&&s.stop===k&&!enRoute(id,s,p)){
+    delete s.callAt
+    s.departAt=Math.max(s.departAt??0,tick+20*HZ)
+  }
   return stops[k]
+}
+/** ETA uses the remaining lane, not a straight line to the bus. Times are
+ * simulation seconds, unaffected by the decorative accelerated wall clock. */
+export function approaching(id:string,s:Service,at:Vec,index:number,tick:number){
+  const route=paths.get(id)!,line=services.get(id)!
+  const here=s.phase==='boarding'
+  const stopped=here&&index===s.stop
+  const departure=here?Math.max(0,((s.departAt??tick)-tick)/HZ):0
+  if(stopped)return {stops:0,metres:0,seconds:0,departure}
+  const stops=(index-s.stop+route.length)%route.length||route.length
+  let metres=0
+  for(let i=0;i<stops;i++){
+    const leg=route[(s.stop+i)%route.length]
+    let last=i?leg[0]:at
+    for(let j=(i?0:s.segment)+1;j<leg.length;j++){
+      metres+=plane(last,leg[j]); last=leg[j]
+    }
+  }
+  // Allow for braking and the exchange between trips. Do not promise an
+  // arrival time when the driver is stopped behind an obstacle.
+  const seconds=s.phase==='blocked'?undefined:departure+metres/(line.speed*.89)+(stops-1)*changeTicks/HZ+stops*4
+  return {stops,metres,seconds,departure}
 }
 export function journey(id:string,s:Service){
   const line=services.get(id)!,{stops,name}=line
   const stop=stops[s.stop].name,next=nextStation(line,s.stop).name
   const moving=s.phase==='driving'||s.phase==='braking'
-  return {name,stop,next,moving,pickup:s.pickup===undefined?undefined:stops[s.pickup].name,label:s.phase==='paused'?'临时停靠':s.exit?'正在停车':s.phase==='blocked'?'前方受阻，可下车':
+  return {name,stop,next,moving,...s.drop!==undefined&&{drop:stops[s.drop].name},...s.hail&&{hail:[...s.hail.at]},pickup:s.pickup===undefined?undefined:stops[s.pickup].name,label:s.hail?(s.phase==='paused'?'路边等候':'正在靠站'):s.phase==='paused'?'临时停靠':s.exit?'正在停车':s.phase==='blocked'?'前方受阻，可下车':
     moving?'下一站 · '+next:stop+' · 开往'+next,
     action:s.exit?'停车中':moving?'请求下车':'下车'}
 }
@@ -95,6 +155,13 @@ export function validService(id:string,v:Vehicle,tick:number,player?:string){
   if(!s||!line||v.coast||v.fall||!Number.isSafeInteger(s.stop)||s.stop<0||s.stop>=line.stops.length)return false
   return typeof s.initial==='boolean'&&['boarding','driving','braking','blocked','paused'].includes(s.phase)&&
     (s.pickup===undefined||Number.isSafeInteger(s.pickup)&&s.pickup>=0&&s.pickup<line.stops.length)&&
+    (s.door===undefined?s.doorYaw===undefined:s.phase==='boarding'&&Array.isArray(s.door)&&s.door.length===3&&
+      s.door.every(Number.isFinite)&&plane(s.door,line.stops[s.stop].at)<10&&Number.isFinite(s.doorYaw))&&
+    (s.callAt===undefined||s.pickup!==undefined&&Number.isSafeInteger(s.callAt)&&s.callAt>=0&&s.callAt<=tick)&&
+    (s.drop===undefined||!!player&&Number.isSafeInteger(s.drop)&&s.drop>=0&&s.drop<line.stops.length)&&
+    (s.hail===undefined||!!s.hail&&s.pickup===undefined&&!s.exit&&!player&&s.phase!=='boarding'&&!s.turnback&&
+      Number.isSafeInteger(s.hail.tick)&&s.hail.tick>=0&&s.hail.tick<=tick&&Array.isArray(s.hail.at)&&
+      s.hail.at.length===3&&s.hail.at.every(Number.isFinite))&&
     (s.departAt===undefined||Number.isSafeInteger(s.departAt)&&s.departAt>=s.since&&s.departAt<=tick+20*HZ)&&
     (s.guestAt===undefined||s.initial&&s.phase==='boarding'&&Number.isSafeInteger(s.guestAt)&&s.guestAt>=s.since&&s.guestAt<=tick+4*HZ)&&
     (!s.exit||!!player)&&
@@ -107,9 +174,19 @@ export function validService(id:string,v:Vehicle,tick:number,player?:string){
     Number.isSafeInteger(s.halt)&&s.halt>=0&&s.halt<=tick&&(!v.speed||s.phase==='driving'||s.phase==='braking')
 }
 // Supply ordinary controls to the same axle, tyre, clearance and collision
-// simulation used by the player. No warp, navigation pins or camera control.
+// simulation used by the player. Even a dispatched service drives the
+// final approach, brakes, takes passengers and departs under its own power.
 export function dispatch(w:World,id:string,s:Service,emit:Signal):Motion|undefined{
   const v=w.state.vehicles[id],line=services.get(id)!,tick=w.state.tick
+  if(s.callAt!==undefined&&s.pickup!==undefined&&tick>s.callAt&&(tick-s.callAt)%45===0&&!enRoute(id,s,w.actor.p)){
+    const {metres}=approaching(id,s,w.physics.p(id),s.pickup,tick)
+    if(!metres&&s.phase==='boarding')requestPickup(id,s,w.actor.p,tick,s.pickup)
+    else if(metres<=148)delete s.callAt
+    else{
+      const joined=joinApproach(w,id,s,metres)
+      if(joined)emit('shuttle.approaching',id,'player',joined,s.cause)
+    }
+  }
   const current=line.stops[s.stop],next=nextStation(line,s.stop)
   const player=w.actor.seated?.host===id
   const target=player?'player':id+'.driver'
@@ -120,34 +197,56 @@ export function dispatch(w:World,id:string,s:Service,emit:Signal):Motion|undefin
       if((tick-s.since)%30||clearance(w,id,s.turnback==='back',0,1)<1)return
     }
     delete s.departAt
+    if(s.phase==='paused')delete s.hail
     s.phase='driving';s.halt=0;s.since=tick
   }
   if(s.phase==='boarding'){
     const age=tick-s.since
-    if(s.initial&&s.guestAt&&tick<=s.guestAt&&boarding)s.seat=guestSeat(w,id)??s.seat
-    if(!s.initial&&age===Math.ceil(2.8*HZ))emit('shuttle.alighted',id,id+'.rider.'+previous(id,s),{seat:s.seat,stop:current.name},s.cause)
+    if(s.initial&&s.guestAt&&tick<=s.guestAt&&boarding){
+      const slot=guestSeat(w,id)
+      if(slot&&slot!==s.seat){s.seat=slot;openDoor(w,id)}
+    }
+    if(!s.initial&&age===Math.ceil(2.8*HZ)){
+      stepOut(w,id,previous(id,s),s.seat)
+      emit('shuttle.alighted',id,id+'.rider.'+previous(id,s),{seat:s.seat,stop:current.name},s.cause)
+    }
     const enter=s.initial?(s.guestAt??s.since):s.since+3*HZ
+    if(tick===enter)clearQueue(w,id,s.stop)
     if(tick===enter+Math.ceil(2.55*HZ))emit('shuttle.boarded',id,id+'.rider.'+s.stop,{seat:s.seat,stop:current.name},s.cause)
     if(boarding||tick<(s.departAt??s.since+(s.initial?boardTicks:changeTicks)))return
-    if(s.pickup===s.stop)delete s.pickup
-    delete s.departAt;delete s.guestAt
+    if(s.pickup===s.stop&&!enRoute(id,s,w.actor.p)){
+      delete s.pickup;delete s.callAt
+    }
+    delete s.departAt;delete s.guestAt;delete s.door;delete s.doorYaw
     s.phase='driving';s.since=tick
     if(current.turnback!==undefined)s.turnback='out'
     emit('shuttle.departed',id,target,{stop:current.name,next:next.name,initial:s.initial},s.cause)
   }
-  const p=w.physics.p(id),rem=plane(p,next.at),speed=Math.abs(v.speed)
-  if(rem<.48||s.exit)s.phase='braking'
+  const p=w.physics.p(id),speed=Math.abs(v.speed)
+  const rem=plane(p,s.hail?.at??next.at)
+  // The projected point can be slightly lateral to the front axle. Test
+  // progress along the lane as well, so a late wave never causes a U-turn.
+  const close=s.hail&&((s.hail.at[0]-p[0])*Math.sin(v.yaw)+(s.hail.at[2]-p[2])*Math.cos(v.yaw)>-.43||
+    speed===0&&rem<4.7)
+  if(rem<.48||s.exit||close)s.phase='braking'
   if(s.phase==='braking'){
     s.brake=true;s.throttle=s.turn=0
     if(speed)return {...rest(),brake:true}
     delete v.engine;delete v.axles
+    if(s.hail){
+      s.phase='paused';s.since=tick;s.departAt=tick+20*HZ;s.halt=0
+      emit('shuttle.halted',id,'player',{p},s.cause)
+      return
+    }
     if(s.exit){
       s.phase='paused';s.since=tick;s.departAt=tick+3*HZ;s.halt=0
       return
     }
     s.initial=false;s.since=tick;s.stop=(s.stop+1)%line.stops.length;s.segment=0;s.halt=0
-    s.phase='boarding'
-    s.departAt=tick+(s.pickup===s.stop?20*HZ:changeTicks)
+    s.phase='boarding';openDoor(w,id)
+    const waiting=s.pickup===s.stop&&!enRoute(id,s,w.actor.p)
+    if(waiting)delete s.callAt
+    s.departAt=tick+(waiting?20*HZ:changeTicks)
     emit('shuttle.arrived',id,target,{stop:next.name,next:nextStation(line,s.stop).name},s.cause)
     return
   }

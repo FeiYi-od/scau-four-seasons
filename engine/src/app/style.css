@@ -168,6 +168,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;white-space:no
 .immersive #hold strong,.immersive #quick button[data-action="help"],
 .immersive #quick button[data-action="sound"],.immersive #quick b,.immersive #quick kbd,
 .unobstructed #messages,.unobstructed #score,.unobstructed #diagnostic{display:none}
+.immersive:not(.unobstructed) #interaction.signal:not(:empty){display:flex}
 .immersive #quick{gap:7px}
 .immersive #quick button,.immersive #quick .main-btn{
   background:#0d171837;border:1px solid #fff3;color:white;

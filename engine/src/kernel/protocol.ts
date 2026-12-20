@@ -34,8 +34,10 @@ export type Cmd =
  | {type:'dribble';mode:DribbleMode;side?:-1|1}
  | {type:'move';forward:number;right:number;orient?:'travel'|'view';vertical?:number;sprint?:boolean;brake?:boolean}
  | {type:'look';yaw:number;pitch:number}
- | {type:'stand'|'jump'|'use'|'back'|'dismount'|'stow'|'cancel'|'unmark'|'untrack'|'recover'|'serve'}
- | {type:'right'|'sit'|'grab'|'load'|'ride'|'travel'|'summon'|'action'|'mark'|'track'|'invoke';id:string}
+ | {type:'stand';at?:number|'cancel'}
+ | {type:'jump'|'use'|'back'|'dismount'|'stow'|'cancel'|'unmark'|'untrack'|'recover'|'serve'}
+ | {type:'summon';id:string;pickup?:number|'cancel'|'hail'}
+ | {type:'right'|'sit'|'grab'|'load'|'ride'|'travel'|'action'|'mark'|'track'|'invoke';id:string}
  | {type:'panel';id:string;open:boolean}
  | {type:'charge';value:number}
  | {type:'throw';charge:number;assist?:boolean}
@@ -82,7 +84,7 @@ export type Axles={front:number;rear:number;air:number;falling?:Corners}
 export type Corners=[number,number,number,number]
 /** A foot-propelled ride is an occupied cart, never a second body. */
 export type CartSeat={phase:number;side:-1|1;power:number;drag:number;brake:number;reverse?:true}
-export type Vehicle={service?:import('../systems/shuttleService').Service;tail?:{step:number;open:boolean;cause:number;blocked?:string};cartSeat?:CartSeat;fall?:import('../systems/balance').TipState;engine?:import('../systems/powertrain').DriveShaft;springs?:Corners;corners?:Corners;casters?:[number,number];crank?:number;lastUsed?:number;lastScrape?:number;axles?:Axles;coast?:{cause:number;slide?:{x:number;z:number;spin:number;source:string}};speed:number;odometer:number;wheelTravel:number;frontTravel:number;support:number;pitch:number;roll:number;side:number;steer:number;steerRate:number;yaw:number;lastBell:number}
+export type Vehicle={curb?:import('../systems/shuttleFoot').PlatformTraffic;service?:import('../systems/shuttleService').Service;tail?:{step:number;open:boolean;cause:number;blocked?:string};cartSeat?:CartSeat;fall?:import('../systems/balance').TipState;engine?:import('../systems/powertrain').DriveShaft;springs?:Corners;corners?:Corners;casters?:[number,number];crank?:number;lastUsed?:number;lastScrape?:number;axles?:Axles;coast?:{cause:number;slide?:{x:number;z:number;spin:number;source:string}};speed:number;odometer:number;wheelTravel:number;frontTravel:number;support:number;pitch:number;roll:number;side:number;steer:number;steerRate:number;yaw:number;lastBell:number}
 export type Challenge={id:string;start:number;count:number;stage:number;cause?:number}
 export type Causes={items:Record<string,number>;navigation?:number;jump?:number;stroke?:number;dive?:number;
   rule?:{event:number;reason:'depth'|'timers'}}
@@ -115,8 +117,8 @@ export const specs={
   talk:{id:'id',choice:'id?'},equip:{id:'id',hand:'side?',partner:'id?'},swap:{},aim:{raised:'boolean'},activate:{hand:'side?'},reload:{hand:'side?'},zoom:{value:'1..4'},
   dribble:{mode:'dribble',side:'hand?'},
   move:{forward:'-1..1',right:'-1..1',orient:'orientation?',vertical:'-1..1?',sprint:'boolean?',brake:'boolean?'},look:{yaw:'radians',pitch:'radians'},
-  jump:{},sit:{id:'id'},stand:{},use:{},panel:{id:'id',open:'boolean'},grab:{id:'id'},drop:{hand:'side?'}, charge:{value:'0..1'},turn:{radians:'radians'},throw:{charge:'0..1',assist:'boolean?'},
-  right:{id:'id'},load:{id:'id'},ride:{id:'id'},dismount:{},stow:{},bell:{id:'id?'},summon:{id:'id'},travel:{id:'id'},visit:{p:'vec3',yaw:'radians',pitch:'radians?'},back:{},mark:{id:'id'},unmark:{},track:{id:'id'},untrack:{},
+  jump:{},sit:{id:'id'},stand:{at:'stop?'},use:{},panel:{id:'id',open:'boolean'},grab:{id:'id'},drop:{hand:'side?'}, charge:{value:'0..1'},turn:{radians:'radians'},throw:{charge:'0..1',assist:'boolean?'},
+  right:{id:'id'},load:{id:'id'},ride:{id:'id'},dismount:{},stow:{},bell:{id:'id?'},summon:{id:'id',pickup:'station?'},travel:{id:'id'},visit:{p:'vec3',yaw:'radians',pitch:'radians?'},back:{},mark:{id:'id'},unmark:{},track:{id:'id'},untrack:{},
   action:{id:'id'},invoke:{id:'id'},cancel:{},recover:{},serve:{},cycle:{pace:'pace'},time:{hour:'0..24'},season:{value:'season'},weather:{mode:'weather',seconds:'0..60?'},pin:{p:'vec3'},
   'debug.pose':{p:'vec3',yaw:'radians',pitch:'radians?'},'debug.place':{id:'id',p:'vec3',yaw:'radians?',velocity:'vec3?'},
   'debug.gate':{id:'id',mode:'gate'}
@@ -139,6 +141,7 @@ export function checkCommand(cmd:unknown,debug=false):string|null{
        :t==='parcel-op'?v==='collect'||v==='cancel'
       :t==='pinSide'?pinSides.some(m=>m===v):t==='hat'?headwear.some(m=>m===v):t==='tint'?headColors.some(m=>m===v)
       :t==='bottom'?bottoms.some(m=>m===v):t==='shoes'?shoes.some(m=>m===v)
+      :t==='station'||t==='stop'?v==='cancel'||t==='station'&&v==='hail'||typeof v==='number'&&Number.isSafeInteger(v)&&v>=0
       :t==='cover'?v==='silk'||v==='visor'
       :t==='side'?v==='left'||v==='right'
       :t==='tether'?v==='cast'||v==='transfer'||v==='release'

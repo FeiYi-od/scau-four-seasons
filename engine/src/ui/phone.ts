@@ -5,7 +5,7 @@ import {appTile as tile,loadMarks,projectPage,mark} from './appMarks'
 import type {RouteTracker} from './navigation'
 import {taskPage,taskShortcut,updateDistances} from './tasks'
 import {Gallery} from './gallery'
-import {shuttlePage} from './shuttle'
+import {ShuttlePage,shuttleId} from './shuttle'
 import {homeWallpaper,paintPapers,wallpapers as wallPage} from './homeWallpaper'
 import {paintHandset} from './handsetDisplay'
 import {HandsetTouch} from '../view/handsetTouch'
@@ -37,6 +37,8 @@ export class Phone{
   readonly studio:Studio
   private kit?:Gear
   private fleet:Garage
+  private station:ShuttlePage
+  private shuttleSeats=false
   private directory:FleetList
   private fromList=false
   automatic=true
@@ -81,6 +83,7 @@ export class Phone{
     this.gallery=new Gallery(view.album)
     this.studio=new Studio(view)
     this.fleet=new Garage(w,view)
+    this.station=new ShuttlePage(w)
     this.directory=new FleetList(w,view)
     this.slot='wushan.save.'+mapId
     this.panel=root.querySelector('#handset')!
@@ -174,7 +177,7 @@ export class Phone{
     if(page!=='saves')this.recovery=undefined
     const last=this.page,starting=!last
     if(page==='home'||starting)this.stack=[]
-    else if(page!==last&&last!=='home'&&last&&!['garage','rides','seats'].includes(page)){
+    else if(page!==last&&last!=='home'&&last&&!(page==='shuttle'&&this.shuttleSeats)&&!['garage','rides','seats'].includes(page)){
       if(page===this.stack.at(-1))this.stack.pop()
       else this.stack=[...this.stack.filter(p=>p!==page),last].slice(-5)
     }
@@ -185,9 +188,14 @@ export class Phone{
     }
     if(page==='addon'&&choice){this.application=choice;choice=undefined}
     this.gallery.dispose();this.kit?.dispose();this.fleet.dispose();this.directory.dispose()
-    if(page==='shuttle')this.fleet.open('fleet.zijing',false)
-    if(page==='seats'&&choice)this.fleet.open(choice)
+    if(page==='shuttle'){
+      this.fleet.open(shuttleId,false)
+      if(last!=='seats'||!this.shuttleSeats)this.station.open()
+    }
+    this.shuttleSeats=page==='seats'&&last==='shuttle'
+    if(page==='seats'&&choice)this.fleet.open(choice,!this.shuttleSeats)
     if(page==='garage'){
+      if(last==='shuttle'&&this.backPage==='garage')this.stack.pop()
       this.fromList=(this.page==='rides'&&!!choice)||((this.page==='garage'||this.page==='seats')&&this.fromList)
       this.fleet.open(choice??(this.page==='rides'?this.fleet.current:undefined))
     }
@@ -198,7 +206,7 @@ export class Phone{
       '<span><svg viewBox="0 0 54 16"><path d="M1 13v-2h2v2zM5 13V9h2v4zM9 13V6h2v7zM13 13V3h2v10z" fill="currentColor" stroke="none"/>'+
       '<path d="M19 6q6-5 12 0m-10 3q4-4 8 0m-6 2q2-2 4 0" stroke-width="1.9" /><circle cx="25" cy="13" r=".9"/>'+
       '<rect x="34" y="4" width="17" height="9" rx="2"/><path d="M53 7v3"/><rect x="36" y="6" width="12" height="5" rx=".75" fill="currentColor"/></svg></span></div>'+
-      '<div class="phone-head">'+(page==='home'?'':(page==='rides'||page==='seats'?btn('phone-back','less','返回紫荆出行'):page==='garage'&&this.fromList?
+      '<div class="phone-head">'+(page==='home'?'':(page==='rides'||page==='seats'?btn('phone-back','less',this.shuttleSeats?'返回紫荆小巴':'返回紫荆出行'):page==='garage'&&this.fromList?
         btn('phone-back','less','返回车辆列表'):btn(this.backPage==='home'?'home':'phone-back','less',this.backPage==='home'?'返回手机主页':'返回'+pages[this.backPage]))+'<b>'+pages[page]+'</b>')+
       btn('dismiss','close','收起手机')+'</div>'
     this.sampled=w.state.tick-12;this.lastWeather=''
@@ -360,6 +368,7 @@ export class Phone{
     let changed=status.textContent!==time
     this.place(status,time)
     if(page==='gear'&&this.kit?.live())changed=true
+    if(page==='shuttle'&&this.station.live(panel))changed=true
     if(page==='home'){
       this.place(panel.querySelector('.phone-clock time')!,time)
       const place=panel.querySelector('.home-locale')!.lastChild!
@@ -434,7 +443,8 @@ export class Phone{
   wallpapers(){return wallPage()}
   github(){return projectPage()}
   album(){return this.gallery.html()}
-  shuttle(){return shuttlePage(this.w)}
+  shuttle(){return this.station.html()}
+  stop(index:number){if(this.station.live(this.panel,index))this.syncDisplay()}
   powers(){return studioPage(false,'powers')}
   weather(){return skyPage(this.w.state.weather,this.w.state.hour,this.w.place,this.w.def.sky?.cycle)}
   gear(){return (this.kit??=new Gear(this.w,this.view)).html()}
@@ -457,7 +467,8 @@ export class Phone{
   seats(){return this.fleet.seats()}
   rides(){return this.directory.html()}
   garageBack(){
-    if(this.page==='seats')this.show('garage',this.fleet.current)
+    if(this.page==='seats'&&this.shuttleSeats)this.show('shuttle')
+    else if(this.page==='seats')this.show('garage',this.fleet.current)
     else if(this.page==='rides')this.show('garage')
     else if(this.page==='garage'&&this.fromList)this.show('rides')
     else return false

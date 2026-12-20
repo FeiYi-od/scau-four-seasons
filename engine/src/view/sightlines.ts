@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {Mesh,type Group,type Material,type Vector3} from 'three'
+import {Mesh,type Object3D,type Material,type Vector3} from 'three'
 import {clamp} from '../kernel/math'
 import type {Vec} from '../content/schema'
 
@@ -78,16 +78,16 @@ class Screen{
  * filter, shadow depth material or the camera path. The pool can swap bodies
  * on the next tick. Restore the original meshes even on a failed draw. */
 export class Sightlines{
-  private screens=new Map<Group,Screen>()
+  private screens=new Map<Object3D,Screen>()
   private restore=new Map<Mesh,Material|Material[]>()
   private time=0
-  private hidden:Group[]=[]
-  private active=new Set<Group>()
+  private hidden:Object3D[]=[]
+  private active=new Set<Object3D>()
   begin(dt:number){
     this.active.clear()
     this.time+=dt
   }
-  apply(root:Group,eye:Point,hero:Vec,first:boolean,dt:number,ball?:Vec,low=false){
+  apply(root:Object3D,eye:Point,hero:Vec,first:boolean,dt:number,ball?:Vec,low=false){
     if(!root.visible)return
     const top=root.userData.stature?root.userData.stature*.01:root.scale.y*1.76
     const target=obstruction(eye,root.position,top,hero,first,ball,low)
@@ -107,6 +107,19 @@ export class Sightlines{
       if(this.time-screen.last>4)this.release(root,screen)
       return
     }
+    this.mask(root,screen)
+  }
+  /** Distance transition uses the same pixel mask for a body, its glass
+   * and its occupants. No ghost limbs or blending through the chassis. */
+  horizon(root:Object3D,distance:number,range:number){
+    if(!root.visible||distance<=range-32)return
+    let screen=this.screens.get(root)
+    if(!screen)this.screens.set(root,screen=new Screen())
+    this.active.add(root)
+    screen.cover.value=smooth((distance-(range-32))/28)
+    this.mask(root,screen)
+  }
+  private mask(root:Object3D,screen:Screen){
     screen.last=this.time
     if(screen.cover.value>.995){
       root.visible=false
@@ -129,7 +142,7 @@ export class Sightlines{
     }
     this.active.clear()
   }
-  private release(root:Group,screen:Screen){
+  private release(root:Object3D,screen:Screen){
     screen.dispose();this.screens.delete(root)
   }
   dispose(){

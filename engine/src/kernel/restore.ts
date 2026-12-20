@@ -1,3 +1,4 @@
+import {validTraffic} from '../systems/shuttleFoot'
 import {validService} from '../systems/shuttleService'
 import {gateTicks} from './vehicleShell'
 import type {World} from './world'
@@ -114,6 +115,7 @@ export function validateSave(w:World,input:Save){
       num(v.support,1)&&v.support>=0&&num(v.frontTravel,1.24*v.odometer+.01)&&
       num(v.odometer,1e9)&&v.odometer>=0&&num(v.wheelTravel,v.odometer+.01)&&[1,-1].includes(v.side)&&
       Number.isSafeInteger(v.lastBell)&&(v.coast!==undefined?!!v.coast&&cause(v.coast.cause)&&a.riding!==id:a.riding===id||!!v.service||v.speed===0),'invalid-vehicle')
+    if(v.curb!==undefined)requireValid(validTraffic(id,v.curb,s.tick),'invalid-platform-traffic')
     if(v.service!==undefined)requireValid(a.riding!==id&&validService(id,v,s.tick,a.seated?.host===id?a.seated.slot:undefined)&&
       !!spec.cabin&&e.seat?.slots.some(slot=>slot.entry&&slot.id===v.service!.seat)&&
       cause(v.service.cause)&&(a.transition?.host!==id||!v.speed),'invalid-service')

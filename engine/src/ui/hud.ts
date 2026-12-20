@@ -8,7 +8,8 @@ import {isClimate,isSeason} from '../systems/weather'
 import {weatherName} from './weather'
 import {btn,ico,esc,distance,clock,timeLeft,type Icon} from './icons'
 import {WorldMap} from './worldMap'
-import {services} from '../systems/shuttleService'
+import {enRoute,platform} from '../systems/shuttleService'
+import {shuttleId} from './shuttle'
 import {setPaper} from './homeWallpaper'
 import {Phone,type Page} from './phone'
 import {Atlas} from './map'
@@ -36,6 +37,7 @@ import {bindTapActions,bindPhoneLook} from './tapActions'
 
 const hints=(pairs:string[][])=>pairs.map(([k,t])=>'<span><kbd>'+k+'</kbd>'+esc(t)+'</span>').join('')
 const reasons:Record<string,string>={
+  'use-passenger-side':'走到小巴右侧踏步旁乘坐','unknown-stop':'这班车暂不接客','no-reservation':'行程已结束','hail-missed':'小巴已驶过，可以在手机上选站叫车',
   'order-pending':'还有一件包裹待领取','no-delivery-space':'附近没有合适的落点','no-parcel':'没有待收包裹',
   'parcel-too-far':'靠近包裹再打开','in-transit':'包裹还在途中',
   'host-too-far':'走到球门旁找队员约球','not-practising':'在球边按 1 开始练习',
@@ -187,7 +189,14 @@ export class HUD{
   onAdmission?:()=>void
   get editing(){return this.controls.editing}
   get walkingPhone(){return this.controls.phoneWalk}
-  get paused(){return this.editing||this.worldMap.open||this.phone.open&&!this.walkingPhone}
+  private get passenger(){
+    const seat=this.w.actor.seated
+    return !!seat&&!!this.w.state.vehicles[seat.host]?.service
+  }
+  get paused(){
+    return this.editing||this.worldMap.open||this.phone.open&&!this.walkingPhone&&
+      (!this.passenger||this.phone.page==='saves')
+  }
   private onFoot(){
     const a=this.w.actor
     // A parcel or a tool stays held. reset() releases any charge/aim
@@ -199,6 +208,9 @@ export class HUD{
   // such as entering deep water, must never turn walking into another action.
   afterStep(){
     if(this.walkingPhone&&!this.onFoot())this.suspend()
+    // Timetables keep running while a passenger uses the phone. Stow
+    // before stepping off so a pending transfer can never pause itself.
+    if(this.phone.open&&this.passenger&&this.w.actor.transition?.kind==='stand')this.close(false)
   }
   /** The editor owns input until closed. Leave the live phone, draft, scroll
    * position and tablet route mounted when it was opened from the closet. */
@@ -345,7 +357,7 @@ export class HUD{
     c.phoneWalk=walk
     this.cache.play.inert=!walk
     this.cache.play.hidden=this.muted&&!walk
-    this.view.suspended=!walk
+    this.view.suspended=!walk&&!this.passenger
     document.body.classList.toggle('phone-walk',walk)
   }
   private open(page:Page|'map',choice?:string){
@@ -579,8 +591,13 @@ export class HUD{
         break
       }
       case 'start':send({type:'action',id});break
-      case 'bus-stop':{
-        const at=services.get('fleet.zijing')?.stops[Number(id)]?.at
+      case 'bus-stop':p.stop(Number(id));break
+      case 'bus-call':w.request({type:'summon',id:shuttleId,pickup:Number(id)});break
+      case 'bus-hail':send({type:'summon',id:shuttleId,pickup:'hail'});break
+      case 'bus-cancel':w.request(a.seated?.host===shuttleId?{type:'stand',at:'cancel'}:{type:'summon',id:shuttleId,pickup:'cancel'});break
+      case 'bus-exit':w.request({type:'stand',at:Number(id)});break
+      case 'bus-pin':{
+        const at=platform(shuttleId,Number(id))
         if(at)send({type:'pin',p:[...at]})
         break
       }
@@ -648,13 +665,17 @@ export class HUD{
     switch(e.type){
       case 'football.goal':if(d?.practice)this.football.goal();break
       case 'football.ended':if(d?.reason==='blocked')this.notice('发球区有障碍，清空后再试','info');break
-      case 'shuttle.pickup':this.notice('小巴将在'+d?.stop+'等你','garage',3400);break
+      case 'shuttle.pickup':if(this.phone.page!=='shuttle')this.notice('小巴将在'+d?.stop+'等你','bus',2800);break
+      case 'shuttle.hailed':this.notice('司机看到你了','hand',1600);break
+      case 'shuttle.halted':this.notice('小巴已停靠','bus',1800);break
+      case 'shuttle.destination':if(this.phone.page!=='shuttle')this.notice('在'+d?.stop+'下车','flag',2100);break
       case 'shuttle.boarding':this.notice('紫荆小巴 · 下一站 '+d?.next,'garage',2400);break
       case 'shuttle.departed':if(e.target==='player'&&!d?.initial)this.notice('下一站 · '+d?.next,'garage',2200);break
       case 'shuttle.requested':this.notice('收到，停车后下车','garage',1450);break
       case 'shuttle.arrived':
-        if(e.target==='player')this.notice('到站 · '+d?.stop+(this.view.compact?'':'　E 下车'),'garage',3200)
-        else if(w.state.vehicles[e.subject]?.service?.pickup!==undefined&&w.state.vehicles[e.subject].service!.pickup===w.state.vehicles[e.subject].service!.stop)
+        if(e.target==='player')this.notice('到站 · '+d?.stop+(this.view.compact||w.state.vehicles[e.subject]?.service?.drop!==undefined?'':'　E 下车'),'garage',3200)
+        else if(w.state.vehicles[e.subject]?.service?.pickup!==undefined&&w.state.vehicles[e.subject].service!.pickup===w.state.vehicles[e.subject].service!.stop&&
+             !enRoute(e.subject,w.state.vehicles[e.subject].service!,w.actor.p))
           this.notice('小巴已到'+d?.stop,'garage',3500)
         break
       case 'shuttle.blocked':if(e.target==='player')this.notice(d?.reason?'踏步受阻，暂时无法下车':'前方受阻，已停车','garage');break
@@ -765,7 +786,11 @@ export class HUD{
     const cartHint=!guided&&!v.compact&&!person&&!item&&!bike&&!a.transition&&!a.seated&&
       (this.cartHintUntil===undefined||this.cartHintUntil>w.state.tick)&&
       this.pushCarts.some(id=>dist(a.p,w.position(id))<2.25)
-    const controlsNeeded=guided||v.compact||!!person||cartHint
+    const hail=!person&&!item&&!bike&&w.hailable()
+    const shuttle=w.state.vehicles[shuttleId]?.service
+    const meeting=shuttle&&(shuttle.hail||shuttle.pickup===shuttle.stop)&&!journey(shuttleId,shuttle).moving&&
+      !a.seated&&!a.riding&&!a.transition&&!item&&dist(a.p,w.position(shuttleId))<4
+    const controlsNeeded=guided||v.compact||!!person||cartHint||!!hail||meeting
     const focus=controlsNeeded?w.focus():undefined,vehicle=bike?w.state.vehicles[bike.id]:null
     const panel=controlsNeeded?w.panelFocus():undefined,storage=controlsNeeded?w.storageFocus():undefined
     const loading=item&&controlsNeeded?w.loadingFocus():undefined
@@ -817,6 +842,8 @@ export class HUD{
       label=panelLabel;cmd='panel'
     }else if(person){
       label='和'+w.targetName(person)+'聊聊'
+    }else if(hail){
+      label='招手拦车';symbol='hand'
     }else if(game?.item){
       symbol='ball';key='B';cmd='serve';label='回球'
       if(auto){label='回球中 '+((w.state.returnAt-w.state.tick)/HZ).toFixed(1)+' s';cmd='';key=''}
@@ -846,7 +873,10 @@ export class HUD{
     if(guided&&game)commands.push(['X','结束'])
     const parcel=!!w.parcelPrompt()&&!w.state.football&&!b
     if(parcel){label='打开包裹';key='E';symbol='unbox';cmd='parcel-collect'}
-    const tip=!(foot?.canAsk||foot?.training||w.state.football)&&(parcel||guided||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
+    const signal=!!(cmd==='use'&&(hail&&symbol==='hand'||meeting&&canSit&&nearbySeat?.host===shuttleId))
+    c.interaction.classList.toggle('signal',signal)
+    if(signal&&v.compact&&!this.phone.open)this.presence.wake()
+    const tip=!(foot?.canAsk||foot?.training||w.state.football)&&(parcel||guided||greeting||signal||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
     setHTML(c.interaction,tip)
     if(v.compact){
       const touch=(id:string,i:Icon,text:string,cls='',hold=false)=>'<button data-'+(hold?'hold':'action')+'="'+esc(id)+'" class="'+cls+'" aria-label="'+esc(text)+'">'+ico(i)+'<span>'+esc(text)+'</span></button>'
