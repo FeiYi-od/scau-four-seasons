@@ -1,0 +1,7 @@
+{
+  "schema":1,"map":"workshop","id":"workshop.routes","title":"工坊通道","requires":["workshop"],"entities":[],
+  "paths":[
+    {"id":"workshop.route.access","walkOnly":true,"points":[[3.26,0.1,-8.7],[0,0.1,-3.3],[0,0.1,-1],[0,0.1,1],[0,0.1,5.5]]},
+    {"id":"workshop.route.deck","walkOnly":true,"points":[[3.26,0.1,-8.7],[4.5,0.1,-8.59],[9.37,0.94,-8.59],[9.37,0.94,-4.99],[4.7,0.53,-4.99],[1.62,0.1,-4.99]]}
+  ]
+}

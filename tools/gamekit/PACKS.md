@@ -113,13 +113,27 @@ python3 -I tools/gamekit/build.py --props --serve
 | --- | --- |
 | `entities` | 每项填 `id/name/p`。可选带 `anchor.target` 的定位点、带 `zone.size` 的感应区、固定长椅或带 `body/view/grip` 的球与箱子。 |
 | `seat.slots` | 椅宽 0.75–4 米，高 0.35–0.55 米，深 0.32–0.70 米。坐点位于椅面中线，距端头至少 22 厘米，间距至少 46 厘米。`height/depth` 与碰撞体相同。 |
-| `actions[].steps` | 每步填 `label` 和 `on`，可用 `guide` 标记导航目标。座位事件用 `seat.occupied`、`seat.vacated` 和 `where.host`。进出感应区用 `zone.entered`、`zone.exited`，指定 `subject` 为 `player`、`target` 为区域 ID。 |
+| `actions[].steps` | 每步填 `label` 和 `on`，可用 `guide` 标记导航目标。座位事件用 `seat.occupied`、`seat.vacated` 和 `where.host`。进出感应区用 `zone.entered`、`zone.exited`，主体可以是玩家、物品或车辆。物品放稳用 `zone.settled`。 |
 | `rules` | 监听上述事件，或用 `activity.completed` 和 `subject` 指定完成的活动。`do` 可提示、增加本包计数、记录实测数值或发出 `custom.包名.事件`。计数器和信号各自只有一个写入处，信号供外部订阅。 |
 | `apps[].entries[].cmd` | `action` 启动活动，`mark` 标记地点、区域、长椅、车辆或道具，`travel` 仅限底图已开放的旅行点。应用可用 `zone` 限定出现的区域。 |
 
 `--check` 会检查长椅和前方 1.22 米是否在同一已知水平支撑面上。支撑面见 `gamekit.tops`，每行依次为 ID、中心 X、顶面 Y、中心 Z、半宽、半深、朝向。地形网格、行人净空和通路仍须试玩，至少试过迎面碰撞、绕行、每个位置的坐下与起身。
 
 合成只改地图副本。`index` 按 ID 记录来源文件和 JSON 指针，`refs` 从目标反查使用者。底图版本、包的相对路径或内容改变都会生成新版本，旧版本的存档不自动迁入。
+
+## 监听物品和车辆
+
+区域是无碰撞的长方体。`p` 是中心，`zone.size` 是东、西向宽度、高度、南北向深度，单位米。进出事件检查主体参考点，车辆用车体位置，物品用物体中心，玩家用脚底上方约 0.83 米。把下面这条选择器放进 `steps[].on` 或 `rules[].on`。
+
+```json
+{"type":"zone.entered","subject":"courier.lime","target":"myclub.drop"}
+```
+
+这里的球来自 [courier](../../game/examples/courier.json)，请在 `requires` 声明 `courier`，并在自己的包里定义 `myclub.drop` 区域。退出监听用 `zone.exited`。将主体换为 `fleet.blue` 并声明 `fleet`，可监听小蓝进出。
+
+- 物品在手里经过、刚好弹过，也能触发进入。若需要确认已经放下，监听 `zone.settled`，要求物品离手、整体在区域内且稳定受支撑。玩家或车辆不能触发放稳。
+- 重新进入会再发一次事件。需要单次结算时用任务步骤，或在规则中保存上次状态。
+- 薄平面的高速穿越、正反方向、整球过线属于几何判断。当前按模拟步采样的进区事件无法保证这些条件。可从 [传感器](../../engine/src/kernel/world.ts) 和 [事件目录](../../engine/src/kernel/catalog.ts) 扩展，并为擦边、反向、重复进出写测试。
 
 ## 跨包信号与玩家事件
 

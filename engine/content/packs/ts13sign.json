@@ -1,0 +1,1 @@
+{"schema":1,"id":"ts13sign","map":"campus","title":"泰山 13 栋 · 入口灯箱字","requires":["ts13"],"models":{"ts13sign":"models/ts13sign.glb.gz"},"entities":[{"id":"ts13sign.letters","name":"ENTRANCE · 超市入口","p":[0,0,0],"view":{"kind":"model","asset":"ts13sign"}}]}

@@ -1,0 +1,947 @@
+{
+  "schema": 1,
+  "id": "campus.fleet76",
+  "map": "campus",
+  "title": "五山车坊",
+  "requires": [
+    "campus.paths"
+  ],
+  "models": {
+    "f76Pearl": "models/f76Pearl.glb.gz",
+    "f76PearlNear": "models/f76PearlNear.glb.gz",
+    "f76Ruby": "models/f76Ruby.glb.gz",
+    "f76RubyNear": "models/f76RubyNear.glb.gz",
+    "f76Maple": "models/f76Maple.glb.gz",
+    "f76MapleNear": "models/f76MapleNear.glb.gz",
+    "f76Cloud": "models/f76Cloud.glb.gz",
+    "f76CloudNear": "models/f76CloudNear.glb.gz",
+    "f76Plum": "models/f76Plum.glb.gz",
+    "f76PlumNear": "models/f76PlumNear.glb.gz",
+    "f76Gale": "models/f76Gale.glb.gz",
+    "f76GaleNear": "models/f76GaleNear.glb.gz",
+    "f76Breeze": "models/f76Breeze.glb.gz",
+    "f76BreezeNear": "models/f76BreezeNear.glb.gz",
+    "f76Arrow": "models/f76Arrow.glb.gz",
+    "f76ArrowNear": "models/f76ArrowNear.glb.gz",
+    "f76Furrow": "models/f76Furrow.glb.gz",
+    "f76FurrowNear": "models/f76FurrowNear.glb.gz",
+    "f76Orchard": "models/f76Orchard.glb.gz",
+    "f76OrchardNear": "models/f76OrchardNear.glb.gz",
+    "f76Post": "models/f76Post.glb.gz",
+    "f76PostNear": "models/f76PostNear.glb.gz"
+  },
+  "entities": [
+    {
+      "id": "fleet.pearl",
+      "name": "白瓷",
+      "tags": [
+        "commuter",
+        "fleet76",
+        "garage.additional"
+      ],
+      "p": [-100.55894, 5.63801, 308.0571],
+      "yaw": 1.43438177,
+      "body": {
+        "mode": "kinematic",
+        "shape": "box",
+        "size": [0.726, 1.256405, 1.621],
+        "mass": 84,
+        "surface": "metal"
+      },
+      "view": {
+        "kind": "vehicle",
+        "asset": "f76Pearl",
+        "detailAsset": "f76PearlNear",
+        "badge": {
+          "category": "校园电动车",
+          "name": "白瓷",
+          "short": "白瓷"
+        },
+        "offset": [0, -0.628203, -0.000002]
+      },
+      "ride": {
+        "seat": [0, 0.774, 0.176],
+        "grip": [0.296, 0.997, -0.31],
+        "foot": [0.076, 0.255, -0.102],
+        "frontHub": [0, 0.206, -0.604],
+        "rearHub": [0, 0.1905, 0.521],
+        "wheelRadius": 0.1905,
+        "frontRadius": 0.206,
+        "wheelbase": 1.125,
+        "steeringPivot": [0, 0.591, -0.452],
+        "maxSpeed": 7.9,
+        "steeringAxis": [0, 0.944, 0.33],
+        "summon": true,
+        "offset": [0, 0.628203, 0.000002],
+        "parking": [
+          "park.plaza",
+          "park.north",
+          "park.walk",
+          "park.porch"
+        ],
+        "noRide": [],
+        "tyres": [
+          {
+            "width": 0.116211,
+            "offsetX": 0
+          },
+          {
+            "width": 0.125977,
+            "offsetX": 0
+          }
+        ],
+        "clearance": {
+          "below": 0.61,
+          "bands": [
+            [0, 0.246],
+            [0.369, 0.246],
+            [0.582, 0.137]
+          ],
+          "frontHalfWidth": 0.246
+        },
+        "parkPitch": -0.06980484,
+        "access": {
+          "entry": [-95.25706, 5.39683, 310.10001],
+          "stand": [-99.30804, 5.06091, 309.54294],
+          "exit": 1
+        }
+      }
+    },
+    {
+      "id": "fleet.ruby",
+      "name": "木棉红",
+      "tags": [
+        "commuter",
+        "fleet76",
+        "garage.additional"
+      ],
+      "p": [906.53802, -7.38095, 481.28821],
+      "yaw": 1.58246952,
+      "body": {
+        "mode": "kinematic",
+        "shape": "box",
+        "size": [0.676, 1.174937, 1.866],
+        "mass": 102,
+        "surface": "metal"
+      },
+      "view": {
+        "kind": "vehicle",
+        "asset": "f76Ruby",
+        "detailAsset": "f76RubyNear",
+        "badge": {
+          "category": "校园电动车",
+          "name": "木棉红",
+          "short": "木棉红"
+        },
+        "offset": [0, -0.587468, 0.000014]
+      },
+      "ride": {
+        "seat": [0, 0.771, 0.174],
+        "grip": [0.271, 1.008, -0.388],
+        "foot": [0.083, 0.25, -0.132],
+        "frontHub": [0, 0.2224, -0.7106],
+        "rearHub": [0, 0.2364, 0.6454],
+        "wheelRadius": 0.2364,
+        "frontRadius": 0.2224,
+        "wheelbase": 1.356,
+        "steeringPivot": [0, 0.615, -0.538],
+        "maxSpeed": 8.05,
+        "steeringAxis": [0, 0.948, 0.319],
+        "summon": true,
+        "offset": [0, 0.587468, -0.000014],
+        "parking": [
+          "park.plaza",
+          "park.north",
+          "park.walk",
+          "park.porch"
+        ],
+        "noRide": [],
+        "tyres": [
+          {
+            "width": 0.137695,
+            "offsetX": 0
+          },
+          {
+            "width": 0.158203,
+            "offsetX": 0
+          }
+        ],
+        "clearance": {
+          "below": 0.656,
+          "bands": [
+            [0, 0.246],
+            [0.457, 0.222],
+            [0.722, 0.222]
+          ],
+          "frontHalfWidth": 0.246
+        },
+        "parkPitch": 0.04439989,
+        "access": {
+          "entry": [911.97369, -7.94695, 479.9299],
+          "stand": [907.89423, -8.03318, 479.97037],
+          "exit": 1
+        }
+      }
+    },
+    {
+      "id": "fleet.maple",
+      "name": "枫叶快送",
+      "tags": [
+        "commuter",
+        "fleet76",
+        "garage.additional"
+      ],
+      "p": [738.69806, -2.30048, 424.92368],
+      "yaw": 0,
+      "body": {
+        "mode": "kinematic",
+        "shape": "box",
+        "size": [0.732, 1.253368, 1.897],
+        "mass": 94,
+        "surface": "metal"
+      },
+      "view": {
+        "kind": "vehicle",
+        "asset": "f76Maple",
+        "detailAsset": "f76MapleNear",
+        "badge": {
+          "category": "配送电动车",
+          "name": "枫叶快送",
+          "short": "枫叶快送"
+        },
+        "offset": [0, -0.626684, -0.108027]
+      },
+      "ride": {
+        "seat": [0, 0.759, 0.22],
+        "grip": [0.28, 1.035, -0.344],
+        "foot": [0.079, 0.29, -0.106],
+        "frontHub": [0, 0.2032, -0.6],
+        "rearHub": [0, 0.2032, 0.6],
+        "wheelRadius": 0.2032,
+        "wheelbase": 1.2,
+        "steeringPivot": [0, 0.576, -0.464],
+        "maxSpeed": 7.7,
+        "steeringAxis": [0, 0.945, 0.328],
+        "summon": true,
+        "offset": [0, 0.626684, 0.108027],
+        "parking": [
+          "park.plaza",
+          "park.north",
+          "park.walk",
+          "park.porch"
+        ],
+        "noRide": [],
+        "tyres": [
+          {
+            "width": 0.100098,
+            "offsetX": 0.003174
+          },
+          {
+            "width": 0.100098,
+            "offsetX": 0.003174
+          }
+        ],
+        "clearance": {
+          "below": 0.646,
+          "bands": [
+            [0, 0.245],
+            [0.438, 0.166],
+            [0.666, 0.128]
+          ],
+          "frontHalfWidth": 0.245
+        },
+        "parkPitch": -0.02447877,
+        "access": {
+          "entry": [740, -2.76965, 430.32001],
+          "stand": [740, -2.88208, 426.22855],
+          "exit": 1
+        }
+      }
+    },
+    {
+      "id": "fleet.cloud",
+      "name": "云钛",
+      "tags": [
+        "commuter",
+        "fleet76",
+        "garage.additional"
+      ],
+      "p": [-249.42421, -2.65815, 404.74585],
+      "yaw": 1.32644624,
+      "body": {
+        "mode": "kinematic",
+        "shape": "box",
+        "size": [0.774, 1.223985, 1.9],
+        "mass": 87,
+        "surface": "metal"
+      },
+      "view": {
+        "kind": "vehicle",
+        "asset": "f76Cloud",
+        "detailAsset": "f76CloudNear",
+        "badge": {
+          "category": "校园电动车",
+          "name": "云钛",
+          "short": "云钛"
+        },
+        "offset": [0, -0.611993, 0.000019]
+      },
+      "ride": {
+        "seat": [0, 0.817, 0.182],
+        "grip": [0.314, 1.031, -0.501],
+        "foot": [0.083, 0.297, -0.124],
+        "frontHub": [0, 0.2588, -0.6912],
+        "rearHub": [0, 0.2658, 0.6438],
+        "wheelRadius": 0.2658,
+        "frontRadius": 0.2588,
+        "wheelbase": 1.335,
+        "steeringPivot": [0, 0.614, -0.582],
+        "maxSpeed": 8.05,
+        "steeringAxis": [0, 0.947, 0.321],
+        "summon": true,
+        "offset": [0, 0.611993, -0.000019],
+        "parking": [
+          "park.plaza",
+          "park.north",
+          "park.walk",
+          "park.porch"
+        ],
+        "noRide": [],
+        "tyres": [
+          {
+            "width": 0.118652,
+            "offsetX": -0.0075685
+          },
+          {
+            "width": 0.132813,
+            "offsetX": -0.0004885
+          }
+        ],
+        "clearance": {
+          "below": 0.695,
+          "bands": [
+            [0, 0.277],
+            [0.432, 0.277],
+            [0.729, 0.211]
+          ],
+          "frontHalfWidth": 0.277
+        },
+        "parkPitch": 0.01305129,
+        "access": {
+          "entry": [-243.8, -3.33162, 404.79999],
+          "stand": [-247.76096, -3.23777, 403.81876],
+          "exit": 1
+        }
+      }
+    },
+    {
+      "id": "fleet.plum",
+      "name": "绛梅",
+      "tags": [
+        "commuter",
+        "fleet76",
+        "garage.additional"
+      ],
+      "p": [-607.00519, 0.22081, 348.75754],
+      "yaw": 1.58020477,
+      "body": {
+        "mode": "kinematic",
+        "shape": "box",
+        "size": [0.74, 1.128038, 1.91],
+        "mass": 81,
+        "surface": "metal"
+      },
+      "view": {
+        "kind": "vehicle",
+        "asset": "f76Plum",
+        "detailAsset": "f76PlumNear",
+        "badge": {
+          "category": "校园电动车",
+          "name": "绛梅",
+          "short": "绛梅"
+        },
+        "offset": [0, -0.564019, 0.000017]
+      },
+      "ride": {
+        "seat": [0, 0.838, 0.12],
+        "grip": [0.297, 0.967, -0.501],
+        "foot": [0.083, 0.297, -0.12],
+        "frontHub": [0, 0.2588, -0.6962],
+        "rearHub": [0, 0.2578, 0.6038],
+        "wheelRadius": 0.2578,
+        "frontRadius": 0.2588,
+        "wheelbase": 1.3,
+        "steeringPivot": [0, 0.614, -0.582],
+        "maxSpeed": 7.95,
+        "steeringAxis": [0, 0.947, 0.321],
+        "summon": true,
+        "offset": [0, 0.564019, -0.000017],
+        "parking": [
+          "park.plaza",
+          "park.north",
+          "park.walk",
+          "park.porch"
+        ],
+        "noRide": [],
+        "tyres": [
+          {
+            "width": 0.118652,
+            "offsetX": -0.0075685
+          },
+          {
+            "width": 0.132813,
+            "offsetX": -0.0004885
+          }
+        ],
+        "clearance": {
+          "below": 0.713,
+          "bands": [
+            [0, 0.267],
+            [0.398, 0.277],
+            [0.687, 0.215]
+          ],
+          "frontHalfWidth": 0.277
+        },
+        "parkPitch": 0.00004708,
+        "access": {
+          "entry": [-601.53003, -0.34323, 347.40399],
+          "stand": [-605.62, -0.3407, 347.4425],
+          "exit": 1
+        }
+      }
+    },
+    {
+      "id": "fleet.gale",
+      "name": "南风",
+      "tags": [
+        "commuter",
+        "fleet76",
+        "garage.additional"
+      ],
+      "p": [1002.96277, -14.41752, -135.79915],
+      "yaw": -2.43775231,
+      "body": {
+        "mode": "kinematic",
+        "shape": "box",
+        "size": [0.571, 1.263976, 1.21],
+        "mass": 24,
+        "surface": "metal"
+      },
+      "view": {
+        "kind": "vehicle",
+        "asset": "f76Gale",
+        "detailAsset": "f76GaleNear",
+        "badge": {
+          "category": "电动滑板车",
+          "name": "南风",
+          "short": "南风"
+        },
+        "offset": [0, -0.631988, -0.000014]
+      },
+      "ride": {
+        "seat": [0, 0.93, 0.061],
+        "grip": [0.207, 1.215, -0.262],
+        "foot": [0.045, 0.191, -0.076],
+        "frontHub": [0, 0.127, -0.478],
+        "rearHub": [0, 0.127, 0.452],
+        "wheelRadius": 0.127,
+        "wheelbase": 0.93,
+        "steeringPivot": [0, 0.414, -0.445],
+        "maxSpeed": 7.5,
+        "steeringAxis": [0, 0.983, 0.181],
+        "summon": true,
+        "offset": [0, 0.631988, 0.000014],
+        "parking": [
+          "park.plaza",
+          "park.north",
+          "park.walk",
+          "park.porch"
+        ],
+        "noRide": [],
+        "tyres": [
+          {
+            "width": 0.076172,
+            "offsetX": 0
+          },
+          {
+            "width": 0.076172,
+            "offsetX": 0
+          }
+        ],
+        "deck": {
+          "parkHeight": 0.834,
+          "rear": [0.045, 0.191, 0.146]
+        },
+        "clearance": {
+          "below": 0.52,
+          "bands": [
+            [0, 0.186],
+            [0.351, 0.102],
+            [0.493, 0.052]
+          ],
+          "frontHalfWidth": 0.186
+        },
+        "parkPitch": -0.02355312,
+        "access": {
+          "entry": [998.40997, -14.42384, -139.14999],
+          "stand": [1001.05621, -14.95075, -136.03336],
+          "exit": 1
+        }
+      }
+    },
+    {
+      "id": "fleet.breeze",
+      "name": "微澜",
+      "tags": [
+        "commuter",
+        "fleet76",
+        "garage.additional"
+      ],
+      "p": [-4.16051, 0.62628, 500.36789],
+      "yaw": -1.57079633,
+      "body": {
+        "mode": "kinematic",
+        "shape": "box",
+        "size": [0.446, 1.139961, 1.071],
+        "mass": 16,
+        "surface": "metal"
+      },
+      "view": {
+        "kind": "vehicle",
+        "asset": "f76Breeze",
+        "detailAsset": "f76BreezeNear",
+        "badge": {
+          "category": "电动滑板车",
+          "name": "微澜",
+          "short": "微澜"
+        },
+        "offset": [0, -0.56998, 0.000001]
+      },
+      "ride": {
+        "seat": [0, 0.875, 0.102],
+        "grip": [0.151, 1.091, -0.206],
+        "foot": [0.038, 0.128, -0.074],
+        "frontHub": [0, 0.10287, -0.43213],
+        "rearHub": [0, 0.10287, 0.40613],
+        "wheelRadius": 0.10287,
+        "wheelbase": 0.83826,
+        "steeringPivot": [0, 0.305, -0.399],
+        "maxSpeed": 6,
+        "steeringAxis": [0, 0.98, 0.2],
+        "summon": true,
+        "offset": [0, 0.56998, -0.000001],
+        "parking": [
+          "park.plaza",
+          "park.north",
+          "park.walk",
+          "park.porch"
+        ],
+        "noRide": [],
+        "tyres": [
+          {
+            "width": 0.064453,
+            "offsetX": 0
+          },
+          {
+            "width": 0.064453,
+            "offsetX": 0
+          }
+        ],
+        "deck": {
+          "parkHeight": 0.834,
+          "rear": [0.038, 0.128, 0.128]
+        },
+        "clearance": {
+          "below": 0.52,
+          "bands": [
+            [0, 0.17],
+            [0.324, 0.081],
+            [0.44, 0.064]
+          ],
+          "frontHalfWidth": 0.17
+        },
+        "parkPitch": -0.00338929,
+        "access": {
+          "entry": [-9.64998, 0.13345, 501.67001],
+          "stand": [-5.55997, 0.07826, 501.66983],
+          "exit": 1
+        }
+      }
+    },
+    {
+      "id": "fleet.arrow",
+      "name": "紫荆方程式",
+      "tags": [
+        "commuter",
+        "fleet76",
+        "garage.special"
+      ],
+      "p": [263.8513531475951, 3.5290212084241, 489.47],
+      "yaw": 1.57079633,
+      "body": {
+        "mode": "kinematic",
+        "shape": "box",
+        "size": [1.9, 1.060425, 5.201],
+        "mass": 768,
+        "surface": "metal"
+      },
+      "view": {
+        "kind": "vehicle",
+        "asset": "f76Arrow",
+        "detailAsset": "f76ArrowNear",
+        "badge": {
+          "category": "校园概念赛车",
+          "name": "紫荆方程式",
+          "short": "方程式"
+        },
+        "offset": [0, -0.530212, 0.200012]
+      },
+      "ride": {
+        "seat": [0, 0.291, -0.125],
+        "grip": [0.138, 0.688, -0.45],
+        "foot": [0.062, 0.167, -0.94],
+        "frontHub": [0, 0.3525, -1.7],
+        "rearHub": [0, 0.355, 1.7],
+        "wheelRadius": 0.355,
+        "frontRadius": 0.3525,
+        "wheelbase": 3.4,
+        "steeringPivot": [0, 0.688, -0.45],
+        "maxSpeed": 22,
+        "steeringAxis": [0, 0.3146, 0.9492],
+        "summon": true,
+        "offset": [0, 0.530212, -0.200012],
+        "parking": [
+          "park.plaza",
+          "park.north",
+          "park.walk",
+          "park.porch"
+        ],
+        "noRide": [],
+        "cabin": {
+          "eye": [0, 0.964, -0.148],
+          "steps": [
+            [0.726, 0.174, -0.155],
+            [0.286, 0.271, -0.174]
+          ],
+          "entry": [
+            [-1.57, 0, -0.153],
+            [1.57, 0, -0.153]
+          ],
+          "steeringRatio": 12.5,
+          "springTravel": 0.155,
+          "yoke": {
+            "tube": 0.013,
+            "depth": 0.005
+          },
+          "dashboard": {
+            "center": [0, 0.7118, -0.4357],
+            "normal": [0, 0.3146, 0.9492],
+            "size": [0.119, 0.058]
+          },
+          "track": 1.324,
+          "headlights": [],
+          "tyres": [
+            {
+              "width": 0.289551,
+              "outset": 0.1428225
+            },
+            {
+              "width": 0.289063,
+              "outset": 0.142578
+            },
+            {
+              "width": 0.389648,
+              "outset": 0.0927735
+            },
+            {
+              "width": 0.389648,
+              "outset": 0.0927735
+            }
+          ]
+        },
+        "parkPitch": 0.00257347,
+        "access": {
+          "entry": [263.8970005066415, 2.9986899801336224, 491.04],
+          "stand": [263.8970005066415, 2.9986899801336224, 491.04],
+          "exit": 1
+        }
+      }
+    },
+    {
+      "id": "fleet.furrow",
+      "name": "青禾",
+      "tags": [
+        "commuter",
+        "fleet76",
+        "garage.special"
+      ],
+      "p": [-353.28235, -3.42026, 167.93588],
+      "yaw": -3.07177781,
+      "body": {
+        "mode": "kinematic",
+        "shape": "box",
+        "size": [1.385, 2.28894, 2.74],
+        "mass": 1180,
+        "surface": "metal"
+      },
+      "view": {
+        "kind": "vehicle",
+        "asset": "f76Furrow",
+        "detailAsset": "f76FurrowNear",
+        "badge": {
+          "category": "农用拖拉机",
+          "name": "青禾",
+          "short": "青禾"
+        },
+        "offset": [0, -1.14447, 0]
+      },
+      "ride": {
+        "seat": [0, 0.929, 0.692],
+        "grip": [0.188, 1.278, 0.245],
+        "foot": [0.18, 0.586, 0.191],
+        "frontHub": [0, 0.319, -0.804],
+        "rearHub": [0, 0.504, 0.746],
+        "wheelRadius": 0.504,
+        "frontRadius": 0.319,
+        "wheelbase": 1.55,
+        "steeringPivot": [0, 1.278, 0.245],
+        "maxSpeed": 7.8,
+        "steeringAxis": [0, 0.881, 0.472],
+        "summon": true,
+        "offset": [0, 1.14447, 0],
+        "parking": [
+          "park.plaza",
+          "park.north",
+          "park.walk",
+          "park.porch"
+        ],
+        "noRide": [],
+        "cabin": {
+          "eye": [0, 1.679, 0.483],
+          "steps": [
+            [0.487, 0.35, 0.097],
+            [0.336, 0.581, 0.134]
+          ],
+          "entry": [
+            [-1.188, 0, 0.13],
+            [1.188, 0, 0.13]
+          ],
+          "steeringRatio": 11.75,
+          "track": 1.052,
+          "headlights": [],
+          "tyres": [
+            {
+              "width": 0.183594,
+              "outset": -0.005859
+            },
+            {
+              "width": 0.183594,
+              "outset": -0.005859
+            },
+            {
+              "width": 0.276855,
+              "outset": 0.0012205
+            },
+            {
+              "width": 0.276855,
+              "outset": 0.0012205
+            }
+          ]
+        },
+        "parkPitch": -0.04705929,
+        "access": {
+          "entry": [-351.78091, -4.54981, 167.64661],
+          "stand": [-351.78091, -4.54981, 167.64661],
+          "exit": 1
+        }
+      }
+    },
+    {
+      "id": "fleet.orchard",
+      "name": "青穗",
+      "tags": [
+        "commuter",
+        "fleet76",
+        "garage.special"
+      ],
+      "p": [830.04492, -3.51878, 482.44443],
+      "yaw": 1.57079633,
+      "body": {
+        "mode": "kinematic",
+        "shape": "box",
+        "size": [1.186, 1.400012, 3.065],
+        "mass": 355,
+        "surface": "metal"
+      },
+      "view": {
+        "kind": "vehicle",
+        "asset": "f76Orchard",
+        "detailAsset": "f76OrchardNear",
+        "badge": {
+          "category": "农用三轮车",
+          "name": "青穗",
+          "short": "青穗"
+        },
+        "offset": [0, -0.700006, 0.000029]
+      },
+      "ride": {
+        "seat": [0, 0.76, -0.389],
+        "grip": [0.355, 1.103, -1.052],
+        "foot": [0.155, 0.263, -0.654],
+        "frontHub": [0, 0.254, -1.2785],
+        "rearHub": [0, 0.254, 0.8165],
+        "wheelRadius": 0.254,
+        "wheelbase": 2.095,
+        "steeringPivot": [0, 0.713, -1.179],
+        "maxSpeed": 6.36,
+        "steeringAxis": [0, 0.977301, 0.211855],
+        "summon": true,
+        "offset": [0, 0.700006, -0.000029],
+        "parking": [
+          "park.plaza",
+          "park.north",
+          "park.walk",
+          "park.porch"
+        ],
+        "noRide": [],
+        "cabin": {
+          "eye": [0, 1.471, -0.482],
+          "dashboard": {
+            "center": [0, 1.0785, -1.1342],
+            "size": [0.167, 0.075],
+            "normal": [0, 0.95592, 0.29361]
+          },
+          "steps": [
+            [0.35, 0.257, -0.6]
+          ],
+          "entry": [
+            [-1.07, 0, -0.524],
+            [1.07, 0, -0.524]
+          ],
+          "steeringRatio": 1,
+          "electricReduction": 8,
+          "trike": {
+            "front": {
+              "width": 0.120117,
+              "offsetX": -0.003418
+            },
+            "rear": [
+              {
+                "width": 0.120117,
+                "outset": -0.003418
+              },
+              {
+                "width": 0.126953,
+                "outset": 0
+              }
+            ]
+          },
+          "track": 0.95,
+          "headlights": [
+            [0, 0.779, -1.402]
+          ]
+        },
+        "parkPitch": 0.0690671,
+        "access": {
+          "entry": [829.47266, -4.17297, 483.84467],
+          "stand": [829.47266, -4.17297, 483.84467],
+          "exit": 1
+        }
+      }
+    },
+    {
+      "id": "fleet.post",
+      "name": "木棉驿",
+      "tags": [
+        "commuter",
+        "fleet76",
+        "garage.special"
+      ],
+      "p": [-1002.72449, 7.28296, -383.48145],
+      "yaw": -1.56779689,
+      "body": {
+        "mode": "kinematic",
+        "shape": "box",
+        "size": [1.233, 1.942017, 2.841],
+        "mass": 410,
+        "surface": "metal"
+      },
+      "view": {
+        "kind": "vehicle",
+        "asset": "f76Post",
+        "detailAsset": "f76PostNear",
+        "badge": {
+          "category": "快递三轮车",
+          "name": "木棉驿",
+          "short": "木棉驿"
+        },
+        "offset": [0, -0.971008, 0.012476]
+      },
+      "ride": {
+        "seat": [0, 0.784, -0.35],
+        "grip": [0.287, 1.148, -0.85],
+        "foot": [0.149, 0.335, -0.613],
+        "frontHub": [0, 0.246, -1.148],
+        "rearHub": [0, 0.246, 0.766],
+        "wheelRadius": 0.246,
+        "wheelbase": 1.914,
+        "steeringPivot": [0, 0.63, -1.075],
+        "maxSpeed": 6.53,
+        "steeringAxis": [0, 0.982406, 0.186759],
+        "summon": true,
+        "offset": [0, 0.971008, -0.012476],
+        "parking": [
+          "park.plaza",
+          "park.north",
+          "park.walk",
+          "park.porch"
+        ],
+        "noRide": [],
+        "cabin": {
+          "eye": [0, 1.49, -0.431],
+          "dashboard": {
+            "center": [0, 1.19, -0.984],
+            "size": [0.15, 0.077],
+            "normal": [0, 0.81388, 0.58104]
+          },
+          "steps": [
+            [0.372, 0.335, -0.6]
+          ],
+          "entry": [
+            [-1.077, 0, -0.5],
+            [1.077, 0, -0.5]
+          ],
+          "steeringRatio": 1,
+          "electricReduction": 8,
+          "trike": {
+            "front": {
+              "width": 0.129883,
+              "offsetX": 0
+            },
+            "rear": [
+              {
+                "width": 0.115234,
+                "outset": 0.007324
+              },
+              {
+                "width": 0.115234,
+                "outset": 0.007324
+              }
+            ]
+          },
+          "track": 0.858,
+          "headlights": [
+            [-0.237, 0.847, -1.386],
+            [0.237, 0.847, -1.386]
+          ]
+        },
+        "parkPitch": -0.00134576,
+        "access": {
+          "entry": [-1002.24249, 6.3221, -384.88989],
+          "stand": [-1002.24249, 6.3221, -384.88989],
+          "exit": 1
+        }
+      }
+    }
+  ]
+}

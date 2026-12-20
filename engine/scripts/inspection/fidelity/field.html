@@ -1,0 +1,28 @@
+<script>document.title='西园 · 游戏内桌椅对照';if(!location.hash)location.hash='campus.xy.terrace'</script>
+<style>
+#review-controls{font-family:system-ui,"PingFang SC",sans-serif;font-weight:550;position:fixed;top:max(15px,env(safe-area-inset-top));left:50%;transform:translateX(-50%);background:#0b211ed9;color:#f4fcf7;padding:4px;display:flex;align-items:center;gap:1px;white-space:nowrap;border-radius:32px;box-shadow:0 3px 15px #041f2020;backdrop-filter:blur(16px);z-index:6}
+#review-controls b{font-size:12px;letter-spacing:.06em;font-weight:550;padding:0 13px 0 14px;color:#dfedeb}
+#review-controls kbd{border:1px solid #e5eee877;line-height:20px;border-radius:5px;font-size:12px;padding:0 6px;margin:0 9px 0 6px;background:transparent}
+#review-controls button{font-size:13px;color:#fcfffb;line-height:20px;font-weight:550;letter-spacing:.015em;min-height:36px;padding:0 15px;white-space:nowrap;border-radius:42px;border:0;background:transparent}
+#review-controls button[aria-pressed="true"]{background:#f1ffeb;color:#153d35}
+#review-controls button:focus-visible{outline:2px solid #60d9b7}
+body:has(#boot) #review-controls,body.modal #review-controls,body:has(#goal:not(:empty)) #review-controls{visibility:hidden}
+@media (max-width:850px),(pointer:coarse){
+  #review-controls kbd,#review-controls b{display:none}
+  #review-controls button{padding:0 12px;min-height:42px;font-size:13px}
+}
+@media (max-width:749px){
+  #review-controls{left:auto;right:var(--right);top:calc(var(--top) + 51px);transform:none}
+  #review-controls button{padding:0 8px;font-size:12px}
+}
+@media (max-width:368px){
+  #review-controls{top:calc(var(--top) + 90px)}
+}
+</style>
+<div role="group" id="review-controls" aria-label="西园桌椅显示方式">
+  <b>西园桌椅</b>
+  <button type="button" value="delivered">现版</button>
+  <button type="button" value="mid">同预算</button>
+  <button type="button" value="auto">近景增强</button>
+  <kbd aria-label="用 J 键切换">J</kbd>
+</div>

@@ -1,0 +1,1142 @@
+{
+  "schema": 1,
+  "id": "campus.districts",
+  "title": "五山 · 分区原模",
+  "map": "campus",
+  "requires": [
+    "campus.world"
+  ],
+  "models": {
+    "huarui": "models/huarui.glb.gz",
+    "ruting": "models/ruting.glb.gz",
+    "poyang": "models/poyang.glb.gz",
+    "ruyuan": "models/ruyuan.glb.gz"
+  },
+  "entities": [
+    {
+      "id": "district.huarui.seat.1",
+      "name": "华瑞亭 · 坐凳 1",
+      "p": [
+        -510.6333,
+        -3.5702,
+        311.8171
+      ],
+      "yaw": -2.549345016479492,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.3041,
+          0.4597,
+          0.4942
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.55,
+              0.22985,
+              0
+            ],
+            "depth": 0.4942,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0,
+              0.22985,
+              0
+            ],
+            "depth": 0.4942,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.55,
+              0.22985,
+              0
+            ],
+            "depth": 0.4942,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.huarui.seat.2",
+      "name": "华瑞亭 · 坐凳 2",
+      "p": [
+        -511.631,
+        -3.5702,
+        313.5179
+      ],
+      "yaw": -1.7613327503204346,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.3042,
+          0.4597,
+          0.4887
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.55,
+              0.22985,
+              0
+            ],
+            "depth": 0.4887,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0,
+              0.22985,
+              0
+            ],
+            "depth": 0.4887,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.55,
+              0.22985,
+              0
+            ],
+            "depth": 0.4887,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.huarui.seat.3",
+      "name": "华瑞亭 · 坐凳 3",
+      "p": [
+        -511.2246,
+        -3.5702,
+        315.5674
+      ],
+      "yaw": -0.9785410165786743,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.3041,
+          0.4597,
+          0.4942
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.55,
+              0.22985,
+              0
+            ],
+            "depth": 0.4942,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0,
+              0.22985,
+              0
+            ],
+            "depth": 0.4942,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.55,
+              0.22985,
+              0
+            ],
+            "depth": 0.4942,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.huarui.seat.4",
+      "name": "华瑞亭 · 坐凳 4",
+      "p": [
+        -507.4743,
+        -3.5702,
+        316.1587
+      ],
+      "yaw": 0.592247724533081,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.3041,
+          0.4597,
+          0.4942
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.55,
+              0.22985,
+              0
+            ],
+            "depth": 0.4942,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0,
+              0.22985,
+              0
+            ],
+            "depth": 0.4942,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.55,
+              0.22985,
+              0
+            ],
+            "depth": 0.4942,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.huarui.seat.5",
+      "name": "华瑞亭 · 坐凳 5",
+      "p": [
+        -506.4766,
+        -3.5702,
+        314.4579
+      ],
+      "yaw": 1.3802598714828491,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.3042,
+          0.4597,
+          0.4887
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.55,
+              0.22985,
+              0
+            ],
+            "depth": 0.4887,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0,
+              0.22985,
+              0
+            ],
+            "depth": 0.4887,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.55,
+              0.22985,
+              0
+            ],
+            "depth": 0.4887,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.huarui.seat.6",
+      "name": "华瑞亭 · 坐凳 6",
+      "p": [
+        -506.883,
+        -3.5702,
+        312.4084
+      ],
+      "yaw": 2.1630449295043945,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.3041,
+          0.4597,
+          0.4942
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.55,
+              0.22985,
+              0
+            ],
+            "depth": 0.4942,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0,
+              0.22985,
+              0
+            ],
+            "depth": 0.4942,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.55,
+              0.22985,
+              0
+            ],
+            "depth": 0.4942,
+            "height": 0.4597,
+            "source": "south-huarui.9ff5fdde3363fbac4b24"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.huarui.entry",
+      "name": "华瑞亭 · 奋进石",
+      "p": [
+        -507.83,
+        -3.72,
+        306.1
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -509.05,
+          -2.17,
+          313.99
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "district.huarui.inside",
+      "name": "华瑞亭 · 亭心",
+      "p": [
+        -509.05,
+        -3.8,
+        313.99
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -509.95,
+          -3.1,
+          319.56
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "district.huarui",
+      "name": "华瑞亭",
+      "p": [
+        -509.0538,
+        -1.1413,
+        314.2393
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "huarui"
+      }
+    },
+    {
+      "id": "district.ruting.seat.1",
+      "name": "儒亭 · 坐凳 1",
+      "p": [
+        -359.6801,
+        -10.8775,
+        451.2541
+      ],
+      "yaw": -2.504216194152832,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.7121,
+          0.465,
+          0.5389
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.5389,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0,
+              0.2325,
+              0
+            ],
+            "depth": 0.5389,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.5389,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.ruting.seat.2",
+      "name": "儒亭 · 坐凳 2",
+      "p": [
+        -360.8364,
+        -10.8775,
+        453.2999
+      ],
+      "yaw": -1.7126888036727905,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.6553,
+          0.465,
+          0.5227
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.5227,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0,
+              0.2325,
+              0
+            ],
+            "depth": 0.5227,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.5227,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.ruting.seat.3",
+      "name": "儒亭 · 坐凳 3",
+      "p": [
+        -360.2673,
+        -10.8775,
+        455.6161
+      ],
+      "yaw": -0.9286256432533264,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.6552,
+          0.465,
+          0.526
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.526,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0,
+              0.2325,
+              0
+            ],
+            "depth": 0.526,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.526,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.ruting.seat.4",
+      "name": "儒亭 · 坐凳 4",
+      "p": [
+        -358.2351,
+        -10.8775,
+        456.6784
+      ],
+      "yaw": -0.14189299941062927,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.6553,
+          0.465,
+          0.5227
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.5227,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0,
+              0.2325,
+              0
+            ],
+            "depth": 0.5227,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.5227,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.ruting.seat.5",
+      "name": "儒亭 · 坐凳 5",
+      "p": [
+        -355.9189,
+        -10.8775,
+        456.1093
+      ],
+      "yaw": 0.6421707272529602,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.6552,
+          0.465,
+          0.526
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.526,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0,
+              0.2325,
+              0
+            ],
+            "depth": 0.526,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.526,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.ruting.seat.6",
+      "name": "儒亭 · 坐凳 6",
+      "p": [
+        -354.8566,
+        -10.8775,
+        454.0771
+      ],
+      "yaw": 1.4289038181304932,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.6553,
+          0.465,
+          0.5227
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.5227,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0,
+              0.2325,
+              0
+            ],
+            "depth": 0.5227,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.5227,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.ruting.seat.7",
+      "name": "儒亭 · 坐凳 7",
+      "p": [
+        -355.4995,
+        -10.8775,
+        451.7434
+      ],
+      "yaw": 2.221737861633301,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.6999,
+          0.465,
+          0.5078
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.5078,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0,
+              0.2325,
+              0
+            ],
+            "depth": 0.5078,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.64,
+              0.2325,
+              0
+            ],
+            "depth": 0.5078,
+            "height": 0.465,
+            "source": "south-ruting.f73fd2d7266f18fc503a"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.ruting.west",
+      "name": "儒亭 · 西岸栈道",
+      "p": [
+        -382.8,
+        -9.56,
+        472.355
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -376.7,
+          -9.41,
+          461.79
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "district.ruting.east",
+      "name": "儒亭 · 东岸栈道",
+      "p": [
+        -329.05,
+        -9.27,
+        460.68
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -343.3,
+          -9.71,
+          455.69
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "district.ruting.entry",
+      "name": "儒亭 · 湖畔入口",
+      "p": [
+        -357.25,
+        -11.27,
+        448.45
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -357.84,
+          -9.72,
+          453.68
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "district.ruting.inside",
+      "name": "儒亭 · 亭心",
+      "p": [
+        -357.846,
+        -11.11,
+        453.688
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -356.9,
+          -10.3,
+          445.8
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "district.ruting",
+      "name": "儒亭",
+      "p": [
+        -354.8144,
+        -8.094,
+        462.1334
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "ruting"
+      }
+    },
+    {
+      "id": "district.poyang.seat.1",
+      "name": "鄱阳湖东岸 · 坐凳 1",
+      "p": [
+        -326.8519,
+        -10.844,
+        408.053
+      ],
+      "yaw": 0.039985593408346176,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          1.5,
+          0.472,
+          0.438
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.32,
+              0.236,
+              0
+            ],
+            "depth": 0.438,
+            "height": 0.472,
+            "source": "south-poyangeast.3c15595d1f7ce6fb7d12"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0.32,
+              0.236,
+              0
+            ],
+            "depth": 0.438,
+            "height": 0.472,
+            "source": "south-poyangeast.3c15595d1f7ce6fb7d12"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.poyang.seat.2",
+      "name": "鄱阳湖东岸 · 坐凳 2",
+      "p": [
+        -322.35,
+        -10.844,
+        408.053
+      ],
+      "yaw": 0,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          1.5,
+          0.472,
+          0.438
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -0.32,
+              0.236,
+              0
+            ],
+            "depth": 0.438,
+            "height": 0.472,
+            "source": "south-poyangeast.3c15595d1f7ce6fb7d12"
+          },
+          {
+            "id": "s2",
+            "at": [
+              0.32,
+              0.236,
+              0
+            ],
+            "depth": 0.438,
+            "height": 0.472,
+            "source": "south-poyangeast.3c15595d1f7ce6fb7d12"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.poyang.upper",
+      "name": "鄱阳湖东岸 · 大台阶",
+      "p": [
+        -298.47,
+        -5.78,
+        400.27
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -326.2,
+          -10.88,
+          400.28
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "district.poyang.court",
+      "name": "鄱阳湖东岸 · 观景台",
+      "p": [
+        -324.9,
+        -11.03,
+        401.55
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -309.81,
+          -6.77,
+          401.61
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "district.poyang.south",
+      "name": "鄱阳湖东岸 · 南栈桥",
+      "p": [
+        -323.01,
+        -11.14,
+        432.27
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -328.1,
+          -10.05,
+          410.1
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "district.poyang",
+      "name": "鄱阳湖东岸",
+      "p": [
+        -313.832,
+        -8.4142,
+        408.6211
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "poyang"
+      }
+    },
+    {
+      "id": "district.ruyuan.entry",
+      "name": "儒园 · 鄱阳路入口",
+      "p": [
+        -398.6,
+        -6.31,
+        310.75
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -390.4,
+          -7.24,
+          338.4
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "district.ruyuan.stone",
+      "name": "儒园 · 题名石",
+      "p": [
+        -423.42,
+        -9.32,
+        362.88
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -425.06,
+          -7.86,
+          357.45
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "district.ruyuan.boardwalk",
+      "name": "儒园 · 亲水引桥",
+      "p": [
+        -398.2,
+        -10.45,
+        382.85
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -381.32,
+          -10.13,
+          385.11
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "district.ruyuan",
+      "name": "儒园",
+      "p": [
+        -401.0413,
+        -8.8392,
+        368.204
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "ruyuan"
+      }
+    }
+  ]
+}

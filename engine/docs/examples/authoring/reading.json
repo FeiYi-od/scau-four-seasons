@@ -1,0 +1,58 @@
+{
+  "schema": 1,
+  "id": "reading.first",
+  "author": "lin",
+  "map": "workshop",
+  "pack": "workshop.reading",
+  "create": {"title": "工坊休息角", "requires": ["workshop"]},
+  "edits": [
+    {
+      "op": "add", "section": "entities",
+      "value": {
+        "id": "reading.bench", "name": "双人座椅", "p": [4.6, 0.34, -12.4],
+        "body": {"mode": "fixed", "shape": "box", "size": [2.1, 0.48, 0.41]},
+        "view": {"kind": "bench", "color": "#3f8c7b"}
+      }
+    },
+    {"op": "seat.add", "id": "reading.bench", "slot": {"id": "left", "at": [-0.48, 0.24, 0], "height": 0.48, "depth": 0.41}},
+    {"op": "seat.add", "id": "reading.bench", "slot": {"id": "right", "at": [0.48, 0.24, 0], "height": 0.48, "depth": 0.41}},
+    {
+      "op": "add", "section": "entities",
+      "value": {
+        "id": "reading.arrival", "name": "休息角", "p": [4.12, 0.1, -13.5],
+        "anchor": {"target": [4.12, 0.58, -12.4], "travel": true}
+      }
+    },
+    {
+      "op": "add", "section": "actions",
+      "value": {
+        "id": "reading.rest", "title": "歇一会儿", "description": "坐到休息角的左侧座位", "icon": "flag",
+        "at": "reading.arrival", "goal": 1,
+        "progress": {"type": "seat.occupied", "subject": "player", "target": "reading.bench.left"}
+      }
+    },
+    {
+      "op": "add", "section": "rules",
+      "value": {
+        "id": "reading.count", "on": {"type": "activity.completed", "subject": "reading.rest"},
+        "do": [
+          {"op": "increment", "key": "reading.visits", "amount": 1},
+          {"op": "notice", "text": "已打卡，休息一下吧"}
+        ]
+      }
+    }
+  ],
+  "verify": {
+    "steps": [
+      {"cmd": {"type": "action", "id": "reading.rest"}, "ticks": 4},
+      {"cmd": {"type": "sit", "id": "reading.bench.left"}, "ticks": 190},
+      {"cmd": {"type": "stand"}, "ticks": 90}
+    ],
+    "expect": [
+      {"type": "seat.occupied", "target": "reading.bench.left"},
+      {"type": "activity.completed", "subject": "reading.rest"},
+      {"type": "state.changed", "subject": "reading.count"},
+      {"type": "seat.vacated", "target": "reading.bench.left"}
+    ]
+  }
+}

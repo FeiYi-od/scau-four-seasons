@@ -1,0 +1,15 @@
+{
+  "schema":1,"id":"campus.ascent","title":"体育馆 · 室外楼梯起步石","map":"campus","requires":["campus.world"],
+  "entities":[
+    {
+      "id":"ascent.bridge.apron","name":"体育馆西侧跨街连桥 · 起步石","p":[-12.71,0.002,563.104],
+      "body":{"mode":"fixed","shape":"box","size":[0.46,0.265,7.58],"rotation":[0.016,0,0],"surface":"stone"},
+      "view":{"kind":"box","color":"#acafae"}
+    },
+    {
+      "id":"ascent.training.apron","name":"训练馆辅房 · 起步石","p":[259.0325,2.34,557.78],
+      "body":{"mode":"fixed","shape":"box","size":[0.515,0.112,5.74],"surface":"stone"},
+      "view":{"kind":"box","color":"#c9c6bf","footing":0.21}
+    }
+  ]
+}

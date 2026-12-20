@@ -1,0 +1,25 @@
+{
+  "schema": 1,
+  "id": "lin-varsity",
+  "name": "林澈 · 球队外套",
+  "subject": "lin",
+  "theme": "wushan.summer",
+  "kind": "outfit",
+  "slot": "outer",
+  "description": "藏青羊毛拼奶油色袖，条纹罗纹收边，W 绒面布章，右袖篮球小标。",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "1c605e87c2600230f4d2093d75a2a5f31d474134f0f11227d4388755436a0675",
+    "source": "original-imagegen",
+    "description": "Image 1 is the original Wushan game character Lin Che. Create his second interchangeable wardrobe layer for the university basketball club using a MATCHED alternate outfit render. Preserve the exact original person, every face feature, expression, hair, neck, body position, hands, fingers, the charcoal trousers, shoes, A-pose, scale and framing, neutral seamless grey background, all illumination and shadows. Do not crop. Same square-on orthographic 2:3 full-body render. Change ONLY the green camo jacket to a handsome unhooded deep midnight navy wool varsity jacket with heavy textural ivory sleeves, navy-cream tipped knit wrist cuffs, a softly padded rib collar with the same white T-shirt just visible within it, five evenly spaced cream snap buttons down front, subtly inset slash welt pockets, single tiny burnt-orange basketball patch embroidered on the wearer's upper right sleeve. A beautifully made vintage ivory chenille varsity W patch with thin terracotta shadow edge on the wearer's left chest and no other lettering. The jacket is worn snapped up with tidy ribbed waistband ending at the same point as the original, loose enough to be comfortable. Make sleeves meet existing hands at the exact wrist, fingers unchanged. No bag or hat. Proportionally realistic. Keep nose, eyes, hair, face and ears, clothing below waist, shoes, framing and pose perfectly identical. This must register as a second layer over exactly the same character rig."
+  },
+  "mesh": {
+    "targetFaces": 55000,
+    "texture": "4k",
+    "pbr": true
+  },
+  "rig": {
+    "posture": "A",
+    "motionType": 26
+  }
+}

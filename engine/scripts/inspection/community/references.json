@@ -1,0 +1,526 @@
+{
+  "schema": 1,
+  "entries": [
+    {
+      "id": "sichuang36",
+      "title": "生命科学学院 · 创想堂",
+      "mode": "campus",
+      "period": "2023–2026",
+      "observed": "36 栋架空层右起第三间。黄门、白格栅、左开口和奖杯书架。",
+      "unknown": "“右起”给出顺序，开间宽度、进深和西端起算点按原楼配准。",
+      "host": "qilin36",
+      "parcel": "1159609640",
+      "source": "life.py",
+      "anchor": "district.sichuang36.front",
+      "refs": [
+        {
+          "url": "https://life.scau.edu.cn/_t1699/2023/0315/c10123a338703/page.psp",
+          "detail": "学院社区值班公告 · 楼号、顺序、正门、室内"
+        },
+        {
+          "url": "https://life.scau.edu.cn/2025/1217/c19095a424930/page.htm",
+          "detail": "学院有约 · 室内展设"
+        },
+        {
+          "url": "https://life.scau.edu.cn/2026/0609/c10134a436810/page.htm",
+          "detail": "2026 年 6 月活动椅与展板"
+        },
+        {
+          "url": "https://life.scau.edu.cn/2026/0603/c10134a436357/page.htm",
+          "detail": "2026 年 6 月陈列与后区"
+        },
+        {
+          "url": "https://spxy.scau.edu.cn/2025/1130/c10713a423423/page.htm",
+          "detail": "2025 年 11 月两门同框"
+        }
+      ]
+    },
+    {
+      "id": "sichuangfood",
+      "title": "食品学院 · 思创园",
+      "mode": "campus",
+      "period": "2020–2026",
+      "observed": "36 栋，面对入口时在创想堂左侧。蓝框、白帘、浅门槛与后部棋盘格。",
+      "unknown": "陈列柜按多年迎新照综合。室内尺度与街面衔接为游戏估值。",
+      "host": "qilin36",
+      "parcel": "1159609640",
+      "source": "food.py",
+      "anchor": "district.sichuangfood.front",
+      "refs": [
+        {
+          "url": "https://spxy.scau.edu.cn/2026/1216/c10715a454124/page.htm",
+          "detail": "学院公示 · 36 栋"
+        },
+        {
+          "url": "https://spxy.scau.edu.cn/2025/1130/c10713a423423/page.htm",
+          "detail": "义务劳动 · 与黄门同框"
+        },
+        {
+          "url": "https://spxy.scau.edu.cn/2026/0309/c10713a428875/page.htm",
+          "detail": "2026 年 3 月 · 蓝门正面和左侧开口"
+        },
+        {
+          "url": "https://spxy.scau.edu.cn/2020/0916/c6186a251058/page.htm",
+          "detail": "2020 年迎新 · 隔断"
+        },
+        {
+          "url": "https://spxy.scau.edu.cn/2021/0902/c6186a288616/page.htm",
+          "detail": "2021 年迎新 · 黄色样品柜"
+        },
+        {
+          "url": "https://spxy.scau.edu.cn/2022/0901/c10713a322739/page.htm",
+          "detail": "2022 年迎新 · 后厅"
+        },
+        {
+          "url": "https://spxy.scau.edu.cn/2025/0903/c6186a415665/page.htm",
+          "detail": "2025 年迎新 · 室内"
+        },
+        {
+          "url": "https://spxy.scau.edu.cn/2026/0903/c6186a443062/page.htm",
+          "detail": "2026 年迎新 · 木凳与后排"
+        }
+      ]
+    },
+    {
+      "id": "sichuangplant",
+      "title": "植物保护学院 · 真格自习室",
+      "mode": "fit",
+      "period": "2021–2026",
+      "observed": "33 栋架空层。蓝绿双列字、五组服务牌、贴花、白板、黄桌和便签墙。",
+      "unknown": "南院朝向依据对楼外廊推测。具体柱间、接待区和自习室相对位置均未确认。",
+      "host": "qilin-south-33",
+      "parcel": "1159609641",
+      "source": "plant.py",
+      "refs": [
+        {
+          "url": "https://zb.scau.edu.cn/2021/0917/c12045a290342/page.htm",
+          "detail": "植保学院 · 33 栋基地通知"
+        },
+        {
+          "url": "https://zb.scau.edu.cn/2023/0521/c11942a347001/page.htm",
+          "detail": "学院团委 · 真格自习室活动"
+        },
+        {
+          "url": "https://mp.weixin.qq.com/s/c8LPUfpRAENQI_oP3NipQA",
+          "detail": "2024 官微 · 本科迎新采访点、服务牌和自习室"
+        },
+        {
+          "url": "https://www.sohu.com/a/1069016444_121124012",
+          "detail": "2026 年迎新 · 本科报到点转发"
+        }
+      ]
+    },
+    {
+      "id": "zhanguan",
+      "title": "数学与信息学院、软件学院",
+      "mode": "existing",
+      "period": "PR #22",
+      "observed": "保留原作者提供的电脑维修工作室和科创展厅。",
+      "unknown": "37 栋内的配准与原稿的估计项以原交接为准。此处不再加工。",
+      "host": "qilin37",
+      "anchor": "district.qilin37.studio",
+      "refs": [
+        {
+          "url": "https://github.com/KevinYoung-Kw/scau-four-seasons/pull/22",
+          "detail": "endneverend · 原始贡献"
+        }
+      ]
+    },
+    {
+      "id": "scforest",
+      "title": "林学与风景园林学院",
+      "mode": "study",
+      "period": "2019 外立面 · 2026 内景",
+      "observed": "金黄门框和英文蓝字。玻璃后曾陈列园林沙盘。近年会议室为木饰面、四块展板和低书架。",
+      "unknown": "视频跨镜剪辑，门牌与室内分期陈列，横向位置不明。",
+      "refs": [
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "华农小young · 黄框与中英文院名",
+          "from": 487,
+          "until": 489
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "历史园林沙盘 · 顺接镜头，未据此判定地块",
+          "from": 490,
+          "until": 498
+        },
+        {
+          "url": "https://lf.scau.edu.cn/dangjiangongzuo/2024/0328/c8758a369936/page.htm",
+          "detail": "2024 年 · 启林南会议室"
+        },
+        {
+          "url": "https://lf.scau.edu.cn/2026/1127/c888a452604/page.htm",
+          "detail": "2026 年 11 月 · 木墙、书架与窗"
+        },
+        {
+          "url": "https://lf.scau.edu.cn/2026/1217/c10875a454339/page.htm",
+          "detail": "2026 年 12 月 · 四块展板与书架"
+        },
+        {
+          "url": "https://xtw.scau.edu.cn/2023/1229/c7587a365209/page.htm",
+          "detail": "校团委 · 2023 年启林南基地内景另一侧"
+        }
+      ]
+    },
+    {
+      "id": "scocean",
+      "title": "海洋学院",
+      "mode": "study",
+      "period": "2019、2020、2026",
+      "observed": "蓝门白边，玻璃有双水母图案。早期长缸透蓝紫光。近年另有水草缸和鱼群墙。",
+      "unknown": "长缸与水草缸分期。双门间距、玻璃净宽、展缸数量和楼号未定。",
+      "refs": [
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "华农小young · 门楣与双水母",
+          "from": 509,
+          "until": 510
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "水族箱灯光与白底砂",
+          "from": 511,
+          "until": 517
+        },
+        {
+          "url": "https://hy.scau.edu.cn/2020/1217/c19885a263560/page.htm",
+          "detail": "2020 年 · 入口、柱子、窗顶与清扫现场"
+        },
+        {
+          "url": "https://hy.scau.edu.cn/2020/1204/c19885a261912/page.htm",
+          "detail": "2020 年 · 鲸鱼剪影、电视、展架"
+        },
+        {
+          "url": "https://hy.scau.edu.cn/2026/1215/c19878a454100/page.htm",
+          "detail": "2026 年 · 水草景观与鱼群墙"
+        },
+        {
+          "url": "https://hy.scau.edu.cn/2021/0501/c19885a276886/page.htm",
+          "detail": "学院参观启林南思创园"
+        }
+      ]
+    },
+    {
+      "id": "scelectronics",
+      "title": "电子工程学院",
+      "mode": "study",
+      "period": "2019 门牌 · 2023 展陈",
+      "observed": "蓝白门头和机器人门贴。学院清扫照可见三级近门踏步、盲道，室内有电路板展墙和微缩赛道。",
+      "unknown": "门牌按拍摄年份。台阶属这个入口，未推及其他学院。楼号、门宽及赛道精确图形未定。",
+      "refs": [
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "华农小young · 电子工程学院旧门头、门贴",
+          "from": 500,
+          "until": 501
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "展架和微缩赛道",
+          "from": 502,
+          "until": 503
+        },
+        {
+          "url": "https://dzxy.scau.edu.cn/2021/1217/c9686a300075/page.htm",
+          "detail": "2023 年 3 月学院清扫照 · 本门前的三级踏步"
+        },
+        {
+          "url": "https://dzxy.scau.edu.cn/2021/1227/c9686a301261/page.htm",
+          "detail": "2023 年 · 创新成果展橱与展板"
+        },
+        {
+          "url": "https://dzxy.scau.edu.cn/2021/1220/c9686a300325/page.htm",
+          "detail": "2023 年迎新 · 电路板展墙"
+        },
+        {
+          "url": "https://dzxy.scau.edu.cn/2023/1218/c9686a363983/page.htm",
+          "detail": "2023 年活动可见临街侧微缩赛道"
+        }
+      ]
+    },
+    {
+      "id": "scwater",
+      "title": "水利与土木工程学院",
+      "mode": "study",
+      "period": "2019 外立面 · 2026 内景",
+      "observed": "黄框、蓝色立体中英字和竖向色牌。室内有黑钢架、锦旗、奖杯、长桌。",
+      "unknown": "当前门位不明。早期木构展品与后期会议陈设分期，锦旗内容不转录。",
+      "refs": [
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "华农小young · 黄门、铭牌和侧墙",
+          "from": 504,
+          "until": 505
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "格构模型及玻璃反射",
+          "from": 506,
+          "until": 507
+        },
+        {
+          "url": "https://wcce.scau.edu.cn/2026/1010/c13339a448282/page.htm",
+          "detail": "2026 年 10 月 · 锦旗、长桌和构架"
+        },
+        {
+          "url": "https://wcce.scau.edu.cn/2026/0916/c13339a445917/page.htm",
+          "detail": "2026 年 9 月 · 另一向金属展墙及奖杯"
+        }
+      ]
+    },
+    {
+      "id": "scengineering",
+      "title": "工程学院",
+      "mode": "history",
+      "period": "2019",
+      "observed": "白色竖格、蓝框、学院圆牌和侧边色块。",
+      "unknown": "只保留 2019 年可读的入口部分。当年展陈、现在的泰山五栋社区办公室均不能证明今天仍在此处。",
+      "refs": [
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "华农小young · 旧门头和玻璃入口",
+          "from": 484,
+          "until": 486
+        },
+        {
+          "url": "https://gcxy.scau.edu.cn/2026/0403/c16787a431036/page.htm",
+          "detail": "2026 年 · 泰山五栋社区办公室，独立地点"
+        }
+      ]
+    },
+    {
+      "id": "scmotto",
+      "title": "丁颖精神 · 金字格栅",
+      "mode": "history",
+      "period": "2018–2019",
+      "observed": "四列金色竖字和一列小落款，背后为白色竖格栅。斜拍可见左侧蓝门，右侧先红后黄。",
+      "unknown": "题词按拍摄时的版本。旁边三处门厅无连续镜头定位，均未标院名。",
+      "refs": [
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "华农小young · 题字正面",
+          "from": 481,
+          "until": 483
+        },
+        {
+          "url": "https://cvm.njau.edu.cn/info/1136/3005.htm",
+          "detail": "南京农业大学兽医学院参访 · 斜向全景"
+        },
+        {
+          "url": "https://115.scau.edu.cn/2024/0419/c17399a372437/page.htm",
+          "detail": "华农校史 · 核对影像所用的十六字原文"
+        }
+      ]
+    },
+    {
+      "id": "scenv",
+      "title": "资源环境学院",
+      "mode": "study",
+      "period": "2026",
+      "observed": "浅木钢框长桌、黑轨射灯与悬吊矩形灯。后方木格、校园图板和绿植纹样。",
+      "unknown": "只看清一侧书墙和会议区，门色、楼号与桌席间距有待对照。",
+      "refs": [
+        {
+          "url": "https://zyhjxy.scau.edu.cn/2026/1215/c19919a454070/page.htm",
+          "detail": "学院考研慰问 · 启林南全景"
+        },
+        {
+          "url": "https://zyhjxy.scau.edu.cn/2024/0329/c19902a369998/page.htm",
+          "detail": "学院入团材料通知 · 区分启林南与泰山"
+        }
+      ]
+    },
+    {
+      "id": "scart",
+      "title": "艺术学院",
+      "mode": "study",
+      "period": "2019 · 2026 两个时期",
+      "observed": "早年为灰墙、黑边展板和木桌，近年的活动照片有鹅黄墙面和深灰配色。",
+      "unknown": "不同年份是否为同一间尚未确认。不得推断新院名挂牌地点。",
+      "refs": [
+        {
+          "url": "https://art.scau.edu.cn/2019/1024/c2731a200813/page.htm",
+          "detail": "2019 年启林南 · 社区会议"
+        },
+        {
+          "url": "https://art.scau.edu.cn/2026/1201/c2552a452864/page.htm",
+          "detail": "2026 年学院活动 · 后期墙面"
+        }
+      ]
+    },
+    {
+      "id": "scagri",
+      "title": "农学院",
+      "mode": "study",
+      "period": "2023",
+      "observed": "活动现场有入墙电视、红色树形展示、木格书柜及上方四块匾，桌边为布面木扶手椅。",
+      "unknown": "能确认在启林南社区办活动，缺少楼号和独立门牌。",
+      "refs": [
+        {
+          "url": "https://nxy.scau.edu.cn/2024/0116/c17978a383191/page.htm",
+          "detail": "学院师生畅谈 · 会议室侧面"
+        }
+      ]
+    },
+    {
+      "id": "scforeign",
+      "title": "外国语学院",
+      "mode": "study",
+      "period": "2019–2024",
+      "observed": "学院茶座实拍显示浅黄色长桌、白墙高挂屏幕和落地展板。迎新图另有黄框入口，仅见校名及英文开头 SCHOOL OF FORE…",
+      "unknown": "遮挡处不能区分外语与其他院名。黄门只作比对线索。外语内景的楼号未知。",
+      "refs": [
+        {
+          "url": "https://mp.weixin.qq.com/s/c8LPUfpRAENQI_oP3NipQA",
+          "detail": "迎新图集 · 半截英文与黄门，未用于命名"
+        },
+        {
+          "url": "https://sfs.scau.edu.cn/2019/0928/c3312a197542/page.htm",
+          "detail": "2019 年启林南 · 师生茶座"
+        },
+        {
+          "url": "https://sfs.scau.edu.cn/2020/1201/c3312a261351/page.htm",
+          "detail": "2020 年启林南 · 新生讲座"
+        },
+        {
+          "url": "https://sfs.scau.edu.cn/2019/0504/c3312a178658/page.htm",
+          "detail": "2019 年启林南 · 临街侧图"
+        }
+      ]
+    },
+    {
+      "id": "scstreet",
+      "title": "启林南 · 思创园一街",
+      "mode": "study",
+      "period": "2018–2026",
+      "observed": "街心绿岛、石凳、树池、浅色灯杆和蓝白挂幅。思创园门头为竖向白色翅片。",
+      "unknown": "单一视频的剪辑顺序不能确定学院先后。门前铺装、路岛端点和绿化需按实际街段配准。",
+      "refs": [
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "华农小young · 街口树列、石凳",
+          "from": 449,
+          "until": 453
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "街中绿岛、灯杆与两侧建筑",
+          "from": 459,
+          "until": 464
+        },
+        {
+          "url": "https://cvm.njau.edu.cn/info/1136/3005.htm",
+          "detail": "2018 年校际访问 · 题字墙和盲道"
+        },
+        {
+          "url": "https://scau.edu.cn/2025/0220/c18774a399785/page.htm",
+          "detail": "校方 · 思创园总体说明"
+        },
+        {
+          "url": "https://spxy.scau.edu.cn/2025/1021/c10713a420053/page.htm",
+          "detail": "2025 年食品文化节 · 沿街斜拍"
+        },
+        {
+          "url": "https://www.scau.edu.cn/2025/1225/c18000a425632/page.htm",
+          "detail": "2025 年学院调整 · 旧字样不得直接沿用"
+        }
+      ]
+    },
+    {
+      "id": "sclotus",
+      "title": "荷园餐厅",
+      "mode": "study",
+      "period": "2019、2021、2026",
+      "observed": "方框主入口上有金字和拉杆雨棚，另有圆顶外檐、银柱、弧形幕墙与玻璃侧门。新片有透明门帘、金属寄伞格、折梯和连体桌凳。",
+      "unknown": "主侧门相互方位、其他楼面深度及精确标高需另配准。三楼翻修后的照片不用于首层。",
+      "refs": [
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "2019 年正门、转角、另一侧门与顶部架空梁",
+          "from": 406,
+          "until": 417
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV14t411c7Er/",
+          "detail": "2019 年档口、拐角楼梯",
+          "from": 420,
+          "until": 421
+        },
+        {
+          "url": "https://m.thepaper.cn/newsDetail_forward_15291645",
+          "detail": "2021 年官微 · 三楼餐厅改造"
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV1pdNU6oEXw/",
+          "detail": "2026 年华农林学长 · 门帘与寄伞区",
+          "from": 49,
+          "until": 53
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV1pdNU6oEXw/",
+          "detail": "主厅楼梯和窗口",
+          "from": 61,
+          "until": 65
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV1pdNU6oEXw/",
+          "detail": "餐桌、灯箱和档口",
+          "from": 69,
+          "until": 82
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV1pdNU6oEXw/",
+          "detail": "出门往教五方向行走",
+          "from": 87,
+          "until": 106
+        }
+      ]
+    },
+    {
+      "id": "scwalk",
+      "title": "启林长廊",
+      "mode": "study",
+      "period": "2021–2026",
+      "observed": "蓝色透光顶下有弧形木色格片、成排木柱和长凳。",
+      "unknown": "不能把天桥口几级短阶移作思创园每个入口的门槛。长度与转折点尚未定。",
+      "refs": [
+        {
+          "url": "https://hy.scau.edu.cn/2021/0501/c19885a276886/page.htm",
+          "detail": "海洋学院思政课 · 长廊正反视角"
+        },
+        {
+          "url": "https://zsb.scau.edu.cn/2023/0421/c19549a343567/page.htm",
+          "detail": "招生办 · 校园零距离，约 00:37"
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV1pdNU6oEXw/",
+          "detail": "沿食堂外往教五桥口的方向",
+          "from": 87,
+          "until": 103
+        }
+      ]
+    },
+    {
+      "id": "scfield",
+      "title": "启林南运动场",
+      "mode": "reference",
+      "period": "2024–2026",
+      "observed": "蓝色跑道、红端区和深浅条形足球场地。",
+      "unknown": "施工方封面只用来对照配色，未据此推断尺寸。",
+      "refs": [
+        {
+          "url": "https://www.bilibili.com/video/BV1pdNU6oEXw/",
+          "detail": "2026 年华农林学长 · 运动场",
+          "from": 29,
+          "until": 38
+        },
+        {
+          "url": "https://www.bilibili.com/video/BV1KzD1YrEyd/",
+          "detail": "施工方 · 仅核对公开视频封面"
+        }
+      ]
+    }
+  ]
+}

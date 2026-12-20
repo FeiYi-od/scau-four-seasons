@@ -1,0 +1,48 @@
+{
+  "blue": {
+    "name": "小蓝",
+    "category": "校园电动车"
+  },
+  "yellow": {
+    "name": "小黄",
+    "category": "校园电动车"
+  },
+  "moped": {
+    "name": "青禾",
+    "category": "电动自行车"
+  },
+  "cycle": {
+    "name": "追风",
+    "category": "通勤单车"
+  },
+  "coach": {
+    "name": "五山号",
+    "category": "校园巴士"
+  },
+  "wagon": {
+    "name": "林野 X6",
+    "category": "高顶旅行车"
+  },
+  "sedan": {
+    "name": "云起 S5",
+    "category": "三厢轿车"
+  },
+  "fastback": {
+    "name": "临风 GT",
+    "category": "运动轿车"
+  },
+  "hatch": {
+    "name": "青果 Mini",
+    "category": "两厢掀背车"
+  },
+  "so7": {
+    "name": "粟米 So七",
+    "short": "So七",
+    "category": "纯电轿跑"
+  },
+  "cove": {
+    "name": "粟米 悠七",
+    "short": "悠七",
+    "category": "纯电 SUV"
+  }
+}

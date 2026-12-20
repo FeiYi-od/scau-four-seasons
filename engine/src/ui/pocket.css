@@ -1,0 +1,213 @@
+/* One clock on the home screen. The status time returns inside an app. */
+#handset[data-page=home] .device-line time{visibility:hidden}
+#handset[data-page=home] .device-line{filter:drop-shadow(0 1px 4px #08121942)}
+#handset .apps .app-tile>svg.app-art{padding:0;stroke:none;filter:drop-shadow(0 3px 5px #09121b2e)}
+#handset .apps .app-tile{font-weight:560;text-shadow:0 1px 3px #041117b3,0 1px 9px #0b1c29}
+#handset .app-tile:active{transform:scale(.94)}
+#handset[data-page=home] .phone-head button{background:radial-gradient(closest-side,#0b1a2857 67%,transparent 71%)}
+#handset[data-page=home] .phone-clock{align-content:start;min-height:0;flex:1 0 auto;padding:20px 0 27px;gap:6px;color:white;text-shadow:0 2px 5px #14203250,0 2px 18px #1124318f}
+#handset .phone-clock time{font:560 clamp(47px,7.3vh,65px)/1 system-ui;letter-spacing:-.071em;font-variant-numeric:tabular-nums}
+#handset .phone-clock span{font-size:14px;line-height:1.35;white-space:nowrap}
+#handset .phone-clock .home-locale{max-width:89%;overflow:hidden;text-overflow:ellipsis}
+#handset .phone-clock .home-weather{font-weight:520}
+#handset .suggest,#handset .bottom-apps{background:linear-gradient(145deg,#14293470,#0b1a2588);backdrop-filter:blur(24px) saturate(136%);-webkit-backdrop-filter:blur(24px) saturate(136%);box-shadow:inset 0 1px #ffffff47,inset 0 0 0 1px #ffffff18,0 4px 12px #01132921}
+#handset .suggest .row{gap:9px;padding:10px 11px;min-height:65px}
+#handset .suggest .row>svg:first-child{height:39px;width:39px;stroke-width:2;padding:8px;border-radius:50%;color:#faffff;background:linear-gradient(157deg,#8ee5d9,#078784)}
+#handset .suggest .row>svg:last-child{width:15px;color:#ffffffc7}
+#handset .suggest .row small{color:#e5eff1}
+#handset .suggest .row b,#handset .suggest .row small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#handset .suggest .row span{gap:1px}
+#handset .suggest .local-games .row{min-height:46px;padding:6px 13px}
+#handset .suggest .local-games .row>svg:first-child{height:30px;width:30px;padding:6px}
+#handset .suggest .local-games .row+.row>svg:first-child{background:linear-gradient(150deg,#efb65f,#f27338)}
+#handset[data-page=home] .apps{flex:0 0 auto;gap:16px 5px;padding:21px 0}
+#handset .bottom-apps{display:flex;gap:6px;background:#fff2;overflow-x:auto;scrollbar-width:none;border-radius:26px;box-shadow:inset 0 1px #ffffff3b}
+#handset .bottom-apps:empty{display:none}
+#handset .bottom-apps .row{justify-content:center;gap:6px;border:none;flex:1 0 auto;max-width:100%;min-width:44px;width:auto;white-space:nowrap;min-height:44px;padding:4px 8px}
+#handset .bottom-apps .row span{flex:0 1 auto}
+#handset .bottom-apps .row b{font-size:13px;font-weight:540}
+#handset .bottom-apps .row>svg:last-child{display:none}
+#handset .bottom-apps .row:active{background:#fff2}
+#handset .phone-foot{touch-action:none}
+#handset .phone-foot i{max-width:120px;border-radius:12px;height:4.5px}
+#handset .phone-foot:active i{width:25%}
+.phone-body{scroll-padding:8px 0 14px}
+.phone-body input[type=search]{font-size:16px}
+#handset:focus-visible{outline:none}
+/* In portrait the lower left corner belongs to the walking thumb.
+   Keep the bezel in one place across first/third person and all apps. */
+@media(max-width:670px) and (orientation:portrait){
+ #modal{padding:max(env(safe-area-inset-top),14px) max(env(safe-area-inset-right),14px) calc(max(env(safe-area-inset-bottom),13px) + 151px) 14px}
+ #handset{border:5px solid #080909;max-height:100%;height:min(62dvh,124vw,582px);width:clamp(214px,61vw,289px);min-width:0;border-radius:clamp(29px,8vw,38px)}
+ #glass{background:linear-gradient(110deg,transparent 10%,#04121f42)}
+}
+@media(max-height:695px),(max-width:350px){
+ #handset{--pad:13px}
+ #handset[data-page=home] .phone-clock{padding:9px 0 18px;gap:4px}
+ #handset .phone-clock time{font-size:48px}
+ #handset[data-page=home] .apps{gap:10px 2px;padding:17px 0}
+ #handset .suggest .row{padding:7px 11px;min-height:58px}
+ #handset .phone-foot{height:25px}
+}
+@media(max-height:515px) and (orientation:landscape){
+ #modal{padding:max(10px,env(safe-area-inset-top)) max(4.4vw,env(safe-area-inset-right)) max(11px,env(safe-area-inset-bottom)) 16px}
+ #handset{--pad:10px;max-height:100%;width:clamp(228px,61dvh,272px);height:100%;border:5px solid #0c0d0e;border-radius:clamp(24px,7.5vh,34px)}
+}
+@media(max-height:515px) and (orientation:landscape),(max-height:697px) and (orientation:portrait) and (max-width:670px){
+ #handset .device-line{height:23px;padding:0 13px;font-size:11px}
+ #handset .device-line time{font-size:11px}
+ #handset .device-line>i{width:49px;height:14px}
+ #handset .device-line>i:after{right:5px;top:4px;width:6px;height:6px}
+ #handset .device-line svg{width:37px}
+ #handset .phone-head{padding:0 2px;min-height:38px}
+ #handset .phone-head b{font-size:14px}
+ #handset .phone-head button{height:38px;width:44px}
+ #handset .phone-head svg{width:19px;height:19px}
+ #handset .phone-body .row{gap:6px;min-height:47px;padding:7px 0}
+ #handset .phone-body .row b{font-size:13px}
+ #handset .phone-body .row small{font-size:11px;line-height:1.32}
+ #handset .phone-body .row em{font-size:11px;max-width:34%}
+ #handset .phone-body .row>svg:first-child{width:18px;height:18px}
+ #handset[data-page=settings] .time>div{padding:0 0 5px;gap:2px}
+ #handset[data-page=settings] .time button{flex:1 1 0;gap:4px;font-size:12px;min-height:44px}
+ #handset[data-page=settings] .time button svg{width:29px;height:29px;padding:6px}
+ #handset[data-page=home] .device-wall{object-position:center;filter:none}
+ #handset[data-page=home] .phone-head{right:0;top:16px}
+ #handset[data-page=home] .phone-head button{width:41px;height:41px}
+ #handset[data-page=home] .phone-head svg{width:16px;height:16px}
+ #handset[data-page=home] .phone-body{display:flex;gap:0;align-items:stretch;padding:0 var(--pad)}
+ #handset[data-page=home] .phone-clock{flex:1 0 auto;gap:2px;min-height:64px;align-content:center;padding:4px 0 8px}
+ #handset .phone-clock time{font-size:clamp(30px,9vh,41px);line-height:1}
+ #handset .phone-clock span{font-size:11px;line-height:1.25;gap:2px;max-width:120px}
+ #handset .phone-clock svg{height:13px;width:13px}
+ #handset .suggest{border-radius:15px}
+ #handset .phone-body .suggest .row,#handset .suggest .local-games .row{gap:6px;padding:4px 8px;min-height:44px}
+ #handset .phone-body .suggest .row>svg:first-child,#handset .suggest .local-games .row>svg:first-child{height:26px;width:26px;padding:5px}
+ #handset .suggest .row>svg:last-child{height:13px;width:13px}
+ #handset .suggest .row b{font-size:13px;line-height:1.22}
+ #handset .suggest .row small{font-size:10px;line-height:1.24}
+ #handset[data-page=home] .apps{gap:clamp(5px,2vh,11px) 1px;padding:clamp(8px,2.9vh,13px) 0}
+ #handset .apps .app-tile{min-height:46px;font-size:11px;gap:3px}
+ #handset .apps .app-tile>svg{width:clamp(32px,9.6vh,43px);height:clamp(32px,9.6vh,43px)}
+ #handset .bottom-apps{flex:none;display:flex;gap:0;max-width:100%;margin:0 auto;background:#d8ecff29;border-radius:20px}
+ #handset .phone-body .bottom-apps .row{padding:4px 10px;gap:4px;min-height:36px;flex:1 0 auto}
+ #handset .bottom-apps .row>svg:first-child{height:14px;width:14px}
+ #handset .phone-body .bottom-apps .row b{font-size:11px}
+ #handset .bottom-apps .row:first-child:not(:only-child){padding-right:3px}
+ #handset .phone-foot{height:20px}
+ #handset .phone-foot i{height:3px}
+}
+@media(max-height:366px) and (orientation:landscape){
+ #handset[data-page=home] .phone-head{top:11px}
+ #handset[data-page=home] .phone-clock{padding:4px 0 5px;gap:2px;min-height:51px}
+ #handset .phone-clock time{font-size:29px}
+ #handset .phone-clock .home-weather{display:none}
+ #handset[data-page=home] .apps{padding:7px 0;row-gap:6px}
+ #handset .apps .app-tile{gap:2px}
+ #handset .apps .app-tile>svg{width:32px;height:32px}
+ #handset .phone-foot{height:16px}
+}
+@media(max-height:480px) and (max-width:690px) and (orientation:landscape){
+ #handset[data-page=garage] .phone-body{padding:0 2px 0 5px}
+ #handset .mobility.grouped .bike-tabs button{gap:2px;font-size:12px;padding:0}
+ .bike-tabs i{height:7px;width:7px}
+ .ride-groups button{gap:2px;padding:0 3px;font-size:12px}
+ .bike-telemetry{padding:9px 8px}
+ .bike-ops button{gap:4px}
+}
+@media(max-width:370px){
+ .touch.immersive #play{--dial:min(44vw,calc(100vw - var(--left) - var(--right) - 155px))}
+ .touch.immersive #quick{gap:5px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #modal:not(.lifting):not(.stowing) #handset:not([data-page=home]) .phone-body{animation:pocket-enter .205s cubic-bezier(.2,.75,.25,1)}
+ @keyframes pocket-enter{from{opacity:.6;transform:translateY(5px)}to{opacity:1;transform:none}}
+}
+
+#handset .bike-tabs.two-rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:3px;gap:2px;border-radius:18px}
+#handset .bike-tabs.two-rows button{min-width:0;font-size:13px;height:34px}
+.mobility.grouped:has(.two-rows) .bike-scene{min-height:87px}
+@media(max-height:480px) and (orientation:landscape){
+ #handset .bike-tabs.two-rows button{height:29px;font-size:12px}
+ #handset .mobility.grouped:has(.two-rows) .bike-scene{min-height:70px}
+}
+@media(max-width:350px){
+ #handset[data-page=garage] .phone-body{padding:0 9px}
+ #handset .mobility.grouped .bike-scene{min-height:100px}
+ #handset .mobility.grouped:has(.two-rows) .bike-scene{min-height:73px}
+ #handset .bike-tabs.two-rows button{height:30px}
+}
+
+/* The glass, not the browser window, defines the scale of native apps.
+   A virtual landscape turn, zoom and split-screen all keep this contract. */
+#handset{container:case / size}
+@container case (max-width:286px){
+ #handset .phone-body{--pad:12px}
+ #handset .phone-body .row{padding-inline:2px;gap:7px}
+ #handset .phone-body .row b{font-size:14px}
+ #handset .phone-body .row em{font-size:11px;flex:0 0 auto;max-width:34%}
+ #handset .phone-clock{overflow:hidden}
+ #handset .phone-body .suggest .row{padding-inline:9px;gap:6px}
+ #handset .phone-body .suggest .row b{font-size:14px}
+ #handset .bottom-apps .row{min-width:0;padding-inline:7px}
+ #handset .phone-body .bottom-apps .row b{font-size:11px}
+ #handset .bike-switch{gap:3px}
+ #handset .ride-groups{gap:1px}
+ #handset .ride-groups button{font-size:12px;gap:2px;padding:0 1px}
+ #handset .ride-groups button svg{display:none}
+ #handset .bike-picker{flex-basis:32px;height:34px}
+ #handset .bike-telemetry{padding:12px 9px 10px;border-radius:16px}
+ #handset .bike-mileage{padding:8px 0;margin-top:8px}
+ #handset .bike-mileage div+div{padding-left:7px}
+ #handset .bike-mileage strong,#handset .bike-where b{font-size:16px}
+ #handset .bike-where button{height:36px;font-size:12px;padding:0 7px;gap:3px}
+ #handset .bike-where small{font-size:10px}
+ #handset .bike-location{font-size:11px}
+ #handset .bike-ops{gap:4px}
+ #handset .bike-ops button{font-size:13px;white-space:nowrap;padding:0 3px;min-height:40px;gap:4px}
+ #handset .bike-ops svg{height:15px;width:15px}
+ #handset .bike-tabs button{font-size:12px}
+ #handset .fleet-filter button{font-size:12px;min-width:0;padding:3px}
+ #handset .fleet-result{grid-template-columns:36px minmax(0,1fr) auto 9px;gap:3px;font-size:12px}
+ #handset .fleet-result b{font-size:12px}
+ #handset .fleet-result em{font-size:11px}
+ #handset .fleet-model{font-size:10px}
+ #handset[data-page=closet] .phone-body,#handset[data-page=models] .phone-body{padding-inline:9px}
+ #handset .mannequin{min-height:144px}
+ #handset .mannequin .studio-shortcuts button{font-size:12px;padding:6px}
+ #handset .swatches{gap:4px}
+ #handset .swatches button{font-size:11px}
+}
+@container case (max-height:540px){
+ #handset .device-line{height:27px;padding:0 14px}
+ #handset .device-line time{font-size:12px}
+ #handset .device-line>i{width:56px;height:17px}
+ #handset .device-line>i:after{right:6px;top:5px;width:7px;height:7px}
+ #handset .device-line svg{width:40px}
+ #handset[data-page=home] .phone-head{top:19px;right:1px}
+ #handset[data-page=home] .phone-clock{padding:5px 0 12px;min-height:0;flex:1 1 auto;gap:3px;align-content:center}
+ #handset .phone-clock time{font-size:clamp(30px,10cqh,50px)}
+ #handset .phone-clock span{font-size:12px}
+ #handset .phone-clock svg{height:14px;width:14px}
+ #handset .phone-clock .home-locale{max-width:65%}
+ #handset[data-page=home] .apps{gap:clamp(5px,2cqh,11px) 0;padding:clamp(7px,2.7cqh,15px) 0}
+ #handset .apps .app-tile{min-height:46px;font-size:11px;gap:3px}
+ #handset .apps .app-tile>svg{width:clamp(32px,10cqh,45px);height:clamp(32px,10cqh,45px)}
+ #handset .phone-body .suggest .row{min-height:clamp(42px,12cqh,60px);padding-block:6px}
+ #handset .phone-body .suggest .row>svg:first-child{width:28px;height:28px;padding:5px}
+ #handset .bottom-apps{margin:0 auto;max-width:100%;border-radius:18px}
+ #handset .phone-body .bottom-apps .row{min-height:36px;padding:2px 7px;font-size:12px;gap:4px}
+ #handset .phone-body .bottom-apps .row svg{width:14px;height:14px}
+ #handset .phone-foot{height:21px}
+}
+@container case (max-height:328px){
+ #handset .device-line{height:19px}
+ #handset[data-page=home] .phone-head{top:12px}
+ #handset[data-page=home] .phone-clock{padding:0}
+ #handset .phone-clock .home-weather{display:none}
+ #handset .apps .app-tile>svg{width:31px;height:31px}
+ #handset[data-page=home] .apps{padding:5px 0;gap:3px 0}
+ #handset .apps .app-tile{gap:0;min-height:44px}
+ #handset .phone-body .bottom-apps .row{min-height:32px}
+ #handset .phone-foot{height:16px}
+}

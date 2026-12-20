@@ -1,0 +1,2717 @@
+{
+  "schema": 1,
+  "upstream": "https://github.com/KevinYoung-Kw/scau-four-seasons",
+  "ref": "d6991615be2ba2b407329827e34f15ae2f6de513",
+  "bindings": {
+    "HS-001": {
+      "map": "campus",
+      "entity": "campus.plot.694564807",
+      "outline": "694564807",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/111",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-002": {
+      "map": "campus",
+      "entity": "campus.plot.694564808",
+      "outline": "694564808",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/152",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-003": {
+      "map": "campus",
+      "entity": "campus.plot.694564809",
+      "outline": "694564809",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/146",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-004": {
+      "map": "campus",
+      "entity": "campus.plot.693341427",
+      "outline": "693341427",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/105",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-005": {
+      "map": "campus",
+      "entity": "campus.plot.693341426",
+      "outline": "693341426",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/147",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-006": {
+      "map": "campus",
+      "entity": "campus.plot.693341425",
+      "outline": "693341425",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/148",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-007": {
+      "map": "campus",
+      "entity": "campus.plot.693341424",
+      "outline": "693341424",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/139",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-012": {
+      "map": "campus",
+      "entity": "campus.hs.dorm12",
+      "plot": "campus.plot.613986275",
+      "outline": "613986275",
+      "entries": [
+        "campus.hs.front",
+        "campus.hs.dorm12"
+      ],
+      "status": "model-corridor",
+      "site": "hs",
+      "scope": "上游模型明确标注的12 栋首层走廊。共用组团轮廓，未核实独立门牌、房间或整栋可达性。",
+      "evidence": [
+        "content/campus/plots.json#/149",
+        "content/campus/locations.json#/38",
+        "content/campus/corridors.json#/0/branches/campus.hs.dorm12",
+        "scripts/campus/place_names.py",
+        "scripts/qa/floors.ts"
+      ]
+    },
+    "HS-013": {
+      "map": "campus",
+      "entity": "campus.hs.dorm13",
+      "plot": "campus.plot.613986275",
+      "outline": "613986275",
+      "entries": [
+        "campus.hs.front",
+        "campus.hs.dorm13"
+      ],
+      "status": "model-corridor",
+      "site": "hs",
+      "scope": "上游模型明确标注的13 栋首层走廊。共用组团轮廓，未核实独立门牌、房间或整栋可达性。",
+      "evidence": [
+        "content/campus/plots.json#/149",
+        "content/campus/locations.json#/39",
+        "content/campus/corridors.json#/0/branches/campus.hs.dorm13",
+        "scripts/campus/place_names.py",
+        "scripts/qa/floors.ts"
+      ]
+    },
+    "HS-019": {
+      "map": "campus",
+      "entity": "campus.plot.614119145",
+      "outline": "614119145",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/113",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-020": {
+      "map": "campus",
+      "entity": "campus.plot.693341417",
+      "outline": "693341417",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/121",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-021": {
+      "map": "campus",
+      "entity": "campus.plot.693341418",
+      "outline": "693341418",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/143",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-022": {
+      "map": "campus",
+      "entity": "campus.plot.693341419",
+      "outline": "693341419",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/119",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-023": {
+      "map": "campus",
+      "entity": "campus.plot.693341420",
+      "outline": "693341420",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/130",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-024": {
+      "map": "campus",
+      "entity": "campus.plot.693341421",
+      "outline": "693341421",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/156",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-025": {
+      "map": "campus",
+      "entity": "campus.plot.614119153",
+      "outline": "614119153",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/170",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-026": {
+      "map": "campus",
+      "entity": "campus.plot.614119152",
+      "outline": "614119152",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/168",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-027": {
+      "map": "campus",
+      "entity": "campus.plot.360701428",
+      "outline": "360701428",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/191",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-028": {
+      "map": "campus",
+      "entity": "campus.plot.8503651",
+      "outline": "8503651",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/117",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-029": {
+      "map": "campus",
+      "entity": "campus.plot.875393863",
+      "outline": "875393863",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/182",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-030": {
+      "map": "campus",
+      "entity": "campus.plot.693341414",
+      "outline": "693341414",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/126",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-031": {
+      "map": "campus",
+      "entity": "campus.plot.614119192",
+      "outline": "614119192",
+      "entries": [
+        "campus.teach1"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/145",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "huashan-teach1"
+      ]
+    },
+    "HS-032": {
+      "map": "campus",
+      "entity": "campus.plot.614119186",
+      "outline": "614119186",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/171",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-033": {
+      "map": "campus",
+      "entity": "campus.plot.614119147",
+      "outline": "614119147",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/151",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-034": {
+      "map": "campus",
+      "entity": "campus.plot.918104236",
+      "outline": "918104236",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/177",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-035": {
+      "map": "campus",
+      "entity": "campus.plot.693341411",
+      "outline": "693341411",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/125",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-036": {
+      "map": "campus",
+      "entity": "campus.plot.857432470",
+      "outline": "857432470",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/104",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-037": {
+      "map": "campus",
+      "entity": "campus.plot.8504759",
+      "outline": "8504759",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/175",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-039": {
+      "map": "campus",
+      "entity": "campus.plot.693341416",
+      "outline": "693341416",
+      "entries": [
+        "campus.engineering"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/127",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-040": {
+      "map": "campus",
+      "entity": "campus.plot.1065818651",
+      "outline": "1065818651",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/172",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-041": {
+      "map": "campus",
+      "entity": "campus.plot.371878330",
+      "outline": "371878330",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/159",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "huashan-wood"
+      ]
+    },
+    "HS-042": {
+      "map": "campus",
+      "entity": "campus.plot.362332924",
+      "outline": "362332924",
+      "entries": [
+        "campus.teach2"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/131",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "huashan-teach2"
+      ]
+    },
+    "HS-043": {
+      "map": "campus",
+      "entity": "campus.plot.1065818659",
+      "outline": "1065818659",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/166",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-044": {
+      "map": "campus",
+      "entity": "campus.plot.614119144",
+      "outline": "614119144",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/174",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-045": {
+      "map": "campus",
+      "entity": "campus.plot.614119141",
+      "outline": "614119141",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/150",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-046": {
+      "map": "campus",
+      "entity": "campus.plot.1065818660",
+      "outline": "1065818660",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/195",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-047": {
+      "map": "campus",
+      "entity": "campus.plot.1065818661",
+      "outline": "1065818661",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/167",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-048": {
+      "map": "campus",
+      "entity": "campus.plot.921932536",
+      "outline": "921932536",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/165",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-049": {
+      "map": "campus",
+      "entity": "campus.plot.875393848",
+      "outline": "875393848",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/140",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-050": {
+      "map": "campus",
+      "entity": "campus.plot.918104240",
+      "outline": "918104240",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/128",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-051": {
+      "map": "campus",
+      "entity": "campus.plot.918104239",
+      "outline": "918104239",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/154",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-052": {
+      "map": "campus",
+      "entity": "campus.plot.317102401",
+      "outline": "317102401",
+      "entries": [
+        "campus.xy.street",
+        "campus.xy.dining",
+        "campus.xy.stairdoor",
+        "campus.xy.terrace",
+        "campus.xy.tower",
+        "campus.xy.fan",
+        "campus.xy.lake"
+      ],
+      "status": "indoor-model",
+      "evidence": [
+        "content/campus/plots.json#/101",
+        "scripts/campus/plots.py"
+      ],
+      "site": "xy"
+    },
+    "HS-053": {
+      "map": "campus",
+      "entity": "campus.plot.613986268",
+      "outline": "613986268",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/158",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-054": {
+      "map": "campus",
+      "entity": "campus.plot.8503653",
+      "outline": "8503653",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/108",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-055": {
+      "map": "campus",
+      "entity": "campus.plot.8503654",
+      "outline": "8503654",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/135",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-056": {
+      "map": "campus",
+      "entity": "campus.plot.693383708",
+      "outline": "693383708",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/107",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-057": {
+      "map": "campus",
+      "entity": "campus.plot.613986255",
+      "outline": "613986255",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/112",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-058": {
+      "map": "campus",
+      "entity": "campus.plot.1065818652",
+      "outline": "1065818652",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/129",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-059": {
+      "map": "campus",
+      "entity": "campus.plot.865860587",
+      "outline": "865860587",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/132",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-060": {
+      "map": "campus",
+      "entity": "campus.plot.962341679",
+      "outline": "962341679",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/133",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-077": {
+      "map": "campus",
+      "entity": "campus.plot.614119146",
+      "outline": "614119146",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/138",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-078": {
+      "map": "campus",
+      "entity": "campus.plot.1065818654",
+      "outline": "1065818654",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/179",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "HS-104": {
+      "map": "campus",
+      "entity": "campus.plot.371362289",
+      "outline": "371362289",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/181",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-001": {
+      "map": "campus",
+      "entity": "campus.plot.371361763",
+      "outline": "371361763",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/83",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-003": {
+      "map": "campus",
+      "entity": "campus.plot.614119155",
+      "outline": "614119155",
+      "entries": [
+        "campus.no5"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/95",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-007": {
+      "map": "campus",
+      "entity": "campus.plot.902721290",
+      "outline": "902721290",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/80",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-008": {
+      "map": "campus",
+      "entity": "campus.plot.693341423",
+      "outline": "693341423",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/93",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-010": {
+      "map": "campus",
+      "entity": "campus.plot.383469184",
+      "outline": "383469184",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/82",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-011": {
+      "map": "campus",
+      "entity": "campus.plot.857432476",
+      "outline": "857432476",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/87",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-012": {
+      "map": "campus",
+      "entity": "campus.plot.383469182",
+      "outline": "383469182",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/79",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-013": {
+      "map": "campus",
+      "entity": "campus.plot.383469181",
+      "outline": "383469181",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/78",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-016": {
+      "map": "campus",
+      "entity": "campus.plot.205503560",
+      "outline": "205503560",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/99",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-017": {
+      "map": "campus",
+      "entity": "campus.plot.875393865",
+      "outline": "875393865",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/88",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-018": {
+      "map": "campus",
+      "entity": "campus.plot.693487419",
+      "outline": "693487419",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/85",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-019": {
+      "map": "campus",
+      "entity": "campus.plot.383469183",
+      "outline": "383469183",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/97",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-026": {
+      "map": "campus",
+      "entity": "campus.plot.205503549",
+      "outline": "205503549",
+      "entries": [
+        "campus.js.north",
+        "campus.js.hall",
+        "campus.js.tree",
+        "campus.js.second",
+        "campus.js.sixth",
+        "campus.js.west"
+      ],
+      "status": "indoor-model",
+      "evidence": [
+        "content/campus/plots.json#/92",
+        "scripts/campus/plots.py"
+      ],
+      "site": "js"
+    },
+    "LS-027": {
+      "map": "campus",
+      "entity": "campus.plot.613986253",
+      "outline": "613986253",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/86",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "LS-028": {
+      "map": "campus",
+      "entity": "campus.plot.205489317",
+      "outline": "205489317",
+      "entries": [
+        "campus.red"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/74",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "NQ-001": {
+      "map": "campus",
+      "entity": "campus.plot.516062691",
+      "outline": "516062691",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/38",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "NQ-002": {
+      "map": "campus",
+      "entity": "campus.plot.516062693",
+      "outline": "516062693",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/35",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "NQ-003": {
+      "map": "campus",
+      "entity": "campus.plot.516063459",
+      "outline": "516063459",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/37",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "NQ-004": {
+      "map": "campus",
+      "entity": "campus.plot.516063460",
+      "outline": "516063460",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/34",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "NQ-006": {
+      "map": "campus",
+      "entity": "campus.plot.693376766",
+      "outline": "693376766",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/52",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "NQ-008": {
+      "map": "campus",
+      "entity": "campus.plot.205485830",
+      "outline": "205485830",
+      "entries": [
+        "campus.sixth"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/30",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "south-sixth"
+      ]
+    },
+    "NQ-009": {
+      "map": "campus",
+      "entity": "campus.plot.360207032",
+      "outline": "360207032",
+      "entries": [
+        "campus.yogurt"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/33",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "south-xiangyuan"
+      ]
+    },
+    "NQ-010": {
+      "map": "campus",
+      "entity": "campus.plot.205486720",
+      "outline": "205486720",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/32",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "NQ-011": {
+      "map": "campus",
+      "entity": "campus.plot.205503548",
+      "outline": "205503548",
+      "entries": [
+        "campus.faculty"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/36",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "NQ-016": {
+      "map": "campus",
+      "entity": "campus.plot.1492101743",
+      "outline": "1492101743",
+      "entries": [
+        "campus.pool"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/53",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "NQ-017": {
+      "map": "campus",
+      "entity": "arena.shell",
+      "outline": "1492101744",
+      "entries": [
+        "arena.point.north",
+        "arena.point.westWalk"
+      ],
+      "status": "playable-slice",
+      "evidence": [
+        "content/campus/plots.json#/50",
+        "scripts/campus/plots.py",
+        "tests/grounds.test.ts",
+        "tests/interaction.test.ts",
+        "tests/transfers.test.ts",
+        "scripts/qa/journey.ts"
+      ],
+      "plot": "campus.plot.1492101744",
+      "scope": "广场、西廊、北门、门厅、球场、两侧楼梯、观景廊及部分座席。未逐席验收全馆。"
+    },
+    "NQ-018": {
+      "map": "campus",
+      "entity": "campus.plot.1492101745",
+      "outline": "1492101745",
+      "entries": [
+        "campus.training"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/45",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-001": {
+      "map": "campus",
+      "entity": "campus.plot.969710195",
+      "outline": "969710195",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/317",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-002": {
+      "map": "campus",
+      "entity": "campus.plot.969710196",
+      "outline": "969710196",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/322",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-003": {
+      "map": "campus",
+      "entity": "campus.plot.969710194",
+      "outline": "969710194",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/324",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-004": {
+      "map": "campus",
+      "entity": "campus.plot.969710193",
+      "outline": "969710193",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/326",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-005": {
+      "map": "campus",
+      "entity": "campus.plot.969710172",
+      "outline": "969710172",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/336",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-006": {
+      "map": "campus",
+      "entity": "campus.plot.969710171",
+      "outline": "969710171",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/335",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-007": {
+      "map": "campus",
+      "entity": "campus.plot.969710170",
+      "outline": "969710170",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/331",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-008": {
+      "map": "campus",
+      "entity": "campus.plot.969710184",
+      "outline": "969710184",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/337",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-009": {
+      "map": "campus",
+      "entity": "campus.plot.969710183",
+      "outline": "969710183",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/332",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-010": {
+      "map": "campus",
+      "entity": "campus.plot.969710175",
+      "outline": "969710175",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/316",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-011": {
+      "map": "campus",
+      "entity": "campus.plot.969710176",
+      "outline": "969710176",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/318",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-012": {
+      "map": "campus",
+      "entity": "campus.plot.969710173",
+      "outline": "969710173",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/334",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-013": {
+      "map": "campus",
+      "entity": "campus.plot.969710174",
+      "outline": "969710174",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/329",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-014": {
+      "map": "campus",
+      "entity": "campus.plot.969710181",
+      "outline": "969710181",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/327",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-015": {
+      "map": "campus",
+      "entity": "campus.plot.969710182",
+      "outline": "969710182",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/328",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-016": {
+      "map": "campus",
+      "entity": "campus.plot.969710179",
+      "outline": "969710179",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/323",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-017": {
+      "map": "campus",
+      "entity": "campus.plot.969710180",
+      "outline": "969710180",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/321",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-018": {
+      "map": "campus",
+      "entity": "campus.plot.969710178",
+      "outline": "969710178",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/325",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-019": {
+      "map": "campus",
+      "entity": "campus.plot.969710177",
+      "outline": "969710177",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/320",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-020": {
+      "map": "campus",
+      "entity": "campus.plot.1091015028",
+      "outline": "1091015028",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/314",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QB-021": {
+      "map": "campus",
+      "entity": "campus.plot.node4540665445",
+      "outline": "node4540665445",
+      "entries": [
+        "campus.rice"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/573",
+        "scripts/campus/plots.py"
+      ],
+      "scope": "OSM 点位 4540665445，外形取自上游 src/campus/dining.py 的餐厅主体，非测绘轮廓。"
+    },
+    "QN-001": {
+      "map": "campus",
+      "entity": "campus.plot.957193796",
+      "outline": "957193796",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/514",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QN-006": {
+      "map": "campus",
+      "entity": "campus.plot.205491391",
+      "outline": "205491391",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/518",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QN-007": {
+      "map": "campus",
+      "entity": "campus.plot.1159609636",
+      "outline": "1159609636",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/522",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QN-008": {
+      "map": "campus",
+      "entity": "campus.plot.1159609637",
+      "outline": "1159609637",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/526",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QN-009": {
+      "map": "campus",
+      "entity": "campus.plot.1159609641",
+      "outline": "1159609641",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/523",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "qilin-south-33"
+      ]
+    },
+    "QN-010": {
+      "map": "campus",
+      "entity": "campus.plot.1159609639",
+      "outline": "1159609639",
+      "entries": [
+        "campus.q34"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/527",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "qilin-south-34"
+      ]
+    },
+    "QN-011": {
+      "map": "campus",
+      "entity": "campus.plot.1159609635",
+      "outline": "1159609635",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/525",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QN-012": {
+      "map": "campus",
+      "entity": "campus.plot.1159609640",
+      "outline": "1159609640",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/517",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QN-013": {
+      "map": "campus",
+      "entity": "campus.plot.1159609634",
+      "outline": "1159609634",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/521",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QN-014": {
+      "map": "campus",
+      "entity": "campus.plot.1159609633",
+      "outline": "1159609633",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/520",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QN-015": {
+      "map": "campus",
+      "entity": "campus.plot.1159609632",
+      "outline": "1159609632",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/519",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "QN-016": {
+      "map": "campus",
+      "entity": "campus.plot.1159609638",
+      "outline": "1159609638",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/516",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-001": {
+      "map": "campus",
+      "entity": "campus.plot.205503559",
+      "outline": "205503559",
+      "entries": [
+        "campus.market"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/269",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-002": {
+      "map": "campus",
+      "entity": "campus.plot.317102400",
+      "outline": "317102400",
+      "entries": [
+        "campus.dining"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/225",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-003": {
+      "map": "campus",
+      "entity": "campus.plot.1005782929",
+      "outline": "1005782929",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/244",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-004": {
+      "map": "campus",
+      "entity": "campus.plot.865561494",
+      "outline": "865561494",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/216",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-005": {
+      "map": "campus",
+      "entity": "campus.plot.865561496",
+      "outline": "865561496",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/211",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-006": {
+      "map": "campus",
+      "entity": "campus.plot.865561495",
+      "outline": "865561495",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/223",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-007": {
+      "map": "campus",
+      "entity": "campus.plot.865561497",
+      "outline": "865561497",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/230",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-009": {
+      "map": "campus",
+      "entity": "campus.plot.966503333",
+      "outline": "966503333",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/219",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-010": {
+      "map": "campus",
+      "entity": "campus.plot.966503332",
+      "outline": "966503332",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/267",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-011": {
+      "map": "campus",
+      "entity": "campus.plot.854396413",
+      "outline": "854396413",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/255",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-012": {
+      "map": "campus",
+      "entity": "campus.plot.854396412",
+      "outline": "854396412",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/264",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-013": {
+      "map": "campus",
+      "entity": "campus.plot.966503341",
+      "outline": "966503341",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/207",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-014": {
+      "map": "campus",
+      "entity": "campus.plot.966503342",
+      "outline": "966503342",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/208",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-015": {
+      "map": "campus",
+      "entity": "campus.plot.966503343",
+      "outline": "966503343",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/257",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-016": {
+      "map": "campus",
+      "entity": "campus.plot.966503344",
+      "outline": "966503344",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/272",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-017": {
+      "map": "campus",
+      "entity": "campus.plot.966503345",
+      "outline": "966503345",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/263",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-018": {
+      "map": "campus",
+      "entity": "campus.plot.966503346",
+      "outline": "966503346",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/262",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-019": {
+      "map": "campus",
+      "entity": "campus.plot.966503348",
+      "outline": "966503348",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/266",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-020": {
+      "map": "campus",
+      "entity": "campus.plot.966503349",
+      "outline": "966503349",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/268",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-021": {
+      "map": "campus",
+      "entity": "campus.plot.966503350",
+      "outline": "966503350",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/258",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-022": {
+      "map": "campus",
+      "entity": "campus.plot.966503334",
+      "outline": "966503334",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/203",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-023": {
+      "map": "campus",
+      "entity": "campus.plot.966503335",
+      "outline": "966503335",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/231",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-024": {
+      "map": "campus",
+      "entity": "campus.plot.856284166",
+      "outline": "856284166",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/236",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-025": {
+      "map": "campus",
+      "entity": "campus.plot.966503336",
+      "outline": "966503336",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/232",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-026": {
+      "map": "campus",
+      "entity": "campus.plot.966503337",
+      "outline": "966503337",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/247",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-027": {
+      "map": "campus",
+      "entity": "campus.plot.966503338",
+      "outline": "966503338",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/234",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-028": {
+      "map": "campus",
+      "entity": "campus.plot.966503339",
+      "outline": "966503339",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/235",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-029": {
+      "map": "campus",
+      "entity": "campus.plot.966503340",
+      "outline": "966503340",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/240",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-030": {
+      "map": "campus",
+      "entity": "campus.plot.966503347",
+      "outline": "966503347",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/220",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-031": {
+      "map": "campus",
+      "entity": "campus.plot.967559672",
+      "outline": "967559672",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/250",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-035": {
+      "map": "campus",
+      "entity": "campus.plot.967559680",
+      "outline": "967559680",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/206",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-036": {
+      "map": "campus",
+      "entity": "campus.plot.967559679",
+      "outline": "967559679",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/218",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-037": {
+      "map": "campus",
+      "entity": "campus.plot.967559678",
+      "outline": "967559678",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/217",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-038": {
+      "map": "campus",
+      "entity": "campus.plot.967559677",
+      "outline": "967559677",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/215",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-039": {
+      "map": "campus",
+      "entity": "campus.plot.967559676",
+      "outline": "967559676",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/228",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-040": {
+      "map": "campus",
+      "entity": "campus.plot.966503361",
+      "outline": "966503361",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/241",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-041": {
+      "map": "campus",
+      "entity": "campus.plot.854849151",
+      "outline": "854849151",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/275",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-042": {
+      "map": "campus",
+      "entity": "campus.plot.966503360",
+      "outline": "966503360",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/238",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-043": {
+      "map": "campus",
+      "entity": "campus.plot.966503359",
+      "outline": "966503359",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/277",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-044": {
+      "map": "campus",
+      "entity": "campus.plot.856284167",
+      "outline": "856284167",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/237",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-045": {
+      "map": "campus",
+      "entity": "campus.plot.856284169",
+      "outline": "856284169",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/265",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-046": {
+      "map": "campus",
+      "entity": "campus.plot.856284170",
+      "outline": "856284170",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/260",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-047": {
+      "map": "campus",
+      "entity": "campus.plot.966503357",
+      "outline": "966503357",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/254",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-048": {
+      "map": "campus",
+      "entity": "campus.plot.966503356",
+      "outline": "966503356",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/226",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-049": {
+      "map": "campus",
+      "entity": "campus.plot.966503358",
+      "outline": "966503358",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/214",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-050": {
+      "map": "campus",
+      "entity": "campus.plot.754556855",
+      "outline": "754556855",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/212",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-051": {
+      "map": "campus",
+      "entity": "campus.plot.966503351",
+      "outline": "966503351",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/199",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-052": {
+      "map": "campus",
+      "entity": "campus.plot.966503353",
+      "outline": "966503353",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/213",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-053": {
+      "map": "campus",
+      "entity": "campus.plot.966503352",
+      "outline": "966503352",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/227",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-054": {
+      "map": "campus",
+      "entity": "campus.plot.966503354",
+      "outline": "966503354",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/229",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-055": {
+      "map": "campus",
+      "entity": "campus.plot.967559681",
+      "outline": "967559681",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/248",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-056": {
+      "map": "campus",
+      "entity": "campus.plot.967559682",
+      "outline": "967559682",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/243",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-057": {
+      "map": "campus",
+      "entity": "campus.plot.967559683",
+      "outline": "967559683",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/245",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-058": {
+      "map": "campus",
+      "entity": "campus.plot.967559684",
+      "outline": "967559684",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/239",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-059": {
+      "map": "campus",
+      "entity": "campus.plot.967559688",
+      "outline": "967559688",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/198",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-060": {
+      "map": "campus",
+      "entity": "campus.plot.967559687",
+      "outline": "967559687",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/201",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-061": {
+      "map": "campus",
+      "entity": "campus.plot.967559686",
+      "outline": "967559686",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/197",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-062": {
+      "map": "campus",
+      "entity": "campus.plot.967559685",
+      "outline": "967559685",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/200",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-064": {
+      "map": "campus",
+      "entity": "campus.plot.967559690",
+      "outline": "967559690",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/251",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-065": {
+      "map": "campus",
+      "entity": "campus.plot.967559691",
+      "outline": "967559691",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/249",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-066": {
+      "map": "campus",
+      "entity": "campus.plot.967559692",
+      "outline": "967559692",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/221",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-067": {
+      "map": "campus",
+      "entity": "campus.plot.967559693",
+      "outline": "967559693",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/204",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-068": {
+      "map": "campus",
+      "entity": "campus.plot.967559694",
+      "outline": "967559694",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/209",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-069": {
+      "map": "campus",
+      "entity": "campus.plot.967559695",
+      "outline": "967559695",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/210",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "SS-070": {
+      "map": "campus",
+      "entity": "campus.plot.967559696",
+      "outline": "967559696",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/205",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-001": {
+      "map": "campus",
+      "entity": "campus.plot.205495146",
+      "outline": "205495146",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/289",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-006": {
+      "map": "campus",
+      "entity": "campus.plot.205381523",
+      "outline": "205381523",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/297",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-007": {
+      "map": "campus",
+      "entity": "campus.plot.205495147",
+      "outline": "205495147",
+      "entries": [
+        "campus.cafe"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/294",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "ts-zhiyuan"
+      ]
+    },
+    "TS-013": {
+      "map": "campus",
+      "entity": "campus.plot.205502461",
+      "outline": "205502461",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/300",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-014": {
+      "map": "campus",
+      "entity": "campus.plot.205502434",
+      "outline": "205502434",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/303",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-015": {
+      "map": "campus",
+      "entity": "campus.plot.205381524",
+      "outline": "205381524",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/302",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "ts-dorm-03"
+      ]
+    },
+    "TS-016": {
+      "map": "campus",
+      "entity": "campus.plot.205381525",
+      "outline": "205381525",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/301",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "ts-dorm-04"
+      ]
+    },
+    "TS-017": {
+      "map": "campus",
+      "entity": "campus.plot.205502450",
+      "outline": "205502450",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/287",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-018": {
+      "map": "campus",
+      "entity": "campus.plot.205502460",
+      "outline": "205502460",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/288",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-019": {
+      "map": "campus",
+      "entity": "campus.plot.205502536",
+      "outline": "205502536",
+      "entries": [
+        "campus.ts7"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/291",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "ts-dorm-07"
+      ]
+    },
+    "TS-020": {
+      "map": "campus",
+      "entity": "campus.plot.205502535",
+      "outline": "205502535",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/292",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "ts-dorm-08",
+        "ts-park-78"
+      ]
+    },
+    "TS-021": {
+      "map": "campus",
+      "entity": "campus.plot.205502451",
+      "outline": "205502451",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/307",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-022": {
+      "map": "campus",
+      "entity": "campus.plot.205502456",
+      "outline": "205502456",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/295",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-023": {
+      "map": "campus",
+      "entity": "campus.plot.205502519",
+      "outline": "205502519",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/296",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-024": {
+      "map": "campus",
+      "entity": "campus.plot.205502443",
+      "outline": "205502443",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/298",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-025": {
+      "map": "campus",
+      "entity": "campus.plot.205502524",
+      "outline": "205502524",
+      "entries": [
+        "campus.ts13"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/285",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "ts-shop-13"
+      ]
+    },
+    "TS-026": {
+      "map": "campus",
+      "entity": "campus.plot.205502529",
+      "outline": "205502529",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/283",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-027": {
+      "map": "campus",
+      "entity": "campus.plot.205502438",
+      "outline": "205502438",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/305",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-028": {
+      "map": "campus",
+      "entity": "campus.plot.205502410",
+      "outline": "205502410",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/290",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-029": {
+      "map": "campus",
+      "entity": "campus.plot.205502440",
+      "outline": "205502440",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/282",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-030": {
+      "map": "campus",
+      "entity": "campus.plot.859509434",
+      "outline": "859509434",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/284",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-031": {
+      "map": "campus",
+      "entity": "campus.plot.859509433",
+      "outline": "859509433",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/280",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-032": {
+      "map": "campus",
+      "entity": "campus.plot.859509432",
+      "outline": "859509432",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/279",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-033": {
+      "map": "campus",
+      "entity": "campus.plot.205502525",
+      "outline": "205502525",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/278",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "TS-034": {
+      "map": "campus",
+      "entity": "campus.plot.205502453",
+      "outline": "205502453",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/281",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-001": {
+      "map": "campus",
+      "entity": "campus.plot.400487945",
+      "outline": "400487945",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/442",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-002": {
+      "map": "campus",
+      "entity": "campus.plot.400487949",
+      "outline": "400487949",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/399",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-003": {
+      "map": "campus",
+      "entity": "campus.plot.431796469",
+      "outline": "431796469",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/433",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-004": {
+      "map": "campus",
+      "entity": "campus.plot.431796472",
+      "outline": "431796472",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/416",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-005": {
+      "map": "campus",
+      "entity": "campus.plot.613936875",
+      "outline": "613936875",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/417",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-006": {
+      "map": "campus",
+      "entity": "campus.plot.613936877",
+      "outline": "613936877",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/421",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-007": {
+      "map": "campus",
+      "entity": "campus.plot.613936878",
+      "outline": "613936878",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/420",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-008": {
+      "map": "campus",
+      "entity": "campus.plot.613936879",
+      "outline": "613936879",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/458",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-009": {
+      "map": "campus",
+      "entity": "campus.plot.914297532",
+      "outline": "914297532",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/409",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-010": {
+      "map": "campus",
+      "entity": "campus.plot.969710159",
+      "outline": "969710159",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/444",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-011": {
+      "map": "campus",
+      "entity": "campus.plot.969710167",
+      "outline": "969710167",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/435",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-012": {
+      "map": "campus",
+      "entity": "campus.plot.969710168",
+      "outline": "969710168",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/424",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-013": {
+      "map": "campus",
+      "entity": "campus.plot.969710169",
+      "outline": "969710169",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/431",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-014": {
+      "map": "campus",
+      "entity": "campus.plot.1005782930",
+      "outline": "1005782930",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/412",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-015": {
+      "map": "campus",
+      "entity": "campus.plot.1152354205",
+      "outline": "1152354205",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/404",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "YS-016": {
+      "map": "campus",
+      "entity": "campus.plot.1154193763",
+      "outline": "1154193763",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/456",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "ZX-001": {
+      "map": "campus",
+      "entity": "campus.plot.614119184",
+      "outline": "614119184",
+      "entries": [
+        "campus.library"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/2",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "center-lib-west"
+      ]
+    },
+    "ZX-002": {
+      "map": "campus",
+      "entity": "campus.plot.614119185",
+      "outline": "614119185",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/19",
+        "scripts/campus/plots.py"
+      ],
+      "patches": [
+        "center-lib-info"
+      ]
+    },
+    "ZX-003": {
+      "map": "campus",
+      "entity": "campus.plot.614119183",
+      "outline": "614119183",
+      "entries": [
+        "campus.library-north"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/1",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "ZX-004": {
+      "map": "campus",
+      "entity": "campus.plot.614119172",
+      "outline": "614119172",
+      "entries": [
+        "campus.hall"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/17",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "ZX-005": {
+      "map": "campus",
+      "entity": "campus.plot.205485826",
+      "outline": "205485826",
+      "entries": [
+        "campus.tjb"
+      ],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/20",
+        "scripts/campus/plots.py"
+      ]
+    },
+    "ZX-006": {
+      "map": "campus",
+      "entity": "campus.plot.693341412",
+      "outline": "693341412",
+      "entries": [],
+      "status": "exterior-model",
+      "evidence": [
+        "content/campus/plots.json#/13",
+        "scripts/campus/plots.py"
+      ]
+    }
+  },
+  "candidates": {
+    "HS-008": {
+      "plot": "campus.plot.614119148",
+      "outline": "614119148",
+      "reason": "待对号"
+    },
+    "HS-009": {
+      "plot": "campus.plot.614119148",
+      "outline": "614119148",
+      "reason": "待对号"
+    },
+    "HS-010": {
+      "plot": "campus.plot.614119150",
+      "outline": "614119150",
+      "reason": "待对号"
+    },
+    "HS-011": {
+      "plot": "campus.plot.614119150",
+      "outline": "614119150",
+      "reason": "待对号"
+    },
+    "HS-014": {
+      "plot": "campus.plot.317145478",
+      "outline": "317145478",
+      "reason": "待对号"
+    },
+    "HS-015": {
+      "plot": "campus.plot.317145478",
+      "outline": "317145478",
+      "reason": "待对号"
+    },
+    "HS-016": {
+      "plot": "campus.plot.317145478",
+      "outline": "317145478",
+      "reason": "待对号"
+    },
+    "HS-017": {
+      "plot": "campus.plot.584464449",
+      "outline": "584464449",
+      "reason": "待对号"
+    },
+    "HS-018": {
+      "plot": "campus.plot.584464449",
+      "outline": "584464449",
+      "reason": "待对号"
+    },
+    "HS-038": {
+      "plot": "campus.plot.875393862",
+      "outline": "875393862",
+      "reason": "待对号"
+    },
+    "NQ-007": {
+      "plot": "campus.plot.693376767",
+      "outline": "693376767",
+      "reason": "待对号"
+    },
+    "QN-002": {
+      "plot": "campus.plot.957193796",
+      "outline": "957193796",
+      "reason": "待对号"
+    },
+    "QN-003": {
+      "plot": "campus.plot.957193796",
+      "outline": "957193796",
+      "reason": "待对号"
+    },
+    "QN-004": {
+      "plot": "campus.plot.957193796",
+      "outline": "957193796",
+      "reason": "待对号"
+    },
+    "QN-005": {
+      "plot": "campus.plot.1018954948",
+      "outline": "1018954948",
+      "reason": "待对号"
+    },
+    "SS-032": {
+      "plot": "campus.plot.967559673",
+      "outline": "967559673",
+      "reason": "待对号"
+    },
+    "SS-033": {
+      "plot": "campus.plot.967559674",
+      "outline": "967559674",
+      "reason": "待对号"
+    },
+    "SS-034": {
+      "plot": "campus.plot.967559675",
+      "outline": "967559675",
+      "reason": "待对号"
+    },
+    "SS-063": {
+      "plot": "campus.plot.967559689",
+      "outline": "967559689",
+      "reason": "待对号"
+    },
+    "TS-012": {
+      "plot": "campus.plot.205502513",
+      "outline": "205502513",
+      "reason": "待对号"
+    }
+  }
+}

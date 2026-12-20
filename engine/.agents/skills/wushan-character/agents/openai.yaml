@@ -1,0 +1,4 @@
+interface:
+  display_name: "五山人物与换装"
+  short_description: "在五山引擎中复用脸模和骨架，检验服装、动作与导回结果"
+  default_prompt: "用 $wushan-character 检查一件新外衣能否在保留脸模和骨架的情况下接入五山引擎。"

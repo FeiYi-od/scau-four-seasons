@@ -1,0 +1,84 @@
+/* The task app uses the campus palette. Amber tracks jobs, green stays
+   available for a personal map pin. Shape and text carry the distinction. */
+#handset .apps [data-action=missions]{--hue:#91aaff;--base:#33439b;position:relative}
+#handset .apps .pending::after{
+  content:"";position:absolute;top:-1px;right:5%;width:10px;height:10px;border-radius:50%;
+  background:#ffcb59;box-shadow:0 0 0 2px #243561
+}
+#handset .suggest [data-action=missions]>svg:first-child{
+  background:linear-gradient(155deg,#ffe18f,#ffbc54);color:#59370a
+}
+#handset[data-page=missions]{--task-ink:#123b37;--task-detail:#576c68;background:#f8f8f5;color:var(--task-ink)}
+#handset[data-page=missions] .phone-head{border:0}
+#handset[data-page=missions] .phone-body{padding:6px var(--pad) 12px;scrollbar-width:none}
+.task-list article{
+  --thread:#cc9b37;position:relative;padding:15px 0 18px;overflow-wrap:anywhere;
+  border-top:1px solid #1e514623
+}
+.task-list article:first-child{padding-top:7px;border:none}
+.task-list article header,.task-list article header span,.task-list article header b,
+.task-list h2,.task-target,.task-place,.task-extra,.task-button{display:flex;align-items:center}
+.task-list article header{justify-content:space-between;line-height:1.3;font-size:12px}
+.task-list article header span,.task-list article header b{gap:5px;font-weight:500}
+.task-list article header span{color:var(--task-detail)}
+.task-list article header b{color:#8f560d;font-variant-numeric:tabular-nums}
+.task-list article header svg{width:15px;height:15px}
+.task-list article header b svg{fill:#f7c969}
+.task-list h2,.journal-empty h2{font-size:23px;line-height:1.35;font-weight:650;margin:8px 0 16px;letter-spacing:.02em}
+.phone-body .task-list article.task-lead p{margin:0 0 12px;color:inherit;line-height:1.6;text-wrap:pretty}
+.task-list article.task-lead h2{margin-bottom:5px}
+.task-list h2 small{color:var(--task-detail);font:500 13px system-ui;margin-left:auto;white-space:nowrap}
+.task-list ol{display:grid;gap:11px;margin:0 0 9px;padding:0;list-style:none}
+.task-list li{display:grid;grid-template-columns:15px minmax(0,1fr);gap:9px;position:relative;align-items:start;
+  font-size:14px;line-height:1.46;color:var(--task-detail)}
+.task-list li:not(:last-child)::after{position:absolute;content:"";left:7px;top:calc(.72em + 8px);
+  height:calc(100% - 5px);background:#cad7d4;width:1px}
+.task-list li i{justify-self:center;width:7px;height:7px;border-radius:50%;background:#bfcbc8;margin-top:calc(.72em - 3.5px)}
+.task-list .done i{width:14px;height:14px;background:transparent;margin-top:calc(.72em - 7px)}
+.task-list .done svg{width:14px;height:14px;stroke-width:2.8;color:#3c826a}
+.task-list .current{font-size:16px;font-weight:550;color:var(--task-ink)}
+.task-list .current i{border-radius:2px;width:10px;height:10px;background:#ffce70;transform:rotate(45deg);
+  margin-top:calc(.72em - 5px);box-shadow:inset 0 0 0 1.45px #a76b17}
+.phone-body .task-list p{margin:2px 0 12px 24px;line-height:1.5;color:var(--task-detail);font-size:13px}
+.task-target,.task-place,.task-extra{
+  font-size:13px;line-height:1.5;gap:6px;width:100%;min-height:48px;text-align:left;
+  justify-content:flex-start;color:#345b56;font-weight:500;padding:6px 0
+}
+.task-target span,.task-place span{flex:1;min-width:0}
+.task-target>svg,.task-place>svg,.task-extra>svg{width:17px;height:17px;flex:none}
+.task-target>svg:last-child,.task-extra>svg:last-child{width:13px;height:13px;opacity:.65;margin-left:auto}
+.task-target small{white-space:nowrap;font:500 12px system-ui;font-variant-numeric:tabular-nums}
+.task-extra{border-top:1px solid #173f371c;color:var(--task-detail)}
+.task-button{width:100%;gap:7px;min-height:45px;padding:8px 4px;font-size:15px;line-height:1.4;
+  background:#154e46;color:white;font-weight:530;border-radius:14px;justify-content:center}
+.task-button.stop{color:#28574d;background:#e6edeb}
+.task-button svg{width:16px;height:16px}
+.task-target:active,.task-extra:active{color:#167860}
+.task-button:active{filter:brightness(.91)}
+.journal-empty{min-height:100%;padding:2px 8px 19px;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center}
+.journal-empty>svg{width:47px;height:47px;color:#1d5d4d;fill:#ffd87b;stroke-width:1.3}
+.journal-empty h2{font-size:18px;margin:16px 0 0}
+.phone-body .journal-empty p{margin:9px 0 22px;line-height:1.55;text-wrap:balance}
+.journal-empty button{width:auto;padding-inline:20px}
+#hud .mission-route .bearing-info i,#hud.immersive #guide.mission-route small{color:#ffda83}
+#hud:not(.immersive) #guide.mission-route i{background:#ffd270}
+#world-map .map-task{font-size:.77em;display:inline-flex;gap:4px;align-items:center;vertical-align:.07em;
+  margin-right:9px;color:#ffda83}
+#world-map .map-task svg{width:16px;height:16px;fill:#ffce70}
+@media(max-height:515px),(max-width:365px){
+ #handset[data-page=missions] .phone-body{padding:2px 13px 8px}
+ .task-list article{padding:10px 0}
+ .task-list h2{font-size:18px;margin:4px 0 10px}
+ .task-list ol{gap:7px;margin-bottom:4px}
+ .task-list li{font-size:12px;gap:6px}
+ .task-list li:not(:last-child)::after{height:calc(100% - 9px)}
+ .task-list .current{font-size:14px}
+ .phone-body .task-list p{font-size:12px;margin:0 0 6px 21px}
+ .task-target,.task-place,.task-extra{gap:4px;font-size:12px;min-height:41px}
+ .task-target small{font-size:11px}
+ .task-button{font-size:14px;border-radius:12px;min-height:41px}
+ .journal-empty h2{font-size:16px;margin-top:7px}
+ .phone-body .journal-empty p{font-size:12px;margin:6px 0 13px}
+ .journal-empty>svg{width:36px;height:36px}
+ .journal-empty{padding:6px}
+}

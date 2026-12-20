@@ -1,0 +1,97 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light"><title>西园桌椅 · 模型减面对照</title>
+<style>
+*{box-sizing:border-box}html{height:100%;--ink:#1b302d;--soft:#556961;--green:#006551;--mark:#b3472c;--line:#d6ddd7}
+body{margin:0;background:#f6f7f2;color:var(--ink);font:14px/1.5 "PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+button{font:inherit;cursor:pointer;color:inherit;background:none;border:none;padding:10px 13px;border-radius:6px;line-height:1.3;display:inline-flex;gap:7px;align-items:center;justify-content:center;white-space:nowrap}
+button:hover{background:#162b240a}button[aria-pressed=true]{background:var(--ink);color:white}
+button:focus-visible{outline:3px solid #17a790;outline-offset:3px}
+svg{flex:none;width:17px;height:17px;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+main{display:flex;flex-direction:column;min-height:100svh;max-width:2016px;margin:auto;padding:0 clamp(18px,3.1vw,84px)}
+header,nav,footer,.stamp,.switch,.bar,.buttons,h1,.modes,.legend,.status{display:flex;align-items:center}
+header,footer,.bar{justify-content:space-between}
+header{min-height:78px;gap:21px;border-bottom:1px solid var(--line)}
+h1{gap:11px;margin:0;font-size:20px;font-weight:650;letter-spacing:.6px}h1 svg{width:28px;height:30px;color:var(--green)}h1 small{color:var(--soft);font-size:13px;font-weight:450;letter-spacing:.1px;margin-left:3px;border-left:1px solid #b5c0ba;padding-left:16px}
+nav{gap:8px}nav button{font-size:14px;font-weight:530;padding:9px 17px}
+.bar{padding:23px 0 18px;gap:15px}.stamp{gap:11px;color:var(--soft);font-variant-numeric:tabular-nums}.chip{color:var(--green);font-weight:600}
+.buttons{gap:5px}.switch,.modes{border:1px solid #cbd4cc;border-radius:8px;gap:2px;padding:2px}.buttons button{font-size:13px}
+.switch button{padding:8px 13px}.buttons svg{width:16px;height:16px}
+#wire[aria-pressed=true]{background:#dcece5;color:var(--green)}
+#viewport{position:relative;min-height:304px;flex:1 1 48vh;border-block:1px solid var(--line);background:radial-gradient(ellipse at 50% 74%,#fcfcf9,#f2f3ed);isolation:isolate}
+#viewport:after{content:"";position:absolute;inset:0;background:linear-gradient(90deg,transparent calc(100% - 1px),#d6ddd7 calc(100% - 1px)) left / 33.333333% 100%;pointer-events:none;right:1px}
+canvas{position:absolute;display:block;inset:0;width:100%;height:100%;cursor:grab;touch-action:none}
+canvas:active{cursor:grabbing}
+.legend{position:absolute;inset:22px 0 auto;pointer-events:none}
+section{width:calc(100%/3);padding-inline:clamp(18px,2vw,42px)}
+section:nth-child(2){--key:var(--mark)}section:nth-child(3){--key:var(--green)}
+.legend section{display:flex;align-items:center;justify-content:space-between;gap:10px}
+h2{margin:0;font-size:17px;font-weight:650;color:var(--key);letter-spacing:.7px}
+.small,.muted{color:var(--soft)}.small{font-size:13px}
+.status{justify-content:space-between;gap:15px;padding-block:13px;color:var(--soft);font-size:13px}
+.status span{display:flex;align-items:center;gap:7px}
+.status svg{width:16px;height:16px}
+#readout{display:flex;padding:14px 0 24px}#readout section{display:grid;grid-template-columns:1.15fr .9fr;gap:12px}
+#readout section+section{border-left:1px solid var(--line)}.metric{display:flex;flex-direction:column;gap:2px;font-size:13px;color:var(--soft)}
+strong{font:600 clamp(25px,2.25vw,39px)/1.15 "Avenir Next",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--key,var(--ink));letter-spacing:-.8px}
+strong small{font-size:.56em;margin-left:2px;letter-spacing:0}strong.neutral{color:var(--ink)}
+footer{border-top:1px solid var(--line);gap:16px;padding:17px 0;line-height:1.7}
+#conclusion{font-size:14px;padding:4px 0;max-width:70em}footer button{color:var(--green);font-size:13px}
+dialog{max-width:min(600px,96vw);width:95vw;max-height:88svh;overflow:auto;border:1px solid var(--line);border-radius:13px;padding:24px;background:#fafbf8;color:var(--ink);box-shadow:0 15px 50px #1c2c252e}
+dialog::backdrop{background:#182c2790}
+dialog h2{font-size:19px}dialog p{line-height:1.75;color:#405851}
+dialog .bar{padding:0 0 7px}dialog button{color:var(--green)}
+details{padding:14px 0}summary{cursor:pointer;color:var(--green)}pre{white-space:pre-wrap;word-break:break-word;font-size:12px}
+#report{background:var(--green);color:white}.modes{display:none}
+#fallback{position:absolute;inset:40% 15% auto;text-align:center;color:var(--mark)}[hidden]{display:none!important}
+@media(min-width:1550px){#viewport{max-height:850px}}
+@media(max-height:740px) and (min-width:981px){header{min-height:62px}.bar{padding:10px 0}.status{padding:8px 0}#readout{padding:10px 0 15px}footer{padding:8px 0}.legend{top:14px}}
+@media(max-width:1060px){.legend section{display:block}h1 small{display:none}#readout section{padding-inline:15px}.stamp{font-size:12px}.buttons button{padding:8px}}
+@media(max-width:880px){
+main{padding:0 17px}header{flex-direction:column;align-items:stretch;gap:12px;padding:16px 0 10px}h1{font-size:18px}h1 svg{height:22px;width:22px}h1 small{display:block;font-size:12px}
+nav{gap:5px}nav button{flex:1;font-size:13px;padding:11px 5px}.bar{padding:9px 0 11px;gap:4px}.stamp{font-size:12px;gap:5px}.stamp span+span{display:none}
+.buttons{gap:2px}.buttons button{font-size:12px;padding:10px 8px}.buttons button i{display:none}.switch button{padding:9px 8px}
+#viewport{min-height:280px;flex-basis:35svh}#viewport:after{display:none}.legend{top:12px}.legend section{display:none;padding:0 14px}
+.legend section.active{display:flex;width:100%;gap:6px}h2{font-size:15px}#readout{padding:9px 0 16px}.metric{font-size:12px;gap:3px;text-align:center}
+#readout section{display:none;padding:0 4px}#readout section.active{display:grid;width:100%;grid-template-columns:1fr 1fr;border:none}.metric+.metric{border-left:1px solid var(--line)}
+.status{padding:10px 0;font-size:12px;justify-content:center}.status span+span{display:none}.modes{display:flex;margin-bottom:6px}
+.modes button{flex:1;font-size:13px;padding:10px 5px}footer{flex-direction:column;align-items:stretch;gap:4px;padding:9px 0 14px}#conclusion{font-size:13px;line-height:1.55}footer button{padding:10px 2px;align-self:start}
+}
+@media(max-width:379px){.stamp{display:none}.bar{justify-content:center}h1 small{display:none}}
+</style>
+<main>
+<header>
+<h1><svg viewBox="0 0 28 30"><path d="M3 18 14 24 25 18M3 23 14 29 25 23M3 13 14 19 25 13 14 7Z"/><path d="M3 8 14 2 25 8M14 7V2"/></svg>西园桌椅<small>五山 · 模型减面对照</small></h1>
+<nav id="models" aria-label="桌椅款式"></nav>
+</header>
+<div class="bar">
+<div class="stamp"><span class="chip" id="caseCount"></span><span id="caseId"></span></div>
+<div class="buttons">
+<div class="switch" role="group" aria-label="新方案细节层级"><button id="mid" aria-pressed="true">中景 · 同等预算</button><button id="near" aria-pressed="false">近景</button></div>
+<button id="wire" aria-label="线框" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="m12 2 9 6v9l-9 5-9-5V8zM3 8l9 5 9-5m-9 5v9M3 17l9-4V2m0 11 9 4"/></svg><i style="font-style:normal">线框</i></button>
+<button id="reset" aria-label="复位视角"><svg viewBox="0 0 24 24"><path d="M4 4v6h6M4 10a8 8 0 1 1 2 8"/></svg><i style="font-style:normal">复位</i></button>
+</div>
+</div>
+<div class="modes" aria-label="对照版本" role="group"><button data-col="0">Blender</button><button data-col="1">当前导出</button><button data-col="2">部件减面</button></div>
+<div id="viewport">
+<canvas id="studio" aria-label="旋转桌椅，可用方向键控制视角，双击复位" tabindex="0"></canvas>
+<div class="legend"></div>
+<div id="fallback" hidden>此设备未能开启 WebGL 2。下方仍可查看测量结果与导出数据。</div>
+</div>
+<div class="status"><span><svg viewBox="0 0 24 24"><path d="M6 7c-5 4-5 8 0 10 4 2 10 2 14-2s0-8-8-8m3-3-3 3 3 3M6 13v4H2"/></svg><span id="gesture">拖动同步旋转 · 滚轮缩放</span></span><span>统一材质与机位 · 独立样件</span></div>
+<div id="readout"></div>
+<footer><div id="conclusion"></div><button id="method">测量方法和来源<svg viewBox="0 0 24 24"><path d="M6 18 18 6M6 6h12v12"/></svg></button></footer>
+</main>
+<dialog id="detail"><div class="bar"><h2>测量方法和来源</h2><button id="close">关闭</button></div>
+<div id="trace"></div>
+<p><b>当前导出</b> 按三个顶点的顺序、坐标、颜色和材质匹配旧站实际保留的面，再逐面核对游戏中的分区包。对照图用源顶点和匹配到的面号重建，忽略两次压缩带来的微小坐标变化。场景光照、人物、碰撞与寻路不参与测量。</p>
+<p><b>新方案</b> 先把同一颜色里彼此相连的面分组，再简化每个部件。中景将每套三角面数控制在当前导出以内，近景允许更多面数。这里只验证三种样件的外形，还没有装回校园。</p>
+<p><b>椅壳投影重合率</b> 只取椅面和靠背，从正上方投影到 460 × 460 网格，比较与原模型重合和合并的像素数之比。<b>整体轮廓重合率</b> 取整套桌椅，从 12 个方向正交投影到 320 × 320 网格，按相同方法计算并求平均。这两个数都不能证明角色可以落座。</p>
+<p id="fingerprint"></p>
+<button id="report">导出测量数据 JSON</button>
+<details><summary>原始署名与许可</summary><pre id="credits"></pre></details>
+</dialog>
+<script type="application/json" id="evidence">/*EVIDENCE*/</script>
+<script>/*APP*/</script>
+</html>

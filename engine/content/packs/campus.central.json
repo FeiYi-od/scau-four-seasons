@@ -1,0 +1,523 @@
+{
+  "schema": 1,
+  "id": "campus.central",
+  "title": "五山 · 分区原模",
+  "map": "campus",
+  "requires": [
+    "campus.world"
+  ],
+  "models": {
+    "archives": "models/archives.glb.gz",
+    "tianjiabing": "models/tianjiabing.glb.gz",
+    "zhuyuan": "models/zhuyuan.glb.gz",
+    "bamboo": "models/bamboo.glb.gz",
+    "infobldg": "models/infobldg.glb.gz",
+    "dingying": "models/dingying.glb.gz",
+    "dulei": "models/dulei.glb.gz"
+  },
+  "entities": [
+    {
+      "id": "district.archives.entry",
+      "name": "华南农业大学档案馆 · 西门",
+      "p": [
+        -493.61,
+        4.9082,
+        -89.03
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -483.1,
+          6.98,
+          -91.13
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.archives.atrium",
+      "name": "华南农业大学档案馆 · 门厅",
+      "p": [
+        -481.58,
+        5.181,
+        -91.52
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -480.22,
+          6.47,
+          -98.39
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.archives.gallery",
+      "name": "华南农业大学档案馆 · 三楼回廊",
+      "p": [
+        -481.66,
+        12.926,
+        -92.1
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -471.5,
+          10.14,
+          -94.0
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.archives.place",
+      "name": "华南农业大学档案馆",
+      "p": [
+        -475.0,
+        10.0,
+        -93.0
+      ],
+      "zone": {
+        "size": [
+          22,
+          11,
+          18
+        ],
+        "place": true,
+        "priority": 8
+      }
+    },
+    {
+      "id": "district.archives",
+      "name": "华南农业大学档案馆",
+      "p": [
+        -466.0882,
+        11.35,
+        -95.2447
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "archives"
+      }
+    },
+    {
+      "id": "district.tianjiabing.entry",
+      "name": "田家炳体育馆 · 南广场",
+      "p": [
+        -95.257,
+        5.4298,
+        310.1
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -93.71,
+          8.56,
+          298.83
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.tianjiabing.vestibule",
+      "name": "田家炳体育馆 · 南门厅",
+      "p": [
+        -95.24,
+        4.826,
+        296.45
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -95.24,
+          6.45,
+          309.1
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.tianjiabing.place",
+      "name": "田家炳体育馆",
+      "p": [
+        -93.82,
+        9.74,
+        246.7
+      ],
+      "zone": {
+        "size": [
+          47,
+          14,
+          104
+        ],
+        "place": true,
+        "priority": 8
+      }
+    },
+    {
+      "id": "district.tianjiabing",
+      "name": "田家炳体育馆",
+      "p": [
+        -93.8702,
+        11.8345,
+        246.9532
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "tianjiabing"
+      }
+    },
+    {
+      "id": "district.zhuyuan.entry",
+      "name": "竹园宾馆 · 南门石阶",
+      "p": [
+        -212.88,
+        0.562,
+        301.55
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -212.83,
+          5.32,
+          282.42
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.zhuyuan.lobby",
+      "name": "竹园宾馆 · 接待厅",
+      "p": [
+        -212.84,
+        3.156,
+        277.94
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -212.83,
+          4.73,
+          273.4
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.zhuyuan.place",
+      "name": "竹园宾馆",
+      "p": [
+        -212.82,
+        5.61,
+        279.0
+      ],
+      "zone": {
+        "size": [
+          10.5,
+          6.1,
+          15.8
+        ],
+        "place": true,
+        "priority": 8
+      }
+    },
+    {
+      "id": "district.zhuyuan",
+      "name": "竹园宾馆",
+      "p": [
+        -212.8121,
+        8.2883,
+        283.2814
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "zhuyuan"
+      }
+    },
+    {
+      "id": "district.bamboo.entry",
+      "name": "竹园宾馆湖畔东翼 · 西侧外梯",
+      "p": [
+        -204.58,
+        -1.9672,
+        236.62
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -197.46,
+          1.14,
+          239.92
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.bamboo.landing",
+      "name": "竹园宾馆湖畔东翼 · 西门平台",
+      "p": [
+        -197.58,
+        2.046,
+        244.0
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -197.03,
+          0.25,
+          236.5
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.bamboo.lake",
+      "name": "竹园宾馆湖畔东翼 · 滨湖门廊",
+      "p": [
+        -176.2,
+        -3.8072,
+        219.96
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -177.1,
+          -0.44,
+          234.3
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.bamboo",
+      "name": "竹园宾馆湖畔东翼",
+      "p": [
+        -181.679,
+        2.605,
+        242.1893
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "bamboo"
+      }
+    },
+    {
+      "id": "district.infobldg.gallery",
+      "name": "图书馆信息楼 · 二层回廊",
+      "p": [
+        -531.83,
+        8.216,
+        43.98
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -539.8,
+          6.44,
+          48.3
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.infobldg.entry",
+      "name": "图书馆信息楼 · 南入口坡阶",
+      "p": [
+        -534.16,
+        1.3039,
+        69.31
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -537.43,
+          6.63,
+          54.22
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.infobldg.lobby",
+      "name": "图书馆信息楼 · 中庭",
+      "p": [
+        -540.16,
+        4.516,
+        49.62
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -537.46,
+          6.65,
+          47.0
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.infobldg.place",
+      "name": "图书馆信息楼",
+      "p": [
+        -537.29,
+        9.0,
+        42.61
+      ],
+      "zone": {
+        "size": [
+          13,
+          10,
+          24
+        ],
+        "place": true,
+        "priority": 8
+      }
+    },
+    {
+      "id": "district.infobldg",
+      "name": "图书馆信息楼",
+      "p": [
+        -532.3187,
+        10.89,
+        41.7287
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "infobldg"
+      }
+    },
+    {
+      "id": "district.dingying.entry",
+      "name": "丁颖旧居 · 东门廊",
+      "p": [
+        -496.13,
+        0.0729,
+        99.72
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -499.35,
+          2.74,
+          92.7
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.dingying.gable",
+      "name": "丁颖旧居 · 西山墙",
+      "p": [
+        -522.35,
+        -0.3992,
+        96.95
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -507.39,
+          4.25,
+          98.6
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.dingying",
+      "name": "丁颖旧居",
+      "p": [
+        -506.2469,
+        5.025,
+        96.5977
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "dingying"
+      }
+    },
+    {
+      "id": "district.dulei.entry",
+      "name": "杜雷旧居 · 西门",
+      "p": [
+        -490.08,
+        0.6047,
+        92.02
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -484.22,
+          2.6,
+          90.12
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.dulei.gable",
+      "name": "杜雷旧居 · 南山墙",
+      "p": [
+        -477.04,
+        -0.2236,
+        100.32
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -479.73,
+          3.99,
+          90.66
+        ]
+      },
+      "tags": [
+        "district.center"
+      ]
+    },
+    {
+      "id": "district.dulei",
+      "name": "杜雷旧居",
+      "p": [
+        -480.3079,
+        4.78,
+        87.6411
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "dulei"
+      }
+    }
+  ]
+}

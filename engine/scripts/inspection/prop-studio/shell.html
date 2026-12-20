@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#111916">
+<meta name="referrer" content="no-referrer">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; connect-src 'none'; img-src data:; style-src 'STYLE-HASH'; script-src 'SCRIPT-HASH' 'wasm-unsafe-eval'; worker-src 'none'; object-src 'none'; form-action 'none'; base-uri 'none'">
+<link rel="icon" href="data:,">
+<title>道具工坊 · 五山引擎</title>
+<style>/*CSS*/</style>
+</head>
+<body>
+<header>
+  <div class="brand"><i data-icon="PackageOpen"></i><b>五山引擎</b><span></span>道具工坊</div>
+  <nav aria-label="文件">
+    <button id="help" class="icon" aria-label="使用说明和许可" title="使用说明和许可"><i data-icon="CircleHelp"></i></button>
+    <input id="file" type="file" accept=".json,application/json" hidden>
+    <button id="open" title="选择本地 JSON 玩法包"><i data-icon="FolderOpen"></i>导入</button>
+    <button id="save" title="下载整个玩法包的副本"><i data-icon="Download"></i>导出<span> JSON</span></button>
+  </nav>
+</header>
+<main>
+  <section class="stage" aria-label="三维预览">
+    <div id="scene"></div>
+    <div class="caption"><h1 id="name"></h1><span id="key"></span></div>
+    <div class="tools">
+      <button id="hull" aria-pressed="false"><i data-icon="Box"></i>碰撞体</button>
+      <button id="focus" class="icon" aria-label="恢复视角" title="恢复视角"><i data-icon="Focus"></i></button>
+    </div>
+    <div class="foot">
+      <span id="gesture"><i data-icon="Orbit"></i>拖动旋转<span id="zoomHint"> · 滚轮缩放</span><span id="touchHint"> · 双指缩放</span></span>
+      <div id="timeline" hidden>
+        <button id="prev" class="icon" aria-label="上一帧" title="上一帧"><i data-icon="StepBack"></i></button>
+        <button id="pause" class="icon" aria-label="暂停"><i data-icon="Pause"></i></button>
+        <button id="next" class="icon" aria-label="下一帧" title="下一帧"><i data-icon="StepForward"></i></button>
+        <div class="trace" title="拖动曲线逐帧回看">
+          <svg viewBox="0 0 270 32" preserveAspectRatio="none" aria-hidden="true">
+            <path id="area"/><path id="curve" fill="none" vector-effect="non-scaling-stroke"/>
+            <path d="M0 27H270" stroke="#74867c" vector-effect="non-scaling-stroke"/>
+            <path id="progress" stroke="#d8ee92" vector-effect="non-scaling-stroke"/>
+          </svg>
+          <span id="head"></span>
+          <input id="time" type="range" value="0" min="0" max="270" step="1" aria-label="回看试落">
+        </div>
+        <div class="counter"><output id="seconds" for="time" aria-live="off">0.00 s</output><small id="step"></small></div>
+        <button id="close" class="icon" title="退出回看，恢复先前视角" aria-label="返回模型"><i data-icon="X"></i></button>
+      </div>
+    </div>
+    <div id="loading" role="status">正在准备试验台…</div>
+    <div id="notice" role="status" hidden></div>
+  </section>
+  <aside aria-label="物件检查器">
+    <div id="items" role="group" aria-label="切换物件"></div>
+    <div class="properties">
+      <div class="row"><span id="sizeLabel">外形</span><strong id="dimensions"></strong></div>
+      <div class="row"><label for="surface">表面材质</label><select id="surface"><option value="rubber">橡胶</option><option value="wood">木材</option><option value="">默认</option></select></div>
+      <div class="row"><label for="color">漆色</label><label class="paint"><span id="hex"></span><input type="color" id="color" aria-label="道具颜色"></label></div>
+    </div>
+    <div class="physics">
+      <div class="row"><h2>物理参数</h2><button id="reset" disabled><i data-icon="RotateCcw"></i>还原</button></div>
+      <div class="tune">
+        <div class="row"><label for="mass">质量</label><output for="mass" id="kg"></output></div>
+        <input type="range" id="mass" aria-label="质量，千克" min="0.15" max="3" step="0.01" value="1.3">
+      </div>
+      <div class="tune">
+        <div class="row"><label for="bounce">恢复系数</label><output for="bounce" id="rate"></output></div>
+        <input type="range" id="bounce" min="0" max="0.85" step="0.01" value="0.19">
+      </div>
+    </div>
+    <div class="experiment">
+      <div class="row"><label for="floor">落地表面</label><select id="floor"><option value="stone">石材</option><option value="wood">木材</option><option value="rubber">橡胶</option></select></div>
+      <button id="drop"><i data-icon="ArrowDownToLine"></i>从 60 cm 试落</button>
+      <div id="result" role="status" aria-live="polite">90 Hz 物理模拟 · 可回看 3 秒</div>
+    </div>
+  </aside>
+</main>
+<dialog id="manual" aria-labelledby="manualTitle">
+  <div class="row"><h2 id="manualTitle">道具工坊</h2><button id="dismiss" class="icon" aria-label="关闭说明" autofocus><i data-icon="X"></i></button></div>
+  <p>拖动模型查看各面，用滚轮或双指缩放。点选模型后也可用方向键转动、加减键缩放，按 Home 复位。</p>
+  <h3>试落与回看</h3>
+  <p>物件底部离地 60 厘米，每秒模拟 90 步。点下方实测值可跳到首次触地或第一次反弹的最高点。曲线记录物件中心的高度变化。拖动曲线或使用逐帧按钮查看接触瞬间。按 Esc 或点 × 返回原视角。</p>
+  <p>物件和地面共同决定回弹。手动设置的恢复系数会优先于材质默认值。开启系统的减少动态效果后，试落会暂停在首次反弹的最高点。</p>
+  <h3>本地玩法包</h3>
+  <p>可导入最多 256 KiB、含 1–16 件可拿道具的 JSON 玩法包。支持球、木箱和方盒。工坊只模拟选中的道具，保留原有位置、规则和其他内容。导出会下载完整副本，试落地面不会写入包内。</p>
+  <p>还原只作用于当前道具。切换文件前请先导出要保留的修改。安装前仍需用共建工具检查依赖和摆放位置。</p>
+  <details><summary>开源组件与许可</summary><pre id="licenses"><!--NOTICE--></pre></details>
+</dialog>
+<!--APP-->
+</body>
+</html>

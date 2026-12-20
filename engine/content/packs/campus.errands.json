@@ -1,0 +1,20 @@
+{
+  "schema": 1, "id": "campus.errands", "map": "campus", "title": "五山 · 顺路的事",
+  "requires": ["campus.world"],
+  "entities": [
+    {"id":"errand.west","name":"西园 · 二楼取餐口","p":[-1142.23834,2.202,-441.76488],
+      "anchor":{"target":[-1141.59078,3.6589,-442.77516],"travel":true}},
+    {"id":"errand.steps","name":"体育馆 · 阿禾等餐处","p":[99.67908,0.112,468.71778],
+      "anchor":{"target":[100.9,1.48,469.5],"travel":true}},
+    {"id":"errand.pier","name":"儒亭 · 湖边写生处","p":[-362.88616,-11.448,453.31445],
+      "anchor":{"target":[-363.9839,-10.0267,454.2618],"travel":true}},
+    {"id":"errand.desk","name":"西园 · 取餐台","p":[-1141.99,2.632,-442.955],"yaw":-0.96049,
+      "body":{"mode":"fixed","shape":"box","size":[0.78,0.86,0.54],"surface":"wood"},
+      "view":{"kind":"pickupCounter","color":"#18534a"}},
+    {"id":"errand.supper","name":"西园外带餐袋","tags":["takeaway"],
+      "p":[-1142.076,3.156,-442.892],"yaw":-0.96049,
+      "body":{"mode":"dynamic","shape":"box","size":[0.196,0.184,0.140],"mass":0.78,
+        "surface":"cloth","friction":0.86,"restitution":0.015},
+      "grip":{"reach":0.51},"view":{"kind":"takeaway","color":"#236658"}}
+  ]
+}

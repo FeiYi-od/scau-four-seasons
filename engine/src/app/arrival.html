@@ -1,0 +1,56 @@
+<div id="boot" aria-label="正在进入游戏">
+  <div class="ws-film" aria-hidden="true">
+    <div class="ws-shot ws-alley">
+      <div class="ws-back"><img data-plate="{{avenue}}" alt="" fetchpriority="high"></div>
+      <i class="ws-sun"></i>
+      <div class="ws-hero"><img data-plate="{{rider}}" alt="" fetchpriority="high"></div>
+      <div class="ws-bough"><img data-plate="{{branch}}" alt=""></div>
+    </div>
+    <div class="ws-shot ws-hall">
+      <div class="ws-back"><img data-plate="{{court}}" alt="" fetchpriority="low"></div>
+      <i class="ws-beams"></i>
+      <div class="ws-hero"><img data-plate="{{player}}" alt="" fetchpriority="low"></div>
+    </div>
+    <div class="ws-shot ws-lake">
+      <div class="ws-back"><img data-plate="{{lake}}" alt=""></div>
+      <i class="ws-sun"></i>
+      <div class="ws-hero"><img data-plate="{{photo}}" alt=""></div>
+    </div>
+    <div class="ws-shot ws-team">
+      <div class="ws-back"><img data-plate="{{hall}}" alt=""></div>
+      <i class="ws-beams"></i>
+      <div class="ws-hero"><img data-plate="{{team}}" alt=""></div>
+    </div>
+    <div class="ws-wind">{{wind}}</div>
+    <div class="ws-flash"></div>
+    <div class="ws-matte"></div>
+  </div>
+  <h1 class="ws-title"><img src="{{brush}}" alt="游历五山" fetchpriority="high"><small>华南农业大学<i></i>五山校区</small></h1>
+  <div class="ws-loading">
+    <div class="ws-road" aria-hidden="true">
+      <svg class="ws-scoot" viewBox="0 0 64 45" fill="currentColor" xmlns="http://www.w3.org/2000/svg">
+        <g class="ws-spoke">
+          <circle cx="12" cy="36" r="7.5" fill="#11202c" stroke="currentColor" stroke-width="2.5"/>
+          <path d="M12 30v12m-5-3 10-6m-10 0 10 6" stroke="currentColor" fill="none" stroke-width="1.1"/>
+        </g>
+        <g class="ws-spoke">
+          <circle cx="53" cy="36" r="7.5" fill="#11202c" stroke="currentColor" stroke-width="2.5"/>
+          <path d="M53 30v12m-5-3 10-6m-10 0 10 6" stroke="currentColor" fill="none" stroke-width="1.1"/>
+        </g>
+        <path d="M3 30q6-11 19-3l4 6h13l6-13h4l-6 16H24l-12 2v-5h8l-3-4q-5-4-14 1" />
+        <path d="M53 36 46 16h-7M46 25h-3M44 31q6-9 16-4" stroke="currentColor" stroke-width="2.7" fill="none" stroke-linejoin="round" stroke-linecap="round"/>
+        <path d="M49 18h12l-3 6h-7zM10 21q0-2 2-2h14l1 4H11z"/>
+        <path fill="var(--paint)" stroke="currentColor" stroke-width=".7" d="M12 23h14l1 10H17l-1-6h-4zM50 18h10l-2 5h-6z"/>
+        <path d="M18 26h5v1h-5z"/>
+        <circle cx="30" cy="6" r="4.35"/>
+        <path fill="var(--paint)" stroke="currentColor" stroke-width=".9" d="M24.6 6a5.5 5.5 0 0111-1l-9 1.6z"/>
+        <path d="M28 9q3 1 1 6l-3 5 8 2q2 0 2 3l-1 5 4 2H31l-.3-7L19 23q-1-6 3-11l3-3zm-8 1-6 1-2 8h6z"/>
+        <path d="M27 12l6 5 8-1" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="3"/>
+      </svg>
+    </div>
+    <div class="ws-state"><span role="status">正在前往五山</span><em aria-hidden="true"></em></div>
+    <div class="ws-rail"><i></i></div>
+    <progress max="100" aria-label="进入进度"></progress>
+    <button type="button" onclick="location.reload()">重新加载</button>
+  </div>
+</div>

@@ -1,0 +1,11 @@
+{
+  "steps":[{"cmd":{"type":"time","hour":17},"ticks":3}],
+  "assertions":[
+    {"id":"source","kind":"cause","within":0,"events":[
+      {"type":"command.requested","origin":"agent","where":{"cmd":"time"}},
+      {"type":"time.changed","where":{"hour":17}}
+    ]},
+    {"id":"once","kind":"count","on":{"type":"time.changed"},"equals":1,"ticks":[1,3]},
+    {"id":"idle","kind":"held","equals":null}
+  ]
+}

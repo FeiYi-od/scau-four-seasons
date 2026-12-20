@@ -1,0 +1,10 @@
+{
+  "schema": 1,
+  "id": "cargo.blocked",
+  "author": "li",
+  "map": "workshop",
+  "pack": "workshop",
+  "edits": [
+    {"op": "move", "id": "workshop.crate", "p": [0, 0.35, -4.6]}
+  ]
+}

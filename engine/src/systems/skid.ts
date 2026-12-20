@@ -1,0 +1,116 @@
+// SPDX-License-Identifier: MIT
+import type {Entity,Vec} from '../content/schema'
+import type {Physics} from '../kernel/physics'
+import {G,type Corners,type Vehicle} from '../kernel/protocol'
+import {delta,dot,vadd} from '../kernel/math'
+import {toVehicle} from './riding'
+import {hubX} from './cabin'
+import {cabinWitness} from './cabinContact'
+import {tyreSection} from './tyreSection'
+import type {RoadFit} from './suspension'
+import {strutLimit} from './suspension'
+
+const climb=1.48
+
+/** A low edge can carry the underbody while the wheels travel over it.
+ * The static obstacle stays in every test. A frontal impact above the
+ * tyre centre or any obstacle without a clear vertical escape still stops
+ * the vehicle. The rise and lost speed come from this slice of motion. */
+export function skid(p:Physics,e:Entity,hit:string,old:Vec,v:Vehicle,fit:RoadFit,
+                     yaw:number,steer:number,speed:number,dt:number,
+                     clear:(q:Vec,pitch:number)=>string|null){
+  const s=e.ride!,r=s.wheelRadius,b=s.wheelbase
+  const springTravel=strutLimit(s)
+  const m=cabinWitness(p,e,hit,v,{...fit,yaw,steer,tyre:false})
+  if(!m)return
+  const point=delta(m.at,fit.p)
+  const height=dot(point,toVehicle([0,1,0],yaw,fit.pitch,fit.roll))
+  const deltaH=old[1]-fit.p[1]
+  if(e.body?.shape!=='box')return
+  const held=Math.max(0,deltaH+Math.abs(Math.sin(v.pitch)-Math.sin(fit.pitch))*e.body.size[2]*.5+
+    Math.abs(Math.sin(v.roll)-Math.sin(fit.roll))*e.body.size[0]*.5)
+  const travel=Math.abs(speed)*dt
+  const budget=Math.min(r*.64,held+.006+travel*climb)
+  if(height>Math.min(r+.012,.48)+held||height<.12)return
+  const lift=(amount:number,axis:number)=>{
+    const pitch=fit.pitch+axis*amount/b
+    if(Math.abs(pitch)>.84)return
+    // The opposite hub is the pivot, including the tilted wheel axis.
+    // The small cosine correction keeps a loaded strut within stroke.
+    const raise=axis?Math.abs(Math.sin(pitch)-Math.sin(fit.pitch))*b*.5+
+      Math.max(0,Math.cos(fit.pitch)-Math.cos(pitch))*
+      ((r+springTravel)*Math.cos(fit.roll)+s.cabin!.track*.5*Math.abs(Math.sin(fit.roll))):amount
+    const q:Vec=[fit.p[0],fit.p[1]+raise,fit.p[2]]
+    if(clear(q,pitch))return
+    return {p:q,pitch,raise}
+  }
+  if(!lift(budget,0))return
+  const along=dot(point,toVehicle([0,0,-1],yaw,fit.pitch,fit.roll))
+  // A bumper well ahead of the tyre cannot roll up a steep, convex
+  // obstacle. A tiny overlap may nevertheless clear on every vertical
+  // retry, especially with the suspension allowance reapplied per tick.
+  // Check the actual grade across the contact patch. A single triangle
+  // normal at the corner is unstable. A low lip with a flat top and no
+  // matching surface behind it is still handled by the lift budget.
+  const direction=Math.sign(speed)
+  if(direction*along>Math.abs((direction>0?s.frontHub!:s.rearHub!)[2])+r){
+    const tangent=toVehicle([0,0,-direction],yaw,0)
+    const half=.04*r,range=r*.5
+    const ahead=p.support(vadd(m.at,tangent,half),range,range)
+    if(ahead?.id===hit){
+      const behind=p.support(vadd(m.at,tangent,-half),range,range)
+      const start=behind?.id===hit?behind:p.support(m.at,range,range)
+      const span=start===behind?2*half:half
+      if(start?.id===hit&&ahead.y-start.y>span*(climb+direction*Math.tan(fit.pitch)))return
+    }
+  }
+  let best:ReturnType<typeof lift>
+  for(const axis of [Math.sign(along),0]){
+    let a=0,b=budget,trial=lift(b,axis)
+    if(!trial)continue
+    for(let i=0;i<6;i++){
+      const mid=(a+b)/2,q=lift(mid,axis)
+      if(q){trial=q;b=mid}else a=mid
+    }
+    if(!best||trial.raise<best.raise)best=trial
+    if(!axis)break
+  }
+  if(!best)return
+  const work=Math.min(best.raise,Math.max(0,best.p[1]-old[1]))
+  const remaining=speed*speed-2*G*work
+  if(remaining<0)return
+  const springs:Corners=[0,0,0,0],up=Math.cos(best.pitch)*Math.cos(fit.roll)
+  let unladen=0
+  for(let i=0;i<4;i++){
+    if(i===1&&s.cabin!.trike){
+      springs[1]=springs[0]
+      if(unladen&1)unladen|=2
+      continue
+    }
+    const r=i<2?s.frontRadius??s.wheelRadius:s.wheelRadius
+    const hub:Vec=[hubX(s,i),r+fit.springs[i],i<2?s.frontHub![2]:s.rearHub![2]]
+    const initial=toVehicle(hub,yaw,fit.pitch,fit.roll)
+    const rise=best.raise+toVehicle(hub,yaw,best.pitch,fit.roll)[1]-initial[1]
+    const at=fit.springs[i]-rise/up
+    springs[i]=Math.min(springTravel,Math.max(-springTravel,at))
+    hub[1]=r+springs[i]
+    const t=tyreSection(s,i,yaw,best.pitch,fit.roll,steer)
+    if(!t)return
+    const centre=vadd(vadd(best.p,toVehicle(hub,yaw,best.pitch,fit.roll)),t.offset)
+    const blocked=(q:Vec)=>p.blocked(q,t.shape,[e.id,'player'],t.rotation)
+    if(blocked(centre)){
+      // Rotating around the opposite axle changes the horizontal contact
+      // too. Retrace the entire remaining stroke along the strut.
+      const axis=toVehicle([0,1,0],yaw,best.pitch,fit.roll)
+      const top=vadd(centre,axis,springTravel-springs[i])
+      if(blocked(top))return
+      const press=p.castFixedShape(top,centre,t.shape,t.rotation)
+      if(!press||press.distance<.003||blocked(vadd(top,axis,.003-press.distance)))return
+      springs[i]=springTravel-press.distance+.003
+    }else if(at< -springTravel)unladen|=1<<i
+  }
+  fit.p=best.p;fit.pitch=best.pitch;fit.springs=springs
+  const air=((unladen&3)===3?1:0)|((unladen&12)===12?2:0)
+  if(air)fit.axles={front:0,rear:0,...fit.axles,air:air|(fit.axles?.air??0)}
+  return {speed:Math.sign(speed)*Math.sqrt(remaining),scrape:{id:hit,at:m.at,normal:m.normal,speed,normalSpeed:work/dt}}
+}

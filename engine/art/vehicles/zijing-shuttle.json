@@ -1,0 +1,355 @@
+{
+  "asset": "Zijing-04 / Taishan-9",
+  "author": "FeiYi-od",
+  "contribution": "https://github.com/KevinYoung-Kw/scau-four-seasons/pull/29",
+  "source": "https://github.com/FeiYi-od/scau-four-seasons/tree/709742bc77f732f4278d32e343bc9c1f0a8718ca/models/zijing_shuttle",
+  "license": "GPL-3.0-only",
+  "licenseFile": "GPL-3.0-only.txt",
+  "adaptation": "Wushan, 2026-12-20. Blender 5.2.2. Local Chinese lettering in STHeiti Medium and Kaiti. Retained shuttle and road sign only. No reference photos, background streets, font files or third-party executables.",
+  "packing": "node scripts/inspection/shuttle76.mjs <Blender output> <empty destination> <report.json>",
+  "geometry": "Rotate the separate authored exports 180° around Y. Preserve metres, pivot points, individual rolling wheels and steering. The near vehicle retains the complete geometry. Simplified geometry is used at a distance.",
+  "simulation": "975 kg, 8.333 m/s, single-speed 9:1 drivetrain and suspension are gameplay estimates. Seat contacts follow the original anchors. Approach 12 cm wider for capsule clearance. The right-side steps carry the passengers. Rear bench faces backward. No scheduled service or real payments.",
+  "inputs": {
+    "Zijing-04.glb": "77558b3bf369c49c3c0c7a13c7894a9bd8f33d4c5c46c8ea31264b56ec8fc964",
+    "Taishan-9.glb": "3ba0a5c941b4eabd06105af403c59f3d45714e8ae8fd4f02d6b584060b4c66d7"
+  },
+  "outputs": {
+    "s76zijing.glb.gz": {
+      "sha256": "f397e7f482adcd05aab2388e00c12c05354d6f855ac2d33fa5dae9802cae7af5",
+      "bytes": 549303,
+      "triangles": 39025
+    },
+    "s76zijing-near.glb.gz": {
+      "sha256": "af5ee649a84b8e6273d3a6b1afed7426608d10a3e9a1e3ef5e211aacde8edfa5",
+      "bytes": 3459703,
+      "triangles": 314572
+    },
+    "s76taishan.glb.gz": {
+      "sha256": "2d0012e2e1d80c04e39176bec559757d815fa8aa8909df08369b3b7f315bb5ef",
+      "bytes": 554458,
+      "triangles": 45408
+    }
+  },
+  "anchors": {
+    "Camera.Chase": {
+      "at": [
+        0,
+        3.13,
+        6.78
+      ],
+      "role": "chase",
+      "look_at": "Camera.Target"
+    },
+    "Camera.Driver": {
+      "at": [
+        -0.42,
+        1.536,
+        -1.705
+      ],
+      "role": "driver"
+    },
+    "Camera.Target": {
+      "at": [
+        0,
+        1.08,
+        -0.81
+      ],
+      "role": "target"
+    },
+    "Driver": {
+      "at": [
+        -0.42,
+        0.82623,
+        -1.635
+      ],
+      "entry": "Entry.01",
+      "row": 1,
+      "rear_facing": false,
+      "role": "driver",
+      "anchor": "cushion_top"
+    },
+    "Entry.01": {
+      "at": [
+        1.09,
+        0,
+        -2.215
+      ],
+      "step_height_m": 0.345,
+      "row": 1
+    },
+    "Entry.02": {
+      "at": [
+        1.09,
+        0,
+        -1.106
+      ],
+      "step_height_m": 0.345,
+      "row": 2
+    },
+    "Entry.03": {
+      "at": [
+        1.09,
+        0,
+        -0.379
+      ],
+      "step_height_m": 0.345,
+      "row": 3
+    },
+    "Entry.04": {
+      "at": [
+        1.09,
+        0,
+        0.474
+      ],
+      "step_height_m": 0.345,
+      "row": 4
+    },
+    "Entry.05": {
+      "at": [
+        1.09,
+        0,
+        1.216
+      ],
+      "step_height_m": 0.345,
+      "row": 5
+    },
+    "Entry.06": {
+      "at": [
+        1.09,
+        0,
+        2.529
+      ],
+      "step_height_m": 0.322,
+      "row": 6
+    },
+    "wheelRL": [
+      -0.658,
+      0.285,
+      1.75
+    ],
+    "wheelRR": [
+      0.658,
+      0.285,
+      1.75
+    ],
+    "Seat.01": {
+      "at": [
+        0,
+        0.82623,
+        -1.635
+      ],
+      "entry": "Entry.01",
+      "row": 1,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.02": {
+      "at": [
+        0.42,
+        0.82623,
+        -1.635
+      ],
+      "entry": "Entry.01",
+      "row": 1,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.03": {
+      "at": [
+        -0.42,
+        0.811,
+        -0.79
+      ],
+      "entry": "Entry.02",
+      "row": 2,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.04": {
+      "at": [
+        0,
+        0.811,
+        -0.79
+      ],
+      "entry": "Entry.02",
+      "row": 2,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.05": {
+      "at": [
+        0.42,
+        0.811,
+        -0.79
+      ],
+      "entry": "Entry.02",
+      "row": 2,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.06": {
+      "at": [
+        -0.42,
+        0.811,
+        0.055
+      ],
+      "entry": "Entry.03",
+      "row": 3,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.07": {
+      "at": [
+        0,
+        0.811,
+        0.055
+      ],
+      "entry": "Entry.03",
+      "row": 3,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.08": {
+      "at": [
+        0.42,
+        0.811,
+        0.055
+      ],
+      "entry": "Entry.03",
+      "row": 3,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.09": {
+      "at": [
+        -0.42,
+        0.811,
+        0.9
+      ],
+      "entry": "Entry.04",
+      "row": 4,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.10": {
+      "at": [
+        0,
+        0.811,
+        0.9
+      ],
+      "entry": "Entry.04",
+      "row": 4,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.11": {
+      "at": [
+        0.42,
+        0.811,
+        0.9
+      ],
+      "entry": "Entry.04",
+      "row": 4,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.12": {
+      "at": [
+        -0.42,
+        0.82623,
+        1.68
+      ],
+      "entry": "Entry.05",
+      "row": 5,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.13": {
+      "at": [
+        0,
+        0.82623,
+        1.68
+      ],
+      "entry": "Entry.05",
+      "row": 5,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.14": {
+      "at": [
+        0.42,
+        0.82623,
+        1.68
+      ],
+      "entry": "Entry.05",
+      "row": 5,
+      "rear_facing": false,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.15": {
+      "at": [
+        -0.42,
+        0.82623,
+        2.218
+      ],
+      "entry": "Entry.06",
+      "row": 6,
+      "rear_facing": true,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.16": {
+      "at": [
+        0,
+        0.82623,
+        2.218
+      ],
+      "entry": "Entry.06",
+      "row": 6,
+      "rear_facing": true,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "Seat.17": {
+      "at": [
+        0.42,
+        0.82623,
+        2.218
+      ],
+      "entry": "Entry.06",
+      "row": 6,
+      "rear_facing": true,
+      "role": "passenger",
+      "anchor": "cushion_top"
+    },
+    "wheelFL": [
+      -0.658,
+      0.285,
+      -1.635
+    ],
+    "wheelFR": [
+      0.658,
+      0.285,
+      -1.635
+    ],
+    "steering": [
+      -0.42,
+      1.071,
+      -2.06
+    ]
+  }
+}

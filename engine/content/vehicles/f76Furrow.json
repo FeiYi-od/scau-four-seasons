@@ -1,0 +1,274 @@
+{
+  "frontHub": [
+    0,
+    0.319,
+    -0.804
+  ],
+  "rearHub": [
+    0,
+    0.504,
+    0.746
+  ],
+  "wheelRadius": 0.504,
+  "frontRadius": 0.319,
+  "wheelbase": 1.55,
+  "steeringAxis": [
+    0,
+    0.881,
+    0.472
+  ],
+  "steeringPivot": [
+    0,
+    1.278,
+    0.245
+  ],
+  "parts": {
+    "wheelFL": {
+      "pivot": [
+        -0.526,
+        0.319,
+        -0.804
+      ],
+      "box": {
+        "min": [
+          -0.611938,
+          0.000152,
+          -1.122848
+        ],
+        "max": [
+          -0.428344,
+          0.637848,
+          -0.485152
+        ],
+        "size": [
+          0.183594,
+          0.637695,
+          0.637695
+        ]
+      }
+    },
+    "wheelFR": {
+      "pivot": [
+        0.526,
+        0.319,
+        -0.804
+      ],
+      "box": {
+        "min": [
+          0.428344,
+          0.000152,
+          -1.122848
+        ],
+        "max": [
+          0.611938,
+          0.637848,
+          -0.485152
+        ],
+        "size": [
+          0.183594,
+          0.637695,
+          0.637695
+        ]
+      }
+    },
+    "wheelRL": {
+      "pivot": [
+        -0.526,
+        0.504,
+        0.746
+      ],
+      "box": {
+        "min": [
+          -0.665648,
+          0.000094,
+          0.242094
+        ],
+        "max": [
+          -0.388793,
+          1.007906,
+          1.249906
+        ],
+        "size": [
+          0.276855,
+          1.007813,
+          1.007813
+        ]
+      }
+    },
+    "wheelRR": {
+      "pivot": [
+        0.526,
+        0.504,
+        0.746
+      ],
+      "box": {
+        "min": [
+          0.388793,
+          0.000094,
+          0.242094
+        ],
+        "max": [
+          0.665648,
+          1.007906,
+          1.249906
+        ],
+        "size": [
+          0.276855,
+          1.007813,
+          1.007813
+        ]
+      }
+    },
+    "steering": {
+      "pivot": [
+        0,
+        1.278,
+        0.245
+      ],
+      "box": {
+        "min": [
+          -0.200195,
+          1.176438,
+          0.070195
+        ],
+        "max": [
+          0.200195,
+          1.380051,
+          0.426641
+        ],
+        "size": [
+          0.400391,
+          0.203613,
+          0.356445
+        ]
+      }
+    }
+  },
+  "source": {
+    "stem": "tractor",
+    "key": "f76Furrow",
+    "source": "https://github.com/KevinYoung-Kw/scau-four-seasons/pull/31",
+    "revision": "3a70d7d46b01bb1e0be152913b00b12a4523b9a6",
+    "author": "Qiongkura",
+    "sha256": "a608934fdf80ec8e0e09ddd43f30c78ace397626c675d2be469e1a229847e04b",
+    "hubs": {
+      "wheelFR": [
+        0.526,
+        0.319,
+        -0.804
+      ],
+      "wheelRR": [
+        0.536,
+        0.504,
+        0.746
+      ],
+      "wheelFL": [
+        -0.526,
+        0.319,
+        -0.804
+      ],
+      "wheelRL": [
+        -0.536,
+        0.504,
+        0.746
+      ]
+    },
+    "groups": [
+      {
+        "role": "frame",
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "sourceTriangles": 68080,
+        "parts": 595
+      },
+      {
+        "role": "wheelFR",
+        "pivot": [
+          0.526,
+          0.319,
+          -0.804
+        ],
+        "sourceTriangles": 16168,
+        "parts": 35
+      },
+      {
+        "role": "wheelRR",
+        "pivot": [
+          0.526,
+          0.504,
+          0.746
+        ],
+        "sourceTriangles": 17552,
+        "parts": 39
+      },
+      {
+        "role": "wheelFL",
+        "pivot": [
+          -0.526,
+          0.319,
+          -0.804
+        ],
+        "sourceTriangles": 16168,
+        "parts": 35
+      },
+      {
+        "role": "wheelRL",
+        "pivot": [
+          -0.526,
+          0.504,
+          0.746
+        ],
+        "sourceTriangles": 17552,
+        "parts": 39
+      },
+      {
+        "role": "steering",
+        "pivot": [
+          0,
+          1.278,
+          0.245
+        ],
+        "sourceTriangles": 960,
+        "parts": 5
+      },
+      {
+        "role": "glassFrame",
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "sourceTriangles": 1200,
+        "parts": 36
+      },
+      {
+        "role": "brake",
+        "pivot": [
+          0,
+          1.021,
+          1.142
+        ],
+        "sourceTriangles": 1128,
+        "parts": 6
+      }
+    ],
+    "base": {
+      "file": "f76Furrow.glb.gz",
+      "triangles": 12790,
+      "draws": 8,
+      "sha256": "ef48974b6dc74245bc4e95f98216832ff39a0058c135afcd65993816348381ef",
+      "bytes": 148771
+    },
+    "near": {
+      "file": "f76FurrowNear.glb.gz",
+      "triangles": 80706,
+      "draws": 8,
+      "sha256": "cc01394f34c60b54148163ff51a56807f55cfac8b1b7f844c5ef562887011c4f",
+      "bytes": 777439
+    }
+  },
+  "track": 1.052
+}

@@ -1,0 +1,224 @@
+{
+  "frontHub": [
+    0,
+    0.10287,
+    -0.43213
+  ],
+  "rearHub": [
+    0,
+    0.10287,
+    0.40613
+  ],
+  "wheelRadius": 0.10287,
+  "wheelbase": 0.83826,
+  "steeringAxis": [
+    0,
+    0.98,
+    0.2
+  ],
+  "steeringPivot": [
+    0,
+    0.305,
+    -0.399
+  ],
+  "parts": {
+    "FrontWheel": {
+      "pivot": [
+        0,
+        0.10287,
+        -0.43213
+      ],
+      "box": {
+        "min": [
+          -0.032227,
+          -0.000157,
+          -0.535157
+        ],
+        "max": [
+          0.032227,
+          0.205897,
+          -0.329103
+        ],
+        "size": [
+          0.064453,
+          0.206055,
+          0.206055
+        ]
+      }
+    },
+    "RearWheel": {
+      "pivot": [
+        0,
+        0.10287,
+        0.40613
+      ],
+      "box": {
+        "min": [
+          -0.032227,
+          -0.000157,
+          0.303103
+        ],
+        "max": [
+          0.032227,
+          0.205897,
+          0.509157
+        ],
+        "size": [
+          0.064453,
+          0.206055,
+          0.206055
+        ]
+      }
+    },
+    "Steering": {
+      "pivot": [
+        0,
+        0.305,
+        -0.399
+      ],
+      "box": {
+        "min": [
+          -0.222656,
+          -0.000157,
+          -0.535157
+        ],
+        "max": [
+          0.222656,
+          1.139961,
+          -0.163648
+        ],
+        "size": [
+          0.445313,
+          1.140118,
+          0.371509
+        ]
+      }
+    }
+  },
+  "source": {
+    "stem": "e2-plus",
+    "key": "f76Breeze",
+    "source": "https://github.com/KevinYoung-Kw/scau-four-seasons/pull/31",
+    "revision": "3a70d7d46b01bb1e0be152913b00b12a4523b9a6",
+    "author": "Qiongkura",
+    "sha256": "157b1cd899f3cd25fe40752ea7ad3e628e36a2c82f373403b5c3a757d3b03d4b",
+    "hubs": {
+      "rear": [
+        0,
+        0.10287,
+        0.40613
+      ],
+      "front": [
+        0,
+        0.10287,
+        -0.43213
+      ]
+    },
+    "groups": [
+      {
+        "role": "frame",
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "sourceTriangles": 23292,
+        "parts": 131
+      },
+      {
+        "role": "rear",
+        "pivot": [
+          0,
+          0.10287,
+          0.40613
+        ],
+        "sourceTriangles": 25300,
+        "parts": 85
+      },
+      {
+        "role": "steering",
+        "pivot": [
+          0,
+          0.305,
+          -0.399
+        ],
+        "sourceTriangles": 24704,
+        "parts": 115
+      },
+      {
+        "role": "front",
+        "pivot": [
+          0,
+          0.10287,
+          -0.43213
+        ],
+        "sourceTriangles": 25300,
+        "parts": 85
+      },
+      {
+        "role": "headlamp",
+        "pivot": [
+          0,
+          1.082,
+          -0.2778
+        ],
+        "sourceTriangles": 640,
+        "parts": 2
+      },
+      {
+        "role": "glassSteering",
+        "pivot": [
+          0,
+          0.305,
+          -0.399
+        ],
+        "sourceTriangles": 188,
+        "parts": 1
+      },
+      {
+        "role": "stand",
+        "pivot": [
+          -0.082,
+          0.089,
+          -0.087
+        ],
+        "sourceTriangles": 248,
+        "parts": 2
+      },
+      {
+        "role": "stop",
+        "pivot": [
+          0,
+          0.17687,
+          0.523
+        ],
+        "sourceTriangles": 188,
+        "parts": 1
+      },
+      {
+        "role": "glassFrame",
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "sourceTriangles": 396,
+        "parts": 9
+      }
+    ],
+    "base": {
+      "file": "f76Breeze.glb.gz",
+      "triangles": 5488,
+      "draws": 9,
+      "sha256": "22a9c492ea46db5da5ca67d7d2cde54981ee309e29ae4ffdb2db042eeb93c865",
+      "bytes": 66708
+    },
+    "near": {
+      "file": "f76BreezeNear.glb.gz",
+      "triangles": 54900,
+      "draws": 9,
+      "sha256": "98219dd07796fee50ff796d07a22b8543d241f1c77e5d4d6a7eb25f5bf40fde8",
+      "bytes": 531568
+    }
+  }
+}

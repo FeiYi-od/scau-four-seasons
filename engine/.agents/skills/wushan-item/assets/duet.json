@@ -1,0 +1,115 @@
+{
+  "schema": 1,
+  "map": "workshop",
+  "changes": [
+    {
+      "schema": 1, "id": "duet.props", "author": "示例作者",
+      "package": {
+        "schema": 1, "map": "workshop", "id": "workshop.beats", "title": "双色节奏棒",
+        "entities": [
+          {
+            "id": "beats.mint", "name": "薄荷青节奏棒", "p": [2.8, 0.224, -7.96],
+            "body": {"mode": "dynamic", "shape": "box", "size": [0.08, 0.24, 0.08], "mass": 0.19, "surface": "wood"},
+            "view": {"kind": "box", "color": "#24C7AD"},
+            "grip": {
+              "tool": "prop", "reach": 1.2,
+              "handling": {"paired": true, "carry": [0.29, 1.1, -0.42], "sight": [0.24, 1.36, -0.49]},
+              "sockets": {"right": {"shape": "wrap", "p": [0, -0.025, 0], "radius": 0.04, "fingers": [0, 0, -1], "back": [1, 0, 0]}}
+            }
+          },
+          {
+            "id": "beats.coral", "name": "珊瑚橙节奏棒", "p": [3.18, 0.224, -7.83],
+            "body": {"mode": "dynamic", "shape": "box", "size": [0.08, 0.24, 0.08], "mass": 0.19, "surface": "wood"},
+            "view": {"kind": "box", "color": "#FF6B3D"},
+            "grip": {
+              "tool": "prop", "reach": 1.2,
+              "handling": {"paired": true, "carry": [0.29, 1.1, -0.42], "sight": [0.24, 1.36, -0.49]},
+              "sockets": {"right": {"shape": "wrap", "p": [0, -0.025, 0], "radius": 0.04, "fingers": [0, 0, -1], "back": [1, 0, 0]}}
+            }
+          }
+        ]
+      }
+    },
+    {
+      "schema": 1, "id": "duet.install", "author": "示例作者",
+      "mount": {
+        "schema": 1, "map": "workshop", "addon": "duet", "requires": ["workshop.beats"],
+        "bindings": {"first": "beats.mint", "second": "beats.coral"}
+      },
+      "addon": {
+        "schema": 1, "id": "duet",
+        "ports": {"first": "pair.prop", "second": "pair.prop"},
+        "content": {
+          "title": "左右两拍",
+          "actions": [
+            {
+              "id": "duet.round", "title": "左右两拍", "description": "先用左手的青棒，再用右手的橙棒。", "icon": "bell",
+              "steps": [
+                {"label": "左手用青棒", "on": {"type": "device.used", "subject": "player", "target": "$first", "where": {"hand": "left"}}},
+                {"label": "右手用橙棒", "on": {"type": "device.used", "subject": "player", "target": "$second", "where": {"hand": "right"}}}
+              ]
+            }
+          ],
+          "rules": [
+            {
+              "id": "duet.count", "on": {"type": "activity.completed", "subject": "duet.round"},
+              "do": [
+                {"op": "increment", "key": "duet.rounds", "amount": 1},
+                {"op": "signal", "type": "custom.duet.finished", "subject": "player"}
+              ]
+            }
+          ],
+          "apps": [
+            {
+              "id": "duet.guide", "title": "双色节拍", "description": "两根节奏棒，一次左右手练习。", "icon": "hand",
+              "entries": [
+                {"id": "start", "title": "开始两拍练习", "icon": "bell", "cmd": {"type": "action", "id": "duet.round"}},
+                {"id": "mint", "title": "找青棒", "icon": "pin", "cmd": {"type": "mark", "id": "$first"}},
+                {"id": "coral", "title": "找橙棒", "icon": "pin", "cmd": {"type": "mark", "id": "$second"}}
+              ]
+            }
+          ]
+        }
+      }
+    }
+  ],
+  "checks": [
+    {
+      "id": "duet.practice",
+      "steps": [
+        {"ticks": 45},
+        {"cmd": {"type": "invoke", "id": "duet.guide.start"}},
+        {"cmd": {"type": "grab", "id": "beats.mint"}, "ticks": 110},
+        {"cmd": {"type": "swap"}, "ticks": 65},
+        {"cmd": {"type": "grab", "id": "beats.coral"}, "ticks": 30},
+        {"cmd": {"type": "aim", "raised": true}, "ticks": 45},
+        {"cmd": {"type": "activate", "hand": "left"}, "ticks": 24},
+        {"cmd": {"type": "activate", "hand": "right"}, "ticks": 24}
+      ],
+      "expect": [
+        {"type": "grip.swapped", "target": "beats.mint", "where": {"hand": "left"}},
+        {"type": "grip.paired", "target": "beats.mint", "where": {"partner": "beats.coral"}},
+        {"type": "custom.duet.finished", "subject": "player"}
+      ],
+      "assertions": [
+        {"kind": "count", "on": {"type": "grip.taken"}, "equals": 2},
+        {"kind": "count", "on": {"type": "item.served"}, "equals": 0},
+        {"kind": "count", "on": {"type": "device.used"}, "equals": 2},
+        {"kind": "order", "events": [
+          {"type": "device.used", "target": "beats.mint", "where": {"hand": "left", "index": 1}},
+          {"type": "device.used", "target": "beats.coral", "where": {"hand": "right", "index": 1}},
+          {"type": "activity.completed", "subject": "duet.round"}
+        ]},
+        {"kind": "cause", "events": [
+          {"type": "device.triggered", "target": "beats.coral"},
+          {"type": "device.used", "target": "beats.coral"},
+          {"type": "activity.waypoint", "subject": "duet.round"},
+          {"type": "activity.completed", "subject": "duet.round"},
+          {"type": "state.changed", "where": {"key": "duet.rounds"}}
+        ]},
+        {"kind": "flag", "key": "duet.rounds", "equals": 1},
+        {"kind": "held", "equals": "beats.mint"}
+      ]
+    }
+  ]
+}

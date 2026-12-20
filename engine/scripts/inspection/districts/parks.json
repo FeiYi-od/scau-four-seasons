@@ -1,0 +1,204 @@
+{
+  "poyang": {
+    "from": "district.poyang.upper",
+    "via": [
+      [
+        -301.6,
+        400.16
+      ],
+      [
+        -318.6,
+        400.22
+      ],
+      [
+        -320.15,
+        401.42
+      ],
+      "district.poyang.court",
+      [
+        -320.15,
+        401.42
+      ],
+      [
+        -318.6,
+        400.22
+      ],
+      "district.poyang.upper"
+    ],
+    "require": [
+      "poyang-stair",
+      "poyang-court"
+    ]
+  },
+  "ruting": {
+    "from": "district.ruting.west",
+    "via": [
+      [
+        -380.18,
+        469.86
+      ],
+      [
+        -378.12,
+        463.72
+      ],
+      [
+        -374.825,
+        459.49
+      ],
+      [
+        -370.43,
+        455.53
+      ],
+      [
+        -368.51,
+        453.75
+      ],
+      [
+        -364.2,
+        450.9
+      ],
+      [
+        -360.42,
+        448.77
+      ],
+      "district.ruting.entry",
+      [
+        -357.37,
+        449.73
+      ],
+      "district.ruting.inside",
+      [
+        -357.37,
+        449.73
+      ],
+      [
+        -357.25,
+        448.45
+      ],
+      [
+        -354.21,
+        449.14
+      ],
+      [
+        -350.66,
+        452.06
+      ],
+      [
+        -344.47,
+        455.53
+      ],
+      [
+        -339.39,
+        457.03
+      ],
+      [
+        -332.95,
+        458.75
+      ],
+      "district.ruting.east"
+    ],
+    "require": [
+      "ruting-walk",
+      "ruting-tiles"
+    ]
+  },
+  "huarui": {
+    "from": "district.huarui.entry",
+    "via": [
+      "district.huarui.inside",
+      "district.huarui.entry"
+    ],
+    "require": [
+      "huarui-tiles"
+    ]
+  },
+  "ruyuan": {
+    "from": "district.ruyuan.entry",
+    "via": [
+      [
+        -398.8,
+        313.72
+      ],
+      [
+        -399.1,
+        319.6
+      ],
+      [
+        -399.3,
+        325
+      ],
+      [
+        -399.5,
+        330.5
+      ],
+      [
+        -399.9,
+        336.2
+      ],
+      [
+        -399.91,
+        343.12
+      ]
+    ],
+    "require": [
+      "ruyuan-terrace"
+    ]
+  },
+  "boardwalk": {
+    "from": "district.ruyuan.boardwalk",
+    "via": [
+      [
+        -394.1,
+        384
+      ],
+      [
+        -390.68,
+        384
+      ],
+      [
+        -379.95,
+        384
+      ],
+      [
+        -383.75,
+        396
+      ],
+      [
+        -393.3,
+        396
+      ]
+    ],
+    "require": [
+      "ruyuan-bridge"
+    ]
+  },
+  "tablet": {
+    "from": "district.ruyuan.stone",
+    "via": [
+      [
+        -424.4,
+        359.6
+      ]
+    ]
+  },
+  "pier": {
+    "from": "district.poyang.south",
+    "via": [
+      [
+        -324.1,
+        430.9
+      ],
+      [
+        -326.25,
+        424.15
+      ],
+      [
+        -327.62,
+        417.27
+      ]
+    ],
+    "require": [
+      "poyang-pier"
+    ]
+  }
+}

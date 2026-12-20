@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "id": "campus.ride",
+  "map": "campus",
+  "title": "紫荆桥骑游",
+  "requires": ["arena", "campus.paths", "campus.world", "fleet"],
+  "entities": [
+    {
+      "id": "outing.east",
+      "name": "紫荆桥东岸",
+      "p": [609, 3, 482],
+      "zone": {"size": [30, 10, 25]}
+    }
+  ],
+  "actions": [
+    {
+      "id": "outing.loop",
+      "title": "紫荆桥骑游",
+      "icon": "ride",
+      "description": "骑到桥东，折返竞赛馆北门，进门厅找个座位歇脚。",
+      "steps": [
+        {"label":"骑车抵达紫荆桥东岸", "on":{"type":"zone.entered","subject":"player","target":"outing.east"}, "riding":true, "guide":"campus.east-bank"},
+        {"label":"返回竞赛馆北门，停稳下车", "on":{"type":"vehicle.parked","target":"player"}, "inside":"zone.north", "guide":"arena.point.north"},
+        {"label":"走进门厅，找个座位坐下", "on":{"type":"seat.occupied","subject":"player"}, "inside":"zone.hall", "guide":"arena.point.lobby"}
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "outing.finish",
+      "on": {"type":"activity.completed","subject":"outing.loop","where":{"stage":3}},
+      "do": [
+        {"op":"increment","key":"outing.rides","amount":1},
+        {"op":"signal","type":"custom.outing.finished","subject":"player"}
+      ]
+    }
+  ]
+}

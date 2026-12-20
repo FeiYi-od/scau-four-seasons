@@ -1,0 +1,208 @@
+/* SPDX-License-Identifier: MIT */
+#community{position:fixed;inset:0;pointer-events:none;--dance:cubic-bezier(.2,.77,.18,1);--ocean:#79efd4;--citron:#fabc64}
+#community button{min-height:44px;white-space:nowrap;padding:0 15px;font-weight:650;border-radius:40px;font-size:15px;line-height:1}
+#community button:focus-visible{outline:2px solid #f7d88c}
+#community kbd{background:#fff2;color:inherit;border:1px solid #ffffff50;font:550 11px system-ui;min-width:20px;height:20px;padding:0 4px;border-radius:5px}
+.touch #community kbd{display:none}
+#community p{margin:0}
+#community .settled{position:absolute;left:50%;transform:translateX(-50%);bottom:max(calc(var(--bottom) + 1.8vh),30px);animation:clubIn .27s var(--dance)}
+#community .join{font-family:system-ui,sans-serif;background:transparent;color:#ffe0a6;min-width:85px}
+#community .join kbd{background:#ffe0a6;color:#181815;border-color:transparent}
+#hud.in-dialogue :is(#interaction,#keys,#messages,#guide),#hud.escorting-now :is(#goal,#status,#guide,#keys,#interaction,#messages,#score),#hud.on-court :is(#goal,#status,#guide,#keys){visibility:hidden}
+#community .escorting{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);width:max-content;max-width:calc(100vw - var(--left) - var(--right));display:flex;align-items:center;gap:9px;padding:0 6px 0 4px;background:linear-gradient(95deg,#081114cc,#08111485);box-shadow:inset 2px 0 #f5cf81;border-radius:2px;animation:clubIn .21s var(--dance)}
+#community .escorting i{display:grid;place-items:center;margin-left:12px;width:21px;height:21px;color:var(--ocean)}
+#community .escorting i svg{width:100%;height:100%;fill:currentColor}
+#community .escorting p{font-size:clamp(14px,1.18vw,18px);font-weight:400;line-height:1.45;padding:3px 2px;letter-spacing:.02em;text-wrap:pretty}
+#community .escorting strong:not(:empty){color:#ffda8c;margin:0 10px;white-space:nowrap}
+#community .escorting button:last-child{padding:0 13px;font-size:13px;color:#ecfff5d4;background:transparent;font-weight:400}
+#community .scoring{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);animation:clubIn .31s var(--dance)}
+#community .tableau{display:flex;align-items:stretch;overflow:hidden;text-align:center;background:#071d1ee6;box-shadow:0 4px 14px #06151b40,inset 0 1px #ffffff2b;backdrop-filter:blur(12px);border-radius:13px;font:640 20px/1 system-ui;font-variant-numeric:tabular-nums}
+#community .tableau div{display:grid;gap:4px;min-width:74px;padding:8px 9px}
+#community .tableau strong{display:grid;place-items:center;font-size:27px;font-weight:740;min-width:52px;background:var(--ocean);color:#052c28}
+#community .tableau strong:last-child{background:var(--citron);color:#3b2409}
+#community .tableau small{font:540 10px/1 system-ui;letter-spacing:.14em;color:#f1fffacf}
+#community .scoring>button{position:absolute;left:100%;top:0;opacity:.84;padding:0 11px;filter:drop-shadow(0 1px 3px #061413ab)}
+#community .supply{display:flex;justify-content:center;align-items:baseline;gap:4px;font:650 17px/1.4 system-ui;font-variant-numeric:tabular-nums;text-shadow:0 1px 3px #000,0 0 10px #091817b8;margin-top:4px}
+#community .supply small{font-size:12px}
+#community .point{position:absolute;width:100px;text-align:center;top:calc(50vh + 5vh);left:50%;transform:translateX(-50%);font:660 19px system-ui;text-shadow:0 1px 4px #001d22,0 0 8px #091817b8;color:var(--ocean)}
+#community .opponent{color:var(--citron);font-size:15px}
+#community .settled{text-align:center;min-width:238px;padding:15px 24px;border-radius:15px;background:linear-gradient(132deg,#11332ef0,#102020e8);box-shadow:0 13px 40px #001f2b44}
+#community .settled strong{font-size:24px;color:#f6de9a;letter-spacing:.12em}
+#community .settled p:not(:empty){margin-top:6px;color:#fffffff2}
+@media(hover:hover){#community button:hover{background:#ffffff21}#community .join:hover{color:#fff;background:#fff1}}
+#community .courtside{position:absolute;bottom:max(calc(var(--bottom) + 6vh),36px);left:50%;transform:translateX(-50%);width:max-content;max-width:min(80vw,540px);padding:6px 16px;border-radius:5px;font:400 clamp(14px,1.15vw,18px)/1.4 system-ui;color:#fff;background:linear-gradient(90deg,transparent,#060c1399 12%,#060c1399 88%,transparent);letter-spacing:.02em;text-align:center;animation:clubIn .16s var(--dance)}
+#community .courtside strong{color:var(--ocean);margin-right:.7em;font-weight:500}
+#community .courtside.visitor strong{color:var(--citron)}
+.touch #community .courtside{bottom:calc(var(--bottom) + 18px);max-width:52vw;font-size:13px}
+@media (orientation:portrait){.touch #community .courtside{bottom:calc(var(--bottom) + 175px);max-width:82vw}}
+@keyframes clubIn{from{opacity:0;transform:translate(-50%,10px)}}
+@media(max-width:1080px){
+ #community .escorting{top:calc(var(--top) + 57px)}
+}
+@media(max-width:900px){
+ #community .tableau strong{min-width:40px;font-size:22px}
+ #community .tableau div{font-size:17px;gap:3px;min-width:60px;padding:5px}
+}
+@media(max-width:600px) and (orientation:portrait){
+ #community .scoring{top:calc(var(--top) + 54px)}
+ #community .escorting{top:calc(var(--top) + 54px);gap:5px}
+ #community .escorting strong:not(:empty){margin:0 6px 0 0}
+ #community .escorting i[hidden]+p{padding:5px 0 5px 12px}
+ #community .settled{bottom:calc(var(--bottom) + 128px);min-width:0;width:max-content;padding:10px 17px}
+ #community .settled strong{font-size:17px}
+}
+@media(max-width:640px){
+ #hud.touch:is(.escorting-now,.on-court) #radar.bearing{visibility:hidden}
+}
+@media(max-height:530px){
+ #community .escorting{top:auto;bottom:max(12px,env(safe-area-inset-bottom));max-width:calc(100vw - var(--left) - var(--right) - 308px)}
+ #community .escorting i[hidden]+p{padding:5px 0 5px 12px}
+ #community .escorting strong:not(:empty){margin:0 6px 0 0}
+ #community .scoring{top:max(9px,env(safe-area-inset-top))}
+}
+@media(max-height:530px) and (max-width:590px){#community .escorting{top:calc(var(--top) + 48px);bottom:auto;max-width:calc(100vw - var(--left) - var(--right))}}
+@media(prefers-reduced-motion:reduce){#community *{animation:none!important}}
+
+/* Spoken beats sit clear of the hands and faces. The compass cue and
+   action button return only when there is something to do. */
+#community .escorting.spoken{
+  background:none;box-shadow:none;backdrop-filter:none;gap:12px;
+  padding:0;max-width:min(48vw,670px);top:auto;bottom:max(calc(var(--bottom) + 3vh),38px)
+}
+#community .escorting.spoken i[hidden]+p{
+  padding:8px 16px;line-height:1.55;font-size:clamp(16px,1.36vw,22px);font-weight:400;
+  text-align:center;letter-spacing:.035em;color:#fff;text-wrap:balance;
+  background:linear-gradient(90deg,transparent,#050a11a8 12% 88%,transparent);
+  text-shadow:0 1px 1px #0004
+}
+#community .escorting.spoken strong:not(:empty){color:#ffe0a6;margin:0 .7em 0 0;font-weight:500}
+#community .escorting.spoken button:last-child{
+  background:transparent;color:#fffd;font-weight:400;padding:0 10px;border-radius:3px;
+  text-shadow:0 1px 2px #0009;flex-shrink:0
+}
+#community .escorting.spoken button:last-child:hover{background:#070b118c}
+@media (orientation:landscape) and (min-width:621px){
+  #community .escorting.spoken.eye-level{top:var(--top);bottom:auto}
+}
+@media (orientation:portrait),(max-width:620px){
+  #community .escorting.spoken{top:calc(var(--top) + 58px);bottom:auto;gap:5px;
+    max-width:calc(100vw - var(--left) - var(--right))}
+  #community .escorting.spoken i[hidden]+p{font-size:15px;padding:6px 12px}
+}
+@media (orientation:landscape) and (max-height:530px) and (min-width:621px){
+  #community .escorting.spoken{bottom:max(14px,env(safe-area-inset-bottom));max-width:calc(100vw - 350px);gap:4px}
+  #community .escorting.spoken i[hidden]+p{padding:6px 12px;font-size:15px}
+}
+
+/* The two actors share the centre of the scene. Keep the text baseline
+   low and the response keys in a separate, predictable thumb zone. */
+#community .exchange{
+  --wing:clamp(220px,22vw,510px);--cue:#ffe0a6;
+  --edge-shadow:0 1px 1.5px rgb(0 0 0 / .38);
+  position:absolute;inset:auto 0 0;display:grid;grid-template-columns:var(--wing) minmax(0,1fr) var(--wing);
+  align-items:end;padding:0 0 max(5.2vh,var(--bottom));isolation:isolate;
+  font-family:"PingFang SC","Microsoft YaHei",system-ui,sans-serif;-webkit-font-smoothing:antialiased;
+  color:#fffefa;text-shadow:var(--edge-shadow);animation:spokenIn .18s ease-out
+}
+#community .exchange::before{
+  content:"";position:absolute;inset:auto 0 0;height:max(100% + 6vh,28vh);z-index:-1;
+  background:linear-gradient(0deg,rgb(5 9 14 / .76),rgb(5 9 14 / .59) 42%,rgb(5 9 14 / .29) 70%,transparent)
+}
+#community .exchange>div{
+  grid-column:2;grid-row:1;align-self:end;justify-self:center;min-width:0;max-width:100%;
+  padding:0 10px max(1.7vh,12px);text-align:center
+}
+#community .exchange strong{
+  display:block;color:var(--cue);font-size:clamp(16px,1.31vw,29px);
+  font-weight:500;letter-spacing:.1em;text-indent:.13em;line-height:1.22
+}
+#community .exchange p{
+  max-width:25.8em;margin:.34em auto 0;
+  font-size:clamp(18px,min(1.69vw,3.11vh),38px);font-weight:400;line-height:1.47;letter-spacing:.04em;
+  text-wrap:balance;line-break:strict;overflow-wrap:anywhere
+}
+#community .exchange aside{
+  grid-column:3;grid-row:1;align-self:end;display:flex;flex-direction:column;
+  align-items:flex-end;justify-content:end;margin-right:var(--right);min-width:0
+}
+#community .exchange button{
+  display:flex;justify-content:flex-end;align-items:center;gap:.75em;border-radius:0;
+  text-align:right;text-shadow:var(--edge-shadow);min-height:clamp(44px,5.4vh,68px);
+  font-family:inherit;font-size:clamp(15px,1.19vw,25px);font-weight:400;line-height:1.33;letter-spacing:.02em;
+  padding:3px 0 3px 10px;min-width:92px;max-width:100%;white-space:normal;
+  color:#fffefa;background:none;box-shadow:none;
+  transition:color .12s,transform .12s var(--dance)
+}
+#community .exchange button span{overflow-wrap:anywhere;text-wrap:balance}
+#community .exchange button.later{font-weight:400;color:#e2e1dd}
+#community .exchange button.chosen{color:var(--cue)}
+#community .exchange button kbd{
+  flex:none;font:560 .82em/1 -apple-system,system-ui,sans-serif;letter-spacing:0;
+  min-width:1.76em;height:1.66em;border:1px solid #fffa;border-radius:4px;
+  background:#101718ad;color:inherit;box-shadow:none;text-shadow:none
+}
+#community .exchange .chosen kbd{
+  border-color:var(--cue);background:var(--cue);color:#191911;text-shadow:none
+}
+#community .exchange button:focus-visible{outline:2px solid var(--cue);outline-offset:0;border-radius:3px}
+@media(hover:hover){
+  #community .exchange button:hover{color:#fff}
+  #community .exchange button:hover kbd{color:#121517;background:#fff;border-color:#fff;text-shadow:none}
+}
+#community .exchange button:active{transform:scale(.96);color:var(--cue)}
+#hud.in-dialogue #radar{opacity:0;visibility:hidden}
+#hud.touch.in-dialogue #touch-buttons{visibility:hidden}
+#hud.touch.in-dialogue:not(.resting) #stick:not(.pressed){opacity:.22}
+#hud.in-dialogue.immersive:not(.resting) #quick:not(:focus-within):not(:hover){opacity:.56}
+#community .exchange .chosen.later{color:#ffe7ba}
+#community .exchange button.chosen:focus-visible{outline-color:transparent;text-decoration:underline;text-underline-offset:.32em}
+#community .exchange button:focus-visible kbd{box-shadow:0 0 0 2px #151615,0 0 0 3px var(--cue)}
+#community .exchange button.chosen:focus-visible kbd{text-decoration:none}
+@keyframes spokenIn{from{opacity:0}}
+@media(max-width:1100px){
+  #community .exchange{--wing:clamp(182px,21vw,220px)}
+  #community .exchange button{font-size:15px}
+}
+/* Small screens keep replies within reach and reserve the left side for the thumb. */
+#hud.touch .exchange button{
+  min-height:46px;min-width:64px;padding:0 7px;position:relative;font-size:15px;
+  border:0;font-weight:400;justify-content:center
+}
+#hud.touch .exchange button::after{
+  content:"";position:absolute;inset:auto 7px 2px;height:1px;
+  background:currentColor;opacity:.25
+}
+#hud.touch .exchange button.chosen::after{background:var(--cue);opacity:1;height:2px}
+#hud.touch .exchange button:active::after{opacity:1;bottom:4px}
+@media(max-height:560px) and (min-aspect-ratio:7/5),(orientation:portrait),(max-aspect-ratio:7/5) and (max-width:830px){
+  #community .exchange{display:flex;flex-direction:column;align-items:center;
+    padding:0 var(--right) max(env(safe-area-inset-bottom),9px) var(--left)}
+  #community .exchange>div{
+    align-self:center;max-width:min(35em,calc(100vw - 275px));font-size:clamp(15px,1.94vw,18px);line-height:1.5;
+    letter-spacing:.035em;padding:0;text-wrap:balance;line-break:strict;overflow-wrap:anywhere
+  }
+  #community .exchange strong{display:inline;white-space:nowrap;font-size:.9em;letter-spacing:.065em;vertical-align:.04em}
+  #community .exchange strong::after{content:"";display:inline-block;height:.85em;margin:0 .78em;vertical-align:-.04em;width:1px;background:#fff8}
+  #community .exchange p{display:inline;font:inherit;letter-spacing:inherit;margin:0}
+  #community .exchange aside{
+    flex-direction:row;align-self:center;align-items:center;justify-content:center;gap:1vw;margin:0;max-width:calc(100vw - 200px)
+  }
+  #community .exchange button{min-width:0}
+  #hud.touch .exchange button{font-size:14px;min-width:60px}
+}
+@media(max-width:740px) and (min-aspect-ratio:7/5){
+  #community .exchange{padding-left:calc(var(--left) + 73px)}
+  #community .exchange>div{max-width:calc(100vw - 229px)}
+}
+@media(orientation:portrait),(max-aspect-ratio:7/5) and (max-width:830px){
+  #community .exchange{gap:8px;padding-bottom:var(--bottom);align-items:stretch}
+  #community .exchange::before{height:calc(100% + 14vh);background:linear-gradient(0deg,#040912c9 0%,#040912a6 53%,#0409126b 74%,transparent)}
+  #community .exchange>div{align-self:center;max-width:min(35em,100%);font-size:clamp(16px,4.25vw,21px);margin-bottom:5px}
+  #community .exchange aside{flex-direction:column;align-items:flex-end;gap:2px;max-width:min(60%,340px);align-self:flex-end}
+  #community .exchange button{max-width:100%;text-align:right}
+  #hud.touch #community .exchange button{min-width:min(145px,100%);justify-content:flex-start}
+  #hud.touch #community .exchange button::after{inset:auto 7px 0 0;height:1px}
+  #hud.in-dialogue.touch .exchange:not(:has(aside:not([hidden])))>div{margin-bottom:134px}
+  #hud.in-dialogue.touch .exchange.small-talk aside{min-height:101px}
+}
+@media(prefers-reduced-motion:reduce){#community .exchange button{transition:none}}

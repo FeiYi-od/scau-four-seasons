@@ -1,0 +1,16 @@
+{
+  "schema": 1,
+  "id": "recorder",
+  "ports": {},
+  "content": {
+    "title": "水文记录仪",
+    "rules": [{
+      "id": "recorder.save",
+      "on": {"type":"custom.tidelog.reading","origin":"rule","where":{"rule":"tidelog.dip"}},
+      "do": [
+        {"op":"increment","key":"recorder.samples","amount":1},
+        {"op":"notice","text":"潮池采样已记录。"}
+      ]
+    }]
+  }
+}

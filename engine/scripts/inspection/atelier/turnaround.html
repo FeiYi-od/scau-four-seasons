@@ -1,0 +1,226 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:">
+<title>五山 · 人物三视图校对</title>
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:light;--ink:#173337;--muted:#536a6d;--teal:#006860;--line:#ced8d5;--paper:#f8f8f3;--blue:#c9d8df}
+body{margin:0;background:var(--paper);color:var(--ink);font:15px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;font-variant-numeric:tabular-nums}
+main{width:min(1280px,94%);margin:0 auto;padding:24px 0 50px}
+h1,h2,h3,p{margin:0}h1{letter-spacing:.035em;font-size:23px}h2{font-size:20px}h3{font-size:14px;letter-spacing:.025em;margin-top:20px}
+header,.row,nav,.bar,label,.legend,.legend span{display:flex;align-items:center;gap:12px;flex-wrap:wrap}
+header,.bar,.row{justify-content:space-between}
+header{padding-bottom:16px;border-bottom:1px solid var(--line)}
+button{font:inherit;font-weight:550;cursor:pointer;border:none;color:var(--muted);background:none;padding:7px 14px}
+button[aria-pressed=true]{color:white;background:var(--teal)}
+button:focus-visible,input:focus-visible,summary:focus-visible{outline:3px solid #ac5d1a;outline-offset:4px}
+button:hover:not([aria-pressed=true]){color:var(--teal);background:#e4efeb}
+nav{gap:3px}nav button{border-radius:6px}
+small,.note,summary{color:var(--muted);font-size:13px}
+.bar{padding:17px 0 14px}.bar label{gap:6px}
+input{margin:0;accent-color:var(--teal)}input[type=range]{width:125px}output{min-width:40px}
+#gallery{display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+#gallery button{padding:0;text-align:left;overflow:hidden;border:1px solid var(--line);border-radius:9px}
+#gallery button[aria-pressed=true]{border-color:var(--teal)}
+#gallery span{display:flex;justify-content:space-between;align-items:baseline;padding:6px 11px}
+#gallery b{font-size:12px;font-weight:400}
+canvas{display:block;background:var(--blue);width:100%;height:auto}
+#gallery canvas{aspect-ratio:1}
+#review{display:grid;grid-template-columns:minmax(0,724px) minmax(365px,1fr);gap:clamp(22px,3.5vw,56px);align-items:start;margin:28px 0 20px}
+#large{border-radius:9px}
+#angles{padding:0 0 14px}#angles button{padding:6px 13px}
+.legend{font-size:13px;color:var(--muted);padding:11px 0}
+.legend span{gap:5px}
+i{display:inline-block;background:#126260;border-radius:50%;height:10px;width:10px}
+i.ref{border:2px solid #ae5007;background:none}i.warn{background:#a0285e}
+aside{padding-top:1px}.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;margin:11px 0 8px}
+.grid div{border-top:2px solid var(--teal);padding-top:6px}
+strong{font-size:23px;font-weight:600;display:block}
+table{width:100%;border-collapse:collapse;text-align:right;font-size:14px}
+th,td{padding:6px 0;border-bottom:1px solid var(--line)}
+th{font-size:12px;color:var(--muted);font-weight:500}
+th:first-child,td:first-child{text-align:left}
+details{margin-top:15px}summary{font-weight:600;cursor:pointer}
+p.note{margin:8px 0}.foot{margin-top:20px;padding:15px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+#markers{max-height:250px;overflow:auto}#status{font-size:13px;color:#943d24}
+@media(max-width:860px){#review{grid-template-columns:1fr}#gallery{gap:6px}#gallery span{padding:4px 8px}#gallery b{display:none}.grid{gap:8px}}
+@media(max-width:530px){main{padding-top:12px}#gallery{grid-template-columns:repeat(2,1fr)}.bar{gap:7px}.bar .row{gap:10px}header{gap:6px}.legend{gap:7px}#angles button{padding:6px 10px}h1{font-size:20px}strong{font-size:19px}button{padding:6px 12px}}
+</style>
+<main>
+<header><h1>五山 · 人物三视图校对</h1><nav id="people" aria-label="角色"></nav></header>
+<section class="bar">
+<div id="meta" class="note"></div>
+<div class="row">
+<label>原画<input id="alpha" type="range" min="0" max="100" value="0" step="1"><output id="amount" for="alpha">0%</output></label>
+<label><input type="checkbox" id="edges">轮廓</label>
+<label><input type="checkbox" id="points">标记点</label>
+</div>
+</section>
+<div id="gallery" aria-label="正交机位"></div>
+<section id="review">
+<div>
+<nav id="angles" aria-label="动作"></nav>
+<canvas id="large" width="724" height="724" aria-label="放大的模型对照"></canvas>
+<div class="legend"><span><i></i>游戏网格</span><span><i class="ref"></i>原画标注</span><span><i class="warn"></i>颈部待查</span></div>
+<p id="caption" class="note"></p>
+<p class="note">选取上方视图放大查看。正、侧、背使用原画标尺，斜前方和动作没有对应原画。原画叠加及轮廓仅用于三张中性对照。</p>
+<div id="status" role="status"></div>
+</div>
+<aside id="details"></aside>
+</section>
+<footer class="foot note" id="foot"></footer>
+</main>
+<script id="packed" type="application/json"><!--PACK--></script>
+<script>
+const $=id=>document.getElementById(id),data=JSON.parse($('packed').textContent)
+const people={qiao:'乔一',lin:'林澈',ning:'小宁',jun:'阿骏'}
+const labels={front:'正面',side:'侧面',back:'背面',quarter:'斜前方',closed:'闭眼',nod:'低头',turn:'回头'}
+const captions={front:'右半脸标记与上下眼帘。原画标出的位置可能被发束遮住，点位按三维投影保留。',
+  side:'侧颜取眉心、鼻、唇和下颌等 37 点。接颈处的 3 点单列，避免把骨架过渡当成脸形偏差。',
+  back:'背面只比较外轮廓。发尾是独立头发网格的最下方像素，原画后颈标记可能位于较短发束上。',
+  quarter:'35° 正交视角，用来检查眼窝、颧骨、耳朵和侧发之间的遮挡。',
+  closed:'保持正面机位，双眼闭合到 1。可见像素单独以深度测试读取，检查时只移除头发和身体。',
+  nod:'头骨低俯 23°，颈骨承担 41.4% 的同向转角。镜头拉远，重点检查下巴与衣领。',
+  turn:'头骨右转 46° 并低俯 12°。勾选标记点查看需要复核的颈部三角面，背面标记也会穿透显示。'}
+const views=['front','side','back','quarter'],actions=['neutral','closed','nod','turn']
+const f=x=>Number(x).toFixed(1),signed=x=>(x>0?'+':'')+f(x)
+let row,selected='front',mode='neutral',images={},ticket=0
+function option(label,on){
+  const b=document.createElement('button')
+  b.textContent=label;b.onclick=on;return b
+}
+function activate(container,i){
+  Array.from(container.children).forEach((b,k)=>b.setAttribute('aria-pressed',i===k))
+}
+data.students.forEach((r,i)=>$('people').append(option(people[r.name],()=>load(i))))
+views.forEach(k=>{
+  const b=option('',()=>{selected=k;mode='neutral';refresh()})
+  b.innerHTML='<canvas width="724" height="724"></canvas><span>'+labels[k]+'<b></b></span>'
+  $('gallery').append(b)
+})
+actions.forEach(k=>$('angles').append(option(labels[k]||'中性',()=>{mode=k;refresh()})))
+async function load(i){
+  const id=++ticket,r=data.students[i],dict={}
+  activate($('people'),i)
+  await Promise.all(Object.entries(r.pictures).map(async([k,shot])=>{
+    const game=new Image(),ref=new Image()
+    game.src=shot.web
+    if(shot.reference)ref.src=shot.reference
+    await Promise.all([game.decode(),shot.reference&&ref.decode()])
+    dict[k]={game,ref}
+  }))
+  if(id!==ticket)return
+  row=r;images=dict
+  const p=row.p
+  $('meta').textContent=people[r.name]+'　'+p.height+' cm　'+p.style+' / '+row.outfit+'　'+row.reference.pixelsPerMm+' px/mm'
+  $('foot').textContent='724 × 724 正交校准　·　原画 SHA-256 '+row.reference.digest+'　·　模型 SHA-256 '+data.assets['public/models/atelier.bin.gz']
+  $('status').textContent=data.warnings.filter(s=>s.startsWith(row.name)).join('　')
+  refresh()
+}
+function stroke(g,spans,colour){
+  g.beginPath()
+  for(const side of [0,1]){
+    let gap=true
+    spans.forEach((v,y)=>{
+      if(!v){gap=true;return}
+      if(gap)g.moveTo(v[side],y)
+      else g.lineTo(v[side],y)
+      gap=false
+    })
+  }
+  g.lineWidth=3.8;g.strokeStyle='#ffffffaf';g.stroke()
+  g.lineWidth=2;g.strokeStyle=colour;g.stroke()
+}
+function ring(g,x,y,r,col,fill){
+  g.beginPath();g.arc(x,y,r,0,Math.PI*2)
+  g.strokeStyle='#ffffffcf';g.lineWidth=3;g.stroke()
+  g.lineWidth=1.6;g.strokeStyle=g.fillStyle=col;fill?g.fill():g.stroke()
+}
+function points(k){
+  if(k==='side')return row.fiducials.profile
+  if(k==='front')return [...row.fiducials.jaw,...row.open.markers]
+  return []
+}
+function draw(c,k){
+  const g=c.getContext('2d'),shot=row.pictures[k],im=images[k]
+  g.fillStyle='#c9d8df';g.fillRect(0,0,724,724)
+  g.drawImage(im.game,0,0)
+  if(shot.reference){
+    g.globalAlpha=Number($('alpha').value)/100
+    g.drawImage(im.ref,0,0);g.globalAlpha=1
+    if($('edges').checked){stroke(g,shot.target,'#c05a0b');stroke(g,shot.spans,'#00625d')}
+  }
+  if(!$('points').checked)return
+  for(const {at,target} of points(k)){
+    g.beginPath();g.moveTo(...target);g.lineTo(...at);g.strokeStyle='#591e09';g.lineWidth=1;g.stroke()
+    ring(g,...target,4.5,'#b54c04',false);ring(g,...at,2.6,'#00625d',true)
+  }
+  if(k==='turn'||k==='nod'){
+    const s=row.reference.pixelsPerMm*.78
+    for(const fold of row.poses[k].folds){
+      g.beginPath()
+      fold.at.forEach(([x,y,z],i)=>g[i?'lineTo':'moveTo'](362+s*(k==='turn'?x:-z),300-y*s))
+      g.closePath();g.strokeStyle='#ab1256';g.lineWidth=2;g.stroke()
+    }
+  }
+}
+function paint(){
+  if(!row)return
+  $('amount').value=$('alpha').value+'%'
+  const nodes=$('gallery').children
+  views.forEach((v,i)=>draw(nodes[i].firstChild,v))
+  draw($('large'),mode==='neutral'?selected:mode)
+}
+function table(head,items){
+  const line=(r,tag)=>'<tr>'+r.map(x=>'<'+tag+'>'+x+'</'+tag+'>').join('')+'</tr>'
+  return '<table><thead>'+line(head,'th')+'</thead><tbody>'+items.map(r=>line(r,'td')).join('')+'</tbody></table>'
+}
+function summary(k){
+  const {p,fiducials:a,poses,open,closed,pictures}=row,front=pictures.front.edges
+  const groups=a.groups,clr=pictures[k].edges
+  const metrics=[['侧颏底 Δy',signed(a.chinY)+' px'],['正面头宽 Δ',signed(front.width-front.target)+' px'],
+    ['闭眼露出',closed.visible.reduce((a,b)=>a+b)+' px']]
+  let s='<h2>'+people[row.name]+' · '+labels[k]+'</h2><div class="grid">'+
+    metrics.map(([key,value])=>'<div><small>'+key+'</small><strong>'+value+'</strong></div>').join('')+'</div>'
+  s+='<p class="note">头宽取正面颏底以上最大横跨，含发束和耳朵，移除躯干与衣领。模型 '+front.width+' px，原画 '+front.target+' px。正数表示较宽、偏右或偏下。</p>'
+  const face=[['正面半脸',groups.jaw],['正面眼帘',open.error],['侧面头部',groups.profile],['侧面接颈',groups.neck]]
+  s+='<h3>对应点距离 · px</h3>'+table(['投影','采样数','均值','P95','最大'],face.map(([n,d])=>[n,d.n,f(d.mean),f(d.p95),f(d.max)]))
+  s+='<p class="note">颏底取 5296 号点，鼻尖 294 号点 Δx '+signed(a.noseX)+' px。正面耳侧 12038 号点到中线距离加倍后 Δ '+signed(a.span-a.spanTarget)+' px。</p>'
+  if(clr){
+    const bands=[['冠顶至眼线',clr.upper],['眼线至下巴',clr.middle],['发梢、领肩与躯干',clr.lower]]
+    s+='<h3>'+labels[k]+'外轮廓 · px</h3>'+table(['区域','均值','P95','缺行 / 多行'],bands.map(([n,d])=>
+      [n,d.error?f(d.error.mean):'—',d.error?d.error.p95:'—',d.missing+' / '+d.extra]))
+    s+='<p class="note">逐行比较最左和最右的有效边缘。原画以左上角底色分割，头顶 Δy '+signed(clr.top-clr.topTarget)+' px。完整剪影包含衣服，肩宽和发梢会相互遮挡。</p>'
+  }
+  s+='<h3>眼帘与颈部</h3>'+table(['姿态','眼球像素 · 左 / 右','最大开口','最大交叠'],
+    [['睁眼',open],['闭眼',closed]].map(([n,d])=>[n,d.visible.join(' / '),d.opening,d.overlap]))
+  s+='<p class="note">左右按画面方向。眼帘开口与交叠按原画标尺折算为毫米。颈缝使用实际模型毫米，测量 '+poses.neutral.vertices+' 对接点。</p>'
+  s+=table(['姿态','最大缝隙 mm','法线转过 90°','面积最小保留量'],
+    Object.entries(poses).map(([name,d])=>[labels[name]||'中性',d.maxGapMm,d.through90+' / '+d.triangles,f(d.minAreaRatio*100)+'%']))
+  s+='<p class="note">三角面相对中性的法线变化只提示复查，无法单独证明穿模。轮廓、眼帘和颈部各自测量，不合计相似度。</p>'
+  if(k==='back')s+='<p class="note">独立发型最低行 y = '+pictures.back.hairEnd+' px。原画后颈标记 y = '+row.reference.nape[1]+' px。发梢与后颈标记不一定落在同一束发上。</p>'
+  const folds=poses[k]?.folds||[]
+  if(folds.length)s+='<h3>待查三角面</h3>'+table(['网格顶点','法线变化','中性面积'],folds.map(d=>[d.triangle.join(' / '),f(d.distance)+'°',f(d.originalMm2)+' mm²']))
+  const list=points(k)
+  if(list.length)s+='<details><summary>查看对应点明细 · 按偏差排序</summary><div id="markers">'+table(['原编号','参考 x / y','网格 x / y','偏差'],list.slice().sort((a,b)=>b.error-a.error)
+    .map(d=>[d.region?d.id:(d.rim==='upper'?'上睑 ':'下睑 ')+d.id,d.target.join(' / '),d.at.map(f).join(' / '),f(d.error)]))+'</div></details>'
+  $('details').innerHTML=s
+}
+function refresh(){
+  if(!row)return
+  const key=mode==='neutral'?selected:mode
+  activate($('gallery'),mode==='neutral'?views.indexOf(selected):-1)
+  activate($('angles'),actions.indexOf(mode))
+  views.forEach((v,i)=>{
+    const d=row.pictures[v]
+    $('gallery').children[i].querySelector('b').textContent=d.angle+'°'+(v==='quarter'?' · 无原画':'')
+  })
+  $('caption').textContent=captions[key]
+  summary(key);paint()
+}
+for(const id of ['alpha','edges','points'])$(id).oninput=paint
+load(0).catch(e=>{$('status').textContent=e.message})
+</script>
+</html>

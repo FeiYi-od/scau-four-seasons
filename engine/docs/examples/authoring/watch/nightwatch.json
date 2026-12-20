@@ -1,0 +1,39 @@
+{
+  "schema": 1,
+  "id": "nightwatch",
+  "ports": {"desk": "travel", "light": "grip", "pad": "zone"},
+  "content": {
+    "title": "夜航交班",
+    "apps": [{
+      "id": "nightwatch.phone",
+      "title": "夜航交班",
+      "icon": "light",
+      "description": "末班船要开了。把灯具送进白框，轻轻放下。",
+      "entries": [
+        {"id": "start", "title": "到领灯处接班", "icon": "flag", "cmd": {"type": "action", "id": "nightwatch.shift"}},
+        {"id": "find", "title": "标记灯具位置", "icon": "pin", "cmd": {"type": "mark", "id": "$light"}}
+      ]
+    }],
+    "actions": [{
+      "id": "nightwatch.shift",
+      "title": "夜航交班",
+      "description": "先提起灯具，走到前方白框，停下来再放手。",
+      "icon": "box",
+      "at": "$desk",
+      "steps": [
+        {"label": "拿起面前的灯具", "guide": "$light", "on": {"type": "grip.taken", "subject": "player", "target": "$light"}},
+        {"label": "提着灯具走进白框", "guide": "$pad", "holding": "$light", "on": {"type": "zone.entered", "subject": "$light", "target": "$pad"}},
+        {"label": "在白框内放稳，别扔出去", "guide": "$pad", "on": {"type": "custom.nightwatch.safe", "origin": "rule", "subject": "$light", "target": "$pad"}}
+      ]
+    }],
+    "rules": [
+      {"id":"nightwatch.carry","on":{"type":"grip.taken","target":"$light"},"do":[{"op":"flag","key":"nightwatch.released","value":false}]},
+      {"id":"nightwatch.release","on":{"type":"grip.released","target":"$light"},"do":[{"op":"flag","key":"nightwatch.released","value":true}]},
+      {"id":"nightwatch.rest","on":{"type":"zone.settled","origin":"physics","subject":"$light","target":"$pad"},
+       "when":{"key":"nightwatch.released","equals":true},
+       "do":[{"op":"flag","key":"nightwatch.released","value":false},{"op":"signal","type":"custom.nightwatch.safe","subject":"$light","target":"$pad"}]},
+      {"id":"nightwatch.done","on":{"type":"activity.completed","subject":"nightwatch.shift"},
+       "do":[{"op":"increment","key":"nightwatch.shifts","amount":1},{"op":"notice","text":"灯具已就位，末班船可以出发了。"}]}
+    ]
+  }
+}

@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "id": "lin",
+  "actor": "town.lin",
+  "name": "林澈",
+  "role": "圆廊社团 / 领队",
+  "heightMetres": 1.8,
+  "identity": "短黑发，眼底有笑意，松针绿与低饱和林地迷彩，橘色双折线胸标，炭灰工装长裤，米色跑鞋。帽子留作独立装备。",
+  "theme": "wushan.summer",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "ee69ea23adaa70310fb384c488aa359fe9993dd0af1f78c45ddc05078045fbb6",
+    "source": "original-imagegen",
+    "description": "Subject Lin Che, a completely fictional adult 22-year-old Chinese man, 180 cm with the lean agile build of a regular badminton player and natural 7.6 head proportions. A handsome yet very approachable college club leader from south China. A warm outdoor tan, naturally straight thick brows, almond eyes with a smiling lower lid and slight creases, finely shaped strong cheekbones, gently square jaw and a very slight friendly closed-mouth smile as if he has just recognized a friend. Modern black short textured crop with subtle airy uneven fringe and tidy faded sides. Clean shaven. A deep forest-green lightweight urban sports jacket, partially zipped over a visible ivory crew tee. Contemporary mottled woodland-camouflage ripstop pattern in subtle sage, pine and dark teal primarily on the shoulders, sleeves and upper chest, solid pine sections on midriff and hem, refined zipper hardware, neat olive cuffs at wrists. Tiny tangerine zipper pull and a small original sewn orange double-chevron geometric patch on his left chest, no letters. No hat or packs. Tapered washed dark charcoal cargo trousers, tailored slim but not tight with low-profile stitched side pockets and tidy hems. Cream and dark pine technical running shoes with a terracotta accent and realistic laces."
+  },
+  "mesh": {
+    "targetFaces": 55000,
+    "texture": "4k",
+    "pbr": true
+  },
+  "rig": {
+    "posture": "A",
+    "motionType": 26
+  },
+  "clips": [
+    "notice",
+    "welcome",
+    "guide",
+    "crouch"
+  ],
+  "seams": {
+    "collar": [
+      1.518,
+      0.4
+    ],
+    "cuffs": [
+      0.909,
+      0.455,
+      0.365,
+      0.36,
+      0.03
+    ],
+    "armGap": 0.263,
+    "hem": 0.85
+  }
+}

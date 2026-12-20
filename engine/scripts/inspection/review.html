@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>五山 · 校园模型检查</title>
+<style>
+:root{--ink:#132925;--quiet:#516660;--teal:#09695d;--paper:#f5f6f1;--weak:#e9eee8;--line:#c9d4cc;--mark:#b44823;font:16px/1.6 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft Yahei",sans-serif;color:var(--ink);background:var(--paper)}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:12px}body,h1,h2,h3,p,figure,dl,dd{margin:0}button,select,input{color:inherit;font:inherit}button,select{cursor:pointer}button,a{text-decoration:none;color:inherit;touch-action:manipulation}button{border:1px solid var(--line);background:transparent;padding:.5em .95em;border-radius:5px;font-weight:600}button:hover,a:hover{color:var(--teal);background:var(--weak)}button:disabled{cursor:default;opacity:.4}button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid #f89547;outline-offset:3px}[hidden]{display:none!important}.mono,code,b,table{font-family:"SF Mono",ui-monospace,"PingFang SC",monospace;font-variant-numeric:tabular-nums}small{color:var(--quiet)}b{font-weight:500}main,.wrap{max-width:1540px;margin:auto;padding:0 clamp(20px,5.1vw,82px)}
+header,.wrap,nav,.between,.nav,.id,.controls,.entry,.crumbs,.tools,.scale,.controls div{display:flex;align-items:center}header{background:#0d302c;color:#f1f7ee}.wrap{width:100%;height:65px;justify-content:space-between}.brand{letter-spacing:2px;font-weight:650;display:flex;align-items:center;gap:14px}.brand svg{width:37px;color:#a5d8bd}header nav{gap:30px}nav a{font-size:14px;opacity:.9}header a:hover{color:white;background:none;text-decoration:underline;text-underline-offset:6px}header .mono{font-size:11px;color:#bbd7c7}.between{justify-content:space-between;gap:10px}section{padding:36px 0 44px}section+section{border-top:1px solid var(--line)}h1{font-size:clamp(27px,2.55vw,39px);letter-spacing:.02em;line-height:1.23;font-weight:680}h2{font-size:26px;letter-spacing:.02em}.intro{font-size:15px;color:var(--quiet);margin-top:9px}.nav{gap:8px;flex-shrink:0}.nav button{font:20px/1 ui-monospace,monospace;width:42px;height:41px;padding:0}.nav span{font-size:14px;margin-right:6px;color:var(--quiet)}
+#case{display:grid;grid-template-columns:minmax(0,1.87fr) minmax(315px,1fr);margin:27px 0 18px;background:#fff;box-shadow:0 2px 6px #19383109;overflow:hidden;border-radius:9px;border:1px solid #dae0da}
+#stage{background:#0d1d19;position:relative;display:flex;align-items:center;justify-content:center;min-height:280px}#stage img,#stage video{object-fit:contain;display:block;width:100%;height:100%;position:absolute;inset:0}#stage:before{content:"";display:block;width:100%;padding-bottom:60%}.id{position:absolute;top:16px;left:16px;font:12px/1.4 ui-monospace,"PingFang SC",monospace;gap:8px;padding:5px 10px;background:#152824e8;color:white;border-radius:4px}.id i{border-radius:50%;width:6px;height:6px;background:#ff9668}#play{display:flex;align-items:center;gap:10px;position:absolute;bottom:20px;left:20px;border-radius:40px;color:#172c27;font-size:14px;background:#fcfdfb;box-shadow:0 1px 9px #1227;border:none;padding:12px 17px}#play:hover{background:#d0f7d8}#play:before{content:"";border:6px solid transparent;border-left:9px solid;transform:translateX(2px)}
+article{padding:clamp(20px,2.3vw,42px);min-width:0;display:flex;flex-direction:column;justify-content:center}article h2{font-size:clamp(22px,1.78vw,31px);line-height:1.35;margin:13px 0}article p{font-size:15px;line-height:1.76;color:var(--quiet)}article .crumbs{color:var(--teal);font-size:14px;font-weight:650;gap:12px;flex-wrap:wrap}.tag{font-size:12px;color:#923b1c;background:#fff1e8;padding:2px 7px;border-radius:4px}.number{display:flex;align-items:baseline;gap:12px;margin:15px 0 8px}.number b{font-size:clamp(25px,2.1vw,35px);line-height:1.1;color:var(--mark);font-weight:550}.number span{font-size:13px;color:var(--quiet)}details{margin:12px 0 8px;border-top:1px solid var(--line);padding:12px 0 0}summary{font-size:14px;font-weight:600;cursor:pointer}details p{font-size:14px;margin:10px 0}code{display:block;overflow-wrap:anywhere;color:var(--quiet);font-size:12px;margin:8px 0}.tools{margin-top:9px;gap:10px;flex-wrap:wrap}.tools button,.entry button{font-size:14px}.main{background:var(--teal);border-color:var(--teal);color:white}.main:hover{color:white;background:#0e514a}#strip{display:grid;grid-template-columns:repeat(8,minmax(0,1fr));gap:12px}#strip button{border:none;padding:0;text-align:left;position:relative;opacity:.78;min-width:0}#strip button:hover,#strip button[aria-pressed=true]{opacity:1;background:transparent}#strip button[aria-pressed=true] img{outline:3px solid var(--teal);outline-offset:2px}#strip img{width:100%;aspect-ratio:1.96;object-fit:cover;display:block;border-radius:5px;background:#dbe5df}#strip span{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font-size:13px;padding-top:8px}#strip .mono{font-size:11px;color:var(--teal);margin-right:5px}
+#atlas .intro{max-width:820px}.controls{justify-content:space-between;gap:12px;flex-wrap:wrap;margin:22px 0 13px}.controls div{gap:6px;flex-wrap:wrap}#find{flex-wrap:nowrap}input,select{min-height:42px;border:1px solid var(--line);border-radius:5px;background:white;font-size:14px;padding:6px 11px}input{width:min(286px,100%)}select{min-width:124px}#filters button{font-size:14px;border-radius:20px}#filters button:before{content:"";width:9px;height:9px;background:var(--c);border-radius:50%;display:inline-block;margin-right:7px}#filters button[aria-pressed=true]{border-color:var(--ink);background:#fff}.carto{display:grid;grid-template-columns:minmax(0,1fr) 350px;border:1px solid var(--line);border-radius:9px;overflow:hidden;background:white}.map{height:clamp(540px,40vw,660px);position:relative;min-width:0;overflow:hidden;background:#e3ebe1}.map canvas{width:100%;height:100%;display:block;touch-action:none;cursor:crosshair}.map .scale{position:absolute;top:16px;left:16px;gap:4px}.scale button{background:white;height:39px;font:18px/1 ui-monospace,monospace}.scale button:last-child{font-size:14px;font-family:inherit}.attribution{position:absolute;bottom:0;left:0;background:#fffffff0;padding:3px 10px;font-size:11px;color:var(--quiet)}aside{padding:22px;display:flex;flex-direction:column;border-left:1px solid var(--line);min-width:0;max-height:clamp(540px,40vw,660px)}#focus{font-size:14px;line-height:1.7}#focus h3{font-size:19px;line-height:1.4;margin-bottom:5px}#focus p{color:var(--quiet);font-size:14px}#focus b{color:var(--mark)}#focus code{font-size:11px}.entry{gap:10px;margin:12px 0 15px;flex-wrap:wrap}.entry button{padding:5px 10px}.result{border-top:1px solid var(--line);padding-top:13px;font-size:13px;color:var(--quiet);display:flex;justify-content:space-between}#list{overflow:auto;min-height:105px;overscroll-behavior:contain;margin:7px -5px 0;padding-right:6px}#list button{width:100%;display:flex;align-items:center;gap:8px;padding:10px 8px;justify-content:space-between;border:0;font-size:13px;text-align:left;font-weight:450}#list button span:first-child{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}#list button span:last-child{font:12px ui-monospace,monospace;flex-shrink:0;color:var(--quiet)}#list button[aria-pressed=true]{background:var(--weak);color:var(--teal);font-weight:600}
+.notes{display:grid;grid-template-columns:1fr 1fr;gap:clamp(24px,5vw,90px);margin:25px 0 0}.notes h3{font-size:17px;margin-bottom:6px}.notes p{font-size:14px;line-height:1.85;color:var(--quiet);margin-bottom:18px}table{width:100%;border-collapse:collapse;font-size:14px;white-space:nowrap}th,td{text-align:right;border-bottom:1px solid var(--line);padding:9px 6px}th{font-size:13px;color:var(--quiet);font-weight:530}th:first-child,td:first-child{text-align:left}td:last-child{color:var(--mark)}footer{padding:18px 0 34px;border-top:1px solid var(--line);color:var(--quiet);font-size:12px;overflow-wrap:anywhere}footer a{text-decoration:underline}
+@media(max-width:1100px){#case{grid-template-columns:minmax(0,1.56fr) minmax(300px,1fr)}article{padding:20px}#strip{gap:10px}.carto{grid-template-columns:minmax(0,1fr) 318px}aside{padding:17px}main,.wrap{padding:0 4%}.notes{grid-template-columns:1fr}#strip span{font-size:12px}#strip .mono{display:none}header .mono{display:none}}
+@media(max-width:850px){.wrap{height:58px}.brand{font-size:14px;gap:8px;letter-spacing:0}.brand svg{width:30px}header nav{gap:16px}header nav a{font-size:13px}section{padding:25px 0 30px}#case,.carto{grid-template-columns:100%;margin-top:18px}#stage{min-height:0}.map{height:54vh;min-height:330px}#strip{display:flex;overflow-x:auto;padding:6px 5px;scroll-snap-type:x mandatory;scrollbar-width:thin}#strip button{width:113px;flex-shrink:0;scroll-snap-align:center}aside{border-left:0;border-top:1px solid var(--line);max-height:520px}.notes{gap:10px}.intro{font-size:14px}.nav span{display:none}.nav button{width:35px;height:36px}#play{font-size:12px;padding:8px 11px;left:12px;bottom:13px}.id{top:12px;left:12px;font-size:11px}input{flex:1;min-width:0}#find{width:100%}#filters button{font-size:12px;padding:9px 10px}.controls{gap:9px}article h2{margin:9px 0}.tools{margin-top:7px}.notes table{font-size:12px}td,th{padding:8px 2px;font-size:12px}}
+@media(max-width:480px){h1{font-size:24px}h2{font-size:22px}header nav{gap:12px}header nav a{font-size:12px}.nav{gap:5px}.brand{font-size:13px}.main{min-height:40px}.entry{gap:7px}.intro{line-height:1.7}article p{font-size:14px}article{padding:18px}.controls input{width:100px}.map .scale{top:10px;left:10px}.scale button{height:35px;font-size:14px}.number{gap:8px}.crumbs{gap:8px!important}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+</style>
+<header><div class="wrap"><div class="brand"><svg aria-hidden="true" viewBox="0 0 40 25" stroke="currentColor" fill="none" stroke-width="2.1" stroke-linejoin="round"><path d="M1 21 9 8l5 7L22 2l13 19H1m9 0L22 2m-7 19 7-11 7 11m-8 0 9-14 9 14"/></svg>五山引擎</div><nav><a href="#work">实机证据</a><a href="#atlas">全校定位</a><a href="#basis">检查依据</a></nav><span class="mono" id="revision"></span></div></header>
+<main>
+<section id="work">
+<div class="between"><h1>校园模型检查</h1><div class="nav"><span id="page" class="mono"></span><button id="prev" aria-label="上一个实例">←</button><button id="next" aria-label="下一个实例">→</button></div></div>
+<p id="intro" class="intro"></p>
+<div id="case">
+<figure id="stage"><img id="poster" alt=""><video id="vid" controls playsinline preload="none" hidden></video><div class="id"><i></i><span id="mode"></span></div><button id="play">观看连续实机录像</button></figure>
+<article aria-live="polite"><div class="crumbs"><span id="place"></span><span class="tag" id="label"></span></div>
+<h2 id="headline"></h2><p id="see"></p><div class="number"><b id="number"></b><span id="unit"></span></div>
+<details id="source"><summary>定位到源文件</summary><p id="why"></p><code id="files"></code><code id="address"></code></details>
+<div class="tools"><button class="main" id="locate">在全校图定位</button><button id="saveShot">导出复现数据</button></div></article>
+</div>
+<div id="strip" aria-label="实机取景列表"></div>
+</section>
+<section id="atlas"><h2>全校定位</h2><p class="intro">拖动底图，点选位置查看高差和来源。路径、网格与接缝会重复命中同一地点，数量不能相加。筛查结果需要到现场景复核。</p>
+<div class="controls"><div id="filters"></div><div id="find"><select id="district" aria-label="按片区筛选"><option value="">全部片区</option></select><input id="query" type="search" placeholder="搜索楼栋、地点或编号" aria-label="搜索楼栋、地点或编号"></div></div>
+<div class="carto">
+<div class="map"><canvas id="canvas" aria-label="校园空间检查图，可用右侧列表选择地点"></canvas><div class="scale"><button id="zoomOut" aria-label="缩小">−</button><button id="zoomIn" aria-label="放大">＋</button><button id="reset">全校</button></div><div class="attribution">© OpenStreetMap contributors · ODbL 1.0</div></div>
+<aside><div id="focus" aria-live="polite"></div><div class="entry"><button class="main" id="center">放大到这里</button><button id="export">导出 JSON</button><button id="show" hidden>查看实机</button></div><div class="result"><span id="matches"></span><span id="order"></span></div><div id="list"></div></aside>
+</div></section>
+<section id="basis"><h2>检查依据</h2>
+<div class="notes"><div><h3>逐工序复核地形边界</h3><p>只比较同材质、同色、水平端点重合且分布于边两侧的三角形。水平坐标按毫米匹配，高差取两端的较大值。每一步都可能新增、细分或裁掉三角形。</p>
+<table><thead><tr><th>处理阶段</th><th>配对边</th><th>＞3 cm</th><th>＞12 cm</th></tr></thead><tbody id="history"></tbody></table><p id="jointNotice"></p></div>
+<div><h3>哪些问题已经确认</h3><p>普通键盘路线记录主角实际所在位置。固定机位单独移动观察相机，便于检查边角、重面和外露底面。射线可穿过着色器舍弃的像素，需要同时对照画面。完整 Blender 总装的 26 处代表断面中，15 处从观察点穿过缝隙后仍可再延伸 3 米。该抽样只针对三座建筑。</p><h3>哪些位置还要复测</h3><p id="countNotice"></p><p>地图上的网格按四邻接归组，每组显示最大偏差点。路径和接缝按邻近楼栋定位，网格按最近片区中心归类。标注只用于定位。上跨桥、坡脚、台阶或多层结构必须按层复核。</p><h3>如何交给下一位作者</h3><p>从实机卡片或选中点导出 JSON。先比对来源版本，再复现相同输入和机位。改动后同时检查邻楼、反向步行与骑行。检查页不写入地图数据。</p></div></div>
+</section>
+<footer><div id="versions"></div><div>地理数据来自 <a href="https://www.openstreetmap.org/copyright">OpenStreetMap 贡献者</a>，按 ODbL 1.0 提供。原始模型及署名见五山引擎源码的 content/campus/CREDITS.md。</div></footer>
+</main>
+<script id="observations" type="application/json">/*REVIEW_DATA*/</script>
+<script id="assets" type="application/json">/*MEDIA_DATA*/</script>
+<script>
+'use strict'
+const $=id=>document.getElementById(id)
+const db=JSON.parse($('observations').textContent),media=JSON.parse($('assets').textContent)
+const names={lawn:'草坡',road:'道路',wood:'林地',plots:'田地',base:'底层',apron:'铺地',paving:'铺装',path:'步道'}
+const fmt=n=>Number(n).toLocaleString('zh-CN'),round=n=>(Math.round(n*1000)/1000).toString()
+const num=i=>String(i+1).padStart(2,'0')
+const counts=[db.review.length,db.tracks.length,db.clusters.length,db.seams.length]
+const hues=['#c24623','#98491d','#096663','#684796']
+const hot=Object.entries(db.stats.boots).concat(Object.entries(db.stats.wheels)).reduce((n,[k,v])=>n+(['25-50cm','>50cm'].includes(k)?v:0),0)
+const src=db.meta.source.slice(0,8),vid=$('vid')
+$('revision').textContent='SOURCE  '+src+'  /  '+db.meta.geometry.slice(0,8)
+$('intro').textContent=fmt(db.stats.anchors)+' 个出发点，'+fmt(db.stats.tracks)+' 条步行与骑行路线。其中 '+fmt(db.stats.offTracks)+' 条路线出现过超过 25 厘米的地面偏差。'
+$('countNotice').textContent='实际行程中有 '+fmt(db.stats.tally.compared)+' 次可比对接触，'+fmt(hot)+' 次高度差超过 25 厘米。独立全图筛查中，'+fmt(db.grid.count.compared)+' 个可比的单层格点有 '+fmt(db.grid.off)+' 个超过 25 厘米。未纳入比较的位置不计作通过。'
+$('jointNotice').textContent='游戏包中有 '+fmt(db.seams.length)+' 条候选边，其中 '+fmt(db.seams.filter(d=>d.web).length)+' 条在上游网页装配中能匹配相同的水平端点、材质与颜色。差异不等于缺陷。'
+$('versions').textContent='模型来源 '+db.meta.source+'  /  游戏几何 '+db.meta.geometry.slice(0,16)+'  /  接触数据 '+db.meta.contact.slice(0,16)
+function add(p,tag,label,cls){
+  const el=document.createElement(tag)
+  if(label!=null)el.textContent=label
+  if(cls)el.className=cls
+  p.append(el);return el
+}
+for(const [id,title] of Object.entries({export:'原始网页导出',split:'三角形细分',elevated:'标高装配',detailed:'地形与细节合入',web:'旧站最终装配',game:'游戏几何包'})){
+  const v=db.joins[id],r=add($('history'),'tr')
+  for(const col of [title,fmt(v.paired),fmt(v.over3cm),fmt(v.over12cm)])add(r,'td',col)
+}
+function download(name,payload){
+  const path=URL.createObjectURL(new Blob([JSON.stringify({schema:1,meta:db.meta,...payload},null,2)],{type:'application/json'}))
+  const a=document.createElement('a')
+  a.href=path;a.download=name+'.json';a.click()
+  setTimeout(()=>URL.revokeObjectURL(path),2000)
+}
+let index=0
+function slide(i,move=true){
+  index=(i+db.review.length)%db.review.length
+  let d=db.review[index]
+  vid.pause();vid.removeAttribute('src');vid.load();vid.hidden=true
+  $('poster').hidden=false;$('poster').src=media[d.key];$('poster').alt=d.place+'，'+d.title
+  $('play').hidden=!d.clip||!media.movie
+  $('mode').textContent=d.mode+(d.step?' · '+(d.step/90).toFixed(2)+' 秒':' · 观察相机')
+  $('page').textContent=num(index)+' / '+String(db.review.length).padStart(2,'0')
+  $('place').textContent=d.place;$('headline').textContent=d.title
+  for(const key of ['label','see','why','unit','number'])$(key).textContent=d[key]
+  $('files').textContent=d.link+' · '+d.next
+  $('address').textContent='已核对   '+d.face
+  $('source').open=false
+  const children=[...$('strip').children]
+  children.forEach((e,k)=>e.setAttribute('aria-pressed',String(k===index)))
+  if(move)$('strip').scrollLeft=children[index].offsetLeft-$('strip').offsetLeft-20
+}
+db.review.forEach((d,i)=>{
+  const button=add($('strip'),'button')
+  button.setAttribute('aria-label',d.place+'，'+d.title)
+  add(button,'img').src=media[d.key]
+  const cap=add(button,'span')
+  add(cap,'b',num(i),'mono')
+  cap.append(d.key==='tjb'?'田家炳体育馆':d.place.split(' · ')[0])
+  if(d.key==='lakeside')cap.lastChild.textContent='入口踏面'
+  if(d.key==='xyedge')cap.lastChild.textContent='西园湖侧'
+  button.onclick=()=>slide(i)
+})
+$('next').onclick=()=>slide(index+1);$('prev').onclick=()=>slide(index-1)
+$('play').onclick=()=>{
+  $('play').hidden=true;$('poster').hidden=true
+  vid.hidden=false;vid.src=media.movie;vid.play().catch(()=>{})
+}
+vid.onended=()=>{vid.hidden=true;$('poster').hidden=false;$('play').hidden=false}
+$('saveShot').onclick=()=>download('实机-'+db.review[index].key,{review:db.review[index]})
+document.addEventListener('keydown',e=>{
+  if(['INPUT','SELECT','VIDEO','TEXTAREA'].includes(e.target.tagName)||$('atlas').getBoundingClientRect().top<innerHeight*.38)return
+  if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();slide(index+(e.key==='ArrowRight'?1:-1))}
+})
+slide(0,false)
+// The inspection map is independent of player movement and never loads network tiles.
+const atlas=$('canvas'),ctx=atlas.getContext('2d'),base=db.base
+const districts=new Map(base.districts.map(([key,name])=>[key,name]))
+const anchors=new Map(base.locations.map(([id,name])=>[id,name]))
+for(let v of districts.values())add($('district'),'option',v).value=v
+function point(kind,item,index){
+  const p=kind===0?(item.shot.pose?.target??item.actual.p):kind===1?item.p:[item.x,0,item.z]
+  const x=p[0],z=p[2]
+  let plot,near=Infinity
+  for(const b of base.plots){
+    let d=(b.x-x)**2+(b.z-z)**2
+    if(d<near){plot=b;near=d}
+  }
+  const area=item.region||districts.get(plot.area)
+  let name=plot.name==='待核建筑'?'轮廓 '+(plot.id.length>14?plot.id.slice(0,8):plot.id):plot.name
+  if(kind===1)name=anchors.get(item.anchor)||item.anchor
+  if(kind===0)name=item.place
+  const hint=[name,area,plot.name,plot.id,...plot.codes,item.anchor||item.shot?.place||'',item.label||'',names[item.k]||'',item.title||''].join(' ').toLowerCase()
+  const marker=kind===0?item.label:kind===1?round(Math.abs(item.error))+' m':kind===2?item.n+' 点':round(item.gap)+' m'
+  return {index,kind,item,x,z,area,name,hint,marker,plot,near:Math.sqrt(near)}
+}
+const sources=[db.review,db.tracks,db.clusters,db.seams].map((arr,k)=>arr.map((d,i)=>point(k,d,i)))
+let kind=0,shown=[],active,co=[0,-145],scale=1,width=0,height=0,minimum=0,density=1
+const px=(x,z)=>[(x-co[0])*scale+width/2,(z-co[1])*scale+height/2]
+function world(x,z){return [(x-width/2)/scale+co[0],(z-height/2)/scale+co[1]]}
+function outline(path,close){
+  ctx.moveTo(...path[0])
+  for(let i=1;i<path.length;i++)ctx.lineTo(...path[i])
+  if(close)ctx.closePath()
+}
+function dot(x,z,r,fill,border,line){
+  ctx.beginPath();ctx.arc(x,z,r,0,2*Math.PI);ctx.fillStyle=fill;ctx.fill()
+  if(border){ctx.strokeStyle=border;ctx.lineWidth=line;ctx.stroke()}
+}
+function draw(){
+  ctx.setTransform(density,0,0,density,0,0)
+  ctx.clearRect(0,0,width,height)
+  ctx.save();ctx.translate(width/2-co[0]*scale,height/2-co[1]*scale);ctx.scale(scale,scale)
+  ctx.lineCap='round';ctx.lineJoin='round'
+  ctx.beginPath()
+  for(const x of base.water)outline(x,true)
+  ctx.fillStyle='#acd3d6';ctx.fill('evenodd')
+  for(const [w,path] of base.roads){
+    if(!path.length)continue
+    ctx.beginPath();outline(path,false);ctx.lineWidth=Math.max(1/scale,Math.min(w,17));ctx.strokeStyle='#f9fbf6';ctx.stroke()
+  }
+  for(const plot of base.plots){
+    if(Math.abs(plot.x-co[0])>width/(scale*2)+180||Math.abs(plot.z-co[1])>height/(scale*2)+180)continue
+    ctx.beginPath()
+    for(const group of plot.shape)for(const ring of group)outline(ring,true)
+    ctx.fillStyle='#b7c9bd';ctx.fill('evenodd');ctx.strokeStyle='#91ad9c';ctx.lineWidth=.58/scale;ctx.stroke()
+  }
+  ctx.restore()
+  ctx.textAlign='center';ctx.textBaseline='middle';ctx.lineWidth=3;ctx.strokeStyle='rgba(227,235,225,.96)'
+  const used=[]
+  function label(text,x,z,size,color){
+    const [u,v]=px(x,z)
+    if(!text||u<15||v<14||u>width-15||v>height-15)return
+    ctx.font=(size>12?'600 ':'500 ')+size+'px -apple-system,"PingFang SC",sans-serif'
+    const w=ctx.measureText(text).width+12
+    if(used.some(([a,b,c])=>Math.abs(v-b)<20&&Math.abs(u-a)<(w+c)/2))return
+    used.push([u,v,w])
+    ctx.strokeText(text,u,v);ctx.fillStyle=color;ctx.fillText(text,u,v)
+  }
+  if(scale<1.45)for(const [,name,x,z] of base.districts)label(name,x,z,14,'#416253')
+  if(scale>.75)for(const b of base.plots)if(b.name!=='待核建筑'&&b.name.length<20)label(b.name,b.x,b.z,12,'#45594e')
+  const radius=kind===0?7:kind===1?5:scale<.6?2.8:4
+  for(const q of shown){
+    let [x,y]=px(q.x,q.z)
+    if(x<-10||y<-10||x>width+10||y>height+10)continue
+    dot(x,y,radius,hues[kind], '#ffffffcc',kind===0?2:1)
+  }
+  if(active){
+    let [x,y]=px(active.x,active.z)
+    if(kind===3){const {a,b}=active.item;ctx.beginPath();ctx.moveTo(...px(a[0],a[1]));ctx.lineTo(...px(b[0],b[1]));ctx.strokeStyle=hues[3];ctx.lineWidth=4;ctx.stroke()}
+    dot(x,y,13,'#ffffffcc',hues[kind],2.5)
+    dot(x,y,7,hues[kind])
+    if(x>=0&&y>=0&&x<=width&&y<=height){
+      const text=active.name.slice(0,17)
+      ctx.font='600 13px -apple-system,"PingFang SC",sans-serif'
+      const w=Math.min(width-15,ctx.measureText(text).width+24)
+      x=Math.max(w/2+5,Math.min(width-w/2-5,x)); y+=y<68?33:-33
+      ctx.fillStyle='#122e28';ctx.beginPath();ctx.roundRect(x-w/2,y-14,w,28,5);ctx.fill()
+      ctx.fillStyle='white';ctx.fillText(text,x,y+1,w-12)
+    }
+  }
+  const step=[1,2,5,10,20,50,100,200,500].filter(s=>s*scale<95).pop()||1
+  ctx.beginPath();ctx.strokeStyle='#284c44';ctx.lineWidth=2
+  ctx.moveTo(width-18-step*scale,height-23);ctx.lineTo(width-18-step*scale,height-18)
+  ctx.lineTo(width-18,height-18);ctx.lineTo(width-18,height-23);ctx.stroke()
+  ctx.fillStyle='#123930';ctx.font='12px ui-monospace, monospace'
+  ctx.fillText(step+' m',width-18-step*scale*.5,height-33)
+}
+function overview(){
+  co=[0,-155];scale=minimum
+  draw()
+}
+new ResizeObserver(()=>{
+  const was=scale===minimum
+  width=atlas.clientWidth;height=atlas.clientHeight;density=Math.min(2,devicePixelRatio||1)
+  atlas.width=width*density;atlas.height=height*density
+  const initial=minimum===0
+  minimum=Math.max(.055,Math.min(width/3300,height/2100))
+  if(initial||was)overview();else draw()
+}).observe(atlas)
+function focusPoint(q,zoom=false){
+  active=q
+  const f=$('focus')
+  f.replaceChildren()
+  for(const k of ['export','center'])$(k).disabled=!q
+  $('show').hidden=!q||q.kind!==0
+  if(!q){add(f,'h3','没有匹配项');add(f,'p','可清除筛选或切换其他数据层。');draw();return}
+  const d=q.item
+  add(f,'h3',q.name)
+  const where=add(f,'p')
+  add(where,'b',q.marker)
+  where.append('  ·  '+(q.area||'附近片区'))
+  let info
+  if(kind===0)info=d.title+'。'+d.mode+'记录。'
+  if(kind===1)info=(d.part==='feet'?'步行':d.part==='front'?'前轮':'后轮')+' · '+d.angle+'° · '+(d.tick/90).toFixed(2)+' 秒。画面比支撑面'+(d.error>0?'高':'低')+' '+round(Math.abs(d.error))+' 米。'
+  if(kind===2)info='同组最大差 '+round(Math.abs(d.mesh-d.target))+' 米。可见面 '+round(d.mesh)+' 米，支撑面 '+round(d.target)+' 米。'
+  if(kind===3)info=(names[d.k]||d.k)+' · '+(d.web?'上游已匹配此边。':'上游未按相同端点配对。')+' 两侧形状与高度待复核。'
+  add(f,'p',info)
+  add(f,'code','X '+round(q.x)+'  Z '+round(q.z))
+  if(kind===1)add(f,'code',d.mesh)
+  if(kind===3)add(f,'code',d.source[0]+' / '+d.source[1]+' ↔ '+d.source[2]+' / '+d.source[3])
+  $('list').querySelectorAll('button').forEach(b=>b.setAttribute('aria-pressed',String(+b.dataset.index===q.index)))
+  if(zoom){co=[q.x,q.z];scale=Math.max(4.5,scale)}
+  draw()
+}
+function filter(recenter){
+  active=undefined
+  const terms=$('query').value.toLowerCase().trim().split(/\s+/),district=$('district').value
+  shown=sources[kind].filter(q=>(!district||district===q.area)&&terms.every(w=>q.hint.includes(w)))
+  $('matches').textContent=fmt(shown.length)+' / '+fmt(counts[kind])+' 项'
+  $('order').textContent=['按实录顺序','按偏差排序','按组内点数排序','按共边高差排序'][kind]
+  let ul=$('list');ul.replaceChildren()
+  for(const q of shown){
+    const b=add(ul,'button')
+    b.dataset.index=q.index;add(b,'span',q.name);add(b,'span',q.marker)
+    b.onclick=()=>focusPoint(q,true)
+  }
+  if(recenter){
+    if(shown.length&&shown.length<sources[kind].length){
+      const x=shown.map(q=>q.x),z=shown.map(q=>q.z)
+      co=[(Math.min(...x)+Math.max(...x))/2,(Math.min(...z)+Math.max(...z))/2]
+      scale=Math.max(minimum,Math.min(5,.78*width/Math.max(30,Math.max(...x)-Math.min(...x)),.78*height/Math.max(30,Math.max(...z)-Math.min(...z))))
+    }else overview()
+  }
+  focusPoint(shown[0])
+}
+function layer(k){
+  kind=k
+  Array.from($('filters').children).forEach((b,i)=>b.setAttribute('aria-pressed',String(k===i)))
+  filter(true)
+}
+for(const [i,t] of ['实机','行程','网格','接缝'].entries()){
+  const b=add($('filters'),'button',t+' '+counts[i]);b.style.setProperty('--c',hues[i]);b.onclick=()=>layer(i)
+}
+$('query').oninput=()=>filter(true);$('district').onchange=()=>filter(true)
+$('center').onclick=()=>focusPoint(active,true)
+$('export').onclick=()=>active&&download('五山检查-'+['实机','行程','网格','接缝'][kind]+'-'+num(active.index),{layer:kind,item:active.item,position:[active.x,active.z],nearbyPlot:active.plot.id})
+$('locate').onclick=()=>{$('query').value=$('district').value='';layer(0);focusPoint(sources[0][index],true);$('atlas').scrollIntoView()}
+$('show').onclick=()=>{slide(active.index);$('work').scrollIntoView()}
+function zoom(f,x=width/2,z=height/2){
+  const [a,b]=world(x,z)
+  scale=Math.max(minimum,Math.min(55,scale*f))
+  const [c,d]=world(x,z)
+  co=[co[0]+a-c,co[1]+b-d]
+  draw()
+}
+$('zoomIn').onclick=()=>zoom(1.72)
+$('zoomOut').onclick=()=>zoom(.57)
+$('reset').onclick=()=>{$('query').value=$('district').value='';filter(true)}
+atlas.addEventListener('wheel',e=>{if(!e.ctrlKey&&!e.metaKey&&!e.altKey)return;e.preventDefault();zoom(Math.exp(-e.deltaY*.009),e.offsetX,e.offsetY)},{passive:false})
+let drag
+atlas.onpointerdown=e=>{atlas.setPointerCapture(e.pointerId);drag=[e.offsetX,e.offsetY,...co]}
+atlas.onpointermove=e=>{if(!drag)return;co=[drag[2]+(drag[0]-e.offsetX)/scale,drag[3]+(drag[1]-e.offsetY)/scale];draw()}
+atlas.onpointercancel=()=>{drag=null}
+atlas.onpointerup=e=>{
+  if(drag&&Math.hypot(e.offsetX-drag[0],e.offsetY-drag[1])<5){
+    let nearest=22,pick
+    for(const q of shown){const [x,z]=px(q.x,q.z),d=Math.hypot(x-e.offsetX,z-e.offsetY);if(d<nearest){pick=q;nearest=d}}
+    if(pick){
+      focusPoint(pick)
+      const link=$('list').querySelector('[aria-pressed=true]')
+      if(link)$('list').scrollTop=link.getBoundingClientRect().top-$('list').getBoundingClientRect().top+$('list').scrollTop-22
+    }
+  }
+  drag=null
+}
+layer(0)
+</script>
+</html>

@@ -1,0 +1,487 @@
+{
+  "schema": 1,
+  "id": "campus.hsroads",
+  "title": "华山 · 西湖步桥、院落与校舍",
+  "map": "campus",
+  "requires": [
+    "campus.world"
+  ],
+  "models": {
+    "hstrack": "models/hstrack.glb.gz",
+    "hspool": "models/hspool.glb.gz",
+    "hsporch": "models/hsporch.glb.gz",
+    "hsbank": "models/hsbank.glb.gz",
+    "hslake": "models/hslake.glb.gz",
+    "hslane": "models/hslane.glb.gz",
+    "hscourts": "models/hscourts.glb.gz",
+    "hsyard": "models/hsyard.glb.gz",
+    "hsnorth": "models/hsnorth.glb.gz",
+    "hssouth": "models/hssouth.glb.gz",
+    "hsactivity": "models/hsactivity.glb.gz",
+    "hsscience": "models/hsscience.glb.gz",
+    "hsanimal": "models/hsanimal.glb.gz",
+    "hsfarm": "models/hsfarm.glb.gz",
+    "hsengineering": "models/hsengineering.glb.gz",
+    "hstraining": "models/hstraining.glb.gz",
+    "hschem": "models/hschem.glb.gz",
+    "hsagro": "models/hsagro.glb.gz",
+    "hsridge": "models/hsridge.glb.gz",
+    "hsbend": "models/hsbend.glb.gz",
+    "hseast": "models/hseast.glb.gz",
+    "hsouter": "models/hsouter.glb.gz"
+  },
+  "entities": [
+    {
+      "id": "district.hsroads.track",
+      "name": "华山田径场与网球场",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hstrack"
+      }
+    },
+    {
+      "id": "district.hsroads.pool",
+      "name": "华山 · 泳场与南侧球场",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hspool"
+      }
+    },
+    {
+      "id": "district.hsroads.porch",
+      "name": "华山 1、4 栋与竹铭书屋",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsporch"
+      }
+    },
+    {
+      "id": "district.hsroads.bank",
+      "name": "华山 19 栋与西湖沿岸",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsbank"
+      }
+    },
+    {
+      "id": "district.hsroads.lake",
+      "name": "华山 2、5 栋",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hslake"
+      }
+    },
+    {
+      "id": "district.hsroads.lane",
+      "name": "华山 3、6、7 栋",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hslane"
+      }
+    },
+    {
+      "id": "district.hsroads.courts",
+      "name": "华山 8 至 11 栋",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hscourts"
+      }
+    },
+    {
+      "id": "district.hsroads.yard",
+      "name": "华山 14 至 16 栋",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsyard"
+      }
+    },
+    {
+      "id": "district.hsroads.north",
+      "name": "华山 17、18 栋",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsnorth"
+      }
+    },
+    {
+      "id": "district.hsroads.south",
+      "name": "华山 20 至 24 栋与附楼",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hssouth"
+      }
+    },
+    {
+      "id": "district.hsroads.activity",
+      "name": "华山学生活动中心",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsactivity"
+      }
+    },
+    {
+      "id": "district.hsroads.science",
+      "name": "华山 · 教学科研楼与兽医学院",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsscience"
+      }
+    },
+    {
+      "id": "district.hsroads.animal",
+      "name": "华山 · 动科科技楼",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsanimal"
+      }
+    },
+    {
+      "id": "district.hsroads.farm",
+      "name": "华山 · 农业工程楼",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsfarm"
+      }
+    },
+    {
+      "id": "district.hsroads.engineering",
+      "name": "华山 · 工程学院南北楼",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsengineering"
+      }
+    },
+    {
+      "id": "district.hsroads.training",
+      "name": "华山 · 机械工程训练中心与机械工程楼",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hstraining"
+      }
+    },
+    {
+      "id": "district.hsroads",
+      "name": "华山 · 二号楼与庭院西侧",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hschem"
+      }
+    },
+    {
+      "id": "district.hsroads.agro",
+      "name": "华山 · 三号楼与庭院东侧",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsagro"
+      }
+    },
+    {
+      "id": "district.hsroads.ridge",
+      "name": "华山北侧校道",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsridge"
+      }
+    },
+    {
+      "id": "district.hsroads.bend",
+      "name": "华山东侧校道",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsbend"
+      }
+    },
+    {
+      "id": "district.hsroads.east",
+      "name": "华山 · 天文台周边校道",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hseast"
+      }
+    },
+    {
+      "id": "district.hsroads.outer",
+      "name": "华山 · 中轴沿线校道",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsouter"
+      }
+    },
+    {
+      "id": "huashan.chem",
+      "name": "二号楼 · 农林化学馆正梯",
+      "p": [
+        -1163.333,
+        -0.74,
+        -54.898
+      ],
+      "tags": [
+        "district.huashan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -1182,
+          5,
+          -53.3
+        ],
+        "aliases": [
+          "电子工程学院",
+          "人工智能与低空技术学院",
+          "原农林化学馆"
+        ]
+      }
+    },
+    {
+      "id": "huashan.agro",
+      "name": "三号楼 · 农学馆正梯",
+      "p": [
+        -1135.665,
+        -0.74,
+        -58.064
+      ],
+      "tags": [
+        "district.huashan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -1118.6,
+          4.52,
+          -59.35
+        ],
+        "aliases": [
+          "原农学馆",
+          "二三号楼庭院"
+        ]
+      }
+    },
+    {
+      "id": "huashan.bridge",
+      "name": "华山 · 西湖步桥北口",
+      "p": [
+        -1228.5,
+        -5.23,
+        -374.82
+      ],
+      "tags": [
+        "district.huashan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -1219.4,
+          -3.8,
+          -338.8
+        ],
+        "aliases": [
+          "西湖步桥",
+          "西湖桥"
+        ]
+      }
+    },
+    {
+      "id": "huashan.porch",
+      "name": "华山 1 栋 · 竹铭书屋门前",
+      "p": [
+        -1307,
+        -4.411,
+        -280.8
+      ],
+      "tags": [
+        "district.huashan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -1303,
+          -1.48,
+          -273.9
+        ],
+        "aliases": [
+          "竹铭书屋"
+        ]
+      }
+    },
+    {
+      "id": "huashan.yard",
+      "name": "华山 14 至 16 栋 · 院前",
+      "p": [
+        -1084.9,
+        2.309,
+        -433.25
+      ],
+      "tags": [
+        "district.huashan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -1069.6,
+          7.7,
+          -457
+        ],
+        "aliases": [
+          "华山宿舍内院"
+        ]
+      }
+    },
+    {
+      "id": "huashan.track",
+      "name": "华山田径场 · 东侧",
+      "p": [
+        -1347,
+        -6.38,
+        -253
+      ],
+      "tags": [
+        "district.huashan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -1384,
+          -4.1,
+          -294
+        ],
+        "aliases": [
+          "华山运动场",
+          "华山足球场"
+        ]
+      }
+    },
+    {
+      "id": "huashan.pool",
+      "name": "华山泳场 · 北侧",
+      "p": [
+        -1396.6,
+        -6.38,
+        -205.54
+      ],
+      "tags": [
+        "district.huashan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -1397.4,
+          -4.78,
+          -162
+        ],
+        "aliases": [
+          "华山游泳池"
+        ]
+      }
+    }
+  ]
+}

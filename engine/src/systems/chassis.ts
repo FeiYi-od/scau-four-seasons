@@ -1,0 +1,235 @@
+// SPDX-License-Identifier: MIT
+// One wheel integration path covers throttle, transfer and unattended travel.
+// It owns the pose and odometry of the machine, never the player or camera.
+import type {Entity,Vec} from '../content/schema'
+import type {Physics} from '../kernel/physics'
+import {DT,type Motion,type Vehicle} from '../kernel/protocol'
+import {approach,forward,rot,vadd,xyz} from '../kernel/math'
+import {advanceAxles,controls,fitWheels,vehicleBody,vehicleClearance,vehicleQ} from './riding'
+import {rollCorners} from './cabin'
+import {roadFit} from './suspension'
+import {cargo} from './cargo'
+import {scoot} from './cart'
+import {basketLoad} from './basket'
+import {bikeWitness,graze,type Scrape,type Witness} from './glancing'
+import {cabinGraze,cabinWitness} from './cabinContact'
+import {perch,rollAxles} from './axles'
+import {skid} from './skid'
+
+/** A parking ray can miss the lip of a curb under a round tyre. Check
+ * equilibrium with the same contact solver that receives the throttle.
+ * This also avoids spawning on a floor that only one wheel can reach. */
+export function parkingPose(p:Physics,e:Entity,foot:Vec,yaw:number){
+  if(e.ride!.cabin||e.ride!.cart){
+    let fit=roadFit(p,e.ride!,foot,foot,yaw,{yaw,pitch:0,roll:0},0,0,DT,0,true)
+    // On uneven ground the tilted caster centres no longer project to
+    // the four points sampled by the level parking proposal. Re-evaluate
+    // at their true positions. Keep the flat-ground path to one pass.
+    if(e.ride!.cart&&typeof fit!=='string'&&Math.abs(fit.pitch)+Math.abs(fit.roll)>.03){
+      for(let n=0;n<2;n++){
+        const {pitch,roll}=fit
+        fit=roadFit(p,e.ride!,fit.p,fit.p,yaw,{yaw,pitch,roll,springs:fit.springs},0,0,DT,0,true)
+        if(typeof fit==='string')return
+        if(Math.abs(fit.pitch-pitch)+Math.abs(fit.roll-roll)<.0004)break
+      }
+    }
+    return typeof fit==='string'?undefined:fit
+  }
+  const base=fitWheels(p,e,foot,yaw,0,true)
+  if(!base||Math.abs(base.pitch)>.18||Math.abs(base.p[1]-foot[1])>.22)return
+  const pose={p:base.p,yaw,pitch:base.pitch,steer:0,roll:0}
+  const fit=rollAxles(p,e.ride!,pose,base.p,yaw,0,0,undefined,0,DT)
+  if(typeof fit==='string'||fit.axles?.air)return
+  return {...fit,roll:0,springs:undefined}
+}
+
+type Boundary=(q:Vec,yaw:number,roll:number)=>string|undefined
+type Passenger=(q:Vec,yaw:number)=>string|null
+export type Stop={id:string;kind:'boundary'|'dismount'|'contact'|'support';speed:number;contact?:Witness}
+export function advanceChassis(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
+                               occupied:boolean,boundary:Boundary,passenger?:Passenger){
+  const result=integrate(p,e,v,from,m,wet,occupied,boundary,passenger,false)
+  const o=p.object(e.id)
+  p.watchChassis(e.id)
+  o.setNextKinematicRotation(rot(vehicleQ(v.yaw,v.pitch,v.roll)))
+  o.setNextKinematicTranslation(xyz(vehicleBody(result.foot,e.ride!,v.yaw,v.pitch,v.roll)))
+  return result
+}
+
+/** Predict only the chassis. No impulses, event changes, next poses,
+ * passenger reactions or forced braking are committed by a prediction. */
+export function departingChassis(p:Physics,e:Entity,copy:Vehicle,from:Vec,m:Motion,wet:number,boundary:Boundary){
+  return integrate(p,e,copy,from,m,wet,true,boundary,undefined,true).foot
+}
+
+function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
+                   occupied:boolean,boundary:Boundary,passenger:Passenger|undefined,forecast:boolean){
+  const spec=e.ride!
+  const payload=spec.cart&&p.baskets.frame(e.id)?
+    basketLoad(p,e,v).reduce((kg,id)=>kg+p.object(id).mass(),0):0
+  const depth=p.waterAt(from)?.depth??0
+  const next=v.cartSeat?scoot(p,e,v,from,m,wet,depth):controls(v,spec,m,wet,depth,occupied,payload/(e.body?.mass??14))
+  v.speed=next.speed
+  const direction=Math.sign(next.speed)
+  // A seated ball stays a load at rest as well as at speed. Other
+  // stationary loose bodies still block an attempted pivot in place.
+  const loose=direction?p.pushables():spec.basket?basketLoad(p,e,v):[]
+  const incoming=next.speed,load=forecast?undefined:cargo(p,e,loose,v.yaw,v.pitch,incoming,occupied)
+  if(load){
+    next.change*=load.speed/incoming
+    v.speed=next.speed=load.speed
+  }
+  const steps=Math.max(1,Math.ceil((Math.abs(next.speed)*DT+Math.abs(next.change)*(spec.cabin?spec.wheelbase*1.55:1.45))/.056))
+  let scrape:Scrape|undefined
+  let foot=from,yaw=v.yaw,pitch=v.pitch,mileage=0,blocked:Stop|undefined
+  const oldSteer=v.steer,oldRoll=v.roll
+  for(let i=0;i<steps;i++){
+    const alpha=(i+1)/steps
+    const steer=oldSteer+(next.steer-oldSteer)*alpha
+    let roll=oldRoll+(next.roll-oldRoll)*alpha
+    const distance=next.speed*DT/steps,change=next.change/steps
+    const {p:guess,yaw:angle}=advanceAxles(spec,foot,yaw,v.axles?.air===3?0:pitch,distance,change)
+    const road=spec.cabin||spec.cart?roadFit(p,spec,foot,guess,angle,{...v,yaw,pitch},steer,next.speed,DT/steps,
+      spec.cart?0:-next.lateral*.0057):undefined
+    if(road&&typeof road!=='string')roll=road.roll
+    const result=road??rollAxles(p,spec,{p:foot,yaw,pitch,steer:v.steer,roll:v.roll},guess,angle,steer,roll,v.axles,next.speed,DT/steps,m.forward*next.speed>0&&!m.brake)
+    let fit=typeof result==='string'?undefined:result
+    const zone=p.outside(guess)||p.outside(vadd(guess,forward(angle),.65*direction))||boundary(guess,angle,roll)
+    const clear=(pos:Vec,tilt:number)=>vehicleClearance(p,e,pos,angle,tilt,steer,occupied,roll,loose,!!v.cartSeat)
+    let hit=zone||(typeof result==='string'?result:clear(result.p,result.pitch))
+    if(spec.cabin&&hit&&!zone&&road&&typeof road!=='string'&&!p.mutable.includes(hit)){
+      const slide=skid(p,e,hit,foot,{...v,yaw,pitch},road,angle,steer,next.speed,DT/steps,clear)
+      if(slide){
+        if(!forecast)scrape??=slide.scrape
+        const ratio=next.speed?slide.speed/next.speed:1
+        next.change*=ratio;next.lateral*=ratio*ratio
+        v.speed=next.speed=slide.speed
+        hit=null
+      }
+    }
+    if(!road&&!zone&&hit&&fit&&!p.mutable.includes(hit)&&perch(spec,fit,steer,roll,v.speed,DT/steps,clear))hit=null
+    // When parked against a post, straightening the frame can swing a
+    // turned handlebar into it. Keep the existing lean while unwinding
+    // the fork. Retest both wheels and the entire occupied volume.
+    if(!road&&!zone&&hit&&fit&&occupied&&!passenger&&!forecast&&v.support>0&&!v.axles?.air&&
+      Math.abs(roll)<Math.abs(v.roll)&&Math.abs(steer)<=Math.abs(v.steer)&&!boundary(guess,angle,v.roll)){
+      const held=rollAxles(p,spec,{p:foot,yaw,pitch,steer:v.steer,roll:v.roll},
+        guess,angle,steer,v.roll,v.axles,next.speed,DT/steps,m.forward*next.speed>0&&!m.brake)
+      if(typeof held!=='string'&&!vehicleClearance(p,e,held.p,angle,held.pitch,steer,true,v.roll,loose)){
+        fit=held;roll=v.roll;hit=null
+      }
+    }
+    if(!hit&&fit)hit=passenger?.(fit.p,angle)??null
+    if(!road&&hit&&fit&&!zone&&!passenger&&!forecast){
+      const slip=graze(p,e,hit,{p:foot,yaw,pitch,steer:v.steer,roll:v.roll},
+        {p:fit.p,yaw:angle,pitch:fit.pitch,steer,roll},v,DT/steps,occupied,loose,boundary)
+      if(slip){
+        scrape??=slip.scrape
+        v.speed=next.speed=slip.velocity
+        v.frontTravel+=slip.travel*direction*next.frontRatio;mileage+=slip.travel
+        foot=slip.p;pitch=slip.pitch;yaw=slip.yaw
+        if(slip.axles)v.axles=slip.axles;else delete v.axles
+        v.steer=steer;v.steerRate=next.steerRate;v.roll=roll
+        continue
+      }
+    }
+    if(hit||!fit){
+      // Preserve a verified witness for contact events, without another
+      // scene query on the ordinary path or during departure predictions.
+      let witness:Witness|undefined
+      const observe=!forecast&&!zone&&Math.abs(v.speed)>2.25
+      if(observe&&hit&&!road&&fit)witness=bikeWitness(p,e,hit,{p:fit.p,yaw:angle,pitch:fit.pitch,steer,roll},occupied)
+      if(observe&&hit&&spec.cart&&fit&&e.body?.shape==='box'){
+        const center=vehicleBody(fit.p,spec,angle,fit.pitch,roll)
+        witness=p.staticContact(hit,center,e.body.size,vehicleQ(angle,fit.pitch,roll))
+      }
+      // A broad bumper may overlap two posts in one 56 mm substep.
+      // Find the first obstruction along the swept arc rather than
+      // letting collider registration order decide. Re-fit all wheels
+      // and book only the distance actually travelled. Only a contact
+      // at speed needs refinement, never a stationary or unsupported rig.
+      if(spec.cabin&&road&&hit&&hit!=='road.edge'&&!zone&&!passenger&&next.speed){
+        const duration=DT/steps
+        let contact={p:fit?.p??guess,yaw:angle,pitch:fit?.pitch??pitch,roll:fit?roll:v.roll,steer,tyre:!fit}
+        const trial=(alpha:number)=>{
+          const change=next.change*alpha/steps,d=next.speed*DT*alpha/steps
+          const a=advanceAxles(spec,foot,yaw,v.axles?.air===3?0:pitch,d,change)
+          const turn=v.steer+(steer-v.steer)*alpha
+          const f=roadFit(p,spec,foot,a.p,a.yaw,{...v,yaw,pitch},turn,next.speed,
+            DT*alpha/steps,-next.lateral*.0057)
+          if(typeof f==='string'){
+            contact={p:a.p,yaw:a.yaw,pitch,roll:v.roll,steer:turn,tyre:true}
+            return f
+          }
+          const block=vehicleClearance(p,e,f.p,a.yaw,f.pitch,turn,occupied,f.roll,loose)
+          if(block)contact={p:f.p,yaw:a.yaw,pitch:f.pitch,roll:f.roll,steer:turn,tyre:false}
+          return block||{...f,yaw:a.yaw,turn,d,change}
+        }
+        let lo=0,hi=1
+        if(Math.abs(next.speed)*duration>.003)for(let j=0;j<6;j++){
+          const mid=(lo+hi)/2,t=trial(mid)
+          if(typeof t==='string'){hi=mid;hit=t}
+          else lo=mid
+        }
+        // Retain a small separation to survive the Float32 pose round trip.
+        const safe=lo-.0012*steps/(Math.abs(next.speed)*DT)
+        const near=safe>0?trial(safe):undefined
+        if(near&&typeof near!=='string'){
+          foot=near.p;yaw=near.yaw;pitch=near.pitch;v.roll=near.roll;v.steer=near.turn
+          v.springs=near.springs
+          if(near.axles)v.axles=near.axles;else delete v.axles
+          if(!forecast)rollCorners(spec,v,near.d,near.change)
+          mileage+=Math.abs(near.d);v.frontTravel+=near.d/Math.cos(near.turn)
+        }
+        const remaining=near&&typeof near!=='string'?1-safe:1
+        const slip=!forecast&&cabinGraze(p,e,hit,v,{p:foot,yaw,pitch,roll:v.roll,steer:v.steer},contact,
+          {p:guess,yaw:angle,pitch:fit?.pitch??pitch,roll:fit?roll:v.roll,steer},
+          duration*remaining,next.change*remaining/steps,-next.lateral*.0057,occupied,loose,boundary)
+        if(slip){
+          scrape??=slip.scrape
+          const ratio=slip.velocity/next.speed
+          next.change*=ratio;next.lateral*=ratio*ratio
+          v.speed=next.speed=slip.velocity
+          rollCorners(spec,v,slip.travel*direction,slip.angle)
+          v.frontTravel+=slip.travel*direction/Math.cos(steer);mileage+=slip.travel
+          foot=slip.p;pitch=slip.pitch;yaw=slip.yaw
+          v.roll=slip.roll;v.springs=slip.springs;v.steer=steer;v.steerRate=next.steerRate
+          if(slip.axles)v.axles=slip.axles;else delete v.axles
+          continue
+        }
+        if(observe)witness=cabinWitness(p,e,hit,v,contact)
+      }
+      blocked={id:hit||'road.edge',kind:zone?zone.startsWith('edge.')?'boundary':'dismount':hit==='road.edge'?'support':'contact',speed:v.speed,...witness&&{contact:witness}}
+      v.speed=0;v.steerRate=0
+      break
+    }
+    const pivot=spec.cart&&!distance?change*spec.wheelbase:0
+    const travel=Math.abs(distance||pivot)
+    if(road&&typeof road!=='string'){
+      if(!forecast)rollCorners(spec,v,distance,change)
+      v.springs=road.springs
+    }
+    mileage+=travel
+    v.frontTravel+=pivot?pivot:spec.cabin?distance/Math.cos(steer):distance*next.frontRatio
+    foot=fit.p;pitch=fit.pitch;yaw=angle
+    if(fit.axles)v.axles=fit.axles;else delete v.axles
+    v.steer=steer;v.steerRate=next.steerRate;v.roll=roll
+  }
+  if(spec.cabin?.trike&&v.corners&&!forecast)v.frontTravel=v.corners[0]
+  v.odometer+=mileage;v.wheelTravel+=mileage*direction
+  // Ratchet drive. Forward freewheeling cannot spin the rider's legs.
+  // Reverse wheel motion, including during a rolling exit, back-drives the chain.
+  if(spec.pedals&&(direction<0||m.forward>0&&!m.brake&&occupied&&!((v.axles?.air??0)&2)))
+    v.crank=(v.crank??0)-mileage*direction/(spec.wheelRadius*spec.pedals.ratio)
+  if(load?.delayed&&!blocked&&!scrape)v.speed=incoming
+  if(!blocked&&load?.block){
+    blocked={id:load.block,kind:'contact',speed:incoming}
+    v.speed=0
+  }
+  const prepareStop=m.brake||!m.forward||v.speed*m.forward<0
+  const plant=v.axles?.air!==3&&(Math.abs(v.speed)<.18||prepareStop&&Math.abs(v.speed)<(m.brake?1.69:.63))
+  v.support=approach(v.support,plant?1:0,DT*(plant?4.5:3.75))
+  v.yaw=yaw;v.pitch=pitch
+  if(!occupied&&!v.speed&&v.axles?.air!==3){v.steer=0;v.steerRate=0;if(!spec.cabin&&!spec.cart)v.roll=0;v.support=1}
+  return {foot,blocked,scrape}
+}

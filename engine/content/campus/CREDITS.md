@@ -1,0 +1,16 @@
+# 五山引擎 · 来源与署名
+
+《游历五山》是一款由校园共建者制作的非官方漫游游戏。校名、校徽、题字及车辆与商铺标识归各自权利人。地形、楼高、门洞和通行条件为模型估计，不能用于现场导航。
+
+- 照相馆内页和纪念学生证使用华南农业大学官网的[绿色校徽与中英文校名标准组合](https://www.scau.edu.cn/_upload/tpl/06/94/1684/template1684/images/logo_green.svg)。封面以同一图形表现烫金，参考[校方识别系统](https://www.scau.edu.cn/xxbs_17923/list.htm)的本科学生证 B3-01。原图文件为 scau-logo-green.svg，权利归校方，未纳入引擎代码许可。照片、游戏昵称和 WS 角色编号仅供游戏纪念。
+- 引擎基线由 KevinYoung-Kw / wushan-engine 提供，版本 c83fb2f84d030c0d739aedb00710d91185a1ba60。保留原 Blender、Python 工具和可运行模型。竞赛馆历史修改可追溯到 4f5c5a8、b29a43f。
+- 校园、建筑、车辆、地形与网页数据来自 KevinYoung-Kw 及 scau-four-seasons 项目贡献者。原始来源、作者记录和各项许可见 https://github.com/KevinYoung-Kw/scau-four-seasons/tree/d6991615be2ba2b407329827e34f15ae2f6de513 。本版用原项目网页构建工具的读取逻辑解码 R74.4、R78 与 DS01 模型，转换坐标与基面、去除被替换的面、按距离层级分块、生成接触面、道路与树群。原始网页脚本适用 MIT。上游 Blender 建模脚本按各文件 SPDX 声明，含 GPL-3.0-only。许可证原文随附。未将源数据或第三方资产改授为引擎代码的许可。
+- Qiongkura 贡献华山 12、13 栋与内院、第三教学楼 V16 及西园饭堂 V11。yc5991 贡献综合体育馆，stlin256 贡献网页、场馆和共建检查。西园店招与灯箱按参考照片近似还原，素材说明见 https://github.com/KevinYoung-Kw/scau-four-seasons/blob/main/models/xiyuan/NOTICE.txt 。
+- 具体输入版本和 SHA-256 见源码 content/campus/upstream.json。重建所需转换代码见 scripts/campus/。启林南北衔接的两段桥面按 way 694564812 和 896046315 的中心线、估计宽度与模型高程补齐，栏杆尺寸为通行测试推定。原始地图与衍生数据库 © OpenStreetMap 贡献者，https://www.openstreetmap.org/copyright ，遵循 ODbL 1.0 https://opendatacommons.org/licenses/odbl/1-0/ 。补充建筑来自 Shi 等 East Asian Buildings（CC BY 4.0）与 Overture Maps https://overturemaps.org/ 。
+- 地形参考 Ho, Yufeng 与 Hengl, Tom，OpenGeoHub，GEDTM30 v1.1 https://zenodo.org/records/15689805 （CC BY 4.0，https://creativecommons.org/licenses/by/4.0/ ），经截取、重采样、滤波及场地调整。
+- Produced using Copernicus WorldDEM-30 © DLR e.V. 2010-2014 and © Airbus Defence and Space GmbH 2014-2018 provided under COPERNICUS by the European Union and ESA. All rights reserved.
+- 原场景素材与建模依据见上游 src/campus/terrain74/CREDITS.md、models/README.md、web/README.md 和 docs/REBUILD.md。Poly Haven 素材为 CC0。主角原始网格来自 Mint 的 Young Man in White T-Shirt（CC0，https://mint.gg/free-3d-models/young-man-in-white-t-shirt ），在此基础上重做服装、蒙皮与动作，见 docs/avatar.md。
+- 2026-12-20 · endneverend 的启林南 37 栋科创展厅与计维工作室。首层开间、入口接坡与家具碰撞按游戏走查调整。GPL-3.0-only。https://github.com/KevinYoung-Kw/scau-four-seasons/tree/45a8cbecb489ef84a6ef76cdf3997adaf8854dcb/src/campus/addons/zhanguan
+- 2026-12-20 · Qiongkura 的燕山校医院。以门厅为基准，转向靠墙的三排候诊椅。院外采用原校园道路与绿化。GPL-3.0-only。https://github.com/KevinYoung-Kw/scau-four-seasons/tree/df46fc18465306ca588b6d9e591b033b94a7cf27/src/districts/yanshan/hospital
+- 2026-12-20 · FeiYi-od 的洪泽湖以北十二号楼、十三号楼。按两处门前台阶分别校正标高。GPL-3.0-only。https://github.com/KevinYoung-Kw/scau-four-seasons/tree/fc7ebc1462331d459c669218e26005a2281eb52f/models/hongze_north
+- Three.js、fflate 和 meshoptimizer 适用 MIT。Rapier 3D 与 JavaScript 绑定来自 Dimforge / Sébastien Crozet，适用 Apache-2.0。具体版本随 package-lock.json 固定。

@@ -1,0 +1,634 @@
+{
+  "schema": 1,
+  "id": "campus.story",
+  "map": "campus",
+  "title": "五山 · 马上下楼",
+  "requires": [
+    "campus.people",
+    "campus.taishan",
+    "campus.errands",
+    "campus.qilin"
+  ],
+  "entities": [
+    {
+      "id": "story.alley",
+      "name": "泰山七栋 · 西侧小路",
+      "p": [
+        885,
+        -7.047,
+        537.9
+      ],
+      "anchor": {
+        "target": [
+          886.7,
+          -5.694,
+          536.94
+        ],
+        "travel": true
+      }
+    },
+    {
+      "id": "story.nine",
+      "name": "泰山九栋 · 紫荆路口",
+      "p": [
+        900.43,
+        -7.7032,
+        484.15
+      ],
+      "anchor": {
+        "target": [
+          902.5,
+          -6.373,
+          483.68
+        ],
+        "travel": true
+      }
+    }
+  ],
+  "actions": [
+    {
+      "id": "story.downstairs",
+      "title": "马上下楼",
+      "description": "泰七楼下，阿扬在等人。阿禾说，她也到了。",
+      "icon": "ride",
+      "at": "story.alley",
+      "story": {
+        "cast": [
+          {
+            "id": "town.yang",
+            "at": "story.alley"
+          },
+          {
+            "id": "town.he",
+            "at": "errand.steps"
+          }
+        ],
+        "walk": {
+          "arrival": "story.nine",
+          "path": [
+            [
+              886.7,
+              -7.0941,
+              536.94
+            ],
+            [
+              886.2,
+              -7.2,
+              526
+            ],
+            [
+              885.75,
+              -7.391,
+              493
+            ],
+            [
+              886.8,
+              -7.414,
+              488.2
+            ],
+            [
+              889,
+              -7.436,
+              485.8
+            ],
+            [
+              893,
+              -7.49,
+              484.2
+            ],
+            [
+              902.5,
+              -7.786,
+              483.68
+            ]
+          ],
+          "start": "去泰九？行，咱们走过去。",
+          "ahead": "前面右拐。哎，等我一下。",
+          "wait": "没事，我系下鞋带。",
+          "back": "走吧，前面就是。",
+          "blocked": "借过一下。",
+          "arrive": "到泰九了。就这儿，每回都在这儿。",
+          "lines": [
+            {
+              "at": 0.18,
+              "text": "刚开始跑那阵，我到泰八就喘。她还在前面倒着跑，问我累不累。"
+            },
+            {
+              "at": 0.58,
+              "text": "我说不累。再拐个弯，她准蹲下来系鞋带。正好让我喘两口气。"
+            }
+          ],
+          "waitGesture": "laces"
+        },
+        "pages": [
+          {
+            "id": "waiting",
+            "who": "town.yang",
+            "text": "同学，泰七还有别的门吗？阿禾说她都等到人家打完一场球了。我怎么没见着她？",
+            "known": {
+              "job": "errand.lunch",
+              "text": "你给阿禾捎过饭？快帮我想想。她说到老地方了，我在这儿都站半天了。"
+            },
+            "answers": [
+              {
+                "id": "ask",
+                "label": "你们约在哪儿？",
+                "next": "where"
+              },
+              {
+                "id": "check",
+                "label": "她会不会在体育馆？",
+                "next": "early"
+              }
+            ],
+            "variants": [
+              {
+                "id": "delivered",
+                "when": {
+                  "job": "errand.lunch"
+                },
+                "text": "阿禾问我穿什么颜色。你看，泰七楼下就我一个人，她怎么会找不着？",
+                "answers": [
+                  {
+                    "id": "fed",
+                    "label": "我送饭时她在体育馆。",
+                    "next": "found"
+                  },
+                  {
+                    "id": "ask",
+                    "label": "你们约在哪儿？",
+                    "next": "where"
+                  }
+                ],
+                "hint": "送饭时阿禾提起，平常阿扬都从泰七出发。"
+              },
+              {
+                "id": "called",
+                "when": {
+                  "story": "story.spare",
+                  "page": "bag"
+                },
+                "text": "启林南又在催我去记分。阿禾说她到老地方了，我愣是没见着她。",
+                "answers": [
+                  {
+                    "id": "bench",
+                    "label": "你答应了替林澈记分？",
+                    "next": "absent"
+                  },
+                  {
+                    "id": "ask",
+                    "label": "你们约在哪儿？",
+                    "next": "where"
+                  }
+                ],
+                "hint": "林澈说，原本要替他记分的人在泰七。"
+              },
+              {
+                "id": "milk",
+                "when": {
+                  "heard": {
+                    "who": "town.he",
+                    "topic": "habit"
+                  }
+                },
+                "text": "我跟阿禾约在老地方。她说到了，我在这儿绕了两圈，连个人影都没见着。",
+                "answers": [
+                  {
+                    "id": "steps",
+                    "label": "我在体育馆见过她。",
+                    "next": "found"
+                  },
+                  {
+                    "id": "ask",
+                    "label": "你们约在哪儿？",
+                    "next": "where"
+                  }
+                ],
+                "hint": "阿禾说，两个人平常都从泰七起跑。"
+              }
+            ]
+          },
+          {
+            "id": "where",
+            "who": "town.yang",
+            "text": "老地方啊，每回都从泰七起跑。下周就退宿了，她说想再从头跑一趟。",
+            "answers": [
+              {
+                "id": "run",
+                "label": "走，陪你到泰九。",
+                "next": "corner",
+                "walk": true
+              },
+              {
+                "id": "what",
+                "label": "你们头一回在哪儿？",
+                "next": "two"
+              }
+            ],
+            "variants": [
+              {
+                "id": "atGym",
+                "when": {
+                  "job": "errand.lunch"
+                },
+                "text": "说好从头再跑一趟。平常都从这儿出发，还能是哪儿？",
+                "answers": [
+                  {
+                    "id": "run",
+                    "label": "走，陪你到泰九。",
+                    "next": "corner",
+                    "walk": true
+                  },
+                  {
+                    "id": "bag",
+                    "label": "我送饭时她在体育馆。",
+                    "next": "found"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "two",
+            "who": "town.yang",
+            "text": "头一回？体育馆啊，大一报到那天……她说的“从头”是从那儿？",
+            "answers": [
+              {
+                "id": "check",
+                "label": "我去问问她。",
+                "next": "early"
+              },
+              {
+                "id": "run",
+                "label": "先走到泰九看看。",
+                "next": "corner",
+                "walk": true
+              }
+            ]
+          },
+          {
+            "id": "corner",
+            "who": "town.yang",
+            "text": "有一回我逗她，说我帮你系吧。她一收脚，差点坐到地上。",
+            "answers": [
+              {
+                "id": "tease",
+                "label": "我去问问她那双鞋。",
+                "next": "laces"
+              },
+              {
+                "id": "keep",
+                "label": "我去告诉她你在这儿。",
+                "next": "secret"
+              }
+            ]
+          },
+          {
+            "id": "early",
+            "who": "town.he",
+            "text": "他在泰七？我说的老地方是这儿啊。大一那天，他就在你站的地方等我。",
+            "answers": [
+              {
+                "id": "old",
+                "label": "你怎么认出他的？",
+                "next": "first"
+              }
+            ],
+            "variants": [
+              {
+                "id": "fed",
+                "when": {
+                  "job": "errand.lunch"
+                },
+                "text": "你又来啦。阿扬在泰七？我说的是大一报到，他头一回接我那儿。"
+              }
+            ]
+          },
+          {
+            "id": "first",
+            "who": "town.he",
+            "text": "人堆里举着张作业纸，好大一个“禾”字。我一着急，行李箱差点从坡上溜下去。",
+            "answers": [
+              {
+                "id": "tell",
+                "label": "那他这回等错了。",
+                "next": "tell"
+              }
+            ]
+          },
+          {
+            "id": "laces",
+            "who": "town.he",
+            "text": "鞋带？那双鞋连个孔都没有，脚往里一蹬就行。他一直没看出来？",
+            "answers": [
+              {
+                "id": "why",
+                "label": "那你蹲下去干吗？",
+                "next": "truth"
+              }
+            ]
+          },
+          {
+            "id": "secret",
+            "who": "town.he",
+            "text": "你们走到泰九了？你跟上他没？他现在好快，我到拐弯那儿准得歇一下。",
+            "answers": [
+              {
+                "id": "why",
+                "label": "他说是你在系鞋带。",
+                "next": "truth"
+              }
+            ]
+          },
+          {
+            "id": "truth",
+            "who": "town.he",
+            "text": "他喘得说不出话，还一个劲儿叫我先走。我就蹲会儿呗，一个人跑有什么意思。",
+            "answers": [
+              {
+                "id": "tell",
+                "label": "今天还跑吗？",
+                "next": "answer"
+              }
+            ]
+          },
+          {
+            "id": "tell",
+            "who": "town.he",
+            "text": "我往泰山走。他要是也往体育馆跑，半道就碰上了。你回那边吗？",
+            "answers": [
+              {
+                "id": "return",
+                "label": "我回去告诉他。",
+                "next": "earlyEnd"
+              },
+              {
+                "id": "direct",
+                "label": "别走岔了，发个定位吧。",
+                "next": "pinEnd"
+              }
+            ]
+          },
+          {
+            "id": "answer",
+            "who": "town.he",
+            "text": "跑啊。你跟他说，我系好鞋带就来。哎，算了……你就说半道见吧。",
+            "answers": [
+              {
+                "id": "say",
+                "label": "就说你系好鞋带了。",
+                "next": "knotEnd"
+              },
+              {
+                "id": "quiet",
+                "label": "行，我就说半道见。",
+                "next": "quietEnd"
+              }
+            ]
+          },
+          {
+            "id": "earlyEnd",
+            "who": "town.yang",
+            "text": "好，半道见。她还记得那张纸啊。那天我一直举着，都没看见她绕到我背后。",
+            "ending": "两头出发",
+            "memory": [
+              "她说她还留着那张纸。",
+              "你看，我就说他不会忘了那张纸。"
+            ]
+          },
+          {
+            "id": "knotEnd",
+            "who": "town.yang",
+            "text": "她那双鞋哪有鞋带。你别跟她说我知道。要不是她肯蹲那一会儿，我真跑不完。",
+            "ending": "两个死结",
+            "memory": [
+              "有一次我差点真帮她系。想了想，还是算了。",
+              "他早就看出来了？亏我每次都蹲得那么认真。"
+            ]
+          },
+          {
+            "id": "quietEnd",
+            "who": "town.yang",
+            "text": "半道见。好。你等我一下，我把鞋带系紧……这回真松了。",
+            "ending": "半道见",
+            "memory": [
+              "我把下一趟约在这儿了。这回发了定位。",
+              "你没跟他说鞋的事吧？那就好。"
+            ],
+            "gesture": "laces"
+          },
+          {
+            "id": "absent",
+            "who": "town.yang",
+            "text": "嗯。阿禾下周就退宿，想最后跑一趟。两头都约好了，这头连人都没找着。",
+            "answers": [
+              {
+                "id": "start",
+                "label": "你俩平时从哪儿跑？",
+                "next": "where"
+              },
+              {
+                "id": "check",
+                "label": "我去体育馆看看。",
+                "next": "early"
+              }
+            ]
+          },
+          {
+            "id": "found",
+            "who": "town.yang",
+            "text": "体育馆？大一报到，我在那儿接的她。她说从头跑，原来是从那天算。",
+            "answers": [
+              {
+                "id": "reply",
+                "label": "给她发个定位吧。",
+                "next": "foundEnd"
+              },
+              {
+                "id": "walk",
+                "label": "我陪你往泰九走。",
+                "next": "corner",
+                "walk": true
+              }
+            ]
+          },
+          {
+            "id": "foundEnd",
+            "who": "town.yang",
+            "text": "回了！她问我还举不举那张纸。大一我去接她，写了个“禾”字，举了一路。",
+            "ending": "老地方",
+            "memory": [
+              "我那张纸撕得太急，背面还留着半道高数题。",
+              "谢谢你跟他说我在这儿。我都快把广场认遍了。"
+            ]
+          },
+          {
+            "id": "pinEnd",
+            "who": "town.he",
+            "text": "发了。他也回了个泰七的定位。你看，中间这一大截就是今天要跑的路。",
+            "ending": "两个红点",
+            "memory": [
+              "还好她发了位置。我要是再拐一下，就走岔了。",
+              "谢了。说了四年老地方，头一回知道我俩说的不是一处。"
+            ]
+          }
+        ]
+      }
+    },
+    {
+      "id": "story.spare",
+      "title": "差一个人",
+      "description": "圆廊少个人。林澈问遍了整栋楼，唯独漏了自己。",
+      "at": "district.qilin37.entry",
+      "icon": "game",
+      "story": {
+        "topic": {
+          "activity": "town.round",
+          "question": "你怎么不上？",
+          "join": "那我试试",
+          "relief": "chair"
+        },
+        "cast": [
+          {
+            "id": "town.lin",
+            "at": "district.qilin37.entry"
+          }
+        ],
+        "pages": [
+          {
+            "id": "bag",
+            "who": "town.lin",
+            "text": "我得记分。阿扬说从泰七过来替我，刚刚又说来不了了。",
+            "answers": [
+              {
+                "id": "time",
+                "label": "你一直记分？",
+                "next": "rice"
+              },
+              {
+                "id": "who",
+                "label": "怎么就你在记？",
+                "next": "umbrella"
+              }
+            ],
+            "variants": [
+              {
+                "id": "runner",
+                "when": {
+                  "story": "story.downstairs",
+                  "page": "waiting"
+                },
+                "text": "说好了今天我上场，阿扬从泰七过来替我记一局。刚刚又说来不了了。",
+                "answers": [
+                  {
+                    "id": "time",
+                    "label": "你一直记分？",
+                    "next": "rice"
+                  },
+                  {
+                    "id": "friend",
+                    "label": "我见过他，在等阿禾。",
+                    "next": "friend"
+                  }
+                ]
+              }
+            ]
+          },
+          {
+            "id": "rice",
+            "who": "town.lin",
+            "text": "从大一记到现在。上周小雨翻出四年的报名表，问我，你怎么一局都没打过？",
+            "answers": [
+              {
+                "id": "who",
+                "label": "表上没你名字？",
+                "next": "umbrella"
+              }
+            ]
+          },
+          {
+            "id": "umbrella",
+            "who": "town.lin",
+            "text": "我的名字印在表格最底下，“制表人”。就因为大一头一回下楼，有人问谁带了笔。",
+            "answers": [
+              {
+                "id": "umbrella",
+                "label": "你就举手了？",
+                "next": "name"
+              },
+              {
+                "id": "short",
+                "label": "今天也没轮上？",
+                "next": "enough"
+              }
+            ]
+          },
+          {
+            "id": "name",
+            "who": "town.lin",
+            "text": "嗯。我刚才又举了一回。听见楼上喊缺一个，我还往前跑了两步。",
+            "answers": [
+              {
+                "id": "today",
+                "label": "没人看见？",
+                "next": "enough"
+              }
+            ]
+          },
+          {
+            "id": "enough",
+            "who": "town.lin",
+            "text": "他们一看见我就喊，林澈，正好，你下楼帮忙找个人。然后我就碰见你了。",
+            "answers": [
+              {
+                "id": "kind",
+                "label": "下局换你，跟我一队。",
+                "next": "chair"
+              },
+              {
+                "id": "rookie",
+                "label": "头一回玩，带带我？",
+                "next": "new"
+              }
+            ]
+          },
+          {
+            "id": "chair",
+            "who": "town.lin",
+            "text": "说好了啊，打完这局别走。我先把名字填上。这回写在上面。",
+            "ending": "下局换你上",
+            "memory": [
+              "这回名字我可写上去了。"
+            ]
+          },
+          {
+            "id": "new",
+            "who": "town.lin",
+            "text": "行，进门先找柱子。小雨会来接你，别急着往外冲。",
+            "ending": "第一局",
+            "memory": [
+              "小雨说她带你。"
+            ]
+          },
+          {
+            "id": "friend",
+            "who": "town.lin",
+            "text": "阿禾啊。那让他俩跑吧。都快退宿了，我还欠自己一场呢。",
+            "answers": [
+              {
+                "id": "how",
+                "label": "你一场都没打过？",
+                "next": "rice"
+              },
+              {
+                "id": "now",
+                "label": "这局过后你上。",
+                "next": "chair"
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
+}

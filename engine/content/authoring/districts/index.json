@@ -1,0 +1,1207 @@
+{
+  "schema": 1,
+  "sites": [
+    {
+      "id": "center-archives",
+      "name": "华南农业大学档案馆",
+      "area": "center",
+      "codes": [
+        "ZX-003"
+      ],
+      "collection": "华南农业大学档案馆",
+      "asset": "archives",
+      "owner": "district.archives",
+      "anchors": [
+        "district.archives.entry",
+        "district.archives.atrium",
+        "district.archives.gallery"
+      ],
+      "source": "00 · R79 五山四区合景 / 华南农业大学档案馆（档案楼 · 49号楼）",
+      "sha256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+      "glbSHA256": "173e379b5b18124d106c36250190dacd4a9438e59d0c60c60e106235ed213faf",
+      "digest": "cc565b6aeab758c03b5bbca4ece93d1c6cda2e5bd2144605603a50899a4af2c4",
+      "bytes": 20946,
+      "objects": 243,
+      "status": "installed",
+      "bounds": [
+        [
+          -488.8009948730469,
+          2.930000066757202,
+          -112.10384368896484
+        ],
+        [
+          -443.37542724609375,
+          19.770000457763672,
+          -78.38546752929688
+        ]
+      ],
+      "parcel": "614119183",
+      "note": "原西门双扇与把手沿铰边打开，毛石基座降至首层中庭地面下；四角塔基保持原高。 依据原两段折返梯和平台边界开楼梯井，四跑斜板改为踏步。"
+    },
+    {
+      "id": "center-dingying",
+      "name": "丁颖旧居",
+      "area": "center",
+      "codes": [
+        "ZX-006"
+      ],
+      "collection": "丁颖旧居",
+      "asset": "dingying",
+      "owner": "district.dingying",
+      "anchors": [
+        "district.dingying.entry",
+        "district.dingying.gable"
+      ],
+      "source": "dingying_local.blend / 丁颖旧居（53号住宅 / 木兰陈列馆）",
+      "sha256": "b9427b63894175aa9d4aeb4031a8935f639b0865f650959edbd553da8e482e28",
+      "glbSHA256": "564f16188d2d0989f682822ef79a34a8161e1a90c4ad45adabdc6bf89a3285ff",
+      "digest": "d081d637c0a96b76c9f38c1c149a9f17a09d1c1265885836ef07f3ab7859166c",
+      "bytes": 21280,
+      "objects": 248,
+      "status": "installed",
+      "bounds": [
+        [
+          -516.07373046875,
+          -1.2899999618530273,
+          86.66594696044922
+        ],
+        [
+          -496.4200744628906,
+          11.34000015258789,
+          106.52942657470703
+        ]
+      ],
+      "parcel": "693341412",
+      "note": "现场立面、老虎窗、阳台与东门廊。老宅门扇沿用封闭状态。"
+    },
+    {
+      "id": "center-dulei",
+      "name": "杜雷旧居",
+      "area": "center",
+      "codes": [
+        "ZX-010"
+      ],
+      "collection": "杜雷旧居",
+      "asset": "dulei",
+      "owner": "district.dulei",
+      "anchors": [
+        "district.dulei.entry",
+        "district.dulei.gable"
+      ],
+      "source": "dulei_local.blend / 杜雷旧居（52号住宅 / 保卫处值班房）",
+      "sha256": "c5a0599eb818afc7e3df443147fcc1d12685685ea74665afc2f9627ccb686b3a",
+      "glbSHA256": "976077fb618ea5323bcfffd6c4114ac8b66833f1e56a5dff170bd20518a8d072",
+      "digest": "d2e0a331f7f24668366b1771cc5fd90ab5a8043b770191c0f498ab887cde6cb3",
+      "bytes": 15359,
+      "objects": 171,
+      "status": "installed",
+      "bounds": [
+        [
+          -487.1736755371094,
+          -1.1299999952316284,
+          80.83708953857422
+        ],
+        [
+          -473.4421691894531,
+          10.6899995803833,
+          94.44509887695312
+        ]
+      ],
+      "parcel": "1987d96b-5dc1-478d-8bfe-a1ad89806164",
+      "note": "南山墙、圆百叶和西门廊，保留住宅外门。"
+    },
+    {
+      "id": "center-info-building",
+      "name": "图书馆信息楼",
+      "area": "center",
+      "codes": [
+        "ZX-002"
+      ],
+      "collection": "图书馆信息楼",
+      "asset": "infobldg",
+      "owner": "district.infobldg",
+      "anchors": [
+        "district.infobldg.gallery",
+        "district.infobldg.entry",
+        "district.infobldg.lobby"
+      ],
+      "source": "infobldg_local.blend / 华南农业大学图书馆信息楼（信息馆）",
+      "sha256": "1941204efb1b0e98a358b2d10d8ad4dde15d70283ed52971cae9dd0cd342eefb",
+      "glbSHA256": "ba513e6c13879ebee535df74a4d3e479f76c265066e9537656d72c4f7c9ea825",
+      "digest": "b14b34ac178fdecb17ee5c410970ec554a39f94d1d4b0749a3f530b8bc1358f9",
+      "bytes": 31277,
+      "objects": 358,
+      "status": "installed",
+      "bounds": [
+        [
+          -562.2291870117188,
+          0.5699999928474426,
+          17.27927017211914
+        ],
+        [
+          -502.408203125,
+          21.209999084472656,
+          66.17819213867188
+        ]
+      ],
+      "parcel": "614119185",
+      "note": "完整新楼替换旧入口与弧廊。按南门竖框让出中间两格，保留横梁上部，接入大厅与中庭弧梯。 末级到二层回廊按原边线补转角平台和防护栏板。"
+    },
+    {
+      "id": "center-tianjiabing",
+      "name": "田家炳体育馆",
+      "area": "center",
+      "codes": [
+        "ZX-005"
+      ],
+      "collection": "田家炳体育馆",
+      "asset": "tianjiabing",
+      "owner": "district.tianjiabing",
+      "anchors": [
+        "district.tianjiabing.entry",
+        "district.tianjiabing.vestibule"
+      ],
+      "source": "00 · R79 五山四区合景 / 田家炳体育馆（综合训练馆）",
+      "sha256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+      "glbSHA256": "3bf51f626ef51138bfaca2fe70a11c0dfc20e30ee930bc8db0ec978f64225df9",
+      "digest": "d17ff2f5f1d8ceffa016026dbbbd6231b67ca7154be6937366869e23bc8d9bc0",
+      "bytes": 19458,
+      "objects": 210,
+      "status": "installed",
+      "bounds": [
+        [
+          -122.30097961425781,
+          -1.656999945640564,
+          190.5177459716797
+        ],
+        [
+          -65.43942260742188,
+          25.326040267944336,
+          303.3886413574219
+        ]
+      ],
+      "parcel": "205485826",
+      "note": "主场、波浪桁架和南北立面来自原模。南侧靠西的玻璃门打开到门厅，门厅背墙保留。"
+    },
+    {
+      "id": "center-zhuyuan",
+      "name": "竹园宾馆",
+      "area": "center",
+      "codes": [
+        "ZX-027"
+      ],
+      "collection": "竹园宾馆",
+      "asset": "zhuyuan",
+      "owner": "district.zhuyuan",
+      "anchors": [
+        "district.zhuyuan.entry",
+        "district.zhuyuan.lobby"
+      ],
+      "source": "华农五山 · 竹园宾馆南门校正.blend / R80 / 竹园宾馆 · 南排与临街门厅",
+      "sha256": "1ac5ec5de02b17baa2f92f09dec3181d36be1390f411dbf580ff50645c175f76",
+      "glbSHA256": "a15d3b4a6e2f6ba2d4b8311314990d0c97d9547669d93fb6f43b1116efb40ac6",
+      "digest": "cf28841dc75ee2c9ca2d37ea74892a29b86aa4b273134c6617089ceba0881460",
+      "bytes": 49858,
+      "objects": 507,
+      "status": "installed",
+      "bounds": [
+        [
+          -254.93516540527344,
+          -1.7200000286102295,
+          269.2790832519531
+        ],
+        [
+          -170.6890869140625,
+          18.29652976989746,
+          297.28375244140625
+        ]
+      ],
+      "parcel": "986109451",
+      "note": "R80 校正稿覆盖旧南排及旧门厅。保留原模型处于拉开状态的两扇玻璃门、完整前场和两跑石阶。"
+    },
+    {
+      "id": "center-zhuyuan-east",
+      "name": "竹园宾馆湖畔东翼",
+      "area": "center",
+      "codes": [
+        "ZX-024"
+      ],
+      "collection": "竹园宾馆湖畔东翼",
+      "asset": "bamboo",
+      "owner": "district.bamboo",
+      "anchors": [
+        "district.bamboo.entry",
+        "district.bamboo.landing",
+        "district.bamboo.lake"
+      ],
+      "source": "00 · R79 五山四区合景 / 竹园宾馆 · 湖畔东翼",
+      "sha256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+      "glbSHA256": "538c9d5a890fd69621c61585da1d1ca8d7965b3b7552a2e388df4ca41be4d2e4",
+      "digest": "aaf69d124c3308e918dd9a6ad2f49f3b33992ae257e4c7af78599629a00518a3",
+      "bytes": 28309,
+      "objects": 305,
+      "status": "installed",
+      "bounds": [
+        [
+          -200.5630340576172,
+          -5.525000095367432,
+          224.84388732910156
+        ],
+        [
+          -162.7949981689453,
+          10.734999656677246,
+          259.53466796875
+        ]
+      ],
+      "parcel": "03148d54-005f-426a-99f6-f6ea00ca288f",
+      "note": "东翼与南排分开分页。外梯、退台和滨湖廊外观来自 R79，房间门保持模型原状。西侧外梯落地处据平台与地面补短接阶。"
+    },
+    {
+      "id": "history-thirteen",
+      "name": "十三号楼 · 校友会",
+      "area": "history",
+      "codes": [
+        "LS-011"
+      ],
+      "collection": "十三号楼 · 校友会",
+      "asset": "thirteen",
+      "owner": "district.thirteen",
+      "anchors": [
+        "district.thirteen.entry"
+      ],
+      "source": "Hongze-North.blend / LS-011",
+      "sha256": "77b9b07f6dc4a3ead1d666a918210c11e303377e5f5f88fd08343bea9666e98c",
+      "glbSHA256": "bbe8dd094d38adbeecb76e2a522084ee664952ad53a5018aa2da3543a81e3442",
+      "digest": "7cb977a58f0b10a112babeb18cac0a679308f6c8a6c91e9fbc49c89a2ca39d80",
+      "bytes": 9621,
+      "objects": 105,
+      "status": "installed",
+      "bounds": [
+        [
+          -673.078,
+          -8.11225,
+          149.65
+        ],
+        [
+          -638.778,
+          3.737920045852661,
+          172.65
+        ]
+      ],
+      "parcel": "857432476",
+      "note": "PR 25 · 保留前阶与廊柱。绝对标高按十三号楼南阶单独配准。两栋的相对平面坐标、朝向和比例沿用投稿，不复写校园树木或湖面。"
+    },
+    {
+      "id": "history-twelve",
+      "name": "十二号楼 · 体育教研部",
+      "area": "history",
+      "codes": [
+        "LS-010"
+      ],
+      "collection": "十二号楼 · 体育教研部",
+      "asset": "twelve",
+      "owner": "district.twelve",
+      "anchors": [
+        "district.twelve.entry"
+      ],
+      "source": "Hongze-North.blend / LS-010",
+      "sha256": "77b9b07f6dc4a3ead1d666a918210c11e303377e5f5f88fd08343bea9666e98c",
+      "glbSHA256": "77c4b5d313d56d0a2b6f0687bcf2de003c6a4220cd10ae9265e79916a431f616",
+      "digest": "1032a1105cadb3881abd5ba51d9057d42a7b708d5c2c745de431fbfb230ab271",
+      "bytes": 10436,
+      "objects": 124,
+      "status": "installed",
+      "bounds": [
+        [
+          -723.202,
+          -8.18683,
+          148.203
+        ],
+        [
+          -687.102,
+          7.256999969482422,
+          173.733
+        ]
+      ],
+      "parcel": "383469184",
+      "note": "PR 25 · 门牌与原 OSM 383469184 对齐。以南阶第一踏步为接地基准，旧地块外壳和屋顶同步退出；周边沿用现有湖岸。"
+    },
+    {
+      "id": "qilin-sichuang36",
+      "name": "启林南 36 栋 · 生科院创想堂",
+      "area": "qilin_south",
+      "codes": [
+        "QN-012"
+      ],
+      "collection": "启林南 36 栋 · 生科院创想堂",
+      "asset": "sichuang36",
+      "owner": "district.sichuang36",
+      "anchors": [
+        "district.sichuang36.front",
+        "district.sichuang36.life"
+      ],
+      "source": "scripts/inspection/community/life.py",
+      "sha256": "efa9095a1d0fd0393c39aec28d4612b16caf1c4922a3fca332801d9a5df1e134",
+      "glbSHA256": "a5a173971bb1753effff070612528b229708a47159452b7bafd5f6046536222b",
+      "digest": "c999cf4bd07060000654f2a21b9e120e9d255d3b8d0d382c12ebf00da787e928",
+      "bytes": 10378,
+      "objects": 200,
+      "status": "installed",
+      "bounds": [
+        [
+          891.97823,
+          -8.066,
+          -230.2
+        ],
+        [
+          898.06223,
+          -2.086,
+          -217.502
+        ]
+      ],
+      "parcel": "1159609640",
+      "note": "校方标注右起第三间。按北向沿街面与两结构跨试配，开间位置和进深为估计。门脸及室内据学院照片重建，展板为简绘。"
+    },
+    {
+      "id": "qilin-sichuangfood",
+      "name": "启林南 36 栋 · 食品学院社区活动室",
+      "area": "qilin_south",
+      "codes": [
+        "QN-012"
+      ],
+      "collection": "启林南 36 栋 · 食品学院社区活动室",
+      "asset": "sichuangfood",
+      "owner": "district.sichuangfood",
+      "anchors": [
+        "district.sichuangfood.front",
+        "district.sichuangfood.food"
+      ],
+      "source": "scripts/inspection/community/food.py",
+      "sha256": "a07568ece90800bc1b04b67ddda82beb1a4444d142d2bbd8c7fd9ba6fc8970e7",
+      "glbSHA256": "60577edb9d94fb3f3a00186231d412baddd1d5cbd8f84a1bfc7925435b2c9549",
+      "digest": "da75c995428f2d0362b4f69171cef291fee455f2ba8dd282bdd7e200fd09b960",
+      "bytes": 7475,
+      "objects": 125,
+      "status": "installed",
+      "bounds": [
+        [
+          898.05538,
+          -7.986,
+          -230.2
+        ],
+        [
+          905.97788,
+          -2.086,
+          -217.5135
+        ]
+      ],
+      "parcel": "1159609640",
+      "note": "食品学院公告定位36栋。2025年11月同框照片确认蓝门紧邻生科黄门左侧。两室相对位置可信，开间、进深和街面高程为试配。门头参考2026正照，室内综合2020至2026迎新照片。"
+    },
+    {
+      "id": "qilin-south-31",
+      "name": "启林南 31 栋",
+      "area": "qilin_south",
+      "codes": [
+        "QN-007"
+      ],
+      "collection": "启林南 31 栋",
+      "asset": "qilin31",
+      "owner": "district.qilin31",
+      "anchors": [
+        "district.qilin31.south",
+        "district.qilin31.entry",
+        "district.qilin31.bridge",
+        "district.qilin31.upper",
+        "district.qilin31.gallery",
+        "district.qilin31.roof"
+      ],
+      "source": "qilin_south_31_miniscene.blend / 现场 / 启林南 31 栋 · 7 层西山墙、北中庭外廊、南向阳台与 32-31 东连廊楼梯塔",
+      "sha256": "f5a0cda31d45b9ac02f28d91f74f51119588b754028a19638cfd1e49783f0b9f",
+      "glbSHA256": "4d7897fe6bd7e7f30d783bf1098b2b9ee9bab8cdfd14b318482e346be70aad03",
+      "digest": "8df45de5bee9c66e92f94441f56bca96e8a9bea59120c8dd9415534f79d43eb3",
+      "bytes": 60644,
+      "objects": 1038,
+      "status": "installed",
+      "bounds": [
+        [
+          951.6692504882812,
+          -13.143019676208496,
+          -119.40794372558594
+        ],
+        [
+          985.9408569335938,
+          13.597040176391602,
+          -93.38433837890625
+        ]
+      ],
+      "parcel": "1159609636",
+      "note": "游戏版补齐顶层落脚板及出口净高。保留原作楼梯塔、东连廊和跨楼层差。沿东连廊北端外缘接到场坪，原楼梯踏板不随地形变形。"
+    },
+    {
+      "id": "qilin-south-32",
+      "name": "启林南 32 栋",
+      "area": "qilin_south",
+      "codes": [
+        "QN-008"
+      ],
+      "collection": "启林南 32 栋",
+      "asset": "qilin32",
+      "owner": "district.qilin32",
+      "anchors": [
+        "district.qilin32.east",
+        "district.qilin32.entry",
+        "district.qilin32.north",
+        "district.qilin32.west"
+      ],
+      "source": "00 · R79 五山四区合景 / 现场 / 启林南 32 栋 · 南向阳台、西退台翼、北中庭外廊与 33-32 连廊核心筒",
+      "sha256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+      "glbSHA256": "d20b63ac3eca54f04817e46366981e5537114bac5af7c7db4e801db9b45add5c",
+      "digest": "522d6a71a71a3b579b22b951199c7db16249fa5841f8ffb66d63e87f836f846a",
+      "bytes": 129445,
+      "objects": 2560,
+      "status": "installed",
+      "bounds": [
+        [
+          908.4564208984375,
+          -10.125149726867676,
+          -145.8937225341797
+        ],
+        [
+          983.4813842773438,
+          24.87704086303711,
+          -118.83859252929688
+        ]
+      ],
+      "parcel": "1159609637",
+      "note": "在无房间、窗洞及家具的端墙内留出六层跨楼连接，属游戏整合通道。复用原模型西接驳廊、核心筒和东连廊。首层核心筒目前是外观门洞，未虚构电梯与室内。"
+    },
+    {
+      "id": "qilin-south-35",
+      "name": "启林南 35 栋",
+      "area": "qilin_south",
+      "codes": [
+        "QN-011"
+      ],
+      "collection": "启林南 35 栋",
+      "asset": "qilin35",
+      "owner": "district.qilin35",
+      "anchors": [
+        "district.qilin35.front",
+        "district.qilin35.entry",
+        "district.qilin35.bridge",
+        "district.qilin35.gallery"
+      ],
+      "source": "00 · R79 五山四区合景 / 现场 / 启林南 35 栋 · 南向阳台、北外廊与 36-35 双跨楼连廊",
+      "sha256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+      "glbSHA256": "02f04771d17037d1afb1f92fb9068bf28abed02614bdaabdb0e5aec1c0b65f3c",
+      "digest": "5fa5c44205e82720edb3f6b98a064f1a85d50e535b385af34a92508994280de9",
+      "bytes": 97401,
+      "objects": 1897,
+      "status": "installed",
+      "bounds": [
+        [
+          934.0075073242188,
+          -9.576530456542969,
+          -215.75360107421875
+        ],
+        [
+          984.7613525390625,
+          26.476520538330078,
+          -190.00802612304688
+        ]
+      ],
+      "parcel": "1159609635",
+      "note": "原作东梯 144 级与西侧过道分开承托，石阶衔接首层台基。保留通往 36 栋的两处连廊。"
+    },
+    {
+      "id": "qilin-south-36",
+      "name": "启林南 36 栋",
+      "area": "qilin_south",
+      "codes": [
+        "QN-012"
+      ],
+      "collection": "启林南 36 栋",
+      "asset": "qilin36",
+      "owner": "district.qilin36",
+      "anchors": [
+        "district.qilin36.front",
+        "district.qilin36.entry",
+        "district.qilin36.west",
+        "district.qilin36.gallery"
+      ],
+      "source": "00 · R79 五山四区合景 / 现场 / 启林南 36 栋 · 北向阳台、南外廊与 36-34 双跨楼连廊",
+      "sha256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+      "glbSHA256": "2af23cadd91243aea6b50464b546fb610425d19802ceb658a93e7730128b6a0e",
+      "digest": "62367d9d2c65c2f3e3be062679988eca857e5a8daf73d1818d7a5a9e3d5dadbc",
+      "bytes": 173048,
+      "objects": 3527,
+      "status": "installed",
+      "bounds": [
+        [
+          872.46001,
+          -12.515560150146484,
+          -227.82797241210938
+        ],
+        [
+          984.0183715820312,
+          26.526519775390625,
+          -202.20681762695312
+        ]
+      ],
+      "parcel": "1159609640",
+      "note": "使用原作 144 级双跑楼梯。游戏版在首层西侧柱间收短一块填充墙，并按落差补接阶。东端栏板收口至 35 栋连廊，接缝用盖板收平。 生科与食品基地同属首层，按右起第三间及同框照估位。保留上层、楼梯及首层其余部分。"
+    },
+    {
+      "id": "qilin-south-37",
+      "name": "启林南 37 栋",
+      "area": "qilin_south",
+      "codes": [
+        "QN-013"
+      ],
+      "collection": "启林南 37 栋",
+      "asset": "qilin37",
+      "owner": "district.qilin37",
+      "anchors": [
+        "district.qilin37.yard",
+        "district.qilin37.entry",
+        "district.qilin37.arc",
+        "district.qilin37.north",
+        "district.qilin37.studio",
+        "district.qilin37.gallery"
+      ],
+      "source": "qilin_south_37_miniscene.blend / 现场 / 启林南 37 栋 · 7 层西山墙、3×3 楼梯塔、37-40 半圆弧四柱连廊与南北立面",
+      "sha256": "a97b06edcf4068778e5b7875eb076acf75e518d6a4bb498f36d814a8d41a3153",
+      "glbSHA256": "a121beb911731872a74176f80ef0c5548052943a949d2f84858e44d1a35ce028",
+      "digest": "c29f3b19c7eb0d02562c8631c4dc3870bcf70b8a1f28b93b59aa3aeb34ca85c0",
+      "bytes": 79864,
+      "objects": 1378,
+      "status": "installed",
+      "bounds": [
+        [
+          820.8403930664062,
+          -11.836569786071777,
+          -295.6610107421875
+        ],
+        [
+          866.77978515625,
+          16.503429412841797,
+          -261.95
+        ]
+      ],
+      "parcel": "1159609634",
+      "note": "原作四根圆柱、圆弧连廊、北廊和方格洞楼梯塔，保留与 40 栋的同标高连接。内院增加一处可拆分的双段接梯，属于游戏设计。南立面首层三跨嵌入数学与信息学院、软件学院科创展厅与计维工作室。开间、门扇开启及步行线为游戏装配推定。",
+      "annex": {
+        "source": "Wushan-Zhanguan-Studio.blend",
+        "sha256": "ebada989b65f305105b1eb563f12ee2c1461b7eb020d1073b15eb89df19fad24",
+        "author": "endneverend",
+        "revision": "45a8cbecb489ef84a6ef76cdf3997adaf8854dcb",
+        "origin": [
+          844.83,
+          -8.3,
+          -263.85
+        ],
+        "objects": 52,
+        "triangles": 167026,
+        "anchor": "district.qilin37.studio",
+        "hostGLBSHA256": "8d71702c7cfbf9e473fe6833146f2b1f2d2f64b7325f4d6304e7b9bdf4c77204"
+      }
+    },
+    {
+      "id": "qilin-south-40",
+      "name": "启林南 40 栋",
+      "area": "qilin_south",
+      "codes": [
+        "QN-016"
+      ],
+      "collection": "启林南 40 栋",
+      "asset": "qilin40",
+      "owner": "district.qilin40",
+      "anchors": [
+        "district.qilin40.front",
+        "district.qilin40.entry",
+        "district.qilin40.gallery",
+        "district.qilin40.east"
+      ],
+      "source": "qilin_south_40_miniscene.blend / 现场 / 启林南 40 栋 · 7 层西山墙门牌、西南外挑白框、通长南外廊与北向 49 跨阳台",
+      "sha256": "191bdaaa4bc6f493c743b44e4bdeb2b52c891bac70cbc69c501364dd2d299d38",
+      "glbSHA256": "aad9469730755d58faf68ba9bf804a017c2a4a1772fb0d4b7e39a4b8609981d6",
+      "digest": "dfd69f8199f5e6e40039d0b8e1c3abd7085386d13730cffec2354735fa204623",
+      "bytes": 190571,
+      "objects": 3713,
+      "status": "installed",
+      "bounds": [
+        [
+          820.7848510742188,
+          -14.887049674987793,
+          -308.9618835449219
+        ],
+        [
+          983.0481567382812,
+          17.733430862426758,
+          -293.3185729980469
+        ]
+      ],
+      "parcel": "1159609638",
+      "note": "复用原作坡地台基与西山墙门牌，保留 37 栋半圆连廊的开敞端头。"
+    },
+    {
+      "id": "south-arbgate",
+      "name": "树木园正门与全景导览牌",
+      "area": "south",
+      "codes": [
+        "JD-11a"
+      ],
+      "collection": "树木园正门与全景导览牌",
+      "asset": "arbgate",
+      "owner": "garden.arboretum",
+      "anchors": [
+        "garden.gate",
+        "garden.guide"
+      ],
+      "source": "south/arbgate.py",
+      "sha256": "deec59d20bf84807c07e67ef0fe3fe428c476ee5e63731f91cbbf9a7790a0cd1",
+      "glbSHA256": "faf8a4a4adbe0fa02f1d3c96eff45cebcc77383ad84013c241c700efcc25d424",
+      "digest": "ee74948113287ec4e8eba13ae9f12249bfee35e8a31dd33c90d96c5963346471",
+      "bytes": 10395,
+      "objects": 177,
+      "status": "installed",
+      "bounds": [
+        [
+          145.69686,
+          2.74518,
+          423.26821
+        ],
+        [
+          171.66503,
+          6.893,
+          447.9928
+        ]
+      ],
+      "parcel": "854396418",
+      "note": "新接坡与植被按原模和现场地形衔接，非实地测绘。"
+    },
+    {
+      "id": "south-gardenland",
+      "name": "树木园与林风亭连接步道",
+      "area": "south",
+      "codes": [],
+      "collection": "树木园与林风亭连接步道",
+      "asset": "gardenland",
+      "owner": "garden.ridge",
+      "anchors": [
+        "garden.east"
+      ],
+      "source": "R74.4 · 长岗山园路与真实等高线",
+      "sha256": "e63d980d3105579a615f3ecd364f75cc920178676487e58fbb67937ffd00ecd2",
+      "glbSHA256": "9d2fd9fbb6b8365b9d92a0a34b06129e44329aa8ce1f9b30a3cd4a255e2e9424",
+      "digest": "b46492d85c0d0fa91adc188f19c4f857a5edaad2d7e35c2da688f92889120e42",
+      "bytes": 563,
+      "objects": 3,
+      "status": "installed",
+      "bounds": [
+        [
+          82,
+          -0.364,
+          426.5
+        ],
+        [
+          181,
+          6.20608,
+          473.5
+        ]
+      ],
+      "parcel": "853584769",
+      "note": "新接坡与植被按原模和现场地形衔接，非实地测绘。"
+    },
+    {
+      "id": "south-huarui",
+      "name": "华瑞亭",
+      "area": "south",
+      "codes": [
+        "NQ-023"
+      ],
+      "collection": "华瑞亭",
+      "asset": "huarui",
+      "owner": "district.huarui",
+      "anchors": [
+        "district.huarui.entry",
+        "district.huarui.inside"
+      ],
+      "source": "00 · R79 五山四区合景 / R79 / 华瑞亭 · 重檐八角亭与奋进石",
+      "sha256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+      "glbSHA256": "e19f39ab845458090d8d6c8dd5e205c3a2b0036c19c60d60a747c9c2e1d90474",
+      "digest": "eb7865c0ddd764c91ee816505e457fb87b7a776e3d04cecd63f6c8bf5eb5a367",
+      "bytes": 8425,
+      "objects": 79,
+      "status": "installed",
+      "bounds": [
+        [
+          -513.521240234375,
+          -5.520299911499023,
+          309.1761474609375
+        ],
+        [
+          -504.5863342285156,
+          3.2376999855041504,
+          319.3025207519531
+        ]
+      ],
+      "parcel": "693383712",
+      "note": ""
+    },
+    {
+      "id": "south-linfeng",
+      "name": "林风亭",
+      "area": "south",
+      "codes": [
+        "JD-11a"
+      ],
+      "collection": "林风亭",
+      "asset": "linfeng",
+      "owner": "garden.pavilion",
+      "anchors": [
+        "garden.stairs",
+        "garden.hall"
+      ],
+      "source": "00 · R79 五山四区合景",
+      "sha256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+      "glbSHA256": "475a0bf7a6a18302d7422893d7af492ee25ad5f63c7d415a145eaaa7ff4ad60c",
+      "digest": "b6c9ca5e8f57c4c2d43753f51cbc68c0426a3c92c5626714b3e0cb559c1ee25b",
+      "bytes": 8337,
+      "objects": 109,
+      "status": "installed",
+      "bounds": [
+        [
+          89.74233,
+          -0.9,
+          445.9939
+        ],
+        [
+          110.7197,
+          11.23,
+          465.11447
+        ]
+      ],
+      "parcel": "856024876",
+      "note": "新接坡与植被按原模和现场地形衔接，非实地测绘。"
+    },
+    {
+      "id": "south-poyangeast",
+      "name": "鄱阳湖东岸",
+      "area": "south",
+      "codes": [],
+      "collection": "鄱阳湖东岸",
+      "asset": "poyang",
+      "owner": "district.poyang",
+      "anchors": [
+        "district.poyang.upper",
+        "district.poyang.court",
+        "district.poyang.south"
+      ],
+      "source": "poyangeast.blend / R78 / 鄱阳湖东岸 · 亲水观景台、圆孔石凳、三跑大台阶与临湖步道",
+      "sha256": "b528883ca202501c43a49f492d31c5502d6d6c0256426dad04a2279e050fb578",
+      "glbSHA256": "f4d7abc9036b0907467238c182045994ff9d96095deb514d8a06b875e79c45ef",
+      "digest": "9f0721eb3d0cc49a3972ab119e94bf18f94b57de7c3757eb67662a0730d142f6",
+      "bytes": 9582,
+      "objects": 103,
+      "status": "installed",
+      "bounds": [
+        [
+          -330.2640075683594,
+          -12.930000305175781,
+          379.0422668457031
+        ],
+        [
+          -297.3999938964844,
+          -3.898390054702759,
+          438.20001220703125
+        ]
+      ],
+      "parcel": null,
+      "note": "树池沿用原始种植土几何，迁入与地坪冲突的原有树木，林下叶丛为游戏配植。"
+    },
+    {
+      "id": "south-ruting",
+      "name": "儒亭",
+      "area": "south",
+      "codes": [
+        "NQ-024"
+      ],
+      "collection": "儒亭",
+      "asset": "ruting",
+      "owner": "district.ruting",
+      "anchors": [
+        "district.ruting.west",
+        "district.ruting.east",
+        "district.ruting.entry",
+        "district.ruting.inside"
+      ],
+      "source": "00 · R79 五山四区合景 / R79 / 儒亭 · 鄱阳湖南岸重檐八角水亭",
+      "sha256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+      "glbSHA256": "c0fd680b140a2150d91808fb312663fd560ffff90ef0852e167618cf64c7b7ef",
+      "digest": "845817c921fa09be2464abe71261caed135ec0a7991730ab42a165182547d517",
+      "bytes": 7130,
+      "objects": 63,
+      "status": "installed",
+      "bounds": [
+        [
+          -387.56797,
+          -13.553,
+          447.28695
+        ],
+        [
+          -322.06087,
+          -2.634999990463257,
+          476.97988
+        ]
+      ],
+      "parcel": "693481410",
+      "note": "原亭与台基来自 R79。游戏按南区儒亭冲突记录重建 way/693481411 低栈道，原路两端不变，亭前避让柱网。此为通行设计，不是测绘实录。"
+    },
+    {
+      "id": "south-ruyuan",
+      "name": "儒园",
+      "area": "south",
+      "codes": [],
+      "collection": "儒园",
+      "asset": "ruyuan",
+      "owner": "district.ruyuan",
+      "anchors": [
+        "district.ruyuan.entry",
+        "district.ruyuan.stone",
+        "district.ruyuan.boardwalk"
+      ],
+      "source": "ruyuan.blend / R78 / 儒园北岸 · 叠阶树池台地广场、儒园题名巨石与东湖亲水木栈道",
+      "sha256": "10748f9081f052f03b9f4115d295d8247e3b1909debde164ec479fa290db50ad",
+      "glbSHA256": "f1c67fef1e7efea27f8ef4a04f5fd02d01fcb4a9fd4867bf33dfe79c995777b6",
+      "digest": "9aa4565fd1f7e0ae9b4d48414554a0eadc1d46f451941fd0577238eae2061e26",
+      "bytes": 8549,
+      "objects": 89,
+      "status": "installed",
+      "bounds": [
+        [
+          -429.88262939453125,
+          -12.930000305175781,
+          308.0199890136719
+        ],
+        [
+          -372.20001220703125,
+          -4.74849,
+          428.3880920410156
+        ]
+      ],
+      "parcel": null,
+      "note": "树池沿用原始种植土几何，迁入与地坪冲突的原有树木，林下叶丛为游戏配植。"
+    },
+    {
+      "id": "taishan-eastpool",
+      "name": "东区游泳场",
+      "area": "taishan",
+      "codes": [
+        "TS-009",
+        "TS-010"
+      ],
+      "collection": "东区游泳场",
+      "asset": "eastpool",
+      "owner": "district.eastpool",
+      "anchors": [
+        "district.eastpool.entry",
+        "district.eastpool.deck",
+        "district.eastpool.start",
+        "district.eastpool.small",
+        "district.eastpool.hall"
+      ],
+      "source": "00 · R79 五山四区合景 / TS09_10 · 东区游泳场与更衣室看台",
+      "sha256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+      "glbSHA256": "6d193f6f9592d3a948aa25d0e122cf349cefda70420d7013a1c884b3fd2695a2",
+      "digest": "4247e753f796e8e0f771ca8dbcb0e91326d4b4e811aa7908432a0a056bdbf18a",
+      "bytes": 9269,
+      "objects": 86,
+      "status": "installed",
+      "bounds": [
+        [
+          683.2303466796875,
+          -5.289999961853027,
+          387.9161071777344
+        ],
+        [
+          735.15966796875,
+          8.668390274047852,
+          471.1658935546875
+        ]
+      ],
+      "parcel": "853584767",
+      "note": "R79 双池与西侧三段看台。原水面 0、6 转为独立水体实体。主池底沿长边在游戏内下沉 1.36 米，两端保留浅坡便于出水。主池水深为游戏设定。",
+      "bindings": [
+        {
+          "source": "taishan-eastpool.3659f97e0aa484149411",
+          "entity": "district.eastpool.shallow",
+          "kind": "water",
+          "name": "TS09 · 25m浅水池水体",
+          "triangles": 96
+        },
+        {
+          "source": "taishan-eastpool.344b83bad692985d3f88",
+          "entity": "district.eastpool.lanes",
+          "kind": "water",
+          "name": "TS09 · 50m主池水体",
+          "triangles": 256
+        }
+      ]
+    },
+    {
+      "id": "taishan-eastwall",
+      "name": "东区运动场东门",
+      "area": "taishan",
+      "codes": [],
+      "collection": "东区运动场东门",
+      "asset": "eastwall",
+      "owner": "district.eastwall",
+      "anchors": [
+        "district.eastwall.entry",
+        "district.eastwall.track"
+      ],
+      "source": "taishan-eastwall.blend / TSEW · 东区运动场东侧毛石红砖围墙与东入口坡道",
+      "sha256": "c9eb5ca550db39c31a04e204d4f11b1a3b96ccc18004ed5affc90cfa2ec107e4",
+      "glbSHA256": "240de1fe1bff14e26d65ce99461435505617de9a3ee39b148aadf9e6cd3ac376",
+      "digest": "bd7418589c33542e30eaf984bdad9f10f0c69d68d115c219f0fa82c6b3f8cd53",
+      "bytes": 10426,
+      "objects": 127,
+      "status": "installed",
+      "bounds": [
+        [
+          652.4599609375,
+          -2.3666300773620605,
+          275.0931091308594
+        ],
+        [
+          675.4168701171875,
+          3.881200075149536,
+          473.9800109863281
+        ]
+      ],
+      "parcel": null,
+      "note": "坡道、人行小门、球场内坪及两翼围墙。保留原件开启的人行门扇和原位公示牌。"
+    },
+    {
+      "id": "taishan-huijinggate",
+      "name": "东南校门 · 汇景北门",
+      "area": "taishan",
+      "codes": [
+        "TS-011"
+      ],
+      "collection": "东南校门 · 汇景北门",
+      "asset": "huijinggate",
+      "owner": "district.huijinggate",
+      "anchors": [
+        "district.huijinggate.entry",
+        "district.huijinggate.square",
+        "district.huijinggate.inside"
+      ],
+      "source": "taishan-huijinggate.blend + FeiYi-od / scau-four-seasons #27 @ ca5112f + #32 @ e7aca29",
+      "sha256": "4bde29b2074a9a22f2d17226657478007c6e5c07725e11a4f369f44a78b6d167",
+      "glbSHA256": "6f8bf756d460ff1bf46b4055d499d8bcb2c97138b86983cf8e8346172dd2f9e0",
+      "digest": "53565acc8e79da07026cebfe2fae7870d5d1570fdbef8a9156d603d5a2ee8bb2",
+      "bytes": 30144,
+      "objects": 348,
+      "status": "installed",
+      "bounds": [
+        [
+          947.510009765625,
+          -10.659210205078125,
+          645.3200073242188
+        ],
+        [
+          995.5416870117188,
+          -2.2953082825674036,
+          721.2349853515625
+        ]
+      ],
+      "parcel": null,
+      "note": "东门。保留汇景北门原广场、石碑、围墙、树池、标牌及三个旅行点。保留闭合门房，展开人行、单车闸翼，抬起双向道闸，接入外卖架。"
+    },
+    {
+      "id": "taishan-maker18",
+      "name": "泰山18栋 · 创新创业学院与创客空间",
+      "area": "taishan",
+      "codes": [
+        "TS-012"
+      ],
+      "collection": "泰山18栋 · 创新创业学院与创客空间",
+      "asset": "maker18",
+      "owner": "district.maker18",
+      "anchors": [
+        "district.maker18.north",
+        "district.maker18.south",
+        "district.maker18.door",
+        "district.maker18.lobby"
+      ],
+      "source": "00 · R79 五山四区合景 / TS18 · 创新创业学院与创客空间",
+      "sha256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+      "glbSHA256": "16d4ca4b1b83cd020c8ec310f91335e2b4a20bb8a8ae2f1c2bd5abc9a745b84d",
+      "digest": "c2762a26b9e056180aeefb3d5f156e1914aa9caac62dcd493bcdb5f54e1a3b13",
+      "bytes": 11278,
+      "objects": 115,
+      "status": "installed",
+      "bounds": [
+        [
+          1049.48681640625,
+          -7.199999809265137,
+          650.4072265625
+        ],
+        [
+          1140.041015625,
+          20.350000381469727,
+          685.56103515625
+        ]
+      ],
+      "parcel": "205502513",
+      "note": "保留双向花岗岩外阶、门架、首层展厅及接待台。基于两侧落差在原石阶端头收边、补阶。将重叠的游戏树实例移至外阶侧面。接待组收窄让出过道，移出贴墙的候坐凳并从上板定位六个座席。"
+    },
+    {
+      "id": "taishan-northgate",
+      "name": "泰山宿舍北门",
+      "area": "taishan",
+      "codes": [],
+      "collection": "泰山宿舍北门",
+      "asset": "tsnorth",
+      "owner": "district.tsnorth",
+      "anchors": [
+        "district.tsnorth.entry",
+        "district.tsnorth.inside"
+      ],
+      "source": "taishan-northgate.blend / TSNG · 泰山区宿舍北大门",
+      "sha256": "22ef2efedc102c0ffa9a1ac5c0954f3a9705248a8e3b1f900f02a60604665162",
+      "glbSHA256": "0d18968c3c3ab933b029b278772909baf887db88eee09750db2dbbcdf1f56045",
+      "digest": "965f702369c474fba5eb5320240aa072d615dc0e000b8a49c740d23c42a33395",
+      "bytes": 7881,
+      "objects": 82,
+      "status": "installed",
+      "bounds": [
+        [
+          821.1500244140625,
+          -7.478400230407715,
+          451.5299987792969
+        ],
+        [
+          830.0800170898438,
+          0.3100000023841858,
+          494.6499938964844
+        ]
+      ],
+      "parcel": null,
+      "note": "沿用原作伸缩门收拢姿态，入口中间保留通行净空。"
+    },
+    {
+      "id": "taishan-weststand",
+      "name": "东区运动场西看台",
+      "area": "taishan",
+      "codes": [
+        "TS-008"
+      ],
+      "collection": "东区运动场西看台",
+      "asset": "weststand",
+      "owner": "district.weststand",
+      "anchors": [
+        "district.weststand.south",
+        "district.weststand.north",
+        "district.weststand.aisle",
+        "district.weststand.field"
+      ],
+      "source": "00 · R79 五山四区合景 / TS08 · 东区运动场西看台",
+      "sha256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+      "glbSHA256": "ca5a7511e6aa97abce78e9ed21bdda16caef4adfff05e952f30f0547b72eef70",
+      "digest": "f08931c94b0fc8d82ad003ee7ae80ea525f0901d14690727b13b1ea11e06cd04",
+      "bytes": 7313,
+      "objects": 64,
+      "status": "installed",
+      "bounds": [
+        [
+          543.390380859375,
+          -0.4300000071525574,
+          297.7389221191406
+        ],
+        [
+          571.5763549804688,
+          22.24294090270996,
+          429.1495666503906
+        ]
+      ],
+      "parcel": "205495150",
+      "note": "沿原 129 米看台长轴布置，按五色坐阶的上层板分排注册座位。保留径向楼梯、上下通廊和外挑拱架。"
+    },
+    {
+      "id": "yanshan-hospital",
+      "name": "校医院 · 北门新院",
+      "area": "yanshan",
+      "codes": [
+        "YS-016"
+      ],
+      "collection": "校医院 · 北门新院",
+      "asset": "hospital",
+      "owner": "district.hospital",
+      "anchors": [
+        "district.hospital.entry",
+        "district.hospital.lobby",
+        "district.hospital.dispensary"
+      ],
+      "source": "SCAU-Hospital.blend / YS-016",
+      "sha256": "aeb215ad904ca645aeef34c7201c61573038bc948f5ea58ec5cbdff26a519274",
+      "glbSHA256": "06ae2399e6f07f2b54b6a0f45e4a2f50ae0ad43957b3e23e62c2a0172ea8f237",
+      "digest": "b3068dc19010d40ae2a0c0219569e0c40a53a9bbe3e06f1e2afd11934cdb2604",
+      "bytes": 35783,
+      "objects": 420,
+      "status": "installed",
+      "bounds": [
+        [
+          -604.91827,
+          -10.533,
+          -787.65101
+        ],
+        [
+          -477.893798828125,
+          21.628999710083008,
+          -705.92339
+        ]
+      ],
+      "parcel": "1154193763",
+      "note": "PR 24 · 按作者提供的 R74 轴线和角点近似配准。门厅与两侧附楼保持刚体，独立场景铺装在落客区收边。院外校道、围墙、树木及车辆沿用校园底本，位置待实测。候诊区外排与墙间仅宽 0.48 米，原位回转三组联椅，朝向中间过道。"
+    },
+    {
+      "id": "huashan-westgate",
+      "name": "华山西门",
+      "area": "huashan",
+      "codes": [],
+      "collection": "华山西门",
+      "asset": "westgate",
+      "owner": "district.westgate",
+      "anchors": [
+        "district.westgate.entry",
+        "district.westgate.square",
+        "district.westgate.inside"
+      ],
+      "source": "FeiYi-od / scau-four-seasons #27 @ ca5112f",
+      "status": "installed",
+      "parcel": null,
+      "note": "西门校名碑、花池、镂空砖屏与稻穗围栏。沿原沥青路接入华山校道。",
+      "objects": 704,
+      "bytes": 54187,
+      "digest": "049aa69d5550f914894d180079825298b3ad8ef7f3fd1f5a9a8b00641c2bcc22",
+      "glbSHA256": "a5cd8013d4aea1df780c5a7eff95692f3635ca8c8c93d2520287a447397590d0",
+      "sha256": "a805b8607d89e242e9820fceefade72b87bf599063981d7dec25253ab6798430",
+      "bounds": [
+        [
+          -1275.541768053583,
+          -2.64,
+          -670.7283591969527
+        ],
+        [
+          -1235.9223527730783,
+          13.698030886743396,
+          -628.7981417941886
+        ]
+      ]
+    }
+  ]
+}

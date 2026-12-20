@@ -1,0 +1,11 @@
+{
+  "schema":1,"map":"campus","id":"campus.freight","title":"体育器材搬运","requires":["campus.paths"],
+  "entities":[
+    {"id":"freight.crate","name":"器材箱","p":[144.41,0.36,506.3],"body":{"mode":"dynamic","shape":"box","size":[0.48,0.48,0.48],"mass":3.6,"friction":0.64},"grip":{"reach":0.7},"view":{"kind":"crate","color":"#ba7742"}},
+    {"id":"freight.bench","name":"活动长凳","p":[149.6,0.345,522.36],"body":{"mode":"dynamic","shape":"box","size":[2.1,0.48,0.4],"mass":12,"friction":0.78},"seat":{"slots":[{"id":"left","at":[-0.58,0.24,0],"height":0.48,"depth":0.4},{"id":"middle","at":[0,0.24,0],"height":0.48,"depth":0.4},{"id":"right","at":[0.58,0.24,0],"height":0.48,"depth":0.4}]},"grip":{"reach":0.9},"view":{"kind":"bench","color":"#bd734a"}},
+    {"id":"freight.zone","name":"器材寄放点","p":[148.4,0.55,524.4],"zone":{"size":[2,1.3,1.6]}}
+  ],
+  "actions":[
+    {"id":"freight.relay","title":"运送器材","description":"将北门外的器材箱放到门厅寄放点","icon":"box","goal":1,"progress":{"type":"zone.settled","subject":"freight.crate","target":"freight.zone"}}
+  ]
+}

@@ -1,0 +1,9 @@
+{
+  "steps": [
+    {"cmd":{"type":"invoke","id":"nightwatch.phone.start"},"ticks":22},
+    {"cmd":{"type":"use"},"ticks":64},
+    {"cmd":{"type":"move","forward":0.8,"right":0},"ticks":104},
+    {"cmd":{"type":"move","forward":0,"right":0},"ticks":46},
+    {"cmd":{"type":"drop"},"ticks":180}
+  ]
+}

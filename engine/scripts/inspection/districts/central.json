@@ -1,0 +1,281 @@
+{
+  "archives": {
+    "from": "district.archives.entry",
+    "via": [
+      [
+        -488.29,
+        -90.04
+      ],
+      [
+        -485.54,
+        -90.62
+      ],
+      [
+        -483.915,
+        -90.96
+      ],
+      "district.archives.atrium"
+    ],
+    "require": [
+      "archives-floor"
+    ]
+  },
+  "gym": {
+    "from": "district.tianjiabing.entry",
+    "via": [
+      [
+        -95.25,
+        300.25
+      ],
+      "district.tianjiabing.vestibule"
+    ],
+    "require": [
+      "tianjiabing-floor"
+    ]
+  },
+  "hotel": {
+    "from": "district.zhuyuan.entry",
+    "via": [
+      [
+        -212.86,
+        295.3
+      ],
+      [
+        -212.85,
+        288.03
+      ],
+      [
+        -212.83,
+        283.71
+      ],
+      "district.zhuyuan.lobby",
+      [
+        -212.88,
+        275.62
+      ]
+    ],
+    "require": [
+      "zhuyuan-floor"
+    ]
+  },
+  "wing": {
+    "from": "district.bamboo.entry",
+    "via": [
+      [
+        -199.91,
+        237.06
+      ],
+      [
+        -197.29,
+        237.26
+      ],
+      [
+        -197.32,
+        241.38
+      ],
+      "district.bamboo.landing"
+    ],
+    "require": [
+      "bamboo-floor",
+      "bamboo-apron"
+    ]
+  },
+  "info": {
+    "from": "district.infobldg.entry",
+    "via": [
+      [
+        -535.16,
+        65.38
+      ],
+      [
+        -536.36,
+        59.87
+      ],
+      [
+        -536.96,
+        56.76
+      ],
+      [
+        -537.42,
+        54.23
+      ],
+      [
+        -537.94,
+        52.92
+      ],
+      [
+        -540.21,
+        52.59
+      ],
+      "district.infobldg.lobby"
+    ],
+    "require": [
+      "infobldg-floor"
+    ]
+  },
+  "dingying": {
+    "from": "district.dingying.entry",
+    "via": [
+      [
+        -496.94,
+        95.85
+      ],
+      [
+        -497.25,
+        94.77
+      ]
+    ]
+  },
+  "dulei": {
+    "from": "district.dulei.entry",
+    "via": [
+      [
+        -485.54,
+        90.62
+      ],
+      [
+        -484.78,
+        90.21
+      ]
+    ]
+  },
+  "arc": {
+    "from": "district.infobldg.lobby",
+    "via": [
+      [
+        -541.9,
+        49.05
+      ],
+      [
+        -542.74,
+        46.35
+      ],
+      [
+        -542.53,
+        44.13
+      ],
+      [
+        -541.96,
+        44.04
+      ],
+      [
+        -541.41,
+        45.72
+      ],
+      [
+        -541.07,
+        46.62
+      ],
+      [
+        -540.31,
+        47.35
+      ],
+      [
+        -539.35,
+        47.77
+      ],
+      [
+        -538.31,
+        47.83
+      ],
+      [
+        -537.31,
+        47.53
+      ],
+      [
+        -536.47,
+        46.9
+      ],
+      [
+        -535.91,
+        46.02
+      ],
+      [
+        -535.68,
+        45
+      ],
+      [
+        -535.68,
+        43.76
+      ],
+      "district.infobldg.gallery"
+    ],
+    "require": [
+      "infobldg-floor",
+      "infobldg-landing"
+    ]
+  },
+  "archiveStairs": {
+    "from": "district.archives.atrium",
+    "via": [
+      [
+        -480.969,
+        -89.321
+      ],
+      [
+        -480.808,
+        -87.445
+      ],
+      [
+        -480.504,
+        -85.966
+      ],
+      [
+        -479.898,
+        -86.101
+      ],
+      [
+        -477.126,
+        -86.62
+      ],
+      [
+        -476.56,
+        -86.746
+      ],
+      [
+        -476.818,
+        -88
+      ],
+      [
+        -477.368,
+        -87.897
+      ],
+      [
+        -480.669,
+        -87.218
+      ],
+      [
+        -480.504,
+        -85.966
+      ],
+      [
+        -479.898,
+        -86.101
+      ],
+      [
+        -477.126,
+        -86.62
+      ],
+      [
+        -476.56,
+        -86.746
+      ],
+      [
+        -476.818,
+        -88
+      ],
+      [
+        -477.368,
+        -87.897
+      ],
+      [
+        -480.669,
+        -87.218
+      ],
+      "district.archives.gallery"
+    ],
+    "require": [
+      "archives-floor"
+    ]
+  }
+}

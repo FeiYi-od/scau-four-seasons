@@ -1,0 +1,15 @@
+{
+  "geometry": "e74b7c7ef72a54c369af5f9863853078583037fc7ad347261bf22000b94cd5f2",
+  "groups": [
+    {
+      "id": "gate.inscription",
+      "source": "d6991615be2ba2b407329827e34f15ae2f6de513:src/seasons/architecture.py#inscription",
+      "page": "68e420c3e92f2cb0",
+      "bounds": [-137.232, 3.9905, 542.702, -131.665, 4.958, 542.71],
+      "front": [0, 0, 1],
+      "height": 0.95,
+      "minPixels": 9,
+      "spans": [[19, 6600, 0, 988], [26, 6202, 0, 3201]]
+    }
+  ]
+}

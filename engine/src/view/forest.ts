@@ -1,0 +1,152 @@
+// SPDX-License-Identifier: MIT
+import * as T from 'three'
+import type {SurfaceData} from '../content/surface'
+import type {Precipitation} from './precipitation'
+import type {Sky} from './sky'
+import {tree,families,family} from './botany/forms'
+import {materials} from './botany/materials'
+import {ShadeField} from './botany/shade'
+import {treeBand} from './stability'
+type Batch={wood:T.InstancedMesh;leaves:T.InstancedMesh;capacity:number}
+function pair(wood:T.InstancedMesh,leaves:T.InstancedMesh,capacity:number):Batch{
+  leaves.instanceMatrix=wood.instanceMatrix.setUsage(T.DynamicDrawUsage)
+  leaves.instanceColor=wood.instanceColor=new T.InstancedBufferAttribute(new Float32Array(capacity*3),3)
+  leaves.instanceColor.setUsage(T.DynamicDrawUsage)
+  for(const m of [wood,leaves]){m.count=0;m.frustumCulled=false}
+  wood.receiveShadow=true
+  return {wood,leaves,capacity}
+}
+function commit(groups:Batch[]){
+  for(const {wood,leaves} of groups){
+    wood.visible=leaves.visible=wood.count>0
+    if(!wood.count)continue
+    wood.instanceMatrix.needsUpdate=true
+    wood.instanceColor!.needsUpdate=true
+  }
+}
+export type TreeRoot=[number,number,number,number,number,number]
+
+/** Shared across the survey and the arena gardens. A species never changes
+ * at a distance threshold. Branches and foliage share a single transform
+ * and specimen attribute, even across the shadow pass. */
+export class Forest{
+  private model:Batch[]=[]
+  private indirect?:{root:T.Group;groups:Batch[];frustum:T.Frustum;clip:T.Matrix4}
+
+  private last=new T.Vector3(Infinity,0,0)
+  private direction=new T.Quaternion()
+  private projection=new T.Matrix4()
+  private matrix=new T.Matrix4()
+  private sphere=new T.Sphere()
+  private scale=new T.Vector3()
+  private roots:Float32Array
+  private white:Float32Array
+  private tiers:Uint8Array
+  private paint:ReturnType<typeof materials>
+  readonly shade:ShadeField
+  readonly reach:number
+  get focus(){return this.paint.follow}
+  visible=0
+  constructor(private data:SurfaceData,private scene:T.Scene,roots:TreeRoot[],private compact:boolean,
+              weather:Precipitation,noise:T.Texture,veil:T.IUniform<T.Vector4>,
+              authored:readonly {p:[number,number,number];radius:number;h:number;code:number;white:number}[]=[]){
+    this.reach=compact?153:229
+    const paint=this.paint=materials(compact,noise,weather,veil)
+    this.roots=Float32Array.from([...roots.flat(),...authored.flatMap(v=>[...v.p,v.radius,v.h,v.code])])
+    this.white=new Float32Array(this.roots.length/6)
+    authored.forEach((v,i)=>this.white[roots.length+i]=v.white)
+    this.tiers=new Uint8Array((this.roots.length+data.trees.length)/6).fill(255)
+    this.shade=new ShadeField(data,compact,this.roots.subarray(roots.length*6))
+    for(let band=0;band<3;band++)for(const species of families){
+      const form=tree(species,band,compact),capacity=[68,240,1080][band]
+      const wood=new T.InstancedMesh(form.wood,paint.bark,capacity)
+      const leaves=new T.InstancedMesh(form.leaves,paint.canopy,capacity)
+      wood.customDepthMaterial=paint.woodDepth
+      leaves.customDepthMaterial=paint.canopyDepth
+      for(const m of [wood,leaves]){
+        m.name='五山 · '+species+' '+band
+        m.castShadow=band===0
+      }
+      this.model.push(pair(wood,leaves,capacity));scene.add(wood,leaves)
+    }
+  }
+  /** Keep the shadow tier around the eye. Add only the part of the grove
+   * outside that tier which is visible from the mirror. Its buffers are
+   * separate so querying the primary view still resolves the same instances. */
+  reflection(camera:T.PerspectiveCamera){
+    if(!this.indirect){
+      const root=new T.Group(),capacity=128
+      root.name='Reflection · crowns'
+      const groups=this.model.slice(2*families.length).map(source=>{
+        const wood=new T.InstancedMesh(source.wood.geometry,source.wood.material,capacity)
+        const leaves=new T.InstancedMesh(source.leaves.geometry,source.leaves.material,capacity)
+        root.add(wood,leaves)
+        return pair(wood,leaves,capacity)
+      })
+      root.visible=false
+      this.indirect={root,groups,clip:new T.Matrix4(),frustum:new T.Frustum()}
+      this.scene.add(root)
+    }
+    const {groups,root,clip,frustum}=this.indirect
+    frustum.setFromProjectionMatrix(clip.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+    if(Number.isFinite(this.last.x))this.populate(groups,this.last,frustum,94,true)
+    root.visible=Number.isFinite(this.last.x)
+    return ()=>{root.visible=false}
+  }
+  update(camera:T.PerspectiveCamera,frustum:T.Frustum,hidden:boolean,time:number,sky:Sky){
+    this.paint.update(time,sky,camera.position)
+    const eye=camera.position
+    if(hidden){
+      for(const {wood,leaves} of this.model)wood.visible=leaves.visible=false
+      this.last.x=Infinity;this.visible=0
+      return
+    }
+    this.shade.update(eye,sky.season)
+    if(this.last.distanceToSquared(eye)<.64&&this.direction.angleTo(camera.quaternion)<.045&&
+       this.projection.equals(camera.projectionMatrix))return
+    if(this.last.distanceToSquared(eye)>35**2)this.tiers.fill(255)
+    this.projection.copy(camera.projectionMatrix)
+    this.last.copy(eye);this.direction.copy(camera.quaternion)
+    this.visible=this.populate(this.model,eye,frustum,this.reach,false)
+  }
+  private populate(groups:Batch[],eye:T.Vector3,frustum:T.Frustum,r:number,indirect:boolean){
+    const a=this.data.trees,t=this.data.shape.tile
+    let visible=0
+    for(const {wood,leaves} of groups)wood.count=leaves.count=0
+    const add=(buffer:Float32Array,i:number)=>{
+      const x=buffer[i],y=buffer[i+1],z=buffer[i+2],width=buffer[i+3],h=buffer[i+4],code=buffer[i+5]
+      const d=(x-eye.x)**2+(z-eye.z)**2
+      if(d>r*r)return
+      const id=(buffer===a?this.roots.length+i:i)/6
+      const previous=this.tiers[id]
+      if(indirect&&previous===0)return // high detail already in this reflection
+      const seed=((Math.imul((x*10)|0,34712189)^Math.imul((z*10)|0,8489509))>>>0)/4294967296
+      const level=indirect?0:treeBand(d,seed,this.compact,previous)
+      if(indirect||level!==0){
+        if(!indirect)this.tiers[id]=level
+        this.sphere.center.set(x,y+h*.54,z)
+        this.sphere.radius=Math.hypot(width*1.36,h*.59)+1.4+Math.sqrt(d)*.06
+        if(!frustum.intersectsSphere(this.sphere))return
+      }
+      let key=level*families.length+family(code)
+      while(key<groups.length&&groups[key].wood.count>=groups[key].capacity)key+=families.length
+      if(key>=groups.length)return
+      if(!indirect)this.tiers[id]=Math.floor(key/families.length)
+      const {wood,leaves}=groups[key],k=wood.count
+      this.scale.set(width*.25,h*.1,width*(.219+.061*seed))
+      this.matrix.makeRotationY(i*.243+seed*2.31).scale(this.scale).setPosition(x,y,z)
+      wood.setMatrixAt(k,this.matrix)
+      // Height is already encoded by the matrix. Channel 3 carries the
+      // measured limewash line in metres, zero for natural bark.
+      wood.instanceColor!.setXYZ(k,code,seed,buffer===a?0:this.white[i/6])
+      wood.count++;leaves.count++;visible++
+    }
+    for(let i=0;i<this.roots.length;i+=6)add(this.roots,i)
+    for(let x=Math.floor((eye.x-r)/t);x<=Math.floor((eye.x+r)/t);x++)for(let z=Math.floor((eye.z-r)/t);z<=Math.floor((eye.z+r)/t);z++){
+      const ids=this.data.forest.get(x*65536+z)
+      if(ids)for(const i of ids)add(a,i)
+    }
+    commit(groups)
+    return visible
+  }
+}

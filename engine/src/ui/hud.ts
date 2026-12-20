@@ -1,0 +1,916 @@
+import {nativeEditor,screenPoint,screenBox,orientationLabel,turnScreen,screenWidth} from '../app/display'
+import {isPace} from '../systems/clock'
+import {isClimate,isSeason} from '../systems/weather'
+import {weatherName} from './weather'
+import {btn,ico,esc,distance,clock,timeLeft,type Icon} from './icons'
+import {WorldMap} from './worldMap'
+import {Phone,type Page} from './phone'
+import {Atlas} from './map'
+import {Locator} from './locator'
+import {CommunityHud} from './community'
+import {Presence} from './presence'
+import {CatchGuide} from './catchGuide'
+import {Trail} from '../view/trail'
+import type {World} from '../kernel/world'
+import type {Cmd,Save} from '../kernel/protocol'
+import {VehicleRestoreError} from '../kernel/upgrade'
+import {freeGrip} from '../systems/hands'
+import {connected,wrist,spare} from '../systems/tether'
+import {HZ} from '../kernel/protocol'
+import {attemptText} from './attempt'
+import type {Fact} from '../kernel/events'
+import type {View} from '../view/scene'
+import type {Controls} from '../app/input'
+import {AudioBus} from '../app/sound'
+import {dist,clamp} from '../kernel/math'
+import {manifest} from '../app/assets'
+import {vehicleTitle,titleFrame} from './rideTitle'
+import {bindTapActions,bindPhoneLook} from './tapActions'
+
+const hints=(pairs:string[][])=>pairs.map(([k,t])=>'<span><kbd>'+k+'</kbd>'+esc(t)+'</span>').join('')
+const reasons:Record<string,string>={
+  'empty-device':'软弹已用完，装填后继续','device-busy':'手上动作还没完成','already-full':'软弹已装满',
+  'hands-full':'双手都有物品','hand-occupied':'这只手已有物品','support-required':'这件装备需要双手',
+  'incompatible-grips':'这两件装备无法双持','empty-hand':'这只手没有物品',
+  'cargo-blocked':'目的地放不下手里的物件，换个落点或先放下',
+  'app-unavailable':'此应用暂不可用','outside-map':'地点在地图范围外',
+  'cart-full':'先取出筐里的东西，再坐进车','cart-brake':'推车正在滑动，先握住推把',
+  'cart-entry':'车头要留出坐下的空间，换个地方再试','cart-exit':'落脚处被挡住了，换个方向再试',
+  'seat-blocked':'走到座位正前方，等长凳放稳后再试','unknown-seat':'这个座位已变更',
+  'stand-first':'请先起身','no-stand-space':'前方被挡住了，清出过道再起身','in-transition':'动作进行中，按 X 可取消',
+  'not-seated':'请先坐下',
+  'empty-hands':'先拿起物件','not-in-reach':'再靠近一点，正对物件','outside-zone':'请先抵达场馆',
+  'nothing-in-reach':'靠近物件或车辆后再试','actor-busy':'请先放下物件或下车',
+  'landing-blocked':'落脚点被占用，换个位置试试','no-dismount-space':'车旁没有落脚点，换一侧再试',
+  'no-parking':'附近没有可用停车点','not-playing':'先在球场开始投篮','not-grounded':'落地后再起跳',
+  'return-pending':'球还在途中','no-clearance':'前方空间不足','dismount-first':'请先下车',
+  'inactive-mission':'这件事已经结束了',
+  'not-a-destination':'没有可返回的位置','boarding-blocked':'被挡住了，换一侧上车'
+}
+const byId=<T extends HTMLElement=HTMLElement>(id:string)=>document.getElementById(id)! as T
+const abbr=(s:string)=>s.slice(0,144)
+const download=(name:string,href:string)=>{
+  const link=document.createElement('a');link.download=name;link.href=href;link.click()
+}
+function fileJson(name:string,data:unknown){
+  const url=URL.createObjectURL(new Blob([JSON.stringify(data,null,2)],{type:'application/json'}))
+  download(name+'-'+Date.now()+'.json',url)
+  setTimeout(()=>URL.revokeObjectURL(url),5000)
+}
+function setHTML(el:HTMLElement,html:string){
+  if(el.dataset.prev===html)return
+  el.dataset.prev=html;el.innerHTML=html
+}
+const icon=(id:Icon)=>ico(id)
+export class HUD{
+  phone:Phone
+  readonly worldMap:WorldMap
+  atlas:Atlas
+  sound:AudioBus
+  trail:Trail
+  private root=byId('hud')
+  private cache:Record<string,HTMLElement>={}
+  private muted=false
+  private photo=false
+  private lastMap=-1e3
+  private readonly pushCarts:string[]
+  private cartHintUntil?:number
+  private dismiss?:number
+  private previousNote?:{text:string;until:number}
+  private badge?:{id:string;start:number}
+  private pointsUntil=0
+  private fps=60
+  private samples:number[]=[]
+  private lastQuality=0
+  private headroom=0
+  private moveId=-1
+  readonly catchGuide:CatchGuide
+  private presence:Presence
+  private community:CommunityHud
+  get subtitle(){return this.community.subtitles.current}
+  private locator:Locator
+  private lastUpdate=-1
+  private releaseTouch=(_keepWalk?:boolean)=>{}
+  constructor(readonly w:World,readonly view:View,readonly controls:Controls){
+    const root=this.root
+    const atlas=this.atlas=new Atlas(w)
+    this.pushCarts=w.rides.filter(e=>e.ride?.cart).map(e=>e.id)
+    this.locator=new Locator(atlas)
+    this.trail=new Trail(w,view.scene)
+    this.sound=new AudioBus(w)
+    root.classList.toggle('touch',view.compact)
+    this.presence=new Presence(root,view.compact)
+    root.innerHTML=`
+      <div id="play">
+        <section id="place"><div id="compass">${ico('nav')}</div><div><h2></h2><small></small></div></section>
+        <div id="quick"></div>
+        <div id="goal"></div><div id="guide"></div>
+        <button id="radar" data-action="map" aria-label="打开地图"><canvas></canvas><span>M</span></button>
+        <div id="lens" hidden><i></i><i></i><i></i><i></i><span></span></div><div id="sight" aria-hidden="true" hidden></div>
+        <div id="vehicle-title" hidden><strong></strong><small></small></div>
+        <div id="interaction"></div><div id="hold"><strong></strong><div><i></i><em></em></div></div>
+        <div id="keys"></div><div id="mark-center"></div><i id="line-aim" aria-hidden="true" hidden></i>
+        <div id="stick"><i></i></div>
+        <div id="touch-buttons"></div>
+        <section id="status"></section>
+      </div>
+      <div id="score"></div>
+      <div id="modal" hidden><div id="glass" data-action="dismiss"></div>
+        <section id="handset" tabindex="-1" role="dialog" aria-label="随身手机" aria-modal="true"></section>
+      </div>
+      <section id="world-map" hidden role="dialog" aria-modal="true" aria-label="世界地图" tabindex="-1"></section>
+      <div id="messages" role="status"></div><pre id="diagnostic"></pre>
+      <section id="camera" hidden>
+        ${btn('end-photo','close','退出相机')}${btn('shoot','shutter','保存照片')}${btn('camera','switch','切换镜头')}
+      </section>
+      <button data-action="hud" id="resume" hidden aria-label="恢复界面">${ico('eye')}</button>
+      <input type="file" id="restore-file" accept=".json,application/json" hidden>`
+    for(const item of root.querySelectorAll<HTMLElement>('[id]'))this.cache[item.id]=item
+    this.community=new CommunityHud(root,w,controls)
+    this.catchGuide=new CatchGuide(w,view,controls,this.cache['line-aim'])
+    this.worldMap=new WorldMap(w,atlas,this.cache['world-map'])
+    this.phone=new Phone(w,view,this.sound,this.cache.modal,atlas)
+    this.phone.onSwipeHome=()=>this.phone.page==='home'?this.close():this.open('home')
+    this.phone.guided=this.presence.guided
+    this.phone.minimap=this.presence.minimap
+    controls.onAction=action=>this.act(action)
+    const cancelTaps=bindTapActions(root,this.cache.play,action=>this.act(action))
+    this.bindTouch(cancelTaps)
+    bindPhoneLook(this.cache.glass,controls)
+    if(view.compact){
+      let mode=orientationLabel()
+      window.addEventListener('resize',()=>{
+        if(mode===orientationLabel())return
+        mode=orientationLabel()
+        this.releaseTouch()
+        controls.reset()
+        this.buttons()
+        if(this.phone.page==='settings')this.phone.show('settings')
+      })
+    }
+    byId<HTMLInputElement>('restore-file').addEventListener('change',async e=>{
+      const el=e.target as HTMLInputElement,f=el.files?.[0];el.value=''
+      if(!f)return
+      try{
+        if(f.size>4*1024*1024)throw Error('oversize')
+        this.restoreSave(JSON.parse(await f.text()))
+      }catch{this.notice('无法恢复，文件无效或世界版本不同','info')}
+    })
+    w.events.subscribe(list=>list.forEach(e=>this.receive(e)))
+    this.buttons()
+    this.update(0)
+  }
+  onAtelier?:()=>void
+  onAdmission?:()=>void
+  get editing(){return this.controls.editing}
+  get walkingPhone(){return this.controls.phoneWalk}
+  get paused(){return this.editing||this.worldMap.open||this.phone.open&&!this.walkingPhone}
+  private onFoot(){
+    const a=this.w.actor
+    // A parcel or a tool stays held. reset() releases any charge/aim
+    // gesture, so the handset cannot throw, fire or drop the item.
+    return !a.riding&&!a.seated&&!a.transition&&!a.righting&&!a.water?.swimming&&
+      !a.tether&&!a.flight&&!this.w.state.badminton
+  }
+  // Keep shallow drops and stair edges continuous. A real change of mode,
+  // such as entering deep water, must never turn walking into another action.
+  afterStep(){
+    if(this.walkingPhone&&!this.onFoot())this.suspend()
+  }
+  /** The editor owns input until closed. Leave the live phone, draft, scroll
+   * position and tablet route mounted when it was opened from the closet. */
+  lockAtelier(){
+    const game=byId('game'),focus=document.activeElement
+    this.suspend()
+    this.controls.editing=true
+    game.inert=true
+    this.sound.update(true)
+    nativeEditor(true)
+    return ()=>{
+      game.inert=false
+      this.controls.editing=false
+      nativeEditor(false)
+      if(this.phone.page)this.suspend(this.allowWalk(this.phone.page))
+      else if(!this.worldMap.open)this.close()
+      const back=focus instanceof HTMLElement&&focus.isConnected&&focus!==document.body?
+        focus:this.cache.handset.querySelector<HTMLElement>('[data-action="atelier"]')
+      back?.focus({preventScroll:true})
+    }
+  }
+  private bindTouch(cancelTaps:()=>void){
+    const stick=this.cache.stick,knob=stick.firstElementChild as HTMLElement,c=this.controls
+    const reset=()=>{
+      knob.style.transform='translate(0,0)';c.joystick={x:0,y:0};stick.classList.remove('pressed');this.moveId=-1
+    }
+    const steer=(e:PointerEvent)=>{
+      if(e.pointerId!==this.moveId)return
+      const r=screenBox(stick),radius=r.width*.34,pt=screenPoint(e)
+      let x=(pt.x-r.left-r.width/2)/radius,y=(pt.y-r.top-r.height/2)/radius
+      const k=Math.max(1,Math.hypot(x,y))
+      x/=k;y/=k
+      knob.style.transform='translate('+x*radius+'px,'+y*radius+'px)'
+      c.joystick={x,y}
+    }
+    stick.addEventListener('pointerdown',e=>{
+      if(!(c.active||c.phoneWalk)||this.moveId!==-1)return
+      this.moveId=e.pointerId;stick.setPointerCapture(e.pointerId)
+      stick.classList.add('pressed');steer(e)
+    })
+    stick.addEventListener('pointermove',steer)
+    stick.addEventListener('lostpointercapture',e=>{if(e.pointerId===this.moveId)reset()})
+    // Each button owns its own pointer. Keep capture on the stable pad:
+    // a throw replaces the buttons, but must not release a diving finger.
+    const pad=this.cache['touch-buttons'],owners=new Map<string,number>()
+    const sync=()=>{
+      c.braking=owners.has('brake')
+      c.stroke=Number(owners.has('surface'))-Number(owners.has('dive'))
+    }
+    pad.addEventListener('pointerdown',e=>{
+      const hold=(e.target as Element).closest<HTMLElement>('[data-hold]')?.dataset.hold
+      if(!c.active||!hold||owners.has(hold)||hold==='shoot'&&this.view.holding)return
+      pad.setPointerCapture(e.pointerId)
+      owners.set(hold,e.pointerId);sync()
+      if(hold==='tether')c.lineDown('touch')
+      if(hold==='tether-left')c.lineDown('touch-left','left')
+      if(hold==='shoot')c.beginShot()
+      if(hold==='surface'&&c.stroke===1&&!this.w.actor.water?.submerged)c.onAction('jump')
+    })
+    const end=(e:PointerEvent)=>{
+      if(e.pointerId===this.moveId)reset()
+      for(const [hold,id] of owners){
+        if(id!==e.pointerId)continue
+        owners.delete(hold);sync()
+        if(hold==='tether')c.lineUp('touch')
+        if(hold==='tether-left')c.lineUp('touch-left')
+        if(hold==='shoot')c.endShot(e.type!=='pointerup')
+        break
+      }
+    }
+    window.addEventListener('pointerup',end)
+    window.addEventListener('pointercancel',end)
+    pad.addEventListener('lostpointercapture',end)
+    this.releaseTouch=(keepWalk=false)=>{
+      if(owners.has('tether'))c.lineUp('touch')
+      if(owners.has('tether-left'))c.lineUp('touch-left')
+      cancelTaps()
+      if(owners.has('shoot'))c.endShot(true)
+      owners.clear();sync();if(!keepWalk)reset()
+    }
+    window.addEventListener('blur',()=>this.releaseTouch())
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)this.releaseTouch()})
+  }
+  private buttons(){
+    const v=this.view
+    setHTML(this.cache.quick,
+      (v.compact?btn('orientation','turnScreen',orientationLabel()):'')+
+      btn('camera','switch',v.first?'切换第三人称':'切换第一人称')+
+      btn('sound',this.sound.enabled?'sound':'mute',this.sound.enabled?'关闭声音':'开启声音')+
+      btn('help','menu','操作和设置')+
+      btn('map','map','世界地图','<kbd>M</kbd>','open-atlas')+
+      btn('phone','phone','打开手机','<b>手机</b><kbd>P</kbd>','main-btn'))
+    this.cache['mark-center'].classList.toggle('active',v.first&&v.holding)
+  }
+  private taking?:{id:string;partner?:string;previous?:string|null}
+  enterMap(){this.open('map')}
+  introduceLook(){
+    if(!this.controls.active||!matchMedia('(any-pointer:fine)').matches)return
+    const key='wushan.look.intro.1'
+    try{if(localStorage.getItem(key)==='seen')return}catch{}
+    const hint=document.createElement('aside')
+    hint.className='look-intro'
+    hint.setAttribute('role','status')
+    hint.innerHTML=ico('mouse')+'<span>点击画面，移动鼠标环顾</span><i></i><kbd>L</kbd> 释放鼠标'
+    this.cache.play.append(hint)
+    let shown=false
+    const clear=()=>{
+      clearTimeout(timer)
+      document.removeEventListener('pointerlockchange',respond)
+      removeEventListener('keydown',respond)
+      removeEventListener('pointerdown',respond)
+    }
+    const stop=()=>{
+      clear()
+      hint.classList.add('done')
+      setTimeout(()=>hint.remove(),320)
+    }
+    const respond=()=>{
+      if(this.controls.mouse.engaged){
+        if(shown)return
+        shown=true
+        try{localStorage.setItem(key,'seen')}catch{}
+        hint.querySelector('span')!.textContent='移动鼠标环顾'
+        clearTimeout(timer);timer=window.setTimeout(stop,2300)
+      }else if(shown||!this.controls.active)stop()
+    }
+    let timer=window.setTimeout(stop,8500)
+    // Listen after the controls. An untouched background tab never counts.
+    document.addEventListener('pointerlockchange',respond)
+    addEventListener('keydown',respond)
+    addEventListener('pointerdown',respond)
+  }
+  private allowWalk(page:Page|'map'){
+    return page!=='map'&&page!=='saves'&&this.onFoot()&&(this.w.actor.grounded||this.walkingPhone)
+  }
+  private suspend(walk=false){
+    this.taking=undefined
+    const c=this.controls
+    if(c.active||walk!==c.phoneWalk){
+      const keep=walk&&c.active
+      c.mouse.suspend()
+      this.releaseTouch(keep)
+      c.reset(keep)
+    }
+    c.active=false
+    c.phoneWalk=walk
+    this.cache.play.inert=!walk
+    this.cache.play.hidden=this.muted&&!walk
+    this.view.suspended=!walk
+    document.body.classList.toggle('phone-walk',walk)
+  }
+  private open(page:Page|'map',choice?:string){
+    this.suspend(this.allowWalk(page))
+    if(page==='map'){
+      this.phone.close()
+      this.worldMap.show(choice)
+    }else{
+      this.worldMap.close()
+      this.phone.show(page,choice)
+    }
+  }
+  private close(keepWalk=this.walkingPhone){
+    this.view.suspended=false
+    this.cache.play.inert=false
+    this.cache.play.hidden=this.muted
+    this.worldMap.close();this.phone.close()
+    this.releaseTouch(keepWalk)
+    document.body.classList.remove('phone-walk')
+    this.controls.phoneWalk=false;this.controls.active=true
+    this.controls.reset(keepWalk);this.controls.mouse.resume()
+    if(this.view.compact)this.presence.wake()
+    else this.presence.fade()
+    this.buttons()
+  }
+  private restoreSave(input:Save,park=false){
+    try{
+      if(park&&this.phone.recovery)this.w.resume(input,{recover:'parking',vehicle:this.phone.recovery.vehicle})
+      else this.w.resume(input)
+    }catch(error){
+      // Never repair a malformed or unrelated file. The kernel exposes this
+      // error only for validated saves which overlap replacement geometry.
+      if(park&&this.phone.recovery){
+        this.phone.recovery.failed=true
+        this.open('saves')
+      }else if(error instanceof VehicleRestoreError){
+        const actor=input.state.actor
+        const withDriver=actor.riding===error.vehicle||actor.transition?.host===error.vehicle
+        this.phone.recovery={input,vehicle:error.vehicle,withDriver}
+        this.open('saves')
+      }else this.notice('无法恢复，文件无效或世界版本不同','info')
+      return
+    }
+    this.close();this.atlas.update(true)
+    this.notice(park?'进度已恢复，车辆已回泊位':'进度已恢复','check')
+  }
+  private save(){
+    try{
+      localStorage.setItem(this.phone.slot,JSON.stringify({at:Date.now(),place:this.w.place,save:this.w.save()}))
+      return true
+    }catch{this.notice('浏览器未允许本地保存，可以导出文件','info');return false}
+  }
+  private act(action:string){
+    if(this.editing)return
+    const [name,id,partner]=action.split(':')
+    const w=this.w,c=this.controls,v=this.view,p=this.phone,a=w.actor
+    const send=(cmd:Cmd)=>{
+      if(!c.active)this.close(false)
+      w.request(cmd)
+    }
+    if(c.active&&this.community.action(name))return
+    const refresh=()=>{this.buttons();if(p.page)p.show(p.page)}
+    if(this.photo&&['phone','map','help','escape','end-photo'].includes(name)){
+      this.photo=false;this.cache.camera.hidden=true;this.cache.play.hidden=this.muted;return
+    }
+    if(p.open&&name!=='dismiss')this.sound.click()
+    if(p.open&&p.studio.input(name,id))return
+    switch(name){
+      case 'pace':this.notice(id==='walk'?'步行':'小跑','walk',850);break
+      case 'escape':case 'phone-back':
+        if(this.worldMap.open)this.close()
+        else if(p.recovery){p.recovery=undefined;p.show('saves')}
+        else if(p.garageBack())break
+        else if(p.page&&p.page!=='home')this.open('home')
+        else if(p.open)this.close()
+        else if(this.muted)this.act('hud')
+        else if(v.holding)c.endShot(true)
+        else this.open('settings')
+        break
+      case 'phone':p.open?this.close():this.open('home');break
+      case 'dismiss':this.close();break
+      case 'map':if(this.worldMap.open)this.close();else this.open('map');break
+      case 'track':send({type:'track',id:action.slice('track:'.length)});break
+      case 'untrack':send({type:'untrack'});break
+      case 'addon':p.show('addon',id);break
+      case 'invoke':send({type:'invoke',id});break
+      case 'pair':case 'equip':
+        // Let the handset leave the palm. A just-released tool can fall clear
+        // under gravity during this same gesture, without bypassing collisions.
+        this.close(false)
+        this.taking={id,previous:a.held,...partner&&{partner}}
+        break
+      case 'release-hand':if(id==='left'||id==='right')send({type:'drop',hand:id});break
+      case 'device-swap':if(a.device&&!a.device.offhand&&freeGrip(w.defs.get(a.device.id)!))send({type:'swap'});break
+      case 'activate':c.beginShot();break
+      case 'aim':if(a.device)send({type:'aim',raised:!a.device.raised});break
+      case 'device-alt':{
+        const d=a.device
+        if(!d)break
+        if(d.kind==='blaster')send({type:'reload'})
+        else if(d.kind==='prop'){if(!d.offhand)send({type:'swap'})}
+        else {
+          const zoom=w.state.devices?.[d.id]?.zoom??1
+          send({type:'zoom',value:zoom<2?2:zoom<4?4:1})
+        }
+        break
+      }
+      case 'missions':case 'gear':case 'home':case 'help':case 'settings':case 'garage':case 'rides':case 'activities':case 'saves':case 'closet':case 'models':case 'worlds':
+        this.open(name);break
+      case 'world':
+        if(Object.hasOwn(manifest.maps,id)&&(id===w.def.id||this.save())){
+          const u=new URL(location.href);u.searchParams.set('map',id);u.hash=''
+          if(id===w.def.id)this.close();else location.assign(u.href)
+        }
+        break
+      case 'directory':this.worldMap.toggleList();break
+      case 'district':this.worldMap.chooseDistrict(id);break
+      case 'paper':this.worldMap.mapTool(id);break
+      case 'pin':{
+        const point=this.worldMap.pinPoint()
+        if(point)send({type:'pin',p:point})
+        break
+      }
+      case 'select':this.open('map',id);break
+      case 'fleet-group':case 'unit':p.show('garage',id);break
+      case 'seats':p.show('seats',id);break
+      case 'locate-bike':send({type:'bell',id});break
+      case 'admission':this.onAdmission?.();break
+      case 'atelier':this.onAtelier?.();break
+      case 'wear':{
+        const style=p.studio.selection
+        if(style)send({type:'appearance',...style})
+        break
+      }
+      case 'orientation':if(v.compact)turnScreen();break
+      case 'camera':v.first=!v.first;refresh();break
+      case 'sound':this.sound.toggle();refresh();break
+      case 'assist':v.assist=!v.assist;refresh();break
+      case 'interface':
+        this.presence.toggle();p.guided=this.presence.guided;refresh();break
+      case 'quality':
+        if(p.automatic){p.automatic=false;v.scale=1}
+        else if(v.scale>.96)v.scale=.7
+        else{p.automatic=true;v.scale=v.software?.72:1}
+        v.resize();refresh();break
+      case 'minimap':p.minimap=this.presence.toggleMap();this.lastMap=0;refresh();break
+      case 'hud':
+        this.muted=!this.muted;this.root.classList.toggle('unobstructed',this.muted);this.cache.play.hidden=this.muted;this.cache.resume.hidden=!(this.muted&&v.compact);break
+      case 'photo':
+        this.close();this.photo=true;this.cache.play.hidden=true;this.cache.camera.hidden=false;break
+      case 'shoot':{
+        v.frame(0);download('五山-'+Date.now()+'.png',v.renderer.domElement.toDataURL('image/png'));this.notice('照片已拍摄','camera');break
+      }
+      case 'save':
+        if(this.save()){p.show('saves');this.notice('已保存到当前浏览器','check')}
+        break
+      case 'restore':{
+        const stored=p.saved()
+        if(stored)this.restoreSave(stored.save)
+        break
+      }
+      case 'recover-vehicle':
+        if(p.page==='saves'&&p.recovery&&!p.recovery.failed)this.restoreSave(p.recovery.input,true)
+        break
+      case 'cancel-recovery':
+        p.recovery=undefined;p.show('saves')
+        break
+      case 'outdated':this.notice('请使用匹配的地图版本打开','info');break
+      case 'export':fileJson('五山状态',w.save());break
+      case 'record':fileJson('五山操作',w.recording);break
+      case 'import':this.cache['restore-file'].click();break
+      case 'lock':c.lock();break
+      case 'inspect':
+        if(p.open)this.close()
+        v.debug=!v.debug;this.cache.diagnostic.hidden=!v.debug;break
+      case 'swap':case 'reverse':case 'dribble':case 'rotate':{
+        const d=a.dribble
+        if(d){
+          if(name==='reverse'||name==='swap')send({type:'dribble',mode:d.mode,side:d.side===1?-1:1})
+          else send({type:'dribble',mode:d.mode==='hold'?'auto':'hold'})
+        }else if(name==='rotate'||name==='reverse')c.rotate(name==='rotate'?-Math.PI/2:Math.PI/2)
+        break
+      }
+      case 'start':send({type:'action',id});break
+      case 'summon':case 'travel':case 'mark':case 'grab':case 'right':case 'ride':send({type:name,id});break
+      case 'passenger':case 'cart-seat':send({type:'sit',id});break
+      case 'take-seat':{const key=w.seatChoice()?.seat.slot;if(key)send({type:'sit',id:key});else this.notice(reasons['seat-blocked']);break}
+      case 'panel':{
+        const panel=w.panelFocus()
+        if(panel)send({type:'panel',id:panel.id,open:panel.open})
+        break
+      }
+      case 'badminton':send({type:'badminton',op:'start',id});break
+      case 'clear':case 'net-drop':case 'smash':c.swing(name==='net-drop'?'drop':name);break
+      case 'transfer':c.transfer();break
+      case 'crouch':if(!a.seated&&!a.riding&&!a.transition)send({type:'crouch',low:!a.stance?.low});break
+      case 'lift':{const e=w.basketFocus()??w.focus();if(e?.grip)send({type:'grab',id:e.id});break}
+      case 'stow':case 'stand':case 'jump':case 'use':case 'bell':case 'serve':case 'back':case 'recover':case 'drop':case 'cancel':case 'unmark':
+        send({type:name});break
+      case 'weather':
+        if(isClimate(id))send({type:'weather',mode:id})
+        else this.open('weather')
+        break
+      case 'cycle':if(isPace(id))send({type:'cycle',pace:id});break
+      case 'season':if(isSeason(id))send({type:'season',value:id});break
+      case 'time':send({type:'time',hour:Number(id)});break
+    }
+  }
+  private showModel(id:string|undefined,start:number){
+    const e=id&&this.w.defs.get(id)
+    if(!e||!e.ride)return
+    this.badge={id:e.id,start}
+    const el=this.cache['vehicle-title'],model=vehicleTitle(e)
+    el.querySelector('strong')!.textContent=model.name
+    el.querySelector('small')!.textContent=model.category
+  }
+  private rideLabel(){
+    const {badge,w}=this,el=this.cache['vehicle-title']
+    if(!badge)return
+    const frame=w.actor.riding===badge.id&&!w.actor.transition?titleFrame(badge.start,w.state.tick):undefined
+    if(!frame){el.hidden=true;this.badge=undefined;return}
+    el.hidden=this.muted||this.photo
+    el.style.opacity=frame.opacity.toFixed(3)
+    el.style.setProperty('--rise',frame.slide.toFixed(1)+'px')
+  }
+  notice(message:string,glyph:Icon='info',ms=1850){
+    const now=performance.now()
+    if(this.muted||this.photo||this.previousNote?.text===message&&now<this.previousNote.until)return
+    this.previousNote={text:message,until:now+ms+1100}
+    const el=this.cache.messages
+    if(this.dismiss)clearTimeout(this.dismiss)
+    el.innerHTML=ico(glyph)+esc(message)
+    el.classList.add('show')
+    this.dismiss=window.setTimeout(()=>el.classList.remove('show'),ms)
+  }
+  private receive(e:Fact){
+    const w=this.w,d=e.data
+    switch(e.type){
+      case 'vehicle.mounted':this.showModel(e.target,e.tick);break
+      case 'toy.launched':{
+        const aim=this.cache.sight
+        if(!aim.hidden&&!matchMedia('(prefers-reduced-motion:reduce)').matches)
+          aim.animate([{scale:'1'},{scale:'1.42',offset:.24},{scale:'1'}],{duration:148})
+        break
+      }
+      case 'device.interrupted':
+        if(d?.reason==='obstructed')this.notice('前方有遮挡','hand',1100)
+        break
+      case 'command.rejected':
+        if(d?.reason==='not-in-cover')break // live route already shown
+        if(d?.reason==='empty-device'){this.notice(this.view.compact?'装填软弹':'R　装填软弹','right',1350);break}
+        if(!this.presence.guided&&['already-full','not-grounded','return-pending','empty-hands','not-seated'].includes(String(d?.reason)))break
+        if(d?.reason==='racket-busy'||d?.reason==='device-busy'||(w.actor.device&&d?.reason==='cooldown'))break
+        if(d?.reason!=='nothing-in-reach'&&d?.reason!=='in-transition'||this.presence.guided)
+          this.notice(reasons[String(d?.reason)]||'当前无法操作','info',1550)
+        break
+      case 'ui.notice':if(this.presence.guided||w.challenge)this.notice(String(d?.text),'pin',2200);break
+      case 'actor.blocked':
+        if(d?.reason==='dismount')this.notice('本活动设置了车辆边界','garage')
+        break
+      case 'actor.travelled':case 'author.committed':case 'author.rolled-back':
+        this.cache.messages.classList.remove('show')
+        this.cache.score.classList.remove('show')
+        this.atlas.update(true)
+        break
+      case 'vehicle.summoned':{
+        const near=d?.close??(dist(w.actor.p,w.position(e.subject))<3)
+        const title=w.defs.get(e.subject)!.name
+        if(!near){
+          const cab=w.defs.get(e.subject)?.ride?.cabin
+          this.notice((w.defs.get(e.subject)?.view?.badge?.name??title)+(cab?'已到路边':'已停在附近'),cab?'car':w.defs.get(e.subject)?.ride?.cart?'cart':'bike')
+        }
+        break
+      }
+      case 'gate.blocked':{
+        const door=w.defs.get(e.subject)
+        if(door?.slide?.manual&&dist(w.actor.p,w.position(door.id))<3){
+          const reason=e.target==='player'?'往后退一点':(w.defs.get(e.target??'')?.name??'物件')+'挡住了门'
+          this.notice(door.name+'受阻，'+reason,'hand')
+        }
+        break
+      }
+      case 'transfer.blocked':this.notice('通道被挡住了');break
+      case 'grip.obstructed':this.notice('物件被挡住了','axes',1250);break
+      case 'navigation.arrived':
+        if(this.presence.guided&&e.target!==w.actor.preferred)this.notice('已到达'+w.targetName(e.target!),'pin')
+        break
+      case 'ring.scored':
+        if(!this.presence.guided&&!w.challenge)break
+        this.pointsUntil=w.state.tick+147
+        this.cache.score.innerHTML=ico('target')+'<b>命中</b><span>第 '+Object.values(w.state.points).reduce((k,v)=>k+v,0)+' 球</span>'
+        this.cache.score.classList.add('show');break
+      case 'scrimmage.accepted':case 'scrimmage.started':
+        // The teams' walk-in is long enough for the touch pad to fade.
+        if(this.view.compact)this.presence.wake()
+        break
+      case 'scrimmage.interrupted':
+        if(d?.reason==='left-court')this.notice('已离开门廊，组队取消','info',2000)
+        else if(d?.reason&&d.reason!=='cancelled')this.notice('场地被挡住了，等一下再组队','info',2200)
+        break
+      case 'activity.completed':{
+        const activity=w.def.actions.find(x=>x.id===e.subject)
+        if(activity?.scrimmage)break
+        const mark=activity?.result&&attemptText(w.def.rules,activity,w.events.trace(e.id,3).path)
+        const title=activity?.title??'挑战完成'
+        this.notice(mark?title+' · '+mark:activity?'挑战完成 · '+title:title,'medal',mark?3100:4200)
+        break
+      }
+      case 'activity.expired':this.notice('时间到 · 本次完成 '+d?.count,'timer',3600);break
+    }
+  }
+  private optics(){
+    const {view:v,cache:c,w}=this,d=w.actor.device,shot=v.album.lastCapture
+    const age=performance.now()-shot
+    const finder=!!(d&&d.kind==='camera'&&(v.looking||age<205))&&!this.paused
+    c.lens.hidden=!finder
+    if(finder){
+      c.lens.classList.toggle('exposing',age<138)
+      c.lens.querySelector('span')!.textContent=(w.state.devices?.[d!.id]?.zoom??1)+'×'
+    }
+    const bead=d?.kind==='blaster'&&d.raised&&!this.paused?v.bead():undefined
+    c.sight.hidden=!bead
+    if(bead){
+      c.sight.style.left=bead.x+'%';c.sight.style.top=bead.y+'%'
+      c.sight.classList.toggle('empty',!bead.left)
+    }
+  }
+  private interaction(){
+    const w=this.w,a=w.actor,c=this.cache,v=this.view
+    const item=a.held?w.defs.get(a.held)!:null,bike=a.riding?w.defs.get(a.riding)!:null
+    const guided=this.presence.guided
+    const greeting=w.society.errands.greeting()
+    const person=greeting?.id??w.society.touch()
+    // Teach the second interaction once, at the handle. No per-frame
+    // boarding probe while exploring the rest of campus or in a match.
+    const cartHint=!guided&&!v.compact&&!person&&!item&&!bike&&!a.transition&&!a.seated&&
+      (this.cartHintUntil===undefined||this.cartHintUntil>w.state.tick)&&
+      this.pushCarts.some(id=>dist(a.p,w.position(id))<2.25)
+    const controlsNeeded=guided||v.compact||!!person||cartHint
+    const focus=controlsNeeded?w.focus():undefined,vehicle=bike?w.state.vehicles[bike.id]:null
+    const panel=controlsNeeded?w.panelFocus():undefined,storage=controlsNeeded?w.storageFocus():undefined
+    const panelLabel=panel?(panel.open?'打开':'关上')+panel.name:''
+    const nearbySeat=controlsNeeded?w.seatChoice()?.seat:undefined
+    const canSit=nearbySeat&&w.chooseSeat(focus,nearbySeat)
+    const portable=canSit&&focus?.grip
+    const retrieve=controlsNeeded?w.basketFocus():undefined
+    const game=w.challenge,b=w.state.badminton,racket=a.racket
+    const feed=racket&&(!racket.shuttle||racket.landed!==undefined)
+    const shooting=!!a.dribble||item?.tags?.includes('basketball')
+    const auto=w.state.returnAt>w.state.tick
+    const action=w.actions.find(x=>x.zone)
+    const holding=v.holding&&item
+    let label='',key='E',symbol:Icon='hand',cmd='use',commands:string[][]=[]
+    if(a.righting){
+      label='松手';key='X';cmd='cancel';commands=[['X','松手']]
+    }else if(a.transition){
+      label=a.transition.reversing?'退回中':a.transition.inCart?a.transition.kind==='mount'?'坐进车筐':'迈出车筐':a.transition.cart?'握住推把':({mount:'上车中',dismount:'下车中',sit:'落座中',stand:'起身中'})[a.transition.kind]
+      key='X';cmd='cancel';commands=[['X','取消动作']]
+    }else if(a.seated){
+      label=w.defs.get(a.seated.host)?.ride?'下车':'起身';commands=[['鼠标','环顾'],['E',label],['C','视角']]
+    }else if(greeting){
+      label=greeting.text;commands=[['E','交谈']]
+    }else if(canSit){
+      label=nearbySeat.entry?'乘坐':'坐下';commands=[['E',label],...(portable?[['G','搬长凳']]:[]),['鼠标','环顾']]
+    }else if(vehicle&&bike){
+      const cart=bike.ride?.cart
+      label=cart&&!vehicle.cartSeat?'松手':'下车';symbol=cart?'cart':'garage'
+      commands=vehicle.cartSeat?[['W','蹬地'],['A D','拖脚转向'],['S','脚刹 / 倒蹬'],['空格','刹停'],['E','下车']]:
+        cart?[['W S','推拉'],['A D','转向'],['Shift','推跑'],['空格','刹车'],['E','松手']]:[['W S','加减速'],['A D','转向'],['空格','刹车'],['B',bike.ride?.cabin?'鸣笛':'响铃'],['E','下车']]
+    }else if(item){
+      label=storage?.inside?'放入'+storage.name:'放下'+item.name;symbol=shooting?'ball':'hand'
+      commands=a.device?[['左键',a.device.kind==='camera'?'拍照':a.device.kind==='prop'?'使用':'发射'],
+        ['Q',a.device.kind==='camera'?'取景':a.device.kind==='prop'?'举起':'瞄准'],
+        ...a.device.kind==='prop'?[]:[['R',a.device.kind==='camera'?'变焦':'装填']],
+        ...freeGrip(item)&&!a.device.offhand?[['Y','换手']]:[],['G','放下']]:racket?[['左键',feed?'发球':'高远'],['R','吊球'],['B','扣杀'],['G','放下']]:shooting?[['按住左键','蓄力投篮'],...(a.dribble?[['R',a.dribble.mode==='hold'?'运球':'抱稳'],['Q','换手']]:[['拖动','瞄准']]),['E','放下']]:
+        [['Q R','转向'],['长按左键','投出'],['E','放下']]
+    }else if(focus){
+      label=(focus.ride?.cart?'推车 · ':focus.ride?.cabin?'驾驶':focus.ride?w.state.vehicles[focus.id].fall?'扶起':'骑上':'拿起')+focus.name;symbol=focus.ride?.cart?'cart':focus.ride?.cabin?focus.tags?.includes('coach')?'bus':'car':focus.ride?'bike':'grab'
+    }else if(panel){
+      label=panelLabel;cmd='panel'
+    }else if(person){
+      label='和'+w.targetName(person)+'聊聊'
+    }else if(game?.item){
+      symbol='ball';key='B';cmd='serve';label='回球'
+      if(auto){label='回球中 '+((w.state.returnAt-w.state.tick)/HZ).toFixed(1)+' s';cmd='';key=''}
+    }else if(action&&!game){symbol=action.icon;label='手机 · '+action.title;cmd='phone';key='P'}
+    if(b){
+      label='';cmd=''
+      commands=[['左键','高远'],['R','吊球'],['B','扣杀'],['X','结束']]
+    }
+    if(guided&&a.tether)commands=[['左键 / 右键','各手持索'],['W / S','收放'],['A / D','转向'],['空格',a.tether.other?'松开双索':'接索']]
+    if(guided&&!commands.length)commands=[['WASD','移动'],['鼠标','环顾'],['Shift','跑'],['空格','跳跃'],['Ctrl',a.stance?.low?'起身':'蹲下'],['C','视角']]
+    const seatCart=focus?.ride?.cart&&!a.tether&&!a.held&&!a.riding&&!a.transition&&!a.seated&&!a.righting&&!panel&&!w.society.dialogue?.other
+    const passenger=nearbySeat?.entry&&!a.tether&&!panel&&!seatCart&&!a.righting&&!w.society.dialogue?.other?nearbySeat:undefined
+    if(guided&&passenger)commands=canSit?[['E','乘坐'],['P','手机选座']]:[['E',focus?.ride?'驾驶':label],['F','乘坐'],['P','手机选座']]
+    const showCart=cartHint&&seatCart&&!retrieve
+    if(showCart)this.cartHintUntil??=w.state.tick+6*HZ
+    if((guided||showCart)&&seatCart)commands=[['E','推车'],['F','坐进车筐'],...guided?[['Shift','推跑']]:[]]
+    if(guided&&retrieve)commands.push(['G','取出'+retrieve.name])
+    if(guided&&panel&&cmd!=='panel')commands.push(['F',panelLabel])
+    if(guided&&game)commands.push(['X','结束'])
+    const tip=(guided||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
+    setHTML(c.interaction,tip)
+    if(v.compact){
+      const touch=(id:string,i:Icon,text:string,cls='',hold=false)=>'<button data-'+(hold?'hold':'action')+'="'+esc(id)+'" class="'+cls+'" aria-label="'+esc(text)+'">'+ico(i)+'<span>'+esc(text)+'</span></button>'
+      const swim=a.water?.swimming
+      const rise=swim?touch('surface','up','上浮','minor',true):touch('jump','jump','跳跃','minor')
+      const main=a.tether&&!a.grounded?touch('transfer','send',a.tether.other?'脱离':'接索','primary'):a.righting?touch('cancel','close','松手','primary'):a.transition?touch('cancel','close','取消','primary'):a.seated?touch('use','up',label,'primary'):canSit?touch('use','hand',label,'primary'):vehicle?touch('brake','brake','刹车','primary',true):item?touch('shoot',shooting?'ball':'send',shooting?'投篮':'投出','primary',true):
+        cmd&&label?touch(cmd,symbol,seatCart&&cmd==='use'?'推车':label,'primary'):swim?touch('surface','up','上浮','primary',true):touch('jump','jump','跳跃','primary')
+      const minor=a.righting||a.transition||a.seated||retrieve&&focus?.id===retrieve.id?'':retrieve?retrieve.body?.shape==='box'?touch('lift','grab','取袋','minor'):touch('lift','ball','取球','minor'):portable?touch('lift','grab','搬动','minor'):vehicle?touch('use',bike?.ride?.cart?'cart':'garage',bike?.ride?.cart&&!vehicle.cartSeat?'松手':'下车','minor'):item?touch('drop','hand',storage?.inside?'放入':'放下','minor'):
+        label&&cmd?rise:''
+      const lineReady=w.state.appearance?.reel&&!seatCart&&!passenger&&!a.righting&&!a.transition&&!a.seated&&!swim&&!vehicle&&!item&&!a.device
+      const wrists=lineReady?touch('tether-left','go','左索','rise',true)+touch('tether','go','右索','alt',true):''
+      const alt=a.righting||a.transition||a.seated?'':seatCart?touch('cart-seat:'+focus.id,'bench','坐进车','alt'):passenger&&!canSit?touch('passenger:'+passenger.slot,'bench','乘坐','alt'):swim?touch('dive','down','下潜','alt',true):panel&&cmd!=='panel'?touch('panel','hand',panelLabel,'alt'):vehicle?touch('bell','horn',bike?.ride?.cabin?'鸣笛':'响铃','alt'):item&&!shooting?touch('rotate','right','转向','alt'):item&&shooting?touch('jump','jump','跳跃','alt'):''
+      const lift=swim&&item?touch('surface','up','上浮','rise',true):''
+      const squat=a.righting||a.seated||a.transition||swim||vehicle||lineReady&&(minor||!a.grounded)?'':touch('crouch',a.stance?.low?'up':'down',a.stance?.low?'起身':'蹲下',lineReady?'minor':'rise')
+      const dribble=a.dribble&&!swim?touch('dribble',a.dribble.mode==='hold'?'ball':'grab',a.dribble.mode==='hold'?'运球':'抱稳','ball-action')+
+        touch('swap',a.dribble.side===1?'left':'right','换手','ball-action swap'):''
+      const d=a.device,photo=d?.kind==='camera',prop=d?.kind==='prop'
+      const device=d&&!swim?touch('activate',photo?'shutter':prop?'hand':'target',photo?'拍照':prop?'使用':'发射','primary')+
+        touch('aim',photo?'focus':prop?'up':'cross',d.raised?'放低':photo?'取景':prop?'举起':'瞄准','minor')+
+        (prop?item&&freeGrip(item)&&!d.offhand?touch('device-swap','right','换手','alt'):''
+          :touch('device-alt',photo?'search':'right',photo?'变焦':'装填','alt'))+touch('jump','jump','跳跃','rise')+
+        touch('drop','hand','放下','ball-action')+touch('crouch',a.stance?.low?'up':'down',a.stance?.low?'起身':'蹲下','ball-action swap'):''
+      const practice=racket&&!swim?touch('clear','up',feed?'发球':'高远','primary')+
+        touch('net-drop','send','吊球','minor')+touch('smash','down','扣杀','alt')+touch('jump','jump','跳跃','rise')+
+        touch('drop','hand',storage?.inside?'放入':'放下','ball-action')+touch('crouch',a.stance?.low?'up':'down',a.stance?.low?'起身':'蹲下','ball-action swap'):''
+      const walkIn=w.state.social?.intro&&!d?touch('jump','jump','跳跃','primary')+
+        touch('crouch',a.stance?.low?'up':'down',a.stance?.low?'起身':'蹲下','minor'):''
+      setHTML(c['touch-buttons'],walkIn||(b?touch('clear','up',b.phase==='serve'?'发球':'高远','primary'+(b.ready?' ready':''))+
+        touch('net-drop','send','吊球','minor')+touch('smash','down','扣杀','alt')+touch('jump','jump','跳跃','rise'):device||practice||main+minor+(wrists||alt)+lift+squat+dribble))
+      // Use the existing controls as contact feedback. This is still
+      // legible when the arms are outside a portrait first-person view.
+      const group=c['touch-buttons'],reel=a.tether,other=reel?.other??reel?.next
+      for(const side of ['left','right'] as const){
+        const cable=reel&&(wrist(reel)===side?reel:other&&(other.hand??spare(reel))===side?other:undefined)
+        const state=cable?connected(cable,w.state.tick)?cable.tension>2?'taut':'caught':'fired':undefined
+        if(state!==group.dataset[side]){
+          if(state)group.dataset[side]=state
+          else delete group.dataset[side]
+        }
+      }
+      c.stick.hidden=!!(a.seated||a.transition||a.righting)
+    }else setHTML(c.keys,guided||showCart?hints(commands):'')
+    c['mark-center'].classList.toggle('active',v.first&&!a.device&&!!holding)
+    c.hold.hidden=!holding
+    if(holding){
+      const shot=w.shot(a.charge,v.assist)!
+      const sweet=shot.sweet,meter=c.hold
+      meter.querySelector('strong')!.textContent=shot.target?'绿区松开投篮':'松手投出'
+      meter.querySelector('i')!.style.left=(a.charge*100).toFixed(2)+'%'
+      const green=meter.querySelector('em')!
+      green.hidden=!shot.target;green.style.left=(sweet-.079)*100+'%'
+    }
+    let output=''
+    if(guided&&vehicle&&bike){
+      output='<div class="speed"><b>'+Math.round(Math.abs(vehicle.speed)*3.6)+'</b><span>km/h<small>'+esc(vehicleTitle(bike).name)+'</small></span></div>'
+    }else if(guided&&(game?.item||w.rings.some(e=>dist(e.p,a.p)<14))){
+      output='<div class="points">'+ico('ball')+'<b>'+Object.values(w.state.points).reduce((k,n)=>k+n,0)+'</b><span>进球</span></div>'
+    }
+    setHTML(c.status,output)
+    const challenge=w.state.challenge
+    if(b){
+      const line=b.phase==='serve'&&b.server==='player'&&b.ready?(v.compact?'发球':'左键发球'):b.message
+      setHTML(c.goal,'<div class="rally'+(b.ready?' ready':'')+'"><strong>'+b.score.join(' ∶ ')+
+        '</strong><b>'+esc(line)+'</b>'+btn('cancel','close','结束单打')+'</div>')
+    }else if(game&&challenge){
+      const left=game.timeLimit?timeLeft(game.timeLimit-(w.state.tick-challenge.start)/HZ):''
+      const stats=game.goal?challenge.count+' / '+game.goal:game.route?challenge.stage+' / '+game.route.length:game.steps&&game.steps.length>1?(challenge.stage+1)+' / '+game.steps.length:''
+      setHTML(c.goal,'<div>'+ico(game.icon)+'<b>'+esc(w.objective?.label??game.title)+'</b>'+(stats?'<strong>'+stats+'</strong>':'')+(left?'<time>'+left+'</time>':'')+btn('cancel','close','结束活动')+'</div>')
+    }else setHTML(c.goal,'')
+  }
+  private get showRoute(){
+    const a=this.w.actor
+    const id=this.atlas.destination
+    return !!id&&(!!this.atlas.mission||this.presence.guided||id!==a.preferred)
+  }
+  private navigation(){
+    const c=this.cache
+    const guide=this.atlas.guidance(),w=this.w,d=this.trail.dismount
+    const task=this.atlas.mission
+    c.guide.classList.toggle('mission-route',!!task)
+    const stop=task?'untrack':'unmark',stopLabel=task?'停止跟踪':'取消导航'
+    const a=w.actor
+    if(guide&&this.showRoute){
+      const arrow='<i style="transform:rotate('+guide.turn+'rad)">'+ico(guide.reachable?'up':'info')+'</i>'
+      const upcoming=guide.bend,blocker=guide.blocked?w.defs.get(guide.blocked)?.name:undefined
+      const parking=guide.parking??d?.distance
+      const text=guide.arrived?'已抵达附近':!guide.reachable?guide.hint||(blocker||'道路')+'受阻 · 查看地图':
+        parking!==undefined&&parking<22?parking<3?'可在这里下车步行':'前方 '+distance(parking)+' 可转步行':
+        upcoming&&Math.abs(guide.turn)<.49&&upcoming.metres<(a.riding?27:11)?
+        distance(upcoming.metres)+' 后'+(upcoming.yaw<0?'左转':'右转'):
+        (Math.abs(guide.turn)<.38?'直行':Math.abs(guide.turn)>2.4?'向后转':guide.turn<0?'向左':'向右')
+      const remaining=guide.reachable&&!guide.arrived?distance(guide.distance):''
+      const level=guide.level
+      if(this.presence.guided){
+        setHTML(c.guide,'<button data-action="map">'+arrow+'<span><b>'+esc([guide.label,remaining].filter(Boolean).join(' · '))+'</b><small>'+esc([text,level].filter(Boolean).join(' · '))+'</small></span></button>'+btn(stop,'close',stopLabel))
+        return
+      }
+      // Leave only the decision in the current moment. Keep buttons stable
+      // between updates, or a tap on a moving route can lose its target.
+      if(!c.guide.querySelector('.bearing-info')||!c.guide.querySelector('[data-action='+stop+']')){
+        setHTML(c.guide,'<button class="bearing-info" data-action="map"><i></i><span><b></b><small></small></span></button>'+btn(stop,'close',stopLabel))
+      }
+      const icon=c.guide.querySelector('i')!
+      setHTML(icon,ico(guide.reachable?'up':'info'))
+      icon.style.transform='rotate('+(guide.reachable?guide.turn:0)+'rad)'
+      const label=c.guide.querySelector('b')!,sub=c.guide.querySelector('small')!
+      if(label.textContent!==guide.label)label.textContent=guide.label
+      const decision=text==='直行'?'':text
+      const detail=[level||decision||(!remaining?'':task?'任务':''),(!decision.includes('米')&&remaining)].filter(Boolean).join('  ')
+      if(sub.textContent!==detail)sub.textContent=detail
+    }else setHTML(c.guide,'')
+  }
+  update(dt:number,force=false){
+    const c=this.cache,w=this.w,a=w.actor,v=this.view
+    this.phone.advance(dt)
+    if(this.taking&&!this.phone.moving&&!this.paused){
+      const {id,previous,partner}=this.taking;this.taking=undefined
+      if(a.held===previous&&!a.riding&&!a.transition&&!a.seated)
+        w.request({type:'equip',id,...partner&&{partner}})
+    }
+    this.sound.update(this.paused)
+    this.community.frame(!this.controls.active||this.muted||this.photo,v.eyeView)
+    if(this.paused)return
+    if(dt>0){
+      this.fps+=.05*(1/dt-this.fps)
+      // Capture steps span arbitrary simulated time. Only a sustained deficit
+      // in real presentation frames should ever resize the backbuffer.
+      if(!force&&!v.software&&!document.hidden&&this.phone.automatic){
+        this.samples.push(dt)
+        if(this.samples.length>=90){
+          const q=this.samples.sort((a,b)=>a-b)[64];this.samples=[]
+          const t=performance.now()
+          this.headroom=q<.018?this.headroom+1:0
+          const down=q>.026&&(v.scale>.77||q>.036)
+          if(t-this.lastQuality>(down?4200:12000)){
+            const scale=down?Math.max(.68,v.scale-.08):this.headroom>=5?Math.min(1,v.scale+.08):v.scale
+            if(v.scale!==scale){v.scale=scale;v.resize();this.lastQuality=t;this.headroom=0}
+          }
+        }
+      }
+    }
+    this.optics()
+    this.rideLabel()
+    if(v.first)c['mark-center'].style.top=v.reticle.toFixed(2)+'%'
+    const now=performance.now()
+    this.presence.frame()
+    this.atlas.update()
+    this.trail.update(this.presence.guided&&this.showRoute&&!this.photo&&!this.muted?this.atlas.path:undefined)
+    if(this.photo||this.muted){this.trailVisible(false);return}
+    if(this.walkingPhone)return
+    if(!force&&now-this.lastUpdate<50&&!v.holding&&!w.state.returnAt)return
+    this.lastUpdate=now
+    const heading=c.place.querySelector('h2')!,subtitle=c.place.querySelector('small')!
+    const {name,region}=w.locality.at(a.p)
+    if(heading.textContent!==name)heading.textContent=name
+    const weather=w.state.weather
+    const t=clock(w.state.hour)+' · '+weatherName(weather)+(region&&screenWidth()>560?' / '+region:'')
+    if(subtitle.textContent!==t)subtitle.textContent=t
+    c.compass.style.transform='rotate('+(-a.yaw-Math.PI*.25)+'rad)'
+    const show=this.presence.minimap
+    const inset=show&&(!this.presence.guided||v.compact)
+    c.radar.hidden=!show
+    c.radar.classList.toggle('bearing',inset)
+    c.play.classList.toggle('routing',this.showRoute)
+    c.play.classList.toggle('no-minimap',!show)
+    if(!show)this.lastMap=0
+    else if(!this.lastMap||force||now-this.lastMap>=(inset?48:95)){
+      const canvas=c.radar.querySelector('canvas')!
+      if(inset)this.locator.draw(canvas,now,this.showRoute)
+      else this.atlas.draw(canvas,'mini')
+      this.lastMap=now
+    }
+    if(this.pointsUntil<w.state.tick)c.score.classList.remove('show')
+    this.interaction();this.navigation()
+    c.diagnostic.hidden=!v.debug
+    if(v.debug){
+      const stats=v.metrics,hit=w.explain()
+      c.diagnostic.textContent=[
+        Math.round(this.fps)+' fps  '+stats.draws+' draws  '+(stats.triangles/1000).toFixed(1)+'k △',
+        'XYZ  '+a.p.map(n=>n.toFixed(2)).join('  '),
+        w.def.version.slice(0,10)+'  t'+w.state.tick+'  #'+w.events.seq,
+        hit?'阻挡  '+hit.id+'\n'+abbr(hit.source?.origin??hit.source?.file??''):a.grounded?'接地':'空中'
+      ].join('\n')
+    }
+  }
+  private trailVisible(visible:boolean){if(!visible)this.trail.update(undefined)}
+}
