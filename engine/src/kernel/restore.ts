@@ -279,6 +279,7 @@ export function validateSave(w:World,input:Save){
     const r=s.benchReturn,seat=w.singlesSeat,center=w.singlesHost?.court?.center
     requireValid(r&&!s.badminton&&seat&&center&&seat.slot===r.seat&&a.seated?.slot!==r.seat&&
       (r.yaw===undefined||Number.isFinite(r.yaw)&&Math.abs(r.yaw)<=Math.PI)&&
+      (r.stride===undefined||Number.isFinite(r.stride)&&r.stride>=0&&r.stride<1)&&
       (r.rise===undefined||!r.declined&&Number.isSafeInteger(r.rise)&&r.rise>=0&&r.rise<liftTicks)&&
       typeof r.declined==='boolean'&&Number.isSafeInteger(r.since)&&r.since>=0&&r.since<=s.tick&&cause(r.cause)&&
       Array.isArray(r.from)&&r.from.length===3&&r.from.every(Number.isFinite)&&

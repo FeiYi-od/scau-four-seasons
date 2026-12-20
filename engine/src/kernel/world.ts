@@ -1,5 +1,5 @@
 import {homeCourt} from '../systems/badmintonVenue'
-import {benchDuration,entryMotion,liftTicks} from '../systems/benchReturn'
+import {benchDuration,benchMotion,entryMotion,liftTicks} from '../systems/benchReturn'
 import {entityLayout} from '../systems/layout'
 import type {WorldDef,Entity,Vec,Activity,Quat} from '../content/schema'
 import {envelope} from '../content/lathe'
@@ -730,6 +730,22 @@ export class World{
     }
     delete this.state.badminton
   }
+  /** Use the same fixed-step gait and surface contacts as other walkers.
+   * The player can be standing still while the partner crosses the hall. */
+  private partnerStep(walker:{stride?:number},at:Vec,v:Vec,yaw:number,cause?:number){
+    const partner=this.singlesHost?.court?.partner
+    const speed=Math.hypot(v[0],v[2])
+    if(!partner||speed<.075){delete walker.stride;return}
+    const next=stride(walker.stride??openingStride(v,yaw),speed,v,yaw)
+    walker.stride=next.phase
+    if(!next.foot)return
+    const point=vadd(at,right(yaw),next.foot==='left'?-.094:.094)
+    const floor=this.physics.footprint(point)??this.physics.footprint(at)
+    if(!floor)return
+    point[1]=floor.y
+    this.emit('resident.footstep',partner.id,floor.id,{at:point,surface:this.surfaceAt(floor.id,point),
+      foot:next.foot,speed,longitudinal:dot(forward(yaw),v),lateral:dot(right(yaw),v)},cause)
+  }
   private rally(){
     const {badminton:b,actor:a,tick}=this.state
     if(!b)return
@@ -741,6 +757,7 @@ export class World{
       const seat=this.singlesSeat!
       const motion=entryMotion(b.entry,seat,b.center,tick-b.since)
       b.opponent.p=motion.p;b.opponent.v=mul(forward(motion.yaw),motion.speed)
+      this.partnerStep(b.opponent,motion.p,b.opponent.v,motion.yaw,b.cause)
       const target=badmintonStart(b.center)
       if(!b.entry.manualLook){
         const yaw=wave(target.yaw-a.yaw)
@@ -759,6 +776,8 @@ export class World{
     for(const {type,...fields} of stepBadminton(b,a,tick)){
       this.emit(type,'player',b.venue,{...fields,player:b.score[0],opponent:b.score[1],rally:b.rally},b.cause)
     }
+    if(b.venue===this.singlesHost?.id&&b.phase!=='invite'&&b.phase!=='finished')
+      this.partnerStep(b.opponent,b.opponent.p,b.opponent.v,Math.PI/2,b.cause)
   }
   private stopAction(reason='cancelled',cause=this.current??this.state.challenge?.cause){
     const s=this.state
@@ -2854,6 +2873,9 @@ export class World{
           if(seat&&!r.declined)this.emit('badminton.returned',this.singlesHost!.id,
             this.singlesHost!.court!.partner!.id,{seat:seat.slot},r.cause)
           delete s.benchReturn
+        }else if(!r.declined&&r.rise===undefined){
+          const step=benchMotion(r,seat,s.tick)
+          this.partnerStep(r,step.p,mul(forward(step.yaw),step.speed),step.yaw,r.cause)
         }
       }
       this.sensors();this.environment()

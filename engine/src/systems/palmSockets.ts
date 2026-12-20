@@ -2,7 +2,7 @@
 import type {HandTool,PalmSocket,PalmSockets,Vec} from '../content/schema'
 import {dist,dot,norm} from '../kernel/math'
 import type {HandPose} from './handPose'
-import {racketBed,racketGrip} from './racket'
+import {racketBed,racketGrip,racketGripRadius,racketSize} from './racket'
 
 export type {PalmSocket,PalmSockets}
 export type PalmTool=HandPose&PalmSockets&{
@@ -32,7 +32,7 @@ export function palmSockets(tool:HandTool,size:Vec,overrides?:PalmSockets):PalmS
   if(tool==='prop')return {right:{shape:'wrap',p:[0,0,0],fingers:[0,0,-1],back:[1,0,0],
     radius:Math.max(.004,Math.min(size[0]*.5,.023))}}
   if(tool==='racket')return {right:{shape:'wrap',p:racketGrip(size[1]),fingers:[0,0,-1],back:[1,0,0],
-    radius:.014*size[2]/.032,swivel:true}}
+    radius:racketGripRadius*size[2]/racketSize[2],swivel:true}}
   const [x,y,z]=size
   if(tool==='camera'){
     const at=([i,j,k]:Vec):Vec=>[i*x/.186,j*y/.116,k*z/.194]

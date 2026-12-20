@@ -22,7 +22,7 @@ export type Badminton={
   center:Vec;level?:SinglesLevel;entry?:CourtEntry;phase:'invite'|'entering'|'serve'|'flight'|'point'|'finished';server:BadmintonSide
   score:[number,number];rally:number;best:number;shuttle:{p:Vec;v:Vec}
   landing?:Vec;ready:boolean;message:string;since:number
-  player?:BadmintonStroke;opponent:{p:Vec;v:Vec;stroke?:BadmintonStroke}
+  player?:BadmintonStroke;opponent:{p:Vec;v:Vec;stroke?:BadmintonStroke;stride?:number}
   last?:BadmintonSide;crossed:boolean;meet?:Vec;meetAt?:number;landingAt?:number
   lastReason?:string;shot?:BadmintonShot;serveLane?:number;winner?:BadmintonSide;readLane?:number
 }
@@ -328,6 +328,7 @@ export function validBadminton(x:unknown):x is Badminton{
   const b=x as Badminton
   return vec(b.center)&&vec(b.shuttle?.p)&&vec(b.shuttle?.v)&&norm(b.shuttle.v)<=60&&
     vec(b.opponent?.p)&&vec(b.opponent?.v)&&norm(b.opponent.v)<=7&&
+    (b.opponent.stride===undefined||finite(b.opponent.stride)&&b.opponent.stride>=0&&b.opponent.stride<1)&&
     (b.level===undefined||b.level==='training'||b.level==='friendly'||b.level==='challenge')&&
     (b.phase==='entering'?!!b.entry&&[1,-1].includes(b.entry.lane)&&
       (b.entry.manualLook===undefined||b.entry.manualLook===true)&&

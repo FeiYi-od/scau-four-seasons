@@ -9,7 +9,7 @@ import {transferSample,type SeatLocation} from './transfer'
 export type BenchReturn={
   seat:string;from:Vec;since:number;cause:number;declined:boolean
   // Cancelling while still rising reverses contact, never snaps to feet.
-  rise?:number;yaw?:number
+  rise?:number;yaw?:number;stride?:number
 }
 export type CourtEntry={lane:1|-1;rematch?:Vec;manualLook?:true}
 const smooth=(x:number)=>clamp(x)**2*(3-2*clamp(x))

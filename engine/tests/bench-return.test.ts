@@ -7,6 +7,7 @@ import type {Vec} from '../src/content/schema'
 import {dist,plane,wave} from '../src/kernel/math'
 import {HZ} from '../src/kernel/protocol'
 import {ready} from '../src/kernel/physics'
+import {cueFor} from '../src/systems/acoustics'
 import {World} from '../src/kernel/world'
 import {benchDuration,benchMotion,entryMotion,receivingSpot} from '../src/systems/benchReturn'
 
@@ -23,6 +24,54 @@ function invite(){
 }
 const accept=(w:World)=>w.run({type:'badminton',op:'start',level:'friendly'})
 const quit=(w:World)=>w.run({type:'cancel'})
+test('the partner plants alternate feet on the hall surface, including after a saved return',()=>{
+  const w=invite()
+  try{
+    const partner=w.singlesHost!.court!.partner!.id
+    const record=(ticks:number)=>{
+      const marks:{foot:unknown;at:Vec;tick:number}[]=[]
+      for(let i=0;i<ticks;i++){
+        for(const e of w.step()){
+          if(e.type!=='resident.footstep'||e.subject!==partner)continue
+          const at=e.data!.at as Vec
+          assert.equal(e.target,'sport.bird.floor')
+          assert(Math.abs(at[1]-w.singlesHost!.court!.center[1])<.04)
+          const b=w.state.badminton,r=w.state.benchReturn
+          const root=b?.opponent.p??benchMotion(r!,w.singlesSeat!,w.state.tick).p
+          assert(plane(root,at)<.1)
+          assert(e.cause===(b?.cause??r?.cause))
+          assert(cueFor(w,e)?.sole,'an audible footfall should use the regular shoe mixer')
+          marks.push({foot:e.data!.foot,at,tick:e.tick})
+        }
+      }
+      return marks
+    }
+    assert.deepEqual(record(90),[],'no footsteps while drinking or talking')
+    accept(w)
+    assert.deepEqual(record(100),[],'standing is not a walking step')
+    const approach=record(348)
+    const planted=(rows:typeof approach)=>{
+      assert(rows.length>=4&&rows.length<14,'walk contacts: '+rows.length)
+      for(let i=1;i<rows.length;i++){
+        assert.notEqual(rows[i].foot,rows[i-1].foot)
+        assert(rows[i].tick-rows[i-1].tick>22)
+      }
+    }
+    planted(approach)
+    assert.deepEqual(record(120),[],'no walking sounds in the receiving pose')
+    quit(w)
+    record(84)
+    const saved=structuredClone(w.save())
+    const returning=record(470)
+    planted(returning)
+    assert(!w.state.benchReturn)
+    w.resume(structuredClone(saved))
+    assert.deepEqual(record(470),returning,'return cadence survives a reload')
+    saved.state.benchReturn!.stride=1
+    assert.throws(()=>w.load(saved),/invalid-bench-return/)
+  }finally{w.dispose()}
+})
+
 function seatedAgain(w:World){
   const seat=w.singlesSeat!,r=w.state.benchReturn!
   assert(r&&!w.state.badminton&&!w.seatChoice(seat.slot))

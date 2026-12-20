@@ -25,9 +25,10 @@ import type {Acquisition} from './equipmentDraw'
 import { WaterMotion } from './avatar/water'
 import { sampleAim, type Aim } from './avatar/aim'
 import {badmintonArm,type BadmintonPose} from './avatar/badminton'
+import {palm as racketPalm,racketGripRadius} from '../systems/racket'
 import {palmSockets,type PalmTool} from '../systems/palmSockets'
 import {chairFoot,clearBack,kneeOffset,sideTurn,type Desk} from '../systems/chairStep'
-import {HandoffPalm,SupplyPalm,ToolPalm} from './avatar/palms'
+import {HandoffPalm,palmOffset,SupplyPalm,ToolPalm} from './avatar/palms'
 import type {Righting} from './avatar/righting'
 import {RightingMotion} from './avatar/rightingMotion'
 import type { Side } from './avatar/model'
@@ -51,6 +52,8 @@ export interface AvatarFrame {
   tool?:PalmTool
   acquisition?:Acquisition
   badminton?:BadmintonPose
+  /** Grip a light prop during locomotion without enabling its swing pose. */
+  propGrip?:{left?:number;right?:number;clearance?:number}
   line?:LineTarget
   flight?:AirMotion
   /** The simulation tick is held by an overlay, including a full-screen map. */
@@ -1256,7 +1259,19 @@ export function createAvatar(playerData:ArrayBuffer){
       if(f.strike)counterArm(f.strike,s,wrist)
       if(push.weight)gripWeight=push.arm(s,shoulder,wrist,aim,right,pole)
       const lifting=recover?righting.hand(recover,s,shoulder,wrist,aim,right,pole):0
+      const heldLight=clamp((s>0?f.propGrip?.right:f.propGrip?.left)??0)
+      if(heldLight&&action==='free'&&f.propGrip?.clearance){
+        // Distribute lateral clearance across elbow and wrist. The hoop
+        // swings alongside the knee without freezing the walking arm.
+        const gap=s*heldLight*clamp(f.propGrip.clearance,0,.16)
+        wrist.x+=gap*.33
+        aim.x+=gap*1.52
+      }
       const handPose=pointAt(aim,right)
+      // The shot solver targets the handle centre. Move only the wrist
+      // outward so the strings still meet the cork on the contact frame.
+      if(s>0&&f.badminton&&!f.badminton.tool&&action==='free')
+        wrist.sub(palmOffset(racketGripRadius,1,'wrap',v()).add(v(0,racketPalm,0)).applyQuaternion(handPose))
       if(handoff)passing.follow(tool,s,wrist,handPose,pole,pointAt)
       const refill=tool?.reload&&s!==primary?supply.follow(tool,s,wrist,handPose,pole,pointAt):0
       const blendHand=receiving?handling.reach:opening?handling.recovery:ease(fade)
@@ -1375,6 +1390,7 @@ export function createAvatar(playerData:ArrayBuffer){
       let curl=f.badminton&&(action==='free'||f.badminton.tool)?(s>0?.87*handling.reach:.19):ride?.052+.728*gripWeight+holding*.105:
         grasp?gripCurl*handling.reach-.152*Math.sin(Math.PI*handling.reach):restingCurl
       if(tool)curl=socketFit?.shape==='support'?.24:socketFit?.84*handling.reach:f.badminton?.serving?.17:restingCurl
+      if(heldLight)curl+=(.89-curl)*heldLight
       if(handoff)curl=passing.fingers(restingCurl,curl)
       if(refill)curl+=(supply.curl-curl)*refill
       if(!tool&&!device&&!pointing&&(seat?.desk?.brace||seat?.desk?.post))curl+=(-.209-curl)*ease((stage-.084)/.223)
@@ -1404,14 +1420,14 @@ export function createAvatar(playerData:ArrayBuffer){
       tips.position.copy(v(0,-.033,0).applyQuaternion(fingers.quaternion).add(fingers.position))
       if(touch)tips.position.addScaledVector(v(-s*.0018,-.0024,0).applyQuaternion(gripQ),touch)
       tips.quaternion.multiplyQuaternions(fingers.quaternion,q(0,0,-s*(b+touch*(1.02-.03*girth+.13*thin-b))))
-      const load=Math.max(gripWeight,rimContact,lifting,holding,basket?.load??0,
+      const load=Math.max(gripWeight,rimContact,lifting,holding,heldLight,basket?.load??0,
         cast?.influence??0,pointing,device?1-handset.free:0,1-handling.recovery,
         grasp||socketFit||f.badminton&&(s>0||f.badminton.serving)?clasp:0)
       if(s<0)leftLoad=load
       else rightLoad=load
       const relax=action==='free'&&!f.badminton&&!device&&!ride&&!seat&&!recover&&!tool&&!grasp?
         (1-ease(load))*(1-ease(walk*2.8))*(1-air)*(1-swim)*(1-handling.open):0
-      shapeGrip[handIndex](rimContact||touch,!!ride?.brake,dt,from,gripQ,ride?.bar,unhook,pointing,socketHand.button,thin,relax)
+      shapeGrip[handIndex](rimContact||touch||heldLight,!!ride?.brake,dt,from,gripQ,ride?.bar,unhook,pointing,socketHand.button,thin,relax)
     }
     if(f.hailAge!==undefined&&f.hailAge<2.4&&action==='free'&&!f.handset&&!grasp){
       hail??=socialGestures(rig,'arms')

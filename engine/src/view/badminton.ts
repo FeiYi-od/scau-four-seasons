@@ -9,6 +9,8 @@ import {clamp} from '../kernel/math'
 import {createAvatar} from './avatar'
 import {benchMotion,entryMotion,type BenchReturn} from '../systems/benchReturn'
 import {badmintonPose} from './avatar/badminton'
+import {palmOffset} from './avatar/palms'
+import {racketGripRadius,racketSize} from '../systems/racket'
 import {mat,matTop,net,posts,racket,shuttlecock,sportsBottle} from './badmintonKit'
 
 function shade(){
@@ -93,7 +95,7 @@ export class BadmintonView{
     hand.getWorldQuaternion(this.q)
     hand.getWorldPosition(obj.position).sub(center)
     const axis=this.axis.set(0,-1,0).applyQuaternion(this.q)
-    obj.position.addScaledVector(axis,.074)
+    obj.position.add(palmOffset(racketGripRadius,1,'wrap',this.normal).applyQuaternion(this.q))
     const normal=this.normal.set(direction,.13,0).projectOnPlane(axis)
     if(normal.lengthSq()<.0001)normal.set(0,0,1).projectOnPlane(axis)
     normal.normalize()
@@ -163,6 +165,9 @@ export class BadmintonView{
     bot.update({dt,time:tick/HZ,action:seated?'sit':'free',contact,
       sitting:seated?{height:seat.height,depth:seat.depth,yaw:gaze,sip,grip,water:water?this.lift:undefined}:undefined,
       transfer:seated&&returning&&returning.stage<1?{via:[0,0,-.69*(1-contact)],dock:[0,0,.69*(1-contact)],stage:returning.stage}:undefined,
+      propGrip:resting?{right:water ? .48*T.MathUtils.smoothstep(this.lift,0,.29) :
+        1-T.MathUtils.smoothstep(stowed,.03,.61),clearance:racketSize[0]/2}:undefined,
+      stridePhase:o?.stride??pause?.stride,
       badminton:resting?undefined:badmintonPose(b,'opponent',tick),
       yaw,speed:returning?.speed??(o?-o.v[0]:0),strafe:o&&!returning?-o.v[2]:0,grounded:true,vertical:0,
       charge:0,release:0,steer:0,pitch:seated?.06+.12*sip-.18*(returning?.nod??0):.08,carry:null,ride:null,held:null})

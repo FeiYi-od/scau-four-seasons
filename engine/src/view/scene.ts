@@ -75,6 +75,7 @@ import {warmParticipantShadows} from './participants'
 import {ConversationFocus} from './communityFocus'
 import {BadmintonView} from './badminton'
 import {badmintonPose} from './avatar/badminton'
+import {racketSize} from '../systems/racket'
 import {dribblePose} from '../systems/dribble'
 import {baskets} from './basket'
 import {NearbyParts} from '../../scripts/inspection/huize/loader'
@@ -583,6 +584,7 @@ export class View{
         q:inverse.clone().multiply(this.bindings.get(held.id)!.mesh.quaternion).toArray(),
         primarySide:a.device.side,offhand,handoff:pass&&{...pass,half:mul(size,.5)},
         reload:loading&&exchange(loading,s),...palmSockets(a.device.kind,size,held.grip?.sockets)}:undefined,
+      propGrip:s.badminton?.entry&&!a.racket?{right:1,clearance:racketSize[0]/2}:undefined,
       badminton:badmintonPose(s.badminton,'player',s.tick,a.racket,
         held?.grip?.tool==='racket'&&size&&carry?{p:carry,height:size[1],
           q:new T.Quaternion().setFromAxisAngle(up,-angle).multiply(this.bindings.get(held.id)!.mesh.quaternion).toArray()}:undefined),

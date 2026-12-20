@@ -3,6 +3,7 @@
 // submission. No external fonts, images, imported models or texture fetches.
 import * as T from 'three'
 import {badmintonCourt} from '../systems/badminton'
+import {racketGripRadius} from '../systems/racket'
 import type {Vec} from '../content/schema'
 
 // A rolled floor must clear the raised painted lines on the host court.
@@ -45,7 +46,7 @@ class Parts{
 export function racket(accent:number,compact:boolean){
   const kit=new Parts(),graphite=0x172337,lime=0xd4f162,grip=0x12344c
   // The origin lies inside the hand, local Y towards the crown.
-  kit.rod([0,-.075,0],[0,.094,0],.014,grip,10,.012)
+  kit.rod([0,-.075,0],[0,.094,0],racketGripRadius,grip,10,.012)
   for(let j=0;j<13;j++){
     const y=-.069+j*.0125
     kit.rod([0,y,0],[0,y+.0024,0],.0143,0x467481)

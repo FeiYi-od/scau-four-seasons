@@ -10,6 +10,7 @@ export const racketSize:Vec=[.22,.699,.032]
 export const racketGrip=(height=racketSize[1]):Vec=>[0,-.265*height/racketSize[1],0]
 export const racketBed=(height=racketSize[1]):Vec=>[0,.211*height/racketSize[1],0]
 export const palm=.074
+export const racketGripRadius=.014
 
 function ease(x:number){
   const t=clamp(x)
