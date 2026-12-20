@@ -22,7 +22,7 @@ EXAMPLE = "game/examples/plaza-rest.json"
 DUET = ("game/examples/wrist-left.json", "game/examples/air-duet.json")
 ERRAND = "game/examples/carry-home.json"
 PROPS = ("game/examples/courier.json", "game/examples/observer.json")
-CACHE = ROOT / ".wushan-parts/gamekit"
+CACHE = ROOT / ".wushan-parts/gamekit-atlas"
 
 
 def _fields(pairs):
@@ -164,6 +164,8 @@ def road_overlay(base, original_roads):
 
 def run(args):
     lock, base, sources = inputs(example=args.example, duet=args.duet, errand=args.errand, props=args.props)
+    if args.base_only:
+        sources = {}
     vehicles = None
     if args.rides or args.check:
         import rides
@@ -183,7 +185,7 @@ def run(args):
         huashan.tree_moves()
         print("启用华山路网、校舍与运动区 · 完整通行检查需要构建试玩站")
     model = packs.compose(base, sources)
-    print(f'{len(sources)} 个扩展包 · {model["id"]} · {model["version"][:12]}', flush=True)
+    print(f'索引预检 · {len(sources)} 个扩展包 · {model["id"]} · {model["version"][:12]}', flush=True)
     if args.check:
         if not args.example:
             packs.compose(base, {EXAMPLE: read(ROOT, EXAMPLE)})
@@ -195,10 +197,14 @@ def run(args):
             packs.compose(base, {name: read(ROOT, name) for name in PROPS})
         print("包、依赖、来源、事件和随附示例校验通过")
         return
-    source = args.base or acquire(lock, CACHE)
+    source = None if args.source else args.base or acquire(lock, CACHE)
     with contextlib.ExitStack() as stack:
         target = args.out or Path(stack.enter_context(tempfile.TemporaryDirectory())) / "site"
-        build(target, source, lock, base, sources, roads, vehicles, args.blender)
+        if args.source:
+            from from_source import compile_site
+            compile_site(target, sources, baseline=args.base_only)
+        else:
+            build(target, source, lock, base, sources, roads, vehicles, args.blender)
         if args.serve is not None:
             handler = partial(Server, directory=str(target.resolve()))
             with PreviewServer(("127.0.0.1", args.serve), handler) as server:
@@ -207,7 +213,7 @@ def run(args):
 
 
 def main():
-    cli = argparse.ArgumentParser(description="五山引擎 · 从公开运行版生成个人试玩站")
+    cli = argparse.ArgumentParser(description="五山引擎 · 从当前源码或固定运行版生成个人试玩站")
     cli.add_argument("--rides", action="store_true", help="从 Blender 源码构建并接入 11 款校园载具")
     cli.add_argument("--blender", type=Path, help="为 --rides 指定 Blender 可执行文件")
     cli.add_argument("--check", action="store_true", help="仅用随仓库提供的索引离线检查")
@@ -217,9 +223,15 @@ def main():
     cli.add_argument("--duet", action="store_true", help="加入两位作者的「飞索接力」示例")
     cli.add_argument("--example", action="store_true", help="加入「广场小憩」示例")
     cli.add_argument("--out", type=Path, help="保存完整网站到新目录或空目录")
+    cli.add_argument("--source", action="store_true", help="从同仓 engine/ 和 tools/landing/ 编译，不下载运行版")
+    cli.add_argument("--base-only", action="store_true", help="仅配合 --source，构建不含共建包的基础站以更新索引")
     cli.add_argument("--base", type=Path, help="使用已有的锁定版本目录，跳过下载")
     cli.add_argument("--serve", type=int, nargs="?", const=4187, help="仅在本机启动，端口默认 4187")
     args = cli.parse_args()
+    if args.base_only and (not args.source or args.example or args.duet or args.errand or args.props):
+        cli.error("--base-only 仅配合 --source，不能加入示例")
+    if args.source and (args.base or args.check or args.rides or args.blender or args.original_roads):
+        cli.error("--source 直接编译当前引擎，不能叠加固定运行版、旧路网或 Blender 预览选项")
     if args.blender and not args.rides:
         cli.error("--blender 仅用于 --rides")
     if args.check and (args.out or args.serve is not None or args.base):

@@ -247,7 +247,7 @@ class DistrictChecks(unittest.TestCase):
         self.put("chashan/model.py")
         self.put("chashan/test_model.py")
         self.base = self.tree()
-        campus = self.root / "web/source/web/assets/campus.gz"
+        campus = self.root / "src/campus/reference/campus.gz"
         campus.parent.mkdir(parents=True)
         campus.write_bytes(b"test")
         out = self.check()
@@ -269,6 +269,17 @@ class DistrictChecks(unittest.TestCase):
         self.assertIn("qilin_south/dorm35_test.py", out)
         self.assertEqual(json.loads(values["manual"]), ["integration79"])
         self.assertEqual(json.loads(values["uncovered"]), [])
+
+    def test_r80_tests_center_but_keeps_assembly_manual(self):
+        self.put("integration80/zhuyuan.py", "raise SystemExit(9)")
+        out, values = self.outputs(GITHUB_EVENT_NAME="pull_request")
+        self.assertIn("scene.py center", out)
+        self.assertIn("center/test_model.py", out)
+        self.assertEqual(json.loads(values["manual"]), ["integration80"])
+        self.assertEqual(json.loads(values["uncovered"]), [])
+        self.put("integration80/unknown.py", "raise SystemExit(9)")
+        _, values = self.outputs(GITHUB_EVENT_NAME="pull_request")
+        self.assertIn("integration80", json.loads(values["uncovered"]))
 
     def test_only_r78(self):
         self.put("facade78/fit.json")

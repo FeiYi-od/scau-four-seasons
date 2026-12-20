@@ -1,0 +1,59 @@
+name: Engine QA
+
+on:
+  workflow_call:
+    inputs:
+      arena:
+        description: 额外复测入馆、座椅和场内交互
+        type: boolean
+        default: false
+    outputs:
+      static:
+        value: ${{ jobs.engine.outputs.static }}
+      browser:
+        value: ${{ jobs.engine.outputs.browser }}
+
+permissions:
+  contents: read
+
+jobs:
+  engine:
+    name: 从源码编译并实测桌面和触屏入口
+    runs-on: ubuntu-24.04
+    timeout-minutes: 20
+    outputs:
+      static: ${{ steps.site.outcome }}
+      browser: ${{ steps.browser.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.13'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm --prefix engine ci --ignore-scripts --no-audit --no-fund
+      - name: 类型、物理、事件、人物与作者接口
+        working-directory: engine
+        run: |
+          npm run typecheck
+          node --import tsx --test --test-concurrency=2 tests/{interaction,roots,map-zhanguan,event-addon,admission,admission-tuning,player-identity,workshop,contributions,sensor-order}.test.ts
+      - name: 体育馆
+        if: inputs.arena
+        working-directory: engine
+        run: node --import tsx --test --test-concurrency=2 tests/arena-*.test.ts
+      - name: 生成完整网站并检查资源清单
+        id: site
+        run: python3 -I tools/gamekit/build.py --source --out "$RUNNER_TEMP/site"
+      - name: 首页、影集、起点搜索与真实游戏启动
+        id: browser
+        run: |
+          set -euo pipefail
+          python3 -m http.server 4187 --bind 127.0.0.1 --directory "$RUNNER_TEMP/site" > "$RUNNER_TEMP/http.log" 2>&1 &
+          pid=$!
+          trap 'kill "$pid" 2>/dev/null || true' EXIT
+          curl --fail --retry 4 --retry-connrefused --silent --output /dev/null http://127.0.0.1:4187/
+          node tools/landing/check.mjs http://127.0.0.1:4187/

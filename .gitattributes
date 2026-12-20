@@ -1,4 +1,8 @@
-# The hosted profile is addressed by its exact bytes and byte offsets.
-/web/source/web/src/profile.js text eol=lf
+# The published cover, atlas and source metadata are byte-addressed.
+/tools/landing/** text=auto eol=lf
+/tools/landing/**/*.webp binary
+/tools/landing/**/*.mp4 binary
+/tools/landing/**/*.png binary
+/tools/landing/**/*.ico binary
 # The gamekit lock also pins the exact bytes of its preview index.
 /game/base.json text eol=lf

@@ -6,9 +6,9 @@
   "type": "module",
   "scripts": {
     "dev": "node scripts/serve.mjs --dev",
-    "build": "node scripts/build.mjs",
-    "build:site": "node scripts/build.mjs --map=campus && node scripts/site.mjs",
-    "build:site:compact": "node scripts/build.mjs --map=campus --contact-wire && node scripts/site.mjs",
+    "build": "node scripts/build.mjs --community",
+    "build:site": "node scripts/build.mjs --map=campus --community && node scripts/site.mjs",
+    "build:site:compact": "node scripts/build.mjs --map=campus --community --contact-wire && node scripts/site.mjs",
     "stage": "npm run build && node scripts/stage.mjs",
     "start": "node scripts/serve.mjs",
     "preview:local": "node scripts/serve.mjs --staged",

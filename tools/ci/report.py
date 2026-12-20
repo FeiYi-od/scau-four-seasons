@@ -10,7 +10,7 @@ from pathlib import Path
 import sys
 
 STATUS = {"failure": "失败", "success": "通过", "skipped": "未运行", "cancelled": "已取消"}
-TASKS = [("check", "源码"), ("rules", "共建规则"), ("districts", "分区建模"), ("web", "网页构建与入口")]
+TASKS = [("check", "源码"), ("rules", "共建规则"), ("districts", "分区建模"), ("web", "引擎构建与入口")]
 
 
 def clean_name(value):
