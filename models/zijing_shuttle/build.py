@@ -13,6 +13,8 @@ import materials, trees, taishan, station, chassis, seats, coach, legends
 import rig as vehicle_rig
 import fare
 import notice
+import equipment
+import restraints
 from geometry import Geometry
 
 args = sys.argv[sys.argv.index("--") + 1 :]
@@ -66,6 +68,7 @@ subject["dimensions"] = "Estimated, see README"
 rolling = collection("14 · 四轮与轴心", bus)
 points = collection("15 · 座位、入口和跟车机位", bus)
 hubs, hand = vehicle_rig.install(subject, rolling, points, pivot)
+mounts = equipment.install(subject, collection("16 · 安全带和对讲机", bus), pivot)
 stop = collection("02 · 泰山九栋站")
 post = pivot("Taishan.09", stop)
 site = collection("03 · 道路和植栽")
@@ -119,7 +122,7 @@ def group(mod, c, root):
         if mod == seats and part in vehicle_rig.HAND_PARTS:
             vehicle_rig.to_local(me)
             ob.parent = hand
-        else:
+        elif not equipment.attach(mounts, ob, part):
             ob.parent = hubs[hub] if iswheel else root
         (rolling if iswheel else c).objects.link(ob)
         me.materials.append(get(k))
@@ -159,7 +162,7 @@ def group(mod, c, root):
                 "Safety.Rail",
             )
             or part.startswith(
-                ("Benches.", "Cab.", "Wiper.", "Belts.", "RainCurtain.", "Canopy.", "Windscreen.", "Safety.")
+                ("Benches.", "Cab.", "Wiper.", "Restraint.", "RainCurtain.", "Canopy.", "Windscreen.", "Safety.")
             )
             or iswheel
             and not part.endswith((".Tread", ".Lugs"))
@@ -192,7 +195,6 @@ def group(mod, c, root):
                     "Rocker",
                     "RearStepEdge",
                     "RearNosing",
-                    "Belts.Catch",
                     "Safety.Hooks",
                     "Canopy.Luminaire",
                     "StopPlate",
@@ -213,6 +215,7 @@ def group(mod, c, root):
 group(coach, collection("11 · 曲面前脸与车身", bus), subject)
 seat_group = collection("12 · 座椅和驾驶台", bus)
 group(seats, seat_group, subject)
+group(restraints, seat_group, subject)
 group(fare, seat_group, subject)
 group(notice, seat_group, subject)
 group(chassis, collection("13 · 底盘", bus), subject)
@@ -401,6 +404,8 @@ D.texts.new("生成记录.json").write(s)
 b.ops.wm.save_as_mainfile(filepath=str(target), compress=True)
 if "--glb" in args:
     vehicle_rig.gltf_axes(subject, hand, hubs)
+    equipment.prepare_export(mounts)
+    b.context.view_layer.update()
     flat = {
         k: (v if k.startswith("Foliage_") else materials.material(k, custom, simple=True))
         for k, v in mats.items()
