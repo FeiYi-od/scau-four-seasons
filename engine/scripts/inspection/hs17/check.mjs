@@ -19,6 +19,11 @@ const shots=[
   ['mixed',[-1041.514,8.13,-395.88],[-1041.52,7.72,-402.22],10,73],
   ['gallery',[-1052.54,8.12,-403.98],[-1073.9,8.17,-403.81],10,63],
   ['terrace',[-1078.36,18.99,-372.33],[-1068.3,19.51,-375.08],9.5,70],
+  ['basement',[-1034.64,4.42,-365.3],[-1034.73,4.04,-372.95],11.7,70],
+  ['laundry',[-1054.65,9.7,-357.4],[-1052.5,9.9,-366.2],10.5,60],
+  ['landing',[-1035.66,8.13,-379.56],[-1030.52,7.88,-375.17],10.85],
+  ['yard',[-1051.23,4.31,-390.96],[-1046.6,7.15,-394.18],10.2,67],
+  ['plaza',[170,9,582],[152,11,533],10.7,64],
   ['return',[-1034.34,8.17,-376.36],[-1050,7.96,-376.36],13.1]
 ]
 const url=new URL(process.env.WUSHAN_URL||'http://127.0.0.1:42473/worlds/campus/')
@@ -88,6 +93,6 @@ try{
   assert.deepEqual(errors,[])
   for(const s of records){
     assert(!s.sites?.failed,JSON.stringify(s.sites?.errors))
-    if(!baseline)assert(s.sites?.ready.includes('hs17'),s.name+' missed hs17')
+    if(!baseline)assert.equal(s.sites?.ready.includes('hs17'),s.name!=='plaza',s.name+' hs17 residency')
   }
 }finally{await browser.close()}

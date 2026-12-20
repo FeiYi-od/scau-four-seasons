@@ -131,7 +131,7 @@ class Model:
                        key if key in ('sign','plant') else 'shell')
 
     def save(self,root):
-        gltf=dict(asset=dict(version='2.0',generator='Wushan • South district'),scene=0,
+        gltf=dict(asset=dict(version='2.0',generator=getattr(self,'generator','Wushan • South district')),scene=0,
              scenes=[dict(nodes=list(range(len(self.nodes))))],nodes=self.nodes,meshes=self.meshes,
              accessors=self.accessors,bufferViews=self.views,materials=self.materials,buffers=[dict(byteLength=len(self.binary))])
         gltf.update(extensionsRequired=['KHR_mesh_quantization'],extensionsUsed=['KHR_mesh_quantization'])

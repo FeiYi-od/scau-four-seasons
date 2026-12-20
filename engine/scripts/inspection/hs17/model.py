@@ -15,6 +15,7 @@ sys.path[:0] = [str(p) for p in (HERE.parent/'garden', HERE.parent/'districts',
                                   ROOT/'scripts', ROOT/'scripts/campus')]
 from garden_mesh import Model
 from finishes import jpeg, field
+from repeats import rails
 
 OPEN = ('12/1F/14','12/1F/11','13/1F/16','13/1F/13','12/3F/5','13/3F/7')
 # Rigid, one metre per metre. The old site's 0.935 plan fit applies only to
@@ -103,6 +104,8 @@ def coarse(p,near,reach,n):
 
 
 class Dorm(Model):
+    generator = 'Wushan • Huashan 12/13 • Qiongkura #37'
+
     def material(self,key):
         if key not in self.indices:
             i = super().material(key)
@@ -155,7 +158,7 @@ class Dorm(Model):
             for i,ref in enumerate(refs):
                 ref['draw'].append(dict(node=label,instance=i,faces=len(tri)))
         else:
-            extras['siteDetailScale'] = 4.5 if key=='paint' else 2.5
+            extras['siteDetailScale'] = 3.4 if key=='paint' else 2.35
             if key in ('pane','lamp') or (key=='paint' and 'fittings' in label):
                 extras['siteZone'] = 'furnishing'
             spans = []
@@ -212,7 +215,7 @@ def build(raw, dest, rows):
         near = -3.95 if r['bay'] in OPEN else -1.82
         corners = np.array([a+[-2.36,near*r['d'],-.23],a+[2.36,10.65*r['d'],3.44]])@AXIS.T
         model.rooms[r['bay']] = np.r_[corners.min(0),corners.max(0)].round(5).tolist()
-    refs, groups, merged = [], defaultdict(list), defaultdict(list)
+    refs, groups, merged, parts, facades = [], defaultdict(list), defaultdict(list), [], []
     for o in json.loads((raw/'objects.json').read_bytes()):
         a = np.array(o['matrix'])
         flip = -1 if np.linalg.det(a[:3,:3])<0 else 1
@@ -254,7 +257,12 @@ def build(raw, dest, rows):
             records.append(ref)
             if repeated:matrices.append(instance(a,block,flip))
         points = (v*[flip,1,1] if repeated else q-ORIGIN)@AXIS.T
-        for key in sorted(set(styles.tolist())):
+        parts.append((points,t,styles,colors,records,matrices,k,flip,name,repeated))
+        if not repeated and name.endswith('02_立面'):
+            facades.append((points,t,styles,slots,colors,records[0]))
+    rails(facades,model)
+    for points,t,styles,colors,records,matrices,k,flip,name,repeated in parts:
+        for key in sorted(set(styles.tolist())-{''}):
             mask = styles==key
             triangles = t[mask]
             color = colors[mask]
@@ -262,8 +270,8 @@ def build(raw, dest, rows):
                 label = f'hs17-{k}-{"rev" if flip<0 else "std"}-{key}'
                 model.add_part(label,key,points,triangles,color,records,matrices)
             else:
-                # Keep opaque spans grouped by storey for selective uploads.
-                group = (wing(name),name.split('_')[2]) if name.startswith(('HS_12栋','HS_13栋')) and key=='paint' else ('all','all')
+                # Group opaque spans by wing. Partitions splits each by floor.
+                group = wing(name) if name.startswith(('HS_12栋','HS_13栋')) and key=='paint' else 'all'
                 if key=='paint':
                     # Split large architectural shadow casters from the
                     # thin pipes, rails and fittings without changing topology.

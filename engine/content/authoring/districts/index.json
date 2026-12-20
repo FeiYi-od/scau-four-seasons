@@ -343,9 +343,9 @@
       ],
       "source": "Qiongkura / scau-four-seasons #37 @ 34a9ed1 / src/districts/huashan/dorm_12_13/six.py",
       "sha256": "f1fa92e575eb80f34683e451ae257ac6f8ee96be4678cc7ff8f766333decc7b2",
-      "glbSHA256": "d02998fdc1f28f3b4f64e2d480e6844b68c3d16fb0fcd3b668a2442e8c27ea40",
-      "digest": "6486bfeade94f63c21986b33a053451e299fa5e3647908c546fc16b421638cd9",
-      "bytes": 339411,
+      "glbSHA256": "7374881e85fdc028ce3f06cd6b5d4e3bca6e7654e6f0731c1106f6cbd900a302",
+      "digest": "7eb7be71de8899f7c68550a695a8a671cb25ecdd33f41d3de6f717121992f0aa",
+      "bytes": 349467,
       "objects": 7909,
       "status": "installed",
       "bounds": [

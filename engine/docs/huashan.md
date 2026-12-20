@@ -79,11 +79,11 @@ MOBILE=1 SAMPLE_FRAMES=80 QA_OUT=local/huashan-touch \
 
 [Qiongkura 的 #37 投稿](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/37)采用[34a9ed1 的六人间版本](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/34a9ed124517b793d2508817ed0824616b53c71b/src/districts/huashan/dorm_12_13)。源脚本及衍生模型使用 GPL-3.0-only。两翼共 152 间、912 个床位，保留 79 间开放式、64 间包厢式、9 间混合式布置。开放参观的六间以及与原圆塔的装配偏移见[接缝记录](../../docs/model-deviations/huashan-12-13.md)。运行时使用作者基础网格和实例变换，细部的倒角修改器、Cycles 材质与灯光改用浏览器可绘制的材质和日照。
 
-新模型以 `hs17` 在接近时加载，并在加载完成后接管旧楼的渲染面。碰撞、避雨和相机传感器沿用校园世界坐标。每件家具均可按房间与原始实例序号查询，例如 `mapLibrary` 输入 `{"schema":1,"layer":"sources","asset":"hs17","room":"12/1F/14","role":"bed"}`。接入后仍能从 `mapGeometry` 反查旧接触页的撤下记录。
+新模型以 `hs17` 在接近时加载，并在加载完成后接管旧楼的渲染面。碰撞、避雨和相机传感器沿用校园世界坐标。实例共享 34 种同形栏杆与连接件。复用前逐顶点检查位置与三角形绕序，最大顶点差为 0.012 毫米。共用后存储 1,460,491 个三角面，展开后为 17,221,081 面。室内陈设按相机与房间的相对位置选择细节层级。每件家具均可按房间与原始实例序号查询，例如 `mapLibrary` 输入 `{"schema":1,"layer":"sources","asset":"hs17","room":"12/1F/14","role":"bed"}`。接入后仍能从 `mapGeometry` 反查旧接触页的撤下记录。
 
 ### 复建与回归
 
-先按[来源说明](../../src/districts/huashan/dorm_12_13/README.md)生成原始及六人间两个 Blender 文件，放在同一目录。下面从 `engine/` 运行，`WORK` 使用新的临时目录。需要 Blender、装有 NumPy 与 Pillow 的 Python、工程的 Node 依赖，以及含历史校园测绘提交 `d699161` 和遮挡底稿 `eb01ec1` 的本地仓库。安装脚本默认逐文件核对，在审阅后的工作树里加 `--install` 才会写入。
+先按[来源说明](../../src/districts/huashan/dorm_12_13/README.md)生成原始及六人间两个 Blender 文件，放在同一目录。下面从 `engine/` 运行，`WORK` 使用新的临时目录。需要 Blender、装有 NumPy、SciPy 与 Pillow 的 Python、工程的 Node 依赖，以及含历史校园测绘提交 `d699161` 和遮挡底稿 `eb01ec1` 的本地仓库。安装脚本默认逐文件核对，在审阅后的工作树里加 `--install` 才会写入。
 
 ```sh
 WORK=local/check-hs17
