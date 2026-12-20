@@ -18,7 +18,11 @@ from inspection.districts.registry import record
 from surface import contact_pages
 from court import Court
 from lot import ASSET, BASE, GATE, Lot, PARCEL, PINS, SITE
-from model import Building, GLB_SHA, SOURCE
+from model import Building, SOURCE
+
+# Pin the authored file separately from the intermediate Blender export.
+# A checksum for Tianhe.glb cannot identify the contributor's Python source.
+SOURCE_SHA = 'c8d3e45f61d6bdf387d6b9a24ea4553de8a7e6cfef78bbf90b4622c82704bdfc'
 
 NAME = '天河区国家档案馆'
 OWNER = 'district.tianhe'
@@ -66,6 +70,9 @@ def locations(lot,asset,chairs):
 
 def build(source,out):
     atlas_file = Path('content/campus/atlas.json')
+    author = ROOT.parent/SOURCE/'build.py'
+    if author.exists() and sha256(author.read_bytes()).hexdigest() != SOURCE_SHA:
+        raise ValueError('Review the source revision and its GLB before updating SOURCE_SHA')
     book_file = Path('content/authoring/districts/index.json')
     atlas = json.loads((ROOT/atlas_file).read_bytes())
     book = json.loads((ROOT/book_file).read_bytes())
@@ -78,7 +85,7 @@ def build(source,out):
     asset = model.save_model(out)
     pack, anchors = locations(lot,asset,model.chairs)
     summary = record(out,site=SITE,area='yanshan',codes=['YS-019'],name=NAME,owner=OWNER,
-        anchors=anchors,origin=SOURCE+'/build.py',signature=GLB_SHA,asset=asset,parts=model.parts,
+        anchors=anchors,origin=SOURCE+'/build.py',signature=SOURCE_SHA,asset=asset,parts=model.parts,
         parcel=PARCEL,parents=model.parents,roles=model.roles,materials=model.palette,
         note='Qiongkura · PR 38。按紫薇路北侧 YS-019 轮廓配准，门前接坡按游戏地形调整。展厅采用 2025 年布展，室内动线为推定。')
     lo,hi = np.asarray(summary['bounds'])[:,[0,2]]

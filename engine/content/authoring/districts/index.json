@@ -1322,10 +1322,10 @@
         "district.tianhe.gallery"
       ],
       "source": "src/districts/yanshan/tianhe_archives/build.py",
-      "sha256": "8522035396f3a5c434c82ffdb0b94df1dd1fff1224aa96075ef5ce5a17f9cae2",
+      "sha256": "c8d3e45f61d6bdf387d6b9a24ea4553de8a7e6cfef78bbf90b4622c82704bdfc",
       "glbSHA256": "6425816166139cd037eeb1b2c43fe96114fcf7b5069812817df128b33506c4d5",
-      "digest": "95fbc0951954c587cd6ef301e3b000cea2e6a5a5e5ba9ddbb7d6bdbac3c89dba",
-      "bytes": 14852,
+      "digest": "4612d376a859dd940c081089a61774caa6f22090e73cc94a9c7e5667fcbd254f",
+      "bytes": 14853,
       "objects": 276,
       "status": "installed",
       "bounds": [
