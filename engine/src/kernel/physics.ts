@@ -1046,11 +1046,42 @@ export class Physics{
     const stride=clamp(.35*half,.005,.019)
     this.refinement=Math.max(this.refinement,Math.min(20,Math.ceil(travel/stride)))
   }
+  // A distant moving vehicle must not switch every soft round on campus
+  // to 20 global solver steps. Enclose each chassis (including local panels)
+  // for its whole translation AND any rotation about its origin. If the
+  // bounds overlap, keep the original refinement and CCD, even for a near miss.
+  private sweptVehicles:{x:number;y:number;z:number;r:number}[]=[]
+  private shapeBound=new WeakMap<R.Shape,number>()
+  private vehicleSweep(body:R.RigidBody){
+    const a=body.translation(),b=body.nextTranslation()
+    let radius=0
+    for(let i=0;i<body.numColliders();i++){
+      const collider=body.collider(i),shape=collider.shape
+      let r=this.shapeBound.get(shape)
+      if(r===undefined){
+        if(shape instanceof R.Cuboid)r=norm(vec(shape.halfExtents))
+        else if(shape instanceof R.ConvexPolyhedron){
+          r=0
+          const pts=shape.vertices
+          for(let j=0;j<pts.length;j+=3)r=Math.max(r,Math.hypot(pts[j],pts[j+1],pts[j+2]))
+        }else return false
+        if(!(r>0&&Number.isFinite(r)))return false
+        this.shapeBound.set(shape,r)
+      }
+      const t=collider.translationWrtParent()
+      radius=Math.max(radius,r+(t?norm(vec(t)):0)+collider.contactSkin())
+    }
+    this.sweptVehicles.push({x:(a.x+b.x)*.5,y:(a.y+b.y)*.5,z:(a.z+b.z)*.5,
+      r:radius+Math.hypot(a.x-b.x,a.y-b.y,a.z-b.z)*.5+.01})
+    return true
+  }
   /** Maximum approach of another shape during this control tick. New
    * broad-phase entries and rotating articulated assemblies keep the
    * original solver budget. Turning upright capsules sweep no extra space. */
   private closingDistance(){
-    if(this.stream?.pending.size||this.driving.size||this.looseFrames.size)return Infinity
+    this.sweptVehicles.length=0
+    if(this.stream?.pending.size||this.looseFrames.size)return Infinity
+    for(const body of this.driving.values())if(!this.vehicleSweep(body))return Infinity
     for(const key of this.moved)if(!this.loose.get(key)?.foam)return Infinity
     let reach=0
     for(const b of this.kinematic){
@@ -1082,6 +1113,10 @@ export class Physics{
     const mid={x:a.x+dx*.5,y:a.y+dy*.5,z:a.z+dz*.5}
     const pad=DT*DT*G*Math.abs(body.gravityScale())+.005
     const radiusAtRest=radius+travel*.5+pad
+    for(const box of this.sweptVehicles){
+      const r=box.r+radiusAtRest+closing
+      if((mid.x-box.x)**2+(mid.y-box.y)**2+(mid.z-box.z)**2<=r*r)return travel
+    }
     let meet=0
     const acceleration={x:dx,y:dy-DT*DT*G*body.gravityScale(),z:dz}
     this.world.intersectionsWithShape(mid,q,new R.Ball(radiusAtRest),other=>{
