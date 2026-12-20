@@ -52,6 +52,10 @@
 
 按邀请流程开始时，`badminton.entry` 记录进场状态。等 `badminton.ready` 再发送首次挥拍。若只调用 `start` 做无画面测试，可直接从发球阶段开始。球友结束回程后发出 `badminton.returned`。复现中途离场、读档和再赛时，见[进退场测试](../tests/bench-return.test.ts)和[场边走位](../src/systems/benchReturn.ts)。
 
+球友的入场、追球和回程共用[步频计算](../src/systems/stride.ts)。落脚时从鞋底查实际支撑面，沿用 `resident.footstep`。按球友 ID 筛选事件即可区分运动员和场外行人。中途读档会保留下一步的左右脚。站在原地、起身和坐下都不会循环播放脚步。
+
+走路时可用 [AvatarFrame.propGrip](../src/view/avatar.ts) 分别设置左右手的抓握程度，取值 0 到 1。若道具较宽，按米设置 `clearance` 给腿部留空间。挥拍时改用[球拍几何](../src/systems/racket.ts)和握点求解。修改拍柄半径后，用[手指与触球测试](../tests/badminton-view.test.ts)一起检查两名球员的掌心和拍面。
+
 难度字段接受 training、friendly、challenge。击球接受 clear、drop、smash，aim 范围为 −1 到 1。运行 `node --import tsx --test tests/badminton*.test.ts tests/bench-return.test.ts` 检查场地、互动、判罚、挥拍和战术。页面启动后用 `WUSHAN_URL=http://127.0.0.1:4796/play.html node scripts/qa/badminton.mjs desktop mobile first` 走三种操作流程。
 
 ## 手感与性能回归

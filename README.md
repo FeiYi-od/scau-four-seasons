@@ -25,7 +25,7 @@
 
 **宿舍与档案馆**　[华山 12 栋](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.hs17.open) · [华山 13 栋](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.hs17.mixed) · [天河区国家档案馆](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html#district.tianhe.arrival)。去中心区的[华农档案馆](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.archives.atrium)请选「门厅」。[查投稿与运行模型的对应关系](engine/docs/campus-art.md)
 
-**本次发布**　[四楼羽毛球、紫荆小巴与手机更新 · 2026-12-21](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261221.1/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261221.1.zip) · [网页版本与校验值](game/runtime.lock.json)
+**本次发布**　[四楼羽毛球、紫荆小巴与手机更新 · 2026-12-21](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261221.2/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261221.2.zip) · [网页版本与校验值](game/runtime.lock.json) · [握拍和脚步修订](https://github.com/KevinYoung-Kw/scau-four-seasons/compare/wushan-engine-20261221.1...wushan-engine-20261221.2)
 
 **上一版**　[六一球场、自动驾驶与电影跟拍 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.5/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.5.zip) · [对应的网页构建](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/5417e6b3c423a7a7aa2531429e7c2996af0d3350)
 
