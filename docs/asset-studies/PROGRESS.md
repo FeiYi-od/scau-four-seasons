@@ -1,6 +1,6 @@
 # 五山校区 · 投稿进度
 
-最近复核的上游为 [3146823](https://github.com/KevinYoung-Kw/scau-four-seasons/commit/3146823)。同步时对照 [补建任务书](../../docs/progress/districts/missing-only.md) 和 [逐栋表](../../docs/progress/districts/exteriors.csv) 查重。下表记录源码接受情况，整校安装与线上发布须单独验收。
+最近复核的上游为 [f426758](https://github.com/KevinYoung-Kw/scau-four-seasons/commit/f426758)。同步时对照 [补建任务书](../../docs/progress/districts/missing-only.md) 和 [逐栋表](../../docs/progress/districts/exteriors.csv) 查重。下表记录源码接受情况，整校安装与线上发布须单独验收。
 
 | 范围 | 投稿 | 当前情况 |
 |---|---|---|

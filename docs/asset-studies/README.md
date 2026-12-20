@@ -27,7 +27,7 @@ blender --factory-startup -b --disable-autoexec out/Campus-Cart.blend --python-e
 
 ## 紫荆小巴 · 泰山线
 
-按 2023 年试运行资料表现 4 号车与泰山九栋站。每排三人，共 17 个乘客位和 1 个驾驶位。扫码牌为座号演示，站牌为历史版本。 [复建源码和资料](../../models/zijing_shuttle/)
+前排为司机与 01 号副驾，后五排各三人，共 16 个乘客位。窗内收费表和蓝白贴按实拍重绘，扫码仅显示演示座号。试驾复用仓库基础学生角色。按 B 系带，P 自动行驶，C 切换到驾驶侧，按住 V 对讲。停稳后可点座号检查安全带。沿线各站都可上下客，离车停放限两端。站序沿用历史版本。 [复建源码和资料](../../models/zijing_shuttle/)
 
 ![紫荆小巴 · 泰山线](views/Zijing-04-01.jpg)
 
@@ -36,11 +36,16 @@ blender --factory-startup -b --disable-autoexec out/Campus-Cart.blend --python-e
 | 01 | [泰山九栋站 · 到站](views/Zijing-04-01.jpg) | 4096 × 2560 |
 | 02 | [乘车侧 · 红色安全环](views/Zijing-04-02.jpg) | 4096 × 2560 |
 | 03 | [车尾 · 反向排座](views/Zijing-04-03.jpg) | 4096 × 2560 |
-| 04 | [驾驶位 · 仪表盘](views/Zijing-04-04.jpg) | 4096 × 2560 |
-| 05 | [车辆侧视](views/Zijing-04-05.jpg) | 4096 × 2560 |
+| 04 | [副驾 · 仪表台与支付贴](views/Zijing-04-04.jpg) | 4096 × 2560 |
+| 05 | [驾驶侧 · 分段雨帘](views/Zijing-04-05.jpg) | 4096 × 2560 |
 | 06 | [正面 · 车头铭牌](views/Zijing-04-06.jpg) | 4096 × 2560 |
 | 07 | [站牌 · 泰山线](views/Zijing-04-07.jpg) | 4096 × 2560 |
-| 08 | [乘客视角 · 06 至 08 号座位](views/Zijing-04-08.jpg) | 4096 × 2560 |
+| 08 | [乘客视角 · 05 至 07 号座位](views/Zijing-04-08.jpg) | 4096 × 2560 |
+| 09 | [前窗 · 收费标准](views/Zijing-04-09.jpg) | 4096 × 2560 |
+| 10 | [前排 · 驾驶位扣好与副驾解开](views/Zijing-04-10.jpg) | 4096 × 2560 |
+| 11 | [对讲机 · 按下通话键](views/Zijing-04-11.jpg) | 4096 × 2560 |
+
+第 10、11 张由[车内特写脚本](test-track/closeups.py)临时添加，展示腰带的两种状态和通话键发射状态。可在[独立试驾](test-track/)中操作。
 
 ## 东门 · 原汇景北门
 
