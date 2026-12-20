@@ -3,6 +3,8 @@
 
 拿到一个楼名、一块铺装、一个落脚碰撞编号或一个文件 ID，都可以从这里开始。图册、命令行和原型提取共用已装配的地图和来源记录。所有命令从引擎根目录执行。先用 `npm ci` 安装锁定依赖。
 
+[在线查找](https://kevinyoung-kw.github.io/scau-four-seasons/art/) · [华山东片原件](https://kevinyoung-kw.github.io/scau-four-seasons/art/#project.huashan.precinct) · [星湖桥装配](https://kevinyoung-kw.github.io/scau-four-seasons/art/#model.hsarch)
+
 ## 先找已有资源
 
 ~~~sh
@@ -48,9 +50,11 @@ node scripts/inspection/library/shelf-check.mjs "$out" "$out/proof"
 ~~~sh
 out=local/campus-art-with-sources-01
 node --test scripts/inspection/library/upstream.test.mjs
-node --import tsx scripts/inspection/library/shelf.mjs "$out" local/campus-art-cache --districts=..
+node --import tsx scripts/inspection/library/shelf.mjs "$out" local/campus-art-cache --districts=.. --web
 node scripts/inspection/library/shelf-check.mjs "$out" "$out/proof" --districts
 ~~~
+
+加上 `--web` 后，输出目录另有独立的 `web/`。整目录放到同一站点的 `art/` 即可，预览图按需读取，游戏启动不请求图册。给 Agent 核对版本和来源可直接读取[装配清单](https://kevinyoung-kw.github.io/scau-four-seasons/art/campus.json)、[工程索引](https://kevinyoung-kw.github.io/scau-four-seasons/art/projects.json)、[文件表](https://kevinyoung-kw.github.io/scau-four-seasons/art/files.json)。离线 HTML 内嵌图片，仍可单文件打开。
 
 “共建工程”从指定仓库 `src/districts/` 下受 Git 跟踪的文件读取当前工作副本。只读脚本、数据、说明和参考图的指纹与登记信息，附图只选明确的本地渲染。跳过链接、隐藏、私有及待审目录。不会执行上游脚本、下载模型或把工程加入游戏。暂未跟踪的文件不会出现在目录里。分区和子工程分别计数，文件归入一个目录。
 
@@ -59,6 +63,7 @@ node scripts/inspection/library/shelf-check.mjs "$out" "$out/proof" --districts
 | `via` | 可以确定 | 仍需核对 |
 | --- | --- | --- |
 | `sha256` | 来源页所记字节与文件一致 | 其余建模输入、导出姿态和实际显示 |
+| `export` | 已登记的源模块、导出器与导出文件指纹相符 | 工程中其他原件各自是否装配、各自版本 |
 | `site` | 站点编号相同 | 模型和绘制的具体版本 |
 | `revision` | 明确路径的源文件与登记指纹不同 | 是否需要重新导出与装配 |
 | 无关联 | 工程已收录 | 保留原件，核对来源后再关联 |
