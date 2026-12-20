@@ -209,3 +209,35 @@ test('Liuyi / two closed risers match the original edges and keep the signed fac
     assert.equal(ring.size,0)
   }
 })
+
+test('Liuyi / the pitch filter covers each original paint and grass batch, including the smallest detail band',()=>{
+  assert.deepEqual(field.p,[-284.728,-2.87,-626.657])
+  assert.equal(field.yaw,-.0027766)
+  assert.equal(field.pitch.width,67.3438)
+  assert.equal(field.pitch.length,101.3814)
+  const whites=[0,0,0],turf=[0,0,0]
+  let area=0
+  for(const ref of pages.near(field.p[0],field.p[2],93)){
+    for(const {part,position:p,ink,chunk} of pages.blocks(ref)){
+      const [n,x,y,z,h,m]=part
+      if(m!==0)continue
+      for(let i=0;i<n;i++){
+        const j=12*i,k=9*i,rgb=ink[j]*65536+ink[j+1]*256+ink[j+2]
+        const stroke=rgb===0xece9d9
+        if(ink[j+3]!==0||!stroke&&![0x689747,0x73a54d,0x6e9d4b].includes(rgb))continue
+        if(![0,3,6].every(a=>{
+          const [u,,w]=localPoint(field,[x+p[k+a]*h,0,z+p[k+a+2]*h])
+          return Math.abs(u)<34&&Math.abs(w)<51&&Math.abs(y+h*p[k+a+1]+(stroke?2.857:2.87))<.002
+        }))continue
+        assert(laneBatch(ref.page,chunk),ref.page+'/'+chunk)
+        if(stroke){
+          whites[ref.level]++
+          area+=Math.abs((p[k+3]-p[k])*(p[k+8]-p[k+2])-(p[k+6]-p[k])*(p[k+5]-p[k+2]))*h*h/2
+        }else turf[ref.level]++
+      }
+    }
+  }
+  assert.deepEqual(whites,[0,596,46])
+  assert.deepEqual(turf,[2686,2,0])
+  assert(Math.abs(area-113.49)<.001)
+})
