@@ -115,7 +115,7 @@ export function radioControls({node,run,canvas,cam,el,view}){
     return true;
   }
   function begin(key){
-    if(!run.driverFree||active!==null)return;
+    if(run.personal||!run.driverFree||active!==null)return;
     sound();stopPlayback();active=key;chirp(760);
     button.setAttribute('aria-pressed','true');
     if(channel){
@@ -148,7 +148,7 @@ export function radioControls({node,run,canvas,cam,el,view}){
   window.addEventListener('pagehide',()=>{cancel();closeVoice()});
   for(const target of [button,canvas]){
     target.addEventListener('pointerdown',e=>{
-      if(!run.driverFree||e.button!==0||active!==null)return;
+      if(run.personal||!run.driverFree||e.button!==0||active!==null)return;
       if(target===canvas){
         if(![1,4,5].includes(view()))return;
         const r=canvas.getBoundingClientRect();

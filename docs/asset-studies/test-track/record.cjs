@@ -79,7 +79,7 @@ const codec=hardware?['-c:v','h264_nvenc','-preset','p6','-rc','vbr','-cq','16',
    await check(r=>r.driverBelt);await key('e');await take('乘客从各排入口上车',3.9,side);
    await take('副驾系好安全带',1.56,front);
    await take('全员系好后发车',2.17,t=>({eye:[-5.4,2.31,4.74-t*.82],target:[0,.95,.3],fov:41}));
-   await check(r=>r.secured&&r.passengers===4);await key('p');await view(1);await take('驾驶位视角',3.9);
+   await check(r=>r.secured&&r.passengers===4);await page.evaluate(()=>rideTest.demoRoute());await view(1);await take('驾驶位视角',3.9);
    await go(30,'alighting');await check(r=>r.auto&&r.dwell>1);await view(2);
    await take('到站解带',1.8,front);
    await take('起身下车，走向站台',4.2,t=>side(1-t));
@@ -95,6 +95,12 @@ const codec=hardware?['-c:v','h264_nvenc','-preset','p6','-rc','vbr','-cq','16',
    await key('b');await take('停稳后解开驾驶位腰带',1.6,belt);
    await key('f');await take('端点离车',2.8,t=>boarding(1-t));
    await check(r=>r.parked);
+   await key('p');await page.click('#choosePassenger');await page.click('[data-seat="16"]');
+   await go(10.75);await check(r=>r.seatNumber===16&&r.speed>0&&r.auto);
+   await take('16 号座  ·  车尾护栏与防滑踏板',1.9);
+   await key('q');await take('点按座前二维码',2.1);
+   await key('Escape');await take('返回乘客视角',1.55);
+   await key('3');await take('车后视角  ·  自动进站',2.3);
    if(enc){enc.stdin.end();const [code]=await finished;if(code!==0)throw Error('视频编码失败 '+code)}
  }finally{if(enc&&!enc.stdin.writableEnded)enc.stdin.end();await browser.close()}
 })().catch(e=>{console.error(e.stack.slice(0,800));process.exitCode=1});

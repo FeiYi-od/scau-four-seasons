@@ -72,11 +72,86 @@ canvas#road{position:fixed;inset:0;touch-action:none;width:100%;height:100%;curs
  #hud.tracking .route{width:150px;padding:8px}
  #hud.tracking .route h2{font-size:14px}
 }
+.top{display:grid;grid-template-columns:auto auto;grid-template-rows:auto 1fr;row-gap:8px}
+.top .route{grid-area:1/2/3/3}
+.perspective{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;border-radius:14px}
+.perspective button{display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 5px;border-radius:10px;font-size:13px;background:#e5eee6;white-space:nowrap}
+.perspective kbd{font:700 12px/19px system-ui;min-width:19px;border-radius:5px;background:#fffaf0;color:#185649}
+.perspective button:enabled:hover{box-shadow:inset 0 0 0 2px #78af9d}
+.perspective button[aria-pressed=true]{color:#fff;background:#106454}
+.perspective button[aria-pressed=true] kbd{background:var(--gold);color:#203b33}
+@media(max-width:810px),(max-height:560px){
+ .perspective{padding:4px;gap:3px;border-radius:12px}
+ .perspective button{font-size:12px;gap:4px;padding:7px 3px;border-radius:8px}
+}
+@media(max-width:530px),(max-height:500px){
+ .top{gap:6px}.perspective kbd{display:none}
+ .perspective button{font-size:11px;min-height:32px}
+}
+@media(max-width:355px){.badge{min-width:28px;font-size:21px}.perspective button{font-size:10px}}
+#roleDialog{padding:0;max-height:94dvh;border:0;border-radius:22px;width:min(420px,94vw);background:var(--paper);box-shadow:0 16px 68px #062e2947;color:var(--ink)}
+#roleDialog::backdrop{background:#05251f4f;backdrop-filter:blur(3px)}
+body:has(#roleDialog[open]) #hud{visibility:hidden}
+#roleDialog section{padding:clamp(14px,4vw,23px)}
+#roleDialog header{display:flex;align-items:center;gap:12px}
+#roleDialog .badge{background:#166351;min-width:48px}
+#roleDialog h2{font-size:22px;margin:0;letter-spacing:.055em}
+#roleDialog p{margin:1px 0 0;color:#516c60;font-size:12px}
+#closeRoles{background:#e7ede5;min-width:30px;height:30px;border-radius:50%;font:24px/1 system-ui;margin-left:auto}
+.choices{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:20px}
+.choices button{border-radius:15px;display:grid;text-align:left;padding:16px 14px;gap:3px;background:#e3eee6;color:#13483e}
+.choices button:hover,.choices button[aria-pressed=true],.choices button[aria-expanded=true]{box-shadow:inset 0 0 0 2px #31937c}
+.choices svg{fill:none;stroke:currentColor;stroke-linecap:round;stroke-linejoin:round;stroke-width:2;width:32px;margin-bottom:8px}
+.choices b{font-size:19px;letter-spacing:.05em}
+.choices span{font-size:12px;font-weight:500}
+#chooseDriver{background:#125b4d;color:white}
+#chooseDriver svg{color:#ffdc89}
+#chooseDriver span{color:#d3f2df}
+.direction{display:flex;justify-content:space-between;font-size:13px;margin:16px 0 8px;font-weight:700}
+.direction span{font-size:12px;color:#658276}
+#seatChart{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;padding:9px;border:1px solid #c6d9cd;border-radius:22px 10px 10px 22px}
+#seatChart span,#seatChart button{padding:0;line-height:36px;background:#dcebe3;border-radius:8px;font:700 15px/36px system-ui;text-align:center}
+#seatChart span{color:#836025;background:#f4e6c7;font-size:13px}
+#seatChart button:nth-last-child(-n+3){box-shadow:inset 3px 0 #9ebfae}
+#seatChart button:hover,#seatChart button[aria-pressed=true]{background:#146153;color:white}
+#seatPicker p{margin-top:9px;text-align:center}
+@media(max-height:475px) and (min-width:560px){
+ #roleDialog{width:min(730px,96vw)}
+ #roleDialog section:has(#seatPicker:not([hidden])){display:grid;grid-template-columns:1fr 1.25fr;column-gap:18px;align-items:center;padding:14px}
+ #seatPicker{grid-column:2;grid-row:1/3}
+ .direction{margin-top:0}
+ .choices{margin-top:10px}.choices button{padding:10px}.choices svg{display:none}
+ #roleDialog .badge{display:none}
+}
+#chooseRole{background:#cbe6dc}
+#rideHint{display:none}
+#hud.riding :is(#belt,#action,#park,#reset,#radio,#localVoice,.touch,.caption){display:none}
+#hud.riding #rideHint{display:block;margin-top:6px;color:#386456;font-size:12px}
+#layout button[data-own]{outline:2px solid #cb7113;outline-offset:-2px}
+@media(max-width:810px),(max-height:550px){#hud.riding #rideHint{display:none}}
+#fareClose{display:none;position:absolute;top:14px;right:14px;width:39px;height:39px;padding:0;font:400 26px/1 system-ui;color:white;background:#0c3d37de;border-radius:50%}
+#hud.reading :is(.title,.perspective,.middle,.controls,.touch,.route .map,.route .legend,.route .line,#layout){display:none}
+#hud.reading #fareClose{display:block}
+#hud.reading .top{display:block}
+#hud.reading .route{width:fit-content;padding:6px 13px}
+#hud.reading .route .eyebrow{display:none}
+#hud.reading .route :is(h2,.number){font-size:14px;margin:0}
+#hud.reading .dash{padding:7px 12px;min-width:0}
+#hud.reading .dash b{font-size:19px}
+#hud.reading .dash :is(.meter,#event){display:none}
+#hud.reading .dash .row{gap:8px}
+#hud.riding .controls{min-width:0}
+@media(max-width:530px){#hud.riding .controls{width:auto}#hud.riding .buttons{display:flex;flex-direction:column;align-items:stretch}#hud.riding .buttons button{padding:7px 12px}}
 </style></head>
 <body><canvas id="road"></canvas>
 <div id="hud">
+<button id="fareClose" title="返回座位视角" aria-label="返回座位视角">×</button>
 <div class="top">
 <div class="title row paper"><div class="badge">4</div><div><b>紫荆小巴</b><small>五山试驾场　/　模拟环线</small><button id="localVoice" title="同一浏览器的两个试驾页可手动开启按键语音" aria-pressed="false">双页语音 · 关</button><button id="track" title="T 跟拍司机进出、带扣和乘客登车" aria-pressed="true">跟拍 · 开</button></div></div>
+<div class="perspective paper" role="group" aria-label="驾驶视角">
+<button id="firstPerson" aria-pressed="false" aria-keyshortcuts="1" title="1　驾驶位第一视角，按 T 恢复跟拍"><kbd aria-hidden="true">1</kbd>第一视角</button>
+<button id="thirdPerson" aria-pressed="false" aria-keyshortcuts="3" title="3　车后第三视角，按 T 恢复跟拍"><kbd aria-hidden="true">3</kbd>第三视角</button>
+</div>
 <div class="route paper"><div class="eyebrow" id="status">下一站</div><div class="row"><h2 id="stop">泰山九栋</h2><span class="number" id="dist"></span></div>
 <svg class="map" viewBox="0 0 240 75"><rect x="17" y="10" width="206" height="55" rx="27.5" fill="#eaf2e8" stroke="#246e5e" stroke-width="5"/><path d="M114 4l12 6-12 6zm12 55-12 6 12 6z" fill="#246e5e"/>
 <g id="markers" fill="#fff7e4" stroke="#0d604f" stroke-width="3"></g><circle id="carpoint" cx="74" cy="10" r="7" stroke="#fff" fill="#e96034" stroke-width="2.8"/></svg>
@@ -89,10 +164,24 @@ canvas#road{position:fixed;inset:0;touch-action:none;width:100%;height:100%;curs
 <div class="dash"><div class="row"><span><b id="speed">0</b> <small>km/h</small></span><span id="gear" class="gear">N</span></div><div class="meter"><div id="power"></div></div><div id="event">已停稳</div></div>
 <div class="controls paper"><div class="buttons">
 <button id="belt" title="停稳后可系上或解开驾驶位安全带">B　系上安全带</button>
-<button id="action">E　上下客</button><button id="auto">P　自动驾驶</button>
+<button id="action">E　上下客</button><button id="chooseRole" aria-haspopup="dialog" title="P 选择司机位或乘客位">P　切换身份</button>
 <button id="park" title="空车在端点停稳、驾驶员解开安全带后可离车">F　离车停放</button>
 <button id="cam">C　视角</button><button id="reset">R　回站</button><button id="radio" aria-pressed="false" title="按住 V 呼叫调度，松开发送">V　对讲</button></div>
-<div class="notes"><div class="caption">W / S 前进和倒车　　 A / D 转向　　 空格刹车　　 拖动环视</div><div id="radioStatus" role="status"></div></div></div>
+<div class="notes"><div class="caption">W / S 前进和倒车　　 A / D 转向　　 空格刹车　　 拖动环视</div><span id="rideHint">点按二维码放大，拖动画面环视</span><div id="radioStatus" role="status"></div></div></div>
 </div>
 <div class="touch"><div><button data-key="KeyA">◀</button><button data-key="KeyD">▶</button></div><div><button data-key="KeyS">倒</button><button data-key="Space">刹</button><button data-key="KeyW">进</button></div></div>
-</div><div id="load">正在准备紫荆小巴 …</div><script>/*BUNDLE*/</script></body></html>
+</div><div id="load">正在准备紫荆小巴 …</div><dialog id="roleDialog" aria-labelledby="roleTitle">
+<section>
+<header><div class="badge">4</div><div><h2 id="roleTitle">紫荆小巴</h2><p id="roleIntro"></p></div><button id="closeRoles" aria-label="取消换座">×</button></header>
+<div class="choices">
+<button id="chooseDriver"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="13"/><path d="M3 14q13-4 26 0M7 14q8 3 7 15m11-15q-8 3-7 15"/><circle cx="16" cy="16" r="2"/></svg><b>司机位</b><span>自己驾驶</span></button>
+<button id="choosePassenger" aria-expanded="false" aria-controls="seatPicker"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="13" cy="6" r="3"/><path d="m5 10 3 13q.3 2 3 2h11m-11-13 2 7h9q2 0 2.9 2L28 28m-11-15 2 2h5"/></svg><b>乘客位</b><span>选座后自动行驶</span></button>
+</div>
+<div id="seatPicker" hidden>
+<div class="direction"><span>‹ 车头</span>点座号入座<span>车尾 ›</span></div>
+<div id="seatChart"><span>驾</span></div>
+<p>01 号是副驾，14–16 号朝车尾。</p>
+</div>
+</section>
+</dialog>
+<script>/*BUNDLE*/</script></body></html>

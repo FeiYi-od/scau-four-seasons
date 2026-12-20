@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import {stampGLB} from './stamp-glb.mjs';
 import {build} from 'esbuild';
 import {readFileSync,writeFileSync} from 'node:fs';
 import {gunzipSync} from 'node:zlib';
@@ -14,6 +15,7 @@ const student=gunzipSync(readFileSync(resolve(engine,mesh)));
 const result=await build({absWorkingDir:cwd,entryPoints:['main.js'],metafile:true,
   alias:{'bus.glb':model,'wushan-avatar':resolve(engine,'src/view/avatar.ts')},
   plugins:[{name:'shared-three',setup(ctx){
+    ctx.onLoad({filter:/\.glb$/i},({path})=>({contents:stampGLB(readFileSync(path)),loader:'binary'}));
     ctx.onResolve({filter:/^three$/},()=>({path:resolve(cwd,'node_modules/three/build/three.module.js')}));
   }}],
   define:{__PLAYER__:JSON.stringify(student.toString('base64'))},

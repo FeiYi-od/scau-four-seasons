@@ -97,7 +97,7 @@ export async function makeRiders(bus,node,run,belts){
       const actor=i?slot?.avatar:driver;
       const state=i?slot?.rider:run.driver;
       if(slot){
-        const near=(view===3&&i===6||view===4&&i===1)&&state.board===1;
+        const near=(view===3&&(run.personal?state===run.personal:i===6)||view===4&&i===1)&&state.board===1;
         if(slot.near!==near)actor.firstPerson(slot.near=near);
         actor.root.visible=true;
         board(actor,unit.anchor,state.board,dt,time,state.leaving,heightAt);

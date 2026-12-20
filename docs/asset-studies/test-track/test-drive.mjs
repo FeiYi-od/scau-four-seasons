@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: GPL-3.0-only
-import {Vehicle,ShuttleService,stops} from './drive.js';
+import {Vehicle,ShuttleService,stops,motion} from './drive.js';
 import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 const file=process.argv[2]&&readFileSync(process.argv[2]);
@@ -165,4 +165,73 @@ for(const rate of [30,60,120]){
  assert.equal(run.delivered,32);
  assert.equal(peak,8);
  console.log('Driver transitions, restraints, boarding, terminal parking, 32 trips passed at',rate,'Hz');
+}
+
+// Match the browser's automatic dispatcher, including its eight-avatar
+// pool for departing passengers and people waiting next to the vehicle.
+{
+ const car=new Vehicle(meta),run=new ShuttleService(car,seats),dt=1/60;
+ const {riders,driver}=run;
+ for(const seat of [-1,17,1.5,NaN,'1'])assert.throws(()=>run.beginRide(seat),RangeError);
+ for(let seat=1;seat<=16;seat++){
+   const viewer=run.beginRide(seat);
+   assert(run.personal===viewer&&viewer.personal&&viewer.seat===seats[seat-1]);
+   assert(run.car===car&&run.riders===riders&&run.driver===driver);
+   assert.equal(viewer.goal,null);
+   assert.equal(run.station,0);
+   assert(car.at(stops[0])&&!run.delivered&&!run.hold&&!car.v&&!run.busy);
+   assert(run.adjust.r===driver&&!driver.belted&&!viewer.belted&&run.locked);
+   const row=viewer.seat.userData.row,visits=[];
+   let driverMotion=false,passengerMotion=false,peak=0;
+   for(let frame=0;frame<360*60;frame++){
+     car.step(dt,{auto:true,lock:run.locked},run.stop);
+     assert(!car.blocked);
+     if(run.boardable&&Math.abs(car.v)<.01){
+       assert(run.service());
+       visits.push(run.station);
+       if(run.busy.arrival)assert(run.stop.terminal&&run.busy.exit>0&&!run.busy.board);
+       else assert(run.busy.board>0);
+       if(!run.stop.terminal)assert(run.busy.exit>0&&run.busy.dwell>=3);
+     }
+     run.exchange(dt);
+     if(driver.strap>0&&driver.strap<1){
+       assert(!viewer.strap&&!run.driverBelt);
+       driverMotion=true;
+     }
+     if(viewer.strap>0&&viewer.strap<1){
+       assert(run.driverBelt&&!viewer.belted);
+       passengerMotion=true;
+     }
+     assert(viewer.board===1&&!viewer.leaving&&riders.includes(viewer)&&!run.canPark);
+     assert(!run.toggleBelt()&&!run.togglePassengerBelt(viewer.seat));
+     if(car.v!==0)assert(run.secured&&viewer.belted&&!run.locked);
+     if(!run.secured)assert(!car.v&&run.locked);
+     const b=run.busy;
+     if(b){
+       let active=riders.length;
+       for(const a of b.actions){
+         assert(a.r.seat.userData.row!==row);
+         if(row===6)assert(a.r.seat!==seats[5]);
+         if(!a.out&&b.t>=b.dwell&&!a.started)active++;
+         if(a.out&&a.done&&b.t-a.cleared<motion.clearance)active++;
+       }
+       assert(active<=8,'avatar overflow in seat '+seat);
+       peak=Math.max(peak,active);
+     }
+     if(visits.length===11&&car.v>0)break;
+   }
+   assert(driverMotion&&passengerMotion&&peak>1);
+   assert.deepEqual(visits,[0,1,2,3,4,4,5,6,7,0,0]);
+   assert(car.v>0&&run.delivered>0&&run.station===1);
+ }
+ // Switching during a belt animation or a boarding sequence cancels it.
+ run.beginRide(3);run.exchange(.6);
+ assert.equal(run.beginRide(0),null);
+ assert(run.service());run.exchange(.7);assert(riders.length);
+ run.beginRide(0);
+ assert(!run.personal&&!run.busy&&!run.door&&!run.parked&&!run.adjust);
+ assert(!run.delivered&&!run.lastServed&&!run.hold&&!run.station&&car.at(run.stop));
+ assert(!riders.length&&driver.board===1&&!driver.strap&&!run.driverBelt&&run.locked);
+ assert(run.canPark&&run.toggleBelt());
+ console.log('All 16 passenger seats: belt sequence, stops, two termini, restart and driver reset passed');
 }

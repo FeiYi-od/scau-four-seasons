@@ -34,16 +34,35 @@ export class ShuttleService{
     this.car=car;
     this.seats=seats;
     this.riders=[];
+    this.driver={};
+    this.beginRide(0);
+  }
+  // Starting a different role starts a fresh trip, even during a transfer.
+  // Keep the references held by the vehicle renderer and radio controller.
+  beginRide(seatNumber){
+    if(!Number.isInteger(seatNumber)||seatNumber<0||seatNumber>16||
+       (seatNumber&&!this.seats[seatNumber-1]))throw RangeError('座位编号须为 0 至 16');
+    this.car.reset(0);
+    this.riders.length=0;
+    this.personal=null;
     this.station=0;
     this.lastServed=0;
     this.delivered=0;
     this.parked=false;
-    this.driver={board:1,strap:0,belted:false};
+    Object.assign(this.driver,{board:1,strap:0,belted:false});
     this.door=null;
     this.adjust=null;
     this.busy=null;
     this.hold=0;
     this.nextID=1;
+    if(seatNumber){
+      // The viewer starts seated and remains on board at both termini.
+      this.personal={seat:this.seats[seatNumber-1],goal:null,id:this.nextID++,personal:true,
+        board:1,strap:0,belted:false,leaving:false};
+      this.riders.push(this.personal);
+      this.adjust={r:this.driver,closing:true,t:0,next:this.personal};
+    }
+    return this.personal;
   }
   get stop(){return stops[this.station]}
   get driverBelt(){return this.driver.belted}
@@ -55,7 +74,7 @@ export class ShuttleService{
     return this.available&&!this.riders.length&&this.stop.terminal&&this.car.at(this.stop)&&this.car.v===0;
   }
   get canPark(){return !this.driverBelt&&this.emptyEndpoint}
-  get canToggleBelt(){return this.available&&this.car.v===0}
+  get canToggleBelt(){return !this.personal&&this.available&&this.car.v===0}
   get driverFree(){return !this.parked&&!this.door&&this.adjust?.r!==this.driver}
   toggleBelt(){return this.startBelt(this.driver)}
   togglePassengerBelt(seat){return this.startBelt(this.riders.find(r=>r.seat===seat))}
@@ -102,8 +121,12 @@ export class ShuttleService{
         [[1],[13],[6],[10]]
       ][leg];
       const terminus=this.station<baysPerSide.length?baysPerSide.length:0;
+      const reserved=this.personal?.seat.userData.row;
       for(const [number,through] of manifest){
         const seat=this.seats[number-1];
+        // Nobody walks past the viewer. Rear-facing seats don't displace
+        // any scheduled riders, so leave the 06 slot for that avatar.
+        if(seat.userData.row===reserved||(reserved===6&&number===6))continue;
         const goal=through?terminus:next(this.station);
         const r={seat,goal,id:this.nextID++,board:-.5,strap:0,belted:false,leaving:false};
         actions.push({r,out:false,start:dwell+[0,.61,1.04,1.68][actions.length-off.length]});
@@ -131,7 +154,10 @@ export class ShuttleService{
       m.t+=dt/belt;
       if(m.t>1-1e-9)m.t=1;
       m.r.strap=m.closing?m.t:1-m.t;
-      if(m.t>=1){m.r.belted=m.closing;this.adjust=null}
+      if(m.t>=1){
+        m.r.belted=m.closing;
+        this.adjust=m.next?{r:m.next,closing:true,t:0}:null;
+      }
       return;
     }
     const b=this.busy;
