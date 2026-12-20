@@ -21,20 +21,9 @@ __pycache__/
 /Wushan-game/
 /release-files/
 
-# Web build outputs and local QA reports (see web/README.md)
+# The archived edition belongs in a separate checkout.
 /Wushan-web/
-/web/dist/
-/web/publish/
-/web/delivery/
-/web/source/web/dist/
-/web/cover-tests/
-/web/checks/
-/web/finish-*.log
-/web/*-*.png
-/web/gpu-tests/regression-*/
-
-# Gym client bundler dependencies (see tools/arena/bundle.mjs)
-/tools/arena/node_modules/
+node_modules/
 
 # Local Wushan preview
 /_site/

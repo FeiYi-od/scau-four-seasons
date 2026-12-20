@@ -82,12 +82,12 @@ class CheckFront(unittest.TestCase):
                 self.assertTrue(min(u) > 1.93 or max(u) < -1.93, group)
 
     def test_web_viewpoints(self):
-        web = HERE.parents[2] / "web"
-        campus = web / "source" / "web" / "assets" / "campus.gz"
-        if not campus.exists() and not (web / "source").exists():
-            campus = web / "assets" / "campus.gz"
-        if not web.is_dir():
-            self.skipTest("Standalone district checkout without web data")
+        # This grid is a modelling reference, independent of the retired client.
+        reference = HERE.parents[1] / "campus" / "reference"
+        campus = reference / "campus.gz"
+        if not reference.parent.is_dir() and not (HERE.parents[2] / "wushan.py").is_file():
+            self.skipTest("Standalone district checkout without campus data")
+        self.assertTrue(campus.is_file(), "Missing campus reference grid")
         with gzip.open(campus, "rb") as f:
             w, h, step, _, x0, y0 = struct.unpack("<6H", f.read(12))
             f.seek(12 + 2*math.ceil(w/step)*math.ceil(h/step))

@@ -1,6 +1,6 @@
 # 五山共建，怎样看一份投稿
 
-[给维护者的 AI Skill](../.agents/skills/wushan-maintain/SKILL.md) · [贡献指南](../CONTRIBUTING.md) · [Web 共建](../web/CONTRIBUTING.md) · [分区接口](../src/districts/CONTRACT.md) · [发布办法](../tools/release/USAGE.md)
+[给维护者的 AI Skill](../.agents/skills/wushan-maintain/SKILL.md) · [贡献指南](../CONTRIBUTING.md) · [引擎](../engine/) · [玩法开发](../game/) · [分区接口](../src/districts/CONTRACT.md) · [发布办法](../tools/release/USAGE.md)
 
 **能说清改了什么、怎样看见、哪里还没测，就可以开始审。** 想改一栋楼、一段校道或一个玩法，都可以直接准备 PR。无需先认领，也不用先开 Issue。独立游戏和个人改编可以留在 Fork，欢迎到[五山作品展](showcase/README.md)分享。
 
@@ -40,13 +40,13 @@
 | --- | --- | --- |
 | 草稿 | 比较合并预览，只做静态检查 | 还缺哪些证据。转为待审会重跑 |
 | 分区建模 | 按受影响的已登记入口生成模型并跑对应测试；Blender-only 嵌套贡献（教三、华山 12、13 栋、泰山 13 栋精装）标为“需人工”，未登记/未覆盖入口标为异常；核对网页网格 | 参考来源、估算、地坪、遮挡、同机位前后图和第二个角度 |
-| Web、网页工具 | 四种页面构建、源码包复建、几何和碰撞样例、离线单文件 ≤100 MB 体积校验、Chromium 入口与错误状态 | 真实骑行、触屏手感、旧链接、断网和恢复后流量 |
-| 综合体育馆（arena） | 改到 `tools/arena/**`、`src/campus/arena/**`、`web/source/web/src/arena*`、`arena-client.js`、`arena-*.gz`、`arena-*.json` 或 `pack_arena*.py` 时，随 Web 复测追加：客户端打包可复建且与提交一致、内景图层与灯光校验、校园侧步行路线 | 内景建模与 HD 外壳（Blender）、馆内浏览器实测、导览与练习效果 |
-| 站点几何与步行（site-geometry） | 改到 `tools/site-geometry/**`（文档除外）、`web/source/web/site-*`、`web/source/web/src/site-walk.js` 或 `web/source/web/tools/check_contacts.cjs` 时，网页检查（`web-static`）运行 55 条站点路线与北门/门洞检查（该步骤对所有触发网页检查的改动都会运行） | 布局与生成器的 Blender/NumPy/Shapely 重算、`browser.py` 真实 WebGL 旅程、配准与素材许可 |
+| 引擎、玩法和首页 | [Engine QA](../.github/workflows/engine-qa.yml) 做类型检查、指定无画面测试、整站编译和完整性检查。浏览器实测桌面与模拟触屏的首页、影集、手记、地点搜索和游戏启动 | 真实设备、首屏性能、地图细节及存档兼容性 |
+| 共建包 | [Game Check](../.github/workflows/game-check.yml) 校验数据、依赖、作者工具、预览和反例 | 核对新包的实际操作、跨包触发和回退 |
+| 体育馆、地形与通行 | 涉及场馆时追加 `engine/tests/arena-*.test.ts`。地图和地面改动触发整站检查 | 部分入口有专门测试。仍需步行、骑行、进出场馆，查地面、碰撞与渲染是否一致 |
 | 共建规则和工作流 | 规则自测，工作流变动按影响追加复测 | 权限有没有扩大，测试能否识别错误样例 |
 | 合入 main | 对实际推送范围重新检查 | 记录合并提交和结果，决定何时发布 |
 
-[五山共建](../.github/workflows/contributions.yml)支持手动复测。工作流用第一父提交比较文件差异，复测共建规则、已登记的分区入口和[网页](../.github/workflows/web-qa.yml)，包括场馆打包、图层灯光、校园步行、站点路线和门洞。请在本机补跑 `walk-check.mjs` 和浏览器里的 `test-arena.mjs`。自动检查不启动整校 Blender 渲染。视觉效果、素材许可和未验证的设备仍需人工确认。合并冲突、等待 Fork 运行授权和缺少本次运行结果都记为待核。
+[五山共建](../.github/workflows/contributions.yml)支持手动复测。按第一父提交比较文件差异，全量检查已登记分区、共建规则和引擎入口。草稿 PR 会跳过高成本检查，转为待审后再看结果。自动流程不渲染整校 Blender 工程。复测未完成、合并冲突和等待授权要单列。
 
 #### 分区结果怎么看
 
@@ -74,15 +74,22 @@ python3 -I tools/ci/check_districts.py --base "$base" --head HEAD --list
 
 实际生成模型会运行投稿代码。先读差异，在无凭据的隔离环境检出待审提交，再去掉 `--list`。本地全量检查用 `python3 -I tools/ci/check_districts.py --all`。独立地标、手工模型或没有入口的分区，按[模块复建](REBUILD.md#按模块共建)验证。
 
-改到综合体育馆时，CI 会在 Web 复测中追加 `node tools/arena/check-arena-layer.mjs`、`node tools/arena/walk-campus-check.mjs` 和打包一致性检查；本机可单独运行它们。需要 Blender 外壳或馆内浏览器实测时按 [tools/arena/USAGE.md](../tools/arena/USAGE.md) 准备；`walk-check.mjs`、`test-arena.mjs` 不在自动检查内。
+涉及引擎、首页或玩法时，在仓库根目录运行下列命令。首次使用需要 Node.js 22 或 24，浏览器检查使用 Chromium。
 
-网页检查的 `web-static` 会运行 `node tools/site-geometry/check.cjs` 与 `node tools/site-geometry/portal.cjs`（只要触发网页检查就执行；改到 `tools/site-geometry/**` 非文档、`web/source/web/site-*`、`web/source/web/src/site-walk.js`、`web/source/web/tools/check_contacts.cjs` 会确保触发）。只改 `models/xiyuan/**` 不触发网页检查。教三、华山的 `src/districts/` 建模脚本会触发分区和网页检查。网页检查使用已提交的模型包，改动单楼后要重新生成并替换 `site-*` 才能看到效果。布局/生成器的 Blender、NumPy、Shapely 重算和 `browser.py` 的真实 WebGL 旅程仍按 [tools/site-geometry/README.md](../tools/site-geometry/README.md) 在本机执行。
+```sh
+npm --prefix engine ci
+npm --prefix engine run typecheck
+python3 -I tools/gamekit/build.py --check
+python3 -I tools/gamekit/build.py --source --serve 4287
+```
+
+另开终端运行 `node tools/landing/check.mjs http://127.0.0.1:4287/`。完整无画面回归用 `npm --prefix engine test`。浏览器脚本会遍历主入口，具体玩法需另做实际操作。只改某个动作，可在 `engine/` 里用 `node --import tsx --test tests/interaction.test.ts` 等单项复测。
 
 ## 从源码到上线
 
 - **模型**　Python 是生成步骤，`.blend` 是可编辑工程。脚本还需要对应输入和底本。可重建部分交脚本及必要数据。手工内容另附有权分发的工程、固定 Release、校验值和导入办法。片区试装与整校验收分开登记。
-- **网页**　用当前代码运行 `python3 web/pack.py` 或 `python3 wushan.py web --checkout . --out 新目录`。改 Blender 后按[网格导出说明](../web/复建.md)更新相应网页数据。重新打包旧网格无法验证新模型。
-- **交付**　在 Actions 的「五山共建」选择主分支手动运行，按需勾选「离线候选包」。检查通过后，可在该次运行的 Artifacts 下载离线网页、提交号和 SHA-256 清单，保留 3 天。发布要记录来源提交、校验值和上个可用版本。对外分别说明已合入、已发包和已上线，保留可回退的版本。CI 不持有部署密钥，不会自动修改站点。
+- **网页**　在根目录执行 `npm --prefix engine ci` 和 `python3 -I tools/gamekit/build.py --source --out _site`。只发布校验过的静态文件。保留旧入口、历史资源和下载链接，避免移动仍在缓存中的分区。谁改了首页、署名、引擎和地图，要能在记录中区分。
+- **离线交付**　在「五山共建」选择主分支手动运行，按需勾选「离线候选包」。检查通过后，在 Artifacts 下载含 `五山引擎.html`、`COMMIT` 和 `SHA256SUMS` 的压缩包，保留 3 天。与 Fork 的多文件 Game Preview 分开验收。
 
 ## 更新游历五山的共建内容
 
@@ -91,4 +98,4 @@ python3 -I tools/ci/check_districts.py --base "$base" --head HEAD --list
 1. 在可信的 `main` 版本审查新包及依赖。检查站点、署名、信息与隐私，对照 [Game Check](../.github/workflows/game-check.yml) 的结果。工作流或工具本身有变化时单独复核，避免把 PR 的脚本交给有发布权限的环境。合入后用最新干净 `main`，运行 `python3 -I tools/gamekit/build.py --check` 和 `python3 -I tools/gamekit/build.py --serve`。不加 `--example`。
 2. 用独立的干净目录检出最新 `gh-pages`。在 `main` 根目录运行 `python3 -I tools/gamekit/stage.py --pages ../scau-pages`，把末尾路径换成该目录。工具核对两端公开分支、运行版清单和来源，始终从基准图重建所有已合入的共建包。只准备 `play.html` 和一个新版本地图文件，不会自动暂存、提交或推送。重复版本或基础引擎变化会停下提示。
 3. 在该 Pages 目录启动本机 HTTP，检查首页、进入游戏、来源、路线、交互、手机与旧存档兼容性。换包会产生独立存档版本，需要先说明兼容结果。检查 `git status --short`，只暂存入口和工具列出的地图，保留旧资源。记录 `main` 版本与上一个 Pages 提交，确认授权后一并提交，正常推送 `gh-pages`。有并发变更时基于最新分支重新准备。核对部署结果及[公网入口](https://kevinyoung-kw.github.io/scau-four-seasons/play.html)。若需回退，复核并还原该次入口改动，保留已被浏览器引用的资源。
-4. 更新引擎或整校底图时，先留一份可核验的纯基础发布版本，不能把已叠包的图作为新基准。运行 `python3 -I tools/gamekit/pin.py --source ../scau-pages` 生成 `game/runtime.lock.json` 和 `game/base.json`。复测现有包及示例，复核两个文件的差异再合入。随后按上述步骤叠加共建内容。不要把私有引擎工程、源映射或测试数据放入公开站点。
+4. 更新引擎、首页或整校底图时，先在可信的干净主分支执行 `python3 -I tools/gamekit/build.py --source --base-only --out _site`，生成不含 `game/packs` 和演示包的基础站。审核差异、浏览器实测，按前述步骤保留旧资源并发布。用已发布的干净页面副本运行 `python3 -I tools/gamekit/pin.py --source ../scau-pages` 生成 `game/runtime.lock.json` 和 `game/base.json`。再以固定运行版和源码分别验证现有包。复核这两个文件再合入，随后按上面步骤叠加已合入的共建包。避免在索引里重复收录同一包。

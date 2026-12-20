@@ -1,9 +1,9 @@
 {
   "commit": "94c577a1105d0d51e4cf57c0d22fac298a124420",
-  "files": 4431,
+  "files": 4592,
   "game": "f668ba5e8b2585d2dce81d02649384ec4662fa243c53c15f4a9b6dc30595e22e",
   "index": "1859d09836bc38d4069884755016e031543de55bbaf738de999ca1509130d7f0",
-  "inventory": "774ab34518f110779c79d1df643e790c369481db2f251dae226d73124997d1e3",
+  "inventory": "fabdeccd1915b2f3de731b99b6d1dea7bcd0c68349d55d5a925bb45045a0b49b",
   "schema": 1,
   "script": "engine.10a94a6d5c4e.js",
   "world": "7f35640ee79f7b48e92dc6e1ea5d18de5bc884d2d0c8a92fcc09c9ab21d47ff2"

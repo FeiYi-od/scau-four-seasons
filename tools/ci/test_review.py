@@ -17,23 +17,30 @@ class Scope(unittest.TestCase):
         return review["plan"]([("M", path) for path in paths], full=full)
 
     def test_build_inputs_and_documentation(self):
-        guides = self.plan("web/README.md", "web/CONTRIBUTING.md", "src/districts/taishan/README.md")
+        guides = self.plan("engine/README.md", "game/README.md", "src/districts/taishan/README.md")
         self.assertFalse(guides["web"] or guides["rules"] or guides["districts"])
         self.assertEqual(set(guides["counts"]), {"说明与资料"})
-        for item in ("web/复建.md", "web/qa/requirements-ci.txt", "web/source/web/assets/bark.webp",
-                     "tools/ci/test_web_checkout.py", "tools/html-pack/pack.py", "wushan.py"):
+        for item in ("engine/src/kernel/world.ts", "engine/src/systems/vehicleImpact.ts",
+                     "engine/public/models/bark.webp", "engine/package-lock.json", "engine/tests/new.test.ts",
+                     "tools/landing/cover/index.html", "game/packs/new/activity.json", "tools/gamekit/new.py",
+                     "tools/ci/test_launcher.py", ".github/workflows/engine-qa.yml", "tools/html-pack/pack.py", "wushan.py"):
             self.assertTrue(self.plan(item)["web"], item)
 
     def test_models_and_client(self):
         taishan = self.plan("src/districts/taishan/shop.py")
         self.assertTrue(taishan["districts"] and taishan["web"])
         self.assertFalse(taishan["all_districts"])
-        self.assertTrue(self.plan("web/source/web/assets/campus.gz")["districts"])
-        ride = self.plan("web/source/web/src/ride.js", "web/source/web/src/direct.js")
+        self.assertTrue(self.plan("src/campus/reference/campus.gz")["all_districts"])
+        ride = self.plan("engine/src/systems/vehicleImpact.ts", "engine/src/kernel/stream.ts")
         self.assertTrue(ride["web"])
         self.assertFalse(ride["districts"])
         self.assertIn("路面与通行", ride["counts"])
         self.assertIn("资源加载", ride["counts"])
+        self.assertIn("引擎与运行时", ride["counts"])
+        self.assertIn("玩法与创作", self.plan("game/packs/team/goal.json")["counts"])
+        self.assertIn("网页交互", self.plan("tools/landing/atlas/explore.js")["counts"])
+        self.assertFalse(self.plan("engine/docs/arena-views.md")["web"])
+        self.assertTrue(review["plan"]([("D", "engine/content/packs/old.json")])["web"])
 
     def test_maintenance_and_manual_runs(self):
         for path in (".github/workflows/contributions.yml", ".agents/skills/wushan-maintain/SKILL.md",
@@ -46,49 +53,44 @@ class Scope(unittest.TestCase):
 
     def test_arena_paths_set_web_and_manual_hint(self):
         arena = (
-            "tools/arena/check-arena-layer.mjs", "tools/arena/walk-campus-check.mjs",
-            "tools/arena/bundle.mjs", "tools/arena/USAGE.md",
             "src/campus/arena/indoor/model.py", "src/campus/arena/indoor/README.md",
-            "web/source/web/src/arena/app.js", "web/source/web/src/arena/walk.mjs",
-            "web/source/web/arena-client.js", "web/source/web/arena-layer.gz",
-            "web/source/web/arena-layer.json", "web/source/web/arena-lights.json",
-            "web/source/web/arena-indoor.gz", "web/source/web/arena-shell.bin.gz",
-            "web/source/web/pack_arena.py", "web/source/web/pack_arena_layer.py",
-            "web/source/web/src/arena-link.js", "web/source/web/src/arena-surface.js",
+            "engine/public/models/arena.glb.gz", "engine/content/venues/arena.json",
+            "engine/src/view/arena/facade.ts", "engine/src/view/arenaBoard.ts",
+            "engine/src/adapters/arenaInstances.json", "engine/src/adapters/arenaSeats.ts",
+            "engine/src/kernel/basketContacts.ts", "engine/scripts/qa/arena-views.mjs",
+            "engine/tests/arena-visual.test.ts",
         )
         for item in arena:
             result = self.plan(item)
             self.assertTrue(result["arena"] and result["web"], item)
             self.assertIn("场馆内景与步行", result["counts"])
             self.assertFalse(result["districts"], item)
-        for item in ("web/README.md", "docs/arena/lobby.png", "web/source/web/src/ride.js",
-                     "web/source/web/build_online.py", "src/districts/taishan/model.py",
-                     "web/source/web/src/immersion.js", "tools/arena-not/check.mjs"):
+        for item in ("engine/README.md", "docs/arena/lobby.png", "engine/src/adapters/road.ts",
+                     "engine/scripts/build.mjs", "src/districts/taishan/model.py",
+                     "engine/docs/arena-seating.md", "src/campus/arena-not/check.mjs"):
             result = self.plan(item)
             self.assertFalse(result["arena"], item)
-        hint = self.plan("tools/arena/walk-campus-check.mjs", full=False)
+        hint = self.plan("engine/scripts/qa/arena-views.mjs", full=False)
         note = review["brief"](hint, "0" * 40, "1" * 40)
-        self.assertIn("arena 客户端打包", note)
+        self.assertIn("持球和离馆后的连续性", note)
         full_note = review["brief"](self.plan(full=True), "0" * 40, "1" * 40)
         self.assertIn("场馆内景与步行", full_note)
 
     def test_site_geometry_paths_set_web_and_manual_hint(self):
         site = (
-            "tools/site-geometry/check.cjs", "tools/site-geometry/portal.cjs",
-            "tools/site-geometry/layouts/xy.json", "tools/site-geometry/layouts/js.json",
-            "tools/site-geometry/pack.py", "tools/site-geometry/browser.py",
-            "web/source/web/site-base.gz", "web/source/web/site-xy.gz",
-            "web/source/web/site-signs.webp", "web/source/web/site-assets.json",
-            "web/source/web/src/site-walk.js",
-            "web/source/web/tools/check_contacts.cjs",
+            "tools/site_patch/check.py", "engine/src/adapters/campus.ts",
+            "engine/src/adapters/mapGeometry.ts", "engine/src/adapters/mapGround.ts",
+            "engine/content/campus/places.json", "engine/public/campus/tiles.bin.gz",
+            "engine/scripts/inspection/entries/terrain.mjs", "engine/src/adapters/road.ts",
+            "engine/tests/map-zhanguan.test.ts",
         )
         for item in site:
             result = self.plan(item)
             self.assertTrue(result["site"] and result["web"], item)
             self.assertIn("站点几何与步行", result["counts"])
             self.assertFalse(result["districts"], item)
-        for item in ("tools/site-geometry/README.md", "models/xiyuan/xiyuan_v11.py",
-                     "web/README.md", "web/复建.md", "web/source/web/src/ride.js",
+        for item in ("tools/site_patch/README.md", "models/xiyuan/xiyuan_v11.py",
+                     "engine/README.md", "engine/content/campus/README.md", "engine/src/ui/vehicles.ts",
                      "src/districts/history/jiaosan/build.py"):
             self.assertFalse(self.plan(item)["site"], item)
         self.assertFalse(self.plan("models/xiyuan/xiyuan_v11.py")["web"])
@@ -98,7 +100,7 @@ class Scope(unittest.TestCase):
             self.assertTrue(scope["districts"] and scope["web"], source)
             self.assertFalse(scope["site"], source)
         self.assertTrue(self.plan(full=True)["site"])
-        note = review["brief"](self.plan("tools/site-geometry/check.cjs"), "0" * 40, "1" * 40)
+        note = review["brief"](self.plan("engine/src/adapters/mapGeometry.ts"), "0" * 40, "1" * 40)
         self.assertIn("站点几何与步行", note)
         full_note = review["brief"](self.plan(full=True), "0" * 40, "1" * 40)
         self.assertIn("站点几何与步行", full_note)
@@ -130,8 +132,8 @@ class Scope(unittest.TestCase):
             git("rm", "-q", original)
             bad = "notes/unsafe\nEND_NOTE\nweb=false\n::error::boom.md"
             add(bad)
-            (root / "web").mkdir()
-            (root / "web/pack.py").write_text("untracked", encoding="utf-8")
+            (root / "engine").mkdir()
+            (root / "engine/package.json").write_text("untracked", encoding="utf-8")
             staged = cli("--staged", "--actions")
             self.assertIn("2 个变动路径", staged)
             self.assertIn("1 条旧路径", staged)
@@ -158,9 +160,9 @@ class Scope(unittest.TestCase):
             git("add", "README.md")
             git("commit", "-qm", "base")
             base = git("rev-parse", "HEAD")
-            for name in ("tools/arena/walk-campus-check.mjs",
+            for name in ("engine/scripts/qa/arena-views.mjs",
                          "src/campus/arena/indoor/model.py",
-                         "web/source/web/arena-client.js"):
+                         "engine/src/view/arena/court.ts"):
                 path = root / name
                 path.parent.mkdir(parents=True, exist_ok=True)
                 path.write_text("// arena", encoding="utf-8")
@@ -172,7 +174,7 @@ class Scope(unittest.TestCase):
                 [sys.executable, "-I", SCRIPT, *args], cwd=root, env=env, text=True)
             normal = cli("--base", base, "--head", "HEAD")
             self.assertIn("场馆内景与步行", normal)
-            self.assertIn("arena 客户端打包", normal)
+            self.assertIn("持球和离馆后的连续性", normal)
             self.assertIn("计划检查", normal)
             cli("--base", base, "--head", "HEAD", "--actions")
             text = output.read_text(encoding="utf-8")

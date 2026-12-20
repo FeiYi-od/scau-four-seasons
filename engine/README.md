@@ -11,6 +11,10 @@ npm run dev
 
 打开 [校园](http://127.0.0.1:4187/) 或 [工坊世界](http://127.0.0.1:4187/?map=workshop) 测试同一个引擎。修改源码后等终端重编完再刷新。生成发布文件用 `npm run build`，默认同时输出 Web 目录和 `dist/五山引擎.html`。只做上层活动可从[玩法包](../game/)开始。
 
+开发服务器、`npm run build` 和命令行 Agent 默认读取同仓 [game/packs/](../game/packs/)。[加载器](src/content/community.ts) 会保留文件路径和可追溯的 JSON 指针。示例只在明确选择时加入。要从本分支构建带封面、选点和游戏的完整站点，回仓库根目录运行 `python3 -I tools/gamekit/build.py --source --serve`。详见[整站构建](../tools/landing/README.md)。
+
+包清单中的 `private: true` 防止误发 npm。这个目录的 TypeScript 源码、工具和测试可以直接从公开仓库克隆。各类文件的使用条件见[代码与素材许可](LICENSING.md)。
+
 ## 给引擎加一种能力
 
 | 改动 | 源码 | 验证 |
@@ -27,7 +31,7 @@ npm run dev
 
 五山引擎面向建模者、玩法作者与 AI Agent 共同创作三维物理世界。以 3A 游戏的综合品质为目标。先读[长期目标与验收](docs/MISSION.md) 和[系统边界](docs/ENGINE.md)。华南农业大学五山校区是第一张大型地图。当前版本可从西北广场走进南区综合体育馆，召车、骑行、搬运和打球。独立的工坊用于验证另一位作者的内容能否复用同一内核。
 
-[接手与复测](docs/CONTINUE.md) · [设计背景](docs/CLOUD_HANDOFF.md)。 全校模型按空间分块，十区共享同一世界。楼栋调查共 372 条，已有 225 条绑定，不保证逐栋室内可进入。跨区实走、门厅座椅、车辆和手机操作有独立回归。
+[接手与复测](docs/CONTINUE.md) · [设计背景](docs/CLOUD_HANDOFF.md)。全校模型按空间分块，十区共享同一世界。楼栋调查共 372 条，来源绑定与室内可进入范围分别统计。跨区实走、门厅座椅、车辆和手机操作有独立回归。
 
 [在线游玩](https://kevinyoung-kw.github.io/scau-four-seasons/play.html) · [选起点](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html) · [公开玩法包](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/game)
 
@@ -59,7 +63,7 @@ npm start
 ## 内容和工具
 
 - [校区清单](content/campus/README.md) 与 [上游项目](https://github.com/KevinYoung-Kw/scau-four-seasons)。旧客户端见[归档](../docs/archive/letters.md)。用 python3 scripts/campus_index.py --query NQ-017 核查场馆。
-- [工坊与 Blender 面板](docs/workshop.md)、[场馆外部](docs/grounds.md)、[主角动作](docs/avatar.md)。五个可执行资源已包含在 public/models。在浏览器和无画面测试中无需安装 Blender。
+- [工坊与 Blender 面板](docs/workshop.md)、[场馆外部](docs/grounds.md)、[主角动作](docs/avatar.md)。运行模型随 [public/models](public/models/) 一起提供。在浏览器和无画面测试中无需安装 Blender。
 - src/content 和 src/adapters 负责编译模型、玩法、来源。src/kernel、src/systems 管理固定步模拟、事件、规则与命令。src/view 和 src/ui 是表现层。content/packs 中的 JSON 是独立玩法或地图。content/examples 下的道路样例目前未挂载到应用。
 - 浏览器控制台 window.wushan 支持 data()、nearby(6)、inspect('sport.ball')、route('arena.point.court')、events(0)、command({type:'jump'})、metrics()。事件在固定步结束时发出。命令进入队列，检查 command.accepted 或 command.rejected。桌面无画面调用示例见下。
 - 在自己的开发分支上修改，保留其他作者的工作和来源。不要把存档、缓存、个人配置、认证资料、未获授权的素材提交到仓库。按 [验证说明](docs/CLOUD_HANDOFF.md) 报告实走、设备和未测项。
@@ -72,7 +76,7 @@ echo '{"steps":[{"cmd":{"type":"travel","id":"arena.point.lobby"}},{"cmd":{"type
 
 ## 一起开发
 
-想直接在浏览器做玩法，先看[公开共建指南](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/game)。可以只用 Python、Git 和一个 JSON 包给广场加一张能坐的长椅，配上应用入口、事件和活动。在自己的 Fork 用 Game Preview 打包或部署到自己的 Pages。向校园仓库提 PR 后，维护者复测再发布到官网。
+想给广场加一张能坐的长椅，先看[共建玩法指南](../game/)。想加动作或事件，用[已有测试](tests/contributions.test.ts)做一个小世界验证后再接入校园。两条路径都在本仓库提 PR。在自己的 Fork 用 Game Preview 可从当前分支构建，选择性部署到自己的 Pages。
 
 开发可换手的物品和可移植玩法，先看[持物 Skill](.agents/skills/wushan-item/SKILL.md) 和[手、物件与事件](docs/hand-equipment.md)。在广场按 P 打开「装备」，可选双手长款、两件短款双持、相机或羽毛球拍。按 M 另开地图，按 Z 切换小地图。
 

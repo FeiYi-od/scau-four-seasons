@@ -16,6 +16,11 @@ const only=process.argv.find(arg=>arg.startsWith('--map='))?.slice(6)
 if(only&&!/^[a-z][a-z0-9_.-]{0,63}$/i.test(only))throw Error('Invalid map id')
 const disabled=process.argv.filter(arg=>arg.startsWith('--without=')).flatMap(arg=>arg.slice(10).split(','))
 const sourced=loadSources(only)
+if((!only||only==='campus')&&process.argv.includes('--community')){
+  const {communityInputs}=await import('../src/content/community.ts')
+  const examples=process.argv.filter(a=>a.startsWith('--example-pack=')).map(a=>a.slice('--example-pack='.length))
+  sourced.push(...communityInputs('..',examples))
+}
 const maps=Array.from(new Set(sourced.map(input=>input.data.map))).sort()
 const offline={},manifest={schema:1,maps:{},player:'',files:{}},artifacts={}
 if(!maps.length)throw Error('No matching maps')

@@ -1,21 +1,32 @@
-# 五山来信首页
+# 游历五山 · 首页与出发点
 
-首页由校园项目维护，游戏在同一站点的 `play.html` 运行。更新游戏时请保留 `index.html`、`home/`、图标和贡献入口。想改首页的人无需构建三维世界。
+[首页、四季影集和建模手记](cover/) · [出发点和缩略图](atlas/) · [游戏源码](../../engine/) · [玩法包](../../game/) · [旧版存档](../../docs/archive/letters.md)
 
-在仓库根目录用 Python 3 运行以下命令，输出目录应为空或尚未创建。
+## 从这次提交构建整站
+
+在仓库根目录，使用 Node.js 22 或 24、Python 3.10+。以下命令读取同一分支的引擎、首页和 `game/packs/`，不依赖已部署网站或私仓。
+
+```sh
+npm --prefix engine ci
+python3 -I tools/gamekit/build.py --source --out _site --serve 4287
+```
+
+打开[本地首页](http://127.0.0.1:4287/)。`_site` 必须为空或还未创建。只临时试玩可省略 `--out _site`。只构建可省略 `--serve 4287`。若需引入全部演示，再加 `--example --duet --errand --props`。维护者更新纯基础版的步骤见[发布说明](../../docs/MAINTAINERS.md#更新游历五山的共建内容)。
+
+## 只改封面或地图目录
 
 ```sh
 python3 -I tools/landing/build.py --out .wushan-parts/landing
-python3 -m http.server --bind 127.0.0.1 --directory .wushan-parts/landing 4881
+python3 -m http.server 4881 --bind 127.0.0.1 --directory .wushan-parts/landing
 ```
 
-打开 [本地首页](http://127.0.0.1:4881/)，检查四季视频、影集、手记和 GitHub 共建入口。生成器复用 `web/source/web/src/` 下的原片、图像和样式，按原字节复制 23 份媒体，并为首页脚本生成内容安全策略摘要。修改入口脚本后重新生成页面。
+[本地封面](http://127.0.0.1:4881/)含四季短片、影集、建模手记、仓库和玩法入口。[选点页](http://127.0.0.1:4881/explore.html)使用 [stops.json](atlas/stops.json) 中的地点 ID 和两种尺寸的预览图。构建器按内容摘要检查图片和内联脚本。此命令不生成 `play.html`，进游戏请用整站构建。
 
-首页生成器不输出游戏、起点预览、图标或旧版下载包。联调时将 `index.html`、`home/` 与 `play.html`、`explore.html`、`explore/` 放到测试站点同一目录，先在站点子目录验证相对路径。
+## 浏览器复测
 
-- 点「进入游戏」从广场开始。点地图入口会让引擎直接打开地图。
-- 点「选起点」打开 `./explore.html`。选了「清晰」时，起点页和后续进入游戏的链接都应带上 `?quality=clear`。选择地点后再点「从这里出发」，确认落在对应入口。
-- 季节和画质通过地址传入。地标链接如 `#xiyuan` 可直达校园，`#album` 留在首页。
-- 点击进入前，浏览器不应加载三维引擎、模型或地图分区。
-- 「玩法开发」和建模手记都链接[五山引擎开发指南](../../game/README.md)。紧凑屏幕用 GitHub 图标和「共建」保留仓库入口。
-- 保留仓库链接、旧版离线存档、许可与署名信息。发布时仅替换本次改动的文件。
+保持整站服务运行，另开终端执行 `node tools/landing/check.mjs http://127.0.0.1:4287/`。需要 Chromium。可用 `CHROME_PATH` 指向已安装的 Chrome。通过 `WUSHAN_LANDING_SHOTS` 指定本机截图目录。
+
+- 默认从体育馆广场出发。切换季节再进入时，核对地点和季节。选「全景地图」应打开独立游戏地图。
+- 打开影集并翻页，核对手记里的源码、玩法和历史存档链接。首页浏览不应提前下载引擎、模型和分区。
+- 选「清晰」，进入出发点目录，搜索游泳场、切换起点并进入。画质选项与地点应一并保留。返回首页后再测试小屏布局。
+- 保留 `#album`、`#gate` 和带点号的地点链接。静态站点须支持相对路径，预压的 `.gz` 交给引擎解码。保留 [字体许可](cover/OFL-Iansui.txt)、[代码许可](cover/LICENSE-MIT)和[素材说明](../../engine/LICENSING.md)。

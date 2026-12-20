@@ -3,6 +3,10 @@ name: Game Preview
 on:
   workflow_dispatch:
     inputs:
+      source:
+        description: 从当前分支的引擎和首页构建。关闭后使用固定运行版，仅叠加玩法包
+        type: boolean
+        default: true
       example:
         description: 加入「广场小憩」示例
         type: boolean
@@ -55,8 +59,18 @@ jobs:
           sparse-checkout: |
             /game/
             /tools/gamekit/
+            /tools/landing/
+            /engine/
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        if: inputs.source
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm --prefix engine ci --ignore-scripts --no-audit --no-fund
+        if: inputs.source
       - name: 生成静态站点
         env:
+          SOURCE: ${{ inputs.source }}
           EXAMPLE: ${{ inputs.example }}
           DUET: ${{ inputs.duet }}
           ERRAND: ${{ inputs.errand }}
@@ -64,6 +78,7 @@ jobs:
         shell: bash
         run: |
           args=()
+          if [[ "$SOURCE" == true ]]; then args+=(--source); fi
           if [[ "$EXAMPLE" == true ]]; then args+=(--example); fi
           if [[ "$DUET" == true ]]; then args+=(--duet); fi
           if [[ "$ERRAND" == true ]]; then args+=(--errand); fi

@@ -10,7 +10,7 @@ import subprocess
 import sys
 
 ROOT = "src/districts/"
-CAMPUS = "web/source/web/assets/campus.gz"
+CAMPUS = "src/campus/reference/campus.gz"
 CHECKERS = ("tools/ci/check_districts.py", "tools/ci/test_districts.py")
 # 固定十区与非标准入口。历史建筑区、嵩山和启林北补上 model.py 后也能自动检查。
 DISTRICTS = (
@@ -58,7 +58,10 @@ def plan(base, head, *, full=False):
     full = full or not base or bool(changed.intersection(CHECKERS))
     shared = full or any("/" not in p for p in inputs)
     touched = {p.split("/", 1)[0] for p in inputs if "/" in p}
-    if CAMPUS in changed:  # 茶山的视点测试依赖网页地面掩码。
+    if "integration80/zhuyuan.py" in inputs:
+        # R80 replaces a center model in the Blender R79 assembly.
+        touched.add("center")
+    if CAMPUS in changed:  # 茶山的视点测试依赖地面掩码。
         touched.add("chashan")
     if not shared and not touched.intersection((*DISTRICTS, "facade78", "integration79")):
         return []
@@ -133,6 +136,11 @@ def coverage(base, head):
         if len(parts) < 2:
             continue
         zone = parts[0]
+        if rel == "integration80/zhuyuan.py":
+            manual.add(zone)
+            if not {"center/test_model.py", "center/model.py", rel}.issubset(available):
+                uncovered.add(zone)
+            continue
         if zone == "integration79" and len(parts) == 2:
             manual.add(zone)
             if "integration79/check.py" not in available:

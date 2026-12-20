@@ -1,6 +1,6 @@
 # 五山载具模型
 
-[返回首页](../README.md) · [骑小蓝](../web/) · [五山作品展](../docs/showcase/)
+[返回首页](../README.md) · [骑小蓝](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#gate) · [五山作品展](../docs/showcase/)
 
 ## 五山车库
 

@@ -12,7 +12,7 @@
 
 ## 在新引擎里开发玩法
 
-请读[开发说明](game/README.md)和[玩法包 Skill](.agents/skills/wushan-game-pack/SKILL.md)。只给自己负责的玩法分配 ID，使用 `game/packs/`、事件和来源索引。跑 `python3 -I tools/gamekit/build.py --check`，再用 `--serve` 确认进出、碰撞与交互。发布自己 Fork 和发到官网分别走[两条路径](game/README.md#试玩投稿与上线)。不要在 PR 里夹带运行版资源、访问令牌或部署产物。
+先读[玩法开发](game/README.md)和[玩法包 Skill](.agents/skills/wushan-game-pack/SKILL.md)。用 `python3 -I tools/gamekit/new.py --list` 查地点，用 `--preview` 看草稿。为每个包分配独立 ID。先跑 `python3 -I tools/gamekit/build.py --check`。只测 JSON 用 `--serve`，涉及新引擎或首页用 `--source --serve`。发布自己 Fork 和发到官网分别走[两条路径](game/README.md#试玩投稿与上线)。
 
 ## 定位
 
@@ -28,9 +28,9 @@
 
 - 优先交可复建的 Python 和必要输入。路径相对项目或脚本，随机变化可复现。保留各文件的 SPDX 声明和第三方署名。
 - 工程、渲染缓存、打包产物、密钥和私人资料不进 Git。手工模型按[发布教程](tools/release/USAGE.md)说明版本、来源、许可、校验值和导入方式。发布 Release 或部署站点须有维护者授权。
-- [复建手册](docs/REBUILD.md#按模块共建)说明各模块入口。检查本地修改时运行本地脚本，使用启动器时留意固定版本和 `--checkout .`。《五山来信》存档源码在仓库的 `web/`，改完运行 `python3 web/pack.py`，或用 `python3 wushan.py web --checkout . --out 输出目录` 在输出目录构建；已发布 tag 的旧启动器固定取旧快照，不能构建移动后的 `web/`。`wushan-source.zip` 是对应的旧版源码包。当前《游历五山》由五山引擎单独构建，复建存档请用本地目录，保留线上站点。不要用原版已导出的网格证明新改动生效。
-
-网页改动先读 [Web 共建指南](web/CONTRIBUTING.md)。改动脚本与素材时核对页面组装、源码打包和离线行为。记录实际测过的设备与场景。
+- [复建手册](docs/REBUILD.md#按模块共建)说明各模块入口。`wushan.py` 用于模型。检查本地改动用本地脚本，留意启动器的固定版本和 `--checkout .`。不要用之前导出的网格证明新改动生效。
+- 首页、影集和选点见 [tools/landing/](tools/landing/README.md)。在仓库根目录使用 `npm --prefix engine ci` 和 `python3 -I tools/gamekit/build.py --source --serve` 联调。改了玩法或引擎时同时检查游戏内手机、普通漫游和相关旧存档。
+- 《五山来信》网页及旧开发入口仅在[归档快照](docs/archive/letters.md)内复建。维护现版请从 `main` 开始。不要改写历史标签、手改压缩发布脚本或混入本机产物。
 
 ## 验证
 
@@ -40,8 +40,9 @@
 | 范围 | 最小检查 |
 | --- | --- |
 | 已暂存文件 | `git diff --cached --check` 和 `python3 -I tools/ci/check_contributions.py` |
-| 网页与复建工具 | `python3 web/pack.py`，再按[网页复测](web/README.md#复测)运行对应检查 |
-| 综合体育馆内景 | `python3 src/campus/arena/indoor/model.py --web`；改了内景或外壳再跑 `python3 web/source/web/pack_arena.py`，改了客户端再跑 `node tools/arena/bundle.mjs` 和 `node tools/arena/walk-check.mjs`，实测见 [tools/arena](tools/arena/USAGE.md) |
+| 引擎 | `npm --prefix engine run typecheck` 和相应的 [无画面测试](engine/tests/)，说明实走和触屏范围 |
+| 首页、选点与部署 | [整站构建和浏览器检查](tools/landing/README.md) |
+| 综合体育馆内景 | 在 `engine/` 执行 `node --import tsx --test tests/arena-*.test.ts`。从西北广场入馆，复查落座、带球与进出 |
 | 分区主模型，以泰山为例 | `python3 -B src/districts/scene.py taishan` 和 `python3 -B src/districts/taishan/test_model.py`，另跑所改模块的独立测试 |
 | 嵌套单楼/Blender 贡献 | 按各 README 本机复建/校验；纯 Blender 项（教三、华山 12/13 栋、泰山 `shop_super62` 精装）在 `tools/ci/check_districts.py` 的 `NESTED_MANUAL` 登记（自动检查会标“需人工”），纯 Python 测试接入 `EXTRA_TESTS`（嵌套路径 `zone/nested/test.py` 自动覆盖该嵌套目录），已知被区内入口覆盖的嵌套目录可列入 `NESTED_COVERED` |
 | R78 试装 | `python3 -B src/districts/facade78/package.py`，装配时按[副本复核步骤](src/districts/facade78/README.md) |
