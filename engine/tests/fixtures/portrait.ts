@@ -49,6 +49,17 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
       vehicle.p=p;vehicle.yaw=yaw;vehicle.ride.access=access
       entry.points=path
     }
+    // The old contact atlas also predates the activity-centre bay and
+    // the survey of the 14–16 block. Preserve the old model/road pairing.
+    const stock=fleet.entities.find(e=>e.id==='fleet.stock.139')
+    const places=prior.find(s=>s.file==='content/campus/locations.json')!.data as Pack
+    const block=places.entities.find(e=>e.id==='campus.plot.317145478')
+    if(!stock?.ride||!block?.plot)throw Error('Missing historic Huashan survey')
+    stock.p=[-973.3671587184906,2.276197452360675,-200.95388860451615]
+    stock.ride.parkPitch=.02579
+    stock.ride.access={entry:[-972.66124,1.73744,-202.15002],stand:[-972.71848,1.7075,-201.11666],
+      trail:[[-972,1.72,-202],[-972.66124,1.73744,-202.15002]]}
+    block.p[1]=block.plot.base=7.92
     const boxes=new Map(parkway.map(row=>['grounds.'+row.id,row]))
     for(const input of prior){
       for(const entity of (input.data as Pack).entities??[]){
