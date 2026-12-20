@@ -16,11 +16,12 @@ PAINT=.137
 COLORS={
  '跑道':'A44F3A','跑道深':'934432','跑道浅':'B55D45','跑道端部':'915043',
  '内场':'4C8158','草浅':'629547','草深':'5A8C42','草中':'5E9148',
+ '六一草深':'437043','六一草浅':'72A44C',
  '线漆':'ECE9D9','标黄':'E4C04C','棕红':'AD5943','海蓝':'43738B','淡绿':'538575',
  '暗绿':'326C61','蓝绿':'35797A','水泥':'ABA799','深水泥':'797B72','旧墙':'C6C3AF',
  '看台绿':'528274','看台蓝':'426EA0','浅蓝':'709FB4','立柱':'4C5558','金属':'B6C0BE',
  '钢索':'778583','棚面':'D0D5D2','背光':'364047','栅绿':'23574F','砖沙':'C4A071',
- '篮筐':'C64226','泳池':'389BB1','浅池':'59B1BF','泳道':'1A596C','浮橙':'E3733D',
+ '篮筐':'C64226','单杠蓝':'27508F','泳池':'389BB1','浅池':'59B1BF','泳道':'1A596C','浮橙':'E3733D',
  '泳道浅':'83C4C2','网绳':'E0E1D5','遮棚蓝':'6896AE','玻璃':'8CABA9','地垫':'356C89',
  '灯板':'EBE9DE','水磨石':'B7B5A6','踏道':'928E80','暗红':'934D42'}
 def create_materials():
@@ -38,24 +39,24 @@ def create_materials():
         bs=next(n for n in nodes if n.type=='BSDF_PRINCIPLED')
         bs.inputs['Base Color'].default_value=(*base,1)
         bs.inputs['Roughness'].default_value=.74
-        if key in ('金属','钢索','立柱','棚面','栅绿','看台蓝','篮筐'):
+        if key in ('金属','钢索','立柱','棚面','栅绿','看台蓝','篮筐','单杠蓝'):
             bs.inputs['Metallic'].default_value=.42
             bs.inputs['Roughness'].default_value=.4
         if key in ('泳池','浅池','玻璃','泳道','泳道浅'):
             bs.inputs['Roughness'].default_value=.16
             bs.inputs['IOR'].default_value=1.333
-        if key in ('金属','钢索','标黄','线漆','网绳','灯板','玻璃','立柱','栅绿','浮橙'):
+        if key in ('金属','钢索','标黄','线漆','网绳','灯板','玻璃','立柱','栅绿','浮橙','单杠蓝'):
             items[key]=m;continue
         # Use metres so neighbouring stripes share continuous discoloration.
         p=nodes.new('ShaderNodeNewGeometry');p.location=(-840,35)
         noise=nodes.new('ShaderNodeTexNoise');noise.location=(-635,90)
-        noise.inputs['Scale'].default_value=.32 if key.startswith('草') else .6
+        noise.inputs['Scale'].default_value=.32 if '草' in key else .6
         noise.inputs['Detail'].default_value=4.0
         noise.inputs['Roughness'].default_value=.68
         cable(p.outputs['Position'],noise.inputs['Vector'])
         ramp=nodes.new('ShaderNodeValToRGB');ramp.location=(-385,110)
         a,b=ramp.color_ramp.elements
-        spread=.32 if key.startswith('草') else .15
+        spread=.10 if key.startswith('六一草') else .32 if key.startswith('草') else .15
         a.position=.18;b.position=.85
         a.color=(*[v*(1-spread) for v in base],1)
         b.color=(*[min(v*(1+spread),1) for v in base],1)
@@ -171,11 +172,12 @@ def goals(m,y,sgn):
     for j in range(8):
         m.rod('网绳',(-3.66,behind,.13+.31*j),(3.66,behind,.13+.31*j),.009,3)
 
-def field(m,w,l):
+def field(m,w,l,loc=None):
     # Offset repeated swaths slightly in value, leaving full geometry viewable at oblique angles.
     W=w*.5;L=l*.5
     for j in range(16):
-        m.deck(('草深','草浅','草中','草浅')[j%4],0,(j-7.5)*l/16,w,l/16)
+        col=('六一草深','六一草浅')[j%2] if loc=='六一' else ('草深','草浅','草中','草浅')[j%4]
+        m.deck(col,0,(j-7.5)*l/16,w,l/16)
     m.rect(w,l,line=.13)
     m.path([(-W,0),(W,0)],.12)
     m.path(arc(0,0,9.15,n=64),.12)
@@ -194,9 +196,252 @@ def field(m,w,l):
             m.rod('线漆',(W*t,y,.12),(W*t,y,1.55),.025)
             m.face('标黄',(W*t,y,1.55),(W*t+.48,y+.13,1.43),(W*t,y,1.26))
 
+def _side_goal(m,x_goal,y_center,side):
+    # Permanent 7/8-a-side portable goal (5.0 m wide x 2.05 m high x 1.45 m deep)
+    # facing inward from a touchline (side = -1 for east, +1 for west).
+    half_w,h,depth = 2.5,2.05,1.45
+    back = x_goal - side*depth
+    for sy in (-half_w,half_w):
+        y = y_center + sy
+        m.rod('线漆',(x_goal,y,.12),(x_goal,y,h+.12),.045,8)
+        m.rod('网绳',(back,y,.12),(back,y,h-.10),.028,5)
+        m.rod('网绳',(x_goal,y,h+.12),(back,y,h-.10),.030,5)
+        m.rod('网绳',(x_goal,y,.12),(back,y,.12),.024,5)
+        for j in range(1,5):
+            t=j/5
+            m.rod('网绳',(x_goal,y,.12+h*t),(back,y,.12+(h-.22)*t),.008,3)
+    m.rod('线漆',(x_goal,y_center-half_w,h+.12),(x_goal,y_center+half_w,h+.12),.046,8)
+    for j in range(11):
+        y = y_center + half_w*(j/5-1)
+        m.rod('网绳',(back,y,.12),(back,y,h-.10),.008,3)
+        m.rod('网绳',(back,y,h-.10),(x_goal,y,h+.12),.008,3)
+    for j in range(6):
+        z = .14 + (h-.26)*j/5
+        m.rod('网绳',(back,y_center-half_w,z),(back,y_center+half_w,z),.008,3)
+
+
+def _mini_goal_striped(m,x_front,yc,face_x):
+    # East/west-facing red-and-white striped mini goal on the north red D-zone
+    # (130835.jpg zoomed crops: left faces east +1, right faces west -1).
+    half_w,h,depth = 1.5,2.0,1.10
+    back = x_front - face_x*depth
+    segs = 6
+    for end in (yc-half_w,yc+half_w):
+        for k in range(segs):
+            za,zb = .12+h*k/segs, .12+h*(k+1)/segs
+            m.rod('篮筐' if k%2==0 else '线漆',(x_front,end,za),(x_front,end,zb),.040,8)
+        m.rod('网绳',(back,end,.12),(back,end,h-.08),.024,5)
+        m.rod('网绳',(x_front,end,h+.12),(back,end,h-.08),.026,5)
+        m.rod('网绳',(x_front,end,.12),(back,end,.12),.022,5)
+        for j in range(1,5):
+            t=j/5
+            m.rod('网绳',(x_front,end,.12+h*t),(back,end,.12+(h-.20)*t),.008,3)
+    for k in range(segs):
+        ya,yb = yc-half_w+2*half_w*k/segs, yc-half_w+2*half_w*(k+1)/segs
+        m.rod('线漆' if k%2==0 else '篮筐',(x_front,ya,h+.12),(x_front,yb,h+.12),.042,8)
+    for j in range(9):
+        y = yc + half_w*(j/4-1)
+        m.rod('网绳',(back,y,.12),(back,y,h-.08),.008,3)
+        m.rod('网绳',(back,y,h-.08),(x_front,y,h+.12),.008,3)
+    for j in range(6):
+        z = .14 + (h-.24)*j/5
+        m.rod('网绳',(back,yc-half_w,z),(back,yc+half_w,z),.008,3)
+
+
+def _liuyi_lamps(m):
+    # 2026-12-20 field photos (130828, 130831, 131052, 131142) show:
+    # - 2 west poles outside the west green fence along the straight;
+    # - 2 east poles elevated on the hillside slope behind the rainbow stand;
+    # each mast carries a 4-top + 2-bottom (6-head) LED floodlight array.
+    towers = [
+        (-49.8, -28.0, 0.0,  1, 0.0,  0.64),
+        (-49.8,  22.0, 0.0,  1, 0.0,  0.64),
+        ( 55.0, -34.0, 2.40, -1, 0.80, 2.75),
+        ( 55.0,  22.0, 2.40, -1, 0.80, 2.75),
+    ]
+    for x,y,z0,face,ped_bot,ped_top in towers:
+        m.box('深水泥',x,y,.5*(ped_bot+ped_top),1.2,1.2,ped_top-ped_bot)
+        pole_top = z0 + 16.2
+        m.rod('金属',(x,y,ped_top-.05),(x,y,pole_top),.165,10)
+        m.rod('立柱',(x,y,pole_top),(x,y,pole_top+.32),.28,10)
+        # Upper row: 4 floodlight heads; lower row: 2 heads flanking the mast.
+        z_hi,z_lo = pole_top-.20, pole_top-1.02
+        m.box('立柱',x,y,z_hi,.20,4.1,.13)
+        for dy in (-1.65,-0.65,0.65,1.65):
+            m.box('立柱',x,y+dy,z_hi,.34,.78,.68)
+            m.box('灯板',x+face*.18,y+dy,z_hi,.058,.70,.61)
+        m.box('立柱',x,y,z_lo,.20,2.1,.13)
+        for dy in (-0.65,0.65):
+            m.box('立柱',x,y+dy,z_lo,.34,.78,.68)
+            m.box('灯板',x+face*.18,y+dy,z_lo,.058,.70,.61)
+
+
+def _liuyi_ne_corner(m):
+    # 2026-12-20 supplement photo: NE outer green rubber apron north-west of
+    # the north restroom stair hosts stepped blue-post pull-up bars and stored
+    # spare 5/7-a-side football goals with bold white diagonal V-braces.
+    cy_arc = 42.195
+    # Green rubber apron pocket outside the lane-8 curb (R in [47.85, 53.6], theta in [7, 52] deg).
+    r0, r1 = 47.85, 53.6
+    n_seg = 18
+    for i in range(n_seg):
+        a0 = (7.0 + 45.0 * i / n_seg) * pi / 180.0
+        a1 = (7.0 + 45.0 * (i + 1) / n_seg) * pi / 180.0
+        m.quad('淡绿', [
+            (r0 * cos(a0), cy_arc + r0 * sin(a0)),
+            (r1 * cos(a0), cy_arc + r1 * sin(a0)),
+            (r1 * cos(a1), cy_arc + r1 * sin(a1)),
+            (r0 * cos(a1), cy_arc + r0 * sin(a1)),
+        ], .098)
+
+    def arc_frame(r, deg):
+        a = deg * pi / 180.0
+        cx, cy = r * cos(a), cy_arc + r * sin(a)
+        # Tangent along increasing theta (NW), outward along +R (NE).
+        tx, ty = -sin(a), cos(a)
+        nx, ny = cos(a), sin(a)
+        return (cx, cy), (tx, ty), (nx, ny)
+
+    def pt(o, t_vec, n_vec, s, d, z):
+        return (o[0] + t_vec[0] * s + n_vec[0] * d,
+                o[1] + t_vec[1] * s + n_vec[1] * d, z)
+
+    # Stepped pull-up bar clusters along theta in [13, 30] deg.
+    clusters = [
+        (50.8, 15.5, [1.92, 2.18, 2.40], 1.55),
+        (50.8, 22.8, [1.92, 2.18, 2.40], 1.55),
+        (50.9, 28.8, [1.65, 2.02], 1.45),
+    ]
+    for r_bar, deg, heights, bay in clusters:
+        o, tv, nv = arc_frame(r_bar, deg)
+        n_bays = len(heights)
+        xs = [(i - n_bays * 0.5) * bay for i in range(n_bays + 1)]
+        post_h = [heights[0]] + [max(heights[i - 1], heights[i]) for i in range(1, n_bays)] + [heights[-1]]
+        for s, h in zip(xs, post_h):
+            p0 = pt(o, tv, nv, s, 0.0, .10)
+            p1 = pt(o, tv, nv, s, 0.0, .10 + h + .08)
+            m.rod('深水泥', pt(o, tv, nv, s, 0.0, .095), pt(o, tv, nv, s, 0.0, .145), .09, 6)
+            m.rod('单杠蓝', p0, p1, .045, 8)
+            m.rod('单杠蓝', pt(o, tv, nv, s, 0.0, .10 + h + .08), pt(o, tv, nv, s, 0.0, .10 + h + .11), .052, 8)
+        for i, h in enumerate(heights):
+            m.rod('旧墙', pt(o, tv, nv, xs[i], 0.0, .10 + h), pt(o, tv, nv, xs[i + 1], 0.0, .10 + h), .022, 8)
+
+    # Stored spare football goals along theta in [35, 49] deg facing SW toward track.
+    def stored_goal(r_g, deg, w_g=3.4, h_g=2.05, d_g=1.10, striped=True, v_brace=True):
+        o, tv, nv = arc_frame(r_g, deg)
+        hw = w_g * 0.5
+        z0 = .10
+        segs = 6
+        for end in (-hw, hw):
+            if striped:
+                for k in range(segs):
+                    za, zb = z0 + h_g * k / segs, z0 + h_g * (k + 1) / segs
+                    m.rod('篮筐' if k % 2 == 0 else '线漆',
+                          pt(o, tv, nv, end, 0.0, za), pt(o, tv, nv, end, 0.0, zb), .040, 6)
+            else:
+                m.rod('线漆', pt(o, tv, nv, end, 0.0, z0), pt(o, tv, nv, end, 0.0, z0 + h_g), .042, 6)
+            # Rear frame & side struts (back along +nv toward outer edge).
+            m.rod('线漆', pt(o, tv, nv, end, d_g, z0), pt(o, tv, nv, end, d_g, z0 + h_g - .10), .028, 5)
+            m.rod('线漆', pt(o, tv, nv, end, 0.0, z0 + h_g), pt(o, tv, nv, end, d_g, z0 + h_g - .10), .030, 5)
+            m.rod('线漆', pt(o, tv, nv, end, 0.0, z0), pt(o, tv, nv, end, d_g, z0), .026, 5)
+        # Crossbar & rear top/bottom bars.
+        m.rod('线漆', pt(o, tv, nv, -hw, 0.0, z0 + h_g), pt(o, tv, nv, hw, 0.0, z0 + h_g), .042, 6)
+        m.rod('线漆', pt(o, tv, nv, -hw, d_g, z0 + h_g - .10), pt(o, tv, nv, hw, d_g, z0 + h_g - .10), .026, 5)
+        m.rod('线漆', pt(o, tv, nv, -hw, d_g, z0), pt(o, tv, nv, hw, d_g, z0), .024, 5)
+        # Distinctive bold white diagonal V-brace struts visible in the NE corner photo.
+        if v_brace:
+            for s_mid in (-hw * 0.48, hw * 0.48):
+                s_out = -hw if s_mid < 0 else hw
+                m.rod('线漆', pt(o, tv, nv, s_out, .12, z0 + h_g - .06),
+                      pt(o, tv, nv, s_mid, .12, z0 + .08), .032, 5)
+                m.rod('线漆', pt(o, tv, nv, 0.0, .12, z0 + h_g - .06),
+                      pt(o, tv, nv, s_mid, .12, z0 + .08), .032, 5)
+        # Sparse pale netting on back & roof.
+        for j in range(9):
+            s = hw * (j / 4.0 - 1.0)
+            m.rod('网绳', pt(o, tv, nv, s, d_g, z0), pt(o, tv, nv, s, d_g, z0 + h_g - .10), .008, 3)
+            m.rod('网绳', pt(o, tv, nv, s, d_g, z0 + h_g - .10), pt(o, tv, nv, s, 0.0, z0 + h_g), .008, 3)
+        for j in range(5):
+            z = z0 + .16 + (h_g - .28) * j / 4.0
+            m.rod('网绳', pt(o, tv, nv, -hw, d_g, z), pt(o, tv, nv, hw, d_g, z), .008, 3)
+
+    # Front pair with bold white V-braces + nested red-white pair slightly recessed.
+    stored_goal(50.2, 46.8, w_g=3.4, h_g=2.05, d_g=1.10, striped=False, v_brace=True)
+    stored_goal(50.3, 42.4, w_g=3.4, h_g=2.05, d_g=1.10, striped=True, v_brace=True)
+    stored_goal(51.1, 38.2, w_g=3.2, h_g=1.98, d_g=1.05, striped=True, v_brace=False)
+    stored_goal(51.5, 34.4, w_g=3.0, h_g=1.95, d_g=1.00, striped=True, v_brace=False)
+
+
+def _liuyi_details(m,w,l):
+    # 2026-12-20 field photos (#1-#4) verify: two cross-field yellow 7/8-a-side
+    # pitches with 4 touchline small goals, east long-jump sand pit with twin
+    # takeoff boards inside the green apron, west drain channel & green fence.
+    W=w*.5;L=l*.5
+    yp = PAINT + .002
+    # Two cross-field yellow 7/8-a-side pitches (one per half of the 11-a-side turf).
+    for sy in (-1,1):
+        ya,yb = sy*2.2, sy*(L-2.2)
+        y_lo,y_hi = min(ya,yb), max(ya,yb)
+        yc = .5*(y_lo+y_hi)
+        m.path([(-W,y_lo),(W,y_lo),(W,y_hi),(-W,y_hi),(-W,y_lo)],.095,'标黄',yp)
+        m.path([(0,y_lo),(0,y_hi)],.090,'标黄',yp)
+        m.path(arc(0,yc,5.5,n=40),.090,'标黄',yp)
+        m.quad('标黄',arc(0,yc,.14)[:-1],yp)
+        for sx in (-1,1):
+            xg = sx*W
+            # Penalty box (16.0 x 9.5 m), goal box (8.6 x 3.8 m), penalty spot.
+            m.path([(xg,yc-8.0),(xg-sx*9.5,yc-8.0),(xg-sx*9.5,yc+8.0),(xg,yc+8.0)],.090,'标黄',yp)
+            m.path([(xg,yc-4.3),(xg-sx*3.8,yc-4.3),(xg-sx*3.8,yc+4.3),(xg,yc+4.3)],.085,'标黄',yp)
+            m.quad('标黄',arc(xg-sx*7.0,yc,.13)[:-1],yp)
+            _side_goal(m,xg,yc,-sx)
+
+    # Two east/west-facing red-and-white striped mini goals on the north red D-zone (130835.jpg).
+    _mini_goal_striped(m,-19.0,59.5,1)
+    _mini_goal_striped(m, 19.0,59.5,-1)
+
+    # East-side long-jump sand pit & takeoff boards in green apron between lane 8
+    # (x=46.26) and east stand front kerb (x=48.29), just south of north restroom.
+    px0,px1,py0,py1 = 46.66, 47.94, 25.6, 34.4
+    pcx,pcy = .5*(px0+px1), .5*(py0+py1)
+    m.deck('砖沙',pcx,pcy,px1-px0,py1-py0,.118)
+    for cx,cy,cw,cd in ((pcx,py0-.04,px1-px0+.16,.08),(pcx,py1+.04,px1-px0+.16,.08),
+                        (px0-.04,pcy,.08,py1-py0),(px1+.04,pcy,.08,py1-py0)):
+        m.box('水泥',cx,cy,.112,cw,cd,.036)
+    for by in (23.2, 14.8):
+        m.deck('线漆',pcx,by,1.22,.22,.126)
+
+    # West straight muted-green apron extension, grated drain channel & high green fence.
+    m.deck('淡绿',-48.265,0,.43,84.39,.105)
+    m.deck('深水泥',-48.63,0,.30,84.39,.098)
+    for k in range(-28,29):
+        m.deck('水泥',-48.63,k*1.5,.24,.10,.106)
+    fx = -48.92
+    y0,span,count = -42.0, 3.0, 28
+    m.box('深水泥',fx,0,.12,.18,span*count+.24,.24)
+    for i in range(count+1):
+        y = y0 + i*span
+        m.rod('栅绿',(fx,y,.24),(fx,y,3.26),.042,6)
+    for z in (.28, 1.75, 3.24):
+        m.rod('栅绿',(fx,y0-.04,z),(fx,y0+span*count+.04,z),.032,6)
+    for i in range(count):
+        ya = y0 + i*span
+        for side in (1,-1):
+            for j in range(-2,6):
+                a,b = max(.04,j*.60), min(span-.04,j*.60+1.50)
+                if b-a<.06:continue
+                t0,t1 = (a-j*.60)/1.50, (b-j*.60)/1.50
+                z0,z1 = (.30+2.90*t0,.30+2.90*t1) if side>0 else (3.20-2.90*t0,3.20-2.90*t1)
+                m.rod('栅绿',(fx+.008*side,ya+a,z0),(fx+.008*side,ya+b,z1),.012,3)
+    _liuyi_ne_corner(m)
+
+
 def track(m,loc,w,l):
-    m.quad('跑道端部',stadium(36.5)[:-1],.102)
-    m.ring('水泥',46.26,47.50,.095)
+    m.quad('跑道' if loc=='六一' else '跑道端部',stadium(36.5)[:-1],.102)
+    if loc=='六一':
+        m.ring('淡绿',46.26,48.05,.100)
+        m.ring('水泥',48.05,48.20,.104)
+    else:
+        m.ring('水泥',46.26,47.50,.095)
     m.ring('旧墙',36.32,36.5,.125)
     for j in range(8):
         r=36.5+1.22*j
@@ -212,25 +457,29 @@ def track(m,loc,w,l):
     for side in (-1,1):
         x=side*(w*.25+18.25)
         m.deck('内场',x,0,36.4-w*.5,83.7,.115)
-    field(m,w,l)
-    if loc in ('六一','泰山'):
+    field(m,w,l,loc)
+    if loc=='泰山':
         for s in (-1,1):
             m.quad('砖沙',[(s*3,-l/2-4),(s*24,-l/2-4),(s*14,-l/2-15)] if s>0 else [(s*3,-l/2-4),(s*14,-l/2-15),(s*24,-l/2-4)],.116)
             m.path(arc(s*3,-l/2-3,1.05),.095)
-    else:
+    elif loc!='六一':
         m.deck('砖沙',0,-l/2-10,9,3.2,.121)
         m.deck('线漆',0,-l/2-7,8.4,.12,PAINT)
-    for side in (-1,1):
-        for end in (-1,1):
-            x=side*46.5;y=end*59
-            m.box('深水泥',x,y,.32,1.4,1.4,.64)
-            m.rod('金属',(x,y,.6),(x,y,16.4),.165,10)
-            for k in range(2):
-                z=16.6+k*.84
-                m.box('立柱',x,y,z,.21,4.8,.14)
-                for j in range(-2,3):
-                    m.box('立柱',x,y+j*.92,z,.35,.82,.72)
-                    m.box('灯板',x-side*.18,y+j*.92,z,.058,.74,.65)
+    if loc=='六一':
+        _liuyi_details(m,w,l)
+        _liuyi_lamps(m)
+    else:
+        for side in (-1,1):
+            for end in (-1,1):
+                x=side*46.5;y=end*59
+                m.box('深水泥',x,y,.32,1.4,1.4,.64)
+                m.rod('金属',(x,y,.6),(x,y,16.4),.165,10)
+                for k in range(2):
+                    z=16.6+k*.84
+                    m.box('立柱',x,y,z,.21,4.8,.14)
+                    for j in range(-2,3):
+                        m.box('立柱',x,y+j*.92,z,.35,.82,.72)
+                        m.box('灯板',x-side*.18,y+j*.92,z,.058,.74,.65)
 
 def grandstand(m):
     # Shape follows the surveyed trapezoidal ground plan, front width ~129 m, back ~41 m.
@@ -437,8 +686,9 @@ def build(parent_collection):
         zone='华山' if x<-900 else '启林北' if x>900 and y>310 else '启林南' if x>900 else '泰山' if x>400 else '六一' if y>550 else '嵩山' if -160<x<120 and 140<y<380 else '校本部'
         label='泳池' if facility=='swimming_pool' else {'tennis':'网球','basketball':'篮球','badminton':'羽毛球','volleyball':'排球'}[kind]
         if rid==969710162:
-            # Fit the court inside the northern semicircle without crossing an active running lane.
-            pose=(-284.8,686.52,-pi/2);W=13.2;L=27.0
+            # 2026-12-20 field photos confirm the northern semicircle is plain green
+            # turf with no basketball court. Skip the legacy OSM 969710162 placeholder.
+            continue
         m=Mesh(groups[zone],zone+' · '+label+' '+str(rid),pose,mats,[rid])
         if facility=='swimming_pool':pool(m,W,L,tag.get('covered')=='yes')
         else:court(m,kind,W,L,rid)

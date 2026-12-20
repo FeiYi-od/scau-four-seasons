@@ -1,6 +1,6 @@
 # 六一运动场 · 东看台、器材室与球场接地
 
-[现场进球门](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#liuyi.kickoff) · [看台下](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.liuyi.arrival) · [东北角器材室](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.liuyistore.arrival)
+[现场进球门](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#liuyi.kickoff) · [看台下](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.liuyi.arrival) · [东南角器材室](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.liuyistore.arrival)
 
 采用 long45343 的 [#36 更新](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/36)及仓内已有的[燕山分区源码](../../src/districts/yanshan/model.py)。建筑细节的依据见[现场记录](../../src/districts/yanshan/evidence.md)。这一页记录分区进入游戏时的处理，尺寸均以米为单位。
 
@@ -26,7 +26,7 @@ Z = −626.657 − s·x − c·y
 | 高处俯视 | 细长的实心铺装被归到细节层，白线投影不足一像素时会断开。 | 让 61 个含有原铺装的图块随地面显示。[线漆覆盖](../../engine/src/view/grounds/lanes.ts)仅用于六一对应批次。近处保留实测线漆，高处按原稿轮廓和打包后的涂漆面积计算像素覆盖。 |
 | 看台下沿 | 跑道到原基座存在高差，容易在第一步被卡住 | 运行时补一段 0.82 米宽的平台，局部 x 从 −3.05 到 −2.23，y 从 −36 到 36，h 为 0.27。外沿与踏面共四个三角形，显示和支撑面来自同一份几何。 |
 | 入口和座位 | 混凝土长凳没有单个座位编号，平台上方直接落点的净空有限 | 入口放第三条梯道下的跑道边。按五排坐面高度从低到高编号，四条 1.44 米通道留空。席距按 0.69 米估算，生成 460 个可坐位置。这是游戏交互点的数量，不能推算实际场馆容量。 |
-| 电子屏与场地 | 原模型提供屏体。活动需要时钟、队名、比分和球网 | 复用同一块屏体。常态显示校园时间，开赛时显示比分。器材室保留建筑外观和实体碰撞，未添加室内玩法。 |
+| 电子屏与场地 | 原模型提供屏体。活动需要时钟、队名、比分和球网 | 复用同一块屏体。常态显示校园时间，开赛时显示比分。北端公厕补回实拍单跑底空北侧外梯并修正屋面/楼梯栏杆穿模与重复柱。原东北角白瓷砖棚屋确认为场外建筑，器材室（`yanshan-store`）已重绑至南端蓝框绿瓦楞铁皮集装箱房，保留建筑外观和实体碰撞，未添加室内玩法。 |
 
 ## 复建与验收
 
