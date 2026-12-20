@@ -11,7 +11,7 @@ node --import tsx --test tests/map-ascent.test.ts
 
 生成器在新目录输出三个文件。组装时把 `ascent.bin.gz` 放入目标树的 `public/campus/`，将 `ascent-proof.json` 中的 `ref` 追加到目标树的 `content/campus/atlas.json` 的 layers，把 `campus.ascent.json` 放入目标树的 `content/packs/`。同时撤下引用和内容包即可还原。安装后运行 walk 命令时省略 `--trial`，使用当前版本完整世界，输出另选新目录。命令末尾可只给路线名，例如 `hs12-4f hs13-5f`。
 
-`--trial` 在内存加载相同的接触层与两块外露起步石；输出的 version 来自试装前加入实体的编译定义，实际层列表另列在 layers。每条路径只在创建 World 时设定室外出生点，之后全程使用 look 和 move。每帧保存脚高、地面状态与向下的支撑命中。恢复、无支撑、未到目标高度或未走回原入口会失败。华山四条退台路线还须走过门槛并站在本楼的屋面层。
+`--trial` 在内存加载相同的接触层与两块外露起步石；输出的 version 来自试装前加入实体的编译定义，实际层列表另列在 layers。每条路径只在创建 World 时设定室外出生点，之后全程使用 look 和 move。每帧保存脚高、地面状态与向下的支撑命中。恢复、无支撑、未到目标高度或未走回原入口会失败。华山四条退台路线还须经六人间走廊到达本楼的屋面层。原临时门槛已由两翼的楼板取代，见[华山装配说明](huashan.md)。
 
 ## 能走到哪里
 

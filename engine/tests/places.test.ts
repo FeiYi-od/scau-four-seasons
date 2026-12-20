@@ -80,14 +80,17 @@ test('places / Agent and phone agree on a named landing and its shared exterior'
     for(const q of ['ＨＳ－０１２','hs12','华山十二栋','华山区学生宿舍12幢','HS-013','华山 13 栋']){
       const expected=q.includes('13')?'campus.hs.dorm13':'campus.hs.dorm12'
       const results=context(w,sources,{schema:1,query:q})
-      assert.deepEqual(results.items.map(row=>row.id).sort(),[expected,'campus.plot.613986275'])
+      const room=q.includes('13')?'district.hs17.mixed':'district.hs17.open'
+      const named=q.startsWith('华山')
+      assert.deepEqual(results.items.map(row=>row.id).sort(),[expected,'campus.plot.613986275',...(named?[room]:[])])
+      if(named)assert.ok(results.items.find(row=>row.id===room)?.capabilities.includes('travel'))
       assert.deepEqual(find(q).map(e=>e.id).sort(),results.items.map(row=>row.id))
       const entry=results.items.find(row=>row.id===expected)!
       assert.equal(entry.place?.scope,'model-corridor')
       assert.equal(entry.place?.match?.entry,entry.id)
       assert.match(entry.place!.match!.source,/locations\.json#/)
       assert(entry.capabilities.includes('travel')&&!entry.writable)
-      const group=results.items.find(row=>row.id!==expected)!
+      const group=results.items.find(row=>row.id==='campus.plot.613986275')!
       assert.equal(group.place?.scope,'group-only')
       assert(!group.capabilities.includes('travel')&&!group.writable)
     }

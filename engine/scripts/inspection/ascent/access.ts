@@ -63,7 +63,7 @@ function roundTrip(d:WorldDef,file:string,t:Trial):VerifiedRoute{
   assert.ok(match,'unclassified-ascent-route '+id)
   const [parcel,kind,origin]=match
   const {p:end,support}=r.marks[points.length]
-  if(id.startsWith('hs1'))assert.ok(support.startsWith('surface.architecture-roof-613986275.'))
+  if(id.startsWith('hs1'))assert.ok(support.startsWith('surface.hs17-roof-613986275.'))
   if(id==='sx5')assert.ok(support.startsWith('surface.ascent-college.'))
   if(id==='lib1')assert.ok(support.startsWith('surface.ascent-library.'))
   if(id==='qn33')assert.ok(support.startsWith('surface.ascent-qilin.'))

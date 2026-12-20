@@ -327,6 +327,43 @@
       "note": "PR 25 · 门牌与原 OSM 383469184 对齐。以南阶第一踏步为接地基准，旧地块外壳和屋顶同步退出；周边沿用现有湖岸。"
     },
     {
+      "id": "huashan-dorm-12-13",
+      "name": "华山 12、13 栋学生宿舍",
+      "area": "huashan",
+      "codes": [
+        "HS-012",
+        "HS-013"
+      ],
+      "collection": "华山 12、13 栋学生宿舍",
+      "asset": "hs17",
+      "owner": "district.hs17",
+      "anchors": [
+        "district.hs17.open",
+        "district.hs17.mixed"
+      ],
+      "source": "Qiongkura / scau-four-seasons #37 @ 34a9ed1 / src/districts/huashan/dorm_12_13/six.py",
+      "sha256": "f1fa92e575eb80f34683e451ae257ac6f8ee96be4678cc7ff8f766333decc7b2",
+      "glbSHA256": "7374881e85fdc028ce3f06cd6b5d4e3bca6e7654e6f0731c1106f6cbd900a302",
+      "digest": "7eb7be71de8899f7c68550a695a8a671cb25ecdd33f41d3de6f717121992f0aa",
+      "bytes": 349467,
+      "objects": 7909,
+      "status": "installed",
+      "bounds": [
+        [
+          -1110.49466,
+          1.14,
+          -406.0929
+        ],
+        [
+          -1013.54494,
+          26.72,
+          -363.1861
+        ]
+      ],
+      "parcel": "613986275",
+      "note": "两翼保留米制开间与进深，沿原圆塔两处连接柱定位。152 间六人宿舍中开放首层四间、三层两间。"
+    },
+    {
       "id": "huashan-westgate",
       "name": "华山西门",
       "area": "huashan",
