@@ -3,6 +3,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
+import {surfaceFor} from '../src/content/surface'
 import {SpatialPages} from '../src/adapters/mapGeometryPages'
 import {isField,worldPoint,localPoint} from '../src/content/pitch'
 import {trackBed,bendReserve} from '../src/view/botany/trackBed'
@@ -134,4 +135,33 @@ test('Liuyi / all original solid paving fragments survive the optional trim dist
   assert.equal(sources.size,61)
   assert.equal(faces,4407)
   assert.equal(courseDetail('other'),undefined)
+})
+
+test('Liuyi / calibrated support follows both bends and straights and leaves the pitch and goals alone',()=>{
+  const s=surfaceFor(d)!,site=s.layers!.cuts!.sites.find(v=>v.asset==='liuyi')!
+  assert.equal(site.grid.length,718)
+  for(const [i,before,after] of site.grid){
+    const x=s.shape.x+(i%s.cols)*s.shape.step,z=s.shape.z+Math.floor(i/s.cols)*s.shape.step
+    const [u,,w]=localPoint(field,[x,0,z])
+    assert(Math.abs(u)>field.pitch.width/2+2||Math.abs(w)>field.pitch.length/2+field.pitch.goal[2]+2)
+    assert.equal(s.grid[i],after)
+    assert(Math.abs(before-after)<=19)
+  }
+  // 700 samples on each of the eight centre lines. Heights between
+  // native 2 m vertices use the engine's triangle interpolation.
+  for(let lane=0;lane<8;lane++){
+    const r=37.11+1.22*lane
+    const check=(u:number,w:number)=>{
+      const [x,y,z]=worldPoint(field,[u,0,w])
+      const error=s.height(x,z)-y
+      assert(error<.001&&error>-(lane===7?.056:lane===0?.028:.014),String([lane,u,w,error]))
+    }
+    for(const side of [-1,1]){
+      for(let i=-90;i<=90;i++){
+        const a=i*Math.PI/180
+        check(r*Math.sin(a),side*(42.195+r*Math.cos(a)))
+      }
+      for(let i=-84;i<=84;i++)check(side*r,i/2)
+    }
+  }
 })
