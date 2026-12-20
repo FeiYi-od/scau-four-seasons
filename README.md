@@ -9,7 +9,11 @@
   <a href="https://kevinyoung-kw.github.io/scau-four-seasons/play.html#admission"><img src="docs/play/portrait.jpg" width="49%" alt="五山照相馆，在自己的纪念学生证上选择形象和穿着"></a>
 </p>
 
-引擎、玩法和校园建模都在本仓库的 **`main`** 分支。开发从这里 Fork，提交到同一个地方。[`gh-pages`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/gh-pages) 只放发布文件。旧版《五山来信》的源码和开发入口已移到[历史快照](docs/archive/letters.md)，那里保留当时的 README。本项目由社区制作，非学校官方产品。
+引擎、玩法和校园建模都在本仓库的 **[`main`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main)** 分支。请从这里 Fork，向同一个仓库提交 PR。[`gh-pages`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/gh-pages) 存放网页发布文件。本项目由社区制作，非学校官方产品。
+
+**版本存档**　[高清传送与人物工坊 06 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220/engine) · [整仓源码 ZIP，含校园素材](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.zip) · [对应的网页构建](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/35147b30c176dc4eac4a9c8f90fbec0bee9b1eb8) · [旧作《五山来信》及当时的 README](docs/archive/letters.md)
+
+**试一次跨区传送**　从[西园湖侧广场](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.xy.fan)出发，按 **M** 打开地图，搜索「四柱半圆门廊」，选启林南 37 栋的「直接到达」。镜头会拉远俯瞰校园，再推近到门廊。点击画面或按 **Esc** 可跳过。想回西园，按 **P** 打开手机，选「回到上次位置」。
 
 ## 选一件想做的事
 

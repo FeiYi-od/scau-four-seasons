@@ -14,7 +14,7 @@
 
 ## 离线重建
 
-先准备原作者版本复建所得的独立、内嵌图集的 `Wushan-Zhanguan-Studio.blend`。使用干净的工作树，保留原文件。脚本从已审核的静态场景读网格，不运行场景内脚本。以下命令从仓库根目录执行，按本机路径设置 `STUDIO_BLEND`。本次使用 Blender 5.2、Python 3.13、NumPy 2.5 和 Pillow 13。
+先准备原作者版本复建所得的独立、内嵌图集的 `Wushan-Zhanguan-Studio.blend`。使用干净的工作树，保留原文件。脚本从已审核的静态场景读网格，不运行场景内脚本。以下命令从 `engine/` 目录执行，按本机路径设置 `STUDIO_BLEND`。本次使用 Blender 5.2、Python 3.13、NumPy 2.5 和 Pillow 13。
 
 ```sh
 mkdir -p local/zhanguan/base

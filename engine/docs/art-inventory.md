@@ -1,7 +1,7 @@
 <!-- SPDX-License-Identifier: MIT -->
 # 美术与声音资源盘点
 
-在仓库根目录运行，结果以 JSON 写到标准输出。只读盘点无需构建或联网。
+在 `engine/` 目录运行，结果以 JSON 写到标准输出。只读盘点无需构建或联网。
 
 ~~~sh
 node scripts/art/inventory.mjs

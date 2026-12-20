@@ -34,7 +34,7 @@
 
 ## 离线复现
 
-在仓库根目录准备 Node 22、已安装的仓库依赖、Chromium 或 Chrome、Python 3.13 和 NumPy。按[检查说明](inspection.md)生成两阶段调查和 joins.csv。源仓只需能读取固定历史版本。以下命令使用新的本地输出目录。
+在 `engine/` 目录准备 Node 22、已安装的仓库依赖、Chromium 或 Chrome、Python 3.13 和 NumPy。按[检查说明](inspection.md)生成两阶段调查和 joins.csv。源仓只需能读取固定历史版本。以下命令使用新的本地输出目录。
 
 ```sh
 OUT=local/relief/run01

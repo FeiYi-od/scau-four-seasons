@@ -4,7 +4,7 @@
 
 ## 命令行
 
-在仓库根目录执行。先创建目标文件夹，保留贴图相对模型文件的目录结构。目标 GLB 如已存在，另起文件名。
+在 `engine/` 目录执行。先创建目标文件夹，保留贴图相对模型文件的目录结构。目标 GLB 如已存在，另起文件名。
 
 ```sh
 node --import tsx scripts/avatar/mmd/cli.ts "local/我的角色/角色.pmx" "local/我的角色/试穿.glb" --strict-textures

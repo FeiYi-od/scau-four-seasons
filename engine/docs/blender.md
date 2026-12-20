@@ -8,7 +8,7 @@
 
 ## 先跑一次
 
-在仓库根目录执行 `npm ci`。以下示例在 macOS 和 Blender 5.2.2 LTS 验证。其他路径用环境变量 `BLENDER`，浏览器用 `CHROME_PATH`。
+在 `engine/` 目录执行 `npm ci`。以下示例在 macOS 和 Blender 5.2.2 LTS 验证。其他路径用环境变量 `BLENDER`，浏览器用 `CHROME_PATH`。
 
 ```sh
 node scripts/qa/blender.mjs --keep

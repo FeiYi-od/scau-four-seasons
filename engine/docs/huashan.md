@@ -37,7 +37,7 @@ python3 -B scripts/inspection/huashan/rebase.py --check
 
 ## 离线复建
 
-从仓库根目录执行。将 `PR28` 指向上述提交的只读检出目录。原作只需 9 个源文件和 3 份 JSON。脚本先逐项核实摘要，跳过公共构建器、预览服务器和游戏安装脚本。生成环境不联网。下例使用 macOS，生成端实测 Homebrew Python 3.14.7，安装端实测 Python 3.13.15 与 NumPy 2.5.5。压缩器版本差异可改变文件摘要。用 `PY_NUMPY` 指向安装端 Python，`WORK` 必须是新的绝对路径。
+从 `engine/` 目录执行。将 `PR28` 指向上述提交的只读检出目录。原作只需 9 个源文件和 3 份 JSON。脚本先逐项核实摘要，跳过公共构建器、预览服务器和游戏安装脚本。生成环境不联网。下例使用 macOS，生成端实测 Homebrew Python 3.14.7，安装端实测 Python 3.13.15 与 NumPy 2.5.5。压缩器版本差异可改变文件摘要。用 `PY_NUMPY` 指向安装端 Python，`WORK` 必须是新的绝对路径。
 
 ```sh
 WORK="$PWD/local/huashan-build"

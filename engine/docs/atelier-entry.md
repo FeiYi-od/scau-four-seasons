@@ -34,7 +34,7 @@ p.undo(id)                    // 撤回「恢复原稿」
 
 ## 打包与断网复核
 
-在仓库根目录运行，输出文件由第二个命令直接通过 `file:` 打开。默认路径为 `local/atelier/index.html`，同名文件已存在时会停止，请另取文件名。
+在 `engine/` 目录运行，输出文件由第二个命令直接通过 `file:` 打开。默认路径为 `local/atelier/index.html`，同名文件已存在时会停止，请另取文件名。
 
 ```sh
 node scripts/atelier/build.mjs local/atelier/人物工坊.html

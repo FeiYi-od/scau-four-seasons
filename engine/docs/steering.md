@@ -39,7 +39,7 @@
 
 ## 重跑
 
-在仓库根目录执行以下命令。浏览器要使用本地启动的带相同内容的构建，替换端口即可。对照旧版时用 `BASELINE=1` 和不同的 `QA_OUT`。首次摆位是测试夹具，之后由键盘或触控完成所有驾驶操作。
+在 `engine/` 目录执行以下命令。浏览器要使用本地启动的带相同内容的构建，替换端口即可。对照旧版时用 `BASELINE=1` 和不同的 `QA_OUT`。首次摆位是测试夹具，之后由键盘或触控完成所有驾驶操作。
 
 ```sh
 node --import tsx --test tests/steering.test.ts tests/avatar-rim.test.ts tests/cabin.test.ts

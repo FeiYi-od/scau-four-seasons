@@ -4,7 +4,7 @@
 
 ## 在独立副本验收
 
-以下命令在引擎项目根目录执行。需要 Python 3.10+ 和项目已有 Node 依赖。安装包单独保存，不提交 Blender 文件、媒体、地图数据或编译成果。先查目标项目 content/campus/atlas.json 的 layers 中 campus/architecture.bin.gz 的 SHA-256。按对应列核对来源，选不同版本时不要把结构层指纹手改成一致。
+以下命令在 `engine/` 目录执行。需要 Python 3.10+ 和项目已有 Node 依赖。安装包单独保存，不提交 Blender 文件、媒体、地图数据或编译成果。先查目标项目 content/campus/atlas.json 的 layers 中 campus/architecture.bin.gz 的 SHA-256。按对应列核对来源，选不同版本时不要把结构层指纹手改成一致。
 
 | 目标 | 结构层 SHA-256 | 本次对应的 bundle.json SHA-256 |
 | --- | --- | --- |
@@ -12,7 +12,7 @@
 | assembly9 六层版 | 673d85c4eeffb79b22378e5db1184f2210c07aebc68c7dba23cde7876ad96647 | cd388083a9deb9c2ddb33fce7f36a94af9e407df8ce43783de8d6524d82a55fe |
 
 ```sh
-# BASE 为地图项目根目录，PACK 为匹配的包目录。EXPECTED 从可信交接记录取。
+# BASE 指向含 content/campus/atlas.json 的地图目录，PACK 为匹配的包目录。EXPECTED 从可信交接记录取。
 H=scripts/inspection/huize
 OUT=local/huize/new-trial
 python3 -B "$H/check_bundle.py" "$BASE" "$PACK" --expect "$EXPECTED"
@@ -75,7 +75,7 @@ FILM=1 node "$H/measure.mjs" "$STAGE" local/huize/traversal before near
 
 ### 复现 520279de0b02
 
-此版用 `b413c42` 识别地图与客户端的共同来源，`c74a366` 是保存车辆、玩法、天气等改动的客户端。MAP 为地图线导出的 58bc7424ad86 版（joint17，缺门前高程的中间件），SOIL 为同一次调查的 soil2.json.gz，PACK 为建筑层 19979aec 对应的惠泽亭包。完整构建依赖这三份本地输入，仓库中的已装版本可直接运行。需在装好依赖的仓库根目录执行。RUN 要指向不存在的新目录。
+此版用 `b413c42` 识别地图与客户端的共同来源，`c74a366` 是保存车辆、玩法、天气等改动的客户端。MAP 为地图线导出的 58bc7424ad86 版（joint17，缺门前高程的中间件），SOIL 为同一次调查的 soil2.json.gz，PACK 为建筑层 19979aec 对应的惠泽亭包。完整构建依赖这三份本地输入，仓库中的已装版本可直接运行。需在装好依赖的 `engine/` 目录执行。RUN 要指向不存在的新目录。
 
 ```sh
 H=scripts/inspection/huize

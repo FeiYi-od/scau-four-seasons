@@ -17,7 +17,7 @@
 
 ## 开发检查
 
-在项目根目录运行。先启动构建好的本地网页，然后另开终端跑实机检查。可用 `WUSHAN_URL` 指定游戏入口，`QA_OUT` 指定证据目录，`MOBILE=1` 改用触屏布局。
+在 `engine/` 目录运行。先启动构建好的本地网页，然后另开终端跑实机检查。可用 `WUSHAN_URL` 指定游戏入口，`QA_OUT` 指定证据目录，`MOBILE=1` 改用触屏布局。
 
 ```sh
 node --import tsx --test tests/author-item.test.ts tests/item-hands.test.ts tests/item-sound.test.ts tests/avatar-dual.test.ts

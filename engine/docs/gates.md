@@ -29,7 +29,7 @@
 
 ## 离线复核
 
-先安装华山路网与树根修正。准备一份校门接入前的纯底本，另备经审查、隔离复建且摘要匹配的本地导出目录。转换器不执行上游脚本。Python 需 NumPy、SciPy、Shapely 2.1 及 Pillow。脚本从仓库根目录运行。
+先安装华山路网与树根修正。准备一份校门接入前的纯底本，另备经审查、隔离复建且摘要匹配的本地导出目录。转换器不执行上游脚本。Python 需 NumPy、SciPy、Shapely 2.1 及 Pillow。脚本从 `engine/` 目录运行。
 
 ```sh
 mkdir -p local/gates/base

@@ -1,6 +1,6 @@
 # 把游戏里的捏脸角色带进 Blender
 
-在引擎仓库根目录运行。需要已安装的项目依赖、本机 Chrome 或 Chromium 和 Blender 5.2。工具离线运行，不启动服务器。默认单独导出头部。加 `--body` 后可导出穿好衣服、能摆姿势的整个人。两种模式都使用游戏的头部网格、捏脸参数、发型和配色。输入只接受本地预设或参数 JSON，无需照片、外部纹理、账号或模型服务。
+在 `engine/` 目录运行。需要已安装的项目依赖、本机 Chrome 或 Chromium 和 Blender 5.2。工具离线运行，不启动服务器。默认单独导出头部。加 `--body` 后可导出穿好衣服、能摆姿势的整个人。两种模式都使用游戏的头部网格、捏脸参数、发型和配色。输入只接受本地预设或参数 JSON，无需照片、外部纹理、账号或模型服务。
 
 ```sh
 node scripts/inspection/atelier/export.mjs qiao local/portraits/qiao.glb --blend --json

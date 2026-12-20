@@ -2,7 +2,11 @@
 
 [共建首页](../README.md) · [源代码](src/) · [事件目录](src/kernel/catalog.ts) · [物理与状态](src/kernel/world.ts) · [创作接口](src/authoring/) · [测试](tests/) · [许可与资产](LICENSING.md)
 
-这里是《游历五山》的可编译源代码。安装 Node.js 22 或 24 后，在 `engine/` 目录执行以下命令。
+这里是《游历五山》的可编译源代码。日常开发请从[共建仓的 `main` 分支](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/engine)开始。要复现高清传送与人物工坊 06 这一版，可[查看 2026-12-20 源码快照](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220/engine)或[下载整仓 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.zip)。
+
+在[人物工坊](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#atelier)可以预览不同体型、发型和换装。开场照相馆与工坊共用[身形参数](src/ui/admission/tuning.ts)。跨区旅行的[镜头轨迹](src/view/flightPath.ts)、[分区加载](src/view/flightPlate.ts)和[传送状态](src/view/transit.ts)各自独立。普通漫游无需加载航拍底图，远距离传送按需加载起点和终点附近的细节。
+
+安装 Node.js 22 或 24 后，在 `engine/` 目录执行以下命令。下文的 `npm` 命令均从这里运行。
 
 ```sh
 npm ci

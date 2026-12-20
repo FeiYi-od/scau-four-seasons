@@ -9,7 +9,7 @@ description: 在五山引擎源码仓用 JSON 新增或调试可手持的普通�
 
 ## 先跑通一对实物
 
-[双色节奏棒](assets/duet.json) 是一份可直接交给 Agent 的集成请求。在有依赖的引擎仓库根目录运行。
+[双色节奏棒](assets/duet.json) 是一份可直接交给 Agent 的集成请求。请先在 `engine/` 执行 `npm ci`，下列命令也在这里运行。
 
 ```sh
 npm run -s agent -- workshop integrate < .agents/skills/wushan-item/assets/duet.json

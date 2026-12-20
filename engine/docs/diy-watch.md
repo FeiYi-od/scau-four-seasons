@@ -6,7 +6,7 @@
 
 ## 从空项目跑起来
 
-在引擎仓库根目录使用锁文件安装依赖。需要 Blender 和支持 WebGL2 的 Chromium。macOS 默认查找应用程序里的 Blender，其他系统默认用 PATH 中的 `blender`。可设置环境变量 `BLENDER` 和 `CHROME_PATH` 指定可执行文件。
+在 `engine/` 目录使用锁文件安装依赖。需要 Blender 和支持 WebGL2 的 Chromium。macOS 默认查找应用程序里的 Blender，其他系统默认用 PATH 中的 `blender`。可设置环境变量 `BLENDER` 和 `CHROME_PATH` 指定可执行文件。
 
 ```sh
 npm ci

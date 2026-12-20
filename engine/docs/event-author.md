@@ -4,7 +4,7 @@
 
 ## 跑一次完整验收
 
-在装好依赖和 Chromium 的仓库根目录执行以下命令。浏览器设置见[构建验收](bundles.md)。
+在装好依赖和 Chromium 的 `engine/` 目录执行以下命令。浏览器设置见[构建验收](bundles.md)。
 
 ```sh
 node --import tsx scripts/qa/event-author.mjs --keep

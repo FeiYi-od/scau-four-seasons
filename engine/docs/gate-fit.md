@@ -13,7 +13,7 @@
 
 ## 核对
 
-从仓库根目录运行。Python 需要 NumPy。`UPSTREAM` 指向上述版本的只读上游检出，`SURVEY` 指向 `scripts/campus/decode.mjs` 输出目录。默认只读核对。确认源面变化后才加 `--write` 重新生成渲染索引。
+从 `engine/` 目录运行。Python 需要 NumPy。`UPSTREAM` 指向上述版本的只读上游检出，`SURVEY` 指向 `scripts/campus/decode.mjs` 输出目录。默认只读核对。确认源面变化后才加 `--write` 重新生成渲染索引。
 
 ```sh
 mkdir -p local/gate

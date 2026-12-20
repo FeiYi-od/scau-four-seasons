@@ -15,7 +15,7 @@
 
 ## 从源码复建
 
-在仓库根目录运行。Python 环境需要 NumPy 和 SciPy。生成器只接受新输出目录，单车重做在目录后加 `so7` 或 `cove`。
+在 `engine/` 目录运行。Python 环境需要 NumPy 和 SciPy。生成器只接受新输出目录，单车重做在目录后加 `so7` 或 `cove`。
 
 ```sh
 python -m scripts.inspection.series local/series-01

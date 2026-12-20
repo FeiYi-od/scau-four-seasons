@@ -14,7 +14,7 @@
 
 ## 复验
 
-先在仓库根目录构建并单独运行本机服务。
+先在 `engine/` 目录构建并单独运行本机服务。
 
 ```sh
 node scripts/build.mjs --dev

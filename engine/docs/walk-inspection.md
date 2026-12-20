@@ -20,7 +20,7 @@
 
 ## 再做一轮
 
-在项目根目录使用已安装的依赖。先运行 `node scripts/build.mjs --dev`，再单独启动 `PORT=4344 HOST=127.0.0.1 node scripts/serve.mjs`。新一次比较使用不同的空输出目录。
+在 `engine/` 目录使用已安装的依赖。先运行 `node scripts/build.mjs --dev`，再单独启动 `PORT=4344 HOST=127.0.0.1 node scripts/serve.mjs`。新一次比较使用不同的空输出目录。
 
 ```sh
 export QA_OUT=local/xy-walks/reference

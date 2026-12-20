@@ -26,7 +26,7 @@
 
 ## 复核
 
-在仓库根目录运行以下命令。浏览器脚本需要同版开发服务，默认地址为 http://127.0.0.1:4187/，可通过 `WUSHAN_URL` 设置。
+在 `engine/` 目录运行以下命令。浏览器脚本需要同版开发服务，默认地址为 http://127.0.0.1:4187/，可通过 `WUSHAN_URL` 设置。
 
 ```sh
 node_modules/.bin/tsx --test tests/botany.test.ts

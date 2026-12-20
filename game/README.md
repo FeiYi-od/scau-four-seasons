@@ -163,7 +163,15 @@ python3 -m http.server 4287 --bind 127.0.0.1
 
 ## 让 Agent 查来源、试改、撤销
 
-在已启动的示例页打开开发者工具。下面的查询只读取当前浏览器的游戏，不会改服务器或 Git 仓库。
+如果已经生成上面的「亭边小坐」并安装了 `engine/` 依赖，在仓库根目录直接查这个任务。
+
+```sh
+npm --prefix engine run -s agent -- campus inspect my.walk.visit
+```
+
+在返回值中，`data.source.file` 是 `game/packs/my.walk.json`，`data.source.pointer` 是 `/actions/0`，`data.references` 指向手机入口和完成规则。`source-owned` 表示要改源文件。修改 JSON 后重新校验、构建即可。
+
+若要复查内置的「广场小憩」，使用 `python3 -I tools/gamekit/build.py --example --serve` 启动示例页，进校后打开浏览器开发者工具。以下查询只读当前浏览器中的游戏。
 
 ```js
 const game = window.wushan
@@ -174,7 +182,7 @@ game.events().events.filter(e => e.type === 'custom.plaza.rest.checked')
 game.data().state.flags['plaza.rest.visits']
 ```
 
-打开游戏内手机让世界暂停，再执行以下示例。可先单独执行到 `plan`，检查 `plan.changes`、`plan.history` 和事件断言结果。提交只作用于当前会话，在继续游戏或提交其他命令前可以撤销。
+按 **P** 打开手机，点「进度」，确认 `window.wushan.author.status().paused` 为 `true` 后再执行以下示例。步行时，停在手机首页仍会推进游戏时间。可先单独执行到 `plan`，检查 `plan.changes`、`plan.history` 和事件断言结果。提交只作用于当前会话，在继续游戏或提交其他命令前可以撤销。
 
 ```js
 const editor = window.wushan.author
