@@ -12,6 +12,8 @@ try{
    window.qaTracks=[];window.qaBuffers=[];
    Object.defineProperty(navigator,'mediaDevices',{value:{async getUserMedia(){
      const ac=new AudioContext(),o=ac.createOscillator(),dest=ac.createMediaStreamDestination();
+     window.qaClock=ac;
+     await ac.resume();
      o.frequency.value=440;o.connect(dest);o.start();
      const s=dest.stream;qaTracks.push(...s.getTracks());return s;
    }}});
@@ -33,7 +35,10 @@ try{
    await sender.bringToFront();
    await sender.keyboard.down('v');
    await sender.waitForFunction(()=>document.querySelector('#radioStatus').textContent.includes('正在录音'));
-   await sender.waitForTimeout(650);
+   // An inactive tab can take several hundred milliseconds to start its
+   // audio graph. Hold the key for a second of actual synthetic input.
+   const start=await sender.evaluate(()=>qaClock.currentTime);
+   await sender.waitForFunction(t=>qaClock.currentTime-t>=1,start,{timeout:5000});
    await sender.keyboard.up('v');
    assert(await sender.evaluate(()=>qaTracks.every(t=>t.readyState==='ended')));
    await receiver.bringToFront();
