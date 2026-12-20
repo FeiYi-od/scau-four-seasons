@@ -59,6 +59,7 @@ def acquire(lock, cache):
                            cwd=folder, env=env, check=True, timeout=900)
 
         git("init", "--quiet", "--template=")
+        git("config", "core.autocrlf", "false")
         git("remote", "add", "origin", PROJECT)
         git("config", "remote.origin.promisor", "true")
         git("config", "remote.origin.partialclonefilter", "blob:none")
