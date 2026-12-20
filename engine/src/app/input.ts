@@ -229,8 +229,21 @@ export class Controls{
         case 'Digit2':case 'Numpad2':case 'Digit3':case 'Numpad3':
           if(w.state.training||w.state.football?.drill)this.onAction(e.code.endsWith('2')?'football:penalty':'football:free-kick')
           break
-        case 'Digit1':case 'Numpad1':this.soccer('practice');break
-        case 'KeyE':if(!this.soccer('use'))this.onAction('use');break
+        case 'Digit1':case 'Numpad1':{
+          const court=w.courtPartner
+          if(court)this.onAction('badminton:'+court.id)
+          else if(!w.state.badminton)this.soccer('practice')
+          break
+        }
+        case 'KeyJ':case 'KeyK':
+          if(w.state.badminton||w.actor.racket)this.swing(e.code==='KeyJ'?'clear':'smash')
+          break
+        case 'KeyE':{
+          const court=w.courtPartner
+          if(court)this.onAction('badminton:'+court.id)
+          else if(!this.soccer('use'))this.onAction('use')
+          break
+        }
         case 'KeyF':{
           const cart=!w.actor.held&&!w.actor.riding&&!w.actor.transition&&!w.actor.seated?w.focus():undefined
           const seat=w.seatChoice()?.seat

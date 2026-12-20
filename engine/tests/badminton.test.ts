@@ -2,7 +2,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import type {Vec} from '../src/content/schema'
-import {badmintonStart,createBadminton,stepBadminton,swingBadminton,validBadminton,
+import {returnToServe,badmintonStart,createBadminton,stepBadminton,swingBadminton,validBadminton,
   type BadmintonFact,type BadmintonShot} from '../src/systems/badminton'
 import {advance,fly,launch,predict,type Shuttle} from '../src/systems/badmintonFlight'
 
@@ -51,6 +51,9 @@ test('net and out use the actual swept flight even if the landing marker disagre
 function match(play:BadmintonShot){
   const {b,a}=setup(),events:BadmintonFact[]=[]
   for(let tick=0;tick<5500&&b.phase!=='finished';tick++){
+    a.v=[0,0,0]
+    returnToServe(b,a.p,tick,a.v)
+    for(const i of [0,2])a.p[i]+=a.v[i]/90
     if(b.ready)swingBadminton(b,a,tick,b.phase==='serve'?'clear':play,1)
     events.push(...stepBadminton(b,a,tick))
     assert(validBadminton(b))

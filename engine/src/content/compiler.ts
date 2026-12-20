@@ -17,11 +17,11 @@ import {socketIssue} from '../systems/palmSockets'
 import {hasPort,type Port} from './addons'
 import {dist,plane} from '../kernel/math'
 import {catalog,invalidSelector,signalDescriptor} from '../kernel/catalog'
-import type {CastUpdate,Match,Refit,Resurfacing,RetiredOffer} from './schema'
+import type {CastUpdate,Match,Refit,Resurfacing,RetiredOffer,RetiredRoom} from './schema'
 import {publishes,unconditionalSignal} from './emissions'
 export type Input = {file:string;data:unknown;origins?:Record<string,string>;generated?:boolean;atlas?:string
   fragments?:import('./surface').Atlas['fragments']
-  upgrades?:(CastUpdate&{refit?:Refit;from:string[];to:string;introduced?:string[];parkedTag?:string|string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer})[]
+  upgrades?:(CastUpdate&{refit?:Refit;from:string[];to:string;introduced?:string[];parkedTag?:string|string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom})[]
   mount?:{source:string;ports:Record<string,Port>;bindings:Record<string,string>}}
 export type Issue={code:string;message:string;objects:string[];files:string[]}
 export class CompileError extends Error {
@@ -880,6 +880,13 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
          !Array.isArray(retired.at)||retired.at.length!==3||!retired.at.every(Number.isFinite))
         throw Error('invalid-checkpoint-offer')
     }
+    const room=item.retiredRoom
+    if(room!==undefined){
+      if(!entities.get(room?.fallback)?.anchor?.travel||
+        ![room.anchor,room.zone].every(id=>PackSchema.shape.id.safeParse(id).success&&!entities.has(id))||
+        ![room.p,room.size].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))||
+        room.size.some(n=>n<=0))throw Error('invalid-checkpoint-room')
+    }
     const changes=item.resurfaced
     if(changes!==undefined){
       if(!Array.isArray(changes)||!changes.length||changes.length>32)throw Error('invalid-checkpoint-grade')
@@ -903,7 +910,7 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
     out.upgrades??=[]
     out.upgrades.push({from:[...item.from],...refit&&{refit:structuredClone(refit)},...added?.length&&{introduced:[...added]},...item.repark&&{repark:structuredClone(item.repark)},
       ...newPlayers&&{newPlayers:[...newPlayers]},...repost&&{repost:structuredClone(repost)},
-      ...retired&&{retiredOffer:structuredClone(retired)},
+      ...retired&&{retiredOffer:structuredClone(retired)},...room&&{retiredRoom:structuredClone(room)},
       ...changes&&{resurfaced:structuredClone(changes)},...parked&&{parked:parked.map(e=>e.id)}})
   }
   out.version=hash(JSON.stringify(out))

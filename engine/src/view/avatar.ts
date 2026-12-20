@@ -69,7 +69,7 @@ export interface AvatarFrame {
   handset?:number
   /** Display space from top left. Phase is independent of the paused world clock. */
   handsetTap?:HandsetTap
-  sitting?:{height:number;depth:number;yaw:number;desk?:Desk;passengerTurn?:number}
+  sitting?:{height:number;depth:number;yaw:number;desk?:Desk;passengerTurn?:number;sip?:number}
   contact?:number
   side?:number
   still?:number
@@ -1104,6 +1104,17 @@ export function createAvatar(playerData:ArrayBuffer){
         aim.lerp(v(-s*.134,-.132,-1),lay).normalize()
         right.lerp(v(.034,s,-.128),lay)
         pole=v(.63*s,-1,.49)
+        if(s>0&&seat.sip!==undefined){
+          // The palm encircles the middle of a sports bottle. The neck
+          // swings up to the lips along a short elbow-led arc.
+          const t=seat.sip
+          wrist.lerp(v(.211,.765,-.371),.95)
+          wrist.lerp(v(head.x+.069,head.y-.032,head.z-.224),t)
+          wrist.y+=.077*Math.sin(t*Math.PI)
+          aim.copy(v(-.58,.04,-.81)).normalize()
+          right.copy(v(.04,1,-.04)).lerp(v(.18,.37,-.92),t).normalize()
+          pole=v(.56,-.8,.24)
+        }
       }else if(grasp&&!tool){
         const half=f.held?.halfWidth??.122
         if(round){

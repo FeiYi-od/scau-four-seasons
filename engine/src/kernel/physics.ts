@@ -1,3 +1,4 @@
+import {entityLayout,selectedLayout,type Layout,type LayoutFlags} from '../systems/layout'
 import {residentAxis,residentHalf,residentHeight,residentRadius} from '../systems/community/stature'
 import {bodywork} from './vehicleShell'
 import {BasketContacts} from './basketContacts'
@@ -95,6 +96,13 @@ export class Physics{
   private steps=new Set<string>()
   private ramps=new Set<string>()
   private fixedTops:Vec[]=[]
+  private layouts:{layout:Layout;collider:R.Collider}[]=[]
+  applyLayouts(flags:LayoutFlags){
+    for(const {layout,collider} of this.layouts){
+      const on=selectedLayout(layout,flags)
+      if(collider.isEnabled()!==on)collider.setEnabled(on)
+    }
+  }
   // A warp changes the body now. Rapier rebuilds its broad phase on the next
   // physical step, so queries in a batch also need the newly reserved volume.
   private moved=new Set<string>()
@@ -367,7 +375,10 @@ export class Physics{
       if(b.shape==='box')this.registerDeck(e.id,e.p,b.size,q)
       if(!b.rotation&&height>.12)this.fixedTops.push(vadd(e.p,[0,height*.948,0]))
       c.setTranslation(...e.p).setRotation(rot(q))
-      this.register(e.id,this.world.createCollider(c));return
+      const layout=entityLayout(e.tags)
+      const collider=this.world.createCollider(layout?c.setEnabled(selectedLayout(layout)):c)
+      if(layout)this.layouts.push({layout,collider})
+      this.register(e.id,collider);return
     }
     this.mutable.push(e.id)
     const dyn=b.mode==='dynamic'

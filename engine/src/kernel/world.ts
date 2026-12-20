@@ -1,3 +1,5 @@
+import {homeCourt} from '../systems/badmintonVenue'
+import {entityLayout} from '../systems/layout'
 import type {WorldDef,Entity,Vec,Activity,Quat} from '../content/schema'
 import {envelope} from '../content/lathe'
 import {strokeAt} from '../systems/swimming'
@@ -51,7 +53,7 @@ import {bottoms,shoes,headwear,headColors,pinSides,hairPin} from '../systems/gar
 import {wearing,initialPersona,models,outfits,personalHelmet} from '../systems/persona'
 import {footSpeed} from '../systems/pace'
 import {actorHeight,actorEye,crouchDepth,advanceStance} from '../systems/stance'
-import {badmintonStart,createBadminton,swingBadminton,stepBadminton} from '../systems/badminton'
+import {badmintonStart,returnToServe,createBadminton,swingBadminton,stepBadminton} from '../systems/badminton'
 import {basketPair,cargoDiameter} from '../content/basket'
 import {capacity,roundId,radiusOf} from '../content/loads'
 import {actionTarget,attachment,refillOrder} from '../systems/itemActions'
@@ -89,6 +91,17 @@ export class World{
   readonly rides:Entity[]
   private readonly fleetReach:number
   readonly courts:Entity[]
+  readonly singlesHost?:Entity
+  get singlesSeat(){
+    const slot=this.singlesHost?.court?.partner?.seat
+    return slot?this.seats.resolve(slot):null
+  }
+  get courtPartner(){
+    const a=this.actor,seat=this.singlesSeat
+    if(!seat||a.riding||a.seated||a.transition||a.held&&!a.racket||this.state.football||
+      this.challenge||this.state.badminton||dist(a.p,seat.p)>3.15)return
+    return this.singlesHost
+  }
   readonly rings:Entity[]
   private readonly candidates:Entity[]
   readonly tools:Entity[]
@@ -121,6 +134,7 @@ export class World{
     this.fleetReach=this.rides.reduce((r,e)=>e.ride?.cabin?
       Math.max(r,...e.ride.cabin.entry.map(q=>norm(q)+maxCabinApproach)):r,3.6)
     this.courts=ents.filter(e=>e.court)
+    this.singlesHost=this.courts.find(e=>e.court?.partner?.seat&&e.tags?.includes('sport.featured'))
     this.rings=ents.filter(e=>e.ring)
     this.candidates=ents.filter(e=>e.grip)
     this.tools=this.candidates.filter(e=>e.grip?.tool)
@@ -512,13 +526,27 @@ export class World{
       case 'football':return this.football.command(c)
       case 'badminton':{
         if(c.op==='end'){this.endMatch('cancelled');return}
-        const venue=c.id?this.defs.get(c.id):this.courts[0]
+        const invite=s.badminton?.phase==='invite'?s.badminton:undefined
+        const venue=c.id?this.defs.get(c.id):invite?this.defs.get(invite.venue):homeCourt(this.courts,a.p)
         if(!venue?.court)return 'unknown-court'
         const center=venue.court.center
+        if(c.op==='invite'){
+          const seat=this.singlesSeat
+          if(!seat||this.courtPartner?.id!==venue.id)return 'singles-too-far'
+          const cause=this.emit('badminton.invited','player',venue.id,{partner:venue.court.partner!.id}).id
+          const b=createBadminton(center,s.tick)
+          b.phase='invite';b.ready=false;b.message='约球';b.opponent.p=[...seat.p]
+          s.badminton={...b,venue:venue.id,cause}
+          return
+        }
+        const inside=homeCourt(this.courts,a.p,true)
+        const outside=inside&&venue.tags?.includes('sport.singles')?a.returnPoint:null
         const error=this.travel(badmintonStart(center),venue.id)
         if(error)return error
-        const cause=this.emit('badminton.started','player',venue.id).id
-        s.badminton={...createBadminton(center,s.tick),venue:venue.id,cause}
+        // A rematch or move to the next mat must not erase the way out.
+        if(outside)a.returnPoint=outside
+        const cause=this.emit('badminton.started','player',venue.id,{level:c.level??'friendly'},invite?.cause).id
+        s.badminton={...createBadminton(center,s.tick,c.level),venue:venue.id,cause}
         return
       }
       case 'swing':{
@@ -660,7 +688,7 @@ export class World{
   private endMatch(reason:string){
     const b=this.state.badminton
     if(!b)return
-    this.emit('badminton.ended','player',b.venue,{reason,player:b.score[0],opponent:b.score[1],rally:b.best},this.current??b.cause)
+    if(b.phase!=='invite')this.emit('badminton.ended','player',b.venue,{reason,player:b.score[0],opponent:b.score[1],rally:b.best},this.current??b.cause)
     delete this.state.badminton
   }
   private rally(){
@@ -669,6 +697,7 @@ export class World{
     if(a.held&&!a.racket||a.riding||a.seated||a.transition||dist(a.p,b.center)>13){
       this.endMatch('left');return
     }
+    if(b.phase==='invite'&&dist(a.p,b.opponent.p)>3.55){this.endMatch('left');return}
     for(const {type,...fields} of stepBadminton(b,a,tick)){
       this.emit(type,'player',b.venue,{...fields,player:b.score[0],opponent:b.score[1],rally:b.rally},b.cause)
     }
@@ -734,6 +763,11 @@ export class World{
     a.returnPoint=from
     delete a.preferred;delete a.arrivalAim
     a.p=[...dest.p];a.yaw=dest.yaw;a.facing=face(dest.yaw);a.pitch=dest.pitch;a.v=zero();a.motion=rest()
+    const layout=entityLayout(this.defs.get(id)?.tags)
+    if(layout){
+      s.flags[layout.key]=layout.index
+      physics.applyLayouts(s.flags)
+    }
     this.physics.place(a.p);this.travelled=this.emit('actor.travelled','player',id,{from,to:this.view,carrying:a.held,...off&&{other:off.id}}).id
     return
   }
@@ -1663,6 +1697,7 @@ export class World{
     }
     for(const seat of options){
       if((id&&id!==seat.host&&id!==seat.slot)||!seat.stable)continue
+      if(seat.slot===this.singlesHost?.court?.partner?.seat&&(!this.state.badminton||this.state.badminton.phase==='invite'))continue
       const vehicle=seat.entry&&this.state.vehicles[seat.host]
       if(vehicle&&(vehicle.coast||vehicle.speed||vehicle.axles?.air))continue
       const relief=vehicle?vehicle.curb?.relief:undefined
@@ -2260,6 +2295,8 @@ export class World{
     const ballistic=!a.grounded&&Math.hypot(a.v[0],a.v[2])>Math.max(6,speed+.15)
     const deltaV=(a.grounded?22*(1-.14*tractionLoss(this.state.weather)):7)*DT
     const v=vadd(mul(forward(a.yaw),m.forward*speed),right(a.yaw),m.right*speed)
+    if(this.state.badminton&&!m.forward&&!m.right&&a.grounded&&!fluid)
+      returnToServe(this.state.badminton,a.p,this.state.tick,v)
     if(fluid){v[0]+=fluid.driftX;v[2]+=fluid.driftZ}
     // Walking velocity is a motor target. Turning away from a contact
     // need not brake against a speed the capsule never reached. Retain
@@ -2455,6 +2492,7 @@ export class World{
           if(op.op==='measure'&&typeof previous==='number'&&
              (previous===value||op.keep==='max'&&previous>job.sample!||op.keep==='min'&&previous<job.sample!))break
           s.flags[op.key]=value
+          if(op.key.startsWith('layout.'))this.physics.applyLayouts(s.flags)
           this.emit('state.changed',job.rule,undefined,{...meta,key:op.key,value});break
         }
         case 'signal':this.emit(op.type,op.subject??job.rule,op.target,meta);break
@@ -2833,6 +2871,7 @@ export class World{
     this.society.restore(s.social,s.tick)
     this.football.restore(s.football)
     for(const e of this.rides)if(e.ride!.basket?.tailgate)p.moveTail(e.id,tailShape(e,s.vehicles[e.id].tail?.step??0))
+    p.applyLayouts(s.flags)
     p.primeRestore(a.p,data.objects)
     const old=this.actor.seated?.host??this.actor.transition?.host
     if(old)p.reserve(old,false)

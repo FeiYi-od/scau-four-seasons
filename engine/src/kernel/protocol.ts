@@ -28,7 +28,7 @@ export type Cmd =
  | ({type:'appearance'}&Partial<Persona>)
  | {type:'portrait';id:string;appearance:Partial<Portrait>|null;replace?:boolean}
  | {type:'football';op:import('../systems/football/state').Op;id?:string;power?:number;heading?:number;corner?:number;level?:import('../systems/football/state').Level}
- | {type:'badminton';op:'start'|'end';id?:string}
+ | {type:'badminton';op:'start'|'end'|'invite';id?:string;level?:import('../systems/badminton').SinglesLevel}
  | {type:'swing';shot:BadmintonShot;aim?:number}
  | {type:'bell';id?:string}
  | {type:'dribble';mode:DribbleMode;side?:-1|1}
@@ -112,7 +112,7 @@ export const specs={
   portrait:{id:'id',appearance:'portrait',replace:'boolean?'},
   appearance:{model:'model?',outfit:'outfit?',bottom:'bottom?',shoes:'shoes?',headwear:'hat?',headColor:'tint?',pinSide:'pinSide?',reel:'boolean?',mask:'boolean?',maskStyle:'cover?',asset:'sha256?'},
   football:{op:'football',id:'id?',power:'0..1?',heading:'radians?',corner:'-1..1?',level:'football-level?'},
-  badminton:{op:'match',id:'id?'},swing:{shot:'stroke',aim:'-1..1?'},
+  badminton:{op:'match',id:'id?',level:'singles-level?'},swing:{shot:'stroke',aim:'-1..1?'},
   order:{id:'id',partner:'id?'},parcel:{op:'parcel-op'},
   talk:{id:'id',choice:'id?'},equip:{id:'id',hand:'side?',partner:'id?'},swap:{},aim:{raised:'boolean'},activate:{hand:'side?'},reload:{hand:'side?'},zoom:{value:'1..4'},
   dribble:{mode:'dribble',side:'hand?'},
@@ -145,9 +145,9 @@ export function checkCommand(cmd:unknown,debug=false):string|null{
       :t==='cover'?v==='silk'||v==='visor'
       :t==='side'?v==='left'||v==='right'
       :t==='tether'?v==='cast'||v==='transfer'||v==='release'
-      :t==='football-level'?v==='training'||v==='friendly'||v==='challenge'
+      :t==='football-level'||t==='singles-level'?v==='training'||v==='friendly'||v==='challenge'
       :t==='football'?typeof v==='string'&&['practice','play','invite','start','leave','reset','shoot','pass','through','loft','challenge','call','penalty','free-kick'].includes(v)
-      :t==='match'?v==='start'||v==='end':t==='stroke'?v==='clear'||v==='drop'||v==='smash'
+      :t==='match'?v==='start'||v==='end'||v==='invite':t==='stroke'?v==='clear'||v==='drop'||v==='smash'
       :t==='dribble'?v==='auto'||v==='once'||v==='hold':t==='hand'?v===1||v===-1
       :t==='orientation'?v==='travel'||v==='view':t==='boolean'?typeof v==='boolean':t==='weather'?isClimate(v):t==='pace'?isPace(v):t==='season'?isSeason(v):t==='gate'?v==='auto'||v==='closed'||v==='open'
       :t==='vec3'?Array.isArray(v)&&v.length===3&&Array.from(v).every(n)
@@ -156,6 +156,7 @@ export function checkCommand(cmd:unknown,debug=false):string|null{
   }
   if(key==='football'&&row.heading!==undefined&&!['shoot','pass','through','loft','challenge'].includes(String(row.op)))return 'unexpected-heading'
   if(key==='football'&&row.corner!==undefined&&row.op!=='shoot')return 'unexpected-corner'
+  if(key==='badminton'&&row.level!==undefined&&row.op!=='start')return 'unexpected-level'
   if(key==='football'&&row.level!==undefined&&row.op!=='play')return 'unexpected-level'
   if(key==='football'&&row.power!==undefined&&row.op!=='shoot')return 'unexpected-power'
   if(key==='tether'&&row.op==='release'&&row.aim!==undefined)return 'unexpected-aim'

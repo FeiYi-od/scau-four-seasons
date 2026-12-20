@@ -60,6 +60,13 @@ export class Presentation{
   private tick=-1
   private epoch=-1
   private prior?:Actor
+  // The shuttle and opponent are authored by the rally solver, so neither
+  // appears in the rigid body bindings. Snapshot only the moving vectors.
+  private rally?:TravelState['badminton']
+  private phase?:NonNullable<TravelState['badminton']>['phase']
+  private cork:Vec=[0,0,0]
+  private receiver:Vec=[0,0,0]
+  private running:Vec=[0,0,0]
   private basis?:Facing
   private bodies=new Map<string,Previous>()
   private fraction=1
@@ -72,6 +79,13 @@ export class Presentation{
     this.tick=w.state.tick;this.epoch=w.events.epoch
     this.basis=w.actor.facing
     this.prior=copyActor(w.actor)
+    const b=this.rally=w.state.badminton
+    this.phase=b?.phase
+    if(b)for(let i=0;i<3;i++){
+      this.cork[i]=b.shuttle.p[i]
+      this.receiver[i]=b.opponent.p[i]
+      this.running[i]=b.opponent.v[i]
+    }
     this.bodies.clear()
     for(const id of ids){
       const v=w.state.vehicles[id]
@@ -94,7 +108,17 @@ export class Presentation{
       if(vehicles===s.vehicles)vehicles={...s.vehicles}
       vehicles[id]=ride(b.vehicle,vehicles[id],t)
     }
-    return {...s,vehicles,actor:body(prev,a,t),tick:this.tick+t}
+    const shown={...s,vehicles,actor:body(prev,a,t),tick:this.tick+t}
+    const b=s.badminton
+    // Same display time for the racket, receiver, cork, trail and lens.
+    // Preserve exact contacts on faults. Never draw the reset from a
+    // landing point to a server, or across a replacement match.
+    if(b&&this.rally===b&&b.phase===this.phase&&(b.phase==='flight'||b.phase==='serve'||b.phase==='point')){
+      shown.badminton={...b,
+        shuttle:b.phase==='point'?b.shuttle:{...b.shuttle,p:lerp(this.cork,b.shuttle.p,t)},
+        opponent:{...b.opponent,p:lerp(this.receiver,b.opponent.p,t),v:lerp(this.running,b.opponent.v,t)}}
+    }
+    return shown
   }
   position(id:string,current:Vec):Vec{
     const b=this.fraction<1?this.bodies.get(id):undefined

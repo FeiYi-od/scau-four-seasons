@@ -1352,14 +1352,16 @@
       "anchors": [
         "district.tianhe.arrival",
         "district.tianhe.lobby",
-        "district.tianhe.gallery"
+        "district.tianhe.gallery",
+        "district.tianhe.kapok",
+        "district.tianhe.family"
       ],
       "source": "src/districts/yanshan/tianhe_archives/build.py",
       "sha256": "c8d3e45f61d6bdf387d6b9a24ea4553de8a7e6cfef78bbf90b4622c82704bdfc",
-      "glbSHA256": "6425816166139cd037eeb1b2c43fe96114fcf7b5069812817df128b33506c4d5",
-      "digest": "4612d376a859dd940c081089a61774caa6f22090e73cc94a9c7e5667fcbd254f",
-      "bytes": 14853,
-      "objects": 276,
+      "glbSHA256": "c72a38bf628ab9d287b18f4731d6fe510d0d312c329570312c28c780091ab427",
+      "digest": "d37dd89cff64089c667a101068adb9591e86c907017c04b849db92fde3c33792",
+      "bytes": 16494,
+      "objects": 316,
       "status": "installed",
       "bounds": [
         [
@@ -1374,7 +1376,7 @@
         ]
       ],
       "parcel": "1147537340",
-      "note": "Qiongkura · PR 38。按紫薇路北侧 YS-019 轮廓配准，门前接坡按游戏地形调整。展厅采用 2025 年布展，室内动线为推定。"
+      "note": "Qiongkura · PR 38。按紫薇路北侧 YS-019 轮廓配准，门前接坡按游戏地形调整。二楼三套展陈择一显示，室内动线为推定。九楼报告厅仅保留在原稿。"
     }
   ]
 }
