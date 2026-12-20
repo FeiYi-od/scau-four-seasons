@@ -14,7 +14,8 @@
     "tools/gamekit/huashan_scene.py": "9cf453600d1072e0cd9c3d866b270d3b9fca4486963725b05335d6e677292fb9",
     "tools/gamekit/huashan_south.py": "211525d30d5b0b875b949e5e90396a3a5b43db7592823437c4e8362b2eef1d40",
     "tools/gamekit/huashan_sport.py": "c2434af8c48efe566abd14afbc5a2f9d081593e3d90d3bbf3c997058c4c65b22",
-    "tools/gamekit/road_mesh.py": "5d3ff7ee0afbe666b317377528d208250c8656fa416d6a93ec3166f9adf81512"
+    "tools/gamekit/road_mesh.py": "5d3ff7ee0afbe666b317377528d208250c8656fa416d6a93ec3166f9adf81512",
+    "engine/scripts/inspection/hs40/west.py": "ae07f7a7df2baf32fe40d44fd46c0a857ff9b47952901b04550f8f4f1f5b1841"
   },
   "ways": [
     613986241,
@@ -139,13 +140,13 @@
       "owner": "district.hsroads.track",
       "collection": "华山田径场与网球场",
       "codes": [],
-      "source": "Qiongkura · scau-four-seasons / ec95852",
-      "sha256": "d48170bd503da23fb4a3d0250c6792c480e902926fd299f2c32170c0c8616399",
-      "glbSHA256": "a9f1bd42705139538bbb9d4d5c301fb293176e15a0d40673bd719d3a1fe49172",
-      "bytes": 659,
-      "digest": "76be7c56691d611652fca78749d6c7be02a8c592f560d7bded3641e1e489308d",
+      "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
+      "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
+      "glbSHA256": "900424b9b87bf1182069cb03d914920354ba15f86b0f21c92a8d93795e940539",
+      "bytes": 834,
+      "digest": "a92305656497048b6ce0f60ca3744c460245240369b262bc3abe90d02adf34bf",
       "status": "installed",
-      "triangles": 16777,
+      "triangles": 29561,
       "bounds": [
         [
           -1472.1448974609375,
@@ -154,7 +155,7 @@
         ],
         [
           -1324.4510498046875,
-          -0.3149999976158142,
+          12.454998970031738,
           -205.57260131835938
         ]
       ],
@@ -200,18 +201,18 @@
         "HS-001",
         "HS-004"
       ],
-      "source": "Qiongkura · scau-four-seasons / ec95852",
-      "sha256": "d48170bd503da23fb4a3d0250c6792c480e902926fd299f2c32170c0c8616399",
-      "glbSHA256": "dcc28f1cb02bcc581aa9b22f2baa43d0181e9da378e201f4671dda1ef46ccc18",
-      "bytes": 719,
-      "digest": "b885e42a3b45d4a6e5f7eebf42251169564fe7ad26b196d695a4b291bbba08c8",
+      "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
+      "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
+      "glbSHA256": "439b3df5776418f5fa6bbbf34c8324463f8fa92b327d99957095f819298d5b40",
+      "bytes": 842,
+      "digest": "973b757ef6c1edd8efdb3d413540528dfd7937d03ede7ba4b0905410de1e9445",
       "status": "installed",
-      "triangles": 56692,
+      "triangles": 59560,
       "bounds": [
         [
           -1358.199951171875,
           -10.180000305175781,
-          -315.0964660644531
+          -388.0352783203125
         ],
         [
           -1189.90771484375,
@@ -298,21 +299,21 @@
         "HS-006",
         "HS-007"
       ],
-      "source": "Qiongkura · scau-four-seasons / ec95852",
-      "sha256": "d48170bd503da23fb4a3d0250c6792c480e902926fd299f2c32170c0c8616399",
-      "glbSHA256": "da1341025afd989ab4a7a7a40037d1db8caecb67448c4fb0b802c549365e94ce",
-      "bytes": 730,
-      "digest": "dc1d84de2ab55dab413d1405c8db1d8621a1ce7b8fdf0642bcba68472a10b8b7",
+      "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
+      "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
+      "glbSHA256": "398a97484ce85b5abb5206c8fd29970e6d480015eb6749c114e30666321a10d2",
+      "bytes": 1006,
+      "digest": "e1b21f3e5b1cb87eeb88b4816cf3858cec89ed7a77d05d2d224af9ddf10771c4",
       "status": "installed",
-      "triangles": 82667,
+      "triangles": 114497,
       "bounds": [
         [
           -1203.1982421875,
           -5.714224815368652,
-          -384.5438537597656
+          -467.80328369140625
         ],
         [
-          -1046.8533935546875,
+          -921.0999755859375,
           28.59749984741211,
           -174.0251007080078
         ]
@@ -329,18 +330,18 @@
       "owner": "district.hsroads.courts",
       "collection": "华山 8 至 11 栋",
       "codes": [],
-      "source": "Qiongkura · scau-four-seasons / ec95852",
-      "sha256": "d48170bd503da23fb4a3d0250c6792c480e902926fd299f2c32170c0c8616399",
-      "glbSHA256": "6aa50be5e7849d9cad7de3eb68b7456eceb89d48d4991116fe5686b9baa676ff",
-      "bytes": 687,
-      "digest": "2604b695b32098a03c33e745545b56c0f04bd1d7cffb1af08c06b9c23ce34ac5",
+      "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
+      "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
+      "glbSHA256": "a241b6f370146f49fced4a81c762206c5520ebb52a580bd803c70794d2af284d",
+      "bytes": 1135,
+      "digest": "f4721de0f2581ac42577ead7da07a71e171e35704216c37c692d8b0dbd2d5017",
       "status": "installed",
-      "triangles": 89014,
+      "triangles": 114208,
       "bounds": [
         [
           -1059.4371337890625,
           -2.611180067062378,
-          -397.7444152832031
+          -413.55059814453125
         ],
         [
           -913.08837890625,
@@ -359,13 +360,13 @@
       "owner": "district.hsroads.yard",
       "collection": "华山 14 至 16 栋",
       "codes": [],
-      "source": "Qiongkura · scau-four-seasons / ec95852",
-      "sha256": "d48170bd503da23fb4a3d0250c6792c480e902926fd299f2c32170c0c8616399",
-      "glbSHA256": "e60093cec88d2b3a2d47fda5226684bac00999c7f2faf9693570432e1ac3f674",
-      "bytes": 618,
-      "digest": "4c97e4b1aea22b07cb10ee4451d967ffc88985bef190f60b18f3ea73e6c607cc",
+      "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
+      "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
+      "glbSHA256": "c3394ec0fe9244aa4c1e8f2b899286565e28cd3640883ed33871da60fe69127d",
+      "bytes": 1271,
+      "digest": "8c3bc207a05e4eca60d9f69c0d217a1aac1173a389faa053c1361086bb861918",
       "status": "installed",
-      "triangles": 68822,
+      "triangles": 105615,
       "bounds": [
         [
           -1162.2115478515625,
@@ -374,8 +375,8 @@
         ],
         [
           -986.35791015625,
-          34.127498626708984,
-          -381.71923828125
+          27.98750114440918,
+          -379.29998779296875
         ]
       ],
       "parcels": [
@@ -388,13 +389,13 @@
       "owner": "district.hsroads.north",
       "collection": "华山 17、18 栋",
       "codes": [],
-      "source": "Qiongkura · scau-four-seasons / ec95852",
-      "sha256": "d48170bd503da23fb4a3d0250c6792c480e902926fd299f2c32170c0c8616399",
-      "glbSHA256": "c50a61bebc61eca742db0a49a81b84a1b3e2bb2d9ac52a53159bf8500e0e0851",
-      "bytes": 643,
-      "digest": "3fb0454409157216b2ab7dfa414fcd35d967be388c7e9e41e7ab3b22e73fbaba",
+      "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
+      "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
+      "glbSHA256": "768872cad6f2168a3c095bf5e5baa945113d4461667a21bb51d4801f5de45675",
+      "bytes": 1008,
+      "digest": "fc9364b473dd2a4d04af7ec9d7984ee5977ed91ef2dce052adc7b00fca92ce7a",
       "status": "installed",
-      "triangles": 42364,
+      "triangles": 72048,
       "bounds": [
         [
           -1229.5821533203125,
@@ -402,9 +403,9 @@
           -629.3300170898438
         ],
         [
-          -1077.4822998046875,
+          -1020.5079956054688,
           25.267499923706055,
-          -434.31060791015625
+          -431.9729309082031
         ]
       ],
       "parcels": [
@@ -423,13 +424,13 @@
         "HS-023",
         "HS-024"
       ],
-      "source": "Qiongkura · scau-four-seasons / ec95852",
-      "sha256": "d48170bd503da23fb4a3d0250c6792c480e902926fd299f2c32170c0c8616399",
-      "glbSHA256": "acb58cdd4e4a73063505bc8f9acf3c1f5198b7d053abc079b10f1c0c8968f828",
-      "bytes": 812,
-      "digest": "87876155fac2014351b3814b2d900bf649921e2da99a3718e93941bbf5e9621e",
+      "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
+      "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
+      "glbSHA256": "667899f6d6e957ea4d3dd3a38b2a955cfb44d0ac611e41b846655412eb49281a",
+      "bytes": 934,
+      "digest": "43fdc57a3cd08aaeb20e3167fb58c18bb66417e812c21e8df4c0b8765c8777a5",
       "status": "installed",
-      "triangles": 48933,
+      "triangles": 49185,
       "bounds": [
         [
           -1441.4971923828125,
@@ -459,13 +460,13 @@
       "codes": [
         "HS-044"
       ],
-      "source": "Qiongkura · scau-four-seasons / ec95852",
-      "sha256": "d48170bd503da23fb4a3d0250c6792c480e902926fd299f2c32170c0c8616399",
-      "glbSHA256": "bca517d5d3d61b4a0a0b305e897ce7c373867db2189aed1b5db3a0c9df718377",
-      "bytes": 638,
-      "digest": "954e933babedc1709e3b430e1c58651db97cca1f1df089716a29e426916db205",
+      "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
+      "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
+      "glbSHA256": "10bff5b2d28d8e676bec93dfdb2f81d90b7e42570fca049119e8ef8a4dc2ed8e",
+      "bytes": 769,
+      "digest": "69792d2630893e7c7ee3b44b2c99d07ea1ec37e822fd0333f67871de014c3c86",
       "status": "installed",
-      "triangles": 24632,
+      "triangles": 115018,
       "bounds": [
         [
           -1077.1580810546875,
@@ -474,7 +475,7 @@
         ],
         [
           -863.584716796875,
-          17.19499969482422,
+          19.139999389648438,
           -146.91970825195312
         ]
       ],
@@ -809,6 +810,95 @@
         ]
       ],
       "parcels": []
+    },
+    {
+      "id": "huashan-arch",
+      "asset": "hsarch",
+      "owner": "district.hsroads.arch",
+      "collection": "星湖石拱桥 · 桥身与栏柱",
+      "codes": [],
+      "parcels": [],
+      "status": "installed",
+      "glbSHA256": "ec6624acacd07d2e71a6bc2f5ed016565109676c52bfb6b03f78bffd9c42785d",
+      "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
+      "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
+      "triangles": 84385,
+      "bounds": [
+        [
+          -1228.932861328125,
+          -7.75,
+          -369.1867980957031
+        ],
+        [
+          -1217.915283203125,
+          -3.2854526042938232,
+          -338.3942565917969
+        ]
+      ],
+      "bytes": 558,
+      "digest": "9f7ef910cc233f931350fc855b300c5b202bb2fd8dbd3de41562d16e2c5fc7eb"
+    },
+    {
+      "id": "huashan-links",
+      "asset": "hslinks",
+      "owner": "district.hsroads.links",
+      "collection": "星湖石拱桥 · 垂链和花槽",
+      "codes": [],
+      "parcels": [],
+      "status": "installed",
+      "glbSHA256": "1364cf2156ba54cbd61e3925c42bc1e25280a569526f0e22e3fa47b1bfad5d40",
+      "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
+      "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
+      "triangles": 57595,
+      "bounds": [
+        [
+          -1228.7235107421875,
+          -5.19395112991333,
+          -368.53887939453125
+        ],
+        [
+          -1218.1129150390625,
+          -4.334403038024902,
+          -339.08477783203125
+        ]
+      ],
+      "bytes": 561,
+      "digest": "3f42100ec3367bbe159cb33147534fb92b38245e5d8a0eefd87e0e6202401231"
     }
-  ]
+  ],
+  "revisions": [
+    "ec95852990e756f26d5b4e0ae22c8ebac97be58c",
+    "9825629cb6413d381a280a0b4eee62e27459acdb"
+  ],
+  "additions": {
+    "game/roads/footprints.json": "26b3595af3a0f4fe3a6b88cb196c606f1c80f3bd7090d187f78322c403b810da",
+    "game/roads/huashan-trees.json": "3b6fd3d4b9d80be8393605b5cfd7d68400903af9799b162577ffeeabbe1758b5",
+    "game/roads/huashan.json": "9256bbd481a2d6f73da72adbc9b9ee1265f34a4bf635ad380153eb4d2a0293a8",
+    "tools/gamekit/huashan.py": "dc58442f0236bbcbe20d4cf1f3c33def44e63ac732dffc064d64a6fb6a8cf6d6",
+    "tools/gamekit/huashan_colleges.py": "35b2326f43bd4f501dc5b08cc014903b98c09b4be55aaf32350fa2b3f4498ebd",
+    "tools/gamekit/huashan_dorms.py": "a79274ab3a4f5ab99f1540b8118cf59d2a4a2a0d7846a627d0b808761b05bbe3",
+    "tools/gamekit/huashan_north.py": "3d4847bcf82f11da4ef228d0dbfe162ab6ce87699691ebb00d6cfb03ef94e1b0",
+    "tools/gamekit/huashan_pages.py": "c76a3996dc8f6b8e0b65d4315581a8fc9bceb1ac791c4d16cf20b0ab70c66922",
+    "tools/gamekit/huashan_scene.py": "9cf453600d1072e0cd9c3d866b270d3b9fca4486963725b05335d6e677292fb9",
+    "tools/gamekit/huashan_south.py": "211525d30d5b0b875b949e5e90396a3a5b43db7592823437c4e8362b2eef1d40",
+    "tools/gamekit/huashan_sport.py": "c2434af8c48efe566abd14afbc5a2f9d081593e3d90d3bbf3c997058c4c65b22",
+    "tools/gamekit/road_mesh.py": "5d3ff7ee0afbe666b317377528d208250c8656fa416d6a93ec3166f9adf81512",
+    "tools/gamekit/huashan_court.py": "ec281d8bf4d169de33b9cd062370d50addf9b20586e6b01f1b8b2d16ec05c3b5",
+    "tools/gamekit/huashan_east.py": "d09fd66f14815dbd332f6cfb955ea99c005f71ca65e0aac0d38b6916d1396739",
+    "tools/gamekit/huashan_entries.py": "0fd4f09878547bd00c555075ecc64588be94a4b9c5bea434658d17d1ed8e02ab",
+    "tools/gamekit/huashan_lake.py": "fa456a1585094ae58bbe4c146b798444b645d9630e7b4a4d24c833d5618cf715",
+    "tools/gamekit/huashan_landmarks.py": "49566b67c5f33c44f13cf4159d62302b3d274ee96486e85fd1a90d8532bb5c17",
+    "tools/gamekit/huashan_xiyuan.py": "dc107ad60e0e32ff16abaa144038440cfdc5bd9edee0d984974c078c22175483",
+    "game/roads/huashan-entries.json": "71c2dd161f8c4ad692c84386bc2f830a208aeb920d285f33997502cf9d5d5361",
+    "game/roads/landmarks/bridge.ply.gz": "b7f72c026763250ebf7ad5b125661eb1308846f82f0c03c1c6122ad1cdcd2fc7",
+    "game/roads/landmarks/careers.ply.gz": "6d9b84ad749e8bf061a9b6e78c601d6e320f073233dd1aa32e4b506200a007b3",
+    "game/roads/landmarks/middle.ply.gz": "69e857e0f14ea3b6aae06175a3b804791d978b07133d30c169201701a0b17991",
+    "game/roads/landmarks/north.ply.gz": "e8abcd1593c814a8fee0389be05d412ba1333ccaaedda338160797f90a081b9f",
+    "game/roads/landmarks/rotunda.ply.gz": "c74c5acc1c3ea0814b74d1754c006852873d3b5d241d91347a944656de059aaa",
+    "game/roads/landmarks/skylight.ply.gz": "126c159ba865c31323aa46a61eb3f120483eca2e461f11ba95adf516d81ed73e",
+    "game/roads/landmarks/south.ply.gz": "06505694e40a764383bd87e6f8af9f6284b270b5aa4cf47be1faf6b6612c043e",
+    "game/roads/landmarks/square.ply.gz": "0b37be6633df331d2049edd8d02ce8d3ce475ee6d4b6ab1adca1dc4be51dcde5",
+    "game/roads/landmarks/stands.ply.gz": "ba8d382f89b09ff8caa065ff76804caba9f77bfdb87c45c0adcb6de070d2aa24",
+    "game/roads/landmarks/wing.ply.gz": "f7b697e8e5feaabc4155c0e40b944eb43a9cbdfa09ac002335b8a74c96ff467a"
+  }
 }

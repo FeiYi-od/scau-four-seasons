@@ -93,26 +93,45 @@ function roads(w:World){
     return r.distance
   }
   const scan=(key:string,line:XZ[],live=false)=>{
+    // An outdoor raster lies below the cast stair treads at the
+    // activity-centre turn. Scan at the actual top contact there.
+    const sample=(xz:XZ)=>{
+      const at=point(xz)
+      if(key==='693294867.0'){
+        const steps=w.physics.stream!.data.levels(...xz).filter(v=>v.id.startsWith('surface.hsreal-east-steps.'))
+        if(steps.length)at[1]=Math.max(...steps.map(v=>v.y))
+      }
+      return at
+    }
     let total=0
     if(live)assert(place(w,point(line[0])),key)
     for(let i=1;i<line.length;i++){
       const a=line[i-1],dx=line[i][0]-a[0],dz=line[i][1]-a[1]
       const n=Math.ceil((live?4:2)*Math.hypot(dx,dz))
-      let p=point(a)
+      let p=sample(a)
       for(let j=1;j<=n;j++){
-        const q=point([a[0]+dx*j/n,a[1]+dz*j/n])
-        total+=clear(w,key,p,q,live)
+        const q=sample([a[0]+dx*j/n,a[1]+dz*j/n])
+        const requireContact=live||key==='693294867.0'||key.startsWith('hs.walk.')||process.argv.includes('--live')
+        if(requireContact){
+          const stream=w.physics.stream!
+          for(const v of [p,q]){
+            const tile=stream.data.shape.tile
+            if(!stream.active.has('surface.ground.'+Math.floor(v[0]/tile)+'.'+Math.floor(v[2]/tile)))w.physics.refresh(v)
+          }
+        }
+        total+=clear(w,key,p,q,requireContact)
         p=q
       }
     }
     return total
   }
   let surveyed=0,live=0
-  for(const [key,,,,line]of ways){
+  for(const [index,[key,,,,line]]of ways.entries()){
     const a=line[0],end=line.at(-1)!
     const b=line.length>2&&plane(point(a),point(end))<4?line[Math.floor(line.length/2)]:end
     route(key,a,b);route(key,b,a)
     surveyed+=scan(key,line)
+    if(process.argv.includes('--progress')&&index%20===0)console.log(key,surveyed)
   }
   const spans:XZ[][]=[
     [[-1339.84,-230],[-1319.72,-230.76]],
@@ -122,8 +141,8 @@ function roads(w:World){
     ...ways.filter(([key])=>/^hs\.path\.(chem-entry|agro-entry|quadrangle.*)$/.test(key)).map(r=>r[4])
   ]
   for(const [i,line]of spans.entries())live+=scan('local.'+i,line,true)
-  assert.equal(ways.length,162)
-  assert.equal(surveyed,46644)
+  assert.equal(ways.length,198)
+  assert.equal(surveyed,49622)
   assert.equal(live,1670)
   const bridge=[route('lake',north,south),route('lake',south,north)]
   assert(bridge.every(d=>d>44&&d<48))
@@ -171,7 +190,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   try{
     console.log(roads(w))
     const result=entrances(w)
-    assert.deepEqual(result,{entrances:51,treads:235,adjacent:368,links:50})
+    assert.deepEqual(result,{entrances:50,treads:230,adjacent:360,links:50})
     console.log(result,walk(w,true))
   }finally{w.dispose()}
 }

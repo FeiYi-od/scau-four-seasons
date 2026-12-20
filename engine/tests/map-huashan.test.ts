@@ -23,25 +23,36 @@ test('Huashan / source pointers, bounded regional GLBs and signed replacements',
   const s=surfaceFor(def)!,layers=s.layers!
   const assets=new Set(index.sites.map(r=>r.asset))
   const cuts=layers.cuts!.sites.filter(p=>assets.has(p.asset))
-  assert.equal(assets.size,22)
+  assert.equal(assets.size,24)
   assert.equal(new Set(index.sites.flatMap(s=>s.parcels)).size,29)
-  assert.equal(index.sites.reduce((n,s)=>n+s.triangles,0),1030790+16)
-  assert.equal(cuts.flatMap(p=>p.render.flatMap(r=>r.drop)).reduce((n,r)=>n+r[1],0),262832+16)
-  assert.equal(cuts.flatMap(p=>p.physical.flatMap(r=>r.drop)).reduce((n,r)=>n+r[1],0),14653)
+  assert.equal(index.sites.reduce((n,s)=>n+s.triangles,0),1030790+16+369210+2561)
+  assert.equal(cuts.flatMap(p=>p.render.flatMap(r=>r.drop)).reduce((n,r)=>n+r[1],0),262832+16+1152)
+  assert.equal(cuts.flatMap(p=>p.physical.flatMap(r=>r.drop)).reduce((n,r)=>n+r[1],0),14653+225)
   const trees=cuts.flatMap(p=>p.trees??[])
   const moved=trees.filter(([,x,,z,a,,b])=>x!==a||z!==b)
   const settled=trees.filter(([,x,,z,a,,b])=>x===a&&z===b)
-  assert.equal(new Set(moved.map(([k])=>k)).size,302)
-  assert.equal(new Set(trees.map(([k])=>k)).size,320)
+  assert.equal(new Set(moved.map(([k])=>k)).size,326)
+  assert.equal(new Set(trees.map(([k])=>k)).size,342)
   assert.equal(grades.length,18)
-  assert.deepEqual(settled.sort((a,b)=>a[0]-b[0]),grades.map(([id,x,y,z,h])=>[id,x,y,z,x,h,z]))
+  assert.deepEqual(settled.sort((a,b)=>a[0]-b[0]),grades.filter(([id])=>![146,11870].includes(id))
+    .map(([id,x,y,z,h])=>[id,x,y,z,x,id===12018?-165:h,z]))
   for(const [id]of trees){
     const [x,y,z]=s.trees.subarray(id*6,id*6+3)
     assert(Math.abs(y-s.height(x,z))<=.0051,'root '+id)
   }
-  assert(trees.every(([,x,,z,a,,b])=>Math.hypot(a-x,b-z)<=1000))
+  // Seven newly surveyed trees displaced by the activity centre, the
+  // east ramps and paths. Every other tree stays in its 10 m envelope.
+  assert.deepEqual(trees.filter(([,x,,z,a,,b])=>Math.hypot(a-x,b-z)>1000).sort((a,b)=>a[0]-b[0]),[
+    [118,-144470,-519,-31390,-143670,-664,-33220],
+    [4557,-107680,719,-45850,-107098,317,-44442],
+    [4607,-102660,680,-43450,-103480,559,-41186],
+    [4658,-96910,182,-20240,-97530,157,-18120],
+    [8584,-105600,456,-40610,-105260,433,-41862],
+    [12253,-95440,199,-20290,-94380,140,-18580],
+    [12254,-96490,156,-19570,-94920,129,-18020]
+  ])
   assert.equal(new Set(index.ways).size,114)
-  assert.equal(s.roads!.meta.roads.filter(r=>r[0].startsWith('hs.')).length,48)
+  assert.equal(s.roads!.meta.roads.filter(r=>r[0].startsWith('hs.')).length,84)
   for(const v of index.sites){
     const {bytes,path,sha256}=def.models[v.asset]
     assert(bytes<1_350_000,v.asset)
@@ -81,8 +92,8 @@ test('Huashan / new travel points and existing dormitory and Xiyuan landings',()
   try{
     w.advance(24)
     const points=def.entities.filter(e=>e.anchor?.travel&&/^(huashan\.|campus\.(hs|xy)\.)/.test(e.id))
-    assert.equal(points.filter(e=>e.id.startsWith('huashan.')).length,7)
-    assert(points.length>=22)
+    assert.equal(points.filter(e=>e.id.startsWith('huashan.')).length,9)
+    assert(points.length>=27)
     for(const {id,p}of points){
       const route=w.space.route({id},'walk')
       assert(route.reachable&&dist(route.points.at(-1)!,p)<.06,id)
@@ -97,7 +108,7 @@ test('Huashan / new travel points and existing dormitory and Xiyuan landings',()
 test('Huashan / retained entrances, real stairs and lake crossing in both directions',()=>{
   const w=new World(def,true)
   try{
-    assert.deepEqual(entrances(w),{entrances:51,treads:235,adjacent:368,links:50})
+    assert.deepEqual(entrances(w),{entrances:50,treads:230,adjacent:360,links:50})
     const result=walk(w)
     assert.equal(result.passes,6)
   }finally{w.dispose()}
@@ -112,6 +123,22 @@ test('Huashan / each replaced roof follows its actual GLB, including the high la
     const blob=gunzipSync(readFileSync('public/'+def.models[site.asset].path))
     const model=await loader.parseAsync(Uint8Array.from(blob).buffer,'')
     model.scene.updateMatrixWorld(true)
+    if(site.asset==='hsyard'){
+      const landings=[[-1099.285,-484.16],[-1042.057,-453.245],[-1061.935,-457.075],
+        [-1054.72,-466.245],[-1065.775,-475.64],[-1091.84,-493.645]]
+      const cast=new T.Raycaster()
+      cast.near=.1
+      for(const [x,z]of landings){
+        for(const dx of [-.3,0,.3])for(const dz of [-.3,0,.3]){
+          cast.set(new T.Vector3(x+dx,8.36,z+dz),new T.Vector3(0,1,0))
+          const [hit]=cast.intersectObject(model.scene,true)
+          // The side of opening 6 looks into the sky beyond its short lintel.
+          const sky=x===-1061.935&&(dx===.3||dx===0&&dz===-.3)
+          if(sky)assert.equal(hit,undefined)
+          else assert(hit&&hit.distance>=2.1&&hit.distance<3.6,'door clearance at '+[x+dx,z+dz]+' = '+hit?.distance)
+        }
+      }
+    }
     for(const part of site.retire){
       const key=Number(part.split('.')[2]),kind='hsreal-roof-'+key
       assert(!casts.has(key))

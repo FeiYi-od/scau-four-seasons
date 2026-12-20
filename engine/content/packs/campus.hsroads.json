@@ -28,7 +28,9 @@
     "hsridge": "models/hsridge.glb.gz",
     "hsbend": "models/hsbend.glb.gz",
     "hseast": "models/hseast.glb.gz",
-    "hsouter": "models/hsouter.glb.gz"
+    "hsouter": "models/hsouter.glb.gz",
+    "hsarch": "models/hsarch.glb.gz",
+    "hslinks": "models/hslinks.glb.gz"
   },
   "entities": [
     {
@@ -386,7 +388,9 @@
         ],
         "aliases": [
           "西湖步桥",
-          "西湖桥"
+          "西湖桥",
+          "星湖石拱桥",
+          "星湖桥"
         ]
       }
     },
@@ -480,6 +484,147 @@
         ],
         "aliases": [
           "华山游泳池"
+        ]
+      }
+    },
+    {
+      "id": "district.hsroads.arch",
+      "name": "星湖石拱桥 · 桥身与栏柱",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hsarch"
+      }
+    },
+    {
+      "id": "district.hsroads.links",
+      "name": "星湖石拱桥 · 垂链和花槽",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hslinks"
+      }
+    },
+    {
+      "id": "campus.hs.d08-09.lobby",
+      "name": "华山 8、9 栋圆廊门厅",
+      "p": [
+        -943.377,
+        4.0600000000000005,
+        -262.98
+      ],
+      "tags": [
+        "campus",
+        "entry",
+        "district.huashan"
+      ],
+      "anchor": {
+        "target": [
+          -948.377,
+          5.550000000000001,
+          -262.98
+        ],
+        "travel": true
+      }
+    },
+    {
+      "id": "campus.hs.d10-11.lobby",
+      "name": "华山 10、11 栋圆廊门厅",
+      "p": [
+        -994.362,
+        5.930000000000001,
+        -320.63
+      ],
+      "tags": [
+        "campus",
+        "entry",
+        "district.huashan"
+      ],
+      "anchor": {
+        "target": [
+          -999.362,
+          7.42,
+          -320.63
+        ],
+        "travel": true
+      }
+    },
+    {
+      "id": "campus.hs.d15.court",
+      "name": "华山 15 栋架空层",
+      "p": [
+        -1069.6903,
+        3.64,
+        -455.565
+      ],
+      "tags": [
+        "campus",
+        "entry",
+        "district.huashan"
+      ],
+      "anchor": {
+        "target": [
+          -1065.3765032638037,
+          5.09,
+          -456.4317713174861
+        ],
+        "travel": true
+      }
+    },
+    {
+      "id": "huashan.activity",
+      "name": "华山 · 新学活南广场",
+      "p": [
+        -962,
+        1.51,
+        -184
+      ],
+      "tags": [
+        "campus",
+        "district.huashan"
+      ],
+      "anchor": {
+        "target": [
+          -967,
+          5.8,
+          -206
+        ],
+        "travel": true,
+        "aliases": [
+          "新学活",
+          "36号楼南门"
+        ]
+      }
+    },
+    {
+      "id": "huashan.stands",
+      "name": "华山田径场 · 西看台",
+      "p": [
+        -1406,
+        -6.36,
+        -289
+      ],
+      "tags": [
+        "campus",
+        "district.huashan"
+      ],
+      "anchor": {
+        "target": [
+          -1434,
+          -3.15,
+          -294
+        ],
+        "travel": true,
+        "aliases": [
+          "华山西看台"
         ]
       }
     }

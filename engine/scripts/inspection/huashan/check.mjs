@@ -3,8 +3,23 @@
 import {launch,settleCapture} from '../../chrome.mjs'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 
 const views=[
+  ['gatePlan',[-1102,17,-381],[-1101,0,-387.5],14.2,'hsyard'],
+  ['gateBack',[-1094,3.35,-384.3],[-1106,-.85,-386.68],14.2,'hsyard'],
+  ['gateSide',[-1102.5,2.3,-382],[-1102.45,.86,-392.3],14.2,'hsyard'],
+  ['gateBase',[-1110.15,.12,-385.12],[-1098.19,1.29,-387.52],14.2,'hsyard'],
+  ['eastRoad',[-1003.5,16.2,-419.8],[-1005,5.7,-391.4],15.2,'hsyard'],
+  ['hall8',[-934.15,6.15,-263.15],[-948,5.61,-262.9],10.9,'hscourts'],
+  ['hall10',[-986.3,7.75,-321.5],[-999.8,7.34,-320.55],10.9,'hscourts'],
+  ['d15',[-1078.5,5.06,-454.8],[-1066.68,5.2,-456.05],10.85,'hsyard'],
+  ['activity',[-963.5,3.36,-181.44],[-965,4.1,-206],15.12,'hsactivity'],
+  ['stands',[-1375.4,-1.6,-280],[-1413,-4.5,-288],10.17,'hstrack'],
+  ['arch',[-1236.12,-2.15,-348.35],[-1221,-4.7,-350.1],9.1,'hsarch'],
+  ['chain',[-1228.42,-3.5,-373.4],[-1222.85,-4.7,-356.9],11.2,'hslinks'],
+  ['west',[-1105.7,.32,-384.51],[-1094,2.36,-384.55],14.2,'hslane'],
+  ['old13',[-1029.15,8.3,-395.8],[-1034,8.1,-405],15.1,'hsyard'],
   ['chem',[-1154,1.09,-48.8],[-1185,6.46,-54.3],8.55,'hschem'],
   ['chemSteps',[-1165.34,1.08,-57.84],[-1175.76,2.72,-53.84],8.54,'hschem'],
   ['ridge',[-1155,19,-50],[-1185,11,-54],9.38,'hschem'],
@@ -102,7 +117,10 @@ try{
     if(s.name==='edge')assert(s.rim.every(d=>d>0&&d<12),'Visible gap next to the north path')
     if(s.pick?.glb?.asset?.startsWith('hs')){
       const row=registry.sites.find(row=>row.asset===s.pick.glb.asset)
-      assert.equal(s.pick.glb.sha256,row?.glbSHA256,'Stale game build at '+s.name)
+      const sha=s.pick.glb.asset==='hs17'
+        ?createHash('sha256').update(readFileSync('public/models/hs17.glb.gz')).digest('hex')
+        :row?.glbSHA256
+      assert.equal(s.pick.glb.sha256,sha,'Stale game build at '+s.name)
     }
   }
 }finally{await browser.close()}

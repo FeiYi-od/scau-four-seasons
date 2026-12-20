@@ -112,3 +112,36 @@ node --import tsx --test tests/map-{huashan,hs17,parkway,junctions}.test.ts
 ```
 
 这一步只在 `sitefit` 包含华山广场细分时改写文件。按原始九个整数坐标核对存留面，若改动只涉及接触面数或面号，就同步 `atlas` 及原来指向同一版本的道路依赖。若已发生其他改动则终止，需按新调查重新核对。当前装配里 `surface.floor.-33.-13` 由 203 面减至 123 面，第 21 号面的坐标和编号均未变。
+
+## 华山东门、西园与星湖石拱桥
+
+[Qiongkura 的投稿 #40](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/40) 固定在 `9825629`。可搜索「华山 8、9 栋圆廊门厅」「华山 10、11 栋圆廊门厅」「华山 15 栋架空层」「新学活南广场」「华山田径场西看台」和「星湖」。两处圆廊落脚在红地垫外端，第三人称视角在门楣外。15 栋的落点在门前水平板内 60 厘米。
+
+### 与既有地图衔接
+
+- 以 `0e15c77` 的原生校园为底本。从 `4fd2b85` 取出三份历史文件比对，确认既有院落的三角形索引及编辑地址一致。保留 #37 的 12、13 栋、车棚和 `hscross` 坡面。西门将最后 1.41 米斜坡接回 1.18 米平台，按现有护坡和踏步轮廓补齐退役楼体留下的外露面。16 个车位只更新公共入口的步行分段。
+- 保留现场校准层的原始道路输入，在 `sitefit.lanes[].after` 安装四条新曲线。读取实际路网时应先应用该层。华山前门连接线与 `1062376768.0` 的第 11 个折点相交。另四个分区在确认网格不重叠后只更新路基引用。
+- 华山 14 至 16 栋旧 3 号门阶随架空层撤下。其余六处入口沿用原平台。6 号门的门框、短檐和连廊按上坡侧楼层对齐，统一校准六个门框的过梁。重新从两座新楼的可见几何生成屋顶和边缘接触面。五棵树按实际安装后的坡面落根。
+- 星湖石拱桥拆成 `hsarch` 和 `hslinks` 两个分区模型，保留 141,980 个面。旧桥的 488 个面等桥身加载后撤下。校舍原始来源保留在 `content/authoring/huashan/` 中，按模型、对象、绘制批次和输入摘要查询。原生新增的西门护坡另列来源。
+- 活动中心小蓝车 `fleet.stock.139` 与华山邮政车 `fleet.post` 移至改造后的可用位置，实体标识保持不变。投稿的网页注入工具不参与游戏安装。
+
+### 从原稿复建
+
+从含上述 Git 提交的仓库进入 `engine/` 目录。第一阶段只使用已核对摘要的作者几何模块与地图原件，在独立的无网络环境执行。下列命令适用于 macOS。安装阶段使用已安装 NumPy 的 Python，先仅比较文件。项目工作区内的生成结果归入 `local/`。
+
+```sh
+WORK="$PWD/local/hs40-build"
+GEN=/opt/homebrew/bin/python3
+"$GEN" -I -S -B scripts/inspection/hs40/prepare.py "$WORK"
+(
+  cd "$WORK"
+  /usr/bin/env -i LANG=en_US.UTF-8 HOME="$WORK/home" USER=builder PATH=/usr/bin:/bin TMPDIR="$WORK/tmp" \
+    /usr/bin/sandbox-exec -f "$WORK/policy.sb" "$GEN" -I -S -B "$WORK/generate.py"
+)
+python3 -B scripts/inspection/hs40/install.py "$WORK/output"
+node --import tsx scripts/inspection/fleet-entry.ts "$WORK/boarding.json"
+node --import tsx scripts/inspection/huashan/walk.ts
+node --import tsx --test tests/map-{huashan,hs17,junctions}.test.ts tests/parking-support.test.ts
+```
+
+`install.py` 默认逐字节核验。使用 `--stage "$WORK/candidate"` 可单独输出，便于核对其他地块的后续修改。从基线首次安装时用 `--install`，如遇变更会在首次写入前中止。首次安装后再用 `fleet-entry.ts "$WORK/boarding.json" --install` 生成并逐辆实走车棚路径。不同验证运行需使用各自的报告文件名。

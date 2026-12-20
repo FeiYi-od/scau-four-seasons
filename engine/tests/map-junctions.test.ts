@@ -15,8 +15,21 @@ const s=surfaceFor(def)!,fit=s.layers!.fit!,roads=s.roads!
 const lane=(id:string)=>roads.meta.roads.find(w=>w[0]===id)![4]
 
 test('junction / Huashan: keep the stair support, taper the square and release the actual crossing',()=>{
-  assert.deepEqual(lane('1062376768.0').slice(2,4),[[-1017.15,-402.19],[-1007.26,-385.44]])
-  assert.deepEqual(lane('1062376772.0').at(-1),lane('1062376768.0')[2])
+  const inner=lane('1062376768.0'),outer=lane('613986269.0')
+  assert.deepEqual(inner.slice(0,13),[
+    [-1084.9,-433.25],[-1034,-414.4],[-1023.52,-410.41],[-1017,-408.76],
+    [-1011.54,-407.87],[-1008.55,-406.67],[-1006.54,-404.73],[-1005.42,-402.18],
+    [-1004.82,-399.18],[-1004.44,-393],[-1004.53,-385.37],[-1003.06,-377.48],
+    [-999.12,-353.38]
+  ])
+  assert.deepEqual(outer.slice(-13),[
+    [-993.13,-356.94],[-998.06,-378.6],[-999.84,-386.57],[-1000.01,-393],
+    [-1000.33,-399.7],[-1001.1,-403.7],[-1002.94,-407.38],[-1005.91,-410.3],
+    [-1010.2,-412.2],[-1016,-413.14],[-1022,-414.66],[-1032.12,-419.41],
+    [-1081.73,-437.76]
+  ])
+  assert.deepEqual(lane('1062376772.0'),[outer.at(-4),inner[3]])
+  assert.deepEqual(lane('hs.link.hs.front')[0],inner[10])
   const span=fit.spec.contact.find(c=>c.retract)!
   assert.equal(span.page,'surface.building.-32.-13')
   const p=fit.physical(span.page)!
