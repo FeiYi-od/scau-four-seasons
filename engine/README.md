@@ -4,7 +4,9 @@
 
 这里是《游历五山》的可编译源代码。日常开发请从[共建仓的 `main` 分支](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/engine)开始。要复现高清传送与人物工坊 06 这一版，可[查看 2026-12-20 修订版源码](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.1/engine)或[下载整仓 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.1.zip)。
 
-本次[六一足球与校园载运](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.2/engine)可从[球门前](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#liuyi.kickoff)体验。读[足球与对话接入](docs/football.md)、[货斗与车顶](docs/baskets.md)和[共建能力索引](../docs/REUSE.md)可找到玩法数据、输入、物理判定、事件和测试。
+本次[定位球、华山宿舍与天河区馆](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.3/engine)可从[球门前](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#liuyi.kickoff)体验。读[足球与对话接入](docs/football.md)、[货斗与车顶](docs/baskets.md)和[共建能力索引](../docs/REUSE.md)可找到玩法数据、输入、物理判定、事件和测试。
+
+在[六一](docs/football.md)按 **1** 单练，再按 **2** 练点球、**3** 练任意球。共建时可以在[美术库](docs/campus-art.md)查找来源。两份新投稿的接坡、地砖、楼梯和可进入范围分别记录在[华山 12、13 栋](../docs/model-deviations/huashan-12-13.md)和[天河区国家档案馆](../docs/model-deviations/tianhe.md)。
 
 在[人物工坊](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#atelier)可以预览不同体型、发型和换装。开场照相馆与工坊共用[身形参数](src/ui/admission/tuning.ts)。跨区旅行的[镜头轨迹](src/view/flightPath.ts)、[分区加载](src/view/flightPlate.ts)和[传送状态](src/view/transit.ts)各自独立。普通漫游无需加载航拍底图，远距离传送按需加载起点和终点附近的细节。
 

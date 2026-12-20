@@ -11,9 +11,13 @@
 
 引擎、玩法和校园建模都在本仓库的 **[`main`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main)** 分支。请从这里 Fork，向同一个仓库提交 PR。[`gh-pages`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/gh-pages) 存放网页发布文件。本项目由社区制作，非学校官方产品。
 
-**[去六一踢球](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#liuyi.kickoff)**　球旁按 **1** 自己踢，或到门边按 **E** 找阿潘约五人制。用方向键移动，**S** 传球、**D** 蓄力射门，**T** 切换键位。[操作与开放接口](engine/docs/football.md) · [看台与场地](docs/model-deviations/liuyi.md) · [提袋上车与车顶载物](engine/docs/baskets.md)
+**[去六一踢球](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#liuyi.kickoff)**　球旁按 **1** 自己踢，接着按 **2** 练点球、**3** 练任意球。走到门边，按 **E** 找阿潘约五人制。用方向键移动，**S** 传球、**D** 蓄力射门，**T** 切换键位。[操作与开放接口](engine/docs/football.md) · [看台与场地](docs/model-deviations/liuyi.md) · [提袋上车与车顶载物](engine/docs/baskets.md)
 
-**本次发布**　[六一足球与校园载运 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.2/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.2.zip) · [网页版本与校验值](game/runtime.lock.json)
+**新地点**　[华山 12 栋](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.hs17.open) · [华山 13 栋](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.hs17.mixed) · [天河区国家档案馆](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html#district.tianhe.arrival)。去中心区的[华农档案馆](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.archives.atrium)请选「门厅」。[查投稿与运行模型的对应关系](engine/docs/campus-art.md)
+
+**本次发布**　[定位球、华山宿舍与天河区馆 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.3/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.3.zip) · [网页版本与校验值](game/runtime.lock.json)
+
+**上一版**　[六一足球与校园载运 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.2/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.2.zip) · [对应的网页构建](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/29d20d2b2f4a82e987e95c659dc99cf56b336f2d)
 
 **版本存档**　[高清传送与人物工坊 06 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.1/engine) · [整仓源码 ZIP，含校园素材](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.1.zip) · [对应的网页构建](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/5ca682312eb32dbcde957ea7e5d83b1e31c541ac) · [旧作《五山来信》及当时的 README](docs/archive/letters.md)
 
@@ -104,7 +108,7 @@ python3 -I tools/gamekit/build.py --source --out _site --serve 4287
   </picture>
 </p>
 
-以下统计按 Blender 整校工程的**独立外模**计算。游戏里能否进入、是否有碰撞，以及调查记录是否关联了来源，分别核对。选点页含南区、中心区、泰山、启林南和燕山的 [26 处地点、83 个起点](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html)。
+以下统计按 Blender 整校工程的**独立外模**计算。游戏里能否进入、是否有碰撞，以及调查记录是否关联了来源，分别核对。选点页含南区、中心区、泰山、启林南、燕山和华山的 [29 处地点、88 个起点](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html)。进游戏后可以在地图里搜索 194 个开放旅行点。
 
 **12 月 19 日 · 全校登记的 372 栋楼里，41 栋有独立外模，占 11.02%。** [按楼名或编号查进度](docs/progress/districts/exteriors.csv)
 
