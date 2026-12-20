@@ -44,6 +44,8 @@ import {advanceFacing,face,handYaw} from '../systems/facing'
 import {Space} from '../systems/space'
 import {Locality} from '../systems/locality'
 import {Rules} from './rules'
+import {landing as deliverySite,orderable,parcelReach,parcelCompatible} from '../systems/delivery'
+import {bottoms,shoes,headwear,headColors} from '../systems/garments'
 import {wearing,initialPersona,models,outfits,personalHelmet} from '../systems/persona'
 import {footSpeed} from '../systems/pace'
 import {actorHeight,actorEye,crouchDepth,advanceStance} from '../systems/stance'
@@ -286,8 +288,10 @@ export class World{
         {ok:true,effect:'ignore',reason:'already-signalled'}:{ok:false,effect:'deny',reason:'not-in-cover',recover:'approach'}
     }
     const football=this.football.context()
-    return {...description,...football&&{football},focus:objective?null:aim,...objective?{objective}:{},...(retrieve?{retrieve}:{}),appearance:{...(this.state.appearance??initialPersona)},
-      ...(this.state.playerPortrait?{portrait:{...this.state.playerPortrait}}:{}),models:[...models],outfits:[...outfits],...(panel?{panel}:{}),...(storage?{storage}:{})}
+    const pack=this.state.parcel
+    const parcel=pack?{...pack,p:[...pack.p],ready:this.state.tick>=pack.arrival,reachable:parcelReach(this)}:undefined
+    return {...description,...parcel&&{parcel},...football&&{football},focus:objective?null:aim,...objective?{objective}:{},...(retrieve?{retrieve}:{}),appearance:{...(this.state.appearance??initialPersona)},
+      ...(this.state.playerPortrait?{portrait:{...this.state.playerPortrait}}:{}),models:[...models],outfits:[...outfits],bottoms:[...bottoms],shoes:[...shoes],headwear:[...headwear],headColors:[...headColors],...(panel?{panel}:{}),...(storage?{storage}:{})}
   }
   private apply(c:Cmd,fromAction=false):string|undefined{
     const s=this.state,a=s.actor,p=this.physics
@@ -368,6 +372,8 @@ export class World{
         if(c.type==='throw'&&deferThrow(a,c.charge,c.assist!==false,s.tick,this.current))return
         this.release(c.type==='throw'?c.charge:undefined,c.type==='throw'?c.assist!==false:false);return
       case 'panel':return this.setPanel(c.id,c.open)
+      case 'order':return this.order(c.id,c.partner)
+      case 'parcel':return this.receive(c.op)
       case 'equip':return this.equip(c.id,c.hand,c.partner)
       case 'swap':return this.swap()
       case 'aim':{
@@ -402,6 +408,7 @@ export class World{
       case 'use':{
         if(a.seated)return this.stand()
         if(a.riding)return this.off()
+        if(this.parcelPrompt())return this.receive('collect')
         if(s.social?.reply?.kind==='offer'||s.social?.reply?.story||s.social?.reply?.aside?.step==='reply')return this.apply({type:'talk',id:s.social.reply.id})
         const hand=this.society.errands.target()??this.society.errands.greeting()
         if(hand)return this.apply({type:'talk',id:hand.id})
@@ -487,6 +494,7 @@ export class World{
       case 'portrait':return editPortrait(this,c.id,c.appearance,(...args)=>this.emit(...args),c.replace)
       case 'appearance':{
         if((c.mask!==undefined||c.maskStyle!==undefined)&&(c.model??s.appearance?.model??'human')!=='human')return 'mask-unavailable'
+        if((c.bottom!==undefined||c.shoes!==undefined||c.headwear!==undefined||c.headColor!==undefined)&&(c.model??s.appearance?.model??'human')!=='human')return 'garment-unavailable'
         s.appearance=wearing(s.appearance,c)
         wearPlayerKit(s)
         if(!s.appearance.reel)this.detach('stowed')
@@ -931,6 +939,57 @@ export class World{
   private gripYaw(e:Entity){
     const span=e.body?.shape==='box'?Math.hypot(e.grip!.reach,e.body.size[0]*.5,e.body.size[2]*.5):0
     return handYaw(this.actor,span)
+  }
+  parcelPrompt(){
+    const parcel=this.state.parcel
+    return parcel&&parcelReach(this)&&parcelCompatible(this,parcel.id,parcel.partner)?parcel:undefined
+  }
+  private order(id:string,partner?:string){
+    const s=this.state,a=s.actor
+    if(s.parcel)return 'order-pending'
+    if(!orderable(this.defs,id,partner))return 'not-a-tool'
+    if(a.device?.feed||a.device?.pass||!a.grounded||a.water?.swimming)return 'actor-busy'
+    if(!parcelCompatible(this,id,partner))return 'hands-full'
+    for(const key of partner?[id,partner]:[id]){
+      if(this.loads.has(key)||this.physics.stored.has(key))return 'in-device'
+    }
+    const site=deliverySite(this)
+    if(!site)return 'no-delivery-space'
+    const pair=partner?{partner}:{}
+    const cause=this.emit('parcel.ordered','player',id,{...pair,at:[...site.p],height:site.height,ticks:site.arrival-site.at}).id
+    s.parcel={...site,id,...pair,cause}
+  }
+  private receive(op:'cancel'|'collect'){
+    const box=this.state.parcel
+    if(!box)return 'no-parcel'
+    const {id,partner,cause}=box
+    if(op==='cancel'){
+      delete this.state.parcel
+      this.emit('parcel.cancelled','player',id,{reason:'cancelled'},cause)
+      return
+    }
+    if(this.state.tick<box.arrival)return 'in-transit'
+    if(!parcelReach(this))return 'parcel-too-far'
+    if(!parcelCompatible(this,id,partner))return 'hands-full'
+    const denied=actorDecision(this.state,{type:'equip',id,partner})
+    if(!denied.ok)return denied.reason
+    if(this.actor.device?.feed||this.actor.device?.pass)return 'device-busy'
+    const error=this.equip(id,undefined,partner)
+    if(error)return error
+    delete this.state.parcel
+    this.emit('parcel.collected','player',id,partner?{partner}:undefined,cause)
+  }
+  private tickDelivery(){
+    const box=this.state.parcel
+    if(!box)return
+    const {id,partner,cause}=box
+    const occupied=(key:string)=>heldBy(this.actor,key)||this.loads.has(key)||this.physics.stored.has(key)
+    if(occupied(id)||partner&&occupied(partner)){
+      delete this.state.parcel
+      this.emit('parcel.cancelled','player',id,{reason:'occupied'},cause)
+    }else if(this.state.tick===box.arrival){
+      this.emit('parcel.arrived',id,'player',partner?{partner}:undefined,cause)
+    }
   }
   private equip(id:string,hand?:Side,partner?:string,near=false):string|undefined{
     const a=this.actor,d=a.device,p=this.physics,item=this.defs.get(id)
@@ -2450,6 +2509,7 @@ export class World{
       s.tick++;this.recording.ticks++
       this.origin='system';this.current=undefined
       this.delayed()
+      if(s.parcel)this.tickDelivery()
       const requests=this.queue;this.queue=[]
       for(const req of requests){
         const {cmd,origin}=req

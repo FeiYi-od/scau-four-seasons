@@ -12,6 +12,8 @@ import {sockets} from './sockets'
 import {groom} from './groom'
 import {fingers} from './digits'
 import {fitHands} from './grip'
+import {headSlot} from './headwear'
+import type {Separates,HeadStyle} from '../../systems/garments'
 import { outfit,outfitId,type AvatarOutfit } from './outfit'
 import {equipment} from './equipment'
 import {reflectionPose} from '../reflection'
@@ -248,7 +250,7 @@ export function makeHuman(data:ArrayBuffer){
     image.onerror=()=>{release();reject(new Error('主角材质解码失败，请校验 player.bin.gz'))}
     image.src=url
   })
-  const {material,depth,printed,fibreMap,setOutfit:tailor,setComplexion,setEyes,setWet,setPocket,strain:shirt}=outfit(map)
+  const {material,depth,printed,fibreMap,setOutfit:tailor,setSeparates,setComplexion,setEyes,setWet,setPocket,strain:shirt}=outfit(map)
   const mesh=new SkinnedMesh(g,material)
   mesh.customDepthMaterial=depth
   mesh.name='player-skin';mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false
@@ -293,7 +295,7 @@ export function makeHuman(data:ArrayBuffer){
     if(custom?.root.visible)custom.firstPerson?.(yes)
     count=yes?nearCount:visibleBody()
     body().setDrawRange(0,count)
-    portrait?.view(yes,kit.covered())
+    headView(yes)
     // A personal hard shell occupies the head slot from the first frame.
     // Leave the shared bone and saddle copy intact when changing identity.
     helmet.visible=!personalHelmet()&&(!yes||!!rig.helmet.userData.inHand)
@@ -302,6 +304,13 @@ export function makeHuman(data:ArrayBuffer){
   const root=new Group();root.name='wushan-player'
   root.add(mesh)
   const kit=equipment(root,rig,skeleton,fibreMap,g)
+  const hats=headSlot(rig.head,g)
+  function headView(first:boolean){
+    const covered=kit.covered()||model!=='human'
+    const cycling=rig.helmet.visible&&rig.helmet.userData.inHand===false
+    hats.view(first,covered||cycling)
+    portrait?.view(first,kit.covered(),hats.tucked)
+  }
   function fitPortrait(){
     if(model==='human'&&cage&&shape){
       portrait??=playerPortrait(mesh,rig,helmet)
@@ -311,7 +320,8 @@ export function makeHuman(data:ArrayBuffer){
       portrait.dispose();portrait=undefined
       setComplexion()
     }
-    kit.setHair(!!portrait)
+    hats.fit(portrait?.hair)
+    kit.setHair(!!portrait||hats.explicit)
     firstPerson(nearView)
   }
   function setPortrait(source:Cage|undefined,p?:Portrait,fine=true){
@@ -324,15 +334,21 @@ export function makeHuman(data:ArrayBuffer){
     firstPerson(nearView)
   }
   let clothes:AvatarOutfit='home'
-  function setOutfit(value:AvatarOutfit){
+  let layers:(Separates&HeadStyle)|undefined
+  function setOutfit(value:AvatarOutfit,pieces?:Separates&HeadStyle){
     clothes=value
+    layers=pieces
+    setSeparates(pieces)
+    hats.set(pieces??{})
+    kit.setHair(!!portrait||hats.explicit)
+    headView(nearView)
     tailor(value,model==='kite')
     kit.set(model,outfitId(value))
   }
   const gaze={lookX:0,lookY:0,blink:0}
   function setModel(value:AvatarModel){
     model=value
-    setOutfit(clothes)
+    setOutfit(clothes,layers)
     const attached=value==='custom'&&custom!==null
     // The base mesh is also the skeleton's parent. A hidden node would
     // suppress hand props and prevent secondary cameras from seeing them.
@@ -355,6 +371,7 @@ export function makeHuman(data:ArrayBuffer){
   const strain={sample(...args:Parameters<typeof shirt.sample>){
     shirt.sample(...args)
     kit.sample()
+    if(!portrait&&hats.explicit)headView(nearView)
     if(custom?.root.visible)custom.update?.(rig)
   }}
   const edge=Array.from(rim)
@@ -415,7 +432,7 @@ export function makeHuman(data:ArrayBuffer){
     posePortrait(time:number,left:number,right:number,gear:number){
       if(!portrait)return
       portrait.pose(time,left,right,-gaze.lookX*.302,gaze.lookY*.16,gaze.blink,gear)
-      portrait.view(nearView,kit.covered())
+      headView(nearView)
     },
     setEyes(x:number,y:number,blink:number){
       setEyes(x,y,blink);kit.blink(blink)
@@ -426,7 +443,7 @@ export function makeHuman(data:ArrayBuffer){
     setWet,setPocket,strain,grip:hands.grip,dispose(){
     mountModel(null)
     portrait?.dispose()
-    kit.dispose()
+    hats.dispose();kit.dispose()
     cancelDecode?.()
     g.dispose();material.dispose();depth.dispose();map.dispose();printed.dispose();fibreMap.dispose();skeleton.dispose()
     extras.helmet.dispose();fittings.dispose()

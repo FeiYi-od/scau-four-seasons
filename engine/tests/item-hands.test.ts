@@ -221,3 +221,71 @@ test('hands / a blocked press cannot fire on withdrawal, and either hand resumes
     }finally{w.dispose()}
   }
 })
+
+test('market / one parcel, two independent hands, tick-accurate arrival and replay',()=>{
+  const def=studio(),w=new World(def),copy=new World(def)
+  try{
+    w.advance(60)
+    const order=send(w,{type:'order',id:right,partner:left}).find(e=>e.type==='parcel.ordered')!
+    assert.equal(order.target,right)
+    const box=w.state.parcel!
+    assert.equal(box.cause,order.id)
+    assert(!w.actor.held&&box.height>2&&!w.parcelPrompt())
+    deny(w,{type:'order',id:'demo.photo'},'order-pending')
+    deny(w,{type:'parcel',op:'collect'},'in-transit')
+    w.advance(42)
+    const saved=w.save()
+    copy.resume(saved)
+    const invalid=structuredClone(saved)
+    invalid.state.parcel!.arrival++
+    assert.throws(()=>copy.resume(invalid),/invalid-parcel/)
+    for(const sim of [w,copy]){
+      const leftTicks=box.arrival-sim.state.tick
+      sim.advance(leftTicks-1)
+      assert(!sim.parcelPrompt())
+      const arrivals=sim.step().filter(e=>e.type==='parcel.arrived')
+      assert.equal(arrivals.length,1)
+      assert.equal(arrivals[0].cause,order.id)
+      assert.equal(sim.parcelPrompt()!.id,right)
+      assert.equal(sim.describeActor().parcel?.reachable,true)
+      const facts=send(sim,{type:'use'})
+      assert.equal(facts.filter(e=>e.type==='parcel.collected').length,1)
+      assert.equal(sim.actor.device?.offhand?.id,left)
+      assert.equal(sim.actor.held,right)
+      assert(!sim.state.parcel)
+      deny(sim,{type:'parcel',op:'collect'},'no-parcel')
+    }
+    // Resume reconstructs Rapier contact manifolds. Positions of loose
+    // props can settle by micrometres; ownership and event IDs are exact.
+    const restored=copy.save(),live=w.save()
+    assert.equal(restored.seq,live.seq)
+    assert.deepEqual(restored.state,live.state)
+    for(const [id,pose] of Object.entries(live.objects)){
+      assert(dist(restored.objects[id].p,pose.p)<.0001,id+' changed location')
+      assert(Math.abs(restored.objects[id].q.reduce((sum,v,i)=>sum+v*pose.q[i],0))>.99999,id+' changed orientation')
+    }
+    assert.deepEqual(replay(def,w.recording).snapshot,w.save())
+  }finally{copy.dispose();w.dispose()}
+})
+
+test('market / low ceiling, distance, cancellation and direct pickup never duplicate tools',()=>{
+  const def=studio([{id:'demo.roof',name:'棚顶',p:[0,2.8,0],body:{mode:'fixed',shape:'box',size:[9,.24,9]}}])
+  const w=new World(def)
+  try{
+    w.advance(60)
+    deny(w,{type:'order',id:'demo.away'},'not-a-tool')
+    deny(w,{type:'order',id:left,partner:left},'not-a-tool')
+    send(w,{type:'order',id:'demo.photo'})
+    assert(w.state.parcel!.height<2)
+    w.advance(200)
+    send(w,{type:'travel',id:'demo.away'})
+    deny(w,{type:'parcel',op:'collect'},'parcel-too-far')
+    send(w,{type:'parcel',op:'cancel'})
+    assert(!w.actor.held&&!w.state.parcel)
+    w.advance(50)
+    send(w,{type:'order',id:left})
+    send(w,{type:'equip',id:left})
+    assert(w.step().some(e=>e.type==='parcel.cancelled'&&e.data?.reason==='occupied'))
+    assert(!w.state.parcel)
+  }finally{w.dispose()}
+})

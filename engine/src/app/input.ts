@@ -82,6 +82,13 @@ export class Controls{
     })
     canvas.addEventListener('pointerdown',e=>{
       if(!this.active)return
+      if(view.phoneLens){
+        if(this.drag===null){
+          this.drag=e.pointerId;this.lastX=e.clientX;this.lastY=e.clientY
+          canvas.setPointerCapture(e.pointerId)
+        }
+        return
+      }
       if(e.pointerType==='mouse'){
         if(e.button===0||e.button===2&&w.state.appearance?.reel)this.mouse.enter()
         if(e.button===2&&!this.onPitch())this.lineDown('mouse')
@@ -97,6 +104,7 @@ export class Controls{
     // Only the first button of a mouse dispatches pointerdown, and
     // pointerup can wait for the last button of a chord.
     canvas.addEventListener('mousedown',e=>{
+      if(view.phoneLens)return
       if(w.actor.device&&e.button===0&&e.buttons&2){this.beginShot();return}
       if(e.button===2&&!this.onPitch())this.lineDown('mouse')
       if(e.button===0&&e.buttons&2&&!w.actor.held&&!this.onPitch())this.leftWrist()
@@ -131,6 +139,10 @@ export class Controls{
     canvas.addEventListener('wheel',e=>{
       if(!this.active)return
       e.preventDefault()
+      if(view.phoneLens){
+        if(e.deltaY)this.onAction(e.deltaY<0?'photo-zoom:2':'photo-zoom:1')
+        return
+      }
       const d=w.actor.device
       if(d?.kind==='camera'){
         const prior=w.state.devices?.[d.id]?.zoom??1
@@ -143,6 +155,16 @@ export class Controls{
       if(this.editing||e.defaultPrevented)return
       if(e.target instanceof HTMLElement&&e.code!=='Escape'&&
         (e.target.matches('input,textarea,select')||e.target.isContentEditable))return
+      if(view.phoneLens&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.isComposing){
+        e.preventDefault()
+        if(e.repeat)return
+        if(walkKey(e.code))this.keys.add(e.code)
+        else if(['Space','Enter','NumpadEnter'].includes(e.code))this.onAction('shoot')
+        else if(e.code==='KeyC')this.onAction('camera')
+        else if(e.code==='Escape'||e.code==='KeyP')this.onAction(e.code==='KeyP'?'phone':'end-photo')
+        else if(e.code==='Digit1'||e.code==='Digit2')this.onAction('photo-zoom:'+e.code.slice(-1))
+        return
+      }
       // Let the visible conversation own its shortcuts, including new
       // activities. A reply must not also move the camera or start a kick.
       if(this.active&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.isComposing&&

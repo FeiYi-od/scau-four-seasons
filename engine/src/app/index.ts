@@ -32,6 +32,10 @@ import '../ui/pocket.css'
 import '../ui/tasks.css'
 import '../ui/community.css'
 import '../ui/phoneWalk.css'
+import '../ui/launcher.css'
+import '../ui/dressing.css'
+import '../ui/mobility.css'
+import '../ui/viewfinder.css'
 
 declare const __SPATIAL__:boolean
 

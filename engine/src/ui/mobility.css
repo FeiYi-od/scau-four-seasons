@@ -1,0 +1,40 @@
+/* SPDX-License-Identifier: MIT */
+#handset[data-page=shuttle]{background:linear-gradient(#f9f7fc 0%,#e3dcef 55%,#eeeef5);color:#29263f}
+#handset[data-page=shuttle] .phone-body{padding:0 clamp(10px,4cqw,19px);display:flex}
+.shuttle-app{display:flex;flex-direction:column;min-width:0;width:100%;min-height:100%;gap:clamp(6px,2.4cqh,16px)}
+.shuttle-app header{display:flex;align-items:center;gap:8px;margin:1cqh 1cqw 0}
+.shuttle-app header span{width:42px;height:42px;line-height:42px;background:#663da0;color:white;border-radius:13px;
+  font:690 19px/42px system-ui;text-align:center}
+.shuttle-app header div{display:grid;gap:1px}
+.shuttle-app header b{font-size:16px;letter-spacing:.015em}
+#handset .shuttle-app header small{color:#6f6783;font-size:12px}
+.shuttle-app header em{margin-left:auto;display:flex;align-items:center;gap:3px;font-size:12px;font-style:normal}
+.shuttle-app header em svg{height:14px;width:14px}
+.shuttle-app .bus-image{position:relative;flex:1;isolation:isolate;min-height:clamp(84px,24cqh,147px)}
+.shuttle-app .bus-image:before{content:"";position:absolute;inset:4% 4% 5%;background:radial-gradient(ellipse,#fffffff5,#ffffff00 72%);z-index:-1}
+.shuttle-app .bus-image:after{content:"";position:absolute;inset:82% 12% 4%;background:radial-gradient(ellipse,#3925512e,#39255100 68%);z-index:-1}
+.shuttle-app .bus-line{display:grid;grid-template-columns:repeat(5,1fr);padding:0 0 1.4cqh;position:relative;margin-inline:-2.4cqw}
+.shuttle-app .bus-line:before{content:"";position:absolute;left:10%;right:10%;height:2px;background:#b4a1d0;top:12px}
+.shuttle-app .bus-line button{display:flex;flex-direction:column;gap:7px;white-space:nowrap;padding:6px 0;font-size:clamp(10px,3.9cqw,13px);line-height:1.3;color:#51466b}
+.shuttle-app .bus-line button i{height:14px;width:14px;background:white;border:3px solid #8867bc;border-radius:50%;z-index:1}
+.shuttle-app .bus-line button.at{font-weight:620;color:#55398b}
+.shuttle-app .bus-line button.at i{background:#6236a8;border-color:white;box-shadow:0 0 0 3px #9973d360}
+.bus-tray{display:grid;background:white;border-radius:20px;padding:15px 12px;gap:12px;box-shadow:0 7px 29px #28213808}
+.bus-tray b{font-size:15px;font-weight:600;text-align:center}
+.bus-tray div{display:flex;gap:6px}
+#handset .bus-tray button{display:flex;font-size:clamp(12px,4.6cqw,15px);gap:4px;flex:1;white-space:nowrap;min-height:44px;padding:5px;border-radius:26px;color:#5a4189;background:#eee9f7}
+#handset .bus-tray button svg{width:17px;height:17px}
+#handset .bus-tray button.solid{background:#693ead;color:white}
+#handset .bus-tray button:active{filter:brightness(.91)}
+@container case (max-height:438px){
+ .shuttle-app{gap:4px}
+ .shuttle-app header{margin:0 4px}
+ .shuttle-app header span{font-size:16px;width:34px;height:30px;line-height:30px;border-radius:9px}
+ .shuttle-app header b{display:none}
+ #handset .shuttle-app header small{color:#342859;font-weight:610;font-size:14px}
+ .shuttle-app .bus-line{padding:0}
+ .shuttle-app .bus-image{min-height:71px}
+ .bus-tray{padding:6px;gap:5px}
+ .bus-tray b{font-size:13px}
+ #handset .bus-tray button{min-height:38px}
+}

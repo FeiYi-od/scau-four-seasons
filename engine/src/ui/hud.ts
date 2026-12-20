@@ -1,3 +1,4 @@
+import {Viewfinder,viewfinder} from './viewfinder'
 import {journey} from '../systems/shuttleService'
 import {nativeEditor,screenPoint,screenBox,orientationLabel,turnScreen,screenWidth} from '../app/display'
 import {footballActions} from '../app/footballKeys'
@@ -7,6 +8,8 @@ import {isClimate,isSeason} from '../systems/weather'
 import {weatherName} from './weather'
 import {btn,ico,esc,distance,clock,timeLeft,type Icon} from './icons'
 import {WorldMap} from './worldMap'
+import {services} from '../systems/shuttleService'
+import {setPaper} from './homeWallpaper'
 import {Phone,type Page} from './phone'
 import {Atlas} from './map'
 import {Locator} from './locator'
@@ -33,6 +36,8 @@ import {bindTapActions,bindPhoneLook} from './tapActions'
 
 const hints=(pairs:string[][])=>pairs.map(([k,t])=>'<span><kbd>'+k+'</kbd>'+esc(t)+'</span>').join('')
 const reasons:Record<string,string>={
+  'order-pending':'还有一件包裹待领取','no-delivery-space':'附近没有合适的落点','no-parcel':'没有待收包裹',
+  'parcel-too-far':'靠近包裹再打开','in-transit':'包裹还在途中',
   'host-too-far':'走到球门旁找队员约球','not-practising':'在球边按 1 开始练习',
   'football-loaded':'球还在车上，先把球取下来','outside-pitch':'先到场边看看','invite-first':'先在场边约球',
   'empty-device':'软弹已用完，装填后继续','device-busy':'手上动作还没完成','already-full':'软弹已装满',
@@ -80,7 +85,8 @@ export class HUD{
   private cache:Record<string,HTMLElement>={}
   private readonly skins=new SkinCycle()
   private muted=false
-  private photo=false
+  private finder:Viewfinder
+  private get photo(){return !!this.view.phoneLens}
   private lastMap=-1e3
   private readonly pushCarts:string[]
   private cartHintUntil?:number
@@ -129,12 +135,11 @@ export class HUD{
       </div>
       <section id="world-map" hidden role="dialog" aria-modal="true" aria-label="世界地图" tabindex="-1"></section>
       <div id="messages" role="status"></div><pre id="diagnostic"></pre>
-      <section id="camera" hidden>
-        ${btn('end-photo','close','退出相机')}${btn('shoot','shutter','保存照片')}${btn('camera','switch','切换镜头')}
-      </section>
+      ${viewfinder()}
       <button data-action="hud" id="resume" hidden aria-label="恢复界面">${ico('eye')}</button>
       <input type="file" id="restore-file" accept=".json,application/json" hidden>`
     for(const item of root.querySelectorAll<HTMLElement>('[id]'))this.cache[item.id]=item
+    this.finder=new Viewfinder(this.cache.camera,view,this.sound)
     this.football=new FootballHud(this.cache['ws-pitch'],w,view,controls.footballKeys)
     this.community=new CommunityHud(root,w,controls)
     this.catchGuide=new CatchGuide(w,view,controls,this.cache['line-aim'])
@@ -146,6 +151,7 @@ export class HUD{
       if(view.cinema)this.endCinema()
       if(reason)this.notice(reason,'nav',2150)
     }
+    this.phone.onSwipeBack=()=>this.act('phone-back')
     this.phone.onSwipeHome=()=>this.phone.page==='home'?this.close():this.open('home')
     this.phone.guided=this.presence.guided
     this.phone.minimap=this.presence.minimap
@@ -287,7 +293,6 @@ export class HUD{
       btn('phone','phone','打开手机','<b>手机</b><kbd>P</kbd>','main-btn'))
     this.cache['mark-center'].classList.toggle('active',v.first&&v.holding)
   }
-  private taking?:{id:string;partner?:string;previous?:string|null}
   enterMap(){this.open('map')}
   introduceLook(){
     if(!this.controls.active||!matchMedia('(any-pointer:fine)').matches)return
@@ -329,7 +334,6 @@ export class HUD{
     return page!=='map'&&page!=='saves'&&this.onFoot()&&(this.w.actor.grounded||this.walkingPhone)
   }
   private suspend(walk=false){
-    this.taking=undefined
     const c=this.controls
     if(c.active||walk!==c.phoneWalk){
       const keep=walk&&c.active
@@ -355,7 +359,7 @@ export class HUD{
       this.phone.show(page,choice)
     }
   }
-  private close(keepWalk=this.walkingPhone){
+  private close(keepWalk=this.walkingPhone,resume=true){
     this.view.suspended=false
     this.cache.play.inert=false
     this.cache.play.hidden=this.muted
@@ -363,7 +367,7 @@ export class HUD{
     this.releaseTouch(keepWalk)
     document.body.classList.remove('phone-walk')
     this.controls.phoneWalk=false;this.controls.active=true
-    this.controls.reset(keepWalk);this.controls.mouse.resume()
+    this.controls.reset(keepWalk);if(resume)this.controls.mouse.resume()
     if(this.view.compact)this.presence.wake()
     else this.presence.fade()
     this.buttons()
@@ -425,11 +429,17 @@ export class HUD{
       this.endCinema()
       if(['cinema','hud','escape'].includes(name))return
     }
+    if(this.photo){
+      if(['phone','map','help','escape','end-photo','photo-roll'].includes(name)){
+        this.finder.leave()
+        this.cache.play.hidden=this.muted
+        if(name==='phone'||name==='photo-roll')this.open(name==='phone'?'home':'album')
+        else c.mouse.resume()
+      }else this.finder.act(name,id)
+      return
+    }
     if(c.active&&this.community.action(name))return
     const refresh=()=>{this.buttons();if(p.page)p.show(p.page)}
-    if(this.photo&&['phone','map','help','escape','end-photo'].includes(name)){
-      this.photo=false;this.cache.camera.hidden=true;this.cache.play.hidden=this.muted;return
-    }
     if(p.open&&name!=='dismiss')this.sound.click()
     if(p.open&&p.studio.input(name,id))return
     switch(name){
@@ -437,8 +447,9 @@ export class HUD{
       case 'escape':case 'phone-back':
         if(this.worldMap.open)this.close()
         else if(p.recovery){p.recovery=undefined;p.show('saves')}
+        else if(p.page==='album'&&p.gallery.zoomed)p.gallery.grid()
         else if(p.garageBack())break
-        else if(p.page&&p.page!=='home')this.open('home')
+        else if(p.page&&p.page!=='home')this.open(p.backPage)
         else if(p.open)this.close()
         else if(this.muted)this.act('hud')
         else if(v.holding)c.endShot(true)
@@ -451,12 +462,10 @@ export class HUD{
       case 'untrack':send({type:'untrack'});break
       case 'addon':p.show('addon',id);break
       case 'invoke':send({type:'invoke',id});break
-      case 'pair':case 'equip':
-        // Let the handset leave the palm. A just-released tool can fall clear
-        // under gravity during this same gesture, without bypassing collisions.
-        this.close(false)
-        this.taking={id,previous:a.held,...partner&&{partner}}
-        break
+      case 'pair':case 'equip':send({type:'order',id,...partner&&{partner}});break
+      case 'parcel-pin':if(w.state.parcel)send({type:'pin',p:[...w.state.parcel.p]});break
+      case 'parcel-cancel':send({type:'parcel',op:'cancel'});break
+      case 'parcel-collect':send({type:'parcel',op:'collect'});break
       case 'release-hand':if(id==='left'||id==='right')send({type:'drop',hand:id});break
       case 'device-swap':if(a.device&&!a.device.offhand&&freeGrip(w.defs.get(a.device.id)!))send({type:'swap'});break
       case 'activate':c.beginShot();break
@@ -472,6 +481,13 @@ export class HUD{
         }
         break
       }
+      case 'wall':case 'make-wall':
+        if(name==='wall'?setPaper(id):p.gallery.apply())this.open('home')
+        else this.notice('无法保存壁纸，请检查本地储存空间','info')
+        break
+      case 'inspect-shot':p.gallery.inspect(Number(id));break
+      case 'album-grid':p.gallery.grid();break
+      case 'wallpapers':case 'github':case 'shuttle':case 'album':case 'library':case 'powers':
       case 'missions':case 'gear':case 'home':case 'help':case 'settings':case 'garage':case 'rides':case 'activities':case 'saves':case 'closet':case 'models':case 'worlds':
         this.open(name);break
       case 'world':
@@ -500,7 +516,7 @@ export class HUD{
       }
       case 'wear':{
         const style=p.studio.selection
-        if(style)send({type:'appearance',...style})
+        if(style)send({type:'appearance',...style,...style.model==='human'&&{headwear:style.headwear??'auto'}})
         break
       }
       case 'orientation':if(v.compact)turnScreen();break
@@ -530,10 +546,8 @@ export class HUD{
         break
       case 'hud':this.showInterface(!this.muted);break
       case 'photo':
-        this.close();this.photo=true;this.cache.play.hidden=true;this.cache.camera.hidden=false;break
-      case 'shoot':{
-        v.frame(0);download('五山-'+Date.now()+'.png',v.renderer.domElement.toDataURL('image/png'));this.notice('照片已拍摄','camera');break
-      }
+        this.close(this.walkingPhone,false);c.mouse.suspend()
+        this.finder.enter();this.cache.play.hidden=true;break
       case 'save':
         if(this.save()){p.show('saves');this.notice('已保存到当前浏览器','check')}
         break
@@ -565,6 +579,11 @@ export class HUD{
         break
       }
       case 'start':send({type:'action',id});break
+      case 'bus-stop':{
+        const at=services.get('fleet.zijing')?.stops[Number(id)]?.at
+        if(at)send({type:'pin',p:[...at]})
+        break
+      }
       case 'summon':case 'travel':case 'mark':case 'grab':case 'right':case 'ride':send({type:name,id});break
       case 'passenger':case 'cart-seat':send({type:'sit',id});break
       case 'take-seat':{const key=w.seatChoice()?.seat.slot;if(key)send({type:'sit',id:key});else this.notice(reasons['seat-blocked']);break}
@@ -644,6 +663,9 @@ export class HUD{
       case 'device.interrupted':
         if(d?.reason==='obstructed')this.notice('前方有遮挡','hand',1100)
         break
+      case 'parcel.ordered':
+        this.notice('包裹正在送来','unbox',1220);break
+      case 'parcel.collected':this.sound.click();break
       case 'command.rejected':
         if(d?.cmd==='football'&&['cooldown','football-too-far','not-playing'].includes(String(d.reason)))break
         if(d?.reason==='not-in-cover')break // live route already shown
@@ -817,7 +839,9 @@ export class HUD{
     if(guided&&retrieve)commands.push(['G','取出'+retrieve.name])
     if(guided&&panel&&cmd!=='panel')commands.push(['F',panelLabel])
     if(guided&&game)commands.push(['X','结束'])
-    const tip=!(foot?.canAsk||foot?.training||w.state.football)&&(guided||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
+    const parcel=!!w.parcelPrompt()&&!w.state.football&&!b
+    if(parcel){label='打开包裹';key='E';symbol='unbox';cmd='parcel-collect'}
+    const tip=!(foot?.canAsk||foot?.training||w.state.football)&&(parcel||guided||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
     setHTML(c.interaction,tip)
     if(v.compact){
       const touch=(id:string,i:Icon,text:string,cls='',hold=false)=>'<button data-'+(hold?'hold':'action')+'="'+esc(id)+'" class="'+cls+'" aria-label="'+esc(text)+'">'+ico(i)+'<span>'+esc(text)+'</span></button>'
@@ -862,7 +886,7 @@ export class HUD{
         (playing?touch('foot:through','up','直塞','alt'):foot.canAsk?touch('football:invite','game','约球','alt'):touch('football:leave','close','结束','alt'))+
         (foot.training&&foot.zone?touch('football:penalty','up','点球','rise'):playing||foot.kick?touch('foot:find','focus','看球','rise'):'')+
         (playing?touch('football:leave','close','离场','ball-action')+touch('foot:loft','up','高传','ball-action swap'):foot.kick?touch('lift','grab','抱球','ball-action')+touch('football:reset','ball','回球','ball-action swap'):''):''
-      setHTML(c['touch-buttons'],sport||walkIn||(b?touch('clear','up',b.phase==='serve'?'发球':'高远','primary'+(b.ready?' ready':''))+
+      setHTML(c['touch-buttons'],parcel?touch('parcel-collect','unbox','打开包裹','primary')+rise:sport||walkIn||(b?touch('clear','up',b.phase==='serve'?'发球':'高远','primary'+(b.ready?' ready':''))+
         touch('net-drop','send','吊球','minor')+touch('smash','down','扣杀','alt')+touch('jump','jump','跳跃','rise'):device||practice||main+minor+(wrists||alt)+lift+squat+dribble))
       // Use the existing controls as contact feedback. This is still
       // legible when the arms are outside a portrait first-person view.
@@ -954,11 +978,6 @@ export class HUD{
   update(dt:number,force=false){
     const c=this.cache,w=this.w,a=w.actor,v=this.view
     this.phone.advance(dt)
-    if(this.taking&&!this.phone.moving&&!this.paused){
-      const {id,previous,partner}=this.taking;this.taking=undefined
-      if(a.held===previous&&!a.riding&&!a.transition&&!a.seated)
-        w.request({type:'equip',id,...partner&&{partner}})
-    }
     this.sound.update(this.paused)
     this.community.frame(!this.controls.active||this.muted||this.photo,v.eyeView)
     if(this.paused)return

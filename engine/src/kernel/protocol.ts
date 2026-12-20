@@ -1,5 +1,7 @@
 import {isPortraitPatch,type Portrait} from '../content/portrait'
 import type {Effect,Vec,Quat} from '../content/schema'
+import type {Parcel} from '../systems/delivery'
+import {bottoms,shoes,headwear,headColors} from '../systems/garments'
 import {models,outfits,digestId,type Persona} from '../systems/persona'
 import type {Stance} from '../systems/stance'
 import type {Badminton,BadmintonShot} from '../systems/badminton'
@@ -14,6 +16,8 @@ export type Cmd =
  | {type:'tether';op:'cast'|'transfer'|'release';aim?:Vec;hand?:'left'|'right'}
  | {type:'visit';p:Vec;yaw:number;pitch?:number}
  | {type:'talk';id:string;choice?:string}
+ | {type:'order';id:string;partner?:string}
+ | {type:'parcel';op:'collect'|'cancel'}
  | {type:'equip';id:string;hand?:'left'|'right';partner?:string}
  | {type:'drop';hand?:'left'|'right'}
  | {type:'swap'}
@@ -92,6 +96,7 @@ export type TravelState={tick:number;actor:Actor;hour:number;weather:Weather;pin
   footRun?:import('../systems/football/state').RunUp&{spot:Vec}
   footwork?:import('../systems/football/state').Kick
   social?:import('../systems/community/state').Social
+  parcel?:Parcel
   appearance?:Persona
   playerPortrait?:Portrait
   devices?:Record<string,import('../systems/handheld').DeviceState>
@@ -103,9 +108,10 @@ export const specs={
   tether:{op:'tether',aim:'vec3?',hand:'side?'},
   crouch:{low:'boolean'},
   portrait:{id:'id',appearance:'portrait',replace:'boolean?'},
-  appearance:{model:'model?',outfit:'outfit?',reel:'boolean?',mask:'boolean?',maskStyle:'cover?',asset:'sha256?'},
+  appearance:{model:'model?',outfit:'outfit?',bottom:'bottom?',shoes:'shoes?',headwear:'hat?',headColor:'tint?',reel:'boolean?',mask:'boolean?',maskStyle:'cover?',asset:'sha256?'},
   football:{op:'football',id:'id?',power:'0..1?',heading:'radians?',corner:'-1..1?',level:'football-level?'},
   badminton:{op:'match',id:'id?'},swing:{shot:'stroke',aim:'-1..1?'},
+  order:{id:'id',partner:'id?'},parcel:{op:'parcel-op'},
   talk:{id:'id',choice:'id?'},equip:{id:'id',hand:'side?',partner:'id?'},swap:{},aim:{raised:'boolean'},activate:{hand:'side?'},reload:{hand:'side?'},zoom:{value:'1..4'},
   dribble:{mode:'dribble',side:'hand?'},
   move:{forward:'-1..1',right:'-1..1',orient:'orientation?',vertical:'-1..1?',sprint:'boolean?',brake:'boolean?'},look:{yaw:'radians',pitch:'radians'},
@@ -130,6 +136,9 @@ export function checkCommand(cmd:unknown,debug=false):string|null{
     const ok=t==='id'?typeof v==='string'&&/^[a-z][.a-zA-Z0-9_-]{0,99}$/.test(key==='track'?v.replace(/^badminton:/,''):v)
       :t==='portrait'?v===null||isPortraitPatch(v)
       :t==='model'?models.some(m=>m===v):t==='outfit'?outfits.some(m=>m===v):t==='sha256'?digestId(v)
+       :t==='parcel-op'?v==='collect'||v==='cancel'
+      :t==='hat'?headwear.some(m=>m===v):t==='tint'?headColors.some(m=>m===v)
+      :t==='bottom'?bottoms.some(m=>m===v):t==='shoes'?shoes.some(m=>m===v)
       :t==='cover'?v==='silk'||v==='visor'
       :t==='side'?v==='left'||v==='right'
       :t==='tether'?v==='cast'||v==='transfer'||v==='release'
@@ -148,7 +157,8 @@ export function checkCommand(cmd:unknown,debug=false):string|null{
   if(key==='football'&&row.power!==undefined&&row.op!=='shoot')return 'unexpected-power'
   if(key==='tether'&&row.op==='release'&&row.aim!==undefined)return 'unexpected-aim'
   if(key==='appearance'){
-    if(!['model','outfit','asset','reel','mask','maskStyle'].some(k=>row[k]!==undefined))return 'empty-appearance'
+    if(!['model','outfit','asset','reel','mask','maskStyle','bottom','shoes','headwear','headColor'].some(k=>row[k]!==undefined))return 'empty-appearance'
+    if((row.bottom!==undefined||row.shoes!==undefined||row.headwear!==undefined||row.headColor!==undefined)&&row.model!==undefined&&row.model!=='human')return 'invalid-garment'
     if((row.mask!==undefined||row.maskStyle!==undefined)&&row.model!==undefined&&row.model!=='human')return 'invalid-mask'
     if((row.model==='custom')!==(row.asset!==undefined))return 'invalid-asset'
   }

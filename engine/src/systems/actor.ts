@@ -57,7 +57,7 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
     if(type==='cancel')return allow()
     if(!['move','look','drop','time','weather','mark','unmark'].includes(type))return deny('in-transition','cancel')
   }
-  if(type==='appearance')return allow()
+  if(type==='appearance'||typeof intent!=='string'&&intent.type==='parcel'&&intent.op==='cancel')return allow()
   if(type==='portrait'||type==='track')return allow('target')
   if(type==='untrack')return allow()
   if(typeof intent!=='string'&&intent.type==='tether'&&intent.op==='release')
@@ -106,7 +106,7 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
     case 'dribble':
       if(a.held&&!a.dribble)return deny('not-dribblable','drop')
       return a.held?allow():deny('empty-hands',v?'dismount':'grab')
-    case 'equip':
+    case 'order':case 'parcel':case 'equip':
       if(v||a.held&&!a.device&&!(typeof intent!=='string'&&intent.type==='equip'&&intent.id===a.held))return busy()
       return allow('target')
     case 'swap':return a.device&&!a.device.offhand?allow('target'):busy()

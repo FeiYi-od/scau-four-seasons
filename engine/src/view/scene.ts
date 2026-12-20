@@ -1,4 +1,6 @@
 import {ShuttleCrew} from './vehicle/shuttleCrew'
+import {phoneFrame,type PhoneLens} from './phoneLens'
+import {DeliveryView} from './parcel'
 import {TravelShot} from './travelShot'
 import {PitchView} from './pitch'
 import {fieldLens,fieldPan} from './fieldLens'
@@ -200,6 +202,7 @@ export class View{
   private roof=0
   private lamplight=0
   private lintelDrop=0
+  private delivery?:DeliveryView
   private shade=contact()
   private shoeShades=[contact(),contact()]
   private shoePlane=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2)
@@ -256,6 +259,14 @@ export class View{
   private partitions:Partitions
   readonly album:CameraRoll
   looking=false
+  phoneLens?:PhoneLens
+  private photoFrame?:ReturnType<typeof phoneFrame>
+  takePhonePhoto(){
+    if(!this.phoneLens||this.transit?.active)return
+    this.photoFrame=undefined
+    this.frame(0)
+    if(this.photoFrame)return this.album.phone(this.renderer.domElement,this.photoFrame,this.phoneLens.side)
+  }
   private readonly beam:VehicleBeam
   constructor(readonly w:World,canvas:HTMLCanvasElement,data:Assets&{atelier?:Cage},readonly compact:boolean){
     this.album=new CameraRoll(w)
@@ -1139,11 +1150,17 @@ export class View{
       return
     }
     this.updatePose(dt,s);this.updateCamera(dt,s)
+    if(s.parcel&&!this.delivery)this.scene.add((this.delivery=new DeliveryView()).root)
+    this.delivery?.frame(s,dt)
     this.conversation.frame(w,s,this.camera,dt,
       !this.first&&!this.nearWall&&!this.phone&&!this.witness&&!this.orbit&&!this.reducedMotion&&!staging)
     if(staging){frameHandset(this.camera,0,0);return}
     const pending=this.album.pending,device=w.actor.device
-    const lens=flight?.active?undefined:pending??(device?.kind==='camera'&&device.lift>.87&&device.raised&&!this.phone&&!this.witness&&!this.orbit?
+    const mobile=this.phoneLens&&!pending&&!flight?.active?phoneFrame(w,this.phoneLens,
+      this.player.rig.head.getWorldPosition(new T.Vector3()).toArray() as Vec,this.player.root.rotation.y,this.camera.aspect):undefined
+    const selfie=!!mobile&&this.phoneLens?.side==='selfie'
+    if(selfie)this.player.firstPerson(false)
+    const lens=flight?.active?undefined:pending??mobile??(device?.kind==='camera'&&device.lift>.87&&device.raised&&!this.phone&&!this.witness&&!this.orbit?
       optic(w.physics,w.defs.get(device.id)!,reading(w.state,device.id).zoom):undefined)
     this.looking=!!lens
     if(lens){
@@ -1208,16 +1225,20 @@ export class View{
     this.aim(dt,this.holding,this.assist)
     this.diagnostics()
     if(lens){
-      const subject=this.player.root,visible=subject.visible,id=pending?.device??device!.id
-      const body=this.bindings.get(id)?.mesh,shown=body?.visible
-      subject.visible=false
-      if(body)body.visible=false
+      const subject=this.player.root,visible=subject.visible,id=pending?.device??device?.id
+      const body=id?this.bindings.get(id)?.mesh:undefined,shown=body?.visible
+      const off=mobile&&device?.offhand?this.bindings.get(device.offhand.id)?.mesh:undefined,other=off?.visible
+      subject.visible=selfie
+      if(body&&!selfie)body.visible=false
+      if(off&&!selfie)off.visible=false
       try{
         this.renderScene()
+        this.photoFrame=mobile
         if(pending)this.album.capture(this.renderer.domElement,body?.getObjectByName('PhotoLCD'))
       }finally{
         subject.visible=visible
         if(body)body.visible=!!shown
+        if(off)off.visible=!!other
       }
     }else if(!flight?.prime(this.renderer,this.scene,this.camera,!!this.finish)){
       if(this.witness||this.orbit||flight?.active)this.renderScene()

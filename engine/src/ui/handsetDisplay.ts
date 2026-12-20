@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {drawMark} from './appMarks'
 import {drawWallpaper} from '../view/deviceArt'
 
 // This is the small glass in the actor's hand. Project only known, public
@@ -72,22 +73,31 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
       label(suggestion,51,222,12,paper,'left',140)
       label(read('.suggest small'),51,237,9,'#e4efef','left',140)
     }
+    box(8,383,208,64,21,'#e4fffb33')
     let i=0
-    for(const b of panel.querySelectorAll<HTMLElement>('.apps .app-tile')){
-      const x=35+51*(i%4),y=293+60*Math.floor(i/4);i++
-      const colors=tiles[b.dataset.action!]??['#46cdbb','#007957']
-      box(x-17,y-17,34,34,9,gradient(y-17,y+17,...colors))
-      icon(p,b,x,y,20,colors[0]==='#fcfcfc'||colors[0]==='#ebedf5'?ink:paper)
-      label(b.textContent??'',x,y+31,9.5,paper,'center',46)
+    for(const b of panel.querySelectorAll<HTMLElement>('.springboard .app-tile')){
+      const x=35+51*(i%4),dock=!!b.closest('.launch-dock'),y=dock?415:278+60*Math.floor(i/4);i++
+      if(!drawMark(p,b.dataset.image!,x,y,35)){
+        const colors=tiles[b.dataset.action!]??['#46cdbb','#007957']
+        box(x-17,y-17,34,34,9,gradient(y-17,y+17,...colors))
+        icon(p,b,x,y,20,colors[0]==='#fcfcfc'||colors[0]==='#ebedf5'?ink:paper)
+      }
+      if(!dock)label(b.textContent??'',x,y+31,9.5,paper,'center',46)
     }
-    const bottom=read('.bottom-apps b')
-    if(bottom){box(13,409,111,32,14,'#79a8be55');label(bottom,68,429,10,paper,'center',98)}
-    const source=read('.source-link')
-    if(source){box(bottom?130:72,409,81,32,14,'#20405090');label(source,bottom?170:112,429,11,paper)}
   }else{
     const preview=panel.querySelector<HTMLCanvasElement>('.bike-preview,.model-stage')
     const climate=q('.weather-now')
-    if(page==='gear'){
+    if(page==='github'||page==='shuttle'||page==='album'||page==='wallpapers'){
+      drawMark(p,page,112,113,54)
+      label(read('.phone-head b'),112,166,14)
+      let y=216
+      for(const b of panel.querySelectorAll('.phone-body a b,.phone-body button span,.bus-stop')){
+        if(y>411||!b.textContent?.trim())continue
+        box(14,y-20,196,37,12,paper)
+        label(b.textContent.trim(),25,y+3,11,ink,'left',160)
+        y+=41
+      }
+    }else if(page==='gear'){
       for(const [i,b] of [...panel.querySelectorAll('.gear-item')].entries()){
         const y=68+i*88
         box(10,y,204,81,13,b.classList.contains('blaster')?'#fce2c9':b.classList.contains('camera')?'#dceceb':'#e7efde')

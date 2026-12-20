@@ -1,11 +1,12 @@
-import {repository} from '../../package.json'
 import {screenPoint,screenBox,orientationLabel} from '../app/display'
 import {measureText} from './attempt'
 import {Gear} from './gear'
-import {appTile as tile} from './appMarks'
+import {appTile as tile,loadMarks,projectPage,mark} from './appMarks'
 import type {RouteTracker} from './navigation'
 import {taskPage,taskShortcut,updateDistances} from './tasks'
-import {homeWallpaper} from './homeWallpaper'
+import {Gallery} from './gallery'
+import {shuttlePage} from './shuttle'
+import {homeWallpaper,paintPapers,wallpapers as wallPage} from './homeWallpaper'
 import {paintHandset} from './handsetDisplay'
 import {HandsetTouch} from '../view/handsetTouch'
 import {Garage} from './garage'
@@ -22,8 +23,8 @@ import {Studio,studioPage} from './studio'
 import {screenLift,stepHandset} from './handset'
 import {weatherIcon,skyPage,weatherName} from './weather'
 
-export type Page='missions'|'gear'|'weather'|'addon'|'home'|'garage'|'seats'|'rides'|'activities'|'settings'|'help'|'saves'|'worlds'|'closet'|'models'
-const pages:Record<Page,string>={missions:'我的任务',gear:'随身装备',weather:'季节与天气',addon:'我的应用',home:'五山',garage:'五山出行',seats:'选择座位',rides:'全部车辆',activities:'场地活动',settings:'偏好设置',help:'操作指南',saves:'我的进度',worlds:'选择世界',closet:'衣橱',models:'人物模型'}
+export type Page='github'|'shuttle'|'wallpapers'|'album'|'powers'|'library'|'missions'|'gear'|'weather'|'addon'|'home'|'garage'|'seats'|'rides'|'activities'|'settings'|'help'|'saves'|'worlds'|'closet'|'models'
+const pages:Record<Page,string>={shuttle:'紫荆小巴',wallpapers:'壁纸',album:'相册',powers:'能力装备',library:'应用',github:'GitHub',missions:'任务',gear:'超市',weather:'季节与天气',addon:'我的应用',home:'五山',garage:'紫荆出行',seats:'选择座位',rides:'全部车辆',activities:'场地活动',settings:'偏好设置',help:'操作指南',saves:'我的进度',worlds:'选择世界',closet:'衣柜',models:'人物模型'}
 const cap=(v:string)=>'<h3>'+esc(v)+'</h3>'
 export type LocalSave={at:number;place:string;save:Save}
 export class Phone{
@@ -32,6 +33,7 @@ export class Phone{
   page:Page|null=null
   recovery?:{input:Save;vehicle:string;withDriver:boolean;failed?:boolean}
   application=''
+  readonly gallery:Gallery
   readonly studio:Studio
   private kit?:Gear
   private fleet:Garage
@@ -44,8 +46,10 @@ export class Phone{
   private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)')
   onMotion?:()=>void
   onSwipeHome?:()=>void
+  onSwipeBack?:()=>void
   private previous:HTMLElement|null=null
   private panel:HTMLElement
+  private origin?:string
   private readonly taps=new HandsetTouch()
   private repaint?:number
   private pendingDisplay=false
@@ -74,11 +78,13 @@ export class Phone{
   }
   get open(){return !!this.page}
   constructor(readonly w:World,readonly view:View,readonly sound:AudioBus,readonly root:HTMLElement,private tracker:RouteTracker){
+    this.gallery=new Gallery(view.album)
     this.studio=new Studio(view)
     this.fleet=new Garage(w,view)
     this.directory=new FleetList(w,view)
     this.slot='wushan.save.'+mapId
     this.panel=root.querySelector('#handset')!
+    loadMarks(this.panel,()=>this.syncDisplay())
     // offsetLeft is local to the untransformed phone overlay. A hand
     // animation or a virtual landscape rotation must not swing the camera.
     const measureDock=new ResizeObserver(()=>{
@@ -103,6 +109,7 @@ export class Phone{
       if(r.width<=0||r.height<=0)return
       const at=event.type==='click'?screenBox(b):null
       const {x,y}=at?{x:at.left+at.width*.5,y:at.top+at.height*.5}:screenPoint(event)
+      if(b.classList.contains('app-tile'))this.origin=((x-r.left)/r.width*100)+'% '+((y-r.top)/r.height*100)+'%'
       this.retainGlass()
       this.taps.point((x-r.left)/r.width,(y-r.top)/r.height)
       this.onMotion?.()
@@ -127,6 +134,25 @@ export class Phone{
       else if(this.page==='home')this.close()
       else this.show('home')
     })
+    // The leading 13 px are an edge gesture. A diagonal list scroll or
+    // a drag on the model/carousel must stay with the corresponding app.
+    let edge:{x:number;y:number;pointer:number}|undefined
+    this.panel.addEventListener('pointerdown',e=>{
+      if(e.button||this.page==='home'||edge||!(e.target instanceof Element)||
+        e.target.closest('canvas,button,a,input,.swatches,.phone-foot'))return
+      const pos=screenPoint(e)
+      if(pos.x-screenBox(this.panel).left>13)return
+      edge={...pos,pointer:e.pointerId}
+      this.panel.setPointerCapture(e.pointerId)
+    })
+    this.panel.addEventListener('pointercancel',e=>{if(edge?.pointer===e.pointerId)edge=undefined})
+    this.panel.addEventListener('pointerup',e=>{
+      if(!edge||e.pointerId!==edge.pointer)return
+      const start=edge,end=screenPoint(e)
+      edge=undefined
+      if(this.open&&end.x-start.x>42&&Math.abs(end.y-start.y)*1.6<end.x-start.x)
+        this.onSwipeBack?.()
+    })
     this.panel.addEventListener('previewpaint',settle)
     this.panel.addEventListener('fleetpaint',settle)
     root.addEventListener('keydown',e=>{
@@ -142,16 +168,24 @@ export class Phone{
   saved():LocalSave|null{
     try{return JSON.parse(localStorage.getItem(this.slot)||'null')}catch{return null}
   }
+  private stack:Page[]=[]
+  get backPage(){return this.stack.at(-1)??'home'}
   show(page:Page,choice?:string){
     if(page!=='saves')this.recovery=undefined
-    const starting=!this.page
+    const last=this.page,starting=!last
+    if(page==='home'||starting)this.stack=[]
+    else if(page!==last&&last!=='home'&&last&&!['garage','rides','seats'].includes(page)){
+      if(page===this.stack.at(-1))this.stack.pop()
+      else this.stack=[...this.stack.filter(p=>p!==page),last].slice(-5)
+    }
     if(starting){
       this.previous=document.activeElement as HTMLElement
       this.root.hidden=false;this.root.classList.remove('stowing')
       document.body.classList.add('modal')
     }
     if(page==='addon'&&choice){this.application=choice;choice=undefined}
-    this.kit?.dispose();this.fleet.dispose();this.directory.dispose()
+    this.gallery.dispose();this.kit?.dispose();this.fleet.dispose();this.directory.dispose()
+    if(page==='shuttle')this.fleet.open('fleet.zijing')
     if(page==='seats'&&choice)this.fleet.open(choice)
     if(page==='garage'){
       this.fromList=(this.page==='rides'&&!!choice)||((this.page==='garage'||this.page==='seats')&&this.fromList)
@@ -164,29 +198,43 @@ export class Phone{
       '<span><svg viewBox="0 0 54 16"><path d="M1 13v-2h2v2zM5 13V9h2v4zM9 13V6h2v7zM13 13V3h2v10z" fill="currentColor" stroke="none"/>'+
       '<path d="M19 6q6-5 12 0m-10 3q4-4 8 0m-6 2q2-2 4 0" stroke-width="1.9" /><circle cx="25" cy="13" r=".9"/>'+
       '<rect x="34" y="4" width="17" height="9" rx="2"/><path d="M53 7v3"/><rect x="36" y="6" width="12" height="5" rx=".75" fill="currentColor"/></svg></span></div>'+
-      '<div class="phone-head">'+(page==='home'?'':(page==='rides'||page==='seats'?btn('phone-back','less','返回五山出行'):page==='garage'&&this.fromList?
-        btn('phone-back','less','返回车辆列表'):btn('home','less','返回手机主页'))+'<b>'+pages[page]+'</b>')+
+      '<div class="phone-head">'+(page==='home'?'':(page==='rides'||page==='seats'?btn('phone-back','less','返回紫荆出行'):page==='garage'&&this.fromList?
+        btn('phone-back','less','返回车辆列表'):btn(this.backPage==='home'?'home':'phone-back','less',this.backPage==='home'?'返回手机主页':'返回'+pages[this.backPage]))+'<b>'+pages[page]+'</b>')+
       btn('dismiss','close','收起手机')+'</div>'
     this.sampled=w.state.tick-12;this.lastWeather=''
     if(page==='home'||page==='missions')this.tracker.missions(true)
     const html=this[page]()
-    this.panel.innerHTML=header+'<div class="phone-body">'+html+'</div><button aria-label="返回" data-action="phone-back" class="phone-foot"><i></i></button>'
+    this.panel.innerHTML='<i class="side-keys" aria-hidden="true"></i><div class="handset-glass">'+header+
+      '<div class="phone-body">'+html+'</div><button aria-label="返回" data-action="phone-back" class="phone-foot"><i></i></button></div>'
     this.panel.dataset.page=page
+    const pageBody=this.panel.querySelector<HTMLElement>('.phone-body')!
+    if(last&&page!==last&&!this.reduced.matches){
+      const returning=page==='home'
+      const from=this.origin
+      const start=returning?'translateY(-3px) scale(1.025)':from?'scale(.82)':'translateX(12px)'
+      const node=returning?this.panel.querySelector('.springboard')??pageBody:pageBody
+      pageBody.style.transformOrigin=from??'50% 50%'
+      node.animate([{opacity:.35,transform:start},{opacity:1,transform:'none'}],
+        {duration:returning?185:240,easing:'cubic-bezier(.19,.77,.22,1)'})
+    }
+    this.origin=undefined
     if(page==='home'){
       const wall=document.createElement('canvas')
       wall.className='device-wall';wall.width=684;wall.height=1390
       wall.setAttribute('aria-hidden','true')
-      this.panel.prepend(wall)
-      homeWallpaper(wall,w.state.hour,()=>{if(this.page==='home'&&wall.parentNode===this.panel)this.syncDisplay()})
+      this.panel.querySelector('.handset-glass')!.prepend(wall)
+      homeWallpaper(wall,()=>{if(this.page==='home'&&this.panel.contains(wall))this.syncDisplay()})
     }
     if(page==='missions'){
       this.lastPage=html
       updateDistances(this.panel,this.tracker)
     }
     if(page==='gear')this.kit?.mount(this.panel)
-    if(page==='garage')this.fleet.mount(this.panel)
+    if(page==='garage'||page==='shuttle')this.fleet.mount(this.panel)
+    if(page==='album')this.gallery.mount(this.panel)
+    if(page==='wallpapers')paintPapers(this.panel)
     if(page==='rides')this.directory.mount(this.panel,this.fleet.current)
-    if(page==='models'||page==='closet')this.studio.mount(this.panel,page)
+    if(page==='models'||page==='closet'||page==='powers')this.studio.mount(this.panel,page)
     else if(this.studio.mode)this.studio.dispose()
     this.syncDisplay()
     if(starting){this.syncLift();this.onMotion?.()}
@@ -198,7 +246,7 @@ export class Phone{
     this.taps.cancel()
     this.inFlight=undefined
     if(this.pendingDisplay)this.syncDisplay()
-    this.studio.dispose();this.kit?.dispose();this.fleet.dispose();this.directory.dispose();this.directory.reset()
+    this.studio.dispose();this.gallery.dispose();this.kit?.dispose();this.fleet.dispose();this.directory.dispose();this.directory.reset()
     this.recovery=undefined
     this.page=null;this.view.phone=false
     this.root.classList.add('stowing')
@@ -249,6 +297,11 @@ export class Phone{
   }
   private shortcut(){
     const w=this.w,a=w.actor
+    const pack=w.state.parcel
+    if(pack)return row('gear','unbox',w.state.tick>=pack.arrival?'包裹已送达':'超市配送中',
+      w.parcelPrompt()?'打开包裹':'距你 '+Math.round(dist(a.p,pack.p))+' 米')
+    if(a.returnPoint&&!a.held&&!a.riding&&!a.seated&&!a.transition&&!w.state.football&&!w.actions.some(e=>e.zone)&&!this.tracker.mission)
+      return row('back','revert','回到上次位置','快速返回')
     const focus=this.tracker.mission??this.tracker.missions()[0]
     if(focus&&!a.righting&&!a.transition&&!a.seated&&!a.riding&&!w.state.badminton&&!w.challenge)
       return taskShortcut(w,focus)
@@ -306,6 +359,7 @@ export class Phone{
     const status=panel.querySelector('.device-line time')!
     let changed=status.textContent!==time
     this.place(status,time)
+    if(page==='gear'&&this.kit?.live())changed=true
     if(page==='home'){
       this.place(panel.querySelector('.phone-clock time')!,time)
       const place=panel.querySelector('.home-locale')!.lastChild!
@@ -318,7 +372,7 @@ export class Phone{
         changed=true
       }
       const pending=this.tracker.missions().length
-      const icon=panel.querySelector<HTMLElement>('.apps [data-action=missions]')!
+      const icon=panel.querySelector<HTMLElement>('.launcher-grid [data-action=missions]')!
       icon.classList.toggle('pending',!!pending)
       if(icon.dataset.count!==String(pending)){
         icon.dataset.count=String(pending)
@@ -350,22 +404,38 @@ export class Phone{
   }
   missions(){return taskPage(this.tracker)}
   home(){
-    const w=this.w,a=w.actor
+    const w=this.w,sky=w.state.weather,night=w.state.hour<6||w.state.hour>=18.8
     const next=this.lastShortcut=this.shortcut()
-    const extra=w.apps.list(w.state)
-    const garage=w.rides.length?tile('garage','bike','出行'):tile('worlds','compass','世界')
-    const sky=w.state.weather,night=w.state.hour<6||w.state.hour>=18.8
-    return '<button class="phone-clock '+(night?'night':sky.mode)+'" data-action="weather">'+
+    const garage=w.rides.length?tile('garage','bike','紫荆出行'):tile('worlds','compass','世界','garage')
+    const bus=w.defs.get('fleet.zijing')?.ride
+    return '<div class="springboard">'+
+      '<button class="phone-clock '+(night?'night':sky.mode)+'" data-action="weather">'+
       '<span class="home-locale">'+ico('pin')+esc(w.place)+'</span><time>'+clock(w.state.hour)+'</time>'+
       '<span class="home-weather">'+ico(weatherIcon(sky,w.state.hour))+esc(weatherName(sky))+'</span></button>'+
       '<div class="suggest">'+next+'</div>'+
-      '<div class="apps">'+garage+tile('activities','game','活动')+tile('photo','camera','相机')+
-      (w.tools.length?tile('gear','box','装备'):tile('weather',weatherIcon(w.state.weather,w.state.hour),'天气'))+tile('saves','saves','进度')+tile('closet','shirt','衣橱')+
-      tile('missions','flag','任务')+tile('settings','adjust','设置')+'</div>'+
-      '<div class="pocket-dock"><div class="bottom-apps">'+(a.returnPoint?row('back','revert','回到上次位置'):'')+
-      extra.map(app=>row('addon:'+app.id,app.icon,app.title)).join('')+'</div>'+
-      '<a class="source-link" href="'+esc(repository.url)+'" target="_blank" rel="noopener noreferrer" aria-label="在新标签页打开 GitHub 开源仓库">'+ico('github')+'GitHub</a></div>'
+      '<div class="launcher-grid">'+garage+
+      (w.tools.length?tile('gear','box','超市'):tile('weather',weatherIcon(sky,w.state.hour),'天气'))+
+      tile('closet','shirt','衣柜')+tile('missions','flag','任务')+
+      tile('activities','game','活动')+tile('album','camera','相册')+tile('saves','saves','进度')+
+      tile('github','github','GitHub')+'</div>'+
+      '<div class="launch-dock">'+(bus?tile('shuttle','bus','呼叫小八'):tile('help','keys','操作指南'))+
+      tile('photo','camera','相机')+tile('library','list','应用','help')+tile('settings','settings','设置')+'</div></div>'
   }
+  library(){
+    const w=this.w,extra=w.apps.list(w.state)
+    return '<div class="app-directory">'+
+      extra.map(app=>row('addon:'+app.id,app.icon,app.title,app.description)).join('')+
+      row('powers','ride','能力装备','腕部飞索与面罩')+
+      row('wallpapers','phone','壁纸')+
+      row('help','keys','操作指南')+
+      (w.actor.returnPoint?row('back','revert','回到上次位置'):'')+
+      row('worlds','compass','选择世界')+'</div>'
+  }
+  wallpapers(){return wallPage()}
+  github(){return projectPage()}
+  album(){return this.gallery.html()}
+  shuttle(){return shuttlePage(this.w)}
+  powers(){return studioPage(false,'powers')}
   weather(){return skyPage(this.w.state.weather,this.w.state.hour,this.w.place,this.w.def.sky?.cycle)}
   gear(){return (this.kit??=new Gear(this.w,this.view)).html()}
   garage(){
@@ -474,7 +544,8 @@ export class Phone{
   }
   settings(){
     const view=this.view
-    return '<section class="time">'+cap('日照')+'<div>'+[[8,'sun','晨光'],[12,'day','午后'],[17.4,'evening','傍晚'],[20,'moon','夜间']].map(([t,i,label])=>tile('time:'+t,i as Icon,String(label))).join('')+'</div></section>'+
+    return '<div class="system-options"><button data-action="wallpapers">'+mark('wallpapers')+'壁纸'+ico('more')+'</button>'+
+      '<button data-action="powers">'+mark('powers')+'能力装备'+ico('more')+'</button></div><section class="time">'+cap('日照')+'<div>'+[[8,'sun','晨光'],[12,'day','午后'],[17.4,'evening','傍晚'],[20,'moon','夜间']].map(([t,i,label])=>tile('time:'+t,i as Icon,String(label))).join('')+'</div></section>'+
       (view.compact?row('orientation','turnScreen','屏幕方向','',tag(orientationLabel())):'')+
       (this.school?row('admission','camera','我的学生证','',tag('捏脸与拍照')):'')+
       row('models','person','人物模型',view.wardrobe.inspect().warning,tag(this.studio.name(this.w.state.appearance)))+

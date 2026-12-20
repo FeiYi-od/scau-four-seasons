@@ -7,6 +7,7 @@ import {HZ,REST_TICKS,type Save,type Position} from './protocol'
 import {immersion} from '../systems/fluid'
 import {rotorRPM} from '../systems/powertrain'
 import {isPlayerPortrait,playerKit} from '../systems/playerPortrait'
+import {duration as flightDuration,orderable} from '../systems/delivery'
 import {validPersona} from '../systems/persona'
 import {validBadminton} from '../systems/badminton'
 import {activeMission} from '../systems/mission'
@@ -247,6 +248,13 @@ export function validateSave(w:World,input:Save){
   requireValid(s.flags&&s.cooldowns&&s.points&&[s.flags,s.cooldowns,s.points].every(o=>!Array.isArray(o)&&typeof o==='object'&&Object.keys(o).every(token))&&
     Object.values(s.flags).every(x=>bool(x)||Number.isFinite(x))&&Object.values(s.cooldowns).every(tick)&&
     Object.entries(s.points).every(([id,x])=>w.defs.get(id)?.ring&&tick(x)))
+  if(s.parcel!==undefined){
+    const q=s.parcel
+    requireValid(q&&typeof q==='object'&&typeof q.id==='string'&&
+      (q.partner===undefined||typeof q.partner==='string'&&!!q.partner)&&orderable(w.defs,q.id,q.partner)&&
+      tick(q.at)&&q.at<=s.tick&&q.cause&&cause(q.cause)&&vec(q.p)&&!w.physics.outside(q.p)&&
+      num(q.yaw)&&num(q.height)&&q.height>=.41&&q.height<=7&&q.arrival===q.at+flightDuration(q.height),'invalid-parcel')
+  }
   if(s.appearance!==undefined)requireValid(validPersona(s.appearance),'invalid-appearance')
   // Portraits saved before individual torso controls have neutral values
   // for these four fields. All other identity checks still apply.
