@@ -13,7 +13,7 @@ import {parkingPose} from '../systems/chassis'
 import {cabinTransfer,cartSeatTransfer,passengerFrame,planTransfer,transferSample} from '../systems/transfer'
 import {relocateBasket} from '../systems/basket'
 import {vehicleBody,vehicleClearance,vehicleFoot,vehicleQ} from '../systems/riding'
-import type {CastUpdate,Refit,Resurfacing,RetiredOffer,Vec} from '../content/schema'
+import type {CastUpdate,Refit,Resurfacing,RetiredOffer,RetiredRoom,Vec} from '../content/schema'
 import {delta,dist,forward,inBox,plane,vadd,wave,zero} from './math'
 
 /** Trace the SAME walk surface from a recorded recent foothold to feet
@@ -321,11 +321,36 @@ function refitSeats(w:World,data:Save,map:Refit){
   }else a.p=after.p
 }
 
+// Only a checkpoint explicitly naming a withdrawn room can redirect its visitors.
+// Keep the rest of the map, including other storeys at the same XZ, untouched.
+function retireRoom(w:World,data:Save,room:RetiredRoom){
+  const s=data.state,a=s.actor,to=w.landing(w.defs.get(room.fallback)!)
+  const inside=(p:Vec)=>inBox(p,room.p,room.size)
+  if(a.destination===room.anchor||a.destination===room.zone){
+    a.destination=null;delete data.transient?.causes?.navigation
+  }
+  const keep=(key:string)=>!key.endsWith('/'+room.zone)
+  s.inside=s.inside.filter(keep);s.settled=s.settled.filter(keep)
+  if(s.settling)for(const key of Object.keys(s.settling))if(!keep(key))delete s.settling[key]
+  if(a.returnPoint&&inside(a.returnPoint.p))a.returnPoint=null
+  if(inside(s.lastSafe.p))s.lastSafe=to
+  if(!inside(a.p))return
+  if(a.riding||a.seated||a.transition||a.tether||a.flight||a.water)throw Error('changed-support')
+  const move=delta(to.p,a.p)
+  for(const id of [a.held,a.device?.offhand?.id])if(id)data.objects[id].p=vadd(data.objects[id].p,move)
+  a.p=[...to.p];a.v=zero();a.grounded=true;a.motion=rest();s.lastSafe=to
+  for(const e of w.zones)if(inBox(playerSensorPoint(a.p),e.p,e.zone!.size)){
+    const key='player/'+e.id
+    if(!s.inside.includes(key))s.inside.push(key)
+  }
+}
+
 export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
   const rule=sandbox.def.upgrades?.find(u=>u.from.includes(input.compatibility??''))
   if(!rule||!input.objects||!input.state?.vehicles)throw Error('incompatible-save')
   const data=structuredClone(input),p=sandbox.physics
   data.version=sandbox.def.version;data.compatibility=sandbox.def.compatibility
+  if(rule.retiredRoom)retireRoom(sandbox,data,rule.retiredRoom)
   if(rule.refit)refitSeats(sandbox,data,rule.refit)
   upgradeDialogue(sandbox,data)
   cast(sandbox,data,rule)

@@ -206,6 +206,25 @@ export class View{
   // A fixed witness camera can be replayed against a new build or a new
   // assembly. Only exposed during capture. It never teleports the player.
   private witness?:{eye:Vec;target:Vec;fov:number}
+  // Compile only the nearby sport's material variants. No second scene or
+  // forced readback. Use the same colour target as the live world pass.
+  private warmEquipment(objects:T.Group){
+    const renderer=this.renderer,previous=renderer.getRenderTarget()
+    const target=this.finish?new T.WebGLRenderTarget(1,1,{depthBuffer:false}):undefined
+    try{
+      if(target)renderer.setRenderTarget(target)
+      void renderer.compileAsync(objects,this.camera,this.scene).catch(()=>{/* First draw can still compile normally. */})
+      objects.traverse(node=>{
+        if(node instanceof T.Mesh||node instanceof T.Sprite){
+          const map=node.material.map
+          if(map instanceof T.Texture&&map.image)renderer.initTexture(map)
+        }
+      })
+    }finally{
+      renderer.setRenderTarget(previous)
+      target?.dispose()
+    }
+  }
   // Start nearby performances behind the arrival screen. Club equipment
   // and the shared base skin need no external character assets.
   warmCast(){
@@ -308,7 +327,8 @@ export class View{
       this.bindings.set(e.id,{e,mesh})
     }
     this.aim=baskets(w,this.scene)
-    this.badminton=new BadmintonView(this.scene,data.body,compact)
+    this.badminton=new BadmintonView(this.scene,data.body,compact,
+      this.w.singlesHost?.court?.center,this.w.singlesSeat,objects=>this.warmEquipment(objects))
     this.player=createAvatar(data.body)
     this.shuttle=new ShuttleCrew(this.scene,data.body,data.atelier)
     const cast=(typeof __HAS_CAST__==='undefined'||__HAS_CAST__)&&data.art?new Cast(data.art.list,data.art.read,(compact?9:16)*1024**2):undefined

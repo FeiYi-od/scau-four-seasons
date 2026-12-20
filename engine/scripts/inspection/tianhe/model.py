@@ -13,9 +13,10 @@ from tilework import PANELS, coordinates, dressed, texture
 
 SOURCE = 'src/districts/yanshan/tianhe_archives'
 GLB_SHA = '8522035396f3a5c434c82ffdb0b94df1dd1fff1224aa96075ef5ce5a17f9cae2'
-# Original first-floor, EX25, staircase, sign and shell nodes. The backdrop,
-# inaccessible ninth-floor stage and the two disabled exhibits stay in source.
-RETAIN = {*range(7), *range(13,25), 26, 30, 31, 218, 219, *range(221,225), 226,
+# Keep shared architecture once. The gallery's three alternative sets occupy
+# the same volume and must never share a draw batch or collide simultaneously.
+# Leave the unconnected hall and its stage lettering in the original GLB.
+RETAIN = {*range(25), 26, 30, 31, 218, 219, *range(221,225), 226,
           *range(228,234), *range(235,239), *range(241,245)}
 STYLE = {
     'brick': (.67,0), 'grain': (.62,0), 'steel': (.29,.51), 'window': (.21,.32),
@@ -110,6 +111,11 @@ class Building(Archive):
         if sha256(data).hexdigest() != GLB_SHA:
             raise ValueError('Use the verified Tianhe.glb or review the rebuilt GLB before updating GLB_SHA')
         source = self.source = GLB(data)
+        # The contributor exported the alternate groups at scale zero.
+        # Work only in memory, after verification, without changing the source.
+        for node in source.gl['nodes']:
+            if node.get('name') in ('EX26','EXF'):
+                node['scale'] = [1,1,1]
         self.lot = lot
         self.buf = bytearray()
         self.parts, self.parents, self.roles = [], {}, {}
@@ -202,7 +208,8 @@ class Building(Archive):
     def add(self,key,name,xyz,normals,indices,style,color,uv=None):
         position = xyz @ self.lot.axes
         normal = normals @ self.lot.axes
-        self.batches[style].append((key,name,position,normal,indices,color,uv))
+        layout = next((i for i,k in enumerate(('EX25_','EX26_','EXF_')) if name.startswith(k)),None)
+        self.batches[style,layout].append((key,name,position,normal,indices,color,uv))
 
     def paving(self,key,name,t,color):
         t = np.asarray(t, dtype=float)
@@ -217,10 +224,11 @@ class Building(Archive):
         self.add(key,name,p,n,np.arange(len(p)).reshape(-1,3),surface,rgb,uv)
         self.parents[key] = dict(source='engine/scripts/inspection/tianhe/court.py')
 
-    def flush(self,style,items):
+    def flush(self,group,items):
+        style,layout = group
         spans, vertices, normals, colors, indices, uvs = [], [], [], [], [], []
         nf, nv = 0,0
-        node = 'tianhe.'+style
+        node = 'tianhe.'+style+('' if layout is None else '.show'+str(layout))
         plaque = style=='plaque'
         if plaque:
             style = 'original23'
@@ -257,6 +265,8 @@ class Building(Archive):
                 props['baseColorTexture'] = dict(index=self.maps[style])
             mat = dict(name='天河档案 · '+style,doubleSided=True,pbrMetallicRoughness=props)
         extras = dict(sourceSpans=spans,siteZone='plant' if style=='leaves' else 'shell')
+        if layout is not None:
+            extras.update(layout='layout.tianhe.'+str(layout),siteZone='exhibit')
         if plaque:
             extras.update(siteZone='sign',keepGlyphs=True)
         self.batch(node,attrs,np.concatenate(indices),len(self.gl['materials']),[0,0,0],extras)

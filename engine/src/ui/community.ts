@@ -6,6 +6,7 @@ import {HZ} from '../kernel/protocol'
 import {remaining} from '../systems/handheld'
 import {capacity} from '../content/loads'
 import {ico} from './icons'
+import {singlesTalk} from '../systems/singlesTalk'
 import {Exchange,type Answer} from './exchange'
 import {teamTalk} from '../systems/football/dialogue'
 import {SubtitleChannel} from './subtitles'
@@ -58,7 +59,7 @@ export class CommunityHud{
     const sent=!!s?.reply&&this.sent?.cause===s.reply.cause&&this.sent.tick===this.w.state.tick
     if(!sent&&!this.asking&&!(cmd==='other'&&s?.reply?.aside?.step==='open'))return false
     if(this.choosing){
-      if(cmd==='football'||cmd==='cancel'||cmd==='escape'){
+      if(cmd==='football'||cmd==='singles'||cmd==='cancel'||cmd==='escape'){
         this.controls.mouse.resume()
         this.asking=false
       }
@@ -95,7 +96,10 @@ export class CommunityHud{
     const talk=teamTalk(m,this.w.football.current,t)
     const r=this.w.society.dialogue,q=s?.intro,b=s?.match,result=s?.result
     const aside=s?.reply?.aside
-    this.choosing=!!talk&&!hidden
+    const match=this.w.state.badminton
+    const bird=match&&singlesTalk(match,this.w.defs.get(match.venue))
+    const pick=!!bird&&match?.phase!=='point'
+    this.choosing=(!!talk||pick)&&!hidden
     const ask=this.choosing||(!!r?.offer||aside?.step==='reply')&&!hidden
     if(this.sent&&this.sent.tick!==t)this.sent=undefined
     if(ask!==this.asking){
@@ -112,6 +116,29 @@ export class CommunityHud{
     if(this.el.hidden!==hidden)this.el.hidden=hidden
     if(hidden)return this.subtitles.clear()
     const lead=this.get('escorting'),board=this.get('scoring'),end=this.get('settled')
+    if(bird&&match){
+      lead.hidden=board.hidden=end.hidden=true
+      const speech=this.get('courtside')
+      speech.hidden=pick
+      if(pick){
+        const finished=match.phase==='finished'
+        this.exchange.show({speakerId:bird.id,name:bird.name,text:bird.text,cause:match.cause,
+          defaultAction:'singles:'+(finished?match.level??'friendly':'friendly'),
+          answers:[
+            {label:'练习赛，先陪我拉几拍。',action:'singles:training',key:'1'},
+            {label:'友谊赛，打打落点。',action:'singles:friendly',key:'2',variant:'join'},
+            {label:'挑战赛，空当尽管打。',action:'singles:challenge',key:'3'},
+            {label:finished?'歇会儿，谢啦。':'我先热个身。',action:'cancel',key:'X',variant:'later'}
+          ]})
+      }else{
+        this.exchange.show()
+        speech.classList.remove('visitor')
+        set(speech.querySelector('strong')!,bird.name)
+        set(speech.querySelector('span')!,bird.text)
+      }
+      this.subtitles.show(bird.id,bird.name,bird.text,pick?'dialogue':'match',match.cause,t)
+      return
+    }
     if(talk&&m){
       lead.hidden=board.hidden=end.hidden=this.get('courtside').hidden=true
       const {speaker,text,invite}=talk

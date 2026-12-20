@@ -25,6 +25,13 @@ export class BadmintonCamera{
       // net open for the shuttle and the bottom of the frame for footwork.
       pan=Math.atan2(z-cz,forward)*assist*(first?.45:.69+portrait*.21)
       widen=assist*(first?18+portrait*9:7+portrait*5)
+      if(b.phase==='invite'){
+        // Keep the same collision-tested view. Bring the player at the
+        // tape into focus for the exchange and ease back for the serve.
+        pan=0
+        widen=-Math.min(12,fov*.17)*assist
+        lift=0
+      }
       if(first&&b.phase==='serve'&&b.server==='player'){
         // The cork rests just ahead of the left fingers, below eye level.
         // Bring both hands into frame until the forward stroke starts.

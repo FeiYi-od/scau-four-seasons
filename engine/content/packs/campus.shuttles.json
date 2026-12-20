@@ -1,0 +1,1427 @@
+{
+  "schema": 1,
+  "id": "campus.shuttles",
+  "map": "campus",
+  "title": "综合体育馆 · 四楼羽毛球训练馆",
+  "requires": [
+    "campus.sport"
+  ],
+  "models": {
+    "bird": "models/bird.glb.gz"
+  },
+  "entities": [
+    {
+      "id": "sport.bird",
+      "name": "羽毛球训练馆",
+      "p": [
+        204.55,
+        11.47,
+        543.67
+      ],
+      "tags": [
+        "sport.indoor"
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "bird"
+      }
+    },
+    {
+      "id": "sport.bird.zone",
+      "name": "综合体育馆 · 四楼羽毛球馆",
+      "p": [
+        204.55,
+        15.87,
+        543.67
+      ],
+      "tags": [
+        "interior"
+      ],
+      "zone": {
+        "size": [
+          17.19,
+          9.3,
+          67.9
+        ],
+        "place": true,
+        "priority": 10
+      }
+    },
+    {
+      "id": "sport.bird.floor",
+      "name": "训练馆楼板",
+      "p": [
+        204.55,
+        11.385,
+        543.67
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          17.19,
+          0.17,
+          67.9
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.ceiling",
+      "name": "训练馆楼板",
+      "p": [
+        204.55,
+        20.99,
+        543.67
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          17.19,
+          0.162,
+          67.9
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.side.w",
+      "name": "训练馆侧墙",
+      "p": [
+        196.03,
+        16.22,
+        543.67
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.34,
+          9.5,
+          67.9
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.end.w",
+      "name": "训练馆端墙",
+      "p": [
+        204.55,
+        16.22,
+        577.56
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          17.19,
+          9.5,
+          0.32
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.side.e",
+      "name": "训练馆侧墙",
+      "p": [
+        213.07,
+        16.22,
+        543.67
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.34,
+          9.5,
+          67.9
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.end.e",
+      "name": "训练馆端墙",
+      "p": [
+        204.55,
+        16.22,
+        509.78
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          17.19,
+          9.5,
+          0.32
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.bench.0",
+      "name": "场边长凳",
+      "p": [
+        196.425,
+        11.7035,
+        573.26
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.0"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.0"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.bench.1",
+      "name": "场边长凳",
+      "p": [
+        196.425,
+        11.7035,
+        564.96
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.1"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.1"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.bench.2",
+      "name": "场边长凳",
+      "p": [
+        196.425,
+        11.7035,
+        556.66
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.2"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.2"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.bench.3",
+      "name": "场边长凳",
+      "p": [
+        196.425,
+        11.7035,
+        548.36
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.3"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.3"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.bench.4",
+      "name": "场边长凳",
+      "p": [
+        196.425,
+        11.7035,
+        540.06
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.4"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.4"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.bench.5",
+      "name": "场边长凳",
+      "p": [
+        196.425,
+        11.7035,
+        531.76
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.5"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.5"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.bench.6",
+      "name": "场边长凳",
+      "p": [
+        196.425,
+        11.7035,
+        523.46
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.6"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": -1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.6"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.bench.7",
+      "name": "场边长凳",
+      "p": [
+        212.675,
+        11.7035,
+        514.08
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.7"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.7"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.bench.8",
+      "name": "场边长凳",
+      "p": [
+        212.675,
+        11.7035,
+        522.38
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.8"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.8"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.bench.9",
+      "name": "场边长凳",
+      "p": [
+        212.675,
+        11.7035,
+        530.68
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.9"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.9"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.bench.10",
+      "name": "场边长凳",
+      "p": [
+        212.675,
+        11.7035,
+        538.98
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.10"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.10"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.bench.11",
+      "name": "场边长凳",
+      "p": [
+        212.675,
+        11.7035,
+        547.28
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.11"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.11"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.bench.12",
+      "name": "场边长凳",
+      "p": [
+        212.675,
+        11.7035,
+        555.58
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.12"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.12"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.bench.13",
+      "name": "场边长凳",
+      "p": [
+        212.675,
+        11.7035,
+        563.88
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.453,
+          0.467,
+          1.8
+        ],
+        "friction": 0.73
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "seat0",
+            "at": [
+              0,
+              0.2335,
+              -0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.13"
+          },
+          {
+            "id": "seat1",
+            "at": [
+              0,
+              0.2335,
+              0.46
+            ],
+            "yaw": 1.5707963267948966,
+            "height": 0.467,
+            "depth": 0.453,
+            "source": "src/campus/arena/indoor/training.py#bench.13"
+          }
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.1",
+      "name": "四楼羽毛球馆 · 1 号场",
+      "p": [
+        199.25,
+        11.47,
+        570.0
+      ],
+      "court": {
+        "sport": "badminton",
+        "center": [
+          204.55,
+          11.47,
+          568.0
+        ],
+        "partner": {
+          "id": "sport.bird.chen",
+          "name": "阿澄",
+          "seat": "sport.bird.bench.11.seat0",
+          "invite": "我搭档刚去赶校巴了。你接着打？五分一局，想怎么打？",
+          "win": "最后这分我可没让啊。还打吗？",
+          "loss": "要不换你挑打法？这片场还没到点。"
+        }
+      },
+      "tags": [
+        "sport.singles"
+      ]
+    },
+    {
+      "id": "sport.bird.net.1",
+      "name": "羽毛球网",
+      "p": [
+        204.55,
+        12.62,
+        568.0
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.042,
+          0.78,
+          6.12
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.1.s",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        571.05
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.1.n",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        564.95
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.2",
+      "name": "四楼羽毛球馆 · 2 号场",
+      "p": [
+        199.25,
+        11.47,
+        561.89
+      ],
+      "court": {
+        "sport": "badminton",
+        "center": [
+          204.55,
+          11.47,
+          559.89
+        ],
+        "partner": {
+          "id": "sport.bird.chen",
+          "name": "阿澄",
+          "seat": "sport.bird.bench.11.seat0",
+          "invite": "我搭档刚去赶校巴了。你接着打？五分一局，想怎么打？",
+          "win": "最后这分我可没让啊。还打吗？",
+          "loss": "要不换你挑打法？这片场还没到点。"
+        }
+      },
+      "tags": [
+        "sport.singles"
+      ]
+    },
+    {
+      "id": "sport.bird.net.2",
+      "name": "羽毛球网",
+      "p": [
+        204.55,
+        12.62,
+        559.89
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.042,
+          0.78,
+          6.12
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.2.s",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        562.94
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.2.n",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        556.84
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.3",
+      "name": "四楼羽毛球馆 · 3 号场",
+      "p": [
+        199.25,
+        11.47,
+        553.78
+      ],
+      "court": {
+        "sport": "badminton",
+        "center": [
+          204.55,
+          11.47,
+          551.78
+        ],
+        "partner": {
+          "id": "sport.bird.chen",
+          "name": "阿澄",
+          "seat": "sport.bird.bench.11.seat0",
+          "invite": "我搭档刚去赶校巴了。你接着打？五分一局，想怎么打？",
+          "win": "最后这分我可没让啊。还打吗？",
+          "loss": "要不换你挑打法？这片场还没到点。"
+        }
+      },
+      "tags": [
+        "sport.singles"
+      ]
+    },
+    {
+      "id": "sport.bird.net.3",
+      "name": "羽毛球网",
+      "p": [
+        204.55,
+        12.62,
+        551.78
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.042,
+          0.78,
+          6.12
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.3.s",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        554.83
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.3.n",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        548.73
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.4",
+      "name": "四楼羽毛球馆 · 4 号场",
+      "p": [
+        210.67,
+        11.47,
+        545.13
+      ],
+      "court": {
+        "sport": "badminton",
+        "center": [
+          204.55,
+          11.47,
+          543.67
+        ],
+        "partner": {
+          "id": "sport.bird.chen",
+          "name": "阿澄",
+          "seat": "sport.bird.bench.11.seat0",
+          "invite": "我搭档刚去赶校巴了。你接着打？五分一局，想怎么打？",
+          "win": "最后这分我可没让啊。还打吗？",
+          "loss": "要不换你挑打法？这片场还没到点。"
+        }
+      },
+      "tags": [
+        "sport.singles",
+        "sport.featured"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          212.675,
+          12.7,
+          545.23
+        ]
+      }
+    },
+    {
+      "id": "sport.bird.net.4",
+      "name": "羽毛球网",
+      "p": [
+        204.55,
+        12.62,
+        543.67
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.042,
+          0.78,
+          6.12
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.4.s",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        546.72
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.4.n",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        540.62
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.5",
+      "name": "四楼羽毛球馆 · 5 号场",
+      "p": [
+        199.25,
+        11.47,
+        537.56
+      ],
+      "court": {
+        "sport": "badminton",
+        "center": [
+          204.55,
+          11.47,
+          535.56
+        ],
+        "partner": {
+          "id": "sport.bird.chen",
+          "name": "阿澄",
+          "seat": "sport.bird.bench.11.seat0",
+          "invite": "我搭档刚去赶校巴了。你接着打？五分一局，想怎么打？",
+          "win": "最后这分我可没让啊。还打吗？",
+          "loss": "要不换你挑打法？这片场还没到点。"
+        }
+      },
+      "tags": [
+        "sport.singles"
+      ]
+    },
+    {
+      "id": "sport.bird.net.5",
+      "name": "羽毛球网",
+      "p": [
+        204.55,
+        12.62,
+        535.56
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.042,
+          0.78,
+          6.12
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.5.s",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        538.61
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.5.n",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        532.51
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.6",
+      "name": "四楼羽毛球馆 · 6 号场",
+      "p": [
+        199.25,
+        11.47,
+        529.45
+      ],
+      "court": {
+        "sport": "badminton",
+        "center": [
+          204.55,
+          11.47,
+          527.45
+        ],
+        "partner": {
+          "id": "sport.bird.chen",
+          "name": "阿澄",
+          "seat": "sport.bird.bench.11.seat0",
+          "invite": "我搭档刚去赶校巴了。你接着打？五分一局，想怎么打？",
+          "win": "最后这分我可没让啊。还打吗？",
+          "loss": "要不换你挑打法？这片场还没到点。"
+        }
+      },
+      "tags": [
+        "sport.singles"
+      ]
+    },
+    {
+      "id": "sport.bird.net.6",
+      "name": "羽毛球网",
+      "p": [
+        204.55,
+        12.62,
+        527.45
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.042,
+          0.78,
+          6.12
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.6.s",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        530.5
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.6.n",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        524.4
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.7",
+      "name": "四楼羽毛球馆 · 7 号场",
+      "p": [
+        199.25,
+        11.47,
+        521.34
+      ],
+      "court": {
+        "sport": "badminton",
+        "center": [
+          204.55,
+          11.47,
+          519.34
+        ],
+        "partner": {
+          "id": "sport.bird.chen",
+          "name": "阿澄",
+          "seat": "sport.bird.bench.11.seat0",
+          "invite": "我搭档刚去赶校巴了。你接着打？五分一局，想怎么打？",
+          "win": "最后这分我可没让啊。还打吗？",
+          "loss": "要不换你挑打法？这片场还没到点。"
+        }
+      },
+      "tags": [
+        "sport.singles"
+      ]
+    },
+    {
+      "id": "sport.bird.net.7",
+      "name": "羽毛球网",
+      "p": [
+        204.55,
+        12.62,
+        519.34
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.042,
+          0.78,
+          6.12
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.7.s",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        522.39
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    },
+    {
+      "id": "sport.bird.post.7.n",
+      "name": "网柱",
+      "p": [
+        204.55,
+        12.26,
+        516.29
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          0.082,
+          1.58,
+          0.082
+        ],
+        "friction": 0.73
+      }
+    }
+  ]
+}
