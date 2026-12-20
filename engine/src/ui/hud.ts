@@ -390,7 +390,7 @@ export class HUD{
     }
     const send=(cmd:Cmd)=>{
       if(!c.active)this.close(false)
-      if(!v.reducedMotion&&v.transit?.begin(cmd,v.camera))return
+      if(v.transit?.begin(cmd,v.camera,v.reducedMotion))return
       w.request(cmd)
     }
     if(c.active&&this.community.action(name))return

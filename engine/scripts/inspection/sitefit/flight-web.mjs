@@ -14,6 +14,10 @@ mkdirSync(out,{recursive:true})
 const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript','.json':'application/json','.css':'text/css',
   '.jpg':'image/jpeg','.webp':'image/webp','.png':'image/png','.svg':'image/svg+xml','.woff2':'font/woff2','.wasm':'application/wasm'}
 const report={traffic:[],errors:[],stages:[]},slow=Number(process.env.DELAY??0),denied=!!process.env.FAIL
+// Exercise the real page queue without slowing initial entry. The base
+// atlas is optional. Missing geometry underneath the actor is not.
+const landingDelay=Number(process.env.LANDING_DELAY??0),failLanding=!!process.env.LANDING_FAIL
+let holdUntil=0,block=false,held=0
 const server=createServer((req,res)=>{
   try{
     const url=decodeURIComponent(new URL(req.url,'http://local/').pathname)
@@ -33,7 +37,11 @@ const server=createServer((req,res)=>{
       res.on('close',()=>stream.destroy())
       stream.pipe(res)
     }
-    if(slow&&url.includes('overflight.'))setTimeout(reply,slow)
+    if(url.startsWith('/campus/pages/')&&(block||Date.now()<holdUntil)){
+      held++
+      if(block){res.writeHead(404);return res.end()}
+      setTimeout(reply,holdUntil-Date.now())
+    }else if(slow&&url.includes('overflight.'))setTimeout(reply,slow)
     else reply()
   }catch{res.writeHead(404);res.end()}
 })
@@ -55,7 +63,8 @@ try{
     requests:report.traffic.length,bytes:report.traffic.reduce((v,q)=>v+q.bytes,0),aerial:aerial().length}
   assert.equal(report.cold.aerial,0)
   assert.equal(sectors().length,0)
-  for(const back of [false,true]){
+  for(const back of failLanding?[false]:[false,true]){
+    if(!back){block=failLanding;holdUntil=Date.now()+landingDelay}
     await page.keyboard.press(back?'p':'m')
     if(back)await page.waitForFunction(()=>[...document.querySelectorAll('[data-action="back"]')].some(e=>
       !e.closest('[inert],[hidden]')&&e.getClientRects().length&&getComputedStyle(e).pointerEvents!=='none'))
@@ -83,7 +92,9 @@ try{
       do{
         await next()
         const {transit:t,journey:j,frame}=w.metrics()
-        frames.push({time:performance.now()-start,frame,phase:t.phase,plate:t.plate,
+        if(t.landing==='loading'&&frames.length%30===0&&Math.hypot(...w.data().state.actor.p.map((v,i)=>v-before.actor.p[i]))>1)
+          throw Error('Travel committed before the landing pages arrived')
+        frames.push({time:performance.now()-start,frame,phase:t.phase,plate:t.plate,landing:t.landing,
           alpha:t.alpha,ready:t.prepared,waiting:j.pending,detail:t.detail,tiles:t.tiles,span:t.span})
         if(performance.now()-start>30000)throw Error('Transfer took over 30s')
       }while(w.metrics().transit.active)
@@ -98,8 +109,17 @@ try{
     console.log(back?'return':'out',Math.round(stage.elapsed),stage.frames.length,intervals.length?
       [0.5,.95,1].map(x=>Math.round(intervals[Math.floor((intervals.length-1)*x)])):'empty',
       Math.round(stage.journey.lastMs),stage.transit.plate,aerial().length)
-    assert.equal(stage.events.length,1)
     assert.ok(stage.input&&!stage.journey.pending)
+    if(!back&&(landingDelay||failLanding))assert.ok(held>0,'no destination page requested')
+    if(failLanding){
+      assert.equal(stage.events.length,0)
+      assert.equal(stage.transit.refused,1)
+      assert.equal(stage.transit.completed,0)
+      assert.ok(Math.hypot(...stage.to.map((x,i)=>x-stage.from[i]))<.1)
+      break
+    }
+    if(!back&&landingDelay>0)assert.ok(stage.frames.some(f=>f.landing==='loading'))
+    assert.equal(stage.events.length,1)
     assert.ok(stage.frames.some(row=>row.phase==='lift')&&stage.frames.some(row=>row.phase==='land'))
     assert.ok(stage.frames.every(row=>!row.waiting||row.alpha===1))
     assert.equal(stage.transit.completed,back?2:1)
@@ -109,7 +129,7 @@ try{
     assert.ok(stage.frames.every(k=>k.tiles<=2))
     assert.ok(Math.hypot(...stage.to.map((x,i)=>x-stage.from[i]))>1800)
   }
-  assert.ok(Math.hypot(...report.stages[1].to.map((x,i)=>x-report.stages[0].from[i]))<.1)
+  if(!failLanding)assert.ok(Math.hypot(...report.stages[1].to.map((x,i)=>x-report.stages[0].from[i]))<.1)
   if(!denied)assert.equal(aerial().length,1)
   assert.equal(sectors().length,2)
   console.log('aerial bytes',aerial().reduce((s,r)=>s+r.bytes,0),'endpoints only',sectors().reduce((s,r)=>s+r.bytes,0))

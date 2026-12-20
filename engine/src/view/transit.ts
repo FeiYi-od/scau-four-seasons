@@ -3,6 +3,8 @@ import * as T from 'three'
 import type {World} from '../kernel/world'
 import type {Cmd} from '../kernel/protocol'
 import type {Sky} from './sky'
+import type {Vec} from '../content/schema'
+import type {LandingPages} from './landingPages'
 import {plane} from '../kernel/math'
 import {blend,FlightClock,FlightPath,range} from './flightPath'
 import {FlightPlate,type Sector,type TileRead} from './flightPlate'
@@ -10,7 +12,7 @@ import {FlightPlate,type Sector,type TileRead} from './flightPlate'
 type Trip={
   clock:FlightClock;command:Cmd;tick?:number;lift:T.PerspectiveCamera;roof:number
   rejected:boolean;frames:number;path:FlightPath;settle?:number;prepared?:boolean;programs?:'queued'|'pending'|'ready'
-  textures?:T.Texture[]
+  textures?:T.Texture[];landing?:LandingPages;quiet:boolean
 }
 
 /** Local player presentation. Commands, events, replays and validation
@@ -24,7 +26,8 @@ export class Transit{
   private high=0
   private dt=0
   private stats={completed:0,skipped:0,refused:0}
-  constructor(private w:World,atlas:string,sectors:Sector[],read:TileRead,compact:boolean,renderer:T.WebGLRenderer,private capture:(busy:boolean)=>void){
+  constructor(private w:World,atlas:string,sectors:Sector[],read:TileRead,compact:boolean,renderer:T.WebGLRenderer,private capture:(busy:boolean,failed?:boolean)=>void,
+    private preload?:(at:Vec)=>LandingPages|undefined){
     this.plate=new FlightPlate(atlas,sectors,read,compact,renderer)
   }
   warm(destination?:string){
@@ -39,33 +42,37 @@ export class Transit{
   }
   get metrics(){
     const t=this.trip
-    return {...this.stats,...this.plate.metrics,active:!!t,phase:t?.clock.phase,frames:t?.frames,
+    return {...this.stats,...this.plate.metrics,active:!!t,phase:t?.clock.phase,frames:t?.frames,landing:t?.landing?.state,
       time:t?.clock.time,programs:t?.programs,prepared:t?.prepared,range:t?.path.length,pathSpan:this.over?.span,point:this.over?.p,alpha:this.alpha}
   }
-  begin(cmd:Cmd,camera:T.PerspectiveCamera){
+  begin(cmd:Cmd,camera:T.PerspectiveCamera,quiet=false){
     if(this.trip)return true
     const w=this.w,a=w.actor
     if(a.riding||a.transition)return false
     const e=cmd.type==='travel'&&w.defs.get(cmd.id)
     const dest=e&&e.anchor?.travel?w.landing(e):cmd.type==='recover'?w.state.lastSafe:cmd.type==='back'?a.returnPoint:undefined
     if(!dest||plane(dest.p,a.p)<8)return false
+    const landing=this.preload?.(dest.p)
+    if(quiet&&!landing)return false
     const start=w.view,right=new T.Vector3(1,0,0).applyQuaternion(camera.quaternion)
     start.yaw=Math.atan2(-right.z,right.x)
     const path=new FlightPath(start,structuredClone(dest),camera.aspect)
-    this.trip={clock:new FlightClock(path),command:cmd,path,lift:new T.PerspectiveCamera().copy(camera,false),
+    this.trip={clock:new FlightClock(path),command:cmd,path,landing,quiet,lift:new T.PerspectiveCamera().copy(camera,false),
       roof:w.physics.roof(start.p)?.height??Infinity,rejected:false,frames:0}
     this.capture(true)
+    if(quiet)return true
     this.plate.select(start.p,dest.p)
     void this.plate.warm()
     return true
   }
   skip(){if(this.trip)this.trip.clock.skip=true}
-  private finish(t:Trip){
+  private finish(t:Trip,failed=false){
+    t.landing?.release()
     this.trip=undefined;this.alpha=0;this.over=undefined
-    if(t.rejected)this.stats.refused++
-    else this.stats.completed++
-    if(t.clock.skip)this.stats.skipped++
-    this.capture(false)
+    if(t.rejected||failed)this.stats.refused++
+    else if(!t.quiet)this.stats.completed++
+    if(t.clock.skip&&!t.quiet&&!failed)this.stats.skipped++
+    this.capture(false,failed)
   }
   /** Return true when the inexpensive relief pass replaces the entire
    * scene. Do not plan a mesh page at any intermediate camera position. */
@@ -81,7 +88,17 @@ export class Transit{
       if(t.rejected)t.path=new FlightPath(t.path.from,current,t.lift.aspect)
       t.settle=w.physics.roof(current.p)?.height??Infinity
     }
-    const {submit,high,cross,end}=t.clock.advance(dt,stepped&&!staging)
+    // The camera may cross the campus while pages are in flight. Even a
+    // skipped flight must not commit a player to an unloaded destination.
+    const state=t.landing?.state
+    if(state==='failed'&&t.tick===undefined){this.finish(t,true);return false}
+    if(t.quiet){
+      // Reduced motion retains the last frame, without warming the atlas.
+      if(state==='ready'&&t.tick===undefined){t.tick=w.state.tick;w.request(t.command)}
+      if(stepped&&!staging){this.finish(t);return false}
+      return true
+    }
+    const {submit,high,cross,end}=t.clock.advance(dt,stepped&&!staging,state!=='loading')
     if(submit){
       t.tick=w.state.tick
       w.request(t.command)

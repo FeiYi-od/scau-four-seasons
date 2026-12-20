@@ -66,11 +66,12 @@ async function start(){
   const plate=manifest.maps[mapId].overflight
   if(__SPATIAL__&&plate&&(!capture||params.has('flight'))){
     const canvas=view.renderer.domElement
-    view.transit=new Transit(w,plate,manifest.maps[mapId].sectors??[],inflate,compact,view.renderer,busy=>{
+    view.transit=new Transit(w,plate,manifest.maps[mapId].sectors??[],inflate,compact,view.renderer,(busy,failed)=>{
       document.body.toggleAttribute('data-flight',busy)
       input.active=!busy
       input.reset()
-    })
+      if(failed)hud.notice('目的地暂时无法加载，已留在原地','info',2600)
+    },at=>view.landscape?.preloadLanding(at))
     canvas.addEventListener('pointerdown',e=>{
       if(view.transit?.active){e.preventDefault();e.stopImmediatePropagation();view.transit.skip()}
     },true)

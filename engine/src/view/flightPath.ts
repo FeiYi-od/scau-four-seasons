@@ -59,7 +59,7 @@ export class FlightClock{
   constructor(readonly path:FlightPath){}
   /** The only edge that can submit a world command. We do not move the
    * character on intermediate tiles. A short wait is owned by Journey. */
-  advance(dt:number,arrived:boolean){
+  advance(dt:number,arrived:boolean,ready=true){
     const delta=Math.min(.1,Math.max(0,dt))
     if(this.skip&&arrived)this.time=this.sum
     else if(this.skip||this.phase==='wait')this.time=LIFT_SECONDS+this.path.duration
@@ -71,7 +71,7 @@ export class FlightClock{
       this.phase='wait'
       this.time=LIFT_SECONDS+this.path.duration
     }else this.phase='land'
-    const submit=!this.sent&&this.phase!=='lift'
+    const submit=ready&&!this.sent&&this.phase!=='lift'
     if(submit)this.sent=true
     const high=this.phase==='lift'?ease(clamp(this.time/LIFT_SECONDS)):
       this.phase==='land'?ease(clamp((this.sum-this.time)/LAND_SECONDS)):1
