@@ -6,7 +6,7 @@ constant-curvature arc from the parked pose. Games provide their own path
 integration and operate the exported glTF nodes directly.
 """
 
-from math import pi
+from math import cos, pi, sin
 
 from mathutils import Matrix
 
@@ -23,7 +23,9 @@ RATIO = 12.0
 DISTANCE = "前进距离"
 STEERING = "转角"
 SHARED = {
-    "rig_version": 1,
+    "rig_version": 2,
+    "lap_belts": 17,
+    "radio_channel": 1,
     "forward_blender": "-Y",
     "forward_gltf": "+Z",
     "wheelbase_m": WHEELBASE,
@@ -32,7 +34,8 @@ SHARED = {
     "rear_axle_forward_m": -REAR_Y,
     "max_steer_deg": LIMIT,
     "steering_ratio": RATIO,
-    "passenger_capacity": 17,
+    "passenger_capacity": 16,
+    "front_passengers": 1,
     "collision_half_width_m": 0.84,
     "collision_half_length_m": 2.70,
     "collision_height_m": 2.07,
@@ -129,6 +132,14 @@ def install(root, rolling, points, pivot):
     hand["tilt_x_rad"] = -seats.TILT
     bind(root, hand, "rotation_euler", 2, f"{RATIO}*{angle}")
 
+    # Optional targets for a future driver skeleton. Axis conventions stay
+    # local to the steering wheel for both hands, and to the body for feet.
+    for side, sign in (("L", 1), ("R", -1)):
+        pivot("Grip." + side, points, (0.187 * sign, 0.0, 0.0), hand)
+    for name, x in (("Accelerator", 0.20), ("Brake", 0.34)):
+        pedal = (x, -2.136 + 0.009 * cos(0.83), 0.417 + 0.009 * sin(0.83))
+        pivot("Pedal." + name, points, pedal, root)
+
     count = 0
     for i, y in enumerate(seats.ROWS):
         row = i + 1
@@ -137,7 +148,7 @@ def install(root, rolling, points, pivot):
         entry.rotation_euler.z = pi / 2
         entry["step_height_m"] = 0.322 if rear else 0.345
         entry["row"] = row
-        for x in (0.42, 0.0, -0.42):
+        for x in seats.PLACES[i]:
             driver = i == 0 and x > 0
             if not driver:
                 count += 1
