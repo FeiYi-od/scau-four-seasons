@@ -192,7 +192,11 @@ export class Partitions{
     draw.setUsage(T.DynamicDrawUsage);out.setIndex(draw)
     out.boundingBox=g.boundingBox;out.boundingSphere=g.boundingSphere
     mesh.geometry=out;mesh.frustumCulled=false
-    this.batches.push({mesh,signs:!Array.isArray(mesh.material)&&mesh.material.name==='gym-sign',cells,draw,count:0})
+    // A lettering batch can lose whole strokes at a distance. Preserve
+    // only explicitly marked sign geometry, still subject to culling.
+    const signs=mesh.userData.siteZone==='sign'&&mesh.userData.keepGlyphs===true||
+      !Array.isArray(mesh.material)&&mesh.material.name==='gym-sign'
+    this.batches.push({mesh,signs,cells,draw,count:0})
   }
   update(camera:T.PerspectiveCamera){
     const eye=camera.position,dims=camera.aspect+camera.fov*10

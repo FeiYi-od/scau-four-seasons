@@ -1268,6 +1268,43 @@
       ],
       "parcel": null,
       "note": "六一运动场 3.10 m 基准，按原稿坐标接入。"
+    },
+    {
+      "id": "yanshan-tianhe",
+      "name": "天河区国家档案馆",
+      "area": "yanshan",
+      "codes": [
+        "YS-019"
+      ],
+      "collection": "天河区国家档案馆",
+      "asset": "tianhe",
+      "owner": "district.tianhe",
+      "anchors": [
+        "district.tianhe.arrival",
+        "district.tianhe.lobby",
+        "district.tianhe.gallery"
+      ],
+      "source": "src/districts/yanshan/tianhe_archives/build.py",
+      "sha256": "8522035396f3a5c434c82ffdb0b94df1dd1fff1224aa96075ef5ce5a17f9cae2",
+      "glbSHA256": "8a69705a952ccab83db7e39e5d2200055eef25d751f55953d2bc3e6a81e14ea4",
+      "digest": "5acc3748463526a066e59ba283b86ad213c53f0cca969b072d103406bf05f178",
+      "bytes": 14891,
+      "objects": 276,
+      "status": "installed",
+      "bounds": [
+        [
+          -553.21266,
+          -7.32,
+          -594.74071
+        ],
+        [
+          -492.68995,
+          44.15,
+          -526.44467
+        ]
+      ],
+      "parcel": "1147537340",
+      "note": "Qiongkura · PR 38。按紫薇路北侧 YS-019 轮廓配准，门前接坡按游戏地形调整。展厅采用 2025 年布展，室内动线为推定。"
     }
   ]
 }
