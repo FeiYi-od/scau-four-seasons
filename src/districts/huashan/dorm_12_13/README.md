@@ -40,3 +40,34 @@ blender --factory-startup -b ../hs1213/huashan-12-13.blend --python-exit-code 1 
 - 本次生成 14,350 个网格对象，按实例展开约 4,823 万三角面。枝叶、栏杆及生活陈设开销较大。网页接入前建议保留树干与主枝，将叶簇换成简化树冠，减少栏杆分段并剔除远处小件。尚未做网页导出。
 
 脚本按仓库 Blender 脚本的 GPL-3.0-only 许可提交。没有打包相册原图、照片贴图、另行下载的车辆、外部字体或 UE 工程。
+
+## 可选的标准六人间
+
+运行上述 `build.py` 后，在仓库根目录执行以下命令。第二步复开副本，最后两步按相同机位渲染，预览图保存在工程旁。需要加速时可按上文选择 Cycles 设备。
+
+```sh
+DORM=src/districts/huashan/dorm_12_13
+blender --factory-startup --disable-autoexec -b ../hs1213/huashan-12-13.blend --python-exit-code 1 -P "$DORM/six.py"
+blender --factory-startup --disable-autoexec -b ../hs1213/huashan-12-13-six.blend --python-exit-code 1 -P "$DORM/six_check.py"
+blender --factory-startup --disable-autoexec -b ../hs1213/huashan-12-13.blend --python-exit-code 1 -P "$DORM/six_preview.py"
+blender --factory-startup --disable-autoexec -b ../hs1213/huashan-12-13-six.blend --python-exit-code 1 -P "$DORM/six_preview.py"
+```
+
+`six.py` 只接受后台加载的独立楼栋，另存为 `huashan-12-13-six.blend`，已有同名文件时退出。原版检查仍用 `check.py`，其中的采样点属于原轴网。新版使用 `six_check.py`。
+
+| 原版三楼 | 调整轴网并加入六人间 |
+| --- | --- |
+| ![原版第三层](six-before.jpg) | ![六人间第三层](six-after.jpg) |
+
+两图均截于三层室内地面上方 1.676 米，切去上铺便于查看桌柜。机位固定，楼梯间随轴网移动。下图换至正上方，13 栋在上，12 栋在下，右端可见 13 栋的四间反向户型。预览隐藏树木、其他楼层和部分阳台陈设，未改写工程。
+
+![两栋三层共 34 间宿舍和 4 处楼梯](six-plan.jpg)
+
+### 布置与复测
+
+- `six_shell.py` 从原楼栋的门洞和开间调整楼板、分户墙、侧窗、楼梯平台与端部收口。保留圆形连廊位置和楼梯间宽度。各尺寸的来源见[现场记录](../evidence.md#华山-1213-栋与内院)。
+- `six_furniture.py` 生成一套家具及卫浴。站在过道面向床，每床右侧一把斜梯。桌、椅、柜各是独立对象，可单独移动。包厢式里桌柜转向，分占床下两端，柜门朝内。改顶点前请先将共享网格转为单用户。
+- `six.py` 以种子 121306 和楼栋、楼层、开间序号分别抽样。开放、包厢、混合的权重依次为 45、45、10。各床可独立换向。此次生成 79 间全开放、64 间全包厢、9 间混合。布置可以重复，序号仅供模型定位。
+- 在 Blender 文本编辑器查看 `HS17 rooms.json`。编码依进门后的左排、右排各从近门排到阳台。1、2 代表包厢，3、4 代表开放。面向该床时奇数为桌在左，偶数为桌在右。相机集合 `HS17 | Camera bookmarks` 中可选室内视角。
+- 在 Blender 5.3.1 复开检查 152 间、912 张床的尺寸和变换，复测 2,128 处踢脚线净距、8,512 处墙面净宽和 124 对相邻开间。靠阳台处遇到突出的门框时继续测至墙面。检查家具和原楼体网格相交时排除地板表面的接触。未覆盖家具内部所有零件、开门全过程和游戏碰撞。
+- 新增的 30 个共享网格合计 25,832 个三角面，按全部实例展开约 608 万个三角面。共享网格节省几何存储，渲染和导出仍有开销。
