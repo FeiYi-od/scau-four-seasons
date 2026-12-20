@@ -728,9 +728,9 @@ class Silhouettes(unittest.TestCase):
             self.assertGreater(max(a), max(b))
 
 
-def entrance_samples():
-    """Export the centres of retained treads to the live browser test."""
-    site = Release(BASE)
+def entrance_samples(root=BASE):
+    """Export the centres of retained treads from the site under test."""
+    site = Release(root)
     arch = next(r for r in site.world["atlas"]["layers"] if r["path"] == "campus/architecture.bin.gz")
     for parts in hs.huashan_dorms._gate_meshes(_read(site, arch)).values():
         for name, triangles in parts.items():
@@ -750,7 +750,7 @@ def entrance_samples():
 
 
 if __name__ == "__main__":
-    if sys.argv[1:] == ["--entrances"]:
-        print(json.dumps(list(entrance_samples())))
+    if sys.argv[1:2] == ["--entrances"] and len(sys.argv) in (2, 3):
+        print(json.dumps(list(entrance_samples(Path(sys.argv[2]) if len(sys.argv) == 3 else BASE))))
     else:
         unittest.main()

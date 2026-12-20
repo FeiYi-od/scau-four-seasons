@@ -103,7 +103,7 @@ def variant(release, base, sources):
     return release.assemble(model)
 
 
-def build(target, source, lock, base, sources, roads=None, vehicles=None, blender=None, *, east=False):
+def build(target, source, lock, base, sources, roads=None, vehicles=None, blender=None):
     if target.is_symlink() or (target.exists() and (not target.is_dir() or any(target.iterdir()))):
         raise ValueError("请使用不存在或空的输出目录，以免覆盖已有文件")
     target = target.resolve()
@@ -121,15 +121,15 @@ def build(target, source, lock, base, sources, roads=None, vehicles=None, blende
         if roads:
             import huashan
             path = huashan.apply(staged, roads)
-        elif east:
-            import huashan_east
-            path = huashan_east.apply(staged)
         if vehicles:
             import rides
             path = rides.apply(staged, vehicles, blender)
         checked = Release(staged)
         if checked.path != path or checked.script != lock["script"]:
             raise ValueError("预览入口引用错误")
+        # A plain preview must preserve the entire pinned world, including save upgrades.
+        if not (sources or roads or vehicles) and checked.game != lock["game"]:
+            raise ValueError("空预览修改了原生地图或入口，禁止重复安装分区")
         if target.exists():
             target.rmdir()  # Only an empty directory, including on Windows.
         staged.rename(target)
@@ -178,13 +178,11 @@ def run(args):
         if args.rides:
             vehicles = plan
     roads = None
-    east = "campus.hsroads" in base["packs"] and not (args.original_roads or args.source)
-    if east:
+    if args.check:
         import huashan_east
         huashan_east.check()
-        print("沿用原生华山路网，接入门厅、西园路口、湖桥、新学活和运动场。")
-    elif "campus.hsroads" in base["packs"] and not args.source:
-        print("当前基础版已原生包含华山路网、校舍与运动区，沿用基础版。")
+    if "campus.hsroads" in base["packs"] and not args.source:
+        print("华山路网、门厅与场馆由引擎统一加载，保留基础站的地形和存档。")
     if road_overlay(base, args.original_roads):
         import huashan
         roads = read(ROOT, "game/roads/huashan.json")
@@ -212,7 +210,7 @@ def run(args):
             from from_source import compile_site
             compile_site(target, sources, baseline=args.base_only)
         else:
-            build(target, source, lock, base, sources, roads, vehicles, args.blender, east=east)
+            build(target, source, lock, base, sources, roads, vehicles, args.blender)
         if args.serve is not None:
             handler = partial(Server, directory=str(target.resolve()))
             with PreviewServer(("127.0.0.1", args.serve), handler) as server:
@@ -225,7 +223,7 @@ def main():
     cli.add_argument("--rides", action="store_true", help="从 Blender 源码构建并接入 11 款校园载具")
     cli.add_argument("--blender", type=Path, help="为 --rides 指定 Blender 可执行文件")
     cli.add_argument("--check", action="store_true", help="仅用随仓库提供的索引离线检查")
-    cli.add_argument("--original-roads", action="store_true", help="保留基础版华山道路、建筑和场地，用于同机位对照")
+    cli.add_argument("--original-roads", action="store_true", help="保留底包内置华山，仅对缺少原生路网的旧底包禁用额外铺路")
     cli.add_argument("--errand", action="store_true", help="加入「顺路带球」示例")
     cli.add_argument("--props", action="store_true", help="加入青柠软球、蓝木箱和「广场试投」示例")
     cli.add_argument("--duet", action="store_true", help="加入两位作者的「飞索接力」示例")

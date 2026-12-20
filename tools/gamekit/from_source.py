@@ -61,15 +61,8 @@ def compile_site(target, sources, *, baseline=False):
         installed = {p["id"] for p in sources.values()}
         if installed - set(release.world["packs"]):
             raise ValueError("有玩法包未进入新地图")
-        # Patch the temporary shell before filtering its inventory. The engine
-        # build and --base-only must remain usable as pristine upstream inputs.
-        if not baseline and "campus.hsroads" in release.world["packs"]:
-            import huashan_east
-            if huashan_east.supports(release.world["atlas"]):
-                huashan_east.apply(shell)
-                release = Release(shell)
-            else:
-                print("华山底图已更新，跳过依赖旧网格的局部修整，请复核模型和碰撞。")
+        # The engine now authors all Huashan layers. World files, contacts and
+        # checkpoint upgrades must be copied from the same compile.
         staged = Path(tmp) / "ready"
         report = release.verify(target=staged)
         for name in ("play.html", release.path):
