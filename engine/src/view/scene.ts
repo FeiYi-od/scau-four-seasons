@@ -136,6 +136,7 @@ export class View{
   readonly journey=new Journey()
   transit?:Transit
   handset=0
+  handsetEdge?:number
   // A suspended two-handed action cannot reach for a handset.
   airMenu=false
   handsetTap?:import('./handsetTouch').HandsetTap
@@ -144,6 +145,7 @@ export class View{
   first=false
   cinema=false
   private roadShot=new TravelShot()
+  get cinemaShot(){return this.cinema?this.roadShot.shot:undefined}
   holding=false
   assist=true
   debug=false
@@ -819,8 +821,9 @@ export class View{
     // both directions while a real obstacle still shortens the arm at once.
     const target=Math.max(0,max-.024*clamp((d-max)/.16))
     this.camD=Math.min(max,this.camD+(target-this.camD)*factor)
-    this.nearWall=this.camD<(this.nearWall?1.13:.82)
-    const first=this.first||this.nearWall||!!(cabin&&door<.34&&ride>.88&&this.camD<mount!.wheelbase*.82)
+    const filming=this.cinema&&!this.first&&!t&&!this.phone&&!this.suspended&&!this.transit?.active&&!this.witness&&!this.orbit
+    this.nearWall=!filming&&this.camD<(this.nearWall?1.13:.82)
+    const first=this.first||this.nearWall||!filming&&!!(cabin&&door<.34&&ride>.88&&this.camD<mount!.wheelbase*.82)
     // Allow both wrists to enter the lower part of the frame. Use the
     // saddle frame for the offset, so looking sideways turns the head
     // without orbiting the player's eye around the handlebars.
@@ -1049,14 +1052,12 @@ export class View{
       this.player.firstPerson(false);cam.updateMatrixWorld()
       return
     }
-    if(this.cinema&&!first&&!t&&!this.phone&&!this.suspended&&!this.transit?.active){
-      const subject=id?s.vehicles[id]:undefined
+    if(filming){
       const scale=cabin?clamp(mount!.wheelbase*.49,1.31,2.55):id?1.13:.89
-      const center:Vec=subject?[a.p[0],pivot[1]-.22,a.p[2]]:[...pivot]
-      if(this.roadShot.frame(w,cam,center,subject?.yaw??a.yaw,id||'player',scale,
-          Math.abs(subject?.speed??0),skip,dt,this.reducedMotion)){
-        this.player.firstPerson(false);return
-      }
+      const center:Vec=[pivot[0],pivot[1]-(cabin?.48:id?.3:.36),pivot[2]]
+      this.roadShot.frame(w,cam,center,vehicle?.yaw??a.yaw,id||'player',scale,
+        vehicle?.speed??Math.hypot(a.v[0],a.v[2]),skip,dt,this.reducedMotion,turning)
+      this.player.firstPerson(false);return
     }else this.roadShot.reset()
     fov=this.singlesLens.frame(cam,fov,s.badminton,a,first,dt)
     if(toy)fov-=first?12*toy.lift:(this.reducedMotion?0:8.6*focus+tight*(1-focus)*(4.15-16.1*narrow))
@@ -1152,7 +1153,7 @@ export class View{
     const aiming=!this.phone&&(this.holding||s.actor.device?.raised)
     flight?.steer(this.camera)
     const compose=!flight?.active&&this.handset&&!aiming&&!this.witness&&!this.orbit&&!lens&&!this.suspended
-    frameHandset(this.camera,compose?screenWidth():0,this.handset,this.eyeView?undefined:s.actor.p)
+    frameHandset(this.camera,compose?screenWidth():0,this.handset,this.eyeView?undefined:s.actor.p,this.handsetEdge)
     // Each strand belongs to a physical arm, even if both launch on the
     // same tick. The released tip recoils into its own sleeve independently.
     const primary=s.actor.tether,second=primary?.other??primary?.next

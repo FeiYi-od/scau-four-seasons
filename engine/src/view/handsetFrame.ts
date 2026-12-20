@@ -8,14 +8,15 @@ const point=new Vector3()
 /** Slide the film gate, never the eye. Only the principal point changes:
  * the forward ray stays on the road and objects keep their projected size.
  * Use logical CSS dimensions, independent of adaptive render resolution. */
-export function frameHandset(cam:PerspectiveCamera,width:number,lift:number,subject?:Vec){
+export function frameHandset(cam:PerspectiveCamera,width:number,lift:number,subject?:Vec,edge?:number){
   let skew=0
-  const t=clamp((lift-.24)/.65)
+  const t=clamp((lift-.19)/.71)
   if(t>0&&cam.aspect<1&&width>0){
-    // Match the dock in pocket.css. Keep at least 14% on the narrow side
-    // of the forward ray on very small screens.
-    const dock=width<=670?clamp(.61*width,214,289)+14:clamp(.38*width/cam.aspect,290,333)+.042*width
-    const occupied=Math.min(.72,dock/width)
+    // The live bezel takes precedence over the pre-layout estimate.
+    // Keep a sliver of street to either side even on a narrow device.
+    const dock=edge!==undefined?width-edge:
+      width<=670?clamp(.61*width,214,289)+14:clamp(.38*width/cam.aspect,290,333)+.042*width
+    const occupied=clamp(dock/width,0,.8)
     const focal=cam.projectionMatrix.elements[0]
     let shoulder=0
     if(subject){
@@ -26,7 +27,7 @@ export function frameHandset(cam:PerspectiveCamera,width:number,lift:number,subj
       const room=(1-occupied)*.62
       shoulder=clamp(point.x*focal/Math.max(1,-point.z),-room,room)
     }
-    skew=clamp(occupied+shoulder,0,.72)*t*t*(3-2*t)*cam.getFilmWidth()/focal
+    skew=clamp(occupied+shoulder,0,.8)*t*t*(3-2*t)*cam.getFilmWidth()/focal
   }
   if(skew!==cam.filmOffset){
     cam.filmOffset=skew

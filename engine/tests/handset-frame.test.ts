@@ -9,7 +9,7 @@ const px=(cam:PerspectiveCamera,w:number,v:Vector3)=>w*(1+v.clone().project(cam)
 
 test('portrait phone / the path or chase subject fits in the exposed strip with no zoom or camera turn',()=>{
   // Logical CSS dimensions and measured left edge of the full-size case.
-  for(const [w,h,edge] of [[320,568,92],[390,844,138.1],[412,915,146.68],[670,920,367],[768,1024,402.744]]){
+  for(const [w,h,edge] of [[320,568,80],[393,852,91],[412,915,96],[670,920,337],[768,1024,402.744]]){
     for(const eye of [false,true]){
       const cam=new PerspectiveCamera(eye?82:69,w/h,.055,330)
       cam.position.set(8,2.47,-42);cam.rotation.set(-.16,2.84,0,'YXZ')
@@ -21,7 +21,7 @@ test('portrait phone / the path or chase subject fits in the exposed strip with 
       const marker=cam.localToWorld(new Vector3(-.07,.4,-1.75))
       const gap=px(cam,w,subject)-px(cam,w,marker)
       const y=marker.clone().project(cam).y
-      frameHandset(cam,w,1,eye?undefined:feet.toArray())
+      frameHandset(cam,w,1,eye?undefined:feet.toArray(),edge)
       near(px(cam,w,subject),edge/2)
       const road=px(cam,w,axis)
       assert(road>10&&road<edge-10)
