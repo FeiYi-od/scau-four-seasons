@@ -99,7 +99,7 @@ node --import tsx scripts/inspection/hs17/walk.ts "$WORK/walk"
 node --import tsx --test tests/map-hs17.test.ts tests/map-ascent.test.ts tests/map-models.test.ts
 ```
 
-`walk.ts` 在原东门外生成角色，逐帧执行转向和移动，核对每次落脚与支撑，进房走到最后一个床位后折返。另起本地试玩服务后设置 `WUSHAN_URL` 为含 `127.0.0.1` 的校园入口，用 `SAMPLE_FRAMES=60 QA_OUT="$WORK/desktop" node "$D/check.mjs"` 保存实机画面和渲染计数。设置 `MOBILE=1` 并更换输出目录可复测触屏布局。
+`walk.ts` 在原东门外生成角色，逐帧执行转向和移动，核对每次落脚与支撑，进房走到最后一个床位后折返。另起本地试玩服务后设置 `WUSHAN_URL` 为含 `127.0.0.1` 的校园入口，用 `SAMPLE_FRAMES=60 QA_OUT="$WORK/desktop" node "$D/check.mjs"` 保存实机画面和渲染计数。设置 `MOBILE=1` 并更换输出目录可复测触屏布局。加上 `SWEEP=1` 会在固定光照下平移相机，分别读取室内、外廊、红砖、地下出口及车棚五个小区域的连续 17 帧。结果写入 `motion.json`，报告抵消画面位移后的亮度差、亮度超过 247 的比例和帧间变化超过 24 的比例。
 
 ### 与广场、道路装配合测
 

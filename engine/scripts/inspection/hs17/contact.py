@@ -156,7 +156,7 @@ def structure(atlas,raw):
         quad(floor,tag,[(x-w,y,z),(x+w,y,z),(X+w,Y,Z),(X-w,Y,Z)])
     for row in WALLS:
         key = row['id']
-        if key in ('12w.0.balcony','12e.0.balcony'):continue
+        if key in ('12w.0.balcony','12e.0.balcony','L0.north.n','13e.0.balcony'):continue
         if key.startswith('L') and not key.startswith('L0'):
             if '.room.' in key or key.endswith('northNorthEast'):continue
             if key.startswith(('L4','L5')) and key.endswith('.w'):continue
@@ -185,8 +185,24 @@ def structure(atlas,raw):
         x,y,z = (site(p.mean(1))/[SCALE,SCALE,1]).T
         part = p[(x>62)&(y>0)&(y<16)&(z>15)]
         (roof if 'roof' in kind else walls).extend(part)
+    # Basement posts, rather than a solid barrier across the bike aisle.
+    # All twenty span lines end in one individually measured column.
+    posts = 0
     bikes = 0
     for ob in json.loads((raw/'objects.json').read_bytes()):
+        if ob['name']=='HS_13栋_B1_01_结构':
+            from repeats import components
+            with np.load(raw/(str(ob['key'])+'.npz')) as m:
+                a = np.asarray(ob['matrix'])
+                v = m['vertices']@a[:3,:3].T+a[:3,3]
+                t = m['faces']
+            for idx in components(t,len(v)):
+                points = v[t[idx].ravel()]
+                x,y,z = points.min(0)
+                X,Y,Z = points.max(0)
+                if y<29 or z>-3.59 or Z-z<3.5:continue
+                wall(walls,'13',(x,(y+Y)/2),(X,(y+Y)/2),z,Z,(Y-y)/2)
+                posts += 1
         if ob['name'].startswith('HS_13栋_B1_自行车'):
             # Keep the aisle between the parked front wheels and the rail
             # open. Only the actual tyre frames and their handlebars block.
@@ -218,9 +234,15 @@ def structure(atlas,raw):
                 a,c = (-13.292,-2.01) if tag=='12' else (16,26.18)
             else:a,c = yb,yt
             wall(walls,tag,(X,a),(X,c),z-.04,z+1.04)
-    assert bikes == 16, bikes
+    assert bikes == 16 and posts == 20,(bikes,posts)
     # Fixed apron at the cut ends where the narrowed wings meet the old yard.
     west12,west13 = axes('12')[1][0],axes('13')[1][0]
-    deck(floor,'12',20*SCALE-shift('12')[0],-13.292,west12,0,-3.87)
+    edge = 20*SCALE-shift('12')[0]
+    deck(floor,'12',edge,-13.292,west12,0,-3.87)
+    # Keep the jamb beneath the patio, including the deep western edge.
+    wall(walls,'12',(edge,-13.25),(edge,-.06),-10.65,-3.9,.04)
+    wall(walls,'12',(edge,-13.25),(west12,-13.25),-10.65,-3.9,.04)
+    wall(walls,'12',(west12,-13.25),(44,-13.25),-10.65,-3.7,.04)
+    wall(walls,'12',(west12,-13.25),(west12,-.05),-10.65,-3.7,.04)
     deck(floor,'13',-shift('13')[0],16,west13,29.292,-3.87)
     return {'hs17-floor':floor,'hs17-wall':walls,'hs17-roof-613986275':roof}

@@ -21,9 +21,12 @@ const shots=[
   ['terrace',[-1078.36,18.99,-372.33],[-1068.3,19.51,-375.08],9.5,70],
   ['basement',[-1034.64,4.42,-365.3],[-1034.73,4.04,-372.95],11.7,70],
   ['westpass',[-1059.78,4.44,-365.28],[-1059.81,4.1,-375.22],10.9,65],
-  ['sill',[-1034.44,4.55,-358.06],[-1039.4,4.52,-368.4],9.7,72],
+  ['sill',[-1034.0,6.44,-358.06],[-1036.4,4.05,-365.1],9.7,72],
   ['base',[-1069.51,4.22,-359.86],[-1059.72,3.41,-365.51],10.7,70],
   ['threshold',[-1031.7,8.17,-376.22],[-1031.68,6.74,-373.98],12.9,70],
+  ['westbase',[-1088.2,2.45,-356.19],[-1072.98,4.65,-365.16],9.65,72],
+  ['street',[-1060.98,4.17,-410.43],[-1062.1,4.13,-402.95],12.2,67],
+  ['join',[-1085.64,4.15,-386.53],[-1082.9,3.13,-377.05],10.6,67],
   ['walkway',[-1053.2,4.59,-404.91],[-1064.21,3.61,-404.12],12.4,68],
   ['laundry',[-1054.65,9.7,-357.4],[-1052.5,9.9,-366.2],10.5,60],
   ['landing',[-1035.66,8.13,-379.56],[-1030.52,7.88,-375.17],10.85],
@@ -86,7 +89,13 @@ try{
       }
       document.activeElement?.blur()
       const {camera,image,metrics}=w.renderSteps(0,true)
-      return {image,camera,warm,sample,draws:metrics.draws,triangles:metrics.triangles,
+      const profile=w.profile(),hs17={triangles:0,draws:0,instances:0}
+      for(const row of profile.rows)if(/^HS17 /i.test(row.material)||/^hs17-/i.test(row.node)){
+        hs17.triangles+=row.triangles
+        hs17.draws+=row.draws
+        hs17.instances+=row.instances
+      }
+      return {image,camera,warm,sample,hs17,draws:metrics.draws,triangles:metrics.triangles,
         sites:metrics.campus?.stream?.sites,pick:w.pick(.5,.5).hits[0]}
     }, {eye,target,hour,fov,frames})
     const {image,...data}=shot
@@ -95,9 +104,63 @@ try{
     records.push({name,...data})
     writeFileSync(dir+'/report.json',JSON.stringify({boot,errors,shots:records},null,2))
   }
+  if(process.env.SWEEP==='1'){
+    const pans=await page.evaluate(sweep)
+    writeFileSync(dir+'/motion.json',JSON.stringify(pans,null,2))
+    for(const p of pans)console.log(p.name,p.mean,p.bright,p.flicker)
+  }
   assert.deepEqual(errors,[])
   for(const s of records){
     assert(!s.sites?.failed,JSON.stringify(s.sites?.errors))
     if(!baseline)assert.equal(s.sites?.ready.includes('hs17'),s.name!=='plaza',s.name+' hs17 residency')
   }
 }finally{await browser.close()}
+
+// Move the camera parallel to flat patches by three physical pixels at
+// their measured depth. Compare raw frames after cancelling that motion.
+// Values remain diagnostic, since antialiasing depends on the GPU.
+async function sweep(){
+  const w=window.wushan,canvas=document.querySelector('canvas')
+  const crop=document.createElement('canvas')
+  const width=crop.width=Math.min(260,canvas.width>>2)
+  const height=crop.height=Math.min(180,canvas.height>>2)
+  const context=crop.getContext('2d',{willReadFrequently:true})
+  const result=[]
+  for(const [name,eye,target]of [
+    ['room',[-1031.66,8.1,-371.9],[-1031.66,6.6,-371.91]],
+    ['gallery',[-1031.66,8.1,-376.43],[-1031.66,6.595,-376.44]],
+    ['brick',[-1032.81,7.39,-376.35],[-1032.81,7.39,-375.46]],
+    ['entry',[-1034.5,4.45,-365.41],[-1034.5,3,-365.42]],
+    ['shelter',[-1059.92,4.45,-404.12],[-1059.92,3,-404.13]]
+  ]){
+    const fov=56
+    w.frameFrom({eye,target,fov});w.command({type:'time',hour:11.1})
+    w.renderSteps(2);await w.warm();w.renderSteps(3)
+    const depth=Math.hypot(...eye.map((a,i)=>a-target[i]))
+    const dx=6*depth*Math.tan(fov*Math.PI/360)/canvas.height
+    const offset=target[2]>eye[2]?-3:3
+    let prev,total=0,spike=0,n=0,peak=0,low=255,bright=0
+    for(let i=-8;i<=8;i++){
+      const pan=p=>[p[0]+i*dx,p[1],p[2]]
+      w.frameFrom({eye:pan(eye),target:pan(target),fov})
+      w.renderSteps(0)
+      context.drawImage(canvas,-Math.floor((canvas.width-width)/2),-Math.floor((canvas.height-height)/2))
+      const raw=context.getImageData(0,0,width,height).data
+      for(let j=0;j<raw.length;j+=4){
+        const x=(j>>2)%width,y=raw[j]*.2126+raw[j+1]*.7152+raw[j+2]*.0722
+        low=Math.min(low,y);peak=Math.max(peak,y)
+        if(y>247)bright++
+        if(!prev||x<3||x>=width-3)continue
+        const k=j+4*offset
+        const err=Math.abs(y-prev[k]*.2126-prev[k+1]*.7152-prev[k+2]*.0722)
+        total+=err
+        if(err>24)spike++
+        n++
+      }
+      prev=raw
+    }
+    if(peak-low<1)throw Error('Empty material probe '+name)
+    result.push({name,frames:17,low,peak,mean:total/n,bright:bright/(width*height*17),flicker:spike/n})
+  }
+  return result
+}

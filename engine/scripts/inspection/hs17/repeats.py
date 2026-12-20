@@ -51,7 +51,7 @@ def rails(entries,model):
     groups = defaultdict(list)
     for p,t,styles,slots,colors,ref in entries:
         for part in components(t,len(p)):
-            if len(part)<80 or styles[part[0]]!='paint' or not np.all(slots[part]==slots[part[0]]):continue
+            if len(part)<80 or styles[part[0]] not in ('paint','strip') or not np.all(slots[part]==slots[part[0]]):continue
             indices,tri = np.unique(t[part],return_inverse=True)
             tri = tri.reshape(-1,3)
             v = p[indices]
@@ -59,7 +59,7 @@ def rails(entries,model):
             v -= offset
             color = colors[part[0]]
             key = len(tri),len(v),tuple(np.rint(np.ptp(v,axis=0)*500)),tuple(color)
-            choices = groups[key]
+            choices = groups[key,styles[part[0]]]
             for batch in choices:
                 if batch.identical(v,tri):break
             else:
@@ -68,7 +68,7 @@ def rails(entries,model):
             batch.uses.append((styles,part,offset,ref))
     count = shared = 0
     worst = 0
-    for (_,_,_,color),choices in groups.items():
+    for ((_,_,_,color),material),choices in groups.items():
         for batch in choices:
             t,uses = batch.triangles,batch.uses
             if len(t)*len(uses)<5000 or len(uses)<4:continue
@@ -78,7 +78,7 @@ def rails(entries,model):
                 matrices.append((offset,[0,0,0,1],[1,1,1]))
                 refs.append(ref)
             label = 'hs17-rail-'+str(count)
-            model.add_part(label,'paint',batch.tree.data,t,np.broadcast_to(color,(len(t),3)),refs,matrices)
+            model.add_part(label,material,batch.tree.data,t,np.broadcast_to(color,(len(t),3)),refs,matrices)
             hints = model.nodes[-1]['extras']
             span = np.ptp(batch.tree.data,axis=0)
             if max(span)<.1:

@@ -44,6 +44,34 @@ test('HS17 / one regional replacement withdraws only the two authored wings',()=
   assert.equal(cover.cast([-1031.65,8.15,-376.2],[-1031.65,8.15,-374.6]),null)
 })
 
+test('HS17 / the gallery, six-bed room and vertical brick keep separate metric joints',()=>{
+  type Primitive={attributes:Record<string,number>;material:number}
+  type Packed={meshes:{primitives:Primitive[]}[];materials:{name:string;extras?:{moduleMetres:number[]}}[]
+    accessors:{bufferView:number;componentType:number;count:number}[];bufferViews:{byteOffset:number}[]}
+  const blob=gunzipSync(readFileSync('public/models/hs17.glb.gz'))
+  const end=20+blob.readUInt32LE(12)
+  const g=JSON.parse(blob.toString('utf8',20,end)) as Packed
+  const value=(a:number,i:number)=>{
+    const {bufferView,componentType}=g.accessors[a]
+    assert.equal(componentType,5126)
+    return blob.readFloatLE(end+8+g.bufferViews[bufferView].byteOffset+4*i)
+  }
+  for(const [name,width,height,cells] of [['tile',.5,.5,4],['walk',.6,.6,4],['brick',.05,.1,8]] as const){
+    const material=g.materials.findIndex(m=>m.name==='HS17 '+name)
+    assert.deepEqual(g.materials[material].extras?.moduleMetres,[width,height])
+    const p=g.meshes.flatMap(r=>r.primitives).find(r=>r.material===material)!
+    const {POSITION:pos,TEXCOORD_0:uv}=p.attributes
+    assert.equal(g.accessors[pos].count,g.accessors[uv].count)
+    const count=g.accessors[pos].count
+    for(let i=0;i<count;i+=Math.ceil(count/200)){
+      const xyz=[0,1,2].map(k=>value(pos,3*i+k))
+      const u=value(uv,2*i)*width*cells,v=value(uv,2*i+1)*height*cells
+      assert.ok([xyz[0],xyz[2]].some(x=>Math.abs(x-u)<1e-5),name+' width')
+      assert.ok([xyz[1],xyz[2]].some(x=>Math.abs(x-v)<1e-5),name+' height')
+    }
+  }
+})
+
 test('HS17 / 152 sets of six source addresses, named bays and one bed picked by its room',()=>{
   type Part={name:string;role:string;room?:string}
   const page=JSON.parse(gunzipSync(readFileSync('content/authoring/districts/huashan-dorm-12-13.json.gz')).toString())
