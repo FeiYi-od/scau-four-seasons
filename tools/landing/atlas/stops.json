@@ -3,7 +3,8 @@
     "south": "南区",
     "center": "中心区",
     "taishan": "泰山",
-    "qilin_south": "启林南"
+    "qilin_south": "启林南",
+    "yanshan": "燕山"
   },
   "menu": [
     {
@@ -550,6 +551,27 @@
         }
       ],
       "main": "district.qilin40.front"
+    },
+    {
+      "area": "yanshan",
+      "name": "六一运动场",
+      "alias": "六一操场 足球场 约球 五人制 练习赛 友谊赛 挑战赛 阿潘 彩虹看台 显示屏 东北角器材室 61运动场",
+      "description": "在南边球门前试两脚，找门柱旁的阿潘约场球。也可以沿跑道上东看台，在大屏幕下找个座位。",
+      "points": [
+        {
+          "id": "liuyi.kickoff",
+          "label": "踢足球"
+        },
+        {
+          "id": "district.liuyi.arrival",
+          "label": "东看台"
+        },
+        {
+          "id": "district.liuyistore.arrival",
+          "label": "器材室"
+        }
+      ],
+      "main": "liuyi.kickoff"
     }
   ],
   "photos": {
@@ -872,6 +894,18 @@
     "district.qilin40.east": [
       "./explore/c56a63849abc6ce81fd007a5.webp",
       "./explore/a4e4fc81f70b6328cbf7c90c.webp"
+    ],
+    "liuyi.kickoff": [
+      "./explore/35ebeb82803aa109cf42b648.webp",
+      "./explore/93115cdb9dea42e8fa10178e.webp"
+    ],
+    "district.liuyi.arrival": [
+      "./explore/96c06e9d6f3f90c2d6957fc4.webp",
+      "./explore/13b12f098c65a01fada52d23.webp"
+    ],
+    "district.liuyistore.arrival": [
+      "./explore/5d9d16ab99793771e09a5f49.webp",
+      "./explore/6ef9483c771213e97411440b.webp"
     ]
   },
   "game": "play.html",
