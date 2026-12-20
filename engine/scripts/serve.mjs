@@ -8,12 +8,12 @@ const staged=process.argv.includes('--staged')
 if(staged&&cloud)throw Error('Local preview cannot be used with --cloud')
 const root=resolve(fileURLToPath(new URL(cloud||staged?'../local/preview/':'../dist/',import.meta.url)))
 const dev=process.argv.includes('--dev')
-function build(){return spawnSync(process.execPath,['scripts/build.mjs',...(dev?['--dev']:[])],{stdio:'inherit'}).status}
+function build(){return spawnSync(process.execPath,['scripts/build.mjs','--community',...(dev?['--dev']:[])],{stdio:'inherit'}).status}
 if((staged||cloud)&&(dev||(!existsSync(root+'/index.html')&&!(staged&&existsSync(root+'/worlds')))))throw Error('Run npm run stage before starting the preview')
 if(!staged&&(dev||!existsSync(root+'/index.html'))&&build()!==0)process.exit(1)
 if(dev){
  let timer
- for(const path of ['src','public','content'])watch(path,{recursive:true},()=>{
+ for(const path of ['src','public','content',...(existsSync('../game/packs')?['../game/packs']:[])])watch(path,{recursive:true},()=>{
   clearTimeout(timer)
   timer=setTimeout(()=>{if(build())console.error('Build failed. Serving last successful bundle.')},180)
  })

@@ -1,21 +1,20 @@
-name: 网页问题反馈
-description: 打不开、加载失败、画面异常或操作出错时提交。先在出错页面点「复制诊断信息」，再把内容粘贴到下方。
+name: 游历五山与引擎问题反馈
+description: 记录游戏入口、动作、物理、界面、玩法或构建故障。
 title: "[问题] "
 labels: ["bug"]
 body:
   - type: markdown
     attributes:
       value: |
-        如果出错页面有「复制诊断信息」，点一下就可以把摘要粘贴到下方。**复制不会自动上传**，请先检查内容。
-        诊断摘要不含页面链接或分享坐标。需要复现时可单独写下校园地名和操作步骤。
-        页面完全打不开时，诊断信息可以留空。
-        网络不稳或想离线使用，可以先试[离线版](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip)（约 39 MB）。
+        先说明使用的是[官网](https://wushan.kw-aigc.cn/)、个人 Fork、本地构建还是离线单文件。
+        有具体地点时请附入口或楼名。自己改过代码时可以写分支、提交号和启动命令。
+        贴图和日志前请去掉学号、姓名、登录信息、密钥、存档和本机路径。
   - type: textarea
     id: what
     attributes:
       label: 发生了什么？你期望看到什么？
       description: 简要写出报错、卡住的位置或画面异常；也可以贴出错页面上的提示文字。
-      placeholder: 例如：点「骑行漫游」后一直停在加载页，提示校园资源没有加载完整；我期望能进入三维校园。
+      placeholder: 点「进入游戏」后一直停在加载页。期望进入人物创建或校园。
     validations:
       required: true
   - type: dropdown
@@ -26,8 +25,11 @@ body:
         - 封面 / 进入页面
         - 加载过程
         - 全景地图
-        - 骑行漫游
-        - 步行 / 飞行 / 其他视角
+        - 主角与 NPC
+        - 骑行 / 驾驶 / 车辆
+        - 动作 / 碰撞 / 地面
+        - 手机 / 活动 / 任务
+        - 玩法包 / 引擎构建
         - 影集 / 手记
         - 设置 / 画质 / 音乐
         - 分享链接
@@ -58,15 +60,15 @@ body:
     attributes:
       label: 怎么操作会出现？出现几次？
       description: 写出操作步骤、大约出现频率，以及是否每次都会出现。
-      placeholder: 例如：打开首页 → 点「骑行漫游」→ 约 10 秒后失败；换了网络仍然出现。
+      placeholder: 进入游戏 → 从广场骑到体育馆北门 → 按 E 下车。重复三次出现两次。
     validations:
       required: true
   - type: textarea
     id: diagnostics
     attributes:
       label: 诊断信息
-      description: 在出错页面点「复制诊断信息」，把复制到的全部文字粘贴到这里。没有也没关系。粘贴前请检查并删去不想公开的内容。
-      placeholder: 五山来信 · 故障诊断……
+      description: 可选。写下出错的步骤、提示文字、控制台或构建日志中的相关几行，先删除私人信息。
+      placeholder: 引擎版本或提交号、出现问题的文件和报错摘要。
       render: text
   - type: input
     id: url

@@ -38,8 +38,8 @@ class ContributionChecks(unittest.TestCase):
     def test_index_and_tree_never_run_submitted_code(self):
         self.put(DISTRICT + "model.py", "open('ran', 'w')\ndef build(m): pass")
         self.put(DISTRICT + "status.json", '{"id":"center","stage":"building","sites":[]}')
-        self.put("web/src/ride.html", "<main></main>")
-        self.put("web/source/web/assets/sites.bin.gz", "asset")
+        self.put("tools/landing/cover/index.html", "<main></main>")
+        self.put("engine/public/models/sites.bin.gz", "asset")
         self.put(".env.example", "TOKEN=")
         (self.root / DISTRICT / "model.py").write_text("def invalid")
         self.check()
@@ -50,7 +50,8 @@ class ContributionChecks(unittest.TestCase):
         files = ("models/xiaolan/blue.blend", "test.BLEND12", "x.blend.001",
                  "web/dist/index.html", "web/source/web/dist/portable/index.html",
                  "web/delivery/site.zip", "web/publish/index.html", "Wushan-web/web/pack.py",
-                 "release-files/demo.zip", ".env.local", "id_rsa")
+                 "engine/dist/worlds/campus/index.html", "engine/local/site/index.html",
+                 "engine/node_modules/a/package.json", "_site/play.html", "release-files/demo.zip", ".env.local", "id_rsa")
         for name in files:
             self.put(name, "changed")
         self.git("mv", "old.py", "renamed.blend")

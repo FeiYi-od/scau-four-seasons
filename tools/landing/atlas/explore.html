@@ -1,0 +1,48 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<title>游历五山 · 华南农业大学</title>
+<style>@@STYLE@@</style>
+</head>
+<body>
+<aside aria-label="地点目录">
+  <header>
+    <a id="home" href="./" aria-label="返回首页" title="返回首页" hidden><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7 7-7-7 7-7"/></svg></a>
+    <svg id="mark" viewBox="0 0 52 52" aria-hidden="true">
+      <path d="M26 3v6M9 16c6 1 12-1 17-7 5 6 11 8 17 7l-4 4H13zM14 21c-1 4-5 7-11 8l6 4h34l6-4c-6-1-10-4-11-8M11 28h30M13 33v11m26-11v11M21 44v-7h10v7M7 45h38M16 49h20"/>
+    </svg>
+    <div><h1>游历五山</h1><p>华南农业大学</p></div>
+  </header>
+  <label class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+    <input id="find" type="search" aria-label="搜索地点、楼号或入口" placeholder="搜索地点、楼号或入口" autocomplete="off" spellcheck="false" enterkeyhint="search">
+  </label>
+  <nav aria-label="区域" id="tabs"></nav>
+  <div id="places" role="group" aria-label="选择地点"></div>
+  <footer><span id="total"></span><span id="points"></span></footer>
+</aside>
+<main>
+  <img id="photo" alt="" aria-busy="true">
+  <button id="retry" hidden>重新载入预览</button>
+  <div id="controls">
+    <button id="prev" aria-label="上一个地点"><svg viewBox="0 0 24 24"><path d="m14.5 6-6 6 6 6"/></svg></button>
+    <output></output>
+    <button id="next" aria-label="下一个地点"><svg viewBox="0 0 24 24"><path d="m9.5 6 6 6-6 6"/></svg></button>
+  </div>
+  <section id="panel" aria-live="polite" aria-labelledby="title">
+    <div id="region">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10c0 6-8 12-8 12S4 16 4 10a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.7"/></svg>
+      <span></span>
+    </div>
+    <h2 id="title"></h2>
+    <p id="note"></p>
+    <div id="choices" role="group" aria-label="选择出发点"></div>
+    <a id="play">从这里出发<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
+  </section>
+</main>
+<script type="application/json" id="data">@@STOPS@@</script>
+<script>@@SCRIPT@@</script>
+</body></html>

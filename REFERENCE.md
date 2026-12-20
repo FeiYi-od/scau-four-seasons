@@ -28,10 +28,10 @@
 
 | 想做什么 | 从哪里开始 |
 | --- | --- |
-| 骑过牌坊、选一条上课路 | [试玩和操作说明](web/README.md) |
+| 骑过牌坊、选一条上课路 | [游戏操作](engine/README.md#完整构建与回归) · [写一段路线](game/README.md#写自己的包) |
 | 下载独立车模、查看车身尺寸 | [小黄与小蓝](models/README.md) · [小蓝的轻量骑行网格](models/xiaolan/README.md) |
-| 改骑行起点或渲染 | [网页源码与构建](web/README.md#自己动手) |
-| 复测网页改动 | [复测入口](web/README.md#复测) · [复建与复测](web/复建.md) |
+| 改骑行起点或渲染 | [起点目录](tools/landing/) · [渲染源码](engine/src/view/) |
+| 复测网页改动 | [浏览器复测](tools/landing/README.md#浏览器复测) · [引擎测试](engine/tests/) |
 | 了解过减速带与戴头盔的动画 | [骑行建模](src/campus/ride69/README.md) |
 | 展示自己的作品 | [五山作品展](docs/showcase/README.md) |
 
@@ -45,4 +45,4 @@
 
 ## 使用与商用
 
-[商用许可与署名要求](README.md#使用与商用) · [网页素材与署名](web/README.md#资料与署名) · [车模来源](models/)
+[商用许可与署名要求](README.md#使用与商用) · [引擎素材与署名](engine/LICENSING.md) · [旧作归档](docs/archive/letters.md) · [车模来源](models/)

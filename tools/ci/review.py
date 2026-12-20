@@ -31,9 +31,11 @@ TIPS = {
     "分区建模": "对照依据和同机位前后图，换角度看接地、遮挡、重复面和网格导出。",
     "模型与场景": "核对尺度、资产来源和可编辑性，说明试装范围与仍需下载的底本。",
     "路面与通行": "沿路线双向试骑，检查桥头、坡口、碰撞与车轮接地。",
+    "引擎与运行时": "确认输入、物理、事件和回放一致。提交能复现改动的测试与操作步骤。",
+    "玩法与创作": "用最小玩法包试装，检查来源、触发对象、撤销及与已有包的冲突。",
     "网页交互": "列出起点及操作，试键盘、触屏、旧链接和退出或复位。",
-    "场馆内景与步行": "对照入馆、馆内步行与返回位置；复核 arena 客户端打包、内景图层和灯光。",
-    "站点几何与步行": "核对西园、教三、华山与体育馆北门的布局、步行路线和门洞；布局或生成器改动要同步重建 site-*。",
+    "场馆内景与步行": "从广场步行入馆，检查内景、座椅、持球和离馆后的连续性。",
+    "站点几何与步行": "检查地面接缝、门洞和步行路线，核对渲染与碰撞是否来自同一版地形。",
     "资源加载": "对比正常、断网、慢网恢复时的请求与字节，检查重试、离线和隐私。",
     "复建与发布": "从干净目录复建，核对版本、所需输入、校验值和许可。",
     "说明与资料": "核对链接、来源和进度，确认没有把试装写成已上线。",
@@ -42,28 +44,18 @@ TIPS = {
 
 
 def is_arena(path):
-    """Arena, gym indoor client, and the generated web files they own."""
-    return (path.startswith(("tools/arena/", "src/campus/arena/",
-                             "web/source/web/src/arena/"))
-            or path in ("web/source/web/arena-client.js",
-                        "web/source/web/arena-lights.json",
-                        "web/source/web/arena-layer.json",
-                        "web/source/web/src/arena-link.js",
-                        "web/source/web/src/arena-surface.js")
-            or (path.startswith("web/source/web/arena-")
-                and path.endswith((".gz", ".json")))
-            or (path.startswith("web/source/web/pack_arena")
-                and path.endswith(".py")))
+    return path.startswith(("src/campus/arena/", "engine/src/adapters/arena",
+                            "engine/src/view/arena", "engine/content/venues/arena.",
+                            "engine/public/models/arena.", "engine/tests/arena-",
+                            "engine/scripts/qa/arena-", "engine/src/kernel/basketContacts."))
 
 
 def is_site(path):
-    """Site-geometry layouts/generators and the web runtime inputs they drive."""
-    lower = path.lower()
-    return ((path.startswith("tools/site-geometry/")
-             and not lower.endswith((".md", ".rst")))
-            or path.startswith("web/source/web/site-")
-            or path in ("web/source/web/src/site-walk.js",
-                        "web/source/web/tools/check_contacts.cjs"))
+    return not path.lower().endswith((".md", ".rst")) and path.startswith((
+        "src/campus/reference/", "tools/site_patch/", "engine/public/campus/",
+        "engine/content/campus/", "engine/src/adapters/map", "engine/src/adapters/campus",
+        "engine/src/adapters/road.", "engine/scripts/inspection/", "engine/tests/map-",
+    ))
 
 
 def plan(entries, full=False):
@@ -88,27 +80,34 @@ def plan(entries, full=False):
             districts |= lower.endswith((".py", ".json", ".json.gz"))
         elif not doc and path.startswith(("src/", "models/", "tools/preview_landmark.py")):
             tags.add("模型与场景")
-        if not doc and path.startswith(("web/", "tools/html-pack/", "tools/wushan-render/")):
+        if not doc and path.startswith("engine/"):
+            tags.add("引擎与运行时")
+        if not doc and path.startswith(("game/", "tools/gamekit/", "engine/src/authoring/",
+                                        "engine/src/content/", "engine/content/packs/")):
+            tags.add("玩法与创作")
+        if not doc and path.startswith(("tools/landing/", "engine/src/ui/", "engine/src/app/",
+                                        "engine/src/view/", "tools/html-pack/", "tools/wushan-render/")):
             tags.add("网页交互")
-        if path.startswith("tools/release/") or path in ("wushan.py", "web/pack.py"):
+        if not doc and (path.startswith(("tools/release/", "tools/gamekit/", "engine/scripts/build",
+                                         "engine/scripts/site")) or path == "wushan.py"):
             tags.add("复建与发布")
-        if not doc and path.startswith("web/") and any(key in lower for key in
-                ("build_online", "direct.js", "failure", "load", "cache", "manifest")):
+        if not doc and path.startswith(("engine/", "tools/landing/")) and any(key in lower for key in
+                ("stream", "site.mjs", "failure", "load", "cache", "manifest", "prewarm")):
             tags.add("资源加载")
-        if not doc and path.startswith(("src/", "web/")) and any(key in lower for key in
-                ("road", "terrain", "pavement", "bridge", "zijing", "ride", "collision", "ground")):
+        if not doc and path.startswith(("src/", "engine/")) and any(key in lower for key in
+                ("road", "terrain", "pavement", "bridge", "zijing", "ride", "collision", "ground", "vehicle")):
             tags.add("路面与通行")
         if doc or path.startswith("docs/"):
             tags.add("说明与资料")
         groups.update(tags or {"其他"})
         # Match the delivery inputs, including non-code assets and removals.
-        web |= (path.startswith(("web/", "tools/html-pack/", "tools/wushan-render/"))
-                and path not in ("web/README.md", "web/CONTRIBUTING.md")
-                or (path.startswith("src/districts/") and not doc)
-                or path in ("wushan.py", "tools/ci/test_web_checkout.py",
-                            ".github/workflows/web-qa.yml", ".github/workflows/contributions.yml"))
-        if path == "web/source/web/assets/campus.gz":
-            districts = True
+        web |= (not doc and path.startswith(("engine/", "game/", "tools/gamekit/", "tools/landing/",
+                                               "tools/html-pack/", "tools/wushan-render/", "src/districts/"))
+                or path in ("wushan.py", "tools/ci/test_launcher.py", "tools/ci/review.py",
+                            ".github/workflows/engine-qa.yml", ".github/workflows/game-preview.yml",
+                            ".github/workflows/contributions.yml"))
+        if path == "src/campus/reference/campus.gz":
+            all_districts = True
         if path in ("tools/ci/check_districts.py", "tools/ci/test_districts.py",
                     ".github/workflows/contributions.yml"):
             all_districts = True
@@ -149,7 +148,7 @@ def main():
     data = plan(entries, args.all)
     note = brief(data, base, head)
     checks = ["源码"] + [name for key, name in (
-        ("rules", "检查器自测"), ("districts", "分区"), ("web", "Web 构建与入口"),
+        ("rules", "检查器自测"), ("districts", "分区"), ("web", "引擎构建与入口"),
         ("arena", "场馆内景与步行（arena）")
     ) if data[key]]
     print("## 五山共建 · 复核计划\n\n" + note + "\n\n计划检查 " + "、".join(checks) + "。尚未执行。")

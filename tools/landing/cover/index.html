@@ -1,0 +1,281 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#172523"><meta name="referrer" content="no-referrer">
+<meta name="description" content="走进华南农业大学五山校区，翻阅四季影集，或进入《游历五山》。游戏引擎、玩法和校园建模源码在 GitHub 一起共建。">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src @@POLICY@@; img-src 'self' data:; media-src 'self'; manifest-src 'self'; base-uri 'none'; form-action 'none'">
+<title>游历五山 · 华南农业大学数字校园</title>
+<link rel="icon" href="./favicon.svg"><link rel="apple-touch-icon" href="./apple-touch-icon.png">
+<link rel="manifest" href="./site.webmanifest">
+<script>@@LINKS@@</script>
+<style>@@STYLE@@</style></head><body>
+<!-- Official GitHub mark, https://github.com/primer/octicons/blob/main/icons/mark-github-24.svg
+MIT License
+
+Copyright (c) 2026 GitHub Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+-->
+<svg width="0" height="0" class="brandSymbols" aria-hidden="true" focusable="false">
+ <defs><path id="githubMark" d="M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943"/></defs>
+</svg>
+<div id="landing">
+ <div class="letter">
+  <div class="album" id="scenery" aria-label="五山四季 · 校园模型运镜" role="group">
+   <img src="./home/home-spring.webp" alt="行政楼前的紫荆和黄花风铃木" class="printed" fetchpriority="high">
+   <img src="./home/home-summer.webp" alt="夏日宁荫湖，黑天鹅游过桥下">
+   <img src="./home/home-autumn.webp" alt="华农牌坊旁的美丽异木棉">
+   <img src="./home/home-winter.webp" alt="洪泽湖畔的落羽杉与惠泽亭">
+   <video id="campusShot" muted playsinline preload="none" aria-hidden="true" disablepictureinpicture></video>
+  </div>
+  <div class="paperHead">
+   <div class="masthead"><div class="engraving"><svg xmlns="http://www.w3.org/2000/svg" class="paifang" viewBox="-40 0 80 40" fill="currentColor" aria-hidden="true" focusable="false">
+ <path fill-rule="evenodd" d="M-10 5.4H10L10.5 18.5H9L6.5 21H5.5L6.6 18.5H-6.6L-5.5 21H-6.5L-9 18.5H-10.5ZM-9 7.4L-9.4 10H9.4L9 7.4ZM-7 12.6V16H7V12.6Z"/>
+ <g>
+  <path d="M9 36V5H8.5V3.5H9.3Q9 2 10.6 0Q12.2 2 11.9 3.5H12.7V5H12.2V7L15.3 6L12.2 10V36H13V39H8.2V36Z"/>
+  <path d="M23 36V11H22.6V9.5H23.3Q23 8 24.4 6.1Q25.8 8 25.5 9.5H26.2V11H25.8V12L28.6 11L25.8 15V36H26.5V39H22.3V36Z"/>
+  <path d="M33.4 36V14.5H33V13H33.6Q33.2 11.7 34.7 9.6Q36.2 11.7 35.8 13H36.4V14.5H36V15.3L38.5 14.3L36 18V36H36.7V39H32.7V36Z"/>
+  <path fill-rule="evenodd" d="M12 10H23.3V20.8L21 23H20L21 20.8H14.3L15.3 23H14L12 20.8ZM12 12V14H23.3V12ZM12 16V18.8H16.5V16ZM18.7 16V18.8H23.3V16Z"/>
+  <path fill-rule="evenodd" d="M25.6 14H33.6V24L32 26L31.4 24H28L27.4 26L25.6 24ZM25.6 16V18H33.6V16ZM27.6 20V22H31.7V20Z"/>
+  <path d="M35 32Q37 32 37.2 33.8Q39.8 35 38.7 37H39.6V39H35Z"/>
+ </g>
+ <g transform="scale(-1 1)">
+  <path d="M9 36V5H8.5V3.5H9.3Q9 2 10.6 0Q12.2 2 11.9 3.5H12.7V5H12.2V7L15.3 6L12.2 10V36H13V39H8.2V36Z"/>
+  <path d="M23 36V11H22.6V9.5H23.3Q23 8 24.4 6.1Q25.8 8 25.5 9.5H26.2V11H25.8V12L28.6 11L25.8 15V36H26.5V39H22.3V36Z"/>
+  <path d="M33.4 36V14.5H33V13H33.6Q33.2 11.7 34.7 9.6Q36.2 11.7 35.8 13H36.4V14.5H36V15.3L38.5 14.3L36 18V36H36.7V39H32.7V36Z"/>
+  <path fill-rule="evenodd" d="M12 10H23.3V20.8L21 23H20L21 20.8H14.3L15.3 23H14L12 20.8ZM12 12V14H23.3V12ZM12 16V18.8H16.5V16ZM18.7 16V18.8H23.3V16Z"/>
+  <path fill-rule="evenodd" d="M25.6 14H33.6V24L32 26L31.4 24H28L27.4 26L25.6 24ZM25.6 16V18H33.6V16ZM27.6 20V22H31.7V20Z"/>
+  <path d="M35 32Q37 32 37.2 33.8Q39.8 35 38.7 37H39.6V39H35Z"/>
+ </g>
+ <path d="M-40 38H40V40H-40Z"/>
+</svg>
+</div><div>华南农业大学<small>五山校区</small></div></div>
+   <nav class="links" aria-label="校园影像和制作">
+    <button type="button" id="viewAlbum" aria-haspopup="dialog" aria-controls="fullPhoto"><svg width="19" height="19" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" fill="none" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><circle cx="9" cy="9" r="1.7"/><path d="m4 18 5-5 4 4 4-6 4 5"/></svg>四季影集</button>
+    <button type="button" id="readJournal" aria-haspopup="dialog" aria-controls="journal"><svg width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" fill="none" aria-hidden="true"><path d="M12 6C9 4 5 4 2 5v14c3-1 7-1 10 1 3-2 7-2 10-1V5c-3-1-7-1-10 1v14"/></svg>建模手记</button>
+    <button type="button" id="openOptions" aria-label="画质设置" aria-expanded="false" aria-controls="beforePrefs" title="画质设置"><svg viewBox="0 0 24 24" width="21" height="21" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" aria-hidden="true"><path d="M3 7h10m5 0h3M3 17h3m5 0h10"/><circle cx="15.5" cy="7" r="2.5"/><circle cx="8.5" cy="17" r="2.5"/></svg></button>
+   </nav>
+  </div>
+  <div id="beforePrefs">
+   <span class="prefName">画质</span><div id="options">
+ <div id="tiers" role="group" aria-label="渲染画质">
+  <button id="qualityLow" type="button">自动</button>
+  <button id="qualityHigh" type="button">清晰</button>
+ </div>
+</div>
+
+
+  </div>
+  <div class="sheet">
+   <section class="postmark" aria-labelledby="letterTitle">
+    <div id="letterTitle" role="heading" aria-level="1" aria-label="游历五山"><img class="inkTitle" src="./home/brush.webp" width="1360" height="340" alt=""><span class="seal" aria-hidden="true">四季</span></div>
+    <p>从五山出发，逛一逛记忆里的华农。</p>
+   </section>
+   <div id="invite" role="group" aria-label="选择探索方式">
+    <button id="goMap" type="button" aria-label="全景地图，选择地标，规划路线">
+     <svg class="cut mapCut" viewBox="0 0 180 118" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <path fill="var(--paper)" stroke="var(--paper)" stroke-width="9" stroke-linejoin="round" d="M7 98L21 51L33 47L39 38L58 33L57 21L68 14L107 14L120 21L119 37L128 43L130 22L136 11L152 10L160 20L157 38L153 47L162 53L173 95L114 111L61 101L20 109Z"/>
+ <g stroke-linejoin="round" stroke-linecap="round">
+  <path d="M7 102L21 54L65 43L113 51L160 41L174 96L115 110L59 100L7 108Z" fill="#275b51"/>
+  <path d="M7 104L21 51L66 41L59 96Z" fill="#a5c895"/>
+  <path d="M59 96L66 41L113 48L115 106Z" fill="#e8d8ab"/>
+  <path d="M115 106L113 48L159 39L173 92Z" fill="#83b183"/>
+  <path d="M13 84Q29 75 35 86T60 85Q72 82 73 93L57 95L9 101ZM124 48Q139 63 153 56L162 50L166 70Q158 54 140 69L123 71Z" fill="#78b5bf"/>
+  <path d="M13 87L59 76L115 83L165 65M48 46L34 98M131 48L147 99M66 46L59 96M112 50L115 105M98 80L84 100" stroke="#fff6d6" stroke-width="4"/>
+  <path d="M19 63L60 56M80 53L74 77M138 81L168 73M157 95L152 81" stroke="#fff5d7" stroke-width="2"/>
+  <path d="M32 70L59 66L117 69L136 65L114 79L59 75Z" fill="#356d60" opacity=".76"/>
+  <path d="M38 68V45H60V23H114V42H133V68Z" fill="#ac4531"/>
+  <path d="M44 57H128V65H44ZM50 44H120V51H50ZM67 30H111V39H67Z" fill="#123f38"/>
+  <path d="M48 53V68M57 53V68M65 39V66M73 40V68M99 39V68M108 39V68M117 50V68M125 50V68M71 25V39M80 25V39M94 25V39M103 25V39" stroke="#eeae79" stroke-width="3"/>
+  <path d="M53 19Q62 22 69 13H105Q112 21 121 19L116 26H58Z" fill="#125749"/>
+  <path d="M57 26H117M34 50H65M108 50H139M54 39H119" stroke="#fff2cc" stroke-width="2.8"/>
+  <path d="M31 43Q40 45 45 39H57L68 48H36ZM103 48L113 39H126Q132 45 141 42L136 48ZM48 31Q59 34 65 29H108Q114 34 125 31L118 38H55Z" fill="#1b6755"/>
+  <path d="M73 66V54H101V66Z" fill="#233d31"/><path d="M78 53V66M96 53V66M68 68H106M72 71H101" stroke="#ffebbb" stroke-width="3"/>
+  <path d="M64 49Q73 51 79 44H95Q100 51 110 49L104 55H70Z" fill="#075242"/><path d="M70 55H104" stroke="#fff5cf" stroke-width="2"/>
+  <path d="M23 76C17 70 21 63 25 62Q20 53 31 52Q39 53 38 61Q47 64 40 73ZM122 65Q123 56 130 56Q137 48 142 57Q149 56 148 64Q145 73 122 68" fill="#1d644c"/>
+  <path d="M31 62V78M31 70L26 66M135 62V70" stroke="#b1c277" stroke-width="2.5"/>
+  <path d="M27 91Q49 77 68 87T112 91Q129 86 144 72T146 53" stroke="#ffffeb" stroke-width="5"/>
+  <path class="paperRoute" d="M27 91Q49 77 68 87T112 91Q129 86 144 72T146 53" stroke="#be402b" stroke-width="2.6" stroke-dasharray="3 5"/>
+  <circle cx="27" cy="91" r="4" fill="#c64027" stroke="#fff8e3" stroke-width="1.5"/>
+  <g class="paperPin">
+   <path d="M145 54Q127 35 127 25A18 18 0 0 1 163 25Q163 35 145 54Z" fill="#c44025" stroke="#fff9e9" stroke-width="3.2"/>
+   <circle cx="145" cy="25" r="7" fill="#fff5d7"/>
+  </g>
+ </g>
+</svg>
+
+     <span>全景地图<small>选择地标，规划路线</small></span>
+    </button>
+    <button id="go" type="button">
+     <svg class="cut blueCut" viewBox="0 0 180 118" fill="none" aria-hidden="true" xmlns="http://www.w3.org/2000/svg">
+ <path fill="var(--paper)" stroke="var(--paper)" stroke-width="9" stroke-linejoin="round" d="M15 87Q14 70 35 64V39Q34 30 45 30L72 32Q83 33 82 43L79 65L81 78H101L109 52L103 42L107 15L111 7L115 6L116 14L124 17L125 23L118 37L126 43Q139 25 154 45L164 47L158 64L153 67Q170 84 160 100Q145 121 125 107L113 98L75 100L67 97L61 98Q49 117 28 110L13 100Z"/>
+ <g class="cycleInk" stroke-linecap="round" stroke-linejoin="round">
+  <path d="M33 66V43L30 38H26M108 21Q126 22 124 46" stroke="#152c41" stroke-width="2.5"/>
+  <g id="wheel47">
+   <circle cx="40" cy="89" r="19.3" fill="#efede0" stroke="#112d43" stroke-width="6.5"/>
+   <circle cx="40" cy="89" r="15.2" stroke="#638798" stroke-width="1.8"/>
+   <path d="M40 74V104M25 89H55M29 78L51 100M29 100L51 78" stroke="#334a5a" stroke-width="2.6"/>
+   <circle cx="40" cy="89" r="6" fill="#203949"/>
+  </g>
+  <use href="#wheel47" x="100"/>
+  <path d="M40 90L62 87H99Q107 87 109 80L123 38L111 34L96 78H64M117 48L140 89" stroke="#142d3d" stroke-width="7"/>
+  <path d="M38 88L82 82H99Q103 82 105 77L118 38M130 65L139 87" stroke="#617788" stroke-width="3"/>
+  <path d="M79 84L88 95" stroke="#293e4e" stroke-width="3"/><path d="M85 96H92" stroke="#193549" stroke-width="4"/>
+  <path d="M13 84Q26 52 57 68L54 73Q32 60 19 83L38 89L36 93L11 87Z" fill="#0888de"/>
+  <path d="M15 82Q27 58 50 67M16 84L36 90" stroke="#67c6ef" stroke-width="2.4"/>
+  <path d="M37 46L36 76Q36 81 42 81H74Q79 80 79 74L78 50L73 44Z" fill="#0267be" stroke="#174975" stroke-width="1.5"/>
+  <rect x="40" y="47" width="38" height="32" rx="4" fill="#098fe2"/>
+  <path d="M43 51H73L76 55V73" stroke="#64cbff" stroke-width="2"/>
+  <path d="M39 82H76L85 80" stroke="#e2f4f6" stroke-width="2.5"/>
+  <circle cx="58" cy="62" r="6.4" stroke="#d0effb" stroke-width="1.4"/><path d="M55 63L58 59L61 63M52 72H64" stroke="#d0effb" stroke-width="1.7"/>
+  <rect x="32" y="52" width="4" height="9" rx="2" fill="#c03f2b"/>
+  <path d="M36 44Q35 30 44 30L70 32Q81 33 81 45L78 47H37Z" fill="#142d41"/>
+  <path d="M39 38Q39 32 46 32L71 34Q77 35 78 39Q59 36 39 38" fill="#53687a"/>
+  <path d="M46 34H59" stroke="#9bb1be" stroke-width="1.5"/>
+  <path d="M115 7V18" stroke="#214056" stroke-width="3"/>
+  <path d="M112 6H117L116 15H112Z" fill="#008dd5"/>
+  <path d="M107 19H123L121 34L110 36Z" fill="#0785d7"/><path d="M113 21L115 29" stroke="#83d6fb" stroke-width="3"/>
+  <path d="M102 19H113" stroke="#142d41" stroke-width="5"/>
+  <circle cx="112" cy="19" r="4" fill="#2b526e" stroke="#64c4f2" stroke-width="1.8"/>
+  <path d="M107 50L111 32L126 36L119 56Z" fill="#152e45"/>
+  <path d="M114 40L117 41M113 44L116 45" stroke="#acc9d0" stroke-width="1.4"/>
+  <path d="M132 49Q136 29 152 39Q157 42 157 48Z" fill="#64bfee"/>
+  <path d="M148 40Q151 42 152 45" stroke="#fcfaf0" stroke-width="2"/>
+  <path d="M122 46L165 46L159 62Q158 66 155 66H127Q124 65 122 46" fill="#19384c"/>
+  <path d="M129 52H133M141 52H145M153 52H157M134 59H138M147 59H151" stroke="#91c9e2" stroke-width="2.8"/>
+  <path d="M122 47H164" stroke="#446580" stroke-width="2.8"/>
+  <path d="M117 94Q113 72 133 65Q147 61 158 70L155 74Q141 64 127 75Q120 82 121 94Z" fill="#076fc4"/>
+  <path d="M119 87Q126 58 156 71" stroke="#37b6ec" stroke-width="2"/>
+  <path d="M133 77L139 89L133 85" stroke="#0388da" stroke-width="3.5"/><circle cx="138" cy="84" r="2.7" fill="#e99d37"/>
+  <path d="M10 51H24M19 57H29M8 65H16" stroke="#c1eaff" stroke-width="2.5"/>
+ </g>
+</svg>
+
+     <span>进入游戏<small id="startPlace">从体育馆广场出发</small></span>
+    </button>
+   </div>
+  </div>
+  <div class="departure">
+   <a id="explore" href="./explore.html">
+    <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true"><path d="M20 10c0 5-5 9-8 12-3-3-8-7-8-12a8 8 0 1 1 16 0Z"/><circle cx="12" cy="10" r="2.9"/></svg>
+    选起点
+    <svg width="16" height="16" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 10h15m-6-6 6 6-6 6"/></svg>
+   </a>
+  </div>
+  <div class="colophon">
+   <div class="filmDesk">
+    <button type="button" id="filmControl" aria-label="播放校园短片" title="播放校园短片"><svg width="44" height="44" viewBox="0 0 44 44" fill="none" aria-hidden="true"><circle cx="22" cy="22" r="18" stroke="currentColor" stroke-width="1.25" opacity=".46"/><circle id="filmMeter" cx="22" cy="22" r="18" pathLength="1" stroke="currentColor" stroke-width="1.6" stroke-dasharray="1" stroke-dashoffset="1" transform="rotate(-90 22 22)"/><path fill="currentColor" id="motionSign" d="M19 15.9 28 22l-9 6.1Z"/></svg></button>
+    <div id="postcards" role="group" aria-label="切换季节与起点">
+     <button type="button" data-place="hall" data-film="spring" data-name="行政楼" data-story="春 · 行政楼前的紫荆和黄花风铃木" aria-label="春，行政楼">春</button>
+     <button type="button" data-place="ningyin" data-film="summer" data-name="宁荫湖" data-story="夏 · 宁荫湖的荷塘和黑天鹅" aria-label="夏，宁荫湖">夏</button>
+     <button type="button" data-place="gate" data-film="autumn" data-name="华农牌坊" data-story="秋 · 牌坊前的美丽异木棉" aria-label="秋，华农牌坊">秋</button>
+     <button type="button" data-place="lake" data-film="winter" data-name="洪泽湖" data-story="冬 · 洪泽湖畔的落羽杉" aria-label="冬，洪泽湖">冬</button>
+    </div>
+    <span id="shotName" aria-live="polite"></span>
+   </div>
+   <div class="join"><a id="repository" href="https://github.com/KevinYoung-Kw/scau-four-seasons" target="_blank" rel="noopener noreferrer" aria-label="在 GitHub 上给项目点 Star 或参与共建，打开仓库（新标签页）"><svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true" focusable="false"><use href="#githubMark"/></svg><span>GitHub </span>共建<svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true" stroke="currentColor" stroke-width="1.4" fill="none"><path d="M3 13 13 3M4 3h9v9"/></svg></a><p>给项目点个 Star</p><a id="gameGuide" href="https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/game" target="_blank" rel="noopener noreferrer" aria-label="五山引擎玩法开发指南（新标签页）">玩法开发<span aria-hidden="true">↗</span></a></div>
+  </div>
+ </div>
+  <dialog id="fullPhoto" aria-label="四季影集">
+  <div class="folioTop">
+   <h2>四季影集</h2><span>华南农业大学 · Blender 渲染</span>
+   <button id="closePhoto" aria-label="关闭四季影集" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M5 19 19 5"/></svg></button>
+  </div>
+  <div id="printFrame">
+   <div class="tabs48" role="group" aria-label="按季节翻阅">
+    <button aria-label="春季">春</button><button aria-label="夏季">夏</button><button aria-label="秋季">秋</button><button aria-label="冬季">冬</button>
+   </div>
+   <div class="book48">
+    <div class="spring48"></div>
+    <section class="paper48 verso48">
+     <div class="heading48"><span id="seal48" aria-hidden="true"></span><h3 id="printTitle" aria-live="polite"></h3></div>
+     <button class="snap48 hero48"><img alt="" draggable="false"><span></span></button>
+     <p id="note48"></p>
+    </section>
+    <div class="spine48" aria-hidden="true"><b></b><b></b><b></b><b></b><b></b><b></b></div>
+    <section class="paper48 recto48" aria-label="校园随拍">
+     <button class="snap48 side48"><img alt="" draggable="false"><span></span></button>
+     <button class="snap48 end48"><img alt="" draggable="false"><span></span></button>
+     <div class="stamp48" aria-hidden="true"><i>广 州</i><svg xmlns="http://www.w3.org/2000/svg" class="paifang" viewBox="-40 0 80 40" fill="currentColor" aria-hidden="true" focusable="false">
+ <path fill-rule="evenodd" d="M-10 5.4H10L10.5 18.5H9L6.5 21H5.5L6.6 18.5H-6.6L-5.5 21H-6.5L-9 18.5H-10.5ZM-9 7.4L-9.4 10H9.4L9 7.4ZM-7 12.6V16H7V12.6Z"/>
+ <g>
+  <path d="M9 36V5H8.5V3.5H9.3Q9 2 10.6 0Q12.2 2 11.9 3.5H12.7V5H12.2V7L15.3 6L12.2 10V36H13V39H8.2V36Z"/>
+  <path d="M23 36V11H22.6V9.5H23.3Q23 8 24.4 6.1Q25.8 8 25.5 9.5H26.2V11H25.8V12L28.6 11L25.8 15V36H26.5V39H22.3V36Z"/>
+  <path d="M33.4 36V14.5H33V13H33.6Q33.2 11.7 34.7 9.6Q36.2 11.7 35.8 13H36.4V14.5H36V15.3L38.5 14.3L36 18V36H36.7V39H32.7V36Z"/>
+  <path fill-rule="evenodd" d="M12 10H23.3V20.8L21 23H20L21 20.8H14.3L15.3 23H14L12 20.8ZM12 12V14H23.3V12ZM12 16V18.8H16.5V16ZM18.7 16V18.8H23.3V16Z"/>
+  <path fill-rule="evenodd" d="M25.6 14H33.6V24L32 26L31.4 24H28L27.4 26L25.6 24ZM25.6 16V18H33.6V16ZM27.6 20V22H31.7V20Z"/>
+  <path d="M35 32Q37 32 37.2 33.8Q39.8 35 38.7 37H39.6V39H35Z"/>
+ </g>
+ <g transform="scale(-1 1)">
+  <path d="M9 36V5H8.5V3.5H9.3Q9 2 10.6 0Q12.2 2 11.9 3.5H12.7V5H12.2V7L15.3 6L12.2 10V36H13V39H8.2V36Z"/>
+  <path d="M23 36V11H22.6V9.5H23.3Q23 8 24.4 6.1Q25.8 8 25.5 9.5H26.2V11H25.8V12L28.6 11L25.8 15V36H26.5V39H22.3V36Z"/>
+  <path d="M33.4 36V14.5H33V13H33.6Q33.2 11.7 34.7 9.6Q36.2 11.7 35.8 13H36.4V14.5H36V15.3L38.5 14.3L36 18V36H36.7V39H32.7V36Z"/>
+  <path fill-rule="evenodd" d="M12 10H23.3V20.8L21 23H20L21 20.8H14.3L15.3 23H14L12 20.8ZM12 12V14H23.3V12ZM12 16V18.8H16.5V16ZM18.7 16V18.8H23.3V16Z"/>
+  <path fill-rule="evenodd" d="M25.6 14H33.6V24L32 26L31.4 24H28L27.4 26L25.6 24ZM25.6 16V18H33.6V16ZM27.6 20V22H31.7V20Z"/>
+  <path d="M35 32Q37 32 37.2 33.8Q39.8 35 38.7 37H39.6V39H35Z"/>
+ </g>
+ <path d="M-40 38H40V40H-40Z"/>
+</svg>
+<i>五 山</i></div>
+     <span class="page48"></span>
+    </section>
+   </div>
+  </div>
+  <div class="under48">
+   <button id="printPrev" aria-label="上一季"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M20 12H4m7 7-7-7 7-7"/></svg></button>
+   <span id="printNumber"></span>
+   <button id="printNext" aria-label="下一季"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+   <button id="albumRide"><span></span><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 19 19 5M6 5h13v13"/></svg></button>
+  </div>
+ </dialog>
+ <dialog id="light48" aria-label="查看大图">
+  <div class="large48"><img alt="" draggable="false"></div>
+  <div class="largeNav48">
+   <button aria-label="上一张"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
+   <span aria-live="polite"></span>
+   <button aria-label="下一张"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+  </div>
+  <button id="back48" aria-label="返回影集" autofocus><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m11 5-7 7 7 7M4 12h16"/></svg>影集</button>
+ </dialog>
+
+ <dialog id="journal" aria-labelledby="journalTitle">
+  <div class="notesHead"><h2 id="journalTitle">五山建模手记</h2><button type="button" id="closeJournal" aria-label="关闭建模手记" autofocus><svg width="18" height="18" stroke="currentColor" stroke-width="1.5" fill="none" aria-hidden="true"><path d="M2 2l14 14M2 16 16 2"/></svg></button></div>
+  <div class="notesBody">
+   <h3>从一栋楼，到一朵花</h3>
+   <p>封面上的四季短片，用 Blender 里的华农模型拍成。进校后，浏览器会实时绘制轻量版校园。沿哪条路走、在哪棵树下停，都由你决定。</p>
+   <video id="makingShot" controls muted playsinline preload="none" aria-label="行政楼从线框、白模到成片的建模过程" disablepictureinpicture hidden></video>
+   <div class="contactSheet" id="makingStills"><img src="./home/hall-0010.webp" alt="行政楼结构线稿"><img src="./home/hall-0047.webp" alt="正立面白模"><img src="./home/hall-0066.webp" alt="红墙绿瓦与玻璃幕墙"></div>
+   <h4>行政楼</h4><p>先从斜侧面看屋顶的进深，再转到正面，一排排核对窗户。最后，给红墙、绿瓦和玻璃分别加上材质。</p>
+   <div class="contactSheet"><img src="./home/lotus-0010.webp" alt="荷花花瓣网格"><img src="./home/lotus-0047.webp" alt="花瓣层叠与花蕊"><img src="./home/lotus-0092.webp" alt="着色后的荷花"></div>
+   <h4>宁荫湖的荷花</h4><p>绕到花的背面，也能看到一层层花瓣。放大花心，你会发现莲蓬周围的花蕊也是一根根建出来的。</p>
+   <h3>把你的玩法带到五山</h3>
+   <p>用一份 JSON 就能给同学设计一条寻路任务。要让球飞过门线时记一分，可以直接改五山引擎的物理和事件代码。先在自己的 Fork 试玩，再带着复现方法来投稿。</p>
+   <a id="journalGameGuide" href="https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/game" target="_blank" rel="noopener noreferrer">创建玩法包 ↗</a>
+   <a id="engineGuide" href="https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/engine" target="_blank" rel="noopener noreferrer">查看引擎源码 ↗</a>
+   <h3>还缺你熟悉的那一角</h3>
+   <p>五号楼背面有几扇窗？宿舍和食堂之间有没有一条我们漏掉的小路？在 GitHub 留下位置和照片，就能帮我们校准模型。也欢迎拿模型去创作，带着作品回来。</p>
+   <a href="https://github.com/KevinYoung-Kw/scau-four-seasons" target="_blank" rel="noopener noreferrer"><svg width="19" height="19" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><use href="#githubMark"/></svg>去 GitHub 看进度和参与方式 ↗</a>
+   <p class="past"><a href="https://github.com/KevinYoung-Kw/scau-four-seasons/blob/main/docs/archive/letters.md" target="_blank" rel="noopener noreferrer">旧作《五山来信》存档 ↗</a></p>
+  </div>
+ </dialog>
+</div>
+<script>@@SCRIPT@@</script>
+<!--
+@@NOTICES@@
+--></body></html>

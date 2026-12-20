@@ -5,7 +5,8 @@ import {roster} from '../src/systems/community/portraits'
 import {compile,packSchema} from '../src/content/compiler'
 import {AddonSchema,MountSchema} from '../src/content/addons'
 import {eventCatalog} from '../src/kernel/catalog'
-import {availableAddons,loadSources} from '../src/content/load'
+import {availableAddons,loadSources as loadEngine} from '../src/content/load'
+import {communityInputs} from '../src/content/community'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {characterDirectory} from '../src/systems/characterDirectory'
@@ -64,6 +65,12 @@ function input(){
   const value=JSON.parse(bytes.toString('utf8',0,offset))
   return value?.ok===true?value.data:value
 }
+function loadSources(map?:string){
+  const inputs=loadEngine(map)
+  if(!map||map==='campus')inputs.push(...communityInputs())
+  return inputs
+}
+
 async function main(){
   let map=requested
   if(!map||map==='discover'&&process.argv.length===3){

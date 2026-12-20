@@ -104,6 +104,7 @@ jobs:
           python3 -I tools/ci/test_review.py -v
           python3 -I tools/ci/test_districts.py -v
           python3 -I tools/ci/test_report.py -v
+          python3 -I tools/ci/test_launcher.py -v
           if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
             python3 -I tools/ci/check_contributions.py --base "$BASE" --head HEAD
           fi
@@ -143,7 +144,7 @@ jobs:
   web:
     needs: check
     if: needs.check.outputs.web == 'true' && !github.event.pull_request.draft
-    uses: ./.github/workflows/web-qa.yml
+    uses: ./.github/workflows/engine-qa.yml
     with:
       arena: ${{ needs.check.outputs.arena == 'true' }}
 
@@ -152,7 +153,7 @@ jobs:
     needs: [check, rules, districts, web]
     if: github.event_name == 'workflow_dispatch' && inputs.offline_preview && github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
-    timeout-minutes: 8
+    timeout-minutes: 15
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
         with:
@@ -160,26 +161,33 @@ jobs:
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
         with:
           python-version: '3.13'
-      - name: 从本次提交复建并校验
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm --prefix engine ci --ignore-scripts --no-audit --no-fund
+      - name: 从本次提交编译单文件离线版
+        working-directory: engine
         run: |
           set -euo pipefail
-          python3 wushan.py web --checkout . --out "$RUNNER_TEMP/candidate"
-          cd "$RUNNER_TEMP/candidate/web"
-          python3 qa/check_build.py
-          cd publish
-          sha256sum wushan-ride.zip > SHA256SUMS
+          node scripts/build.mjs --map=campus --community
+          mkdir "$RUNNER_TEMP/candidate"
+          cp 'dist/worlds/campus/五山引擎.html' "$RUNNER_TEMP/candidate/"
+          cd "$RUNNER_TEMP/candidate"
+          test -s '五山引擎.html'
+          sha256sum '五山引擎.html' > SHA256SUMS
           printf '%s\n' "$GITHUB_SHA" > COMMIT
       - name: 仅供人工验收
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         with:
           name: wushan-preview-${{ github.sha }}
           path: |
-            ${{ runner.temp }}/candidate/web/publish/wushan-ride.zip
-            ${{ runner.temp }}/candidate/web/publish/SHA256SUMS
-            ${{ runner.temp }}/candidate/web/publish/COMMIT
+            ${{ runner.temp }}/candidate/五山引擎.html
+            ${{ runner.temp }}/candidate/SHA256SUMS
+            ${{ runner.temp }}/candidate/COMMIT
           if-no-files-found: error
           overwrite: true
-          compression-level: 0
+          compression-level: 1
           retention-days: 3
 
   report:

@@ -1,0 +1,72 @@
+// SPDX-License-Identifier: MIT
+// Use the built site's real relative paths. No API keys, account or remote assets.
+import assert from 'node:assert/strict'
+import {mkdir} from 'node:fs/promises'
+import {join} from 'node:path'
+import {cleanShot,launch} from '../../engine/scripts/chrome.mjs'
+
+const home=new URL(process.argv[2]||'http://127.0.0.1:4187/')
+const shots=process.env.WUSHAN_LANDING_SHOTS
+if(shots)await mkdir(shots,{recursive:true})
+const browser=await launch()
+try{
+  for(const touch of [false,true]){
+    const label=touch?'touch':'desktop'
+    const page=await browser.newPage({viewport:touch?{width:390,height:844}:{width:1440,height:860},
+      hasTouch:touch,isMobile:touch,reducedMotion:'reduce'})
+    const errors=[],requests=[]
+    page.setDefaultTimeout(30000)
+    page.on('pageerror',error=>{errors.push(String(error));console.error(String(error))})
+    page.on('response',response=>{if(response.status()>=400)errors.push(response.status()+' '+response.url())})
+    page.on('request',request=>requests.push(request.url()))
+    const press=async selector=>touch?page.locator(selector).tap():page.locator(selector).click()
+    async function frame(name){
+      assert(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth+1),name+' horizontal overflow')
+      if(shots)await cleanShot(page,join(shots,label+'-'+name+'.png'))
+    }
+    await page.goto(home.href)
+    await page.waitForFunction(()=>document.querySelector('#letterTitle img')?.naturalWidth>0)
+    assert.equal(await page.locator('#repository').getAttribute('href'),'https://github.com/KevinYoung-Kw/scau-four-seasons')
+    assert.match(await page.locator('#startPlace').textContent(),/体育馆广场/)
+    await frame('cover')
+    await press('#readJournal')
+    await page.locator('#journal[open]').waitFor()
+    assert.match(await page.locator('#engineGuide').getAttribute('href'),/\/tree\/main\/engine$/)
+    await frame('journal')
+    await press('#closeJournal')
+    await press('#viewAlbum')
+    await page.locator('#fullPhoto[open]').waitFor()
+    await press('#printNext')
+    await frame('album')
+    await press('#closePhoto')
+    await press('[data-place=lake]')
+    assert.match(await page.locator('#startPlace').textContent(),/洪泽湖/)
+    await press('#openOptions')
+    await press('#qualityHigh')
+    await page.keyboard.press('Escape')
+    await press('#explore')
+    await page.waitForURL(/explore\.html\?quality=clear/)
+    await page.waitForFunction(()=>document.querySelector('#photo')?.naturalWidth>0)
+    assert((await page.locator('#places button').count())>=25)
+    await page.waitForFunction(()=>{
+      const list=document.querySelector('#places').getBoundingClientRect()
+      const images=Array.from(document.querySelectorAll('#places img')).filter(i=>i.getBoundingClientRect().top<list.bottom)
+      return images.length>0&&images.every(i=>i.complete&&i.naturalWidth>0)
+    })
+    await frame('atlas')
+    await page.fill('#find','游泳场')
+    await page.waitForFunction(()=>document.querySelector('#title')?.textContent.includes('游泳'))
+    await page.locator('#choices button').last().click()
+    const link=new URL(await page.locator('#play').getAttribute('href'),home)
+    assert.equal(link.pathname,new URL('play.html',home).pathname)
+    assert.equal(link.searchParams.get('quality'),'clear')
+    assert.match(link.hash,/^#[a-z][a-z0-9_.-]+$/)
+    assert(!requests.some(url=>/\/engine\.[a-f0-9]+\.js|\/play\.html/.test(url)), 'home unexpectedly downloaded the game')
+    await press('#play')
+    await page.waitForURL(link.href,{waitUntil:'domcontentloaded'})
+    await page.waitForFunction(()=>!!window.wushan?.actor&&!document.querySelector('#boot'),null,{timeout:120000})
+    assert.deepEqual(errors,[])
+    console.log(label,'home, journal, album, atlas, live player',link.hash)
+    await page.close()
+  }
+}finally{await browser.close()}

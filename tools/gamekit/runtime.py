@@ -15,7 +15,7 @@ ROOT = Path(__file__).resolve().parents[2]
 GAME = ROOT / "game"
 PROJECT = "https://github.com/KevinYoung-Kw/scau-four-seasons.git"
 DIRECTORY = re.compile(r'(<script type="application/json" id="wushan-build">)([^<]+)(</script>)')
-SHELL = {"index.html", "play.html", ".nojekyll", "NOTICE.txt", "credits.txt",
+SHELL = {"index.html", "explore.html", "play.html", ".nojekyll", "NOTICE.txt", "credits.txt",
          "favicon.svg", "favicon-32.png", "favicon.ico", "apple-touch-icon.png",
          "wushan-192.png", "wushan-512.png", "site.webmanifest"}
 
@@ -67,7 +67,7 @@ def acquire(lock, cache):
         git("config", "core.sparseCheckoutCone", "false")
         info = folder / ".git/info"
         info.mkdir(exist_ok=True)
-        wanted = SHELL | {"campus/", "maps/", "models/", "arrival/", "home/", "engine.*.js"}
+        wanted = SHELL | {"campus/", "maps/", "models/", "arrival/", "home/", "explore/", "engine.*.js"}
         (info / "sparse-checkout").write_text("".join("/"+s+"\n" for s in sorted(wanted)), encoding="ascii")
         git("fetch", "--no-tags", "--depth=1", "--no-recurse-submodules", "--filter=blob:none", "origin", commit)
         git("checkout", "--quiet", "--detach", commit)
@@ -77,6 +77,29 @@ def acquire(lock, cache):
         (folder / ".git").rename(Path(temp) / "transport")
         folder.rename(ready)
     return ready
+
+
+def atlas_files(root):
+    """The atlas is data, never evaluate page scripts to discover artwork."""
+    markup = regular(root, "explore.html").read_text(encoding="utf-8")
+    found = re.findall(r'<script type="application/json" id="data">([^<]+)</script>', markup)
+    if len(found) != 1:
+        raise ValueError("缺少唯一的出发点索引")
+    data = json.loads(found[0])
+    if data["game"] != "play.html" or data["web"] is not True:
+        raise ValueError("起点页必须指向本站游戏")
+    points = [p["id"] for place in data["menu"] for p in place["points"]]
+    if not points or len(set(points)) != len(points) or set(points) != data["photos"].keys():
+        raise ValueError("起点或照片索引不一致")
+    paths = set()
+    for pair in data["photos"].values():
+        if not isinstance(pair, list) or len(pair) != 2:
+            raise ValueError("每个起点都需要大图和缩略图")
+        for path in pair:
+            if not isinstance(path, str) or not re.fullmatch(r"\./explore/[0-9a-f]{24}\.webp", path):
+                raise ValueError("起点预览路径错误")
+            paths.add(path[2:])
+    return paths
 
 
 class Release:
@@ -111,6 +134,7 @@ class Release:
         files.update(re.findall(r"arrival/[\w.-]+\.[0-9a-f]{12}\.webp", self.html))
         files.update("home/"+p.name for p in (self.root/"home").iterdir()
                      if re.fullmatch(r"[\w-]+\.(?:webp|mp4)", p.name))
+        files.update(atlas_files(self.root))
         self.pages = {}
         for row in self.world["atlas"]["pages"]:
             digest = row[11]
@@ -129,6 +153,8 @@ class Release:
         for name in self.files:
             data = regular(self.root, name).read_bytes()
             digest = sha(data)
+            if name.startswith("explore/") and not digest.startswith(Path(name).stem):
+                raise ValueError(f"预览图片已变更 {name}")
             ref = self.manifest["files"].get(name)
             if ref and ref != {"bytes": len(data), "sha256": digest}:
                 raise ValueError(f"版本不匹配 {name}")
