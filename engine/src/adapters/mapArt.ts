@@ -21,6 +21,7 @@ import {plantingFor} from './sitePlantings'
 import {family,groveRoot} from '../view/botany/forms'
 import kit from '../content/landscape-kit.json'
 import floors from './surfaceDecks.json'
+import commons from './commonsDecks.json'
 import arena from './arenaInstances.json'
 
 const category=z.enum(['model','tree','cover','finish','apron','road','atlas','flight'])
@@ -69,7 +70,9 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
   const docs=campus?mapDocuments(root):[]
   const registry=sourcePages(root,docs,true)
   const regions=campus?modelRegions(d,root)??[]:[]
-  const decks:Record<string,typeof floors.archives>=campus?floors:{}
+  const decks:Record<string,typeof floors.archives>=campus?{...floors,...commons}:{}
+  const deckPath=(key:string)=>Object.hasOwn(commons,key)?'src/adapters/commonsDecks.json':'src/adapters/surfaceDecks.json'
+  const deckStyles=['','原铺面细纹','浅釉砖','花岗岩','场地草皮','塑胶面层','矿物铺装','沥青路面','植被边坡']
   const instanced=new Map<string,Map<string,Use>>()
   const track=(key:string,id:string,unit:string,n=1)=>{
     const refs=instanced.get(key)??new Map<string,Use>()
@@ -125,12 +128,16 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
     const detail=asset==='huize'?d.models.huizeDetail:undefined
     if(detail)files.push(file(detail))
     const used=new Set<string>()
+    const surfaceFaces:Record<string,number>={}
     if(deck){
-      if(deck.sha256!==model.sha256)stale('src/adapters/surfaceDecks.json',asset)
+      if(deck.sha256!==model.sha256||Object.hasOwn(floors,asset)&&Object.hasOwn(commons,asset))stale(deckPath(asset),asset)
       else for(const p of deck.parts)for(const [,n,slot,,repeat=1]of p.runs){
-        // Slot 1 preserves the model's own tile joints, no overlaid grid.
-        const id=['','floor.authored','floor.porcelain','floor.granite'][slot]
-        if(!id){issues.push({kind:'invalid',file:'src/adapters/surfaceDecks.json',dependency:asset});continue}
+        // Authored surfaces get grain over the original colour. Keep the
+        // actual number of triangles per finish available to editors.
+        const style=deckStyles[slot]
+        if(!style){issues.push({kind:'invalid',file:deckPath(asset),dependency:asset});continue}
+        const id=slot===2?'floor.porcelain':slot===3?'floor.granite':'floor.authored'
+        surfaceFaces[style]=(surfaceFaces[style]??0)+n*repeat
         track(id,asset,'faces',n*repeat);used.add(id)
       }
     }
@@ -140,14 +147,15 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
     const region=regions.find(r=>r.asset===asset)
     rows.push({kind:'model',id:'model.'+asset,name:hosts[0].name??asset,hosts:hosts.map(e=>e.id),
       assets:[asset],uses:hosts.map(e=>({id:e.id,count:model.instances,unit:'instances'})),files,
-      detail:{origin,sourcePages:ref,recipe:builders[asset],blend:asset==='arena'&&arena.modelSha256===model.sha256?
+      detail:{origin,sourcePages:ref,surfaceFaces:deck?surfaceFaces:undefined,definition:deck?deckPath(asset):undefined,
+        recipe:builders[asset]??(deck?'scripts/inspection/sitefit/'+(Object.hasOwn(commons,asset)?'commons':'decks')+'.py':undefined),blend:asset==='arena'&&arena.modelSha256===model.sha256?
           {path:arena.blend,sha256:arena.blendSha256}:undefined,
         triangles:model.triangles,instances:model.instances,finishes:[...used],art:!!card,
         loading:detail?'near-detail':region?'regional':'base',bounds:region?.bounds,
         position:hosts[0].p,inspect:{schema:1,asset,layer:'sources'}}})
   }
   for(const asset of Object.keys(cards))if(!known.has(asset))stale('content/authoring/campus-art.json',asset)
-  for(const asset of Object.keys(decks))if(!known.has(asset))stale('src/adapters/surfaceDecks.json',asset)
+  for(const asset of Object.keys(decks))if(!known.has(asset))stale(deckPath(asset),asset)
   if(campus&&s){
     const trees=(code:number)=>kit.trees[family(code)].id
     for(const ids of s.forest.values())for(const i of ids)track(trees(s.trees[i+5]),'surface.trunk','trees')
@@ -236,12 +244,12 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
       const hosts=unique([...grouped,...refs.flatMap(r=>r.hosts)])
       const assets=unique(refs.flatMap(r=>r.assets))
       rows.push({kind,id:spec.id,name:spec.name,files:[],assets,hosts,uses,
-        detail:{spec,recipe,places:hosts.map(h=>names.get(h)).filter(Boolean),definition:spec.id==='floor.authored'?'src/adapters/surfaceDecks.json':'src/content/landscape-kit.json'}})
+        detail:{spec,recipe,places:hosts.map(h=>names.get(h)).filter(Boolean),definition:spec.id==='floor.authored'?'src/adapters/surfaceDecks.json · src/adapters/commonsDecks.json':'src/content/landscape-kit.json'}})
     }
     for(const item of kit.trees)append('tree',item,'src/view/botany/forms.ts')
     for(const item of kit.groundcover)append('cover',item,'src/view/botany/understory.ts')
     for(const item of kit.finishes)append('finish',item,item.map?'src/view/sitePaint.ts':'src/view/campusMaterials.ts')
-    if(instanced.has('floor.authored'))append('finish',{id:'floor.authored',name:'模型原铺装 · 保留砖缝'},'src/view/surfaceDecks.ts')
+    if(instanced.has('floor.authored'))append('finish',{id:'floor.authored',name:'原模型表面 · 保留原分色与接缝'},'src/view/surfaceDecks.ts')
     const add=(id:string,name:string,ref:FileRef,detail:object={})=>rows.push({
       id:'atlas.'+id,kind:'atlas',name,detail,hosts:[],uses:[],assets:[],files:[file(ref)]})
     // The WSP is a logical view assembled by the compiler from a base and revision,

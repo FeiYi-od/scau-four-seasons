@@ -18,6 +18,18 @@ const def=compile(loadSources('campus'),'campus')
 const s=surfaceFor(def)!,index=artDirectory(def,'.',true)
 const get=(args:object)=>searchArt(index,def,mapArtRequest.parse({schema:1,audit:true,...args}))
 
+test('art / common surfaces expose the production masks and authoring recipe per model',()=>{
+  const usage=get({id:'floor.authored'}).items[0].uses
+  for(const [asset,style] of [['hsarch','矿物铺装'],['hsyard','沥青路面'],['hslane','植被边坡'],['hstrack','场地草皮']]){
+    const row=get({id:'model.'+asset}).items[0]
+    const profile=row.detail as {surfaceFaces:Record<string,number>;definition:string;recipe:string}
+    assert.equal(profile.definition,'src/adapters/commonsDecks.json')
+    assert.equal(profile.recipe,'scripts/inspection/sitefit/commons.py')
+    assert.ok(profile.surfaceFaces[style]>0)
+    assert.equal(usage.find(u=>u.id===asset)?.count,Object.values(profile.surfaceFaces).reduce((a,b)=>a+b,0))
+  }
+})
+
 test('art / query joins the actual model, deck, apron and original site without parsing each mesh',()=>{
   const hall=get({asset:'qilin37'})
   for(const id of ['model.qilin37','apron.q37','path.stone','cover.ribbon'])

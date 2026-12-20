@@ -248,6 +248,30 @@ test('botany / short turf uses a single repeatable 64 KiB channel with mipmaps',
   assert.ok(Math.abs(sum/data.length/255-.385)<.01)
 })
 
+test('botany / separate plazas, aprons and treads own their footprint even before the GLB loads',()=>{
+  const eye=new T.Vector3(0,1,0),view=new T.Frustum().setFromProjectionMatrix(new T.Matrix4())
+  const soil=patch(4,100),out=new T.InstancedBufferAttribute(new Float32Array(256*4),4)
+  const read=(kind:string,y:number,support=true)=>{
+    const row={layer:'survey',kind,support}
+    const data=Object.assign(sample(),{
+      layers:{},pages:new Map([[0,[row]]]),
+      triangles:()=>Float32Array.of(-3,y,-3,3,y,-3,-3,y,3, 3,y,-3,3,y,3,-3,y,3),
+    })
+    const grid=new GrassGrid(data,16,.28)
+    grid.reset(eye)
+    grid.sample(soil)
+    grid.finish()
+    return grid.collect(out,view,eye)
+  }
+  const meadow=read('survey-lawn',1)
+  assert.ok(meadow>60)
+  for(const kind of ['survey-floor','hsreal-east-paving','hsreal-west-apron','hsreal-east-steps']){
+    assert.equal(read(kind,1.06),0,kind)
+    assert.equal(read(kind,3.1),meadow)
+    assert.equal(read(kind,1.04,false),meadow)
+  }
+})
+
 test('botany / the foot of a blade clears a hard edge, while overhead decks keep the lawn below',()=>{
   const grid=new GrassGrid(sample(),16,.28),out=new T.InstancedBufferAttribute(new Float32Array(256*4),4)
   const eye=new T.Vector3(0,1,0),view=new T.Frustum().setFromProjectionMatrix(new T.Matrix4())

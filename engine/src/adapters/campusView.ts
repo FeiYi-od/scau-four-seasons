@@ -6,7 +6,8 @@ import {registerLayer} from '../view/layers'
 import {createGrounds} from '../view/grounds'
 import {displayRegions} from './regionEnvelopes'
 import {dressDecks} from '../view/surfaceDecks'
-import decks from './surfaceDecks.json'
+import stationDecks from './surfaceDecks.json'
+import commons from './commonsDecks.json'
 import {orderSurfaces} from '../view/surfaceOrder'
 import {Landscape} from '../view/campus'
 import gateInscription from '../view/gateInscription.json'
@@ -26,6 +27,8 @@ import {tileFinish} from '../view/ceramic'
 import {campusTiles} from './campusTiles'
 import {campusInterior} from './campusInterior'
 import {campusMotor} from './campusFleet'
+
+const decks={...stationDecks,...commons}
 
 registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,partition,regional,prepareRegion})=>{
   const fixtures=w.def.entities.flatMap(e=>e.id.startsWith('grounds.')&&e.body?.shape==='box'?

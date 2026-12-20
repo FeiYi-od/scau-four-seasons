@@ -62,6 +62,11 @@ def mark(part):
         dominant+=np.sum((leg[:,0]+1j*leg[:,2])**4/np.maximum(.001,(leg*leg).sum(1)))
         for j,(_,_,uid)in enumerate(part.spans if part.repeated else [(i,n,k)]):
             stats[uid]=dict(name=m.objects[uid]['name'],style=style,triangles=int(take.sum()),area=round(float(area[take].sum()),3))
+    target=profile(part,selected,np.angle(dominant)/4)
+    if target:return target,stats
+
+def profile(part,selected,axis):
+    m,material=part.resource,part.material.get('name')
     idx=np.flatnonzero(selected)
     if not len(idx):return
     # Mark the vertices of the existing top triangles. Check both material
@@ -86,10 +91,8 @@ def mark(part):
                 else:prev[4]+=1
                 continue
         packed.append([first,count,style])
-    axis=np.angle(dominant)/4
-    # Average long legs modulo quarter turns, excluding the hypotenuse.
     return dict(name=part.node['name'],vertices=len(vertex),faces=len(part.index),material=material,
-                axis=round(float(axis),6),runs=packed),stats
+                axis=round(float(axis),6),runs=packed)
 
 def build(book,folder):
     out={};measures={}

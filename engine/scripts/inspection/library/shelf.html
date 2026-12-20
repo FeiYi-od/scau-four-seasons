@@ -510,6 +510,7 @@ function openRow(r,append=true){
   if(d.spec?.pitch)record(info,'铺设间距',[d.spec.pitch].flat().join(' × ')+' 米')
   if(d.spec?.codes)record(info,'类型编号',d.spec.codes.join('、'))
   if(d.faces)record(info,'表面',count(d.faces)+' 个面')
+  for(const [label,n] of Object.entries(d.surfaceFaces||{}))record(info,label,count(n)+' 个面')
   if(d.clumps)record(info,'植被',count(d.clumps)+' 丛')
   if(d.contacts)record(info,'接触',count(d.contacts))
   if(d.way)record(info,'路段编号',d.way)

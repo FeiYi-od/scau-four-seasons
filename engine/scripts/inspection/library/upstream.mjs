@@ -8,7 +8,7 @@ import {assetId,artFiles} from '../../art/inventory.mjs'
 
 const base='src/districts'
 const coverNames={
-  'history/jiaosan':'west-v16.jpg','huashan/dorm_12_13':'six-after.jpg',
+  'history/jiaosan':'west-v16.jpg','huashan/dorm_12_13':'six-after.jpg','huashan/precinct':'track.jpg',
   'yanshan/hospital':'west.jpg','yanshan/tianhe_archives':'front.jpg'
 }
 const hash=body=>createHash('sha256').update(body).digest('hex')

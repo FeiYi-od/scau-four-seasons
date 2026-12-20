@@ -10,7 +10,9 @@ import {surfaceLibrary} from '../src/view/sitePaint'
 import {tileFinish} from '../src/view/ceramic'
 import {campusTiles} from '../src/adapters/campusTiles'
 import {dressDecks} from '../src/view/surfaceDecks'
-import book from '../src/adapters/surfaceDecks.json'
+import buildings from '../src/adapters/surfaceDecks.json'
+import commons from '../src/adapters/commonsDecks.json'
+const book={...buildings,...commons}
 
 const library=surfaceLibrary({size:1,data:new Uint8Array(4),axes:[],rect:[0,0,1,1],volume:[0,1,1]})
 const noise=new T.Texture()
@@ -44,7 +46,9 @@ test('source deck masks match only existing upward faces, including the repeated
         const [a,b,c]=verts
         for(let j=0;j<3;j++)verts[j].fromBufferAttribute(pos,index.getX(i+j))
         const up=b.sub(a).cross(c.sub(a)).normalize()
-        assert.ok(Math.abs(up.y)>.99,name+' unintended side face '+i)
+        const style=mask.getX(index.getX(i))
+        const limit=style===8?.24:style===7?.94:style===6?.96:.99
+        assert.ok(name in commons?up.y>limit:Math.abs(up.y)>.99,name+' unintended side face '+i)
         n++
       }
     }

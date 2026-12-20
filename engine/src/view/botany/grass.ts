@@ -7,6 +7,9 @@ import type {ContactPage,SurfaceData} from '../../content/surface'
 // Enforced for both geometries by the cover regression.
 export const rootInset=.182
 
+// Authored hard surfaces in a separate GLB may lie on top of a streamed
+// meadow. Only support pages can claim roots. Keep grass under high spans.
+const groundCover=/-(?:floor|paving|apron|steps)$/
 const scramble=(a:number)=>{
   a=Math.imul(a^(a>>>16),0x7feb352d)
   a=Math.imul(a^(a>>>15),0x846ca68b)
@@ -129,7 +132,7 @@ export class GrassGrid{
     for(let i=low(this.startX);i<=high(this.startX);i++){
       for(let j=low(this.startZ);j<=high(this.startZ);j++){
         for(const row of this.data.pages.get(i*65536+j)??[]){
-          if(!row.layer||!row.support||!row.kind.endsWith('-floor')||next.has(row))continue
+          if(!row.layer||!row.support||!groundCover.test(row.kind)||next.has(row))continue
           const points=this.paving.get(row)??this.data.triangles(row)
           next.set(row,points)
           this.raster(points,1,0,0,0,true)

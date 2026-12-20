@@ -189,7 +189,7 @@ export class Landscape{
     scene.add(this.stage)
     this.skyline=street.skyline
     const palette=contacts.layers?.fit?.palette
-    if(palette)this.finishes=surfaceLibrary(palette)
+    if(palette)this.finishes=surfaceLibrary(palette,this.woods.shade.uniforms.turf.value)
     const uniforms={...this.finishes,...this.colors,...sky.reflectedClouds,...this.wear.uniforms,...this.shapes?.uniforms,...this.lighting.uniforms,...this.skyline?.uniforms,...street.uniforms,...this.woods.shade.uniforms,...weather.uniforms,surfaceNoise:{value:noise}}
     if(!software)this.meadow=new Meadow(contacts,this.stage,compact,uniforms,lawnHeight)
     for(let i=0;i<4;i++){

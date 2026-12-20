@@ -5,7 +5,7 @@ import type {SiteFit} from '../content/siteFit'
 
 // One linear sample set per campus, shared with the independent GLB floors.
 // No sign images, new meshes or additional texture fetches from the network.
-export function surfaceLibrary(palette:NonNullable<SiteFit['palette']>){
+export function surfaceLibrary(palette:NonNullable<SiteFit['palette']>,shortGrass?:T.Texture){
   const {size,data}=palette
   const map=new T.DataTexture(data as Uint8Array<ArrayBuffer>,size,size,T.RGBAFormat,T.UnsignedByteType)
   map.name='Campus · stone, plaza, tile, static contact'
@@ -15,7 +15,7 @@ export function surfaceLibrary(palette:NonNullable<SiteFit['palette']>){
   map.generateMipmaps=true
   map.anisotropy=4
   map.needsUpdate=true
-  return {siteFinish:{value:map},siteAxis:{value:palette.axes.map(v=>new T.Vector4().fromArray(v))},
+  return {siteFinish:{value:map},deckPile:{value:shortGrass??map},siteAxis:{value:palette.axes.map(v=>new T.Vector4().fromArray(v))},
     exteriorVolume:{value:new T.Vector3().fromArray(palette.volume)},exteriorChart:{value:new T.Vector4().fromArray(palette.rect)}}
 }
 
