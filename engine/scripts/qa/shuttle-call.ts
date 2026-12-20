@@ -7,7 +7,7 @@ import {ready} from '../../src/kernel/physics'
 import {look,dist,plane} from '../../src/kernel/math'
 import {HZ,type Cmd} from '../../src/kernel/protocol'
 import {platform,services} from '../../src/systems/shuttleService'
-import {serviceRange} from '../../src/systems/shuttleCall'
+import {serviceRange,hailPoint} from '../../src/systems/shuttleCall'
 import {walkingAt} from '../../src/systems/shuttleFoot'
 
 await ready()
@@ -37,6 +37,7 @@ try{
         met=true;w.load(w.save())
       }else assert(dist(from,to)<.2)
       assert(!events.some(e=>['shuttle.blocked','vehicle.impact','vehicle.scraped'].includes(e.type)))
+      if(plane(w.actor.p,to)<48)assert.equal(hailPoint(w,id),undefined)
       if(events.some(e=>e.type==='shuttle.arrived'))break
     }
     const bus=w.state.vehicles[id]

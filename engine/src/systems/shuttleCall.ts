@@ -74,6 +74,9 @@ export function hailPoint(w:World,id:string,requireLook=false):Vec|undefined{
   const v=w.state.vehicles[id],s=v?.service,a=w.actor
   if(!s||s.hail||s.turnback||s.exit||s.phase!=='driving'||v.speed<.15||
      a.seated||a.riding||a.transition||a.loading||a.righting||a.water||!a.grounded)return
+  // If this is already our booked platform, the bus will wait. Keep the
+  // countdown and cancel action stable instead of asking to flag it twice.
+  if(s.pickup!==undefined&&plane(a.p,services.get(id)!.stops[s.pickup].platform)<7)return
   const at=w.physics.p(id),d=plane(at,a.p)
   if(d>48||Math.abs(at[1]-1-a.p[1])>4||d<2)return
   if(requireLook&&Math.abs(wave(look(a.p,at)-a.yaw))>1.03)return

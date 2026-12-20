@@ -11,11 +11,13 @@ export type Route={name:string;speed:number;stops:Station[]}
 // the rear axle. Height, suspension and obstacle response come from the road.
 // The five names follow models/zijing_shuttle/station.py. Approach the south
 // side of teaching block 4 via the vehicle road, never the pedestrian steps.
+// Hold the outbound lane past the ruby moped. The opposite kerb at Dorm 9
+// is also the last leg of the walk from Dorm 7.
 const poyang:XZ[]=[[-406,303.4],[-471,302],[-508,295],[-546,285],[-572,278],[-595,275],[-610,276],[-625,278],[-646,283],[-674,294]]
 export const services:ReadonlyMap<string,Route>=new Map([['fleet.zijing',{
   name:'紫荆 04 · 校园环线',speed:7.8,stops:[
     {name:'泰山九栋',at:[921.062,-7.69,482.2],platform:[920.43,-8.7,480.34],waiting:[918.49,-8.59,480.31],via:[
-      [903,483],[845,483],[827,483],[819.75,482.95],[817.6,494],[818.2,552],[818.7,651.8],[802,659.5],[760,639.6]]},
+      [903,482.06],[845,483],[827,483],[819.75,482.95],[817.6,494],[818.2,552],[818.7,651.8],[802,659.5],[760,639.6]]},
     {name:'教四',at:[751,2.48,636],platform:[751.02,1.46,634.04],waiting:[749.2,1.54,633.36],via:[
       [718,623.5],[666,614.5],[620.9,612.1],[620,480.7],[608,478.2],[556,478.2],[311,480], [94,478.3],[51,478]]},
     {name:'经管学院',at:[-24,1.15,477.2],platform:[-24.69,0.03,475.36],waiting:[-26.63,-0.05,475.39],via:[

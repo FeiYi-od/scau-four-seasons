@@ -85,7 +85,11 @@ for(const ride of cabins){
     const w=new World(def)
     try{
       w.advance(15)
-      w.run({type:'summon',id});w.advance(15)
+      // Calling the scheduled bus does not teleport it beside the
+      // listener. Test both horns and both door cycles at its actual depot.
+      if(id==='fleet.zijing')w.run({type:'travel',id:'shuttle.taishan9'})
+      else w.run({type:'summon',id})
+      w.advance(15)
       const ping=w.run({type:'bell',id}).find(e=>e.type==='vehicle.bell')!
       assert.equal(ping.data?.remote,true)
       assert.equal(cueFor(w,ping)!.parts.length,20)

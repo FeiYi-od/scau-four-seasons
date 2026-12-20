@@ -7,7 +7,7 @@ import {HZ,rest,type Motion,type Vehicle} from '../kernel/protocol'
 import {clamp,delta,forward,look,plane,vadd,wave} from '../kernel/math'
 import {clearance,steerCurve,pursuitCurve} from './driveLane'
 
-import {clearQueue,stepOut,openDoor} from './shuttleFoot'
+import {clearQueue,stepOut,openDoor,walkToDoor} from './shuttleFoot'
 import {services,nextStation} from './shuttleLines'
 import {joinApproach,serviceLanes as paths} from './shuttleCall'
 export {services,nextStation} from './shuttleLines'
@@ -61,7 +61,9 @@ export function boardService(w:World,id:string){
     if(s.phase==='paused')s.departAt=tick+HZ
   }
   if(s.phase==='boarding'){
-    if(s.initial&&s.guestAt&&tick<s.guestAt)s.guestAt=Math.min(s.guestAt,tick+HZ)
+    // An early boarder can shorten the wait, never the walk from the
+    // queue to the step. Advancing a stride in progress would pop a guest.
+    if(s.initial&&s.guestAt)s.guestAt=Math.min(s.guestAt,tick+walkToDoor)
     const ready=s.initial?(s.guestAt??s.since)+boardTicks:s.since+changeTicks
     s.departAt=Math.max(ready,tick+HZ)
   }

@@ -15,6 +15,7 @@ import {services} from './shuttleLines'
 export type Commuter={rider:number;p:Vec;yaw:number;dir:number;since:number;to:Vec;until:number;steps:number;hidden?:number}
 export type PlatformTraffic={vacant:number[];walking:Commuter[]}
 export const walkLimit=serviceRange-2
+export const walkToDoor=Math.ceil(HZ*1.86)
 
 export function waitPoint(id:string,k:number){
   const stops=services.get(id)!.stops,at=stops[k].at,leg=serviceLanes.get(id)![(k+stops.length-1)%stops.length]
@@ -35,7 +36,7 @@ export function waitingPose(id:string,stop:number,v:Vehicle,tick:number){
   if(s.stop===stop&&s.phase==='boarding'){
     const enter=s.initial?(s.guestAt??s.since):s.since+3*HZ
     if(tick>=enter)return
-    const span=Math.min(enter-s.since,HZ*1.86)
+    const span=Math.min(enter-s.since,walkToDoor)
     if(s.door&&span&&tick>enter-span){
       const t=clamp(1-(enter-tick)/span),u=smooth(t)
       const goal=look(p,s.door)
