@@ -8,7 +8,8 @@
 #handset[data-page=home] .phone-clock{align-content:start;min-height:0;flex:1 0 auto;padding:20px 0 27px;gap:6px;color:white;text-shadow:0 2px 5px #14203250,0 2px 18px #1124318f}
 #handset .phone-clock time{font:560 clamp(47px,7.3vh,65px)/1 system-ui;letter-spacing:-.071em;font-variant-numeric:tabular-nums}
 #handset .phone-clock span{font-size:14px;line-height:1.35;white-space:nowrap}
-#handset .phone-clock .home-locale{max-width:89%;overflow:hidden;text-overflow:ellipsis}
+#handset .phone-clock .home-locale{display:block;max-width:95%;text-overflow:ellipsis;overflow:hidden}
+#handset .phone-clock .home-locale svg{margin-inline-end:4px;vertical-align:-.18em}
 #handset .phone-clock .home-weather{font-weight:520}
 #handset .suggest,#handset .bottom-apps{background:linear-gradient(145deg,#14293470,#0b1a2588);backdrop-filter:blur(24px) saturate(136%);-webkit-backdrop-filter:blur(24px) saturate(136%);box-shadow:inset 0 1px #ffffff47,inset 0 0 0 1px #ffffff18,0 4px 12px #01132921}
 #handset .suggest .row{gap:9px;padding:10px 11px;min-height:65px}
@@ -189,7 +190,7 @@
  #handset .phone-clock time{font-size:clamp(30px,10cqh,50px)}
  #handset .phone-clock span{font-size:12px}
  #handset .phone-clock svg{height:14px;width:14px}
- #handset .phone-clock .home-locale{max-width:65%}
+ #handset .phone-clock .home-locale{max-width:92%;font-size:clamp(10px,4.3cqw,12px);letter-spacing:0}
  #handset[data-page=home] .apps{gap:clamp(5px,2cqh,11px) 0;padding:clamp(7px,2.7cqh,15px) 0}
  #handset .apps .app-tile{min-height:46px;font-size:11px;gap:3px}
  #handset .apps .app-tile>svg{width:clamp(32px,10cqh,45px);height:clamp(32px,10cqh,45px)}

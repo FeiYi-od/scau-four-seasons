@@ -68,7 +68,13 @@ test('site fit / live contact face maps to the unsigned parent index even across
   }
 })
 test('site fit / source addresses, all page variants, material ownership and retirement stay aligned',()=>{
-  let moved=0,removed=0
+  let moved=0,removed=0,retiredPaint=0
+  // A later GLB may replace a *subset* of an older painted WSP chunk.
+  // Split at each independently signed cut and verify both ends of
+  // every surviving and retired run. The fallback retains its colour,
+  // but picking it must identify the replacement rather than a finish.
+  const cuts=s.layers!.cuts!.sites.flatMap(({asset,sha256,render})=>
+    render.map(({page,chunk,drop})=>({page,chunk,drop,asset,sha256})))
   for(const part of fit.spec.display){
     const b=pages.blocks(pages.locate({page:part.page,chunk:part.chunk,sourceFace:0}))[part.chunk]
     const p=lookup.fitted(b)!
@@ -87,11 +93,31 @@ test('site fit / source addresses, all page variants, material ownership and ret
       assert.equal(lookup.edit(b,i)?.placement.status,'retired')
       removed+=n
     }
+    const intervals=cuts.filter(c=>c.page===part.page&&c.chunk===part.chunk)
+      .flatMap(c=>c.drop.map(([i,n])=>({first:i,last:i+n,asset:c.asset,sha256:c.sha256})))
     for(const [i,n,style]of part.finish??[]){
-      assert.equal(lookup.edit(b,i)?.finish,style)
-      assert.equal(lookup.edit(b,i+n-1)?.finish,style)
+      const breaks=new Set([i,i+n])
+      for(const {first,last} of intervals){
+        if(i<first&&first<i+n)breaks.add(first)
+        if(i<last&&last<i+n)breaks.add(last)
+      }
+      const span=[...breaks].sort((a,b)=>a-b)
+      for(let j=1;j<span.length;j++){
+        const start=span[j-1],end=span[j]
+        const prior=intervals.find(r=>r.first<=start&&r.last>=end)
+        if(prior)retiredPaint+=end-start
+        for(const at of [start,end-1]){
+          const hit=lookup.edit(b,at)
+          if(!prior){assert.equal(hit?.finish,style);continue}
+          assert.equal(hit?.placement.status,'retired')
+          assert.equal(hit?.placement.asset,prior.asset)
+          assert.equal(hit?.placement.sha256,prior.sha256)
+          assert.equal(hit?.finish,undefined)
+        }
+      }
     }
   }
+  assert.equal(retiredPaint,27417)
   assert.ok(moved>1000)
   assert.ok(removed>0)
 })

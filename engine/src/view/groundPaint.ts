@@ -5,6 +5,9 @@ import {matches} from './exterior'
 // stored in the same WSP group. The gate plaza has no matching way.
 export const asphalt=[0x797b77,0x747775,0x727575,0x777773]
 export const slabs=[0xb5ad99,0xaeaa99,0xaa947a,0xcfbfac]
+// The three mown swatches from campus/fields.py and their lit WSP
+// equivalents. Never tint the white pitch markings or meadow material.
+export const cutGrass=[0x629547,0x5a8c42,0x5e9148,0x73a54d,0x689747,0x6e9d4b]
 export const soil=/*glsl*/`
 uniform sampler2D treeShade,turf;
 uniform vec3 treeCentre;
@@ -72,6 +75,22 @@ export const paving=/*glsl*/`
         smoothness=.058+.117*wear-.038*shoulder;
         float gloss=sky*(.007+.012*wear)*pow(facing,2.4)*(1.-shoulder*.73);
         specular+=skyTint*gloss;
+      }else if(k==0.&&up>.97&&(${matches(cutGrass)})){
+        // The authored mowing strips stay aligned to the surveyed pitch.
+        // Short pile and scattered darker infill share the existing grass
+        // and noise maps. Fade fibres before they turn into moire on a run.
+        vec2 st=mat2(.8616,-.5076,.5076,.8616)*uv;
+        float blade=1.-smoothstep(.006,.039,pixel);
+        float pile=texture2D(turf,st*1.31+scale.rg*.05).r-.39;
+        vec3 tuft=texture2D(surfaceNoise,st*vec2(.67,.26)+scale.gb*.014).rgb-.5;
+        float sand=smoothstep(.17,.46,tuft.r+.24*tuft.b);
+        float salt=(pile*.42+tuft.g*.21-sand*.105)*blade;
+        float nap=.91+.19*(tint.g-.6)+.086*scale.b+.074*variation;
+        tint=mix(tint,vec3(.236,.402,.256),.41);
+        tint*=nap+.135*fleck.r+.064*fleck.b+salt;
+        tint+=vec3(.012,.019,.014)*sky*facing;
+        filmCover=.31;
+        smoothness=.032+.021*fine;
       }else if(k==0.&&up>.68&&(${matches(slabs)})){
         vec2 st=(point.xz-wearOrigin+scale.rg*.076+variation*.14)/wearSpan;
         float side=texture2D(roadWear,st+.5).g;
