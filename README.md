@@ -11,9 +11,9 @@
 
 引擎、玩法和校园建模都在本仓库的 **[`main`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main)** 分支。请从这里 Fork，向同一个仓库提交 PR。[`gh-pages`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/gh-pages) 存放网页发布文件。本项目由社区制作，非学校官方产品。
 
-**版本存档**　[高清传送与人物工坊 06 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220/engine) · [整仓源码 ZIP，含校园素材](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.zip) · [对应的网页构建](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/35147b30c176dc4eac4a9c8f90fbec0bee9b1eb8) · [旧作《五山来信》及当时的 README](docs/archive/letters.md)
+**版本存档**　[高清传送与人物工坊 06 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.1/engine) · [整仓源码 ZIP，含校园素材](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.1.zip) · [对应的网页构建](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/5ca682312eb32dbcde957ea7e5d83b1e31c541ac) · [旧作《五山来信》及当时的 README](docs/archive/letters.md)
 
-**试一次跨区传送**　从[西园湖侧广场](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.xy.fan)出发，按 **M** 打开地图，搜索「四柱半圆门廊」，选启林南 37 栋的「直接到达」。镜头会拉远俯瞰校园，再推近到门廊。点击画面或按 **Esc** 可跳过。想回西园，按 **P** 打开手机，选「回到上次位置」。
+**试一次跨区传送**　从[西园湖侧广场](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.xy.fan)出发，按 **M** 打开地图，搜索「四柱半圆门廊」，选启林南 37 栋的「直接到达」。镜头会拉远俯瞰校园，再推近到门廊。点击画面或按 **Esc** 可跳过镜头，游戏会等地面加载好再落地。想回西园，按 **P** 打开手机，选「回到上次位置」。
 
 ## 选一件想做的事
 

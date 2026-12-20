@@ -2,7 +2,7 @@
 
 [共建首页](../README.md) · [源代码](src/) · [事件目录](src/kernel/catalog.ts) · [物理与状态](src/kernel/world.ts) · [创作接口](src/authoring/) · [测试](tests/) · [许可与资产](LICENSING.md)
 
-这里是《游历五山》的可编译源代码。日常开发请从[共建仓的 `main` 分支](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/engine)开始。要复现高清传送与人物工坊 06 这一版，可[查看 2026-12-20 源码快照](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220/engine)或[下载整仓 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.zip)。
+这里是《游历五山》的可编译源代码。日常开发请从[共建仓的 `main` 分支](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/engine)开始。要复现高清传送与人物工坊 06 这一版，可[查看 2026-12-20 修订版源码](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.1/engine)或[下载整仓 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.1.zip)。
 
 在[人物工坊](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#atelier)可以预览不同体型、发型和换装。开场照相馆与工坊共用[身形参数](src/ui/admission/tuning.ts)。跨区旅行的[镜头轨迹](src/view/flightPath.ts)、[分区加载](src/view/flightPlate.ts)和[传送状态](src/view/transit.ts)各自独立。普通漫游无需加载航拍底图，远距离传送按需加载起点和终点附近的细节。
 
@@ -63,6 +63,13 @@ npm start
 点击游戏画面后，直接移动鼠标环顾。按 L 释放鼠标，再点画面或再按 L 恢复。WASD 移动或驾驶，方向键也能环顾。T 切换慢走与小跑，Shift 冲刺，空格跳跃或刹车，E 交互，Q 和 R 转动物件，C 切换视角，P 打开手机，M 看地图，F3 检查碰撞。入馆后手机选择打篮球，按住鼠标左键到绿区松开，B 回球。工坊可试着转动长凳穿过窄门。手机触屏用左侧摇杆、右侧滑动和情境按钮。
 
 [车辆与创作接口](docs/mobility.md) · [动捕与动作校验](docs/motion-capture.md) · [腕索](docs/tether.md) · [华农牌坊与通行](docs/gate-fit.md) · [地面标线核验](docs/mark-inventory.md)
+
+网络版会先[准备落地点的地面和近景](src/view/landingPages.ts)。跳过镜头或开启「减少动态效果」也会等待这一步。关键地块下载失败或 12 秒内仍未就绪时，玩家留在原地，可以重新选点。构建后可用[浏览器回归脚本](scripts/inspection/sitefit/flight-web.mjs)分别模拟慢网和缺页。
+
+```sh
+LANDING_DELAY=6200 node scripts/inspection/sitefit/flight-web.mjs dist local/slow-landing
+LANDING_FAIL=1 node scripts/inspection/sitefit/flight-web.mjs dist local/missing-landing
+```
 
 ## 内容和工具
 
