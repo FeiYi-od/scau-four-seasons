@@ -71,7 +71,7 @@ try{
     await page.fill('#find','足球')
     await page.waitForFunction(()=>document.querySelector('#title')?.textContent.includes('六一'))
     assert.equal(new URL(await page.locator('#play').getAttribute('href'),home).hash,'#liuyi.kickoff')
-    for(const id of ['district.liuyi.arrival','district.liuyistore.arrival','liuyi.kickoff']){
+    for(const id of ['district.liuyi.arrival','district.liuyistore.arrival','district.liuyiprops.arrival','liuyi.kickoff']){
       await press('#choices [data-id="'+id+'"]')
       await page.waitForFunction(id=>{
         const image=document.querySelector('#photo')

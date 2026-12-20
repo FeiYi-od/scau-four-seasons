@@ -10,6 +10,9 @@ import {surfaceFor} from '../src/content/surface'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {look,plane,yawQ} from '../src/kernel/math'
+import {SiteStream} from '../src/view/siteStream'
+import {regionSources} from '../src/content/modelRegions'
+import {Scene} from 'three'
 import {modelRegions} from '../scripts/campus/model-regions'
 
 const d=compile(loadSources('campus'),'campus'),field=d.entities.find(isField)!
@@ -23,6 +26,11 @@ test('Liuyi fixtures use one streamed asset, no duplicate main pitch or scoring 
   const region=modelRegions(d)?.find(r=>r.asset==='liuyiprops')
   assert(region&&region.entity==='district.liuyiprops')
   assert.equal(spec.glbSHA256,region.sha256)
+  const entries=regionSources(d,surfaceFor(d)!.layers!.regionSites,modelRegions(d)!)
+  const stand=entries.find(e=>e.asset==='liuyi')!
+  assert.equal(stand.source.fallback,false)
+  const stream=new SiteStream({entries,load:async()=>{throw Error('lazy')}},new Scene(),async()=>()=>{},true,()=>{})
+  assert.equal(stream.metrics.loads,0)
   assert.equal(d.entities.filter(isField).length,1)
   assert.equal(d.entities.filter(e=>e.tags?.includes('goal.frame')).length,6)
   assert(d.models.liuyiprops.bytes<200*1024)

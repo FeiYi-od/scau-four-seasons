@@ -34,7 +34,8 @@ for(const [n,{i,r,w,x}] of vertices.entries()){
   const faces=taps[n].faces.filter(f=>f.kind===0)
   const has=(y:number,...rgb:number[])=>faces.some(f=>rgb.includes(f.rgb)&&Math.abs(f.y*100-y)<.35)
   // Keep the 10 cm concrete drop and 7 cm red buffer. Leave a full
-  // cell behind each goal and exclude the courts, sand and painted turf.
+  // cell behind each goal. The withdrawn basketball surface and old sand
+  // triangles no longer hold the grid above the red rubber.
   const before=source.get(i)??s.grid[i]
   let tag:keyof typeof changes,after:number
   if(has(-287,...rubber)){
@@ -45,7 +46,7 @@ for(const [n,{i,r,w,x}] of vertices.entries()){
     // inner lip to avoid a sawtooth under the outermost wheel path.
     tag='curb'
     after=-287-Math.max(0,Math.min(10,Math.round(11*(r-46.1))))
-  }else if(Math.abs(w)>54.5&&r<36.5&&has(-294,0xab5746)&&faces.every(f=>f.y< -2.935)){
+  }else if(Math.abs(w)>54.5&&r<36.5&&has(-294,0xab5746)){
     tag='apron'
     // Bring the buffer up to the inner edge over its last metre.
     after=-287-Math.max(0,Math.min(7,Math.round(7*(36.5-r))))

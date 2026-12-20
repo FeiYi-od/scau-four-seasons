@@ -556,8 +556,8 @@
     {
       "area": "yanshan",
       "name": "六一运动场",
-      "alias": "六一操场 足球场 约球 五人制 练习赛 友谊赛 挑战赛 阿潘 彩虹看台 显示屏 东南角器材室 61运动场 点球 任意球 五人足球 定位球",
-      "description": "到球门前试试点球、任意球，或找门边的阿潘约场五人制。沿跑道往东走，彩虹看台上能看到整片球场。",
+      "alias": "六一操场 足球场 约球 五人制 练习赛 友谊赛 挑战赛 阿潘 彩虹看台 显示屏 东南角器材室 61运动场 点球 任意球 五人足球 定位球 北弯 红白小球门 器材房",
+      "description": "在门前练点球，或找阿潘约一场五人制。北弯有两座红白小球门，沿着彩虹看台往南可以走到器材室。",
       "points": [
         {
           "id": "liuyi.kickoff",
@@ -569,7 +569,11 @@
         },
         {
           "id": "district.liuyistore.arrival",
-          "label": "器材室"
+          "label": "东南器材室"
+        },
+        {
+          "id": "district.liuyiprops.arrival",
+          "label": "北弯小球门"
         }
       ],
       "main": "liuyi.kickoff"
@@ -1022,16 +1026,16 @@
       "./explore/a4e4fc81f70b6328cbf7c90c.webp"
     ],
     "liuyi.kickoff": [
-      "./explore/26055495084509a7c0a92577.webp",
-      "./explore/1e78cab083138a377bbff6fb.webp"
+      "./explore/b02f49c69c67d47f9388fa94.webp",
+      "./explore/0228c9b0ef2184fba27ed7f2.webp"
     ],
     "district.liuyi.arrival": [
-      "./explore/72953cc463a2a63e99ebc854.webp",
-      "./explore/b733da0bc6da7998dee8bd69.webp"
+      "./explore/06229aca7b5a5902a8f01812.webp",
+      "./explore/c3b3589fd80931121a3d822e.webp"
     ],
     "district.liuyistore.arrival": [
-      "./explore/4b97bf47bd44adcc92165b1a.webp",
-      "./explore/d438403708a42e30c9ab41c2.webp"
+      "./explore/5d9c57f8eeef7fd1dc7a0be8.webp",
+      "./explore/1c815309538da98a9a75df36.webp"
     ],
     "district.tianhe.arrival": [
       "./explore/2ac4cc9f30932c2c00732c40.webp",
@@ -1076,6 +1080,10 @@
     "huashan.stands": [
       "./explore/6edf20a40971b869994a578d.webp",
       "./explore/9c5c68a45456580c9ec1a790.webp"
+    ],
+    "district.liuyiprops.arrival": [
+      "./explore/7c4004ac7863849edd5f8e2e.webp",
+      "./explore/d6475dd170967d4fa1cdcad6.webp"
     ]
   },
   "game": "play.html",

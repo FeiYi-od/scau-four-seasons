@@ -1274,6 +1274,39 @@
       "note": "六一运动场 3.10 m 基准。北梯斜梁上缘避让十级踏面，第四梯道前平台为跳远区留出边界。"
     },
     {
+      "id": "yanshan-liuyiprops",
+      "name": "六一运动场 · 场内设施",
+      "area": "yanshan",
+      "codes": [],
+      "collection": "六一运动场 · 场内设施",
+      "asset": "liuyiprops",
+      "owner": "district.liuyiprops",
+      "anchors": [
+        "district.liuyiprops.arrival"
+      ],
+      "source": "src/campus/fields.py",
+      "sha256": "83f12afd9913b94611994c11ec33f759bd39be4f8334c74270f5c88e3144af00",
+      "glbSHA256": "61e8af09c89633e38478f47a53f997d94c0a76732ccc0ff9a138f82fb87053b7",
+      "digest": "2624a37809f93a387ec393827e47bce68eea5943bf1be4c0ee47a1967f770a8f",
+      "bytes": 3069,
+      "objects": 55,
+      "status": "installed",
+      "bounds": [
+        [
+          -335.20722,
+          -3.13,
+          -710.99742
+        ],
+        [
+          -229.06546,
+          15.89,
+          -584.59599
+        ]
+      ],
+      "parcel": null,
+      "note": "long45343 · PR #41。沿用场地实拍建模。四座横场球门各向场外移 0.45 米，保留边线球判定空间。"
+    },
+    {
       "id": "yanshan-store",
       "name": "六一运动场东南角器材室",
       "area": "yanshan",

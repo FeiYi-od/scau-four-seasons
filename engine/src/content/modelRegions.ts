@@ -4,7 +4,7 @@
 import type {WorldDef,Entity} from './schema'
 import type {SiteCut} from './siteCuts'
 export type ModelRegion={asset:string;entity:string;site:string;sha256:string;bounds:[number,number,number,number]}
-export type AdditiveRegion=Pick<ModelRegion,'site'|'asset'|'bounds'|'sha256'>&{render:SiteCut['render']}
+export type AdditiveRegion=Pick<ModelRegion,'site'|'asset'|'bounds'|'sha256'>&Pick<SiteCut,'render'|'fallback'>
 export type RegionSource=SiteCut|AdditiveRegion
 export type PlacedModel=ModelRegion&{owner:Entity;bytes:number;source:RegionSource}
 

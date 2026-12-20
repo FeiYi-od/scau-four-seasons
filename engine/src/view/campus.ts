@@ -16,6 +16,7 @@ import {addCrossings} from './crossings'
 import {alignJoints} from './joints'
 import {Meadow} from './botany/meadow'
 import {courseDetail,laneBatch} from './grounds/lanes'
+import {fitPitch} from './grounds/pitchFit'
 import {curbReserve,trackCurb} from './grounds/curb'
 import {vergeNormals} from './grounds/verge'
 import {lawnHeight} from './grounds/terrain'
@@ -254,6 +255,7 @@ export class Landscape{
         roadLamps(position,ink,x,y,z,step,'scene.wsp#1/'+e.row[1]+'/'+e.row[2]+'@'+e.row[11],n,this.street.add)
       if(material===0)alignJoints(this.contacts.shape.joins,position,x,y,z,step)
       if(material===0&&ink instanceof Uint8Array)this.contacts.layers?.fit?.render(e.row[11],chunks.length,n,position,ink)
+      if(material===0&&ink instanceof Uint8Array)fitPitch(e.row[11],chunks.length,part,position,ink)
       if(e.row[0]===0&&material===0&&ink instanceof Uint8Array){
         const background=groundBackdrop(e.row[11],chunks.length,part,position,ink)
         const covered=pavingUnder(this.atlas,e.row[11],chunks.length)

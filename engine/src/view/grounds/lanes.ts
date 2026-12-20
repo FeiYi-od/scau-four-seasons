@@ -50,6 +50,26 @@ float pitchArc(vec2 v,float radius,float width,vec2 dx,vec2 dy){
   return pitchStrip(r-radius,width,clamp(length(vec2(dot(n,dx),dot(n,dy))),.001,2.4));
 }
 const vec2 pitchHalf=vec2(33.6719,50.6907);
+// Cross-field stripes from the survey. Resolve at the pixel footprint
+// instead of layering two near-coplanar decks over the white markings.
+float smallPitch(vec2 q,vec2 dx,vec2 dy,vec2 px){
+  vec2 a=abs(q);
+  float v=abs(a.y-.5*pitchHalf.y),w=pitchHalf.x-a.x,h=.5*pitchHalf.y-2.2-v;
+  if(min(w,h)<-.38)return 0.;
+  float edge=max(pitchStrip(h,.095,px.y),pitchStrip(w,.095,px.x));
+  if(min(w,h)<0.)return edge;
+  float paint=max(edge,pitchStrip(a.x,.09,px.x));
+  if(a.x<7.&&v<7.){
+    vec2 centre=vec2(q.x,q.y-sign(q.y)*.5*pitchHalf.y);
+    paint=max(paint,pitchArc(centre,5.5,.09,dx,dy));
+    paint=max(paint,pitchStrip(a.x,.26,px.x)*pitchStrip(v,.26,px.y));
+  }
+  if(w<9.5)paint=max(paint,pitchStrip(v-8.,.09,px.y));
+  if(v<8.)paint=max(paint,pitchStrip(w-9.5,.09,px.x));
+  if(w<3.8)paint=max(paint,pitchStrip(v-4.3,.085,px.y));
+  if(v<4.3)paint=max(paint,pitchStrip(w-3.8,.085,px.x));
+  return max(paint,pitchStrip(w-7.,.26,px.x)*pitchStrip(v,.26,px.y));
+}
 float pitchInk(vec2 q,vec2 dx,vec2 dy,vec2 pixel){
   vec2 a=abs(q);
   float w=pitchHalf.x-a.x,h=pitchHalf.y-a.y;
@@ -83,7 +103,7 @@ export const laneColour=/*glsl*/`
   if(k==0.&&r>36.17&&r<46.60&&point.y>=-2.975&&point.y<=-2.855&&n.y>.99){
     int id=pigment(paint.rgb);
     bool line=id==${0xece9d9}&&abs(point.y+2.857)<.002;
-    bool bed=${matches([0xbb5842,0xc6634b,0xaf4937,0xc6c3af,0xaba799,0xab5746,0x4c8158])};
+    bool bed=${matches([0xbb5842,0xc6634b,0xaf4937,0xc6c3af,0xaba799,0xab5746,0x4c8158,0x538575])};
     if(line||bed){
       // Carry the paint on the coarser rubber beyond the line page's LOD.
       // Keep the close-up surveyed strokes at full density and width.
@@ -91,23 +111,30 @@ export const laneColour=/*glsl*/`
       if(line&&fade>=1.)discard;
       float cover=clamp((laneIntegral(r+.5*footprint)-laneIntegral(r-.5*footprint))/footprint,0.,1.);
       vec3 base=tint;
-      if(line)base=(r<36.5?vec3(198.,195.,175.):r>46.26?vec3(171.,167.,153.):
+      if(line)base=(r<36.5?vec3(198.,195.,175.):r>46.26?vec3(83.,133.,117.):
         r>45.04?vec3(175.,73.,55.):r>38.94&&r<40.16?vec3(198.,99.,75.):vec3(187.,88.,66.))/255.;
       tint=mix(tint,mix(base,vec3(236.,233.,217.)/255.,cover),fade);
     }
   }
   // An elevated camera can lose the thin line pages or see less than
   // one pixel across a stroke. The eye and penalty views stay unchanged.
-  float pitchCover=0.;
+  float pitchCover=0.,crossCover=0.;
+  vec2 dx=dFdx(q),dy=dFdy(q);
+  vec2 span=clamp(sqrt(dx*dx+dy*dy),vec2(.001),vec2(2.4));
+  if(k==0.&&point.y< -2.855&&n.y>.99){
+    int id=pigment(paint.rgb);
+    if(id==5473653&&abs(point.y+2.97)<.002)
+      tint=mix(tint,vec3(171.,167.,153.)/255.,smoothstep(48.03,48.07,r));
+    if(point.y> -2.873&&(id==7513164||id==4419651||id==15526361)&&
+        all(lessThan(abs(q),pitchHalf+vec2(.2))))crossCover=smallPitch(q,dx,dy,span);
+  }
   if(cameraPosition.y>5.13){
-    vec2 dx=dFdx(q),dy=dFdy(q);
-    vec2 span=clamp(sqrt(dx*dx+dy*dy),vec2(.001),vec2(2.4));
     float blend=smoothstep(8.,18.,cameraPosition.y+2.87)*
       max(smoothstep(.043,.095,max(span.x,span.y)),smoothstep(26.,42.,d));
     if(blend>0.&&k==0.&&all(lessThan(abs(q),pitchHalf+vec2(1.3)))&&point.y>=-2.945&&point.y<=-2.855&&n.y>.99){
       int id=pigment(paint.rgb);
       bool stroke=id==${0xece9d9}&&abs(point.y+2.857)<.002;
-      bool fieldBed=${matches([0x73a54d,0x689747,0x6e9d4b,0x4c8158,0xab5746])};
+      bool fieldBed=${matches([0x72a44c,0x437043,0x4c8158,0xab5746,0xbb5842])};
       if(stroke||fieldBed){
         // One blend, drawn once. When the bed owns all coverage, retire
         // the original line fragment, even if its page remains resident.
@@ -115,7 +142,7 @@ export const laneColour=/*glsl*/`
         pitchCover=blend*pitchInk(q,dx,dy,span);
         if(stroke){
           float row=mod(floor((pitchHalf.y-q.y)*8./pitchHalf.y),4.);
-          tint=(row==0.?vec3(104.,151.,71.):row==2.?vec3(110.,157.,75.):vec3(115.,165.,77.))/255.;
+          tint=(mod(row,2.)==0.?vec3(67.,112.,67.):vec3(114.,164.,76.))/255.;
           pitchCover+=1.-blend;
         }
       }

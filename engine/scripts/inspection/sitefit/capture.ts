@@ -7,6 +7,7 @@ import {surfaceFor} from '../../../src/content/surface'
 import {SpatialPages} from '../../../src/adapters/mapGeometryPages'
 import {flightInputs} from '../../../src/adapters/artSources'
 import {plantingFor} from '../../../src/adapters/sitePlantings'
+import {fitPitch} from '../../../src/view/grounds/pitchFit'
 import {groundBackdrop} from '../../../src/view/groundBackdrop'
 import {alignJoints} from '../../../src/view/joints'
 import {drape,allowance} from '../../../src/view/botany/ground'
@@ -70,6 +71,7 @@ for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
     s.layers?.roadbed?.render(key,chunk,fragment,position)
     alignJoints(s.shape.joins,position,ox,oy,oz,q)
     s.layers?.fit?.render(key,chunk,fragment,position,ink)
+    fitPitch(key,chunk,part,position,ink)
     let parents:Uint32Array|undefined
     if(band===0){
       const backdrop=groundBackdrop(key,chunk,part,position,ink)

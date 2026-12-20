@@ -123,7 +123,8 @@ export class ContactLayers{
           const placement=Array.isArray(header.placements)?header.placements.find(s=>s?.asset===asset):undefined
           if(placement&&placement.sha256!==header.models[asset])throw Error('Mismatched model source '+asset)
           this.additions.push({site:placement?.site??header.name+'.'+asset,asset,bounds,
-            sha256:header.models[asset],render:placement?.render??[]})
+            sha256:header.models[asset],render:placement?.render??[],
+            ...placement?.fallback===false?{fallback:false}:{}})
         }
       }
       if(header.openings!==undefined){

@@ -7,7 +7,7 @@ export const asphalt=[0x797b77,0x747775,0x727575,0x777773]
 export const slabs=[0xb5ad99,0xaeaa99,0xaa947a,0xcfbfac]
 // The three mown swatches from campus/fields.py and their lit WSP
 // equivalents. Never tint the white pitch markings or meadow material.
-export const cutGrass=[0x629547,0x5a8c42,0x5e9148,0x73a54d,0x689747,0x6e9d4b]
+export const cutGrass=[0x629547,0x5a8c42,0x5e9148,0x73a54d,0x689747,0x6e9d4b,0x437043,0x72a44c]
 export const soil=/*glsl*/`
 uniform sampler2D treeShade,turf;
 uniform vec3 treeCentre;

@@ -140,7 +140,7 @@ test('Liuyi / all original solid paving fragments survive the optional trim dist
 
 test('Liuyi / calibrated support follows both bends and straights and leaves the pitch and goals alone',()=>{
   const s=surfaceFor(d)!,site=s.layers!.cuts!.sites.find(v=>v.asset==='liuyi')!
-  assert.equal(site.grid.length,718)
+  assert.equal(site.grid.length,870)
   for(const [i,before,after] of site.grid){
     const x=s.shape.x+(i%s.cols)*s.shape.step,z=s.shape.z+Math.floor(i/s.cols)*s.shape.step
     const [u,,w]=localPoint(field,[x,0,z])

@@ -250,6 +250,7 @@ ${paving}
       else tint*=1.+(scale.x*.044+fleck.g*.051)*close;
       #ifdef LIUYI_LANES
         if(pitchCover>0.)tint=mix(tint,vec3(236.,233.,217.)/255.,pitchCover);
+        if(crossCover>0.)tint=mix(tint,vec3(228.,192.,76.)/255.,crossCover*.91);
       #endif
       if(k>=40.&&k<=42.){
         tint*=.83+.17*joints(uv,vec2(.79,.47),.005,pixel);
