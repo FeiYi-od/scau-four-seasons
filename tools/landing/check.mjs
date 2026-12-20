@@ -56,7 +56,12 @@ try{
     await press('#explore')
     await page.waitForURL(/explore\.html\?quality=clear/)
     await page.waitForFunction(()=>document.querySelector('#photo')?.naturalWidth>0)
-    assert((await page.locator('#places button').count())>=25)
+    assert((await page.locator('#places button').count())>=29)
+    assert(await page.evaluate(()=>{
+      const tabs=document.querySelector('#tabs')
+      return tabs.scrollWidth<=tabs.clientWidth+1&&[...tabs.children].every((t,i,all)=>
+        !i||t.getBoundingClientRect().left>=all[i-1].getBoundingClientRect().right-.5)
+    }),'area tabs overlap or clip')
     await page.waitForFunction(()=>{
       const list=document.querySelector('#places').getBoundingClientRect()
       const images=Array.from(document.querySelectorAll('#places img')).filter(i=>i.getBoundingClientRect().top<list.bottom)
@@ -77,6 +82,28 @@ try{
       assert.equal(point.searchParams.get('quality'),'clear')
     }
     await frame('football')
+    await page.fill('#find','档案馆')
+    assert.equal(await page.locator('#places button').count(),2)
+    for(const [term,title,points,shot] of [
+      ['华农档案馆','华农档案馆',['district.archives.entry'],''],
+      ['天河档案馆','天河区国家档案馆',['district.tianhe.arrival','district.tianhe.gallery','district.tianhe.lobby'],'archives'],
+      ['华山十二栋','华山 12 栋',['district.hs17.open'],''],
+      ['华山13栋','华山 13 栋',['district.hs17.mixed'],'room']
+    ]){
+      await page.fill('#find',term)
+      assert.equal(await page.locator('#title').textContent(),title)
+      for(const id of points){
+        await press('#choices [data-id="'+id+'"]')
+        await page.waitForFunction(id=>{
+          const photo=document.querySelector('#photo')
+          return photo?.dataset.id===id&&photo.naturalWidth>0
+        },id)
+        const point=new URL(await page.locator('#play').getAttribute('href'),home)
+        assert.equal(point.hash,'#'+id)
+        assert.equal(point.searchParams.get('quality'),'clear')
+      }
+      if(shot)await frame(shot)
+    }
     await page.fill('#find','游泳场')
     await page.waitForFunction(()=>document.querySelector('#title')?.textContent.includes('游泳'))
     await page.locator('#choices button').last().click()

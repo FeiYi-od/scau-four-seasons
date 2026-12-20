@@ -4,7 +4,8 @@
     "center": "中心区",
     "taishan": "泰山",
     "qilin_south": "启林南",
-    "yanshan": "燕山"
+    "yanshan": "燕山",
+    "huashan": "华山"
   },
   "menu": [
     {
@@ -131,8 +132,8 @@
     },
     {
       "area": "center",
-      "name": "档案馆",
-      "alias": "华南农业大学档案馆 ZX-003",
+      "name": "华农档案馆",
+      "alias": "华南农业大学档案馆 校档案馆 学校档案馆 中心区档案馆 ZX-003",
       "description": "从西门穿过门厅，沿折返楼梯走上三楼回廊。",
       "points": [
         {
@@ -555,8 +556,8 @@
     {
       "area": "yanshan",
       "name": "六一运动场",
-      "alias": "六一操场 足球场 约球 五人制 练习赛 友谊赛 挑战赛 阿潘 彩虹看台 显示屏 东北角器材室 61运动场",
-      "description": "在南边球门前试两脚，找门柱旁的阿潘约场球。也可以沿跑道上东看台，在大屏幕下找个座位。",
+      "alias": "六一操场 足球场 约球 五人制 练习赛 友谊赛 挑战赛 阿潘 彩虹看台 显示屏 东北角器材室 61运动场 点球 任意球 五人足球 定位球",
+      "description": "到球门前试试点球、任意球，或找门边的阿潘约场五人制。沿跑道往东走，彩虹看台上能看到整片球场。",
       "points": [
         {
           "id": "liuyi.kickoff",
@@ -572,6 +573,53 @@
         }
       ],
       "main": "liuyi.kickoff"
+    },
+    {
+      "area": "yanshan",
+      "name": "天河区国家档案馆",
+      "alias": "紫薇路1号 天河档案馆 天河区档案馆 国家档案馆 档案查阅 燕山档案馆 YS-019",
+      "description": "从紫薇路穿过前院，到一楼查阅大厅找个座位。沿大厅东侧的楼梯上二楼，展柜就在回廊旁。",
+      "points": [
+        {
+          "id": "district.tianhe.arrival",
+          "label": "紫薇路"
+        },
+        {
+          "id": "district.tianhe.lobby",
+          "label": "查阅大厅"
+        },
+        {
+          "id": "district.tianhe.gallery",
+          "label": "二楼展厅"
+        }
+      ],
+      "main": "district.tianhe.arrival"
+    },
+    {
+      "area": "huashan",
+      "name": "华山 12 栋",
+      "alias": "华山十二栋 华山12栋宿舍 华山十二栋宿舍 12栋 华山学生宿舍 六人间 南翼 圆塔 HS-012",
+      "description": "从六人间走到阳台，再回到外廊。沿着宿舍门口的浅色地砖往西走，能到两栋之间的圆塔。",
+      "points": [
+        {
+          "id": "district.hs17.open",
+          "label": "六人间"
+        }
+      ],
+      "main": "district.hs17.open"
+    },
+    {
+      "area": "huashan",
+      "name": "华山 13 栋",
+      "alias": "华山十三栋 华山13栋宿舍 华山十三栋宿舍 13栋 华山学生宿舍 六人间 北翼 车棚 HS-013",
+      "description": "从书桌旁走出宿舍，沿长廊到楼梯口。下楼穿过架空层，车棚外还有一条通往草地的小路。",
+      "points": [
+        {
+          "id": "district.hs17.mixed",
+          "label": "六人间"
+        }
+      ],
+      "main": "district.hs17.mixed"
     }
   ],
   "photos": {
@@ -896,16 +944,36 @@
       "./explore/a4e4fc81f70b6328cbf7c90c.webp"
     ],
     "liuyi.kickoff": [
-      "./explore/35ebeb82803aa109cf42b648.webp",
-      "./explore/93115cdb9dea42e8fa10178e.webp"
+      "./explore/26055495084509a7c0a92577.webp",
+      "./explore/1e78cab083138a377bbff6fb.webp"
     ],
     "district.liuyi.arrival": [
-      "./explore/96c06e9d6f3f90c2d6957fc4.webp",
-      "./explore/13b12f098c65a01fada52d23.webp"
+      "./explore/72953cc463a2a63e99ebc854.webp",
+      "./explore/b733da0bc6da7998dee8bd69.webp"
     ],
     "district.liuyistore.arrival": [
-      "./explore/5d9d16ab99793771e09a5f49.webp",
-      "./explore/6ef9483c771213e97411440b.webp"
+      "./explore/4b97bf47bd44adcc92165b1a.webp",
+      "./explore/d438403708a42e30c9ab41c2.webp"
+    ],
+    "district.tianhe.arrival": [
+      "./explore/2ac4cc9f30932c2c00732c40.webp",
+      "./explore/670be554f7dd122154828448.webp"
+    ],
+    "district.tianhe.lobby": [
+      "./explore/1dfa4bc7ce8ab5cdaa035300.webp",
+      "./explore/087065dc38fbcec6603aa88a.webp"
+    ],
+    "district.tianhe.gallery": [
+      "./explore/a4cf6dc9afec4b8e582c1ac3.webp",
+      "./explore/34b4847fb79854db8a9fb4e2.webp"
+    ],
+    "district.hs17.open": [
+      "./explore/5d3eb74733b4849c1d30c268.webp",
+      "./explore/7264b81c7dbb5b469a60b758.webp"
+    ],
+    "district.hs17.mixed": [
+      "./explore/1d9560d5decbf8094563496b.webp",
+      "./explore/7969b1138b0b7dd4f198f728.webp"
     ]
   },
   "game": "play.html",
