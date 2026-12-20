@@ -1,15 +1,15 @@
 # 五山 · Wushan
 
-[进入《游历五山》](https://kevinyoung-kw.github.io/scau-four-seasons/play.html) · [选出发点](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html) · **[引擎源码](engine/)** · [自己做玩法](game/) · [建模与下载](docs/REBUILD.md) · [参与共建](CONTRIBUTING.md)
+**[引擎源码](engine/)** · [进入《游历五山》](https://kevinyoung-kw.github.io/scau-four-seasons/play.html) · [选出发点](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html) · [自己做玩法](game/) · [建模与下载](docs/REBUILD.md) · [参与共建](CONTRIBUTING.md)
 
-这里是《游历五山》的开发主仓。**引擎、玩法和校园建模都在 `main`。** 你可以改一张椅子能坐几个人，决定球怎么弹、角色怎样走，或把宿舍楼做得更像记忆里的样子。华南农业大学五山校区是这个开源引擎的第一张大型地图。本项目由社区制作，非学校官方产品。
+**五山是用 TypeScript、Three.js 和 Rapier 编写的开源三维游戏引擎。** 《游历五山》是它的第一部作品。你可以骑小蓝进体育馆，带着篮球穿过校区，也可以在自己的分支上改掉球的弹性、替角色加一个动作，或者把熟悉的宿舍楼带进来。
 
 <p align="center">
-  <picture id="华农四季数字校园">
-    <source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.jpg">
-    <img src="docs/cover.jpg" width="100%" alt="SCAU 华南农业大学四季数字校园。四张渲染图从左到右是行政楼、五号楼、牌坊门和惠泽亭。">
-  </picture>
+  <a href="https://kevinyoung-kw.github.io/scau-four-seasons/"><img src="docs/play/home.jpg" width="49%" alt="游历五山首页，进入游戏或打开地图"></a>
+  <a href="https://kevinyoung-kw.github.io/scau-four-seasons/play.html#admission"><img src="docs/play/portrait.jpg" width="49%" alt="五山照相馆，在自己的纪念学生证上选择形象和穿着"></a>
 </p>
+
+引擎、玩法和校园建模都在本仓库的 **`main`** 分支。开发从这里 Fork，提交到同一个地方。[`gh-pages`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/gh-pages) 只放发布文件。旧版《五山来信》的源码和开发入口已移到[历史快照](docs/archive/letters.md)，那里保留当时的 README。本项目由社区制作，非学校官方产品。
 
 ## 选一件想做的事
 
@@ -20,6 +20,7 @@
 | 改人物、镜头、声音和界面 | [画面](engine/src/view/) · [界面](engine/src/ui/) · [客户端](engine/src/app/) | 桌面与触屏、第一和第三人称 |
 | 改楼、路面、场馆或载具 | [建模源码](src/) · [模型](models/) · [十区进度](#建模进度) | [提取局部再回装](tools/site_patch/README.md) · [登记偏差](docs/model-deviations/) |
 | 让 Agent 接手 | [仓库说明](AGENTS.md) · [创作接口](engine/src/authoring/) · [事件](engine/docs/event-author.md) | 预演变更、检查来源、模拟与撤销 |
+| 改首页、四季影集或出发点 | [首页源码](tools/landing/) · [地点和预览图](tools/landing/atlas/) | [整站构建与入口检查](tools/landing/README.md) |
 
 ### 从源码启动
 
@@ -34,20 +35,35 @@ npm run dev
 
 打开 [本地游戏](http://127.0.0.1:4187/)。首访可以自己捏脸、拍一张纪念学生证，也可直接进校。按 **P** 打开手机，**M** 看地图，**Z** 切换小地图，**C** 切换视角，**L** 释放鼠标。
 
-### 只想试一个玩法包
+### 自己写第一个玩法
 
-回到仓库根目录。只用 Python 和 Git，首次预览会拉取固定的公开运行版。
+在仓库根目录使用 Python 3.10+。下面三条命令会生成一个[可以继续改的 JSON 包](game/packs/)，检查它，再用公开运行版试玩。首次预览需要 Git 下载游戏资源。
 
 ```sh
-python3 -I tools/gamekit/build.py --example --serve
+python3 -I tools/gamekit/new.py --id my.walk --title 亭边小坐 --place garden.zone.pavilion --place garden.seat.1
+python3 -I tools/gamekit/build.py --check
+python3 -I tools/gamekit/build.py --serve
 ```
 
-以球类运动为例，可以先让一个球进入某个区域时触发事件。要给角色加脚部动作、计算触球冲量，或判断球是否完整越过门线，直接从 [物理世界](engine/src/kernel/world.ts)、[输入与命令](engine/src/kernel/protocol.ts) 和 [事件目录](engine/src/kernel/catalog.ts) 入手。把复现步骤和测试随代码提交到同一个仓库即可。
+打开 [试玩页](http://127.0.0.1:4187/play.html)，按 **P** 选择「亭边小坐」。想换地点，用 `python3 -I tools/gamekit/new.py --list garden` 查询可用 ID。只想先看内容，在生成命令末尾加 `--preview`。已有同名包时工具会保留原文件。
+
+**要改底层规则也可以。** 例如[这个测试](engine/tests/contributions.test.ts)让玩家站在原地，球进入区域、停稳、离开，各产生一次事件。要加入脚部动作、触球冲量或判断球是否完整越过门线，直接改[物理世界](engine/src/kernel/world.ts)、[输入与命令](engine/src/kernel/protocol.ts)和[事件目录](engine/src/kernel/catalog.ts)，带着复现步骤和测试提 PR。
+
+### 预览自己的完整网站
+
+在仓库根目录安装依赖并构建。成品包含首页、影集、选点、引擎、校园和你的玩法，放在空的 `_site/` 目录里。
+
+```sh
+npm --prefix engine ci
+python3 -I tools/gamekit/build.py --source --out _site --serve 4287
+```
+
+打开[本地首页](http://127.0.0.1:4287/)。也可在自己 Fork 的 **Actions → Game Preview** 构建下载包，或[部署到自己的 GitHub Pages](game/README.md#试玩投稿与上线)。普通 PR 只运行检查，官网由维护者复测后发布。
 
 [首页与四季影集](https://wushan.kw-aigc.cn/) · [五山作品展](#五山作品展) · [旧作《五山来信》归档](docs/archive/letters.md)
 
 <details>
-<summary><strong>商用许可</strong> · 代码和提示词可商用，查看具体条件</summary>
+<summary><strong>代码、建模与素材许可</strong> · 分发与商用条件</summary>
 
 #### 使用与商用
 
@@ -63,13 +79,22 @@ python3 -I tools/gamekit/build.py --example --serve
 
 [车模来源](models/README.md) · [引擎与素材许可](engine/LICENSING.md) · [地形数据来源](src/campus/terrain74/CREDITS.md)
 
-封面的四张图来自项目渲染。SCAU 字标由几何线条绘成，中文标题用[思源宋体](https://github.com/adobe-fonts/source-han-serif/blob/release/LICENSE.txt)，五号楼拆解图用[思源黑体](https://github.com/adobe-fonts/source-han-sans/blob/release/LICENSE.txt)。
+「建模进度」的四张图来自项目渲染。SCAU 字标由几何线条绘成，中文标题用[思源宋体](https://github.com/adobe-fonts/source-han-serif/blob/release/LICENSE.txt)，五号楼拆解图用[思源黑体](https://github.com/adobe-fonts/source-han-sans/blob/release/LICENSE.txt)。
 
 地图数据 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)（[ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)）。补充轮廓来自 [East Asian Buildings](https://doi.org/10.5281/zenodo.8174931)（[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/)）。
 
 </details>
 
 ## 建模进度
+
+<p align="center">
+  <picture id="华农四季数字校园">
+    <source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.jpg">
+    <img src="docs/cover.jpg" width="100%" alt="SCAU 华南农业大学四季数字校园。四张渲染图从左到右是行政楼、五号楼、牌坊门和惠泽亭。">
+  </picture>
+</p>
+
+以下统计按 Blender 整校工程的**独立外模**计算。游戏里能否进入、是否有碰撞，以及调查记录是否关联了来源，分别核对。四区漫游可从 [25 处地点、80 个起点](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html) 进入。
 
 **12 月 19 日 · 全校登记的 372 栋楼里，41 栋有独立外模，占 11.02%。** [按楼名或编号查进度](docs/progress/districts/exteriors.csv)
 
@@ -103,7 +128,7 @@ python3 -I tools/gamekit/build.py --example --serve
 
 ## 完善校园模型
 
-[已登记的 92 栋学生宿舍](docs/progress/districts/README.md#宿舍)里，目前只有小五山的四栋和泰山 9 栋有独立模型。欢迎从你住过的那栋楼开始。
+[已登记的 92 栋学生宿舍](docs/progress/districts/README.md#宿舍)都可以按片区查找。想补一处细节，先看[独立外模清单](docs/progress/districts/exteriors.csv)、当前引擎和开放中的 PR，欢迎从你住过的那栋楼开始。
 
 - 记得宿舍入口朝哪边、三角市哪两家店挨着，可以[补充照片或线索](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)。写清地点、大概年份和观察方向就行。附图请去掉定位，遮住人脸、车牌和学号。
 - 想补一段走廊或一排阳台，可以[按片区找模型和投稿](docs/progress/districts/README.md#各片区还缺什么)，直接[提 PR](CONTRIBUTING.md#修改模型)。标题像 **泰山 · 7 栋 · 调整西入口台阶** 这样写就行。还在做？先发草稿，邀请大家一起看。
@@ -163,7 +188,7 @@ python3 src/seasons/research/architecture/photocal/fit.py
 
 [小黄](models/xiaohuang/)和[小蓝](models/xiaolan/)都能在 Blender 里编辑。打开手机选车或找车。走近座位按 **E** 上车，按 **W** 加速、**B** 打铃，再按 **E** 下车。
 
-[下载《五山来信》离线存档](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip) · [旧版操作与源码](web/README.md) · [复建旧网页](web/CONTRIBUTING.md) · [Blender 骑行镜头](src/campus/ride69/README.md)
+[车辆与物理](engine/docs/mobility.md) · [Blender 骑行镜头](src/campus/ride69/README.md) · [旧版操作与离线存档](docs/archive/letters.md)
 
 <a id="用模型做点好玩的"></a>
 

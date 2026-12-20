@@ -1,6 +1,6 @@
 # 给《游历五山》加一个玩法
 
-**[修改引擎源码](../engine/README.md)** · [运行示例](#先跑一次) · [接口](../tools/gamekit/PACKS.md) · [自己的包](packs/)
+**[修改引擎源码](../engine/README.md)** · [生成一个活动](#写自己的包) · [运行示例](#先跑一次) · [字段与事件](../tools/gamekit/PACKS.md) · [我的包](packs/)
 
 已支持的动作可以直接组合。需要新动作、物理、模型导入或事件时，在同仓 [engine/src](../engine/src/) 写 TypeScript，附上 [测试](../engine/tests/)，和玩法包一样向 `main` 提 PR。
 
@@ -52,7 +52,7 @@ const draft = desk.preview('town.lin', {
 python3 -I tools/gamekit/build.py --example --serve
 ```
 
-打开 [本机试玩](http://127.0.0.1:4187/play.html)。首次从[本站发布分支](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/gh-pages)拉取公开游戏资源，随后复用 `.wushan-parts/gamekit/` 中的缓存。端口被占用时用 `--serve 4287`，访问终端打印的地址。
+打开 [本机试玩](http://127.0.0.1:4187/play.html)。首次从[本站发布分支](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/gh-pages)拉取公开游戏资源，随后复用 `.wushan-parts/gamekit-atlas/` 中的缓存。端口被占用时用 `--serve 4287`，访问终端打印的地址。
 
 1. 在默认的体育馆西北广场，按 **P** 或点屏幕上的手机，打开底部的 **广场小憩 → 找长椅坐下**。
 2. 顺着小地图往南走约 5 米，靠近长椅，按 **E** 或点 **坐下**。坐稳后再按 **E** 或点 **起身**。**M** 打开大地图，**Z** 隐藏或显示小地图。
@@ -109,12 +109,29 @@ python3 -I tools/gamekit/build.py --example --duet --errand --props --serve
 
 ## 写自己的包
 
-复制 [plaza-rest.json](examples/plaza-rest.json) 到 `game/packs/my-walk.json`，全文把 `plaza.rest` 改为独立前缀，例如 `my.walk`。改手机名称、活动步骤、位置和交互。此时去掉 `--example`，避免两把椅子放在同一位置。按 Ctrl+C 停掉旧进程，保存后重新启动。
+在仓库根目录查找地点和座位。下面的例子创建「亭边小坐」，让玩家用手机开始活动，先走进亭子，再找座位坐下。
 
 ```sh
+python3 -I tools/gamekit/new.py --list garden
+python3 -I tools/gamekit/new.py --id my.walk --title 亭边小坐 --place garden.zone.pavilion --place garden.seat.1 --preview
+python3 -I tools/gamekit/new.py --id my.walk --title 亭边小坐 --place garden.zone.pavilion --place garden.seat.1
 python3 -I tools/gamekit/build.py --check
 python3 -I tools/gamekit/build.py --serve
 ```
+
+[`new.py`](../tools/gamekit/new.py) 生成 `game/packs/my.walk.json`。带 `--preview` 只打印草稿，去掉后才写文件，遇到同名不会覆盖。用你自己的 ID 和标题替换示例。打开 JSON 就能改步骤、完成条件和手机入口。用固定运行版试玩时，修改后按 Ctrl+C 再启动。
+
+也可复制 [plaza-rest.json](examples/plaza-rest.json) 到 `game/packs/`，换成本包独有的 ID 前缀，调整坐标、支撑面和交互。去掉 `--example` 再测试，避免两把椅子重叠。
+
+### 连同引擎和首页一起改
+
+```sh
+npm --prefix engine ci
+python3 -I tools/gamekit/build.py --source --out _site --serve 4287
+```
+
+这条路径用当前分支的 [TypeScript 引擎](../engine/) 编译地图和玩法，生成[首页与选点](../tools/landing/)，不用下载已发布的站点。打开 [http://127.0.0.1:4287/](http://127.0.0.1:4287/)。`_site/` 必须为空或尚未创建。若之前用了上面的稀疏克隆，先执行 `git sparse-checkout add engine tools/landing`。只改引擎或玩法时也可运行 `npm --prefix engine run dev`。服务会监听保存，编译完成后刷新页面。
+
 
 | 你要做的事 | 从哪里开始 |
 | --- | --- |
@@ -134,11 +151,11 @@ python3 -I tools/gamekit/build.py --serve
 | 发到自己的站 | 在 Fork 的 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。把要发布的修改合入自己 Fork 的默认分支，选这个分支运行 **Game Preview** 并勾选 `publish`。 | 仅部署到你的 Fork，成功后打开部署任务给出的地址 |
 | 发到校园官网 | 从你的分支向本仓库 `main` 发 PR，附能走到该地点的路线、操作、预期结果、截图或试玩链接。 | 合入后由[维护者](../docs/MAINTAINERS.md#更新游历五山的共建内容)复测，再单独发布到官网 |
 
-首次使用 Fork 可在 **Actions** 页面启用工作流。看不到按钮时，先同步上游默认分支，确保已经包含 [Game Preview](../.github/workflows/game-preview.yml)。`example` 和 `publish` 默认都关闭。只想看示例时勾选 `example`。发布会更新自己仓库原有的 Pages 站点，已有其他网站时请先用下载包预览。
+首次使用 Fork 可在 **Actions** 页面启用工作流。看不到按钮时，先同步上游默认分支，确保已经包含 [Game Preview](../.github/workflows/game-preview.yml)。默认勾选 `source`，使用当前分支的引擎和首页。只验证 JSON 时可取消勾选，改用固定运行版。`example` 和 `publish` 默认都关闭。只想看示例时勾选 `example`。发布会更新自己仓库原有的 Pages 站点，已有其他网站时请先用下载包预览。
 
 **贡献者不需要官方 Actions 写权限。** 普通 PR 只读检查，没有官网部署步骤。即使在上游运行 Game Preview 也只生成预览包。自己的 Fork 用自己的 Pages 权限，不需要提交令牌、复制密钥或找维护者代跑。参考 GitHub 的[手动运行工作流](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)与[部署 Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)说明。
 
-要部署到自己的其他静态站，用 `python3 -I tools/gamekit/build.py --out _site` 生成完整站点。也可以解压 Actions 下载包，在包含 `index.html` 的目录运行以下命令。通过 HTTP 打开，别直接双击 `play.html`。保留署名与[素材许可](../README.md#使用与商用)。
+要部署到自己的其他静态站，用 `python3 -I tools/gamekit/build.py --source --out _site` 生成完整站点。也可以解压 Actions 下载包，在包含 `index.html` 的目录运行以下命令。通过 HTTP 打开，别直接双击 `play.html`。保留署名与[素材许可](../README.md#使用与商用)。
 
 ```sh
 python3 -m http.server 4287 --bind 127.0.0.1

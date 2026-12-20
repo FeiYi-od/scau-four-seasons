@@ -12,7 +12,9 @@
 
 ## 给《游历五山》写玩法
 
-先看[五山引擎开发指南](game/README.md)。从可玩的[广场小憩](game/examples/plaza-rest.json)起步，把新包放入 `game/packs/`，运行 `python3 -I tools/gamekit/build.py --check`。在自己的 Fork 用 **Game Preview** 做下载包或发到自己的 Pages。提 PR 时写出怎么走到现场、怎样触发、怎样退出、还有哪些没测。合入后由维护者复测并单独发布到官网。无需官方 Actions 写权限，别把生成的站点、缓存或令牌提交上来。
+用 [玩法生成器](tools/gamekit/new.py) 查地点并写入自己的 `game/packs/*.json`。[第一个活动](game/README.md#写自己的包)包含手机入口、连续步骤和完成计数。运行 `python3 -I tools/gamekit/build.py --check`。只改 JSON 可用 `--serve`，一起改引擎或首页时先运行 `npm --prefix engine ci`，再用 `--source --serve`。
+
+在自己的 Fork 用 **Game Preview** 生成下载包或发布到自己的 Pages。给主仓提 PR 时附上如何到达、怎样触发、离开后有什么变化以及实测范围。合入后由维护者复测，再单独发布到官网。无需官网 Actions 写权限，别把生成站点、缓存或令牌提交上来。
 
 ## 完善校园模型
 
@@ -80,18 +82,17 @@ blender --factory-startup -P tools/preview_landmark.py -- exhibit
 
 - **让别人看得出变化。** 写上参考来源和估算部分，附同机位前后图，新建模型可用参考链接和预览图。再换个角度看门窗、接缝和遮挡。改到路面时，从两个方向走或骑一次。
 - **让别人跑得出来。** 写上版本、命令、机位和测试结果。还没测的地方直接列出来。三角面数用来说明性能开销，画面和通行效果要单独看。
-- **合并和发布分开。** [自动检查](.github/workflows/contributions.yml)检查改动文件里的 Python 语法、JSON、分区入口与记录，拦截误传的工程、常见构建产物和疑似凭据文件名。[网页检查](.github/workflows/web-qa.yml)另测构建、几何和页面入口。维护者再看源码、[素材许可](README.md#使用与商用)和实际效果，安排整校试装、网页导出和发布。提交 PR 不会自动启动整校渲染或更新网站。
+- **合并与发布分开。** [共建检查](.github/workflows/contributions.yml)检查提交里的 Python、JSON、分区、来源及常见误传文件。[引擎检查](.github/workflows/engine-qa.yml)从源码构建，验证类型、交互、事件、网页和触屏入口。维护者再核对[素材许可](README.md#使用与商用)和实际效果。普通 PR 不部署官网。
 - **分区与单楼。** 在 [分区检查脚本](tools/ci/check_districts.py) 登记新入口。纯 Python 测试写入 `EXTRA_TESTS`，需要 Blender 的模型写入 `NESTED_MANUAL`，现有入口已经覆盖的子目录写入 `NESTED_COVERED`。见[分区结果说明](docs/MAINTAINERS.md#分区结果怎么看)。
-- **综合体育馆。** 改到场馆（`tools/arena/`、`src/campus/arena/`、`web/source/web/src/arena/` 等 arena 路径）时，[网页检查](.github/workflows/web-qa.yml)会追加客户端打包一致性、内景图层灯光和校园侧步行路线（`walk-campus-check.mjs`）检查；[tools/arena/USAGE.md](tools/arena/USAGE.md) 里的 Blender 外壳、`walk-check.mjs`、`test-arena.mjs` 仍需本机按说明运行。
-- **站点几何与步行。** 每次网页检查都会运行 `check.cjs` 和 `portal.cjs`。调整布局后，按[建筑接入说明](tools/site-geometry/README.md)更新 `site-*` 文件并实走。教三和华山的分区脚本会触发网页复测，单改 `models/xiyuan/` 不会。
+- **体育馆与地面。** 改到场馆时，[引擎检查](.github/workflows/engine-qa.yml)会加跑座椅、计分与场景测试。还要在游戏里步行进出，核对球场、座椅和门前坡道。改变地面、通路或碰撞后，试走和试骑同一路段，观察接缝与台阶。
 
 ## 用模型做点好玩的
 
-[五号楼](README.md#五号楼)可以独立运行，[小黄和小蓝](models/)可以追加到自己的 Blender 场景。想做游戏也可以复用[网页渲染工具](tools/wushan-render/USAGE.md)，或从仓库的 [`web/`](web/README.md) 开始改校园网页版。
+[五号楼](README.md#五号楼)能独立运行，小黄和小蓝可[追加到自己的 Blender 场景](models/)。要在现有校园里加入玩法，直接修改[引擎代码](engine/)或[玩法包](game/packs/)。独立页面也可以使用[网页渲染工具](tools/wushan-render/USAGE.md)。
 
 ### 试着加一段自己的上课路
 
-在 [Web 共建指南](web/CONTRIBUTING.md) 里，用三条命令就能从图书馆出发。想[新增一处起点](web/README.md#加一个骑行起点)，或改进骑行、光影、地图和加载体验，可以直接提 PR，附上复现路线和实测结果。
+在仓库根目录运行 `python3 -I tools/gamekit/new.py --list`，挑一个区域和一个座位。按[写自己的包](game/README.md#写自己的包)生成手机活动，把地点换成上课路上的一间教室或一张长凳。检查玩家能否从任意方向走到、坐下、离开，再走回来。想改选点页，先看[首页和选点源码](tools/landing/)。
 
 ### 五山作品展
 
@@ -101,10 +102,6 @@ blender --factory-startup -P tools/preview_landmark.py -- exhibit
 
 《游历五山》遇到问题时，请写明地点、怎么到达、视角和出错时的操作，附浏览器版本和截图，提交到[网页问题反馈表单](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=bug.yml)。
 
-如果用的是旧版《五山来信》，可以按下面的步骤排查。
-
-- **复制诊断信息。** 出错页面的操作区有「复制诊断信息」按钮，复制后粘贴到[网页问题反馈表单](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=bug.yml)。诊断信息列出构建版本、打开方式、浏览器大版本、视口、网络状态、可用功能和错误摘要。复制只在本机进行，不记录完整网址或本地路径。提交前请检查内容，删掉不想公开的部分。
-- **网络不稳或想离线使用。** 下载[《五山来信》离线存档](https://kevinyoung-kw.github.io/scau-four-seasons/wushan-ride.zip)（约 62 MiB），解压后打开 `wushan-ride.html`。
-- **提示浏览器不支持。** 提示无法使用 WebGL 2 或版本过旧时，换用新版 Chrome、Edge 或 Safari；微信 / QQ 内置浏览器可点右上角「在浏览器打开」。离线版同样需要 WebGL 2 和本地解压能力，无法绕过。
+官网、Fork 预览和本地构建可能使用不同版本。请注明打开方式、浏览器、地点、操作和已试过的步骤。能复现时附上改动前后对比。贴日志前删掉个人路径、存档和密钥。旧《五山来信》的资料见[归档](docs/archive/letters.md)。
 
 校园模型、建筑和店面的纠错请用[校园纠错表单](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=campus.yml)，不要混在网页故障里。
