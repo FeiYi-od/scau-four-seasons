@@ -240,6 +240,9 @@ export class Football{
     else (r as Runner).kick=foot
     const impulse=mul(axes(delta(v,b.v),f.yaw),obj.mass())
     obj.applyImpulse(xyz(impulse),true)
+    // A strike can trigger a new tactical decision in this very tick.
+    // Share the outgoing velocity with runners before the next observation.
+    b.v=v
     const spin=(kind==='shot'?.34:kind==='save'?.45:.85)/g.radius
     obj.setAngvel(xyz(axes([v[2]*spin,hit.bend??0,-v[0]*spin],f.yaw)),true)
     if(m){

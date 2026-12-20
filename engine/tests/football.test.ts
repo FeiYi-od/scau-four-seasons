@@ -234,6 +234,44 @@ test('a striker facing away moves the ball off the standing leg before shooting'
   assert.equal(setUp(player,{p:[.52,.11,.28],v:[0,0,0]},strike),strike)
 })
 
+test('both teams read the outgoing through ball immediately and an intervening player can win it',()=>{
+  // Mirror a cross-field pass on the rotated pitch, with a runner already
+  // advancing. The same defence is open unless the player steps into it.
+  for(const [side,cut] of [[0,false],[1,false],[1,true]] as const){
+    const w=make(),m=match(w),f=w.football.fields[0].field
+    try{
+      send(w,{type:'football',op:'pass'});w.advance(17)
+      const sign=side?-1:1
+      const here=(x:number,z:number,y=.012):Vec=>[sign*x,y,sign*z]
+      const passer=m.players.find(r=>r.team===side&&r.role===(side?'right':'left'))!
+      const wing=m.players.find(r=>r.team===side&&r.role===(side?'left':'right'))!
+      const marker=m.players.find(r=>r.team!==side&&r.role==='back')!
+      w.actor.p=worldPoint(f,cut?[0,.012,8.6]:here(0,44))
+      w.actor.yaw=f.yaw??0;w.actor.v=[0,0,0];w.physics.place(w.actor.p)
+      for(const [i,r] of m.players.entries()){
+        r.p=r===passer?here(-9,-.2):r===wing?here(16,-6.5):r===marker?here(-9,1.84):here(-26+i*4,r.team===side?39:-42)
+        r.v=here(0,r===passer?-4.4:r===wing?-5.4:0,0);r.yaw=r.team?Math.PI:0
+        r.task=r===wing?'run':'wait';r.aim=[...r.p]
+        delete r.kick
+        w.physics.warp(r.id,worldPoint(f,r.p),yawQ((f.yaw??0)+r.yaw))
+      }
+      place(w,here(-8.76,-.84,.11),here(2,-3,0))
+      delete m.firstTouch
+      m.last={id:passer.id,team:side,kind:'touch',at:w.state.tick-11}
+      m.owner=passer.id;m.controlAt=w.state.tick-71
+      w.step()
+      const sent=w.state.football!.last!
+      assert.equal(sent.kind,'through');assert.equal(sent.to,wing.id)
+      assert.equal(wing.task,'receive')
+      assert(wing.aim[0]*sign>0&&wing.aim[2]*sign<-7,'run into the lane on the contact tick')
+      if(cut)send(w,{type:'move',forward:1,right:0,sprint:true,brake:false})
+      for(let i=0;i<150&&m.last===sent;i++)w.step()
+      assert.equal(m.last?.id,cut?'player':wing.id)
+      assert.equal(m.last?.kind,'stop')
+    }finally{w.dispose()}
+  }
+})
+
 test('the referee awards the right restart, counts once, and gives the next kickoff to the conceding side',()=>{
   const w=make(),m=match(w),f=w.football.fields[0].field,z=f.pitch.length/2
   send(w,{type:'football',op:'pass'});w.advance(21)

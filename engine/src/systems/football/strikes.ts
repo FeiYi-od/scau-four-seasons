@@ -48,7 +48,13 @@ export function option(f:Field,m:Match,agent:Footballer,all:Footballer[],at:Vec,
     if(d<2.15||d>52)continue
     const time=Math.min(1.35,d/(through?17:19))
     const target=vadd(r.p,r.v,time*(through?.86:.63));target[1]=0
-    if(through)target[2]+=dir*clamp(4+d*.15,4,9)
+    if(through){
+      const lead=clamp(4+d*.15,4,9)
+      // An AI runner's future position already includes the forward run.
+      // Keep the space pass, but do not add that same run a second time.
+      const covered=!aim&&r.id!=='player'?clamp((target[2]-r.p[2])*dir,0,lead):0
+      target[2]+=dir*(lead-covered)
+    }
     target[0]=clamp(target[0],-f.pitch.width*.5+1,f.pitch.width*.5-1)
     target[2]=clamp(target[2],-f.pitch.length*.5+2,f.pitch.length*.5-2)
     const align=aim?dot(direction(at,target),aim):1
