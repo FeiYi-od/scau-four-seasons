@@ -1,9 +1,11 @@
 # SPDX-License-Identifier: MIT
 """Offline regression tests. A cached public runtime enables the full grid checks."""
 import csv
+import gzip
 from itertools import pairwise
 import json
 import math
+from struct import iter_unpack
 from pathlib import Path
 import sys
 import unittest
@@ -18,8 +20,8 @@ import huashan_lake as lake
 import huashan_landmarks as landmarks
 import huashan_xiyuan as xiyuan
 from huashan_scene import Scene
-from runtime import ROOT, Release
-from road_preview import _read, read_navigation
+from runtime import ROOT, Release, regular, sha
+from road_preview import _filename, _read, read_navigation
 
 PLAN = build.read(ROOT, "game/roads/huashan.json")
 BASE = build.CACHE / build.read(ROOT, "game/runtime.lock.json")["commit"]
@@ -39,6 +41,59 @@ def navigation(site):
             or len(data) != 3201 * 1985 + 3200 * 1984 // 32):
         raise ValueError("当前路网与锁定版本或栅格尺寸不符")
     return meta, data
+
+
+def native_east(site):
+    return "huashan.activity" in site.world["index"]
+
+
+def decoded_faces(layer, group):
+    """Read column-packed contact triangles in centimetres, east/north/up."""
+    header, data = layer
+    offset = 0
+    for tx, tz, name, count, *_ in header["pages"]:
+        if name == group:
+            for i in range(count):
+                values = []
+                for col in range(9):
+                    pos = offset + i + count * 2 * col
+                    v = data[pos] + 256 * data[pos+count]
+                    values.append(v - 65536 if v >= 32768 else v)
+                yield tuple(sorted((tx*3200+x, -tz*3200-z, y)
+                                   for x,y,z in zip(values[::3], values[1::3], values[2::3])))
+        offset += count * 18
+    if offset != len(data):
+        raise ValueError("华山接触页字节数不符")
+
+
+def courtyard_faces(site):
+    """Use the installed 14–16 shell, including final clearance adjustments."""
+    model = site.world["models"]["hsyard"]
+    raw = regular(site.root, _filename(model)).read_bytes()
+    if sha(raw) != model["sha256"]:
+        raise ValueError("华山门厅文件与地图不符")
+    data = gzip.decompress(raw)
+    end = 20 + int.from_bytes(data[12:16], "little")
+    doc = json.loads(data[20:end])
+    body = memoryview(data)[end+8:]
+
+    def rows(index, kind, component, fmt):
+        accessor = doc["accessors"][index]
+        view = doc["bufferViews"][accessor["bufferView"]]
+        if (accessor["type"], accessor["componentType"]) != (kind,component) or "byteStride" in view:
+            raise ValueError("门厅几何布局变化，需要复核")
+        start = view.get("byteOffset",0) + accessor.get("byteOffset",0)
+        return iter_unpack(fmt, body[start:start+view["byteLength"]])
+
+    for node in doc["nodes"]:
+        if not node["name"].startswith(f"hsyard-{court.PLOT}-"):
+            continue
+        if {"translation","rotation","scale","matrix"} & node.keys():
+            raise ValueError("门厅不再使用世界坐标")
+        for primitive in doc["meshes"][node["mesh"]]["primitives"]:
+            pos = [(x,-z,y) for x,y,z in rows(primitive["attributes"]["POSITION"],"VEC3",5126,"<fff")]
+            for a,b,c in rows(primitive["indices"],"SCALAR",5123,"<HHH"):
+                yield [pos[a],pos[b],pos[c]]
 
 
 class Roads(unittest.TestCase):
@@ -89,23 +144,45 @@ class Roads(unittest.TestCase):
         atlas = site.world["atlas"]
         ref = next(i for i in atlas["layers"] if i["path"] == "campus/hsreal.bin.gz")
         placements = {i["asset"]: i for i in _read(site, ref)[0]["placements"]}
-        for key, digest in landmarks.TARGETS.items():
-            self.assertEqual(placements[key]["sha256"], digest)
+        models = site.world["models"]
         lake = placements["hslake"]
-        before = sum(n for row in lake["render"] for _, n in row["drop"])
-        landmarks.hide_bridge(site, lake)
-        self.assertEqual(
-            sum(n for row in lake["render"] for _, n in row["drop"]) - before, 488
-        )
+        if native_east(site):
+            # Test the compiled replacements directly. Running the old survey
+            # a second time would delete the new entrance and bridge.
+            for key in (*landmarks.TARGETS, "hsarch"):
+                self.assertEqual(placements[key]["sha256"], models[key]["sha256"])
+            self.assertEqual(lake["sha256"], landmarks.TARGETS["hslake"])
+            self.assertEqual(sum(models[k]["triangles"] for k in ("hsarch","hslinks")), 141980)
+            expected = {"render": []}
+            landmarks.hide_bridge(site, expected)
+            def drops(rows):
+                return {(r["page"], r["chunk"], i) for r in rows
+                        for start, n in r["drop"] for i in range(start, start+n)}
+            old = drops(expected["render"])
+            self.assertEqual(len(old), 488)
+            self.assertEqual(drops(placements["hsarch"]["render"]), old)
+            self.assertFalse(drops(lake["render"]) & old)
+            expected = {"render": [], "physical": []}
+            landmarks.hide_entry(site, expected)
+            self.assertLessEqual(drops(expected["render"]), drops(placements["hsactivity"]["render"]))
+            self.assertEqual(placements["hsactivity"]["physical"], expected["physical"])
+        else:
+            for key, digest in landmarks.TARGETS.items():
+                self.assertEqual(placements[key]["sha256"], digest)
+            before = sum(n for row in lake["render"] for _, n in row["drop"])
+            landmarks.hide_bridge(site, lake)
+            self.assertEqual(
+                sum(n for row in lake["render"] for _, n in row["drop"]) - before, 488
+            )
+            landmarks.hide_entry(site, placements["hsactivity"])
         self.assertTrue(all(isinstance(r["lower"], list) for r in lake["render"]))
-
-        landmarks.hide_entry(site, placements["hsactivity"])
         self.assertIn(
             "surface.architecture-entry-1-614119144.-31.-7",
             [r["id"] for r in placements["hsactivity"]["physical"]],
         )
         track = placements["hstrack"]
-        landmarks.stadium(track)
+        if not native_east(site):
+            landmarks.stadium(track)
         pages, _ = _read(site, atlas["contact"])
         counts = {f"surface.{name}.{x}.{z}": n for x, z, name, n, *_ in pages["pages"]}
         self.assertEqual(
@@ -113,11 +190,21 @@ class Roads(unittest.TestCase):
         )
         for cut in track["physical"]:
             self.assertEqual(counts[cut["id"]], cut["faces"])
-        landmarks.locations(site.world)
+        if not native_east(site):
+            landmarks.locations(site.world)
         for key in ("huashan.activity", "huashan.stands"):
-            i = int(site.world["index"][key]["pointer"].split("/")[-1])
-            self.assertEqual(site.world["entities"][i]["id"], key)
-            self.assertTrue(site.world["entities"][i]["anchor"]["travel"])
+            ref = site.world["index"][key]
+            i = int(ref["pointer"].split("/")[-1])
+            matches = [e for e in site.world["entities"] if e["id"] == key]
+            self.assertEqual(len(matches), 1)
+            # The engine's pointers are relative to the authoring pack.
+            # Only the original preview writer indexed the flat entity list.
+            if native_east(site):
+                self.assertEqual(ref["pack"], "campus.hsroads")
+                self.assertEqual(ref["file"], "content/packs/campus.hsroads.json")
+            else:
+                self.assertEqual(site.world["entities"][i]["id"], key)
+            self.assertTrue(matches[0]["anchor"]["travel"])
 
     def test_xiyuan_level_and_facade(self):
         self.assertAlmostEqual(court.THRESHOLD, 2.13 + 1.50)
@@ -165,7 +252,21 @@ class Roads(unittest.TestCase):
         ground = hs.Ground(*_read(site, atlas["contact"]), layer("roadbed")["roadbed"])
         apron = xiyuan.Forecourt(fit, ground)
         support = []
-        xiyuan.extend(site, fit, ground, support)
+        if native_east(site):
+            # Re-project just the authored delta on the unmodified source
+            # vertices. Compare both rendered tiles and actual walkable faces.
+            plan = {**fit, "display": [{**r, "move": []} for r in fit["display"]]}
+            xiyuan.extend(site, plan, ground, support)
+            for source, expected in zip(fit["display"], plan["display"]):
+                self.assertLessEqual(set(map(tuple,expected["move"])),
+                                     set(map(tuple,source.get("move", []))))
+            ref = next(r for r in atlas["layers"] if r["path"] == "campus/hsreal.bin.gz")
+            faces = set(decoded_faces(_read(site, ref), "hsreal-east-steps"))
+            expected = {tuple(sorted(tuple(round(v*100) for v in p) for p in tri))
+                        for tri in support}
+            self.assertFalse(expected-faces, len(expected-faces))
+        else:
+            xiyuan.extend(site, fit, ground, support)
         # Paved support follows the full return, including the curved
         # edge that the former road cut off at u=76.
         vertices = {pt for tri in support for pt in tri}
@@ -300,12 +401,20 @@ class Roads(unittest.TestCase):
         base = _read(site,bed)[0]["roadbed"]
         ground = hs.Ground(header,data,base)
         roads = navigation(site)[0]["roads"]
+        assigned = hs.tree_moves()
         if "campus.hsroads" in site.world["packs"]:
             layer = next(row for row in atlas["layers"] if row["path"] == "campus/hsreal.bin.gz")
             placements = _read(site, layer)[0]["placements"]
             moves = [t for row in placements for t in row["trees"]]
             self.assertEqual(len(moves), len({t[0] for t in moves}))
-            self.assertLessEqual(set(map(tuple, hs.tree_moves())), set(map(tuple, moves)))
+            if native_east(site):
+                # The road survey keeps trunk IDs and original coordinates.
+                # Check the new endpoints against the final surface below.
+                self.assertLessEqual({tuple(t[:4]) for t in assigned}, {tuple(t[:4]) for t in moves})
+                self.assertLessEqual(set(entries.TREES), {t[0] for t in moves})
+                assigned = moves
+            else:
+                self.assertLessEqual(set(map(tuple, assigned)), set(map(tuple, moves)))
             self.assertEqual(base["navigation"], atlas["navigation"]["sha256"])
         else:
             lines = hs.rebuild(roads, PLAN)
@@ -315,7 +424,7 @@ class Roads(unittest.TestCase):
         offset = 1601*993*2+math.ceil(1601*993/8)+1600*992//8
         raised = {idx:y for idx,_,y in base["roots"]}
         lamps = [(x,-y) for arr in PLAN["lampsEN"].values() for x,y,_ in arr]
-        for idx,x,y,z,u,v,w in hs.tree_moves():
+        for idx,x,y,z,u,v,w in assigned:
             original = []
             for j in range(3):
                 d = offset+idx+2*j*count
@@ -325,7 +434,7 @@ class Roads(unittest.TestCase):
             self.assertEqual(original,[x,y,z])
             q = (u/100,w/100)
             self.assertFalse(ground.lake(*q))
-            self.assertLessEqual(abs(ground.height(*q)-v/100),.00501)
+            self.assertLessEqual(abs(ground.height(*q)-v/100),.00501,idx)
             self.assertGreater(min(math.dist(q,p) for p in lamps),2.35)
 
     def test_clearance(self):
@@ -371,6 +480,24 @@ class Roads(unittest.TestCase):
         if native:
             expected = ({"hs.activity.s"} | {"hs.link." + k for k in PLAN["approaches"]}
                         | {"hs.path." + k for k in PLAN["pathsEN"]})
+            if native_east(site):
+                # SiteFit stores the road control points before and after the
+                # visible bends. Check all joins on the same curves as the game.
+                fit = next(r for r in atlas["layers"] if r["path"] == "campus/sitefit.bin.gz")
+                authored = lines.copy()
+                for lane in _read(site,fit)[0]["fit"]["lanes"]:
+                    self.assertEqual(lines[lane["id"]], lane["before"])
+                    lines[lane["id"]] = lane["after"]
+                for name, path in entries.walks().items():
+                    key = "hs.walk." + name
+                    expected.add(key)
+                    self.assertEqual(authored[key], [[x,-y] for x,y in path])
+                    guide = authored[key].copy()
+                    if key == "hs.walk.d08-09.court":
+                        self.assertEqual(guide[3], [-969.19, -261.35])
+                        guide[3] = [-969.19, -261.65]
+                    self.assertEqual(lines[key], guide)
+                self.assertEqual(lines["hs.link.hs.west"], [[x,-y] for x,y in entries.WEST])
             self.assertEqual({k for k in lines if k.startswith("hs.")}, expected)
             self.assertLessEqual(set(ways), set(lines))
             # Validate shipped heights, costs, portals and connectivity,
@@ -666,11 +793,21 @@ class Silhouettes(unittest.TestCase):
                 z = max(p[2] for t in triangles for p in t)
                 points = {p for tri in triangles for p in tri if p[2] > z-.012}
                 x,y,_ = (sum(col)/len(col) for col in zip(*points))
+                if name == "architecture-entry-3-317145478" and native_east(site):
+                    continue
                 tops[x,y] = z
             section = Section(tops)
             section.ground = scene.ground
             plot = plots.get(str(ident),plots.get(ident))
-            if ident == dorm.ANNEX_ID:
+            if ident == court.PLOT and native_east(site):
+                # The old downhill stair was replaced by the open court.
+                # Trace the six remaining landings against its actual sloped roof.
+                for face in courtyard_faces(site):
+                    section.mesh(face, [(0,1,2)], None)
+                self.assertEqual(len(tops), 6)
+                for point,z in tops.items():
+                    self.assertTrue(any(0 < h-z < 4.2 for h in section.hits[point]),point)
+            elif ident == dorm.ANNEX_ID:
                 dorm._annex(section,plot,gates[ident])
             else:
                 dorm._block(section,n,self.buildings[ident]["xy"],plot,gates[ident])
@@ -685,7 +822,7 @@ class Silhouettes(unittest.TestCase):
             for point, z in tops.items():
                 self.assertFalse(any(.05 < h-z < 2.1 for h in section.hits[point]), (n,point))
                 count += 1
-        self.assertEqual(count,51)
+        self.assertEqual(count,50 if native_east(site) else 51)
 
     @unittest.skipUnless(BASE.is_dir(), "首次构建后复查退台上方旧构件")
     def test_dorm_roof_trim(self):

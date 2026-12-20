@@ -1,34 +1,33 @@
 // SPDX-License-Identifier: MIT
 // Run against an unmodified local build of the native Huashan preview.
 const assert = require('node:assert/strict')
-const { gunzipSync } = require('node:zlib')
-const { chromium } = require('playwright')
+const { launch, roadsAt } = require('./walk_surface.cjs')
 const { walksEN } = require('../../game/roads/huashan-entries.json')
 const { ways } = require('../../game/roads/huashan.json')
 
 async function check() {
   const port = Number(process.argv[2] || 4187)
-  const browser = await chromium.launch({
-    channel: process.env.WUSHAN_BROWSER || undefined,
-    args: ['--enable-webgl', '--ignore-gpu-blocklist']
-  })
+  const browser = await launch()
   try {
     const page = await browser.newPage()
     const failures = []
     page.on('pageerror', e => failures.push(e.message))
     await page.addInitScript(() => Object.defineProperty(Element.prototype, 'requestPointerLock', { value: undefined, configurable: true }))
     await page.goto(`http://127.0.0.1:${port}/play.html?capture`, { waitUntil: 'domcontentloaded' })
-    const manifest = JSON.parse(await page.locator('#wushan-build').textContent())
-    const url = new URL(manifest.maps.campus.surface.navigation, page.url())
-    assert.equal(url.origin, new URL(page.url()).origin)
-    const raw = gunzipSync(await (await page.request.get(url.href)).body())
-    const { roads } = JSON.parse(raw.toString('utf8', 4, 4 + raw.readUInt32LE()))
+    const roads = await roadsAt(page)
     const scope = new Set(ways.map(n => n + '.0'))
     const lines = roads.filter(([id]) => scope.has(id) || id.startsWith('hs.'))
     assert.equal(lines.length, 162 + Object.keys(walksEN).length)
     for (const [name, points] of Object.entries(walksEN)) {
       const row = lines.find(([id]) => id === 'hs.walk.' + name)
-      assert.deepEqual(row?.[4], points.map(([x,y]) => [x,-y]))
+      const guide = points.map(([x,y]) => [x,-y])
+      if (name === 'd08-09.court') {
+        // The signed navigation correction skirts the portal post. The
+        // predecessor preview still walks the original paving centre.
+        assert.deepEqual(guide[3], [-969.19, -261.35])
+        if (row?.[4]?.[3]?.[1] === -261.65) guide[3] = [-969.19, -261.65]
+      }
+      assert.deepEqual(row?.[4], guide)
     }
     await page.waitForFunction(() => !!window.wushan?.renderSteps, null, { timeout: 120000 })
     const result = await page.evaluate(async lines => {

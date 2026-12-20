@@ -109,6 +109,13 @@ def chart(nav,fit,costs):
             keep.append([k,a,b])
         else:assert -1137<=x<=-987 and -440<=z<=-370
     fit['costs']=keep
+    # The lower portal post grazes the north side of a 1 m planning
+    # cell. A person fits along the south side. Guide the walk through
+    # the adjacent clear cell without moving the apron, pillar or walls.
+    key='hs.walk.d08-09.court'
+    line=records[key][4]
+    assert line[2:]==[[-972.4,-262.8],[-969.19,-261.35],[-965.6,-261.35]]
+    fit['lanes'].append(dict(id=key,before=line,after=[*line[:3],[-969.19,-261.65],line[4]]))
 
 
 def fleet(out,nav,proposal):
@@ -141,13 +148,58 @@ def fleet(out,nav,proposal):
     unit=next(r for r in fleet['entities'] if r['id']=='fleet.post')
     unit['p']=[-1013,7.271,-380.3]
     unit['ride']['parkPitch']=0
-    unit['ride']['access'].update(entry=[-1012.52,6.32,-381.71],stand=[-1012.52,6.32,-381.71])
+    # The east railing divides the public approach from the boarding
+    # point. Follow the footway to its end before turning toward the bay.
+    unit['ride']['access'].update(entry=[-1008,6.32,-385],stand=[-1012.52,6.32,-381.71],
+                                  trail=[[-1008,6.32,-385],[-1012.52,6.32,-384.8]])
     raw=original(str(path))
     raw=raw.replace(b'[-1002.72449, 7.28296, -383.48145]',b'[-1013, 7.271, -380.3]')
-    raw=raw.replace(b'[-1002.24249, 6.3221, -384.88989]',b'[-1012.52, 6.32, -381.71]')
+    raw=raw.replace(b'"entry": [-1002.24249, 6.3221, -384.88989],',
+                    b'"entry": [-1008, 6.32, -385],\n'
+                    b'          "trail": [[-1008, 6.32, -385], [-1012.52, 6.32, -384.8]],')
+    raw=raw.replace(b'"stand": [-1002.24249, 6.3221, -384.88989]',b'"stand": [-1012.52, 6.32, -381.71]')
     raw=raw.replace(b'"parkPitch": -0.00134576',b'"parkPitch": 0')
     assert json.loads(raw)==fleet
     out[path]=raw
+
+
+def shore_paving(raw,fit):
+    """Keep only the old lower landing that meets the new lakeside lane.
+
+    The replacement half-metre bank owns the turf, including the shared
+    triangle at its seam. The upper asphalt is already retired by SiteFit.
+    A signature update alone would apply the old curve to different vertices.
+    """
+    roads=json.loads(raw)
+    lake,=[p for p in roads['parcels'] if p['id']=='lake']
+    lane,=[r for r in fit['lanes'] if r['id']==lake['way']]
+    assert [-1108.11,-407.02] in lane['after']
+    blocks={(b['page'],b['chunk']):b for b in fit['display']}
+    chunks=[]
+    retired=turf=retained=0
+    for c in lake['chunks']:
+        assert not (c['covers'] or c['marks'] or c.get('coats'))
+        block=blocks[c['page'],c['chunk']]
+        omitted={i for a,n in block.get('omit',[]) for i in range(a,a+n)}
+        panels=[]
+        for row in c['panels']:
+            i=row[0]
+            if i not in c.get('paving',[]):
+                assert row[10:14]==[153,183,97,4]
+                turf+=1
+            elif i in omitted:
+                retired+=1
+            else:
+                assert row[10:14]==[121,123,119,5] and row[14:]==row[1:10]
+                panels.append(row)
+                retained+=1
+        if panels:
+            chunks.append(dict(c,panels=panels,paving=[r[0] for r in panels]))
+    assert (turf,retired,retained)==(41,19,12)
+    before=compact(lake)
+    lake['chunks']=chunks
+    assert raw.count(before)==1
+    return raw.replace(before,compact(lake))
 
 
 def bake(root):
@@ -245,7 +297,7 @@ def bake(root):
         updated=refs[r['path']]['sha256']
         if updated!=r['sha256']:
             raw=raw.replace(r['sha256'].encode(),updated.encode())
-    out[path]=raw
+    out[path]=shore_paving(raw,fit['fit'])
     out[ATLAS]=compact(atlas)+b'\n'
     return out
 

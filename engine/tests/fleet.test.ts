@@ -150,13 +150,45 @@ test('directions / exact public badge, archived key and common vehicle types are
   assert.ok(matches('单车').includes('fleet.commuter.pond-001-02'))
   assert.ok(!matches('电车').includes('fleet.commuter.pond-001-02'))
 })
+const huashanEastBase='d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb'
+test('checkpoints / Huashan east moves just the two unclaimed vehicles, preserving prior uses',()=>{
+  const ids=['fleet.stock.139','fleet.post']
+  const rule=def.upgrades!.find(r=>r.from.includes(huashanEastBase))!
+  assert.deepEqual(Object.keys(rule.repark!).sort(),[...ids].sort())
+  for(const r of def.upgrades!)for(const id of ids)
+    assert.notEqual(!!r.parked?.includes(id),!!r.repark?.[id],r.from[0]+' '+id)
+  const w=new World(def),copy=new World(def)
+  try{
+    const data=w.save()
+    data.version=data.compatibility=huashanEastBase
+    for(const id of ids){
+      data.objects[id].p=[...rule.repark![id]]
+      assert.ok(dist(data.objects[id].p,w.position(id))>1,id)
+    }
+    const original=structuredClone(data)
+    assert.equal(copy.resume(data),'upgrade')
+    assert.deepEqual(data,original)
+    for(const id of ids)assert.deepEqual(copy.position(id),w.position(id))
+    for(const id of ids){
+      assert.ok(!w.run({type:'summon',id}).some(e=>e.type==='command.rejected'),id)
+      w.advance(30)
+      const used=w.save()
+      used.version=used.compatibility=huashanEastBase
+      assert.equal(copy.resume(used),'upgrade')
+      assert.ok(dist(copy.position(id),w.position(id))<.001)
+    }
+  }finally{w.dispose();copy.dispose()}
+})
 test('checkpoints / the 16 former HS67 bays move as one set, without reclaiming a borrowed bike',()=>{
   const ids=def.entities.filter(e=>e.tags?.includes('site.hs')&&e.ride).map(e=>e.id)
   assert.equal(ids.length,16)
   const from='1f0bfd1fd73e0a82133f6e17244e6a5df3eb4bc82198c0020f5c8c782555ec5e'
   const rule=def.upgrades!.find(r=>r.from.includes(from))!
-  for(const r of def.upgrades!)for(const id of ids)
-    assert.notEqual(!!r.parked?.includes(id),!!r.repark?.[id],r.from[0]+' '+id)
+  // Saves created after the HS67 move must keep all sixteen current bays.
+  for(const r of def.upgrades!)for(const id of ids){
+    const entered=Number(!!r.parked?.includes(id))+Number(!!r.repark?.[id])
+    assert.equal(entered,Number(!r.from.includes(huashanEastBase)),r.from[0]+' '+id)
+  }
   const w=new World(def),copy=new World(def)
   try{
     const called=ids[8]

@@ -63,10 +63,27 @@ test('junction / lake: a continuous centreline avoids the stair and only replace
   assert.ok(worst<.32,String(worst))
   const lake=roadParcels.find(r=>r.id==='lake')!
   const overlay=roadSurfaces(atlas,false)
-  const sums=lake.chunks.map(b=>overlay.reserve(b.page))
-  assert.ok(Math.max(...sums)>0)
+  // The new embankment owns the grass and upper lane. Only the stone
+  // landing at the bottom remains from the original overlay.
+  assert.ok(line.some(([x,z])=>x===-1108.11&&z===-407.02))
+  assert.equal(lake.chunks.flatMap(c=>c.paving!).length,12)
   const stale=roadSurfaces({...atlas,layers:atlas.layers!.filter(f=>f.path!=='campus/sitefit.bin.gz')},false)
-  assert.ok(lake.chunks.every(group=>stale.reserve(group.page)===0))
+  for(const {page,chunk,frame,panels,paving} of lake.chunks){
+    assert.deepEqual(panels!.map(p=>p[0]),paving)
+    const f:[number,number,number,number,number,number]=[frame[0],frame[1],frame[2],frame[3],frame[4],0]
+    const p=new Int16Array(f[0]*9),ink=new Uint8Array(f[0]*12)
+    for(const [id,...r] of panels!){
+      p.set(r.slice(0,9),id*9)
+      for(let i=0;i<3;i++)ink.set(r.slice(9,13),id*12+4*i)
+    }
+    assert.equal(stale.fit(page,chunk,f,p,ink),undefined)
+    p[9*paving![0]]++
+    assert.throws(()=>overlay.fit(page,chunk,f,p,ink),/Stale road vertex/)
+    p[9*paving![0]]--
+    const result=overlay.fit(page,chunk,f,p,ink)!
+    assert.equal(result.extra,0)
+    for(const id of paving!)assert.notEqual(result.ink[id*12+3],5)
+  }
   const copy=structuredClone(lake)
   const b=copy.chunks.find(c=>'paving' in c&&c.paving?.length)!
   const panel=b.panels!.find(r=>r[0]===b.paving![0])!

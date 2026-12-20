@@ -2,8 +2,7 @@
 // Exercise the public game API against a running gamekit preview.
 const assert = require('node:assert/strict')
 const { readFileSync } = require('node:fs')
-const { gunzipSync } = require('node:zlib')
-const { chromium } = require('playwright')
+const { launch, roadsAt } = require('./walk_surface.cjs')
 const { walksEN } = require('../../game/roads/huashan-entries.json')
 const { ways, approaches, pathsEN } = require('../../game/roads/huashan.json')
 
@@ -11,19 +10,12 @@ async function check() {
   const port = Number(process.argv[2] || 4187)
   const entrances = process.argv[3] === '--entrances' ? JSON.parse(readFileSync(0, 'utf8')) : []
   if (process.argv[3] === '--entrances') assert.equal(entrances.length, 51)
-  const browser = await chromium.launch({
-    channel: process.env.WUSHAN_BROWSER || undefined,
-    args: ['--enable-webgl', '--ignore-gpu-blocklist']
-  })
+  const browser = await launch()
   try {
     const page = await browser.newPage()
     await page.addInitScript(() => Object.defineProperty(Element.prototype, 'requestPointerLock', { value: undefined, configurable: true }))
     await page.goto(`http://127.0.0.1:${port}/play.html?capture`, { waitUntil: 'domcontentloaded' })
-    const manifest = JSON.parse(await page.locator('#wushan-build').textContent())
-    const nav = new URL(manifest.maps.campus.surface.navigation, page.url())
-    assert.equal(nav.origin, new URL(page.url()).origin)
-    const data = gunzipSync(await (await page.request.get(nav.href)).body())
-    const { roads } = JSON.parse(data.toString('utf8', 4, 4 + data.readUInt32LE(0)))
+    const roads = await roadsAt(page)
     const scope = new Set(ways.map(id => id + '.0'))
     const lines = roads.filter(([id]) => scope.has(id) || id.startsWith('hs.'))
     const extra = lines.filter(([id]) => id.startsWith('hs.walk.'))
