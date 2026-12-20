@@ -16,6 +16,7 @@ import {addCrossings} from './crossings'
 import {alignJoints} from './joints'
 import {Meadow} from './botany/meadow'
 import {courseDetail,laneBatch} from './grounds/lanes'
+import {curbReserve,trackCurb} from './grounds/curb'
 import {vergeNormals} from './grounds/verge'
 import {lawnHeight} from './grounds/terrain'
 import {bendReserve,trackBed} from './botany/trackBed'
@@ -178,7 +179,7 @@ export class Landscape{
     const elevation=contacts.layers?.elevation
     this.index=new RegionIndex(atlas.pages.map((row,ordinal)=>({
       ordinal,course:courseDetail(row[11]),approach:this.approach?.has(row[11]),labels:writing?.get(row[11]),structure:this.structures?.pages.get(row[11]),
-      row,reserved:row[3]+bendReserve(row[11])+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
+      row,reserved:row[3]+curbReserve(row[11])+bendReserve(row[11])+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
         (row[0]===0?allowance(row[3]):0),
       box:this.stock.bounds(row[11],new T.Box3(new T.Vector3(row[4],elevation?.height(row[11])?.[0]??row[5],row[6]),
         new T.Vector3(row[7],elevation?.height(row[11])?.[1]??row[8],row[9])).expandByVector(
@@ -263,6 +264,13 @@ export class Landscape{
         split=soil.parents
         extra=soil.added;added+=extra
         position=soil.position;ink=soil.ink
+      }
+      if(material===0&&ink instanceof Uint8Array){
+        const rim=trackCurb(e.row[11],chunks.length,part,position,ink,split)
+        if(rim){
+          position=rim.position;ink=rim.ink;split=rim.parents
+          extra+=rim.extra;added+=rim.extra
+        }
       }
       if(this.overlay&&ink instanceof Uint8Array){
         const fit=this.overlay.fit(e.row[11],chunks.length,part,position,ink,split)

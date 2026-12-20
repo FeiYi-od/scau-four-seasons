@@ -6,6 +6,7 @@ import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
 import {SpatialPages} from '../src/adapters/mapGeometryPages'
 import {isField,worldPoint,localPoint} from '../src/content/pitch'
+import {curbReserve,trackCurb} from '../src/view/grounds/curb'
 import {trackBed,bendReserve} from '../src/view/botany/trackBed'
 import {courseDetail,laneBatch} from '../src/view/grounds/lanes'
 import {Rays,type Observation} from '../scripts/qa/support-pages'
@@ -163,5 +164,48 @@ test('Liuyi / calibrated support follows both bends and straights and leaves the
       }
       for(let i=-84;i<=84;i++)check(side*r,i/2)
     }
+  }
+})
+
+test('Liuyi / two closed risers match the original edges and keep the signed face for both new triangles',()=>{
+  const rings=[new Map<string,string>(),new Map<string,string>()]
+  for(const ref of pages.near(field.p[0],field.p[2],93)){
+    let added=0
+    for(const {part,position:p,ink,chunk}of pages.blocks(ref)){
+      if(!(ink instanceof Uint8Array))continue
+      const rim=trackCurb(ref.page,chunk,part,p,ink)
+      if(!rim)continue
+      assert.deepEqual(rim.position.subarray(0,p.length),p)
+      assert.deepEqual(rim.ink.subarray(0,ink.length),ink)
+      assert.equal(rim.extra,2*rim.parents.length)
+      added+=rim.extra
+      const [,x,y,z,h]=part
+      const key=(i:number)=>[Math.round(1000*(x+h*rim.position[i])),Math.round(1000*(z+h*rim.position[i+2]))].join(',')
+      for(const [i,parent] of rim.parents.entries()){
+        const n=p.length+18*i
+        const a=key(n),b=key(n+3),outer=ink[parent*12]===175
+        const ring=rings[+outer]
+        const edge=[0,3,6].map(k=>key(parent*9+k))
+        assert(edge.includes(a)&&edge.includes(b)&&a!==b)
+        assert.equal(key(n+6),b);assert.equal(key(n+9),a)
+        assert.equal(key(n+12),b);assert.equal(key(n+15),a)
+        assert(!ring.has(a))
+        ring.set(a,b)
+        for(const j of [1,4,10])assert(Math.abs(y+h*rim.position[n+j]+2.87)<.001)
+        for(const j of [7,13,16])assert(Math.abs(y+h*rim.position[n+j]+(outer?2.97:2.94))<.001)
+      }
+    }
+    assert.equal(added,curbReserve(ref.page))
+  }
+  for(const [index,ring]of rings.entries()){
+    assert.equal(ring.size,index?123:80)
+    const start=ring.keys().next().value!
+    let at=start
+    do{
+      const next=ring.get(at)!
+      assert(ring.delete(at))
+      at=next
+    }while(at!==start)
+    assert.equal(ring.size,0)
   }
 })
