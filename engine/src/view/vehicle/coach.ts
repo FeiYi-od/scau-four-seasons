@@ -8,6 +8,7 @@ import {registerOverlay} from '../modelSource'
 import {reflectionPose} from '../reflection'
 import {prepareCommuter} from './commuter'
 import {gateTicks} from '../../kernel/vehicleShell'
+import {passengerKit} from './passengerKit'
 import {fitTail} from './tailgate'
 import {telemetry} from './instruments'
 
@@ -148,6 +149,7 @@ export function mountCoach(mesh:T.Object3D,id:string,spec:Spec){
     const pad=nodes.get('caliper'+key)
     return {key,node,i,y:node?.position.y??0,pad,padY:pad?.position.y??0}
   })
+  const kit=passengerKit(nodes)
   const tail=spec.basket?.tailgate?fitTail(nodes,spec.basket):undefined
   const forkWheel=cabin.trike?nodes.get('front'):undefined
   const hub=forkWheel?.position.clone()
@@ -161,6 +163,7 @@ export function mountCoach(mesh:T.Object3D,id:string,spec:Spec){
     if(!mesh.visible){release();return}
     const host=vehicleId(mesh,id),t=state.actor.transition
     const {v,active,head,rear,brake}=vehicleSignals(state,host)
+    kit?.update(state.actor,host)
     if(tail)tail.rotation.x=(v.tail?.step??0)/gateTicks*Math.PI/2
     const pose=cabinWheels(spec,v)
     for(const {key,node,i,y,pad,padY} of wheels){
@@ -216,7 +219,7 @@ export function mountCoach(mesh:T.Object3D,id:string,spec:Spec){
     const {n,mode,time}=telemetry(v,state.hour,brake)
     display.draw(n,n===0&&!brake?'P':mode,time,v.engine?.load??0)
   }
-  return Object.assign(update,{release,dispose(){
+  return Object.assign(update,{release,radio:kit?.radio,dispose(){
     release();mesh.removeEventListener('removed',release)
     for(const m of own.values())m.dispose()
   }})
