@@ -1,0 +1,244 @@
+{
+  "frontHub": [
+    0,
+    0.254,
+    -1.2785
+  ],
+  "rearHub": [
+    0,
+    0.254,
+    0.8165
+  ],
+  "wheelRadius": 0.254,
+  "wheelbase": 2.095,
+  "steeringAxis": [
+    0,
+    0.977301,
+    0.211855
+  ],
+  "steeringPivot": [
+    0,
+    0.713,
+    -1.179
+  ],
+  "parts": {
+    "FrontWheel": {
+      "pivot": [
+        0,
+        0.254,
+        -1.2785
+      ],
+      "box": {
+        "min": [
+          -0.063477,
+          0.000094,
+          -1.532406
+        ],
+        "max": [
+          0.056641,
+          0.507906,
+          -1.024594
+        ],
+        "size": [
+          0.120117,
+          0.507813,
+          0.507813
+        ]
+      }
+    },
+    "wheelRL": {
+      "pivot": [
+        -0.475,
+        0.254,
+        0.8165
+      ],
+      "box": {
+        "min": [
+          -0.531641,
+          0.000094,
+          0.562594
+        ],
+        "max": [
+          -0.411523,
+          0.507906,
+          1.070406
+        ],
+        "size": [
+          0.120117,
+          0.507813,
+          0.507813
+        ]
+      }
+    },
+    "wheelRR": {
+      "pivot": [
+        0.475,
+        0.254,
+        0.8165
+      ],
+      "box": {
+        "min": [
+          0.411523,
+          0.000094,
+          0.562594
+        ],
+        "max": [
+          0.538477,
+          0.507906,
+          1.070406
+        ],
+        "size": [
+          0.126953,
+          0.507813,
+          0.507813
+        ]
+      }
+    },
+    "Steering": {
+      "pivot": [
+        0,
+        0.713,
+        -1.179
+      ],
+      "box": {
+        "min": [
+          -0.453613,
+          0.000094,
+          -1.532406
+        ],
+        "max": [
+          0.452148,
+          1.399035,
+          -0.984664
+        ],
+        "size": [
+          0.905762,
+          1.398941,
+          0.547742
+        ]
+      }
+    }
+  },
+  "source": {
+    "stem": "tricycle",
+    "key": "f76Orchard",
+    "source": "https://github.com/KevinYoung-Kw/scau-four-seasons/pull/31",
+    "revision": "3a70d7d46b01bb1e0be152913b00b12a4523b9a6",
+    "author": "Qiongkura",
+    "sha256": "4c8ee0dab08d3bc207869f1ac39fbeb64eb95588fa1f7ad4110017119f06f579",
+    "hubs": {
+      "wheelRR": [
+        0.475,
+        0.254,
+        0.8165
+      ],
+      "wheelRL": [
+        -0.475,
+        0.254,
+        0.8165
+      ],
+      "front": [
+        0,
+        0.254,
+        -1.2785
+      ]
+    },
+    "groups": [
+      {
+        "role": "frame",
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "sourceTriangles": 46464,
+        "parts": 461
+      },
+      {
+        "role": "wheelRR",
+        "pivot": [
+          0.475,
+          0.254,
+          0.8165
+        ],
+        "sourceTriangles": 15568,
+        "parts": 28
+      },
+      {
+        "role": "wheelRL",
+        "pivot": [
+          -0.475,
+          0.254,
+          0.8165
+        ],
+        "sourceTriangles": 15568,
+        "parts": 28
+      },
+      {
+        "role": "brake",
+        "pivot": [
+          0,
+          0.485,
+          1.521
+        ],
+        "sourceTriangles": 1128,
+        "parts": 6
+      },
+      {
+        "role": "steering",
+        "pivot": [
+          0,
+          0.713,
+          -1.179
+        ],
+        "sourceTriangles": 19548,
+        "parts": 83
+      },
+      {
+        "role": "front",
+        "pivot": [
+          0,
+          0.254,
+          -1.2785
+        ],
+        "sourceTriangles": 15568,
+        "parts": 28
+      },
+      {
+        "role": "headlamp",
+        "pivot": [
+          0,
+          0.779,
+          -1.39572
+        ],
+        "sourceTriangles": 380,
+        "parts": 1
+      },
+      {
+        "role": "glassSteering",
+        "pivot": [
+          0,
+          0.713,
+          -1.179
+        ],
+        "sourceTriangles": 300,
+        "parts": 9
+      }
+    ],
+    "base": {
+      "file": "f76Orchard.glb.gz",
+      "triangles": 7018,
+      "draws": 8,
+      "sha256": "911c3a6478148224031982789d16e9b9b0d7b39659713133b101cd45ce756f68",
+      "bytes": 86255
+    },
+    "near": {
+      "file": "f76OrchardNear.glb.gz",
+      "triangles": 63654,
+      "draws": 8,
+      "sha256": "b2a23da76d067db60a96ed78080ebf5e193cd49b52e03dddb77f60ea9a8c016d",
+      "bytes": 602029
+    }
+  },
+  "track": 0.95
+}

@@ -1,0 +1,183 @@
+{
+  "geometry": "58097769b7d52a470eac25efc132804e5efbea4b78c2e2d3a9e7ac5ac378ab72",
+  "contact": "5ce9c4f9f37d463a9a036c24eac5a00174fe561dcdcde0a5ca22bfb4c5c58269",
+  "cards": [
+    {
+      "key": "steps",
+      "step": 192,
+      "place": "西园餐厅",
+      "title": "穿过楼梯端墙，掉到下一层",
+      "label": "穿墙与跌落",
+      "mode": "普通键盘",
+      "number": "4.74 m",
+      "unit": "两层落差",
+      "see": "从三楼入口朝 45° 按住 Shift 和 W。人物先穿过楼梯端墙，再陷进地板。跑下去会从约 2.18 米落到 −2.56 米。",
+      "why": "楼梯端墙在模型里宽 2.165 米、高 3.09 米。手填的墙体数据缺了这一段，端墙后方也没有同层支撑。先校验墙体从建模到碰撞的对应关系，保留回转梯的上下层净空。",
+      "link": "models/xiyuan/architecture.js#L960",
+      "next": "tools/site-geometry/layouts/xy.json#L64",
+      "face": "0/-9/-4 · 6 · 1330/1331",
+      "expectedActor": [
+        -1120.515,
+        1.432,
+        -461.782
+      ],
+      "clip": true
+    },
+    {
+      "key": "tjb",
+      "step": 140,
+      "place": "岳洲路 · 田家炳体育馆西",
+      "title": "草坡露白，人物陷到腰际",
+      "label": "地形接缝",
+      "mode": "普通键盘",
+      "number": "0.869 m",
+      "unit": "共边最大高差",
+      "see": "朝 270° 跑向坡上。近处能从两块草地之间看见背景，人物的腿没进了坡面。移动 1.56 秒后，画出的草坡比支撑面高约 0.74 米。",
+      "why": "道路抬高后，草坡共边还连续。叠加精细地形时，同一边两侧产生两组高度。应从两块网格共同采样边界，再从同一张表面生成地形接触。",
+      "link": "web/source/web/src/detail744.js#L36",
+      "next": "web/source/web/src/relief.js#L85",
+      "face": "0/-1/1 · 7 · 3/1608",
+      "expectedActor": [
+        -122.22,
+        1.456,
+        247.542
+      ]
+    },
+    {
+      "key": "ts7",
+      "step": 230,
+      "place": "泰山七栋",
+      "title": "穿堂地面盖住了下半身",
+      "label": "楼层支撑",
+      "mode": "普通键盘",
+      "number": "0.91 m",
+      "unit": "画面与支撑相差",
+      "see": "朝 270° 穿过门廊，走到柱子前。移动 2.56 秒后，身体被上方铺地挡住。",
+      "why": "此处有多层几何。先比对门廊铺地、室外道路和楼栋底面的层级，再确定哪一层属于通道。直接抬高整栋楼会改变其他入口。",
+      "link": "web/source/web/src/grade.js#L288",
+      "next": "web/source/web/src/contact.js",
+      "face": "1/13/8 · 63 · 399",
+      "expectedActor": [
+        891.178,
+        -7.649,
+        537.123
+      ]
+    },
+    {
+      "key": "eng",
+      "step": 63,
+      "place": "工程学院侧阶",
+      "title": "陡坡上的脚底与草面分离",
+      "label": "坡面错层",
+      "mode": "普通键盘",
+      "number": "1.61 m",
+      "unit": "支撑高于所测草面",
+      "see": "朝 135° 斜跑。移动 0.70 秒后，人物脚下能看到陡坡，右侧有浅色三角。这里测得支撑高度约 −1.26 米，所选草面约 −2.87 米。",
+      "why": "斜坡附近存在其他几何面。需要分别核对边坡、顶路和坡脚，确认各层归属。这个数字仅表示一次垂直比对，不能直接当成角色悬空距离。",
+      "link": "web/source/web/src/relief.js#L53",
+      "next": "web/source/web/src/contact.js",
+      "face": "0/-11/-2 · 9 · 75",
+      "expectedActor": [
+        -1370.227,
+        -1.105,
+        -134.777
+      ]
+    },
+    {
+      "key": "hsedge",
+      "step": 0,
+      "place": "华山 · 西南角",
+      "title": "从侧面看见底板下方的空白",
+      "label": "基底未闭合",
+      "mode": "固定机位",
+      "number": "2.97 m",
+      "unit": "局部外地与底板高差",
+      "see": "从西向东看，左侧灰色底板下可以看到大片空白，右侧道路沿坡上升。",
+      "why": "原模型的西端台阶本来承接楼体，装配时这段因超出选区被剔除。外地低于底板时，向下封边又会退化。应让台阶和外地形共享边界，同时保留真实的架空空间。",
+      "link": "tools/site-geometry/retire.py#L44",
+      "next": "tools/site-geometry/layers.py#L147",
+      "face": "华山 · 底板南缘",
+      "expectedActor": [
+        -1095.177,
+        1.192,
+        -384.612
+      ],
+      "expectedRange": [
+        5.7,
+        6.2
+      ]
+    },
+    {
+      "key": "xyedge",
+      "step": 0,
+      "place": "西园 · 湖侧",
+      "title": "铺砖边缘可以看到下层草地",
+      "label": "基底未闭合",
+      "mode": "固定机位",
+      "number": "0.481 m",
+      "unit": "局部外地与底板高差",
+      "see": "从南侧看向铺砖下沿。边缘的浅草色带属于远处底面，中央射线穿出约 25 米才碰到几何。",
+      "why": "原件“坡脚铺地与二层门前广场”被裁到局部 Y 为 −14 米的位置，砖面被截断，下沿没有封口。需要用裁切后的外地表求交，保留阶梯和真实开口。",
+      "link": "tools/site-geometry/retire.py#L44",
+      "next": "tools/site-geometry/layers.py#L141",
+      "face": "site-base · 42 / 9472",
+      "expectedActor": [
+        -1182.742,
+        -2.858,
+        -428.656
+      ],
+      "expectedRange": [
+        24,
+        26
+      ]
+    },
+    {
+      "key": "jsseam",
+      "step": 0,
+      "place": "第三教学楼",
+      "title": "草地与砖面之间露出细缝",
+      "label": "上缘接缝",
+      "mode": "固定机位",
+      "number": "28.42 m",
+      "unit": "中央射线首次命中",
+      "see": "贴近砖面观察。中央浅色细缝里可以看到较远的地面，射线越过了近处的铺砖边界。",
+      "why": "需要沿真实裁切线取样。上缘与下缘分开检查，不能用一张横向底板推断侧面已经闭合。射线距离仅用于复核机位。",
+      "link": "tools/site-geometry/retire.py#L44",
+      "next": "web/source/web/site-base.gz",
+      "face": "教三 · 入口侧地坪",
+      "expectedActor": [
+        -720.818,
+        2.242,
+        -89.684
+      ],
+      "expectedRange": [
+        27,
+        30
+      ]
+    },
+    {
+      "key": "lakeside",
+      "step": 0,
+      "place": "西园 · 一楼湖侧入口",
+      "title": "同一块踏面有两层颜色",
+      "label": "重复几何",
+      "mode": "固定机位",
+      "number": "0.51 m²",
+      "unit": "完全重叠的面积",
+      "see": "在门前的小踏面上，两种颜色的面完全重合。这里是可复查的源件冲突，尚不能据此认定其他白边也由重面造成。",
+      "why": "原建模中底料和饰层的上表面都到达同一标高。应让底料停在饰层下表面，复核接缝和厚度。双份几何在三个处理阶段都存在。",
+      "link": "models/xiyuan/architecture.js#L1585",
+      "next": "models/xiyuan/architecture.js#L1586",
+      "face": "1/-19/-7 · 15 · 396/400",
+      "expectedActor": [
+        -1182.742,
+        -2.858,
+        -428.656
+      ],
+      "expectedRange": [
+        3.16,
+        3.2
+      ]
+    }
+  ]
+}

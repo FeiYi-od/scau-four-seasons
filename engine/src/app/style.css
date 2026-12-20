@@ -1,0 +1,352 @@
+*{box-sizing:border-box;user-select:none;-webkit-user-select:none;-webkit-tap-highlight-color:transparent}
+html,body,main,#hud,#boot{margin:0;position:fixed;inset:0;overflow:hidden;overscroll-behavior:none}
+body{font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;background:#112a25;color:white}
+#view{width:100%;height:100%;display:block;touch-action:none;outline:none}
+#hud{pointer-events:none}
+:root{--edge:clamp(20px,2.75vw,48px);--left:max(var(--edge),env(safe-area-inset-left));--right:max(var(--edge),env(safe-area-inset-right));--bottom:max(clamp(24px,4.3vh,46px),env(safe-area-inset-bottom));--top:max(28px,env(safe-area-inset-top));--ink:#15312b;--gold:#ffdc8b;--shell:rgba(16,32,32,.79);--subtle:rgba(255,255,255,.26);--shadow:0 2px 7px #05151666;--keyframe:180ms cubic-bezier(.22,.72,.29,1)}
+[hidden]{display:none!important}
+button,input{font:inherit;color:inherit;letter-spacing:inherit}
+button{display:inline-flex;align-items:center;justify-content:center;gap:8px;pointer-events:auto;cursor:pointer;background:none;border:0;padding:0;margin:0;touch-action:manipulation;transition:transform var(--keyframe),background var(--keyframe),opacity var(--keyframe)}
+button:active{transform:scale(.96)}
+button:focus-visible{outline:3px solid #f0bf62;outline-offset:3px}
+svg{width:21px;height:21px;flex-shrink:0;vertical-align:middle}
+b,strong,h2{font-weight:610}
+button>svg,button>span{pointer-events:none}
+kbd{display:inline-flex;align-items:center;justify-content:center;white-space:nowrap;font:600 12px/1 system-ui,sans-serif;min-width:23px;letter-spacing:.04em;height:23px;padding:0 6px;border:1px solid #ffffff54;color:#fff;border-radius:6px;background:#1824208a;box-shadow:0 1px 2px #0003}
+#play{position:absolute;inset:0;transition:opacity var(--keyframe)}
+#play:before,#play:after{position:absolute;content:"";inset:0;pointer-events:none}
+#play:before{background:linear-gradient(180deg,#071b2445,transparent 148px),radial-gradient(ellipse 460px 220px at left top,#071b2457,transparent)}
+#play:after{background:linear-gradient(0deg,#05151963,transparent 125px);z-index:-1}
+#place,#quick,#goal,#radar,#status,#keys,#interaction,#hold,#touch-buttons,#stick,#guide,#score,#messages,#resume,#diagnostic{position:absolute}
+#place{top:var(--top);left:var(--left);display:flex;align-items:center;gap:13px;text-shadow:var(--shadow)}
+#compass{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;color:var(--gold);background:#0c292691;border:1px solid #fffc;outline:1px solid #fff5;outline-offset:3px;box-shadow:var(--shadow)}
+#compass svg{width:23px;height:23px;fill:currentColor;stroke-width:1.1}
+#place h2{font-size:clamp(21px,1.72vw,28px);letter-spacing:.048em;line-height:1.35;margin:0}
+#place small{display:block;font-size:12px;letter-spacing:.07em;margin-top:4px;font-variant-numeric:tabular-nums;font-weight:550;text-shadow:0 1px 5px #112a2c}
+#quick{top:var(--top);right:var(--right);display:flex;align-items:center;gap:10px}
+#quick button,#resume,#camera button{height:46px;width:46px;box-shadow:0 2px 9px #08212021;backdrop-filter:blur(12px);border-radius:50%;border:1px solid #ffffff3b;background:#102921ab;color:white}
+#quick .main-btn{width:auto;padding:0 14px;border-radius:25px;background:#fffdf4;color:var(--ink);gap:7px;font-size:15px}
+#quick .main-btn kbd{margin-left:4px;background:#13332d0e;color:var(--ink);border-color:#16332f29;box-shadow:none}
+#guide{display:flex;align-items:center;left:var(--left);top:calc(var(--top) + 78px);border-radius:15px;overflow:hidden;box-shadow:0 2px 10px #0d1b1821}
+#guide:empty{display:none}
+#guide button{font-size:14px;min-height:65px;padding:0 13px;gap:13px;background:var(--shell);backdrop-filter:blur(12px)}
+#guide button+button{border-left:1px solid #ffffff42;min-width:43px}
+#guide button+button svg{width:16px}
+#guide .quick-route{min-height:40px;gap:9px;background:#0c2826c2}
+#guide .quick-route>svg:first-child{color:var(--gold);width:18px}
+#guide .quick-route>svg:last-child{width:16px}
+#guide span{display:grid;gap:3px;text-align:left;max-width:180px}
+#guide small{font-size:12px;color:#f9e8b7}
+#guide i{display:flex;width:31px;height:31px;justify-content:center;align-items:center;background:var(--gold);color:var(--ink);border-radius:50%}
+#goal{top:var(--top);left:50%;transform:translateX(-50%);font-size:14px}
+#goal>div{display:flex;gap:11px;align-items:center;white-space:nowrap;background:var(--shell);border-radius:13px;min-height:44px;padding:0 2px 0 15px;box-shadow:0 2px 8px #041a1426}
+#goal b+span,#goal>div>svg{color:var(--gold)}
+#goal time,#goal strong{font:600 16px system-ui;font-variant-numeric:tabular-nums;border-left:1px solid #fff4;padding-left:12px}
+#goal button{width:40px;height:42px}
+#goal button svg{width:16px}
+#goal .rally strong{padding:0 10px 0 0;border-left:0;border-right:1px solid #fff3}
+#goal .rally.ready b{color:#d5f89d}
+#touch-buttons .primary.ready{background:#e2fdac}
+#radar{left:var(--left);bottom:var(--bottom);width:clamp(126px,11vw,172px);aspect-ratio:1;border-radius:50%;border:3px solid #fffffff5;box-shadow:0 5px 18px #091b1d4d,0 0 0 5px #0f27245e;display:block;background:#c4d8b8}
+#radar canvas{border-radius:50%;width:100%;height:100%;display:block}
+#radar span{position:absolute;bottom:0;right:0;border-radius:8px;color:white;background:var(--ink);padding:5px 8px;border:1px solid #fff7;font:600 12px system-ui}
+#keys{bottom:var(--bottom);left:50%;transform:translateX(-50%);display:flex;gap:21px;white-space:nowrap;min-height:45px;align-items:center;justify-content:center}
+#keys span{display:flex;align-items:center;gap:8px;font-size:14px;color:#fff;font-weight:560;text-shadow:0 1px 5px #041313}
+#keys kbd{background:#152420a8}
+#interaction,#hold,#messages,#score{left:50%;transform:translateX(-50%);white-space:nowrap;display:flex;align-items:center}
+#interaction{bottom:calc(var(--bottom) + 72px)}
+#interaction button{background:#fffdf3;color:var(--ink);font-size:15px;border-radius:30px;min-height:47px;padding:0 16px;box-shadow:0 4px 18px #06171640}
+#interaction kbd{background:#174740;color:white;margin-left:7px}
+#interaction button[data-action=""]{pointer-events:none}
+#status{right:var(--right);bottom:var(--bottom);text-shadow:var(--shadow)}
+.speed,.points{display:flex;align-items:center;gap:10px;line-height:1}
+.speed b{font:720 italic 57px/.95 system-ui;letter-spacing:-.05em}
+.speed span,.speed small{display:block;font-size:14px;margin-top:5px}
+.points{font-size:14px;border-radius:26px;color:#fff;padding:8px 18px;background:var(--shell)}
+.points svg{color:var(--gold)}
+.points b{font:660 23px/1.25 system-ui}
+#hold{bottom:18%;flex-direction:column;gap:12px;text-shadow:var(--shadow);font-size:15px}
+#hold div{width:clamp(185px,19vw,285px);height:15px;border-radius:16px;background:#092320de;border:1px solid #fff9;box-shadow:var(--shadow);position:relative}
+#hold i,#hold em{display:block;position:absolute;top:0;height:100%}
+#hold i{width:5px;border-radius:4px;background:white;box-shadow:0 0 5px #062d27;height:25px;top:-6px;z-index:1}
+#hold em{background:#42e3a2;width:15.8%;border-inline:2px solid #fffc}
+#score{top:21%;opacity:0;transition:opacity .3s;gap:10px;font-size:16px;color:var(--gold);background:#10372df5;border-radius:17px;padding:12px 21px;box-shadow:var(--shadow)}
+#score.show{opacity:1}
+#score span{color:white;font-size:14px}
+#messages{z-index:5;gap:10px;top:calc(var(--top) + 72px);padding:12px 19px;background:#102724ed;border:1px solid #ffffff24;color:white;min-height:42px;border-radius:15px;box-shadow:var(--shadow);opacity:0;transition:opacity var(--keyframe),translate var(--keyframe);translate:0 -8px;font-size:14px;max-width:90vw;white-space:normal}
+#messages svg{color:var(--gold);width:19px}
+#messages.show{opacity:1;translate:0 0}
+#mark-center{position:absolute;left:50%;top:50%;height:6px;width:6px;box-shadow:0 1px 6px #0008;border-radius:50%;background:#fff;transform:translate(-50%,-50%);display:none}
+#mark-center.active{display:block}
+#diagnostic{top:calc(var(--top) + 140px);left:var(--left);background:#081a20d9;border-radius:9px;color:#fff;padding:12px 16px;max-width:84vw;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.62 Menlo,monospace}
+#camera{position:absolute;bottom:var(--bottom);width:100%;display:flex;justify-content:center;align-items:center;gap:25px}
+#camera button:nth-child(2){border:3px solid white;width:67px;height:67px;background:#253b3299}
+#camera button:nth-child(2) svg{width:32px;height:32px}
+#resume{right:var(--right);bottom:var(--bottom)}
+#stick,#touch-buttons,.touch #keys,.touch #radar,.touch #quick kbd,.touch #quick b,.touch #quick>button[data-action="sound"]{display:none}
+.touch #stick{display:grid;place-items:center;pointer-events:auto;touch-action:none;bottom:var(--bottom);left:var(--left);width:clamp(113px,22vmin,144px);aspect-ratio:1;border-radius:50%;background:#18383548;border:1.5px solid #fffd;box-shadow:0 1px 10px #09161127}
+#stick i{height:43%;width:43%;border-radius:50%;pointer-events:none;background:#fffdf2c9;border:1px solid #fff;box-shadow:0 2px 12px #06191633}
+#stick.pressed{background:#1b3d356e}
+.touch #touch-buttons{display:block;bottom:var(--bottom);right:var(--right);height:148px;width:150px}
+#touch-buttons button{position:absolute;width:57px;height:57px;border-radius:50%;font-size:11px;font-weight:600;gap:2px;display:flex;flex-direction:column;touch-action:none;background:#102722ac;border:1px solid #fffb;box-shadow:0 2px 11px #01161129}
+#touch-buttons .primary{bottom:4px;right:0;width:79px;height:79px;background:#fffdf0e6;color:var(--ink);font-size:12px;gap:3px}
+#touch-buttons .primary svg{width:26px;height:26px}
+#touch-buttons .alt{bottom:89px;right:11px}
+#touch-buttons .minor{right:90px;bottom:8px}
+#touch-buttons .rise{right:90px;bottom:89px}
+#touch-buttons .ball-action{right:2px;bottom:155px;width:70px;height:43px;flex-direction:row;gap:5px;border-radius:24px}
+#touch-buttons .ball-action.swap{right:80px}
+#touch-buttons .ball-action svg{width:16px;height:16px}
+@media(orientation:portrait){
+  /* Leave the grip and charge indicator between two thumb columns. Keep
+     the frequent crossover on the shooting side while the stick is held. */
+  .touch #play{--stick-top:min(clamp(113px,22vmin,144px),max(94px,29vw))}
+  .touch #stick{width:var(--stick-top)}
+  #touch-buttons:has(.ball-action){--left-edge:calc(100vw - var(--left) - var(--right))}
+  #touch-buttons:has(.ball-action) .minor{right:14px;bottom:216px;width:51px;height:51px}
+  #touch-buttons:has(.ball-action) .rise{
+    right:calc(var(--left-edge) - 64px);bottom:calc(var(--stick-top) + 12px)
+  }
+  #touch-buttons .ball-action{
+    right:calc(var(--left-edge) - 70px);bottom:calc(var(--stick-top) + 81px);height:46px
+  }
+  #touch-buttons .ball-action.swap{right:4px;bottom:158px}
+}
+@media(orientation:landscape){
+  #touch-buttons .ball-action{right:158px;bottom:91px;width:53px;height:53px;flex-direction:column;border-radius:50%;gap:2px}
+  #touch-buttons .ball-action.swap{right:158px;bottom:10px}
+}
+.touch #hold,.touch #interaction{bottom:calc(var(--bottom) + 150px)}
+.touch #status{bottom:calc(var(--bottom) + 167px)}
+@media(hover:hover){#quick button:hover,#camera button:hover,#guide button:hover{background:#234f46;color:white}#quick .main-btn:hover,#interaction button:hover{background:#ffdf97;color:#122c25}#radar:hover{transform:scale(1.035)}}
+@media(max-width:1050px){#keys{gap:12px}#keys span{font-size:13px}#goal{top:calc(var(--top) + 65px)}#messages{top:calc(var(--top) + 128px)}}
+@media(max-width:740px),(max-height:540px){
+ :root{--edge:16px;--top:max(15px,env(safe-area-inset-top));--bottom:max(24px,env(safe-area-inset-bottom))}
+ #compass{width:31px;height:31px;outline:0}
+ #compass svg{width:17px;height:17px}
+ #place{gap:9px}
+ #place h2{font-size:17px}
+ #place small{font-size:10px;margin-top:2px}
+ #quick{gap:5px}
+ #quick button,#quick .main-btn{width:44px;height:44px;padding:0}
+ #quick button svg{width:19px;height:19px}
+ #guide{top:calc(var(--top) + 53px);border-radius:12px}
+ #guide button{min-height:49px;font-size:12px;gap:9px;padding:0 9px}
+ #guide .quick-route{min-height:37px}
+ #guide button+button{min-width:41px}
+ #guide i{width:25px;height:25px}
+ #guide small{font-size:11px}
+ #guide span{gap:1px}
+ #goal{top:calc(var(--top) + 53px);left:auto;right:var(--right);transform:none}
+ #goal>div{font-size:12px;min-height:39px;gap:6px;padding-left:10px}
+ #goal svg{width:16px;height:16px}
+ #goal time,#goal strong{font-size:13px;padding-left:6px}
+ #goal button{height:40px;width:32px}
+ #messages{min-width:max-content;max-width:92vw;top:calc(var(--top) + 104px);font-size:12px;min-height:38px;padding:9px 13px}
+ #score{top:29%;padding:10px 14px}
+ .speed b{font-size:34px}
+ .points{padding:5px 10px;gap:6px}
+ .points b{font-size:18px}
+}
+@media(max-width:560px){
+ #place h2{max-width:calc(100vw - 213px);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+ #place small{font-size:10px;letter-spacing:.015em}
+ #goal{left:var(--left);right:auto}
+ #goal:not(:empty)+#guide{top:calc(var(--top) + 101px)}
+ #messages{top:calc(var(--top) + 168px)}
+ .touch #status{bottom:auto;top:calc(var(--top) + 55px)}
+}
+@media(max-height:540px){
+ .touch #status{bottom:calc(var(--bottom) + 147px)}
+ #goal{left:50%;right:auto;top:var(--top);transform:translateX(-50%)}
+ .touch #hold,.touch #interaction{bottom:calc(var(--bottom) + 34px)}
+ #score{top:42%}
+}
+@media(prefers-reduced-motion:reduce){*,*:before,*:after{transition:none!important;animation:none!important}}
+
+/* In exploration, only controls that are being used should cover the scene.
+   Suppress both the widgets and their backing gradients. */
+.immersive #play:before,.immersive #play:after,.immersive #place,
+.immersive #radar,.immersive #keys,.immersive #status,.immersive #interaction,
+.immersive #hold strong,.immersive #quick button[data-action="help"],
+.immersive #quick button[data-action="sound"],.immersive #quick b,.immersive #quick kbd,
+.unobstructed #messages,.unobstructed #score,.unobstructed #diagnostic{display:none}
+.immersive #quick{gap:7px}
+.immersive #quick button,.immersive #quick .main-btn{
+  background:#0d171837;border:1px solid #fff3;color:white;
+  box-shadow:0 1px 5px #101d2414;border-radius:50%;width:44px;height:44px;padding:0;
+  filter:drop-shadow(0 1px 2px #0004);backdrop-filter:blur(7px)
+}
+.immersive #quick button svg{width:19px;height:19px}
+.immersive:not(.touch) #quick button:hover{background:#142923a3}
+.immersive #quick,.immersive #stick,.immersive #touch-buttons{transition:opacity 120ms ease-out}
+.immersive.resting #quick:not(:focus-within),.immersive.resting #stick:not(.pressed),.immersive.resting #touch-buttons:not(:focus-within){
+  opacity:0;transition-duration:340ms
+}
+/* Empty areas still pan the camera. The left analogue pad can always start
+   a fresh drag. Hidden tap targets don't consume a swipe. */
+.immersive.resting #quick:not(:focus-within) button,
+.immersive.resting #touch-buttons:not(:focus-within) button{pointer-events:none}
+/* One instrument, away from the road and the character. The map under a
+   thumb is never useful, so move the touch version above the left hand. */
+.immersive #play{--dial:clamp(175px,14.5vw,214px);--map-height:calc(var(--dial)*.6);--info:44px}
+.immersive #radar.bearing{
+  display:block;left:var(--left);width:var(--dial);height:var(--map-height);bottom:var(--bottom);
+  overflow:hidden;aspect-ratio:auto;border:0;border-radius:6px;box-shadow:0 1px 6px #05161245;
+  opacity:.88;background:#182921aa;transform:none;transition:opacity 160ms
+}
+.immersive #radar.bearing canvas{border-radius:0}
+.immersive #radar.bearing span{display:none}
+.immersive .routing #radar.bearing{bottom:calc(var(--bottom) + var(--info));border-radius:6px 6px 0 0}
+.immersive #guide,.immersive #goal:not(:empty)+#guide{
+  top:auto;bottom:var(--bottom);left:var(--left);align-items:stretch;
+  width:var(--dial);height:var(--info);border-radius:0 0 6px 6px;background:#0c1919d6;
+  box-shadow:0 4px 7px #05161224;backdrop-filter:blur(8px);font-variant-numeric:tabular-nums
+}
+.immersive #guide button{padding:0;min-height:0;background:none;backdrop-filter:none}
+.immersive #guide .bearing-info{gap:9px;flex:1;min-width:0;justify-content:flex-start;padding-left:10px;font-size:13px}
+.immersive #guide i{color:#80fbd4;background:none;width:auto;height:auto}
+.immersive #guide i svg{width:19px;height:19px}
+.immersive #guide button+button{min-width:36px;border-left:0;color:#ccc}
+.immersive #guide button+button:hover{color:white}
+.immersive #guide span{display:flex;flex-flow:column;gap:1px;min-width:0;max-width:none}
+.immersive #guide small{font-size:11px;color:#bfebdc}
+.immersive #guide small:last-child{white-space:pre}
+.touch.immersive #guide button+button{min-width:32px}
+.immersive #guide b,.immersive #guide small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.touch.immersive #play{--dial:min(166px,48vw);--info:43px;--here:var(--top);--map-height:clamp(67px,21vw,91px)}
+.touch.immersive #play:has(#goal:not(:empty)){--here:calc(var(--top) + 51px)}
+.touch.immersive #radar.bearing{top:var(--here);bottom:auto}
+.touch.immersive #guide,.touch.immersive #goal:not(:empty)+#guide{bottom:auto;top:calc(var(--here) + var(--map-height))}
+.touch.immersive #guide .bearing-info{padding-left:7px;gap:6px;font-size:12px}
+@media(max-height:485px){
+  .touch.immersive #play{--map-height:clamp(52px,calc(100vh - 297px),76px)}
+  .touch.immersive #play:has(#goal:not(:empty)){--map-height:clamp(48px,calc(100vh - 335px),64px);--dial:143px}
+  .touch.immersive #play:has(#goal:not(:empty)) #goal{max-width:calc(100vw - 154px)}
+}
+.immersive #play.no-minimap #guide{border-radius:7px}
+.touch.immersive #play.no-minimap #guide{top:var(--here)}
+.touch:not(.immersive) #radar.bearing{display:block;bottom:calc(var(--bottom) + 142px);left:var(--left);border:1px solid #152c2563;
+  aspect-ratio:auto;border-radius:7px;overflow:hidden;width:142px;height:84px;opacity:.91}
+.touch:not(.immersive) #radar.bearing canvas{border-radius:0}
+.touch:not(.immersive) #radar.bearing span{display:none}
+@media(max-height:500px){
+  .touch:not(.immersive) #radar.bearing{width:115px;height:60px;bottom:calc(var(--bottom) + 131px)}
+}
+.immersive #hold{bottom:13%}
+.immersive #hold div{height:7px;width:clamp(115px,13vw,195px);border:0}
+.immersive #hold i{width:3px;height:13px;top:-3px}
+.immersive #hold em{border:0;border-radius:1px}
+.immersive #mark-center{height:4px;width:4px}
+.immersive #messages{background:#0a181cbf;font-size:13px;min-height:37px;min-width:0;white-space:normal;
+  padding:8px 15px;border-radius:18px;top:calc(var(--top) + 66px)}
+.immersive #messages svg{height:16px;width:16px}
+.touch.immersive #stick{border:1px solid #fffa;background:#0c211f21;box-shadow:0 1px 8px #0002}
+.touch.immersive #stick i{background:#fff9;box-shadow:0 1px 5px #0002;border-color:#fffb}
+.touch.immersive #stick.pressed{background:#16272a42;border-color:#ffff}
+.touch.immersive #touch-buttons button{border:1px solid #fffa;background:#0b1c2047;box-shadow:none;gap:2px;
+  color:#fff;text-shadow:0 1px 5px #000a;backdrop-filter:blur(3px)}
+.touch.immersive #touch-buttons svg{filter:drop-shadow(0 1px 3px #0006)}
+.touch.immersive #touch-buttons .primary{background:#0b1c2066}
+.touch.immersive #touch-buttons button:active{background:#143e3ebd;border-color:#fff}
+.touch.immersive #touch-buttons [data-action="jump"] span,
+.touch.immersive #touch-buttons [data-action="bell"] span{display:none}
+@media(max-width:740px){
+  .immersive #goal{top:var(--top);left:var(--left);right:auto;transform:none;max-width:calc(100vw - 140px)}
+  .immersive #goal b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+@media(orientation:portrait){
+  .touch.immersive #hold{bottom:calc(var(--bottom) + 150px)}
+}
+@media(prefers-reduced-motion:reduce){
+  .immersive #quick,.immersive #stick,.immersive #touch-buttons{transition:none}
+}
+
+/* The caption lives in play space, separate from phone notifications. */
+#vehicle-title{
+  position:absolute;right:max(4.5vw,var(--right));bottom:max(8vh,var(--bottom));pointer-events:none;
+  text-align:right;max-width:40vw;color:#fffcf0;transform:translateY(var(--rise,0));
+  text-shadow:0 2px 3px #021117c9,0 0 12px #0010109e,1px 1px 0 #0a2328c7
+}
+#vehicle-title strong,#vehicle-title small{display:block;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;padding-right:.2em}
+#vehicle-title strong{font:900 clamp(30px,2.63vw,52px)/1.3 "Avenir Next","PingFang SC","Microsoft YaHei",sans-serif;
+  transform:skewX(-10deg);transform-origin:right bottom;letter-spacing:.035em}
+#vehicle-title small{display:flex;align-items:center;justify-content:flex-end;gap:10px;margin-top:2px;
+  font:650 clamp(12px,1vw,18px)/1.45 "PingFang SC",sans-serif;letter-spacing:.21em;color:#ffe5ac}
+#vehicle-title small:before{content:"";background:currentColor;width:1.9em;height:2px;box-shadow:0 1px 4px #05151287}
+#hud:not(.immersive) #vehicle-title{bottom:calc(var(--bottom) + 91px)}
+#hud.touch #vehicle-title{right:var(--right);bottom:calc(var(--bottom) + 179px);max-width:58vw}
+#hud.touch #vehicle-title strong{font-size:clamp(24px,4vw,35px)}
+#hud.touch #vehicle-title small{font-size:12px}
+#hud.touch:not(.immersive) #vehicle-title{bottom:calc(var(--bottom) + 231px)}
+@media(max-height:565px) and (orientation:landscape){
+  #hud.touch #vehicle-title,#hud.touch:not(.immersive) #vehicle-title{right:calc(var(--right) + 176px);bottom:var(--bottom);max-width:39vw}
+  #hud.touch #vehicle-title strong{font-size:24px}
+  #hud.touch #vehicle-title small{font-size:11px}
+}
+@media(prefers-reduced-motion:reduce){#vehicle-title{transform:none}}
+/* Brief, quiet feedback near the lower edge. Interactive hints appear
+   only when the player has enabled the guide. */
+#hud #messages{
+  pointer-events:none;top:auto;bottom:calc(var(--bottom) + 132px);left:50%;min-height:32px;max-width:min(86vw,430px);
+  border:0;background:linear-gradient(90deg,transparent,#071b20a8 16% 84%,transparent);border-radius:0;
+  gap:8px;box-shadow:none;padding:7px 34px;font-size:13px;line-height:1.55;letter-spacing:.05em;
+  text-shadow:0 1px 4px #0009;color:#fffef5;translate:0 4px;transition:opacity .2s ease-out,translate .2s ease-out
+}
+#hud #messages.show{translate:0}
+#hud #messages svg{width:15px;height:15px;color:#ffe4ab}
+#hud.immersive #messages{bottom:calc(var(--bottom) + 12px)}
+#hud.touch #messages{bottom:calc(var(--bottom) + 205px);line-height:1.35}
+#hud:has(#modal:not([hidden])) #messages{bottom:auto;top:calc(var(--top) + 10px);background:#132121e6;padding:8px 16px;border-radius:10px}
+#hud:has(#hold:not([hidden])) #messages{bottom:calc(var(--bottom) + 155px)}
+@media(max-height:565px) and (orientation:landscape){
+  #hud.touch #messages{bottom:var(--bottom);max-width:47vw;padding:5px 18px;font-size:12px}
+}
+#interaction button,#interaction button:hover{
+  min-height:44px;background:linear-gradient(90deg,transparent,#0b2027a6 15% 85%,transparent);
+  color:#fffcf2;padding:0 27px;box-shadow:none;gap:7px;font-size:13px;letter-spacing:.04em;text-shadow:0 1px 3px #041015
+}
+#interaction button:hover{color:#ffe4ab}
+#interaction button svg{width:16px;height:16px}
+#interaction kbd{margin:0 0 0 3px;height:20px;min-width:20px;border-radius:4px;font-size:11px;background:#f8f8f1e6;color:#172629;text-shadow:none}
+#keys{gap:16px;opacity:.92}
+#keys span{font-size:12px}
+#keys kbd{font-size:11px;height:21px;border-radius:5px}
+#play:has(#line-aim:not([hidden])) #mark-center{display:none}
+#mark-center,#sight{
+  height:4px;width:4px;transform:translate(-50%,-50%);border-radius:50%;
+  background:#fffef4;box-shadow:0 0 0 1px #05171975,0 1px 3px #10242c80
+}
+#sight.empty{background:transparent;border:1px solid #fff2d4;width:6px;height:6px;opacity:.83}
+#line-aim{
+  position:absolute;pointer-events:none;width:12px;height:12px;transform:translate(-50%,-50%);border-radius:50%;
+  box-sizing:border-box;box-shadow:0 0 3px #001b2155;border:1px solid #fffa;transition:width .14s,height .14s,border-color .14s
+}
+#line-aim:before{content:'';position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:3.5px;height:3.5px;
+  border-radius:50%;background:#fff9df;box-shadow:0 0 0 1px #13272b88}
+#line-aim.hooking{width:9px;height:9px;border-color:#aff9e5}
+@media(prefers-reduced-motion:reduce){#line-aim,#hud #messages{transition:none}}
+
+/* A single in-world invitation. It never captures the first mouse click. */
+.look-intro{position:absolute;left:50%;bottom:max(9vh,84px);display:flex;align-items:center;gap:9px;transform:translateX(-50%);padding:10px 16px;color:#fcfcf7;background:linear-gradient(108deg,#12262edb,#0b171ee0);border:1px solid #e9ffff2a;border-radius:10px;box-shadow:0 5px 25px #05101629;font-size:14px;line-height:20px;white-space:nowrap;pointer-events:none;transition:opacity .26s;animation:look-enter .4s ease-out both}
+.look-intro svg{width:19px;height:19px;color:#b9f3de}
+.look-intro i{height:14px;width:1px;margin:0 5px;background:#ffffff47}
+.look-intro kbd{font:600 12px/18px system-ui;color:inherit;border:1px solid #e1f9fd91;border-bottom-width:2px;border-radius:4px;min-width:18px;text-align:center}
+.look-intro.done{animation:none;opacity:0}
+@keyframes look-enter{from{opacity:0;translate:0 5px}to{opacity:1;translate:none}}
+@media(prefers-reduced-motion:reduce){.look-intro{animation:none;transition:none}}
+@media(pointer:coarse){.look-intro{display:none}}
+
+/* Preserve the last painted world until the floor and nearby shell arrive. */
+#view[aria-busy=true]{opacity:.38;transition:opacity .19s ease-out}
+#view[aria-busy=true]+#hud #play{visibility:hidden}
+#hud:has(#modal:not([hidden]),#world-map:not([hidden])) #messages{opacity:0;transition:none}
+@media(prefers-reduced-motion:reduce){#view[aria-busy=true]{opacity:1;transition:none}}
+
+#touch-buttons [data-hold="tether-left"] svg{transform:scaleX(-1)}
+#hud.touch #touch-buttons[data-left] [data-hold="tether-left"],
+#hud.touch #touch-buttons[data-right] [data-hold="tether"]{border-color:#fff6c5;background:#173a39cc}
+#hud.touch #touch-buttons[data-left="caught"] [data-hold="tether-left"],
+#hud.touch #touch-buttons[data-right="caught"] [data-hold="tether"]{box-shadow:0 0 0 2px #a6f4e5a6;border-color:#c1fff2}
+#hud.touch #touch-buttons[data-left="taut"] [data-hold="tether-left"],
+#hud.touch #touch-buttons[data-right="taut"] [data-hold="tether"]{background:#055950cf;box-shadow:0 0 0 2px #a6f4e5cf,inset 0 0 12px #8fefda66;border-color:#d5fff6}

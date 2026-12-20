@@ -1,0 +1,461 @@
+import {screenPoint,screenBox,orientationLabel} from '../app/display'
+import {measureText} from './attempt'
+import {Gear} from './gear'
+import {appTile as tile} from './appMarks'
+import type {RouteTracker} from './navigation'
+import {taskPage,taskShortcut,updateDistances} from './tasks'
+import {homeWallpaper} from './homeWallpaper'
+import {paintHandset} from './handsetDisplay'
+import {HandsetTouch} from '../view/handsetTouch'
+import {Garage} from './garage'
+import {FleetList} from './fleetList'
+import {row,pill,tag} from './controls'
+import type {World} from '../kernel/world'
+import type {View} from '../view/scene'
+import type {AudioBus} from '../app/sound'
+import {manifest,mapId} from '../app/assets'
+import {btn,ico,clock,distance,esc,type Icon} from './icons'
+import {dist} from '../kernel/math'
+import type {Save} from '../kernel/protocol'
+import {Studio,studioPage} from './studio'
+import {screenLift,stepHandset} from './handset'
+import {weatherIcon,skyPage,weatherName} from './weather'
+
+export type Page='missions'|'gear'|'weather'|'addon'|'home'|'garage'|'seats'|'rides'|'activities'|'settings'|'help'|'saves'|'worlds'|'closet'|'models'
+const pages:Record<Page,string>={missions:'我的任务',gear:'随身装备',weather:'季节与天气',addon:'我的应用',home:'五山',garage:'五山出行',seats:'选择座位',rides:'全部车辆',activities:'场地活动',settings:'偏好设置',help:'操作指南',saves:'我的进度',worlds:'选择世界',closet:'衣橱',models:'人物模型'}
+const cap=(v:string)=>'<h3>'+esc(v)+'</h3>'
+export type LocalSave={at:number;place:string;save:Save}
+export class Phone{
+  school=false
+  page:Page|null=null
+  recovery?:{input:Save;vehicle:string;withDriver:boolean;failed?:boolean}
+  application=''
+  readonly studio:Studio
+  private kit?:Gear
+  private fleet:Garage
+  private directory:FleetList
+  private fromList=false
+  automatic=true
+  guided=false
+  minimap=true
+  slot:string
+  private readonly reduced=matchMedia('(prefers-reduced-motion: reduce)')
+  onMotion?:()=>void
+  onSwipeHome?:()=>void
+  private previous:HTMLElement|null=null
+  private panel:HTMLElement
+  private readonly taps=new HandsetTouch()
+  private repaint?:number
+  private pendingDisplay=false
+  private inFlight?:HandsetTouch['current']
+  private waitingGlass?:HTMLCanvasElement
+  get displayPending(){return this.pendingDisplay}
+  private retainGlass(){
+    const f=this.taps.current
+    if(!this.pendingDisplay||!f||f.phase>=.47||this.inFlight===f)return
+    // A second press is about to replace the first page in the DOM.
+    // Retain one small, already reachable page for the finger in flight.
+    if(!this.waitingGlass){
+      const c=this.waitingGlass=document.createElement('canvas')
+      c.width=224;c.height=480
+    }
+    paintHandset(this.waitingGlass,this.panel)
+    this.inFlight=f
+  }
+  private syncDisplay(){
+    window.clearTimeout(this.repaint)
+    // A button can navigate immediately. Keep the old page in the
+    // hand until the finger reaches it. Beyond the active touch only
+    // the newest queued page survives a fast sequence.
+    this.pendingDisplay=this.taps.beforeContact
+    if(this.page&&!this.pendingDisplay)this.view.player.display.paint(canvas=>paintHandset(canvas,this.panel))
+  }
+  get open(){return !!this.page}
+  constructor(readonly w:World,readonly view:View,readonly sound:AudioBus,readonly root:HTMLElement,private tracker:RouteTracker){
+    this.studio=new Studio(view)
+    this.fleet=new Garage(w,view)
+    this.directory=new FleetList(w,view)
+    this.slot='wushan.save.'+mapId
+    this.panel=root.querySelector('#handset')!
+    // While dragging a 3D preview, let the large panel respond at once.
+    // Refresh the phone in the hand once the drag or list update settles.
+    const settle=()=>{
+      if(!this.page)return
+      window.clearTimeout(this.repaint)
+      this.repaint=window.setTimeout(()=>this.syncDisplay(),110)
+    }
+    const point=(event:MouseEvent)=>{
+      const a=this.w.actor
+      if(!this.open||this.reduced.matches||this.view.handset<1||a.held||a.riding||a.transition||a.tether||a.water?.swimming||
+        this.w.state.badminton||this.w.state.appearance?.model==='custom'&&!this.view.wardrobe.cast?.find(this.w.state.appearance.asset)||!a.grounded&&!a.seated||
+        !(event.target instanceof Element))return
+      const b=event.target.closest<HTMLElement>('button:not([disabled]),input[type="search"],canvas[tabindex="0"]')
+      if(!b||b.dataset.action==='dismiss')return
+      const r=screenBox(this.panel)
+      if(r.width<=0||r.height<=0)return
+      const at=event.type==='click'?screenBox(b):null
+      const {x,y}=at?{x:at.left+at.width*.5,y:at.top+at.height*.5}:screenPoint(event)
+      this.retainGlass()
+      this.taps.point((x-r.left)/r.width,(y-r.top)/r.height)
+      this.onMotion?.()
+    }
+    this.panel.addEventListener('pointerdown',e=>{if((e.isPrimary||e.pointerType==='touch')&&e.button===0)point(e)},true)
+    this.panel.addEventListener('click',e=>{if(!e.detail)point(e)},true)
+    // The bottom strip is a real home gesture. A tap remains useful with
+    // keyboard/switch access; a swipe always goes all the way home.
+    let nav:{x:number;y:number;pointer:number}|undefined
+    this.panel.addEventListener('pointerdown',e=>{
+      if(nav||(!e.isPrimary&&e.pointerType!=='touch')||e.button!==0||!(e.target instanceof Element)||!e.target.closest('.phone-foot'))return
+      nav={...screenPoint(e),pointer:e.pointerId}
+      ;(e.target.closest('.phone-foot') as HTMLElement).setPointerCapture(e.pointerId)
+    })
+    this.panel.addEventListener('pointercancel',e=>{if(nav?.pointer===e.pointerId)nav=undefined})
+    this.panel.addEventListener('pointerup',e=>{
+      if(!nav||e.pointerId!==nav.pointer)return
+      const start=nav,end=screenPoint(e)
+      nav=undefined
+      if(!this.open||start.y-end.y<26||Math.abs(start.x-end.x)>start.y-end.y)return
+      if(this.onSwipeHome)this.onSwipeHome()
+      else if(this.page==='home')this.close()
+      else this.show('home')
+    })
+    this.panel.addEventListener('previewpaint',settle)
+    this.panel.addEventListener('fleetpaint',settle)
+    root.addEventListener('keydown',e=>{
+      if(e.code!=='Tab'||!this.open)return
+      const options=[...this.panel.querySelectorAll<HTMLButtonElement>('button:not([disabled]),input:not([disabled]),canvas[tabindex="0"]')]
+      if(!options.length)return
+      const at=options.indexOf(document.activeElement as HTMLButtonElement)
+      if(at<0||at===0&&e.shiftKey||!e.shiftKey&&at===options.length-1){
+        e.preventDefault();options[e.shiftKey?options.length-1:0].focus()
+      }
+    })
+  }
+  saved():LocalSave|null{
+    try{return JSON.parse(localStorage.getItem(this.slot)||'null')}catch{return null}
+  }
+  show(page:Page,choice?:string){
+    if(page!=='saves')this.recovery=undefined
+    const starting=!this.page
+    if(starting){
+      this.previous=document.activeElement as HTMLElement
+      this.root.hidden=false;this.root.classList.remove('stowing')
+      document.body.classList.add('modal')
+    }
+    if(page==='addon'&&choice){this.application=choice;choice=undefined}
+    this.kit?.dispose();this.fleet.dispose();this.directory.dispose()
+    if(page==='seats'&&choice)this.fleet.open(choice)
+    if(page==='garage'){
+      this.fromList=(this.page==='rides'&&!!choice)||((this.page==='garage'||this.page==='seats')&&this.fromList)
+      this.fleet.open(choice??(this.page==='rides'?this.fleet.current:undefined))
+    }
+    if(page!=='garage'&&(page!=='rides'||this.page!=='garage'))this.directory.reset()
+    this.page=page;this.view.phone=true
+    const w=this.w
+    const header='<div class="device-line" aria-hidden="true"><time>'+clock(w.state.hour)+'</time><i></i>'+
+      '<span><svg viewBox="0 0 54 16"><path d="M1 13v-2h2v2zM5 13V9h2v4zM9 13V6h2v7zM13 13V3h2v10z" fill="currentColor" stroke="none"/>'+
+      '<path d="M19 6q6-5 12 0m-10 3q4-4 8 0m-6 2q2-2 4 0" stroke-width="1.9" /><circle cx="25" cy="13" r=".9"/>'+
+      '<rect x="34" y="4" width="17" height="9" rx="2"/><path d="M53 7v3"/><rect x="36" y="6" width="12" height="5" rx=".75" fill="currentColor"/></svg></span></div>'+
+      '<div class="phone-head">'+(page==='home'?'':(page==='rides'||page==='seats'?btn('phone-back','less','返回五山出行'):page==='garage'&&this.fromList?
+        btn('phone-back','less','返回车辆列表'):btn('home','less','返回手机主页'))+'<b>'+pages[page]+'</b>')+
+      btn('dismiss','close','收起手机')+'</div>'
+    this.sampled=w.state.tick-12;this.lastWeather=''
+    if(page==='home'||page==='missions')this.tracker.missions(true)
+    const html=this[page]()
+    this.panel.innerHTML=header+'<div class="phone-body">'+html+'</div><button aria-label="返回" data-action="phone-back" class="phone-foot"><i></i></button>'
+    this.panel.dataset.page=page
+    if(page==='home'){
+      const wall=document.createElement('canvas')
+      wall.className='device-wall';wall.width=684;wall.height=1390
+      wall.setAttribute('aria-hidden','true')
+      this.panel.prepend(wall)
+      homeWallpaper(wall,w.state.hour,()=>{if(this.page==='home'&&wall.parentNode===this.panel)this.syncDisplay()})
+    }
+    if(page==='missions'){
+      this.lastPage=html
+      updateDistances(this.panel,this.tracker)
+    }
+    if(page==='gear')this.kit?.mount(this.panel)
+    if(page==='garage')this.fleet.mount(this.panel)
+    if(page==='rides')this.directory.mount(this.panel,this.fleet.current)
+    if(page==='models'||page==='closet')this.studio.mount(this.panel,page)
+    else if(this.studio.mode)this.studio.dispose()
+    this.syncDisplay()
+    if(starting){this.syncLift();this.onMotion?.()}
+    if(!this.root.inert)this.panel.focus({preventScroll:true})
+  }
+  close(){
+    if(!this.page)return
+    window.clearTimeout(this.repaint)
+    this.taps.cancel()
+    this.inFlight=undefined
+    if(this.pendingDisplay)this.syncDisplay()
+    this.studio.dispose();this.kit?.dispose();this.fleet.dispose();this.directory.dispose();this.directory.reset()
+    this.recovery=undefined
+    this.page=null;this.view.phone=false
+    this.root.classList.add('stowing')
+    document.body.classList.remove('modal')
+    if(this.previous?.isConnected)this.previous.focus({preventScroll:true})
+    this.syncLift();this.onMotion?.()
+  }
+  get moving(){return this.view.handset!==(this.open?1:0)}
+  get animating(){return this.moving||!!this.taps.current}
+  advance(dt:number){
+    if(this.page)this.live()
+    if(this.taps.current){
+      this.taps.advance(dt,this.reduced.matches)
+      this.view.handsetTap=this.taps.current
+      if(this.inFlight&&(this.inFlight!==this.taps.current||this.inFlight.phase>=.47)){
+        const page=this.waitingGlass
+        if(page&&this.inFlight===this.taps.current&&this.taps.beforeContact)
+          this.view.player.display.paint(c=>c.getContext('2d')!.drawImage(page,0,0,c.width,c.height))
+        this.inFlight=undefined
+      }
+      if(this.pendingDisplay&&!this.taps.beforeContact)this.syncDisplay()
+    }
+    if(!this.moving)return
+    this.view.handset=stepHandset(this.view.handset,dt,this.open,this.reduced.matches)
+    this.sound.handset(this.view.handset)
+    this.syncLift()
+  }
+  private syncLift(){
+    const t=screenLift(this.view.handset),root=this.root
+    if(!this.open&&t===0){
+      if(!root.hidden){root.hidden=true;this.panel.replaceChildren()}
+      return
+    }
+    const disabled=!this.open||t<.55
+    if(root.inert!==disabled){
+      root.inert=disabled
+      if(!disabled)this.panel.focus({preventScroll:true})
+    }
+    root.style.setProperty('--lift',t.toFixed(4))
+    root.classList.toggle('steady',this.reduced.matches)
+    root.classList.toggle('lifting',this.moving)
+  }
+  addon(){
+    const app=this.w.apps.list(this.w.state).find(a=>a.id===this.application)
+    if(!app)return '<p>当前位置没有可用的操作。</p>'
+    return cap(app.title)+'<p>'+esc(app.description)+'</p>'+app.entries.map(e=>
+      row('invoke:'+e.id,e.icon,e.title,e.description)).join('')
+  }
+  private shortcut(){
+    const w=this.w,a=w.actor
+    const focus=this.tracker.mission??this.tracker.missions()[0]
+    if(focus&&!a.righting&&!a.transition&&!a.seated&&!a.riding&&!w.state.badminton&&!w.challenge)
+      return taskShortcut(w,focus)
+    const quick=w.actions.find(e=>e.zone)??(w.rides.length?null:w.actions[0])
+    const pending=a.destination?w.targetName(a.destination):null
+    let next=''
+    if(a.righting)next=row('cancel','close','松手',w.defs.get(a.righting.id)!.name)
+    else if(a.transition)next=row('cancel','close','取消动作','回到开始动作的位置')
+    else if(a.seated)next=row('stand','up',w.defs.get(a.seated.host)?.ride?'下车':'从座位起身',w.defs.get(a.seated.host)!.name)
+    else if(a.riding){
+      const vehicle=w.defs.get(a.riding)!,cart=vehicle.ride?.cart
+      next=row('use',cart?'cart':'bike',w.state.vehicles[a.riding].cartSeat?'下车':cart?'松开推车':'下车',vehicle.name+' · '+(Math.abs(w.state.vehicles[a.riding].speed)*3.6).toFixed(0)+' km/h')
+    }
+    else if(w.state.badminton)next=row('dismiss','game','继续羽毛球单打',w.state.badminton.score.join('  ∶  '))
+    else if(w.challenge){
+      const c=w.challenge
+      next=c.item&&!a.held?row('serve','ball','再来一球',c.title):row('dismiss',c.icon,'继续'+c.title,w.objective?.label??c.description)
+    }else if(quick)next=row('start:'+quick.id,quick.icon,quick.title,quick.description)
+    else if(pending)next=row('unmark','nav','结束导航','正在前往'+pending)
+    else {
+      const local=w.focus()
+      const action=w.def.actions.find(x=>x.zone)
+      const place=action?.zone?w.defs.get(action.zone):null
+      const anchor=place?w.anchors.filter(e=>e.anchor!.travel).sort((e,f)=>dist(e.p,place.p)-dist(f.p,place.p))[0]:null
+      const seat=w.seatChoice()?.seat
+      next=seat?.entry?row('seats:'+seat.host,'bench','选择座位',w.defs.get(seat.host)!.name):w.chooseSeat(local,seat)?row('take-seat','hand','坐下休息','坐下后也能环顾四周'):local?row('use',local.ride?.cart?'cart':local.ride?.cabin?'car':local.ride?'bike':'hand',(local.ride?.cart?'推车 · ':local.ride?.cabin?'驾驶':local.ride?w.state.vehicles[local.id].fall?'扶起':'骑上':'拿起')+local.name,'就在身边'):
+        anchor&&dist(anchor.p,a.p)<160?row('travel:'+anchor.id,'go','前往'+anchor.name,'快速到达'):row('activities','flag','附近活动','查看可参与的玩法')
+    }
+    const court=w.courts.find(c=>dist(c.court!.center,a.p)<17)
+    if(court&&!a.riding&&!a.seated&&!a.held&&!a.transition&&!w.state.badminton&&!w.challenge)
+      next='<div class="local-games">'+next+row('badminton:'+court.id,'game','打羽毛球','单打 · 先得 5 分')+'</div>'
+    return next
+  }
+  private lastShortcut=''
+  private lastPage=''
+  private lastWeather=''
+  private sampled=-1
+  private pushed=-1
+  private place(row:Element,text:string){
+    if(row.textContent!==text)row.textContent=text
+  }
+  /** The game clock, weather, position and jobs advance while this is open.
+   * Update the live parts in place, leaving pointer capture, scroll and
+   * focus alone. Refresh the tiny 3D texture at most twice per second. */
+  private live(){
+    const page=this.page,w=this.w,s=w.state,t=s.tick
+    if(!page||this.root.inert||t>=this.sampled&&t-this.sampled<12)return
+    this.sampled=t
+    const panel=this.panel,time=clock(s.hour)
+    const status=panel.querySelector('.device-line time')!
+    let changed=status.textContent!==time
+    this.place(status,time)
+    if(page==='home'){
+      this.place(panel.querySelector('.phone-clock time')!,time)
+      const place=panel.querySelector('.home-locale')!.lastChild!
+      if(place.textContent!==w.place){place.textContent=w.place;changed=true}
+      const sky=weatherIcon(s.weather,s.hour),mode=s.hour<6||s.hour>=18.8?'night':s.weather.mode
+      if(this.lastWeather!==sky+mode+s.weather.mode){
+        this.lastWeather=sky+mode+s.weather.mode
+        panel.querySelector('.phone-clock')!.className='phone-clock '+mode
+        panel.querySelector('.home-weather')!.innerHTML=ico(sky)+esc(weatherName(s.weather))
+        changed=true
+      }
+      const pending=this.tracker.missions().length
+      const icon=panel.querySelector<HTMLElement>('.apps [data-action=missions]')!
+      icon.classList.toggle('pending',!!pending)
+      if(icon.dataset.count!==String(pending)){
+        icon.dataset.count=String(pending)
+        icon.setAttribute('aria-label',pending?'任务，'+pending+' 项进行中':'任务')
+      }
+      const widget=panel.querySelector<HTMLElement>('.suggest')!
+      if(!widget.matches(':active,:focus-within')){
+        const next=this.shortcut()
+        if(next!==this.lastShortcut){widget.innerHTML=next;this.lastShortcut=next;changed=true}
+      }
+    }else if(page==='missions'){
+      const body=panel.querySelector<HTMLElement>('.phone-body')!
+      if(!body.matches(':active')){
+        const html=this.missions()
+        if(html!==this.lastPage){
+          const at=body.scrollTop
+          const action=body.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.action:null
+          body.innerHTML=html;this.lastPage=html;changed=true
+          if(action){
+            const prev=[...body.querySelectorAll<HTMLButtonElement>('button')].find(b=>b.dataset.action===action)
+            ;(prev??panel).focus({preventScroll:true})
+          }
+          body.scrollTop=at
+        }
+      }
+      updateDistances(panel,this.tracker)
+    }
+    if(changed&&!this.taps.current&&(this.pushed>t||t-this.pushed>=30)){this.pushed=t;this.syncDisplay()}
+  }
+  missions(){return taskPage(this.tracker)}
+  home(){
+    const w=this.w,a=w.actor
+    const next=this.lastShortcut=this.shortcut()
+    const extra=w.apps.list(w.state)
+    const garage=w.rides.length?tile('garage','bike','出行'):tile('worlds','compass','世界')
+    const sky=w.state.weather,night=w.state.hour<6||w.state.hour>=18.8
+    return '<button class="phone-clock '+(night?'night':sky.mode)+'" data-action="weather">'+
+      '<span class="home-locale">'+ico('pin')+esc(w.place)+'</span><time>'+clock(w.state.hour)+'</time>'+
+      '<span class="home-weather">'+ico(weatherIcon(sky,w.state.hour))+esc(weatherName(sky))+'</span></button>'+
+      '<div class="suggest">'+next+'</div>'+
+      '<div class="apps">'+garage+tile('activities','game','活动')+tile('photo','camera','相机')+
+      (w.tools.length?tile('gear','box','装备'):tile('weather',weatherIcon(w.state.weather,w.state.hour),'天气'))+tile('saves','saves','进度')+tile('closet','shirt','衣橱')+
+      tile('missions','flag','任务')+tile('settings','adjust','设置')+'</div>'+
+      '<div class="bottom-apps">'+(a.returnPoint?row('back','revert','回到上次位置'):'')+
+      extra.map(app=>row('addon:'+app.id,app.icon,app.title)).join('')+'</div>'
+  }
+  weather(){return skyPage(this.w.state.weather,this.w.state.hour,this.w.place,this.w.def.sky?.cycle)}
+  gear(){return (this.kit??=new Gear(this.w,this.view)).html()}
+  garage(){return this.fleet.html()}
+  seats(){return this.fleet.seats()}
+  rides(){return this.directory.html()}
+  garageBack(){
+    if(this.page==='seats')this.show('garage',this.fleet.current)
+    else if(this.page==='rides')this.show('garage')
+    else if(this.page==='garage'&&this.fromList)this.show('rides')
+    else return false
+    return true
+  }
+  private taskRoute(id:string){
+    const task=this.tracker.missions().find(r=>r.id===id)
+    if(!task?.target)return ''
+    const on=id===this.w.state.mission
+    return row(on?'missions':'track:'+id,on?'flag':'nav',on?task.goal:'导航到'+this.w.targetName(task.target),'',tag(on?'跟踪中':'跟踪任务'))
+  }
+  activities(){
+    const w=this.w
+    const errands=w.society.errands,stories=w.society.stories
+    const priority=(id:string)=>{
+      const route=stories.describe(id)
+      if(route)return route.stage==='done'?-1:route.stage==='new'?2:4
+      const task=errands.describe(id)
+      return task?.stage==='done'?-1:task?.focus?4:task?3:errands.offers.has(id)?1:0
+    }
+    const list=w.def.actions.filter(a=>!a.story?.topic).sort((x,y)=>priority(y.id)-priority(x.id)||
+      Number(w.actions.includes(y))-Number(w.actions.includes(x)))
+    return (w.state.badminton?row('cancel','stop','结束羽毛球单打',w.state.badminton.score.join(' ∶ ')):'')+
+      w.courts.map(c=>row('badminton:'+c.id,'game',w.state.badminton?'重新开局':'打羽毛球',c.name+' · 单打，先得 5 分',tag(dist(c.court!.center,w.actor.p)<17?'开始':'直达开局'))).join('')+
+      (w.challenge?row('cancel','stop','结束'+w.challenge.title):'')+
+      list.map(a=>{
+        const story=stories.describe(a.id)
+        if(story)return row('start:'+a.id,a.icon,a.title,story.label,tag(
+          story.stage==='new'?'去见面':story.stage==='done'?'回访':story.stage==='walking'?'回到身边':'继续'))+
+          (story.stage==='talk'||story.stage==='walking'?this.taskRoute(a.id):'')
+        const task=errands.describe(a.id)
+        if(a.errand){
+          const status=task?.stage==='done'?'回访':!task?'去见面':task.stop?'前往':'定位'
+          const card=row('start:'+a.id,a.icon,a.title,task?.label??a.description,tag(status))
+          if(!task||task.stage==='done')return card
+          return card+(task.stop?this.taskRoute(a.id):'')+
+            (task.focus&&!w.challenge&&!w.state.badminton&&!w.state.social?.coaching&&!w.actor.device?.raised?
+              row('cancel','stop','放下这件事','物品留在原处'):'')
+        }
+        const ok=w.actions.includes(a),z=w.defs.get(a.zone??'')
+        const place=z?w.anchors.filter(e=>e.anchor!.travel).sort((e,f)=>dist(e.p,z.p)-dist(f.p,z.p))[0]:null
+        const target=ok?'start:'+a.id:place?'select:'+place.id:'mark:'+z!.id
+        const metric=a.result,personal=metric&&w.state.flags[metric.key]
+        const detail=metric&&typeof personal==='number'&&(personal!==0||metric.unit!=='count')?
+          metric.label+' '+measureText(metric,personal):''
+        return row(target,a.icon,a.title,a.description,tag(ok?a.at?'直达开局':'开始':'前往'),detail)
+      }).join('')+(list.length||w.courts.length?'':'<p>暂无活动。你可以自由探索。</p>')+cap('附近可用物件')+
+      w.grabs.slice().sort((x,y)=>dist(w.actor.p,w.position(x.id))-dist(w.actor.p,w.position(y.id))).map(e=>
+        row('mark:'+e.id,e.body?.shape==='ball'?'ball':'cube',e.name,'',tag(distance(dist(w.actor.p,w.position(e.id)))))).join('')
+  }
+  help(){
+    const touch=this.view.compact
+    const tips=touch?[['轻触画面','唤回操作按钮'],['左手摇杆','推到边缘冲刺'],['右侧滑动','环顾四周'],['交互','靠近车辆、座椅或物件'],['长按投出','绿区松手'],['抱稳 / 运球','运球时点换手可变向'],['车筐','拿球或餐袋靠近筐口，轻触放入或取回'],['推车','左右转向，推到边缘快跑。空筐可坐进车，向前蹬地，向后脚刹'],['转向','搬运时旋转 90°'],['下车','行驶中也可离车'],['左索 / 右索','长按对应手，可两手同时牵引。松开单手换点，或点接索']]:
+    [['W A S D','步行或驾驶'],['T','步行 / 小跑，记住选择'],['Ctrl / N','蹲下或起身'],['移动鼠标','点击画面或开始走动后环顾四周'],['Shift / 空格','冲刺 / 跳跃或刹车'],['水中 Q / 空格','按住下潜 / 上浮，松开自然浮起'],['E / F','坐下起身、拿放物件、上下车'],['车筐','拿球或餐袋靠近筐口按 E 放入'],['购物车','E 推车或松手，Shift 推跑。空筐按 F 坐入，W 蹬地，A / D 拖脚转向，S 脚刹，停稳后再按 S 倒蹬'],['G','搬长凳、放下物件、从车筐取球'],['X','取消当前动作'],['长按左键 / 回车','蓄力，松开投出'],['持球 R / Q','运球或抱稳 / 换手'],['搬运 Q / R','旋转手中物件'],['双腕飞索','按住左键、右键分别牵引，松开对应手'],['连续接索','按住 Q，转向后按空格或左键接索'],['空中转向','A / D 转向，W 收索，S 放索。双索时按空格一起松开'],['B','回球或按车铃'],['羽毛球','左键或回车打高远球，R 吊球，B 扣杀。A / D 调整方向'],['C / 滚轮','切换视角 / 拉近拉远'],['P / M','手机 / 地图'],['Z','显示或隐藏小地图'],['Esc / L','释放鼠标，点击画面重新进入'],['U / F3','隐藏界面 / 碰撞调试']]
+    return '<div class="tips">'+tips.map(([a,b])=>'<div><b>'+a+'</b><span>'+b+'</span></div>').join('')+'</div><p>走进场馆即可拿球。打开手机能从罚球线开始，也能选择限时挑战。按住投球，指示线到达绿色区间时松手。</p>'
+  }
+  saves(){
+    if(this.recovery){
+      const {vehicle,withDriver,failed}=this.recovery
+      const bay=this.w.defs.get(vehicle)!
+      const from=withDriver?this.recovery.input.state.actor.p:this.recovery.input.objects[vehicle].p
+      const target=this.w.locality.at(bay.p).name
+      const plan=withDriver?bay.ride?.cart?'你会随车回到推把后方。':'你会随车移动，在车内继续。':'只挪动车辆，你留在存档位置。'
+      return cap('存档里的车位被挡住了')+
+        '<p>'+esc(bay.name)+' · '+(failed?'泊位也被挡住了。当前游戏和原存档均已保留。':plan+'里程和装备保留，不会覆盖原存档。')+'</p>'+
+        (failed?'':row('recover-vehicle',bay.ride?.cart?'cart':'car',withDriver?'随车回泊位继续':'车辆归位后继续',
+          target+' · 约 '+distance(dist(from,bay.p))))+
+        row('cancel-recovery','back','取消恢复','返回我的进度')
+    }
+    const s=this.saved(),ok=!!s&&this.w.compatibility(s.save)!=='incompatible'
+    const date=s?new Date(s.at).toLocaleString('zh-CN',{hour12:false}):''
+    return cap('本机存档')+row('save','save',s?'保存并更新进度':'保存进度',this.w.place)+
+      (s?row(ok?'restore':'outdated','load',s.place,ok?date:'地图版本已变化，保留旧档'):'')+
+      cap('文件')+row('export','json','导出当前世界状态','含可交互物件、车辆、活动和计时')+
+      row('import','load','导入状态文件','接受同一地图上物理与玩法兼容的存档')+
+      row('record','history','下载本次操作记录')+cap('统计')+
+      '<div class="tips"><div>进球 <b>'+Object.values(this.w.state.points).reduce((n,m)=>n+m,0)+'</b></div><div>世界版本 <b>'+esc(this.w.def.version.slice(0,10))+'</b></div></div>'
+  }
+  closet(){return studioPage(this.studio.hasAtelier)}
+  models(){return studioPage()}
+  worlds(){
+    return Object.entries(manifest.maps).map(([id,map])=>row('world:'+id,'compass',map.title,id===mapId?'当前世界':'保存当前进度后进入')).join('')
+  }
+  settings(){
+    const view=this.view
+    return '<section class="time">'+cap('日照')+'<div>'+[[8,'sun','晨光'],[12,'day','午后'],[17.4,'evening','傍晚'],[20,'moon','夜间']].map(([t,i,label])=>tile('time:'+t,i as Icon,String(label))).join('')+'</div></section>'+
+      (view.compact?row('orientation','turnScreen','屏幕方向','',tag(orientationLabel())):'')+
+      (this.school?row('admission','camera','我的学生证','',tag('捏脸与拍照')):'')+
+      row('models','person','人物模型',view.wardrobe.inspect().warning,tag(this.studio.name(this.w.state.appearance)))+
+      row('closet','shirt','更换服装','',tag(this.studio.style(this.w.state.appearance)))+
+      row('camera','switch','镜头','',tag(view.first?'第一人称':'第三人称'))+
+      row('sound','sound','音效','',tag(this.sound.enabled?'开启':'关闭'))+
+      row('assist','target','投篮瞄准辅助','',tag(view.assist?'开启':'关闭'))+
+      row('quality','monitor','画质','',tag(this.automatic?'自动':view.scale>.96?'清晰':'流畅'))+
+      row('minimap','locate','小地图',view.compact?'':'Z',tag(this.minimap?'显示':'隐藏'))+
+      row('interface','eye','界面提示','',tag(this.guided?'完整':'沉浸'))+
+      row('help','keys','操作指南')+row('worlds','compass','选择世界')+
+      row('recover','undo','回到安全位置')+row('inspect','axes','查看碰撞和性能')
+  }
+}

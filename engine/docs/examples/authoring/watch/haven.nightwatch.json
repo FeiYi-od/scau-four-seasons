@@ -1,0 +1,4 @@
+{
+  "schema": 1, "map": "haven", "addon": "nightwatch", "requires": ["cove", "harbour"],
+  "bindings": {"desk": "harbour.pickup", "light": "cove.cargo", "pad": "harbour.target"}
+}

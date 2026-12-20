@@ -1,0 +1,55 @@
+{
+  "schema":1,"map":"campus","id":"campus.kit","title":"西北广场 · 活动器材","requires":["arena"],
+  "entities":[
+    {
+      "id":"kit.case","name":"活动器材箱","tags":["equipment"],
+      "p":[95.02,0.312,470.34],"yaw":0.621,
+      "body":{"shape":"box","mode":"dynamic","size":[1.02,0.42,0.584],"mass":11.8,"surface":"metal","friction":0.85,"restitution":0.04},
+      "view":{"kind":"case","color":"#213949"},"grip":{"reach":0.8}
+    },
+    {
+      "id":"kit.camera","name":"晴川 35 · 相机","tags":["equipment","optics"],
+      "p":[95.239,0.582,470.179],"yaw":0.19,
+      "body":{"shape":"box","mode":"dynamic","size":[0.186,0.116,0.194],"mass":0.55,"surface":"metal","friction":0.73,"restitution":0.13},
+      "view":{"kind":"camera"},"grip":{"reach":0.42,"tool":"camera"}
+    },
+    {
+      "id":"kit.toy","name":"ALTO 06 · 软胶玩具枪","tags":["equipment","toy"],
+      "p":[94.85,0.579,470.462],
+      "body":{"shape":"box","mode":"dynamic","size":[0.108,0.238,0.414],"rotation":[0,-1.1,1.570796327],"mass":0.39,"friction":0.82,"restitution":0.17},
+      "view":{"kind":"blaster","design":"alto","color":"#1284ef"},
+      "grip":{"reach":0.55,"tool":"blaster","rounds":6,"handling":{"paired":true},
+        "feed":{"port":[0,-0.115,0.066],"axis":[0,-1,0],"seconds":1.08,"pattern":"rack"}}
+    },
+    {
+      "id":"kit.rack","name":"软弹器材箱","tags":["equipment"],
+      "p":[94.308,0.312,469.345],"yaw":0.621,
+      "body":{"shape":"box","mode":"dynamic","size":[1.02,0.42,0.584],"mass":11.8,"surface":"metal","friction":0.85,"restitution":0.04},
+      "view":{"kind":"case","color":"#234545"},"grip":{"reach":0.8}
+    },
+    {
+      "id":"kit.wave","name":"漩涡 08 · 双手长款","tags":["equipment","toy"],
+      "p":[94.243,0.603,469.254],
+      "body":{"shape":"box","mode":"dynamic","size":[0.158,0.278,0.688],"rotation":[0,-0.949796327,1.570796327],"mass":0.82,"friction":0.8,"restitution":0.12},
+      "view":{"kind":"blaster","design":"whirl","color":"#0ab4ac"},
+      "grip":{"reach":0.53,"tool":"blaster","rounds":8,
+        "handling":{"stance":"long","carry":[0.068,1.26,-0.515],"sight":[0.079,1.343,-0.524]},
+        "sockets":{
+          "right":{"shape":"trigger","p":[0,-0.064,0.135],"button":[0.003,-0.032,0.093],"fingers":[-0.368,0,-0.93],"back":[0.93,0,-0.368],"radius":0.023},
+          "left":{"shape":"support","p":[-0.012,-0.043,-0.098],"fingers":[0.44,0.01,-0.90],"back":[-0.32,-0.928,-0.18]}
+        },
+        "feed":{"pattern":"carousel","port":[-0.075,0.026,-0.003],"axis":[-1,0,0],"seconds":1.48,
+          "muzzle":[0,0.035,-0.344],"radius":0.0185,"speed":15.4,"mass":0.026,"restitution":0.78,
+          "palette":["#ff682b","#e3f74c","#ff9d27","#c0fa3f"]}
+      }
+    },
+    {
+      "id":"kit.sun","name":"ALTO 06 · 日落橙","tags":["equipment","toy"],
+      "p":[94.401,0.579,469.475],
+      "body":{"shape":"box","mode":"dynamic","size":[0.108,0.238,0.414],"rotation":[0,-0.949796327,1.570796327],"mass":0.39,"friction":0.82,"restitution":0.17},
+      "view":{"kind":"blaster","design":"alto","color":"#ff6536"},
+      "grip":{"reach":0.55,"tool":"blaster","rounds":6,"handling":{"paired":true},
+        "feed":{"port":[0,-0.115,0.066],"axis":[0,-1,0],"seconds":1.08,"pattern":"rack","palette":["#61eaff","#ffd92c","#ffd25b"]}}
+    }
+  ]
+}

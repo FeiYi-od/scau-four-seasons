@@ -1,0 +1,74 @@
+# 华山路网与校舍
+
+在游戏中搜索「农林化学馆」「农学馆」「西湖步桥」「竹铭书屋」「华山宿舍内院」「华山田径场」或「华山泳场」。对应的旅行点依次为 `huashan.chem`、`huashan.agro`、`huashan.bridge`、`huashan.porch`、`huashan.yard`、`huashan.track`、`huashan.pool`。二号楼正梯分两段，三号楼有三列踏步。二者可走到门廊，室内没有开放。西湖步桥保留原有跨水结构。
+
+[Qiongkura 的投稿 #28](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/28) 固定于 [ec95852](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/ec95852990e756f26d5b4e0ae22c8ebac97be58c)。沿用原作的道路、宿舍、教学楼、工程楼、田径场、泳场和院落。详见[逐栋记录](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/ec95852990e756f26d5b4e0ae22c8ebac97be58c/game/roads/huashan-audit.md)和[二、三号楼参考图纸与推定范围](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/ec95852990e756f26d5b4e0ae22c8ebac97be58c/game/roads/huashan-colleges.md)。背立面、门位、台阶尺寸、树位和灯位包含游戏推定。旧有华山 12、13 栋与西园的作者和实体保持原样。
+
+独立生成工具依各源文件 SPDX 采用 [MIT，© 2026 KevinYoung-Kw](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/ec95852990e756f26d5b4e0ae22c8ebac97be58c/LICENSE-MIT)。游戏随附该许可全文。底图、路网与轮廓 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，适用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。投稿参考照片、卫星影像未打包。几何、标识、来源数据保留各自权利。
+
+## 引擎调整
+
+- `campus.hsroads` 直接绑定原生图集和 `hsreal` 接触层。不要在含此包的运行版再运行公开预览的整图改写器。旧版生成器所需的纯净导航与路基独立保存在 `content/authoring/huashan/base/`。
+- 保留 1,030,790 个原作三角面，另接回 16 个地表面。22 个分区分批读取，坐标与颜色保留原始精度，法线使用带符号 8 位归一化。每幢楼的替换和原楼的显示开关属于同一分区。校道上的新增地物允许独立流送。旧模型只在新模型就绪后隐藏。
+- 原圆池的基层在新庭院北沿露出灰边。这里按底本的 16 个原三角形重新铺草，让周边 7 个连接点共用实测游戏地面高度 −0.74 米，修复低视角透水。底本 WSP 未改。已按原投稿及接缝处理撤下 262,848 个旧渲染面和 14,653 个旧接触面。218 个固定障碍按原角度和尺寸转成 32 米分片的厘米级接触面。
+- 保留 114 条原路的编号，补入 28 条步道、19 条入口线和一条拼接线。树位以原作者固定版本 JSON 的 302 条记录为准，水平位移均小于 10 米，保留树种和数量。另有 18 棵原位树的路基变高或变低，按落点的三角坡面重新测高，逐厘米记录在 `root-grades.json`，水平位置未改。车辆步行连接只更新导航摘要。基线已有的 245 条连接不变。
+- 新旧屋面高度有差异。按 24 个地块的屋面归属整体退役 10,850 个旧顶板和檐口接触面，从新网格提取 7,776 个承面和 3,326 个边缘面。保留原楼梯、阳台、校道及投稿已单独处理的 20、21、24 栋与两座学院。以 22 栋同一竖线为例，原测绘面高度 19.378 米，旧碰撞面 23.02 米，新模型与新接触面均为 23.53 米。可用 `mapGeometry` 按旧页码找回退役记录，查询实际高度则读 `levels` 内的 `hsreal-roof`。
+- 每段渲染几何可在 `mapLibrary` 依资产、来源或分块查找。例为 `{"schema":1,"layer":"sources","asset":"hschem","site":"HS-025","role":"building"}`。抽查 `content/authoring/huashan/index.json` 及同目录各来源页可追溯到固定的脚本和图件。
+
+## 合并另一份含新分区的图集
+
+普通合并后运行以下检查。新分区若仍引用纯底本路基，先不加 `--check` 执行一次。该工具只替换旧路基摘要，保留图层顺序和原接触面字节。遇未知路基、未登记字节或共用改动格点时停止。
+
+```sh
+python3 -B scripts/inspection/huashan/rebase.py --check
+python3 -B tests/test_huashan_rebase.py
+```
+
+摘取华山提交时若发生图集冲突，保留目标分支的图集作为工作副本。若已有独立改动的分区文件也冲突，保留与该清单同版的文件。华山新增的导航、路基和 `hsreal` 文件由本提交提供。以 `HS` 指向要摘取的华山提交，运行以下命令产生合并后的图集。
+
+```sh
+mkdir -p local
+git show "$HS:content/campus/atlas.json" > local/huashan-incoming.json
+python3 -B scripts/inspection/huashan/rebase.py --merge local/huashan-incoming.json
+python3 -B scripts/inspection/huashan/rebase.py --check
+```
+
+若另有车辆更新，保留最新车辆名册，重新验证步行连接。合并后对最终版本运行下列实测。
+
+## 离线复建
+
+从仓库根目录执行。将 `PR28` 指向上述提交的只读检出目录。原作只需 9 个源文件和 3 份 JSON。脚本先逐项核实摘要，跳过公共构建器、预览服务器和游戏安装脚本。生成环境不联网。下例使用 macOS，生成端实测 Homebrew Python 3.14.7，安装端实测 Python 3.13.15 与 NumPy 2.5.5。压缩器版本差异可改变文件摘要。用 `PY_NUMPY` 指向安装端 Python，`WORK` 必须是新的绝对路径。
+
+```sh
+WORK="$PWD/local/huashan-build"
+GEN=/opt/homebrew/bin/python3
+"$GEN" -I -S scripts/inspection/huashan/stage.py "$PR28" "$WORK"
+(
+  cd "$WORK"
+  /usr/bin/env -i LANG=en_US.UTF-8 HOME="$WORK/home" USER=builder PATH=/usr/bin:/bin TMPDIR="$WORK/tmp" \
+    /usr/bin/sandbox-exec -f "$WORK/policy.sb" "$GEN" -I -S -B "$WORK/generate.py"
+)
+"$PY_NUMPY" -B scripts/inspection/huashan/install.py "$WORK/output" --check
+```
+
+去掉最后的 `--check` 会写入本版图集、分区、图件来源和旅行点。若是从纯净路基初次安装，还需用 `scripts/campus/boarding-paths.ts --write` 绑定导航摘要。
+
+## 实测
+
+```sh
+node --import tsx --test tests/map-huashan.test.ts
+node --import tsx scripts/inspection/huashan/walk.ts
+QA_OUT=local/huashan-boarding node --import tsx scripts/campus/boarding-paths.ts --verify
+node scripts/build.mjs --map=campus
+PORT=4187 node scripts/serve.mjs
+```
+
+另开终端，默认入口为本机 `/worlds/campus/`。可将 `WUSHAN_URL` 改为其他本机端口。浏览器脚本截取画布，检查首屏、分区流送、来源摘要、庭院地面和离开后再进入。可用 `BASELINE=1` 对同机原始地图取景。触屏视口的实测结果只代表当前机器。
+
+```sh
+QA_OUT=local/huashan-shots node scripts/inspection/huashan/check.mjs
+MOBILE=1 SAMPLE_FRAMES=80 QA_OUT=local/huashan-touch \
+  node scripts/inspection/huashan/check.mjs chem court bridge lane track yard
+```
+
+全量步行检查覆盖 162 条双向路线、46,644 个分段方向、1,670 个加载碰撞后的短步方向、51 处入口 235 级保留踏步及 418 次踏步和入口过渡。另以实际角色指令上下 10 组梯道、双向走桥，每帧检查着地和异常位移事件。旅行回归包含新 7 处和华山、西园原有 15 处。

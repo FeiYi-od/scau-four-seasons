@@ -1,0 +1,84 @@
+{
+  "sheet": "qiao.body.png",
+  "sha256": "423873c57e40293c2465a72d1f27f066fe644c04fb16b7de068d1fbf34e9a7c6",
+  "source": "qiao.png",
+  "tool": "ImageGen",
+  "prompt": "Use the attached ORIGINAL in-house character turnaround of adult university student Qiao Yi as the authoritative face, short brown hair and fabric reference. EXTEND THE SHEET downwards into a full-length technical MODEL SHEET for a game character sculptor. Landscape 3:2 canvas, neutral uniform very light cool gray perfectly flat background (RGB ca 204 214 220), no distractions. All three views of the SAME ADULT WOMAN wearing identical clothing and shoes: on left exact ORTHOGRAPHIC STRAIGHT-ON front standing symmetrical low A-stance, arms relaxed about 16 degrees away from body for clean visible gaps, palms inward, knees straight, feet hip width; in center strict 90 degree profile with nose facing LEFT, upper arm relaxed at side, neutral pelvis; on right true straight BACK view symmetrical same arm spread. No perspective, no foreshortening, no 3/4 view. Same height to within 1 pixel all views, align the eyes, clavicle, hips and soles horizontally. Show entire bodies from top of hair to toe, level ground plane, only a 3% margin above and below. Each pose centered on its own third. Figure is a natural youthful stylish adult 22-year-old East Asian woman, 166 cm and approximately 7.3 anatomical heads tall, attractive, believable gently sloping relaxed shoulders of a woman (soft shoulder curve, noticeably narrower than the male one), neck smoothly flowing into both clavicles, ordinary healthy slender athletic build with natural subtle curves, gentle ribcage taper, balanced hips, well-proportioned forearms, soft calves and graceful hands. Not an exaggerated doll. Keep her fully clothed. For a useful modeling silhouette, REMOVE THE JACKET, keep a simple midweight dark teal opaque crew-neck short-sleeved T-shirt tucked in at natural waist, modest comfortable regular fit follows the torso loosely without bagginess, plain straight fitted dark navy full-length campus jeans with pockets and dark belt, ivory and sage low-top lace-up trainers. No heavy accessories, no logos. High-end hand-crafted stylised physically-based real time 3-D game character art consistent with the given original sheet, warm gentle soft lighting, clean silhouette, clear forms, no painted lines or outline, no photorealism. No reference grid. No letters, captions, ground shadows or inset images. Technical illustration for the 3-D artist; all three fully clothed views should have exactly the same proportions.",
+  "image": [
+    1536,
+    1024
+  ],
+  "units": "px",
+  "front": {
+    "centre": 319,
+    "crown": 19,
+    "eyes": 106,
+    "clavicle": 207,
+    "shoulderSeams": [
+      230,
+      409,
+      215
+    ],
+    "sleeve": [
+      196,
+      442,
+      296
+    ],
+    "chest": [
+      251,
+      389,
+      310
+    ],
+    "waist": [
+      258,
+      381,
+      362
+    ],
+    "belt": [
+      250,
+      389,
+      411
+    ],
+    "pelvis": [
+      224,
+      413,
+      507
+    ],
+    "knees": [
+      233,
+      405,
+      690
+    ],
+    "sole": 1004
+  },
+  "side": {
+    "back": 819,
+    "sternum": 692,
+    "waist": [
+      696,
+      799,
+      361
+    ],
+    "frontHip": 699,
+    "backHip": 825
+  },
+  "rear": {
+    "centre": 1215,
+    "shoulderSeams": [
+      1125,
+      1305,
+      215
+    ],
+    "waist": [
+      1153,
+      1277,
+      361
+    ],
+    "pelvis": [
+      1120,
+      1310,
+      507
+    ]
+  },
+  "notes": "Illustration for silhouette, not a scanned body. Front and rear shoulder seams measure ~179 px, garment and arms make up the outer envelope. Register to 1660 mm clothed stature and adapt relative to the shared rig. Lower arm rest, shoes, trouser fit and neck seam remain rig constraints."
+}

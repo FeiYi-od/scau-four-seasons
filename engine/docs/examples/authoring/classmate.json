@@ -1,0 +1,46 @@
+{
+  "schema": 1, "map": "workshop", "pack": "workshop.classmate",
+  "id": "classmate.arrival", "author": "lin",
+  "create": {"title": "工坊同学", "requires": ["workshop"]},
+  "edits": [
+    {
+      "op": "add", "section": "entities",
+      "value": {
+        "id": "classmate.corner", "name": "工坊碰面处", "p": [1.4, 0.1, -8.8],
+        "anchor": {"target": [2.6, 1.45, -6.9], "travel": true}
+      }
+    },
+    {
+      "op": "add", "section": "entities",
+      "value": {
+        "id": "classmate.chen", "name": "陈晓禾", "p": [1.65, 0.114, -6.9], "yaw": 0,
+        "resident": {
+          "outfit": "trail", "appearance": {"look": "qiao", "style": "tail", "height": 166},
+          "lines": ["来打球？门口有个球。", "我先走两圈，一会儿来找你。"],
+          "walk": [[0.1, 0.114, -6.9], [0.1, 0.114, -6]]
+        }
+      }
+    },
+    {
+      "op": "add", "section": "rules",
+      "value": {
+        "id": "classmate.greeting",
+        "on": {"type": "resident.replied", "subject": "classmate.chen", "target": "player"},
+        "do": [{"op": "increment", "key": "classmate.chats", "amount": 1}]
+      }
+    }
+  ],
+  "verify": {
+    "steps": [
+      {"cmd": {"type": "travel", "id": "classmate.corner"}, "ticks": 4},
+      {"cmd": {"type": "use"}, "ticks": 4}
+    ],
+    "assertions": [
+      {"kind": "cause", "events": [
+        {"type": "resident.replied", "subject": "classmate.chen", "where": {"line": 0}},
+        {"type": "state.changed", "subject": "classmate.greeting"}
+      ]},
+      {"kind": "flag", "key": "classmate.chats", "equals": 1}
+    ]
+  }
+}

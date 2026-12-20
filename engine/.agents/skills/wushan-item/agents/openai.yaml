@@ -1,0 +1,4 @@
+interface:
+  display_name: "五山手持道具"
+  short_description: "用引擎内 JSON 扩展普通道具，验证握点、换手、活动和可撤销预演"
+  default_prompt: "使用 $wushan-item 给物理工坊添加一对双色节奏棒，实测换手、配对和使用事件。"

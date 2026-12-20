@@ -1,0 +1,254 @@
+{
+  "frontHub": [
+    0,
+    0.246,
+    -1.148
+  ],
+  "rearHub": [
+    0,
+    0.246,
+    0.766
+  ],
+  "wheelRadius": 0.246,
+  "wheelbase": 1.914,
+  "steeringAxis": [
+    0,
+    0.982406,
+    0.186759
+  ],
+  "steeringPivot": [
+    0,
+    0.63,
+    -1.075
+  ],
+  "parts": {
+    "FrontWheel": {
+      "pivot": [
+        0,
+        0.246,
+        -1.148
+      ],
+      "box": {
+        "min": [
+          -0.064941,
+          -0.000094,
+          -1.394094
+        ],
+        "max": [
+          0.064941,
+          0.492094,
+          -0.901906
+        ],
+        "size": [
+          0.129883,
+          0.492188,
+          0.492188
+        ]
+      }
+    },
+    "wheelRL": {
+      "pivot": [
+        -0.429,
+        0.246,
+        0.766
+      ],
+      "box": {
+        "min": [
+          -0.493941,
+          -0.000094,
+          0.519906
+        ],
+        "max": [
+          -0.378707,
+          0.492094,
+          1.012094
+        ],
+        "size": [
+          0.115234,
+          0.492188,
+          0.492188
+        ]
+      }
+    },
+    "wheelRR": {
+      "pivot": [
+        0.429,
+        0.246,
+        0.766
+      ],
+      "box": {
+        "min": [
+          0.378707,
+          -0.000094,
+          0.519906
+        ],
+        "max": [
+          0.493941,
+          0.492094,
+          1.012094
+        ],
+        "size": [
+          0.115234,
+          0.492188,
+          0.492188
+        ]
+      }
+    },
+    "Steering": {
+      "pivot": [
+        0,
+        0.63,
+        -1.075
+      ],
+      "box": {
+        "min": [
+          -0.362305,
+          -0.000094,
+          -1.428027
+        ],
+        "max": [
+          0.362305,
+          1.216426,
+          -0.790332
+        ],
+        "size": [
+          0.724609,
+          1.21652,
+          0.637695
+        ]
+      }
+    }
+  },
+  "source": {
+    "stem": "courier",
+    "key": "f76Post",
+    "source": "https://github.com/KevinYoung-Kw/scau-four-seasons/pull/31",
+    "revision": "3a70d7d46b01bb1e0be152913b00b12a4523b9a6",
+    "author": "Qiongkura",
+    "sha256": "d7b169be87cb2c4155b6f60994b80243dc086918161ec5a1968d2d8694ca9986",
+    "hubs": {
+      "front": [
+        0,
+        0.246,
+        -1.148
+      ],
+      "wheelRR": [
+        0.429,
+        0.246,
+        0.766
+      ],
+      "wheelRL": [
+        -0.429,
+        0.246,
+        0.766
+      ]
+    },
+    "groups": [
+      {
+        "role": "frame",
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "sourceTriangles": 85228,
+        "parts": 517
+      },
+      {
+        "role": "steering",
+        "pivot": [
+          0,
+          0.63,
+          -1.075
+        ],
+        "sourceTriangles": 8392,
+        "parts": 57
+      },
+      {
+        "role": "front",
+        "pivot": [
+          0,
+          0.246,
+          -1.148
+        ],
+        "sourceTriangles": 31124,
+        "parts": 43
+      },
+      {
+        "role": "wheelRR",
+        "pivot": [
+          0.429,
+          0.246,
+          0.766
+        ],
+        "sourceTriangles": 25676,
+        "parts": 29
+      },
+      {
+        "role": "wheelRL",
+        "pivot": [
+          -0.429,
+          0.246,
+          0.766
+        ],
+        "sourceTriangles": 25676,
+        "parts": 29
+      },
+      {
+        "role": "glassFront",
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "sourceTriangles": 1856,
+        "parts": 2
+      },
+      {
+        "role": "glassFrame",
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "sourceTriangles": 4608,
+        "parts": 4
+      },
+      {
+        "role": "headlamp",
+        "pivot": [
+          0,
+          0.847,
+          -1.37885
+        ],
+        "sourceTriangles": 1272,
+        "parts": 2
+      },
+      {
+        "role": "brake",
+        "pivot": [
+          0,
+          0.458,
+          1.386
+        ],
+        "sourceTriangles": 864,
+        "parts": 8
+      }
+    ],
+    "base": {
+      "file": "f76Post.glb.gz",
+      "triangles": 11492,
+      "draws": 9,
+      "sha256": "b0e233cee3625948d7a5a75cea62e2fb59a280b9680498e2d55884b9c24d0a21",
+      "bytes": 132100
+    },
+    "near": {
+      "file": "f76PostNear.glb.gz",
+      "triangles": 102948,
+      "draws": 9,
+      "sha256": "ae3ea76d81529e9c4cbd3f3c2c6d26beeff7b6902565afff5426fc3713df72b4",
+      "bytes": 1043094
+    }
+  },
+  "track": 0.858
+}

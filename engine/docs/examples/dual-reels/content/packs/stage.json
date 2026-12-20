@@ -1,0 +1,80 @@
+{
+  "schema": 1,
+  "id": "stage",
+  "map": "lab",
+  "title": "两柱试验场",
+  "spawn": "stage.start",
+  "entities": [
+    {
+      "id": "stage.start",
+      "name": "起点",
+      "p": [
+        0,
+        0.012,
+        0
+      ],
+      "anchor": {
+        "target": [
+          0,
+          1,
+          -6
+        ],
+        "travel": true
+      }
+    },
+    {
+      "id": "stage.ground",
+      "name": "地面",
+      "p": [
+        0,
+        -0.125,
+        0
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          35,
+          0.25,
+          35
+        ]
+      }
+    },
+    {
+      "id": "stage.left",
+      "name": "左柱",
+      "p": [
+        -4,
+        6,
+        -10
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2,
+          12,
+          2
+        ]
+      }
+    },
+    {
+      "id": "stage.right",
+      "name": "右柱",
+      "p": [
+        4,
+        6,
+        -10
+      ],
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2,
+          12,
+          2
+        ]
+      }
+    }
+  ]
+}

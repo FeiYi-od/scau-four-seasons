@@ -1,0 +1,7 @@
+/* Keep the original stick in place. Moving it to another DOM node while
+   opening the phone would release a finger that already owns the stick. */
+body.phone-walk #play{opacity:1;transition:none;z-index:5;pointer-events:none}
+body.phone-walk #play::before,body.phone-walk #play::after,
+body.phone-walk #play>:not(#stick),body.phone-walk #resume{display:none!important}
+body.phone-walk #hud.touch #stick{opacity:1;pointer-events:auto}
+body.phone-walk #glass{touch-action:none}

@@ -1,0 +1,1380 @@
+[
+  {
+    "area": "south",
+    "id": "campus.gate",
+    "kind": "outdoor",
+    "name": "华农牌坊",
+    "origin": "web/source/web/customize.json#/landmarks/0",
+    "p": [
+      -134.48,
+      -5.0567,
+      556.65
+    ],
+    "target": [
+      -133.2257,
+      -3.9167,
+      544.7157
+    ]
+  },
+  {
+    "area": "center",
+    "id": "campus.hall",
+    "kind": "outdoor",
+    "name": "行政楼花径",
+    "origin": "web/source/web/customize.json#/landmarks/1",
+    "p": [
+      -491,
+      -3.2,
+      292
+    ],
+    "target": [
+      -491.0,
+      -2.06,
+      280.0
+    ]
+  },
+  {
+    "area": "history",
+    "id": "campus.no5",
+    "kind": "outdoor",
+    "name": "五号楼",
+    "origin": "web/source/web/customize.json#/landmarks/2",
+    "p": [
+      -953,
+      0.325,
+      22
+    ],
+    "target": [
+      -941.0,
+      1.465,
+      22.0
+    ]
+  },
+  {
+    "area": "center",
+    "id": "campus.library",
+    "kind": "outdoor",
+    "name": "图书馆前",
+    "origin": "web/source/web/customize.json#/landmarks/3",
+    "p": [
+      -490,
+      2.635,
+      51
+    ],
+    "target": [
+      -491.0459,
+      3.775,
+      39.0457
+    ]
+  },
+  {
+    "area": "history",
+    "id": "campus.red",
+    "kind": "outdoor",
+    "name": "红满堂",
+    "origin": "web/source/web/customize.json#/landmarks/4",
+    "p": [
+      -683,
+      -7.51,
+      163
+    ],
+    "target": [
+      -682.1629,
+      -6.37,
+      151.0292
+    ]
+  },
+  {
+    "area": "history",
+    "id": "campus.lake",
+    "kind": "outdoor",
+    "name": "惠泽亭",
+    "origin": "web/source/web/customize.json#/landmarks/6",
+    "p": [
+      -822,
+      -7.305,
+      233
+    ],
+    "target": [
+      -822.0,
+      -6.165,
+      221.0
+    ]
+  },
+  {
+    "area": "center",
+    "id": "campus.ningyin",
+    "kind": "outdoor",
+    "name": "宁荫湖畔",
+    "origin": "web/source/web/customize.json#/landmarks/7",
+    "p": [
+      -521.3,
+      -0.6013,
+      -298.15
+    ],
+    "target": [
+      -529.1759,
+      0.5387,
+      -307.2038
+    ]
+  },
+  {
+    "area": "south",
+    "id": "campus.zijing",
+    "kind": "outdoor",
+    "name": "紫荆桥西",
+    "origin": "web/source/web/customize.json#/landmarks/8",
+    "p": [
+      289.5,
+      2.7375,
+      487.68
+    ],
+    "target": [
+      301.4987,
+      3.8775,
+      487.5043
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.engineering",
+    "kind": "outdoor",
+    "name": "工程学院侧阶",
+    "origin": "web/source/web/customize.json#/landmarks/9",
+    "p": [
+      -1367.75,
+      -0.335,
+      -137.25
+    ],
+    "target": [
+      -1360.3621,
+      0.805,
+      -127.7939
+    ]
+  },
+  {
+    "area": "center",
+    "id": "campus.library-north",
+    "kind": "outdoor",
+    "name": "图书馆后座",
+    "origin": "web/source/web/customize.json#/landmarks/10",
+    "p": [
+      -460.25,
+      4.66,
+      -73.5
+    ],
+    "target": [
+      -463.4891,
+      5.8,
+      -85.0546
+    ]
+  },
+  {
+    "area": "south",
+    "id": "campus.faculty",
+    "kind": "outdoor",
+    "name": "教师发展中心",
+    "origin": "web/source/web/customize.json#/landmarks/11",
+    "p": [
+      -112.4,
+      1.311,
+      336.7
+    ],
+    "target": [
+      -107.6342,
+      2.451,
+      347.7131
+    ]
+  },
+  {
+    "area": "yanshan",
+    "id": "campus.liuyi",
+    "kind": "outdoor",
+    "name": "六一运动场东看台",
+    "origin": "web/source/web/customize.json#/landmarks/12",
+    "p": [
+      -248.6,
+      -2.876,
+      -603.6
+    ],
+    "target": [
+      -241.3782,
+      -1.736,
+      -613.1836
+    ]
+  },
+  {
+    "area": "chashan",
+    "id": "campus.chashan",
+    "kind": "outdoor",
+    "name": "茶山教工住宅",
+    "origin": "web/source/web/customize.json#/landmarks/13",
+    "p": [
+      -183.7,
+      -2.0405,
+      629
+    ],
+    "target": [
+      -172.0565,
+      -0.9005,
+      631.9031
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.teach1",
+    "kind": "outdoor",
+    "name": "教一南侧",
+    "origin": "web/source/web/customize.json#/landmarks/14",
+    "p": [
+      -805,
+      1.6525,
+      -169.5
+    ],
+    "target": [
+      -814.4561,
+      2.7925,
+      -176.8879
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.teach2",
+    "kind": "outdoor",
+    "name": "教二北侧",
+    "origin": "web/source/web/customize.json#/landmarks/15",
+    "p": [
+      -1167.6,
+      2.77,
+      -182.57
+    ],
+    "target": [
+      -1177.9923,
+      3.91,
+      -176.57
+    ]
+  },
+  {
+    "area": "south",
+    "id": "campus.sixth",
+    "kind": "outdoor",
+    "name": "教六 · 圆厅与宽阶",
+    "origin": "web/source/web/customize.json#/landmarks/16",
+    "p": [
+      -243.8,
+      -3.344,
+      404.8
+    ],
+    "target": [
+      -240.8969,
+      -2.204,
+      393.1565
+    ]
+  },
+  {
+    "area": "center",
+    "id": "campus.bamboo",
+    "kind": "outdoor",
+    "name": "竹园宾馆",
+    "origin": "web/source/web/customize.json#/landmarks/17",
+    "p": [
+      -212.7,
+      -1.6265,
+      246.7
+    ],
+    "target": [
+      -212.7,
+      -0.4865,
+      258.7
+    ]
+  },
+  {
+    "area": "south",
+    "id": "campus.yogurt",
+    "kind": "outdoor",
+    "name": "华农酸奶文化馆",
+    "origin": "web/source/web/customize.json#/landmarks/18",
+    "p": [
+      -601.53,
+      -0.3553,
+      347.404
+    ],
+    "target": [
+      -601.6429,
+      0.7847,
+      335.4045
+    ]
+  },
+  {
+    "area": "qilin_south",
+    "id": "campus.q34",
+    "kind": "outdoor",
+    "name": "启林南 · 34 栋",
+    "origin": "web/source/web/customize.json#/landmarks/19",
+    "p": [
+      887,
+      -8.545,
+      -165
+    ],
+    "target": [
+      890.7082,
+      -7.405,
+      -176.4127
+    ]
+  },
+  {
+    "area": "taishan",
+    "id": "campus.ts13",
+    "kind": "outdoor",
+    "name": "泰山 · 校园超市",
+    "origin": "web/source/web/customize.json#/landmarks/20",
+    "p": [
+      1003.8,
+      -11.3155,
+      504.5
+    ],
+    "target": [
+      1014.3954,
+      -10.1755,
+      498.8663
+    ]
+  },
+  {
+    "area": "taishan",
+    "id": "campus.ts7",
+    "kind": "outdoor",
+    "name": "泰山 · 七栋穿堂",
+    "origin": "web/source/web/customize.json#/landmarks/21",
+    "p": [
+      881.8,
+      -6.982,
+      537.3
+    ],
+    "target": [
+      893.3911,
+      -5.842,
+      540.4058
+    ]
+  },
+  {
+    "area": "taishan",
+    "id": "campus.cafe",
+    "kind": "outdoor",
+    "name": "芷园食堂",
+    "origin": "web/source/web/customize.json#/landmarks/22",
+    "p": [
+      740,
+      -2.782,
+      430.32
+    ],
+    "target": [
+      752.0,
+      -1.642,
+      430.32
+    ]
+  },
+  {
+    "area": "songshan",
+    "id": "campus.market",
+    "kind": "outdoor",
+    "name": "嵩山 · 三角市南",
+    "origin": "src/campus/terrain74/inputs/geo/base.json#roads/way/852603764",
+    "p": [
+      -334.42,
+      -0.9431,
+      99.6
+    ],
+    "target": [
+      -329.9247,
+      0.1969,
+      88.4738
+    ]
+  },
+  {
+    "area": "songshan",
+    "id": "campus.dining",
+    "kind": "outdoor",
+    "name": "绿榕园南侧",
+    "origin": "src/campus/terrain74/inputs/geo/base.json#roads/way/865561498",
+    "p": [
+      -352.35,
+      -4.1251,
+      159.49
+    ],
+    "target": [
+      -353.1871,
+      -2.9851,
+      147.5192
+    ]
+  },
+  {
+    "area": "qilin_north",
+    "id": "campus.north-block",
+    "kind": "outdoor",
+    "name": "启林北 · 宿舍路",
+    "origin": "src/campus/terrain74/inputs/geo/base.json#roads/way/694564814",
+    "p": [
+      1199.93,
+      -15.7518,
+      -465.56
+    ],
+    "target": [
+      1199.93,
+      -14.6118,
+      -477.56
+    ]
+  },
+  {
+    "area": "qilin_north",
+    "id": "campus.daxiang",
+    "kind": "outdoor",
+    "name": "稻香四街 · 综合训练馆北",
+    "origin": "src/campus/terrain74/inputs/geo/base.json#roads/way/969710190",
+    "p": [
+      1313.74,
+      -17.0249,
+      -371.81
+    ],
+    "target": [
+      1313.74,
+      -15.8849,
+      -359.81
+    ]
+  },
+  {
+    "area": "qilin_south",
+    "id": "campus.south-link",
+    "kind": "outdoor",
+    "name": "启林南 · 桥西",
+    "origin": "src/campus/terrain74/inputs/geo/base.json#roads/way/896046315",
+    "p": [
+      1012.951,
+      -20.39,
+      -468.616
+    ],
+    "target": [
+      1022.3618,
+      -19.25,
+      -476.0616
+    ]
+  },
+  {
+    "area": "qilin_north",
+    "id": "campus.north-link",
+    "kind": "outdoor",
+    "name": "启林北 · 桥东",
+    "origin": "src/campus/terrain74/inputs/geo/base.json#roads/way/896046315",
+    "p": [
+      1047.101,
+      -18.7117,
+      -495.628
+    ],
+    "target": [
+      1037.6902,
+      -17.5717,
+      -488.1824
+    ]
+  },
+  {
+    "area": "qilin_south",
+    "id": "campus.west-link",
+    "kind": "outdoor",
+    "name": "启林南 · 小桥西",
+    "origin": "src/campus/terrain74/inputs/geo/base.json#roads/way/694564812",
+    "p": [
+      1028.773,
+      -18.8899,
+      -373.659
+    ],
+    "target": [
+      1039.7047,
+      -17.7499,
+      -378.6086
+    ]
+  },
+  {
+    "area": "qilin_north",
+    "id": "campus.east-link",
+    "kind": "outdoor",
+    "name": "启林北 · 小桥东",
+    "origin": "src/campus/terrain74/inputs/geo/base.json#roads/way/694564812",
+    "p": [
+      1048.463,
+      -18.9425,
+      -382.575
+    ],
+    "target": [
+      1037.5313,
+      -17.8025,
+      -377.6254
+    ]
+  },
+  {
+    "area": "center",
+    "id": "campus.tjb",
+    "kind": "outdoor",
+    "name": "岳洲路 · 田家炳体育馆西",
+    "origin": "src/campus/terrain74/inputs/geo/base.json#roads/way/852603761",
+    "p": [
+      -129.82,
+      0.2177,
+      247.63
+    ],
+    "target": [
+      -117.8218,
+      1.3577,
+      247.4206
+    ]
+  },
+  {
+    "area": "south",
+    "id": "campus.training",
+    "kind": "outdoor",
+    "name": "南区训练馆北侧",
+    "origin": "src/campus/terrain74/inputs/geo/base.json#roads/way/1492101772",
+    "p": [
+      262.05,
+      2.6899,
+      501.47
+    ],
+    "target": [
+      262.05,
+      3.8299,
+      513.47
+    ]
+  },
+  {
+    "area": "south",
+    "id": "campus.pool",
+    "kind": "outdoor",
+    "name": "南区游泳馆北侧",
+    "origin": "src/campus/terrain74/inputs/geo/base.json#roads/way/1492101754",
+    "p": [
+      -9.65,
+      0.1214,
+      501.67
+    ],
+    "target": [
+      -9.65,
+      1.2614,
+      513.67
+    ]
+  },
+  {
+    "area": "taishan",
+    "id": "campus.east-bank",
+    "kind": "outdoor",
+    "name": "紫荆桥东",
+    "origin": "src/campus/terrain74/inputs/geo/base.json#roads/way/852603757",
+    "p": [
+      610,
+      2.7,
+      483.81
+    ],
+    "target": [
+      598.0018,
+      3.84,
+      483.6006
+    ]
+  },
+  {
+    "area": "taishan",
+    "id": "campus.avenue",
+    "kind": "outdoor",
+    "name": "泰山 · 紫荆路",
+    "origin": "src/campus/terrain74/inputs/geo/base.json#roads/way/931675663",
+    "p": [
+      838,
+      -4.7707,
+      483.85
+    ],
+    "target": [
+      850.0,
+      -3.6307,
+      483.85
+    ]
+  },
+  {
+    "area": "qilin_north",
+    "id": "campus.rice",
+    "kind": "outdoor",
+    "name": "稻香园南广场",
+    "origin": "src/campus/route.py#L107",
+    "p": [
+      1237.4,
+      -16.8792,
+      -620.32
+    ],
+    "target": [
+      1231.5595,
+      -15.7392,
+      -630.8028
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.hs.front",
+    "kind": "entry",
+    "name": "华山 12、13 栋东门",
+    "origin": "web/source/web/site-nav.gz#/sites/0/spawns/0",
+    "p": [
+      -1010.8399,
+      6.3,
+      -384.8655
+    ],
+    "target": [
+      -1027.5763,
+      8.03,
+      -384.8153
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.hs.lobby",
+    "kind": "interior",
+    "name": "华山 · 圆塔门厅",
+    "origin": "web/source/web/site-nav.gz#/sites/0/spawns/1",
+    "p": [
+      -1031.3163,
+      6.643,
+      -384.8041
+    ],
+    "target": [
+      -1036.0844,
+      8.13,
+      -384.6869
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.hs.dorm12",
+    "kind": "interior",
+    "name": "华山 · 12 栋首层走廊",
+    "origin": "web/source/web/site-nav.gz#/sites/0/spawns/2",
+    "p": [
+      -1034.2643,
+      6.595,
+      -376.3802
+    ],
+    "target": [
+      -1055.47,
+      8.07,
+      -376.3166
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.hs.dorm13",
+    "kind": "interior",
+    "name": "华山 · 13 栋首层走廊",
+    "origin": "web/source/web/site-nav.gz#/sites/0/spawns/3",
+    "p": [
+      -1034.3148,
+      6.595,
+      -393.2101
+    ],
+    "target": [
+      -1050.6959,
+      8.07,
+      -393.161
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.hs.yard",
+    "kind": "interior",
+    "name": "华山 · 红砖内院",
+    "origin": "web/source/web/site-nav.gz#/sites/0/spawns/4",
+    "p": [
+      -1080.7776,
+      2.712,
+      -384.6557
+    ],
+    "target": [
+      -1066.4828,
+      7.96,
+      -388.2516
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.hs.west",
+    "kind": "interior",
+    "name": "华山 · 西侧大台阶",
+    "origin": "web/source/web/site-nav.gz#/sites/0/spawns/5",
+    "p": [
+      -1095.1765,
+      1.18,
+      -384.6125
+    ],
+    "target": [
+      -1077.0376,
+      4.17,
+      -384.6669
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.hs.tower",
+    "kind": "interior",
+    "name": "华山 · 圆塔二层连廊",
+    "origin": "web/source/web/site-nav.gz#/sites/0/spawns/6",
+    "p": [
+      -1045.9864,
+      10.395,
+      -384.7601
+    ],
+    "target": [
+      -1062.0776,
+      10.77,
+      -384.7118
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.hs.sky",
+    "kind": "interior",
+    "name": "华山 · 圆塔五层",
+    "origin": "web/source/web/site-nav.gz#/sites/0/spawns/7",
+    "p": [
+      -1034.9254,
+      20.895,
+      -384.7933
+    ],
+    "target": [
+      -1060.1422,
+      17.54,
+      -384.7176
+    ]
+  },
+  {
+    "area": "history",
+    "id": "campus.js.north",
+    "kind": "entry",
+    "name": "教三北门",
+    "origin": "web/source/web/site-nav.gz#/sites/1/spawns/0",
+    "p": [
+      -685.0251,
+      3.7906,
+      -122.4055
+    ],
+    "target": [
+      -685.2807,
+      6.058,
+      -103.4072
+    ]
+  },
+  {
+    "area": "history",
+    "id": "campus.js.hall",
+    "kind": "interior",
+    "name": "教三入口大厅",
+    "origin": "web/source/web/site-nav.gz#/sites/1/spawns/1",
+    "p": [
+      -685.3143,
+      4.642,
+      -100.9074
+    ],
+    "target": [
+      -692.1742,
+      6.278,
+      -96.4993
+    ]
+  },
+  {
+    "area": "history",
+    "id": "campus.js.tree",
+    "kind": "interior",
+    "name": "教三 · 下沉树庭",
+    "origin": "web/source/web/site-nav.gz#/sites/1/spawns/2",
+    "p": [
+      -720.8184,
+      2.228,
+      -89.6839
+    ],
+    "target": [
+      -709.9607,
+      5.678,
+      -90.1879
+    ]
+  },
+  {
+    "area": "history",
+    "id": "campus.js.second",
+    "kind": "interior",
+    "name": "教三 · 二层南廊",
+    "origin": "web/source/web/site-nav.gz#/sites/1/spawns/3",
+    "p": [
+      -715.0789,
+      8.572,
+      -81.436
+    ],
+    "target": [
+      -706.5796,
+      10.218,
+      -81.3217
+    ]
+  },
+  {
+    "area": "history",
+    "id": "campus.js.sixth",
+    "kind": "interior",
+    "name": "教三 · 六层南廊",
+    "origin": "web/source/web/site-nav.gz#/sites/1/spawns/4",
+    "p": [
+      -715.0789,
+      24.292,
+      -81.436
+    ],
+    "target": [
+      -706.5796,
+      25.928,
+      -81.3217
+    ]
+  },
+  {
+    "area": "history",
+    "id": "campus.js.west",
+    "kind": "interior",
+    "name": "教三西门",
+    "origin": "web/source/web/site-nav.gz#/sites/1/spawns/5",
+    "p": [
+      -745.9568,
+      1.75,
+      -90.7221
+    ],
+    "target": [
+      -732.9579,
+      3.878,
+      -90.5473
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.xy.street",
+    "kind": "entry",
+    "name": "西园正门",
+    "origin": "web/source/web/site-nav.gz#/sites/2/spawns/0",
+    "p": [
+      -1105.9518,
+      2.133,
+      -437.9438
+    ],
+    "target": [
+      -1120.2066,
+      3.607,
+      -442.4325
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.xy.dining",
+    "kind": "interior",
+    "name": "西园 · 二楼餐厅",
+    "origin": "web/source/web/site-nav.gz#/sites/2/spawns/1",
+    "p": [
+      -1145.0116,
+      2.19,
+      -439.8252
+    ],
+    "target": [
+      -1130.0163,
+      3.677,
+      -440.2031
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.xy.stairdoor",
+    "kind": "interior",
+    "name": "西园 · 三楼梯口",
+    "origin": "web/source/web/site-nav.gz#/sites/2/spawns/2",
+    "p": [
+      -1112.4098,
+      2.13,
+      -453.5394
+    ],
+    "target": [
+      -1115.7495,
+      3.707,
+      -456.6591
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.xy.terrace",
+    "kind": "interior",
+    "name": "西园 · 三楼餐厅",
+    "origin": "web/source/web/site-nav.gz#/sites/2/spawns/3",
+    "p": [
+      -1138.9807,
+      7.162,
+      -461.6992
+    ],
+    "target": [
+      -1130.2866,
+      8.597,
+      -458.3651
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.xy.tower",
+    "kind": "interior",
+    "name": "西园 · 湖侧弧窗楼梯",
+    "origin": "web/source/web/site-nav.gz#/sites/2/spawns/4",
+    "p": [
+      -1191.4114,
+      -2.549,
+      -427.3275
+    ],
+    "target": [
+      -1191.3021,
+      0.507,
+      -422.9889
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.xy.fan",
+    "kind": "interior",
+    "name": "西园 · 湖侧广场",
+    "origin": "web/source/web/site-nav.gz#/sites/2/spawns/5",
+    "p": [
+      -1120.6039,
+      -2.873,
+      -412.6644
+    ],
+    "target": [
+      -1116.536,
+      2.027,
+      -421.8119
+    ]
+  },
+  {
+    "area": "huashan",
+    "id": "campus.xy.lake",
+    "kind": "interior",
+    "name": "西园 · 一楼湖侧入口",
+    "origin": "web/source/web/site-nav.gz#/sites/2/spawns/6",
+    "p": [
+      -1182.7422,
+      -2.873,
+      -428.6563
+    ],
+    "target": [
+      -1182.9102,
+      -0.993,
+      -435.3242
+    ]
+  },
+  {
+    "aliases": [
+      "华农西南门",
+      "西南校门",
+      "五山站A口",
+      "五山站A出口",
+      "五山地铁站A口",
+      "五山地铁站A出口",
+      "粤汉路",
+      "NQ-020"
+    ],
+    "area": "south",
+    "id": "campus.southwest-gate",
+    "kind": "outdoor",
+    "name": "西南门",
+    "origin": "src/campus/entrance.py#L331",
+    "p": [
+      -682.06,
+      -5.6,
+      499.48
+    ],
+    "plan": {
+      "blocks": [
+        [
+          "plaza",
+          0.0,
+          16.525,
+          37.52,
+          16.71
+        ],
+        [
+          "bed",
+          -15.7725,
+          16.16175,
+          3.585,
+          2.9061
+        ],
+        [
+          "bed",
+          7.23,
+          17.2515,
+          4.18,
+          3.6326
+        ],
+        [
+          "walk",
+          19.735,
+          3.65,
+          6.63,
+          8.4
+        ],
+        [
+          "walk",
+          -10.685,
+          -4.735,
+          11.59,
+          25.81
+        ],
+        [
+          "bed",
+          -11.74,
+          5.515,
+          8.14,
+          2.31
+        ],
+        [
+          "bed",
+          -12.85,
+          2.43,
+          6.26,
+          3.64
+        ],
+        [
+          "walk",
+          10.685,
+          -4.735,
+          11.59,
+          25.81
+        ],
+        [
+          "bed",
+          11.74,
+          5.515,
+          8.14,
+          2.31
+        ],
+        [
+          "bed",
+          12.85,
+          2.43,
+          6.26,
+          3.64
+        ],
+        [
+          "walk",
+          0.0,
+          -3.30805,
+          9.78,
+          22.9561
+        ],
+        [
+          "road",
+          0.0,
+          -3.30805,
+          7.2,
+          22.9561
+        ],
+        [
+          "building",
+          -8.275,
+          -4.38,
+          4.37,
+          5.68
+        ]
+      ],
+      "origin": [
+        -683.794,
+        487.591
+      ],
+      "walls": [
+        [
+          [
+            -10.9706,
+            0.4505
+          ],
+          [
+            -10.3707,
+            0.2546
+          ],
+          [
+            -9.7557,
+            0.1135
+          ],
+          [
+            -9.1304,
+            0.0284
+          ],
+          [
+            -8.5,
+            0.0
+          ],
+          [
+            -7.8696,
+            0.0284
+          ],
+          [
+            -7.2443,
+            0.1135
+          ],
+          [
+            -6.6293,
+            0.2546
+          ],
+          [
+            -6.0294,
+            0.4505
+          ],
+          [
+            -6.0294,
+            -0.1405
+          ],
+          [
+            -6.6293,
+            -0.3364
+          ],
+          [
+            -7.2443,
+            -0.4775
+          ],
+          [
+            -7.8696,
+            -0.5626
+          ],
+          [
+            -8.5,
+            -0.591
+          ],
+          [
+            -9.1304,
+            -0.5626
+          ],
+          [
+            -9.7557,
+            -0.4775
+          ],
+          [
+            -10.3707,
+            -0.3364
+          ],
+          [
+            -10.9706,
+            -0.1405
+          ]
+        ],
+        [
+          [
+            -12.9527,
+            -1.7708
+          ],
+          [
+            -12.2941,
+            -1.5706
+          ],
+          [
+            -11.6191,
+            -1.4361
+          ],
+          [
+            -10.9341,
+            -1.3685
+          ],
+          [
+            -10.2459,
+            -1.3685
+          ],
+          [
+            -9.5609,
+            -1.4361
+          ],
+          [
+            -8.8859,
+            -1.5706
+          ],
+          [
+            -8.2273,
+            -1.7708
+          ],
+          [
+            -8.2273,
+            -2.2688
+          ],
+          [
+            -8.8859,
+            -2.0686
+          ],
+          [
+            -9.5609,
+            -1.9341
+          ],
+          [
+            -10.2459,
+            -1.8665
+          ],
+          [
+            -10.9341,
+            -1.8665
+          ],
+          [
+            -11.6191,
+            -1.9341
+          ],
+          [
+            -12.2941,
+            -2.0686
+          ],
+          [
+            -12.9527,
+            -2.2688
+          ]
+        ],
+        [
+          [
+            6.0104,
+            0.5087
+          ],
+          [
+            6.6439,
+            0.2877
+          ],
+          [
+            7.2957,
+            0.1283
+          ],
+          [
+            7.9598,
+            0.0322
+          ],
+          [
+            8.63,
+            0.0
+          ],
+          [
+            9.3002,
+            0.0322
+          ],
+          [
+            9.9643,
+            0.1283
+          ],
+          [
+            10.6161,
+            0.2877
+          ],
+          [
+            11.2496,
+            0.5087
+          ],
+          [
+            11.2496,
+            -0.0823
+          ],
+          [
+            10.6161,
+            -0.3033
+          ],
+          [
+            9.9643,
+            -0.4627
+          ],
+          [
+            9.3002,
+            -0.5588
+          ],
+          [
+            8.63,
+            -0.591
+          ],
+          [
+            7.9598,
+            -0.5588
+          ],
+          [
+            7.2957,
+            -0.4627
+          ],
+          [
+            6.6439,
+            -0.3033
+          ],
+          [
+            6.0104,
+            -0.0823
+          ]
+        ],
+        [
+          [
+            8.565,
+            -1.7574
+          ],
+          [
+            9.2136,
+            -1.5637
+          ],
+          [
+            9.8778,
+            -1.4336
+          ],
+          [
+            10.5516,
+            -1.3682
+          ],
+          [
+            11.2284,
+            -1.3682
+          ],
+          [
+            11.9022,
+            -1.4336
+          ],
+          [
+            12.5664,
+            -1.5637
+          ],
+          [
+            13.215,
+            -1.7574
+          ],
+          [
+            13.215,
+            -2.2554
+          ],
+          [
+            12.5664,
+            -2.0617
+          ],
+          [
+            11.9022,
+            -1.9316
+          ],
+          [
+            11.2284,
+            -1.8662
+          ],
+          [
+            10.5516,
+            -1.8662
+          ],
+          [
+            9.8778,
+            -1.9316
+          ],
+          [
+            9.2136,
+            -2.0617
+          ],
+          [
+            8.565,
+            -2.2554
+          ]
+        ]
+      ],
+      "yaw": 0.14482794
+    },
+    "target": [
+      -683.794,
+      -2.95,
+      487.591
+    ]
+  }
+]

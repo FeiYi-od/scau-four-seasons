@@ -1,0 +1,99 @@
+// SPDX-License-Identifier: MIT
+// Reproduce the active, opaque WSP layers used by the client. Multi-floor support
+// samples separately include attached GLBs, and never assume the highest roof is a road.
+import {compile} from '../../../src/content/compiler'
+import {loadSources} from '../../../src/content/load'
+import {surfaceFor} from '../../../src/content/surface'
+import {SpatialPages} from '../../../src/adapters/mapGeometryPages'
+import {plantingFor} from '../../../src/adapters/sitePlantings'
+import {groundBackdrop} from '../../../src/view/groundBackdrop'
+import {alignJoints} from '../../../src/view/joints'
+import {drape,allowance} from '../../../src/view/botany/ground'
+import {pavingUnder} from '../../../src/view/botany/paving'
+import {openSync,writeFileSync,writeSync,closeSync,mkdirSync} from 'node:fs'
+import {join} from 'node:path'
+import assert from 'node:assert/strict'
+const [out,...args]=process.argv.slice(2)
+const [x0,z0,x1,z1,step=.5]=args.map(Number)
+const w=Math.ceil((x1-x0)/step),h=Math.ceil((z1-z0)/step)
+assert.ok(out&&x1>x0&&z1>z0&&step>=.05&&w*h<3000000)
+const d=compile(loadSources('campus'),'campus'),s=surfaceFor(d)!,atlas=d.atlas!
+const pages=new SpatialPages(atlas,'.'),grove=plantingFor(atlas)
+const plane=new Float32Array(w*h*5),tile=new Set<number>()
+for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++){
+  const x=x0+(i+.5)*step,z=z0+(j+.5)*step
+  const info=s.describe([x,0,z])
+  plane[k++]=s.height(x,z)
+  plane[k++]=s.roadHeight(x,z)
+  plane[k++]=+info.wet
+  plane[k++]=info.roadCost??0
+  plane[k++]=+(!!info.levels.some(l=>l.id.startsWith('surface.ground.')))
+  tile.add(s.cell(x,z))
+}
+mkdirSync(out,{recursive:true})
+const {x,z,width,height,tile:stride,step:cell}=s.shape
+const meta={frame:{x,z,width,height,stride,cell,cols:s.cols,rows:s.rows},navigation:atlas.navigation?.sha256,geometry:atlas.geometry.sha256,source:atlas.source,contact:atlas.contact.sha256,layers:atlas.layers,
+  rect:[x0,z0,x1,z1],step,w,h,format:1}
+writeFileSync(join(out,'capture.json'),JSON.stringify(meta,null,2))
+writeFileSync(join(out,'grid.f32'),new Uint8Array(plane.buffer))
+for(const [file,values] of [['survey.i16',s.grid],['forest.f32',s.trees],['water.u8',s.wet],['gaps.u8',s.gaps]] as const)
+  writeFileSync(join(out,file),new Uint8Array(values.buffer,values.byteOffset,values.byteLength))
+const rows=[...new Set([...tile].flatMap(x=>s.pages.get(x)??[]))]
+const blocks:unknown[]=[]
+const records=openSync(join(out,'active.bin'),'w')
+for(const row of rows){
+  const p=s.triangles(row)
+  blocks.push([row.key,p.length/9,row.kind,!!row.support])
+  writeSync(records,new Uint8Array(p.buffer,p.byteOffset,p.byteLength))
+}
+closeSync(records)
+writeFileSync(join(out,'active.json'),JSON.stringify(blocks))
+const target=openSync(join(out,'visible.bin'),'w')
+const catalogue:unknown[]=[]
+for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
+  const band=ref.bounds[0],key=ref.page
+  let budget=allowance(ref.bounds[3])
+  for(const b of pages.blocks(ref)){
+    const {chunk,fragment,part}=b,[size,ox,oy,oz,q,material]=part
+    if(material!==0||!(b.ink instanceof Uint8Array))continue
+    let position=b.position.slice(),ink=b.ink.slice()
+    s.layers?.elevation?.adjust(key,fragment,position)
+    s.layers?.cuts?.render(key,chunk,fragment,position)
+    s.layers?.roadbed?.render(key,chunk,fragment,position)
+    alignJoints(s.shape.joins,position,ox,oy,oz,q)
+    s.layers?.fit?.render(key,chunk,fragment,position,ink)
+    let parents:Uint32Array|undefined
+    if(band===0){
+      const backdrop=groundBackdrop(key,chunk,part,position,ink)
+      const covered=pavingUnder(atlas,key,chunk)
+      const fit=backdrop??drape(s,position,ink,ox,oy,oz,q,budget,s.layers?.roadbed?.protect(key,chunk,covered)??covered)
+      if(!backdrop)budget-=fit.added
+      position.set(fit.position.subarray(0,position.length))
+      if(fit.added){
+        position=fit.position.slice()
+        ink=fit.ink.slice()
+        parents=fit.parents
+      }
+    }
+    const n=position.length/9,index=grove?.indices(key,chunk,size,n-size)
+    const data=Buffer.allocUnsafe(n*44)
+    let cursor=0
+    for(let j=0;j<(index?index.length/3:n);j++){
+      const i=index?index[j*3]/3:j
+      const p=position.subarray(9*i,9*i+9)
+      if(ox+Math.min(p[0],p[3],p[6])*q>x1||ox+Math.max(p[0],p[3],p[6])*q<x0||
+         oz+Math.min(p[2],p[5],p[8])*q>z1||oz+Math.max(p[2],p[5],p[8])*q<z0)continue
+      if(p[0]===p[3]&&p[1]===p[4]&&p[2]===p[5])continue
+      const source=i<size?i:parents![Math.floor((i-size)/2)]
+      data.writeUInt32LE(source,cursor);data.set(ink.subarray(i*12,i*12+4),cursor+4)
+      for(let a=0;a<9;a++)data.writeFloatLE(p[a]*q+part[1+a%3],cursor+8+4*a)
+      cursor+=44
+    }
+    if(!cursor)continue
+    catalogue.push([key,chunk,band,fragment,size,cursor/44])
+    writeSync(target,data.subarray(0,cursor))
+  }
+}
+closeSync(target)
+writeFileSync(join(out,'visible.json'),JSON.stringify(catalogue))
+console.log(w,h,'samples;',rows.length,'physics blocks;',catalogue.length,'scene blocks')

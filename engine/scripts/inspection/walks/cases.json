@@ -1,0 +1,5 @@
+[
+  {"name":"fan-west","place":"campus.xy.fan","yaw":10,"pitch":-0.22,"begin":66,"end":456},
+  {"name":"fan-east","place":"campus.xy.fan","yaw":300,"pitch":-0.22,"begin":90,"end":495},
+  {"name":"entrance","place":"campus.xy.street","yaw":191.4,"pitch":-0.22,"begin":270,"end":672}
+]

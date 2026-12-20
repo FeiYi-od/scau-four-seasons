@@ -1,0 +1,90 @@
+{
+  "twelve": {
+    "from": "district.twelve.entry",
+    "via": [
+      [
+        -713.85,
+        174.3
+      ],
+      [
+        -713.85,
+        167.72
+      ],
+      [
+        -713.85,
+        166.3
+      ],
+      "district.twelve.entry"
+    ],
+    "require": [
+      "twelve-approach",
+      "twelve-floor"
+    ]
+  },
+  "thirteen": {
+    "from": "district.thirteen.entry",
+    "via": [
+      [
+        -655.928,
+        173.24
+      ],
+      "district.thirteen.entry",
+      [
+        -655.92,
+        165.1
+      ],
+      [
+        -655.92,
+        163.13
+      ],
+      [
+        -655.92,
+        165.1
+      ],
+      "district.thirteen.entry"
+    ],
+    "require": [
+      "thirteen-approach",
+      "thirteen-floor"
+    ]
+  },
+  "hospital": {
+    "from": "district.hospital.entry",
+    "via": [
+      "district.hospital.lobby",
+      "district.hospital.dispensary",
+      "district.hospital.lobby",
+      "district.hospital.entry"
+    ],
+    "require": [
+      "hospital-floor",
+      "hospital-approach"
+    ]
+  },
+  "clinicLobby": {
+    "from": "district.hospital.lobby",
+    "via": [
+      [
+        -547.43,
+        -743.1
+      ],
+      "district.hospital.lobby"
+    ],
+    "require": [
+      "hospital-floor"
+    ]
+  },
+  "dispensary": {
+    "from": "district.hospital.dispensary",
+    "via": [
+      [
+        -539.05,
+        -755.43
+      ],
+      "district.hospital.dispensary"
+    ],
+    "require": [
+      "hospital-floor"
+    ]
+  }
+}

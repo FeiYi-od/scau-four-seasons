@@ -1,0 +1,81 @@
+# 五山引擎 · Wushan Engine
+
+[共建首页](../README.md) · [源代码](src/) · [事件目录](src/kernel/catalog.ts) · [物理与状态](src/kernel/world.ts) · [创作接口](src/authoring/) · [测试](tests/) · [许可与资产](LICENSING.md)
+
+这里是《游历五山》的可编译源代码。安装 Node.js 22 或 24 后，在 `engine/` 目录执行以下命令。
+
+```sh
+npm ci
+npm run dev
+```
+
+打开 [校园](http://127.0.0.1:4187/) 或 [工坊世界](http://127.0.0.1:4187/?map=workshop) 测试同一个引擎。修改源码后等终端重编完再刷新。生成发布文件用 `npm run build`，默认同时输出 Web 目录和 `dist/五山引擎.html`。只做上层活动可从[玩法包](../game/)开始。
+
+## 给引擎加一种能力
+
+| 改动 | 源码 | 验证 |
+| --- | --- | --- |
+| 物品、组件、规则定义 | [schema](src/content/schema.ts) · [编译器](src/content/compiler.ts) | 加载一个最小的包，检查错误位置和来源索引 |
+| 输入、动作和世界状态 | [命令](src/kernel/protocol.ts) · [模拟](src/kernel/world.ts) · [物理](src/kernel/physics.ts) | 用同一输入跑[无画面回放](src/kernel/replay.ts) |
+| 区域、接触与计分 | [事件](src/kernel/catalog.ts) · [规则](src/kernel/rules.ts) · [活动](src/systems/) | 覆盖重复事件、暂停恢复、命中和未命中 |
+| 新角色、载具、场景 | [适配器](src/adapters/) · [画面](src/view/) · [界面](src/ui/) | 键鼠和触屏各走一遍，检查帧率与存档 |
+| 给 JSON 开放能力 | [玩法包校验器](../tools/gamekit/packs.py) · [文档](../tools/gamekit/PACKS.md) | 补充有效包、错误主体、缺少依赖的用例 |
+
+新增物理交互时，先用几何和接触结果产生事件，再让玩法订阅。每个包分配独立 ID，保持普通漫游不接任务时也能工作。修改后运行 `npm run typecheck`，按改动选择测试，完整回归用 `npm test`。
+
+## 引擎和第一张地图
+
+五山引擎面向建模者、玩法作者与 AI Agent 共同创作三维物理世界。以 3A 游戏的综合品质为目标。先读[长期目标与验收](docs/MISSION.md) 和[系统边界](docs/ENGINE.md)。华南农业大学五山校区是第一张大型地图。当前版本可从西北广场走进南区综合体育馆，召车、骑行、搬运和打球。独立的工坊用于验证另一位作者的内容能否复用同一内核。
+
+[接手与复测](docs/CONTINUE.md) · [设计背景](docs/CLOUD_HANDOFF.md)。 全校模型按空间分块，十区共享同一世界。楼栋调查共 372 条，已有 225 条绑定，不保证逐栋室内可进入。跨区实走、门厅座椅、车辆和手机操作有独立回归。
+
+[在线游玩](https://kevinyoung-kw.github.io/scau-four-seasons/play.html) · [选起点](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html) · [公开玩法包](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/game)
+
+第一次接手引擎，先用[两柱小世界](docs/examples/dual-reels/README.md)验一遍人物、碰撞、双手输入、事件和成绩，再到校园换成真实楼檐。普通玩家在手机「场地活动」选双腕试飞即可。见[双腕飞索](docs/tether.md)。
+
+## 人物和衣橱
+
+执行 `npm run art:room -- local/fitting-01.html`，用浏览器打开生成的文件。在同一骨架上暂停、转到侧面、切换服装。主游戏按 P 进入「设置 → 人物模型」。[制作、试穿与导回](docs/art-workshop.md) · [人物协作技能](.agents/skills/wushan-character/SKILL.md) · [美术与声音盘点](docs/art-inventory.md)。
+
+## 完整构建与回归
+
+使用 Node 22 或 24、npm 和现代 WebGL 2 浏览器。运行时只需要静态文件。新目录从头验证可执行以下命令。
+
+```sh
+npm ci
+npm run typecheck
+npm test
+npm run build
+python3 scripts/campus_index.py --check
+npm start
+```
+
+浏览器打开 http://127.0.0.1:4187/ 。添加 #north 或 #court 可指定出生地点，?map=workshop 打开独立的工坊世界。直接打开 dist/五山引擎.html 也可离线玩，网络版将 dist/ 中的 index.html 和对应脚本、地图与资源放在同一目录。注意 .glb.gz 和 .bin.gz 交给前端解压，静态服务器不要再给它们附 Content-Encoding。npm run dev 监听修改，手动刷新浏览器。已有 Chromium 时设置 CHROME_PATH 运行 npm run smoke，否则先运行 npx playwright-core install chromium。
+
+点击游戏画面后，直接移动鼠标环顾。按 L 释放鼠标，再点画面或再按 L 恢复。WASD 移动或驾驶，方向键也能环顾。T 切换慢走与小跑，Shift 冲刺，空格跳跃或刹车，E 交互，Q 和 R 转动物件，C 切换视角，P 打开手机，M 看地图，F3 检查碰撞。入馆后手机选择打篮球，按住鼠标左键到绿区松开，B 回球。工坊可试着转动长凳穿过窄门。手机触屏用左侧摇杆、右侧滑动和情境按钮。
+
+[车辆与创作接口](docs/mobility.md) · [动捕与动作校验](docs/motion-capture.md) · [腕索](docs/tether.md) · [华农牌坊与通行](docs/gate-fit.md) · [地面标线核验](docs/mark-inventory.md)
+
+## 内容和工具
+
+- [校区清单](content/campus/README.md) 与 [上游项目](https://github.com/KevinYoung-Kw/scau-four-seasons)。旧客户端见[归档](../docs/archive/letters.md)。用 python3 scripts/campus_index.py --query NQ-017 核查场馆。
+- [工坊与 Blender 面板](docs/workshop.md)、[场馆外部](docs/grounds.md)、[主角动作](docs/avatar.md)。五个可执行资源已包含在 public/models。在浏览器和无画面测试中无需安装 Blender。
+- src/content 和 src/adapters 负责编译模型、玩法、来源。src/kernel、src/systems 管理固定步模拟、事件、规则与命令。src/view 和 src/ui 是表现层。content/packs 中的 JSON 是独立玩法或地图。content/examples 下的道路样例目前未挂载到应用。
+- 浏览器控制台 window.wushan 支持 data()、nearby(6)、inspect('sport.ball')、route('arena.point.court')、events(0)、command({type:'jump'})、metrics()。事件在固定步结束时发出。命令进入队列，检查 command.accepted 或 command.rejected。桌面无画面调用示例见下。
+- 在自己的开发分支上修改，保留其他作者的工作和来源。不要把存档、缓存、个人配置、认证资料、未获授权的素材提交到仓库。按 [验证说明](docs/CLOUD_HANDOFF.md) 报告实走、设备和未测项。
+
+```sh
+npm run -s agent -- campus inspect fleet.blue
+npm run -s agent -- campus route arena.point.court
+echo '{"steps":[{"cmd":{"type":"travel","id":"arena.point.lobby"}},{"cmd":{"type":"action","id":"sport.practice"},"ticks":60},{"cmd":{"type":"throw","charge":0.57},"ticks":170}]}' | npm run -s agent -- campus run
+```
+
+## 一起开发
+
+想直接在浏览器做玩法，先看[公开共建指南](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/game)。可以只用 Python、Git 和一个 JSON 包给广场加一张能坐的长椅，配上应用入口、事件和活动。在自己的 Fork 用 Game Preview 打包或部署到自己的 Pages。向校园仓库提 PR 后，维护者复测再发布到官网。
+
+开发可换手的物品和可移植玩法，先看[持物 Skill](.agents/skills/wushan-item/SKILL.md) 和[手、物件与事件](docs/hand-equipment.md)。在广场按 P 打开「装备」，可选双手长款、两件短款双持、相机或羽毛球拍。按 M 另开地图，按 Z 切换小地图。
+
+## 来源
+
+校园模型、车辆和场馆源自 KevinYoung-Kw/scau-four-seasons 及其贡献者，沿用原仓各自的许可和署名，包括 [GPL 原文](content/campus/LICENSE)。原地理数据见 [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)。旧版基础人物的来源和 CC0 记录见 [基础角色](docs/avatar.md)，新角色和动作的单独说明见 [美术来源](art/NOTICE.md)。第三方依赖保留各自许可证，版本固定在 package-lock.json。

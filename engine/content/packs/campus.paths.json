@@ -1,0 +1,20 @@
+{
+  "schema":1,"map":"campus","id":"campus.paths","title":"广场和馆内分区","requires":["arena"],
+  "entities":[
+    {"id":"zone.plaza","tags":["district.south"],"name":"西北广场","p":[112,1.7,472],"zone":{"size":[56,8,47],"place":true}},
+    {"id":"zone.street","tags":["district.south"],"name":"林荫校道","p":[139,1.7,482],"zone":{"size":[110,8,14],"place":true,"priority":1}},
+    {"id":"zone.north","tags":["district.south"],"name":"竞赛馆北门","p":[147,1.7,502],"zone":{"size":[33,8,28],"place":true,"priority":2}},
+    {"id":"zone.westwalk","tags":["district.south"],"name":"树伞步道","p":[118.2,1.65,507.85],"zone":{"size":[4,4,21.32],"place":true,"priority":3}},
+    {"id":"zone.porch","tags":["district.south"],"name":"骑楼","p":[155,1.65,513.5],"zone":{"size":[64,4,5.8]}},
+    {"id":"zone.hall","tags":["interior","district.south"],"name":"竞赛馆 · 门厅","p":[151,1.8,540.6],"zone":{"size":[70,8,48.55],"place":true,"priority":4}},
+    {"id":"zone.court","tags":["district.south"],"name":"竞赛馆 · 主球场","p":[156,3,546.71],"zone":{"size":[59,9,29.3],"place":true,"priority":5}},
+    {"id":"park.plaza","name":"广场停车点","p":[105,0.1,466],"anchor":{"target":[105,1.7,470]}},
+    {"id":"park.north","name":"北门停车点","p":[157,0.1,493],"anchor":{"target":[157,1.7,499]}},
+    {"id":"park.walk","name":"西廊外","p":[116.4,0.1,492],"anchor":{"target":[120,1.7,492]}},
+    {"id":"park.porch","name":"骑楼外","p":[143.5,0.1,505],"anchor":{"target":[147,1.7,505]}}
+  ],
+  "rules":[
+    {"id":"hall.enter","on":{"type":"zone.entered","subject":"player","target":"zone.hall"},"cooldown":15,"do":[{"op":"flag","key":"visitedHall","value":true}]},
+    {"id":"hall.safety","on":{"type":"gate.blocked","subject":"arena.door.north-left"},"cooldown":3,"do":[{"op":"notice","text":"北门遇阻，已重新打开"}]}
+  ]
+}

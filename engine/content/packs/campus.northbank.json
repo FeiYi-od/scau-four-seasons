@@ -1,0 +1,772 @@
+{
+  "schema": 1,
+  "id": "campus.northbank",
+  "title": "五山 · 分区原模",
+  "map": "campus",
+  "requires": [
+    "campus.world"
+  ],
+  "models": {
+    "twelve": "models/twelve.glb.gz",
+    "thirteen": "models/thirteen.glb.gz",
+    "hospital": "models/hospital.glb.gz"
+  },
+  "entities": [
+    {
+      "id": "district.twelve.entry",
+      "name": "十二号楼 · 南阶",
+      "p": [
+        -713.85,
+        -6.374,
+        167.72
+      ],
+      "tags": [
+        "district.history"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -712.0,
+          -4.25,
+          164.0
+        ]
+      }
+    },
+    {
+      "id": "district.twelve.place",
+      "name": "十二号楼 · 体育教研部",
+      "p": [
+        -705.152,
+        -1.38,
+        160.433
+      ],
+      "zone": {
+        "size": [
+          24.5,
+          12.2,
+          14.6
+        ],
+        "place": true,
+        "priority": 8
+      }
+    },
+    {
+      "id": "district.twelve",
+      "name": "十二号楼 · 体育教研部",
+      "p": [
+        -705.152,
+        -0.4649,
+        160.968
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "twelve"
+      }
+    },
+    {
+      "id": "district.thirteen.entry",
+      "name": "十三号楼 · 前廊",
+      "p": [
+        -655.928,
+        -7.094,
+        169.97
+      ],
+      "tags": [
+        "district.history"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -655.928,
+          -3.79,
+          163.55
+        ]
+      }
+    },
+    {
+      "id": "district.thirteen.place",
+      "name": "十三号楼 · 校友会",
+      "p": [
+        -655.928,
+        -2.89,
+        160.55
+      ],
+      "zone": {
+        "size": [
+          27,
+          11,
+          17.2
+        ],
+        "place": true,
+        "priority": 8
+      }
+    },
+    {
+      "id": "district.thirteen",
+      "name": "十三号楼 · 校友会",
+      "p": [
+        -655.928,
+        -2.1872,
+        161.15
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "thirteen"
+      }
+    },
+    {
+      "id": "district.hospital.entry",
+      "name": "校医院 · 门诊入口",
+      "p": [
+        -548.261,
+        -8.575,
+        -731.205
+      ],
+      "tags": [
+        "district.yanshan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -543.9819,
+          -5.22,
+          -742.4696
+        ]
+      }
+    },
+    {
+      "id": "district.hospital.lobby",
+      "name": "校医院 · 挂号大厅",
+      "p": [
+        -544.2305,
+        -8.272,
+        -741.8153
+      ],
+      "tags": [
+        "district.yanshan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -549.443,
+          -6.97,
+          -743.5814
+        ]
+      }
+    },
+    {
+      "id": "district.hospital.dispensary",
+      "name": "校医院 · 取药窗口",
+      "p": [
+        -540.1289,
+        -8.272,
+        -752.6125
+      ],
+      "tags": [
+        "district.yanshan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -537.7319,
+          -7.02,
+          -758.9225
+        ]
+      }
+    },
+    {
+      "id": "district.hospital.place",
+      "name": "校医院 · 北门新院",
+      "p": [
+        -541.1055,
+        2.38,
+        -750.0417
+      ],
+      "zone": {
+        "size": [
+          73,
+          26,
+          30
+        ],
+        "place": true,
+        "priority": 8
+      }
+    },
+    {
+      "id": "district.hospital.waiting.1",
+      "name": "门诊 · 候诊椅 1",
+      "p": [
+        -537.5881,
+        -8.0885,
+        -748.037
+      ],
+      "yaw": -1.9338317925267252,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          3.08,
+          0.463,
+          0.478
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -1.254,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s2",
+            "at": [
+              -0.627,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.0,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s4",
+            "at": [
+              0.627,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s5",
+            "at": [
+              1.254,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.hospital.waiting.2",
+      "name": "门诊 · 候诊椅 2",
+      "p": [
+        -536.2657,
+        -8.0885,
+        -751.5183
+      ],
+      "yaw": -1.9338317925267252,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          3.08,
+          0.463,
+          0.478
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -1.254,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s2",
+            "at": [
+              -0.627,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.0,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s4",
+            "at": [
+              0.627,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s5",
+            "at": [
+              1.254,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.hospital.waiting.3",
+      "name": "门诊 · 候诊椅 3",
+      "p": [
+        -534.9429,
+        -8.0885,
+        -755.0005
+      ],
+      "yaw": -1.9338317925267252,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          3.08,
+          0.463,
+          0.478
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -1.254,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s2",
+            "at": [
+              -0.627,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.0,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s4",
+            "at": [
+              0.627,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s5",
+            "at": [
+              1.254,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.hospital.waiting.4",
+      "name": "门诊 · 候诊椅 4",
+      "p": [
+        -535.0454,
+        -8.0885,
+        -747.0711
+      ],
+      "yaw": -5.075424446116518,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          3.08,
+          0.463,
+          0.478
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -1.254,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s2",
+            "at": [
+              -0.627,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.0,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s4",
+            "at": [
+              0.627,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s5",
+            "at": [
+              1.254,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.hospital.waiting.5",
+      "name": "门诊 · 候诊椅 5",
+      "p": [
+        -533.7229,
+        -8.0885,
+        -750.5524
+      ],
+      "yaw": -5.075424446116518,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          3.08,
+          0.463,
+          0.478
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -1.254,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s2",
+            "at": [
+              -0.627,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.0,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s4",
+            "at": [
+              0.627,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s5",
+            "at": [
+              1.254,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.hospital.waiting.6",
+      "name": "门诊 · 候诊椅 6",
+      "p": [
+        -532.4001,
+        -8.0885,
+        -754.0346
+      ],
+      "yaw": -5.075424446116518,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          3.08,
+          0.463,
+          0.478
+        ],
+        "friction": 0.68
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "s1",
+            "at": [
+              -1.254,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s2",
+            "at": [
+              -0.627,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s3",
+            "at": [
+              0.0,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s4",
+            "at": [
+              0.627,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          },
+          {
+            "id": "s5",
+            "at": [
+              1.254,
+              0.2315,
+              -0.155
+            ],
+            "depth": 0.478,
+            "height": 0.463,
+            "source": "yanshan-hospital.95cfed6695d88df8abb9"
+          }
+        ]
+      }
+    },
+    {
+      "id": "district.hospital",
+      "name": "校医院 · 北门新院",
+      "p": [
+        -541.406,
+        5.548,
+        -746.7872
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hospital"
+      }
+    }
+  ],
+  "paths": [
+    {
+      "id": "walk.district.twelve.entry",
+      "site": "district.twelve",
+      "destination": "district.twelve.entry",
+      "walkOnly": true,
+      "points": [
+        [
+          -713.85,
+          -8.11,
+          174.3
+        ],
+        [
+          -713.85,
+          -8.08,
+          173.73
+        ],
+        [
+          -713.85,
+          -6.374,
+          167.72
+        ]
+      ]
+    },
+    {
+      "id": "walk.district.thirteen.entry",
+      "site": "district.thirteen",
+      "destination": "district.thirteen.entry",
+      "walkOnly": true,
+      "points": [
+        [
+          -655.928,
+          -8.04,
+          173.24
+        ],
+        [
+          -655.928,
+          -7.916,
+          172.22
+        ],
+        [
+          -655.928,
+          -7.094,
+          169.97
+        ]
+      ]
+    },
+    {
+      "id": "walk.district.hospital.lobby",
+      "site": "district.hospital",
+      "destination": "district.hospital.lobby",
+      "walkOnly": true,
+      "points": [
+        [
+          -548.261,
+          -8.575,
+          -731.205
+        ],
+        [
+          -544.2305,
+          -8.272,
+          -741.8153
+        ]
+      ]
+    },
+    {
+      "id": "walk.district.hospital.dispensary",
+      "site": "district.hospital",
+      "destination": "district.hospital.dispensary",
+      "walkOnly": true,
+      "points": [
+        [
+          -548.261,
+          -8.575,
+          -731.205
+        ],
+        [
+          -544.2305,
+          -8.272,
+          -741.8153
+        ],
+        [
+          -540.1289,
+          -8.272,
+          -752.6125
+        ]
+      ]
+    }
+  ]
+}

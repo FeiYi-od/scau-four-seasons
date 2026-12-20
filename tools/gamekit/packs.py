@@ -468,9 +468,15 @@ class _Builder:
             _fields(event, "type where")
             _fields(event["where"], "host")
             self.ref(name, event["where"]["host"], {"seat"})
-        elif typ in ("zone.entered", "zone.exited"):
+        elif typ in ("zone.entered", "zone.exited", "zone.settled"):
             _fields(event, "type subject target")
-            _check(event["subject"] == "player", "区域仅监听玩家进出")
+            # World.sensors also tracks movable bodies. Resolve them as
+            # dependencies, including props contributed by another pack.
+            subject = event["subject"]
+            if typ == "zone.settled":
+                self.ref(name, subject, _ITEMS)
+            elif subject != "player":
+                self.ref(name, subject, _ITEMS | _RIDES)
             self.ref(name, event["target"], {"zone"})
         elif typ in ("basket.entered", "basket.left"):
             _fields(event, "type subject target")

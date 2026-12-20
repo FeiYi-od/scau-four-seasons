@@ -1,0 +1,21 @@
+{
+  "schema": 1,
+  "id": "wushan.summer",
+  "name": "五山 · 初夏",
+  "direction": "当代广州高校。参考有生活气息的青年运动与机能通勤服。用植物绿、白棉布和牛仔蓝打底，少量杏橙色做人物识别。自然暖肤色，深色头发，眼神有焦点，站姿放松。",
+  "swatches": [
+    "#2e433a",
+    "#a4ae92",
+    "#eee7d6",
+    "#d37d41",
+    "#657c8c"
+  ],
+  "referencePrompt": "An original game character for a contemporary open world set at a lush subtropical university in Guangzhou, China. This is a polished premium cinematic game character art asset, a single, very high-resolution full-body 3D reference render ready for image to 3D reconstruction. Art direction: art-directed naturalism with a subtle, charming simplification of form, lifelike facial anatomy and proportion, beautiful expressive dark brown eyes with iris detail and natural catchlights, soft skin with realistic warm subsurface diffusion, lips with real color variation, a little natural facial asymmetry, carefully groomed textured black hair, meticulously modeled detailed contemporary cotton and technical fabrics with controlled folds and tactile shoes. Subtle evocative personality and presence. Fashionable but believable ordinary university life. No wax, porcelain, doll, toy, mannequin, anime, stiff face, caricature, smoothing filter, zombie eyes, plastic, stencil-art, badges of military organizations, flags, writing or logos. No objects or props. \nComposition is strict. Tall portrait frame 2:3. One complete standing person occupying 94 percent of the frame height with breathing room all around, both shoes and all hair included, facing the viewer absolutely straight on, looking at camera, body square, level shoulders and straight legs, ankles hip-width apart and both feet on same line pointing straight forward. A real clean mild rigging A-POSE required. Both arms symmetric and relaxed angled away from torso by 32 degrees from vertical, slight elbow bend, with generous visible air gaps between each hand and the hip. Both hands are empty and bare, every finger fully formed extended naturally slightly separated, palms mostly toward the camera, thumbs out. No crossed limbs. No foreshortening. Long lens almost orthographic, neutral perspective, level view. Simple evenly-lit light grey solid seamless studio field continuous behind subject with only a faint contact shadow, neutral daylight large softbox fill from each side. All in focus. No plinth, border, inset, labels, grid, copy or watermark.",
+  "checkViews": [
+    "同一漫射日光下的正面、侧面和背面",
+    "1.5 米对视、自然眨眼、闭嘴微笑",
+    "第三人称六米内起步、转向、停步和蹲起",
+    "袖口、持物掌心、鞋底落地、坐姿和头盔",
+    "低光、雨天、第一人称与手机竖屏"
+  ]
+}

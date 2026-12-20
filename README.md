@@ -1,3 +1,9 @@
+# 五山 · Wushan
+
+[进入《游历五山》](https://kevinyoung-kw.github.io/scau-four-seasons/play.html) · [选出发点](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html) · **[引擎源码](engine/)** · [自己做玩法](game/) · [建模与下载](docs/REBUILD.md) · [参与共建](CONTRIBUTING.md)
+
+这里是《游历五山》的开发主仓。**引擎、玩法和校园建模都在 `main`。** 你可以改一张椅子能坐几个人，决定球怎么弹、角色怎样走，或把宿舍楼做得更像记忆里的样子。华南农业大学五山校区是这个开源引擎的第一张大型地图。本项目由社区制作，非学校官方产品。
+
 <p align="center">
   <picture id="华农四季数字校园">
     <source media="(prefers-color-scheme: dark)" srcset="docs/cover-dark.jpg">
@@ -5,21 +11,40 @@
   </picture>
 </p>
 
-<p align="center">
-  <a href="#使用与商用"><img src="docs/badges.svg" alt="查看商用许可与署名要求。Blender 5.2 LTS · Python 3.13 · 脚本 GPLv3 · 工具 MIT · 提示词 CC BY 4.0"></a>
-</p>
+## 选一件想做的事
 
-**华农四季数字校园**是一个非官方开源项目。我们用 Blender 和 Python 重建华南农业大学五山校区。你可以在网页里骑小蓝或小黄逛校园，也可以下载模型，接着建自己熟悉的那栋楼。
+| 想做什么 | 入口 | 在哪里验证 |
+| --- | --- | --- |
+| 写活动、手机应用、任务或区域触发 | [玩法包指南](game/README.md) · [六个可拆用示例](game/examples/) | [game/packs](game/packs/) · Fork 里的 Game Preview |
+| 加动作、物理、计分或新的事件 | [引擎开发](engine/README.md) · [运行时](engine/src/kernel/) · [交互系统](engine/src/systems/) | [无画面测试](engine/tests/) 和浏览器 |
+| 改人物、镜头、声音和界面 | [画面](engine/src/view/) · [界面](engine/src/ui/) · [客户端](engine/src/app/) | 桌面与触屏、第一和第三人称 |
+| 改楼、路面、场馆或载具 | [建模源码](src/) · [模型](models/) · [十区进度](#建模进度) | [提取局部再回装](tools/site_patch/README.md) · [登记偏差](docs/model-deviations/) |
+| 让 Agent 接手 | [仓库说明](AGENTS.md) · [创作接口](engine/src/authoring/) · [事件](engine/docs/event-author.md) | 预演变更、检查来源、模拟与撤销 |
 
-[游历五山 · 在线试玩](https://wushan.kw-aigc.cn/) · [用新引擎做玩法](game/README.md) · [下载模型](docs/REBUILD.md#从哪里开始) · [建模进度](#建模进度) · [参与建模](#完善校园模型) · [单独取出一栋楼再放回](tools/site_patch/README.md)
+### 从源码启动
 
-在[五山来信首页](https://wushan.kw-aigc.cn/)可以翻阅影集、观看四季短片、打开地图，或[进入《游历五山》](https://kevinyoung-kw.github.io/scau-four-seasons/play.html)。五山引擎默认从综合体育馆西北广场的早上八点开始。按 **M** 打开地图，**Z** 显示或隐藏小地图，**P** 打开手机。也可以从 [西园](https://wushan.kw-aigc.cn/#xiyuan)、[教三](https://wushan.kw-aigc.cn/#jiaosan)、[华山 12、13 栋](https://wushan.kw-aigc.cn/#huashan)或[体育馆北门](https://wushan.kw-aigc.cn/#arena-north)出发。
+使用 Node.js 22 或 24。以下命令只取当前版本，日常运行无需 Blender、私仓权限或 API Key。
 
-**给《游历五山》加玩法**　[跟着示例开发](game/README.md)，用一个 JSON 给广场放一把能坐的长椅，接上手机、导航和事件。Fork 后可用自己的 **Actions → Game Preview** 打包或发布到自己的 GitHub Pages。也欢迎直接给 `main` 提 PR，合入后由维护者复测并发布到官网。无需官方 Actions 写权限。
+```sh
+git clone --depth 1 https://github.com/KevinYoung-Kw/scau-four-seasons.git
+cd scau-four-seasons/engine
+npm ci
+npm run dev
+```
 
-**给校园添一栋楼**　请从正在用的同一份 Blender 底本取出目标，保留周边参照，改完先比对再放回。发现错位、比例或高程偏差时，把位置、量值、原因和复测结果写进[偏差记录](docs/model-deviations/README.md)。Agent 可读取[单楼建模 Skill](.agents/skills/wushan-site-edit/SKILL.md)。
+打开 [本地游戏](http://127.0.0.1:4187/)。首访可以自己捏脸、拍一张纪念学生证，也可直接进校。按 **P** 打开手机，**M** 看地图，**Z** 切换小地图，**C** 切换视角，**L** 释放鼠标。
 
-仓库中的 `web/` 和旧的离线包保留《五山来信》。新站单独构建，模型合入后还要做坐标、碰撞和通行验收。
+### 只想试一个玩法包
+
+回到仓库根目录。只用 Python 和 Git，首次预览会拉取固定的公开运行版。
+
+```sh
+python3 -I tools/gamekit/build.py --example --serve
+```
+
+以球类运动为例，可以先让一个球进入某个区域时触发事件。要给角色加脚部动作、计算触球冲量，或判断球是否完整越过门线，直接从 [物理世界](engine/src/kernel/world.ts)、[输入与命令](engine/src/kernel/protocol.ts) 和 [事件目录](engine/src/kernel/catalog.ts) 入手。把复现步骤和测试随代码提交到同一个仓库即可。
+
+[首页与四季影集](https://wushan.kw-aigc.cn/) · [五山作品展](#五山作品展) · [旧作《五山来信》归档](docs/archive/letters.md)
 
 <details>
 <summary><strong>商用许可</strong> · 代码和提示词可商用，查看具体条件</summary>
@@ -31,12 +56,12 @@
 | 你要使用的内容 | 许可 | 使用要求 |
 | --- | --- | --- |
 | Blender 脚本和配套模块 | [GPL-3.0-only](LICENSE) | 分发时保留声明，按 GPLv3 提供相应源码。 |
-| 独立工具和网页客户端代码 | [MIT](LICENSE-MIT) | 分发时保留版权和许可声明。 |
+| [五山引擎](engine/LICENSING.md)原创程序、独立工具和网页客户端代码 | [MIT](LICENSE-MIT) | 分发时保留版权和许可声明。 |
 | 原版提示词和模板 | [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/deed.zh-hans) | 署名 KevinYoung-Kw，附上原文和许可链接，注明改动。 |
 
 各脚本以文件开头的许可标识（SPDX）为准。模型、地图、配乐和品牌标识请分别核对来源。第三方素材沿用各自许可。
 
-[车模来源](models/README.md) · [网页素材与署名](web/README.md#资料与署名) · [地形数据来源](src/campus/terrain74/CREDITS.md)
+[车模来源](models/README.md) · [引擎与素材许可](engine/LICENSING.md) · [地形数据来源](src/campus/terrain74/CREDITS.md)
 
 封面的四张图来自项目渲染。SCAU 字标由几何线条绘成，中文标题用[思源宋体](https://github.com/adobe-fonts/source-han-serif/blob/release/LICENSE.txt)，五号楼拆解图用[思源黑体](https://github.com/adobe-fonts/source-han-sans/blob/release/LICENSE.txt)。
 
@@ -142,7 +167,7 @@ python3 src/seasons/research/architecture/photocal/fit.py
 
 <a id="用模型做点好玩的"></a>
 
-做[早八游泳课](docs/progress/README.md#早上的游泳课)这段动画时，我们把镜头放在教二西侧的减速带旁。前轮先颠一下，过了将近半秒，后轮才跟上。想用存档做自己的路线，可以[给旧版地图加一个骑行起点](web/README.md#加一个骑行起点)。
+做[早八游泳课](docs/progress/README.md#早上的游泳课)这段动画时，我们把镜头放在教二西侧的减速带旁。前轮先颠一下，过了将近半秒，后轮才跟上。想在现在的校园里做自己的路线，可以[编写一个带导航的活动](game/README.md)。
 
 ### 五山作品展
 

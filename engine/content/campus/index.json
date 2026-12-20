@@ -1,0 +1,5250 @@
+{
+  "schema": 1,
+  "upstream": "https://github.com/KevinYoung-Kw/scau-four-seasons",
+  "ref": "d6991615be2ba2b407329827e34f15ae2f6de513",
+  "inventorySHA256": "e938abc23120162986787868afc4889a357df7795e57e0516084890788dacc1c",
+  "buildingCount": 372,
+  "surveyCount": {
+    "专项": 27,
+    "通用": 196,
+    "未匹配": 123,
+    "待对号": 26
+  },
+  "mappedCount": 225,
+  "candidateCount": 20,
+  "plots": 574,
+  "coverage": {
+    "bindingScope": {
+      "exterior-model": 220,
+      "model-corridor": 2,
+      "indoor-model": 2,
+      "playable-slice": 1
+    },
+    "pending": {
+      "no-outline": 123,
+      "wing-unknown": 4,
+      "candidate-only": 2,
+      "group-only": 12,
+      "name-conflict": 1,
+      "number-conflict": 5
+    },
+    "mappedPlots": 224,
+    "namedOutlines": 242,
+    "aliases": {
+      "label": 67,
+      "group": 12,
+      "component": 8,
+      "landmark": 8,
+      "point": 2,
+      "corridor": 2
+    }
+  },
+  "districts": {
+    "center": {
+      "name": "中心区",
+      "inventory": {
+        "ZX-001": {
+          "name": "图书馆总馆",
+          "survey": "专项",
+          "outlineHint": "614119184",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119184",
+            "outline": "614119184",
+            "entries": [
+              "campus.library"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/2",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "center-lib-west"
+            ]
+          }
+        },
+        "ZX-002": {
+          "name": "图书馆信息楼",
+          "survey": "通用",
+          "outlineHint": "614119185",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119185",
+            "outline": "614119185",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/19",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "center-lib-info"
+            ]
+          }
+        },
+        "ZX-003": {
+          "name": "图书馆后座（档案楼）",
+          "survey": "通用",
+          "outlineHint": "614119183",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119183",
+            "outline": "614119183",
+            "entries": [
+              "campus.library-north"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/1",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "ZX-004": {
+          "name": "校行政办公大楼",
+          "survey": "专项",
+          "outlineHint": "614119172",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119172",
+            "outline": "614119172",
+            "entries": [
+              "campus.hall"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/17",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "ZX-005": {
+          "name": "田家炳体育馆（风雨操场）",
+          "survey": "通用",
+          "outlineHint": "205485826",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205485826",
+            "outline": "205485826",
+            "entries": [
+              "campus.tjb"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/20",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "ZX-006": {
+          "name": "丁颖旧居（丁颖故居）",
+          "survey": "通用",
+          "outlineHint": "693341412",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341412",
+            "outline": "693341412",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/13",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "ZX-009": {
+          "name": "赵善欢院士旧居",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=8"
+          }
+        },
+        "ZX-010": {
+          "name": "杜雷旧居",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=9"
+          }
+        },
+        "ZX-011": {
+          "name": "李沛文旧居",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=10"
+          }
+        },
+        "ZX-013": {
+          "name": "附属幼儿园本部1号楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=11"
+          }
+        },
+        "ZX-014": {
+          "name": "附属幼儿园本部2号楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=12"
+          }
+        },
+        "ZX-015": {
+          "name": "附属幼儿园本部3号楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=13"
+          }
+        },
+        "ZX-016": {
+          "name": "附属幼儿园本部4号楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=14"
+          }
+        },
+        "ZX-017": {
+          "name": "附属幼儿园本部5号楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=15"
+          }
+        },
+        "ZX-018": {
+          "name": "附属幼儿园本部6号楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=16"
+          }
+        },
+        "ZX-019": {
+          "name": "附属幼儿园本部7号楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=17"
+          }
+        },
+        "ZX-020": {
+          "name": "附属幼儿园本部8号楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=18"
+          }
+        },
+        "ZX-025": {
+          "name": "竹园餐厅",
+          "survey": "待对号",
+          "outlineHint": "",
+          "pending": {
+            "reason": "wing-unknown",
+            "source": "content/campus/buildings.csv#row=19"
+          }
+        },
+        "ZX-027": {
+          "name": "竹园宾馆A楼",
+          "survey": "待对号",
+          "outlineHint": "",
+          "pending": {
+            "reason": "wing-unknown",
+            "source": "content/campus/buildings.csv#row=20"
+          }
+        },
+        "ZX-028": {
+          "name": "竹园宾馆B栋",
+          "survey": "待对号",
+          "outlineHint": "",
+          "pending": {
+            "reason": "wing-unknown",
+            "source": "content/campus/buildings.csv#row=21"
+          }
+        },
+        "ZX-029": {
+          "name": "竹园宾馆C栋",
+          "survey": "待对号",
+          "outlineHint": "",
+          "pending": {
+            "reason": "wing-unknown",
+            "source": "content/campus/buildings.csv#row=22"
+          }
+        },
+        "ZX-053": {
+          "name": "原省农干培训南楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=362"
+          }
+        },
+        "ZX-054": {
+          "name": "原省农干培训北楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=363"
+          }
+        },
+        "ZX-055": {
+          "name": "老保卫楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=367"
+          }
+        }
+      }
+    },
+    "south": {
+      "name": "南区",
+      "inventory": {
+        "NQ-001": {
+          "name": "小五山学生宿舍（西北栋）",
+          "survey": "专项",
+          "outlineHint": "516062691",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.516062691",
+            "outline": "516062691",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/38",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "NQ-002": {
+          "name": "小五山学生宿舍（东北栋）",
+          "survey": "专项",
+          "outlineHint": "516062693",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.516062693",
+            "outline": "516062693",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/35",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "NQ-003": {
+          "name": "小五山学生宿舍（西南栋）",
+          "survey": "专项",
+          "outlineHint": "516063459",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.516063459",
+            "outline": "516063459",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/37",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "NQ-004": {
+          "name": "小五山学生宿舍（东南栋）",
+          "survey": "专项",
+          "outlineHint": "516063460",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.516063460",
+            "outline": "516063460",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/34",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "NQ-005": {
+          "name": "小五山A栋",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=27"
+          }
+        },
+        "NQ-006": {
+          "name": "黑山区学生宿舍11幢",
+          "survey": "通用",
+          "outlineHint": "693376766",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693376766",
+            "outline": "693376766",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/52",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "NQ-007": {
+          "name": "黑山区学生宿舍12幢（候选）",
+          "survey": "待对号",
+          "outlineHint": "693376767",
+          "pending": {
+            "reason": "candidate-only",
+            "source": "content/campus/buildings.csv#row=29"
+          },
+          "candidate": {
+            "plot": "campus.plot.693376767",
+            "outline": "693376767",
+            "reason": "待对号"
+          }
+        },
+        "NQ-008": {
+          "name": "第六教学楼（含丁颖礼堂）",
+          "survey": "通用",
+          "outlineHint": "205485830",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205485830",
+            "outline": "205485830",
+            "entries": [
+              "campus.sixth"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/30",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "south-sixth"
+            ]
+          }
+        },
+        "NQ-009": {
+          "name": "原国立中山大学乙组膳堂（香园、华农酸奶文化馆）",
+          "survey": "通用",
+          "outlineHint": "360207032",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.360207032",
+            "outline": "360207032",
+            "entries": [
+              "campus.yogurt"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/33",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "south-xiangyuan"
+            ]
+          }
+        },
+        "NQ-010": {
+          "name": "经济管理学院大楼",
+          "survey": "专项",
+          "outlineHint": "205486720",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205486720",
+            "outline": "205486720",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/32",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "NQ-011": {
+          "name": "教师发展中心所在楼",
+          "survey": "通用",
+          "outlineHint": "205503548",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205503548",
+            "outline": "205503548",
+            "entries": [
+              "campus.faculty"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/36",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "NQ-013": {
+          "name": "长岗山2幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=34"
+          }
+        },
+        "NQ-014": {
+          "name": "长岗山3幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=35"
+          }
+        },
+        "NQ-015": {
+          "name": "长岗山4幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=36"
+          }
+        },
+        "NQ-016": {
+          "name": "综合体育馆·游泳馆",
+          "survey": "专项",
+          "outlineHint": "1492101743",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1492101743",
+            "outline": "1492101743",
+            "entries": [
+              "campus.pool"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/53",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "NQ-017": {
+          "name": "综合体育馆·竞赛馆",
+          "survey": "专项",
+          "outlineHint": "1492101744",
+          "engine": {
+            "map": "campus",
+            "entity": "arena.shell",
+            "outline": "1492101744",
+            "entries": [
+              "arena.point.north",
+              "arena.point.westWalk"
+            ],
+            "status": "playable-slice",
+            "evidence": [
+              "content/campus/plots.json#/50",
+              "scripts/campus/plots.py",
+              "tests/grounds.test.ts",
+              "tests/interaction.test.ts",
+              "tests/transfers.test.ts",
+              "scripts/qa/journey.ts"
+            ],
+            "plot": "campus.plot.1492101744",
+            "scope": "广场、西廊、北门、门厅、球场、两侧楼梯、观景廊及部分座席。未逐席验收全馆。"
+          }
+        },
+        "NQ-018": {
+          "name": "综合体育馆·训练馆",
+          "survey": "专项",
+          "outlineHint": "1492101745",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1492101745",
+            "outline": "1492101745",
+            "entries": [
+              "campus.training"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/45",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "NQ-050": {
+          "name": "五山学生活动中心",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=366"
+          }
+        },
+        "NQ-051": {
+          "name": "五山科技综合楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=370"
+          }
+        }
+      }
+    },
+    "history": {
+      "name": "历史建筑区",
+      "inventory": {
+        "LS-001": {
+          "name": "四号楼（原理学院数学天文物理教室）",
+          "survey": "专项",
+          "outlineHint": "371361763",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.371361763",
+            "outline": "371361763",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/83",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-003": {
+          "name": "五号楼（校史馆，原理学院生物地质地理教室）",
+          "survey": "专项",
+          "outlineHint": "614119155",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119155",
+            "outline": "614119155",
+            "entries": [
+              "campus.no5"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/95",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-004": {
+          "name": "5-1号楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=42"
+          }
+        },
+        "LS-005": {
+          "name": "5-3号楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=43"
+          }
+        },
+        "LS-006": {
+          "name": "5-4号楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=44"
+          }
+        },
+        "LS-007": {
+          "name": "5-12号楼（职工宿舍）",
+          "survey": "通用",
+          "outlineHint": "902721290",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.902721290",
+            "outline": "902721290",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/80",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-008": {
+          "name": "六号楼",
+          "survey": "通用",
+          "outlineHint": "693341423",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341423",
+            "outline": "693341423",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/93",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-010": {
+          "name": "十二号楼（体育教研部，原教职员食堂）",
+          "survey": "通用",
+          "outlineHint": "383469184",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.383469184",
+            "outline": "383469184",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/82",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-011": {
+          "name": "十三号楼（校友会，原员生娱乐场）",
+          "survey": "通用",
+          "outlineHint": "857432476",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.857432476",
+            "outline": "857432476",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/87",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-012": {
+          "name": "十四号楼",
+          "survey": "通用",
+          "outlineHint": "383469182",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.383469182",
+            "outline": "383469182",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/79",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-013": {
+          "name": "十五号楼",
+          "survey": "通用",
+          "outlineHint": "383469181",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.383469181",
+            "outline": "383469181",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/78",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-016": {
+          "name": "十六号楼（华南农业博物馆，原教职员宿舍）",
+          "survey": "专项",
+          "outlineHint": "205503560",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205503560",
+            "outline": "205503560",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/99",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-017": {
+          "name": "十七号楼（公共管理学院）",
+          "survey": "通用",
+          "outlineHint": "875393865",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.875393865",
+            "outline": "875393865",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/88",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-018": {
+          "name": "十八号楼",
+          "survey": "通用",
+          "outlineHint": "693487419",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693487419",
+            "outline": "693487419",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/85",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-019": {
+          "name": "18-1号楼",
+          "survey": "通用",
+          "outlineHint": "383469183",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.383469183",
+            "outline": "383469183",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/97",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-022": {
+          "name": "农博馆办公楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=55"
+          }
+        },
+        "LS-024": {
+          "name": "干部分院",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=56"
+          }
+        },
+        "LS-025": {
+          "name": "地方政府治理研究中心",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=57"
+          }
+        },
+        "LS-026": {
+          "name": "第三教学楼（二十号楼）",
+          "survey": "专项",
+          "outlineHint": "205503549",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205503549",
+            "outline": "205503549",
+            "entries": [
+              "campus.js.north",
+              "campus.js.hall",
+              "campus.js.tree",
+              "campus.js.second",
+              "campus.js.sixth",
+              "campus.js.west"
+            ],
+            "status": "indoor-model",
+            "evidence": [
+              "content/campus/plots.json#/92",
+              "scripts/campus/plots.py"
+            ],
+            "site": "js"
+          }
+        },
+        "LS-027": {
+          "name": "二十四号楼（陈瑞球林满珍伉俪大楼，艺术学院）",
+          "survey": "通用",
+          "outlineHint": "613986253",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.613986253",
+            "outline": "613986253",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/86",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-028": {
+          "name": "红满堂（二十八号楼）",
+          "survey": "专项",
+          "outlineHint": "205489317",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205489317",
+            "outline": "205489317",
+            "entries": [
+              "campus.red"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/74",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "LS-030": {
+          "name": "茶叶实验楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=61"
+          }
+        },
+        "LS-031": {
+          "name": "茶叶实验楼东边楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=62"
+          }
+        },
+        "LS-032": {
+          "name": "茶叶实验楼西边楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=63"
+          }
+        },
+        "LS-033": {
+          "name": "水电办公楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=64"
+          }
+        },
+        "LS-036": {
+          "name": "水电维修中心宿舍",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=65"
+          }
+        }
+      }
+    },
+    "huashan": {
+      "name": "华山",
+      "inventory": {
+        "HS-001": {
+          "name": "华山区学生宿舍1幢",
+          "survey": "通用",
+          "outlineHint": "694564807",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.694564807",
+            "outline": "694564807",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/111",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-002": {
+          "name": "华山区学生宿舍2幢",
+          "survey": "通用",
+          "outlineHint": "694564808",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.694564808",
+            "outline": "694564808",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/152",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-003": {
+          "name": "华山区学生宿舍3幢",
+          "survey": "通用",
+          "outlineHint": "694564809",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.694564809",
+            "outline": "694564809",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/146",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-004": {
+          "name": "华山区学生宿舍4幢",
+          "survey": "通用",
+          "outlineHint": "693341427",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341427",
+            "outline": "693341427",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/105",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-005": {
+          "name": "华山区学生宿舍5幢",
+          "survey": "通用",
+          "outlineHint": "693341426",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341426",
+            "outline": "693341426",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/147",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-006": {
+          "name": "华山区学生宿舍6幢",
+          "survey": "通用",
+          "outlineHint": "693341425",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341425",
+            "outline": "693341425",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/148",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-007": {
+          "name": "华山区学生宿舍7幢",
+          "survey": "通用",
+          "outlineHint": "693341424",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341424",
+            "outline": "693341424",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/139",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-008": {
+          "name": "华山区学生宿舍8幢",
+          "survey": "待对号",
+          "outlineHint": "614119148",
+          "pending": {
+            "reason": "group-only",
+            "source": "content/campus/buildings.csv#row=73"
+          },
+          "candidate": {
+            "plot": "campus.plot.614119148",
+            "outline": "614119148",
+            "reason": "待对号"
+          }
+        },
+        "HS-009": {
+          "name": "华山区学生宿舍9幢",
+          "survey": "待对号",
+          "outlineHint": "614119148",
+          "pending": {
+            "reason": "group-only",
+            "source": "content/campus/buildings.csv#row=74"
+          },
+          "candidate": {
+            "plot": "campus.plot.614119148",
+            "outline": "614119148",
+            "reason": "待对号"
+          }
+        },
+        "HS-010": {
+          "name": "华山区学生宿舍10幢",
+          "survey": "待对号",
+          "outlineHint": "614119150",
+          "pending": {
+            "reason": "group-only",
+            "source": "content/campus/buildings.csv#row=75"
+          },
+          "candidate": {
+            "plot": "campus.plot.614119150",
+            "outline": "614119150",
+            "reason": "待对号"
+          }
+        },
+        "HS-011": {
+          "name": "华山区学生宿舍11幢",
+          "survey": "待对号",
+          "outlineHint": "614119150",
+          "pending": {
+            "reason": "group-only",
+            "source": "content/campus/buildings.csv#row=76"
+          },
+          "candidate": {
+            "plot": "campus.plot.614119150",
+            "outline": "614119150",
+            "reason": "待对号"
+          }
+        },
+        "HS-012": {
+          "name": "华山区学生宿舍12幢",
+          "survey": "待对号",
+          "outlineHint": "613986275",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.hs.dorm12",
+            "plot": "campus.plot.613986275",
+            "outline": "613986275",
+            "entries": [
+              "campus.hs.front",
+              "campus.hs.dorm12"
+            ],
+            "status": "model-corridor",
+            "site": "hs",
+            "scope": "上游模型明确标注的12 栋首层走廊。共用组团轮廓，未核实独立门牌、房间或整栋可达性。",
+            "evidence": [
+              "content/campus/plots.json#/149",
+              "content/campus/locations.json#/38",
+              "content/campus/corridors.json#/0/branches/campus.hs.dorm12",
+              "scripts/campus/place_names.py",
+              "scripts/qa/floors.ts"
+            ]
+          }
+        },
+        "HS-013": {
+          "name": "华山区学生宿舍13幢",
+          "survey": "待对号",
+          "outlineHint": "613986275",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.hs.dorm13",
+            "plot": "campus.plot.613986275",
+            "outline": "613986275",
+            "entries": [
+              "campus.hs.front",
+              "campus.hs.dorm13"
+            ],
+            "status": "model-corridor",
+            "site": "hs",
+            "scope": "上游模型明确标注的13 栋首层走廊。共用组团轮廓，未核实独立门牌、房间或整栋可达性。",
+            "evidence": [
+              "content/campus/plots.json#/149",
+              "content/campus/locations.json#/39",
+              "content/campus/corridors.json#/0/branches/campus.hs.dorm13",
+              "scripts/campus/place_names.py",
+              "scripts/qa/floors.ts"
+            ]
+          }
+        },
+        "HS-014": {
+          "name": "华山区学生宿舍14幢",
+          "survey": "待对号",
+          "outlineHint": "317145478",
+          "pending": {
+            "reason": "group-only",
+            "source": "content/campus/buildings.csv#row=79"
+          },
+          "candidate": {
+            "plot": "campus.plot.317145478",
+            "outline": "317145478",
+            "reason": "待对号"
+          }
+        },
+        "HS-015": {
+          "name": "华山区学生宿舍15幢",
+          "survey": "待对号",
+          "outlineHint": "317145478",
+          "pending": {
+            "reason": "group-only",
+            "source": "content/campus/buildings.csv#row=80"
+          },
+          "candidate": {
+            "plot": "campus.plot.317145478",
+            "outline": "317145478",
+            "reason": "待对号"
+          }
+        },
+        "HS-016": {
+          "name": "华山区学生宿舍16幢",
+          "survey": "待对号",
+          "outlineHint": "317145478",
+          "pending": {
+            "reason": "group-only",
+            "source": "content/campus/buildings.csv#row=81"
+          },
+          "candidate": {
+            "plot": "campus.plot.317145478",
+            "outline": "317145478",
+            "reason": "待对号"
+          }
+        },
+        "HS-017": {
+          "name": "华山区学生宿舍17幢",
+          "survey": "待对号",
+          "outlineHint": "584464449",
+          "pending": {
+            "reason": "group-only",
+            "source": "content/campus/buildings.csv#row=82"
+          },
+          "candidate": {
+            "plot": "campus.plot.584464449",
+            "outline": "584464449",
+            "reason": "待对号"
+          }
+        },
+        "HS-018": {
+          "name": "华山区学生宿舍18幢",
+          "survey": "待对号",
+          "outlineHint": "584464449",
+          "pending": {
+            "reason": "group-only",
+            "source": "content/campus/buildings.csv#row=83"
+          },
+          "candidate": {
+            "plot": "campus.plot.584464449",
+            "outline": "584464449",
+            "reason": "待对号"
+          }
+        },
+        "HS-019": {
+          "name": "华山区学生宿舍19幢",
+          "survey": "通用",
+          "outlineHint": "614119145",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119145",
+            "outline": "614119145",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/113",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-020": {
+          "name": "华山区学生宿舍20幢",
+          "survey": "通用",
+          "outlineHint": "693341417",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341417",
+            "outline": "693341417",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/121",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-021": {
+          "name": "华山区学生宿舍21幢",
+          "survey": "通用",
+          "outlineHint": "693341418",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341418",
+            "outline": "693341418",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/143",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-022": {
+          "name": "华山区学生宿舍22幢",
+          "survey": "通用",
+          "outlineHint": "693341419",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341419",
+            "outline": "693341419",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/119",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-023": {
+          "name": "华山区学生宿舍23幢",
+          "survey": "通用",
+          "outlineHint": "693341420",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341420",
+            "outline": "693341420",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/130",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-024": {
+          "name": "华山区学生宿舍24幢",
+          "survey": "通用",
+          "outlineHint": "693341421",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341421",
+            "outline": "693341421",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/156",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-025": {
+          "name": "二号楼（原农学院化学馆）",
+          "survey": "专项",
+          "outlineHint": "614119153",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119153",
+            "outline": "614119153",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/170",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-026": {
+          "name": "三号楼（原农学馆）",
+          "survey": "专项",
+          "outlineHint": "614119152",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119152",
+            "outline": "614119152",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/168",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-027": {
+          "name": "原国立中山大学天文台",
+          "survey": "专项",
+          "outlineHint": "360701428",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.360701428",
+            "outline": "360701428",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/191",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-028": {
+          "name": "信息理学楼（数学与信息学院、软件学院）",
+          "survey": "专项",
+          "outlineHint": "8503651",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.8503651",
+            "outline": "8503651",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/117",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-029": {
+          "name": "一号楼",
+          "survey": "通用",
+          "outlineHint": "875393863",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.875393863",
+            "outline": "875393863",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/182",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-030": {
+          "name": "七号楼（人文与法学学院）",
+          "survey": "通用",
+          "outlineHint": "693341414",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341414",
+            "outline": "693341414",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/126",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-031": {
+          "name": "第一教学大楼（八号楼）",
+          "survey": "通用",
+          "outlineHint": "614119192",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119192",
+            "outline": "614119192",
+            "entries": [
+              "campus.teach1"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/145",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "huashan-teach1"
+            ]
+          }
+        },
+        "HS-032": {
+          "name": "十一号楼（艺术学院音乐楼）",
+          "survey": "通用",
+          "outlineHint": "614119186",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119186",
+            "outline": "614119186",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/171",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-033": {
+          "name": "22号楼（畜牧楼）",
+          "survey": "通用",
+          "outlineHint": "614119147",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119147",
+            "outline": "614119147",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/151",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-034": {
+          "name": "伟南楼（22-1号楼）",
+          "survey": "通用",
+          "outlineHint": "918104236",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.918104236",
+            "outline": "918104236",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/177",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-035": {
+          "name": "兽医学院办公楼（旧）",
+          "survey": "通用",
+          "outlineHint": "693341411",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341411",
+            "outline": "693341411",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/125",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-036": {
+          "name": "亚太地区蚕桑培训中心（24-1号楼）",
+          "survey": "通用",
+          "outlineHint": "857432470",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.857432470",
+            "outline": "857432470",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/104",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-037": {
+          "name": "食品学院楼",
+          "survey": "通用",
+          "outlineHint": "8504759",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.8504759",
+            "outline": "8504759",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/175",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-038": {
+          "name": "水利与土木工程学院办公楼（底图农业工程实验楼）",
+          "survey": "待对号",
+          "outlineHint": "875393862",
+          "pending": {
+            "reason": "name-conflict",
+            "source": "content/campus/buildings.csv#row=103"
+          },
+          "candidate": {
+            "plot": "campus.plot.875393862",
+            "outline": "875393862",
+            "reason": "待对号"
+          }
+        },
+        "HS-039": {
+          "name": "工程学院南北楼（33号楼）",
+          "survey": "通用",
+          "outlineHint": "693341416",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693341416",
+            "outline": "693341416",
+            "entries": [
+              "campus.engineering"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/127",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-040": {
+          "name": "机械工程训练中心（32号楼）",
+          "survey": "通用",
+          "outlineHint": "1065818651",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1065818651",
+            "outline": "1065818651",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/172",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-041": {
+          "name": "木材科学与工程教学实践基地",
+          "survey": "通用",
+          "outlineHint": "371878330",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.371878330",
+            "outline": "371878330",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/159",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "huashan-wood"
+            ]
+          }
+        },
+        "HS-042": {
+          "name": "第二教学大楼（35号楼）",
+          "survey": "通用",
+          "outlineHint": "362332924",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.362332924",
+            "outline": "362332924",
+            "entries": [
+              "campus.teach2"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/131",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "huashan-teach2"
+            ]
+          }
+        },
+        "HS-043": {
+          "name": "印刷厂（华山点位）",
+          "survey": "通用",
+          "outlineHint": "1065818659",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1065818659",
+            "outline": "1065818659",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/166",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-044": {
+          "name": "华山学生活动中心（36号楼）",
+          "survey": "通用",
+          "outlineHint": "614119144",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119144",
+            "outline": "614119144",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/174",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-045": {
+          "name": "土木工程实验中心（36-1号楼）",
+          "survey": "通用",
+          "outlineHint": "614119141",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119141",
+            "outline": "614119141",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/150",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-046": {
+          "name": "建筑系（37号楼）",
+          "survey": "通用",
+          "outlineHint": "1065818660",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1065818660",
+            "outline": "1065818660",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/195",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-047": {
+          "name": "园林楼与林产楼（38号楼）",
+          "survey": "通用",
+          "outlineHint": "1065818661",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1065818661",
+            "outline": "1065818661",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/167",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-048": {
+          "name": "华山游泳馆（泳池配套楼）",
+          "survey": "通用",
+          "outlineHint": "921932536",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.921932536",
+            "outline": "921932536",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/165",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-049": {
+          "name": "教学动物医院",
+          "survey": "通用",
+          "outlineHint": "875393848",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.875393848",
+            "outline": "875393848",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/140",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-050": {
+          "name": "实验兽药有限公司（点位，旧址关系待核）",
+          "survey": "通用",
+          "outlineHint": "918104240",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.918104240",
+            "outline": "918104240",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/128",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-051": {
+          "name": "兽医科技楼",
+          "survey": "通用",
+          "outlineHint": "918104239",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.918104239",
+            "outline": "918104239",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/154",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-052": {
+          "name": "西园饭堂",
+          "survey": "通用",
+          "outlineHint": "317102401",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.317102401",
+            "outline": "317102401",
+            "entries": [
+              "campus.xy.street",
+              "campus.xy.dining",
+              "campus.xy.stairdoor",
+              "campus.xy.terrace",
+              "campus.xy.tower",
+              "campus.xy.fan",
+              "campus.xy.lake"
+            ],
+            "status": "indoor-model",
+            "evidence": [
+              "content/campus/plots.json#/101",
+              "scripts/campus/plots.py"
+            ],
+            "site": "xy"
+          }
+        },
+        "HS-053": {
+          "name": "温氏楼（22-2号楼）",
+          "survey": "通用",
+          "outlineHint": "613986268",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.613986268",
+            "outline": "613986268",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/158",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-054": {
+          "name": "兽医学院新楼（47号楼）",
+          "survey": "通用",
+          "outlineHint": "8503653",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.8503653",
+            "outline": "8503653",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/108",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-055": {
+          "name": "动科科技楼（动物科学学院48号楼）",
+          "survey": "通用",
+          "outlineHint": "8503654",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.8503654",
+            "outline": "8503654",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/135",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-056": {
+          "name": "实验动物中心",
+          "survey": "通用",
+          "outlineHint": "693383708",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.693383708",
+            "outline": "693383708",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/107",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-057": {
+          "name": "材料与能源学院（58号西侧楼）",
+          "survey": "通用",
+          "outlineHint": "613986255",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.613986255",
+            "outline": "613986255",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/112",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-058": {
+          "name": "机械工程楼（34号楼）",
+          "survey": "通用",
+          "outlineHint": "1065818652",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1065818652",
+            "outline": "1065818652",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/129",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-059": {
+          "name": "农业工程楼",
+          "survey": "通用",
+          "outlineHint": "865860587",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.865860587",
+            "outline": "865860587",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/132",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-060": {
+          "name": "华农与广州动物园共建标本工作室",
+          "survey": "通用",
+          "outlineHint": "962341679",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.962341679",
+            "outline": "962341679",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/133",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-062": {
+          "name": "禽病室",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=126"
+          }
+        },
+        "HS-063": {
+          "name": "辐照楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=127"
+          }
+        },
+        "HS-064": {
+          "name": "蚕病室",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=128"
+          }
+        },
+        "HS-065": {
+          "name": "金属加工实验室",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=129"
+          }
+        },
+        "HS-070": {
+          "name": "华天动物医药公司",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=130"
+          }
+        },
+        "HS-071": {
+          "name": "中药前处理车间",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=131"
+          }
+        },
+        "HS-072": {
+          "name": "产品体验中心",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=132"
+          }
+        },
+        "HS-074": {
+          "name": "细胞室",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=133"
+          }
+        },
+        "HS-075": {
+          "name": "桑蚕实验中心",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=134"
+          }
+        },
+        "HS-076": {
+          "name": "畜产品质检楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=135"
+          }
+        },
+        "HS-077": {
+          "name": "45号楼",
+          "survey": "通用",
+          "outlineHint": "614119146",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.614119146",
+            "outline": "614119146",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/138",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-078": {
+          "name": "35-1号楼",
+          "survey": "通用",
+          "outlineHint": "1065818654",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1065818654",
+            "outline": "1065818654",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/179",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "HS-084": {
+          "name": "利寅楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=138"
+          }
+        },
+        "HS-086": {
+          "name": "土槽实验室",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=139"
+          }
+        },
+        "HS-088": {
+          "name": "昆虫病理室",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=140"
+          }
+        },
+        "HS-089": {
+          "name": "原昆虫毒理研究室",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=141"
+          }
+        },
+        "HS-090": {
+          "name": "农药实验室、冷库",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=142"
+          }
+        },
+        "HS-091": {
+          "name": "原木房实验室",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=143"
+          }
+        },
+        "HS-094": {
+          "name": "环卫宿舍",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=360"
+          }
+        },
+        "HS-095": {
+          "name": "环卫宿舍2",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=361"
+          }
+        },
+        "HS-097": {
+          "name": "艺术学院工作室（原教二饭堂）",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=369"
+          }
+        },
+        "HS-100": {
+          "name": "生物防治教育部工程研究中心（原黄龙病研究室）",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=371"
+          }
+        },
+        "HS-104": {
+          "name": "职工住宅（四号楼西侧）",
+          "survey": "通用",
+          "outlineHint": "371362289",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.371362289",
+            "outline": "371362289",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/181",
+              "scripts/campus/plots.py"
+            ]
+          }
+        }
+      }
+    },
+    "songshan": {
+      "name": "嵩山",
+      "inventory": {
+        "SS-001": {
+          "name": "三角市综合楼（校本部53号楼）",
+          "survey": "专项",
+          "outlineHint": "205503559",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205503559",
+            "outline": "205503559",
+            "entries": [
+              "campus.market"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/269",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-002": {
+          "name": "绿榕园饭堂",
+          "survey": "专项",
+          "outlineHint": "317102400",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.317102400",
+            "outline": "317102400",
+            "entries": [
+              "campus.dining"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/225",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-003": {
+          "name": "生命科学学院大楼",
+          "survey": "通用",
+          "outlineHint": "1005782929",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1005782929",
+            "outline": "1005782929",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/244",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-004": {
+          "name": "原校医院门诊楼（旧址）",
+          "survey": "通用",
+          "outlineHint": "865561494",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.865561494",
+            "outline": "865561494",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/216",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-005": {
+          "name": "原校医院诊疗楼（旧址）",
+          "survey": "通用",
+          "outlineHint": "865561496",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.865561496",
+            "outline": "865561496",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/211",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-006": {
+          "name": "原校医院敬师疗养楼（旧址）",
+          "survey": "通用",
+          "outlineHint": "865561495",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.865561495",
+            "outline": "865561495",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/223",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-007": {
+          "name": "原校医院行政楼（旧址）",
+          "survey": "通用",
+          "outlineHint": "865561497",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.865561497",
+            "outline": "865561497",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/230",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-009": {
+          "name": "嵩山区1栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503333",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503333",
+            "outline": "966503333",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/219",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-010": {
+          "name": "嵩山区2栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503332",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503332",
+            "outline": "966503332",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/267",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-011": {
+          "name": "嵩山区3栋住宅",
+          "survey": "通用",
+          "outlineHint": "854396413",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.854396413",
+            "outline": "854396413",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/255",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-012": {
+          "name": "嵩山区4栋住宅",
+          "survey": "通用",
+          "outlineHint": "854396412",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.854396412",
+            "outline": "854396412",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/264",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-013": {
+          "name": "嵩山区5栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503341",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503341",
+            "outline": "966503341",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/207",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-014": {
+          "name": "嵩山区6栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503342",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503342",
+            "outline": "966503342",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/208",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-015": {
+          "name": "嵩山区7栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503343",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503343",
+            "outline": "966503343",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/257",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-016": {
+          "name": "嵩山区8栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503344",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503344",
+            "outline": "966503344",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/272",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-017": {
+          "name": "嵩山区9栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503345",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503345",
+            "outline": "966503345",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/263",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-018": {
+          "name": "嵩山区10栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503346",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503346",
+            "outline": "966503346",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/262",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-019": {
+          "name": "嵩山区11栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503348",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503348",
+            "outline": "966503348",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/266",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-020": {
+          "name": "嵩山区12栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503349",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503349",
+            "outline": "966503349",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/268",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-021": {
+          "name": "嵩山区13栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503350",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503350",
+            "outline": "966503350",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/258",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-022": {
+          "name": "嵩山区14栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503334",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503334",
+            "outline": "966503334",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/203",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-023": {
+          "name": "嵩山区15栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503335",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503335",
+            "outline": "966503335",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/231",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-024": {
+          "name": "嵩山区17栋住宅",
+          "survey": "通用",
+          "outlineHint": "856284166",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.856284166",
+            "outline": "856284166",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/236",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-025": {
+          "name": "嵩山区18栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503336",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503336",
+            "outline": "966503336",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/232",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-026": {
+          "name": "嵩山区19栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503337",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503337",
+            "outline": "966503337",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/247",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-027": {
+          "name": "嵩山区20栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503338",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503338",
+            "outline": "966503338",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/234",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-028": {
+          "name": "嵩山区22栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503339",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503339",
+            "outline": "966503339",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/235",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-029": {
+          "name": "嵩山区23栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503340",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503340",
+            "outline": "966503340",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/240",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-030": {
+          "name": "嵩山区24栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503347",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503347",
+            "outline": "966503347",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/220",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-031": {
+          "name": "嵩山区26栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559672",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559672",
+            "outline": "967559672",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/250",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-032": {
+          "name": "嵩山区27栋住宅",
+          "survey": "待对号",
+          "outlineHint": "967559673",
+          "pending": {
+            "reason": "number-conflict",
+            "source": "content/campus/buildings.csv#row=174"
+          },
+          "candidate": {
+            "plot": "campus.plot.967559673",
+            "outline": "967559673",
+            "reason": "待对号"
+          }
+        },
+        "SS-033": {
+          "name": "嵩山区28栋住宅",
+          "survey": "待对号",
+          "outlineHint": "967559674",
+          "pending": {
+            "reason": "number-conflict",
+            "source": "content/campus/buildings.csv#row=175"
+          },
+          "candidate": {
+            "plot": "campus.plot.967559674",
+            "outline": "967559674",
+            "reason": "待对号"
+          }
+        },
+        "SS-034": {
+          "name": "嵩山区29栋住宅",
+          "survey": "待对号",
+          "outlineHint": "967559675",
+          "pending": {
+            "reason": "number-conflict",
+            "source": "content/campus/buildings.csv#row=176"
+          },
+          "candidate": {
+            "plot": "campus.plot.967559675",
+            "outline": "967559675",
+            "reason": "待对号"
+          }
+        },
+        "SS-035": {
+          "name": "嵩山区30栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559680",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559680",
+            "outline": "967559680",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/206",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-036": {
+          "name": "嵩山区31栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559679",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559679",
+            "outline": "967559679",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/218",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-037": {
+          "name": "嵩山区32栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559678",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559678",
+            "outline": "967559678",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/217",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-038": {
+          "name": "嵩山区33栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559677",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559677",
+            "outline": "967559677",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/215",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-039": {
+          "name": "嵩山区34栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559676",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559676",
+            "outline": "967559676",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/228",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-040": {
+          "name": "嵩山区35栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503361",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503361",
+            "outline": "966503361",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/241",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-041": {
+          "name": "嵩山区36栋住宅",
+          "survey": "通用",
+          "outlineHint": "854849151",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.854849151",
+            "outline": "854849151",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/275",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-042": {
+          "name": "嵩山区37栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503360",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503360",
+            "outline": "966503360",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/238",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-043": {
+          "name": "嵩山区38栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503359",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503359",
+            "outline": "966503359",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/277",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-044": {
+          "name": "嵩山区39栋住宅",
+          "survey": "通用",
+          "outlineHint": "856284167",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.856284167",
+            "outline": "856284167",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/237",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-045": {
+          "name": "嵩山区40栋住宅",
+          "survey": "通用",
+          "outlineHint": "856284169",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.856284169",
+            "outline": "856284169",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/265",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-046": {
+          "name": "嵩山区41栋住宅",
+          "survey": "通用",
+          "outlineHint": "856284170",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.856284170",
+            "outline": "856284170",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/260",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-047": {
+          "name": "嵩山区42栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503357",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503357",
+            "outline": "966503357",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/254",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-048": {
+          "name": "嵩山区43A栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503356",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503356",
+            "outline": "966503356",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/226",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-049": {
+          "name": "嵩山区43B栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503358",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503358",
+            "outline": "966503358",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/214",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-050": {
+          "name": "嵩山区44栋住宅",
+          "survey": "通用",
+          "outlineHint": "754556855",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.754556855",
+            "outline": "754556855",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/212",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-051": {
+          "name": "嵩山区45栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503351",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503351",
+            "outline": "966503351",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/199",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-052": {
+          "name": "嵩山区46栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503353",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503353",
+            "outline": "966503353",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/213",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-053": {
+          "name": "嵩山区47栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503352",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503352",
+            "outline": "966503352",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/227",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-054": {
+          "name": "嵩山区48栋住宅",
+          "survey": "通用",
+          "outlineHint": "966503354",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.966503354",
+            "outline": "966503354",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/229",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-055": {
+          "name": "嵩山区49栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559681",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559681",
+            "outline": "967559681",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/248",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-056": {
+          "name": "嵩山区50栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559682",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559682",
+            "outline": "967559682",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/243",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-057": {
+          "name": "嵩山区51栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559683",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559683",
+            "outline": "967559683",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/245",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-058": {
+          "name": "嵩山区52栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559684",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559684",
+            "outline": "967559684",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/239",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-059": {
+          "name": "嵩山区53栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559688",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559688",
+            "outline": "967559688",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/198",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-060": {
+          "name": "嵩山区54栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559687",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559687",
+            "outline": "967559687",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/201",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-061": {
+          "name": "嵩山区55栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559686",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559686",
+            "outline": "967559686",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/197",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-062": {
+          "name": "嵩山区56栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559685",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559685",
+            "outline": "967559685",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/200",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-063": {
+          "name": "嵩山区57栋住宅",
+          "survey": "待对号",
+          "outlineHint": "967559689",
+          "pending": {
+            "reason": "number-conflict",
+            "source": "content/campus/buildings.csv#row=205"
+          },
+          "candidate": {
+            "plot": "campus.plot.967559689",
+            "outline": "967559689",
+            "reason": "待对号"
+          }
+        },
+        "SS-064": {
+          "name": "嵩山区58栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559690",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559690",
+            "outline": "967559690",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/251",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-065": {
+          "name": "嵩山区59栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559691",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559691",
+            "outline": "967559691",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/249",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-066": {
+          "name": "嵩山区60栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559692",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559692",
+            "outline": "967559692",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/221",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-067": {
+          "name": "嵩山区61栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559693",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559693",
+            "outline": "967559693",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/204",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-068": {
+          "name": "嵩山区62栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559694",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559694",
+            "outline": "967559694",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/209",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-069": {
+          "name": "嵩山区63栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559695",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559695",
+            "outline": "967559695",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/210",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-070": {
+          "name": "嵩山区64栋住宅",
+          "survey": "通用",
+          "outlineHint": "967559696",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.967559696",
+            "outline": "967559696",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/205",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "SS-071": {
+          "name": "嵩山21栋",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=213"
+          }
+        },
+        "SS-088": {
+          "name": "离退休工作部办公楼（原育苗试验室）",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=214"
+          }
+        },
+        "SS-092": {
+          "name": "老年人退休活动中心颐年苑",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=215"
+          }
+        },
+        "SS-093": {
+          "name": "居委办公楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=368"
+          }
+        }
+      }
+    },
+    "taishan": {
+      "name": "泰山",
+      "inventory": {
+        "TS-001": {
+          "name": "第四教学楼（主楼及三座圆厅）",
+          "survey": "专项",
+          "outlineHint": "205495146",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205495146",
+            "outline": "205495146",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/289",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-006": {
+          "name": "东区实验楼（公共基础课实验教学中心）",
+          "survey": "专项",
+          "outlineHint": "205381523",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205381523",
+            "outline": "205381523",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/297",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-007": {
+          "name": "芷园饭堂",
+          "survey": "专项",
+          "outlineHint": "205495147",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205495147",
+            "outline": "205495147",
+            "entries": [
+              "campus.cafe"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/294",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "ts-zhiyuan"
+            ]
+          }
+        },
+        "TS-012": {
+          "name": "泰山区18栋（创新创业学院、创客空间）",
+          "survey": "待对号",
+          "outlineHint": "205502513",
+          "pending": {
+            "reason": "number-conflict",
+            "source": "content/campus/buildings.csv#row=219"
+          },
+          "candidate": {
+            "plot": "campus.plot.205502513",
+            "outline": "205502513",
+            "reason": "待对号"
+          }
+        },
+        "TS-013": {
+          "name": "泰山区学生宿舍1栋",
+          "survey": "通用",
+          "outlineHint": "205502461",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502461",
+            "outline": "205502461",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/300",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-014": {
+          "name": "泰山区学生宿舍2栋",
+          "survey": "通用",
+          "outlineHint": "205502434",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502434",
+            "outline": "205502434",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/303",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-015": {
+          "name": "泰山区学生宿舍3栋",
+          "survey": "通用",
+          "outlineHint": "205381524",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205381524",
+            "outline": "205381524",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/302",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "ts-dorm-03"
+            ]
+          }
+        },
+        "TS-016": {
+          "name": "泰山区学生宿舍4栋",
+          "survey": "通用",
+          "outlineHint": "205381525",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205381525",
+            "outline": "205381525",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/301",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "ts-dorm-04"
+            ]
+          }
+        },
+        "TS-017": {
+          "name": "泰山区学生宿舍5栋",
+          "survey": "通用",
+          "outlineHint": "205502450",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502450",
+            "outline": "205502450",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/287",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-018": {
+          "name": "泰山区学生宿舍6栋",
+          "survey": "通用",
+          "outlineHint": "205502460",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502460",
+            "outline": "205502460",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/288",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-019": {
+          "name": "泰山区学生宿舍7栋",
+          "survey": "通用",
+          "outlineHint": "205502536",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502536",
+            "outline": "205502536",
+            "entries": [
+              "campus.ts7"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/291",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "ts-dorm-07"
+            ]
+          }
+        },
+        "TS-020": {
+          "name": "泰山区学生宿舍8栋",
+          "survey": "通用",
+          "outlineHint": "205502535",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502535",
+            "outline": "205502535",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/292",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "ts-dorm-08",
+              "ts-park-78"
+            ]
+          }
+        },
+        "TS-021": {
+          "name": "泰山区学生宿舍9栋",
+          "survey": "专项",
+          "outlineHint": "205502451",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502451",
+            "outline": "205502451",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/307",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-022": {
+          "name": "泰山区学生宿舍10栋",
+          "survey": "通用",
+          "outlineHint": "205502456",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502456",
+            "outline": "205502456",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/295",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-023": {
+          "name": "泰山区学生宿舍11栋",
+          "survey": "通用",
+          "outlineHint": "205502519",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502519",
+            "outline": "205502519",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/296",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-024": {
+          "name": "泰山区学生宿舍12栋",
+          "survey": "通用",
+          "outlineHint": "205502443",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502443",
+            "outline": "205502443",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/298",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-025": {
+          "name": "泰山区学生宿舍13栋",
+          "survey": "通用",
+          "outlineHint": "205502524",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502524",
+            "outline": "205502524",
+            "entries": [
+              "campus.ts13"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/285",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "ts-shop-13"
+            ]
+          }
+        },
+        "TS-026": {
+          "name": "泰山区学生宿舍14栋",
+          "survey": "通用",
+          "outlineHint": "205502529",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502529",
+            "outline": "205502529",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/283",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-027": {
+          "name": "泰山区学生宿舍15栋",
+          "survey": "通用",
+          "outlineHint": "205502438",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502438",
+            "outline": "205502438",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/305",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-028": {
+          "name": "泰山区学生宿舍16栋",
+          "survey": "通用",
+          "outlineHint": "205502410",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502410",
+            "outline": "205502410",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/290",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-029": {
+          "name": "泰山区学生宿舍17栋",
+          "survey": "通用",
+          "outlineHint": "205502440",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502440",
+            "outline": "205502440",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/282",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-030": {
+          "name": "泰山区学生宿舍20栋",
+          "survey": "通用",
+          "outlineHint": "859509434",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.859509434",
+            "outline": "859509434",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/284",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-031": {
+          "name": "泰山区学生宿舍21栋",
+          "survey": "通用",
+          "outlineHint": "859509433",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.859509433",
+            "outline": "859509433",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/280",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-032": {
+          "name": "泰山区学生宿舍22栋",
+          "survey": "通用",
+          "outlineHint": "859509432",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.859509432",
+            "outline": "859509432",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/279",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-033": {
+          "name": "泰山区学生宿舍23栋",
+          "survey": "通用",
+          "outlineHint": "205502525",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502525",
+            "outline": "205502525",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/278",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-034": {
+          "name": "泰山区学生宿舍24栋",
+          "survey": "通用",
+          "outlineHint": "205502453",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205502453",
+            "outline": "205502453",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/281",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "TS-035": {
+          "name": "泰山28栋宿舍（东区28幢）",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=242"
+          }
+        }
+      }
+    },
+    "qilin_north": {
+      "name": "启林北",
+      "inventory": {
+        "QB-001": {
+          "name": "启林北学生宿舍41栋",
+          "survey": "通用",
+          "outlineHint": "969710195",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710195",
+            "outline": "969710195",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/317",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-002": {
+          "name": "启林北学生宿舍42栋",
+          "survey": "通用",
+          "outlineHint": "969710196",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710196",
+            "outline": "969710196",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/322",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-003": {
+          "name": "启林北学生宿舍43栋",
+          "survey": "通用",
+          "outlineHint": "969710194",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710194",
+            "outline": "969710194",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/324",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-004": {
+          "name": "启林北学生宿舍44栋",
+          "survey": "通用",
+          "outlineHint": "969710193",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710193",
+            "outline": "969710193",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/326",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-005": {
+          "name": "启林北学生宿舍45栋",
+          "survey": "通用",
+          "outlineHint": "969710172",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710172",
+            "outline": "969710172",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/336",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-006": {
+          "name": "启林北学生宿舍46栋",
+          "survey": "通用",
+          "outlineHint": "969710171",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710171",
+            "outline": "969710171",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/335",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-007": {
+          "name": "启林北学生宿舍47栋",
+          "survey": "通用",
+          "outlineHint": "969710170",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710170",
+            "outline": "969710170",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/331",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-008": {
+          "name": "启林北学生宿舍48栋",
+          "survey": "通用",
+          "outlineHint": "969710184",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710184",
+            "outline": "969710184",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/337",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-009": {
+          "name": "启林北学生宿舍49栋",
+          "survey": "通用",
+          "outlineHint": "969710183",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710183",
+            "outline": "969710183",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/332",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-010": {
+          "name": "启林北学生宿舍50栋",
+          "survey": "通用",
+          "outlineHint": "969710175",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710175",
+            "outline": "969710175",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/316",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-011": {
+          "name": "启林北学生宿舍51栋",
+          "survey": "通用",
+          "outlineHint": "969710176",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710176",
+            "outline": "969710176",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/318",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-012": {
+          "name": "启林北学生宿舍52栋",
+          "survey": "通用",
+          "outlineHint": "969710173",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710173",
+            "outline": "969710173",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/334",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-013": {
+          "name": "启林北学生宿舍53栋",
+          "survey": "通用",
+          "outlineHint": "969710174",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710174",
+            "outline": "969710174",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/329",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-014": {
+          "name": "启林北学生宿舍54栋",
+          "survey": "通用",
+          "outlineHint": "969710181",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710181",
+            "outline": "969710181",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/327",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-015": {
+          "name": "启林北学生宿舍55栋",
+          "survey": "通用",
+          "outlineHint": "969710182",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710182",
+            "outline": "969710182",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/328",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-016": {
+          "name": "启林北学生宿舍56栋",
+          "survey": "通用",
+          "outlineHint": "969710179",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710179",
+            "outline": "969710179",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/323",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-017": {
+          "name": "启林北学生宿舍57栋",
+          "survey": "通用",
+          "outlineHint": "969710180",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710180",
+            "outline": "969710180",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/321",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-018": {
+          "name": "启林北学生宿舍58栋",
+          "survey": "通用",
+          "outlineHint": "969710178",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710178",
+            "outline": "969710178",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/325",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-019": {
+          "name": "启林北学生宿舍59栋",
+          "survey": "通用",
+          "outlineHint": "969710177",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710177",
+            "outline": "969710177",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/320",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-020": {
+          "name": "温氏综合训练馆（启林北综合训练馆）",
+          "survey": "通用",
+          "outlineHint": "1091015028",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1091015028",
+            "outline": "1091015028",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/314",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QB-021": {
+          "name": "稻香园饭堂",
+          "survey": "专项",
+          "outlineHint": "",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.node4540665445",
+            "outline": "node4540665445",
+            "entries": [
+              "campus.rice"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/573",
+              "scripts/campus/plots.py"
+            ],
+            "scope": "OSM 点位 4540665445，外形取自上游 src/campus/dining.py 的餐厅主体，非测绘轮廓。"
+          }
+        },
+        "QB-022": {
+          "name": "启林北第二水厂宿舍",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=264"
+          }
+        },
+        "QB-025": {
+          "name": "乳品厂（华农酸奶厂）",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=265"
+          }
+        },
+        "QB-028": {
+          "name": "启林北农学院教学科研基地综合大楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=266"
+          }
+        },
+        "QB-029": {
+          "name": "启林北农学院教学科研基地玻璃温室",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=267"
+          }
+        }
+      }
+    },
+    "yanshan": {
+      "name": "燕山",
+      "inventory": {
+        "YS-001": {
+          "name": "农学楼（农学院，76号楼）",
+          "survey": "通用",
+          "outlineHint": "400487945",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.400487945",
+            "outline": "400487945",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/442",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-002": {
+          "name": "园艺楼（园艺学院，79号楼）",
+          "survey": "通用",
+          "outlineHint": "400487949",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.400487949",
+            "outline": "400487949",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/399",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-003": {
+          "name": "燕山区研究生宿舍2幢",
+          "survey": "通用",
+          "outlineHint": "431796469",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.431796469",
+            "outline": "431796469",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/433",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-004": {
+          "name": "燕山区研究生宿舍3幢",
+          "survey": "通用",
+          "outlineHint": "431796472",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.431796472",
+            "outline": "431796472",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/416",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-005": {
+          "name": "燕山区研究生宿舍9幢",
+          "survey": "通用",
+          "outlineHint": "613936875",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.613936875",
+            "outline": "613936875",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/417",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-006": {
+          "name": "燕山区研究生宿舍8幢",
+          "survey": "通用",
+          "outlineHint": "613936877",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.613936877",
+            "outline": "613936877",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/421",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-007": {
+          "name": "燕山区研究生宿舍7幢",
+          "survey": "通用",
+          "outlineHint": "613936878",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.613936878",
+            "outline": "613936878",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/420",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-008": {
+          "name": "莘园饭堂",
+          "survey": "通用",
+          "outlineHint": "613936879",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.613936879",
+            "outline": "613936879",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/458",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-009": {
+          "name": "科技资环楼（78号楼）",
+          "survey": "通用",
+          "outlineHint": "914297532",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.914297532",
+            "outline": "914297532",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/409",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-010": {
+          "name": "艺术楼（音乐楼）",
+          "survey": "通用",
+          "outlineHint": "969710159",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710159",
+            "outline": "969710159",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/444",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-011": {
+          "name": "燕山区研究生宿舍4幢",
+          "survey": "通用",
+          "outlineHint": "969710167",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710167",
+            "outline": "969710167",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/435",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-012": {
+          "name": "燕山区研究生宿舍5幢",
+          "survey": "通用",
+          "outlineHint": "969710168",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710168",
+            "outline": "969710168",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/424",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-013": {
+          "name": "燕山区研究生宿舍6幢",
+          "survey": "通用",
+          "outlineHint": "969710169",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.969710169",
+            "outline": "969710169",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/431",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-014": {
+          "name": "林学与风景园林大楼",
+          "survey": "通用",
+          "outlineHint": "1005782930",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1005782930",
+            "outline": "1005782930",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/412",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-015": {
+          "name": "华南农业大学印务中心",
+          "survey": "通用",
+          "outlineHint": "1152354205",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1152354205",
+            "outline": "1152354205",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/404",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-016": {
+          "name": "校医院（北门新院）",
+          "survey": "通用",
+          "outlineHint": "1154193763",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1154193763",
+            "outline": "1154193763",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/456",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "YS-116": {
+          "name": "燕山区研究生宿舍1幢（六一北）",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=284"
+          }
+        },
+        "YS-118": {
+          "name": "幼儿园教师宿舍（六一区东十五-1）",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=285"
+          }
+        },
+        "YS-119": {
+          "name": "幼儿园教师宿舍（六一区东十五-2）",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=286"
+          }
+        },
+        "YS-120": {
+          "name": "幼儿园教师宿舍（六一区东十五-3）",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=287"
+          }
+        },
+        "YS-121": {
+          "name": "附小教学楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=288"
+          }
+        },
+        "YS-123": {
+          "name": "幼儿园分部",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=289"
+          }
+        },
+        "YS-124": {
+          "name": "艺术学院六一画室",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=290"
+          }
+        },
+        "YS-125": {
+          "name": "（北门）工程学院实验室、汽车维修站",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=291"
+          }
+        },
+        "YS-126": {
+          "name": "北门校卫宿舍",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=292"
+          }
+        },
+        "YS-127": {
+          "name": "东图公司（北门）",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=293"
+          }
+        },
+        "YS-128": {
+          "name": "生物农药工程技术研究中心（北门）",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=294"
+          }
+        },
+        "YS-131": {
+          "name": "六一区18幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=295"
+          }
+        },
+        "YS-132": {
+          "name": "六一区19幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=296"
+          }
+        },
+        "YS-133": {
+          "name": "六一区博士后23幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=297"
+          }
+        },
+        "YS-134": {
+          "name": "六一区博士后24幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=298"
+          }
+        },
+        "YS-135": {
+          "name": "六一区博士后26幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=299"
+          }
+        },
+        "YS-136": {
+          "name": "六一区博士后27幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=300"
+          }
+        },
+        "YS-137": {
+          "name": "六一区博士后28幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=301"
+          }
+        },
+        "YS-138": {
+          "name": "六一区博士后29幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=302"
+          }
+        },
+        "YS-139": {
+          "name": "六一区博士后30幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=303"
+          }
+        },
+        "YS-140": {
+          "name": "六一区博士后31幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=304"
+          }
+        },
+        "YS-141": {
+          "name": "六一区博士后32幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=305"
+          }
+        },
+        "YS-142": {
+          "name": "六一区博士后33幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=306"
+          }
+        },
+        "YS-143": {
+          "name": "六一区博士后34幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=307"
+          }
+        },
+        "YS-144": {
+          "name": "六一区博士后35幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=308"
+          }
+        },
+        "YS-145": {
+          "name": "六一区博士后36幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=309"
+          }
+        },
+        "YS-146": {
+          "name": "六一区博士后37幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=310"
+          }
+        },
+        "YS-147": {
+          "name": "六一区博士后38幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=311"
+          }
+        },
+        "YS-148": {
+          "name": "六一区博士后39幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=312"
+          }
+        },
+        "YS-149": {
+          "name": "六一区1幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=313"
+          }
+        },
+        "YS-150": {
+          "name": "六一区16幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=314"
+          }
+        },
+        "YS-151": {
+          "name": "六一区17幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=315"
+          }
+        },
+        "YS-152": {
+          "name": "六一区教工住宅11幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=316"
+          }
+        },
+        "YS-153": {
+          "name": "六一区教工住宅13幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=317"
+          }
+        },
+        "YS-154": {
+          "name": "六一区教工住宅15幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=318"
+          }
+        },
+        "YS-155": {
+          "name": "六一区教工住宅3幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=319"
+          }
+        },
+        "YS-156": {
+          "name": "六一区教工住宅5幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=320"
+          }
+        },
+        "YS-157": {
+          "name": "六一区教工住宅6幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=321"
+          }
+        },
+        "YS-158": {
+          "name": "六一区教工住宅7幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=322"
+          }
+        },
+        "YS-160": {
+          "name": "国际教育学院学生宿舍",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=372"
+          }
+        }
+      }
+    },
+    "qilin_south": {
+      "name": "启林南",
+      "inventory": {
+        "QN-001": {
+          "name": "第五教学楼A栋（润华楼、外国语学院）",
+          "survey": "专项",
+          "outlineHint": "957193796",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.957193796",
+            "outline": "957193796",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/514",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QN-002": {
+          "name": "第五教学楼B栋",
+          "survey": "待对号",
+          "outlineHint": "957193796",
+          "pending": {
+            "reason": "group-only",
+            "source": "content/campus/buildings.csv#row=324"
+          },
+          "candidate": {
+            "plot": "campus.plot.957193796",
+            "outline": "957193796",
+            "reason": "待对号"
+          }
+        },
+        "QN-003": {
+          "name": "第五教学楼C栋",
+          "survey": "待对号",
+          "outlineHint": "957193796",
+          "pending": {
+            "reason": "group-only",
+            "source": "content/campus/buildings.csv#row=325"
+          },
+          "candidate": {
+            "plot": "campus.plot.957193796",
+            "outline": "957193796",
+            "reason": "待对号"
+          }
+        },
+        "QN-004": {
+          "name": "第五教学楼D栋",
+          "survey": "待对号",
+          "outlineHint": "957193796",
+          "pending": {
+            "reason": "group-only",
+            "source": "content/campus/buildings.csv#row=326"
+          },
+          "candidate": {
+            "plot": "campus.plot.957193796",
+            "outline": "957193796",
+            "reason": "待对号"
+          }
+        },
+        "QN-005": {
+          "name": "真维斯学生活动中心",
+          "survey": "待对号",
+          "outlineHint": "1018954948",
+          "pending": {
+            "reason": "candidate-only",
+            "source": "content/campus/buildings.csv#row=327"
+          },
+          "candidate": {
+            "plot": "campus.plot.1018954948",
+            "outline": "1018954948",
+            "reason": "待对号"
+          }
+        },
+        "QN-006": {
+          "name": "荷园饭堂",
+          "survey": "通用",
+          "outlineHint": "205491391",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.205491391",
+            "outline": "205491391",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/518",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QN-007": {
+          "name": "启林南学生宿舍31栋",
+          "survey": "通用",
+          "outlineHint": "1159609636",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1159609636",
+            "outline": "1159609636",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/522",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QN-008": {
+          "name": "启林南学生宿舍32栋",
+          "survey": "通用",
+          "outlineHint": "1159609637",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1159609637",
+            "outline": "1159609637",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/526",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QN-009": {
+          "name": "启林南学生宿舍33栋",
+          "survey": "通用",
+          "outlineHint": "1159609641",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1159609641",
+            "outline": "1159609641",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/523",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "qilin-south-33"
+            ]
+          }
+        },
+        "QN-010": {
+          "name": "启林南学生宿舍34栋",
+          "survey": "通用",
+          "outlineHint": "1159609639",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1159609639",
+            "outline": "1159609639",
+            "entries": [
+              "campus.q34"
+            ],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/527",
+              "scripts/campus/plots.py"
+            ],
+            "patches": [
+              "qilin-south-34"
+            ]
+          }
+        },
+        "QN-011": {
+          "name": "启林南学生宿舍35栋",
+          "survey": "通用",
+          "outlineHint": "1159609635",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1159609635",
+            "outline": "1159609635",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/525",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QN-012": {
+          "name": "启林南学生宿舍36栋",
+          "survey": "通用",
+          "outlineHint": "1159609640",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1159609640",
+            "outline": "1159609640",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/517",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QN-013": {
+          "name": "启林南学生宿舍37栋",
+          "survey": "通用",
+          "outlineHint": "1159609634",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1159609634",
+            "outline": "1159609634",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/521",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QN-014": {
+          "name": "启林南学生宿舍38栋",
+          "survey": "通用",
+          "outlineHint": "1159609633",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1159609633",
+            "outline": "1159609633",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/520",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QN-015": {
+          "name": "启林南学生宿舍39栋",
+          "survey": "通用",
+          "outlineHint": "1159609632",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1159609632",
+            "outline": "1159609632",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/519",
+              "scripts/campus/plots.py"
+            ]
+          }
+        },
+        "QN-016": {
+          "name": "启林南学生宿舍40栋",
+          "survey": "通用",
+          "outlineHint": "1159609638",
+          "engine": {
+            "map": "campus",
+            "entity": "campus.plot.1159609638",
+            "outline": "1159609638",
+            "entries": [],
+            "status": "exterior-model",
+            "evidence": [
+              "content/campus/plots.json#/516",
+              "scripts/campus/plots.py"
+            ]
+          }
+        }
+      }
+    },
+    "chashan": {
+      "name": "茶山",
+      "inventory": {
+        "CS-001": {
+          "name": "茶山1幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=339"
+          }
+        },
+        "CS-002": {
+          "name": "茶山2幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=340"
+          }
+        },
+        "CS-003": {
+          "name": "茶山3幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=341"
+          }
+        },
+        "CS-004": {
+          "name": "茶山4幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=342"
+          }
+        },
+        "CS-005": {
+          "name": "茶山5幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=343"
+          }
+        },
+        "CS-007": {
+          "name": "茶山7幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=344"
+          }
+        },
+        "CS-008": {
+          "name": "茶山8幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=345"
+          }
+        },
+        "CS-009": {
+          "name": "茶山9幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=346"
+          }
+        },
+        "CS-010": {
+          "name": "茶山10幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=347"
+          }
+        },
+        "CS-011": {
+          "name": "茶山11幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=348"
+          }
+        },
+        "CS-012": {
+          "name": "茶山12幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=349"
+          }
+        },
+        "CS-013": {
+          "name": "茶山13幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=350"
+          }
+        },
+        "CS-014": {
+          "name": "茶山14幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=351"
+          }
+        },
+        "CS-015": {
+          "name": "茶山15幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=352"
+          }
+        },
+        "CS-016": {
+          "name": "茶山16幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=353"
+          }
+        },
+        "CS-017": {
+          "name": "茶山17幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=354"
+          }
+        },
+        "CS-018": {
+          "name": "茶山18幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=355"
+          }
+        },
+        "CS-019": {
+          "name": "茶山19幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=356"
+          }
+        },
+        "CS-020": {
+          "name": "茶山20幢",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=357"
+          }
+        },
+        "CS-024": {
+          "name": "茶山茗园A",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=358"
+          }
+        },
+        "CS-025": {
+          "name": "茶山茗园B",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=359"
+          }
+        },
+        "CS-028": {
+          "name": "培训楼",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=364"
+          }
+        },
+        "CS-029": {
+          "name": "学思苑",
+          "survey": "未匹配",
+          "outlineHint": "",
+          "pending": {
+            "reason": "no-outline",
+            "source": "content/campus/buildings.csv#row=365"
+          }
+        }
+      }
+    }
+  }
+}

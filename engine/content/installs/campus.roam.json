@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "addon": "roam",
+  "map": "campus",
+  "requires": ["arena"],
+  "bindings": {"seat": "grounds.bench-06", "entry": "arena.point.plaza"}
+}

@@ -1,0 +1,159 @@
+// SPDX-License-Identifier: MIT
+import * as T from 'three'
+import type {World} from '../../kernel/world'
+import type {Entity,Vec} from '../../content/schema'
+import type {TravelState} from '../../kernel/protocol'
+import {dist} from '../../kernel/math'
+import {detailDriver} from '../detail'
+import {attachStand} from '../vehicle'
+import {assignVehicle} from '../vehicleLighting'
+import {chassis} from './models'
+
+type Binding={e:Entity;mesh:T.Object3D;shadow?:T.Object3D;rig?:unknown}
+type Ready<T>=Map<string,T>
+type Batch={local:T.Matrix4;instance:T.InstancedMesh}
+type Row={root:T.Group;parts:Batch[];ids:string[];count:number}
+const scale=new T.Vector3(1,1,1)
+const offset=new T.Vector3(),world=new T.Matrix4(),transform=new T.Matrix4()
+const position=new T.Vector3(),rotation=new T.Quaternion()
+
+/** A displaced idle unit can never re-appear in the original baked row.
+ * Four instanced rigid parts per model cover the space beyond the working
+ * area. No new draw call, dashboard, controller or texture per parking bay. */
+class ParkedViews{
+  private rows=new Map<string,Row>()
+  constructor(private scene:T.Scene,private w:World,
+    private source:Map<string,T.Object3D>,private details:Record<string,Uint8Array>){}
+  private create(key:string,e:Entity){
+    const mesh=chassis(this.source.get(key)!)
+    // Distance indices were built after splitting the movable stand.
+    // Keep it deployed on unattended far models.
+    if(e.ride!.stand)attachStand(mesh,e.ride!.stand)
+    const bytes=this.details[key]
+    if(bytes)detailDriver(mesh,bytes,this.w.def.models[key].sha256,true,true)(Infinity)
+    const capacity=this.w.rides.filter(e=>e.view?.asset===key).length
+    const row:Row={root:new T.Group(),parts:[],count:0,ids:[]}
+    row.root.name='Parked.'+key
+    this.rows.set(key,row)
+    mesh.updateMatrixWorld(true)
+    mesh.traverseVisible(node=>{
+      if(!(node instanceof T.Mesh))return
+      const instance=new T.InstancedMesh(node.geometry,node.material,capacity)
+      instance.count=0
+      instance.name='Parked.'+node.name;instance.frustumCulled=false
+      instance.instanceMatrix.setUsage(T.DynamicDrawUsage)
+      instance.userData.vehicles=row.ids
+      instance.receiveShadow=true
+      row.parts.push({local:node.matrixWorld.clone(),instance})
+      row.root.add(instance)
+    })
+    this.scene.add(row.root)
+    return row
+  }
+  begin(){
+    for(const r of this.rows.values()){r.count=0;r.ids.length=0}
+  }
+  put(e:Entity,p:Vec){
+    const key=e.view!.asset!,row=this.rows.get(key)??this.create(key,e)
+    const index=row.count++
+    row.ids.push(e.id)
+    rotation.fromArray(this.w.physics.q(e.id))
+    position.fromArray(p)
+    if(e.view?.offset)position.add(offset.fromArray(e.view.offset).applyQuaternion(rotation))
+    world.compose(position,rotation,scale)
+    for(const part of row.parts)part.instance.setMatrixAt(index,transform.multiplyMatrices(world,part.local))
+  }
+  end(){
+    for(const r of this.rows.values()){
+      r.root.visible=r.count>0
+      for(const {instance} of r.parts){
+        instance.count=r.count
+        if(!r.count)continue
+        const buffer=instance.instanceMatrix
+        buffer.clearUpdateRanges();buffer.addUpdateRange(0,r.count*16);buffer.needsUpdate=true
+      }
+    }
+  }
+}
+
+/** Use the signed static mesh for untouched units, full articulated models
+ * within reach, and a shared far batch wherever a rider left the vehicle.
+ * All three representations share a single kinematic identity and pose. */
+export class FleetViews<T extends Binding>{
+  private all=new Set<string>()
+  private active=new Map<string,T>()
+  private pools=new Map<string,T[]>()
+  private hidden=new Set<string>()
+  private batch:ParkedViews
+  private lastPosition:Vec=[Infinity,Infinity,Infinity]
+  private lastRevision=-1
+  private lastEpoch=-1
+  private lastRider?:string|null
+  private lastBell=0
+  private lastHint?:string
+  private far:number=0
+  constructor(private w:World,private bindings:Ready<T>,scene:T.Scene,
+    source:Map<string,T.Object3D>,details:Record<string,Uint8Array>,private limit:number,
+    private suppress:(id:string,hidden:boolean)=>boolean,private mount:(e:Entity)=>T){
+    for(const [id] of w.def.atlas?.stock?.units??[])this.all.add(id)
+    this.batch=new ParkedViews(scene,w,source,details)
+  }
+  private attach(e:Entity){
+    const asset=e.view!.asset!,pool=this.pools.get(asset)
+    const b=pool?.pop()??this.mount(e)
+    b.e=e
+    assignVehicle(b.mesh,e.id)
+    this.active.set(e.id,b);this.bindings.set(e.id,b)
+  }
+  private release(id:string,b:T){
+    this.bindings.delete(id)
+    if(b.rig&&typeof b.rig==='function'&&'release' in b.rig&&typeof b.rig.release==='function')b.rig.release()
+    b.mesh.visible=false
+    if(b.shadow)b.shadow.visible=false
+    const asset=b.e.view!.asset!
+    if(!this.pools.has(asset))this.pools.set(asset,[])
+    this.pools.get(asset)!.push(b)
+    this.active.delete(id)
+  }
+  update(s:TravelState){
+    const {w}=this,a=s.actor,p=w.physics
+    const rider=a.riding??a.transition?.host??a.righting?.id
+    const hint=a.preferred??a.helmet
+    // The same body, same stream and no spatial change need no work. Still
+    // react to a restore, a summoned unit or a locator ping while idle.
+    const ping=p.fleet.near(a.p,12).find(e=>s.tick-s.vehicles[e.id].lastBell<52)
+    const bell=ping?s.vehicles[ping.id].lastBell:0
+    if(this.lastEpoch===w.events.epoch&&this.lastRider===rider&&this.lastHint===hint&&
+       this.lastRevision===p.fleet.revision&&bell===this.lastBell&&dist(a.p,this.lastPosition)<.28)return
+    this.lastPosition=[...a.p];this.lastHint=hint
+    this.lastRevision=p.fleet.revision;this.lastEpoch=w.events.epoch;this.lastRider=rider;this.lastBell=bell
+    const chosen=new Set<string>(),near=this.limit<=4?6.5:9
+    if(rider&&this.all.has(rider))chosen.add(rider)
+    if(ping&&this.all.has(ping.id))chosen.add(ping.id)
+    if(hint&&this.all.has(hint)&&dist(a.p,w.position(hint))<13)chosen.add(hint)
+    const rows=p.fleet.near(a.p,near+9.8).filter(e=>this.all.has(e.id)).map(e=>{
+      const id=e.id
+      return {id,score:dist(a.p,w.position(id))-(e.ride?.cabin?8:0)-(this.active.has(id)?.64:0)-(s.vehicles[id].coast||s.vehicles[id].fall?7:0)}
+    }).filter(r=>r.score<near).sort((x,y)=>x.score-y.score)
+    for(const {id} of rows)if(chosen.size<this.limit)chosen.add(id)
+    for(const [id,b] of this.active)if(!chosen.has(id))this.release(id,b)
+    for(const id of chosen)if(!this.active.has(id))this.attach(w.defs.get(id)!)
+    const suppress=new Set(chosen)
+    this.batch.begin();this.far=0
+    for(const id of p.fleet.displaced){
+      if(!this.all.has(id)||chosen.has(id))continue
+      suppress.add(id)
+      const q=w.position(id)
+      if(dist(a.p,q)>(this.limit<=4?58:103))continue
+      this.batch.put(w.defs.get(id)!,q);this.far++
+    }
+    this.batch.end()
+    for(const id of this.hidden)if(!suppress.has(id))this.suppress(id,false)
+    for(const id of suppress)if(!this.hidden.has(id)&&!this.suppress(id,true))throw Error('Unknown baked vehicle '+id)
+    this.hidden=suppress
+  }
+  get metrics(){
+    return {total:this.all.size,active:[...this.active.keys()],hidden:[...this.hidden],parked:this.far,
+      allocated:this.active.size+[...this.pools.values()].reduce((n,p)=>n+p.length,0)}
+  }
+}

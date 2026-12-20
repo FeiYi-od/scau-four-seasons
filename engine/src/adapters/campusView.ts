@@ -1,0 +1,124 @@
+// SPDX-License-Identifier: MIT
+// Presentation policy for this export only. No scene-specific coordinates,
+// hidden surfaces or Blender names enter the generic player or simulator.
+import * as T from 'three'
+import {registerLayer} from '../view/layers'
+import {createGrounds} from '../view/grounds'
+import {displayRegions} from './regionEnvelopes'
+import {dressDecks} from '../view/surfaceDecks'
+import decks from './surfaceDecks.json'
+import {orderSurfaces} from '../view/surfaceOrder'
+import {Landscape} from '../view/campus'
+import gateInscription from '../view/gateInscription.json'
+import gateLayers from '../view/gateLayers.json'
+import gateStructure from '../view/gateStructure.json'
+import {StreetLights} from '../view/lighting/street'
+import {Skyline} from '../view/lighting/skyline'
+import {facade,indirectGeometry} from '../view/arena/facade'
+import {arenaBoard} from '../view/arenaBoard'
+import {interiorFinish} from '../view/arena/interior'
+import {lockerView} from '../view/arena/lockers'
+import {seatFinish} from '../view/arena/seating'
+import {finishCourt} from '../view/arena/court'
+import {arenaSource} from './arenaSource'
+import {prepareCommuter} from '../view/vehicle/commuter'
+import {tileFinish} from '../view/ceramic'
+import {campusTiles} from './campusTiles'
+import {campusInterior} from './campusInterior'
+import {campusMotor} from './campusFleet'
+
+registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,partition,regional,prepareRegion})=>{
+  const fixtures=w.def.entities.flatMap(e=>e.id.startsWith('grounds.')&&e.body?.shape==='box'?
+    [{id:e.id,center:e.p,size:e.body.size}]:[])
+  const firstOutdoor=scene.children.length
+  const grounds=createGrounds(scene,compact||software,fixtures,weather)
+  const skyline=!software&&!compact&&w.def.atlas&&w.physics.stream?new Skyline():undefined
+  const street=new StreetLights(scene,compact,software,skyline)
+  street.model(grounds.root)
+  street.bind(grounds.root)
+  if(!compact&&!software)indirectGeometry(grounds.root)
+  partition(grounds.root)
+  const stream=w.def.atlas&&w.physics.stream?
+    new Landscape(w.def.atlas,w.physics.stream.data,scene,grounds.grove,sky,compact,software,weather,grounds.noise,street,w.def.entities,
+      {lettering:gateInscription,structures:gateStructure,layers:gateLayers,screen:renderer.domElement}):undefined
+  if(regional&&stream)stream.installModels(displayRegions(regional),scene,compact,software,(entity,root)=>{
+    const finish=entity.view?.asset&&campusTiles[w.def.models[entity.view.asset].sha256]
+    if(finish&&!software)tileFinish(root,finish,grounds.noise)
+    const asset=entity.view?.asset
+    if(asset)dressDecks(root,asset,w.def.models[asset].sha256,decks,stream.finishes,grounds.noise)
+    if(asset)orderSurfaces(root,asset,w.def.models[asset].sha256)
+    prepareRegion?.(root)
+    const update=campusInterior(root,compact||software)
+    street.bind(root)
+    return update
+  })
+  const outdoor=new Set(scene.children.slice(firstOutdoor))
+  const interior:T.Object3D[]=[]
+  const rooms:ReturnType<typeof campusInterior>[]=[]
+  const installed=new Set(w.physics.stream?.data.layers?.cuts?.sites.map(s=>s.asset))
+  const motors:NonNullable<ReturnType<typeof campusMotor>>[]=[]
+  let board:ReturnType<typeof arenaBoard>
+  let exterior:ReturnType<typeof facade>,lockers:ReturnType<typeof lockerView>
+  let hall:T.Object3D|undefined,court:ReturnType<typeof finishCourt>|undefined
+  return {
+    stream,
+    showcase(entity,mesh){
+      if(entity.tags?.includes('commuter')||entity.ride?.cabin)prepareCommuter(mesh)
+      if(entity.ride&&entity.view?.asset)campusMotor(mesh,w.def.models[entity.view.asset].sha256,entity.id,4,true)
+    },
+    attach(entity,mesh){
+      if(entity.view?.asset&&installed.has(entity.view.asset)){
+        const asset=entity.view.asset
+        dressDecks(mesh,asset,w.def.models[asset].sha256,decks,stream?.finishes,grounds.noise)
+        orderSurfaces(mesh,asset,w.def.models[asset].sha256)
+        rooms.push(campusInterior(mesh,compact||software,partition))
+      }
+      if(entity.ride&&entity.view?.asset){
+        if(entity.tags?.includes('commuter'))prepareCommuter(mesh)
+        street.casters.vehicle(mesh,entity.ride)
+        const motor=campusMotor(mesh,w.def.models[entity.view.asset].sha256,entity.id,software?0:compact?2.25:3.35,false,w.defs)
+        if(motor)motors.push(motor)
+      }
+      if(entity.view?.asset!=='arena'){street.bind(mesh);return}
+      hall=mesh
+      street.model(mesh)
+      arenaSource(mesh)
+      mesh.traverse(node=>{
+        if(/^(instance-seat|instance-light|instance-basket|bowl$|court$|stands$)/.test(node.name))interior.push(node)
+        const m=(node as T.Mesh).material as T.Material|undefined
+        if(!m)return
+        if(m.name==='gym-paving'){node.visible=false;node.castShadow=false}
+        if(['gym-seat','gym-led','gym-wood','gym-court','gym-digits','gym-terrazzo'].includes(m.name))node.castShadow=false
+      })
+      exterior=facade(mesh,sky,grounds.noise,outdoor,grounds.root,compact,software,stream?.reflection)
+      seatFinish(mesh,compact,software)
+      lockers=lockerView(mesh,w)
+      court=finishCourt(mesh,w.def.entities,grounds.noise,outdoor,compact,software)
+      const lights=interiorFinish(mesh,court,grounds.noise,software)
+      if(lights)interior.push(lights)
+      board=arenaBoard(mesh,w,compact||software)
+      street.bind(mesh,true)
+      if(skyline)mesh.traverse(node=>{
+        if(node instanceof T.Mesh&&node.castShadow&&['facade','foyer','plaza'].includes(node.parent?.name??'')&&
+          ['gym-metal','gym-wall','gym-terrazzo'].includes(node.material.name))skyline.structure(node)
+      })
+      partition(mesh)
+    },
+    draw(camera,seconds){
+      const eye=camera.position
+      for(const room of rooms)room(eye)
+      street.update(eye,sky.day)
+      exterior?.(camera)
+      lockers?.(eye)
+      court?.update(eye,sky)
+      for(const motor of motors)motor(w.state,eye)
+      const near=Math.abs(eye.x-149)<74&&Math.abs(eye.z-545)<54
+      if(hall)hall.visible=Math.abs(eye.x-149)<273&&Math.abs(eye.z-545)<263
+      for(const node of interior)node.visible=near&&eye.z>509
+      board?.(camera)
+      grounds.update(seconds,eye,sky.leafTint)
+      stream?.update(camera,w.actor.v,seconds,near&&eye.x>123&&eye.x<186&&eye.z>534&&eye.z<564)
+      stream?.sunlight(renderer,eye)
+    }
+  }
+})

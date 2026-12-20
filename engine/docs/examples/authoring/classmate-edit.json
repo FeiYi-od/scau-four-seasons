@@ -1,0 +1,28 @@
+{
+  "schema": 1, "map": "workshop", "pack": "workshop.classmate",
+  "id": "classmate.practice", "author": "mai",
+  "edits": [
+    {
+      "op": "replace", "section": "entities",
+      "value": {
+        "id": "classmate.chen", "name": "陈晓禾", "p": [1.75, 0.114, -6.9], "yaw": 0.18,
+        "resident": {
+          "outfit": "court", "appearance": {"look": "qiao", "style": "bob", "height": 166, "dye": "chestnut"},
+          "lines": ["我热完身了。来传两个球？", "我去那边等你。"],
+          "walk": [[0.1, 0.114, -6.9]]
+        }
+      }
+    }
+  ],
+  "verify": {
+    "steps": [
+      {"cmd": {"type": "travel", "id": "classmate.corner"}, "ticks": 4},
+      {"cmd": {"type": "talk", "id": "classmate.chen"}, "ticks": 660}
+    ],
+    "expect": [
+      {"type": "resident.replied", "subject": "classmate.chen", "where": {"text": "我热完身了。来传两个球？"}},
+      {"type": "resident.intent", "subject": "classmate.chen", "where": {"reason": "scheduled"}},
+      {"type": "resident.footstep", "subject": "classmate.chen"}
+    ]
+  }
+}

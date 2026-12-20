@@ -1,5 +1,5 @@
 # SPDX-License-Identifier: MIT
-"""Read only the files used by a published Wushan release. No private engine checkout."""
+"""Read a pinned public build. For editable TypeScript sources see ../../engine/."""
 from __future__ import annotations
 
 import base64

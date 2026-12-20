@@ -1,0 +1,103 @@
+#modal{--lift:0;position:absolute;inset:0;z-index:4;overflow:hidden;pointer-events:auto;display:flex;justify-content:flex-end;align-items:flex-end;padding:0 max(env(safe-area-inset-right),4.2vw) max(env(safe-area-inset-bottom),5.3vh) 14px}
+#glass{position:absolute;inset:0;background:linear-gradient(105deg,transparent 51%,#08121f0a 66%,#0409154f 100%);opacity:var(--lift)}
+#modal.stowing,#modal.stowing *{pointer-events:none}
+.modal #play{opacity:0;transition:opacity .155s ease-out}
+#handset{--surface:#f9f8f2;--font-muted:#61736d;--pad:20px;outline:none;position:relative;width:clamp(290px,38dvh,333px);height:min(648px,78dvh);max-width:100%;border-radius:42px;border:7px solid #17221e;background:var(--surface);box-shadow:0 0 0 1px #a0a197,0 0 0 3px #333f39,0 24px 86px #021b17a6;display:flex;flex-direction:column;overflow:hidden;color:var(--ink);font-size:15px;opacity:var(--lift)}
+/* The same shell follows the wrist in both views. Its size never changes. */
+#modal.lifting:not(.steady) #handset{transform-origin:65% 100%;transform:translate3d(calc((1 - var(--lift))*5%),calc((1 - var(--lift))*31%),0) rotate(calc((1 - var(--lift))*4deg))}
+.phone-head{display:flex;flex-shrink:0;align-items:center;justify-content:space-between;gap:8px;min-height:61px;padding:6px 9px 0;border-bottom:1px solid #15312b10}
+.phone-head b{display:flex;align-items:center;gap:6px;font-size:17px}
+.phone-head button{width:44px;height:44px;border-radius:50%}
+.phone-head svg{width:22px;height:22px}
+.phone-head strong{min-width:49px;text-align:right;font:650 15px system-ui;font-variant-numeric:tabular-nums}
+#handset[data-page=home] .phone-head{border-bottom:0}
+#handset[data-page=home] .phone-head b{font-size:14px;letter-spacing:.02em}
+#handset[data-page=home] .phone-head b svg{width:17px;color:#a15a1c}
+.phone-body{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;padding:10px var(--pad) 6px;scrollbar-width:thin;scrollbar-color:#748f8366 transparent}
+.phone-body h3{font-size:13px;font-weight:550;letter-spacing:.06em;margin:20px 0 7px;color:#526b63}
+.phone-body h3:first-child{margin-top:7px}
+.phone-foot{display:grid;place-items:center;width:100%;height:32px;flex-shrink:0}
+.phone-foot i{height:4px;width:31%;background:#19352b;border-radius:2px}
+.phone-body .row{width:100%;min-height:57px;padding:13px 3px;gap:12px;text-align:left;border-bottom:1px solid #254a4018;justify-content:flex-start}
+.row:last-child{border-bottom:0}
+.row>span{display:grid;flex:1;min-width:0;gap:4px}
+.row b{font-size:15px;line-height:1.42}
+.row em,.phone-body small{font:normal 12px/1.5 -apple-system,"PingFang SC",sans-serif;color:var(--font-muted);font-variant-numeric:tabular-nums}
+.row>svg:last-child{margin-left:auto;width:17px}
+.row>svg:first-child{color:#286e5c}
+.row em{font-weight:500}
+.phone-body p{font-size:13px;line-height:1.75;color:#566760;margin:17px 1px}
+.phone-body .suggest{margin-top:13px;border-radius:18px;background:#124e40;color:#fff8e6;overflow:hidden}
+.suggest .row{padding:17px 14px;min-height:85px;gap:12px;border:0}
+.suggest .row>svg:first-child{width:27px;height:27px;color:#ffdf93}
+.suggest .row b{font-size:17px}
+.suggest .row small{color:#dfebde}
+.apps{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));padding:17px 0 15px;gap:15px 5px}
+.apps .app-tile span{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.apps button[data-action=weather]>svg{background:#d8eaf1;color:#245c80}
+.apps button[data-action=saves]>svg{background:#ede6d4;color:#6c5730}
+.apps button[data-action=settings]>svg{background:#dfe6e8;color:#314e5c}
+.app-tile{display:flex;flex-direction:column;align-items:center;gap:6px;min-height:69px;font-size:13px;line-height:1.4;font-weight:540}
+.app-tile>svg{width:49px;height:49px;padding:11px;border-radius:16px;background:#dcece3;color:#14624e}
+.app-tile:nth-child(2)>svg{background:#dce9ef;color:#225679}
+.app-tile:nth-child(3)>svg{background:#f8e4c7;color:#945123}
+.app-tile:nth-child(4)>svg{background:#e2e8df;color:#263d36}
+.app-tile:nth-child(5)>svg{background:#ece5d5;color:#735638}
+.app-tile:nth-child(6)>svg{background:#e2e9ea;color:#31505c}
+.bottom-apps{border-top:1px solid #183a2b1a}
+.bottom-apps .row{padding:10px 7px;min-height:46px}
+.bottom-apps .row b{font-size:14px;font-weight:540}
+.local-games .row{min-height:54px;padding:8px 15px}
+.local-games .row small{display:none}
+.local-games .row+.row{border-top:1px solid #ffffff2e}
+.local-games .row b{font-size:15px}
+.local-games .row>svg:first-child{width:22px;height:22px}
+#handset[data-page=home] .apps{row-gap:12px;padding:14px 0}
+.phone-body .solid,.phone-body .light{min-height:44px;border-radius:13px;flex:1;padding:0 12px;font-size:14px;font-weight:600}
+.phone-body .solid{background:#105541;color:white}
+.phone-body .light{background:#e1ede4;color:#144c39}
+.solid svg,.light svg{width:18px}
+.tips>div{display:flex;align-items:center;justify-content:space-between;gap:8px;min-height:44px;border-bottom:1px solid #163f2d16;font-size:14px}
+.tips span{color:#53675e;font-size:13px}
+.time>div{display:flex;justify-content:space-around;gap:12px;padding:4px 0 19px}
+.time .app-tile>svg{width:44px;height:44px;padding:11px}
+@media(max-width:670px){
+ #handset{border-width:5px}
+}
+@media(max-height:715px){
+ #modal{padding-bottom:max(env(safe-area-inset-bottom),3vh)}
+ #handset{height:min(94dvh,556px);--pad:14px}
+ .apps{padding:11px 0;gap:8px}
+ .phone-body{padding-top:4px}
+ .phone-head{min-height:49px;padding-top:3px}
+ .phone-foot{height:24px}
+}
+
+/* Conditions come from the fixed-step simulation. */
+.phone-body .weather-now{position:relative;isolation:isolate;overflow:hidden;margin:4px 0 14px;padding:20px;border-radius:22px;color:white;background:linear-gradient(126deg,#205781,#579eb1 78%,#e2c27d)}
+.weather-now::after{content:"";position:absolute;inset:auto -2% 0;height:30%;background:linear-gradient(144deg,#12374860 40%,#0f4c4970);clip-path:polygon(0 72%,13% 36%,21% 42%,36% 18%,42% 35%,60% 59%,75% 30%,85% 44%,100% 12%,100% 100%,0 100%);z-index:-1}
+.weather-now.rain{background:linear-gradient(125deg,#1a3848,#3f7586)}
+.weather-now.mist{background:linear-gradient(117deg,#4d6c73,#93b2a9)}
+.weather-now.overcast{background:linear-gradient(126deg,#485e76,#8d9caa)}
+.weather-now.night{background:linear-gradient(130deg,#14283d,#344c68)}
+.weather-now>svg{position:absolute;top:19px;right:22px;width:49px;height:49px;stroke-width:1.35;color:#fff5cc}
+.weather-now time{display:block;font:500 40px/1.1 system-ui;letter-spacing:-.055em}
+.weather-now b{display:block;font-size:16px;font-weight:560;margin-top:6px}
+.phone-body .weather-now p{font-size:13px;margin:20px 0 0;color:#fff}
+.sky-choices>div{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px}
+.sky-choices button{padding:12px 2px;min-height:66px;gap:7px;flex-direction:column;background:#e6eee9;color:#27473c;border-radius:14px;font-size:13px;font-weight:540}
+.sky-choices .seasons{gap:0;background:#e5ede9;border-radius:12px;padding:3px}
+.sky-choices .seasons button{min-height:36px;padding:4px;border-radius:9px;font-size:14px}
+.sky-choices .tempo{grid-template-columns:repeat(3,minmax(0,1fr));margin-top:7px}
+.sky-choices h3 small{float:right;color:#506961;font-size:12px;font-weight:480;letter-spacing:0}
+.sky-choices svg{height:23px;width:23px}
+.sky-choices [aria-pressed=true]{background:#12503f;color:white}
+.sky-choices [aria-pressed=true] svg{color:#ffdf97}
+.road-water{margin-top:23px;padding-top:17px;border-top:1px solid #163f2d1a}
+.road-water>div{display:flex;justify-content:space-between;align-items:center;font-size:14px}
+.road-water meter{width:100%;height:9px;accent-color:#286e7c}
+.phone-body .sky-note{margin:7px 0}
+@media (max-width:350px){.apps .app-tile>svg{height:41px;width:41px;padding:9px}.apps .app-tile{font-size:12px}.apps{gap:8px 4px}}
+
+.row b .personal-best{display:inline-block;margin-left:.75em;font-size:11px;color:#246657;
+  font-weight:540;font-variant-numeric:tabular-nums;vertical-align:1px;overflow-wrap:anywhere}

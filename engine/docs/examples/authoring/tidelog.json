@@ -1,0 +1,42 @@
+{
+  "schema": 1,
+  "id": "tidelog",
+  "ports": {"deck":"body", "sample":"grip", "tray":"zone", "pool":"water"},
+  "content": {
+    "title": "潮池采样",
+    "apps": [{
+      "id":"tidelog.phone", "title":"潮池采样", "icon":"compass",
+      "description":"从跳台出发，沿浅滩进入潮池。",
+      "entries":[
+        {"id":"begin","title":"开始采样","icon":"flag","cmd":{"type":"action","id":"tidelog.round"}},
+        {"id":"locate","title":"标记采样匣","icon":"pin","cmd":{"type":"mark","id":"$sample"}}
+      ]
+    }],
+    "actions": [{
+      "id":"tidelog.round", "title":"潮池采样", "icon":"flag",
+      "description":"把采样匣放稳，再走下浅滩，潜到水下采样后浮出水面。",
+      "steps":[
+        {"label":"在跳台原地起跳并落地","on":{"type":"actor.landed","target":"$deck","origin":"physics"}},
+        {"label":"拿起采样匣，放到托盘中","on":{"type":"custom.tidelog.delivered","subject":"$sample","target":"$tray","origin":"rule"},"guide":"$sample"},
+        {"label":"走过浅水区","on":{"type":"actor.footstep","subject":"player","origin":"physics","where":{"water":"$pool","depth":{"gte":0.06}}}},
+        {"label":"潜入潮池采样","on":{"type":"dive.started","target":"$pool","origin":"physics"}},
+        {"label":"浮出水面","on":{"type":"dive.ended","target":"$pool","origin":"physics"}}
+      ]
+    }],
+    "rules": [
+      {"id":"tidelog.land","on":{"type":"actor.landed","origin":"physics","target":"$deck","where":{"speed":{"gte":2}}},"do":[{"op":"increment","key":"tidelog.landings","amount":1}]},
+      {"id":"tidelog.release","on":{"type":"grip.released","target":"$sample"},"do":[{"op":"flag","key":"tidelog.released","value":true}]},
+      {"id":"tidelog.hit","on":{"type":"body.impact","origin":"physics","subject":"$sample","target":"$deck","where":{"normalSpeed":{"gte":2},"impulse":{"gte":0.2}}},"do":[{"op":"increment","key":"tidelog.hits","amount":1}]},
+      {"id":"tidelog.stable","on":{"type":"zone.settled","origin":"physics","subject":"$sample","target":"$tray"},"when":{"key":"tidelog.released","equals":true},"do":[
+        {"op":"flag","key":"tidelog.released","value":false},
+        {"op":"signal","type":"custom.tidelog.delivered","subject":"$sample","target":"$tray"}
+      ]},
+      {"id":"tidelog.wade","on":{"type":"actor.footstep","origin":"physics","subject":"player","where":{"water":"$pool","depth":{"gte":0.06},"wet":1}},"delay":0.15,"do":[{"op":"increment","key":"tidelog.wetSteps","amount":1}]},
+      {"id":"tidelog.dip","on":{"type":"dive.started","origin":"physics","subject":"player","target":"$pool","where":{"depth":{"gte":1.5}}},"delay":0.8,"do":[
+        {"op":"signal","type":"custom.tidelog.reading","subject":"player","target":"$pool"}
+      ]},
+      {"id":"tidelog.return","on":{"type":"dive.ended","origin":"physics","subject":"player","target":"$pool"},"do":[{"op":"increment","key":"tidelog.returns","amount":1}]},
+      {"id":"tidelog.done","on":{"type":"activity.completed","subject":"tidelog.round"},"do":[{"op":"increment","key":"tidelog.rounds","amount":1}]}
+    ]
+  }
+}

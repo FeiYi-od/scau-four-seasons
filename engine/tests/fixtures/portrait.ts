@@ -1,0 +1,94 @@
+// SPDX-License-Identifier: MIT
+// Opt-in example of the previous campus configuration. Recompile the
+// authored pack, including its old station, for real round-trip saves.
+import {copyFileSync,existsSync,mkdirSync,mkdtempSync,readFileSync,readdirSync,rmSync,symlinkSync} from 'node:fs'
+import {resolve,join,basename} from 'node:path'
+import {tmpdir} from 'node:os'
+import {fileURLToPath} from 'node:url'
+import {compile} from '../../src/content/compiler'
+import {loadSources} from '../../src/content/load'
+import type {Pack} from '../../src/content/schema'
+
+const ten=fileURLToPath(new URL('./ten/',import.meta.url))
+// Keep the previous contact page & matching GLB together. These bytes
+// never enter either build. Reuse unchanged assets without weakening
+// any of the compiler's model or layer checks.
+export function compileTen(sources:ReturnType<typeof loadSources>){
+  const root=mkdtempSync(join(tmpdir(),'wushan-ten-'))
+  try{
+    mkdirSync(join(root,'content/campus'),{recursive:true})
+    copyFileSync(join(ten,'atlas.json'),join(root,'content/campus/atlas.json'))
+    for(const group of ['public/campus','public/models']){
+      mkdirSync(join(root,group),{recursive:true})
+      for(const f of readdirSync(group,{withFileTypes:true})){
+        if(!f.isFile())continue
+        const old=join(ten,f.name),to=join(root,group,f.name)
+        const from=existsSync(old)?old:resolve(group,f.name)
+        try{symlinkSync(from,to)}catch{copyFileSync(from,to)}
+      }
+    }
+    return compile(sources,'campus',{root})
+  }finally{rmSync(root,{recursive:true,force:true})}
+}
+
+export function beforeStories(){
+  const added=['story','visits','cart','northbank','shuttle76','fleet76','hsroads','gates','community'].map(k=>'content/packs/campus.'+k+'.json')
+  const sources=loadSources('campus').filter(s=>!added.includes(s.file))
+  // A pre-story checkpoint must use the actual historical roster and dialogue,
+  // even after future cast additions and dialogue revisions.
+  const row=sources.find(input=>input.file==='content/packs/campus.people.json')!
+  const people:Pack=JSON.parse(readFileSync(new URL('./beforeStories.people.json',import.meta.url),'utf8'))
+  row.data=people
+  for(const s of sources)if(['campus.qilin.json','campus.district.paths.json'].includes(basename(s.file)))
+    s.data=JSON.parse(readFileSync(join(ten,basename(s.file)),'utf8'))
+  const taishan=sources.find(s=>s.file==='content/packs/campus.taishan.json')!.data as Pack
+  const entry=taishan.entities.find(e=>e.id==='district.huijinggate.entry')!
+  delete entry.anchor!.aliases
+  return {sources,people}
+}
+
+export function beforeCoachingSources(){
+  const old=beforeStories(),people=old.people
+  const sources=old.sources.filter(s=>s.file!=='content/packs/campus.errands.json')
+  people.actions=people.actions!.filter(a=>!a.errand)
+  people.requires=people.requires!.filter(r=>!['campus.errands','campus.world','campus.districts'].includes(r))
+  for(const e of people.entities)if(e.resident?.offer?.startsWith('errand.')){
+    delete e.resident.offer;delete e.resident.invitation;delete e.resident.thanks
+  }
+  const jun=people.entities.find(e=>e.id==='town.jun')!
+  jun.p=[142.5,.1,539.6];jun.yaw=-1.962
+  delete jun.resident!.walk;delete jun.resident!.courtMentor
+  const sport=sources.find(input=>input.file==='content/packs/campus.sport.json')!.data as Pack
+  sport.actions!.find(a=>a.id==='sport.practice')!.description='从西侧罚球线开始，自由投篮'
+  return {sources,people}
+}
+function original(){
+  const {sources,people}=beforeCoachingSources()
+  const court=people.actions!.find(a=>a.scrimmage)!.scrimmage!
+  if(court.entrance){
+    const n=Math.min(...court.entrance.outside)
+    court.nodes.length=n
+    court.edges=court.edges.filter(pair=>pair.every(i=>i<n))
+    const pads=court.entrance.wings.map(wing=>wing.screen)
+    people.entities=people.entities.filter(e=>!pads.includes(e.id))
+    delete court.entrance
+  }
+  return {sources,people}
+}
+export function beforeWings(){
+  return compileTen(original().sources)
+}
+export function withPortrait(){
+  const {sources,people}=original()
+  const id='town.qiao',offer='town.portrait'
+  people.entities[people.entities.findIndex(e=>e.id===id)]={
+    id,name:'乔一',p:[815.08,-11.9401,-297.78],yaw:1.302,
+    resident:{outfit:'trail',lines:['从连廊看过去，日落特别漂亮。','顺着这条路走，圆柱门廊那边有人在等队友。'],
+      voice:null,portrait:true,offer,invitation:'想留张有连廊的照片，能帮我拍一张吗？',thanks:'拍到了！我喜欢这张。',face:'qiao'}
+  }
+  people.actions!.push({
+    id:offer,title:'连廊留影',description:'启林南 40 栋 · 给乔一拍张照',icon:'camera',at:'district.qilin40.entry',
+    item:'kit.camera',facing:{yaw:-1.84,pitch:-.09},progress:{type:'resident.portrait',subject:'player',target:id},goal:1
+  })
+  return compileTen(sources)
+}

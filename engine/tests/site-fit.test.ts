@@ -1,0 +1,161 @@
+// SPDX-License-Identifier: MIT
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {compile} from '../src/content/compiler'
+import {loadSources} from '../src/content/load'
+import {surfaceFor} from '../src/content/surface'
+import {vergeNormals} from '../src/view/grounds/verge'
+import {SiteFit} from '../src/content/siteFit'
+import {SpatialPages} from '../src/adapters/mapGeometryPages'
+import {GeometryPlacements} from '../src/adapters/mapGeometryPlacement'
+const d=compile(loadSources('campus'),'campus')
+const atlas=d.atlas!,s=surfaceFor(d)!,fit=s.layers!.fit!
+const lookup=new GeometryPlacements(s,atlas)
+const pages=new SpatialPages(atlas,'.')
+const frame=(u:number,v:number,h:number)=>{
+  const c=Math.cos(.02519472535650491),r=Math.sin(.02519472535650491)
+  return [-1177.5611161602665+c*u-r*v,2.127001833170493+h,-421.53458014693234-r*u-c*v]
+}
+
+test('site fit / both lips and 58 graded forecourt strips stay continuously supported at survey resolution',()=>{
+  let n=0
+  function probe(u:number,v:number,h:number){
+    const [x,y,z]=frame(u,v,h)
+    const levels=s.levels(x,z)
+    assert.ok(levels.some(q=>Math.abs(q.y-y)<.012),JSON.stringify({x,y,z,levels}))
+    n++
+  }
+  for(let i=0;i<621;i++)for(const v of [-14.05,-13.95])probe(-12.81+.125*i,v,-5)
+  for(let i=0;i<579;i++)probe(72,-.25+.05*i,.003)
+  assert.equal(n,1821)
+  const [x,y,z]=d.entities.find(e=>e.id==='campus.xy.street')!.p
+  assert.ok(s.levels(x,z).some(q=>Math.abs(y-q.y)<.005&&q.id.startsWith('surface.floor.')))
+})
+test('site fit / the plaza and lab approach inserts attach to actual supports with source addresses',()=>{
+  const front=fit.frontages
+  for(const [name,x,z] of [['q37',846.1,-256.35],['q36',891.1,-229.4]]as const){
+    const record=front.find(a=>a.spec.id===name)!
+    const id='surface.sitefit-'+name+'-floor.'+Math.floor(x/32)+'.'+Math.floor(z/32)
+    assert.ok(record.spec.hosts.length)
+    assert.equal(s.layers!.source(id)!.apron?.id,name)
+    assert.ok(record.spec.faces>=record.spec.contacts&&record.spec.contacts>0)
+    assert.equal(record.data.length,record.spec.faces*22+record.spec.clumps*10)
+    const found=s.levels(x,z).filter(q=>q.id===id)
+    assert.ok(found.length,JSON.stringify({name,x,z,levels:s.levels(x,z)}))
+  }
+  const copy=fit.payload!.slice()
+  copy[fit.palette!.data.length+21]=255
+  assert.throws(()=>new SiteFit(fit.spec,atlas.pages,fit.spec.roadbed,fit.file,copy))
+})
+
+test('site fit / live contact face maps to the unsigned parent index even across fan subdivision and original riser removal',()=>{
+  for(const row of fit.spec.contact){
+    for(const [face]of row.divide??[]){
+      const child=lookup.contact({id:row.page,activeFace:row.faces})
+      assert.equal(child.sourceFace,face)
+      assert.equal(child.activeFace,row.faces)
+      assert.equal(child.placement?.site,'sitefit')
+      assert.ok(child.activeTriangle?.flat().every(Number.isFinite))
+    }
+    for(const [first,n]of row.omit??[]){
+      const cut=lookup.contact({id:row.page,sourceFace:first})
+      assert.equal(cut.activeFace,null)
+      assert.equal(cut.placement?.site,'sitefit')
+      const [,index]=fit.activeSpan([row.page,first+n,1])
+      assert.equal(lookup.contact({id:row.page,activeFace:index}).sourceFace,first+n)
+    }
+    if(row.move?.length)assert.equal(lookup.contact({id:row.page,sourceFace:Math.floor(row.move[0][0]/9)}).placement?.site,'sitefit')
+  }
+})
+test('site fit / source addresses, all page variants, material ownership and retirement stay aligned',()=>{
+  let moved=0,removed=0
+  for(const part of fit.spec.display){
+    const b=pages.blocks(pages.locate({page:part.page,chunk:part.chunk,sourceFace:0}))[part.chunk]
+    const p=lookup.fitted(b)!
+    // A later parcel can already own the clearance beneath its road.
+    // Verify its signed source and then the exact input to the grading pass.
+    const prior=b.position.slice()
+    s.layers?.elevation?.adjust(part.page,b.fragment,prior)
+    s.layers?.cuts?.render(part.page,b.chunk,b.fragment,prior)
+    s.layers?.roadbed?.render(part.page,b.chunk,b.fragment,prior)
+    for(const [i,from,to]of part.move??[]){
+      assert.equal(prior[i],from)
+      assert.equal(p[i],to)
+      moved++
+    }
+    for(const [i,n]of part.omit??[]){
+      assert.equal(lookup.edit(b,i)?.placement.status,'retired')
+      removed+=n
+    }
+    for(const [i,n,style]of part.finish??[]){
+      assert.equal(lookup.edit(b,i)?.finish,style)
+      assert.equal(lookup.edit(b,i+n-1)?.finish,style)
+    }
+  }
+  assert.ok(moved>1000)
+  assert.ok(removed>0)
+})
+test('site fit / Huashan 13 north cut follows the basement plinth without raising the corridor',()=>{
+  const r=.935,c=Math.cos(.003)*r,a=Math.sin(.003)*r
+  for(let i=0;i<310;i++)for(const v of [27.16,27.65,28.31]){
+    const u=.25+i*.25,x=-1106+c*u-a*v,z=-377.1-a*u-c*v
+    const levels=s.levels(x,z)
+    assert.ok(levels.some(q=>q.id.startsWith('surface.land.')&&
+      Math.abs(q.y-(2.995-.119-.032*(v-27)))<.013),JSON.stringify({x,z,levels}))
+  }
+})
+
+test('site fit / adjacent LOD origins agree on the terrain normal, preserving other paints and face IDs',()=>{
+  const [x,y,z]=frame(66.934,-13.825,-4.92)
+  const a=new Uint8Array(Array(3).fill([153,183,97,4]).flat())
+  const b=new Uint8Array([174,170,153,100,174,170,153,102,174,170,153,103])
+  const c=new Uint8Array(Array(3).fill([94,99,55,4]).flat())
+  const p=new Int16Array([0,0,0,20,20,0,0,0,50])
+  const q=new Float32Array([400,100,-120,510,115,-120,400,160,-170])
+  const original=c.slice()
+  vergeNormals(s,p,a,x,y,z,.01)
+  vergeNormals(s,q,b,x-4,y-1,z+1.2,.01)
+  vergeNormals(s,p,c,x,y,z,.01)
+  assert.equal(a[2],0)
+  assert.notEqual(a[0],128)
+  assert.deepEqual(a.subarray(0,3),b.subarray(0,3))
+  assert.deepEqual([...b].filter((_,i)=>i%4===3),[100,102,103])
+  assert.deepEqual(c,original)
+})
+
+test('site fit / a stale source, duplicate block, wet or changed grid cannot partially modify an active map',()=>{
+  const stale=structuredClone(fit.spec)
+  assert.throws(()=>new SiteFit(stale,atlas.pages,'0'.repeat(64),fit.file))
+  stale.display.push(stale.display[0])
+  assert.throws(()=>new SiteFit(stale,atlas.pages,fit.spec.roadbed,fit.file,fit.payload))
+  const before=s.grid.slice()
+  assert.throws(()=>new SiteFit(fit.spec,atlas.pages,fit.spec.roadbed,fit.file,fit.payload).mount(s))
+  assert.deepEqual(s.grid,before)
+  const r=fit.spec.display.find(b=>b.move?.length)!
+  const bad=new Int16Array(r.faces*9),ink=new Uint8Array(r.faces*12)
+  bad[r.move![0][0]]=r.move![0][1]+1
+  const saved=bad.slice()
+  assert.throws(()=>fit.render(r.page,r.chunk,r.fragment,bad,ink))
+  assert.deepEqual(bad,saved)
+})
+test('site fit / exact floor materials reuse the authored density, contact chart is seamless and unlit',()=>{
+  const {size,data,axes,volume}=fit.palette!
+  assert.equal(data.length,size*size*4)
+  assert.equal(axes.length,3)
+  assert.ok(volume[0]<-2.87&&volume[1]>2.45)
+  const max=[0,0,0,0],min=[255,255,255,255]
+  for(let i=0;i<data.length;i++){
+    const c=i%4,x=(i>>2)%size,y=Math.floor((i>>2)/size)
+    min[c]=Math.min(min[c],data[i])
+    max[c]=Math.max(max[c],data[i])
+    if(c===3&&(!x||!y||x===size-1||y===size-1))assert.ok(data[i]<12)
+  }
+  assert.ok(min.every((v,i)=>max[i]-v>60))
+  const ids=new Set(fit.spec.display.flatMap(b=>b.finish?.map(r=>r[2])??[]))
+  assert.deepEqual([...ids].filter(i=>i<100).sort(),[80,81,82,83,84,85,86,87,96,97,98,99])
+  assert.ok([...ids].filter(i=>i>100&&i<=163).length>15)
+  assert.throws(()=>new SiteFit(fit.spec,atlas.pages,fit.spec.roadbed,fit.file,data.subarray(1)))
+  const stale=structuredClone(fit.spec)
+  stale.display.find(b=>b.finish?.length)!.finish![0][2]=91
+  assert.throws(()=>new SiteFit(stale,atlas.pages,fit.spec.roadbed,fit.file,fit.payload))
+})

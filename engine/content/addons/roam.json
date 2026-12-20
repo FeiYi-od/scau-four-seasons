@@ -1,0 +1,34 @@
+{
+  "schema": 1,
+  "id": "roam",
+  "ports": {"seat": "seat", "entry": "travel"},
+  "content": {
+    "title": "漫游手册",
+    "apps": [{
+      "id": "roam.guide",
+      "title": "漫游手册",
+      "description": "找一处可以坐下的地方，起身后继续探索。",
+      "icon": "bookmark",
+      "entries": [
+        {"id":"rest", "title":"歇个脚", "icon":"bench", "description":"跟随导航找到长凳，坐下再起身", "cmd":{"type":"action","id":"roam.rest"}},
+        {"id":"seat", "title":"标记休息处", "icon":"pin", "cmd":{"type":"mark","id":"$seat"}},
+        {"id":"home", "title":"回到出发地", "icon":"compass", "cmd":{"type":"travel","id":"$entry"}},
+        {"id":"dusk", "title":"看傍晚的光线", "icon":"evening", "cmd":{"type":"time","hour":17.8}},
+        {"id":"shower", "title":"听一阵雨", "icon":"rain", "cmd":{"type":"weather","mode":"rain","seconds":3}},
+        {"id":"sun", "title":"等雨停", "icon":"sun", "cmd":{"type":"weather","mode":"clear","seconds":3}, "when":{"key":"roam.raining","equals":true}}
+      ]
+    }],
+    "actions": [{
+      "id":"roam.rest", "title":"歇个脚", "description":"找到标记的长凳，坐下再起身。", "icon":"flag",
+      "steps":[
+        {"label":"在标记的长凳坐下","on":{"type":"seat.occupied","where":{"host":"$seat"}},"guide":"$seat"},
+        {"label":"环顾四周，起身继续探索","on":{"type":"seat.vacated","where":{"host":"$seat"}}}
+      ]
+    }],
+    "rules": [
+      {"id":"roam.visits","on":{"type":"activity.completed","subject":"roam.rest"},"do":[{"op":"increment","key":"roam.breaks","amount":1}]},
+      {"id":"roam.wet","on":{"type":"weather.changed","where":{"mode":"rain"}},"do":[{"op":"flag","key":"roam.raining","value":true}]},
+      {"id":"roam.sun","on":{"type":"weather.changing"},"do":[{"op":"flag","key":"roam.raining","value":false}]}
+    ]
+  }
+}

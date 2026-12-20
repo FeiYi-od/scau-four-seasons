@@ -1,0 +1,17 @@
+{
+  "schema":1,"map":"campus","id":"campus.sport","title":"球场开放日","requires":["arena","campus.paths"],
+  "entities":[
+    {"id":"sport.racket","name":"羽毛球拍","p":[148.15,0.136,521.08],"body":{"mode":"dynamic","shape":"box","size":[0.22,0.699,0.032],"rotation":[1.570796327,0,-0.942],"mass":0.095,"friction":0.68,"restitution":0.18},"view":{"kind":"racket","color":"#fa6236"},"grip":{"reach":0.46,"tool":"racket"}},
+    {"id":"sport.ball","name":"训练用篮球","tags":["basketball"],"p":[142.87,0.26,547.93],"body":{"mode":"dynamic","shape":"ball","radius":0.122,"mass":0.61,"restitution":0.79,"friction":0.52},"view":{"kind":"ball","color":"#cc5223"},"grip":{"reach":0.46}},
+    {"id":"sport.second","name":"蓝白篮球","tags":["basketball"],"p":[158.3,0.23,548.86],"body":{"mode":"dynamic","shape":"ball","radius":0.122,"mass":0.61,"restitution":0.78,"friction":0.51},"view":{"kind":"ball","color":"#496893"},"grip":{"reach":0.46}},
+    {"id":"sport.entryball","name":"热身篮球","tags":["basketball"],"p":[145.6,0.24,540.42],"body":{"mode":"dynamic","shape":"ball","radius":0.122,"mass":0.61,"restitution":0.775,"friction":0.54},"view":{"kind":"ball"},"grip":{"reach":0.46}}
+  ],
+  "actions":[
+    {"id":"sport.practice","title":"打篮球","description":"西侧罚球线，阿骏陪你练投篮","icon":"ball","zone":"zone.hall","at":"arena.point.west","item":"sport.ball"},
+    {"id":"sport.sprint","title":"一分钟投篮","description":"60 秒内投进 5 球，出手后自动回球","icon":"flag","zone":"zone.hall","at":"arena.point.east","item":"sport.second","timeLimit":60,"returnAfter":2.12,"goal":5,"progress":{"type":"ring.scored","subject":"sport.second"}}
+  ],
+  "rules":[
+    {"id":"sport.welcome","on":{"type":"zone.entered","subject":"player","target":"zone.hall"},"cooldown":25,"do":[{"op":"notice","text":"球场已开放 · 打开手机可直接上场"}]},
+    {"id":"sport.count","on":{"type":"ring.scored"},"do":[{"op":"increment","key":"baskets","amount":1}]}
+  ]
+}

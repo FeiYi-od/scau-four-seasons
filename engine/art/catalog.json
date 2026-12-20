@@ -1,0 +1,47 @@
+{
+  "schema": 1,
+  "characters": [
+    {
+      "id": "cen",
+      "name": "岑阳",
+      "location": "五山 · 骑行社",
+      "style": "蓝白风衣",
+      "color": "#516F96",
+      "outer": [
+        {
+          "id": "cen-crimson",
+          "name": "灯芯绒外套",
+          "color": "#772f38"
+        }
+      ]
+    },
+    {
+      "id": "lin",
+      "name": "林澈",
+      "location": "启林南 · 圆廊社团",
+      "style": "林地夹克",
+      "color": "#335447",
+      "outer": [
+        {
+          "id": "lin-varsity",
+          "name": "球队外套",
+          "color": "#17253d"
+        }
+      ]
+    },
+    {
+      "id": "qiao",
+      "name": "乔一",
+      "location": "鄱阳湖 · 南栈桥",
+      "style": "薄绿夹克",
+      "color": "#8ca792",
+      "outer": [
+        {
+          "id": "qiao-photo",
+          "name": "摄影马甲",
+          "color": "#b95231"
+        }
+      ]
+    }
+  ]
+}

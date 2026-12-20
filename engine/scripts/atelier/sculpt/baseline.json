@@ -1,0 +1,18 @@
+{
+  "format": "WSFC-v6",
+  "vertices": 4313,
+  "faces": 4386,
+  "landmarks": 70,
+  "formSha256": {
+    "qiao": "99ccc82fc18dad5160a6609af78a0dc012e5a2f6510689d84c0b8b1b2c35586a",
+    "lin": "d060ff7465ff4cc215f4b669f5ff5dd56e547646534dceab50d347855a072633",
+    "ning": "cfe445a135528bfd91c6f89193234c79bf0aab394fc291a50eba893fcd85d886",
+    "jun": "4f78025833eab28c83d34d5271e6281d3325b0fb04186fc62616a50cba515d48"
+  },
+  "geometrySha256": "e1813ac7aa082b3050c64a00367c9b7367684b78770e1baa1a2b66b38437c132",
+  "visibilitySha256": "2f73c921ca050d2f69474d54f4bd47e5c185de32f30af504320dac15638a9b4b",
+  "pigmentSha256": "ced3f6cafb77f7e402df85a63fd8b64e8c27d054719fdab785c04e6bb9f48f97",
+  "payloadSha256": "7cd3a3d481511f015aed808a1e0f0305b403ec999c7ba875d1c1f1b11f65d504",
+  "packedSha256": "f0f53c125caf901700d5e4b487e547bc2bd5fc93c38c4b4786b2241a94d72c24",
+  "bytes": 439354
+}

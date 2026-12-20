@@ -1,0 +1,82 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>坡道与楼梯 · 剖面实验</title>
+<style>
+*{box-sizing:border-box}
+:root{font:15px/1.4 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:#223e40;background:#f5f5ed;--green:#146455;--rule:#bccbc2;--rust:#ad432a;--ink:#203b3a}
+body{height:100dvh;margin:0;display:flex;flex-flow:column;overflow:hidden;background:radial-gradient(ellipse at 35% 22%,#ffffffbd,transparent 73%);padding:clamp(16px,3.6vw,58px);padding-block:clamp(14px,4vh,50px)}
+button,input{font:inherit;color:inherit;accent-color:var(--green);cursor:pointer}button{background:none;border:0;border-radius:5px;padding:9px 15px;transition:background .12s}button:hover{background:#025f5010}button:focus-visible,input:focus-visible{outline:3px solid #0f857a;outline-offset:4px}
+svg{width:22px;height:22px;display:block;fill:none;stroke:currentColor;stroke-width:1.7;stroke-linejoin:round;stroke-linecap:round}
+header,footer,.row,nav,aside,label{display:flex;align-items:center;gap:16px}header,footer{flex:none;justify-content:space-between}header{padding-bottom:22px;border-bottom:1px solid var(--rule)}
+h1{letter-spacing:.035em;font-size:21px;line-height:1;margin:0}header .row{gap:10px}header svg{width:34px;height:34px;color:var(--green)}
+nav{gap:4px}button[aria-pressed=true]{background:var(--green);color:white}
+aside{gap:24px}label{gap:6px;align-items:stretch;flex-direction:column;font-size:12px;color:#516967}
+input[type=range]{min-width:0;margin:0;display:block;height:13px}label input{width:110px}
+output,time,b{font-variant-numeric:tabular-nums}label output{float:right;font-size:14px;color:var(--ink);font-weight:600}
+main{min-height:0;flex:1;position:relative;background:radial-gradient(#2f645422 .7px,transparent .85px) center/23px 23px}
+canvas{position:absolute;inset:0;display:block;width:100%;height:100%;touch-action:manipulation}
+.tools{position:absolute;right:0;bottom:16px;gap:8px}
+.tools button{display:flex;align-items:center;gap:7px;border:1px solid #9eb4ab;background:#f5f6f1da;padding:8px 12px;font-size:13px;backdrop-filter:blur(6px)}
+.tools svg{width:17px;height:17px}.tools button:hover{background:#e8eee6}
+#wall[aria-pressed=true]{color:var(--rust);background:#fff4e9;border-color:#c57966}
+#wall[hidden],*[hidden]{display:none}
+.datum{position:absolute;right:0;transform:translateY(-50%);pointer-events:none;color:#3e5e5a;font-size:12px;font-variant-numeric:tabular-nums;line-height:1.2;white-space:nowrap;background:#f5f5ede8;padding:3px}
+.datum:before{content:"";width:var(--length,18px);position:absolute;right:100%;top:50%;border-top:1px dashed #41675e88}
+#measure{position:absolute;left:0;bottom:12px;background:#f9faf4e8;padding:7px 11px;border-radius:6px;backdrop-filter:blur(5px);font-size:13px;color:#516967;font-variant-numeric:tabular-nums}
+#measure b{font-size:26px;font-weight:550;color:var(--green);display:block;letter-spacing:-.02em}
+#measure.fall b,#measure.fall{color:var(--rust)}
+#loading{position:absolute;top:50%;width:100%;text-align:center;color:var(--green)}
+footer{padding-top:22px;border-top:1px solid var(--rule)}
+#play{padding:13px;border-radius:50%;background:var(--ink);color:#fff}#play svg{fill:currentColor;stroke-width:1}
+#seek{flex:1}input[type=range]{appearance:none;background:transparent;--track:#c6d3c9}input[type=range]::-webkit-slider-runnable-track{height:4px;border-radius:4px;background:linear-gradient(90deg,var(--green) 0 var(--pct),var(--track) var(--pct) 100%)}input[type=range]::-webkit-slider-thumb{appearance:none;width:13px;height:13px;margin-top:-4.5px;border-radius:50%;background:var(--green)}input[type=range]::-moz-range-track{height:4px;background:var(--track)}input[type=range]::-moz-range-progress{height:4px;background:var(--green)}input[type=range]::-moz-range-thumb{width:13px;height:13px;border:0;background:var(--green)}time{font:13px/1.3 ui-monospace,monospace}
+#report{font-size:13px;display:flex;align-items:center;gap:8px;font-variant-numeric:tabular-nums}
+#report:before{content:"";width:7px;height:7px;border-radius:50%;background:currentColor}
+#report.bad{color:var(--rust)}
+@media(max-width:970px){
+  header{flex-wrap:wrap;gap:12px;padding-bottom:14px}nav{order:3;width:100%;justify-content:center}
+  nav button{flex:1}footer{gap:12px;padding-top:14px}#play{padding:10px}
+}
+@media(max-width:590px){
+  body{padding:16px 14px}h1{font-size:17px}header svg{width:25px;height:25px}
+  header .row{gap:6px}aside{gap:12px}label input{width:23vw}label{gap:2px;font-size:11px}label output{font-size:12px}
+  nav button{padding:10px 0;font-size:13px}.datum{font-size:11px}#measure b{font-size:21px}
+  #report{font-size:11px;gap:4px}#report:before{width:6px;height:6px}
+  .tools button{padding:9px;font-size:12px}.tools{bottom:13px}#measure{bottom:12px;font-size:11px}
+  footer{flex-wrap:wrap;gap:8px}#report{flex-basis:100%;justify-content:center}time{font-size:11px}
+}
+@media(max-height:520px){
+  body{padding-block:8px}h1{display:none}aside{gap:10px}label input{width:87px}
+  nav{order:0;flex:1;width:auto}nav button{padding:8px 4px;font-size:12px}header,footer{gap:8px;padding-block:5px}
+  #measure b{font-size:18px}#measure,.tools{bottom:5px}#play{padding:7px}
+}
+</style>
+<header>
+  <div class="row"><svg viewBox="0 0 32 32"><path d="M2 23h6v-5h6v-5h6V8h10M2 28h28V13M3 16 23 3"/></svg><h1>剖面实验</h1></div>
+  <nav aria-label="实测路线">
+    <button data-route="walk" aria-pressed="true">步行上楼</button><button data-route="drive">骑车进门</button>
+    <button data-route="down">步行下楼</button><button data-route="edge">端墙对照</button>
+  </nav>
+  <aside>
+    <label><span>坡度 <output id="slope"></output></span><input id="grade" aria-label="坡度" type="range" min="-23" max="23" step="1"></label>
+    <label><span>层高 <output id="rise"></output></span><input id="storey" aria-label="楼层高度" type="range" min="2.7" max="4.2" step=".01"></label>
+  </aside>
+</header>
+<main>
+  <canvas aria-label="合成楼梯与坡道的三维剖面回放"></canvas>
+  <div id="upper" class="datum" hidden></div><div id="lower" class="datum" hidden></div>
+  <div id="measure"><span id="part"></span><b id="height"></b></div>
+  <div class="tools row">
+    <button id="wall" hidden>移除端墙</button>
+    <button id="zoom"><svg viewBox="0 0 24 24"><path d="M5 11V5h6m2 0h6v6m0 2v6h-6m-2 0H5v-6"/><circle cx="12" cy="12" r="2.8"/></svg><span>跟随</span></button>
+  </div>
+  <div id="loading" role="status">正在计算实测轨迹…</div>
+</main>
+<footer>
+  <button id="play" aria-label="播放"><svg viewBox="0 0 24 24"><path id="symbol" d="M7 4v16l13-8z"/></svg></button>
+  <input type="range" id="seek" min="0" max="1" value="0" step="1" aria-label="回放位置"><time>0.00 / 0.00 s</time>
+  <div id="report" role="status">校验中</div>
+</footer>
+<!-- player -->
+</html>

@@ -1,0 +1,48 @@
+{
+  "schema": 1,
+  "id": "cen",
+  "actor": "player",
+  "name": "岑阳",
+  "role": "校园骑行 / 主角备选",
+  "heightMetres": 1.76,
+  "identity": "蓬松中分卷发，笑起来嘴角有小凹陷，蓝白复古运动风衣，橘色日出标记，沙色长裤和蓝色跑鞋。",
+  "clips": [
+    "notice",
+    "welcome",
+    "guide",
+    "phone",
+    "portrait",
+    "crouch"
+  ],
+  "theme": "wushan.summer",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "4ec2a12afea7c852f3f5a40dfd4d2552286b614412bc340840ae64454a44401b",
+    "source": "original-imagegen",
+    "description": "Subject Cen Yang, an entirely fictional adult 21-year-old male Chinese university student and keen amateur cyclist, 176 cm, with a light athletic build, narrow waist, relaxed shoulders and natural adult 7.55-head proportions. A distinctive gentle face with a rounded chin, lightly defined cheekbones, warm honey skin with a very light sun flush, clear single eyelids, slightly upturned outer eye corners, attentive and happy dark brown eyes, soft eyebrows, slight natural closed-mouth smile, a hint of a dimple on one side. A slightly messy, layered, soft black wavy curtain cut, plenty of softly sweeping medium-length fringe, visible eyes, thick yet airy textured hair, distinct strands, tidied around ears, tapered nape. No eyewear, bags, hats or visible jewelry. Wearing a beautifully cut slightly boxy 1990s-inspired sky blue, ink blue and ivory paneled nylon running windbreaker with sporty cream-colored angled stripes, slightly unzipped over a white round-neck cotton shirt, stand-up folded collar kept below the neck, thin dark blue trim, well defined zipper with small orange pull, a tiny unlettered tangerine and cream embroidered sun with a flowing trail on left chest. Fitted blue rib cuffs ending at the wrists. The hem gathered at belt level, leaving all of the trousers clearly visible. Weathered warm sand khaki straight-leg twill chinos, detailed construction and pressed seams, and chunky navy, off-white and sky blue suede mesh running shoes with carefully detailed cream laces. This is an everyday contemporary urban campus hero, trendy but totally approachable, effortlessly personal and warm."
+  },
+  "mesh": {
+    "targetFaces": 55000,
+    "texture": "4k",
+    "pbr": true
+  },
+  "rig": {
+    "posture": "A",
+    "motionType": 26
+  },
+  "seams": {
+    "collar": [
+      1.51,
+      0.43
+    ],
+    "cuffs": [
+      0.898,
+      0.27,
+      0.36,
+      0.25,
+      0.0
+    ],
+    "hem": 0.901,
+    "armGap": 0.26
+  }
+}

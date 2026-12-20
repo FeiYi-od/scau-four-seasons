@@ -1,0 +1,12 @@
+{
+  "schema": 1,
+  "id": "freight.settle",
+  "author": "yu",
+  "map": "campus",
+  "pack": "campus.freight",
+  "edits": [
+    {"op": "physics", "id": "freight.bench", "mode": "fixed", "friction": 0.72},
+    {"op": "seat.remove", "id": "freight.bench", "slotId": "middle"}
+  ],
+  "verify": {"steps": [{"ticks": 30}]}
+}

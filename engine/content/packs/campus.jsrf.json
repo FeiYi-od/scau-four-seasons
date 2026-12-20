@@ -1,0 +1,1 @@
+{"schema":1,"map":"campus","id":"campus.jsrf","title":"教三 · 西楼梯屋面出口（游戏补建）","requires":["campus.world"],"models":{"jsrf":"models/jsrf.glb.gz"},"entities":[{"id":"jsrf.stairhall","name":"教三 · 西楼梯 6F 至 RF","p":[-695.3028454573042,24.29,-105.5421780241349],"view":{"kind":"model","asset":"jsrf"}}]}

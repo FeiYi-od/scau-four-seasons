@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "id": "crouch",
+  "name": "平稳蹲起",
+  "seconds": 5,
+  "prompt": "Feet shoulder width, heels planted. Sink into a deep balanced squat, pause briefly, then rise naturally to standing."
+}

@@ -1,0 +1,395 @@
+import type {World} from '../kernel/world'
+import type {View} from '../view/scene'
+import {clamp} from '../kernel/math'
+import {walkStick} from '../systems/pace'
+import {drivingStick} from './drivingStick'
+import {crouchDepth} from '../systems/stance'
+import {screenDelta} from './display'
+import {MouseLook} from './mouseLook'
+import {FlightLook} from './flightLook'
+import {releaseInputs} from '../systems/actor'
+import {rest, type Motion} from '../kernel/protocol'
+
+const walkKey=(code:string)=>/^Key[WASD]$|^Arrow(Left|Right|Up|Down)$/.test(code)
+
+export class Controls{
+  keys=new Set<string>()
+  active=true
+  // The handset owns actions and the cursor. Only local travel and an
+  // intentional turn may still reach the world while it is open.
+  phoneWalk=false
+  editing=false
+  joystick={x:0,y:0}
+  braking=false
+  stroke=0
+  sensitivity=1
+  private heldTime=0
+  private last:Motion=rest()
+  private safeStop=false
+  private drag:number|null=null
+  private shot:number|null=null
+  private lines=new Map<string,'left'|'right'>()
+  private relay?:{start:number;hand:'left'|'right'}
+  private sight=new Set<string>()
+  lineAim?:import('../content/schema').Vec
+  private lastX=0
+  private lastY=0
+  private dx=0
+  private dy=0
+  private running=false
+  // This is an input preference, never a speed multiplier in the simulation.
+  // Recorded movement, analogue sticks and vehicles keep their original units.
+  private strolling=true
+  private lookTime=0
+  private flightLook=new FlightLook()
+  readonly mouse:MouseLook
+  get pointerLock(){return this.mouse.locked}
+  onAction:(id:string)=>void=()=>{}
+  constructor(private w:World,private view:View){
+    try{this.strolling=localStorage.getItem('wushan.controls.pace')!=='jog'}catch{}
+    const canvas=view.renderer.domElement
+    const pointer=(x:number,y:number,mobile=false)=>this.turnBy(x,y,mobile)
+    this.mouse=new MouseLook(canvas,pointer,()=>this.releaseMouse())
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden){this.mouse.end();this.reset()}
+    })
+    canvas.addEventListener('pointerdown',e=>{
+      if(!this.active)return
+      if(e.pointerType==='mouse'){
+        if(e.button===0||e.button===2&&w.state.appearance?.reel)this.mouse.enter()
+        if(e.button===2)this.lineDown('mouse')
+        if(e.button===0&&!w.actor.held)this.leftWrist()
+      }
+      if(e.pointerType==='mouse'&&e.button===0&&(w.actor.held||w.state.badminton)){
+        this.shot=e.pointerId;this.beginShot()
+      }else if(this.drag===null){
+        this.drag=e.pointerId;this.lastX=e.clientX;this.lastY=e.clientY
+      }
+      if(e.pointerType!=='mouse'||!this.mouse.engaged)canvas.setPointerCapture(e.pointerId)
+    })
+    // Only the first button of a mouse dispatches pointerdown, and
+    // pointerup can wait for the last button of a chord.
+    canvas.addEventListener('mousedown',e=>{
+      if(w.actor.device&&e.button===0&&e.buttons&2){this.beginShot();return}
+      if(e.button===2)this.lineDown('mouse')
+      if(e.button===0&&e.buttons&2&&!w.actor.held)this.leftWrist()
+    })
+    window.addEventListener('mouseup',e=>{
+      if(e.button===0)this.lineUp('mouse-left')
+      if(e.button===2)this.lineUp('mouse')
+    })
+    canvas.addEventListener('lostpointercapture',e=>{if(e.pointerType==='mouse'&&!(e.buttons&2))this.lineUp('mouse')})
+    document.addEventListener('pointermove',e=>{
+      if(!this.active)return
+      if(this.mouse.follow(e))return
+      if(e.pointerType==='mouse'&&(this.lines.has('key')||this.sight.has('key'))&&this.drag===null&&e.target===canvas){
+        pointer(e.movementX,e.movementY);return
+      }
+      if(this.drag===e.pointerId||this.shot===e.pointerId){
+        if(this.drag===e.pointerId)pointer(e.clientX-this.lastX,e.clientY-this.lastY,e.pointerType!=='mouse')
+        else pointer(e.movementX,e.movementY)
+        this.lastX=e.clientX;this.lastY=e.clientY
+      }
+    })
+    const end=(e:PointerEvent)=>{
+      if(e.pointerType==='mouse'){
+        if(!(e.buttons&2)||e.type==='pointercancel')this.lineUp('mouse')
+        if(!(e.buttons&1)||e.type==='pointercancel')this.lineUp('mouse-left')
+      }
+      if(e.pointerId===this.drag)this.drag=null
+      if(e.pointerId===this.shot){this.shot=null;this.endShot(e.type==='pointercancel')}
+    }
+    document.addEventListener('pointerup',end);document.addEventListener('pointercancel',end)
+    canvas.addEventListener('contextmenu',e=>e.preventDefault())
+    canvas.addEventListener('wheel',e=>{
+      if(!this.active)return
+      e.preventDefault()
+      const d=w.actor.device
+      if(d?.kind==='camera'){
+        const prior=w.state.devices?.[d.id]?.zoom??1
+        w.request({type:'zoom',value:clamp(prior-Math.sign(e.deltaY)*.25,1,4)})
+      }else if(w.actor.held&&e.shiftKey)this.rotate(Math.sign(e.deltaY)*Math.PI/12)
+      else view.zoom=clamp(view.zoom+e.deltaY*.004,1.7,8.4)
+    },{passive:false})
+    window.addEventListener('blur',()=>{this.mouse.end();this.reset()})
+    window.addEventListener('keydown',e=>{
+      if(this.editing||e.defaultPrevented)return
+      if(e.target instanceof HTMLElement&&e.code!=='Escape'&&
+        (e.target.matches('input,textarea,select')||e.target.isContentEditable))return
+      if(this.active&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.isComposing&&
+        (e.code==='ArrowUp'||e.code==='ArrowDown'||e.code==='ArrowLeft'||e.code==='ArrowRight'||e.code==='Enter'||e.code==='NumpadEnter')&&
+        (w.state.social?.reply?.aside?.step==='reply'||w.society.dialogue?.offer)){
+        e.preventDefault()
+        if(!e.repeat)this.onAction(e.code==='ArrowUp'||e.code==='ArrowLeft'?'prev-reply':
+          e.code==='ArrowDown'||e.code==='ArrowRight'?'next-reply':'pick-reply')
+        return
+      }
+      if(this.active&&!e.repeat&&(e.code==='ControlLeft'||e.code==='ControlRight')&&!e.metaKey&&!e.altKey){
+        this.onAction('crouch');return
+      }
+      if(e.metaKey||e.altKey||e.ctrlKey||e.isComposing)return
+      if(e.code==='Escape'&&this.active&&this.mouse.engaged){
+        this.mouse.toggle();e.preventDefault();return
+      }
+      if(e.code==='Escape'||e.code==='KeyP'||e.code==='Tab'&&this.active||e.code==='KeyM'||e.code==='KeyH'){
+        if(!e.repeat)this.onAction(e.code==='Escape'?'escape':e.code==='KeyM'?'map':e.code==='KeyH'?'help':'phone')
+        e.preventDefault();return
+      }
+      if(!this.active){
+        if(this.phoneWalk&&walkKey(e.code)){
+          e.preventDefault()
+          if(!e.repeat)this.keys.add(e.code)
+        }
+        return
+      }
+      if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
+      if(e.repeat)return
+      if(/^Key[WASD]$/.test(e.code))this.mouse.movementKey()
+      this.keys.add(e.code)
+      switch(e.code){
+        case 'KeyE':this.onAction('use');break
+        case 'KeyF':{
+          const cart=!w.actor.held&&!w.actor.riding&&!w.actor.transition&&!w.actor.seated?w.focus():undefined
+          const seat=w.seatChoice()?.seat
+          this.onAction(w.society.dialogue?.other?'other':w.panelFocus()?'panel':
+            cart?.ride?.cart?'cart-seat:'+cart.id:seat?.entry&&!w.actor.tether?'passenger:'+seat.slot:'use')
+          break
+        }
+        case 'KeyC':this.onAction('camera');break
+        case 'KeyN':this.onAction('crouch');break
+        case 'KeyT':
+          if(!w.actor.riding&&!w.actor.transition&&!w.actor.water?.swimming){
+            this.strolling=!this.strolling
+            const pace=this.strolling?'walk':'jog'
+            try{localStorage.setItem('wushan.controls.pace',pace)}catch{}
+            this.onAction('pace:'+pace)
+          }
+          break
+        case 'KeyB':this.onAction(w.state.badminton||w.actor.racket?'smash':w.actor.riding?'bell':'serve');break
+        case 'KeyR':this.onAction(w.actor.device?'device-alt':w.state.badminton||w.actor.racket?'net-drop':'rotate');break
+        case 'KeyY':if(w.actor.device)this.onAction('device-swap');break
+        case 'KeyQ':
+          if(w.actor.water?.swimming)break
+          if(w.actor.held&&!w.actor.device)this.onAction('reverse')
+          else this.lineDown('key')
+          break
+        case 'KeyG':this.onAction(w.actor.held?'drop':'lift');break
+        case 'KeyV':this.onAction('sound');break
+        case 'KeyL':this.onAction('lock');break
+        case 'KeyX':this.onAction('cancel');break
+        case 'KeyU':this.onAction('hud');break
+        case 'KeyZ':this.onAction('minimap');e.preventDefault();break
+        case 'F3':this.onAction('inspect');e.preventDefault();break
+        case 'Space':
+          if(w.actor.tether&&!w.actor.grounded)this.transfer()
+          else if(!w.actor.riding&&!w.actor.water?.submerged)this.onAction('jump')
+          break
+        case 'Enter':
+          if(w.state.social?.intro)this.onAction('use')
+          else this.beginShot()
+          e.preventDefault();break
+      }
+    })
+    window.addEventListener('keyup',e=>{
+      if(this.editing)return
+      this.keys.delete(e.code)
+      if(e.code==='KeyQ')this.lineUp('key')
+      if(e.code==='Enter')this.endShot()
+    })
+  }
+  private leftWrist(){
+    // Q is the one-button relay. Two physical mouse buttons (or thumbs)
+    // address the wrists independently; no click-duration guessing.
+    if(this.lines.has('key')&&!this.lines.has('mouse'))this.transfer()
+    else this.lineDown('mouse-left','left')
+  }
+  lineDown(source:string,hand:'left'|'right'='right'){
+    const a=this.w.actor,s=this.w.state
+    if(this.active&&a.device){
+      if(!this.sight.size)this.w.request({type:'aim',raised:true})
+      this.sight.add(source)
+      return
+    }
+    if(!this.active||!s.appearance?.reel||a.held||a.seated||a.riding||a.transition||a.righting||a.water?.swimming||s.badminton)return
+    if(this.lines.has(source))return
+    this.syncRelay()
+    // During a one-button relay the control that initiated it owns the
+    // receiving wrist. The opposite button can still add the free one.
+    for(const [button,bound] of this.lines){
+      const original=button.endsWith('-left')?'left':'right'
+      if(original===hand){this.lines.set(source,bound);return}
+    }
+    if([...this.lines.values()].includes(hand))hand=hand==='left'?'right':'left'
+    const aim=this.lineAim&&(a.flight||a.tether)?this.lineAim:undefined
+    this.w.request({type:'tether',op:'cast',hand,...(aim?{aim}:{})})
+    this.lines.set(source,hand)
+  }
+  private syncRelay(){
+    const t=this.w.actor.tether,relay=this.relay
+    if(!relay||t?.next)return
+    if(t&&t.start>relay.start&&t.hand!==relay.hand)
+      for(const [key,side] of this.lines)if(side===relay.hand)this.lines.set(key,t.hand??'right')
+    if(!t||t.start!==relay.start||this.w.state.tick>t.start)this.relay=undefined
+  }
+  transfer(){
+    if(!this.active)return
+    const t=this.w.actor.tether
+    if(t?.other){
+      this.w.request({type:'tether',op:'release'})
+      this.lines.clear()
+    }else if(this.lines.size||t){
+      if(t&&!t.next)this.relay={start:t.start,hand:t.hand??'right'}
+      this.w.request({type:'tether',op:'transfer',...(this.lineAim?{aim:this.lineAim}:{})})
+    }
+  }
+  lineUp(source:string){
+    if(this.sight.delete(source)&&!this.sight.size&&this.w.actor.device)this.w.request({type:'aim',raised:false})
+    if(this.w.actor.tether?.start!==this.relay?.start)this.syncRelay()
+    const hand=this.lines.get(source)
+    if(!hand)return
+    this.lines.delete(source)
+    if([...this.lines.values()].includes(hand))return
+    const dual=this.w.actor.tether?.other
+    this.w.request({type:'tether',op:'release',...(dual||this.lines.size?{hand}:{})})
+  }
+  // Handing the cursor back must not brake a moving vehicle or clear WASD.
+  // A hidden page or a lost window focus still releases every input.
+  private releaseMouse(){
+    this.lineUp('mouse')
+    this.lineUp('mouse-left')
+    if(this.shot!==null)this.endShot(true)
+    this.shot=this.drag=null
+    this.dx=this.dy=0
+  }
+  lock(){this.mouse.toggle()}
+  reset(keepWalk=false){
+    if(keepWalk){
+      for(const code of this.keys)if(!walkKey(code))this.keys.delete(code)
+    }else this.keys.clear()
+    // Opening a menu before the first physics step must cancel a queued cast too.
+    if(this.lines.size&&!this.w.actor.tether)this.w.request({type:'tether',op:'release'})
+    this.lines.clear();this.sight.clear();this.relay=undefined
+    this.lineAim=undefined
+    this.flightLook.reset()
+    this.braking=false;this.running=false;this.stroke=0
+    this.drag=null;this.shot=null;this.dx=0;this.dy=0
+    if(!keepWalk)this.joystick={x:0,y:0}
+    this.view.holding=false;this.heldTime=0
+    for(const cmd of releaseInputs(this.w.state)){
+      // A walk → phone → walk hand-off should not interrupt stride or
+      // insert a synthetic stop into the command recording.
+      if(keepWalk&&cmd.type==='move'&&!cmd.brake)continue
+      this.w.request(cmd)
+      if(cmd.type==='move'){
+        this.last={...rest(),...cmd}
+        this.safeStop=!!cmd.brake
+      }
+    }
+  }
+  rotate(radians:number){if(this.w.actor.held)this.w.request({type:'turn',radians})}
+  swing(shot:'clear'|'drop'|'smash'){
+    const lateral=Number(this.keys.has('KeyD'))-Number(this.keys.has('KeyA'))+this.joystick.x
+    const yaw=this.w.state.badminton?this.w.actor.yaw+Math.PI/2:0
+    this.w.request({type:'swing',shot,aim:clamp(lateral-Math.sin(yaw)*3,-1,1)})
+  }
+  beginShot(){
+    if(this.active&&this.w.actor.device){this.w.request({type:'activate'});return}
+    if(this.active&&(this.w.state.badminton||this.w.actor.racket)){this.swing('clear');return}
+    if(!this.active||!this.w.actor.held||this.view.holding)return
+    this.view.holding=true;this.heldTime=0
+  }
+  endShot(cancel=false){
+    if(this.view.holding&&this.w.actor.held){
+      if(cancel)this.w.request({type:'charge',value:0})
+      else this.w.request({type:'throw',charge:this.w.actor.charge,assist:this.view.assist})
+    }
+    this.view.holding=false;this.heldTime=0
+  }
+  private turnBy(dx:number,dy:number,touch:boolean){
+    const d=screenDelta(dx,dy)
+    this.dx+=d.x*(touch?.0063:.00345)*this.sensitivity
+    this.dy+=d.y*(touch?.0038:.0026)*this.sensitivity
+    this.lookTime=1.25
+  }
+  phoneLook(dx:number,dy:number,touch:boolean){
+    if(this.phoneWalk)this.turnBy(dx,dy,touch)
+  }
+  tick(dt:number){
+    if(!this.active&&!this.phoneWalk)return
+    const a=this.w.actor
+    if(this.relay&&this.w.actor.tether?.start!==this.relay.start)this.syncRelay()
+    this.lookTime-=dt
+    const down=(s:string)=>this.keys.has(s)?1:0
+    const lateral=down('KeyD')-down('KeyA'),ahead=down('KeyW')-down('KeyS')
+    const thumb=this.joystick,force=!!(down('ShiftLeft')||down('ShiftRight')||this.running)
+    const analogue=!force&&!lateral&&!ahead&&!a.riding&&!a.transition&&!a.water?.swimming&&!a.tether&&!a.flight
+    const quiet=(v:number)=>Math.abs(v)<.095?0:v
+    const sx=analogue?thumb.x:quiet(thumb.x),sy=analogue?thumb.y:quiet(thumb.y)
+    let x=clamp(lateral+sx,-1,1)
+    let y=clamp(ahead-sy,-1,1)
+    if(a.riding){
+      const drive=drivingStick(thumb.x,-thumb.y)
+      x=clamp(lateral+drive.right,-1,1)
+      y=clamp(ahead+drive.forward,-1,1)
+    }
+    const reach=Math.hypot(sx,sy)
+    let sprint=force||reach>.89
+    if(this.safeStop&&(x||y||!a.riding&&a.transition?.kind!=='mount'||a.riding&&Math.abs(this.w.state.vehicles[a.riding].speed)<.02))this.safeStop=false
+    const brake=this.safeStop||this.braking||!!(a.riding&&down('Space'))
+    if(!this.phoneWalk&&!a.riding&&!a.water?.swimming&&!a.transition&&!a.tether&&!a.flight&&!reach&&this.strolling&&!sprint){
+      const half=.5/Math.max(1,Math.hypot(x,y))
+      x*=half;y*=half
+    }
+    if(this.phoneWalk){
+      // Half-stick is the default on-foot walking pace. Even a full
+      // deflection, a held Shift or a prior jog preference cannot sprint.
+      if(analogue&&reach){
+        const rate=walkStick(x,y,crouchDepth(a))
+        x=rate.x;y=rate.y
+      }
+      const length=Math.hypot(x,y)
+      const speed=(lateral||ahead) ? .5 : .5*clamp((reach-.085)/.915)
+      const scale=length?speed/length:0
+      x*=scale;y*=scale;sprint=false
+    }else if(analogue&&reach){
+      const rate=walkStick(x,y,crouchDepth(a))
+      x=rate.x;y=rate.y;sprint=rate.sprint
+    }else if(!a.riding&&reach>0&&reach<.89){x=clamp(x*1.24,-1,1);y=clamp(y*1.24,-1,1)}
+    const vertical=a.water?.swimming?clamp(this.stroke+down('Space')-down('KeyQ'),-1,1):0
+    const travel=!this.view.first&&!a.held&&!a.riding&&!a.transition&&!a.seated&&!a.water?.swimming
+    const orient=this.w.state.badminton?'view':travel&&(x||y||this.last.orient==='travel'&&a.facing?.course)?'travel':undefined
+    const changed=this.last.orient!==orient||this.last.forward!==y||this.last.right!==x||this.last.sprint!==sprint||
+      this.last.brake!==brake||(this.last.vertical??0)!==vertical
+    const resume=(y||x||brake||vertical)&&!a.transition&&(a.motion.forward!==y||a.motion.right!==x||
+      a.motion.brake!==brake||(a.motion.vertical??0)!==vertical)
+    if(changed||resume){
+      this.last={forward:y,right:x,sprint,brake,...(vertical?{vertical}:{}),...(orient?{orient}:{})}
+      this.w.request({type:'move',...this.last})
+    }
+    const flying=!a.grounded&&(a.flight||a.tether)
+    // A keyboard player can bank the camera without a mouse. A deliberate
+    // look or a thumb drag takes priority over the linked turn.
+    const turn=down('ArrowRight')-down('ArrowLeft')
+    const bank=flying&&!turn&&this.lookTime<=0&&this.drag===null?x:0
+    const dx=dt*(turn*(flying?2.87:2.2)+bank*1.72)
+    const dy=(down('ArrowDown')-down('ArrowUp'))*dt*1.38
+    let yaw=a.yaw-this.dx-dx
+    if(a.riding&&!a.transition&&this.lookTime<0&&this.drag===null&&!dx){
+      const v=this.w.state.vehicles[a.riding]
+      if(Math.abs(v.speed)>.5)yaw+=Math.atan2(Math.sin(v.yaw-yaw),Math.cos(v.yaw-yaw))*(1-Math.exp(-dt*4.4))
+    }
+    const follow=this.phoneWalk?0:this.flightLook.pitchDelta(dt,a.pitch,a.v[1],!!a.tether,!!a.flight,a.grounded,
+      !!(this.dx||this.dy||dy||turn||this.lines.size||this.drag!==null),
+      !this.view.first&&!this.view.reducedMotion&&!this.view.orbit&&!a.riding&&!a.seated&&!a.transition&&!a.water?.swimming)
+    if(yaw!==a.yaw||this.dy||dy||follow){
+      this.w.request({type:'look',yaw,pitch:a.pitch-this.dy-dy+follow})
+      this.dx=0;this.dy=0
+    }
+    if(!a.held)this.view.holding=false
+    if(this.view.holding){
+      this.heldTime+=dt
+      const raw=(this.heldTime/1.13)%2,value=raw>1?2-raw:raw
+      this.w.request({type:'charge',value})
+    }
+  }
+}

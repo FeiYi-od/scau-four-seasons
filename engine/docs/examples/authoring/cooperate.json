@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "map": "workshop",
+  "changes": [
+    {
+      "schema": 1, "map": "workshop", "id": "mei.launcher", "author": "mei",
+      "pack": "field.phone", "create": {"title": "观测工具", "requires": ["field.weather"]},
+      "edits": [
+        {
+          "op": "add", "section": "apps",
+          "value": {
+            "id": "field.journal", "title": "天气观测", "description": "记录一场傍晚的阵雨", "icon": "bookmark",
+            "entries": [
+              {"id": "start", "title": "开始记录", "icon": "flag", "cmd": {"type": "action", "id": "field.observe"}},
+              {"id": "dusk", "title": "等到傍晚", "icon": "evening", "cmd": {"type": "time", "hour": 18}},
+              {"id": "rain", "title": "阵雨", "icon": "rain", "cmd": {"type": "weather", "mode": "rain", "seconds": 0.2}},
+              {"id": "clear", "title": "放晴", "icon": "sun", "cmd": {"type": "weather", "mode": "clear", "seconds": 0.2}}
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "schema": 1, "map": "workshop", "id": "yu.observation", "author": "yu",
+      "pack": "field.weather", "create": {"title": "雨后观测", "requires": []},
+      "edits": [
+        {
+          "op": "add", "section": "actions",
+          "value": {
+            "id": "field.observe", "title": "雨后观测", "description": "傍晚开始，记录从下雨到放晴的变化", "icon": "flag",
+            "steps": [
+              {"label": "等到傍晚", "on": {"type": "time.changed", "where": {"hour": {"gte": 17, "lte": 19}}}},
+              {"label": "观察降雨", "on": {"type": "weather.changed", "where": {"mode": "rain"}}},
+              {"label": "等待放晴", "on": {"type": "weather.changed", "where": {"mode": "clear"}}}
+            ]
+          }
+        },
+        {
+          "op": "add", "section": "rules",
+          "value": {
+            "id": "field.log", "on": {"type": "activity.completed", "subject": "field.observe"},
+            "do": [{"op": "increment", "key": "field.entries", "amount": 1}]
+          }
+        }
+      ]
+    }
+  ],
+  "checks": [
+    {
+      "id": "review.rain",
+      "steps": [
+        {"cmd": {"type": "invoke", "id": "field.journal.start"}},
+        {"cmd": {"type": "invoke", "id": "field.journal.dusk"}},
+        {"cmd": {"type": "invoke", "id": "field.journal.rain"}, "ticks": 22},
+        {"cmd": {"type": "invoke", "id": "field.journal.clear"}, "ticks": 22}
+      ],
+      "expect": [
+        {"type": "time.changed", "origin": "agent", "where": {"hour": 18}},
+        {"type": "weather.changed", "where": {"mode": "rain"}},
+        {"type": "activity.completed", "subject": "field.observe", "where": {"stage": 3}},
+        {"type": "state.changed", "origin": "rule", "subject": "field.log", "where": {"key": "field.entries", "value": 1}}
+      ]
+    }
+  ],
+  "budget": {"deltaPages": 0, "deltaBytes": 20000}
+}

@@ -1,0 +1,1995 @@
+{
+  "schema": 1,
+  "revision": "5aaecd112ef3d753dd4d32399678cfb34f0198be",
+  "survey": "e938abc23120162986787868afc4889a357df7795e57e0516084890788dacc1c",
+  "assembly": "89e5da2e2b72ebdb246df3b99083bc9f239d19da9ea7879eb6f1c0a4f1be9657",
+  "blend": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+  "base": "366e93eef671edcd9251f388b67008fab47b8c710417be65dc5fe04c43eea8d1",
+  "objects": 49451,
+  "groups": {
+    "south": {
+      "collection": "R79 · 南区",
+      "sites": [
+        "south-huarui",
+        "south-ruting",
+        "south-linfeng"
+      ],
+      "objects": 251,
+      "frames": [
+        254,
+        262
+      ],
+      "retired": [
+        "华瑞亭 ｜ 693383712",
+        "湿地水亭 ｜ 693481410"
+      ],
+      "adjusted": [
+        "R74 · 按底图台阶线修坡 · 踏步",
+        "R74 · 台阶防滑边",
+        "三馆林带 · 乔木 1",
+        "三馆林带 · 乔木 2",
+        "三馆林带 · 林下 0",
+        "三馆林带 · 林下 1",
+        "滨水步桥 693481411"
+      ]
+    },
+    "center": {
+      "collection": "R79 · 中心区",
+      "sites": [
+        "center-zhuyuan-east",
+        "center-tianjiabing",
+        "center-archives"
+      ],
+      "objects": 771,
+      "frames": [
+        263,
+        268
+      ],
+      "retired": [
+        "竹园宾馆 ∙ 湖畔东翼",
+        "竹园宾馆 ∙ 露台与弧形雨棚",
+        "接管26 ｜ 竹园宾馆 ∙ 湖畔东翼",
+        "田家炳体育馆 ｜ 205485826",
+        "图书馆 · 后座 ｜ 614119183",
+        "检修层 ｜ 614119183"
+      ],
+      "adjusted": []
+    },
+    "taishan": {
+      "collection": "R79 · 泰山",
+      "sites": [
+        "TS-012",
+        "TS-009",
+        "TS-010",
+        "TS-008"
+      ],
+      "objects": 275,
+      "frames": [
+        269,
+        278
+      ],
+      "retired": [
+        "教学科研楼 ｜ 205502513",
+        "屋面25 ｜ 教学科研楼 ｜ 205502513",
+        "检修层 ｜ 205502513",
+        "窗内24 / 遮光与内衬 · 教学科研楼 ｜ 205502513",
+        "泰山 · 泳池 205495148",
+        "泰山 · 泳池 205495155",
+        "泰山 · 泳池铺装",
+        "泰山 · 西看台"
+      ],
+      "adjusted": []
+    },
+    "qilin_south": {
+      "collection": "R79 · 启林南",
+      "sites": [
+        "qilin-south-32",
+        "qilin-south-36",
+        "qilin-south-35"
+      ],
+      "objects": 8926,
+      "frames": [
+        279,
+        287
+      ],
+      "retired": [
+        "住宅 ｜ 1159609637",
+        "检修层 ｜ 1159609637",
+        "屋面25 ｜ 住宅 ｜ 1159609637",
+        "住宅 ｜ 1159609640",
+        "检修层 ｜ 1159609640",
+        "屋面25 ｜ 住宅 ｜ 1159609640",
+        "住宅 ｜ 1159609635",
+        "检修层 ｜ 1159609635",
+        "屋面25 ｜ 住宅 ｜ 1159609635"
+      ],
+      "adjusted": [
+        "入校 · 入校 · 全域 · 乔木 0",
+        "入校 · 入校 · 全域 · 乔木 3",
+        "入校 · 入校 · 全域 · 林下 0",
+        "入校 · 入校 · 全域 · 林下 1",
+        "入校 · 入校 · 全域 · 林下 2",
+        "入校 · 入校 · 全域 · 林下 3",
+        "入校 · 全域 · 乔木 2"
+      ]
+    }
+  },
+  "areas": [
+    {
+      "area": "中心区",
+      "total": 24,
+      "dedicated": 4,
+      "generic": 2,
+      "pending": 4,
+      "unmatched": 14
+    },
+    {
+      "area": "南区",
+      "total": 19,
+      "dedicated": 10,
+      "generic": 2,
+      "pending": 1,
+      "unmatched": 6
+    },
+    {
+      "area": "历史建筑区",
+      "total": 26,
+      "dedicated": 5,
+      "generic": 10,
+      "pending": 0,
+      "unmatched": 11
+    },
+    {
+      "area": "华山",
+      "total": 83,
+      "dedicated": 5,
+      "generic": 46,
+      "pending": 12,
+      "unmatched": 20
+    },
+    {
+      "area": "嵩山",
+      "total": 73,
+      "dedicated": 2,
+      "generic": 63,
+      "pending": 4,
+      "unmatched": 4
+    },
+    {
+      "area": "泰山",
+      "total": 27,
+      "dedicated": 8,
+      "generic": 17,
+      "pending": 1,
+      "unmatched": 1
+    },
+    {
+      "area": "启林北",
+      "total": 25,
+      "dedicated": 1,
+      "generic": 20,
+      "pending": 0,
+      "unmatched": 4
+    },
+    {
+      "area": "燕山",
+      "total": 56,
+      "dedicated": 0,
+      "generic": 16,
+      "pending": 0,
+      "unmatched": 40
+    },
+    {
+      "area": "启林南",
+      "total": 16,
+      "dedicated": 6,
+      "generic": 6,
+      "pending": 4,
+      "unmatched": 0
+    },
+    {
+      "area": "茶山",
+      "total": 23,
+      "dedicated": 0,
+      "generic": 0,
+      "pending": 0,
+      "unmatched": 23
+    }
+  ],
+  "changes": {
+    "ZX-003": {
+      "model": "center-archives",
+      "revision": "R79"
+    },
+    "ZX-005": {
+      "model": "center-tianjiabing",
+      "revision": "R79"
+    },
+    "NQ-008": {
+      "model": "south-sixth",
+      "revision": "R78"
+    },
+    "NQ-009": {
+      "model": "south-xiangyuan",
+      "revision": "R78"
+    },
+    "HS-052": {
+      "model": "XY / 测地原点",
+      "revision": "R78"
+    },
+    "TS-015": {
+      "model": "ts-dorm-03",
+      "revision": "R78"
+    },
+    "TS-016": {
+      "model": "ts-dorm-04",
+      "revision": "R78"
+    },
+    "TS-019": {
+      "model": "ts-dorm-07",
+      "revision": "R78"
+    },
+    "TS-020": {
+      "model": "ts-dorm-08",
+      "revision": "R78"
+    },
+    "QN-008": {
+      "model": "qilin-south-32",
+      "revision": "R79"
+    },
+    "QN-009": {
+      "model": "qilin-south-33",
+      "revision": "R78"
+    },
+    "QN-010": {
+      "model": "qilin-south-34",
+      "revision": "R78"
+    },
+    "QN-011": {
+      "model": "qilin-south-35",
+      "revision": "R79"
+    },
+    "QN-012": {
+      "model": "qilin-south-36",
+      "revision": "R79"
+    }
+  },
+  "sites": [
+    {
+      "id": "south-huarui",
+      "name": "华瑞亭 · 重檐八角亭与奋进石",
+      "zone": "south",
+      "codes": [
+        "NQ-023"
+      ],
+      "keys": [
+        "693383712"
+      ],
+      "xz": [
+        -509.0538,
+        313.9879
+      ],
+      "candidate": false,
+      "source": "src/districts/south/huarui.py",
+      "review": "入口台阶和植栽",
+      "views": [
+        {
+          "frame": 254,
+          "key": "huarui_0",
+          "title": "华瑞亭 · 正面实拍对照",
+          "eye": [
+            -507.427,
+            -3.07,
+            300.47
+          ],
+          "target": [
+            -509.448,
+            -1.07,
+            313.921
+          ],
+          "lens": 34
+        },
+        {
+          "frame": 255,
+          "key": "huarui_3",
+          "title": "华瑞亭 · 西北侧与奋进石",
+          "eye": [
+            -517.152,
+            -2.82,
+            304.302
+          ],
+          "target": [
+            -509.48,
+            -1.62,
+            313.51
+          ],
+          "lens": 30
+        },
+        {
+          "frame": 256,
+          "key": "huarui_4",
+          "title": "华瑞亭 · 南侧背坡与后阶",
+          "eye": [
+            -509.364,
+            -2.77,
+            326.613
+          ],
+          "target": [
+            -509.054,
+            -1.22,
+            313.988
+          ],
+          "lens": 32
+        }
+      ]
+    },
+    {
+      "id": "south-ruting",
+      "name": "儒亭 · 鄱阳湖南岸重檐八角水亭",
+      "zone": "south",
+      "codes": [
+        "NQ-024"
+      ],
+      "keys": [
+        "693481410"
+      ],
+      "xz": [
+        -357.8465,
+        453.6885
+      ],
+      "candidate": false,
+      "source": "src/districts/south/ruting.py",
+      "review": "步桥 693481411 与桥栏需同步替换，纵坡未实测",
+      "views": [
+        {
+          "frame": 257,
+          "key": "ruting_0",
+          "title": "儒亭 · 正面实拍对照",
+          "eye": [
+            -355.673,
+            -9.41,
+            438.641
+          ],
+          "target": [
+            -357.846,
+            -7.11,
+            453.688
+          ],
+          "lens": 35
+        },
+        {
+          "frame": 258,
+          "key": "ruting_2",
+          "title": "儒亭 · 北入口人视近景",
+          "eye": [
+            -356.471,
+            -9.56,
+            443.984
+          ],
+          "target": [
+            -357.846,
+            -7.21,
+            453.688
+          ],
+          "lens": 24
+        },
+        {
+          "frame": 259,
+          "key": "ruting_3",
+          "title": "儒亭 · 匾额挂落与青绿雀替微距",
+          "eye": [
+            -355.133,
+            -8.51,
+            448.326
+          ],
+          "target": [
+            -357.436,
+            -7.61,
+            450.716
+          ],
+          "lens": 48
+        }
+      ]
+    },
+    {
+      "id": "south-linfeng",
+      "name": "林风亭 · 树木园正门西侧重檐六角亭与白石长阶",
+      "zone": "south",
+      "codes": [
+        "JD-11a"
+      ],
+      "keys": [
+        "856024876"
+      ],
+      "xz": [
+        99.0,
+        450.4
+      ],
+      "candidate": false,
+      "source": "src/districts/south/linfeng.py",
+      "review": "原有长阶和树木有调整，踏步和扶手尺寸待核",
+      "views": [
+        {
+          "frame": 260,
+          "key": "linfeng_1",
+          "title": "林风亭 · 长阶与重檐仰视",
+          "eye": [
+            96.9,
+            1.77,
+            468.8
+          ],
+          "target": [
+            99.4,
+            6.27,
+            451.8
+          ],
+          "lens": 28
+        },
+        {
+          "frame": 261,
+          "key": "linfeng_2",
+          "title": "林风亭 · 匾额与楹联",
+          "eye": [
+            99.15,
+            4.97,
+            457.8
+          ],
+          "target": [
+            99.0,
+            6.12,
+            452.8
+          ],
+          "lens": 46
+        },
+        {
+          "frame": 262,
+          "key": "linfeng_8",
+          "title": "林风亭 · 紫荆路至树木园俯视",
+          "eye": [
+            82.5,
+            19.97,
+            474.4
+          ],
+          "target": [
+            99.5,
+            4.27,
+            455.9
+          ],
+          "lens": 32
+        }
+      ]
+    },
+    {
+      "id": "center-zhuyuan-east",
+      "name": "竹园宾馆 · 湖畔东翼",
+      "zone": "center",
+      "codes": [
+        "ZX-024"
+      ],
+      "keys": [
+        "03148d54-005f-426a-99f6-f6ea00ca288f"
+      ],
+      "xz": [
+        -181.467,
+        247.701
+      ],
+      "candidate": false,
+      "source": "src/districts/center/lakeside.py",
+      "review": "只对应东翼，宾馆 A/B/C 栋未对号",
+      "views": [
+        {
+          "frame": 263,
+          "key": "lakeside_02_canopy_terrace",
+          "title": "竹园东翼 · 二层露台与弧棚近景",
+          "eye": [
+            -198.5,
+            4.47,
+            231.0
+          ],
+          "target": [
+            -181.5,
+            4.27,
+            242.0
+          ],
+          "lens": 26.0
+        },
+        {
+          "frame": 264,
+          "key": "lakeside_05_overview_southrow",
+          "title": "竹园东翼 · 鸟瞰东翼与南排衔接",
+          "eye": [
+            -194.0,
+            27.87,
+            192.0
+          ],
+          "target": [
+            -195.0,
+            4.37,
+            256.0
+          ],
+          "lens": 28.0
+        }
+      ]
+    },
+    {
+      "id": "center-tianjiabing",
+      "name": "田家炳体育馆 · 综合训练馆",
+      "zone": "center",
+      "codes": [
+        "ZX-005"
+      ],
+      "keys": [
+        "205485826"
+      ],
+      "xz": [
+        -93.8702,
+        246.9532
+      ],
+      "candidate": false,
+      "source": "src/districts/center/gymnasium.py",
+      "review": "馆内待核，区别于南区综合体育馆",
+      "views": [
+        {
+          "frame": 265,
+          "key": "gymnasium_06_aerial_east_overview",
+          "title": "田家炳体育馆 · 东南鸟瞰波浪屋盖与东立面",
+          "eye": [
+            -24.0,
+            45.87,
+            334.0
+          ],
+          "target": [
+            -96.0,
+            12.87,
+            246.0
+          ],
+          "lens": 28.0
+        },
+        {
+          "frame": 266,
+          "key": "gymnasium_south_portal",
+          "title": "田家炳体育馆 · 南入口门厅与雨棚",
+          "eye": [
+            -91.4,
+            6.35,
+            305.7
+          ],
+          "target": [
+            -93.72,
+            7.1,
+            299.35
+          ],
+          "lens": 21.0
+        }
+      ]
+    },
+    {
+      "id": "center-archives",
+      "name": "华南农业大学档案馆（档案楼 · 49号楼）",
+      "zone": "center",
+      "codes": [
+        "ZX-003"
+      ],
+      "keys": [
+        "614119183"
+      ],
+      "xz": [
+        -465.45,
+        -95.3
+      ],
+      "candidate": false,
+      "source": "src/districts/center/archives.py",
+      "review": "背窗待核，检查屋顶天窗和西门廊",
+      "views": [
+        {
+          "frame": 267,
+          "key": "archives_06_aerial_skylight_roof",
+          "title": "档案馆 · 西南鸟瞰平屋面大天窗与周边总馆尺度",
+          "eye": [
+            -503.659,
+            39.13,
+            -52.7315
+          ],
+          "target": [
+            -469.368,
+            13.13,
+            -94.4943
+          ],
+          "lens": 26.0
+        },
+        {
+          "frame": 268,
+          "key": "archives_west_portal",
+          "title": "档案馆 · 西入口门框与门廊",
+          "eye": [
+            -492.6326,
+            6.55,
+            -89.9656
+          ],
+          "target": [
+            -486.1679,
+            8.28,
+            -91.2949
+          ],
+          "lens": 21.0
+        }
+      ]
+    },
+    {
+      "id": "taishan-maker18",
+      "name": "创新创业学院 · 创客空间",
+      "zone": "taishan",
+      "codes": [
+        "TS-012"
+      ],
+      "keys": [
+        "205502513"
+      ],
+      "xz": [
+        1094.764,
+        667.984
+      ],
+      "candidate": true,
+      "source": "src/districts/taishan/maker18/build.py",
+      "review": "校方 18 栋、地图 28 栋，轮廓仅为候选",
+      "views": [
+        {
+          "frame": 269,
+          "key": "ts_maker18_front_clear",
+          "title": "创客空间 · 西立面",
+          "eye": [
+            1031.5,
+            3.07,
+            668.5
+          ],
+          "target": [
+            1055.3,
+            6.87,
+            668.5
+          ],
+          "lens": 22.0
+        },
+        {
+          "frame": 270,
+          "key": "ts_maker18_entry_close",
+          "title": "创客空间 · 门廊",
+          "eye": [
+            1050.7,
+            0.12,
+            667.8
+          ],
+          "target": [
+            1056.0,
+            0.72,
+            667.8
+          ],
+          "lens": 22.0
+        },
+        {
+          "frame": 271,
+          "key": "ts_maker18_tower_close",
+          "title": "创客空间 · 塔楼",
+          "eye": [
+            1042.5,
+            2.07,
+            663.5
+          ],
+          "target": [
+            1055.4,
+            7.27,
+            654.8
+          ],
+          "lens": 24.0
+        }
+      ]
+    },
+    {
+      "id": "taishan-eastpool",
+      "name": "东区游泳场与更衣室看台",
+      "zone": "taishan",
+      "codes": [
+        "TS-009",
+        "TS-010"
+      ],
+      "keys": [
+        "205495148",
+        "205495155"
+      ],
+      "xz": [
+        709.195,
+        429.541
+      ],
+      "candidate": false,
+      "source": "src/districts/taishan/eastpool/build.py",
+      "review": "两份登记共用一个模块，更衣室内部待核",
+      "views": [
+        {
+          "frame": 272,
+          "key": "ts_eastpool_se_aerial",
+          "title": "东区游泳场 · 双池",
+          "eye": [
+            758.0,
+            25.87,
+            492.0
+          ],
+          "target": [
+            706.0,
+            -1.63,
+            428.0
+          ],
+          "lens": 26.0
+        },
+        {
+          "frame": 273,
+          "key": "ts_eastpool_south_blocks",
+          "title": "东区游泳场 · 出发台",
+          "eye": [
+            726.0,
+            -0.93,
+            468.2
+          ],
+          "target": [
+            713.5,
+            -3.03,
+            456.0
+          ],
+          "lens": 28.0
+        },
+        {
+          "frame": 274,
+          "key": "ts_eastpool_grandstand_hero",
+          "title": "更衣室看台 · 滨池侧",
+          "eye": [
+            730.5,
+            8.87,
+            458.0
+          ],
+          "target": [
+            694.0,
+            -0.63,
+            426.0
+          ],
+          "lens": 28.0
+        },
+        {
+          "frame": 275,
+          "key": "ts_eastpool_portal_close",
+          "title": "更衣室看台 · 中央入口",
+          "eye": [
+            710.0,
+            -1.38,
+            432.5
+          ],
+          "target": [
+            699.2,
+            -1.53,
+            432.5
+          ],
+          "lens": 24.0
+        }
+      ]
+    },
+    {
+      "id": "taishan-weststand",
+      "name": "东区运动场西看台",
+      "zone": "taishan",
+      "codes": [
+        "TS-008"
+      ],
+      "keys": [
+        "205495150"
+      ],
+      "xz": [
+        557.483,
+        363.4445
+      ],
+      "candidate": false,
+      "source": "src/districts/taishan/weststand/build.py",
+      "review": "主拱下方、座席排数与台下房间待核",
+      "views": [
+        {
+          "frame": 276,
+          "key": "ts_weststand_hero_271",
+          "title": "东区运动场 · 西看台",
+          "eye": [
+            695.0,
+            41.87,
+            468.0
+          ],
+          "target": [
+            560.0,
+            7.87,
+            363.5
+          ],
+          "lens": 34.0
+        },
+        {
+          "frame": 277,
+          "key": "ts_weststand_track_front",
+          "title": "东区运动场 · 跑道侧",
+          "eye": [
+            622.0,
+            2.07,
+            364.5
+          ],
+          "target": [
+            558.0,
+            8.37,
+            364.5
+          ],
+          "lens": 20.0
+        },
+        {
+          "frame": 278,
+          "key": "ts_weststand_arch_underside",
+          "title": "东区运动场 · 主拱下方",
+          "eye": [
+            584.0,
+            2.87,
+            386.0
+          ],
+          "target": [
+            559.0,
+            14.87,
+            356.0
+          ],
+          "lens": 24.0
+        }
+      ]
+    },
+    {
+      "id": "qilin-south-32",
+      "name": "启林南 32 栋 · 南向阳台、西退台翼、北中庭外廊与 33-32 连廊核心筒",
+      "zone": "qilin_south",
+      "codes": [
+        "QN-008"
+      ],
+      "keys": [
+        "1159609637"
+      ],
+      "xz": [
+        947.34585,
+        -125.33317
+      ],
+      "candidate": false,
+      "source": "src/districts/qilin_south/dorm32.py",
+      "review": "与 33 栋的东连廊、架空层",
+      "views": [
+        {
+          "frame": 279,
+          "key": "q32_south32_mid",
+          "title": "启南32 · 32 栋南立面阳台、百叶与外机中景",
+          "eye": [
+            921.0,
+            4.37,
+            -103.5
+          ],
+          "target": [
+            942.0,
+            6.37,
+            -119.5
+          ],
+          "lens": 28.0
+        },
+        {
+          "frame": 280,
+          "key": "q32_courtyard_core",
+          "title": "启南32 · 33-32 中庭东望北外廊、电梯核心筒与东连廊",
+          "eye": [
+            919.5,
+            9.37,
+            -140.5
+          ],
+          "target": [
+            956.0,
+            10.37,
+            -134.5
+          ],
+          "lens": 24.0
+        },
+        {
+          "frame": 281,
+          "key": "q32_east_bridge",
+          "title": "启南32 · 东连廊全貌、屋顶白色机房与首层架空",
+          "eye": [
+            1008.0,
+            19.87,
+            -138.0
+          ],
+          "target": [
+            975.0,
+            8.87,
+            -136.0
+          ],
+          "lens": 24.0
+        }
+      ]
+    },
+    {
+      "id": "qilin-south-36",
+      "name": "启林南 36 栋 · 北向 33 跨沿街阳台、坡地台基、南中庭外廊与 36-34 双跨楼连廊",
+      "zone": "qilin_south",
+      "codes": [
+        "QN-012"
+      ],
+      "keys": [
+        "1159609640"
+      ],
+      "xz": [
+        929.964,
+        -221.1545
+      ],
+      "candidate": false,
+      "source": "src/districts/qilin_south/dorm36.py",
+      "review": "与 34 栋的西连廊和坡脚",
+      "views": [
+        {
+          "frame": 282,
+          "key": "q36_hero2007_west",
+          "title": "启南36 · 西北望 36 栋北立面、西山墙与 36-34 西连廊（同 qln2007 方向）",
+          "eye": [
+            818.0,
+            7.87,
+            -256.0
+          ],
+          "target": [
+            886.0,
+            9.37,
+            -213.0
+          ],
+          "lens": 28.0
+        },
+        {
+          "frame": 283,
+          "key": "q36_north36_mid",
+          "title": "启南36 · 36 栋北向沿街阳台立面、蓝灰边框与坡地台基中景",
+          "eye": [
+            904.0,
+            5.37,
+            -248.0
+          ],
+          "target": [
+            926.0,
+            8.37,
+            -226.0
+          ],
+          "lens": 26.0
+        },
+        {
+          "frame": 284,
+          "key": "q36_west_bridge_detail",
+          "title": "启南36 · 36-34 西连廊双圆立柱、白实心栏板、青灰雨棚与坡脚近景",
+          "eye": [
+            857.0,
+            2.87,
+            -209.0
+          ],
+          "target": [
+            878.0,
+            5.37,
+            -209.5
+          ],
+          "lens": 28.0
+        }
+      ]
+    },
+    {
+      "id": "qilin-south-35",
+      "name": "启林南 35 栋 · 南向 13 跨阳台、北中庭外廊与 36-35 双跨楼连廊",
+      "zone": "qilin_south",
+      "codes": [
+        "QN-011"
+      ],
+      "keys": [
+        "1159609635"
+      ],
+      "xz": [
+        959.48663,
+        -197.14879
+      ],
+      "candidate": false,
+      "source": "src/districts/qilin_south/dorm35.py",
+      "review": "与 36 栋的连廊、雨棚外铺面接路",
+      "views": [
+        {
+          "frame": 285,
+          "key": "q35_south35_mid",
+          "title": "启南35 · 35 栋南向 13 跨阳台立面、百叶、西南角槽与坡地台基全幅中景",
+          "eye": [
+            935.0,
+            5.87,
+            -161.5
+          ],
+          "target": [
+            960.5,
+            8.07,
+            -191.5
+          ],
+          "lens": 25.0
+        },
+        {
+          "frame": 286,
+          "key": "q35_west_gap_bridge",
+          "title": "启南35 · 34-35 通道望 35 栋西山墙、西北凹槽与 35-36 西连廊实体井筒/蓝裙桥",
+          "eye": [
+            927.5,
+            8.87,
+            -176.5
+          ],
+          "target": [
+            937.5,
+            9.37,
+            -206.0
+          ],
+          "lens": 29.0
+        },
+        {
+          "frame": 287,
+          "key": "q35_aerial247_cluster",
+          "title": "启南35 · 西南航拍对照 36-35-34-33-32 五楼完整组团（同 qln247 方向）",
+          "eye": [
+            824.0,
+            67.87,
+            -118.0
+          ],
+          "target": [
+            934.0,
+            8.87,
+            -200.0
+          ],
+          "lens": 26.0
+        }
+      ]
+    }
+  ],
+  "additional": [
+    {
+      "code": "ZX-007",
+      "name": "原华南农学院教授住宅（1953年）",
+      "area": "center",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 2
+    },
+    {
+      "code": "ZX-008",
+      "name": "原华南农学院教授住宅（1952年）",
+      "area": "center",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 3
+    },
+    {
+      "code": "ZX-012",
+      "name": "华南农学院巢湖路独立住宅（校园纪念品部）",
+      "area": "center",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 4
+    },
+    {
+      "code": "ZX-022",
+      "name": "竹园宾馆南排（工程分区）",
+      "area": "center",
+      "reason": "合并部件",
+      "outlineHint": "986109451",
+      "survey": "按翼有模型",
+      "row": 5
+    },
+    {
+      "code": "ZX-023",
+      "name": "竹园宾馆湖畔西翼（工程分区）",
+      "area": "center",
+      "reason": "合并部件",
+      "outlineHint": "72bc83a8-6cd6-49a7-ab75-4d7b633a5998",
+      "survey": "按翼有模型",
+      "row": 6
+    },
+    {
+      "code": "ZX-024",
+      "name": "竹园宾馆湖畔东翼（工程分区）",
+      "area": "center",
+      "reason": "合并部件",
+      "outlineHint": "03148d54-005f-426a-99f6-f6ea00ca288f",
+      "survey": "按翼有模型",
+      "row": 7
+    },
+    {
+      "code": "ZX-026",
+      "name": "竹园宾馆前台大厅",
+      "area": "center",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 8
+    },
+    {
+      "code": "ZX-030",
+      "name": "竹园餐厅包间（原培训中心课室）",
+      "area": "center",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 9
+    },
+    {
+      "code": "ZX-031",
+      "name": "竹园宾馆配电房",
+      "area": "center",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 10
+    },
+    {
+      "code": "ZX-032",
+      "name": "华农石牌茶（原接待中心保安宿舍）",
+      "area": "center",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 11
+    },
+    {
+      "code": "NQ-012",
+      "name": "东园酒家",
+      "area": "south",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 12
+    },
+    {
+      "code": "NQ-019",
+      "name": "综合体育馆附属环廊及连桥",
+      "area": "south",
+      "reason": "合并部件",
+      "outlineHint": "1492101746",
+      "survey": "专项",
+      "row": 13
+    },
+    {
+      "code": "NQ-020",
+      "name": "西南校门（含门卫室）",
+      "area": "south",
+      "reason": "构筑物或场地",
+      "outlineHint": "",
+      "survey": "专项",
+      "row": 14
+    },
+    {
+      "code": "NQ-021",
+      "name": "茶山广场牌坊门",
+      "area": "south",
+      "reason": "构筑物或场地",
+      "outlineHint": "",
+      "survey": "专项",
+      "row": 15
+    },
+    {
+      "code": "NQ-023",
+      "name": "华瑞亭（底图暂名）",
+      "area": "south",
+      "reason": "构筑物或场地",
+      "outlineHint": "693383712",
+      "survey": "待核",
+      "row": 16
+    },
+    {
+      "code": "NQ-024",
+      "name": "湿地水亭（底图暂名）",
+      "area": "south",
+      "reason": "构筑物或场地",
+      "outlineHint": "693481410",
+      "survey": "待核",
+      "row": 17
+    },
+    {
+      "code": "LS-002",
+      "name": "石坊钟亭（四号楼西南角）",
+      "area": "history",
+      "reason": "构筑物或场地",
+      "outlineHint": "",
+      "survey": "专项",
+      "row": 18
+    },
+    {
+      "code": "LS-009",
+      "name": "原华南农学院畜牧兽医系楼",
+      "area": "history",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 19
+    },
+    {
+      "code": "LS-014",
+      "name": "原华南农学院农学系实验楼",
+      "area": "history",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 20
+    },
+    {
+      "code": "LS-015",
+      "name": "原华南农学院园艺系实验楼",
+      "area": "history",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 21
+    },
+    {
+      "code": "LS-020",
+      "name": "原华南农学院化学、植物基础课实验室",
+      "area": "history",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 22
+    },
+    {
+      "code": "LS-021",
+      "name": "原华南农业大学电镜中心",
+      "area": "history",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 23
+    },
+    {
+      "code": "LS-023",
+      "name": "农博馆配电房",
+      "area": "history",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 24
+    },
+    {
+      "code": "LS-029",
+      "name": "惠泽亭",
+      "area": "history",
+      "reason": "构筑物或场地",
+      "outlineHint": "693481413",
+      "survey": "专项",
+      "row": 25
+    },
+    {
+      "code": "LS-034",
+      "name": "水电仓库1",
+      "area": "history",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 26
+    },
+    {
+      "code": "LS-035",
+      "name": "水电仓库2",
+      "area": "history",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 27
+    },
+    {
+      "code": "LS-037",
+      "name": "玉泉山庄南楼",
+      "area": "history",
+      "reason": "存疑或别名",
+      "outlineHint": "1065818658",
+      "survey": "待核",
+      "row": 28
+    },
+    {
+      "code": "LS-038",
+      "name": "玉泉山庄北楼",
+      "area": "history",
+      "reason": "存疑或别名",
+      "outlineHint": "1065818657",
+      "survey": "待核",
+      "row": 29
+    },
+    {
+      "code": "LS-039",
+      "name": "高压房",
+      "area": "history",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 30
+    },
+    {
+      "code": "LS-051",
+      "name": "原玉泉山庄单层砖瓦房甲（暂称）",
+      "area": "history",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 31
+    },
+    {
+      "code": "LS-052",
+      "name": "原玉泉山庄单层砖瓦房乙（暂称）",
+      "area": "history",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 32
+    },
+    {
+      "code": "LS-053",
+      "name": "原玉泉山庄单层电房甲（暂称）",
+      "area": "history",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 33
+    },
+    {
+      "code": "LS-054",
+      "name": "原玉泉山庄单层电房乙（暂称）",
+      "area": "history",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 34
+    },
+    {
+      "code": "HS-061",
+      "name": "感恩亭",
+      "area": "huashan",
+      "reason": "构筑物或场地",
+      "outlineHint": "693341430",
+      "survey": "通用",
+      "row": 35
+    },
+    {
+      "code": "HS-066",
+      "name": "兽药厂后边仓库",
+      "area": "huashan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 36
+    },
+    {
+      "code": "HS-067",
+      "name": "动物实验中心对面仓库1",
+      "area": "huashan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 37
+    },
+    {
+      "code": "HS-068",
+      "name": "动物实验中心对面仓库2",
+      "area": "huashan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 38
+    },
+    {
+      "code": "HS-069",
+      "name": "动物实验中心对面仓库3",
+      "area": "huashan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 39
+    },
+    {
+      "code": "HS-073",
+      "name": "西门值班室",
+      "area": "huashan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 40
+    },
+    {
+      "code": "HS-080",
+      "name": "十号楼",
+      "area": "huashan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 41
+    },
+    {
+      "code": "HS-081",
+      "name": "原华南农学院蚕桑楼",
+      "area": "huashan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 42
+    },
+    {
+      "code": "HS-082",
+      "name": "原兽医解剖室",
+      "area": "huashan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 43
+    },
+    {
+      "code": "HS-083",
+      "name": "工程教学实验楼",
+      "area": "huashan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 44
+    },
+    {
+      "code": "HS-085",
+      "name": "原国立中山大学研究院",
+      "area": "huashan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 45
+    },
+    {
+      "code": "HS-087",
+      "name": "实验室仓库",
+      "area": "huashan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 46
+    },
+    {
+      "code": "HS-092",
+      "name": "原国立中山大学传达室（杀虫植物标本园门楼）",
+      "area": "huashan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "专项",
+      "row": 47
+    },
+    {
+      "code": "SS-008",
+      "name": "原校医院医疗废物暂存间",
+      "area": "songshan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 48
+    },
+    {
+      "code": "SS-072",
+      "name": "嵩山水塔泵房",
+      "area": "songshan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 49
+    },
+    {
+      "code": "SS-073",
+      "name": "嵩山水塔",
+      "area": "songshan",
+      "reason": "构筑物或场地",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 50
+    },
+    {
+      "code": "SS-074",
+      "name": "嵩山水塔值班室",
+      "area": "songshan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 51
+    },
+    {
+      "code": "SS-075",
+      "name": "赏樱亭",
+      "area": "songshan",
+      "reason": "构筑物或场地",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 52
+    },
+    {
+      "code": "SS-089",
+      "name": "老年人退休活动中心厕所",
+      "area": "songshan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 53
+    },
+    {
+      "code": "SS-090",
+      "name": "老年人退休活动中心仓库",
+      "area": "songshan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 54
+    },
+    {
+      "code": "SS-091",
+      "name": "老年人退休活动中心值班室",
+      "area": "songshan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 55
+    },
+    {
+      "code": "TS-002",
+      "name": "教四西圆厅",
+      "area": "taishan",
+      "reason": "合并部件",
+      "outlineHint": "",
+      "survey": "专项",
+      "row": 56
+    },
+    {
+      "code": "TS-003",
+      "name": "教四中圆厅",
+      "area": "taishan",
+      "reason": "合并部件",
+      "outlineHint": "",
+      "survey": "专项",
+      "row": 57
+    },
+    {
+      "code": "TS-004",
+      "name": "教四东圆厅",
+      "area": "taishan",
+      "reason": "合并部件",
+      "outlineHint": "",
+      "survey": "专项",
+      "row": 58
+    },
+    {
+      "code": "TS-005",
+      "name": "泰山钟楼",
+      "area": "taishan",
+      "reason": "构筑物或场地",
+      "outlineHint": "",
+      "survey": "专项",
+      "row": 59
+    },
+    {
+      "code": "TS-008",
+      "name": "东区运动场西看台（主席台）",
+      "area": "taishan",
+      "reason": "构筑物或场地",
+      "outlineHint": "205495150",
+      "survey": "专项",
+      "row": 60
+    },
+    {
+      "code": "TS-009",
+      "name": "东区游泳场（五山游泳池）",
+      "area": "taishan",
+      "reason": "构筑物或场地",
+      "outlineHint": "",
+      "survey": "通用",
+      "row": 61
+    },
+    {
+      "code": "TS-010",
+      "name": "东区游泳池更衣室",
+      "area": "taishan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 62
+    },
+    {
+      "code": "TS-011",
+      "name": "东南校门",
+      "area": "taishan",
+      "reason": "构筑物或场地",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 63
+    },
+    {
+      "code": "QB-023",
+      "name": "启林北第二水厂机房",
+      "area": "qilin_north",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 64
+    },
+    {
+      "code": "QB-024",
+      "name": "启林北第二水厂监控室",
+      "area": "qilin_north",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 65
+    },
+    {
+      "code": "QB-026",
+      "name": "第二水厂吸水房",
+      "area": "qilin_north",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 66
+    },
+    {
+      "code": "QB-027",
+      "name": "第二水厂办公室",
+      "area": "qilin_north",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 67
+    },
+    {
+      "code": "QB-030",
+      "name": "启林北农学院教学科研基地网室",
+      "area": "qilin_north",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 68
+    },
+    {
+      "code": "QB-031",
+      "name": "智慧小院·智能植物工厂",
+      "area": "qilin_north",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 69
+    },
+    {
+      "code": "QB-032",
+      "name": "智慧小院·智能家禽工厂",
+      "area": "qilin_north",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 70
+    },
+    {
+      "code": "YS-117",
+      "name": "六一运动场器材室与厕所",
+      "area": "yanshan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 71
+    },
+    {
+      "code": "YS-122",
+      "name": "幼儿园分部值班室",
+      "area": "yanshan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 72
+    },
+    {
+      "code": "YS-129",
+      "name": "附小新教学楼",
+      "area": "yanshan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 73
+    },
+    {
+      "code": "YS-130",
+      "name": "土地整治与土壤修复研究中心（北门旧图）",
+      "area": "yanshan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 74
+    },
+    {
+      "code": "QN-017",
+      "name": "启林南运动场（临时板房）",
+      "area": "qilin_south",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 75
+    },
+    {
+      "code": "CS-006",
+      "name": "茶山6幢",
+      "area": "chashan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 76
+    },
+    {
+      "code": "CS-021",
+      "name": "茶山商铺1幢",
+      "area": "chashan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 77
+    },
+    {
+      "code": "CS-022",
+      "name": "茶山商铺2幢",
+      "area": "chashan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 78
+    },
+    {
+      "code": "CS-023",
+      "name": "茶山商铺3幢",
+      "area": "chashan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 79
+    },
+    {
+      "code": "CS-026",
+      "name": "茶山西门值班房",
+      "area": "chashan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 80
+    },
+    {
+      "code": "CS-027",
+      "name": "茶山自来水加压站",
+      "area": "chashan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 81
+    },
+    {
+      "code": "HS-093",
+      "name": "杀虫植物标本园",
+      "area": "huashan",
+      "reason": "构筑物或场地",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 82
+    },
+    {
+      "code": "CS-030",
+      "name": "值班室",
+      "area": "chashan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 83
+    },
+    {
+      "code": "HS-096",
+      "name": "华山运动场",
+      "area": "huashan",
+      "reason": "构筑物或场地",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 84
+    },
+    {
+      "code": "QB-102",
+      "name": "奇康水厂",
+      "area": "qilin_north",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 85
+    },
+    {
+      "code": "QB-103",
+      "name": "华农大园林",
+      "area": "qilin_north",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 86
+    },
+    {
+      "code": "HS-098",
+      "name": "蚕种所",
+      "area": "huashan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 87
+    },
+    {
+      "code": "HS-099",
+      "name": "兽医临床实习基地（赛马）",
+      "area": "huashan",
+      "reason": "构筑物或场地",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 88
+    },
+    {
+      "code": "YS-159",
+      "name": "单身教工宿舍（东、中、西）",
+      "area": "yanshan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 89
+    },
+    {
+      "code": "CS-031",
+      "name": "培训楼员工临时宿舍",
+      "area": "chashan",
+      "reason": "附属",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 90
+    },
+    {
+      "code": "NQ-052",
+      "name": "华侨新村住房",
+      "area": "south",
+      "reason": "校外或范围不明",
+      "outlineHint": "",
+      "survey": "不计入",
+      "row": 91
+    },
+    {
+      "code": "NQ-053",
+      "name": "深圳综合（深圳综合）",
+      "area": "south",
+      "reason": "校外或范围不明",
+      "outlineHint": "",
+      "survey": "不计入",
+      "row": 92
+    },
+    {
+      "code": "QB-104",
+      "name": "同挥驾校",
+      "area": "qilin_north",
+      "reason": "校外或范围不明",
+      "outlineHint": "",
+      "survey": "不计入",
+      "row": 93
+    },
+    {
+      "code": "NQ-054",
+      "name": "珠海商铺（珠海商铺）",
+      "area": "south",
+      "reason": "校外或范围不明",
+      "outlineHint": "",
+      "survey": "不计入",
+      "row": 94
+    },
+    {
+      "code": "NQ-055",
+      "name": "珠海校外房产",
+      "area": "south",
+      "reason": "校外或范围不明",
+      "outlineHint": "",
+      "survey": "不计入",
+      "row": 95
+    },
+    {
+      "code": "SS-094",
+      "name": "教工住宅群",
+      "area": "songshan",
+      "reason": "存疑或别名",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 96
+    },
+    {
+      "code": "HS-101",
+      "name": "动物科学、动物医学实验楼和科技综合楼加建三层",
+      "area": "huashan",
+      "reason": "合并部件",
+      "outlineHint": "",
+      "survey": "待核",
+      "row": 97
+    },
+    {
+      "code": "QB-105",
+      "name": "增城基地宿舍1号楼",
+      "area": "qilin_north",
+      "reason": "校外或范围不明",
+      "outlineHint": "",
+      "survey": "不计入",
+      "row": 98
+    },
+    {
+      "code": "NQ-056",
+      "name": "华南御景园 A15 楼房产",
+      "area": "south",
+      "reason": "校外或范围不明",
+      "outlineHint": "",
+      "survey": "不计入",
+      "row": 99
+    },
+    {
+      "code": "NQ-057",
+      "name": "华南御景园 A16 楼房产",
+      "area": "south",
+      "reason": "校外或范围不明",
+      "outlineHint": "",
+      "survey": "不计入",
+      "row": 100
+    },
+    {
+      "code": "NQ-058",
+      "name": "华南御景园 A17 楼房产",
+      "area": "south",
+      "reason": "校外或范围不明",
+      "outlineHint": "",
+      "survey": "不计入",
+      "row": 101
+    },
+    {
+      "code": "YS-161",
+      "name": "六一北研究生宿舍二期",
+      "area": "yanshan",
+      "reason": "规划项目",
+      "outlineHint": "",
+      "survey": "待核竣工",
+      "row": 102
+    },
+    {
+      "code": "LS-055",
+      "name": "农业讲习所复建门楼（洪泽湖西侧）",
+      "area": "history",
+      "reason": "构筑物或场地",
+      "outlineHint": "",
+      "survey": "未匹配",
+      "row": 103
+    }
+  ],
+  "files": {
+    "docs/progress/r79/verify.json": "febe4fc783088e028179b14f11c94aec4655be1ea4446141af57925c67712386",
+    "src/districts/integration79/check.py": "37847a1a4366ac79c1e471f45c6019343c98d3160c767edd821962089f06488c",
+    "docs/progress/districts/buildings.csv": "e938abc23120162986787868afc4889a357df7795e57e0516084890788dacc1c",
+    "docs/progress/r79/changes.csv": "2cb1729886adecba8ea15e77b77d5195b4b9f8cc835315e2664c51a2c0c7dc82",
+    "docs/progress/districts/additional.csv": "eb5f9bac29b79c4c46994e15a722109911f0a78d27dbb4099e2021f382b47bee",
+    "docs/progress/r79/areas.csv": "710aa3a23aef573ca46089694464446029f58573a5e099ccaa6498b6933c95d7",
+    "docs/progress/r79/cameras.csv": "23afd7aa72439237521efb229a67aa590fed9d3359eb0c9e94a9b69cd34c1ba1",
+    "src/districts/south/huarui.json": "2f7c81d515856011bfd63dc420f20909fe71955c6d50dedd1a82a9301e095455",
+    "src/districts/south/huarui.py": "934ebfc912ceed71a14e6acf08676397066b76c2bc9322aa68a31d345b2086b5",
+    "src/districts/south/ruting.json": "8d54c936b5157600881f395aa203e040d83a031ef4ef34a9b0f99677373d4966",
+    "src/districts/south/ruting.py": "cb4a9dc6d95f434852e9c77c1536f7ed2f0b809b43ba3bf03331ad3fee25d99c",
+    "src/districts/south/linfeng.json": "8f19bc3b016547281ca9f3bb2dd183293bfad8d15f48d92959ca878592f4d55e",
+    "src/districts/south/linfeng.py": "fdfbc59f606d1ced79d9f1904c482d475ffdb79b17dbae7bbd3e9833d40e897a",
+    "src/districts/center/lakeside.json": "7967c46ad73c862c64121cc7656b649bb10e302e08f2c2348b122f6bd8d2bf44",
+    "src/districts/center/lakeside.py": "a996c3f0bf82bae0dfca558752ddbb312646e1f3d13716cc217c732ef12587ae",
+    "src/districts/center/gymnasium.json": "9bdfd6a77b196e0d420afa204382bf1acb26b2c794edee7d9f8e42b82254f0a8",
+    "src/districts/center/gymnasium.py": "c1da6bc3e6760a5b1fe4e7c6d68ac91d4da26ac482cc2467d4e24c9a1446c9d2",
+    "src/districts/center/archives.json": "bd390bbf6649388e99350f02b92c61d6ba40a4cf3813c50c29a3576d6d180904",
+    "src/districts/center/archives.py": "f16f2bd3ce92d85c1003e5e309917ab64fde72eaf39296c4d4ad77a859ee7a5d",
+    "src/districts/taishan/maker18/build.py": "6a608f36e2a181862ae789a3061da0dd4a8cac9077bdba89caaab59e98ac014b",
+    "src/districts/taishan/eastpool/build.py": "75b718706593767b7ecad8b639b158accaea18d95f1fb9e24de5cc8a70870c0c",
+    "src/districts/taishan/weststand/build.py": "c3b70e6d840d9a6d0a102b3647bcd668f69eae16272973cd747db074ae242245",
+    "src/districts/qilin_south/dorm32.json": "e166b5d7b388d542bc9245477448a58766b5bb813f88d07a7c06a6c5a907ee55",
+    "src/districts/qilin_south/dorm32.py": "181efb58a9b76a3606ad35cd37bb863da78c4a126f0dc889cabeb6b4c36b743f",
+    "src/districts/qilin_south/dorm36.json": "dc1116787172e3248452692f33af65f78205efff7f667111940792068641992b",
+    "src/districts/qilin_south/dorm36.py": "f2782449863ee872e0c92831c77597b10f9e9bc0fa5c39bf49babe81063269fb",
+    "src/districts/qilin_south/dorm35.json": "a7b674e65b58b95556c6fdbb42410ec3537572d2a9cf58338d38b2b4ce839e62",
+    "src/districts/qilin_south/dorm35.py": "11e759616fe37bfdd265a9fa5a73f9a12a4d050e12c7a63f5beac07548fe7ff0"
+  }
+}

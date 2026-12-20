@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="zh-Hans">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
+<title>五山 · 模型对照</title>
+<style>/*STYLE*/</style>
+</head>
+<body>
+<svg class="symbols" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <symbol id="i-back" viewBox="0 0 24 24"><path d="m14.5 5-7 7 7 7"/></symbol>
+  <symbol id="i-next" viewBox="0 0 24 24"><path d="m9.5 5 7 7-7 7"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M6 18 18 6"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12m-5-5 5 5 5-5M4 15v5h16v-5"/></symbol>
+  <symbol id="i-full" viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5"/></symbol>
+  <symbol id="i-compare" viewBox="0 0 24 24"><path d="M12 2v20M9 5H3v14h6m6 0h6V5h-6"/></symbol>
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10" cy="10" r="7"/><path d="m15 15 6 6"/></symbol>
+  <symbol id="i-menu" viewBox="0 0 24 24"><path d="M3 6h18M3 12h18M3 18h13"/></symbol>
+  <symbol id="i-note" viewBox="0 0 24 24"><path d="M12 4H4v16h16v-8M9 15l1-4 9-9 3 3-9 9z"/></symbol>
+  <symbol id="i-stand" viewBox="0 0 24 24"><circle cx="12" cy="3.8" r="1.8"/><path d="m5 9 7-1 7 1m-7-1v6m-3 5 3-5 3 5M4 22h16"/></symbol>
+  <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5m0-9v.6"/></symbol>
+</svg>
+<header>
+  <button id="menu" class="square mobile" aria-label="打开目录" aria-controls="catalog" aria-expanded="false"><svg><use href="#i-menu"/></svg></button>
+  <div class="identity">
+    <svg viewBox="0 0 32 32" class="mark" aria-hidden="true"><path d="m2 10 14-8 14 8-14 8zM2 16l14 8 14-8M2 22l14 8 14-8"/><path d="M16 18v12"/></svg>
+    <strong>五山</strong><b>模型对照</b>
+  </div>
+  <button class="quiet" id="guide" aria-label="阅读说明" title="阅读说明"><svg><use href="#i-info"/></svg><span>阅读说明</span></button>
+  <button id="comment"><svg><use href="#i-note"/></svg>意见<span id="nNotes"></span></button>
+  <button class="primary" id="export"><svg><use href="#i-download"/></svg>导出<span class="desktop"> JSON</span></button>
+</header>
+<div class="body">
+  <button class="scrim" tabindex="-1" aria-label="关闭目录"></button>
+  <aside id="catalog" aria-label="视点目录">
+    <div class="filters">
+      <div class="catalogHead"><h2>核查目录</h2><span id="counts"></span><button id="closeMenu" class="square mobile" aria-label="收起目录"><svg><use href="#i-close"/></svg></button></div>
+      <label class="search"><svg><use href="#i-search"/></svg><input type="search" id="search" placeholder="名称、编号、集合、标签" aria-label="搜索模型" autocomplete="off"></label>
+      <div id="sites" role="group" aria-label="站点"></div>
+      <select id="filter" aria-label="筛选标签">
+        <option value="all">所有标签</option>
+        <optgroup label="视觉证据">
+          <option value="complete">整块缺失</option><option value="partial">局部缺面</option><option value="isolated">来源待核</option>
+        </optgroup>
+        <optgroup label="视点核验">
+          <option value="standing">原地可站</option><option value="unverified">站位未通过</option>
+          <option value="unsupported">缺少支撑</option><option value="blocked">身体受阻</option>
+        </optgroup>
+        <optgroup label="我的意见"><option value="reviewed">已记录</option><option value="toReview">未记录</option></optgroup>
+      </select>
+    </div>
+    <div id="list" aria-label="形态分组"></div>
+    <div class="catalogFoot"><span id="leftCount"></span><button id="reset" class="link">重置筛选</button></div>
+  </aside>
+  <main>
+    <p id="noMatch" hidden>筛选无匹配，保留上次打开的视点。</p>
+    <div class="heading">
+      <div class="headline">
+        <div id="where" class="eyebrow"></div>
+        <h1 id="title"></h1>
+      </div>
+      <div class="browse">
+        <span id="counter"></span>
+        <button id="prev" class="square" aria-label="上一个视点" title="上一个视点"><svg><use href="#i-back"/></svg></button>
+        <button id="next" class="square" aria-label="下一个视点" title="下一个视点"><svg><use href="#i-next"/></svg></button>
+      </div>
+    </div>
+    <div id="variants" role="group" aria-label="组内变体"></div>
+    <div class="workspace">
+      <section class="comparison">
+        <div id="viewerDock">
+          <div id="viewer">
+            <div class="tools">
+              <div id="modes" role="group" aria-label="画面模式">
+                <button data-mode="split"><svg><use href="#i-compare"/></svg>滑动对照</button>
+                <button data-mode="source">提取原件</button><button data-mode="wsp">WSP</button><button data-mode="live">游戏实景</button>
+              </div>
+              <button class="square" id="expand" aria-label="放大画面" title="放大画面"><svg><use id="expandIcon" href="#i-full"/></svg></button>
+            </div>
+            <div id="stage" data-mode="split">
+              <div class="pair">
+                <div class="right"><img id="wsp" alt="WSP 交付几何" draggable="false"></div>
+                <div class="left"><img id="source" alt="原件提取几何" draggable="false"></div>
+                <span class="badge src">提取原件</span><span class="badge dst">交付 WSP</span>
+                <div class="seam"><b><svg><use href="#i-back"/></svg><svg><use href="#i-next"/></svg></b></div>
+                <input type="range" id="split" min="0" max="100" step="1" value="50" aria-label="调整原件显示比例">
+              </div>
+              <img id="live" alt="游戏实景，使用指定镜头" draggable="false">
+            </div>
+            <div class="caption"><span id="instruction"></span><span id="scale"></span></div>
+          </div>
+        </div>
+        <section id="evidence">
+          <div class="sectionHead"><h2 id="evidenceTitle">三角面变化</h2><span id="scope"></span></div>
+          <div id="stages"></div>
+          <p id="diagnosis"></p>
+        </section>
+      </section>
+      <aside class="facts">
+        <div class="sectionHead liveHeading"><h2>游戏实景</h2><span id="exposure"></span></div>
+        <button id="preview" aria-label="放大游戏实景"><img id="thumb" alt="同一取景的游戏实景"><svg><use href="#i-full"/></svg></button>
+        <div id="status"><svg><use href="#i-stand"/></svg><div><strong id="standing"></strong><p id="explain"></p></div></div>
+        <section class="sourceInfo">
+          <div class="sectionHead"><h2>来源定位</h2><button id="detail" class="link">查看证据<svg><use href="#i-next"/></svg></button></div>
+          <dl id="location"></dl>
+        </section>
+        <button id="addNote"><svg><use href="#i-note"/></svg><span>记录意见</span></button>
+      </aside>
+    </div>
+  </main>
+</div>
+<dialog id="zoom" aria-label="放大画面"></dialog>
+<dialog id="panel" aria-labelledby="panelTitle">
+  <div class="panelHead"><h2 id="panelTitle"></h2><button id="close" class="square" aria-label="关闭"><svg><use href="#i-close"/></svg></button></div>
+  <div id="panelBody"></div>
+</dialog>
+<noscript>请在支持 JavaScript 的浏览器中打开本地文件。</noscript>
+<!--INLINE-->
+</body>
+</html>

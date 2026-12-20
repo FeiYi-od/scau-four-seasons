@@ -133,6 +133,12 @@ def build(target, source, lock, base, sources, roads=None, vehicles=None, blende
     print(f"已生成 {target} · {path}", flush=True)
 
 
+class PreviewServer(ThreadingHTTPServer):
+    # Chromium can open many short-lived connections for the initial map and
+    # model preloads. Older Python releases queue only five before resetting.
+    request_queue_size = max(ThreadingHTTPServer.request_queue_size, 96)
+
+
 class Server(SimpleHTTPRequestHandler):
     extensions_map = {**SimpleHTTPRequestHandler.extensions_map, ".gz": "application/gzip",
                       ".js": "text/javascript", ".webp": "image/webp", ".glb": "model/gltf-binary"}
@@ -195,7 +201,7 @@ def run(args):
         build(target, source, lock, base, sources, roads, vehicles, args.blender)
         if args.serve is not None:
             handler = partial(Server, directory=str(target.resolve()))
-            with ThreadingHTTPServer(("127.0.0.1", args.serve), handler) as server:
+            with PreviewServer(("127.0.0.1", args.serve), handler) as server:
                 print(f"本机试玩 http://127.0.0.1:{server.server_port}/play.html · Ctrl+C 停止", flush=True)
                 server.serve_forever()
 

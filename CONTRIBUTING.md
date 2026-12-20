@@ -6,6 +6,10 @@
 
 **用 AI 一起改？** 请先亲自看过最后的差异，写下别人怎样看到效果、测了什么、还有哪些不确定。只让 Agent 找改进点时，先保留为本地建议。维护者可用[共建审查 Skill 和 CI 指南](docs/MAINTAINERS.md)复核。
 
+## 改五山引擎
+
+从 [engine/](engine/README.md) 对应模块开始。给新能力提交最小复现、测试和来源说明，改动玩家操作时附键鼠和触屏结果。引擎和建模使用同一个仓库，同样向 `main` 发 PR。无需先要求维护者开放接口。
+
 ## 给《游历五山》写玩法
 
 先看[五山引擎开发指南](game/README.md)。从可玩的[广场小憩](game/examples/plaza-rest.json)起步，把新包放入 `game/packs/`，运行 `python3 -I tools/gamekit/build.py --check`。在自己的 Fork 用 **Game Preview** 做下载包或发到自己的 Pages。提 PR 时写出怎么走到现场、怎样触发、怎样退出、还有哪些没测。合入后由维护者复测并单独发布到官网。无需官方 Actions 写权限，别把生成的站点、缓存或令牌提交上来。

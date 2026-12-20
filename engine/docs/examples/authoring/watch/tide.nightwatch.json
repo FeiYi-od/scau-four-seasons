@@ -1,0 +1,4 @@
+{
+  "schema": 1, "map": "tide", "addon": "nightwatch", "requires": ["keeper"],
+  "bindings": {"desk": "keeper.desk", "light": "keeper.lamp", "pad": "keeper.pad"}
+}
