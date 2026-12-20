@@ -521,7 +521,7 @@ export class Physics{
     const h=this.world.castRay(ray,above+below,false,undefined,undefined,undefined,undefined,
       c=>(movable||!this.bodies.has(this.id(c)))&&!ignore.includes(this.id(c)))
     let d=h?.timeOfImpact??Infinity,id=h?this.id(h.collider):''
-    if(this.stream)for(const c of this.stream.pending){
+    if(this.stream?.pending.size)for(const c of this.stream.pending.near(foot)){
       if(ignore.includes(this.id(c)))continue
       const t=c.castRay(ray,above+below,false)
       if(t>=0&&t<d){d=t;id=this.id(c)}
@@ -832,7 +832,7 @@ export class Physics{
         for(const part of parts)if(shape.intersectsShape(xyz(p),rot(q),part.shape,this.queryCentre(key,part),this.object(key).rotation()))return key
       }else if(shape.intersectsShape(xyz(p),rot(q),c.shape,this.queryCentre(key,c),this.object(key).rotation()))return key
     }
-    if(!mobileOnly&&this.stream)for(const c of this.stream.pending){
+    if(!mobileOnly&&this.stream?.pending.size)for(const c of this.stream.pending.near(p,shape)){
       const key=this.id(c)
       if(!ignore.includes(key)&&c.intersectsShape(shape,xyz(p),rot(q)))return key
     }
@@ -967,7 +967,7 @@ export class Physics{
     // The fixed witness is the rim touching a moving tyre. A point ray
     // misses vertical lips and cannot tell a kerb from a solid wall.
     let point=witness&&h?h.witness1:undefined
-    if(this.stream)for(const c of this.stream.pending){
+    if(this.stream?.pending.size)for(const c of this.stream.pending.near(from,shape,to)){
       const key=this.id(c)
       if(ignore.includes(key))continue
       const hit=c.castShape(xyz(zero()),shape,xyz(from),rot(q),xyz(diff),0,1,true)
