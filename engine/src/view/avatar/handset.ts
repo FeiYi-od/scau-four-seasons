@@ -17,6 +17,7 @@ const across=new Quaternion().setFromRotationMatrix(new Matrix4().makeBasis(v(0,
 const grip=turn(-.17636,.16346,.65168).multiply(across)
 const left=v(-1,0,0)
 const centre=v(.09657,.06659,.00746)
+export {grip as handsetGrip,centre as handsetCentre}
 // At a standing hip the fingertips enter the welt downwards. The
 // alternative, forward-facing opening clears a raised or seated thigh.
 const walkingPocket=across.clone().invert().multiply(turn(0,0,-.5))
