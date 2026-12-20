@@ -12,6 +12,7 @@ import {geometryReader,geometryAt,mapGeometry,mapGeometryRequest} from '../src/a
 import {SpatialPages} from '../src/adapters/mapGeometryPages'
 import {pick} from '../src/view/pick'
 import type {View} from '../src/view/scene'
+import {beforeWings} from './fixtures/portrait'
 
 const base=compile(loadSources('campus'),'campus')
 const root=process.env.WUSHAN_GEOMETRY_TEST_ROOT
@@ -113,16 +114,29 @@ test('Y disambiguates six levels while the rain cover above has a distinct sourc
 })
 
 test('a measured stair run separates short risers, sloping support and treads',()=>{
-  const r=query({point:[-1036.4,8.14,-373.2],limit:3})
+  const at={point:[-1036.4,8.14,-373.2],limit:3}
+  // Keep the measured WSP case intact. The replacement has different
+  // riser positions and must not return a ghost wall in the same place.
+  const historical=geometryReader(beforeWings())
+  const r=historical({schema:1,...at})
+  assert(r.available)
   assert.equal(r.walls[0].shape,'riser-size')
   assert(r.walls[0].distance<.04&&r.walls[0].inclination>89)
   assert(r.layers[0].inclination>35&&r.layers[0].inclination<40)
   assert(Math.abs(r.layers[0].nearestLevel!.delta)<.01)
   assert(r.layers[1].inclination<1&&Math.min(...r.layers[1].reach)<.3)
   assert(!r.layers.some(l=>l.roofCandidate))
-  const wall=query({face:r.walls[0].tile})
+  const wall=historical({schema:1,face:r.walls[0].tile})
+  assert(wall.available)
   assert.equal(wall.selected?.inclination,r.walls[0].inclination)
   assert.equal(wall.walls[0].distance,0)
+  const live=query(at)
+  assert.equal(live.walls.length,0)
+  assert(live.placements.some(p=>p.asset==='hs17'&&p.retired>0))
+  assert(live.levels.some(l=>l.id.startsWith('surface.hs17-floor.')&&Math.abs(l.y-7.944)<.005))
+  const retired=query({face:r.walls[0].tile})
+  assert.equal(retired.selected?.placement?.status,'retired')
+  assert.equal(retired.selected?.placement?.asset,'hs17')
 })
 
 test('the actual game pick resolves a translated triangle back to its unmodified WSP corners',()=>{

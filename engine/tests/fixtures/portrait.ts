@@ -31,6 +31,15 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
     // The historical garden layer, tree colliders and east fence are
     // one version. Keep these few authored poses out of the live street.
     const prior=structuredClone(sources)
+    // The former HS-012/013 corridor branches end on the old two-wing
+    // stairs. They must travel with their original ascent and cover pages.
+    const paths:NonNullable<Pack['paths']>=JSON.parse(readFileSync(join(ten,'hsPaths.json'),'utf8'))
+    const district=prior.find(s=>(s.data as Pack).id==='campus.world')!.data as Pack
+    for(const path of paths){
+      const index=district.paths!.findIndex(p=>p.id===path.id)
+      if(index<0)throw Error('Missing historic path '+path.id)
+      district.paths![index]=path
+    }
     const boxes=new Map(parkway.map(row=>['grounds.'+row.id,row]))
     for(const input of prior){
       for(const entity of (input.data as Pack).entities??[]){

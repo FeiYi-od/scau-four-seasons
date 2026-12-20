@@ -150,12 +150,17 @@ test('tether / campus: ordinary spawn, thin fixtures and unloaded tree, cover an
     w.run(move);w.advance(127)
     assert(w.actor.p[1]>4&&!w.actor.grounded)
     assert(w.run({type:'travel',id:'campus.west-link'}).some(e=>e.type==='tether.released'&&e.data?.reason==='travel'))
-    for(const [site,yaw,kind] of [['campus.west-link',0,'surface.trunk.'],['campus.west-link',1.57,'surface.wall-'],['campus.hs.lobby',5.76,'surface.cover.']] as const){
+    // The old building at 5.76 rad was retired. Check a surviving cover
+    // panel above the canteen and a real wall of the new dorm separately.
+    for(const [site,yaw,kind] of [
+      ['campus.west-link',0,'surface.trunk.'],['campus.west-link',1.57,'surface.wall-'],
+      ['campus.xy.fan',0,'surface.cover.'],['district.hs17.open',0,'surface.hs17-wall.']
+    ] as const){
       w.run({type:'travel',id:site})
       w.advance(22)
       w.run({type:'look',yaw,pitch:-.14})
       w.run({type:'tether',op:'cast'})
-      assert(attached(w)?.host.startsWith(kind),String(attached(w)?.host))
+      assert(attached(w)?.host.startsWith(kind),site+' expected '+kind+', got '+attached(w)?.host)
       const state=w.save(),p=other.physics.stream!,prior=p.stats
       assert(other.physics.fixedContact(attached(w).host,attached(w).point,.082))
       assert.deepEqual(p.stats,prior)
