@@ -63,15 +63,16 @@ def material(key, custom, simple=False):
         tint = "#ffb560" if "rice" in key or "warm" in key or "slit" in key else col
         bs.inputs["Emission Color"].default_value = color(tint)
         bs.inputs["Emission Strength"].default_value = 0.16 if "rice" not in key else 0.015
-    if key in ("shuttle_glass", "lens_clear"):
+    if key in ("shuttle_glass", "shuttle_vinyl", "shuttle_tint", "lens_clear"):
         bs.inputs["Alpha"].default_value = 0.30 if simple else 0.29
         bs.inputs["Coat Weight"].default_value = 0.53
         bs.inputs["Coat Roughness"].default_value = 0.055
         mat.surface_render_method = "DITHERED"
         mat.diffuse_color = (*mat.diffuse_color[:3], 0.30)
-        if key == "lens_clear":
-            bs.inputs["Alpha"].default_value = 0.074
-            mat.diffuse_color = (*mat.diffuse_color[:3], 0.074)
+        if key != "shuttle_glass":
+            alpha = {"shuttle_vinyl": 0.16, "shuttle_tint": 0.29, "lens_clear": 0.074}[key]
+            bs.inputs["Alpha"].default_value = alpha
+            mat.diffuse_color = (*mat.diffuse_color[:3], alpha)
     if key in (
         "minibus_white",
         "wheel_fibreglass",

@@ -13,6 +13,25 @@ from math import pi, sin, cos, tau
 WHEEL_ORIGIN = (0.42, -2.060, 1.071)
 TILT = 0.309
 ROWS = (-1.635, -0.790, 0.055, 0.900, 1.680, 2.218)
+PLACES = ((0.42, -0.38),) + ((0.42, 0.0, -0.42),) * (len(ROWS) - 1)
+
+
+# Vehicle-local rest points for the handset, push-to-talk key and retractable lead.
+MIC_ORIGIN = (-0.104, -2.229, 0.9385)
+
+
+def _mic(u, v, t):
+    # Face up on the service hatch. +u is the operator's left, +v the cord end.
+    x, y, z = MIC_ORIGIN
+    return (x + 0.8 * u + 0.6 * v, y - 0.6 * u + 0.8 * v, z - 0.014 + t)
+
+
+MIC_PLUG = _mic(0, 0.079, 0.014)
+MIC_REEL = (0.014, -2.152, 0.9385)
+MIC_PTT = _mic(0.0305, -0.017, 0.014)
+MIC_PRESS = (-0.0024, 0.0018, 0.0)
+MIC_TX = _mic(0.014, -0.051, 0.031)
+MIC_RX = _mic(0.005, -0.051, 0.031)
 
 
 def build(g):
@@ -24,13 +43,12 @@ def build(g):
     recess = g.material("seat_recess", "#9eaaa9", 0.61, 0.06)
     black = g.material("seat_iron", "#282d32", 0.32, 0.53)
     rubber = g.material("seat_rubber", "#141b21", 0.69)
-    belt = g.material("seat_webbing", "#21212a", 0.88)
     alu = g.material("seat_alloy", "#a4aeaf", 0.31, 0.67)
     stud = g.material("seat_bolt", "#c2c8c7", 0.20, 0.83)
     trim = g.material("seat_trim", "#828f97", 0.43, 0.17)
     red = g.material("seat_release", "#c92c29", 0.46)
     blue = g.material("seat_mirror", "#a9c4cd", 0.10, 0.92)
-    display = g.material("seat_LCD", "#173133", 0.21, 0.04)
+    gauge = g.material("seat_gauge", "#272933", 0.21, 0.04)
     petrol = g.material("seat_charge", "#61ca9f", 0.31)
     amber = g.material("seat_amber", "#e69a38", 0.28)
     thread = g.material("seat_thread", "#737678", 0.73)
@@ -104,27 +122,6 @@ def build(g):
                 f.append((a, b, b + n, a + n))
         f.append(tuple(range(len(v) - n, len(v))))
         g.mesh(name, mat, v, f)
-
-    def web(name, points, w=0.038, d=0.0045):
-        # The belt follows an XZ path. A real thickness keeps it visible
-        # from below the bench and from the two sides of the shuttle.
-        v = []
-        f = []
-        for i, (x, y, z) in enumerate(points):
-            p = points[max(0, i - 1)]
-            q = points[min(i + 1, len(points) - 1)]
-            dx = q[0] - p[0]
-            dz = q[2] - p[2]
-            s = 0.5 * d / (dx * dx + dz * dz) ** 0.5
-            for side, sign in ((-1, -1), (1, -1), (1, 1), (-1, 1)):
-                v.append((x - sign * dz * s, y + side * w * 0.5, z + sign * dx * s))
-        f.append((3, 2, 1, 0))
-        for j in range(len(points) - 1):
-            for k in range(4):
-                a, b = j * 4 + k, j * 4 + (k + 1) % 4
-                f.append((a, b, b + 4, a + 4))
-        f.append(tuple(range(len(v) - 4, len(v))))
-        g.mesh(name, belt, v, f)
 
     def pedestal(i, y):
         # The two wheel housings occupy the space below the outer ends.
@@ -227,6 +224,20 @@ def build(g):
             6,
         )
         fascia("Benches.Piping", cushion_edge, center, 1.331, 0.4524, 0.049, 0.737, 0.741)
+
+        if i == 0:
+            # Paired front seats share a base. Follow its crown at the join.
+            half = [(0.221, 0.766), (0.217, 0.779), (0.207, 0.790), (0.194, 0.797),
+                    (0.165, 0.804), (0.128, 0.809), (0.071, 0.811)]
+            seam = [center(0.02, -dy, z) for dy, z in half]
+            seam += [center(0.02, dy, z) for dy, z in reversed(half)]
+            tube("Benches.FrontJoin", cushion_edge, seam, 0.003, 10)
+            for side in (-1, 1):
+                for j in range(20):
+                    a = -0.108 + j * 0.011
+                    x = 0.02 + side * 0.007
+                    z = 0.8115 - max(abs(a) - 0.071, 0) * 0.035
+                    g.rod("Benches.Stitch", thread, center(x, a, z), center(x, a + 0.006, z), 0.00068, 6)
 
         # Edge piping along the seat shoulder, above the lower tray.
         # Following the actual cushion contour keeps each inset on its surface.
@@ -354,84 +365,50 @@ def build(g):
                     0.0175,
                     10,
                 )
-            # Short, unfastened webbing at the end of the bench. Slight
-            # differences in sag are deliberately deterministic.
-            sag = 0.151 + 0.013 * ((i * 7 + s) % 4)
-            p = y + 0.061 * direction
-            if i in (1, 2, 3):
-                web(
-                    "Belts.LooseEnd",
-                    [
-                        (s * 0.623, p, 0.695),
-                        (s * 0.657, p, 0.699),
-                        (s * 0.669, p, 0.692),
-                        (s * 0.677, p, 0.676),
-                        (s * 0.682, p - 0.005, 0.64),
-                        (s * 0.679, p - 0.010, 0.704 - sag * 0.68),
-                        (s * 0.687, p - 0.021, 0.704 - sag),
-                    ],
-                )
-                z = 0.704 - sag
-                g.box("Belts.Clasp", black, (s * 0.687, p - 0.021, z - 0.015), (0.024, 0.049, 0.045))
-                g.box("Belts.Release", red, (s * 0.700, p - 0.021, z - 0.014), (0.004, 0.031, 0.014))
-                g.box("Belts.Tongue", alu, (s * 0.685, p - 0.021, z - 0.044), (0.008, 0.026, 0.019))
-                g.rod("Belts.Bolt", stud, (s * 0.66, p, 0.696), (s * 0.681, p, 0.696), 0.009, 8)
-            # A slack lap strap folded over the outer corner of the pad.
-            q = y + 0.122 * direction
-
-            def strap(z):
-                return 0.753 + (z - 0.714) * 0.755 if i in (0, 4, 5) else z
-
-            web(
-                "Belts.Lap",
-                [
-                    (s * 0.645, q, strap(0.701)),
-                    (s * 0.668, q, strap(0.726)),
-                    (s * 0.670, q, strap(0.755)),
-                    (s * 0.65, q, strap(0.782)),
-                    (s * 0.62, q, strap(0.80)),
-                    (s * 0.584, q, strap(0.810)),
-                    (s * 0.517, q - 0.009, strap(0.813)),
-                    (s * 0.449, q - 0.027, strap(0.819)),
-                    (s * 0.371, q - 0.053, strap(0.816)),
-                ],
-                0.033,
-            )
-            g.box(
-                "Belts.Catch",
-                black,
-                (s * 0.355, q - 0.059, strap(0.82)),
-                (0.043, 0.039, 0.016),
-                s * 0.17,
-            )
-            g.box(
-                "Belts.Button",
-                red,
-                (s * 0.352, q - 0.06, strap(0.82) + 0.009),
-                (0.019, 0.022, 0.005),
-                s * 0.17,
-            )
 
     def dash():
-        # The rear face of the front cowl. All controls face the driver.
-        p = at(0, -2.312, 0)
+        # Lower bulkhead and projecting vinyl shelf. Individual access covers
+        # leave a level surface for the right-hand passenger's payment decal.
+        vinyl = g.material("cab_vinyl", "#bfc1c6", 0.53)
+        fascia("Cab.Bulkhead", locker, at(0, -2.312, 0), 1.324, 0.137, 0.039, 0.345, 0.731)
+        p = at(0, -2.260, 0)
         shell(
             "Cab.Dashboard",
-            locker,
+            vinyl,
             p,
             [
-                (0.347, 1.294, 0.111, 0.034),
-                (0.389, 1.317, 0.113, 0.040),
-                (0.697, 1.344, 0.125, 0.044),
-                (0.802, 1.354, 0.132, 0.047),
-                (0.858, 1.34, 0.130, 0.044),
-                (0.900, 1.292, 0.122, 0.041),
-                (0.915, 1.244, 0.101, 0.036),
+                (0.700, 1.273, 0.206, 0.048),
+                (0.716, 1.304, 0.244, 0.049),
+                (0.732, 1.329, 0.260, 0.052),
+                (0.858, 1.344, 0.266, 0.052),
+                (0.886, 1.345, 0.264, 0.052),
+                (0.904, 1.327, 0.253, 0.051),
+                (0.920, 1.294, 0.233, 0.046),
             ],
         )
-        fascia("Cab.DashTop", trim, p, 1.234, 0.116, 0.047, 0.905, 0.922)
-        # The binnacle has a curved hood and an inclined glass face.
-        hood = rear(0.342, -2.265, 0.941, 0.23)
+        fascia("Cab.DashSeam", trim, p, 1.346, 0.267, 0.053, 0.856, 0.859)
+        for x, width in ((-0.395, 0.366), (-0.081, 0.225)):
+            center = at(x, -2.262, 0)
+            fascia("Cab.HatchSeal", grain, center, width + 0.003, 0.198, 0.019, 0.919, 0.922)
+            fascia("Cab.Hatch", vinyl, center, width, 0.195, 0.018, 0.921, 0.9245)
+            for k in (-1, 1):
+                for j in (-1, 1):
+                    f = at(x + k * (width / 2 - 0.017), -2.262 + j * 0.081, 0.9245)
+                    g.rod("Cab.Fixing", stud, f(0, 0, -0.001), f(0, 0, 0.0016), 0.0062, 16)
+                    for u, v in ((0.0035, 0), (0, 0.0035)):
+                        g.rod("Cab.FixingSlot", grain, f(-u, -v, 0.0016), f(u, v, 0.0016), 0.0007, 5)
+        # Curved instrument binnacle with analogue gauges and two rocker switches.
+        hood = rear(0.342, -2.209, 0.988, 0.23)
+        shell(
+            "Cab.Visor",
+            black,
+            hood,
+            [
+                (-0.158, 0.459, 0.124, 0.056),
+                (-0.116, 0.533, 0.194, 0.091),
+                (-0.028, 0.563, 0.225, 0.098),
+            ],
+        )
         shell(
             "Cab.InstrumentHood",
             trim,
@@ -445,7 +422,7 @@ def build(g):
             ],
         )
         fascia("Cab.Binnacle", rubber, hood, 0.533, 0.177, 0.061, 0.056, 0.070)
-        fascia("Cab.Instruments", display, hood, 0.496, 0.152, 0.049, 0.069, 0.072)
+        fascia("Cab.Instruments", gauge, hood, 0.496, 0.152, 0.049, 0.069, 0.072)
 
         def digit(cx, cy, h, t, depth, mat):
             # Tiny seven-segment numeral strokes in gauge-plane space.
@@ -507,20 +484,6 @@ def build(g):
                         0.0794,
                         spec,
                     )
-            # A neutral zeroed readout, not a manufacturer-specific decal.
-            if x < 0:
-                fascia(
-                    "Cab.Readout",
-                    display,
-                    lambda a, b, t: hood(x + a, b - 0.025, t),
-                    0.039,
-                    0.012,
-                    0.002,
-                    0.079,
-                    0.0797,
-                )
-                for j in range(5):
-                    digit(x + 0.0064 * (j - 2), -0.025, 0.0072, 0, 0.080, petrol)
             for j in range(13):
                 angle = pi * 1.19 - 1.38 * pi * j / 12
                 a, b = cos(angle), sin(angle)
@@ -552,15 +515,250 @@ def build(g):
         for xx in (0.149, 0.217):
             g.rod("Cab.ChargeFrame", stud, hood(xx, -0.021, 0.074), hood(xx, 0.024, 0.074), 0.0011, 8)
         g.rod("Cab.ChargeFrame", stud, hood(0.221, -0.007, 0.074), hood(0.221, 0.010, 0.074), 0.0028, 8)
-        # Small two-position switches and passenger grab rail on the cowl.
-        for i in range(4):
-            x = -0.051 - i * 0.054
-            g.box("Cab.Switch", black, (x, -2.242, 0.803), (0.037, 0.031, 0.061))
-            g.box("Cab.SwitchCap", (red if i == 0 else trim), (x, -2.221, 0.804), (0.027, 0.014, 0.042))
-        for x in (-0.567, -0.278):
-            g.rod("Cab.Grip", black, (x, -2.255, 0.796), (x, -2.18, 0.796), 0.014, 10)
-        g.rod("Cab.Grip", black, (-0.579, -2.18, 0.796), (-0.266, -2.18, 0.796), 0.014, 12)
-        g.rod("Cab.Grip", rubber, (-0.538, -2.18, 0.796), (-0.306, -2.18, 0.796), 0.019, 12)
+        for x, lamp in ((-0.244, petrol), (0.244, red)):
+
+            def panel(a, b, t, x=x):
+                return hood(x + a, b + 0.003, t)
+
+            fascia("Cab.SwitchFrame", alu, panel, 0.040, 0.069, 0.006, 0.067, 0.074)
+            fascia("Cab.Switch", black, panel, 0.035, 0.064, 0.004, 0.073, 0.077)
+
+            def rocker(a, b, t):
+                return panel(a, b, t + b * 0.14)
+
+            fascia("Cab.SwitchCap", rubber, rocker, 0.026, 0.054, 0.004, 0.075, 0.083)
+            fascia(
+                "Cab.Pilot",
+                lamp,
+                lambda a, b, t: rocker(a, b + 0.014, t),
+                0.019,
+                0.013,
+                0.002,
+                0.082,
+                0.084,
+            )
+        radio()
+
+    def radio():
+        # A slotted radio and a handheld microphone resting across the centre lid.
+        face = rear(-0.077, -2.128, 0.792)
+        fascia("Cab.RadioSurround", trim, face, 0.218, 0.093, 0.009, -0.009, 0.005)
+        fascia("Cab.RadioBay", rubber, face, 0.206, 0.081, 0.006, 0.004, 0.008)
+        fascia("Cab.Radio", black, face, 0.191, 0.061, 0.005, 0.007, 0.012)
+        for j in range(9):
+            u = 0.006 + j * 0.009
+            g.rod("Cab.RadioGrille", rubber, face(u, -0.017, 0.012), face(u, 0.017, 0.012), 0.002, 6)
+        for x in (-0.066, -0.026):
+            g.rod("Cab.RadioDial", alu, face(x, 0, 0.012), face(x, 0, 0.015), 0.015, 18)
+            g.rod("Cab.RadioDial", rubber, face(x, 0, 0.015), face(x, 0, 0.027), 0.012, 18)
+            g.rod("Cab.RadioIndex", spec, face(x, 0.004, 0.027), face(x, 0.009, 0.027), 0.001, 6)
+        g.rod("Cab.Jack", rubber, face(-0.092, 0, 0.011), face(-0.092, 0, 0.052), 0.008, 12)
+
+        # Each movable piece has its own material/mesh pair. All Cab.Mic*
+        # pieces travel with the handset, including the side key and lenses.
+        mic = _mic
+        ptt = g.material("mic_key", "#e77c37", 0.48)
+        tx = g.material("glow_mic_tx", "#ff392a", 0.21)
+        rx = g.material("glow_mic_rx", "#4cf994", 0.21)
+        lcd = g.material("glow_mic_lcd", "#83ffe3", 0.26)
+        glass = g.material("mic_display", "#0f2830", 0.16)
+
+        def panel(u, v):
+            return lambda x, y, t: mic(u + x, v + y, t)
+
+        def dot(name, mat, u, v, start, end, radius, sides=16):
+            g.rod(name, mat, mic(u, v, start), mic(u, v, end), radius, sides)
+
+        shell(
+            "Cab.MicCase",
+            rubber,
+            mic,
+            [
+                (0.000, 0.044, 0.114, 0.008),
+                (0.002, 0.051, 0.122, 0.010),
+                (0.006, 0.056, 0.127, 0.011),
+                (0.023, 0.056, 0.127, 0.011),
+                (0.027, 0.053, 0.124, 0.010),
+                (0.028, 0.049, 0.122, 0.009),
+            ],
+        )
+        fascia("Cab.MicSeam", grain, mic, 0.0564, 0.1274, 0.011, 0.011, 0.0125)
+        fascia("Cab.MicPlate", alu, mic, 0.047, 0.119, 0.008, 0.027, 0.029)
+        for u in (-0.019, 0.019):
+            for v in (-0.054, 0.054):
+                dot("Cab.MicFixing", black, u, v, 0.0288, 0.0294, 0.0014, 10)
+                dot("Cab.MicFixing", stud, u, v, 0.0293, 0.0295, 0.0008, 6)
+
+        # Moulded PTT on the left edge. Its ribs share the same moving mesh.
+        def side(v, t, u):
+            return mic(u, -0.017 + v, 0.014 + t)
+
+        fascia("Cab.MicBezel", black, side, 0.044, 0.018, 0.005, 0.026, 0.029)
+        shell(
+            "Cab.MicPTT",
+            ptt,
+            side,
+            [
+                (0.027, 0.038, 0.013, 0.004),
+                (0.032, 0.038, 0.013, 0.004),
+                (0.033, 0.036, 0.011, 0.003),
+            ],
+            3,
+        )
+        for j in range(-3, 4):
+            v = j * 0.004
+            g.rod("Cab.MicPTT", ptt, side(v, -0.004, 0.033), side(v, 0.004, 0.033), 0.00065, 8)
+
+        # Independent TX/RX lenses can retract behind their dark bezels.
+        for u, lamp, mat in ((0.014, "Cab.MicTX", tx), (0.005, "Cab.MicRX", rx)):
+            dot("Cab.MicBezel", black, u, -0.051, 0.028, 0.0305, 0.0037)
+            dot(lamp, mat, u, -0.051, 0.030, 0.032, 0.0027)
+        for i in range(7):
+            angle = tau * i / 6
+            u = -0.010 + (0.003 * cos(angle) if i else 0)
+            v = -0.051 + (0.003 * sin(angle) if i else 0)
+            dot("Cab.MicPorts", rubber, u, v, 0.0288, 0.0293, 0.00095, 8)
+
+        # Example radio channel 01 and signal strength, read with the cord down.
+        fascia("Cab.MicBezel", black, panel(0, -0.032), 0.042, 0.025, 0.004, 0.028, 0.031)
+        fascia("Cab.MicDisplay", glass, panel(0, -0.032), 0.037, 0.020, 0.002, 0.030, 0.0313)
+        for j in range(4):
+            u, h = 0.015 - 0.003 * j, 0.003 + 0.0023 * j
+            fascia("Cab.MicSignal", lcd, panel(u, -0.026 - h / 2), 0.0018, h, 0.0004, 0.0312, 0.0316, 2)
+        for u in (0.001, -0.006, -0.014):
+            fascia("Cab.MicDigits", lcd, panel(u, -0.032), 0.0016, 0.013, 0.0004, 0.0312, 0.0316, 2)
+        for v in (-0.0386, -0.0254):
+            fascia("Cab.MicDigits", lcd, panel(-0.0025, v), 0.0067, 0.0015, 0.0004, 0.0312, 0.0316, 2)
+
+        # Loudspeaker louvers above the knurled volume wheel and paired keys.
+        for j in range(-4, 5):
+            y = 0.003 + j * 0.004
+            width = 0.035 - 0.0005 * j * j
+            fascia("Cab.MicGrille", rubber, panel(0, y), width, 0.0023, 0.001, 0.0288, 0.0295, 3)
+            g.rod(
+                "Cab.MicGrille",
+                stud,
+                mic(-width / 2, y + 0.0013, 0.029),
+                mic(width / 2, y + 0.0013, 0.029),
+                0.0004,
+                6,
+            )
+        dot("Cab.MicVolume", black, 0.009, 0.038, 0.028, 0.031, 0.011, 28)
+        dot("Cab.MicVolume", rubber, 0.009, 0.038, 0.031, 0.037, 0.008, 28)
+        for j in range(18):
+            a = j * tau / 18
+            dot(
+                "Cab.MicVolume",
+                grain,
+                0.009 + 0.008 * cos(a),
+                0.038 + 0.008 * sin(a),
+                0.031,
+                0.0365,
+                0.0006,
+                6,
+            )
+        g.rod("Cab.MicIndex", spec, mic(0.010, 0.035, 0.037), mic(0.012, 0.0315, 0.037), 0.0007, 6)
+        for v, mat in ((0.031, black), (0.045, red)):
+            fascia("Cab.MicKey", mat, panel(-0.012, v), 0.014, 0.010, 0.004, 0.028, 0.032, 3)
+            g.rod("Cab.MicIndex", spec, mic(-0.015, v, 0.032), mic(-0.009, v, 0.032), 0.0006, 6)
+        g.rod("Cab.MicIndex", spec, mic(-0.012, 0.028, 0.032), mic(-0.012, 0.034, 0.032), 0.0006, 6)
+
+        # Flexible boot and telescoping lead between the plug and fixed fairlead.
+        g.rod("Cab.MicPlug", rubber, mic(0, 0.059, 0.014), MIC_PLUG, 0.0045, 14)
+        for j in range(4):
+            v = 0.063 + 0.004 * j
+            g.rod(
+                "Cab.MicPlug",
+                grain,
+                mic(0, v, 0.014),
+                mic(0, v + 0.002, 0.014),
+                0.0065 - j * 0.00045,
+                14,
+            )
+        g.rod("Cab.CordFlex", rubber, MIC_REEL, MIC_PLUG, 0.0021, 10)
+        anchor = at(*MIC_REEL)
+        g.rod("Cab.CordDock", black, anchor(0, 0, -0.019), anchor(0, 0, -0.012), 0.011, 18)
+        g.rod("Cab.CordDock", rubber, anchor(0, 0, -0.012), anchor(0, 0, 0.002), 0.005, 14)
+
+        # The loose coils sit on the cover. The lead runs over the lip and
+        # hangs clear of the lower console before entering the radio socket.
+        coils = [
+            (
+                -0.052 + 0.051 * cos(i * tau / 32),
+                -2.312 + 0.035 * sin(i * tau / 32),
+                0.9266 + i * 0.00014,
+            )
+            for i in range(105)
+        ]
+        tube(
+            "Cab.Cord",
+            rubber,
+            [
+                MIC_REEL,
+                (0.022, -2.155, 0.937),
+                (0.026, -2.165, 0.933),
+                (0.018, -2.183, 0.930),
+                (0.001, -2.211, 0.927),
+                *coils,
+                (-0.011, -2.259, 0.943),
+                (0.014, -2.195, 0.935),
+                (0.031, -2.139, 0.925),
+                (0.036, -2.110, 0.912),
+                (0.040, -2.084, 0.860),
+                (0.044, -2.055, 0.735),
+                (0.041, -2.033, 0.672),
+                (0.033, -2.021, 0.652),
+                (0.022, -2.016, 0.652),
+                (0.015, -2.015, 0.665),
+                (0.013, -2.024, 0.731),
+                (0.015, -2.045, 0.783),
+                face(-0.092, 0, 0.052),
+            ],
+            0.0021,
+            6,
+        )
+
+    def extinguisher():
+        # Passenger-side footwell. The cylinder is retained against the bulkhead.
+        p = at(-0.406, -2.190, 0.345)
+        g.rod("Cab.FireBase", rubber, p(0, 0, 0), p(0, 0, 0.017), 0.055, 32)
+        g.rod("Cab.FireBottle", red, p(0, 0, 0.012), p(0, 0, 0.232), 0.048, 36)
+        # A domed shoulder beneath the brass valve.
+        shell(
+            "Cab.FireShoulder",
+            red,
+            p,
+            [
+                (0.230, 0.096, 0.096, 0.0479),
+                (0.243, 0.091, 0.091, 0.0454),
+                (0.253, 0.076, 0.076, 0.0379),
+                (0.260, 0.032, 0.032, 0.0159),
+            ],
+            8,
+        )
+        for z, height, mat in ((0.046, 0.012, stud), (0.125, 0.045, enamel), (0.196, 0.016, alu)):
+            g.rod("Cab.FireBand", mat, p(0, 0, z), p(0, 0, z + height), 0.049, 36)
+        g.box("Cab.FireBracket", alu, p(0, -0.052, 0.204), (0.052, 0.020, 0.016))
+        g.rod("Cab.FireValve", amber, p(0, 0, 0.258), p(0, 0, 0.285), 0.014, 18)
+        g.rod("Cab.FireGauge", stud, p(-0.003, 0, 0.276), p(-0.003, 0.024, 0.276), 0.015, 20)
+        g.rod("Cab.FireGauge", spec, p(-0.003, 0.024, 0.276), p(-0.003, 0.025, 0.276), 0.012, 20)
+        g.rod("Cab.FireNeedle", black, p(-0.003, 0.025, 0.276), p(-0.009, 0.025, 0.283), 0.001, 6)
+        for top in (0.270, 0.311):
+            g.beam("Cab.FireLever", red, p(0, 0, 0.284), p(0.077, 0, top), 0.018, 0.008)
+        tube(
+            "Cab.FireHose",
+            rubber,
+            [
+                p(-0.011, 0, 0.274),
+                p(-0.045, 0, 0.277),
+                p(-0.064, 0, 0.258),
+                p(-0.069, 0, 0.219),
+                p(-0.060, 0, 0.107),
+            ],
+            0.006,
+            10,
+        )
+        g.rod("Cab.FireNozzle", black, p(-0.060, 0, 0.115), p(-0.058, 0, 0.079), 0.010, 10)
 
     def steering():
         # A tilted steering shaft and its three-spoke wheel. The torus has
@@ -572,16 +770,64 @@ def build(g):
             return (ox + x, oy + c * y + s * z, oz - s * y + c * z)
 
         g.rod("Cab.Column", black, wheel(0, 0, -0.75), wheel(0, 0, -0.315), 0.045, 16)
-        g.rod("Cab.Column", trim, wheel(0, 0, -0.36), wheel(0, 0, -0.075), 0.052, 16)
-        g.rod("Cab.ColumnRim", alu, wheel(0, 0, -0.122), wheel(0, 0, -0.112), 0.053, 16)
-        g.rod("Cab.ColumnRim", rubber, wheel(0, 0, -0.078), wheel(0, 0, -0.039), 0.036, 16)
-        g.rod("Cab.Stalk", black, wheel(-0.022, 0, -0.102), wheel(-0.136, 0.031, -0.11), 0.009, 8)
-        g.rod(
-            "Cab.Stalk", rubber, wheel(-0.104, 0.022, -0.107), wheel(-0.151, 0.036, -0.111), 0.016, 10
+        # Stationary moulded column shroud, stalk, ignition barrel and key.
+        ivory = g.material("cab_column", "#dcd8bf", 0.44)
+        shell(
+            "Cab.ColumnCover",
+            ivory,
+            wheel,
+            [
+                (-0.38, 0.131, 0.126, 0.047),
+                (-0.36, 0.162, 0.159, 0.054),
+                (-0.202, 0.181, 0.192, 0.056),
+                (-0.121, 0.176, 0.171, 0.063),
+                (-0.083, 0.144, 0.139, 0.058),
+                (-0.076, 0.114, 0.116, 0.049),
+            ],
         )
-        g.rod("Cab.Ignition", stud, wheel(0.045, 0, -0.162), wheel(0.058, 0, -0.162), 0.016, 12)
-        g.rod("Cab.Ignition", black, wheel(0.055, 0, -0.162), wheel(0.086, 0, -0.162), 0.007, 8)
-        g.box("Cab.Key", rubber, wheel(0.090, 0, -0.162), (0.024, 0.032, 0.014))
+        fascia("Cab.ColumnJoint", grain, wheel, 0.181, 0.190, 0.058, -0.185, -0.183)
+        g.rod("Cab.ColumnRim", alu, wheel(0, 0, -0.079), wheel(0, 0, -0.071), 0.049, 32)
+        g.rod("Cab.ColumnRim", rubber, wheel(0, 0, -0.072), wheel(0, 0, -0.039), 0.036, 32)
+        g.rod("Cab.Stalk", black, wheel(-0.056, 0, -0.114), wheel(-0.136, 0.033, -0.11), 0.009, 12)
+        g.rod(
+            "Cab.Stalk", rubber, wheel(-0.104, 0.020, -0.112), wheel(-0.161, 0.044, -0.110), 0.016, 16
+        )
+        for j in range(3):
+            x, y = -0.147 - 0.004 * j, 0.038 + 0.0017 * j
+            g.rod(
+                "Cab.StalkBand",
+                grain,
+                wheel(x, y, -0.110),
+                wheel(x - 0.002, y + 0.001, -0.110),
+                0.0165,
+                16,
+            )
+        g.rod(
+            "Cab.Ignition", stud, wheel(-0.074, 0.040, -0.171), wheel(-0.101, 0.040, -0.171), 0.018, 20
+        )
+        g.rod(
+            "Cab.Ignition", black, wheel(-0.101, 0.040, -0.171), wheel(-0.117, 0.040, -0.171), 0.010, 16
+        )
+        fascia(
+            "Cab.Key",
+            rubber,
+            lambda u, v, t: wheel(-0.125 + u, 0.040 + t, -0.171 - v),
+            0.025,
+            0.033,
+            0.006,
+            -0.006,
+            0.006,
+        )
+        tube(
+            "Cab.KeyRing",
+            stud,
+            [
+                wheel(-0.131, 0.040 + 0.012 * cos(a * tau / 20), -0.191 + 0.012 * sin(a * tau / 20))
+                for a in range(21)
+            ],
+            0.001,
+            5,
+        )
         n, m = 112, 24
         v = []
         f = []
@@ -610,13 +856,21 @@ def build(g):
             tube("Cab.Wrap", grain, loop, 0.00086, 6)
         for a in (0.07, pi - 0.07, pi * 1.50):
             x, y = cos(a), sin(a)
-            g.beam(
+
+            def spoke(u, v, t, x=x, y=y):
+                return wheel(t * x - u * y, t * y + u * x, v + (t - 0.185) * 0.14)
+
+            shell(
                 "Cab.WheelSpokes",
                 black,
-                wheel(0.044 * x, 0.044 * y, -0.021),
-                wheel(0.19 * x, 0.19 * y, 0),
-                0.029,
-                0.016,
+                spoke,
+                [
+                    (0.037, 0.058, 0.027, 0.009),
+                    (0.075, 0.051, 0.023, 0.008),
+                    (0.139, 0.031, 0.017, 0.006),
+                    (0.185, 0.043, 0.021, 0.008),
+                ],
+                3,
             )
         shell(
             "Cab.Horn",
@@ -646,7 +900,41 @@ def build(g):
         emboss([(-10, -3), (-11, 0), (-10, 3)])
         emboss([(7, -3), (8, 0), (7, 3)])
 
+    def checker_plate():
+        # Continue the alternating front step tread across the exposed deck.
+        # Each pressed lozenge has a short raised ridge and a chamfer at either end.
+        deck = g.material("cab_checker", "#d0d3cf", 0.31, 0.68)
+        aisles = [(-2.230, -2.072, -0.490, 0.063), (-2.045, ROWS[0] - 0.219, -0.418, 0.418)]
+        for i in range(4):
+            aisles.append(
+                (max(-1.196, ROWS[i] + 0.223), min(1.311, ROWS[i + 1] - 0.223), -0.694, 0.694)
+            )
+        # Narrow central floor continues between the wheel housings.
+        aisles.extend(
+            [(ROWS[0] + 0.223, -1.225, -0.419, 0.419), (1.340, ROWS[4] - 0.223, -0.521, 0.521)]
+        )
+        faces = [(0, 1, 4), (1, 2, 5, 4), (2, 3, 5), (3, 0, 4, 5), (3, 2, 1, 0)]
+        for y0, y1, x0, x1 in aisles:
+            for i in range(1 + int((x1 - x0) / 0.029)):
+                for j in range(1 + int((y1 - y0) / 0.039)):
+                    x, y = x0 + 0.029 * i, y0 + 0.039 * j
+                    k = -1 if (i + j) % 2 else 1
+                    points = [
+                        (x + u - k * v, y + v + k * u, 0.3449 + h)
+                        for u, v, h in (
+                            (0.011, 0, 0),
+                            (0, 0.0034, 0),
+                            (-0.011, 0, 0),
+                            (0, -0.0034, 0),
+                            (0.006, 0, 0.0026),
+                            (-0.006, 0, 0.0026),
+                        )
+                    ]
+                    g.mesh("Cab.CheckerPlate", deck, points, faces)
+
     def footwell():
+        checker_plate()
+        extinguisher()
         fascia("Cab.FloorMat", rubber, at(0.306, -2.153, 0), 0.454, 0.173, 0.029, 0.346, 0.353)
         for j in range(11):
             g.box("Cab.MatTread", black, (0.124 + 0.037 * j, -2.153, 0.354), (0.007, 0.154, 0.003))
