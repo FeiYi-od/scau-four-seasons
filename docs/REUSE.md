@@ -8,6 +8,9 @@
 | --- | --- | --- |
 | 选地点、注册物件、手机发任务 | [实体和入口](../game/base.json) · [玩法包规范](../tools/gamekit/PACKS.md) · [跨包示例](../game/examples/air-duet.json) | [玩法包](../game/packs/) 内声明稳定 ID 与 `requires` |
 | 与角色交谈、选择分支 | [共用对话](../engine/src/ui/exchange.ts) · [校园人物](../engine/src/ui/community.ts) · [字幕通道](../engine/src/ui/subtitles.ts) | 写登场条件、说话人、台词和选项对应的命令。参见[六一场边对话](../engine/src/systems/football/dialogue.ts) |
+| 球友从座位走到场上，再回原座 | [坐起与步行](../engine/src/systems/benchReturn.ts) · [单打入口](../engine/docs/badminton-singles.md) · [中途取消与读档](../engine/tests/bench-return.test.ts) | 在地图登记座位、场心和球友，按实际位置推进对局阶段 |
+| 导航至多层场馆 | [路线](../engine/src/systems/route.ts) · [到门厅后上楼](../engine/content/packs/campus.shuttles.json) | 在楼层锚点的 `transfer` 里登记入口和操作名，校验门厅与终点 |
+| 运营车辆、路边叫车、选站 | [线路](../engine/src/systems/shuttleLines.ts) · [调度](../engine/src/systems/shuttleCall.ts) · [乘客](../engine/src/systems/shuttleFoot.ts) | [先在已有线路上复测上下车](../engine/docs/zijing-loop.md)，沿道路检查净空 |
 | 物品上手、放进车筐、坐下 | [抓取](../engine/src/systems/grip.ts) · [运输](../engine/src/systems/freight.ts) · [上下车和坐起](../engine/src/systems/transfer.ts) | 先定义物体的抓点、容积、支撑面和座位，沿用物理实体与占用关系 |
 | 新增输入、进球或其他判定 | [输入](../engine/src/app/input.ts) · [命令](../engine/src/kernel/protocol.ts) · [事件](../engine/src/kernel/catalog.ts) · [回放](../engine/src/kernel/replay.ts) | 在模拟里判定，画面、音效和任务订阅同一结果。设备按键留在客户端 |
 | 复用校园模型、树木、铺装或传送底图 | [校园美术库](../engine/docs/campus-art.md) · [文件登记表](../engine/docs/art-inventory.md) · [地表装配](../engine/docs/map-assembly.md) | 按文件或地点查宿主与来源。独立工程查[共建工程索引](../engine/docs/campus-art.md#共建工程与装配版本)。旧资产退场时核对所有使用位置和替代分区 |
