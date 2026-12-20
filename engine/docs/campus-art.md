@@ -17,7 +17,7 @@ node scripts/art/inventory.mjs --with-sources --query south-linfeng
 - `id` 精确选一项，例如 `model.linfeng`、`path.stone`。`asset` 查模型及与它关联的地面。`host` 查场景实体。`query` 在记录内容中查楼名、文件名、碰撞编号、文件 ID 和指纹。`shared` 按是否有多个使用记录筛选，同处摆放多次可能仍只有一条。
 - `kind` 支持 `model`、`tree`、`cover`、`finish`、`apron`、`road`、`atlas`、`flight`。`limit` 默认 16，最大 128。续页保留之前的参数，把 `data.next` 作为 `cursor`。地图或条件变化时重新查第一页。
 - `data.version` 是此次编译的世界版本。`audit:true` 校验整个校园的依赖与实际文件，`data.issues` 也覆盖筛选结果以外的条目。流程接入时检查 `ok`、`data.audited` 和 `data.issues`，不能只看进程退出码。核验通过仍需在变更位置检查形状、贴图、通行和来源。
-- 要找一把椅子或一扇窗，再用[静态模型共享库](../scripts/inspection/library/README.md)按资产加载网格，查实例和原型。要查地面高度、楼层和桥下空间，见[地物查询](map-ground.md)及[模型对照](map-models.md)。
+- 例如查六一东看台用 `asset: "liuyi"`，查器材室用 `asset: "liuyistore"`，查共用的传送分区用 `kind: "flight"`、`host: "liuyi.kickoff"`。旧入口 `campus.liuyi` 仍可查到同一个分区。要找一把椅子或一扇窗，再用[静态模型共享库](../scripts/inspection/library/README.md)按资产加载网格，查实例和原型。要查地面高度、楼层和桥下空间，见[地物查询](map-ground.md)及[模型对照](map-models.md)。
 
 ## 导出离线图册
 

@@ -113,6 +113,13 @@ test('district assets / every real GLB and source range resolves through the gam
     assert.equal(page.glbSHA256,glbSHA256)
     assert.equal(page.sha256,site.sha256)
     assert.equal(page.objects.length,site.objects)
+    // The park junction recut only the soil. The two original stair runs
+    // still own all 216 stone faces in their original order.
+    if(asset==='gardenland')assert.deepEqual(
+      (page.objects as Source[]).flatMap(o=>o.draw.map(r=>[o.id,r.node,r.firstFace,r.faces])),
+      [['garden.ridge.soil','gardenland.soil',0,31612],
+       ['way.853584769.return','gardenland.stone',0,132],
+       ['way.856024876.approach','gardenland.stone',132,84]])
     const glb=await loader.parseAsync(Uint8Array.from(gunzipSync(bytes)).buffer,'')
     registerModel(asset,glb,false)
     glb.scene.position.fromArray(entity.p)

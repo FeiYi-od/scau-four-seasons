@@ -39,6 +39,18 @@ test('art / query joins the actual model, deck, apron and original site without 
   assert.throws(()=>get({file:'any'}))
 })
 
+test('art / the Liuyi sector keeps the original anchor and the three new destinations',()=>{
+  const places=['campus.liuyi','district.liuyi.arrival','district.liuyistore.arrival','liuyi.kickoff']
+  const flight=get({kind:'flight',host:places[0]})
+  assert.equal(flight.total,1)
+  for(const place of places)assert(flight.items[0].hosts.includes(place),place)
+  for(const [asset,site] of [['liuyi','yanshan-liuyi'],['liuyistore','yanshan-store']]){
+    const row=get({id:'model.'+asset}).items[0]
+    assert(row.files.some(f=>f.path.endsWith('/'+site+'.json.gz')),site)
+    assert(row.files.some(f=>f.sha256===def.models[asset].sha256),asset)
+  }
+})
+
 test('art / metre pitch, tree codes and signed cover slots agree with generated geometry and shaders',()=>{
   const entries=[...kit.trees,...covers,...kit.finishes]
   assert.equal(new Set(entries.map(r=>r.id)).size,entries.length)

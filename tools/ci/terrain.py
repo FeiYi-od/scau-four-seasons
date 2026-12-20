@@ -14,7 +14,7 @@ import zipfile
 ROOT = Path(__file__).resolve().parents[2]
 ENGINE = ROOT / "engine"
 TESTS = (
-    "map-art", "art-inventory", "map-library", "map-gallery", "map-parkway", "map-junctions", "transit",
+    "map-art", "art-inventory", "map-models", "map-district-catalog", "map-library", "map-gallery", "map-parkway", "map-junctions", "transit",
     "site-fit", "map-huashan", "map-roadbed", "map-roadbed-land", "map-roadbed-edges",
     "map-roadbed-clip", "map-roadbed-shore", "map-roadbed-arcade", "road-shoulder",
     "gate-apron", "map-ground-backdrop", "contact-layers", "surface-layers", "surface-decks",
