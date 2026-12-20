@@ -51,8 +51,16 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
     }
     // The old contact atlas also predates the activity-centre bay and
     // the survey of the 14–16 block. Preserve the old model/road pairing.
+    // The original plaza bay predates the turn-in for the shuttle.
+    const cove=fleet.entities.find(e=>e.id==='fleet.cove')
+    if(!cove?.ride)throw Error('Missing historic plaza SUV')
+    cove.p=[183.9,.92,455.62]
     const stock=fleet.entities.find(e=>e.id==='fleet.stock.139')
     const places=prior.find(s=>s.file==='content/campus/locations.json')!.data as Pack
+    // The east stand landing moved one metre with the replacement pitch.
+    const stand=places.entities.find(e=>e.id==='campus.liuyi')
+    if(!stand)throw Error('Missing historic east stand')
+    stand.p=[-248.6,-2.876,-603.6]
     const block=places.entities.find(e=>e.id==='campus.plot.317145478')
     if(!stock?.ride||!block?.plot)throw Error('Missing historic Huashan survey')
     stock.p=[-973.3671587184906,2.276197452360675,-200.95388860451615]
@@ -76,7 +84,7 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
 }
 
 export function beforeStories(){
-  const added=['story','visits','cart','northbank','shuttle76','fleet76','hsroads','gates','community','football','liuyi','hs17','tianhe'].map(k=>'content/packs/campus.'+k+'.json')
+  const added=['story','visits','cart','northbank','shuttle76','fleet76','hsroads','gates','community','football','liuyi','liuyiprops','hs17','tianhe'].map(k=>'content/packs/campus.'+k+'.json')
   const sources=loadSources('campus').filter(s=>!added.includes(s.file))
   // The pre-story vehicle package predates the walkable roof profiles.
   for(const source of sources)for(const entity of (source.data as Pack).entities??[])

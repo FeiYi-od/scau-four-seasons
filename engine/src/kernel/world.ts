@@ -1369,6 +1369,12 @@ export class World{
     const a=this.actor
     delete a.stance;delete a.arrivalAim
     a.transition=t;a.motion=rest();a.v=zero();a.grounded=true
+    // mountStart has already checked the vertical correction against the
+    // exact ground and swept the full body. Start the first stride there,
+    // not a few centimetres below the pavement with the shins embedded.
+    if(t.kind==='mount'&&a.p[0]===t.walk[0]&&a.p[2]===t.walk[2]&&t.walk[1]>a.p[1]&&t.walk[1]-a.p[1]<.06){
+      a.p=[...t.walk];this.physics.follow(a.p)
+    }
     this.physics.setRiding(true,this.passengerHeight())
     if(seated(t))this.physics.reserve(t.host,true)
     t.cause=this.emit('transfer.started','player',t.id,{kind:t.kind,side:t.side,duration:t.duration}).id

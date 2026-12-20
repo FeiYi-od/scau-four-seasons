@@ -379,7 +379,16 @@ const wheelSkin=.019
 // Cancellation must end on this same clear point, never back in the hull.
 function mountStart(p:TransferSpace,a:Vec,host:string){
   if(p.canStand(a))return a
-  if(!p.canStand(a,host))return
+  if(!p.canStand(a,host)){
+    // A planted capsule can be a few centimetres under the local road
+    // triangle on a cross slope. Re-seat both soles on that triangle,
+    // without moving sideways, ignoring the vehicle or lifting over a prop.
+    const ground=p.support(a,.047,.004,['player',host])
+    if(!ground?.id.startsWith('surface.ground.')||ground.y<a[1]||ground.y-a[1]>.045)return
+    const start:Vec=[a[0],ground.y+.014,a[2]]
+    if(p.canStand(start)&&!passage(p,a,start,host,ground.y-a[1],0))return start
+    return
+  }
   const player=p.object('player').collider(0)
   const hit=p.object(host).collider(0).contactShape(player.shape,xyz(vadd(a,[0,HEIGHT*.5,0])),player.rotation(),.001)
   if(!hit)return
