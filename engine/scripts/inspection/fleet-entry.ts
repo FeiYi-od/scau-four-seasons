@@ -20,12 +20,7 @@ const source=JSON.parse(readFileSync('content/vehicles/commuter.json','utf8'))
 const site=source.summary.sites.hs.route
 const targets=(source.units as Unit[]).filter(u=>u.origin?.site==='hs')
 assert.equal(targets.length,16)
-await ready()
-const def=compile(loadSources('campus'),'campus')
-assert.equal(def.atlas?.geometry.sha256,source.geometry)
-assert.equal(def.atlas?.contact.sha256,source.fittedContact)
 const round=(n:number)=>+n.toFixed(4)
-const surface=surfaceFor(def)!,planner=new RoadPlanner(surface)
 const {angle,scale,translation:[tx,ty]}=site.layout
 const c=Math.cos(angle),s=Math.sin(angle)
 function world(x:number,y:number,height:number):Vec{
@@ -37,10 +32,12 @@ function generate():Branch[]{
   // Follow the courtyard and turn around its east end, past the colonnade.
   // Heights describe the tread below the capsule, not the roof aliases in
   // the outdoor road raster. The independently replayed walk checks them.
+  const [{line:lane},{line:east}]=site.stages
   const trunk:Vec[]=[
-    [-8,7.75,-1.995],[0,7.75,-2.193],[4,7.75,-1.55],[8.9,7.85,.69],[10.25,7.76,1.19],
+    [-8,7.75,-1.995],[0,7.75,-2.12],[4,7.75,-1.51],[8.9,7.85,.69],[10.25,7.76,1.19],
     [19.25,7.75,1.19],[21.5,7.75,1.95],[22.15,7.75,1.95],[24.5,7.75,2.72],
-    [25,7.75,2.72],[30,14.35,2.72],[62.5,14.35,2.72],[64,16.32,3.01],[64,25.89,3.01],
+    [25,7.75,2.72],[30,14.35,2.72],[east,14.35,2.72],[east,15.08,2.72],
+    [east,16.32,3.01],[east,17.4,3.01],[east,lane,3.01],
   ]
   // Each closer bay's approach leaves the same center line at its
   // original on-foot entry. All shared edges are bit-identical.
@@ -51,10 +48,16 @@ function generate():Branch[]{
   }).reverse()
 }
 const [report,create]=process.argv.slice(2)
-assert(report&&process.argv.length<=4,'fleet-entry.ts report.json [new-parking.json]')
-const file=create??'content/campus/parking.json'
+assert(report&&process.argv.length<=4,'fleet-entry.ts report.json [new-parking.json|--install]')
+const install=create==='--install'
+const file=create&&!install?create:'content/campus/parking.json'
 const generated=generate()
-if(create)writeFileSync(file,'{"branches":[\n'+generated.map(b=>JSON.stringify(b)).join(',\n')+'\n]}\n',{flag:'wx'})
+if(create)writeFileSync(file,'{"branches":[\n'+generated.map(b=>JSON.stringify(b)).join(',\n')+'\n]}\n',{flag:install?'w':'wx'})
+await ready()
+const def=compile(loadSources('campus'),'campus')
+assert.equal(def.atlas?.geometry.sha256,source.geometry)
+assert.equal(def.atlas?.contact.sha256,source.fittedContact)
+const surface=surfaceFor(def)!,planner=new RoadPlanner(surface)
 const {branches}:{branches:Branch[]}=JSON.parse(readFileSync(file,'utf8'))
 assert.deepEqual(branches,generated,'unexpected or stale parking branches')
 const start=branches[0].points[0],road=surface.roads!.at(start[0],start[2])&63

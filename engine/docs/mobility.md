@@ -24,13 +24,23 @@ node --import tsx scripts/campus/finishes.ts
 npm run test:fleet
 ```
 
+华山 #37 按原车号保存 16 辆可骑单车，泊位布置在投稿车架与柱子之间，保留北侧通道。车位沿用原测绘坐标系，源对象和旧位置留在 `origin`、`bakedP` 与 `bakedYaw`。在重新生成旧车清单后，依次执行以下命令以对齐新车棚、重编步行接驳并实测进出。去掉两个 `--install` 可只校验现有数据，输出文件名需未被占用。
+
+```sh
+python3 -B scripts/inspection/hs17/parking.py --install
+node --import tsx scripts/inspection/fleet-entry.ts local/h67-on-foot.json --install
+node --import tsx scripts/inspection/fleet-exit.ts local/h67-on-bike.json
+node --import tsx scripts/qa/vehicle-directions.ts hs-067-{01..16}
+node --import tsx --test tests/parking-support.test.ts
+```
+
 车辆索引、静态接触或道路调整后，先在独立工作区以 `node --import tsx scripts/campus/finishes.ts --write` 重编铺面，再用 `node --import tsx scripts/campus/boarding-paths.ts --write` 重编车位连接。检查改动、物理测试与旧存档后才更新兼容表。一般的玩法与 UI 开发无需重编校园。
 
 `vehicle-directions.ts --walk` 分别在广场无副作用地规划全程，再把测试起点设到各自道路接点，从该点开始按正常移动和交互指令逐段走到车旁上车。它只实走接驳段。华山原停车层的自行车另测反向驶出。要从广场连续跑到 113 号车再骑走，在服务运行时执行 `FILM=1 node scripts/qa/ride-story.mjs`。该脚本用地图和键鼠，不改角色或车辆位置。
 
 ## 调查结论
 
-小范围起步不能证明玩家能从道路进入。绿榕园与田家炳体育馆的 102–106、136–138 曾被拟合到封闭墙体内的地面。将其重新投影到室外支撑面，前五辆沿路缘纵向排列，保留原网格的朝向记录。华山 B1 沿北廊经圆塔和内院接西门。通行由场景的实际几何决定，不给车辆增加按地名触发的刹车或传送规则。
+小范围起步不能证明玩家能从道路进入。绿榕园与田家炳体育馆的 102–106、136–138 曾被拟合到封闭墙体内的地面。将其重新投影到室外支撑面，前五辆沿路缘纵向排列，保留原网格的朝向记录。华山 13 栋 B1 的 H6701 至 H6716 沿北廊，经东梯旁通道和内院接西门。通行由场景的实际几何决定，不给车辆增加按地名触发的刹车或传送规则。
 
 游戏并未登记每一辆远景交通工具。一个场地通过这里的测试仍不能证明每处路口、室内和台阶都可通行。
 
