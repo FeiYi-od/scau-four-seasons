@@ -1,10 +1,10 @@
 {
-  "commit": "3177217ed0130f9e2f89e1af3e2783b2d147b908",
+  "commit": "297977027b74820fd58659f58963e5350c7509a0",
   "files": 4682,
-  "game": "483cbb4d45f2ab61ebaa13be958046cbcfa1f1c0335482a62d6c994be605fd6c",
+  "game": "c70d698dce7d47ea852a2aa284d2968f350b1c35a5c03f12bc4fdd6492bf16c7",
   "index": "c60ece1de7c28a83d0b4cbf57f014df9ef940c9476fcb3bc90b1cec630331937",
-  "inventory": "d63f73e5247c1e916444ea6925a375c6aa360ef788eb1675da3ed8c0ff3918b3",
+  "inventory": "ab0b3f053e6015f17c37f80852ebefd95b623329f28f0b36e4e309b408629bfb",
   "schema": 1,
-  "script": "engine.04953ba25867.js",
+  "script": "engine.50dc77a0d1db.js",
   "world": "310df76b572dd6c6cf5029e683a6469028c48f1ca277531ba53697001e15ad86"
 }
