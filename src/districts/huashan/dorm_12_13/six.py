@@ -31,6 +31,7 @@ from six_shell import (
     expand,
     grid,
     pockets,
+    fit_door_and_tiles,
     EXT,
     oldbay as bay,
 )
@@ -484,10 +485,8 @@ print(
     "instances",
     sum(len(m.loop_triangles) * m.users for m in bank.values()),
 )
+fit_door_and_tiles(s, rows)
 bpy.data.texts.new("HS17 rooms.json").write(json.dumps(rows, indent=1))
 s["HS17_layout"] = "L1 L2 L3 R1 R2 R3 | booth 1/2, open 3/4 | desk left 1/3 or right 2/4"
-s["HS17_note"] = (
-    "Skirting clear 3.400 m (measured). Room 3.416 x 8.45 x 2.95 m. Entry 2.36 m plus 3 x 2.03 m. No furniture scaling."
-)
 bpy.context.view_layer.update()
 bpy.ops.wm.save_as_mainfile(filepath=str(target), compress=True)

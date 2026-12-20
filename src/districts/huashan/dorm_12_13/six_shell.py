@@ -299,3 +299,56 @@ def pockets(s, rows):
         ob.data.update()
     assert abs(total[0] - 152) < 0.0001 and abs(total[1] - 304) < 0.0001, total
     print("SLAB + FINISH pockets", total, flush=True)
+
+
+def fit_door_and_tiles(scene, rows):
+    """按关门后两块门芯的室内面校准。墙、固定框和阳台铰轴不动。"""
+    tile = 0.50
+    gap = 17.5 * tile
+    # 局部原点在入户墙内沿，+Y 朝阳台。door_unit 门板厚 45 mm。
+    # 阳台门的室内面距合页轴 24 mm 加半块 22 mm 厚的下门芯。
+    old_entry = -0.121 + 0.045 / 2
+    balcony_face = 8.715 - 0.024 - 0.022 / 2
+    entry = balcony_face - gap
+    (brick,) = (n for n in bpy.data.materials["HS|room_floor"].node_tree.nodes if n.type == "TEX_BRICK")
+    for name in ("Brick Width", "Row Height"):
+        brick.inputs[name].default_value = tile
+    for prefix in sorted({r["bay"][:5] for r in rows}):
+        tag, level = prefix.split("/")
+        units = [r for r in rows if r["bay"].startswith(prefix + "/")]
+        label = f"HS_{tag}栋_{level}_"
+        facade = scene.objects[label + "02_立面"].data
+        coords = np.empty(3 * len(facade.vertices), np.float32)
+        facade.vertices.foreach_get("co", coords)
+        x, y, z = coords.reshape(-1, 3).T
+        for r in units:
+            # 两侧门框起于 ±460 mm。只移动框内门板、包边、锁、把手和合页。
+            mask = (
+                (abs(x - r["x"]) < 0.459)
+                & (abs(y - r["y"] + 0.121 * r["d"]) < 0.12)
+                & (z > r["z"] - 0.01)
+                & (z < r["z"] + 2.006)
+            )
+            assert np.count_nonzero(mask) == 72, (r["bay"], np.count_nonzero(mask))
+            y[mask] += (entry - old_entry) * r["d"]
+            r.update(door_gap=gap, tile_size=tile)
+        facade.vertices.foreach_set("co", coords)
+        facade.update()
+        # 砖缝随入户门起排，反向户型也从入户侧起算。保留卫浴小砖。
+        floor = scene.objects[label + "01_结构"].data
+        uv = floor.uv_layers.active.data
+        for f in floor.polygons:
+            if floor.materials[f.material_index].name != "HS|room_floor" or f.normal.z < 0.999:
+                continue
+            cx = f.center.x
+            r = min(units, key=lambda a: abs(cx - a["x"]))
+            for i in f.loop_indices:
+                p = floor.vertices[floor.loops[i].vertex_index].co
+                uv[i].uv = (p.x - r["x"] + tile / 2, (p.y - r["y"]) * r["d"] - entry)
+        floor.update()
+    scene["HS17_measured_door_gap_m"] = gap
+    scene["HS17_room_tile_m"] = tile
+    scene["HS17_note"] = (
+        "Skirting gap 3.400 m. Closed panel gap 8.750 m (17.5 x 0.50 m). Interior layout 3.416 x 8.45 x 2.95 m."
+    )
+    bpy.context.view_layer.update()

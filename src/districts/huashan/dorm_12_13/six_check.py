@@ -5,7 +5,7 @@ import collections
 import json
 import bpy
 import bmesh
-from mathutils import Vector
+from mathutils import Matrix, Vector
 from mathutils.bvhtree import BVHTree
 
 s = bpy.context.scene
@@ -51,6 +51,40 @@ widths = []
 issues = []
 pairs = []
 frames = []
+# 取两扇门下半部的门芯，避开包边、门把手、玻璃和门槛。
+doors = {o["bay"]: o for o in s.objects if o.get("role") == "hinged_door"}
+gaps = {}
+panels = {}
+(brick,) = (n for n in bpy.data.materials["HS|room_floor"].node_tree.nodes if n.type == "TEX_BRICK")
+assert brick.offset == 0 and brick.squash == 1
+assert brick.inputs["Scale"].default_value == 1
+for dimension in ("Brick Width", "Row Height"):
+    assert abs(brick.inputs[dimension].default_value - 0.5) < 1e-6
+
+
+def measure_gap(row, trees):
+    key = row["bay"]
+    leaf = doors[key]
+    if leaf.data not in panels:
+        bm = bmesh.new()
+        bm.from_mesh(leaf.data)
+        panels[leaf.data] = BVHTree.FromBMesh(bm)
+        bm.free()
+    # 仅对射线作逆变换，保留场景中已打开的阳台门。
+    inverse = (Matrix.Translation(leaf.location) @ Matrix.Rotation(leaf["closed_angle"], 4, "Z")).inverted()
+    front, facade = next((o, t) for o, t in trees if "_02_立面" in o.name)
+    direction = Vector((0, row["d"], 0))
+    origin = Vector((row["x"], row["y"], row["z"] + 0.45)) + 4 * direction
+    _, _, fa, a = facade.ray_cast(origin, -direction)
+    _, _, fb, b = panels[leaf.data].ray_cast(inverse @ origin, inverse.to_3x3() @ direction)
+    assert fa is not None and fb is not None, key
+    assert front.data.materials[front.data.polygons[fa].material_index].name == "HS|door_cream"
+    assert leaf.data.materials[leaf.data.polygons[fb].material_index].name == "HS|door_white"
+    assert abs(a + b - 8.75) < 0.00005, (key, a + b)
+    assert abs((a + b) / brick.inputs["Row Height"].default_value - 17.5) < 0.0001
+    gaps[key] = a + b
+
+
 samples = {}
 skirts = {}
 for k, row in rooms.items():
@@ -72,6 +106,7 @@ for prefix in sorted({k[:5] for k in rooms}):
     for k, row in rooms.items():
         if k[:5] != prefix:
             continue
+        measure_gap(row, trees)
         parent = s.objects["HS17 " + k]
         assert parent["code"] == row["code"]
         ts = list(trees)
@@ -207,4 +242,6 @@ assert len(samples) == 152 and len(widths) == 17024
 
 assert sum(map(len, skirts.values())) == 2128
 assert len(pairs) == 124
+assert len(gaps) == 152
+print("CLOSED PANELS", len(gaps), min(gaps.values()), max(gaps.values()))
 print("PASS 152 rooms, 912 beds, scale 1:1")
