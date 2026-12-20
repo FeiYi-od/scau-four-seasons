@@ -53,13 +53,23 @@ def polys(g):
 data = []
 
 
-def mesh(name, g, z, mat, edge=None):
+def mesh(name, g, z, mat, edge=None, grade=False):
     g = g.simplify(0.36)
     faces = []
     sides = []
     for po in polys(g):
         for f in cdt(po).geoms:
-            faces.append([xy(p) for p in list(f.exterior.coords)[:3]])
+            points = list(f.exterior.coords)[:3]
+            if grade:
+                faces.append(
+                    [
+                        xy(p)
+                        + [round(0.025 + 0.097 * min(1, max(0, (drive.distance(Point(p)) - 2) / 13)), 4)]
+                        for p in points
+                    ]
+                )
+            else:
+                faces.append([xy(p) for p in points])
         if edge:
             for line in [po.exterior, *po.interiors]:
                 sides.append(list(map(xy, line.coords)))
@@ -74,8 +84,8 @@ west = [
     (5, -610),
     (135, -233),
     (188, -26),
-    (208, 247),
-    (177, 494),
+    (206, 255),
+    (173, 494),
     (125, 737),
     (62, 944),
     (-3, 1057),
@@ -94,7 +104,7 @@ main = roundoff(
             lane([(1054, 1101), (1146, 1195), (1275, 1353), (1253, 1458), (1105, 1746)], 46),
         ]
     ),
-    104,
+    69,
 )
 # The SW taper and northeast bent drive follow existing edges, not planned red boundaries.
 court = roundoff(
@@ -103,33 +113,33 @@ court = roundoff(
             lane([(774, 1087), (774, 920), (775, 811)], 91),
             lane(
                 [
-                    (768, 811),
-                    (577, 803),
-                    (506, 795),
-                    (445, 752),
-                    (430, 695),
-                    (442, 364),
-                    (450, 253),
-                    (490, 218),
-                    (636, 219),
-                    (868, 229),
+                    (769, 813),
+                    (552, 801),
+                    (489, 786),
+                    (438, 744),
+                    (429, 685),
+                    (442, 373),
+                    (451, 252),
+                    (486, 218),
+                    (642, 219),
+                    (874, 229),
                     (1026, 245),
                     (1093, 292),
-                    (1117, 360),
-                    (1101, 614),
-                    (1080, 724),
-                    (1045, 776),
-                    (988, 818),
+                    (1113, 360),
+                    (1108, 614),
+                    (1083, 722),
+                    (1041, 782),
+                    (983, 821),
                     (872, 820),
                     (767, 811),
                 ],
                 42,
             ),
-            lane([(1020, 242), (1153, 246), (1204, 277), (1221, 327), (1203, 386), (1160, 467)], 42),
+            lane([(1026, 245), (1153, 246), (1204, 277), (1221, 327), (1203, 386), (1166, 462)], 42),
             Polygon(
                 [
-                    (1126, 489),
-                    (1190, 491),
+                    (1125, 505),
+                    (1187, 507),
                     (1170, 579),
                     (1128, 715),
                     (1053, 824),
@@ -144,9 +154,13 @@ court = roundoff(
             Polygon([(816, 1029), (900, 1030), (915, 958), (817, 955)]),
         ]
     ),
-    24,
+    3,
 )
-drive = roundoff(main.union(court), 19)
+drive = main.union(court).union(roundoff(main.union(court), 19).intersection(box(654, 894, 997, 1088)))
+# The northeast descent stops at a transverse wall and has no outlet to the eastern lane.
+divider = Polygon([(1134, 458), (1182, 482), (1192, 486), (1190, 506), (1128, 504)])
+drive = drive.difference(divider)
+
 walk = main.buffer(31).union(court.buffer(9))
 plaza = Polygon(
     [
@@ -163,7 +177,7 @@ plaza = Polygon(
     ]
 )
 island = Polygon([(362, 831), (582, 923), (580, 951), (493, 950), (443, 944), (388, 916), (350, 875)])
-walk = walk.union(plaza).union(island).union(box(814, 850, 922, 966))
+walk = walk.union(plaza).union(box(814, 850, 922, 966)).difference(island)
 pond = Polygon(
     curve(
         [
@@ -182,19 +196,41 @@ pond = Polygon(
     )
 ).buffer(0)
 mesh("01 紫薇路 · 玉泉南路与院内环道", drive, 0.012, "沥青")
-mesh("02 人行道 · 南广场", walk.difference(drive.buffer(2)), 0.122, "石", "路缘")
-mesh("03 路缘石", drive.buffer(2.2).difference(drive), 0.131, "路缘", "路缘")
+ped = walk.difference(drive.buffer(2))
+cuts = union_all(
+    [box(682, 735, 872, 877), box(277, 998, 337, 1167), box(935, 998, 986, 1169), box(683, 1166, 886, 1211)]
+)
+cross = cuts.difference(box(640, 730, 918, 888))
+ramps = ped.intersection(cross).intersection(drive.buffer(15))
+mesh("02 人行道 · 南广场", ped.difference(ramps), 0.122, "石", "路缘")
+mesh("02b 过街缓坡", ramps, 0.122, "石", grade=True)
+mesh("03 路缘石", drive.buffer(2).difference(drive).difference(cuts), 0.127, "路缘", "路缘")
+mesh("03b 低路缘", drive.buffer(2).difference(drive).intersection(cuts), 0.025, "路缘", "路缘")
+mesh("03c 东北端墙", divider, 0.86, "路缘", "石")
+mesh("03d 西南绿岛", island, 0.105, "芝", "路缘")
 mesh("04 塘岸", pond.buffer(5), 0.047, "岸")
 mesh("05 水面", pond, 0.061, "湖")
 # curb cuts at both accessible paths and entrance
-mesh("06 门前通铺", Polygon([(681, 730), (881, 734), (867, 799), (699, 790)]), 0.136, "石", "路缘")
+mesh(
+    "06 门前通铺",
+    Polygon([(680, 729), (882, 737), (867, 778), (697, 776)]).difference(drive),
+    0.133,
+    "石",
+    "路缘",
+)
+mesh("07 门前齐平过车铺面", box(698, 755, 862, 874).intersection(drive), 0.016, "石")
 for i, (start, end) in enumerate([(281, 718), (951, 2250)]):
     for v in [1033, 1131]:
         for j in range(start, end, 58):
-            if v == 1131 and 1010 < j < 1200:
+            if (
+                (v == 1131 and (j + 47 > 681 and j < 913 or j + 47 > 1000 and j < 1217))
+                or (j < 982 and j + 47 > 933)
+                or (j < 339 and j + 47 > 287)
+            ):
                 continue
             mesh("边线", box(j, v, j + 47, v + 1.5), 0.018, "斑马")
-mesh("中心线", box(230, 1081, 2210, 1082.5), 0.019, "黄线")
+for x1, x2 in [(341, 692), (990, 1043), (1208, 2210)]:
+    mesh("中心线", box(x1, 1081, x2, 1082.5), 0.019, "黄线")
 for u in [293, 942]:
     for j in range(10):
         mesh("过街", box(u, 1038 + j * 9.5, u + 37, 1043 + j * 9.5), 0.023, "斑马")
@@ -202,11 +238,11 @@ for j in range(8):
     mesh("过街", box(743 + 10 * j, 1170, 748 + 10 * j, 1203), 0.021, "斑马")
 for pts in (west[:6], west[8:], south[2:]):
     strip("弯道中心线", pts, 1.46, 0.021, "黄线")
-for j in range(7):
-    mesh("慢行提示", box(734 + j * 12, 934, 740 + j * 12, 942), 0.023, "黄线")
+# No transverse yellow bars visible at the security gate.
 # original and reconstructed edges for QA / alignment
 extent = box(-540, -520, 2080, 1730)
-assert drive.geom_type == "Polygon" and drive.is_valid
+assert drive.geom_type == "Polygon" and drive.is_valid and len(drive.interiors) == 1
+assert not drive.intersects(Point(1157, 487))
 assert all(
     drive.covers(Point(*pt))
     for pt in [
@@ -216,7 +252,7 @@ assert all(
         (122, 737),
         (443, 380),
         (1110, 320),
-        (1160, 467),
+        (1164, 451),
         (610, 806),
     ]
 )

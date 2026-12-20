@@ -9,6 +9,7 @@ from mathutils import Euler, Vector
 
 COL = FACE = None
 
+
 def rgb(value):
     def f(v):
         v /= 255.0

@@ -50,7 +50,16 @@ for marker in sorted(
     s.camera = cam
     s.view_settings.exposure = -0.48 if key in ["reading", "lobby"] else -0.21 if key in inside else -1.15
     s.render.resolution_y = round(
-        s.render.resolution_x * (0.67 if key == "roads" else 2 / 3 if key in ("detail",) else 0.59)
+        s.render.resolution_x
+        * (
+            0.67
+            if key == "roads"
+            else 0.715
+            if key == "detail"
+            else 0.625
+            if key in ("front", "prelude", "gallery")
+            else 0.59
+        )
     )
     s.render.filepath = str(out / (key + ".png"))
     print("RENDER", key, s.render.filepath, flush=True)

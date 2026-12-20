@@ -1,4 +1,4 @@
-﻿// SPDX-License-Identifier: MIT
+// SPDX-License-Identifier: MIT
 const {modules}=require('./build.cjs'),path=require('node:path'),{pathToFileURL}=require('node:url'),assert=require('node:assert/strict');
 const {chromium}=require(path.join(modules,'playwright-core'));
 (async()=>{
@@ -19,6 +19,23 @@ const {chromium}=require(path.join(modules,'playwright-core'));
    console.log(key,await p.locator('h2').innerText());
  }
  await p.keyboard.press('w');await p.locator('#home').click();await p.locator('#still').click();
+ const compare=path.resolve(__dirname,'../新旧对照.html');
+ if(require('node:fs').existsSync(compare)){
+  await p.goto(pathToFileURL(compare).href);
+  assert.equal(await p.locator('tbody tr').count(),100);
+  for(let i=0;i<13;i++){
+   await p.locator('nav button').nth(i).click();
+   await p.locator('figure img').evaluateAll(images=>Promise.all(images.map(im=>im.decode())));
+  }
+  await p.locator('#area').click();assert.equal(await p.locator('tbody tr:visible').count(),5);
+  await p.locator('#all').click();await p.selectOption('#type',{label:'推定'});
+  assert.equal(await p.locator('tbody tr:visible').count(),14);
+  await p.selectOption('#type',{label:'全部依据'});await p.fill('input','东北弯道');
+  assert.equal(await p.locator('tbody tr:visible').count(),1);
+  await p.fill('input','');await p.locator('nav button').first().click();
+  await p.screenshot({path:path.resolve(__dirname,'../tmp/audit.png')});
+  console.log('26 comparison plates / 100 rows / filters OK');
+ }
  assert.equal(errors.length,0);console.log('13 plates / WebGL / switches OK')
  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

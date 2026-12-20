@@ -10,7 +10,7 @@ const items=[
  ['street','沿街','翼楼与屋面细部为推定。'],
  ['aerial','鸟瞰','主楼与两翼依规划核实图建模，屋面设备为示意。'],
  ['roads','周边路网','紫薇路、玉泉南路及院道参照总图，标线和树位为示意。'],
- ['gate','院门','门岗与伸缩门参照正面照片，开合程度为演示。'],
+ ['gate','院门','门岗和伸缩门依正面照调整，画面显示接近闭合的状态。'],
  ['detail','门廊','参考华农校医院参观照，含两侧坡道与四级踏步。'],
  ['lobby','一楼前台','前台与查阅大厅楼层有据，布局、饰面与导视为推定。'],
  ['reading','查阅区','查阅终端、书架、座席按功能示意。'],
@@ -18,7 +18,7 @@ const items=[
  ['gallery','抗战展厅','2025 年二楼 3 号厅，参考实拍复原吊饰和展柜。'],
  ['kapok','红棉展','2026 年同一展厅的另一套展陈，画作为程序绘制的示意。'],
  ['family','家风展','按实拍复原展墙，具体厅号未核实，借用二楼空间展示。'],
- ['lecture','九楼报告厅','层位和舞台有公开依据，座席及尺度为示意。']
+ ['lecture','九楼报告厅','台口按红棉展开幕式场景复原，座席和尺寸为推定。']
 ];
 const plates=JSON.parse($('#plates').textContent),V=([x,y,z])=>new T.Vector3(x,z,-y);
 let active=0,live=false,model,controls,renderer,camera,scene,sun,sky,ready,resetting=false,offset=0;
@@ -79,7 +79,7 @@ async function init(){
  const env=new RoomEnvironment(),pmrem=new T.PMREMGenerator(renderer);
  scene.environment=pmrem.fromScene(env,.05).texture;env.dispose();pmrem.dispose();
  controls=new OrbitControls(camera,canvas);controls.minDistance=.11;controls.maxDistance=310;
- controls.addEventListener('change',draw);controls.addEventListener('start',()=>{if(offset){offset=0;resize()}});
+ controls.addEventListener('change',draw);
  sky=new T.HemisphereLight(0xfff7e9,0xdcd3c4,1.6);scene.add(sky);
  sun=new T.DirectionalLight(0xffefd8,2.7);sun.position.set(-59,95,65);sun.castShadow=true;
  Object.assign(sun.shadow.camera,{left:-58,right:58,top:58,bottom:-58,near:.5,far:256});

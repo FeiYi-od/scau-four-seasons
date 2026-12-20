@@ -70,6 +70,19 @@ routes = [
 for site in routes:
     assert len(reaches(locate(*site))) == len(tri)
 print("Road surface connected in both directions:", len(routes), "checkpoints,", len(tri), "triangles")
+# One hole (the building island) in a triangulated polygon means Euler characteristic zero.
+vertices = set(v for e in edge for v in e)
+assert len(vertices) - len(edge) + len(tri) == 0, "unexpected internal traffic island"
+try:
+    locate(1157, 487)
+except AssertionError:
+    pass
+else:
+    raise AssertionError("northeast end wall is still paved over")
+ramps = next(fs for name, _, _, fs, _, _ in data if name.startswith("02b"))
+levels = [p[2] for t in ramps for p in t]
+assert min(levels) < 0.027 and max(levels) > 0.12
+print("NE spur separated. Crossing heights", min(levels), max(levels))
 file = root / "Tianhe.glb"
 if file.is_file():
     content = file.read_bytes()
