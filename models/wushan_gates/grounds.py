@@ -214,6 +214,28 @@ def roadway(g, s, e, east=True):
             grate(g, x - 0.214 * sign, s + 2.55 + k * 9.60)
     if east:
         rect(g, "paint_ochre", -0.06, s, 0.06, e, 0.005, 0.006, "RoadLines")
+        # Straight-ahead paint on the two approaches, centred between the
+        # yellow lines. The outside tip is visible in the campus overview.
+        # The reverse approach and exact offsets are inferred. Leave the
+        # service cover on the outbound side clear of the paint.
+        white = g.material("e_arrow_white", "#fbfbf6", 0.69)
+        outline = [
+            (-0.098, -1.98),
+            (0.098, -1.98),
+            (0.098, 0.60),
+            (0.456, 0.294),
+            (0, 2.04),
+            (-0.456, 0.294),
+            (-0.098, 0.60),
+        ]
+        for name, sign, y in [("Inbound", 1, -4.99), ("Outbound", -1, 6.68)]:
+            g.poly(
+                "RoadArrow" + name,
+                white,
+                [(sign * (2.11 + dx), y + sign * dy) for dx, dy in outline],
+                -0.001,
+                0.0055,
+            )
     else:
         for j in range(1, 13):
             rect(g, "paint_cream", -0.064, s + j * 4, 0.064, s + j * 4 + 2.4, 0.004, 0.005, "RoadLines")
