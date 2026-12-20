@@ -33,5 +33,7 @@ const license=[
 ].join('\n');
 const source=readFileSync(resolve(cwd,'index.in.html'),'utf8').replace(/^\uFEFF/,'');
 const code=result.outputFiles[0].text.replace(/<\/script/gi,'<\\/script');
-writeFileSync(filename,source.replace('/*BUNDLE*/',()=> '/* '+license+' */\n'+code));
+// Git for Windows can check out the engine license with CRLF.
+const page=source.replace('/*BUNDLE*/',()=> '/* '+license+' */\n'+code);
+writeFileSync(filename,page.replace(/\r\n/g,'\n'));
 console.log(filename,result.outputFiles[0].contents.length);
