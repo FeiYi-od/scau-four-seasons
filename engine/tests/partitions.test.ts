@@ -87,3 +87,22 @@ test('far instances keep their tier through repeated threshold crossings',()=>{
   update(8.5)
   assert.equal(sourceInstance(source,0),0)
 })
+
+test('small strokes survive distance filtering only on flagged signs, with ordinary frustum culling',()=>{
+  const group=new T.Group()
+  const label=(siteZone:string,keepGlyphs?:unknown)=>{
+    const mesh=new T.Mesh(new T.PlaneGeometry(.6,.6,40,40))
+    mesh.position.z=-40
+    mesh.userData={siteZone,keepGlyphs}
+    group.add(mesh)
+    return mesh
+  }
+  const flagged=label('sign',true),plain=label('sign'),shell=label('shell',true),invalid=label('sign','true')
+  const partitions=new Partitions(false,false),eye=new T.PerspectiveCamera(56,1,.05,125)
+  partitions.add(group)
+  eye.updateMatrixWorld();partitions.update(eye)
+  assert.equal(flagged.geometry.drawRange.count,40*40*6)
+  for(const mesh of [plain,shell,invalid])assert.equal(mesh.geometry.drawRange.count,0)
+  eye.rotateY(Math.PI);eye.updateMatrixWorld();partitions.update(eye)
+  assert.equal(flagged.geometry.drawRange.count,0)
+})

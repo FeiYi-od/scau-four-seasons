@@ -203,7 +203,11 @@ export class Partitions{
     // tiny fittings. The distance test still uses each full triangle box.
     const hint=mesh.userData.siteDetailScale
     const detailScale=Number.isFinite(hint)&&hint>=1&&hint<=6?hint:1
-    this.batches.push({mesh,detailScale,signs:!Array.isArray(mesh.material)&&mesh.material.name==='gym-sign',cells,draw,count:0})
+    // A lettering batch can lose whole strokes at a distance. Preserve
+    // only explicitly marked sign geometry, still subject to culling.
+    const signs=mesh.userData.siteZone==='sign'&&mesh.userData.keepGlyphs===true||
+      !Array.isArray(mesh.material)&&mesh.material.name==='gym-sign'
+    this.batches.push({mesh,detailScale,signs,cells,draw,count:0})
   }
   update(camera:T.PerspectiveCamera){
     const eye=camera.position,dims=camera.aspect+camera.fov*10

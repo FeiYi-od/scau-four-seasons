@@ -18,7 +18,7 @@ const models=(body:object={})=>{
 }
 test('integrated Blender, original survey, additional sites and current engine bindings',()=>{
   const r=models()
-  assert.deepEqual(r.totals,{survey:372,bound:225,dedicated:41,sites:35,places:29,plots:574,additional:102})
+  assert.deepEqual(r.totals,{survey:372,bound:225,dedicated:41,sites:36,places:30,plots:574,additional:102})
   assert.notEqual(r.revisions.atlas,r.revisions.study)
   for(const [layer,count] of [['survey',372],['additional',102],['plots',574]])assert.equal(models({layer}).total,count)
   assert.equal(models({query:'田家炳'}).items[0].id,'center-tianjiabing')
@@ -61,6 +61,7 @@ test('the original work register remains distinct when district assets are not i
 // registration bounds must not let a misplaced or empty building pass.
 const samples:Record<string,[x:number,y:number,z:number,role:string]>={
   hs17:[-1052,24.4,-370,'roof'],
+  tianhe:[-522.82,44.15,-583.29,'roof'],
   liuyi:[-235.67,-2.33,-626.66,'seat'],liuyistore:[-244.28,.29,-706.25,'roof'],
   archives:[-464.735,16.73,-95.577,'roof'],dingying:[-509.2507,9.7733,93.6622,'window'],
   dulei:[-480.3079,8.112,87.6411,'roof'],infobldg:[-532.3187,15.87,41.7287,'roof'],
@@ -155,7 +156,7 @@ test('district assets / every real GLB and source range resolves through the gam
   }
   // Shared prototypes are stored once. Each source placement references
   // the full prototype, even when the renderer streams only a subset.
-  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[98,27387,24309,7551225,113602985])
+  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[101,27663,24309,8035397,114087157])
 })
 test('holes, second wing and independent world',()=>{
   const outline:Parameters<typeof footprintDistance>[0]=[[[[0,0],[10,0],[10,10],[0,10]],[[3,3],[7,3],[7,7],[3,7]]],
