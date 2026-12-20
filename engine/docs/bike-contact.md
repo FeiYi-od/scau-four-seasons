@@ -14,7 +14,7 @@
 
 ## 复核
 
-下列命令在仓库根目录执行。后两个批次用保存点分别测试原地、前进、倒出与校园真实水体。
+下列命令在 `engine/` 目录执行。后两个批次用保存点分别测试原地、前进、倒出与校园真实水体。
 
 ```sh
 node --import tsx --test tests/bike-clearance.test.ts tests/bike-steering.test.ts

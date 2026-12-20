@@ -231,7 +231,7 @@ function actor(source:ReturnType<typeof pattern>,rack:ToyRack,field:FieldCloth,p
         reset||row.returnBall!==undefined?row.yaw:yaw+clamp(delta*(1-Math.exp(-16*elapsed)),-elapsed*5.8,elapsed*5.8)
       const [left,right]=animate(row,p,time,elapsed,near,reset,root.rotation.y,root.scale.x,root.scale.y,up,
         row.offer?palmWidth(portrait.shape?.bodyFrame):1)
-      portrait.pose(tick/HZ,row.speech,row.toy&&row.team!=='jade'?undefined:row.wave,row.tag,left,right)
+      portrait.pose(tick/HZ,row.speech,row.toy&&row.team!=='jade'?undefined:row.wave,row.tag,left,right,!!row.offer)
       last=tick;duck=row.crouch??0;room=row.crouchRoom??1
     },
     dispose(){

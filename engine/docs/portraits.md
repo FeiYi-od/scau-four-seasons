@@ -2,7 +2,7 @@
 
 [人物工坊、五官配方、导入与外部角色](character-models.md)
 
-在仓库根目录运行以下命令。查询会列出等待上场的同学，`active` 表示此刻是否在场。
+在 `engine/` 目录运行以下命令。查询会列出等待上场的同学，`active` 表示此刻是否在场。
 
 ```sh
 npm run -s agent -- campus portraits

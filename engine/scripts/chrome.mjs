@@ -10,6 +10,17 @@ export async function launch(){
   return chromium.launch({executablePath,headless:true,args:['--enable-gpu','--ignore-gpu-blocklist','--enable-webgl',
     ...(process.platform==='darwin'?['--use-angle=metal']:['--enable-unsafe-swiftshader'])]})
 }
+// The portrait studio pauses simulation on a fresh campus visit. Use the
+// visible entry button before waiting for a tick, including on touch screens.
+export async function enterWorld(page,touch){
+  await page.waitForFunction(()=>!!window.wushan?.actor&&!document.querySelector('#boot'))
+  if(await page.evaluate(()=>window.wushan.overlay())!=='admission')return false
+  const skip=page.locator('.admission button[data-id=skip]:visible').first()
+  if(touch)await skip.tap()
+  else await skip.click()
+  await page.waitForSelector('.admission',{state:'detached'})
+  return true
+}
 // Bring up the same controls a player would reach after standing still.
 export async function wakeControls(page,touch){
   if(!await page.locator('#hud.resting').count())return

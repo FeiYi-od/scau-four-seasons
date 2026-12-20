@@ -50,7 +50,7 @@ B1 的 `HS_13栋_B1_03_室内` 中有三堵 `HS|plaster` 隔墙，各宽 5.236 m
 
 ## 复跑
 
-在项目根目录设置 `UPSTREAM` 指向持有上述提交的原始项目 Git 仓库，`MESHES` 指向上游 `tools/site-geometry/extract.py` 生成的 `hs`、`xy`、`js` 三组同名 JSON 和 NPZ。仅有游戏成品时无法凭颜色或邻近关系恢复对象来源。生成目录可单独指定，使用新的空目录便于比较。需要 NumPy 和本项目 Node 依赖。
+在 `engine/` 目录设置 `UPSTREAM` 指向持有上述提交的原始项目 Git 仓库，`MESHES` 指向上游 `tools/site-geometry/extract.py` 生成的 `hs`、`xy`、`js` 三组同名 JSON 和 NPZ。仅有游戏成品时无法凭颜色或邻近关系恢复对象来源。生成目录可单独指定，使用新的空目录便于比较。需要 NumPy 和本项目 Node 依赖。
 
 ```sh
 export QA_OUT=local/inspection/walls

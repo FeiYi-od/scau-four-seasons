@@ -11,6 +11,7 @@ import {clamp,wave,forward,right,vadd,delta,dot,dist,plane,zero,mul} from '../ke
 import {G,HZ,type TravelState} from '../kernel/protocol'
 import {landingBrace} from './landing'
 import {Journey} from './journey'
+import type {Transit} from './transit'
 import {frameHandset} from './handsetFrame'
 import {Presentation} from './presentation'
 import {mountLayer,type Layer} from './layers'
@@ -127,6 +128,7 @@ export class View{
   phone=false
   suspended=false
   readonly journey=new Journey()
+  transit?:Transit
   handset=0
   // A suspended two-handed action cannot reach for a handset.
   airMenu=false
@@ -370,10 +372,15 @@ export class View{
     shadow.material.opacity=(.58-this.roof*.04)/(1+height*1.85)
   }
   remember(){this.presentation.remember(this.bindings.keys())}
+  // The preview and live avatar have separate skeletons. Both take their
+  // face, complexion, frame and hair from the same committed student.
+  fitStudent(model:Pick<View['player'],'setPortrait'>,p:TravelState['playerPortrait']){
+    model.setPortrait(this.neighbours.atelier,p,!this.compact)
+  }
   private dressPlayer(s:TravelState){
     const p=s.playerPortrait
     this.wardrobe.sync(s.appearance??(p&&p.attire!=='authored'?{model:'human',outfit:p.attire,reel:false}:undefined))
-    this.player.setPortrait(this.neighbours.atelier,p,!this.compact)
+    this.fitStudent(this.player,p)
   }
   private updatePose(dt:number,s:TravelState){
     this.dressPlayer(s)
@@ -1057,12 +1064,18 @@ export class View{
       if(staging)canvas.setAttribute('aria-busy','true')
       else canvas.removeAttribute('aria-busy')
     }
+    const flight=this.transit
+    if(flight?.advance(dt,staging)){
+      flight.draw(this.renderer,this.sky,this.camera)
+      this.drawFrame++
+      return
+    }
     this.updatePose(dt,s);this.updateCamera(dt,s)
     this.conversation.frame(w,s,this.camera,dt,
       !this.first&&!this.nearWall&&!this.phone&&!this.witness&&!this.orbit&&!this.reducedMotion&&!staging)
     if(staging){frameHandset(this.camera,0,0);return}
     const pending=this.album.pending,device=w.actor.device
-    const lens=pending??(device?.kind==='camera'&&device.lift>.87&&device.raised&&!this.phone&&!this.witness&&!this.orbit?
+    const lens=flight?.active?undefined:pending??(device?.kind==='camera'&&device.lift>.87&&device.raised&&!this.phone&&!this.witness&&!this.orbit?
       optic(w.physics,w.defs.get(device.id)!,reading(w.state,device.id).zoom):undefined)
     this.looking=!!lens
     if(lens){
@@ -1074,7 +1087,8 @@ export class View{
       c.fov=lens.fov;c.updateProjectionMatrix();c.updateMatrixWorld()
     }
     const aiming=!this.phone&&(this.holding||s.actor.device?.raised)
-    const compose=this.handset&&!aiming&&!this.witness&&!this.orbit&&!lens&&!this.suspended
+    flight?.steer(this.camera)
+    const compose=!flight?.active&&this.handset&&!aiming&&!this.witness&&!this.orbit&&!lens&&!this.suspended
     frameHandset(this.camera,compose?screenWidth():0,this.handset,this.eyeView?undefined:s.actor.p)
     // Each strand belongs to a physical arm, even if both launch on the
     // same tick. The released tip recoils into its own sleeve independently.
@@ -1137,7 +1151,8 @@ export class View{
         subject.visible=visible
         if(body)body.visible=!!shown
       }
-    }else this.renderScene()
+    }else if(!flight?.prime(this.renderer,this.scene,this.camera,!!this.finish))this.renderScene()
+    flight?.draw(this.renderer,this.sky,this.camera)
     this.drawFrame++
   }
   /** Opt-in only. Count actual draw submissions including instancing, then
@@ -1169,6 +1184,6 @@ export class View{
   }
   get metrics(){
     const {render,memory}=this.renderer.info
-    return {journey:this.journey.metrics,fleet:this.shared?.metrics,beam:this.beam.metrics,campus:this.landscape?.metrics,physics:this.w.physics.stream?.stats,software:this.software,contactShading:this.contactShading,frame:this.drawFrame,weather:this.weather.metrics,water:this.water?.metrics,draws:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,scale:this.scale}
+    return {journey:this.journey.metrics,transit:this.transit?.metrics,fleet:this.shared?.metrics,beam:this.beam.metrics,campus:this.landscape?.metrics,physics:this.w.physics.stream?.stats,software:this.software,contactShading:this.contactShading,frame:this.drawFrame,weather:this.weather.metrics,water:this.water?.metrics,draws:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,scale:this.scale}
   }
 }

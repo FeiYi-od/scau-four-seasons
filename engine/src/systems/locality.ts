@@ -1,7 +1,8 @@
 // SPDX-License-Identifier: MIT
 import type {Entity,Vec,WorldDef} from '../content/schema'
 import type {Roads,Way} from '../content/roads'
-import {clamp,inBox,plane} from '../kernel/math'
+import {clamp,plane} from '../kernel/math'
+import {playerInZone} from '../kernel/zones'
 
 type Address={name:string;region:string;area?:string;reference?:string;kind:'zone'|'landing'|'street'|'district'|'map'}
 type Segment={way:Way;x:number;z:number;dx:number;dz:number}
@@ -50,7 +51,7 @@ export class Locality{
     return road
   }
   at(p:Vec):Address{
-    const zone=this.zones.find(e=>inBox([p[0],p[1]+.83,p[2]],e.p,e.zone!.size))
+    const zone=this.zones.find(e=>playerInZone(p,e))
     const roads=this.roads
     if(!roads)return zone?{name:zone.name,kind:'zone',region:this.def.title,reference:zone.id}:
       {name:this.def.title,kind:'map',region:''}

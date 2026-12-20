@@ -2,7 +2,7 @@
 
 作者可以在本机把二进制 FBX 或 Wavefront OBJ 转成单文件 GLB。游戏仍走原有的角色加载器。转换器只写指定的新文件，不修改人物配置、资源清单或存档。
 
-在装好项目依赖的仓库根目录运行。以下命令用 Blender 5.2.2 LTS 验证过。macOS 默认使用 `/Applications/Blender.app/Contents/MacOS/Blender`，其他系统从 PATH 找 Blender。也可设置 `BLENDER` 或传 `--blender` 指定本机可信的 Blender 可执行文件绝对路径。
+在装好项目依赖的 `engine/` 目录运行。以下命令用 Blender 5.2.2 LTS 验证过。macOS 默认使用 `/Applications/Blender.app/Contents/MacOS/Blender`，其他系统从 PATH 找 Blender。也可设置 `BLENDER` 或传 `--blender` 指定本机可信的 Blender 可执行文件绝对路径。
 
 ```sh
 out=$(mktemp -d)

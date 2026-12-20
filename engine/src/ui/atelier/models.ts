@@ -12,6 +12,7 @@ export const shelfMarkup=()=>`
     <input type="file" id="body-file" accept="${modelAccept}" multiple hidden>
     ${button('loadbody','导入本地模型',icon('open')+'选择本地模型','sub')}
     <div class="formats">GLB · VRM · FBX · OBJ · PMX · PMD<br>与贴图、MTL 或骨名表一起选择，合计 64 MB 以内。文件只在本机处理。</div>
+    <div class="formats">优先保留人形骨架。无骨架请用直立、双臂分开的全身模型。选中预览后按 Tab 切换造型。</div>
     <div class="shelfList"></div>
   </section>`
 

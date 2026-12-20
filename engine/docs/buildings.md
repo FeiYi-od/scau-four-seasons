@@ -4,7 +4,7 @@
 
 ## 复算
 
-在仓库根目录运行。需要 Node 依赖和 Python 3.11+、NumPy、SciPy、Shapely 2。实测版本 3.13、2.5、1.18、2.1。新建空工作树时先生成配对快照。若已有正常解码的 `local/survey`，可将第一行的输出改成新目录，后续命令加 `--source-pair 新目录`。编译器核对两份已装配输入的每个源层。保留至少 2 GB 本地缓存空间。
+在 `engine/` 目录运行。需要 Node 依赖和 Python 3.11+、NumPy、SciPy、Shapely 2。实测版本 3.13、2.5、1.18、2.1。新建空工作树时先生成配对快照。若已有正常解码的 `local/survey`，可将第一行的输出改成新目录，后续命令加 `--source-pair 新目录`。编译器核对两份已装配输入的每个源层。保留至少 2 GB 本地缓存空间。
 
 ```sh
 node scripts/campus/decode.mjs "$PINNED_CAMPUS" --audit-pair local/survey

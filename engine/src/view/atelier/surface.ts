@@ -25,7 +25,7 @@ export function proportion(p:Portrait){
   // mm above eye level. Deduct this *before* scaling the body. A larger
   // head or a longer neck must not silently add centimetres, and a taller
   // character must not stretch their head or the item in their hands.
-  const neck=.011*p.neckLength+.003*p.length+.0024*p.chin
+  const neck=-.006+.005*p.neckLength+.010*Math.max(0,p.neckLength)+.003*p.length+.0024*p.chin
   const bodyY=(p.height*.01-(.108+.078)*scale*p.headSize)/(eyeLevel+neck-.078)
   const vertical=scale/bodyY
   const lift=neck+.078*(p.headSize*vertical-1)
@@ -277,9 +277,9 @@ export function faceSurface(c:Cage,p:Portrait){
       // The middle rings widen into the garment in attachNeck. Taper
       // the lateral control cage below a narrow jaw before that blend.
       const inset=.19*(1-p.frame)*ramp(ring,0,2)*ramp(p.neckWidth,1,.18)
-      points[j]=x*(1+(p.headSize-1)*taper*.55+p.neckWidth*.142*(1-.53*taper)-inset)
+      points[j]=x*(1+(p.headSize-1)*taper*.55+p.neckWidth*.17*(1-.53*taper)-.037*ramp(ring,0,2)-inset)
       points[j+1]=y-(p.length*3+(p.headSize-1)*79)*taper
-      points[j+2]=(z+74)*(1+(p.headSize-1)*taper*.68+p.neckWidth*.078*(1-.57*taper))-74
+      points[j+2]=(z+74)*(1+(p.headSize-1)*taper*.68+p.neckWidth*.105*(1-.57*taper)-.031*ramp(ring,0,2))-74
     }else{
       points[j]=(sx+s*(ax+dx+spread))*scale;points[j+1]=(sy+ay+dy+lift)*scale;points[j+2]=(sz+az+dz+pout+74)*scale-74
     }

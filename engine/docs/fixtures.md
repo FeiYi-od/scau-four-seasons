@@ -6,7 +6,7 @@
 
 ## 从发布资源复核
 
-在仓库根目录运行。只需要随仓库提供的场景文件。
+在 `engine/` 目录运行。只需要随仓库提供的场景文件。
 
 ```sh
 node_modules/.bin/tsx scripts/campus/fixtures.ts --check

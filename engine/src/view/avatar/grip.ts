@@ -28,10 +28,9 @@ export function fitHands(mesh:SkinnedMesh<BufferGeometry>,base:Bone[],inverse:Ma
     }
     const pull=[copy(finger,'pull'),copy(tip,'hook')]
     const thumb=[copy(palm,'thumb'),copy(finger,'thumbBase'),copy(tip,'thumbPad')]
-    // Both index pads can press independently. Only the pointing hand
-    // needs a separate little finger to wrap around the palm.
+    // Both little fingers can curl independently of the pointing pads.
     const middle=[copy(finger,'middle'),copy(tip,'middleTip')]
-    const little=s>0?[copy(finger,'little'),copy(tip,'littleTip')]:null
+    const little=[copy(finger,'little'),copy(tip,'littleTip')]
     const padIndex=copy(tip,'indexPad')
     const centre=new Vector3(s*-.028063,-.173652,-.026082),end=centre.clone()
     let nearest=.01**2
@@ -52,7 +51,7 @@ export function fitHands(mesh:SkinnedMesh<BufferGeometry>,base:Bone[],inverse:Ma
         if(source!==palm&&source!==finger&&source!==tip)continue
         const a=source===palm?0:source===finger?1:2
         const value=oppose||pair
-        if(little&&a&&!oppose&&ray>=.0563)j.setComponent(i,k,little[a-1])
+        if(a&&!oppose&&ray>=.0563)j.setComponent(i,k,little[a-1])
         if(!value||(!a&&!oppose))continue
         const next=oppose?thumb[a]:ray>.0055?middle[a-1]:pull[a-1]
         if(value===1&&next===pull[1]&&d>.143){
@@ -79,21 +78,39 @@ export function fitHands(mesh:SkinnedMesh<BufferGeometry>,base:Bone[],inverse:Ma
     const sources=[base[finger],base[tip],hand,base[finger],base[tip]]
     const joints=[...pull,...thumb].map(i=>bones[i])
     const pad=bones[padIndex]
-    const pads=middle.concat(little??[]).map(i=>bones[i])
+    const pads=middle.concat(little).map(i=>bones[i])
     const reference=[joints[0],joints[1],base[finger],base[tip]]
     function fold(u:number,first:Bone,last:Bone,a:number,b:number){
       first.quaternion.slerp(rot.setFromAxisAngle(zAxis,-a).premultiply(hand.quaternion),u)
       last.position.set(0,-.033,0).applyQuaternion(first.quaternion).add(first.position)
       last.quaternion.slerp(rot.setFromAxisAngle(zAxis,-a-b).premultiply(hand.quaternion),u)
     }
-    function finish(pointing:number){
+    // A relaxed hand has a cascade from the index to the little finger.
+    // Offset each pair about its own knuckle, so the pads do not translate
+    // together like a scoop. Fade out before any authored grip or gesture.
+    const spreadAxis=new Vector3(1,0,0),twist=new Quaternion()
+    function flex(first:Bone,last:Bone,bend:number,open:number){
+      rot.setFromAxisAngle(spreadAxis,open).multiply(twist.setFromAxisAngle(zAxis,-s*bend))
+      first.quaternion.multiply(rot)
+      last.position.set(0,-.033,0).applyQuaternion(first.quaternion).add(first.position)
+      last.quaternion.multiply(rot).multiply(twist.setFromAxisAngle(zAxis,-s*bend*.71))
+    }
+    function finish(pointing:number,relax=0){
       pad.position.copy(joints[1].position)
       pad.quaternion.copy(joints[1].quaternion)
       for(let i=0;i<pads.length;i++){
         pads[i].position.copy(reference[i].position)
         pads[i].quaternion.copy(reference[i].quaternion)
       }
-      if(!pointing||!little)return
+      if(relax){
+        flex(joints[0],joints[1],-.036*relax,.029*relax)
+        flex(pads[0],pads[1],.053*relax,.005*relax)
+        flex(base[finger],base[tip],.109*relax,-.012*relax)
+        flex(pads[2],pads[3],.164*relax,-.042*relax)
+        pad.position.copy(joints[1].position)
+        pad.quaternion.copy(joints[1].quaternion)
+      }
+      if(!pointing||s<0)return
       fold(pointing,pads[0],pads[1],.27,1.37)
       fold(pointing,base[finger],base[tip],.48,1.34)
       fold(pointing,pads[2],pads[3],.54,.89)
@@ -147,13 +164,13 @@ export function fitHands(mesh:SkinnedMesh<BufferGeometry>,base:Bone[],inverse:Ma
     }
     let brake=0
     return (contact:number,held:boolean,dt:number,from:Vector3,q:Quaternion,bar?:BarShape,unhook?:Vector3,
-      pointing=0,button?:Fingertip,thin=0)=>{
+      pointing=0,button?:Fingertip,thin=0,relax=0)=>{
       brake+=((held?1:0)-brake)*(1-Math.exp(-dt*(held?24:18)))
       for(let i=0;i<joints.length;i++){
         joints[i].position.copy(sources[i].position)
         joints[i].quaternion.copy(sources[i].quaternion)
       }
-      if(!contact)return finish(pointing)
+      if(!contact)return finish(pointing,relax)
       const radius=clamp(((bar?.radius??.019)-.019)/.003)
       // Opposition turns the thumb around its own base behind the grip.
       // The palm joints otherwise drag it through the shaft with the pads.

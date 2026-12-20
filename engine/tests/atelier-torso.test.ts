@@ -12,6 +12,7 @@ import {ParticipantView,type Participant} from '../src/view/participants'
 
 const data=Uint8Array.from(gunzipSync(readFileSync('public/models/player.bin.gz'))).buffer
 const keys=['shoulders','scapula','shoulderSlope'] as const
+const extra=['strength','waist','posture','chestDepth'] as const
 const ends=[-1,1]
 const corners=ends.flatMap(shoulders=>ends.flatMap(scapula=>ends.map(shoulderSlope=>({shoulders,scapula,shoulderSlope}))))
 
@@ -22,8 +23,8 @@ test('atelier / independent shoulder and blade fields pin the neckline, hands an
     assert.equal(g.morphTargetsRelative,true)
     const {indices,count}=neckline(g),pos=g.attributes.position
     assert.equal(g.drawRange.count,count)
-    assert.deepEqual(g.morphAttributes.position!.map(a=>a.name),[...keys,'bodyFrame'])
-    assert.deepEqual(g.morphAttributes.normal!.map(a=>a.name),[...keys,'bodyFrame'])
+    assert.deepEqual(g.morphAttributes.position!.map(a=>a.name),[...keys,...extra,'bodyFrame'])
+    assert.deepEqual(g.morphAttributes.normal!.map(a=>a.name),[...keys,...extra,'bodyFrame'])
     for(const [j,d] of g.morphAttributes.position!.slice(0,keys.length).entries()){
       const dn=g.morphAttributes.normal![j],axis=[0,2,1][j]
       let peak=0,left=0,right=0,normal=0
@@ -63,17 +64,17 @@ test('atelier / shared crop, per-person weights, legacy reset and one disposal',
     const edited=people[2],previous=edited.morphTargetInfluences
     for(let i=0;i<50;i++)owner.fit(edited,{shoulders:(i-24)/25})
     assert.equal(edited.morphTargetInfluences,previous)
-    assert.deepEqual(previous,[1,0,0,0])
+    assert.deepEqual(previous,[1,0,0,0,0,0,0,0])
     for(const [i,s] of people.entries()){
       const p=corners[i%corners.length]
-      if(s!==edited)assert.deepEqual(s.morphTargetInfluences,[...keys.map(k=>p[k]),0])
+      if(s!==edited)assert.deepEqual(s.morphTargetInfluences,[...keys.map(k=>p[k]),0,0,0,0,0])
     }
     owner.fit(edited)
     assert.equal(edited.geometry,source)
     assert.equal(edited.morphTargetInfluences,undefined)
     assert.equal(edited.morphTargetDictionary,undefined)
     owner.fit(edited,{})
-    assert.deepEqual(edited.morphTargetInfluences,[0,0,0,0])
+    assert.deepEqual(edited.morphTargetInfluences,[0,0,0,0,0,0,0,0])
     assert.deepEqual(source.getAttribute('position').array,original)
     assert.equal(source.morphAttributes.position,undefined)
     assert.equal(freed,0)

@@ -2,6 +2,7 @@
 import type {Entity,Vec,SourceRef} from '../content/schema'
 import type {World} from '../kernel/world'
 import {actorDecision} from './actor'
+import {playerInZone,zoneDestination} from '../kernel/zones'
 import {seatReach} from './transfer'
 import {deskRest} from './chairStep'
 import {clamp,delta,dist,dot,forward,plane,vadd,yawQ} from '../kernel/math'
@@ -276,7 +277,8 @@ export class Space{
     const miss={arrived:false,offRoute:true,distance:null,parking:null}
     if(!plan.arrival||!plan.reachable||!valid(at))return miss
     const id='id' in plan.target?plan.target.id:undefined
-    const arrived=plan.boarding?this.atVehicle(at,plan):plan.interaction?this.interactionReached(at,plan):plan.mode==='travel'?dist(plan.arrival,at)<.28:
+    const target=id?this.world.defs.get(id):undefined
+    const arrived=target&&zoneDestination(target)?playerInZone(at,target):plan.boarding?this.atVehicle(at,plan):plan.interaction?this.interactionReached(at,plan):plan.mode==='travel'?dist(plan.arrival,at)<.28:
       this.near(at,plan.arrival,id)
     if(arrived)return {arrived:true,offRoute:false,distance:0,parking:null}
     if(plan.mode==='travel')return {arrived:false,offRoute:false,distance:0,parking:null}
@@ -301,6 +303,7 @@ export class Space{
     const w=this.world,e=w.defs.get(id),slot=e?null:w.seats.resolve(id)
     const goal=e?w.position(id):slot?.p??(id===pin?w.state.pin:null)
     if(!goal||!valid(at))return false
+    if(e&&zoneDestination(e))return playerInZone(at,e)
     if(slot||e?.seat){
       if(w.actor.seated?.host===id||w.actor.seated?.slot===id)return true
       const range=e?.body?.shape==='box'?Math.hypot(e.body.size[0],e.body.size[2])*.5:0

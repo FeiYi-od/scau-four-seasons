@@ -46,7 +46,7 @@ export class Pacing{
       const moving=!paused&&(w.state.weather.remaining||w.state.weather.rain>.001||v.weather.pending||v.water?.near&&time-this.last>84||
         a.facing?.pivot||a.held||w.rides.some(e=>w.state.vehicles[e.id].coast)||v.holding||w.doors.some(d=>w.state.gates[d.id].dir)||
         w.physics.dynamic.some(id=>w.physics.object(id).isMoving()))
-      if(!v.journey?.pending&&!changed&&!moving&&v.metrics.frame>=3&&time>this.settle&&time-this.last<1800){
+      if(!v.transit?.active&&!v.journey?.pending&&!changed&&!moving&&v.metrics.frame>=3&&time>this.settle&&time-this.last<1800){
         this.idle++;return false
       }
       dt=this.last>0?Math.min((time-this.last)*.001,.118):dt

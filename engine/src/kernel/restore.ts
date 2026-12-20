@@ -229,6 +229,12 @@ export function validateSave(w:World,input:Save){
     Object.values(s.flags).every(x=>bool(x)||Number.isFinite(x))&&Object.values(s.cooldowns).every(tick)&&
     Object.entries(s.points).every(([id,x])=>w.defs.get(id)?.ring&&tick(x)))
   if(s.appearance!==undefined)requireValid(validPersona(s.appearance),'invalid-appearance')
+  // Portraits saved before individual torso controls have neutral values
+  // for these four fields. All other identity checks still apply.
+  if(s.playerPortrait&&typeof s.playerPortrait==='object'){
+    for(const key of ['strength','waist','posture','chestDepth'] as const)
+      if(!Object.hasOwn(s.playerPortrait,key))s.playerPortrait[key]=0
+  }
   if(s.playerPortrait!==undefined)requireValid(isPlayerPortrait(s.playerPortrait)&&
     s.playerPortrait.attire===playerKit(s.appearance),'invalid-player-portrait')
   if(s.badminton!==undefined){

@@ -12,6 +12,11 @@ for(const sex of ['female','male'] as const){
     const all:Axis[]=[]
     const sections=parts.map((_,index)=>fineControls(p,index,k=>{all.push(k);return ''})).join('')
     const adjustable=tabs.flatMap(t=>t.panes.flatMap(([,axes])=>axes)).filter(k=>k!=='height'&&k!=='bodyFrame')
+    const body:Axis[]=[]
+    fineControls(p,parts.findIndex(([name])=>name==='身形'),k=>{body.push(k);return ''})
+    for(const key of ['strength','chestDepth','waist','posture','shoulders'] as const)
+      assert.ok(body.includes(key),key)
+    assert.ok(!body.includes('height')&&!body.includes('bodyFrame'))
     assert.equal(new Set(all).size,all.length)
     assert.deepEqual(all.sort(),adjustable.sort())
     assert.equal((sections.match(/data-ink=/g)??[]).length,5)

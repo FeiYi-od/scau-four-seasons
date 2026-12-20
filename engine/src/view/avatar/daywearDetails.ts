@@ -83,7 +83,10 @@ export function fleeceHood(m:Tailor){
     [.157,.145,.049,.186],[.223,.154,.055,.172],[.253,.14,.047,.164],
     [.264,.112,.036,.162],[.247,.099,.026,.16],[.219,.078,.02,.154]],
     i=>i>6?ink:i===5?rib:sky,32,.89,(p,i,t)=>{
-      p.y+=.039*Math.sin(t)**2+.009*Math.sin(t+.43*i)
+      p.y+=.031*Math.sin(t)**2+.006*Math.sin(t+.43*i)
+      p.x*=.92
+      // Roll the base towards the back instead of ending in free air.
+      p.z=.112+(p.z-.125)*.71-.026*Math.max(0,1-p.y/.154)
       p.z+=.007*Math.cos(3*t+.21*i)-.011*Math.exp(-130*Math.abs(p.x))
     })
   m.loft([[.201,.089,.09,.016],[.232,.139,.119,.036],[.263,.153,.133,.045],
@@ -93,13 +96,16 @@ export function fleeceHood(m:Tailor){
       const back=Math.max(0,-Math.cos(t)),front=Math.max(0,Math.cos(t))
       p.y-=back**3*(.048+.055*Math.sin(i/10*Math.PI))+.049*front**3
       p.z+=.032*back-.027*front
-      p.y+=.006*Math.sin(t*3+.64*i)
+      p.y+=.005*Math.sin(t*3+.64*i)-.016
+      p.x*=.92
+      p.z*=.905
+      p.z-=.019*back
     })
   for(const s of [-1,1]){
-    const eye:Point=[s*.049,.24,-.113]
+    const eye:Point=[s*.048,.236,-.108]
     m.oval(eye,[.008,.008,.005],ink)
-    const end:Point=[s*.036,.109-.021*s,-.16]
-    m.cord([eye,[s*.047,.22,-.124],[s*.035,.176,-.146],[s*.038,.148,-.157],end],
+    const end:Point=[s*.036,.109-.021*s,-.137]
+    m.cord([eye,[s*.047,.22,-.118],[s*.035,.176,-.132],[s*.038,.148,-.138],end],
       .0034,shell,7)
     m.cord([end,[end[0],end[1]-.017,end[2]]],.0045,0xb2936b,7)
   }

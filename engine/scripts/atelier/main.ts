@@ -27,7 +27,7 @@ async function start(){
   let panel:ReturnType<typeof openAtelier>|undefined
   function show(id?:string){
     if(panel){if(id)panel.select(id);return}
-    panel=openAtelier({player,cage,models,roster:desk.api(),initial:id??'town.qiao',fullBody:!wanted||wanted==='body',
+    panel=openAtelier({player,cage,models,roster:desk.api(),initial:id??'town.qiao',fullBody:!wanted||wanted==='body',neckDetail:location.hash==='#neck',
       onApply:desk.onApply,onUndo:desk.onUndo,canUndo:desk.canUndo})
   }
   show(roster.find(r=>r.id===wanted)?.id)

@@ -81,11 +81,11 @@ export function session(o:Settings){
     item.p={...item.p,...value}
     if(!drag)end()
   }
-  function adopt(p:Portrait){
+  function adopt(p:Portrait,redo:Portrait[]=[]){
     if(!isPortraitPatch(p))throw Error('无效的造型')
     const current=draft()
     current.saved=current.p={...p}
-    current.undo=[];current.redo=[];current.down=undefined
+    current.undo=[];current.redo=redo;current.down=undefined
   }
   function original(){
     end();set(origin())
@@ -104,7 +104,9 @@ export function session(o:Settings){
     const id=row().id
     if(o.canUndo?.(id)&&o.onUndo){
       const saved=d.saved
-      adopt(o.onUndo(id))
+      // Crossing a saved edit must retain the newer drafts already undone.
+      // Redo previews them in order; only Apply writes the chosen draft.
+      adopt(o.onUndo(id),d.redo)
       d.redo.push(saved)
     }
   }

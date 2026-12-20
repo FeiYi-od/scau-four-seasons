@@ -47,10 +47,24 @@ for(const [key,path] of Object.entries(manifest.maps.campus.presentation??{})){
   assert(Object.hasOwn(manifest.files,path)&&path==='campus/art/'+key+'.json.'+manifest.files[path].sha256.slice(0,12)+'.gz')
   cards.add(path)
 }
+// The overflight plate and its optional sectors are content-addressed
+// before the .bin.gz suffix. Only publish the map's exact references.
+const flight=new Set(),mapInfo=manifest.maps.campus
+function flightAsset(path,stem,length){
+  assert(Object.hasOwn(manifest.files,path),path)
+  const ref=manifest.files[path]
+  assert.equal(path,stem+ref.sha256.slice(0,length)+'.bin.gz')
+  flight.add(path)
+}
+if(mapInfo.overflight)flightAsset(mapInfo.overflight,'campus/overflight.',12)
+for(const {path,box} of mapInfo.sectors??[]){
+  assert(mapInfo.overflight&&Array.isArray(box)&&box.length===4&&box.every(Number.isFinite)&&box[0]<box[2]&&box[1]<box[3],path)
+  flightAsset(path,'campus/flight/',16)
+}
 for(const [path,ref] of Object.entries(manifest.files)){
-  assert(cards.has(path)||/^(?:(?:models\/[A-Za-z0-9_-]+|campus\/[a-z0-9_-]+)(?:\.[a-z0-9_-]+)?\.[a-f0-9]{12}(?:[a-f0-9]{4})?\.gz|maps\/campus\.[a-f0-9]{12}(?:\.[a-f0-9]{12})?\.json)$/.test(path),path)
+  assert(flight.has(path)||cards.has(path)||/^(?:(?:models\/[A-Za-z0-9_-]+|campus\/[a-z0-9_-]+)(?:\.[a-z0-9_-]+)?\.[a-f0-9]{12}(?:[a-f0-9]{4})?\.gz|maps\/campus\.[a-f0-9]{12}(?:\.[a-f0-9]{12})?\.json)$/.test(path),path)
   assert.deepEqual(artifacts[path],ref)
-  if(path.endsWith('.gz'))assert(ref.sha256.startsWith(path.split('.').at(-2)))
+  if(path.endsWith('.gz')&&!flight.has(path))assert(ref.sha256.startsWith(path.split('.').at(-2)))
   emit(path,check(path))
 }
 const campus=manifest.maps.campus

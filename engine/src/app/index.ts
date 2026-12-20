@@ -12,7 +12,8 @@ import {ready} from '../kernel/physics'
 import {Playback} from '../kernel/replay'
 import {DT,type Cmd,type Recording} from '../kernel/protocol'
 import {View} from '../view/scene'
-import {assets,resources,params,route,manifest} from './assets'
+import {assets,resources,params,route,manifest,inflate,mapId} from './assets'
+import {Transit} from '../view/transit'
 import {attachScreen} from './display'
 import {status,handOver} from './arrival'
 import {personalStyle,keepStyle} from './wardrobe'
@@ -30,6 +31,8 @@ import '../ui/pocket.css'
 import '../ui/tasks.css'
 import '../ui/community.css'
 import '../ui/phoneWalk.css'
+
+declare const __SPATIAL__:boolean
 
 async function start(){
   const [data]=await Promise.all([assets(),ready()])
@@ -60,6 +63,19 @@ async function start(){
   addEventListener('resize',()=>view.resize())
   const input=new Controls(w,view)
   const hud=new HUD(w,view,input)
+  const plate=manifest.maps[mapId].overflight
+  if(__SPATIAL__&&plate&&(!capture||params.has('flight'))){
+    const canvas=view.renderer.domElement
+    view.transit=new Transit(w,plate,manifest.maps[mapId].sectors??[],inflate,compact,view.renderer,(busy,failed)=>{
+      document.body.toggleAttribute('data-flight',busy)
+      input.active=!busy
+      input.reset()
+      if(failed)hud.notice('目的地暂时无法加载，已留在原地','info',2600)
+    },at=>view.landscape?.preloadLanding(at))
+    canvas.addEventListener('pointerdown',e=>{
+      if(view.transit?.active){e.preventDefault();e.stopImmediatePropagation();view.transit.skip()}
+    },true)
+  }
   const portraits=attachAtelier(w,data,hud,()=>!!playback)
   const admission=attachAdmission(w,data,hud,student,route,capture,()=>!!playback)
   const audioReady=hud.sound.prepare(manifest.audio,resources.read)
@@ -91,7 +107,7 @@ async function start(){
     if(playback){
       if(n&&fraction<1){playback.advance(n-1);view.remember();playback.advance(1)}
       else playback.advance(n)
-    }else for(let i=0;i<n&&!hud.paused;i++){
+    }else for(let i=0;i<n&&!hud.paused&&!view.transit?.hold;i++){
       if(fraction<1&&i===n-1)view.remember()
       input.tick(DT);w.step();hud.afterStep()
     }
@@ -185,13 +201,13 @@ async function start(){
   function advance(){
     const now=performance.now(),seconds=Math.min(.12,(now-sim)*.001)
     sim=now
-    if(hud.paused||document.hidden||view.journey.waiting)return
+    if(hud.paused||document.hidden||view.journey.waiting||view.transit?.hold)return
     const tick=w.state.tick
     acc+=seconds
     while(acc>=DT){
       if(acc<2*DT)view.remember()
       input.tick(DT);w.step();hud.afterStep();acc-=DT
-      if(hud.paused){acc=0;break}
+      if(hud.paused||view.transit?.hold){acc=0;break}
     }
     pacing.recordSim(performance.now()-now,w.state.tick-tick)
   }

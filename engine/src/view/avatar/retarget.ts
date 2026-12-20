@@ -2,6 +2,8 @@
 import {Bone,Box3,BufferGeometry,Float32BufferAttribute,Group,Matrix4,Mesh,Object3D,Quaternion,
   Skeleton,SkinnedMesh,Uint8BufferAttribute,Vector3} from 'three'
 import type {GLTF} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {SourceRig} from './sourceRig'
+import {fitBiped} from './autoRig'
 import {checkWardrobe} from './wardrobe'
 import {portrait} from './portrait'
 import {campusPalms} from './palms'
@@ -148,7 +150,7 @@ export function eyeCut(mesh:Mesh,covered?:Uint8Array){
   return (first:boolean)=>{count=first?front.length:n;g.setDrawRange(0,count)}
 }
 
-export function adapt(file:GLTF,plan:ReturnType<typeof prepareMorphs>):ModelAdapter{
+export function adapt(file:GLTF,plan:ReturnType<typeof prepareMorphs>,automatic=false):ModelAdapter{
   file.scene.updateMatrixWorld(true)
   const input:Mesh[]=[],bounds=new Box3()
   const pt=new Vector3()
@@ -179,6 +181,9 @@ export function adapt(file:GLTF,plan:ReturnType<typeof prepareMorphs>):ModelAdap
   // +Z files and -Z files. A rigid model already faces local -Z.
   const frame=new Matrix4().makeRotationY(yaw).multiply(new Matrix4().makeScale(1.76/height,1.76/height,1.76/height))
     .multiply(new Matrix4().makeTranslation(-center.x,layer?0:-bounds.min.y,-center.z))
+  const rigs:SourceRig[]=[]
+  const campus=file.parser.json.asset?.extras?.wushan?.fit==='campus-a1'
+  const shared=automatic&&!tracks&&!appearance&&!byPart.size?fitBiped(input,frame):undefined
   let skeleton:Skeleton|undefined,live:BodyRig|undefined,pelvis:Vector3|undefined
   if(tracks){
     const points=new Map<Part,Vector3>()
@@ -187,7 +192,6 @@ export function adapt(file:GLTF,plan:ReturnType<typeof prepareMorphs>):ModelAdap
     points.set('spine',hip)
     if(!points.has('thorax'))points.set('thorax',hip.clone().lerp(head,.39))
     if(!points.has('neck'))points.set('neck',hip.clone().lerp(head,.855))
-    const campus=file.parser.json.asset?.extras?.wushan?.fit==='campus-a1'
     if(campus){
       // Multiple spine bones are collapsed onto a single driver. Its
       // origin is the base of the rib cage, not the last clavicle.
@@ -205,6 +209,7 @@ export function adapt(file:GLTF,plan:ReturnType<typeof prepareMorphs>):ModelAdap
     }
     skeleton=new Skeleton(parts.map(()=>new Bone()),parts.map(part=>inverseBind(points,part,campus)))
   }
+  if(shared)skeleton=new Skeleton(parts.map(()=>new Bone()),parts.map(part=>inverseBind(shared.points,part)))
   const root=new Group(),cuts:((first:boolean)=>void)[]=[]
   root.name='local-avatar'
   const face=expressions(file,plan.face,plan.retained)
@@ -220,10 +225,13 @@ export function adapt(file:GLTF,plan:ReturnType<typeof prepareMorphs>):ModelAdap
     if(!g.hasAttribute('normal'))g.computeVertexNormals()
     let mesh:Mesh
     if(skeleton){
-      const covered=weights(source,g,nearest)
+      const native=automatic&&tracks&&!campus&&!appearance&&source instanceof SkinnedMesh&&g.hasAttribute('skinWeight')?
+        new SourceRig(source,g,transform,nearest,skeleton.boneInverses):undefined
+      if(native)rigs.push(native)
+      const covered=native?.coverage??shared?.weights(g)??weights(source,g,nearest)
       if(pelvis&&(source.name==='lower'||source.name==='outer'))fitHipSkin(g,pelvis)
       const skinned=new SkinnedMesh(g,source.material)
-      skinned.bind(skeleton,new Matrix4())
+      skinned.bind(native?.skin??skeleton,new Matrix4())
       if(appearance?.part==='body'&&source.name==='head'&&!Array.isArray(skinned.material)){
         // The body atlas is shared. Inject the eye pass on the head only.
         const material=skinned.material.clone()
@@ -249,20 +257,24 @@ export function adapt(file:GLTF,plan:ReturnType<typeof prepareMorphs>):ModelAdap
     mesh.name=source.name;mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false
     root.add(mesh)
   }
-  const label=tracks?'人形骨骼 · '+byPart.size+' 个关节':'静态模型 · 仅整体跟随'
+  for(const armature of rigs)root.add(armature)
+  const label=tracks?(rigs.length?'原生骨架 · ':'人形骨骼 · ')+byPart.size+' 个关节':
+    shared?'通用骨架 · 自动蒙皮':'静态模型 · 仅整体跟随'
   return {
-    root,appearance,kind:tracks?'skinned':'rigid',title:[label,...plan.warnings].join(' · '),
+    root,appearance,kind:skeleton?'skinned':'rigid',title:[label,...plan.warnings].join(' · '),
     warnings:plan.warnings,
     setExpression(state){face.setExpression(state);for(const eye of eyes)eye.setExpression(state)},
     update(rig){
       if(!skeleton||rig===live)return
       live=rig
+      for(const armature of rigs)armature.driver=rig
       for(const [i,part] of parts.entries())skeleton.bones[i]=rig[part]
     },
     firstPerson(yes){for(const cut of cuts)cut(yes)},
     dispose(){
       for(const eye of eyes)eye.dispose()
       for(const release of retire)release()
+      for(const armature of rigs)armature.skin.dispose()
       skeleton?.dispose()
       for(const g of geometries)g.dispose()
     }

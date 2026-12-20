@@ -16,7 +16,7 @@ export type LayerHost={
   prepareRegion?:(mesh:T.Object3D)=>void
 }
 export type Layer={
-  stream?:Pick<Landscape,'prime'|'prepareArrival'|'settle'|'metrics'|'setStockHidden'|'focus'|'lampAt'|'lintels'>
+  stream?:Pick<Landscape,'prime'|'preloadLanding'|'prepareArrival'|'settle'|'metrics'|'setStockHidden'|'focus'|'lampAt'|'lintels'>
   showcase?:(entity:Entity,mesh:T.Object3D)=>void
   attach:(entity:Entity,mesh:T.Object3D)=>void
   draw:(camera:T.PerspectiveCamera,seconds:number)=>void

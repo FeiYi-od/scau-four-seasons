@@ -10,7 +10,7 @@ description: 在五山开源引擎里开发、调试和审查 JSON 玩法包。�
 1. 选一个能亲自操作验证的小目标。查 [base.json](../../../game/base.json) 的 `gamekit.names` 和已合入的包，找可以复用的地点、实体 ID 与所属包。人物、区域、事件、应用按钮分别有独立 ID。
 2. 用 `python3 -I tools/gamekit/new.py --list garden` 查候选地点，或执行 `python3 -I tools/gamekit/new.py --id my.walk --title 亭边小坐 --place garden.zone.pavilion --place garden.seat.1 --preview` 检查例子。确认目标后用自己的 ID 和地点，去掉 `--preview` 生成文件。也可改写[长椅示例](../../../game/examples/plaza-rest.json)，替换本包前缀、依赖和标题，核对米制坐标、朝向和落脚空间。
 3. 跑 `python3 -I tools/gamekit/build.py --check`。仅改 JSON 时用 `--serve`，涉及本分支源码时先执行 `npm --prefix engine ci`，再用 `--source --serve` 联调。服务仅绑定本机，保存后重启。只选演示时才加 `--example`。
-4. 在浏览器检查 `window.wushan.inspect(id)` 的来源与引用、`window.wushan.events().events` 的因果顺序。站在区域内外看手机入口，实际走近、绕开、重复触发、退出。核对桌面与触屏，不把静态通过当成可通行。要预演运行时变化，打开游戏内手机暂停，按指南用 `author.status → preview → commit → rollback`，记录恢复结果。
+4. 在浏览器检查 `window.wushan.inspect(id)` 的来源与引用、`window.wushan.events().events` 的因果顺序。站在区域内外看手机入口，实际走近、绕开、重复触发、退出。核对桌面与触屏，不把静态通过当成可通行。要预演运行时变化，在游戏手机进入「进度」并确认 `window.wushan.author.status().paused` 为 `true`，按指南用 `author.status → preview → commit → rollback`，记录恢复结果。
 5. 只提交可复建的包与必要说明。写清地点、操作、预期事件和未测项。不要提交 `_site`、缓存、密钥或本机路径。预览包可由自己的 Fork 生成，发布到该 Fork 的 Pages 需在默认分支主动选择发布。向上游提 PR 后由维护者复测、发布官网。
 
 处理跨包事件时，先跑 `python3 -I tools/gamekit/build.py --duet --check`，再以 `--duet --serve` 试两个作者的飞索示例。改示例时把两个 JSON 复制到 `game/packs/` 并去掉 `--duet`。发布者用本包前缀，订阅者在 `requires` 直接声明来源。查看实际挂稳、落地与成绩变化的因果链，验证只挂一手、两手交替但未同时挂稳、两手同时挂稳三种情况。改变加载顺序也应通过，移除依赖应明确报错。保留自由操作，只有选择活动才计任务次数。

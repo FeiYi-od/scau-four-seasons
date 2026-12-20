@@ -59,6 +59,49 @@ export function neckline(g:BufferGeometry):Rim{
 
 const HEAD=parts.indexOf('head'),NECK=parts.indexOf('neck'),CHEST=parts.indexOf('thorax')
 const rimSize=42,shoulderY=1.48125,neckShare=.42
+// The old scan has almost the same sagittal diameter from seat to
+// sternum. Recut the cloth around the spine before applying individual
+// build and posture morphs. +Z is posterior. Preserve the crease below
+// the glute, the arms, and the welded collar even on split UV islands.
+function depthShift(x:number,y:number,z:number){
+  const centre=ramp(Math.abs(x),.215,.117)
+  const band=ramp(y,.716,.962)*ramp(y,1.48,1.382)
+  const side=ramp(z,-.026,.091)
+  const chest=ramp(y,1.041,1.305)
+  const front=.295-.257*chest
+  const back=.257-.033*chest
+  return (.026-z)*band*centre*(front+(back-front)*side)
+}
+
+function recut(P:BufferAttribute,N:BufferAttribute){
+  const n=new Vector3(),h=.0005
+  for(let i=0;i<P.count;i++){
+    const x=P.getX(i),y=P.getY(i),z=P.getZ(i)
+    if(y<=.716||y>=1.48||Math.abs(x)>=.215)continue
+    const dx=depthShift(x+h,y,z)-depthShift(x-h,y,z)
+    const dy=depthShift(x,y+h,z)-depthShift(x,y-h,z)
+    const dz=depthShift(x,y,z+h)-depthShift(x,y,z-h)
+    // Inverse transpose of the local section, retaining authored seams.
+    n.fromBufferAttribute(N,i)
+    const k=n.z/(2*h+dz)
+    n.set(n.x-k*dx,n.y-k*dy,n.z-k*dz).normalize()
+    N.setXYZ(i,n.x,n.y,n.z)
+    P.setZ(i,z+depthShift(x,y,z))
+  }
+}
+
+// Continue the sternum into the throat without a ridge where the scan
+// ends. The front is a shallow transverse parabola. The longitudinal
+// profile flattens at the weld, where the jaw takes over. Work in metres
+// and leave the lower edge of the shirt and posterior trapezius alone.
+function throatBase(x:number,y:number){
+  const t=Math.max(0,shoulderY-y)
+  return -.0196+9.1*x*x-2.1*t*t+.0049*ramp(Math.abs(x),.012,.04)*ramp(y,1.446,1.498)
+}
+function frontField(x:number,z:number){
+  return ramp(Math.abs(x),.056,.026)*ramp(z,.022,.002)
+}
+
 // The original body includes the underside of its own chin down to
 // 1.45 m. Refit that patch to the sternum BEFORE stitching the new jaw.
 // Keep the shirt opening and the full legacy player geometry untouched.
@@ -98,10 +141,22 @@ export function prepareBody(body:BufferGeometry){
       ?shoulderY-.00016*c+.055*(y-1.486)
       :y-.413*Math.max(0,y-1.462)*ramp(r,.178,.121)
     const width=.049+.0105*ramp(back,.08,.53)
-    P.setXYZ(i,x+(s*(width+extra)-x)*w,height,z+(.0185+.022*back*back-(.043+extra)*c-z)*w)
+    // Blend the side of the neck into the clavicle as well. Otherwise
+    // the silhouette still changes slope in a three-quarter view.
+    const side=ramp(height,1.456,1.506)*ramp(Math.abs(x),.012,.042)*ramp(z,.085,.005)
+    const px=(x+(s*(width+extra)-x)*w)*(1-.207*side)
+    const pz=z+(.0185+.022*back*back-(.043+extra)*c-z)*w
+    const throat=frontField(px,pz)*ramp(height,1.441,1.456)
+    P.setXYZ(i,px,height,pz+(throatBase(px,height)-pz)*throat)
     n.fromBufferAttribute(N,i)
     target.set(s,.145+.83*s*s+.19*back,-c).normalize()
     n.lerp(target,w).normalize()
+    if(throat){
+      const h=.0005
+      const dx=throatBase(px+h,height)-throatBase(px-h,height)
+      const dy=throatBase(px,height+h)-throatBase(px,height-h)
+      n.lerp(target.set(dx,dy,-2*h).normalize(),throat).normalize()
+    }
     N.setXYZ(i,n.x,n.y,n.z)
     if(y>1.445){
       const neck=at!==undefined?neckShare:ramp(height,1.445,1.527)
@@ -109,11 +164,12 @@ export function prepareBody(body:BufferGeometry){
       W.setXYZW(i,neck,1-neck,0,0)
     }
   }
+  recut(P,N)
   seams.set(g,rim)
   return g
 }
 
-export function attachNeck(g:BufferGeometry,c:Cage,body:BufferGeometry,ratio:number,vertical=1,lift=0){
+export function attachNeck(g:BufferGeometry,c:Cage,body:BufferGeometry,ratio:number,vertical=1,lift=0,rise=0){
   const {indices:rim}=neckline(body)
   const bodyP=body.getAttribute('position'),bodyN=body.getAttribute('normal')
   const bodyJ=body.getAttribute('skinIndex'),bodyW=body.getAttribute('skinWeight')
@@ -136,7 +192,9 @@ export function attachNeck(g:BufferGeometry,c:Cage,body:BufferGeometry,ratio:num
   }
   for(let i=0;i<rim.length;i++){
     const r=rim[i],k=size+i
-    v.fromBufferAttribute(bodyP,r).toArray(p,k*3)
+    v.fromBufferAttribute(bodyP,r)
+    v.y+=rise
+    v.toArray(p,k*3)
     chart.set([0,-144,-96,0],4*k)
     for(let j=0;j<4;j++){
       J[k*4+j]=bodyJ.getComponent(r,j)
@@ -151,7 +209,7 @@ export function attachNeck(g:BufferGeometry,c:Cage,body:BufferGeometry,ratio:num
     W[4*i+2]=(1-h)*(1-neckShare)
   }
   for(let i=0;i<size;i++){
-    const y=p[3*i+1],z=.023+(p[3*i+2]-.023)/Math.max(1,ratio)
+    const y=p[3*i+1]-rise,z=.023+(p[3*i+2]-.023)/Math.max(1,ratio)
     const h=Math.min(1,Math.max(0,(y-shoulderY)/(.065+.13*z)))
     weight(i,h+(1-h)*ramp(z,-.022,-.052)*ramp(y,1.488,1.526))
   }
@@ -193,6 +251,7 @@ export function attachNeck(g:BufferGeometry,c:Cage,body:BufferGeometry,ratio:num
     const t=j/rimSize,r=fraction.findIndex(n=>n>t)-1
     const blend=(t-fraction[r])/(fraction[r+1]-fraction[r])
     b.fromBufferAttribute(bodyP,rim[r]).lerp(a.fromBufferAttribute(bodyP,rim[(r+1)%rim.length]),blend)
+    b.y+=rise
     const first=rows[0][j]
     a.fromArray(p,first*3)
     const next=upper.get(first)
@@ -200,6 +259,10 @@ export function attachNeck(g:BufferGeometry,c:Cage,body:BufferGeometry,ratio:num
       const jaw=v.fromArray(p,next*3)
       a.x+=.65*(jaw.x*.975-a.x)
       a.z+=.65*(jaw.z+.048*(.024-jaw.z)-a.z)
+      // A broad neck beneath a small head can project outside the
+      // mastoid. Keep the first strip inside that turning contour.
+      const inset=ramp(a.z,-.002,.024)*ramp(Math.abs(jaw.x),.014,.026)
+      a.x+=inset*Math.sign(a.x)*Math.min(0,Math.abs(jaw.x)*.948-Math.abs(a.x))
       a.y=Math.min(a.y,jaw.y-.0048)
       a.toArray(p,3*first)
       // Correct the rotation after changing height. A lowered ring must
@@ -211,16 +274,33 @@ export function attachNeck(g:BufferGeometry,c:Cage,body:BufferGeometry,ratio:num
     // throat needs room to compress when nodding: tuck the middle
     // inward by up to 8 mm and leave more room between its rings.
     mid.fromArray(p,rows[2][j]*3)
-    mid.x*=.748;mid.z=.026+(mid.z-.026)*.877
+    // Let the nape travel forwards from the yoke towards the ear.
+    // The front curve is shallower to keep the throat below the jaw.
+    const rear=ramp(mid.z,-.012,.064)
+    mid.x*=.728
+    mid.z=.018+(mid.z-.026)*(.82-.225*rear)
     const height=a.y-b.y,short=ramp(height,.057,.024)
     mid.lerp(v.lerpVectors(a,b,.5),short)
     mid.z+=short*.016
+    // Use the same tangent on either side of the front weld. The
+    // quadratic used for the nape would pinch short throats above this
+    // point. A cubic eases out under the jaw, with no forward overshoot.
+    const throat=ramp(Math.abs(b.x),.042,.016)*ramp(b.z,.014,-.006)
+    const arc=Math.max(0,b.z-a.z)
+    const tangent=Math.min(arc*2.5,.86*height)
+    // A short throat has less travel for a nod. Fade head rotation
+    // earlier along those strips, keeping the jaw and seam weights fixed.
+    const slack=ramp(height,.03,.014)
     for(let i=1;i<=6;i++){
       const k=rows[i][j],t=i/7,f=1-t
       v.copy(a).multiplyScalar(f*f).addScaledVector(mid,2*t*f).addScaledVector(b,t*t)
       v.y=a.y*f+b.y*t+height*t*f*(1-2*t)*short*.28
+      if(throat){
+        const z=b.z+(a.z-b.z)*f*f*(1+2*t)+tangent*t*f*f
+        v.z+=(z-v.z)*throat
+      }
       v.toArray(p,3*k)
-      weight(k,f*(1+.36*t)*W[4*first])
+      weight(k,f*(1+.36*t-slack*throat*t*.64)*W[4*first])
     }
   }
   // Rim winds in +X toward anatomical right in author space, upper edge

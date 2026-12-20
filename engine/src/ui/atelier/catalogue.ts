@@ -18,7 +18,7 @@ export const label:Record<Axis,string>={
   tone:'肤色深浅',warmth:'肤色冷暖',blush:'面颊红润度',freckles:'雀斑',patch:'红斑浓度',patchSize:'红斑大小',
   patchX:'红斑左右',patchY:'红斑高低',mole:'痣的大小',moleX:'痣的位置 · 左右',moleY:'痣的位置 · 高低',
   bodyFrame:'身形基底',height:'身高',headSize:'头部大小',build:'体格',neckWidth:'颈部粗细',neckLength:'颈部长度',
-  shoulders:'肩宽',scapula:'肩胛饱满度',shoulderSlope:'溜肩程度',
+  shoulders:'肩宽',scapula:'肩胛饱满度',shoulderSlope:'溜肩程度',strength:'健壮程度',chestDepth:'胸廓厚度',waist:'腰腹厚度',posture:'含胸 ↔ 挺胸',
   rootShade:'发根深度',tint:'渐染强度',sheen:'光泽',hairWave:'发束弯度',flyaway:'碎发松散度',hairline:'发际线',part:'分缝位置',tips:'发尾长度',fringe:'刘海长度',volume:'蓬松度'
 }
 type Strip=[string,Axis[]]
@@ -44,7 +44,7 @@ export const tabs:Tab[]=[
   {name:'发型',icon:'hair',mode:'hair',panes:[['发型',['volume','fringe','part','hairline','tips','hairWave','flyaway']],['发色',['rootShade','tint','sheen']]]},
   {name:'身形',icon:'body',mode:'body',panes:[
     ['比例',['bodyFrame','height','build','headSize','neckWidth','neckLength']],
-    ['肩背',['shoulders','scapula','shoulderSlope']],
+    ['躯干与肩背',['strength','chestDepth','waist','posture','shoulders','scapula','shoulderSlope']],
     ['衣装',[]]
   ]}
 ]

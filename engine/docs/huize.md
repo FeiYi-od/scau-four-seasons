@@ -1,6 +1,6 @@
 # 惠泽亭 LS-029 的测量和独立试装
 
-这是一组只读复核。它不重写原始 .blend、WSP、接触包或地图。即使没有 Blender 或原项目，也能在本项目根目录复走现状。需要已经安装的 npm 依赖。报告写到新文件。
+这是一组只读复核。它不重写原始 .blend、WSP、接触包或地图。即使没有 Blender 或原项目，也能在 `engine/` 目录复走现状。需要已经安装的 npm 依赖。报告写到新文件。
 
 ```sh
 mkdir -p local/huize
@@ -30,7 +30,7 @@ node --import tsx scripts/inspection/huize/witness.ts . local/huize/before.json
 
 在上游工具仓用 tools/site_patch 的 extract 和 anchor.py 从上述两份未编辑底本制作 LS-029 两份选区和 anchor.json。两边集合都是“惠泽亭 · 洪泽湖西岸 HZ55”。整校场景“春 · 五山”。独立模型的原点不能直接用作世界坐标。12 米参照可保留，整校复测曾排除“06　常绿乔木 · 链接网格”“16　常绿冠层补植与林下过渡”和“07　沿湖 · 杉林”三大树组。启用 Blender 5.2.2 的 --disable-autoexec。脚本复核两份清单指纹、锚点以及从全校提取的未修改网格和求值结果。用于重建旧原型的两段 Python 只从上游指定 Git 对象抽取，并先核对源码 SHA。
 
-在引擎仓根目录，用现有 scripts/campus/decode.mjs 的 local/survey 和审计副本，及与当前结构编译器匹配的几何追踪缓存。缺缓存时选一个尚不存在的目录重建。Python 需 NumPy 与 Shapely。ASSEMBLY 是具有 content、public 和 src 的待测引擎项目，可取当前目录。PAIR 需要 unassembled 和 split。
+在 `engine/` 目录，用现有 scripts/campus/decode.mjs 的 local/survey 和审计副本，及与当前结构编译器匹配的几何追踪缓存。缺缓存时选一个尚不存在的目录重建。Python 需 NumPy 与 Shapely。ASSEMBLY 是具有 content、public 和 src 的待测引擎项目，可取当前目录。PAIR 需要 unassembled 和 split。
 
 ```sh
 python3 -B scripts/inspection/huize/test_proof.py

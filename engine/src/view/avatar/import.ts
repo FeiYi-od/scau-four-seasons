@@ -85,7 +85,9 @@ export function releaseMeshes(scene:Object3D){
   for(const map of textures){if(typeof ImageBitmap!=='undefined'&&map.image instanceof ImageBitmap)map.image.close();map.dispose()}
 }
 
-export async function importModel(bytes:ArrayBuffer):Promise<ModelAdapter>{
+/** The workshop retains source skins or fits a shared humanoid skeleton.
+ * Offline conversion tools may still request the fixed campus palette. */
+export async function importModel(bytes:ArrayBuffer,binding:'campus'|'automatic'='campus'):Promise<ModelAdapter>{
   const checked=inspectCharacter(bytes)
   const manager=new LoadingManager()
   manager.setURLModifier(url=>{
@@ -98,7 +100,7 @@ export async function importModel(bytes:ArrayBuffer):Promise<ModelAdapter>{
   const file=await new GLTFLoader(manager).parseAsync(checked.bytes,'')
   try{
     if(imageError)throw Error('有内嵌材质无法解码')
-    const fitted=adapt(file,checked.plan)
+    const fitted=adapt(file,checked.plan,binding==='automatic')
     let disposed=false
     return {...fitted,dispose(){
       if(disposed)return

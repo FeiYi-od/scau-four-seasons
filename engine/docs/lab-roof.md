@@ -20,7 +20,7 @@
 
 ## 复现
 
-从工作树根目录执行。按[东实装配说明](../scripts/inspection/eastlab/README.md)准备 `LAB`、`R60`、`PROOF`、`SHOP`、`SIGN`。LAB 为同一批 R79 三组原始二进制面包的目录，R60 为含 `meta.json` 的原始 `day60/lab` 目录。用 Python 3.11 以上和 NumPy，Node 环境需已安装依赖。使用两个新目录。下列脚本不会写回原模型或正式地图。
+从 `engine/` 目录执行。按[东实装配说明](../scripts/inspection/eastlab/README.md)准备 `LAB`、`R60`、`PROOF`、`SHOP`、`SIGN`。LAB 为同一批 R79 三组原始二进制面包的目录，R60 为含 `meta.json` 的原始 `day60/lab` 目录。用 Python 3.11 以上和 NumPy，Node 环境需已安装依赖。使用两个新目录。下列脚本不会写回原模型或正式地图。
 
 ```sh
 ROOF=scripts/inspection/eastlab/roof

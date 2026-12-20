@@ -5,9 +5,13 @@ import type {Portrait,ColorSlot} from '../../content/portrait'
 import {tabs,recipes,type Axis} from '../atelier/catalogue'
 import {esc} from '../icons'
 
+// A body panel may be renamed as fitting controls evolve. The avatar
+// catalogue owns the groups and their order. Outfits have a separate tab.
+const bodyParts=tabs.find(tab=>tab.mode==='body')!.panes
+  .filter(([,axes])=>axes.length).map(([name])=>name)
 export const parts=[
   ['轮廓','轮廓','下颌','耳朵'],['眉眼','眼睛','眉毛','眼神'],['鼻形','鼻子'],
-  ['嘴唇','嘴唇'],['发束','发型','发色'],['肤色','肤色','红斑','痣'],['身形','比例','肩背']
+  ['嘴唇','嘴唇'],['发束','发型','发色'],['肤色','肤色','红斑','痣'],['身形',...bodyParts]
 ] as const
 const pigment:Partial<Record<string,[ColorSlot,string,string]>>={
   嘴唇:['lipColor','唇色','#bd6f65'],眉毛:['browColor','眉色','#50312a'],

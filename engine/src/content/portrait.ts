@@ -12,7 +12,7 @@ export const sculpt=['jaw','cheeks','length','chin','brow','eyes','spacing','til
   'faceWidth','neckWidth','neckLength','ears','volume','fringe','chinWidth','chinDepth','jawAngle','chinCurve','fullness','midface','noseCurve',
   'eyeSize','innerCorner','outerCorner','lidPeak','lowerLid','foldHeight','lash','pupil','irisRim','glint',
   'forehead','temples','eyeDepth','browTilt','iris','noseLength','lipCurve','lipBow','lipRatio','lipLine','lipDepth','lipHeight','lipSpan','lipEdge','lipShine','hairWave','flyaway','hairline','part','tips',
-  'shoulders','scapula','shoulderSlope','eyeWidth','lidArc','browArch','browWidth','browLength','browPeak','browTail','browDensity',
+  'shoulders','scapula','shoulderSlope','strength','waist','posture','chestDepth','eyeWidth','lidArc','browArch','browWidth','browLength','browPeak','browTail','browDensity',
   'noseTip','tipTilt','nostril','earlobe','earTilt','earHeight','patchX','patchY','patchSize','moleX','moleY'] as const
 export const colorSlots=['hairColor','tipColor','browColor','irisColor','lipColor'] as const
 export type ColorSlot=(typeof colorSlots)[number]
@@ -40,7 +40,7 @@ export const neutral:Readonly<Portrait>=Object.freeze({
   faceWidth:0,neckWidth:0,neckLength:0,ears:0,volume:0,fringe:0,
   chinWidth:0,chinDepth:0,jawAngle:0,forehead:0,temples:0,eyeDepth:0,browTilt:0,iris:0,
   noseLength:0,lipCurve:0,lipBow:0,lipRatio:0,lipLine:0,lipDepth:0,lipHeight:0,lipSpan:0,lipEdge:0,lipShine:0,hairWave:0,flyaway:0,hairline:0,part:0,tips:0,
-  shoulders:0,scapula:0,shoulderSlope:0,eyeWidth:0,lidArc:0,browArch:0,browWidth:0,browLength:0,browPeak:0,browTail:0,browDensity:0,
+  shoulders:0,scapula:0,shoulderSlope:0,strength:0,waist:0,posture:0,chestDepth:0,eyeWidth:0,lidArc:0,browArch:0,browWidth:0,browLength:0,browPeak:0,browTail:0,browDensity:0,
   noseTip:0,tipTilt:0,nostril:0,earlobe:0,earTilt:0,earHeight:0,irisTint:0,
   blush:.36,freckles:0,patch:0,patchX:.74,patchY:0,patchSize:0,mole:0,moleX:-.83,moleY:.45
 })

@@ -41,7 +41,7 @@ try{
         await act('shelf')
         await loc('#body-file').setInputFiles({name,mimeType:'model/gltf-binary',buffer})
         await loc('.external').waitFor()
-        await loc('.type').filter({hasText:/关节|静态|已显示/}).waitFor()
+        await loc('.type').filter({hasText:/关节|通用骨架|静态|已显示/}).waitFor()
         const status=await loc('.type').innerText()
         assert(!status.includes('已显示'),status)
         return status
@@ -73,7 +73,7 @@ try{
       await act('undo')
       assert.deepEqual(await get(),before)
       await loc('.external').waitFor({state:'hidden'})
-      assert.match(await choose('只有造型.glb',Buffer.from(sample('rigid'))),/静态/)
+      assert.match(await choose('只有造型.glb',Buffer.from(sample('rigid'))),/通用骨架/)
       await act('builtin')
       // The small portrait layout exposes the same roster via the native picker.
       await loc('#who').selectOption('town.qiao')
@@ -81,7 +81,7 @@ try{
       assert.deepEqual(await get(),before)
       assert.deepEqual(errors,[])
       assert.deepEqual(requests,[])
-      console.log(mobile?'touch':'desktop',digest.slice(0,10),'rigged, rigid, return, save, download, reload and undo OK')
+      console.log(mobile?'touch':'desktop',digest.slice(0,10),'native, auto-skinned, return, save, download, reload and undo OK')
     }finally{await ctx.close()}
   }
 }finally{await browser.close()}

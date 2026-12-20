@@ -11,8 +11,8 @@ if(collection>=5){
   if(arm>.005&&y>.904){
     vec2 radial=p.xz-sleeveAxis(p);
     float ell=length(radial*vec2(1.,.91));
-    float radius=.046+.008*smoothstep(1.095,1.318,y);
-    float join=sleeveJoin(p,arm)*clamp(radius-ell,-.028,.028);
+    float radius=.045+.006*smoothstep(1.095,1.318,y);
+    float join=sleeveJoin(p,arm)*clamp(radius-ell,-.039,.024);
     float v=y+.122*p.z+.058*x;
     float folds=(.0031*sin(135.*v)+.0024*sin(71.*v))*(1.-.75*smoothstep(1.112,1.201,y));
     float wrist=smoothstep(.912,.944,y);
@@ -20,6 +20,9 @@ if(collection>=5){
     float cuff=smoothstep(.942,.988,y);
     float fullness=vest?(.004+.009*cuff+folds):(.006+.016*cuff+folds);
     if(collection>=8)fullness=.009+(collection==8?.016:.01)*cuff+folds;
+    // Let brushed cotton hang from the shoulder instead of tracing a
+    // short sleeve under the fleece. Keep a little volume over the elbow.
+    if(collection==7)fullness=.004+.011*cuff+folds*.64;
     float ease=summer?smoothstep(1.178,1.21,v)*(.017+folds):wrist*fullness;
     // Less excess cloth on the inner seam, where the hand passes the hip.
     float inner=smoothstep(-.048,.004,radial.x*sign(p.x));
@@ -42,8 +45,14 @@ if(collection>=5){
       ease=collection==8?.051+.091*rib:.043+.059*rib;
       opening=.013*(1.-smoothstep(.009,.047,abs(gap-.012)))-.006*(1.-smoothstep(-.008,.002,gap));
     }
+    if(collection==7){
+      ease=.047+.053*rib;
+      opening*=.53;
+    }
     float volume=panel*(1.-.82*harness);
-    d.xz+=volume*(vec2(p.x,p.z-.023)*ease-vec2(0.,front*opening));
+    vec2 room=vec2(p.x,p.z-.023)*ease;
+    if(collection==7)room.y-=.112*(p.z-.023)*rib;
+    d.xz+=volume*(room-vec2(0.,front*opening));
     if(summer)d.y-=volume*.018*(1.-chest)*(.5+.5*sin(29.*p.x));
   }
   if(arm<.21&&y<.885){
@@ -140,7 +149,10 @@ if(y<1.505){
       float kangaroo=max(abs(y-1.043)-.082,x+.57*max(0.,y-1.007)-.135);
       float pocket=(1.-smoothstep(-edge,edge,kangaroo))*front*(1.-sleeveMix);
       float seam=(1.-smoothstep(.001,.003+edge,abs(kangaroo)))*front*(1.-sleeveMix);
-      float raglan=1.-smoothstep(.001,.0035+edge,abs(x+.913*(y-1.412)-.105));
+      // Stop the diagonal seam at the armhole instead of wrapping it
+      // around the entire upper arm like a short-sleeved undershirt.
+      float raglan=(1.-smoothstep(.001,.0035+edge,abs(x+.913*(y-1.412)-.105)))*
+        smoothstep(1.275,1.317,y)*(1.-smoothstep(.195,.241,x));
       float tail=(1.-smoothstep(.929,.935,y))*(1.-sleeveMix);
       dye=mix(fogBlue,storm,band*.65);
       dye*=1.-.31*seam-.178*raglan-.079*pocket+.108*band*weaveNoise;

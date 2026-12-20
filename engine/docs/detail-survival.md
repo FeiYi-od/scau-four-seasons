@@ -26,7 +26,7 @@
 
 ## 复验
 
-在引擎仓库根目录执行。环境中的 `UPSTREAM` 指向同版上游 Git 工作树，`BLENDS` 包含两个原工程，`PAIR` 是按 [检查说明](inspection.md) 生成的同版解码目录，Python 需安装 NumPy。产物写入新目录，原文件和地图保持只读。
+在 `engine/` 目录执行。环境中的 `UPSTREAM` 指向同版上游 Git 工作树，`BLENDS` 包含两个原工程，`PAIR` 是按 [检查说明](inspection.md) 生成的同版解码目录，Python 需安装 NumPy。产物写入新目录，原文件和地图保持只读。
 
 ```sh
 OUT=$(mktemp -d)

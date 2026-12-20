@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
+import {clips,duration,phaseLabel,timed} from './rehearsal'
+import {nextSkin} from '../../systems/skinCycle'
 import type {Cage} from '../../view/atelier/cage'
-import {looks,dyes,type ColorSlot,type Portrait} from '../../content/portrait'
+import {campusKits,looks,dyes,type ColorSlot,type Portrait} from '../../content/portrait'
 import {genderOf,genderOptions,lookbook,type Gender} from '../../content/portraitPresets'
 import {portraitVariation,variationModes,locks,type Pin,type VariationMode} from '../../content/portraitVariation'
 import {icon,mark} from './icons'
@@ -13,17 +15,18 @@ import {modelEditor,shelfButton,shelfCss,shelfMarkup} from './models'
 
 const tool=(cmd:string,alt:string,sym:string)=>button(cmd,alt,icon(sym,21)+'<span>'+alt+'</span>','tool')
 const angles=[['正面',0],['左侧',90],['背面',180],['右侧',-90]] as const
-const motions=['idle','speak','walk','pose','blink'] as const
-const frames=['face','bust','whole'] as const
+const motions=Object.keys(clips) as Motion[]
+const frames=['face','bust','whole','neck'] as const
+const lenses=['近景','半身','全身','颈肩'] as const
 const genders={female:'女',male:'男',any:'不限'}
 const keep={face:'脸型和五官',skin:'肤色和特征',hair:'发型和发色',body:'身形',attire:'衣装'}
 const markup=(game:boolean,models:boolean)=>`
 <main>
  <section class="scene" aria-label="三维形象预览">
    <div class="foot"></div>
-   <canvas class="preview" tabindex="0" aria-label="拖动旋转，滚轮或双指缩放，方向键环视"></canvas>
+   <canvas class="preview" tabindex="0" aria-label="拖动旋转，滚轮或双指缩放，方向键环视，Tab 换装，Esc 返回编辑控件"></canvas>
    <header class="identity">${mark}<div><strong>五山</strong>人物工坊</div></header>
-   <div class="camera">${['近景','半身','全身'].map((name,i)=>button('view-'+i,name,name)).join('')}</div>
+   <div class="camera">${[0,3,1,2].map(i=>button('view-'+i,lenses[i],lenses[i])).join('')}</div>
    <div class="toolbox">
     ${tool('clay','白模','clay')}${tool('bare','隐藏发型','hair')}${tool('spin','旋转','rotate')}${tool('light','灯光','light')}
    </div>
@@ -36,8 +39,17 @@ const markup=(game:boolean,models:boolean)=>`
     ${angles.map(([a,d])=>button('angle-'+d,a,a)).join('')}
    </div>
    <label class="act">${icon('play',15)}<span></span>${icon('down',14)}
-    <select id="motion" aria-label="预览动作">${['待机','交谈','走路','定格','闭眼'].map((name,i)=>'<option value="'+motions[i]+'">'+name+'</option>').join('')}</select>
+    <select id="motion" aria-label="预览动作">${motions.map(key=>'<option value="'+key+'">'+clips[key]+'</option>').join('')}</select>
    </label>
+   <div class="take" hidden role="group" aria-label="动作检查">
+    <button data-cmd="clip-previous" aria-label="上一帧">‹</button>
+    <button data-cmd="clip-play">暂停</button>
+    <button data-cmd="clip-next" aria-label="下一帧">›</button>
+    <input id="seek" type="range" min="0" max="${duration-1}" step="1" aria-label="动作帧">
+    <output id="phase"></output>
+    <button data-cmd="clip-flip" aria-label="切换上车方向">左侧</button>
+    <button data-cmd="clip-bones" aria-pressed="false" aria-label="显示控制骨架">骨架</button>
+   </div>
    <div class="live" role="status"></div><div class="loader">正在准备人物…</div>
    <output class="state" aria-live="polite"></output>
  </section>
@@ -92,7 +104,7 @@ const markup=(game:boolean,models:boolean)=>`
  </aside>
 </main>`
 
-export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:boolean}){
+export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:boolean,neckDetail?:boolean}){
   const s=session(o),host=document.createElement('div')
   host.dataset.workshop='wushan'
   const root=host.attachShadow({mode:'open'})
@@ -105,6 +117,7 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
   const live=$('.live'),scene=$('.scene'),canvas=$<HTMLCanvasElement>('.preview')
   const abort=new AbortController(),signal=abort.signal
   const actors=$<HTMLSelectElement>('#who'),motion=$<HTMLSelectElement>('#motion')
+  const compare=btn('compare')
   const file=$<HTMLInputElement>('#file'),seed=$<HTMLInputElement>('#seed'),amount=$<HTMLInputElement>('#amount')
   const library=models?modelEditor(models,$('.external'),$('.shelfList')):undefined
   const inputModel=$<HTMLInputElement>('#body-file')
@@ -123,6 +136,17 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
   let stage:ReturnType<typeof studio>
   try{stage=studio(canvas,o.player,o.cage,angle,reason=>say(reason,true),models,library?.state)}
   catch(e){host.remove();throw e}
+  const take=$('.take'),seek=$<HTMLInputElement>('#seek')
+  stage.monitor((i,playing,side,lines)=>{
+    if(seek.valueAsNumber!==i)seek.value=String(i)
+    const phase=$('#phase'),text=phaseLabel(stage.view.motion,i)+' '+String(i+1).padStart(3,'0')
+    if(phase.textContent!==text)phase.textContent=text
+    const play=btn('clip-play'),label=playing?'暂停':'播放'
+    if(play.textContent!==label)play.textContent=label
+    const flip=btn('clip-flip'),direction=side<0?'左侧':'右侧'
+    if(flip.textContent!==direction)flip.textContent=direction
+    if(btn('clip-bones').getAttribute('aria-pressed')!==String(lines))active('clip-bones',lines)
+  })
   motion.value=stage.view.motion
   for(const row of o.roster)actors.add(new Option(row.name,row.id))
   let tab=0,pane=0,controls:ReturnType<typeof panel>,mode:VariationMode='face'
@@ -133,6 +157,10 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
     const id=s.row().id
     if(!filters.has(id))filters.set(id,{gender:genderOf(s.p),pins:new Set(),next:-1})
     return filters.get(id)!
+  }
+  function matchGender(){
+    const f=filter()
+    if(f.gender!=='any')f.gender=genderOf(s.p)
   }
   function lockBar(){
     const f=filter()
@@ -167,9 +195,19 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
     active('clay',view.clay);active('bare',!view.hair);active('spin',view.spin);active('light',!!view.light)
     scene.dataset.light=view.clay?'clay':view.light?'cool':'warm'
     scene.dataset.frame=view.framing
+    motion.value=view.motion
+    take.hidden=!timed(view.motion)
+    btn('clip-flip').hidden=view.motion!=='driver'&&view.motion!=='bike'
     $('.act span').textContent=motion.selectedOptions[0].text
   }
+  function historyButtons(){
+    btn('undo').disabled=!s.canUndo();btn('redo').disabled=!s.canRedo()
+  }
   function options(){
+    const changed=s.changed()
+    if(!changed&&!trial)comparing=false
+    active('compare',comparing)
+    compare.disabled=!changed&&!trial
     const p=draft()
     stage.fit(p,s.row().outfit)
     $('#stature').textContent=p.height+' cm'
@@ -179,11 +217,15 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
     $('.edit').toggleAttribute('data-external',external)
     btn('clay').disabled=btn('bare').disabled=external
     library?.sync(s.p)
-    btn('undo').disabled=!s.canUndo();btn('redo').disabled=!s.canRedo()
-    btn('compare').disabled=!s.changed()&&!trial
-    btn('apply').disabled=!s.changed()
+    historyButtons()
+    btn('apply').disabled=!changed
     $('.state').textContent=comparing?'应用前':trial?'随机预览':''
-    $('.who').dataset.dirty=s.changed()?'yes':'no'
+    $('.who').dataset.dirty=changed?'yes':'no'
+  }
+  function alignProportions(){
+    if(controls.section!=='比例')return
+    const scroll=$('.sliderwall')
+    scroll.scrollTop=view.framing==='neck'?scroll.scrollHeight:0
   }
   function redraw(reset=false){
     if(lastId!==s.row().id){
@@ -200,23 +242,32 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
     const top=reset?0:scroll.scrollTop
     controls=panel($('.sliders'),stage,tab,pane,s.p)
     scroll.scrollTop=top
+    if(reset)alignProportions()
     toolbar();options()
   }
   function section(t:number,i=paneIndex[t]){
     s.end()
     const before=tab
     tab=t;pane=paneIndex[t]=i
-    if(tab===4)stage.set({framing:i===1?'bust':'whole'})
-    else if(before===4||view.framing==='whole')stage.set({framing:'face'})
+    // Keep a close inspection at the same angle across body and outfit panes.
+    const inspect=tab===4&&view.framing==='neck'
+    if(tab===4&&!inspect)stage.set({framing:i===1?'bust':'whole'})
+    else if(tab!==4&&(before===4||view.framing==='whole'||view.framing==='neck'))stage.set({framing:'face'})
     if(tab===1)stage.detail(i)
     else if(before===1&&view.framing==='face')stage.set({framing:'face'})
     if(tab===3)stage.set({hair:true,clay:false})
     if(tab===2)stage.set({clay:false})
-    if(tab===4&&i===1)stage.face(-150)
-    else if(tab===4||before===4)stage.face(-12)
+    if(!inspect){
+      if(tab===4&&i===1)stage.face(-150)
+      else if(tab===4||before===4)stage.face(-12)
+    }
     redraw(true)
   }
-  function pick(i:number){s.swap(i);redraw(true)}
+  function pick(i:number){
+    // A random preview is a complete portrait owned by the current actor.
+    comparing=false;dismiss()
+    s.swap(i);redraw(true)
+  }
   function dismiss(){
     if(trial){trial=undefined;options()}
     if(sheet)$('#'+sheet).hidden=true
@@ -284,9 +335,12 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
     const key=cut<0?cmd:cmd.slice(0,cut),value=cmd.slice(cut+1)
     s.end()
     switch(key){
+      case 'clip':
+        if(value==='play'||value==='previous'||value==='next'||value==='flip'||value==='bones')stage.playback(value)
+        return
       case 'undo':case 'redo':
         if(key==='undo')s.undo();else s.redo()
-        if(filter().gender!=='any')filter().gender=genderOf(s.p)
+        matchGender()
         redraw();return
       case 'exit':close();return
       case 'dismiss':case 'done':case 'revert':dismiss();return
@@ -341,9 +395,10 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
       case 'mode':mode=value as VariationMode;generate();return
       case 'again':generate(true);return
       case 'take':if(trial)s.set(trial);dismiss();redraw();return
-      case 'original':dismiss();s.original();redraw();return
+      case 'original':dismiss();s.original();matchGender();redraw();return
       case 'reset':{
         const keys:(keyof Portrait)[]=[...controls.axes]
+        if(controls.section==='轮廓')keys.push('look')
         if(controls.section==='衣装')keys.push('attire')
         if(controls.section==='发型')keys.push('style')
         if(controls.section==='发色'||controls.section==='发型')keys.push('hairColor','dye')
@@ -351,11 +406,13 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
         if(controls.section==='眼神')keys.push('irisColor')
         if(controls.section==='嘴唇')keys.push('lipColor')
         if(controls.section==='眉毛')keys.push('browColor')
-        s.restore(keys);redraw();return
+        s.restore(keys)
+        if(controls.section==='轮廓')matchGender()
+        redraw();return
       }
       case 'wear':s.set({attire:value as Portrait['attire']});break
       case 'frame':s.set({bodyFrame:+value*.5});break
-      case 'look':s.base(looks.find(a=>a===value)!);if(filter().gender!=='any')filter().gender=genderOf(s.p);break
+      case 'look':s.base(looks.find(a=>a===value)!);matchGender();break
       case 'style':s.set(controls.choice[+value][1]);break
       case 'cut':s.set({style:value as Portrait['style']});break
       case 'dye':s.set({dye:dyes.find(a=>a===value)!,hairColor:'auto'});redraw();return
@@ -363,7 +420,11 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
       case 'tone':{const [,tone,warmth]=skinSamples[+value];s.set({tone,warmth});break}
       case 'clear':s.set(controls.section==='红斑'?{patch:0}:{mole:0});break
       case 'default':s.set({[value]:'auto'});break
-      case 'view':stage.set({framing:frames[+value] as Framing});toolbar();return
+      case 'view':{
+        stage.set({framing:frames[+value] as Framing})
+        alignProportions()
+        toolbar();return
+      }
       case 'angle':stage.face(+value);toolbar();return
       case 'bare':stage.set({hair:!view.hair});toolbar();return
       case 'clay':stage.set({clay:!view.clay});toolbar();return
@@ -390,12 +451,13 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
   })
   root.addEventListener('dblclick',event=>{
     const target=event.target as HTMLElement
-    const slider=target.closest('.axis')?.querySelector<HTMLInputElement>('[data-axis]')
+    const slider=target.closest('.axis > span')?.parentElement?.querySelector<HTMLInputElement>('[data-axis]')
     if(slider){s.restore([slider.dataset.axis as Axis]);options()}
     if(target===canvas){stage.set({framing:view.framing});stage.face(0);toolbar()}
   })
   root.addEventListener('input',event=>{
     const input=event.target as HTMLInputElement
+    if(input===seek){stage.seek(input.valueAsNumber);return}
     if(input===seed||input===amount){generate();return}
     const k=input.dataset.axis as Axis,ink=input.dataset.color as ColorSlot
     if(!k&&!ink)return
@@ -417,8 +479,13 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
   root.addEventListener('change',async event=>{
     const input=event.target
     s.end()
-    if(input===actors){dismiss();pick(actors.selectedIndex)}
-    else if(input===motion){stage.set({motion:motion.value as Motion});toolbar()}
+    if(input===actors)pick(actors.selectedIndex)
+    else if(input instanceof HTMLInputElement&&input.dataset.axis)historyButtons()
+    else if(input===motion){
+      stage.set({motion:motion.value as Motion})
+      if(view.framing==='neck')alignProportions()
+      toolbar()
+    }
     else if(input===inputModel)await importBody(Array.from(inputModel.files??[]))
     else if(input===file){
       const f=file.files?.[0],actor=s.row()
@@ -431,31 +498,48 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
       }catch(e){dismiss();error(e)}
     }else if((input as HTMLElement)?.dataset?.color)redraw()
   })
-  const compare=btn('compare')
-  const release=()=>{if(comparing){comparing=false;active('compare',false);options()}}
+  const release=()=>{if(comparing){comparing=false;options()}}
   compare.onpointerdown=e=>{
     if(compare.disabled||e.button!==0)return
-    compare.setPointerCapture(e.pointerId);comparing=true;active('compare',true);options()
+    compare.setPointerCapture(e.pointerId);comparing=true;options()
   }
   compare.onpointerup=compare.onpointercancel=compare.onlostpointercapture=release
   compare.onkeydown=e=>{
     if(!e.repeat&&(e.code==='Space'||e.key==='Enter')){e.preventDefault();comparing=true;options()}
   }
-  compare.onkeyup=release
+  compare.onkeyup=e=>{if(e.code==='Space'||e.key==='Enter')release()}
+  compare.onblur=release
   window.addEventListener('blur',release,{signal})
   const keydown=(e:KeyboardEvent)=>{
     if(e.isComposing||e.defaultPrevented)return
     const element=root.activeElement?.tagName
     if(e.key==='Escape'&&!e.repeat){
-      e.preventDefault();e.stopPropagation();close();return
+      e.preventDefault();e.stopPropagation()
+      if(!sheet&&(root.activeElement===canvas||!root.activeElement))btn('more').focus()
+      else close()
+      return
     }
-    if(element==='INPUT'||element==='SELECT')return
-    if(!sheet&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.code==='KeyR'&&!e.repeat){
-      e.preventDefault();change('roll');return
-    }
-    if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'){
+    if((e.ctrlKey||e.metaKey)&&e.code==='KeyZ'&&
+      (element!=='INPUT'&&element!=='SELECT'||root.activeElement?.matches('input[data-axis]'))){
       e.preventDefault()
       if(!sheet)try{change(e.shiftKey?'redo':'undo')}catch(err){error(err)}
+      return
+    }
+    if(element==='INPUT'||element==='SELECT')return
+    if(!sheet&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.code==='Tab'&&(root.activeElement===canvas||!root.activeElement)){
+      e.preventDefault();e.stopPropagation()
+      if(e.repeat)return
+      if(models?.entries.length||s.p.model!=='atelier')selectBody(nextSkin(s.p.model,models?.entries??[],e.shiftKey))
+      else{
+        const index=campusKits.findIndex(k=>k===s.p.attire)
+        s.set({attire:campusKits[(Math.max(index,e.shiftKey?0:-1)+campusKits.length+(e.shiftKey?-1:1))%campusKits.length]})
+        if(view.framing!=='neck')stage.set({framing:'whole'})
+        redraw()
+      }
+      return
+    }
+    if(!sheet&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.code==='KeyR'&&!e.repeat){
+      e.preventDefault();change('roll');return
     }
     if(root.activeElement===canvas&&e.key.startsWith('Arrow')){
       e.preventDefault();stage.orbit(e.key==='ArrowRight'?.05:e.key==='ArrowLeft'?-.05:0,e.key==='ArrowDown'?-.04:e.key==='ArrowUp'?.04:0);toolbar()
@@ -493,7 +577,10 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
   const prevent=(e:Event)=>e.stopPropagation()
   for(const type of ['keydown','keyup','pointerdown','pointerup','pointermove','touchstart','touchend','wheel','click'])
     root.addEventListener(type,prevent)
-  if(o.fullBody){section(4);stage.face(0)}
+  if(o.neckDetail){
+    stage.set({framing:'neck',motion:'pose'})
+    section(4,0);stage.face(90)
+  }else if(o.fullBody){section(4);stage.face(0)}
   else redraw(true)
   return {refresh(profile:Settings['roster'][number]){
     if(destroyed)return
@@ -506,7 +593,7 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
   },select(id:string){
     if(destroyed)return
     const row=o.roster.findIndex(person=>person.id===id)
-    if(row>=0&&row!==s.index){dismiss();pick(row)}
+    if(row>=0&&row!==s.index)pick(row)
   },dispose(){
     if(destroyed)return
     destroyed=true;abort.abort();clearTimeout(timer);host.remove();stage.dispose()

@@ -131,7 +131,12 @@ export class Controls{
       if(e.code==='Escape'&&this.active&&this.mouse.engaged){
         this.mouse.toggle();e.preventDefault();return
       }
-      if(e.code==='Escape'||e.code==='KeyP'||e.code==='Tab'&&this.active||e.code==='KeyM'||e.code==='KeyH'){
+      if(e.code==='Tab'&&this.active){
+        e.preventDefault()
+        if(!e.repeat)this.onAction(e.shiftKey?'skin:previous':'skin:next')
+        return
+      }
+      if(e.code==='Escape'||e.code==='KeyP'||e.code==='KeyM'||e.code==='KeyH'){
         if(!e.repeat)this.onAction(e.code==='Escape'?'escape':e.code==='KeyM'?'map':e.code==='KeyH'?'help':'phone')
         e.preventDefault();return
       }

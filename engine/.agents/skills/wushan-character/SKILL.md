@@ -5,9 +5,10 @@ description: 在五山引擎中查询和切换人物、复用脸模与骨架、�
 
 # 五山人物与换装
 
-- **捏脸和自建角色**　先读[人物工坊与外部角色](../../../docs/character-models.md)。用 `window.wushan.portraits.catalogue()` 和 `features()` 查询已有造型、发型、发色与五官配方。先预览再应用，核对撤销。用相同头发、光照、姿势测连续随机与闭眼侧面，保留整份造型 JSON。处理本地模型时先看 `window.wushan.models.formats`，将骨名表和贴图与主文件配套，查验骨骼识别、静态跟随及授权范围。
+- **捏脸和自建角色**　先读[人物工坊与外部角色](../../../docs/character-models.md)。用 `window.wushan.portraits.catalogue()` 和 `features()` 查询已有造型、发型、发色与五官配方。先预览再应用，核对撤销。用相同头发、光照、姿势测连续随机与闭眼侧面，保留整份造型 JSON。处理本地模型时先看 `window.wushan.models.formats`，将骨名表和贴图与主文件配套，查验原生骨架、通用蒙皮、静态跟随三条路径及授权范围。
+- **体型和动作**　阅读[试衣与动作检查](../../../docs/character-models.md#检查剪裁和动作)。测试同一造型在人物工坊、手机和游戏内的正面和侧面，检查肩颈、帽子、袖口。运行 `node --import tsx --test tests/atelier-silhouette.test.ts tests/character-rehearsal.test.ts tests/player-portrait-view.test.ts`，再用 `node --import tsx scripts/atelier/check-rehearsal.mjs 工坊.html 新截图目录` 看动作。改衣领挂点后执行 `ATELIER_KITS=1 node --import tsx --test tests/atelier-kits.test.ts`，比较 Blender 回读和浏览器挂点。
 
-从仓库根目录执行。先看 `art/catalog.json` 和目标角色的 `art/cast/<id>/asset.json`。查看游戏实装用 `npm run -s agent -- campus characters`。选好 `clothes` 中的一项 `item`，无画面 `run` 使用 `steps:[{cmd:item.cmd,ticks:5}]`，在游戏里使用 `window.wushan.command(item.cmd)`。命令先入队，等人物状态和实际绘制结果都完成后再验收。修改外观前记下已有的 `appearance` 以便还原。换装保持同一实体和动作。
+从 `engine/` 目录执行。先看 `art/catalog.json` 和目标角色的 `art/cast/<id>/asset.json`。查看游戏实装用 `npm run -s agent -- campus characters`。选好 `clothes` 中的一项 `item`，无画面 `run` 使用 `steps:[{cmd:item.cmd,ticks:5}]`，在游戏里使用 `window.wushan.command(item.cmd)`。命令先入队，等人物状态和实际绘制结果都完成后再验收。修改外观前记下已有的 `appearance` 以便还原。换装保持同一实体和动作。
 
 - **看人物**　用 `npm run art:room -- local/look-01.html` 从现有游戏资产生成离线试衣间。用新文件名，保留之前的结果。需要接入任务时，检查 `campus.people` 中的 `resident.face` 和人物目录的 `residents`。
 - **改衣服**　按[外衣回填](../../../docs/art-workshop.md#修改一件外衣)在单人的 Blender 副本上操作。用母版包里 `pieces/` 的同一份 4K 裁片作为写回依据。保留 `wushan_index`、接缝、UV 和骨架，生成新代号的单件 GLB。用 `npm run art:try` 先在独立目录试穿。不要把整个人登记成外衣。

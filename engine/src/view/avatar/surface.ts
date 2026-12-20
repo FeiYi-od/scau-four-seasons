@@ -48,11 +48,9 @@ float neckline=1.4457+.2047*p.z+.0259*x+3.3285*x*x+3.8876*p.z*p.z;
 // A portrait is welded above the fabric. Hold this shoulder seam
 // below the nape even for a deep posterior neck.
 if(skinGain.x>0.){
-  neckline+=.004+.006*smoothstep(.022,.078,x);
-  // The 39-vertex weld is 62 mm wide per side. Curve the rib
-  // around it instead of showing two skin wedges on the shoulder.
-  float throatSide=min(x,.074);
-  neckline=max(min(neckline,1.468+.7*x*x),1.443+7.2*throatSide*throatSide);
+  // Follow a shallow rise from the sternum to the nape. In side view
+  // height is monotone along Z, including on the uneven shoulder scan.
+  neckline=1.445+.026*smoothstep(-.038,.049,p.z)+.004*smoothstep(.017,.081,x);
 }
 float collar=neckline-p.y;
 float cuff=p.y-1.2074+.1283*x-1.0666*x*x;

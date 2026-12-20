@@ -30,7 +30,7 @@ function frame(t:number){
 
 ## 从本地文件导入
 
-在已装好项目依赖的仓库根目录运行。以下命令假定已把有权使用的动作放到 `local/takes`。脚本不联网，不加载外部模型和贴图，输出路径已存在时会退出。
+在已装好项目依赖的 `engine/` 目录运行。以下命令假定已把有权使用的动作放到 `local/takes`。脚本不联网，不加载外部模型和贴图，输出路径已存在时会退出。
 
 ```sh
 node --import tsx scripts/avatar/clips/import.ts local/takes/wave.fbx --list

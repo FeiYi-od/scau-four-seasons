@@ -45,6 +45,15 @@ main{position:absolute;inset:0;display:grid;grid-template-columns:minmax(0,1fr) 
 .live,.state{left:50%;transform:translateX(-50%);border-radius:5px;padding:9px 17px;max-width:86%;background:#152622dc;pointer-events:none;white-space:nowrap;color:#fff6da}
 .live{bottom:calc(120px + env(safe-area-inset-bottom))}.state{top:13%;font-size:13px}
 .live:empty,.state:empty{display:none}
+.take{position:absolute;display:flex;align-items:center;gap:3px;left:50%;transform:translateX(-50%);bottom:calc(var(--pad) + 55px + env(safe-area-inset-bottom));padding:3px 6px;width:min(452px,74%);font-size:12px;border-radius:9px;color:#faf9ed;border:1px solid #ffffef44;background:#132b2bd4;backdrop-filter:blur(12px)}
+.take button{min-width:28px;height:30px;white-space:nowrap;padding:0 6px}.take button:first-child,.take button:nth-child(3){font-size:21px}
+.take button[aria-pressed=true]{color:var(--gold);background:#fff2}
+.take #seek{flex:1;min-width:20px;margin:0 6px;height:22px;cursor:ew-resize;accent-color:var(--gold);touch-action:none}
+.scene:has(.take:not([hidden])) .live{bottom:calc(var(--pad) + 103px)}
+.take output{white-space:nowrap;min-width:56px;text-align:center;font-variant-numeric:tabular-nums}
+@media(max-width:1160px){.take{bottom:63px;width:min(414px,86%)}.scene:has(.take:not([hidden])) .details{visibility:hidden}}
+@media(max-width:860px),(max-height:520px){.take{bottom:53px;gap:0;width:min(400px,94%);padding:1px 4px;font-size:11px}.take button{height:27px;min-width:22px;padding:0 4px}.take output{min-width:47px}.scene:has(.take:not([hidden])) .corner{display:none}.scene:has(.take:not([hidden])) .live{bottom:99px}}
+@media(max-width:630px) and (orientation:landscape){.take output{display:none}}
 .edit{background:linear-gradient(140deg,#243734,#192b29 49%,#172623);background-color:var(--deep);position:relative;display:flex;flex-direction:column;min-width:0;min-height:0;box-shadow:-16px 0 72px #092e281a;isolation:isolate;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) 0}
 .topline{justify-content:space-between;flex-shrink:0;padding:clamp(17px,3.3vh,40px) var(--u) clamp(17px,2.5vh,27px)}
 .actions{gap:3px}.symbol{width:36px;height:36px;color:#e5ece3}
@@ -212,7 +221,7 @@ main:has(#vary:not([hidden])) .edit{overflow:hidden}
  .identity,.camera{top:calc(10px + env(safe-area-inset-top));height:30px}
  .identity{gap:6px}.identity strong{font-size:16px}.identity>svg{width:26px}
  .camera{right:12px;padding:2px}
- .camera button{padding:0 9px;font-size:12px}
+ .camera button{padding:0 7px;font-size:12px}
  .corner{left:16px;gap:3px;bottom:54px}
  .details{gap:5px;font-size:11px;letter-spacing:.09em}.details span+span{padding-left:6px}
  .who b{font-size:22px}.who label{gap:5px}.who div{display:none}
@@ -270,6 +279,12 @@ main:has(#vary:not([hidden])) .edit{overflow:hidden}
  .generate{height:32px;font-size:12px;gap:6px;margin-bottom:3px}
  .randomize button{gap:4px}.randomize svg{width:16px}.randomize .symbol{width:31px}
  .pills{gap:1px}.pills button{font-size:12px;padding-inline:7px}
+}
+@media(max-width:404px),(max-width:850px) and (orientation:landscape){
+ .identity>svg{display:none}.camera button{padding:0 7px}
+}
+@media(max-width:352px),(max-width:675px) and (orientation:landscape){
+ .identity div{font-size:0}.identity strong{border:0;padding:0;margin:0}
 }
 @media(prefers-reduced-motion:reduce){*{transition:none!important}}
 `

@@ -1,4 +1,5 @@
 import {nativeEditor,screenPoint,screenBox,orientationLabel,turnScreen,screenWidth} from '../app/display'
+import {SkinCycle} from '../systems/skinCycle'
 import {isPace} from '../systems/clock'
 import {isClimate,isSeason} from '../systems/weather'
 import {weatherName} from './weather'
@@ -70,6 +71,7 @@ export class HUD{
   trail:Trail
   private root=byId('hud')
   private cache:Record<string,HTMLElement>={}
+  private readonly skins=new SkinCycle()
   private muted=false
   private photo=false
   private lastMap=-1e3
@@ -328,6 +330,7 @@ export class HUD{
     document.body.classList.toggle('phone-walk',walk)
   }
   private open(page:Page|'map',choice?:string){
+    if((page==='map'||page==='activities')&&!this.view.reducedMotion)void this.view.transit?.warm(choice)
     this.suspend(this.allowWalk(page))
     if(page==='map'){
       this.phone.close()
@@ -381,8 +384,13 @@ export class HUD{
     if(this.editing)return
     const [name,id,partner]=action.split(':')
     const w=this.w,c=this.controls,v=this.view,p=this.phone,a=w.actor
+    if(v.transit?.active){
+      if(name==='escape')v.transit.skip()
+      return
+    }
     const send=(cmd:Cmd)=>{
       if(!c.active)this.close(false)
+      if(v.transit?.begin(cmd,v.camera,v.reducedMotion))return
       w.request(cmd)
     }
     if(c.active&&this.community.action(name))return
@@ -454,6 +462,10 @@ export class HUD{
       case 'locate-bike':send({type:'bell',id});break
       case 'admission':this.onAdmission?.();break
       case 'atelier':this.onAtelier?.();break
+      case 'skin':{
+        if(c.active&&!this.photo)send({type:'appearance',...this.skins.step(w.state.appearance,v.wardrobe.entries,id==='previous')})
+        break
+      }
       case 'wear':{
         const style=p.studio.selection
         if(style)send({type:'appearance',...style})

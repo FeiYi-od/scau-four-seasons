@@ -12,7 +12,7 @@
 
 ## 离线复现
 
-从引擎工作树根目录运行。需要 Blender 5.2.2、Python 3 和 NumPy。把 `REPO` 设为已含上述提交的上游 Git 仓。脚本从指定提交提取并执行超市构建代码，无需切换上游工作树。每次创建全新输出目录。
+从 `engine/` 目录运行。需要 Blender 5.2.2、Python 3 和 NumPy。把 `REPO` 设为已含上述提交的上游 Git 仓。脚本从指定提交提取并执行超市构建代码，无需切换上游工作树。每次创建全新输出目录。
 
 ```sh
 mkdir -p local/map-integration/flora
@@ -69,7 +69,7 @@ diff -r content/authoring/banner "$D/banner/authoring"
 
 ## 外摆区的实物碰撞
 
-最初的预览包把桌子和伞座近似成实心长方体。正式装配在导出后执行一次家具编译，保留每个原始模型、变换、名称和宿主 ID。以已安装的校园为输入也可以复算。命令在仓库根目录运行，目标目录需要是新路径。
+最初的预览包把桌子和伞座近似成实心长方体。正式装配在导出后执行一次家具编译，保留每个原始模型、变换、名称和宿主 ID。以已安装的校园为输入也可以复算。命令在 `engine/` 目录运行，目标目录需要是新路径。
 
 ```sh
 python3 -B scripts/inspection/ts13/furniture.py "$D/cafe"

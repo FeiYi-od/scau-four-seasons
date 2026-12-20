@@ -2,7 +2,7 @@
 
 这里的地面、两根柱子和人物起点只有四个实体。场地作者只维护 [stage.json](content/packs/stage.json)。活动作者只维护 [lines.json](content/packs/lines.json)，引用起点，给原角色戴上飞索，订阅挂稳后的落地事件。运行只需仓库的 Node 依赖，没有校园数据、浏览器或图形上下文。
 
-在仓库根目录执行 `npm ci`，然后切换到这个目录。命令行的地图名是 `lab`。
+在 `engine/` 目录执行 `npm ci`，然后切换到这个目录。命令行的地图名是 `lab`。
 
 ```sh
 cd docs/examples/dual-reels

@@ -20,7 +20,7 @@ PY
 
 ## 重建和复测
 
-先按[原始面包说明](r79-blender.md)用 `r79_blender_lab.py` 提取同源楼体与主梯。以下命令在仓库根目录执行，`LAB` 为含 `taishan-eastlab.bin` 和 `taishan-eastlab-lift.bin` 的目录。使用 Blender 5.2.2，几何检查用 Python 3.11 以上和 NumPy，末项回归只需标准库。
+先按[原始面包说明](r79-blender.md)用 `r79_blender_lab.py` 提取同源楼体与主梯。以下命令在 `engine/` 目录执行，`LAB` 为含 `taishan-eastlab.bin` 和 `taishan-eastlab-lift.bin` 的目录。使用 Blender 5.2.2，几何检查用 Python 3.11 以上和 NumPy，末项回归只需标准库。
 
 ```sh
 blender --factory-startup --disable-autoexec --background --python-exit-code 1 \

@@ -134,6 +134,12 @@ export class SideEntry {
     const tilt=new V(s*(.368+.821*spread),.864,-.813).applyQuaternion(this.door.rotation)
     pole.lerp(tilt,sit)
   }
+  // Heel has cleared the ground but hasn't touched the sill or floor yet.
+  swing(s:number){
+    const t=this.t
+    return s===this.side?.59*ease((t-.461)/.074)*(1-ease((t-.611)/.122)):
+      .83*ease((t-.154)/.09)*(1-ease((t-.36)/.075))
+  }
   foot(s:number,rest:V,height:number){
     const {t,opening}=this,near=s===this.side
     const anchor=this.via.clone().addScaledVector(this.y,height).addScaledVector(this.z,near?-.117:.117)

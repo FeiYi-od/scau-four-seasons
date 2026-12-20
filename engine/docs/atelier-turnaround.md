@@ -1,6 +1,6 @@
 # 人物三视图校对
 
-在已安装依赖、可启动 Chromium 的引擎仓库根目录运行。脚本仅使用本地文件。
+进入 `engine/` 目录，确认已安装依赖且可以启动 Chromium。脚本仅使用本地文件。
 
 ```sh
 node scripts/inspection/atelier/turnaround.mjs --out local/atelier/review --check

@@ -2,7 +2,7 @@
 
 ## 只交一张图
 
-在仓库根目录装好依赖后运行以下命令。
+在 `engine/` 目录装好依赖后运行以下命令。
 
 ```sh
 npm run build -- --map=workshop

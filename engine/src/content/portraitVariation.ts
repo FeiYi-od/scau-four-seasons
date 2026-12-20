@@ -26,7 +26,7 @@ export const regions={
   bone:['frame','temples','forehead','faceWidth','cheeks'],
   hair:['hairline','part','tips','volume','fringe','rootShade','tint','sheen','hairWave','flyaway'],
   skin:['tone','warmth','blush','freckles','patch','patchX','patchY','patchSize','mole','moleX','moleY','irisTint'],
-  body:['bodyFrame','height','build','headSize','neckWidth','neckLength','shoulders','scapula','shoulderSlope']
+  body:['bodyFrame','height','build','headSize','neckWidth','neckLength','shoulders','scapula','shoulderSlope','strength','waist','posture','chestDepth']
 } as const satisfies Record<string,readonly Axis[]>
 const eyeDetail=new Set<Axis>([...labial,'eyeSize','innerCorner','outerCorner','lidPeak','lowerLid','lidFold','foldHeight','lash','pupil','irisRim','glint'])
 const face=[...regions.bone,...regions.upper,...regions.lower,...regions.nose,...regions.ears]
@@ -136,6 +136,7 @@ function cast(current:Portrait,seed:number,amount:number,options:Options,worn?:s
   balanced('hairWave',vary(.6));balanced('flyaway',vary(.76))
   balanced('height',Math.round(noise(9)));balanced('headSize',noise(.024));balanced('build',sport*.11+noise(.022))
   balanced('shoulders',sport+noise(.16));balanced('shoulderSlope',noise(.21));balanced('scapula',sport*.55+noise(.21))
+  balanced('strength',sport*.61+noise(.15));balanced('waist',noise(.24));balanced('posture',noise(.27));balanced('chestDepth',noise(.18))
   balanced('neckLength',noise(.19));balanced('neckWidth',sport*.73+noise(.18))
   for(const k of ['tips','fringe','hairline','part','volume'] as const)balanced(k,noise(k==='fringe'?.17:.27))
   balanced('tone',(color()+color()-1)*.26);balanced('warmth',(color()+color()-1)*.19)
@@ -190,6 +191,7 @@ export function portraitVariation(current:Portrait,seed:number,mode:VariationMod
     frame:base.frame*.9+.05+delta(.14),volume:delta(.71),fringe:delta(.61),hairline:delta(.55),
     part:delta(.65),tips:delta(.69),hairWave:(locks()+locks()-1)*.76,flyaway:(locks()+locks()-1)*.8,rootShade:current.rootShade,tint:current.tint,sheen:current.sheen,
     bodyFrame:current.bodyFrame,height:base.height+delta(15),build:base.build+.087*athletic,headSize:1+delta(.054),
+    strength:.52*athletic+delta(.23),waist:delta(.31)-.087*athletic,posture:delta(.37),chestDepth:delta(.29),
     neckWidth:athletic*.27-.18+delta(.39),neckLength:-.12+delta(.3)-.12*athletic,
     shoulders:.49*athletic+delta(.48),shoulderSlope:delta(.63),scapula:.17*athletic+delta(.5),
     tone:.095+.779*uniform(),warmth:delta(.59),blush:.32+delta(.19),

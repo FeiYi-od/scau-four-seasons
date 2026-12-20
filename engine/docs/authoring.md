@@ -1,6 +1,6 @@
 # 人和 Agent 共同修改世界
 
-先运行 `npm ci`。以下命令都在仓库根目录执行，标准输入和标准输出使用 JSON。成功返回 `{ok:true,data}`，错误返回 `{ok:false,error,detail?,issues?}` 并以非零状态退出。工具不会执行贡献者提供的脚本。
+进入 `engine/`，先运行 `npm ci`。以下命令都在这个目录执行，标准输入和标准输出使用 JSON。成功返回 `{ok:true,data}`，错误返回 `{ok:false,error,detail?,issues?}` 并以非零状态退出。工具不会执行贡献者提供的脚本。
 
 ## 初次接手一张地图
 
@@ -125,7 +125,7 @@ npm run -s agent -- ci --baseline < baseline.json
 
 ## 暂停中的实机
 
-手机暂停时可在浏览器控制台操纵当前存档。一次最多保留四份预演，只能撤销最近一次仍未继续游戏的提交。
+步行时手机首页允许继续移动。按 **P** 打开手机，进入「进度」，在浏览器控制台确认 `window.wushan.author.status().paused` 为 `true` 后再操作。一次最多保留四份预演，只能撤销最近一次仍未继续游戏的提交。
 
 ```js
 const a = window.wushan.author

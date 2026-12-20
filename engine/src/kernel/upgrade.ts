@@ -2,6 +2,7 @@
 import R from '@dimforge/rapier3d-compat'
 import type {World} from './world'
 import type {Save} from './protocol'
+import {playerSensorPoint} from './zones'
 import {RADIUS,rest} from './protocol'
 import {validateSave} from './restore'
 import {upgradeDialogue} from './dialogueUpgrade'
@@ -203,7 +204,7 @@ function parkForRestore(w:World,data:Save,id:string){
     a.facing={yaw,rate:0,delay:0,steps:0}
     if(a.destination===id){a.destination=null;delete data.transient?.causes?.navigation}
     if(data.transient)data.transient.blocked=null
-    moved.set('player',vadd(a.p,[0,.83,0]))
+    moved.set('player',playerSensorPoint(a.p))
   }
   // Relocation is not gameplay. Do not fire a spurious zone crossing,
   // score or delivery by replaying the stale sensor memberships.

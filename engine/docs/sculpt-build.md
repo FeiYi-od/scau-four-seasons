@@ -6,7 +6,7 @@
 
 先备好仓库的 Node 依赖、Chrome、uv 及其本地 Python 和依赖缓存。脚本固定 Python 3.12、NumPy 2.5.5、SciPy 1.18.1。实测环境为 Apple Silicon、Python 3.12.14、Playwright Core 1.64.1、Chrome for Testing 156.0.8078.4。可用 `CHROME_PATH` 指向本机浏览器。
 
-在仓库根目录执行下面的命令。用 `--node /绝对路径/node` 选择 Node，省略时用 PATH 中的 `node`。从其他目录调用时，把脚本路径换成绝对路径。
+在 `engine/` 目录执行下面的命令。用 `--node /绝对路径/node` 选择 Node，省略时用 PATH 中的 `node`。从其他目录调用时，把脚本路径换成绝对路径。
 
 ```sh
 mkdir -p local

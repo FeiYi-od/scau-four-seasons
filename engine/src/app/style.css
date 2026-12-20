@@ -350,3 +350,5 @@ kbd{display:inline-flex;align-items:center;justify-content:center;white-space:no
 #hud.touch #touch-buttons[data-right="caught"] [data-hold="tether"]{box-shadow:0 0 0 2px #a6f4e5a6;border-color:#c1fff2}
 #hud.touch #touch-buttons[data-left="taut"] [data-hold="tether-left"],
 #hud.touch #touch-buttons[data-right="taut"] [data-hold="tether"]{background:#055950cf;box-shadow:0 0 0 2px #a6f4e5cf,inset 0 0 12px #8fefda66;border-color:#d5fff6}
+
+body[data-flight] #hud{visibility:hidden;pointer-events:none}

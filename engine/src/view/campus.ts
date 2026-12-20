@@ -6,6 +6,7 @@ import {Indirect} from './lighting/indirect'
 import type {Skyline} from './lighting/skyline'
 import {ResourceError} from '../app/resources'
 import {RegionIndex,RegionQueue} from '../app/regions'
+import {LandingPages} from './landingPages'
 import {WorkQueue} from '../app/work'
 import {checkLayout,decodeFragment,regionBounds,type Fragment} from './pageGeometry'
 import {unpack,type Atlas,type Page,type SurfaceData} from '../content/surface'
@@ -53,6 +54,7 @@ type Label={pending?:Promise<void>;ready:boolean;retry:number;failures:number}
 
 export class Landscape{
   private readonly stock:StockMask
+  private landing?:LandingPages
   private models?:SiteStream
   private sites?:SiteBudget
   installModels(registry:RegionalSource,scene:T.Scene,compact:boolean,software:boolean,
@@ -351,7 +353,7 @@ export class Landscape{
   }
   private async ensure(e:Entry,signal:AbortSignal){
     const url=this.url(e)
-    const bytes=await inflate(url,signal)
+    const bytes=this.landing?.take(url)??await inflate(url,signal)
     signal.throwIfAborted()
     this.staged+=bytes.byteLength
     this.peakStaged=Math.max(this.peakStaged,this.staged)
@@ -416,7 +418,7 @@ export class Landscape{
       reserved+=e.reserved
       selected.add(e)
       if(e.resident)e.last=this.clock
-      else if(e.retry<=now)needs.push(e)
+      else if(e.retry<=now||this.landing?.has(this.url(e)))needs.push(e)
     }
     const planned=reserved
     for(const e of [...this.loaded].sort((a,b)=>b.last-a.last)){
@@ -426,11 +428,31 @@ export class Landscape{
     }
     this.wanted=selected
     this.planned=planned
+    // Give the actual landing surface the first assembly slots. A bounding
+    // box spanning the campus can otherwise put scenery ahead of the floor.
+    const landing=this.landing
+    if(landing?.state==='ready')needs.sort((a,b)=>Number(landing.has(this.url(b)))-Number(landing.has(this.url(a))))
     this.requests.replace(needs)
     for(const [mat,status] of this.textures)if(!status.ready&&status.retry<=now)this.texture(mat)
     const elapsed=performance.now()-now
     this.plansMs+=elapsed
     this.longestPlan=Math.max(this.longestPlan,elapsed)
+  }
+  private critical(e:Entry,at:T.Vector3){
+    return e.row[0]<=1&&e.box.distanceToPoint(at)<=(e.row[0]===0?23:14)
+  }
+  // Read only the endpoint. No changes to the current plan, masks, scene,
+  // or physics until the command is accepted. Local single-file games
+  // already have the entire inventory and do not need a second cache.
+  preloadLanding(at:Vec){
+    this.landing?.release()
+    this.landing=undefined
+    if(window.__packed)return
+    const p=new T.Vector3(...at)
+    const rows=this.index.near(p,p,23).filter(e=>!e.resident&&this.critical(e,p))
+    if(!rows.length)return
+    rows.sort((a,b)=>a.row[0]-b.row[0]||a.box.distanceToPoint(p)-b.box.distanceToPoint(p)||a.ordinal-b.ordinal)
+    return this.landing=new LandingPages(rows.slice(0,16).map(e=>this.url(e)),inflate)
   }
   prepareArrival(at:Vec){
     this.aim.fromArray(at)
@@ -440,8 +462,8 @@ export class Landscape{
     const building=this.models?.nearArrival()
     const critical=new Set<Entry>()
     for(const row of this.wanted){
-      if(row.resident||row.retry>performance.now()||row.row[0]>1)continue
-      if(row.box.distanceToPoint(this.aim)<=(row.row[0]===0?23:14))critical.add(row)
+      if(row.resident||row.retry>performance.now()&&!this.landing?.has(this.url(row)))continue
+      if(this.critical(row,this.aim))critical.add(row)
       if(critical.size>=16)break
     }
     if(critical.size||building)return Promise.all([this.requests.drain(critical),building&&this.sites!.drain(building)])

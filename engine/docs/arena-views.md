@@ -1,6 +1,6 @@
 # 从广场走进体育馆，核对同一帧中的人和倒影
 
-一次执行能检查玻璃、门厅、地板、看台、持球和离场。需要完整校园构建。在仓库根执行 `npm run build` 和 `npm start`，另开终端运行
+一次执行能检查玻璃、门厅、地板、看台、持球和离场。需要完整校园构建。在 `engine/` 目录执行 `npm run build` 和 `npm start`，另开终端运行
 
 ```sh
 QA_OUT=local/arena-review node scripts/qa/arena-views.mjs

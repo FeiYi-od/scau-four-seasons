@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-import {Bone,BufferAttribute,Matrix4,Quaternion,Skeleton,SkinnedMesh,Vector3,type BufferGeometry,type Mesh} from 'three'
+import {Bone,BufferAttribute,BufferGeometry,Matrix4,Quaternion,Skeleton,SkinnedMesh,Vector3,type Mesh} from 'three'
 import type {Portrait} from '../content/portrait'
 import type {BodyRig} from './avatar/identity'
 import {eyeCut} from './avatar/retarget'
 import {bindHead} from './atelier/model'
 import {eyeLevel,proportion,ramp} from './atelier/surface'
 import {frameRig} from './atelier/frameRig'
-import {torso} from './atelier/torso'
+import {collarTravel,torso} from './atelier/torso'
 import type {Cage} from './atelier/cage'
 
 /** Resident pools read their source lazily, sometimes long after the player
@@ -78,7 +78,8 @@ export function playerPortrait(skin:SkinnedMesh,rig:BodyRig,helmet:Mesh){
   const shell=helmet.position.clone(),size=helmet.scale.clone()
   const worn=shell.clone(),dome=size.clone()
   let gear=1
-  const rest=skin.geometry,cut=torso(rest),frame=frameRig(skin,true)
+  const rest=skin.geometry,cut=torso(rest,true),frame=frameRig(skin,true)
+  let pattern:BufferGeometry|undefined
   let face:ReturnType<typeof bindHead>|undefined
   let gazeCut:ReturnType<typeof eyeCut>,hairCut:ReturnType<typeof eyeCut>
   let current:Portrait|undefined,source:Cage|undefined,detail=false
@@ -92,14 +93,22 @@ export function playerPortrait(skin:SkinnedMesh,rig:BodyRig,helmet:Mesh){
         return
       }
       face?.dispose()
-      if(p.build!==(current?.build??1))tailor(rest,cut.geometry,p.build)
-      cut.fit(skin,p)
-      frame.fit(p.bodyFrame)
+      if(p.build!==(current?.build??1)){
+        // Refit from the stitched pattern. Reading the uncut scan here
+        // would restore its depth on the first build change.
+        pattern??=new BufferGeometry()
+          .setAttribute('position',cut.geometry.getAttribute('position').clone())
+          .setAttribute('normal',cut.geometry.getAttribute('normal').clone())
+        tailor(pattern,cut.geometry,p.build)
+      }
       // Bake the studio's parent transform into the head only. This preserves
       // its aspect and crown height without moving the eye or hand sockets.
       const dimensions=proportion(p),scale=dimensions.ratio*p.build
       const lift=(eyeLevel+dimensions.lift)*dimensions.bodyY-eyeLevel
-      face=bindHead(cage,p,rig,skin,fine,true,{...dimensions,ratio:scale,vertical:scale,lift})
+      const rise=Math.max(-.018,Math.min(collarTravel,lift-dimensions.lift))
+      cut.fit(skin,p,rise)
+      frame.fit(p.bodyFrame,rise,p)
+      face=bindHead(cage,p,rig,skin,fine,true,{...dimensions,ratio:scale,vertical:scale,lift},rise)
       // The mounting motion is calibrated against the stowed shell.
       // Size the liner while it clears the head. In the fitted frame the
       // lower visor sits above the eye and the chin strap below the jaw.
@@ -135,6 +144,7 @@ export function playerPortrait(skin:SkinnedMesh,rig:BodyRig,helmet:Mesh){
       helmet.position.copy(shell);helmet.scale.copy(size);helmet.rotation.x=0
       frame.dispose()
       cut.fit(skin)
+      pattern?.dispose()
       cut.dispose()
     }
   }

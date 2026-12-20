@@ -14,6 +14,43 @@ await ready()
 const campus=compile(loadSources('campus'),'campus')
 const workshop=compile(loadSources('workshop'),'workshop')
 
+test('space / a zone guide uses the pavilion stairs and stops on the actual entry event',()=>{
+  const w=new World(campus)
+  try{
+    w.advance(24)
+    const s=w.space,id='garden.zone.pavilion'
+    const plan=s.route({id})
+    assert(plan.reachable&&plan.arrival)
+    assert(plan.via.includes('route.garden.hall'))
+    assert(!s.route({id},'travel').allowed)
+    assert(s.arrived(id,plan.arrival))
+    const under=vadd(plan.arrival,[0,-3,0])
+    assert(!s.arrived(id,under)&&!s.progress(plan,under).arrived)
+    w.run({type:'mark',id})
+    assert.equal(w.actor.destination,id)
+    // Follow the published route using movement commands, without teleporting.
+    walk: for(const q of plan.points.slice(1)){
+      let steps=0
+      while(plane(w.actor.p,q)>.14){
+        if(w.inside(id))break walk
+        assert(++steps<160,'walk blocked '+JSON.stringify(w.actor.p))
+        w.request({type:'look',yaw:look(w.actor.p,q),pitch:0})
+        w.request({type:'move',right:0,forward:clamp(plane(w.actor.p,q),.16,1)})
+        w.advance(4)
+      }
+    }
+    w.run({type:'move',right:0,forward:0});w.advance(19)
+    assert(w.inside(id)&&s.arrived(id)&&s.progress(plan).arrived)
+    assert(!w.actor.destination)
+    const facts=w.events.since(0).events.filter(e=>e.target===id&&e.subject==='player')
+    const entered=facts.filter(e=>e.type==='zone.entered')
+    const arrived=facts.filter(e=>e.type==='navigation.arrived')
+    assert.equal(entered.length,1)
+    assert.equal(arrived.length,1)
+    assert.equal(entered[0].tick,arrived[0].tick)
+  }finally{w.dispose()}
+})
+
 test('space / queries cannot load distant contacts, mutate returned vectors into the world or change replay',()=>{
   const w=new World(campus)
   try{

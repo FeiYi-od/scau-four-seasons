@@ -2,6 +2,7 @@
 import type {Entity,Vec} from '../content/schema'
 import type {World} from '../kernel/world'
 import {latheBounds} from '../content/lathe'
+import {playerInZone,zoneDestination} from '../kernel/zones'
 import {cabinEntries,pilot} from './cabin'
 import {vehicleFoot} from './riding'
 import {RoadPlanner} from './roadPlanner'
@@ -65,6 +66,7 @@ export class Navigation{
   private names:string[]=[]
   private localStops=new Set<string>()
   private meeting=new Map<string,Entity[]>()
+  private zoneStops=new Map<string,Entity[]>()
   private built=false
   private ignoredAtRuntime:string[]=[]
   private fittings:{centre:Vec;radius:number}[]=[]
@@ -167,6 +169,22 @@ export class Navigation{
     if(!e)throw Error('unknown-id')
     if(e.seat)return this.seat(e,start,mode,slot?.slot)
     if(e.ride&&mode==='walk')return this.vehicle(e,start)
+    // A trigger's midpoint may sit in a table, above a deck or between
+    // floors. Prefer a surveyed walk ending inside the actual sensor.
+    if(zoneDestination(e)){
+      if(playerInZone(start,e))return finish([start],[])
+      let stops=this.zoneStops.get(id)
+      if(!stops){
+        stops=this.w.anchors.filter(a=>this.corridors.has(a.id)&&playerInZone(a.p,e))
+        this.zoneStops.set(id,stops)
+      }
+      // Cache membership only. Doors, vehicles and the approach change.
+      for(const stop of stops.slice().sort((a,b)=>dist(start,a.p)-dist(start,b.p))){
+        this.prepare(stop.id)
+        const plan=this.plan(start,stop.p,mode,stop)
+        if(plan.reachable&&playerInZone(plan.points.at(-1)!,e))return plan
+      }
+    }
     const goal:Vec=[...this.w.position(id)]
     const stops=this.meeting.get(id)
     if(stops){
