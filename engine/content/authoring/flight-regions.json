@@ -22,12 +22,12 @@
       "campus/dorm9.bin.gz": "51deccb13f6b41e13f60ce598ed7f8c25ae45c32d2755c494291dca24c1f8cdd",
       "campus/garden.bin.gz": "8964e780804d65574f163134be872317c23c69725a1bd3e95523873778c96919",
       "campus/gates.bin.gz": "e2e444d6e696022bfcbf8ec8acacc7aea3347dee7812a937eec27cb9cc78b816",
-      "campus/hs17.bin.gz": "4fbaa11add51f66d58e51ad0051afd65924fadd7f9fe2011172a4a87cab7b60e",
+      "campus/hs17.bin.gz": "e406c1993d8b89aceacd113510bdd409a09e81f8bbf4e7e11b11cbc4d733819b",
       "campus/hsreal.bin.gz": "55814180a9f2289825d185af3e9636d4680e4a049603ce1433585c5a276ea29f",
       "campus/huize.bin.gz": "4b6b3907f047a013fa3b14e2396ba8a093e2cff49a4ce520b20834ce3535ca14",
       "campus/interiors.bin.gz": "405b8621811c29f6a0a8086c571dfc88eaacdd023649ba5b197e9168ef060b02",
       "campus/jsrf.bin.gz": "4be44e8e68509b9c832cd2d9e6a9544b29c1f0184ac184f2dcd125fe3ce3513d",
-      "campus/liuyi.bin.gz": "88d9199acc7e52a6cda875a7a97f7ecd3d0094ed4dbb9783c3d86ca6947302e3",
+      "campus/liuyi.bin.gz": "22433f1053957b2eadb5c73c79d9e2fbe826447da30bd809376ac7d7d230b318",
       "campus/northbank.bin.gz": "0364ddccedee5f460b68a6a3616b4b40957431a5f1a32dc6c1cd34f7d7ea75b7",
       "campus/qilin.bin.gz": "a7d90b35ba298ee2eb24e5e0208f0868800a3b141171ab95575b72856d3ee9d6",
       "campus/quay.bin.gz": "ea23831c00597f13b9d5863a30abaa1a3b068c158e4be8f1d183a36d8a574545",
@@ -50,7 +50,7 @@
       "eastwall": "240de1fe1bff14e26d65ce99461435505617de9a3ee39b148aadf9e6cd3ac376",
       "gardenland": "45a87990b62a4938c3b4a7208a8a2fb148d2296b757cb2fd357f78b41191bdf0",
       "hospital": "06ae2399e6f07f2b54b6a0f45e4a2f50ae0ad43957b3e23e62c2a0172ea8f237",
-      "hs17": "7374881e85fdc028ce3f06cd6b5d4e3bca6e7654e6f0731c1106f6cbd900a302",
+      "hs17": "d6780b1b1fb80223bd9b30718cef369e1c8c2583b333db331a400a6a0493b018",
       "hsactivity": "bca517d5d3d61b4a0a0b305e897ce7c373867db2189aed1b5db3a0c9df718377",
       "hsagro": "2744fefbf2f8c74cc686d3e1581d371a5f4ae826acdbae62310f37a3b7e87455",
       "hsanimal": "07cebdc9c47af2bdd2de59fecd2fc24916644e50b67e6ad5117a5bf93195646c",
@@ -108,7 +108,7 @@
     "projection": {
       "fronts": "0eb9b0ecf1b6fe977ea196f53bec8d61ce868992eba970ac9134037220bed13c",
       "gate": "cf9b16e00fa51b2cb5b70433f7b16a151c04a75e077b81ff2335d1d846e9fa16",
-      "paving": "00e49f4f6ef8f496cac5ff251f88224ab2b4ff4165e421cfab0d125d001b88e4",
+      "paving": "1c94bee6c6ec3b3a1bd69432ca5873858aad98bcfc9de5c19605186def2912f6",
       "placements": "d8b4a1cd40373c0e53f490af66264303a996d7a35dafa7d7bb10ccc76765250a",
       "plantings": "e694c9d6e7b06c54870d97561c6dd85f080b0a7f426cf8363e408d00b40a9a96",
       "roads": "89b20a33158d390f9a01eef1050fc3eaa5a630c50d07c8d9beba3ea90917e2de",
@@ -157,7 +157,7 @@
         -908,
         -268
       ],
-      "bytes": 902050,
+      "bytes": 915195,
       "file": "sector--1252--564.bin.gz",
       "places": [
         "campus.cart",
@@ -179,7 +179,7 @@
         "errand.west",
         "huashan.yard"
       ],
-      "sha256": "4630b8444b7311db454330f5ba18eb2677349056eb47dfaba6d474a27231d26e"
+      "sha256": "e14336a6fa63698e53a9ae44b3fa7ed09e791671d40fbf5092015e4df32be3bf"
     },
     {
       "box": [
@@ -435,7 +435,7 @@
         -136,
         -484
       ],
-      "bytes": 549450,
+      "bytes": 550265,
       "file": "sector--384--800.bin.gz",
       "places": [
         "campus.liuyi",
@@ -443,7 +443,7 @@
         "district.liuyistore.arrival",
         "liuyi.kickoff"
       ],
-      "sha256": "01d27ca52edffb80927261e44042592d0cc84ceaa63235f952ecaa081d4f4454"
+      "sha256": "bd03f91158fe47e1aafc700d0526d58efe35be579b957e2219e10c004f4ea678"
     },
     {
       "box": [
@@ -517,14 +517,14 @@
         -1080,
         -272
       ],
-      "bytes": 500583,
+      "bytes": 502920,
       "file": "sector--1332--532.bin.gz",
       "places": [
         "campus.xy.lake",
         "campus.xy.tower",
         "huashan.bridge"
       ],
-      "sha256": "0bb75d11e3ebc47a5acf61927d046bca571380a844f7907fba6b3c152a4e2256"
+      "sha256": "c81d8f0448cddf370f06793a642a5d5247004edc818e7f14edd0f6fc6fd4a73c"
     },
     {
       "box": [
