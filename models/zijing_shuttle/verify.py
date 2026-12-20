@@ -43,6 +43,8 @@ def verify():
         assert all(0 <= p.material_index < len(me.materials) for p in me.polygons)
     check_rig.check_pivots(scene)
     check_rig.check_fare(scene)
+    check_rig.check_equipment(scene)
+    check_rig.operate_equipment(scene)
     check_rig.drive(scene)
     check_rig.check_replay(scene)
     print("BLEND REOPEN OK", check, stats["linked_triangles"], flush=True)
@@ -75,6 +77,7 @@ def verify():
         assert "FINISHED" in b.ops.import_scene.gltf(filepath=str(f))
         if "Zijing" in pr:
             check_rig.check_pivots(b.context.scene)
+            check_rig.check_equipment(b.context.scene, exported=True)
         meshobj = [o for o in b.context.scene.objects if o.type == "MESH"]
         assert len(meshobj) > 25
         assert len(meshobj) == sum("mesh" in node for node in gl["nodes"])

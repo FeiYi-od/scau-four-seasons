@@ -6,7 +6,7 @@ constant-curvature arc from the parked pose. Games provide their own path
 integration and operate the exported glTF nodes directly.
 """
 
-from math import pi
+from math import cos, pi, sin
 
 from mathutils import Matrix
 
@@ -24,6 +24,8 @@ DISTANCE = "前进距离"
 STEERING = "转角"
 SHARED = {
     "rig_version": 2,
+    "lap_belts": 17,
+    "radio_channel": 1,
     "forward_blender": "-Y",
     "forward_gltf": "+Z",
     "wheelbase_m": WHEELBASE,
@@ -129,6 +131,14 @@ def install(root, rolling, points, pivot):
     hand["steering_ratio"] = RATIO
     hand["tilt_x_rad"] = -seats.TILT
     bind(root, hand, "rotation_euler", 2, f"{RATIO}*{angle}")
+
+    # Optional targets for a future driver skeleton. Axis conventions stay
+    # local to the steering wheel for both hands, and to the body for feet.
+    for side, sign in (("L", 1), ("R", -1)):
+        pivot("Grip." + side, points, (0.187 * sign, 0.0, 0.0), hand)
+    for name, x in (("Accelerator", 0.20), ("Brake", 0.34)):
+        pedal = (x, -2.136 + 0.009 * cos(0.83), 0.417 + 0.009 * sin(0.83))
+        pivot("Pedal." + name, points, pedal, root)
 
     count = 0
     for i, y in enumerate(seats.ROWS):

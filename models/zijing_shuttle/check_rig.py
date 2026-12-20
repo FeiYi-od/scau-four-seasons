@@ -9,6 +9,7 @@ import bpy
 import chassis
 import rig
 import seats
+import equipment
 
 
 def same(a, b, eps=1e-5):
@@ -61,7 +62,13 @@ def check_pivots(scene):
     hand = scene.objects["SteeringWheel"]
     assert hand.parent == root and same(hand.location, seats.WHEEL_ORIGIN)
     assert same(hand.matrix_local.to_3x3() @ Vector((0, 0, 1)), (0, math.sin(seats.TILT), math.cos(seats.TILT)))
-    assert {child.name.rsplit(".", 1)[0] for child in hand.children} == rig.HAND_PARTS
+    assert {child.name.rsplit(".", 1)[0] for child in hand.children if child.type == "MESH"} == rig.HAND_PARTS
+    for name, x in (("Grip.L", 0.187), ("Grip.R", -0.187)):
+        grip = scene.objects[name]
+        assert grip.parent == hand and same(grip.location, (x, 0.0, 0.0))
+    for name in ("Accelerator", "Brake"):
+        pedal = scene.objects["Pedal." + name]
+        assert pedal.parent == root and abs(pedal.location.z - 0.42364) < 0.0001
 
 
 def shell(objects, transform):
@@ -159,6 +166,22 @@ def check_glb(gl):
         assert hub["extras"]["local_axis"] == "X"
         assert same(hub.get("translation", [0, 0, 0]), yup(pos) if parent == root else (0, 0, 0))
         assert len(hub["children"]) > 3
+    for i in range(17):
+        for state in ("Open", "Closed"):
+            belt = child(root, f"Belt.{i:02}.{state}")
+            assert belt["extras"]["seat"] == ("Driver" if i == 0 else f"Seat.{i:02}")
+            expect = 1.0 if state == "Open" else equipment.STOWED
+            assert belt["children"] and same(belt.get("scale", [1] * 3), [expect] * 3)
+            for index in belt["children"]:
+                assert same(gl["nodes"][index].get("scale", [1] * 3), (1, 1, 1))
+    radio = child(root, "Radio.Handset")
+    for key in ("Plug", "PTT", "TX", "RX"):
+        part = child(radio, "Radio." + key)
+        for index in part.get("children", []):
+            assert same(gl["nodes"][index].get("scale", [1] * 3), (1, 1, 1))
+            assert same(gl["nodes"][index].get("translation", [0] * 3), (0, 0, 0))
+    assert same(radio["extras"]["raised_gltf"], yup(equipment.RAISED))
+    assert child(root, "Radio.Cable")["extras"]["gltf_axis"] == "Y"
     hand = child(root, "SteeringWheel")
     assert hand["extras"]["local_axis"] == "Y"
     assert same(hand["translation"], yup(seats.WHEEL_ORIGIN))
@@ -203,6 +226,62 @@ def check_fare(scene):
                     assert 0.02 < projected.x < 0.98 and 0.02 < projected.y < 0.98
                     assert projected.z > camera.data.clip_start
     print("FARE OK", len(cards), "seat plates, camera 08 framing", flush=True)
+
+
+def check_equipment(scene, exported=False):
+    ob = scene.objects
+    root = ob["Zijing.04"]
+    assert root["lap_belts"] == 17 and root["radio_channel"] == 1
+    for i in range(17):
+        anchor = ob["Driver" if i == 0 else f"Seat.{i:02}"]
+        for state in ("Open", "Closed"):
+            belt = ob[f"Belt.{i:02}.{state}"]
+            assert belt.parent == root and belt["seat"] == anchor.name and belt.children
+            assert same(belt.location, anchor.location)
+            hidden = equipment.STOWED if exported else 0.0
+            assert same(belt.scale, (1.0 if state == "Open" else hidden,) * 3)
+            for part in belt.children:
+                assert same(part.scale, (1, 1, 1))
+                assert same(part.location, (0, 0, 0))
+    radio = ob["Radio.Handset"]
+    assert radio.parent == root and same(radio.location, seats.MIC_ORIGIN)
+    for name in ("PTT", "TX", "RX"):
+        part = ob["Radio." + name]
+        assert part.parent == radio and part.children
+    assert same(ob["Radio.Plug"].matrix_world.translation, seats.MIC_PLUG)
+
+
+def operate_equipment(scene):
+    """Exercise independently latched seats, half-duplex PTT, and cord tracking."""
+    ob = scene.objects
+    root = ob["Zijing.04"]
+    anchors = [ob["Driver" if i == 0 else f"Seat.{i:02}"] for i in range(17)]
+    cable = ob["Radio.Cable"]
+    for step, (lift, tx, rx) in enumerate(
+        ((0.0, False, False), (0.35, False, True), (1.0, True, True), (1.0, True, False), (0.0, False, False))
+    ):
+        for i, anchor in enumerate(anchors):
+            anchor[equipment.LATCH] = step in (1, 2) and i % 2 == step - 1
+            anchor.update_tag()
+        root[equipment.LIFT] = lift
+        root[equipment.TALK] = tx
+        root[equipment.HEAR] = rx
+        root.update_tag()
+        bpy.context.view_layer.update()
+        for i, anchor in enumerate(anchors):
+            closed = float(anchor[equipment.LATCH])
+            assert same(ob[f"Belt.{i:02}.Closed"].scale, (closed,) * 3)
+            assert same(ob[f"Belt.{i:02}.Open"].scale, (1 - closed,) * 3)
+        assert same(ob["Radio.TX"].scale, (float(tx),) * 3)
+        assert same(ob["Radio.RX"].scale, (float(rx and not tx),) * 3)
+        ptt = Vector(seats.MIC_PTT) - Vector(seats.MIC_ORIGIN) + Vector(seats.MIC_PRESS) * float(tx)
+        assert same(ob["Radio.PTT"].location, ptt)
+        if lift == 1.0:
+            assert same(ob["Radio.Handset"].location, equipment.RAISED)
+        tip = cable.matrix_world @ Vector((0, 0, cable["rest_m"]))
+        assert same(tip, ob["Radio.Plug"].matrix_world.translation)
+        assert same(cable.matrix_world.translation, seats.MIC_REEL)
+    print("EQUIPMENT OK 17 lap belts, handset, PTT, TX/RX and cable", flush=True)
 
 
 def check_replay(scene):
