@@ -142,9 +142,7 @@ def crossing(g, x, y, span=9, length=3.4):
 
 def paving(g, x, y, X, Y, mode):
     rect(g, "paver_joint", x, y, X, Y, 0.124, 0.152, "Subbase")
-    rx, ry = {"east": (0.44, 0.44), "main": (0.6, 0.36), "west": (0.78, 0.38), "path": (0.45, 0.45)}[
-        mode
-    ]
+    rx, ry = {"main": (0.6, 0.36), "west": (0.78, 0.38), "path": (0.45, 0.45)}[mode]
     nx, ny = round((X - x) / rx), round((Y - y) / ry)
     dx, dy = (X - x) / nx, (Y - y) / ny
     for j in range(ny):
@@ -152,16 +150,7 @@ def paving(g, x, y, X, Y, mode):
             l = x + i * dx
             b = y + j * dy
             m = "paver_gray" if (i * 3 + j * 5 + i * j) % 10 < 3 else "paver_white"
-            if mode == "east":
-                q = i % 9
-                t = j % 9
-                if q == 0 or t == 0:
-                    m = "paver_rose" if (j + i) % 4 else "paver_red"
-                elif q in (4, 5) and t in (4, 5) or (q in (1, 8) and t in (1, 8)):
-                    m = "paver_yellow"
-                else:
-                    m = "paver_cream" if (3 * i + j) % 7 == 0 else "paver_white"
-            elif mode == "west":
+            if mode == "west":
                 m = ("paver_cool", "paver_dark", "paver_gray", "paver_gray", "paver_cool")[
                     (i + 3 * j + i * j) % 5
                 ]
@@ -214,6 +203,28 @@ def roadway(g, s, e, east=True):
             grate(g, x - 0.214 * sign, s + 2.55 + k * 9.60)
     if east:
         rect(g, "paint_ochre", -0.06, s, 0.06, e, 0.005, 0.006, "RoadLines")
+        # Straight-ahead paint on the two approaches, centred between the
+        # yellow lines. The outside tip is visible in the campus overview.
+        # The reverse approach and exact offsets are inferred. Leave the
+        # service cover on the outbound side clear of the paint.
+        white = g.material("e_arrow_white", "#fbfbf6", 0.69)
+        outline = [
+            (-0.098, -1.98),
+            (0.098, -1.98),
+            (0.098, 0.60),
+            (0.456, 0.294),
+            (0, 2.04),
+            (-0.456, 0.294),
+            (-0.098, 0.60),
+        ]
+        for name, sign, y in [("Inbound", 1, -4.99), ("Outbound", -1, 6.68)]:
+            g.poly(
+                "RoadArrow" + name,
+                white,
+                [(sign * (2.11 + dx), y + sign * dy) for dx, dy in outline],
+                -0.001,
+                0.0055,
+            )
     else:
         for j in range(1, 13):
             rect(g, "paint_cream", -0.064, s + j * 4, 0.064, s + j * 4 + 2.4, 0.004, 0.005, "RoadLines")
@@ -324,7 +335,9 @@ def east_paving(g):
     roadway(g, -10.0, 58.65)
     road_detail(g, True)
     avenue(g)
-    paving(g, 4.5, -9.98, 36.5, 24, "east")
+    from east_paving import plaza
+
+    plaza(g)
     paving(g, -9.6, -10, -4.5, 34, "path")
     rect(g, "paver_cream", 4.5, 24, 50, 58.65, 0.125, 0.155)
     rect(g, "paver_gray", -35, 34, -4.5, 58.65, 0.12, 0.156)

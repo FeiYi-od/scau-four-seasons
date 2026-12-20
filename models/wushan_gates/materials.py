@@ -64,6 +64,11 @@ def material(key, custom, simple=False):
         bs.inputs["Emission Color"].default_value = color(tint)
         bs.inputs["Emission Strength"].default_value = 0.16 if "rice" not in key else 0.015
     if simple:
+        if key.startswith("glass_e_pane"):
+            alpha = 0.24 if key.endswith("3") else 0.43
+            bs.inputs["Alpha"].default_value = alpha
+            mat.diffuse_color = (*mat.diffuse_color[:3], alpha)
+            mat.surface_render_method = "BLENDED"
         return mat
     if key.startswith("glass_e_pane"):
         # Two surfaces per thin pane. A transparent closure avoids fireflies

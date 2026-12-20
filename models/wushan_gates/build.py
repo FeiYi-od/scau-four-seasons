@@ -90,17 +90,32 @@ def module(code, title, func):
     if stat["degenerate"]:
         raise ValueError(stat)
     custom.update(g.colors)
+    joints = {}
+    if isE and code == "01":
+        from access_rig import bind
+
+        joints = bind(g, root, group, stats)
+
     for (part, k), (vs, fs) in g.buffers.items():
         name = which[0] + code + "." + part + "." + k
         me = D.meshes.new(name)
+        joint = joints.get(part)
+        if joint:
+            x, y, z = g.joints[part][0]
+            vs = [(a - x, c - y, h - z) for a, c, h in vs]
         me.from_pydata(vs, [], fs)
         me.update()
         if me.validate(verbose=False):
             raise ValueError(("Invalid mesh", name))
         ob = D.objects.new(name, me)
-        ob.parent = root
+        ob.parent = joint or root
         group.objects.link(ob)
         me.materials.append(get(k))
+        if k == "e_plaza":
+            from east_paving import apply_surface
+
+            stat["plaza"] = g.plaza_stats
+            apply_surface(g, me, me.materials[0])
         if k == "bark":
             for face in me.polygons:
                 face.use_smooth = len(face.vertices) == 4
@@ -177,7 +192,7 @@ def camera(n, label, position, focus, lens, shift=0, ortho=0):
 
 
 if isE:
-    camera(1, "校外 · 向内俯视", (-3.947, -12.620, 7.534), (13.287, -1.054, 3.68), 24.9)
+    camera(1, "校外 · 向内俯视", (-6.14, -14.47, 8.36), (12.08, -1.054, 3.21), 25.5)
     camera(2, "校内 · 临近出口", (-1.3, 24.8, 2.26), (4.2, 0.2, 2.26), 31, 0.072)
     camera(3, "弧窗 · 东南侧", (19.94, -13.95, 3.42), (10.26, -1.82, 1.99), 37)
     camera(4, "东门 · 鸟瞰", (-19.7, -29.9, 35.8), (5, 1.7, 1), 33)
@@ -398,8 +413,9 @@ if (ROOT / "README.md").exists():
 stats["mesh_objects"] = sum(o.type == "MESH" for o in scene.objects)
 stats["unique_meshes"] = len(D.meshes)
 stats["linked_triangles"] = sum(len(o.data.loop_triangles) for o in scene.objects if o.type == "MESH")
+core_parts = set(subject.children_recursive)
 stats["core_triangles"] = sum(
-    len(o.data.loop_triangles) for o in scene.objects if o.type == "MESH" and o.parent == subject
+    len(o.data.loop_triangles) for o in scene.objects if o.type == "MESH" and o in core_parts
 )
 s = json.dumps(stats, ensure_ascii=False, indent=2)
 D.texts.new("生成记录.json").write(s)
@@ -407,7 +423,11 @@ D.texts.new("生成记录.json").write(s)
 b.ops.wm.save_as_mainfile(filepath=str(target), compress=True)
 if "--glb" in args:
     flat = {
-        k: (v if k.startswith("Foliage_") else materials.material(k, custom, simple=True))
+        k: (
+            v
+            if k.startswith("Foliage_") or k == "e_plaza"
+            else materials.material(k, custom, simple=True)
+        )
         for k, v in mats.items()
     }
     for me in D.meshes:
@@ -422,9 +442,12 @@ if "--glb" in args:
         export_animations=False,
         export_yup=True,
     )
+    if isE:
+        options["export_extras"] = True
     b.ops.export_scene.gltf(filepath=str(out / (key + ".glb")), **options)
+    selected = {subject, *subject.children_recursive}
     for ob in scene.objects:
-        ob.select_set(ob == subject or ob.parent == subject)
+        ob.select_set(ob in selected)
     b.context.view_layer.update()
     b.ops.export_scene.gltf(filepath=str(out / (key + "-Core.glb")), use_selection=True, **options)
 print("GATE BUILD OK", key, stats["mesh_objects"], stats["linked_triangles"], flush=True)
