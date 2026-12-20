@@ -93,7 +93,7 @@ async function start(){
       let last=performance.now()
       function sample(now:number){
         const dt=Math.max(0,Math.min(.117,(now-last)*.001));last=now
-        hud.phone.advance(dt);view.frame(dt);hud.catchGuide.frame()
+        hud.phone.advance(dt);view.frame(dt);hud.projectGuides()
         if(hud.phone.animating)requestAnimationFrame(sample)
         else painting=false
       }
@@ -115,7 +115,7 @@ async function start(){
     previousFraction=fraction
     const dt=Math.min(duration*DT,.117)
     if(orbit!==undefined)view.orbit=orbit
-    hud.update(dt,true);view.frame(dt,fraction);hud.catchGuide.frame()
+    hud.update(dt,true);view.frame(dt,fraction);hud.projectGuides()
     const rig=view.player.rig,root=view.player.root
     const id=w.actor.riding||w.actor.transition?.host
     const mesh=id&&view.bindings.get(id)?.mesh
@@ -226,7 +226,7 @@ async function start(){
     if(!hud.paused||view.journey.pending||!paintedPhone||view.handset!==lastLift||tap!==lastTap||
       view.player.display.revision!==lastDisplay||canvas.width!==lastWidth||canvas.height!==lastHeight){
       paintedPhone=pacing.draw(t,dt,hud.paused,acc/DT)&&hud.paused
-      hud.catchGuide.frame()
+      hud.projectGuides()
       if(paintedPhone){lastLift=view.handset;lastTap=tap;lastDisplay=view.player.display.revision}
       lastWidth=canvas.width;lastHeight=canvas.height
     }

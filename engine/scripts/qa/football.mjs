@@ -137,7 +137,18 @@ try{
     await page.keyboard.up('ArrowUp')
   }
   await press('s','foot:use')
-  await advance(64)
+  if(mobile){
+    assert.equal(await page.locator('#touch-buttons [data-action="foot:use"]:visible').count(),0,'no call during a run-up')
+    assert(await page.locator('#touch-buttons [data-action="foot:find"]:visible').count(),'can still look at the ball')
+  }
+  await advance(36)
+  if(mobile&&!wide){
+    // At this cadence the first pass has moved outside the previous
+    // camera but is in the current frame, just above the left stick.
+    assert.equal(await page.locator('.ws-ball.outside:visible').count(),0,'a stale arrow covers the first pass')
+  }
+  await advance(28)
+  if(mobile)assert(await page.locator('#touch-buttons [data-action="foot:use"]:visible').count(),'can call after contact')
   const facts=await page.evaluate(()=>window.wushan.events(0).events.filter(e=>e.type.startsWith('football.')||e.type==='command.rejected'))
   assert(facts.some(e=>e.type==='football.kick'&&e.subject==='player'&&e.data.kind==='pass'&&e.data.receiver))
   assert(!facts.some(e=>e.type==='command.rejected'),JSON.stringify(facts.filter(e=>e.type==='command.rejected')))

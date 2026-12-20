@@ -92,7 +92,7 @@ export class HUD{
   private lastQuality=0
   private headroom=0
   private moveId=-1
-  readonly catchGuide:CatchGuide
+  private readonly catchGuide:CatchGuide
   private presence:Presence
   private community:CommunityHud
   get subtitle(){return this.community.subtitles.current}
@@ -902,6 +902,10 @@ export class HUD{
       const detail=[level||decision||(!remaining?'':task?'任务':''),(!decision.includes('米')&&remaining)].filter(Boolean).join('  ')
       if(sub.textContent!==detail)sub.textContent=detail
     }else setHTML(c.guide,'')
+  }
+  projectGuides(){
+    this.catchGuide.frame()
+    this.football.project()
   }
   update(dt:number,force=false){
     const c=this.cache,w=this.w,a=w.actor,v=this.view

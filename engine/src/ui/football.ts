@@ -34,6 +34,7 @@ export class FootballHud{
   private edge:HTMLElement
   private power:HTMLElement
   private projection=new Vector3()
+  private track?:string
   private entered=-Infinity
   private outside=true
   private lastEnded=-Infinity
@@ -51,9 +52,14 @@ export class FootballHud{
     el.parentElement!.parentElement!.appendChild(this.veil)
   }
   goal(){this.practiceGoal=this.w.state.tick}
-  private finder(id:string){
-    const {camera}=this.v,point=this.w.position(id),d=plane(this.w.actor.p,point)
-    const v=this.projection.fromArray(point).applyMatrix4(camera.matrixWorldInverse)
+  // Use the same interpolated ball and camera as the frame on screen.
+  // During a pass the previous camera can put the cue over the ball.
+  project(){
+    if(!this.track)return
+    const {camera,bindings}=this.v,mesh=bindings.get(this.track)?.mesh
+    const point=this.w.position(this.track),d=plane(this.w.actor.p,point)
+    const v=mesh?.visible?this.projection.copy(mesh.position):this.projection.fromArray(point)
+    v.applyMatrix4(camera.matrixWorldInverse)
     const behind=v.z>=-.01
     if(!behind)v.applyMatrix4(camera.projectionMatrix)
     const off=behind||Math.abs(v.x)>.94||Math.abs(v.y)>.91
@@ -91,6 +97,7 @@ export class FootballHud{
     this.el.hidden=!shown
     this.el.parentElement!.classList.toggle('ws-playing',match)
     this.el.parentElement!.classList.toggle('ws-listening',!!m&&['invite','gather','huddle','lineup','leave','result'].includes(m.phase))
+    this.track=undefined
     if(!shown||!soccer)return
     const f=this.w.football.current?.field??this.w.football.nearby()?.field
     const [home,away]=soccer.teams.map(esc)
@@ -133,7 +140,7 @@ export class FootballHud{
           message='<div class="ws-whistle"><small>'+side+'</small><strong>'+
             labels[m.restart]+'</strong></div>'
         }else if(phase==='play'){
-          if(!m.set)this.finder(soccer.ball)
+          if(!m.set)this.track=soccer.ball
           if(m.extra&&m.elapsed<HZ*2)message='<div class="ws-whistle"><strong>金球决胜</strong></div>'
           if(m.set&&!m.set.run&&!this.v.footballWind){
             const take=m.server==='player',shot='<kbd>'+(classic?'D':'K')+'</kbd>',pass='<kbd>'+(classic?'S':'J')+'</kbd>'
@@ -161,7 +168,7 @@ export class FootballHud{
         hint=switched?map+toggle:'<kbd>'+(classic?'方向键':this.keys.pending?'方向键 / WASD':'WASD')+'</kbd> 带球　<kbd>'+(classic?'D':'K')+'</kbd> 蓄力射门　'+
           (soccer.zone?'<kbd>B</kbd> 回球　<kbd>2</kbd> 点球　<kbd>3</kbd> 任意球　':'')+'<kbd>X</kbd> 结束'+toggle
       }
-      if(soccer.distance>6&&soccer.distance<84&&(soccer.training||t-this.entered<8*HZ))this.finder(soccer.ball)
+      if(soccer.distance>6&&soccer.distance<84&&(soccer.training||t-this.entered<8*HZ))this.track=soccer.ball
     }
     put(this.caption,message);put(this.note,hint)
   }
