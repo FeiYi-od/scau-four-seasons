@@ -17,6 +17,29 @@ function identity(asset:string,model:string){
   return badge??{name:model,category:'车辆'}
 }
 const identities:Record<string,{name:string;category:string;short?:string}>=existsSync('content/vehicles/identity.json')?read('content/vehicles/identity.json'):{}
+// A site revision can move the same set of initially parked vehicles for
+// many releases. Keep its former world coordinates in one authored record.
+// Expand before validation so the engine keeps one migration protocol.
+type Upgrade=NonNullable<Input['upgrades']>[number]
+function checkpointRules(file:string):Upgrade[]{
+  const rows:(Upgrade&{baySets?:string[]})[]=read(file)
+  let sets:Record<string,Record<string,Vec>>|undefined
+  return rows.map(({baySets,...row})=>{
+    if(!baySets)return row
+    if(!Array.isArray(baySets)||!baySets.length)throw Error('Empty bay history')
+    const merged={...row.repark}
+    for(const key of baySets){
+      const all=sets??=read('content/campus/bay-history.json') as Record<string,Record<string,Vec>>
+      if(typeof key!=='string'||!Object.hasOwn(all,key)||!Object.keys(all[key]).length)
+        throw Error('Unknown bay history '+key)
+      for(const [id,p] of Object.entries(all[key])){
+        if(Object.hasOwn(merged,id))throw Error('Duplicate historic bay '+id)
+        merged[id]=p
+      }
+    }
+    return {...row,repark:merged}
+  })
+}
 export function campusInputs(options:{projectBays?:boolean}={}):Input[]{
   const file='content/venues/arena.json'
   const arena:typeof rawArena=read(file)
@@ -214,7 +237,7 @@ export function campusInputs(options:{projectBays?:boolean}={}):Input[]{
   const atlas:Input={file:catalog,data:{schema:1,id:'campus.world',map:'campus',title:'五山校区 · 十区',requires:['arena','campus.fixtures','campus.street'],entities:places,paths},
     generated:true,origins:records,atlas:'content/campus/atlas.json',fragments:gate.fragments}
   const upgrades='content/campus/checkpoints.json'
-  if(existsSync(upgrades))atlas.upgrades=read(upgrades)
+  if(existsSync(upgrades))atlas.upgrades=checkpointRules(upgrades)
   partReader(atlas,()=>[...read('content/campus/fixtures.json'),...gate.parts])
   const streetFile='content/campus/street.pack.json'
   const street=partReader({file:streetFile,data:read(streetFile),generated:true},()=>read('content/campus/street.parts.json'))

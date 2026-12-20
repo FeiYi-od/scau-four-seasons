@@ -150,6 +150,32 @@ test('directions / exact public badge, archived key and common vehicle types are
   assert.ok(matches('单车').includes('fleet.commuter.pond-001-02'))
   assert.ok(!matches('电车').includes('fleet.commuter.pond-001-02'))
 })
+test('checkpoints / the 16 former HS67 bays move as one set, without reclaiming a borrowed bike',()=>{
+  const ids=def.entities.filter(e=>e.tags?.includes('site.hs')&&e.ride).map(e=>e.id)
+  assert.equal(ids.length,16)
+  const from='1f0bfd1fd73e0a82133f6e17244e6a5df3eb4bc82198c0020f5c8c782555ec5e'
+  const rule=def.upgrades!.find(r=>r.from.includes(from))!
+  for(const r of def.upgrades!)for(const id of ids)
+    assert.notEqual(!!r.parked?.includes(id),!!r.repark?.[id],r.from[0]+' '+id)
+  const w=new World(def),copy=new World(def)
+  try{
+    const called=ids[8]
+    assert(!w.run({type:'summon',id:called}).some(e=>e.type==='command.rejected'))
+    w.advance(30)
+    const data=w.save()
+    data.version=from;data.compatibility=from
+    for(const id of ids)if(id!==called)data.objects[id].p=[...rule.repark![id]]
+    const input=structuredClone(data)
+    assert.equal(copy.resume(data),'upgrade')
+    assert.deepEqual(data,input)
+    assert.ok(dist(copy.position(called),rule.repark![called])>50)
+    assert.ok(dist(copy.position(called),w.position(called))<.001)
+    for(const id of ids)if(id!==called){
+      assert.ok(dist(copy.position(id),w.defs.get(id)!.p)<.001,id)
+      assert.equal(copy.state.vehicles[id].yaw,w.state.vehicles[id].yaw)
+    }
+  }finally{copy.dispose();w.dispose()}
+})
 test('checkpoints / re-site only the unused original, never a summoned machine or invalid data',()=>{
   const id='fleet.stock.102',w=new World(def),copy=new World(def)
   try{

@@ -1,6 +1,6 @@
 [
   {
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "from": [
       "f88ef607542f12e606aa5955347445a53fc4f19b24a57c7e738de6d5f887cbe8",
       "a5b215f4e5c4142feb9ee08b00103705f77e0881f235a5014d362ae9acbfb1ff",
@@ -84,7 +84,7 @@
     "repost": {"town.yang":[[890.2208,-6.8087,536.9371],[891.1002,-6.7656,534.6984],[891.1628,-6.7631,532.4169],[890.0848,-6.8406,532.7699],[889.6323,-6.8582,535.154]]}
   },
   {
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "from": [
       "bbd2b5c0738d8052842e07616d167928ac509443b05a1cb57eac5cda50790372"
     ],
@@ -213,7 +213,7 @@
     "repost": {"town.yang":[[890.2208,-6.8087,536.9371],[891.1002,-6.7656,534.6984],[891.1628,-6.7631,532.4169],[890.0848,-6.8406,532.7699],[889.6323,-6.8582,535.154]]}
   },
   {
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "from": [
       "3cdd0344a4bc2280d4a751e839f110cdea49b6cde5686e7c428ce1d4738772f8"
     ],
@@ -357,7 +357,8 @@
     "repost": {"town.yang":[[890.2208,-6.8087,536.9371],[891.1002,-6.7656,534.6984],[891.1628,-6.7631,532.4169],[890.0848,-6.8406,532.7699],[889.6323,-6.8582,535.154]]}
   },
   {
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "from": [
       "d31a5187a134c8b7aec7061041c5e1b9511e6690a6d1ef8c440fcf1e5fa801e4"
     ],
@@ -463,7 +464,8 @@
     "from": [
       "10a97bf4f9356bf6042174a13e578c6971a07586510726c5b950d21cf289ece3"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "parkedTag": [
       "street",
       "electric",
@@ -570,7 +572,8 @@
     "from": [
       "d96e2e5fb4375c7bb9aadc6d2f26d6e0803067a5675a99da817f08c7a7ea7c1b"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "sport.racket",
       "kit.case",
@@ -691,7 +694,8 @@
     "from": [
       "1c96d3b38c3452838d07bb6fb119117f766660345af28758a9ed4b933db8ebdb"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "sport.racket",
       "kit.case",
@@ -812,7 +816,8 @@
     "from": [
       "7e2d7cfa22533c736da2dfe516f9ecba61744f7de57210e5b0f7a76ad55cbe9c"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "sport.racket",
       "kit.case",
@@ -933,7 +938,8 @@
     "from": [
       "6a1687fd0c7320711b0f5d3f5c1eecc7952152388cca3ec18d0e292b62439800"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "sport.racket",
       "kit.case",
@@ -1054,7 +1060,8 @@
     "from": [
       "690cc6e7f5dc4cf1fc2390a58341ff80860ac55db2d9a4366161bd85eb094177"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "sport.racket",
       "kit.case",
@@ -1175,7 +1182,8 @@
     "from": [
       "dd49a6eb867c36936908dca8b77900e312dd8f68209f7b3f80478052799d4bd2"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "sport.racket",
       "kit.case",
@@ -1296,7 +1304,8 @@
     "from": [
       "158f9f2e5aa9e875c2fc783f91ebd6424790707ce81b4f67aed481ad50e2d0b5"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "sport.racket",
       "kit.case",
@@ -1417,7 +1426,8 @@
     "from": [
       "438fc3c33b00ac40c9ba8974d0b14ea87aae0509fcd6c03662720063b797cada"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "kit.case",
       "kit.camera",
@@ -1537,7 +1547,8 @@
     "from": [
       "3996f7a1371b52fe1a36caa0ca20913cda5004ea9783594f1942adc122943a6a"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "kit.case",
       "kit.camera",
@@ -1657,7 +1668,8 @@
     "from": [
       "d3d25d969c781f9d5bc0bb504bf9a2032f0d262aed290e12a2e611297f9071fa"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "repark": {
       "fleet.coach.yuehan": [
         -687.4223022460938,
@@ -1768,7 +1780,8 @@
     "from": [
       "1ada07aa2fd881c5df0da8562c37d23052546da4fce0174f3c60ae5d3b6221bf"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "kit.rack",
       "kit.wave",
@@ -1858,7 +1871,8 @@
     "from": [
       "9e5115ef416dbf4fbe3248dc549ee0425546b37e2eb347aa8a6378ffdfd6f6d9"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "town.rain.soft.1",
       "town.rain.soft.2",
@@ -1895,7 +1909,8 @@
     "from": [
       "091ddbb98692aaad78be40ab73eac674174040ff0fbe66b47660afc12128418b"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "town.rain.soft.1",
       "town.rain.soft.2",
@@ -1932,7 +1947,8 @@
     "from": [
       "3fd9ab976b6f6fd9ac88d6783c3fab4cc95418f8b4c72d151e722b9b2aac1d80"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "town.rain.soft.1",
       "town.rain.soft.2",
@@ -1969,7 +1985,8 @@
     "from": [
       "fcde6b07db292c5eadf397dc28e03f02e95998ebcd665f70c40821773c1dbc0b"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": [
       "town.rain.soft.1",
       "town.rain.soft.2",
@@ -2003,7 +2020,8 @@
     ]
   },
   {
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "from": [
       "7387e6189ed8b88cbd2d93f61a77c705f26407b864650e144a4803ef65fb02fe"
     ],
@@ -2040,7 +2058,8 @@
     ]
   },
   {
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "from": [
       "c2b16713762e2c7457beec34ffc8da47f3fc220eb8ee209e1d20e00e9074b8bf"
     ],
@@ -2066,7 +2085,8 @@
     ]
   },
   {
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "from": [
       "c573f203d9e138831a2cc069dccc93ca723682c1f38b2bb875a3e1c66b771ef1",
       "8658353fefe614a857822dfa521298461cb862f930773ba02837e21143a1043e"
@@ -2087,7 +2107,8 @@
     "from": [
       "e22f4e616d0e31963f67fb8ad735688fa7aece98313ca66a50df8234c6bd4613"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "newPlayers": ["town.bo", "town.shi"],
     "repost": {"town.yang":[[890.2208,-6.8087,536.9371],[891.1002,-6.7656,534.6984],[891.1628,-6.7631,532.4169],[890.0848,-6.8406,532.7699],[889.6323,-6.8582,535.154]]},
     "parkedTag": [
@@ -2102,7 +2123,8 @@
       "0b8d74962b3da0cdf0f4a048433a2cb0522ea2569e837b2cf92d295018df2ba8",
       "abf52e3abbd34a7cf1b6b2c5917832864265b263f87aa185e0bd8c84d31f4e66"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "parkedTag": [
       "pushcart",
       "shuttle76",
@@ -2114,7 +2136,8 @@
     "from": [
       "c19cde7e5a31a6205ac60ddae636617232142520809fbfb843ecebc708b9eb25"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "parkedTag": [
       "shuttle76",
       "fleet76"
@@ -2125,7 +2148,8 @@
     "from": [
       "de81b310d6b3eb49d8c5275fdbcdbd551a6c377289c908762d8f80cfae436ecc"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "parkedTag": [
       "shuttle76",
       "fleet76"
@@ -2136,12 +2160,14 @@
     "from": [
       "0f9971e57bfd225d962da7eb076833b722d636b7bc8838c15b8111d62fd417ce"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": ["liuyi.ball"],
     "refit": {"fleet.zijing": {"s01": {"slot": "s01", "at": [0, -0.20877, -1.635]}, "s02": {"slot": "s01", "at": [0.42, -0.20877, -1.635]}, "s03": {"slot": "s02"}, "s04": {"slot": "s03"}, "s05": {"slot": "s04"}, "s06": {"slot": "s05"}, "s07": {"slot": "s06"}, "s08": {"slot": "s07"}, "s09": {"slot": "s08"}, "s10": {"slot": "s09"}, "s11": {"slot": "s10"}, "s12": {"slot": "s11"}, "s13": {"slot": "s12"}, "s14": {"slot": "s13"}, "s15": {"slot": "s14"}, "s16": {"slot": "s15"}, "s17": {"slot": "s16"}}}
   },
   {
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "parkedTag": [
       "shuttle76",
       "fleet76"
@@ -2157,7 +2183,8 @@
     "from": [
       "f03dafe3cd15611187c259123a2b2c12ca42a7a7c2c6d9313a5dffc00ee5ec46"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": ["liuyi.ball"],
     "refit": {"fleet.zijing": {"s01": {"slot": "s01", "at": [0, -0.20877, -1.635]}, "s02": {"slot": "s01", "at": [0.42, -0.20877, -1.635]}, "s03": {"slot": "s02"}, "s04": {"slot": "s03"}, "s05": {"slot": "s04"}, "s06": {"slot": "s05"}, "s07": {"slot": "s06"}, "s08": {"slot": "s07"}, "s09": {"slot": "s08"}, "s10": {"slot": "s09"}, "s11": {"slot": "s10"}, "s12": {"slot": "s11"}, "s13": {"slot": "s12"}, "s14": {"slot": "s13"}, "s15": {"slot": "s14"}, "s16": {"slot": "s15"}, "s17": {"slot": "s16"}}}
   },
@@ -2165,7 +2192,8 @@
     "from": [
       "754a8d4488f4778c2c90bc4ec8201478fe398f5fcdc120a96ef830366848f817"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": ["liuyi.ball"],
     "refit": {"fleet.zijing": {"s01": {"slot": "s01", "at": [0, -0.20877, -1.635]}, "s02": {"slot": "s01", "at": [0.42, -0.20877, -1.635]}, "s03": {"slot": "s02"}, "s04": {"slot": "s03"}, "s05": {"slot": "s04"}, "s06": {"slot": "s05"}, "s07": {"slot": "s06"}, "s08": {"slot": "s07"}, "s09": {"slot": "s08"}, "s10": {"slot": "s09"}, "s11": {"slot": "s10"}, "s12": {"slot": "s11"}, "s13": {"slot": "s12"}, "s14": {"slot": "s13"}, "s15": {"slot": "s14"}, "s16": {"slot": "s15"}, "s17": {"slot": "s16"}}}
   },
@@ -2173,18 +2201,21 @@
     "from": [
       "d598e397fe4419d78ff891681bf10a4f82d217e3e761db839c1bfc103e6f6404"
     ],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": ["liuyi.ball"],
     "refit": {"fleet.zijing": {"s01": {"slot": "s01", "at": [0, -0.20877, -1.635]}, "s02": {"slot": "s01", "at": [0.42, -0.20877, -1.635]}, "s03": {"slot": "s02"}, "s04": {"slot": "s03"}, "s05": {"slot": "s04"}, "s06": {"slot": "s05"}, "s07": {"slot": "s06"}, "s08": {"slot": "s07"}, "s09": {"slot": "s08"}, "s10": {"slot": "s09"}, "s11": {"slot": "s10"}, "s12": {"slot": "s11"}, "s13": {"slot": "s12"}, "s14": {"slot": "s13"}, "s15": {"slot": "s14"}, "s16": {"slot": "s15"}, "s17": {"slot": "s16"}}}
   },
   {
     "from": ["d76658b9f54df6a69cdbe8a4f6a4607d6b15b862c181f32c00d9dcfdb6e87630"],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006",
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb",
     "introduced": ["liuyi.ball"],
     "refit": {"fleet.zijing": {"s01": {"slot": "s01", "at": [0, -0.20877, -1.635]}, "s02": {"slot": "s01", "at": [0.42, -0.20877, -1.635]}, "s03": {"slot": "s02"}, "s04": {"slot": "s03"}, "s05": {"slot": "s04"}, "s06": {"slot": "s05"}, "s07": {"slot": "s06"}, "s08": {"slot": "s07"}, "s09": {"slot": "s08"}, "s10": {"slot": "s09"}, "s11": {"slot": "s10"}, "s12": {"slot": "s11"}, "s13": {"slot": "s12"}, "s14": {"slot": "s13"}, "s15": {"slot": "s14"}, "s16": {"slot": "s15"}, "s17": {"slot": "s16"}}}
   },
   {
     "from": ["1f0bfd1fd73e0a82133f6e17244e6a5df3eb4bc82198c0020f5c8c782555ec5e"],
-    "to": "9289d7ef97b8ec75e367564bffa23cc063348eece6c9d768bf67704b7bf13006"
+    "baySets": ["hs67-old-dorm"],
+    "to": "d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb"
   }
 ]

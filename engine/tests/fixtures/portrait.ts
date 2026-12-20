@@ -40,6 +40,15 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
       if(index<0)throw Error('Missing historic path '+path.id)
       district.paths![index]=path
     }
+    const parking=JSON.parse(readFileSync(join(ten,'hsParking.json'),'utf8'))
+    const fleet=prior.find(s=>(s.data as Pack).id==='fleet')!.data as Pack
+    for(const {id,p,yaw,access,path} of parking){
+      const vehicle=fleet.entities.find(e=>e.id===id)
+      const entry=fleet.paths!.find(e=>e.destination===id)
+      if(!vehicle?.ride||!entry)throw Error('Missing historic bay '+id)
+      vehicle.p=p;vehicle.yaw=yaw;vehicle.ride.access=access
+      entry.points=path
+    }
     const boxes=new Map(parkway.map(row=>['grounds.'+row.id,row]))
     for(const input of prior){
       for(const entity of (input.data as Pack).entities??[]){

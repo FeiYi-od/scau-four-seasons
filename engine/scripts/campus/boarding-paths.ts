@@ -16,7 +16,11 @@ const source='content/vehicles/links.json'
 const out=process.env.QA_OUT??'local/boarding-links'
 mkdirSync(out,{recursive:true})
 const def=compile(loadSources('campus',{projectBays:true}),'campus'),w=new World(def,true)
-const units=w.rides.filter(e=>e.ride?.access&&!e.ride.cabin&&!e.tags?.includes('site.hs')&&!e.tags?.includes('street'))
+// Only the shared stock adapter reads links.json. The seven garage
+// vehicles and pushcart own their authored access, as do the indoor
+// corridors, street vehicles and buses.
+const units=w.rides.filter(e=>e.tags?.includes('shared')&&e.ride?.access&&!e.ride.cabin&&
+  !e.tags.includes('site.hs')&&!e.tags.includes('street'))
 const ids=process.argv.slice(2).filter(k=>!k.startsWith('--'))
 const list=units.filter(e=>!ids.length||ids.some(k=>e.id.endsWith('.'+k)))
 const nav=w.space.navigation,road=nav.outdoor!,g=road.roads
@@ -130,6 +134,9 @@ try{
   writeFileSync(out+'/probes.json',JSON.stringify(log,null,2))
   const text=JSON.stringify(index).replace(/,"fleet\./g,',\n"fleet.')+'\n'
   writeFileSync(out+'/links.json',text)
+  if(process.argv.includes('--write')||process.argv.includes('--verify')){
+    assert.equal(Object.keys(links).length,list.length,'Unreachable shared bay')
+  }
   if(process.argv.includes('--write')){
     assert.equal(list.length,units.length)
     writeFileSync(source,text)
