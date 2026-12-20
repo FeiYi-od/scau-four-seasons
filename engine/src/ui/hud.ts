@@ -328,6 +328,7 @@ export class HUD{
     document.body.classList.toggle('phone-walk',walk)
   }
   private open(page:Page|'map',choice?:string){
+    if((page==='map'||page==='activities')&&!this.view.reducedMotion)void this.view.transit?.warm(choice)
     this.suspend(this.allowWalk(page))
     if(page==='map'){
       this.phone.close()
@@ -381,8 +382,13 @@ export class HUD{
     if(this.editing)return
     const [name,id,partner]=action.split(':')
     const w=this.w,c=this.controls,v=this.view,p=this.phone,a=w.actor
+    if(v.transit?.active){
+      if(name==='escape')v.transit.skip()
+      return
+    }
     const send=(cmd:Cmd)=>{
       if(!c.active)this.close(false)
+      if(!v.reducedMotion&&v.transit?.begin(cmd,v.camera))return
       w.request(cmd)
     }
     if(c.active&&this.community.action(name))return

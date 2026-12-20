@@ -138,6 +138,28 @@ for(const map of maps){
   manifest.maps[map]={title:def.title,version:def.version,paths,details,path,surface,regions,...Object.keys(presentation).length&&{presentation},
     ...maps.length>1&&{portraits},...guestBodies&&{guestBodies},...vehicleDetails.length&&{vehicleDetails}}
   if(map==='campus'&&def.atlas?.cover){
+    // Optional presentation only. Never put aerial art in the physics or save key.
+    const receipt='content/authoring/overflight.json'
+    if(existsSync(receipt)&&!disabled.length){
+      const card=JSON.parse(readFileSync(receipt,'utf8'))
+      if(card.schema!==1||card.geometry!==def.atlas.geometry.sha256||card.contact!==def.atlas.contact.sha256)
+        throw Error('Re-export the relief plate after replacing the source terrain')
+      const aerial=readFileSync('public/campus/overflight.bin.gz')
+      if(aerial.length!==card.bytes||hash(aerial)!==card.sha256)throw Error('Corrupt relief plate')
+      manifest.maps[map].overflight=payload('campus/overflight.'+card.sha256.slice(0,12)+'.bin.gz',aerial)
+      const sectors='content/authoring/flight-regions.json'
+      if(existsSync(sectors)){
+        const catalog=JSON.parse(readFileSync(sectors,'utf8'))
+        if(catalog.schema!==1||catalog.source.geometry!==card.geometry||catalog.source.contact!==card.contact)
+          throw Error('Aerial regions do not match the terrain')
+        manifest.maps[map].sectors=catalog.tiles.map(({box,file,bytes,sha256})=>{
+          if(!/^sector-[-0-9]+-[-0-9]+\.bin\.gz$/.test(file))throw Error('Invalid aerial sector')
+          const data=readFileSync('public/campus/flight/'+file)
+          if(data.length!==bytes||hash(data)!==sha256)throw Error('Corrupt aerial sector '+file)
+          return {box,path:payload('campus/flight/'+sha256.slice(0,16)+'.bin.gz',data)}
+        })
+      }
+    }
     const {bakeFields}=await import('./lighting/bake.ts')
     manifest.maps[map].lighting=bakeFields(def.atlas,raw,payload)
   }
