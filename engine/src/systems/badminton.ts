@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import type {Vec} from '../content/schema'
 import type {Actor} from '../kernel/protocol'
+import {receivingSpot,type CourtEntry} from './benchReturn'
 import {approach,clamp,norm} from '../kernel/math'
 import {DT,HZ} from '../kernel/protocol'
 import {advance,fly,launch,predict,corkRadius} from './badmintonFlight'
@@ -18,7 +19,7 @@ export type BadmintonFact={type:'badminton.hit'|'badminton.missed'|'badminton.ne
   side:BadmintonSide;p:Vec;shot?:BadmintonShot;reason?:string;speed?:number}
 export type BadmintonStroke={start:number;at:number;shot:BadmintonShot;aim:number;serve:boolean;done:boolean;contact?:Vec;local?:Vec}
 export type Badminton={
-  center:Vec;level?:SinglesLevel;phase:'invite'|'serve'|'flight'|'point'|'finished';server:BadmintonSide
+  center:Vec;level?:SinglesLevel;entry?:CourtEntry;phase:'invite'|'entering'|'serve'|'flight'|'point'|'finished';server:BadmintonSide
   score:[number,number];rally:number;best:number;shuttle:{p:Vec;v:Vec}
   landing?:Vec;ready:boolean;message:string;since:number
   player?:BadmintonStroke;opponent:{p:Vec;v:Vec;stroke?:BadmintonStroke}
@@ -39,7 +40,7 @@ export function createBadminton(center:Vec,tick:number,level:SinglesLevel='frien
   const [x,y,z]=center
   return {center:[...center],level,phase:'serve',server:'player',score:[0,0],rally:0,best:0,
     shuttle:{p:serveFrom([x-4.35,y,z+1.05],-Math.PI/2),v:[0,0,0]},ready:true,message:'发球 · 高远或轻吊',since:tick,
-    opponent:{p:[x+4.1,y,z-1.05],v:[0,0,0]},crossed:false}
+    opponent:{p:receivingSpot(center),v:[0,0,0]},crossed:false}
 }
 type Player=Pick<Actor,'p'|'v'|'yaw'|'facing'>
 const opposite=(side:BadmintonSide)=>side==='player'?'opponent':'player'
@@ -90,6 +91,23 @@ function inBox(b:Badminton,p:Vec){
 /** Follow the ordinary walking motor between points. Directional input
  * always wins, including when a player deliberately leaves the court. */
 export function returnToServe(b:Badminton,p:Vec,tick:number,v:Vec){
+  if(b.entry){
+    // Keep the authored net solid. Walk around its post on the open
+    // aisle, then cut diagonally into the near service box. All motion
+    // goes through the ordinary ground motor, including a player's input.
+    const [x,,z]=b.center,dx=p[0]-x,dz=p[2]-z
+    if(!b.entry.rematch&&tick-b.since<HZ*.53)return
+    if(Math.abs(dx)>9||Math.abs(dz)>5.7)return
+    if(dx>1.3&&Math.abs(dz)>2.8)b.entry.lane=dz<0?-1:1
+    const lane=b.entry.lane
+    // Cross the extension of the net about 80 cm beyond the post.
+    const around=dx>-.98
+    const tx=dx>1.45?1.06:around?-1.35:-4.35,tz=around?3.96*lane:1.05
+    const range=Math.hypot(tx-dx,tz-dz)
+    const speed=Math.min(b.entry.rematch?2.9:3.88,range*(around?8:5.5))
+    v[0]=(tx-dx)*speed/(range||1);v[2]=(tz-dz)*speed/(range||1)
+    return
+  }
   if(b.phase==='point'?tick-b.since<15:b.phase!=='serve'||!!b.player||inBox(b,p))return
   const [x,,z]=b.center
   if(Math.abs(x-p[0])>8||Math.abs(p[2]-z)>3.55)return
@@ -98,7 +116,7 @@ export function returnToServe(b:Badminton,p:Vec,tick:number,v:Vec){
 }
 export function swingBadminton(b:Badminton,a:Player,tick:number,shot:BadmintonShot,aim=0):boolean{
   if(!Number.isFinite(aim)||!['clear','drop','smash'].includes(shot))return false
-  if(b.phase==='invite'||(b.phase==='serve'&&b.server!=='player')||(b.phase==='flight'&&b.last==='player')||
+  if(b.entry||b.phase==='invite'||(b.phase==='serve'&&b.server!=='player')||(b.phase==='flight'&&b.last==='player')||
     b.phase==='point'||b.phase==='finished'||(b.player&&tick-b.player.at<14))return false
   const serve=b.phase==='serve'
   if(serve){
@@ -234,6 +252,7 @@ function point(b:Badminton,tick:number,side:BadmintonSide,reason:string,events:B
   events.push({type:'badminton.point',side,p,reason})
   if(Math.max(...b.score)>=badmintonCourt.win){
     b.phase='finished';b.winner=side
+    b.opponent.v=[0,0,0]
     b.message=side==='player'?'本局获胜':'本局结束'
     events.push({type:'badminton.finished',side,p})
   }
@@ -252,7 +271,7 @@ export function stepBadminton(b:Badminton,a:Player,tick:number):BadmintonFact[]{
   if((b.phase==='point'||b.phase==='finished')&&norm(b.shuttle.v)>0){
     if(advance(b.shuttle,b.center,true)==='landed')b.shuttle.v=[0,0,0]
   }
-  if(b.phase==='invite'||b.phase==='finished')return events
+  if(b.entry||b.phase==='invite'||b.phase==='finished')return events
   if(b.phase==='point'&&tick-b.since>=Math.round(HZ*1.42))nextServe(b,tick)
   opponentMove(b,a,tick)
   if(b.phase==='point')return events
@@ -310,8 +329,11 @@ export function validBadminton(x:unknown):x is Badminton{
   return vec(b.center)&&vec(b.shuttle?.p)&&vec(b.shuttle?.v)&&norm(b.shuttle.v)<=60&&
     vec(b.opponent?.p)&&vec(b.opponent?.v)&&norm(b.opponent.v)<=7&&
     (b.level===undefined||b.level==='training'||b.level==='friendly'||b.level==='challenge')&&
-    (b.phase!=='invite'||Array.isArray(b.score)&&!b.ready&&!b.rally&&!b.player&&!b.opponent.stroke&&!b.score[0]&&!b.score[1])&&
-    ['invite','serve','flight','point','finished'].includes(b.phase)&&side(b.server)&&stroke(b.player)&&stroke(b.opponent.stroke)&&
+    (b.phase==='entering'?!!b.entry&&[1,-1].includes(b.entry.lane)&&
+      (b.entry.manualLook===undefined||b.entry.manualLook===true)&&
+      (b.entry.rematch===undefined||vec(b.entry.rematch)):b.entry===undefined)&&
+    (b.phase!=='invite'&&b.phase!=='entering'||Array.isArray(b.score)&&!b.ready&&!b.rally&&!b.player&&!b.opponent.stroke&&!b.score[0]&&!b.score[1])&&
+    ['invite','entering','serve','flight','point','finished'].includes(b.phase)&&side(b.server)&&stroke(b.player)&&stroke(b.opponent.stroke)&&
     Array.isArray(b.score)&&b.score.length===2&&b.score.every(v=>integer(v)&&v<=badmintonCourt.win)&&
     integer(b.rally)&&integer(b.best)&&b.best>=b.rally&&integer(b.since)&&typeof b.message==='string'&&b.message.length<96&&
     typeof b.ready==='boolean'&&typeof b.crossed==='boolean'&&(b.last===undefined||side(b.last))&&

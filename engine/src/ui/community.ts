@@ -97,8 +97,8 @@ export class CommunityHud{
     const r=this.w.society.dialogue,q=s?.intro,b=s?.match,result=s?.result
     const aside=s?.reply?.aside
     const match=this.w.state.badminton
-    const bird=match&&singlesTalk(match,this.w.defs.get(match.venue))
-    const pick=!!bird&&match?.phase!=='point'
+    const bird=match&&(!match.entry||t-match.since<208)&&singlesTalk(match,this.w.defs.get(match.venue))
+    const pick=!!bird&&(match.phase==='invite'||match.phase==='finished')
     this.choosing=(!!talk||pick)&&!hidden
     const ask=this.choosing||(!!r?.offer||aside?.step==='reply')&&!hidden
     if(this.sent&&this.sent.tick!==t)this.sent=undefined
@@ -128,7 +128,7 @@ export class CommunityHud{
             {label:'练习赛，先陪我拉几拍。',action:'singles:training',key:'1'},
             {label:'友谊赛，打打落点。',action:'singles:friendly',key:'2',variant:'join'},
             {label:'挑战赛，空当尽管打。',action:'singles:challenge',key:'3'},
-            {label:finished?'歇会儿，谢啦。':'我先热个身。',action:'cancel',key:'X',variant:'later'}
+            {label:finished?'谢啦，我先歇会儿。':'我先热个身。',action:'cancel',key:'X',variant:'later'}
           ]})
       }else{
         this.exchange.show()

@@ -103,6 +103,7 @@ export type TravelState={tick:number;actor:Actor;hour:number;weather:Weather;pin
   playerPortrait?:Portrait
   devices?:Record<string,import('../systems/handheld').DeviceState>
   badminton?:Badminton&{venue:string;cause:number}
+  benchReturn?:import('../systems/benchReturn').BenchReturn
   points:Record<string,number>;challenge:Challenge|null;returnAt:number;lastHeld:string|null;lastSafe:Position}
 export type Save={format:1;version:string;compatibility?:string;map:string;seq:number;state:TravelState;objects:Record<string,Pose>;transient?:{jam:number;blocked:string|null;impacts:Record<string,number>;ruleFault:string|null;causes?:Causes;parents?:Fact[]}}
 export const rest=():Motion=>({forward:0,right:0,sprint:false,brake:false})

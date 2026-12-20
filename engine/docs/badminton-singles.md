@@ -4,6 +4,10 @@
 
 在手机「活动」里选「羽毛球 · 找阿澄」，或者打开地图上的「四楼羽毛球馆 · 4 号场」。他坐在长凳上。走到身边按 **E**，触屏点「约球」。到达场馆不会自动开赛。对话里用 **1 / 2 / 3** 选择练习、友谊、挑战，方向键加回车也能选。按 **X** 拒绝或离场。
 
+如果想自己走过去，先在地图为 4 号场设导航，再到一楼门厅。下车步行到入口，按 **E** 或点「上四楼」。这里用楼层切换，连通楼梯还在等建模。直接到场边也能自由走动。
+
+选好难度后，阿澄把水壶放回长凳，拿拍转身走到接球区。你的角色从网柱外侧绕过去，双方就位才出现比分和发球提示。比赛中途离开或谢绝再来一局，阿澄会从当时的位置走回原座。要是他还没站直就取消，他会直接坐回去。再赛时双方从场上就位。
+
 | 操作 | 键盘 | 触屏 |
 | --- | --- | --- |
 | 走位与加速 | WASD，按住 Shift 冲刺 | 拖左摇杆 |
@@ -34,7 +38,7 @@
 
 ## 维护与复现
 
-1. 以仓库内 src/campus/arena/indoor 为建模来源。从 engine 运行 `python3 -IB scripts/inspection/shuttles.py` 校验导出。只有更新模型时才加 `--install` 并检查坐标、存档兼容键与碰撞。七场间距按原图开间估排，墙面、灯具和座位是游戏布场。四楼暂由地图或手机到达，未接一楼至四楼连续楼梯。
+1. 以仓库内 src/campus/arena/indoor 为建模来源。从 engine 运行 `python3 -IB scripts/inspection/shuttles.py` 校验导出。只有更新模型时才加 `--install` 并检查坐标、存档兼容键与碰撞。七场间距按原图开间估排，墙面、灯具和座位是游戏布场。从街道导航时，四楼锚点的 `transfer` 将路线引向门厅，只有到达真正的楼层目标才结算抵达。
 2. 场地在 content/packs/campus.shuttles.json 注册。编号 1–7 都支持独立模拟。4 号场是玩家约球入口。球友使用已登记的 seat 槽位和角色坐姿，球拍、运动水壶为演出道具。球友暂不跨馆活动。场馆的室内标签参与天气和室外遮挡剔除。
 3. 测试或 Agent 可以发送以下指令。邀请需走到球友身边。直接启动接口用于无画面测试和自定义活动。命令的邀请、接受、击球、判分、完赛、退出分开记录。只在死球和局间显示对白。
 
@@ -46,7 +50,9 @@
 {"type":"badminton","op":"end"}
 ```
 
-难度字段接受 training、friendly、challenge。击球接受 clear、drop、smash，aim 范围为 −1 到 1。运行 `node --import tsx --test tests/badminton*.test.ts` 检查场地、互动、判罚、挥拍和战术。页面启动后用 `WUSHAN_URL=http://127.0.0.1:4796/play.html node scripts/qa/badminton.mjs desktop mobile first` 走三种操作流程。
+按邀请流程开始时，`badminton.entry` 记录进场状态。等 `badminton.ready` 再发送首次挥拍。若只调用 `start` 做无画面测试，可直接从发球阶段开始。球友结束回程后发出 `badminton.returned`。复现中途离场、读档和再赛时，见[进退场测试](../tests/bench-return.test.ts)和[场边走位](../src/systems/benchReturn.ts)。
+
+难度字段接受 training、friendly、challenge。击球接受 clear、drop、smash，aim 范围为 −1 到 1。运行 `node --import tsx --test tests/badminton*.test.ts tests/bench-return.test.ts` 检查场地、互动、判罚、挥拍和战术。页面启动后用 `WUSHAN_URL=http://127.0.0.1:4796/play.html node scripts/qa/badminton.mjs desktop mobile first` 走三种操作流程。
 
 ## 手感与性能回归
 

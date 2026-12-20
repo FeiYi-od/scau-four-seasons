@@ -10,6 +10,7 @@ import {rotorRPM} from '../systems/powertrain'
 import {isPlayerPortrait,playerKit} from '../systems/playerPortrait'
 import {duration as flightDuration,orderable} from '../systems/delivery'
 import {validPersona} from '../systems/persona'
+import {benchDuration,entryMotion,liftTicks} from '../systems/benchReturn'
 import {validBadminton} from '../systems/badminton'
 import {activeMission} from '../systems/mission'
 import {validRacket} from '../systems/racketPractice'
@@ -274,11 +275,29 @@ export function validateSave(w:World,input:Save){
   }
   if(s.playerPortrait!==undefined)requireValid(isPlayerPortrait(s.playerPortrait)&&
     s.playerPortrait.attire===playerKit(s.appearance),'invalid-player-portrait')
+  if(s.benchReturn!==undefined){
+    const r=s.benchReturn,seat=w.singlesSeat,center=w.singlesHost?.court?.center
+    requireValid(r&&!s.badminton&&seat&&center&&seat.slot===r.seat&&a.seated?.slot!==r.seat&&
+      (r.yaw===undefined||Number.isFinite(r.yaw)&&Math.abs(r.yaw)<=Math.PI)&&
+      (r.rise===undefined||!r.declined&&Number.isSafeInteger(r.rise)&&r.rise>=0&&r.rise<liftTicks)&&
+      typeof r.declined==='boolean'&&Number.isSafeInteger(r.since)&&r.since>=0&&r.since<=s.tick&&cause(r.cause)&&
+      Array.isArray(r.from)&&r.from.length===3&&r.from.every(Number.isFinite)&&
+      (r.declined?dist(r.from,seat.p)<.001:Math.abs(r.from[1]-center[1])<.18&&
+        r.from[0]>=center[0]&&r.from[0]<=center[0]+8.6&&Math.abs(r.from[2]-center[2])<4.1)&&
+      s.tick-r.since<benchDuration(r,seat),'invalid-bench-return')
+  }
   if(s.badminton!==undefined){
     const b=s.badminton,venue=w.defs.get(b?.venue)
     requireValid(!s.challenge&&!a.seated&&(!a.held||racket)&&!a.riding&&!a.transition&&venue?.court&&validBadminton(b)&&
       b.cause!==undefined&&cause(b.cause)&&b.since<=s.tick&&b.since>=0&&dist(b.center,venue.court.center)<.001&&
       dist(a.p,b.center)<=13,'invalid-badminton')
+    if(b.entry){
+      const start=b.entry.rematch,seat=w.singlesSeat
+      requireValid(seat&&w.singlesHost?.id===venue?.id&&b.server==='player'&&!b.last&&
+        (!start||start[0]>=b.center[0]&&start[0]<=b.center[0]+8.6&&
+          Math.abs(start[2]-b.center[2])<4.1&&Math.abs(start[1]-b.center[1])<.18)&&
+        dist(b.opponent.p,entryMotion(b.entry,seat,b.center,s.tick-b.since).p)<.001,'invalid-court-entry')
+    }
   }
   if(s.mission!==undefined)requireValid(activeMission(w,s,s.mission)&&(!s.social?.errands?.route||s.social.errands.route.job===s.mission),'invalid-mission')
   if(s.challenge!==null){

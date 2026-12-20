@@ -280,6 +280,13 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
       if(!entities.get(key)?.pitch||body||e.resident||e.zone||e.grip||e.seat||ride||e.anchor||e.view||e.pitch||e.slide||e.ring||e.water||e.court)
         issue('pitch-player','A footballer needs a pitch and a dedicated actor capsule',id,key)
     }
+    if(e.anchor?.transfer){
+      const {entrance,room}=e.anchor.transfer
+      ref(id,entrance);ref(id,room)
+      const gate=entities.get(entrance),area=entities.get(room)
+      if(!e.anchor.travel||!gate?.anchor?.travel||gate.anchor.transfer||entrance===id||!area?.zone)
+        issue('floor-transfer','A transfer needs a travel destination, a separate direct entrance and a room volume',id,entrance)
+    }
     if(e.anchor?.meet){
       ref(id,e.anchor.meet)
       const host=entities.get(e.anchor.meet)

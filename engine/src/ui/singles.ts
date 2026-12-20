@@ -12,6 +12,7 @@ export function singlesFrame(hud:SportHud,w:World,compact:boolean,hidden:boolean
   const name=(b?w.defs.get(b.venue):w.singlesHost)?.court?.partner?.name??'球友'
   if(!b)return hud.frame(!hidden&&!compact,{hint:askForGame(name)})
   if(b.phase==='invite'||b.phase==='finished')return hud.frame(false,{listening:true})
+  if(b.entry)return hud.frame(!hidden,{playing:true,exit:{action:'cancel',label:'单打'}})
   const serving=b.server==='player',wait=b.phase==='serve'
   const centre='<i>'+singlesNames[b.level??'friendly']+' · 五分</i>'+(wait?'发球':b.rally+' 拍')
   const score=scoreLine(serving&&wait?'你 •':'你',!serving&&wait?'• '+name:name,b.score,centre,b.score.includes(4))

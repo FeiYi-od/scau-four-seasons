@@ -23,6 +23,7 @@ export type RouteMode='walk'|'ride'
 type Path=World['def']['paths'][number]
 export type Itinerary={
   points:Vec[];distance:number;reachable:boolean;via:string[];blocked?:string;alternative?:string;parking?:Vec;approach?:boolean
+  transfer?:{entrance:string;label:string;destination:string}
   advisory?:{code:string;at:Vec}
   boarding?:{id:string;yaw:number}
   interaction?:{kind:'sit';host:string;slot:string;yaw:number}
@@ -167,6 +168,24 @@ export class Navigation{
     const slot=this.w.seats.resolve(id)
     const e=this.w.defs.get(slot?.host??id)
     if(!e)throw Error('unknown-id')
+    const link=e.anchor?.transfer
+    if(link){
+      const room=this.w.defs.get(link.room)!
+      if(!playerInZone(start,room)){
+        const leg=this.to(link.entrance,start,mode)
+        return leg.reachable?{...leg,transfer:{entrance:link.entrance,label:link.label,destination:id}}:leg
+      }
+      this.prepare(id)
+      if(this.clear(start,e.p))return finish([start,e.p],[])
+      let best:Itinerary|undefined
+      for(const lane of link.lanes??[]){
+        const points=[start,...lane,e.p]
+        if(points.slice(1).some((p,i)=>!this.clear(points[i],p)))continue
+        const leg=finish(points,[])
+        if(!best||leg.distance<best.distance)best=leg
+      }
+      return best??this.failure(start,e.p,'route.indoor')
+    }
     if(e.seat)return this.seat(e,start,mode,slot?.slot)
     if(e.ride&&mode==='walk')return this.vehicle(e,start)
     // A trigger's midpoint may sit in a table, above a deck or between

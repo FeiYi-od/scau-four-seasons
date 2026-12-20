@@ -169,6 +169,7 @@ export class View{
   private courtSide=new Spring()
   private aimSide=new Spring()
   private playView=new Spring()
+  private singlesView=new Spring()
   private footballView=new Spring()
   private ballSide=new Spring()
   private ballDepth=new Spring()
@@ -592,7 +593,8 @@ export class View{
       contact,side:sample.side,still:ride?.cabin?0:sample.still,yaw:angle,rain:sample.rain,water:a.water,
       transfer:t&&engage&&(!cartBody||!!seatedCart)?{via:local(t.via),dock:local(t.dock),stage:pose!.stage,gear:pose!.gear,
         rolling:t.rolling,equipped:t.equipped||this.player.personalHelmet()}:undefined,
-      acceleration:this.acceleration,looking:sample.looking,hailAge,
+      acceleration:this.acceleration,looking:s.badminton?.entry&&!s.badminton.entry.manualLook&&
+        !a.motion.forward&&!a.motion.right?0:sample.looking,hailAge,
       ...{turnRate:sample.turnRate,turnPhase:sample.turnPhase,pivotWeight:sample.pivotWeight},
       sitting:seatedCart?{height:seatedCart.e.ride!.basket!.floor[1],depth:.45,yaw:sample.looking}:seat&&engage?{height:seat.height,depth:seat.depth,yaw:wave(a.yaw-seat.yaw),
         passengerTurn:t?.passenger?wave(t.yaw-angle):undefined,
@@ -603,7 +605,7 @@ export class View{
       held:held?{...{id:held.id,mass:held.body?.mass},takeaway:held.view?.kind==='takeaway',round:!size,halfWidth:size?size[0]/2:radius,
         halfHeight:size?size[1]/2:radius,halfDepth:size?size[2]/2:radius,
         turn:new T.Euler().setFromQuaternion(this.bindings.get(held.id)!.mesh.quaternion,'YXZ').y-angle}:null}))
-    this.badminton.update(s.badminton,a,s.tick,dt,root)
+    this.badminton.update(s.badminton,a,s.tick,dt,root,s.benchReturn)
     this.neighbours.update(s,dt,offer)
     this.shuttle.update(s,dt,this.bindings)
     this.pitch.update(s)
@@ -744,6 +746,10 @@ export class View{
     const pitchMode=!this.first&&(liveFootball||s.training&&!football)
     this.footballView.move(pitchMode?(liveFootball?1:.68):0,7.3,dt,this.first||this.reducedMotion)
     const matchFrame=this.footballView.x
+    const activeCourt=s.badminton&&s.badminton.phase!=='invite'&&(!s.badminton.entry||a.p[0]<s.badminton.center[0])
+    const watching=clamp((-Math.sin(a.yaw)-.55)/.42)*clamp((.91-Math.abs(a.pitch+.13))/.59)
+    this.singlesView.move(activeCourt&&!this.first?watching:0,8.5,dt,this.reducedMotion)
+    const singlesFrame=this.singlesView.x
     // Follow a pass without steering the player. Keep the attack axis
     // fixed for the arrow keys. Centre between nearby runners, with a
     // smaller lateral budget on narrow screens and at intentional zoom.
@@ -807,11 +813,11 @@ export class View{
       pivot[1]-=matchFrame*.18
     }
     const framing=this.playView.x*clamp((this.zoom-3)/2)*(portrait?.185:.096)
-    const boom=(this.zoom+this.pitchWidth.x*matchFrame+matchFrame*(portrait?2.82:2.44)+(cabin?ride*mount!.wheelbase*1.22:0))*(portrait?1.13:1)*(1+.24*ride-.28*sit-.584*flank-.059*basket)*(1-.44*dive)*(1-framing)*(1+this.lineView.x*.14+this.chaseView.x*.072)
+    const boom=(this.zoom+singlesFrame*(portrait?.92:.67)+this.pitchWidth.x*matchFrame+matchFrame*(portrait?2.82:2.44)+(cabin?ride*mount!.wheelbase*1.22:0))*(portrait?1.13:1)*(1+.24*ride-.28*sit-.584*flank-.059*basket)*(1-.44*dive)*(1-framing)*(1+this.lineView.x*.14+this.chaseView.x*.072)
     const baseBoom=boom+frame*(Math.min(boom,2.82+.66*Number(portrait))-boom)+place*(Math.min(boom,2.46+.44*Number(portrait))-boom)+door*(Math.min(boom,4.45)-boom)
     const shoulderD=baseBoom-tight*Math.max(0,baseBoom-(1.65+.082*narrow)*clamp(this.zoom/5.25,.76,1.49))
     const horizontal=shoulderD+focus*(Math.min(shoulderD,2.13+.76*narrow)-shoulderD)
-    const armPitch=pitch-.205-.24*matchFrame-.11*wideBall+.188*profileSeat-.128*flank+.084*focus+.177*dive+.124*this.lineView.x-.286*this.fallView.x+(cabin?.094*ride:0)
+    const armPitch=pitch-.205-.037*singlesFrame-.24*matchFrame-.11*wideBall+.188*profileSeat-.128*flank+.084*focus+.177*dive+.124*this.lineView.x-.286*this.fallView.x+(cabin?.094*ride:0)
     const goal=vadd(vadd(pivot,side,shift),forward(yaw,armPitch),-horizontal)
     goal[1]+=.425*tight*(1-.55*focus)
     let orbitPitch=armPitch

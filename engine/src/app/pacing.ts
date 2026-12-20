@@ -39,7 +39,7 @@ export class Pacing{
       }
       const a=w.actor,street=v.landscape?.metrics
       const key=[...a.p.map(x=>Math.round(x*200)),a.yaw,a.pitch,a.held,a.riding,a.destination,a.seated?.slot,
-        a.transition?.index,a.stance?.phase,w.state.badminton?w.state.tick:0,v.first,v.zoom,v.phone,v.handset,v.handsetTap?.phase,v.player.display.revision,v.debug,v.scale,w.events.seq,w.state.hour,
+        a.transition?.index,a.stance?.phase,w.state.badminton||w.state.benchReturn?w.state.tick:0,v.first,v.zoom,v.phone,v.handset,v.handsetTap?.phase,v.player.display.revision,v.debug,v.scale,w.events.seq,w.state.hour,
         innerWidth,innerHeight,street?.loaded,street?.waiting].join(',')
       const changed=this.key!==key
       if(changed){this.key=key;this.settle=time+280}

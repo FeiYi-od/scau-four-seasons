@@ -98,9 +98,11 @@ def main():
         body('end.'+suffix,'训练馆端墙',0,33.89*side,4.75,17.19,.32,9.5)
     for j,rec in enumerate(r for r in walls if r[:3]==['@','','bench.1800']):
         _,_,key,u,v,z,yaw=rec
-        # The bench runs along the north/south wall. Face the playing area.
+        # The centre of the plank is only 225 mm from the wall. Sit on
+        # the front half so the 290 mm body radius clears the wall skin.
+        # Keep the bench mesh and its support exactly where the author put it.
         body('bench.'+str(j),'场边长凳',u,v,.2335,.453,1.8,.467,
-            seat=dict(slots=[dict(id='seat'+str(i),at=[0,.2335,d],yaw=math.copysign(math.pi/2,u),
+            seat=dict(slots=[dict(id='seat'+str(i),at=[-math.copysign(.112,u),.2335,d],yaw=math.copysign(math.pi/2,u),
                 height=.467,depth=.453,source=SOURCE+'/training.py#bench.'+str(j)) for i,d in enumerate((-.46,.46))]))
     for j in range(7):
         row=room['layers']['shuttle.'+str(j)][0]
@@ -115,7 +117,13 @@ def main():
             walls.append(['b','oak',side*8.19,panel,2.73,2.28,.035,.036,a])
             walls.append(['t','chalk','SCAU   /   %02d'%(j+1),side*8.194,panel,3.075,1.93,.34,a])
         extra=dict(tags=['sport.singles'])
-        if j==3:extra.update(anchor=dict(travel=True,target=at(8.125,-1.56,1.23)),tags=['sport.singles','sport.featured'])
+        if j==3:
+            # No connected stair mesh is present in this source. Keep
+            # directions to the lobby separate from the explicit floor change.
+            link=dict(entrance='arena.point.lobby',room='sport.bird.zone',label='上四楼',
+                      lanes=[[at(u,v+s*3.96,0) for u in (-1.1,1.1)] for s in (-1,1)])
+            extra.update(anchor=dict(travel=True,target=at(8.125,-1.56,1.23),transfer=link),
+                         tags=['sport.singles','sport.featured'])
         entities.append(dict(id='sport.bird.'+str(j+1),name='四楼羽毛球馆 · '+str(j+1)+' 号场',
             p=at(6.12,-1.46,0) if j==3 else at(-5.3,v-2,0),court=dict(sport='badminton',center=at(0,v,0),
                 partner=dict(id='sport.bird.chen',name='阿澄',seat='sport.bird.bench.11.seat0',invite='我搭档刚去赶校巴了。你接着打？五分一局，想怎么打？',
@@ -124,7 +132,7 @@ def main():
         for side in (-1,1):
             body('post.'+str(j+1)+('.n' if side>0 else '.s'),'网柱',0,v+side*3.05,.79,.082,.082,1.58)
     pack=dict(schema=1,id='campus.shuttles',map='campus',title='综合体育馆 · 四楼羽毛球训练馆',
-              requires=['campus.sport'],models=dict(bird='models/bird.glb.gz'),entities=entities)
+              requires=['campus.sport','arena'],models=dict(bird='models/bird.glb.gz'),entities=entities)
     for rel,blob in [('public/models/bird.glb.gz',geometry(data,room)),
                      ('content/packs/campus.shuttles.json',json.dumps(pack,ensure_ascii=False,indent=2).encode()+b'\n')]:
         target=ROOT/rel

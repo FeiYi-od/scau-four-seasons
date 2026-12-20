@@ -8,6 +8,7 @@ export function singlesTalk(b:Badminton,venue?:Entity){
     win:'这局你赢了，还来吗？',loss:'我赢了。再来一局？'}
   const [us,them]=b.score
   if(b.phase==='invite')return {...partner,text:partner.invite}
+  if(b.entry&&!b.entry.rematch)return {...partner,text:'你去对面吧。第一球你发。'}
   if(b.phase==='finished'){
     const last=us>them?partner.win:partner.loss
     const call=b.lastReason==='出界'?(b.last==='player'?'你这球出界了。':'我这球出界了。'):

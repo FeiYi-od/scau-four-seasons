@@ -7,6 +7,7 @@ import type {SeatLocation} from '../systems/transfer'
 import {shuttleDrag} from '../systems/badmintonFlight'
 import {clamp} from '../kernel/math'
 import {createAvatar} from './avatar'
+import {benchMotion,entryMotion,type BenchReturn} from '../systems/benchReturn'
 import {badmintonPose} from './avatar/badminton'
 import {mat,matTop,net,posts,racket,shuttlecock,sportsBottle} from './badmintonKit'
 
@@ -74,6 +75,9 @@ function equipment(compact:boolean,data:ArrayBuffer){
 export class BadmintonView{
   private practice?:ReturnType<typeof shuttlecock>
   private kit?:ReturnType<typeof equipment>
+  private drink=0
+  private reach=0
+  private lift=0
   private human?:T.Object3D
   private hand?:T.Object3D
   private q=new T.Quaternion()
@@ -97,7 +101,7 @@ export class BadmintonView{
     obj.quaternion.setFromRotationMatrix(this.rotation.makeBasis(edge,axis,normal))
   }
 
-  update(b:Badminton|undefined,actor:Pick<Actor,'p'|'racket'>,tick:number,dt:number,playerRoot:T.Object3D){
+  update(b:Badminton|undefined,actor:Pick<Actor,'p'|'racket'>,tick:number,dt:number,playerRoot:T.Object3D,pause?:BenchReturn){
     const practice=actor.racket?.shuttle
     if(!b&&practice){
       if(!this.practice){this.practice=shuttlecock();this.scene.add(this.practice)}
@@ -127,37 +131,75 @@ export class BadmintonView{
     }
     const {root,tape,bot,shuttle,player,other,dot,foot,landing,meet,trail,spark}=this.kit
     const center=b?.center??home!,o=b?.opponent,seat=this.seat
-    const resting=!!seat&&(!b||b.phase==='invite')
+    const returning=seat&&b?.entry?entryMotion(b.entry,seat,b.center,tick-b.since)
+      :seat&&pause&&!b?benchMotion(pause,seat,tick):undefined
+    const resting=!!seat&&(!b||b.phase==='invite'||!!b.entry)
+    const contact=returning?.contact??(resting?1:0)
+    const seated=resting&&contact>0
     const {bottle}=this.kit
-    for(const part of this.kit.fixtures)part.visible=!!b&&!resting
+    for(const part of this.kit.fixtures)part.visible=!!b&&b.phase!=='invite'
     shuttle.visible=dot.visible=!!b&&!resting
     root.visible=true;root.position.fromArray(center)
-    bottle.visible=resting
-    other.visible=!resting
-    const yaw=resting?seat.yaw:Math.PI/2
-    bot.root.position.fromArray(resting?seat.p:o!.p).sub(root.position)
+    const stowed=returning?.stowed??(resting?1:0)
+    bottle.visible=!!seat&&!!home&&center[2]===home[2]
+    other.visible=true
+    const yaw=returning?.yaw??(resting?seat.yaw:Math.PI/2)
+    bot.root.position.fromArray(returning?.p??(resting?seat.p:o!.p)).sub(root.position)
     bot.root.rotation.y=yaw
     const cycle=(tick/HZ+1.25)%8.6
-    const sip=resting&&!b?T.MathUtils.smoothstep(cycle,.42,1.34)*(1-T.MathUtils.smoothstep(cycle,2.4,3.36)):0
-    const gaze=resting?clamp(Math.atan2(actor.p[2]-seat.p[2],seat.p[0]-actor.p[0]),-.6,.6):0
-    bot.update({dt,time:tick/HZ,action:resting?'sit':'free',
-      sitting:resting?{height:seat.height,depth:seat.depth,yaw:gaze,sip}:undefined,
+    // Put the bottle back on the plank to talk, then reach past it
+    // for the racket. Neither prop disappears during a transfer.
+    const idle=seated&&!b&&!returning
+    const pulse=(start:number,up:number,down:number,end:number)=>idle?
+      T.MathUtils.smoothstep(cycle,start,up)*(1-T.MathUtils.smoothstep(cycle,down,end)):0
+    const ease=1-Math.exp(-dt*(idle?15:21))
+    this.reach+=(pulse(.04,.51,4.05,4.54)-this.reach)*ease
+    this.lift+=(pulse(.51,1.14,3.42,4.05)-this.lift)*ease
+    this.drink+=(pulse(1.14,1.92,2.63,3.42)-this.drink)*ease
+    const water=idle||b?.phase==='invite'
+    const sip=water?this.drink:0
+    const grip=water?this.reach:returning?Math.sin(Math.PI*stowed)**.65:0
+    const gaze=seated?clamp(Math.atan2(actor.p[2]-seat.p[2],seat.p[0]-actor.p[0]),-.6,.6):0
+    bot.update({dt,time:tick/HZ,action:seated?'sit':'free',contact,
+      sitting:seated?{height:seat.height,depth:seat.depth,yaw:gaze,sip,grip,water:water?this.lift:undefined}:undefined,
+      transfer:seated&&returning&&returning.stage<1?{via:[0,0,-.69*(1-contact)],dock:[0,0,.69*(1-contact)],stage:returning.stage}:undefined,
       badminton:resting?undefined:badmintonPose(b,'opponent',tick),
-      yaw,speed:o?-o.v[0]:0,strafe:o?-o.v[2]:0,grounded:true,vertical:0,
-      charge:0,release:0,steer:0,pitch:resting?.06+.12*sip:.08,carry:null,ride:null,held:null})
-    if(resting){
-      bot.rig.handR.getWorldPosition(bottle.position).sub(root.position)
-      this.axis.set(-.033,.004,-.045).applyAxisAngle(this.up,yaw)
-      bottle.position.add(this.axis)
-      bottle.rotation.set(1.15*sip,yaw,0,'YXZ')
+      yaw,speed:returning?.speed??(o?-o.v[0]:0),strafe:o&&!returning?-o.v[2]:0,grounded:true,vertical:0,
+      charge:0,release:0,steer:0,pitch:seated?.06+.12*sip-.18*(returning?.nod??0):.08,carry:null,ride:null,held:null})
+    if(bottle.visible&&seat){
+      bottle.position.set(.319,seat.height+.107,-.007).applyAxisAngle(this.up,seat.yaw)
+      bottle.position.add(this.normal.fromArray(seat.p)).sub(root.position)
+      if(water&&this.lift>.0001){
+        bot.rig.handR.getWorldPosition(this.normal).sub(root.position)
+        this.normal.add(this.axis.set(-.033,.004,-.045).applyAxisAngle(this.up,yaw))
+        bottle.position.lerp(this.normal,T.MathUtils.smoothstep(this.lift,0,.22))
+      }
+      bottle.rotation.set(1.15*sip,seat.yaw,0,'YXZ')
     }
     if(this.human!==playerRoot){
       this.human=playerRoot
       this.hand=playerRoot.getObjectByName('handR')
     }
-    player.visible=!!b&&!resting&&!!this.hand&&!actor.racket
+    player.visible=!!b&&b.phase!=='invite'&&!!this.hand&&!actor.racket
     if(this.hand&&player.visible)this.grip(player,this.hand,root.position,1)
-    if(!resting)this.grip(other,bot.rig.handR,root.position,-1)
+    if(stowed<1)this.grip(other,bot.rig.handR,root.position,-1)
+    if(seat&&returning&&contact>0&&stowed<1){
+      // While the elbows are resting on the thighs, swing the hoop out
+      // past the right knee. Keep the origin fixed to the grasp point.
+      this.axis.set(.63,-.59,-.52).applyAxisAngle(this.up,seat.yaw).normalize()
+      this.q.setFromUnitVectors(this.up,this.axis)
+      other.quaternion.slerp(this.q,T.MathUtils.smoothstep(contact,0,.42))
+    }
+    if(stowed&&seat){
+      // Rest the frame against the end of the bench, grip up in
+      // the player's view. The borrowed racket stays with its owner.
+      this.normal.set(.318,.604,-.239).applyAxisAngle(this.up,seat.yaw)
+      this.normal.add(this.edge.fromArray(seat.p)).sub(root.position)
+      other.position.lerp(this.normal,stowed)
+      this.axis.set(0,-.97,-.243).applyAxisAngle(this.up,seat.yaw).normalize()
+      this.q.setFromUnitVectors(this.up,this.axis)
+      other.quaternion.slerp(this.q,stowed)
+    }
     foot.position.copy(bot.root.position);foot.position.y=matTop+.004;foot.scale.set(1.07,.72,1)
     if(!b||resting){
       landing.visible=meet.visible=trail.visible=spark.visible=false
@@ -171,7 +213,7 @@ export class BadmintonView{
     else this.axis.set(.22,.1,.95)
     shuttle.quaternion.setFromUnitVectors(this.up,this.axis.normalize())
     const distance=Math.hypot(actor.p[0]-p[0],actor.p[2]-p[2])
-    shuttle.scale.setScalar(clamp(distance*.16,1,1.55))
+    shuttle.scale.setScalar(b.phase==='flight'?clamp(1.04+distance*.067,1.08,1.76):1)
     spark.visible=b.phase==='flight'
     spark.position.copy(shuttle.position).addScaledVector(this.axis,.031*shuttle.scale.x)
     spark.material.opacity=.5+.41*clamp(distance/6)

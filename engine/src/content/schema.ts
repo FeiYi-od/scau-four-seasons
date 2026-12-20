@@ -272,7 +272,11 @@ const entity = z.strictObject({
     rounds:z.number().int().min(1).max(12).optional().describe('Reusable soft projectiles, from one to twelve. The compiler indexes each child as <carrier>.soft.<number>.'),
     sockets:palmSockets.optional().describe('Replace the built-in palm contacts. Omit left for a one-handed tool.'),
   }).optional(),
-  anchor:z.strictObject({target:vec,meet:id.optional(),travel:z.boolean().optional(),aliases:z.array(label).max(24).optional(),plan:plan.optional()}).optional(),
+  anchor:z.strictObject({target:vec,meet:id.optional(),travel:z.boolean().optional(),aliases:z.array(label).max(24).optional(),plan:plan.optional(),
+    transfer:z.strictObject({entrance:id,room:id,label:label.max(18),
+      lanes:z.array(z.array(vec).min(1).max(6)).max(8).optional()}).optional()
+      .describe('Route to an accessible entrance outside the room. Confirm travel there. Optional waypoint polylines inside the room are checked against real obstacles.')
+  }).optional(),
   resident:resident.optional(),
   pitch:z.strictObject({
     entry:id,host:id.optional().describe('A member of the squad who waits by the goal and hosts in-person invitations'),ball:id,width:z.number().min(28).max(90),length:z.number().min(44).max(125),

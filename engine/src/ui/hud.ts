@@ -860,7 +860,11 @@ export class HUD{
       symbol='ball';key='B';cmd='serve';label='回球'
       if(auto){label='回球中 '+((w.state.returnAt-w.state.tick)/HZ).toFixed(1)+' s';cmd='';key=''}
     }else if(action&&!game){symbol=action.icon;label='手机 · '+action.title;cmd='phone';key='P'}
-    if(court&&!greeting){
+    const floor=w.floorTransfer
+    if(floor&&!greeting){
+      label=floor.label;key='E';cmd='travel:'+floor.id;symbol='door'
+      commands=[['E',label]]
+    }else if(court&&!greeting){
       label='找'+(court.court?.partner?.name??'球友')+'约球';key='E';cmd='badminton:'+court.id;symbol='game'
       commands=[['E','找球友'],['P','手机']]
     }
@@ -900,7 +904,7 @@ export class HUD{
       const touch=(id:string,i:Icon,text:string,cls='',hold=false)=>'<button data-'+(hold?'hold':'action')+'="'+esc(id)+'" class="'+cls+'" aria-label="'+esc(text)+'">'+ico(i)+'<span>'+esc(text)+'</span></button>'
       const swim=a.water?.swimming
       const rise=swim?touch('surface','up','上浮','minor',true):touch('jump','jump','跳跃','minor')
-      const main=a.loading?touch('cancel','close','取消','primary'):loading?touch('use','garage',label,'primary'):a.tether&&!a.grounded?touch('transfer','send',a.tether.other?'脱离':'接索','primary'):a.righting?touch('cancel','close','松手','primary'):a.transition?touch('cancel','close','取消','primary'):a.seated?touch('use','up',label,'primary'):canSit?touch('use','hand',label,'primary'):vehicle?touch('brake','brake','刹车','primary',true):item?touch('shoot',shooting?'ball':'send',shooting?'投篮':'投出','primary',true):
+      const main=floor&&!greeting?touch(cmd,symbol,label,'primary'):a.loading?touch('cancel','close','取消','primary'):loading?touch('use','garage',label,'primary'):a.tether&&!a.grounded?touch('transfer','send',a.tether.other?'脱离':'接索','primary'):a.righting?touch('cancel','close','松手','primary'):a.transition?touch('cancel','close','取消','primary'):a.seated?touch('use','up',label,'primary'):canSit?touch('use','hand',label,'primary'):vehicle?touch('brake','brake','刹车','primary',true):item?touch('shoot',shooting?'ball':'send',shooting?'投篮':'投出','primary',true):
         cmd&&label?touch(cmd,symbol,seatCart&&cmd==='use'?'推车':label,'primary'):swim?touch('surface','up','上浮','primary',true):touch('jump','jump','跳跃','primary')
       const minor=a.loading||a.righting||a.transition||a.seated||retrieve&&focus?.id===retrieve.id?'':retrieve?retrieve.body?.shape==='box'?touch('lift','grab','取袋','minor'):touch('lift','ball','取球','minor'):portable?touch('lift','grab','搬动','minor'):vehicle?touch('use',bike?.ride?.cart?'cart':'garage',bike?.ride?.cart&&!vehicle.cartSeat?'松手':'下车','minor'):item?touch('drop','hand',storage?.inside?'放入':'放下','minor'):
         label&&cmd?rise:''
@@ -939,7 +943,7 @@ export class HUD{
         (playing?touch('foot:through','up','直塞','alt'):foot.canAsk?touch('football:invite','game','约球','alt'):touch('football:leave','close','结束','alt'))+
         (foot.training&&foot.zone?touch('football:penalty','up','点球','rise'):playing||foot.kick?touch('foot:find','focus','看球','rise'):'')+
         (playing?touch('football:leave','close','离场','ball-action')+touch('foot:loft','up','高传','ball-action swap'):foot.kick?touch('lift','grab','抱球','ball-action')+touch('football:reset','ball','回球','ball-action swap'):''):''
-      setHTML(c['touch-buttons'],parcel?touch('parcel-collect','unbox','打开包裹','primary')+rise:sport||walkIn||(court&&!greeting?touch('badminton:'+court.id,'game','约球','primary')+rise:b?.phase==='finished'||b?.phase==='invite'?'':b?touch('clear','up',b.phase==='serve'&&b.server==='player'?'长发球':'高远','primary'+(b.ready?' ready':''))+
+      setHTML(c['touch-buttons'],parcel?touch('parcel-collect','unbox','打开包裹','primary')+rise:sport||walkIn||(court&&!greeting?touch('badminton:'+court.id,'game','约球','primary')+rise:b?.phase==='finished'||b?.phase==='invite'||b?.entry?'':b?touch('clear','up',b.phase==='serve'&&b.server==='player'?'长发球':'高远','primary'+(b.ready?' ready':''))+
         touch('net-drop','send',b.phase==='serve'&&b.server==='player'?'短发球':'吊球','minor')+touch('smash','down','扣杀','alt')+touch('jump','jump','跳跃','rise'):device||practice||main+minor+(wrists||alt)+lift+squat+dribble))
       // Use the existing controls as contact feedback. This is still
       // legible when the arms are outside a portrait first-person view.
@@ -991,16 +995,18 @@ export class HUD{
     const stop=task?'untrack':'unmark',stopLabel=task?'停止跟踪':'取消导航'
     const a=w.actor
     if(guide&&this.showRoute){
-      const arrow='<i style="transform:rotate('+guide.turn+'rad)">'+ico(guide.reachable?'up':'info')+'</i>'
+      const atDoor=guide.transfer&&guide.distance<2.35
+      const turn=atDoor?0:guide.turn
+      const arrow='<i style="transform:rotate('+turn+'rad)">'+ico(guide.reachable?'up':'info')+'</i>'
       const upcoming=guide.bend,blocker=guide.blocked?w.defs.get(guide.blocked)?.name:undefined
       const parking=guide.parking??d?.distance
-      const text=guide.arrived?'已抵达附近':!guide.reachable?guide.hint||(blocker||'道路')+'受阻 · 查看地图':
+      const text=guide.transfer&&atDoor?(a.riding?'下车后'+guide.transfer.label:guide.transfer.label):guide.arrived?'已抵达附近':!guide.reachable?guide.hint||(blocker||'道路')+'受阻 · 查看地图':
         parking!==undefined&&parking<22?parking<3?'可在这里下车步行':'前方 '+distance(parking)+' 可转步行':
         upcoming&&Math.abs(guide.turn)<.49&&upcoming.metres<(a.riding?27:11)?
         distance(upcoming.metres)+' 后'+(upcoming.yaw<0?'左转':'右转'):
         (Math.abs(guide.turn)<.38?'直行':Math.abs(guide.turn)>2.4?'向后转':guide.turn<0?'向左':'向右')
-      const remaining=guide.reachable&&!guide.arrived?distance(guide.distance):''
-      const level=this.controls.driver.active?'自动驾驶':guide.level
+      const remaining=guide.reachable&&!guide.arrived&&!atDoor?distance(guide.distance):''
+      const level=this.controls.driver.active?'自动驾驶':atDoor?undefined:guide.level
       if(this.presence.guided){
         setHTML(c.guide,'<button data-action="map">'+arrow+'<span><b>'+esc([guide.label,remaining].filter(Boolean).join(' · '))+'</b><small>'+esc([text,level].filter(Boolean).join(' · '))+'</small></span></button>'+btn(stop,'close',stopLabel))
         return
@@ -1012,9 +1018,10 @@ export class HUD{
       }
       const icon=c.guide.querySelector('i')!
       setHTML(icon,ico(guide.reachable?'up':'info'))
-      icon.style.transform='rotate('+(guide.reachable?guide.turn:0)+'rad)'
+      icon.style.transform='rotate('+(guide.reachable?turn:0)+'rad)'
       const label=c.guide.querySelector('b')!,sub=c.guide.querySelector('small')!
-      if(label.textContent!==guide.label)label.textContent=guide.label
+      const name=guide.transfer&&this.view.compact?guide.label.split(' · ')[0]:guide.label
+      if(label.textContent!==name)label.textContent=name
       const decision=text==='直行'?'':text
       const detail=[level||decision||(!remaining?'':task?'任务':''),(!decision.includes('米')&&remaining)].filter(Boolean).join('  ')
       if(sub.textContent!==detail)sub.textContent=detail
@@ -1054,7 +1061,9 @@ export class HUD{
     const now=performance.now()
     // An open pitch has no menu to tap through. Keep the touch controls
     // available on a restart while the player considers a pass.
-    if(this.view.compact&&(this.w.state.training||this.w.state.football?.drill||this.w.state.football?.set||this.w.state.badminton?.phase==='serve')&&!this.phone.open)this.presence.wake()
+    if(v.compact&&!this.phone.open&&(w.state.training||w.state.football?.drill||w.state.football?.set||
+      w.floorTransfer||w.courtPartner&&!this.showingSingles||w.state.badminton?.entry||w.state.badminton?.phase==='serve'))
+      this.presence.wake()
     this.presence.frame()
     this.atlas.update()
     const hideSport=this.photo||this.muted||this.phone.open||this.worldMap.open

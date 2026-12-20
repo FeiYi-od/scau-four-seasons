@@ -239,6 +239,8 @@ export class Controls{
           if(w.state.badminton||w.actor.racket)this.swing(e.code==='KeyJ'?'clear':'smash')
           break
         case 'KeyE':{
+          const floor=w.floorTransfer
+          if(floor){this.onAction('travel:'+floor.id);break}
           const court=w.courtPartner
           if(court)this.onAction('badminton:'+court.id)
           else if(!this.soccer('use'))this.onAction('use')
@@ -391,6 +393,7 @@ export class Controls{
   }
   rotate(radians:number){if(this.w.actor.held)this.w.request({type:'turn',radians})}
   swing(shot:'clear'|'drop'|'smash'){
+    if(this.w.state.badminton?.entry)return
     const lateral=Number(this.keys.has('KeyD'))-Number(this.keys.has('KeyA'))+this.joystick.x
     const yaw=this.w.state.badminton?this.w.actor.yaw+Math.PI/2:0
     this.w.request({type:'swing',shot,aim:clamp(lateral-Math.sin(yaw)*3,-1,1)})

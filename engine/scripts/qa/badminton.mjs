@@ -115,7 +115,16 @@ async function review(profile){
     await cleanShot(page,dir+'/invite.jpg')
     if(mobile)await input('singles:friendly')
     else await page.keyboard.press('Digit2')
-    const start=await step(35)
+    const leaving=await step(35)
+    assert.equal(leaving?.phase,'entering')
+    assert.equal(leaving.ready,false)
+    assert(!await strip.locator('.ws-line').isVisible())
+    await cleanShot(page,dir+'/stand.jpg')
+    const walking=await step(160)
+    assert.equal(walking?.phase,'entering')
+    assert(walking.opponent.p[0]<leaving.opponent.p[0]-.5)
+    await cleanShot(page,dir+'/walk-in.jpg')
+    const start=await step(300)
     assert.equal(start?.level,'friendly')
     assert.equal(start?.phase,'serve')
     if(first)await page.keyboard.press('KeyC')
@@ -188,9 +197,12 @@ async function review(profile){
     assert.equal(await step(25),undefined)
     assert(!await strip.isVisible())
     const after=await profileScene()
-    // The seated partner remains visible but all on-court equipment clears.
+    // The partner carries one racket back. The borrowed player kit, net,
+    // flight markers and match HUD must clear immediately.
     const nodes=after.kit.map(x=>x.node)
-    assert(nodes.every(node=>node==='badminton'),JSON.stringify(nodes))
+    assert(nodes.every(node=>node==='badminton'||node==='singles-racket'),JSON.stringify(nodes))
+    assert.equal(nodes.filter(node=>node==='singles-racket').length,1)
+    assert(await page.evaluate(()=>!!wushan.data().state.benchReturn))
     if(profile==='desktop'){
       await page.keyboard.press('KeyE')
       assert.equal(await step(20),undefined,'Cannot call the host from a distant court')

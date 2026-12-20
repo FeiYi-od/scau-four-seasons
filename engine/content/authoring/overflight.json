@@ -5,7 +5,7 @@
     1600,
     832
   ],
-  "bytes": 2845320,
+  "bytes": 2814751,
   "contact": "ace3d87bafe448da4038c346078cdb255c5dc60791b66d6b9aea1290c7592236",
   "geometry": "e74b7c7ef72a54c369af5f9863853078583037fc7ad347261bf22000b94cd5f2",
   "height": 2480,
@@ -32,13 +32,14 @@
     "campus/sitefit.bin.gz": "b3bc3ed5fd00dced743850b4e05a7cfc34f23fee3533b68f6ca4b386db8ea963",
     "campus/southwest.bin.gz": "1b9ab4addc5406e7df6f2ac6efb9f85102431e20e0e4aec2e7ff933a8bb19826",
     "campus/taishan.bin.gz": "50cd923797094df5f503c91ae1a5cb9a2c25a1f9941c14b67c27376f40e4c4a7",
-    "campus/tianhe.bin.gz": "64ec09c6a9ac5059bcc6e381b4701d2c2631caee07cef8dd653ea4b598a55a3d"
+    "campus/tianhe.bin.gz": "d4e1ef4168b03b5d95eea693b02a8bed01f85c4f3cd253ff27558bc29d17a84c"
   },
   "models": {
     "arbgate": "faf8a4a4adbe0fa02f1d3c96eff45cebcc77383ad84013c241c700efcc25d424",
     "archives": "173e379b5b18124d106c36250190dacd4a9438e59d0c60c60e106235ed213faf",
     "arena": "2f3e5f2857424aa239c78ee3c21b529ba3d7bcbd59b2555f13ec57faca103c9a",
     "bamboo": "538c9d5a890fd69621c61585da1d1ca8d7965b3b7552a2e388df4ca41be4d2e4",
+    "bird": "7c3947c06e3b4fb8e77211047a4c8d592404eaabe8913fde32ad1ec8f4f8e4e4",
     "dingying": "564f16188d2d0989f682822ef79a34a8161e1a90c4ad45adabdc6bf89a3285ff",
     "dorm9": "d828ac8dcda1a907fc8958ce16bbab712ad0f613e6fbacba06f868b0a48b2912",
     "dulei": "976077fb618ea5323bcfffd6c4114ac8b66833f1e56a5dff170bd20518a8d072",
@@ -95,7 +96,7 @@
     "sichuang36": "a5a173971bb1753effff070612528b229708a47159452b7bafd5f6046536222b",
     "sichuangfood": "60577edb9d94fb3f3a00186231d412baddd1d5cbd8f84a1bfc7925435b2c9549",
     "thirteen": "bbe8dd094d38adbeecb76e2a522084ee664952ad53a5018aa2da3543a81e3442",
-    "tianhe": "6425816166139cd037eeb1b2c43fe96114fcf7b5069812817df128b33506c4d5",
+    "tianhe": "c72a38bf628ab9d287b18f4731d6fe510d0d312c329570312c28c780091ab427",
     "tianjiabing": "3bf51f626ef51138bfaca2fe70a11c0dfc20e30ee930bc8db0ec978f64225df9",
     "ts13": "b30335f303c47ae3f3717d5c2697a7812a7e40128635ce59667038b3c8e3c032",
     "ts13sign": "83f259830af79d23ae8457d4af5e6e1ec2f27080fa582af0484e40466015fe7d",
@@ -109,14 +110,14 @@
     "fronts": "0eb9b0ecf1b6fe977ea196f53bec8d61ce868992eba970ac9134037220bed13c",
     "gate": "cf9b16e00fa51b2cb5b70433f7b16a151c04a75e077b81ff2335d1d846e9fa16",
     "paving": "1c94bee6c6ec3b3a1bd69432ca5873858aad98bcfc9de5c19605186def2912f6",
-    "placements": "3396d68b3c1e5d45fcd561425a32dd479502d6e6e748dd98b7e15b803f8dce15",
+    "placements": "728c7ed937947e548dbd3fdd166c700a90393438ccdc27da6763b9fb0d5f8f9b",
     "plantings": "e694c9d6e7b06c54870d97561c6dd85f080b0a7f426cf8363e408d00b40a9a96",
     "roads": "7b53d8bb664f0bd7c71556abd66a432161c4de675ce61567eed574176aa24c1b",
-    "stations": "e354aaed8069cf12b98ad95df9888b789c613cfde357cabb253e5fe64d6a0646"
+    "stations": "3487073550235b412a005e3791866c5a42cdb1ff61de72b94e5cabe490a8f03c"
   },
   "scale": 1.25,
   "schema": 1,
-  "sha256": "bcf24df5fdbaca20a27f8867db533545c2cedbfc7c85f85ceddbfbd53a95ccf7",
+  "sha256": "d16e001c9991517d8858522254c64228910e7ebd37a58a42199257b7dd9da9a5",
   "source": "d6991615be2ba2b407329827e34f15ae2f6de513",
   "width": 4000
 }

@@ -69,7 +69,7 @@ export interface AvatarFrame {
   handset?:number
   /** Display space from top left. Phase is independent of the paused world clock. */
   handsetTap?:HandsetTap
-  sitting?:{height:number;depth:number;yaw:number;desk?:Desk;passengerTurn?:number;sip?:number}
+  sitting?:{height:number;depth:number;yaw:number;desk?:Desk;passengerTurn?:number;sip?:number;grip?:number;water?:number}
   contact?:number
   side?:number
   still?:number
@@ -1104,15 +1104,18 @@ export function createAvatar(playerData:ArrayBuffer){
         aim.lerp(v(-s*.134,-.132,-1),lay).normalize()
         right.lerp(v(.034,s,-.128),lay)
         pole=v(.63*s,-1,.49)
-        if(s>0&&seat.sip!==undefined){
-          // The palm encircles the middle of a sports bottle. The neck
-          // swings up to the lips along a short elbow-led arc.
-          const t=seat.sip
-          wrist.lerp(v(.211,.765,-.371),.95)
-          wrist.lerp(v(head.x+.069,head.y-.032,head.z-.224),t)
-          wrist.y+=.077*Math.sin(t*Math.PI)
-          aim.copy(v(-.58,.04,-.81)).normalize()
-          right.copy(v(.04,1,-.04)).lerp(v(.18,.37,-.92),t).normalize()
+        if(s>0&&seat.grip){
+          // Reach just past the thigh before the prop leaves the bench.
+          // Release at the same hand contact when sitting back down.
+          const t=seat.sip??0,reach=seat.grip,lift=seat.water??0
+          const target=v(.352,seat.height+.112,seat.water===undefined?-.176:.038)
+          target.lerp(v(.211,.765,-.371),lift)
+          target.y+=.095*Math.sin(lift*Math.PI)
+          target.lerp(v(head.x+.069,head.y-.032,head.z-.224),t)
+          target.y+=.077*Math.sin(t*Math.PI)
+          wrist.lerp(target,reach)
+          aim.lerp(v(-.58,.04,-.81),reach).normalize()
+          right.lerp(v(.04,1,-.04).lerp(v(.18,.37,-.92),t),reach).normalize()
           pole=v(.56,-.8,.24)
         }
       }else if(grasp&&!tool){

@@ -88,6 +88,8 @@ export const catalog:Readonly<Record<string,Descriptor>>={
   'football.finished':event('pitch','ball','home','away','reason'),
   'football.ended':event('player','pitch','reason'),
   'football.returned':event('player','ball','field'),
+  'badminton.ready':event('player','court','level'),
+  'badminton.returned':event('court','partner','seat'),
   'badminton.invited':input('player','court','partner'),
   'badminton.started':input('player','court','level'),'badminton.ended':event('player','court','reason','player','opponent','rally'),
   'badminton.hit':stroke,'badminton.missed':stroke,'badminton.net':stroke,'badminton.landed':stroke,

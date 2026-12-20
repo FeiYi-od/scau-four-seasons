@@ -1,4 +1,5 @@
 import {homeCourt} from '../systems/badmintonVenue'
+import {benchDuration,entryMotion,liftTicks} from '../systems/benchReturn'
 import {entityLayout} from '../systems/layout'
 import type {WorldDef,Entity,Vec,Activity,Quat} from '../content/schema'
 import {envelope} from '../content/lathe'
@@ -96,10 +97,17 @@ export class World{
     const slot=this.singlesHost?.court?.partner?.seat
     return slot?this.seats.resolve(slot):null
   }
+  get floorTransfer(){
+    const a=this.actor
+    if(!a.destination||a.riding||a.seated||a.transition||a.righting||a.held||this.challenge||this.state.badminton)return
+    const link=this.defs.get(a.destination)?.anchor?.transfer
+    if(link&&dist(a.p,this.defs.get(link.entrance)!.p)<2.35)
+      return {id:a.destination,label:link.label}
+  }
   get courtPartner(){
     const a=this.actor,seat=this.singlesSeat
     if(!seat||a.riding||a.seated||a.transition||a.held&&!a.racket||this.state.football||
-      this.challenge||this.state.badminton||dist(a.p,seat.p)>3.15)return
+      this.challenge||this.state.badminton||this.state.benchReturn&&!this.state.benchReturn.declined||dist(a.p,seat.p)>3.15)return
     return this.singlesHost
   }
   readonly rings:Entity[]
@@ -358,6 +366,8 @@ export class World{
         return
       }
       case 'look':
+        if(s.badminton?.entry&&(Math.abs(wave(c.yaw-a.yaw))>.001||Math.abs(c.pitch-a.pitch)>.001))
+          s.badminton.entry.manualLook=true
         a.yaw=wave(c.yaw);a.pitch=clamp(c.pitch,-1.25,1.12)
         if(a.arrivalAim&&!arrivalActive(a,s.tick))delete a.arrivalAim
         return
@@ -463,7 +473,10 @@ export class World{
         const point=c.type==='travel'?this.defs.get(c.id):null
         const loc=c.type==='recover'?s.lastSafe:c.type==='back'?a.returnPoint:point?.anchor?.travel?this.landing(point):null
         if(!loc)return 'not-a-destination'
-        return this.travel(loc,point?.id??c.type,fromAction)
+        const arrival=point?.id&&point.id===this.floorTransfer?.id?this.causes.navigation:undefined
+        const error=this.travel(loc,point?.id??c.type,fromAction)
+        if(!error&&arrival)this.emit('navigation.arrived','player',point!.id,undefined,arrival)
+        return error
       }
       case 'right':return this.rightBike(c.id,false)
       case 'load':return this.startLoading(c.id,false)
@@ -536,7 +549,23 @@ export class World{
           const cause=this.emit('badminton.invited','player',venue.id,{partner:venue.court.partner!.id}).id
           const b=createBadminton(center,s.tick)
           b.phase='invite';b.ready=false;b.message='约球';b.opponent.p=[...seat.p]
+          delete s.benchReturn
           s.badminton={...b,venue:venue.id,cause}
+          return
+        }
+        // Invitations are physical encounters. Keep the two actors, their
+        // return point and the camera in the same hall. Direct starts from
+        // packs on other courts retain their explicit drill placement.
+        const previous=s.badminton,seat=this.singlesSeat
+        if(seat&&previous?.venue===venue.id&&venue.id===this.singlesHost?.id&&
+          (previous.phase==='invite'||previous.phase==='finished')){
+          const rematch=previous.phase==='finished'
+          const cause=this.emit('badminton.started','player',venue.id,{level:c.level??'friendly'},previous.cause).id
+          const start=createBadminton(center,s.tick,c.level)
+          start.phase='entering';start.ready=false;start.message=''
+          start.opponent.p=[...previous.opponent.p]
+          start.entry={lane:a.p[2]<center[2]?-1:1,...rematch&&{rematch:[...previous.opponent.p] as Vec}}
+          s.badminton={...start,venue:venue.id,cause}
           return
         }
         const inside=homeCourt(this.courts,a.p,true)
@@ -546,6 +575,7 @@ export class World{
         // A rematch or move to the next mat must not erase the way out.
         if(outside)a.returnPoint=outside
         const cause=this.emit('badminton.started','player',venue.id,{level:c.level??'friendly'},invite?.cause).id
+        delete s.benchReturn
         s.badminton={...createBadminton(center,s.tick,c.level),venue:venue.id,cause}
         return
       }
@@ -688,7 +718,16 @@ export class World{
   private endMatch(reason:string){
     const b=this.state.badminton
     if(!b)return
-    if(b.phase!=='invite')this.emit('badminton.ended','player',b.venue,{reason,player:b.score[0],opponent:b.score[1],rally:b.best},this.current??b.cause)
+    const declined=b.phase==='invite'
+    const cause=declined?b.cause:this.emit('badminton.ended','player',b.venue,
+      {reason,player:b.score[0],opponent:b.score[1],rally:b.best},this.current??b.cause).id
+    const seat=this.singlesSeat
+    if(seat&&this.singlesHost?.id===b.venue){
+      const age=this.state.tick-b.since
+      const stop=b.entry&&entryMotion(b.entry,seat,b.center,age)
+      this.state.benchReturn={seat:seat.slot,from:[...stop?.p??b.opponent.p],since:this.state.tick,declined,cause,
+        ...stop&&{yaw:stop.yaw},...b.entry&&!b.entry.rematch&&age<liftTicks&&{rise:age}}
+    }
     delete this.state.badminton
   }
   private rally(){
@@ -698,6 +737,25 @@ export class World{
       this.endMatch('left');return
     }
     if(b.phase==='invite'&&dist(a.p,b.opponent.p)>3.55){this.endMatch('left');return}
+    if(b.entry){
+      const seat=this.singlesSeat!
+      const motion=entryMotion(b.entry,seat,b.center,tick-b.since)
+      b.opponent.p=motion.p;b.opponent.v=mul(forward(motion.yaw),motion.speed)
+      const target=badmintonStart(b.center)
+      if(!b.entry.manualLook){
+        const yaw=wave(target.yaw-a.yaw)
+        a.yaw=wave(a.yaw+clamp(yaw*.049,-.024,.024))
+        a.pitch+=(target.pitch-a.pitch)*.038
+      }
+      // There is no countdown or invisible barrier. Walking off, looking
+      // around or cancelling during either walk remains possible.
+      const inside=b.center[0]-a.p[0]
+      const lane=a.p[2]-b.center[2]
+      if(!motion.ready||inside<2.06||inside>6.62||lane<.08||lane>2.51)return
+      delete b.entry
+      b.phase='serve';b.since=tick
+      this.emit('badminton.ready','player',b.venue,{level:b.level??'friendly'},b.cause)
+    }
     for(const {type,...fields} of stepBadminton(b,a,tick)){
       this.emit(type,'player',b.venue,{...fields,player:b.score[0],opponent:b.score[1],rally:b.rally},b.cause)
     }
@@ -1697,7 +1755,7 @@ export class World{
     }
     for(const seat of options){
       if((id&&id!==seat.host&&id!==seat.slot)||!seat.stable)continue
-      if(seat.slot===this.singlesHost?.court?.partner?.seat&&(!this.state.badminton||this.state.badminton.phase==='invite'))continue
+      if(seat.slot===this.singlesHost?.court?.partner?.seat)continue
       const vehicle=seat.entry&&this.state.vehicles[seat.host]
       if(vehicle&&(vehicle.coast||vehicle.speed||vehicle.axles?.air))continue
       const relief=vehicle?vehicle.curb?.relief:undefined
@@ -2711,7 +2769,9 @@ export class World{
       const mount=transferring?transferSample(transferring).body:a.riding?s.vehicles[a.riding].yaw:a.seated?.yaw
       const receiving=s.social?.intro?.handoff
       const reaching=!!receiving&&!held&&movement<.13&&plane(a.p,s.social!.people[receiving.host].p)<1.85
-      const turned=!lifting&&advanceFacing(a,movement,mount,held?.body?.shape==='box'?turnSpeed(held.body.size):undefined,reaching)
+      const approachCourt=s.badminton?.entry&&!a.motion.forward&&!a.motion.right&&movement>.43
+      const turned=!lifting&&advanceFacing(a,movement,mount,held?.body?.shape==='box'?turnSpeed(held.body.size):undefined,reaching,
+        approachCourt?Math.atan2(-a.v[0],-a.v[2]):undefined)
       if(turned)this.emit('actor.turned','player',undefined,turned)
       if(a.device){
         moveDevice(a)
@@ -2786,6 +2846,16 @@ export class World{
           this.emit(type,'player',id,fields,cause)
         }
       }
+      if(s.benchReturn){
+        const r=s.benchReturn,seat=this.singlesSeat
+        // A transfer to a different district can end the visual part of
+        // the walk. Never retire it in the hall or behind a turned camera.
+        if(!seat||plane(a.p,seat.p)>125||s.tick-r.since>=benchDuration(r,seat)){
+          if(seat&&!r.declined)this.emit('badminton.returned',this.singlesHost!.id,
+            this.singlesHost!.court!.partner!.id,{seat:seat.slot},r.cause)
+          delete s.benchReturn
+        }
+      }
       this.sensors();this.environment()
       if(a.destination&&(!s.challenge||this.causes.navigation)&&this.space.arrived(a.destination)){
         this.emit('navigation.arrived','player',a.destination,undefined,this.causes.navigation)
@@ -2835,7 +2905,7 @@ export class World{
     const objects=Object.fromEntries(this.physics.mutable.map(k=>[k,this.physics.pose(k)]))
     const s=this.state
     const parents=this.events.ancestors([this.causes.rule?.event,s.actor.righting?.cause,s.actor.device?.pending?.cause,s.actor.device?.feed?.cause,s.actor.device?.pass?.cause,s.football?.cause,s.badminton?.cause,s.actor.racket?.cause,s.actor.stance?.cause,s.actor.tether?.cause,s.actor.tether?.next?.cause,s.actor.tether?.other?.cause,s.challenge?.cause,s.actor.transition?.cause,s.weather.cause,
-      s.actor.dribble?.cause,s.actor.dribble?.pending?.cause,s.actor.loading?.cause,
+      s.actor.dribble?.cause,s.actor.dribble?.pending?.cause,s.actor.loading?.cause,s.badminton?.cause,s.benchReturn?.cause,
       ...this.society.causes(),...Object.values(s.vehicles).flatMap(v=>[v.coast?.cause??v.fall?.cause,v.tail?.cause,v.service?.cause]),
       this.causes.navigation,this.causes.jump,this.causes.stroke,this.causes.dive,...Object.values(this.causes.items),
       ...Object.values(s.gates).map(d=>d.cause),...s.timers.map(t=>t.cause)])
