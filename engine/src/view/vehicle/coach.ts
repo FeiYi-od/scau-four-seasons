@@ -7,6 +7,8 @@ import {vehicleId,vehicleSignals} from '../vehicleLighting'
 import {registerOverlay} from '../modelSource'
 import {reflectionPose} from '../reflection'
 import {prepareCommuter} from './commuter'
+import {gateTicks} from '../../kernel/vehicleShell'
+import {fitTail} from './tailgate'
 import {telemetry} from './instruments'
 
 type Spec=NonNullable<Entity['ride']>
@@ -146,6 +148,7 @@ export function mountCoach(mesh:T.Object3D,id:string,spec:Spec){
     const pad=nodes.get('caliper'+key)
     return {key,node,i,y:node?.position.y??0,pad,padY:pad?.position.y??0}
   })
+  const tail=spec.basket?.tailgate?fitTail(nodes,spec.basket):undefined
   const forkWheel=cabin.trike?nodes.get('front'):undefined
   const hub=forkWheel?.position.clone()
   const screen=cabin.dashboard,front=own.get('glassFront')
@@ -158,6 +161,7 @@ export function mountCoach(mesh:T.Object3D,id:string,spec:Spec){
     if(!mesh.visible){release();return}
     const host=vehicleId(mesh,id),t=state.actor.transition
     const {v,active,head,rear,brake}=vehicleSignals(state,host)
+    if(tail)tail.rotation.x=(v.tail?.step??0)/gateTicks*Math.PI/2
     const pose=cabinWheels(spec,v)
     for(const {key,node,i,y,pad,padY} of wheels){
       if(node)node.position.y=y+(v.springs?.[i]??0)

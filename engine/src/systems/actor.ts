@@ -26,6 +26,7 @@ export type ActorContext={
   /** Omitted = not resolved yet. Null = the caller already checked. */
   action?:Activity|null
   active?:Activity|null
+  canLoad?:boolean
   focus?:'ride'|'grab'|'sit'|'panel'|'talk'|null
   /** Observational only: these can never grant or deny a world command. */
   velocity?:Vec
@@ -51,6 +52,10 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
   const type=typeof intent==='string'?intent:intent.type
   const a=s.actor,t=a.transition
   if(!Object.hasOwn(specs,type))return deny('unknown-command','inspect')
+  if(a.loading){
+    if(type==='cancel')return allow()
+    if(!['move','look','drop','time','weather','mark','unmark'].includes(type))return deny('in-transition','cancel')
+  }
   if(type==='appearance')return allow()
   if(type==='portrait'||type==='track')return allow('target')
   if(type==='untrack')return allow()
@@ -122,8 +127,10 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
     case 'summon':return v?busy():allow('parking')
     case 'grab':if(a.device)return allow('reach')
       return a.held||a.riding?busy():allow('reach')
+    case 'load':
+      return a.held&&!a.riding?allow('reach'):deny('empty-hands','grab')
     case 'right':case 'ride':case 'sit':
-      if(a.held||a.riding)return busy()
+      if(a.held&&!(type==='ride'&&ctx.canLoad)||a.riding)return busy()
       if((type==='ride'||type==='right')&&!a.grounded)return deny('not-grounded','land')
       if(type==='sit'&&!a.grounded)return deny('seat-blocked','land')
       return allow('reach')

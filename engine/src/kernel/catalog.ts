@@ -120,6 +120,7 @@ export const catalog:Readonly<Record<string,Descriptor>>={
   'vehicle.summoned':event('vehicle','player','odometer','close'),'vehicle.mounted':event('player','vehicle','side'),
   'vehicle.dismounted':event('player','vehicle','side','speed','odometer','airborne','vertical'),
   'vehicle.caught':event('player','vehicle','speed'),'equipment.stowed':event('player','vehicle'),
+  'cargo.loading':event('vehicle','item','board'),'cargo.interrupted':event('vehicle','item','reason'),
   'basket.entered':physics('vehicle','item','at','speed'),'basket.left':physics('vehicle','item','at','speed'),
   'vehicle.parked':event('vehicle','player','side','odometer'),'vehicle.bell':event('vehicle',undefined,'remote','at'),
   'vehicle.righting':event('player','vehicle','side','duration','ride'),

@@ -720,16 +720,37 @@ export function cabinTransfer(p:TransferSpace,actor:Position&Pick<Actor,'facing'
   const s=e.ride!,dock=pilot(foot,s,v)
   const gear:GearState={cabin:true,...exiting&&!!(v.speed||v.axles?.air)&&{rolling:v.speed}}
   const entries=cabinEntries(foot,s,v)
+  const start=exiting?actor.p:mountStart(p,actor.p,e.id)
+  if(!start)return
   const sign=(q:Vec)=>dot(delta(q,foot),right(v.yaw))<0?-1:1
   const rank=(q:Vec)=>exiting?(sign(q)===side?0:1):dist(q,actor.p)
   let backup:Transition|undefined
   const arcs=new Map<number,number>()
-  for(const q of entries.sort((a,b)=>rank(a)-rank(b))){
+  entries.sort((a,b)=>rank(a)-rank(b))
+  // A kerb may split the nominal foot mark. Try flat patches within
+  // the same opening. Never relax the standing, limb or door tests.
+  const along=forward(v.yaw),across=right(v.yaw)
+  const samples=gear.rolling===undefined?[[0,0],[.18,0],[-.18,0],[0,.135],[.22,.115],[-.22,.115]]:[[0,0]]
+  for(const [dz,dx] of samples)for(const entry of entries){
+    const q=vadd(vadd(entry,along,dz),across,dx*sign(entry))
     const via=footSpace(p,q,.395)??(gear.rolling!==undefined&&p.canStand(q,e.id)?q:undefined)
     if(!via||!p.canStand(via,e.id))continue
-    const walk=exiting?via:actor.p
-    const span=dist(walk,via)
-    if(!exiting&&(span>cabinApproach(e,foot,v.yaw,walk)||!walkable(p,walk,via)))continue
+    const walk=exiting?via:start
+    let span=dist(walk,via),corner:Vec|undefined
+    if(!exiting){
+      if(span>cabinApproach(e,foot,v.yaw,walk))continue
+      if(!walkable(p,walk,via,e.id)){
+        if(e.body?.shape!=='box'||dx||dz)continue
+        // Walking up to an open cab from its nose needs a turn around
+        // the front wheel, rather than a straight line through it.
+        const d=delta(walk,foot),end=Math.sign(dot(d,along))
+        if(Math.abs(dot(d,along))<e.body.size[2]/2-.02)continue
+        corner=footSpace(p,vadd(vadd(foot,along,end*(e.body.size[2]/2+.345)),across,sign(q)*(e.body.size[0]/2+.35)),.365)
+        if(!corner||!walkable(p,walk,corner,e.id,true)||!walkable(p,corner,via,undefined,true))continue
+        span=dist(walk,corner)+dist(corner,via)
+        if(span>maxCabinApproach)continue
+      }
+    }
     const sole=s.foot[1]
     if(passage(p,via,dock,e.id,sole))continue
     const side=sign(q)
@@ -738,7 +759,7 @@ export function cabinTransfer(p:TransferSpace,actor:Position&Pick<Actor,'facing'
     if(!swing)continue
     const yaw=v.yaw,initialBody=actor.facing?.yaw??actor.yaw
     const kind=exiting?'dismount':'mount'
-    const t:Transition={...gear,id:e.id,host:e.id,kind,walk:[...walk],via,dock:[...dock],side,...swing<1&&{swing},
+    const t:Transition={...gear,id:e.id,host:e.id,kind,walk:[...walk],...corner&&{corner},via,dock:[...dock],side,...swing<1&&{swing},
       yaw,initialBody,initialYaw:actor.yaw,initialPitch:actor.pitch,index:0,reversing:false,cause,
       duration:transferDuration(kind,span,actor.yaw-yaw,initialBody-yaw,gear)}
     if(open&&!open(t)){backup??=t;continue}

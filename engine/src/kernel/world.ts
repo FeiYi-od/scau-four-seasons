@@ -12,6 +12,8 @@ import {Physics,chassisMass,personMass} from './physics'
 import {clamp,dist,norm,dot,forward,right,yawQ,euler,delta,vec,xyz,zero,inBox,plane,look,wave,approach,mul,vadd,rot} from './math'
 import {gripTwist,gripDepth,uprightDepth,gripStiffness,gripDamping,turnSpeed} from '../systems/grip'
 import {departurePaths} from '../systems/departure'
+import {tailShape,gateTicks} from './vehicleShell'
+import {loadTarget,loadingGuide,tailFocus} from '../systems/freight'
 import {basketGrip,basketLoad,basketPickup,relocateBasket} from '../systems/basket'
 import {parcelLift} from '../systems/parcelLift'
 import {advanceChassis,parkingPose} from '../systems/chassis'
@@ -266,7 +268,7 @@ export class World{
     const offer=this.society.errands.target()??this.society.errands.greeting()
     const interaction=offer?'talk':this.chooseSeat(focus,slot?.seat)?'sit':focus?.ride?'ride':focus?'grab':panel?'panel':talk?'talk':null
     const pushing=this.actor.riding&&!this.state.vehicles[this.actor.riding].cartSeat&&this.defs.get(this.actor.riding)?.ride?.cart?this.actor.riding:undefined
-    const description=actorState(this.state,{active:this.challenge??null,focus:interaction,...context,pushing})
+    const description=actorState(this.state,{active:this.challenge??null,focus:interaction,canLoad:!!this.loadingFocus(),...context,pushing})
     const storage=this.storageFocus(),retrieve=this.basketFocus()?.id
     const aim=offer?{id:offer.id,kind:'talk'}:interaction==='sit'?{id:slot!.seat.host,kind:'sit'}:
       focus?{id:focus.id,kind:focus.ride&&this.state.vehicles[focus.id].fall?'right':interaction}:panel?{id:panel.id,kind:'panel'}:talk?{id:talk,kind:'talk'}:null
@@ -299,7 +301,7 @@ export class World{
       return result
     }
     const action=c.type==='action'?this.def.actions.find(x=>x.id===c.id)??null:undefined
-    const decision=actorDecision(s,c,{action,active:c.type==='serve'?this.challenge??null:undefined})
+    const decision=actorDecision(s,c,{action,canLoad:c.type==='ride'&&!!a.held&&!!loadTarget(this,c.id),active:c.type==='serve'?this.challenge??null:undefined})
     if(!decision.ok)return decision.reason
     if(decision.effect==='reverse'){a.transition!.reversing=true;return}
     if(decision.effect==='ignore')return
@@ -333,8 +335,12 @@ export class World{
         a.yaw=wave(c.yaw);a.pitch=clamp(c.pitch,-1.25,1.12)
         if(a.arrivalAim&&!arrivalActive(a,s.tick))delete a.arrivalAim
         return
-      case 'jump':
-        a.v[1]=a.water?.swimming?2.52:4.62;a.grounded=false;this.causes.jump=this.emit('actor.jumped').id;return
+      case 'jump':{
+        const platform=a.grounded&&!a.water?.swimming?this.physics.platformVelocity(a.p):undefined
+        a.v[1]=a.water?.swimming?2.52:4.62
+        if(platform)a.v=vadd(a.v,platform)
+        a.grounded=false;this.causes.jump=this.emit('actor.jumped').id;return
+      }
       case 'charge':
         if(!a.dribble?.pending)a.charge=c.value
         return
@@ -393,7 +399,12 @@ export class World{
         if(s.social?.reply?.kind==='offer'||s.social?.reply?.story||s.social?.reply?.aside?.step==='reply')return this.apply({type:'talk',id:s.social.reply.id})
         const hand=this.society.errands.target()??this.society.errands.greeting()
         if(hand)return this.apply({type:'talk',id:hand.id})
-        if(a.held){this.release();return}
+        if(a.held){
+          const load=this.loadingFocus()
+          if(load)return this.startLoading(load.host.id,load.board)
+          if(loadTarget(this,undefined,true))return 'load-obstructed'
+          this.release();return
+        }
         const target=this.focusCandidate()
         if(target?.ride&&s.vehicles[target.id].fall)return this.rightBike(target.id,false)
         const plan=target?.ride?this.planBoarding(target.id,p):undefined
@@ -422,7 +433,8 @@ export class World{
         return this.travel(loc,point?.id??c.type,fromAction)
       }
       case 'right':return this.rightBike(c.id,false)
-      case 'ride':return s.vehicles[c.id]?.fall?this.rightBike(c.id,true):this.mount(c.id)
+      case 'load':return this.startLoading(c.id,false)
+      case 'ride':return a.held?this.startLoading(c.id,true):s.vehicles[c.id]?.fall?this.rightBike(c.id,true):this.mount(c.id)
       case 'dismount':return this.off()
       case 'stow':
         this.emit('equipment.stowed','player',a.helmet)
@@ -529,7 +541,8 @@ export class World{
         this.guideActivity(action)
         return
       }
-      case 'cancel':if(s.social?.reply)this.society.decline()
+      case 'cancel':if(a.loading)this.stopLoading('cancelled')
+        else if(s.social?.reply)this.society.decline()
         else if(s.social?.match)this.stopAction()
         else if(a.righting)this.releaseBike(a.righting,'cancelled')
         else if(a.device&&(a.device.raised||a.device.pending||a.device.feed)){
@@ -772,6 +785,46 @@ export class World{
     if(e?.ride&&!this.boardingHint.available(this.physics,this.state,this.doors,e.id,()=>typeof this.boarding(e.id)!=='string'))return
     return e
   }
+  loadingFocus(){return this.actor.loading?undefined:loadTarget(this)}
+  private startLoading(id:string,board:boolean){
+    const a=this.actor,item=a.held
+    if(!item||!loadTarget(this,id))return 'cargo-blocked'
+    const cause=this.emit('cargo.loading',id,item,{board}).id
+    a.loading={host:id,item,at:this.state.tick,board,cause,phase:'lift'}
+    if(a.dribble)a.dribble.mode='hold'
+    delete a.reach
+    a.charge=0
+  }
+  private stopLoading(reason:string){
+    const f=this.actor.loading
+    if(!f)return
+    delete this.actor.loading
+    this.emit('cargo.interrupted',f.host,f.item,{reason},f.cause)
+  }
+  private stepLoading(){
+    const a=this.actor,f=a.loading
+    if(!f)return
+    if(!a.grounded||a.water?.swimming||this.state.tick-f.at>HZ*3)return this.stopLoading('out-of-reach')
+    if(f.phase==='wait'){
+      if(this.loads.get(f.item)!==f.host||norm(this.physics.velocity(f.item))>.32)return
+      delete a.loading
+      if(f.board){
+        this.current=f.cause
+        const error=this.mount(f.host)
+        this.current=undefined
+        if(error)this.emit('cargo.interrupted',f.host,f.item,{reason:error},f.cause)
+      }
+      return
+    }
+    const guide=loadingGuide(this,this.defs.get(f.item)!)
+    if(!guide||a.held!==f.item)return this.stopLoading('no-clearance')
+    if(!guide.inside||a.dribble?.cycle)return
+    if(f.phase==='lift')f.phase='over'
+    else{
+      this.release(undefined,false,f.cause)
+      if(f.board){f.phase='wait';a.loading=f}
+    }
+  }
   private resetBaskets(){
     const baskets=this.physics.baskets
     baskets.reset(this.state.vehicles)
@@ -819,7 +872,7 @@ export class World{
     const hint=shelfGrip(this,item)
     if(hint)return {id:hint.slot.id,name:hint.slot.name,inside:hint.inside}
     const guide=basketGrip(this,item)
-    if(guide&&!guide.withdraw)return {id:guide.host.id,name:'车筐',inside:guide.inside}
+    if(guide&&!guide.withdraw)return {id:guide.host.id,name:guide.host.ride!.cabin?'车斗':'车筐',inside:guide.inside}
   }
   panelFocus(){
     let target:Entity|undefined,best=-Infinity
@@ -827,18 +880,44 @@ export class World{
       const score=panelAim(this,e)
       if(score!==undefined&&score>best){target=e;best=score}
     }
-    if(!target)return
+    if(!target)return tailFocus(this)
     const gate=this.state.gates[target.id]
     return {id:target.id,name:target.name,open:gate.mode==='auto'?gate.fraction<.5:gate.mode!=='open'}
   }
   private setPanel(id:string,open:boolean){
     const e=this.defs.get(id)
+    if(e?.ride?.basket?.tailgate){
+      if(!tailFocus(this,id))return 'not-in-reach'
+      const v=this.state.vehicles[id],last=v.tail
+      if(!!last?.open===open)return
+      const cause=this.emit('gate.requested',id,'player',{mode:open?'open':'closed'}).id
+      v.tail={step:last?.step??0,open,cause:this.emit(open?'gate.opening':'gate.closing',id,id,undefined,cause).id}
+      return
+    }
     if(!e?.slide?.manual)return 'not-manual'
     if(panelAim(this,e)===undefined)return 'not-in-reach'
     const c=this.state.gates[id],mode=open?'open':'closed'
     if(c.mode===mode)return
     c.mode=mode;c.until=-1
     c.cause=this.emit('gate.requested',id,'player',{mode}).id
+  }
+  private moveTail(e:Entity,t:NonNullable<import('./protocol').Vehicle['tail']>){
+    const id=e.id,p=this.physics,end=t.open?gateTicks:0
+    if(t.step===end)return
+    const next=t.step+(t.open?1:-1),shape=tailShape(e,next)
+    const hit=p.blocked(p.p(id),shape,[id],p.q(id))
+    if(hit){
+      if(hit!==t.blocked)this.emit('gate.blocked',id,hit,{fraction:t.step/gateTicks},t.cause)
+      t.blocked=hit
+      return
+    }
+    delete t.blocked
+    t.step=next
+    p.moveTail(id,shape)
+    if(t.step===end){
+      this.emit(t.open?'gate.opened':'gate.closed',id,id,undefined,t.cause)
+      if(!t.open)delete this.state.vehicles[id].tail
+    }
   }
   private gripYaw(e:Entity){
     const span=e.body?.shape==='box'?Math.hypot(e.grip!.reach,e.body.size[0]*.5,e.body.size[2]*.5):0
@@ -1092,6 +1171,7 @@ export class World{
       if(!isLoose(a.dribble)&&norm(v)>2.5)o.setLinvel(xyz(mul(v,2.5/norm(v))),true)
       this.causes.items[id]=this.emit('grip.released','player',id).id
     }
+    delete a.loading
     p.hold(id,false);a.held=null;a.charge=0;a.turn=0;this.jam=0
     if(a.device){
       this.stopDevice('dropped');this.cancelFeed('dropped')
@@ -1104,7 +1184,7 @@ export class World{
   }
   private pull(id:string,step:Vec,heading:number){
     const e=this.defs.get(id)!,o=this.physics.object(id),b=e.body!
-    const basket=basketGrip(this,e)
+    const basket=this.actor.loading?loadingGuide(this,e):basketGrip(this,e)
     const racket=e.grip?.tool==='racket'?this.racketPose(e):undefined
     const tool=racket??(this.actor.device?advanceDevicePose(e,this.state,this.physics,step):undefined)
     const hand=tool?.p??this.carryPoint(e,this.actor,basket??null)
@@ -1600,7 +1680,21 @@ export class World{
     return 'no-parking'
   }
   private riderHit(e:Entity,foot:Vec,yaw:number){
-    const v=this.state.vehicles[e.id]
+    const v=this.state.vehicles[e.id],s=e.ride!
+    // The parked shell already exists. Testing its entire volume as if
+    // spawning a second car rejects a bag on the bonnet, a bank under
+    // one bumper or a neighbouring vehicle at a perfectly clear door.
+    // Walk-in and seat are swept separately by cabinTransfer.
+    if(s.cabin){
+      if(!s.cabin.trike){
+        // Keep fixed overhead/door obstructions. Loose items above the
+        // passenger shell are supported cargo, not a lintel.
+        return vehicleClearance(this.physics,e,foot,yaw,v.pitch,0,true,v.roll,this.physics.pushables())
+      }
+      if(e.body?.shape!=='box'||s.cabin.eye[1]+.16<=e.body.size[1])return
+      const head=vadd(foot,toVehicle(s.cabin.eye,yaw,v.pitch,v.roll))
+      return this.physics.box(head,[.39,.32,.39],['player',e.id],yaw)
+    }
     return vehicleClearance(this.physics,e,foot,yaw,v.pitch,0,true,e.ride?.cabin||e.ride?.cart?v.roll:0,e.ride?.cart?this.basketContents(e.id):e.ride?.basket?basketLoad(this.physics,e,v):[])
   }
   private noRide(e:Entity,point:Vec,yaw:number,roll=0){
@@ -2023,6 +2117,10 @@ export class World{
         relays:l.relays,paired:l.paired},this.causes.jump)
     }
     if(result.grounded&&a.v[1]<=0)delete this.causes.jump
+    if(a.grounded&&a.v[1]<=0&&!fluid){
+      const shift=this.physics.carryPlatform(a.p,result.d,a.held,d)
+      if(shift&&!result.grounded)a.v=vadd(a.v,shift,HZ)
+    }
     a.grounded=result.grounded&&a.v[1]<=0
     if(!a.grounded&&(line||a.flight||ballistic)&&hit&&progress<requested*requested*.98){
       a.v[0]=result.d[0]*HZ;a.v[2]=result.d[2]*HZ
@@ -2321,9 +2419,12 @@ export class World{
       this.origin='physics'
       this.society.before(id=>this.supply(id),id=>this.grab(id),()=>this.release())
       this.posture()
+      if(a.loading)this.stepLoading()
       this.gates()
       // Advance already detached bodies once, before any new release.
       for(const machine of this.rides){
+        const tail=s.vehicles[machine.id].tail
+        if(tail)this.moveTail(machine,tail)
         const active=s.vehicles[machine.id].coast
         if(active?.slide)this.passiveSlide(machine)
         else if(active)this.drive(machine.id)
@@ -2497,6 +2598,7 @@ export class World{
     }
     for(const e of this.rides)if(s.vehicles[e.id].fall)p.ensure(data.objects[e.id].p)
     this.society.restore(s.social,s.tick)
+    for(const e of this.rides)if(e.ride!.basket?.tailgate)p.moveTail(e.id,tailShape(e,s.vehicles[e.id].tail?.step??0))
     p.primeRestore(a.p,data.objects)
     const old=this.actor.seated?.host??this.actor.transition?.host
     if(old)p.reserve(old,false)

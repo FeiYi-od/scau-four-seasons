@@ -79,10 +79,13 @@ const ride = z.strictObject({
   maxSpeed:positive, steeringAxis:vec,summon:z.boolean(),offset:vec,
   tyres:z.tuple([singleTread,singleTread]).optional()
     .describe('Two-wheel rigs: front and rear sections in metres, positive offsetX along the axle to the right'),
-  basket:z.strictObject({floor:vec,base:z.tuple([positive,positive]),rim:z.tuple([positive,positive]),height:positive}).optional(),
+  basket:z.strictObject({floor:vec,base:z.tuple([positive,positive]),rim:z.tuple([positive,positive]),height:positive,tailgate:z.literal(true).optional()}).optional()
+    .describe('Open container. Fixed to a cabin chassis as its cargo bed, a cart frame or the steering fork of a two-wheeler.'),
   cart:z.strictObject({track:positive,rearTrack:positive,trail:z.number().min(0).max(.08)})
     .optional().describe('Hand-pushed frame. Front and rear caster track and trail in metres. Seat XZ marks the standing operator behind the handle.'),
   cabin:z.strictObject({
+    deck:z.array(z.tuple([z.number().min(-1).max(1),positive])).min(2).max(10).optional()
+      .describe('Walkable body profile [longitudinal position as fraction of half-length, top in metres above road]. From nose (-1) through roof to tail (+1).'),
     track:positive,eye:vec,entry:z.array(vec).min(1).max(16),headlights:z.array(vec).max(8),
     tyres:z.tuple([tyreSection,tyreSection,tyreSection,tyreSection]).optional()
       .describe('FL, FR, RL, RR tread widths and offsets in metres. Positive outset moves the section outboard of the steering pivot.'),

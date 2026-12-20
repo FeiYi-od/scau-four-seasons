@@ -65,7 +65,7 @@ export function departingChassis(p:Physics,e:Entity,copy:Vehicle,from:Vec,m:Moti
 function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
                    occupied:boolean,boundary:Boundary,passenger:Passenger|undefined,forecast:boolean){
   const spec=e.ride!
-  const payload=spec.cart&&p.baskets.frame(e.id)?
+  const payload=spec.basket&&(spec.cart||spec.cabin)&&p.baskets.frame(e.id)?
     basketLoad(p,e,v).reduce((kg,id)=>kg+p.object(id).mass(),0):0
   const depth=p.waterAt(from)?.depth??0
   const next=v.cartSeat?scoot(p,e,v,from,m,wet,depth):controls(v,spec,m,wet,depth,occupied,payload/(e.body?.mass??14))
@@ -79,6 +79,9 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     next.change*=load.speed/incoming
     v.speed=next.speed=load.speed
   }
+  // A supported pedestrian is above the chassis (or inside the bed).
+  // Side and bumper encounters still have the ordinary solid contact.
+  const exempt=!occupied&&spec.cabin&&p.platform(p.foot(),1.6)===e.id?[...loose,'player']:loose
   const steps=Math.max(1,Math.ceil((Math.abs(next.speed)*DT+Math.abs(next.change)*(spec.cabin?spec.wheelbase*1.55:1.45))/.056))
   let scrape:Scrape|undefined
   let foot=from,yaw=v.yaw,pitch=v.pitch,mileage=0,blocked:Stop|undefined
@@ -95,7 +98,7 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     const result=road??rollAxles(p,spec,{p:foot,yaw,pitch,steer:v.steer,roll:v.roll},guess,angle,steer,roll,v.axles,next.speed,DT/steps,m.forward*next.speed>0&&!m.brake)
     let fit=typeof result==='string'?undefined:result
     const zone=p.outside(guess)||p.outside(vadd(guess,forward(angle),.65*direction))||boundary(guess,angle,roll)
-    const clear=(pos:Vec,tilt:number)=>vehicleClearance(p,e,pos,angle,tilt,steer,occupied,roll,loose,!!v.cartSeat)
+    const clear=(pos:Vec,tilt:number)=>vehicleClearance(p,e,pos,angle,tilt,steer,occupied,roll,exempt,!!v.cartSeat)
     let hit=zone||(typeof result==='string'?result:clear(result.p,result.pitch))
     if(spec.cabin&&hit&&!zone&&road&&typeof road!=='string'&&!p.mutable.includes(hit)){
       const slide=skid(p,e,hit,foot,{...v,yaw,pitch},road,angle,steer,next.speed,DT/steps,clear)

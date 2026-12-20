@@ -14,11 +14,11 @@ type Attitude=Pick<Vehicle,'yaw'|'pitch'|'roll'|'steer'>
 /** Coordinates are the same unsteered, floor-relative metres as the
  * handlebar, not an offset copied from a particular instance or view. */
 export function basketPoint(s:Ride,v:Attitude,centre:Vec,lift=0):Vec{
-  const at=forkPoint(s,vadd(s.basket!.floor,[0,lift,0]),s.cart?0:v.steer)
+  const at=forkPoint(s,vadd(s.basket!.floor,[0,lift,0]),s.cart||s.cabin?0:v.steer)
   return vadd(centre,toVehicle(delta(at,s.offset),v.yaw,v.pitch,v.roll))
 }
 export function basketRotation(s:Ride,v:Attitude):Quat{
-  if(s.cart)return vehicleQ(v.yaw,v.pitch,v.roll)
+  if(s.cart||s.cabin)return vehicleQ(v.yaw,v.pitch,v.roll)
   const [a,b,c,d]=vehicleQ(v.yaw,v.pitch,v.roll),axis=s.steeringAxis
   const k=Math.sin(v.steer/2)/norm(axis),[x,y,z]=axis,w=Math.cos(v.steer/2)
   return [a*w+k*(d*x+b*z-c*y),b*w+k*(d*y+c*x-a*z),
@@ -41,7 +41,7 @@ export function basketPlates({base:[w,l],rim:[width,length],height:h}:Basket){
 
 
 function frame(s:Ride,v:Attitude){
-  const steer=s.cart?0:v.steer,base=s.basket!.floor,start=forkPoint(s,base,steer)
+  const steer=s.cart||s.cabin?0:v.steer,base=s.basket!.floor,start=forkPoint(s,base,steer)
   const axis=(direction:Vec)=>toVehicle(delta(forkPoint(s,vadd(base,direction),steer),start),v.yaw,v.pitch,v.roll)
   return [axis([1,0,0]),axis([0,1,0]),axis([0,0,1])]
 }
@@ -101,7 +101,7 @@ function aperture(w:World,host:Entity,item:Entity,reach:number,pickup=false):App
   if(!r||!(parcel?fitsParcel(b,parcel):fitsBasket(b,r)))return
   const v=w.state.vehicles[host.id],body=w.position(host.id)
   let target=basketPoint(s,v,body,b.height+r+.052)
-  if(s.cart){
+  if(s.cart||s.cabin){
     if(plane(a.p,target)>reach+b.rim[1]*.5+.16)return
     const floor=basketPoint(s,v,body),[,up,along]=frame(s,v)
     if(pickup){
@@ -121,7 +121,7 @@ function aperture(w:World,host:Entity,item:Entity,reach:number,pickup=false):App
   if(bearing<.77||a.pitch>.26)return
   // Keep the near arm on the basket side of the saddle. A steering
   // column is not a portal for a hand reaching over the rider's seat.
-  if(!s.cart&&plane(a.p,body)<d-.034)return
+  if(!s.cart&&!s.cabin&&plane(a.p,body)<d-.034)return
   if(w.physics.cast(vadd(a.p,[0,1.22,0]),target,.038,['player',id,host.id]))return
   return {host,target,score:Math.abs(d-.59)+.86*(1-bearing)}
 }
@@ -134,7 +134,7 @@ function withdraw(w:World,host:Entity,item:Entity,size:Vec,point:Vec):Approach|u
   if(!b||!fitsParcel(b,size)||w.state.vehicles[host.id].fall)return
   const v=w.state.vehicles[host.id],base=w.position(host.id)
   const floor=basketPoint(s,v,base),d=delta(point,floor)
-  if(norm(d)>.72)return
+  if(norm(d)>(s.cabin?Math.hypot(b.rim[0]/2,b.rim[1]/2,b.height+size[1])+.16:.72))return
   const [across,up,along]=frame(s,v)
   const x=Math.abs(dot(d,across)),z=Math.abs(dot(d,along)),height=dot(d,up)
   const clearance=b.height+size[1]*.5+.052
@@ -165,7 +165,7 @@ export function basketGrip(w:World,item:Entity){
       const out=withdraw(w,e,item,parcel,p.p(id))
       if(out&&(!lift||lift.score>out.score))lift=out
     }
-    if(!proposal||best&&proposal.score>=best.score||!e.ride?.cart&&basketLoad(p,e,w.state.vehicles[e.id]).length)continue
+    if(!proposal||best&&proposal.score>=best.score||!e.ride?.cart&&!e.ride?.cabin&&basketLoad(p,e,w.state.vehicles[e.id]).length)continue
     best=proposal
   }
   best??=lift
@@ -198,7 +198,7 @@ export function basketGrip(w:World,item:Entity){
       Math.max(Math.abs(dW),Math.abs(dY))>.9996&&norm(speed)<.085
     return {target,host,inside,q,withdraw:best.withdraw}
   }
-  const inside=offset<(spec.cart?.012:.04)&&Math.abs(point[1]-target[1])<.07&&Math.hypot(speed[0],speed[2])<.32
+  const inside=offset<(spec.cart||spec.cabin?.012:.04)&&Math.abs(point[1]-target[1])<.07&&Math.hypot(speed[0],speed[2])<.32
   return {target,host,inside}
 }
 

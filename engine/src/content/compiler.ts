@@ -436,15 +436,24 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
       if(ride.basket){
         const {floor:[x,y,z],base,rim,height}=ride.basket
         const [cx,cy,cz]=ride.offset
-        if(ride.cabin||!ride.cart&&!ride.steeringPivot||body?.shape!=='box'||height<.025||
+        if(ride.cabin){
+          if(body?.shape!=='box'||ride.cabin.deck||height<.055||Math.abs(x-cx)+rim[0]/2+.012>body.size[0]/2||
+            base.some((n,i)=>n<.12||rim[i]!==n)||z+rim[1]/2+.012>cz+body.size[2]/2||
+            z-rim[1]/2<Math.max(ride.seat[2]+.23,cz-body.size[2]/2+.25)||
+            y<cy-body.size[1]/2+.14||y+height>cy+body.size[1]/2)
+            issue('vehicle-fit','A chassis bed must fit aft of the driver with room for its floor and four sides',id)
+        }else if(ride.basket.tailgate||!ride.cart&&!ride.steeringPivot||body?.shape!=='box'||height<.025||
           base.some((n,i)=>n<.05||n>rim[i]||rim[i]>.85||rim[i]-n>height*2)||
           Math.abs(x-cx)+rim[0]/2>body.size[0]/2||y<cy-body.size[1]/2+.03||
           y+height>cy+body.size[1]/2||z-rim[1]/2<cz-body.size[2]/2||z+rim[1]/2>cz+(ride.cart?body.size[2]/2:0))
           issue('vehicle-fit','Basket needs a tapered open rim inside the front steering envelope',id)
       }
       if(ride.cabin&&body?.shape==='box'){
-        const {eye,steeringRatio,track,entry,steps,dashboard,door,trike}=ride.cabin
+        const {eye,steeringRatio,track,entry,steps,dashboard,door,trike,deck}=ride.cabin
         const [w,h,l]=body.size
+        if(deck&&(deck[0][0]!==-1||deck.at(-1)![0]!==1||
+          deck.some(([z,y],i)=>y<=ride.offset[1]-h/2+.08||y>ride.offset[1]+h/2+.001||i>0&&(z-deck[i-1][0])*l<.1)))
+          issue('vehicle-fit','Cabin deck must run from nose to tail in increasing order inside the shell',id)
         const fits=([x,y,z]:Vec)=>Math.abs(x)<w*.5&&y>.01&&y<h&&Math.abs(z)<l*.5
         if(trike){
           // The single fork turns through its own front hub. A parallel
