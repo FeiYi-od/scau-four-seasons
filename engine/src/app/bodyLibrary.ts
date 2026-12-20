@@ -8,7 +8,7 @@ import {WorkQueue} from './work'
 declare const __BUILTIN_AVATARS__:boolean
 const builtIn=typeof __BUILTIN_AVATARS__!=='undefined'&&__BUILTIN_AVATARS__
 const parseModel=typeof __BUILTIN_AVATARS__!=='undefined'&&__BUILTIN_AVATARS__?
-  async (_:ArrayBuffer):Promise<ModelAdapter>=>{throw Error('本版本仅使用内置角色')}:importModel
+  async (_:ArrayBuffer):Promise<ModelAdapter>=>{throw Error('本版本仅使用内置角色')}:(bytes:ArrayBuffer)=>importModel(bytes,'automatic')
 export type LocalBody={id:string;name:string;kind:ModelAdapter['kind'];title:string;stored:boolean}
 const library='wushan.bodies.1'
 const hash=(bytes:ArrayBuffer)=>checksum(bytes,new WorkQueue(3),new AbortController().signal)
@@ -88,6 +88,9 @@ export class BodyLibrary implements ModelShelf{
     return bytes.slice(0)
   }
   async load(id:string){
-    return parseModel(await this.bytes(id))
+    const model=await parseModel(await this.bytes(id))
+    const entry=this.entries.find(x=>x.id===id)
+    if(entry){entry.kind=model.kind;entry.title=model.title}
+    return model
   }
 }

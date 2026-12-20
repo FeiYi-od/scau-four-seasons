@@ -62,13 +62,14 @@ export class Fitting{
     if(this.pending||!this.visible)return
     this.pending=requestAnimationFrame(()=>{this.pending=0;this.paint()})
   }
-  async show(p:Persona){
+  async show(p:Persona,fitStudent:(model:ReturnType<typeof createAvatar>)=>void){
     const n=++this.generation
     this.visible=false
     await this.model.ready
     if(n!==this.generation)return
     if(!await this.rack.select(p.asset)||n!==this.generation)return
     dress(this.model,p)
+    fitStudent(this.model)
     for(let i=0;i<9;i++)this.model.update({dt:1/30,time:.5+i/30,action:'free',speed:0,strafe:0,
       vertical:0,grounded:true,charge:0,release:0,steer:0,pitch:0,carry:null,ride:null,held:null,looking:.15,still:1.5})
     this.visible=true

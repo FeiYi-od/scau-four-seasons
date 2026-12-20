@@ -1,4 +1,5 @@
 import {nativeEditor,screenPoint,screenBox,orientationLabel,turnScreen,screenWidth} from '../app/display'
+import {SkinCycle} from '../systems/skinCycle'
 import {isPace} from '../systems/clock'
 import {isClimate,isSeason} from '../systems/weather'
 import {weatherName} from './weather'
@@ -70,6 +71,7 @@ export class HUD{
   trail:Trail
   private root=byId('hud')
   private cache:Record<string,HTMLElement>={}
+  private readonly skins=new SkinCycle()
   private muted=false
   private photo=false
   private lastMap=-1e3
@@ -460,6 +462,10 @@ export class HUD{
       case 'locate-bike':send({type:'bell',id});break
       case 'admission':this.onAdmission?.();break
       case 'atelier':this.onAtelier?.();break
+      case 'skin':{
+        if(c.active&&!this.photo)send({type:'appearance',...this.skins.step(w.state.appearance,v.wardrobe.entries,id==='previous')})
+        break
+      }
       case 'wear':{
         const style=p.studio.selection
         if(style)send({type:'appearance',...style})

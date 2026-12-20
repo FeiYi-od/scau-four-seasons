@@ -5,7 +5,7 @@ import {ramp} from './surface'
 // In metres on the clothed, common topology. +Z faces the back. Interpolate
 // a continuous displacement field, not UV islands or material/sleeve ids.
 // Calibration: art/atelier/qiao.body.json and the two CC0 body sections.
-const shoulderInset=.025,elbowInset=.006
+const shoulderInset=.031,elbowInset=.006
 // Shorten along the two forearm axes; both palms stay in scale with their
 // finger roots. frameRig samples exactly this map when it computes a bind.
 const shorten=.019/Math.hypot(.042,.2,.044)
@@ -35,13 +35,15 @@ export function frameOffset(x:number,y:number,z:number,v:Vector3){
   // separate inner-leg falloff avoids fusing the front seam above the knee.
   const leg=(u-.114)*(.133+.024*shin)*calf
   const flank=u*(.221*belt+.156*ribs+.014*hip)+leg
-  let dx=-lerp(flank,.156*u,shoulder)
-  let dy=.005*belt-.0095*ramp(u,.075,.214)*shoulder
+  let dx=-lerp(flank,.172*u,shoulder)
+  let dy=.005*belt-.016*ramp(u,.075,.214)*shoulder
   const front=ramp(z,.058,-.053)
-  const breast=ramp(y,1.102,1.259)*ramp(y,1.393,1.264)
-  const cup=.016+.0135*ramp(square((u-.073)/.098),1,0)
-  let dz=-(z-centre)*(.32*belt+.065*ribs+.144*calf+.086*hip)
-    +.011*hip+.0065*calf-.014*ribs*ramp(z,.06,.162)-cup*breast*front
+  // Fabric spans the sternum. Blend over the ribs and clavicle instead
+  // of placing a pair of hard peaks underneath every shirt and jacket.
+  const chest=ramp(y,1.055,1.245)*ramp(y,1.433,1.228)
+  const drape=.0085+.008*ramp(square((u-.066)/.112),1,0)
+  let dz=-(z-centre)*(.105*belt+.014*ribs+.144*calf+.055*hip)
+    +.008*hip+.0065*calf+.002*ribs*ramp(z,.06,.162)-drape*chest*front
   // Inside upper sleeve follows the side seam. From the armhole out,
   // taper about the relocated shoulder and elbow, never across the neck.
   const root=ramp(y,1.105,1.365)

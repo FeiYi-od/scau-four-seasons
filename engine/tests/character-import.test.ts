@@ -79,16 +79,29 @@ test('guest / the same file on stationary and walking actors keeps separate live
   act(1,b)
   const one=scene.getObjectByName('resident:'+q.id)!,two=scene.getObjectByName('participant:'+b.id)!
   const guest='guest:'+id
-  const hand=(n:Group)=>n.getObjectByName('handR')
+  // The imported skin retains the author's joints. Its right wrist
+  // follows the local controller with a constant bind-space offset.
+  function offset(n:typeof one,body:SkinnedMesh){
+    const hand=n.getObjectByName('handR')!
+    const driven=body.skeleton.bones.find(b=>b.userData.driver==='handR')
+    assert(driven&&hand&&driven!==hand)
+    assert.equal(driven.name,'handR')
+    return hand.matrixWorld.clone().invert().multiply(driven.matrixWorld)
+  }
   const a=one.getObjectByName(guest)!.children[0] as SkinnedMesh
   const c=two.getObjectByName(guest)!.children[0] as SkinnedMesh
   assert(a!==c&&a.skeleton!==c.skeleton)
-  for(const [obj,body] of [[one,a],[two,c]] as const){
-    assert.equal(body.skeleton.bones.find(b=>b.name==='handR'),hand(obj as Group))
+  const pairs=[[one,a],[two,c]] as const
+  const rest=pairs.map(([obj,skin])=>offset(obj,skin))
+  for(const [obj,body] of pairs){
     assert.equal(obj.getObjectByName('atelier-face')!.layers.mask,0)
     assert(body.layers.mask)
   }
   for(let n=2;n<49;n++)act(n,b)
+  for(const [i,[obj,skin]] of pairs.entries()){
+    const now=offset(obj,skin)
+    assert(now.elements.every((v,k)=>Math.abs(v-rest[i].elements[k])<1e-6))
+  }
   assert.equal(reads,2)
   assert.notDeepEqual(a.skeleton.bones[12].matrixWorld.elements,c.skeleton.bones[12].matrixWorld.elements)
   act(50,{...b,appearance:{look:'lin',model:'atelier'}})

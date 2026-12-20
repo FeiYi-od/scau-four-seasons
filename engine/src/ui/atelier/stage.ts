@@ -1,4 +1,6 @@
 // SPDX-License-Identifier: MIT
+import {duration,motionFrame,timed,type Motion} from './rehearsal'
+import {fixtures} from './fixture'
 import type {ModelSource} from '../../app/bodyLibrary'
 import {GuestSkin} from '../../view/avatar/guest'
 import {PerspectiveCamera,OrthographicCamera,Scene,WebGLRenderer,DirectionalLight,HemisphereLight,Group,Mesh,SkinnedMesh,Vector3} from 'three'
@@ -20,8 +22,8 @@ const pigments=new Set<keyof Portrait>([...regions.iris,...regions.skin,'lipColo
   'hairColor','tipColor','dye','rootShade','tint','sheen'])
 const localShapes=new Set<keyof Portrait>([...regions.eye,...regions.brow,...regions.mouth,...regions.nose])
 const turns=(angle:number)=>(angle%360+540)%360-180
-export type Motion='idle'|'speak'|'walk'|'pose'|'blink'
-export type Framing='face'|'bust'|'whole'
+export type {Motion} from './rehearsal'
+export type Framing='face'|'bust'|'whole'|'neck'
 interface Stamp{canvas:HTMLCanvasElement,model:Portrait,kind:'look'|'hair'|'upper'|'nose'|'lower'|'eye'|'mouth'|'outline'}
 export type Views={clay:boolean,hair:boolean,spin:boolean,light:number,motion:Motion,framing:Framing}
 
@@ -52,6 +54,10 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
   const {sun,rim,fill}=lights(scene,-1)
   const body=createAvatar(player.slice(0))
   scene.add(body.root)
+  const rigCheck=fixtures(body.root,body.rig)
+  let frameIndex=-1,playhead=0,playing=true,side:-1|1=-1,lines=false
+  let report:(i:number,running:boolean,side:number,lines:boolean)=>void=()=>{}
+  let posed:AvatarFrame|undefined
   const skin=body.rig.hip.parent as SkinnedMesh,original=skin.geometry
   const guest=models&&new GuestSkin(models,body.root,body.rig,(title,error)=>{
     dirty=true;onModel?.(title,error)
@@ -124,10 +130,10 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     const top=p.attire!=='authored'?p.attire:kit||(p.bodyFrame>.5?'relay':'sprig')
     body.root.scale.set(p.build,proportion(p).bodyY,p.build)
     crop.fit(skin,p)
-    frameBody.fit(p.bodyFrame)
+    frameBody.fit(p.bodyFrame,0,p)
     guest?.select(p.model)
     if(model&&previous&&top===worn&&(Object.keys(p) as (keyof Portrait)[])
-      .every(k=>previous[k]===p[k]||k==='shoulders'||k==='scapula'||k==='shoulderSlope'||k==='bodyFrame')){
+      .every(k=>previous[k]===p[k]||k==='shoulders'||k==='scapula'||k==='shoulderSlope'||k==='strength'||k==='chestDepth'||k==='waist'||k==='posture'||k==='bodyFrame')){
       dirty=true;return
     }
     if(top!==worn){body.setOutfit(top as AvatarOutfit);worn=top}
@@ -144,7 +150,7 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     model=bindHead(cage,p,body.rig,skin,true,true)
     if(guest){
       const native:Mesh[]=[]
-      for(const node of body.root.children)if(!guest.owns(node))node.traverse(o=>{
+      for(const node of body.root.children)if(node!==rigCheck.root&&!guest.owns(node))node.traverse(o=>{
         if(o instanceof Mesh)native.push(o)
       })
       guest.cover(native)
@@ -168,7 +174,8 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     if(document.hidden)return
     const moved=composition!==Number(framingPrint)||view.spin||Math.abs(autoAngle-yaw)>.03||Math.abs(pitch-tilt)>.001||Math.abs(distance-zoom)>.001||Math.abs(focus-pan)>.001
     const editing=!!pending
-    const live=view.motion!=='pose'
+    const rehearsal=timed(view.motion)
+    const live=view.motion!=='pose'&&(!rehearsal||playing)
     if(!editing&&!moved&&!dirty&&!stamps.length&&(!live||now-last<31))return
     const dt=last?clamp((now-last)*.001,0,.052):1/60
     last=now
@@ -188,15 +195,35 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     frame.time=time
     frame.looking=chat?.29*Math.sin(age*1.73):0
     frame.pitch=chat?.11*Math.cos(age*3.8):0
-    if(first||resetPose||chat||frame.speed){
-      if(!chat&&!frame.speed){frame.time=1.39;frame.dt=1/60}
+    if(rehearsal){
+      if(playing&&!resetPose)playhead=(playhead+dt*60)%duration
+      const to=Math.floor(playhead)
+      if(resetPose||to<frameIndex||to>frameIndex+4){
+        // Rebuild a little motion history after a seek. No negative
+        // simulation deltas, no dependence on a monitor's refresh rate.
+        frameIndex=Math.max(-1,to-30)
+        const firstFrame=motionFrame(view.motion,frameIndex+1,side)
+        for(let j=0;j<10;j++)body.update(firstFrame)
+      }
+      while(frameIndex<to){
+        posed=motionFrame(view.motion,++frameIndex,side)
+        body.root.rotation.y=posed.yaw??0
+        body.update(posed)
+      }
+      report(to,playing,side,lines)
+    }else if(first||resetPose||chat){
+      body.root.rotation.y=0
+      if(!chat){frame.time=1.39;frame.dt=1/60}
       for(let i=first||resetPose?15:1;i>0;i--)body.update(frame)
-      resetPose=false
+      posed=frame
     }
-    frameBody.pose()
+    resetPose=false
+    const pinned=posed?.ride||posed?.carry||posed?.action==='phone'?1:0
+    frameBody.pose(pinned,pinned)
+    rigCheck.pose(view.motion,posed??frame,lines)
     // Keep the anatomical axes steady while sculpting. Walking and
     // speech deliberately use the entire motion, including head turns.
-    if(!chat&&!frame.speed){
+    if(!chat&&!rehearsal){
       body.rig.head.quaternion.identity()
       body.rig.head.updateMatrixWorld(true)
     }
@@ -207,8 +234,9 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     // Small fixation changes separated by rests. Stills and shape
     // comparisons keep the eyes perfectly centred.
     const glance=live&&!framingPrint&&view.motion==='idle'?fixation(time):0
-    const x=chat?1.49*Math.cos(age*2.3):glance
-    const y=chat?.44*Math.cos(age*2):-.27*Math.abs(glance)
+    const turning=view.motion==='turn'
+    const x=chat?1.49*Math.cos(age*2.3):turning?(posed?.looking??0)*1.75:glance
+    const y=chat?.44*Math.cos(age*2):turning?(posed?.pitch??0)*1.65:-.27*Math.abs(glance)
     if(guest?.mounted)guest.expression({blink,speak:speech,lookX:x/4.5,lookY:y/2.15,smile:chat?.54:.123})
     else model.pose(x,y,blink,speech,chat?.54:view.clay?0:.123,time)
     model.hair.visible=view.hair
@@ -216,19 +244,26 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     light()
     body.rig.head.getWorldPosition(point)
     const {framing}=view,h=subject.height*.01,ratio=proportion(subject).ratio*subject.build*subject.headSize
-    const full=framing==='whole',half=framing==='bust'
-    if(full)aim.set(0,h*.49,0)
+    const full=framing==='whole',half=framing==='bust',neck=framing==='neck'
+    const small=canvas.clientHeight<480,flight=view.motion==='flight'
+    if(full)aim.set(0,h*(rehearsal?(flight?.574:.49)-(small?.146:.037):.49),0)
+    else if(neck)aim.set(point.x,point.y-(small&&rehearsal?.079:.045)*ratio,point.z-.012)
     else aim.set(half?point.x*.46:point.x,point.y+(half?-.124:.037)*ratio,point.z-.01)
-    if(first||reduce||!chat&&!frame.speed&&settle<=0)anchor.copy(aim)
+    // A paused take may receive no more animation ticks. Snap the full
+    // figure into its safe area even on the first frame after a bust edit.
+    if(first||reduce||rehearsal&&(full||!playing)||!chat&&!frame.speed&&settle<=0)anchor.copy(aim)
     else anchor.lerp(aim,1-Math.exp(-dt*(frame.speed?3:15)))
     settle-=dt
-    const radius=full?1.42*h:Math.max((half?.864:canvas.clientHeight<525?.55:.482)*ratio,(half?.57:.36)*ratio/camera.aspect)
+    const span=flight?1.75:rehearsal?1.5:1.42
+    const cropHeight=neck?(small?.414:.355):half?.864:canvas.clientHeight<525?.55:.482
+    const cropWidth=neck?.328:half?.57:.36
+    const radius=full?h*span*(small&&rehearsal?1.25:1):Math.max(cropHeight,cropWidth/camera.aspect)*ratio
     // Move the live lens to the same shoulders and eye line as the
     // final print. Keep the editor's original orbit distance for retakes.
     const goal=Number(framingPrint)
     composition=Math.abs(goal-composition)<.003?goal:composition+(goal-composition)*a
-    const cropHeight=Math.max(.575,.4/camera.aspect)*ratio
-    const z=(radius*distance*(1-composition)+cropHeight*composition)/(2*Math.tan(camera.fov*rad/2))
+    const printHeight=Math.max(.575,.4/camera.aspect)*ratio
+    const z=(radius*distance*(1-composition)+printHeight*composition)/(2*Math.tan(camera.fov*rad/2))
     const heading=yaw*rad,depth=z*Math.cos(pitch)
     if(composition){
       point.y-=.029*ratio
@@ -274,7 +309,10 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     ready=true;resize();ticket=requestAnimationFrame(render)
   }).catch(e=>fail(e instanceof Error?e.message:'人物没有载入'))
   function set(v:Partial<Views>){
-    if(v.motion!==undefined){age=0;resetPose=true}
+    if(v.motion!==undefined){
+      age=0;resetPose=true;frameIndex=-1;playhead=0;playing=true;lines=false
+      if(timed(v.motion))v.framing=v.motion==='turn'?'neck':'whole'
+    }
     if(v.clay!==undefined&&subject)body.setComplexion(v.clay?porcelain:complexion(subject))
     if(v.framing){distance=zoom=1;focus=pan=0;settle=.46}
     Object.assign(view,v);dirty=true
@@ -286,6 +324,22 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
   return {
     view,face,set,
     compose(on:boolean){framingPrint=on;dirty=true;if(on)face(0)},
+    monitor(fn:typeof report){report=fn},
+    seek(n:number){
+      playing=false
+      playhead=clamp(Math.round(n),0,duration-1)
+      dirty=true
+    },
+    playback(action:'play'|'next'|'previous'|'flip'|'bones'){
+      if(action==='play')playing=!playing
+      else if(action==='flip'){side=side===1?-1:1;resetPose=true}
+      else if(action==='bones')lines=!lines
+      else{
+        playing=false
+        playhead=(Math.floor(playhead)+duration+(action==='next'?1:-1))%duration
+      }
+      dirty=true
+    },
     photograph(sheet:HTMLCanvasElement,done:(ok:boolean)=>void){
       if(!alive||!ready||onPrint)return false
       set({motion:'pose',spin:false})
@@ -313,7 +367,7 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
       alive=false;cancelAnimationFrame(ticket);observer.disconnect()
       print=onPrint=undefined;library.clear();stamps.length=0
       guest?.dispose();model?.dispose();frameBody.dispose();crop.fit(skin);crop.dispose()
-      body.dispose();scene.clear();renderer.dispose();renderer.forceContextLoss()
+      rigCheck.dispose();body.dispose();scene.clear();renderer.dispose();renderer.forceContextLoss()
     }
   }
 }

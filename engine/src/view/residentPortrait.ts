@@ -61,7 +61,7 @@ export function portraitRig(rack:PortraitRack,rig:BodyRig,skin:SkinnedMesh,cloth
       if(current&&p&&same(current,p))return false
       model?.dispose();model=undefined
       current=p
-      frame.fit(p?.bodyFrame)
+      frame.fit(p?.bodyFrame,0,p)
       if(p){
         rack.body(full,skin,p)
         model=bindHead(rack.cage,p,rig,skin,!rack.compact)

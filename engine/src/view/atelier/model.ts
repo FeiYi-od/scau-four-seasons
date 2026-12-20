@@ -21,9 +21,9 @@ export function eyelids(time:number,seed:number){
   const amount=start===6.21?.62:1
   return amount*(ramp(u,0,.087)-ramp(u,.112,.297))
 }
-export function bindHead(c:Cage,p:Portrait,rig:BodyRig,skin:SkinnedMesh,fine:boolean,preview=false,dimensions=proportion(p)){
+export function bindHead(c:Cage,p:Portrait,rig:BodyRig,skin:SkinnedMesh,fine:boolean,preview=false,dimensions=proportion(p),rise=0){
   const {ratio,vertical,lift}=dimensions
-  const surface=attachNeck(faceSurface(c,p),c,skin.geometry,ratio,vertical,lift)
+  const surface=attachNeck(faceSurface(c,p),c,skin.geometry,ratio,vertical,lift,rise)
   const fibreSet=fibre(p,pigment(c)),{material}=fibreSet
   const head=new SkinnedMesh(surface,material)
   head.bind(skin.skeleton,new Matrix4())
@@ -52,7 +52,7 @@ export function bindHead(c:Cage,p:Portrait,rig:BodyRig,skin:SkinnedMesh,fine:boo
     refit(next:Portrait,sculpt:boolean){
       if(sculpt){
         const old=head.geometry
-        head.geometry=attachNeck(faceSurface(c,next),c,skin.geometry,ratio,vertical,lift)
+        head.geometry=attachNeck(faceSurface(c,next),c,skin.geometry,ratio,vertical,lift,rise)
         old.dispose()
       }
       fibreSet.repaint(next)

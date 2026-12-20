@@ -85,6 +85,26 @@
  [data-page=closet] .equipment button,[data-page=closet] .choice button,[data-page=closet] .wear{min-height:39px}
 }
 
+/* Fit against the simulated phone itself. Its case can be much
+   narrower than the outer browser, especially on portrait displays. */
+@container case (max-width:310px){
+  #handset .studio .mannequin .studio-shortcuts button{font-size:12px;padding:0 9px}
+  #handset .studio .studio-shortcuts [data-action=atelier] svg{display:none}
+  #handset .studio .studio-shortcuts [data-action=weave-kit] span{display:none}
+  #handset .studio .swatch-name{display:block;font-size:0}
+  #handset .studio .swatch-name::before{content:attr(data-cut);font-size:clamp(10px,4.65cqw,12px)}
+  #handset .studio .equipment:has([data-action="equip-mask"]) button{font-size:12px;gap:2px;padding-inline:2px;white-space:nowrap}
+  #handset .studio .equipment:has([data-action="equip-mask"]) button svg{display:none}
+  #handset .studio .choice button{font-size:13px;white-space:nowrap;padding-inline:2px}
+}
+@container case (max-height:535px){
+  #handset[data-page=closet] .studio{gap:6px}
+  #handset[data-page=closet] .studio .mannequin{min-height:119px}
+  #handset[data-page=closet] .studio .swatches button{min-height:44px;padding:2px 0;gap:2px}
+  #handset[data-page=closet] .swatches i{width:20px;height:20px}
+  #handset[data-page=closet] .studio :is(.equipment button,.choice button,.wear){min-height:39px}
+}
+
 /* Each card is a portrait from the actual fitted runtime geometry. */
 .garments .cast-picks{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:6px;margin-bottom:8px}
 .garments .cast-picks.tops:has(:nth-child(2):last-child){grid-template-columns:repeat(2,minmax(0,1fr))}

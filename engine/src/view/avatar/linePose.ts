@@ -175,6 +175,7 @@ export class LinePose{
     this.hipRoll=air*(.39*this.roll-.078*this.scissor.x)*(1-.75*this.land)
     this.hipPitch=air*(.17*this.load-.34*this.dive*glide-.093*this.land-.085*this.lift)
   }
+  get freeLeg(){return this.air.x*(1-this.planted)}
   leg(side:number,ankle:Vector3,pelvis:Vector3,pitch:number){
     const air=this.air.x
     if(!air)return pitch

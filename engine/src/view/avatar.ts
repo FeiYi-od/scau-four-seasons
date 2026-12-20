@@ -10,6 +10,7 @@ import { PalmClearance } from './avatar/clearance'
 import { RiderBalance } from './avatar/rider'
 import {BasketMotion,type BasketSeat} from './avatar/cartSeat'
 import {CartPush,type CartContact} from './avatar/cartPush'
+import {LegFrame} from './avatar/legFrame'
 import { Boarding,type Doorway } from './avatar/boarding'
 import { SideEntry } from './avatar/sideEntry'
 import { rimWrist,type Rim } from './avatar/rim'
@@ -135,6 +136,7 @@ export function createAvatar(playerData:ArrayBuffer){
   const supply=new SupplyPalm()
   const passing=new HandoffPalm()
   const righting=new RightingMotion()
+  const legFrame=new LegFrame()
   const {root,rig,foldStrap,saddleHelmet,firstPerson,fitEye,dispose:releaseHuman,sizes,mountModel:mount,setModel:changeModel,personalHelmet,setPortrait,posePortrait,setOutfit,setComplexion,setLine,setMask,setEyes,setWet,setPocket,strain,grip:shapeGrip,ready}=makeHuman(playerData)
   const matrix=new Matrix4(),angles=new Euler()
   // Pose scratch space belongs to this actor. There are no shared animation clocks.
@@ -187,7 +189,7 @@ export function createAvatar(playerData:ArrayBuffer){
   }
   /** Analytic two-link IK with a pole vector. Feet stay at their contact points
    * through the stance phase, including on hosts with different seat heights. */
-  function chain(a:Bone,mid:Bone,b:Bone,base:Vector3,target:Vector3,pole:Vector3,lenA:number,lenB:number,guide?:Vector3,dt=0,topYaw=0,lowerYaw=0){
+  function chain(a:Bone,mid:Bone,b:Bone,base:Vector3,target:Vector3,pole:Vector3,lenA:number,lenB:number,guide?:Vector3,dt=0,topYaw=0,lowerYaw=0,shoe?:Quaternion){
     const axis=v().subVectors(target,base)
     if(axis.lengthSq()<1e-8)axis.set(0,-.0001,0)
     const dist=axis.length()
@@ -202,8 +204,14 @@ export function createAvatar(playerData:ArrayBuffer){
     guide?.copy(pole)
     const hinge=v().copy(base).addScaledVector(axis,along).addScaledVector(pole,across)
     target.copy(base).addScaledVector(axis,d)
-    linkPose(a,base,hinge,steer,dt,topYaw)
-    linkPose(b,hinge,target,steer,dt,lowerYaw)
+    if(shoe){
+      const right=legFrame.lateral(axis,pole,across,shoe)
+      pose(a,base,pointAt(v().subVectors(hinge,base),right))
+      pose(b,hinge,pointAt(v().subVectors(target,hinge),right))
+    }else{
+      linkPose(a,base,hinge,steer,dt,topYaw)
+      linkPose(b,hinge,target,steer,dt,lowerYaw)
+    }
     mid.position.copy(hinge)
     mid.quaternion.slerpQuaternions(a.quaternion,b.quaternion,.5)
     mid.scale.y=a.scale.y=b.scale.y=scale
@@ -233,7 +241,7 @@ export function createAvatar(playerData:ArrayBuffer){
   const line=new LinePose()
   let charge=0,dip=0
   let last:AvatarFrame['action']|undefined
-  const ankles=[new Vector3(),new Vector3()]
+  const ankles=[new Vector3(),new Vector3()],freeInstep=[0,0]
   const armOrigin=[new Vector3(),new Vector3()]
   const protraction=[new Vector3(),new Vector3()]
   const bend=[new Vector3(),new Vector3()]
@@ -463,6 +471,7 @@ export function createAvatar(playerData:ArrayBuffer){
     if(landing)pelvis.lerp(entry[0].p,landing)
     const ground=ride||seat||exit.balance||swim>.03||!f.grounded?undefined:f.ground
     for(const s of sides){
+      freeInstep[s<0?0:1]=0
       const ankle=ankles[s===-1?0:1],b=rig[`foot${sideKey(s)}`]
       const sole=soles[s<0?0:1]
       if(ride||seat){
@@ -495,6 +504,7 @@ export function createAvatar(playerData:ArrayBuffer){
             if(exit.active)exit.tread(s,ankle,root)
             roll=step.pitch
             bearing=step.yaw-s*.044
+            if(car)freeInstep[s<0?0:1]=car.swing(s)
           }else if(ride.cabin){
             const steps=ride.cabin.steps
             const land=(at:number)=>ease((stage-at)/.242)
@@ -531,6 +541,12 @@ export function createAvatar(playerData:ArrayBuffer){
             const step=ease((stage-.008)/.526)
             const arc=Math.sin(step*Math.PI)
             ankle.lerp(rest,step)
+            if(transfer){
+              // Cross over the tunnel with the hip, not ahead of it. A
+              // lifted sole may bank, but the heel must settle flat again.
+              ankle.x=standing.x+(rest.x-standing.x)*ease((stage-.042)/.492)
+              freeInstep[s<0?0:1]=arc*arc
+            }
             ankle.z+=(rest.z-ankle.z)*ease(step*1.83)
             lift=arc*(stroke||rest.z-dock.z>.105?.209:.258)
             ankle.z-=arc*.094
@@ -685,8 +701,10 @@ export function createAvatar(playerData:ArrayBuffer){
       // Carry the hip's rotation through the trouser leg. Keeping the bind
       // frame while the foot turns would twist the fabric around the knee.
       const footTurn=gait.bearing(s)*walk
+      const shoe=rig[`foot${k}`].quaternion
       chain(rig[`thigh${k}`],rig[`knee${k}`],rig[`shin${k}`],joint,base,pole,sizes.thigh,sizes.shin,
-        undefined,0,.63*gait.hipYaw+.29*footTurn,.24*gait.hipYaw+.68*footTurn)
+        undefined,0,.63*gait.hipYaw+.29*footTurn,.24*gait.hipYaw+.68*footTurn,ride||seat||line.freeLeg>.001?shoe:undefined)
+      legFrame.trail(rig[`shin${k}`].quaternion,shoe,ride||seat?freeInstep[s<0?0:1]:line.freeLeg)
       rig[`foot${k}`].position.copy(base)
     }
 
@@ -1349,7 +1367,9 @@ export function createAvatar(playerData:ArrayBuffer){
         grasp||socketFit||f.badminton&&(s>0||f.badminton.serving)?clasp:0)
       if(s<0)leftLoad=load
       else rightLoad=load
-      shapeGrip[handIndex](rimContact||touch,!!ride?.brake,dt,from,gripQ,ride?.bar,unhook,pointing,socketHand.button,thin)
+      const relax=action==='free'&&!f.badminton&&!device&&!ride&&!seat&&!recover&&!tool&&!grasp?
+        (1-ease(load))*(1-ease(walk*2.8))*(1-air)*(1-swim)*(1-handling.open):0
+      shapeGrip[handIndex](rimContact||touch,!!ride?.brake,dt,from,gripQ,ride?.bar,unhook,pointing,socketHand.button,thin,relax)
     }
     strain.sample(hips,chest,rig.armL.quaternion,rig.armR.quaternion,breath)
     posePortrait(t,leftLoad,rightLoad,gear)

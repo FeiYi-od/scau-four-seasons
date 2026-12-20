@@ -6,6 +6,8 @@ import test from 'node:test'
 import {gunzipSync} from 'node:zlib'
 import {Euler,SkinnedMesh,Vector3} from 'three'
 import {basePortrait,looks,type Portrait} from '../src/content/portrait'
+import {lookbook} from '../src/content/portraitPresets'
+import {portraitVariation} from '../src/content/portraitVariation'
 import {makeHuman} from '../src/view/avatar/human'
 import {readCage} from '../src/view/atelier/cage'
 import {neckline,prepareBody} from '../src/view/atelier/join'
@@ -93,7 +95,7 @@ function checkTurns(p:Portrait){
       model.pose(0,0,0,speech,speech*.4)
       turn(yaw,pitch)
       for(const [i,point] of points)head.getVertexPosition(i,point)
-      const label=p.look+' '+yaw+'/'+pitch+' speech '+speech
+      const label=[p.look,p.height,p.headSize,p.build,p.neckWidth,p.neckLength].join('/')+' '+yaw+'/'+pitch+' speech '+speech
       for(const [j,k] of rim.entries())assert.ok(skin.getVertexPosition(k,v).distanceTo(at(n+j))<1e-6,label+' split seam')
       for(const {a,b,c,normal} of triangles){
         const posed=face(a,b,c)
@@ -117,6 +119,22 @@ test('atelier / narrow and broad shoulders also work at opposing stature and nec
     checkTurns({...basePortrait(look),height:205,build:.84,headSize:1.15,neckWidth:1,neckLength:-1})
     checkTurns({...basePortrait(look),height:145,build:1.14,headSize:.88,neckWidth:-1,neckLength:1})
   }
+})
+
+test('atelier / short, broad necks clear the corner below either ear',()=>{
+  for(const look of ['jun','lin'] as const)for(const headSize of [.88,1.15]){
+    checkTurns({...basePortrait(look),height:145,build:1.14,headSize,neckWidth:1,neckLength:-1})
+  }
+})
+
+// Optional full fitting matrix. Each fitting exercises 70 turn / nod / speech combinations.
+if(process.env.ATELIER_STRESS==='1')test('atelier / 18 designs, 32 seeded faces and 128 limit combinations',()=>{
+  for(const {model} of lookbook)checkTurns(model)
+  for(let i=0;i<32;i++)checkTurns(portraitVariation(basePortrait('qiao'),1000+i,'cast',1,{gender:'any'}))
+  for(const look of looks)for(const height of [145,205])for(const neckLength of [-1,1])
+    for(const neckWidth of [-1,1])for(const build of [.84,1.14])for(const headSize of [.88,1.15]){
+      checkTurns({...basePortrait(look),height,neckLength,neckWidth,build,headSize})
+    }
 })
 
 test('atelier / an elongated jaw leaves the shortest throat room to compress while speaking',()=>{

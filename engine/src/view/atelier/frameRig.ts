@@ -1,6 +1,55 @@
 // SPDX-License-Identifier: MIT
 import {Matrix4,Mesh,Quaternion,Vector3,type Object3D,type SkinnedMesh} from 'three'
+import type {Portrait} from '../../content/portrait'
 import {frameMorph,frameOffset,frameWeight} from './figure'
+
+// Rigid details live on the thorax. They may be mounted before the first
+// fitting, cached under a different kit, or added during an outfit change.
+// Transform their local sockets only. Resident clones can share geometry.
+function yoke(bone:Object3D,playable:boolean){
+  let rise=0,frame=0,front=0,back=0,active=false
+  function dress(mesh:Object3D){
+    const name=mesh.name
+    const hood=name==='fleece-hood'
+    const high=name==='relay-collar'||name==='sprig-collar'
+    const shirt=name==='oxford-collar'||name==='camp-collar'||name==='knit-collar'
+    const sling=name==='canvas-sling'
+    if(!hood&&!high&&!shirt&&!sling&&name!=='field-scarf')return
+    if(!active){
+      mesh.position.set(0,0,0);mesh.scale.set(1,1,1)
+      return
+    }
+    const width=1-.085*frame
+    mesh.position.y=rise*(sling?.23:.92)
+    if(hood){
+      // The hood and its front drawstrings share one mesh. Fit its two
+      // faces independently about the clavicle, not about the world origin.
+      mesh.scale.set(width,1,.939+.38*(front+back))
+      mesh.position.z=-.005+.029*(back-front)
+    }else if(sling){
+      mesh.scale.set(width,1,.835+.52*front)
+      mesh.position.z=.008
+    }else{
+      mesh.scale.set(width,1,high?.868-.054*frame:1+.29*front)
+      mesh.position.z=high?-.006:shirt?.009:0
+    }
+  }
+  function added({child}:{child:Object3D}){dress(child)}
+  return (p?:Portrait,lift=0)=>{
+    if(!active&&!p)return
+    if(!active)bone.addEventListener('childadded',added)
+    if(!p)bone.removeEventListener('childadded',added)
+    active=!!p
+    if(p){
+      frame=frameWeight(p.bodyFrame)
+      const build=playable?p.build:1
+      rise=lift
+      front=(build-1)+.057*frame+.117*p.strength+.10*p.posture+.146*p.chestDepth
+      back=(build-1)-.152*frame+.118*p.scapula+.11*p.strength-.08*p.posture
+    }
+    bone.children.forEach(dress)
+  }
+}
 
 type Axis={bone:Object3D;i:number}
 type Band={mesh:Mesh;arm:Axis;wrist:Axis;bind:Matrix4;pivot:Vector3;centre:Vector3}
@@ -30,12 +79,12 @@ function sleeveFit(skin:SkinnedMesh,arms:{lower:Axis;wrist:Axis}[]){
   // once per size edit, preserving skin weights, normals and draw count.
   function cut(mesh:Mesh){
     const shape=frameMorph(mesh.geometry)
-    // Offset the floating end of a long shirt cuff toward the outside
-    // of the wrist and the hem. The rolled sleeve stays at the elbow.
+    // The base pattern now follows the measured wrist on both frames.
+    // Keep just the residual shift from the narrower forearm.
     if(mesh.name!=='rolled-sleeves'){
       const p=mesh.geometry.getAttribute('position')
       const d=shape[0]
-      for(let i=0;i<p.count;i++)d.setXYZ(i,d.getX(i)+Math.sign(p.getX(i))*.007,d.getY(i)-.01,d.getZ(i)-.002)
+      for(let i=0;i<p.count;i++)d.setXYZ(i,d.getX(i)+Math.sign(p.getX(i))*.0015,d.getY(i)-.002,d.getZ(i))
     }
     return ['position','normal'].map((key,i)=>{
       const attr=mesh.geometry.getAttribute(key)
@@ -138,7 +187,7 @@ export function frameRig(skin:SkinnedMesh,fitGrip=false){
       shoulderStep:sample(upper),elbowStep:sample(lower),wristStep,shrink,palm
     }
   })
-  const sleeves=sleeveFit(skin,sides)
+  const sleeves=sleeveFit(skin,sides),collars=yoke(chest.bone,fitGrip)
   const adjusted=sides.flatMap(s=>[s.clavicle,s.upper,s.hinge,s.lower,...s.palm.map(e=>e.j)])
   const copies=new Map<Matrix4,Matrix4>()
   for(const {i} of adjusted){
@@ -225,7 +274,8 @@ export function frameRig(skin:SkinnedMesh,fitGrip=false){
       bone.position.copy(bind.position);bone.quaternion.copy(bind.quaternion);bone.scale.copy(bind.scale)
     }
   }
-  function fit(bodyFrame=1){
+  function fit(bodyFrame=1,rise=0,portrait?:Portrait){
+    collars(portrait,rise)
     const next=frameWeight(bodyFrame)
     if(weight===next)return
     unpose()

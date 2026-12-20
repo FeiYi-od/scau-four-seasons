@@ -34,7 +34,7 @@ if(position.y>1.088&&position.y<1.48){
   transformed.x+=.019*position.x*inhale;
   float neck=1.4457+.2047*position.z+.0259*x+3.3285*x*x+3.8876*position.z*position.z-position.y;
   float rim=1.-smoothstep(.003,.015,abs(neck-.008));
-  transformed.xz+=rim*.029*vec2(position.x,position.z-.021);
+  transformed.xz+=rim*.023*(1.-smoothstep(-.023,.023,position.z))*vec2(position.x,position.z-.021);
 }
 `
 

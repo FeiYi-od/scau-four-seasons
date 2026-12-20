@@ -7,6 +7,12 @@ import {esc,ico,btn} from './icons'
 type Wardrobe=Record<Persona['outfit'],string>
 export const clothes:Wardrobe={home:'日常',court:'07 球衣',trail:'户外夹克',weave:'织跃',varsity:'榕荫校队',expedition:'岭野远行',
   scholar:'竹影书院',kapok:'木棉晴日',mist:'湖雾连帽',sprig:'新叶棒球衫',relay:'藏青运动衫',pine:'松青短袖'}
+// Narrow cases show the cut, while the full catalogue name remains
+// available to assistive technology and the in-world phone texture.
+function swatchName(name:string){
+  const label=esc(name),short=esc(name.length>4?name.slice(-3):name)
+  return '<span class="swatch-name" data-cut="'+short+'">'+label+'</span>'
+}
 const flight:Wardrobe={...clothes,home:'滑行服',court:'竞速服',trail:'山地风衣'}
 export const colors:Wardrobe={
   home:'#ede5cd',court:'#146b5b',trail:'#d6532b',
@@ -163,9 +169,9 @@ export class Studio{
       (this.view.wardrobe.canImport?btn('import-body','load','导入本地角色','<span>导入本地角色</span><small>GLB · VRM · FBX · OBJ · MMD</small>','import-body'):''):
       (jackets?'<div class="cast-picks tops">'+jackets+'</div>':p.model==='custom'?'<p>这件服装随模型导入。选择内置角色可试穿校内服装。</p>':
         '<div class="swatches">'+outfits.map(key=>
-          '<button data-action="outfit:'+action(key)+'" aria-pressed="'+(p.outfit===key)+'">'+
+          '<button data-action="outfit:'+action(key)+'" aria-label="'+esc((p.model==='kite'?flight:clothes)[key])+'" aria-pressed="'+(p.outfit===key)+'">'+
           '<i style="background:'+(p.model==='kite'?flightColors:colors)[key]+'">'+(p.outfit===key?ico('check'):'')+'</i>'+
-          esc((p.model==='kite'?flight:clothes)[key])+'</button>').join('')+'</div>')
+          swatchName((p.model==='kite'?flight:clothes)[key])+'</button>').join('')+'</div>')
     const active=document.activeElement as HTMLElement
     const focus=unit.contains(active)?active?.dataset.action:null
     const scrolled=garments.querySelector<HTMLElement>('.library')?.scrollTop??0
@@ -184,11 +190,11 @@ export class Studio{
     const response=unit.querySelector<HTMLElement>('.wardrobe-response')!
     response.classList.remove('error')
     response.textContent=[p.reel?(this.view.compact?'左右索可同时牵引，松手放线。':'左右键各控制一只手，按住牵引，松开脱离。按住 Q 时可用空格连续接索。'):'',
-      custom?.kind==='rigid'?'无骨架，仅整体跟随。':'',selected?'':models&&custom?(custom.stored?'模型保留在本机。':'仅本次可用。'):''].filter(Boolean).join('')
+      custom?.kind==='rigid'?'未识别出可驱动的人形，仅整体跟随。':'',selected?'':models&&custom?(custom.stored?'模型保留在本机。':'仅本次可用。'):''].filter(Boolean).join('')
     if(focus)unit.querySelector<HTMLButtonElement>('[data-action="'+CSS.escape(focus)+'"]')?.focus({preventScroll:true})
     this.pending('试装中')
     try{
-      await this.fitting!.show(p)
+      await this.fitting!.show(p,model=>this.view.fitStudent(model,this.view.w.state.playerPortrait))
       if(ticket!==this.revision)return
       unit.querySelector('.model-state')!.textContent=''
       const apply=unit.querySelector<HTMLButtonElement>('.wear')!

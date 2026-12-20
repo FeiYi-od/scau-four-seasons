@@ -95,7 +95,7 @@ export function costume({makeHuman,attachNeck,neckline,complexion,headOffset,pro
     body.skeleton.pose()
     human.rig.helmet.visible=human.rig.phone.visible=false
     const frame=frameRig(body)
-    frame.fit(p.bodyFrame)
+    frame.fit(p.bodyFrame,0,p)
     human.setOutfit(style)
     frame.pose()
     human.root.updateMatrixWorld(true)

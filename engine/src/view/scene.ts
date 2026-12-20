@@ -372,10 +372,15 @@ export class View{
     shadow.material.opacity=(.58-this.roof*.04)/(1+height*1.85)
   }
   remember(){this.presentation.remember(this.bindings.keys())}
+  // The preview and live avatar have separate skeletons. Both take their
+  // face, complexion, frame and hair from the same committed student.
+  fitStudent(model:Pick<View['player'],'setPortrait'>,p:TravelState['playerPortrait']){
+    model.setPortrait(this.neighbours.atelier,p,!this.compact)
+  }
   private dressPlayer(s:TravelState){
     const p=s.playerPortrait
     this.wardrobe.sync(s.appearance??(p&&p.attire!=='authored'?{model:'human',outfit:p.attire,reel:false}:undefined))
-    this.player.setPortrait(this.neighbours.atelier,p,!this.compact)
+    this.fitStudent(this.player,p)
   }
   private updatePose(dt:number,s:TravelState){
     this.dressPlayer(s)

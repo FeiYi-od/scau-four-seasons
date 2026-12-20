@@ -36,7 +36,7 @@ function live(p:Portrait,style:Kit){
     player.root.scale.set(p.build,proportion(p).bodyY,p.build)
     skin.skeleton.pose()
     player.setOutfit(style)
-    frame.fit(p.bodyFrame)
+    frame.fit(p.bodyFrame,0,p)
     frame.pose()
     player.root.updateMatrixWorld(true)
     player.root.traverseVisible(m=>{

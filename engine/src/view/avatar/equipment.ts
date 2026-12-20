@@ -55,7 +55,11 @@ function cuffs(pattern:Pattern,skeleton:Skeleton,material:MeshStandardMaterial,r
   const mesh=garment([['sleeveL',pattern],['sleeveR',pattern]],skeleton,material,rest)
   const {position,skinIndex,skinWeight}=mesh.geometry.attributes
   for(let i=0;i<position.count;i++){
-    const side=position.getX(i)<0?'L':'R',y=position.getY(i)
+    // Measured section centres of the scanned sleeve at the rib and at
+    // the wrist differ from the line between the elbow and palm joints.
+    const x=position.getX(i),side=x<0?'L':'R',y=position.getY(i)-.009
+    const end=Math.min(1,Math.max(0,(.97-y)/.05))
+    position.setXYZ(i,x+Math.sign(x)*(.004+.007*end),y,position.getZ(i)-.005*end)
     const upper=y>=.945
     const back=parts.indexOf(upper?'sleeve'+side as Part:'hand'+side as Part)
     const t=Math.max(0,Math.min(1,upper?(y-.949)/.088:(.94-y)/.079))
@@ -63,6 +67,7 @@ function cuffs(pattern:Pattern,skeleton:Skeleton,material:MeshStandardMaterial,r
     skinIndex.setXYZW(i,parts.indexOf('wrist'+side as Part),back,0,0)
     skinWeight.setXYZW(i,1-blend,blend,0,0)
   }
+  mesh.geometry.computeVertexNormals()
   return mesh
 }
 
