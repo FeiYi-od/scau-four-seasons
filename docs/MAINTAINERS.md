@@ -4,6 +4,8 @@
 
 **能说清改了什么、怎样看见、哪里还没测，就可以开始审。** 想改一栋楼、一段校道或一个玩法，都可以直接准备 PR。无需先认领，也不用先开 Issue。独立游戏和个人改编可以留在 Fork，欢迎到[五山作品展](showcase/README.md)分享。
 
+涉及引擎、玩法和工具时，按[复用清单](REUSE.md)检查有无现成入口。共用能力缺失请[提特性 Issue](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=engine.yml)或关联已有讨论，复测新旧调用方。现有能力够用时直接评审 PR。
+
 ## 给其他维护者的 AI Agent
 
 仓库自带 [`$wushan-maintain`](../.agents/skills/wushan-maintain/SKILL.md)。在可信的仓库副本中使用。能发现仓库 Skill 的工具可直接调用，其他 Agent 可从 [AGENTS.md](../AGENTS.md) 读同一文件。无需作者的电脑、聊天记录或模型账号。

@@ -8,6 +8,8 @@
 
 ## 改五山引擎
 
+先对照[共用能力清单](docs/REUSE.md)，找一个相近的成功例子。优先改数据或扩展现有接口，尽量让不同活动共用对话、输入、碰撞和事件。缺少共用能力时，先搜已有讨论，再[提交特性 Issue](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=engine.yml)，附上场景、卡点和验收办法。能直接复用的改动照常提 PR。
+
 从 [engine/](engine/README.md) 对应模块开始。给新能力提交最小复现、测试和来源说明，改动玩家操作时附键鼠和触屏结果。引擎和建模使用同一个仓库，同样向 `main` 发 PR。无需先要求维护者开放接口。
 
 ## 给《游历五山》写玩法

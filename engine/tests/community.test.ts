@@ -148,7 +148,8 @@ test('community / upgrading a real pre-resident campus layout adds only the miss
   delete old.state.social
   const legacy='7387e6189ed8b88cbd2d93f61a77c705f26407b864650e144a4803ef65fb02fe'
   const migration=campus.upgrades!.find(d=>d.from.includes(legacy))!
-  assert.equal(migration.introduced?.length,37)
+  assert.equal(migration.introduced?.length,38)
+  assert(migration.introduced!.includes('liuyi.ball'))
   assert(migration.introduced!.includes('errand.supper'))
   for(const id of migration.introduced!)delete old.objects[id]
   for(const id of migration.parked??[]){delete old.objects[id];delete old.state.vehicles[id]}
@@ -160,7 +161,7 @@ test('community / upgrading a real pre-resident campus layout adds only the miss
   assert.equal(Object.keys(social(w).people).length,list.length)
   assert(!old.state.social)
   for(const id of migration.introduced!){
-    if(id==='errand.supper')assert(dist(w.position(id),w.defs.get(id)!.p)<.01)
+    if(id==='errand.supper'||id==='liuyi.ball')assert(dist(w.position(id),w.defs.get(id)!.p)<.01)
     else assert(w.physics.stored.has(id))
   }
   const current=w.save()

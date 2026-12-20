@@ -1,10 +1,11 @@
 import type {World} from '../kernel/world'
 import type {View} from '../view/scene'
-import {clamp} from '../kernel/math'
+import {clamp,look,plane,wave} from '../kernel/math'
 import {walkStick} from '../systems/pace'
 import {drivingStick} from './drivingStick'
 import {crouchDepth} from '../systems/stance'
 import {screenDelta} from './display'
+import {FootballKeys,type BallAction} from './footballKeys'
 import {MouseLook} from './mouseLook'
 import {FlightLook} from './flightLook'
 import {releaseInputs} from '../systems/actor'
@@ -24,6 +25,11 @@ export class Controls{
   stroke=0
   sensitivity=1
   private heldTime=0
+  private shooting=false
+  readonly footballKeys=new FootballKeys()
+  private shotKey?:string
+  private alignBall=0
+  private passBuffer?:{until:number;op:BallAction;power?:number;field:string;heading?:number;corner?:number}
   private last:Motion=rest()
   private safeStop=false
   private drag:number|null=null
@@ -45,7 +51,9 @@ export class Controls{
   readonly mouse:MouseLook
   get pointerLock(){return this.mouse.locked}
   onAction:(id:string)=>void=()=>{}
+  onReply?:(code:string,repeat:boolean)=>boolean
   constructor(private w:World,private view:View){
+    try{this.footballKeys=new FootballKeys(localStorage.getItem('wushan.controls.football'))}catch{}
     try{this.strolling=localStorage.getItem('wushan.controls.pace')!=='jog'}catch{}
     const canvas=view.renderer.domElement
     const pointer=(x:number,y:number,mobile=false)=>this.turnBy(x,y,mobile)
@@ -57,10 +65,10 @@ export class Controls{
       if(!this.active)return
       if(e.pointerType==='mouse'){
         if(e.button===0||e.button===2&&w.state.appearance?.reel)this.mouse.enter()
-        if(e.button===2)this.lineDown('mouse')
-        if(e.button===0&&!w.actor.held)this.leftWrist()
+        if(e.button===2&&!this.onPitch())this.lineDown('mouse')
+        if(e.button===0&&!w.actor.held&&!this.onPitch()&&!this.footballReady())this.leftWrist()
       }
-      if(e.pointerType==='mouse'&&e.button===0&&(w.actor.held||w.state.badminton)){
+      if(e.pointerType==='mouse'&&e.button===0&&(w.actor.held||w.state.badminton||this.footballReady())){
         this.shot=e.pointerId;this.beginShot()
       }else if(this.drag===null){
         this.drag=e.pointerId;this.lastX=e.clientX;this.lastY=e.clientY
@@ -71,8 +79,8 @@ export class Controls{
     // pointerup can wait for the last button of a chord.
     canvas.addEventListener('mousedown',e=>{
       if(w.actor.device&&e.button===0&&e.buttons&2){this.beginShot();return}
-      if(e.button===2)this.lineDown('mouse')
-      if(e.button===0&&e.buttons&2&&!w.actor.held)this.leftWrist()
+      if(e.button===2&&!this.onPitch())this.lineDown('mouse')
+      if(e.button===0&&e.buttons&2&&!w.actor.held&&!this.onPitch())this.leftWrist()
     })
     window.addEventListener('mouseup',e=>{
       if(e.button===0)this.lineUp('mouse-left')
@@ -116,12 +124,11 @@ export class Controls{
       if(this.editing||e.defaultPrevented)return
       if(e.target instanceof HTMLElement&&e.code!=='Escape'&&
         (e.target.matches('input,textarea,select')||e.target.isContentEditable))return
+      // Let the visible conversation own its shortcuts, including new
+      // activities. A reply must not also move the camera or start a kick.
       if(this.active&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.isComposing&&
-        (e.code==='ArrowUp'||e.code==='ArrowDown'||e.code==='ArrowLeft'||e.code==='ArrowRight'||e.code==='Enter'||e.code==='NumpadEnter')&&
-        (w.state.social?.reply?.aside?.step==='reply'||w.society.dialogue?.offer)){
+          this.onReply?.(e.code,e.repeat)){
         e.preventDefault()
-        if(!e.repeat)this.onAction(e.code==='ArrowUp'||e.code==='ArrowLeft'?'prev-reply':
-          e.code==='ArrowDown'||e.code==='ArrowRight'?'next-reply':'pick-reply')
         return
       }
       if(this.active&&!e.repeat&&(e.code==='ControlLeft'||e.code==='ControlRight')&&!e.metaKey&&!e.altKey){
@@ -149,13 +156,35 @@ export class Controls{
       }
       if(e.code==='Space'||e.code.startsWith('Arrow'))e.preventDefault()
       if(e.repeat)return
-      if(/^Key[WASD]$/.test(e.code))this.mouse.movementKey()
+      const phase=w.state.football?.phase
+      if(phase&&phase!=='play'&&phase!=='goal'&&phase!=='out'){
+        if(phase==='result'&&['Enter','NumpadEnter','KeyX'].includes(e.code))this.onAction('football:leave')
+        else if(e.code==='KeyX')this.onAction('cancel')
+        e.preventDefault()
+        return
+      }
+      if(/^Key[WASD]$/.test(e.code)&&!this.onPitch())this.mouse.movementKey()
       this.keys.add(e.code)
+      this.footballKeys.begin(this.onPitch(),this.keys)
+      if(this.onPitch()&&e.code==='KeyT'){this.switchFootballKeys();e.preventDefault();return}
+      if(this.onPitch()&&(phase==='play'||!phase)){
+        const action=this.footballKeys.press(e.code,w.state.tick)
+        if(action){
+          if(action==='shoot'){
+            if(w.football.context()?.challenge)this.onAction('football:challenge')
+            else if(!this.shooting){this.beginShot();if(this.shooting)this.shotKey=e.code}
+          }else this.soccer(action)
+          e.preventDefault();return
+        }
+        if(this.footballKeys.classic&&e.code==='KeyE')return
+      }
       switch(e.code){
-        case 'KeyE':this.onAction('use');break
+        case 'Digit1':case 'Numpad1':this.soccer('practice');break
+        case 'KeyE':if(!this.soccer('use'))this.onAction('use');break
         case 'KeyF':{
           const cart=!w.actor.held&&!w.actor.riding&&!w.actor.transition&&!w.actor.seated?w.focus():undefined
           const seat=w.seatChoice()?.seat
+          if(!seat&&!cart?.ride&&!w.panelFocus()&&this.soccer('play'))break
           this.onAction(w.society.dialogue?.other?'other':w.panelFocus()?'panel':
             cart?.ride?.cart?'cart-seat:'+cart.id:seat?.entry&&!w.actor.tether?'passenger:'+seat.slot:'use')
           break
@@ -170,10 +199,11 @@ export class Controls{
             this.onAction('pace:'+pace)
           }
           break
-        case 'KeyB':this.onAction(w.state.badminton||w.actor.racket?'smash':w.actor.riding?'bell':'serve');break
-        case 'KeyR':this.onAction(w.actor.device?'device-alt':w.state.badminton||w.actor.racket?'net-drop':'rotate');break
+        case 'KeyB':if(this.soccer('reset'))break;this.onAction(w.state.badminton||w.actor.racket?'smash':w.actor.riding?'bell':'serve');break
+        case 'KeyR':if(this.soccer('through'))break;this.onAction(w.actor.device?'device-alt':w.state.badminton||w.actor.racket?'net-drop':'rotate');break
         case 'KeyY':if(w.actor.device)this.onAction('device-swap');break
         case 'KeyQ':
+          if(this.soccer('find'))break
           if(w.actor.water?.swimming)break
           if(w.actor.held&&!w.actor.device)this.onAction('reverse')
           else this.lineDown('key')
@@ -189,9 +219,10 @@ export class Controls{
           if(w.actor.tether&&!w.actor.grounded)this.transfer()
           else if(!w.actor.riding&&!w.actor.water?.submerged)this.onAction('jump')
           break
-        case 'Enter':
-          if(w.state.social?.intro)this.onAction('use')
-          else this.beginShot()
+        case 'NumpadEnter':case 'Enter':
+          if(this.onPitch()&&w.football.context()?.canAsk)this.soccer('play')
+          else if(w.state.social?.intro)this.onAction('use')
+          else if(!this.shooting){this.beginShot();this.shotKey=e.code}
           e.preventDefault();break
       }
     })
@@ -199,7 +230,7 @@ export class Controls{
       if(this.editing)return
       this.keys.delete(e.code)
       if(e.code==='KeyQ')this.lineUp('key')
-      if(e.code==='Enter')this.endShot()
+      if(e.code===this.shotKey){this.endShot();this.shotKey=undefined}
     })
   }
   private leftWrist(){
@@ -280,6 +311,7 @@ export class Controls{
     this.drag=null;this.shot=null;this.dx=0;this.dy=0
     if(!keepWalk)this.joystick={x:0,y:0}
     this.view.holding=false;this.heldTime=0
+    this.shooting=false;this.view.footballWind=0;this.alignBall=0;this.passBuffer=undefined;this.shotKey=undefined
     for(const cmd of releaseInputs(this.w.state)){
       // A walk → phone → walk hand-off should not interrupt stride or
       // insert a synthetic stop into the command recording.
@@ -297,13 +329,76 @@ export class Controls{
     const yaw=this.w.state.badminton?this.w.actor.yaw+Math.PI/2:0
     this.w.request({type:'swing',shot,aim:clamp(lateral-Math.sin(yaw)*3,-1,1)})
   }
+  private onPitch(){
+    const s=this.w.state
+    return !!s.training||!!s.football&&s.football.phase!=='invite'
+  }
+  switchFootballKeys(){
+    if(!this.onPitch())return
+    const next=this.footballKeys.swap(this.w.state.tick)
+    for(const code of this.keys)if(walkKey(code)||code==='KeyE')this.keys.delete(code)
+    this.passBuffer=undefined;this.endShot(true)
+    try{localStorage.setItem('wushan.controls.football',next)}catch{}
+  }
+  private footballReady(){
+    const c=this.w.football.context()
+    return c?.available&&(c.play||c.training&&c.phase==='practice'&&c.distance<2.9)
+  }
+  /** Buffer an early press for less than a stride. Seeing a pass
+   * coming should be enough to play a first-time shot or a one-two. */
+  private kick(op:BallAction,power?:number){
+    const c=this.w.football.context()
+    if(!c?.available||!c.play&&!c.training)return
+    const aim=op==='shoot'&&!this.shotKey&&!this.joystick.x&&!this.joystick.y?{}:
+      this.footballKeys.aim(this.keys,this.joystick,this.w.actor.yaw,op)
+    this.passBuffer=undefined
+    if(c.kick)this.w.request({type:'football',op,power,...aim})
+    else if(c.distance<6)this.passBuffer={until:this.w.state.tick+24,op,power,field:c.field,...aim}
+  }
+  soccer(intent:string){
+    const c=this.w.football.context()
+    if(!c)return false
+    if(intent==='practice'){
+      if(c.phase!=='practice'||!c.training&&!c.carrying&&(!c.available||c.distance>1.82))return false
+      this.onAction('football:practice');return true
+    }
+    if(intent==='play'||intent==='use'&&(c.phase==='invite'||c.canAsk)){
+      if(!c.zone||c.phase==='practice'&&!c.canAsk)return false
+      if(c.phase==='invite'||c.phase==='practice')this.onAction('football:'+(c.phase==='invite'?'start':'invite'))
+      return true
+    }
+    if(intent==='find'){
+      if(!c.available||!c.play&&!c.zone)return false
+      this.alignBall=.58;return true
+    }
+    if(intent==='reset'){
+      if(!c.zone||c.phase!=='practice')return false
+      this.onAction('football:reset');return true
+    }
+    if(c.phase!=='practice'&&!c.play)return true
+    if(!c.available||!c.play&&(!c.training||!c.kick))return false
+    if(intent==='through'||intent==='use'||intent==='loft'||intent==='pass'){
+      if(c.challenge)this.onAction('football:challenge')
+      else if(c.play&&!c.kick&&c.distance>2.5)this.onAction('football:call')
+      else this.kick(intent==='use'?'pass':intent)
+      return true
+    }
+    return false
+  }
   beginShot(){
     if(this.active&&this.w.actor.device){this.w.request({type:'activate'});return}
     if(this.active&&(this.w.state.badminton||this.w.actor.racket)){this.swing('clear');return}
+    if(this.active&&!this.shooting&&this.footballReady()){
+      this.heldTime=0;this.shooting=true;return
+    }
     if(!this.active||!this.w.actor.held||this.view.holding)return
     this.view.holding=true;this.heldTime=0
   }
   endShot(cancel=false){
+    if(this.shooting){
+      if(!cancel)this.kick('shoot',clamp(.26+this.heldTime*1.25))
+      this.shooting=false;this.view.footballWind=0;this.shotKey=undefined
+    }
     if(this.view.holding&&this.w.actor.held){
       if(cancel)this.w.request({type:'charge',value:0})
       else this.w.request({type:'throw',charge:this.w.actor.charge,assist:this.view.assist})
@@ -325,8 +420,10 @@ export class Controls{
     if(this.relay&&this.w.actor.tether?.start!==this.relay.start)this.syncRelay()
     this.lookTime-=dt
     const down=(s:string)=>this.keys.has(s)?1:0
-    const lateral=down('KeyD')-down('KeyA'),ahead=down('KeyW')-down('KeyS')
-    const thumb=this.joystick,force=!!(down('ShiftLeft')||down('ShiftRight')||this.running)
+    const field=this.active&&this.onPitch()
+    this.footballKeys.begin(field,this.keys)
+    const {x:lateral,y:ahead,run}=this.footballKeys.axes(this.keys)
+    const thumb=this.joystick,force=!!(run||down('ShiftLeft')||down('ShiftRight')||this.running)
     const analogue=!force&&!lateral&&!ahead&&!a.riding&&!a.transition&&!a.water?.swimming&&!a.tether&&!a.flight
     const quiet=(v:number)=>Math.abs(v)<.095?0:v
     const sx=analogue?thumb.x:quiet(thumb.x),sy=analogue?thumb.y:quiet(thumb.y)
@@ -341,7 +438,7 @@ export class Controls{
     let sprint=force||reach>.89
     if(this.safeStop&&(x||y||!a.riding&&a.transition?.kind!=='mount'||a.riding&&Math.abs(this.w.state.vehicles[a.riding].speed)<.02))this.safeStop=false
     const brake=this.safeStop||this.braking||!!(a.riding&&down('Space'))
-    if(!this.phoneWalk&&!a.riding&&!a.water?.swimming&&!a.transition&&!a.tether&&!a.flight&&!reach&&this.strolling&&!sprint){
+    if(!this.phoneWalk&&!a.riding&&!a.water?.swimming&&!a.transition&&!a.tether&&!a.flight&&!reach&&this.strolling&&!this.w.state.football?.players.length&&!this.w.state.training&&!sprint){
       const half=.5/Math.max(1,Math.hypot(x,y))
       x*=half;y*=half
     }
@@ -360,6 +457,8 @@ export class Controls{
       const rate=walkStick(x,y,crouchDepth(a))
       x=rate.x;y=rate.y;sprint=rate.sprint
     }else if(!a.riding&&reach>0&&reach<.89){x=clamp(x*1.24,-1,1);y=clamp(y*1.24,-1,1)}
+    const phase=this.w.state.football?.phase
+    if(phase==='gather'||phase==='ready'||phase==='huddle'||phase==='lineup'||phase==='leave')x=y=0
     const vertical=a.water?.swimming?clamp(this.stroke+down('Space')-down('KeyQ'),-1,1):0
     const travel=!this.view.first&&!a.held&&!a.riding&&!a.transition&&!a.seated&&!a.water?.swimming
     const orient=this.w.state.badminton?'view':travel&&(x||y||this.last.orient==='travel'&&a.facing?.course)?'travel':undefined
@@ -374,11 +473,22 @@ export class Controls{
     const flying=!a.grounded&&(a.flight||a.tether)
     // A keyboard player can bank the camera without a mouse. A deliberate
     // look or a thumb drag takes priority over the linked turn.
-    const turn=down('ArrowRight')-down('ArrowLeft')
+    const turn=this.footballKeys.classic?0:down('ArrowRight')-down('ArrowLeft')
     const bank=flying&&!turn&&this.lookTime<=0&&this.drag===null?x:0
     const dx=dt*(turn*(flying?2.87:2.2)+bank*1.72)
-    const dy=(down('ArrowDown')-down('ArrowUp'))*dt*1.38
+    const dy=this.footballKeys.classic?0:(down('ArrowDown')-down('ArrowUp'))*dt*1.38
     let yaw=a.yaw-this.dx-dx
+    if(this.alignBall>0){
+      if(dx||dy||this.dx||this.dy)this.alignBall=0
+      const c=this.w.football.context()
+      if(c&&this.alignBall>0){
+        const ball=this.w.position(c.ball),d=plane(a.p,ball),turn=wave(look(a.p,ball)-a.yaw)
+        if(d>.55)yaw+=turn*(1-Math.exp(-dt*11))
+        const pitch=d<2?-.27:clamp(Math.atan2(ball[1]-a.p[1]-1.7,d),-.28,.13)
+        this.dy+=(a.pitch-pitch)*(1-Math.exp(-dt*10))
+      }
+      this.alignBall=Math.max(0,this.alignBall-dt)
+    }
     if(a.riding&&!a.transition&&this.lookTime<0&&this.drag===null&&!dx){
       const v=this.w.state.vehicles[a.riding]
       if(Math.abs(v.speed)>.5)yaw+=Math.atan2(Math.sin(v.yaw-yaw),Math.cos(v.yaw-yaw))*(1-Math.exp(-dt*4.4))
@@ -389,6 +499,20 @@ export class Controls{
     if(yaw!==a.yaw||this.dy||dy||follow){
       this.w.request({type:'look',yaw,pitch:a.pitch-this.dy-dy+follow})
       this.dx=0;this.dy=0
+    }
+    if(this.passBuffer){
+      const c=this.w.football.context(),b=this.passBuffer
+      if(!c||!c.available||c.field!==b.field||this.w.state.tick>b.until||!c.play&&c.phase!=='practice')this.passBuffer=undefined
+      else if(c.kick){
+        this.passBuffer=undefined
+        const {op,power,heading,corner}=b
+        this.w.request({type:'football',op,power,heading,corner})
+      }
+    }
+    if(this.shooting){
+      this.heldTime+=dt
+      if(!this.footballReady())this.endShot(true)
+      else this.view.footballWind=clamp(this.heldTime*1.25+.04)
     }
     if(!a.held)this.view.holding=false
     if(this.view.holding){

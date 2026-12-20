@@ -7,6 +7,7 @@ import type {Vec} from '../content/schema'
 import type {LandingPages} from './landingPages'
 import {plane} from '../kernel/math'
 import {blend,FlightClock,FlightPath,range} from './flightPath'
+import {overfly} from './flightCamera'
 import {FlightPlate,type Sector,type TileRead} from './flightPlate'
 
 type Trip={
@@ -161,7 +162,7 @@ export class Transit{
     if(t.clock.phase==='lift'){
       c.position.copy(t.lift.position);c.quaternion.copy(t.lift.quaternion);c.fov=t.lift.fov
     }
-    const [x,y,z]=s.p,to=new T.Vector3(x,y,z),up=new T.Vector3(-Math.sin(s.yaw),0,-Math.cos(s.yaw))
+    const [x,y,z]=s.p
     const roof=t.clock.phase==='lift'?t.roof:t.settle??Infinity
     const h=this.high
     if(roof<t.path.span*.68){
@@ -174,18 +175,7 @@ export class Transit{
       c.updateProjectionMatrix();c.updateMatrixWorld()
       return
     }
-    const top=new T.Vector3(x,y+s.span/(2*Math.tan(Math.PI/6)),z)
-    const q=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(top,to,up))
-    const origin=c.position.y
-    c.position.lerp(top,range(h,.14,.77))
-    c.position.y=blend(origin,top.y,h*(.065+.935*h))
-    const aim=to.clone()
-    aim.y+=1.04
-    const track=new T.Quaternion().setFromRotationMatrix(new T.Matrix4().lookAt(c.position,aim,new T.Vector3(0,1,0)))
-    if(h<.745)c.quaternion.slerp(track,range(h,.015,.35))
-    c.quaternion.slerp(q,range(h,.415,.723))
-    c.fov=blend(c.fov,60,h)
-    c.updateProjectionMatrix();c.updateMatrixWorld()
+    overfly(c,s,h)
   }
   draw(renderer:T.WebGLRenderer,sky:Sky,camera:T.PerspectiveCamera){
     const t=this.trip

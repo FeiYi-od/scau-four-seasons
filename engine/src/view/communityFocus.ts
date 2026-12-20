@@ -34,16 +34,18 @@ export class ConversationFocus{
     const target=n&&!r&&!receipt?w.society.errands.target():undefined
     const cue=q.journal?.cue
     const neighbour=receipt?.person??target?.id??n?.note?.who??(cue&&s.tick-cue.tick<3.4*HZ?cue.who:undefined)
-    const host=pass?.host??(r?.story||r?.aside||r?.kind==='offer'&&r.page!=='again'?r.id:neighbour)
+    const soccer=s.football
+    const pitch=soccer&&(soccer.phase==='invite'||soccer.phase==='huddle')?w.football.current?.host:undefined
+    const host=pitch?.id??pass?.host??(r?.story||r?.aside||r?.kind==='offer'&&r.page!=='again'?r.id:neighbour)
     if(host&&this.speaker!==host){
       this.speaker=host
-      this.shoulder=wave(look(a.p,q.people[host].p)-a.yaw)>.09?-1:1
+      this.shoulder=wave(look(a.p,pitch?w.position(host):q.people[host].p)-a.yaw)>.09?-1:1
     }
     const id=this.speaker
-    if(!id||!q.people[id])return
-    const pos=q.people[id].p,range=plane(pos,a.p)
-    const actor=q.people[id],bend=actor.lace?laceAt((s.tick-actor.lace.at)/HZ)?.depth??0:0
-    const scale=heightRatio(residentHeight(w.defs.get(id),actor))
+    if(!id||!q.people[id]&&!w.defs.get(id)?.footballer)return
+    const pos=w.position(id),range=plane(pos,a.p)
+    const actor=q.people[id],bend=actor?.lace?laceAt((s.tick-actor.lace.at)/HZ)?.depth??0:0
+    const scale=actor?heightRatio(residentHeight(w.defs.get(id),actor)):1
     const centre:Vec=[pos[0],pos[1]+(1.38-.55*bend)*scale,pos[2]]
     const screen=this.point.fromArray(centre).project(cam)
     const visible=screen.z>0&&screen.z<1?ease((.83-Math.max(Math.abs(screen.x),Math.abs(screen.y)))/.47):0
@@ -55,7 +57,7 @@ export class ConversationFocus{
     // Preserve both eye lines from a deliberate question through its
     // reply. An automatic call across a path gets only a light emphasis.
     const conversation=r?.story||r?.aside||r?.kind==='offer'&&!w.defs.get(r.id)?.resident?.inviteRange
-    const level=pass||receipt||r?.page||conversation?1:neighbour===id?(target?.id===id?.84:.79):.52
+    const level=pitch||pass||receipt||r?.page||conversation?1:neighbour===id?(target?.id===id?.84:.79):.52
     const blend=invited?visible*still*attentive*ease((range-.62)/.56)*ease((6.2-range)/1.65)*level:0
     this.framing.move(blend,blend>this.framing.x?6.1:turn>.02||still<.25?12:7.35,dt)
     const amount=this.framing.x

@@ -1,3 +1,4 @@
+import {gateTicks} from './vehicleShell'
 import type {World} from './world'
 import {matches} from './events'
 import {consequenceDepth,ruleLimit,ruleLimits} from './rules'
@@ -12,7 +13,9 @@ import {validRacket} from '../systems/racketPractice'
 import {canDribble,createDribble,validDribble} from '../systems/dribble'
 import {actorIssue} from '../systems/actor'
 import {validDevices} from '../systems/handheld'
+import {validFootball} from '../systems/football/restore'
 import {validCommunity} from '../systems/community/restore'
+import {basketPair} from '../content/basket'
 import {validRighting} from '../systems/rightBike'
 import {arrivalActive} from '../systems/focus'
 import {validCycle} from '../systems/clock'
@@ -65,9 +68,16 @@ export function validateSave(w:World,input:Save){
     arrivalActive(a,s.tick),'invalid-arrival-aim')
   requireValid(a.stride===undefined||num(a.stride,1)&&a.stride>=0&&a.stride<1,'invalid-stride')
   if(a.reach!==undefined)requireValid(a.held&&validReach(a,w.defs.get(a.held),s.tick),'invalid-reach')
+  if(a.loading!==undefined){
+    const f=a.loading
+    requireValid(f&&bool(f.board)&&tick(f.at)&&f.at<=s.tick&&s.tick-f.at<=270&&f.cause&&cause(f.cause)&&
+      !!basketPair(w.defs.get(f.host),w.defs.get(f.item))&&['lift','over','wait'].includes(f.phase)&&
+      (f.phase==='wait'?a.held===null:a.held===f.item)&&!a.transition&&!a.riding&&!a.seated&&!a.righting,'invalid-loading')
+  }
   if(a.righting!==undefined)requireValid(!!a.righting&&!!s.vehicles&&validRighting(a,s.vehicles[a.righting.id],data.seq),'invalid-righting')
   requireValid(validDevices(w.defs,data),'invalid-device')
   requireValid(validCommunity(w,data),'invalid-community')
+  requireValid(validFootball(w,data),'invalid-football')
   const racket=!!a.held&&w.defs.get(a.held)?.grip?.tool==='racket'
   requireValid(racket?a.racket?.id===a.held&&validRacket(a.racket,s.tick,data.seq,!!s.badminton):
     a.racket===undefined,'invalid-racket')
@@ -102,6 +112,11 @@ export function validateSave(w:World,input:Save){
       num(v.support,1)&&v.support>=0&&num(v.frontTravel,1.24*v.odometer+.01)&&
       num(v.odometer,1e9)&&v.odometer>=0&&num(v.wheelTravel,v.odometer+.01)&&[1,-1].includes(v.side)&&
       Number.isSafeInteger(v.lastBell)&&(v.coast!==undefined?!!v.coast&&cause(v.coast.cause)&&a.riding!==id:a.riding===id||v.speed===0),'invalid-vehicle')
+    if(v.tail!==undefined){
+      const t=v.tail
+      requireValid(spec.basket?.tailgate&&t&&bool(t.open)&&Number.isInteger(t.step)&&t.step>=0&&t.step<=gateTicks&&
+        !!t.cause&&cause(t.cause)&&(t.blocked===undefined||typeof t.blocked==='string'&&t.blocked.length<256),'invalid-tailgate')
+    }
     if(v.cartSeat!==undefined){
       const k=v.cartSeat
       requireValid(spec.cart&&k&&!v.fall&&!v.coast&&

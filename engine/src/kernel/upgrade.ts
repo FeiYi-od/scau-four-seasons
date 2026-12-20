@@ -10,10 +10,10 @@ import {actorHeight} from '../systems/stance'
 import {validCommunity,atPost} from '../systems/community/restore'
 import {chassisCenter,pilot} from '../systems/cabin'
 import {parkingPose} from '../systems/chassis'
-import {cabinTransfer,cartSeatTransfer,planTransfer} from '../systems/transfer'
+import {cabinTransfer,cartSeatTransfer,passengerFrame,planTransfer,transferSample} from '../systems/transfer'
 import {relocateBasket} from '../systems/basket'
 import {vehicleBody,vehicleClearance,vehicleFoot,vehicleQ} from '../systems/riding'
-import type {CastUpdate,Resurfacing,RetiredOffer,Vec} from '../content/schema'
+import type {CastUpdate,Refit,Resurfacing,RetiredOffer,Vec} from '../content/schema'
 import {delta,dist,forward,inBox,plane,vadd,wave,zero} from './math'
 
 /** Trace the SAME walk surface from a recorded recent foothold to feet
@@ -296,11 +296,37 @@ function yieldPost(w:World,data:Save,id:string){
  * supplies the new parked poses, checks the entire incoming save and queries
  * the new contact geometry. Failure cannot prime pages, move bodies, consume
  * an event or cancel an input in the player's current session. */
+/** Preserve the physical row, even mid-step. This is only for a
+ * renumbering or a small lateral change with the same boarding point.
+ * Check the saved contact before rebasing, then validate the new state
+ * normally, including approach, posture and transfer timing. */
+function refitSeats(w:World,data:Save,map:Refit){
+  const a=data.state.actor,t=a.transition,c=a.seated
+  const host=c?.host??(t?.passenger?t.host:undefined)
+  if(!host||!Object.hasOwn(map,host))return
+  const id=c?.slot??t?.id
+  if(!id?.startsWith(host+'.')||t&&(!t.passenger||t.host!==host||t.id!==id))throw Error('invalid-seat')
+  const old=id.slice(host.length+1),table=map[host]
+  if(!Object.hasOwn(table,old))throw Error('invalid-seat')
+  const row=table[old],next=host+'.'+row.slot,slot=w.seats.byKey.get(next)?.slot,pose=data.objects[host]
+  if(!slot?.entry||!pose)throw Error('invalid-seat')
+  const before=passengerFrame({...slot,at:row.at??slot.at},pose)
+  const after=passengerFrame(slot,pose)
+  if(!(dist(t?.dock??a.p,before.p)<.03)||t&&!(dist(transferSample(t).p,a.p)<.02))throw Error('invalid-seat')
+  if(c)c.slot=next
+  if(t){
+    t.id=next
+    t.dock=after.p
+    a.p=transferSample(t).p
+  }else a.p=after.p
+}
+
 export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
   const rule=sandbox.def.upgrades?.find(u=>u.from.includes(input.compatibility??''))
   if(!rule||!input.objects||!input.state?.vehicles)throw Error('incompatible-save')
   const data=structuredClone(input),p=sandbox.physics
   data.version=sandbox.def.version;data.compatibility=sandbox.def.compatibility
+  if(rule.refit)refitSeats(sandbox,data,rule.refit)
   upgradeDialogue(sandbox,data)
   cast(sandbox,data,rule)
   if(rule.retiredOffer)retire(sandbox,data,rule.retiredOffer)

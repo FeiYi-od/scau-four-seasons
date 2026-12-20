@@ -29,6 +29,7 @@ import {builds} from './residentsPose'
 export type Participant=Readonly<Looks&{
   id:string;p:Readonly<Vec>;yaw:number;pitch:number;velocity:Readonly<Vec>;stride?:number
   team:'jade'|'amber'|'none';outfit:keyof typeof builds
+  sport?:{number:number;keeper:boolean;low:number;lunge:number;celebrate:boolean;leg?:import('./strikePose').FootMotion}
   toy?:'kit.toy'|'kit.wave'|'kit.sun';camo?:boolean;face?:string;offer?:Offer
   coach?:CourtCue;lace?:Lace;floor?:(p:Vec)=>number|undefined
   /** Elapsed seconds from a world event. Omitted when inactive. */
@@ -66,12 +67,13 @@ function pattern(source:SkinnedMesh){
 // sleeves, so a side view reads even with the arms across the bib.
 function vest(material:MeshStandardMaterial){
   const tailor=material.onBeforeCompile
-  const signal={value:new Vector4()}
+  const signal={value:new Vector4()},football={value:new Vector4()}
   material.customProgramCacheKey=()=>'wushan-participant'
   material.onBeforeCompile=(shader,renderer)=>{
     tailor.call(material,shader,renderer)
     shader.uniforms.teamSignal=signal
-    shader.fragmentShader='uniform vec4 teamSignal;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
+    shader.uniforms.squadKit=football
+    shader.fragmentShader='uniform vec4 teamSignal;uniform vec4 squadKit;\n'+shader.fragmentShader.replace('#include <roughnessmap_fragment>',`
       if(teamSignal.x!=0. && p.y>.94 && p.y<1.46){
         float edge=max(.001,fwidth(p.y)*.65);
         bool jade=teamSignal.x>0.,sleeve=arm>.48;
@@ -94,12 +96,32 @@ function vest(material:MeshStandardMaterial){
         vec3 light=mix(tint,vec3(.95,1.,.83),.66+teamSignal.z*.31);
         panel=mix(panel,light,strip*(.5+.5*live));
         panel=mix(panel,vec3(1.,.78,.56),teamSignal.z*.51);
+        if(squadKit.x>0.){
+          vec3 jersey=jade?vec3(.012,.337,.263):vec3(.91,.129,.042);
+          if(squadKit.y>.5)jersey=jade?vec3(.056,.172,.51):vec3(.96,.57,.024);
+          vec3 accent=jade?vec3(.97,.92,.68):vec3(.998,.944,.879);
+          float band=1.-smoothstep(.011,.017+edge,abs(p.y-(sleeve?1.212:1.338)-.135*x));
+          float weave=.929+.038*sin(106.*p.x)+.09*grain.r;
+          panel=mix(jersey*weave,accent,band*.91);
+          bib=(sleeve?smoothstep(1.16,1.185,p.y):smoothstep(.941,.968,p.y))*
+            (1.-smoothstep(1.445,1.462,p.y));
+          if(!sleeve&&p.z>.02&&abs(p.y-1.207)<.113&&x<.128){
+            float q=squadKit.x<10.?p.x:p.x-sign(p.x)*.057;
+            vec2 u=abs(vec2(q,p.y-1.207));
+            int bits=int(p.x<0.?squadKit.z:squadKit.w);
+            int k=u.x<.04&&u.y<.01?6:u.x<.04&&u.y>.078&&u.y<.096?(p.y>1.207?0:3):
+             abs(u.x-.038)<.009&&u.y>.006&&u.y<.083?(q>0.?(p.y>1.207?1:2):(p.y>1.207?5:4)):7;
+            if((bits & (1<<k))!=0)panel=accent;
+          }
+        }
         diffuseColor.rgb=mix(diffuseColor.rgb,panel,bib);
         totalEmissiveRadiance+=bib*(light*strip*live*teamSignal.y+teamSignal.z*vec3(.72,.25,.04));
       }
       #include <roughnessmap_fragment>`)
   }
   return (row:Participant)=>{
+    const number=row.sport?.number??0,digits=[63,6,91,79,102,109,125,7,127,111]
+    football.value.set(number,Number(!!row.sport?.keeper),digits[number<10?number:Math.floor(number/10)],digits[number%10])
     const hit=clamp(1-(row.tag??1)/.39),pulse=clamp(1-(row.fire??1)/.18)
     signal.value.set(row.team==='jade'?1:row.team==='amber'?-1:0,
       pulse*1.14,hit*hit,clamp(row.reload??1))
@@ -225,7 +247,7 @@ function actor(source:ReturnType<typeof pattern>,rack:ToyRack,field:FieldCloth,p
       if(reset)settled=0
       if(row.toy&&(motion||up===1||Math.abs(delta)>.007||Math.abs(raised-up)>.001||duck!==(row.crouch??0)||room!==(row.crouchRoom??1)||
         (row.tag??1)<.39||row.bound||row.reload!==undefined))settled=tick+HZ*.2
-      const stride=near||row.toy&&tick<settled?1:motion||row.toy||row.lace?3:12
+      const stride=near||row.sport&&(row.sport.leg||row.sport.lunge)||row.toy&&tick<settled?1:motion||row.toy||row.lace?3:12
       if(!reset&&!detailChanged&&tick-last<stride&&row.returnBall===undefined&&!row.offer)return
       root.rotation.y=row.toy?runHeading(row,speed,yaw,elapsed,reset,up):
         reset||row.returnBall!==undefined?row.yaw:yaw+clamp(delta*(1-Math.exp(-16*elapsed)),-elapsed*5.8,elapsed*5.8)
@@ -303,13 +325,13 @@ export class ParticipantView{
   }
   update(observer:Readonly<Vec>,tick:number,dt:number,rows:readonly Participant[]){
     if(this.closed)return
-    const range=this.compact?32:50,limit=this.capacity
+    const range=this.compact?32:50,limit=rows.some(r=>r.sport)?Math.max(9,this.capacity):this.capacity
     const chosen:{row:Participant;d2:number;score:number}[]=[]
     for(const row of rows){
       const x=row.p[0]-observer[0],y=row.p[1]-observer[1],z=row.p[2]-observer[2]
       const d2=x*x+y*y+z*z,live=!!this.pool.get(row.id)?.root.parent
-      if(d2>(range+(live?3:0))**2)continue
-      const score=d2*(live?.91:1)*(row.team==='none'&&row.returnBall===undefined?1:.68)
+      if(!row.sport&&d2>(range+(live?3:0))**2)continue
+      const score=row.sport?d2-36000:d2*(live?.91:1)*(row.team==='none'&&row.returnBall===undefined?1:.68)
       if(chosen.length===limit&&score>=chosen[limit-1].score)continue
       let i=chosen.length
       while(i&&chosen[i-1].score>score)i--

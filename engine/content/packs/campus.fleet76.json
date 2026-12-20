@@ -804,6 +804,13 @@
           "park.porch"
         ],
         "noRide": [],
+        "basket": {
+          "floor": [0, 0.609, 0.704],
+          "base": [1.037, 1.478],
+          "rim": [1.037, 1.478],
+          "height": 0.301,
+          "tailgate": true
+        },
         "cabin": {
           "eye": [0, 1.471, -0.482],
           "dashboard": {

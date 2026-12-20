@@ -8,7 +8,9 @@ export function simulationKey(def:WorldDef){
   const entities=def.entities.map(// Portable courts add no permanent collision. A save with an installed net
     // additionally checks its exact location on restore.
     ({view,name,plot,seat,court,...rest})=>({
-    ...rest,...(rest.anchor?{anchor:{...rest.anchor,aliases:undefined,plan:undefined}}:{}),...(seat?{seat:seat.slots.map(({source,...slot})=>slot)}:{})
+    // Art-only screen placement, lettering and conversation must not
+    // invalidate a player's save. Match rules and physics still do.
+    ...rest,...rest.pitch&&{pitch:{...rest.pitch,talk:undefined,board:undefined,teams:undefined}},...(rest.anchor?{anchor:{...rest.anchor,aliases:undefined,plan:undefined}}:{}),...(seat?{seat:seat.slots.map(({source,...slot})=>slot)}:{})
   }))
   const actions=def.actions.map(({title,description,icon,steps,...rest})=>({
     ...rest,steps:steps?.map(({label,...goal})=>goal)

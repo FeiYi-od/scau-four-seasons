@@ -13,6 +13,7 @@ import {soleHeight,SoleMotion} from './avatar/ground'
 import {anatomy as size,type BodyRig} from './avatar/identity'
 import type {outfit} from './avatar/outfit'
 import {palmOffset,SupplyPalm,ToolPalm} from './avatar/palms'
+import {stepBall,counterArm} from './strikePose'
 import type {Participant} from './participants'
 import {ease,pickupAt,releaseAt,returnBallPoint,rising,serving} from '../systems/returnBallPath'
 import type {heldToy} from './participantsToy'
@@ -171,7 +172,8 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
         a.x+=side*(long?.043:.028)*brace
         a.z+=side*(runner?-.074:long?.076:.052)*brace
       }
-      const heading=gait.bearing(side),pitch=angle+(tie?.step(side,foot)??0)
+      let heading=gait.bearing(side),pitch=angle+(tie?.step(side,foot)??0)
+      if(row.sport?.leg)({pitch,heading}=stepBall(row.sport.leg,side,a,size.ankle,pitch,heading))
       // On the sloped approaches one probe per nearby athlete's shoe
       // suffices. Reserve full toe, edge and bank solving for the donor.
       if(surface&&row.toy){
@@ -226,10 +228,12 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
     const stance=long?-.152:support?-.12*liftArm:runner?.165*liftArm:0
     let twist=gaze.shoulders*(long?.28:1)+stride.yaw*(row.toy?.29:1)-.06*gait.turn+.073*extend+stance
       +travel*(.21*clamp(wave(row.yaw-yaw),-.89,.89)+.27*stride.yaw)
-    const roll=.7*stride.roll+gait.bank-.027*rest-.63*cover*gait.hipRoll
+    const sport=row.sport
+    const roll=.7*stride.roll+gait.bank-.027*rest-.63*cover*gait.hipRoll+(sport?.leg?.roll??0)-.69*(sport?.lunge??0)
+    if(sport?.leg)twist+=sport.leg.twist
     const recoil=sit*walk*stride.ribMotion
     const waist=lean-sit*(.063+.062*walk)-recoil
-    const ribs=lean+sit*(.197-.025*walk)+recoil
+    const ribs=lean+sit*(.197-.025*walk)+recoil+(sport?.leg?.lean??0)
     spine.rotation.set(waist,mix(hip.rotation.y,twist,.57),roll,'YXZ')
     thorax.rotation.set(ribs,twist,roll,'YXZ')
     if(row.offer){
@@ -286,6 +290,15 @@ export function participantPose(rig:BodyRig,cloth:ReturnType<typeof outfit>,
       upper.applyQuaternion(turn);lower.applyQuaternion(turn)
       target.copy(shoulder).addScaledVector(upper,size.arm).addScaledVector(lower,size.sleeve)
       if(!tie&&side*target.x<.253&&target.y<1.06&&target.z>-.217)target.x=side*.253
+      if(sport?.leg)counterArm(sport.leg,side,target)
+      if(sport?.keeper){
+        target.x+=side*.176*sport.low
+        target.z-=.19*sport.low
+        target.y+=.069*sport.low
+        const dive=sport.lunge
+        if(dive)target.lerp(goal.set(shoulder.x+Math.sign(dive)*.51,shoulder.y+(side*dive>0?.01:.22),-.29),Math.abs(dive))
+      }
+      if(sport?.celebrate)target.lerp(goal.set(side*.674,shoulder.y+.185+.104*Math.sin(time*6),-.18),.81)
       pole.copy(upper).sub(lower)
       pose.copy(orient(palm,right))
       let curl=.165+.09*run

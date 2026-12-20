@@ -6,6 +6,8 @@ import {HZ} from '../kernel/protocol'
 import {remaining} from '../systems/handheld'
 import {capacity} from '../content/loads'
 import {ico} from './icons'
+import {Exchange,type Answer} from './exchange'
+import {teamTalk} from '../systems/football/dialogue'
 import {SubtitleChannel} from './subtitles'
 
 const set=(el:Element,s:string)=>{if(el.textContent!==s)el.textContent=s}
@@ -15,9 +17,8 @@ export class CommunityHud{
   readonly subtitles=new SubtitleChannel(window)
   private el=document.createElement('div')
   private asking=false
-  private readonly exchange:HTMLElement
-  private readonly options:HTMLButtonElement[]
-  private offered?:number
+  private readonly exchange:Exchange
+  private choosing=false
   private sent?:{cause:number;tick:number}
   private get=(id:string)=>this.el.querySelector<HTMLElement>('.'+id)!
   private mark=-1
@@ -25,14 +26,6 @@ export class CommunityHud{
     const el=this.el
     el.id='community'
     el.innerHTML=`
-      <section class="exchange" aria-label="交谈" hidden>
-        <div role="status" aria-live="polite" aria-atomic="true"><strong></strong><p></p></div>
-        <aside aria-label="回应">
-          <button data-action="accept" class="join" aria-keyshortcuts="E"><span></span><kbd aria-hidden="true">E</kbd></button>
-          <button data-action="other" class="other" aria-keyshortcuts="F" hidden><span></span><kbd aria-hidden="true">F</kbd></button>
-          <button data-action="decline" class="later" aria-keyshortcuts="X"><span>再说吧</span><kbd aria-hidden="true">X</kbd></button>
-        </aside>
-      </section>
       <section class="escorting" hidden aria-label="圆廊对抗赛">
         <i aria-hidden="true">${ico('nav')}</i>
         <p aria-live="polite"><strong></strong><span></span></p>
@@ -50,36 +43,28 @@ export class CommunityHud{
     speech.className='courtside';speech.hidden=true;speech.setAttribute('aria-live','polite')
     speech.innerHTML='<strong></strong><span></span>'
     el.append(speech)
-    this.exchange=this.get('exchange')
-    this.options=[...this.exchange.querySelectorAll('button')]
-    for(const button of this.options){
-      button.addEventListener('pointerenter',e=>{
-        if(e.pointerType==='mouse')this.highlight(button)
-      })
-      button.addEventListener('focus',()=>this.highlight(button))
-    }
+    this.exchange=new Exchange(el)
     root.append(el)
   }
-  private highlight(option?:HTMLButtonElement){
-    for(const b of this.options)b.classList.toggle('chosen',b===option)
+  replyKey(code:string,repeat:boolean){
+    if(!this.asking)return false
+    const phase=this.w.state.football?.phase
+    const confirm=phase==='invite'&&code==='KeyF'||phase==='huddle'&&code==='KeyE'
+    return this.exchange.key(confirm?'Enter':code,repeat,id=>this.controls.onAction(id))
   }
   action(cmd:string){
     const s=this.w.state.social
-    if(!s?.reply)return false
-    const sent=this.sent?.cause===s.reply.cause&&this.sent.tick===this.w.state.tick
-    if(!sent&&!this.asking&&!(cmd==='other'&&s.reply.aside?.step==='open'))return false
-    if(cmd==='prev-reply'||cmd==='next-reply'||cmd==='pick-reply'){
-      const rows=this.options.filter(b=>!b.hidden),n=rows.length
-      if(!n)return false
-      const i=Math.max(0,rows.findIndex(b=>b.classList.contains('chosen')))
-      if(cmd==='pick-reply')cmd=rows[i].dataset.action!
-      else{
-        const b=rows[(i+(cmd==='prev-reply'?n-1:1))%n]
-        this.highlight(b)
-        b.focus({preventScroll:true})
-        return true
+    if(!this.choosing&&!s?.reply)return false
+    const sent=!!s?.reply&&this.sent?.cause===s.reply.cause&&this.sent.tick===this.w.state.tick
+    if(!sent&&!this.asking&&!(cmd==='other'&&s?.reply?.aside?.step==='open'))return false
+    if(this.choosing){
+      if(cmd==='football'||cmd==='cancel'||cmd==='escape'){
+        this.controls.mouse.resume()
+        this.asking=false
       }
+      return false
     }
+    if(!s?.reply)return false
     if(!['use','escape','cancel','decline','accept','other'].includes(cmd))return false
     // A second device can release a key in the same simulation step.
     // Never let it answer the next page before it has even been drawn.
@@ -106,47 +91,55 @@ export class CommunityHud{
   }
   frame(hidden:boolean,first=false){
     const s=this.w.state.social
-    if(!s)return this.subtitles.clear()
-    const t=this.w.state.tick,r=this.w.society.dialogue,q=s.intro,b=s.match,result=s.result
-    const aside=s.reply?.aside
-    const ask=(!!r?.offer||aside?.step==='reply')&&!hidden
+    const t=this.w.state.tick,m=this.w.state.football
+    const talk=teamTalk(m,this.w.football.current,t)
+    const r=this.w.society.dialogue,q=s?.intro,b=s?.match,result=s?.result
+    const aside=s?.reply?.aside
+    this.choosing=!!talk&&!hidden
+    const ask=this.choosing||(!!r?.offer||aside?.step==='reply')&&!hidden
     if(this.sent&&this.sent.tick!==t)this.sent=undefined
     if(ask!==this.asking){
-      if(ask)this.controls.mouse.suspend()
+      if(ask){
+        if(this.choosing)this.controls.reset()
+        this.controls.mouse.suspend()
+      }
       else if(!hidden)this.controls.mouse.resume()
       this.asking=ask
     }
     this.root.classList.toggle('escorting-now',!!q&&!hidden)
-    this.root.classList.toggle('in-dialogue',!!r&&!hidden)
+    this.root.classList.toggle('in-dialogue',this.choosing||!!r&&!hidden)
     this.root.classList.toggle('on-court',!!b)
     if(this.el.hidden!==hidden)this.el.hidden=hidden
     if(hidden)return this.subtitles.clear()
-    const dialog=this.exchange,lead=this.get('escorting'),board=this.get('scoring'),end=this.get('settled')
-    const goal=q?this.w.society.objective():this.w.society.coaching??this.w.society.errands.cue()??this.w.society.stories.note()
-    dialog.hidden=!r;lead.hidden=!goal||!!r;board.hidden=!b
-    if(!r)this.offered=undefined
-    if(r){
-      set(dialog.querySelector('strong')!,r.name)
-      set(dialog.querySelector('p')!,r.text)
-      dialog.querySelector('aside')!.hidden=!ask&&!r.other
-      dialog.querySelector<HTMLButtonElement>('.join')!.hidden=!ask
-      dialog.querySelector<HTMLButtonElement>('.later')!.hidden=!ask||!!r.farewell
-      set(dialog.querySelector('.later span')!,aside?.step==='reply'||r.page==='story'?'先走了':'下次吧')
-      const alternative=dialog.querySelector<HTMLElement>('.other')!
-      alternative.hidden=!r.other
-      if(this.offered!==s.reply!.cause){
-        this.offered=s.reply!.cause
-        const focused=document.activeElement
-        if(focused instanceof HTMLButtonElement&&dialog.contains(focused))focused.blur()
-        this.highlight(ask?this.options[0]:undefined)
-        if(!matchMedia('(prefers-reduced-motion: reduce)').matches)
-          dialog.querySelector('div')!.animate([{opacity:.42,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],
-            {duration:158,easing:'ease-out'})
-      }
-      dialog.classList.toggle('small-talk',!ask&&!!r.other)
-      set(alternative.querySelector('span')!,r.other?.label??'')
-      set(dialog.querySelector('.join span')!,r.answer??'好啊')
+    const lead=this.get('escorting'),board=this.get('scoring'),end=this.get('settled')
+    if(talk&&m){
+      lead.hidden=board.hidden=end.hidden=this.get('courtside').hidden=true
+      const {speaker,text,invite}=talk
+      this.exchange.show({speakerId:speaker.id,name:speaker.name,text,cause:m.cause,
+        defaultAction:invite?'football:start':'football:friendly',
+        answers:invite?[
+          {label:'行，算我一个。',action:'football:start',key:'E',variant:'join'},
+          {label:'我先自己踢会儿。',action:'football:leave',key:'X',variant:'later'}
+        ]:[
+          {label:'先踢场练习赛。',action:'football:training',key:'1'},
+          {label:'来场友谊赛吧。',action:'football:friendly',key:'2',variant:'join'},
+          {label:'挑战赛，别放水。',action:'football:challenge',key:'3'},
+          {label:'我再热个身。',action:'football:leave',key:'X',variant:'later'}
+        ]})
+      this.subtitles.show(speaker.id,speaker.name,text,invite?'dialogue':'lineup',m.cause,t)
+      return
     }
+    if(r&&s?.reply){
+      const answers:Answer[]=[]
+      if(ask)answers.push({label:r.answer??'好啊',action:'accept',key:'E',variant:'join'})
+      if(r.other)answers.push({label:r.other.label,action:'other',key:'F',variant:'other'})
+      if(ask&&!r.farewell)answers.push({label:aside?.step==='reply'||r.page==='story'?'先走了':'下次吧',action:'decline',key:'X',variant:'later'})
+      this.exchange.show({speakerId:r.id,name:r.name,text:r.text,cause:s.reply.cause,
+        defaultAction:ask?'accept':undefined,aside:!ask&&!!r.other,answers})
+    }else this.exchange.show()
+    if(!s)return this.subtitles.clear()
+    const goal=q?this.w.society.objective():this.w.society.coaching??this.w.society.errands.cue()??this.w.society.stories.note()
+    lead.hidden=!goal||!!r;board.hidden=!b
     if(goal){
       const errand=goal.phase==='errand'||goal.phase==='story'
       lead.setAttribute('aria-label',q?'圆廊对抗赛':errand?'校园委托':'投篮练习')

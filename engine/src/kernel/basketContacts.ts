@@ -16,14 +16,19 @@ type Rack={
  * moving surfaces instead of a full box or scripted attachment to a car.
  * The derivative shapes live only within reach of a loose object. */
 export class BasketContacts{
+  private readonly beds=new Map<string,Entity>()
   private readonly racks=new Map<string,Rack>()
   private revision=0
   private available=false
   constructor(private p:Physics,private names:Map<number,string>,
     private kinematic:R.RigidBody[],private items:number){}
-  register(e:Entity){if(e.ride?.basket)this.available=true}
-  get active(){return this.racks.size}
-  frame(id:string){return this.racks.get(id)?.frame}
+  register(e:Entity){
+    if(!e.ride?.basket)return
+    if(e.ride.cabin)this.beds.set(e.id,e)
+    else this.available=true
+  }
+  get active(){return this.racks.size+this.beds.size}
+  frame(id:string){return this.racks.get(id)?.frame??this.p.sections(id)}
   private add(host:Entity,v:Vehicle,base:Vec){
     const {world}=this.p,s=host.ride!,b=s.basket!,o=this.p.object(host.id)
     if(host.body?.shape!=='box')throw Error('invalid-basket-frame')
@@ -75,6 +80,7 @@ export class BasketContacts{
   }
   observe(vehicles:Record<string,Vehicle>,loads:Map<string,string>){
     loads.clear()
+    for(const [key,host] of this.beds)for(const id of basketLoad(this.p,host,vehicles[key]))loads.set(id,key)
     for(const {host} of this.racks.values()){
       if(vehicles[host.id].cartSeat)continue
       for(const id of basketLoad(this.p,host,vehicles[host.id]))loads.set(id,host.id)
@@ -96,7 +102,7 @@ export class BasketContacts{
         const s=e.ride!
         // A detached frame already has a convex basket rim. Rebuilding
         // its upright rack would silently add a second body and inertia.
-        if(!s.basket||vehicles[e.id].fall)continue
+        if(!s.basket||s.cabin||vehicles[e.id].fall)continue
         // A seated player occupies the aperture. Loose items now see
         // the original solid hull instead of entering through the hips.
         if(vehicles[e.id].cartSeat){this.remove(e.id);continue}

@@ -40,13 +40,33 @@ function finish(w:World){
 function reject(w:World,cmd:Cmd,reason:string){
   assert.equal(w.run(cmd,'agent').find(e=>e.type==='command.rejected')?.data?.reason,reason)
 }
+test('Liuyi • all four aisles connect the track to the upper deck on foot',()=>{
+  const w=new World(campus,true)
+  try{
+    for(const localY of [-25,-7,11,29]){
+      // Original stand coordinates, independent of the compiled support mesh.
+      const a=Math.atan2(-.563,202.762),s=Math.sin(a),c=Math.cos(a)
+      const p:Vec=[-234.20-5*c-s*localY,-2.863,-626.657+5*s-c*localY]
+      w.run({type:'visit',p,yaw:-Math.PI/2+a})
+      w.advance(21)
+      assert(Math.abs(w.actor.p[1]+2.86)<.14)
+      w.run({type:'move',forward:.62,right:0,sprint:false,brake:false})
+      w.advance(480)
+      w.run({type:'move',forward:0,right:0,sprint:false,brake:false})
+      w.advance(25)
+      assert(w.actor.grounded&&w.actor.p[0]>-233&&Math.abs(w.actor.p[1]+.64)<.06,
+        'aisle '+localY+' ended at '+w.actor.p)
+    }
+  }finally{w.dispose()}
+})
+
 const interiors=new Set(['eastlab','huize','ts13'])
 test('7,570 GLB seats stay instanced, only open front row and reachable chairs are registered',()=>{
   const w=new World(campus)
   try{
     assert.equal([...w.seats.byKey.keys()].filter(x=>x.includes('main-stands-south.')).length,77)
     w.advance(16)
-    let checked=0,terrace=0,lake=0,rooms=0,shortSteps=0
+    let checked=0,terrace=0,lake=0,rooms=0,liuyi=0,shortSteps=0
     for(const id of w.seats.byKey.keys()){
       if(interiors.has(campus.index[id].pack))continue
       const s=w.seats.resolve(id)!
@@ -73,9 +93,10 @@ test('7,570 GLB seats stay instanced, only open front row and reachable chairs a
       // The terrace aisles and small community rooms are narrower than a full turning stride.
       // The full-size apron keeps its original 1.22 m regression.
       const pack=campus.index[id].pack
-      if(pack==='campus.taishan'||pack==='campus.districts'||pack==='campus.community'){
+      if(pack==='campus.taishan'||pack==='campus.districts'||pack==='campus.community'||pack==='campus.liuyi'){
         if(pack==='campus.taishan')terrace++
         else if(pack==='campus.community')rooms++
+        else if(pack==='campus.liuyi')liuyi++
         else lake++
         if(pack!=='campus.community'&&approach<1.22)shortSteps++
         assert(approach>=.49&&approach<=1.22,id)
@@ -89,7 +110,8 @@ test('7,570 GLB seats stay instanced, only open front row and reachable chairs a
       assert(planTransfer(w.physics,{p,yaw:s.yaw+Math.PI,pitch:0},'sit',s.host,id,s.p,s.yaw),id)
       assert(planTransfer(w.physics,{p:s.p,yaw:s.yaw,pitch:0},'stand',s.host,id,s.p,s.yaw),id)
     }
-    assert(checked-terrace-lake-rooms>=448)
+    assert(checked-terrace-lake-rooms-liuyi>=448)
+    assert.equal(liuyi,460)
     assert.equal(rooms,11)
     assert.equal(terrace,2241)
     assert.equal(lake,43)

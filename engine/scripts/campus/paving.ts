@@ -22,10 +22,14 @@ const pages:Record<string,Record<number,number[]>>={}
 // RGB + kind. distant67.py Parking.terrain() deliberately blends both
 // sides of the edge. The R78 pavement.js surface offsets are positive.
 const worn=0x5b564e00,asphalt=0x72757505,walk=0xcfbfac00
-const owners=[worn,asphalt,walk]
+// Campus track infield foundation and three lane rubbers. These are
+// the signed survey's packed sRGB tags, not a particular pitch location.
+// The foundation sits under both the run-off and the painted grass bands.
+const track=new Set([0xab574600,0xbb584200,0xc6634b00,0xaf493700])
+const owners=[worn,asphalt,walk,...track]
 const seen=new Map<number,number>()
 
-function triangle(p:Int16Array,i:number,part:Fragment):Face|undefined{
+function triangle(p:Int16Array,i:number,part:Fragment,tolerance=.2):Face|undefined{
   const [,x,y,z,s]=part
   const u=s*(p[i+3]-p[i]),v=s*(p[i+5]-p[i+2]),h=s*(p[i+4]-p[i+1])
   const a=s*(p[i+6]-p[i]),b=s*(p[i+8]-p[i+2]),c=s*(p[i+7]-p[i+1])
@@ -34,7 +38,7 @@ function triangle(p:Int16Array,i:number,part:Fragment):Face|undefined{
   const dx=(h*b-c*v)/det,dz=(u*c-a*h)/det
   if(dx*dx+dz*dz>.235)return
   const base=y+s*p[i+1],ox=x+s*p[i],oz=z+s*p[i+2]
-  if(Math.abs(base+(h+c)/3-surface.height(ox+(u+a)/3,oz+(v+b)/3))>.2)return
+  if(Math.abs(base+(h+c)/3-surface.height(ox+(u+a)/3,oz+(v+b)/3))>tolerance)return
   return {base,dx,dz,points:[[ox,oz],[ox+u,oz+v],[ox+a,oz+b]]}
 }
 function bins(f:Face){
@@ -84,7 +88,7 @@ function inspect(page:string,chunk:number,part:Fragment,p:Int16Array,ink:Uint8Ar
     if(![1,4,7].some(j=>p[k+j]>raw[k+j]))continue
     // Do not suppress planted roots. Compare like-for-like triangles only.
     if(![0,2,3,5,6,8].every(j=>p[k+j]===raw[k+j]))continue
-    const soil=triangle(raw,k,part),raised=triangle(p,k,part)
+    const near=triangle(raw,k,part),soil=near??triangle(raw,k,part,.4),raised=triangle(p,k,part)
     if(!soil||!raised)continue
     const candidates=new Set<Owner>()
     for(const bin of bins(soil))for(const v of index.get(bin)??[])candidates.add(v)
@@ -93,8 +97,15 @@ function inspect(page:string,chunk:number,part:Fragment,p:Int16Array,ink:Uint8Ar
       if(!cut)continue
       const {x,z}=cut,y=height(cover,x,z)
       const first=y-height(soil,x,z),last=y-height(raised,x,z)
-      if(first>=.13||first<=-.035)continue
-      if(cover.tag!==worn&&(first<=.002||last>=-.001))continue
+      if(track.has(cover.tag)){
+        // Test the whole fan against the authored foundation, including
+        // its rim. Centroids alone miss narrow strips. A lane may clear
+        // the interpolated ground by only 5 mm before depth quantisation.
+        if(first<.012||first>.36||last>=first)continue
+      }else{
+        if(!near||first>=.13||first<=-.035)continue
+        if(cover.tag!==worn&&(first<=.002||last>=-.001))continue
+      }
       const row=pages[page]??={}
       ;(row[chunk]??=[]).push(i)
       proof.push({page,chunk,face:i,tag:cover.tag.toString(16),source:cover.source,...cut,first,last})

@@ -1,3 +1,5 @@
+import {PitchView} from './pitch'
+import {strikePose} from './strikePose'
 import {screenWidth,screenHeight} from '../app/display'
 import * as T from 'three'
 import {Wardrobe} from '../app/wardrobe'
@@ -96,6 +98,8 @@ export class View{
   private layer?:Layer
   private singlesLens=new BadmintonCamera()
   private neighbours:Neighbours
+  private pitch:PitchView
+  footballWind=0
   private draw=new EquipmentDraw()
   private conversation=new ConversationFocus()
   private badminton:BadmintonView
@@ -154,6 +158,10 @@ export class View{
   private courtSide=new Spring()
   private aimSide=new Spring()
   private playView=new Spring()
+  private footballView=new Spring()
+  private ballSide=new Spring()
+  private ballDepth=new Spring()
+  private pitchWidth=new Spring()
   private placeView=new Spring()
   private cartView=new Spring()
   private nearFocus=new NearFocus()
@@ -298,6 +306,7 @@ export class View{
     this.player=createAvatar(data.body)
     const cast=(typeof __HAS_CAST__==='undefined'||__HAS_CAST__)&&data.art?new Cast(data.art.list,data.art.read,(compact?9:16)*1024**2):undefined
     this.wardrobe=new Wardrobe(this.player,data.body,cast,data.readBody)
+    this.pitch=new PitchView(w,this.scene)
     this.neighbours=new Neighbours(w,this.scene,studentPattern(this.player),compact||this.software,data.atelier,this.wardrobe)
     this.footing=new Footing(w)
     this.scene.add(this.player.root,this.shade)
@@ -516,6 +525,9 @@ export class View{
     }:undefined
     const offer=equipmentOffer(s,this.bindings),acquisition=this.draw.begin(s,w.events,offer?.e.id)
     this.player.update(receiveOffer(offer,root,{dt,time:s.tick/HZ,action:seatedCart?'sit':cartBody?'free':sample.action,cart,
+      callForPass:!this.first&&s.football?.phase==='play'&&s.football.called!==undefined
+        ?(s.tick-s.football.called)/HZ:undefined,
+      strike:!a.held&&!ride&&!a.seated&&!a.transition?strikePose(s.footwork,s.tick,angle,this.footballWind):undefined,
       basketSeat:seatedCart?{origin:local(seatedCart.mesh.position.toArray()),stroke:vehicle!.cartSeat!,height:underShoe,air:vehicle!.axles?.air===3}:undefined,
       suspended:this.suspended,handset:physical?this.handset:0,righting,flight,acquisition,
       ...physical&&this.handsetTap&&{handsetTap:this.handsetTap},crouch:crouchDepth(a),
@@ -548,6 +560,7 @@ export class View{
         turn:new T.Euler().setFromQuaternion(this.bindings.get(held.id)!.mesh.quaternion,'YXZ').y-angle}:null}))
     this.badminton.update(s.badminton,a,s.tick,dt,root)
     this.neighbours.update(s,dt,offer)
+    this.pitch.update(s)
     const rig=this.player.rig
     this.draw.follow(acquisition,s,this.bindings,root,rig)
     const centreX=carry?(size?rig.handL.position.x+rig.handR.position.x:carry[0])*.5:0
@@ -680,7 +693,26 @@ export class View{
     this.courtSide.move(game&&between>.76?biasSide:this.aimSide.x,11,dt,tight<.01)
     const opening=normalShift+tight*((.69-.13*narrow)*this.courtSide.x-normalShift)
     const focusSide=this.aimSide.x+tight*(this.courtSide.x-this.aimSide.x)
-    const shift=opening+focus*((.738-.232*narrow)*focusSide-opening)
+    const football=s.football,liveFootball=!!football?.players.length&&
+      !['gather','huddle','lineup','leave'].includes(football.phase)
+    const pitchMode=!this.first&&(liveFootball||s.training&&!football)
+    this.footballView.move(pitchMode?(liveFootball?1:.68):0,7.3,dt,this.first||this.reducedMotion)
+    const matchFrame=this.footballView.x
+    // Follow a pass without steering the player. Keep the attack axis
+    // fixed for the arrow keys. Centre between nearby runners, with a
+    // smaller lateral budget on narrow screens and at intentional zoom.
+    const pitchBall=liveFootball&&!this.first?w.football.current?.field.pitch.ball:undefined
+    const rel=pitchBall?delta(w.position(pitchBall),a.p):undefined
+    const lateral=rel?dot(rel,side):0,alongBall=rel?dot(rel,forward(yaw)):0
+    const zoomSpace=clamp((this.zoom-2)/2.4)
+    const stretch=clamp((Math.hypot(lateral,alongBall)-1.9)/11)*zoomSpace
+    const snapBall=this.reducedMotion||!pitchBall||matchFrame<.02
+    const limit=(portrait?2.3:4.15)*zoomSpace
+    this.ballSide.move(clamp(lateral*.43,-limit,limit),8,dt,snapBall)
+    this.ballDepth.move(clamp(alongBall*.36,-3.6*zoomSpace,2.5*zoomSpace),7,dt,snapBall)
+    this.pitchWidth.move(stretch,5.4,dt,snapBall)
+    const wideBall=this.pitchWidth.x*matchFrame
+    const shift=opening+matchFrame*(portrait?.76:1.15)+focus*((.738-.232*narrow)*focusSide-opening)
     // Blend crouch, sit and saddle height through the transfer. Use the
     // animated head for near views, damp only small footstep motion.
     const head=vector(this.player.rig.head.position.toArray()).applyQuaternion(this.player.root.quaternion)
@@ -713,12 +745,19 @@ export class View{
     }
     // Bring the dribbler and their feet into the same readable silhouette
     // at normal follow distance. Never push in over an intentional close-up.
+    if(matchFrame>.001){
+      const ahead=forward(a.yaw)
+      const lead=1.05+this.ballDepth.x
+      pivot[0]+=matchFrame*(ahead[0]*lead+side[0]*this.ballSide.x)
+      pivot[2]+=matchFrame*(ahead[2]*lead+side[2]*this.ballSide.x)
+      pivot[1]-=matchFrame*.18
+    }
     const framing=this.playView.x*clamp((this.zoom-3)/2)*(portrait?.185:.096)
-    const boom=(this.zoom+(cabin?ride*mount!.wheelbase*1.22:0))*(portrait?1.13:1)*(1+.24*ride-.28*sit-.584*flank-.059*basket)*(1-.44*dive)*(1-framing)*(1+this.lineView.x*.14+this.chaseView.x*.072)
+    const boom=(this.zoom+wideBall*(portrait?4.3:3.6)+matchFrame*(portrait?2.82:2.44)+(cabin?ride*mount!.wheelbase*1.22:0))*(portrait?1.13:1)*(1+.24*ride-.28*sit-.584*flank-.059*basket)*(1-.44*dive)*(1-framing)*(1+this.lineView.x*.14+this.chaseView.x*.072)
     const baseBoom=boom+frame*(Math.min(boom,2.82+.66*Number(portrait))-boom)+place*(Math.min(boom,2.46+.44*Number(portrait))-boom)+door*(Math.min(boom,4.45)-boom)
     const shoulderD=baseBoom-tight*Math.max(0,baseBoom-(1.65+.082*narrow)*clamp(this.zoom/5.25,.76,1.49))
     const horizontal=shoulderD+focus*(Math.min(shoulderD,2.13+.76*narrow)-shoulderD)
-    const armPitch=pitch-.205+.188*profileSeat-.128*flank+.084*focus+.177*dive+.124*this.lineView.x-.286*this.fallView.x+(cabin?.094*ride:0)
+    const armPitch=pitch-.205-.24*matchFrame-.11*wideBall+.188*profileSeat-.128*flank+.084*focus+.177*dive+.124*this.lineView.x-.286*this.fallView.x+(cabin?.094*ride:0)
     const goal=vadd(vadd(pivot,side,shift),forward(yaw,armPitch),-horizontal)
     goal[1]+=.425*tight*(1-.55*focus)
     let orbitPitch=armPitch
@@ -825,6 +864,7 @@ export class View{
     const angle=first?Math.max(-1.49,pitch-lower):orbitPitch+.064-.044*dive-(cabin?.043*ride:0)
     const wet=first?this.player.diving*carry*narrow:0
     let fov=(portrait?67:54)+(first?13+ride*(14+10.8*narrow+4*slope+(4.7+2.8*narrow)*climb)+carry*(20+4*narrow)+2*(1-ride)*(1-carry):2)+Math.abs(speed)*ride*.58
+    fov+=6.5*matchFrame
     if(first)fov+=9*cart*(1-narrow)
     fov+=this.lineView.x*(first?6:5.3)+this.chaseView.x*(first?2.4:5.2)
     if(cabin)fov+=first?(83+19*narrow+Math.abs(speed)*.24-fov)*ride:3.8*ride

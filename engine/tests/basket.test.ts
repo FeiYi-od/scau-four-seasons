@@ -296,7 +296,7 @@ test('basket / phone summon accepts a carried item and relocates a separate park
 })
 
 test('basket / one open fork volume is inherited by every instance of the authored models',()=>{
-  const eligible=campus.entities.filter(e=>e.ride?.basket&&!e.ride.cart)
+  const eligible=campus.entities.filter(e=>e.ride?.basket&&!e.ride.cart&&!e.ride.cabin)
   assert.deepEqual(campus.entities.filter(e=>e.ride?.basket&&e.ride.cart).map(e=>e.id),['fleet.cart'])
   const expected=campus.entities.filter(e=>e.ride&&!e.ride.cabin&&carriers.some(c=>c===e.view?.asset))
   assert(expected.length>260)

@@ -1,5 +1,7 @@
 # 给《游历五山》加一个玩法
 
+先看[引擎能力和复用示例](../docs/REUSE.md)。沿用已有实体 ID，跨包声明依赖。需要的能力还没开放给 JSON 时，查重后[提接口 Issue](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=engine.yml)，写清要接哪个现有功能。
+
 **[修改引擎源码](../engine/README.md)** · [生成一个活动](#写自己的包) · [运行示例](#先跑一次) · [字段与事件](../tools/gamekit/PACKS.md) · [我的包](packs/)
 
 已支持的动作可以直接组合。需要新动作、物理、模型导入或事件时，在同仓 [engine/src](../engine/src/) 写 TypeScript，附上 [测试](../engine/tests/)，和玩法包一样向 `main` 提 PR。

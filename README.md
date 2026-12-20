@@ -11,11 +11,17 @@
 
 引擎、玩法和校园建模都在本仓库的 **[`main`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main)** 分支。请从这里 Fork，向同一个仓库提交 PR。[`gh-pages`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/gh-pages) 存放网页发布文件。本项目由社区制作，非学校官方产品。
 
+**[去六一踢球](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#liuyi.kickoff)**　球旁按 **1** 自己踢，或到门边按 **E** 找阿潘约五人制。用方向键移动，**S** 传球、**D** 蓄力射门，**T** 切换键位。[操作与开放接口](engine/docs/football.md) · [看台与场地](docs/model-deviations/liuyi.md) · [提袋上车与车顶载物](engine/docs/baskets.md)
+
+**本次发布**　[六一足球与校园载运 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.2/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.2.zip) · [网页版本与校验值](game/runtime.lock.json)
+
 **版本存档**　[高清传送与人物工坊 06 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.1/engine) · [整仓源码 ZIP，含校园素材](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.1.zip) · [对应的网页构建](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/5ca682312eb32dbcde957ea7e5d83b1e31c541ac) · [旧作《五山来信》及当时的 README](docs/archive/letters.md)
 
 **试一次跨区传送**　从[西园湖侧广场](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.xy.fan)出发，按 **M** 打开地图，搜索「四柱半圆门廊」，选启林南 37 栋的「直接到达」。镜头会拉远俯瞰校园，再推近到门廊。点击画面或按 **Esc** 可跳过镜头，游戏会等地面加载好再落地。想回西园，按 **P** 打开手机，选「回到上次位置」。
 
 ## 选一件想做的事
+
+先查[可复用的引擎能力和示例](docs/REUSE.md)。尽量沿用已有实体、组件和事件，后续一次改进就能惠及多个玩法。有缺口请[提引擎特性 Issue](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=engine.yml)。
 
 | 想做什么 | 入口 | 在哪里验证 |
 | --- | --- | --- |
@@ -98,7 +104,7 @@ python3 -I tools/gamekit/build.py --source --out _site --serve 4287
   </picture>
 </p>
 
-以下统计按 Blender 整校工程的**独立外模**计算。游戏里能否进入、是否有碰撞，以及调查记录是否关联了来源，分别核对。四区漫游可从 [25 处地点、80 个起点](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html) 进入。
+以下统计按 Blender 整校工程的**独立外模**计算。游戏里能否进入、是否有碰撞，以及调查记录是否关联了来源，分别核对。选点页含南区、中心区、泰山、启林南和燕山的 [26 处地点、83 个起点](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html)。
 
 **12 月 19 日 · 全校登记的 372 栋楼里，41 栋有独立外模，占 11.02%。** [按楼名或编号查进度](docs/progress/districts/exteriors.csv)
 

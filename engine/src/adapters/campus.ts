@@ -124,7 +124,7 @@ export function campusInputs(options:{projectBays?:boolean}={}):Input[]{
     const [w,h,l]=spec.box.size,offset:Vec=[0,h/2+.02,0]
     const ride:Ride={offset,frontHub,rearHub,steeringPivot,steeringAxis,seat,grip,foot,
       wheelRadius,wheelbase:axleLength,maxSpeed,parking:config.parking,summon:true,...access&&{parkPitch:pitch,access},
-      cabin:{track,tyres:measureTyres(spec,asset),eye,entry,steps,dashboard,headlights,steeringRatio,...door&&{door},
+      cabin:{track,...spec.deck&&{deck:spec.deck},tyres:measureTyres(spec,asset),eye,entry,steps,dashboard,headlights,steeringRatio,...door&&{door},
         ...springTravel!==undefined&&{springTravel},...electricReduction!==undefined&&{electricReduction}}}
     models[asset]='models/'+asset+'.glb.gz'
     sources[id]??=meta+'#/box'

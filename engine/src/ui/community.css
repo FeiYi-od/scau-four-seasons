@@ -175,7 +175,7 @@
 #hud.touch .exchange button.chosen::after{background:var(--cue);opacity:1;height:2px}
 #hud.touch .exchange button:active::after{opacity:1;bottom:4px}
 @media(max-height:560px) and (min-aspect-ratio:7/5),(orientation:portrait),(max-aspect-ratio:7/5) and (max-width:830px){
-  #community .exchange{display:flex;flex-direction:column;align-items:center;
+  #community .exchange{display:flex;flex-direction:column;align-items:center;row-gap:7px;
     padding:0 var(--right) max(env(safe-area-inset-bottom),9px) var(--left)}
   #community .exchange>div{
     align-self:center;max-width:min(35em,calc(100vw - 275px));font-size:clamp(15px,1.94vw,18px);line-height:1.5;

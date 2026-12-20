@@ -14,6 +14,7 @@ import {changeTicks} from '../systems/community/game'
 import {players,teamAt} from '../systems/community/squads'
 import {boundPose,feet} from '../systems/community/bound'
 import {ResidentView} from './residents'
+import {teamRows} from './pitch'
 import {ParticipantView,type Participant} from './participants'
 import {participantGround} from './participantsGround'
 import type {BodyRig} from './avatar/identity'
@@ -63,9 +64,10 @@ export class Neighbours{
   }
   update(s:TravelState,dt:number,offer?:Offer){
     this.marks.frame(this.w,s)
-    const q=s.social
-    if(!q)return
-    const t=s.tick,observer=s.actor.p,b=q.match,rows:Participant[]=[]
+    const q=s.social,t=s.tick,observer=s.actor.p,rows:Participant[]=[]
+    teamRows(this.w,s,rows)
+    if(!q){this.participants.update(observer,t,dt,rows);return}
+    const b=q.match
     this.local.update(observer,t,dt,q.reply?.id,q.people,q.reply?.tick)
     const game=q.transit?.id??q.intro?.id??b?.id
     const venue=game?this.w.society.games.get(game)?.scrimmage:undefined

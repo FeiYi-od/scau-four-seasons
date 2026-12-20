@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// Pack the two separate Blender exports by FeiYi-od (PR 29). Do not ingest
+// Pack the two separate Blender exports by FeiYi-od (PRs 29, 35). Do not ingest
 // the illustrative street. All positions, shading and anchors come from GLB.
 import {readFileSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
@@ -8,10 +8,10 @@ import {gzipSync} from 'node:zlib'
 import {Matrix4,Quaternion,Vector3} from 'three'
 import {MeshoptSimplifier} from 'meshoptimizer'
 
-const [input,output,report]=process.argv.slice(2)
-if(!report)throw Error('shuttle76.mjs <source-directory> <fresh-output-directory> <report.json>')
-const source='709742bc77f732f4278d32e343bc9c1f0a8718ca'
-const author='FeiYi-od',upstream='https://github.com/KevinYoung-Kw/scau-four-seasons/pull/29'
+const [input,output,report,stationDir=input]=process.argv.slice(2)
+if(!report)throw Error('shuttle76.mjs <source-directory> <fresh-output-directory> <report.json> [r1-station-directory]')
+const source='7a6eef0487b4e8c5c3d593c0b7c738619017511a'
+const author='FeiYi-od',upstream='https://github.com/KevinYoung-Kw/scau-four-seasons/pull/35'
 const info={author,upstream,source,parts:{},anchors:{}}
 await MeshoptSimplifier.ready
 const hash=b=>createHash('sha256').update(b).digest('hex')
@@ -19,7 +19,7 @@ const types={5121:Uint8Array,5123:Uint16Array,5125:Uint32Array,5126:Float32Array
 const round=n=>Math.round(n*1e5)/1e5
 const unit=n=>Math.round(Math.max(0,Math.min(1,n))*255)
 function load(name){
-  const b=readFileSync(join(input,name+'.glb'))
+  const b=readFileSync(join(name==='Taishan-9'?stationDir:input,name+'.glb'))
   const j=JSON.parse(b.subarray(20,20+b.readUInt32LE(12)).toString())
   if(b.toString('ascii',0,4)!=='glTF'||j.images||j.buffers.length!==1||j.buffers[0].uri)throw Error('Expected single plain GLB')
   const data=28+b.readUInt32LE(12)
@@ -28,12 +28,22 @@ function load(name){
     if(!size||buffer.byteStride||a.sparse||a.normalized)throw Error('Unexpected attribute '+id)
     return new types[a.componentType](b.buffer,b.byteOffset+data+(a.byteOffset??0)+(buffer.byteOffset??0),size*a.count)
   }
-  const groups=new Map(),anchors={}
+  const groups=new Map(),anchors={},attachments={}
   function walk(i,parent,group){
     const n=j.nodes[i],key=n.name
+    const attachment=/^Belt\.\d{2}\.(Open|Closed)$|^Radio\.(Cable|Handset|PTT|TX|RX)$/.test(key)
+    // The export uses 1/16384 scale for mutually exclusive pieces.
+    // Recover their authored scale before baking child transforms.
+    const scale=attachment?[1,1,1]:n.scale??[1,1,1]
     const mat=parent.clone().multiply(n.matrix?new Matrix4().fromArray(n.matrix):new Matrix4().compose(
-      new Vector3(...n.translation??[0,0,0]),new Quaternion(...n.rotation??[0,0,0,1]),new Vector3(...n.scale??[1,1,1])))
+      new Vector3(...n.translation??[0,0,0]),new Quaternion(...n.rotation??[0,0,0,1]),new Vector3(...scale)))
     const origin=new Vector3().setFromMatrixPosition(mat).toArray().map(round)
+    if(attachment){
+      group=key.replaceAll('.','')
+      anchors[group]=origin
+      attachments[group]={source:key,...n.extras}
+    }
+    if(key==='Radio.Plug'||key==='Radio.Reel'||key.startsWith('Grip.')||key.startsWith('Step.'))anchors[key]={at:origin}
     if(key.startsWith('Hub.')){group='wheel'+key.slice(-2);anchors[group]=origin}
     if(key==='SteeringWheel'){group='steering';anchors[group]=origin}
     if(/^(Seat\.|Entry\.|Driver$|Camera\.)/.test(key))anchors[key]={at:origin,...n.extras}
@@ -51,9 +61,9 @@ function load(name){
   }
   for(const i of j.scenes[j.scene??0].nodes)walk(i,new Matrix4().makeRotationY(Math.PI))
   info.parts[name]={input:hash(b),nodes:j.nodes.length}
-  return {groups,anchors}
+  return {groups,anchors,attachments}
 }
-function pack({groups,anchors},asset,far=false){
+function pack({groups,anchors,attachments},asset,far=false){
   const j={asset:{version:'2.0',generator:'Wushan shuttle packer',copyright:author,extras:{upstream,source,license:'GPL-3.0-only'}},
     scene:0,scenes:[{nodes:[]}],nodes:[],meshes:[],materials:[],buffers:[{byteLength:0}],bufferViews:[],accessors:[]}
   const chunks=[]
@@ -73,7 +83,7 @@ function pack({groups,anchors},asset,far=false){
     const origin=anchors[part]??[0,0,0]
     const a=new Vector3()
     for(const g of list){
-      if(far&&/^(Fare\.(Caption|QR|Screw)|Benches\.(ShoulderWelt|HatchScrews)|[FR][LR]\.(Moulding|Tread|Valve)|Cab\.(Wrap|Tick)|Belts\.(Bolt|Button|Tongue))/.test(g.key))continue
+      if(far&&!attachments[part]&&/^(Fare\.(Caption|QR|Screw)|Benches\.(ShoulderWelt|HatchScrews)|[FR][LR]\.(Moulding|Tread|Valve)|Cab\.(Wrap|Tick)|Belts\.(Bolt|Button|Tongue))/.test(g.key))continue
       let ids=g.indices
       if(far&&ids.length>240){
         const text=g.key.startsWith('Line4.')
@@ -110,7 +120,10 @@ function pack({groups,anchors},asset,far=false){
     const material=j.materials.push({name:'Zijing-'+part,pbrMetallicRoughness:{baseColorFactor:[1,1,1,opacity],metallicFactor:.03,roughnessFactor:.59},
       doubleSided:true,...glass&&{alphaMode:'BLEND'},...emissiveFactor&&{emissiveFactor}})-1
     const mesh=j.meshes.push({name:part,primitives:[{attributes,indices,material}]})-1
-    const node=j.nodes.push({name:part,translation:origin,mesh,extras:{ws_part:part}})-1
+    if(part==='RadioHandset')attachments[part].plug=anchors['Radio.Plug'].at
+    const mount=attachments[part],hidden=mount&&(/Closed$/.test(part)||/^Radio(TX|RX)$/.test(part))
+    const node=j.nodes.push({name:part,translation:origin,mesh,extras:{ws_part:part,...mount&&{ws_mount:mount}},
+      ...hidden&&{scale:[1/16384,1/16384,1/16384]}})-1
     j.scenes[0].nodes.push(node)
     stats[part]={min,max,vertices:pos.length/3,triangles:index.length/3}
   }
@@ -127,8 +140,9 @@ function pack({groups,anchors},asset,far=false){
 }
 const bus=load('Zijing-04')
 info.anchors=bus.anchors
-if(Object.keys(bus.anchors).filter(key=>key.startsWith('Seat.')).length!==17)throw Error('Incomplete anchors')
+info.mounts=bus.attachments
+if(Object.keys(bus.anchors).filter(key=>key.startsWith('Seat.')).length!==16||Object.keys(info.mounts).length!==39)throw Error('Incomplete anchors')
 pack(bus,'s76zijing',true)
 pack(bus,'s76zijing-near')
-pack(load('Taishan-9'),'s76taishan')
+if(stationDir!=='--bus-only')pack(load('Taishan-9'),'s76taishan')
 writeFileSync(report,JSON.stringify(info,null,2)+'\n',{flag:'wx'})

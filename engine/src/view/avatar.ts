@@ -38,7 +38,11 @@ export type { AvatarOutfit } from './avatar/outfit'
 
 /** All targets are local to the soles, or to the vehicle root when riding.
  * Forward is -Z. Grips already include steering. Rests mark sole centres. */
+import {counterArm,stepBall,type FootMotion} from './strikePose'
+
 export interface AvatarFrame {
+  strike?:FootMotion
+  callForPass?:number
   cart?:CartContact
   basketSeat?:BasketSeat
   righting?:Righting
@@ -611,6 +615,7 @@ export function createAvatar(playerData:ArrayBuffer){
       if(swim||water.wade)({pitch,heading}=water.leg(s,ankle,pelvis,pitch,heading,sizes.ankle))
       pitch=line.leg(s,ankle,pelvis,pitch)
       if(push.weight)push.clearFoot(s,ankle,heading,pitch,phase,dt)
+      if(f.strike)({pitch,heading}=stepBall(f.strike,s,ankle,sizes.ankle,pitch,heading))
       const correction=sole.foot(ground,dt,ankle,s,sizes.ankle,heading,pitch)
       b.quaternion.copy(q(correction.pitch,heading,correction.roll))
       const dx=ankle.x-pelvis.x-.09*s
@@ -743,7 +748,8 @@ export function createAvatar(playerData:ArrayBuffer){
       trunk.roll*(1-.58*natural)+.68*reference.roll*natural-.221*freeStride*reference.hipRoll-.038*gait.rest+water.roll+line.roll+bank+.026*leading+righting.roll*righting.weight
     // Share the non-cyclic turn between the pelvis and chest. Preserve the
     // lumbar motion recorded between them, including its own timing.
-    const chest=q(lean+openChest,twist*(1-.58*push.weight),lateral*(1-.47*push.weight)+(basket?.tilt??0))
+    const chest=q(lean+openChest+(f.strike?.lean??0),twist*(1-.58*push.weight)+(f.strike?.twist??0),
+      lateral*(1-.47*push.weight)+(basket?.tilt??0)+(f.strike?.roll??0))
     const lumbar=reference.lumbarYaw-reference.yaw
       +.52*((hipTurn-reference.hips)-(twist-reachYaw-reference.yaw))
     const lowerSpine=q(lean-foldWaist-.029*hipHinge+rhythm*(reference.lumbarPitch-reference.pitchCycle),
@@ -1212,6 +1218,16 @@ export function createAvatar(playerData:ArrayBuffer){
         socketHand.reset()
         if(f.badminton&&(action==='free'||tool))badmintonArm(f.badminton,s,shoulder,wrist,aim,right,pole)
       }
+      if(s>0&&f.callForPass&&f.callForPass<.79&&!tool&&!ride&&!seat){
+        const t=f.callForPass,u=ease(t/.19)*ease((.79-t)/.24)
+        // Bend out from the elbow before the wrist clears the shoulder.
+        // Keep the hand out of the head for all supported arm lengths.
+        const reach=sizes.arm+sizes.sleeve
+        wrist.lerp(shoulder.clone().add(v(.52+.06*Math.sin(t*16),.84,-.19).multiplyScalar(reach)),u)
+        aim.lerp(v(.1,1,-.24),u).normalize()
+        pole.lerp(v(.96,-.35,.15),u)
+      }
+      if(f.strike)counterArm(f.strike,s,wrist)
       if(push.weight)gripWeight=push.arm(s,shoulder,wrist,aim,right,pole)
       const lifting=recover?righting.hand(recover,s,shoulder,wrist,aim,right,pole):0
       const handPose=pointAt(aim,right)

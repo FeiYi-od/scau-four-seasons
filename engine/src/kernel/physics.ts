@@ -1,4 +1,5 @@
 import {residentAxis,residentHalf,residentHeight,residentRadius} from '../systems/community/stature'
+import {bodywork} from './vehicleShell'
 import {BasketContacts} from './basketContacts'
 import {parcelSize} from '../content/basket'
 import {VehicleIndex} from '../systems/fleet'
@@ -44,6 +45,9 @@ export class Physics{
   private driving=new Map<string,R.RigidBody>()
   private kinematic:R.RigidBody[]=[]
   private pedestrians=new Map<string,number|undefined>()
+  // Actors in an ongoing activity can be far beyond the camera's tile.
+  // Keep precisely their support pages alive until they leave the field.
+  private tracked=new Set<string>()
   watchChassis(id:string){this.driving.set(id,this.object(id))}
   /** Lose the axle constraint on the same Rapier body. The freed frame
    * is still a vehicle; it never joins the grippable-item solver. */
@@ -94,6 +98,14 @@ export class Physics{
   // A warp changes the body now. Rapier rebuilds its broad phase on the next
   // physical step, so queries in a batch also need the newly reserved volume.
   private moved=new Set<string>()
+  private panels=new Map<string,R.Collider[]>()
+  sections(id:string){return this.panels.get(id)}
+  moveTail(id:string,shape:R.Shape){
+    const hinge=this.panels.get(id)?.at(-1)
+    if(!hinge||hinge.shape===shape)return
+    hinge.setShape(shape)
+    this.moved.add(id)
+  }
   readonly dynamic:string[]=[]
   /** Loaded children have identities and world-space poses, but no active
    * solver shape or sensor presence. Reinsert in original entity order. */
@@ -195,7 +207,7 @@ export class Physics{
     }finally{this.world.timestep=dt}
   }
   refresh(p:Vec){
-    if(this.stream)this.stream.update([p,...this.dynamic.map(id=>this.p(id)),...Array.from(this.looseFrames,id=>this.p(id))])
+    if(this.stream)this.stream.update([p,...this.dynamic.map(id=>this.p(id)),...Array.from(this.looseFrames,id=>this.p(id)),...Array.from(this.tracked,id=>this.p(id))])
   }
   ensure(p:Vec){this.stream?.ensure(p)}
   outside(p:Vec){
@@ -266,7 +278,9 @@ export class Physics{
   private register(id:string,c:R.Collider){this.names.set(c.handle,id);this.shapes.set(id,c)}
   // Removing the shape also removes it from overlap queries immediately.
   // A disabled Rapier collider can still be returned by scene queries.
-  projectResident(id:string,on:boolean,height?:number){
+  projectResident(id:string,on:boolean,height?:number,trackGround=false){
+    if(on&&trackGround)this.tracked.add(id)
+    else this.tracked.delete(id)
     this.pedestrians.set(id,height)
     const body=this.object(id),c=this.shapes.get(id)
     if(on){
@@ -316,13 +330,13 @@ export class Physics{
     return at
   }
   private add(e:Entity){
-    if(e.resident){
+    if(e.resident||e.footballer){
       // The state at the foot is the single source of truth. This capsule
       // is a projection of that pose, not another independently saved body.
       const b=this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()
         .setTranslation(...e.p).setRotation(rot(yawQ(e.yaw??0))))
       this.kinematic.push(b);this.bodies.set(e.id,b)
-      this.projectResident(e.id,!e.resident.kit,residentHeight(e))
+      this.projectResident(e.id,!!e.resident&&!e.resident.kit,e.resident?residentHeight(e):undefined)
       return
     }
     if(e.ring){
@@ -340,12 +354,15 @@ export class Physics{
     if(!b)return
     const q=e.ride?.parkPitch!==undefined?vehicleQ(e.yaw??0,e.ride.parkPitch):b.rotation?euler(b.rotation):yawQ(e.yaw??0)
     const mesh=b.shape==='lathe'?latheMesh(b):undefined
-    const c=b.shape==='ball'?R.ColliderDesc.ball(b.radius):b.shape==='lathe'?
+    const parts=bodywork(e)
+    const c=parts?parts[0]:b.shape==='ball'?R.ColliderDesc.ball(b.radius):b.shape==='lathe'?
       R.ColliderDesc.trimesh(mesh!.vertices,mesh!.indices,R.TriMeshFlags.FIX_INTERNAL_EDGES):
       R.ColliderDesc.cuboid(b.size[0]/2,b.size[1]/2,b.size[2]/2)
     const contact=response(b)
     c.setFriction(contact.friction).setRestitution(contact.restitution)
     if(b.mode==='fixed'){
+      if(e.tags?.includes('goal.net'))c.setRestitutionCombineRule(R.CoefficientCombineRule.Min)
+      if(e.tags?.includes('goal.frame'))c.setRestitutionCombineRule(R.CoefficientCombineRule.Max)
       const height=b.shape==='ball'?b.radius:b.shape==='lathe'?latheBounds(b).max:b.size[1]*.5
       if(b.shape==='box')this.registerDeck(e.id,e.p,b.size,q)
       if(!b.rotation&&height>.12)this.fixedTops.push(vadd(e.p,[0,height*.948,0]))
@@ -360,7 +377,8 @@ export class Physics{
       desc.setCcdEnabled(true).setLinearDamping(b.shape==='ball'?.058:.13).setAngularDamping(b.shape==='ball'?.63:.35)
       this.dynamic.push(e.id)
       c.setMass(b.mass!).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS)
-        .setCollisionGroups(groups(ITEM,65535)).setRestitutionCombineRule(R.CoefficientCombineRule.Max)
+        .setCollisionGroups(groups(ITEM,65535)).setRestitutionCombineRule(e.tags?.includes('football')?
+          R.CoefficientCombineRule.Average:R.CoefficientCombineRule.Max)
     }
     const obj=this.world.createRigidBody(desc)
     if(dyn)this.loose.set(e.id,{body:obj,held:false,round:b.shape==='ball',parcel:parcelSize(e),foam:b.shape==='ball'&&!!e.tags?.includes('softRound'),
@@ -368,7 +386,16 @@ export class Physics{
     else if(e.ride){this.fleet.register(e,vec(obj.translation()));this.baskets.register(e)}
     else this.kinematic.push(obj)
     this.bodies.set(e.id,obj)
-    this.register(e.id,this.world.createCollider(c,obj))
+    if(parts){
+      const sections=parts.map(piece=>{
+        const collider=this.world.createCollider(piece.setFriction(Math.max(contact.friction,.72))
+          .setRestitution(e.ride!.basket?.08:contact.restitution),obj)
+        this.names.set(collider.handle,e.id)
+        return collider
+      })
+      this.panels.set(e.id,sections)
+      this.shapes.set(e.id,sections[0])
+    }else this.register(e.id,this.world.createCollider(c,obj))
   }
   /** Narrow poles and trees can fall entirely between two look rays.
    * These are proposals only. Gameplay must cast to the first actual hit. */
@@ -500,6 +527,46 @@ export class Physics{
       if(t>=0&&t<d){d=t;id=this.id(c)}
     }
     if(id)return {id,y:foot[1]+above-d}
+  }
+  /** Only the top face directly under the shoe provides transport.
+   * Road probes deliberately stay static: a tyre never drives up its
+   * own shell. A person can nevertheless walk, stop and jump on it. */
+  platform(foot:Vec,reach=.065){
+    if(this.supported)return
+    const hit=this.vertical(foot,.022,reach,['player'],true)
+    if(hit&&this.fleet.has(hit.id)&&!this.leaning.has(hit.id))return hit.id
+  }
+  platformVelocity(foot:Vec){
+    const id=this.platform(foot)
+    return id?vec(this.object(id).velocityAtPoint(xyz(foot))):undefined
+  }
+  carryPlatform(foot:Vec,walk:Vec,held:string|null,desired:Vec){
+    if(!this.driving.size)return
+    const id=this.platform(foot)
+    if(!id)return
+    const o=this.driving.get(id)
+    if(!o)return
+    // Some solver iterations already transfer part of the previous
+    // platform velocity at a contact. Keep the resolved relative walk
+    // bounded by the motor stroke; apply the new platform transform once.
+    const step=Math.hypot(walk[0],walk[2]),intent=Math.hypot(desired[0],desired[2])
+    if(step>intent+.00001){
+      const f=intent/step
+      walk[0]*=f;walk[2]*=f
+    }
+    const start=vadd(foot,walk)
+    const [x,y,z,w]=quat(o.rotation())
+    // Map the new foot contact from the old chassis into the next one.
+    // This includes the tangential travel of a shoe away from the pivot.
+    const local=rotateBy(delta(start,vec(o.translation())),[-x,-y,-z,w])
+    const end=vadd(vec(o.nextTranslation()),rotateBy(local,quat(o.nextRotation())))
+    const shift=delta(end,start)
+    if(norm(shift)<1e-6)return
+    const ignore=['player',id,held??'']
+    const hit=this.sweep(this.centre(start),this.centre(end),this.person,ignore,false,undefined,undefined,true)
+    const applied=hit?mul(shift,clamp((hit.distance-.004)/norm(shift))):shift
+    this.follow(vadd(start,applied))
+    return applied
   }
   // Acoustic contact also includes movable boxes and deployed panels.
   // This must not change which surfaces can support a vehicle or a seat.
@@ -737,13 +804,20 @@ export class Physics{
     // Other chassis may have completed a sweep in the same simulation step.
     // Query the reserved pose, not the old broad-phase proxy trailing it.
     if(this.driving.size)for(const [id,body] of this.driving){
-      if(!ignore.includes(id)&&shape.intersectsShape(xyz(p),rot(q),body.collider(0).shape,
-          body.nextTranslation(),body.nextRotation()))return id
+      if(ignore.includes(id))continue
+      const sections=this.panels.get(id)
+      if(sections){
+        for(const part of sections)if(shape.intersectsShape(xyz(p),rot(q),part.shape,body.nextTranslation(),body.nextRotation()))return id
+      }else if(shape.intersectsShape(xyz(p),rot(q),body.collider(0).shape,body.nextTranslation(),body.nextRotation()))return id
     }
     for(const key of this.moved){
       if(this.driving.has(key))continue
       const c=this.shapes.get(key)!
-      if(!ignore.includes(key)&&c.isEnabled()&&shape.intersectsShape(xyz(p),rot(q),c.shape,this.queryCentre(key,c),this.object(key).rotation()))return key
+      if(ignore.includes(key)||!c.isEnabled())continue
+      const parts=this.panels.get(key)
+      if(parts){
+        for(const part of parts)if(shape.intersectsShape(xyz(p),rot(q),part.shape,this.queryCentre(key,part),this.object(key).rotation()))return key
+      }else if(shape.intersectsShape(xyz(p),rot(q),c.shape,this.queryCentre(key,c),this.object(key).rotation()))return key
     }
     if(!mobileOnly&&this.stream)for(const c of this.stream.pending){
       const key=this.id(c)
@@ -885,8 +959,10 @@ export class Physics{
     if(!fixed)for(const key of this.moved){
       const c=this.shapes.get(key)!,obj=this.object(key)
       if(!c.isEnabled()||ignore.includes(key)||holding&&(!(c.collisionGroups()&HELD)||obj.isDynamic()))continue
-      const hit=shape.castShape(xyz(from),rot(q),xyz(diff),c.shape,this.queryCentre(key,c),obj.rotation(),xyz(zero()),0,1,true)
-      if(hit&&(!best||best.distance>hit.time_of_impact*d))best={id:key,distance:hit.time_of_impact*d}
+      for(const part of this.panels.get(key)??[c]){
+        const hit=shape.castShape(xyz(from),rot(q),xyz(diff),part.shape,this.queryCentre(key,part),obj.rotation(),xyz(zero()),0,1,true)
+        if(hit&&(!best||best.distance>hit.time_of_impact*d))best={id:key,distance:hit.time_of_impact*d}
+      }
     }
     if(fixed&&witness&&point){witness[0]=point.x;witness[1]=point.y;witness[2]=point.z}
     return best

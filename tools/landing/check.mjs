@@ -54,6 +54,20 @@ try{
       return images.length>0&&images.every(i=>i.complete&&i.naturalWidth>0)
     })
     await frame('atlas')
+    await page.fill('#find','足球')
+    await page.waitForFunction(()=>document.querySelector('#title')?.textContent.includes('六一'))
+    assert.equal(new URL(await page.locator('#play').getAttribute('href'),home).hash,'#liuyi.kickoff')
+    for(const id of ['district.liuyi.arrival','district.liuyistore.arrival','liuyi.kickoff']){
+      await press('#choices [data-id="'+id+'"]')
+      await page.waitForFunction(id=>{
+        const image=document.querySelector('#photo')
+        return image?.dataset.id===id&&image.naturalWidth>0
+      },id)
+      const point=new URL(await page.locator('#play').getAttribute('href'),home)
+      assert.equal(point.hash,'#'+id)
+      assert.equal(point.searchParams.get('quality'),'clear')
+    }
+    await frame('football')
     await page.fill('#find','游泳场')
     await page.waitForFunction(()=>document.querySelector('#title')?.textContent.includes('游泳'))
     await page.locator('#choices button').last().click()

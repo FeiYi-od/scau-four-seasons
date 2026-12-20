@@ -269,6 +269,11 @@ export class Phone{
       next=seat?.entry?row('seats:'+seat.host,'bench','选择座位',w.defs.get(seat.host)!.name):w.chooseSeat(local,seat)?row('take-seat','hand','坐下休息','坐下后也能环顾四周'):local?row('use',local.ride?.cart?'cart':local.ride?.cabin?'car':local.ride?'bike':'hand',(local.ride?.cart?'推车 · ':local.ride?.cabin?'驾驶':local.ride?w.state.vehicles[local.id].fall?'扶起':'骑上':'拿起')+local.name,'就在身边'):
         anchor&&dist(anchor.p,a.p)<160?row('travel:'+anchor.id,'go','前往'+anchor.name,'快速到达'):row('activities','flag','附近活动','查看可参与的玩法')
     }
+    const football=w.football.context()
+    if(football?.zone&&football.available)return w.state.football?
+      row('dismiss','ball','回到球场',w.state.football.score.join(' ∶ ')):
+      football.host&&!football.canAsk?row('mark:'+football.host,'ball','找'+w.targetName(football.host)+'约球','队员在球门旁 · 导航'):
+      row('football:invite','ball','约场球','五人制 · 你和四位同学组队')
     const court=w.courts.find(c=>dist(c.court!.center,a.p)<17)
     if(court&&!a.riding&&!a.seated&&!a.held&&!a.transition&&!w.state.badminton&&!w.challenge)
       next='<div class="local-games">'+next+row('badminton:'+court.id,'game','打羽毛球','单打 · 先得 5 分')+'</div>'
@@ -381,7 +386,13 @@ export class Phone{
     }
     const list=w.def.actions.filter(a=>!a.story?.topic).sort((x,y)=>priority(y.id)-priority(x.id)||
       Number(w.actions.includes(y))-Number(w.actions.includes(x)))
-    return (w.state.badminton?row('cancel','stop','结束羽毛球单打',w.state.badminton.score.join(' ∶ ')):'')+
+    const current=w.football.nearby()?.field,contact=w.football.context()
+    const football=w.state.football?row('football:leave','stop','结束约球',w.state.football.score.join(' ∶ ')):
+      w.football.fields.map(({field:f,host})=>current===f&&host&&!contact?.canAsk?
+        row('mark:'+host.id,'ball',f.name,'在球门旁找'+host.name+'约球',tag('导航')):
+        row(current===f?'football:invite':'travel:'+f.pitch.entry,'ball',f.name,
+        '自由练习 · 五人制约球',tag(current===f?'约球':'去场边'))).join('')
+    return football+(w.state.badminton?row('cancel','stop','结束羽毛球单打',w.state.badminton.score.join(' ∶ ')):'')+
       w.courts.map(c=>row('badminton:'+c.id,'game',w.state.badminton?'重新开局':'打羽毛球',c.name+' · 单打，先得 5 分',tag(dist(c.court!.center,w.actor.p)<17?'开始':'直达开局'))).join('')+
       (w.challenge?row('cancel','stop','结束'+w.challenge.title):'')+
       list.map(a=>{
@@ -411,8 +422,8 @@ export class Phone{
   }
   help(){
     const touch=this.view.compact
-    const tips=touch?[['轻触画面','唤回操作按钮'],['左手摇杆','推到边缘冲刺'],['右侧滑动','环顾四周'],['交互','靠近车辆、座椅或物件'],['长按投出','绿区松手'],['抱稳 / 运球','运球时点换手可变向'],['车筐','拿球或餐袋靠近筐口，轻触放入或取回'],['推车','左右转向，推到边缘快跑。空筐可坐进车，向前蹬地，向后脚刹'],['转向','搬运时旋转 90°'],['下车','行驶中也可离车'],['左索 / 右索','长按对应手，可两手同时牵引。松开单手换点，或点接索']]:
-    [['W A S D','步行或驾驶'],['T','步行 / 小跑，记住选择'],['Ctrl / N','蹲下或起身'],['移动鼠标','点击画面或开始走动后环顾四周'],['Shift / 空格','冲刺 / 跳跃或刹车'],['水中 Q / 空格','按住下潜 / 上浮，松开自然浮起'],['E / F','坐下起身、拿放物件、上下车'],['车筐','拿球或餐袋靠近筐口按 E 放入'],['购物车','E 推车或松手，Shift 推跑。空筐按 F 坐入，W 蹬地，A / D 拖脚转向，S 脚刹，停稳后再按 S 倒蹬'],['G','搬长凳、放下物件、从车筐取球'],['X','取消当前动作'],['长按左键 / 回车','蓄力，松开投出'],['持球 R / Q','运球或抱稳 / 换手'],['搬运 Q / R','旋转手中物件'],['双腕飞索','按住左键、右键分别牵引，松开对应手'],['连续接索','按住 Q，转向后按空格或左键接索'],['空中转向','A / D 转向，W 收索，S 放索。双索时按空格一起松开'],['B','回球或按车铃'],['羽毛球','左键或回车打高远球，R 吊球，B 扣杀。A / D 调整方向'],['C / 滚轮','切换视角 / 拉近拉远'],['P / M','手机 / 地图'],['Tab / Shift + Tab','切换本地角色，未导入时切换服装'],['Z','显示或隐藏小地图'],['Esc / L','释放鼠标，点击画面重新进入'],['U / F3','隐藏界面 / 碰撞调试']]
+    const tips=touch?[['轻触画面','唤回操作按钮'],['左手摇杆','推到边缘冲刺'],['六一足球','靠近球点踢球。找球门旁的阿潘约赛。长按射门，移动摇杆选角度'],['右侧滑动','环顾四周'],['交互','靠近车辆、座椅或物件'],['长按投出','绿区松手'],['抱稳 / 运球','运球时点换手可变向'],['车筐','拿球或餐袋靠近筐口，轻触放入或取回'],['推车','左右转向，推到边缘快跑。空筐可坐进车，向前蹬地，向后脚刹'],['转向','搬运时旋转 90°'],['下车','行驶中也可离车'],['左索 / 右索','长按对应手，可两手同时牵引。松开单手换点，或点接索']]:
+    [['W A S D','步行或驾驶'],['T','步行 / 小跑，记住选择'],['Ctrl / N','蹲下或起身'],['移动鼠标','点击画面或开始走动后环顾四周'],['Shift / 空格','冲刺 / 跳跃或刹车'],['水中 Q / 空格','按住下潜 / 上浮，松开自然浮起'],['E / F','坐下起身、拿放物件、上下车'],['车筐','拿球或餐袋靠近筐口按 E 放入'],['购物车','E 推车或松手，Shift 推跑。空筐按 F 坐入，W 蹬地，A / D 拖脚转向，S 脚刹，停稳后再按 S 倒蹬'],['G','搬长凳、放下物件、从车筐取球'],['X','取消当前动作'],['长按左键 / 回车','蓄力，松开投出'],['持球 R / Q','运球或抱稳 / 换手'],['搬运 Q / R','旋转手中物件'],['双腕飞索','按住左键、右键分别牵引，松开对应手'],['连续接索','按住 Q，转向后按空格或左键接索'],['空中转向','A / D 转向，W 收索，S 放索。双索时按空格一起松开'],['B','回球或按车铃'],['六一足球','球旁按 1。球门旁 F 找阿潘约赛。方向键或 WASD 起步，T 切换键位'],['经典键位','方向键跑位，E 冲刺，S 短传或要球，W 直塞，A 高传，D 射门或抢断'],['校园键位','WASD 跑位，Shift 冲刺，J 短传或要球，I 直塞，O 高传，K 射门或抢断。也能用 E、R 和左键'],['射门','按住蓄力，左右选角，松开出脚。Q 看球，B 练球时回球，X 离场'],['羽毛球','左键或回车打高远球，R 吊球，B 扣杀。A / D 调整方向'],['C / 滚轮','切换视角 / 拉近拉远'],['P / M','手机 / 地图'],['Tab / Shift + Tab','切换本地角色，未导入时切换服装'],['Z','显示或隐藏小地图'],['Esc / L','释放鼠标，点击画面重新进入'],['U / F3','隐藏界面 / 碰撞调试']]
     return '<div class="tips">'+tips.map(([a,b])=>'<div><b>'+a+'</b><span>'+b+'</span></div>').join('')+'</div><p>走进场馆即可拿球。打开手机能从罚球线开始，也能选择限时挑战。按住投球，指示线到达绿色区间时松手。</p>'
   }
   saves(){

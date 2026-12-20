@@ -10,6 +10,7 @@ import {racket} from './badmintonKit'
 import {timberCase,rubberBall} from './art/cargo'
 import {takeaway} from './art/takeaway'
 import {pickupCounter} from './art/pickupCounter'
+import {football} from './art/football'
 import {campusCart} from './vehicle/cart'
 import {racketGrip,racketSize} from '../systems/racket'
 
@@ -43,6 +44,9 @@ export function prop(e:Entity){
   const b=e.body!,group=new T.Group(),kind=e.view!.kind,color=e.view!.color
   const finish=b.surface?material[b.surface]:null
   if(b.shape==='ball'){
+    if(kind==='football'){
+      group.add(football(b.radius,color));return group
+    }
     if(e.tags?.includes('softRound')){
       group.add(softRound(b.radius,color??'#cfef42'))
       return group
