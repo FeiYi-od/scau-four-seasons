@@ -6,6 +6,7 @@ Blender 不在 PATH 时，可加 --blender 指向可执行文件。
 
     python3 src/campus/build_models.py bridge --preview
     python3 src/campus/build_models.py garage
+    python3 src/campus/build_models.py fleet --preview --glb
     python3 src/campus/build_models.py vehicles --preview
     python3 src/campus/build_models.py clock
     python3 src/campus/build_models.py snow
@@ -37,7 +38,7 @@ HERE = Path(__file__).resolve().parent
 BLENDER = os.environ.get('BLENDER') or shutil.which('blender') or '/Applications/Blender.app/Contents/MacOS/Blender'
 ADDONS = {'bridge': 'build_zijing', 'garage': 'garage', 'vehicles': 'vehicles', 'landmarks': 'landmarks',
           'blue': 'build_blue', 'yellow': 'build_yellow', 'clock': 'clock', 'snow': 'snow', 'kit': 'kit/example',
-          'zhanguan': 'zhanguan_studio'}
+          'zhanguan': 'zhanguan_studio', 'fleet': 'build_fleet'}
 
 
 def addon(blender, key, out):
@@ -56,8 +57,11 @@ def main():
     base.add_argument('--download', action='store_true', help='整校需要的公开底本，下载到当前目录')
     base.add_argument('--base', type=Path, help='本地公开底本')
     parser.add_argument('--gis', action='store_true', help='另存整校地形、校道与机位的地理数据')
-    parser.add_argument('--preview', action='store_true', help='渲染紫荆桥、双车、钟盘、积雪、构件示例或展馆的预览图')
+    parser.add_argument('--preview', action='store_true', help='渲染紫荆桥、双车、车库、钟盘、积雪、构件示例或展馆的预览图')
     parser.add_argument('--editable', action='store_true', help='按实物拆分启林 37 栋展馆精细版')
+    parser.add_argument('--glb', action='store_true', help='为 fleet 的每款载具另存一份 GLB')
+    parser.add_argument('--classic', action='store_true', help='为 fleet 生成五车精简版，沿用完整车库的模型')
+    parser.add_argument('--emblem', type=Path, help='为 fleet 的赛车指定方形透明底校徽 PNG')
     parser.add_argument('--originals', action='store_true', help='双车场景直接使用仓库的原版车模')
     parser.add_argument('--campus', type=Path, help='导出地标所用的校园 .blend')
     args = parser.parse_args()
@@ -72,8 +76,14 @@ def main():
         parser.error('--editable 只适用于 zhanguan')
     if args.originals and args.model != 'vehicles':
         parser.error('--originals 只适用于 vehicles')
-    if args.preview and args.model not in ('bridge', 'vehicles', 'snow', 'clock', 'kit', 'zhanguan'):
-        parser.error('--preview 适用于 bridge、vehicles、clock、kit、snow 和 zhanguan')
+    if args.glb and args.model != 'fleet':
+        parser.error('--glb 只适用于 fleet')
+    if args.classic and args.model != 'fleet':
+        parser.error('--classic 只适用于 fleet')
+    if args.emblem and (args.model != 'fleet' or args.classic):
+        parser.error('--emblem 只适用于包含赛车的 fleet')
+    if args.preview and args.model not in ('bridge', 'vehicles', 'snow', 'clock', 'kit', 'zhanguan', 'fleet'):
+        parser.error('--preview 适用于 bridge、vehicles、clock、kit、snow、zhanguan 和 fleet')
     default = 'Wushan' if args.model == 'campus' else 'Wushan-parts'
     out = (args.out or Path(default)).expanduser().resolve()
     if args.model == 'campus':
@@ -97,6 +107,12 @@ def main():
             cmd.append('--editable')
         if args.preview:
             cmd.append('--preview')
+        if args.glb:
+            cmd.append('--glb')
+        if args.classic:
+            cmd.append('--classic')
+        if args.emblem:
+            cmd.extend(['--emblem', args.emblem.expanduser().resolve()])
         if args.model == 'landmarks':
             campus = args.campus or Path('Wushan/Wushan-R74.4.blend')
             if not campus.expanduser().is_file():
