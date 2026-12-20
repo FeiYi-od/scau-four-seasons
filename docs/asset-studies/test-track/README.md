@@ -21,6 +21,12 @@ blender --factory-startup -b --disable-autoexec --python-exit-code 1 -P ../../..
 
 试驾使用独立车辆 `out/Zijing-04.glb`。站牌、路面和植被由演示代码生成，整景文件 `Zijing-04-Scene.glb` 不适合作为输入。
 
+可选的[特写脚本](closeups.py)只在本次渲染里添加第 10、11 个机位，把驾驶位腰带扣好、手咪抬起、侧键按下，副驾腰带保持解开。脚本不保存工程。默认使用 OptiX，可用环境变量 `WUSHAN_DEVICE` 指定 CPU 或 CUDA。
+
+~~~sh
+blender --factory-startup -b --disable-autoexec out/Zijing-04.blend --python-exit-code 1 -P closeups.py -P ../render_hq.py -- stills 10 11
+~~~
+
 ### 校园购物车
 
 使用[购物车模型](../../../models/campus_cart/)生成带转向座和轮心的独立车体 `out/Campus-Cart.glb`。
