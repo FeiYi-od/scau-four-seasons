@@ -132,6 +132,10 @@ function pursuit(path:Vec[],at:Position,p:Vec,yaw:number,reach:number,shift:numb
   return {curve:pursuitCurve(err,plane(p,aim)),err}
 }
 
+// A car may have less than one full steering sample between two walls.
+// Try quarter-width corrections first without shrinking its safety hull.
+const normalSteps=[1,2,3,4,5,6]
+const fineSteps=[.25,.5,.75,...normalSteps]
 /** Short-horizon steering on top of the campus route. A trial is a series
  * of poses, never a change to the world. Test the outside front corner and
  * the inside rear wheel along the bend, with a fresh road plane per pose. */
@@ -277,7 +281,8 @@ export class DriveLane{
     if(!best.block)return best
     const sign=this.offset<0?-1:1
     const step=this.spec.cabin?.62:.47
-    for(let i=1;i<=6;i++)for(const direction of [sign,-sign]){
+    const steps=this.spec.cabin&&direct.block?.startsWith('surface.wall-')?fineSteps:normalSteps
+    for(const i of steps)for(const direction of [sign,-sign]){
       const shift=step*i*direction
       if(shift===this.offset)continue
       const option=trial(shift)
