@@ -4,6 +4,7 @@ import os
 import json
 from pathlib import Path
 import shutil
+import subprocess
 import sys
 import tempfile
 import unittest
@@ -103,6 +104,79 @@ class Preview(unittest.TestCase):
         edit = packs.compose(base, local)
         self.assertEqual(edit["index"]["demo.my.bench"]["file"], "game/packs/demo/my.json")
         self.assertNotIn("plaza.rest", edit["packs"])
+
+    def scaffold(self, *args, valid=True):
+        # Follow the public command in an empty checkout, offline.
+        kit = self.root / "tools/gamekit"
+        if not kit.exists():
+            kit.mkdir(parents=True)
+            for script in ("new.py", "build.py", "runtime.py", "packs.py"):
+                shutil.copyfile(ROOT / "tools/gamekit" / script, kit / script)
+        run = subprocess.run([sys.executable, "-I", "-B", kit / "new.py", *args],
+                             cwd=self.root, capture_output=True, encoding="utf-8")
+        self.assertEqual(run.returncode, 0 if valid else 1, run.stderr or run.stdout)
+        return run.stdout if valid else run.stderr
+
+    def test_new_activity_preview_install_and_remove(self):
+        places = self.scaffold("--list", "Garden")
+        self.assertIn("garden.zone.gate\t区域", places)
+        self.assertIn("garden.seat.1\t座位", places)
+        self.assertNotIn("garden.gate\t", places)  # No coordinates in the small index.
+        args = ("--id", "my.walk", "--title", "散步 · 休息", "--place", "garden.zone.gate",
+                "--place", "arena.foyer-seat-0")
+        text = self.scaffold(*args, "--preview")
+        self.assertFalse(list(self.folder.iterdir()))
+        self.scaffold(*args)
+        path = self.folder / "my.walk.json"
+        self.assertEqual(path.read_text(encoding="utf-8"), text)
+        lock, base, local = build.inputs(self.root)
+        world = packs.compose(base, local)
+        self.assertEqual(world["index"]["my.walk.phone.start"]["file"], "game/packs/my.walk.json")
+        pack = json.loads(text)
+        self.assertEqual(pack["requires"], ["arena", "campus.garden"])
+        start = pack["apps"][0]["entries"][0]["cmd"]
+        self.assertEqual(start, {"type": "action", "id": "my.walk.visit"})
+        self.assertEqual([step["on"] for step in pack["actions"][0]["steps"]], [
+            {"type": "zone.entered", "subject": "player", "target": "garden.zone.gate"},
+            {"type": "seat.occupied", "where": {"host": "arena.foyer-seat-0"}}])
+        self.assertEqual(pack["rules"][0]["on"], {"type": "activity.completed", "subject": start["id"]})
+        path.unlink()
+        self.assertEqual(packs.compose(base, build.inputs(self.root)[2])["version"], lock["world"])
+
+    def test_new_never_shadows_an_existing_file_id_or_phone_entry(self):
+        params = ("--title", "另一个活动", "--place", "garden.seat.1")
+        source = (self.root / build.EXAMPLE).read_bytes()
+        path = self.folder / "guest.json"  # Pack ID need not match its filename.
+        path.write_bytes(source)
+        for name in ("guest", "plaza.rest", "plaza.rest.guide.start", "arena.point.plaza",
+                     "constructor", "../outside"):
+            with self.subTest(name=name):
+                self.scaffold("--id", name, *params, valid=False)
+                self.assertEqual(path.read_bytes(), source)
+        self.scaffold("--id", "x", "--title", "<script>", "--place", "garden.seat.1", valid=False)
+        self.scaffold("--id", "x", "--title", "新活动", "--place", "garden.gate", valid=False)
+        self.assertEqual(list(self.folder.iterdir()), [path])
+        self.assertFalse((self.root / "game/outside.json").exists())
+
+    def test_new_uses_author_anchor_and_refuses_replacement(self):
+        anchor = {"id": "host.stop", "name": "入口", "p": [1, 0, 2], "anchor": {"target": [2, 1, 1]}}
+        host = {"id": "host", "schema": 1, "title": "集合", "map": "campus", "entities": [anchor]}
+        (self.folder / "another.json").write_text(json.dumps(host), encoding="utf-8")
+        self.assertIn("host.stop", self.scaffold("--list", "入口"))
+        args = ("--id", "guest", "--title", "抵达", "--place", "host.stop")
+        self.scaffold(*args)
+        path = self.folder / "guest.json"
+        original = path.read_bytes()
+        pack = json.loads(original)
+        self.assertEqual(pack["requires"], ["host"])
+        sensor, = pack["entities"]
+        self.assertEqual(sensor["p"], [1, 1, 2])
+        self.assertNotIn("body", sensor)
+        step, = pack["actions"][0]["steps"]
+        self.assertEqual(step["guide"], "host.stop")
+        self.assertEqual(step["on"]["target"], sensor["id"])
+        self.scaffold(*args, valid=False)
+        self.assertEqual(path.read_bytes(), original)
 
     def test_reject_changed_index(self):
         path = self.root / "game/base.json"
