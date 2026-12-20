@@ -22,7 +22,7 @@ export function districtSources(checkout,catalogue){
   const git=(...args)=>execFileSync('git',['-c','core.fsmonitor=false','-C',root,...args],
     {encoding:'utf8',maxBuffer:16*1024*1024})
   if(realpathSync(git('rev-parse','--show-toplevel').trim())!==root)throw Error('Expected the community Git root')
-  const paths=git('ls-files','-z','--stage','--',base+'/').split('\0').filter(Boolean).map(entry=>{
+  const paths=git('ls-files','-z','--stage','--',base+'/','tools/','game/').split('\0').filter(Boolean).map(entry=>{
     const [meta,...name]=entry.split('\t')
     if(!meta.endsWith(' 0'))throw Error('Resolve unmerged district files first')
     return /^100(?:644|755) /.test(meta)?name.join('\t'):''
@@ -66,24 +66,50 @@ export function indexDistricts(root,tracked,catalogue){
   }
   // A site ID relates records but cannot establish which revision is deployed.
   // Never infer identity from a Chinese label, proximity, or a matching basename.
+  // A Blender generator, its exported meshes and the assembled GLB have
+  // different digests. Only join an explicit chain of tracked inputs.
+  const trackedSet=new Set(tracked),external=new Map()
+  function inputHash(path){
+    if(byPath.has(path))return byPath.get(path).file.sha256
+    if(!trackedSet.has(path)||!/^((tools\/[^/]+\/export_[\w-]+\.py)|(game\/(?:[\w-]+\/)+[\w-]+\.ply\.gz))$/.test(path)
+       ||!guard.regular(path))return
+    if(!external.has(path))external.set(path,hash(read(path)))
+    return external.get(path)
+  }
+  const exportMatch=(row,page,attach)=>{
+    const recipe=page.projectExport
+    if(!recipe)return
+    const {entry,modules,exporter,parts,revision}=recipe
+    const drawing=byPath.get(entry?.path)
+    if(!drawing||!Array.isArray(modules)||!Array.isArray(parts)||!parts.length||
+       !/^[a-f0-9]{40}$/.test(revision)||!row.files?.some(f=>f.path.startsWith('public/models/')&&f.sha256===page.model))return
+    const inputs=[entry,...modules,exporter,...parts]
+    if(!inputs.every(f=>typeof f?.path==='string'&&/^[a-f0-9]{64}$/.test(f.sha256)))return
+    const changed=inputs.filter(f=>inputHash(f.path)!==f.sha256).map(f=>f.path)
+    attach(drawing.group,entry.path,changed.length?'revision':'export',{
+      sourceHash:entry.sha256,revision,parts:parts.map(f=>f.path),...(changed.length?{changed}:{})
+    })
+  }
   const bound=new Map()
-  const rank={site:0,revision:1,sha256:2}
+  const rank={site:0,revision:1,export:2,sha256:3}
   for(const row of catalogue.rows){
     for(const page of row.detail.sourcePages||[]){
       const candidates=digests.get(page.sha256)||[]
       const declared=text(page.source).split(' / ')[0]
       const direct=byPath.get(declared)
       const match=candidates.length===1?candidates[0]:null
-      const attach=(group,path,via)=>{
+      const attach=(group,path,via,extra)=>{
         const tag=JSON.stringify([group.dir,row.id,page.site])
         const prior=bound.get(tag)
         if(prior&&rank[prior.via]>=rank[via])return
         const record={id:row.id,site:page.site,path,via}
         if(via!=='site')record.sourceHash=page.sha256
+        if(extra)Object.assign(record,extra)
         if(prior)group.matches.splice(group.matches.indexOf(prior),1)
         bound.set(tag,record)
         group.matches.push(record)
       }
+      exportMatch(row,page,attach)
       if(direct&&page.sha256)attach(direct.group,declared,direct.file.sha256===page.sha256?'sha256':'revision')
       else if(match&&!declared.startsWith(base+'/'))attach(match.group,match.path,'sha256')
       for(const group of groups.values()){

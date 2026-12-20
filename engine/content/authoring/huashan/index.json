@@ -143,8 +143,8 @@
       "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
       "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
       "glbSHA256": "900424b9b87bf1182069cb03d914920354ba15f86b0f21c92a8d93795e940539",
-      "bytes": 834,
-      "digest": "a92305656497048b6ce0f60ca3744c460245240369b262bc3abe90d02adf34bf",
+      "bytes": 825,
+      "digest": "7f06f2c06437d2e5a2a497f15d8681049e07a036e54cb3ac1c854c1d3826b440",
       "status": "installed",
       "triangles": 29561,
       "bounds": [
@@ -159,7 +159,54 @@
           -205.57260131835938
         ]
       ],
-      "parcels": []
+      "parcels": [],
+      "projectExport": {
+        "revision": "9825629cb6413d381a280a0b4eee62e27459acdb",
+        "entry": {
+          "path": "src/districts/huashan/precinct/build.py",
+          "sha256": "ad2e127c7e9eacad1f8d168cd51e69927f915609d1d1ee1feafd9e006a83bd75"
+        },
+        "modules": [
+          {
+            "path": "src/districts/huashan/precinct/survey.py",
+            "sha256": "de3a9ca6b459c89e05853180dfe7254640ade52061acc8f63556d38a309ccf64"
+          },
+          {
+            "path": "src/districts/huashan/precinct/parts.py",
+            "sha256": "c7801eb6d415fd59841981dcb6532511d339bad557d17855545d6119a5b8855f"
+          },
+          {
+            "path": "src/districts/huashan/precinct/details.py",
+            "sha256": "eeb444af0d988ebe23a7ac6a3bc2df0bf89e20c025c9f73aca276c6bbd952a23"
+          },
+          {
+            "path": "src/districts/huashan/precinct/scene.py",
+            "sha256": "0a0cacad4c7768ea35fd69f11a3fab6a05f6bdbe7145e539decb8f644563c90b"
+          }
+        ],
+        "exporter": {
+          "path": "tools/gamekit/export_huashan.py",
+          "sha256": "0a343cec6a6720f77da5cc67829060b2796eefb7bee0ae1e171c4f6bd869a371"
+        },
+        "parts": [
+          {
+            "path": "game/roads/landmarks/middle.ply.gz",
+            "sha256": "69e857e0f14ea3b6aae06175a3b804791d978b07133d30c169201701a0b17991"
+          },
+          {
+            "path": "game/roads/landmarks/north.ply.gz",
+            "sha256": "e8abcd1593c814a8fee0389be05d412ba1333ccaaedda338160797f90a081b9f"
+          },
+          {
+            "path": "game/roads/landmarks/south.ply.gz",
+            "sha256": "06505694e40a764383bd87e6f8af9f6284b270b5aa4cf47be1faf6b6612c043e"
+          },
+          {
+            "path": "game/roads/landmarks/stands.ply.gz",
+            "sha256": "ba8d382f89b09ff8caa065ff76804caba9f77bfdb87c45c0adcb6de070d2aa24"
+          }
+        ]
+      }
     },
     {
       "id": "huashan-pool",
@@ -463,8 +510,8 @@
       "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
       "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
       "glbSHA256": "10bff5b2d28d8e676bec93dfdb2f81d90b7e42570fca049119e8ef8a4dc2ed8e",
-      "bytes": 769,
-      "digest": "69792d2630893e7c7ee3b44b2c99d07ea1ec37e822fd0333f67871de014c3c86",
+      "bytes": 781,
+      "digest": "9ce01a33c68ea1e1246592b371518f564d426a6c0cb6e98ab37d4aa8898bfcef",
       "status": "installed",
       "triangles": 115018,
       "bounds": [
@@ -481,7 +528,58 @@
       ],
       "parcels": [
         614119144
-      ]
+      ],
+      "projectExport": {
+        "revision": "9825629cb6413d381a280a0b4eee62e27459acdb",
+        "entry": {
+          "path": "src/districts/huashan/precinct/build.py",
+          "sha256": "ad2e127c7e9eacad1f8d168cd51e69927f915609d1d1ee1feafd9e006a83bd75"
+        },
+        "modules": [
+          {
+            "path": "src/districts/huashan/precinct/survey.py",
+            "sha256": "de3a9ca6b459c89e05853180dfe7254640ade52061acc8f63556d38a309ccf64"
+          },
+          {
+            "path": "src/districts/huashan/precinct/parts.py",
+            "sha256": "c7801eb6d415fd59841981dcb6532511d339bad557d17855545d6119a5b8855f"
+          },
+          {
+            "path": "src/districts/huashan/precinct/details.py",
+            "sha256": "eeb444af0d988ebe23a7ac6a3bc2df0bf89e20c025c9f73aca276c6bbd952a23"
+          },
+          {
+            "path": "src/districts/huashan/precinct/scene.py",
+            "sha256": "0a0cacad4c7768ea35fd69f11a3fab6a05f6bdbe7145e539decb8f644563c90b"
+          }
+        ],
+        "exporter": {
+          "path": "tools/gamekit/export_huashan.py",
+          "sha256": "0a343cec6a6720f77da5cc67829060b2796eefb7bee0ae1e171c4f6bd869a371"
+        },
+        "parts": [
+          {
+            "path": "game/roads/landmarks/careers.ply.gz",
+            "sha256": "6d9b84ad749e8bf061a9b6e78c601d6e320f073233dd1aa32e4b506200a007b3"
+          },
+          {
+            "path": "game/roads/landmarks/rotunda.ply.gz",
+            "sha256": "c74c5acc1c3ea0814b74d1754c006852873d3b5d241d91347a944656de059aaa"
+          },
+          {
+            "path": "game/roads/landmarks/skylight.ply.gz",
+            "sha256": "126c159ba865c31323aa46a61eb3f120483eca2e461f11ba95adf516d81ed73e"
+          },
+          {
+            "path": "game/roads/landmarks/square.ply.gz",
+            "sha256": "0b37be6633df331d2049edd8d02ce8d3ce475ee6d4b6ab1adca1dc4be51dcde5"
+          },
+          {
+            "path": "game/roads/landmarks/wing.ply.gz",
+            "sha256": "f7b697e8e5feaabc4155c0e40b944eb43a9cbdfa09ac002335b8a74c96ff467a"
+          }
+        ]
+      }
     },
     {
       "id": "huashan-science",
@@ -836,7 +934,30 @@
         ]
       ],
       "bytes": 558,
-      "digest": "9f7ef910cc233f931350fc855b300c5b202bb2fd8dbd3de41562d16e2c5fc7eb"
+      "digest": "9f7ef910cc233f931350fc855b300c5b202bb2fd8dbd3de41562d16e2c5fc7eb",
+      "projectExport": {
+        "revision": "9825629cb6413d381a280a0b4eee62e27459acdb",
+        "entry": {
+          "path": "src/districts/huashan/precinct/stone_bridge.py",
+          "sha256": "c0ab7a4751847274d6cdd81aec59e193f7555096283a9484e52fff3ee8118adc"
+        },
+        "modules": [
+          {
+            "path": "src/districts/huashan/precinct/parts.py",
+            "sha256": "c7801eb6d415fd59841981dcb6532511d339bad557d17855545d6119a5b8855f"
+          }
+        ],
+        "exporter": {
+          "path": "tools/gamekit/export_huashan.py",
+          "sha256": "0a343cec6a6720f77da5cc67829060b2796eefb7bee0ae1e171c4f6bd869a371"
+        },
+        "parts": [
+          {
+            "path": "game/roads/landmarks/bridge.ply.gz",
+            "sha256": "b7f72c026763250ebf7ad5b125661eb1308846f82f0c03c1c6122ad1cdcd2fc7"
+          }
+        ]
+      }
     },
     {
       "id": "huashan-links",
@@ -863,7 +984,30 @@
         ]
       ],
       "bytes": 561,
-      "digest": "3f42100ec3367bbe159cb33147534fb92b38245e5d8a0eefd87e0e6202401231"
+      "digest": "3f42100ec3367bbe159cb33147534fb92b38245e5d8a0eefd87e0e6202401231",
+      "projectExport": {
+        "revision": "9825629cb6413d381a280a0b4eee62e27459acdb",
+        "entry": {
+          "path": "src/districts/huashan/precinct/stone_bridge.py",
+          "sha256": "c0ab7a4751847274d6cdd81aec59e193f7555096283a9484e52fff3ee8118adc"
+        },
+        "modules": [
+          {
+            "path": "src/districts/huashan/precinct/parts.py",
+            "sha256": "c7801eb6d415fd59841981dcb6532511d339bad557d17855545d6119a5b8855f"
+          }
+        ],
+        "exporter": {
+          "path": "tools/gamekit/export_huashan.py",
+          "sha256": "0a343cec6a6720f77da5cc67829060b2796eefb7bee0ae1e171c4f6bd869a371"
+        },
+        "parts": [
+          {
+            "path": "game/roads/landmarks/bridge.ply.gz",
+            "sha256": "b7f72c026763250ebf7ad5b125661eb1308846f82f0c03c1c6122ad1cdcd2fc7"
+          }
+        ]
+      }
     }
   ],
   "revisions": [

@@ -115,6 +115,8 @@ body:has(dialog[open]){overflow:hidden}
 #detail p{overflow-wrap:anywhere}
 #detail .copybar{display:flex;gap:10px;margin:17px 0}
 .copybar button{flex:1}
+#detail .copybar.share{flex-wrap:wrap;gap:8px}
+#detail .copybar.share button{flex:1 1 auto;padding-inline:10px}
 dl{display:grid;grid-template-columns:max-content 1fr;gap:8px 16px;font-size:14px}
 dt,.secondary{color:var(--dim)}
 dd{margin:0;overflow-wrap:anywhere}
@@ -382,6 +384,24 @@ document.addEventListener('keydown',e=>{
   e.preventDefault()
   search.focus()
 })
+const online=/^https?:$/.test(location.protocol)
+const mainTitle=document.title
+function bookmark(r){
+  document.title=r?title(r)+' · '+mainTitle:mainTitle
+  if(!online)return
+  const target=new URL(location.href)
+  target.hash=r?encodeURIComponent(r.id):''
+  if(location.href!==target.href)history.replaceState(null,'',target)
+}
+function followBookmark(){
+  let key
+  try{key=decodeURIComponent(location.hash.slice(1))}catch{return}
+  const row=lookup.get(key)
+  if(!row){if(modal.open)modal.close();return}
+  stack=[]
+  if(row.kind==='project'||row.kind==='file')change(row.kind,true)
+  openRow(row)
+}
 let stack=[],timer
 function note(text){
   clearTimeout(timer)
@@ -453,6 +473,7 @@ function references(p,refs,heading='关联素材'){
 function openRow(r,append=true){
   if(!modal.open)stack=[]
   if(append)stack.push(r)
+  bookmark(r)
   const a=show(r,title(r),titles[r.kind])
   item('p',a,r.id,'id')
   const bar=item('div',a,null,'copybar')
@@ -461,18 +482,28 @@ function openRow(r,append=true){
   if(r.kind==='project')button(bar,'复制工程路径',()=>copy(r.detail.directory,'路径',actions),'line')
   else if(r.kind!=='file')button(bar,'复制 Agent 查询',()=>copy(JSON.stringify({schema:1,id:r.id}),'查询',actions),'line')
   else button(bar,'复制文件路径',()=>copy(r.name,'路径',actions),'line')
+  if(online){
+    bar.classList.add('share')
+    button(bar,'复制链接',()=>copy(location.href,'素材链接',actions),'line')
+  }
   const d=r.detail, info=item('dl',a)
   if(r.kind==='project'){
     record(info,'源目录',d.directory)
     record(info,'文件',d.files.length+' 份 · '+size(bytes(r)))
     const verified=d.matches.filter(m=>m.via==='sha256')
+    const exported=d.matches.filter(m=>m.via==='export')
     const related=d.matches.filter(m=>m.via==='site')
     const stale=d.matches.filter(m=>m.via==='revision')
     if(!d.matches.length)item('p',a,'已收录工程。当前装配页中没有可核对的源文件指纹或站点编号。','info')
     references(a,verified.map(m=>m.id),'源文件指纹一致')
     for(const path of new Set(verified.map(m=>m.path)))item('p',a,path,'source')
+    references(a,exported.map(m=>m.id),'已核对建模脚本与导出件')
+    for(const m of exported){
+      item('p',a,title(lookup.get(m.id))+' · '+m.path.split('/').pop()+' · '+m.revision.slice(0,7),'source')
+      item('p',a,m.parts.map(x=>x.split('/').pop()).join('、'),'source')
+    }
     references(a,stale.map(m=>m.id),'源文件已变化 · 需核对导出版本')
-    for(const m of stale)item('p',a,m.path+' · 装配页记录 '+m.sourceHash.slice(0,12),'source')
+    for(const m of stale)item('p',a,m.changed?'待复核 · '+m.changed.join('、'):m.path+' · 装配页记录 '+m.sourceHash.slice(0,12),'source')
     references(a,related.map(m=>m.id),'站点编号相同 · 版本待核对')
     if(d.sites.length){
       const sites=section(a,'站点清单 · '+d.sites.length)
@@ -529,7 +560,7 @@ function openRow(r,append=true){
     }
     for(const s of [d.definition,d.recipe])if(s)item('p',a,s,'source')
   }
-  for(const [via,heading] of [['sha256','共建工程 · 源文件指纹一致'],['revision','共建工程 · 源文件已变化'],['site','共建工程 · 站点编号相同，版本待核对']])
+  for(const [via,heading] of [['sha256','共建工程 · 源文件指纹一致'],['export','共建工程 · 已核对建模脚本与导出件'],['revision','共建工程 · 源文件已变化'],['site','共建工程 · 站点编号相同，版本待核对']])
     references(a,projects.filter(p=>p.detail.matches.some(m=>m.id===r.id&&m.via===via)).map(p=>p.id),heading)
   references(a,r.kind==='file'?support.get(r.id)||[]:linked.get(r.id))
   if(r.uses.length){
@@ -554,7 +585,7 @@ function openRow(r,append=true){
 }
 $('#back').onclick=()=>{stack.pop();openRow(stack.at(-1),false)}
 $('.remove').onclick=()=>modal.close()
-modal.addEventListener('close',()=>{if(!modal.open){stack=[];detail.replaceChildren()}})
+modal.addEventListener('close',()=>{if(!modal.open){stack=[];bookmark();detail.replaceChildren()}})
 modal.addEventListener('click',e=>{
   if(e.target!==modal)return
   const rect=modal.getBoundingClientRect()
@@ -569,7 +600,7 @@ function download(name,obj){
 }
 function info(exporting){
   const a=show(null,exporting?'导出索引':'文件核验','五山 · 校园美术库')
-  item('p',a,'本地快照 · '+data.version.slice(0,12),'id')
+  item('p',a,'校园版本 · '+data.version.slice(0,12),'id')
   item('p',a,'项目文件表共 '+files.assets.length+' 份，含 '+(files.assets.length-sourceCount)+' 份运行资源和 '+sourceCount+' 份创作资料。校园图册从中引用 '+data.files+' 份文件，合计 '+size(data.bytes)+'，整理成 '+rows.length+' 项可查询的素材。','info')
   if(data.issues.length)item('pre',a,JSON.stringify(data.issues,null,2))
   else item('p',a,'导出时已核对校园文件和依赖指纹。原始建模文件保留在上游，图册收录缩略图和来源记录。','info')
@@ -589,5 +620,7 @@ function info(exporting){
 $('#audit').onclick=()=>info(false)
 $('#export').onclick=()=>info(true)
 change('all')
+window.addEventListener('hashchange',followBookmark)
+followBookmark()
 </script>
 </html>

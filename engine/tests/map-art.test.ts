@@ -18,6 +18,14 @@ const def=compile(loadSources('campus'),'campus')
 const s=surfaceFor(def)!,index=artDirectory(def,'.',true)
 const get=(args:object)=>searchArt(index,def,mapArtRequest.parse({schema:1,audit:true,...args}))
 
+test('art / find the district generator and exported mesh in the actual consuming model',()=>{
+  const models=(query:string)=>get({query,kind:'model'}).items.map(r=>r.id).sort()
+  assert.deepEqual(models('stone_bridge.py'),['model.hsarch','model.hslinks'])
+  assert.deepEqual(models('/square.ply.gz'),['model.hsactivity'])
+  assert.deepEqual(models('/stands.ply.gz'),['model.hstrack'])
+  assert.deepEqual(models('/export_huashan.py'),['model.hsactivity','model.hsarch','model.hslinks','model.hstrack'])
+})
+
 test('art / common surfaces expose the production masks and authoring recipe per model',()=>{
   const usage=get({id:'floor.authored'}).items[0].uses
   for(const [asset,style] of [['hsarch','矿物铺装'],['hsyard','沥青路面'],['hslane','植被边坡'],['hstrack','场地草皮']]){

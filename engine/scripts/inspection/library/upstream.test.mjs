@@ -49,3 +49,45 @@ test('districts / identity is based on the drawing and the tracked file, not a s
   assert(!find(next,'project.b.remote').matches.some(m=>m.id==='model.first'))
   assert.throws(()=>indexDistricts(root,[],runtime),/Missing tracked/)
 })
+
+test('districts / exported pieces only bind verified inputs to the installed model',t=>{
+  const root=mkdtempSync(join(tmpdir(),'wushan-exports-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  const hash=v=>createHash('sha256').update(v).digest('hex')
+  const tracked=[]
+  function file(path,body){
+    mkdirSync(dirname(join(root,path)),{recursive:true})
+    writeFileSync(join(root,path),body)
+    tracked.push(path)
+    return {path,sha256:hash(body)}
+  }
+  file('src/districts/regions.json','[{"id":"west","name":"西区"}]')
+  const entry=file('src/districts/west/arch/build.py','source')
+  const module=file('src/districts/west/arch/stone.py','stone')
+  const exporter=file('tools/gamekit/export_arch.py','export')
+  const part=file('game/roads/lake/arch.ply.gz','mesh')
+  const model=hash('installed')
+  const page={site:'west-arch',model,sha256:hash('composite'),projectExport:{
+    revision:'a'.repeat(40),entry,modules:[module],exporter,parts:[part]}}
+  const row={id:'model.arch',files:[{path:'public/models/arch.glb.gz',sha256:model}],detail:{sourcePages:[page]}}
+  const scan=(files=tracked)=>indexDistricts(root,files,{version:'test',rows:[row]}).register.projects
+    .find(p=>p.id==='project.west.arch').matches
+  const [matched]=scan()
+  assert.equal(matched.via,'export')
+  assert.equal(matched.sourceHash,entry.sha256)
+  assert.deepEqual(matched.parts,[part.path])
+  assert.deepEqual(scan(tracked.toReversed()),[matched])
+  for(const changed of [entry,module,exporter,part]){
+    const [missing]=scan(tracked.filter(p=>p!==changed.path))
+    if(changed===entry)assert.equal(missing,undefined)
+    else assert.deepEqual(missing.changed,[changed.path])
+  }
+  row.files[0].sha256=hash('new model')
+  assert.deepEqual(scan(),[])
+  row.files[0].sha256=model
+  writeFileSync(join(root,part.path),'another mesh')
+  assert.equal(scan()[0].via,'revision')
+  assert.deepEqual(scan()[0].changed,[part.path])
+  page.projectExport.parts=[]
+  assert.deepEqual(scan(),[])
+})

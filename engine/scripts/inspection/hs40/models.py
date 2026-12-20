@@ -5,6 +5,8 @@ import json
 import math
 from pathlib import Path
 import struct
+import subprocess
+from functools import lru_cache
 
 import numpy as np
 import west
@@ -23,6 +25,26 @@ LABELS = {
     'huashan_landmarks':'华山地物',
 }
 SOURCE = 'Qiongkura · scau-four-seasons / ec95852 + 9825629'
+
+
+@lru_cache(maxsize=None)
+def upstream(path):
+    # A future edit in the working tree must not certify its own origin.
+    raw = subprocess.check_output(['git','show',PINS['revision']+':'+path])
+    return dict(path=path,sha256=digest(raw))
+
+
+def export_recipe(asset,objects):
+    parts = sorted({p for o in objects for p in o.get('inputs',[])})
+    if not parts:
+        return None
+    assert asset in ('hsarch','hslinks','hsactivity','hstrack')
+    names = (['stone_bridge','parts'] if asset in ('hsarch','hslinks')
+             else ['build','survey','parts','details','scene'])
+    sources = [upstream('src/districts/huashan/precinct/'+n+'.py') for n in names]
+    return dict(revision=PINS['revision'],entry=sources[0],modules=sources[1:],
+                exporter=upstream('tools/gamekit/export_huashan.py'),
+                parts=[dict(path=p,sha256=PINS['files'][p]) for p in parts])
 
 
 def glb(raw):
@@ -94,10 +116,10 @@ def batches(asset,info,pieces,table,spans):
             n = int(name.rsplit('-',1)[1])
             obj = part(info['id']+'.614119144'+('' if n==0 else '.part-'+str(n+1)),
                        '新学活 · 圆厅、采光顶与折翼','building','huashan_landmarks',
-                       parcel='614119144',inputs=['game/roads/landmarks/'+k+'.ply.gz'for k in ('rotunda','skylight','careers','wing')])
+                       parcel='614119144',inputs=['game/roads/landmarks/'+k+'.ply.gz'for k in ('rotunda','skylight','careers','wing','square')])
         elif asset=='hstrack' and '-west-' in name:
             obj = part(info['id']+'.stands','华山田径场 · 西看台和配楼','building','huashan_landmarks',
-                       inputs=['game/roads/landmarks/'+k+'.ply.gz'for k in ('stands','south','north','middle','square')])
+                       inputs=['game/roads/landmarks/'+k+'.ply.gz'for k in ('stands','south','north','middle')])
         elif asset=='hsyard' and '-317145478-' in name:
             obj = part(key,'华山 14 至 16 栋 · 架空层与外立面','building','huashan_court',parcel='317145478')
         elif asset=='hscourts' and obj and obj['triangles']!=len(faces):
@@ -216,6 +238,8 @@ def build(root,hs,packdata,out):
         doc = dict(schema=1,**desc,objects=objects,materials=['Huashan'])
         out[target] = gzip.compress(compact(doc),compresslevel=8,mtime=0)
         info.update(bytes=len(out[target]),digest=digest(out[target]))
+        recipe = export_recipe(asset,objects)
+        if recipe:info['projectExport'] = recipe
         if asset in ('hsyard','hsactivity'):
             renew[asset] = np.concatenate([fields[0][faces]for name,fields,faces,obj,_ in draws if obj.get('parcel')])
     index['revisions'] = [index['revision'],PINS['revision']]

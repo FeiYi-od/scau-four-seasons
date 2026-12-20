@@ -16,11 +16,12 @@ import {inventory} from '../../art/inventory.mjs'
 import {artDirectory} from '../../../src/adapters/mapArt'
 import {plateHeader} from '../../../src/view/flightPlate'
 
-const inputs=process.argv.slice(2)
+const online=process.argv.includes('--web')
+const inputs=process.argv.slice(2).filter(s=>s!=='--web')
 const repo=inputs.find(a=>a.startsWith('--districts='))?.slice('--districts='.length)
 const [dest,cacheFolder,...scope]=inputs.filter(a=>!a.startsWith('--districts='))
-if(!dest||inputs.some(a=>a.startsWith('--')&&(!a.startsWith('--districts=')||!repo))||repo&&scope.length)
-  throw Error('shelf.mjs <new export dir> [cache dir] [--districts=<community repo> | kind or id ...]')
+if(!dest||online&&!repo||inputs.some(a=>a.startsWith('--')&&(!a.startsWith('--districts=')||!repo))||repo&&scope.length)
+  throw Error('shelf.mjs <new export dir> [cache dir] [--districts=<community repo> [--web] | kind or id ...]')
 const output=resolve(dest),cache=resolve(cacheFolder??join(output,'cache'))
 const library=fileURLToPath(new URL('.',import.meta.url))
 const world=compile(loadSources('campus'),'campus')
@@ -102,9 +103,11 @@ if(!scope.length){
   const names=Object.fromEntries(world.entities.filter(r=>r.name).map(r=>[r.id,r.name]))
   const used=new Set(rows.flatMap(row=>[...row.hosts,...row.uses.map(v=>v.id)]))
   const labels=Object.fromEntries(Object.entries(names).filter(([id])=>used.has(id)))
-  const page=readFileSync(join(library,'shelf.html'),'utf8').replace('/*CATALOGUE*/',
-    ()=>JSON.stringify({data,photos,labels,files,sources}).replaceAll('<','\\u003c'))
-  if([filename,nav,list,engineering].some(p=>existsSync(p)))throw Error('Choose an empty export directory')
+  const template=readFileSync(join(library,'shelf.html'),'utf8')
+  const render=(html,content)=>html.replace('/*CATALOGUE*/',()=>JSON.stringify(content).replaceAll('<','\\u003c'))
+  const page=render(template,{data,photos,labels,files,sources})
+  const web=join(output,'web')
+  if([filename,nav,list,engineering,...(online?[web]:[])].some(p=>existsSync(p)))throw Error('Choose an empty export directory')
   mkdirSync(output,{recursive:true})
   writeFileSync(list,JSON.stringify(files,null,2)+'\n',{flag:'wx'})
   writeFileSync(nav,JSON.stringify(data,null,2)+'\n',{flag:'wx'})
@@ -116,5 +119,36 @@ if(!scope.length){
       console.warn('Review changed source',JSON.stringify([link.id,link.path]))
   }
   writeFileSync(filename,page,{flag:'wx'})
+  if(online){
+    // Same snapshot, same media bytes. Only this edition requests nearby
+    // thumbnails on demand. No model, cache or user work directory is copied.
+    const previews=join(web,'preview')
+    mkdirSync(previews,{recursive:true})
+    const written=new Set()
+    function thumbnail(uri){
+      const match=/^data:image\/(webp|jpeg);base64,([a-zA-Z0-9+/=]+)$/.exec(uri)
+      if(!match)throw Error('Unrecognized preview type')
+      const bytes=Buffer.from(match[2],'base64')
+      const file=hash(bytes).slice(0,24)+(match[1]==='webp'?'.webp':'.jpg')
+      if(!written.has(file))writeFileSync(join(previews,file),bytes,{flag:'wx'})
+      written.add(file)
+      return './preview/'+file
+    }
+    const shots=Object.fromEntries(Object.entries(photos).map(([key,p])=>[key,{...p,image:thumbnail(p.image)}]))
+    const images=Object.fromEntries(Object.entries(sources.images).map(([path,uri])=>[path,thumbnail(uri)]))
+    const favicon=join(repo,'tools/landing/icons/favicon.svg')
+    let shell=template.replace('img-src data:',"img-src 'self'")
+    if(existsSync(favicon)){
+      writeFileSync(join(web,'favicon.svg'),readFileSync(favicon),{flag:'wx'})
+      shell=shell.replace('<title>','<link rel="icon" href="favicon.svg" type="image/svg+xml">\n<title>')
+    }
+    const onlinePage=render(shell,{
+      data,photos:shots,labels,files,sources:{register:sources.register,images}})
+    if(onlinePage.includes('data:image/'))throw Error('Unresolved inline preview')
+    for(const [name,path] of [['campus',nav],['files',list],['projects',engineering]])
+      writeFileSync(join(web,name+'.json'),readFileSync(path),{flag:'wx'})
+    writeFileSync(join(web,'index.html'),onlinePage,{flag:'wx'})
+    console.log('Web',written.size,'previews',Buffer.byteLength(onlinePage),'bytes of HTML')
+  }
   console.log(filename,Buffer.byteLength(page),'bytes')
 }

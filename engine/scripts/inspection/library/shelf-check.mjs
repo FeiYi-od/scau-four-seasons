@@ -133,6 +133,22 @@ try{
         return failed
       })
       assert.deepEqual(invalid,[])
+      const recipe=projectData.projects.find(p=>p.matches.some(m=>m.via==='export'))
+      if(recipe){
+        const assets=recipe.matches.filter(m=>m.via==='export')
+        for(const ref of assets){
+          await click('#grid [data-id="'+recipe.id+'"]')
+          assert((await page.textContent('#detail')).includes(ref.parts[0].split('/').pop()))
+          await click('#detail [data-id="'+ref.id+'"]')
+          assert.equal(await page.innerText('#detail .id'),ref.id)
+          await click('#detail [data-id="'+recipe.id+'"]')
+          assert((await page.textContent('#detail')).includes(recipe.directory))
+          await click('.remove')
+        }
+        await click('#grid [data-id="'+recipe.id+'"]')
+        await shot('exports')
+        await click('.remove')
+      }
       const joined=projectData.projects.find(p=>p.matches.some(m=>m.id==='model.liuyi'))??
         projectData.projects.find(p=>p.matches.length>0)
       if(joined){

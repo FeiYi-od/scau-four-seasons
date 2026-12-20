@@ -47,6 +47,7 @@ const namesOf=(d:WorldDef,ids:string[])=>ids.map(id=>d.entities.find(e=>e.id===i
 function sources(asset:string,registry:Entries){
   return (registry.get(asset)??[]).map(({role,file:path,site:s})=>({
     role,site:s.id,codes:s.codes,collection:s.collection,source:s.source,sha256:s.sha256,status:s.status,
+    ...(s.projectExport?{projectExport:s.projectExport}:{}),
     model:s.glbSHA256,file:{id:assetId(path),path,sha256:s.digest,bytes:s.bytes}
   }))
 }

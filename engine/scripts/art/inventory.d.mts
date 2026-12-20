@@ -6,7 +6,9 @@ export declare function artFiles(root:string):{
   json:(path:string)=>unknown
 }
 export declare function assetId(relativePath:string):string
-export type SiteRecord={id:string;asset?:string;source?:string;codes:string[];digest:string;bytes:number;sha256:string;
+type InputFile={path:string;sha256:string}
+export type ProjectExport={revision:string;entry:InputFile;modules:InputFile[];exporter:InputFile;parts:InputFile[]}
+export type SiteRecord={projectExport?:ProjectExport;id:string;asset?:string;source?:string;codes:string[];digest:string;bytes:number;sha256:string;
   glbSHA256?:string;status?:string;collection:string}
 export type MapDocument={name:string;asset?:string;site:SiteRecord;role:'drawing'|'survey'|'revision'|'unassigned';
   source:string;file:string;pointer:string}
