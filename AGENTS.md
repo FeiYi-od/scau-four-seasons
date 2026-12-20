@@ -8,6 +8,8 @@
 
 ## 在五山引擎里开发
 
+先查[复用清单](docs/REUSE.md)，从相近玩法追到实体、命令、事件、界面和测试。尽量复用现有实现，把共用改进放回原系统。接口缺失时查重，按[引擎特性模板](.github/ISSUE_TEMPLATE/engine.yml)记录需求，有发帖授权再提交 Issue。
+
 新游戏的完整源码在同仓 [engine/](engine/README.md)。先从 [运行时](engine/src/kernel/)、[系统](engine/src/systems/)、[渲染](engine/src/view/) 选择改动层。新增机制、事件、输入和模型导入都可以直接提源码 PR。在 `engine/` 运行 `npm ci`、`npm run typecheck` 和对应测试。需要游戏试玩时用 `npm run dev`。制作人物或道具时另读 [角色](engine/.agents/skills/wushan-character/SKILL.md) 或 [物品](engine/.agents/skills/wushan-item/SKILL.md)。
 
 ## 在新引擎里开发玩法
@@ -16,7 +18,7 @@
 
 ## 定位
 
-- 标题建议用「片区 · 地点 · 改动」，如「泰山 · 7 栋 · 调整西入口台阶」。整校或跨区用「五山」。直接提 PR 即可，无需创建或认领 Issue。
+- 标题建议用「片区 · 地点 · 改动」，如「泰山 · 7 栋 · 调整西入口台阶」。整校或跨区用「五山」。复用现有能力可以直接提 PR，无需认领 Issue。
 - 先查[十区地图](docs/progress/districts/README.md)和[楼栋清单](docs/progress/districts/buildings.csv)，用楼名、轮廓号和朝向核对。沿用现有目录、站点 ID 和生成脚本。楼栋编号、地图轮廓号与站点 ID 各有用途。
 - 分区改动遵循[接口约定](src/districts/CONTRACT.md)。不要凭空补牌匾、层数和尺寸。把实拍、地图依据、估算和待核项分开记录。局部试装不自动计入[整校进度](REFERENCE.md#建模进度)。
 

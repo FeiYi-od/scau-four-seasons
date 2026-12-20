@@ -5,6 +5,8 @@ description: 在五山引擎中查询和切换人物、复用脸模与骨架、�
 
 # 五山人物与换装
 
+先按[复用指南](../../../../docs/REUSE.md)查现有骨架、插槽和动作。缺少多套造型都会用到的能力时，查找或提交引擎特性 Issue。
+
 - **捏脸和自建角色**　先读[人物工坊与外部角色](../../../docs/character-models.md)。用 `window.wushan.portraits.catalogue()` 和 `features()` 查询已有造型、发型、发色与五官配方。先预览再应用，核对撤销。用相同头发、光照、姿势测连续随机与闭眼侧面，保留整份造型 JSON。处理本地模型时先看 `window.wushan.models.formats`，将骨名表和贴图与主文件配套，查验原生骨架、通用蒙皮、静态跟随三条路径及授权范围。
 - **体型和动作**　阅读[试衣与动作检查](../../../docs/character-models.md#检查剪裁和动作)。测试同一造型在人物工坊、手机和游戏内的正面和侧面，检查肩颈、帽子、袖口。运行 `node --import tsx --test tests/atelier-silhouette.test.ts tests/character-rehearsal.test.ts tests/player-portrait-view.test.ts`，再用 `node --import tsx scripts/atelier/check-rehearsal.mjs 工坊.html 新截图目录` 看动作。改衣领挂点后执行 `ATELIER_KITS=1 node --import tsx --test tests/atelier-kits.test.ts`，比较 Blender 回读和浏览器挂点。
 

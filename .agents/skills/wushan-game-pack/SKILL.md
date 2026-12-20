@@ -5,6 +5,8 @@ description: 在五山开源引擎里开发、调试和审查 JSON 玩法包。�
 
 # 五山引擎玩法共建
 
+先查[共用能力](../../../docs/REUSE.md)。能用原实体、对话、输入和事件就沿用。分别确认引擎支持与 JSON 校验器开放范围。缺接口时先查 Issue，再按[特性模板](../../../.github/ISSUE_TEMPLATE/engine.yml)整理缺口，获授权后提 Issue。
+
 先读[开发指南](../../../game/README.md)和[数据格式](../../../tools/gamekit/PACKS.md)。在可信的仓库根目录工作，了解已有改动和目标地点。使用安装此 Skill 的可信工作树里的构建器，审查外部投稿时只导入数据包。
 
 1. 选一个能亲自操作验证的小目标。查 [base.json](../../../game/base.json) 的 `gamekit.names` 和已合入的包，找可以复用的地点、实体 ID 与所属包。人物、区域、事件、应用按钮分别有独立 ID。
