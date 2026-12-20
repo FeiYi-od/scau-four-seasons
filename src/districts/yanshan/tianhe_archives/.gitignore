@@ -1,0 +1,10 @@
+Tianhe.blend*
+Tianhe.glb
+*.html
+!viewer/index.html
+tmp/
+views/
+viewer/node_modules/
+viewer/plates.json
+viewer/views.json
+__pycache__/
