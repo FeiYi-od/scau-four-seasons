@@ -20,6 +20,8 @@ for i,r in enumerate(load('customize')['landmarks']):
     # TS-007: the old view now sits in the East Pool racing lanes. Face the
     # middle of the west stair (z=428.202..432.438) from its dry approach.
     if key=='cafe':x,n,yaw=740,-430.32,90
+    # The #41 side goal post crosses the old straight approach. Preserve its ID.
+    if key=='liuyi':n=604.6
     road(key,r['name'],x,-n,yaw,source+'customize.json#/landmarks/'+str(i))
 
 # Projections on surveyed road centre lines, independent of building entrances.

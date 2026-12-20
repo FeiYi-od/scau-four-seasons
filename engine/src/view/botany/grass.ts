@@ -9,7 +9,7 @@ export const rootInset=.182
 
 // Authored hard surfaces in a separate GLB may lie on top of a streamed
 // meadow. Only support pages can claim roots. Keep grass under high spans.
-const groundCover=/-(?:floor|paving|apron|steps)$/
+const groundCover=/-(?:floor|paving|apron|steps|sand|strip|grate|base)$/
 const scramble=(a:number)=>{
   a=Math.imul(a^(a>>>16),0x7feb352d)
   a=Math.imul(a^(a>>>15),0x846ca68b)

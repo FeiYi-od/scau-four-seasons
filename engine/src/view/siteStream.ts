@@ -120,6 +120,8 @@ export class SiteStream{
     for(const record of source.entries){
       const slot:Slot={record,masks:new Set(),distance:Infinity,retry:0,failures:0}
       this.slots.push(slot)
+      // A superseded building on a different site cannot act as a distant proxy.
+      if('fallback' in record.source&&record.source.fallback===false)continue
       for(const row of record.source.render){
         if(!row.drop.length)continue
         const owners=this.pages.get(row.page)??new Map()

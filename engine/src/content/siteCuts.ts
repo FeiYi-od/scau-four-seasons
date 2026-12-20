@@ -9,7 +9,7 @@ type Edit=[vertex:number,before:number,after:number]
 type RootMove=[index:number,oldX:number,oldY:number,oldZ:number,x:number,y:number,z:number]
 type Contact={id:string;faces:number;drop:Span[]}
 type Chunk={page:string;chunk:number;fragment:number;faces:number;drop:Span[];lower:Edit[]}
-export type SiteCut={site:string;asset:string;sha256:string;retire?:string[];grid:Edit[];survey?:{road:string;grid:Edit[]};trees?:RootMove[];physical:Contact[];render:Chunk[]}
+export type SiteCut={fallback?:false;site:string;asset:string;sha256:string;retire?:string[];grid:Edit[];survey?:{road:string;grid:Edit[]};trees?:RootMove[];physical:Contact[];render:Chunk[]}
 // A newer survey can already be present in the signed WSP. Its replaced
 // entrance pieces belong to source rows, never to an optional GLB.
 export type Renewal={schema:1;geometry:string;contact:string;ledger:string;
@@ -113,7 +113,9 @@ export class SiteCuts{
           this.contact.set(row.id,merged)
         }else this.contact.set(row.id,row)
       }
+      if(s.fallback!==undefined)check(s.fallback===false)
       for(const row of s.render){
+        if(s.fallback===false)this.permanent.add(row)
         spans(row);edits(row.lower,row.faces*3)
         const n=available.get(row.page)
         check(n&&Number.isSafeInteger(row.chunk)&&row.chunk>=0&&row.chunk<n&&

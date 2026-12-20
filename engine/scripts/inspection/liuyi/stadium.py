@@ -203,6 +203,14 @@ def contacts(parts, stand, raw):
 def build(out):
     models,entities,pages={},[],[]
     spec=json.loads((HERE/'replaced.json').read_bytes())
+    retired=json.loads((HERE/'withdrawal.json').read_bytes())
+    if any(retired[k]!=spec[k] for k in ('geometry','contact')):
+        raise ValueError('Review superseded field equipment against this delivery')
+    for cut in spec['cuts'].values():
+        # No old stand or relocated storage building in distant or mobile views.
+        cut['fallback']=False
+    for section in ('physical','render'):
+        spec['cuts']['liuyi'][section].extend(retired[section])
     atlas=json.loads((ROOT/'content/campus/atlas.json').read_bytes())
     for k in ('geometry','contact'):
         if atlas[k]['sha256']!=spec[k]: raise ValueError('Re-index the changed '+k)
