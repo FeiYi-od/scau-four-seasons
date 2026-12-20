@@ -27,6 +27,7 @@ const cap=(v:string)=>'<h3>'+esc(v)+'</h3>'
 export type LocalSave={at:number;place:string;save:Save}
 export class Phone{
   school=false
+  autoDriving=()=>false
   page:Page|null=null
   recovery?:{input:Save;vehicle:string;withDriver:boolean;failed?:boolean}
   application=''
@@ -359,7 +360,17 @@ export class Phone{
   }
   weather(){return skyPage(this.w.state.weather,this.w.state.hour,this.w.place,this.w.def.sky?.cycle)}
   gear(){return (this.kit??=new Gear(this.w,this.view)).html()}
-  garage(){return this.fleet.html()}
+  garage(){
+    const ride=this.w.actor.riding
+    const drive=ride&&!this.w.defs.get(ride)?.ride?.cart
+    return (drive?this.drivingTools():'')+this.fleet.html()
+  }
+  private drivingTools(){
+    const dest=this.tracker.destination
+    return row('autodrive','nav',this.autoDriving()?'结束自动驾驶':'自动驾驶',
+      dest?this.w.targetName(dest):'先在地图上设置导航',this.view.compact?'':tag('I'))+
+      row('cinema','camera','电影模式','跟随镜头，轻触右下角退出',this.view.compact?'':tag('O'))
+  }
   seats(){return this.fleet.seats()}
   rides(){return this.directory.html()}
   garageBack(){
@@ -423,7 +434,7 @@ export class Phone{
   help(){
     const touch=this.view.compact
     const tips=touch?[['轻触画面','唤回操作按钮'],['左手摇杆','推到边缘冲刺'],['六一足球','球旁点踢球，单练可选点球和任意球。找球门旁的阿潘约赛，开场点传球。按住射门时用摇杆选角度'],['右侧滑动','环顾四周'],['交互','靠近车辆、座椅或物件'],['长按投出','绿区松手'],['抱稳 / 运球','运球时点换手可变向'],['车筐','拿球或餐袋靠近筐口，轻触放入或取回'],['推车','左右转向，推到边缘快跑。空筐可坐进车，向前蹬地，向后脚刹'],['转向','搬运时旋转 90°'],['下车','行驶中也可离车'],['左索 / 右索','长按对应手，可两手同时牵引。松开单手换点，或点接索']]:
-    [['W A S D','步行或驾驶'],['T','步行 / 小跑，记住选择'],['Ctrl / N','蹲下或起身'],['移动鼠标','点击画面或开始走动后环顾四周'],['Shift / 空格','冲刺 / 跳跃或刹车'],['水中 Q / 空格','按住下潜 / 上浮，松开自然浮起'],['E / F','坐下起身、拿放物件、上下车'],['车筐','拿球或餐袋靠近筐口按 E 放入'],['购物车','E 推车或松手，Shift 推跑。空筐按 F 坐入，W 蹬地，A / D 拖脚转向，S 脚刹，停稳后再按 S 倒蹬'],['G','搬长凳、放下物件、从车筐取球'],['X','取消当前动作'],['长按左键 / 回车','蓄力，松开投出'],['持球 R / Q','运球或抱稳 / 换手'],['搬运 Q / R','旋转手中物件'],['双腕飞索','按住左键、右键分别牵引，松开对应手'],['连续接索','按住 Q，转向后按空格或左键接索'],['空中转向','A / D 转向，W 收索，S 放索。双索时按空格一起松开'],['B','回球或按车铃'],['六一足球','球旁按 1 单练，再按 2 练点球、3 练任意球。门边找阿潘约赛，开球按短传。T 切换键位'],['经典键位','方向键跑位，E 冲刺，S 短传或要球，W 直塞，A 高传，D 射门或抢断'],['校园键位','WASD 跑位，Shift 冲刺，J 短传或要球，I 直塞，O 高传，K 射门或抢断。也能用 E、R 和左键'],['射门','按住蓄力，左右选角，松开出脚。Q 看球，B 练球时回球，X 离场'],['羽毛球','左键或回车打高远球，R 吊球，B 扣杀。A / D 调整方向'],['C / 滚轮','切换视角 / 拉近拉远'],['P / M','手机 / 地图'],['Tab / Shift + Tab','切换本地角色，未导入时切换服装'],['Z','显示或隐藏小地图'],['Esc / L','释放鼠标，点击画面重新进入'],['U / F3','隐藏界面 / 碰撞调试']]
+    [['W A S D','步行或驾驶'],['T','步行 / 小跑，记住选择'],['Ctrl / N','蹲下或起身'],['移动鼠标','点击画面或开始走动后环顾四周'],['Shift / 空格','冲刺 / 跳跃或刹车'],['水中 Q / 空格','按住下潜 / 上浮，松开自然浮起'],['E / F','坐下起身、拿放物件、上下车'],['车筐','拿球或餐袋靠近筐口按 E 放入'],['购物车','E 推车或松手，Shift 推跑。空筐按 F 坐入，W 蹬地，A / D 拖脚转向，S 脚刹，停稳后再按 S 倒蹬'],['G','搬长凳、放下物件、从车筐取球'],['X','取消当前动作'],['长按左键 / 回车','蓄力，松开投出'],['持球 R / Q','运球或抱稳 / 换手'],['搬运 Q / R','旋转手中物件'],['双腕飞索','按住左键、右键分别牵引，松开对应手'],['连续接索','按住 Q，转向后按空格或左键接索'],['空中转向','A / D 转向，W 收索，S 放索。双索时按空格一起松开'],['B','回球或按车铃'],['六一足球','球旁按 1 单练，再按 2 练点球、3 练任意球。门边找阿潘约赛，开球按短传。T 切换键位'],['经典键位','方向键跑位，E 冲刺，S 短传或要球，W 直塞，A 高传，D 射门或抢断'],['校园键位','WASD 跑位，Shift 冲刺，J 短传或要球，I 直塞，O 高传，K 射门或抢断。也能用 E、R 和左键'],['射门','按住蓄力，左右选角，松开出脚。Q 看球，B 练球时回球，X 离场'],['羽毛球','左键或回车打高远球，R 吊球，B 扣杀。A / D 调整方向'],['C / 滚轮','切换视角 / 拉近拉远'],['P / M','手机 / 地图'],['Tab / Shift + Tab','切换本地角色，未导入时切换服装'],['I / O','沿导航自动驾驶 / 电影跟拍。转向、油门或刹车接管，O 退出跟拍'],['Z','显示或隐藏小地图'],['Esc / L','释放鼠标，点击画面重新进入'],['U / F3','隐藏界面 / 碰撞调试']]
     return '<div class="tips">'+tips.map(([a,b])=>'<div><b>'+a+'</b><span>'+b+'</span></div>').join('')+'</div><p>走进场馆即可拿球。打开手机能从罚球线开始，也能选择限时挑战。按住投球，指示线到达绿色区间时松手。</p>'
   }
   saves(){
@@ -461,6 +472,7 @@ export class Phone{
       row('models','person','人物模型',view.wardrobe.inspect().warning,tag(this.studio.name(this.w.state.appearance)))+
       row('closet','shirt','更换服装','',tag(this.studio.style(this.w.state.appearance)))+
       row('camera','switch','镜头','',tag(view.first?'第一人称':'第三人称'))+
+      row('cinema','camera','电影模式',view.compact?'轻触右下角退出':'O 开启或退出')+
       row('sound','sound','音效','',tag(this.sound.enabled?'开启':'关闭'))+
       row('assist','target','投篮瞄准辅助','',tag(view.assist?'开启':'关闭'))+
       row('quality','monitor','画质','',tag(this.automatic?'自动':view.scale>.96?'清晰':'流畅'))+

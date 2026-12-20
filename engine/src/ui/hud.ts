@@ -139,6 +139,12 @@ export class HUD{
     this.catchGuide=new CatchGuide(w,view,controls,this.cache['line-aim'])
     this.worldMap=new WorldMap(w,atlas,this.cache['world-map'])
     this.phone=new Phone(w,view,this.sound,this.cache.modal,atlas)
+    controls.destination=()=>atlas.destination
+    this.phone.autoDriving=()=>controls.driver.active
+    controls.driver.onEnd=reason=>{
+      if(view.cinema)this.endCinema()
+      if(reason)this.notice(reason,'nav',2150)
+    }
     this.phone.onSwipeHome=()=>this.phone.page==='home'?this.close():this.open('home')
     this.phone.guided=this.presence.guided
     this.phone.minimap=this.presence.minimap
@@ -388,6 +394,19 @@ export class HUD{
       return true
     }catch{this.notice('浏览器未允许本地保存，可以导出文件','info');return false}
   }
+  private priorShot?:{muted:boolean;first:boolean}
+  private showInterface(muted:boolean){
+    this.muted=muted
+    this.root.classList.toggle('unobstructed',muted)
+    this.cache.play.hidden=muted
+    this.cache.resume.hidden=!(muted&&this.view.compact)
+  }
+  private endCinema(){
+    const prev=this.priorShot
+    if(!prev)return
+    this.view.cinema=false;this.view.first=prev.first;this.priorShot=undefined
+    this.showInterface(prev.muted);this.buttons()
+  }
   private act(action:string){
     if(this.editing)return
     const [name,id,partner]=action.split(':')
@@ -400,6 +419,10 @@ export class HUD{
       if(!c.active)this.close(false)
       if(v.transit?.begin(cmd,v.camera,v.reducedMotion))return
       w.request(cmd)
+    }
+    if(v.cinema&&['cinema','hud','escape','phone','map','help','camera','photo','use','cancel'].includes(name)){
+      this.endCinema()
+      if(['cinema','hud','escape'].includes(name))return
     }
     if(c.active&&this.community.action(name))return
     const refresh=()=>{this.buttons();if(p.page)p.show(p.page)}
@@ -491,8 +514,20 @@ export class HUD{
         else{p.automatic=true;v.scale=v.software?.72:1}
         v.resize();refresh();break
       case 'minimap':p.minimap=this.presence.toggleMap();this.lastMap=0;refresh();break
-      case 'hud':
-        this.muted=!this.muted;this.root.classList.toggle('unobstructed',this.muted);this.cache.play.hidden=this.muted;this.cache.resume.hidden=!(this.muted&&v.compact);break
+      case 'autodrive':
+        if(this.photo)break
+        if(!c.active)this.close(false)
+        if(!c.driver.active&&a.riding&&!this.atlas.destination){this.open('map');break}
+        this.notice(c.toggleDrive(),'nav',2200)
+        break
+      case 'cinema':
+        if(this.photo||a.transition||w.state.football||a.device)break
+        if(!c.active)this.close(false)
+        this.priorShot={muted:this.muted,first:v.first}
+        v.cinema=true;v.first=false
+        this.showInterface(true);this.trailVisible(false)
+        break
+      case 'hud':this.showInterface(!this.muted);break
       case 'photo':
         this.close();this.photo=true;this.cache.play.hidden=true;this.cache.camera.hidden=false;break
       case 'shoot':{
@@ -883,7 +918,7 @@ export class HUD{
         distance(upcoming.metres)+' 后'+(upcoming.yaw<0?'左转':'右转'):
         (Math.abs(guide.turn)<.38?'直行':Math.abs(guide.turn)>2.4?'向后转':guide.turn<0?'向左':'向右')
       const remaining=guide.reachable&&!guide.arrived?distance(guide.distance):''
-      const level=guide.level
+      const level=this.controls.driver.active?'自动驾驶':guide.level
       if(this.presence.guided){
         setHTML(c.guide,'<button data-action="map">'+arrow+'<span><b>'+esc([guide.label,remaining].filter(Boolean).join(' · '))+'</b><small>'+esc([text,level].filter(Boolean).join(' · '))+'</small></span></button>'+btn(stop,'close',stopLabel))
         return

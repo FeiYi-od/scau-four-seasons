@@ -2,6 +2,7 @@ import type {World} from '../kernel/world'
 import type {View} from '../view/scene'
 import {clamp,look,plane,wave} from '../kernel/math'
 import {walkStick} from '../systems/pace'
+import {AutoDrive} from '../systems/autodrive'
 import {drivingStick} from './drivingStick'
 import {crouchDepth} from '../systems/stance'
 import {screenDelta} from './display'
@@ -39,6 +40,17 @@ export class Controls{
   private passBuffer?:{until:number;op:BallAction;power?:number;field:string;heading?:number;corner?:number}
   private last:Motion=rest()
   private safeStop=false
+  readonly driver=new AutoDrive()
+  destination=():string|null|undefined=>this.w.actor.destination
+  toggleDrive(){
+    if(this.driver.active){
+      this.driver.cancel();this.safeStop=true;return '已结束自动驾驶'
+    }
+    const err=this.driver.start(this.w,this.destination())
+    if(err)return err
+    this.safeStop=false
+    return '自动驾驶 · 转向或刹车即可接管'
+  }
   private drag:number|null=null
   private shot:number|null=null
   private lines=new Map<string,'left'|'right'>()
@@ -66,7 +78,7 @@ export class Controls{
     const pointer=(x:number,y:number,mobile=false)=>this.turnBy(x,y,mobile)
     this.mouse=new MouseLook(canvas,pointer,()=>this.releaseMouse())
     document.addEventListener('visibilitychange',()=>{
-      if(document.hidden){this.mouse.end();this.reset()}
+      if(document.hidden){this.driver.cancel();this.mouse.end();this.reset()}
     })
     canvas.addEventListener('pointerdown',e=>{
       if(!this.active)return
@@ -126,7 +138,7 @@ export class Controls{
       }else if(w.actor.held&&e.shiftKey)this.rotate(Math.sign(e.deltaY)*Math.PI/12)
       else view.zoom=clamp(view.zoom+e.deltaY*.004,1.7,8.4)
     },{passive:false})
-    window.addEventListener('blur',()=>{this.mouse.end();this.reset()})
+    window.addEventListener('blur',()=>{this.driver.cancel();this.mouse.end();this.reset()})
     window.addEventListener('keydown',e=>{
       if(this.editing||e.defaultPrevented)return
       if(e.target instanceof HTMLElement&&e.code!=='Escape'&&
@@ -199,6 +211,8 @@ export class Controls{
             cart?.ride?.cart?'cart-seat:'+cart.id:seat?.entry&&!w.actor.tether?'passenger:'+seat.slot:'use')
           break
         }
+        case 'KeyI':if(!this.onPitch())this.onAction('autodrive');break
+        case 'KeyO':if(!this.onPitch())this.onAction('cinema');break
         case 'KeyC':this.onAction('camera');break
         case 'KeyN':this.onAction('crouch');break
         case 'KeyT':
@@ -451,7 +465,15 @@ export class Controls{
     const reach=Math.hypot(sx,sy)
     let sprint=force||reach>.89
     if(this.safeStop&&(x||y||!a.riding&&a.transition?.kind!=='mount'||a.riding&&Math.abs(this.w.state.vehicles[a.riding].speed)<.02))this.safeStop=false
-    const brake=this.safeStop||this.braking||!!(a.riding&&down('Space'))
+    const manualBrake=this.braking||!!(a.riding&&down('Space'))
+    let brake=this.safeStop||manualBrake
+    if(this.driver.active){
+      const auto=this.driver.sample(this.w,this.destination(),!!(x||y||manualBrake))
+      if(auto){
+        x=auto.right;y=auto.forward;brake=auto.brake;sprint=false
+        this.safeStop=!this.driver.active&&brake
+      }
+    }
     if(!this.phoneWalk&&!a.riding&&!a.water?.swimming&&!a.transition&&!a.tether&&!a.flight&&!reach&&this.strolling&&!this.w.state.football?.players.length&&!this.w.state.training&&!sprint){
       const half=.5/Math.max(1,Math.hypot(x,y))
       x*=half;y*=half

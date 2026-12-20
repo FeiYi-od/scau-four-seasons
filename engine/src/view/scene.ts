@@ -1,3 +1,4 @@
+import {TravelShot} from './travelShot'
 import {PitchView} from './pitch'
 import {fieldLens,fieldPan} from './fieldLens'
 import {kickoffLoad,playerStrike} from './strikePose'
@@ -141,6 +142,8 @@ export class View{
   reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
   get eyeView(){return this.first||this.nearWall}
   first=false
+  cinema=false
+  private roadShot=new TravelShot()
   holding=false
   assist=true
   debug=false
@@ -1039,6 +1042,15 @@ export class View{
       this.player.firstPerson(false);cam.updateMatrixWorld()
       return
     }
+    if(this.cinema&&!first&&!t&&!this.phone&&!this.suspended&&!this.transit?.active){
+      const subject=id?s.vehicles[id]:undefined
+      const scale=cabin?clamp(mount!.wheelbase*.49,1.31,2.55):id?1.13:.89
+      const center:Vec=subject?[a.p[0],pivot[1]-.22,a.p[2]]:[...pivot]
+      if(this.roadShot.frame(w,cam,center,subject?.yaw??a.yaw,id||'player',scale,
+          Math.abs(subject?.speed??0),skip,dt,this.reducedMotion)){
+        this.player.firstPerson(false);return
+      }
+    }else this.roadShot.reset()
     fov=this.singlesLens.frame(cam,fov,s.badminton,a,first,dt)
     if(toy)fov-=first?12*toy.lift:(this.reducedMotion?0:8.6*focus+tight*(1-focus)*(4.15-16.1*narrow))
     this.reticle=first?50-50*Math.tan(pitch-angle)/Math.tan(fov*Math.PI/360):50
