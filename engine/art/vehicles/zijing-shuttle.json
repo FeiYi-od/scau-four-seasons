@@ -8,7 +8,7 @@
   "adaptation": "Wushan, 2026-12-20. Blender 5.2.2 LTS. Vehicle from PR #35 (STHeiti Medium, Songti). Unchanged station from PR #29. No font files, illustrative street, private references or external resources.",
   "packing": "node scripts/inspection/shuttle76.mjs <Blender output> <empty destination> <report.json> --bus-only",
   "geometry": "Rotate the separate authored exports 180° around Y. Preserve metres, pivot points, individual rolling wheels and steering. The near vehicle retains the complete geometry. Simplified geometry is used at a distance.",
-  "simulation": "975 kg, 8.333 m/s, single-speed 9:1 drivetrain and suspension are gameplay estimates. Seat contacts follow the original anchors. Approach 12 cm wider for capsule clearance. The right-side steps carry the passengers. Rear bench faces backward. Passenger boarding at a route stop starts an on-demand loop using engine controls. No scheduled service or real payments.",
+  "simulation": "975 kg, 8.333 m/s, single-speed 9:1 drivetrain and suspension are gameplay estimates. Seat contacts follow the original anchors. Approach 12 cm wider for capsule clearance. The right-side steps carry the passengers. Rear bench faces backward. An NPC driver runs the loop independently of the player, using engine controls. No real payments.",
   "inputs": {
     "Zijing-04.glb": "054c5fc70dcb6651fb3984fba0b3e59aca841fa48773d5154b8ad277867ecebe",
     "Taishan-9.glb": "3ba0a5c941b4eabd06105af403c59f3d45714e8ae8fd4f02d6b584060b4c66d7"

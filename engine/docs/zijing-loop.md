@@ -1,6 +1,6 @@
 # 紫荆 04 校园环线
 
-从 `play.html#shuttle.taishan9` 进入泰山九栋站。在乘客侧按 **F** 或点 **乘坐**。等司机和乘客上车，小巴自行起步。站内按 **E** 下车，行驶时按 **E** 请求停车，触屏用同名按钮。司机停车后，角色经踏步回到地面。想自己开，空车时从驾驶位按 **E**。
+从 `play.html#shuttle.taishan9` 进入泰山九栋站。司机在前排左侧，站在路边也能看见小巴发车。乘客侧按 **F** 或点 **乘坐**，按 **C** 切换视角。站内按 **E** 下车，行驶时按 **E** 请求停车。司机停稳后，角色沿踏步走到车外。要亲自驾驶，可在车停稳后到驾驶位按 **E** 接管。
 
 五个站依次为 **泰山九栋 → 教四 → 经管学院 → 教六 → 西南门 → 泰山九栋**。西南门有树，司机分前进、倒车、驶出三步掉头。局部往返共用道路。这是按游戏路网布设的环线，站名沿用作者站牌，不用作现实出行指引。
 
@@ -8,14 +8,16 @@
 
 - FeiYi-od 贡献了[车站与初版小巴](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/29)以及[座位及驾驶台修订](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/35)。车身、座号、灯具、安全带、手咪与挂点沿用[引擎原有改编和 GPL-3.0-only 记录](../art/vehicles/zijing-shuttle.json)。共 16 个乘客位，最后三席朝后。
 - 作者的[独立试驾](https://github.com/FeiYi-od/scau-four-seasons/tree/d0e111d98074cf6e7cd0c2c076763bfbd0afdff8/docs/asset-studies/test-track)展示了司机和乘车体验。两次 PR 的差异未包含这套预览程序。本次在校园引擎内独立实现，沿用主游戏的车辆、角色、动作、碰撞和输入，没有复制外部试驾代码。
-- 小巴按需发车。车辆在站点附近、朝向与线路一致，玩家落座后司机接管，首次候车 3 秒，每站停靠 6 秒。一位同乘 NPC 下车后，下一位才进入，避开玩家所在排。玩家离车后本班结束。中途停车后可回泰山九栋站召回小巴重新乘坐。车辆离站单独停放时仍可静坐和手动驾驶。
-- 安全带按座位切换，手咪在到站时亮接收灯。没有常驻空车巡游、乘客对话、手咪通话或支付。车内演员按本班次管理，不参加街道 NPC 的日常调度。
+- 车辆停在沿线站点并朝向线路时，系统派驻司机。首站默认等 20 秒，乘客提前上车可缩短等待。沿途停 6 秒，每次一名 NPC 下车，下一名再登车。首位乘客上车前选择空位，乘客上下车期间车辆等待。玩家下车后班次继续，手动接管会暂停运营。
+- 手机出行页的「呼叫小八」请求最近的沿线站点，车辆沿原路驶到并等 20 秒。普通载具仍用原来的召车逻辑。司机、同乘者和安全带共享同一份座位记录。到站时手咪亮接收灯。未接入手动对讲、语音、收款和全员逐座查带。车内演员只随班次活动。
 
 ## 引擎接入
 
 [线路表](../src/systems/shuttleLines.ts)按车辆实体 ID 注册。每个站记录车身中心、通往下一站的道路控制点和可选掉头朝向。新增线路需实测转弯半径、车顶净空、上下车踏步和实际接地。控制点只引导车轴方向，高度始终取自物理世界。
 
-[调度器](../src/systems/shuttleService.ts)复用驾驶系统的转向和碰撞预判，输出油门、制动和方向。遇持续阻挡会停车，允许玩家退出。座位随车身姿态更新，司机和乘客用[既有角色与握点](../src/view/vehicle/shuttleCrew.ts)驱动。浏览器中可检查 `window.wushan.fleet({kind:'bus'}).items.find(v=>v.id==='fleet.zijing')` 的 service 和 passengers。用原有 sit、stand 命令操作。事件包括 shuttle.boarding、driver、boarded、departed、arrived、alighted、requested 和 blocked，均带 shuttle. 前缀。
+[调度器](../src/systems/shuttleService.ts)复用驾驶系统的转向和碰撞预判，输出油门、制动和方向。遇持续阻挡会停车，允许玩家退出，障碍移开后重新检查通行。座位随车身姿态更新，司机和乘客用[既有角色与握点](../src/view/vehicle/shuttleCrew.ts)驱动。浏览器中可检查 `window.wushan.fleet({kind:'bus'}).items.find(v=>v.id==='fleet.zijing')` 的 service 和 passengers。用原有 sit、stand 命令操作。事件包括 shuttle.boarding、driver、boarded、departed、arrived、alighted、requested、pickup 和 blocked，均带 shuttle. 前缀。
+
+车身、座位、乘客和乘车镜头使用同一渲染时间。每帧只在相邻物理步之间插值，座位朝向走最短圆弧。座椅附近检测到持续的几厘米级相对位移时，先复测 `tests/shuttle-service.test.ts` 的中间帧，再判断是否为掉帧。
 
 ## 地面和车位
 
@@ -37,6 +39,9 @@
 npm run typecheck
 node --import tsx --test tests/shuttle-service.test.ts tests/shuttle76.test.ts tests/fleet.test.ts tests/garden-bays.test.ts
 node --import tsx scripts/qa/shuttle-loop.ts
+node --import tsx scripts/qa/shuttle-unattended.ts
 ```
 
 本轮从泰山九栋出发，教四 344 米，经管学院 1,253 米，教六 1,519 米，西南门 2,185 米，返回起点 4,930 米。车上模拟时间约 12 分 42 秒。每站从存档单独验证下车和站立，恢复后继续原行程。西南门倒车时额外执行一次存取，末站还要再次发车。测试拒绝跳站、碰撞、擦碰、卡停及角色自动救回。桌面浏览器复测至教四，模拟触屏检查乘坐和途中请求下车。
+
+第二个脚本让玩家留在原站，在小巴离站 530 米后请求接车。全程检查司机、乘客、到站顺序、玩家位置和朝向、留站等待与再次发车。含首次等候的第一圈游戏时间约 12 分 58 秒。

@@ -44,7 +44,10 @@ export class Pacing{
       const changed=this.key!==key
       if(changed){this.key=key;this.settle=time+280}
       const moving=!paused&&(w.state.weather.remaining||w.state.weather.rain>.001||v.weather.pending||v.water?.near&&time-this.last>84||
-        a.facing?.pivot||a.held||w.rides.some(e=>w.state.vehicles[e.id].coast)||v.holding||w.doors.some(d=>w.state.gates[d.id].dir)||
+        a.facing?.pivot||a.held||w.rides.some(e=>{
+          const bus=w.state.vehicles[e.id]
+          return bus.coast||bus.service&&v.bindings.get(e.id)?.mesh.visible
+        })||v.holding||w.doors.some(d=>w.state.gates[d.id].dir)||
         w.physics.dynamic.some(id=>w.physics.object(id).isMoving()))
       if(!v.transit?.active&&!v.journey?.pending&&!changed&&!moving&&v.metrics.frame>=3&&time>this.settle&&time-this.last<1800){
         this.idle++;return false

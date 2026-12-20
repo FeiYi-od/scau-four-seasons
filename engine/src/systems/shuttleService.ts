@@ -12,7 +12,8 @@ export {services,nextStation} from './shuttleLines'
 const paths=new Map([...services].map(([id,line])=>[id,lanes(line)]))
 
 export type Service={
-  initial:boolean;turnback?:'out'|'back'|'exit';stop:number;segment:number;phase:'boarding'|'driving'|'braking'|'blocked'
+  initial:boolean;turnback?:'out'|'back'|'exit';stop:number;segment:number;phase:'boarding'|'driving'|'braking'|'blocked'|'paused'
+  departAt?:number;guestAt?:number;pickup?:number
   since:number;seat:string;cause:number;exit:boolean
   throttle:number;turn:number;brake:boolean;halt:number
 }
@@ -30,24 +31,47 @@ export function stopAt(id:string,p:Vec,yaw:number){
   })
   if(i!==-1)return {line,i}
 }
-export function boardService(w:World,id:string,cause:number){
+// A route belongs to its chassis. The player is just one possible passenger.
+export function startService(w:World,id:string,cause:number){
   const v=w.state.vehicles[id],stop=stopAt(id,w.physics.p(id),v.yaw)
-  if(!stop||!w.actor.seated||!w.defs.get(id)?.ride?.cabin)return
-  // Keep a different row free for the player's approach and exit.
-  const player=w.actor.seated.slot
-  const slots=w.defs.get(id)!.seat!.slots
-  const here=slots.find(s=>id+'.'+s.id===player)!
-  const seat=slots.find(s=>s.entry&&s.at[0]<0&&s.at[2]>0&&Math.abs(here.at[2]-s.at[2])>.6&&!s.yaw)?.id
+  if(!stop||!w.defs.get(id)?.ride?.cabin)return
+  const tick=w.state.tick
+  const seat=guestSeat(w,id)
   if(!seat)return
-  v.lastUsed=w.state.tick
-  v.service={initial:true,segment:0,stop:stop.i,seat,phase:'boarding',since:w.state.tick,exit:false,cause,throttle:0,turn:0,brake:true,halt:0}
-  return nextStation(stop.line,stop.i).name
+  v.service={initial:true,segment:0,stop:stop.i,seat,phase:'boarding',since:tick,exit:false,cause,
+    guestAt:tick+4*HZ,departAt:tick+20*HZ,throttle:0,turn:0,brake:true,halt:0}
+}
+function guestSeat(w:World,id:string){
+  const slots=w.defs.get(id)!.seat!.slots
+  const player=w.actor.seated?.slot??w.actor.transition?.id
+  const here=slots.find(s=>id+'.'+s.id===player)
+  return slots.find(s=>s.entry&&s.at[0]<0&&s.at[2]>0&&(!here||Math.abs(here.at[2]-s.at[2])>.6)&&!s.yaw)?.id
+}
+export function boardService(w:World,id:string){
+  const v=w.state.vehicles[id],s=v.service
+  if(!s)return
+  const tick=w.state.tick
+  v.lastUsed=tick
+  if(s.phase==='boarding'){
+    if(s.pickup===s.stop)delete s.pickup
+    if(s.initial&&s.guestAt&&tick<=s.guestAt)s.guestAt=tick
+    const ready=s.initial?(s.guestAt??s.since)+boardTicks:s.since+changeTicks
+    s.departAt=Math.max(ready,tick+HZ)
+  }
+  return nextStation(services.get(id)!,s.stop).name
+}
+export function requestPickup(id:string,s:Service,p:Vec,tick:number){
+  const stops=services.get(id)!.stops
+  const k=stops.reduce((best,b,i)=>plane(b.at,p)<plane(stops[best].at,p)?i:best,0)
+  s.pickup=k
+  if(s.phase==='boarding'&&s.stop===k)s.departAt=Math.max(s.departAt??0,tick+20*HZ)
+  return stops[k]
 }
 export function journey(id:string,s:Service){
   const line=services.get(id)!,{stops,name}=line
   const stop=stops[s.stop].name,next=nextStation(line,s.stop).name
   const moving=s.phase==='driving'||s.phase==='braking'
-  return {name,stop,next,moving,label:s.exit?'正在停车':s.phase==='blocked'?'前方受阻，可下车':
+  return {name,stop,next,moving,pickup:s.pickup===undefined?undefined:stops[s.pickup].name,label:s.phase==='paused'?'临时停靠':s.exit?'正在停车':s.phase==='blocked'?'前方受阻，可下车':
     moving?'下一站 · '+next:stop+' · 开往'+next,
     action:s.exit?'停车中':moving?'请求下车':'下车'}
 }
@@ -59,8 +83,8 @@ function previous(id:string,s:Service){
 export function manifest(id:string,s:Service,tick:number){
   const age=(tick-s.since)/HZ,link=s.phase==='boarding',arrived=link&&!s.initial
   const riding=!link
-  const change=arrived?3:0
-  const driver={id:id+'.driver',seat:'00',progress:link&&s.initial?clamp(age/2):1}
+  const change=arrived?3:((s.guestAt??s.since)-s.since)/HZ
+  const driver={id:id+'.driver',seat:'00',progress:1}
   const riders:{id:string;seat:string;progress:number;leaving:boolean}[]=[]
   if(arrived&&age<2.8)riders.push({id:id+'.rider.'+previous(id,s),seat:s.seat,progress:1-clamp((age-.25)/2.55),leaving:true})
   if(riding||link&&age>=change)riders.push({id:id+'.rider.'+s.stop,seat:s.seat,progress:riding?1:clamp((age-change)/2.55),leaving:false})
@@ -68,8 +92,12 @@ export function manifest(id:string,s:Service,tick:number){
 }
 export function validService(id:string,v:Vehicle,tick:number,player?:string){
   const s=v.service,line=services.get(id)
-  if(!s||!line||!player?.startsWith(id+'.')||v.coast||v.fall||!Number.isSafeInteger(s.stop)||s.stop<0||s.stop>=line.stops.length)return false
-  return typeof s.initial==='boolean'&&['boarding','driving','braking','blocked'].includes(s.phase)&&
+  if(!s||!line||v.coast||v.fall||!Number.isSafeInteger(s.stop)||s.stop<0||s.stop>=line.stops.length)return false
+  return typeof s.initial==='boolean'&&['boarding','driving','braking','blocked','paused'].includes(s.phase)&&
+    (s.pickup===undefined||Number.isSafeInteger(s.pickup)&&s.pickup>=0&&s.pickup<line.stops.length)&&
+    (s.departAt===undefined||Number.isSafeInteger(s.departAt)&&s.departAt>=s.since&&s.departAt<=tick+20*HZ)&&
+    (s.guestAt===undefined||s.initial&&s.phase==='boarding'&&Number.isSafeInteger(s.guestAt)&&s.guestAt>=s.since&&s.guestAt<=tick+4*HZ)&&
+    (!s.exit||!!player)&&
     (s.turnback===undefined||line.stops[s.stop].turnback!==undefined&&['out','back','exit'].includes(s.turnback))&&
     (s.phase!=='boarding'||!s.segment&&!s.turnback&&!s.exit)&&
     Number.isSafeInteger(s.segment)&&s.segment>=0&&s.segment<=line.stops[s.stop].via.length&&
@@ -83,16 +111,29 @@ export function validService(id:string,v:Vehicle,tick:number,player?:string){
 export function dispatch(w:World,id:string,s:Service,emit:Signal):Motion|undefined{
   const v=w.state.vehicles[id],line=services.get(id)!,tick=w.state.tick
   const current=line.stops[s.stop],next=nextStation(line,s.stop)
-  if(s.phase==='blocked')return
+  const player=w.actor.seated?.host===id
+  const target=player?'player':id+'.driver'
+  const boarding=w.actor.transition?.host===id
+  if(s.phase==='paused'||s.phase==='blocked'){
+    if(boarding||tick<(s.departAt??s.since+2*HZ))return
+    if(s.phase==='blocked'){
+      if((tick-s.since)%30||clearance(w,id,s.turnback==='back',0,1)<1)return
+    }
+    delete s.departAt
+    s.phase='driving';s.halt=0;s.since=tick
+  }
   if(s.phase==='boarding'){
     const age=tick-s.since
-    if(s.initial&&age===2*HZ)emit('shuttle.driver',id,id+'.driver',{seat:'00'},s.cause)
+    if(s.initial&&s.guestAt&&tick<=s.guestAt&&boarding)s.seat=guestSeat(w,id)??s.seat
     if(!s.initial&&age===Math.ceil(2.8*HZ))emit('shuttle.alighted',id,id+'.rider.'+previous(id,s),{seat:s.seat,stop:current.name},s.cause)
-    if(age===Math.ceil((s.initial?2.55:5.55)*HZ))emit('shuttle.boarded',id,id+'.rider.'+s.stop,{seat:s.seat,stop:current.name},s.cause)
-    if(age<(s.initial?boardTicks:changeTicks))return
+    const enter=s.initial?(s.guestAt??s.since):s.since+3*HZ
+    if(tick===enter+Math.ceil(2.55*HZ))emit('shuttle.boarded',id,id+'.rider.'+s.stop,{seat:s.seat,stop:current.name},s.cause)
+    if(boarding||tick<(s.departAt??s.since+(s.initial?boardTicks:changeTicks)))return
+    if(s.pickup===s.stop)delete s.pickup
+    delete s.departAt;delete s.guestAt
     s.phase='driving';s.since=tick
     if(current.turnback!==undefined)s.turnback='out'
-    emit('shuttle.departed',id,'player',{stop:current.name,next:next.name,initial:s.initial},s.cause)
+    emit('shuttle.departed',id,target,{stop:current.name,next:next.name,initial:s.initial},s.cause)
   }
   const p=w.physics.p(id),rem=plane(p,next.at),speed=Math.abs(v.speed)
   if(rem<.48||s.exit)s.phase='braking'
@@ -100,17 +141,21 @@ export function dispatch(w:World,id:string,s:Service,emit:Signal):Motion|undefin
     s.brake=true;s.throttle=s.turn=0
     if(speed)return {...rest(),brake:true}
     delete v.engine;delete v.axles
-    if(s.exit)return
+    if(s.exit){
+      s.phase='paused';s.since=tick;s.departAt=tick+3*HZ;s.halt=0
+      return
+    }
     s.initial=false;s.since=tick;s.stop=(s.stop+1)%line.stops.length;s.segment=0;s.halt=0
     s.phase='boarding'
-    emit('shuttle.arrived',id,'player',{stop:next.name,next:nextStation(line,s.stop).name},s.cause)
+    s.departAt=tick+(s.pickup===s.stop?20*HZ:changeTicks)
+    emit('shuttle.arrived',id,target,{stop:next.name,next:nextStation(line,s.stop).name},s.cause)
     return
   }
   if(speed>.08)s.halt=0
   else if(!s.halt)s.halt=tick
   if(s.halt&&tick-s.halt>3*HZ&&!speed){
-    s.phase='blocked';s.brake=true;delete v.engine;delete v.axles
-    emit('shuttle.blocked',id,'player',{next:next.name},s.cause)
+    s.phase='blocked';s.since=tick;s.brake=true;delete v.engine;delete v.axles
+    emit('shuttle.blocked',id,target,{next:next.name},s.cause)
     return
   }
   if(s.turnback){

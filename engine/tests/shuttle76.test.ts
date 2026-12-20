@@ -116,7 +116,10 @@ test('shuttle / enter every physical row, face correct direction, save and retur
     const pose=w.physics.pose(id)
     const rows=vehicleDirectory(w)({kind:'bus',text:'紫荆'}).items.find(e=>e.id===id)?.passengers
     assert.equal(rows?.length,16)
+    const waiting=w.save()
     for(const [i,s] of slots.entries()){
+      // Every row gets the same stop and dwell window.
+      w.load(waiting)
       const key=id+'.'+s.id,seat=w.seats.resolve(key)!
       assert.equal(s.source,'Seat.'+String(i+1).padStart(2,'0'))
       assert.deepEqual(rows![i].sit,{type:'sit',id:key})
@@ -149,10 +152,12 @@ test('shuttle / enter every physical row, face correct direction, save and retur
       assert(Math.abs(wave(w.actor.yaw-w.state.vehicles[id].yaw-(i>=13?Math.PI:0)))<.01)
       assert(dist(vadd(w.actor.p,[0,s.height,0]),vadd(pose.p,rotateBy(s.at,pose.q)))<.002)
       w.load(w.save())
-      send(w,{type:'stand'});w.advance(64);w.load(w.save());w.advance(70)
+      send(w,{type:'stand'})
+      const landing=w.actor.transition!.walk
+      w.advance(64);w.load(w.save());w.advance(115)
       assert.equal(w.actor.seated,null)
       assert(!w.actor.transition)
-      assert(plane(w.actor.p,seat.entry)<.02)
+      assert(plane(w.actor.p,landing)<.02&&plane(landing,seat.entry)<.7)
     }
   }finally{w.dispose()}
 })

@@ -8,6 +8,8 @@ import {ready} from '../src/kernel/physics'
 import {dist,plane,wave,yawQ,forward,right,clamp} from '../src/kernel/math'
 import {vehicleDirectory} from '../src/systems/vehicleDirectory'
 import {replay} from '../src/kernel/replay'
+import {Presentation} from '../src/view/presentation'
+import {passengerFrame} from '../src/systems/transfer'
 import {manifest} from '../src/systems/shuttleService'
 import {passengerKit} from '../src/view/vehicle/passengerKit'
 import {Group} from 'three'
@@ -35,6 +37,7 @@ function start(slot='s01'){
 test('passenger service / rear-facing rider follows the physical bus, students exchange seats, repeat from the bay',()=>{
   const w=start('s16')
   try{
+    assert(w.events.since(0).events.some(e=>e.type==='shuttle.driver'))
     const log:string[]=[]
     let exchange=false
     const nodes=new Map<string,Group>()
@@ -74,18 +77,20 @@ test('passenger service / rear-facing rider follows the physical bus, students e
       if(s.phase==='boarding'&&s.stop===1&&w.state.tick-s.since>=512)break
     }
     assert(exchange)
-    assert.deepEqual(log,['shuttle.driver','shuttle.boarded','shuttle.departed','shuttle.arrived','shuttle.alighted',
+    assert.deepEqual(log,['shuttle.boarded','shuttle.departed','shuttle.arrived','shuttle.alighted',
       'shuttle.boarded'])
     assert.equal(belts(),3)
     assert.equal(w.state.vehicles[id].service!.phase,'boarding')
     assert(plane(start,w.physics.p(id))>77)
-    send(w,{type:'stand'});w.advance(145)
-    assert(!w.actor.seated&&!w.actor.transition&&!w.state.vehicles[id].service)
+    send(w,{type:'stand'});w.advance(210)
+    assert(!w.actor.seated&&!w.actor.transition&&w.state.vehicles[id].service)
     send(w,{type:'travel',id:origin});w.advance(20)
-    send(w,{type:'summon',id});w.advance(20)
-    assert(plane(start,w.physics.p(id))<.2)
-    send(w,{type:'sit',id:id+'.s01'});w.advance(245)
-    assert.equal(w.save().state.vehicles[id].service?.phase,'boarding')
+    const before=w.position(id)
+    send(w,{type:'summon',id})
+    assert(plane(before,w.position(id))<.1&&plane(start,w.position(id))>77)
+    assert.equal(w.state.vehicles[id].service?.pickup,0)
+    w.load(w.save())
+    assert.equal(w.state.vehicles[id].service?.pickup,0)
   }finally{w.dispose()}
 })
 test('passenger service / use while moving brakes before stepping onto the pavement, then replay',()=>{
@@ -99,8 +104,12 @@ test('passenger service / use while moving brakes before stepping onto the pavem
       w.step()
       if(w.actor.transition)assert.equal(w.state.vehicles[id].speed,0)
     }
-    assert(!w.actor.seated&&!w.actor.transition&&!w.state.vehicles[id].service)
+    assert(!w.actor.seated&&!w.actor.transition&&w.state.vehicles[id].service?.phase==='paused')
     assert(w.physics.canStand(w.actor.p))
+    const landing=w.actor.p.slice() as typeof w.actor.p,parked=w.position(id)
+    w.advance(550)
+    assert(plane(w.actor.p,landing)<.04,'the departing bus dragged the former passenger')
+    assert(plane(w.position(id),parked)>3)
     assert.deepEqual(replay(w.def,w.recording).snapshot,w.save())
   }finally{w.dispose()}
 })
@@ -115,7 +124,7 @@ test('passenger service / obstruction holds the bus, no pushing another parked v
     assert.equal(w.state.vehicles[id].speed,0)
     assert(dist(parked,w.physics.p(other))<.01)
     assert(plane(w.physics.p(id),parked)>3.7)
-    send(w,{type:'use'});w.advance(150)
+    send(w,{type:'use'});w.advance(205)
     assert(!w.actor.seated)
   }finally{w.dispose()}
 })
@@ -186,5 +195,47 @@ test('campus parking / default bays leave the middle of motor roads clear',()=>{
         assert(d>0&&d-.5*projection/d>=1.2,e.id+' blocks '+id)
       }
     }
+  }finally{w.dispose()}
+})
+
+test('shuttle / the driver and first guest leave without the player, visible from the stop',()=>{
+  const w=new World(campus,true)
+  try{
+    send(w,{type:'travel',id:origin});w.advance(24)
+    const from=w.position(id),observer=w.actor.p.slice() as typeof w.actor.p
+    const crew=()=>manifest(id,w.state.vehicles[id].service!,w.state.tick)
+    assert.equal(crew().driver.progress,1)
+    assert.equal(crew().riders.length,0)
+    w.advance(450)
+    assert(crew().riders[0].progress>0&&crew().riders[0].progress<1)
+    w.load(w.save())
+    w.advance(1700)
+    assert.equal(crew().riders[0].progress,1)
+    assert(!w.actor.seated&&!w.actor.riding&&plane(w.actor.p,observer)<.01)
+    assert(plane(from,w.position(id))>5)
+    const pr=new Presentation(w),p=w.position(id)
+    pr.remember([id]);w.step();pr.at(.5)
+    assert(plane(pr.position(id,w.position(id)),p)<plane(w.position(id),p)*.51)
+  }finally{w.dispose()}
+})
+test('shuttle / chassis, seat and passenger share a clock between simulation steps',()=>{
+  const w=start(),pr=new Presentation(w)
+  try{
+    const slot=w.seats.byKey.get(id+'.s01')!.slot
+    w.advance(750)
+    let turning=0
+    for(let i=0;i<1300;i++){
+      const old=w.actor.seated!.yaw
+      pr.remember([id]);w.step()
+      const now=w.physics.pose(id)
+      turning=Math.max(turning,Math.abs(wave(old-w.actor.seated!.yaw)))
+      for(const f of [0,.25,.5,.75]){
+        const a=pr.at(f).actor
+        const seat=passengerFrame(slot,{...now,p:pr.position(id,now.p),q:pr.rotation(id,now.q)})
+        assert(dist(a.p,seat.p)<.0005)
+        assert(Math.abs(wave(a.seated!.yaw-seat.yaw))<.0001)
+      }
+    }
+    assert(turning>.0002)
   }finally{w.dispose()}
 })

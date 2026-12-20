@@ -197,7 +197,7 @@ function approachPoint(t:Transition,alpha:number){
 const graspTicks=22,cartSeatTicks=90,passengerTicks=127
 export type GearState=Pick<Transition,'cart'|'inCart'|'cabin'|'rolling'|'equipped'|'personal'|'passenger'>
 export function transferDuration(kind:Transition['kind'],span:number,turn:number,bodyTurn=turn,gear:GearState={},aisle=false){
-  if(gear.passenger)return passengerTicks+(kind==='stand'?0:Math.max(18,Math.ceil(span*43),Math.ceil(Math.abs(wave(bodyTurn))*24)))
+  if(gear.passenger)return passengerTicks+(kind==='stand'?Math.ceil(span*58):Math.max(18,Math.ceil(span*43),Math.ceil(Math.abs(wave(bodyTurn))*24)))
   if(gear.inCart&&kind==='dismount')return gear.rolling===undefined?cartSeatTicks:Math.round(68-16*clamp(Math.abs(gear.rolling)/5))
   if(gear.cart)return (gear.inCart?cartSeatTicks:graspTicks)+Math.max(8,Math.ceil(span*47),Math.ceil(Math.max(Math.abs(wave(turn)),Math.abs(wave(bodyTurn)))*19))
   if(gear.cabin)return kind==='mount'?164+Math.ceil(span*43):gear.rolling!==undefined?Math.round(104-35*clamp(Math.abs(gear.rolling)/9)):148
@@ -245,7 +245,7 @@ function passengerRow(via:Vec,dock:Vec,yaw:number){
 export function transferSample(t:Transition,progress=phase(t)){
   const sit=seated(t),inside=!entering(t),q=clamp(progress),tick=q*t.duration
   if(t.passenger){
-    const walk=t.duration-passengerTicks,align=inside?1:smooth(tick/walk)
+    const walk=t.duration-passengerTicks,align=walk?smooth(tick/walk):1
     const stage=clamp((tick-walk)/passengerTicks),dock=smooth((stage-.58)/.42)
     const row=passengerRow(t.via,t.dock,t.yaw)
     const lateral=smooth((stage-.035)/.595),front=forward(t.yaw)
@@ -423,11 +423,18 @@ export function passengerTransfer(p:TransferSpace,actor:Position&Pick<Actor,'fac
   if(!seat.entry||!seat.stable||!exiting&&dist(actor.p,seat.entry)>3.2)return
   const via=footSpace(p,seat.entry,.395)
   if(!via)return
-  const {host,p:dock,yaw}=seat,walk=exiting?via:actor.p
+  const {host,p:dock,yaw}=seat
+  let walk=exiting?via:actor.p
   if(!exiting&&!walkable(p,walk,via))return
   const row=passengerRow(via,dock,yaw)
   if(!p.canStand(dock,host)||!p.canStand(row,host)||passage(p,via,row,host)||passage(p,row,dock,host))return
   const side=dot(delta(via,dock),right(yaw))<0?-1:1
+  // The opening is a waypoint. Take one more step clear of the vehicle
+  // before handing motion back to the character controller.
+  if(exiting)for(const span of [.68,.42]){
+    const out=footSpace(p,vadd(via,right(yaw),side*span),.16)
+    if(out&&walkable(p,via,out,undefined,true)){walk=out;break}
+  }
   const kind=exiting?'stand':'sit',initialBody=exiting?yaw:actor.facing?.yaw??actor.yaw
   const t:Transition={kind,host,id:seat.slot,passenger:true,walk:[...walk],via,dock,side,yaw,initialBody,
     initialYaw:actor.yaw,initialPitch:actor.pitch,index:0,reversing:false,cause,

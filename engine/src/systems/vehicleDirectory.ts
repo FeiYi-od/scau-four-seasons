@@ -29,7 +29,8 @@ function collect(w:Source){
     return {entity:e,row:{id,name:e.name,kind:vehicleKind(e),asset:e.view?.asset,
       ...e.view?.badge&&{model:{...e.view.badge}},position:[...p] as Vec,
       ...e.ride?.basket&&{basket:w.basketContents?.(id)??[]},
-      ...service&&{service:{...journey(id,service),phase:service.phase,...crew,leave:{type:'stand'}}},
+      ...service&&{service:{...journey(id,service),phase:service.phase,...crew,
+        ...a.seated?.host===id?{leave:{type:'stand'}}:{pickupRequest:{type:'summon',id}}}},
       ...e.ride?.cabin&&e.seat&&{passengers:e.seat.slots.map((slot,i)=>({
         number:i+1,sit:{type:'sit',id:id+'.'+slot.id},rearFacing:Math.cos(slot.yaw??0)<0,
         occupied:a.seated?.slot===id+'.'+slot.id||!!crew?.riders.some(r=>r.seat===slot.id&&r.progress===1)

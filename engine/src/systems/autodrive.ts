@@ -47,7 +47,7 @@ export function clearance(w:World,id:string,reverse:boolean,curve:number,speed:n
   const [width,height,length]=e.body.size,sign=reverse?-1:1
   const foot=vehicleFoot(p.p(id),s,v.yaw,v.pitch,v.roll)
   const reach=.95+speed*.24+speed*speed/8.6
-  const skip=['player',id,...(w.actor.held?[w.actor.held]:[])]
+  const skip=v.service&&w.actor.seated?.host!==id?[id]:['player',id,...(w.actor.held?[w.actor.held]:[])]
   const q=vehicleQ(v.yaw,v.pitch)
   const base=s.cabin?Math.min(.43,s.wheelRadius*.82):.15,top=s.cabin?height:1.75
   function occupied(d:number){

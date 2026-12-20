@@ -5,7 +5,7 @@ import {resolvePortrait} from '../../content/portrait'
 import {clamp,delta,vadd,wave} from '../../kernel/math'
 import {HZ,type TravelState,type Vehicle} from '../../kernel/protocol'
 import {rimHandoff,steeringTurn} from '../../systems/cabin'
-import {manifest} from '../../systems/shuttleService'
+import {manifest,services} from '../../systems/shuttleService'
 import {transferSample} from '../../systems/transfer'
 import {createAvatar,type AvatarFrame} from '../avatar'
 import {cabinRim} from '../avatar/rim'
@@ -54,8 +54,12 @@ export class ShuttleCrew{
     return a
   }
   update(state:TravelState,dt:number,bindings:ReadonlyMap<string,Binding>){
-    const id=state.actor.seated?.host,b=id&&bindings.get(id),v=id&&state.vehicles[id]
-    if(!id||!b||!b.mesh.visible||!v||!v.service){
+    // Visibility only decides how much to draw. Dispatch and seat ownership
+    // remain in the world even when the observer walks out of range.
+    const id=[...services.keys()].find(key=>state.vehicles[key]?.service&&bindings.get(key)?.mesh.visible)
+    const b=id&&bindings.get(id),v=id?state.vehicles[id]:undefined
+    const p=state.actor.p
+    if(!id||!b||!v?.service||Math.hypot(b.mesh.position.x-p[0],b.mesh.position.z-p[2])>105){
       if(this.people.size)this.dispose()
       return
     }
