@@ -1,6 +1,6 @@
 # 五山校区 · 投稿进度
 
-最近复核的上游为 [3411ee8](https://github.com/KevinYoung-Kw/scau-four-seasons/commit/3411ee8)。同步时对照 [补建任务书](../../docs/progress/districts/missing-only.md) 和 [逐栋表](../../docs/progress/districts/exteriors.csv) 查重。下表记录源码接受情况，整校安装与线上发布须单独验收。
+最近复核的上游为 [e0f1c46](https://github.com/KevinYoung-Kw/scau-four-seasons/commit/e0f1c46)。同步时对照 [补建任务书](../../docs/progress/districts/missing-only.md) 和 [逐栋表](../../docs/progress/districts/exteriors.csv) 查重。下表记录源码接受情况，整校安装与线上发布须单独验收。
 
 | 范围 | 投稿 | 当前情况 |
 |---|---|---|
@@ -9,10 +9,11 @@
 | 东门、西门 | [#27](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/27) 已合并 | 共用生成器和验证脚本。门区位置仍待道路对齐。 |
 | 东门修订 | [#32](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/32) 已合并 | 9 组门禁控制、四层外卖架、圆弧减速带、白色直行箭头及每格 20×20 砖的拼花铺地，可用[离线浏览页](east-viewer/)复查。 |
 | 紫荆小巴和泰山九栋站 | [#29](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/29) 已合并 | 初版可动车体、历史站牌和道路场景。新座位布局见下一行。 |
-| 紫荆小巴实拍修订 | [#35](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/35) 已提交 | 司机旁仅 01 号，后五排各三人，合计 16 个乘客位。细化驾驶舱、扫码贴、收费表与分段雨帘。17 套腰带独立切换，试驾全员系带才能发车，手咪可按键对讲。试驾沿途可上下客，两端可离车停放。 |
+| 紫荆小巴实拍修订 | [#35](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/35) 已合并 | 司机旁仅 01 号，后五排各三人，合计 16 个乘客位。细化驾驶舱、扫码贴、收费表与分段雨帘。17 套腰带可独立切换，含手咪、按键和驾驶姿态挂点。 |
+| 紫荆小巴乘车动作 | [独立试驾](test-track/) 已更新 | 驾乘人员跨步、落座、拉带和解带，全员扣好才能发车。手咪可按键对讲。沿途可上下客，两端可离车停放。 |
 | 历史区十四号楼 LS-012 | [#30](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/30) 草稿，待地脚和旧门阶复核 | 轮廓 383469182，单体候选，实拍与底本有高差。 |
 | 泰山游泳馆、室外泳池 | 已有主体 | 跳过，未重复建模。 |
 
-已核对 [#33 的 11 款载具](../../game/rides/README.md)。[公开引擎的紫荆小巴](../../engine/art/vehicles/zijing-shuttle.json)来自 #29，现有 17 个乘客位。16 座修订在独立试驾中验证，未覆盖整校车队。这里没有修改整校统计。试驾场地为虚构环线。司机和乘客均复用引擎的基础学生角色。可跟拍上车、系带、驾驶和下车。当前演示班次最多载客 8 人，末排保留座位但暂不派客。示意码不支持真实支付。
+已核对 [#33 的 11 款载具](../../game/rides/README.md)。[公开引擎的紫荆小巴](../../engine/art/vehicles/zijing-shuttle.json)来自 #29，现有 17 个乘客位。16 座修订的建模脚本已合并，人物动作在独立试驾中验证，未覆盖整校车队。这里没有修改整校统计。试驾场地为虚构环线。司机和乘客均复用引擎的基础学生角色。可跟拍上车、系带、驾驶和下车。当前演示班次最多载客 8 人，末排保留座位但暂不派客。示意码不支持真实支付。
 
 [渲染图集](README.md) · [离线演示与复建方法](test-track/)
