@@ -27,7 +27,7 @@ printf '%s\n' '{"schema":1,"asset":"qilin37","audit":true}' | node --import tsx 
 
 ## 复用与清理
 
-先在[校园美术库](../../../engine/docs/campus-art.md)按宿主、文件或来源查询。核对 `data.version`、`data.audited` 和 `data.issues`，再用 `node scripts/art/inventory.mjs --with-sources` 对照文件 ID。相同字节可以用于多个地点。调查页、未装配模型和原始 Blender 保留来源。清理旧预览前先查存档和已有的链接，只归档能确认归属且可恢复的副本。
+先在[校园美术库](../../../engine/docs/campus-art.md)按宿主、文件或来源查询。核对 `data.version`、`data.audited` 和 `data.issues`，再用 `node scripts/art/inventory.mjs --with-sources` 对照文件 ID。共建仓从 `engine/` 按图册文档加 `--districts=..` 生成工程索引。`sha256` 代表该份来源指纹吻合，`site` 只证明站点相同，`revision` 需核对重导。相同字节可以用于多个地点。调查页、未装配模型和原始 Blender 保留来源。清理旧预览前先查存档和已有的链接，只归档能确认归属且可恢复的副本。
 
 涉及多个地块时按[装配次序](../../../engine/docs/map-assembly.md)区分采样底图、宿主、候选和传送分区。叠加后的路面不能反过来当原始调查。复查原路和新路、楼梯下方、连廊上下两层的交界。
 

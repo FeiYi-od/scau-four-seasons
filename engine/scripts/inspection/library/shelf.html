@@ -71,9 +71,18 @@ select:hover{background:var(--soft)}
 .card .note{font-size:13px;color:var(--dim);display:flex;align-items:baseline;justify-content:space-between;gap:8px}
 .card .id{line-height:1.55;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .card .metric{white-space:nowrap}
+.card.project .title{white-space:normal;min-height:2.9em;text-wrap:pretty}
+.card.project .frame img{position:absolute;inset:0}
+#detail .project-file{display:block;min-width:0;width:100%;border-top:1px solid var(--rule);padding:10px 0;line-height:1.55;text-align:left;overflow-wrap:anywhere}
+#detail .project-file:hover{color:var(--accent)}
+#detail .project-file small{display:block;font-size:13px;color:var(--dim);font-variant-numeric:tabular-nums}
+#detail .project-file:hover small{color:var(--accent)}
 .icon{width:19px;height:19px;flex-shrink:0;vertical-align:middle;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round}
 .remove{display:grid;place-items:center;width:44px;margin-left:auto}
 .remove:hover{background:var(--mist)}
+#other{margin:0 0 20px;display:block;width:100%;text-align:left;background:var(--soft);color:var(--accent);padding:12px 15px;font-size:14px}
+#other:hover{background:var(--hover)}
+#project-info{color:var(--dim);font-size:14px;line-height:1.65;margin:-7px 0 20px}
 #empty{grid-column:1/-1;text-align:center;padding:66px 20px}
 #empty p{color:var(--dim);margin:6px 0 20px}
 .row{display:grid;grid-column:1/-1;grid-template-columns:minmax(0,1.6fr) minmax(0,1fr) max-content;gap:16px;align-items:center;width:100%;border-bottom:1px solid var(--rule);border-radius:0;padding:12px 8px;overflow-wrap:anywhere}
@@ -195,6 +204,8 @@ dialog{max-width:none;width:100%;height:100dvh;max-height:none;border-radius:0;m
   <div><h1 id="heading">全部素材</h1><select id="mobile" aria-label="素材分类"></select><span id="count" aria-live="polite"></span></div>
   <select id="sort" aria-label="排序"><option value="library">图册顺序</option><option value="name">按名称</option><option value="size">文件从大到小</option><option value="usage">使用处优先</option></select>
 </div>
+<p id="project-info" hidden>按共建仓目录收录。工程附图来自源目录，详情列出与游戏版本的对应依据。</p>
+<button id="other" hidden></button>
 <div id="grid"></div>
 </section>
 </main>
@@ -205,7 +216,7 @@ dialog{max-width:none;width:100%;height:100dvh;max-height:none;border-radius:0;m
 </dialog>
 <script>
 'use strict'
-const {data,photos,labels,files}=/*CATALOGUE*/
+const {data,photos,labels,files,sources}=/*CATALOGUE*/
 const $=s=>document.querySelector(s)
 function item(type,parent,text,cls){
   const el=document.createElement(type)
@@ -224,6 +235,7 @@ const size=n=>n<1024?n+' B':n<1e6?(n/1000).toFixed(1)+' kB':(n/1e6).toFixed(2)+'
 const plain=s=>s.normalize('NFKC').toLowerCase()
 const kinds={model:'建筑与场景',tree:'树木',cover:'地被植物',finish:'铺装与材质',apron:'地面衔接',road:'道路与标线',atlas:'地形与空间层',flight:'传送航拍'}
 const presets={shared:'多处使用',regional:'分区模型',original:'原始建模记录',file:'全项目文件'}
+if(sources)presets.project='共建工程'
 const titles={all:'全部素材',...kinds,...presets}
 const loading={regional:'分区加载',base:'随基础场景', 'near-detail':'近景细节'}
 const units={clumps:'丛',trees:'株',faces:'个面',instances:'个实例',frontage:'处',connection:'处',anchor:'个落点'}
@@ -234,7 +246,11 @@ const sourceCount=files.totals.byKind.source?.count||0
 const records=files.assets.map(a=>({id:a.id,kind:'file',name:a.file,files:[{...a,path:a.file}],hosts:[],assets:[],uses:[],detail:a}))
 const asset=new Map(files.assets.map(r=>[r.id,r]))
 const rows=data.rows
-const lookup=new Map([...rows,...records].map(r=>[r.id,r]))
+const projects=(sources?.register.projects||[]).map(p=>({id:p.id,name:p.name,kind:'project',files:p.files,
+  hosts:[],assets:[],uses:p.matches.map(m=>({id:m.id,count:1})),detail:p}))
+const diagrams=Object.fromEntries(projects.filter(r=>r.detail.cover).map(r=>[r.id,sources.images[r.detail.cover]]))
+const hasImage=r=>photos[r.id]||diagrams[r.id]
+const lookup=new Map([...rows,...records,...projects].map(r=>[r.id,r]))
 const source=r=>r.detail.sourcePages?.length||r.detail.blend
 const owned=r=>[...r.files,...(r.detail.volumes||[]).flatMap(v=>v.files)]
 const bytes=r=>owned(r).reduce((n,f)=>n+f.bytes,0)
@@ -258,7 +274,7 @@ for(const r of rows){
 }
 const showcase=['model.linfeng','model.dingying','model.qilin37','model.arbgate','model.huarui','model.hospital','model.tianjiabing','model.arena','model.qilin36','model.hsengineering','model.ruting','model.hscourts']
 const priority=r=>showcase.indexOf(r.id)===-1?showcase.length:showcase.indexOf(r.id)
-const available={all:rows,file:records,shared:rows.filter(r=>r.uses.length>1),regional:rows.filter(r=>r.detail.loading==='regional'),original:rows.filter(source)}
+const available={all:rows,project:projects,file:records,shared:rows.filter(r=>r.uses.length>1),regional:rows.filter(r=>r.detail.loading==='regional'),original:rows.filter(source)}
 for(const k in kinds)available[k]=rows.filter(r=>r.kind===k)
 const searchable=new Map(Array.from(lookup.values(),r=>[r.id,plain([title(r),titles[r.kind],JSON.stringify(r),...r.hosts.map(h=>labels[h]),...r.uses.map(u=>labels[u.id])].join(' '))]))
 let mode='all',view=[]
@@ -286,9 +302,10 @@ function picture(parent,r,expand=false){
   const img=item('img',parent)
   img.alt=''
   if(!expand)img.loading='lazy'
-  img.src=photos[r.id].image
+  img.src=photos[r.id]?.image||diagrams[r.id]
 }
 function metric(r){
+  if(r.kind==='project')return r.files.length+' 份文件'
   if(r.kind==='model'||r.kind==='atlas'||r.kind==='file')return size(bytes(r))
   if(r.kind==='apron')return r.detail.clumps?count(r.detail.clumps)+' 丛':'地面衔接'
   if(r.kind==='tree'||r.kind==='cover'||r.kind==='flight'&&r.uses.length)
@@ -297,25 +314,35 @@ function metric(r){
   return bytes(r)?size(bytes(r)):titles[r.kind]
 }
 function card(r){
-  const image=photos[r.id]
+  const image=r.kind==='project'&&sort.value!=='library'?false:hasImage(r)
   const b=button(grid,null,()=>openRow(r),image?'card':'row')
   b.dataset.id=r.id
+  if(r.kind==='project')b.classList.add('project')
   b.setAttribute('aria-label',title(r)+' · '+r.id)
   if(image)picture(item('span',b,null,'frame'),r)
   item('span',b,title(r),'title')
   const note=image?item('span',b,null,'note'):b
-  item('code',note,r.id,'id')
+  item('code',note,r.kind==='project'?(image?r.detail.directory.split('/').pop():r.detail.directory):r.id,'id')
   item('span',note,metric(r),'metric')
 }
 function draw(){
   const words=plain(search.value).trim().split(/\s+/).filter(Boolean)
-  view=available[mode].filter(r=>words.every(w=>searchable.get(r.id).includes(w)))
+  const matches=r=>words.every(w=>searchable.get(r.id).includes(w))
+  view=available[mode].filter(matches)
+  $('#project-info').hidden=mode!=='project'
+  const other=$('#other'),dest=mode==='project'?'all':'project'
+  const more=words.length&&sources?available[dest].filter(matches).length:0
+  other.hidden=!more
+  if(more){
+    other.textContent='在'+titles[dest]+'中查看 '+more+' 个匹配结果　→'
+    other.onclick=()=>change(dest)
+  }
   const order={name:(a,b)=>title(a).localeCompare(title(b),'zh-CN'),size:(a,b)=>bytes(b)-bytes(a),
     usage:(a,b)=>b.uses.length-a.uses.length,library:(a,b)=>priority(a)-priority(b)}
   view.sort(order[sort.value])
   $('#count').textContent=count(view.length)+(mode==='file'?' 份':' 项')
   grid.replaceChildren()
-  grid.className=view.some(r=>photos[r.id])?'':'list'
+  grid.className=view.some(hasImage)&&(mode!=='project'||sort.value==='library')?'':'list'
   if(!view.length){
     const box=item('div',grid)
     box.id='empty'
@@ -323,6 +350,17 @@ function draw(){
     item('p',box,'试试地名、楼号、文件名或资源 ID')
     if(mode!=='file')button(box,'在全项目文件中找',()=>change('file'),'line')
     button(box,'查看全部素材',()=>change('all',true),'line')
+  }else if(mode==='project'&&sort.value==='library'){
+    const remaining=view.filter(r=>!hasImage(r))
+    const pictured=view.filter(hasImage)
+    pictured.forEach(card)
+    for(const [role,heading] of [['district','分区工程'],['module','独立模块'],['assembly','合景与版本'],['shared','公共工具']]){
+      const group=remaining.filter(r=>r.detail.role===role)
+      if(group.length){
+        item('h2',grid,heading)
+        group.forEach(card)
+      }
+    }
   }else if(sort.value==='library'&&new Set(view.map(r=>r.kind)).size>1){
     let first=true
     for(const kind in kinds){
@@ -370,10 +408,11 @@ function show(pictureRow,name,context){
   $('#message').replaceChildren()
   $('#dialog-bar span').textContent=context
   $('#back').hidden=stack.length<2
-  if(pictureRow&&photos[pictureRow.id]){
+  if(pictureRow&&hasImage(pictureRow)){
     const figure=item('figure',detail,null,'show')
     picture(figure,pictureRow,true)
-    const metres=photos[pictureRow.id].metres
+    const metres=photos[pictureRow.id]?.metres
+    if(pictureRow.kind==='project')item('p',figure,'工程附图 · '+pictureRow.detail.cover.split('/').pop())
     const desc=metres?'外包尺寸约 '+metres.map(n=>Number(n.toFixed(2))).join(' × ')+' 米':
       ({flight:'从已安装的传送底图解码',finish:'材质样片',apron:'现场地面与种植范围'})[pictureRow.kind]
     if(desc)item('p',figure,desc)
@@ -398,10 +437,10 @@ function section(p,name){
   item('summary',d,name)
   return d
 }
-function references(p,refs){
+function references(p,refs,heading='关联素材'){
   const names=Array.from(new Set(refs)).filter(id=>lookup.has(id))
   if(!names.length)return
-  item('h3',p,'关联素材')
+  item('h3',p,heading)
   for(const id of names){
     const r=lookup.get(id)
     const link=button(p,null,()=>openRow(r),'jump')
@@ -419,9 +458,41 @@ function openRow(r,append=true){
   const bar=item('div',a,null,'copybar')
   const actions=item('div',a)
   button(bar,'复制 ID',()=>copy(r.id,'资源 ID',actions),'solid')
-  if(r.kind!=='file')button(bar,'复制 Agent 查询',()=>copy(JSON.stringify({schema:1,id:r.id}),'查询',actions),'line')
+  if(r.kind==='project')button(bar,'复制工程路径',()=>copy(r.detail.directory,'路径',actions),'line')
+  else if(r.kind!=='file')button(bar,'复制 Agent 查询',()=>copy(JSON.stringify({schema:1,id:r.id}),'查询',actions),'line')
   else button(bar,'复制文件路径',()=>copy(r.name,'路径',actions),'line')
   const d=r.detail, info=item('dl',a)
+  if(r.kind==='project'){
+    record(info,'源目录',d.directory)
+    record(info,'文件',d.files.length+' 份 · '+size(bytes(r)))
+    const verified=d.matches.filter(m=>m.via==='sha256')
+    const related=d.matches.filter(m=>m.via==='site')
+    const stale=d.matches.filter(m=>m.via==='revision')
+    if(!d.matches.length)item('p',a,'已收录工程。当前装配页中没有可核对的源文件指纹或站点编号。','info')
+    references(a,verified.map(m=>m.id),'源文件指纹一致')
+    for(const path of new Set(verified.map(m=>m.path)))item('p',a,path,'source')
+    references(a,stale.map(m=>m.id),'源文件已变化 · 需核对导出版本')
+    for(const m of stale)item('p',a,m.path+' · 装配页记录 '+m.sourceHash.slice(0,12),'source')
+    references(a,related.map(m=>m.id),'站点编号相同 · 版本待核对')
+    if(d.sites.length){
+      const sites=section(a,'站点清单 · '+d.sites.length)
+      sites.open=d.sites.length<=3
+      for(const site of d.sites){
+        item('p',sites,site.name)
+        item('p',sites,site.id+' · '+site.path.split('/').pop(),'source')
+      }
+    }
+    const list=section(a,'文件与指纹 · '+d.files.length)
+    list.open=true
+    item('p',list,'点文件名复制相对路径。完整指纹可在工程记录中查看。','source')
+    for(const f of d.files){
+      const path=button(list,f.path.slice(d.directory.length+1),()=>copy(f.path,'文件路径',actions),'project-file')
+      path.title='复制 '+f.path
+      item('small',path,size(f.bytes)+'　·　SHA-256　'+f.sha256.slice(0,12))
+    }
+    item('pre',section(a,'查看工程记录'),JSON.stringify(d,null,2))
+    return
+  }
   if(r.kind==='file'){
     record(info,'文件类型',classes[d.kind]||d.kind)
     record(info,'收录范围',d.kind==='source'?'创作资料':'运行资源')
@@ -457,6 +528,8 @@ function openRow(r,append=true){
     }
     for(const s of [d.definition,d.recipe])if(s)item('p',a,s,'source')
   }
+  for(const [via,heading] of [['sha256','共建工程 · 源文件指纹一致'],['revision','共建工程 · 源文件已变化'],['site','共建工程 · 站点编号相同，版本待核对']])
+    references(a,projects.filter(p=>p.detail.matches.some(m=>m.id===r.id&&m.via===via)).map(p=>p.id),heading)
   references(a,r.kind==='file'?support.get(r.id)||[]:linked.get(r.id))
   if(r.uses.length){
     const parent=r.uses.length>6?section(a,'使用位置 · '+r.uses.length):a
@@ -499,14 +572,16 @@ function info(exporting){
   item('p',a,'项目文件表共 '+files.assets.length+' 份，含 '+(files.assets.length-sourceCount)+' 份运行资源和 '+sourceCount+' 份创作资料。校园图册从中引用 '+data.files+' 份文件，合计 '+size(data.bytes)+'，整理成 '+rows.length+' 项可查询的素材。','info')
   if(data.issues.length)item('pre',a,JSON.stringify(data.issues,null,2))
   else item('p',a,'导出时已核对校园文件和依赖指纹。原始建模文件保留在上游，图册收录缩略图和来源记录。','info')
+  if(sources)item('p',a,'共建仓另收录 '+projects.length+' 个工程目录、'+sources.register.counts.files+' 份版本控制内的文件。原件仍在共建仓。','info')
   if(exporting){
     if(view.length){
-      const v=mode==='file'?{assets:view.map(r=>r.detail)}:{rows:view}
+      const v=mode==='file'?{assets:view.map(r=>r.detail)}:mode==='project'?{projects:view.map(r=>r.detail)}:{rows:view}
       const filter={collection:mode,query:search.value,sort:sort.value}
       const bar=item('div',a,null,'copybar')
       button(bar,'导出当前结果 · '+view.length+' 项',()=>download('筛选结果',{schema:1,map:data.map,version:data.version,filter,...v}),'solid')
     }
     button(item('div',a,null,'copybar'),'校园美术资源索引',()=>download('美术资源索引',data),'line')
+    if(sources)button(item('div',a,null,'copybar'),'共建工程索引',()=>download('共建工程索引',sources.register),'line')
     button(item('div',a,null,'copybar'),'全项目文件表',()=>download('全项目文件表',files),'line')
   }
 }

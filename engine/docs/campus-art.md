@@ -41,6 +41,30 @@ node scripts/inspection/library/shelf-check.mjs "$out" "$out/proof"
 
 三份输出是同一版的不同视图。校园关联文件已经包含在项目文件表中。语义 ID 可以跨多个文件，例如惠泽亭含近景细模。一个文件也可以被多个素材共用。模板和配方可能直接生成几何。图册中的棚拍预览只用于辨认，贴地、天气、投影和阴影以游戏为准。原始 `.blend` 保留在上游，目录只登记能确认的来源、导出记录和装配文件。
 
+## 共建工程与装配版本
+
+在共建仓 Git 副本的 `engine/` 中，可同时导出上游分区目录。独立引擎可把 `..` 换成共建仓根目录的绝对路径。单独导出运行图册时省略这两个选项。
+
+~~~sh
+out=local/campus-art-with-sources-01
+node --test scripts/inspection/library/upstream.test.mjs
+node --import tsx scripts/inspection/library/shelf.mjs "$out" local/campus-art-cache --districts=..
+node scripts/inspection/library/shelf-check.mjs "$out" "$out/proof" --districts
+~~~
+
+“共建工程”从指定仓库 `src/districts/` 下受 Git 跟踪的文件读取当前工作副本。只读脚本、数据、说明和参考图的指纹与登记信息，附图只选明确的本地渲染。跳过链接、隐藏、私有及待审目录。不会执行上游脚本、下载模型或把工程加入游戏。暂未跟踪的文件不会出现在目录里。分区和子工程分别计数，文件归入一个目录。
+
+`共建工程索引.json` 记录稳定的相对路径、文件 ID、字节数、SHA-256、站点和关联依据。Agent 可读取 `projects[].matches`，通过 `id` 跳转到校园索引。按 `version` 核对运行图册，按 `fingerprint` 识别独立的工程更版。
+
+| `via` | 可以确定 | 仍需核对 |
+| --- | --- | --- |
+| `sha256` | 来源页所记字节与文件一致 | 其余建模输入、导出姿态和实际显示 |
+| `site` | 站点编号相同 | 模型和绘制的具体版本 |
+| `revision` | 明确路径的源文件与登记指纹不同 | 是否需要重新导出与装配 |
+| 无关联 | 工程已收录 | 保留原件，核对来源后再关联 |
+
+例如，广州市天河区国家档案馆的独立工程与华南农业大学档案馆分开。仅凭同名、缩略图或相近坐标无法判定两者相同。
+
 ## 一次修改沿哪些路径传递
 
 | 修改 | 统一入口 | 派生数据 |

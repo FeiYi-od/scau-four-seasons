@@ -66,8 +66,9 @@ jobs:
         run: |
           set -euo pipefail
           out="$(mktemp -d "$RUNNER_TEMP/art.XXXXXXXX")"
-          node --import tsx scripts/inspection/library/shelf.mjs "$out/catalogue" "$out/cache"
-          node scripts/inspection/library/shelf-check.mjs "$out/catalogue" "$out/proof"
+          node --test scripts/inspection/library/upstream.test.mjs
+          node --import tsx scripts/inspection/library/shelf.mjs "$out/catalogue" "$out/cache" --districts=..
+          node scripts/inspection/library/shelf-check.mjs "$out/catalogue" "$out/proof" --districts
       - name: 体育馆
         if: inputs.arena
         working-directory: engine

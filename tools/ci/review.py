@@ -112,6 +112,7 @@ def plan(entries, full=False):
         # Art previews read the compiled model, art cards and material recipes.
         # A shelf-only change should not re-run physics for every road.
         art |= asset or self_test or (not doc and path.startswith((
+            "src/districts/", "engine/scripts/inspection/library/upstream.",
             "engine/scripts/art/inventory.", "engine/scripts/inspection/library/shelf",
             "engine/src/adapters/mapArt", "engine/src/adapters/artSources", "engine/src/adapters/surfaceDecks",
             "engine/src/content/landscape", "engine/src/view/botany/", "engine/src/view/aprons",

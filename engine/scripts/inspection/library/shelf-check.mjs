@@ -6,10 +6,14 @@ import {resolve,join} from 'node:path'
 import {pathToFileURL} from 'node:url'
 import {launch,cleanShot} from '../../chrome.mjs'
 
-const [shelf,output]=process.argv.slice(2)
+const [shelf,output,feature]=process.argv.slice(2)
 if(!shelf||!output)throw Error('shelf-check.mjs <export folder> <new QA output>')
 const catalogue=JSON.parse(await readFile(join(shelf,'美术资源索引.json'),'utf8'))
 const files=JSON.parse(await readFile(join(shelf,'全项目文件表.json'),'utf8'))
+const projectData=await readFile(join(shelf,'共建工程索引.json'),'utf8').then(JSON.parse).catch(e=>{
+  if(e.code!=='ENOENT'||feature==='--districts')throw e
+  return null
+})
 const file=pathToFileURL(resolve(shelf,'五山校园美术库.html')).href
 assert.deepEqual(catalogue.issues,[],'Stale catalogue dependencies')
 const expected=catalogue.rows.filter(r=>['model','tree','cover','finish','apron','flight'].includes(r.kind)&&r.id!=='floor.authored').map(r=>r.id).sort()
@@ -33,11 +37,13 @@ try{
     }
     const select=async key=>phone?page.selectOption('#mobile',key):click('nav button:has-text("'+key+'")')
     await page.goto(file)
-    // These three exports travel together. Two revisions can have identical counts.
+    // Two revisions can have the same counts but different drawings and files.
     const bundle=await page.evaluate(()=>[JSON.stringify(data),JSON.stringify(files),Object.keys(photos).sort()])
     assert.equal(digest(bundle[0]),digest(JSON.stringify(catalogue)),'HTML and campus index differ')
     assert.equal(digest(bundle[1]),digest(JSON.stringify(files)),'HTML and file inventory differ')
     assert.deepEqual(bundle[2],expected,'Missing or unexpected previews')
+    assert.equal(digest(await page.evaluate(()=>JSON.stringify(sources?.register??null))),
+      digest(JSON.stringify(projectData)),'HTML and district index differ')
     const results=page.locator('#grid button[data-id]')
     assert.equal(await results.count(),catalogue.rows.length)
     assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth),width)
@@ -81,6 +87,65 @@ try{
     await shot('sources')
     await click('.remove')
     await click('#brand')
+    if(projectData){
+      assert.equal(projectData.version,catalogue.version)
+      assert.equal(digest(JSON.stringify(projectData.projects)),projectData.fingerprint)
+      const embedded=await page.evaluate(()=>sources.images)
+      const allFiles=new Map(projectData.projects.flatMap(p=>p.files.map(f=>[f.path,f])))
+      assert.equal(allFiles.size,projectData.counts.files)
+      assert.equal(Object.keys(embedded).length,projectData.counts.previews)
+      for(const [path,url] of Object.entries(embedded)){
+        assert.equal(digest(Buffer.from(url.split(',')[1],'base64')),allFiles.get(path).sha256,path)
+      }
+      const source=projectData.projects.find(p=>p.directory==='src/districts/yanshan/tianhe_archives')
+      if(source){
+        await page.fill('#search','天河区国家档案馆')
+        await click('#other')
+        await click('#grid [data-id="project.yanshan.tianhe_archives"]')
+        assert.match(await page.textContent('#title'),/天河区国家档案馆/)
+        assert.equal(await page.locator('#detail [data-id="model.archives"]').count(),0)
+        await shot('independent')
+        await click('.remove')
+        await page.fill('#search','')
+      }else await select(phone?'project':'共建工程')
+      assert.equal(await results.count(),projectData.projects.length)
+      await shot('projects')
+      assert(await page.evaluate(()=>{
+        const cards=Array.from(document.querySelectorAll('#grid .card.project'))
+        const rects=cards.map(c=>c.getBoundingClientRect())
+        return cards.every((el,i)=>el.scrollWidth<=el.clientWidth+1&&(!i||
+          rects[i].y>rects[i-1].y||rects[i].left-rects[i-1].right>=8))
+      }),'Project cards must have breathing room')
+      await page.selectOption('#sort','name')
+      assert.equal(await results.count(),projectData.projects.length)
+      await page.selectOption('#sort','library')
+      const invalid=await page.evaluate(async()=>{
+        const failed=[]
+        for(const b of document.querySelectorAll('#grid [data-id]')){
+          b.click()
+          const d=document.querySelector('#detail')
+          const img=d.querySelector('figure img')
+          if(img)await img.decode()
+          if(!d.querySelector('#title')||d.scrollWidth>d.clientWidth+1||Boolean(diagrams[b.dataset.id])!==!!img)
+            failed.push(b.dataset.id)
+          document.querySelector('.remove').click()
+        }
+        return failed
+      })
+      assert.deepEqual(invalid,[])
+      const joined=projectData.projects.find(p=>p.matches.some(m=>m.id==='model.liuyi'))??
+        projectData.projects.find(p=>p.matches.length>0)
+      if(joined){
+        const asset=joined.matches[0].id
+        await click('#grid [data-id="'+joined.id+'"]')
+        await click('#detail [data-id="'+asset+'"]')
+        assert.equal(await page.innerText('#detail .id'),asset)
+        await click('#detail [data-id="'+joined.id+'"]')
+        assert((await page.textContent('#detail')).includes(joined.directory))
+        await click('.remove')
+      }
+      await click('#brand')
+    }
     // Render every detail at both sizes. Check decoded previews and
     // overflowing metadata even for layers that have no thumbnail.
     const bad=await page.evaluate(async()=>{

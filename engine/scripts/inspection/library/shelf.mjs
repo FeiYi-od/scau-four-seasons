@@ -8,6 +8,7 @@ import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import {build} from 'esbuild'
 import {launch} from '../../chrome.mjs'
+import {districtSources} from './upstream.mjs'
 import {loadSources} from '../../../src/content/load'
 import {compile} from '../../../src/content/compiler'
 import {surfaceFor} from '../../../src/content/surface'
@@ -15,8 +16,11 @@ import {inventory} from '../../art/inventory.mjs'
 import {artDirectory} from '../../../src/adapters/mapArt'
 import {plateHeader} from '../../../src/view/flightPlate'
 
-const [dest,cacheFolder,...scope]=process.argv.slice(2)
-if(!dest)throw Error('shelf.mjs <new export dir> [image cache dir] [kind or id ...]')
+const inputs=process.argv.slice(2)
+const repo=inputs.find(a=>a.startsWith('--districts='))?.slice('--districts='.length)
+const [dest,cacheFolder,...scope]=inputs.filter(a=>!a.startsWith('--districts='))
+if(!dest||inputs.some(a=>a.startsWith('--')&&(!a.startsWith('--districts=')||!repo))||repo&&scope.length)
+  throw Error('shelf.mjs <new export dir> [cache dir] [--districts=<community repo> | kind or id ...]')
 const output=resolve(dest),cache=resolve(cacheFolder??join(output,'cache'))
 const library=fileURLToPath(new URL('.',import.meta.url))
 const world=compile(loadSources('campus'),'campus')
@@ -28,6 +32,8 @@ if(audit.issues.length){
 const fit=surfaceFor(world).layers.fit
 const [filename,nav,list]=['五山校园美术库.html','美术资源索引.json','全项目文件表.json'].map(n=>join(output,n))
 const data={schema:1,map:world.id,version:world.version,...audit,rows}
+const sources=repo?districtSources(repo,data):null
+const engineering=join(output,'共建工程索引.json')
 const {outputFiles}=await build({entryPoints:[join(library,'shelf-render.mjs')],write:false,
   bundle:true,platform:'browser',format:'iife',minify:true,target:'es2022'})
 const script=outputFiles[0].text
@@ -97,11 +103,18 @@ if(!scope.length){
   const used=new Set(rows.flatMap(row=>[...row.hosts,...row.uses.map(v=>v.id)]))
   const labels=Object.fromEntries(Object.entries(names).filter(([id])=>used.has(id)))
   const page=readFileSync(join(library,'shelf.html'),'utf8').replace('/*CATALOGUE*/',
-    ()=>JSON.stringify({data,photos,labels,files}).replaceAll('<','\\u003c'))
-  if([filename,nav,list].some(p=>existsSync(p)))throw Error('Choose an empty export directory')
+    ()=>JSON.stringify({data,photos,labels,files,sources}).replaceAll('<','\\u003c'))
+  if([filename,nav,list,engineering].some(p=>existsSync(p)))throw Error('Choose an empty export directory')
   mkdirSync(output,{recursive:true})
   writeFileSync(list,JSON.stringify(files,null,2)+'\n',{flag:'wx'})
   writeFileSync(nav,JSON.stringify(data,null,2)+'\n',{flag:'wx'})
+  if(sources){
+    const {counts}=sources.register
+    writeFileSync(engineering,JSON.stringify(sources.register,null,2)+'\n',{flag:'wx'})
+    console.log('District sources',counts)
+    for(const p of sources.register.projects)for(const link of p.matches)if(link.via==='revision')
+      console.warn('Review changed source',JSON.stringify([link.id,link.path]))
+  }
   writeFileSync(filename,page,{flag:'wx'})
   console.log(filename,Buffer.byteLength(page),'bytes')
 }

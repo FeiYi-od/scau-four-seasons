@@ -35,7 +35,7 @@ class Terrain(unittest.TestCase):
         self.assertTrue(scope([], full=True)["ground_inputs"])
 
     def test_shelf_scope_and_installed_art(self):
-        for name in ("shelf.html", "shelf-check.mjs", "shelf-render.mjs", "shelf.mjs"):
+        for name in ("shelf.html", "shelf-check.mjs", "shelf-render.mjs", "shelf.mjs", "upstream.mjs", "upstream.test.mjs"):
             data = scope([("M", "engine/scripts/inspection/library/" + name)])
             self.assertTrue(data["art"] and data["web"], name)
             self.assertFalse(data["ground_inputs"] or data["terrain"], name)
@@ -44,7 +44,11 @@ class Terrain(unittest.TestCase):
                      "engine/src/view/flightPlate.ts", "engine/src/adapters/artSources.ts"):
             data = scope([("D", path)])
             self.assertTrue(data["art"] and data["web"] and data["terrain"], path)
-        for path in ("src/districts/huashan/dorm_12_13/six.py", "engine/scripts/inspection/library/README.md",
+        for path in ("src/districts/huashan/dorm_12_13/six.py", "src/districts/yanshan/tianhe_archives/front.jpg"):
+            data = scope([("M", path)])
+            self.assertTrue(data["art"] and data["web"])
+            self.assertFalse(data["asset_change"] or data["terrain"])
+        for path in ("engine/scripts/inspection/library/README.md",
                      "engine/docs/campus-art.md", "engine/src/ui/avatar.ts", "engine/src/kernel/physics.ts"):
             self.assertFalse(scope([("M", path)])["art"], path)
         self.assertTrue(scope([], full=True)["art"])
