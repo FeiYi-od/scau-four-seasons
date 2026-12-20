@@ -5,6 +5,7 @@ import bpy as b
 import sys, json, math, struct
 from pathlib import Path
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 args = sys.argv[sys.argv.index("--") + 1 :]
 path = Path(args[0]).resolve()
 assert b.app.background and not b.data.filepath
@@ -38,6 +39,10 @@ for gate in ("East", "West"):
         assert me.materials[:] and None not in me.materials[:]
         assert all(math.isfinite(v) for pt in me.vertices for v in pt.co)
         assert all(0 <= p.material_index < len(me.materials) for p in me.polygons)
+    if gate == "East":
+        from access_rig import check as check_actuators
+
+        check_actuators(scene, stats)
     if gate == "West":
         assert sum(o.name.startswith("RiceCut") for o in scene.objects) == 10
         assert len([o for o in scene.objects if o.name.startswith(("School.", "Gate."))]) == 8
@@ -53,6 +58,12 @@ for gate in ("East", "West"):
             size, typ = struct.unpack("<I4s", stream.read(8))
             assert typ == b"BIN\x00" and size + stream.tell() == n
             assert all(bv.get("byteOffset", 0) + bv["byteLength"] <= size for bv in gl["bufferViews"])
+            if gate == "East":
+                pivots = [n for n in gl["nodes"] if n.get("name", "").startswith("J_")]
+                assert len(pivots) == stats["joints"]
+                assert all(n.get("children") and "channel" in n["extras"] for n in pivots)
+                names = {n.get("name", "") for n in gl["nodes"]}
+                assert any(n.startswith("E01.TakeawayRack.") for n in names)
             for mesh in gl["meshes"]:
                 for group in mesh["primitives"]:
                     assert "POSITION" in group["attributes"]
@@ -62,7 +73,26 @@ for gate in ("East", "West"):
         b.ops.wm.read_factory_settings(use_empty=True)
         assert "FINISHED" in b.ops.import_scene.gltf(filepath=str(f))
         meshobj = [o for o in b.context.scene.objects if o.type == "MESH"]
-        assert len(meshobj) > 50 and (len(meshobj) < 400 if "Core" in pr else len(meshobj) > 400)
+        assert len(meshobj) > 50 and (
+            len(meshobj) == stats["01"]["objects"]
+            if gate == "East" and "Core" in pr
+            else len(meshobj) < 400
+            if "Core" in pr
+            else len(meshobj) > 400
+        )
         assert all(all(math.isfinite(t) for t in xy) for ob in meshobj for xy in ob.bound_box)
+        if gate == "East":
+            # The core excludes roads. In the full export point each tip
+            # toward the gate, keeping it on its side of the centreline.
+            for lane, sign in (("Inbound", 1), ("Outbound", -1)):
+                arrow = f"E02.RoadArrow{lane}.e_arrow_white"
+                assert (arrow in names) == ("Core" not in pr)
+                if "Core" not in pr:
+                    obj = b.data.objects[arrow]
+                    points = [obj.matrix_world @ v.co for v in obj.data.vertices]
+                    assert all(0.06 < sign * pt.x < 4.1 and pt.y * sign < 0 for pt in points)
+                    edge = max(pt.y * sign for pt in points)
+                    tip = {pt.x for pt in points if abs(pt.y * sign - edge) < 1e-5}
+                    assert len(tip) == 1 and max(pt.z for pt in points) > 0
         print("GLB IMPORT OK", f.name, len(meshobj), len(b.data.meshes), flush=True)
 print("ALL CHECKS PASSED")

@@ -6,11 +6,17 @@ Sizes and hidden faces are inferred. The domed gateway across the road serves
 the housing estate. It is intentionally not part of this campus asset.
 """
 
-from math import cos, sin, pi, hypot, atan2, radians
+from math import cos, sin, pi, hypot, atan2
 from random import Random
 
 
 def build(g):
+    from access_booth import add_door
+    from access_lanes import add_lanes
+    from access_rack import add_rack
+    from access_drive import add_drive
+
+    g.joints = {}
     rng = Random(896215)
     m, box, rod, beam, poly = g.material, g.box, g.rod, g.beam, g.poly
     # Units in metres. Vehicle lanes end at +/-4.50. Raised plaza at +0.13.
@@ -22,9 +28,6 @@ def build(g):
     W = "Windows"
     P = "Parapet"
     A = "Canopies"
-    T = "Pedestrian"
-    D = "Drive"
-    S = "StainlessGate"
     tiles = [
         m("e_ceramic" + str(i), c, 0.29, 0.015)
         for i, c in enumerate(("#e9e6db", "#e5e4dd", "#e3dfd5", "#ece9df"))
@@ -44,13 +47,13 @@ def build(g):
         m("glass_e_pane" + str(i), c, 0.17, 0.30)
         for i, c in enumerate(("#233f44", "#294649", "#26444b", "#36585b"))
     ]
-    red = m("e_reflector", "#c72e22", 0.32, 0.13)
-    yellow = m("e_amber", "#eead33", 0.40, 0.12)
+    m("e_reflector", "#c72e22", 0.32, 0.13)
+    m("e_amber", "#eead33", 0.40, 0.12)
     green = m("e_teal", "#048a73", 0.28, 0.2)
-    blueblack = m("glass_e_screen", "#0d282c", 0.17, 0.21)
+    m("glass_e_screen", "#0d282c", 0.17, 0.21)
     lamp = m("glow_e_opal", "#ffebbf", 0.25, 0.08)
-    led = m("glow_e_go", "#49c399", 0.26)
-    ledred = m("glow_e_stop", "#ee3d31", 0.26)
+    m("glow_e_go", "#49c399", 0.26)
+    m("glow_e_stop", "#ee3d31", 0.26)
 
     def arc(r, angle):
         return X + r * cos(angle), Y + r * sin(angle)
@@ -176,48 +179,7 @@ def build(g):
                 uc = u0 + 0.029 + (k + 0.5) * (w - 0.058) / n
                 wid = (w - 0.058) / n - 0.045
                 if kind == "door":
-                    put(W, panel, uc, -0.052, a + 0.387, wid, 0.049, 0.678)
-                    put(W, panel, uc, -0.052, b - 0.114, wid, 0.049, 0.178)
-                    for s in (-1, 1):
-                        put(W, panel, uc + s * (wid / 2 - 0.041), -0.052, z, 0.082, 0.049, h - 0.096)
-                        put(
-                            W,
-                            gasket,
-                            uc + s * (wid / 2 - 0.09),
-                            -0.025,
-                            z + 0.26,
-                            0.023,
-                            0.027,
-                            h - 0.84,
-                        )
-                    for s in (-1, 1):
-                        put(
-                            W,
-                            gasket,
-                            uc,
-                            -0.025,
-                            z + 0.26 + s * (h - 0.868) / 2,
-                            wid - 0.165,
-                            0.027,
-                            0.043,
-                        )
-                    put(W, curtain[2], uc, -0.009, z + 0.26, wid - 0.194, 0.024, h - 0.916)
-                    put(W, alu, uc, -0.011, a + 0.113, wid - 0.021, 0.037, 0.107)
-                    for s in (0.93, 1.21):
-                        rod(
-                            W,
-                            steel,
-                            pos(uc + wid * 0.35, -0.035, s),
-                            pos(uc + wid * 0.35, 0.057, s),
-                            0.014,
-                        )
-                    rod(
-                        W,
-                        steel,
-                        pos(uc + wid * 0.35, 0.057, 0.89),
-                        pos(uc + wid * 0.35, 0.057, 1.25),
-                        0.019,
-                    )
+                    add_door(g, pos, ang, u0, u1, a, b, "West" if start[0] == L else "East")
                 else:
                     put(W, curtain[(k + 1) % 4], uc, -0.068, z, wid, 0.033, h - 0.105)
                     put(W, frame, uc, -0.026, b - 0.309, wid, 0.054, 0.037)
@@ -369,168 +331,6 @@ def build(g):
     canopy(4.637, 7.939, -2.15, 1.51, (4.74, 7.574), 4, 3)
     canopy(9.382, 11.073, -7.635, -4.031, (9.478, 10.977), 2, 4)
 
-    # Stainless flaps, edge trims, QR/display head and paired light strips.
-    def turnstile(x, y, idx, count):
-        width, length = 0.233, 1.183
-
-        def capsule(w, d, ch=0.044):
-            return [
-                (x + u, y + v)
-                for u, v in [
-                    (-w / 2, -d / 2 + ch),
-                    (-w / 2 + ch, -d / 2),
-                    (w / 2 - ch, -d / 2),
-                    (w / 2, -d / 2 + ch),
-                    (w / 2, d / 2 - ch),
-                    (w / 2 - ch, d / 2),
-                    (-w / 2 + ch, d / 2),
-                    (-w / 2, d / 2 - ch),
-                ]
-            ]
-
-        poly(T, gasket, capsule(width + 0.009, length + 0.009), PAD, PAD + 0.057)
-        poly(T, steel, capsule(width, length), PAD + 0.057, 1.079)
-        poly(T, alu, capsule(width + 0.012, length + 0.008), 1.079, 1.105)
-        poly(T, frame, capsule(width - 0.011, length - 0.011), 1.105, 1.119)
-        for direction in (-1, 1):
-            yy = y + direction * (length / 2 - 0.167)
-            box(T, blueblack, (x, yy, 1.127), (0.16, 0.178, 0.017))
-            box(T, green, (x, yy, 1.139), (0.074, 0.097, 0.009))
-            box(T, gasket, (x, y + direction * length / 2, 0.864), (0.135, 0.008, 0.151))
-            if direction < 0:
-                for side in (-1, 1):
-                    beam(
-                        T,
-                        led,
-                        (x, y + direction * (length / 2 + 0.009), 0.90),
-                        (x + 0.035 * side, y + direction * (length / 2 + 0.009), 0.855),
-                        0.013,
-                    )
-            else:
-                box(T, ledred, (x, y + direction * (length / 2 + 0.009), 0.867), (0.069, 0.009, 0.012))
-        if idx < count - 1:
-            ry = y - 0.181
-            rod(T, steel, (x, ry, 1.115), (x, ry, 1.428), 0.021)
-            rod(T, frame, (x, ry, 1.118), (x, ry, 1.147), 0.044)
-            box(T, gasket, (x, ry, 1.471), (0.136, 0.049, 0.216))
-            box(T, blueblack, (x, ry - 0.026, 1.484), (0.113, 0.012, 0.156))
-            box(T, led, (x, ry - 0.028, 1.387), (0.066, 0.007, 0.013))
-        for side in (-1, 1):
-            if (side < 0 and idx == 0) or (side > 0 and idx == count - 1):
-                continue
-            box(T, frame, (x + side * 0.118, y + 0.031, 0.716), (0.016, 0.367, 0.58))
-            box(T, curtain[3], (x + side * 0.177, y + 0.048, 0.74), (0.126, 0.203, 0.392))
-            box(T, alu, (x + side * 0.148, y - 0.021, 0.953), (0.094, 0.294, 0.032))
-
-    for j, x in enumerate((4.995, 6.16, 7.27)):
-        turnstile(x, -0.516, j, 3)
-
-    # Slim stock barriers make the open bicycle lane legible.
-    def rail(x, y0, y1, reflect=True, across=False):
-        def pos(y, z):
-            return (y, x, z) if across else (x, y, z)
-
-        foot = 0.133
-        for y in (y0, y1):
-            rod(T, steel, pos(y, 0.13), pos(y, 1.103), 0.026, 10)
-            box(T, alu, pos(y, foot + 0.012), (0.104, 0.143, 0.03))
-        for z in (0.333, 1.095):
-            rod(T, alu, pos(y0, z), pos(y1, z), 0.022, 10)
-        n = round((y1 - y0) / 0.178)
-        for i in range(1, n):
-            yy = y0 + i * (y1 - y0) / n
-            rod(T, alu, pos(yy, 0.332), pos(yy, 1.096), 0.010, 6)
-            if reflect and i % 2:
-                rod(T, red, pos(yy, 0.513), pos(yy, 0.968), 0.021, 8)
-
-    for x, y0 in ((4.747, 1.604), (-4.743, 0.691)):
-        pivot = (y0 + 5.55) * 0.5
-        rail(x, y0, pivot - 0.043)
-        rail(x, pivot + 0.043, 5.55)
-    rail(-7.689, 9.65, 12.09, False, True)
-    rail(-5.846, 9.678, 11.88, False, True)
-    for y in (-4.323, -5.844, -7.356):
-        box(T, yellow, (9.591, y, 0.581), (0.179, 0.117, 0.902))
-        box(T, gasket, (9.591, y, 1.047), (0.192, 0.126, 0.064))
-        for h in (0.27, 0.581):
-            box(T, frame, (9.591, y, h), (0.181, 0.119, 0.062))
-        box(T, steel, (10.973, y, 0.656), (0.22, 0.17, 1.051))
-        box(T, blueblack, (10.973, y, 1.197), (0.224, 0.176, 0.044))
-    # Rubber ramp with chequered end tabs.
-    for i in range(12):
-        yy = -7.54 + i * 0.286
-        poly(
-            T,
-            gasket if i % 2 == 0 else yellow,
-            [(8.939, yy), (8.939, yy + 0.28), (9.177, yy + 0.28), (9.177, yy)],
-            PAD,
-            0.162,
-        )
-        for dy in (0.051, 0.225):
-            rod(T, frame, (9.058, yy + dy, 0.162), (9.058, yy + dy, 0.166), 0.012, 6)
-
-    # Island with two independent boom assemblies. The open lane is on
-    # the west side, keeping the view of the curved facade unobstructed.
-    island = [(0.32 * cos(i * pi / 12), 0.862 + 0.32 * sin(i * pi / 12)) for i in range(13)]
-    island += [(0.32 * cos(i * pi / 12), -0.39 + 0.32 * sin(i * pi / 12)) for i in range(12, 25)]
-    poly(D, "granite", island, 0.001, 0.131)
-    poly(D, yellow, [(x * 0.963, y * 0.974) for x, y in island], 0.131, 0.149)
-    poly(D, "granite", [(x * 0.885, y * 0.92) for x, y in island], 0.149, 0.155)
-
-    def boom(s, y, angle):
-        x = 0.085 * s
-        box(D, gasket, (x, y, 0.199), (0.401, 0.381, 0.092))
-        box(D, panel, (x, y, 0.733), (0.348, 0.34, 0.994))
-        box(D, frame, (x, y, 1.211), (0.361, 0.352, 0.064))
-        box(D, alu, (x, y, 1.254), (0.369, 0.356, 0.031))
-        box(D, red, (x, y + 0.172, 0.847), (0.29, 0.009, 0.045))
-        box(D, red, (x, y - 0.172, 0.847), (0.29, 0.009, 0.045))
-        for k in range(4):
-            box(D, frame, (x + s * 0.175, y, 0.453 + 0.034 * k), (0.013, 0.17, 0.012))
-        x += s * 0.055
-        rod(D, frame, (x, y - 0.253, 1.066), (x, y + 0.252, 1.066), 0.102, 16)
-        yy = y + s * 0.222
-
-        def end(d):
-            return x + s * d * cos(angle), yy, 1.066 + d * sin(angle)
-
-        beam(D, panel, end(-0.126), end(3.936), 0.073, 0.109)
-        for i in range(8):
-            d = 0.237 + i * 0.466
-            beam(D, red, end(d), end(d + 0.221), 0.077, 0.113)
-        beam(D, frame, end(3.918), end(3.966), 0.087, 0.122)
-        rod(D, steel, (x, yy - 0.057, 1.066), (x, yy + 0.057, 1.066), 0.066, 12)
-
-    boom(1, 0.589, 0)
-    boom(-1, -0.128, radians(69))
-
-    # Folded accordion gate with a geared head, paired wheels, pivot
-    # diagonals and independent tie bars. Retracted next to the west curb.
-    yy = -1.467
-    for j in range(7):
-        x = -4.35 + j * 0.122
-        for side in (-1, 1):
-            ya = yy + side * 0.272
-            box(S, steel, (x, ya, 0.768), (0.041, 0.042, 1.29))
-            rod(S, alu, (x, ya, 1.387), (x, ya, 1.469), 0.028, 8)
-            if j % 2 == 0:
-                rod(S, gasket, (x, ya - 0.028, 0.081), (x, ya + 0.028, 0.081), 0.081, 12)
-                rod(S, alu, (x, ya - 0.03, 0.081), (x, ya + 0.03, 0.081), 0.043, 10)
-            if j < 6:
-                for a, b in ((0.253, 1.279), (1.279, 0.253)):
-                    yb = ya + side * (0.035 if a < b else 0.069)
-                    beam(S, alu, (x, yb, a), (x + 0.122, yb, b), 0.029, 0.024)
-                rod(S, frame, (x + 0.061, ya, 0.766), (x + 0.061, ya + side * 0.092, 0.766), 0.025, 10)
-        for z in (0.154, 1.392):
-            rod(S, steel, (x, yy - 0.285, z), (x, yy + 0.285, z), 0.028)
-    xx = -3.462
-    box(S, frame, (xx, yy, 0.733), (0.217, 0.703, 1.198))
-    for side in (-1, 1):
-        ya = yy + side * 0.355
-        box(S, alu, (xx, ya, 0.735), (0.221, 0.025, 1.22))
-        box(S, red, (xx, ya + side * 0.016, 0.953), (0.161, 0.011, 0.313))
-        rod(S, gasket, (xx, ya - 0.045, 0.101), (xx, ya + 0.045, 0.101), 0.101, 12)
-        rod(S, steel, (xx, ya - 0.048, 0.101), (xx, ya + 0.048, 0.101), 0.035, 10)
-    box(S, alu, (xx, yy, 1.369), (0.247, 0.755, 0.064))
-    for z, depth, mat in ((1.407, 0.028, frame), (1.435, 0.055, yellow)):
-        rod(S, mat, (xx, yy, z), (xx, yy, z + depth), 0.048, 12)
+    add_lanes(g)
+    add_drive(g)
+    add_rack(g)

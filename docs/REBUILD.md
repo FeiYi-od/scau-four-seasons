@@ -57,6 +57,7 @@
 | 想改的部分 | 入口 | 最小验证 |
 | --- | --- | --- |
 | 小蓝、小黄 | [小蓝](../src/campus/addons/build_blue.py) · [小黄](../src/campus/addons/build_yellow.py) · [贴字](../src/campus/addons/bike_signs.py) | `python3 src/campus/build_models.py vehicles --preview` 从零生成车身后装配。默认用手绘笔画，原字体与笔画版贴字有别。加 `--originals` 可直接装配仓库原车 |
+| 五山车库 · 11 款载具 | [建模脚本](../src/campus/addons/fleet/) · [车库与控制点](../models/README.md#五山车库) | `python3 src/campus/build_models.py fleet --preview --glb` 生成可编辑车库、合影和 11 份独立 GLB。校徽输入通过 `--emblem` 指定 |
 | 紫荆桥、彩蛋车 | [桥面与桥墩](../src/campus/addons/build_zijing.py) · [车库](../src/campus/addons/garage.py) | 分别运行 `python3 src/campus/build_models.py bridge --preview` 和 `python3 src/campus/build_models.py garage`。独立桥复现网页版桥梁 |
 | 历史地标单体 | [九处地标](../src/campus/landmarks/landmarks.py) · [单体预览](../tools/preview_landmark.py) | `blender --factory-startup -P tools/preview_landmark.py -- exhibit` 从工作区源码单独生成博物馆。把 `exhibit` 换成 `--help` 查看其他地标。追加 `--out examples/exhibit.blend` 另存新文件，需目标磁盘支持硬链接。 |
 | 建筑、植物和材质 | [建筑构件](../src/campus/addons/kit/) · [钟盘](../src/campus/addons/clock.py) · [积雪](../src/campus/addons/snow.py) | 在 `python3 src/campus/build_models.py kit` 中换用 `clock` 或 `snow`。钟盘不含整座塔，积雪是独立的虚构示例 |
