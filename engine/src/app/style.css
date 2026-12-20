@@ -352,3 +352,9 @@ kbd{display:inline-flex;align-items:center;justify-content:center;white-space:no
 #hud.touch #touch-buttons[data-right="taut"] [data-hold="tether"]{background:#055950cf;box-shadow:0 0 0 2px #a6f4e5cf,inset 0 0 12px #8fefda66;border-color:#d5fff6}
 
 body[data-flight] #hud{visibility:hidden;pointer-events:none}
+
+.using-pad .look-intro{display:none}
+#hud.using-pad button.pad-focus:focus{outline:3px solid #ffc34d;outline-offset:-3px;box-shadow:inset 0 0 0 5px #183f38}
+.using-pad.immersive #interaction{display:flex}
+.using-pad.immersive #interaction:has(button[data-action="phone"]){display:none}
+.using-pad .apps button.pad-focus{border-radius:14px}

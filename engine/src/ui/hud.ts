@@ -10,6 +10,7 @@ import {Phone,type Page} from './phone'
 import {Atlas} from './map'
 import {Locator} from './locator'
 import {CommunityHud} from './community'
+import {PadMenu} from './padMenu'
 import {Presence} from './presence'
 import {CatchGuide} from './catchGuide'
 import {Trail} from '../view/trail'
@@ -148,6 +149,47 @@ export class HUD{
     this.phone.onSwipeHome=()=>this.phone.page==='home'?this.close():this.open('home')
     this.phone.guided=this.presence.guided
     this.phone.minimap=this.presence.minimap
+    const padMenu=new PadMenu()
+    controls.onPadStart=()=>{
+      this.root.classList.add('using-pad')
+      this.buttons()
+      if(!this.editing&&controls.active)this.notice('手柄 · Y 互动　↑ 手机　菜单键 地图　视图键 切换视角','game',3600)
+    }
+    controls.onPadEnd=()=>{
+      this.root.classList.remove('using-pad')
+      padMenu.clear()
+      this.buttons()
+    }
+    controls.onPadMenu=(p,dt)=>{
+      if(this.editing){
+        // The entry portrait is optional. Do not edit or commit a draft.
+        if(p.hit('menu')||p.hit('b'))document.querySelector<HTMLButtonElement>('.admission [data-id="skip"]')?.click()
+        return
+      }
+      const map=this.worldMap
+      if(view.transit?.active){if(p.hit('b'))this.act('escape');return}
+      if(p.hit('menu')){this.act('map');return}
+      if(p.hit('b')){
+        if(map.searching)map.toggleList()
+        else this.act('escape')
+        return
+      }
+      if(map.open){
+        if(p.hit('x')){map.toggleList();return}
+        if(!map.searching){
+          if(p.hit('lb')||p.hit('rb'))map.mapTool(p.hit('lb')?'out':'in')
+          if(p.looking){map.pan(-p.right.x*580*dt,-p.right.y*580*dt);padMenu.clear();return}
+          if(map.aiming){
+            if(p.hit('a'))map.mapCenter()
+            else if(p.direction||p.moving)map.aim(false)
+            return
+          }
+        }
+        padMenu.navigate(map.searching?this.cache['world-map'].querySelector<HTMLElement>('#map-drawer')!:this.cache['world-map'],p,dt)
+      }else if(this.phone.open){
+        padMenu.navigate(this.cache.handset,p,dt)
+      }
+    }
     controls.onAction=action=>this.act(action)
     controls.onReply=(code,repeat)=>this.community.replyKey(code,repeat)
     const cancelTaps=bindTapActions(root,this.cache.play,action=>this.act(action))
@@ -282,8 +324,8 @@ export class HUD{
       btn('camera','switch',v.first?'切换第三人称':'切换第一人称')+
       btn('sound',this.sound.enabled?'sound':'mute',this.sound.enabled?'关闭声音':'开启声音')+
       btn('help','menu','操作和设置')+
-      btn('map','map','世界地图','<kbd>M</kbd>','open-atlas')+
-      btn('phone','phone','打开手机','<b>手机</b><kbd>P</kbd>','main-btn'))
+      btn('map','map','世界地图',this.controls.usingPad?'<kbd>菜单</kbd>':'<kbd>M</kbd>','open-atlas')+
+      btn('phone','phone','打开手机',this.controls.usingPad?'<b>手机</b><kbd>↑</kbd>':'<b>手机</b><kbd>P</kbd>','main-btn'))
     this.cache['mark-center'].classList.toggle('active',v.first&&v.holding)
   }
   private taking?:{id:string;partner?:string;previous?:string|null}
@@ -724,7 +766,7 @@ export class HUD{
   private interaction(){
     const w=this.w,a=w.actor,c=this.cache,v=this.view
     const item=a.held?w.defs.get(a.held)!:null,bike=a.riding?w.defs.get(a.riding)!:null
-    const guided=this.presence.guided
+    const guided=this.presence.guided||this.controls.usingPad
     const greeting=w.society.errands.greeting()
     const person=greeting?.id??w.society.touch()
     // Teach the second interaction once, at the handle. No per-frame
@@ -810,6 +852,19 @@ export class HUD{
     if(guided&&retrieve)commands.push(['G','取出'+retrieve.name])
     if(guided&&panel&&cmd!=='panel')commands.push(['F',panelLabel])
     if(guided&&game)commands.push(['X','结束'])
+    if(this.controls.usingPad){
+      const bindings:Record<string,string>={
+        WASD:'左摇杆',鼠标:'右摇杆',Shift:'A',空格:vehicle?'RB':'X',Ctrl:'LS',C:'视图',
+        E:'Y',F:'→',G:'↓',X:'B',P:'↑',B:vehicle?'LS':racket||b?'LB':'←',R:'RB',Q:a.device?'LT':'LB',Y:'LB',
+        W:'RT',S:'LT','W S':'RT / LT','A D':'左摇杆','Q R':'LB / RB',拖动:'右摇杆',
+        左键:'RT',按住左键:'按住 RT',长按左键:'按住 RT','左键 / 右键':'LT / RT','W / S':'左摇杆'
+      }
+      if(foot?.available&&(foot.training||foot.play)){
+        Object.assign(bindings,{S:'→',J:'→',W:'RB',I:'RB',A:'X',O:'X',D:'RT',K:'RT',B:'↓'})
+      }
+      key=cmd==='panel'?'→':bindings[key]??key
+      commands=commands.map(([k,t])=>[bindings[k]??k,t])
+    }
     const tip=!(foot?.canAsk||foot?.training||w.state.football)&&(guided||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
     setHTML(c.interaction,tip)
     if(v.compact){

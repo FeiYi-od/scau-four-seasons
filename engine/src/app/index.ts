@@ -216,6 +216,7 @@ async function start(){
   function frame(t:number){
     const dt=Math.min(.12,Math.max(0,(t-then)*.001))
     then=t
+    input.pollPad(dt)
     if(hud.editing){sim=t;requestAnimationFrame(frame);return}
     advance()
     hud.update(dt)
