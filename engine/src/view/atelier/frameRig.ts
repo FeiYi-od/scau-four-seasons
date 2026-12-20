@@ -226,7 +226,7 @@ export function frameRig(skin:SkinnedMesh,fitGrip=false){
       j.bone.matrixWorldNeedsUpdate=true
     }
   }
-  function apply(bind:boolean,left=0,right=left){
+  function apply(bind:boolean,left=0,right=left,sharedLoad=false){
     const torso=bind?chest.bind:chest.bone
     for(const {side,clavicle,upper,hinge,lower,hand,palm,shrink,shoulderStep,elbowStep,wristStep} of sides){
       shoulderDelta.copy(shoulderStep).multiplyScalar(weight).applyQuaternion(torso.quaternion)
@@ -248,6 +248,15 @@ export function frameRig(skin:SkinnedMesh,fitGrip=false){
         // The player uses a fixed-size phone, steering rim and levers.
         // Restore the full contact patch there, not just the button pad.
         write(j,bind,identity,shift,fitGrip||j===hand||pad?reach:1,fitGrip||pad?reach:1)
+      }
+      // An item shared with another actor can pull a fitted arm outwards
+      // beyond its own reach. Let the clavicle follow the upper arm by the
+      // excess distance. Keep the IK elbow, palm and finger pads fixed.
+      if(sharedLoad&&grip){
+        a.subVectors(elbow,root)
+        const limit=a.length()*1.02
+        const span=a.add(elbowDelta).sub(shoulderDelta).length()
+        if(span>limit)shoulderDelta.addScaledVector(a,grip*(span-limit)/span)
       }
       const first=turn(root,elbow,shoulderDelta,elbowDelta,upperTurn)
       const last=turn(elbow,wrist,elbowDelta,wristDelta,lowerTurn)
@@ -300,10 +309,10 @@ export function frameRig(skin:SkinnedMesh,fitGrip=false){
     fit,
     /** Per-hand contact weights from the current take. No extra clock:
      * a paused replay, seek or skipped animation step gives the same pose. */
-    pose(left=0,right=left){
+    pose(left=0,right=left,sharedLoad=false){
       if(!weight)return
       unpose()
-      apply(false,contact(left),contact(right))
+      apply(false,contact(left),contact(right),sharedLoad)
       sleeves.pose()
     },
     dispose(){fit()}

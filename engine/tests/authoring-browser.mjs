@@ -1,6 +1,6 @@
 // Optional real-frame smoke. Run npm start before this test. No debug, capture,
 // private world state, browser event injection or renderer instrumentation.
-import {launch,wakeControls} from '../scripts/chrome.mjs'
+import {enterWorld,launch,wakeControls} from '../scripts/chrome.mjs'
 import {strict as assert} from 'node:assert'
 const browser=await launch()
 try{
@@ -13,6 +13,7 @@ try{
     const url=new URL(process.env.WUSHAN_URL||'http://127.0.0.1:4187/')
     url.searchParams.set('map',map)
     await page.goto(url.href)
+    await enterWorld(page,mobile)
     await page.waitForFunction(()=>window.wushan?.author&&window.wushan.data().state.tick>4)
     assert.equal(await page.evaluate(()=>window.wushan.author.status().paused),false)
     if(mobile)await wakeControls(page,true)

@@ -1,6 +1,7 @@
 import type {WorldDef,Entity,Vec,Activity,Quat} from '../content/schema'
 import {envelope} from '../content/lathe'
 import {strokeAt} from '../systems/swimming'
+import {playerSensorPoint} from './zones'
 import {History,matches,type Fact,type Origin} from './events'
 import {DT,HZ,REST_TICKS,EYE,G,HEIGHT,RADIUS,checkCommand,rest,type Cmd,type Request,type TravelState,type Save,type Position,type Recording} from './protocol'
 import {validateSave} from './restore'
@@ -2094,7 +2095,7 @@ export class World{
       // Stowing an item or returning to a parking bay can still owe an exit.
       const prior=occupied.get(subject),stored=p.stored.has(subject)
       if(!prior&&(stored||this.clearParking.has(subject)&&!p.fleet.displaced.has(subject)))continue
-      const pos=subject==='player'?vadd(this.actor.p,[0,.83,0]):this.position(subject)
+      const pos=subject==='player'?playerSensorPoint(this.actor.p):this.position(subject)
       let resting:Vec|null|undefined
       for(const z of this.zones){
         const was=prior?.has(z.id)

@@ -1,4 +1,4 @@
-import {launch,wakeControls} from './chrome.mjs'
+import {enterWorld,launch,wakeControls} from './chrome.mjs'
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
 import {pathToFileURL} from 'node:url'
@@ -22,15 +22,7 @@ try{
       log('action',name)
     }
     await page.goto(href)
-    // The first-visit portrait studio pauses the world and its renderer.
-    // Follow a player's skip button before waiting for a moving world.
-    await page.waitForFunction(()=>!!window.wushan?.actor&&!document.querySelector('#boot'))
-    const skip=page.locator('.admission button[data-id=skip]')
-    if(await skip.isVisible()){
-      if(mobile)await skip.tap();else await skip.click()
-      await page.waitForSelector('.admission',{state:'detached'})
-      log('enter-without-portrait')
-    }
+    if(await enterWorld(page,mobile))log('enter-without-portrait')
     await page.waitForFunction(()=>window.wushan?.metrics().frame>=3)
     log('ready')
     await action('phone');await action('garage');await action('summon:fleet.blue')
@@ -47,7 +39,10 @@ try{
     if(!await page.locator('#place-search').isVisible())await action('directory')
     await page.locator('#place-search').fill('北门大厅')
     await action('select:arena.point.lobby');await action('travel:arena.point.lobby')
-    await page.waitForFunction(()=>window.wushan.data().state.actor.p[2]>518)
+    // The world moves at the top of the flight. Wait for the camera and
+    // controls to land as well before trying to open the phone.
+    await page.waitForFunction(()=>window.wushan.data().state.actor.p[2]>518&&
+      !document.body.hasAttribute('data-flight')&&!window.wushan.metrics().transit?.active)
     await action('phone');await action('start:sport.practice')
     await page.waitForFunction(()=>window.wushan.data().state.actor.held==='sport.ball')
     assert.deepEqual(errors,[])

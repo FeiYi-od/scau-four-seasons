@@ -81,9 +81,9 @@ export function portraitRig(rack:PortraitRack,rig:BodyRig,skin:SkinnedMesh,cloth
     // The face chart looks +Z while the skeleton looks -Z. Positive yaw
     // moves the pupil in +chart X; scale radians by the eyeball radius (mm).
     look(horizontal:number,vertical:number){x=horizontal*12;y=vertical*12},
-    pose(time:number,speech?:number,greeting?:number,hit?:number,left=0,right=left){
+    pose(time:number,speech?:number,greeting?:number,hit?:number,left=0,right=left,sharedLoad=false){
       if(!model)return
-      frame.pose(left,right)
+      frame.pose(left,right,sharedLoad)
       const age=speech??10,hello=greeting??10
       const speaking=clamp(age/.09)*clamp((2.48-age)/.41)
       const smile=clamp(hello/.38)*clamp((2.36-hello)/.91)
