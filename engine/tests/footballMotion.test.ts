@@ -3,7 +3,7 @@ import assert from 'node:assert/strict'
 import test from 'node:test'
 import {Vector3} from 'three'
 import {axes} from '../src/content/pitch'
-import {fieldLens} from '../src/view/fieldLens'
+import {fieldLens,fieldPan} from '../src/view/fieldLens'
 import {stepBall,strikePose,windUp} from '../src/view/strikePose'
 import {startRun} from '../src/systems/football/setPieces'
 import {intercept} from '../src/systems/football/tactics'
@@ -53,4 +53,22 @@ test('match lens widens for lateral passes, reserves more space on portrait and 
   assert.equal(frame(-12,0,.46).side,-frame(12,0,.46).side)
   assert.deepEqual(frame(8,4,1,1.5),{side:0,depth:0,pull:0})
   assert(frame(190,-400,.46).pull<17)
+})
+
+test('long diagonals keep the runner in portrait even during rotation from landscape',()=>{
+  for(const aspect of [360/900,393/852,430/932]){
+    for(const side of [-1,1]){
+      const frame=fieldLens(32*side,34,5*side,5,aspect,5.25)
+      // A rotated screen can have a landscape boom during the first frames.
+      for(const [arm,lead] of [[16,5.5],[(5.25+2.82+frame.pull)*1.13,frame.depth+.41]]){
+        const pan=fieldPan(frame.side,arm,lead,aspect,1)
+        assert.equal(Math.sign(pan),side)
+        const halfWidth=(arm-lead)*Math.tan(75.5*Math.PI/360)*aspect
+        assert(Math.abs(pan)+1<halfWidth*.91)
+      }
+    }
+  }
+  assert.equal(fieldPan(9.12,16,5.5,16/9,1),9.12)
+  assert.equal(fieldPan(.22,8,1,393/852,1),.22)
+  assert.equal(fieldLens(0,11,0,0,393/852,5.25).side,0)
 })

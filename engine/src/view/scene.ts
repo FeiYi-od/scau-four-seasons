@@ -1,5 +1,5 @@
 import {PitchView} from './pitch'
-import {fieldLens} from './fieldLens'
+import {fieldLens,fieldPan} from './fieldLens'
 import {playerStrike} from './strikePose'
 import {screenWidth,screenHeight} from '../app/display'
 import * as T from 'three'
@@ -708,7 +708,8 @@ export class View{
     const drift=pitchBall?w.physics.velocity(pitchBall):undefined
     const framingBall=fieldLens(lateral,alongBall,drift?dot(drift,side):0,drift?dot(drift,forward(yaw)):0,cam.aspect,this.zoom)
     const snapBall=this.reducedMotion||!pitchBall||matchFrame<.02
-    this.ballSide.move(framingBall.side,10.8,dt,snapBall)
+    // The same lag can lose the first lateral pass on a narrow display.
+    this.ballSide.move(framingBall.side,10.8+5.6*narrow,dt,snapBall)
     this.ballDepth.move(framingBall.depth,10,dt,snapBall)
     this.pitchWidth.move(framingBall.pull,framingBall.pull>this.pitchWidth.x?9.5:5.2,dt,snapBall)
     const wideBall=clamp(this.pitchWidth.x/6.8)*matchFrame
@@ -748,8 +749,9 @@ export class View{
     if(matchFrame>.001){
       const ahead=forward(a.yaw)
       const lead=1.05+this.ballDepth.x-.64*wideBall
-      pivot[0]+=matchFrame*(ahead[0]*lead+side[0]*this.ballSide.x)
-      pivot[2]+=matchFrame*(ahead[2]*lead+side[2]*this.ballSide.x)
+      const pan=fieldPan(this.ballSide.x,this.camD,lead,cam.aspect,shift)
+      pivot[0]+=matchFrame*(ahead[0]*lead+side[0]*pan)
+      pivot[2]+=matchFrame*(ahead[2]*lead+side[2]*pan)
       pivot[1]-=matchFrame*.18
     }
     const framing=this.playView.x*clamp((this.zoom-3)/2)*(portrait?.185:.096)
