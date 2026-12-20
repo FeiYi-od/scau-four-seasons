@@ -1,6 +1,6 @@
 import {PitchView} from './pitch'
 import {fieldLens,fieldPan} from './fieldLens'
-import {playerStrike} from './strikePose'
+import {kickoffLoad,playerStrike} from './strikePose'
 import {screenWidth,screenHeight} from '../app/display'
 import * as T from 'three'
 import {Wardrobe} from '../app/wardrobe'
@@ -524,11 +524,12 @@ export class View{
       const floor=p.support(at.toArray(),.205,.176,['player',seatedCart.e.id])
       if(floor)return (floor.y+.003-at.y)/(Math.cos(root.rotation.x)*Math.cos(root.rotation.z))
     }:undefined
+    const kickoff=this.first?0:kickoffLoad(s.football,s.tick)
     const offer=equipmentOffer(s,this.bindings),acquisition=this.draw.begin(s,w.events,offer?.e.id)
     this.player.update(receiveOffer(offer,root,{dt,time:s.tick/HZ,action:seatedCart?'sit':cartBody?'free':sample.action,cart,
       callForPass:!this.first&&s.football?.phase==='play'&&s.football.called!==undefined
         ?(s.tick-s.football.called)/HZ:undefined,
-      strike:!a.held&&!ride&&!a.seated&&!a.transition?playerStrike(w,s,angle,this.footballWind):undefined,
+      kickoff,strike:!a.held&&!ride&&!a.seated&&!a.transition?playerStrike(w,s,angle,this.footballWind,kickoff):undefined,
       basketSeat:seatedCart?{origin:local(seatedCart.mesh.position.toArray()),stroke:vehicle!.cartSeat!,height:underShoe,air:vehicle!.axles?.air===3}:undefined,
       suspended:this.suspended,handset:physical?this.handset:0,righting,flight,acquisition,
       ...physical&&this.handsetTap&&{handsetTap:this.handsetTap},crouch:crouchDepth(a),

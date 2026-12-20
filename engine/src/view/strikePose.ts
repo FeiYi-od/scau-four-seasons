@@ -2,7 +2,7 @@
 import type {Vector3} from 'three'
 import type {Vec} from '../content/schema'
 import {axes,localPoint} from '../content/pitch'
-import {swingLeg,type Kick,type RunUp} from '../systems/football/state'
+import {swingLeg,type Kick,type Match,type RunUp} from '../systems/football/state'
 import {clamp,delta,look,wave,zero} from '../kernel/math'
 import type {World} from '../kernel/world'
 import {HZ,type TravelState} from '../kernel/protocol'
@@ -19,19 +19,28 @@ export function windUp(run:RunUp,spot:Vec,position:Vec,pitchYaw:number):Kick{
     offset:axes(delta(spot,position),pitchYaw)}
 }
 
-export function playerStrike(w:World,s:TravelState,angle:number,wind:number){
+// Wait over the planted foot, before the screen fades up. Release the
+// stance over the actual run-up so the final boot contact stays literal.
+export function kickoffLoad(m:Pick<Match,'phase'|'server'|'restart'|'set'>|undefined,tick:number){
+  if(m?.restart!=='kickoff'||m.server!=='player'||!(m.phase==='ready'||m.set))return 0
+  const run=m.set?.run
+  return run?1-ease((tick-run.at)/(run.ticks-1)):1
+}
+
+export function playerStrike(w:World,s:TravelState,angle:number,wind:number,kickoff=0){
   const m=s.football,run=(m?.server==='player'?m.set?.run:undefined)??s.footRun
   if(!run&&!wind)return strikePose(s.footwork,s.tick,angle)
   const f=(w.football.current??w.football.fields.find(g=>g.field.id===s.training))?.field
   if(!f)return
   const k=run?windUp(run,s.footRun?.spot??m!.spot,localPoint(f,s.actor.p),f.yaw??0):undefined
-  return strikePose(k,s.tick,angle,run?0:wind,delta(w.position(f.pitch.ball),s.actor.p))
+  const entry=run&&kickoff?ease((1-kickoff)*3):1
+  return strikePose(k,s.tick,angle,run?0:wind,delta(w.position(f.pitch.ball),s.actor.p),entry)
 }
 
 /** One time axis for preparation, impact and follow-through. The final
  * frame BEFORE the impulse already places the instep against the sphere.
  * Resolve the contact point in rig space even on a rotated pitch. */
-export function strikePose(k:Kick|undefined,tick:number,yaw:number,wind=0,ball?:Vec){
+export function strikePose(k:Kick|undefined,tick:number,yaw:number,wind=0,ball?:Vec,entry=1){
   if(!k&&!wind)return
   const drive=k?.kind==='shot'||k?.kind==='clear'||wind>0
   const tap=!wind&&(k?.kind==='touch'||k?.kind==='stop')
@@ -47,7 +56,7 @@ export function strikePose(k:Kick|undefined,tick:number,yaw:number,wind=0,ball?:
   const far=charge&&Math.hypot(contact[0],contact[2])>.91
   // Plant first. Sweep through the final 100 ms, slow near the top,
   // then relax the arms and allow the next step to take over.
-  const plant=charge?ease(wind*2.9):ease((age+.247)/.155)
+  const plant=charge?ease(wind*2.9):entry*ease((age+.247)/.155)
   const back=preparing?(1-ease((age+.123)/.111))*plant:charge?wind*(far?.18:1):0
   const sweep=charge?0:ease(t/.328)*(.62+.38*power)
   const swing=sweep-back

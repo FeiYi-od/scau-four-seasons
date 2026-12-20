@@ -1,10 +1,14 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict'
 import test from 'node:test'
-import {Vector3} from 'three'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {Line3,Vector3} from 'three'
+import {DT} from '../src/kernel/protocol'
+import {createAvatar} from '../src/view/avatar'
 import {axes} from '../src/content/pitch'
 import {fieldLens,fieldPan} from '../src/view/fieldLens'
-import {stepBall,strikePose,windUp} from '../src/view/strikePose'
+import {kickoffLoad,stepBall,strikePose,windUp} from '../src/view/strikePose'
 import {startRun} from '../src/systems/football/setPieces'
 import {intercept} from '../src/systems/football/tactics'
 import type {Footballer} from '../src/systems/football/state'
@@ -35,6 +39,38 @@ test('a rotated pitch preserves instep, a grounded plant and follow-through on e
     for(let i=-6;i<=10;i++)assert(Math.abs(boot(k.at+i,-side).y-.1)<.002,'plant stays on turf')
     assert.equal(strikePose(k,k.at+60,yaw),undefined)
   }
+})
+
+test('the player waits clear of the kickoff sight line and releases the stance before contact',()=>{
+  const set={phase:'play',restart:'kickoff',server:'player',set:{since:40}} as const
+  assert.equal(kickoffLoad({...set,phase:'ready',set:undefined},39),1)
+  assert.equal(kickoffLoad({...set,server:'away'},40),0)
+  assert.equal(kickoffLoad({...set,restart:'penalty'},40),0)
+  assert.equal(kickoffLoad({...set,set:undefined},40),0)
+  const ball:Vec=[.135,.1,-.88],run=startRun(runner,ball,{kind:'pass',v:[-12,0,4]},42)
+  const stride={...set,set:{...set.set,run}}
+  const load=Array.from({length:run.ticks},(_,i)=>kickoffLoad(stride,run.at+i))
+  assert.equal(load[0],1)
+  assert.equal(load.at(-1),0)
+  assert(load.slice(1).every((k,i)=>k<=load[i]&&load[i]-k<.15))
+
+  const avatar=createAvatar(Uint8Array.from(gunzipSync(readFileSync('public/models/player.bin.gz'))).buffer)
+  try{
+    const ground={height:()=>0,rise:0,motion:{x:0,z:0,yaw:0,reset:false}}
+    const kickoff=kickoffLoad(set,41)
+    for(let i=0;i<45;i++)avatar.update({dt:DT,time:i*DT,speed:0,strafe:0,grounded:true,vertical:0,ground,
+      action:'free',pitch:-.19,charge:0,steer:0,release:0,held:null,carry:null,ride:null,kickoff})
+    const {handR,elbowR,footL,footR}=avatar.rig
+    assert(Math.abs(footL.position.y-footR.position.y)<.006)
+    // Sample the arm against both the settled boom and the wider return after a goal.
+    for(const eye of [new Vector3(1.04,6.6,5.96),new Vector3(1.1,8.45,7.95)]){
+      const ray=new Line3(eye,new Vector3(...ball))
+      for(let i=0;i<=8;i++){
+        const pt=handR.position.clone().lerp(elbowR.position,i/8)
+        assert(pt.distanceTo(ray.closestPointToPoint(pt,true,new Vector3()))>.11+.045)
+      }
+    }
+  }finally{avatar.dispose()}
 })
 
 test('a deflected high ball leads the receiver to the descending ball, with a fresh prediction after a rebound',()=>{

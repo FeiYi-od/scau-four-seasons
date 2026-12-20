@@ -42,6 +42,7 @@ import {counterArm,stepBall,shiftWeight,type FootMotion} from './strikePose'
 
 export interface AvatarFrame {
   strike?:FootMotion
+  kickoff?:number
   callForPass?:number
   cart?:CartContact
   basketSeat?:BasketSeat
@@ -470,6 +471,11 @@ export function createAvatar(playerData:ArrayBuffer){
       pelvis.z+=clamp(.408+stem,.08,.248)*crossing
     }
 
+    // A staggered stance clears the near arm from the ball without
+    // shifting the capsule into the path of a diagonal first pass.
+    const kickoff=f.kickoff??0
+    pelvis.x-=sizes.shoulder*kickoff
+    pelvis.y-=.028*kickoff
     if(f.strike)shiftWeight(f.strike,pelvis)
     if(recover)righting.pelvis(recover,pelvis)
     if(swim)water.pelvis(pelvis)
@@ -616,6 +622,8 @@ export function createAvatar(playerData:ArrayBuffer){
       if(swim||water.wade)({pitch,heading}=water.leg(s,ankle,pelvis,pitch,heading,sizes.ankle))
       pitch=line.leg(s,ankle,pelvis,pitch)
       if(push.weight)push.clearFoot(s,ankle,heading,pitch,phase,dt)
+      ankle.x-=(s<0?.204:.046)*kickoff
+      ankle.z+=(s<0?-.09:.093)*kickoff
       if(f.strike)({pitch,heading}=stepBall(f.strike,s,ankle,sizes.ankle,pitch,heading))
       const correction=sole.foot(ground,dt,ankle,s,sizes.ankle,heading,pitch)
       b.quaternion.copy(q(correction.pitch,heading,correction.roll))
@@ -750,7 +758,7 @@ export function createAvatar(playerData:ArrayBuffer){
     // Share the non-cyclic turn between the pelvis and chest. Preserve the
     // lumbar motion recorded between them, including its own timing.
     const chest=q(lean+openChest+(f.strike?.lean??0),twist*(1-.58*push.weight)+(f.strike?.twist??0),
-      lateral*(1-.47*push.weight)+(basket?.tilt??0)+(f.strike?.roll??0))
+      lateral*(1-.47*push.weight)+(basket?.tilt??0)+(f.strike?.roll??0)+.115*kickoff)
     const lumbar=reference.lumbarYaw-reference.yaw
       +.52*((hipTurn-reference.hips)-(twist-reachYaw-reference.yaw))
     const lowerSpine=q(lean-foldWaist-.029*hipHinge+rhythm*(reference.lumbarPitch-reference.pitchCycle),
