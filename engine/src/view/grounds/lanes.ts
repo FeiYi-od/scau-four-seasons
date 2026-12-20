@@ -103,7 +103,7 @@ export const laneColour=/*glsl*/`
     vec2 dx=dFdx(q),dy=dFdy(q);
     vec2 span=clamp(sqrt(dx*dx+dy*dy),vec2(.001),vec2(2.4));
     float blend=smoothstep(8.,18.,cameraPosition.y+2.87)*
-      max(smoothstep(.075,.145,max(span.x,span.y)),smoothstep(38.,64.,d));
+      max(smoothstep(.043,.095,max(span.x,span.y)),smoothstep(26.,42.,d));
     if(blend>0.&&k==0.&&all(lessThan(abs(q),pitchHalf+vec2(1.3)))&&point.y>=-2.945&&point.y<=-2.855&&n.y>.99){
       int id=pigment(paint.rgb);
       bool stroke=id==${0xece9d9}&&abs(point.y+2.857)<.002;
