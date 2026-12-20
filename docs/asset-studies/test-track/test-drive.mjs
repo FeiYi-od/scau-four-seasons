@@ -63,23 +63,25 @@ console.log('Drive, reverse, steering and brake passed');
    car.step(.1,{drive,lock:run.locked},run.stop);
    assert.equal(car.v,0);
  }
- run.service();
- run.exchange(.5);
+ assert(run.service());run.exchange(.5);
  assert.equal(run.riders.length,1);
- assert(!run.riders[0].belted&&run.locked);
+ assert(!run.riders[0].belted&&run.riders[0].board<0&&run.locked);
  assert(!run.togglePassengerBelt(run.riders[0].seat));
- run.exchange(4);
+ for(let i=0;i<80;i++)run.exchange(.1);
  assert(run.riders.every(r=>r.belted)&&!run.busy&&run.locked);
- run.exchange(1);
- assert(run.locked&&run.toggleBelt()&&!run.locked);
- // A missing belt independently prevents motion even outside a boarding sequence.
+ assert(run.toggleBelt()&&run.locked);
+ run.exchange(.72);assert(run.driver.strap>0&&run.driver.strap<1&&!run.driverBelt);
+ assert(!run.toggleBelt()&&!run.toggleParking()&&!run.service());
+ run.exchange(.8);assert(!run.locked);
  const seat=run.riders[0].seat;
  assert(!run.togglePassengerBelt(seats.at(-1)));
  assert(run.togglePassengerBelt(seat));
  assert(run.locked&&!run.secured);
  car.step(.1,{drive:1,lock:run.locked},run.stop);
  assert.equal(car.v,0);
- assert(run.togglePassengerBelt(seat)&&run.secured);
+ run.exchange(1.5);
+ assert(run.togglePassengerBelt(seat)&&!run.secured);
+ run.exchange(1.5);assert(run.secured);
  car.step(.1,{drive:1,lock:run.locked},run.stop);
  assert(car.v>0&&!run.toggleBelt()&&run.driverBelt);
  assert(!run.togglePassengerBelt(seat)&&run.secured);
@@ -88,65 +90,79 @@ console.log('Drive, reverse, steering and brake passed');
 }
 for(const rate of [30,60,120]){
  const car=new Vehicle(meta),run=new ShuttleService(car,seats),dt=1/rate;
+ let peak=0;
  const tick=()=>{
    car.step(dt,{auto:true,lock:run.locked},run.stop);
    if(run.driverBelt&&run.boardable&&Math.abs(car.v)<.01)run.service();
+   const prev=run.riders.map(r=>[r,r.board,r.strap]);
    run.exchange(dt);
    assert(!car.blocked);
-   if(car.v!==0)assert(run.secured&&!run.busy&&!run.parked);
+   if(car.v!==0)assert(run.secured&&!run.busy&&!run.parked&&!run.door);
    if(run.riders.some(r=>!r.belted))assert(run.locked&&car.v===0);
+   for(const [r,t,b] of prev){
+     assert(Math.abs(t-r.board)<dt/.9);
+     assert(Math.abs(b-r.strap)<dt/.9);
+     if(r.strap>1e-6)assert(r.board===1,'belt before sitting');
+     if(r.belted)assert.equal(r.strap,1);
+   }
+   const walk=run.riders.filter(r=>r.board<1).map(r=>r.seat.userData.row);
+   assert.equal(new Set(walk).size,walk.length,'two actors on one step');
    assert.equal(new Set(run.riders.map(r=>r.seat)).size,run.riders.length);
+   for(const r of run.riders){
+     assert(r.seat.userData.row<6,'rear entrance blocked by guard');
+     if(r.leaving&&r.board<1){
+       const outside=run.riders.some(q=>q.seat.userData.row===r.seat.userData.row&&
+         seats.indexOf(q.seat)>seats.indexOf(r.seat));
+       assert(!outside,'outer passenger still blocking exit');
+     }
+   }
+   peak=Math.max(peak,run.riders.length);
  };
  const until=predicate=>{
-   for(let i=0;i<45*rate;i++){tick();if(predicate())return}
+   for(let i=0;i<60*rate;i++){tick();if(predicate())return}
    assert.fail('Timed out at '+run.stop.name);
  };
  for(const originIndex of [0,4]){
    assert.equal(run.station,originIndex);
    assert(run.canPark&&run.toggleParking());
-   assert(!run.toggleBelt());
+   assert(!run.toggleBelt()&&!run.toggleParking()&&run.door);
    const origin=[car.x,car.z];
-   for(let t=0;t<5*rate;t++)tick();
+   until(()=>run.driver.board<.6);
+   assert(!run.parked&&run.locked&&!run.service());
+   until(()=>run.parked);
+   assert.equal(run.driver.board,0);
    assert.deepEqual([car.x,car.z],origin);
-   assert(!run.busy&&run.parked&&run.toggleParking());
-   for(let t=0;t<rate;t++)tick();
-   assert(run.locked&&!run.driverBelt&&!run.busy&&run.toggleBelt());
-   assert(!run.toggleParking()&&run.driverBelt);
-   for(let i=0;i<4;i++){
-     until(()=>run.riders.length===i+1);
-     assert(!run.riders[i].belted&&run.locked&&!run.secured);
-     until(()=>run.riders[i].belted);
-     assert.equal(run.riders.length,i+1);
-   }
+   assert(!run.busy&&run.toggleParking());
+   until(()=>!run.parked);
+   assert(run.driver.board===1&&run.locked&&!run.driverBelt&&!run.busy&&run.toggleBelt());
+   assert(!run.toggleParking()&&!run.driverBelt);
+   until(()=>run.driverBelt);
+   until(()=>run.riders.length===4);
+   assert(run.riders.every(r=>!r.belted)&&run.locked);
+   until(()=>run.riders[0].strap>.25);
+   assert(run.riders[0].board===1&&!run.secured);
    for(const i of [1,2,3]){
      until(()=>run.station===originIndex+i);
      assert.equal(run.riders.length,2+i*2);
-     assert(!run.toggleParking());
+     assert(run.secured&&!run.toggleParking());
      until(()=>run.busy);
-     assert.equal(run.busy.exit,2);
+     assert.equal(run.busy.exit,i===3?4:2);
      assert(!run.stop.terminal&&!run.toggleParking());
-     const first=run.riders.find(r=>r.goal===run.station);
-     assert(first.belted);
-     for(let t=0;t<.5*rate;t++)tick();
-     assert(run.riders.includes(first)&&!first.belted&&run.locked);
-     for(let t=0;t<2.3*rate;t++)tick();
-     assert.equal(car.v,0);
-     assert.equal(run.riders.length,i*2);
-     assert.equal(run.delivered,originIndex*4+i*2);
+     const first=run.busy.actions[0].r;
+     assert(!first.belted&&first.strap>0);
+     until(()=>first.board<1);
+     assert(!first.strap&&run.locked&&run.busy.dwell>=3);
+     until(()=>!run.riders.includes(first));
+     assert(run.riders.every(r=>r.leaving||r.belted));
    }
-   until(()=>run.stop.terminal);
-   assert.equal(run.riders.length,10);
-   until(()=>run.busy);
-   assert.equal(run.busy.exit,10);
-   assert(!run.toggleParking());
-   until(()=>run.emptyEndpoint);
-   assert(!run.canPark&&!run.toggleParking());
-   assert(run.toggleBelt()&&run.canPark);
+   until(()=>run.station===(originIndex+4)%8&&!run.busy);
+   assert.equal(run.riders.length,8);
+   until(()=>run.emptyEndpoint&&run.hold>0);
    assert.equal(run.riders.length,0);
-   assert.equal(run.delivered,originIndex*4+16);
+   assert(run.toggleBelt()&&!run.canPark);
+   until(()=>run.canPark);
  }
- assert.equal(run.station,0);
- car.reset(1);run.station=1;
- assert(!run.toggleParking(),'Empty but not at an endpoint');
- console.log('Belt interlock, alighting, dwell and endpoint parking passed',rate);
+ assert.equal(run.delivered,32);
+ assert.equal(peak,8);
+ console.log('Driver transitions, restraints, boarding, terminal parking, 32 trips passed at',rate,'Hz');
 }

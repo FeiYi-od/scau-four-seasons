@@ -1,6 +1,6 @@
 # 五山校区 · 投稿进度
 
-最近复核的上游为 [f426758](https://github.com/KevinYoung-Kw/scau-four-seasons/commit/f426758)。同步时对照 [补建任务书](../../docs/progress/districts/missing-only.md) 和 [逐栋表](../../docs/progress/districts/exteriors.csv) 查重。下表记录源码接受情况，整校安装与线上发布须单独验收。
+最近复核的上游为 [3411ee8](https://github.com/KevinYoung-Kw/scau-four-seasons/commit/3411ee8)。同步时对照 [补建任务书](../../docs/progress/districts/missing-only.md) 和 [逐栋表](../../docs/progress/districts/exteriors.csv) 查重。下表记录源码接受情况，整校安装与线上发布须单独验收。
 
 | 范围 | 投稿 | 当前情况 |
 |---|---|---|
@@ -13,6 +13,6 @@
 | 历史区十四号楼 LS-012 | [#30](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/30) 草稿，待地脚和旧门阶复核 | 轮廓 383469182，单体候选，实拍与底本有高差。 |
 | 泰山游泳馆、室外泳池 | 已有主体 | 跳过，未重复建模。 |
 
-已核对 [#33 的 11 款载具](../../game/rides/README.md)。[公开引擎的紫荆小巴](../../engine/art/vehicles/zijing-shuttle.json)来自 #29，现有 17 个乘客位。16 座修订在独立试驾中验证，未覆盖整校车队。这里没有修改整校统计。试驾场地为虚构环线。司机复用引擎的基础学生角色，乘客由座位图表示，示意码不支持真实支付。
+已核对 [#33 的 11 款载具](../../game/rides/README.md)。[公开引擎的紫荆小巴](../../engine/art/vehicles/zijing-shuttle.json)来自 #29，现有 17 个乘客位。16 座修订在独立试驾中验证，未覆盖整校车队。这里没有修改整校统计。试驾场地为虚构环线。司机和乘客均复用引擎的基础学生角色。可跟拍上车、系带、驾驶和下车。当前演示班次最多载客 8 人，末排保留座位但暂不派客。示意码不支持真实支付。
 
 [渲染图集](README.md) · [离线演示与复建方法](test-track/)

@@ -24,8 +24,11 @@ export const stops=[0,half].flatMap(offset=>baysPerSide.map((d,i)=>{
   return {...point(s),s,name:names[offset?names.length-1-i:i],terminal:i===0};
 }));
 const next=i=>(i+1)%stops.length;
-const transferTime=.98, beltTime=.58, alightTime=3, layover=4;
-
+export const motion={belt:1.45,boarding:2.6,driver:2.8,stagger:.52,clearance:1.55,layover:5};
+const {belt,boarding,stagger}=motion;
+const transfer=1.5*boarding+belt;
+// Keep the travel lock active through the entire hand movement, including
+// the return to the rim. A toggle is a request, never an instant latch.
 export class ShuttleService{
   constructor(car,seats){
     this.car=car;
@@ -35,82 +38,127 @@ export class ShuttleService{
     this.lastServed=0;
     this.delivered=0;
     this.parked=false;
-    this.driverBelt=false;
+    this.driver={board:1,strap:0,belted:false};
+    this.door=null;
+    this.adjust=null;
     this.busy=null;
     this.hold=0;
+    this.nextID=1;
   }
   get stop(){return stops[this.station]}
-  get secured(){return this.driverBelt&&this.riders.every(r=>r.belted)}
-  get locked(){return this.parked||!this.secured||!!this.busy||this.hold>0}
-  // Manual boarding is possible before the driver buckles up, but driving is not.
-  get boardable(){return !this.parked&&!this.busy&&this.hold===0&&this.car.at(this.stop)&&abs(this.car.v)<.09}
+  get driverBelt(){return this.driver.belted}
+  get secured(){return !this.parked&&!this.door&&!this.adjust&&this.driverBelt&&this.riders.every(r=>r.belted)}
+  get locked(){return !this.secured||!!this.busy||this.hold>0}
+  get available(){return !this.parked&&!this.door&&!this.adjust&&!this.busy}
+  get boardable(){return this.available&&this.hold===0&&this.car.at(this.stop)&&abs(this.car.v)<.09}
   get emptyEndpoint(){
-    return !this.parked&&!this.busy&&!this.riders.length&&this.stop.terminal&&
-           this.car.at(this.stop)&&this.car.v===0;
+    return this.available&&!this.riders.length&&this.stop.terminal&&this.car.at(this.stop)&&this.car.v===0;
   }
   get canPark(){return !this.driverBelt&&this.emptyEndpoint}
-  get canToggleBelt(){return !this.parked&&this.car.v===0}
-  toggleBelt(){
-    if(!this.canToggleBelt)return false;
-    this.driverBelt=!this.driverBelt;
-    return true;
-  }
-  togglePassengerBelt(seat){
-    if(!this.canToggleBelt||this.busy)return false;
-    const passenger=this.riders.find(r=>r.seat===seat);
-    if(!passenger)return false;
-    passenger.belted=!passenger.belted;
+  get canToggleBelt(){return this.available&&this.car.v===0}
+  get driverFree(){return !this.parked&&!this.door&&this.adjust?.r!==this.driver}
+  toggleBelt(){return this.startBelt(this.driver)}
+  togglePassengerBelt(seat){return this.startBelt(this.riders.find(r=>r.seat===seat))}
+  startBelt(r){
+    if(!r||!this.canToggleBelt)return false;
+    this.adjust={r,closing:!r.belted,t:0};
+    r.belted=false;
     return true;
   }
   toggleParking(){
-    if(!this.parked&&!this.canPark)return false;
-    this.parked=!this.parked;
+    if(this.door||(!this.parked&&!this.canPark))return false;
+    this.door={entering:this.parked,t:0};
     this.hold=0;
     return true;
   }
   service(){
-    if(!this.boardable)return;
+    if(!this.boardable)return false;
     this.car.v=0;
     const off=this.riders.filter(r=>r.goal===this.station);
-    // Unload at a terminal before offering the driver a choice to park or reload.
     const arrival=this.stop.terminal&&off.length>0;
-    const free=this.seats.filter(s=>!this.riders.some(r=>r.seat===s&&!off.includes(r)));
-    const on=[];
-    while(!arrival&&on.length<4&&free.length){
-      const i=free.findIndex(s=>!on.some(r=>r.seat.userData.row===s.userData.row));
-      const seat=free.splice(max(0,i),1)[0];
-      // Alternating local and through passengers, all off by the next endpoint.
-      const terminus=this.station<baysPerSide.length?baysPerSide.length:0;
-      const goal=on.length%2?terminus:next(this.station);
-      on.push({seat,goal,belted:false});
+    const actions=[];
+    // The rear guard and ticket rail form a closed frame on this GLB.
+    // Keep the rear anchors, but never send a walking actor through them.
+    // Board the inner seat before the aisle seat. At the terminal, clear
+    // the aisle first. The third row is for single-stop passengers.
+    const lanes=new Map();
+    off.sort((a,b)=>this.seats.indexOf(b.seat)-this.seats.indexOf(a.seat));
+    let dwell=0;
+    for(const r of off){
+      const row=r.seat.userData.row;
+      const start=max(stagger*actions.length,lanes.get(row)||0);
+      actions.push({r,out:true,start});
+      lanes.set(row,start+transfer);
+      dwell=max(dwell,start+transfer+motion.clearance);
     }
-    const actions=[...off.map(r=>({r,out:true})),...on.map(r=>({r,out:false}))];
-    const dwell=off.length?max(alightTime,off.length*transferTime):0;
-    this.busy={actions,step:0,t:0,board:on.length,exit:off.length,dwell,arrival};
+    if(!arrival){
+      const leg=this.station%baysPerSide.length;
+      // [seat number, through to terminus]. The short trips outside 08
+      // and 11 can leave without crossing either seated passenger.
+      const manifest=[
+        [[1],[2,true],[6],[8,true]],
+        [[1],[11,true],[6],[4,true]],
+        [[1],[10],[6],[13]],
+        [[1],[13],[6],[10]]
+      ][leg];
+      const terminus=this.station<baysPerSide.length?baysPerSide.length:0;
+      for(const [number,through] of manifest){
+        const seat=this.seats[number-1];
+        const goal=through?terminus:next(this.station);
+        const r={seat,goal,id:this.nextID++,board:-.5,strap:0,belted:false,leaving:false};
+        actions.push({r,out:false,start:dwell+[0,.61,1.04,1.68][actions.length-off.length]});
+      }
+    }
+    this.busy={actions,t:0,board:actions.length-off.length,exit:off.length,dwell,arrival,
+      duration:Math.max(dwell,...actions.map(a=>a.start+transfer))};
+    return true;
   }
   exchange(dt){
     this.hold=max(0,this.hold-dt);
+    const door=this.door;
+    if(door){
+      door.t+=dt/motion.driver;
+      if(door.t>1-1e-9)door.t=1;
+      this.driver.board=door.entering?door.t:1-door.t;
+      if(door.t>=1){
+        this.parked=!door.entering;
+        this.door=null;
+      }
+      return;
+    }
+    const m=this.adjust;
+    if(m){
+      m.t+=dt/belt;
+      if(m.t>1-1e-9)m.t=1;
+      m.r.strap=m.closing?m.t:1-m.t;
+      if(m.t>=1){m.r.belted=m.closing;this.adjust=null}
+      return;
+    }
     const b=this.busy;
     if(!b)return;
     b.t+=dt;
-    while(b.step<b.actions.length){
-      const action=b.actions[b.step],{r,out}=action;
-      const due=out?(b.step+1)*transferTime:b.dwell+(b.step-b.exit+1)*transferTime;
-      // A passenger enters the seat before fastening, and unfastens before leaving.
-      if(!action.started&&b.t>=due-beltTime){
-        if(out)r.belted=false;
-        else this.riders.push(r);
-        action.started=true;
+    for(const a of b.actions){
+      if(a.done||b.t<a.start)continue;
+      const {r,out}=a;
+      if(!a.started){
+        if(!out)this.riders.push(r);
+        r.leaving=out;r.belted=false;
+        a.started=true;
       }
-      if(b.t<due)return;
-      if(out){this.riders.splice(this.riders.indexOf(r),1);this.delivered++}
-      else r.belted=true;
-      b.step++;
+      const elapsed=b.t-a.start;
+      // Reverse the order on exit. The feet only move once the belt is stowed.
+      const t=out?transfer-elapsed:elapsed;
+      r.board=clamp(t/boarding-.5,-.5,1);
+      r.strap=clamp((t-1.5*boarding)/belt,0,1);
+      if(elapsed+1e-9<transfer)continue;
+      a.done=true;
+      if(out){a.cleared=a.start+transfer;this.riders.splice(this.riders.indexOf(r),1);this.delivered++}
+      else {r.strap=1;r.belted=true}
     }
-    if(b.t<b.dwell)return;
+    if(b.t+1e-9<b.duration)return;
     this.lastServed=this.station;
     if(!b.arrival)this.station=next(this.station);
-    this.hold=b.arrival?layover:.65;
+    this.hold=b.arrival?motion.layover:.65;
     this.busy=null;
   }
 }

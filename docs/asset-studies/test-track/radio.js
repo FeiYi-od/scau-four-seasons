@@ -58,10 +58,10 @@ export function radioControls({node,run,canvas,cam,el,view}){
   }
   async function incoming(event){
     const data=event.data,source=channel;
-    if(active||run.parked||!(data instanceof Blob)||data.size>1500000||!ctx)return;
+    if(active||!run.driverFree||!(data instanceof Blob)||data.size>1500000||!ctx)return;
     try{
       const buffer=await ctx.decodeAudioData(await data.arrayBuffer());
-      if(active||run.parked||source!==channel||buffer.duration>10)return;
+      if(active||!run.driverFree||source!==channel||buffer.duration>10)return;
       stopPlayback();player=ctx.createBufferSource();player.buffer=buffer;
       player.connect(output);player.start();
       const current=player;player.onended=()=>{if(player===current)player=null};
@@ -69,7 +69,7 @@ export function radioControls({node,run,canvas,cam,el,view}){
     }catch{message('无法播放本次语音')}
   }
   voice.onclick=()=>{
-    if(run.parked||active)return;
+    if(!run.driverFree||active)return;
     stopPlayback();
     if(channel){closeVoice();message('已切回模拟调度');return}
     if(!(navigator.mediaDevices?.getUserMedia&&window.BroadcastChannel&&window.MediaRecorder&&window.AudioContext)){
@@ -115,7 +115,7 @@ export function radioControls({node,run,canvas,cam,el,view}){
     return true;
   }
   function begin(key){
-    if(run.parked||active!==null)return;
+    if(!run.driverFree||active!==null)return;
     sound();stopPlayback();active=key;chirp(760);
     button.setAttribute('aria-pressed','true');
     if(channel){
@@ -130,7 +130,7 @@ export function radioControls({node,run,canvas,cam,el,view}){
     if(session){
       const t=session;session=null;
       if(t.recorder){
-        t.send=!cancel&&!run.parked;
+        t.send=!cancel&&run.driverFree;
         if(t.recorder.state!=='inactive')t.recorder.stop();
         t.recorder.stream.getTracks().forEach(track=>track.stop());
       }
@@ -148,7 +148,7 @@ export function radioControls({node,run,canvas,cam,el,view}){
   window.addEventListener('pagehide',()=>{cancel();closeVoice()});
   for(const target of [button,canvas]){
     target.addEventListener('pointerdown',e=>{
-      if(run.parked||e.button!==0||active!==null)return;
+      if(!run.driverFree||e.button!==0||active!==null)return;
       if(target===canvas){
         if(![1,4,5].includes(view()))return;
         const r=canvas.getBoundingClientRect();
@@ -164,7 +164,7 @@ export function radioControls({node,run,canvas,cam,el,view}){
     for(const event of ['pointercancel','lostpointercapture'])target.addEventListener(event,e=>finish(e.pointerId,true));
   }
   function tick(dt){
-    if(run.parked){
+    if(run.parked||run.door){
       if(channel||active!==null||receive||delay){cancel();closeVoice();message('')}
     }else if(delay>0){
       delay=Math.max(0,delay-dt);if(!delay)dispatch();
@@ -183,10 +183,10 @@ export function radioControls({node,run,canvas,cam,el,view}){
     dir.copy(jack.position).applyQuaternion(handset.quaternion).add(handset.position).sub(cord.position);
     cord.scale.y=dir.length()/cord.userData.rest_m;
     cord.quaternion.setFromUnitVectors(up,dir.normalize());
-    voice.disabled=run.parked||sending;
+    voice.disabled=!run.driverFree||sending;
     button.textContent=sending?'V　发射':receive?'V　接收':'V　对讲';
     button.classList.toggle('on',sending||receive>0);
     return {level,tx:tx.scale.x,rx:rx.scale.x,lift:t,cable:cord.scale.y,pressed:ptt.position.distanceTo(released)};
   }
-  return {tick,pose,cancel};
+  return {tick,pose,cancel,inUse:()=>active!==null||lift>0||delay>0||receive>0};
 }

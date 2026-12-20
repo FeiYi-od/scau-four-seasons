@@ -55,11 +55,28 @@ canvas#road{position:fixed;inset:0;touch-action:none;width:100%;height:100%;curs
 #radio[aria-pressed=true]{background:#b33533;color:white}
 #radioStatus{font-weight:bold;max-width:100%}
 @media(max-width:530px){#localVoice{font-size:10px;padding:3px 4px}}
+#track{margin-top:5px;padding:4px 8px;border-radius:7px;background:#f0ebde;font-size:11px}
+#track[aria-pressed=true]{background:#185649;color:white}
+#layout .moving{background:#ffcc72;color:#532d0f;box-shadow:inset 0 0 0 1px #c17624}
+@media(max-width:530px){#track{font-size:10px;padding:3px 5px}}
+#hud.tracking .route :is(.eyebrow,.map,.legend,.line){display:none}
+#hud.tracking .route{padding-top:10px;padding-bottom:8px;width:195px}
+#hud.tracking .route h2{font-size:18px;margin:0}
+#hud.tracking .route .number{font-size:15px}
+#hud.tracking #layout{margin:4px 0;gap:2px}
+#hud.tracking #layout button{font-size:10px;line-height:15px}
+@media(min-width:690px){
+ #hud.tracking .middle{position:absolute;display:block;left:50%;top:18px;transform:translateX(-50%);max-width:calc(100vw - 450px);text-align:center}
+}
+@media(max-width:689px){
+ #hud.tracking .route{width:150px;padding:8px}
+ #hud.tracking .route h2{font-size:14px}
+}
 </style></head>
 <body><canvas id="road"></canvas>
 <div id="hud">
 <div class="top">
-<div class="title row paper"><div class="badge">4</div><div><b>紫荆小巴</b><small>五山试驾场　/　模拟环线</small><button id="localVoice" title="同一浏览器的两个试驾页可手动开启按键语音" aria-pressed="false">双页语音 · 关</button></div></div>
+<div class="title row paper"><div class="badge">4</div><div><b>紫荆小巴</b><small>五山试驾场　/　模拟环线</small><button id="localVoice" title="同一浏览器的两个试驾页可手动开启按键语音" aria-pressed="false">双页语音 · 关</button><button id="track" title="T 跟拍司机进出、带扣和乘客登车" aria-pressed="true">跟拍 · 开</button></div></div>
 <div class="route paper"><div class="eyebrow" id="status">下一站</div><div class="row"><h2 id="stop">泰山九栋</h2><span class="number" id="dist"></span></div>
 <svg class="map" viewBox="0 0 240 75"><rect x="17" y="10" width="206" height="55" rx="27.5" fill="#eaf2e8" stroke="#246e5e" stroke-width="5"/><path d="M114 4l12 6-12 6zm12 55-12 6 12 6z" fill="#246e5e"/>
 <g id="markers" fill="#fff7e4" stroke="#0d604f" stroke-width="3"></g><circle id="carpoint" cx="74" cy="10" r="7" stroke="#fff" fill="#e96034" stroke-width="2.8"/></svg>
