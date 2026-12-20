@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: MIT
+"""Exercise the input/runtime boundary, skipped evidence and real route semantics."""
+from pathlib import Path
+import runpy
+import unittest
+
+folder = Path(__file__).parent
+qa = runpy.run_path(str(folder / "terrain.py"))
+scope = runpy.run_path(str(folder / "review.py"))["plan"]
+render = runpy.run_path(str(folder / "report.py"))["render"]
+
+
+class Terrain(unittest.TestCase):
+    def test_upstream_only_and_assembled_are_different(self):
+        src = "src/districts/huashan/dorm_12_13/six.py"
+        asset = "engine/public/models/hsyard.glb.gz"
+        for path in ("src/campus/terrain74/inputs/geo/base.json", src, "models/xiyuan/source.py",
+                     "src/campus/terrain74/street-seeds.npz", "tools/site_patch/restore.py"):
+            data = scope([("M", path)])
+            self.assertTrue(data["source_change"] and data["ground_inputs"] and data["rules"], path)
+            self.assertFalse(data["asset_change"] or data["terrain"], path)
+        both = scope([("D", asset), ("M", src)])
+        self.assertTrue(all(both[k] for k in ("asset_change", "source_change", "ground_inputs", "terrain", "web")))
+        for changed in (asset, "engine/src/content/siteFit.ts", "engine/public/campus/surface.bin.gz",
+                        "engine/content/authoring/huashan/index.json", "engine/content/venues/grounds.json",
+                        "engine/src/view/grounds/verge.ts", "engine/src/view/roadOverlay.ts",
+                        "engine/tests/map-roadbed.test.ts", "engine/scripts/qa/terrain.ts"):
+            plan = scope([("D", changed)])
+            self.assertTrue(plan["terrain"] and plan["web"], changed)
+        self.assertTrue(scope([], full=True)["terrain"])
+        self.assertTrue(scope([], full=True)["ground_inputs"])
+
+    def test_docs_game_and_skills(self):
+        for path in ("engine/src/ui/avatar.ts", "engine/content/campus/README.md",
+                     "src/campus/terrain74/README.md", "game/packs/example.json"):
+            data = scope([("M", path)])
+            self.assertFalse(data["terrain"] or data["ground_inputs"], path)
+        for path in ("engine/.agents/skills/wushan-character/SKILL.md", ".agents/skills/wushan-site-edit/SKILL.md"):
+            data = scope([("M", path)])
+            self.assertTrue(data["rules"])
+            self.assertFalse(data["terrain"] or data["web"])
+
+    def test_valid_archive_and_bad_transforms(self):
+        road = dict(id=815, part=0, width_m=4, bbox=[0, 0, 3, 4], xy=[[0, 0], [3, 4]], length_m=5)
+        lines = {"815/ext@0,0": road["xy"]}
+        check = qa["network"]
+        self.assertEqual(check([road], lines), (1, 1))
+        for change in (dict(width_m=-1), dict(bbox=[1, 0, 3, 4]), dict(xy=[[0, 0], [0, 0]]),
+                       dict(xy=[[0, 0], [float("nan"), 3]]), dict(length_m=10)):
+            with self.assertRaises(ValueError):
+                check([{**road, **change}], lines)
+        with self.assertRaises(ValueError):
+            check([road, road], lines)
+        with self.assertRaises(ValueError):
+            check([road], {"815": [[0, 0]]})
+
+    def test_empty_or_partial_tap_does_not_pass(self):
+        good = "# tests 9\n# pass 9\n# fail 0\n# skipped 0\n# cancelled 0\n# todo 0\n"
+        self.assertEqual(qa["unit_count"](good), 9)
+        for log in ("", good.replace("9", "0"), good.replace("skipped 0", "skipped 1"),
+                    good.replace("pass 9", "pass 8"), good.replace("cancelled", "other")):
+            with self.assertRaises(ValueError):
+                qa["unit_count"](log)
+
+    def test_physically_incomplete_results_do_not_pass(self):
+        landing = dict(id="test", okay=True, grounded=True, support={"id": "tread"}, diff=.11)
+        for records in ([], [landing, landing], [dict(landing, support=None)], [dict(landing, grounded=False)]):
+            with self.assertRaisesRegex(ValueError, "落点|落脚"):
+                qa["evidence"](records, [], [])
+        with self.assertRaisesRegex(ValueError, "过桥"):
+            qa["evidence"]([landing], [], [])
+
+    def test_report_detects_missing_or_skipped_steps(self):
+        job = lambda **data: dict(result="success", outputs=data)
+        flags = dict(terrain="true", ground_inputs="true", web="true", rules="true", districts="false")
+        jobs = dict(check=job(**flags), web=job(terrain="success"), rules=job(ground_inputs="success"),
+                    districts=dict(result="skipped"))
+        for name, field in (("web", "terrain"), ("rules", "ground_inputs")):
+            for value in ("skipped", "", "cancelled", "failure"):
+                _, bad = render({**jobs, name: job(**{field: value})}, event="push", draft=False, preview=False)
+                self.assertTrue(bad, field)
+        text, bad = render(jobs, event="push", draft=False, preview=False)
+        self.assertFalse(bad)
+        self.assertIn("地形输入通过", text)
+        self.assertIn("装配地形通过", text)
+
+
+if __name__ == "__main__":
+    unittest.main()

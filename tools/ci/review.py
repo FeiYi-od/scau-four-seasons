@@ -58,21 +58,62 @@ def is_site(path):
     ))
 
 
+def terrain_scope(path):
+    """Classify source, installed data and mechanics independently. Never import PR files."""
+    if path.lower().endswith((".md", ".rst")):
+        return False, False, False
+    inputs = (path.startswith(("src/campus/terrain", "src/campus/reference/", "src/districts/",
+                               "tools/site_patch/", "models/"))
+              and not path.lower().endswith((".jpg", ".png", ".jpeg", ".webp", ".gif", ".mp4")))
+    installed = path.startswith(("engine/public/campus/", "engine/public/models/",
+                                 "engine/content/authoring/", "engine/content/campus/",
+                                 "engine/content/venues/grounds.", "engine/content/packs/campus."))
+    runtime = path.startswith((
+        "engine/src/content/compileAtlas", "engine/src/content/contact", "engine/src/content/site",
+        "engine/src/content/surface", "engine/src/content/road", "engine/src/content/elevation",
+        "engine/src/content/cover", "engine/src/content/water", "engine/src/content/modelRegions",
+        "engine/src/adapters/map", "engine/src/adapters/sitePlant", "engine/src/adapters/road",
+        "engine/src/adapters/surface", "engine/src/adapters/campus", "engine/src/kernel/physics",
+        "engine/src/view/campus", "engine/src/view/ground", "engine/src/view/joints",
+        "engine/src/view/road", "engine/src/view/botany/", "engine/src/view/aprons",
+        "engine/src/view/water", "engine/src/view/site", "engine/src/view/surface",
+        "engine/src/view/gateApron", "engine/src/view/crossings", "engine/src/view/landing",
+        "engine/scripts/inspection/sitefit/", "engine/scripts/inspection/roadbed/",
+        "engine/scripts/inspection/huashan/", "engine/scripts/inspection/garden/",
+        "engine/scripts/inspection/entries/", "engine/scripts/inspection/ground",
+        "engine/scripts/inspection/map-", "engine/scripts/inspection/joins.",
+        "engine/scripts/qa/landing.", "engine/scripts/qa/terrain.",
+        "engine/scripts/qa/bridges.", "engine/tests/map-", "engine/tests/site-",
+        "engine/tests/road-", "engine/tests/garden-", "engine/tests/grounds.", "engine/tests/gate-",
+        "engine/tests/water.", "engine/tests/surface-", "engine/tests/contact-",
+    ))
+    return inputs, installed, runtime
+
+
 def plan(entries, full=False):
     groups = Counter()
     web = districts = rules = arena = site = full
     all_districts = full
+    terrain = inputs = full
+    source_change = asset_change = False
     for _, path in entries:
         lower = path.lower()
         doc = lower.endswith((".md", ".rst"))
         tags = set()
+        src, asset, logic = terrain_scope(path)
+        source_change |= src
+        asset_change |= asset
+        self_test = path in ("tools/ci/terrain.py", "tools/ci/test_terrain.py", "tools/ci/review.py",
+                             ".github/workflows/engine-qa.yml", ".github/workflows/contributions.yml")
+        inputs |= src or self_test
+        terrain |= asset or logic or self_test
         if is_arena(path):
             tags.add("场馆内景与步行")
             arena = True
-        if is_site(path):
+        if is_site(path) or asset or logic:
             tags.add("站点几何与步行")
             site = True
-        if path.startswith((".github/", ".agents/", "tools/ci/")) or path == "AGENTS.md":
+        if path.startswith((".github/", ".agents/", "engine/.agents/", "tools/ci/")) or path == "AGENTS.md":
             tags.add("维护规则")
             rules = True
         if not doc and path.startswith("src/districts/"):
@@ -101,7 +142,7 @@ def plan(entries, full=False):
             tags.add("说明与资料")
         groups.update(tags or {"其他"})
         # Match the delivery inputs, including non-code assets and removals.
-        web |= (not doc and path.startswith(("engine/", "game/", "tools/gamekit/", "tools/landing/",
+        web |= (not doc and not path.startswith("engine/.agents/") and path.startswith(("engine/", "game/", "tools/gamekit/", "tools/landing/",
                                                "tools/html-pack/", "tools/wushan-render/", "src/districts/"))
                 or path in ("wushan.py", "tools/ci/test_launcher.py", "tools/ci/review.py",
                             ".github/workflows/engine-qa.yml", ".github/workflows/game-preview.yml",
@@ -111,9 +152,10 @@ def plan(entries, full=False):
         if path in ("tools/ci/check_districts.py", "tools/ci/test_districts.py",
                     ".github/workflows/contributions.yml"):
             all_districts = True
-    return dict(web=web or arena or site, arena=arena, site=site,
+    return dict(web=web or arena or site or terrain, arena=arena, site=site,
+                terrain=terrain, ground_inputs=inputs, source_change=source_change, asset_change=asset_change,
                 districts=districts or all_districts, all_districts=all_districts,
-                rules=rules, counts=dict(groups), files=len(entries),
+                rules=rules or inputs, counts=dict(groups), files=len(entries),
                 removed=sum(kind == "D" for kind, _ in entries))
 
 
@@ -122,7 +164,12 @@ def brief(data, base, head):
     lines = [f'对比 `{base[:12]}` → `{target}` · {data["files"]} 个变动路径']
     if data["removed"]:
         lines.append(f'**其中 {data["removed"]} 条旧路径移除**。重命名计入移除和新增两侧，请确认引用仍有效。')
-    lines.append("\n### 人工复核" if data["removed"] else "### 人工复核")
+    if data["source_change"]:
+        if data["asset_change"]:
+            lines.append("**同时改动建模源与引擎资产。** 请按地块核对导出版本和来源，确认两边对应。")
+        else:
+            lines.append("**本次改了建模源，未检测到引擎地图资产改动。** 入口或地形检查只覆盖当前装配版，新增模型仍需回装验证。")
+    lines.append("\n### 人工复核" if data["removed"] or data["source_change"] else "### 人工复核")
     for label, hint in TIPS.items():
         if label in data["counts"]:
             lines.append(f'- **{label}**　{hint}')
@@ -149,12 +196,13 @@ def main():
     note = brief(data, base, head)
     checks = ["源码"] + [name for key, name in (
         ("rules", "检查器自测"), ("districts", "分区"), ("web", "引擎构建与入口"),
+        ("ground_inputs", "地形输入与回装工具"), ("terrain", "已装配地形与通行"),
         ("arena", "场馆内景与步行（arena）")
     ) if data[key]]
     print("## 五山共建 · 复核计划\n\n" + note + "\n\n计划检查 " + "、".join(checks) + "。尚未执行。")
     if args.actions:
         with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as out:
-            for key in ("web", "arena", "districts", "all_districts", "rules"):
+            for key in ("web", "arena", "districts", "all_districts", "rules", "terrain", "ground_inputs"):
                 print(f"{key}={json.dumps(data[key])}", file=out)
             print(f"base={base}", file=out)
             print(f"note<<END_NOTE\n{note}\nEND_NOTE", file=out)

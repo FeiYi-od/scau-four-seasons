@@ -22,6 +22,10 @@
 - 先查[十区地图](docs/progress/districts/README.md)和[楼栋清单](docs/progress/districts/buildings.csv)，用楼名、轮廓号和朝向核对。沿用现有目录、站点 ID 和生成脚本。楼栋编号、地图轮廓号与站点 ID 各有用途。
 - 分区改动遵循[接口约定](src/districts/CONTRACT.md)。不要凭空补牌匾、层数和尺寸。把实拍、地图依据、估算和待核项分开记录。局部试装不自动计入[整校进度](REFERENCE.md#建模进度)。
 
+## 地形拼接与道路通行
+
+看[地形与通行 Skill](.agents/skills/wushan-terrain/SKILL.md)。接缝、门槛、平台压路、地面塌陷和传送落点先按坐标查原模型、可见面、支撑与导航。报告分开写源文件修改、已装配版本和实测路线。只有建模源改动时，网页入口通过也无法证明新模型已装入游戏。
+
 ## 从 Blender 底本精修一处建筑
 
 先读 [局部建模 Skill](.agents/skills/wushan-site-edit/SKILL.md)。从同版母工程只取目标，锁定底座和邻域作参照。另存精修，按稳定 ID 审计并回装到新副本。核对原点、铺地、可站立点和非目标对象。若有偏差，在[项目内登记](docs/model-deviations/)，写明位置、差值、单位、成因、证据和处理结果。原因不明就标待查。检查记录不能代替复验。
@@ -49,4 +53,6 @@
 | 嵌套单楼/Blender 贡献 | 按各 README 本机复建/校验；纯 Blender 项（教三、华山 12/13 栋、泰山 `shop_super62` 精装）在 `tools/ci/check_districts.py` 的 `NESTED_MANUAL` 登记（自动检查会标“需人工”），纯 Python 测试接入 `EXTRA_TESTS`（嵌套路径 `zone/nested/test.py` 自动覆盖该嵌套目录），已知被区内入口覆盖的嵌套目录可列入 `NESTED_COVERED` |
 | R78 试装 | `python3 -B src/districts/facade78/package.py`，装配时按[副本复核步骤](src/districts/facade78/README.md) |
 | 单体地标，以博物馆为例 | `blender --factory-startup -b --python-exit-code 1 -P tools/preview_landmark.py -- exhibit` |
+| 地形输入与回装工具 | `python3 -I tools/ci/terrain.py inputs`，建模工程仍按对应分区说明复建 |
+| 装配版地形和通行 | 安装引擎依赖后运行 `python3 -I tools/ci/terrain.py world`，在变更点补双向和贴地实测 |
 | 共建检查器 | `python3 -I tools/ci/test_contributions.py -v` |

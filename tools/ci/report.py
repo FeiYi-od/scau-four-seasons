@@ -70,6 +70,13 @@ def render(jobs, *, draft, preview, event, author_sha="", note=None):
                 missing.append(label)
         elif result != "success":
             missing.append(label)
+        for job, field, title in (("rules", "ground_inputs", "地形输入"), ("web", "terrain", "装配地形")):
+            if key != job or data.get(field) != "true" or result in ("skipped", "cancelled", None):
+                continue
+            actual = (jobs[job].get("outputs") or {}).get(field)
+            text += " · " + title + STATUS.get(actual, "缺少结果")
+            if result == "success" and actual != "success":
+                missing.append(title + "（未返回通过记录）")
         if key == "web" and result not in ("skipped", "cancelled", None):
             outputs = jobs["web"].get("outputs") or {}
             for part, name in (("static", "构建"), ("browser", "入口")):
@@ -107,7 +114,7 @@ def render(jobs, *, draft, preview, event, author_sha="", note=None):
     else:
         title = "自动检查完成，待人工复核"
         if event != "pull_request":
-            title = "复测完成"
+            title = "复测完成，仍有人工复核项" if manual else "复测完成"
     lines = ["## 五山共建 · " + title, ""]
     if author_sha:
         lines += ["投稿提交 `" + author_sha[:12] + "`，下方对比基线与合并预览。", ""]

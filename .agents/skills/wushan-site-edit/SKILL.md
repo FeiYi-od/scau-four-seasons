@@ -37,7 +37,7 @@ site_patch_cli audit --manifest "$JOB/take/manifest.json" --edited "$JOB/edited.
 
 - 读完整 `audit.json`。有偏差就在[项目偏差目录](../../../docs/model-deviations/)登记，写明具体位置、底本、前后实测和单位、原因、复现依据及处置。用随附的 [record.py](scripts/record.py) 从原报告生成 Markdown 和 JSON。自动检测到缩放不等于查明了单位错误。未查清时填待查并列出下一步测量。没有偏差无需创建空记录。
 - 阻断项先修复再复测。只有经核实的有意调整才带说明继续。原件更新要重新提取。新增或删除独立对象、材质、依赖、动画等超出本工具范围的改动，走[源工程共建](../../../CONTRIBUTING.md#交-python-还是-blender-工程)，在建模脚本登记新构件及被替换旧件。不得给新物套一个旧 ID 绕过审计。
-- 回装只产出新候选。核对 `verification.json`、变更 ID 和未改集合指纹。新旧版本用同机位和侧面比较，再测地坪、门洞、屋顶、内外碰撞和远近重复面。引擎导入需要单独验证，不能用 Blender 复开代替。做性能优化前留同机位全精度基准和加载、帧时间数据。
+- 回装只产出新候选。核对 `verification.json`、变更 ID 和未改集合指纹。新旧版本用同机位和侧面比较，再测地坪、门洞、屋顶、内外碰撞和远近重复面。涉及校道、桥、岸或楼前平台时，按[地形与通行](../wushan-terrain/SKILL.md)核对安装版的落脚层、渲染边界和双向通行。尚未导入游戏就标注待装配。做性能优化前留同机位全精度基准和加载、帧时间数据。
 
 ~~~sh
 site_patch_cli apply --base "$BASE" --manifest "$JOB/take/manifest.json" \

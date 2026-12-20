@@ -3,11 +3,17 @@ name: Engine QA
 on:
   workflow_call:
     inputs:
+      terrain:
+        description: 验证装配版地表、门槛、落点与双向通行
+        type: boolean
+        default: false
       arena:
         description: 额外复测入馆、座椅和场内交互
         type: boolean
         default: false
     outputs:
+      terrain:
+        value: ${{ jobs.engine.outputs.terrain }}
       static:
         value: ${{ jobs.engine.outputs.static }}
       browser:
@@ -22,6 +28,7 @@ jobs:
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
+      terrain: ${{ steps.terrain.outcome }}
       static: ${{ steps.site.outcome }}
       browser: ${{ steps.browser.outcome }}
     steps:
@@ -41,6 +48,10 @@ jobs:
         run: |
           npm run typecheck
           node --import tsx --test --test-concurrency=2 tests/{interaction,roots,map-zhanguan,event-addon,admission,admission-tuning,player-identity,workshop,contributions,sensor-order}.test.ts
+      - name: 已装配地形、落点、过桥和岸线回放
+        id: terrain
+        if: inputs.terrain
+        run: python3 -I tools/ci/terrain.py world
       - name: 体育馆
         if: inputs.arena
         working-directory: engine
