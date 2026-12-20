@@ -153,6 +153,11 @@ test('directions / exact public badge, archived key and common vehicle types are
 const huashanEastBase='d04625270b470e630c6cc44248b39192027bd6f923c87f2ea5d746e1c98b1deb'
 const afterHuashanEast=['3091900fd59393c910663279596872c434b3001eb135379a1c077ac337f8e261',
   'a52fd5dd480b8f92ae2f2eae44313e165bef66edd7065da75eaf3ff29cac09ba']
+// Later maps already contain both the east lots and the shuttle bays.
+// An upgrade from those baselines must never repark a vehicle a second time.
+const alreadyParked=['d37a4f990f2dde9ae5c8d2ddcdae2910003609b5300c11158757f1272e948832',
+  '08ae0e7bb4d69c74aa02e182ee4b05d0282e3169d08401b693166aa78b1dd780',
+  '9ecb00f413ae424dcd1811a730c88291a233bb5ff346982ffdffa0f4c21c4307']
 const loopBays=['fleet.arrow','fleet.cove','fleet.furrow','fleet.orchard','fleet.ruby']
 test('checkpoints / Huashan east and loop bays move only unclaimed vehicles',()=>{
   const ids=['fleet.stock.139','fleet.post']
@@ -160,7 +165,7 @@ test('checkpoints / Huashan east and loop bays move only unclaimed vehicles',()=
   assert.deepEqual(Object.keys(rule.repark!).sort(),[...ids,...loopBays].sort())
   for(const r of def.upgrades!)for(const id of ids)
     assert.equal(Number(!!r.parked?.includes(id))+Number(!!r.repark?.[id]),
-      Number(!afterHuashanEast.includes(r.from[0])),r.from[0]+' '+id)
+      Number(![...alreadyParked,...afterHuashanEast].includes(r.from[0])),r.from[0]+' '+id)
   const w=new World(def),copy=new World(def)
   try{
     const data=w.save()
@@ -191,7 +196,7 @@ test('checkpoints / the 16 former HS67 bays move as one set, without reclaiming 
   // Saves created after the HS67 move must keep all sixteen current bays.
   for(const r of def.upgrades!)for(const id of ids){
     const entered=Number(!!r.parked?.includes(id))+Number(!!r.repark?.[id])
-    assert.equal(entered,Number(![huashanEastBase,...afterHuashanEast].includes(r.from[0])),r.from[0]+' '+id)
+    assert.equal(entered,Number(![huashanEastBase,...alreadyParked,...afterHuashanEast].includes(r.from[0])),r.from[0]+' '+id)
   }
   const w=new World(def),copy=new World(def)
   try{
