@@ -72,10 +72,16 @@ class Roads(unittest.TestCase):
             "stands",
             *landmarks.BLOCKS,
         ):
-            pts, color = next(landmarks.model(name, lambda *p: p))
-            self.assertEqual(len(color), 4)
-            self.assertEqual(len(pts), 3)
-            self.assertTrue(all(-1473 < x < -915 and 178 < y < 375 for x, y, h in pts))
+            # The PLY reader decodes indices lazily. Stream every face so a
+            # malformed tail cannot pass just because the first triangle fits.
+            count = 0
+            for count, (pts, color) in enumerate(landmarks.model(name, lambda *p: p), 1):
+                if len(color) != 4 or len(pts) != 3 or len(set(pts)) != 3:
+                    self.fail(f"{name} face {count}: invalid triangle or colour")
+                for x, y, h in pts:
+                    if not (-1473 < x < -915 and 178 < y < 375 and math.isfinite(h)):
+                        self.fail(f"{name} face {count}: invalid ENU {(x, y, h)}")
+            self.assertGreater(count, 0, name)
 
     @unittest.skipUnless(BASE.is_dir(), "需要内置华山的底图")
     def test_landmark_replacement(self):
