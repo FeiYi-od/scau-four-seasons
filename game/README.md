@@ -2,6 +2,8 @@
 
 游戏包含[华山路网和建筑重建，可查看落位图与实拍](roads/README.md)。含有 `campus.hsroads` 的基础版已内置整片区域，构建时自动沿用原生地形和碰撞。`--original-roads` 始终保留锁定的基础版，只在旧版上能看到重建前的对照。
 
+想在西北广场试骑滑板车或驾驶方程式赛车？[校园载具试玩](rides/README.md)可用 `--rides` 从 Blender 源码装配 11 款车，沿用手机「出行」和原有驾驶操作。
+
 [进游戏](https://kevinyoung-kw.github.io/scau-four-seasons/play.html) · [Fork 仓库](https://github.com/KevinYoung-Kw/scau-four-seasons/fork) · [示例 JSON](examples/plaza-rest.json) · [字段与事件](../tools/gamekit/PACKS.md) · [给 Agent 的 Skill](../.agents/skills/wushan-game-pack/SKILL.md)
 
 **只改一个 JSON，就能在官网同款引擎里给广场加一把能坐的长椅。** 玩家打开手机，沿导航走到椅子前，坐下、起身，完成你写的活动。你可以把试玩版挂在自己的 GitHub Pages，也可以向本仓库提 PR，合入并经维护者复测后一起上官网。

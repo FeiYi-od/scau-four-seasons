@@ -11,6 +11,7 @@ import unittest
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import build
 import packs
+import rides
 from runtime import ROOT, regular, sha
 
 
@@ -145,6 +146,73 @@ class Preview(unittest.TestCase):
         lock_file.write_bytes(json.dumps(lock).encode())
         with self.assertRaisesRegex(ValueError, "索引版本"):
             build.inputs(self.root)
+
+
+class CampusRides(unittest.TestCase):
+    def test_native_preview_preserves_all_vehicle_ids_once(self):
+        ids = list(rides.NATIVE.values())
+        self.assertEqual(set(rides.NATIVE), rides.KEYS)
+        self.assertEqual(len(set(ids)), 11)
+        world = {"packs": [], "entities": [{"id": k, "ride": {"summon": True}} for k in ids],
+                 "index": {k: {"pack": "campus.fleet76"} for k in ids}}
+        self.assertEqual(rides.native_slots(world), {})
+        world["packs"].append("campus.fleet76")
+        self.assertEqual(rides.native_slots(world), {k: i for i, k in enumerate(ids)})
+        world["entities"].append(world["entities"][0])
+        with self.assertRaisesRegex(ValueError, "不匹配"):
+            rides.native_slots(world)
+        del world["entities"][-2:]
+        with self.assertRaisesRegex(ValueError, "缺少"):
+            rides.native_slots(world)
+
+    def setUp(self):
+        self.plan = build.read(ROOT, rides.SOURCE)
+        self.rows = {v["id"]: v for v in self.plan["vehicles"]}
+
+    def test_fleet(self):
+        rides.check(self.plan)
+        self.assertEqual(len(self.rows), 11)
+        self.assertEqual(len({rides.asset(k) for k in self.rows}), 11)
+        self.assertEqual(sum("cabin" in v for v in self.rows.values()), 4)
+        self.plan["vehicles"][0]["id"] = "formula"
+        with self.assertRaisesRegex(ValueError, "车型 ID"):
+            rides.check(self.plan)
+
+    def test_mixed_radii(self):
+        rig = {"front": [0, 0.206, -0.604], "rear": [0, 0.1905, 0.521],
+               "size": [0.725, 1.256, 1.62], "pivot": [0, 0.591, -0.452]}
+        spec = self.rows["b110s"]
+        car = rides.entity(spec, rig, ["park"])
+        self.assertEqual(car["ride"]["wheelRadius"], 0.1905)
+        self.assertEqual(car["ride"]["wheelbase"], 1.125)
+        self.assertAlmostEqual(car["p"][1] + car["view"]["offset"][1], spec["spot"][1])
+        self.assertNotIn("cabin", car["ride"])
+        self.assertTrue(car["ride"]["summon"])
+        rig["front"], rig["rear"] = rig["rear"], rig["front"]
+        with self.assertRaisesRegex(ValueError, "轮轴"):
+            rides.entity(spec, rig, [])
+
+    def test_cockpit(self):
+        rig = {"front": [-0.805, 0.3525, -1.7], "rear": [-0.755, 0.355, 1.7],
+               "size": [1.9, 1.0604, 5.599], "pivot": [0, 0.603, -0.494]}
+        spec = self.rows["formula"]
+        ride = rides.entity(spec, rig, [])["ride"]
+        self.assertEqual(ride["wheelbase"], 3.4)
+        self.assertEqual(len(ride["cabin"]["steps"]), 3)
+        self.assertEqual(len(ride["cabin"]["entry"]), 6)
+        self.assertEqual(len(spec["cabin"]["entry"]), 2)
+        self.assertEqual(ride["cabin"]["entry"][0][0], -ride["cabin"]["entry"][1][0])
+        spec["cabin"]["steps"] = []
+        with self.assertRaisesRegex(ValueError, "上车踏步"):
+            rides.check(self.plan)
+
+    def test_invalid_spot(self):
+        self.rows["nqi"]["spot"] = self.rows["uqi"]["spot"]
+        with self.assertRaisesRegex(ValueError, "车位"):
+            rides.check(self.plan)
+        self.rows["nqi"]["spot"] = [0, float("nan"), 0]
+        with self.assertRaisesRegex(ValueError, "无效坐标"):
+            rides.check(self.plan)
 
 
 if __name__ == "__main__":
