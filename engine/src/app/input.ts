@@ -28,7 +28,8 @@ export class Controls{
   sensitivity=1
   private readonly reader=new PadReader()
   private pad=neutral
-  private padShot=false
+  private padShot?:{key:'b'|'x'|'rt';item:World['actor']['held']}
+  private padHold?:World['actor']['dribble']
   usingPad=false
   onPadMenu?:(state:PadState,dt:number)=>void
   onPadStart?:()=>void
@@ -279,6 +280,74 @@ export class Controls{
     this.onAction(w.society.dialogue?.other?'other':w.panelFocus()?'panel':
       cart?.ride?.cart?'cart-seat:'+cart.id:seat?.entry&&!w.actor.tether?'passenger:'+seat.slot:'use')
   }
+  // A court alone never claims the controls. A shooting challenge stays
+  // active between shots, unless the player picks up a different item.
+  get padSport(){
+    const w=this.w,a=w.actor,s=w.state
+    if(a.riding||a.transition||a.loading||a.seated||a.water?.swimming||a.device)return
+    if(this.onPitch())return 'football'
+    if(s.badminton||a.racket)return 'badminton'
+    const ball=a.held||(s.challenge&&w.challenge?.item)
+    if(ball&&w.defs.get(ball)?.tags?.includes('basketball'))return 'basketball'
+  }
+  get ballCarrier(){
+    const m=this.w.state.football
+    return m?.owner&&!m.set?m.players.find(r=>r.id===m.owner)?.team:undefined
+  }
+  private chargePad(key:'b'|'x'|'rt'){
+    if(this.shooting||this.view.holding)return
+    this.beginShot()
+    if(this.shooting||this.view.holding)this.padShot={key,item:this.w.actor.held}
+  }
+  private releasePadHold(){
+    const d=this.padHold
+    if(d&&d===this.w.actor.dribble&&!this.w.actor.loading)this.w.request({type:'dribble',mode:'auto'})
+    this.padHold=undefined
+  }
+  private footballPad(p:PadState){
+    const s=this.w.state
+    if(p.hit('down')){this.passBuffer=undefined;this.onAction('football:leave');return}
+    if(s.training||s.football?.drill){
+      if(p.hit('left')){this.soccer('reset');return}
+      if(p.hit('right')){this.onAction(s.football?.drill==='penalty'?'football:free-kick':'football:penalty');return}
+      if(p.hit('rb')&&s.training){this.soccer('play');return}
+    }
+    if(p.hit('lb'))this.soccer('find')
+    const c=this.w.football.context()
+    if(!c?.available||!c.play&&!c.training||this.shooting)return
+    const actions=footballActions(c)
+    if(actions==='watch')return
+    if(this.ballCarrier===1){
+      if(p.hit('b')&&c.challenge)this.onAction('football:challenge')
+      return
+    }
+    if(p.hit('b')){if(this.footballReady())this.chargePad('b');return}
+    if(actions!=='all')return
+    if(p.hit('a')&&this.ballCarrier===0){this.onAction('football:call');return}
+    const op=p.hit('a')?'pass':p.hit('x')?'loft':p.hit('y')?'through':undefined
+    if(op)this.kick(op)
+  }
+  private basketballPad(p:PadState,previous:PadState){
+    const a=this.w.actor,d=a.dribble
+    if(p.hit('b')){if(!this.view.holding)this.onAction('cancel');return}
+    if(p.hit('down')&&a.held){this.onAction('drop');return}
+    if(p.hit('y')){this.onAction('use');return}
+    if(!a.held){
+      if(p.hit('a')||p.hit('left'))this.onAction('serve')
+      return
+    }
+    if(p.hit('x'))this.chargePad('x')
+    if(!d)return
+    if(p.hit('lt')&&d.mode==='auto'){
+      this.padHold=d
+      this.w.request({type:'dribble',mode:'hold'})
+    }
+    if(!this.view.holding&&this.crossing(p)&&!this.crossing(previous)){
+      const side=p.right.x<0?-1:1
+      this.w.request({type:'dribble',mode:p.down('lt')?'hold':'auto',side})
+    }
+  }
+  private crossing(p:PadState){return Math.abs(p.right.x)>.78&&Math.abs(p.right.y)<.45}
   // Poll outside the physics loop. Button edges are consumed once, while
   // movement, pedal pressure and look rates persist over fixed steps.
   pollPad(dt:number){
@@ -299,9 +368,15 @@ export class Controls{
     this.pad=p
     this.view.lookBehind=p.down('rs')
     const a=this.w.actor,s=this.w.state
-    if(this.padShot&&!p.down('rt')){
-      this.endShot(this.reader.lost||p.hit('menu')||p.hit('up')||p.hit('b'))
-      this.padShot=false
+    const sport=this.padSport,shot=this.padShot
+    if(this.padHold&&(!p.down('lt')||sport!=='basketball'||this.padHold!==a.dribble))this.releasePadHold()
+    if(shot){
+      const changed=shot.item!==a.held||sport!==(shot.key==='b'?'football':shot.key==='x'?'basketball':undefined)
+      const cancel=changed||this.reader.lost||p.hit('menu')||p.hit('up')||
+        (shot.key==='b'?this.ballCarrier===1||p.hit('left')||p.hit('right')||p.hit('down'):
+          p.hit('b')||p.hit('down')||p.hit('y'))
+      if(cancel||!p.down(shot.key))this.endShot(cancel)
+      if(cancel&&p.hit('b')&&shot.key!=='b')return
     }
     if(previous.down('lt')&&!p.down('lt'))this.lineUp('pad-left')
     if(previous.down('rt')&&!p.down('rt'))this.lineUp('pad')
@@ -310,15 +385,21 @@ export class Controls{
     if(p.direction&&!previous.direction&&this.onReply?.(p.direction,false))return
     if(p.hit('up')){this.onAction('phone');return}
     if(p.hit('view')){this.onAction('camera');return}
-    if(p.hit('b')){
-      if(this.padShot){this.endShot(true);this.padShot=false}
-      else this.onAction(s.football?.drill?'football:leave':'cancel')
-      return
-    }
     if(p.hit('a')&&this.onReply?.('Enter',false)){
       this.reader.reset();this.pad=neutral;this.view.lookBehind=false
       return
     }
+    if(sport==='football'){this.footballPad(p);return}
+    if(sport==='basketball'){this.basketballPad(p,previous);return}
+    if(sport==='badminton'){
+      if(p.hit('down'))this.onAction(s.badminton?'cancel':'drop')
+      else if(p.hit('x'))this.swing('smash')
+      else if(p.hit('b'))this.swing('drop')
+      else if(p.hit('y')||p.hit('a'))this.swing('clear')
+      else if(p.hit('rb'))this.onAction('jump')
+      return
+    }
+    if(p.hit('b')){this.onAction('cancel');return}
     if(p.hit('y')){if(!this.soccer('use'))this.onAction('use');return}
     if(a.riding){
       if(p.hit('ls'))this.onAction('bell')
@@ -327,33 +408,20 @@ export class Controls{
       return
     }
     if(a.transition||a.seated)return
-    if(this.onPitch()){
-      if(p.hit('right'))this.soccer('use')
-      if(p.hit('x'))this.soccer('loft')
-      if(p.hit('rb'))this.soccer('through')
-      if(p.hit('lb'))this.soccer('find')
-      if(p.hit('down'))this.soccer('reset')
-    }else{
-      if(p.hit('right'))this.alternate()
-      if(p.hit('down'))this.onAction(a.held?'drop':'lift')
-      if(p.hit('left')&&!this.soccer('practice')&&this.w.challenge?.item)this.onAction('serve')
-      if(p.hit('ls')&&!a.water?.swimming)this.onAction('crouch')
-      if(p.hit('x')){
-        if(a.tether&&!a.grounded)this.transfer()
-        else if(!a.water?.submerged)this.onAction('jump')
-      }
-      if(p.hit('lb')&&(a.held||s.badminton))this.onAction(a.device?'device-swap':a.racket||s.badminton?'smash':'reverse')
-      if(p.hit('rb')&&(a.held||s.badminton))this.onAction(a.device?'device-alt':a.racket||s.badminton?'net-drop':'rotate')
-      if(p.hit('lt'))this.lineDown('pad-left','left')
+    if(p.hit('right'))this.alternate()
+    if(p.hit('down'))this.onAction(a.held?'drop':'lift')
+    if(p.hit('left')&&!this.soccer('practice')&&this.w.challenge?.item)this.onAction('serve')
+    if(p.hit('ls')&&!a.water?.swimming)this.onAction('crouch')
+    if(p.hit('x')){
+      if(a.tether&&!a.grounded)this.transfer()
+      else if(!a.water?.submerged)this.onAction('jump')
     }
+    if(p.hit('lb')&&a.held)this.onAction(a.device?'device-swap':'reverse')
+    if(p.hit('rb')&&a.held)this.onAction(a.device?'device-alt':'rotate')
+    if(p.hit('lt'))this.lineDown('pad-left','left')
     if(p.hit('rt')){
-      if(this.onPitch()&&this.w.football.context()?.challenge)this.onAction('football:challenge')
-      else if(a.held||a.device||a.racket||s.badminton||this.onPitch()){
-        if(!this.shooting&&!this.view.holding){
-          this.beginShot()
-          this.padShot=this.shooting||this.view.holding
-        }
-      }else this.lineDown('pad')
+      if(a.held||a.device)this.chargePad('rt')
+      else this.lineDown('pad')
     }
   }
   private leftWrist(){
@@ -422,7 +490,8 @@ export class Controls{
   }
   lock(){this.mouse.toggle()}
   reset(keepWalk=false){
-    this.reader.reset();this.pad=neutral;this.padShot=false;this.view.lookBehind=false
+    this.releasePadHold()
+    this.reader.reset();this.pad=neutral;this.padShot=undefined;this.view.lookBehind=false
     if(keepWalk){
       for(const code of this.keys)if(!walkKey(code))this.keys.delete(code)
     }else this.keys.clear()
@@ -531,7 +600,7 @@ export class Controls{
     this.view.holding=true;this.heldTime=0
   }
   endShot(cancel=false){
-    this.padShot=false
+    this.padShot=undefined
     if(this.shooting){
       if(!cancel)this.kick('shoot',this.shotPower)
       this.releasedAim=undefined;this.shooting=false;this.view.footballWind=0;this.shotKey=undefined
@@ -560,15 +629,16 @@ export class Controls{
     const field=this.active&&this.onPitch()
     this.footballKeys.begin(field,this.keys)
     const {x:lateral,y:ahead,run}=this.footballKeys.axes(this.keys)
-    const pad=this.pad
-    if(pad.looking&&!pad.down('rs')){
+    const pad=this.pad,sport=pad.used?this.padSport:undefined
+    const contain=sport==='football'&&pad.down('lt')
+    if(pad.looking&&!pad.down('rs')&&!(sport==='basketball'&&a.dribble&&!this.view.holding&&this.crossing(pad))){
       const {x,y}=pad.right
       const rate=dt*this.sensitivity*(.35+.65*Math.hypot(x,y))
       this.dx+=x*3.15*rate;this.dy+=y*2.05*rate
       this.lookTime=1.25
     }
-    const force=!!(run||down('ShiftLeft')||down('ShiftRight')||this.running||pad.down('a'))
-    // Leave the outer sprint band for A. Touch retains its full range.
+    const force=!!(run||down('ShiftLeft')||down('ShiftRight')||this.running||pad.down(sport?'rt':'a'))
+    // Leave the outer sprint band for the sprint button. Touch retains its full range.
     const thumb=pad.moving&&!force&&!a.riding&&!a.water?.swimming&&!a.tether&&!a.flight
       ?{x:pad.left.x*.80,y:pad.left.y*.80}:this.thumb
     const analogue=!force&&!lateral&&!ahead&&!a.riding&&!a.transition&&!a.water?.swimming&&!a.tether&&!a.flight
@@ -612,11 +682,17 @@ export class Controls{
       const rate=walkStick(x,y,crouchDepth(a))
       x=rate.x;y=rate.y;sprint=rate.sprint
     }else if(!a.riding&&reach>0&&reach<.89){x=clamp(x*1.24,-1,1);y=clamp(y*1.24,-1,1)}
+    if(contain){
+      sprint=false
+      const scale=Math.min(1,(pad.down('rt')?.88:.48)/(Math.hypot(x,y)||1))
+      x*=scale;y*=scale
+      if(this.ballCarrier===1)this.alignBall=dt
+    }
     const phase=this.w.state.football?.phase
     if(this.w.state.football?.set||phase==='gather'||phase==='ready'||phase==='huddle'||phase==='lineup'||phase==='leave')x=y=0
     const vertical=a.water?.swimming?clamp(this.stroke+down('Space')-down('KeyQ')+Number(pad.down('x'))-Number(pad.down('ls')),-1,1):0
     const travel=!this.view.first&&!a.held&&!a.riding&&!a.transition&&!a.seated&&!a.water?.swimming
-    const orient=this.w.state.badminton?'view':travel&&(x||y||this.last.orient==='travel'&&a.facing?.course)?'travel':undefined
+    const orient=contain||this.w.state.badminton?'view':travel&&(x||y||this.last.orient==='travel'&&a.facing?.course)?'travel':undefined
     const changed=this.last.orient!==orient||this.last.forward!==y||this.last.right!==x||this.last.sprint!==sprint||
       this.last.brake!==brake||(this.last.vertical??0)!==vertical
     const resume=(y||x||brake||vertical)&&!a.transition&&(a.motion.forward!==y||a.motion.right!==x||

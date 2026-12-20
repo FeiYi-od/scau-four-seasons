@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {strict as assert} from 'node:assert'
-import test from 'node:test'
+import test,{type TestContext} from 'node:test'
 import {button,PadReader,PadState,type PadDevice} from '../src/app/gamepad'
 import {Controls} from '../src/app/input'
 import type {View} from '../src/view/scene'
@@ -47,7 +47,7 @@ test('only one edge per press, neutral before resuming or handing off',()=>{
   assert(!r.read([]).used)
   assert(!r.read([null,other]).used)
 })
-test('live controls route GTA-style actions through normal commands without keyboard events',t=>{
+function setup(t:TestContext){
   const d=controller()
   let pads:PadDevice[]=[d]
   const win=new EventTarget()
@@ -58,7 +58,7 @@ test('live controls route GTA-style actions through normal commands without keyb
     t.after(()=>{if(original)Object.defineProperty(globalThis,name,original);else Reflect.deleteProperty(globalThis,name)})
   }
   const actor={v:[0,0,0],motion:rest(),grounded:true,yaw:0,pitch:0,riding:'',held:''}
-  const world={actor,state:{actor,vehicles:{bike:{yaw:0,speed:2}}},football:{context:()=>undefined},
+  const world={actor,defs:new Map([['basket',{tags:['basketball']}]]),state:{actor,vehicles:{bike:{yaw:0,speed:2}}},football:{context:()=>undefined},
     request:(cmd:Cmd)=>{log.push(cmd);if(cmd.type==='move')actor.motion={...rest(),...cmd}}}
   const log:Cmd[]=[],actions:string[]=[]
   const view={renderer:{domElement:new EventTarget()},holding:false,lookBehind:false}
@@ -67,6 +67,11 @@ test('live controls route GTA-style actions through normal commands without keyb
   const frame=()=>{c.pollPad(DT);c.tick(DT)}
   const press=(key:keyof typeof button,value=1)=>{d.buttons[button[key]].value=value;frame()}
   frame()
+  const tap=(key:keyof typeof button)=>{press(key);press(key,0)}
+  return {d,actor,world,view,frame,press,tap,actions,log,c,setPads:(next:PadDevice[])=>{pads=next}}
+}
+test('live controls route GTA-style actions through normal commands without keyboard events',t=>{
+  const {d,actor,view,frame,press,actions,log,c,setPads}=setup(t)
   d.axes=[0,-1,.65,-.5]
   frame()
   assert(actor.motion.forward>.9&&!actor.motion.sprint)
@@ -91,12 +96,12 @@ test('live controls route GTA-style actions through normal commands without keyb
   assert.equal(actor.motion.forward,-1)
   press('rs')
   assert(view.lookBehind)
-  pads=[];frame()
+  setPads([]);frame()
   assert.equal(actor.motion.forward,0);assert(!view.lookBehind&&actor.motion.brake)
   actor.riding=''
   d.axes=[0,0,0,0]
   d.buttons.forEach(b=>b.value=0)
-  pads=[d];frame()
+  setPads([d]);frame()
   c.keys.add('KeyW')
   frame()
   assert(actor.motion.forward>0)
@@ -108,6 +113,59 @@ test('live controls route GTA-style actions through normal commands without keyb
   actor.held='ball'
   press('rt')
   assert(view.holding)
-  pads=[];frame()
+  setPads([]);frame()
   assert(!view.holding&&!log.some(cmd=>cmd.type==='throw'))
+})
+
+test('football uses possession, release power and aimed passes, then restores roaming',t=>{
+  const {d,world,actor,press,tap,actions,log,frame,setPads}=setup(t)
+  const match={phase:'play',owner:'player',players:[{id:'mate',team:0},{id:'rival',team:1}]}
+  const ctx={available:true,kick:true,play:true,distance:1,challenge:false,restart:''}
+  Object.assign(world.football,{context:()=>ctx})
+  Object.assign(world.state,{football:match})
+  const kicks=()=>log.filter(c=>c.type==='football')
+  d.axes[1]=-1
+  press('a');assert(!actor.motion.sprint);press('a',0)
+  tap('x');tap('y')
+  assert.deepEqual(kicks().map(k=>k.op),['pass','loft','through'])
+  press('rt');assert(actor.motion.sprint);press('rt',0)
+  press('lt');assert.equal(actor.motion.orient,'view');assert(!actor.motion.sprint);press('lt',0)
+  press('b');frame();assert.equal(kicks().length,3)
+  d.axes=[1,0,0,0];press('b',0)
+  const shot=kicks().at(-1)!
+  assert(shot.op==='shoot'&&shot.power!>.26&&shot.corner===1)
+  match.owner='mate';ctx.kick=false;tap('a')
+  match.owner='rival';ctx.challenge=true;tap('a');tap('b')
+  assert.deepEqual(actions,['football:call','football:challenge'])
+  match.owner='player';ctx.kick=true;ctx.challenge=false;ctx.restart='penalty'
+  tap('a');tap('x');tap('y')
+  press('b');setPads([]);frame()
+  assert.equal(kicks().length,4)
+  setPads([d]);d.axes[0]=0;press('b',0)
+  tap('down');assert.equal(actions.at(-1),'football:leave')
+  Object.assign(world.state,{football:undefined})
+  tap('x');tap('b');assert.deepEqual(actions.slice(-2),['jump','cancel'])
+})
+test('basketball uses X release, stick hand changes and temporary LT hold',t=>{
+  const {d,actor,world,press,tap,view,log,frame,actions}=setup(t)
+  Object.assign(actor,{held:'basket',dribble:{mode:'auto',side:1}})
+  tap('lt')
+  d.axes[2]=-1;frame();frame();d.axes[2]=0;frame()
+  assert.deepEqual(log.filter(c=>c.type==='dribble').map(c=>[c.mode,c.side]),[['hold',undefined],['auto',undefined],['auto',-1]])
+  press('x');assert(view.holding);press('x',0)
+  press('x');tap('b');press('x',0)
+  press('x');actor.held='other';press('x',0)
+  assert.equal(log.filter(c=>c.type==='throw').length,1)
+  Object.assign(actor,{held:'',dribble:undefined})
+  Object.assign(world,{challenge:{item:'basket'}});Object.assign(world.state,{challenge:{}})
+  tap('a');assert.deepEqual(actions,['serve'])
+})
+test('racket and singles route face buttons to strokes without jumping or cancelling',t=>{
+  const {actor,world,tap,actions,log}=setup(t)
+  Object.assign(actor,{racket:{}})
+  tap('a');tap('y');tap('b');tap('x');tap('down')
+  Object.assign(actor,{racket:undefined});Object.assign(world.state,{badminton:{}})
+  tap('x');tap('down')
+  assert.deepEqual(log.filter(c=>c.type==='swing').map(c=>c.shot),['clear','clear','drop','smash','smash'])
+  assert.deepEqual(actions,['drop','cancel'])
 })

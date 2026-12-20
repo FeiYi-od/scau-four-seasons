@@ -354,6 +354,9 @@ kbd{display:inline-flex;align-items:center;justify-content:center;white-space:no
 body[data-flight] #hud{visibility:hidden;pointer-events:none}
 
 .using-pad .look-intro{display:none}
+#hud.using-pad .pad-court #keys{display:flex;width:max-content;max-width:90vw;flex-wrap:wrap;gap:6px 14px;padding:7px 14px;background:#06141bc9;border-radius:8px}
+#hud.using-pad .pad-court :is(#touch-buttons,#stick){display:none}
+#hud.using-pad.immersive .pad-court #messages{bottom:calc(var(--bottom) + 75px)}
 #hud.using-pad button.pad-focus:focus{outline:3px solid #ffc34d;outline-offset:-3px;box-shadow:inset 0 0 0 5px #183f38}
 .using-pad.immersive #interaction{display:flex}
 .using-pad.immersive #interaction:has(button[data-action="phone"]){display:none}

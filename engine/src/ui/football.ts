@@ -86,7 +86,7 @@ export class FootballHud{
     this.edge.style.setProperty('--bearing',(off?Math.atan2(y,-x*camera.aspect)+Math.PI/2:0)+'rad')
     setText(this.signal,off?Math.round(d)+' m':'')
   }
-  frame(hidden:boolean){
+  frame(hidden:boolean,pad=false,carrier?:number){
     const s=this.w.state,m=s.football,t=s.tick
     const opacity=m?matchOverlay(m,t):0
     this.veil.hidden=opacity<=0
@@ -117,6 +117,7 @@ export class FootballHud{
     const [home,away]=soccer.teams.map(esc)
     const phase=m?.phase,live=!!m&&!!m.players.length&&!['gather','leave','result','huddle','lineup'].includes(m.phase)
     this.leave.hidden=!m?.drill
+    if(m?.drill)setText(this.leave.querySelector('kbd')!,pad?'↓':'X')
     this.board.hidden=!live
     this.power.hidden=!this.v.footballWind
     if(!this.power.hidden)this.power.style.setProperty('--power',String(clamp(this.v.footballWind+.22)))
@@ -135,7 +136,7 @@ export class FootballHud{
         const stat=(nums:number[],label:string)=>'<div><b>'+nums[0]+'</b><small>'+label+'</small><b>'+nums[1]+'</b></div>'
         message='<div class="ws-results"><small>'+(m.end==='golden'?'金球决胜':'全场结束')+'</small><strong>'+title+'</strong>'+
           '<div class="ws-result-score">'+home+'<em>'+l+'  ∶  '+r+'</em>'+away+'</div>'+stat(m.shots,'射门')+
-          stat(m.passes,'传球')+stat(m.saves,'扑救')+action('leave','回到球场','X')+'</div>'
+          stat(m.passes,'传球')+stat(m.saves,'扑救')+action('leave','回到球场',pad?'↓':'X')+'</div>'
       }else if(live){
         const seconds=matchTime(f,m)
         this.board.classList.toggle('ws-drill',!!m.drill)
@@ -160,23 +161,31 @@ export class FootballHud{
           if(m.set&&!m.set.run&&!this.v.footballWind){
             const take=m.server==='player',shot='<kbd>'+(classic?'D':'K')+'</kbd>',pass='<kbd>'+(classic?'S':'J')+'</kbd>'
             const aimed=m.drill||m.restart==='penalty'||m.restart==='free-kick'
-            const instruction=aimed?(this.v.compact?'摇杆选角 · 按住蓄力，松开射门':
+            const instruction=pad?(aimed?'<kbd>左摇杆</kbd> 选角　按住 <kbd>B</kbd> 蓄力，松开射门'+(m.drill?'　<kbd>←</kbd> 重摆　<kbd>→</kbd> 换练习':''):
+              '<kbd>A</kbd> 传球　左摇杆选队友'):aimed?(this.v.compact?'摇杆选角 · 按住蓄力，松开射门':
               shot+' 蓄力　<kbd>'+(classic?'← →':'A D')+'</kbd> 选角度　松开射门'+(m.drill?'　<kbd>'+(m.drill==='penalty'?'3':'2')+'</kbd> 换练习':'')):
               (this.v.compact?'按传球开出':pass+' 传球　方向选队友'+(m.restart==='kickoff'?toggle:''))
             hint=take?labels[m.restart]+'　'+instruction:side+' · '+labels[m.restart]
           }else if(m.drill||m.set)hint=''
           else if(m.called!==undefined&&t-m.called<55)hint='已要球'
+          else if(pad)hint=(carrier===1?'<kbd>LT</kbd> 跟防　<kbd>B</kbd> 近身抢断':
+            '<kbd>A</kbd> '+(carrier===0?'要球':'短传')+'　<kbd>Y</kbd> 直塞　<kbd>X</kbd> 高传　<kbd>B</kbd> 蓄力射门')+
+            '　<kbd>RT</kbd> 冲刺　<kbd>LB</kbd> 看球　<kbd>↓</kbd> 离场'
           else if(!this.v.compact&&(switched||age<7&&m.elapsed<HZ*7))hint=map+toggle
           else if(!this.v.compact&&age<10&&m.elapsed<HZ*10)hint='<kbd>Q</kbd> 看球　按住 '+(classic?'D':'K')+' 蓄力，按左或右选角度，松开射门'
         }
       }
     }else if(t-this.practiceGoal<HZ*1.7)message='<div class="ws-whistle"><strong>好球</strong></div>'
     else if(soccer.available||soccer.carrying){
-      const desktop=!this.v.compact
-      if(soccer.canAsk&&desktop){
-        hint='<kbd>'+(classic?'F':'E')+'</kbd> 找'+esc(soccer.host?this.w.targetName(soccer.host):'队长')+'约球'
+      const desktop=pad||!this.v.compact
+      if(pad&&soccer.training){
+        hint='<kbd>B</kbd> 蓄力射门　<kbd>A</kbd> 短传　<kbd>RT</kbd> 冲刺　'+
+          (soccer.zone?'<kbd>←</kbd> 回球　<kbd>→</kbd> 点球　':'')+
+          (soccer.canAsk?'<kbd>RB</kbd> 约球　':'')+'<kbd>↓</kbd> 结束'
+      }else if(soccer.canAsk&&desktop){
+        hint='<kbd>'+(pad?'Y':classic?'F':'E')+'</kbd> 找'+esc(soccer.host?this.w.targetName(soccer.host):'队长')+'约球'
       }else if(!soccer.training&&desktop&&(soccer.carrying||soccer.distance<1.82)){
-        hint='<kbd>1</kbd> 踢足球'+(soccer.carrying?'':'　<kbd>G</kbd> 抱起')
+        hint='<kbd>'+(pad?'←':'1')+'</kbd> 踢足球'+(soccer.carrying?'':'　<kbd>'+(pad?'↓':'G')+'</kbd> 抱起')
         if(soccer.zone&&!soccer.carrying&&soccer.host&&t-this.entered<7*HZ)
           hint+='　找门边的'+esc(this.w.targetName(soccer.host))+'约球'
       }else if(soccer.training&&desktop&&(switched||t-this.practiceSince<9*HZ)){

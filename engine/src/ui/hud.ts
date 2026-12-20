@@ -852,18 +852,27 @@ export class HUD{
     if(guided&&retrieve)commands.push(['G','取出'+retrieve.name])
     if(guided&&panel&&cmd!=='panel')commands.push(['F',panelLabel])
     if(guided&&game)commands.push(['X','结束'])
+    const padSport=this.controls.usingPad&&this.controls.padSport
+    const court=padSport==='badminton'||padSport==='basketball'
+    c.play.classList.toggle('pad-court',court)
     if(this.controls.usingPad){
       const bindings:Record<string,string>={
         WASD:'左摇杆',鼠标:'右摇杆',Shift:'A',空格:vehicle?'RB':'X',Ctrl:'LS',C:'视图',
-        E:'Y',F:'→',G:'↓',X:'B',P:'↑',B:vehicle?'LS':racket||b?'LB':'←',R:'RB',Q:a.device?'LT':'LB',Y:'LB',
+        E:'Y',F:'→',G:'↓',X:'B',P:'↑',B:vehicle?'LS':'←',R:'RB',Q:a.device?'LT':'LB',Y:'LB',
         W:'RT',S:'LT','W S':'RT / LT','A D':'左摇杆','Q R':'LB / RB',拖动:'右摇杆',
         左键:'RT',按住左键:'按住 RT',长按左键:'按住 RT','左键 / 右键':'LT / RT','W / S':'左摇杆'
       }
-      if(foot?.available&&(foot.training||foot.play)){
-        Object.assign(bindings,{S:'→',J:'→',W:'RB',I:'RB',A:'X',O:'X',D:'RT',K:'RT',B:'↓'})
-      }
       key=cmd==='panel'?'→':bindings[key]??key
-      commands=commands.map(([k,t])=>[bindings[k]??k,t])
+      if(padSport==='football')commands=[] // The pitch owns its own prompts, including set pieces.
+      else if(padSport==='badminton'){
+        label=''
+        commands=[[feed||b?.phase==='serve'?'A':'Y',feed||b?.phase==='serve'?'发球':'高远'],['B','吊球'],['X','扣杀'],['RB','跳跃'],['RT','冲刺'],['↓',b?'结束':'放下']]
+      }else if(padSport==='basketball'){
+        if(cmd==='serve')key='A'
+        commands=item?[['按住 X','蓄力投篮'],...(a.dribble?[['LT','抱稳'],['右摇杆横拨','换手']]:[]),['RT','冲刺'],['↓','放下']]:
+          [['A','回球'],['RT','冲刺']]
+        if(game)commands.push(['B','结束'])
+      }else commands=commands.map(([k,t])=>[bindings[k]??k,t])
     }
     const tip=!(foot?.canAsk||foot?.training||w.state.football)&&(guided||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
     setHTML(c.interaction,tip)
@@ -924,7 +933,8 @@ export class HUD{
         }
       }
       c.stick.hidden=!!(a.seated||a.transition||a.righting)
-    }else setHTML(c.keys,guided||showCart?hints(commands):'')
+    }
+    if(!v.compact||court)setHTML(c.keys,guided||showCart?hints(commands):'')
     c['mark-center'].classList.toggle('active',v.first&&!a.device&&!!holding)
     c.hold.hidden=!holding
     if(holding){
@@ -944,7 +954,7 @@ export class HUD{
     setHTML(c.status,output)
     const challenge=w.state.challenge
     if(b){
-      const line=b.phase==='serve'&&b.server==='player'&&b.ready?(v.compact?'发球':'左键发球'):b.message
+      const line=b.phase==='serve'&&b.server==='player'&&b.ready?(this.controls.usingPad?'A 发球':v.compact?'发球':'左键发球'):b.message
       setHTML(c.goal,'<div class="rally'+(b.ready?' ready':'')+'"><strong>'+b.score.join(' ∶ ')+
         '</strong><b>'+esc(line)+'</b>'+btn('cancel','close','结束单打')+'</div>')
     }else if(game&&challenge){
@@ -1037,7 +1047,7 @@ export class HUD{
     if(this.view.compact&&(this.w.state.training||this.w.state.football?.drill||this.w.state.football?.set)&&!this.phone.open)this.presence.wake()
     this.presence.frame()
     this.atlas.update()
-    this.football.frame(this.photo||this.muted||this.phone.open||this.worldMap.open)
+    this.football.frame(this.photo||this.muted||this.phone.open||this.worldMap.open,this.controls.usingPad,this.controls.ballCarrier)
     this.trail.update(this.presence.guided&&this.showRoute&&!this.photo&&!this.muted?this.atlas.path:undefined)
     if(this.photo||this.muted){this.trailVisible(false);return}
     if(this.walkingPhone)return
