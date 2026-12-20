@@ -875,7 +875,9 @@ export class HUD{
     if(parcel){label='打开包裹';key='E';symbol='unbox';cmd='parcel-collect'}
     const signal=!!(cmd==='use'&&(hail&&symbol==='hand'||meeting&&canSit&&nearbySeat?.host===shuttleId))
     c.interaction.classList.toggle('signal',signal)
-    if(signal&&v.compact&&!this.phone.open)this.presence.wake()
+    // Arrival can outlast the touch idle timer. The actual interaction
+    // must be tappable as soon as the driver stops or a parcel lands.
+    if((signal||parcel)&&v.compact&&!this.phone.open)this.presence.wake()
     const tip=!(foot?.canAsk||foot?.training||w.state.football)&&(parcel||guided||greeting||signal||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
     setHTML(c.interaction,tip)
     if(v.compact){

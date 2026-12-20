@@ -30,7 +30,12 @@ export function landing(w:World){
     const top=vadd(low,[0,8.6,0])
     const hit=p.cast(low,top,.43,ignore),panel=p.stream?.data.cover?.cast(low,top)
     const headroom=Math.min(hit?.distance??9,panel?.distance??9)
-    const height=headroom>=4.6?Math.min(7,headroom-1.9):Math.max(.41,Math.min(1.35,headroom-.3))
+    // Probe the deployed skirt separately. A lane between two trees or a
+    // balcony can admit the carton but not the full span of the canopy.
+    const skirt=vadd(pos,[0,1.02,0]),ceiling=vadd(pos,[0,8.36,0])
+    const opening=headroom>=4.6?p.cast(skirt,ceiling,.86,ignore):undefined
+    const space=Math.min(headroom,opening?opening.distance+1.02:Infinity)
+    const height=space>=4.6?Math.min(7,space-1.9):Math.max(.41,Math.min(1.35,headroom-.3))
     return {p:pos,height,yaw:a.yaw+angle,at:w.state.tick,arrival:w.state.tick+duration(height)}
   }
 }
