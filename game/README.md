@@ -1,5 +1,9 @@
 # 给《游历五山》加一个玩法
 
+**[修改引擎源码](../engine/README.md)** · [运行示例](#先跑一次) · [接口](../tools/gamekit/PACKS.md) · [自己的包](packs/)
+
+已支持的动作可以直接组合。需要新动作、物理、模型导入或事件时，在同仓 [engine/src](../engine/src/) 写 TypeScript，附上 [测试](../engine/tests/)，和玩法包一样向 `main` 提 PR。
+
 游戏包含[华山路网和建筑重建，可查看落位图与实拍](roads/README.md)。含有 `campus.hsroads` 的基础版已内置整片区域，构建时自动沿用原生地形和碰撞。`--original-roads` 始终保留锁定的基础版，只在旧版上能看到重建前的对照。
 
 想在西北广场试骑滑板车或驾驶方程式赛车？[校园载具试玩](rides/README.md)可用 `--rides` 从 Blender 源码装配 11 款车，沿用手机「出行」和原有驾驶操作。
@@ -119,7 +123,7 @@ python3 -I tools/gamekit/build.py --serve
 | 追到是谁写的、改了哪里 | 按实体 ID 查来源文件、JSON 指针和引用。用浏览器里的 Agent 接口预演改动。 |
 | 改楼、地形和模型 | 按[建模流程](../tools/site_patch/README.md)从同版底本取件、回装、登记[偏差](../docs/model-deviations/)。模型经编译和通行检查后再随新版底图上线。 |
 
-这里开放的是**游戏运行版、玩法数据接口和共建工具**。底层渲染、物理、模型导入和新组件的源码另行维护，需要相应仓库权限。可以直接提需求并附可复现的点位、数据包或录像。旧 `web/` 是《五山来信》存档。不要直接改压缩后的引擎、`base.json` 或 `gh-pages`。
+例如球类活动可以用 `zone.entered`、`zone.exited` 监听一个指定物品，用 `zone.settled` 检查它已经放稳。需要按方向判断完整过线时，请扩展 [传感器](../engine/src/kernel/world.ts) 和 [事件类型](../engine/src/kernel/catalog.ts)。[《五山来信》](../docs/archive/letters.md)已归档。
 
 ## 试玩、投稿与上线
 

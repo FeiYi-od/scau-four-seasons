@@ -1,0 +1,200 @@
+{
+  "archives": {
+    "model": "173e379b5b18124d106c36250190dacd4a9438e59d0c60c60e106235ed213faf",
+    "path": "campus/art/archives.json.gz",
+    "sha256": "af643df062f6dcaecc4d69db5f82e4b1f3ea9125af24fe89b00771645203822b",
+    "bytes": 6928
+  },
+  "tianjiabing": {
+    "model": "3bf51f626ef51138bfaca2fe70a11c0dfc20e30ee930bc8db0ec978f64225df9",
+    "path": "campus/art/tianjiabing.json.gz",
+    "sha256": "04692adfec60dc3848e71522f033747918782dbaa9a80c2d0e38f6850001cbd9",
+    "bytes": 7064
+  },
+  "zhuyuan": {
+    "model": "a15d3b4a6e2f6ba2d4b8311314990d0c97d9547669d93fb6f43b1116efb40ac6",
+    "path": "campus/art/zhuyuan.json.gz",
+    "sha256": "dad688c84a004842d44f0830388a0bf3bb0c2e78852ed528e5b212676cbe0308",
+    "bytes": 26577
+  },
+  "bamboo": {
+    "model": "538c9d5a890fd69621c61585da1d1ca8d7965b3b7552a2e388df4ca41be4d2e4",
+    "path": "campus/art/bamboo.json.gz",
+    "sha256": "fc9aefa488744a9ea4580b0ee9a9b5c0eac016d9d85ae1ed30b07a4d1efdbfdf",
+    "bytes": 5525
+  },
+  "infobldg": {
+    "model": "ba513e6c13879ebee535df74a4d3e479f76c265066e9537656d72c4f7c9ea825",
+    "path": "campus/art/infobldg.json.gz",
+    "sha256": "3ef6fe9b417f56ca93d56b304df39abaece952b9d874af2b59b94f3776aa81c8",
+    "bytes": 5831
+  },
+  "dingying": {
+    "model": "564f16188d2d0989f682822ef79a34a8161e1a90c4ad45adabdc6bf89a3285ff",
+    "path": "campus/art/dingying.json.gz",
+    "sha256": "0260a67a7a444c4191c7d27ef88e3dd87b9d33ba27e29cb554436492c1f29350",
+    "bytes": 2993
+  },
+  "dulei": {
+    "model": "976077fb618ea5323bcfffd6c4114ac8b66833f1e56a5dff170bd20518a8d072",
+    "path": "campus/art/dulei.json.gz",
+    "sha256": "9f158cbe80d7f8ad22ca4021e4e8cdb510fd4ad00887388eb99658879b444b71",
+    "bytes": 2293
+  },
+  "sichuang36": {
+    "model": "a5a173971bb1753effff070612528b229708a47159452b7bafd5f6046536222b",
+    "path": "campus/art/sichuang36.json.gz",
+    "sha256": "c37270329385b86a753bb851b6c077d6587c9a3150d1b47950363578e8333401",
+    "bytes": 1247
+  },
+  "sichuangfood": {
+    "model": "60577edb9d94fb3f3a00186231d412baddd1d5cbd8f84a1bfc7925435b2c9549",
+    "path": "campus/art/sichuangfood.json.gz",
+    "sha256": "42ab1f9601c2800a0f6f880ec36655b7272454236eca734de0d2fa4e58c76f8a",
+    "bytes": 1721
+  },
+  "huarui": {
+    "model": "e19f39ab845458090d8d6c8dd5e205c3a2b0036c19c60d60a747c9c2e1d90474",
+    "path": "campus/art/huarui.json.gz",
+    "sha256": "793c1b40cc40f12841347fa3bbbb9c297080e435c097d41aaab10ca8df473ad0",
+    "bytes": 2022
+  },
+  "ruting": {
+    "model": "c0fd680b140a2150d91808fb312663fd560ffff90ef0852e167618cf64c7b7ef",
+    "path": "campus/art/ruting.json.gz",
+    "sha256": "eb7f45a9bb196825cc966a9e04c85a9132fbcdcfa62336986e000673bad0cf71",
+    "bytes": 5771
+  },
+  "poyang": {
+    "model": "f4d7abc9036b0907467238c182045994ff9d96095deb514d8a06b875e79c45ef",
+    "path": "campus/art/poyang.json.gz",
+    "sha256": "abd9fabdfc77644ef2a91cffceca4937a8400af26a5f33c61bc1bf3c53b58272",
+    "bytes": 6139
+  },
+  "ruyuan": {
+    "model": "f1c67fef1e7efea27f8ef4a04f5fd02d01fcb4a9fd4867bf33dfe79c995777b6",
+    "path": "campus/art/ruyuan.json.gz",
+    "sha256": "6fcd0a14a47a94110833d4d9d56a1f40c2e0b8d2ac7c6556baf423cce3be6054",
+    "bytes": 3480
+  },
+  "dorm9": {
+    "model": "d828ac8dcda1a907fc8958ce16bbab712ad0f613e6fbacba06f868b0a48b2912",
+    "path": "campus/art/dorm9.json.gz",
+    "sha256": "a1d99d901932d85936e2720218572e13cc758da42509ac3512b8b252842bc136",
+    "bytes": 14506
+  },
+  "linfeng": {
+    "model": "475a0bf7a6a18302d7422893d7af492ee25ad5f63c7d415a145eaaa7ff4ad60c",
+    "path": "campus/art/linfeng.json.gz",
+    "sha256": "8183c0505489ebf88be41f5861d282c78488bbab06c2592ba95b84dc10ed9825",
+    "bytes": 2063
+  },
+  "arbgate": {
+    "model": "faf8a4a4adbe0fa02f1d3c96eff45cebcc77383ad84013c241c700efcc25d424",
+    "path": "campus/art/arbgate.json.gz",
+    "sha256": "b837cd3f769ce09ceae8eada3360dd41a9aabfe7c63bd7ca1a0ace3698f773dd",
+    "bytes": 1768
+  },
+  "twelve": {
+    "model": "77c4b5d313d56d0a2b6f0687bcf2de003c6a4220cd10ae9265e79916a431f616",
+    "path": "campus/art/twelve.json.gz",
+    "sha256": "2f842a99ee8c62071237464f23bcd96aca35d5d1a914de62f5116a8a48c41668",
+    "bytes": 4034
+  },
+  "thirteen": {
+    "model": "bbe8dd094d38adbeecb76e2a522084ee664952ad53a5018aa2da3543a81e3442",
+    "path": "campus/art/thirteen.json.gz",
+    "sha256": "58ed55c0c12d0b538012435015c9897916102c7462fd524807ce55ba5cfd151f",
+    "bytes": 3464
+  },
+  "hospital": {
+    "model": "06ae2399e6f07f2b54b6a0f45e4a2f50ae0ad43957b3e23e62c2a0172ea8f237",
+    "path": "campus/art/hospital.json.gz",
+    "sha256": "af422179e7d525d7bc27920c37e4e4b12cf8f9a3b4625100972b1a480368bf24",
+    "bytes": 40223
+  },
+  "qilin31": {
+    "model": "4d7897fe6bd7e7f30d783bf1098b2b9ee9bab8cdfd14b318482e346be70aad03",
+    "path": "campus/art/qilin31.json.gz",
+    "sha256": "6865e967c982411d7bba058c7b6a31cdb1c7ea4f6880ddc8ff7e5dd34b7de8a8",
+    "bytes": 12647
+  },
+  "qilin32": {
+    "model": "d20b63ac3eca54f04817e46366981e5537114bac5af7c7db4e801db9b45add5c",
+    "path": "campus/art/qilin32.json.gz",
+    "sha256": "f25cbb0aaacc7246fed2bd6ebc7a6334eb38c6207fe88983c3c7c68fcee0438e",
+    "bytes": 21729
+  },
+  "qilin35": {
+    "model": "02f04771d17037d1afb1f92fb9068bf28abed02614bdaabdb0e5aec1c0b65f3c",
+    "path": "campus/art/qilin35.json.gz",
+    "sha256": "d7218c38d86d370fdf02a8e86ece1d43da5c4fcd6127256275cdf98e6f47fd28",
+    "bytes": 14835
+  },
+  "qilin36": {
+    "model": "2af23cadd91243aea6b50464b546fb610425d19802ceb658a93e7730128b6a0e",
+    "path": "campus/art/qilin36.json.gz",
+    "sha256": "20971ad18b68f83b39ab1e7978132de14ca33832b116e19677a58c273e57264f",
+    "bytes": 25160
+  },
+  "qilin37": {
+    "model": "a121beb911731872a74176f80ef0c5548052943a949d2f84858e44d1a35ce028",
+    "path": "campus/art/qilin37.json.gz",
+    "sha256": "da3d4bee06c674280f5cdc8612a584894c8826db0b66bd525644641bf73cd65a",
+    "bytes": 24803
+  },
+  "qilin40": {
+    "model": "aad9469730755d58faf68ba9bf804a017c2a4a1772fb0d4b7e39a4b8609981d6",
+    "path": "campus/art/qilin40.json.gz",
+    "sha256": "4476d4a61a2d6d1bc5f257067e6541f1aeff351c38a08c8d78853ca70906dd77",
+    "bytes": 38080
+  },
+  "eastpool": {
+    "model": "6d193f6f9592d3a948aa25d0e122cf349cefda70420d7013a1c884b3fd2695a2",
+    "path": "campus/art/eastpool.json.gz",
+    "sha256": "2ba295acc92ca0ce5d1f38bf09c1cce6971d33b1b76ef00c8b8e7c7e14766ebf",
+    "bytes": 6738
+  },
+  "weststand": {
+    "model": "ca5a7511e6aa97abce78e9ed21bdda16caef4adfff05e952f30f0547b72eef70",
+    "path": "campus/art/weststand.json.gz",
+    "sha256": "5871d678eabc03a3d0943d32c253a3753493bd5354c32a88da2a2481a881d5f6",
+    "bytes": 5658
+  },
+  "maker18": {
+    "model": "16d4ca4b1b83cd020c8ec310f91335e2b4a20bb8a8ae2f1c2bd5abc9a745b84d",
+    "path": "campus/art/maker18.json.gz",
+    "sha256": "ba452817fb2842d9ecb1476276d161920ff424e947ac63bb36faf219664d4db5",
+    "bytes": 9747
+  },
+  "tsnorth": {
+    "model": "0d18968c3c3ab933b029b278772909baf887db88eee09750db2dbbcdf1f56045",
+    "path": "campus/art/tsnorth.json.gz",
+    "sha256": "3d8b01b409659ddde36d0480bc0b91c411c23d38b3500e330b38d52ef8968eb2",
+    "bytes": 1523
+  },
+  "eastwall": {
+    "model": "240de1fe1bff14e26d65ce99461435505617de9a3ee39b148aadf9e6cd3ac376",
+    "path": "campus/art/eastwall.json.gz",
+    "sha256": "090fac1c26aa5e7ed5f1a9339bdcba8f859667fad51be5423e6f220863abdac3",
+    "bytes": 3575
+  },
+  "huijinggate": {
+    "model": "6f8bf756d460ff1bf46b4055d499d8bcb2c97138b86983cf8e8346172dd2f9e0",
+    "path": "campus/art/huijinggate.json.gz",
+    "sha256": "a9f6db519ad6467515932015b32cd7094b210399b14140891990055c92616089",
+    "bytes": 5182
+  },
+  "eastlab": {
+    "model": "691166d2421f93355c056e1486cab03186346dfc99afbb7b786cef9e89399196",
+    "path": "campus/art/eastlab.json.gz",
+    "sha256": "6f6c83be9423436080087d7cdae9f0f9f2a95a0b8a31ac621bf6e9d0d61d4d93",
+    "bytes": 159937
+  },
+  "ts13": {
+    "model": "b30335f303c47ae3f3717d5c2697a7812a7e40128635ce59667038b3c8e3c032",
+    "path": "campus/art/ts13.json.gz",
+    "sha256": "c5e81870b341e210296ed59f578e4e4f1444f77099d5cae44f951462905be8f3",
+    "bytes": 10555
+  }
+}

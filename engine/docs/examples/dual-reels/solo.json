@@ -1,0 +1,61 @@
+{
+  "steps": [
+    {
+      "cmd": {
+        "type": "action",
+        "id": "lines.both"
+      },
+      "ticks": 4
+    },
+    {
+      "cmd": {
+        "type": "tether",
+        "op": "cast",
+        "hand": "left",
+        "aim": [
+          -4,
+          8,
+          -9
+        ]
+      },
+      "ticks": 31
+    },
+    {
+      "cmd": {
+        "type": "tether",
+        "op": "release"
+      },
+      "ticks": 245
+    }
+  ],
+  "assertions": [
+    {
+      "kind": "count",
+      "on": {
+        "type": "flight.landed",
+        "where": {
+          "paired": false
+        }
+      },
+      "equals": 1
+    },
+    {
+      "kind": "count",
+      "on": {
+        "type": "activity.completed",
+        "subject": "lines.both"
+      },
+      "equals": 0
+    },
+    {
+      "kind": "count",
+      "on": {
+        "type": "state.changed",
+        "where": {
+          "key": "lines.peak"
+        }
+      },
+      "equals": 0
+    }
+  ]
+}

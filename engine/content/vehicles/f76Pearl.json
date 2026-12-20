@@ -1,0 +1,215 @@
+{
+  "frontHub": [
+    0,
+    0.206,
+    -0.604
+  ],
+  "rearHub": [
+    0,
+    0.1905,
+    0.521
+  ],
+  "wheelRadius": 0.1905,
+  "frontRadius": 0.206,
+  "wheelbase": 1.125,
+  "steeringAxis": [
+    0,
+    0.944,
+    0.33
+  ],
+  "steeringPivot": [
+    0,
+    0.591,
+    -0.452
+  ],
+  "parts": {
+    "FrontWheel": {
+      "pivot": [
+        0,
+        0.206,
+        -0.604
+      ],
+      "box": {
+        "min": [
+          -0.058105,
+          -0.000055,
+          -0.810055
+        ],
+        "max": [
+          0.058105,
+          0.412055,
+          -0.397945
+        ],
+        "size": [
+          0.116211,
+          0.412109,
+          0.412109
+        ]
+      }
+    },
+    "RearWheel": {
+      "pivot": [
+        0,
+        0.1905,
+        0.521
+      ],
+      "box": {
+        "min": [
+          -0.062988,
+          0.00007,
+          0.33057
+        ],
+        "max": [
+          0.062988,
+          0.38093,
+          0.71143
+        ],
+        "size": [
+          0.125977,
+          0.380859,
+          0.380859
+        ]
+      }
+    },
+    "Steering": {
+      "pivot": [
+        0,
+        0.591,
+        -0.452
+      ],
+      "box": {
+        "min": [
+          -0.362305,
+          -0.000055,
+          -0.810055
+        ],
+        "max": [
+          0.362305,
+          1.256527,
+          -0.268406
+        ],
+        "size": [
+          0.724609,
+          1.256582,
+          0.541648
+        ]
+      }
+    }
+  },
+  "source": {
+    "stem": "b110s",
+    "key": "f76Pearl",
+    "source": "https://github.com/KevinYoung-Kw/scau-four-seasons/pull/31",
+    "revision": "3a70d7d46b01bb1e0be152913b00b12a4523b9a6",
+    "author": "Qiongkura",
+    "sha256": "f1581dc94834d966073f77511a718a9681a1aa8a8cdba53c535ed1e732faa4fd",
+    "hubs": {
+      "front": [
+        0,
+        0.206,
+        -0.604
+      ],
+      "rear": [
+        0,
+        0.1905,
+        0.521
+      ]
+    },
+    "groups": [
+      {
+        "role": "frame",
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "sourceTriangles": 71842,
+        "parts": 186
+      },
+      {
+        "role": "steering",
+        "pivot": [
+          0,
+          0.591,
+          -0.452
+        ],
+        "sourceTriangles": 45784,
+        "parts": 129
+      },
+      {
+        "role": "front",
+        "pivot": [
+          0,
+          0.206,
+          -0.604
+        ],
+        "sourceTriangles": 33204,
+        "parts": 64
+      },
+      {
+        "role": "headlamp",
+        "pivot": [
+          0,
+          0.596,
+          -0.596
+        ],
+        "sourceTriangles": 4608,
+        "parts": 3
+      },
+      {
+        "role": "glassFrame",
+        "pivot": [
+          0,
+          0,
+          0
+        ],
+        "sourceTriangles": 1020,
+        "parts": 1
+      },
+      {
+        "role": "stop",
+        "pivot": [
+          0,
+          0.5799,
+          0.77094
+        ],
+        "sourceTriangles": 1944,
+        "parts": 2
+      },
+      {
+        "role": "stand",
+        "pivot": [
+          -0.126,
+          0.208,
+          0.168
+        ],
+        "sourceTriangles": 2180,
+        "parts": 3
+      },
+      {
+        "role": "rear",
+        "pivot": [
+          0,
+          0.1905,
+          0.521
+        ],
+        "sourceTriangles": 42800,
+        "parts": 99
+      }
+    ],
+    "base": {
+      "file": "f76Pearl.glb.gz",
+      "triangles": 11382,
+      "draws": 8,
+      "sha256": "aef1d78c0d7ba6c0df36f376115b59ffe1fd2ea0fa7c76dd98ab7038fda66abb",
+      "bytes": 128045
+    },
+    "near": {
+      "file": "f76PearlNear.glb.gz",
+      "triangles": 113554,
+      "draws": 8,
+      "sha256": "a60847bcf1510679f1328990ee0aa09c83caf4e16493f401f255c6efb62fb617",
+      "bytes": 1031680
+    }
+  }
+}

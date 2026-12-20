@@ -1,0 +1,66 @@
+{
+  "schema": 1,
+  "coordinateFrame": "Three XYZ metres [east,up-datum,-north]",
+  "datum": 6.13,
+  "sites": [
+    {
+      "id": "taishan-dorm-09",
+      "asset": "dorm9",
+      "name": "泰山九栋 · 泰山 9 栋学生宿舍",
+      "zone": "taishan",
+      "codes": [
+        "TS-021"
+      ],
+      "collection": "R60 · 泰山公寓",
+      "parcel": "205502451",
+      "sha256": "243ce2dab4360de8e4d75b83e588fda5b900210526e098a039156d3238dd6064",
+      "glbSHA256": "d828ac8dcda1a907fc8958ce16bbab712ad0f613e6fbacba06f868b0a48b2912",
+      "digest": "4fdb060cd866c2d399000db6be1a962c3d89e657f73d92631fa1deb479a1c533",
+      "bytes": 92599,
+      "pivot": [
+        921.39,
+        -8.0527,
+        456.65
+      ],
+      "bounds": [
+        [
+          897.681,
+          -9.038,
+          445.307
+        ],
+        [
+          945.099,
+          16.824,
+          480.289
+        ]
+      ],
+      "counts": {
+        "objects": 1559,
+        "meshes": 1559,
+        "triangles": 3598914,
+        "roles": {
+          "stationery": 8,
+          "cabinet": 6,
+          "textile": 297,
+          "seat": 6,
+          "bed": 4,
+          "furniture": 135,
+          "window": 132,
+          "door": 398,
+          "other": 46,
+          "plant": 153,
+          "sign": 48,
+          "floor": 22,
+          "bag": 8,
+          "stair": 17,
+          "cup": 1,
+          "light": 7,
+          "utility": 266,
+          "computer": 3,
+          "column": 1,
+          "roof": 1
+        }
+      }
+    }
+  ]
+}

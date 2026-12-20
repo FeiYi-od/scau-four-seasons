@@ -1,0 +1,617 @@
+{
+  "schema": 1,
+  "id": "campus.qilin",
+  "title": "五山 · 分区原模",
+  "map": "campus",
+  "requires": [
+    "campus.world"
+  ],
+  "models": {
+    "qilin31": "models/qilin31.glb.gz",
+    "qilin32": "models/qilin32.glb.gz",
+    "qilin35": "models/qilin35.glb.gz",
+    "qilin36": "models/qilin36.glb.gz",
+    "qilin37": "models/qilin37.glb.gz",
+    "qilin40": "models/qilin40.glb.gz"
+  },
+  "entities": [
+    {
+      "id": "district.qilin31.south",
+      "name": "启林南 31 栋 · 南立面",
+      "p": [
+        965.81,
+        -13.732,
+        -74.48
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          969.98,
+          -2.21,
+          -100.67
+        ]
+      }
+    },
+    {
+      "id": "district.qilin31.entry",
+      "name": "启林南 31 栋 · 塔梯北口",
+      "p": [
+        981.03,
+        -9.0627,
+        -118.1
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          976.05,
+          -5.05,
+          -109.72
+        ]
+      }
+    },
+    {
+      "id": "district.qilin31.bridge",
+      "name": "启林南 31 栋 · 东连廊",
+      "p": [
+        980.43,
+        -8.074,
+        -110.08
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          977.27,
+          -6.84,
+          -112.32
+        ]
+      }
+    },
+    {
+      "id": "district.qilin31.upper",
+      "name": "启林南 31 栋 · 三层平台",
+      "p": [
+        980.11,
+        -5.034,
+        -111.99
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          980.51,
+          -3.73,
+          -121.35
+        ]
+      }
+    },
+    {
+      "id": "district.qilin31.gallery",
+      "name": "启林南 31 栋 · 北外廊",
+      "p": [
+        976.71,
+        -8.074,
+        -103.94
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          958.31,
+          -6.83,
+          -104.11
+        ]
+      }
+    },
+    {
+      "id": "district.qilin31.roof",
+      "name": "启林南 31 栋 · 屋面连廊",
+      "p": [
+        980.66,
+        10.243,
+        -103.83
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          971.6,
+          12.68,
+          -125.73
+        ]
+      }
+    },
+    {
+      "id": "district.qilin31",
+      "name": "启林南 31 栋",
+      "p": [
+        968.8051,
+        0.227,
+        -106.3961
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "qilin31"
+      }
+    },
+    {
+      "id": "district.qilin32.east",
+      "name": "启林南 32 栋 · 东侧庭院",
+      "p": [
+        998.41,
+        -14.3992,
+        -139.15
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          976.64,
+          -1.62,
+          -120.67
+        ]
+      }
+    },
+    {
+      "id": "district.qilin32.entry",
+      "name": "启林南 32 栋 · 核心筒西侧",
+      "p": [
+        946.22,
+        -8.743,
+        -134.07
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          953.8,
+          -6.19,
+          -132.83
+        ]
+      }
+    },
+    {
+      "id": "district.qilin32.north",
+      "name": "启林南 32 栋 · 北外廊",
+      "p": [
+        971.48,
+        -5.034,
+        -130.13
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          946.23,
+          -3.62,
+          -130.04
+        ]
+      }
+    },
+    {
+      "id": "district.qilin32.west",
+      "name": "启林南 32 栋 · 西接驳廊",
+      "p": [
+        914.22,
+        -5.034,
+        -130.04
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          935.21,
+          -3.75,
+          -130.23
+        ]
+      }
+    },
+    {
+      "id": "district.qilin32",
+      "name": "启林南 32 栋",
+      "p": [
+        945.9689,
+        7.3759,
+        -132.3662
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "qilin32"
+      }
+    },
+    {
+      "id": "district.qilin35.front",
+      "name": "启林南 35 栋 · 东侧庭院",
+      "p": [
+        1002.3,
+        -14.2475,
+        -202.68
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          981.12,
+          1.74,
+          -200.0
+        ]
+      }
+    },
+    {
+      "id": "district.qilin35.entry",
+      "name": "启林南 35 栋 · 东楼梯",
+      "p": [
+        986.52,
+        -8.8395,
+        -204.27
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          981.05,
+          -3.9,
+          -208.11
+        ]
+      }
+    },
+    {
+      "id": "district.qilin35.bridge",
+      "name": "启林南 35 栋 · 东连廊",
+      "p": [
+        979.76,
+        -1.644,
+        -205.13
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          979.55,
+          -0.47,
+          -213.01
+        ]
+      }
+    },
+    {
+      "id": "district.qilin35.gallery",
+      "name": "启林南 35 栋 · 北外廊",
+      "p": [
+        977.74,
+        -1.644,
+        -201.85
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          954.25,
+          -0.42,
+          -201.88
+        ]
+      }
+    },
+    {
+      "id": "district.qilin35",
+      "name": "启林南 35 栋",
+      "p": [
+        959.3844,
+        8.45,
+        -202.8808
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "qilin35"
+      }
+    },
+    {
+      "id": "district.qilin36.front",
+      "name": "启林南 36 栋 · 北立面",
+      "p": [
+        907.72,
+        -7.3449,
+        -244.75
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          920.9,
+          3.14,
+          -221.91
+        ]
+      }
+    },
+    {
+      "id": "district.qilin36.entry",
+      "name": "启林南 36 栋 · 西雨棚",
+      "p": [
+        870.58,
+        -7.7829,
+        -213.98
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          879.79,
+          -3.06,
+          -210.51
+        ]
+      }
+    },
+    {
+      "id": "district.qilin36.west",
+      "name": "启林南 36 栋 · 西楼梯平台",
+      "p": [
+        878.16,
+        -1.644,
+        -213.72
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          877.45,
+          -0.47,
+          -209.8
+        ]
+      }
+    },
+    {
+      "id": "district.qilin36.gallery",
+      "name": "启林南 36 栋 · 南外廊",
+      "p": [
+        976.85,
+        -1.644,
+        -216.84
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          950.57,
+          -0.33,
+          -216.96
+        ]
+      }
+    },
+    {
+      "id": "district.qilin36",
+      "name": "启林南 36 栋",
+      "p": [
+        928.2392,
+        7.0055,
+        -215.0174
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "qilin36"
+      }
+    },
+    {
+      "id": "district.qilin37.yard",
+      "name": "启林南 37 栋 · 内院阶梯",
+      "p": [
+        838.52,
+        -8.7728,
+        -281.27
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          827.56,
+          -3.85,
+          -281.33
+        ]
+      }
+    },
+    {
+      "id": "district.qilin37.entry",
+      "name": "启林南 37 栋 · 四柱半圆门廊",
+      "p": [
+        814.3,
+        -11.439,
+        -286.47
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          825.13,
+          -5.32,
+          -286.42
+        ]
+      }
+    },
+    {
+      "id": "district.qilin37.arc",
+      "name": "启林南 37 栋 · 半圆连廊",
+      "p": [
+        822.91,
+        -4.774,
+        -286.59
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          817.89,
+          -3.57,
+          -286.28
+        ]
+      }
+    },
+    {
+      "id": "district.qilin37.north",
+      "name": "启林南 37 栋 · 北外廊",
+      "p": [
+        829.14,
+        -4.774,
+        -276.75
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          854.38,
+          -3.44,
+          -276.73
+        ]
+      }
+    },
+    {
+      "id": "district.qilin37",
+      "name": "启林南 37 栋",
+      "p": [
+        843.8101,
+        2.3334,
+        -279.4654
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "qilin37"
+      }
+    },
+    {
+      "id": "district.qilin40.front",
+      "name": "启林南 40 栋 · 北立面",
+      "p": [
+        896.02,
+        -11.5612,
+        -328.67
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          916.9,
+          -0.3,
+          -304.62
+        ]
+      }
+    },
+    {
+      "id": "district.qilin40.entry",
+      "name": "启林南 40 栋 · 西山墙门牌",
+      "p": [
+        811.45,
+        -11.9258,
+        -298.78
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          822.11,
+          -4.62,
+          -301.6
+        ]
+      }
+    },
+    {
+      "id": "district.qilin40.gallery",
+      "name": "启林南 40 栋 · 南外廊西口",
+      "p": [
+        830.71,
+        -4.774,
+        -296.51
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          862.9,
+          -3.44,
+          -296.39
+        ]
+      }
+    },
+    {
+      "id": "district.qilin40.east",
+      "name": "启林南 40 栋 · 东段",
+      "p": [
+        987.63,
+        -12.1161,
+        -290.59
+      ],
+      "tags": [
+        "district.qilin_south"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          981.14,
+          -4.21,
+          -304.65
+        ]
+      }
+    },
+    {
+      "id": "district.qilin40",
+      "name": "启林南 40 栋",
+      "p": [
+        901.9165,
+        1.4232,
+        -301.1402
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "qilin40"
+      }
+    }
+  ]
+}

@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover,user-scalable=no">
+<title>五山 · 试衣间</title>
+<style>/*CSS*/</style>
+<main id="app">
+  <div id="stage" role="img" aria-label="拖动环看人物，滚轮或双指调整远近"></div>
+  <header>
+    <div class="brand">
+      <svg width="36" height="32" viewBox="0 0 40 32" aria-hidden="true"><path fill="currentColor" d="M0 4h7l5 15L17 4h6l5 15 5-15h7l-9 25h-6l-5-14-5 14H9z"/><path d="M15 1h10" stroke="#b85431" stroke-width="2"/></svg>
+      <b>五山</b><i></i>试衣间
+    </div>
+    <div class="top-actions">
+      <button id="auto" aria-label="自动环绕" title="自动环绕" aria-pressed="false"><i data-icon="orbit"></i></button>
+      <button id="focus" aria-label="人物近景" title="人物近景" aria-pressed="false"><i data-icon="focus"></i><span>近景</span></button>
+      <button id="reset" aria-label="回到正面" title="回到正面"><i data-icon="reset"></i></button>
+      <button id="full" aria-label="全屏" title="全屏"><i data-icon="expand"></i></button>
+    </div>
+  </header>
+  <section id="names" aria-label="角色">
+    <div class="folio"><span id="number">01</span><div></div><span id="total"></span></div>
+    <h1 id="name"></h1>
+    <div id="role"></div>
+    <div class="tabs" id="people"></div>
+  </section>
+  <section id="looks" aria-label="上衣">
+    <h2><i data-icon="shirt"></i>衣橱</h2>
+    <div class="look-list" id="choices"></div>
+  </section>
+  <div id="load" aria-live="polite"><span></span><p>正在试装</p></div>
+  <footer>
+    <div id="way" role="group" aria-label="移动方式" hidden></div>
+    <div id="motion" role="group" aria-label="动作"></div>
+    <div class="track">
+      <button id="play" title="播放或暂停" aria-label="暂停"><i data-icon="pause"></i></button>
+      <input id="time" aria-label="动作时间" type="range" min="0" max="1000" value="0">
+      <span id="readout">0.0 s</span>
+      <button id="speed" title="切换慢放速度" aria-label="切换速度，当前 1 倍">1×</button>
+    </div>
+  </footer>
+  <button id="credits" aria-label="模型与动作来源">AI 辅助制作 <i data-icon="info"></i></button>
+</main>
+<dialog id="info">
+  <button id="close" aria-label="关闭"><i data-icon="close"></i></button>
+  <h2>模型与动作</h2>
+  <p>这里的角色均为五山项目的原创虚拟人物。原画由 ImageGen 辅助创作，人物网格、服装、绑定与部分动作由腾讯混元 AI 生成。</p>
+  <p>试衣间用五山引擎的骨骼控制器实时渲染。每人共用一套头部、双手、下装和骨架，换装只切换外衣。</p>
+  <p>招手和待机使用 HY Motion 的动作数据，指路和交谈参考 CMU Graphics Lab Motion Capture Database 的真人动捕。引擎控制视线、指向、手型和落脚。行走与蹲行共用游戏中的步态控制器。</p>
+  <button id="details">查看制作与许可信息</button>
+  <pre id="legal" hidden></pre>
+</dialog>
+<!--boot-->
+</html>

@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "addon": "roam",
+  "map": "workshop",
+  "requires": ["workshop"],
+  "bindings": {"seat": "workshop.bench", "entry": "workshop.entry"}
+}

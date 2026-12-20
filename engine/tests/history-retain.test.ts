@@ -1,0 +1,147 @@
+// SPDX-License-Identifier: MIT
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+import {History,type Fact} from '../src/kernel/events'
+
+const ids=(events:readonly Fact[])=>events.map(e=>e.id)
+function emit(h:History,type:string,cause?:number){
+  return h.emit({origin:'system',subject:'resident',tick:h.seq+1,type,cause,data:{route:[type]}}).id
+}
+function overflow(h:History){
+  for(let n=0;n<h.capacity;n++)h.emit({origin:'physics',type:'step',subject:'player',tick:h.seq+1})
+  h.flush()
+}
+
+test('history / an active cause survives 4096 later events without extending pages or publishing it twice',()=>{
+  const h=new History(),seen:number[]=[]
+  h.subscribe(batch=>seen.push(...ids(batch)))
+  const request=emit(h,'requested'),job=emit(h,'accepted',request),idle=emit(h,'unrelated')
+  h.flush()
+  const page=h.since()
+  h.retain([undefined,job,job] as const)
+  assert.equal(h.seq,3)
+  assert.equal(h.epoch,0)
+  assert.deepEqual(h.since(),page)
+  assert.deepEqual(h.flush(),[])
+  assert.deepEqual(seen,[request,job,idle])
+  overflow(h)
+  const visible=h.since(0,undefined,2)
+  assert.deepEqual([visible.oldest,visible.cursor,visible.more,visible.truncated],[4,5,true,true])
+  assert.deepEqual(ids(visible.events),[4,5])
+  assert.deepEqual(h.since(0,{type:'accepted'}).events,[])
+  assert.equal(seen.length,4099)
+  assert.equal(h.trace(idle).missing,idle)
+  assert.deepEqual(ids(h.trace(job).path),[request,job])
+  assert.deepEqual(h.trace(request).children,[job])
+  const arrived=emit(h,'arrived',job)
+  h.flush()
+  assert.deepEqual(ids(h.trace(arrived).path),[request,job,arrived])
+  assert.equal(h.trace(arrived,2).missing,request)
+  assert.deepEqual(h.trace(job).children,[arrived])
+  assert.deepEqual(ids(h.since(4099).events),[arrived])
+  const save=h.ancestors([arrived])
+  assert.deepEqual(ids(save),[request,job,arrived])
+  save[0].data!.route=['edited']
+  assert.deepEqual(h.trace(request).path[0].data!.route,['requested'])
+  assert(Object.isFrozen(h.trace(request).path[0].data!.route))
+})
+
+test('history / replacing the active set keeps a shared parent and drops expired sibling work',()=>{
+  const h=new History(4)
+  const root=emit(h,'dispatch'),one=emit(h,'first',root),two=emit(h,'second',root)
+  h.flush()
+  h.retain([two,one])
+  assert.deepEqual(h.trace(root).children,[one,two])
+  overflow(h)
+  assert.deepEqual(h.trace(root).children,[one,two])
+  const follow=emit(h,'handoff',two)
+  h.flush()
+  h.retain([follow])
+  overflow(h)
+  assert.equal(h.trace(one).missing,one)
+  assert.deepEqual(h.trace(root).children,[two])
+  assert.deepEqual(ids(h.ancestors([follow,one,undefined])),[root,two,follow])
+  const before=h.since()
+  h.retain([])
+  assert.equal(h.trace(follow).missing,follow)
+  assert.deepEqual(h.ancestors([root,two,follow]),[])
+  assert.deepEqual(h.since(),before)
+})
+
+test('history / loaded parents survive unrelated refreshes but active references never leak across timelines',()=>{
+  const h=new History(3)
+  const weather=emit(h,'weather'),rain=emit(h,'rain',weather),job=emit(h,'accepted')
+  h.flush()
+  h.restore(h.seq,h.ancestors([rain,job]))
+  const delivered=emit(h,'delivered',job)
+  h.flush()
+  h.retain([delivered])
+  overflow(h)
+  assert.deepEqual(ids(h.trace(rain).path),[weather,rain])
+  assert.deepEqual(ids(h.trace(delivered).path),[job,delivered])
+  assert.deepEqual(h.trace(job).children,[delivered])
+  const snapshot=h.ancestors([delivered,rain])
+  h.retain([])
+  assert.deepEqual(ids(h.ancestors([rain])),[weather,rain])
+  assert.equal(h.trace(delivered).missing,delivered)
+  h.restore(h.seq,snapshot)
+  assert.deepEqual(h.since().events,[])
+  assert.deepEqual(ids(h.trace(delivered).path),[job,delivered])
+  const again=emit(h,'next',delivered)
+  h.flush()
+  h.retain([again])
+  h.restore(0)
+  assert.equal(h.epoch,3)
+  assert.deepEqual(h.ancestors([again,weather,job]),[])
+  assert.equal(h.trace(again).missing,again)
+  assert.equal(emit(h,'different'),weather)
+  h.flush()
+  assert.deepEqual(h.trace(weather).children,[])
+})
+
+test('history / the 256-fact budget gives both active jobs room before following a deep chain',()=>{
+  const h=new History(320)
+  let previous: number|undefined
+  for(let i=1;i<=300;i++)previous=emit(h,'link',previous)
+  const other=emit(h,'other')
+  h.flush()
+  h.retain([previous,other])
+  overflow(h)
+  const path=h.trace(previous!,256)
+  assert.equal(path.path.length,255)
+  assert.equal(path.missing,45)
+  assert.deepEqual(ids(h.trace(other).path),[other])
+  const save=h.ancestors([previous,other])
+  assert.equal(save.length,256)
+  assert.deepEqual(ids(save),Array.from({length:256},(_,i)=>i+46))
+  assert.equal(h.trace(45).missing,45)
+})
+
+test('history / an observer cannot change retention or pin facts before they are flushed',()=>{
+  const h=new History(1)
+  const job=emit(h,'job')
+  h.retain([job])
+  assert.deepEqual(h.trace(job).path,[])
+  h.flush()
+  h.retain([job])
+  let blocked=false
+  h.subscribe(()=>{
+    try{h.retain([])}catch(error){blocked=(error as Error).message==='observer-read-only'}
+  })
+  overflow(h)
+  assert(blocked)
+  assert.deepEqual(ids(h.trace(job).path),[job])
+})
+
+test('history / direct ids are bounded, and a link that had already expired stays missing',()=>{
+  const h=new History(260)
+  const missing=emit(h,'old')
+  const all=Array.from({length:260},()=>emit(h,'active',missing))
+  h.flush()
+  h.retain([missing,...all])
+  overflow(h)
+  assert.equal(h.trace(all[0]).missing,missing)
+  assert.deepEqual(ids(h.trace(all[255]).path),[all[255]])
+  assert.equal(h.trace(all[256]).missing,all[256])
+  assert.deepEqual(ids(h.ancestors(all)),all.slice(0,256))
+})

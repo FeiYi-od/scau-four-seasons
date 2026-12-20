@@ -1,0 +1,205 @@
+{
+  "pool": {
+    "from": "district.eastpool.entry",
+    "via": [
+      [
+        683.85,
+        468.21
+      ],
+      [
+        685.17,
+        468.19
+      ],
+      [
+        693.84,
+        468.24
+      ],
+      [
+        702.76,
+        467.29
+      ],
+      "district.eastpool.deck"
+    ],
+    "require": [
+      "eastpool-floor"
+    ]
+  },
+  "swim": {
+    "from": "district.eastpool.start",
+    "via": [
+      [
+        718.84,
+        416.8
+      ],
+      [
+        718.92,
+        434.34
+      ],
+      [
+        719.14,
+        462.39
+      ],
+      [
+        719.08,
+        467.42
+      ]
+    ],
+    "swim": 60,
+    "require": [
+      "eastpool-floor"
+    ]
+  },
+  "poolhall": {
+    "from": "district.eastpool.hall",
+    "via": [
+      [
+        700.48,
+        432.22
+      ],
+      [
+        697.93,
+        432.31
+      ]
+    ],
+    "require": [
+      "eastpool-floor"
+    ]
+  },
+  "stand": {
+    "from": "district.weststand.south",
+    "via": [
+      [
+        568.58,
+        416.6
+      ],
+      [
+        568.53,
+        409.23
+      ],
+      [
+        568.34,
+        407.92
+      ],
+      [
+        566.79,
+        407.89
+      ],
+      "district.weststand.aisle"
+    ],
+    "require": [
+      "weststand-floor"
+    ]
+  },
+  "maker": {
+    "from": "district.maker18.north",
+    "via": [
+      [
+        1051.3,
+        655.19
+      ],
+      [
+        1051.49,
+        665.21
+      ],
+      "district.maker18.door",
+      "district.maker18.lobby"
+    ],
+    "require": [
+      "maker18-floor"
+    ]
+  },
+  "makersouth": {
+    "from": "district.maker18.south",
+    "via": [
+      [
+        1051.55,
+        678.42
+      ],
+      [
+        1051.5,
+        670.73
+      ],
+      "district.maker18.door"
+    ],
+    "require": [
+      "maker18-floor"
+    ]
+  },
+  "northgate": {
+    "from": "district.tsnorth.entry",
+    "via": [
+      [
+        830.6,
+        483.2
+      ],
+      [
+        824.4,
+        483.32
+      ],
+      "district.tsnorth.inside"
+    ]
+  },
+  "eastwall": {
+    "from": "district.eastwall.entry",
+    "via": [
+      [
+        672.82,
+        446.68
+      ],
+      [
+        668.63,
+        446.74
+      ],
+      [
+        666.7,
+        446.73
+      ],
+      "district.eastwall.track"
+    ],
+    "require": [
+      "eastwall-floor"
+    ]
+  },
+  "huijing": {
+    "from": "district.huijinggate.entry",
+    "via": [
+      [
+        955.53,
+        707.55
+      ],
+      [
+        955.51,
+        700.92
+      ],
+      "district.huijinggate.inside"
+    ]
+  },
+  "chair": {
+    "from": "district.weststand.aisle",
+    "via": [
+      [
+        566.65,
+        395.16
+      ],
+      [
+        566.43,
+        386.84
+      ]
+    ],
+    "seat": "district.weststand.row.54.1.s13"
+  },
+  "bench": {
+    "from": "district.maker18.lobby",
+    "via": [
+      [
+        1058.66,
+        669.27
+      ],
+      [
+        1058.82,
+        670.14
+      ]
+    ],
+    "seat": "district.maker18.bench.2.seat"
+  }
+}

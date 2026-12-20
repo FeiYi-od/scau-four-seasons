@@ -1,0 +1,396 @@
+// SPDX-License-Identifier: MIT
+import R from '@dimforge/rapier3d-compat'
+import type {World} from './world'
+import type {Save} from './protocol'
+import {RADIUS,rest} from './protocol'
+import {validateSave} from './restore'
+import {upgradeDialogue} from './dialogueUpgrade'
+import {actorHeight} from '../systems/stance'
+import {validCommunity,atPost} from '../systems/community/restore'
+import {chassisCenter,pilot} from '../systems/cabin'
+import {parkingPose} from '../systems/chassis'
+import {cabinTransfer,cartSeatTransfer,planTransfer} from '../systems/transfer'
+import {relocateBasket} from '../systems/basket'
+import {vehicleBody,vehicleClearance,vehicleFoot,vehicleQ} from '../systems/riding'
+import type {CastUpdate,Resurfacing,RetiredOffer,Vec} from '../content/schema'
+import {delta,dist,forward,inBox,plane,vadd,wave,zero} from './math'
+
+/** Trace the SAME walk surface from a recorded recent foothold to feet
+ * that were saved on a removed seam or falling inside a stair. Do not
+ * choose the topmost slab or find a new location across a railing. */
+function connectedFloor(w:World,ignore:string[]){
+  const p=w.physics,a=w.actor,last=w.state.lastSafe.p
+  if(a.water||a.transition||a.seated||a.riding||a.stance||a.held||
+      !a.grounded&&(a.v[1]>=0||a.v[1]<-3.8)||dist(last,a.p)>8)return
+  p.ensure(last)
+  const origin=p.support(last,.23,.29,ignore)
+  if(!origin)return
+  const n=Math.max(1,Math.ceil(plane(last,a.p)/.135))
+  let prev:Vec=[last[0],origin.y+.015,last[2]]
+  for(let i=1;i<=n;i++){
+    const q:Vec=[last[0]+(a.p[0]-last[0])*i/n,prev[1],last[2]+(a.p[2]-last[2])*i/n]
+    const hit=p.support(q,.23,.26,ignore)
+    if(!hit)return
+    q[1]=hit.y+.015
+    if(p.traceWalk(prev,q,ignore)||p.standBlocker(q,ignore,.14))return
+    prev=q
+  }
+  if(Math.abs(prev[1]-a.p[1])>.98||!a.grounded&&prev[1]<a.p[1])return
+  return prev[1]
+}
+
+export class VehicleRestoreError extends Error{
+  constructor(readonly vehicle:string,reason:'changed-vehicle-support'|'changed-vehicle-clearance',readonly obstacle?:string){
+    super(reason)
+  }
+}
+
+// An original slab may still be present, even with a complete hill on
+// top. Never infer that a roof or a passing bridge replaced the slab.
+// The compiler binds each approved face family to a signed contact layer.
+function resurfacing(w:World,data:Save,changes:Resurfacing[]){
+  const p=w.physics,archive=p.stream!.data,a=data.state.actor
+  const bases=changes.map(c=>{
+    const e=w.defs.get(c.base)!,b=e.body!
+    if(b.shape!=='box')throw Error('invalid-checkpoint-grade')
+    return {...c,y:e.p[1]+b.size[1]/2}
+  })
+  function lift(q:Vec,vehicle?:string){
+    const [x,y,z]=q
+    for(const b of bases){
+      if(Math.abs(y-b.y)>.065)continue
+      const nearby=archive.pages.get(archive.cell(x,z))
+      const approved=nearby?.filter(r=>r.support&&r.layer===b.layer&&b.cover.includes(r.kind)).map(r=>r.key)
+      if(!approved?.length)continue
+      // Establish the old contact independently, then restrict the new
+      // projection to this column's explicitly designated fill and steps.
+      p.ensure(q)
+      if(p.support([x,b.y,z],.005,.016)?.id!==b.base)continue
+      const hit=archive.levels(x,z).filter(r=>approved.includes(r.id)).at(-1)
+      if(!hit||hit.y<=b.y+.009)continue
+      const dy=hit.y-b.y
+      const top=p.support([x,hit.y,z],.018,.024)
+      if(dy>b.rise+.001||!top||!approved.includes(top.id)||Math.abs(top.y-hit.y)>.008||
+        dy>.06&&p.cast([x,b.y+.027,z],[x,hit.y-.018,z],.006,[b.base,...approved],true)){
+        if(vehicle)throw new VehicleRestoreError(vehicle,'changed-vehicle-support',hit.id)
+        throw Error('changed-support')
+      }
+      return dy
+    }
+    return 0
+  }
+  const t=a.transition
+  if(t){
+    const host=data.state.vehicles[t.host]?t.host:undefined
+    if([t.walk,t.via,t.dock].some(q=>lift(q,host))){
+      if(host)throw new VehicleRestoreError(host,'changed-vehicle-support')
+      throw Error('changed-support')
+    }
+  }
+  const moved:string[]=[]
+  for(const e of w.rides){
+    const id=e.id,s=e.ride!,v=data.state.vehicles[id],obj=data.objects[id]
+    const foot=vehicleFoot(obj.p,s,v.yaw,v.pitch,v.roll),dy=lift(foot,id)
+    if(!dy){
+      // A long overhang can intersect new land or a stair rail even when
+      // the axle midpoint is still over the unchanged part of the slab.
+      if((v.lastUsed!==undefined||a.riding===id||t?.host===id)&&
+         archive.pages.get(archive.cell(foot[0],foot[2]))?.some(r=>bases.some(b=>r.layer===b.layer))){
+        p.ensure(foot)
+        const hit=vehicleClearance(p,e,foot,v.yaw,v.pitch,v.steer,a.riding===id||t?.host===id,v.roll,e.ride?.cart?w.basketContents(id):[],!!v.cartSeat)
+        if(hit&&bases.some(b=>b.layer===archive.layers?.source(hit)?.name))
+          throw new VehicleRestoreError(id,'changed-vehicle-clearance',hit)
+      }
+      continue
+    }
+    if(t?.host===id||a.righting?.id===id||v.fall||v.axles?.air||v.axles?.falling||v.coast?.slide)
+      throw new VehicleRestoreError(id,'changed-vehicle-support')
+    // Fit all wheel positions, keeping the seated player (or the centre
+    // of an unattended chassis) at the recorded XZ. Never hunt along a
+    // slope for easier parking or reset speed, steering or trip state.
+    const occupied=a.riding===id
+    const base=vadd(foot,[0,dy,0])
+    const first=parkingPose(p,e,base,v.yaw)
+    if(!first)throw new VehicleRestoreError(id,'changed-vehicle-support')
+    const anchor=occupied?chassisCenter(a.p,s,{...v,...first}):vehicleFoot(obj.p,s,v.yaw,first.pitch,first.roll)
+    const fit=parkingPose(p,e,[anchor[0],base[1],anchor[2]],v.yaw)
+    if(!fit||fit.axles?.air||Math.abs(fit.p[1]-base[1])>.12)throw new VehicleRestoreError(id,'changed-vehicle-support')
+    const next={...v,pitch:fit.pitch,roll:fit.roll}
+    const center=vehicleBody(fit.p,s,v.yaw,next.pitch,next.roll)
+    const load=relocateBasket(p,e,v,center,next)
+    if(!load)throw new VehicleRestoreError(id,'changed-vehicle-clearance')
+    for(const {key,point,q} of load)Object.assign(data.objects[key],{p:point,q})
+    v.pitch=next.pitch;v.roll=next.roll
+    if(fit.springs)v.springs=fit.springs
+    obj.p=center;obj.q=vehicleQ(v.yaw,v.pitch,v.roll)
+    if(occupied){
+      const seat=pilot(fit.p,s,v)
+      if(plane(a.p,seat)>.005)throw new VehicleRestoreError(id,'changed-vehicle-support')
+      a.p[1]=seat[1]
+    }
+    moved.push(id)
+  }
+  const dy=a.riding?0:lift(a.p)
+  const held=[a.held,a.device?.offhand?.id].filter((id):id is string=>!!id)
+  if(dy){
+    if(!a.grounded||a.water||a.flight||a.tether||t||a.seated||a.righting||a.reach||
+       a.dribble&&a.dribble.mode!=='hold')throw Error('changed-support')
+    a.p[1]+=dy
+    for(const id of held)data.objects[id].p[1]+=dy
+  }
+  for(const mark of [data.state.lastSafe,a.returnPoint]){
+    if(mark)mark.p[1]+=lift(mark.p)
+  }
+  if(!dy&&!moved.length)return
+  // Validate against all final poses in the isolated world, including
+  // other vehicles, held objects and fixtures on the new surface.
+  w.load(data)
+  for(const id of moved){
+    const e=w.defs.get(id)!,v=data.state.vehicles[id]
+    const q=vehicleFoot(data.objects[id].p,e.ride!,v.yaw,v.pitch,v.roll)
+    p.ensure(q)
+    const hit=vehicleClearance(p,e,q,v.yaw,v.pitch,v.steer,id===a.riding,v.roll,e.ride?.cart?w.basketContents(id):[],!!v.cartSeat)
+    if(hit)throw new VehicleRestoreError(id,'changed-vehicle-clearance',hit)
+  }
+  if(dy){
+    const skip=['player',...held]
+    if(p.standBlocker(a.p,skip))throw Error('changed-clearance')
+    for(const id of held){
+      const o=data.objects[id]
+      if(p.blocked(o.p,p.object(id).collider(0).shape,skip,o.q))throw Error('changed-clearance')
+    }
+  }
+}
+
+export type RestoreOptions={recover:'parking';vehicle?:string}
+
+// One deliberate return to this vehicle's own authored bay. A transfer
+// is settled with the rider on board. A nearby pedestrian stays on foot.
+// This operates only on the validated clone in the isolated trial world.
+function parkForRestore(w:World,data:Save,id:string){
+  const s=data.state,a=s.actor,e=w.defs.get(id)!,r=e.ride!,v=s.vehicles[id],p=w.physics
+  const occupied=a.riding===id||a.transition?.host===id
+  const yaw=e.yaw??0,home=vehicleFoot(e.p,r,yaw,r.parkPitch??0)
+  const unavailable='recovery-parking-unavailable'
+  if(v.fall||a.righting?.id===id||occupied&&a.water)throw Error(unavailable)
+  p.ensure(home)
+  const fit=parkingPose(p,e,home,yaw)
+  if(!fit||fit.axles?.air||Math.abs(fit.p[1]-home[1])>.12||p.waterAt(fit.p))throw Error(unavailable)
+  const {pitch,roll}=fit,center=vehicleBody(fit.p,r,yaw,pitch,roll),q=vehicleQ(yaw,pitch,roll)
+  const load=relocateBasket(p,e,v,center,{yaw,pitch,roll,steer:0})
+  if(!load)throw Error(unavailable)
+  const skip=[id,...load.map(item=>item.key)]
+  if(occupied)skip.push('player')
+  // The driving shell admits space beneath the floor. Even low loose
+  // objects must be clear of the parked body and tyres before recovery.
+  if(p.blocked(center,p.object(id).collider(0).shape,skip,q,true)||
+    vehicleClearance(p,e,fit.p,yaw,pitch,0,occupied,roll,skip,!!v.cartSeat))throw Error(unavailable)
+  const moved=new Map<string,Vec>([[id,center]])
+  for(const {key,point,q} of load){
+    Object.assign(data.objects[key],{p:point,q,v:zero(),spin:zero()})
+    moved.set(key,point)
+  }
+  const turn=wave(yaw-v.yaw)
+  Object.assign(v,{yaw,pitch,roll,speed:0,steer:0,steerRate:0,support:occupied?0:1})
+  if(fit.springs)v.springs=fit.springs
+  delete v.coast;delete v.axles;delete v.engine;delete v.lastScrape;delete v.casters
+  Object.assign(data.objects[id],{p:center,q,v:zero(),spin:zero()})
+  if(a.arrivalAim?.id===id)delete a.arrivalAim
+  if(a.preferred===id)delete a.preferred
+  if(occupied){
+    a.riding=id;a.transition=null;a.grounded=true;a.motion=rest();a.v=zero()
+    a.p=pilot(fit.p,r,v);a.yaw=wave(a.yaw+turn)
+    a.facing={yaw,rate:0,delay:0,steps:0}
+    if(a.destination===id){a.destination=null;delete data.transient?.causes?.navigation}
+    if(data.transient)data.transient.blocked=null
+    moved.set('player',vadd(a.p,[0,.83,0]))
+  }
+  // Relocation is not gameplay. Do not fire a spurious zone crossing,
+  // score or delivery by replaying the stale sensor memberships.
+  const retained=(key:string)=>!moved.has(key.split('/')[0])
+  s.inside=s.inside.filter(retained)
+  s.settled=s.settled.filter(retained)
+  if(s.settling)for(const key of Object.keys(s.settling))if(!retained(key))delete s.settling[key]
+  for(const [subject,at] of moved)for(const z of w.zones){
+    if(inBox(at,z.p,z.zone!.size))s.inside.push(subject+'/'+z.id)
+  }
+  w.load(data)
+  if(occupied){
+    const exit=r.cart?v.cartSeat?cartSeatTransfer(p,a,e,v,fit.p,true):{walk:a.p}:
+      r.cabin?cabinTransfer(p,a,e,v,fit.p,true,v.side):
+      planTransfer(p,a,'dismount',id,id,fit.p,v.yaw,v.side)
+    if(!exit||!p.canStand(exit.walk))throw Error(unavailable)
+    s.lastSafe={p:[...exit.walk],yaw:v.yaw,pitch:0}
+  }
+}
+
+/** Bring in the extra bench without resetting an existing game or its
+ * loose rounds. The compiler registers those rounds with introduced.
+ * A walking post is checked against its old route before its move. */
+function cast(w:World,data:Save,rule:CastUpdate){
+  const z=data.state.social
+  if(!z)return
+  if(!z.people)throw Error('invalid-community')
+  for(const id of rule.newPlayers??[]){
+    if(!Object.hasOwn(z.people,id))z.people[id]=structuredClone(w.state.social!.people[id])
+    const r=z.transit
+    if(r?.members&&w.society.games.get(r.id)?.scrimmage.extra?.roster.includes(id)&&!Object.hasOwn(r.members,id))
+      r.members[id]={active:false,path:[],blocked:0}
+  }
+  for(const [id,[p,...walk]] of Object.entries(rule.repost??{})){
+    const rows=w.society.rows,i=rows.findIndex(e=>e.id===id),now=rows[i]
+    const actor=z.people[id],old={...now,p,resident:{...now.resident,walk}}
+    // Other hosts (including retired offers) may still be at their old
+    // stations. Check this resident on its own, then validate the full
+    // community once all migrations have run.
+    if(!actor||!atPost(w,old,actor.p))throw Error('invalid-community')
+    actor.p=[...now.p]
+  }
+}
+
+/** Check the old host's actual station, dialogue and journal links before
+ * discarding them. Only the scratch world's lookup tables are substituted,
+ * never the live map or its shared entity definitions. */
+function retire(w:World,data:Save,{resident:id,offer,at}:RetiredOffer){
+  const s=data.state,z=s.social,c=s.challenge
+  if(z!==undefined){
+    const rows=w.society.rows,i=rows.findIndex(e=>e.id===id),post=rows[i]
+    const host={...post,p:at,resident:{...post.resident,offer,thanks:offer}}
+    rows[i]=host;w.defs.set(id,host)
+    try{
+      if(!validCommunity(w,data))throw Error('invalid-community')
+    }finally{rows[i]=post;w.defs.set(id,post)}
+    z.people[id]={...structuredClone(w.state.social!.people[id]),chats:z.people[id].chats}
+    if(z.reply?.id===id)delete z.reply
+    delete z.thanks[offer]
+  }
+  if(c?.id===offer){
+    if(!Number.isSafeInteger(c.start)||c.start<0||c.start>s.tick||c.count!==0||c.stage!==0||
+      c.cause!==undefined&&(!Number.isSafeInteger(c.cause)||c.cause<1||c.cause>data.seq))throw Error('invalid-save')
+    s.challenge=null;s.returnAt=0
+  }
+}
+
+/** A player or a bike can already occupy the new post. Move only the
+ * arriving person, onto connected dry ground within their home radius. */
+function yieldPost(w:World,data:Save,id:string){
+  const p=w.physics,home=w.defs.get(id)!.p,ignore=[id]
+  p.ensure(home)
+  const occupant=p.standBlocker(home,ignore,.09)
+  if(!occupant)return
+  for(const radius of [1,1.8,2.6])for(let i=0;i<12;i++){
+    const at=vadd(home,forward(i*Math.PI/6),radius)
+    const floor=p.support(at,.2,.24,ignore)
+    if(!floor)continue
+    at[1]=floor.y+.015
+    if(p.waterAt(at)||p.standBlocker(at,ignore,.09)||p.traceWalk(home,at,[id,occupant]))continue
+    data.state.social??=structuredClone(w.state.social!)
+    data.state.social.people[id].p=at
+    w.load(data)
+    return
+  }
+}
+
+/** Only a manual player restore enters this path. An isolated trial world
+ * supplies the new parked poses, checks the entire incoming save and queries
+ * the new contact geometry. Failure cannot prime pages, move bodies, consume
+ * an event or cancel an input in the player's current session. */
+export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
+  const rule=sandbox.def.upgrades?.find(u=>u.from.includes(input.compatibility??''))
+  if(!rule||!input.objects||!input.state?.vehicles)throw Error('incompatible-save')
+  const data=structuredClone(input),p=sandbox.physics
+  data.version=sandbox.def.version;data.compatibility=sandbox.def.compatibility
+  upgradeDialogue(sandbox,data)
+  cast(sandbox,data,rule)
+  if(rule.retiredOffer)retire(sandbox,data,rule.retiredOffer)
+  // Only explicitly introduced loose bodies may be initialized. There
+  // is no general "repair missing poses" path, even for old snapshots.
+  for(const id of rule.introduced??[]){
+    if(Object.hasOwn(data.objects,id)||sandbox.defs.get(id)?.body?.mode!=='dynamic')throw Error('invalid-mapping')
+    data.objects[id]=p.pose(id)
+  }
+  for(const id of rule.parked??[]){
+    if(Object.hasOwn(data.objects,id)||Object.hasOwn(data.state.vehicles,id))throw Error('invalid-mapping')
+    data.objects[id]=p.pose(id)
+    data.state.vehicles[id]=structuredClone(sandbox.state.vehicles[id])
+  }
+  // A corrected, unused stall follows its new physical bay. A machine
+  // already borrowed, called, in motion or touched in the user's save
+  // stays exactly where the user left it. Validate before replacing any
+  // old pose so that a corrupt vehicle cannot be repaired by omission.
+  if(rule.repark){
+    validateSave(sandbox,data)
+    for(const [id,old] of Object.entries(rule.repark)){
+      const v=data.state.vehicles[id],a=data.state.actor
+      if(v.lastUsed!==undefined||v.odometer||v.coast||v.speed||a.riding===id||
+         a.transition?.host===id||dist(data.objects[id].p,old)>.001)continue
+      data.objects[id]=p.pose(id)
+      data.state.vehicles[id]=structuredClone(sandbox.state.vehicles[id])
+    }
+  }
+  sandbox.load(data)
+  for(const id of Object.keys(rule.repost??{}))yieldPost(sandbox,data,id)
+  if(rule.retiredOffer)yieldPost(sandbox,data,rule.retiredOffer.resident)
+  else if(input.state.social===undefined){
+    // Pre-resident saves create every post for the first time. A newly
+    // added bystander must not invalidate a player's existing foothold.
+    for(const e of sandbox.society.neighbours){
+      const r=e.resident
+      if(!r.walk&&!r.returnItem&&!r.offer&&plane(sandbox.actor.p,e.p)<1)yieldPost(sandbox,data,e.id)
+    }
+  }
+  const backup=options?.recover==='parking'?structuredClone(data):undefined
+  try{return verifyRestore(sandbox,data,rule.resurfaced)}
+  catch(error){
+    if(!backup||!(error instanceof VehicleRestoreError)||options?.vehicle!==undefined&&options.vehicle!==error.vehicle)
+      throw error
+    sandbox.load(backup)
+    parkForRestore(sandbox,backup,error.vehicle)
+    return verifyRestore(sandbox,backup,rule.resurfaced)
+  }
+}
+
+function verifyRestore(sandbox:World,data:Save,changes?:Resurfacing[]){
+  const p=sandbox.physics
+  if(changes)resurfacing(sandbox,data,changes)
+  const a=sandbox.actor
+  p.ensure(a.p)
+  const ignore=['player',a.held??'',a.riding??'',a.seated?.host??'',a.transition?.host??'']
+  // Account for self-contacts on an occupied bench or in a transfer. A
+  // walking capsule may clear the same low edge as the live controller.
+  const floor=p.support(a.p,.32,.52,ignore)
+  const walking=!a.transition&&!a.seated&&!a.riding&&!a.water?.swimming
+  const support=a.grounded&&walking
+  const trace=support&&(!floor||Math.abs(floor.y-a.p[1])>.29)
+  const connected=trace?connectedFloor(sandbox,ignore):undefined
+  if(support&&connected===undefined&&(!floor&&!p.footprint(a.p,a.held)||floor&&Math.abs(floor.y-a.p[1])>.29))throw Error('changed-support')
+  let lift=connected!==undefined?connected-a.p[1]:support&&floor?floor.y+.015-a.p[1]:0
+  let foot=vadd(a.p,[0,lift,0])
+  const height=walking?actorHeight(a):.94
+  const lo=walking?.06:.81
+  const capsule=new R.Capsule(Math.max(0,(height-lo)*.5-RADIUS),RADIUS-.015)
+  const obstruction=()=>p.blocked(vadd(foot,[0,walking?(lo+height)*.5:1.12,0]),capsule,ignore,undefined,false,true)
+  const blocked=obstruction()
+  if(blocked){
+    const y=connectedFloor(sandbox,ignore)
+    if(y===undefined)throw Error('changed-clearance '+blocked)
+    lift=y-a.p[1];foot=vadd(a.p,[0,lift,0])
+    if(obstruction())throw Error('changed-clearance '+blocked)
+  }
+  if(a.riding&&!a.transition){
+    const v=sandbox.state.vehicles[a.riding],e=sandbox.defs.get(a.riding)!
+    const hit=vehicleClearance(p,e,chassisCenter(a.p,e.ride!,v),v.yaw,v.pitch,v.steer,true,v.roll,e.ride?.cart?sandbox.basketContents(a.riding):[],!!v.cartSeat)
+    if(hit)throw new VehicleRestoreError(a.riding,'changed-vehicle-clearance',hit)
+  }
+  // Do not jump floors or silently recast a return point. Correct small
+  // sole differences on the same face only; hand and prop move together.
+  if(Math.abs(lift)>.025){
+    if(a.water||a.dribble&&a.dribble.mode!=='hold')throw Error('changed-support')
+    if(!a.grounded){data.state.actor.grounded=true;data.state.actor.v[1]=0}
+    const offset=delta(foot,a.p)
+    if(a.held)data.objects[a.held].p=vadd(data.objects[a.held].p,offset)
+    if(dist(a.p,data.state.lastSafe.p)<.03)data.state.lastSafe.p=[...foot]
+    data.state.actor.p=foot
+  }
+  return data
+}

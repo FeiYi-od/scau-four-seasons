@@ -106,6 +106,47 @@ class GamePacks(unittest.TestCase):
         self.assertEqual(base, self.base)
         self.assertEqual(packs, self.sources)
 
+    def test_zone_events_preserve_item_and_vehicle_ownership(self):
+        courier = json.loads((ROOT / COURIER).read_text(encoding="utf-8"))
+        example = walk()
+        example["requires"].append("courier")
+        sources = {**self.sources, COURIER: courier, "game/packs/garden.json": example}
+        for typ in ("zone.entered", "zone.exited", "zone.settled"):
+            for subject in ("courier.lime", "courier.parcel"):
+                with self.subTest(typ=typ, subject=subject):
+                    event = {"type": typ, "subject": subject, "target": "garden.gate"}
+                    example["actions"][0]["steps"][0]["on"] = event
+                    example["rules"][0]["on"] = deepcopy(event)
+                    result = compose(self.base, sources)
+                    self.assertEqual(compose(preview_index(self.base), sources)["version"], result["version"])
+                    action = next(a for a in result["actions"] if a["id"] == "garden.walk")
+                    self.assertEqual(action["steps"][0]["on"], event)
+        example["requires"].remove("courier")
+        with self.assertRaises(ValueError):
+            compose(self.base, sources)
+        example["requires"].append("courier")
+        for typ, subject, target in (("zone.entered", BENCH, "garden.gate"),
+                                     ("zone.exited", "courier.unknown", "garden.gate"),
+                                     ("zone.settled", "player", "garden.gate"),
+                                     ("zone.entered", "courier.lime", "garden.view")):
+            example["rules"][0]["on"] = {"type": typ, "subject": subject, "target": target}
+            with self.subTest(typ=typ, subject=subject, target=target), self.assertRaises(ValueError):
+                compose(self.base, sources)
+
+        campus = deepcopy(self.base)
+        campus["packs"].append("fleet")
+        campus["entities"].append({"id": "fleet.blue", "name": "小车", "p": [103, .6, 466],
+                                   "ride": {"basket": {"rim": [.3, .29]}}})
+        campus["index"]["fleet.blue"] = {"pack": "fleet", "file": "fleet.json", "pointer": "/entities/0"}
+        example["requires"].append("fleet")
+        rule = example["rules"][0]
+        for typ in ("zone.entered", "zone.exited"):
+            rule["on"] = {"type": typ, "subject": "fleet.blue", "target": "garden.gate"}
+            compose(campus, sources)
+        rule["on"]["type"] = "zone.settled"
+        with self.assertRaises(ValueError):
+            compose(campus, sources)
+
     def test_small_index_and_full_map_agree(self):
         index = preview_index(self.base)
         self.assertNotIn("entities", index)

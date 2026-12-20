@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "id": "qiao",
+  "actor": "town.qiao",
+  "name": "乔一",
+  "role": "校园摄影 / 委托人",
+  "heightMetres": 1.65,
+  "identity": "齐下颌深色短发，鼻梁淡雀斑，鼠尾草绿薄夹克，杏色小花胸标，浅蓝直筒牛仔裤，米白帆布鞋。相机为手持实体。",
+  "theme": "wushan.summer",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "a1acb1579509d59157a90886d3808cb0f1a4cf8a161dfa9b6a4b5065fa054c27",
+    "source": "original-imagegen",
+    "description": "Subject Qiao Yi, an entirely fictional adult 22-year-old Chinese woman, 165cm, the campus photographer. A lively, warm and observant face that is distinctive without artificial perfection. Southern Chinese features, warm light complexion with real subtle natural texture and a few barely visible freckles. Graceful full eyebrows, smiling almond eyes with distinct deep brown irises, one subtle dimple at her left cheek on a gentle closed-mouth smile. Soft, straight dark bob cut at the jaw with layered ends, tucked behind one ear, slight side part, a few natural soft flyaways. Clear forehead, tidy hair free of the shoulders and neck, no dangling accessories. A comfortable, well-fitted ultralight sage–celadon green technical campus jacket in lightly crinkled nylon, narrow cream piped arc over the upper chest and over shoulder seams, neatly fitted ribbed wrist cuffs, a small warm apricot zipper pull, unzipped slightly over a simple warm white crew neck t-shirt, a tiny unlettered embroidered apricot flower on the left chest. Wear clean-cut washed medium-blue straight-leg jeans that follow her natural build, and low-top cream canvas sneakers with intricate cream shoelaces, pine piping and honey gum soles. Slender athletic proportions of an adult, around 7.4 heads tall. Clothes are contemporary, youthful and effortless. Hair and clear friendly expression are important. No glasses, no bags, no camera, no device."
+  },
+  "mesh": {
+    "targetFaces": 55000,
+    "texture": "4k",
+    "pbr": true
+  },
+  "rig": {
+    "posture": "A",
+    "motionType": 27
+  },
+  "clips": [
+    "notice",
+    "phone",
+    "portrait"
+  ],
+  "seams": {
+    "collar": [
+      1.488,
+      0.13
+    ],
+    "cuffs": [
+      0.893,
+      0.372,
+      0.35,
+      -0.04,
+      -0.04
+    ],
+    "armGap": 0.263,
+    "hem": 0.85
+  }
+}

@@ -1,0 +1,818 @@
+{
+  "schema": 1,
+  "id": "campus.garden",
+  "map": "campus",
+  "title": "树木园与林风亭",
+  "requires": [
+    "campus.world"
+  ],
+  "models": {
+    "linfeng": "models/linfeng.glb.gz",
+    "arbgate": "models/arbgate.glb.gz",
+    "gardenland": "models/gardenland.glb.gz"
+  },
+  "entities": [
+    {
+      "id": "garden.pavilion",
+      "name": "林风亭",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "linfeng"
+      }
+    },
+    {
+      "id": "garden.arboretum",
+      "name": "树木园正门",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "arbgate"
+      }
+    },
+    {
+      "id": "garden.ridge",
+      "name": "长岗山 · 园路",
+      "p": [
+        0,
+        0,
+        0
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "gardenland"
+      }
+    },
+    {
+      "id": "garden.seat.1",
+      "name": "林风亭 · 美人靠 1",
+      "p": [
+        101.1201,
+        3.149,
+        451.6563
+      ],
+      "yaw": 1.0358538,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.58,
+          0.478,
+          0.403
+        ],
+        "friction": 0.72
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "left",
+            "at": [
+              -0.6,
+              0.239,
+              0
+            ],
+            "height": 0.478,
+            "depth": 0.403,
+            "source": "south-linfeng.d788f1c8faac57dd84b6"
+          },
+          {
+            "id": "center",
+            "at": [
+              0,
+              0.239,
+              0
+            ],
+            "height": 0.478,
+            "depth": 0.403,
+            "source": "south-linfeng.d788f1c8faac57dd84b6"
+          },
+          {
+            "id": "right",
+            "at": [
+              0.6,
+              0.239,
+              0
+            ],
+            "height": 0.478,
+            "depth": 0.403,
+            "source": "south-linfeng.d788f1c8faac57dd84b6"
+          }
+        ]
+      }
+    },
+    {
+      "id": "garden.seat.2",
+      "name": "林风亭 · 美人靠 2",
+      "p": [
+        101.148,
+        3.149,
+        449.1921
+      ],
+      "yaw": 2.0830532,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.58,
+          0.478,
+          0.403
+        ],
+        "friction": 0.72
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "left",
+            "at": [
+              -0.6,
+              0.239,
+              0
+            ],
+            "height": 0.478,
+            "depth": 0.403,
+            "source": "south-linfeng.d788f1c8faac57dd84b6"
+          },
+          {
+            "id": "center",
+            "at": [
+              0,
+              0.239,
+              0
+            ],
+            "height": 0.478,
+            "depth": 0.403,
+            "source": "south-linfeng.d788f1c8faac57dd84b6"
+          },
+          {
+            "id": "right",
+            "at": [
+              0.6,
+              0.239,
+              0
+            ],
+            "height": 0.478,
+            "depth": 0.403,
+            "source": "south-linfeng.d788f1c8faac57dd84b6"
+          }
+        ]
+      }
+    },
+    {
+      "id": "garden.seat.3",
+      "name": "林风亭 · 美人靠 3",
+      "p": [
+        96.8799,
+        3.149,
+        449.1437
+      ],
+      "yaw": -2.1057431,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.58,
+          0.478,
+          0.403
+        ],
+        "friction": 0.72
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "left",
+            "at": [
+              -0.6,
+              0.239,
+              0
+            ],
+            "height": 0.478,
+            "depth": 0.403,
+            "source": "south-linfeng.d788f1c8faac57dd84b6"
+          },
+          {
+            "id": "center",
+            "at": [
+              0,
+              0.239,
+              0
+            ],
+            "height": 0.478,
+            "depth": 0.403,
+            "source": "south-linfeng.d788f1c8faac57dd84b6"
+          },
+          {
+            "id": "right",
+            "at": [
+              0.6,
+              0.239,
+              0
+            ],
+            "height": 0.478,
+            "depth": 0.403,
+            "source": "south-linfeng.d788f1c8faac57dd84b6"
+          }
+        ]
+      }
+    },
+    {
+      "id": "garden.seat.4",
+      "name": "林风亭 · 美人靠 4",
+      "p": [
+        96.852,
+        3.149,
+        451.6079
+      ],
+      "yaw": -1.0585437,
+      "body": {
+        "mode": "fixed",
+        "shape": "box",
+        "size": [
+          2.58,
+          0.478,
+          0.403
+        ],
+        "friction": 0.72
+      },
+      "seat": {
+        "slots": [
+          {
+            "id": "left",
+            "at": [
+              -0.6,
+              0.239,
+              0
+            ],
+            "height": 0.478,
+            "depth": 0.403,
+            "source": "south-linfeng.d788f1c8faac57dd84b6"
+          },
+          {
+            "id": "center",
+            "at": [
+              0,
+              0.239,
+              0
+            ],
+            "height": 0.478,
+            "depth": 0.403,
+            "source": "south-linfeng.d788f1c8faac57dd84b6"
+          },
+          {
+            "id": "right",
+            "at": [
+              0.6,
+              0.239,
+              0
+            ],
+            "height": 0.478,
+            "depth": 0.403,
+            "source": "south-linfeng.d788f1c8faac57dd84b6"
+          }
+        ]
+      }
+    },
+    {
+      "id": "garden.stairs",
+      "name": "林风亭 · 白石阶",
+      "p": [
+        98.79,
+        0.1,
+        471
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          99,
+          4.2,
+          450.4
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "garden.hall",
+      "name": "林风亭 · 亭心",
+      "p": [
+        99,
+        2.91,
+        450.45
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          99,
+          1,
+          468
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "garden.gate",
+      "name": "树木园 · 正门",
+      "p": [
+        150.9084,
+        3.0275,
+        441.099
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          158.8,
+          4.55,
+          435.2
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "garden.guide",
+      "name": "树木园 · 全景导览",
+      "p": [
+        164.9297,
+        4.1977,
+        429.7984
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          167.7239,
+          5.55,
+          433.0764
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "garden.east",
+      "name": "林风亭 · 东侧步道",
+      "p": [
+        124.25,
+        1.7324,
+        455.65
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          124.2,
+          0.45,
+          471
+        ]
+      },
+      "tags": [
+        "district.south"
+      ]
+    },
+    {
+      "id": "garden.zone.pavilion",
+      "name": "林风亭",
+      "p": [
+        99,
+        4.4,
+        453
+      ],
+      "zone": {
+        "size": [
+          10,
+          6,
+          19
+        ],
+        "place": true,
+        "priority": 8
+      }
+    },
+    {
+      "id": "garden.zone.gate",
+      "name": "树木园正门",
+      "p": [
+        160,
+        5.4,
+        435
+      ],
+      "zone": {
+        "size": [
+          21,
+          7,
+          19
+        ],
+        "place": true,
+        "priority": 8
+      }
+    }
+  ],
+  "paths": [
+    {
+      "id": "route.garden.stairs",
+      "points": [
+        [
+          98.78,
+          0.1,
+          473.27
+        ],
+        [
+          98.79,
+          0.1,
+          471
+        ]
+      ],
+      "walkOnly": true,
+      "destination": "garden.stairs",
+      "site": "garden"
+    },
+    {
+      "id": "route.garden.hall",
+      "points": [
+        [
+          98.78,
+          0.1,
+          473.27
+        ],
+        [
+          98.79,
+          0.1,
+          471
+        ],
+        [
+          98.82,
+          0.1,
+          466.02
+        ],
+        [
+          98.835,
+          0.494,
+          464.92
+        ],
+        [
+          98.84,
+          0.595,
+          464.12
+        ],
+        [
+          98.98,
+          2.91,
+          453.6
+        ],
+        [
+          99,
+          2.91,
+          450.45
+        ]
+      ],
+      "walkOnly": true,
+      "destination": "garden.hall",
+      "site": "garden"
+    },
+    {
+      "id": "route.garden.gate",
+      "points": [
+        [
+          98.78,
+          0.1,
+          473.27
+        ],
+        [
+          98.79,
+          0.1,
+          471
+        ],
+        [
+          98.82,
+          0.1,
+          466.02
+        ],
+        [
+          98.835,
+          0.494,
+          464.92
+        ],
+        [
+          98.84,
+          0.595,
+          464.12
+        ],
+        [
+          98.98,
+          2.91,
+          453.6
+        ],
+        [
+          99,
+          2.91,
+          450.45
+        ],
+        [
+          99.03,
+          2.786,
+          447.21
+        ],
+        [
+          99.04,
+          2.66,
+          446.75
+        ],
+        [
+          99.06,
+          2.5669,
+          445.87
+        ],
+        [
+          96.31,
+          3.0662,
+          438.42
+        ],
+        [
+          105,
+          2.78,
+          440.75
+        ],
+        [
+          119,
+          2.15,
+          444.5
+        ],
+        [
+          137.93,
+          2.0221,
+          449.58
+        ],
+        [
+          150.9084,
+          3.0275,
+          441.099
+        ]
+      ],
+      "walkOnly": true,
+      "destination": "garden.gate",
+      "site": "garden"
+    },
+    {
+      "id": "route.garden.guide",
+      "points": [
+        [
+          98.78,
+          0.1,
+          473.27
+        ],
+        [
+          98.79,
+          0.1,
+          471
+        ],
+        [
+          98.82,
+          0.1,
+          466.02
+        ],
+        [
+          98.835,
+          0.494,
+          464.92
+        ],
+        [
+          98.84,
+          0.595,
+          464.12
+        ],
+        [
+          98.98,
+          2.91,
+          453.6
+        ],
+        [
+          99,
+          2.91,
+          450.45
+        ],
+        [
+          99.03,
+          2.786,
+          447.21
+        ],
+        [
+          99.04,
+          2.66,
+          446.75
+        ],
+        [
+          99.06,
+          2.5669,
+          445.87
+        ],
+        [
+          96.31,
+          3.0662,
+          438.42
+        ],
+        [
+          105,
+          2.78,
+          440.75
+        ],
+        [
+          119,
+          2.15,
+          444.5
+        ],
+        [
+          137.93,
+          2.0221,
+          449.58
+        ],
+        [
+          150.9084,
+          3.0275,
+          441.099
+        ],
+        [
+          154.69,
+          3.3318,
+          438.02
+        ],
+        [
+          158.085,
+          3.5981,
+          435.668
+        ],
+        [
+          164.9297,
+          4.1977,
+          429.7984
+        ]
+      ],
+      "walkOnly": true,
+      "destination": "garden.guide",
+      "site": "garden"
+    },
+    {
+      "id": "route.garden.east",
+      "points": [
+        [
+          98.78,
+          0.1,
+          473.27
+        ],
+        [
+          98.79,
+          0.1,
+          471
+        ],
+        [
+          98.82,
+          0.1,
+          466.02
+        ],
+        [
+          98.835,
+          0.494,
+          464.92
+        ],
+        [
+          98.84,
+          0.595,
+          464.12
+        ],
+        [
+          98.98,
+          2.91,
+          453.6
+        ],
+        [
+          99,
+          2.91,
+          450.45
+        ],
+        [
+          99.03,
+          2.786,
+          447.21
+        ],
+        [
+          99.04,
+          2.66,
+          446.75
+        ],
+        [
+          99.06,
+          2.5669,
+          445.87
+        ],
+        [
+          96.31,
+          3.0662,
+          438.42
+        ],
+        [
+          105,
+          2.78,
+          440.75
+        ],
+        [
+          119,
+          2.15,
+          444.5
+        ],
+        [
+          137.93,
+          2.0221,
+          449.58
+        ],
+        [
+          131.14,
+          1.8961,
+          452.56
+        ],
+        [
+          124.25,
+          1.7324,
+          455.65
+        ]
+      ],
+      "walkOnly": true,
+      "destination": "garden.east",
+      "site": "garden"
+    },
+    {
+      "id": "route.garden.return",
+      "walkOnly": true,
+      "points": [
+        [
+          124.25,
+          1.7324,
+          455.65
+        ],
+        [
+          124.22,
+          1.4725,
+          458.4
+        ],
+        [
+          124.22,
+          1.242,
+          462
+        ],
+        [
+          124.22,
+          0.9232,
+          466
+        ],
+        [
+          124.22,
+          0.6326,
+          470
+        ],
+        [
+          124.19,
+          0.1,
+          473.48
+        ],
+        [
+          118.2,
+          0.1,
+          471
+        ]
+      ]
+    },
+    {
+      "id": "route.garden.approach",
+      "walkOnly": true,
+      "points": [
+        [
+          106,
+          0.1,
+          482
+        ],
+        [
+          98.78,
+          0.1,
+          478
+        ],
+        [
+          98.78,
+          0.1,
+          473.27
+        ],
+        [
+          98.79,
+          0.1,
+          471
+        ]
+      ]
+    }
+  ]
+}

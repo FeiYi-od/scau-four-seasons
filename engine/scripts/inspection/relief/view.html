@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="zh-CN"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>岳洲路 · 草坡接边光照对照</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#101b1e;color:#edf2ed;font:14px/1.6 system-ui,sans-serif}
+body{display:grid;grid-template-rows:auto minmax(240px,1fr) auto;height:100svh}
+header,footer{display:flex;align-items:center;gap:12px 20px;flex-wrap:wrap;padding:14px 3vw}header{border-bottom:1px solid #47615c}
+h1{font-size:18px;margin:0 auto 0 0;letter-spacing:.04em}nav{display:flex;gap:4px;flex-wrap:wrap}
+button{cursor:pointer;border:1px solid #44605c;background:none;color:#ecf4ee;font:inherit;padding:5px 11px;border-radius:4px}
+button[aria-pressed=true]{color:#101d19;background:#cdf387;border-color:#cdf387}
+canvas{touch-action:none;display:block;width:100%;height:100%;min-height:0}small{color:#c1d1cf;font-size:12px}
+label{display:flex;align-items:center;gap:7px}input{accent-color:#cdf387}
+footer{gap:5px 20px}footer small{flex:1 1 360px}footer span{color:#d4eeae}
+html.photo body{display:block;height:100vh}html.photo header,html.photo footer{display:none}
+@media(max-width:605px){header,footer{gap:7px 10px;padding:9px 12px}body{font-size:13px}button{padding:5px 8px}h1{font-size:16px}}
+</style>
+<script>if(location.search.includes('capture'))document.documentElement.className='photo'</script>
+<header><h1>岳洲路 · 草坡接边</h1>
+<nav aria-label="几何版本"><button data-trial="0">原始接缝</button><button data-trial="1">约束试件</button></nav>
+<nav aria-label="观察点"><button data-camera="edge">近看</button><button data-camera="across">横看</button>
+<button data-camera="east">坡上</button><button data-camera="lane">坡脚</button><button data-camera="high">俯瞰</button></nav></header>
+<canvas aria-label="可旋转的真实地形几何"></canvas>
+<footer><label>光向<input type="range" min="0" max="360" value="315"></label><label><input type="checkbox">三角网</label>
+<small>拖动换视角，滚轮缩放。空格切换几何。<span>静态测量窗口，使用相同试验光源和模型原色。</span> 校园模型与地图数据含 © OpenStreetMap 贡献者，完整署名见页面源文件。</small></footer>
+<script>window.source=/*DATA*/</script><script>/*BUNDLE*/</script></html>

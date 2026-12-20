@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "cen-crimson",
+  "name": "岑阳 · 灯芯绒外套",
+  "subject": "cen",
+  "kind": "outfit",
+  "slot": "outer",
+  "description": "酒红灯芯绒翻领外套，银色按扣，麦穗风车布章。",
+  "theme": "wushan.summer",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "43996a817d89ee806352b6bce7d7363aa6831e7eb18e4e7880ea5fced9689405",
+    "source": "original-imagegen",
+    "description": "This is Cen Yang, our own original virtual student in the Wushan game. Produce the second outfit as a professional matching 3D reconstruction reference. Reference image provides a locked identity, exact visual style, same camera, exact rigging A pose, same expression and features, hair, neck and all fingers, trousers, legs, shoes, position and scale and lighting. Full body vertical image. Preserve the EXACT FACE and stance. Replace ONLY his blue windbreaker with a tactile tailored burgundy-wine and deep cranberry brushed cotton corduroy trucker jacket over the same white crew neck shirt, buttoned from bottom up to mid-chest, stylish relaxed open collar with an ecru cotton underside, subtle silver snap buttons, two sculptural stitched utility pockets on chest, more streamlined than the original balloon jacket. A very small embroidered original cream-colored stylized windmill-and-grain patch on the left chest pocket. Warm stitching on panel seams. Sharp boxy silhouette. Close-fitting matching burgundy snap cuffs ending at exact wrist locations, clean flat stitched waistband at the exact same length as previous jacket hem. Soft folds of directional fine-waled corduroy with warm highlights, beautiful high fidelity textural detail. Contemporary relaxed Guangzhou campus attire, genuine and lived-in. No dangling items, accessories, bags, eyewear, hats, props, logos or text of any kind. Bare empty hands, both palms visible and precisely matching the original fingers. Preserve original cream khaki trousers and shoes exactly. Include all hair and feet with same even neutral gray studio floor. Crisp photographic full-length 3D studio render in portrait 2:3."
+  },
+  "mesh": {
+    "targetFaces": 55000,
+    "texture": "4k",
+    "pbr": true
+  },
+  "rig": {
+    "posture": "A",
+    "motionType": 26
+  },
+  "seams": {
+    "collar": [
+      1.515,
+      0.43
+    ],
+    "cuffs": [
+      0.905,
+      0.37,
+      0.36,
+      0.25,
+      0.0
+    ],
+    "hem": 0.912,
+    "armGap": 0.26
+  }
+}

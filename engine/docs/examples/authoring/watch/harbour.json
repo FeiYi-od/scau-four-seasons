@@ -1,0 +1,11 @@
+{
+  "schema": 1, "id": "harbour", "map": "haven", "title": "栈桥交接处", "requires": ["cove"],
+  "entities": [
+    {"id":"harbour.pickup","name":"灯箱领取处","p":[-2.3,0,0],"anchor":{"target":[-2.3,0.48,-1.1],"travel":true}},
+    {"id":"harbour.target","name":"白框交接区","p":[-2.3,1,-3.45],"zone":{"size":[1.7,2.1,1.7]}},
+    {"id":"harbour.west","name":"西线","p":[-3.125,0.01,-3.45],"body":{"mode":"fixed","shape":"box","size":[0.05,0.02,1.7]},"view":{"kind":"box","color":"#fff8da"}},
+    {"id":"harbour.east","name":"东线","p":[-1.475,0.01,-3.45],"body":{"mode":"fixed","shape":"box","size":[0.05,0.02,1.7]},"view":{"kind":"box","color":"#fff8da"}},
+    {"id":"harbour.far","name":"远线","p":[-2.3,0.01,-4.275],"body":{"mode":"fixed","shape":"box","size":[1.6,0.02,0.05]},"view":{"kind":"box","color":"#fff8da"}},
+    {"id":"harbour.near","name":"近线","p":[-2.3,0.01,-2.625],"body":{"mode":"fixed","shape":"box","size":[1.6,0.02,0.05]},"view":{"kind":"box","color":"#fff8da"}}
+  ]
+}

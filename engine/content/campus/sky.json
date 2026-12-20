@@ -1,0 +1,15 @@
+{
+  "latitude": 23.16, "longitude": 113.353, "utcOffset": 8, "startHour": 8,
+  "cycle": {
+    "daySeconds": 1440, "transitionSeconds": 8,
+    "forecast": [
+      {"mode":"clear",    "seconds":30},
+      {"mode":"overcast", "seconds":22},
+      {"mode":"rain",     "seconds":29},
+      {"mode":"overcast", "seconds":21},
+      {"mode":"clear",    "seconds":69},
+      {"mode":"mist",     "seconds":39},
+      {"mode":"clear",    "seconds":54}
+    ]
+  }
+}

@@ -1,0 +1,40 @@
+{
+  "schema": 1,
+  "id": "qiao-photo",
+  "name": "乔一 · 摄影社马甲",
+  "subject": "qiao",
+  "theme": "wushan.summer",
+  "kind": "outfit",
+  "slot": "outer",
+  "description": "米色针织长袖，陶土橙摄影马甲，黑色揿扣与相机布章。",
+  "reference": {
+    "file": "reference.png",
+    "sha256": "12c705094989eed7e217a4b1abf1a1f34f50444cac14dcdce9a6a8579e8995ab",
+    "source": "original-imagegen",
+    "description": "Image 1 is an original Wushan game character, Qiao Yi. Make her alternative outfit for a working day with the university photography society. Exactly match the reference person and render. Preserve her facial identity, subtle freckles, subtle smile, brown eyes, asymmetrical tucked bob, neck, hair, actual hands, blue jeans and shoes, stance, wrist location, all 10 fingers, A-pose, neutral grey background, full figure in the same 2:3 portrait frame including feet. A square-on near orthographic realistic studio render. Change ONLY her upper outfit. Replace the sage jacket with a cozy cream waffle-knit long-sleeved crewneck shirt under a hip-length, muted terracotta-orange technical photographer's sleeveless field vest with an open shallow V-neck, a narrow dark brown front zipper closing the vest to the upper chest, well-constructed bellows pockets with small black poppers and woven trim. Tiny embroidered dark-brown and cream stylized camera patch over her left chest pocket, no text or lettering. Neat fitted ivory rib knit cuffs on sleeves reaching existing wrists. The vest has an independent three-dimensional layered edge on each shoulder. Cut at the same hem as the old jacket. Genuine high quality fabric, tactile woven pockets with visible stitching and folds. Casual Guangdong campus photography club, fashionable and individual, no dangling kit, no bag or camera prop, no hat. Same neutral key and fill on all sides. Everything must register to the previous geometry to fit on the same game character."
+  },
+  "mesh": {
+    "targetFaces": 55000,
+    "texture": "4k",
+    "pbr": true
+  },
+  "rig": {
+    "posture": "A",
+    "motionType": 26
+  },
+  "seams": {
+    "collar": [
+      1.482,
+      0.03
+    ],
+    "cuffs": [
+      0.893,
+      0.372,
+      0.35,
+      -0.04,
+      -0.04
+    ],
+    "armGap": 0.263,
+    "hem": 0.85
+  }
+}

@@ -1,0 +1,64 @@
+{
+  "schema": 1,
+  "id": "campus.air",
+  "map": "campus",
+  "title": "楼间飞行",
+  "requires": ["campus.qilin", "campus.central"],
+  "entities": [],
+  "actions": [
+    {
+      "id": "air.twins",
+      "title": "双腕试飞",
+      "result": {"key": "air.dual.height", "label": "双索最高", "unit": "m"},
+      "description": "启林南 40 栋 · 两手各挂一处，再松索落地。",
+      "icon": "flag",
+      "at": "district.qilin40.entry",
+      "facing": {"yaw": -1.506, "pitch": 0.828},
+      "equip": {"reel": true},
+      "steps": [
+        {"label": "双手挂住，松索落地", "on": {"type": "flight.landed", "where": {"paired": true}}}
+      ]
+    },
+    {
+      "id": "air.switch",
+      "title": "檐间转向",
+      "result": {"key": "air.max.relays", "label": "最多接索", "unit": "count"},
+      "description": "竹园宾馆 · 转向另一侧楼檐，接一次索再落地。",
+      "icon": "flag",
+      "at": "district.bamboo.entry",
+      "facing": {"yaw": -3.05359, "pitch": 0.3842},
+      "equip": {"reel": true},
+      "steps": [
+        {"label": "空中接一次索再落地", "on": {"type": "flight.landed", "where": {"relays": {"gte": 1}}}}
+      ]
+    },
+    {
+      "id": "air.crossing",
+      "title": "楼间长跃",
+      "result": {"key": "air.max.range", "label": "最远", "unit": "m"},
+      "description": "启林南 37 栋 · 空中接索两次，一次飞过 50 米。",
+      "icon": "flag",
+      "at": "district.qilin37.yard",
+      "facing": {"yaw": -0.877278, "pitch": 0.7506},
+      "equip": {"reel": true},
+      "steps": [
+        {"label": "接索两次，飞过 50 米", "on": {"type": "flight.landed", "where": {"relays": {"gte": 2}, "distance": {"gte": 50}}}}
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "air.trips",
+      "on": {"type": "flight.landed"},
+      "do": [
+        {"op": "measure", "key": "air.max.range", "field": "distance", "keep": "max"},
+        {"op": "measure", "key": "air.max.relays", "field": "relays", "keep": "max"}
+      ]
+    },
+    {
+      "id": "air.dual",
+      "on": {"type": "flight.landed", "where": {"paired": true}},
+      "do": [{"op": "measure", "key": "air.dual.height", "field": "rise", "keep": "max"}]
+    }
+  ]
+}

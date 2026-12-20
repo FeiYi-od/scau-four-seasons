@@ -1,0 +1,61 @@
+{
+  "schema": 1,
+  "map": "lab",
+  "id": "lines",
+  "requires": [
+    "stage"
+  ],
+  "title": "双索离地",
+  "entities": [],
+  "actions": [
+    {
+      "id": "lines.both",
+      "at": "stage.start",
+      "title": "双挂",
+      "description": "双手接触后着陆",
+      "icon": "flag",
+      "equip": {
+        "reel": true
+      },
+      "facing": {
+        "yaw": 0.24,
+        "pitch": 0.47
+      },
+      "result": {
+        "key": "lines.peak",
+        "label": "最高",
+        "unit": "m"
+      },
+      "steps": [
+        {
+          "label": "落地",
+          "on": {
+            "type": "flight.landed",
+            "where": {
+              "paired": true
+            }
+          }
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "lines.sense",
+      "on": {
+        "type": "flight.landed",
+        "where": {
+          "paired": true
+        }
+      },
+      "do": [
+        {
+          "op": "measure",
+          "key": "lines.peak",
+          "field": "rise",
+          "keep": "max"
+        }
+      ]
+    }
+  ]
+}

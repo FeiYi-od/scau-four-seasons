@@ -1,0 +1,177 @@
+// SPDX-License-Identifier: MIT
+import * as T from 'three'
+import {earth} from './ground'
+import type {ContactPage,SurfaceData} from '../../content/surface'
+
+// Round up the largest tuft root radius times maximum shader growth.
+// Enforced for both geometries by the cover regression.
+export const rootInset=.182
+
+const scramble=(a:number)=>{
+  a=Math.imul(a^(a>>>16),0x7feb352d)
+  a=Math.imul(a^(a>>>15),0x846ca68b)
+  return ((a^(a>>>16))>>>0)/4294967296
+}
+
+/** A bounded, world-aligned neighbourhood of possible tufts. Heights come
+ * directly from streamed triangles, including the corrected soil relief.
+ * The support table is read-only. Never load a page to grow scenery. */
+export class GrassGrid{
+  private startX=0
+  private startZ=0
+  private x:Float32Array
+  private z:Float32Array
+  private h:Float32Array
+  private grades:Int8Array
+  private covered:Uint8Array
+  private seed:Float32Array
+  private order:number[]
+  private probe=new T.Sphere(new T.Vector3(),1.16)
+  readonly radius:number
+  constructor(private data:SurfaceData,private n:number,private step:number){
+    this.radius=n*step*.5
+    const m=n*n
+    this.x=new Float32Array(m)
+    this.z=new Float32Array(m)
+    this.h=new Float32Array(m)
+    this.grades=new Int8Array(m*2)
+    this.seed=new Float32Array(m)
+    this.covered=new Uint8Array(m)
+    const d=(k:number)=>(k%n-(n-1)*.5)**2+(Math.floor(k/n)-(n-1)*.5)**2
+    this.order=Array.from({length:m},(_,i)=>i).sort((a,b)=>d(a)-d(b)).filter(i=>d(i)<m*.25)
+  }
+  reset(eye:T.Vector3){
+    const n=this.n,step=this.step
+    const u=Math.round(eye.x/step)-n/2,v=Math.round(eye.z/step)-n/2
+    this.startX=u*step;this.startZ=v*step
+    this.h.fill(-Infinity);this.covered.fill(0)
+    for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){
+      const x=i+u,z=j+v
+      const key=Math.imul(x,1720416353)^Math.imul(z,83492791)
+      this.x[k]=(x+.05+.9*scramble(key))*step
+      this.z[k]=(z+.05+.9*scramble(key^33197))*step
+      this.seed[k]=scramble(key^2178937)
+    }
+  }
+  sample(mesh:T.Mesh,coverOnly=false){
+    const g=mesh.geometry,p=g.attributes.position.array,a=g.attributes.ink?.array
+    if(!(p instanceof Int16Array)||!(a instanceof Uint8Array))return
+    this.raster(p,mesh.scale.x,mesh.position.x,mesh.position.y,mesh.position.z,coverOnly,a)
+  }
+  private raster(p:Int16Array|Float32Array,step:number,x:number,y:number,z:number,coverOnly:boolean,a?:Uint8Array){
+    const n=this.n
+    const minX=this.startX,minZ=this.startZ,maxX=minX+2*this.radius,maxZ=minZ+2*this.radius
+    const pitch=this.step
+    for(let i=0,b=3;i<p.length;i+=9,b+=12){
+      const kind=a?.[b]??0,soil=kind===4||kind===7
+      if(soil&&coverOnly)continue
+      if(!soil&&kind!==0&&kind!==3&&kind!==5&&kind!==8&&kind!==9)continue
+      const x0=x+step*p[i],x1=x+step*p[i+3],x2=x+step*p[i+6]
+      const lo=Math.min(x0,x1,x2),hi=Math.max(x0,x1,x2)
+      if(lo>maxX+rootInset||hi<minX-rootInset)continue
+      const z0=z+step*p[i+2],z1=z+step*p[i+5],z2=z+step*p[i+8]
+      const far=Math.max(z0,z1,z2),near=Math.min(z0,z1,z2)
+      if(near>maxZ+rootInset||far<minZ-rootInset)continue
+      const dx=x1-x0,dz=z1-z0,s=x2-x0,t=z2-z0,det=dx*t-dz*s
+      if(Math.abs(det)<.0001)continue
+      const y0=y+step*p[i+1],dy=step*(p[i+4]-p[i+1]),rise=step*(p[i+7]-p[i+1])
+      const gradeX=(dy*t-dz*rise)/det,gradeZ=(rise*dx-dy*s)/det
+      const steep=gradeX*gradeX+gradeZ*gradeZ>.64
+      if(soil&&steep)continue
+      // A centre sample on grass can still send a blade through the
+      // pavement. Reserve the actual root footprint against level covers,
+      // allowing stems to lean over an edge. Never extend onto a steep wall.
+      const pad=soil||steep?0:rootInset,ratio=pad/Math.abs(det)
+      const padF=pad?ratio*Math.sqrt(s*s+t*t):0,padG=pad?ratio*Math.sqrt(dx*dx+dz*dz):0
+      const opposite=pad?ratio*Math.sqrt((dx-s)**2+(dz-t)**2):0
+      const left=Math.max(0,Math.floor((lo-pad-minX)/pitch)),right=Math.min(n-1,Math.floor((hi+pad-minX)/pitch))
+      const north=Math.max(0,Math.floor((near-pad-minZ)/pitch)),south=Math.min(n-1,Math.floor((far+pad-minZ)/pitch))
+      for(let j=north;j<=south;j++)for(let k=j*n+left;k<=j*n+right;k++){
+        if(this.covered[k])continue
+        const u=this.x[k],v=this.z[k],r=u-x0,q=v-z0
+        const f=(r*t-q*s)/det,g=(dx*q-dz*r)/det
+        if(f < -padF||g < -padG||f+g>1+opposite)continue
+        if(pad&&(u<lo-pad||u>hi+pad||v<near-pad||v>far+pad))continue
+        const h=y0+f*dy+g*rise
+        if(!soil){
+          const offset=h-this.data.height(u,v)
+          if(offset>-.091&&offset<.25)this.covered[k]=1
+        }else if(h>this.h[k]&&Math.abs(h-this.data.height(u,v))<=.09){
+          this.h[k]=h
+          // Record the tangent of the actual visible triangle. At 14 cm
+          // across a tuft that can amount to over ten cm of height change.
+          this.grades[2*k]=Math.round(gradeX*127)
+          this.grades[2*k+1]=Math.round(gradeZ*127)
+        }
+      }
+    }
+  }
+  /** Optional matching mask for a separately authored, procedural lawn. */
+  landscape(contains:(x:number,z:number)=>number|undefined){
+    for(const i of this.order){
+      const y=contains(this.x[i],this.z[i])
+      if(y!==undefined){
+        this.h[i]=y;this.covered[i]=2
+        this.grades[2*i]=this.grades[2*i+1]=0
+      }
+    }
+  }
+  private paving=new Map<ContactPage,Float32Array>()
+  private overlays(){
+    // Separate Blender models never appear in a WSP ink buffer. Rasterize
+    // just their nearby floor contacts, without loading any model for grass.
+    // A mezzanine or distant roof cannot erase the lawn underneath it.
+    const {tile}=this.data.shape
+    if(!this.data.layers||!tile)return
+    const next=new Map<ContactPage,Float32Array>()
+    const low=(v:number)=>Math.floor((v-rootInset)/tile)
+    const high=(v:number)=>Math.floor((v+2*this.radius+rootInset)/tile)
+    for(let i=low(this.startX);i<=high(this.startX);i++){
+      for(let j=low(this.startZ);j<=high(this.startZ);j++){
+        for(const row of this.data.pages.get(i*65536+j)??[]){
+          if(!row.layer||!row.support||!row.kind.endsWith('-floor')||next.has(row))continue
+          const points=this.paving.get(row)??this.data.triangles(row)
+          next.set(row,points)
+          this.raster(points,1,0,0,0,true)
+        }
+      }
+    }
+    this.paving=next
+  }
+  finish(){
+    this.overlays()
+    for(const i of this.order){
+      if(this.covered[i]===2)continue
+      if(this.covered[i]||!Number.isFinite(this.h[i])||earth(this.data,this.x[i],this.h[i],this.z[i])===undefined)
+        this.h[i]=-Infinity
+    }
+  }
+  collect(out:T.InstancedBufferAttribute,frustum:T.Frustum,eye:T.Vector3,grade?:T.InstancedBufferAttribute){
+    let count=0
+    const sphere=this.probe
+    for(const k of this.order){
+      const h=this.h[k]
+      if(!Number.isFinite(h))continue
+      sphere.center.set(this.x[k],h,this.z[k])
+      if(Math.abs(h-eye.y)>this.radius*.62||!frustum.intersectsSphere(sphere))continue
+      out.setXYZW(count,this.x[k],h,this.z[k],this.seed[k])
+      // Bytes are already normalised for upload.
+      if(grade){
+        grade.array[2*count]=this.grades[2*k]
+        grade.array[2*count+1]=this.grades[2*k+1]
+      }
+      if(++count>=out.count)break
+    }
+    if(count){
+      out.clearUpdateRanges()
+      out.addUpdateRange(0,count*4)
+      out.needsUpdate=true
+      if(grade){
+        grade.clearUpdateRanges()
+        grade.addUpdateRange(0,count*2)
+        grade.needsUpdate=true
+      }
+    }
+    return count
+  }
+}

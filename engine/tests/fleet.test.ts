@@ -1,0 +1,181 @@
+// SPDX-License-Identifier: MIT
+import {readFileSync} from 'node:fs'
+import test from 'node:test'
+import {strict as assert} from 'node:assert'
+import {compile} from '../src/content/compiler'
+import {loadSources} from '../src/content/load'
+import type {Vec} from '../src/content/schema'
+import {World} from '../src/kernel/world'
+import {ready} from '../src/kernel/physics'
+import {dist,look} from '../src/kernel/math'
+import {vehicleFoot} from '../src/systems/riding'
+import {matchesPlace,placeMatcher} from '../src/content/places'
+import {personalFleet} from '../src/ui/vehicles'
+import {designs} from '../scripts/qa/vehicle-designs'
+import {replay} from '../src/kernel/replay'
+import {vehicleSignals} from '../src/view/vehicleLighting'
+
+await ready()
+const def=compile(loadSources('campus'),'campus')
+const units=JSON.parse(readFileSync('content/vehicles/stock.json','utf8')).units as
+  {id:string;pitch:number;yaw:number;asset:string;p:Vec;approach:Vec;exit:number}[]
+const bike=units.find(u=>u.id==='fleet.stock.023')!
+
+test('parking / real entities expose the upstream unit, authored slope, asset and independent pose',()=>{
+  const w=new World(def)
+  try{
+    assert.equal(units.length,220)
+    assert.equal(w.physics.fleet.displaced.size,0)
+    assert.equal(personalFleet(w).filter(e=>e.tags?.includes('shared')).length,0)
+    const ids=new Set<string>()
+    for(const [i,u] of units.entries()){
+      const e=w.defs.get(u.id)!,v=w.state.vehicles[u.id]
+      assert.equal(e.view?.asset,u.asset)
+      assert.equal(v.pitch,u.pitch)
+      assert.equal(v.yaw,u.yaw)
+      assert(dist(u.p,vehicleFoot(w.position(u.id),e.ride!,v.yaw,v.pitch))<.001)
+      assert(w.physics.fleet.near(u.p,1).includes(e))
+      assert(!ids.has(u.id));ids.add(u.id)
+      assert(JSON.stringify(def.index[u.id]).includes('stock.json#/units/'+i))
+    }
+    const sample=w.defs.get(units[0].id)!,other=structuredClone(sample)
+    other.ride!.maxSpeed-=1
+    assert.equal(designs([sample,structuredClone(sample),other]).length,2)
+    const copy=new World(def)
+    try{
+      copy.load(w.save())
+      assert.equal(copy.physics.fleet.displaced.size,0)
+      assert.equal(copy.rides.length,w.rides.length)
+    }finally{copy.dispose()}
+  }finally{w.dispose()}
+})
+
+test('parking / explicit mobile number can ping, summon and replay without moving its neighbour',()=>{
+  const w=new World(def)
+  try{
+    const id=bike.id,neighbour=units.find(e=>e.id!==id&&e.asset===bike.asset)!.id
+    const still=w.position(neighbour)
+    w.advance(8);w.run({type:'bell',id})
+    assert.equal(vehicleSignals(w.state,id).head,1)
+    assert.equal(vehicleSignals(w.state,neighbour).head,0)
+    w.advance(18);assert.equal(vehicleSignals(w.state,id).head,0)
+    w.advance(15);assert.equal(vehicleSignals(w.state,id).head,1)
+    w.advance(17);assert.equal(vehicleSignals(w.state,id).head,0)
+    w.run({type:'summon',id});w.advance(8)
+    assert.equal(w.focus()?.id,id)
+    assert(w.physics.fleet.displaced.has(id))
+    assert(w.physics.fleet.near(w.actor.p,3.6).some(e=>e.id===id))
+    assert(!w.physics.fleet.near(bike.p,2).some(e=>e.id===id))
+    assert(personalFleet(w).some(e=>e.id===id))
+    assert.deepEqual(w.position(neighbour),still)
+    assert.deepEqual(replay(w.def,w.recording).snapshot,w.save())
+  }finally{w.dispose()}
+})
+
+test('parking / a dormant sensor is invalidated for both a warp and a return to the exact original bay',()=>{
+  const w=new World(def,true)
+  try{
+    w.advance(3)
+    const id=bike.id,zone=w.zones.find(e=>!e.zone!.door)!
+    const old=w.physics.pose(id)
+    const moved=w.run({type:'debug.place',id,p:zone.p},'debug')
+    assert(moved.some(e=>e.type==='zone.entered'&&e.subject===id&&e.target===zone.id))
+    assert.equal(w.step().filter(e=>e.type==='zone.entered'&&e.subject===id).length,0)
+    w.physics.warp(id,old.p,old.q)
+    Object.assign(w.state.vehicles[id],{pitch:bike.pitch,yaw:bike.yaw})
+    assert(!w.physics.fleet.displaced.has(id))
+    assert(w.step().some(e=>e.type==='zone.exited'&&e.subject===id&&e.target===zone.id))
+  }finally{w.dispose()}
+})
+
+test('parking / gaze picks a particular number and a moving exit clears the next staggered row',()=>{
+  for(const u of units.filter(e=>['023','025','026','147','174'].includes(e.id.slice(-3)))){
+    const w=new World(def,true)
+    try{
+      w.run({type:'debug.pose',p:u.approach,yaw:look(u.approach,u.p)},'debug');w.advance(9)
+      assert.equal(w.focus()?.id,u.id)
+      w.run({type:'use'});w.advance(w.actor.transition!.duration+2)
+      assert.equal(w.actor.riding,u.id)
+      w.run({type:'move',forward:u.exit,right:0})
+      for(let t=0;t<162&&Math.hypot(w.actor.p[0]-u.p[0],w.actor.p[2]-u.p[2])<1.45;t+=4)w.advance(4)
+      const before=w.state.vehicles[u.id].speed,at=w.events.seq
+      assert(Math.abs(before)>1)
+      w.run({type:'use'})
+      const save=w.save()
+      assert.equal(save.state.actor.transition?.rolling,before)
+      w.advance(90)
+      const after=w.events.since(at).events
+      assert(after.some(e=>e.type==='vehicle.dismounted'),u.id)
+      assert(!after.some(e=>e.type==='transfer.cancelled'),u.id)
+      assert(!w.actor.riding)
+      const copy=new World(def)
+      try{
+        copy.load(save);copy.advance(90)
+        assert(!copy.actor.riding&&!copy.actor.transition,u.id)
+        assert(dist(copy.actor.p,w.actor.p)<.03)
+      }finally{copy.dispose()}
+    }finally{w.dispose()}
+  }
+})
+
+test('directions / parking aisles and numbered machines do not follow the machine to its next bay',()=>{
+  const w=new World(def),id='fleet.commuter.hs-067-01'
+  try{
+    w.advance(12)
+    const unchanged=w.save(),before=w.physics.stream!.loads
+    const old=w.space.route({id},'walk')
+    assert.ok(old.reachable&&old.arrival&&old.boarding?.id===id)
+    assert.ok(old.via.includes('walk.'+id))
+    assert.ok(dist(old.arrival,w.defs.get(id)!.ride!.access!.stand)<.06)
+    assert.equal(w.physics.stream!.loads,before)
+    assert.deepEqual(w.save(),unchanged)
+    w.run({type:'summon',id});w.advance(5)
+    assert.equal(w.focus()?.id,id)
+    assert.equal(w.space.progress(old,old.arrival).arrived,false)
+    const plan=w.space.route({id},'walk')
+    assert.ok(plan.reachable&&plan.arrival&&plan.boarding?.id===id)
+    assert.ok(!plan.via.includes('walk.'+id))
+    assert.ok(plan.distance<6)
+    assert.ok(dist(old.arrival,plan.arrival)>500)
+    assert.ok(dist(w.position(id),plan.arrival)>.66)
+    assert.equal(w.space.progress(plan,plan.arrival).arrived,true)
+    w.run({type:'use'});w.advance(w.actor.transition!.duration+2)
+    assert.equal(w.actor.riding,id)
+  }finally{w.dispose()}
+})
+test('directions / exact public badge, archived key and common vehicle types are searchable',()=>{
+  const matches=(s:string)=>def.entities.filter(e=>e.ride&&matchesPlace(def,e,placeMatcher(s))).map(e=>e.id)
+  for(const query of ['#113','113号车','小黄113','车牌113'])assert.deepEqual(matches(query),['fleet.stock.113'])
+  for(const query of ['H6716','hs-067-16','自行车H6716'])assert.deepEqual(matches(query),['fleet.commuter.hs-067-16'])
+  assert.ok(matches('单车').includes('fleet.commuter.pond-001-02'))
+  assert.ok(!matches('电车').includes('fleet.commuter.pond-001-02'))
+})
+test('checkpoints / re-site only the unused original, never a summoned machine or invalid data',()=>{
+  const id='fleet.stock.102',w=new World(def),copy=new World(def)
+  try{
+    const rule=def.upgrades!.find(r=>r.repark?.[id])!
+    const old=()=>{const data=w.save()
+      data.version=rule.from[0];data.compatibility=rule.from[0]
+      for(const k of rule.parked??[]){delete data.state.vehicles[k];delete data.objects[k]}
+      for(const k of rule.introduced??[])delete data.objects[k]
+      return data
+    }
+    const home=w.position(id)
+    const data=old()
+    data.objects[id].p=[...rule.repark![id]]
+    assert.ok(dist(data.objects[id].p,home)>5)
+    assert.equal(copy.resume(data),'upgrade')
+    assert.deepEqual(copy.position(id),home)
+    const bad=structuredClone(data)
+    bad.state.vehicles[id].yaw=NaN
+    const before=copy.save()
+    assert.throws(()=>copy.resume(bad))
+    assert.deepEqual(copy.save(),before)
+    w.run({type:'summon',id});w.advance(30)
+    const borrowed=old()
+    assert.ok(dist(borrowed.objects[id].p,home)>50)
+    assert.equal(copy.resume(borrowed),'upgrade')
+    assert.ok(dist(copy.position(id),w.position(id))<.001)
+    assert.equal(copy.state.vehicles[id].lastUsed,w.state.vehicles[id].lastUsed)
+  }finally{copy.dispose();w.dispose()}
+})

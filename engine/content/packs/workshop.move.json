@@ -1,0 +1,29 @@
+{
+  "schema": 1,
+  "id": "workshop.move",
+  "map": "workshop",
+  "title": "送货挑战",
+  "requires": ["workshop"],
+  "entities": [],
+  "actions": [
+    {
+      "id": "move.bench",
+      "title": "搬运挑战",
+      "icon": "box",
+      "description": "转动长凳，穿过窄门，放进车间标线内",
+      "timeLimit": 120,
+      "goal": 1,
+      "progress": {"type":"zone.settled","subject":"workshop.bench","target":"workshop.drop"}
+    }
+  ],
+  "rules": [
+    {
+      "id": "move.success",
+      "on": {"type":"zone.settled","subject":"workshop.bench","target":"workshop.drop"},
+      "do": [
+        {"op":"increment","key":"benchesDelivered","amount":1},
+        {"op":"notice","text":"长凳已就位"}
+      ]
+    }
+  ]
+}

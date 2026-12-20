@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>启林南 · 五山校园模型审阅</title>
+<style>/* SHEET */</style>
+<header>
+ <div class="brand"><svg aria-hidden="true" viewBox="0 0 44 38" width="42" height="36" fill="none" stroke="currentColor" stroke-width="2"><path d="M1 33h42M6 30V14h32v16M3 14l9-7.5h20l9 7.5M13 30V18h18v12M22 18v12M9 10h26M22 6V2"/></svg>
+ <h1>五山<span>校园模型审阅</span></h1></div>
+ <span class="fine" id="count"></span><button id="review">写审阅意见</button>
+</header>
+<div id="desktop">
+ <nav aria-label="地点目录">
+   <div class="railhead"><span>启林南</span><span id="indexMark" class="num"></span></div>
+   <label class="compact" for="location">选择地点</label><select id="location" class="compact"></select>
+   <div id="places"></div>
+ </nav>
+ <main>
+   <div class="titleRow">
+    <div><div id="phase"></div><h2 id="title">启林南模型</h2></div>
+    <div class="segments" role="group" aria-label="切换模型" id="models"></div>
+   </div>
+   <figure>
+    <div id="stage">
+     <canvas tabindex="0" id="surface" aria-label="三维模型。可用方向键旋转，加减键缩放，Home 键复位。" aria-describedby="summary"></canvas>
+     <div id="state" role="status" aria-live="polite"></div>
+     <button id="retry" hidden>重新加载</button>
+    </div>
+    <figcaption>
+     <div class="shots" id="shots" role="group" aria-label="观察视角"></div>
+     <div class="tools" role="group" aria-label="模型控制">
+       <button data-op="left" title="向左旋转" aria-label="向左旋转">↶</button><button data-op="right" title="向右旋转" aria-label="向右旋转">↷</button>
+       <button data-op="up" title="向上看" aria-label="向上看">↑</button><button data-op="down" title="向下看" aria-label="向下看">↓</button>
+       <button data-op="out" title="缩小" aria-label="缩小">−</button><button data-op="in" title="放大" aria-label="放大">+</button><button data-op="home" class="reset">复位</button>
+     </div>
+    </figcaption>
+   </figure>
+   <div id="notes">
+     <section><h3>建模依据</h3><p id="summary"></p><p id="edition"></p><p id="doubt"></p></section>
+     <section><h3>实拍对照</h3><div id="sources"></div></section>
+   </div>
+   <details id="parts"><summary id="partlabel">查看构件</summary>
+     <label for="piece">构件名称</label><select id="piece"></select>
+     <p id="pieceinfo"></p><button id="inspect">看这个构件</button>
+   </details>
+   <footer><span id="sizes" class="num"></span><a id="export">保存本件 GLB</a></footer>
+ </main>
+</div>
+<dialog id="comment" aria-labelledby="dialogtitle">
+ <form method="dialog"><button id="close">关闭</button></form>
+ <h2 id="dialogtitle">审阅意见</h2><p id="which"></p>
+ <label for="decision">处理建议</label>
+ <select id="decision"><option value="needs-location">待核实位置</option><option value="revise">修改模型</option><option value="accept-appearance">认可外观</option></select>
+ <label for="remark">意见或补充实拍链接</label><textarea id="remark" rows="4" placeholder="写下需要调整的部位或拍摄方向"></textarea>
+ <p class="fine">意见保存在导出的 JSON 中。不会自动发送或改动地图。</p>
+ <button id="save">导出审阅意见</button>
+</dialog>
+<noscript>请在支持 JavaScript 和 WebGL 2 的浏览器中打开。模型也可以用 Blender 直接打开。</noscript>
+<script id="catalog" type="application/json"><!-- CATALOG --></script>
+<!-- BYTES -->
+<script>/* APP */</script>
+<!--
+<!-- THREE -->
+-->
+</html>

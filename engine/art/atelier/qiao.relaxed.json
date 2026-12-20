@@ -1,0 +1,91 @@
+{
+  "file": "qiao.relaxed.png",
+  "sha256": "52231b062b20a8f4bcc14dbd06c54d534e659275314cf59829829b8b8a939dbb",
+  "input": "qiao.body.png",
+  "tool": "ImageGen",
+  "prompt": "Art-direct a CORRECTED, high quality, stylized 3D game character model sheet of the SAME adult woman Qiao Yi. IMPORTANT: the provided sheet is a REJECTED body shape. Keep only her beautiful original head, brown hair, dark forest green short sleeve shirt, denim jeans and ivory sneakers. Resculpt her from the neck down for a very natural everyday look. Use ordinary female adult proportions, a fit young woman in her early twenties, fine bone structure, relaxed softly rounded shoulders with a supple natural slope, balanced ribcage and pelvis, soft healthy weight, a neat comfortable waist. Reduce upper arm bulk especially the triceps, make the shoulder outline flow smoothly into arms. The key correction is SHORTER relaxed arms, elegant proportionate hands of a normal width on gently tapered forearms, no pinched wrists. Replace the spread mannequin arms: arms hang loosely at her sides, upper arms almost vertical, elbows gently bent, elbows level with natural waist a little above belt, thumbs gently curved by front of her hips, relaxed fingers slightly curled, palms almost touching outer jeans next to the side seams, finger tips ending on UPPER third of thigh a short distance below crotch. Hands approximately the length of her face from chin to hairline. Feet comfortably near each other, placed under hips. Should feel like a real well cast, appealing soft-edged stylised video game heroine, NOT a toy or a fashion drawing. T-shirt tuck at belt, fitted straight jeans with natural knee folds. Entire full-length straight-on ORTHOGRAPHIC FRONT, pure SIDE, and BACK, same exact height and build, side view of hands with bent fingers and natural slack, no perspective. Simple uniform light gray backdrop, soft studio key and rim lighting, rich textured materials. No writing, logos, annotations or other characters. Horizontal 3:2.",
+  "image": [
+    1536,
+    1024
+  ],
+  "units": "px",
+  "front": {
+    "centre": 319,
+    "crown": 19,
+    "eyes": 106,
+    "clavicle": 207,
+    "shoulderSeams": [
+      232,
+      406,
+      215
+    ],
+    "sleeve": [
+      207,
+      430,
+      296
+    ],
+    "chest": [
+      251,
+      389,
+      310
+    ],
+    "waist": [
+      259,
+      378,
+      362
+    ],
+    "belt": [
+      251,
+      386,
+      411
+    ],
+    "pelvis": [
+      228,
+      408,
+      496
+    ],
+    "elbow": [
+      232,
+      405,
+      358
+    ],
+    "wrist": [
+      214,
+      424,
+      489
+    ],
+    "fingers": [
+      228,
+      406,
+      577
+    ],
+    "knees": [
+      246,
+      393,
+      690
+    ],
+    "sole": 1004
+  },
+  "side": {
+    "back": 819,
+    "sternum": 689,
+    "waist": [
+      698,
+      795,
+      361
+    ],
+    "frontHip": 698,
+    "backHip": 825,
+    "elbow": [
+      761,
+      798,
+      365
+    ],
+    "hand": [
+      720,
+      765,
+      525
+    ]
+  },
+  "notes": "Second pass after review. Use relaxed hands and the shape of the arms in place of the first sheet's abduction, long fingers and pinched wrists. The limb pose is for evaluating the animated arm, not a rig bind pose."
+}

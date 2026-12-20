@@ -1,0 +1,59 @@
+{
+  "schema": 1,
+  "map": "campus",
+  "id": "observer",
+  "title": "广场试投",
+  "requires": ["courier", "fleet"],
+  "entities": [],
+  "actions": [
+    {
+      "id": "observer.toss",
+      "title": "软球试投",
+      "description": "拿起青柠软球，朝空处抛一次。平时抛球也计数。",
+      "icon": "ball",
+      "result": {"key": "observer.throws", "label": "累计抛球", "unit": "count"},
+      "steps": [
+        {
+          "label": "拿起青柠软球",
+          "guide": "courier.lime",
+          "on": {"type": "grip.taken", "subject": "player", "target": "courier.lime"},
+          "holding": "courier.lime"
+        },
+        {
+          "label": "朝空处抛出软球",
+          "on": {"type": "custom.courier.thrown", "subject": "player", "where": {"rule": "courier.throw"}}
+        }
+      ]
+    }
+  ],
+  "rules": [
+    {
+      "id": "observer.count",
+      "on": {"type": "custom.courier.thrown", "subject": "player", "where": {"rule": "courier.throw"}},
+      "do": [{"op": "increment", "key": "observer.throws", "amount": 1}]
+    },
+    {
+      "id": "observer.release",
+      "on": {"type": "grip.released", "subject": "player", "target": "courier.parcel"},
+      "do": [{"op": "increment", "key": "observer.releases", "amount": 1}]
+    },
+    {
+      "id": "observer.store",
+      "on": {"type": "basket.entered", "subject": "fleet.blue", "target": "courier.lime"},
+      "do": [{"op": "increment", "key": "observer.loaded", "amount": 1}]
+    }
+  ],
+  "apps": [
+    {
+      "id": "observer.find",
+      "title": "广场试投",
+      "description": "试抛青柠软球，或单独寻找道具。",
+      "icon": "box",
+      "entries": [
+        {"id": "start", "title": "软球试投", "icon": "flag", "cmd": {"type": "action", "id": "observer.toss"}},
+        {"id": "box", "title": "找蓝木箱", "icon": "box", "cmd": {"type": "mark", "id": "courier.parcel"}},
+        {"id": "ball", "title": "找青柠软球", "icon": "ball", "cmd": {"type": "mark", "id": "courier.lime"}}
+      ]
+    }
+  ]
+}

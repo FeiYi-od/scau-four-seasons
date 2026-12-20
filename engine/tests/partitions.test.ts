@@ -1,0 +1,89 @@
+// SPDX-License-Identifier: MIT
+import test from 'node:test'
+import assert from 'node:assert/strict'
+import * as T from 'three'
+import {Partitions,registerInstanceDetail,sourceInstance} from '../src/view/partitions'
+
+function build(n:number,software=false){
+  const parent=new T.Group(),geometry=new T.BoxGeometry(.4,.5,.4)
+  const source=new T.InstancedMesh(geometry,new T.MeshStandardMaterial(),n)
+  parent.position.x=-7;source.position.x=10;source.name='bank'
+  for(let i=0;i<n;i++){
+    source.setMatrixAt(i,new T.Matrix4().makeTranslation(0,0,i===0?-12:i===1?2:i===2?-46:28))
+    source.setColorAt(i,new T.Color(i/16,.5,.35))
+  }
+  parent.add(source)
+  const detail={geometry:new T.SphereGeometry(.34),enter:4,leave:5}
+  registerInstanceDetail(source,detail)
+  const partitions=new Partitions(software,false)
+  partitions.add(parent)
+  const eye=new T.PerspectiveCamera(56,1.3,.05,150)
+  const near=parent.getObjectByName('bank-detail') as T.InstancedMesh|undefined
+  const far=parent.getObjectByName('bank-far') as T.InstancedMesh|undefined
+  function update(z:number){
+    eye.position.set(3,0,z);eye.updateMatrixWorld();partitions.update(eye)
+    const ids:number[]=[]
+    for(const mesh of [source,near,far])if(mesh){
+      assert.equal(sourceInstance(mesh,-1),undefined)
+      assert.equal(sourceInstance(mesh,mesh.count),undefined)
+      for(let j=0;j<mesh.count;j++){
+        const id:number=sourceInstance(mesh,j)!
+        ids.push(id)
+        const m=new T.Matrix4(),c=new T.Color()
+        mesh.getMatrixAt(j,m);m.premultiply(mesh.matrixWorld)
+        mesh.getColorAt(j,c)
+        assert.equal(c.r,id/16)
+        assert.equal(m.elements[12],3)
+        assert.equal(m.elements[14],[-12,2,-46][id])
+      }
+    }
+    assert.deepEqual(ids.sort(),[0,1,2])
+  }
+  parent.updateMatrixWorld(true)
+  return {source,near,far,update,detail}
+}
+
+test('near/mid/far draws keep exactly one transform, colour and original instance per visible source',()=>{
+  const {near,far,update,source}=build(801)
+  assert.ok(near&&far)
+  update(5.5)
+  assert.equal(sourceInstance(near,0),1)
+  assert.equal(sourceInstance(source,0),0)
+  assert.equal(sourceInstance(far,0),2)
+  update(6.7);assert.equal(near.count,1)
+  update(7.2);assert.equal(near.count,0)
+  update(6.5);assert.equal(near.count,0)
+  update(5.8);assert.equal(near.count,1)
+})
+
+test('small batches opt in, invalid contracts reject and software keeps the original',()=>{
+  const {near,source,update,detail}=build(3)
+  update(5.5)
+  assert.ok(near&&near.count===1)
+  assert.throws(()=>registerInstanceDetail(source,detail),/once/)
+  const empty=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),1)
+  assert.throws(()=>registerInstanceDetail(empty,{...detail,leave:3}),/hysteresis/)
+  assert.throws(()=>registerInstanceDetail(empty,{...detail,geometry:new T.BufferGeometry()}),/static/)
+  const low=build(3,true)
+  low.update(5.5)
+  assert.equal(low.near,undefined)
+  assert.equal(low.source.count,3)
+})
+
+test('far instances keep their tier through repeated threshold crossings',()=>{
+  const {near,far,source,update}=build(801)
+  assert(near&&far)
+  update(10.9)
+  assert.equal(sourceInstance(source,0),0)
+  for(const z of [12,11,12.7,11.1]){
+    update(z)
+    assert.equal(sourceInstance(source,0),0)
+  }
+  update(14.4)
+  for(const z of [12,11,12.7,11.1]){
+    update(z)
+    assert.equal(sourceInstance(far,0),0)
+  }
+  update(8.5)
+  assert.equal(sourceInstance(source,0),0)
+})

@@ -1,0 +1,14 @@
+{
+  "vehicles":[
+    {"asset":"blue","basket":{"floor":[0,0.486,-0.555],"base":[0.238,0.218],"rim":[0.302,0.299],"height":0.137},"p":[102,0.1,466],"yaw":3.14159265,"grip":[0.236,1.018,-0.277],"foot":[0.075,0.291,-0.065],"maxSpeed":8.05,"summon":true,"clearance":{"below":0.609,"bands":[[0,0.226],[0.378,0.191],[0.591,0.091]],"frontHalfWidth":0.226}},
+    {"asset":"yellow","basket":{"floor":[0,0.681,-0.48],"base":[0.216,0.162],"rim":[0.278,0.21],"height":0.116},"p":[154,0.1,493],"yaw":3.14159265,"grip":[0.234,0.955,-0.154],"foot":[0.063,0.251,-0.075],"maxSpeed":7.2,"summon":true,"clearance":{"below":0.607,"bands":[[0,0.181],[0.378,0.141],[0.592,0.078]],"frontHalfWidth":0.181}},
+    {"asset":"cycle","basket":{"floor":[0,0.732,-0.598],"base":[0.274,0.216],"rim":[0.352,0.294],"height":0.198},"p":[93.32,0.1,471.15],"yaw":3.14159265,"grip":[0.248,1.0405,-0.275],"foot":[0.137,0.3271487,0.2013659],"maxSpeed":7.05,"summon":true,"tags":["commuter"],"clearance":{"below":0.703,"bands":[[0,0.191],[0.245,0.267],[0.606,0.085]],"frontHalfWidth":0.267},"pedals":{"pivot":[0,0.283,0.052],"left":[-0.137,0.2498513,-0.0973659],"right":[0.137,0.3161487,0.2013659],"shoeOffset":0.011,"ratio":2.36}},
+    {"asset":"moped","basket":{"floor":[0,0.732,-0.598],"base":[0.274,0.216],"rim":[0.352,0.294],"height":0.198},"p":[108,0.1,466],"yaw":3.14159265,"grip":[0.248,1.0405,-0.275],"foot":[0.079,0.309,-0.055],"maxSpeed":8.05,"summon":true,"tags":["commuter"],"clearance":{"below":0.676,"bands":[[0,0.256],[0.382,0.267],[0.618,0.1]],"frontHalfWidth":0.267}}
+  ],
+  "cars":[
+    {"asset":"so7","p":[147,0.1,474.04],"yaw":1.475,"maxSpeed":21.67,"exit":1,"tags":["electric","sedan"]},
+    {"asset":"cove","p":[183.9,0.1,455.62],"yaw":-1.57079633,"maxSpeed":21.67,"exit":1,"tags":["electric","suv"]}
+  ],
+  "parking":["park.plaza","park.north","park.walk","park.porch"],
+  "noRide":[]
+}

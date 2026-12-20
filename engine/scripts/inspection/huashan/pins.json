@@ -1,0 +1,18 @@
+{
+  "author": "Qiongkura",
+  "revision": "ec95852990e756f26d5b4e0ae22c8ebac97be58c",
+  "files": {
+    "game/roads/footprints.json": "26b3595af3a0f4fe3a6b88cb196c606f1c80f3bd7090d187f78322c403b810da",
+    "game/roads/huashan-trees.json": "3b6fd3d4b9d80be8393605b5cfd7d68400903af9799b162577ffeeabbe1758b5",
+    "game/roads/huashan.json": "9256bbd481a2d6f73da72adbc9b9ee1265f34a4bf635ad380153eb4d2a0293a8",
+    "tools/gamekit/huashan.py": "dc58442f0236bbcbe20d4cf1f3c33def44e63ac732dffc064d64a6fb6a8cf6d6",
+    "tools/gamekit/huashan_colleges.py": "35b2326f43bd4f501dc5b08cc014903b98c09b4be55aaf32350fa2b3f4498ebd",
+    "tools/gamekit/huashan_dorms.py": "4bc43b339015f7fadee20b8c549e0b0e6cbeda702f140c2ffe84933aedb646aa",
+    "tools/gamekit/huashan_north.py": "3d4847bcf82f11da4ef228d0dbfe162ab6ce87699691ebb00d6cfb03ef94e1b0",
+    "tools/gamekit/huashan_pages.py": "c76a3996dc8f6b8e0b65d4315581a8fc9bceb1ac791c4d16cf20b0ab70c66922",
+    "tools/gamekit/huashan_scene.py": "9cf453600d1072e0cd9c3d866b270d3b9fca4486963725b05335d6e677292fb9",
+    "tools/gamekit/huashan_south.py": "211525d30d5b0b875b949e5e90396a3a5b43db7592823437c4e8362b2eef1d40",
+    "tools/gamekit/huashan_sport.py": "c2434af8c48efe566abd14afbc5a2f9d081593e3d90d3bbf3c997058c4c65b22",
+    "tools/gamekit/road_mesh.py": "5d3ff7ee0afbe666b317377528d208250c8656fa416d6a93ec3166f9adf81512"
+  }
+}

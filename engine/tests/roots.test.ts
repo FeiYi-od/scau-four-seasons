@@ -1,0 +1,62 @@
+// SPDX-License-Identifier: MIT
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {compile} from '../src/content/compiler'
+import {loadSources} from '../src/content/load'
+import {World} from '../src/kernel/world'
+import {ready} from '../src/kernel/physics'
+
+test('survey and planter trunks meet their own ground and block at shin height',async()=>{
+  await ready()
+  const w=new World(compile(loadSources('campus'),'campus'))
+  try{
+    const p=w.physics,s=p.stream!.data,a=s.trees
+    // Beds in the actual Blender models sit above the old terrain. Only
+    // their declared, transplanted trunks may use this alternate support.
+    const beds=new Map<number,string>()
+    for(const id of [1438,5489,5490,5491,13217])beds.set(id,'surface.districts-ruyuan-terrace.')
+    for(const id of [1603,16075,16468])beds.set(id,'surface.districts-poyang-court.')
+    beds.set(13462,'surface.central-zhuyuan-floor.')
+    const relocated=new Set(s.layers!.cuts!.sites.flatMap(site=>site.trees?.map(t=>t[0])??[]))
+    // Lock each signed transplant by owner. A count alone let a missing
+    // row and a duplicate cancel out, and broke on every new contributor.
+    const expected:Record<string,number[]>={
+      maker18:[3444,3445,7499,7551,11127],poyang:[1601,1603,9470,16075,16468],
+      ruyuan:[1438,5489,5490,5491,9306,13134,13217,16442,16445,16446,16447],
+      tianjiabing:[6048,9810],zhuyuan:[13462],
+      qilin31:[7374,10972],qilin32:[10971,10974],qilin35:[3346,10978],
+      qilin36:[3288,10849,15045],qilin37:[10801,10805],qilin40:[15055],
+    }
+    const sites=s.layers!.cuts!.sites
+    for(const [owner,ids] of Object.entries(expected)){
+      const moves=sites.find(site=>site.asset===owner)?.trees
+      assert.deepEqual(moves?.map(([id])=>id).sort((x,y)=>x-y),ids,owner)
+    }
+    assert.equal(relocated.size,sites.reduce((n,e)=>n+(e.trees?.length??0),0))
+    for(const site of sites)for(const [id,,,,x,y,z] of site.trees??[]){
+      const landed=Array.from(a.subarray(id*6,id*6+3),n=>Math.round(100*n))
+      assert.deepEqual(landed,[x,y,z],site.asset+' / '+id)
+    }
+    assert.equal(a.length,16537*6)
+    for(let i=0;i<a.length;i+=6){
+      const id=i/6,x=a[i],y=a[i+1],z=a[i+2],bed=beds.get(id)
+      if(bed){
+        assert(relocated.has(id))
+        assert(s.levels(x,z).some(l=>l.id.startsWith(bed)&&Math.abs(l.y-y)<.006),'planter '+id)
+      }else assert.ok(Math.abs(y-s.height(x,z))<=.1,'survey tree '+id)
+    }
+    for(const id of [10208,13964,14150,6048,9306,13134]){
+      const [x,y,z]=a.subarray(id*6,id*6+3)
+      const ground=s.height(x,z)
+      assert.ok(Math.abs(y-ground)<.006)
+      if(id===13134)assert(!s.levels(x,z).some(l=>l.id.startsWith('surface.districts-ruyuan-bridge.')))
+    }
+    for(const id of [10208,13964,14150,...relocated]){
+      const [x,y,z]=a.subarray(id*6,id*6+3)
+      const ground=beds.has(id)?y:s.height(x,z)
+      p.ensure([x,ground,z])
+      const hit=p.cast([x-.48,ground+.54,z],[x+.23,ground+.54,z],.026,[],true)
+      assert.ok(hit?.id.startsWith('surface.trunk.')&&hit.distance<.45,JSON.stringify({id,hit}))
+    }
+  }finally{w.dispose()}
+})

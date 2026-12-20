@@ -1,0 +1,7 @@
+{
+  "schema": 1,
+  "id": "phone",
+  "name": "从口袋取手机",
+  "seconds": 5,
+  "prompt": "Reach into the right trouser pocket, take out a phone, raise it to chest level, look down, tap with the right thumb."
+}

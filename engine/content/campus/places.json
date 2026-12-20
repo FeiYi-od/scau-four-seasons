@@ -1,0 +1,918 @@
+{
+  "schema": 1,
+  "ref": "d6991615be2ba2b407329827e34f15ae2f6de513",
+  "coverage": {
+    "bindingScope": {
+      "exterior-model": 220,
+      "model-corridor": 2,
+      "indoor-model": 2,
+      "playable-slice": 1
+    },
+    "pending": {
+      "no-outline": 123,
+      "wing-unknown": 4,
+      "candidate-only": 2,
+      "group-only": 12,
+      "name-conflict": 1,
+      "number-conflict": 5
+    },
+    "mappedPlots": 224,
+    "namedOutlines": 242,
+    "aliases": {
+      "label": 67,
+      "group": 12,
+      "component": 8,
+      "landmark": 8,
+      "point": 2,
+      "corridor": 2
+    }
+  },
+  "places": {
+    "03148d54-005f-426a-99f6-f6ea00ca288f": {
+      "aliases": [
+        {
+          "name": "竹园宾馆湖畔东翼（工程分区）",
+          "kind": "component",
+          "source": "docs/progress/districts/footprints.csv#row=20",
+          "code": "ZX-024"
+        }
+      ],
+      "name": "竹园宾馆湖畔东翼（工程分区）"
+    },
+    "1005782929": {
+      "aliases": [
+        {
+          "name": "生命科学学院",
+          "kind": "label",
+          "source": "content/campus/plots.json#/244/label"
+        }
+      ]
+    },
+    "1005782930": {
+      "aliases": [
+        {
+          "name": "林学与风景园林学院",
+          "kind": "label",
+          "source": "content/campus/plots.json#/412/label"
+        }
+      ]
+    },
+    "1065818651": {
+      "aliases": [
+        {
+          "name": "工程训练中心",
+          "kind": "label",
+          "source": "content/campus/plots.json#/172/label"
+        }
+      ]
+    },
+    "1065818652": {
+      "aliases": [
+        {
+          "name": "机械工程楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/129/label"
+        }
+      ]
+    },
+    "1065818657": {
+      "aliases": [
+        {
+          "name": "玉泉山庄北楼",
+          "kind": "landmark",
+          "source": "docs/progress/districts/footprints.csv#row=78",
+          "code": "LS-038"
+        }
+      ],
+      "name": "玉泉山庄北楼"
+    },
+    "1065818658": {
+      "aliases": [
+        {
+          "name": "玉泉山庄南楼",
+          "kind": "landmark",
+          "source": "docs/progress/districts/footprints.csv#row=74",
+          "code": "LS-037"
+        }
+      ],
+      "name": "玉泉山庄南楼"
+    },
+    "1065818660": {
+      "aliases": [
+        {
+          "name": "Department of Architecture",
+          "kind": "label",
+          "source": "content/campus/plots.json#/195/label"
+        }
+      ]
+    },
+    "1065818661": {
+      "aliases": [
+        {
+          "name": "园林楼与林产楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/167/label"
+        }
+      ]
+    },
+    "1091015028": {
+      "aliases": [
+        {
+          "name": "启林北综合训练馆",
+          "kind": "label",
+          "source": "content/campus/plots.json#/314/label"
+        }
+      ]
+    },
+    "1154193763": {
+      "aliases": [
+        {
+          "name": "校医院 · 北门",
+          "kind": "label",
+          "source": "content/campus/plots.json#/456/label"
+        }
+      ]
+    },
+    "1492101743": {
+      "aliases": [
+        {
+          "name": "游泳馆",
+          "kind": "label",
+          "source": "content/campus/plots.json#/53/label"
+        }
+      ]
+    },
+    "1492101744": {
+      "aliases": [
+        {
+          "name": "竞赛馆",
+          "kind": "label",
+          "source": "content/campus/plots.json#/50/label"
+        }
+      ]
+    },
+    "1492101745": {
+      "aliases": [
+        {
+          "name": "训练馆",
+          "kind": "label",
+          "source": "content/campus/plots.json#/45/label"
+        }
+      ]
+    },
+    "1492101746": {
+      "aliases": [
+        {
+          "name": "综合体育馆附属环廊及连桥",
+          "kind": "component",
+          "source": "docs/progress/districts/footprints.csv#row=44",
+          "code": "NQ-019"
+        }
+      ],
+      "name": "综合体育馆附属环廊及连桥"
+    },
+    "205381523": {
+      "aliases": [
+        {
+          "name": "公共基础课实验教学中心",
+          "kind": "label",
+          "source": "content/campus/plots.json#/297/label"
+        }
+      ]
+    },
+    "205381525": {
+      "aliases": [
+        {
+          "name": "泰山 4 栋 · 学生社区服务中心",
+          "kind": "component",
+          "source": "web/source/web/districts.json#/sites/ts-dorm-04/name"
+        }
+      ]
+    },
+    "205485826": {
+      "aliases": [
+        {
+          "name": "田家炳体育馆",
+          "kind": "label",
+          "source": "content/campus/plots.json#/20/label"
+        }
+      ]
+    },
+    "205485830": {
+      "aliases": [
+        {
+          "name": "第六教学大楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/30/label"
+        }
+      ]
+    },
+    "205486720": {
+      "aliases": [
+        {
+          "name": "经济管理学院",
+          "kind": "label",
+          "source": "content/campus/plots.json#/32/label"
+        }
+      ]
+    },
+    "205489317": {
+      "aliases": [
+        {
+          "name": "红满堂",
+          "kind": "label",
+          "source": "content/campus/plots.json#/74/label"
+        }
+      ]
+    },
+    "205495146": {
+      "aliases": [
+        {
+          "name": "第四教学大楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/289/label"
+        }
+      ]
+    },
+    "205495147": {
+      "aliases": [
+        {
+          "name": "芷园",
+          "kind": "label",
+          "source": "content/campus/plots.json#/294/label"
+        }
+      ]
+    },
+    "205495150": {
+      "aliases": [
+        {
+          "name": "东区运动场西看台（主席台）",
+          "kind": "landmark",
+          "source": "docs/progress/districts/footprints.csv#row=311",
+          "code": "TS-008"
+        }
+      ],
+      "name": "东区运动场西看台（主席台）"
+    },
+    "205502451": {
+      "aliases": [
+        {
+          "name": "泰山 9 栋学生宿舍",
+          "kind": "label",
+          "source": "content/campus/plots.json#/307/label"
+        }
+      ]
+    },
+    "205502513": {
+      "aliases": [
+        {
+          "name": "创客空间",
+          "kind": "point",
+          "source": "src/campus/terrain74/inputs/geo/base.json#/pois/137"
+        },
+        {
+          "name": "华南农业大学 创新创业学院",
+          "kind": "point",
+          "source": "src/campus/terrain74/inputs/geo/base.json#/pois/138"
+        }
+      ],
+      "name": "创客空间 · 创新创业学院"
+    },
+    "205502524": {
+      "aliases": [
+        {
+          "name": "泰山 13 栋 · 西亚兴安校园超市西门",
+          "kind": "component",
+          "source": "web/source/web/districts.json#/sites/ts-shop-13/name"
+        }
+      ]
+    },
+    "205503549": {
+      "aliases": [
+        {
+          "name": "第三教学楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/92/label"
+        }
+      ]
+    },
+    "205503559": {
+      "aliases": [
+        {
+          "name": "三角市（华农市场）",
+          "kind": "label",
+          "source": "content/campus/plots.json#/269/label"
+        }
+      ]
+    },
+    "205503560": {
+      "aliases": [
+        {
+          "name": "华南农业博物馆",
+          "kind": "label",
+          "source": "content/campus/plots.json#/99/label"
+        }
+      ]
+    },
+    "317145478": {
+      "aliases": [
+        {
+          "name": "华山区学生宿舍14幢",
+          "kind": "group",
+          "source": "content/campus/buildings.csv#row=79",
+          "code": "HS-014"
+        },
+        {
+          "name": "华山区学生宿舍15幢",
+          "kind": "group",
+          "source": "content/campus/buildings.csv#row=80",
+          "code": "HS-015"
+        },
+        {
+          "name": "华山区学生宿舍16幢",
+          "kind": "group",
+          "source": "content/campus/buildings.csv#row=81",
+          "code": "HS-016"
+        }
+      ],
+      "name": "华山 14 至 16 栋组团"
+    },
+    "360207032": {
+      "aliases": [
+        {
+          "name": "华农酸奶文化馆",
+          "kind": "label",
+          "source": "content/campus/plots.json#/33/label"
+        }
+      ]
+    },
+    "360701428": {
+      "aliases": [
+        {
+          "name": "老天文台",
+          "kind": "label",
+          "source": "content/campus/plots.json#/191/label"
+        }
+      ]
+    },
+    "362332924": {
+      "aliases": [
+        {
+          "name": "第二教学大楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/131/label"
+        }
+      ]
+    },
+    "371361763": {
+      "aliases": [
+        {
+          "name": "四号楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/83/label"
+        }
+      ]
+    },
+    "371362289": {
+      "aliases": [
+        {
+          "name": "职工住宅",
+          "kind": "label",
+          "source": "content/campus/plots.json#/181/label"
+        }
+      ]
+    },
+    "383469184": {
+      "aliases": [
+        {
+          "name": "体育教研部 · 12 号楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/82/label"
+        }
+      ]
+    },
+    "400487945": {
+      "aliases": [
+        {
+          "name": "农学院",
+          "kind": "label",
+          "source": "content/campus/plots.json#/442/label"
+        }
+      ]
+    },
+    "400487949": {
+      "aliases": [
+        {
+          "name": "园艺学院",
+          "kind": "label",
+          "source": "content/campus/plots.json#/399/label"
+        }
+      ]
+    },
+    "516062691": {
+      "aliases": [
+        {
+          "name": "五山老宿舍 · 西北",
+          "kind": "label",
+          "source": "content/campus/plots.json#/38/label"
+        }
+      ]
+    },
+    "516062693": {
+      "aliases": [
+        {
+          "name": "五山老宿舍 · 东北",
+          "kind": "label",
+          "source": "content/campus/plots.json#/35/label"
+        }
+      ]
+    },
+    "516063459": {
+      "aliases": [
+        {
+          "name": "五山老宿舍 · 西南",
+          "kind": "label",
+          "source": "content/campus/plots.json#/37/label"
+        }
+      ]
+    },
+    "516063460": {
+      "aliases": [
+        {
+          "name": "五山老宿舍 · 东南",
+          "kind": "label",
+          "source": "content/campus/plots.json#/34/label"
+        }
+      ]
+    },
+    "584464449": {
+      "aliases": [
+        {
+          "name": "华山区学生宿舍17幢",
+          "kind": "group",
+          "source": "content/campus/buildings.csv#row=82",
+          "code": "HS-017"
+        },
+        {
+          "name": "华山区学生宿舍18幢",
+          "kind": "group",
+          "source": "content/campus/buildings.csv#row=83",
+          "code": "HS-018"
+        }
+      ],
+      "name": "华山 17、18 栋组团"
+    },
+    "613986253": {
+      "aliases": [
+        {
+          "name": "陈瑞球林满珍伉儷大樓",
+          "kind": "label",
+          "source": "content/campus/plots.json#/86/label"
+        }
+      ]
+    },
+    "613986268": {
+      "aliases": [
+        {
+          "name": "动科温氏楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/158/label"
+        }
+      ]
+    },
+    "613986275": {
+      "aliases": [
+        {
+          "name": "华山区学生宿舍12幢",
+          "kind": "corridor",
+          "source": "content/campus/locations.json#/38",
+          "entry": "campus.hs.dorm12",
+          "code": "HS-012"
+        },
+        {
+          "name": "华山区学生宿舍13幢",
+          "kind": "corridor",
+          "source": "content/campus/locations.json#/39",
+          "entry": "campus.hs.dorm13",
+          "code": "HS-013"
+        }
+      ]
+    },
+    "614119141": {
+      "aliases": [
+        {
+          "name": "土木工程实验中心",
+          "kind": "label",
+          "source": "content/campus/plots.json#/150/label"
+        }
+      ]
+    },
+    "614119144": {
+      "aliases": [
+        {
+          "name": "华山学生活动中心",
+          "kind": "label",
+          "source": "content/campus/plots.json#/174/label"
+        }
+      ]
+    },
+    "614119148": {
+      "aliases": [
+        {
+          "name": "华山区学生宿舍8幢",
+          "kind": "group",
+          "source": "content/campus/buildings.csv#row=73",
+          "code": "HS-008"
+        },
+        {
+          "name": "华山区学生宿舍9幢",
+          "kind": "group",
+          "source": "content/campus/buildings.csv#row=74",
+          "code": "HS-009"
+        }
+      ],
+      "name": "华山 8、9 栋组团"
+    },
+    "614119150": {
+      "aliases": [
+        {
+          "name": "华山区学生宿舍10幢",
+          "kind": "group",
+          "source": "content/campus/buildings.csv#row=75",
+          "code": "HS-010"
+        },
+        {
+          "name": "华山区学生宿舍11幢",
+          "kind": "group",
+          "source": "content/campus/buildings.csv#row=76",
+          "code": "HS-011"
+        }
+      ],
+      "name": "华山 10、11 栋组团"
+    },
+    "614119152": {
+      "aliases": [
+        {
+          "name": "三号楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/168/label"
+        }
+      ]
+    },
+    "614119153": {
+      "aliases": [
+        {
+          "name": "二号楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/170/label"
+        }
+      ]
+    },
+    "614119155": {
+      "aliases": [
+        {
+          "name": "五号楼 · 校史馆",
+          "kind": "label",
+          "source": "content/campus/plots.json#/95/label"
+        }
+      ]
+    },
+    "614119172": {
+      "aliases": [
+        {
+          "name": "行政楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/17/label"
+        }
+      ]
+    },
+    "614119183": {
+      "aliases": [
+        {
+          "name": "图书馆 · 后座",
+          "kind": "label",
+          "source": "content/campus/plots.json#/1/label"
+        }
+      ]
+    },
+    "614119184": {
+      "aliases": [
+        {
+          "name": "图书馆 · 总馆",
+          "kind": "label",
+          "source": "content/campus/plots.json#/2/label"
+        }
+      ]
+    },
+    "614119185": {
+      "aliases": [
+        {
+          "name": "图书馆 · 信息楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/19/label"
+        }
+      ]
+    },
+    "614119186": {
+      "aliases": [
+        {
+          "name": "艺术学院音乐楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/171/label"
+        }
+      ]
+    },
+    "614119192": {
+      "aliases": [
+        {
+          "name": "第一教学大楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/145/label"
+        },
+        {
+          "name": "丁颖楼",
+          "kind": "label",
+          "source": "src/campus/terrain74/inputs/geo/base.json#/buildings/86/tags/alt_name"
+        }
+      ]
+    },
+    "693341411": {
+      "aliases": [
+        {
+          "name": "兽医学院办公楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/125/label"
+        }
+      ]
+    },
+    "693341412": {
+      "aliases": [
+        {
+          "name": "丁颖故居",
+          "kind": "label",
+          "source": "content/campus/plots.json#/13/label"
+        }
+      ]
+    },
+    "693341414": {
+      "aliases": [
+        {
+          "name": "人文与法学学院 7 号楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/126/label"
+        }
+      ]
+    },
+    "693341416": {
+      "aliases": [
+        {
+          "name": "工程学院",
+          "kind": "label",
+          "source": "content/campus/plots.json#/127/label"
+        }
+      ]
+    },
+    "693341430": {
+      "aliases": [
+        {
+          "name": "感恩亭",
+          "kind": "landmark",
+          "source": "docs/progress/districts/footprints.csv#row=187",
+          "code": "HS-061"
+        }
+      ],
+      "name": "感恩亭"
+    },
+    "693383712": {
+      "aliases": [
+        {
+          "name": "华瑞亭（底图暂名）",
+          "kind": "landmark",
+          "source": "docs/progress/districts/footprints.csv#row=60",
+          "code": "NQ-023"
+        }
+      ],
+      "name": "华瑞亭（底图暂名）"
+    },
+    "693481410": {
+      "aliases": [
+        {
+          "name": "湿地水亭（底图暂名）",
+          "kind": "landmark",
+          "source": "docs/progress/districts/footprints.csv#row=72",
+          "code": "NQ-024"
+        }
+      ],
+      "name": "湿地水亭（底图暂名）"
+    },
+    "693481413": {
+      "aliases": [
+        {
+          "name": "惠泽亭",
+          "kind": "landmark",
+          "source": "docs/progress/districts/footprints.csv#row=98",
+          "code": "LS-029"
+        }
+      ],
+      "name": "惠泽亭"
+    },
+    "72bc83a8-6cd6-49a7-ab75-4d7b633a5998": {
+      "aliases": [
+        {
+          "name": "竹园宾馆湖畔西翼（工程分区）",
+          "kind": "component",
+          "source": "docs/progress/districts/footprints.csv#row=23",
+          "code": "ZX-023"
+        }
+      ],
+      "name": "竹园宾馆湖畔西翼（工程分区）"
+    },
+    "8503653": {
+      "aliases": [
+        {
+          "name": "兽医学院 47 号楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/108/label"
+        }
+      ]
+    },
+    "8503654": {
+      "aliases": [
+        {
+          "name": "动物科学学院 48 号楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/135/label"
+        }
+      ]
+    },
+    "8504759": {
+      "aliases": [
+        {
+          "name": "食品学院",
+          "kind": "label",
+          "source": "content/campus/plots.json#/175/label"
+        }
+      ]
+    },
+    "857432476": {
+      "aliases": [
+        {
+          "name": "原国立中山大学娱乐场 13 号楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/87/label"
+        }
+      ]
+    },
+    "865561494": {
+      "aliases": [
+        {
+          "name": "原校医院 门诊楼 · 旧址",
+          "kind": "label",
+          "source": "content/campus/plots.json#/216/label"
+        }
+      ]
+    },
+    "865561495": {
+      "aliases": [
+        {
+          "name": "原校医院 敬师疗养楼 · 旧址",
+          "kind": "label",
+          "source": "content/campus/plots.json#/223/label"
+        }
+      ]
+    },
+    "865561496": {
+      "aliases": [
+        {
+          "name": "原校医院 诊疗楼 · 旧址",
+          "kind": "label",
+          "source": "content/campus/plots.json#/211/label"
+        }
+      ]
+    },
+    "865561497": {
+      "aliases": [
+        {
+          "name": "原校医院 行政楼 · 旧址",
+          "kind": "label",
+          "source": "content/campus/plots.json#/230/label"
+        }
+      ]
+    },
+    "875393862": {
+      "aliases": [
+        {
+          "name": "农业工程实验楼",
+          "kind": "landmark",
+          "source": "src/campus/terrain74/inputs/geo/base.json#/buildings/134/tags/name:zh-Hans"
+        }
+      ],
+      "name": "农业工程实验楼"
+    },
+    "8c70f840-59f0-46bb-a9aa-939b605e7554": {
+      "aliases": [
+        {
+          "name": "茶山教工住宅 · 牌坊对景",
+          "kind": "component",
+          "source": "web/source/web/districts.json#/sites/chashan-north/name"
+        }
+      ],
+      "name": "茶山教工住宅 · 牌坊对景"
+    },
+    "902721290": {
+      "aliases": [
+        {
+          "name": "Staff Dormitory",
+          "kind": "label",
+          "source": "content/campus/plots.json#/80/label"
+        }
+      ]
+    },
+    "914297532": {
+      "aliases": [
+        {
+          "name": "科技资环大楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/409/label"
+        }
+      ]
+    },
+    "918104236": {
+      "aliases": [
+        {
+          "name": "伟南楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/177/label"
+        }
+      ]
+    },
+    "957193796": {
+      "aliases": [
+        {
+          "name": "第五教学大楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/514/label"
+        },
+        {
+          "name": "第五教学楼A栋（润华楼、外国语学院）",
+          "kind": "label",
+          "source": "content/campus/buildings.csv#row=323",
+          "code": "QN-001"
+        },
+        {
+          "name": "第五教学楼B栋",
+          "kind": "group",
+          "source": "content/campus/buildings.csv#row=324",
+          "code": "QN-002"
+        },
+        {
+          "name": "第五教学楼C栋",
+          "kind": "group",
+          "source": "content/campus/buildings.csv#row=325",
+          "code": "QN-003"
+        },
+        {
+          "name": "第五教学楼D栋",
+          "kind": "group",
+          "source": "content/campus/buildings.csv#row=326",
+          "code": "QN-004"
+        }
+      ],
+      "name": "第五教学楼 · 共用轮廓"
+    },
+    "969710159": {
+      "aliases": [
+        {
+          "name": "音乐楼",
+          "kind": "label",
+          "source": "content/campus/plots.json#/444/label"
+        }
+      ]
+    },
+    "986109451": {
+      "aliases": [
+        {
+          "name": "竹园宾馆南排（工程分区）",
+          "kind": "component",
+          "source": "docs/progress/districts/footprints.csv#row=30",
+          "code": "ZX-022"
+        },
+        {
+          "name": "竹园宾馆 · 接待厅和南排客房",
+          "kind": "component",
+          "source": "web/source/web/districts.json#/sites/center-zhuyuan/name"
+        }
+      ],
+      "name": "竹园宾馆南排（工程分区）"
+    },
+    "node4540665445": {
+      "aliases": [
+        {
+          "name": "稻香园",
+          "kind": "label",
+          "source": "content/campus/plots.json#/573/label"
+        }
+      ]
+    }
+  }
+}

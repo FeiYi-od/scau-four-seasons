@@ -1,0 +1,10 @@
+[
+  {"name":"stairdoor-40","place":"campus.xy.stairdoor","yaw":40,"pitch":-0.135,"begin":192,"end":465},
+  {"name":"stairdoor-30","place":"campus.xy.stairdoor","yaw":30,"pitch":-0.135,"begin":213,"end":486},
+  {"name":"stairdoor-20","place":"campus.xy.stairdoor","yaw":20,"pitch":-0.135,"begin":240,"end":513},
+  {"name":"stairdoor-10","place":"campus.xy.stairdoor","yaw":10,"pitch":-0.135,"begin":282,"end":555},
+  {"name":"street-160","place":"campus.xy.street","yaw":160,"pitch":-0.135,"begin":300,"end":570},
+  {"name":"street-170","place":"campus.xy.street","yaw":170,"pitch":-0.135,"begin":300,"end":570},
+  {"name":"street-180","place":"campus.xy.street","yaw":180,"pitch":-0.135,"begin":300,"end":570},
+  {"name":"street-190","place":"campus.xy.street","yaw":190,"pitch":-0.135,"begin":300,"end":570}
+]

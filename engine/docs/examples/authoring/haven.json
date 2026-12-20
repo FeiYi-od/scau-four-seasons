@@ -1,0 +1,19 @@
+{
+  "schema": 1,
+  "id": "cove",
+  "map": "haven",
+  "title": "观潮台",
+  "spawn": "cove.home",
+  "entities": [
+    {"id":"cove.home","name":"候船处","p":[0,0,1.1],"anchor":{"target":[0,0.7,0],"travel":true}},
+    {"id":"cove.end","name":"观景处","p":[0,0,-6.7],"anchor":{"target":[0,0,-9],"travel":true}},
+    {"id":"cove.pier","name":"栈桥","p":[0,-0.2,0],"body":{"mode":"fixed","shape":"box","size":[14,0.4,17]},"view":{"kind":"box","color":"#C0B59F"}},
+    {"id":"cove.chair","name":"候船席","p":[0,0.24,0],"body":{"mode":"fixed","shape":"box","size":[1.7,0.48,0.41]},"view":{"kind":"bench","color":"#B76E36"},"seat":{"slots":[{"id":"middle","at":[0,0.24,0],"yaw":3.141592653589793,"height":0.48,"depth":0.41}]}},
+    {"id":"cove.east","name":"东栏","p":[6.7,0.34,0],"body":{"mode":"fixed","shape":"box","size":[0.4,0.68,16]},"view":{"kind":"box","color":"#346C70"}},
+    {"id":"cove.west","name":"西栏","p":[-6.7,0.34,0],"body":{"mode":"fixed","shape":"box","size":[0.4,0.68,16]},"view":{"kind":"box","color":"#346C70"}},
+    {"id":"cove.red","name":"红色航标","p":[2.6,1.7,-6.5],"body":{"mode":"fixed","shape":"box","size":[0.45,3.4,0.45]},"view":{"kind":"box","color":"#C65030"}},
+    {"id":"cove.green","name":"绿色航标","p":[-2.6,1.7,-6.5],"body":{"mode":"fixed","shape":"box","size":[0.45,3.4,0.45]},"view":{"kind":"box","color":"#277E66"}},
+    {"id":"cove.cargo","name":"木箱","p":[-2.3,0.25,-1.1],"body":{"mode":"dynamic","shape":"box","size":[0.48,0.48,0.48],"mass":3},"view":{"kind":"crate"},"grip":{"reach":0.71}},
+    {"id":"cove.buoy","name":"浮球","p":[2.2,0.17,-1.3],"body":{"mode":"dynamic","shape":"ball","radius":0.16,"mass":0.6,"restitution":0.55},"view":{"kind":"sphere","color":"#E7622F"},"grip":{"reach":0.51}}
+  ]
+}
