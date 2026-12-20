@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {Euler,Matrix4,Object3D,Quaternion,Vector3} from 'three'
 import type {Actor} from '../../kernel/protocol'
+import {reliefManifest,type Relief} from '../../systems/shuttleFoot'
 import {manifest,type Service} from '../../systems/shuttleService'
 
 /** Rig v2 stores both webbing poses at full size. Only the occupied
@@ -18,14 +19,17 @@ export function passengerKit(nodes:Map<string,Object3D>){
     harness.set(slot,[open,closed])
   }
   let active=''
-  function update(actor:Actor,host:string,service?:Service,tick=0){
+  function update(actor:Actor,host:string,service?:Service,tick=0,relief?:Relief){
     const key=actor.riding===host?'00':actor.seated?.host===host?actor.seated.slot.slice(-2):''
-    const crew=service&&manifest(host,service,tick)
-    const closed=key+(crew?.driver.progress===1?'00':'')+
+    const crew=service?manifest(host,service,tick):relief&&reliefManifest(host,relief,tick)
+    const t=actor.transition
+    const sliding=relief?.returning!==undefined||service&&t?.host===host&&t.kind==='mount'&&t.index/t.duration>.04
+    const driver=sliding?'':crew?.driver.seat.slice(-2)??''
+    const closed=key+driver+
       (crew?.riders.find(r=>r.progress===1)?.seat.slice(1)??'')
     if(closed===active)return
     for(const [id,[open,belt]] of harness){
-      belt.visible=key===id||id==='00'&&crew?.driver.progress===1||
+      belt.visible=key===id||id===driver||
         !!crew?.riders.some(r=>r.progress===1&&r.seat==='s'+id)
       open.visible=!belt.visible
     }

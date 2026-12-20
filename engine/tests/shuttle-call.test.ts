@@ -20,6 +20,67 @@ function send(w:World,c:Cmd){
   assert(!log.some(e=>e.type==='command.rejected'),JSON.stringify(log))
 }
 
+
+test('shuttle / a cancelled driving transfer keeps the same crew; a parked driver gets the wheel back',()=>{
+  const w=new World(campus,true)
+  try{
+    send(w,{type:'travel',id:'shuttle.taishan9'});w.advance(7*HZ)
+    const original=w.state.vehicles[id].service!.cause
+    send(w,{type:'use'});w.advance(72)
+    w.load(w.save());send(w,{type:'cancel'});w.advance(92)
+    assert.equal(w.state.vehicles[id].service?.cause,original)
+    assert(!w.actor.transition)
+    send(w,{type:'use'});w.advance(310)
+    const b=w.state.vehicles[id]
+    assert.equal(w.actor.riding,id);assert(!b.service)
+    assert.equal(b.curb?.relief?.guest?.rider,0)
+    const view=vehicleDirectory(w)({kind:'bus'}).items.find(e=>e.id===id)!
+    assert.equal(view.relief?.driver.seat,'s01')
+    assert.equal(view.relief?.riders[0]?.progress,1)
+    assert.equal(view.passengers?.filter(s=>s.occupied).length,2)
+    const bad=w.save()
+    bad.state.vehicles[id].curb!.relief!.seat='s01'
+    assert.throws(()=>w.load(bad),/invalid-platform-traffic/)
+    w.load(w.save())
+    send(w,{type:'use'});w.advance(410)
+    assert(!w.actor.riding)
+    assert.equal(w.state.vehicles[id].service?.stop,0)
+    assert(!w.state.vehicles[id].curb?.relief)
+    w.load(w.save())
+    const crew=vehicleDirectory(w)({kind:'bus'}).items.find(e=>e.id===id)!.service!
+    assert.equal(crew.driver?.seat,'00')
+    assert.equal(crew.riders?.[0]?.progress,1)
+  }finally{w.dispose()}
+})
+
+test('shuttle / a borrowed vehicle stays in sight and rejoins after a detour only once out of view',()=>{
+  const w=new World(campus,true)
+  try{
+    send(w,{type:'travel',id:'shuttle.taishan9'});w.advance(18)
+    send(w,{type:'use'});w.advance(298)
+    assert.equal(w.actor.riding,id)
+    send(w,{type:'move',forward:1,right:0});w.advance(325)
+    assert(plane(w.position(id),line.stops[0].at)>5)
+    send(w,{type:'move',forward:0,right:0,brake:true});w.advance(230)
+    send(w,{type:'use'});w.advance(380)
+    assert(!w.actor.riding&&!w.actor.transition)
+    assert(w.state.vehicles[id].curb?.relief)
+    assert(!w.seatChoice(id+'.s01'))
+    const here=w.position(id)
+    w.load(w.save());w.advance(100)
+    assert(plane(here,w.position(id))<.02)
+    assert.equal(Boolean(w.state.vehicles[id].service),false)
+    send(w,{type:'travel',id:'campus.southwest-gate'})
+    w.advance(90)
+    assert(!w.state.vehicles[id].curb?.relief)
+    assert(w.state.vehicles[id].service)
+    assert(plane(w.position(id),w.actor.p)>serviceRange)
+    send(w,{type:'summon',id,pickup:4});w.advance(100)
+    assert.equal(w.state.vehicles[id].service?.pickup,4)
+    w.load(w.save())
+  }finally{w.dispose()}
+})
+
 test('shuttle / every stop offers a walkable queue, player marker and reversible commands',()=>{
   const w=new World(campus,true)
   try{

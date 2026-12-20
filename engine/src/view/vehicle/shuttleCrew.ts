@@ -8,7 +8,7 @@ import {rimHandoff,steeringTurn} from '../../systems/cabin'
 import {manifest,services} from '../../systems/shuttleService'
 import {Sightlines} from '../sightlines'
 import {serviceRange} from '../../systems/shuttleCall'
-import {stepAside,waitingPose,walkingAt,walkLimit} from '../../systems/shuttleFoot'
+import {stepAside,waitingPose,walkingAt,walkLimit,reliefManifest,reliefSlot,slideTicks} from '../../systems/shuttleFoot'
 import {transferSample} from '../../systems/transfer'
 import {createAvatar,type AvatarFrame} from '../avatar'
 import {cabinRim} from '../avatar/rim'
@@ -52,7 +52,7 @@ export class ShuttleCrew{
     const [x,,z]=state.actor.p
     for(const id of services.keys()){
       const mesh=bindings.get(id)?.mesh
-      if(mesh?.visible&&state.vehicles[id]?.service)
+      if(mesh?.visible&&(state.vehicles[id]?.service||state.vehicles[id]?.curb?.relief))
         this.sight.horizon(mesh,Math.hypot(mesh.position.x-x,mesh.position.z-z),serviceRange)
     }
     for(const {root} of this.people.values()){
@@ -84,11 +84,22 @@ export class ShuttleCrew{
         const pose=walkingAt(walker,t)
         if(plane(observer,pose.p)<walkLimit)this.foot(walker.rider,id,dt,t,pose)
       }
-      if(!s)continue
-      const drawing=b.mesh.visible
-      const {driver,riders}=manifest(id,s,t)
-      if(drawing){
-        this.pose(this.actor(0),driver.id,v,b,dt,t,driver.progress,false)
+      const r=v.curb?.relief
+      if(!s&&!r)continue
+      const {driver,riders}=s?manifest(id,s,t):reliefManifest(id,r!,t)
+      if(b.mesh.visible){
+        const tr=state.actor.transition
+        const shift=r?r.returning===undefined?1:clamp(1-(t-r.returning)/slideTicks):
+          tr?.host===id&&tr.kind==='mount'?clamp((tr.index/tr.duration-.04)*2.3):0
+        let adjacent
+        if(shift){
+          const seat=b.e.seat!.slots.find(k=>k.id===reliefSlot)!,spec=b.e.ride!
+          const start=delta(spec.seat,spec.offset)
+          const at=vadd(start,delta(seat.at,start),shift*shift*(3-2*shift))
+          at[1]+=.045*Math.sin(Math.PI*shift)
+          adjacent={...seat,at}
+        }
+        this.pose(this.actor(0),driver.id,v,b,dt,t,driver.progress,false,adjacent)
         for(const r of riders){
           const slot=b.e.seat!.slots.find(s=>s.id===r.seat)!
           const k=Number(r.id.split('.').at(-1))

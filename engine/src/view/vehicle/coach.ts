@@ -164,7 +164,7 @@ export function mountCoach(mesh:T.Object3D,id:string,spec:Spec){
     if(!mesh.visible){release();return}
     const host=vehicleId(mesh,id),t=state.actor.transition
     const {v,active,head,rear,brake}=vehicleSignals(state,host)
-    kit?.update(state.actor,host,v.service,state.tick)
+    kit?.update(state.actor,host,v.service,state.tick,v.curb?.relief)
     // The dispatcher calls on arrival. No voice track or microphone input.
     const rx=v.service?.phase==='boarding'&&!v.service.initial&&state.tick-v.service.since<HZ
     if(kit?.radio&&rx!==receiving){receiving=rx;kit.radio(0,false,rx)}

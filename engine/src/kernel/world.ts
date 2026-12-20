@@ -16,9 +16,9 @@ import {tailShape,gateTicks} from './vehicleShell'
 import {loadTarget,loadingGuide,tailFocus} from '../systems/freight'
 import {basketGrip,basketLoad,basketPickup,relocateBasket} from '../systems/basket'
 import {parcelLift} from '../systems/parcelLift'
-import {advanceTraffic} from '../systems/shuttleFoot'
+import {advanceTraffic,reliefSlot} from '../systems/shuttleFoot'
 import {hailPoint} from '../systems/shuttleCall'
-import {boardService,dispatch,journey,services,startService,stopAt,requestPickup,cancelPickup} from '../systems/shuttleService'
+import {boardService,dispatch,journey,services,startService,stopAt,requestPickup,cancelPickup,borrowWheel,returnWheel} from '../systems/shuttleService'
 import {advanceChassis,parkingPose} from '../systems/chassis'
 import {slideChassis,strike,strikeLoose,type Crash} from '../systems/vehicleImpact'
 import {bikeAngles,calm,imbalance} from '../systems/balance'
@@ -1462,6 +1462,7 @@ export class World{
       a.pitch=-.065
     }else{
       a.riding=t.host
+      if(this.state.vehicles[t.host].service)borrowWheel(this,t.host)
       this.state.vehicles[t.host].lastUsed=this.state.tick
       if(!rolling)a.pitch=t.cabin?-.248:-.105
       if(!t.reversing&&!t.cart)delete a.helmet
@@ -1589,7 +1590,6 @@ export class World{
   private mount(id:string,t=this.planBoarding(id,this.physics)){
     if(typeof t==='string')return t
     const v=this.state.vehicles[id]
-    delete v.service
     if(v.coast){
       this.emit('vehicle.caught','player',id,{speed:v.speed},v.coast.cause)
       delete v.coast;delete v.axles
@@ -1665,6 +1665,8 @@ export class World{
       if((id&&id!==seat.host&&id!==seat.slot)||!seat.stable)continue
       const vehicle=seat.entry&&this.state.vehicles[seat.host]
       if(vehicle&&(vehicle.coast||vehicle.speed||vehicle.axles?.air))continue
+      const relief=vehicle?vehicle.curb?.relief:undefined
+      if(relief&&(seat.slot===seat.host+'.'+reliefSlot||relief.guest&&seat.slot===seat.host+'.'+relief.seat))continue
       if(vehicle&&vehicle.service){
         const bus=vehicle.service
         if(journey(seat.host,bus).moving||seat.slot===seat.host+'.'+bus.seat&&
@@ -1735,7 +1737,14 @@ export class World{
   private summon(id:string,pickup?:number|'cancel'|'hail'){
     const a=this.actor,p=this.physics,e=this.defs.get(id)
     if(!e?.ride?.summon||e.body?.shape!=='box')return 'not-summonable'
-    const bus=this.state.vehicles[id].service
+    const vehicle=this.state.vehicles[id]
+    if(vehicle.curb?.relief){
+      if(a.riding||a.seated||a.transition)return 'actor-busy'
+      if(pickup==='hail'||pickup==='cancel'||typeof pickup==='number'&&!services.get(id)?.stops[pickup])return 'unknown-stop'
+      returnWheel(this,id,()=>this.emit('shuttle.driver',id,id+'.driver',{seat:'00'}).id,true)
+      if(!vehicle.service)return 'boarding-blocked'
+    }
+    const bus=vehicle.service
     if(pickup!==undefined&&(!bus||typeof pickup==='number'&&!services.get(id)?.stops[pickup]))return 'unknown-stop'
     if(pickup==='hail'){
       const at=hailPoint(this,id)
@@ -2634,7 +2643,13 @@ export class World{
       // player's action, camera or navigation. Never move during a transfer.
       for(const id of services.keys()){
         const v=s.vehicles[id]
-        if(v?.curb)advanceTraffic(this,id)
+        if(v?.curb){
+          advanceTraffic(this,id)
+          if(v.curb?.relief){
+            returnWheel(this,id,()=>this.emit('shuttle.driver',id,id+'.driver',{seat:'00'}).id)
+            if(!v.service)continue
+          }
+        }
         if(!v||v.coast||v.fall||a.riding===id)continue
         if(!v.service&&!v.speed&&a.transition?.host!==id&&stopAt(id,p.p(id),v.yaw)){
           const onDuty=this.emit('shuttle.driver',id,id+'.driver',{seat:'00'})

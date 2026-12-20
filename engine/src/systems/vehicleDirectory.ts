@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {approaching,journey,manifest,services} from '../systems/shuttleService'
-import {waitingPose,walkingAt} from './shuttleFoot'
+import {waitingPose,walkingAt,reliefManifest,reliefSlot} from './shuttleFoot'
 import type {Entity,Vec,WorldDef} from '../content/schema'
 import {matchesPlace,placeMatcher} from '../content/places'
 import type {World} from '../kernel/world'
@@ -25,12 +25,13 @@ function collect(w:Source){
   return w.rides.map(e=>{
     const id=e.id,v=w.state.vehicles[id],p=w.position(id),address=w.locality.at(p)
     const service=v.service
-    const crew=service&&manifest(id,service,w.state.tick)
+    const relief=v.curb?.relief,crew=service?manifest(id,service,w.state.tick):relief&&reliefManifest(id,relief,w.state.tick)
     const state=service?'in-service':a.riding===id?'riding':a.transition?.host===id?'transfer':a.righting?.id===id?'righting':v.fall?v.fall.phase==='loose'?'tipping':'fallen':v.coast?'coasting':'parked'
     return {entity:e,row:{id,name:e.name,kind:vehicleKind(e),asset:e.view?.asset,
       ...e.view?.badge&&{model:{...e.view.badge}},position:[...p] as Vec,
       ...e.ride?.basket&&{basket:w.basketContents?.(id)??[]},
       ...v.curb?.walking.length&&{alighting:v.curb.walking.map(k=>({id:id+'.rider.'+k.rider,...walkingAt(k,w.state.tick)}))},
+      ...relief&&{relief:crew},
       ...service&&{service:{...journey(id,service),phase:service.phase,...crew,
         stations:services.get(id)!.stops.map(({name,platform},index)=>({
           index,name,platform,arrival:approaching(id,service,p,index,w.state.tick),
@@ -42,7 +43,7 @@ function collect(w:Source){
           ...(service.pickup!==undefined||service.hail)&&{cancelPickup:{type:'summon',id,pickup:'cancel'}}}}},
       ...e.ride?.cabin&&e.seat&&{passengers:e.seat.slots.map((slot,i)=>({
         number:i+1,sit:{type:'sit',id:id+'.'+slot.id},rearFacing:Math.cos(slot.yaw??0)<0,
-        occupied:a.seated?.slot===id+'.'+slot.id||!!crew?.riders.some(r=>r.seat===slot.id&&r.progress===1)
+        occupied:a.seated?.slot===id+'.'+slot.id||!!relief&&slot.id===reliefSlot||!!crew?.riders.some(r=>r.seat===slot.id&&r.progress===1)
       }))},
       ...e.ride?.cart&&{cart:{push:{type:'ride',id},sit:{type:'sit',id},seated:!!v.cartSeat,
         ...v.cartSeat&&{stroke:{...v.cartSeat}}}},

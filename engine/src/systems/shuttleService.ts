@@ -7,9 +7,9 @@ import {HZ,rest,type Motion,type Vehicle} from '../kernel/protocol'
 import {clamp,delta,forward,look,plane,vadd,wave} from '../kernel/math'
 import {clearance,steerCurve,pursuitCurve} from './driveLane'
 
-import {clearQueue,stepOut,openDoor,walkToDoor} from './shuttleFoot'
+import {clearQueue,stepOut,openDoor,walkToDoor,guestTicks,slideTicks,type Relief} from './shuttleFoot'
 import {services,nextStation} from './shuttleLines'
-import {joinApproach,serviceLanes as paths} from './shuttleCall'
+import {joinApproach,serviceRange,serviceLanes as paths} from './shuttleCall'
 export {services,nextStation} from './shuttleLines'
 
 export type Service={
@@ -152,6 +152,60 @@ export function manifest(id:string,s:Service,tick:number){
   if(riding||link&&age>=change)riders.push({id:id+'.rider.'+s.stop,seat:s.seat,progress:riding?1:clamp((age-change)/2.55),leaving:false})
   return {driver,riders}
 }
+/** During an interrupted mount the original driver is still on duty.
+ * Move control only once the player is seated. Keep both the door animation
+ * and the current commuter's identity when a handover overlaps a stop. */
+export function borrowWheel(w:World,id:string){
+  const v=w.state.vehicles[id],s=v.service,tick=w.state.tick
+  if(!s)return
+  const {seat,stop}=s,r=manifest(id,s,tick).riders[0]
+  const c=v.curb??={walking:[],vacant:[]}
+  const relief:Relief=c.relief={seat,stop}
+  if(r){
+    relief.guest={rider:r.leaving?previous(id,s):stop,leaving:r.leaving,
+      since:Math.max(0,tick-Math.round((r.leaving?1-r.progress:r.progress)*2.55*HZ))}
+  }
+  delete v.service
+}
+
+/** If we stopped in the original bay, let the driver slide back and
+ * depart normally. Else wait for an unloaded, unseen vehicle before
+ * resuming on the surveyed lane, including after a manual detour. */
+export function returnWheel(w:World,id:string,onDuty:()=>number,request=false){
+  const v=w.state.vehicles[id],r=v.curb?.relief,a=w.actor,tick=w.state.tick
+  if(!r)return
+  if(v.speed||v.coast||v.fall||a.riding===id||a.transition?.host===id||a.seated?.host===id){
+    delete r.returning
+    return
+  }
+  if(!request&&r.returning===undefined&&tick%45)return
+  const p=w.physics.p(id)
+  if(stopAt(id,p,v.yaw)?.i===r.stop&&(!r.guest||!r.guest.leaving&&tick-r.guest.since>=guestTicks)){
+    r.returning??=tick
+    if(tick-r.returning<slideTicks)return
+    startService(w,id,onDuty())
+    if(!v.service)return
+    if(r.guest){
+      const s=v.service
+      s.seat=r.seat
+      s.guestAt=s.since=tick-guestTicks
+      s.departAt=tick+changeTicks
+      openDoor(w,id)
+    }
+  }else{
+    delete r.returning
+    if(plane(p,a.p)<serviceRange+9)return
+    const s:Service={initial:false,stop:r.stop,seat:r.seat,phase:'paused',exit:false,
+      segment:0,since:tick,cause:0,brake:true,turn:0,throttle:0,halt:0,
+      pickup:(r.stop+1)%services.get(id)!.stops.length}
+    if(!joinApproach(w,id,s,Infinity))return
+    delete s.pickup
+    s.cause=onDuty()
+    v.service=s
+  }
+  delete v.curb!.relief
+}
+
 export function validService(id:string,v:Vehicle,tick:number,player?:string){
   const s=v.service,line=services.get(id)
   if(!s||!line||v.coast||v.fall||!Number.isSafeInteger(s.stop)||s.stop<0||s.stop>=line.stops.length)return false
@@ -205,6 +259,7 @@ export function dispatch(w:World,id:string,s:Service,emit:Signal):Motion|undefin
   if(s.phase==='boarding'){
     const age=tick-s.since
     if(s.initial&&s.guestAt&&tick<=s.guestAt&&boarding){
+      if(w.actor.transition?.kind==='mount')s.guestAt=Math.min(s.guestAt,tick+walkToDoor)
       const slot=guestSeat(w,id)
       if(slot&&slot!==s.seat){s.seat=slot;openDoor(w,id)}
     }

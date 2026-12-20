@@ -13,7 +13,25 @@ import {services} from './shuttleLines'
  * Only nearby stations need a representation. No simulated rigid bodies
  * or terrain loads for the rest of the loop. */
 export type Commuter={rider:number;p:Vec;yaw:number;dir:number;since:number;to:Vec;until:number;steps:number;hidden?:number}
-export type PlatformTraffic={vacant:number[];walking:Commuter[]}
+// The player can borrow the wheel without despawning the crew. Keep the
+// relief driver on the front bench until the parked shuttle can rejoin.
+// No second timetable, vehicle identity, or off-screen copy of the bus.
+export type Relief={
+  stop:number;seat:string
+  guest?:{rider:number;since:number;leaving:boolean}
+  returning?:number
+}
+export const reliefSlot='s01'
+export const slideTicks=HZ
+export const guestTicks=Math.ceil(2.55*HZ)
+
+export function reliefManifest(id:string,r:Relief,tick:number){
+  const g=r.guest,phase=g?clamp((tick-g.since)/(2.55*HZ)):0
+  return {driver:{id:id+'.driver',seat:reliefSlot,progress:1},riders:g?[{
+    id:id+'.rider.'+g.rider,seat:r.seat,leaving:g.leaving,progress:g.leaving?1-phase:phase
+  }]:[]}
+}
+export type PlatformTraffic={vacant:number[];walking:Commuter[];relief?:Relief}
 export const walkLimit=serviceRange-2
 export const walkToDoor=Math.ceil(HZ*1.86)
 
@@ -31,9 +49,10 @@ export function stepAside(entry:Vec,leaving:boolean):Vec{
 // not a guessed stop centre. A saved trip can resume mid-stride.
 export function waitingPose(id:string,stop:number,v:Vehicle,tick:number){
   const s=v.service
-  if(!s||v.curb?.vacant.includes(stop)||s.stop===stop&&s.phase!=='boarding')return
+  if(!s&&!v.curb?.relief||v.curb?.vacant.includes(stop)||s?.stop===stop&&s.phase!=='boarding'||
+    v.curb?.relief?.guest?.rider===stop)return
   const {p,yaw}=waitPoint(id,stop)
-  if(s.stop===stop&&s.phase==='boarding'){
+  if(s?.stop===stop&&s.phase==='boarding'){
     const enter=s.initial?(s.guestAt??s.since):s.since+3*HZ
     if(tick>=enter)return
     const span=Math.min(enter-s.since,walkToDoor)
@@ -119,6 +138,11 @@ export function advanceTraffic(w:World,id:string){
   const v=w.state.vehicles[id],c=v.curb
   if(!c)return
   const tick=w.state.tick,a=w.actor.p,stops=services.get(id)!.stops
+  const pending=c.relief?.guest
+  if(c.relief&&pending?.leaving&&tick>=pending.since+guestTicks){
+    stepOut(w,id,pending.rider,c.relief.seat)
+    delete c.relief.guest
+  }
   if(tick%30===0)for(let i=c.vacant.length-1;i>=0;i--)
     if(plane(a,stops[c.vacant[i]].at)>serviceRange+8)c.vacant.splice(i,1)
   for(let i=c.walking.length-1;i>=0;i--){
@@ -135,7 +159,7 @@ export function advanceTraffic(w:World,id:string){
     k.p=pose.p;k.yaw=pose.yaw;k.since=tick
     choose(w,k,tick)
   }
-  if(!c.vacant.length&&!c.walking.length)delete v.curb
+  if(!c.vacant.length&&!c.walking.length&&!c.relief)delete v.curb
 }
 
 export function validTraffic(id:string,c:PlatformTraffic,tick:number){
@@ -144,6 +168,14 @@ export function validTraffic(id:string,c:PlatformTraffic,tick:number){
   const key=(x:number)=>Number.isSafeInteger(x)&&x>=0&&x<n
   const instant=(x:number)=>Number.isSafeInteger(x)&&x>=0&&x<=tick
   const point=(p:Vec)=>Array.isArray(p)&&p.length===3&&p.every(x=>Number.isFinite(x)&&Math.abs(x)<1e5)
+  if(c.relief!==undefined){
+    const r=c.relief
+    if(!r||!key(r.stop)||typeof r.seat!=='string'||r.seat===reliefSlot||
+      r.returning!==undefined&&(!instant(r.returning)||tick-r.returning>slideTicks))return false
+    const g=r.guest
+    if(g!==undefined&&(!g||!key(g.rider)||typeof g.leaving!=='boolean'||!instant(g.since)||
+      g.rider!==(g.leaving?(r.stop+n-1)%n:r.stop)||g.leaving&&tick-g.since>=guestTicks))return false
+  }
   return c.vacant.every(key)&&new Set(c.vacant).size===c.vacant.length&&
     c.walking.every(k=>k&&key(k.rider)&&point(k.p)&&point(k.to)&&plane(k.p,k.to)<.701&&Math.abs(k.p[1]-k.to[1])<.45&&
       Number.isFinite(k.yaw)&&Number.isFinite(k.dir)&&instant(k.since)&&(k.hidden===undefined||instant(k.hidden))&&
