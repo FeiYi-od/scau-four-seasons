@@ -648,11 +648,16 @@ export class HUD{
     switch(e.type){
       case 'football.goal':if(d?.practice)this.football.goal();break
       case 'football.ended':if(d?.reason==='blocked')this.notice('发球区有障碍，清空后再试','info');break
+      case 'shuttle.pickup':this.notice('小巴将在'+d?.stop+'等你','garage',3400);break
       case 'shuttle.boarding':this.notice('紫荆小巴 · 下一站 '+d?.next,'garage',2400);break
-      case 'shuttle.departed':if(!d?.initial)this.notice('下一站 · '+d?.next,'garage',2200);break
+      case 'shuttle.departed':if(e.target==='player'&&!d?.initial)this.notice('下一站 · '+d?.next,'garage',2200);break
       case 'shuttle.requested':this.notice('收到，停车后下车','garage',1450);break
-      case 'shuttle.arrived':this.notice('到站 · '+d?.stop+(this.view.compact?'':'　E 下车'),'garage',3200);break
-      case 'shuttle.blocked':this.notice(d?.reason?'踏步受阻，暂时无法下车':'前方受阻，已停车','garage');break
+      case 'shuttle.arrived':
+        if(e.target==='player')this.notice('到站 · '+d?.stop+(this.view.compact?'':'　E 下车'),'garage',3200)
+        else if(w.state.vehicles[e.subject]?.service?.pickup!==undefined&&w.state.vehicles[e.subject].service!.pickup===w.state.vehicles[e.subject].service!.stop)
+          this.notice('小巴已到'+d?.stop,'garage',3500)
+        break
+      case 'shuttle.blocked':if(e.target==='player')this.notice(d?.reason?'踏步受阻，暂时无法下车':'前方受阻，已停车','garage');break
       case 'vehicle.mounted':this.showModel(e.target,e.tick);break
       case 'toy.launched':{
         const aim=this.cache.sight

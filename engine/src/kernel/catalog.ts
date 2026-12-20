@@ -132,6 +132,7 @@ export const catalog:Readonly<Record<string,Descriptor>>={
   'transfer.started':event('player','vehicle or slot','kind','side','duration'),
   'transfer.blocked':event('player','collider','id','kind'),'transfer.cancelled':event('player','vehicle or slot','kind'),
   'seat.occupied':seat,'seat.vacated':seat,
+  'shuttle.pickup':event('vehicle','player','stop','p'),
   'shuttle.driver':physics('vehicle','npc','seat'),'shuttle.boarded':physics('vehicle','npc','seat','stop'),
   'shuttle.alighted':physics('vehicle','npc','seat','stop'),
   'shuttle.boarding':event('vehicle','player','next'),'shuttle.requested':event('vehicle','player'),

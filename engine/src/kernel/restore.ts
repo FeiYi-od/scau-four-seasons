@@ -23,7 +23,7 @@ import {arrivalActive} from '../systems/focus'
 import {validCycle} from '../systems/clock'
 import {fairWeather,validWeather} from '../systems/weather'
 import {panelPose} from '../systems/panels'
-import {dist,norm,wave,yawQ} from './math'
+import {dist,norm,wave,yawQ,right,vadd,plane} from './math'
 import {pilot} from '../systems/cabin'
 import {cartCoastLimit} from '../systems/cart'
 import {validLine,validFlight} from '../systems/tether'
@@ -114,9 +114,9 @@ export function validateSave(w:World,input:Save){
       num(v.support,1)&&v.support>=0&&num(v.frontTravel,1.24*v.odometer+.01)&&
       num(v.odometer,1e9)&&v.odometer>=0&&num(v.wheelTravel,v.odometer+.01)&&[1,-1].includes(v.side)&&
       Number.isSafeInteger(v.lastBell)&&(v.coast!==undefined?!!v.coast&&cause(v.coast.cause)&&a.riding!==id:a.riding===id||!!v.service||v.speed===0),'invalid-vehicle')
-    if(v.service!==undefined)requireValid(a.seated?.host===id&&validService(id,v,s.tick,a.seated.slot)&&
+    if(v.service!==undefined)requireValid(a.riding!==id&&validService(id,v,s.tick,a.seated?.host===id?a.seated.slot:undefined)&&
       !!spec.cabin&&e.seat?.slots.some(slot=>slot.entry&&slot.id===v.service!.seat)&&
-      cause(v.service.cause)&&(!a.transition||!v.speed),'invalid-service')
+      cause(v.service.cause)&&(a.transition?.host!==id||!v.speed),'invalid-service')
     if(v.tail!==undefined){
       const t=v.tail
       requireValid(spec.basket?.tailgate&&t&&bool(t.open)&&Number.isInteger(t.step)&&t.step>=0&&t.step<=gateTicks&&
@@ -221,7 +221,9 @@ export function validateSave(w:World,input:Save){
       if(t.passenger){
         const entry=passengerFrame(chair.slot,data.objects[t.host]).entry
         requireValid(Math.hypot(entry[0]-t.via[0],entry[2]-t.via[2])<.003&&
-          Math.abs(entry[1]-t.via[1])<.415&&(t.kind==='sit'||dist(t.walk,t.via)<.001)&&
+          Math.abs(entry[1]-t.via[1])<.415&&(t.kind==='sit'||dist(t.walk,t.via)<.001||
+            Math.abs(t.walk[1]-t.via[1])<.18&&[.68,.42].some(span=>
+              plane(t.walk,vadd(t.via,right(t.yaw),span*t.side))<.001))&&
           t.side===Math.sign((entry[0]-t.dock[0])*Math.cos(t.yaw)-(entry[2]-t.dock[2])*Math.sin(t.yaw)),'invalid-transfer')
       }else if(sideLanding(t))requireValid(validSideLanding(t),'invalid-transfer')
     }else{

@@ -16,7 +16,7 @@ import {tailShape,gateTicks} from './vehicleShell'
 import {loadTarget,loadingGuide,tailFocus} from '../systems/freight'
 import {basketGrip,basketLoad,basketPickup,relocateBasket} from '../systems/basket'
 import {parcelLift} from '../systems/parcelLift'
-import {boardService,dispatch,journey,services} from '../systems/shuttleService'
+import {boardService,dispatch,journey,services,startService,stopAt,requestPickup} from '../systems/shuttleService'
 import {advanceChassis,parkingPose} from '../systems/chassis'
 import {slideChassis,strike,strikeLoose,type Crash} from '../systems/vehicleImpact'
 import {bikeAngles,calm,imbalance} from '../systems/balance'
@@ -1472,9 +1472,9 @@ export class World{
     else{
       const cause=this.emit(t.kind==='sit'?'seat.occupied':'seat.vacated','player',t.id,{host:t.host},t.cause)
       if(t.passenger&&t.kind==='sit'){
-        const next=boardService(this,t.host,cause.id)
+        const next=boardService(this,t.host)
         if(next)this.emit('shuttle.boarding',t.host,'player',{next},cause.id)
-      }else if(t.passenger)delete this.state.vehicles[t.host].service
+      }
     }
   }
   private rightBike(id:string,ride:boolean){
@@ -1559,6 +1559,7 @@ export class World{
     if(!a.grounded)return 'not-grounded'
     if(!this.isNear(e))return 'not-in-reach'
     const v=s.vehicles[id],foot=vehicleFoot(this.position(id),e.ride,v.yaw,v.pitch,v.roll)
+    if(v.service&&journey(id,v.service).moving)return 'boarding-blocked'
     if(v.fall)return 'needs-righting'
     if(this.riderHit(e,foot,v.yaw)||this.noRide(e,foot,v.yaw))return 'boarding-blocked'
     if(e.ride.cart)return cartTransfer(space,a,e,v,foot,this.current)??'boarding-blocked'
@@ -1570,6 +1571,7 @@ export class World{
   private mount(id:string,t=this.planBoarding(id,this.physics)){
     if(typeof t==='string')return t
     const v=this.state.vehicles[id]
+    delete v.service
     if(v.coast){
       this.emit('vehicle.caught','player',id,{speed:v.speed},v.coast.cause)
       delete v.coast;delete v.axles
@@ -1634,6 +1636,11 @@ export class World{
       if((id&&id!==seat.host&&id!==seat.slot)||!seat.stable)continue
       const vehicle=seat.entry&&this.state.vehicles[seat.host]
       if(vehicle&&(vehicle.coast||vehicle.speed||vehicle.axles?.air))continue
+      if(vehicle&&vehicle.service){
+        const bus=vehicle.service
+        if(journey(seat.host,bus).moving||seat.slot===seat.host+'.'+bus.seat&&
+          (bus.guestAt===undefined||this.state.tick>=bus.guestAt))continue
+      }
       const t=seat.entry?passengerTransfer(space,a,seat,false,this.current):
         planTransfer(space,a,'sit',seat.host,seat.slot,seat.p,seat.yaw,1,this.current)
       if(t)return {seat,t}
@@ -1679,6 +1686,13 @@ export class World{
     const a=this.actor,p=this.physics,e=this.defs.get(id)
     if(!e?.ride?.summon||e.body?.shape!=='box')return 'not-summonable'
     if(a.riding)return 'actor-busy'
+    const bus=this.state.vehicles[id].service
+    if(bus){
+      if(a.seated||a.transition)return 'actor-busy'
+      const stop=requestPickup(id,bus,a.p,this.state.tick)
+      this.emit('shuttle.pickup',id,'player',{stop:stop.name,p:stop.at},this.current)
+      return
+    }
     const spots=e.ride.parking.map(k=>this.defs.get(k)!).sort((x,y)=>dist(a.p,x.p)-dist(a.p,y.p))
     const fallback=spots.filter(k=>!p.stream||plane(k.p,a.p)<84).map(k=>this.landing(k))
     // When recalling a loaded cart from close by, its old load must
@@ -1801,7 +1815,7 @@ export class World{
   }
   private trafficContact(a:Entity,id:string,incoming:Vec,occupied:boolean,cause?:number){
     const b=this.defs.get(id)
-    if(!b?.ride||this.actor.riding===id||this.actor.seated?.host===id||this.actor.transition?.host===id||id===a.id)return false
+    if(!b?.ride||this.state.vehicles[id]?.service||this.actor.riding===id||this.actor.seated?.host===id||this.actor.transition?.host===id||id===a.id)return false
     this.collisions.push({a,b,incoming,occupied,cause})
     return true
   }
@@ -1921,10 +1935,12 @@ export class World{
   }
   private rideShuttle(id:string){
     const bus=this.state.vehicles[id].service!
+    if(this.actor.seated?.host!==id&&bus.phase!=='boarding')this.physics.ensure(this.physics.p(id))
     const controls=dispatch(this,id,bus,(...args)=>this.emit(...args))
     if(controls)this.drive(id,undefined,controls)
     else if(bus.exit){
-      bus.exit=false;bus.phase='blocked'
+      bus.exit=false
+      if(this.actor.seated?.host!==id)return
       const reason=this.stand()
       if(reason)this.emit('shuttle.blocked',id,'player',{reason},bus.cause)
     }
@@ -1947,7 +1963,7 @@ export class World{
     if(spec.cabin){
       const from=v.engine?.gear??0,engine=v.engine=shaft(spec,v,m)
       if(from!==engine.gear&&occupied)
-        this.emit('vehicle.shifted',id,'player',{from,gear:engine.gear,rpm:engine.rpm,speed:v.speed},cause)
+        this.emit('vehicle.shifted',id,service?id+'.driver':'player',{from,gear:engine.gear,rpm:engine.rpm,speed:v.speed},cause)
     }
     if(scrape){
       const {id:target,speed,normalSpeed,normal,at,wheel}=scrape
@@ -1969,8 +1985,8 @@ export class World{
             normalSpeed:Math.max(0,-speed*dot(forward(v.yaw,v.pitch),contact.normal))}},cause).id
       }
       const pushed=kind==='contact'&&!t&&this.trafficContact(e,blocked.id,mul(forward(v.yaw),speed),occupied,link)
-      if(occupied&&!pushed)this.obstruction(blocked.id,kind)
-    }else if(occupied)this.blocked=null
+      if(occupied&&!service&&!pushed)this.obstruction(blocked.id,kind)
+    }else if(occupied&&!service)this.blocked=null
     if(!occupied){
       if(!v.speed&&v.axles?.air!==3){
         delete v.coast;delete v.axles;delete v.engine
@@ -1978,6 +1994,7 @@ export class World{
       }
       return
     }
+    if(service&&a.seated?.host!==id)return
     a.yaw=wave(a.yaw+wave(v.yaw-before))
     if(service){
       const seat=a.seated!,slot=this.seats.byKey.get(seat.slot)!.slot
@@ -2539,13 +2556,23 @@ export class World{
         if(active?.slide)this.passiveSlide(machine)
         else if(active)this.drive(machine.id)
       }
+      // Scheduled vehicles have their own controls and do not consume the
+      // player's action, camera or navigation. Never move during a transfer.
+      for(const id of services.keys()){
+        const v=s.vehicles[id]
+        if(!v||v.coast||v.fall||a.riding===id)continue
+        if(!v.service&&!v.speed&&a.transition?.host!==id&&stopAt(id,p.p(id),v.yaw)){
+          const onDuty=this.emit('shuttle.driver',id,id+'.driver',{seat:'00'})
+          startService(this,id,onDuty.id)
+        }
+        if(v.service)this.rideShuttle(id)
+      }
       const depart=a.tether&&!a.flight?[...a.p] as Vec:undefined
       let step:Vec|undefined
       const transferring=a.transition,lifting=a.righting
       if(lifting)step=this.advanceLift(lifting)
       else if(transferring)this.animateTransfer(transferring)
       else if(a.riding)this.drive(a.riding)
-      else if(a.seated&&s.vehicles[a.seated.host]?.service)this.rideShuttle(a.seated.host)
       else if(!a.seated)step=this.walk()
       // Resolve once both participants have proposed their next pose. A
       // newly displaced vehicle never also consumes one of this tick's steps.

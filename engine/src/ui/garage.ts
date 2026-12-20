@@ -86,7 +86,7 @@ export class Garage{
     return '<section class="shuttle-plan"><b>'+esc(e.name)+'</b><p>走到右侧踏步旁，选亮起的座位。</p>'+
       '<div class="shuttle-cabin"><small>车头 ↑</small><div style="grid-template-columns:repeat('+cols+',1fr)">'+
       tiles.map(t=>t.html).join('')+'</div><small>车尾</small></div>'+
-      '<p>'+(stop?'乘客落座后由司机发车，下一站 '+esc(nextStation(stop.line,stop.i).name)+'。选「驾驶」可自己开。':'横线标出靠背。这里可以坐下休息，开车请选驾驶位。')+'</p></section>'
+      '<p>'+(stop?'司机按环线发车，下一站 '+esc(nextStation(stop.line,stop.i).name)+'。选「驾驶」可自己开。':'横线标出靠背。这里可以坐下休息，开车请选驾驶位。')+'</p></section>'
   }
   html(){
     const w=this.w,a=w.actor,bikes=w.rides
@@ -102,9 +102,9 @@ export class Garage{
     const state=bus?bus.label:aboard?'乘坐中':riding?v.cartSeat?'坐在车筐里':cart?'推行中':e.ride?.cabin?'驾驶中':'骑行中':v.fall?v.fall.phase==='loose'?'滑动中':'已倒地':v.coast?'滑行中':near?'就在身边':range<2.75?'换侧靠近':'已停放'
     const blocked=!!(a.riding||a.seated||a.transition||a.righting)
     const action=aboard?pill('stand','up',bus?.action??'下车',true):riding?pill('use',cart?'cart':'garage',cart&&!v.cartSeat?'松手':'下车',true):
-      blocked?'':v.fall&&range<2.7?pill('right:'+id,'bike','扶起',true):near?pill('ride:'+id,cart?'cart':e.ride?.cabin?'car':'bike',cart?'推车':e.ride?.cabin?e.seat?'驾驶':'上车':'骑上',true):e.ride?.summon?pill('summon:'+id,'bell','召到身边',true):''
+      blocked?'':bus&&(!near||bus.moving)?pill('summon:'+id,'bell',bus.pickup?'候车 · '+bus.pickup:'呼叫小八',true):v.fall&&range<2.7?pill('right:'+id,'bike','扶起',true):near?pill('ride:'+id,cart?'cart':e.ride?.cabin?'car':'bike',cart?'推车':e.ride?.cabin?e.seat?'驾驶':'上车':'骑上',true):e.ride?.summon?pill('summon:'+id,'bell','召到身边',true):''
     const sit=cart&&near&&!blocked&&!contents.length?pill('cart-seat:'+id,'bench','坐进车'):
-      e.seat&&!blocked&&range<6?pill('seats:'+id,'bench','选座'):''
+      e.seat&&!blocked&&!bus?.moving&&range<6?pill('seats:'+id,'bench','选座'):''
     const color=(key?:string)=>key==='yellow'?'amber':key==='cycle'?'pearl':key==='moped'?'cedar':'azure'
     // Display tabs need not change the stable vehicle directory protocol.
     const category=(b:typeof e)=>b.tags?.includes('garage.special')?'special':vehicleKind(b)
