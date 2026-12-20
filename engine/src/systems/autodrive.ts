@@ -41,7 +41,7 @@ export function driveLeg(points:Vec[],park?:Vec){
 // Sweep the whole bumper and the roof rather than a single centre ray.
 // The chassis is pitched with the road. Keep the lower face above the
 // tyre patch and include the lateral swing over the braking horizon.
-function clearance(w:World,id:string,reverse:boolean,curve:number,speed:number){
+export function clearance(w:World,id:string,reverse:boolean,curve:number,speed:number){
   const e=w.defs.get(id)!,s=e.ride!,v=w.state.vehicles[id],p=w.physics
   if(e.body?.shape!=='box')return 0
   const [width,height,length]=e.body.size,sign=reverse?-1:1
@@ -64,6 +64,13 @@ function clearance(w:World,id:string,reverse:boolean,curve:number,speed:number){
     else low=m
   }
   return low
+}
+
+export function trackingInput(spec:Parameters<typeof steeringDemand>[0],speed:number,err:number,distance:number){
+  const curve=2*Math.sin(clamp(err,-1.55,1.55))/Math.max(1,distance)
+  const right=clamp(spec.cabin?-curve*spec.wheelbase/Math.tan(steeringDemand(spec,1,speed)):
+    -Math.atan(curve*spec.wheelbase)/cycleLock(spec,speed),-1,1)
+  return {curve,right}
 }
 
 /** An optional local driver. Only supplies regular movement input. No
@@ -174,9 +181,7 @@ export class AutoDrive{
       if(rem<.62)return finish('已到停车点，余下路程步行')
     }
     const err=wave(look(p,aim)-v.yaw)
-    const curve=2*Math.sin(clamp(err,-1.55,1.55))/Math.max(1,plane(p,aim))
-    const right=clamp(spec.cabin?-curve*wheel/Math.tan(steeringDemand(spec,1,speed)):
-      -Math.atan(curve*wheel)/cycleLock(spec,speed),-1,1)
+    const {curve,right}=trackingInput(spec,speed,err,plane(p,aim))
     const maximum=Math.min(spec.maxSpeed,spec.cabin?10:7.2)
     const gap=clearance(w,id,false,curve,speed)
     if(gap<.38+speed*speed/9.4)return finish('前方有障碍，已刹车')

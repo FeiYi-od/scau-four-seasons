@@ -16,7 +16,7 @@ export function vehicleLamp(hour:number,active:boolean){
   return 1-.86*MathUtils.smoothstep(elevation,.015,.31)
 }
 export function vehiclePowered(vehicle:Vehicle,ridden:boolean){
-  return ridden||!!vehicle.coast
+  return ridden||!!vehicle.coast||!!vehicle.service
 }
 
 /** In model space the mounting point is the outer face of the lens and -Z
@@ -32,7 +32,7 @@ export function vehicleLens(mesh:Object3D){
 
 export function vehicleSignals(s:TravelState,id:string){
   const v=s.vehicles[id],a=s.actor,ridden=a.riding===id,active=vehiclePowered(v,ridden)
-  const brake=ridden&&(a.motion.brake||v.speed*a.motion.forward<-.035)
+  const brake=v.service?.brake??(ridden&&(a.motion.brake||v.speed*a.motion.forward<-.035))
   // A parked locator chirp pulses the actual lens and tail reflector.
   // The engine and the rider's projected beam remain off.
   const age=s.tick-v.lastBell

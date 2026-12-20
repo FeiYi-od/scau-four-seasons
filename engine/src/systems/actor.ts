@@ -298,7 +298,7 @@ export function actorIssue(s:TravelState):string|undefined{
   for(const [id,v] of Object.entries(s.vehicles)){
     if(!v||!Number.isFinite(v.speed)||!Number.isSafeInteger(v.lastBell)||v.lastBell>s.tick||
       (v.coast!==undefined?(!v.coast||id===a.riding||v.speed===0&&v.axles?.air!==3&&!v.coast.slide||!Number.isSafeInteger(v.coast.cause)||v.coast.cause<=0):
-        id!==a.riding&&v.speed!==0))return 'invalid-vehicle'
+        id!==a.riding&&!v.service&&v.speed!==0))return 'invalid-vehicle'
   }
   if(!t)return
   if(!['mount','dismount','sit','stand'].includes(t.kind)||a.held||!t.host||!t.id||

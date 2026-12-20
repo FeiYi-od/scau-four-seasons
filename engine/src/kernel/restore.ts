@@ -1,3 +1,4 @@
+import {validService} from '../systems/shuttleService'
 import {gateTicks} from './vehicleShell'
 import type {World} from './world'
 import {matches} from './events'
@@ -111,7 +112,10 @@ export function validateSave(w:World,input:Save){
     requireValid(v&&num(v.yaw)&&num(v.pitch,v.fall?Math.PI/2:.85)&&num(v.speed,spec.cart&&(v.coast||v.cartSeat)?cartCoastLimit:Math.max(2.55,spec.maxSpeed)+.01)&&num(v.steer,.62)&&num(v.steerRate,maxSteerRate)&&num(v.roll,v.fall?Math.PI:.22)&&
       num(v.support,1)&&v.support>=0&&num(v.frontTravel,1.24*v.odometer+.01)&&
       num(v.odometer,1e9)&&v.odometer>=0&&num(v.wheelTravel,v.odometer+.01)&&[1,-1].includes(v.side)&&
-      Number.isSafeInteger(v.lastBell)&&(v.coast!==undefined?!!v.coast&&cause(v.coast.cause)&&a.riding!==id:a.riding===id||v.speed===0),'invalid-vehicle')
+      Number.isSafeInteger(v.lastBell)&&(v.coast!==undefined?!!v.coast&&cause(v.coast.cause)&&a.riding!==id:a.riding===id||!!v.service||v.speed===0),'invalid-vehicle')
+    if(v.service!==undefined)requireValid(a.seated?.host===id&&validService(id,v,s.tick,a.seated.slot)&&
+      !!spec.cabin&&e.seat?.slots.some(slot=>slot.entry&&slot.id===v.service!.seat)&&
+      cause(v.service.cause)&&(!a.transition||!v.speed),'invalid-service')
     if(v.tail!==undefined){
       const t=v.tail
       requireValid(spec.basket?.tailgate&&t&&bool(t.open)&&Number.isInteger(t.step)&&t.step>=0&&t.step<=gateTicks&&
@@ -159,7 +163,7 @@ export function validateSave(w:World,input:Save){
       ['front','rear','air']:['front','rear','air','falling'])&&
       (wheels.falling===undefined||!!(spec.cabin||spec.cart)&&!!v.springs&&Array.isArray(wheels.falling)&&wheels.falling.length===4&&
         Array.from(wheels.falling).every(x=>num(x,22)&&x<=0)&&wheels.falling.some(x=>x<0))&&
-      (a.riding===id||!!v.coast)&&Number.isInteger(wheels.air)&&wheels.air>=0&&wheels.air<=3&&
+      (a.riding===id||!!v.coast||!!v.service)&&Number.isInteger(wheels.air)&&wheels.air>=0&&wheels.air<=3&&
       [wheels.front,wheels.rear].every(speed=>num(speed,22)&&speed<=4.71),'invalid-vehicle')
     requireValid(Math.abs(vehicleQ(v.yaw,v.pitch,v.roll).reduce((n,x,i)=>n+x*obj.q[i],0))>.999,'invalid-vehicle')
     if(a.riding===id&&!a.transition)requireValid(dist(a.p,pilot(vehicleFoot(obj.p,spec,v.yaw,v.pitch,v.roll),spec,v))<.025,'invalid-rider')
@@ -178,7 +182,7 @@ export function validateSave(w:World,input:Save){
     const {e,slot}=item,body=data.objects[e.id]
     if(slot.entry){
       const v=s.vehicles[host]
-      requireValid(body&&v&&!v.coast&&!v.speed&&!v.axles?.air&&norm(body.v)<.11,'unstable-seat')
+      requireValid(body&&v&&!v.coast&&(v.service||!v.speed&&!v.axles?.air&&norm(body.v)<.11),'unstable-seat')
       return {...passengerFrame(slot,body),slot}
     }
     const base=body?.p??e.p

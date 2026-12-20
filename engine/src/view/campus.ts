@@ -257,6 +257,7 @@ export class Landscape{
       if(material===0&&ink instanceof Uint8Array)this.contacts.layers?.fit?.render(e.row[11],chunks.length,n,position,ink)
       if(material===0&&ink instanceof Uint8Array)fitPitch(e.row[11],chunks.length,part,position,ink)
       if(e.row[0]===0&&material===0&&ink instanceof Uint8Array){
+        this.contacts.alignRoad?.(position,x,y,z,step)
         const background=groundBackdrop(e.row[11],chunks.length,part,position,ink)
         const covered=pavingUnder(this.atlas,e.row[11],chunks.length)
         const fitted=background??drape(this.contacts,position,ink,x,y,z,step,plantRoom,

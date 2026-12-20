@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
 import type {Entity,Vec} from '../../content/schema'
-import type {TravelState} from '../../kernel/protocol'
+import {HZ,type TravelState} from '../../kernel/protocol'
 import {cabinDoor,cabinWheels,steeringTurn} from '../../systems/cabin'
 import {vehicleId,vehicleSignals} from '../vehicleLighting'
 import {registerOverlay} from '../modelSource'
@@ -150,6 +150,7 @@ export function mountCoach(mesh:T.Object3D,id:string,spec:Spec){
     return {key,node,i,y:node?.position.y??0,pad,padY:pad?.position.y??0}
   })
   const kit=passengerKit(nodes)
+  let receiving=false
   const tail=spec.basket?.tailgate?fitTail(nodes,spec.basket):undefined
   const forkWheel=cabin.trike?nodes.get('front'):undefined
   const hub=forkWheel?.position.clone()
@@ -163,7 +164,10 @@ export function mountCoach(mesh:T.Object3D,id:string,spec:Spec){
     if(!mesh.visible){release();return}
     const host=vehicleId(mesh,id),t=state.actor.transition
     const {v,active,head,rear,brake}=vehicleSignals(state,host)
-    kit?.update(state.actor,host)
+    kit?.update(state.actor,host,v.service,state.tick)
+    // The dispatcher calls on arrival. No voice track or microphone input.
+    const rx=v.service?.phase==='boarding'&&!v.service.initial&&state.tick-v.service.since<HZ
+    if(kit?.radio&&rx!==receiving){receiving=rx;kit.radio(0,false,rx)}
     if(tail)tail.rotation.x=(v.tail?.step??0)/gateTicks*Math.PI/2
     const pose=cabinWheels(spec,v)
     for(const {key,node,i,y,pad,padY} of wheels){
