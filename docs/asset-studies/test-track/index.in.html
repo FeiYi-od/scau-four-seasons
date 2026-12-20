@@ -49,13 +49,13 @@ canvas#road{position:fixed;inset:0;touch-action:none;width:100%;height:100%;curs
  .middle{display:block;position:absolute;top:12px;left:47%;transform:translateX(-50%);max-width:calc(100vw - 435px);text-align:center;padding:7px 10px}
  .buttons{gap:4px}.buttons button{font-size:11px;padding:5px}
 }
-#localVoice{pointer-events:auto;display:block;margin-top:6px;padding:4px 8px;font-size:11px;background:#e1eee5;border-radius:7px;line-height:1.3}
+#localVoice{pointer-events:auto;display:inline-block;margin-top:6px;padding:4px 8px;font-size:11px;background:#e1eee5;border-radius:7px;line-height:1.3}
 #localVoice[aria-pressed=true]{background:#e9ba63;color:#503108}
 #radio{touch-action:none}
 #radio[aria-pressed=true]{background:#b33533;color:white}
 #radioStatus{font-weight:bold;max-width:100%}
 @media(max-width:530px){#localVoice{font-size:10px;padding:3px 4px}}
-#track{margin-top:5px;padding:4px 8px;border-radius:7px;background:#f0ebde;font-size:11px}
+#track{margin-left:4px;margin-top:5px;padding:4px 8px;border-radius:7px;background:#f0ebde;font-size:11px}
 #track[aria-pressed=true]{background:#185649;color:white}
 #layout .moving{background:#ffcc72;color:#532d0f;box-shadow:inset 0 0 0 1px #c17624}
 @media(max-width:530px){#track{font-size:10px;padding:3px 5px}}
@@ -72,8 +72,8 @@ canvas#road{position:fixed;inset:0;touch-action:none;width:100%;height:100%;curs
  #hud.tracking .route{width:150px;padding:8px}
  #hud.tracking .route h2{font-size:14px}
 }
-.top{display:grid;grid-template-columns:auto auto;grid-template-rows:auto 1fr;row-gap:8px}
-.top .route{grid-area:1/2/3/3}
+.top{display:grid;grid-template-columns:auto auto;grid-template-rows:auto auto 1fr;row-gap:8px}
+.top .route{grid-area:1/2/4/3}
 .perspective{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:5px;border-radius:14px}
 .perspective button{display:flex;align-items:center;justify-content:center;gap:6px;padding:7px 5px;border-radius:10px;font-size:13px;background:#e5eee6;white-space:nowrap}
 .perspective kbd{font:700 12px/19px system-ui;min-width:19px;border-radius:5px;background:#fffaf0;color:#185649}
@@ -142,15 +142,36 @@ body:has(#roleDialog[open]) #hud{visibility:hidden}
 #hud.reading .dash .row{gap:8px}
 #hud.riding .controls{min-width:0}
 @media(max-width:530px){#hud.riding .controls{width:auto}#hud.riding .buttons{display:flex;flex-direction:column;align-items:stretch}#hud.riding .buttons button{padding:7px 12px}}
+#sound,#horn,#cluster{padding:5px 8px;background:#e5eee6;font-size:12px;border-radius:8px}
+#sound[aria-pressed=true],#cluster[aria-pressed=true]{color:white;background:#106454}
+#horn[aria-pressed=true]{background:var(--gold)}
+.tools{display:flex;gap:5px;padding:5px;border-radius:12px;justify-content:stretch}
+.tools button{flex:1 1 auto;white-space:nowrap}
+#hud.riding :is(#horn,#cluster),#hud.reading .tools{display:none}
+#hud.campus :is(#action,#chooseRole,.map,.legend,.line,#layout){display:none}
+#hud.inspect .route,#hud.inspect .middle{display:none}
+#hud.inspect .top{justify-content:flex-start}
+#hud.inspect :is(.title,.perspective){display:none}
+#hud.inspect .tools{width:max-content;grid-area:1/1}
+@media(max-width:810px),(max-height:560px){
+ .tools{gap:3px;padding:4px}
+ #sound,#horn,#cluster{padding:6px 4px;font-size:11px}
+}
+@media(max-width:530px){#localVoice{display:block}#track{margin-left:0}.tools kbd{display:none}.tools{gap:2px}#sound,#horn,#cluster{font-size:10px}}
 </style></head>
 <body><canvas id="road"></canvas>
 <div id="hud">
 <button id="fareClose" title="返回座位视角" aria-label="返回座位视角">×</button>
 <div class="top">
-<div class="title row paper"><div class="badge">4</div><div><b>紫荆小巴</b><small>五山试驾场　/　模拟环线</small><button id="localVoice" title="同一浏览器的两个试驾页可手动开启按键语音" aria-pressed="false">双页语音 · 关</button><button id="track" title="T 跟拍司机进出、带扣和乘客登车" aria-pressed="true">跟拍 · 开</button></div></div>
+<div class="title row paper"><div class="badge">4</div><div><b>紫荆小巴</b><small id="venue">五山试驾场　/　模拟环线</small><button id="localVoice" title="同一浏览器的两个试驾页可手动开启按键语音" aria-pressed="false">双页语音 · 关</button><button id="track" title="T 跟拍司机进出、带扣和乘客登车" aria-pressed="true">跟拍 · 开</button></div></div>
 <div class="perspective paper" role="group" aria-label="驾驶视角">
 <button id="firstPerson" aria-pressed="false" aria-keyshortcuts="1" title="1　驾驶位第一视角，按 T 恢复跟拍"><kbd aria-hidden="true">1</kbd>第一视角</button>
 <button id="thirdPerson" aria-pressed="false" aria-keyshortcuts="3" title="3　车后第三视角，按 T 恢复跟拍"><kbd aria-hidden="true">3</kbd>第三视角</button>
+</div>
+<div class="tools paper">
+<button id="cluster" aria-pressed="false" aria-keyshortcuts="I" title="I 查看仪表，再按一次回到驾驶位"><kbd>I</kbd> 仪表</button>
+<button id="horn" aria-pressed="false" aria-keyshortcuts="H" title="按住 H 或点方向盘中央鸣笛"><kbd>H</kbd> 鸣笛</button>
+<button id="sound" aria-pressed="true" aria-keyshortcuts="M" title="M 开关车辆声音">声音 · 开</button>
 </div>
 <div class="route paper"><div class="eyebrow" id="status">下一站</div><div class="row"><h2 id="stop">泰山九栋</h2><span class="number" id="dist"></span></div>
 <svg class="map" viewBox="0 0 240 75"><rect x="17" y="10" width="206" height="55" rx="27.5" fill="#eaf2e8" stroke="#246e5e" stroke-width="5"/><path d="M114 4l12 6-12 6zm12 55-12 6 12 6z" fill="#246e5e"/>

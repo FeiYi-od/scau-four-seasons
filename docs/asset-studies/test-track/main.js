@@ -1,4 +1,8 @@
 // SPDX-License-Identifier: GPL-3.0-only
+import {makeInstruments} from './instruments.js';
+import {soundControls} from './sound-controls.js';
+import {RoadVehicle,makeContact} from './road-test.js';
+import sceneData from 'campus-data';
 import {chooseSeat} from './choose-seat.js';
 import {fareCard} from './fare-card.js';
 import {makeRiders} from './riders.js';
@@ -44,7 +48,11 @@ function resize(){
   renderer.setPixelRatio(min(1.5,devicePixelRatio));renderer.setSize(w,h,false);
 }
 addEventListener('resize',resize);
-resize();campus(scene,baysPerSide);
+resize();
+if(__CAMPUS__){
+  el('hud').classList.add('campus');
+  el('venue').textContent='泰山九栋　/　实景路测';
+}else campus(scene,baysPerSide);
 
 function board(place,i) {
   const sign=new T.Group();
@@ -81,9 +89,10 @@ function board(place,i) {
   scene.add(outline);
   return {outline,dot};
 }
-const bays=stops.map(board);
+const bays=__CAMPUS__?[]:stops.map(board);
 const loader=new GLTFLoader();
 async function start(){
+  const terrain=__CAMPUS__?await (await import('./campus-mesh.js')).mountCampus(scene,sceneData,loader):null;
   const gltf=await loader.parseAsync(model.buffer.slice(model.byteOffset,model.byteOffset+model.byteLength),'');
   const nodes={};
   gltf.scene.traverse(o=>{
@@ -94,10 +103,14 @@ async function start(){
     }
   });
   const node=k=>{const o=nodes[k]||nodes[k.replaceAll('.','')];if(!o)throw Error('缺少 '+k);return o};
-  const bus=node('Zijing.04'),car=new Vehicle(bus.userData);
+  const bus=node('Zijing.04'),car=terrain?new RoadVehicle(bus.userData,terrain.height):new Vehicle(bus.userData);
   scene.add(gltf.scene);
+  const contact=terrain?makeContact(scene,car):null;
   const wheels=['FL','FR','RL','RR'].map(k=>node('Hub.'+k)),steer=['FL','FR'].map(k=>node('Steer.'+k));
-  const hand=node('SteeringWheel'),base=hand.quaternion.clone(),q=new T.Quaternion();
+  const hand=node('SteeringWheel'),q=new T.Quaternion();
+  // Put the third spoke below the hub. Set the neutral pose before binding the driver's hands.
+  hand.position.y-=.035;hand.position.z-=.055;hand.rotateY(PI);
+  const base=hand.quaternion.clone(),instruments=makeInstruments(bus,node);
   const seatCount=bus.userData.passenger_capacity;
   if(seatCount!==16)throw Error('座位版本不一致');
   const seats=Array.from({length:seatCount},(_,i)=>node('Seat.'+String(i+1).padStart(2,'0')));
@@ -108,7 +121,8 @@ async function start(){
   const radio=radioControls({node,run,canvas,cam,el,view:()=>view});
   const cameraNames=['车后','驾驶位','车外','乘客位','副驾','手咪','安全带','驾驶侧'];
   const firstPerson=el('firstPerson'),thirdPerson=el('thirdPerson');
-  const cameraDriver=node('Camera.Driver').position.clone().add(v(0,0,.045));
+  const cameraDriver=v(.36,1.56,1.68);
+  let panelView=false,charge=.87,vehicle;
   const layout=el('layout');
   const entries=Array.from({length:6},(_,i)=>node('Entry.0'+(i+1)));
   const belts=[driver,...seats].map((anchor,pos)=>{
@@ -132,7 +146,7 @@ async function start(){
     keys.clear();drag=null;radio.cancel();
   }
   const roles=chooseSeat({el,seats,pause:releaseInputs,select(number){
-    fare.reset();
+    fare.reset();sound.reset();charge=.87;
     seatNumber=number;
     run.beginRide(number);
     auto=!!number;
@@ -149,6 +163,8 @@ async function start(){
   const fare=fareCard({node,el,cam,canvas,view:()=>view,seatNumber:()=>seatNumber});
   // Inspecting the code in the passenger seat never stops the driver.
   const paused=()=>roles.dialog.open;
+  const sound=soundControls({el,canvas,cam,hand,dialog:roles.dialog,
+    canHonk:()=>!seatNumber&&!run.parked&&!run.door,driverView:()=>view===1&&!panelView});
   const drawRiders=await makeRiders(bus,node,run,belts);
   let follow=true,shot=2,focus=0;
   const shotLabel=['司机进出','乘客进出','扣带特写'];
@@ -211,6 +227,9 @@ async function start(){
     cam.lookAt(bus.localToWorld(target));
   }
   function switchView(i){
+    panelView=false;
+    el('hud').classList.remove('inspect');
+    el('cluster').setAttribute('aria-pressed','false');
     view=i;drag=null;az=0;elev=0;zoom=1;
     el('cam').textContent='C　'+cameraNames[view];
   }
@@ -218,6 +237,13 @@ async function start(){
     // An explicit choice stays in control during a stop, including belt close-ups.
     setTracking(false);
     switchView(i);
+  }
+  function inspect(){
+    const open=!panelView;
+    drivingView(1);
+    panelView=open;
+    el('hud').classList.toggle('inspect',open);
+    el('cluster').setAttribute('aria-pressed',String(open));
   }
   function mode(on){
     if(on&&(!run.secured||run.parked))return;
@@ -235,7 +261,8 @@ async function start(){
     if(!run.driverBelt)mode(false);
   }
   function syncBus(){
-    bus.position.set(car.x,0,car.z);bus.rotation.y=car.a;
+    if(terrain)car.place(bus);
+    else {bus.position.set(car.x,0,car.z);bus.rotation.y=car.a}
     for(let i=0;i<4;i++){
       wheels[i].rotation.x=car.roll[i];if(i<2)steer[i].rotation.y=car.yaw[i];
     }
@@ -254,8 +281,16 @@ async function start(){
     shot=nextShot;
     el('cam').textContent='C　'+(shot>=8?shotLabel[shot-8]:cameraNames[shot]);
     if(shot>=8)return movementCamera(shot);
+    if(panelView){
+      cam.near=.035;
+      cam.fov=max(53,2*Math.atan(.343/(.395*cam.aspect))*180/PI);
+      cam.updateProjectionMatrix();
+      cam.position.copy(bus.localToWorld(v(.302,1.418,1.965)));
+      cam.lookAt(bus.localToWorld(v(.302,1.123,2.228)));
+      return;
+    }
     const fov=view===3&&seatNumber>=14?clamp(84*zoom,38,93):view===7?clamp(68*zoom,31,83):view===5?clamp(33*zoom,24,48):view===6?clamp(64*zoom,50,81):view===1?clamp(83*zoom,62,94):view>=3?clamp(73*zoom,34,86):clamp(45+(1.55-cam.aspect)*17,view===0?50:44,72);
-    const near=view===1?.135:view===3&&seatNumber>=14?.15:view===3||view===4?.115:.035;
+    const near=terrain&&(view===0||view===2)?.45:view===1?.135:view===3&&seatNumber>=14?.15:view===3||view===4?.115:.035;
     if(cam.fov!==fov||cam.near!==near){cam.fov=fov;cam.near=near;cam.updateProjectionMatrix()}
     if(view===7){
       const target=v(.395,1.245,1.79);
@@ -277,13 +312,14 @@ async function start(){
       cam.position.copy(bus.localToWorld(p));
       const pitch=view===1?-.385:number===1?-.47:rear?-.72:-.545;
       const yaw=view===1?az-.035:rear?PI+az:az;
-      const dir=v(sin(yaw),pitch+elev,cos(yaw)).applyAxisAngle(Y,car.a);
+      const dir=v(sin(yaw),pitch+elev,cos(yaw)).applyQuaternion(bus.quaternion);
       cam.lookAt(cam.position.clone().add(dir));
     }else{
-      const angle=car.a+(view===0?PI:-.96)+az;
+      const angle=car.a+(view===0?PI:terrain?-1.31:-.96)+az;
       const radius=(view===0?8.6:8.24)*zoom*max(1,.81/cam.aspect);
       const target=bus.localToWorld(v(0,.86,view===0?1.15:0));
-      cam.position.set(car.x+radius*sin(angle),max(.32,(view===0?3.85:2.98)+elev*8)*zoom,car.z+radius*cos(angle));
+      const ex=car.x+radius*sin(angle),ez=car.z+radius*cos(angle);
+      cam.position.set(ex,(terrain?max(bus.position.y,terrain.height(ex,ez)):0)+max(.32,(view===0?3.85:2.98)+elev*8)*zoom,ez);
       if(view===2&&innerWidth>=1000){
         // Leave room for the passenger diagram without changing the orbit pivot.
         const shift=v(cos(angle),0,-sin(angle)).multiplyScalar(.59*zoom);
@@ -309,7 +345,7 @@ async function start(){
     el('stop').textContent=p.name;
     el('dist').textContent=(near?0:Math.round(car.distance(p)))+' m';
     el('status').textContent=(near?'当前站点':'下一站')+(p.terminal?' · 端点':' · 中途站');
-    firstPerson.disabled=thirdPerson.disabled=el('cam').disabled=!!door||parked;
+    firstPerson.disabled=thirdPerson.disabled=el('cluster').disabled=el('cam').disabled=!!door||parked;
     el('action').disabled=!ok;
     el('action').textContent=busy?(alighting?'下车中':'上车中'):'E　上下客';
     el('park').disabled=!!door||radio.inUse()||(!parked&&!run.canPark);
@@ -348,6 +384,13 @@ async function start(){
     else if(run.emptyEndpoint)notice='E 接客　·　离车前按 B 解带';
     else if(near)notice=ok?(auto?'已停稳，准备接客':'已停稳，按 E 上下客'):'按空格刹车，停稳后按 E';
     else notice=auto?'自动行驶　·　下一站 '+p.name:'沿外侧车道行驶，进入绿色停车区';
+    if(terrain){
+      const slope=Math.round(car.grade*1000)/10;
+      el('status').textContent='泰山九栋站距离　·　坡度 '+(slope>0?'+':'')+slope+'%';
+      el('stop').textContent='紫荆路';
+      el('dist').textContent=Math.round(car.distance(stops[0]))+' m';
+      if(driverBelt&&!m&&!door&&!parked)notice=wall>0?'路测边界　·　倒车或按 R 回站':'紫荆路实景路测　·　按 R 回到泰山九栋';
+    }
     el('notice').textContent=notice;
     el('carpoint').setAttribute('cx',120+car.z*1.25);
     el('carpoint').setAttribute('cy',37.5+car.x*27.5/R);
@@ -355,15 +398,18 @@ async function start(){
   }
   function reset(){
     if(!run.available)return;
-    mode(false);keys.clear();wall=0;
+    mode(false);keys.clear();wall=0;sound.reset();brakeMix=acceleration=0;
     car.reset(run.lastServed);syncBus();setTracking(true);switchView(2);
   }
   const handles={
     Digit1:()=>drivingView(seatNumber?3:1),Digit3:()=>drivingView(0),
-    KeyT:tracking,KeyC:()=>{if(seatNumber)return drivingView(view===3?0:3);if(shot>=8)setTracking(false);switchView((view+1)%cameraNames.length)},
+    KeyI:inspect,KeyH:sound.press,KeyT:tracking,KeyC:()=>{if(seatNumber)return drivingView(view===3?0:3);if(shot>=8)setTracking(false);switchView((view+1)%cameraNames.length)},
     KeyE:()=>run.service(),KeyR:reset,KeyF:parking,KeyB:buckle
   };
   function down(k){
+    if(k==='KeyM')return sound.toggle();
+    if(terrain&&['KeyP','KeyQ','KeyE'].includes(k))return;
+    if(panelView&&k==='Escape')return inspect();
     if(k==='KeyQ')return fare.toggle();
     if(k==='Escape')return fare.close();
     if(k==='KeyP'){fare.close();return roles.show()}
@@ -384,12 +430,12 @@ async function start(){
   });
   addEventListener('keyup',e=>keys.delete(arrow[e.code]||e.code));
   addEventListener('blur',()=>keys.clear());
-  for(const [id,k] of Object.entries({firstPerson:'Digit1',thirdPerson:'Digit3',chooseRole:'KeyP',cam:'KeyC',reset:'KeyR',action:'KeyE',park:'KeyF',belt:'KeyB'}))el(id).onclick=()=>down(k);
+  for(const [id,k] of Object.entries({cluster:'KeyI',firstPerson:'Digit1',thirdPerson:'Digit3',chooseRole:'KeyP',cam:'KeyC',reset:'KeyR',action:'KeyE',park:'KeyF',belt:'KeyB'}))el(id).onclick=()=>down(k);
   for(const b of document.querySelectorAll('[data-key]')){
     b.onpointerdown=e=>{b.setPointerCapture(e.pointerId);down(b.dataset.key)};
     b.onpointerup=b.onlostpointercapture=b.onpointercancel=()=>keys.delete(b.dataset.key);
   }
-  canvas.onpointerdown=e=>{if(fare.seat)return;drag=[e.clientX,e.clientY,az,elev];canvas.setPointerCapture(e.pointerId)};
+  canvas.onpointerdown=e=>{if(fare.seat||panelView)return;drag=[e.clientX,e.clientY,az,elev];canvas.setPointerCapture(e.pointerId)};
   canvas.onpointermove=e=>{if(drag){az=drag[2]+(e.clientX-drag[0])*.006;elev=clamp(drag[3]+(e.clientY-drag[1])*.002,-.33,.72)}};
   canvas.onpointerup=canvas.onlostpointercapture=()=>drag=null;
   canvas.onwheel=e=>{if(fare.seat)return;zoom=clamp(zoom+e.deltaY*.001,.65,1.65)};
@@ -402,6 +448,8 @@ async function start(){
     const speed=car.v,before=abs(speed);time+=dt;
     car.step(dt,input,run.stop);syncBus();
     acceleration=(car.v-speed)/dt;
+    // Illustrative 80 km range, with extra draw when accelerating.
+    charge=max(0,charge-abs(car.v)*dt*(1+.12*max(0,Math.sign(car.v)*acceleration))/80000);
     const brake=input.brake||input.lock||(auto&&abs(car.v)<before);
     brakeMix=clamp(brakeMix+(brake?1:-1)*dt*5,0,1);
     if(car.blocked){wall=1.5;if(auto&&!seatNumber)mode(false)}
@@ -410,6 +458,7 @@ async function start(){
   }
   // Keep both equipment inspection views unobstructed.
   function draw(dt=1/60,framing,cameraDt=dt){
+    contact?.();
     bus.updateWorldMatrix(true,false);
     const mic=radio.pose();
     updateDriver(dt,view!==5,mic.lift>0,view===1,brakeMix,run.driver.board,car.v,acceleration,time);
@@ -420,7 +469,11 @@ async function start(){
       cam.fov=fov;cam.near=.035;cam.updateProjectionMatrix();
       cam.position.copy(bus.localToWorld(v(...eye)));cam.lookAt(bus.localToWorld(v(...target)));
     }
-    sun.position.set(car.x-17,32,car.z+16);sun.target.position.copy(bus.position);
+    vehicle={speed:car.v,acceleration,brake:brakeMix,steer:car.steer,parked:run.parked,
+      belted:Number(run.driverBelt)+run.riders.filter(r=>r.belted).length,secured:run.secured,
+      stopping:!!run.busy,interior:shot===1||(shot>=3&&shot<=6),charge};
+    instruments(vehicle,dt);sound.update(vehicle,dt);
+    sun.position.set(car.x-17,bus.position.y+32,car.z+16);sun.target.position.copy(bus.position);
     renderer.render(scene,cam);
   }
   let last=performance.now();
@@ -431,9 +484,9 @@ async function start(){
     draw(elapsed);requestAnimationFrame(loop);
   }
   switchView(2);syncBus();draw();el('load').hidden=true;
-  roles.init(location.hash==='#test');
+  roles.init(!!terrain||location.hash==='#test');
   if(location.hash==='#test'){
-    window.rideTest={demoRoute(){if(!seatNumber)mode(!auto)},advance(seconds,until,framing){
+    window.rideTest={demoRoute(){if(!terrain&&!seatNumber)mode(!auto)},advance(seconds,until,framing){
       for(let i=0;i<Math.round(seconds*60);i++){
         tick(1/60);
         if(until==='alighting'&&run.busy?.exit&&!run.stop.terminal)break;
@@ -441,7 +494,9 @@ async function start(){
         if(until==='bend'&&run.riders.length===8&&abs(car.steer)>.063)break;
       }
       draw(clamp(seconds,1/120,.1),framing,seconds);
-      return {name:run.stop.name,terminal:run.stop.terminal,parked:run.parked,canPark:run.canPark,
+      const dial=key=>bus.getObjectByName(key).rotation.z;
+      return {vehicle,panelView,needles:[dial('Speed.Needle'),dial('Motor.Needle')],sound:sound.status(),grade:car.grade,terrain:!!terrain,
+        name:run.stop.name,terminal:run.stop.terminal,parked:run.parked,canPark:run.canPark,
         driverBelt:run.driverBelt,secured:run.secured,locked:run.locked,
         belts:belts.map(({stats})=>stats.stage==='closed'),
         stages:belts.map(({stats})=>stats),door:run.door,driverStep:run.driver.board,shot,
