@@ -111,6 +111,13 @@ test('district assets / every real GLB and source range resolves through the gam
     assert.equal(page.glbSHA256,glbSHA256)
     assert.equal(page.sha256,site.sha256)
     assert.equal(page.objects.length,site.objects)
+    // The park junction recut only the soil. The two original stair runs
+    // still own all 216 stone faces in their original order.
+    if(asset==='gardenland')assert.deepEqual(
+      (page.objects as Source[]).flatMap(o=>o.draw.map(r=>[o.id,r.node,r.firstFace,r.faces])),
+      [['garden.ridge.soil','gardenland.soil',0,31612],
+       ['way.853584769.return','gardenland.stone',0,132],
+       ['way.856024876.approach','gardenland.stone',132,84]])
     const glb=await loader.parseAsync(Uint8Array.from(gunzipSync(bytes)).buffer,'')
     registerModel(asset,glb,false)
     glb.scene.position.fromArray(entity.p)
@@ -154,7 +161,7 @@ test('district assets / every real GLB and source range resolves through the gam
   }
   // Shared prototypes are stored once. Each source placement references
   // the full prototype, even when the renderer streams only a subset.
-  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[96,19478,13326,6090734,96381904])
+  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[96,19478,13326,6090724,96381894])
 })
 test('holes, second wing and independent world',()=>{
   const outline:Parameters<typeof footprintDistance>[0]=[[[[0,0],[10,0],[10,10],[0,10]],[[3,3],[7,3],[7,7],[3,7]]],

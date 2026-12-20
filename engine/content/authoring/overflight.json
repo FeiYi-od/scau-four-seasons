@@ -5,7 +5,7 @@
     1600,
     832
   ],
-  "bytes": 2848364,
+  "bytes": 2897955,
   "contact": "ace3d87bafe448da4038c346078cdb255c5dc60791b66d6b9aea1290c7592236",
   "geometry": "e74b7c7ef72a54c369af5f9863853078583037fc7ad347261bf22000b94cd5f2",
   "height": 2480,
@@ -22,6 +22,7 @@
     "campus/huize.bin.gz": "4b6b3907f047a013fa3b14e2396ba8a093e2cff49a4ce520b20834ce3535ca14",
     "campus/interiors.bin.gz": "405b8621811c29f6a0a8086c571dfc88eaacdd023649ba5b197e9168ef060b02",
     "campus/jsrf.bin.gz": "4be44e8e68509b9c832cd2d9e6a9544b29c1f0184ac184f2dcd125fe3ce3513d",
+    "campus/liuyi.bin.gz": "88d9199acc7e52a6cda875a7a97f7ecd3d0094ed4dbb9783c3d86ca6947302e3",
     "campus/northbank.bin.gz": "0364ddccedee5f460b68a6a3616b4b40957431a5f1a32dc6c1cd34f7d7ea75b7",
     "campus/qilin.bin.gz": "a7d90b35ba298ee2eb24e5e0208f0868800a3b141171ab95575b72856d3ee9d6",
     "campus/quay.bin.gz": "ea23831c00597f13b9d5863a30abaa1a3b068c158e4be8f1d183a36d8a574545",
@@ -71,6 +72,8 @@
     "infobldg": "ba513e6c13879ebee535df74a4d3e479f76c265066e9537656d72c4f7c9ea825",
     "jsrf": "3a69283d9d0907560edb25adfabbb3b8601013ad2892d4cf41ec2f6914a8b573",
     "linfeng": "475a0bf7a6a18302d7422893d7af492ee25ad5f63c7d415a145eaaa7ff4ad60c",
+    "liuyi": "b1849fe50ffbfc4ef71d1d5d2509dddd08bb94646a0251923044e1fefda362bb",
+    "liuyistore": "75c49917c3edd777b1aec69a10073dc95b9d8e993a6d47ac69c9de4eb5450ae9",
     "maker18": "16d4ca4b1b83cd020c8ec310f91335e2b4a20bb8a8ae2f1c2bd5abc9a745b84d",
     "poyang": "f4d7abc9036b0907467238c182045994ff9d96095deb514d8a06b875e79c45ef",
     "qilin31": "4d7897fe6bd7e7f30d783bf1098b2b9ee9bab8cdfd14b318482e346be70aad03",
@@ -97,15 +100,15 @@
   "projection": {
     "fronts": "0eb9b0ecf1b6fe977ea196f53bec8d61ce868992eba970ac9134037220bed13c",
     "gate": "cf9b16e00fa51b2cb5b70433f7b16a151c04a75e077b81ff2335d1d846e9fa16",
-    "paving": "3049c72b9f65140e33976f465796192190b3fb4e737f261055a673a558f3fc82",
-    "placements": "1979994a299baaf8fadb35fa257f499f62ce4c404608d05b70f12312c5d17e7c",
+    "paving": "00e49f4f6ef8f496cac5ff251f88224ab2b4ff4165e421cfab0d125d001b88e4",
+    "placements": "34cbe968969370af6f8feba964775761c285ad5acf82dcde7af7f6f6fd217f0c",
     "plantings": "e694c9d6e7b06c54870d97561c6dd85f080b0a7f426cf8363e408d00b40a9a96",
     "roads": "275c29fb0fc4dc5d03212a1990ac751fde21e5216161bb0ead886fea1be7a76d",
-    "stations": "1829b48d592a526a9faa23768b62a5c185a34909ec8e91e78e4786b34c11fecd"
+    "stations": "b226b963190a6c0da2367b52415b3f39b6cb4e96bd452f60def267e68ab04652"
   },
   "scale": 1.25,
   "schema": 1,
-  "sha256": "54f7c133ff0ea33bd24eb8650dfbc452976fb6e2a4b4deda265a35a7a22e4874",
+  "sha256": "1b716d87f6881e7a6d15f7f3a1b02293a9ee0182ba91c1f9d808e8d883cfb73f",
   "source": "d6991615be2ba2b407329827e34f15ae2f6de513",
   "width": 4000
 }
