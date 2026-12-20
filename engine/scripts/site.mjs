@@ -14,7 +14,11 @@ assert(schema===1&&!dev&&manifest.schema===1&&artifacts['五山引擎.html'],'Bu
 assert.deepEqual(Object.keys(manifest.maps),['campus'])
 assert.match(script,/^engine\.[a-f0-9]{12}\.js$/)
 const sha=buffer=>createHash('sha256').update(buffer).digest('hex')
-const build=artifacts['index.html'].sha256.slice(0,16)
+// The page addresses the player, world and opening art. A credit-only
+// update or a change to the static shell must also get a fresh staging
+// directory. Repeated builds still verify every byte of the saved output.
+const build=sha([artifacts['index.html'].sha256,artifacts['NOTICE.txt'].sha256,
+  sha(readFileSync(new URL(import.meta.url)))].join('\n')).slice(0,16)
 assert.match(build,/^[a-f0-9]{16}$/)
 const out=resolve(repo,'local/site/'+build)
 const temp=out+'.'+randomUUID()

@@ -1,0 +1,77 @@
+/* SPDX-License-Identifier: MIT */
+#ws-pitch{position:absolute;inset:0;pointer-events:none;color:#fffcf4;font-variant-numeric:tabular-nums;z-index:3;--mint:#63e5bd;--citrus:#ff875d}
+.ws-fade{position:absolute;inset:0;z-index:80;background:#050807;align-items:center;justify-content:center;pointer-events:none;color:#f7f6eb}
+.ws-fade:not([hidden]){display:flex}
+.ws-fade span{font-size:clamp(18px,1.75vw,26px);font-weight:500;letter-spacing:.13em;animation:ws-letter .27s ease-out}
+@keyframes ws-letter{from{opacity:.04;transform:translateY(3px)}}
+#ws-pitch .ws-line{position:absolute;top:var(--top);left:50%;transform:translateX(-50%);border-radius:5px;overflow:hidden;box-shadow:0 4px 15px #08151526;
+  background:#0b1a20ed;align-items:stretch;font-size:14px;line-height:1;white-space:nowrap}
+.ws-line:not([hidden]){display:flex}
+.ws-line>*{display:grid;align-content:center;justify-content:center}
+.ws-line span{min-width:78px;height:39px;letter-spacing:.06em;font-weight:560}
+.ws-line span:first-child{border-left:4px solid var(--mint)}
+.ws-line span:last-child{border-right:4px solid var(--citrus)}
+.ws-line b{width:36px;background:var(--mint);color:#081721;font-size:22px;font-weight:750}
+.ws-line time+b{background:var(--citrus)}
+.ws-line time{min-width:63px;letter-spacing:.07em;font:600 16px/1.1 system-ui;gap:1px}
+.ws-line time.last{color:#ffcf7e}
+.ws-line time i{font:500 9px/1.15 system-ui;text-align:center}
+#play.ws-playing :is(#place,#goal,#guide,#keys,#status,#interaction,#mark-center){visibility:hidden}
+#play.ws-playing #radar{border-radius:6px;width:clamp(148px,14.4vw,214px);height:auto;aspect-ratio:360/214;background:none;box-shadow:0 2px 8px #05161124;opacity:.94;border:none;overflow:hidden}
+#play.ws-playing #radar canvas{border-radius:0;width:100%;height:100%}
+#play.ws-playing #radar span{display:none}
+.ws-message{position:absolute;bottom:13%;left:0;right:0;text-align:center}
+.ws-message:has(.ws-results){isolation:isolate;bottom:0;padding:clamp(26px,6.7vh,72px) 9px;padding-bottom:max(6.5vh,var(--bottom));background:linear-gradient(transparent,#051216a3 34%,#071417f0)}
+.ws-results,.ws-whistle{margin:auto;display:grid;justify-items:center;gap:10px;animation:ws-letter .21s ease-out}
+.ws-message :is(strong,small,p),.ws-cue{text-shadow:0 1px 4px #06131573}
+.ws-message strong{font-size:clamp(22px,2.55vw,36px);letter-spacing:.025em;line-height:1.13;font-weight:660}
+.ws-message small{color:var(--mint);font-size:13px;font-weight:600;letter-spacing:.13em}
+.ws-message p{font-size:15px;line-height:1.5;font-weight:450;color:#f3f3e9;margin:0}
+#ws-pitch button{pointer-events:auto;color:#fff;border:1px solid #e2fff342;background:#10252bc2;border-radius:6px;display:flex;align-items:center;gap:18px;font-weight:570;min-height:43px;padding:8px 17px;font-size:14px;margin-top:9px}
+#ws-pitch .ws-results button{background:#edf7e7;border-color:transparent;color:#14342f}
+#ws-pitch button:hover{box-shadow:inset 0 0 0 2px #65caac}
+#ws-pitch kbd{color:inherit;border:1px solid currentColor;box-shadow:none;background:none;min-width:19px;min-height:19px;font-size:12px}
+.ws-results div{display:flex;align-items:center;gap:21px;font-size:16px}
+.ws-results .ws-result-score{margin:.27em auto .4em;font-size:19px}
+.ws-result-score em{font-size:30px;font-style:normal;letter-spacing:.03em}
+.ws-results b{width:4ch;font:600 17px/1.05 system-ui}
+.ws-results div small{color:#fffdf3d4;font-weight:450}
+.ws-whistle{width:fit-content;background:linear-gradient(93deg,transparent,#08151de0 28%,#08151de0 72%,transparent);
+  padding:9px 74px;gap:4px;color:#fffcf1}
+.ws-whistle strong{font-size:clamp(18px,1.55vw,26px)}
+.ws-cue{position:absolute;left:50%;transform:translateX(-50%);bottom:calc(var(--bottom) + 3px);font-size:14px;padding:9px 18px;white-space:nowrap;background:linear-gradient(95deg,transparent,#06141bd9 9%,#06141bd9 91%,transparent);color:#fffdf4}
+.ws-cue:empty{display:none}
+.ws-ball{position:absolute;transform:translate(-50%,-29px);text-align:center;color:#faffee;filter:drop-shadow(0 1px 2px #081818a3)}
+.ws-ball i{margin:auto;display:block;width:13px;height:8px;clip-path:polygon(0 0,50% 100%,100% 0);background:currentColor;transform:rotate(var(--bearing))}
+.ws-ball.outside{transform:translate(-50%,-50%);padding:6px 9px;background:#0e1e2499;border-radius:8px}
+.ws-ball.outside b{display:block;white-space:nowrap;font:500 12px/1.5 system-ui;margin-top:4px}
+.ws-power{position:absolute;top:69%;left:50%;width:108px;height:6px;background:#061616af;overflow:hidden;border-radius:9px;box-shadow:0 1px 4px #071c225e;transform:translateX(-50%)}
+.ws-power i{display:block;height:100%;width:100%;transform-origin:left;transform:scaleX(var(--power));background:linear-gradient(90deg,#e3f9bf 0%,var(--mint) 58%,#ffc679 93%);border-radius:inherit}
+.touch #ws-pitch kbd{display:none}
+.touch #play.ws-playing #radar{width:126px}
+@media(max-width:750px),(max-height:540px){
+ #ws-pitch .ws-line{font-size:12px;top:max(9px,env(safe-area-inset-top))}
+ .ws-line span{height:30px;min-width:57px}
+ .ws-line b{font-size:18px;width:26px}
+ .ws-line time{font-size:13px;min-width:49px}
+ .ws-results{gap:6px}
+ .ws-message p{font-size:13px}
+ .ws-message:has(.ws-results){padding-bottom:max(18px,var(--bottom))}
+ .ws-whistle{padding:7px 34px}
+ .ws-results .ws-result-score{font-size:16px;margin:.2em auto}
+ .ws-result-score em{font-size:24px}
+ .ws-cue{font-size:12px}
+}
+@media(max-width:580px){
+ .touch #play.ws-playing #radar{width:114px;top:calc(var(--top) + 46px);bottom:auto}
+ #ws-pitch .ws-line{left:var(--left);transform:none}
+ #ws-pitch .ws-line span{min-width:53px}
+}
+#play.ws-listening :is(#radar,#interaction,#status,#goal,#keys,#guide,#mark-center){visibility:hidden}
+.ws-skip{display:flex;flex-direction:column;align-items:center;gap:19px}
+.ws-skip time{font:300 clamp(38px,6.6vh,67px)/1.1 system-ui;letter-spacing:.035em;font-variant-numeric:tabular-nums}
+.ws-skip i{width:10rem;height:1px;background:#abcdef30}
+.ws-skip i::before{display:block;content:"";height:100%;background:#f2f4ed;transform-origin:left;transform:scaleX(var(--skip))}
+.ws-fade .ws-skip span{font-size:clamp(15px,1.31vw,19px);color:#d1d9d5}
+@media(max-width:1000px){.ws-cue{max-width:75vw;white-space:normal;text-align:center;line-height:1.8;text-wrap:balance}}
+@media(prefers-reduced-motion:reduce){#ws-pitch *,.ws-fade span{animation:none}}

@@ -327,6 +327,41 @@
       "note": "PR 25 · 门牌与原 OSM 383469184 对齐。以南阶第一踏步为接地基准，旧地块外壳和屋顶同步退出；周边沿用现有湖岸。"
     },
     {
+      "id": "huashan-westgate",
+      "name": "华山西门",
+      "area": "huashan",
+      "codes": [],
+      "collection": "华山西门",
+      "asset": "westgate",
+      "owner": "district.westgate",
+      "anchors": [
+        "district.westgate.entry",
+        "district.westgate.square",
+        "district.westgate.inside"
+      ],
+      "source": "FeiYi-od / scau-four-seasons #27 @ ca5112f",
+      "status": "installed",
+      "parcel": null,
+      "note": "西门校名碑、花池、镂空砖屏与稻穗围栏。沿原沥青路接入华山校道。",
+      "objects": 704,
+      "bytes": 54187,
+      "digest": "049aa69d5550f914894d180079825298b3ad8ef7f3fd1f5a9a8b00641c2bcc22",
+      "glbSHA256": "a5cd8013d4aea1df780c5a7eff95692f3635ca8c8c93d2520287a447397590d0",
+      "sha256": "a805b8607d89e242e9820fceefade72b87bf599063981d7dec25253ab6798430",
+      "bounds": [
+        [
+          -1275.541768053583,
+          -2.64,
+          -670.7283591969527
+        ],
+        [
+          -1235.9223527730783,
+          13.698030886743396,
+          -628.7981417941886
+        ]
+      ]
+    },
+    {
       "id": "qilin-sichuang36",
       "name": "启林南 36 栋 · 生科院创想堂",
       "area": "qilin_south",
@@ -1169,39 +1204,70 @@
       "note": "PR 24 · 按作者提供的 R74 轴线和角点近似配准。门厅与两侧附楼保持刚体，独立场景铺装在落客区收边。院外校道、围墙、树木及车辆沿用校园底本，位置待实测。候诊区外排与墙间仅宽 0.48 米，原位回转三组联椅，朝向中间过道。"
     },
     {
-      "id": "huashan-westgate",
-      "name": "华山西门",
-      "area": "huashan",
+      "id": "yanshan-liuyi",
+      "name": "六一运动场东看台与显示屏",
+      "area": "yanshan",
       "codes": [],
-      "collection": "华山西门",
-      "asset": "westgate",
-      "owner": "district.westgate",
+      "collection": "六一运动场东看台与显示屏",
+      "asset": "liuyi",
+      "owner": "district.liuyi",
       "anchors": [
-        "district.westgate.entry",
-        "district.westgate.square",
-        "district.westgate.inside"
+        "district.liuyi.arrival"
       ],
-      "source": "FeiYi-od / scau-four-seasons #27 @ ca5112f",
+      "source": "src/districts/yanshan/model.py / _stand",
+      "sha256": "a58f3f095a45c93af44a8c35841bc80a112b6eedf3289cf7ec521e90445e2045",
+      "glbSHA256": "b1849fe50ffbfc4ef71d1d5d2509dddd08bb94646a0251923044e1fefda362bb",
+      "digest": "473896fa2d2dcdebc7e577d4f386107c3a6a16deb0345f54fe924a7a405dc2dc",
+      "bytes": 7048,
+      "objects": 159,
       "status": "installed",
-      "parcel": null,
-      "note": "西门校名碑、花池、镂空砖屏与稻穗围栏。沿原沥青路接入华山校道。",
-      "objects": 704,
-      "bytes": 54187,
-      "digest": "049aa69d5550f914894d180079825298b3ad8ef7f3fd1f5a9a8b00641c2bcc22",
-      "glbSHA256": "a5cd8013d4aea1df780c5a7eff95692f3635ca8c8c93d2520287a447397590d0",
-      "sha256": "a805b8607d89e242e9820fceefade72b87bf599063981d7dec25253ab6798430",
       "bounds": [
         [
-          -1275.541768053583,
-          -2.64,
-          -670.7283591969527
+          -237.34995,
+          -3.23,
+          -669.103
         ],
         [
-          -1235.9223527730783,
-          13.698030886743396,
-          -628.7981417941886
+          -231.55005,
+          5.329,
+          -568.23686
         ]
-      ]
+      ],
+      "parcel": null,
+      "note": "六一运动场 3.10 m 基准，按原稿坐标接入。"
+    },
+    {
+      "id": "yanshan-store",
+      "name": "六一运动场东北角器材室",
+      "area": "yanshan",
+      "codes": [],
+      "collection": "六一运动场东北角器材室",
+      "asset": "liuyistore",
+      "owner": "district.liuyistore",
+      "anchors": [
+        "district.liuyistore.arrival"
+      ],
+      "source": "src/districts/yanshan/model.py / _store",
+      "sha256": "a58f3f095a45c93af44a8c35841bc80a112b6eedf3289cf7ec521e90445e2045",
+      "glbSHA256": "75c49917c3edd777b1aec69a10073dc95b9d8e993a6d47ac69c9de4eb5450ae9",
+      "digest": "ae42c7b61b3e656e684aec53f433d26f38bae53911643997c2b76c6bca85aba8",
+      "bytes": 2033,
+      "objects": 41,
+      "status": "installed",
+      "bounds": [
+        [
+          -247.366,
+          -3.31,
+          -711.475
+        ],
+        [
+          -234.334,
+          1.54,
+          -699.65
+        ]
+      ],
+      "parcel": null,
+      "note": "六一运动场 3.10 m 基准，按原稿坐标接入。"
     }
   ]
 }

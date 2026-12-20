@@ -1,6 +1,7 @@
 // Offline compiler. Pure data in; renderer-agnostic indexed maps out.
 import {capacity,companions,roundId,practiceKit} from './loads'
 import {canDribble} from '../systems/dribble'
+import {goalBodies,isField,isFootballer} from './pitch'
 import {basketPair} from './basket'
 import {panelPath} from '../systems/panels'
 import {createHash} from 'node:crypto'
@@ -16,11 +17,11 @@ import {socketIssue} from '../systems/palmSockets'
 import {hasPort,type Port} from './addons'
 import {dist,plane} from '../kernel/math'
 import {catalog,invalidSelector,signalDescriptor} from '../kernel/catalog'
-import type {CastUpdate,Match,Resurfacing,RetiredOffer} from './schema'
+import type {CastUpdate,Match,Refit,Resurfacing,RetiredOffer} from './schema'
 import {publishes,unconditionalSignal} from './emissions'
 export type Input = {file:string;data:unknown;origins?:Record<string,string>;generated?:boolean;atlas?:string
   fragments?:import('./surface').Atlas['fragments']
-  upgrades?:(CastUpdate&{from:string[];to:string;introduced?:string[];parkedTag?:string|string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer})[]
+  upgrades?:(CastUpdate&{refit?:Refit;from:string[];to:string;introduced?:string[];parkedTag?:string|string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer})[]
   mount?:{source:string;ports:Record<string,Port>;bindings:Record<string,string>}}
 export type Issue={code:string;message:string;objects:string[];files:string[]}
 export class CompileError extends Error {
@@ -122,6 +123,10 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
     }
     const payload=[]
     for(const [i,e] of pack.entities.entries()){
+      if(isField(e))for(const part of goalBodies(e)){
+        add(part.id,'/entities/'+i+'/pitch/goal')
+        payload.push(part)
+      }
       const kit=e.resident?.kit?practiceKit(e,authored.get(e.resident.kit)):undefined
       for(const item of companions(kit??e)){
         add(item.id,'/entities/'+i+(kit?'/resident/kit':'/grip/'+(e.grip?.rounds===undefined?'tool':'rounds')))
@@ -248,9 +253,33 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
     for(const k of seen)checked.add(k)
   }
   const plots=new Map<string,string>()
-  const coaches=new Set<string>()
+  const coaches=new Set<string>(),balls=new Set<string>()
   for(const e of out.entities){
     const {id,body,view,slide,ride}=e
+    if(isField(e)){
+      const f=e.pitch,b=entities.get(f.ball),squad=out.entities.filter(isFootballer).filter(r=>r.footballer.field===id)
+      if(f.host&&!squad.some(r=>r.id===f.host))issue('pitch-host','Choose the organiser from this pitch’s roster',id,f.host)
+      ref(id,f.entry,'anchor')
+      if(!entities.get(f.entry)?.anchor?.travel)issue('pitch-entry','Use a travel anchor by the touchline',id,f.entry)
+      ref(id,f.ball,'grip')
+      if(!b||b.body?.shape!=='ball'||b.body.mode!=='dynamic'||b.body.radius<.08||b.body.radius>.14||b.grip?.tool||
+        !b.tags?.includes('football')||!!b.grip?.dribble||balls.has(f.ball)||body||e.grip||f.width>=f.length)
+        issue('pitch-ball','Give each pitch one portable football with its own dynamic body',id,f.ball)
+      balls.add(f.ball)
+      const roles=new Set(['0:forward']),kits=new Set<string>()
+      for(const r of squad){
+        const {role,team,number}=r.footballer
+        roles.add(team+':'+role);kits.add(team+':'+number)
+      }
+      if(squad.length!==9||roles.size!==10||kits.size!==9)
+        issue('pitch-roster','Each team needs a keeper, back and two wide runners. Only the visiting team also needs a forward. Use unique squad numbers.',id)
+    }
+    if(e.footballer){
+      const key=e.footballer.field
+      ref(id,key)
+      if(!entities.get(key)?.pitch||body||e.resident||e.zone||e.grip||e.seat||ride||e.anchor||e.view||e.pitch||e.slide||e.ring||e.water||e.court)
+        issue('pitch-player','A footballer needs a pitch and a dedicated actor capsule',id,key)
+    }
     if(e.anchor?.meet){
       ref(id,e.anchor.meet)
       const host=entities.get(e.anchor.meet)
@@ -825,6 +854,17 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
       const e=entities.get(id)
       return !e||e.body?.mode!=='dynamic'||e.ride||e.slide
     })))throw Error('invalid-checkpoint-introductions')
+    const refit=item.refit
+    if(refit)for(const [id,renumber] of Object.entries(refit)){
+      const host=entities.get(id)
+      if(!host?.ride||!host.seat||!renumber||!Object.keys(renumber).length)throw Error('invalid-checkpoint-vehicle')
+      for(const [old,r] of Object.entries(renumber)){
+        const slot=host.seat.slots.find(s=>s.id===r?.slot)
+        if(!/^[a-z][.a-zA-Z0-9_-]{0,79}$/.test(old)||!slot?.entry||
+          r.at!==undefined&&(!Array.isArray(r.at)||r.at.length!==3||!r.at.every(Number.isFinite)||dist(slot.at,r.at)>.65))
+          throw Error('invalid-checkpoint-seat')
+      }
+    }
     const tags=typeof item.parkedTag==='string'?[item.parkedTag]:item.parkedTag
     const parked=tags?out.entities.filter(e=>tags.some(tag=>e.tags?.includes(tag))):undefined
     if(parked&&(!parked.length||parked.some(e=>!e.ride)))throw Error('invalid-checkpoint-vehicles')
@@ -861,7 +901,7 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
       }
     }
     out.upgrades??=[]
-    out.upgrades.push({from:[...item.from],...added?.length&&{introduced:[...added]},...item.repark&&{repark:structuredClone(item.repark)},
+    out.upgrades.push({from:[...item.from],...refit&&{refit:structuredClone(refit)},...added?.length&&{introduced:[...added]},...item.repark&&{repark:structuredClone(item.repark)},
       ...newPlayers&&{newPlayers:[...newPlayers]},...repost&&{repost:structuredClone(repost)},
       ...retired&&{retiredOffer:structuredClone(retired)},
       ...changes&&{resurfaced:structuredClone(changes)},...parked&&{parked:parked.map(e=>e.id)}})

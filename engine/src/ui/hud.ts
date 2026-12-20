@@ -21,6 +21,7 @@ import {HZ} from '../kernel/protocol'
 import {attemptText} from './attempt'
 import type {Fact} from '../kernel/events'
 import type {View} from '../view/scene'
+import {FootballHud} from './football'
 import type {Controls} from '../app/input'
 import {AudioBus} from '../app/sound'
 import {dist,clamp} from '../kernel/math'
@@ -30,6 +31,8 @@ import {bindTapActions,bindPhoneLook} from './tapActions'
 
 const hints=(pairs:string[][])=>pairs.map(([k,t])=>'<span><kbd>'+k+'</kbd>'+esc(t)+'</span>').join('')
 const reasons:Record<string,string>={
+  'host-too-far':'走到球门旁找队员约球','not-practising':'在球边按 1 开始练习',
+  'football-loaded':'球还在车上，先把球取下来','outside-pitch':'先到场边看看','invite-first':'先在场边约球',
   'empty-device':'软弹已用完，装填后继续','device-busy':'手上动作还没完成','already-full':'软弹已装满',
   'hands-full':'双手都有物品','hand-occupied':'这只手已有物品','support-required':'这件装备需要双手',
   'incompatible-grips':'这两件装备无法双持','empty-hand':'这只手没有物品',
@@ -71,6 +74,7 @@ export class HUD{
   sound:AudioBus
   trail:Trail
   private root=byId('hud')
+  private football:FootballHud
   private cache:Record<string,HTMLElement>={}
   private readonly skins=new SkinCycle()
   private muted=false
@@ -106,7 +110,7 @@ export class HUD{
     root.innerHTML=`
       <div id="play">
         <section id="place"><div id="compass">${ico('nav')}</div><div><h2></h2><small></small></div></section>
-        <div id="quick"></div>
+        <div id="quick"></div><div id="ws-pitch" hidden></div>
         <div id="goal"></div><div id="guide"></div>
         <button id="radar" data-action="map" aria-label="打开地图"><canvas></canvas><span>M</span></button>
         <div id="lens" hidden><i></i><i></i><i></i><i></i><span></span></div><div id="sight" aria-hidden="true" hidden></div>
@@ -129,6 +133,7 @@ export class HUD{
       <button data-action="hud" id="resume" hidden aria-label="恢复界面">${ico('eye')}</button>
       <input type="file" id="restore-file" accept=".json,application/json" hidden>`
     for(const item of root.querySelectorAll<HTMLElement>('[id]'))this.cache[item.id]=item
+    this.football=new FootballHud(this.cache['ws-pitch'],w,view,controls.footballKeys)
     this.community=new CommunityHud(root,w,controls)
     this.catchGuide=new CatchGuide(w,view,controls,this.cache['line-aim'])
     this.worldMap=new WorldMap(w,atlas,this.cache['world-map'])
@@ -137,6 +142,7 @@ export class HUD{
     this.phone.guided=this.presence.guided
     this.phone.minimap=this.presence.minimap
     controls.onAction=action=>this.act(action)
+    controls.onReply=(code,repeat)=>this.community.replyKey(code,repeat)
     const cancelTaps=bindTapActions(root,this.cache.play,action=>this.act(action))
     this.bindTouch(cancelTaps)
     bindPhoneLook(this.cache.glass,controls)
@@ -530,6 +536,11 @@ export class HUD{
         if(panel)send({type:'panel',id:panel.id,open:panel.open})
         break
       }
+      case 'football':
+        if(id==='training'||id==='friendly'||id==='challenge'&&w.state.football?.phase==='huddle')send({type:'football',op:'play',level:id})
+        else if(id==='practice'||id==='invite'||id==='start'||id==='leave'||id==='reset'||id==='call'||id==='challenge')send({type:'football',op:id})
+        break
+      case 'foot':if(id==='layout')c.switchFootballKeys();else c.soccer(id);break
       case 'badminton':send({type:'badminton',op:'start',id});break
       case 'clear':case 'net-drop':case 'smash':c.swing(name==='net-drop'?'drop':name);break
       case 'transfer':c.transfer();break
@@ -576,6 +587,8 @@ export class HUD{
   private receive(e:Fact){
     const w=this.w,d=e.data
     switch(e.type){
+      case 'football.goal':if(d?.practice)this.football.goal();break
+      case 'football.ended':if(d?.reason==='blocked')this.notice('中圈有障碍，换个位置再约球','info');break
       case 'vehicle.mounted':this.showModel(e.target,e.tick);break
       case 'toy.launched':{
         const aim=this.cache.sight
@@ -587,6 +600,7 @@ export class HUD{
         if(d?.reason==='obstructed')this.notice('前方有遮挡','hand',1100)
         break
       case 'command.rejected':
+        if(d?.cmd==='football'&&['cooldown','football-too-far','not-playing'].includes(String(d.reason)))break
         if(d?.reason==='not-in-cover')break // live route already shown
         if(d?.reason==='empty-device'){this.notice(this.view.compact?'装填软弹':'R　装填软弹','right',1350);break}
         if(!this.presence.guided&&['already-full','not-grounded','return-pending','empty-hands','not-seated'].includes(String(d?.reason)))break
@@ -689,6 +703,7 @@ export class HUD{
     const portable=canSit&&focus?.grip
     const retrieve=controlsNeeded?w.basketFocus():undefined
     const game=w.challenge,b=w.state.badminton,racket=a.racket
+    const foot=w.football.context()
     const feed=racket&&(!racket.shuttle||racket.landed!==undefined)
     const shooting=!!a.dribble||item?.tags?.includes('basketball')
     const auto=w.state.returnAt>w.state.tick
@@ -737,6 +752,11 @@ export class HUD{
       label='';cmd=''
       commands=[['左键','高远'],['R','吊球'],['B','扣杀'],['X','结束']]
     }
+    if(foot?.available&&(foot.training||foot.play)){
+      label='';cmd=''
+      const classic=this.controls.footballKeys.classic
+      commands=[[classic?'S':'J',foot.challenge?'抢断':foot.kick?'传球':'要球'],[classic?'D':'K','射门'],[classic?'W':'I','直塞'],[classic?'A':'O','高传'],['Q','看球'],foot.play?['X','结束']:['B','回球']]
+    }
     if(guided&&a.tether)commands=[['左键 / 右键','各手持索'],['W / S','收放'],['A / D','转向'],['空格',a.tether.other?'松开双索':'接索']]
     if(guided&&!commands.length)commands=[['WASD','移动'],['鼠标','环顾'],['Shift','跑'],['空格','跳跃'],['Ctrl',a.stance?.low?'起身':'蹲下'],['C','视角']]
     const seatCart=focus?.ride?.cart&&!a.tether&&!a.held&&!a.riding&&!a.transition&&!a.seated&&!a.righting&&!panel&&!w.society.dialogue?.other
@@ -748,7 +768,7 @@ export class HUD{
     if(guided&&retrieve)commands.push(['G','取出'+retrieve.name])
     if(guided&&panel&&cmd!=='panel')commands.push(['F',panelLabel])
     if(guided&&game)commands.push(['X','结束'])
-    const tip=(guided||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
+    const tip=!(foot?.canAsk||foot?.training||w.state.football)&&(guided||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
     setHTML(c.interaction,tip)
     if(v.compact){
       const touch=(id:string,i:Icon,text:string,cls='',hold=false)=>'<button data-'+(hold?'hold':'action')+'="'+esc(id)+'" class="'+cls+'" aria-label="'+esc(text)+'">'+ico(i)+'<span>'+esc(text)+'</span></button>'
@@ -776,7 +796,20 @@ export class HUD{
         touch('drop','hand',storage?.inside?'放入':'放下','ball-action')+touch('crouch',a.stance?.low?'up':'down',a.stance?.low?'起身':'蹲下','ball-action swap'):''
       const walkIn=w.state.social?.intro&&!d?touch('jump','jump','跳跃','primary')+
         touch('crouch',a.stance?.low?'up':'down',a.stance?.low?'起身':'蹲下','minor'):''
-      setHTML(c['touch-buttons'],walkIn||(b?touch('clear','up',b.phase==='serve'?'发球':'高远','primary'+(b.ready?' ready':''))+
+      const playing=foot?.play
+      const sport=foot?.phase==='invite'||w.state.football&&!playing?' ':
+        foot?.canAsk&&!foot.training?touch('football:invite','game','约球','primary')+
+          (foot.kick||foot.carrying?touch('football:practice','ball','踢球','alt'):rise):
+        foot&&!foot.training&&!playing&&(foot.carrying||foot.available&&foot.distance<1.82)?
+          touch('football:practice','ball','踢球','primary')+rise+
+          (foot.carrying?touch('drop','down','放下','alt'):touch('lift','grab','抱球','alt')):
+        foot?.available&&(playing||foot.training)?
+        (playing||foot.distance<2.9?touch('shoot','ball','射门','primary',true):touch('football:reset','ball','回球','primary'))+
+        (playing||foot.kick?touch('foot:use','send',foot.challenge?'抢断':foot.kick?'传球':'要球','minor'):rise)+
+        (playing?touch('foot:through','up','直塞','alt'):foot.canAsk?touch('football:invite','game','约球','alt'):touch('football:leave','close','结束','alt'))+
+        (playing||foot.kick?touch('foot:find','focus','看球','rise'):'')+
+        (playing?touch('football:leave','close','离场','ball-action')+touch('foot:loft','up','高传','ball-action swap'):foot.kick?touch('lift','grab','抱球','ball-action')+touch('football:reset','ball','回球','ball-action swap'):''):''
+      setHTML(c['touch-buttons'],sport||walkIn||(b?touch('clear','up',b.phase==='serve'?'发球':'高远','primary'+(b.ready?' ready':''))+
         touch('net-drop','send','吊球','minor')+touch('smash','down','扣杀','alt')+touch('jump','jump','跳跃','rise'):device||practice||main+minor+(wrists||alt)+lift+squat+dribble))
       // Use the existing controls as contact feedback. This is still
       // legible when the arms are outside a portrait first-person view.
@@ -896,6 +929,7 @@ export class HUD{
     const now=performance.now()
     this.presence.frame()
     this.atlas.update()
+    this.football.frame(this.photo||this.muted||this.phone.open||this.worldMap.open)
     this.trail.update(this.presence.guided&&this.showRoute&&!this.photo&&!this.muted?this.atlas.path:undefined)
     if(this.photo||this.muted){this.trailVisible(false);return}
     if(this.walkingPhone)return
@@ -917,7 +951,8 @@ export class HUD{
     if(!show)this.lastMap=0
     else if(!this.lastMap||force||now-this.lastMap>=(inset?48:95)){
       const canvas=c.radar.querySelector('canvas')!
-      if(inset)this.locator.draw(canvas,now,this.showRoute)
+      if(w.state.football?.players.length)this.football.radar(canvas,w.state.football)
+      else if(inset)this.locator.draw(canvas,now,this.showRoute)
       else this.atlas.draw(canvas,'mini')
       this.lastMap=now
     }

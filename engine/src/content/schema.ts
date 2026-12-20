@@ -42,7 +42,7 @@ const view = z.strictObject({
   detailAsset:id.optional().describe('Optional near vehicle mesh. Match the regular asset’s rigid node names and local frames.'),
   footing:positive.optional().describe('Visible infill beneath a fixed slab, in metres. Top contact and clearance stay unchanged.'),
   badge:z.strictObject({name:label.max(24),category:label.max(16),short:label.max(6).optional()}).optional().describe('Vehicle model and category. A parking location or fleet number stays in the entity name.'),
-  kind:z.enum(['model','node','box','ball','crate','bench','sphere','vehicle','cart','lathe','case','sideline','camera','racket','blaster','takeaway','pickupCounter']),
+  kind:z.enum(['model','node','box','ball','football','crate','bench','sphere','vehicle','cart','lathe','case','sideline','camera','racket','blaster','takeaway','pickupCounter']),
   design:z.enum(['alto','whirl']).optional().describe('Built-in sport toy mould. Rendering only.'),
   color:z.string().regex(/^#[0-9a-fA-F]{6}$/).optional(),asset:id.optional(),node:label.optional(),offset:vec.optional(),
 })
@@ -274,6 +274,18 @@ const entity = z.strictObject({
   }).optional(),
   anchor:z.strictObject({target:vec,meet:id.optional(),travel:z.boolean().optional(),aliases:z.array(label).max(24).optional(),plan:plan.optional()}).optional(),
   resident:resident.optional(),
+  pitch:z.strictObject({
+    entry:id,host:id.optional().describe('A member of the squad who waits by the goal and hosts in-person invitations'),ball:id,width:z.number().min(28).max(90),length:z.number().min(44).max(125),
+    goal:z.tuple([z.number().min(3).max(9),z.number().min(1.8).max(3),z.number().min(.8).max(3)]),
+    teams:z.tuple([label,label]),seconds:z.number().int().min(30).max(900),win:z.number().int().min(1).max(12),
+    talk:z.strictObject({invite:label,gather:label,run:label}).optional(),
+    board:z.strictObject({p:vec,yaw:num,size:z.tuple([z.number().positive().max(50),z.number().positive().max(25)])}).optional(),
+    gatherMinutes:z.number().int().min(0).max(60)
+  }).optional().describe('Centre at grass level. Home attacks local −Z. The two goal frames and nets compile from this component.'),
+  footballer:z.strictObject({field:id,team:z.union([z.literal(0),z.literal(1)]),
+    role:z.enum(['keeper','back','left','right','forward']),number:z.number().int().min(1).max(99),
+    pace:z.number().min(4).max(9),face:resident.shape.face,appearance:PortraitPatchSchema.optional()
+  }).optional().describe('A registered player, activated only during the game at this field.'),
   court:z.strictObject({sport:z.literal('badminton'),center:vec}).optional(),
   slide:slide.optional(),
   zone:z.strictObject({size,door:z.boolean().optional(),place:z.boolean().optional(),priority:num.optional()}).optional(),
@@ -379,7 +391,10 @@ export type Resurfacing={base:string;layer:string;cover:string[];rise:number}
 /** A stationary host moved to a new post and no longer offers this activity. */
 export type RetiredOffer={resident:string;offer:string;at:Vec}
 export type CastUpdate={newPlayers?:string[];repost?:Record<string,Vec[]>}
-export type CheckpointUpgrade=CastUpdate&{from:string[];introduced?:string[];parked?:string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer}
+/** A passenger seat can keep its entrance while its number or cushion moves.
+ * Each address is local to a single host, pinned by both checkpoint digests. */
+export type Refit=Record<string,Record<string,{slot:string;at?:Vec}>>
+export type CheckpointUpgrade=CastUpdate&{refit?:Refit;from:string[];introduced?:string[];parked?:string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer}
 export type WorldDef={schema:1;upgrades?:CheckpointUpgrade[];sky?:Pack['sky'];compatibility?:string;apps?:PhoneApp[];atlas?:import('./surface').Atlas;id:string;version:string;spawn:string;title:string;packs:string[];
   entities:Entity[];rules:Rule[];actions:Activity[];index:Record<string,SourceRef>;
   paths:NonNullable<Pack['paths']>;models:Record<string,Asset>;refs:Record<string,string[]>}

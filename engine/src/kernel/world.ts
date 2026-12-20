@@ -59,6 +59,7 @@ import {scored,trajectory} from '../systems/ballistics'
 import {canDribble,chooseDribble,createDribble,deferThrow,isLoose,stepDribble} from '../systems/dribble'
 
 import {Community} from '../systems/community'
+import {Football} from '../systems/football'
 import {activeMission} from '../systems/mission'
 import {wearPlayerKit} from '../systems/playerPortrait'
 import {editPortrait} from '../systems/community/portraits'
@@ -69,6 +70,7 @@ const briefingInputs=new Set<Cmd['type']>(['move','look','crouch','jump','appear
   'aim','reload','activate','drop','cancel','talk','use'])
 
 export class World{
+  readonly football:Football
   readonly society:Community
   readonly physics:Physics
   private readonly resident:TransferSpace
@@ -140,6 +142,7 @@ export class World{
     for(const r of this.rides)this.state.vehicles[r.id]={...r.ride!.pedals&&{crank:0},yaw:r.yaw??0,speed:0,steer:0,odometer:0,wheelTravel:0,frontTravel:0,support:1,steerRate:0,roll:0,pitch:r.ride!.parkPitch??0,side:1,lastBell:-90}
     this.resetBaskets()
     this.society=new Community(this,(...args)=>this.emit(...args))
+    this.football=new Football(this,(...args)=>this.emit(...args),()=>this.release())
   }
   // Stationary vehicles can only be wet at their parking spot. Reuse
   // that fact until a real drive or warp changes a physics transform.
@@ -191,6 +194,7 @@ export class World{
     if(id==='navigation.pin'&&this.state.pin)return this.state.pin
     if(id==='player')return this.actor.p
     const e=this.defs.get(id)
+    if(e?.footballer&&this.football.active(id))return this.physics.p(id)
     if(e?.resident)return feet(this.state.social!.people[id],this.state.tick)
     if(e)return e.body&&e.body.mode!=='fixed'?this.physics.p(id):e.p
     const seat=this.seats.resolve(id)
@@ -280,7 +284,8 @@ export class World{
       p.talk=p.use=objective.action?{ok:true,effect:'apply'}:objective.phase==='assemble'?
         {ok:true,effect:'ignore',reason:'already-signalled'}:{ok:false,effect:'deny',reason:'not-in-cover',recover:'approach'}
     }
-    return {...description,focus:objective?null:aim,...objective?{objective}:{},...(retrieve?{retrieve}:{}),appearance:{...(this.state.appearance??initialPersona)},
+    const football=this.football.context()
+    return {...description,...football&&{football},focus:objective?null:aim,...objective?{objective}:{},...(retrieve?{retrieve}:{}),appearance:{...(this.state.appearance??initialPersona)},
       ...(this.state.playerPortrait?{portrait:{...this.state.playerPortrait}}:{}),models:[...models],outfits:[...outfits],...(panel?{panel}:{}),...(storage?{storage}:{})}
   }
   private apply(c:Cmd,fromAction=false):string|undefined{
@@ -301,7 +306,7 @@ export class World{
       return result
     }
     const action=c.type==='action'?this.def.actions.find(x=>x.id===c.id)??null:undefined
-    const decision=actorDecision(s,c,{action,canLoad:c.type==='ride'&&!!a.held&&!!loadTarget(this,c.id),active:c.type==='serve'?this.challenge??null:undefined})
+    const decision=actorDecision(s,c,{action,holdingFootball:c.type==='football'&&!!a.held&&this.football.fields.some(g=>g.field.pitch.ball===a.held),canLoad:c.type==='ride'&&!!a.held&&!!loadTarget(this,c.id),active:c.type==='serve'?this.challenge??null:undefined})
     if(!decision.ok)return decision.reason
     if(decision.effect==='reverse'){a.transition!.reversing=true;return}
     if(decision.effect==='ignore')return
@@ -487,6 +492,7 @@ export class World{
         this.emit('appearance.changed','player',undefined,{...s.appearance})
         return
       }
+      case 'football':return this.football.command(c)
       case 'badminton':{
         if(c.op==='end'){this.endMatch('cancelled');return}
         const venue=c.id?this.defs.get(c.id):this.courts[0]
@@ -542,6 +548,7 @@ export class World{
         return
       }
       case 'cancel':if(a.loading)this.stopLoading('cancelled')
+        else if(s.football||s.training)this.football.leave()
         else if(s.social?.reply)this.society.decline()
         else if(s.social?.match)this.stopAction()
         else if(a.righting)this.releaseBike(a.righting,'cancelled')
@@ -698,6 +705,7 @@ export class World{
       this.jam=0
     }
     if(this.challenge||s.badminton||s.social?.reply||s.social?.intro||s.social?.coaching)this.stopAction()
+    this.football.clear('travel');delete s.footwork;delete s.training
     const from=this.view
     this.detach('travel');delete a.flight
     if(!fromAction||!this.personalRoute){
@@ -2047,7 +2055,9 @@ export class World{
   private walk(){
     const a=this.actor,m=a.motion
     const q=this.physics.water.at(a.p[0],a.p[2],a.p[1]),fluid=q&&wade(a,q)
-    const speed=footSpeed(m.sprint,crouchDepth(a))*(a.held?.84:1)*(fluid?.speed??1)/Math.max(1,Math.hypot(m.forward,m.right))
+    const match=this.state.football
+    const runUp=match&&(match.phase==='play'||match.phase==='out')||this.state.training&&!match?(m.sprint?1.31:1.51):1
+    const speed=footSpeed(m.sprint,crouchDepth(a))*runUp*(a.held?.84:1)*(fluid?.speed??1)/Math.max(1,Math.hypot(m.forward,m.right))
     const line=this.cable()
     const ballistic=!a.grounded&&Math.hypot(a.v[0],a.v[2])>Math.max(6,speed+.15)
     const deltaV=(a.grounded?22*(1-.14*tractionLoss(this.state.weather)):7)*DT
@@ -2418,6 +2428,7 @@ export class World{
       }
       this.origin='physics'
       this.society.before(id=>this.supply(id),id=>this.grab(id),()=>this.release())
+      this.football.before()
       this.posture()
       if(a.loading)this.stepLoading()
       this.gates()
@@ -2499,6 +2510,7 @@ export class World{
       if(a.preferred&&plane(a.p,this.hotspot(this.defs.get(a.preferred)!))>2.82)delete a.preferred
       if(a.arrivalAim&&!arrivalActive(a,s.tick))delete a.arrivalAim
       this.contacts(before)
+      this.football.after(before)
       if(a.device?.pending)this.operate()
       for(const e of this.tools)if(e.grip?.feed?.pattern==='carousel'&&a.device?.feed?.id!==e.id&&
         s.tick-(s.devices?.[e.id]?.last??-HZ)<=Math.ceil(.152*HZ))
@@ -2538,9 +2550,9 @@ export class World{
       }
       this.ruleFault=this.rules.schedule(s,completed,this.causes)
       const tasks=this.society.errands
-      if(tasks.dirty||this.society.stories.dirty||completed.some(f=>f.type.startsWith('mentor.')||f.type==='resident.asked'||f.type==='resident.replied'&&f.data?.topic)){
+      if(tasks.dirty||this.society.stories.dirty||completed.some(f=>f.type==='football.organising'||f.type==='football.invited'||f.type==='football.ended'||f.type.startsWith('mentor.')||f.type==='resident.asked'||f.type==='resident.replied'&&f.data?.topic)){
         tasks.dirty=false;this.society.stories.dirty=false
-        this.events.retain(this.society.causes())
+        this.events.retain([...this.society.causes(),s.football?.cause])
       }
       return completed
     }finally{this.stepping=false}
@@ -2550,8 +2562,8 @@ export class World{
     for(let i=0;i<ticks;i++)this.step()
   }
   nearby(radius=6,center=this.actor.p){
-    return this.def.entities.filter(e=>this.society.active(e.id)&&!this.physics.stored.has(e.id)).map(e=>({id:e.id,name:e.name,distance:dist(this.position(e.id),center),
-      p:[...this.position(e.id)] as Vec,capabilities:Object.keys(e).filter(k=>['ride','seat','zone','grip','slide','ring','anchor','plot','water','resident'].includes(k))}))
+    return this.def.entities.filter(e=>this.society.active(e.id)&&(!e.footballer||this.football.active(e.id))&&!this.physics.stored.has(e.id)).map(e=>({id:e.id,name:e.name,distance:dist(this.position(e.id),center),
+      p:[...this.position(e.id)] as Vec,capabilities:Object.keys(e).filter(k=>['ride','seat','zone','grip','slide','ring','anchor','plot','water','resident','pitch','footballer'].includes(k))}))
       .filter(o=>o.distance<=radius).sort((x,y)=>x.distance-y.distance)
   }
   explain(id=this.blocked){
@@ -2563,9 +2575,9 @@ export class World{
   save():Save{
     const objects=Object.fromEntries(this.physics.mutable.map(k=>[k,this.physics.pose(k)]))
     const s=this.state
-    const parents=this.events.ancestors([this.causes.rule?.event,s.actor.righting?.cause,s.actor.device?.pending?.cause,s.actor.device?.feed?.cause,s.actor.device?.pass?.cause,s.badminton?.cause,s.actor.racket?.cause,s.actor.stance?.cause,s.actor.tether?.cause,s.actor.tether?.next?.cause,s.actor.tether?.other?.cause,s.challenge?.cause,s.actor.transition?.cause,s.weather.cause,
-      s.actor.dribble?.cause,s.actor.dribble?.pending?.cause,
-      ...this.society.causes(),...Object.values(s.vehicles).map(v=>v.coast?.cause??v.fall?.cause),
+    const parents=this.events.ancestors([this.causes.rule?.event,s.actor.righting?.cause,s.actor.device?.pending?.cause,s.actor.device?.feed?.cause,s.actor.device?.pass?.cause,s.football?.cause,s.badminton?.cause,s.actor.racket?.cause,s.actor.stance?.cause,s.actor.tether?.cause,s.actor.tether?.next?.cause,s.actor.tether?.other?.cause,s.challenge?.cause,s.actor.transition?.cause,s.weather.cause,
+      s.actor.dribble?.cause,s.actor.dribble?.pending?.cause,s.actor.loading?.cause,
+      ...this.society.causes(),...Object.values(s.vehicles).flatMap(v=>[v.coast?.cause??v.fall?.cause,v.tail?.cause]),
       this.causes.navigation,this.causes.jump,this.causes.stroke,this.causes.dive,...Object.values(this.causes.items),
       ...Object.values(s.gates).map(d=>d.cause),...s.timers.map(t=>t.cause)])
     return {format:1,version:this.def.version,compatibility:this.def.compatibility,map:this.def.id,seq:this.events.seq,state:structuredClone(this.state),objects,transient:{parents,jam:this.jam,causes:structuredClone(this.causes),impacts:{...this.impacts},blocked:this.blocked,ruleFault:this.ruleFault}}
@@ -2598,6 +2610,7 @@ export class World{
     }
     for(const e of this.rides)if(s.vehicles[e.id].fall)p.ensure(data.objects[e.id].p)
     this.society.restore(s.social,s.tick)
+    this.football.restore(s.football)
     for(const e of this.rides)if(e.ride!.basket?.tailgate)p.moveTail(e.id,tailShape(e,s.vehicles[e.id].tail?.step??0))
     p.primeRestore(a.p,data.objects)
     const old=this.actor.seated?.host??this.actor.transition?.host
@@ -2639,7 +2652,7 @@ export class World{
     this.resetBaskets()
     p.refresh(a.p);p.world.propagateModifiedBodyPositionsToColliders()
     this.events.restore(data.seq,data.transient?.parents)
-    this.events.retain(this.society.causes())
+    this.events.retain([...this.society.causes(),s.football?.cause])
     this.wakes.clear()
     this.recording.ticks=0;this.recording.steps=[];delete this.recording.truncated;this.recording.base=this.save()
   }

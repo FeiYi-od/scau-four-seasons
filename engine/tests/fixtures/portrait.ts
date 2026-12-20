@@ -32,8 +32,11 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
 }
 
 export function beforeStories(){
-  const added=['story','visits','cart','northbank','shuttle76','fleet76','hsroads','gates','community'].map(k=>'content/packs/campus.'+k+'.json')
+  const added=['story','visits','cart','northbank','shuttle76','fleet76','hsroads','gates','community','football','liuyi'].map(k=>'content/packs/campus.'+k+'.json')
   const sources=loadSources('campus').filter(s=>!added.includes(s.file))
+  // The pre-story vehicle package predates the walkable roof profiles.
+  for(const source of sources)for(const entity of (source.data as Pack).entities??[])
+    if(entity.ride?.cabin)delete entity.ride.cabin.deck
   // A pre-story checkpoint must use the actual historical roster and dialogue,
   // even after future cast additions and dialogue revisions.
   const row=sources.find(input=>input.file==='content/packs/campus.people.json')!

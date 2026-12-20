@@ -83,7 +83,7 @@ function mix(w:World,e:Fact){
     // at the bottom of the tyres. Cast to the horn, clear of the ground.
     const end=vadd(source,[0,remote?.59:.073,0])
     const ignore=['player',e.subject,...(w.actor.riding?[w.actor.riding]:[])]
-    if((remote||e.type==='scrimmage.tagged')&&e.target)ignore.push(e.target)
+    if((remote||e.type==='scrimmage.tagged'||e.type.startsWith('football.'))&&e.target)ignore.push(e.target)
     if(e.type.startsWith('scrimmage.')||e.type==='resident.footstep'){
       if(w.actor.held)ignore.push(w.actor.held)
       if(e.type==='scrimmage.launched'&&e.target)ignore.push(e.target)
@@ -167,6 +167,38 @@ export function cueFor(w:World,e:Fact):Cue|undefined{
   const range=.952+seed*.096
   let parts:Pulse[],sole:Sole|undefined,liquid:Liquid|undefined,samples:Sample[]|undefined
   switch(e.type){
+    case 'football.kick':{
+      // The ball owns the air resonance, the boot (or glove) the first slap.
+      // Saves also emit a scoring fact; only the physical contact is played.
+      const trap=d.kind==='stop',glove=d.kind==='save',touch=d.kind==='touch'
+      const force=clamp(Math.sqrt(speed/25),.18,1.11)*(trap?.52:touch?.56:1)
+      if(!speed||!e.target||!Array.isArray(d.at))return
+      const pitch=range*(trap?1.15:glove?.91:1.05-.16*force)
+      parts=[tone(176*pitch,84*pitch,.28*force,.096),
+        noise((glove?1020:1570)*pitch,340,.16*force,.044,.001)]
+      samples=[{group:glove?'palm':'bounce',gain:force*(glove?.35:.31),speed:pitch*.82},
+        {group:'cloth',gain:.083*force,speed:range*1.35,delay:.012}]
+      break
+    }
+    case 'football.goal':
+      // Short net rustle at the actual crossing. The goal frame and ground
+      // impacts have their own independent material sounds.
+      parts=[noise(2620,670,.125,.167),noise(1480,420,.074,.136,.092)]
+      samples=[{group:'cloth',gain:.19,speed:range*1.145}]
+      break
+    case 'football.restart':case 'football.whistle':case 'football.finished':{
+      // A restart after a sideline/goal kick has already been whistled.
+      if(e.type==='football.restart'&&d.kind!=='kickoff')return
+      const full=e.type==='football.finished'
+      parts=[]
+      for(const [delay,len] of full?[[0,.1],[.19,.108],[.41,.345]]:[[0,.16]]){
+        parts.push({...tone(2170*range,2010*range,.045,len,delay),attack:.012},
+          {...tone(2257*range,2136*range,.029,len,delay),attack:.008},
+          noise(3600,2160,.058,len+.034,delay))
+      }
+      // A refereeing signal must reach both ends of the same pitch.
+      return {tick:e.tick,id:e.id,label:e.type,parts,pan:0,distance:9,gain:.6,cutoff:6400,occluded:false}
+    }
     case 'tether.fired':case 'tether.missed':{
       if(e.type==='tether.missed'&&Array.isArray(d.at)){
         parts=[noise(2280,689,.075,.156)]

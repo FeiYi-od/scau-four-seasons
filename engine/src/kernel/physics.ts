@@ -45,6 +45,9 @@ export class Physics{
   private driving=new Map<string,R.RigidBody>()
   private kinematic:R.RigidBody[]=[]
   private pedestrians=new Map<string,number|undefined>()
+  // Actors in an ongoing activity can be far beyond the camera's tile.
+  // Keep precisely their support pages alive until they leave the field.
+  private tracked=new Set<string>()
   watchChassis(id:string){this.driving.set(id,this.object(id))}
   /** Lose the axle constraint on the same Rapier body. The freed frame
    * is still a vehicle; it never joins the grippable-item solver. */
@@ -204,7 +207,7 @@ export class Physics{
     }finally{this.world.timestep=dt}
   }
   refresh(p:Vec){
-    if(this.stream)this.stream.update([p,...this.dynamic.map(id=>this.p(id)),...Array.from(this.looseFrames,id=>this.p(id))])
+    if(this.stream)this.stream.update([p,...this.dynamic.map(id=>this.p(id)),...Array.from(this.looseFrames,id=>this.p(id)),...Array.from(this.tracked,id=>this.p(id))])
   }
   ensure(p:Vec){this.stream?.ensure(p)}
   outside(p:Vec){
@@ -275,7 +278,9 @@ export class Physics{
   private register(id:string,c:R.Collider){this.names.set(c.handle,id);this.shapes.set(id,c)}
   // Removing the shape also removes it from overlap queries immediately.
   // A disabled Rapier collider can still be returned by scene queries.
-  projectResident(id:string,on:boolean,height?:number){
+  projectResident(id:string,on:boolean,height?:number,trackGround=false){
+    if(on&&trackGround)this.tracked.add(id)
+    else this.tracked.delete(id)
     this.pedestrians.set(id,height)
     const body=this.object(id),c=this.shapes.get(id)
     if(on){
@@ -325,13 +330,13 @@ export class Physics{
     return at
   }
   private add(e:Entity){
-    if(e.resident){
+    if(e.resident||e.footballer){
       // The state at the foot is the single source of truth. This capsule
       // is a projection of that pose, not another independently saved body.
       const b=this.world.createRigidBody(R.RigidBodyDesc.kinematicPositionBased()
         .setTranslation(...e.p).setRotation(rot(yawQ(e.yaw??0))))
       this.kinematic.push(b);this.bodies.set(e.id,b)
-      this.projectResident(e.id,!e.resident.kit,residentHeight(e))
+      this.projectResident(e.id,!!e.resident&&!e.resident.kit,e.resident?residentHeight(e):undefined)
       return
     }
     if(e.ring){
@@ -356,6 +361,8 @@ export class Physics{
     const contact=response(b)
     c.setFriction(contact.friction).setRestitution(contact.restitution)
     if(b.mode==='fixed'){
+      if(e.tags?.includes('goal.net'))c.setRestitutionCombineRule(R.CoefficientCombineRule.Min)
+      if(e.tags?.includes('goal.frame'))c.setRestitutionCombineRule(R.CoefficientCombineRule.Max)
       const height=b.shape==='ball'?b.radius:b.shape==='lathe'?latheBounds(b).max:b.size[1]*.5
       if(b.shape==='box')this.registerDeck(e.id,e.p,b.size,q)
       if(!b.rotation&&height>.12)this.fixedTops.push(vadd(e.p,[0,height*.948,0]))
@@ -370,7 +377,8 @@ export class Physics{
       desc.setCcdEnabled(true).setLinearDamping(b.shape==='ball'?.058:.13).setAngularDamping(b.shape==='ball'?.63:.35)
       this.dynamic.push(e.id)
       c.setMass(b.mass!).setActiveEvents(R.ActiveEvents.COLLISION_EVENTS)
-        .setCollisionGroups(groups(ITEM,65535)).setRestitutionCombineRule(R.CoefficientCombineRule.Max)
+        .setCollisionGroups(groups(ITEM,65535)).setRestitutionCombineRule(e.tags?.includes('football')?
+          R.CoefficientCombineRule.Average:R.CoefficientCombineRule.Max)
     }
     const obj=this.world.createRigidBody(desc)
     if(dyn)this.loose.set(e.id,{body:obj,held:false,round:b.shape==='ball',parcel:parcelSize(e),foam:b.shape==='ball'&&!!e.tags?.includes('softRound'),

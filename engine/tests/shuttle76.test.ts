@@ -157,6 +157,30 @@ test('shuttle / enter every physical row, face correct direction, save and retur
   }finally{w.dispose()}
 })
 
+test('shuttle / the old last row lands in the same seat even in mid-transfer',()=>{
+  const w=start(),copy=new World(campus,true)
+  try{
+    const slot=id+'.s16',prior=id+'.s17',seat=w.seats.resolve(slot)!
+    send(w,{type:'visit',p:seat.entry!,yaw:look(seat.entry!,seat.p)})
+    w.advance(16)
+    send(w,{type:'sit',id:slot});w.advance(35)
+    const old=w.save()
+    delete old.objects['liuyi.ball']
+    old.version=old.compatibility='d76658b9f54df6a69cdbe8a4f6a4607d6b15b862c181f32c00d9dcfdb6e87630'
+    old.state.actor.transition!.id=prior
+    assert.equal(copy.resume(old),'upgrade')
+    assert.equal(copy.actor.transition?.id,slot)
+    assert.equal(old.state.actor.transition!.id,prior)
+    copy.advance(167)
+    assert.equal(copy.actor.seated?.slot,slot)
+    assert(copy.physics.pose('liuyi.ball'))
+    const result=copy.save(),bad=structuredClone(old)
+    bad.state.actor.transition!.dock[0]+=2
+    assert.throws(()=>copy.resume(bad),/invalid-seat/)
+    assert.deepEqual(copy.save(),result)
+  }finally{w.dispose();copy.dispose()}
+})
+
 test('shuttle / E drives, passenger selection uses the near side, cancellable and validated in snapshots',()=>{
   const w=start()
   try{

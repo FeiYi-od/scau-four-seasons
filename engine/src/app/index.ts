@@ -23,6 +23,7 @@ import {Controls} from './input'
 import {HUD} from '../ui/hud'
 import './style.css'
 import '../ui/phone.css'
+import '../ui/football.css'
 import '../ui/worldMap.css'
 import '../ui/studio.css'
 import '../ui/device.css'
@@ -177,6 +178,7 @@ async function start(){
     fleet:(filter?:VehicleFilter)=>vehicleDirectory(w)(filter),
     data:()=>w.save(),nearby:(m?:number)=>w.nearby(m),
     events:(...args:Parameters<typeof w.events.since>)=>w.events.since(...args),trace:(id:number)=>w.events.trace(id),
+    football:()=>structuredClone({context:w.football.context(),match:w.state.football}),
     lineTarget:()=>w.lineTarget()??null,residents:()=>w.society.inspect(),
     subtitle:()=>hud.subtitle,
     missions:()=>{

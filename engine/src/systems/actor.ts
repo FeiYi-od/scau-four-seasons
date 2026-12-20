@@ -27,6 +27,7 @@ export type ActorContext={
   action?:Activity|null
   active?:Activity|null
   canLoad?:boolean
+  holdingFootball?:boolean
   focus?:'ride'|'grab'|'sit'|'panel'|'talk'|null
   /** Observational only: these can never grant or deny a world command. */
   velocity?:Vec
@@ -168,6 +169,9 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
       if(g.item&&a.held&&g.item!==a.held)return busy()
       return allow('activity')
     }
+    case 'football':
+      if(typeof intent!=='string'&&intent.type==='football'&&intent.op==='leave')return allow()
+      return v||a.held&&!ctx.holdingFootball||a.tether?busy():allow('activity')
     case 'badminton':
       if(typeof intent!=='string'&&intent.type==='badminton'&&intent.op==='end')return allow()
       return v||a.held&&!a.racket?busy():allow('activity')
@@ -176,7 +180,7 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
       if(!a.racket)return deny('not-playing','badminton')
       if(a.reach&&a.reach.age<a.reach.contact+15)return wait('racket-busy',s.tick+a.reach.contact+15-a.reach.age)
       return a.racket.stroke&&s.tick<a.racket.stroke.at+14?wait('racket-busy',a.racket.stroke.at+14):allow()
-    case 'cancel':return s.social?.intro||s.social?.reply||s.social?.coaching||s.social?.errands?.focus||a.tether||s.challenge||s.badminton||a.device?.pending||a.device?.raised||a.device?.feed?allow():{ok:true,effect:'ignore',reason:'nothing-active'}
+    case 'cancel':return s.social?.intro||s.social?.reply||s.social?.coaching||s.social?.errands?.focus||a.tether||s.challenge||s.badminton||s.football||s.training||a.device?.pending||a.device?.raised||a.device?.feed?allow():{ok:true,effect:'ignore',reason:'nothing-active'}
     case 'mark':case 'pin':case 'debug.place':case 'debug.gate':return allow('target')
     case 'debug.pose':return a.riding||a.held?busy():allow('target')
     case 'unmark':case 'look':return allow()

@@ -13,6 +13,7 @@ import {validRacket} from '../systems/racketPractice'
 import {canDribble,createDribble,validDribble} from '../systems/dribble'
 import {actorIssue} from '../systems/actor'
 import {validDevices} from '../systems/handheld'
+import {validFootball} from '../systems/football/restore'
 import {validCommunity} from '../systems/community/restore'
 import {basketPair} from '../content/basket'
 import {validRighting} from '../systems/rightBike'
@@ -76,6 +77,7 @@ export function validateSave(w:World,input:Save){
   if(a.righting!==undefined)requireValid(!!a.righting&&!!s.vehicles&&validRighting(a,s.vehicles[a.righting.id],data.seq),'invalid-righting')
   requireValid(validDevices(w.defs,data),'invalid-device')
   requireValid(validCommunity(w,data),'invalid-community')
+  requireValid(validFootball(w,data),'invalid-football')
   const racket=!!a.held&&w.defs.get(a.held)?.grip?.tool==='racket'
   requireValid(racket?a.racket?.id===a.held&&validRacket(a.racket,s.tick,data.seq,!!s.badminton):
     a.racket===undefined,'invalid-racket')

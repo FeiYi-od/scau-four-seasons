@@ -23,6 +23,7 @@ export type Cmd =
  | {type:'crouch';low:boolean}
  | ({type:'appearance'}&Partial<Persona>)
  | {type:'portrait';id:string;appearance:Partial<Portrait>|null;replace?:boolean}
+ | {type:'football';op:import('../systems/football/state').Op;id?:string;power?:number;heading?:number;corner?:number;level?:import('../systems/football/state').Level}
  | {type:'badminton';op:'start'|'end';id?:string}
  | {type:'swing';shot:BadmintonShot;aim?:number}
  | {type:'bell';id?:string}
@@ -86,6 +87,9 @@ export type Pose={p:Vec;q:Quat;v:Vec;spin:Vec;sleep:boolean}
 export type TravelState={tick:number;actor:Actor;hour:number;weather:Weather;pin:Vec|null;gates:Record<string,Door>;vehicles:Record<string,Vehicle>;
   flags:Record<string,number|boolean>;timers:Delayed[];cooldowns:Record<string,number>;inside:string[];settled:string[];settling?:Record<string,number>;
   mission?:string
+  football?:import('../systems/football/state').Match
+  training?:string
+  footwork?:import('../systems/football/state').Kick
   social?:import('../systems/community/state').Social
   appearance?:Persona
   playerPortrait?:Portrait
@@ -99,6 +103,7 @@ export const specs={
   crouch:{low:'boolean'},
   portrait:{id:'id',appearance:'portrait',replace:'boolean?'},
   appearance:{model:'model?',outfit:'outfit?',reel:'boolean?',mask:'boolean?',maskStyle:'cover?',asset:'sha256?'},
+  football:{op:'football',id:'id?',power:'0..1?',heading:'radians?',corner:'-1..1?',level:'football-level?'},
   badminton:{op:'match',id:'id?'},swing:{shot:'stroke',aim:'-1..1?'},
   talk:{id:'id',choice:'id?'},equip:{id:'id',hand:'side?',partner:'id?'},swap:{},aim:{raised:'boolean'},activate:{hand:'side?'},reload:{hand:'side?'},zoom:{value:'1..4'},
   dribble:{mode:'dribble',side:'hand?'},
@@ -127,6 +132,8 @@ export function checkCommand(cmd:unknown,debug=false):string|null{
       :t==='cover'?v==='silk'||v==='visor'
       :t==='side'?v==='left'||v==='right'
       :t==='tether'?v==='cast'||v==='transfer'||v==='release'
+      :t==='football-level'?v==='training'||v==='friendly'||v==='challenge'
+      :t==='football'?typeof v==='string'&&['practice','play','invite','start','leave','reset','shoot','pass','through','loft','challenge','call'].includes(v)
       :t==='match'?v==='start'||v==='end':t==='stroke'?v==='clear'||v==='drop'||v==='smash'
       :t==='dribble'?v==='auto'||v==='once'||v==='hold':t==='hand'?v===1||v===-1
       :t==='orientation'?v==='travel'||v==='view':t==='boolean'?typeof v==='boolean':t==='weather'?isClimate(v):t==='pace'?isPace(v):t==='season'?isSeason(v):t==='gate'?v==='auto'||v==='closed'||v==='open'
@@ -134,6 +141,10 @@ export function checkCommand(cmd:unknown,debug=false):string|null{
       :t==='radians'?n(v):n(v)&&Number(v)>=Number(t.split('..')[0])&&Number(v)<=Number(t.split('..')[1])
     if(!ok)return 'invalid-'+k
   }
+  if(key==='football'&&row.heading!==undefined&&!['shoot','pass','through','loft','challenge'].includes(String(row.op)))return 'unexpected-heading'
+  if(key==='football'&&row.corner!==undefined&&row.op!=='shoot')return 'unexpected-corner'
+  if(key==='football'&&row.level!==undefined&&row.op!=='play')return 'unexpected-level'
+  if(key==='football'&&row.power!==undefined&&row.op!=='shoot')return 'unexpected-power'
   if(key==='tether'&&row.op==='release'&&row.aim!==undefined)return 'unexpected-aim'
   if(key==='appearance'){
     if(!['model','outfit','asset','reel','mask','maskStyle'].some(k=>row[k]!==undefined))return 'empty-appearance'
