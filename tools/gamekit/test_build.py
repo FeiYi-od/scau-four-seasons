@@ -15,6 +15,14 @@ from runtime import ROOT, regular, sha
 
 
 class Preview(unittest.TestCase):
+    def test_one_huashan_layer_per_site(self):
+        legacy = {"packs": ["arena", "campus.world"]}
+        native = {"packs": legacy["packs"] + ["campus.hsroads"]}
+        self.assertTrue(build.road_overlay(legacy, False))
+        self.assertFalse(build.road_overlay(legacy, True))
+        self.assertFalse(build.road_overlay(native, False))
+        self.assertFalse(build.road_overlay(native, True))
+
     def setUp(self):
         tmp = tempfile.TemporaryDirectory()
         self.addCleanup(tmp.cleanup)

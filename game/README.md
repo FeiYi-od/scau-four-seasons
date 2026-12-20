@@ -1,6 +1,6 @@
 # 给《游历五山》加一个玩法
 
-本分支试玩默认启用[华山路网和建筑重建，查看落位图与游戏实拍](roads/README.md)。用 `--original-roads` 可对照原版，下方官网链接仍指向上游版本。
+游戏包含[华山路网和建筑重建，可查看落位图与实拍](roads/README.md)。含有 `campus.hsroads` 的基础版已内置整片区域，构建时自动沿用原生地形和碰撞。`--original-roads` 始终保留锁定的基础版，只在旧版上能看到重建前的对照。
 
 [进游戏](https://kevinyoung-kw.github.io/scau-four-seasons/play.html) · [Fork 仓库](https://github.com/KevinYoung-Kw/scau-four-seasons/fork) · [示例 JSON](examples/plaza-rest.json) · [字段与事件](../tools/gamekit/PACKS.md) · [给 Agent 的 Skill](../.agents/skills/wushan-game-pack/SKILL.md)
 

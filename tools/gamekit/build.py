@@ -147,10 +147,18 @@ class Server(SimpleHTTPRequestHandler):
             super().log_request(code, size)
 
 
+def road_overlay(base, original_roads):
+    # An engine-authored layer already owns the contacts, routes and roof
+    # geometry. Reapplying the legacy overlay would fork the same district.
+    return not original_roads and "campus.hsroads" not in base["packs"]
+
+
 def run(args):
     lock, base, sources = inputs(example=args.example, duet=args.duet, errand=args.errand, props=args.props)
     roads = None
-    if not args.original_roads:
+    if "campus.hsroads" in base["packs"]:
+        print("当前基础版已原生包含华山路网、校舍与运动区，沿用基础版。")
+    if road_overlay(base, args.original_roads):
         import huashan
         roads = read(ROOT, "game/roads/huashan.json")
         huashan.check(roads)
