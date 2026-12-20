@@ -27,7 +27,15 @@ export function lateContact(f:Field,b:Ball,carrier:Footballer,defender:Footballe
   const close=direction(defender.p,carrier.p),axis=direction(carrier.p,b.p)
   const speed=dot(defender.v,close),closing=dot(delta(defender.v,carrier.v),close)
   const behind=dot(close,axis)
-  if(behind<(lunge?.39:.59)||plane(defender.p,b.p)<gap+.26)return
+  if(behind<(lunge?.39:.72)||plane(defender.p,b.p)<gap+.26)return
+  if(!lunge){
+    // Control is awarded over a wider radius than a body. A player who
+    // crosses that radius in a parallel lane has not made late contact.
+    // Only whistle if the closing path actually intersects the back.
+    const motion=delta(defender.v,carrier.v)
+    const time=clamp(dot(delta(carrier.p,defender.p),motion)/Math.max(.01,dot(motion,motion)),0,.085)
+    if(plane(vadd(defender.p,motion,time),carrier.p)>.565||dot(forward(carrier.yaw),close)<.36)return
+  }
   if(lunge?dot(forward(defender.yaw),close)<.16&&closing<1.2:speed<3.85||closing<2.36)return
   const d=attacks(carrier.team),end=f.pitch.length/2,x=f.pitch.width/2
   const box=Math.abs(carrier.p[0])<=f.pitch.goal[0]/2+16.5&&end-carrier.p[2]*d<=16.5

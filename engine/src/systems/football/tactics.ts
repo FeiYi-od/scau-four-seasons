@@ -121,6 +121,18 @@ export function think(m:Match,f:Field,all:Footballer[],b:Ball,tick:number){
     }
     if(m.phase==='play'&&(receiver||chase)&&!(m.last?.kind==='shot'&&m.last.team===r.team&&tick-m.last.at<72)){
       const hit=intercept(r,b,7.2,receiver?1.58:1.08)
+      if(chase&&holder&&holder.team!==r.team&&distance<6){
+        // Close the outside shoulder. Charging in a straight line into
+        // the back of the carrier concedes a foul and seldom wins a ball.
+        const line=direction(holder.p,b.p),to=direction(r.p,holder.p)
+        if(dot(to,line)>.62){
+          const lateral:Vec=[-line[2],0,line[0]]
+          const off=dot(lateral,delta(r.p,holder.p))
+          const side=Math.abs(off)>.09?Math.sign(off):(r.p[0]<0?1:-1)
+          seek(f,r,'press',vadd(hit,lateral,side*.98),.25)
+          continue
+        }
+      }
       if(receiver||distance<38||!holder){seek(f,r,receiver?'receive':'press',hit,.2);continue}
     }
     if(r.team===1&&m.level==='challenge'&&holder?.team===0&&r.role==='back'&&holder.p[2]<-half*.46&&distance<15){

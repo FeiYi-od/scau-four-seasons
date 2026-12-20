@@ -411,6 +411,8 @@ test('a late shoulder through the runner differs from a clean interception insid
   const b={p:[0,.11,-37.52] as Vec,v:[0,0,-2] as Vec}
   assert.equal(lateContact(f,b,attacker,defender)?.type,'penalty')
   assert(!lateContact(f,b,attacker,{...defender,v:[0,0,0]}))
+  assert(!lateContact(f,b,attacker,{...defender,p:[.60,0,-36.38]}),'a parallel run outside shoulder width is clean')
+  assert(!lateContact(f,b,{...attacker,yaw:Math.PI},defender),'shielding in front is not a chase from behind')
   assert(!lateContact(f,b,attacker,{...defender,p:[0,0,-37.8]}))
   b.p[2]+=10;attacker.p[2]+=10;defender.p[2]+=10
   assert.equal(lateContact(f,b,attacker,defender)?.type,'free-kick')
