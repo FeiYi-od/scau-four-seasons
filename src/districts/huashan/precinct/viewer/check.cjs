@@ -3,10 +3,9 @@ const {modules}=require('./build.cjs'),path=require('node:path'),{pathToFileURL}
 const {chromium}=require(path.join(modules,'playwright-core'));
 (async()=>{
  const html=path.resolve(process.argv[2]);
- const browser=await chromium.launch({channel:'msedge',headless:true,args:['--enable-unsafe-swiftshader','--disable-background-networking']});
+ const browser=await chromium.launch({channel:process.env.WUSHAN_BROWSER || 'msedge',headless:true,args:['--enable-unsafe-swiftshader','--disable-background-networking']});
  try{
  const p=await browser.newPage({viewport:{width:1000,height:640}});
- await p.addInitScript(() => Object.defineProperty(Element.prototype, 'requestPointerLock', { value: undefined, configurable: true }));
  await p.addInitScript(() => Object.defineProperty(Element.prototype, 'requestPointerLock', { value: undefined, configurable: true }));
  const errors=[];p.on('pageerror',e=>{console.log(e.message);errors.push(e.message)});p.on('console',m=>{if(m.type()==='error'){console.log(m.text().slice(0,280));errors.push(m.text())}});
  p.setDefaultTimeout(95000);
@@ -27,6 +26,8 @@ const {chromium}=require(path.join(modules,'playwright-core'));
  await p.waitForFunction(()=>document.querySelector('canvas')?.hidden===false);
  for(const key of ['li','proposal','C22','west','court','lake','AC1','fair','nightlake','fieldback']){
   await p.locator('[data-key="'+key+'"]').click();
+  await p.mouse.move(-8,-8);
+  await p.evaluate(()=>document.activeElement?.blur());
   await p.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(()=>r(true)))));
   await p.screenshot({path:path.resolve(path.dirname(html),'tmp/web-'+key+'.png')});
   console.log('checked',key);

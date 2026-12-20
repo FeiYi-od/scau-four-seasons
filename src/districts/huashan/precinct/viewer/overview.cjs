@@ -3,11 +3,11 @@ const {modules}=require('./build.cjs'),path=require('node:path'),fs=require('nod
 const {chromium}=require(path.join(modules,'playwright-core'));
 (async()=>{
  const dir=path.resolve(process.argv[2]);
- const browser=await chromium.launch({channel:'msedge',headless:true});
+ const browser=await chromium.launch({channel:process.env.WUSHAN_BROWSER || 'msedge',headless:true});
  try{
  const p=await browser.newPage({viewport:{width:1600,height:1180},deviceScaleFactor:1.5});
  await p.addInitScript(() => Object.defineProperty(Element.prototype, 'requestPointerLock', { value: undefined, configurable: true }));
- await p.addInitScript(() => Object.defineProperty(Element.prototype, 'requestPointerLock', { value: undefined, configurable: true }));
+ await p.mouse.move(-8,-8);
  const plate=(id,label)=>'<figure><img src="data:image/jpeg;base64,'+
  fs.readFileSync(path.join(dir,'views',id+'.jpg')).toString('base64')+'"><figcaption>'+label+'</figcaption></figure>';
  await p.setContent(`<!doctype html><meta charset="utf-8"><style>
