@@ -1,6 +1,6 @@
 # 五山校区模型图集
 
-[投稿与同步进度](PROGRESS.md)　·　[小巴和购物车的离线试驾源码](test-track/)
+[投稿与同步进度](PROGRESS.md)　·　[离线东门浏览页源码](east-viewer/)　·　[小巴和购物车的离线试驾源码](test-track/)
 
 这里收录各模型的渲染图和原楼对照。点击图名查看全尺寸 JPEG，原始成图为 16 位 RGB PNG。场景用于独立检查，未接入整校或在线版本。机位、参考资料和推测范围详见各模型目录。
 
@@ -44,7 +44,7 @@ blender --factory-startup -b --disable-autoexec out/Campus-Cart.blend --python-e
 
 ## 东门 · 原汇景北门
 
-两片雨棚向弧窗门房相接。窗后陈设与照明为推测，门禁按公开照片表现。 [复建源码和资料](../../models/wushan_gates/)
+东门人行、非机动车、机动车与保安室分设九组开关。新增四层外卖架、圆弧减速带与白色直行箭头。广场按 20×20 砖一组排布，单砖节距约 15 厘米。闸翼构造、取餐编号和绝对尺寸待现场核实。 [复建源码和资料](../../models/wushan_gates/)
 
 ![东门 · 原汇景北门](views/East-Gate-01.jpg)
 
@@ -55,6 +55,9 @@ blender --factory-startup -b --disable-autoexec out/Campus-Cart.blend --python-e
 | 03 | [弧窗 · 东南侧](views/East-Gate-03.jpg) | 4096 × 2560 |
 | 04 | [东门 · 鸟瞰](views/East-Gate-04.jpg) | 4096 × 2560 |
 | 05 | [傍晚 · 雨棚下](views/East-Gate-05.jpg) | 4096 × 2560 |
+| 06 | [铺地 · 砖面与拼花](views/East-Gate-06.jpg) | 4096 × 2560 |
+
+第六张使用[额外铺地机位](east-viewer/closeup.py)拍摄。可按[离线复建说明](east-viewer/)检查开关和铺装。
 
 ## 西门 · 榕树广场
 
