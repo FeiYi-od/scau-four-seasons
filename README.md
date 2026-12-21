@@ -52,7 +52,7 @@
 | 写活动、手机应用、任务或区域触发 | [玩法包指南](game/README.md) · [六个可拆用示例](game/examples/) | [game/packs](game/packs/) · Fork 里的 Game Preview |
 | 加动作、物理、计分或新的事件 | [引擎开发](engine/README.md) · [运行时](engine/src/kernel/) · [交互系统](engine/src/systems/) | [无画面测试](engine/tests/) 和浏览器 |
 | 改人物、镜头、声音和界面 | [画面](engine/src/view/) · [界面](engine/src/ui/) · [客户端](engine/src/app/) | 桌面与触屏、第一和第三人称 |
-| 改楼、路面、场馆或载具 | [建模源码](src/) · [模型](models/) · [十区进度](#建模进度) | [提取局部再回装](tools/site_patch/README.md) · [登记偏差](docs/model-deviations/) |
+| 改楼、路面、场馆或载具 | [建模源码](src/) · [模型](models/) · [十区进度](#建模进度) · [十四号楼与燕山研宿 8 栋接入示例](docs/model-deviations/exteriors.md) | [提取局部再回装](tools/site_patch/README.md) · [登记偏差](docs/model-deviations/) |
 | 让 Agent 接手 | [仓库说明](AGENTS.md) · [创作接口](engine/src/authoring/) · [事件](engine/docs/event-author.md) | 预演变更、检查来源、模拟与撤销 |
 | 改首页、四季影集或出发点 | [首页源码](tools/landing/) · [地点和预览图](tools/landing/atlas/) | [整站构建与入口检查](tools/landing/README.md) |
 

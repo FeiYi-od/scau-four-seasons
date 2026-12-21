@@ -28,6 +28,30 @@
 - 四把餐椅向外各移 0.15 米，给坐下和起身留出空间。八角树凳的八段木板均可坐，座位落在板面中心向外 0.06 米。招牌轮廓沿用投稿。玻璃收边、吧台木饰条、台面、绿篱细叶和接坡由引擎补绘，尺寸和饰面属于视觉估计。
 - [引擎模型](../../engine/public/models/ys8.glb.gz)合并为九组材质，共 120,000 个三角面。上层保留可见阳台和栏杆的物理边界。整面门窗与栏杆按连续面计算碰撞，避免给每根小竖杆生成独立挡墙。
 
+## 继续修改这两栋楼
+
+从仓库根目录按[源码启动说明](../../README.md#从源码启动)安装依赖。进入 `engine/` 后可直接查已装配的版本，无需 Blender。前两行分别返回原件、地块和旅行点，后三行定位门牌、院内家具和车棚通道。
+
+```sh
+printf '%s\n' '{"schema":1,"id":"LS-012"}' | node --import tsx scripts/agent.ts campus models
+printf '%s\n' '{"schema":1,"id":"YS-006"}' | node --import tsx scripts/agent.ts campus models
+printf '%s\n' '{"schema":1,"layer":"sources","asset":"house14","role":"sign","limit":2}' | node --import tsx scripts/agent.ts campus library
+printf '%s\n' '{"schema":1,"layer":"sources","asset":"ys8","role":"seat"}' | node --import tsx scripts/agent.ts campus library
+printf '%s\n' '{"schema":1,"xz":[-85,-619.7]}' | node --import tsx scripts/agent.ts campus geometry
+```
+
+模型和构件查询在 `data.items` 返回来源 ID。车棚查询的 `data.levels` 同时列出约 5.78 米的地面和约 5.96 米的铺装，角色应站在 `exteriors-ys8-shed` 上。
+
+小院的 13 条座椅构件记录含一组凳腿，可坐的 12 个位置由[实体包](../../engine/content/packs/campus.exteriors.json)的 `seat.slots` 绑定。到 `district.ys8.cafe` 面向座面按 **E**，坐下后保存，读档再按 **E** 起身。触屏可用交互按钮。
+
+| 想改什么 | 修改位置 | 复核重点 |
+|---|---|---|
+| 十四号楼的花窗、门牌或门阶 | [单楼建模](../../models/house14/house14.py)与[材质和接触面分类](../../engine/scripts/inspection/exteriors/history.py) | 导出 `candidate.glb`，保留原始坐标矩阵。从东西两边走上门廊再原路返回，确认关门处有阻挡。 |
+| 燕山 8 栋的招牌、阳台或车棚 | [原始分区模型](../../src/districts/yanshan/dorm8.py)、[离线字形](../../src/districts/yanshan/dorm8_letters.json)与[接坡和座位](../../engine/scripts/inspection/exteriors/yanshan.py) | 用同一套地面高程双向穿过车棚，检查轮胎、立柱与路缘。改椅面后复测坐下、读档和起身。 |
+| 旅行点、旧楼或树木 | [到达点和实体](../../engine/scripts/inspection/exteriors/build.py)的 `STOPS`、`locations` 与[地块核对](../../engine/scripts/inspection/exteriors/plots.py) | 保留已有旅行点 ID。检查旧门阶、屋面与树干附近的旧档，复核地面支撑和站立净空。 |
+
+装配器校验原作和导出件的 SHA-256。修改原件后先查阅差异、重建并核对同机位画面，再同步对应适配脚本中的来源摘要。提交时注明依据、估计部分和作者，附原件与游戏运行版的差异、复建命令和测试结果。参考[模型投稿步骤](../../CONTRIBUTING.md#修改模型)。
+
 ## 复建与复测
 
 在仓库根目录启动 Blender 5.2.2 LTS。使用新的输出目录。Python 端在 3.13、NumPy 2.5.5、SciPy 1.18.1、Shapely 2.2.0、Pillow 13.0 上复核。前两行只生成游戏所需的场地版，研究稿按作者说明另建。
@@ -41,9 +65,16 @@ python3 -B scripts/inspection/exteriors/build.py ../.wushan-parts/house14/candid
 node --import tsx --test tests/exteriors.test.ts tests/map-models.test.ts tests/map-district-catalog.test.ts
 ```
 
-[装配器](../../engine/scripts/inspection/exteriors/build.py)默认在临时目录生成文件并逐字节比对。确认来源和地形后才用 `--install` 写入，随后按整校流程更新存档兼容、航拍图和分区图。两个独立模型共用一个 `campus/exteriors.bin.gz` 地形层。[来源索引](../../engine/content/authoring/districts/index.json)将每个构件的三角面范围映射回作者脚本。
+[装配器](../../engine/scripts/inspection/exteriors/build.py)默认在临时目录生成文件并逐字节比对。确认来源和地形后才用 `--install` 写入，随后核对[存档兼容](../../engine/content/campus/checkpoints.json)，按[局部贴面和传送](../../engine/docs/map-assembly.md#局部贴面和传送)更新航拍图和分区图。两个独立模型共用一个 `campus/exteriors.bin.gz` 地形层。[来源索引](../../engine/content/authoring/districts/index.json)将每个构件的三角面范围映射回作者脚本。
 
-在已按仓库流程构建的本地试玩站运行[浏览器复核](../../engine/scripts/inspection/exteriors/check.mjs)。脚本在广场检查初始请求，依次取景两栋楼再回广场，保存无光标图像与加载记录。触控视口使用浏览器模拟。
+在 `engine/` 检查航拍。每个查询应返回对应的分块。检查 `data.audited` 为 `true` 且 `data.issues` 为空，随后跨区旅行一次，确认落地时楼体和旧门阶没有重影。
+
+```sh
+printf '%s\n' '{"schema":1,"kind":"flight","host":"district.house14.east","audit":true}' | node --import tsx scripts/agent.ts campus art
+printf '%s\n' '{"schema":1,"kind":"flight","host":"district.ys8.cafe","audit":true}' | node --import tsx scripts/agent.ts campus art
+```
+
+另开终端，在仓库根目录运行 `python3 -I tools/gamekit/build.py --source --serve 43832`。回到 `engine/` 运行[浏览器复核](../../engine/scripts/inspection/exteriors/check.mjs)。脚本在广场检查初始请求，依次取景两栋楼再回广场，保存无光标图像与加载记录。触控视口使用浏览器模拟。
 
 ```sh
 WUSHAN_URL=http://127.0.0.1:43832/play.html node scripts/inspection/exteriors/check.mjs
