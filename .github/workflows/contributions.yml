@@ -163,6 +163,7 @@ jobs:
       arena: ${{ needs.check.outputs.arena == 'true' }}
       art: ${{ needs.check.outputs.art == 'true' }}
       terrain: ${{ needs.check.outputs.terrain == 'true' }}
+      art_base: ${{ needs.check.outputs.base }}
 
   preview:
     name: 离线候选包

@@ -132,7 +132,7 @@ if(!scope.length){
     writeFileSync(engineering,JSON.stringify(sources.register,null,2)+'\n',{flag:'wx'})
     console.log('District sources',counts)
     for(const p of sources.register.projects)for(const link of p.matches)if(link.via==='revision')
-      console.warn('Review changed source',JSON.stringify([link.id,link.path]))
+      console.warn('Review changed source',JSON.stringify([link.id,...(link.changed?.length?link.changed:[link.path])]))
   }
   writeFileSync(filename,page,{flag:'wx'})
   if(online){
