@@ -8,6 +8,7 @@ import {gunzipSync} from 'node:zlib'
 import {createHash} from 'node:crypto'
 import {build} from 'esbuild'
 import {launch} from '../../chrome.mjs'
+import {partBook,partShelf,entry} from './part-shelf.mjs'
 import {districtSources} from './upstream.mjs'
 import {loadSources} from '../../../src/content/load'
 import {compile} from '../../../src/content/compiler'
@@ -17,11 +18,12 @@ import {artDirectory} from '../../../src/adapters/mapArt'
 import {plateHeader} from '../../../src/view/flightPlate'
 
 const online=process.argv.includes('--web')
-const inputs=process.argv.slice(2).filter(s=>s!=='--web')
+const components=process.argv.slice(2).find(s=>s.startsWith('--components='))?.slice(13)
+const inputs=process.argv.slice(2).filter(s=>s!=='--web'&&!(components&&s==='--components='+components))
 const repo=inputs.find(a=>a.startsWith('--districts='))?.slice('--districts='.length)
 const [dest,cacheFolder,...scope]=inputs.filter(a=>!a.startsWith('--districts='))
-if(!dest||online&&!repo||inputs.some(a=>a.startsWith('--')&&(!a.startsWith('--districts=')||!repo))||repo&&scope.length)
-  throw Error('shelf.mjs <new export dir> [cache dir] [--districts=<community repo> [--web] | kind or id ...]')
+if(!dest||components&&!repo||online&&!repo||inputs.some(a=>a.startsWith('--')&&(!a.startsWith('--districts=')||!repo))||repo&&scope.length)
+  throw Error('shelf.mjs <new export dir> [cache dir] [--districts=<community repo> [--web] [--components=<approved kit>] | kind or id ...]')
 const output=resolve(dest),cache=resolve(cacheFolder??join(output,'cache'))
 const library=fileURLToPath(new URL('.',import.meta.url))
 const world=compile(loadSources('campus'),'campus')
@@ -34,6 +36,8 @@ const fit=surfaceFor(world).layers.fit
 const [filename,nav,list]=['五山校园美术库.html','美术资源索引.json','全项目文件表.json'].map(n=>join(output,n))
 const data={schema:1,map:world.id,version:world.version,...audit,rows}
 const sources=repo?districtSources(repo,data):null
+const parts=components?partBook(components,data):[]
+const count=parts.length
 const engineering=join(output,'共建工程索引.json')
 const {outputFiles}=await build({entryPoints:[join(library,'shelf-render.mjs')],write:false,
   bundle:true,platform:'browser',format:'iife',minify:true,target:'es2022'})
@@ -117,7 +121,7 @@ if(!scope.length){
   const labels=Object.fromEntries(Object.entries(names).filter(([id])=>used.has(id)))
   const template=readFileSync(join(library,'shelf.html'),'utf8')
   const render=(html,content)=>html.replace('/*CATALOGUE*/',()=>JSON.stringify(content).replaceAll('<','\\u003c'))
-  const page=render(template,{data,photos,labels,files,sources})
+  const page=render(count?entry(template,false,count):template,{data,photos,labels,files,sources})
   const web=join(output,'web')
   if([filename,nav,list,engineering,...(online?[web]:[])].some(p=>existsSync(p)))throw Error('Choose an empty export directory')
   mkdirSync(output,{recursive:true})
@@ -154,7 +158,7 @@ if(!scope.length){
       writeFileSync(join(web,'favicon.svg'),readFileSync(favicon),{flag:'wx'})
       shell=shell.replace('<title>','<link rel="icon" href="favicon.svg" type="image/svg+xml">\n<title>')
     }
-    const onlinePage=render(shell,{
+    const onlinePage=render(count?entry(shell,true,count):shell,{
       data,photos:shots,labels,files,sources:{register:sources.register,images}})
     if(onlinePage.includes('data:image/'))throw Error('Unresolved inline preview')
     for(const [name,path] of [['campus',nav],['files',list],['projects',engineering]])
@@ -162,5 +166,6 @@ if(!scope.length){
     writeFileSync(join(web,'index.html'),onlinePage,{flag:'wx'})
     console.log('Web',written.size,'previews',Buffer.byteLength(onlinePage),'bytes of HTML')
   }
+  if(components)await partShelf(parts,data,output,online)
   console.log(filename,Buffer.byteLength(page),'bytes')
 }
