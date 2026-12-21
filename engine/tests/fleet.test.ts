@@ -156,7 +156,9 @@ const afterHuashanEast=['3091900fd59393c910663279596872c434b3001eb135379a1c077ac
   'a52fd5dd480b8f92ae2f2eae44313e165bef66edd7065da75eaf3ff29cac09ba']
 // Later maps already contain both the east lots and the shuttle bays.
 // An upgrade from those baselines must never repark a vehicle a second time.
-const alreadyParked=['d37a4f990f2dde9ae5c8d2ddcdae2910003609b5300c11158757f1272e948832',
+const beforePoolJoin='9db5c6b0f87165cdc12834b05b1d8c9f51c31e0c3e4ce25176049da4523a10dc'
+const alreadyParked=[beforePoolJoin,
+  'd37a4f990f2dde9ae5c8d2ddcdae2910003609b5300c11158757f1272e948832',
   '08ae0e7bb4d69c74aa02e182ee4b05d0282e3169d08401b693166aa78b1dd780',
   '9ecb00f413ae424dcd1811a730c88291a233bb5ff346982ffdffa0f4c21c4307',
   '76d7c186d3f31867a2f734370a8e3a6a5e47ab23f243c7c2269a23ece11f2f74',
@@ -164,6 +166,26 @@ const alreadyParked=['d37a4f990f2dde9ae5c8d2ddcdae2910003609b5300c11158757f1272e
   'dc4f18a106e030272450cf24cb511c986d8fbf2a6f75b47511a675691a813beb',
   'c74386eaccaa2d664b3044d7801b4d2993b79459a1fc0d17a50ba7e46a68f825']
 const loopBays=['fleet.arrow','fleet.cove','fleet.furrow','fleet.orchard','fleet.ruby']
+test('checkpoints / the new Huashan ground preserves every current bay and borrowed vehicle',()=>{
+  const w=new World(def),copy=new World(def)
+  try{
+    const rule=def.upgrades!.find(r=>r.from.includes(beforePoolJoin))!
+    assert(rule&&!rule.parked&&!rule.repark)
+    assert(!w.run({type:'summon',id:'fleet.stock.139'}).some(e=>e.type==='command.rejected'))
+    w.advance(30)
+    const data=w.save()
+    data.version=data.compatibility=beforePoolJoin
+    const original=structuredClone(data)
+    assert.equal(copy.resume(data),'upgrade')
+    assert.deepEqual(data,original)
+    const next=copy.save()
+    assert.deepEqual(next.state.vehicles,data.state.vehicles)
+    for(const id of Object.keys(data.state.vehicles)){
+      assert(dist(next.objects[id].p,data.objects[id].p)<.001,id)
+    }
+  }finally{w.dispose();copy.dispose()}
+})
+
 test('checkpoints / Huashan east and loop bays move only unclaimed vehicles',()=>{
   const ids=['fleet.stock.139','fleet.post']
   const rule=def.upgrades!.find(r=>r.from.includes(huashanEastBase))!
