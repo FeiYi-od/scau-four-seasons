@@ -15,11 +15,14 @@ from record import require
 def parse(raw):
     parser = argparse.ArgumentParser(description="五山共建 · 只提取和回装指定建筑")
     commands = parser.add_subparsers(dest="command", required=True)
-    for name in ("list", "extract", "audit", "apply"):
+    for name in ("list", "reuse", "extract", "audit", "apply"):
         action = commands.add_parser(name)
         action.add_argument("--out", type=Path, required=True, help="新的输出目录")
         if name != "audit":
             action.add_argument("--base", type=Path, required=True, help="原始 .blend 底本")
+        if name == "reuse":
+            action.add_argument("--peer", action="append", type=Path, default=[], help="对照的其他底本，可重复")
+            action.add_argument("--updated", type=Path, help="与 --base 同一工程的新版本")
         if name == "extract":
             action.add_argument("--site", required=True, help="已有站点编号或稳定地块名")
             action.add_argument("--scene", help="参照场景名，默认选择包含目标的活动场景或第一场景")
@@ -33,7 +36,7 @@ def parse(raw):
 
 
 def main():
-    require("--" in sys.argv, "在 -- 后添加 list、extract、audit 或 apply")
+    require("--" in sys.argv, "在 -- 后添加 list、reuse、extract、audit 或 apply")
     divider = sys.argv.index("--")
     flags = sys.argv[:divider]
     require(bpy.app.background and "--factory-startup" in flags and "--disable-autoexec" in flags
@@ -53,6 +56,9 @@ def main():
     opts.out.mkdir(parents=True)
     if opts.command == "list":
         catalog(opts.base, opts.out)
+    elif opts.command == "reuse":
+        from reuse import scan
+        scan(opts)
     elif opts.command == "extract":
         require(opts.site.strip(), "--site 不能为空")
         extract(opts.base, opts.out, opts)
