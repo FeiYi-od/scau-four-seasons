@@ -28,9 +28,9 @@ test('fleet / complete current map, stable pages and multi-term name, code and l
     assert.deepEqual(seen,find({limit:500}).items.map(v=>v.id))
     assert.deepEqual(new Set(seen),new Set(w.rides.map(v=>v.id)))
     for(let i=1;i<seen.length;i++)assert(dist(w.actor.p,w.position(seen[i-1]))<=dist(w.actor.p,w.position(seen[i])))
-    assert.equal(find({kind:'car'}).matched,10)
+    assert.equal(find({kind:'car'}).matched,18)
     assert.equal(find({kind:'bus'}).matched,3)
-    assert.equal(find({kind:'bike'}).matched,282)
+    assert.equal(find({kind:'bike'}).matched,288)
     assert.equal(find({text:'小蓝 002'}).matched,0)
     assert.equal(find({text:'车牌002'}).items[0].id,id)
     const machine=find({text:'嵩山 小黄 ００２'}).items

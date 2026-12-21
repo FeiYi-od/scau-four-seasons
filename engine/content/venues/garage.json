@@ -1,0 +1,18 @@
+{
+  "site": {
+    "x": 167.45, "road": 6.1, "entry": 490, "cover": 509.85, "end": 522,
+    "level": -4.7, "top": 0.1, "soffit": -0.52,
+    "stair": 159.6, "stairWidth": 2.8, "landing": 499.2, "steps": 30, "tread": 0.4,
+    "west": 88, "east": 198.5, "north": 492, "south": 577,
+    "cycleWest": 90, "cycleEast": 149, "cycleNorth": 482,
+    "bay": 2.85, "length": 5.8
+  },
+  "rows": [495.65, 510.25, 516.25, 530.65, 536.65, 551.05, 557.05, 573.85],
+  "parking": [
+    ["A19", "hatch"], ["B22", "sedan"], ["B47", "wagon"],
+    ["C19", "so7"], ["C53", "fastback"], ["D22", "sedan"],
+    ["D54", "hatch"], ["D60", "cove"],
+    ["E015", "blue"], ["E032", "yellow"], ["E045", "cycle"],
+    ["E068", "cycle"], ["E103", "blue"], ["E120", "yellow"]
+  ]
+}

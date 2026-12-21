@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
+import {garage,holes} from '../../adapters/arenaGarage'
 import {rainUniforms,type Precipitation} from '../precipitation'
 import {random,type GroundsBox} from './shape'
 import {parkwayShader,trailDistance,shoulder} from './parkway'
@@ -19,12 +20,34 @@ export function lawnHeight(x:number,z:number){
   return heightAt(x,z)
 }
 
+// The imported campus still has an older, flat paving layer 21 cm below
+// the plaza. Retire only faces underneath our cut-outs, inside the apron.
+// Keep packed offsets and source face IDs stable for picking and streaming.
+export function openGarageApron(page:string,chunk:number,part:readonly number[],p:Int16Array){
+  const surface=page==='07a9bf810049fc04'&&chunk===7
+  const trim=page==='0f6cc49b9b840ae5'&&(chunk===5||chunk===7||chunk===8)
+  if(!surface&&!trim)return
+  const [count,x,y,z,step,material]=part
+  if(material!==0||p.length!==9*count||y!==0||step!==(surface?.001:.0005))return
+  const height=surface?-108:-216
+  for(let i=0;i<p.length;i+=9){
+    if(p[i+1]!==height||p[i+4]!==height||p[i+7]!==height)continue
+    const l=x+step*Math.min(p[i],p[i+3],p[i+6]),r=x+step*Math.max(p[i],p[i+3],p[i+6])
+    const a=z+step*Math.min(p[i+2],p[i+5],p[i+8]),b=z+step*Math.max(p[i+2],p[i+5],p[i+8])
+    if(l<120.422||r>201||a<448||b>515.895)continue
+    if(holes.some(h=>a<garage.cover&&b>h.start&&l<h.right&&r>h.left)){
+      p.copyWithin(i+3,i,i+3)
+      p.copyWithin(i+6,i,i+3)
+    }
+  }
+}
+
 export function terrainGeometry(){
   // Keep a single outdoor surface. Cut out the original raised promenade
   // and covered corridor, then drop below the entire interior floor slab.
   const g=new T.BufferGeometry(),positions:number[]=[],index:number[]=[]
-  const levels=[448,449,453,465,480,491,496.644,501.435,505,515.895,515.91,529,542,578]
-  const xs=[83,98,116.03,120.422,135,155,175,201]
+  const levels=[448,449,453,465,480,garage.entry,491,496.644,garage.landing,501.435,505,garage.cover,515.895,515.91,529,542,578]
+  const xs=[83,98,116.03,120.422,135,155,...holes.flatMap(h=>[h.left,h.right]),175,201]
   const cols=xs.length
   for(let j=0;j<levels.length;j++){
     const z=levels[j]
@@ -32,7 +55,8 @@ export function terrainGeometry(){
       const x=xs[i]
       positions.push(x,heightAt(x,z),z)
       const k=j*cols+i
-      if(z===501.435&&x>83&&x<=120.422)continue
+      if(holes.some(h=>z>h.start&&z<=garage.cover&&x>h.left&&x<=h.right))continue
+      if(z>496.644&&z<=501.435&&x>83&&x<=120.422)continue
       if(z>501.435&&z<=515.895&&x>116.03&&x<=120.422)continue
       if(i&&j)index.push(k-cols-1,k-1,k,k-cols-1,k,k-cols)
     }
