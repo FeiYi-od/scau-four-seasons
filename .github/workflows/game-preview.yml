@@ -23,6 +23,10 @@ on:
         description: 加入「广场练习道具」和「广场试投」示例
         type: boolean
         default: false
+      footprints:
+        description: 加入「树梢来信」隐藏成就示例
+        type: boolean
+        default: false
       publish:
         description: 发布到自己的 GitHub Pages（仅限 Fork 默认分支，需先将 Pages 来源设为 GitHub Actions）
         type: boolean
@@ -75,6 +79,7 @@ jobs:
           DUET: ${{ inputs.duet }}
           ERRAND: ${{ inputs.errand }}
           PROPS: ${{ inputs.props }}
+          FOOTPRINTS: ${{ inputs.footprints }}
         shell: bash
         run: |
           args=()
@@ -83,6 +88,7 @@ jobs:
           if [[ "$DUET" == true ]]; then args+=(--duet); fi
           if [[ "$ERRAND" == true ]]; then args+=(--errand); fi
           if [[ "$PROPS" == true ]]; then args+=(--props); fi
+          if [[ "$FOOTPRINTS" == true ]]; then args+=(--footprints); fi
           python3 -I tools/gamekit/build.py --out _site "${args[@]}"
           test -s _site/index.html
           # 两种归档均保留 .nojekyll，拒绝链接和其他隐藏内容。

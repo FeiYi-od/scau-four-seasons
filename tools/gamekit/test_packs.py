@@ -84,6 +84,63 @@ class GamePacks(unittest.TestCase):
             with self.subTest(path=path, value=value), self.assertRaises(ValueError):
                 compose(self.base, self.changed(path, value))
 
+    def test_footprints_receipts_do_not_change_checkpoints(self):
+        name = "game/examples/footprints.json"
+        pack = json.loads((ROOT / name).read_text(encoding="utf-8"))
+        world = compose(self.base, {name: pack})
+        self.assertEqual(world["milestones"], pack["milestones"])
+        self.assertEqual(world["index"]["treetop.relay"],
+                         {"pack": "treetop", "file": name, "pointer": "/milestones/0"})
+        self.assertNotEqual(world["version"], self.base["version"])
+        self.assertEqual(world["compatibility"], self.base["compatibility"])
+        self.assertEqual(world["upgrades"], self.base["upgrades"])
+        self.assertNotIn("milestones", self.base)
+        before = compose(self.base, self.sources)
+        with_album = compose(self.base, {name: pack, **self.sources})
+        self.assertEqual(with_album["compatibility"], before["compatibility"])
+        self.assertNotEqual(with_album["version"], before["version"])
+        # A milestone is reserved. It cannot become a seat or an action
+        # just because this build only has the short map index.
+        duplicate = deepcopy(self.pack)
+        duplicate["milestones"] = [{**pack["milestones"][0], "id": BENCH}]
+        with self.assertRaises(ValueError):
+            compose(self.base, {EXAMPLE: duplicate})
+
+    def test_footprints_link_through_declared_packs(self):
+        name = "game/packs/oak.json"
+        entry = {"id": "oak.rest", "title": "借坐一会", "group": "树荫", "hint": "坐到长椅上。",
+                 "guide": "arena.point.plaza", "on": {"type": "seat.occupied", "where": {"host": BENCH}}}
+        visitor = {"schema": 1, "id": "oak", "title": "树荫", "map": "campus", "entities": [],
+                   "requires": ["arena", "plaza.rest"], "milestones": [entry]}
+        joined = {name: visitor, **self.sources}
+        world = compose(self.base, joined)
+        self.assertIn("oak.rest", world["refs"][BENCH])
+        self.assertIn("oak.rest", world["refs"]["arena.point.plaza"])
+        updated = deepcopy(self.pack)
+        updated["milestones"] = [{**entry, "id": "plaza.rest.badge"}]
+        self.assertEqual(compose(self.base, {EXAMPLE: updated})["compatibility"],
+                         compose(self.base, self.sources)["compatibility"])
+        visitor["requires"] = ["plaza.rest"]
+        with self.assertRaises(ValueError):
+            compose(self.base, joined)
+
+    def test_footprints_refuse_impossible_events_rich_text_executable_rules_and_badges(self):
+        filename = "game/examples/footprints.json"
+        pack = json.loads((ROOT / filename).read_text(encoding="utf-8"))
+        one = pack["milestones"][0]
+        for key, value in (("title", "字" * 25), ("group", "长" * 13), ("secret", "<script>"),
+                           ("goal", 0), ("goal", 10001), ("goal", True), ("goal", 1.5),
+                           ("icon", "unknown"), ("art", "https://bad"), ("rarity", "platinum"),
+                           ("do", []), ("proof", "basket"), ("id", "stranger.badge"),
+                           ("on", {"type": "footprints.invented", "subject": "player"}),
+                           ("on", {"type": "flight.landed", "where": {"speed": 2}}),
+                           ("guide", "missing.point")):
+            with self.subTest(key=key, value=value), self.assertRaises(ValueError):
+                compose(self.base, {filename: {**pack, "milestones": [{**one, key: value}]}})
+        with self.assertRaises(ValueError):
+            compose(self.base, {filename: {**pack, "milestones": [{**one, "id": f"treetop.p{i}"}
+                                                                  for i in range(33)]}})
+
     def test_example_copy_lifecycle_and_sources(self):
         base, packs = deepcopy(self.base), deepcopy(self.sources)
         self.assertIs(compose(self.base, {}), self.base)

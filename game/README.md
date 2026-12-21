@@ -2,7 +2,7 @@
 
 先看[引擎能力和复用示例](../docs/REUSE.md)。沿用已有实体 ID，跨包声明依赖。需要的能力还没开放给 JSON 时，查重后[提接口 Issue](https://github.com/KevinYoung-Kw/scau-four-seasons/issues/new?template=engine.yml)，写清要接哪个现有功能。
 
-**[修改引擎源码](../engine/README.md)** · [生成一个活动](#写自己的包) · [运行示例](#先跑一次) · [字段与事件](../tools/gamekit/PACKS.md) · [我的包](packs/)
+**[修改引擎源码](../engine/README.md)** · [生成一个活动](#写自己的包) · [运行示例](#先跑一次) · [添加成就](FOOTPRINTS.md) · [字段与事件](../tools/gamekit/PACKS.md) · [我的包](packs/)
 
 已支持的动作可以直接组合。需要新动作、物理、模型导入或事件时，在同仓 [engine/src](../engine/src/) 写 TypeScript，附上 [测试](../engine/tests/)，和玩法包一样向 `main` 提 PR。
 
@@ -103,10 +103,15 @@ python3 -I tools/gamekit/build.py --props --serve
 
 在初始广场打开手机，点「广场试投 → 软球试投」。球在左前方，箱子在右边。按 `G` 或点「拿起」，按住鼠标左键或「投出」蓄力，松手抛出。球可以弹很多次，一次出手只计一次。想改外观、质量或弹性，先看[道具字段和落点检查](../tools/gamekit/PACKS.md)。
 
-Game Preview 的四组选项可以单选或同时开启。想在本机试六个包的组合，可以这样运行。
+## 给现有玩法加成就
+
+[五山足迹共建指南](FOOTPRINTS.md)提供一个能直接使用的林风亭落座示例。给现有包添加 `milestones`，也可以单独写一个只监听事件的包。[树梢来信](examples/footprints.json)会在玩家两次成功接索并落地后解锁。
+
+在仓库根目录执行以下命令。第一条离线检查全部七个示例包，第二条只额外加载「树梢来信」。首次从源码试玩先[准备引擎依赖](#连同引擎和首页一起改)。
 
 ```sh
-python3 -I tools/gamekit/build.py --example --duet --errand --props --serve
+python3 -I tools/gamekit/build.py --example --duet --errand --props --footprints --check
+python3 -I tools/gamekit/build.py --source --footprints --serve
 ```
 
 ## 写自己的包
@@ -139,6 +144,7 @@ python3 -I tools/gamekit/build.py --source --out _site --serve 4287
 | --- | --- |
 | 加新座位、地点、感应区 | [实体和坐标](../tools/gamekit/PACKS.md)。椅子有碰撞和多个坐点，进出区域也能触发事件。 |
 | 做一段校园路线或手机程序 | 用 `apps` 放入口，`actions` 定义步骤，`rules` 听事件、计数或发送信号。可组合多个包，通过 `requires` 引用别人的地点。 |
+| 给现有动作或活动加成就 | 用 [`milestones`](FOOTPRINTS.md) 监听一次落座、完整活动或多次符合条件的落地。 |
 | 追到是谁写的、改了哪里 | 按实体 ID 查来源文件、JSON 指针和引用。用浏览器里的 Agent 接口预演改动。 |
 | 改楼、地形和模型 | 按[建模流程](../tools/site_patch/README.md)从同版底本取件、回装、登记[偏差](../docs/model-deviations/)。模型经编译和通行检查后再随新版底图上线。 |
 
@@ -153,7 +159,7 @@ python3 -I tools/gamekit/build.py --source --out _site --serve 4287
 | 发到自己的站 | 在 Fork 的 **Settings → Pages → Build and deployment → Source** 选择 **GitHub Actions**。把要发布的修改合入自己 Fork 的默认分支，选这个分支运行 **Game Preview** 并勾选 `publish`。 | 仅部署到你的 Fork，成功后打开部署任务给出的地址 |
 | 发到校园官网 | 从你的分支向本仓库 `main` 发 PR，附能走到该地点的路线、操作、预期结果、截图或试玩链接。 | 合入后由[维护者](../docs/MAINTAINERS.md#更新游历五山的共建内容)复测，再单独发布到官网 |
 
-首次使用 Fork 可在 **Actions** 页面启用工作流。看不到按钮时，先同步上游默认分支，确保已经包含 [Game Preview](../.github/workflows/game-preview.yml)。默认勾选 `source`，使用当前分支的引擎和首页。只验证 JSON 时可取消勾选，改用固定运行版。`example` 和 `publish` 默认都关闭。只想看示例时勾选 `example`。发布会更新自己仓库原有的 Pages 站点，已有其他网站时请先用下载包预览。
+首次使用 Fork 可在 **Actions** 页面启用工作流。看不到按钮时，先同步上游默认分支，确保已经包含 [Game Preview](../.github/workflows/game-preview.yml)。默认勾选 `source`，使用当前分支的引擎和首页。固定运行版已支持所用字段时，可取消勾选，直接叠加 JSON 包。预览足迹建议保留 `source`。`example` 和 `publish` 默认都关闭。只想看示例时勾选 `example`。发布会更新自己仓库原有的 Pages 站点，已有其他网站时请先用下载包预览。
 
 **贡献者不需要官方 Actions 写权限。** 普通 PR 只读检查，没有官网部署步骤。即使在上游运行 Game Preview 也只生成预览包。自己的 Fork 用自己的 Pages 权限，不需要提交令牌、复制密钥或找维护者代跑。参考 GitHub 的[手动运行工作流](https://docs.github.com/en/actions/how-tos/manage-workflow-runs/manually-run-a-workflow)与[部署 Pages](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)说明。
 
@@ -201,4 +207,4 @@ const receipt = editor.commit(plan)
 editor.rollback(receipt)
 ```
 
-世界已经继续运行时，先重新读取状态并预演。要让其他人也获得修改，请把玩法写回独立 JSON 并提 PR。地图或包版本改变后，旧进度不会自动迁入。调试不同版本建议用不同端口，避免共用本机存档。
+世界已经继续运行时，先重新读取状态并预演。要让其他人也获得修改，请把玩法写回独立 JSON 并提 PR。载入旧档时游戏会检查兼容性。单独增删足迹不改变存档兼容键，[足迹记录](FOOTPRINTS.md#旧档和足迹记录)在存档之外保留。不同版本可用不同端口隔离本机记录。

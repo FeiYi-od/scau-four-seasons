@@ -11,6 +11,10 @@
 
 引擎、玩法和校园建模都在本仓库的 **[`main`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main)** 分支。请从这里 Fork，向同一个仓库提交 PR。[`gh-pages`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/gh-pages) 存放网页发布文件。本项目由社区制作，非学校官方产品。
 
+**[收集五山足迹](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#arena-garage)**　按 **P** 从「紫荆出行」叫一辆小蓝，走到车边按 **E** 上车。第一次骑上电动车就能拿到「拧动电门」。手机里的「五山足迹」收着 17 枚成就，其中 4 枚只给线索。可关闭解锁留影，或把提醒调成「静默收藏」。
+
+**[开进体育馆地库](engine/docs/grounds.md#体育馆地下车库)**　沿北广场东侧的坡道开下去，试着停进 D57，步行从楼梯上到球场。地库里也有 14 辆共享车。用[手柄](engine/README.md#手柄操作)时，**Y** 上下车，方向键 **↑** 打开手机，**A** 确认，**B** 返回。
+
 **[去创客空间看夜景](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.maker18.door)**　按 **P** 点手机顶部的天气卡片，选「夜晚」，再按 **C** 走进展厅。也可以沿着[启林南连廊](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.qilin36.gallery)散步，或去[华山中庭](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.hs.yard)看树影。[拖动对比 16 处新旧画面](https://kevinyoung-kw.github.io/scau-four-seasons/studies/) · [给模型接灯光](engine/docs/practical-lighting.md)
 
 **[去四楼约阿澄打球](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#sport.bird.4)**　到场边长凳旁按 **E**，按 **1 / 2 / 3** 选练习、友谊或挑战。等阿澄起身、双方走到发接球区，按 **J** 发长球、**R** 发短球，高点按 **K** 扣杀。先得五分。按 **X** 可以提前结束。[单打操作与接入](engine/docs/badminton-singles.md)
@@ -49,7 +53,8 @@
 
 | 想做什么 | 入口 | 在哪里验证 |
 | --- | --- | --- |
-| 写活动、手机应用、任务或区域触发 | [玩法包指南](game/README.md) · [六个可拆用示例](game/examples/) | [game/packs](game/packs/) · Fork 里的 Game Preview |
+| 给玩法添加成就、累计进度或隐藏线索 | [五山足迹](game/FOOTPRINTS.md) · [示例包](game/examples/footprints.json) | 在玩法包声明 `milestones`，复用收藏册、提示和留影 |
+| 写活动、手机应用、任务或区域触发 | [玩法包指南](game/README.md) · [七个可拆用示例](game/examples/) | [game/packs](game/packs/) · Fork 里的 Game Preview |
 | 加动作、物理、计分或新的事件 | [引擎开发](engine/README.md) · [运行时](engine/src/kernel/) · [交互系统](engine/src/systems/) | [无画面测试](engine/tests/) 和浏览器 |
 | 改人物、镜头、声音和界面 | [画面](engine/src/view/) · [界面](engine/src/ui/) · [客户端](engine/src/app/) | 桌面与触屏、第一和第三人称 |
 | 改楼、路面、场馆或载具 | [建模源码](src/) · [模型](models/) · [十区进度](#建模进度) · [十四号楼与燕山研宿 8 栋接入示例](docs/model-deviations/exteriors.md) | [提取局部再回装](tools/site_patch/README.md) · [登记偏差](docs/model-deviations/) |

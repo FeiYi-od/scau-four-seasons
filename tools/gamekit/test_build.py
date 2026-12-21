@@ -33,7 +33,7 @@ class Preview(unittest.TestCase):
         self.folder.mkdir(parents=True)
         for name in ("base.json", "runtime.lock.json", "examples/plaza-rest.json",
                      "examples/wrist-left.json", "examples/air-duet.json", "examples/carry-home.json",
-                     "examples/courier.json", "examples/observer.json"):
+                     "examples/courier.json", "examples/observer.json", "examples/footprints.json"):
             dest = self.root / "game" / name
             dest.parent.mkdir(exist_ok=True)
             shutil.copyfile(ROOT / "game" / name, dest)
@@ -60,6 +60,15 @@ class Preview(unittest.TestCase):
         self.assertEqual(set(all_examples), {build.EXAMPLE, *build.DUET, build.ERRAND})
         game = packs.compose(base, all_examples)
         self.assertEqual(len(game["apps"]), 3)
+        self.assertIn("errand.home", game["index"])
+
+    def test_footprints_opt_in_with_other_examples(self):
+        _, base, demo = build.inputs(self.root, footprints=True)
+        self.assertEqual(set(demo), {build.FOOTPRINTS})
+        _, _, all_seven = build.inputs(self.root, example=True, duet=True, errand=True, props=True, footprints=True)
+        self.assertEqual(len(all_seven), 7)
+        game = packs.compose(base, all_seven)
+        self.assertEqual(game["index"]["treetop.relay"]["file"], build.FOOTPRINTS)
         self.assertIn("errand.home", game["index"])
 
     def test_props_are_optional_and_all_six_packs_link(self):

@@ -97,7 +97,7 @@ python3 -I tools/gamekit/build.py --props --serve
 
 在浏览器控制台用 `window.wushan.events().events` 看最近事件。从 `state.changed` 的 `data.key` 找到 `observer.throws`，沿 `cause` 匹配上一个事件的 `id`，依次回到 `custom.courier.thrown` 和 `grip.thrown`。用 `window.wushan.inspect("courier.throw")` 查发布规则的文件和订阅者。若只关心主动参加活动的次数，可另用规则监听 `observer.toss` 的 `activity.completed`。
 
-六个示例可用 `python3 -I tools/gamekit/build.py --example --duet --errand --props --check` 一起检查。把 `--check` 改为 `--serve` 即可同场试玩。
+七个示例可用 `python3 -I tools/gamekit/build.py --example --duet --errand --props --footprints --check` 一起检查。按[源码构建步骤](../../game/README.md#连同引擎和首页一起改)安装依赖后，将 `--check` 换成 `--source --serve` 即可同场试玩。
 
 ## 做自己的包
 
@@ -115,11 +115,31 @@ python3 -I tools/gamekit/build.py --props --serve
 | `seat.slots` | 椅宽 0.75–4 米，高 0.35–0.55 米，深 0.32–0.70 米。坐点位于椅面中线，距端头至少 22 厘米，间距至少 46 厘米。`height/depth` 与碰撞体相同。 |
 | `actions[].steps` | 每步填 `label` 和 `on`，可用 `guide` 标记导航目标。座位事件用 `seat.occupied`、`seat.vacated` 和 `where.host`。进出感应区用 `zone.entered`、`zone.exited`，主体可以是玩家、物品或车辆。物品放稳用 `zone.settled`。 |
 | `rules` | 监听上述事件，或用 `activity.completed` 和 `subject` 指定完成的活动。`do` 可提示、增加本包计数、记录实测数值或发出 `custom.包名.事件`。计数器和信号各自只有一个写入处，信号供外部订阅。 |
+| `milestones` | 每包最多 32 枚成就。按 `on` 匹配事件，达到 `goal` 次后解锁。[完整示例](../../game/FOOTPRINTS.md) |
 | `apps[].entries[].cmd` | `action` 启动活动，`mark` 标记地点、区域、长椅、车辆或道具，`travel` 仅限底图已开放的旅行点。应用可用 `zone` 限定出现的区域。 |
 
 `--check` 会检查长椅和前方 1.22 米是否在同一已知水平支撑面上。支撑面见 `gamekit.tops`，每行依次为 ID、中心 X、顶面 Y、中心 Z、半宽、半深、朝向。地形网格、行人净空和通路仍须试玩，至少试过迎面碰撞、绕行、每个位置的坐下与起身。
 
-合成只改地图副本。`index` 按 ID 记录来源文件和 JSON 指针，`refs` 从目标反查使用者。底图版本、包的相对路径或内容改变都会生成新版本，旧版本的存档不自动迁入。
+合成只改地图副本。`index` 按 ID 记录来源文件和 JSON 指针，`refs` 从目标反查使用者。底图版本、包的相对路径或内容改变都会生成新版本。只增删足迹包或只修改已有包的 `milestones` 不改变存档兼容键。另见[旧档和足迹记录](../../game/FOOTPRINTS.md#旧档和足迹记录)。
+
+## 成就字段
+
+在包的顶层写 `milestones` 数组。只加成就也要保留 `"entities": []`。每项必填 `id`、`title`、`group`、`hint` 和 `on`。文本长度按 UTF-16 代码单元计算。
+
+| 字段 | 用法 |
+| --- | --- |
+| `id` | 用本包前缀和稳定名称，例如 `shade.rest`。不能与已有 ID 重名。 |
+| `title`、`group`、`hint` | 标题最多 24 字，分组最多 12 字，达成方法最多 80 字。 |
+| `on` | 与 `rules[].on` 共用事件及过滤条件，包括 `activity.completed` 和其他包发布的信号。每次匹配计一次。 |
+| `goal` | 1 至 10000 的整数，默认 1。统计事件次数，不累加事件里的距离、分数等数值。 |
+| `secret` | 最多 80 字的解锁前线索。省略时公开标题、达成方法和进度。 |
+| `guide` | 导航点 ID，在 `gamekit.names` 里查 `anchor` 或 `travel`。座椅、区域和车辆不能直接用作足迹导航点。 |
+| `rarity` | `normal`（默认）、`rare` 或 `legendary`。 |
+| `icon`、`art` | `icon` 默认 `medal`，可选值见[校验器](packs.py)的 `_STAMP_ICONS`。`art` 可选 `badminton`、`lake`、`pavilion`、`golden`、`goal` 或 `pass`。 |
+
+跨包引用活动、实体、导航点或信号时，把对应包直接列进 `requires`。统计从林风亭美人靠 1 起身的次数，用 `{"type":"seat.vacated","where":{"host":"garden.seat.1"}}`。只统计[亭边小坐](../../game/README.md#写自己的包)的完成次数，用 `{"type":"activity.completed","subject":"my.walk.visit"}`，不加 `target`。
+
+共建包按[公开事件校验器](packs.py)选择字段。`milestones` 不接受 `do`、`on.origin` 或引擎专用的 `proof`。例如普通 `zone.entered` 只能说明进入区域，判定步行入场还要检查落地、乘车和传送状态。需要这类额外条件时，参考[内置足迹](../../engine/content/packs/campus.footprints.json)和[引擎判定](../../engine/src/adapters/campusMilestones.ts)。
 
 ## 监听物品和车辆
 
@@ -137,7 +157,7 @@ python3 -I tools/gamekit/build.py --props --serve
 
 ## 跨包信号与玩家事件
 
-`actions[].steps[].on` 和 `rules[].on` 共用以下写法。每个步骤只等待当前事件，规则随包生效。若只想在玩家接任务后奖励，参照 `air.duet.finish` 监听指定活动的 `activity.completed`。
+`actions[].steps[].on`、`rules[].on` 和 `milestones[].on` 共用以下写法。每个步骤只等待当前事件，规则随包生效。若只想在玩家接任务后奖励，参照 `air.duet.finish` 监听指定活动的 `activity.completed`。
 
 ```json
 {"type": "custom.wrist.left.ready", "subject": "player", "where": {"rule": "wrist.left.catch"}}
