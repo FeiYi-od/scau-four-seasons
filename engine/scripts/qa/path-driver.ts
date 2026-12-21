@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
-import {cycleLock} from '../../src/systems/riding'
+import {steerCurve} from '../../src/systems/driveLane'
+import {rackLock} from '../../src/systems/steering'
 // Closed-loop control of normal player commands for route and grade tests.
 import type {World} from '../../src/kernel/world'
 import type {Vec} from '../../src/content/schema'
@@ -26,6 +27,11 @@ export function driver(w:World,id:string,go:(cmd:Cmd,n:number)=>void,aim:(point:
   }
   const rideTo=(path:Vec[])=>{
     const v=s.vehicles[id],spec=w.defs.get(id)!.ride!,end=path.at(-1)!
+    // A car cannot pivot at a waypoint. Aim along its feasible rear-axle
+    // arc early enough for the nose to clear the outside of a tight bend.
+    // Only this test driver consumes the lookahead, not player controls.
+    const radius=spec.cabin?spec.wheelbase/Math.tan(rackLock(spec)):0
+    const lead=Math.max(1.48,1.28*radius)
     let j=0,stall=0
     for(let k=0;k<20000;k++){
       const p=vadd(a.p,forward(v.yaw),-spec.rearHub![2])
@@ -34,13 +40,13 @@ export function driver(w:World,id:string,go:(cmd:Cmd,n:number)=>void,aim:(point:
       // The test driver looks ahead for a bend. This affects only the
       // recorded player input, never the vehicle model or speed controls.
       let curveAhead=0
-      for(let h=j+1;h+1<path.length&&plane(p,path[h])<6;h++){
+      for(let h=j+1;h+1<path.length&&plane(p,path[h])<Math.max(6,lead+2);h++){
         const at=path[h],to=path[h+1],from=path[h-1]
         if(plane(from,at)<.6||plane(at,to)<.6)continue
         const bend=Math.abs(wave(look(from,at)-look(at,to)))
         curveAhead=Math.max(curveAhead,bend)
       }
-      let r=curveAhead>.5?1.48:clamp(1.56+v.speed*.37,1.57,4.1),best:Vec=p
+      let r=curveAhead>.5?lead:Math.max(.92*radius,clamp(1.56+v.speed*.37,1.57,4.1)),best:Vec=p
       for(let i=j;i+1<path.length;i++){
         const at=path[i],to=path[i+1],x=to[0]-at[0],z=to[2]-at[2]
         const u=clamp(((p[0]-at[0])*x+(p[2]-at[2])*z)/(x*x+z*z||1))
@@ -52,8 +58,7 @@ export function driver(w:World,id:string,go:(cmd:Cmd,n:number)=>void,aim:(point:
       aim(j,best)
       const speed=v.speed,err=wave(look(p,best)-v.yaw)
       const curve=2*Math.sin(err)/Math.max(.5,plane(p,best))
-      const max=cycleLock(spec,speed)
-      const right=clamp(-Math.atan(spec.wheelbase*curve)/max,-1,1)
+      const right=steerCurve(spec,speed,curve)
       const cruise=Math.min(spec.maxSpeed,curveAhead>.5?1.95:5.5,Math.sqrt(1.78/Math.max(.01,Math.abs(curve))),Math.sqrt(rem*11))
       go({type:'move',forward:cruise/spec.maxSpeed,right,brake:speed>cruise+.37},5)
       if(v.speed<.01)stall++;else stall=0
