@@ -168,7 +168,7 @@
  #handset .bike-picker{flex-basis:32px}
 }
 @container case (max-height:364px){
- #handset .bike-location{display:none}
+ #handset .bike-location:not([data-bay]){display:none}
  #handset .bike-tabs button{height:30px;font-size:12px}
  #handset .model-page{height:36px}
  #handset .bike-scene{min-height:48px}

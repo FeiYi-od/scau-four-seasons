@@ -8,6 +8,10 @@
 
 从北广场东侧的双向车道进出。到达 `#arena-garage` 后按 P 召车，再按 P 选择驾驶。WASD 行驶，空格制动，停稳后按 E 下车。在「紫荆出行」查看车位。沿绿色步道上楼，出步梯左转，循地标走到北门进入主场。浅绿色虚线通往 E 区。四楼羽毛球馆沿用原有入口。车库的[资料与适配说明](../../docs/model-deviations/arena-garage.md)区分了公开数据和游戏取值。
 
+导向北门、球场或地库内的共享车辆时，步行路线经过步梯。驾车出库时可选择「体育馆 · 地库入口」，路线沿实际坡面上行。停到 D57 可沿入口直行，在 D 区提前减速，车身入框后制动。下车在「紫荆出行」查看车位号，手机横屏同样可见。
+
+在 `engine/` 运行 `node --import tsx --test tests/arena-garage.test.ts tests/finishes.test.ts`，检查 14 辆车的接驳、D57 制动停车与倒车出库、步梯进入球场和地面材质。室外接驳由 `node --import tsx scripts/campus/boarding-paths.ts --verify` 单独检查。华山小蓝 139 的接驳转角来自原车位修正，按路网、可站立面及实物净空重新验证。
+
 ## 数据和分工
 
 - 采用米制右手坐标，X 向东、Y 向上、Z 向南。Blender 世界坐标转换为游戏坐标时，取原 X、Z、负 Y。原始馆体和三维轮廓作者信息保存在 Blender 文本块中，轮廓来自 OpenStreetMap 1492101744，© OpenStreetMap contributors，ODbL。

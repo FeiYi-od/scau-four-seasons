@@ -90,12 +90,30 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     const alpha=(i+1)/steps
     const steer=oldSteer+(next.steer-oldSteer)*alpha
     let roll=oldRoll+(next.roll-oldRoll)*alpha
-    const distance=next.speed*DT/steps,change=next.change/steps
-    const {p:guess,yaw:angle}=advanceAxles(spec,foot,yaw,v.axles?.air===3?0:pitch,distance,change)
+    let distance=next.speed*DT/steps,change=next.change/steps
+    let {p:guess,yaw:angle}=advanceAxles(spec,foot,yaw,v.axles?.air===3?0:pitch,distance,change)
     const road=spec.cabin||spec.cart?roadFit(p,spec,foot,guess,angle,{...v,yaw,pitch},steer,next.speed,DT/steps,
       spec.cart?0:-next.lateral*.0057):undefined
     if(road&&typeof road!=='string')roll=road.roll
-    const result=road??rollAxles(p,spec,{p:foot,yaw,pitch,steer:v.steer,roll:v.roll},guess,angle,steer,roll,v.axles,next.speed,DT/steps,m.forward*next.speed>0&&!m.brake)
+    const powered=m.forward*next.speed>0&&!m.brake
+    const wheels=(q:Vec,a:number)=>rollAxles(p,spec,{p:foot,yaw,pitch,steer:v.steer,roll:v.roll},
+      q,a,steer,roll,v.axles,next.speed,DT/steps,powered)
+    let result=road??wheels(guess,angle)
+    // A round tyre first landing on a narrow rim can meet nearly the
+    // whole arc in one tick. Spend part of the incoming motion climbing
+    // the rim, only if a shorter advance really loads a tyre. Keep the
+    // same lift limits, boundary, occupied hull and passenger tests.
+    if(!road&&typeof result==='string'&&result!=='road.edge'&&powered&&v.axles?.air===3){
+      for(const fraction of [.8,.6,.4,.2]){
+        const partial=advanceAxles(spec,foot,yaw,0,distance*fraction,change*fraction)
+        const landed=wheels(partial.p,partial.yaw)
+        if(typeof landed==='string'||landed.axles?.air===3||landed.p[1]<=foot[1])continue
+        result=landed;guess=partial.p;angle=partial.yaw
+        distance*=fraction;change*=fraction
+        next.change*=fraction;v.speed=next.speed*=fraction
+        break
+      }
+    }
     let fit=typeof result==='string'?undefined:result
     const zone=p.outside(guess)||p.outside(vadd(guess,forward(angle),.65*direction))||boundary(guess,angle,roll)
     const clear=(pos:Vec,tilt:number)=>vehicleClearance(p,e,pos,angle,tilt,steer,occupied,roll,exempt,!!v.cartSeat)

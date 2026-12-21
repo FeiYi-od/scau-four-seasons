@@ -1,6 +1,6 @@
 # 华山路网与校舍
 
-在游戏中搜索「农林化学馆」「农学馆」「西湖步桥」「竹铭书屋」「华山宿舍内院」「华山田径场」或「华山泳场」。对应的旅行点依次为 `huashan.chem`、`huashan.agro`、`huashan.bridge`、`huashan.porch`、`huashan.yard`、`huashan.track`、`huashan.pool`。二号楼正梯分两段，三号楼有三列踏步。二者可走到门廊，室内没有开放。西湖步桥保留原有跨水结构。
+在游戏中搜索「农林化学馆」「农学馆」「西湖步桥」「竹铭书屋」「华山宿舍内院」「华山田径场」或「华山泳场」。对应的旅行点依次为 `huashan.chem`、`huashan.agro`、`huashan.bridge`、`huashan.porch`、`huashan.yard`、`huashan.track`、`huashan.pool`。二号楼正梯分两段，三号楼有三列踏步。二者可走到门廊，室内没有开放。搜索「星湖石拱桥」和「星湖桥」也能定位到同一个北口。桥面和两岸接坡已更新，原有旅行点 ID 保留。
 
 [Qiongkura 的投稿 #28](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/28) 固定于 [ec95852](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/ec95852990e756f26d5b4e0ae22c8ebac97be58c)。沿用原作的道路、宿舍、教学楼、工程楼、田径场、泳场和院落。详见[逐栋记录](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/ec95852990e756f26d5b4e0ae22c8ebac97be58c/game/roads/huashan-audit.md)和[二、三号楼参考图纸与推定范围](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/ec95852990e756f26d5b4e0ae22c8ebac97be58c/game/roads/huashan-colleges.md)。背立面、门位、台阶尺寸、树位和灯位包含游戏推定。旧有华山 12、13 栋与西园的作者和实体保持原样。
 
@@ -10,7 +10,7 @@
 
 以石拱桥阶段 `ed2cb2e4` 为基线。游泳场、工程楼弯道共用折角断面，西园至 15 栋路口及湖边坡路撤去侵入车道的旧路缘和草皮尖角。西园平台、平台支撑、原有楼梯和室内路线沿用原件。温氏楼与建筑系 37 号楼按现有雨棚和台阶中线校准门框、门扇及把手。土木工程实验中心南面和机械工程楼北面按既有门槛接到步道。四处铺装按游戏坐标估建，未新增楼梯。缺少实景依据的背面开口不据此推定为入口。
 
-在 `engine/` 运行以下检查。生成器使用 NumPy，路面采样另需 Shapely 2。将 `$SCENE` 设为新的外部输出目录。先前的桥体校验针对上一阶段的共享图层，当前版本使用 `approaches.py` 复核更新后的 12 份文件。只有在基线工作树内首次应用时才需 `--install`。
+在 `engine/` 运行以下检查。生成器使用 NumPy，路面采样另需 Shapely 2。将 `$SCENE` 设为新的外部输出目录。先前的桥体校验针对上一阶段的共享图层，当前版本使用 `approaches.py` 复核更新后的 12 份文件。核对图层时会检查原始地形、导航、路基和两层改动，保留其他分区和场馆铺装。只有在基线工作树内首次应用时才需 `--install`。
 
 ```sh
 python3 -B scripts/inspection/hs40/approaches.py
@@ -147,6 +147,8 @@ node --import tsx --test tests/map-{huashan,hs17,parkway,junctions}.test.ts
 `tools/gamekit/huashan_bridge.py` 共用一条纵断面曲线。接岸铺装按沿湖路边缘顶点收口，并与两侧人行道相连。碰撞面沿 66 排桥面石板和两岸铺装生成，另建栏柱与双道垂链的碰撞。只改桥面和桥头的干地区域高程，保留水面、原始导航图和室内路线。
 
 在石拱桥阶段 `ed2cb2e4` 的工作树中进入 `engine/`，运行 `python3 -B scripts/inspection/hs40/bridge.py` 可用 NumPy 复核两份模型、碰撞层和依赖摘要。加 `--install` 仅写入仍与该基线相同的文件。若修改几何，需先依照 [Blender 导出说明](../../game/roads/huashan-east.md) 更新桥体 PLY，再重新生成 `commons.py` 的材质记录与受影响的航拍图。用 `node --import tsx scripts/inspection/huashan/walk.ts` 检查 198 条道路、桥上五条纵向采样线和两岸之间的往返步行。试玩本次源码时使用仓库根目录的 `python3 tools/gamekit/build.py --source --out <新目录>`，固定版运行包仍对应先前发布。
+
+存档迁移先检查原站位。旧桥面失效时，只允许在原水平坐标投影到唯一的 `hsreal-bridge-deck` 行走面，最大高差 1.4 米。温氏楼移树涉及的旧站位仅允许退到两米内指定地面。迁移范围和适用的源版本见 [checkpoints.json](../content/campus/checkpoints.json)。
 
 ### 从 #40 原稿复建
 

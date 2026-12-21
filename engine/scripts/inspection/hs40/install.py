@@ -133,7 +133,8 @@ def fleet(out,nav,proposal):
     distance = round(math.dist(p[::2],u['bakedP'][::2]),5)
     u.update(p=p,pitch=round(ride['parkPitch'],8),entry=entry,approach=stand)
     u['correction'].update(distance=distance,nearest=distance,rise=round(p[1]-u['bakedP'][1],5),
-                           clearance=[.00179,.00042],reason=['assigned-bay','hs40'],support='surface.hsreal-east-paving.-30.-6')
+                           clearance=[.00179,.00042],reason=['assigned-bay','hs40'],support='surface.hsreal-east-paving.-30.-6',
+                           turn=[round(x,5)for x in a['trail'][0]])
     rows[i]=compact(u)+b',\n'
     out[path]=b''.join(rows)
     path=Path('content/vehicles/links.json')

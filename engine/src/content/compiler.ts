@@ -17,11 +17,11 @@ import {socketIssue} from '../systems/palmSockets'
 import {hasPort,type Port} from './addons'
 import {dist,plane} from '../kernel/math'
 import {catalog,invalidSelector,signalDescriptor} from '../kernel/catalog'
-import type {CastUpdate,Match,Refit,Resurfacing,RetiredOffer,RetiredRoom} from './schema'
+import type {CastUpdate,GroundChange,Match,Refit,Resurfacing,RetiredOffer,RetiredRoom} from './schema'
 import {publishes,unconditionalSignal} from './emissions'
 export type Input = {file:string;data:unknown;origins?:Record<string,string>;generated?:boolean;atlas?:string
   fragments?:import('./surface').Atlas['fragments']
-  upgrades?:(CastUpdate&{refit?:Refit;from:string[];to:string;introduced?:string[];parkedTag?:string|string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom})[]
+  upgrades?:(CastUpdate&{refit?:Refit;from:string[];to:string;introduced?:string[];parkedTag?:string|string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom;onGroundChange?:GroundChange[]})[]
   mount?:{source:string;ports:Record<string,Port>;bindings:Record<string,string>}}
 export type Issue={code:string;message:string;objects:string[];files:string[]}
 export class CompileError extends Error {
@@ -894,19 +894,35 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
         ![room.p,room.size].every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))||
         room.size.some(n=>n<=0))throw Error('invalid-checkpoint-room')
     }
-    const changes=item.resurfaced
+    const changes=item.resurfaced,ground=item.onGroundChange
+    if((changes||ground)&&!layers){
+      layers=new Map()
+      for(const pages of surfaceFor(out)?.pages.values()??[])for(const p of pages)if(p.layer&&p.support){
+        if(!layers.has(p.layer))layers.set(p.layer,new Set())
+        layers.get(p.layer)!.add(p.kind)
+      }
+    }
+    if(ground!==undefined){
+      if(!Array.isArray(ground)||!ground.length||ground.length>32)throw Error('invalid-checkpoint-ground')
+      for(const g of ground){
+        if(!Array.isArray(g?.bounds)||g.bounds.length!==2||
+           !g.bounds.every(v=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite))||
+           g.bounds[0].some((n,i)=>n>=g.bounds[1][i]))throw Error('invalid-checkpoint-ground')
+        if('fallback' in g){
+          const at=g.fallback
+          const valid=typeof at==='string'?entities.get(at)?.anchor?.travel:
+            Array.isArray(at)&&at.length===3&&at.every(Number.isFinite)&&g.bounds.every(v=>dist(v,at)<=2)
+          if(!valid||'layer' in g||'kind' in g||'maxShift' in g)
+            throw Error('invalid-checkpoint-ground')
+        }else if(!layers?.get(g.layer)?.has(g.kind)||!Number.isFinite(g.maxShift)||g.maxShift<=0||g.maxShift>2)
+          throw Error('invalid-checkpoint-ground')
+      }
+    }
     if(changes!==undefined){
       if(!Array.isArray(changes)||!changes.length||changes.length>32)throw Error('invalid-checkpoint-grade')
-      if(!layers){
-        layers=new Map()
-        for(const pages of surfaceFor(out)?.pages.values()??[])for(const p of pages)if(p.layer&&p.support){
-          if(!layers.has(p.layer))layers.set(p.layer,new Set())
-          layers.get(p.layer)!.add(p.kind)
-        }
-      }
       const bases=new Set<string>()
       for(const change of changes){
-        const base=entities.get(change?.base),b=base?.body,kinds=layers.get(change?.layer)
+        const base=entities.get(change?.base),b=base?.body,kinds=layers?.get(change?.layer)
         if(!base||b?.mode!=='fixed'||b.shape!=='box'||b.rotation?.some(a=>a!==0)||bases.has(base.id)||
           !kinds||!Array.isArray(change.cover)||!change.cover.length||new Set(change.cover).size!==change.cover.length||
           change.cover.some(k=>!kinds.has(k))||!Number.isFinite(change.rise)||change.rise<=0||change.rise>4)
@@ -916,6 +932,7 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
     }
     out.upgrades??=[]
     out.upgrades.push({from:[...item.from],...refit&&{refit:structuredClone(refit)},...added?.length&&{introduced:[...added]},...item.repark&&{repark:structuredClone(item.repark)},
+      ...ground&&{onGroundChange:structuredClone(ground)},
       ...newPlayers&&{newPlayers:[...newPlayers]},...repost&&{repost:structuredClone(repost)},
       ...retired&&{retiredOffer:structuredClone(retired)},...room&&{retiredRoom:structuredClone(room)},
       ...changes&&{resurfaced:structuredClone(changes)},...parked&&{parked:parked.map(e=>e.id)}})

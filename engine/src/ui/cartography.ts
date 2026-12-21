@@ -121,7 +121,7 @@ export class Cartography{
             const [x,,z]=piece.p,[a,,b]=piece.body.size
             this.block(x,z,a,b,'#e8e3d2')
           }
-          for(const p of w.def.paths.filter(r=>!r.walkOnly)){
+          for(const p of w.def.paths.filter(r=>!r.walkOnly&&!r.rideOnly)){
             this.add([p.points.map(([x,,z])=>[x,z])],undefined,'#fffdfa',8.7)
           }
         }

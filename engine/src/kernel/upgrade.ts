@@ -13,7 +13,7 @@ import {parkingPose} from '../systems/chassis'
 import {cabinTransfer,cartSeatTransfer,passengerFrame,planTransfer,transferSample} from '../systems/transfer'
 import {relocateBasket} from '../systems/basket'
 import {vehicleBody,vehicleClearance,vehicleFoot,vehicleQ} from '../systems/riding'
-import type {CastUpdate,Refit,Resurfacing,RetiredOffer,RetiredRoom,Vec} from '../content/schema'
+import type {CastUpdate,GroundChange,Refit,Resurfacing,RetiredOffer,RetiredRoom,Vec} from '../content/schema'
 import {delta,dist,forward,inBox,plane,vadd,wave,zero} from './math'
 
 /** Trace the SAME walk surface from a recorded recent foothold to feet
@@ -208,13 +208,7 @@ function parkForRestore(w:World,data:Save,id:string){
   }
   // Relocation is not gameplay. Do not fire a spurious zone crossing,
   // score or delivery by replaying the stale sensor memberships.
-  const retained=(key:string)=>!moved.has(key.split('/')[0])
-  s.inside=s.inside.filter(retained)
-  s.settled=s.settled.filter(retained)
-  if(s.settling)for(const key of Object.keys(s.settling))if(!retained(key))delete s.settling[key]
-  for(const [subject,at] of moved)for(const z of w.zones){
-    if(inBox(at,z.p,z.zone!.size))s.inside.push(subject+'/'+z.id)
-  }
+  refreshZones(w,data,moved)
   w.load(data)
   if(occupied){
     const exit=r.cart?v.cartSeat?cartSeatTransfer(p,a,e,v,fit.p,true):{walk:a.p}:
@@ -222,6 +216,17 @@ function parkForRestore(w:World,data:Save,id:string){
       planTransfer(p,a,'dismount',id,id,fit.p,v.yaw,v.side)
     if(!exit||!p.canStand(exit.walk))throw Error(unavailable)
     s.lastSafe={p:[...exit.walk],yaw:v.yaw,pitch:0}
+  }
+}
+
+function refreshZones(w:World,data:Save,moved:Map<string,Vec>){
+  const s=data.state
+  const retained=(key:string)=>!moved.has(key.split('/')[0])
+  s.inside=s.inside.filter(retained)
+  s.settled=s.settled.filter(retained)
+  if(s.settling)for(const key of Object.keys(s.settling))if(!retained(key))delete s.settling[key]
+  for(const [subject,at] of moved)for(const z of w.zones){
+    if(inBox(at,z.p,z.zone!.size))s.inside.push(subject+'/'+z.id)
   }
 }
 
@@ -392,19 +397,70 @@ export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
     }
   }
   const backup=options?.recover==='parking'?structuredClone(data):undefined
-  try{return verifyRestore(sandbox,data,rule.resurfaced)}
+  try{return verifyRestore(sandbox,data,rule.resurfaced,rule.onGroundChange)}
   catch(error){
     if(!backup||!(error instanceof VehicleRestoreError)||options?.vehicle!==undefined&&options.vehicle!==error.vehicle)
       throw error
     sandbox.load(backup)
     parkForRestore(sandbox,backup,error.vehicle)
-    return verifyRestore(sandbox,backup,rule.resurfaced)
+    return verifyRestore(sandbox,backup,rule.resurfaced,rule.onGroundChange)
   }
 }
 
-function verifyRestore(sandbox:World,data:Save,changes?:Resurfacing[]){
-  const p=sandbox.physics
+function verifyRestore(sandbox:World,data:Save,changes?:Resurfacing[],ground?:GroundChange[]){
   if(changes)resurfacing(sandbox,data,changes)
+  try{return verifyPose(sandbox,data)}
+  catch(error){
+    // Only recover a lost foothold or a newly built obstruction. Never
+    // evade a live vehicle, an occupant, a bad save or an unknown version.
+    if(!ground||!(error instanceof Error))throw error
+    const blocked=/^changed-clearance (.+)$/.exec(error.message)?.[1]
+    if(blocked?!blocked.startsWith('surface.')&&sandbox.defs.get(blocked)?.body?.mode!=='fixed':
+        error.message!=='changed-support')throw error
+    const a=data.state.actor
+    if(!a.grounded||a.riding||a.seated||a.transition||a.tether||a.flight||a.water||a.stance||
+        a.loading||a.righting||a.reach||a.dribble&&a.dribble.mode!=='hold')throw error
+    const change=ground.find(({bounds:[lo,hi]})=>a.p.every((v,i)=>v>=lo[i]&&v<=hi[i]))
+    if(!change)throw error
+    const p=sandbox.physics,[x,y,z]=a.p
+    let at:Vec
+    if('fallback' in change){
+      if(typeof change.fallback==='string')at=sandbox.landing(sandbox.defs.get(change.fallback)!).p
+      else{
+        // A relocated trunk or post can invalidate a single square metre.
+        // Use the surveyed adjacent foothold, never a distant destination.
+        at=[...change.fallback]
+        if(dist(a.p,at)>2)throw error
+      }
+    }else{
+      // Reproject only onto this signed replacement, at the original XZ.
+      const atlas=p.stream?.data
+      const ids=atlas?.pages.get(atlas.cell(x,z))?.filter(r=>r.support&&r.layer===change.layer&&r.kind===change.kind)
+      const hits=atlas?.levels(x,z).filter(l=>ids?.some(r=>r.key===l.id)&&Math.abs(l.y-y)<=change.maxShift)
+      if(hits?.length!==1)throw error
+      at=[x,hits[0].y+.015,z]
+    }
+    p.ensure(at)
+    const held=[a.held,a.device?.offhand?.id].filter((v):v is string=>!!v)
+    const ignore=['player',...held]
+    if(p.waterAt(at)||p.standBlocker(at,ignore)||!p.support(at,.06,.09,ignore))throw error
+    const move=delta(at,a.p),moved=new Map<string,Vec>([['player',playerSensorPoint(at)]])
+    for(const id of held){
+      const o=data.objects[id]
+      o.p=vadd(o.p,move)
+      if(p.blocked(o.p,p.object(id).collider(0).shape,ignore,o.q))throw error
+      moved.set(id,o.p)
+    }
+    a.p=at;a.v=zero();a.motion=rest()
+    data.state.lastSafe={p:[...at],yaw:a.yaw,pitch:a.pitch}
+    refreshZones(sandbox,data,moved)
+    sandbox.load(data)
+    return verifyPose(sandbox,data)
+  }
+}
+
+function verifyPose(sandbox:World,data:Save){
+  const p=sandbox.physics
   const a=sandbox.actor
   p.ensure(a.p)
   const ignore=['player',a.held??'',a.riding??'',a.seated?.host??'',a.transition?.host??'']

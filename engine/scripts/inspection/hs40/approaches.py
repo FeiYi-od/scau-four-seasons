@@ -261,13 +261,26 @@ def thresholds(h, body):
 
 
 def build(original):
-    atlas = json.loads(original[ATLAS])
-    refs = {r['path']:r for r in atlas['layers']}
+    base = json.loads(original[ATLAS])
+    atlas = json.loads(ATLAS.read_bytes())
+    # This pass owns two layers. A later venue finish or district layer
+    # must survive --install, while a different survey is incompatible.
+    for key in ('schema', 'source', 'geometry', 'contact', 'navigation'):
+        if atlas[key]!=base[key]:
+            raise ValueError('Different survey: '+key)
+    def layers(data):
+        rows = {r['path']:r for r in data['layers']}
+        if len(rows)!=len(data['layers']):
+            raise ValueError('Duplicate atlas layer')
+        return rows
+    source, refs = layers(base), layers(atlas)
+    if refs['campus/roadbed.bin.gz']!=source['campus/roadbed.bin.gz']:
+        raise ValueError('Different roadbed')
     out = {ROAD:original[ROAD]}
     for name in (LAYER, FIT):
         path = PUBLIC/name
         old = original[path]
-        assert refs[name]==ref(name, old)
+        assert source[name]==ref(name, old)
         h, data = unpack(gzip.decompress(old))
         if name==LAYER:
             street_models(original, out, h)
@@ -278,9 +291,15 @@ def build(original):
             out[path] = zipped(h, data)
         else:
             out[path] = thresholds(h, data)
-        refs[name].update(ref(name, out[path]))
+        target = ref(name, out[path])
+        if refs[name] not in (source[name], target):
+            raise ValueError('Independent edit: '+name)
+        refs[name].update(target)
         out[ROAD] = out[ROAD].replace(digest(old).encode(), digest(out[path]).encode())
     out[ATLAS] = compact(atlas)+b'\n'
+    for name in (LAYER, FIT):
+        refs[name].update(source[name])
+    original[ATLAS] = compact(atlas)+b'\n'
     return out
 
 

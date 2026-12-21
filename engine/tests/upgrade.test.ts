@@ -3,7 +3,7 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {ready} from '../src/kernel/physics'
 import {compile} from '../src/content/compiler'
-import type {Pack} from '../src/content/schema'
+import type {GroundChange,Pack} from '../src/content/schema'
 import {World} from '../src/kernel/world'
 import {replay} from '../src/kernel/replay'
 
@@ -54,6 +54,43 @@ test('an unsupported location cannot snap to another storey or mutate a live wor
     assert.deepEqual(world.save(),snap)
     assert.deepEqual(world.pendingCommands,pending)
   }finally{world.dispose();before.dispose()}
+})
+
+test('only a registered, grounded, obstructed pedestrian may use a replacement foothold',()=>{
+  const old=build(fixture),before=new World(old),draft=structuredClone(fixture)
+  draft.entities[0].p=[1,0,0]
+  draft.entities[0].anchor={travel:true,target:[1,0,1]}
+  draft.entities.push({id:'lab.post',name:'新立柱',p:[0,1,0],body:{mode:'fixed',shape:'box',size:[.32,2,.32]}})
+  const from=[old.compatibility!],to=build(draft).compatibility!
+  const upgrade=(rule:GroundChange)=>compile([{file:'lab.json',data:draft,
+    upgrades:[{from,to,onGroundChange:[rule]}]}],'lab')
+  const bounds:GroundChange['bounds']=[[-.5,-.1,-.5],[.5,.2,.5]]
+  for(const fallback of ['lab.post','lab.absent',[8,0,0]] as const)
+    assert.throws(()=>upgrade({bounds,fallback:typeof fallback==='string'?fallback:[...fallback]}),/invalid-checkpoint-ground/)
+  assert.throws(()=>upgrade({bounds,layer:'imaginary',kind:'deck',maxShift:1}),/invalid-checkpoint-ground/)
+  const w=new World(upgrade({bounds,fallback:'lab.start'}))
+  const adjacent=new World(upgrade({bounds,fallback:[1,.015,0]}))
+  const elsewhere=new World(upgrade({bounds:[[1,-.1,1],[2,.2,2]],fallback:'lab.start'}))
+  try{
+    before.advance(45)
+    const save=before.save(),original=structuredClone(save)
+    assert.throws(()=>w.resume({...save,compatibility:'a'.repeat(64)}),/incompatible-save/)
+    assert.throws(()=>elsewhere.resume(save),/changed-clearance/)
+    for(const world of [w,adjacent]){
+      assert.equal(world.resume(save),'upgrade')
+      assert.equal(world.actor.p[0],1)
+      assert.deepEqual(world.state.lastSafe.p,world.actor.p)
+      assert.deepEqual(save,original)
+      world.advance(18)
+      assert.ok(world.actor.grounded)
+      assert.equal(world.resume(world.save()),'exact')
+    }
+    before.run({type:'jump'});before.advance(3)
+    assert.ok(!before.actor.grounded)
+    const intact=w.save()
+    assert.throws(()=>w.resume(before.save()),/changed-clearance/)
+    assert.deepEqual(w.save(),intact)
+  }finally{w.dispose();adjacent.dispose();elsewhere.dispose();before.dispose()}
 })
 
 test('new tools are opt-in for matching releases and cannot replace or regenerate an existing pose',()=>{
