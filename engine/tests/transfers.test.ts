@@ -66,7 +66,7 @@ test('7,570 GLB seats stay instanced, only open front row and reachable chairs a
   try{
     assert.equal([...w.seats.byKey.keys()].filter(x=>x.includes('main-stands-south.')).length,77)
     w.advance(16)
-    let checked=0,terrace=0,lake=0,rooms=0,liuyi=0,shortSteps=0
+    let checked=0,terrace=0,lake=0,rooms=0,liuyi=0,exteriors=0,shortSteps=0
     for(const id of w.seats.byKey.keys()){
       if(interiors.has(campus.index[id].pack))continue
       const s=w.seats.resolve(id)!
@@ -100,6 +100,21 @@ test('7,570 GLB seats stay instanced, only open front row and reachable chairs a
         else lake++
         if(pack!=='campus.community'&&approach<1.22)shortSteps++
         assert(approach>=.49&&approach<=1.22,id)
+      }else if(pack==='campus.exteriors'){
+        exteriors++
+        // The café tabletop occupies a straight-ahead stride. Verify
+        // both directions from the actual free side, as for indoor desks.
+        if(s.host.startsWith('district.ys8.chair.')){
+          const out=planTransfer(w.physics,{p:s.p,yaw:s.yaw,pitch:0},'stand',s.host,id,s.p,s.yaw)
+          assert(out&&sideLanding(out),id)
+          const floor=w.physics.support(out.walk,.2,.2)
+          assert(floor&&Math.abs(floor.y-out.walk[1])<.025&&w.physics.canStand(out.walk),id)
+          const enter=planTransfer(w.physics,{p:out.walk,yaw:look(out.walk,s.p),pitch:0},'sit',s.host,id,s.p,s.yaw)
+          assert(enter&&sideLanding(enter),id)
+          continue
+        }
+        assert(s.host.startsWith('district.ys8.bench.'),id)
+        assert.equal(approach,.86,id)
       }else if(!s.host.startsWith('xy.picnic.'))assert.equal(approach,1.22,id)
       const p=vadd(s.p,forward(s.yaw),approach)
       w.physics.ensure(p)
@@ -110,7 +125,8 @@ test('7,570 GLB seats stay instanced, only open front row and reachable chairs a
       assert(planTransfer(w.physics,{p,yaw:s.yaw+Math.PI,pitch:0},'sit',s.host,id,s.p,s.yaw),id)
       assert(planTransfer(w.physics,{p:s.p,yaw:s.yaw,pitch:0},'stand',s.host,id,s.p,s.yaw),id)
     }
-    assert(checked-terrace-lake-rooms-liuyi>=448)
+    assert.equal(exteriors,12)
+    assert(checked-terrace-lake-rooms-liuyi-exteriors>=448)
     assert.equal(liuyi,460)
     assert.equal(rooms,11)
     assert.equal(terrace,2241)

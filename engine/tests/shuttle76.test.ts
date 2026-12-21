@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {preGarage} from './fixtures/preGarage'
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
@@ -169,9 +170,8 @@ test('shuttle / the old last row lands in the same seat even in mid-transfer',()
     send(w,{type:'visit',p:seat.entry!,yaw:look(seat.entry!,seat.p)})
     w.advance(16)
     send(w,{type:'sit',id:slot});w.advance(35)
-    const old=w.save()
+    const old=preGarage(w,'d76658b9f54df6a69cdbe8a4f6a4607d6b15b862c181f32c00d9dcfdb6e87630')
     delete old.objects['liuyi.ball']
-    old.version=old.compatibility='d76658b9f54df6a69cdbe8a4f6a4607d6b15b862c181f32c00d9dcfdb6e87630'
     old.state.actor.transition!.id=prior
     assert.equal(copy.resume(old),'upgrade')
     assert.equal(copy.actor.transition?.id,slot)

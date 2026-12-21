@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {preGarage} from './fixtures/preGarage'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import {strict as assert} from 'node:assert'
@@ -157,7 +158,11 @@ const afterHuashanEast=['3091900fd59393c910663279596872c434b3001eb135379a1c077ac
 // An upgrade from those baselines must never repark a vehicle a second time.
 const alreadyParked=['d37a4f990f2dde9ae5c8d2ddcdae2910003609b5300c11158757f1272e948832',
   '08ae0e7bb4d69c74aa02e182ee4b05d0282e3169d08401b693166aa78b1dd780',
-  '9ecb00f413ae424dcd1811a730c88291a233bb5ff346982ffdffa0f4c21c4307']
+  '9ecb00f413ae424dcd1811a730c88291a233bb5ff346982ffdffa0f4c21c4307',
+  '76d7c186d3f31867a2f734370a8e3a6a5e47ab23f243c7c2269a23ece11f2f74',
+  'fbbf35ad96ddf37937c9e3f644214da6a12276692e059ce86b8fb875121e89e2',
+  'dc4f18a106e030272450cf24cb511c986d8fbf2a6f75b47511a675691a813beb',
+  'c74386eaccaa2d664b3044d7801b4d2993b79459a1fc0d17a50ba7e46a68f825']
 const loopBays=['fleet.arrow','fleet.cove','fleet.furrow','fleet.orchard','fleet.ruby']
 test('checkpoints / Huashan east and loop bays move only unclaimed vehicles',()=>{
   const ids=['fleet.stock.139','fleet.post']
@@ -168,8 +173,7 @@ test('checkpoints / Huashan east and loop bays move only unclaimed vehicles',()=
       Number(![...alreadyParked,...afterHuashanEast].includes(r.from[0])),r.from[0]+' '+id)
   const w=new World(def),copy=new World(def)
   try{
-    const data=w.save()
-    data.version=data.compatibility=huashanEastBase
+    const data=preGarage(w,huashanEastBase)
     for(const id of ids){
       data.objects[id].p=[...rule.repark![id]]
       assert.ok(dist(data.objects[id].p,w.position(id))>1,id)
@@ -181,8 +185,7 @@ test('checkpoints / Huashan east and loop bays move only unclaimed vehicles',()=
     for(const id of ids){
       assert.ok(!w.run({type:'summon',id}).some(e=>e.type==='command.rejected'),id)
       w.advance(30)
-      const used=w.save()
-      used.version=used.compatibility=huashanEastBase
+      const used=preGarage(w,huashanEastBase)
       assert.equal(copy.resume(used),'upgrade')
       assert.ok(dist(copy.position(id),w.position(id))<.001)
     }
@@ -203,8 +206,7 @@ test('checkpoints / the 16 former HS67 bays move as one set, without reclaiming 
     const called=ids[8]
     assert(!w.run({type:'summon',id:called}).some(e=>e.type==='command.rejected'))
     w.advance(30)
-    const data=w.save()
-    data.version=from;data.compatibility=from
+    const data=preGarage(w,from)
     for(const id of ids)if(id!==called)data.objects[id].p=[...rule.repark![id]]
     const input=structuredClone(data)
     assert.equal(copy.resume(data),'upgrade')
@@ -253,8 +255,7 @@ test('checkpoints / a used vehicle remains borrowed while empty loop bays move t
     for(const base of afterHuashanEast){
       const rule=def.upgrades!.find(r=>r.from.includes(base))!
       assert.deepEqual(Object.keys(rule.repark!).sort(),loopBays)
-      const data=w.save()
-      data.version=data.compatibility=base
+      const data=preGarage(w,base)
       for(const id of loopBays)data.objects[id].p=[...rule.repark![id]]
       data.state.vehicles['fleet.arrow'].lastUsed=0
       assert.equal(copy.resume(data),'upgrade')

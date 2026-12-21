@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {preGarage} from './fixtures/preGarage'
 import {test} from 'node:test'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
@@ -222,9 +223,8 @@ test('Three arrangements share one gallery, swapping render and physical walls t
       assert(e.some(row=>row.type==='actor.travelled'),JSON.stringify(e))
     }
     visit('gallery');verify(0)
-    const legacy=w.save()
+    const legacy=preGarage(w,'d37a4f990f2dde9ae5c8d2ddcdae2910003609b5300c11158757f1272e948832')
     delete legacy.state.flags['layout.tianhe']
-    legacy.version=legacy.compatibility='d37a4f990f2dde9ae5c8d2ddcdae2910003609b5300c11158757f1272e948832'
     visit('kapok');verify(1)
     const saved=w.save()
     visit('family');verify(2)
@@ -251,8 +251,7 @@ test('A saved hall visit returns to the lobby, while saves on the lower floor st
   const w=new World(def)
   try{
     w.run({type:'travel',id:id+'family'});w.advance(12)
-    const previous=w.save()
-    previous.version=previous.compatibility='08ae0e7bb4d69c74aa02e182ee4b05d0282e3169d08401b693166aa78b1dd780'
+    const previous=preGarage(w,'08ae0e7bb4d69c74aa02e182ee4b05d0282e3169d08401b693166aa78b1dd780')
     previous.state.actor.returnPoint={p:at(3.68,-3,34.12),yaw:0,pitch:0}
     assert.equal(w.resume(previous),'upgrade')
     assert.equal(w.actor.returnPoint,null)
