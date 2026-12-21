@@ -3,7 +3,8 @@
 // hidden surfaces or Blender names enter the generic player or simulator.
 import * as T from 'three'
 import {registerLayer} from '../view/layers'
-import {arenaGarage,garageClearance} from '../view/arena/garage'
+import {arenaGarage} from '../view/arena/garage'
+import {garageClearance} from '../view/arena/garageCamera'
 import {createGrounds} from '../view/grounds'
 import {displayRegions} from './regionEnvelopes'
 import shells from './skylineBays.json'
