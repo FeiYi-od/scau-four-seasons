@@ -107,11 +107,11 @@ python3 -I tools/gamekit/build.py --props --serve
 
 [五山足迹共建指南](FOOTPRINTS.md)提供一个能直接使用的林风亭落座示例。给现有包添加 `milestones`，也可以单独写一个只监听事件的包。[树梢来信](examples/footprints.json)会在玩家两次成功接索并落地后解锁。
 
-在仓库根目录执行以下命令。第一条离线检查全部七个示例包，第二条只额外加载「树梢来信」。首次从源码试玩先[准备引擎依赖](#连同引擎和首页一起改)。
+在仓库根目录执行以下命令。第一条离线检查全部七个示例包，第二条在官网同版的 17 枚内置成就上额外加载「树梢来信」。
 
 ```sh
 python3 -I tools/gamekit/build.py --example --duet --errand --props --footprints --check
-python3 -I tools/gamekit/build.py --source --footprints --serve
+python3 -I tools/gamekit/build.py --footprints --serve
 ```
 
 ## 写自己的包

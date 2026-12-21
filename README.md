@@ -1,6 +1,6 @@
 # 五山 · Wushan
 
-**[引擎源码](engine/)** · [进入《游历五山》](https://kevinyoung-kw.github.io/scau-four-seasons/play.html) · [选出发点](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html) · [自己做玩法](game/) · [建模与下载](docs/REBUILD.md) · [参与共建](CONTRIBUTING.md)
+**[引擎源码](engine/)** · [进入《游历五山》](https://kevinyoung-kw.github.io/scau-four-seasons/play.html) · [选出发点](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html) · [成就系统](game/FOOTPRINTS.md) · [自己做玩法](game/) · [建模与下载](docs/REBUILD.md) · [参与共建](CONTRIBUTING.md)
 
 **五山是用 TypeScript、Three.js 和 Rapier 编写的开源三维游戏引擎。** 《游历五山》是它的第一部作品。你可以骑小蓝进体育馆，带着篮球穿过校区，也可以在自己的分支上改掉球的弹性、替角色加一个动作，或者把熟悉的宿舍楼带进来。
 
@@ -11,7 +11,20 @@
 
 引擎、玩法和校园建模都在本仓库的 **[`main`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main)** 分支。请从这里 Fork，向同一个仓库提交 PR。[`gh-pages`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/gh-pages) 存放网页发布文件。本项目由社区制作，非学校官方产品。
 
-**[收集五山足迹](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#arena-garage)**　按 **P** 从「紫荆出行」叫一辆小蓝，走到车边按 **E** 上车。第一次骑上电动车就能拿到「拧动电门」。手机里的「五山足迹」收着 17 枚成就，其中 4 枚只给线索。可关闭解锁留影，或把提醒调成「静默收藏」。
+## 成就系统 · 五山足迹
+
+[进入游戏](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#arena-garage)，按 **P** 或点手机图标，打开 **五山足迹**。校园里有 17 枚成就，其中 4 枚隐藏。想拿第一枚，去「紫荆出行」叫一辆小蓝，靠近按 **E** 上车，就能解锁「拧动电门」。
+
+<p align="center">
+  <a href="docs/play/footprints-first-ride.jpg"><img src="docs/play/footprints-first-ride.jpg" width="49%" alt="骑上小蓝时，画面上方解锁成就「拧动电门」"></a>
+  <a href="game/FOOTPRINTS.md"><img src="docs/play/footprints-west-award.jpg" width="49%" alt="打开游戏手机，五山足迹显示已收集 2 枚，共 17 枚"></a>
+</p>
+
+在「已获得」里能回看解锁时的照片。喜欢安静漫游，可以关掉留影，或把提醒调成「静默收藏」。
+
+[成就清单](engine/content/packs/campus.footprints.json) · [给自己的玩法加成就](game/FOOTPRINTS.md) · [解锁逻辑](engine/src/systems/milestones.ts)
+
+## 校园漫游
 
 **[开进体育馆地库](engine/docs/grounds.md#体育馆地下车库)**　沿北广场东侧的坡道开下去，试着停进 D57，步行从楼梯上到球场。地库里也有 14 辆共享车。用[手柄](engine/README.md#手柄操作)时，**Y** 上下车，方向键 **↑** 打开手机，**A** 确认，**B** 返回。
 

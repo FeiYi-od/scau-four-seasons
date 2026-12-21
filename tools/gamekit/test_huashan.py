@@ -513,7 +513,19 @@ class Roads(unittest.TestCase):
             after = hs.weights(before, rebuilt, ways, ground)
             self.assertEqual(len(rebuilt), len(meta["roads"])+1+len(PLAN["approaches"])+len(PLAN["pathsEN"]))
         self.assertEqual(len(lines), len(rebuilt))
-        self.assertAlmostEqual(ground.height(-1223, -354), -4.38, places=2)
+        landmark = next((row for row in atlas["layers"] if row["path"] == "campus/hsreal.bin.gz"), None)
+        if landmark and "hsreal-bridge-deck" in _read(site, landmark)[0]["supports"]:
+            # The stone arch carries feet on the deck. Routing uses the bed
+            # 35 mm lower, rounded to centimetres under 66 stone courses.
+            from huashan_bridge import LENGTH, level
+            u, v = 7.966/LENGTH, 29.991/LENGTH
+            for distance in range(-13, 14):
+                x, z = round(-1223.424 + u*distance), round(-353.7905 + v*distance)
+                t = (x + 1223.424)*u + (z + 353.7905)*v
+                self.assertFalse(ground.lake(x, z), (x, z))
+                self.assertAlmostEqual(ground.height(x, z), level(t) - .035, delta=.015, msg=(x, z))
+        else:
+            self.assertAlmostEqual(ground.height(-1223, -354), -4.38, places=2)
         if native:
             pavement = {key: width for key, _, width, _, _ in rebuilt}
             for key, expected_width in PLAN["pavement"].items():

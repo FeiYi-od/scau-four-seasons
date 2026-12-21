@@ -1,8 +1,10 @@
 # 五山引擎 · Wushan Engine
 
-[共建首页](../README.md) · [光影与建模验收](docs/visual-fieldwork.md) · [源代码](src/) · [事件目录](src/kernel/catalog.ts) · [物理与状态](src/kernel/world.ts) · [创作接口](src/authoring/) · [测试](tests/) · [许可与资产](LICENSING.md) · [校园美术库](docs/campus-art.md) · [地表装配](docs/map-assembly.md)
+[共建首页](../README.md) · [成就系统](../game/FOOTPRINTS.md) · [光影与建模验收](docs/visual-fieldwork.md) · [源代码](src/) · [事件目录](src/kernel/catalog.ts) · [物理与状态](src/kernel/world.ts) · [创作接口](src/authoring/) · [测试](tests/) · [许可与资产](LICENSING.md) · [校园美术库](docs/campus-art.md) · [地表装配](docs/map-assembly.md)
 
 这里是《游历五山》的可编译源代码。日常开发请从[共建仓的 `main` 分支](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/engine)开始。要复现高清传送与人物工坊 06 这一版，可[查看 2026-12-20 修订版源码](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.1/engine)或[下载整仓 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.1.zip)。
+
+**五山足迹**　按 **P** 打开手机，点「五山足迹」查看成就。添加成就先看[内置条件](content/packs/campus.footprints.json)和[扩展示例](../game/FOOTPRINTS.md)。引擎负责[判定事件来源](src/systems/milestoneInput.ts)、[记录进度](src/systems/milestones.ts)、[解锁提示](src/ui/stampNotice.ts)和[留影](src/view/keepsakes.ts)。修改后可用[浏览器验收脚本](scripts/qa/footprints.mjs)复测。
 
 [校园光影与建模](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261221.3/engine)可以在[创客空间](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.maker18.door)按 **P**，点手机顶部的天气卡片切到夜晚。沿[宁荫湖](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.ningyin)看夕阳，或在[光影对照页](https://kevinyoung-kw.github.io/scau-four-seasons/studies/)拖动分界线。新版本增加灯具遮光、树冠与花槽细节、随天色变化的窗面，并减少不可见水面的重复绘制。召车到身边后会保留正在跟随的路线。改灯具先看[灯光接入](docs/practical-lighting.md)，复查取景、外墙来源与性能请看[现场验收](docs/visual-fieldwork.md)。
 

@@ -1,17 +1,33 @@
-# 给已有玩法加一枚五山足迹
+# 成就系统 · 五山足迹
+
+[进入游戏](https://kevinyoung-kw.github.io/scau-four-seasons/play.html)，按 **P** 或点手机图标，打开「五山足迹」。试试从「紫荆出行」叫来小蓝，靠近按 **E** 上车。首次骑上电动车会解锁「拧动电门」。在「已获得」里点开它，可以查看你当时的留影。
+
+<p align="center">
+  <img src="../docs/play/footprints-first-ride.jpg" width="74%" alt="首次骑上小蓝，屏幕上方解锁「拧动电门」">
+  <img src="../docs/play/footprints-touch-list.jpg" width="20%" alt="竖屏手机展示五山足迹的已收集数量和分类">
+</p>
+
+<details>
+<summary>查看一枚隐藏成就的解锁效果（含剧透）</summary>
+
+![稀有成就在解锁时会显示真实名称和专属图标](../docs/play/footprints-west-swim.jpg)
+
+</details>
+
+## 给已有玩法加一枚五山足迹
 
 先找玩家完成动作时游戏发出的事件。坐下就算一次，用 `seat.occupied`。只有走完一整条路线才算，就监听那项活动的 `activity.completed`。足迹只读事件，按匹配次数解锁，不需要另做手机应用或计数器。
 
 ## 试跑「树梢来信」
 
-若只取了玩法目录，先[补齐引擎和首页](README.md#连同引擎和首页一起改)。首次从源码试玩，在仓库根目录执行 `npm --prefix engine ci`，再运行下面两条命令。
+在仓库根目录运行下面两条命令。第一次启动需要联网获取[锁定运行版](runtime.lock.json)。
 
 ```sh
 python3 -I tools/gamekit/build.py --footprints --check
-python3 -I tools/gamekit/build.py --source --footprints --serve
+python3 -I tools/gamekit/build.py --footprints --serve
 ```
 
-`--footprints` 只额外加载[树梢来信](examples/footprints.json)。[校园内置足迹](../engine/content/packs/campus.footprints.json)随引擎加载，无需这个开关。固定运行版若还没有足迹，用 `--source` 编译当前分支。
+`--footprints` 只额外加载[树梢来信](examples/footprints.json)。当前固定运行版和源码版都自带 [17 枚校园足迹](../engine/content/packs/campus.footprints.json)。想测试改过的引擎，请[安装源码依赖](README.md#连同引擎和首页一起改)，在第二条命令中加上 `--source`。
 
 打开[启林南 37 栋](http://127.0.0.1:4187/play.html#district.qilin37.yard)，从衣橱戴上[腕部飞索](../engine/docs/tether.md)。按住 **Q** 挂向楼檐，离地后瞄准另一面楼，按空格接索。等新索挂稳再松开 **Q** 落地。触屏可按住一侧飞索，转向后点「接索」。
 
