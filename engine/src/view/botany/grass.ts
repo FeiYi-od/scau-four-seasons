@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
 import {earth} from './ground'
+import {finishes} from '../../content/landscape'
 import type {ContactPage,SurfaceData} from '../../content/surface'
 
 // Round up the largest tuft root radius times maximum shader growth.
@@ -9,6 +10,11 @@ export const rootInset=.182
 
 // Authored hard surfaces in a separate GLB may lie on top of a streamed
 // meadow. Only support pages can claim roots. Keep grass under high spans.
+// A painted WSP road can turn into paving before the grass pass. Preserve
+// the same mask for every authoring finish, including its shared edge.
+const hardscape=new Uint8Array(256)
+for(const kind of [0,3,5,8,9])hardscape[kind]=1
+for(const finish of finishes)if(finish.id.startsWith('path.')&&finish.kind!==undefined)hardscape[finish.kind]=1
 const groundCover=/-(?:floor|paving|apron|steps|sand|strip|grate|base)$/
 const scramble=(a:number)=>{
   a=Math.imul(a^(a>>>16),0x7feb352d)
@@ -72,7 +78,7 @@ export class GrassGrid{
     for(let i=0,b=3;i<p.length;i+=9,b+=12){
       const kind=a?.[b]??0,soil=kind===4||kind===7
       if(soil===coverOnly)continue
-      if(!soil&&kind!==0&&kind!==3&&kind!==5&&kind!==8&&kind!==9)continue
+      if(!soil&&!hardscape[kind])continue
       const x0=x+step*p[i],x1=x+step*p[i+3],x2=x+step*p[i+6]
       const lo=Math.min(x0,x1,x2),hi=Math.max(x0,x1,x2)
       if(lo>maxX+rootInset||hi<minX-rootInset)continue

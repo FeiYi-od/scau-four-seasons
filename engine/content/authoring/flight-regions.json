@@ -24,7 +24,7 @@
       "campus/garden.bin.gz": "8964e780804d65574f163134be872317c23c69725a1bd3e95523873778c96919",
       "campus/gates.bin.gz": "e2e444d6e696022bfcbf8ec8acacc7aea3347dee7812a937eec27cb9cc78b816",
       "campus/hs17.bin.gz": "e406c1993d8b89aceacd113510bdd409a09e81f8bbf4e7e11b11cbc4d733819b",
-      "campus/hsreal.bin.gz": "b4bb954d0d15eb6e031ac8a21d420530a4beab3c617bbf49733733cc209b5c3a",
+      "campus/hsreal.bin.gz": "2c65de96aee57b2a65fd52c6fcaa3445a60c3f099a1c2f016c084dd0843c034b",
       "campus/huize.bin.gz": "4b6b3907f047a013fa3b14e2396ba8a093e2cff49a4ce520b20834ce3535ca14",
       "campus/interiors.bin.gz": "405b8621811c29f6a0a8086c571dfc88eaacdd023649ba5b197e9168ef060b02",
       "campus/jsrf.bin.gz": "4be44e8e68509b9c832cd2d9e6a9544b29c1f0184ac184f2dcd125fe3ce3513d",
@@ -34,7 +34,7 @@
       "campus/qilin.bin.gz": "a7d90b35ba298ee2eb24e5e0208f0868800a3b141171ab95575b72856d3ee9d6",
       "campus/quay.bin.gz": "ea23831c00597f13b9d5863a30abaa1a3b068c158e4be8f1d183a36d8a574545",
       "campus/roadbed.bin.gz": "054769467cbf11aeacfd926957ab39527d8901c1be2e59c7a0bca5dc02ce7391",
-      "campus/sitefit.bin.gz": "685ff6aee50d3fa39c74500f88543ded5401e7bba9e3a0f71825beb079c2adc7",
+      "campus/sitefit.bin.gz": "3d686d214e22c00fc49fa9bf5258d1717c67d8b0d3b4b205083542d1dba3ba0a",
       "campus/southwest.bin.gz": "1b9ab4addc5406e7df6f2ac6efb9f85102431e20e0e4aec2e7ff933a8bb19826",
       "campus/taishan.bin.gz": "452156738d1185cac9bce60f6c77ef6cc890b4ec069e0c62eb2898ab12e7128c",
       "campus/tianhe.bin.gz": "d4e1ef4168b03b5d95eea693b02a8bed01f85c4f3cd253ff27558bc29d17a84c"
@@ -67,7 +67,7 @@
       "hsengineering": "f0cad059dc0cbac640a3b1ef943a50b269a87aa561608faf35737b3cc1ee3cc6",
       "hsfarm": "20494908b43c9cabbe3d5945915d5c29394d65e44db0bdf6062735f37a66c905",
       "hslake": "3283283191a5121ff55f3f25f06f7c65a6943889c9ce80f5ebf2d11bc7b61ed9",
-      "hslane": "398a97484ce85b5abb5206c8fd29970e6d480015eb6749c114e30666321a10d2",
+      "hslane": "a141d93c87bae8114022936ef8b1aa507718b1f1e700e6c929446992fc937c6d",
       "hslinks": "4d4f928aebbb4a04624715e1b86e8000b1554405bd7b98f5e249bb1eedfd4cb9",
       "hsnorth": "768872cad6f2168a3c095bf5e5baa945113d4461667a21bb51d4801f5de45675",
       "hsouter": "8a05352d286426023ab60c242f6587a0fe9ca477993bcf1f261c250f1a0b8354",
@@ -119,7 +119,7 @@
       "paving": "1c94bee6c6ec3b3a1bd69432ca5873858aad98bcfc9de5c19605186def2912f6",
       "placements": "326918d47faaa482518d880f02c644048bbd1ea5a9de8fb9a3595918623c03e3",
       "plantings": "c9569a83eb2c7c0f53432b6289f222e47a76e1f25513916985563d5f1b0bd727",
-      "roads": "68f16cb71b9420f2059b0c2b3f2e64a3fea0877c815c81a95dbc30623f58e7a9",
+      "roads": "4c57b72dddea07b17fe3bb4a777a5358ab288e78b89ae02b79d28459174e4a99",
       "stations": "3f507c2b9ab08e45ea3e4e5573d888a473e07c0fd4fdb26095d6265194ad31de"
     },
     "scale": 8,
@@ -167,7 +167,7 @@
         -908,
         -268
       ],
-      "bytes": 913424,
+      "bytes": 913509,
       "file": "sector--1252--564.bin.gz",
       "places": [
         "campus.cart",
@@ -190,7 +190,7 @@
         "errand.west",
         "huashan.yard"
       ],
-      "sha256": "0de5154c45817efffd0ce7c3f36692112374a1a711ee910c9f27dc4bdb1e1823"
+      "sha256": "9e8334a825d073b2bc135717a66890af8af2f3ff404ff2736ecd1031d5a84bea"
     },
     {
       "box": [
@@ -517,7 +517,7 @@
         -1204,
         -100
       ],
-      "bytes": 725813,
+      "bytes": 726923,
       "file": "sector--1508--392.bin.gz",
       "places": [
         "huashan.pool",
@@ -525,7 +525,7 @@
         "huashan.stands",
         "huashan.track"
       ],
-      "sha256": "57308bfbcc7f95f31fc0d942852a51c5ca5ceae0d51def5292216dcf6746b47b"
+      "sha256": "0900b7b1f7d8992692565b2ac4588f9b472e08d0733063e39340325fa51ac176"
     },
     {
       "box": [
@@ -550,14 +550,14 @@
         -840,
         -80
       ],
-      "bytes": 810990,
+      "bytes": 810696,
       "file": "sector--1100--424.bin.gz",
       "places": [
         "campus.hs.d08-09.lobby",
         "campus.hs.d10-11.lobby",
         "huashan.activity"
       ],
-      "sha256": "da8d4cea37916f680970a6c82d18311ce15972eb43078c8fa9f6b4d85e6693e3"
+      "sha256": "6b6ffdc4f5cc739c6f490a573a752448455f5114a977dd4cecbe13bcb359ee70"
     },
     {
       "box": [
@@ -582,14 +582,14 @@
         -1080,
         -272
       ],
-      "bytes": 505718,
+      "bytes": 505810,
       "file": "sector--1332--532.bin.gz",
       "places": [
         "campus.xy.lake",
         "campus.xy.tower",
         "huashan.bridge"
       ],
-      "sha256": "0382a4170cb798ae37167e1408798c27ace1c98016e61c7bf97e998fa927d003"
+      "sha256": "81fb1b2de5a76824712423900495e25e8e1c8328e9b2439bb743566871460b82"
     },
     {
       "box": [
@@ -780,12 +780,12 @@
         -1264,
         -32
       ],
-      "bytes": 340088,
+      "bytes": 340072,
       "file": "sector--1472--240.bin.gz",
       "places": [
         "campus.engineering"
       ],
-      "sha256": "8137a0c2402f8753f611b7798c22290f0f29f97d529a0442567db10cac3a99a0"
+      "sha256": "b8bb130e11dca8cddd5854e6c9db1ce82668d5a1caf67d64ac9b023bcafcaa0f"
     },
     {
       "box": [

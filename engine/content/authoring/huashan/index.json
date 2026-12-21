@@ -348,9 +348,9 @@
       ],
       "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
       "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
-      "glbSHA256": "398a97484ce85b5abb5206c8fd29970e6d480015eb6749c114e30666321a10d2",
-      "bytes": 1006,
-      "digest": "e1b21f3e5b1cb87eeb88b4816cf3858cec89ed7a77d05d2d224af9ddf10771c4",
+      "glbSHA256": "a141d93c87bae8114022936ef8b1aa507718b1f1e700e6c929446992fc937c6d",
+      "bytes": 1004,
+      "digest": "adbf1a3d664daa8e8edb94ea36db1171675431c7af802027f718e5d49194cc84",
       "status": "installed",
       "triangles": 114497,
       "bounds": [

@@ -20,7 +20,24 @@ def ease(t):
 
 def round3(p):return tuple(round(float(x),4)for x in p)
 
-class Shoulder:
+class Survey:
+    """Sample the same diagonal and water mask as the road compiler."""
+    def __init__(self,e):
+        self.e=e
+        self.x0,self.z0,self.x1,self.z1=e.meta['rect']
+        self.step=e.meta['step']
+
+    def sample(self,x,z):
+        u=(x-self.x0)/self.step-.5;v=(z-self.z0)/self.step-.5
+        i=int(u);j=int(v)
+        check(0<=u<self.e.meta['w']-1 and 0<=v<self.e.meta['h']-1,'Extend the road capture')
+        u-=i;v-=j
+        q=self.e.grid[j:j+2,i:i+2,:]
+        check(not q[:,:,2].any(),'A water crossing must have a deck')
+        a,b,c,d=map(float,q[:,:,1].reshape(4))
+        return a+u*(b-a)+v*(c-a)+max(0.,u+v-1.)*(a+d-b-c)
+
+class Shoulder(Survey):
     def __init__(self,source,card):
         self.e=e=Section(source)
         self.street=read(card)
@@ -31,8 +48,7 @@ class Shoulder:
         self.plan=r=self.street['continuation']
         self.layers={q['path']:q['sha256'] for q in e.meta['layers'] if q['path'] in r['layers']}
         check(len(self.layers)==len(r['layers']),'Missing road support')
-        self.x0,self.z0,self.x1,self.z1=e.meta['rect']
-        self.step=e.meta['step']
+        super().__init__(e)
         a=np.array(self.street['line'])
         check(np.all(np.diff(a[:,0])<0),'This apron requires monotone stations')
         self.controls=a[::-1]
@@ -46,16 +62,6 @@ class Shoulder:
         line=np.interp(x,self.controls[:,0],self.controls[:,1])
         r,w=[np.interp(x,self.widths[0],curve) for curve in self.widths[1:]]
         return ease((x-a)/(b-a))*ease((d-x)/(d-c))*ease((w-abs(z-line))/(w-r))
-
-    def sample(self,x,z):
-        u=(x-self.x0)/self.step-.5;v=(z-self.z0)/self.step-.5
-        i=int(u);j=int(v)
-        check(0<=u<self.e.meta['w']-1 and 0<=v<self.e.meta['h']-1,'Extend the road capture')
-        u-=i;v-=j
-        q=self.e.grid[j:j+2,i:i+2,:]
-        check(not q[:,:,2].any(),'A water crossing must have a deck')
-        a,b,c,d=map(float,q[:,:,1].reshape(4))
-        return a+u*(b-a)+v*(c-a)+max(0.,u+v-1.)*(a+d-b-c)
 
     def grade(self,p,paint):
         x,y,z=round3(p)

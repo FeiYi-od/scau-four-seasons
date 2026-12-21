@@ -148,6 +148,11 @@ test('botany / finer paving covers grass in either arrival order, even with no r
   assert.ok(n>100)
   assert.equal(count(soil,paving),0)
   assert.equal(count(paving,soil),0)
+  for(const kind of [88,89,90]){
+    assert.equal(count(soil,patch(kind,103)),0,'Registered paving '+kind)
+    assert.equal(count(patch(kind,103),soil),0)
+    assert.equal(count(soil,patch(kind,410)),n,'Elevated slab')
+  }
   assert.equal(count(patch(7,100)),0)
   assert.equal(count(soil,patch(0,420)),n)
   const before=plants.array.slice()
