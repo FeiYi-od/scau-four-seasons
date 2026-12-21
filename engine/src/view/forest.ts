@@ -1,9 +1,11 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
+import {branchRoots} from './botany/branches'
+import {crownCode,type TrainedTree} from '../adapters/siteSprays'
 import type {SurfaceData} from '../content/surface'
 import type {Precipitation} from './precipitation'
 import type {Sky} from './sky'
-import {tree,families,family} from './botany/forms'
+import {branchCrown,tree,families,family} from './botany/forms'
 import {materials} from './botany/materials'
 import {ShadeField} from './botany/shade'
 import {treeBand} from './stability'
@@ -31,6 +33,7 @@ export type TreeRoot=[number,number,number,number,number,number]
  * and specimen attribute, even across the shadow pass. */
 export class Forest{
   private model:Batch[]=[]
+  private readonly boughs?:T.InstancedMesh
   private indirect?:{root:T.Group;groups:Batch[];frustum:T.Frustum;clip:T.Matrix4}
 
   private last=new T.Vector3(Infinity,0,0)
@@ -49,14 +52,44 @@ export class Forest{
   visible=0
   constructor(private data:SurfaceData,private scene:T.Scene,roots:TreeRoot[],private compact:boolean,
               weather:Precipitation,noise:T.Texture,veil:T.IUniform<T.Vector4>,
-              authored:readonly {p:[number,number,number];radius:number;h:number;code:number;white:number}[]=[]){
+              authored:readonly {p:[number,number,number];radius:number;h:number;code:number;white:number}[]=[],pruned:readonly TrainedTree[]=[]){
     this.reach=compact?153:229
     const paint=this.paint=materials(compact,noise,weather,veil)
     this.roots=Float32Array.from([...roots.flat(),...authored.flatMap(v=>[...v.p,v.radius,v.h,v.code])])
     this.white=new Float32Array(this.roots.length/6)
     authored.forEach((v,i)=>this.white[roots.length+i]=v.white)
     this.tiers=new Uint8Array((this.roots.length+data.trees.length)/6).fill(255)
-    this.shade=new ShadeField(data,compact,this.roots.subarray(roots.length*6))
+    const shelter=Array.from(this.roots.subarray(roots.length*6))
+    if(pruned.length){
+      const count=pruned.reduce((n,t)=>n+t.sprays.length,0)
+      const tips=this.boughs=new T.InstancedMesh(branchCrown(compact),paint.canopy,count)
+      tips.name='五山 · 修剪树冠'
+      tips.customDepthMaterial=paint.canopyDepth
+      const roots:TrainedTree['p'][]=[]
+      const hue=tips.instanceColor=new T.InstancedBufferAttribute(new Float32Array(count*3),3)
+      const spin=new T.Matrix4()
+      for(const t of pruned){
+        const [px,py,pz]=t.p
+        let reach=0,top=0
+        for(const [x,y,z,w,h,d] of t.sprays){
+          const i=roots.length
+          roots.push(t.p)
+          reach=Math.max(reach,Math.hypot(x-px,z-pz)+Math.min(w,d))
+          top=Math.max(top,y+h-py)
+          // Spin the fans inside the original ellipsoid, never the
+          // ellipsoid itself. Narrow wells keep their real clearances.
+          this.matrix.makeRotationY(t.yaw).scale(this.scale.set(w,h,d))
+          this.matrix.multiply(spin.makeRotationY(i*2.399963)).setPosition(x,y,z)
+          tips.setMatrixAt(i,this.matrix)
+          hue.setXYZ(i,crownCode,(i*.37787+.251)%1,-1)
+        }
+        shelter.push(px,py,pz,reach*.79,top,crownCode)
+      }
+      branchRoots.set(tips,roots)
+      tips.computeBoundingSphere()
+      scene.add(tips)
+    }
+    this.shade=new ShadeField(data,compact,Float32Array.from(shelter))
     for(let band=0;band<3;band++)for(const species of families){
       const form=tree(species,band,compact),capacity=[68,240,1080][band]
       const wood=new T.InstancedMesh(form.wood,paint.bark,capacity)
@@ -96,6 +129,12 @@ export class Forest{
   update(camera:T.PerspectiveCamera,frustum:T.Frustum,hidden:boolean,time:number,sky:Sky){
     this.paint.update(time,sky,camera.position)
     const eye=camera.position
+    const boughs=this.boughs
+    if(boughs){
+      const dist=boughs.boundingSphere!.distanceToPoint(eye)
+      boughs.visible=!hidden&&dist<this.reach
+      boughs.castShadow=dist<32
+    }
     if(hidden){
       for(const {wood,leaves} of this.model)wood.visible=leaves.visible=false
       this.last.x=Infinity;this.visible=0

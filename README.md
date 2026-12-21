@@ -11,6 +11,8 @@
 
 引擎、玩法和校园建模都在本仓库的 **[`main`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main)** 分支。请从这里 Fork，向同一个仓库提交 PR。[`gh-pages`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/gh-pages) 存放网页发布文件。本项目由社区制作，非学校官方产品。
 
+**[去创客空间看夜景](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.maker18.door)**　按 **P** 点手机顶部的天气卡片，选「夜晚」，再按 **C** 走进展厅。也可以沿着[启林南连廊](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.qilin36.gallery)散步，或去[华山中庭](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.hs.yard)看树影。[拖动对比 16 处新旧画面](https://kevinyoung-kw.github.io/scau-four-seasons/studies/) · [给模型接灯光](engine/docs/practical-lighting.md)
+
 **[去四楼约阿澄打球](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#sport.bird.4)**　到场边长凳旁按 **E**，按 **1 / 2 / 3** 选练习、友谊或挑战。等阿澄起身、双方走到发接球区，按 **J** 发长球、**R** 发短球，高点按 **K** 扣杀。先得五分。按 **X** 可以提前结束。[单打操作与接入](engine/docs/badminton-singles.md)
 
 **[坐紫荆小巴](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#shuttle.taishan9)**　站在路边面向驶近的小巴，按 **E** 招手。也可按 **P** 打开「呼叫小八」，选站候车。到右侧踏步旁按 **F** 上车，再在手机里选「到站下车」。[五站环线与乘车](engine/docs/zijing-loop.md)

@@ -1,0 +1,45 @@
+{
+  "schema": 1,
+  "sha256": "16d4ca4b1b83cd020c8ec310f91335e2b4a20bb8a8ae2f1c2bd5abc9a745b84d",
+  "tint": "#ffe0b3",
+  "day": 0.39,
+  "pitch": 0.14,
+  "parts": [
+    {
+      "node": "maker18.paint",
+      "first": 38146,
+      "faces": 144,
+      "source": "taishan-maker18.0421541f66887a91d2e0",
+      "kind": "down",
+      "power": 1.18,
+      "reach": 5.3,
+      "ink": "#ffe9c2"
+    },
+    {
+      "node": "maker18.paint",
+      "first": 39154,
+      "faces": 212,
+      "source": "taishan-maker18.7eb1bf7ee4cd99d5e8eb",
+      "kind": "down",
+      "power": 0.16,
+      "reach": 1.15,
+      "ink": "#ffe9c2"
+    },
+    {
+      "node": "maker18.paint",
+      "first": 39498,
+      "faces": 156,
+      "source": "taishan-maker18.7d98f19f0536c6d84255",
+      "kind": "down",
+      "power": 1.31,
+      "reach": 5.4
+    },
+    {
+      "node": "maker18.paint",
+      "first": 42686,
+      "faces": 12,
+      "source": "taishan-maker18.2e8cab1ba90d4c40e564",
+      "kind": "tile"
+    }
+  ]
+}

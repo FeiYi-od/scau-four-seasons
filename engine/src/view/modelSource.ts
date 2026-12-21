@@ -2,7 +2,7 @@
 import * as T from 'three'
 import type {GLTF} from 'three/addons/loaders/GLTFLoader.js'
 import type {WorldDef} from '../content/schema'
-import {instanceLevel,sourceInstance} from './partitions'
+import {instanceLevel,sourceInstance,partitionSource} from './partitions'
 
 type Link={object:string;pieces:string[];role:string;node?:string;host?:string}
 type Export={schema:1;blend:string;collection:string;asset:string;links:Record<string,Link>}
@@ -46,13 +46,39 @@ export function registerComponents(mesh:T.InstancedMesh,components:readonly Deri
     throw Error('Invalid derived instance mapping')
   derived.set(mesh,components)
 }
+// Replacement surfaces can subdivide a known triangle while retaining the
+// exact authored parent. Bind to this mesh and these buffers, never GLTF extras.
+type Children={detail:T.BufferGeometry;position:T.BufferAttribute|T.InterleavedBufferAttribute;
+  index:T.BufferAttribute|null;parents:Uint16Array|Uint32Array}
+const children=new WeakMap<T.Mesh,Children>()
+export function refineSurface(mesh:T.Mesh,detail:T.BufferGeometry,parents:Uint16Array|Uint32Array){
+  const prev=mesh.geometry
+  const faces=(prev.index?.count??prev.getAttribute('position').count)/3
+  const position=detail.getAttribute('position')
+  const registered=origins.get(mesh)
+  if(mesh instanceof T.InstancedMesh||children.has(mesh)||prev===detail||!position||
+    registered&&(prev.index!==registered.index||prev.getAttribute('position')!==registered.position)||
+    (detail.index?.count??position.count)!==parents.length*3||!parents.length||!Number.isInteger(faces)||
+    parents.some(n=>n>=faces))throw Error('Invalid surface subdivision')
+  children.set(mesh,{detail,position,index:detail.index,parents:parents.slice()})
+  mesh.geometry=detail
+}
+
 const overlays=new WeakMap<T.Mesh,(face:number)=>T.Object3D|undefined>()
 
 /** Legacy sources can add a digest-checked lookup, without embedding
  * campus-specific rules or a second world catalogue in the picker. */
 export function registerLookup(root:T.Object3D,fn:Lookup){adapters.set(root,fn)}
 /** Generated overlays can identify their authored attachment per face. */
+const attachments=new WeakMap<T.Mesh,{source:T.Mesh;id:string}>()
 export function registerOverlay(mesh:T.Mesh,fn:(face:number)=>T.Object3D|undefined){overlays.set(mesh,fn)}
+/** A trim detail can belong to an entire signed component, with no one-to-one
+ * parent triangle. Never supply its own face numbers as exported addresses. */
+export function registerFitting(mesh:T.Mesh,source:T.Mesh,start:number,count:number){
+  registerOverlay(mesh,()=>source)
+  const span=origins.get(source)?.spans?.find(([at,n])=>start===at&&count===n)
+  if(span)attachments.set(mesh,{source,id:span[2]})
+}
 
 /** Run once before any batching. Keep only node addresses, exported links
  * and references to the original triangle buffers; never retain GLTFParser,
@@ -121,6 +147,7 @@ export function modelHit(def:WorldDef,mesh:T.Mesh,hit:{face:Face;faceIndex?:numb
   const tier=instanced?instanceLevel(mesh):undefined
   const overlay=overlays.get(mesh)?.(hit.faceIndex??-1)
   const source=overlay??component?.source??tier?.source??mesh
+  const fitting=overlay&&attachments.get(mesh)
   const original=origins.get(source)
   if(!original)return
   const {root,ref,index}=original,asset=def.models[ref.asset]
@@ -131,12 +158,19 @@ export function modelHit(def:WorldDef,mesh:T.Mesh,hit:{face:Face;faceIndex?:numb
   const binding=original.binding??adapters.get(root)?.({...ref,ordinal,position,sha256})
   const changed=index!==mesh.geometry.index
   const custom=overlay||component||tier?.kind==='detail'||!tier&&original.position!==mesh.geometry.getAttribute('position')
-  const face=custom?undefined:changed?originalTriangle(index,hit.face):hit.faceIndex??undefined
+  const child=custom&&!overlay&&!instanced&&children.get(mesh)
+  let parent:number|undefined
+  if(child&&child.position===mesh.geometry.getAttribute('position')&&child.index===child.detail.index){
+    const triangle=child.detail===mesh.geometry?hit.faceIndex:
+      child.detail===partitionSource(mesh.geometry)?originalTriangle(child.index,hit.face):undefined
+    if(triangle!=null)parent=child.parents[triangle]
+  }
+  const face=custom?parent:changed?originalTriangle(index,hit.face):hit.faceIndex??undefined
   const level=overlay?'overlay':tier?.kind??(custom?'detail':changed?'filtered':'source')
   return {
     entity:component?.entity??binding?.entity,
     part:component?.entity??binding?.part,
     blender:binding?.blender,
-    glb:{...ref,sourceId:partAt(original.spans,face)??original.sourceIds?.[ordinal??0],component:component?.component??ref.component,path,sha256,level,ordinal,position,face}
+    glb:{...ref,sourceId:fitting?.source===source?fitting.id:partAt(original.spans,face)??original.sourceIds?.[ordinal??0],component:component?.component??ref.component,path,sha256,level,ordinal,position,face}
   }
 }

@@ -101,7 +101,7 @@ function apply(item:Item,span:Span,chunk:Chunk,tones:ReturnType<typeof pigments>
      mesh.scale.x!==.0005)return 0
   const x=mesh.position.x-item.p[0],y=mesh.position.y-item.p[1],z=mesh.position.z-item.p[2],s=mesh.scale.x
   const previous=g.getAttribute('paneCorner')?.array
-  let packed=previous instanceof Uint16Array?previous:undefined
+  let packed=previous instanceof Uint16Array||previous instanceof Float32Array?previous:undefined
   let slots:Uint16Array|undefined
   const {start,end}=meridian(item.profile)
   const pos=new Float64Array(9),radii=new Float64Array(3),levels=new Int32Array(3)

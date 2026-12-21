@@ -22,6 +22,8 @@ const mobile=process.env.MOBILE==='1'
 const viewport=mobile?{width:390,height:844}:{width:+(process.env.WIDTH||1344),height:+(process.env.HEIGHT||790)}
 const target=process.env.QA_OUT||'local/photometry'
 const count=+(process.env.SAMPLES??7)
+const live=Number(process.env.LIVE_FRAMES??0)
+assert(Number.isInteger(live)&&live>=0&&live<=600)
 const url=new URL(process.env.WUSHAN_URL||'http://127.0.0.1:4187/')
 url.searchParams.set('capture','')
 const browser=await launch()
@@ -43,7 +45,7 @@ try{
   await page.evaluate(()=>document.activeElement?.blur())
   for(const [key,place,hour,mode='clear'] of cases){
     if(args.length&&!args.includes(key))continue
-    const row=await page.evaluate(async({place,hour,mode,count})=>{
+    const row=await page.evaluate(async({place,hour,mode,count,live})=>{
       const w=window.wushan
       const step=(cmd,n)=>{w.command(cmd);return w.renderSteps(n)}
       step({type:'cycle',pace:'paused'},1)
@@ -54,6 +56,17 @@ try{
       for(let i=0;i<28;i++)w.renderSteps(10)
       const state=w.data().state
       const cam=w.renderSteps(0).camera
+      // Yield to the compositor so visibility results can reach WebGL.
+      // Do not advance the simulation or change the comparison camera.
+      const records=[]
+      for(let i=0;i<live;i++){
+        await new Promise(requestAnimationFrame)
+        const start=performance.now()
+        w.renderSteps(0)
+        const cpu=performance.now()-start
+        const {draws,triangles,water}=w.metrics()
+        records.push({start,cpu,draws,triangles,reflection:water?.reflection,hidden:water?.hidden})
+      }
       const profiles=[]
       for(let i=0;i<count;i++)profiles.push(w.profile().total)
       const image=w.renderSteps(0,true)
@@ -73,9 +86,9 @@ try{
         for(let i=0;i<256;i++)if((c+=hist[i])>=n*p)return i
       })
       return {image:image.image,width,height,quantiles,clipped:clipped/n,black:black/n,
-        mean:brightness/n,profiles,tick:state.tick,actor:state.actor.p,weather:state.weather,
+        mean:brightness/n,profiles,records,tick:state.tick,actor:state.actor.p,weather:state.weather,
         camera:cam,metrics:w.metrics(),rejected:w.events(0).events.filter(r=>r.type==='command.rejected')}
-    },{place,hour,mode,count})
+    },{place,hour,mode,count,live})
     assert.equal(row.rejected.length,0,'rejected '+key)
     assert.equal(row.weather.mode,mode)
     assert(row.quantiles[5]>row.quantiles[1]+14,'empty frame '+key)

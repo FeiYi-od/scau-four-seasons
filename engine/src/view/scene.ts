@@ -46,6 +46,7 @@ import {palmSockets} from '../systems/palmSockets'
 import {liftPhase} from '../systems/rightBike'
 import {rightingPose} from './avatar/righting'
 import {attachStand,hingeStand,SIDE_STAND_ANGLE,helmetOffset} from './vehicle'
+import {Practicals} from './lighting/practicals'
 import {VehicleBeam} from './vehicleBeam'
 import {contact,prop} from './props'
 import {crouchDepth} from '../systems/stance'
@@ -95,6 +96,7 @@ function prepare(group:T.Object3D){
   })
 }
 export class View{
+  private readonly practicals=new Practicals()
   private near?:NearbyParts
   renderer:T.WebGLRenderer
   camera=new T.PerspectiveCamera(54,1,.055,330)
@@ -310,7 +312,9 @@ export class View{
     this.weather=new Precipitation(this.scene,w,compact||this.software)
     this.water=createWater(this.scene,w,this.sky,this.weather,compact,this.software)
     this.layer=mountLayer({world:w,renderer,weather:this.weather,scene:this.scene,sky:this.sky,compact,software:this.software,
-      regional:data.regional,prepareRegion:group=>{prepare(group);this.lowPower?.add(group)},
+      regional:data.regional,prepareRegion:(group,asset)=>{prepare(group)
+        if(!this.software)this.practicals.install(group,asset)
+        this.lowPower?.add(group)},
       partition:group=>{this.lowPower?.add(group);this.partitions.add(group)}})
     const scheduled=new Set(data.regional?.entries.map(r=>r.entity))
     if(scheduled.size&&!this.landscape)throw Error('Missing regional presentation adapter')
@@ -328,6 +332,7 @@ export class View{
       const tool=e.grip?.tool?bindTool(e,mesh):undefined
       prepare(mesh)
       this.layer?.attach(e,mesh)
+      if(__GLB__&&view.asset&&!this.software)this.practicals.install(mesh,view.asset)
       this.scene.add(mesh)
       if(__GLB__&&__SPATIAL__&&view.asset==='huize'&&w.def.models.huizeDetail)
         this.near=new NearbyParts(mesh,'huizeDetail',w.def.models.huizeDetail,prepare)
@@ -1141,7 +1146,7 @@ export class View{
     try{
       this.shuttle.cover(this.w.state,this.bindings)
       if(this.water?.throughWater)this.water.render(this.renderer,this.camera)
-      else if(this.finish)this.finish.render(this.renderer,this.scene,this.camera,this.contactShading)
+      else if(this.finish)this.finish.render(this.renderer,this.scene,this.camera,this.contactShading,this.sky)
       else this.renderer.render(this.scene,this.camera)
     }finally{this.shuttle.restore()}
   }
@@ -1235,10 +1240,11 @@ export class View{
     const interior=w.state.weather.covered?1:0
     this.roof+=(interior-this.roof)*(1-Math.exp(-dt*3))
     // A turn of the chase camera should never take the subject out of a lamp pool.
-    const lamp=interior?this.landscape?.lampAt(s.actor.p)??0:0
+    const lamp=interior?Math.max(this.landscape?.lampAt(s.actor.p)??0,.47*this.practicals.at(s.actor.p)):0
     this.lamplight+=(lamp-this.lamplight)*(1-Math.exp(-dt*8))
     const enclosure=this.weather.enclosure(eye,cam.quaternion)
     this.sky.update(s.tick/HZ,s.hour,eye,this.roof,s.weather,w.def.sky,this.lamplight,enclosure)
+    this.practicals.update(this.sky.day)
     this.beam.update(s)
     this.weather.update(this.sky.fog.color)
     this.lowPower?.update(this.sky)
@@ -1314,6 +1320,6 @@ export class View{
   }
   get metrics(){
     const {render,memory}=this.renderer.info
-    return {journey:this.journey.metrics,transit:this.transit?.metrics,fleet:this.shared?.metrics,beam:this.beam.metrics,campus:this.landscape?.metrics,physics:this.w.physics.stream?.stats,software:this.software,contactShading:this.contactShading,frame:this.drawFrame,weather:this.weather.metrics,water:this.water?.metrics,draws:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,scale:this.scale}
+    return {practicals:this.practicals.metrics,journey:this.journey.metrics,transit:this.transit?.metrics,fleet:this.shared?.metrics,beam:this.beam.metrics,campus:this.landscape?.metrics,physics:this.w.physics.stream?.stats,software:this.software,contactShading:this.contactShading,frame:this.drawFrame,weather:this.weather.metrics,water:this.water?.metrics,draws:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,scale:this.scale}
   }
 }

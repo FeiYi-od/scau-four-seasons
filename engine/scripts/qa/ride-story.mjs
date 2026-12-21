@@ -22,7 +22,6 @@ page.on('console',m=>{if(m.type()==='error'||/INVALID_OPERATION|shader error/i.t
 const xy=(a,b)=>Math.hypot(a[0]-b[0],a[2]-b[2])
 const angle=(a,b)=>Math.atan2(a[0]-b[0],a[2]-b[2])
 const wrap=x=>Math.atan2(Math.sin(x),Math.cos(x))
-const clip=(x,lim)=>Math.max(-lim,Math.min(lim,x))
 const key=page.keyboard,mouse=page.mouse,held=new Set()
 const hold=async(...list)=>{
   for(const code of held)if(!list.includes(code)){held.delete(code);await key.up(code)}
@@ -30,7 +29,7 @@ const hold=async(...list)=>{
 }
 const clean=async()=>{await mouse.move(-13,-13);await page.evaluate(()=>document.activeElement?.blur())}
 const click=async code=>page.locator('#world-map [data-action="'+code+'"]:visible').first().click()
-const snap=async name=>{await clean();await page.screenshot({path:dir+'/'+name+'.png',animations:'disabled'})}
+const snap=async name=>{if(!await page.evaluate(()=>!!document.pointerLockElement))await clean();await page.screenshot({path:dir+'/'+name+'.png',animations:'disabled'})}
 let row,firstTick
 async function draw(label,n=sample,save=true){
   row=await page.evaluate(([id,n])=>{
@@ -52,12 +51,15 @@ async function draw(label,n=sample,save=true){
     course.push({...row,label})
   }
 }
-const look=async(yaw,pitch=-.035)=>{
-  const dx=-clip(wrap(yaw-row.yaw),3.6/rate)/.00345
-  const dy=-clip(pitch-row.pitch,1.05/rate)/.0026
-  if(Math.abs(dx)+Math.abs(dy)<.39)return
-  await mouse.move(650,380);await mouse.down()
-  await mouse.move(650+dx,380+dy);await mouse.up();await mouse.move(-12,-12)
+// A movement key can engage relative look. Moving an absolute automation
+// cursor between frames then creates a phantom turn. Use the same keyboard
+// control scheme available to a player without a mouse. Park the pointer
+// before walking, not during each turn.
+const steer=async(yaw,pitch,...move)=>{
+  const dy=wrap(yaw-row.yaw),dp=pitch-row.pitch
+  if(Math.abs(dy)>1.16/rate)move.push(dy>0?'ArrowLeft':'ArrowRight')
+  if(Math.abs(dp)>.74/rate)move.push(dp>0?'ArrowUp':'ArrowDown')
+  await hold(...move)
 }
 async function wait(ticks,label){
   for(let t=0;t<ticks;t+=sample)await draw(label)
@@ -97,16 +99,15 @@ try{
       if(d<best-.012){best=d;stale=0}
       if((stale+=sample)>140)throw Error('Blocked @'+i+' '+JSON.stringify({q,row}))
       const yaw=angle(pos,q),turn=Math.abs(wrap(yaw-row.yaw))
-      if(turn>1.04)await hold()
-      else if(d>(last?1.98:1.45)&&turn<.49)await hold('w','Shift')
-      else await hold('w')
-      await look(yaw,last?-.14:-.018)
+      const move=turn>1.04?[]:d>(last?1.98:1.45)&&turn<.49?['w','Shift']:['w']
+      await steer(yaw,last?-.14:-.018,...move)
       await draw(label)
     }
     if(i===6||i===15)await snap(i===6?'03-lane':'04-arcade')
   }
   await hold()
-  for(let t=0;t<86;t+=sample){await look(angle(row.p,bike),-.27);await draw('选车')}
+  for(let t=0;t<86;t+=sample){await steer(angle(row.p,bike),-.27);await draw('选车')}
+  await hold()
   assert(xy(row.p,bike)<1.45)
   await snap('05-found')
   await key.press('e')

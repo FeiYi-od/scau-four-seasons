@@ -5,12 +5,24 @@ import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
+import {matchesPlace,placeMatcher} from '../src/content/places'
 import {Navigation} from '../src/systems/route'
 import {clamp,dist,look,plane,wave} from '../src/kernel/math'
 import {bend,remaining} from '../src/ui/cartography'
 import type {Vec} from '../src/content/schema'
 await ready()
 const def=compile(loadSources('campus'),'campus')
+
+test('the gym and court are discoverable by venue and sport without confusing separate floors',()=>{
+  const places=(q:string)=>def.entities.filter(e=>e.anchor?.travel&&matchesPlace(def,e,placeMatcher(q))).map(e=>e.id)
+  for(const query of ['体育馆','竞赛馆','篮球场','体育馆主球场','投篮','打篮球','打羽毛球'])
+    assert.ok(places(query).includes('arena.point.court'),query)
+  for(const id of ['arena.point.lobby','arena.point.north'])assert.ok(places('体育馆').includes(id))
+  assert.ok(places('打羽毛球').includes('sport.bird.4'))
+  assert.ok(!places('篮球场').includes('sport.bird.4'))
+  assert.ok(!places('篮球场').includes('arena.point.lobby'))
+  assert.ok(!places('体育馆').includes('arena.point.plaza'))
+})
 
 test('navigation / an ordered lock redirects immediately, walk through the west arcade, unlock to return',()=>{
   const w=new World(def,true)

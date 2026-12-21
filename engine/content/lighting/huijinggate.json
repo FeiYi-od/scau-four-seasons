@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sha256": "6f8bf756d460ff1bf46b4055d499d8bcb2c97138b86983cf8e8346172dd2f9e0",
+  "tint": "#ffe1ab",
+  "day": 0,
+  "pitch": 0.14,
+  "parts": [
+    {
+      "node": "huijinggate.paint",
+      "first": 4468,
+      "faces": 288,
+      "source": "taishan-huijinggate.ddd0e0d8c996810aecd2",
+      "kind": "globe",
+      "power": 2.1,
+      "reach": 6.4
+    }
+  ]
+}

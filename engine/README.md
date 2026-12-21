@@ -1,10 +1,12 @@
 # 五山引擎 · Wushan Engine
 
-[共建首页](../README.md) · [源代码](src/) · [事件目录](src/kernel/catalog.ts) · [物理与状态](src/kernel/world.ts) · [创作接口](src/authoring/) · [测试](tests/) · [许可与资产](LICENSING.md) · [校园美术库](docs/campus-art.md) · [地表装配](docs/map-assembly.md)
+[共建首页](../README.md) · [光影与建模验收](docs/visual-fieldwork.md) · [源代码](src/) · [事件目录](src/kernel/catalog.ts) · [物理与状态](src/kernel/world.ts) · [创作接口](src/authoring/) · [测试](tests/) · [许可与资产](LICENSING.md) · [校园美术库](docs/campus-art.md) · [地表装配](docs/map-assembly.md)
 
 这里是《游历五山》的可编译源代码。日常开发请从[共建仓的 `main` 分支](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main/engine)开始。要复现高清传送与人物工坊 06 这一版，可[查看 2026-12-20 修订版源码](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.1/engine)或[下载整仓 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.1.zip)。
 
-[本次发布](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261221.2/engine)可以从[四楼 4 号场](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#sport.bird.4)或[泰山九栋站](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#shuttle.taishan9)进入。按 **E** 约球，或按 **P** 打开「呼叫小八」。[羽毛球单打](docs/badminton-singles.md)讲解球友如何从长凳起身、走到场上和归座。[紫荆环线](docs/zijing-loop.md)说明拦车、选站、乘客上下车和调车条件。
+[校园光影与建模](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261221.3/engine)可以在[创客空间](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.maker18.door)按 **P**，点手机顶部的天气卡片切到夜晚。沿[宁荫湖](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.ningyin)看夕阳，或在[光影对照页](https://kevinyoung-kw.github.io/scau-four-seasons/studies/)拖动分界线。新版本增加灯具遮光、树冠与花槽细节、随天色变化的窗面，并减少不可见水面的重复绘制。召车到身边后会保留正在跟随的路线。改灯具先看[灯光接入](docs/practical-lighting.md)，复查取景、外墙来源与性能请看[现场验收](docs/visual-fieldwork.md)。
+
+[羽毛球与小巴](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261221.2/engine)可以从[四楼 4 号场](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#sport.bird.4)或[泰山九栋站](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#shuttle.taishan9)进入。按 **E** 约球，或按 **P** 打开「呼叫小八」。[羽毛球单打](docs/badminton-singles.md)讲解球友如何从长凳起身、走到场上和归座。[紫荆环线](docs/zijing-loop.md)说明拦车、选站、乘客上下车和调车条件。
 
 [六一球场、自动驾驶与电影跟拍](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.5/engine)可从[球门前](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#liuyi.kickoff)体验。读[足球与对话接入](docs/football.md)、[货斗与车顶](docs/baskets.md)和[共建能力索引](../docs/REUSE.md)可找到玩法数据、输入、物理判定、事件和测试。
 

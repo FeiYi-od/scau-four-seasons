@@ -68,11 +68,10 @@ export function paneCorners(p:Int16Array,ink:Uint8Array,x:number,y:number,z:numb
   return corners
 }
 
-export const glazing=/*glsl*/`
+export const windowSky=/*glsl*/`
 uniform vec3 reflectedTop,reflectedCloud,reflectedSun;
 uniform sampler2D reflectedNoise;
 uniform float reflectedTime,reflectedMist;
-varying vec3 panel;
 vec3 angularSky(vec3 r,float cloud){
   // A filtered view of the actual drifting cloud deck. Keep the same
   // angular projection, density boundary, time and low sun as atmosphere.
@@ -101,6 +100,8 @@ float overhead(vec3 q){
   return crown.r*reach*smoothstep(.9,4.,h)*(1.-smoothstep(7.,11.,h));
 }
 `
+
+export const glazing=windowSky+'varying vec3 panel;\n'
 
 export const pane=/*glsl*/`
       float framed=step(.5,panel.z);

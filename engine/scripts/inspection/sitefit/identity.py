@@ -48,7 +48,7 @@ def transform(site,p):
     c*=t['scale'];s*=t['scale']
     return p@np.array([[c,s,0],[-s,c,0],[0,0,1.]])+t['translation']
 
-def match_plants(pack,sites=('xy','js','hs')):
+def match_plants(pack,sites=('xy','js','hs'),select=None):
     generate,source=generator(pack)
     groups=load('groups')
     for key in sites:
@@ -74,6 +74,11 @@ def match_plants(pack,sites=('xy','js','hs')):
             pos=np.rint((transform(site,p)-centre)/step)
             n=np.cross((pos[:,1]-pos[:,0])*step,(pos[:,2]-pos[:,0])*step)
             keep=np.linalg.norm(n,axis=1)>1.e-10
+            if select is not None:
+                selected=select(site,source_id,p,col,is_base)
+                if selected is None:continue
+                check(selected.dtype==bool and selected.shape==keep.shape,'Invalid component selector')
+                keep &= selected
             local=pos.astype('<i2')
             ids=packed(local,col)
             source_id.update(radius=np.quantile(np.linalg.norm(p[:,:,:2]-np.array(source_id['source'].get('at')[:2] if source_id['kind']=='trees' else source_id['source'][:2]),axis=2),.992),

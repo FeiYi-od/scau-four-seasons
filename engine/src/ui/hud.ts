@@ -606,7 +606,8 @@ export class HUD{
         if(at)send({type:'pin',p:[...at]})
         break
       }
-      case 'summon':case 'travel':case 'mark':case 'grab':case 'right':case 'ride':send({type:name,id});break
+      case 'summon':send({type:'summon',id,keepRoute:true});break
+      case 'travel':case 'mark':case 'grab':case 'right':case 'ride':send({type:name,id});break
       case 'passenger':case 'cart-seat':send({type:'sit',id});break
       case 'take-seat':{const key=w.seatChoice()?.seat.slot;if(key)send({type:'sit',id:key});else this.notice(reasons['seat-blocked']);break}
       case 'panel':{

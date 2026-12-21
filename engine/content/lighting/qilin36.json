@@ -1,0 +1,35 @@
+{
+  "schema": 1,
+  "sha256": "2af23cadd91243aea6b50464b546fb610425d19802ceb658a93e7730128b6a0e",
+  "tint": "#ffebc7",
+  "day": 0.035,
+  "pitch": 0.32,
+  "parts": [
+    {
+      "node": "qilin36.paint",
+      "first": 261962,
+      "faces": 3168,
+      "source": "qilin-south-36.5558a4d0fa430fa92875",
+      "kind": "down",
+      "power": 0.96,
+      "reach": 4.4
+    },
+    {
+      "node": "qilin36.paint",
+      "first": 371395,
+      "faces": 960,
+      "source": "qilin-south-36.fe8176e3ad1826f47336",
+      "kind": "down",
+      "power": 0.96,
+      "reach": 4.4
+    },
+    {
+      "node": "qilin36.linked.353",
+      "copies": 63,
+      "kind": "down",
+      "power": 1.22,
+      "reach": 4.2,
+      "ink": "#dbd5ac"
+    }
+  ]
+}

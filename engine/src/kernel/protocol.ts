@@ -36,7 +36,7 @@ export type Cmd =
  | {type:'look';yaw:number;pitch:number}
  | {type:'stand';at?:number|'cancel'}
  | {type:'jump'|'use'|'back'|'dismount'|'stow'|'cancel'|'unmark'|'untrack'|'recover'|'serve'}
- | {type:'summon';id:string;pickup?:number|'cancel'|'hail'}
+ | {type:'summon';id:string;pickup?:number|'cancel'|'hail';keepRoute?:boolean}
  | {type:'right'|'sit'|'grab'|'load'|'ride'|'travel'|'action'|'mark'|'track'|'invoke';id:string}
  | {type:'panel';id:string;open:boolean}
  | {type:'charge';value:number}
@@ -119,7 +119,7 @@ export const specs={
   dribble:{mode:'dribble',side:'hand?'},
   move:{forward:'-1..1',right:'-1..1',orient:'orientation?',vertical:'-1..1?',sprint:'boolean?',brake:'boolean?'},look:{yaw:'radians',pitch:'radians'},
   jump:{},sit:{id:'id'},stand:{at:'stop?'},use:{},panel:{id:'id',open:'boolean'},grab:{id:'id'},drop:{hand:'side?'}, charge:{value:'0..1'},turn:{radians:'radians'},throw:{charge:'0..1',assist:'boolean?'},
-  right:{id:'id'},load:{id:'id'},ride:{id:'id'},dismount:{},stow:{},bell:{id:'id?'},summon:{id:'id',pickup:'station?'},travel:{id:'id'},visit:{p:'vec3',yaw:'radians',pitch:'radians?'},back:{},mark:{id:'id'},unmark:{},track:{id:'id'},untrack:{},
+  right:{id:'id'},load:{id:'id'},ride:{id:'id'},dismount:{},stow:{},bell:{id:'id?'},summon:{id:'id',pickup:'station?',keepRoute:'boolean?'},travel:{id:'id'},visit:{p:'vec3',yaw:'radians',pitch:'radians?'},back:{},mark:{id:'id'},unmark:{},track:{id:'id'},untrack:{},
   action:{id:'id'},invoke:{id:'id'},cancel:{},recover:{},serve:{},cycle:{pace:'pace'},time:{hour:'0..24'},season:{value:'season'},weather:{mode:'weather',seconds:'0..60?'},pin:{p:'vec3'},
   'debug.pose':{p:'vec3',yaw:'radians',pitch:'radians?'},'debug.place':{id:'id',p:'vec3',yaw:'radians?',velocity:'vec3?'},
   'debug.gate':{id:'id',mode:'gate'}

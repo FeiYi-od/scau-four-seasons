@@ -3,6 +3,8 @@ import * as T from 'three'
 import type {View} from './scene'
 import {modelHit} from './modelSource'
 import {sourceInstance} from './partitions'
+import {branchRoots} from './botany/branches'
+import {crownCode} from '../adapters/siteSprays'
 import {families,family} from './botany/forms'
 
 /** An explicit author query in normalized canvas coordinates (top left = 0,0).
@@ -130,6 +132,10 @@ export function pick(view:View,u:number,v:number){
         treeRoot=new T.Vector3().setFromMatrixPosition(local).applyMatrix4(mesh.matrixWorld).toArray()
         treeCode=code
       }
+    }
+    if(!entity&&!glb&&atlas&&mesh instanceof T.InstancedMesh&&hit.instanceId!==undefined){
+      const root=branchRoots.get(mesh)?.[hit.instanceId]
+      if(root){treeRoot=[...root];treeCode=crownCode}
     }
     const component=tile&&index!=null?w.physics?.stream?.data.layers?.component(tile.page,tile.fragment+index):undefined
     if(!entity&&component&&w.defs.has(component.host))entity=component.host

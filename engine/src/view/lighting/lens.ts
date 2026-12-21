@@ -2,12 +2,12 @@
 // Operate only on linear scene colour. A solid colour must not acquire a
 // halo. Keep a local brightness reference separate from the highlight energy.
 const kernel=/*glsl*/`
-varying vec2 uv0;
 uniform sampler2D source;
 uniform vec2 texel;
 float luma(vec3 rgb){return dot(rgb,vec3(.2126,.7152,.0722));}
 `
 export const collect=kernel+/*glsl*/`
+// The same taps also mark the centre of each scattering tile.
 vec4 bright(vec2 offset){
   vec3 rgb=min(vec3(14.),texture2D(source,uv0+texel*offset).rgb);
   float y=luma(rgb);
@@ -18,12 +18,14 @@ vec4 bright(vec2 offset){
   return vec4(rgb*(hi/max(y,.0001)),y);
 }
 void main(){
+  sunPool=integrateAir(uv0);
   gl_FragColor=.25*(bright(vec2(-1.,-1.))+bright(vec2(1.,-1.))+
                       bright(vec2(-1., 1.))+bright(vec2(1., 1.)));
 }
 `
 
 export const diffuse=kernel+/*glsl*/`
+varying vec2 uv0;
 // Overlap the 2x2 bilinear footprints. A lone bright bulb moving halfway
 // across a pixel should retain its energy through the reduction.
 vec4 gather(vec2 offset){

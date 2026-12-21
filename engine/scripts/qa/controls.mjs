@@ -26,7 +26,10 @@ export async function controls(name,{place,vehicles=[],mobile=process.env.MOBILE
   let row,frame=0,rolling=false
   p.on('pageerror',e=>errors.push(e.message))
   p.on('console',m=>{if(m.type()==='error'||/INVALID_OPERATION|shader error/i.test(m.text()))errors.push(m.text().slice(0,190))})
-  const clean=async()=>{await p.mouse.move(-12,-12);await p.evaluate(()=>document.activeElement?.blur())}
+  const clean=async()=>{
+    if(!await p.evaluate(()=>!!document.pointerLockElement))await p.mouse.move(-12,-12)
+    await p.evaluate(()=>document.activeElement?.blur())
+  }
   const shot=async label=>{
     await clean();await cleanShot(p,dir+'/'+label+'.png')
     console.log(label,row?.t,row?.p.map(v=>+v.toFixed(3)),row?.riding??row?.held??'',row?.focus??'')
@@ -87,7 +90,8 @@ export async function controls(name,{place,vehicles=[],mobile=process.env.MOBILE
     if(distance(row.p,to)>.55)throw Error('Off course '+JSON.stringify({to,at:row.p,yaw}))
   }
   const action=async(key,id,within='#touch-buttons')=>{
-    await wakeControls(p,mobile)
+    // Keyboard controls work with a resting HUD, including under pointer lock.
+    if(mobile)await wakeControls(p,true)
     if(mobile)await p.locator(within+' [data-action="'+id+'"]:visible').first().tap()
     else if(key==='click')await p.mouse.click(viewport.width*.5,viewport.height*.5)
     else await p.keyboard.press(key)

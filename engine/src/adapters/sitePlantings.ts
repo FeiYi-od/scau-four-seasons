@@ -23,24 +23,13 @@ export function matchPlanting(atlas:Base,data:PlantData){
   if(data.geometry!==atlas.geometry.sha256||data.source!==atlas.source||data.contact!==atlas.contact.sha256)return
   return new SitePlantings(atlas,data)
 }
-export class SitePlantings{
+/** Both whole trees and individual leaf clusters can replace a signed set
+ * of faces. Keep the address space, and never filter a neighbouring face. */
+export class PlantMask{
   private chunks=new Map<string,Map<number,ChunkSelection>>()
-  readonly trees:PlantSpec[]
-  readonly byId=new Map<string,PlantSpec>()
-  constructor(atlas:Base,readonly spec:PlantData){
-    valid(spec.schema===1&&/^[a-f0-9]{64}$/.test(spec.planting))
-    this.trees=spec.trees
-    const totals=this.trees.map(tree=>{
-      valid(!this.byId.has(tree.id)&&tree.id==='site.tree.'+tree.source&&tree.p.length===3&&tree.p.every(Number.isFinite))
-      valid(tree.h>0&&tree.h<100&&tree.radius>0&&tree.radius<40&&tree.white>=0&&tree.white<tree.h&&
-        Number.isSafeInteger(tree.code)&&tree.code>=0&&tree.code<=8&&Number.isSafeInteger(tree.faces)&&tree.faces>0)
-      valid(tree.contact.spans.length>0&&tree.contact.spans.every(([id,at,n])=>id.startsWith('surface.')&&
-        Number.isSafeInteger(at)&&at>=0&&Number.isSafeInteger(n)&&n>0))
-      this.byId.set(tree.id,tree)
-      return tree.faces
-    })
+  constructor(atlas:Pick<Base,'pages'>,pages:PlantData['pages'],totals:number[]){
     const known=new Map(atlas.pages.map(row=>[row[11],row[3]]))
-    for(const [key,rows] of Object.entries(spec.pages)){
+    for(const [key,rows] of Object.entries(pages)){
       const n=known.get(key)??0
       valid(n>0)
       const page=new Map<number,ChunkSelection>()
@@ -78,5 +67,26 @@ export class SitePlantings{
     }
     for(;from<(count+extra)*3;from++)a[k++]=from
     return a
+  }
+}
+
+export class SitePlantings extends PlantMask{
+  readonly trees:PlantSpec[]
+  readonly byId:Map<string,PlantSpec>
+  constructor(atlas:Base,readonly spec:PlantData){
+    valid(spec.schema===1&&/^[a-f0-9]{64}$/.test(spec.planting))
+    const byId=new Map<string,PlantSpec>()
+    const totals=spec.trees.map(tree=>{
+      valid(!byId.has(tree.id)&&tree.id==='site.tree.'+tree.source&&tree.p.length===3&&tree.p.every(Number.isFinite))
+      valid(tree.h>0&&tree.h<100&&tree.radius>0&&tree.radius<40&&tree.white>=0&&tree.white<tree.h&&
+        Number.isSafeInteger(tree.code)&&tree.code>=0&&tree.code<=8&&Number.isSafeInteger(tree.faces)&&tree.faces>0)
+      valid(tree.contact.spans.length>0&&tree.contact.spans.every(([id,at,n])=>id.startsWith('surface.')&&
+        Number.isSafeInteger(at)&&at>=0&&Number.isSafeInteger(n)&&n>0))
+      byId.set(tree.id,tree)
+      return tree.faces
+    })
+    super(atlas,spec.pages,totals)
+    this.byId=byId
+    this.trees=spec.trees
   }
 }

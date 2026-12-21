@@ -485,7 +485,7 @@ export class World{
       case 'stow':
         this.emit('equipment.stowed','player',a.helmet)
         delete a.helmet;return
-      case 'summon':return this.summon(c.id,c.pickup)
+      case 'summon':return this.summon(c.id,c.pickup,c.keepRoute)
       case 'bell':{
         const id=c.id??a.riding
         if(!id)return 'not-riding'
@@ -1846,7 +1846,7 @@ export class World{
   hailable(){
     for(const id of services.keys())if(hailPoint(this,id,true))return id
   }
-  private summon(id:string,pickup?:number|'cancel'|'hail'){
+  private summon(id:string,pickup?:number|'cancel'|'hail',keepRoute=false){
     const a=this.actor,p=this.physics,e=this.defs.get(id)
     if(!e?.ride?.summon||e.body?.shape!=='box')return 'not-summonable'
     const vehicle=this.state.vehicles[id]
@@ -1955,12 +1955,20 @@ export class World{
       delete v.coast;delete v.axles;delete v.lastScrape;delete v.engine
       if(fit.springs)v.springs=fit.springs
       delete a.arrivalAim
-      this.trackMission(undefined,'summon')
-      a.destination=id
+      // A vehicle delivered within boarding distance is a means to reach
+      // the current destination. Keep its receipt (or mission owner) intact.
+      // A remote pickup still needs directions. Replaying untagged commands
+      // must retain the original explicit find-vehicle semantics.
+      const keep=keepRoute&&close&&!!(this.state.mission||a.destination&&a.destination!==id)
+      if(!keep){
+        this.trackMission(undefined,'summon')
+        a.destination=id
+      }
       v.lastUsed=this.state.tick
       if(close)a.preferred=id
       else delete a.preferred
-      const cause=this.causes.navigation=this.emit('vehicle.summoned',id,'player',{p:to,odometer:v.odometer,close}).id
+      const cause=this.emit('vehicle.summoned',id,'player',{p:to,odometer:v.odometer,close}).id
+      if(!keep)this.causes.navigation=cause
       if(v.fall){
         p.balance(e,'loose',v.steer)
         v.fall={phase:'loose',since:this.state.tick,cause,quiet:0}

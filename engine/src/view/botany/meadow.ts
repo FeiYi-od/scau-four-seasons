@@ -48,7 +48,7 @@ void main(){
   p+=sprig*growth;
   p.y-=.013;
   float dry=clamp(variation.g*.63+seed*.18+uv.x*.19,.0,1.);
-  vec3 blade=mix(vec3(.035,.093,.031),vec3(.19,.286,.054),dry);
+  vec3 blade=mix(vec3(.033,.094,.034),vec3(.134,.237,.054),dry);
   if(groundSeason==1.)blade*=vec3(.79,.96,.84);
   if(groundSeason==2.)blade*=vec3(1.16,1.,.78);
   if(groundSeason==3.)blade=mix(blade,vec3(.297,.246,.087),.4);

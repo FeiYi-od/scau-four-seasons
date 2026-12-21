@@ -4,7 +4,14 @@ import {reflectionPose} from './reflection'
 
 type Indices=Uint32Array|Uint16Array
 type Cell={box:T.Box3;levels:Indices[];last:number}
-type Batch={mesh:T.Mesh;detailScale:number;signs:boolean;cells:Cell[];draw:T.BufferAttribute;count:number}
+// A refined surface may be partitioned again after a planter or leaf
+// replacement. Only the buffer identity registered here may remap clicks.
+const cutFrom=new WeakMap<T.BufferGeometry,{source:T.BufferGeometry;draw:T.BufferAttribute}>()
+export function partitionSource(g:T.BufferGeometry){
+  const ref=cutFrom.get(g)
+  return ref&&g.index===ref.draw?ref.source:undefined
+}
+type Batch={mesh:T.Mesh;parkedMask?:number;detailScale:number;signs:boolean;cells:Cell[];draw:T.BufferAttribute;count:number}
 export type InstanceDetail={geometry:T.BufferGeometry;material?:T.Material|T.Material[];enter:number;leave:number;sourceOrdinal?:boolean;reflectOriginal?:boolean}
 type Near={mesh:T.InstancedMesh;enter2:number;leave2:number;selected:Uint8Array;ordinal?:T.InstancedBufferAttribute}
 type SiteBands={near:number;reach:number;faces:number[];rooms?:number[][]}
@@ -98,15 +105,23 @@ export class Partitions{
       const bound=detail.geometry.boundingSphere!
       reach=Math.max(reach,bound.radius+bound.center.distanceTo(s.center))
     }
+    // Culling just against the player view still sends the entire
+    // building into small shadow maps and mirrors. Bound every original
+    // placement and both detail tiers in *local* space. Never compute
+    // this from the visible prefix (it changes when the player turns).
+    const extent=new T.Sphere(),one=new T.Sphere()
     for(let i=0;i<mesh.count;i++){
-      m.fromArray(source,i*16).premultiply(mesh.matrixWorld)
+      m.fromArray(source,i*16)
+      extent.union(one.set(s.center,reach+.01).applyMatrix4(m))
+      m.premultiply(mesh.matrixWorld)
       this.point.copy(s.center).applyMatrix4(m).toArray(world,i*3)
       radius=Math.max(radius,reach*m.getMaxScaleOnAxis())
     }
     const colors=mesh.instanceColor?new Float32Array(mesh.instanceColor.array):undefined
     const batch:Repeated={mesh,source,colors,radius:radius+.63,world}
     function prepare(instance:T.InstancedMesh){
-      instance.frustumCulled=false
+      instance.boundingSphere=extent.clone()
+      instance.frustumCulled=mesh.frustumCulled
       instance.instanceMatrix.setUsage(T.DynamicDrawUsage)
       instance.instanceColor?.setUsage(T.DynamicDrawUsage)
       indices.set(instance,Uint32Array.from({length:mesh.count},(_,i)=>i))
@@ -198,7 +213,8 @@ export class Partitions{
     const draw=new T.BufferAttribute(new Type(idx.count),1)
     draw.setUsage(T.DynamicDrawUsage);out.setIndex(draw)
     out.boundingBox=g.boundingBox;out.boundingSphere=g.boundingSphere
-    mesh.geometry=out;mesh.frustumCulled=false
+    cutFrom.set(out,{source:g,draw})
+    mesh.geometry=out
     // Dense assemblies can opt into faster transitions for their own
     // tiny fittings. The distance test still uses each full triangle box.
     const hint=mesh.userData.siteDetailScale
@@ -251,6 +267,16 @@ export class Partitions{
       }
       b.count=n
       b.mesh.geometry.setDrawRange(0,n)
+      // A zero-sized element range still reaches WebGL's program, shadow
+      // and draw setup. Suppress only this mesh, not its children or its
+      // independent authored visibility (room, opening hour, layout).
+      if(!n&&b.mesh.layers.mask){
+        b.parkedMask=b.mesh.layers.mask
+        b.mesh.layers.disableAll()
+      }else if(n&&b.parkedMask!==undefined){
+        if(!b.mesh.layers.mask)b.mesh.layers.mask=b.parkedMask
+        b.parkedMask=undefined
+      }
       if(n){
         b.draw.clearUpdateRanges();b.draw.addUpdateRange(0,n)
         b.draw.needsUpdate=true

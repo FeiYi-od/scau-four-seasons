@@ -51,6 +51,7 @@ export class Sky{
   private rain=-1
   get day(){return this.daylight}
   get zenith(){return this.uniforms.topColor.value}
+  get solarDirection(){return this.uniforms.sunDir.value}
   get overcast(){return this.cloud}
   get reflectedClouds(){
     const u=this.uniforms

@@ -11,9 +11,10 @@ const files=[
   'scripts/agent.ts','scripts/arrival.mjs','scripts/build.mjs','scripts/detail.mjs',
   'scripts/contactDelivery.mjs','scripts/serve.mjs','scripts/stage.mjs','scripts/chrome.mjs',
   'scripts/audio/pack.ts','scripts/avatar','scripts/workshop','scripts/blender','scripts/lighting',
+  'scripts/art/inventory.mjs','scripts/art/inventory.d.mts','scripts/campus/model-regions.ts',
   'scripts/art/cast.mjs','scripts/art/cast.d.mts','scripts/art/texture-profile.mjs','scripts/art/inspect-pieces.mjs',
   'scripts/inspection/library/catalog.ts','scripts/inspection/library/glb.ts','scripts/inspection/huize/loader.ts',
-  'public/models/player.bin.gz','content/audio','art/takes/welcome.json','art/vehicles/campus-cart.json'
+  'public/models/player.bin.gz','content/audio','art/handset/apps.webp','art/takes/welcome.json','art/vehicles/campus-cart.json'
 ]
 export function emptyProject(root,project,extra=[]){
   mkdirSync(project)

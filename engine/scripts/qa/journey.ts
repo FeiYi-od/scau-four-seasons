@@ -117,7 +117,7 @@ try{
   step(18);mark('西北广场')
   ask({type:'action',id:'outing.loop'})
   assert.equal(a.destination,'campus.east-bank')
-  ask({type:'summon',id},12);mark('召车')
+  ask({type:'summon',id,keepRoute:true},12);mark('召车')
   ask({type:'ride',id});finish();mark('上车')
   assert.equal(a.destination,'campus.east-bank')
   pedal();mark('北门停稳')
