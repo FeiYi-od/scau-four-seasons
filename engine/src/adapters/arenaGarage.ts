@@ -65,12 +65,10 @@ export function inGarage([x,y,z]:Vec){
     x>=g.cycleWest&&x<=g.cycleEast&&z>=g.cycleNorth&&z<g.north
 }
 
-export function garageEntities(center:Vec,size:Vec){
+// All coplanar supports share a single finish chart. The generator and
+// runtime must agree on the exact IDs, excluding the lower garage floor.
+export function arenaSlabs(center:Vec,size:Vec){
   const result:Entity[]=[]
-  function box(id:string,p:Vec,size:Vec,rotation?:Vec,stair?:string){
-    result.push({id:'arena.garage.'+id,name:'体育馆地下车库',p,stair,
-      body:{mode:'fixed',shape:'box',size,rotation,friction:.8,surface:'stone'}})
-  }
   const [x,y,z]=center,[w,h,d]=size
   // Tile the original slab without overlapping colliders. Preserve the
   // original support id for the north doors, plaza and playing court.
@@ -86,6 +84,15 @@ export function garageEntities(center:Vec,size:Vec){
     l=hole.right
   }
   slab('deck.east',l,x+w/2,z-d/2,z+d/2)
+  return result
+}
+
+export function garageEntities(center:Vec,size:Vec){
+  const result=arenaSlabs(center,size)
+  function box(id:string,p:Vec,size:Vec,rotation?:Vec,stair?:string){
+    result.push({id:'arena.garage.'+id,name:'体育馆地下车库',p,stair,
+      body:{mode:'fixed',shape:'box',size,rotation,friction:.8,surface:'stone'}})
+  }
   const low=g.level,high=g.soffit
   function wall(id:string,l:number,r:number,n:number,s:number,top=high){
     box('wall.'+id,[(l+r)/2,(top+low)/2,(n+s)/2],[r-l,top-low,s-n])

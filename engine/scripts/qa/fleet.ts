@@ -13,10 +13,13 @@ import {ready} from '../../src/kernel/physics'
 import {look,plane,dist} from '../../src/kernel/math'
 import {vehicleFoot} from '../../src/systems/riding'
 import {designs} from './vehicle-designs'
+import {garageFleet} from '../../src/adapters/arenaGarage'
 
 await ready()
 const def=compile(loadSources('campus'),'campus')
 const units=['stock','commuter','coach-parked','street-parked'].flatMap(group=>JSON.parse(readFileSync('content/vehicles/'+group+'.json','utf8')).units) as {id:string;key:string;p:Vec;entry:Vec;approach:Vec;exit:number;asset:string}[]
+for(const {id,p,access,asset} of garageFleet())
+  units.push({id,key:id.slice(6),p,asset,entry:access.entry,approach:access.stand,exit:1})
 const out=process.env.QA_OUT||'local/fleet'
 mkdirSync(out,{recursive:true})
 const compact=Boolean(process.env.DIRECT),quick=Boolean(process.env.QUICK)
@@ -36,7 +39,7 @@ for(const u of targets){
     w.run({type:'debug.pose',p:start,yaw},'debug');w.advance(6)
     if(range>.14){
       w.run({type:'move',forward:.58,right:0})
-      for(let step=0;step<95&&plane(w.actor.p,u.approach)>.13;step++)w.step()
+      for(let step=0;step<Math.max(95,Math.ceil(range*70))&&plane(w.actor.p,u.approach)>.13;step++)w.step()
       w.run({type:'move',forward:0,right:0});w.advance(12)
     }
     foot=[...w.actor.p]

@@ -8,6 +8,9 @@ import assert from 'node:assert/strict'
 import {readSpatialAsset} from '../../src/content/compileAtlas'
 import {unpack,SurfaceData,type Atlas,type Page} from '../../src/content/surface'
 import {Finishes,type FinishHeader,type FinishChart} from '../../src/content/finishes'
+import {arenaSlabs} from '../../src/adapters/arenaGarage'
+import arenaPlan from '../../content/venues/arena.json'
+import type {Vec} from '../../src/content/schema'
 import {decodeFragment,type Fragment} from '../../src/view/pageGeometry'
 const source='content/campus/atlas.json'
 const atlas:Atlas=JSON.parse(readFileSync(source,'utf8'))
@@ -96,7 +99,9 @@ function outdoors(){
 function arena(){
   // Co-registered with arena.glb's court / gym-wood plus gym-court:
   // the painted key and line work lie over the same timber.
-  const name='arena.floor',x=83,z=448,step=.125,cols=944,rows=1040
+  const floor=arenaPlan.boxes.find(b=>b.id==='floor')!
+  const hosts=arenaSlabs(floor.center as Vec,floor.size as Vec).map(e=>e.id)
+  const x=83,z=448,step=.125,cols=944,rows=1040
   const samples=new Uint8Array(cols*rows)
   const box=(u:number,v:number,w:number,d:number)=>Math.abs(u)<=w&&Math.abs(v)<=d
   for(let j=0;j<rows;j++)for(let i=0;i<cols;i++){
@@ -115,7 +120,7 @@ function arena(){
     }
     samples[j*cols+i]=value
   }
-  write({hosts:[name],x,z,cols,rows,step,palette:['stone','grass','wood','solid']},samples)
+  write({hosts,x,z,cols,rows,step,palette:['stone','grass','wood','solid']},samples)
 }
 outdoors()
 arena()
@@ -124,6 +129,8 @@ prefix.writeUInt32LE(json.length)
 const raw=Buffer.concat([prefix,json,...payload])
 const finishes=new Finishes(raw,meta)
 assert.equal(finishes.at('arena.floor',150,547),'wood')
+assert.equal(finishes.at('arena.deck.east',175,548),'wood')
+assert.equal(finishes.at('arena.garage.floor',175,548),undefined)
 assert.equal(finishes.at('arena.floor',97,467),'stone')
 assert.equal(finishes.at('arena.floor',113,467),'grass')
 assert.equal(finishes.at('surface.deck.3.8',113,467),undefined)

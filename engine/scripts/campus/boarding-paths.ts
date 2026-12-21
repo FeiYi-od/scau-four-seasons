@@ -20,7 +20,7 @@ const def=compile(loadSources('campus',{projectBays:true}),'campus'),w=new World
 // vehicles and pushcart own their authored access, as do the indoor
 // corridors, street vehicles and buses.
 const units=w.rides.filter(e=>e.tags?.includes('shared')&&e.ride?.access&&!e.ride.cabin&&
-  !e.tags.includes('site.hs')&&!e.tags.includes('street'))
+  !e.tags.includes('site.hs')&&!e.tags.includes('street')&&!e.tags.includes('garage.parked'))
 const ids=process.argv.slice(2).filter(k=>!k.startsWith('--'))
 const list=units.filter(e=>!ids.length||ids.some(k=>e.id.endsWith('.'+k)))
 const nav=w.space.navigation,road=nav.outdoor!,g=road.roads
