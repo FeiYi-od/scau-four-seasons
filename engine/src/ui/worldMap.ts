@@ -115,7 +115,8 @@ export class WorldMap{
       }else sheet.focus({preventScroll:true})
     }else this.panel.focus({preventScroll:true})
   }
-  toggleList(){this.setList(!this.searching,!this.searching&&!matchMedia('(pointer:coarse)').matches)}
+  toggleList(focus=!matchMedia('(pointer:coarse)').matches){this.setList(!this.searching,!this.searching&&focus)}
+  get playerSelected(){return this.chosen==='player'}
   private clearChoice(){
     if(this.chosen==='player')return
     this.chosen='player';this.draft=undefined

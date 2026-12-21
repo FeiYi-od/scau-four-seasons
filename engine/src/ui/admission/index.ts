@@ -81,6 +81,7 @@ function page(o:Options,alias:string){
 export function openBook(o:Options){
   const root=document.createElement('div')
   root.className='admission'
+  root.toggleAttribute('data-entry',o.enter)
   root.setAttribute('role','dialog');root.setAttribute('aria-modal','true')
   root.setAttribute('aria-labelledby','ad-heading')
   const find=<T extends HTMLElement=HTMLElement>(selector:string)=>root.querySelector<T>(selector)!

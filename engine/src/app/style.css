@@ -385,8 +385,16 @@ body[data-flight] #hud{visibility:hidden;pointer-events:none}
 .using-pad .look-intro{display:none}
 #hud.using-pad .pad-court #keys{display:flex;width:max-content;max-width:90vw;flex-wrap:wrap;gap:6px 14px;padding:7px 14px;background:#06141bc9;border-radius:8px}
 #hud.using-pad .pad-court :is(#touch-buttons,#stick){display:none}
-#hud.using-pad.immersive .pad-court #messages{bottom:calc(var(--bottom) + 75px)}
+#hud.using-pad.immersive:has(.pad-court,#ws-pitch:not([hidden]) .ws-cue:not(:empty)) #messages{bottom:calc(var(--bottom) + 75px)}
 #hud.using-pad button.pad-focus:focus{outline:3px solid #ffc34d;outline-offset:-3px;box-shadow:inset 0 0 0 5px #183f38}
 .using-pad.immersive #interaction{display:flex}
 .using-pad.immersive #interaction:has(button[data-action="phone"]){display:none}
-.using-pad .apps button.pad-focus{border-radius:14px}
+#hud.using-pad button.app-tile.pad-focus:focus{border-radius:14px;outline:2px solid #ffe3a2;outline-offset:2px;box-shadow:0 0 0 2px #183f38}
+#hud.using-pad :is(.exchange button,#ws-pitch,#interaction) kbd{display:inline-flex}
+#hud.touch.using-pad #play.ws-playing .ws-cue:not(:empty){max-width:90vw;top:auto;bottom:var(--bottom);left:50%;right:auto;transform:translateX(-50%)}
+#hud.using-pad #play.ws-playing :is(#stick,#touch-buttons){display:none}
+#hud.using-pad #camera::after{
+  content:"A 拍摄　X 切换　LB / RB 变焦　Y 相册　B 退出";position:absolute;
+  top:calc(var(--top) + 60px);left:var(--left);max-width:calc(100vw - 2 * var(--left));
+  line-height:1.6;color:white;text-shadow:0 1px 4px #06141b
+}

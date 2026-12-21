@@ -95,6 +95,8 @@ export class HUD{
   private finder:Viewfinder
   private get photo(){return !!this.view.phoneLens}
   private lastMap=-1e3
+  private readonly padMenu=new PadMenu()
+  private introducedPad=false
   private readonly pushCarts:string[]
   private cartHintUntil?:number
   private dismiss?:number
@@ -163,21 +165,26 @@ export class HUD{
     this.phone.onSwipeHome=()=>this.phone.page==='home'?this.close():this.open('home')
     this.phone.guided=this.presence.guided
     this.phone.minimap=this.presence.minimap
-    const padMenu=new PadMenu()
+    const padMenu=this.padMenu
+    this.phone.padActive=()=>controls.usingPad
     controls.onPadStart=()=>{
       this.root.classList.add('using-pad')
-      this.buttons()
-      if(!this.editing&&controls.active)this.notice('手柄 · Y 互动　↑ 手机　菜单键 地图　视图键 切换视角','game',3600)
+      this.inputHints()
+      if(!this.introducedPad&&!this.editing&&controls.active&&!controls.padSport&&!controls.replying()&&
+        !this.w.football.context()?.available&&!this.w.courtPartner&&!this.photo){
+        this.notice('手柄 · Y 互动　↑ 手机　菜单键 地图　视图键 切换视角','game',3600)
+        this.introducedPad=true
+      }
     }
     controls.onPadEnd=()=>{
       this.root.classList.remove('using-pad')
       padMenu.clear()
-      this.buttons()
+      this.inputHints()
     }
     controls.onPadMenu=(p,dt)=>{
       if(this.editing){
         // The entry portrait is optional. Do not edit or commit a draft.
-        if(p.hit('menu')||p.hit('b'))document.querySelector<HTMLButtonElement>('.admission [data-id="skip"]')?.click()
+        if(p.hit('menu')||p.hit('b'))document.querySelector<HTMLButtonElement>('.admission[data-entry] [data-id="skip"]')?.click()
         return
       }
       const map=this.worldMap
@@ -189,14 +196,14 @@ export class HUD{
         return
       }
       if(map.open){
-        if(p.hit('x')){map.toggleList();return}
+        if(p.hit('x')){map.toggleList(false);return}
         if(!map.searching){
           if(p.hit('lb')||p.hit('rb'))map.mapTool(p.hit('lb')?'out':'in')
           if(p.looking){map.pan(-p.right.x*580*dt,-p.right.y*580*dt);padMenu.clear();return}
           if(map.aiming){
-            if(p.hit('a'))map.mapCenter()
-            else if(p.direction||p.moving)map.aim(false)
-            return
+            if(p.hit('a')){map.mapCenter();return}
+            if(!p.navigation)return
+            map.aim(false)
           }
         }
         padMenu.navigate(map.searching?this.cache['world-map'].querySelector<HTMLElement>('#map-drawer')!:this.cache['world-map'],p,dt)
@@ -205,6 +212,7 @@ export class HUD{
       }
     }
     controls.onAction=action=>this.act(action)
+    controls.replying=()=>this.community.replying
     controls.onReply=(code,repeat)=>this.community.replyKey(code,repeat)
     const cancelTaps=bindTapActions(root,this.cache.play,action=>this.act(action))
     this.bindTouch(cancelTaps)
@@ -324,7 +332,7 @@ export class HUD{
         owners.delete(hold);sync()
         if(hold==='tether')c.lineUp('touch')
         if(hold==='tether-left')c.lineUp('touch-left')
-        if(hold==='shoot')c.endShot(e.type!=='pointerup')
+        if(hold==='shoot')c.endShot(e.type!=='pointerup','touch')
         break
       }
     }
@@ -335,7 +343,7 @@ export class HUD{
       if(owners.has('tether'))c.lineUp('touch')
       if(owners.has('tether-left'))c.lineUp('touch-left')
       cancelTaps()
-      if(owners.has('shoot'))c.endShot(true)
+      if(owners.has('shoot'))c.endShot(true,'touch')
       owners.clear();sync();if(!keepWalk)reset()
     }
     window.addEventListener('blur',()=>this.releaseTouch())
@@ -348,9 +356,24 @@ export class HUD{
       btn('camera','switch',v.first?'切换第三人称':'切换第一人称')+
       btn('sound',this.sound.enabled?'sound':'mute',this.sound.enabled?'关闭声音':'开启声音')+
       btn('help','menu','操作和设置')+
-      btn('map','map','世界地图',this.controls.usingPad?'<kbd>菜单</kbd>':'<kbd>M</kbd>','open-atlas')+
-      btn('phone','phone','打开手机',this.controls.usingPad?'<b>手机</b><kbd>↑</kbd>':'<b>手机</b><kbd>P</kbd>','main-btn'))
+      btn('map','map','世界地图','<kbd>M</kbd>','open-atlas')+
+      btn('phone','phone','打开手机','<b>手机</b><kbd>P</kbd>','main-btn'))
+    this.inputHints()
     this.cache['mark-center'].classList.toggle('active',v.first&&v.holding)
+  }
+  private inputHints(){
+    // A pointerdown switches prompts before its click. Keep the actual
+    // target mounted so the first tap after using a pad still works.
+    const pad=this.controls.usingPad
+    const label=(parent:HTMLElement,selector:string,key:string)=>{
+      const el=parent.querySelector(selector)
+      if(el&&el.textContent!==key)el.textContent=key
+    }
+    label(this.cache.quick,'[data-action=map] kbd',pad?'菜单':'M')
+    label(this.cache.quick,'[data-action=phone] kbd',pad?'↑':'P')
+    label(this.cache.radar,'span',pad?'菜单':'M')
+    label(this.cache['world-map'],'.directory kbd',pad?'X':'/')
+    label(this.cache['world-map'],'[data-action=dismiss] kbd',pad?'B':'Esc')
   }
   enterMap(){this.open('map')}
   introduceLook(){
@@ -413,12 +436,15 @@ export class HUD{
     if(page==='map'){
       this.phone.close()
       this.worldMap.show(choice)
+      if(this.controls.usingPad&&this.worldMap.playerSelected)this.worldMap.aim(true)
+      this.inputHints()
     }else{
       this.worldMap.close()
       this.phone.show(page,choice)
     }
   }
   private close(keepWalk=this.walkingPhone,resume=true){
+    this.padMenu.clear()
     this.view.suspended=false
     this.cache.play.inert=false
     this.cache.play.hidden=this.muted
@@ -555,7 +581,7 @@ export class HUD{
           if(id===w.def.id)this.close();else location.assign(u.href)
         }
         break
-      case 'directory':this.worldMap.toggleList();break
+      case 'directory':this.worldMap.toggleList(!c.usingPad&&!v.compact);break
       case 'district':this.worldMap.chooseDistrict(id);break
       case 'paper':this.worldMap.mapTool(id);break
       case 'pin':{
@@ -948,22 +974,24 @@ export class HUD{
       const bindings:Record<string,string>={
         WASD:'左摇杆',鼠标:'右摇杆',Shift:'A',空格:vehicle?'RB':'X',Ctrl:'LS',C:'视图',
         E:'Y',F:'→',G:'↓',X:'B',P:'↑',B:vehicle?'LS':'←',R:'RB',Q:a.device?'LT':'LB',Y:'LB',
-        W:'RT',S:'LT','W S':'RT / LT','A D':'左摇杆','Q R':'LB / RB',拖动:'右摇杆',
+        W:'RT',S:'LT','W S':'RT / LT','A D':'左摇杆','A / D':'左摇杆','Q R':'LB / RB',拖动:'右摇杆',
         左键:'RT',按住左键:'按住 RT',长按左键:'按住 RT','左键 / 右键':'LT / RT','W / S':'左摇杆'
       }
       key=cmd==='panel'?'→':bindings[key]??key
-      if(padSport==='football')commands=[] // The pitch owns its own prompts, including set pieces.
+      if(a.water?.swimming)commands=[['左摇杆','游动'],['X','上浮'],['LS','下潜'],['右摇杆','环顾']]
+      else if(padSport==='football')commands=[] // The pitch owns its own prompts, including set pieces.
       else if(padSport==='badminton'){
         label=''
         commands=[[feed||b?.phase==='serve'?'A':'Y',feed||b?.phase==='serve'?'发球':'高远'],['B','吊球'],['X','扣杀'],['RB','跳跃'],['RT','冲刺'],['↓',b?'结束':'放下']]
       }else if(padSport==='basketball'){
+        if(item&&!storage&&!loading&&cmd==='use')label=''
         if(cmd==='serve')key='A'
         commands=item?[['按住 X','蓄力投篮'],...(a.dribble?[['LT','抱稳'],['右摇杆横拨','换手']]:[]),['RT','冲刺'],['↓','放下']]:
           [['A','回球'],['RT','冲刺']]
         if(game)commands.push(['B','结束'])
       }else commands=commands.map(([k,t])=>[bindings[k]??k,t])
     }
-    const tip=!(court||foot?.canAsk||foot?.training||w.state.football)&&(guided||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
+    const tip=!(court||foot?.canAsk||foot?.training||w.state.football)&&(guided||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(this.controls.usingPad||!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
     setHTML(c.interaction,tip)
     if(v.compact){
       const touch=(id:string,i:Icon,text:string,cls='',hold=false)=>'<button data-'+(hold?'hold':'action')+'="'+esc(id)+'" class="'+cls+'" aria-label="'+esc(text)+'">'+ico(i)+'<span>'+esc(text)+'</span></button>'

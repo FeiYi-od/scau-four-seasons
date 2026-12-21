@@ -10,7 +10,7 @@ const returnKeys='<kbd>A D</kbd> 选边　<kbd>J</kbd> 高远　<kbd>R</kbd> 吊
 export function singlesFrame(hud:SportHud,w:World,compact:boolean,hidden:boolean,pad=false){
   const b=w.state.badminton
   const name=(b?w.defs.get(b.venue):w.singlesHost)?.court?.partner?.name??'球友'
-  if(!b)return hud.frame(!hidden&&(pad||!compact),{hint:askForGame(name,pad?'Y':'E')})
+  if(!b)return hud.frame(!hidden&&(pad||!compact),{hint:askForGame(name,pad?(w.actor.racket?'→':'Y'):'E')})
   if(b.phase==='invite'||b.phase==='finished')return hud.frame(false,{listening:true})
   const exit={action:'cancel',label:'单打',key:pad?'↓':'X'}
   if(b.entry)return hud.frame(!hidden,{playing:true,exit})

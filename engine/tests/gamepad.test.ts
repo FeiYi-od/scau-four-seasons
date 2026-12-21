@@ -169,3 +169,174 @@ test('racket and singles route face buttons to strokes without jumping or cancel
   assert.deepEqual(log.filter(c=>c.type==='swing').map(c=>c.shot),['clear','clear','drop','smash','smash'])
   assert.deepEqual(actions,['drop','cancel'])
 })
+
+test('a dialog consumes the stick, look, face and menu buttons, then waits for neutral',t=>{
+  const {c,d,frame,press,tap,actor,actions,log}=setup(t)
+  let dialog=true
+  const replies:string[]=[]
+  c.replying=()=>dialog
+  c.onReply=code=>{replies.push(code);return true}
+  d.axes=[0,-1,1,1];frame();frame()
+  tap('x');tap('y');tap('menu')
+  assert.equal(actor.motion.forward,0)
+  assert(!log.some(cmd=>cmd.type==='look'||cmd.type==='swing'))
+  d.axes=[0,0,0,0];frame();tap('right')
+  press('a');dialog=false;frame()
+  assert.deepEqual(replies,['ArrowUp','ArrowRight','Enter'])
+  assert(!actor.motion.sprint)
+  press('a',0);tap('x')
+  assert.deepEqual(actions,['jump'])
+  dialog=true;tap('b')
+  assert.equal(replies.at(-1),'KeyX')
+})
+
+test('dialog, focus loss and text editing each interrupt a charged pad shot',t=>{
+  const {c,frame,press,view,actor,actions,log}=setup(t)
+  actor.held='basket'
+  press('x')
+  c.replying=()=>true;frame()
+  assert(!view.holding)
+  c.replying=()=>false;press('x',0)
+  press('x');assert(view.holding)
+  document.hasFocus=()=>false;frame()
+  assert(!view.holding)
+  document.hasFocus=()=>true;frame()
+  assert(!view.holding)
+  press('x',0);press('x')
+  Object.assign(document,{activeElement:{matches:()=>true}})
+  frame()
+  assert(!view.holding)
+  press('x',0);press('y')
+  Object.assign(document,{activeElement:null})
+  frame();press('y',0)
+  assert.deepEqual(actions,[])
+  assert(!log.some(cmd=>cmd.type==='throw'))
+})
+
+test('keyboard, pointer and touch releases cannot fire or clear a pad charge, and vice versa',t=>{
+  const {c,actor,view,press,log,setPads,frame}=setup(t)
+  actor.held='basket'
+  press('x')
+  for(const other of ['mouse','touch','key'] as const){
+    c.beginShot(other);c.endShot(false,other)
+    assert(view.holding)
+  }
+  press('x',0)
+  c.beginShot('touch')
+  press('x');setPads([]);frame()
+  assert(view.holding)
+  assert.equal(log.filter(e=>e.type==='throw').length,1)
+  c.endShot(false,'touch')
+  assert.equal(log.filter(e=>e.type==='throw').length,2)
+})
+
+test('a disconnect in a reused browser slot cancels immediately and ignores an already held trigger',t=>{
+  const {d,actor,press,frame,setPads,view,log}=setup(t)
+  actor.held='parcel'
+  press('rt');assert(view.holding)
+  const send=(index:number)=>window.dispatchEvent(Object.assign(new Event('gamepaddisconnected'),{gamepad:{index}}))
+  send(1);assert(view.holding)
+  send(0);assert(!view.holding)
+  const replacement=controller(d.index)
+  replacement.buttons[button.rt].value=1
+  setPads([replacement]);frame();frame();assert(!view.holding)
+  replacement.buttons[button.rt].value=0;frame()
+  assert(!log.some(cmd=>cmd.type==='throw'))
+  replacement.buttons[button.rt].value=1;frame();assert(view.holding)
+})
+
+test('a held pad does not keep reclaiming prompts from another device',t=>{
+  const {d,c,frame,press}=setup(t)
+  const transitions:string[]=[]
+  c.onPadStart=()=>transitions.push('pad')
+  c.onPadEnd=()=>transitions.push('pointer')
+  d.axes[1]=-1;frame()
+  window.dispatchEvent(new Event('pointerdown'));frame();frame()
+  assert(!c.usingPad)
+  press('x')
+  assert.deepEqual(transitions,['pad','pointer','pad'])
+})
+
+test('a camera shutter never starts a ride, opens the throttle or throws the held object',t=>{
+  const {d,actor,view,frame,tap,log,actions}=setup(t)
+  Object.assign(view,{phoneLens:{side:'rear',zoom:1}})
+  actor.riding='bike'
+  d.axes=[1,-1,.6,.7];frame()
+  tap('rt');tap('x');tap('lb');tap('rb')
+  assert.equal(actor.motion.forward,0)
+  assert.equal(actor.motion.right,0)
+  actor.riding='';actor.held='basket'
+  tap('a');tap('b')
+  assert.deepEqual(actions,['shoot','camera','photo-zoom:1','photo-zoom:2','shoot','end-photo'])
+  assert(log.some(cmd=>cmd.type==='look'))
+  assert(!log.some(cmd=>cmd.type==='charge'||cmd.type==='throw'))
+})
+
+test('a queued first-time pass is discarded when the pad disappears',t=>{
+  const {world,log,frame,setPads,tap}=setup(t)
+  const ctx={field:'game',available:true,kick:false,play:true,distance:2}
+  Object.assign(world.football,{context:()=>ctx})
+  Object.assign(world.state,{tick:8,football:{phase:'play',players:[]}})
+  tap('a');setPads([]);ctx.kick=true;frame()
+  assert(!log.some(cmd=>cmd.type==='football'))
+})
+
+test('releasing a shot and returning the stick in the same frame keeps the selected corner',t=>{
+  const {world,log,d,press}=setup(t)
+  Object.assign(world.football,{context:()=>({field:'game',available:true,kick:true,play:true,distance:1})})
+  Object.assign(world.state,{tick:8,football:{phase:'play',players:[]}})
+  d.axes[0]=-1;press('b')
+  d.axes[0]=0;press('b',0)
+  const shot=log.find(cmd=>cmd.type==='football')
+  assert(shot?.op==='shoot'&&shot.corner===-1)
+})
+
+test('phone navigation continues without physics and never leaks its button into sprint',t=>{
+  const {c,d,press,actor,actions}=setup(t)
+  c.active=false;c.phoneWalk=true
+  const input:string[]=[]
+  c.onPadMenu=p=>{if(p.navigation)input.push(p.navigation);if(p.hit('a'))input.push('confirm')}
+  d.axes[0]=1
+  c.pollPad(DT)
+  d.axes[0]=0
+  press('a')
+  assert.deepEqual(input,['ArrowRight','confirm'])
+  assert.deepEqual(actions,[])
+  assert.equal(actor.motion.right,0)
+  assert.equal(actor.motion.sprint,false)
+  c.active=true;c.phoneWalk=false;c.reset()
+  press('a');assert(!actor.motion.sprint)
+  press('a',0);press('a');assert(actor.motion.sprint)
+})
+
+test('a pad disconnect releases only its own wrist and leaves keyboard ownership intact',t=>{
+  const {c,world,press,setPads,frame,log}=setup(t)
+  Object.assign(world.state,{appearance:{reel:true}})
+  c.lineDown('key')
+  press('lt')
+  setPads([]);frame()
+  const cmds=()=>log.filter(c=>c.type==='tether')
+  assert.deepEqual(cmds().map(c=>[c.op,c.hand]),[['cast','right'],['cast','left'],['release','left']])
+  c.lineUp('key')
+  assert.equal(cmds().at(-1)?.op,'release')
+  assert.equal(cmds().length,4)
+})
+
+test('swimming keeps surface and dive off the jump and crouch bindings',t=>{
+  const {actor,press,actions}=setup(t)
+  Object.assign(actor,{water:{swimming:true,submerged:false}})
+  press('x');assert.equal(actor.motion.vertical,1)
+  press('x',0);press('ls');assert.equal(actor.motion.vertical,-1)
+  press('ls',0)
+  assert.equal(actor.motion.vertical??0,0)
+  assert.deepEqual(actions,[])
+})
+
+test('carrying a racket can still invite the courtside player without stealing a clear',t=>{
+  const {actor,world,tap,actions,log}=setup(t)
+  Object.assign(actor,{racket:{}})
+  Object.assign(world,{courtPartner:{id:'court'}})
+  tap('right');tap('y')
+  assert.deepEqual(actions,['badminton:court'])
+  assert.deepEqual(log.filter(cmd=>cmd.type==='swing').map(cmd=>cmd.shot),['clear'])
+})

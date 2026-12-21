@@ -18,6 +18,7 @@ export class CommunityHud{
   readonly subtitles=new SubtitleChannel(window)
   private el=document.createElement('div')
   private asking=false
+  get replying(){return this.asking}
   private readonly exchange:Exchange
   private choosing=false
   private sent?:{cause:number;tick:number}
@@ -44,7 +45,7 @@ export class CommunityHud{
     speech.className='courtside';speech.hidden=true;speech.setAttribute('aria-live','polite')
     speech.innerHTML='<strong></strong><span></span>'
     el.append(speech)
-    this.exchange=new Exchange(el)
+    this.exchange=new Exchange(el,()=>controls.usingPad)
     root.append(el)
   }
   replyKey(code:string,repeat:boolean){
@@ -173,6 +174,8 @@ export class CommunityHud{
       lead.querySelector<HTMLButtonElement>('[data-action=cancel]')!.hidden=errand
       const a=this.w.actor
       const arrow=lead.querySelector('i')!,signal=lead.querySelector<HTMLButtonElement>('.join')!
+      set(signal.querySelector('kbd')!,this.controls.usingPad?'Y':'E')
+      set(lead.querySelector('[data-action=cancel] kbd')!,this.controls.usingPad?'B':'X')
       const spoken=!!goal.speaker
       lead.classList.toggle('spoken',spoken)
       lead.classList.toggle('eye-level',first&&spoken)

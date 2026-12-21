@@ -24,6 +24,8 @@ export class PadState{
   rt=0
   private held=0
   private pressed=0
+  readonly engaged:boolean=false
+  readonly directionHit?:string
   constructor(device?:PadDevice,previous?:PadState){
     if(!device)return
     const [x,y,u,v]=device.axes
@@ -37,6 +39,11 @@ export class PadState{
       if(value?.pressed||value?.value>.5)this.held|=1<<i
     }
     this.pressed=this.held&~(previous?.held??0)
+    // A stationary, held stick is not a new request to take over the UI
+    // from a mouse or touchscreen. Stick drift is filtered before this.
+    this.engaged=!!this.pressed||this.moving&&!previous?.moving||this.looking&&!previous?.looking||
+      !!this.lt&&!previous?.lt||!!this.rt&&!previous?.rt
+    if(this.navigation!==previous?.navigation)this.directionHit=this.navigation
   }
   down(key:PadButton){return !!(this.held&bit(key))}
   hit(key:PadButton){return !!(this.pressed&bit(key))}
@@ -46,6 +53,11 @@ export class PadState{
   get direction(){
     return this.down('up')?'ArrowUp':this.down('down')?'ArrowDown':
       this.down('left')?'ArrowLeft':this.down('right')?'ArrowRight':undefined
+  }
+  get navigation(){
+    const {x,y}=this.left
+    return this.direction??(Math.max(Math.abs(x),Math.abs(y))<.55?undefined:
+      Math.abs(x)>Math.abs(y)?x<0?'ArrowLeft':'ArrowRight':y<0?'ArrowUp':'ArrowDown')
   }
 }
 export const neutral=new PadState()
@@ -58,6 +70,12 @@ export class PadReader{
   private blocked=false
   lost=false
   reset(){this.blocked=true;this.last=neutral}
+  disconnect(index:number){
+    if(this.index!==index)return false
+    // The browser can recycle the slot before the next animation frame.
+    this.index=undefined;this.reset()
+    return true
+  }
   read(devices:readonly (PadDevice|null)[]){
     let next=neutral,index:number|undefined
     for(const device of devices){
