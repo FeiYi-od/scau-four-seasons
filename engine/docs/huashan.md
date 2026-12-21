@@ -6,6 +6,21 @@
 
 独立生成工具依各源文件 SPDX 采用 [MIT，© 2026 KevinYoung-Kw](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/ec95852990e756f26d5b4e0ae22c8ebac97be58c/LICENSE-MIT)。游戏随附该许可全文。底图、路网与轮廓 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，适用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。投稿参考照片、卫星影像未打包。几何、标识、来源数据保留各自权利。
 
+## 华山路口与门前接地
+
+以石拱桥阶段 `ed2cb2e4` 为基线。游泳场、工程楼弯道共用折角断面，西园至 15 栋路口及湖边坡路撤去侵入车道的旧路缘和草皮尖角。西园平台、平台支撑、原有楼梯和室内路线沿用原件。温氏楼与建筑系 37 号楼按现有雨棚和台阶中线校准门框、门扇及把手。土木工程实验中心南面和机械工程楼北面按既有门槛接到步道。四处铺装按游戏坐标估建，未新增楼梯。缺少实景依据的背面开口不据此推定为入口。
+
+在 `engine/` 运行以下检查。生成器使用 NumPy，路面采样另需 Shapely 2。将 `$SCENE` 设为新的外部输出目录。先前的桥体校验针对上一阶段的共享图层，当前版本使用 `approaches.py` 复核更新后的 12 份文件。只有在基线工作树内首次应用时才需 `--install`。
+
+```sh
+python3 -B scripts/inspection/hs40/approaches.py
+node --import tsx scripts/inspection/sitefit/capture.ts "$SCENE" -1600 -1152 1600 832 8
+python3 -B scripts/inspection/hs40/check_streets.py "$SCENE"
+node --import tsx scripts/inspection/huashan/walk.ts --live
+```
+
+每个沥青三角面取重心及靠近三个顶点的内点，检查草皮、旧铺装高于路面 3 毫米至 1.8 米的交叠。采样不能证明所有细缝均已消除。通行检查另含 50 处宿舍门阶、双向连接、西园至 15 栋的往返寻路及门前铺装实走。
+
 ## 引擎调整
 
 - `campus.hsroads` 直接绑定原生图集和 `hsreal` 接触层。不要在含此包的运行版再运行公开预览的整图改写器。旧版生成器所需的纯净导航与路基独立保存在 `content/authoring/huashan/base/`。
@@ -131,7 +146,7 @@ node --import tsx --test tests/map-{huashan,hs17,parkway,junctions}.test.ts
 
 `tools/gamekit/huashan_bridge.py` 共用一条纵断面曲线。接岸铺装按沿湖路边缘顶点收口，并与两侧人行道相连。碰撞面沿 66 排桥面石板和两岸铺装生成，另建栏柱与双道垂链的碰撞。只改桥面和桥头的干地区域高程，保留水面、原始导航图和室内路线。
 
-从包含 `e57f32e5` 的仓库进入 `engine/`，运行 `python3 -B scripts/inspection/hs40/bridge.py` 可用 NumPy 复核两份模型、碰撞层和依赖摘要。加 `--install` 仅写入仍与该基线相同的文件。若修改几何，需先依照 [Blender 导出说明](../../game/roads/huashan-east.md) 更新桥体 PLY，再重新生成 `commons.py` 的材质记录与受影响的航拍图。用 `node --import tsx scripts/inspection/huashan/walk.ts` 检查 198 条道路、桥上五条纵向采样线和两岸之间的往返步行。试玩本次源码时使用仓库根目录的 `python3 tools/gamekit/build.py --source --out <新目录>`，固定版运行包仍对应先前发布。
+在石拱桥阶段 `ed2cb2e4` 的工作树中进入 `engine/`，运行 `python3 -B scripts/inspection/hs40/bridge.py` 可用 NumPy 复核两份模型、碰撞层和依赖摘要。加 `--install` 仅写入仍与该基线相同的文件。若修改几何，需先依照 [Blender 导出说明](../../game/roads/huashan-east.md) 更新桥体 PLY，再重新生成 `commons.py` 的材质记录与受影响的航拍图。用 `node --import tsx scripts/inspection/huashan/walk.ts` 检查 198 条道路、桥上五条纵向采样线和两岸之间的往返步行。试玩本次源码时使用仓库根目录的 `python3 tools/gamekit/build.py --source --out <新目录>`，固定版运行包仍对应先前发布。
 
 ### 从 #40 原稿复建
 

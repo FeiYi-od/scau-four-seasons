@@ -267,7 +267,7 @@ test('Huashan / every dormitory walk clears the remote street grid and the live 
 test('Huashan / retained entrances, real stairs and lake crossing in both directions',()=>{
   const w=new World(def,true)
   try{
-    assert.deepEqual(entrances(w),{entrances:50,treads:230,adjacent:360,links:50})
+    assert.deepEqual(entrances(w),{entrances:50,treads:230,adjacent:360,links:100})
     const result=walk(w)
     assert.equal(result.passes,6)
   }finally{w.dispose()}
@@ -330,4 +330,37 @@ test('Huashan / each replaced roof follows its actual GLB, including the high la
   assert.equal(casts.size,24)
   assert(Math.abs(casts.get(8503652)!-13.89)<.006)
   assert(Math.abs(casts.get(8503654)!-41.68)<.006)
+})
+
+test('Huashan / four threshold ties use the rendered stone grade and leave the path clear',()=>{
+  const s=surfaceFor(def)!
+  for(const [id,ax,az,bx,bz] of [
+    ['hscivil',-1041.2,-176.8,-1040.72,-173.56],
+    ['hswen',-879.35,-370.54,-878.62,-366.47],
+    ['hsarch37',-1029.4,-117.72,-1029.34,-117.06],
+    ['hsmech',-1366.17,67.64,-1366.2,65.62]
+  ] as const){
+    const front=s.layers!.fit!.frontages.find(f=>f.spec.id===id)!
+    assert(front&&front.spec.contacts>=2,id)
+    // levels() coalesces surfaces within 5 mm. The last mechanical
+    // engineering tread shares its elevation with the adjoining stone.
+    const support=(p:{id:string})=>p.id.startsWith('surface.sitefit-'+id+'-floor.')||
+      id==='hsmech'&&p.id.startsWith('surface.architecture-entry-3-1065818652.')
+    const pages=new Set([...s.pages.values()].flat().filter(p=>p.kind==='sitefit-'+id+'-floor'))
+    assert.equal([...pages].reduce((n,p)=>n+p.length,0),front.spec.contacts)
+    const [ox,oy,oz]=front.spec.origin
+    const view=new DataView(front.data.buffer,front.data.byteOffset,front.data.byteLength)
+    for(let i=0;i<front.spec.contacts;i++){
+      const centre=(axis:number)=>[0,1,2].reduce((n,k)=>n+view.getInt16(22*i+6*k+axis*2,true),0)/1500
+      const x=ox+centre(0),y=oy+centre(1),z=oz+centre(2)
+      assert(s.levels(x,z).some(p=>support(p)&&Math.abs(p.y-y)<.012),id)
+    }
+    for(let j=0;j<=20;j++){
+      const x=ax+(bx-ax)*j/20,z=az+(bz-az)*j/20
+      const floor=s.levels(x,z).find(support)
+      assert(floor&&floor.y>=s.height(x,z)-.01,id+' gap at '+[x,z])
+    }
+  }
+  const [x,,z]=s.trees.subarray(753*6,753*6+3)
+  assert(x < -881.9&&z < -366.5)
 })

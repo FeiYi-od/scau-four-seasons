@@ -54,7 +54,7 @@ export function entrances(w:World){
       }
     }
   }
-  const approaches=s.roads!.meta.roads.filter(r=>/^hs\.(link|path)\.d/.test(r[0]))
+  const approaches=s.roads!.meta.roads.filter(r=>/^hs\.(link|path|walk)\.d/.test(r[0]))
   let treads=0,links=0,adjacent=0
   for(const [key,levels] of stairs){
     const path:Vec[]=[]
@@ -91,6 +91,12 @@ function roads(w:World){
     const q=point(b),r=w.space.route({point:q},'walk',point(a))
     assert(r.reachable&&r.points.length>=2&&plane(r.points.at(-1)!,q)<1.25,key)
     return r.distance
+  }
+  // The restaurant endpoint is on the deck above the terrain grid.
+  const west:Vec=[-1105.9518,2.133,-437.9438],d15:Vec=[-1069.6903,3.64,-455.565]
+  for(const [from,to] of [[west,d15],[d15,west]]){
+    const r=w.space.route({point:to},'walk',from)
+    assert(r.reachable&&r.distance<50,'Xiyuan ↔ 15')
   }
   const scan=(key:string,line:XZ[],live=false)=>{
     // Use the installed contact above the terrain at the bridge and steps.
@@ -183,7 +189,15 @@ export function walk(w:World,full=false){
     [[-1167.8816,-.69,-54.5497],[-1175.8594,1.95,-53.9546]],
     ...[-1,0,1].map(side=>[
       [-1129.89+side*.16,-.69,-58.50+side*2.14],[-1121.83+side*.16,2.28,-59.10+side*2.14]
-    ] as [Vec,Vec]),[point(north),point(south)]
+    ] as [Vec,Vec]),[point(north),point(south)],
+    // Cross the new paved thresholds in both directions, stopping before
+    // the existing doors or steps. Follow the last tread around the corner.
+    [[-1041.1,.77,-176.15],[-1040.58,.82,-173.32]],
+    [[-879.3,5.55,-370.02],[-878.64,5.40,-366.04]],
+    [[-1029.31,.365,-117.06],[-1029.14,.285,-115.4]],
+    [[-1366.1,-3.47,65.8],[-1366.12,-3.53,66.46]],
+    [[-1366.06,-3.55,66.40],[-1368.55,-3.55,66.44]],
+    [[-1368.55,-3.55,66.44],[-1368.5,-3.67,68.06]]
   ]
   let ticks=0,passes=0
   for(const [k,[a,b]]of courses.entries()){
@@ -212,7 +226,7 @@ if(process.argv[1]&&import.meta.url===pathToFileURL(process.argv[1]).href){
   try{
     console.log(roads(w))
     const result=entrances(w)
-    assert.deepEqual(result,{entrances:50,treads:230,adjacent:360,links:50})
+    assert.deepEqual(result,{entrances:50,treads:230,adjacent:360,links:100})
     console.log(result,walk(w,true))
   }finally{w.dispose()}
 }
