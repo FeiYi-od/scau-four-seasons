@@ -52,11 +52,11 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
     const k=Math.min(w/image.width,h/image.height)
     p.drawImage(image,x+(w-k*image.width)/2,y+(h-k*image.height)/2,k*image.width,k*image.height)
   }
-  // All badge images are self-contained, engine-authored SVGs. Never
+  // Badge art comes only from the embedded catalogue or HUD icons. Never
   // project arbitrary images from the app, or allocate another texture.
   const medal=(entry:Element,x:number,y:number,size:number)=>{
     const img=entry.querySelector<HTMLImageElement>('img.stamp-art')
-    if(!img?.complete||!img.naturalWidth||!img.src.startsWith('data:image/svg+xml;'))return false
+    if(!img?.complete||!img.naturalWidth||!(img.src.startsWith('data:image/svg+xml;')||img.src.startsWith('data:image/webp;base64,')))return false
     p.drawImage(img,x-size/2,y-size/2,size,size)
     return true
   }
@@ -85,7 +85,8 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
     let i=0
     for(const b of panel.querySelectorAll<HTMLElement>('.springboard .app-tile')){
       const x=35+51*(i%4),dock=!!b.closest('.launch-dock'),y=dock?415:278+60*Math.floor(i/4);i++
-      if(!drawMark(p,b.dataset.image!,x,y,35)){
+      const printed=b.dataset.image==='footprints'&&medal(b,x,y,35)
+      if(!printed&&!drawMark(p,b.dataset.image!,x,y,35)){
         const colors=tiles[b.dataset.action!]??['#46cdbb','#007957']
         box(x-17,y-17,34,34,9,gradient(y-17,y+17,...colors))
         if(!medal(b,x,y,31))icon(p,b,x,y,20,colors[0]==='#fcfcfc'||colors[0]==='#ebedf5'?ink:paper)
@@ -96,12 +97,22 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
     const preview=panel.querySelector<HTMLCanvasElement>('.bike-preview,.model-stage')
     const climate=q('.weather-now')
     if(page==='footprints'){
-      box(0,60,224,393,0,'#f8f7ef')
+      box(0,60,224,393,0,'#f5f6f3')
       const story=q('.stamp-detail')
       if(story){
-        const tint=story.classList.contains('rare')?'#614021':story.classList.contains('legendary')?'#422b71':'#103f36'
-        box(10,70,204,152,14,gradient(70,222,'#0a2427',tint))
-        medal(story,112,146,112)
+        const memory=q('.stamp-memory') as HTMLImageElement|null
+        const scene=memory??q('.stamp-landscape') as HTMLImageElement|null
+        box(0,65,224,155,0,'#143835')
+        if(scene?.complete&&scene.naturalWidth){
+          p.save();p.clip()
+          const h=memory?112:155,w=h*scene.naturalWidth/scene.naturalHeight
+          p.drawImage(scene,(224-w)/2,65,w,h)
+          if(!memory){p.fillStyle='#08222777';p.fillRect(0,65,224,155)}
+          else{p.fillStyle='#f5f6f3';p.fillRect(0,177,224,43)}
+          p.restore()
+        }
+        if(memory)medal(story,187,171,53)
+        else medal(story,112,144,91)
         label(read('.stamp-story small'),112,248,10,muted)
         label(read('.stamp-story h2'),112,275,17)
         const hint=Array.from(read('.stamp-story p'))
@@ -114,18 +125,18 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
         }
         label(read('.stamp-return'),112,428,11,'#26594d')
       }else{
-        box(10,70,204,76,13,gradient(70,146,'#25605b','#0a312f'))
+        box(0,64,224,84,0,gradient(64,148,'#25605b','#0a312f'))
         const scene=panel.querySelector<HTMLImageElement>('.stamp-landscape')
         if(scene?.complete&&scene.naturalWidth&&scene.src.startsWith('data:image/')){
           p.save();p.clip()
-          const h=204*scene.naturalHeight/scene.naturalWidth
-          p.drawImage(scene,10,108-h/2,204,h)
+          const h=224*scene.naturalHeight/scene.naturalWidth
+          p.drawImage(scene,0,106-h/2,224,h)
           const shade=p.createLinearGradient(54,0,214,0)
           shade.addColorStop(0,'#0b241e00');shade.addColorStop(1,'#0b241ef7')
-          p.fillStyle=shade;p.fillRect(10,70,204,76);p.restore()
+          p.fillStyle=shade;p.fillRect(0,64,224,84);p.restore()
         }
         label(read('.stamp-total small'),194,97,10,paper,'right')
-        label(read('.stamp-total>div'),194,126,20,'#ffdf9c','right')
+        label(read('.stamp-total>div'),194,126,20,'#fffff4','right')
         let x=45
         for(const tab of panel.querySelectorAll('.footprints nav button')){
           const on=tab.getAttribute('aria-pressed')==='true'
@@ -145,7 +156,8 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
               if(i&&i%3===0)y+=74
               if(y>377)break
               const left=44+(i++%3)*68
-              medal(item,left,y+32,49)
+              p.save();if(item.classList.contains('waiting'))p.globalAlpha=.65
+              medal(item,left,y+32,48);p.restore()
               label(item.querySelector('strong')?.textContent??'',left,y+67,9,ink,'center',61)
             }
             y+=93

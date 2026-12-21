@@ -184,13 +184,26 @@ if((previewActor||previewStation)&&(dev||only!=='campus'||
 const preview=previewActor||previewStation?{character:previewActor,arrival:previewStation}:undefined
 const directory=(extra)=>'<script type="application/json" id="wushan-build">'+inert(extra?{...manifest,preview:extra}:manifest)+'</script>'
 const compact=process.argv.includes('--contact-wire')
+// The launcher belongs to the phone. The larger journal is a single
+// verified, non-blocking resource shared by the online and offline builds.
+const tile=maps.includes('campus')?'data:image/webp;base64,'+readFileSync('art/footprints/app.webp','base64'):''
+if(tile){
+  const ids=['bridge','secret','medal','garage','car','walk','ball','timer','badminton',
+    'bike','bus','hand','up','ride','goal','golden','box','pavilion','pass','lake',
+    'parking','lobby','court','hall','station','pitch','canteen','garden']
+  const photos=Object.fromEntries(ids.map(id=>[id,readFileSync('art/footprints/'+id+'.webp','base64')]))
+  const data=gzipSync(JSON.stringify(photos),{level:9})
+  manifest.prints=payload('campus/prints.'+hash(data).slice(0,12)+'.gz',data)
+}
+// Freeze the standalone manifest after every shared asset has been registered.
+// The HTTP transfer codec below then augments its own directory only.
 const nativeDirectory=compact||preview?directory(preview):''
 const worker=compact?await (await import('./contactDelivery.mjs')).contactDelivery(manifest,emit,out,hash):''
 const client=(decoder='')=>build({
   inject:maps.includes('campus')?['src/adapters/campusView.ts']:[],
   entryPoints:['src/app/index.ts'],bundle:true,platform:'browser',format:'iife',outdir:'dist',write:false,
   target:['es2022','safari17','chrome118'],minify:!dev,charset:'utf8',legalComments:'external',metafile:true,
-  define:{__HANDSET_ICONS__:JSON.stringify('data:image/webp;base64,'+readFileSync('art/handset/apps.webp','base64')),__CONTACT_DECODER__:JSON.stringify(decoder),__BUILTIN_AVATARS__:String(process.argv.includes('--builtin-avatars')),__HAS_CAST__:String(!!manifest.characters?.length),__VEHICLE_RIG__:String(vehicleRig),__SPATIAL__:String(spatial),__GLB__:String(models)},loader:{'.woff2':'dataurl'}
+  define:{__FOOTPRINT_TILE__:JSON.stringify(tile),__HANDSET_ICONS__:JSON.stringify('data:image/webp;base64,'+readFileSync('art/handset/apps.webp','base64')),__CONTACT_DECODER__:JSON.stringify(decoder),__BUILTIN_AVATARS__:String(process.argv.includes('--builtin-avatars')),__HAS_CAST__:String(!!manifest.characters?.length),__VEHICLE_RIG__:String(vehicleRig),__SPATIAL__:String(spatial),__GLB__:String(models)},loader:{'.woff2':'dataurl'}
 })
 const {outputFiles,metafile}=await client(worker)
 const js=outputFiles.find(f=>f.path.endsWith('.js')).text

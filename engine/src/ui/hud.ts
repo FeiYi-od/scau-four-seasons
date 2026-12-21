@@ -1,4 +1,6 @@
 import {StampNotice} from './stampNotice'
+import {refreshPrints} from './stampArt'
+import {StampMoments} from './stampMoments'
 import {Milestones} from '../systems/milestones'
 import {bindMilestones} from '../adapters/campusMilestones'
 import {Viewfinder,viewfinder} from './viewfinder'
@@ -140,13 +142,14 @@ export class HUD{
         <div id="stick"><i></i></div>
         <div id="touch-buttons"></div>
         <section id="status"></section>
+        <div id="stamp-note" role="status" aria-live="polite" aria-atomic="true" hidden></div>
       </div>
       <div id="score"></div>
       <div id="modal" hidden><div id="glass" data-action="dismiss"></div>
         <section id="handset" tabindex="-1" role="dialog" aria-label="随身手机" aria-modal="true"></section>
       </div>
       <section id="world-map" hidden role="dialog" aria-modal="true" aria-label="世界地图" tabindex="-1"></section>
-      <div id="messages" role="status"></div><div id="stamp-note" role="status" aria-live="polite" aria-atomic="true" hidden></div><pre id="diagnostic"></pre>
+      <div id="messages" role="status"></div><pre id="diagnostic"></pre>
       ${viewfinder()}
       <button data-action="hud" id="resume" hidden aria-label="恢复界面">${ico('eye')}</button>
       <input type="file" id="restore-file" accept=".json,application/json" hidden>`
@@ -245,13 +248,22 @@ export class HUD{
       if(!capture&&!w.debug)try{shelf=window.localStorage}catch{/* private browsing */}
       const stamps=this.phone.stamps=new Milestones(bindMilestones(w.def.milestones),w.def.id,shelf)
       const notice=this.phone.stampNotice=new StampNotice(this.cache['stamp-note'],rank=>this.sound.award(rank))
-      if(shelf)addEventListener('storage',e=>{
-        if(e.key===stamps.storageKey&&e.storageArea===shelf)stamps.sync(e.newValue)
-      })
+      if(shelf&&stamps.persistent){
+        const moments=this.phone.moments=new StampMoments(w.def.id,shelf)
+        this.view.keepsakes=moments.frames
+        addEventListener('storage',e=>{
+          if(e.storageArea!==shelf)return
+          if(e.key===stamps.storageKey)stamps.sync(e.newValue)
+          else moments.sync(e.key,e.newValue)
+        })
+      }
       w.events.subscribe(list=>{
         if(replaying())return
         const earned=stamps.observe(w,list)
-        if(earned.length&&!this.muted)notice.push(earned)
+        if(earned.length){
+          notice.push(earned)
+          if(!this.editing&&!this.phone.open&&!document.hidden)this.phone.moments?.remember(earned,stamps)
+        }
       })
     }
     this.buttons()
@@ -590,7 +602,7 @@ export class HUD{
         break
       case 'inspect-shot':p.gallery.inspect(Number(id));break
       case 'album-grid':p.gallery.grid();break
-      case 'stamp-tab':case 'stamp-open':case 'stamp-alerts':case 'stamp-return':p.albumAction(name,id);break
+      case 'stamp-tab':case 'stamp-open':case 'stamp-alerts':case 'stamp-frames':case 'stamp-erase':case 'stamp-return':p.albumAction(name,id);break
       case 'footprints':case 'wallpapers':case 'github':case 'shuttle':case 'album':case 'library':case 'powers':
       case 'missions':case 'gear':case 'home':case 'help':case 'settings':case 'garage':case 'rides':case 'activities':case 'saves':case 'closet':case 'models':case 'worlds':
         this.open(name);break
@@ -1147,6 +1159,10 @@ export class HUD{
       if(sub.textContent!==detail)sub.textContent=detail
     }else setHTML(c.guide,'')
   }
+  refreshPrints(){
+    refreshPrints(this.root)
+    if(this.phone.page==='footprints')this.phone.albumAction('refresh')
+  }
   projectGuides(){
     this.catchGuide.frame()
     if(!this.showingSingles)this.football.project(this.controls.practiceAim())
@@ -1158,7 +1174,7 @@ export class HUD{
     this.community.frame(!this.controls.active||this.muted||this.photo,v.eyeView)
     const award=this.phone.stampNotice
     if(award?.busy)award.frame(performance.now(),document.hidden||this.phone.open||this.editing||this.muted||
-      this.photo||!!v.cinema||!!v.transit?.active||this.worldMap.open||!!this.subtitle)
+      this.photo||!!v.cinema||!!v.transit?.active||this.worldMap.open||!!this.subtitle,c.score.classList.contains('show'))
     if(this.paused)return
     if(dt>0){
       this.fps+=.05*(1/dt-this.fps)

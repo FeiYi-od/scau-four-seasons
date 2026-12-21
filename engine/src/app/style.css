@@ -222,6 +222,10 @@ kbd{display:inline-flex;align-items:center;justify-content:center;white-space:no
 }
 .immersive #play.no-minimap #guide{border-radius:7px}
 .touch.immersive #play.no-minimap #guide{top:var(--here)}
+/* A hidden map adds a fourth tool. Move guidance below this row. */
+@media(max-width:390px){
+  .touch.immersive #play.routing.no-minimap #guide{top:calc(var(--top) + 51px)}
+}
 .touch:not(.immersive) #radar.bearing{display:block;bottom:calc(var(--bottom) + 142px);left:var(--left);border:1px solid #152c2563;
   aspect-ratio:auto;border-radius:7px;overflow:hidden;width:142px;height:84px;opacity:.91}
 .touch:not(.immersive) #radar.bearing canvas{border-radius:0}
@@ -250,6 +254,31 @@ kbd{display:inline-flex;align-items:center;justify-content:center;white-space:no
 @media(max-width:740px){
   .immersive #goal{top:var(--top);left:var(--left);right:auto;transform:none;max-width:calc(100vw - 140px)}
   .immersive #goal b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+}
+/* Keep the activity and camera controls in one row above the radar.
+   Turning off the minimap adds a fourth quick action. */
+.touch.immersive #goal button{width:44px;height:44px;flex:none}
+@media(max-width:740px){
+  .touch.immersive #play:has(#goal:not(:empty)) #quick{gap:0}
+  .touch.immersive #goal:not(:empty){
+    --tools:132px;container:activity / inline-size;max-width:none;
+    width:calc(100% - var(--left) - var(--right) - var(--tools) - 8px)
+  }
+  .touch.immersive .no-minimap #goal{--tools:176px}
+  .touch.immersive #goal>div{width:max-content;max-width:100%;gap:4px;padding:0 0 0 8px}
+  .touch.immersive #goal :is(time,strong){flex:none;padding-left:4px}
+}
+@container activity (max-width:208px){
+  /* Keep the title available to screen readers even without room to paint it. */
+  #goal>div:has(strong+time) b{position:absolute;width:1px;height:1px;clip-path:inset(50%)}
+}
+@container activity (max-width:147px){
+  .touch.immersive #goal>div:has(strong+time){
+    display:grid;grid-template-columns:auto 1fr 44px;grid-template-rows:22px 22px;gap:0 2px
+  }
+  #goal>div:has(strong+time)>svg{grid-row:1/3}
+  #goal>div:has(strong+time)>button{grid-column:3;grid-row:1/3}
+  .touch.immersive #goal>div:has(strong+time) :is(time,strong){grid-column:2;border:none;text-align:center;padding:0}
 }
 @media(orientation:portrait){
   .touch.immersive #hold{bottom:calc(var(--bottom) + 150px)}

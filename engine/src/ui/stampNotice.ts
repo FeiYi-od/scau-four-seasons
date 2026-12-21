@@ -49,8 +49,11 @@ export class StampNotice{
     this.node.hidden=true
     this.live=undefined
   }
-  frame(time:number,blocked:boolean){
-    if(blocked){
+  frame(time:number,blocked:boolean,scored=false){
+    // The score fades over 300 ms. Never stack two celebrations in the
+    // same visual lane, even when the next basket arrives during an award.
+    if(scored)this.gap=time+320
+    if(blocked||time<this.gap){
       if(this.live&&this.live.left===undefined){
         this.live.left=Math.max(0,this.live.until-time)
         this.node.hidden=true
@@ -69,18 +72,19 @@ export class StampNotice{
       else if(time>=live.until-300)this.node.classList.add('leave')
       return
     }
-    if(time<this.gap||!this.backlog.length)return
+    if(!this.backlog.length)return
     const {item,others}=this.backlog.shift()!
     const rank=item.rarity??'normal'
     this.live={item,others,until:time+(rank==='normal'?3400:4300)}
-    const label=(item.secret?'隐藏成就解锁':'成就解锁')+(rank==='normal'?'':' · '+rankName[rank])
+    const label=item.secret?'隐藏成就解锁':'成就解锁'
+    const grade=rank==='normal'?'':'<em>'+rankName[rank]+'</em>'
     this.node.className='stamp-arrival '+rank
     this.node.hidden=false
-    this.node.innerHTML='<div class="note-plate"><i class="note-light"></i>'+
-      '<div class="note-copy"><small>'+label+(others?' · 共 '+(others+1)+' 枚':'')+'</small>'+
-      '<strong>'+esc(item.title)+'</strong></div></div>'+
-      '<div class="note-coin" aria-hidden="true">'+medallion(item,false)+
-      (rank==='normal'?'':'<span class="note-gloss"></span><i></i><i></i><i></i><i></i>')+'</div>'
+    this.node.innerHTML='<div class="note-plate">'+
+      '<span class="note-symbol" aria-hidden="true">'+medallion(item,false)+'</span>'+
+      '<div class="note-copy"><small>'+label+grade+(others?' · 共 '+(others+1)+' 枚':'')+'</small>'+
+      '<strong>'+esc(item.title)+'</strong></div>'+
+      (rank==='normal'?'':'<i class="note-glint"></i>')+'</div>'
     // The challenge result already owns a four-note finish cue.
     if(item.event!=='activity.completed')this.chime(rank)
   }

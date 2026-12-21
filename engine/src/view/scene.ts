@@ -41,6 +41,7 @@ import {actionTarget} from '../systems/itemActions'
 import {eachHand,exchange,handover} from '../systems/hands'
 import {bindTool} from './art/loaded'
 import {CameraRoll} from './cameraRoll'
+import type {Keepsakes} from './keepsakes'
 import {devicePhase,remaining,optic,reading,releasePoint} from '../systems/handheld'
 import {palmSockets} from '../systems/palmSockets'
 import {liftPhase} from '../systems/rightBike'
@@ -283,6 +284,7 @@ export class View{
   detail=true
   private partitions:Partitions
   readonly album:CameraRoll
+  keepsakes?:Keepsakes
   looking=false
   phoneLens?:PhoneLens
   private photoFrame?:ReturnType<typeof phoneFrame>
@@ -1300,6 +1302,13 @@ export class View{
         this.neighbours.protect(s,eye,dt,this.first)
         this.renderScene()
       }finally{this.neighbours.restore()}
+    }
+    if(this.keepsakes?.pending){
+      // Same GL pass as the game. Never read the surrounding document,
+      // a creator camera, a loading transition or a phone screen.
+      if(flight?.active||staging||this.phone||this.handset>.05||this.witness||this.orbit||document.hidden)
+        this.keepsakes.request([])
+      else this.keepsakes.capture(canvas)
     }
     flight?.draw(this.renderer,this.sky,this.camera)
     this.drawFrame++

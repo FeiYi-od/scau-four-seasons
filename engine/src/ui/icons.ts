@@ -24,6 +24,7 @@ const symbols={
   door:BetweenHorizontalEnd,upmore:ChevronUp,chart:ChartNoAxesCombined,relative:Locate,search:Search,axes:Rotate3d,turnScreen:RotateCwSquare,send:Send,light:Flashlight,
 }
 export type Icon=keyof typeof symbols
+export const hasIcon=(id:string):id is Icon=>Object.hasOwn(symbols,id)
 const cache=new Map<Icon,string>()
 export function ico(id:Icon){
   if(cache.has(id))return cache.get(id)!

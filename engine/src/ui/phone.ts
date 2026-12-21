@@ -1,5 +1,6 @@
 import {albumTab,developPrint,footprintPage,type AlbumTab} from './footprints'
 import type {StampNotice} from './stampNotice'
+import type {StampMoments} from './stampMoments'
 import type {Milestones} from '../systems/milestones'
 import {homeCourt} from '../systems/badmintonVenue'
 import {screenPoint,screenBox,orientationLabel} from '../app/display'
@@ -34,6 +35,7 @@ export type LocalSave={at:number;place:string;save:Save}
 export class Phone{
   stamps?:Milestones
   stampNotice?:StampNotice
+  moments?:StampMoments
   private stampIndex?:number
   private stampScroll=0
   get stampOpen(){return this.stampIndex!==undefined}
@@ -475,7 +477,7 @@ export class Phone{
   footprints(){
     if(!this.stamps)return ''
     this.stampRevision=this.stamps.revision
-    return footprintPage(this.stamps,this.filter,this.stampIndex,this.stampNotice,id=>this.w.targetName(id))
+    return footprintPage(this.stamps,this.filter,this.stampIndex,this.stampNotice,id=>this.w.targetName(id),this.moments?.enabled)
   }
   albumAction(action:string,id?:string){
     if(!this.stamps||this.page!=='footprints')return
@@ -496,6 +498,11 @@ export class Phone{
       key='stamp-tab:'+this.filter
       // Keep the tab rail under a thumb when changing a scrolled section.
       top=Math.min(top,body.querySelector('header')?.offsetHeight??0)
+    }else if(action==='stamp-erase'){
+      if(this.stampIndex!==undefined)void this.moments?.erase(body,this.stamps,this.stampIndex,()=>this.albumAction('refresh'))
+      return
+    }else if(action==='stamp-frames'){
+      this.moments?.toggle();key='stamp-frames'
     }else if(action==='stamp-alerts'){
       this.stampNotice?.cycle();key='stamp-alerts'
     }
@@ -506,6 +513,7 @@ export class Phone{
       ;(button??body.querySelector<HTMLButtonElement>('[aria-pressed=true]'))?.focus({preventScroll:true})
     }
     developPrint(this.panel,()=>this.syncDisplay())
+    if(this.stampIndex!==undefined)void this.moments?.mount(body,this.stamps,this.stampIndex,()=>this.syncDisplay())
     this.syncDisplay()
   }
   github(){return projectPage()}

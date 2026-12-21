@@ -29,3 +29,7 @@ The data used in this project was obtained from mocap.cs.cmu.edu. The database w
 ## 手机与衣柜
 
 [手机图集](handset/README.md)使用 Gemini Nano Banana 3 辅助生成并由本项目排版处理，保留独立美术来源，程序的 MIT 许可不覆盖该生成图集。GitHub 标志来自 Octicons，出处与 MIT 声明见 [appMarks.ts](../src/ui/appMarks.ts)。壁纸、手机外壳、帽子与发饰为引擎程序绘制和建模，玩家拍摄的自选壁纸只保存在本地。
+
+## 五山足迹
+
+[足迹图集](footprints/README.md)中的图标使用 Gemini Nano Banana 3 辅助生成，由本项目分离透明通道、裁切和排版。封面为《游历五山》中的实景取景，保留各场景原有的素材与作者署名。程序的 MIT 许可不覆盖生成图集或校园美术。

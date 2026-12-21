@@ -21,6 +21,7 @@ import {Pacing} from './pacing'
 import {pick} from '../view/pick'
 import {Controls} from './input'
 import {HUD} from '../ui/hud'
+import {loadJournal} from '../ui/stampArt'
 import './style.css'
 import '../ui/phone.css'
 import '../ui/football.css'
@@ -247,6 +248,9 @@ async function start(){
   else if(params.get('open')==='map')hud.enterMap()
   else if(opening(route,params,!!student.seen,!!manifest.preview))admission.start()
   handOver(capture)
+  if(manifest.prints&&hud.phone.stamps){
+    void loadJournal(inflate(manifest.prints)).then(ok=>{if(ok)hud.refreshPrints()})
+  }
   if(!capture){if(!hud.editing)hud.introduceLook();requestAnimationFrame(frame)}
 }
 start().catch(e=>{

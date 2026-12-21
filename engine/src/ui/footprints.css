@@ -1,7 +1,6 @@
 /* SPDX-License-Identifier: MIT
- * The enamel pins live on warm stock. The landscape is the same plate as
- * the opening reel. Keep all phone measurements relative to its glass. */
-#handset[data-page=footprints]{--paper:#f8f7ef;--ink:#163831;--dim:#526961}
+ * Artwork is shared between the journal, the physical handset and the HUD. */
+#handset[data-page=footprints]{--paper:#f5f6f3;--ink:#163831;--dim:#526961}
 #handset[data-page=footprints] :is(.phone-body,.phone-head,.device-line){background:var(--paper);color:var(--ink)}
 #handset[data-page=footprints] .phone-body{padding:0;overscroll-behavior:contain}
 #handset .footprints{
@@ -18,25 +17,25 @@
 #handset .footprints :is(strong,h2,h3,b){text-shadow:none;letter-spacing:0}
 #handset .footprints header{
   isolation:isolate;position:relative;display:flex;align-items:center;justify-content:flex-end;
-  height:clamp(90px,37cqw,135px);margin:1.4cqw 4cqw 0;border-radius:5.8cqw;
+  height:clamp(98px,41cqw,148px);margin:0;border-radius:0;
   overflow:hidden;background:#16463f;color:#fffdf0;
 }
 .stamp-landscape{position:absolute;inset:0;width:100%;height:100%;object-fit:cover;object-position:50% 52%;z-index:-2}
 .stamp-landscape:not([src]){display:none}
 .footprints header::after{
   content:'';position:absolute;inset:0;z-index:-1;
-  background:linear-gradient(100deg,#10373705 18%,#122e270d 36%,#082c2aae 65%,#062621d4 100%),
-    linear-gradient(0deg,#06382b28,transparent 32%);box-shadow:inset 0 0 0 1px #0f282419;
+  background:linear-gradient(96deg,#0e2b2f05,#0d292919 37%,#08252a9f 65%,#081e23eb),
+    linear-gradient(0deg,#05212550,transparent 46%);
 }
-.stamp-total{width:38%;padding-right:6cqw;color:#fffbec}
+.stamp-total{width:37.5%;padding-right:6.4cqw;color:#fffbec}
 #handset .stamp-total>small{font-size:clamp(11px,3.82cqw,14px);color:#fffbed;font-weight:600;letter-spacing:.12em;text-shadow:0 1px 2px #0a222955}
 .stamp-total>div{display:flex;align-items:baseline;gap:1.6cqw;margin:.4cqw 0 2.7cqw;font:500 5.2cqw/1.1 system-ui;font-variant-numeric:tabular-nums}
-#handset .stamp-total b{color:#ffe2a0;font-size:11.6cqw;font-weight:650;letter-spacing:-.055em}
+#handset .stamp-total b{color:#fffff4;font-size:12.4cqw;font-weight:650;letter-spacing:-.055em}
 .footprints progress{display:block;appearance:none;width:100%;height:4px;border:0;background:#dce0d6;border-radius:8px;overflow:hidden;accent-color:#157663}
 .footprints progress::-webkit-progress-bar{background:none}
 .footprints progress::-webkit-progress-value{background:#167c63;border-radius:8px}
 .footprints header progress{background:#f4fce94a}
-.footprints header progress::-webkit-progress-value{background:#ffda90}
+.footprints header progress::-webkit-progress-value{background:#88ead1}
 .footprints nav{
   position:sticky;top:0;z-index:3;display:flex;align-items:stretch;height:var(--rail);
   padding:0 var(--pad);background:var(--paper);border-bottom:1px solid #143f3021
@@ -55,11 +54,11 @@
 #handset .footprints li button:active{background:#25655010;transform:scale(.964)}
 .stamp-grid ul{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));column-gap:1.8cqw;row-gap:3.5cqw;margin-inline:3.8cqw}
 #handset .stamp-grid li button{display:flex;flex-direction:column;align-items:center;justify-content:flex-start;gap:1.75cqw;padding-block:1cqw}
-.stamp-coin{position:relative;display:block;flex-shrink:0;isolation:isolate;aspect-ratio:1;width:22.6cqw}
+.stamp-print{position:relative;display:block;flex-shrink:0;isolation:isolate;aspect-ratio:1;width:22.6cqw}
 .stamp-art{display:block;width:100%;height:100%;object-fit:contain;pointer-events:none;user-select:none}
-.stamp-coin img{filter:drop-shadow(0 1.1cqw 1cqw #142c2854)}
-.footprints .waiting .stamp-coin img{filter:saturate(.42) contrast(.84) brightness(1.05) drop-shadow(0 .52cqw .44cqw #192a2630)}
-.footprints .unrevealed .stamp-coin img{filter:drop-shadow(0 .54cqw .6cqw #112e2a36)}
+.stamp-print img{filter:drop-shadow(0 .8cqw .64cqw #09242838)}
+.footprints li.waiting .stamp-print img{filter:saturate(.42) contrast(.76) brightness(1.06);opacity:.82}
+.footprints li.unrevealed .stamp-print img{filter:saturate(.22) contrast(.77);opacity:.86}
 #handset .stamp-tick{
   width:6.3cqw;height:6.3cqw;position:absolute;bottom:0;right:0;border-radius:50%;
   background:#0b7857;display:grid;place-items:center;border:1.6px solid var(--paper);color:white
@@ -71,7 +70,7 @@
 #handset .collected .stamp-caption strong{color:#0d5844;font-weight:660}
 #handset .stamp-list li+li{border-top:1px solid #193b3214}
 #handset .stamp-list li button{display:flex;align-items:center;gap:3.7cqw;padding:4.5cqw 0}
-#handset .stamp-list .stamp-coin{width:19cqw}
+#handset .stamp-list .stamp-print{width:19cqw}
 #handset .stamp-list .stamp-caption{flex:1;text-align:left}
 #handset .stamp-list .stamp-caption strong{text-wrap:pretty;font-size:1.08em}
 #handset .stamp-list .stamp-caption :is(time,.stamp-clue){display:block;color:var(--dim);font-size:.95em;margin-top:3px}
@@ -87,20 +86,38 @@
   margin:6cqw var(--pad) 1cqw;padding:3.6cqw 0;border-top:1px solid #193b3226;border-radius:0;min-height:44px}
 #handset .stamp-alerts b{font-weight:500;color:#356c5d;margin-left:auto}
 #handset .stamp-alerts svg{width:5cqw;height:5cqw}
+#handset .footprints .stamp-frames{margin-top:0}
+#handset .stamp-frames i{
+  position:relative;width:30px;height:18px;border-radius:12px;background:#83938e
+}
+#handset .stamp-frames i::after{
+  content:"";display:block;width:14px;height:14px;border-radius:50%;background:#fff;
+  position:absolute;left:2px;top:2px;box-shadow:0 1px 2px #07181535
+}
+#handset .stamp-frames[aria-checked=true] i{background:#0b7857}
+#handset .stamp-frames[aria-checked=true] i::after{left:14px}
 .footprints footer{display:flex;justify-content:center;align-items:center;gap:.32em;color:var(--dim);font-size:.92em;padding:1em 0 1.25em}
 #handset .footprints footer svg{width:1.2em;height:1.2em}
-.stamp-detail,.stamp-arrival{--hue:#57deb4;--rim:#affada;--night:#103f36}
-.stamp-detail.rare,.stamp-arrival.rare{--hue:#ffb937;--rim:#ffe1a2;--night:#614021}
-.stamp-detail.legendary,.stamp-arrival.legendary{--hue:#b195ff;--rim:#e6d1ff;--night:#422b71}
 .stamp-showcase{
-  position:relative;display:grid;place-items:center;isolation:isolate;height:clamp(120px,62cqw,245px);overflow:hidden;
-  margin:1cqw 4cqw 0;border-radius:6cqw;background:radial-gradient(ellipse at 50% 85%,var(--night),transparent 85%),#0a2427
+  position:relative;display:grid;place-items:center;isolation:isolate;height:clamp(114px,63cqw,228px);
+  overflow:hidden;background:#113e44;
 }
-.stamp-showcase::before,.stamp-showcase::after{content:'';position:absolute;inset:4%;border:1px solid #f4dfaa42;border-radius:4.5cqw;z-index:-1}
-.stamp-showcase::after{inset:auto;width:52cqw;height:52cqw;border-radius:50%;border-color:#fff5cf38;box-shadow:0 0 0 1.5cqw #ffffff07,0 0 0 4cqw #ffffff05}
-.stamp-showcase>i{position:absolute;width:90%;height:100%;z-index:-1;background:radial-gradient(ellipse,var(--hue),transparent 67%);opacity:.44}
-.stamp-detail .stamp-coin{width:44cqw;animation:stamp-lift .52s cubic-bezier(.18,.88,.29,1.08) both}
-#handset .stamp-detail .stamp-coin img{filter:drop-shadow(0 2.8cqw 1.5cqw #04151670)}
+.stamp-showcase .stamp-landscape{height:100%;filter:saturate(.74) brightness(.68);opacity:.78}
+.stamp-showcase::before{content:"";inset:0;position:absolute;z-index:-1;
+  background:linear-gradient(180deg,#0c1d2c1f,transparent 45%,#071f2899)}
+.stamp-detail .stamp-print{width:40cqw;animation:note-imprint .38s cubic-bezier(.19,.77,.3,1.04) both}
+#handset .stamp-detail .stamp-print img{filter:drop-shadow(0 1.6cqw 1.3cqw #03101563)}
+.stamp-showcase.personal{height:50cqw;overflow:visible}
+.stamp-showcase.personal .stamp-landscape{visibility:hidden}
+.stamp-memory{width:100%;height:100%;object-fit:cover;position:absolute;inset:0}
+.stamp-showcase.personal .stamp-print{position:absolute;bottom:-7cqw;right:5cqw;width:24cqw;rotate:5deg}
+#handset .personal .stamp-print img{filter:drop-shadow(0 .7cqw .8cqw #02192354)}
+#handset .personal+.stamp-story{text-align:left;padding:8cqw 7cqw 4cqw}
+#handset .personal+.stamp-story .stamp-earned{justify-content:flex-start}
+#handset .footprints .stamp-erase{
+  display:block;min-height:42px;color:#566961;font-size:.97em;margin:0 auto 1cqw;padding:0 3cqw
+}
+#handset .footprints .stamp-erase.confirm{color:#a53120}
 #handset .stamp-story{text-align:center;padding:6.2cqw 7cqw 4cqw}
 #handset .stamp-story small{color:#556f63;font-weight:540;letter-spacing:.07em}
 #handset .stamp-story h2{margin:2cqw 0 0;font-weight:670;font-size:1.55em;line-height:1.25;text-wrap:balance;overflow-wrap:anywhere}
@@ -111,20 +128,19 @@
 #handset .footprints .stamp-route{background:#0a604b;color:#fff}
 #handset .footprints .stamp-route svg{width:1.25em;height:1.25em}
 #handset .footprints .stamp-return{color:#26594d}
-#handset .app-mark.stamp{display:grid;place-items:center;border-radius:24%;transform:scale(.93);
-  background:linear-gradient(162deg,#187864,#07302c);box-shadow:inset 0 1px 1px #fffa,inset 0 -1px 2px #1228;color:#ffe1a4}
-#handset .app-mark.stamp .stamp-art{width:86%;height:86%;filter:drop-shadow(0 2px 1px #05191470)}
+#handset .app-mark.stamp{background:none;display:block}
+#handset .app-mark.stamp .stamp-art{width:91%;height:91%;margin:4.5%}
 
 /* The simulated phone also opens in rotated and short viewports. */
 @container case (max-height:420px){
   #handset .stamp-showcase{height:27cqh}
-  #handset .stamp-detail .stamp-coin{width:min(37cqw,22cqh)}
+  #handset .stamp-detail .stamp-print{width:min(37cqw,22cqh)}
   #handset .stamp-story{padding:3.6cqw 4cqw 2.8cqw}
   #handset .stamp-story h2{font-size:1.36em;margin:1.2cqw 0 0}
   #handset .stamp-story p{margin:.36em auto}
 }
 @container case (max-height:380px){
-  #handset .footprints header{height:17cqh;border-radius:4cqw}
+  #handset .footprints header{height:17cqh}
   #handset .stamp-total{width:auto;padding:0 4cqw;display:flex;align-items:center;gap:2cqw}
   #handset .stamp-total>div{margin:0;font-size:12px}
   #handset .stamp-total b{font-size:9cqw}
@@ -133,11 +149,11 @@
   #handset .stamp-grid ul{row-gap:2cqw}
   #handset .footprints.stamp-detail{display:grid;grid-template-columns:34% 1fr;align-content:center;align-items:center}
   #handset .stamp-detail .stamp-showcase{height:35cqw;margin:2cqw 0 2cqw 2cqw;border-radius:4cqw}
-  #handset .stamp-detail .stamp-showcase>i{height:100%}
-  #handset .stamp-detail .stamp-showcase::after{width:26cqw;height:26cqw}
-  #handset .stamp-detail .stamp-showcase::before{border-radius:3.6cqw}
-  #handset .stamp-detail .stamp-coin{width:27cqw}
-  #handset .stamp-story{padding:3cqw 2.5cqw}
+  #handset .stamp-detail .stamp-print{width:27cqw}
+  #handset .stamp-story,#handset .personal+.stamp-story{padding:3cqw 2.5cqw}
+  #handset .stamp-showcase.personal .stamp-print{bottom:-1cqw;right:-1cqw;width:15cqw}
+  #handset .stamp-memory{border-radius:3.6cqw}
+  #handset .stamp-erase{grid-column:1/-1}
   #handset .stamp-story h2{font-size:1.2em}
   #handset .stamp-story p{font-size:1em;line-height:1.36}
   #handset .stamp-story small{font-size:11px;line-height:1.32;letter-spacing:0;text-wrap:balance;display:block}
@@ -156,82 +172,136 @@
   #handset .stamp-story{padding-block:1.7cqw}
   #handset .footprints header{height:14cqh}
   #handset .stamp-total b{font-size:8cqw}
-  #handset .stamp-grid .stamp-coin{width:18cqw}
+  #handset .stamp-grid .stamp-print{width:18cqw}
   #handset .stamp-grid li button{gap:1.2cqw}
 }
 
-/* Reward plate. Only transform and opacity change during the single reveal. */
+/* Keep the label on the game's central axis and reserve the full extents
+   of controls, even while their chrome is resting. Animation never changes
+   the layout box. Small screens use the gap below the score strip. */
 #stamp-note[hidden],.unobstructed #stamp-note{display:none}
 #stamp-note{
-  position:absolute;z-index:3;top:calc(var(--top,14px) + clamp(16px,3vh,40px));right:calc(var(--right,14px) + 1.3vw);
-  --coin:clamp(60px,5.4vw,82px);--name:clamp(16px,1.25vw,21px);
-  display:flex;align-items:center;pointer-events:none;isolation:isolate;max-width:min(380px,88vw);
-  text-shadow:none;color:#fffdf6;text-align:left;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  --pin:clamp(58px,4.5vw,76px);--name:clamp(20px,1.48vw,26px);--accent:#b4f4de;
+  position:absolute;z-index:3;top:calc(var(--top,16px) + 7px);left:50%;transform:translateX(-50%);
+  width:max-content;max-width:min(435px,82vw);pointer-events:none;isolation:isolate;
+  color:#fffef8;text-align:left;font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
 }
+#stamp-note.rare{--accent:#ffda87}
+#stamp-note.legendary{--accent:#ffe394}
 #stamp-note .note-plate{
-  position:relative;isolation:isolate;overflow:hidden;min-height:var(--coin);display:flex;align-items:center;
-  margin-left:calc(var(--coin)*.44);padding:.66em 1.65em .72em calc(var(--coin)*.81);
-  min-width:calc(var(--coin)*3.35);max-width:calc(100% - var(--coin)*.44);font-size:var(--name);
-  background:linear-gradient(102deg,var(--night),#0b2426f7 43%,#0a1a1dea);
-  box-shadow:0 6px 20px #04131538,inset 0 0 0 1px #ffffff21;
-  border-radius:10px 17px 17px 10px;transform-origin:left center;
-  animation:stamp-plate .42s .075s cubic-bezier(.17,.75,.16,1) both;
+  display:flex;align-items:center;position:relative;isolation:isolate;gap:calc(var(--pin)*.22);
+  animation:note-in .31s cubic-bezier(.17,.7,.24,1) both;
 }
-.note-copy{position:relative;z-index:1;animation:stamp-word .34s .22s ease-out both}
-.note-copy small{display:flex;align-items:center;gap:7px;color:var(--rim);font-size:max(.69em,11px);font-weight:540;line-height:1.3;letter-spacing:.08em}
-.note-copy small::before{content:'';height:5px;width:5px;transform:rotate(45deg);background:currentColor;box-shadow:0 0 8px var(--hue)}
-.note-copy strong{display:block;margin-top:.21em;color:#fffcf3;line-height:1.26;font-weight:640;letter-spacing:.02em;overflow-wrap:anywhere;text-wrap:balance}
-#stamp-note .note-coin{
-  position:absolute;left:0;width:calc(var(--coin)*1.09);aspect-ratio:1;
-  filter:drop-shadow(0 4px 5px #00161a6e);animation:stamp-lift .48s cubic-bezier(.2,.88,.3,1.13) both
-}
-.note-coin::before{
-  content:'';position:absolute;inset:-45%;background:radial-gradient(closest-side,var(--hue),transparent);
-  opacity:.5;z-index:-1
+.note-plate::before{
+  content:"";position:absolute;inset:-14% -34% -14% -25%;z-index:-2;
+  background:linear-gradient(95deg,#051618b8,#08161bd9 55%,#0b1b20b4);
+  mask-image:linear-gradient(90deg,transparent,#000 21% 71%,transparent);
 }
 .note-plate::after{
-  content:'';position:absolute;inset:0;border-block:1px solid var(--rim);
-  mask-image:linear-gradient(90deg,black,transparent 92%);opacity:.45;
+  content:"";position:absolute;inset:-14% -21% -14% 3%;z-index:-1;
+  background:linear-gradient(90deg,transparent 0%,var(--accent) 40%,#fff9e5 52%,var(--accent) 64%,transparent 100%) center bottom/100% 1px no-repeat;
+  opacity:.52;transform-origin:center;animation:note-ray .58s .02s cubic-bezier(.17,.74,.2,1) backwards;
 }
-.stamp-arrival:not(.normal) .note-light{
-  position:absolute;inset:0;background:linear-gradient(107deg,transparent 20%,#fffae518 37%,#fff2b84d 47%,#fff8e92c 48%,transparent 65%);
-  animation:stamp-sweep 1.16s .24s cubic-bezier(.24,.5,.3,.96) both;
+.note-symbol{position:relative;display:block;width:calc(var(--pin)*.94);width:round(nearest,calc(var(--pin)*.94),2px);flex:none;aspect-ratio:1;
+  animation:note-imprint .38s .03s cubic-bezier(.19,.8,.27,1.06) both;
 }
-.stamp-arrival:not(.normal) .note-coin::before{animation:stamp-sun 1s ease-out both}
-.note-gloss{display:block;position:absolute;inset:4%;border-radius:50%;overflow:hidden;pointer-events:none}
-.note-gloss::after{
-  content:'';position:absolute;inset:0;
-  background:linear-gradient(118deg,transparent 29%,#fcfff91a 33%,#fcfff9ae 48%,#fff8c0b4 51%,transparent 69%);
-  mix-blend-mode:screen;animation:stamp-gloss .92s .28s ease-out both
+.note-symbol img{filter:drop-shadow(0 1px 2px #00121787)}
+.note-copy{min-width:0;animation:note-copy .42s .085s cubic-bezier(.19,.77,.22,1) both}
+.note-copy small{
+  display:flex;align-items:center;gap:.7em;font-size:max(11px,calc(var(--name)*.6));font-weight:570;
+  line-height:1.28;letter-spacing:.14em;color:var(--accent);text-shadow:0 1px 3px #021812a8
 }
-.note-coin i{
-  position:absolute;top:20%;left:90%;width:14%;aspect-ratio:1;
-  background:#fffce8;clip-path:polygon(50% 0,61% 38%,100% 50%,61% 62%,50% 100%,39% 62%,0 50%,39% 38%);
-  animation:stamp-flare 1.02s .28s ease-out both
+.note-copy em{display:inline-flex;align-items:center;gap:.6em;font-style:normal;white-space:nowrap}
+.note-copy em::before{content:"";width:.36em;height:.36em;background:currentColor;transform:rotate(45deg)}
+.note-copy strong{
+  display:block;font-size:var(--name);font-weight:690;letter-spacing:.035em;line-height:1.3;transform:skew(-6deg);
+  margin:.17em 0 0 -.02em;text-shadow:0 1px 4px #021113bf;overflow-wrap:anywhere;text-wrap:balance
 }
-.note-coin i:nth-of-type(2){top:75%;left:2%;width:19%;animation-delay:.47s}
-.note-coin i:nth-of-type(3){top:89%;left:80%;animation-delay:.55s}
-.note-coin i:nth-of-type(4){top:0;left:8%;width:12%;animation-delay:.66s}
+.note-glint{position:absolute;bottom:-14%;height:2px;left:3%;width:116%;pointer-events:none}
+.note-glint::before,.note-glint::after{
+  content:"";display:block;position:absolute;left:0;top:-6px;width:19%;height:14px;
+  background:radial-gradient(ellipse closest-side,#fffdf2,#fff1b3af 14%,#ffd3915e 36%,transparent);
+  animation:note-light 1.08s .24s cubic-bezier(.29,.39,.32,.97) both
+}
+.note-glint::after{top:-1px;height:4px;filter:brightness(2)}
+.legendary .note-glint::before{height:25px;top:-12px;filter:brightness(1.4)}
 #stamp-note.resume *,#stamp-note.resume ::before,#stamp-note.resume ::after{animation:none}
-#stamp-note.resume :is(.note-light,.note-coin i),#stamp-note.resume .note-gloss{display:none}
-#stamp-note.leave{opacity:0;translate:0 -6px;transition:opacity .27s,translate .29s}
-@keyframes stamp-plate{0%{opacity:0;transform:scaleX(.72)}100%{opacity:1;transform:none}}
-@keyframes stamp-word{0%{opacity:0;transform:translateX(-9px)}100%{opacity:1;transform:none}}
-@keyframes stamp-lift{0%{opacity:0;transform:scale(.58) rotate(-26deg)}75%{opacity:1;transform:scale(1.06) rotate(3deg)}100%{transform:none}}
-@keyframes stamp-sun{0%{opacity:0;transform:scale(.56)}38%{opacity:.94;transform:scale(1.23)}100%{opacity:.37;transform:scale(.94)}}
-@keyframes stamp-gloss{from{opacity:0;transform:translateX(-65%)}24%,70%{opacity:1}to{opacity:0;transform:translateX(65%)}}
-@keyframes stamp-sweep{from{transform:translateX(-100%)}to{transform:translateX(105%)}}
-@keyframes stamp-flare{0%{opacity:0;transform:scale(.2) rotate(7deg)}33%{opacity:1;transform:scale(1.3) rotate(20deg)}100%{opacity:0;transform:scale(.2) rotate(54deg)}}
-@media (max-width:800px),(max-height:510px),(pointer:coarse){
-  #stamp-note{--coin:53px;--name:15px;top:calc(var(--top,12px) + 7px);right:auto;left:50%;transform:translateX(-50%);max-width:84%;width:max-content}
-  #stamp-note .note-plate{padding-block:.58em;padding-right:1.3em;min-width:184px}
+#stamp-note.resume .note-glint{display:none}
+#stamp-note.leave{opacity:0;translate:0 -4px;transition:opacity .27s,translate .27s}
+@keyframes note-in{from{opacity:0;transform:translateY(-5px)}to{opacity:1;transform:none}}
+@keyframes note-copy{from{opacity:0;transform:translateX(-5px)}to{opacity:1;transform:none}}
+@keyframes note-imprint{from{opacity:0;transform:scale(.75) rotate(-7deg)}to{opacity:1;transform:none}}
+@keyframes note-ray{from{transform:scaleX(.12)}to{transform:none}}
+@keyframes note-light{from{opacity:0;transform:translateX(0)}32%,57%{opacity:1}to{opacity:0;transform:translateX(430%)}}
+/* Do not cover the centre line, hoop or scoreboards during a sport.
+   The right gutter shares the safe inset of the camera and phone row. */
+#play:is(:has(:where(#goal):not(:empty)),.ws-playing) #stamp-note{
+  top:calc(var(--top) + 71px);right:calc(var(--right) + 1.4vw);left:auto;transform:none;max-width:min(374px,34vw)
 }
-@media (max-height:420px){
-  #stamp-note{--coin:45px;--name:14px;top:max(7px,env(safe-area-inset-top))}
-  #stamp-note .note-plate{padding-block:.43em}
+@media(min-width:751px) and (max-width:1050px) and (min-height:501px){
+  #play:has(:where(#goal):not(:empty)) #stamp-note{top:calc(var(--top) + 126px)}
+}
+@media(max-width:850px),(max-height:510px),(pointer:coarse){
+  #stamp-note{--pin:48px;--name:17px;max-width:min(310px,82vw)}
+}
+@media(max-width:740px),(max-height:500px){
+  #stamp-note{--pin:42px;--name:15px}
+}
+@media(orientation:landscape) and (max-width:750px){
+  .touch.immersive #play #stamp-note{
+    max-width:min(240px,100vw - var(--dial) - var(--left) - var(--right) - 28px);
+    left:auto;right:calc(var(--right) + 4px);transform:none;top:calc(var(--top) + 63px)
+  }
+}
+@media(orientation:portrait),(max-aspect-ratio:5/4){
+  .touch.immersive #play #stamp-note{
+    top:calc(var(--here) + var(--map-height) + var(--extra,0px) + 22px);
+    left:50%;right:auto;transform:translateX(-50%);max-width:min(310px,80vw)
+  }
+  .touch.immersive #play.routing #stamp-note{--extra:var(--info)}
+  .touch.immersive #play.no-minimap #stamp-note{top:calc(var(--here) + var(--extra,0px) + 65px)}
+  .touch.immersive #play.ws-playing #stamp-note{top:calc(var(--top) + 138px)}
+}
+/* Below the tools, beside the minimap and its optional route strip. */
+@media(orientation:portrait) and (max-width:480px){
+  .touch.immersive #play:not(.ws-playing) #stamp-note{
+    --pin:clamp(32px,10vw,44px);--name:clamp(14px,3.9vw,16px);
+    max-width:calc(100vw - var(--left) - var(--dial) - var(--right) - 20px)
+  }
+  /* #score sits beside #play and cannot inherit the radar width. Reserve
+     the full touch dial even on phones where the actual map is narrower. */
+  .touch.immersive #play:not(.ws-playing) + #score{
+    max-width:calc(100vw - var(--left) - var(--right) - min(166px,48vw) - 8px);
+    padding:9px 8px;gap:5px;border-radius:13px;font-size:14px;line-height:1.28;
+    width:max-content;white-space:normal;overflow-wrap:anywhere;text-wrap:balance
+  }
+  .touch.immersive #score svg{width:18px;height:18px}
+  .touch.immersive #score span{font-size:13px;font-variant-numeric:tabular-nums}
+  .touch.immersive #play:not(.ws-playing) #stamp-note,
+  .touch.immersive #play:not(.ws-playing) + #score{
+    top:calc(var(--top) + 61px);right:var(--right);left:auto;transform:none
+  }
+  .touch.immersive #play.no-minimap:not(.routing,.ws-playing) #stamp-note,
+  .touch.immersive #play.no-minimap:not(.routing,.ws-playing) + #score{
+    max-width:min(310px,80vw);left:50%;right:auto;transform:translateX(-50%)
+  }
+  #stamp-note .note-plate{gap:5px}
+  #stamp-note .note-plate::before{inset:-5px -16px -5px -12px;mask-image:linear-gradient(90deg,transparent,#000 17% 80%,transparent)}
+  .note-copy small{letter-spacing:0;gap:3px;line-height:1.2}
+  .note-copy em{gap:3px}
+  .note-copy strong{letter-spacing:0}
+  .note-plate::after{right:0;bottom:-5px}
+  .note-glint{width:97%;bottom:-5px}
+}
+@media(orientation:landscape) and (max-height:510px){
+  #play:is(:has(:where(#goal):not(:empty)),.ws-playing) #stamp-note,.touch.immersive #play #stamp-note{--pin:40px;--name:15px}
+}
+@media(max-height:360px){
+  #play:is(:has(:where(#goal):not(:empty)),.ws-playing) #stamp-note,
+  .touch.immersive #play #stamp-note,#stamp-note{--pin:36px;--name:14px}
 }
 @media(prefers-reduced-motion:reduce){
-  #stamp-note *,#stamp-note ::before,#stamp-note ::after,.stamp-detail .stamp-coin,.note-gloss,#handset .footprints button{animation:none;transition:none}
-  #stamp-note :is(.note-light,.note-coin i),.note-gloss{display:none}
+  #stamp-note *,#stamp-note ::before,#stamp-note ::after,.stamp-detail .stamp-print,#handset .footprints button{animation:none;transition:none}
+  #stamp-note .note-glint{display:none}
   #stamp-note.leave{translate:none;transition:opacity .16s}
 }
