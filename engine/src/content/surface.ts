@@ -38,6 +38,7 @@ export class SurfaceData{
   readonly raw:Uint8Array
   readonly cols:number
   readonly rows:number
+  private bridgePages?:Map<number,ContactPage[]>
   readonly wet:Uint8Array
   readonly gaps:Uint8Array
   constructor(bytes:Uint8Array,readonly roads?:Roads,readonly cover?:Cover,readonly finishes?:Pick<Finishes,'at'>,readonly layers?:ContactLayers){
@@ -72,6 +73,11 @@ export class SurfaceData{
           const key=u*65536+v
           if(!this.pages.has(key))this.pages.set(key,[])
           this.pages.get(key)!.push(row)
+          if(row.layer&&row.kind==='hsreal-bridge-deck'&&row.support){
+            const index=this.bridgePages??=new Map<number,ContactPage[]>()
+            if(!index.has(key))index.set(key,[])
+            index.get(key)!.push(row)
+          }
           if(row.layer==='roadbed'&&row.kind===edgeKind&&row.support){
             const index=this.roadPages??=new Map<number,ContactPage[]>()
             if(!index.has(key))index.set(key,[])
@@ -113,7 +119,14 @@ export class SurfaceData{
   isWet(x:number,z:number){
     if(!this.inBounds(x,z))return false
     const h=this.shape,i=Math.round((x-h.x)/h.step),j=Math.round((z-h.z)/h.step),k=j*this.cols+i
-    return !!(this.wet[k>>3]&(1<<(k&7)))&&!this.roads?.bridge(x,z)
+    if(!(this.wet[k>>3]&(1<<(k&7)))||this.roads?.bridge(x,z))return false
+    // A diagonal footbridge crosses the corners of several two-metre lake
+    // cells. Only its actual support triangles are dry, never the whole cell.
+    const span=this.bridgePages?.get(this.cell(x,z))
+    if(!span)return true
+    let dry=false
+    for(const row of span)this.project(row,x,z,()=>{dry=true})
+    return !dry
   }
   height(x:number,z:number,g=this.grid){
     const h=this.shape,c=this.cols

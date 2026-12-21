@@ -151,9 +151,11 @@ test('site fit / source addresses, all page variants, material ownership and ret
   }
   assert.equal(retiredPaint,27464)
   assert.equal(retiredFinish,3885)
-  assert.equal(moved,21139)
+  // Two door assemblies across three detail bands, plus the shared lawn tip.
+  assert.equal(moved,21139+552+5)
   assert.equal(movedThenRemoved,468)
-  assert.equal(removed,4405)
+  // Verge ends, buried south plinth, and two orphaned plinth caps.
+  assert.equal(removed,4405+14+8+12)
 })
 test('site fit / Huashan 13 north cut follows the basement plinth without raising the corridor',()=>{
   const r=.935,c=Math.cos(.003)*r,a=Math.sin(.003)*r

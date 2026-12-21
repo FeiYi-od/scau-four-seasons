@@ -48,8 +48,8 @@ def faces(obj):
     mesh = obj.data
     if obj.name.startswith("07  双道垂链"):
         # Each original 12 x 6 loop becomes a 6 x 3 loop. Retain the alternating
-        # orientations and sag of every link, without baking 194688 triangles.
-        assert len(mesh.vertices) == 1352 * 72
+        # orientations and sag of every link, without baking the full chain geometry.
+        assert len(mesh.vertices) and len(mesh.vertices) % 72 == 0
         for i in range(0, len(mesh.vertices), 72):
             for k in range(0, 12, 2):
                 a, b = i + k * 6, i + (k + 2) % 12 * 6

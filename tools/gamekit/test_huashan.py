@@ -106,13 +106,14 @@ class Roads(unittest.TestCase):
         self.assertFalse(east.supports({**atlas, "layers": [{**layer, "sha256": "other"}]}))
 
     def test_landmark_survey(self):
-        # Old and new decks share all seven survey stations. Check the fitted
-        # deck against the source crown, landings and longitudinal orientation.
-        for j, h in enumerate((-5.26, -5.01, -4.55, -4.38, -4.55, -5.01, -5.11)):
-            x, y = -1227.407 + j * 7.966 / 6, 368.786 - j * 29.991 / 6
-            t = math.hypot(x + 1223.424, y - 353.7905)
-            z = (1.68 - 1.665 * t * t / (9.7 * 6.3)) if t < 6.3 else 0.015
-            self.assertAlmostEqual(landmarks.bridge(x, y, z)[2], h + 0.025)
+        from huashan_bridge import top, level, NORTH, SOUTH
+        for j in range(67):
+            t = (j/66-.5) * math.hypot(7.966, 29.991)
+            x, y = -1227.407 + j*7.966/66, 368.786 - j*29.991/66
+            self.assertAlmostEqual(landmarks.bridge(x, y, top(t))[2], level(t), places=5)
+            if abs(t) >= 7.5:
+                self.assertEqual(level(t), NORTH if t<0 else SOUTH)
+        self.assertAlmostEqual(top(0) - top(15), 1.665)
         cx, cy = -1223.424, 353.7905
         self.assertAlmostEqual(
             landmarks.bridge(cx, cy, 1.68)[2] - landmarks.bridge(cx, cy, 0.79)[2], 0.89
@@ -152,7 +153,9 @@ class Roads(unittest.TestCase):
             for key in (*landmarks.TARGETS, "hsarch"):
                 self.assertEqual(placements[key]["sha256"], models[key]["sha256"])
             self.assertEqual(lake["sha256"], landmarks.TARGETS["hslake"])
-            self.assertEqual(sum(models[k]["triangles"] for k in ("hsarch","hslinks")), 141980)
+            revised = "hsreal-bridge-deck" in _read(site, ref)[0]["supports"]
+            self.assertEqual(sum(models[k]["triangles"] for k in ("hsarch","hslinks")),
+                             146288 if revised else 141980)
             expected = {"render": []}
             landmarks.hide_bridge(site, expected)
             def drops(rows):
