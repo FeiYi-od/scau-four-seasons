@@ -73,6 +73,7 @@ jobs:
         run: |
           set -euo pipefail
           out="$(mktemp -d "$RUNNER_TEMP/art.XXXXXXXX")"
+          python3 -IB tests/test_part_cache.py
           node --test scripts/inspection/library/{upstream,impact}.test.mjs
           node --import tsx --test tests/map-components.test.ts
           node --import tsx scripts/inspection/library/shelf.mjs "$out/catalogue" "$out/cache" --districts=.. --web

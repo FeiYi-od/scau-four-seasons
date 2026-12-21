@@ -21,6 +21,8 @@ import numpy as np
 
 HERE=Path(__file__).resolve().parent
 LIBRARY='五山校园构件.blend'
+sys.path.insert(0,str(HERE))
+from part_cache import BAKE_VERSION, eligible
 
 
 def check(ok,msg):
@@ -325,6 +327,29 @@ def make_asset(out,row,objects,categories,folder=None):
         finish=row['finish'],receipt=key+'.json',receiptSHA256=digest(out/(key+'.json')))
 
 
+def reuse(plan,folder,previous):
+    book=verify(previous)
+    used,changed=eligible(book,plan['items'],lambda name:load(previous/name))
+    for r in plan['items']:
+        if r['key'] not in used:continue
+        for i,p in enumerate(r.get('parts',[])):
+            check(digest(folder/r['key']/str(i)/'placed.glb')==p['placedSHA256'],'Stale export '+r['key'])
+    names={c['wushan_key']:c.name for c in bpy.data.collections if c.asset_data and 'wushan_key' in c}
+    report=dict(world=book['world'],librarySHA256=book['librarySHA256'],retained=sorted(used),
+                changed=sorted(changed),retired=sorted(names.keys()-{r['key'] for r in plan['items']}))
+    return book,used,names,report
+
+
+def copy_parts(root,out,rows):
+    for row in rows:
+        for kind in ('file','receipt','preview'):
+            path=row[kind]
+            dest=out/path
+            dest.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(root/path,dest)
+            check(digest(dest)==row['sha256' if kind=='file' else kind+'SHA256'],'Source changed '+path)
+
+
 def build(args):
     sources={}
     for token in args.source:
@@ -336,6 +361,13 @@ def build(args):
     check(plan['schema']==1,'Unsupported plan')
     keys=set()
     jobs={}
+    cached={}
+    old={}
+    report={}
+    if args.reuse:
+        previous=args.reuse.resolve()
+        old,cached,names,report=reuse(plan,folder,previous)
+        print('Verified reuse',len(cached),'changed',report['changed'],'retired',report['retired'])
     skip=[]
     for r in plan['items']:
         k=r['key']
@@ -345,6 +377,8 @@ def build(args):
             continue
         code=r['source']
         if code not in sources:
+            if k in cached:continue
+            check(k not in report.get('changed',[]),'Changed component '+k+' needs --source '+code+'=...')
             skip.append(k)
             continue
         jobs.setdefault(code,[]).append(r)
@@ -357,6 +391,16 @@ def build(args):
     check(rows,'No supplied components')
     out=args.out.resolve()
     out.mkdir(parents=True)
+    if cached:
+        copy_parts(previous,out,cached.values())
+        if len(cached)==len(rows)==len(old['items']):
+            for path in [LIBRARY,'blender_assets.cats.txt']:
+                shutil.copyfile(previous/path,out/path)
+            old.update(world=plan['version'],skipped=skip,reuse=report,bakeVersion=BAKE_VERSION)
+            put(out/'parts.json',old)
+            verify(out)
+            print('Ready with existing previews. No rebake required.')
+            return
     bpy.ops.wm.read_factory_settings(use_empty=True)
     sc=bpy.context.scene
     sc.unit_settings.system='METRIC'
@@ -366,11 +410,20 @@ def build(args):
     cats={k:str(uuid.uuid5(uuid.NAMESPACE_URL,'wushan/component/'+k)) for k in sorted({v['category'] for v in rows})}
     listing=[]
     for r in rows:
-        if 'parts' in r:
+        if 'parts' in r and r['key'] not in cached:
             listing.append(make_asset(out,r,from_game(folder,r),cats,folder))
     for code,batch in jobs.items():
-        for r,objects in native(sources[code],batch):
+        changed=[r for r in batch if r['key'] not in cached]
+        if not changed:continue
+        for r,objects in native(sources[code],changed):
             listing.append(make_asset(out,r,objects,cats))
+    if cached:
+        with bpy.data.libraries.load(str(previous/LIBRARY),link=False,assets_only=True) as (src,dest):
+            dest.collections=[names[k] for k in cached]
+        for key,c in zip(cached,dest.collections,strict=True):
+            check(c and c.asset_data and c.get('wushan_key')==key and
+                  c.asset_data.catalog_id==cats[cached[key]['category']],'Invalid cached asset '+key)
+            listing.append(cached[key])
     # Preserve one unscaled, linked instance per component in a review scene.
     # The collections themselves keep clean local transforms for drag/drop.
     assets={c['wushan_key']:c for c in bpy.data.collections if c.asset_data and 'wushan_key' in c}
@@ -407,7 +460,8 @@ def build(args):
     check(not bpy.data.libraries and not bpy.data.texts,'Linked dependency or unexpected script in output')
     check(len(bpy.context.scene.objects)==len(listing),'Unexpected objects in the review scene')
     put(out/'parts.json',dict(schema=1,world=plan['version'],units='m',sizeOrder='Blender XYZ (Z up)',
-                              library=LIBRARY,librarySHA256=digest(out/LIBRARY),skipped=skip,items=listing))
+                              library=LIBRARY,librarySHA256=digest(out/LIBRARY),skipped=skip,items=listing,
+                              bakeVersion=BAKE_VERSION,reuse=report))
     (out/'blender_assets.cats.txt').write_text('VERSION 1\n\n'+''.join(f'{v}:五山/{k}:{k}\n' for k,v in cats.items()),encoding='utf-8')
     print('Prepared',len(listing),'assets. Missing originals for',skip)
 
@@ -519,8 +573,10 @@ if __name__=='__main__':
     parser.add_argument('--previews',type=Path)
     parser.add_argument('--out',type=Path,required=True)
     parser.add_argument('--source',action='append',default=[])
+    parser.add_argument('--reuse',type=Path,help='Prior approved package for the same selection workflow')
     group.add_argument('--verify',action='store_true')
     args=parser.parse_args(sys.argv[sys.argv.index('--')+1:])
+    check(not args.reuse or args.selection,'Use --reuse with --selection')
     if args.package:
         check(args.previews is not None,'Supply --previews')
         package(args.package.resolve(),args.previews.resolve(),args.out.resolve())
