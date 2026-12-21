@@ -1,3 +1,5 @@
+import {albumTab,footprintPage,type AlbumTab} from './footprints'
+import type {Milestones} from '../systems/milestones'
 import {homeCourt} from '../systems/badmintonVenue'
 import {screenPoint,screenBox,orientationLabel} from '../app/display'
 import {measureText} from './attempt'
@@ -24,11 +26,14 @@ import {Studio,studioPage} from './studio'
 import {screenLift,stepHandset} from './handset'
 import {weatherIcon,skyPage,weatherName} from './weather'
 
-export type Page='github'|'shuttle'|'wallpapers'|'album'|'powers'|'library'|'missions'|'gear'|'weather'|'addon'|'home'|'garage'|'seats'|'rides'|'activities'|'settings'|'help'|'saves'|'worlds'|'closet'|'models'
-const pages:Record<Page,string>={shuttle:'紫荆小巴',wallpapers:'壁纸',album:'相册',powers:'能力装备',library:'应用',github:'GitHub',missions:'任务',gear:'超市',weather:'季节与天气',addon:'我的应用',home:'五山',garage:'紫荆出行',seats:'选择座位',rides:'全部车辆',activities:'场地活动',settings:'偏好设置',help:'操作指南',saves:'我的进度',worlds:'选择世界',closet:'衣柜',models:'人物模型'}
+export type Page='footprints'|'github'|'shuttle'|'wallpapers'|'album'|'powers'|'library'|'missions'|'gear'|'weather'|'addon'|'home'|'garage'|'seats'|'rides'|'activities'|'settings'|'help'|'saves'|'worlds'|'closet'|'models'
+const pages:Record<Page,string>={footprints:'五山足迹',shuttle:'紫荆小巴',wallpapers:'壁纸',album:'相册',powers:'能力装备',library:'应用',github:'GitHub',missions:'任务',gear:'超市',weather:'季节与天气',addon:'我的应用',home:'五山',garage:'紫荆出行',seats:'选择座位',rides:'全部车辆',activities:'场地活动',settings:'偏好设置',help:'操作指南',saves:'我的进度',worlds:'选择世界',closet:'衣柜',models:'人物模型'}
 const cap=(v:string)=>'<h3>'+esc(v)+'</h3>'
 export type LocalSave={at:number;place:string;save:Save}
 export class Phone{
+  stamps?:Milestones
+  private filter:AlbumTab='all'
+  private stampRevision=-1
   school=false
   autoDriving=()=>false
   page:Page|null=null
@@ -175,6 +180,10 @@ export class Phone{
   private stack:Page[]=[]
   get backPage(){return this.stack.at(-1)??'home'}
   show(page:Page,choice?:string){
+    if(page==='footprints'){
+      this.stamps?.refresh()
+      this.filter=albumTab(choice??'all')
+    }
     if(page!=='saves')this.recovery=undefined
     const last=this.page,starting=!last
     if(page==='home'||starting)this.stack=[]
@@ -402,6 +411,10 @@ export class Phone{
         const next=this.shortcut()
         if(next!==this.lastShortcut){widget.innerHTML=next;this.lastShortcut=next;changed=true}
       }
+    }else if(page==='footprints'&&this.stamps&&this.stampRevision!==this.stamps.revision){
+      const body=panel.querySelector<HTMLElement>('.phone-body')!
+      const at=body.scrollTop
+      body.innerHTML=this.footprints();body.scrollTop=at;changed=true
     }else if(page==='missions'){
       const body=panel.querySelector<HTMLElement>('.phone-body')!
       if(!body.matches(':active')){
@@ -436,7 +449,7 @@ export class Phone{
       (w.tools.length?tile('gear','box','超市'):tile('weather',weatherIcon(sky,w.state.hour),'天气'))+
       tile('closet','shirt','衣柜')+tile('missions','flag','任务')+
       tile('activities','game','活动')+tile('album','camera','相册')+tile('saves','saves','进度')+
-      tile('github','github','GitHub')+'</div>'+
+      (this.stamps?tile('footprints','medal','五山足迹'):tile('github','github','GitHub'))+'</div>'+
       '<div class="launch-dock">'+(bus?tile('shuttle','bus','呼叫小八'):tile('help','keys','操作指南'))+
       tile('photo','camera','相机')+tile('library','list','应用','help')+tile('settings','settings','设置')+'</div></div>'
   }
@@ -444,13 +457,20 @@ export class Phone{
     const w=this.w,extra=w.apps.list(w.state)
     return '<div class="app-directory">'+
       extra.map(app=>row('addon:'+app.id,app.icon,app.title,app.description)).join('')+
+      (this.stamps?row('footprints','medal','五山足迹',this.stamps.earned.length+' / '+this.stamps.list.length+' 枚校园成就'):'')+
       row('powers','ride','能力装备','腕部飞索与面罩')+
+      (this.stamps?row('github','github','GitHub','查看开源项目'):'')+
       row('wallpapers','phone','壁纸')+
       row('help','keys','操作指南')+
       (w.actor.returnPoint?row('back','revert','回到上次位置'):'')+
       row('worlds','compass','选择世界')+'</div>'
   }
   wallpapers(){return wallPage()}
+  footprints(){
+    if(!this.stamps)return ''
+    this.stampRevision=this.stamps.revision
+    return footprintPage(this.stamps,this.filter)
+  }
   github(){return projectPage()}
   album(){return this.gallery.html()}
   shuttle(){return this.station.html()}

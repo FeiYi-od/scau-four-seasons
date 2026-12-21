@@ -1,0 +1,41 @@
+/* SPDX-License-Identifier: MIT */
+#handset[data-page=footprints] .phone-body{padding:3px clamp(10px,4.7cqw,18px) 6px;background:#f5f6f1}
+#handset[data-page=footprints] .phone-head{background:#f5f6f1}
+.footprints{color:#183830;font-size:clamp(12px,4.15cqw,14px)}
+.footprints header{position:relative;isolation:isolate;overflow:hidden;padding:5.5cqw 6cqw;border-radius:18px;background:linear-gradient(122deg,#0d443e,#277e73);color:#f8f7e9}
+#handset .footprints header>svg{position:absolute;inset:0;z-index:-1;width:100%;height:100%;stroke-width:revert}
+.footprints header small{letter-spacing:.16em;color:#d3ecdc;font-size:1em}
+.footprints header div{display:flex;align-items:baseline;gap:6px;font:550 1.05em system-ui;margin:2px 0 9px}
+.footprints header b{font-size:2.25em;line-height:1.2;letter-spacing:-.04em;color:#ffdb9e}
+.footprints progress{display:block;appearance:none;background:#dfe6df;width:42%;height:5px;border:0;border-radius:6px;overflow:hidden}
+.footprints progress::-webkit-progress-bar{background:none}
+.footprints progress::-webkit-progress-value{background:#258574;border-radius:6px}
+.footprints header progress{background:#ffffff3b}
+.footprints header progress::-webkit-progress-value{background:#ffdb9e}
+.footprints nav{position:sticky;top:-3px;z-index:1;display:flex;padding:9px 0 5px;gap:3px;background:#f5f6f1}
+#handset .footprints nav button{flex:1;min-width:0;min-height:35px;padding:0 3px;border-radius:19px;color:#526960;font-size:1.02em;font-weight:560}
+#handset .footprints nav button[aria-pressed=true]{background:#164d44;color:#fff}
+#handset .footprints nav button:focus-visible{outline:2px solid #eaa546;outline-offset:-3px}
+#handset .footprints h3{margin:9px 3px 7px;color:#567069;font-size:1em;letter-spacing:.08em}
+.footprints ul{list-style:none;background:#fff;padding:0 4cqw;margin:0 0 11px;border-radius:16px;box-shadow:0 1px 4px #15352909}
+.footprints li{display:flex;align-items:center;gap:3.7cqw;text-align:left;padding:13px 0}
+.footprints li+li{border-top:1px solid #18382f12}
+.footprints li>div{flex:1;min-width:0}
+.footprints li>i{display:grid;place-items:center;flex-shrink:0;width:14cqw;aspect-ratio:1;border-radius:50%;background:#edf2ee;border:1px dashed #c2d0ca;color:#6f8980}
+#handset .footprints li>i svg{width:6.8cqw;height:6.8cqw}
+.footprints .collected>i{color:#ffdc97;background:linear-gradient(145deg,#28856e,#154d45);border:2px solid #e4c58a;box-shadow:inset 0 0 0 2px #fff5d0,0 2px 3px #634f181f}
+.footprints strong{display:block;font-size:1.13em;line-height:1.45;font-weight:650}
+#handset .footprints p{margin:3px 0 0;line-height:1.5;font-size:1em;color:#61756e}
+.footprints time,.footprints footer,.stamp-meter{display:flex;align-items:center;gap:4px;font-size:.92em;color:#13705a;margin-top:5px;font-variant-numeric:tabular-nums}
+#handset .footprints time svg,#handset .footprints footer svg{width:13px;height:13px}
+.footprints footer{justify-content:center;color:#65776e;padding:6px 0 12px}
+#handset .footprints .stamp-empty{text-align:center;margin:28px 6px}
+.stamp-meter progress{width:48%;margin-right:4px}
+#handset .app-mark.stamp{display:grid;place-items:center;background:linear-gradient(150deg,#169e82,#075046);color:#ffe1a4;border-radius:24%;transform:scale(.915)}
+#handset .app-mark.stamp svg{height:66%;width:66%;stroke-width:1.9}
+#stamp-note{position:absolute;z-index:12;top:max(env(safe-area-inset-top),7%);left:50%;max-width:90%;display:flex;align-items:center;gap:12px;padding:10px 22px 10px 12px;transform:translate(-50%,-9px);pointer-events:none;opacity:0;color:white;border:1px solid #ffe6b65e;background:linear-gradient(105deg,#104e43fa,#103735f2);box-shadow:0 7px 28px #09282530;border-radius:31px;transition:opacity .22s,transform .28s}
+#stamp-note.show{opacity:1;transform:translate(-50%,0)}
+#stamp-note svg{width:34px;height:34px;background:#ffdf9d;border-radius:50%;color:#105643;padding:6px;flex-shrink:0}
+#stamp-note small{display:block;color:#ffdd96;font-size:11px;letter-spacing:.12em;margin-bottom:2px}
+#stamp-note b{font-size:14px;white-space:nowrap}
+@media(prefers-reduced-motion:reduce){#stamp-note{transition:none}}

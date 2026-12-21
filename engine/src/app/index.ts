@@ -36,6 +36,7 @@ import '../ui/launcher.css'
 import '../ui/dressing.css'
 import '../ui/mobility.css'
 import '../ui/viewfinder.css'
+import '../ui/footprints.css'
 
 declare const __SPATIAL__:boolean
 
@@ -67,7 +68,7 @@ async function start(){
   status(95,'准备出发')
   addEventListener('resize',()=>view.resize())
   const input=new Controls(w,view)
-  const hud=new HUD(w,view,input)
+  const hud=new HUD(w,view,input,capture)
   const plate=manifest.maps[mapId].overflight
   if(__SPATIAL__&&plate&&(!capture||params.has('flight'))){
     const canvas=view.renderer.domElement

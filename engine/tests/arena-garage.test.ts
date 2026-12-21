@@ -6,6 +6,8 @@ import {loadSources} from '../src/content/load'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {bays,garage,garageFleet,inGarage,parkedInBay,rampHeight} from '../src/adapters/arenaGarage'
+import {campusMilestones} from '../src/adapters/campusMilestones'
+import {Milestones} from '../src/systems/milestones'
 
 await ready()
 const campus=compile(loadSources('campus'),'campus')
@@ -41,13 +43,14 @@ function walk(w:World,x:number,z:number){
 }
 
 test('garage / drive down, park, return on foot by the steps and enter the court without travel',()=>{
-  const w=new World(campus)
+  const w=new World(campus),book=new Milestones(campusMilestones,'campus')
   const id='fleet.so7'
   try{
     w.run({type:'travel',id:'arena.garage.entry'});w.advance(20)
     const jumps:string[]=[]
     w.events.subscribe(list=>{
       for(const e of list)if(e.type==='actor.travelled'||e.type==='actor.recovered')jumps.push(e.type)
+      book.observe(w,list)
     })
     w.request({type:'summon',id});w.advance(10)
     w.request({type:'ride',id});w.advance(300)
@@ -57,9 +60,11 @@ test('garage / drive down, park, return on foot by the steps and enter the court
     w.request(move(0,true));w.advance(230)
     assert.equal(w.state.vehicles[id].speed,0)
     assert.equal(parkedInBay(w.position(id),w.state.vehicles[id].yaw,false)?.code,'D57')
+    assert.deepEqual(book.earned.map(r=>r.id),['arena.garage'])
     w.request(move(0));w.advance(4)
     w.request({type:'dismount'});w.advance(300)
     assert.ok(inGarage(w.actor.p))
+    assert.ok(book.stamp('arena.parking').at)
     const save=w.save()
     w.load(save)
     assert.ok(inGarage(w.actor.p))
@@ -67,13 +72,15 @@ test('garage / drive down, park, return on foot by the steps and enter the court
     assert.deepEqual(jumps,[])
     assert.ok(!inGarage(w.actor.p))
     assert.ok(w.inside('zone.court'))
+    assert.deepEqual(book.earned.map(r=>r.id),['arena.garage','arena.parking','arena.walk'])
   }finally{w.dispose()}
 })
 
-test('garage / a parked shared car can be boarded and exited on the garage floor',()=>{
-  const w=new World(campus)
+test('garage / a shared parked car is usable but a stationary dismount earns nothing',()=>{
+  const w=new World(campus),book=new Milestones(campusMilestones,'campus')
   const {id,access,yaw}=garageFleet().find(b=>b.id==='fleet.garage.d54')!
   try{
+    w.events.subscribe(list=>book.observe(w,list))
     w.run({type:'visit',p:access.stand,yaw,pitch:-.08});w.advance(20)
     assert.ok(inGarage(w.actor.p))
     w.request({type:'ride',id});w.advance(300)
@@ -82,5 +89,6 @@ test('garage / a parked shared car can be boarded and exited on the garage floor
     assert.ok(!w.actor.riding)
     assert.ok(inGarage(w.actor.p))
     assert.equal(parkedInBay(w.position(id),w.state.vehicles[id].yaw,false)?.code,'D54')
+    assert.equal(book.earned.length,0)
   }finally{w.dispose()}
 })

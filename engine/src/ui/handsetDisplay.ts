@@ -8,7 +8,7 @@ import {drawWallpaper} from '../view/deviceArt'
 type Painter=CanvasRenderingContext2D
 const ink='#142c42',muted='#566b7a',paper='#fff'
 const tiles:Record<string,[string,string]>={
-  gear:['#ffda77','#ed6c20'],garage:['#53d6ff','#0066db'],activities:['#ffb64c','#ef4b30'],photo:['#fcfcfc','#a6b9c4'],
+  footprints:['#169e82','#075046'],gear:['#ffda77','#ed6c20'],garage:['#53d6ff','#0066db'],activities:['#ffb64c','#ef4b30'],photo:['#fcfcfc','#a6b9c4'],
   weather:['#5adcfb','#294fbf'],saves:['#36d49f','#008574'],closet:['#fd999e','#cc3f78'],
   missions:['#8799ed','#34409f'],help:['#9988ff','#4948b9'],settings:['#ebedf5','#95a5b7']
 }
@@ -87,7 +87,22 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
   }else{
     const preview=panel.querySelector<HTMLCanvasElement>('.bike-preview,.model-stage')
     const climate=q('.weather-now')
-    if(page==='github'||page==='shuttle'||page==='album'||page==='wallpapers'){
+    if(page==='footprints'){
+      box(12,70,200,76,14,gradient(70,146,'#277e73','#0d443e'))
+      label('校园成就',27,96,11,paper,'left')
+      label(read('.footprints header div'),27,128,21,'#ffdb9e','left')
+      label(read('.footprints [aria-pressed=true]'),27,167,11,ink,'left')
+      let y=180
+      for(const item of panel.querySelectorAll('.footprints li')){
+        if(y>394)break
+        box(12,y,200,44,9,paper)
+        icon(p,item,32,y+22,18,item.classList.contains('collected')?'#007957':muted)
+        label(item.querySelector('strong')?.textContent??'',51,y+19,11,ink,'left',147)
+        label(item.querySelector('p')?.textContent??'',51,y+34,9,muted,'left',147)
+        y+=49
+      }
+      label(read('.stamp-empty'),112,190,10,muted)
+    }else if(page==='github'||page==='shuttle'||page==='album'||page==='wallpapers'){
       drawMark(p,page,112,113,54)
       label(read('.phone-head b'),112,166,14)
       let y=216
