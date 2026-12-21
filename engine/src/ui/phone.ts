@@ -227,12 +227,13 @@ export class Phone{
       '<rect x="34" y="4" width="17" height="9" rx="2"/><path d="M53 7v3"/><rect x="36" y="6" width="12" height="5" rx=".75" fill="currentColor"/></svg></span></div>'+
       '<div class="phone-head">'+(page==='home'?'':(page==='rides'||page==='seats'?btn('phone-back','less',this.shuttleSeats?'返回紫荆小巴':'返回紫荆出行'):page==='garage'&&this.fromList?
         btn('phone-back','less','返回车辆列表'):page==='footprints'?btn('phone-back','less','返回'):btn(this.backPage==='home'?'home':'phone-back','less',this.backPage==='home'?'返回手机主页':'返回'+pages[this.backPage]))+'<b>'+pages[page]+'</b>')+
-      btn('dismiss','close','收起手机')+'</div>'
+      '</div>'
     this.sampled=w.state.tick-12;this.lastWeather=''
     if(page==='home'||page==='missions')this.tracker.missions(true)
     const html=this[page]()
     this.panel.innerHTML='<i class="side-keys" aria-hidden="true"></i><div class="handset-glass">'+header+
-      '<div class="phone-body">'+html+'</div><button aria-label="返回" data-action="phone-back" class="phone-foot"><i></i></button></div>'
+      '<div class="phone-body">'+html+'</div><button aria-label="'+(page==='home'?'收起手机':'返回')+'" data-action="phone-back" class="phone-foot"><i></i></button></div>'+
+      '<button type="button" class="phone-sleep" data-action="dismiss" aria-label="侧键收起手机" aria-keyshortcuts="P Escape"></button>'
     this.panel.dataset.page=page
     const pageBody=this.panel.querySelector<HTMLElement>('.phone-body')!
     if(last&&page!==last&&!this.reduced.matches){
@@ -419,7 +420,12 @@ export class Phone{
       const widget=panel.querySelector<HTMLElement>('.suggest')!
       if(!widget.matches(':active,:focus-within')){
         const next=this.shortcut()
-        if(next!==this.lastShortcut){widget.innerHTML=next;this.lastShortcut=next;changed=true}
+        if(next!==this.lastShortcut){
+          const room=widget.querySelector<HTMLButtonElement>('.phone-companions')
+          widget.innerHTML=next
+          if(room)widget.append(room)
+          this.lastShortcut=next;changed=true
+        }
       }
     }else if(page==='footprints'&&this.stamps&&this.stampRevision!==this.stamps.revision){
       if(!this.taps.current)this.albumAction('refresh')
@@ -457,8 +463,8 @@ export class Phone{
       '<div class="launcher-grid">'+garage+
       (w.tools.length?tile('gear','box','超市'):tile('weather',weatherIcon(sky,w.state.hour),'天气'))+
       tile('closet','shirt','衣柜')+tile('missions','flag','任务')+
-      tile('activities','game','活动')+tile('album','camera','相册')+tile('saves','saves','进度')+
-      (this.stamps?tile('footprints','medal','五山足迹'):tile('github','github','GitHub'))+'</div>'+
+      tile('activities','game','活动')+(this.stamps?tile('footprints','medal','五山足迹'):tile('album','camera','相册'))+
+      tile('saves','saves','进度')+tile('github','github','GitHub')+'</div>'+
       '<div class="launch-dock">'+(bus?tile('shuttle','bus','呼叫小八'):tile('help','keys','操作指南'))+
       tile('photo','camera','相机')+tile('library','list','应用','help')+tile('settings','settings','设置')+'</div></div>'
   }
@@ -469,7 +475,8 @@ export class Phone{
       extra.map(app=>row('addon:'+app.id,app.icon,app.title,app.description)).join('')+
       (this.stamps?row('footprints','medal','五山足迹',this.stamps.earned.length+' / '+this.stamps.list.length+' 枚校园成就'):'')+
       row('powers','ride','能力装备','腕部飞索与面罩')+
-      (this.stamps?row('github','github','GitHub','查看开源项目'):'')+
+      row('album','picture','相册','查看照片和设置壁纸')+
+      row('github','github','GitHub','查看开源项目')+
       row('wallpapers','phone','壁纸')+
       row('help','keys','操作指南')+
       (w.actor.returnPoint?row('back','revert','回到上次位置'):'')+

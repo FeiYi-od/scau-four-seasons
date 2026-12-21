@@ -78,8 +78,14 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
       box(13,200,198,50,14,'#173446be')
       const first=q('.suggest .row')
       if(first)icon(p,first,33,225,16,paper)
-      label(suggestion,51,222,12,paper,'left',140)
-      label(read('.suggest small'),51,237,9,'#e4efef','left',140)
+      const room=q('.phone-companions')
+      label(suggestion,51,222,12,paper,'left',room?108:140)
+      label(read('.suggest small'),51,237,9,'#e4efef','left',room?108:140)
+      if(room){
+        box(164,202,45,46,12,'#287c70')
+        icon(p,room,186,217,16,paper)
+        label('同行',186,239,10,paper)
+      }
     }
     box(8,383,208,64,21,'#e4fffb33')
     let i=0
@@ -300,7 +306,7 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
       if(!rows.length)label(read('.fleet-empty')||read('.phone-body h3'),112,166,13,muted)
     }
     label(read('.phone-head b'),112,47,13)
-    label('‹',19,48,21,ink);label('×',205,47,15,ink)
+    label('‹',19,48,21,ink)
   }
   const tint=home?paper:ink
   if(!home)label(time,32,18,9.5,tint)

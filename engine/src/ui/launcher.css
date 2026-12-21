@@ -11,6 +11,9 @@
 #handset button,#handset a{-webkit-tap-highlight-color:transparent}
 #handset a{color:inherit;text-decoration:none}
 #handset .phone-head{border-bottom:none}
+#handset .phone-head:empty{display:none}
+#handset .phone-head:not(:empty){display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:0}
+#handset .phone-head b{justify-self:center;white-space:nowrap}
 #handset .phone-head b{font-weight:630;letter-spacing:0}
 #handset .phone-head button{color:inherit}
 #handset .phone-head button:active{background:#73848120}
@@ -21,8 +24,6 @@
 #handset[data-page=home] .phone-body{
   --home-pad:clamp(10px,5.3cqw,19px);padding:0 var(--home-pad);overflow:auto;display:block;
 }
-#handset[data-page=home] .phone-head{right:2.4cqw;top:5.5cqh}
-#handset[data-page=home] .phone-head button{color:#fffe;background:radial-gradient(closest-side,#173a3b2b 60%,transparent 64%)}
 #handset .springboard{
   display:grid;grid-template-rows:minmax(min-content,1fr) auto minmax(min-content,1.03fr) auto;
   align-items:center;min-height:100%;height:100%;
@@ -96,7 +97,7 @@
 }
 @container case (max-height:455px){
   #handset .springboard .phone-clock{grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;text-align:left;align-items:center;
-    justify-items:start;column-gap:4.5cqw;row-gap:0;padding:1cqh 33px 1cqh 2cqw}
+    justify-items:start;column-gap:4.5cqw;row-gap:0;padding:1cqh 2cqw}
   #handset .springboard .phone-clock time{grid-row:1/3;grid-column:1;font-size:min(17cqw,10.6cqh)}
   #handset .springboard .phone-clock span{max-width:100%;font-size:12px}
   #handset .springboard .home-locale svg{display:none}
@@ -123,7 +124,7 @@
 }
 #handset .system-options .app-mark{--tile:35px}
 #handset .system-options button>svg:last-child,#handset .project-app a>svg:last-child{margin-left:auto;color:#687473;width:16px}
-#handset .project-app header{display:grid;justify-items:center;gap:8px;padding:22px 4px;background:#e9eef0}
+#handset .project-app header{display:grid;justify-items:center;gap:8px;padding:14px 4px;background:#e9eef0}
 #handset .project-app header .code{--tile:64px}
 #handset .project-app header b{font-size:18px}
 #handset .project-app header small{font:500 clamp(10px,3.8cqw,12px)/1.2 system-ui;letter-spacing:-.025em}
@@ -168,13 +169,25 @@
   background:linear-gradient(156deg,#dbe3de 3%,#74837d 12%,#c9cec9 18%,#58685f 40%,#a0b2a9 72%,#dfebe4 88%,#425149) border-box;
   mask:linear-gradient(black 0 0) padding-box,linear-gradient(black 0 0);mask-composite:exclude
 }
-#handset::before,#handset::after{
+#handset::before{
   content:"";position:absolute;top:23%;left:calc(-6px - var(--rim));width:3px;height:8.5%;
   background:linear-gradient(#364241,#bfd0c8 6%,#6b7b76 76%,#263431);
   border-radius:2px 0 0 2px;box-shadow:0 10cqh 0 #61736c,0 10.25cqh 0 #394440;
   pointer-events:none
 }
-#handset::after{left:auto;right:calc(-6px - var(--rim));top:31%;height:13%;border-radius:0 2px 2px 0;box-shadow:none}
+/* The metal key is on the rim, outside the glass. The lower gesture
+   strip and the dimmed world remain larger touch targets for stowing. */
+#handset .phone-sleep{
+  position:absolute;z-index:1;right:calc(-17px - var(--rim));top:31%;height:13%;min-height:44px;
+  width:21px;padding:0;background:none;border:0;border-radius:8px;touch-action:manipulation
+}
+#handset .phone-sleep::before{
+  content:"";position:absolute;left:7px;top:0;width:4px;height:100%;border-radius:0 2px 2px 0;
+  background:linear-gradient(#364241,#cdd8d1 6%,#929e97 16%,#67756e 80%,#263431);
+  box-shadow:inset -1px 0 #e3efe35c,1px 1px 2px #07161140
+}
+#handset .phone-sleep:active::before{transform:translateX(-1.5px)}
+#handset .phone-sleep:focus-visible{outline:2px solid #daecd9;outline-offset:1px}
 @media(max-width:750px),(pointer:coarse){
   #handset{--rim:5px;--curve:clamp(29px,8vw,38px);border-width:5px}
 }
