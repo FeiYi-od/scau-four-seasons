@@ -21,3 +21,13 @@ test('food exchange turns the nearest pair, then releases the pose without rewri
   for(let n=12;n<36;n++)pose.sample(f,n*50)
   assert.equal(pose.facing('p2'),undefined)
 })
+
+test('a person already signed up for sports cannot draw the handover away from the recipient',()=>{
+  const f:RoomFrame={tick:0,actors:['giver','busy','free'].map((id,i)=>({id,name:id,p:[i,0,0],yaw:0,speed:0,mode:'foot'})),events:[],
+    offer:{host:'busy',sport:'football',format:'versus',ready:[],extra:[],ends:3900},
+    parcel:{holder:'giver',first:'giver',since:0,offerUntil:720}}
+  const pose=new ExchangePose()
+  for(let n=0;n<9;n++)pose.sample(f,n*50)
+  assert.equal(pose.facing('busy'),undefined)
+  assert.ok(Math.abs(pose.facing('free')!-Math.PI/2)<.001)
+})

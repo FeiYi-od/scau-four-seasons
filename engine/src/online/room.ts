@@ -36,7 +36,7 @@ export class RoomGame {
   private events:RoomEvent[]=[]
   private cooldown=new Map<string,number>()
   private offer?:Offer
-  private match?:MatchEngine
+  private match?:MatchEngine & {releaseInputs():void}
   private parcel?:Parcel
   private previous?:Offer
   private rematch=new Set<string>()
@@ -58,12 +58,20 @@ export class RoomGame {
     const actor=this.visitors.get(id)
     if(!actor||this.missing.has(id))return
     this.missing.add(id);actor.speed=0
-    if(this.match?.game.players.includes(id))this.say('line',actor.name+' 掉线了，留位 30 秒。')
+    // The reconnecting client will confirm its actual position before kickoff.
+    this.unready(id)
+    if(this.match?.game.players.includes(id)){
+      this.match.releaseInputs()
+      this.say('line',actor.name+' 掉线了，留位 30 秒。')
+    }
   }
   resume(id:string){
     const actor=this.visitors.get(id)
     if(!actor||!this.missing.delete(id))return
-    if(this.match?.game.players.includes(id))this.say('line',actor.name+'回来了。')
+    if(this.match?.game.players.includes(id)){
+      this.say('line',actor.name+'回来了。')
+      this.tryRematch()
+    }
   }
   remove(id:string){
     this.missing.delete(id)
@@ -80,7 +88,7 @@ export class RoomGame {
     }
     if(this.offer?.extra.includes(id)){
       this.offer.extra=this.offer.extra.filter(p=>p!==id)
-      this.offer.ready=this.offer.ready.filter(p=>p!==id)
+      this.unready(id)
     }
     if(this.match?.game.players.includes(id)){
       const m=this.match
@@ -129,12 +137,25 @@ export class RoomGame {
       }
     }
   }
+  private atVenue(a:RoomActor,o:Offer){
+    return this.posed.has(a.id)&&a.mode==='foot'&&near(a,venues[o.sport].point,16)
+  }
+  private unready(id:string){
+    const o=this.offer
+    if(o?.ready.includes(id))o.ready=o.ready.filter(p=>p!==id)
+  }
   private tryStart(o:Offer){
     if(!o.guest&&o.format!=='practice')return
     const ids=enrollment(o)
     if(ids.some(id=>!o.ready.includes(id)||this.missing.has(id)))return
     if(o.lockAt&&this.tick<o.lockAt&&ids.length<Math.min(capacity(o),this.visitors.size))return
     this.start(o)
+  }
+  private tryRematch(){
+    const g=this.match?.game
+    if(g?.phase!=='over'||!this.previous||g.players.some(id=>this.missing.has(id)||!this.rematch.has(id)))return false
+    this.start(this.previous)
+    return true
   }
   private start(offer:Offer){
     const humans=enrollment(offer).map(id=>this.visitors.get(id)!)
@@ -155,6 +176,7 @@ export class RoomGame {
             a.look=v.look;a.hair=v.hair;a.dye=v.dye;a.height=v.height;a.attire=v.attire
           }
           this.posed.add(id)
+          if(o?.ready.includes(id)&&!this.atVenue(a,o))this.unready(id)
         }
         break
       case 'play':if(m&&playing&&!m.game.players.some(p=>this.missing.has(p)))m.play(id,v);break
@@ -190,7 +212,7 @@ export class RoomGame {
         }
         break
       case 'ready':
-        if(!o||(!o.guest&&o.format!=='practice')||!enrollment(o).includes(id)||!this.posed.has(id)||!near(a,venues[o.sport].point,16))break
+        if(!o||(!o.guest&&o.format!=='practice')||!enrollment(o).includes(id)||!this.atVenue(a,o))break
         if(!o.ready.includes(id))o.ready.push(id)
         this.tryStart(o)
         break
@@ -201,8 +223,7 @@ export class RoomGame {
       case 'again':
         if(m&&playing&&m.game.phase==='over'&&this.previous&&!this.rematch.has(id)){
           this.rematch.add(id)
-          if(m.game.players.every(k=>this.rematch.has(k)))this.start(this.previous)
-          else this.say('line',a.name+'还想再来一局。')
+          if(!this.tryRematch())this.say('line',a.name+'还想再来一局。')
         }
     }
     return true

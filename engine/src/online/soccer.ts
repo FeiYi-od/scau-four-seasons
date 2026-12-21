@@ -217,6 +217,12 @@ export class Soccer implements MatchEngine{
     this.project()
   }
 
+  releaseInputs(){
+    this.calls.clear()
+    for(const m of this.roster){
+      m.input=zero();m.last=-Infinity;m.pressUntil=-1
+    }
+  }
   play(id:string,input:CourtInput){
     const m=this.roster.find(p=>p.r.id===id&&!p.actor.bot)
     if(!m||this.game.phase==='over'||!Number.isFinite(input.x)||!Number.isFinite(input.z))return

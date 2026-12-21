@@ -105,6 +105,9 @@ export class ShuttleMatch implements MatchEngine{
     g.owner=server.id;g.receiver=this.actors[this.receiver].id;g.ball=[server.p[0]-dir(g.serve)*.52,Y+1.04,server.p[2]]
     g.velocity=[0,0,0];g.hint=server.name+'发球'
   }
+  releaseInputs(){
+    this.moves=this.moves.map(({rest})=>({...idle(),rest}))
+  }
   play(id:string,cmd:CourtInput){
     const i=this.actors.findIndex(a=>a.id===id&&!a.bot)
     if(i<0||this.game.phase==='point'||this.game.phase==='over')return

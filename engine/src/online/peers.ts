@@ -16,7 +16,7 @@ import {racket} from '../view/badmintonKit'
 import {ParticipantView,type Participant} from '../view/participants'
 import {contact} from '../view/props'
 import {strikePose} from '../view/strikePose'
-import type {RoomActor} from './types'
+import type {RoomActor,Sport} from './types'
 
 type Models={body:ArrayBuffer;atelier?:Cage}
 type Stamp={at:number;actor:RoomActor}
@@ -362,7 +362,8 @@ export class PeerView{
     if(this.closed)return
     const seen=new Set<string>()
     for(const row of players){
-      if(seen.has(row.id)||seen.size>=14||!Array.isArray(row.p)||row.p.length!==3||!row.p.every(Number.isFinite)||
+      // A practice match can have ten players plus five other room members.
+      if(seen.has(row.id)||seen.size>=16||!Array.isArray(row.p)||row.p.length!==3||!row.p.every(Number.isFinite)||
         !Number.isFinite(row.yaw)||!Number.isFinite(row.speed))continue
       seen.add(row.id)
       let peer=this.peers.get(row.id)
@@ -402,7 +403,7 @@ export class PeerView{
     }
     if(this.pattern&&![...this.peers.values()].some(p=>p.track.actor.mode==='football'))this.clearPitch()
   }
-  update(nowMs:number,camera:T.Camera,ball?:Vec,localId?:string){
+  update(nowMs:number,camera:T.Camera,ball?:Vec,localId?:string,hiddenSport?:Sport){
     if(this.closed||!this.peers.size)return
     const eye=camera.getWorldPosition(this.eye)
     const dt=clamp((nowMs-this.last)*.001,0,.1)
@@ -417,7 +418,7 @@ export class PeerView{
       const d=Math.hypot(m.p[0]-eye.x,m.p[1]+1.3-eye.y,m.p[2]-eye.z)
       const football=row.mode==='football'
       const range=football?132:this.compact?39:65
-      if(d>range+(peer.admitted?4:0)||d<.38){
+      if(row.mode===hiddenSport||d>range+(peer.admitted?4:0)||d<.38){
         if(peer.title)peer.title.sprite.visible=false
         if(peer.body)peer.body.root.visible=false
         continue

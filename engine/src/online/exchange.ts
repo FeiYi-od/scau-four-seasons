@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {clamp,dist,look,wave} from '../kernel/math'
 import type {RoomActor,RoomFrame} from './types'
+import {enrollment} from './venues'
 
 /** Turn two stationary people toward the bag for the exchange. This is a
  * presentation layer, never input: it does not move the camera or save data. */
@@ -11,8 +12,8 @@ export class ExchangePose {
   private when=0
 
   sample(f:RoomFrame,now:number){
-    const p=f.parcel
-    const available=(a:RoomActor)=>a.mode==='foot'&&!a.bot&&a.speed<.35&&!f.missing?.includes(a.id)
+    const p=f.parcel,signed=p&&f.offer&&enrollment(f.offer)
+    const available=(a:RoomActor)=>a.mode==='foot'&&!a.bot&&a.speed<.35&&!f.missing?.includes(a.id)&&!signed?.includes(a.id)
     const nearby=(a:RoomActor,b:RoomActor)=>a.id!==b.id&&available(a)&&available(b)&&
       Math.abs(a.p[1]-b.p[1])<.68&&dist(a.p,b.p)<=3&&dist(a.p,b.p)>.32
     const find=(id:string)=>f.actors.find(a=>a.id===id)

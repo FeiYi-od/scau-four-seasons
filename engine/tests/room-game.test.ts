@@ -187,3 +187,101 @@ test('a doubles game survives one voluntary exit and one reservation expiring, t
   send('b',{op:'exit'})
   assert.equal(r.frame().game,undefined)
 })
+
+for(const sport of ['badminton','football'] as const){
+  const p=venues[sport].point
+  function arrive(wait=false){
+    const s=session()
+    if(!wait)s.r.remove('c')
+    s.send('a',{op:'ask',sport,format:!wait?'versus':sport==='badminton'?'doubles':'together'})
+    s.send('b',{op:'accept'})
+    for(const id of ['a','b'])s.go(id,p)
+    s.send('a',{op:'ready'})
+    return s
+  }
+  test(sport+' / leaving the floor revokes readiness before the other person arrives',()=>{
+    const {r,send,go}=arrive()
+    go('a',[p[0],p[1]-3.5,p[2]])
+    send('b',{op:'ready'})
+    assert.equal(r.frame().game,undefined)
+    assert.deepEqual(r.frame().offer?.ready,['b'])
+    go('a',p);send('a',{op:'ready'})
+    assert.deepEqual(r.frame().game?.players,['a','b'])
+  })
+  test(sport+' / a rider cannot start at the enrollment deadline',()=>{
+    const {r,send,go,run}=arrive(true)
+    send('b',{op:'ready'})
+    send('a',{op:'pose',p,yaw:0,speed:1,mode:'ride'})
+    send('a',{op:'ready'})
+    run(10*RATE)
+    assert.equal(r.frame().game,undefined)
+    assert.deepEqual(r.frame().offer?.ready,['b'])
+    go('a',p);send('a',{op:'ready'})
+    assert.deepEqual(r.frame().game?.players,['a','b'])
+    assert.equal(r.frame().actors.filter(a=>a.bot).length,sport==='football'?8:2)
+  })
+  test(sport+' / reconnecting before kick-off requests a fresh arrival instead of waiting forever',()=>{
+    const {r,send,go,run}=arrive()
+    r.suspend('a');send('b',{op:'ready'});run(12*RATE)
+    assert.equal(r.frame().game,undefined)
+    r.resume('a')
+    assert.deepEqual(r.frame().offer?.ready,['b'])
+    go('a',stops.west.point);send('a',{op:'ready'})
+    assert.equal(r.frame().game,undefined)
+    go('a',p);send('a',{op:'ready'})
+    assert.deepEqual(r.frame().game?.players,['a','b'])
+  })
+  test(sport+' / a pause discards buffered controls while preserving the actual game',()=>{
+    const {r,send,run}=arrive()
+    send('b',{op:'ready'})
+    const actor=()=>r.frame().actors.find(a=>a.id==='a')!
+    const position=[...actor().p]
+    const play={op:'play',x:1,z:0,fast:true,key:sport==='badminton'?'primary':undefined} as const
+    send('a',play)
+    const before=structuredClone(r.frame().game)
+    r.suspend('b');run(15*RATE)
+    assert.deepEqual(r.frame().game,before)
+    r.resume('b');run(17)
+    assert.equal(r.frame().game?.hits,0)
+    assert.deepEqual(actor().p,position)
+    send('a',play);run(17)
+    assert.notDeepEqual(actor().p,position)
+  })
+}
+
+test('a parcel stays with its recipient when the giver leaves and the recipient reconnects',()=>{
+  const {r,send,go,run}=session()
+  for(const id of ['a','b','c'])go(id,stops.west.point)
+  send('a',{op:'parcel',act:'take'});send('a',{op:'parcel',act:'offer'})
+  send('b',{op:'parcel',act:'receive'})
+  r.remove('a');r.suspend('b');run(15*RATE)
+  send('c',{op:'parcel',act:'take'});send('c',{op:'parcel',act:'receive'})
+  assert.deepEqual(r.frame().actors.filter(a=>a.parcel).map(a=>a.id),['b'])
+  r.resume('b');go('b',stops.steps.point)
+  send('b',{op:'parcel',act:'deliver'})
+  assert.equal(r.frame().parcel?.accepted,'b')
+  assert.ok(r.frame().parcel?.delivered)
+  assert.equal(r.frame().actors.some(a=>a.parcel),false)
+})
+
+test('a rematch waits for the missing player and honors both confirmations on return',()=>{
+  const {r,courtReady,hit,run,send}=session()
+  courtReady()
+  for(let n=0;n<5;n++){hit();run(360)}
+  assert.equal(r.frame().game?.phase,'over')
+  assert.deepEqual(r.frame().game?.score,[5,0])
+  send('a',{op:'again'});r.suspend('a')
+  send('b',{op:'again'});run(12*RATE)
+  assert.equal(r.frame().game?.phase,'over')
+  assert.deepEqual(r.frame().game?.score,[5,0])
+  r.resume('a')
+  assert.equal(r.frame().game?.phase,'ready')
+  assert.deepEqual(r.frame().game?.score,[0,0])
+})
+
+test('a spectator disconnect does not clear a queued serve or change the lineup',()=>{
+  const {r,courtReady,hit,run}=session()
+  courtReady();hit();r.suspend('c');run(1)
+  assert.equal(r.frame().game?.hits,1)
+  assert.deepEqual(r.frame().game?.players,['a','b'])
+})

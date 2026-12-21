@@ -30,13 +30,13 @@ export class MatchControls{
     }
     pad.onpointerdown=e=>{
       e.preventDefault()
-      if(this.finger!==undefined)return
+      if(this.finger!==undefined||!this.actor())return
       pad.setPointerCapture(e.pointerId);this.finger=e.pointerId;move(e);this.push()
     }
     pad.onpointermove=move;pad.onlostpointercapture=pad.onpointercancel=pad.onpointerup=release
     padActions.onpointerdown=e=>{
       const button=(e.target as Element).closest<HTMLElement>('[data-stroke]')
-      if(!button)return
+      if(!button||!this.actor())return
       e.preventDefault()
       const key=button.dataset.stroke as Stroke
       if(key==='power'&&this.actor()?.mode==='football'){
@@ -57,7 +57,7 @@ export class MatchControls{
   }
   key(e:KeyboardEvent){
     const down=e.type==='keydown',code=e.code
-    if(down&&e.repeat)return
+    if(!this.actor()||down&&e.repeat)return
     if(down)this.keys.add(code)
     else this.keys.delete(code)
     if(strokes[code]==='power'&&this.actor()?.mode==='football'){

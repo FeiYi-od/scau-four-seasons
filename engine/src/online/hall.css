@@ -90,7 +90,9 @@
   #wl-making{margin:9px 0}
   #wl-advanced{margin-top:7px;padding-top:3px}
   #wl-advanced summary{padding:5px 0}
-  #wl-connect .wl-hero{min-height:78px}
+  #wl-connect .wl-hero{min-height:67px;padding:6px 17px}
+  #wl-connect .wl-join{margin:7px 0}
+  #wl-connect #wl-offline-note{margin:0 0 4px}
   #wl-connect .wl-hero h3{font-size:21px}
   #wl-halls{max-height:145px}
 }

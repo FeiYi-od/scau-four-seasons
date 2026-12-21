@@ -65,6 +65,8 @@ export class CampusLink{
   private ws?:WebSocket
   private seq=0
   private until=0
+  private lastPacket=0
+  private down=false
   private attempt=0
   private last=-1
   private listing?:string
@@ -83,12 +85,31 @@ export class CampusLink{
     }
     this.open()
   }
+  disconnected(){
+    if(this.state!=='online'&&this.state!=='retry')return
+    this.down=true
+    if(this.ws)this.lost(this.ws)
+  }
+  recovered(){
+    if(!this.down)return
+    this.down=false
+    if(this.state==='retry'&&!this.ws){
+      window.clearTimeout(this.timer)
+      this.open()
+    }
+  }
   private open(){
+    if(this.until&&Date.now()>=this.until)return this.fail('重连超时，请重新加入')
+    if(this.down){
+      this.timer=window.setTimeout(()=>this.open(),900)
+      return
+    }
     this.state=this.resume?'retry':'dial';this.onChange()
     let ws:WebSocket
     try{ws=new WebSocket(this.endpoint)}catch{return this.fail('无法连接，请检查房间地址或改用 wss://')}
     this.ws=ws
     const watch=()=>{
+      this.lastPacket=performance.now()
       window.clearTimeout(this.timer)
       this.timer=window.setTimeout(()=>{
         if(this.ws!==ws)return
@@ -143,7 +164,7 @@ export class CampusLink{
     if(old?.readyState===WebSocket.OPEN)old.send('{"type":"bye"}')
     this.listing=this.make=undefined
     old?.close();this.id=this.invite=this.resume=this.error=''
-    this.seq=this.attempt=this.until=0;this.last=-1
+    this.seq=this.attempt=this.until=0;this.last=-1;this.down=false
   }
   leave(){
     this.clear();this.state='offline';this.onChange()
@@ -151,6 +172,9 @@ export class CampusLink{
   send(input:RoomInput|LobbyAction){
     const ws=this.ws
     if(this.state!=='online'||!ws||ws.readyState!==WebSocket.OPEN)return false
+    // Never replay stale positions or button presses in a burst after
+    // a silent network break, even when the OS still reports 'online'.
+    if(this.down||performance.now()-this.lastPacket>900)return false
     if(ws.bufferedAmount>49152&&(input.op==='pose'||input.op==='play'&&!input.key))return false
     ws.send(JSON.stringify({type:'input',seq:++this.seq,input}))
     return true

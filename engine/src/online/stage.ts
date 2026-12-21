@@ -91,7 +91,14 @@ export class RoomStage{
   private passAt=0
   private citizen?:{id:string;at:number;recipient?:string}
   private called=0
-  get onPitch(){return this.f?.game?.sport==='football'}
+  // A bystander can still be playing a private game on the same court.
+  // Keep the room simulation live, but only draw one set of players and kit.
+  private get visibleGame(){
+    const g=this.f?.game,s=this.view.w.state
+    if(g&&!this.local&&!this.spectator&&(g.sport==='badminton'?s.badminton:s.football||s.training))return
+    return g
+  }
+  get onPitch(){return this.visibleGame?.sport==='football'}
   get resident(){
     const c=this.citizen
     if(!c)return
@@ -149,10 +156,10 @@ export class RoomStage{
     return out.set(l.p[0]+s*(r.p[0]-l.p[0]),l.p[1]+s*(r.p[1]-l.p[1]),l.p[2]+s*(r.p[2]-l.p[2]))
   }
   draw(dt:number){
-    const now=performance.now(),g=this.f?.game,cam=this.view.camera,k=this.kit
+    const now=performance.now(),g=this.visibleGame,cam=this.view.camera,k=this.kit
     const me=this.local
+    if(k)k.root.visible=!!g
     if(g&&k){
-      k.root.visible=true
       const bird=g.sport==='badminton',s=me?.team===1?-1:1
       const b=this.interpolate(now-90,this.ball)
       const floor=bird?court[1]+.032:-2.844
@@ -210,7 +217,7 @@ export class RoomStage{
         k.points.needsUpdate=true
       }
     }
-    this.peers.update(now,cam,g?this.ball.toArray():undefined,me?.id)
+    this.peers.update(now,cam,g?this.ball.toArray():undefined,me?.id,g?undefined:this.f?.game?.sport)
     this.serveLunch(now)
   }
   private serveLunch(now:number){
@@ -253,7 +260,7 @@ export class RoomStage{
   private tail=new T.Vector3()
   /** Restore all hidden solo meshes even if a renderer pass throws. */
   mask(solo:T.Object3D[]){
-    const g=this.f?.game
+    const g=this.visibleGame
     if(!g&&!this.f?.parcel)return
     const hidden:T.Object3D[]=[]
     const hide=(element?:T.Object3D)=>{

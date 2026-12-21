@@ -5,6 +5,11 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {PerspectiveCamera,Scene,Vector3,ShaderLib,type Object3D,type Mesh,type MeshStandardMaterial,type WebGLRenderer} from 'three'
 import {PeerView,PeerMotion,peerPortrait} from '../src/online/peers'
+import {RoomStage} from '../src/online/stage'
+import {RoomGame} from '../src/online/room'
+import {venues} from '../src/online/venues'
+import type {View} from '../src/view/scene'
+import type {Assets} from '../src/app/assets'
 import type {RoomActor} from '../src/online/types'
 import {readCage} from '../src/view/atelier/cage'
 
@@ -125,9 +130,9 @@ test('room / bot and friend use independent live football poses, release at matc
 
 test('room / entering a full game reuses the visitor rig and only admits one new fit per frame',()=>{
   const {view,scene,draw,camera}=stage()
-  const team=Array.from({length:10},(_,i)=>actor(String(i),{mode:'football',team:i%2?0:1,bot:i>1,p:[i*2,0,-8]}))
+  const team=Array.from({length:10},(_,i)=>actor(String(i),{mode:'football',team:i%2?0:1,bot:i>0,p:[i*2,0,-8]}))
   team[2].id='liuyi.team.pan'
-  const fans=Array.from({length:4},(_,i)=>actor('watch'+i,{p:[i*2,0,-25]}))
+  const fans=Array.from({length:5},(_,i)=>actor('watch'+i,{p:[i*2,0,-25]}))
   function count(){
     let players=0,friends=0
     scene.traverseVisible(o=>{
@@ -141,7 +146,7 @@ test('room / entering a full game reuses the visitor rig and only admits one new
     draw(0)
     assert.deepEqual(count(),[0,1])
     view.push([...fans,...team],100)
-    for(let i=1;i<=14;i++){
+    for(let i=1;i<=team.length+fans.length;i++){
       draw(100+i*16)
       assert.deepEqual(count(),[Math.min(i,10),Math.max(i-10,0)])
     }
@@ -155,13 +160,52 @@ test('room / entering a full game reuses the visitor rig and only admits one new
     assert.deepEqual(count(),[0,0])
     camera.position.z=0
     draw(780)
-    assert.deepEqual(count(),[10,4])
+    assert.deepEqual(count(),[10,5])
     view.push(fans,800)
     draw(810)
-    assert.deepEqual(count(),[0,4])
+    assert.deepEqual(count(),[0,5])
     view.push([],820)
     assert.deepEqual(count(),[0,0])
   }finally{view.dispose()}
+})
+
+test('room / another match cannot hide solo play at the same venue',()=>{
+  for(const sport of ['football','badminton'] as const){
+    const game=new RoomGame(),scene=new Scene(),camera=new PerspectiveCamera()
+    const at=venues[sport].point
+    for(const id of ['p1','p2']){
+      game.add(id)
+      game.input(id,{op:'pose',p:at,yaw:0,mode:'foot',speed:0})
+    }
+    game.input('p1',{op:'ask',sport,format:'practice'})
+    game.input('p1',{op:'ready'})
+    const solo=new Scene()
+    solo.name=sport==='football'?'liuyi.ball':'badminton'
+    scene.add(solo)
+    const w={actor:{},state:{[sport]:{phase:'invite'}}}
+    const view={scene,camera,w,bindings:new Map([[solo.name,{mesh:solo}]])} as unknown as View
+    const stage=new RoomStage(view,{body:read('player')} as Assets)
+    try{
+      camera.position.fromArray(at);camera.position.y+=6
+      stage.push(game.frame(),'p2',performance.now())
+      stage.draw(.016)
+      const restore=stage.mask([])
+      assert.equal(stage.onPitch,false)
+      assert.equal(solo.visible,true)
+      assert.equal(scene.getObjectByName('shared-sports')!.visible,false)
+      assert.equal(scene.getObjectByName(sport==='football'?'participant:room:p1':'room:p1'),undefined)
+      restore?.()
+      delete w.state[sport]
+      stage.draw(.016)
+      assert.equal(stage.onPitch,sport==='football')
+      const unmask=stage.mask([])
+      assert.equal(solo.visible,false)
+      assert.equal(scene.getObjectByName('shared-sports')!.visible,true)
+      unmask?.()
+      assert.equal(solo.visible,true)
+    }finally{stage.dispose()}
+    assert.deepEqual(scene.children,[solo])
+  }
 })
 
 test('room / appearance is limited to workshop choices and measurements',()=>{

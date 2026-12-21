@@ -4,7 +4,7 @@ import type {HUD} from '../ui/hud'
 import type {World} from '../kernel/world'
 import type {View} from '../view/scene'
 import {dist} from '../kernel/math'
-import {roomLanding} from './placement'
+import {canSeparateOnJoin,roomLanding} from './placement'
 import {esc,ico} from '../ui/icons'
 import {RoomStage} from './stage'
 import {CampusLink,defaultEndpoint,readInvite} from './link'
@@ -54,7 +54,7 @@ export class CampusRoom{
   private autoJoin=!!incoming()
   constructor(private w:World,private view:View,private hud:HUD,private data:Assets,version:string){
     this.link=new CampusLink('ws2.campus.'+version.replace(/[^\w.:-]/g,'-').slice(0,78))
-    this.pads=new MatchControls(this.get('move'),this.get('shots'),()=>this.star,value=>this.link.send(value))
+    this.pads=new MatchControls(this.get('move'),this.get('shots'),()=>this.controlling?this.star:undefined,value=>this.link.send(value))
     this.touch=view.compact
     this.shell.classList.toggle('touch',this.touch)
     this.address.value=location.hostname.endsWith('.github.io')?'':defaultEndpoint(location)
@@ -77,8 +77,22 @@ export class CampusRoom{
     this.shell.addEventListener('pointerup',e=>e.stopPropagation())
     addEventListener('keydown',e=>this.keyboard(e),true)
     addEventListener('keyup',e=>this.keyboard(e),true)
-    addEventListener('blur',()=>{if(this.active){this.pads.reset();this.pads.push()}})
+    const release=()=>{if(this.active){this.pads.reset();this.pads.push()}}
+    addEventListener('blur',release)
+    document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
     addEventListener('pagehide',()=>this.link.leave())
+    addEventListener('offline',()=>this.link.disconnected())
+    addEventListener('online',()=>this.link.recovered())
+    // Pasting a second link over an open tab changes only the fragment.
+    // Never switch rooms or send an invitation until the player confirms.
+    addEventListener('hashchange',()=>{
+      if(!['offline','failed'].includes(this.link.state))return
+      const code=incoming()
+      if(!code){this.autoJoin=false;return}
+      this.code.value=code
+      this.hall.handle('private')
+      this.autoJoin=true
+    })
     this.sync()
   }
   inspect(){
@@ -106,7 +120,7 @@ export class CampusRoom{
       }
       return
     }
-    if(e.ctrlKey||e.metaKey||e.altKey)return
+    if((e.ctrlKey||e.metaKey||e.altKey)&&(!this.active||e.type!=='keyup'))return
     if(!this.active){
       if(press&&this.frame&&!this.hud.phone.open&&!this.hud.paused&&this.hud.controls.active){
         const surface=this.get('invite').hidden?this.get('context'):this.get('invite')
@@ -126,6 +140,10 @@ export class CampusRoom{
       return
     }
     if(/^(Arrow(Up|Left|Down|Right)|Key[WASDJKIR]|Space|ShiftLeft|ShiftRight)$/.test(e.code))this.pads.key(e)
+  }
+  private get controlling(){
+    const f=this.frame,g=f?.game
+    return !!this.star&&this.link.state==='online'&&!!g&&g.phase!=='over'&&!f?.missing?.some(id=>g.players.includes(id))
   }
   private lock(){
     const want=this.active||this.panel,c=this.hud.controls
@@ -155,6 +173,7 @@ export class CampusRoom{
   private changed(){
     const link=this.link
     this.hall.changed()
+    if(link.state==='retry'&&this.active)this.pads.reset()
     if(link.state==='offline'||link.state==='failed'){
       this.nextEvent=this.lastPose=this.lastRoster=0
       this.frame=undefined;this.star=undefined;this.arrival=undefined;this.declined=false
@@ -270,6 +289,9 @@ export class CampusRoom{
     this.shell.querySelector<HTMLElement>('.wl-quit')!.innerHTML=(watching?'结束观战 ':'离场 ')+ico('close')
     this.active=on;this.pads.reset();this.waiting=false
     if(on){
+      // Use the ordinary HUD handoff to dismiss a map or phone opened
+      // while waiting. Our active flag prevents re-opening this panel.
+      if(this.hud.worldMap.open||this.hud.phone.open)this.hud.openRoom()
       this.get('say').hidden=true;this.calloutUntil=0
       this.close()
       this.showTipUntil=performance.now()+8500;this.instructed=false
@@ -284,10 +306,11 @@ export class CampusRoom{
   private receive(f:RoomFrame){
     const l=this.link,id=l.id,now=performance.now(),o=f.offer
     if(f.game&&!this.frame?.game)this.previewUntil=now+7800
-    const former=this.frame?.lobby
+    const former=this.frame?.lobby,wasControlling=this.controlling
     this.frame=f
     if(former&&f.lobby?.owner===id&&former.owner!==id)this.message('你接任了房主，可在同行里管理房间。')
     this.star=f.game?.players.includes(id)?f.actors.find(a=>a.id===id):undefined
+    if(wasControlling&&!this.controlling)this.pads.reset()
     if(!f.game||this.star)this.watchUntil=this.previewUntil=0
     if(this.watchUntil&&now>this.watchUntil){
       this.watchUntil=0;this.message('场地还没准备好，请再试一次。')
@@ -299,7 +322,7 @@ export class CampusRoom{
     if(this.checkSpawn&&f.actors.some(a=>a.id===id)){
       this.checkSpawn=false
       const a=this.w.actor,peers=f.actors.filter(a=>!a.bot),slot=peers.findIndex(x=>x.id===id)
-      if(slot>0&&!this.active&&!a.riding&&!a.held&&!a.seated&&!a.transition&&a.grounded&&
+      if(slot>0&&!this.active&&!this.hud.paused&&!this.view.journey.pending&&canSeparateOnJoin(this.w)&&
         peers.slice(0,slot).some(x=>dist(x.p,a.p)<.68)){
         const p=roomLanding(this.w,a,slot,peers,id)
         if(p)this.w.request({type:'visit',p,yaw:a.yaw,pitch:a.pitch})
@@ -397,7 +420,7 @@ export class CampusRoom{
       btn('quit','回到场边')+(this.watching?'':btn('again',this.waiting?'等朋友确认':'再来一局','wl-primary'))+'</div>':'')
   }
   update(){
-    if(this.autoJoin&&!this.hud.editing&&!document.getElementById('boot')){
+    if(this.autoJoin&&!this.hud.editing&&!this.active&&!this.view.transit?.active&&!this.view.journey.pending&&!document.getElementById('boot')){
       this.autoJoin=false;this.hud.openRoom()
     }
     const now=performance.now()
