@@ -122,6 +122,10 @@ export class World{
   readonly recording:Recording
   state:TravelState
   private queue:Request[]=[]
+  // Directional input is quiet. Remember who actually applied it for
+  // observers, without changing the event journal, a save or a recording.
+  private steering?:Origin
+  get movementOrigin(){return this.steering}
   private current?:number
   private origin:Origin='system'
   private impacts:Record<string,number>={}
@@ -356,6 +360,8 @@ export class World{
       case 'sit':return this.sit(c.id)
       case 'stand':return this.stand(c.at)
       case 'move':
+        // Releasing the stick cannot reassign an already coasting vehicle.
+        if(c.forward||c.right||c.vertical)this.steering=this.origin
         if(this.current&&c.vertical)this.causes.stroke=this.current
         if(!c.vertical)delete this.causes.stroke
         a.motion={forward:c.forward,right:c.right,sprint:!!c.sprint,brake:!!c.brake,...(c.vertical?{vertical:c.vertical}:{}),...(c.orient?{orient:c.orient}:{})}
@@ -650,6 +656,7 @@ export class World{
         delete a.arrivalAim
         this.detach('relocated');delete a.flight
         a.p=c.p;a.yaw=c.yaw;a.facing=face(c.yaw);a.pitch=c.pitch??0;a.v=zero();a.motion=rest()
+        this.steering=this.origin
         p.place(a.p);this.emit('debug.moved');return
       case 'debug.place':
         if(a.seated?.host===c.id||p.stored.has(c.id)||!p.mutable.includes(c.id)||this.defs.get(c.id)?.slide||a.riding===c.id||heldBy(a,c.id))return 'not-free'
@@ -838,6 +845,7 @@ export class World{
     }
     delete this.causes.jump
     a.returnPoint=from
+    this.steering=undefined
     delete a.preferred;delete a.arrivalAim
     a.p=[...dest.p];a.yaw=dest.yaw;a.facing=face(dest.yaw);a.pitch=dest.pitch;a.v=zero();a.motion=rest()
     const layout=entityLayout(this.defs.get(id)?.tags)
@@ -1573,6 +1581,7 @@ export class World{
       a.pitch=-.065
     }else{
       a.riding=t.host
+      if(!t.reversing)this.steering=undefined
       if(this.state.vehicles[t.host].service)borrowWheel(this,t.host)
       this.state.vehicles[t.host].lastUsed=this.state.tick
       if(!rolling)a.pitch=t.cabin?-.248:-.105
@@ -2977,7 +2986,7 @@ export class World{
     if(old)p.reserve(old,false)
     if(this.actor.held)p.hold(this.actor.held,false)
     if(this.actor.device?.offhand)p.hold(this.actor.device.offhand.id,false)
-    this.state=s;this.queue=[];this.collisions.length=0
+    this.state=s;this.queue=[];this.collisions.length=0;this.steering=undefined
     this.causes=data.transient?.causes??{items:{}}
     this.blocked=data.transient?.blocked??null;this.impacts=data.transient?.impacts??{}
     this.jam=data.transient?.jam??0;this.ruleFault=data.transient?.ruleFault??null

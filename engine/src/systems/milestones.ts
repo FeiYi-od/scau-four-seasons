@@ -2,6 +2,7 @@
 import type {MilestoneSpec} from '../content/schema'
 import type {Fact} from '../kernel/events'
 import type {World} from '../kernel/world'
+import {MilestoneInput} from './milestoneInput'
 
 export interface Milestone extends Readonly<Omit<MilestoneSpec,'on'|'proof'>> {
   readonly event:string
@@ -23,6 +24,7 @@ export class Milestones{
   readonly storageKey:string
   private cursor=0
   private epoch=-1
+  private controls=new MilestoneInput()
   private changed=0
   get revision(){return this.changed}
   get persistent(){return !!this.storage}
@@ -106,6 +108,7 @@ export class Milestones{
     if(this.epoch!==world.events.epoch){
       this.epoch=world.events.epoch
       this.cursor=0
+      this.controls=new MilestoneInput()
     }
     const awards:Milestone[]=[]
     let dirty=false
@@ -113,7 +116,7 @@ export class Milestones{
       if(event.id<=this.cursor)continue
       this.cursor=event.id
       const bucket=this.rules.get(event.type)
-      if(!bucket||world.events.automated(event))continue
+      if(this.controls.blocked(world,event,!!bucket)||!bucket)continue
       for(const rule of bucket){
         if(this.stamp(rule.id).at||!rule.accepts(event,world))continue
         if(!dirty)this.refresh()
@@ -126,6 +129,7 @@ export class Milestones{
         dirty=true
       }
     }
+    this.controls.trim(world,this.cursor)
     if(dirty)this.save()
     return awards
   }

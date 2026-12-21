@@ -19,7 +19,7 @@ const proof:Record<string,Check>={
   }},
   parked:{event:'vehicle.parked',test:(e,w)=>{
     const vehicle=w.state.vehicles[e.subject]
-    if(!vehicle||vehicle.odometer<2||!w.defs.get(e.subject)?.ride?.cabin||!e.cause)return false
+    if(w.movementOrigin!=='player'||!vehicle||vehicle.odometer<2||!w.defs.get(e.subject)?.ride?.cabin||!e.cause)return false
     const leave=w.events.trace(e.cause,1).path[0]
     return leave?.type==='vehicle.dismounted'&&leave.target===e.subject&&leave.data?.speed===0&&
       !!parkedInBay(w.position(e.subject),vehicle.yaw,false)
