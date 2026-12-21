@@ -1,11 +1,30 @@
 ---
 name: wushan-terrain
-description: 在五山校园源工程和已装配引擎间定位、修复地形接缝、路面覆盖、门槛、桥面、岸线、树根和传送落脚异常，查找共享美术资源、装配来源和过期图册。用于查清可见模型、碰撞与导航的版本和空间关系。单体 Blender 取件回装请用 wushan-site-edit。
+description: 在五山校园源工程和已装配引擎间定位、修复地形接缝、路面覆盖、门槛、桥面、岸线、树根和传送落脚异常，按 Blender 更新定位受影响的相邻地块，试烘焙并复查共享构件、装配来源和过期图册。用于查清可见模型、碰撞与导航的版本和空间关系。单体 Blender 取件回装请用 wushan-site-edit。
 ---
 
 # 五山地形与通行
 
 先确认改的是建模源、装配产物还是共用渲染和碰撞代码。查看本次差异和[分区约定](../../../src/districts/CONTRACT.md)。从可信的仓库根目录运行 `python3 -I tools/ci/review.py --staged` 看暂存区，或传 `--base 基线 --head 目标`。未暂存文件另查。工作流绿灯只说明对应步骤通过。
+
+## 换版先看受影响的邻域
+
+在共建仓 `engine/` 中设 `BASE_REV` 为合入前提交，`JOB` 为绝对路径下的新任务目录。对来源不明的补丁，先在隔离副本核实代码和输入。用已安装依赖的可信版本执行。
+
+~~~sh
+mkdir -p "$JOB"
+node --import tsx scripts/inspection/library/impact.mjs "$JOB/plan" --base="$BASE_REV"
+~~~
+
+读 `plan/README.md` 和 `impact.json`。它们列出关联模型、拼接面、邻居、传送分区和需人工确认的路径。核对未跟踪文件。只有源文件改变时先更新模型和装配，记录所用底本与导出器。模型移位或移除时用 `--previous=旧图册目录`，检查新旧位置。收到同一底本的新版本可加 `--reuse=复用目录/reuse.json`。参见[构件与试烘焙](../../../engine/docs/campus-components.md)。
+
+在装配副本运行报告内与改动有关的 `trial.py` 命令。已有旧试烘焙时追加 `--against 旧试烘焙目录`。打开 `index.html` 查看覆盖范围与局部高差，读取 `trial.json` 核对模型、锚点和分区。仅有旧清单时没有旧像素可比较。小区域可以手选，例如华山 19 栋三条支路。
+
+~~~sh
+python3 scripts/inspection/sitefit/trial.py "$JOB/grade" --box -1324 -391 -1250 -381 --border 5
+~~~
+
+试烘焙不写入正式地图。合入候选再重算受影响的道路、草根范围、接触与航拍，保留可还原的旧版，核查相邻分区、落脚和旧档。避免先统一改高程或凭一张航拍判断地面。
 
 ## 先复现一条异常路线
 
