@@ -15,7 +15,7 @@ from pathlib import Path
 import numpy as np
 
 from flight_tiles import groups, tile, unchanged
-from trial_delta import compare, crop, digest, envelope, focus, overlap
+from trial_delta import compare, crop, digest, envelope, focus, heights, overlap
 from fixed import Model, read, require, write
 from overflight import Plate, pointer
 
@@ -75,7 +75,7 @@ def receipt(out,target,window,book,meta,plate,hits,models,installed):
     return report
 
 
-def page(report):
+def page(report,probe=''):
     def text(value):return html.escape(str(value),quote=True)
     def extent(box):
         x,z,r,b=box
@@ -86,9 +86,14 @@ def page(report):
         if compare:
             content+='<img id="earlier" class="over compare" src="before.webp" alt="左侧为上次装配">'
             content+='<img hidden id="delta" class="over" src="delta.png" alt="标出表层变化的位置">'
-        return (f'<div class="scene pick" data-box="{",".join(map(str,box))}">{content}</div>'
+        return (f'<div class="scene pick" tabindex="0" role="group" aria-label="点图选取坐标，方向键逐格移动" data-box="{",".join(map(str,box))}">{content}<i id="pin" hidden></i></div>'
                 '<div class="line"><output aria-live="polite">点图可读游戏坐标</output>'
-                f'<a id="original" href="{after}">{"本次原图" if compare else "查看原图"}</a></div>')
+                f'<a id="original" href="{after}">{"本次原图" if compare else "查看原图"}</a></div>'
+                '<div class="line" id="probe" hidden><span id="level" aria-live="polite"></span>'
+                '<fieldset aria-label="逐格移动"><button data-dx="-1" aria-label="向西">←</button>'
+                '<button data-dz="-1" aria-label="向北">↑</button>'
+                '<button data-dz="1" aria-label="向南">↓</button>'
+                '<button data-dx="1" aria-label="向东">→</button></fieldset></div>')
     cards=[]
     matches=0
     for r in report['sectors']:
@@ -110,7 +115,8 @@ def page(report):
         zone='两版共同覆盖的范围，'+extent(diff['box']) if partial else '左侧为上次，右侧为本次'
         highest=diff['largest']
         line='' if not highest else (f'<p class="sub">最大表层高差位于 X {highest["x"]:.2f}，Z {highest["z"]:.2f}。'
-                                     f'高度从 {highest["before"]:.2f} 米变为 {highest["after"]:.2f} 米。</p>')
+                                     f'高度从 {highest["before"]:.2f} 米变为 {highest["after"]:.2f} 米。 '
+                                     f'<button id="peak" data-x="{highest["x"]}" data-z="{highest["z"]}">定位这格</button></p>')
         compare=f"""
 <div class="toolbar"><fieldset aria-label="对照方式">
 <button aria-pressed="true" data-mode="both">对照</button>
@@ -139,7 +145,7 @@ def page(report):
                 '<tr><th scope="col">地点</th><th scope="col">资产</th><th scope="col">已退可见面</th>'
                 '<th scope="col">已退接触面</th></tr>'+''.join(rows)+'</table></details>')
     return Template((HERE/'trial.html').read_text(encoding='utf-8')).substitute(
-        title=text(report['title']),scope=extent(report['focus']),count=count,compare=compare,focus=preview,
+        probe=probe,title=text(report['title']),scope=extent(report['focus']),count=count,compare=compare,focus=preview,
         advice=advice,neighbours=neighbours,cards=''.join(cards) or '<p>无需单独更新传送分区。</p>')
 
 
@@ -207,11 +213,13 @@ def main():
     report['title']=args.title or title(args,book,prior)
     report['fieldSHA256']=digest(out/'world.field')
     report['fixedSHA256']=digest(out/'fixed.json')
+    probe=[]
     if prior:
-        report['against']=compare(out,root,prior,book,args,target,plate,window)
+        report['against']=compare(out,root,prior,book,args,target,plate,window,probe)
+    if not probe:probe.append(heights(crop(plate.buf,window,target,plate.scale)))
     report['seconds']=round(time.monotonic()-start,2)
     write(out/'trial.json',report,True)
-    (out/'index.html').write_text(page(report),encoding='utf-8')
+    (out/'index.html').write_text(page(report,probe[0]),encoding='utf-8')
     print('Trial',window,len(hits),'sectors,',sum(r['matchesInstalled'] for r in report['sectors']),
           'identical,',len(models),'model files in window,',report['seconds'],'s',flush=True)
 

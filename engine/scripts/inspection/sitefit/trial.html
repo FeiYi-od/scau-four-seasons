@@ -28,6 +28,11 @@ button:hover{box-shadow:inset 0 0 0 2px #7cab99}
 .scene>.compare{clip-path:inset(0 calc(100% - var(--cut,50%)) 0 0)}
 .scene:has(.compare)::after{content:'';position:absolute;pointer-events:none;left:var(--cut,50%);top:var(--top,0);bottom:var(--top,0);width:2px;background:white;box-shadow:0 0 2px #08332c}
 .scene.pick{cursor:crosshair;touch-action:pan-y}
+#pin{position:absolute;z-index:2;display:block;pointer-events:none;width:13px;height:13px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #112f29,0 1px 8px #102a26;background:#c54912;transform:translate(-50%,-50%)}
+#probe{margin:10px 0;padding:10px 0;border-block:1px solid var(--line);gap:8px}
+#probe button{width:44px;padding-inline:0;font-size:1.05rem;touch-action:manipulation}
+#level{font-variant-numeric:tabular-nums;color:var(--ink)}
+#peak{margin-top:4px;color:var(--brand)}
 .scene.dim>:first-child{filter:saturate(.3) brightness(.68)}
 .scene [hidden],[hidden]{display:none!important}
 .legend{justify-content:flex-start;font-size:.88rem;margin-top:8px;gap:4px 18px}
@@ -60,17 +65,57 @@ const scene=document.querySelector('.pick'),out=document.querySelector('output')
 if(scene){
   const draw=scene.firstElementChild,rect=scene.dataset.box.split(',').map(Number)
   const slider=document.querySelector('input'),slide=document.querySelector('#slide')
-  const adjust=()=>{
-    if(!draw.naturalWidth)return
-    const k=Math.min(draw.clientWidth/draw.naturalWidth,draw.clientHeight/draw.naturalHeight)
-    const edge=(draw.clientWidth-draw.naturalWidth*k)/2
-    scene.style.setProperty('--cut',(edge+slider.value*draw.naturalWidth*k/100)+'px')
-    scene.style.setProperty('--top',((draw.clientHeight-draw.naturalHeight*k)/2)+'px')
+  const pin=document.querySelector('#pin'),probe=document.querySelector('#probe'),level=document.querySelector('#level')
+  const nx=8*(rect[2]-rect[0]),nz=8*(rect[3]-rect[1]),cells=nx*nz
+  let selected,field
+  function layout(){
+    const b=draw.getBoundingClientRect(),k=Math.min(b.width/nx,b.height/nz)
+    return {b,k,x:(b.width-nx*k)/2,z:(b.height-nz*k)/2}
   }
+  function adjust(){
+    if(!draw.naturalWidth)return
+    const {k,x,z}=layout()
+    if(slider){
+      scene.style.setProperty('--cut',(x+slider.value*nx*k/100)+'px')
+      scene.style.setProperty('--top',z+'px')
+    }
+    if(!selected)return
+    pin.style.left=(x+(selected[0]+.5)*k)+'px'
+    pin.style.top=(z+(selected[1]+.5)*k)+'px'
+  }
+  function select(i,j){
+    i=Math.max(0,Math.min(i,nx-1))
+    j=Math.max(0,Math.min(j,nz-1))
+    selected=[i,j]
+    const a=rect[0]+(i+.5)/8,b=rect[1]+(j+.5)/8
+    out.textContent='X '+a.toFixed(4)+'　Z '+b.toFixed(4)+' m'
+    pin.hidden=probe.hidden=false
+    adjust()
+    if(!field)return
+    const n=nx*j+i
+    const metres=id=>field.getInt32(4*id,true)/1000
+    const v=metres(n)
+    let label='表层 '+v.toFixed(3)+' m'
+    if(slider){
+      const now=metres(n+cells)
+      label+=' → '+now.toFixed(3)+' m（'+(now>v?'+':'')+(now-v).toFixed(3)+' m）'
+    }
+    level.textContent=label
+  }
+  const packed='$probe'
+  if(packed&&window.DecompressionStream){
+    const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0))
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+    new Response(stream).arrayBuffer().then(data=>{
+      if(data.byteLength!==4*cells*(slider?2:1))throw Error('Height grid mismatch')
+      field=new DataView(data)
+      if(selected)select(...selected)
+    }).catch(()=>{level.textContent='本次仅显示平面坐标'})
+  }
+  draw.addEventListener('load',adjust)
+  new ResizeObserver(adjust).observe(draw)
   if(slider){
     slider.oninput=adjust
-    draw.addEventListener('load',adjust)
-    new ResizeObserver(adjust).observe(draw)
     for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
       const mode=b.dataset.mode
       for(const btn of document.querySelectorAll('[data-mode]'))btn.setAttribute('aria-pressed',String(btn===b))
@@ -89,11 +134,30 @@ if(scene){
     adjust()
   }
   scene.onclick=e=>{
-    const bounds=draw.getBoundingClientRect()
-    const k=Math.min(bounds.width/draw.naturalWidth,bounds.height/draw.naturalHeight)
-    const w=k*draw.naturalWidth,h=k*draw.naturalHeight
-    const u=(e.clientX-bounds.left-(bounds.width-w)/2)/w,v=(e.clientY-bounds.top-(bounds.height-h)/2)/h
-    if(u>=0&&v>=0&&u<1&&v<1)out.textContent='X '+(rect[0]+u*(rect[2]-rect[0])).toFixed(2)+'　Z '+(rect[1]+v*(rect[3]-rect[1])).toFixed(2)+' m'
+    const {b,k,x,z}=layout()
+    const i=Math.floor((e.clientX-b.left-x)/k),j=Math.floor((e.clientY-b.top-z)/k)
+    if(i>=0&&i<nx&&j>=0&&j<nz)select(i,j)
+  }
+  const peak=document.querySelector('#peak')
+  if(peak)peak.onclick=()=>{
+    select(Math.floor((+peak.dataset.x-rect[0])*8),Math.floor((+peak.dataset.z-rect[1])*8))
+    scene.focus({preventScroll:true})
+    scene.scrollIntoView({block:'nearest'})
+  }
+  function move(dx,dz){
+    if(selected)select(selected[0]+dx,selected[1]+dz)
+    else select(nx/2,nz/2)
+  }
+  scene.onkeydown=e=>{
+    const step={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
+    if(step)move(...step)
+    else if(e.key==='Home'||e.key==='Enter')select(nx/2,nz/2)
+    else if(e.key==='Escape'){selected=undefined;pin.hidden=probe.hidden=true;out.textContent='点图可读游戏坐标'}
+    else return
+    e.preventDefault()
+  }
+  for(const b of probe.querySelectorAll('button')){
+    b.onclick=()=>move(Number(b.dataset.dx||0),Number(b.dataset.dz||0))
   }
 }
 </script></body></html>

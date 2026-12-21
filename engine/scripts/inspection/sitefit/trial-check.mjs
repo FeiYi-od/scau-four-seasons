@@ -42,10 +42,40 @@ try{
       }
       await shot('changes')
     }
-    await page.locator('.pick').click()
+    const pick=page.locator('.pick')
+    if(width<500)await pick.tap()
+    else await pick.click()
     const [x0,z0,x1,z1]=report.against?.box??report.focus
-    const pair=(await page.locator('output').textContent()).match(/-?\d+(?:\.\d+)?/g)?.map(Number)
-    assert(pair&&Math.abs(pair[0]-(x0+x1)/2)<(x1-x0)/100+.01&&Math.abs(pair[1]-(z0+z1)/2)<(z1-z0)/100+.01)
+    const values=async select=>(await page.locator(select).textContent()).match(/-?\d+(?:\.\d+)?/g)?.map(Number)
+    const coord=async()=>values('output')
+    const [x,z]=await coord()
+    assert(x>x0&&x<x1&&z>z0&&z<z1)
+    // A one-pixel tap on a long strip can be wider than a survey cell.
+    // Test the nearest grid centre, a one-cell move, and an exact jump.
+    assert.equal((x-x0)*8%1,.5)
+    assert.equal((z-z0)*8%1,.5)
+    const step=page.locator('[data-dx="1"]')
+    if(width<500)await step.tap()
+    else await step.click()
+    assert.deepEqual(await coord(),[x+.125,z])
+    await pick.press('Home')
+    const pair=await coord()
+    assert.deepEqual(pair,[(x0+x1)/2+.0625,(z0+z1)/2+.0625])
+    await pick.press('ArrowUp')
+    assert.deepEqual(await coord(),[pair[0],pair[1]-.125])
+    const top=report.against?.largest
+    if(top){
+      await page.locator('#peak').click()
+      assert.deepEqual(await coord(),[top.x,top.z])
+      if((x1-x0)*(z1-z0)<=65536){
+        await page.waitForFunction(()=>document.querySelector('#level').textContent.includes('→'))
+        const [before,after,diff]=await values('#level')
+        assert(Math.abs(before-top.before)<.00051&&Math.abs(after-top.after)<.00051&&Math.abs(diff-top.delta)<=.00101)
+      }
+      await shot('point')
+    }
+    await pick.press('Escape')
+    assert(!await page.locator('#pin').isVisible())
     for(const summary of await page.locator('summary').all()){await summary.click();await bounds()}
     assert.deepEqual(errors,[])
     console.log(width,'px',report.sectors.length,'sectors, centre',pair)

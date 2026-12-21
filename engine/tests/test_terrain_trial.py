@@ -3,6 +3,8 @@
 from argparse import Namespace
 from pathlib import Path
 import json
+import base64
+import gzip
 import sys
 import tempfile
 import unittest
@@ -12,7 +14,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts/inspection/si
 from flight_detail import signature
 from overflight import PIXEL
 from trial import focus,select,page
-from trial_delta import baseline,changes,crop,digest,layer_delta
+from trial_delta import baseline,changes,crop,digest,heights,layer_delta
 
 
 def survey(bounds=None,pos=(5,0,5)):
@@ -117,6 +119,19 @@ class Neighbourhood(unittest.TestCase):
                 dict(source='base',geometry=dict(sha256='geom'),contact=dict(sha256='phys'),layers=[])))
             with self.assertRaisesRegex(ValueError,'complete'):
                 signature(root,root)
+
+    def test_picker_reads_metres_in_source_order_on_both_layers(self):
+        field=np.zeros((2,3),dtype=PIXEL)
+        field['h']=[[-3.297,0,1.98],[.002,-.008,2.4]]
+        other=field.copy()
+        other['h'][0,0]=-3.961
+        blob=gzip.decompress(base64.b64decode(heights(field,other)))
+        self.assertEqual(np.frombuffer(blob,dtype='<i4').tolist(),
+                         [-3297,0,1980,2,-8,2400,-3961,0,1980,2,-8,2400])
+        self.assertEqual(heights(np.broadcast_to(field[0,0],(2049,2048))),'')
+        other['h'][1,0]=np.nan
+        with self.assertRaises(ValueError):
+            heights(field,other)
 
     def test_page_escapes_source_labels(self):
         markup=page(dict(sectors=[],focus=[0,0,10,10],title='<img src=x>',

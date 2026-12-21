@@ -6,6 +6,8 @@ encoder. Never load an executable, texture URL or script from the survey.
 """
 from pathlib import Path
 import hashlib
+import base64
+import gzip
 import math
 
 import numpy as np
@@ -148,7 +150,20 @@ def layer_delta(before,after,rect,step=8):
                      largest=peak if peak and abs(peak['delta'])>.02 else None)
 
 
-def compare(out,root,old,book,args,target,plate,window):
+def heights(*layers):
+    """Small offline field for the picker. Embed only the visible rectangle."""
+    h,w=layers[0].shape
+    # Large district reviews keep XZ, imagery and the numerical report,
+    # without embedding a second copy of the whole world field.
+    if h*w>4_194_304:return ''
+    raw=bytearray()
+    for plane in layers:
+        require(plane.shape==(h,w) and np.isfinite(plane['h']).all(),'Inconsistent height sample')
+        raw.extend(np.rint(plane['h'].astype('f8')*1000).astype('<i4').tobytes())
+    return base64.b64encode(gzip.compress(raw,compresslevel=6,mtime=0)).decode('ascii')
+
+
+def compare(out,root,old,book,args,target,plate,window,probe=None):
     diff=changes(old,book,args,target)
     prior=baseline(root,old)
     if prior is None:
@@ -166,6 +181,7 @@ def compare(out,root,old,book,args,target,plate,window):
     for label,patch in [('before',before),('after',after)]:
         _,data,_=tile(plate.lib,np.ascontiguousarray(patch),rect,8,book['geometry'])
         (out/(label+'.webp')).write_bytes(data)
+    if probe is not None:probe.append(heights(before,after))
     overlay,stats=layer_delta(before,after,rect)
     overlay.save(out/'delta.png',compress_level=7)
     diff.update(stats)
