@@ -16,26 +16,26 @@
     "layers": {
       "campus/architecture.bin.gz": "19979aec2c9156b0ce36dc73aca8dc8df4dea0b86f96cfb3fcbc1cc5c3878408",
       "campus/ascent.bin.gz": "93b164a63a869ebf8b4309fea223880696769fe100a4f11634ee266e33cdfd32",
-      "campus/central.bin.gz": "c92af4079fbbb0678e47c1041c17b5f0654ccc64b87cf7576e07ddb9c4733ef3",
+      "campus/central.bin.gz": "4235989c51ab9f43351708b4121cae62be61e1ddbc3a0f948534ccfe5f1cd98a",
       "campus/community.bin.gz": "300dbe249c8968750a421750c4aa48b1206c2b2d4b2e18ba11a3d11cb1eabd99",
-      "campus/districts.bin.gz": "92d36f5c62d6147f1b1f9e024e49179c4a5d2467bc99f1bffa22672180849fd8",
+      "campus/districts.bin.gz": "0b87d52ee75d91587e80ec08bc0c8619d10ea58ac031bf231cf3d4d6324006f8",
       "campus/dorm9.bin.gz": "51deccb13f6b41e13f60ce598ed7f8c25ae45c32d2755c494291dca24c1f8cdd",
       "campus/garden.bin.gz": "8964e780804d65574f163134be872317c23c69725a1bd3e95523873778c96919",
       "campus/gates.bin.gz": "e2e444d6e696022bfcbf8ec8acacc7aea3347dee7812a937eec27cb9cc78b816",
       "campus/hs17.bin.gz": "e406c1993d8b89aceacd113510bdd409a09e81f8bbf4e7e11b11cbc4d733819b",
-      "campus/hsreal.bin.gz": "d8ba12983e3d3a3b7abbcd1a7fc0fc333d658ce4479a8ec3a9525887bf258dcd",
+      "campus/hsreal.bin.gz": "4a80af232990112db53edc6b99e98f1e04fe915b63b6ac325a15c9bdd47f3caf",
       "campus/huize.bin.gz": "4b6b3907f047a013fa3b14e2396ba8a093e2cff49a4ce520b20834ce3535ca14",
       "campus/interiors.bin.gz": "405b8621811c29f6a0a8086c571dfc88eaacdd023649ba5b197e9168ef060b02",
       "campus/jsrf.bin.gz": "4be44e8e68509b9c832cd2d9e6a9544b29c1f0184ac184f2dcd125fe3ce3513d",
       "campus/liuyi.bin.gz": "610c86e0e3efda00ff6b7b8fb18ff9b85f32152ae07a90561e42d6975ec25d4f",
       "campus/liuyiprops.bin.gz": "66a8120c60b5aaf55a5150f455761210660f2b4ef4c2e25782377adefe26a4c5",
-      "campus/northbank.bin.gz": "99b4da66ae446f2abf8bb80b102b439812cbd55696eb0f841f78cc4f6a6947c8",
+      "campus/northbank.bin.gz": "f9831ba018e4b59bf669285f3f938a1458fc800f9e66bf3aed9abd403256460b",
       "campus/qilin.bin.gz": "a7d90b35ba298ee2eb24e5e0208f0868800a3b141171ab95575b72856d3ee9d6",
       "campus/quay.bin.gz": "ea23831c00597f13b9d5863a30abaa1a3b068c158e4be8f1d183a36d8a574545",
-      "campus/roadbed.bin.gz": "aa6b59036d1350c85eaf998c8efb35a564ece83795bb8fcd7b634cb4512c7d0a",
-      "campus/sitefit.bin.gz": "b3bc3ed5fd00dced743850b4e05a7cfc34f23fee3533b68f6ca4b386db8ea963",
+      "campus/roadbed.bin.gz": "054769467cbf11aeacfd926957ab39527d8901c1be2e59c7a0bca5dc02ce7391",
+      "campus/sitefit.bin.gz": "94622a4bc7f640bbae9f80be85636154c532c22202ae524e6a00ac444da9dddf",
       "campus/southwest.bin.gz": "1b9ab4addc5406e7df6f2ac6efb9f85102431e20e0e4aec2e7ff933a8bb19826",
-      "campus/taishan.bin.gz": "50cd923797094df5f503c91ae1a5cb9a2c25a1f9941c14b67c27376f40e4c4a7",
+      "campus/taishan.bin.gz": "452156738d1185cac9bce60f6c77ef6cc890b4ec069e0c62eb2898ab12e7128c",
       "campus/tianhe.bin.gz": "d4e1ef4168b03b5d95eea693b02a8bed01f85c4f3cd253ff27558bc29d17a84c"
     },
     "models": {
@@ -56,7 +56,7 @@
       "hsactivity": "10bff5b2d28d8e676bec93dfdb2f81d90b7e42570fca049119e8ef8a4dc2ed8e",
       "hsagro": "2744fefbf2f8c74cc686d3e1581d371a5f4ae826acdbae62310f37a3b7e87455",
       "hsanimal": "07cebdc9c47af2bdd2de59fecd2fc24916644e50b67e6ad5117a5bf93195646c",
-      "hsarch": "ec6624acacd07d2e71a6bc2f5ed016565109676c52bfb6b03f78bffd9c42785d",
+      "hsarch": "f19da64d8410b99c2a7faf00613da838705955ecc41cd792427331f788e654db",
       "hsbank": "1ef20cce219703983119774f042e608946bf9d0ffa0f40ee1a0ce282691e5cc4",
       "hsbend": "8f65feef43665ded4f77aa01f5c9d52e9f016eb3c53de2d7a80a60973e438654",
       "hschem": "2f0aea4b45950ecd95a0691470f19ec8334eeb23bfcaadd8cdbe638a4858e60a",
@@ -66,7 +66,7 @@
       "hsfarm": "20494908b43c9cabbe3d5945915d5c29394d65e44db0bdf6062735f37a66c905",
       "hslake": "3283283191a5121ff55f3f25f06f7c65a6943889c9ce80f5ebf2d11bc7b61ed9",
       "hslane": "398a97484ce85b5abb5206c8fd29970e6d480015eb6749c114e30666321a10d2",
-      "hslinks": "1364cf2156ba54cbd61e3925c42bc1e25280a569526f0e22e3fa47b1bfad5d40",
+      "hslinks": "4d4f928aebbb4a04624715e1b86e8000b1554405bd7b98f5e249bb1eedfd4cb9",
       "hsnorth": "768872cad6f2168a3c095bf5e5baa945113d4461667a21bb51d4801f5de45675",
       "hsouter": "8a05352d286426023ab60c242f6587a0fe9ca477993bcf1f261c250f1a0b8354",
       "hspool": "6c4ba8666f8b7551d8f3f2bfadd6bff873d9217b78b3681013829b5391dd7d68",
@@ -116,7 +116,7 @@
       "paving": "1c94bee6c6ec3b3a1bd69432ca5873858aad98bcfc9de5c19605186def2912f6",
       "placements": "728c7ed937947e548dbd3fdd166c700a90393438ccdc27da6763b9fb0d5f8f9b",
       "plantings": "e694c9d6e7b06c54870d97561c6dd85f080b0a7f426cf8363e408d00b40a9a96",
-      "roads": "7b53d8bb664f0bd7c71556abd66a432161c4de675ce61567eed574176aa24c1b",
+      "roads": "26ff0ed50e185680c4f4c0a80ec350f11d04a61b989fe4785d64addc1a340108",
       "stations": "3487073550235b412a005e3791866c5a42cdb1ff61de72b94e5cabe490a8f03c"
     },
     "scale": 8,
@@ -163,7 +163,7 @@
         -908,
         -268
       ],
-      "bytes": 911302,
+      "bytes": 913460,
       "file": "sector--1252--564.bin.gz",
       "places": [
         "campus.cart",
@@ -186,7 +186,7 @@
         "errand.west",
         "huashan.yard"
       ],
-      "sha256": "e763ca9079bf2fbff4867c70ff57e19f3db3fd3ad991f5e81ab4a70b57dcca22"
+      "sha256": "aded61104a1231b7ce3827b435ba45bf7f20ec826d65bd9e6eaa4725d15018d6"
     },
     {
       "box": [
@@ -495,7 +495,7 @@
         -1204,
         -100
       ],
-      "bytes": 723616,
+      "bytes": 725020,
       "file": "sector--1508--392.bin.gz",
       "places": [
         "huashan.pool",
@@ -503,7 +503,7 @@
         "huashan.stands",
         "huashan.track"
       ],
-      "sha256": "2788b3c4b0356b42bef8073cdda40cb8af4e0953b59edb7291237a8fc163f5e0"
+      "sha256": "6a269d1d7b69359cc6f68450de23b972c902d1dcfc52395dcc700b58cc5f5f59"
     },
     {
       "box": [
@@ -576,14 +576,14 @@
         -1080,
         -272
       ],
-      "bytes": 503862,
+      "bytes": 504837,
       "file": "sector--1332--532.bin.gz",
       "places": [
         "campus.xy.lake",
         "campus.xy.tower",
         "huashan.bridge"
       ],
-      "sha256": "084241d4454eb2bc6431b86aa1897b3fc5e824f924a909dca260965133707e92"
+      "sha256": "b1f42f1512daed4ccd3226ae6b108ec020fbf0c25a9f1a78a4db3b87c9aec4f4"
     },
     {
       "box": [

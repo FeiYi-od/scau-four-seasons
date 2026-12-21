@@ -28,7 +28,7 @@ test('Huashan / source pointers, bounded regional GLBs and signed replacements',
   const cuts=layers.cuts!.sites.filter(p=>assets.has(p.asset))
   assert.equal(assets.size,24)
   assert.equal(new Set(index.sites.flatMap(s=>s.parcels)).size,29)
-  assert.equal(index.sites.reduce((n,s)=>n+s.triangles,0),1030790+16+369210+2561)
+  assert.equal(index.sites.reduce((n,s)=>n+s.triangles,0),1260597+146288)
   assert.equal(cuts.flatMap(p=>p.render.flatMap(r=>r.drop)).reduce((n,r)=>n+r[1],0),262832+16+1152)
   assert.equal(cuts.flatMap(p=>p.physical.flatMap(r=>r.drop)).reduce((n,r)=>n+r[1],0),14653+225)
   const trees=cuts.flatMap(p=>p.trees??[])
@@ -93,12 +93,12 @@ test('Huashan / source pointers, bounded regional GLBs and signed replacements',
 test('Huashan / the split stone bridge withdraws the original span exactly once',()=>{
   const layers=surfaceFor(def)!.layers!,cuts=layers.cuts!.sites
   const packet='tools/gamekit/huashan_landmarks.py'
-  for(const [asset,faces]of [['hsarch',84385],['hslinks',57595]] as const){
+  for(const [asset,faces]of [['hsarch',85880],['hslinks',58040]] as const){
     const refs=mapLibrary(def,{schema:1,layer:'sources',asset,role:'building'})
     assert.equal(refs.total,3,asset)
     let total=0
     for(const row of refs.items){
-      assert('packet'in row&&row.packet===packet&&row.sha256===index.additions[packet])
+      assert('packet'in row&&row.packet===packet&&row.sha256===index.bridge[packet])
       assert(row.draw&&typeof row.draw.faces==='number')
       assert(row.draw.node.startsWith(asset+'-613986242-')&&row.triangles===row.draw.faces)
       total+=row.draw.faces
@@ -106,6 +106,11 @@ test('Huashan / the split stone bridge withdraws the original span exactly once'
     assert.equal(total,faces,asset)
     assert.equal(layers.regionSites.filter(r=>r.asset===asset).length,1,asset)
   }
+  const banks=mapLibrary(def,{schema:1,layer:'sources',asset:'hsarch',role:'ground'})
+  assert.equal(banks.total,1)
+  const bank=banks.items[0]
+  assert('packet'in bank&&bank.packet==='engine/scripts/inspection/hs40/bridge.py')
+  assert.equal(bank.triangles,2368)
   const changes=cuts.filter(s=>s.asset==='hsarch'||s.asset==='hslinks')
   assert.deepEqual(changes.map(c=>c.asset),['hsarch'])
   const [span]=changes
@@ -126,6 +131,51 @@ test('Huashan / the split stone bridge withdraws the original span exactly once'
     if(!span.render.some(a=>a.page===r.page&&a.chunk===r.chunk))continue
     for(const [start,n]of r.drop)for(let i=start;i<start+n;i++)
       assert(!faces.has(r.page+'/'+(r.fragment+i)),c.asset)
+  }
+})
+
+test('Huashan / level lake causeways flank a short arch on the same walking surface',()=>{
+  const s=surfaceFor(def)!
+  const length=Math.hypot(7.966,29.991),u=7.966/length,v=29.991/length
+  const expected=(t:number)=>{
+    const x=Math.abs(t)
+    const road=t<0?-5.169:-4.803
+    const rise=x>=7.5?0:x<5.2?1-x*x/(7.5*5.2):(7.5-x)**2/(7.5*2.3)
+    return road+(-3.04-road)*rise
+  }
+  for(const side of [-1.15,-.70,0,.70,1.15]){
+    for(let i=-153;i<=153;i++){
+      const t=i/10,x=-1223.424+u*t+v*side,z=-353.7905+v*t-u*side
+      const deck=s.levels(x,z).find(q=>q.id.startsWith('surface.hsreal-bridge-deck.'))
+      assert(!s.isWet(x,z),'water on deck '+t+'/'+side)
+      assert(deck&&Math.abs(deck.y-expected(t))<.018,'deck '+t+'/'+side+' '+deck?.y)
+      if(!side)assert(Math.abs(s.height(x,z)-expected(t))<.065,'route '+t)
+    }
+  }
+  // Both points fall in the same wet raster cell, only one on the bridge.
+  assert(!s.isWet(-1222.94,-355.08))
+  assert(s.isWet(-1221.9,-355.08))
+  // The 2.70 m deck carries two 198 mm stone edge caps. Both chain
+  // lines and the stone posts must stay outside the 2.30 m clear path.
+  const rails=[...new Set([...s.pages.values()].flat())].filter(r=>r.kind==='hsreal-bridge-rail')
+  let vertices=0
+  for(const row of rails){
+    const p=s.triangles(row)
+    for(let i=0;i<p.length;i+=3){
+      const lateral=(p[i]+1223.424)*v-(p[i+2]+353.7905)*u
+      assert(Math.abs(Math.abs(lateral)-1.35)<.008,'rail '+lateral)
+      vertices++
+    }
+  }
+  assert(vertices>0)
+  // Each shore has its own road elevation. The approach stays there
+  // across the shoreline and the full 8 m causeway out to the arch.
+  for(const d of [-1,1]){
+    for(let i=75;i<=(d<0?193:217);i++){
+      const t=d*i/10,x=-1223.424+u*t,z=-353.7905+v*t
+      const deck=s.levels(x,z).find(q=>q.id.startsWith('surface.hsreal-bridge-deck.'))
+      assert(deck&&Math.abs(deck.y-expected(t))<.012,'level shore '+t+' '+deck?.y)
+    }
   }
 })
 

@@ -917,46 +917,58 @@
       "codes": [],
       "parcels": [],
       "status": "installed",
-      "glbSHA256": "ec6624acacd07d2e71a6bc2f5ed016565109676c52bfb6b03f78bffd9c42785d",
-      "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
-      "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
-      "triangles": 84385,
+      "glbSHA256": "f19da64d8410b99c2a7faf00613da838705955ecc41cd792427331f788e654db",
+      "source": "Qiongkura · scau-four-seasons / 星湖石拱桥与两岸步道",
+      "sha256": "01aa18d41bf74b6ca02f9fe0cf5609f3ab91c04fa5f60c549ea6846a650f391b",
+      "triangles": 88248,
       "bounds": [
         [
-          -1228.932861328125,
-          -7.75,
-          -369.1867980957031
+          -1232.5338134765625,
+          -7.684000015258789,
+          -374.3558044433594
         ],
         [
-          -1217.915283203125,
-          -3.2854526042938232,
-          -338.3942565917969
+          -1213.6278076171875,
+          -1.9700005054473877,
+          -331.04473876953125
         ]
       ],
-      "bytes": 558,
-      "digest": "9f7ef910cc233f931350fc855b300c5b202bb2fd8dbd3de41562d16e2c5fc7eb",
+      "bytes": 696,
+      "digest": "7c16720160bbd2a2281f061fe55253c55c28b46edee9a649c3fda7e63417773a",
       "projectExport": {
-        "revision": "9825629cb6413d381a280a0b4eee62e27459acdb",
         "entry": {
           "path": "src/districts/huashan/precinct/stone_bridge.py",
-          "sha256": "c0ab7a4751847274d6cdd81aec59e193f7555096283a9484e52fff3ee8118adc"
+          "sha256": "211b63017dd242ee1f6e6f42bad3cfc65fb0ef414a058ff6d1e4cfe3e2b2c6df"
         },
         "modules": [
           {
             "path": "src/districts/huashan/precinct/parts.py",
             "sha256": "c7801eb6d415fd59841981dcb6532511d339bad557d17855545d6119a5b8855f"
+          },
+          {
+            "path": "tools/gamekit/huashan_bridge.py",
+            "sha256": "ab840408d2fc1b002a94511cf3b6c985e291578bfea39ccb4ffd2d6a7fa02e3e"
+          },
+          {
+            "path": "engine/scripts/inspection/hs40/bridge.py",
+            "sha256": "72577bcfefe72a3d2c3dfbd9ddc2a3affd8f5eac800aff232b4e46aa54b681b4"
+          },
+          {
+            "path": "tools/gamekit/huashan_landmarks.py",
+            "sha256": "633966837ad346b29c57d986cad1215735d79adc0ded180e5e201a3248a4cd0b"
           }
         ],
         "exporter": {
           "path": "tools/gamekit/export_huashan.py",
-          "sha256": "0a343cec6a6720f77da5cc67829060b2796eefb7bee0ae1e171c4f6bd869a371"
+          "sha256": "9a6e8d0d8f3b31d6d6b0f21ec8d6f438b7b681d04790b06eae6b5bcee40a7d43"
         },
         "parts": [
           {
             "path": "game/roads/landmarks/bridge.ply.gz",
-            "sha256": "b7f72c026763250ebf7ad5b125661eb1308846f82f0c03c1c6122ad1cdcd2fc7"
+            "sha256": "0c65217e76a52848d44fb811e668bc5ad163c5cc4a3e5e095caa1babe1a879fb"
           }
-        ]
+        ],
+        "baseRevision": "e57f32e550eb303d68d2363304d1d08486e8f3d2"
       }
     },
     {
@@ -967,46 +979,58 @@
       "codes": [],
       "parcels": [],
       "status": "installed",
-      "glbSHA256": "1364cf2156ba54cbd61e3925c42bc1e25280a569526f0e22e3fa47b1bfad5d40",
-      "source": "Qiongkura · scau-four-seasons / ec95852 + 9825629",
-      "sha256": "eaa12ab22d92ea74579fddf43b5aff7ce6166bbd4e62bbce6c73a1dbf59ce3dc",
-      "triangles": 57595,
+      "glbSHA256": "4d4f928aebbb4a04624715e1b86e8000b1554405bd7b98f5e249bb1eedfd4cb9",
+      "source": "Qiongkura · scau-four-seasons / 星湖石拱桥与两岸步道",
+      "sha256": "01aa18d41bf74b6ca02f9fe0cf5609f3ab91c04fa5f60c549ea6846a650f391b",
+      "triangles": 58040,
       "bounds": [
         [
-          -1228.7235107421875,
-          -5.19395112991333,
-          -368.53887939453125
+          -1228.9913330078125,
+          -5.16349983215332,
+          -368.61041259765625
         ],
         [
-          -1218.1129150390625,
-          -4.334403038024902,
-          -339.08477783203125
+          -1217.8450927734375,
+          -3.8786568641662598,
+          -339.03662109375
         ]
       ],
-      "bytes": 561,
-      "digest": "3f42100ec3367bbe159cb33147534fb92b38245e5d8a0eefd87e0e6202401231",
+      "bytes": 573,
+      "digest": "662031ecb3f61633dcf24e4d074d4a724eeb97a574b5ea2ff638c27b033f3426",
       "projectExport": {
-        "revision": "9825629cb6413d381a280a0b4eee62e27459acdb",
         "entry": {
           "path": "src/districts/huashan/precinct/stone_bridge.py",
-          "sha256": "c0ab7a4751847274d6cdd81aec59e193f7555096283a9484e52fff3ee8118adc"
+          "sha256": "211b63017dd242ee1f6e6f42bad3cfc65fb0ef414a058ff6d1e4cfe3e2b2c6df"
         },
         "modules": [
           {
             "path": "src/districts/huashan/precinct/parts.py",
             "sha256": "c7801eb6d415fd59841981dcb6532511d339bad557d17855545d6119a5b8855f"
+          },
+          {
+            "path": "tools/gamekit/huashan_bridge.py",
+            "sha256": "ab840408d2fc1b002a94511cf3b6c985e291578bfea39ccb4ffd2d6a7fa02e3e"
+          },
+          {
+            "path": "engine/scripts/inspection/hs40/bridge.py",
+            "sha256": "72577bcfefe72a3d2c3dfbd9ddc2a3affd8f5eac800aff232b4e46aa54b681b4"
+          },
+          {
+            "path": "tools/gamekit/huashan_landmarks.py",
+            "sha256": "633966837ad346b29c57d986cad1215735d79adc0ded180e5e201a3248a4cd0b"
           }
         ],
         "exporter": {
           "path": "tools/gamekit/export_huashan.py",
-          "sha256": "0a343cec6a6720f77da5cc67829060b2796eefb7bee0ae1e171c4f6bd869a371"
+          "sha256": "9a6e8d0d8f3b31d6d6b0f21ec8d6f438b7b681d04790b06eae6b5bcee40a7d43"
         },
         "parts": [
           {
             "path": "game/roads/landmarks/bridge.ply.gz",
-            "sha256": "b7f72c026763250ebf7ad5b125661eb1308846f82f0c03c1c6122ad1cdcd2fc7"
+            "sha256": "0c65217e76a52848d44fb811e668bc5ad163c5cc4a3e5e095caa1babe1a879fb"
           }
-        ]
+        ],
+        "baseRevision": "e57f32e550eb303d68d2363304d1d08486e8f3d2"
       }
     }
   ],
@@ -1044,5 +1068,11 @@
     "game/roads/landmarks/square.ply.gz": "0b37be6633df331d2049edd8d02ce8d3ce475ee6d4b6ab1adca1dc4be51dcde5",
     "game/roads/landmarks/stands.ply.gz": "ba8d382f89b09ff8caa065ff76804caba9f77bfdb87c45c0adcb6de070d2aa24",
     "game/roads/landmarks/wing.ply.gz": "f7b697e8e5feaabc4155c0e40b944eb43a9cbdfa09ac002335b8a74c96ff467a"
+  },
+  "bridge": {
+    "engine/scripts/inspection/hs40/bridge.py": "72577bcfefe72a3d2c3dfbd9ddc2a3affd8f5eac800aff232b4e46aa54b681b4",
+    "tools/gamekit/huashan_bridge.py": "ab840408d2fc1b002a94511cf3b6c985e291578bfea39ccb4ffd2d6a7fa02e3e",
+    "game/roads/landmarks/bridge.ply.gz": "0c65217e76a52848d44fb811e668bc5ad163c5cc4a3e5e095caa1babe1a879fb",
+    "tools/gamekit/huashan_landmarks.py": "633966837ad346b29c57d986cad1215735d79adc0ded180e5e201a3248a4cd0b"
   }
 }

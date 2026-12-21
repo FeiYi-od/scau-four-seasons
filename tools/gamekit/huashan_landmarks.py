@@ -122,20 +122,9 @@ def model(name, transform):
 
 
 def bridge(x, y, z):
-    # OSM 613986242. Subtract the study's height curve, not its mock water.
-    # Keep the 89 cm crown and the seven stations used in huashan.fit_bridge.
-    length = math.hypot(7.966, 29.991)
-    along = ((x + 1223.424) * 7.966 - (y - 353.7905) * 29.991) / length
-    t = abs(along)
-    if t < 6.3:
-        study = 1.68 - 1.665 * t * t / (9.7 * 6.3)
-    else:
-        study = 0.015 + 1.665 * max(0, 9.7 - t) ** 2 / (9.7 * 3.4)
-    profile = (-5.26, -5.01, -4.55, -4.38, -4.55, -5.01, -5.11)
-    s = max(0, min(6, 3 + 6 * along / length))
-    i = min(5, int(s))
-    deck = profile[i] + (s - i) * (profile[i + 1] - profile[i])
-    return x, y, z - study + deck + 0.025
+    # The stone courses, supports and railings already carry their final profile.
+    from huashan_bridge import place
+    return place(x, y, z)
 
 
 def stadium(placement):

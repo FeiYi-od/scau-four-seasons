@@ -93,10 +93,13 @@ function roads(w:World){
     return r.distance
   }
   const scan=(key:string,line:XZ[],live=false)=>{
-    // An outdoor raster lies below the cast stair treads at the
-    // activity-centre turn. Scan at the actual top contact there.
+    // Use the installed contact above the terrain at the bridge and steps.
     const sample=(xz:XZ)=>{
       const at=point(xz)
+      if(/^61398624[123]\.0$/.test(key)){
+        const deck=w.physics.stream!.data.levels(...xz).find(v=>v.id.startsWith('surface.hsreal-bridge-deck.'))
+        if(deck)at[1]=deck.y
+      }
       if(key==='693294867.0'){
         const steps=w.physics.stream!.data.levels(...xz).filter(v=>v.id.startsWith('surface.hsreal-east-steps.'))
         if(steps.length)at[1]=Math.max(...steps.map(v=>v.y))
@@ -104,7 +107,11 @@ function roads(w:World){
       return at
     }
     let total=0
-    if(live)assert(place(w,point(line[0])),key)
+    if(live){
+      const start=sample(line[0])
+      if(/^61398624[123]\.0$/.test(key))start[1]+=.05
+      assert(place(w,start),key+' '+start)
+    }
     for(let i=1;i<line.length;i++){
       const a=line[i-1],dx=line[i][0]-a[0],dz=line[i][1]-a[1]
       const n=Math.ceil((live?4:2)*Math.hypot(dx,dz))
@@ -142,11 +149,26 @@ function roads(w:World){
   ]
   for(const [i,line]of spans.entries())live+=scan('local.'+i,line,true)
   assert.equal(ways.length,198)
-  assert.equal(surveyed,49622)
+  // The current 198 routes have 877 segments after sitefit. Sampling each
+  // segment every half metre gives 24,810 pairs, including the three lake ways.
+  assert.equal(ways.reduce((n,r)=>n+r[4].length-1,0),877)
+  assert.equal(surveyed,49620)
   assert.equal(live,1670)
+  // Also test both sides of the bridge centre line in loaded tiles.
+  const lake=ways.filter(([id])=>/^61398624[123]\.0$/.test(id))
+  assert.equal(lake.length,3)
+  let deck=0
+  for(const [key,,,,line]of lake){
+    deck+=scan(key,line,true)
+    for(const side of [-.8,-.5,.5,.8]){
+      const path:XZ[]=line.map(([x,z])=>[x+.9665*side,z-.2567*side])
+      deck+=scan(key,path,true)
+    }
+  }
+  assert.equal(deck,5*2*(25+125+34))
   const bridge=[route('lake',north,south),route('lake',south,north)]
   assert(bridge.every(d=>d>44&&d<48))
-  return {roads:ways.length,surveyed,live,bridge}
+  return {roads:ways.length,surveyed,live,deck,bridge}
 }
 
 export function walk(w:World,full=false){
