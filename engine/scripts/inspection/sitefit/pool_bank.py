@@ -16,8 +16,12 @@ from project_roads import check, ease
 from roster import unpack
 from seam_lattice import odd_parts
 
-BLOCKS = {('2950f329a51f6197',15),*(('63a978b7546dacd5',n) for n in (3,5,6,9))}
-ZONE = sh.union(sh.box(-1428,-135.8,-1367.68,-131.75),sh.box(-1371.8,-194.5,-1367.68,-133.05))
+BLOCKS = {('2950f329a51f6197',15),('b0295ee984dfe8dd',11),*(('63a978b7546dacd5',n) for n in (3,5,6,9))}
+# Stop behind the surviving retaining wall and under the new footpath
+# where the grade turns west toward the sports courts.
+BANDS = [(-1437.3,-135.8,-1367.68,-131.75),(-1371.8,-194.5,-1367.68,-133.05),
+         (-1437.3,-132.4,-1430.5,-130.66),(-1437.3,-131.4,-1433.42,-121.9)]
+ZONE = sh.union_all([sh.box(*r) for r in BANDS])
 MATERIAL = {(153,183,97,4),(181,173,153,0),(121,123,119,5)}
 PITCH = .001
 
@@ -32,7 +36,10 @@ def tessellate(poly):
     for cell in sh.get_parts(poly):
         if cell.area<1.e-9:continue
         pts = np.array(sh.orient_polygons(cell,exterior_cw=True).exterior.coords[:-1])
-        pts = np.rint(np.round(pts/PITCH,5)).astype('i8')
+        # Western shoulder spans 1 and 2 mm fragments. Round *both*
+        # owners directly to the coarser lattice, including the height.
+        units = np.where(pts[:,0:1]<-1423,2,1)
+        pts = np.rint(np.round(pts/(PITCH*units),5)).astype('i8')*units
         for i in range(1,len(pts)-1):
             tri = pts[[0,i,i+1]]
             u,v = tri[1:]-tri[0]
@@ -70,8 +77,7 @@ class Grid:
         # Stop at the replacement fence. Fade back to untouched geometry
         # on outer edges shared with the next group. The new asphalt has
         # its own 66 mm reveal, so the shoulder ends *under* its edge.
-        inside = max(min(x+1428,-1367.68-x,z+135.8,-131.75-z),
-                     min(x+1371.8,-1367.68-x,z+194.5,-133.05-z))
+        inside = max(min(x-left,right-x,z-top,bottom-z) for left,top,right,bottom in BANDS)
         return ease(inside/.18),self.level(x,z)-.019
 
     @staticmethod
@@ -81,7 +87,11 @@ class Grid:
         cells = (sh.Polygon([a,b,c]),sh.Polygon([b,c,d]))
         # Contain the blend back to the old panels on the fence side of
         # each edge. Respect the survey diagonal inside every sub-cell.
-        for axis,line in ((0,-1371.24),(1,-134.74),(0,-1367.90)):
+        lines = [(0,-1371.24),(1,-134.74),(0,-1367.90)]
+        if x<=-1428:
+            lines.extend([(0,-1437.0),(0,-1433.62),(0,-1430.78),
+                          (1,-130.9),(1,-122.18)])
+        for axis,line in lines:
             if axis==0 and x<line<x+2:
                 split = sh.box(x,z,line,z+2),sh.box(line,z,x+2,z+2)
             elif axis==1 and z<line<z+2:
@@ -105,7 +115,8 @@ class Grid:
                             if weight<1 and source is not None:
                                 old = plane[0]*u+plane[1]*v+plane[2]
                                 h = old+(h-old)*weight
-                            p.append([u,round(h/PITCH)*PITCH,v])
+                            pitch = .002 if u<-1423 else PITCH
+                            p.append([u,round(h/pitch)*pitch,v])
                         result.append(np.array(p))
         check(result,'Empty bank cell')
         return result
@@ -118,7 +129,7 @@ def conform(s,chunks):
     shapes,coords,selected = {},{},{}
     for si,(page,chunk,band,*rest) in enumerate(s.scene):
         if (page,chunk) not in BLOCKS:continue
-        check(not band and frames[si][4]<=PITCH,'Changed bank resolution')
+        check(not band and frames[si][4] in (.0005,PITCH,.002),'Changed bank resolution')
         for row in s.tris[s.si==si]:
             ink = tuple(row['ink'])
             if ink not in MATERIAL:continue
@@ -136,7 +147,7 @@ def conform(s,chunks):
     surface = sh.union_all(list(shapes.values()))
     check(abs(surface.area-sum(p.area for p in shapes.values()))<.00001,'Mixed contact layers')
     gaps = ZONE-surface
-    check(11.68<gaps.area<11.69,'Recheck the surveyed holes')
+    check(12.19<gaps.area<12.191,('Recheck the surveyed holes',gaps.area))
     parts = {k:grid.cut(shapes[k],coords[k]) for k in selected}
     for hole in sh.get_parts(gaps):
         # Do not extend a distant parent into one of the narrow slivers.

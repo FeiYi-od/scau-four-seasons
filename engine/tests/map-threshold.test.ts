@@ -51,7 +51,8 @@ test('Huashan pool / native page picks, dry paved apron and steep bank agree dur
   const inactive=roadSurfaces({...atlas,layers:atlas.layers!.filter(e=>e.path!=='campus/hsreal.bin.gz')},false)
   const group=roadParcels.find(p=>p.id==='pool-walk')!
   const bank=[[-1370,-132.69],[-1380.22,-132.75],[-1368.36,-135.199],[-1368.43,-132.848],
-              [-1370.01,-162.411],[-1370.86,-186.933],[-1368.09,-132.482]]
+              [-1370.01,-162.411],[-1370.86,-186.933],[-1368.09,-132.482],
+              [-1430.482,-132.542],[-1433.407,-131.018],[-1436.8,-126.002]]
   const walk=Array.from({length:37},(_,i)=>[-1409.7+i,-127.58])
   const rays=bank.concat(walk)
   for(const keep of [false,true]){
