@@ -45,6 +45,7 @@ TREE = '556757c0d98a9fd4166de6f950e3dc9f6b5cb36f0ada0c45d4481454bfc02549'
 ARCHIVED = (
     '《五山来信》网页已归档，请查看 '
     f'https://github.com/{REPO}/tree/wushan-letters-archive-20261220\n'
+    f'要复建 12 月 18 日网页版，请使用配套的归档启动器，见 https://github.com/{REPO}/blob/main/docs/archive/letters.md\n'
     '开发《游历五山》请在仓库根目录运行 npm --prefix engine run dev'
 )
 
