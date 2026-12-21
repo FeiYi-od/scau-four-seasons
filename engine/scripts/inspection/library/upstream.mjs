@@ -7,6 +7,10 @@ import {join} from 'node:path'
 import {assetId,artFiles} from '../../art/inventory.mjs'
 
 const base='src/districts'
+// The bridge recipe records a baseline and the current component hashes.
+// Read only these three extra tracked files. None of them are executed.
+const bridgeInputs=new Set(['tools/gamekit/huashan_bridge.py','tools/gamekit/huashan_landmarks.py',
+  'engine/scripts/inspection/hs40/bridge.py'])
 const coverNames={
   'history/jiaosan':'west-v16.jpg','huashan/dorm_12_13':'six-after.jpg','huashan/precinct':'track.jpg',
   'yanshan/hospital':'west.jpg','yanshan/tianhe_archives':'front.jpg'
@@ -22,7 +26,7 @@ export function districtSources(checkout,catalogue){
   const git=(...args)=>execFileSync('git',['-c','core.fsmonitor=false','-C',root,...args],
     {encoding:'utf8',maxBuffer:16*1024*1024})
   if(realpathSync(git('rev-parse','--show-toplevel').trim())!==root)throw Error('Expected the community Git root')
-  const paths=git('ls-files','-z','--stage','--',base+'/','tools/','game/').split('\0').filter(Boolean).map(entry=>{
+  const paths=git('ls-files','-z','--stage','--',base+'/','tools/','game/','engine/scripts/inspection/hs40/bridge.py').split('\0').filter(Boolean).map(entry=>{
     const [meta,...name]=entry.split('\t')
     if(!meta.endsWith(' 0'))throw Error('Resolve unmerged district files first')
     return /^100(?:644|755) /.test(meta)?name.join('\t'):''
@@ -71,7 +75,7 @@ export function indexDistricts(root,tracked,catalogue){
   const trackedSet=new Set(tracked),external=new Map()
   function inputHash(path){
     if(byPath.has(path))return byPath.get(path).file.sha256
-    if(!trackedSet.has(path)||!/^((tools\/[^/]+\/export_[\w-]+\.py)|(game\/(?:[\w-]+\/)+[\w-]+\.ply\.gz))$/.test(path)
+    if(!trackedSet.has(path)||(!bridgeInputs.has(path)&&!/^((tools\/[^/]+\/export_[\w-]+\.py)|(game\/(?:[\w-]+\/)+[\w-]+\.ply\.gz))$/.test(path))
        ||!guard.regular(path))return
     if(!external.has(path))external.set(path,hash(read(path)))
     return external.get(path)
@@ -79,15 +83,17 @@ export function indexDistricts(root,tracked,catalogue){
   const exportMatch=(row,page,attach)=>{
     const recipe=page.projectExport
     if(!recipe)return
-    const {entry,modules,exporter,parts,revision}=recipe
+    const {entry,modules,exporter,parts,revision,baseRevision}=recipe
+    if((revision===undefined)===(baseRevision===undefined))return
+    const record=revision===undefined?{baseRevision}:{revision}
     const drawing=byPath.get(entry?.path)
     if(!drawing||!Array.isArray(modules)||!Array.isArray(parts)||!parts.length||
-       !/^[a-f0-9]{40}$/.test(revision)||!row.files?.some(f=>f.path.startsWith('public/models/')&&f.sha256===page.model))return
+       !/^[a-f0-9]{40}$/.test(revision??baseRevision)||!row.files?.some(f=>f.path.startsWith('public/models/')&&f.sha256===page.model))return
     const inputs=[entry,...modules,exporter,...parts]
     if(!inputs.every(f=>typeof f?.path==='string'&&/^[a-f0-9]{64}$/.test(f.sha256)))return
     const changed=inputs.filter(f=>inputHash(f.path)!==f.sha256).map(f=>f.path)
     attach(drawing.group,entry.path,changed.length?'revision':'export',{
-      sourceHash:entry.sha256,revision,parts:parts.map(f=>f.path),...(changed.length?{changed}:{})
+      sourceHash:entry.sha256,...record,parts:parts.map(f=>f.path),...(changed.length?{changed}:{})
     })
   }
   const bound=new Map()

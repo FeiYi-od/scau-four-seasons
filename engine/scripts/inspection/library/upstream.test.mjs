@@ -88,6 +88,26 @@ test('districts / exported pieces only bind verified inputs to the installed mod
   writeFileSync(join(root,part.path),'another mesh')
   assert.equal(scan()[0].via,'revision')
   assert.deepEqual(scan()[0].changed,[part.path])
+  writeFileSync(join(root,part.path),'mesh')
+  const recipe=page.projectExport
+  recipe.baseRevision='b'.repeat(40)
+  assert.deepEqual(scan(),[],'A revision and a baseline must not be conflated')
+  delete recipe.revision
+  const extra=['tools/gamekit/huashan_bridge.py','tools/gamekit/huashan_landmarks.py',
+    'engine/scripts/inspection/hs40/bridge.py'].map(p=>file(p,p))
+  recipe.modules.push(...extra)
+  const [bridge]=scan()
+  assert.equal(bridge.via,'export')
+  assert.equal(bridge.baseRevision,recipe.baseRevision)
+  assert.ok(!('revision' in bridge))
+  for(const {path} of extra)assert.deepEqual(scan(tracked.filter(p=>p!==path))[0].changed,[path])
+  const unknown=file('engine/scripts/inspection/hs40/other.py','outside')
+  recipe.modules.push(unknown)
+  assert.deepEqual(scan()[0].changed,[unknown.path])
+  recipe.modules.pop()
+  recipe.baseRevision='invalid'
+  assert.deepEqual(scan(),[])
+  recipe.baseRevision='b'.repeat(40)
   page.projectExport.parts=[]
   assert.deepEqual(scan(),[])
 })

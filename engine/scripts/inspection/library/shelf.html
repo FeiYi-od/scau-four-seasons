@@ -393,14 +393,36 @@ function bookmark(r){
   target.hash=r?encodeURIComponent(r.id):''
   if(location.href!==target.href)history.replaceState(null,'',target)
 }
+// Old shared links point to two retired atlas sectors. Only follow a
+// replacement that still covers every former stop. Never alias an input ID
+// in the inventory, the JSON download or an existing catalogue row.
+const retiredSectors=[
+  ['flight.sector--644--60','art.9b3828910021b11f3fbf865c',[
+    'campus.library','district.dingying.entry','district.dingying.gable','district.dulei.entry',
+    'district.dulei.gable','district.infobldg.entry','district.infobldg.gallery','district.infobldg.lobby']],
+  ['flight.sector--816-60','art.ed4f3c3db270fd0031cef463',[
+    'campus.red','district.thirteen.entry','district.twelve.entry']]
+]
+function successor(key){
+  for(const [prior,file,stops] of retiredSectors){
+    if(key!==prior&&key!==file)continue
+    const matches=rows.filter(r=>r.kind==='flight'&&stops.every(s=>r.hosts.includes(s)))
+    if(matches.length!==1)return
+    const sector=matches[0]
+    if(key===prior)return sector
+    if(sector.files.length===1)return lookup.get(sector.files[0].id)
+  }
+}
 function followBookmark(){
   let key
   try{key=decodeURIComponent(location.hash.slice(1))}catch{return}
-  const row=lookup.get(key)
+  const row=lookup.get(key)||successor(key)
   if(!row){if(modal.open)modal.close();return}
   stack=[]
   if(row.kind==='project'||row.kind==='file')change(row.kind,true)
   openRow(row)
+  if(row.id!==key)detail.querySelector('.id').after(item('p',null,
+    '旧链接对应的航拍分区已更新。这里展示覆盖原有落点的现用版本。','info'))
 }
 let stack=[],timer
 function note(text){
@@ -500,7 +522,8 @@ function openRow(r,append=true){
     for(const path of new Set(verified.map(m=>m.path)))item('p',a,path,'source')
     references(a,exported.map(m=>m.id),'已核对建模脚本与导出件')
     for(const m of exported){
-      item('p',a,title(lookup.get(m.id))+' · '+m.path.split('/').pop()+' · '+m.revision.slice(0,7),'source')
+      const rev=m.revision?m.revision.slice(0,7):'装配基线 '+m.baseRevision.slice(0,7)
+      item('p',a,title(lookup.get(m.id))+' · '+m.path.split('/').pop()+' · '+rev,'source')
       item('p',a,m.parts.map(x=>x.split('/').pop()).join('、'),'source')
     }
     references(a,stale.map(m=>m.id),'源文件已变化 · 需核对导出版本')
