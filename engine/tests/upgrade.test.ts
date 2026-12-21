@@ -93,6 +93,34 @@ test('only a registered, grounded, obstructed pedestrian may use a replacement f
   }finally{w.dispose();adjacent.dispose();elsewhere.dispose();before.dispose()}
 })
 
+test('a changed foothold must clear the full walking capsule after a small grade adjustment',()=>{
+  const prior=build(fixture),before=new World(prior)
+  try{
+    before.advance(20)
+    const save=before.save()
+    for(const [x,expected] of [[.44,1],[.5,0]]){
+      const draft=adjust(.16)
+      draft.entities[0].p=[1,.16,0]
+      draft.entities[0].anchor={travel:true,target:[1,.16,1]}
+      // At x=.44 the wall face is .28 m away. It clears the narrow
+      // save tolerance, but overlaps a standing player's .29 m radius.
+      draft.entities.push({id:'lab.post',name:'立柱',p:[x,1,0],
+        body:{mode:'fixed',shape:'box',size:[.32,2,.32]}})
+      const to=build(draft).compatibility!,from=[prior.compatibility!]
+      const rule:GroundChange={bounds:[[-.5,-.06,-.5],[.5,.06,.5]],fallback:'lab.start'}
+      const next=compile([{file:'test.json',data:draft,upgrades:[{from,to,onGroundChange:[rule]}]}],'lab')
+      const w=new World(next)
+      try{
+        assert.equal(w.resume(save),'upgrade')
+        assert.equal(w.actor.p[0],expected)
+        assert.ok(w.physics.canStand(w.actor.p))
+        w.advance(20)
+        assert.ok(w.actor.grounded&&w.physics.canStand(w.actor.p))
+      }finally{w.dispose()}
+    }
+  }finally{before.dispose()}
+})
+
 test('new tools are opt-in for matching releases and cannot replace or regenerate an existing pose',()=>{
   const previous=build(fixture),old=new World(previous),draft=structuredClone(fixture)
   draft.entities.push({id:'lab.photo',name:'相机',p:[1,.08,-.16],

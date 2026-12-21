@@ -409,20 +409,31 @@ export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
 
 function verifyRestore(sandbox:World,data:Save,changes?:Resurfacing[],ground?:GroundChange[]){
   if(changes)resurfacing(sandbox,data,changes)
-  try{return verifyPose(sandbox,data)}
+  const a=data.state.actor,p=sandbox.physics
+  if(!ground||!a.grounded||a.riding||a.seated||a.transition||a.tether||a.flight||a.water||a.stance||
+      a.loading||a.righting||a.reach||a.dribble&&a.dribble.mode!=='hold')return verifyPose(sandbox,data)
+  // Match the original location before a floor correction can change Y.
+  const change=ground.find(({bounds:[lo,hi]})=>a.p.every((v,i)=>v>=lo[i]&&v<=hi[i]))
+  if(!change)return verifyPose(sandbox,data)
+  const held=[a.held,a.device?.offhand?.id].filter((v):v is string=>!!v)
+  const ignore=['player',...held]
+  const standing=()=>{
+    const restored=verifyPose(sandbox,data)
+    // A saved pose tolerates small differences at the sole and shoulders.
+    // On rebuilt ground require the same space as an actual walking frame.
+    const hit=p.standBlocker(a.p,ignore)
+    if(hit)throw Error('changed-clearance '+hit)
+    return restored
+  }
+  try{return standing()}
   catch(error){
     // Only recover a lost foothold or a newly built obstruction. Never
     // evade a live vehicle, an occupant, a bad save or an unknown version.
-    if(!ground||!(error instanceof Error))throw error
+    if(!(error instanceof Error))throw error
     const blocked=/^changed-clearance (.+)$/.exec(error.message)?.[1]
     if(blocked?!blocked.startsWith('surface.')&&sandbox.defs.get(blocked)?.body?.mode!=='fixed':
         error.message!=='changed-support')throw error
-    const a=data.state.actor
-    if(!a.grounded||a.riding||a.seated||a.transition||a.tether||a.flight||a.water||a.stance||
-        a.loading||a.righting||a.reach||a.dribble&&a.dribble.mode!=='hold')throw error
-    const change=ground.find(({bounds:[lo,hi]})=>a.p.every((v,i)=>v>=lo[i]&&v<=hi[i]))
-    if(!change)throw error
-    const p=sandbox.physics,[x,y,z]=a.p
+    const [x,y,z]=a.p
     let at:Vec
     if('fallback' in change){
       if(typeof change.fallback==='string')at=sandbox.landing(sandbox.defs.get(change.fallback)!).p
@@ -439,10 +450,12 @@ function verifyRestore(sandbox:World,data:Save,changes?:Resurfacing[],ground?:Gr
       const hits=atlas?.levels(x,z).filter(l=>ids?.some(r=>r.key===l.id)&&Math.abs(l.y-y)<=change.maxShift)
       if(hits?.length!==1)throw error
       at=[x,hits[0].y+.015,z]
+      // On an incline a capsule touches the uphill side before its
+      // centre ray reaches the stone. Lift only off this signed face,
+      // within the same 25 mm sole tolerance as the ordinary restore.
+      for(let i=0;i<6&&p.standBlocker(at,ignore)===hits[0].id;i++)at[1]+=.004
     }
     p.ensure(at)
-    const held=[a.held,a.device?.offhand?.id].filter((v):v is string=>!!v)
-    const ignore=['player',...held]
     if(p.waterAt(at)||p.standBlocker(at,ignore)||!p.support(at,.06,.09,ignore))throw error
     const move=delta(at,a.p),moved=new Map<string,Vec>([['player',playerSensorPoint(at)]])
     for(const id of held){
@@ -455,7 +468,7 @@ function verifyRestore(sandbox:World,data:Save,changes?:Resurfacing[],ground?:Gr
     data.state.lastSafe={p:[...at],yaw:a.yaw,pitch:a.pitch}
     refreshZones(sandbox,data,moved)
     sandbox.load(data)
-    return verifyPose(sandbox,data)
+    return standing()
   }
 }
 
