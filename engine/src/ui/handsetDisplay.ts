@@ -8,7 +8,7 @@ import {drawWallpaper} from '../view/deviceArt'
 type Painter=CanvasRenderingContext2D
 const ink='#142c42',muted='#566b7a',paper='#fff'
 const tiles:Record<string,[string,string]>={
-  gear:['#ffda77','#ed6c20'],garage:['#53d6ff','#0066db'],activities:['#ffb64c','#ef4b30'],photo:['#fcfcfc','#a6b9c4'],
+  footprints:['#187864','#07302c'],gear:['#ffda77','#ed6c20'],garage:['#53d6ff','#0066db'],activities:['#ffb64c','#ef4b30'],photo:['#fcfcfc','#a6b9c4'],
   weather:['#5adcfb','#294fbf'],saves:['#36d49f','#008574'],closet:['#fd999e','#cc3f78'],
   missions:['#8799ed','#34409f'],help:['#9988ff','#4948b9'],settings:['#ebedf5','#95a5b7']
 }
@@ -52,6 +52,14 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
     const k=Math.min(w/image.width,h/image.height)
     p.drawImage(image,x+(w-k*image.width)/2,y+(h-k*image.height)/2,k*image.width,k*image.height)
   }
+  // All badge images are self-contained, engine-authored SVGs. Never
+  // project arbitrary images from the app, or allocate another texture.
+  const medal=(entry:Element,x:number,y:number,size:number)=>{
+    const img=entry.querySelector<HTMLImageElement>('img.stamp-art')
+    if(!img?.complete||!img.naturalWidth||!img.src.startsWith('data:image/svg+xml;'))return false
+    p.drawImage(img,x-size/2,y-size/2,size,size)
+    return true
+  }
   const time=read('.device-line time')
   p.save()
   p.setTransform(canvas.width/224,0,0,canvas.height/480,0,0)
@@ -80,14 +88,81 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
       if(!drawMark(p,b.dataset.image!,x,y,35)){
         const colors=tiles[b.dataset.action!]??['#46cdbb','#007957']
         box(x-17,y-17,34,34,9,gradient(y-17,y+17,...colors))
-        icon(p,b,x,y,20,colors[0]==='#fcfcfc'||colors[0]==='#ebedf5'?ink:paper)
+        if(!medal(b,x,y,31))icon(p,b,x,y,20,colors[0]==='#fcfcfc'||colors[0]==='#ebedf5'?ink:paper)
       }
       if(!dock)label(b.textContent??'',x,y+31,9.5,paper,'center',46)
     }
   }else{
     const preview=panel.querySelector<HTMLCanvasElement>('.bike-preview,.model-stage')
     const climate=q('.weather-now')
-    if(page==='github'||page==='shuttle'||page==='album'||page==='wallpapers'){
+    if(page==='footprints'){
+      box(0,60,224,393,0,'#f8f7ef')
+      const story=q('.stamp-detail')
+      if(story){
+        const tint=story.classList.contains('rare')?'#614021':story.classList.contains('legendary')?'#422b71':'#103f36'
+        box(10,70,204,152,14,gradient(70,222,'#0a2427',tint))
+        medal(story,112,146,112)
+        label(read('.stamp-story small'),112,248,10,muted)
+        label(read('.stamp-story h2'),112,275,17)
+        const hint=Array.from(read('.stamp-story p'))
+        for(let i=0;i<3&&i*16<hint.length;i++)
+          label(hint.slice(i*16,i*16+16).join(''),112,301+16*i,11,muted)
+        label(read('.stamp-earned,.stamp-state,.stamp-meter'),112,356,9,'#26594d')
+        if(q('.stamp-route')){
+          box(16,373,192,34,12,'#0a604b')
+          label(read('.stamp-route'),112,395,11,paper)
+        }
+        label(read('.stamp-return'),112,428,11,'#26594d')
+      }else{
+        box(10,70,204,76,13,gradient(70,146,'#25605b','#0a312f'))
+        const scene=panel.querySelector<HTMLImageElement>('.stamp-landscape')
+        if(scene?.complete&&scene.naturalWidth&&scene.src.startsWith('data:image/')){
+          p.save();p.clip()
+          const h=204*scene.naturalHeight/scene.naturalWidth
+          p.drawImage(scene,10,108-h/2,204,h)
+          const shade=p.createLinearGradient(54,0,214,0)
+          shade.addColorStop(0,'#0b241e00');shade.addColorStop(1,'#0b241ef7')
+          p.fillStyle=shade;p.fillRect(10,70,204,76);p.restore()
+        }
+        label(read('.stamp-total small'),194,97,10,paper,'right')
+        label(read('.stamp-total>div'),194,126,20,'#ffdf9c','right')
+        let x=45
+        for(const tab of panel.querySelectorAll('.footprints nav button')){
+          const on=tab.getAttribute('aria-pressed')==='true'
+          label(tab.textContent??'',x,168,11,on?'#07634d':muted)
+          if(on)box(x-11,175,22,2,1,'#07634d')
+          x+=67
+        }
+        if(q('.stamp-grid')){
+          let y=195
+          for(const group of panel.querySelectorAll('.stamp-grid ul')){
+            if(y>377)break
+            const heading=group.previousElementSibling
+            label(heading?.firstChild?.textContent??'',13,y,11,ink,'left',154)
+            label(heading?.querySelector('small')?.textContent??'',206,y,10,muted,'right')
+            let i=0
+            for(const item of group.children){
+              if(i&&i%3===0)y+=74
+              if(y>377)break
+              const left=44+(i++%3)*68
+              medal(item,left,y+32,49)
+              label(item.querySelector('strong')?.textContent??'',left,y+67,9,ink,'center',61)
+            }
+            y+=93
+          }
+        }else{
+          let y=189
+          for(const item of panel.querySelectorAll('.footprints li')){
+            if(y>400)break
+            medal(item,33,y+22,40)
+            label(item.querySelector('strong')?.textContent??'',61,y+19,11,ink,'left',149)
+            label(item.querySelector('time,.stamp-clue')?.textContent??'',61,y+35,9,muted,'left',149)
+            y+=52
+          }
+          label(read('.stamp-empty strong'),112,250,12,muted)
+        }
+      }
+    }else if(page==='github'||page==='shuttle'||page==='album'||page==='wallpapers'){
       drawMark(p,page,112,113,54)
       label(read('.phone-head b'),112,166,14)
       let y=216

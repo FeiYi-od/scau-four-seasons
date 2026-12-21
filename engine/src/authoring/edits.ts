@@ -12,9 +12,10 @@ const slot=entity.shape.seat.unwrap().shape.slots.element
 const rule=PackSchema.shape.rules.unwrap().element
 const action=PackSchema.shape.actions.unwrap().element
 const path=PackSchema.shape.paths.unwrap().element
+const milestone=PackSchema.shape.milestones.unwrap().element
 const app=PackSchema.shape.apps.unwrap().element
 export const id=entity.shape.id
-const section=z.enum(['entities','rules','actions','paths','apps'])
+const section=z.enum(['entities','rules','actions','paths','apps','milestones'])
 const put=z.enum(['add','replace'])
 const edit=z.union([
   z.strictObject({op:put,section:z.literal('entities'),value:entity}),
@@ -22,6 +23,7 @@ const edit=z.union([
   z.strictObject({op:put,section:z.literal('actions'),value:action}),
   z.strictObject({op:put,section:z.literal('paths'),value:path}),
   z.strictObject({op:put,section:z.literal('apps'),value:app}),
+  z.strictObject({op:put,section:z.literal('milestones'),value:milestone}),
   z.strictObject({op:z.literal('remove'),section,id}),
   z.strictObject({op:z.literal('portrait'),id,appearance:PortraitPatchSchema.nullable(),
     replace:z.literal(true).optional().describe('Replace the authored appearance layer instead of merging fields')}),
@@ -72,7 +74,7 @@ export const proposal=z.strictObject({
 export type Proposal=z.infer<typeof proposal>
 type Edit=Proposal['edits'][number]
 type Section=z.infer<typeof section>
-type Row=Entity|z.infer<typeof rule>|z.infer<typeof action>|z.infer<typeof path>|z.infer<typeof app>
+type Row=Entity|z.infer<typeof rule>|z.infer<typeof action>|z.infer<typeof path>|z.infer<typeof app>|z.infer<typeof milestone>
 export const schema=()=>z.toJSONSchema(proposal,{target:'draft-2020-12',unrepresentable:'any'})
 
 const keyOf=(op:Edit)=>'value' in op?op.value.id:op.id
@@ -221,7 +223,7 @@ export function formatPack(original:string|null,pack:Pack,touched:Set<string>){
   if(original===null)return full()
   const source=JSON.parse(original) as Pack
   let next=original
-  for(const table of ['entities','actions','rules','paths','apps'] as const){
+  for(const table of ['entities','actions','rules','paths','apps','milestones'] as const){
     const old=source[table]??[],rows=pack[table]??[]
     if(old.length!==rows.length)return full()
     for(const [i,row] of rows.entries()){

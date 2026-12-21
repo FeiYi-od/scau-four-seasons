@@ -4,6 +4,7 @@ import {canDribble} from '../systems/dribble'
 import {goalBodies,isField,isFootballer} from './pitch'
 import {basketPair} from './basket'
 import {panelPath} from '../systems/panels'
+import {supportsProof} from '../adapters/campusMilestones'
 import {createHash} from 'node:crypto'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
@@ -146,6 +147,11 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
       e.entries.forEach((entry,j)=>add(e.id+'.'+entry.id,'/apps/'+i+'/entries/'+j))
       out.apps??=[]
       out.apps.push(e)
+    })
+    pack.milestones?.forEach((m,i)=>{
+      add(m.id,'/milestones/'+i)
+      out.milestones??=[]
+      out.milestones.push(m)
     })
     pack.actions?.forEach((e,i)=>add(e.id,'/actions/'+i))
     pack.rules?.forEach((e,i)=>add(e.id,'/rules/'+i))
@@ -617,6 +623,14 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
       ref(from,id)
       if(!entities.get(id)?.seat)issue('missing-capability',id+' needs seat',from,id)
     }
+  }
+  for(const m of out.milestones??[]){
+    listen(m.id,m.on)
+    if(m.guide)ref(m.id,m.guide,'anchor')
+    if(m.on.origin==='agent'||m.on.origin==='debug')
+      issue('invalid-milestone-origin','Milestones observe gameplay only',m.id)
+    if(m.proof&&!supportsProof(m))
+      issue('invalid-milestone-proof','Unknown proof or wrong event for '+m.proof,m.id)
   }
   const remembers=(c:Memory,owner:string,page?:string)=>{
     if('job' in c)return owner!==c.job&&out.actions.some(t=>t.id===c.job&&t.errand)

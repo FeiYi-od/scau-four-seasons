@@ -130,7 +130,7 @@ export function integrate(map:string,source:Input[],input:unknown,root=process.c
     if(batch.requireCompatible&&!impact.compatible)
       diag.add('incompatible-save',{before:before.compatibility,after:after.compatibility},[])
     for(const {id,limits} of budgets)for(const [key,limit] of Object.entries(limits)){
-      const actual=impact.costs[key as keyof typeof impact.costs]
+      const actual=impact.costs[key as keyof typeof impact.costs]??0
       if(typeof limit==='number'&&actual>limit)diag.add('cost-budget',{check:id,key,actual,limit},[])
     }
 

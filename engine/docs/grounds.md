@@ -12,6 +12,12 @@
 
 在 `engine/` 运行 `node --import tsx --test tests/arena-garage.test.ts tests/finishes.test.ts`，检查 14 辆车的接驳、D57 制动停车与倒车出库、步梯进入球场和地面材质。室外接驳由 `node --import tsx scripts/campus/boarding-paths.ts --verify` 单独检查。华山小蓝 139 的接驳转角来自原车位修正，按路网、可站立面及实物净空重新验证。
 
+## 五山足迹
+
+在游戏手机打开「五山足迹」可看进度和首次解锁时间。内置 17 枚徽章的规则在 [`content/packs/campus.footprints.json`](../content/packs/campus.footprints.json)，场馆专用的物理判定在 `src/adapters/campusMilestones.ts`。共建示例见 [树梢来信](../../game/examples/footprints.json)。新增规则使用稳定的 ID，指定已提交的事件及达成条件，可选累计次数 `goal` 和隐藏提示 `secret`。通过 `src/systems/milestones.ts` 处理事件去重及读档，不向世界写入状态。用 `tests/milestones.test.ts` 验证成功和误触发条件。
+
+校园进度保存在当前浏览器的 `wushan.milestones.1.campus`，仅含成就 ID、限额内的计数和首次完成时间。它独立于存档，导出存档不会带走成就。清除站点数据会移除记录。离线文件和在线地址的记录可彼此独立。禁用存储、调试和录制模式仅在本次游玩中显示。
+
 ## 数据和分工
 
 - 采用米制右手坐标，X 向东、Y 向上、Z 向南。Blender 世界坐标转换为游戏坐标时，取原 X、Z、负 Y。原始馆体和三维轮廓作者信息保存在 Blender 文本块中，轮廓来自 OpenStreetMap 1492101744，© OpenStreetMap contributors，ODbL。

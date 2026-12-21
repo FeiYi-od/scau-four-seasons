@@ -1,0 +1,269 @@
+{
+  "schema": 1,
+  "id": "campus.footprints",
+  "map": "campus",
+  "title": "五山足迹",
+  "requires": [
+    "arena",
+    "campus.world",
+    "campus.paths",
+    "campus.sport",
+    "campus.people",
+    "campus.football",
+    "campus.errands",
+    "campus.shuttles",
+    "campus.shuttle76"
+  ],
+  "entities": [],
+  "milestones": [
+    {
+      "id": "arena.garage",
+      "group": "体育馆",
+      "title": "别有洞天",
+      "hint": "开车或骑车，沿坡道驶入体育馆地库。",
+      "icon": "garage",
+      "on": {
+        "type": "zone.entered",
+        "subject": "player",
+        "target": "arena.garage.arrival"
+      },
+      "proof": "inbound",
+      "guide": "arena.garage.entry"
+    },
+    {
+      "id": "arena.parking",
+      "group": "体育馆",
+      "title": "一把入库",
+      "hint": "在地库车位里停正汽车，再下车。",
+      "icon": "car",
+      "on": {
+        "type": "vehicle.parked",
+        "target": "player"
+      },
+      "proof": "parked",
+      "rarity": "rare",
+      "guide": "arena.garage.entry"
+    },
+    {
+      "id": "arena.walk",
+      "group": "体育馆",
+      "title": "穿过球员通道",
+      "hint": "从门厅步行走进竞赛馆主球场。",
+      "icon": "walk",
+      "on": {
+        "type": "zone.entered",
+        "subject": "player",
+        "target": "zone.court"
+      },
+      "proof": "walk",
+      "guide": "arena.point.lobby"
+    },
+    {
+      "id": "arena.basket",
+      "group": "体育馆",
+      "title": "空心也好，打板也好",
+      "hint": "在竞赛馆亲手投进一球。",
+      "icon": "ball",
+      "on": {
+        "type": "ring.scored"
+      },
+      "proof": "basket",
+      "guide": "arena.point.court"
+    },
+    {
+      "id": "arena.sprint",
+      "group": "体育馆",
+      "title": "趁手还热",
+      "hint": "完成一分钟投篮挑战。",
+      "icon": "timer",
+      "on": {
+        "type": "activity.completed",
+        "subject": "sport.sprint",
+        "target": "player"
+      },
+      "guide": "arena.point.court"
+    },
+    {
+      "id": "arena.bird",
+      "group": "体育馆",
+      "title": "四楼有约",
+      "hint": "在四楼羽毛球馆赢一场单打。",
+      "icon": "medal",
+      "on": {
+        "type": "badminton.finished",
+        "subject": "player",
+        "where": {
+          "side": "player"
+        }
+      },
+      "proof": "singles",
+      "rarity": "rare",
+      "art": "badminton",
+      "guide": "sport.bird.4"
+    },
+    {
+      "id": "campus.two-wheels",
+      "group": "在路上",
+      "title": "拧动电门",
+      "hint": "第一次骑上校园电动车。",
+      "icon": "bike",
+      "on": {
+        "type": "vehicle.mounted",
+        "subject": "player"
+      },
+      "proof": "bike"
+    },
+    {
+      "id": "campus.bus",
+      "group": "在路上",
+      "title": "下一站，五山",
+      "hint": "乘坐紫荆小巴到站一次。",
+      "icon": "bus",
+      "on": {
+        "type": "shuttle.arrived",
+        "target": "player"
+      },
+      "proof": "passenger",
+      "guide": "shuttle.taishan9"
+    },
+    {
+      "id": "campus.hail",
+      "group": "在路上",
+      "title": "师傅，捎我一段",
+      "hint": "在路边招手，拦下一辆紫荆小巴。",
+      "icon": "hand",
+      "on": {
+        "type": "shuttle.hailed",
+        "target": "player"
+      }
+    },
+    {
+      "id": "campus.flight",
+      "group": "在路上",
+      "title": "轻轻落地",
+      "hint": "用飞索腾空再落地，累计三次。",
+      "icon": "up",
+      "on": {
+        "type": "flight.landed",
+        "subject": "player",
+        "where": {
+          "distance": {
+            "gte": 0.001
+          }
+        }
+      },
+      "goal": 3
+    },
+    {
+      "id": "campus.canopy",
+      "group": "在路上",
+      "title": "树冠之上",
+      "hint": "一次飞行中用上双索，横跨至少 50 米再落地。",
+      "icon": "ride",
+      "on": {
+        "type": "flight.landed",
+        "subject": "player",
+        "where": {
+          "paired": true,
+          "distance": {
+            "gte": 50
+          }
+        }
+      },
+      "secret": "两只手都别闲着，试着飞远一点。",
+      "rarity": "rare"
+    },
+    {
+      "id": "campus.liuyi.goal",
+      "group": "六一运动场",
+      "title": "这一脚算我的",
+      "hint": "正式比赛中亲自为本队攻入一球。",
+      "icon": "flag",
+      "on": {
+        "type": "football.goal",
+        "subject": "liuyi.pitch",
+        "where": {
+          "team": 0,
+          "practice": false,
+          "scorer": "player"
+        }
+      },
+      "rarity": "rare",
+      "art": "goal",
+      "guide": "liuyi.kickoff"
+    },
+    {
+      "id": "campus.golden",
+      "group": "六一运动场",
+      "title": "下一球，回饭堂",
+      "hint": "在加时赛中与队友一起金球制胜。",
+      "icon": "sun",
+      "on": {
+        "type": "football.finished",
+        "subject": "liuyi.pitch",
+        "where": {
+          "reason": "golden"
+        }
+      },
+      "proof": "homeWin",
+      "rarity": "legendary",
+      "secret": "终场前，平局也许是个好消息。",
+      "art": "golden",
+      "guide": "liuyi.kickoff"
+    },
+    {
+      "id": "campus.lunch",
+      "group": "校园故事",
+      "title": "饭还热着",
+      "hint": "把西园的饭送到体育馆。",
+      "icon": "box",
+      "on": {
+        "type": "errand.completed",
+        "subject": "errand.lunch"
+      },
+      "guide": "errand.west"
+    },
+    {
+      "id": "campus.reflection",
+      "group": "校园故事",
+      "title": "把湖也拍进去",
+      "hint": "把儒亭东岸的湖光交给闻川。",
+      "icon": "camera",
+      "on": {
+        "type": "errand.completed",
+        "subject": "errand.reflection"
+      },
+      "art": "pavilion",
+      "guide": "errand.pier"
+    },
+    {
+      "id": "campus.return",
+      "group": "校园故事",
+      "title": "谢了，同学",
+      "hint": "有同学替你把球传了回来。",
+      "icon": "heart",
+      "on": {
+        "type": "resident.returned"
+      },
+      "secret": "球滚远了，先看看身边的人。",
+      "rarity": "rare",
+      "art": "pass"
+    },
+    {
+      "id": "campus.west-lake",
+      "group": "校园故事",
+      "title": "西湖里没有停车位",
+      "hint": "骑着电动车掉进西湖。",
+      "icon": "moon",
+      "on": {
+        "type": "water.entered",
+        "subject": "player",
+        "target": "campus.water.m1190.m349"
+      },
+      "secret": "和一辆电动车有关的水上奇遇。",
+      "rarity": "rare",
+      "proof": "westLake",
+      "art": "lake"
+    }
+  ]
+}

@@ -13,8 +13,10 @@ import re
 _ID = re.compile(r"[a-z][a-zA-Z0-9_-]*(?:\.[a-zA-Z0-9_-]+)*")
 _PATH = re.compile(r"(?:[a-zA-Z0-9_-][a-zA-Z0-9_.-]*/)*[a-zA-Z0-9_-][a-zA-Z0-9_.-]*\.json")
 _RESERVED = {"player", "world", "navigation.pin"}
-_SECTIONS = {"entities": 128, "actions": 32, "rules": 64, "apps": 8}
+_SECTIONS = {"entities": 128, "actions": 32, "rules": 64, "apps": 8, "milestones": 32}
 _PHONE_ICONS = "bench compass pin route flag map bookmark bell box ride ball timer hand sun"
+_STAMP_ICONS = (_PHONE_ICONS + " medal walk bike bus car garage cart up target ring picture heart check "
+                "game camera light moon day evening rain cloud fog")
 _RIDES = {"ride", "carrier"}
 _ITEMS = {"item", "ball"}
 _ITEM_EVENTS = {
@@ -146,6 +148,7 @@ def preview_index(world: dict) -> dict:
         kinds = {e["id"]: _place(e) for e in world["entities"]}
         kinds.update({a["id"]: "action" for a in world["actions"]})
         kinds.update({r["id"]: "reserved" for r in world["rules"]})
+        kinds.update({m["id"]: "reserved" for m in world.get("milestones", [])})
         kinds.update({app["id"]: "reserved" for app in world.get("apps", [])})
         _check(kinds.keys() <= world["index"].keys(), "地图 index 不完整")
         files = set()
@@ -343,7 +346,7 @@ class _Builder:
             self.location = path
             self.files.add(path.casefold())
             pack = sources[path]
-            _fields(pack, "id schema map title entities", "requires apps actions rules")
+            _fields(pack, "id schema map title entities", "requires apps actions rules milestones")
             _check(type(pack["schema"]) is int and pack["schema"] == 1 and pack["map"] == self.map,
                    f"需要 schema 1，地图 {self.map}")
             _label(pack["title"])
@@ -517,6 +520,25 @@ class _Builder:
         else:
             raise ValueError("不支持的事件类型")
 
+    def link_milestone(self, item):
+        # Use the same event whitelist, cross-pack references and filters as
+        # activities. Engine-only proofs and executable expressions stay out.
+        _fields(item, "id title group hint on", "goal icon rarity secret art guide")
+        if "guide" in item:
+            self.ref(item["id"], item["guide"], {"anchor", "travel"})
+        for key, size in (("group", 12), ("title", 24), ("hint", 80), ("secret", 80)):
+            if key in item:
+                _label(item[key])
+                _check(len(item[key].encode("utf-16-le", errors="replace")) <= size * 2, f"{key} 最多 {size} 字")
+        goal = item.get("goal", 1)
+        _check(type(goal) is int and 1 <= goal <= 10000, "足迹目标次数应为 1–10000 的整数")
+        _icon(item.get("icon", "medal"), _STAMP_ICONS)
+        if "art" in item:
+            _icon(item["art"], "badminton lake pavilion golden goal pass")
+        _check(item.get("rarity", "normal") in ("normal", "rare", "legendary"), "足迹稀有度无效")
+        self.location += "/on"
+        self.listen(item["id"], item["on"], rule=True)
+
     def link_app(self, app):
         _fields(app, "id title description icon entries", "zone")
         _label(app["title"])
@@ -636,7 +658,8 @@ class _Builder:
                 for other, obstacle in base:
                     _check(not _overlap(box, obstacle, tolerance=.002), f"道具占用了底图 {other} 的空间")
                 blocked.append((name, box))
-        for key, link in (("apps", self.link_app), ("actions", self.link_action), ("rules", self.link_rule)):
+        for key, link in (("apps", self.link_app), ("actions", self.link_action), ("rules", self.link_rule),
+                          ("milestones", self.link_milestone)):
             for file, pack in packs:
                 self.file, self.owner = file, pack["id"]
                 for i, item in enumerate(pack.get(key, [])):
@@ -682,6 +705,12 @@ def compose(world: dict, sources: dict[str, dict]) -> dict:
 
     # A changed site must neither restore nor auto-upgrade a different save.
     result["version"] = _digest("gamekit/1/map", base, sources)
-    result["compatibility"] = _digest("gamekit/1/save", base, sources)
-    result.pop("upgrades", None)
+    # Footprints are read-only observers stored outside checkpoints. Adding
+    # a collection must not strand saves made before it, including other packs.
+    simulation = {path: {k: v for k, v in pack.items() if k != "milestones"}
+                  for path, pack in sources.items()
+                  if any(pack.get(k) for k in _SECTIONS if k != "milestones")}
+    if simulation:
+        result["compatibility"] = _digest("gamekit/1/save", base, simulation)
+        result.pop("upgrades", None)
     return result
