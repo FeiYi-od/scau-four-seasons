@@ -259,6 +259,8 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
         detail:{...r,definition,support,resources:[...items],recipe:'scripts/inspection/sitefit/'+path+'.py'}})
     }
     const fields:Record<string,[string,string[],string]>={
+      'xinghu-north':['星湖桥 · 北岸步道与沿湖路',['district.hsroads.bank','district.hsroads.lake','district.hsroads.arch'],'xinghu_shoulders'],
+      'xinghu-south':['星湖桥 · 南岸步道与沿湖路',['district.hsroads.lake','district.hsroads.arch'],'xinghu_shoulders'],
       lake:['西园湖侧 · 台阶弯道',['district.hsroads.yard'],'lake_verge'],
       arboretum:['树木园 · 园路入口',['garden.ridge','garden.arboretum'],'project_roads'],
       qnsouth:['教五组团 · 服务路',['campus.plot.957193796'],'service_paint']

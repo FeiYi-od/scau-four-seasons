@@ -119,7 +119,7 @@
       "paving": "1c94bee6c6ec3b3a1bd69432ca5873858aad98bcfc9de5c19605186def2912f6",
       "placements": "326918d47faaa482518d880f02c644048bbd1ea5a9de8fb9a3595918623c03e3",
       "plantings": "c9569a83eb2c7c0f53432b6289f222e47a76e1f25513916985563d5f1b0bd727",
-      "roads": "58ca45c8aa278373f7ba29b1f98fc951ab6aa43458e95e622d43dd33d7d715f6",
+      "roads": "68f16cb71b9420f2059b0c2b3f2e64a3fea0877c815c81a95dbc30623f58e7a9",
       "stations": "3f507c2b9ab08e45ea3e4e5573d888a473e07c0fd4fdb26095d6265194ad31de"
     },
     "scale": 8,
@@ -167,7 +167,7 @@
         -908,
         -268
       ],
-      "bytes": 913597,
+      "bytes": 913424,
       "file": "sector--1252--564.bin.gz",
       "places": [
         "campus.cart",
@@ -190,7 +190,7 @@
         "errand.west",
         "huashan.yard"
       ],
-      "sha256": "c6666d397b18b34f56fb7431961e5f4ad43680529916af2bb9022ca4bc218cfa"
+      "sha256": "0de5154c45817efffd0ce7c3f36692112374a1a711ee910c9f27dc4bdb1e1823"
     },
     {
       "box": [
@@ -517,7 +517,7 @@
         -1204,
         -100
       ],
-      "bytes": 725088,
+      "bytes": 725813,
       "file": "sector--1508--392.bin.gz",
       "places": [
         "huashan.pool",
@@ -525,7 +525,7 @@
         "huashan.stands",
         "huashan.track"
       ],
-      "sha256": "b777a22931ee7c3fe31b39a0e8bcdc016a8b37e4b904e635770b258889c0f7df"
+      "sha256": "57308bfbcc7f95f31fc0d942852a51c5ca5ceae0d51def5292216dcf6746b47b"
     },
     {
       "box": [
@@ -582,14 +582,14 @@
         -1080,
         -272
       ],
-      "bytes": 504842,
+      "bytes": 505718,
       "file": "sector--1332--532.bin.gz",
       "places": [
         "campus.xy.lake",
         "campus.xy.tower",
         "huashan.bridge"
       ],
-      "sha256": "644411f055fa1e5d5d82b863af66a8332c3ebcf5bde53cf73973eabe8dff6b1f"
+      "sha256": "0382a4170cb798ae37167e1408798c27ace1c98016e61c7bf97e998fa927d003"
     },
     {
       "box": [

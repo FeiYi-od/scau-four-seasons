@@ -76,6 +76,7 @@ for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
     fitPitch(key,chunk,part,position,ink)
     let parents:Uint32Array|undefined
     if(band===0){
+      overlay?.stitch(key,chunk,part,position)
       const backdrop=groundBackdrop(key,chunk,part,position,ink)
       const covered=pavingUnder(atlas,key,chunk)
       const fit=backdrop??drape(s,position,ink,ox,oy,oz,q,budget,s.layers?.roadbed?.protect(key,chunk,covered)??covered)
