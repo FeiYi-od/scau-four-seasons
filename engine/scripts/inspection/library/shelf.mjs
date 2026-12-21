@@ -9,7 +9,7 @@ import {createHash} from 'node:crypto'
 import {build} from 'esbuild'
 import {launch} from '../../chrome.mjs'
 import {partBook,partShelf,entry} from './part-shelf.mjs'
-import {districtSources} from './upstream.mjs'
+import {districtSources,previewJPEG} from './upstream.mjs'
 import {loadSources} from '../../../src/content/load'
 import {compile} from '../../../src/content/compiler'
 import {surfaceFor} from '../../../src/content/surface'
@@ -58,7 +58,7 @@ function sample(row){
     if(!/^[a-zA-Z0-9_-]+$/.test(shot.key))throw Error('Invalid scene key '+id)
     const bytes=readFileSync(join(library,'plates',shot.key+'.jpg'))
     if(hash(bytes)!==shot.sha256||bytes[0]!==255||bytes[1]!==216)throw Error('Wrong scene plate '+id)
-    photos[id]={id,scene:shot,image:'data:image/jpeg;base64,'+bytes.toString('base64')}
+    photos[id]={id,scene:shot,image:'data:image/jpeg;base64,'+previewJPEG(bytes).toString('base64')}
     return
   }
   const item={id,kind,spec:detail.spec}

@@ -5,7 +5,7 @@ import {mkdirSync,mkdtempSync,rmSync,writeFileSync,symlinkSync} from 'node:fs'
 import {tmpdir} from 'node:os'
 import {dirname,join} from 'node:path'
 import {createHash} from 'node:crypto'
-import {indexDistricts} from './upstream.mjs'
+import {indexDistricts,previewJPEG} from './upstream.mjs'
 
 test('districts / identity is based on the drawing and the tracked file, not a similar name',t=>{
   const root=mkdtempSync(join(tmpdir(),'wushan-sources-'))
@@ -110,4 +110,27 @@ test('districts / exported pieces only bind verified inputs to the installed mod
   recipe.baseRevision='b'.repeat(40)
   page.projectExport.parts=[]
   assert.deepEqual(scan(),[])
+})
+
+test('covers / remove only Blender source paths without re-encoding or changing the source fingerprint',t=>{
+  const segment=(tag,s)=>Buffer.concat([Buffer.from([255,tag,0,s.length+2]),Buffer.from(s)])
+  const start=Buffer.from([255,216]),end=Buffer.from([255,218,0,3,1,23,255,0,254,17,255,217])
+  const profile=segment(226,'ICC_PROFILE'),credit=segment(254,'Credit: Campus')
+  const stamp=segment(254,'Blender:File:studio/source.blend')
+  const raw=Buffer.concat([start,profile,stamp,credit,stamp,end])
+  const clean=Buffer.concat([start,profile,credit,end])
+  assert.deepEqual(previewJPEG(raw),clean)
+  assert.equal(previewJPEG(clean),clean)
+  assert.throws(()=>previewJPEG(raw.subarray(0,25)),/Malformed/)
+  const root=mkdtempSync(join(tmpdir(),'wushan-preview-'))
+  t.after(()=>rmSync(root,{recursive:true,force:true}))
+  const path='src/districts/history/jiaosan/west-v16.jpg',regions='src/districts/regions.json'
+  mkdirSync(dirname(join(root,path)),{recursive:true})
+  writeFileSync(join(root,path),raw)
+  writeFileSync(join(root,regions),JSON.stringify([{id:'history',name:'历史建筑区'}]))
+  const {register,images}=indexDistricts(root,[regions,path],{version:'example',rows:[]})
+  const entry=register.projects.flatMap(p=>p.files).find(f=>f.path===path)
+  assert.equal(entry.sha256,createHash('sha256').update(raw).digest('hex'))
+  assert.equal(entry.preview.sha256,createHash('sha256').update(clean).digest('hex'))
+  assert.deepEqual(Buffer.from(images[path].split(',')[1],'base64'),clean)
 })
