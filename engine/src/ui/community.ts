@@ -207,7 +207,8 @@ export class CommunityHud{
       const supply=this.get('supply'),tool=d&&d.kind==='blaster'?this.w.defs.get(d.id):undefined
       const count=tool&&remaining(tool,this.w.state)
       set(supply.firstElementChild!,tool?String(count):'')
-      set(supply.lastElementChild!,!tool?'B  取回':d?.feed?'装填中':count?'/ '+capacity(tool):'R  装填')
+      const pad=this.controls.usingPad
+      set(supply.lastElementChild!,!tool?(pad?'←':'B')+'  取回':d?.feed?'装填中':count?'/ '+capacity(tool):(pad?'RB':'R')+'  装填')
       const tag=b.marker,hit=this.get('point')
       if(tag&&t-tag.at<62&&(tag.out||tag.target==='player')){
         if(tag.at!==this.mark){

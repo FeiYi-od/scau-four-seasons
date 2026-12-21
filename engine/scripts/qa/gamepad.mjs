@@ -126,6 +126,42 @@ async function campus(){
     console.log('ride, accelerate, disconnect brake, neutral reconnect, dismount, keyboard')
   }finally{await p.close()}
 }
+async function grids(mobile=false){
+  const {page:p,tap,sample,overlay,focus,choose}=await open('arena',mobile)
+  try{
+    await tap('up');await overlay('home');await focus('garage')
+    await choose('weather');await overlay('weather');await focus('season:spring')
+    for(let i=0;i<3;i++)await tap('right')
+    await focus('season:winter')
+    await tap('down');await focus('cycle:paused')
+    await tap('down');await focus('weather:mist')
+    await tap('down');await focus('time:20')
+    await shot(p,mobile?'weather-grid-touch':'weather-grid')
+    for(let i=0;i<3;i++)await tap('up')
+    await focus('season:winter')
+    await tap('b');await overlay('home')
+    await choose('settings');await overlay('settings')
+    await choose('wallpapers');await overlay('wallpapers');await focus('wall:jade')
+    await tap('right');await focus('wall:orchid')
+    await tap('down');await focus('wall:ink')
+    await tap('b');await overlay('settings')
+    await tap('b');await overlay('home')
+    await choose('activities');await overlay('activities')
+    await p.waitForFunction(()=>!!document.activeElement?.closest('.phone-body'))
+    const original=await p.evaluate(()=>document.activeElement.dataset.action)
+    await sample(null,[0,0,0,.9])
+    await p.waitForFunction(()=>document.querySelector('#handset .phone-body').scrollTop>300)
+    await sample();await tap('a')
+    assert.equal(await p.evaluate(()=>wushan.overlay()),'activities')
+    await focus(original)
+    assert(await p.evaluate(()=>{const el=document.activeElement,r=el.getBoundingClientRect()
+      return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}))
+    await tap('b');await focus('activities')
+    await tap('b');await overlay(null)
+    console.log(mobile?'touch':'desktop','weather 4/3/4 columns, wallpaper 2 columns, right-stick reveal, launcher restore')
+  }finally{await p.close()}
+}
+async function touchGrids(){await grids(true)}
 async function car(){
   const {page:p,tap,sample,overlay,focus,choose}=await open('arena')
   try{
@@ -289,8 +325,9 @@ async function touch(){
   }finally{await p.close()}
 }
 try{
-  for(const test of [campus,car,football,badminton,basketball,touch])
-    if(process.argv.length===2||process.argv.includes(test.name))await test()
-  if(process.argv.includes('match'))await match()
+  const normal=[campus,grids,car,football,badminton,basketball,touch,touchGrids]
+  const names=process.argv.slice(2),all=[...normal,match]
+  for(const name of names)assert(all.some(test=>test.name===name),'unknown gamepad case '+name)
+  for(const test of names.length?all.filter(fn=>names.includes(fn.name)):normal)await test()
   assert.deepEqual(errors,[])
 }finally{await browser.close()}
