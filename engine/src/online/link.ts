@@ -1,0 +1,158 @@
+// SPDX-License-Identifier: MIT
+import type {RoomFrame,RoomInput,LobbyAction,Topic} from './types'
+import {isLobby,isTopic} from './directory'
+
+const codePattern=/^[A-Za-z0-9_-]{32}$/
+export function readInvite(s:string){
+  const text=s.trim()
+  if(codePattern.test(text))return text
+  // Never take a WebSocket endpoint from a pasted link or an inbound hash.
+  const m=/#room=([A-Za-z0-9_-]{32})$/.exec(text)
+  return m?.[1]
+}
+export function defaultEndpoint(loc:Pick<Location,'protocol'|'host'|'hostname'|'port'>){
+  if(loc.protocol==='file:'||(['localhost','127.0.0.1','[::1]'].includes(loc.hostname)&&loc.port==='4187'))return 'ws://127.0.0.1:4188/room'
+  return (loc.protocol==='https:'?'wss://':'ws://')+loc.host+'/room'
+}
+export function endpoint(text:string){
+  const url=new URL(text.trim())
+  if(url.username||url.password||url.search||url.hash||!['/','/room'].includes(url.pathname))throw Error('请填房间服务的地址，路径为 /room')
+  if(url.protocol!=='wss:'&&(url.protocol!=='ws:'||!(/^(localhost|\[::1\]|127\.0\.0\.1|10\.\d+\.\d+\.\d+|192\.168\.\d+\.\d+|172\.(1[6-9]|2[0-9]|3[01])\.\d+\.\d+)$/.test(url.hostname))))
+    throw Error('公网联机请使用 wss:// 地址')
+  return url.origin+'/room'
+}
+const errors:Record<string,string>={
+  gone:'房间已关闭或转为好友房，请刷新大厅。',locked:'房主已暂停加入，稍后再试。',version:'联机版本不同，请使用同一个游戏包',world:'地图或规则版本不同，请使用同一个游戏包',
+  invite:'邀请已失效，请让朋友重新发一次',resume:'原座位已释放，请用邀请重新加入',
+  active:'这个座位仍在线',full:'六个位置都有人了',busy:'房间服务暂时满了',
+  rate:'操作太频繁，请稍后重试',input:'此操作与房间版本不兼容',timeout:'连接超时，请检查房间地址'
+}
+const short=(s:unknown,max=80)=>typeof s==='string'&&s.length<=max
+const pos=(p:any)=>Array.isArray(p)&&p.length===3&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)
+export function validFrame(f:any):f is RoomFrame{
+  if(!f||!Number.isSafeInteger(f.tick)||f.tick<0||!Array.isArray(f.actors)||f.actors.length>16||
+     !Array.isArray(f.events)||f.events.length>12)return false
+  if(f.lobby!==undefined&&!isLobby(f.lobby))return false
+  const sport=(v:unknown)=>v==='badminton'||v==='football'
+  const g=f.game,o=f.offer
+  if(g&&(!sport(g.sport)||!pos(g.ball)||!pos(g.velocity)||(g.target!==undefined&&!pos(g.target))||
+      !Array.isArray(g.players)||g.players.length>(g.sport==='football'?6:g.doubles?4:2)||g.players.length<1||new Set(g.players).size!==g.players.length||!g.players.every((s:unknown)=>short(s))||
+      !Array.isArray(g.score)||g.score.length!==2||!g.score.every(Number.isSafeInteger)||
+      !Number.isFinite(g.time)||!Number.isSafeInteger(g.hits)||!short(g.hint,160)||
+      !['live','point','ready','over'].includes(g.phase)))return false
+  if(o&&(!sport(o.sport)||!short(o.host)||!Number.isSafeInteger(o.ends)||!Array.isArray(o.ready)||
+    !Array.isArray(o.extra)||o.extra.length>4||!['practice','together','versus','doubles'].includes(o.format)))return false
+  if(f.parcel&&!short(f.parcel.holder)||f.missing!==undefined&&!Array.isArray(f.missing))return false
+  if(new Set(f.actors.map((a:any)=>a?.id)).size!==f.actors.length)return false
+  return f.actors.every((a:any)=>a&&short(a.id)&&short(a.name,24)&&pos(a.p)&&Number.isFinite(a.yaw)&&Number.isFinite(a.speed)&&
+    (a.look==null||short(a.look,30))&&(a.hair==null||short(a.hair,30))&&(a.attire==null||short(a.attire,30))&&
+    (a.dye==null||short(a.dye,30))&&(a.height==null||Number.isFinite(a.height))&&
+    (a.team==null||a.team===0||a.team===1)&&['badminton','football','foot','ride','sit','swim'].includes(a.mode))&&
+    f.events.every((e:any)=>e&&Number.isSafeInteger(e.id)&&Number.isSafeInteger(e.at)&&short(e.text,200)&&(e.by==null||short(e.by)))
+}
+type State='offline'|'dial'|'online'|'retry'|'failed'
+/** One in-memory reservation. Reconnect never silently creates a different room. */
+export class CampusLink{
+  endpoint=''
+  state:State='offline'
+  id=''
+  invite=''
+  error=''
+  onChange=()=>{}
+  onFrame=(_frame:RoomFrame)=>{}
+  private resume=''
+  private timer?:number
+  private ws?:WebSocket
+  private seq=0
+  private until=0
+  private attempt=0
+  private last=-1
+  private listing?:string
+  private make?:Topic
+  constructor(readonly world:string){}
+  connect(address:string,invite?:string,opening?:{listing:string}|{make:Topic}){
+    if(opening&&invite)throw Error('请只选择一个房间')
+    if(opening&&('listing' in opening?!/^[A-Za-z0-9_-]{16}$/.test(opening.listing):!isTopic(opening.make)))throw Error('请重新选择房间')
+    const url=endpoint(address)
+    if(invite&&!codePattern.test(invite))throw Error('邀请码不完整')
+    this.leave()
+    this.endpoint=url;this.invite=invite??''
+    if(opening){
+      if('listing' in opening)this.listing=opening.listing
+      else this.make=opening.make
+    }
+    this.open()
+  }
+  private open(){
+    this.state=this.resume?'retry':'dial';this.onChange()
+    let ws:WebSocket
+    try{ws=new WebSocket(this.endpoint)}catch{return this.fail('无法连接，请检查房间地址或改用 wss://')}
+    this.ws=ws
+    const watch=()=>{
+      window.clearTimeout(this.timer)
+      this.timer=window.setTimeout(()=>{
+        if(this.ws!==ws)return
+        this.lost(ws)
+        ws.close()
+      },this.state==='online'?8000:7000)
+    }
+    watch()
+    ws.onopen=()=>{
+      if(this.ws===ws)ws.send(JSON.stringify({type:'hello',v:1,world:this.world,listing:this.listing,make:this.make,invite:this.invite||undefined,resume:this.resume||undefined}))
+    }
+    ws.onmessage=e=>{
+      if(this.ws!==ws)return
+      let msg
+      if(typeof e.data!=='string'||e.data.length>65536)return this.fail('房间数据异常')
+      try{msg=JSON.parse(e.data)}catch{return this.fail('无法读取房间数据')}
+      if(msg?.type==='error'){
+        if(msg.code==='active'&&this.resume)return this.lost(ws)
+        return this.fail(Object.hasOwn(errors,msg.code)?errors[msg.code]:'连接中断，请重新加入')
+      }
+      if(msg?.type==='welcome'&&this.state!=='online'&&/^p[0-9a-z]{1,16}$/.test(msg.id)&&codePattern.test(msg.invite)&&codePattern.test(msg.resume)){
+        if(this.invite&&msg.invite!==this.invite||this.id&&this.id!==msg.id)return this.fail('房间身份不一致')
+        this.listing=this.make=undefined
+        this.id=msg.id;this.invite=msg.invite;this.resume=msg.resume
+        this.attempt=this.until=0;this.state='online';watch();this.onChange();return
+      }
+      if(msg?.type==='frame'&&this.state==='online'&&validFrame(msg.frame)){
+        watch()
+        if(msg.frame.tick>this.last){this.last=msg.frame.tick;this.onFrame(msg.frame)}
+        return
+      }
+      this.fail('房间数据无效，请确认游戏版本')
+    }
+    ws.onclose=()=>this.lost(ws)
+  }
+  private lost(ws:WebSocket){
+    if(this.ws!==ws)return
+    this.ws=undefined;window.clearTimeout(this.timer);ws.close()
+    if(!this.resume)return this.fail('房间未连通，请先启动房间服务，再核对地址')
+    const now=Date.now()
+    if(!this.until)this.until=now+26000
+    if(this.until<=now)return this.fail('重连超时，请重新加入')
+    this.state='retry';this.onChange()
+    this.timer=window.setTimeout(()=>this.open(),Math.min(3000,400*2**this.attempt++))
+  }
+  private fail(message:string){
+    this.clear();this.state='failed';this.error=message;this.onChange()
+  }
+  private clear(){
+    window.clearTimeout(this.timer)
+    const old=this.ws;this.ws=undefined
+    if(old?.readyState===WebSocket.OPEN)old.send('{"type":"bye"}')
+    this.listing=this.make=undefined
+    old?.close();this.id=this.invite=this.resume=this.error=''
+    this.seq=this.attempt=this.until=0;this.last=-1
+  }
+  leave(){
+    this.clear();this.state='offline';this.onChange()
+  }
+  send(input:RoomInput|LobbyAction){
+    const ws=this.ws
+    if(this.state!=='online'||!ws||ws.readyState!==WebSocket.OPEN)return false
+    if(ws.bufferedAmount>49152&&(input.op==='pose'||input.op==='play'&&!input.key))return false
+    ws.send(JSON.stringify({type:'input',seq:++this.seq,input}))
+    return true
+  }
+}

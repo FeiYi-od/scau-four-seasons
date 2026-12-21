@@ -1,0 +1,65 @@
+# 五山同行
+
+先读[开房速查](room-quickstart.md)。进校后按 F2，或从游戏手机的快捷栏与应用列表打开「同行」。浏览公共大厅需要房间服务，普通单机不会自动联网找人。
+
+## 本地复现
+
+在仓库的 `engine/` 目录使用 Node.js 22 或 24。
+
+```sh
+npm ci
+npm run rooms:pack
+node local/playable/wushan-room.mjs --menu
+```
+
+选择 1，在两个浏览器窗口打开打印的网址。第一名玩家创建好友房，第二名打开分享链接并点加入。也可以由房主点「管理」选一个主题公开，再用另一个窗口的「公共大厅」筛选进入。选择 2 可在同一可信局域网内分享页面，选择 3 供已下载完整游戏的人只同步数据。
+
+发给朋友时只需分发 `local/playable/` 内的启动器、游戏、房间服务、说明和许可。没有公共服务器时，静态站和本地 HTML 仍能单机使用。静态站要联机须指定可用的 WSS 地址。不要在公开网页、脚本和截图里保存私人邀请或重连票。[服务器网络设置和消息格式](room-server.md)
+
+## 一间房里可以做什么
+
+| 玩法 | 人员与场地 | 状态和中断 |
+| --- | --- | --- |
+| 漫游 | 最多 6 名玩家，房内可看同伴形象、距离和招手 | 个人存档、单机任务、车辆和道具留在本地 |
+| 羽毛球 | 综合体育馆四楼 `sport.bird.4`。单打 1 对 1，双打前两名真人同队，对面可由另外两人或 NPC 上场。也可单人陪练 | 按对角区发接，判断落点、触网和出界，先到 5 分。双打中途退出可由 NPC 补位，单打真人退赛则结束 |
+| 足球 | 六一运动场 `liuyi.kickoff`。选同队或对阵，1–6 名真人加 NPC 组成两支五人队 | 传球、直塞、叫球、铲抢、蓄力射门和出界重开。沿用校园球场的 3 分钟、3 球赛制。人走后由同位置 NPC 接手 |
+| 西园接力 | 小宁 `town.ning` 和阿禾 `town.he`。一位玩家在西园领饭，另一位靠近接过，送到体育馆门口 | 只有一个持有者。交接窗口 12 秒，限距 3 米，先确认者接到。可以退回，长时间未送达会收回 |
+| 中途观战 | 比赛中进房，点「观战」 | 羽毛球固定全场，足球跟球。观众占房间席位，不占球员位置，也不能发球。结束观战不影响比赛 |
+
+游戏里每个房间同时进行一场正式比赛。有人约球，其他人可以应约，也可以留在原处。多于两人时，双打及足球会短暂等候余下报名者。参赛者抵达同一高度的场地后才开局。未报名者不随队传送。场内按 X 或 Esc 先退出当前活动，从同行中再退出房间。
+
+网络中断时保留 30 秒的席位。仅当场上真人离线，暂停相应比赛，普通观众掉线不暂停。重连恢复原角色并轮换票据。房主主动退出或保留期满后，服务把管理权交给最早仍在线的人。最后一人离开后回收房间。进程不保存世界数据库或跨场历史。
+
+## 设计依据
+
+- [Steam 大厅与匹配](https://partner.steamgames.com/doc/features/multiplayer/matchmaking?language=english) 和 [Unity 会话数据](https://docs.unity.com/en-us/mps-sdk/update-session-data) 将发现房间和参加游戏分开。大厅只列玩法与人数等必要字段，按当前实际运动筛选。锁房或满员时按钮禁用，入场前服务再核对一次，避免两人抢到同一个位置。
+- [PlayFab 房主交接](https://learn.microsoft.com/en-us/xbox/playfab/multiplayer/lobby/ownership-changes) 给出了管理权转移的常见策略。五山独立运行比赛模拟，所以房主离开时无需把整个物理世界从一台电脑复制到另一台。
+- [Nakama 服务端权威模型](https://heroiclabs.com/docs/nakama/concepts/multiplayer/authoritative/) 和 [快照插值](https://gafferongames.com/post/snapshot_interpolation/) 对应服务端 60 Hz 模拟、20 Hz 广播及客户端约 90 ms 的插值。得分、球权、NPC 和任务物权只由服务判定。每次广播只序列化一份帧供同房共用。遇到[发送队列积压](https://developer.mozilla.org/en-US/docs/Web/API/WebSocket/bufferedAmount)，跳过过时快照。
+- 羽球的接发和换区参考 [BWF 双打规则第 11 条](https://system.bwfbadminton.com/documents/folder_1_81/Regulations/Laws/Part%20II%20Section%201A%20-%20Laws%20of%20Badminton%20-%20June%202016%20Revised%202.pdf#page=7)。真人能先截击，机器人按球路反应、轮转和补防。足球防守分工参考 [CMUnited](https://www.cs.cmu.edu/~robosoccer/simulator/CMUnited98-sim.html)，进球需[整球越线](https://www.theifab.com/laws/latest/determining-the-outcome-of-a-match/)。两个玩法都采用校园短局，不覆盖正式赛事的全部规则。
+- NPC 在收到交接、招手、叫球或掉线事件时调整动作，思路参考 [Epic 事件驱动行为树](https://dev.epicgames.com/documentation/unreal-engine/behavior-tree-in-unreal-engine-overview)。决策与表现分开，服务端无画面也能跑完一局。
+
+## 接入新活动
+
+1. 地点、模型、角色继续从现有内容包找。把稳定实体 ID 和到场点登记到 [venues.ts](../src/online/venues.ts)，补一个用实际包核对锚点的测试。局部发生的动作不应搬动无关玩家或重设个人存档。
+2. 定义玩家能提出的意图，扩展 [RoomInput 和 RoomFrame](../src/online/types.ts)。在 [RoomGame](../src/online/room.ts) 验证成员、位置、距离、阶段、限频与物权。网络身份取自连接。拒绝客户端自报角色 ID、分数或任意内核命令。
+3. 球类实现 `MatchEngine` 的 `play` 和 `step`，需要替补则实现 `substitute`。参考 [双打](../src/online/shuttles.ts) 和 [足球](../src/online/soccer.ts)。退出补位应保留比分、正在飞行的球和发接关系，同时删除旧玩家的残留按键。输赢、重开和重连均用无画面测试验证。
+4. 在 [link.ts](../src/online/link.ts) 增加消息校验，接上 [镜头与表现](../src/online/stage.ts)、[触控与按键](../src/online/input.ts)、[同行面板](../src/online/client.ts)。确保临时隐藏的单机模型在离场、加载失败或断线后恢复。协议不兼容时更换双方使用的 world 版本前缀。
+5. 浏览器中调用 `window.wushan.room()` 获取只读快照副本。包含活动、席位、球、任务和最近事件，不提供邀请或重连票。公开 JSON 玩法包沿用 [gamekit 白名单](../../tools/gamekit/PACKS.md)。房间逻辑需要审查过的 TypeScript 代码，上传 JSON 不会在房主的电脑上执行脚本。
+
+## 验证
+
+```sh
+npm run typecheck
+npm run test:rooms
+npm run rooms:pack
+npm run test:rooms:browser
+QA_MODE=hall npm run test:rooms:browser
+QA_MODE=files npm run test:rooms:browser
+QA_MODE=stand npm run test:rooms:browser
+```
+
+常规用例验证私邀、手机入口、角色避让、双方击球、同一比分、双打、五人制传球、NPC 补位和接力。其余三组覆盖大厅管理、离线文件模式、比赛中加入与观战。浏览器用例在本机回环端口启动临时进程，依赖本机 Chrome 和 WebGL，产物默认写到 `local/shared-qa/`。可用 `QA_GAME` 指定解压后的目录，`QA_OUT` 分开保留测试，`QA_PORT` 避免端口冲突。
+
+## 当前边界
+
+自由漫游的位姿由受信客户端上报。房内看到的车辆动作、衣服和发型是远端表现，不共享整车物理、所有捏脸参数、外部模型或每一名路人。报名的 NPC 与送餐任务共享决策或交接结果，其他单机剧情仍各自推进。在公共互联网上运行还需要受控的服务域名、TLS、身份与滥用治理、跨网延迟和容量实测。公开大厅只发现当前进程里的房间。

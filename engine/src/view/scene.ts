@@ -455,7 +455,8 @@ export class View{
     // when viewed from outside. Never take an occupied hand off a load.
     const physical=!a.held&&(!this.eyeView||!!(this.witness||this.orbit))
     const sample=actorSample(s,{velocity,phone:physical&&this.phone})
-    const t=a.transition,{pose,vehicleId,engage,contact,bodyYaw:angle}=sample
+    const t=a.transition,{pose,vehicleId,engage,contact}=sample
+    const angle=this.sharedRoom?.exchangeYaw??sample.bodyYaw
     let stroke:[ReturnType<typeof pedalPose>,ReturnType<typeof pedalPose>]|undefined
     this.shared?.update(s)
     let hailAge:number|undefined
@@ -507,7 +508,8 @@ export class View{
     const held=a.held?w.defs.get(a.held)!:null
     const size=held?.body?.shape==='box'?held.body.size:null
     const radius=held?.body?.shape==='ball'?held.body.radius:0
-    const carry=a.held?vector(this.presentation.position(a.held,w.position(a.held))).sub(vector(a.p)).applyAxisAngle(up,-angle).toArray() as Vec:null
+    const onlineTray=this.sharedRoom?.carry
+    const carry=a.held?vector(this.presentation.position(a.held,w.position(a.held))).sub(vector(a.p)).applyAxisAngle(up,-angle).toArray() as Vec:onlineTray??null
     const root=this.player.root
     root.position.fromArray(a.p)
     const tilt=cartBody&&!seatedCart?0:contact
@@ -579,7 +581,7 @@ export class View{
     }:undefined
     const kickoff=this.first?0:kickoffLoad(s.football,s.tick)
     const offer=equipmentOffer(s,this.bindings),acquisition=this.draw.begin(s,w.events,offer?.e.id)
-    this.player.update(receiveOffer(offer,root,{dt,time:s.tick/HZ,action:seatedCart?'sit':cartBody?'free':sample.action,cart,
+    this.player.update(receiveOffer(offer,root,{dt,time:s.tick/HZ,action:onlineTray?'carry':seatedCart?'sit':cartBody?'free':sample.action,cart,
       callForPass:!this.first&&s.football?.phase==='play'&&s.football.called!==undefined
         ?(s.tick-s.football.called)/HZ:undefined,
       kickoff,strike:!a.held&&!ride&&!a.seated&&!a.transition?playerStrike(w,s,angle,this.footballWind,kickoff):undefined,
@@ -612,11 +614,11 @@ export class View{
       speed:cartBody&&!seatedCart?dot(velocity,forward(angle)):sample.speed,strafe:cartBody&&!seatedCart?dot(velocity,right(angle)):sample.strafe,
       grounded:sample.grounded,vertical:sample.vertical,stridePhase:a.stride,
       charge:sample.charge,release:sample.release,steer:sample.steer,pitch:sample.pitch,carry,ride,
-      held:held?{...{id:held.id,mass:held.body?.mass},takeaway:held.view?.kind==='takeaway',round:!size,halfWidth:size?size[0]/2:radius,
+      held:onlineTray?{round:false,takeaway:true,id:'room.supper',mass:.78,halfWidth:.098,halfHeight:.092,halfDepth:.07}:held?{...{id:held.id,mass:held.body?.mass},takeaway:held.view?.kind==='takeaway',round:!size,halfWidth:size?size[0]/2:radius,
         halfHeight:size?size[1]/2:radius,halfDepth:size?size[2]/2:radius,
         turn:new T.Euler().setFromQuaternion(this.bindings.get(held.id)!.mesh.quaternion,'YXZ').y-angle}:null}))
     this.badminton.update(s.badminton,a,s.tick,dt,root,s.benchReturn)
-    this.neighbours.update(s,dt,offer)
+    this.neighbours.update(s,dt,offer,this.sharedRoom)
     this.shuttle.update(s,dt,this.bindings)
     this.pitch.update(s)
     const rig=this.player.rig
@@ -1157,13 +1159,15 @@ export class View{
   private get contactShading(){
     return !this.water?.throughWater&&this.detail&&this.scale>.74&&!!this.finish
   }
+  sharedRoom?:Pick<import('../online/stage').RoomStage,'draw'|'mask'|'carry'|'resident'|'onPitch'|'exchangeYaw'>
   private renderScene(){
+    const restore=this.sharedRoom?.mask([this.player.root,this.shade,...this.shoeShades])
     try{
       this.shuttle.cover(this.w.state,this.bindings)
       if(this.water?.throughWater)this.water.render(this.renderer,this.camera)
       else if(this.finish)this.finish.render(this.renderer,this.scene,this.camera,this.contactShading,this.sky)
       else this.renderer.render(this.scene,this.camera)
-    }finally{this.shuttle.restore()}
+    }finally{this.shuttle.restore();restore?.()}
   }
   /** Project the physical launch axis after gravity, at a maximum of
    * 350 ms. An intervening wall shortens this reference, never the shot. */
@@ -1228,6 +1232,7 @@ export class View{
     }
     const aiming=!this.phone&&(this.holding||s.actor.device?.raised)
     flight?.steer(this.camera)
+    this.sharedRoom?.draw(dt)
     const compose=!flight?.active&&this.handset&&!aiming&&!this.witness&&!this.orbit&&!lens&&!this.suspended
     frameHandset(this.camera,compose?screenWidth():0,this.handset,this.eyeView?undefined:s.actor.p,this.handsetEdge)
     // Each strand belongs to a physical arm, even if both launch on the

@@ -269,6 +269,12 @@ export class HUD{
     this.buttons()
     this.update(0)
   }
+  onRoom?:()=>void
+  openRoom(){
+    if(!this.onRoom||this.editing||this.view.transit?.active||this.photo)return
+    if(this.phone.open||this.worldMap.open)this.close(false,false)
+    this.onRoom()
+  }
   onAtelier?:()=>void
   onAdmission?:()=>void
   get editing(){return this.controls.editing}
@@ -624,6 +630,7 @@ export class HUD{
       case 'fleet-group':case 'unit':p.vehicle(id);break
       case 'seats':p.show('seats',id);break
       case 'locate-bike':send({type:'bell',id});break
+      case 'room':this.openRoom();break
       case 'admission':this.onAdmission?.();break
       case 'atelier':this.onAtelier?.();break
       case 'skin':{

@@ -20,6 +20,7 @@ import {personalStyle,keepStyle} from './wardrobe'
 import {Pacing} from './pacing'
 import {pick} from '../view/pick'
 import {Controls} from './input'
+import {CampusRoom} from '../online/client'
 import {HUD} from '../ui/hud'
 import {loadJournal} from '../ui/stampArt'
 import './style.css'
@@ -85,6 +86,7 @@ async function start(){
   }
   const portraits=attachAtelier(w,data,hud,()=>!!playback)
   const admission=attachAdmission(w,data,hud,student,route,capture,()=>!!playback)
+  const room=w.def.id==='campus'&&!capture?new CampusRoom(w,view,hud,data,manifest.maps[mapId].version):undefined
   const audioReady=hud.sound.prepare(manifest.audio,resources.read)
   if(params.get('quality')==='clear'){hud.phone.automatic=false;view.scale=1;view.resize()}
   const pacing=new Pacing(view,w)
@@ -184,6 +186,7 @@ async function start(){
     fleet:(filter?:VehicleFilter)=>vehicleDirectory(w)(filter),
     data:()=>w.save(),nearby:(m?:number)=>w.nearby(m),
     events:(...args:Parameters<typeof w.events.since>)=>w.events.since(...args),trace:(id:number)=>w.events.trace(id),
+    room:()=>room?.inspect(),
     football:()=>structuredClone({context:w.football.context(),match:w.state.football}),
     lineTarget:()=>w.lineTarget()??null,residents:()=>w.society.inspect(),
     subtitle:()=>hud.subtitle,
@@ -226,6 +229,7 @@ async function start(){
     input.pollPad(dt)
     if(hud.editing){sim=t;requestAnimationFrame(frame);return}
     advance()
+    room?.update()
     hud.update(dt)
     // Only a paused panel may reuse a settled frame. A live phone still
     // needs the player's walk, streamed landscape and camera every frame.
