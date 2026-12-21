@@ -23,7 +23,7 @@ EXTRA_TESTS = {
     "south": ("huarui_test.py", "ruting_test.py", "linfeng_test.py"),
     "qilin_south": ("dorm32_test.py", "dorm35_test.py", "dorm36_test.py"),
     "taishan": ("shop_test.py", "zhiyuan_test.py"),
-    "yanshan": ("check.py", "tianhe_archives/check.py"),
+    "yanshan": ("check.py", "tianhe_archives/check.py", "dorm8_test.py"),
 }
 # R78 的 package.py 汇总这些区的模型/status 与 fit.json 锚点；改其中任一区都应复测，
 # 否则锚点或“待移除 ID”不一致只能等到整校/手动 --all 才暴露。
