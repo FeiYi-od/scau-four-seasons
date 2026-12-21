@@ -5,6 +5,7 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
+import {garage,holes} from '../src/adapters/arenaGarage'
 import {campusInputs} from '../src/adapters/campus'
 import type {Pack} from '../src/content/schema'
 import {furniture} from '../src/view/grounds/furniture'
@@ -150,10 +151,19 @@ test('Every exterior stop is a visible low fence, with no 12 m perimeter collide
 test('Plaza, passage, lobby approach and doorway support stay within 3 cm of collision height',()=>{
   const floor=arena.boxes.find(b=>b.id==='floor')!
   const y0=top(floor)
-  for(let x=84.5;x<200;x+=3.7)for(let z=449.1;z<496.3;z+=2.25)
-    sample('terrain',[x,y0,z],[0,-1,0],.03,'outdoor floor')
-  for(let x=121.2;x<181;x+=3.3)for(let z=496.7;z<510.2;z+=1.4)
-    sample('terrain',[x,y0,z],[0,-1,0],.03,'porch floor')
+  const apron=(x:number,z:number)=>{
+    if(holes.some(h=>x>h.left&&x<h.right&&z>h.start&&z<garage.cover)){
+      assert.equal(hits('terrain',[x,y0+.03,z],[0,-1,0],.06).length,0,'paving over a garage opening')
+    }else sample('terrain',[x,y0,z],[0,-1,0],.03,'outdoor floor')
+  }
+  for(let x=84.5;x<200;x+=3.7)for(let z=449.1;z<496.3;z+=2.25)apron(x,z)
+  for(let x=121.2;x<181;x+=3.3)for(let z=496.7;z<510.2;z+=1.4)apron(x,z)
+  for(const {left,right,start} of holes){
+    const x=(left+right)/2
+    for(const z of [start-.1,start+.1,garage.cover-.1,garage.cover+.1]){
+      for(const u of [left-.05,left+.05,x,right-.05,right+.05])apron(u,z)
+    }
+  }
   for(const z of [496.75,497.88,499.04,500.2,501.27]){
     for(const x of [85.61,100.27,118.2]){
       sample('plaza',[x,top(box('walkway-deck')),z],[0,-1,0],.03,'raised floor')

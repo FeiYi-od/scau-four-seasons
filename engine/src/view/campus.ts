@@ -19,7 +19,7 @@ import {courseDetail,laneBatch} from './grounds/lanes'
 import {fitPitch} from './grounds/pitchFit'
 import {curbReserve,trackCurb} from './grounds/curb'
 import {vergeNormals} from './grounds/verge'
-import {lawnHeight} from './grounds/terrain'
+import {lawnHeight,openGarageApron} from './grounds/terrain'
 import {bendReserve,trackBed} from './botany/trackBed'
 import {pavingUnder} from './botany/paving'
 import {backdropReserve,groundBackdrop} from './groundBackdrop'
@@ -256,6 +256,7 @@ export class Landscape{
       at=out.at
       let split:Uint32Array|undefined
       let position:Int16Array=out.position,ink:Uint8Array|Float32Array=out.ink,extra=0
+      openGarageApron(e.row[11],chunks.length,part,position)
       this.contacts.layers?.elevation?.adjust(e.row[11],n,position)
       this.contacts.layers?.cuts?.render(e.row[11],chunks.length,n,position,this.models?.retains(e.row[11],chunks.length))
       this.contacts.layers?.roadbed?.render(e.row[11],chunks.length,n,position)

@@ -46,8 +46,7 @@ export class WorldMap{
         const tool:Record<string,string>={'+':'in','=':'in','-':'out',Home:'locate','0':'fit',' ':'locate'}
         const key=e.key.length===1?e.key.toLowerCase():e.key
         if(keys[key]){
-          e.preventDefault();this.atlas.viewport.move(...keys[key])
-          this.aim(true);this.paintMap();panel.focus({preventScroll:true});return
+          e.preventDefault();this.pan(...keys[key]);return
         }
         if(tool[key]&&(!onButton||key!==' ')){
           e.preventDefault();this.mapTool(tool[key]);return
@@ -85,12 +84,16 @@ export class WorldMap{
     panel.focus({preventScroll:true})
   }
   get searching(){return this.panel.classList.contains('searching')}
-  private aiming=false
-  private aim(yes:boolean){
+  aiming=false
+  aim(yes:boolean){
     this.aiming=yes
     this.panel.classList.toggle('aiming',yes)
   }
-  private mapCenter(){
+  pan(x:number,y:number){
+    this.atlas.viewport.move(x,y)
+    this.aim(true);this.paintMap();this.panel.focus({preventScroll:true})
+  }
+  mapCenter(){
     const c=this.mapCanvas
     if(c)this.selectPoint(c.clientWidth/2,c.clientHeight/2,true)
   }
@@ -112,7 +115,8 @@ export class WorldMap{
       }else sheet.focus({preventScroll:true})
     }else this.panel.focus({preventScroll:true})
   }
-  toggleList(){this.setList(!this.searching,!this.searching&&!matchMedia('(pointer:coarse)').matches)}
+  toggleList(focus=!matchMedia('(pointer:coarse)').matches){this.setList(!this.searching,!this.searching&&focus)}
+  get playerSelected(){return this.chosen==='player'}
   private clearChoice(){
     if(this.chosen==='player')return
     this.chosen='player';this.draft=undefined

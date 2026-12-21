@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {garage,holes,bays,inGarage} from '../adapters/arenaGarage'
 import type {Roads,XZ} from '../content/roads'
 import type {World} from '../kernel/world'
 import type {Vec} from '../content/schema'
@@ -114,16 +115,18 @@ export class Cartography{
     if(w.rings.length===2){
       const arena=w.def.entities.find(e=>e.plot?.entries.some(k=>w.defs.get(k)?.tags?.includes('route.entry')))
       if(arena){
-        const floor=w.def.entities.find(e=>e.id.startsWith('arena.')&&e.body?.shape==='box'&&e.body.size[0]>105&&e.body.size[2]>100)
-        if(floor?.body?.shape==='box'){
-          const [x,,z]=floor.p,[a,,b]=floor.body.size
-          this.block(x,z,a,b,'#e8e3d2')
+        const floor=w.def.entities.filter(e=>e.tags?.includes('arena.slab'))
+        if(floor.length){
+          for(const piece of floor)if(piece.body?.shape==='box'){
+            const [x,,z]=piece.p,[a,,b]=piece.body.size
+            this.block(x,z,a,b,'#e8e3d2')
+          }
           for(const p of w.def.paths.filter(r=>!r.walkOnly)){
             this.add([p.points.map(([x,,z])=>[x,z])],undefined,'#fffdfa',8.7)
           }
         }
       }
-      for(const z of w.zones)if(z.zone?.place){
+      for(const z of w.zones)if(z.zone?.place&&z.p[1]+z.zone.size[1]/2>=0){
         const [x,,v]=z.p,[a,,b]=z.zone.size
         this.block(x,v,a,b,z.tags?.includes('interior')?'#fbf7eb':z.zone.priority===1?'#fffdfa':'#ece8d9')
       }
@@ -166,6 +169,44 @@ export class Cartography{
   private block(x:number,z:number,w:number,h:number,fill:string,yaw=0){
     const c=Math.cos(yaw),s=Math.sin(yaw)
     this.add([[[-1,-1],[-1,1],[1,1],[1,-1]].map(([u,v]):XZ=>[x+(u*c*w+v*s*h)/2,z+(v*c*h-u*s*w)/2])],fill)
+  }
+  get underground(){return this.w.def.id==='campus'&&inGarage(this.w.actor.p)}
+  private garagePlan(c:Pen,s:number,dark:boolean){
+    const g=garage
+    c.save()
+    c.fillStyle=dark?'#1c343a':'#ebede5'
+    c.strokeStyle=dark?'#8caaad':'#7f928b';c.lineWidth=Math.max(.32,1/s)
+    c.beginPath()
+    c.rect(g.west,g.north,g.east-g.west,g.south-g.north)
+    c.rect(g.cycleWest,g.cycleNorth,g.cycleEast-g.cycleWest,g.north-g.cycleNorth)
+    c.fill();c.stroke()
+    c.fillStyle=dark?'#456268':'#b9ceca'
+    for(const b of bays){
+      const w=b.cycle?.86:g.bay,d=b.cycle?2.25:g.length
+      c.fillRect(b.x-w/2+.09,b.z-d/2,w-.18,d)
+    }
+    for(const [i,h] of holes.entries()){
+      const end=i?g.end:g.landing+g.steps*g.tread
+      c.fillStyle=i?(dark?'#355979':'#84b1c5'):(dark?'#49ad90':'#59ab89')
+      c.fillRect(h.left,h.start,h.right-h.left,end-h.start)
+      c.strokeStyle=dark?'#abc6ba':'#457268';c.lineWidth=.29
+      c.beginPath()
+      for(const x of [h.left,h.right]){c.moveTo(x,h.start);c.lineTo(x,end)}
+      c.stroke()
+    }
+    c.strokeStyle=dark?'#71e5be':'#238469';c.lineWidth=.8;c.beginPath()
+    c.moveTo(g.stair,503);c.lineTo(g.stair,523.7);c.lineTo(163.95,523.7);c.lineTo(163.95,567.9);c.stroke()
+    c.setLineDash([1.07,.53]);c.lineWidth=.48;c.beginPath()
+    c.moveTo(g.stair,523.7);c.lineTo(119,523.7);c.lineTo(119,487);c.stroke()
+    if(s>1.2&&!dark){
+      c.fillStyle='#123935';c.textAlign='center';c.textBaseline='middle'
+      c.font='bold '+Math.max(2,13/s)+'px system-ui'
+      for(const [i,z] of [503,523.4,543.8,564.55].entries())c.fillText('ABCD'[i],147,z)
+      c.fillText('E',119,487)
+      c.fillText('北门步梯',151,517)
+      c.fillText('车道',g.x,506)
+    }
+    c.restore()
   }
   draw(pen:Pen,width:number,height:number,frame:Frame,mini:boolean,dark=false){
     const {x,z,scale:s}=frame,rx=width*.5/s,rz=height*.5/s
@@ -210,6 +251,7 @@ export class Cartography{
           pen.fill()
         }
     }
+    if(this.underground&&s>.38)this.garagePlan(pen,s,dark)
     pen.restore()
     if(!mini&&s<.28){
       pen.font='bold 11px system-ui';pen.textAlign='center';pen.lineWidth=3

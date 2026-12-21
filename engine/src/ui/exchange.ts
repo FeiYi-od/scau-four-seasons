@@ -15,7 +15,7 @@ export class Exchange{
   private first?:string
   private message:HTMLElement
   private list:HTMLElement
-  constructor(root:HTMLElement){
+  constructor(root:HTMLElement,private pad=()=>false){
     const el=this.element
     el.hidden=true
     el.className='exchange'
@@ -97,9 +97,14 @@ export class Exchange{
         b.setAttribute('aria-keyshortcuts',a.key)
       }
       set(b.querySelector('span')!,a.label)
-      set(b.querySelector('kbd')!,a.key)
+      const legend=line.aside?'→':b.classList.contains('chosen')?'A':a.key==='X'?'B':'↕'
+      set(b.querySelector('kbd')!,this.pad()?legend:a.key)
     }
-    if(changed)this.highlight(this.choices.find(b=>defaultAction!==undefined&&b.dataset.action===defaultAction))
+    if(changed){
+      const target=this.choices.find(b=>defaultAction!==undefined&&b.dataset.action===defaultAction)
+      this.highlight(target)
+      if(target&&this.pad())set(target.querySelector('kbd')!,'A')
+    }
     if((changed||speaking)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
       this.message.animate([{opacity:.42,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],
         {duration:158,easing:'ease-out'})

@@ -17,7 +17,7 @@ export function scoreLine(left:string,right:string,score:readonly number[],centr
 type SportFrame={
   playing?:boolean;listening?:boolean;drill?:boolean
   score?:string;message?:string;hint?:string
-  exit?:{action:string;label:string}
+  exit?:{action:string;label:string;key?:string}
 }
 
 /** One persistent strip for all courts. Render a complete frame so captions,
@@ -46,6 +46,7 @@ export class SportHud{
     if(this.board.hidden===!!score)this.board.hidden=!score
     this.board.classList.toggle('ws-drill',!!drill)
     if(this.leave.hidden===!!exit)this.leave.hidden=!exit
+    if(exit)put(this.leave.querySelector('kbd')!,exit.key??'X')
     if(exit&&(this.leave.dataset.action!==exit.action||this.leave.getAttribute('aria-label')!=='退出'+exit.label)){
       this.leave.dataset.action=exit.action
       this.leave.setAttribute('aria-label','退出'+exit.label)

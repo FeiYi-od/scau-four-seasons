@@ -4,6 +4,10 @@
 
 二层开放观景廊，玻璃后的内场看台没有开放入口。南区综合体育馆三栋楼中，NQ-017 竞赛馆是可玩主体，NQ-016 游泳馆、NQ-018 训练馆作为背景。开口、扶手、绿化、路面标记、示范区围栏、停车点是游戏适配，不能作为现场通行或建筑测绘依据。
 
+## 体育馆地下车库
+
+从北广场东侧的双向车道进出。到达 `#arena-garage` 后按 P 召车，再按 P 选择驾驶。WASD 行驶，空格制动，停稳后按 E 下车。在「紫荆出行」查看车位。沿绿色步道上楼，出步梯左转，循地标走到北门进入主场。浅绿色虚线通往 E 区。四楼羽毛球馆沿用原有入口。车库的[资料与适配说明](../../docs/model-deviations/arena-garage.md)区分了公开数据和游戏取值。
+
 ## 数据和分工
 
 - 采用米制右手坐标，X 向东、Y 向上、Z 向南。Blender 世界坐标转换为游戏坐标时，取原 X、Z、负 Y。原始馆体和三维轮廓作者信息保存在 Blender 文本块中，轮廓来自 OpenStreetMap 1492101744，© OpenStreetMap contributors，ODbL。
@@ -14,7 +18,7 @@
 
 ## 碰撞替换
 
-`scripts/grounds/collisions.py` 生成 `content/venues/grounds.json`。地图适配器先跳过 `replaces` 中的旧 ID，再逐项登记固定物体。当前 273 个盒子。改场馆时请同步更新生成器与测试，避免只修一份导出文件。
+`scripts/grounds/collisions.py` 生成 `content/venues/grounds.json`。地图适配器先跳过 `replaces` 中的旧 ID，再逐项登记固定物体。场地生成器输出 276 个基础盒子，整校安装后的 `grounds.json` 含 302 个盒子。改场馆时请同步更新生成器与测试，避免只修一份导出文件。
 
 | 原碰撞 ID | 处理依据 |
 | --- | --- |
