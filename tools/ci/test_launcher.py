@@ -72,6 +72,7 @@ class Launcher(unittest.TestCase):
             with self.subTest(args=args):
                 text = self.launch(*args, error=2)
                 self.assertIn('github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-letters-archive-20261220', text)
+                self.assertIn('docs/archive/letters.md', text)
                 self.assertIn('npm --prefix engine run dev', text)
                 self.assertFalse(self.out.exists())
         self.http.assert_not_called()
