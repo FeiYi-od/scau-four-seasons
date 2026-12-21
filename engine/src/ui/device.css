@@ -44,69 +44,7 @@
 .bottom-apps .row{padding:7px 15px;min-height:45px;border-color:#ffffff24}
 .bottom-apps .row>svg:first-child{color:#fff;width:19px}
 
-/* Mobility: a dimensional product view, actual odometer and parking place. */
-#handset[data-page=garage]{--paint:#0061bd;--wash:#e0efff;--ink:#101e31;background:linear-gradient(#fff 0%,var(--wash) 43%,#f8fafb 75%);color:var(--ink)}
-#handset[data-page=garage]:has(.sunflower){--paint:#9d4b06;--wash:#fff0cc}
-#handset[data-page=garage] .phone-head{border:0}
-#handset[data-page=garage] .phone-body{padding:2px 13px}
-.mobility{min-height:100%;display:flex;flex-direction:column}
-.bike-switch{display:flex;gap:6px;align-items:center;align-self:center;min-width:0;width:100%;max-width:340px}
-.ride-groups{display:flex;flex:auto;min-width:0;gap:4px}
-.ride-groups button{flex:1;height:38px;min-width:0;display:flex;align-items:center;justify-content:center;gap:6px;border-radius:18px;color:#465b6b;font-size:14px;font-weight:580;padding:1px 4px}
-.ride-groups button[aria-selected=true]{background:#203849;color:#fff}
-.ride-groups button svg{width:17px;height:17px}
-.ride-groups:has(button:nth-child(5)) button svg{display:none}
-.ride-groups:has(button:nth-child(5)) button:last-child{flex:1.4}
-.bike-tabs .model-page{color:#346373;gap:1px;white-space:nowrap}
-.bike-tabs .model-page svg{width:14px;height:14px}
-.ride-groups:has(button:nth-child(4)) button{gap:3px;padding-inline:1px;white-space:nowrap}
-@media(max-width:365px){.ride-groups:has(button:nth-child(4)) button svg{display:none}}
-.mobility.grouped .bike-scene{min-height:113px}
-.mobility.grouped>.bike-tabs{align-self:center;flex:0 0 auto;width:100%;max-width:302px;margin:2px 0 7px;background:#ffffff64}
-.mobility.grouped>.bike-tabs button{height:33px}
-#handset[data-page=garage]:has(.mobility.coach){--paint:#186256;--wash:#ddf1e9}
-.bike-tabs{display:flex;align-items:center;gap:1px;flex:1 1 auto;min-width:0;padding:3px;background:#526e8712;border-radius:30px}
-.bike-tabs button{min-width:0;flex:1;height:36px;font-weight:550;font-size:14px;gap:5px;padding:0 2px;border-radius:25px;color:#3c4c59}
-.bike-tabs span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bike-tabs i{flex:none}
-.bike-picker{position:relative;display:grid;place-items:center;flex:0 0 39px;height:39px;border-radius:50%;background:#526e8712;color:#354654}
-.bike-picker svg{width:19px;height:19px}
-.bike-tabs button[aria-selected=true]{color:#0e2133;background:#fff;box-shadow:0 1px 3px #14223122}
-.bike-tabs i,.bike-where i{display:inline-block;width:10px;height:10px;border-radius:50%;background:linear-gradient(#24ade6,#005dba)}
-#handset[data-page=garage]:has(.mobility.cedar){--paint:#12584f;--wash:#daf2e9}
-#handset[data-page=garage]:has(.mobility.pearl){--paint:#3c5361;--wash:#eae8df}
-.bike-tabs i.pearl{background:linear-gradient(#fbf6e7,#c1b8a3);box-shadow:inset 0 0 0 .5px #574e3c59}
-.bike-tabs i.cedar{background:linear-gradient(#59968e,#285553)}
-.bike-tabs i.amber{background:linear-gradient(#ffcb29,#f49400)}
-.bike-scene{position:relative;isolation:isolate;min-height:155px;flex:auto}
-.bike-preview{position:absolute;inset:0;width:100%;height:100%;cursor:grab;touch-action:pan-y}
-.bike-preview:active{cursor:grabbing}
-.bike-preview:focus-visible{outline:2px solid var(--paint);outline-offset:-2px;border-radius:16px}
-.bike-scene span{pointer-events:none;position:absolute;right:5px;bottom:6px;color:#667581}
-.bike-scene span svg{width:22px}
-.bike-telemetry{margin:5px 0 0;background:#fff;border-radius:24px;padding:18px 17px 15px;box-shadow:0 4px 15px #1d384808}
-.bike-where,.bike-location,.bike-ops{display:flex;align-items:center;gap:7px}
-.bike-where{justify-content:space-between}
-.bike-where span{display:grid;gap:3px;min-width:0}
-.bike-where b{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.bike-where b{font-size:22px;letter-spacing:-.02em;line-height:1.25;font-weight:650}
-.bike-where button{font-size:13px;font-weight:580;background:var(--wash);color:var(--paint);border-radius:23px;height:42px;padding:0 14px;gap:5px;flex:none}
-.bike-where svg{width:17px}
-.bike-where small{color:#226345}
-.bike-where i{width:7px;height:7px;background:#35ae76;margin-right:5px}
-.bike-location{font-size:13px;color:#425268;margin-top:11px;gap:4px}
-.bike-location svg{width:16px;color:var(--paint)}
-.bike-location span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.bike-location em{margin-left:auto;font:inherit;white-space:nowrap}
-.bike-mileage{display:flex;align-items:center;padding:15px 0;margin-top:14px;border-top:1px solid #19222a11}
-.bike-mileage div{flex:1;font-size:12px;font-weight:520;color:#475467}
-.bike-mileage div+div{border-left:1px solid #19222a14;padding-left:18px}
-.bike-mileage strong{font:620 22px/1.2 system-ui;font-variant-numeric:tabular-nums;letter-spacing:-.04em;color:var(--ink)}
-.bike-mileage small{display:block;margin-top:3px;color:#657381}
-.bike-ops{gap:9px}
-.bike-ops button.light{background:var(--wash);color:var(--paint)}
-.bike-ops button.solid{background:var(--paint);flex:1.45}
-.bike-ops button{white-space:nowrap;padding:0 8px;border-radius:30px;gap:5px}
+
 @media(max-width:355px),(max-height:680px){
  .phone-clock{min-height:clamp(125px,26vh,185px);padding-bottom:9px;gap:3px}
  .phone-clock time{font-size:49px}
@@ -115,11 +53,6 @@
  .suggest .row{min-height:58px;padding:9px 13px}
  .local-games .row{min-height:45px;padding:7px 13px}
  .suggest .row b{font-size:15px}
- .bike-telemetry{padding:13px}
- .bike-mileage{margin-top:9px;padding:10px 0}
- .bike-location{margin-top:6px}
- .bike-where b,.bike-mileage strong{font-size:19px}
- .bike-ops button{font-size:13px;padding:0 7px}
  .phone-foot{height:23px}
 }
 

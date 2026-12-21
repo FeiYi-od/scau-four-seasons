@@ -1,6 +1,8 @@
 <!-- SPDX-License-Identifier: MIT -->
 # 五山校园美术库
 
+[给 Blender 建筑接上灯光](practical-lighting.md) · 灯具来源、编译和分区卸载
+
 拿到一个楼名、一块铺装、一个落脚碰撞编号或一个文件 ID，都可以从这里开始。图册、命令行和原型提取共用已装配的地图和来源记录。所有命令从引擎根目录执行。先用 `npm ci` 安装锁定依赖。
 
 [在线查找](https://kevinyoung-kw.github.io/scau-four-seasons/art/) · [华山东片原件](https://kevinyoung-kw.github.io/scau-four-seasons/art/#project.huashan.precinct) · [星湖桥装配](https://kevinyoung-kw.github.io/scau-four-seasons/art/#model.hsarch)

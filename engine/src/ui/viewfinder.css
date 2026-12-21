@@ -1,0 +1,35 @@
+/* SPDX-License-Identifier: MIT */
+#camera{
+  position:absolute;inset:0;pointer-events:none;isolation:isolate;
+  background-image:linear-gradient(to top,#04060a9c,transparent 26%),linear-gradient(#04060a78,transparent 16%);
+  font-size:13px;font-variant-numeric:tabular-nums
+}
+#camera button{
+  display:grid;place-items:center;position:relative;pointer-events:auto;
+  width:46px;height:46px;background:#0b0f1466;border:1px solid #ffffff22;
+  border-radius:50%;backdrop-filter:blur(14px);color:#fff;padding:0
+}
+#camera button svg{width:23px;height:23px}
+#camera [data-action="end-photo"]{position:absolute;top:var(--top);left:var(--left)}
+#camera .sensor{position:absolute;left:calc(var(--left) + 56px);top:calc(var(--top) + 7px);
+  display:flex;gap:9px;align-items:center;border-radius:21px;padding:7px 13px;
+  background:#12151680;backdrop-filter:blur(12px);color:#ffe095;font-weight:600}
+#camera small{font-size:12px;color:#fff;font-weight:450}
+.camera-tray{position:absolute;bottom:var(--bottom);left:50%;transform:translateX(-50%);
+  display:flex;align-items:center;flex-direction:column;gap:22px}
+.photo-controls,.focal{display:flex;align-items:center;justify-content:space-between}
+.photo-controls{gap:clamp(30px,11vw,56px)}
+#camera [data-action="shoot"]{background:#fff content-box;border:3px solid #fff;padding:4px;width:72px;height:72px;box-shadow:0 2px 8px #0002}
+#camera [data-action="shoot"]:active{transform:scale(.93);opacity:.83}
+#camera [data-action="photo-roll"]{border-radius:12px;overflow:hidden}
+#camera [data-action="photo-roll"] img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+#camera .focal{background:#06070875;backdrop-filter:blur(12px);padding:3px;border-radius:32px}
+#camera .focal button{background:transparent;width:39px;height:39px;border:0;backdrop-filter:none}
+#camera .focal button[aria-pressed=true]{background:#ffffff30;color:#ffdb82;font-weight:630}
+#camera output:not(:empty){position:absolute;left:50%;top:24%;transform:translateX(-50%);padding:9px 14px;border-radius:25px;white-space:nowrap;background:#0008}
+@media (orientation:landscape) and (max-height:610px){
+  #camera{background-image:linear-gradient(to left,#04060a88,transparent 25%),linear-gradient(to right,#04060a66,transparent 12%)}
+  .camera-tray{bottom:50%;left:auto;right:var(--right);transform:translateY(50%);flex-direction:row;gap:16px}
+  .photo-controls,.focal{flex-direction:column}
+  .photo-controls{gap:clamp(24px,10vh,68px)}
+}

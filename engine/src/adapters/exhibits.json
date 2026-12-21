@@ -1,0 +1,21 @@
+{
+  "maker18": {
+    "sha256": "16d4ca4b1b83cd020c8ec310f91335e2b4a20bb8a8ae2f1c2bd5abc9a745b84d",
+    "node": "maker18.paint",
+    "faces": 42990,
+    "vertices": 77579,
+    "sign": {"face":39366,"title":"创客空间","caption":"MAKERSPACE","site":"泰山 18","source":"taishan-maker18.552dd258955c4d4ab7c5"},
+    "desk": {"face":39202,"source":"taishan-maker18.7eb1bf7ee4cd99d5e8eb"},
+    "seats": {"tops":[38948,38960,38972,38984,38996,39008],"source":"taishan-maker18.72ba188e38b7d6fd3630"},
+    "vessels": {"first":39262,"faces":104,"source":"taishan-maker18.7eb1bf7ee4cd99d5e8eb"},
+    "pots": {"first":38386,"faces":240,"source":"taishan-maker18.e4b9d0e2c2f509fd1a34"},
+    "prints": {"source":"taishan-maker18.df999348794759d78021","panels":[
+      {"face":38700,"title":"抽 穗","caption":"ORYZA","plate":0},
+      {"face":38712,"title":"初 绽","caption":"BAUHINIA","plate":1},
+      {"face":38724,"title":"生 长","caption":"VENATION","plate":2},
+      {"face":38740,"title":"旋 转","caption":"ORBIT","plate":3},
+      {"face":38752,"title":"编 织","caption":"LATTICE","plate":4},
+      {"face":38764,"title":"折 叠","caption":"FOLD","plate":5}
+    ]}
+  }
+}

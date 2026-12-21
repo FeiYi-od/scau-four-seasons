@@ -22,7 +22,7 @@ export type SpaceCheck={
 }
 export type SpaceResolution={
   target:SpaceTarget;requested:Vec;arrival:Vec|null;mode:SpaceMode;allowed:boolean
-  evidence:SpaceEvidence;reasons:SpaceReason[];approach?:boolean;parking?:Vec;source?:SourceRef;interaction?:Itinerary['interaction'];boarding?:Itinerary['boarding']
+  evidence:SpaceEvidence;reasons:SpaceReason[];approach?:boolean;parking?:Vec;source?:SourceRef;interaction?:Itinerary['interaction'];boarding?:Itinerary['boarding'];transfer?:Itinerary['transfer']
 }
 export type SpacePlan=SpaceResolution & Itinerary
 export type SpaceProgress={arrived:boolean;offRoute:boolean;distance:number|null;parking:number|null}
@@ -230,7 +230,7 @@ export class Space{
     for(const door of w.doors){
       const gate=w.state.gates[door.id]
       if(gate.mode==='closed'){
-        const t=gateIntersection(start,requested,door)
+        const t=gateIntersection(start,plan.transfer?arrival:requested,door)
         if(t!==undefined)reasons.push(this.reason('gate.locked',vadd(start,delta(requested,start),t),'live',door.id))
       }else if(gate.fraction<.98){
         for(let j=1;j<points.length;j++){
@@ -278,6 +278,7 @@ export class Space{
     if(!plan.arrival||!plan.reachable||!valid(at))return miss
     const id='id' in plan.target?plan.target.id:undefined
     const target=id?this.world.defs.get(id):undefined
+    if(plan.transfer&&dist(at,plan.arrival)<2.35)return {arrived:false,offRoute:false,distance:0,parking:null}
     const arrived=target&&zoneDestination(target)?playerInZone(at,target):plan.boarding?this.atVehicle(at,plan):plan.interaction?this.interactionReached(at,plan):plan.mode==='travel'?dist(plan.arrival,at)<.28:
       this.near(at,plan.arrival,id)
     if(arrived)return {arrived:true,offRoute:false,distance:0,parking:null}

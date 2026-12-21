@@ -15,9 +15,38 @@ export class Fitting{
   private target:Turntable
   private yaw=Math.PI-.33
   private close=false
+  private focus:'body'|'legs'|'feet'|'head'='body'
+  private priorZoom=false
+  private priorYaw=this.yaw
+  private pan=0
+  facePin(left:boolean,smooth=true){
+    cancelAnimationFrame(this.pan)
+    if(this.focus!=='head')return
+    const end=Math.PI+(left?-.51:.51)
+    const turn=Math.atan2(Math.sin(end-this.yaw),Math.cos(end-this.yaw))
+    if(!smooth||window.matchMedia('(prefers-reduced-motion: reduce)').matches){
+      this.yaw=end;this.queue();return
+    }
+    const start=this.yaw,begin=performance.now()
+    const frame=(now:number)=>{
+      const t=Math.min(1,Math.max(0,(now-begin)/274))
+      this.yaw=start+turn*t*t*(3-2*t)
+      this.queue()
+      if(t<1)this.pan=requestAnimationFrame(frame)
+    }
+    this.pan=requestAnimationFrame(frame)
+  }
+  region(focus:typeof this.focus,left=false){
+    cancelAnimationFrame(this.pan)
+    if(this.focus!=='head'&&focus==='head'){this.priorZoom=this.close;this.priorYaw=this.yaw;this.close=true;this.yaw=Math.PI+(left?-.5:.5)}
+    if(this.focus==='head'&&focus!=='head'){this.close=this.priorZoom;this.yaw=this.priorYaw}
+    this.focus=focus;this.queue()
+    return this.close
+  }
   private pending=0
   private visible=false
   private generation=0
+  private crown=1
   private rack:ReturnType<Wardrobe['rack']>
   private observer:ResizeObserver
   constructor(renderer:T.WebGLRenderer,private library:Wardrobe,readonly canvas:HTMLCanvasElement){
@@ -39,6 +68,7 @@ export class Fitting{
     let drag=-1,start=0,initial=0
     canvas.onpointerdown=e=>{
       if(drag>=0)return
+      cancelAnimationFrame(this.pan)
       drag=e.pointerId;start=screenPoint(e).x;initial=this.yaw;canvas.setPointerCapture(drag)
     }
     canvas.onpointermove=e=>{
@@ -53,7 +83,7 @@ export class Fitting{
       }
     }
   }
-  rotate(direction:number){this.yaw+=direction*Math.PI*.5;this.queue()}
+  rotate(direction:number){cancelAnimationFrame(this.pan);this.yaw+=direction*Math.PI*.5;this.queue()}
   zoom(){
     this.close=!this.close;this.queue()
     return this.close
@@ -70,6 +100,7 @@ export class Fitting{
     if(!await this.rack.select(p.asset)||n!==this.generation)return
     dress(this.model,p)
     fitStudent(this.model)
+    this.crown=this.model.rig.head.children.find(o=>o.visible&&o.name.startsWith('headwear.'))?.scale.x??1
     for(let i=0;i<9;i++)this.model.update({dt:1/30,time:.5+i/30,action:'free',speed:0,strafe:0,
       vertical:0,grounded:true,charge:0,release:0,steer:0,pitch:0,carry:null,ride:null,held:null,looking:.15,still:1.5})
     this.visible=true
@@ -79,14 +110,16 @@ export class Fitting{
     const {canvas:c,model,camera:cam}=this
     if(!this.visible||!c.isConnected||!c.clientWidth||!c.clientHeight)return
     model.root.rotation.y=this.yaw
-    const y=this.close?1.36:.89
+    const head=this.focus==='head',feet=this.focus==='feet',legs=this.focus==='legs'
+    const y=this.close?(head?1.774-.17*this.crown:feet?.145:legs?.47:1.36):.89
     cam.aspect=c.clientWidth/c.clientHeight
-    cam.position.set(0,this.close?1.44:1.16,Math.max(this.close?1.68:3.7,1.72/cam.aspect))
+    const z=this.close?Math.max(head?1.02*this.crown:feet?.93:legs?1.94:1.82,(head?.886*this.crown:feet?.81:legs?1.06:1.48)/cam.aspect):Math.max(3.7,1.72/cam.aspect)
+    cam.position.set(0,this.close?y+(feet?.3:head?.03:.085):1.16,z)
     cam.lookAt(0,y,0);cam.updateProjectionMatrix()
     this.target.paint(this.scene,cam)
   }
   dispose(){
-    this.generation++;this.visible=false;this.rack.stop();cancelAnimationFrame(this.pending)
+    this.generation++;this.visible=false;this.rack.stop();cancelAnimationFrame(this.pending);cancelAnimationFrame(this.pan)
     this.observer.disconnect();this.target.dispose();this.model.dispose()
   }
 }

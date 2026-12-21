@@ -16,11 +16,12 @@ function copyActor(a:Actor):Actor{
   const facing=a.facing?{...a.facing}:undefined
   if(facing?.course)facing.course={...facing.course}
   if(facing?.pivot)facing.pivot={...facing.pivot}
-  return {...a,...a.righting&&{righting:{...a.righting}},tether:a.tether?{...a.tether,
+  return {...a,seated:a.seated?{...a.seated}:null,...a.righting&&{righting:{...a.righting}},tether:a.tether?{...a.tether,
     ...(a.tether.other?{other:{...a.tether.other}}:{}),...(a.tether.next?{next:{...a.tether.next}}:{})}:undefined,stance:a.stance?{...a.stance}:undefined,p:[...a.p],v:[...a.v],facing,transition:a.transition?{...a.transition}:null}
 }
 function body(old:Actor,now:Actor,t:number){
   const a={...now,p:lerp(old.p,now.p,t),yaw:angle(old.yaw,now.yaw,t),pitch:mix(old.pitch,now.pitch,t)}
+  if(old.seated&&now.seated)a.seated={...now.seated,yaw:angle(old.seated.yaw,now.seated.yaw,t)}
   if(now.stance)a.stance={...now.stance,phase:mix(old.stance?.phase??0,now.stance.phase,t)}
   if(old.facing&&now.facing){
     const x=old.facing,y=now.facing
@@ -59,6 +60,13 @@ export class Presentation{
   private tick=-1
   private epoch=-1
   private prior?:Actor
+  // The shuttle and opponent are authored by the rally solver, so neither
+  // appears in the rigid body bindings. Snapshot only the moving vectors.
+  private rally?:TravelState['badminton']
+  private phase?:NonNullable<TravelState['badminton']>['phase']
+  private cork:Vec=[0,0,0]
+  private receiver:Vec=[0,0,0]
+  private running:Vec=[0,0,0]
   private basis?:Facing
   private bodies=new Map<string,Previous>()
   private fraction=1
@@ -71,10 +79,19 @@ export class Presentation{
     this.tick=w.state.tick;this.epoch=w.events.epoch
     this.basis=w.actor.facing
     this.prior=copyActor(w.actor)
+    const b=this.rally=w.state.badminton
+    this.phase=b?.phase
+    if(b)for(let i=0;i<3;i++){
+      this.cork[i]=b.shuttle.p[i]
+      this.receiver[i]=b.opponent.p[i]
+      this.running[i]=b.opponent.v[i]
+    }
     this.bodies.clear()
     for(const id of ids){
       const v=w.state.vehicles[id]
-      if(v&&id!==w.actor.riding&&id!==w.actor.transition?.host&&id!==w.actor.righting?.id&&v.fall?.phase!=='loose'&&!v.coast)continue
+      // A driver can be an NPC. Sample the chassis in the same time frame as
+      // the seat and camera, including when viewed from the pavement.
+      if(v&&!v.service&&id!==w.actor.seated?.host&&id!==w.actor.riding&&id!==w.actor.transition?.host&&id!==w.actor.righting?.id&&v.fall?.phase!=='loose'&&!v.coast)continue
       if(!v&&(w.state.gates[id]?.dir===0||p.object(id).isSleeping()))continue
       this.bodies.set(id,{p:p.p(id),q:p.q(id),vehicle:v?{...v}:undefined})
     }
@@ -91,7 +108,17 @@ export class Presentation{
       if(vehicles===s.vehicles)vehicles={...s.vehicles}
       vehicles[id]=ride(b.vehicle,vehicles[id],t)
     }
-    return {...s,vehicles,actor:body(prev,a,t),tick:this.tick+t}
+    const shown={...s,vehicles,actor:body(prev,a,t),tick:this.tick+t}
+    const b=s.badminton
+    // Same display time for the racket, receiver, cork, trail and lens.
+    // Preserve exact contacts on faults. Never draw the reset from a
+    // landing point to a server, or across a replacement match.
+    if(b&&this.rally===b&&b.phase===this.phase&&(b.phase==='flight'||b.phase==='serve'||b.phase==='point')){
+      shown.badminton={...b,
+        shuttle:b.phase==='point'?b.shuttle:{...b.shuttle,p:lerp(this.cork,b.shuttle.p,t)},
+        opponent:{...b.opponent,p:lerp(this.receiver,b.opponent.p,t),v:lerp(this.running,b.opponent.v,t)}}
+    }
+    return shown
   }
   position(id:string,current:Vec):Vec{
     const b=this.fraction<1?this.bodies.get(id):undefined

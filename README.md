@@ -11,9 +11,15 @@
 
 引擎、玩法和校园建模都在本仓库的 **[`main`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/main)** 分支。请从这里 Fork，向同一个仓库提交 PR。[`gh-pages`](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/gh-pages) 存放网页发布文件。本项目由社区制作，非学校官方产品。
 
+**[去创客空间看夜景](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.maker18.door)**　按 **P** 点手机顶部的天气卡片，选「夜晚」，再按 **C** 走进展厅。也可以沿着[启林南连廊](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.qilin36.gallery)散步，或去[华山中庭](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.hs.yard)看树影。[拖动对比 16 处新旧画面](https://kevinyoung-kw.github.io/scau-four-seasons/studies/) · [给模型接灯光](engine/docs/practical-lighting.md)
+
+**[去四楼约阿澄打球](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#sport.bird.4)**　到场边长凳旁按 **E**，按 **1 / 2 / 3** 选练习、友谊或挑战。等阿澄起身、双方走到发接球区，按 **J** 发长球、**R** 发短球，高点按 **K** 扣杀。先得五分。按 **X** 可以提前结束。[单打操作与接入](engine/docs/badminton-singles.md)
+
+**[坐紫荆小巴](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#shuttle.taishan9)**　站在路边面向驶近的小巴，按 **E** 招手。也可按 **P** 打开「呼叫小八」，选站候车。到右侧踏步旁按 **F** 上车，再在手机里选「到站下车」。[五站环线与乘车](engine/docs/zijing-loop.md)
+
 **[去六一踢球](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#liuyi.kickoff)**　球旁按 **1** 自己踢，接着按 **2** 练点球、**3** 练任意球。按 **X**、**Esc** 或点记分条旁的「退出练习」可随时离开定位球练习。走到门边，按 **E** 找阿潘约五人制。用方向键移动，**S** 传球、**D** 蓄力射门，**T** 切换键位。[操作与开放接口](engine/docs/football.md) · [看台与场地](docs/model-deviations/liuyi.md) · [提袋上车与车顶载物](engine/docs/baskets.md)
 
-**坐车看校园**　坐上驾驶位，按 **M** 标记目的地，回到游戏后按 **I** 沿导航行驶，按 **O** 开关电影跟拍。手动转向、给油或刹车都能接管。手机在「出行」里操作。遇到走不通的路，车辆会先停下来。[驾驶控制](engine/src/systems/autodrive.ts) · [跟拍镜头](engine/src/view/travelShot.ts)
+**坐车看校园**　坐上驾驶位，按 **M** 标记目的地，回到游戏后按 **I** 沿导航行驶，按 **O** 开关电影跟拍。手动转向、给油或刹车都能接管。手机在「紫荆出行」里操作。遇到走不通的路，车辆会先停下来。[驾驶控制](engine/src/systems/autodrive.ts) · [跟拍镜头](engine/src/view/travelShot.ts)
 
 **查模型和素材**　从[在线美术库](https://kevinyoung-kw.github.io/scau-four-seasons/art/)查运行版和共建原件。可以直接打开[星湖桥模型](https://kevinyoung-kw.github.io/scau-four-seasons/art/#model.hsarch)、[华山东片源文件](https://kevinyoung-kw.github.io/scau-four-seasons/art/#project.huashan.precinct)，或到[北弯小球门](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.liuyiprops.arrival)看本次接入的场地器材。
 
@@ -21,9 +27,13 @@
 
 **宿舍与档案馆**　[华山 12 栋](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.hs17.open) · [华山 13 栋](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.hs17.mixed) · [天河区国家档案馆](https://kevinyoung-kw.github.io/scau-four-seasons/explore.html#district.tianhe.arrival)。去中心区的[华农档案馆](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.archives.atrium)请选「门厅」。[查投稿与运行模型的对应关系](engine/docs/campus-art.md)
 
-**本次发布**　[六一球场、自动驾驶与电影跟拍 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.5/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.5.zip) · [网页版本与校验值](game/runtime.lock.json)
+**本次发布**　[校园光影、树冠与展陈 · 2026-12-21](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261221.3/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261221.3.zip) · [网页版本与校验值](game/runtime.lock.json) · [同机位对照与验收](engine/docs/visual-fieldwork.md) · [本版改动](https://github.com/KevinYoung-Kw/scau-four-seasons/compare/wushan-engine-20261221.2...wushan-engine-20261221.3)
 
-**上一版**　[华山新路与五人制跟拍 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.4/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.4.zip) · [对应的网页构建](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/3695e930266fda3b65f0efa6b550f50982c011f6)
+**上一版**　[四楼羽毛球、紫荆小巴与手机更新 · 2026-12-21](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261221.2/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261221.2.zip) · [当时的网页版本](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/wushan-engine-20261221.2/game/runtime.lock.json) · [握拍和脚步修订](https://github.com/KevinYoung-Kw/scau-four-seasons/compare/wushan-engine-20261221.1...wushan-engine-20261221.2)
+
+**版本存档**　[六一球场、自动驾驶与电影跟拍 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.5/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.5.zip) · [对应的网页构建](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/5417e6b3c423a7a7aa2531429e7c2996af0d3350)
+
+**版本存档**　[华山新路与五人制跟拍 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.4/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.4.zip) · [对应的网页构建](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/3695e930266fda3b65f0efa6b550f50982c011f6)
 
 **版本存档**　[定位球、华山宿舍与天河区馆 · 2026-12-20](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261220.3/engine) · [整仓源码 ZIP](https://github.com/KevinYoung-Kw/scau-four-seasons/archive/refs/tags/wushan-engine-20261220.3.zip) · [对应的网页构建](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/2bd9d9cf0d01e1b922c8fb7d5d8e775a4f2071c0)
 

@@ -10,7 +10,8 @@ export function arrival(emit){
     const x=(i*43)%118-7,t=7+i%7,d=-(i*31%113)/9,w=i%3===1?3:5+i*11%13
     return '<i style="--x:'+x+'%;--t:'+t+'s;--d:'+d.toFixed(2)+'s;--w:'+w+'px"></i>'
   }).join('')
-  const markup=read('arrival.html').toString().replace('{{wind}}',wind)
+  const {repository}=JSON.parse(read('../../package.json'))
+  const markup=read('arrival.html').toString().replace('{{wind}}',wind).replace('{{repository}}',repository.url)
   const art=plates.map(name=>{
     const bytes=read('arrival/'+name+'.webp'),hash=createHash('sha256').update(bytes).digest('hex').slice(0,12)
     const path='arrival/'+name+'.'+hash+'.webp'

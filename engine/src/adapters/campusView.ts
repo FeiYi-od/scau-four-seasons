@@ -5,6 +5,12 @@ import * as T from 'three'
 import {registerLayer} from '../view/layers'
 import {createGrounds} from '../view/grounds'
 import {displayRegions} from './regionEnvelopes'
+import shells from './skylineBays.json'
+import exhibits from './exhibits.json'
+import {dressExhibit} from '../view/surfaceExhibits'
+import {gardenFoliage} from '../view/botany/garden'
+import {dressWindows} from '../view/surfaceWindows'
+import windows from './apertures.json'
 import {dressDecks} from '../view/surfaceDecks'
 import stationDecks from './surfaceDecks.json'
 import commons from './commonsDecks.json'
@@ -43,20 +49,32 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
   partition(grounds.root)
   const stream=w.def.atlas&&w.physics.stream?
     new Landscape(w.def.atlas,w.physics.stream.data,scene,grounds.grove,sky,compact,software,weather,grounds.noise,street,w.def.entities,
-      {lettering:gateInscription,structures:gateStructure,layers:gateLayers,screen:renderer.domElement}):undefined
-  if(regional&&stream)stream.installModels(displayRegions(regional),scene,compact,software,(entity,root)=>{
-    const finish=entity.view?.asset&&campusTiles[w.def.models[entity.view.asset].sha256]
+      {lettering:gateInscription,structures:gateStructure,layers:gateLayers,shells,screen:renderer.domElement}):undefined
+  // Signed material layers use authored vertex indices. Bind lights after
+  // these material clones and before any change of the mesh topology.
+  function building(root:T.Object3D,asset:string){
+    const hash=w.def.models[asset].sha256
+    const finish=campusTiles[hash]
     if(finish&&!software)tileFinish(root,finish,grounds.noise)
-    const asset=entity.view?.asset
-    if(asset)dressDecks(root,asset,w.def.models[asset].sha256,decks,stream.finishes,grounds.noise)
-    if(asset)orderSurfaces(root,asset,w.def.models[asset].sha256)
-    prepareRegion?.(root)
-    const update=campusInterior(root,compact||software)
+    dressDecks(root,asset,hash,decks,stream?.finishes,grounds.noise)
+    orderSurfaces(root,asset,hash)
+    if(!software){
+      if(stream)dressWindows(root,asset,hash,windows,stream.windowLight,compact,grounds.noise)
+      gardenFoliage(root,weather,compact)
+    }
+    prepareRegion?.(root,asset)
+    if(!software)dressExhibit(root,exhibits[asset as keyof typeof exhibits],hash,compact)
+  }
+  if(regional&&stream)stream.installModels(displayRegions(regional),scene,compact,software,(entity,root)=>{
+    if(entity.view?.asset)building(root,entity.view.asset)
+    else prepareRegion?.(root,entity.id)
+    const update=campusInterior(root,compact||software,undefined,()=>w.state.flags)
     street.bind(root)
     return update
   })
   const outdoor=new Set(scene.children.slice(firstOutdoor))
   const interior:T.Object3D[]=[]
+  const enclosed:T.Box3[]=[]
   const rooms:ReturnType<typeof campusInterior>[]=[]
   const installed=new Set(w.physics.stream?.data.layers?.cuts?.sites.map(s=>s.asset))
   const motors:NonNullable<ReturnType<typeof campusMotor>>[]=[]
@@ -70,11 +88,21 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
       if(entity.ride&&entity.view?.asset)campusMotor(mesh,w.def.models[entity.view.asset].sha256,entity.id,4,true)
     },
     attach(entity,mesh){
+      if(entity.tags?.includes('sport.indoor')){
+        const bounds=new T.Box3().setFromObject(mesh)
+        enclosed.push(bounds)
+        const surfaces:T.Object3D[]=[]
+        mesh.traverse(node=>{if(node.userData.courtId)surfaces.push(node)})
+        rooms.push(eye=>{
+          mesh.visible=bounds.containsPoint(eye)
+          if(mesh.visible)for(const court of surfaces)
+            court.visible=w.state.badminton?.phase==='invite'||court.userData.courtId!==w.state.badminton?.venue
+        })
+        return
+      }
       if(entity.view?.asset&&installed.has(entity.view.asset)){
-        const asset=entity.view.asset
-        dressDecks(mesh,asset,w.def.models[asset].sha256,decks,stream?.finishes,grounds.noise)
-        orderSurfaces(mesh,asset,w.def.models[asset].sha256)
-        rooms.push(campusInterior(mesh,compact||software,partition))
+        building(mesh,entity.view.asset)
+        rooms.push(campusInterior(mesh,compact||software,partition,()=>w.state.flags))
       }
       if(entity.ride&&entity.view?.asset){
         if(entity.tags?.includes('commuter'))prepareCommuter(mesh)
@@ -116,11 +144,14 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
       court?.update(eye,sky)
       for(const motor of motors)motor(w.state,eye)
       const near=Math.abs(eye.x-149)<74&&Math.abs(eye.z-545)<54
-      if(hall)hall.visible=Math.abs(eye.x-149)<273&&Math.abs(eye.z-545)<263
+      // Use the same indoor culling as the arena. The outdoor campus tile
+      // contains a façade railing that otherwise cuts through the room.
+      const inRoom=enclosed.some(room=>room.containsPoint(eye))
+      if(hall)hall.visible=!inRoom&&Math.abs(eye.x-149)<273&&Math.abs(eye.z-545)<263
       for(const node of interior)node.visible=near&&eye.z>509
       board?.(camera)
       grounds.update(seconds,eye,sky.leafTint)
-      stream?.update(camera,w.actor.v,seconds,near&&eye.x>123&&eye.x<186&&eye.z>534&&eye.z<564)
+      stream?.update(camera,w.actor.v,seconds,inRoom||near&&eye.x>123&&eye.x<186&&eye.z>534&&eye.z<564)
       stream?.sunlight(renderer,eye)
     }
   }

@@ -108,37 +108,10 @@
  #handset .apps .app-tile>svg{width:32px;height:32px}
  #handset .phone-foot{height:16px}
 }
-@media(max-height:480px) and (max-width:690px) and (orientation:landscape){
- #handset[data-page=garage] .phone-body{padding:0 2px 0 5px}
- #handset .mobility.grouped .bike-tabs button{gap:2px;font-size:12px;padding:0}
- .bike-tabs i{height:7px;width:7px}
- .ride-groups button{gap:2px;padding:0 3px;font-size:12px}
- .bike-telemetry{padding:9px 8px}
- .bike-ops button{gap:4px}
-}
 @media(max-width:370px){
  .touch.immersive #play{--dial:min(44vw,calc(100vw - var(--left) - var(--right) - 155px))}
  .touch.immersive #quick{gap:5px}
 }
-@media(prefers-reduced-motion:no-preference){
- #modal:not(.lifting):not(.stowing) #handset:not([data-page=home]) .phone-body{animation:pocket-enter .205s cubic-bezier(.2,.75,.25,1)}
- @keyframes pocket-enter{from{opacity:.6;transform:translateY(5px)}to{opacity:1;transform:none}}
-}
-
-#handset .bike-tabs.two-rows{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));padding:3px;gap:2px;border-radius:18px}
-#handset .bike-tabs.two-rows button{min-width:0;font-size:13px;height:34px}
-.mobility.grouped:has(.two-rows) .bike-scene{min-height:87px}
-@media(max-height:480px) and (orientation:landscape){
- #handset .bike-tabs.two-rows button{height:29px;font-size:12px}
- #handset .mobility.grouped:has(.two-rows) .bike-scene{min-height:70px}
-}
-@media(max-width:350px){
- #handset[data-page=garage] .phone-body{padding:0 9px}
- #handset .mobility.grouped .bike-scene{min-height:100px}
- #handset .mobility.grouped:has(.two-rows) .bike-scene{min-height:73px}
- #handset .bike-tabs.two-rows button{height:30px}
-}
-
 /* The glass, not the browser window, defines the scale of native apps.
    A virtual landscape turn, zoom and split-screen all keep this contract. */
 #handset{container:case / size}
@@ -152,22 +125,6 @@
  #handset .phone-body .suggest .row b{font-size:14px}
  #handset .bottom-apps .row{min-width:0;padding-inline:7px}
  #handset .phone-body .bottom-apps .row b{font-size:11px}
- #handset .bike-switch{gap:3px}
- #handset .ride-groups{gap:1px}
- #handset .ride-groups button{font-size:12px;gap:2px;padding:0 1px}
- #handset .ride-groups button svg{display:none}
- #handset .bike-picker{flex-basis:32px;height:34px}
- #handset .bike-telemetry{padding:12px 9px 10px;border-radius:16px}
- #handset .bike-mileage{padding:8px 0;margin-top:8px}
- #handset .bike-mileage div+div{padding-left:7px}
- #handset .bike-mileage strong,#handset .bike-where b{font-size:16px}
- #handset .bike-where button{height:36px;font-size:12px;padding:0 7px;gap:3px}
- #handset .bike-where small{font-size:10px}
- #handset .bike-location{font-size:11px}
- #handset .bike-ops{gap:4px}
- #handset .bike-ops button{font-size:13px;white-space:nowrap;padding:0 3px;min-height:40px;gap:4px}
- #handset .bike-ops svg{height:15px;width:15px}
- #handset .bike-tabs button{font-size:12px}
  #handset .fleet-filter button{font-size:12px;min-width:0;padding:3px}
  #handset .fleet-result{grid-template-columns:36px minmax(0,1fr) auto 9px;gap:3px;font-size:12px}
  #handset .fleet-result b{font-size:12px}
@@ -211,4 +168,42 @@
  #handset .apps .app-tile{gap:0;min-height:44px}
  #handset .phone-body .bottom-apps .row{min-height:32px}
  #handset .phone-foot{height:16px}
+}
+
+/* The travel handbook and the public project share a dock. App packs can
+   still overflow horizontally without pushing the project off the glass. */
+#handset .pocket-dock{display:flex;justify-content:center;align-items:stretch;gap:6px;min-width:0}
+#handset .pocket-dock .bottom-apps{margin:0;min-width:0;flex:0 1 auto;background:#10243475}
+#handset .pocket-dock .bottom-apps .row{min-height:42px;padding-inline:10px}
+#handset .pocket-dock .row b{overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#handset .source-link{
+  display:flex;flex:none;align-items:center;justify-content:center;gap:5px;min-height:42px;
+  font:570 13px/1.1 system-ui,sans-serif;padding:0 13px;color:#fff;text-decoration:none;
+  background:#10243496;box-shadow:inset 0 1px #ffffff40;border-radius:24px
+}
+#handset .source-link svg{width:17px;height:17px;stroke-width:1.85}
+#handset .source-link:focus-visible{outline:2px solid #ffdb93;outline-offset:-2px}
+#handset .source-link:active{background:#163245db}
+@media(hover:hover){#handset .source-link:hover{background:#203543e6}}
+@media(max-width:670px) and (orientation:portrait){
+  #hud.touch #modal{
+    padding-bottom:calc(max(env(safe-area-inset-bottom),13px) + clamp(118px,18dvh,151px));
+    padding-right:max(calc(env(safe-area-inset-right) + 8px),15px)
+  }
+  #hud.touch #handset{
+    width:clamp(225px,min(73vw,36dvh),318px);height:min(73dvh,147vw,636px);border-radius:clamp(30px,9vw,41px)
+  }
+}
+@media(max-height:515px) and (orientation:landscape){
+  #hud.touch #handset{width:clamp(242px,68dvh,294px)}
+}
+@container case (max-width:258px){
+  #handset .pocket-dock .bottom-apps .row{padding-inline:7px}
+  #handset .source-link{padding-inline:9px;font-size:12.5px}
+}
+@container case (max-height:470px){
+  #handset .pocket-dock .bottom-apps .row,#handset .source-link{min-height:38px}
+}
+@container case (max-height:330px){
+  #handset .pocket-dock .bottom-apps .row,#handset .source-link{min-height:34px}
 }

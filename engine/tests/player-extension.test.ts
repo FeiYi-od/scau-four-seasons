@@ -7,6 +7,7 @@ import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {checkCommand} from '../src/kernel/protocol'
 import {initialPersona,wearing} from '../src/systems/persona'
+import {lookKey,fromKey} from '../src/ui/clothing'
 await ready()
 
 function arena(){
@@ -98,4 +99,39 @@ test('fitting / optional cowl follows the student, independent of reel and saved
     ;(bad.state.appearance as any).mask=1
     assert.throws(()=>w.load(bad),/invalid-appearance/)
   }finally{w.dispose()}
+})
+
+test('wardrobe / repeatable favourites retain separates, tint and side through agent changes, saves and old favourites',t=>{
+  const w=arena(),copy=arena()
+  t.after(()=>{copy.dispose();w.dispose()})
+  const layer={bottom:'pearl',shoes:'runner',headwear:'bow',headColor:'wine',pinSide:'left'} as const
+  for(const key of ['home','court/track/runner','home/match/match/bow/wine','court/pearl/runner/bow/wine/left']){
+    const parts=fromKey(key)!
+    assert.equal(lookKey(wearing(initialPersona,parts)),key)
+  }
+  for(const bad of ['home/pearl','home/pearl/court/none/ink','home/pearl/court/cap/ink/left','home/match/match/clip/wine/no'])
+    assert.equal(fromKey(bad),undefined)
+  assert.ok(checkCommand({type:'appearance',pinSide:'front'}))
+  assert.ok(checkCommand({type:'appearance',model:'kite',headwear:'bucket'}))
+  assert.ok(checkCommand({type:'appearance',headColor:'unknown'}))
+  // Compare against an idle actor at the same tick, after spawn settling.
+  w.advance(20)
+  const event=w.run({type:'appearance',...layer},'agent').find(e=>e.type==='appearance.changed')
+  assert.equal(event?.data?.pinSide,'left')
+  assert.deepEqual(w.state.appearance,{...initialPersona,...layer})
+  w.run({type:'appearance',pinSide:'right'},'agent')
+  const save=w.save()
+  copy.resume(save)
+  assert.deepEqual(copy.state.appearance,{...initialPersona,...layer,pinSide:'right'})
+  copy.run({type:'appearance',headwear:'bucket'},'agent')
+  assert.equal(copy.state.appearance?.headColor,undefined)
+  assert.equal(copy.state.appearance?.pinSide,undefined)
+  assert.equal(copy.state.appearance?.bottom,'pearl')
+  const bad=copy.save()
+  bad.state.appearance!.pinSide='left'
+  assert.throws(()=>copy.resume(bad),/invalid-appearance/)
+  copy.run({type:'appearance',headwear:'auto',outfit:'home'},'agent')
+  assert.deepEqual(copy.state.appearance,initialPersona)
+  w.advance(copy.state.tick-w.state.tick)
+  assert.deepEqual(copy.actor.p,w.actor.p)
 })

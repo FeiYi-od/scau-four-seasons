@@ -106,3 +106,50 @@ test('small strokes survive distance filtering only on flagged signs, with ordin
   eye.rotateY(Math.PI);eye.updateMatrixWorld();partitions.update(eye)
   assert.equal(flagged.geometry.drawRange.count,0)
 })
+
+test('empty index cells suppress the draw, preserve child layers and restore only the original mask',()=>{
+  const group=new T.Group(),eye=new T.PerspectiveCamera(56,1,.05,125)
+  const mesh=new T.Mesh(new T.PlaneGeometry(4,4,40,40))
+  const child=new T.Mesh(new T.BoxGeometry(1,1,1))
+  mesh.add(child);group.add(mesh)
+  mesh.position.z=-32;mesh.layers.set(3);mesh.layers.enable(5)
+  const initial=mesh.layers.mask
+  const p=new Partitions(false,false)
+  p.add(group)
+  for(let i=0;i<3;i++){
+    eye.rotation.y=Math.PI;eye.updateMatrixWorld();p.update(eye)
+    assert.equal(mesh.geometry.drawRange.count,0)
+    assert.equal(mesh.layers.mask,0)
+    assert.equal(child.layers.mask,1)
+    assert(mesh.visible)
+    mesh.visible=false
+    eye.rotation.y=0;eye.updateMatrixWorld();p.update(eye)
+    assert.equal(mesh.layers.mask,initial)
+    assert(mesh.geometry.drawRange.count>0)
+    assert(!mesh.visible)
+    mesh.visible=true
+  }
+})
+
+test('a second camera sees the full instance envelope even after the first camera compacted the draw',()=>{
+  const group=new T.Group(),eye=new T.PerspectiveCamera(57,1,.05,175)
+  const mesh=new T.InstancedMesh(new T.BoxGeometry(),new T.MeshBasicMaterial(),100)
+  for(let i=0;i<mesh.count;i++){
+    const m=new T.Matrix4().makeScale(.5,1.5,1)
+    mesh.setMatrixAt(i,m.setPosition(0,0,i<50?-30:28))
+  }
+  group.add(mesh)
+  const p=new Partitions(false,false)
+  p.add(group)
+  const full=mesh.boundingSphere!.clone()
+  assert(mesh.frustumCulled)
+  assert(full.containsPoint(new T.Vector3(0,.75,28.5)))
+  assert(full.containsPoint(new T.Vector3(0,0,-30.5)))
+  for(const x of [0,Math.PI,0]){
+    eye.rotation.y=x;eye.updateMatrixWorld()
+    p.update(eye)
+    assert.equal(mesh.count,50)
+    assert(mesh.boundingSphere!.equals(full))
+    assert.equal(sourceInstance(mesh,12),x?62:12)
+  }
+})

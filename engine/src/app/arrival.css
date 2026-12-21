@@ -196,3 +196,18 @@
 #boot:not(.failed) .ws-loading{filter:drop-shadow(0 2px 3px #0c112299)}
 #boot .ws-shot.ws-enter .ws-hero img{animation-name:ws-enter-frame}
 @keyframes ws-enter-frame{from{transform:translateX(5.5%);opacity:.1}to{transform:none;opacity:1}}
+
+/* Visible on direct play links as well as a visit through the cover. */
+#boot .ws-project{
+  position:absolute;z-index:3;top:max(env(safe-area-inset-top),clamp(14px,3.3vh,43px));
+  right:max(env(safe-area-inset-right),clamp(16px,3.2vw,68px));
+  display:flex;align-items:center;gap:7px;padding:0 14px;min-height:42px;
+  background:#0c202bd1;color:var(--ivory);text-decoration:none;border:1px solid #fff3;
+  border-radius:24px;font:600 14px/1 system-ui,sans-serif;letter-spacing:.01em;
+  backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px)
+}
+#boot .ws-project b{font-size:13px;letter-spacing:.07em;font-weight:500;padding-right:9px;border-right:1px solid #fff6}
+#boot .ws-project svg{width:13px;height:13px;fill:none;stroke:var(--accent);stroke-width:2}
+#boot .ws-project:is(:hover,:focus-visible){background:#09232d;border-color:var(--accent)}
+#boot .ws-project:active{color:var(--accent)}
+@media(pointer:coarse){#boot .ws-project{min-height:44px;padding-inline:13px;gap:6px}}

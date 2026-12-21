@@ -18,6 +18,15 @@ const def=compile(loadSources('campus'),'campus')
 const s=surfaceFor(def)!,index=artDirectory(def,'.',true)
 const get=(args:object)=>searchArt(index,def,mapArtRequest.parse({schema:1,audit:true,...args}))
 
+test('art / background finish exposes its source without claiming surveyed buildings',()=>{
+  const row=get({id:'facade.context'}).items[0]
+  const d=row.detail as {geometry:string;surveyed:boolean;collisions:boolean;loops:number}
+  assert.equal(d.geometry,def.atlas!.geometry.sha256)
+  assert.equal(d.surveyed,false)
+  assert.equal(d.collisions,false)
+  assert.ok(d.loops>300)
+})
+
 test('art / find the district generator and exported mesh in the actual consuming model',()=>{
   const models=(query:string)=>get({query,kind:'model'}).items.map(r=>r.id).sort()
   assert.deepEqual(models('stone_bridge.py'),['model.hsarch','model.hslinks'])
@@ -35,6 +44,40 @@ test('art / common surfaces expose the production masks and authoring recipe per
     assert.equal(profile.recipe,'scripts/inspection/sitefit/commons.py')
     assert.ok(profile.surfaceFaces[style]>0)
     assert.equal(usage.find(u=>u.id===asset)?.count,Object.values(profile.surfaceFaces).reduce((a,b)=>a+b,0))
+  }
+})
+
+test('art / the foyer exhibition exposes editable plates and real desk and pot addresses',()=>{
+  const row=get({id:'exhibit.prints'}).items[0]
+  assert.deepEqual(row.assets,['maker18'])
+  const m=get({id:'model.maker18'}).items[0]
+  const {exhibition:p}=m.detail as {exhibition:typeof import('../src/adapters/exhibits.json').maker18&{definition:string}}
+  assert.equal(p.definition,'src/adapters/exhibits.json')
+  assert.equal(p.prints.panels.length,row.uses[0].count)
+  assert.ok([p.vessels,p.pots,p.sign,p.desk,p.prints,p.seats].every(r=>r.source.startsWith('taishan-maker18.')))
+})
+
+test('art / portable lighting has a signed model, independently editable circuits and real node addresses',()=>{
+  const row=get({id:'lighting.practical'}).items[0]
+  assert.equal(row.uses.length,10)
+  for(const {id,count} of row.uses){
+    const m=get({id:'model.'+id}).items[0]
+    const {illumination:p}=m.detail as {illumination:{definition:string;groups:{node:string;copies:number}[]}}
+    assert.equal(p.definition,'content/lighting/'+id+'.json')
+    assert.equal(p.groups.length,count)
+    assert.ok(p.groups.every(g=>g.node&&g.copies>=1))
+  }
+})
+
+test('art / shared facade finish links back to exact model runs and the generator',()=>{
+  const row=get({id:'facade.authored'}).items[0]
+  assert.equal(row.uses.length,19)
+  assert.equal(row.uses.reduce((sum,r)=>sum+r.count,0),90720)
+  for(const r of row.uses){
+    const model=get({id:'model.'+r.id}).items[0]
+    const {facade}=model.detail as {facade:{recipe:string;faces:Record<string,number>}}
+    assert.equal(facade.recipe,'scripts/inspection/sitefit/apertures.py')
+    assert.equal(Object.values(facade.faces).reduce((a,b)=>a+b,0),r.count)
   }
 })
 

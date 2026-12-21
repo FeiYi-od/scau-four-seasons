@@ -94,7 +94,7 @@ for(const map of maps){
   const guestBodies=shipCharacterFiles(def,payload,process.argv.includes('--builtin-avatars'))
   if(portraits)manifest.atelier=media('models/atelier.bin.gz')
   const raw=def.atlas&&readSpatialAsset(def.atlas.geometry)
-  const paths={},details={},presentation={},surface=def.atlas&&campus(def.atlas,raw)
+  const paths={},details={},presentation={},practicals={},surface=def.atlas&&campus(def.atlas,raw)
   const profile='content/authoring/campus-art.json'
   const cards=map==='campus'&&existsSync(profile)?JSON.parse(readFileSync(profile,'utf8')):{}
   const vehicleDetails=[...new Set(def.entities.flatMap(e=>e.view?.detailAsset?[e.view.detailAsset]:[]))]
@@ -102,6 +102,11 @@ for(const map of maps){
   if(fine&&def.models.huize)media(fine.path,fine)
   for(const [key,value] of activeModels(def)){
     paths[key]=media(value.path,value)
+    if(existsSync('content/lighting/'+key+'.json')){
+      const {fixtureFile}=await import('./lighting/practicals.ts')
+      const lights=fixtureFile(key,value,payload)
+      if(lights)practicals[key]=lights
+    }
     const card=cards[key]
     if(card?.model===value.sha256&&card.path==='campus/art/'+key+'.json.gz')
       presentation[key]=media(card.path,card)
@@ -135,7 +140,7 @@ for(const map of maps){
   if(!dev)offline[path]=def
   const regions=map==='campus'&&def.atlas?.layers?.length&&!process.argv.includes('--eager-sites')?
     (await import('./campus/model-regions.ts')).modelRegions(def)?.filter(r=>r.asset!=='huize'||!fine):undefined
-  manifest.maps[map]={title:def.title,version:def.version,paths,details,path,surface,regions,...Object.keys(presentation).length&&{presentation},
+  manifest.maps[map]={title:def.title,version:def.version,paths,details,path,surface,regions,...Object.keys(practicals).length&&{practicals},...Object.keys(presentation).length&&{presentation},
     ...maps.length>1&&{portraits},...guestBodies&&{guestBodies},...vehicleDetails.length&&{vehicleDetails}}
   if(map==='campus'&&def.atlas?.cover){
     // Optional presentation only. Never put aerial art in the physics or save key.
@@ -185,7 +190,7 @@ const client=(decoder='')=>build({
   inject:maps.includes('campus')?['src/adapters/campusView.ts']:[],
   entryPoints:['src/app/index.ts'],bundle:true,platform:'browser',format:'iife',outdir:'dist',write:false,
   target:['es2022','safari17','chrome118'],minify:!dev,charset:'utf8',legalComments:'external',metafile:true,
-  define:{__CONTACT_DECODER__:JSON.stringify(decoder),__BUILTIN_AVATARS__:String(process.argv.includes('--builtin-avatars')),__HAS_CAST__:String(!!manifest.characters?.length),__VEHICLE_RIG__:String(vehicleRig),__SPATIAL__:String(spatial),__GLB__:String(models)},loader:{'.woff2':'dataurl'}
+  define:{__HANDSET_ICONS__:JSON.stringify('data:image/webp;base64,'+readFileSync('art/handset/apps.webp','base64')),__CONTACT_DECODER__:JSON.stringify(decoder),__BUILTIN_AVATARS__:String(process.argv.includes('--builtin-avatars')),__HAS_CAST__:String(!!manifest.characters?.length),__VEHICLE_RIG__:String(vehicleRig),__SPATIAL__:String(spatial),__GLB__:String(models)},loader:{'.woff2':'dataurl'}
 })
 const {outputFiles,metafile}=await client(worker)
 const js=outputFiles.find(f=>f.path.endsWith('.js')).text

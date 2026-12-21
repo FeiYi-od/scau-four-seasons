@@ -117,3 +117,33 @@ test('soft rounds / temporary flight flags are restored even after an interrupte
   assert(body.isCcdEnabled())
   assert(Math.abs(p.world.timestep-DT)<1e-8)
 })
+
+test('soft rounds / a distant shuttle costs no extra solver steps, but a crossing chassis keeps CCD',()=>{
+  const flight=(near:boolean)=>{
+    const e=pellet('round',[825,1.18,-287],true)
+    const panel=box('coach',[near?825:75,1.18,-287.94],[.65,1.2,1.6])
+    panel.body!.mode='kinematic'
+    panel.ride={frontHub:[0,.2,-.5],rearHub:[0,.2,.5],steeringPivot:[0,.46,-.35],steeringAxis:[0,1,0],
+      offset:[0,.62,0],seat:[0,.72,.21],grip:[.22,1,-.18],foot:[.08,.23,-.08],
+      wheelRadius:.2,wheelbase:1,maxSpeed:8,summon:true,parking:[]}
+    const w=new World(lab([e,panel],undefined,false)),p=w.physics
+    try{
+      p.warp(e.id,e.p,undefined,[0,0,-18])
+      const bus=p.object(panel.id)
+      p.watchChassis(panel.id)
+      bus.setNextKinematicTranslation({x:panel.p[0]+.015,y:panel.p[1],z:panel.p[2]+.03})
+      bus.setNextKinematicRotation({x:0,y:.04,z:0,w:Math.sqrt(1-.04**2)})
+      const flags:boolean[]=[],solve=p.world.step.bind(p.world)
+      p.world.step=(...args)=>{flags.push(p.object(e.id).isCcdEnabled());solve(...args)}
+      p.step(()=>{})
+      assert.ok(p.object(e.id).isCcdEnabled())
+      return {steps:p.contactSteps,v:p.velocity(e.id)[2],flags}
+    }finally{w.dispose()}
+  }
+  const clear=flight(false),bus=flight(true)
+  assert.deepEqual(clear.flags,[false])
+  assert.equal(clear.steps,1)
+  assert.ok(clear.v<-17.9)
+  assert.ok(bus.steps>1&&bus.flags.every(Boolean))
+  assert.ok(bus.v>0,'round did not bounce off the moving panel')
+})

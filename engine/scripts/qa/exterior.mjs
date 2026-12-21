@@ -5,7 +5,56 @@ import {launch} from '../chrome.mjs'
 import {mkdirSync,writeFileSync,readFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 // The same low angle can expose a gap concealed by the third-person camera.
-const cameras=process.env.QA_FIXTURES==='1'?[
+const cameras=process.env.QA_PANES==='1'?[
+ ['veil','district.infobldg.gallery',[-492,5.42,52],[-511,9.2,43],17.62],
+ ['reading','district.infobldg.gallery',[-492,5.42,52],[-511,9.2,43],20.3],
+ ['sweep','district.infobldg.gallery',[-499,8.2,49],[-509,10.4,47],20.3],
+ ['doorIn','district.infobldg.gallery',[-536.65,5.9,52.1],[-537.63,5.62,58.4],11],
+ ['doorOut','district.infobldg.gallery',[-535,5.65,59.8],[-537.43,5.6,53.42],17.6],
+ ['bed','district.infobldg.gallery',[-537.09,5.69,53.19],[-538.1,5.283,51.32],10.3],
+ ['bedNight','district.infobldg.gallery',[-537.09,5.69,53.19],[-538.1,5.283,51.32],21.5],
+ ['archives','district.archives.entry',[-470,5.7,-67],[-466,8,-98],20.2],
+ ['dingying','district.dingying.entry',[-509,1.3,117],[-507,5,98],18.53],
+ ['dingyingPM','district.dingying.entry',[-509,1.3,117],[-507,5,98],14.33],
+ ['hotel','district.zhuyuan.entry',[-215,2.9,313],[-214,6.4,286],20.2],
+ ['qilin','district.qilin31.south',[977,-5.5,-82],[967,0,-105],21.3],
+ ['qilin35','district.qilin35.front',[970,-6.32,-174],[970,3,-200],20.1],
+ ['maker','district.maker18.north',[1049.4,.2,667.8],[1059.24,.75,667.87],21.6],
+ ['makerPM','district.maker18.north',[1049.4,.2,667.8],[1059.24,.75,667.87],10.4],
+ ['desk','district.maker18.door',[1056.29,.42,667.2],[1060.71,.15,667.9],19.94],
+ ['lobby','district.maker18.door',[1057.84,.40,669.1],[1060.8,.24,667.6],10.2],
+ ['path','district.maker18.north',[1052.47,.37,665.2],[1057.06,.28,668.3],19.3],
+ ['gallery','district.qilin31.bridge',[976.69,-6.47,-103.99],[959,-6.69,-103.77],20.6],
+ ['stairLake','district.poyang.court',[-318.22,-8.77,404.78],[-307.42,-6.58,400.03],19.25],
+ ['gateGlobe','district.huijinggate.entry',[953.32,-5.63,711.33],[951.76,-5.77,705.02],19.36],
+ ['poolHall','district.eastpool.hall',[702.15,-1.46,432.12],[696.63,-1.78,432.32],20.3],
+ ['q32','district.qilin32.entry',[946.84,-3.39,-130.13],[917.21,-3.58,-130.09],18.8],
+ ['q36','district.qilin36.gallery',[914.14,-.026,-217.21],[887.36,-.21,-217.10],21],
+ ['q37','district.qilin37.yard',[843.2,-6.1,-281.2],[827.39,-1.54,-280.1],19.2],
+ ['q40','district.qilin40.gallery',[833.19,-3.12,-296.53],[873.80,-3.05,-296.29],20.8],
+ ['q40lamp','district.qilin40.front',[901.93,-6.29,-321.2],[905,-1.1,-305.2],20.8],
+ ['prints','district.maker18.door',[1058.77,.41,668.42],[1058.96,.42,671.36],19.94],
+ ['etch','district.maker18.door',[1057.84,.46,667.55],[1058.96,.36,664.46],13.44],
+ ['sprout','district.maker18.door',[1058.98,.038,665.82],[1059.79,-.59,666.45],19.94],
+ ['sunTrail','campus.avenue',[832.91,-2.06,484.09],[861,-.8,487.1],7.68],
+ ['canopy','campus.avenue',[839.96,-2.45,479.74],[861,-2.1,481.17],8.12],
+ ['shade','campus.avenue',[842.12,-2.45,491.1],[861,-.93,492.93],7.87],
+ ['redSun','campus.avenue',[846.7,-2.86,490.83],[808,-.4,491.92],17.52],
+ ['overcast','campus.avenue',[839.96,-2.45,479.74],[861,-2.1,481.17],8.12,'overcast'],
+ ['canopyNight','campus.avenue',[839.96,-2.45,479.74],[861,-2.1,481.17],22.36],
+ ['bankRise','campus.east-bank',[615.1,5.41,483.66],[645,6.12,485.16],7.43],
+ ['greenway','campus.ningyin',[-517.78,2.11,-294.47],[-546,3.64,-289.2],17.61],
+ ['bankShade','campus.ningyin',[-514.74,1.45,-294.7],[-482,2.39,-285.2],8.67],
+ ['radiance','campus.lake',[-821.76,-4.6,238.09],[-847,-3.31,243],17.92],
+ ['lobbySun','campus.hs.yard',[-1085.81,3.95,-383.14],[-1059,5.84,-380.1],8.1],
+ ['hallSun','campus.hs.lobby',[-1080.1,3.19,-389.9],[-1068,3.47,-386.9],7.16],
+ ['riseEast','campus.lake',[-821.76,-4.6,238.09],[-847,-3.31,243],8.3],
+ ['bayNight','campus.lake',[-821.76,-4.6,238.09],[-847,-3.31,243],20.35],
+ ['closeBays','campus.lake',[-841.41,-4.8,258.4],[-846,-2.32,250],9.35],
+ ['alley','campus.lake',[-849,-5.55,245],[-859,-1.14,249.3],10.57],
+ ['crossing','campus.lake',[-829,-4.5,227],[-858,-.32,255],10.26],
+ ['bayRain','campus.lake',[-829,-4.5,227],[-858,-.32,255],17.12,'rain']
+]:process.env.QA_FIXTURES==='1'?[
  ['gateFront','campus.gate',[-134.77,-2.35,561.74],[-133.95,-3.99,553.47],8.6],
  ['gateNoon','campus.gate',[-134.77,-2.35,561.74],[-133.95,-3.99,553.47],12.6],
  ['gateDusk','campus.gate',[-134.77,-2.35,561.74],[-133.95,-3.99,553.47],17.55],
@@ -77,7 +126,7 @@ try{
      const rejected=w.events(0).events.some(e=>e.type==='command.rejected')
      const actor=w.data().state.actor.p
      return {camera,image,tick,actor,draws:metrics.draws,triangles:metrics.triangles,
-       weather:w.data().state.weather,rejected,fixtures:metrics.campus?.stream?.fixtureShadows}
+       weather:w.data().state.weather,rejected,practicals:metrics.practicals,fixtures:metrics.campus?.stream?.fixtureShadows}
    },{eye,target,hour,mode,id,place})
    assert.deepEqual(errors,[])
    assert(!frame.rejected,key)
@@ -90,7 +139,7 @@ try{
    if(compare){
      const ref=compare.find(r=>r.key===key)
      assert(ref,key)
-     for(const k of ['camera','tick','weather'])assert.deepEqual(frame[k],ref[k],key+' '+k)
+     for(const k of ['camera','tick','weather'])assert.deepEqual(JSON.parse(JSON.stringify(frame[k])),ref[k],key+' '+k)
      assert.deepEqual({hour,viewport},{hour:ref.hour,viewport:ref.viewport},key)
    }
    place=id

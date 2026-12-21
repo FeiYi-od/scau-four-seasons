@@ -15,6 +15,26 @@ import {BadmintonView} from '../src/view/badminton'
 
 const center:Vec=[13,1.73,-34]
 
+test('a carried racket closes the fingers across a walk, a quiet stance and release',()=>{
+  const model=Uint8Array.from(gunzipSync(readFileSync('public/models/player.bin.gz'))).buffer
+  const human=createAvatar(model)
+  try{
+    for(const speed of [0,1.87,3.88,0]){
+      const pose=(right:number)=>{
+        for(let i=0;i<12;i++)human.update({dt:DT,time:1+i*DT,action:'free',propGrip:{right,clearance:.11},
+          yaw:0,speed,strafe:0,grounded:true,vertical:0,charge:0,release:0,steer:0,pitch:.08,carry:null,ride:null,held:null})
+        const {handR,handL,tipsR,tipsL}=human.rig
+        return [handR.quaternion.angleTo(tipsR.quaternion),handL.quaternion.angleTo(tipsL.quaternion)]
+      }
+      const closed=pose(1)
+      assert(closed[0]>1.65,'a loaded palm must stay closed while walking')
+      assert(closed[1]<1.62,'do not mirror the racket hand')
+      const released=pose(0)
+      assert(released[0]<closed[0]-.33,'fingers relax after putting the racket back')
+    }
+  }finally{human.dispose()}
+})
+
 test('real wrist rig meets the cork on both sides, including an overhead return and a low counter',()=>{
   const model=Uint8Array.from(gunzipSync(readFileSync('public/models/player.bin.gz'))).buffer
   const b=createBadminton(center,0),a={...badmintonStart(center),v:[0,0,0] as Vec}
@@ -44,6 +64,9 @@ test('real wrist rig meets the cork on both sides, including an overhead return 
         const tools=scene.getObjectsByProperty('name','singles-racket')
         assert.equal(tools.length,2)
         const tool=tools[e.side==='player'?0:1]
+        const carrier=e.side==='player'?human.root:scene.getObjectByName('singles-opponent')!
+        const palm=carrier.getObjectByName('handR')!.localToWorld(new T.Vector3(-.028,-.073,0))
+        assert(tool.getWorldPosition(new T.Vector3()).distanceTo(palm)<.002,'the handle belongs in the closed palm')
         const delta=tool.worldToLocal(new T.Vector3(...e.p)).sub(new T.Vector3(0,.476,0))
         assert(Math.abs(delta.z)<.022&&delta.length()<.075,
           e.side+' '+e.shot+' missed the string bed by '+delta.length()+' m')

@@ -25,3 +25,7 @@ The data used in this project was obtained from mocap.cs.cmu.edu. The database w
 ## 环境与动作声音
 
 [音效索引](../content/audio/index.json)记录使用豆包音频模型生成的原片摘要与游戏切片。随游戏提供处理后的音效、切片脚本及音库构建工具。生成素材不适用程序的 MIT 许可。
+
+## 手机与衣柜
+
+[手机图集](handset/README.md)使用 Gemini Nano Banana 3 辅助生成并由本项目排版处理，保留独立美术来源，程序的 MIT 许可不覆盖该生成图集。GitHub 标志来自 Octicons，出处与 MIT 声明见 [appMarks.ts](../src/ui/appMarks.ts)。壁纸、手机外壳、帽子与发饰为引擎程序绘制和建模，玩家拍摄的自选壁纸只保存在本地。

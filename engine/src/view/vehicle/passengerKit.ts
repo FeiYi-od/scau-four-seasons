@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import {Euler,Matrix4,Object3D,Quaternion,Vector3} from 'three'
 import type {Actor} from '../../kernel/protocol'
+import {reliefManifest,type Relief} from '../../systems/shuttleFoot'
+import {manifest,type Service} from '../../systems/shuttleService'
 
 /** Rig v2 stores both webbing poses at full size. Only the occupied
  * position is latched, including when restoring a saved passenger. */
@@ -17,13 +19,21 @@ export function passengerKit(nodes:Map<string,Object3D>){
     harness.set(slot,[open,closed])
   }
   let active=''
-  function update(actor:Actor,host:string){
+  function update(actor:Actor,host:string,service?:Service,tick=0,relief?:Relief){
     const key=actor.riding===host?'00':actor.seated?.host===host?actor.seated.slot.slice(-2):''
-    if(key===active)return
-    const prev=harness.get(active),next=harness.get(key)
-    if(prev){prev[0].visible=true;prev[1].visible=false}
-    if(next){next[0].visible=false;next[1].visible=true}
-    active=key
+    const crew=service?manifest(host,service,tick):relief&&reliefManifest(host,relief,tick)
+    const t=actor.transition
+    const sliding=relief?.returning!==undefined||service&&t?.host===host&&t.kind==='mount'&&t.index/t.duration>.04
+    const driver=sliding?'':crew?.driver.seat.slice(-2)??''
+    const closed=key+driver+
+      (crew?.riders.find(r=>r.progress===1)?.seat.slice(1)??'')
+    if(closed===active)return
+    for(const [id,[open,belt]] of harness){
+      belt.visible=key===id||id===driver||
+        !!crew?.riders.some(r=>r.progress===1&&r.seat==='s'+id)
+      open.visible=!belt.visible
+    }
+    active=closed
   }
   return {update,radio:handset(nodes)}
 }

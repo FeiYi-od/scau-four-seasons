@@ -45,14 +45,14 @@ export function turnSample(f?:Facing){
 
 /** One update per physics tick. A seat, vehicle or transfer owns the root
  * during contact. Turning the view never steers that host. */
-export function advanceFacing(a:Actor,moving:number,hostYaw?:number,loadLimit=Infinity,receiving=false){
+export function advanceFacing(a:Actor,moving:number,hostYaw?:number,loadLimit=Infinity,receiving=false,guideYaw?:number){
   const f=a.facing??=face(a.yaw)
   const before=f.yaw,previousRate=f.rate
   f.rate=0
   // A planted final step can hold a walking heading indefinitely. Once
   // suspended it must yield, even on a touch stick still held forwards.
   const airborne=!a.grounded&&!!(a.flight||a.tether)
-  if(hostYaw===undefined&&!airborne&&!receiving&&steerOnFoot(a,f,moving,previousRate))return
+  if(guideYaw===undefined&&hostYaw===undefined&&!airborne&&!receiving&&steerOnFoot(a,f,moving,previousRate))return
   delete f.course
   if(hostYaw!==undefined||!a.grounded||moving>.13){
     if(f.pivot){if(f.pivot.index*2>=f.pivot.duration)f.steps++;delete f.pivot}
@@ -69,7 +69,7 @@ export function advanceFacing(a:Actor,moving:number,hostYaw?:number,loadLimit=In
       return
     }
     const maxRate=a.grounded?Math.min(7.5,4.8+moving*.54,loadLimit):Math.min(2.35,loadLimit)
-    const diff=wave(a.yaw-before)
+    const diff=wave((guideYaw??a.yaw)-before)
     const amount=Math.abs(diff)<.0004?diff:diff*(1-Math.exp(-(a.grounded?15:5)*DT))
     f.yaw=wave(before+clamp(amount,-maxRate*DT,maxRate*DT))
   }else{

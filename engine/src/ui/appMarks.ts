@@ -1,57 +1,79 @@
 // SPDX-License-Identifier: MIT
-// App artwork is independent from the monochrome HUD symbols. A handset
-// also carries its small outline, for the 3D character's 224px screen.
+// The HUD symbols stay monochrome. The launcher and the small physical
+// display in the player's hand use the very same 4×4 RGBA source.
 import {btn,esc,ico,type Icon} from './icons'
-
-const pictures:Record<string,string>={
-  garage:`<path d="M1 42Q39 27 64 34v30H0Z" fill="#0572db" opacity=".46"/>
-    <g fill="#1952a3" stroke="#daffff" stroke-width="2">
-    <circle cx="15" cy="42" r="7.8"/><circle cx="49" cy="42" r="7.8"/></g>
-    <g stroke="#fff" stroke-width="3" fill="none"><path d="M15 42h18q3 0 5-5l5-13m6 18-7-25h-6"/></g>
-    <path fill="#eefeff" d="M5 36q5-10 23-9l5 10H22q-7-7-17-1m33 0q9-10 20-1l-1 2q-9-5-19 2Z"/>
-    <path fill="#133870" d="M10 26q0-3 3-3h13q4 0 4 5H10Z"/>
-    <path fill="#ffe76c" d="M43 21h13l-2 7h-9z"/>
-    <path stroke="#f3ffff" stroke-width="2" d="M7 18h12m-7-5h14m18 7 5-7"/> `,
-  activities:`<g transform="rotate(-28 32 32)"><circle cx="32" cy="32" r="21" fill="#fff8de"/>
-    <path stroke="#f87432" fill="none" stroke-width="2.9" d="M10.5 32h43M32 10.5v43M17 16.5q16 15.5 0 31m30 0q-16-15.5 0-31"/></g>
-    <path fill="#fff" opacity=".5" d="M12 34Q17 12 39 14Q17 22 12 34Z"/>`,
-  photo:`<path fill="#343842" d="M7 25q0-6 6-6h7l4-6h16l4 6h7q6 0 6 6v20q0 6-6 6H13q-6 0-6-6Z"/>
-    <path fill="#171a21" d="M7 26h50v18H7Z"/>
-    <circle cx="32" cy="33" r="14.9" fill="#a9b0ba"/><circle cx="32" cy="33" r="13.2" fill="#080e1c"/>
-    <circle cx="32" cy="33" r="10.2" fill="#263f70"/><circle cx="32" cy="33" r="7.6" fill="#121b34"/>
-    <circle cx="28" cy="29" r="4.1" fill="#8afaff" opacity=".69"/>
-    <circle cx="38" cy="38" r="2.8" fill="#b3a0ff" opacity=".78"/><circle cx="49" cy="24" r="2.3" fill="#ffe077"/>`,
-  gear:`<g fill="none" stroke-width="4" stroke="#77472a"><rect x="25" y="8" rx="5" width="14" height="11"/>
-    <path d="M13 30v18m38-18v18" stroke-width="7"/></g>
-    <path d="M14 28q0-15 18-15t18 15v21q0 6-6 6H20q-6 0-6-6Z" fill="#fff6d9"/>
-    <path d="M20 29q1-10 12-10t12 10" fill="none" stroke="#ffc45b" stroke-width="3"/>
-    <rect x="19" y="34" width="26" height="16" rx="5" fill="#ee913c"/><path d="M22 39h20" stroke="#8d4632" stroke-width="2"/>
-    <path d="M37 38h3v6h-3z" fill="#fff5a0"/><rect x="28" y="24" width="8" height="5" rx="2" fill="#904932"/>`,
-  saves:`<path d="M9 19q0-4 4-4h12l5 5h20q4 0 4 5v20H9z" fill="#06836c"/>
-    <rect x="13" y="23" width="38" height="21" rx="3" fill="#b3ffdc"/>
-    <path fill="#fff" d="M7 27h50l-4 20q-1 5-6 5H17q-5 0-6-5Z"/>
-    <circle cx="32" cy="39" r="9.6" fill="#0bad86"/><path stroke="white" d="M32 33v7l4 2" fill="none" stroke-width="2.5"/>`,
-  closet:`<path d="M17 17 24 14l8 6 8-6 7 3 12 11-8 8-5-4v19H18V32l-5 4-8-8Z" fill="#fff4f5"/>
-    <path d="M25 15q6 13 14 0M20 46h24" fill="none" stroke="#ffabc6" stroke-width="3.2"/>
-    <path d="M35 27h8v6l-4 3-4-3Z" fill="#ec6691"/>`,
-  missions:`<path d="M9 20 24 14l16 6 15-6v33l-15 5-16-5-15 5Z" fill="#fff9e8"/>
-    <path d="M24 14v33l16 5V20Z" fill="#c3cdef"/>
-    <path d="M16 42q5-14 14-9t15-7" stroke="#44518f" stroke-width="2.8" stroke-dasharray="3 5"/>
-    <circle cx="16" cy="42" r="3.4" fill="#5668c0"/>
-    <path d="M42 32V10l12 5-12 6" fill="#ffad45" stroke="#cf6415" stroke-width="2.2"/>`,
-  help:`<path d="M10 16q13-5 22 2 9-7 22-2v34q-11-5-22 1-11-6-22-1Z" fill="#fafaff"/>
-    <path d="M32 20v29M16 24q6-2 11 1m-11 6q6-2 11 1m-11 6q6-2 11 1" fill="none" stroke="#928aff" stroke-width="2.3"/>
-    <path d="M39 14h9v19l-4-4-5 4Z" fill="#ffcb5c"/>`,
-  settings:`<g stroke="#435060" stroke-width="5.2">
-    ${Array.from({length:12},(_,i)=>'<path d="M32 9v6" transform="rotate('+i*30+' 32 32)"/>').join('')}</g>
-    <circle cx="32" cy="32" r="19.4" fill="#455261"/><circle cx="32" cy="32" r="14" fill="#eff3fc"/>
-    <circle cx="32" cy="32" r="11.3" fill="#748295"/><circle cx="32" cy="32" r="7.5" fill="#dce6f0"/>
-    <circle cx="32" cy="32" r="5.8" fill="#445668"/>`,
+import {repository} from '../../package.json'
+declare const __HANDSET_ICONS__:string
+let sheet:HTMLImageElement|undefined
+export function loadMarks(panel:HTMLElement,ready:()=>void){
+  if(typeof __HANDSET_ICONS__==='undefined')return
+  if(!sheet){
+    sheet=new Image()
+    sheet.decoding='async'
+    sheet.src=__HANDSET_ICONS__
+  }
+  panel.style.setProperty('--marks','url("'+sheet.src+'")')
+  if(!sheet.complete)sheet.addEventListener('load',ready,{once:true})
 }
-export function appTile(action:string,symbol:Icon,title:string){
-  const mark=pictures[action]
-  if(!mark)return btn(action,symbol,title,'<span>'+esc(title)+'</span>','app-tile')
-  return '<button type="button" class="app-tile" data-action="'+esc(action)+'" aria-label="'+esc(title)+'">'+
-    '<svg class="app-art" viewBox="0 0 64 64" fill="none" stroke="none" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+mark+'</svg>'+
-    '<i hidden>'+ico(symbol)+'</i><span>'+esc(title)+'</span></button>'
+const cells=['garage','gear','photo','closet','missions','activities','powers','saves',
+  'shuttle','album','settings','help','phone','weather','wallpapers','mail']
+/*! Official GitHub mark, https://github.com/primer/octicons/blob/main/icons/mark-github-24.svg
+MIT License
+
+Copyright (c) 2026 GitHub Inc.
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE. */
+const git='M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943'
+export const gitMark='<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="'+git+'"/></svg>'
+export function mark(action:string){
+  const cell=cells.indexOf(action)
+  if(action==='github')return '<i class="app-mark code" aria-hidden="true">'+gitMark+'</i>'
+  if(cell<0)return ''
+  return '<i class="app-mark" aria-hidden="true" style="background-position:'+(cell%4*100/3)+'% '+(Math.floor(cell/4)*100/3)+'%"></i>'
+}
+export function appTile(action:string,symbol:Icon,title:string,image=action){
+  const art=mark(image)
+  if(!art)return btn(action,symbol,title,'<span>'+esc(title)+'</span>','app-tile')
+  return '<button type="button" class="app-tile" data-action="'+esc(action)+'" data-image="'+esc(image)+'" aria-label="'+esc(title)+'">'+
+    art+'<i hidden>'+ico(symbol)+'</i><span>'+esc(title)+'</span></button>'
+}
+export function drawMark(ctx:CanvasRenderingContext2D,id:string,x:number,y:number,size:number){
+  const cell=cells.indexOf(id)
+  if(id==='github'){
+    ctx.save();ctx.translate(x-size/2,y-size/2);ctx.scale(size/24,size/24)
+    ctx.beginPath();ctx.roundRect(0,0,24,24,5.9);ctx.fillStyle='#151824';ctx.fill()
+    ctx.translate(3,3);ctx.scale(.75,.75);ctx.fillStyle='white';ctx.fill(new Path2D(git));ctx.restore()
+    return true
+  }
+  if(!sheet?.naturalWidth||cell<0)return false
+  const s=sheet.naturalWidth/4,width=size*1.1
+  ctx.drawImage(sheet,(cell%4)*s,Math.floor(cell/4)*s,s,s,x-width/2,y-width/2,width,width)
+  return true
+}
+export function projectPage(){
+  const link=(path:string,icon:Icon,text:string,description:string)=>
+    '<a target="_blank" rel="noopener noreferrer" href="'+esc(repository.url+path)+'">'+ico(icon)+
+    '<span><b>'+text+'</b><small>'+description+'</small></span>'+ico('go')+'</a>'
+  return '<section class="project-app"><header>'+mark('github')+'<b>游历五山</b><small>KevinYoung-Kw / scau-four-seasons</small></header>'+
+    link('','github','打开开源仓库','查看项目与最新版本')+
+    link('/tree/main/'+repository.directory,'axes','五山引擎','运行、调试与扩展')+
+    link('/tree/main/game','game','自定义玩法','创建你的第一个玩法包')+
+    link('/blob/main/CONTRIBUTING.md','cube','共建指南','建筑、角色与玩法投稿')+
+    link('/issues','info','反馈问题','报告故障或提出建议')+'</section>'
 }

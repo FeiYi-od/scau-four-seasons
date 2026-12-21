@@ -9,6 +9,7 @@ import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
 import type {Vec} from '../src/content/schema'
+import {campusInterior} from '../src/adapters/campusInterior'
 import {World} from '../src/kernel/world'
 import {ready} from '../src/kernel/physics'
 import {planTransfer} from '../src/systems/transfer'
@@ -186,5 +187,87 @@ test('All public chairs have distinct cushion sources and clear transfers, inclu
       assert(!w.actor.seated&&w.actor.grounded&&w.physics.canStand(w.actor.p))
     }
     assert.equal(sources.size,32)
+  }finally{w.dispose()}
+})
+
+test('Three arrangements share one gallery, swapping render and physical walls together on travel and restore',async()=>{
+  await ready()
+  const w=new World(def)
+  try{
+    const bytes=gunzipSync(readFileSync('public/'+def.models.tianhe.path))
+    const loader=new GLTFLoader().register(()=>({name:'no_browser_images',loadTexture:async()=>new T.Texture()}))
+    const {scene}=await loader.parseAsync(Uint8Array.from(bytes).buffer,'')
+    const update=campusInterior(scene,false,undefined,()=>w.state.flags)
+    const probes=[at(4.65,7.5,6.14),at(2.9,5.41,6.14),at(-1.5,1.76,6.14)]
+    const verify=(active:number)=>{
+      w.advance(12)
+      assert(w.actor.grounded&&Math.abs(w.actor.p[1]-2.7)<.05)
+      for(const key of ['gallery','kapok','family']){
+        const path=def.paths.find(p=>p.destination===id+key)!
+        const end=path.points.at(-1)!,landing=path.points.at(-2)!
+        assert.deepEqual(end,w.defs.get(id+key)!.p)
+        for(let i=0;i<=40;i++){
+          const p=landing.map((x,k)=>x+(end[k]-x)*i/40) as Vec
+          assert(w.physics.canStand(p),'blocked '+key+' in layout '+active)
+        }
+      }
+      update(new T.Vector3(0,6,0))
+      const visible=new Set<string>()
+      scene.traverseVisible(n=>{if(n.userData.layout)visible.add(n.userData.layout)})
+      assert.deepEqual([...visible],['layout.tianhe.'+active])
+      for(const [i,p] of probes.entries())assert.equal(w.physics.canStand(p),i!==active,'layout '+active+' probe '+i)
+    }
+    const visit=(key:string)=>{
+      const e=w.run({type:'travel',id:id+key})
+      assert(e.some(row=>row.type==='actor.travelled'),JSON.stringify(e))
+    }
+    visit('gallery');verify(0)
+    const legacy=w.save()
+    delete legacy.state.flags['layout.tianhe']
+    legacy.version=legacy.compatibility='d37a4f990f2dde9ae5c8d2ddcdae2910003609b5300c11158757f1272e948832'
+    visit('kapok');verify(1)
+    const saved=w.save()
+    visit('family');verify(2)
+    assert.equal(w.resume(legacy),'upgrade');verify(0)
+    w.load(saved);verify(1)
+    visit('gallery');verify(0)
+  }finally{w.dispose()}
+})
+
+test('Tianhe keeps the gallery choices without the disconnected upper hall',()=>{
+  const siteEntities=def.entities.filter(e=>e.id.startsWith(id))
+  assert.deepEqual(siteEntities.filter(e=>e.anchor?.travel).map(e=>e.id.slice(id.length)).sort(),
+    ['arrival','family','gallery','kapok','lobby'])
+  assert(!siteEntities.some(e=>e.id.startsWith(id+'hall')))
+  assert(!ground.levels(-523,-580).some(l=>/tianhe-(auditorium|stage)/.test(l.id)))
+  const bytes=gunzipSync(readFileSync('public/'+def.models.tianhe.path))
+  const model=JSON.parse(bytes.subarray(20,20+bytes.readUInt32LE(12)).toString())
+  for(const node of model.nodes)for(const [, ,key] of node.extras?.sourceSpans??[])
+    assert(!/\.n(27|28|29|234|239|240)\./.test(key),key)
+})
+
+test('A saved hall visit returns to the lobby, while saves on the lower floor stay in place',async()=>{
+  await ready()
+  const w=new World(def)
+  try{
+    w.run({type:'travel',id:id+'family'});w.advance(12)
+    const previous=w.save()
+    previous.version=previous.compatibility='08ae0e7bb4d69c74aa02e182ee4b05d0282e3169d08401b693166aa78b1dd780'
+    previous.state.actor.returnPoint={p:at(3.68,-3,34.12),yaw:0,pitch:0}
+    assert.equal(w.resume(previous),'upgrade')
+    assert.equal(w.actor.returnPoint,null)
+    assert.equal(w.state.flags['layout.tianhe'],2)
+    assert(dist(w.actor.p,previous.state.actor.p)<.04)
+    const s=previous.state
+    s.actor.p=at(3.68,-3,34.12);s.lastSafe={p:[...s.actor.p],yaw:0,pitch:0}
+    s.inside=['player/district.tianhe.hall.zone'];s.settled=[...s.inside]
+    s.actor.destination=id+'hall'
+    assert.equal(w.resume(previous),'upgrade')
+    w.advance(15)
+    assert(w.actor.grounded&&dist(w.actor.p,at(0,-14.6,.615))<.04)
+    assert.equal(w.actor.destination,null)
+    assert.equal(s.actor.destination,id+'hall')
+    assert.deepEqual(s.inside,['player/district.tianhe.hall.zone'])
+    w.load(w.save())
   }finally{w.dispose()}
 })

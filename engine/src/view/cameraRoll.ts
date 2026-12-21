@@ -67,6 +67,31 @@ export class CameraRoll{
       for(const old of overflow)store.delete(old.key)
     }catch{this.volatile=true}
   }
+  private pendingWrite?:Promise<boolean>
+  async settled(){
+    await this.load()
+    await this.pendingWrite
+  }
+  phone(canvas:HTMLCanvasElement,frame:OpticalFrame,side:'selfie'|'rear'){
+    const exposure:Exposure={...frame,device:'phone.'+side,place:this.w.place,
+      at:Date.now(),index:this.w.state.tick,hour:this.w.state.hour}
+    return this.write(canvas,exposure)
+  }
+  private write(canvas:HTMLCanvasElement,exposure:Exposure){
+    const previous=this.pendingWrite
+    const task=new Promise<boolean>(resolve=>{
+      // Read this render pass now. Disk writes may finish in a later frame.
+      try{
+        canvas.toBlob(blob=>{
+          if(!blob){resolve(false);return}
+          const shot={...exposure,blob,key:exposure.at+'-'+exposure.index+'-'+Math.random().toString(36).slice(2)}
+          void Promise.resolve(previous).then(()=>this.persist(shot)).then(()=>resolve(true),()=>resolve(false))
+        },'image/png')
+      }catch{resolve(false)}
+    })
+    this.pendingWrite=task
+    return task
+  }
   capture(canvas:HTMLCanvasElement,screen?:T.Object3D){
     const exposure=this.pending!
     this.pending=undefined
@@ -81,9 +106,6 @@ export class CameraRoll{
       const texture=material.map=new T.CanvasTexture(c)
       texture.colorSpace=T.SRGBColorSpace
     }
-    // Read the just-rendered drawing buffer before the compositor clears it.
-    canvas.toBlob(blob=>{
-      if(blob)void this.persist({...exposure,blob,key:exposure.at+'-'+exposure.index+'-'+Math.random().toString(36).slice(2)})
-    },'image/png')
+    void this.write(canvas,exposure)
   }
 }

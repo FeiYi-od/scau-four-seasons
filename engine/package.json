@@ -2,6 +2,11 @@
   "name": "wushan-engine",
   "version": "0.1.0",
   "private": true,
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/KevinYoung-Kw/scau-four-seasons",
+    "directory": "engine"
+  },
   "license": "MIT AND GPL-3.0-only",
   "type": "module",
   "scripts": {

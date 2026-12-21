@@ -98,6 +98,13 @@ export class Controls{
     })
     canvas.addEventListener('pointerdown',e=>{
       if(!this.active)return
+      if(view.phoneLens){
+        if(this.drag===null){
+          this.drag=e.pointerId;this.lastX=e.clientX;this.lastY=e.clientY
+          canvas.setPointerCapture(e.pointerId)
+        }
+        return
+      }
       if(e.pointerType==='mouse'){
         if(e.button===0||e.button===2&&w.state.appearance?.reel)this.mouse.enter()
         if(e.button===2&&!this.onPitch())this.lineDown('mouse')
@@ -113,6 +120,7 @@ export class Controls{
     // Only the first button of a mouse dispatches pointerdown, and
     // pointerup can wait for the last button of a chord.
     canvas.addEventListener('mousedown',e=>{
+      if(view.phoneLens)return
       if(w.actor.device&&e.button===0&&e.buttons&2){this.beginShot();return}
       if(e.button===2&&!this.onPitch())this.lineDown('mouse')
       if(e.button===0&&e.buttons&2&&!w.actor.held&&!this.onPitch())this.leftWrist()
@@ -147,6 +155,10 @@ export class Controls{
     canvas.addEventListener('wheel',e=>{
       if(!this.active)return
       e.preventDefault()
+      if(view.phoneLens){
+        if(e.deltaY)this.onAction(e.deltaY<0?'photo-zoom:2':'photo-zoom:1')
+        return
+      }
       const d=w.actor.device
       if(d?.kind==='camera'){
         const prior=w.state.devices?.[d.id]?.zoom??1
@@ -159,6 +171,16 @@ export class Controls{
       if(this.editing||e.defaultPrevented)return
       if(e.target instanceof HTMLElement&&e.code!=='Escape'&&
         (e.target.matches('input,textarea,select')||e.target.isContentEditable))return
+      if(view.phoneLens&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.isComposing){
+        e.preventDefault()
+        if(e.repeat)return
+        if(walkKey(e.code))this.keys.add(e.code)
+        else if(['Space','Enter','NumpadEnter'].includes(e.code))this.onAction('shoot')
+        else if(e.code==='KeyC')this.onAction('camera')
+        else if(e.code==='Escape'||e.code==='KeyP')this.onAction(e.code==='KeyP'?'phone':'end-photo')
+        else if(e.code==='Digit1'||e.code==='Digit2')this.onAction('photo-zoom:'+e.code.slice(-1))
+        return
+      }
       // Let the visible conversation own its shortcuts, including new
       // activities. A reply must not also move the camera or start a kick.
       if(this.active&&!e.metaKey&&!e.altKey&&!e.ctrlKey&&!e.isComposing&&
@@ -223,8 +245,16 @@ export class Controls{
         case 'Digit2':case 'Numpad2':case 'Digit3':case 'Numpad3':
           if(w.state.training||w.state.football?.drill)this.onAction(e.code.endsWith('2')?'football:penalty':'football:free-kick')
           break
-        case 'Digit1':case 'Numpad1':this.soccer('practice');break
-        case 'KeyE':if(!this.soccer('use'))this.onAction('use');break
+        case 'Digit1':case 'Numpad1':{
+          const court=w.courtPartner
+          if(court)this.onAction('badminton:'+court.id)
+          else if(!w.state.badminton)this.soccer('practice')
+          break
+        }
+        case 'KeyJ':case 'KeyK':
+          if(w.state.badminton||w.actor.racket)this.swing(e.code==='KeyJ'?'clear':'smash')
+          break
+        case 'KeyE':this.interact();break
         case 'KeyF':this.alternate();break
         case 'KeyI':if(!this.onPitch())this.onAction('autodrive');break
         case 'KeyO':if(!this.onPitch())this.onAction('cinema');break
@@ -271,6 +301,13 @@ export class Controls{
       if(e.code==='KeyQ')this.lineUp('key')
       if(e.code===this.shotKey){this.endShot();this.shotKey=undefined}
     })
+  }
+  private interact(){
+    const w=this.w,floor=w.floorTransfer
+    if(floor){this.onAction('travel:'+floor.id);return}
+    const court=w.courtPartner
+    if(court)this.onAction('badminton:'+court.id)
+    else if(!this.soccer('use'))this.onAction('use')
   }
   private alternate(){
     const w=this.w
@@ -400,7 +437,7 @@ export class Controls{
       return
     }
     if(p.hit('b')){this.onAction('cancel');return}
-    if(p.hit('y')){if(!this.soccer('use'))this.onAction('use');return}
+    if(p.hit('y')){this.interact();return}
     if(a.riding){
       if(p.hit('ls'))this.onAction('bell')
       if(p.hit('right'))this.onAction('autodrive')
@@ -519,6 +556,7 @@ export class Controls{
   }
   rotate(radians:number){if(this.w.actor.held)this.w.request({type:'turn',radians})}
   swing(shot:'clear'|'drop'|'smash'){
+    if(this.w.state.badminton?.entry)return
     const lateral=Number(this.keys.has('KeyD'))-Number(this.keys.has('KeyA'))+this.thumb.x
     const yaw=this.w.state.badminton?this.w.actor.yaw+Math.PI/2:0
     this.w.request({type:'swing',shot,aim:clamp(lateral-Math.sin(yaw)*3,-1,1)})

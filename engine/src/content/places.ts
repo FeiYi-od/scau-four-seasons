@@ -36,9 +36,34 @@ function landing(def:WorldDef,id:string){
   }
   return index.get(id)
 }
+// A player knows the building or the sport before they know a spawn label.
+// Use the most specific labelled hall on this floor. Never guess a venue
+// from the closest straight-line distance (there may be another storey).
+const sportsNames=new WeakMap<WorldDef,Map<string,string[]>>()
+function sports(def:WorldDef){
+  const cached=sportsNames.get(def)
+  if(cached)return cached
+  const names=new Map<string,string[]>()
+  const halls=def.entities.filter(e=>e.zone?.place&&/体育馆|竞赛馆|篮球馆|羽毛球馆/.test(e.name))
+    .sort((a,b)=>(b.zone?.priority??0)-(a.zone?.priority??0))
+  const baskets=def.entities.filter(e=>e.ring?.accept==='basketball')
+  const contains=(hall:Entity,e:Entity)=>hall.zone!.size.every((span,k)=>Math.abs(e.p[k]-hall.p[k])<=span*.5)
+  for(const e of def.entities)if(e.anchor?.travel){
+    const hall=halls.find(v=>contains(v,e))
+    const words:string[]=[]
+    if(hall)words.push(hall.name,'体育馆',hall.name.replace(/竞赛馆/g,'体育馆'))
+    if(e.court?.sport==='badminton')words.push('羽毛球场','打羽毛球')
+    if(hall&&(e.court||/篮球场|主球场/.test(e.name))&&baskets.some(r=>contains(hall,r)))
+      words.push('篮球馆','体育馆篮球场','打篮球','投篮')
+    if(words.length)names.set(e.id,words)
+  }
+  sportsNames.set(def,names)
+  return names
+}
 export function namedPlot(e:Entity){return !!(e.plot?.inventory.length||e.plot?.aliases?.length)}
 export function matchesPlace(def:WorldDef,e:Entity,match:Match){
   if(match(e.id)||match(e.name)||e.anchor?.aliases?.some(match)||e.plot?.inventory.some(match))return true
+  if(e.anchor?.travel&&sports(def).get(e.id)?.some(match))return true
   if(e.ride){
     const badge=e.view?.badge
     if(badge&&(match(badge.name)||match(badge.category)))return true

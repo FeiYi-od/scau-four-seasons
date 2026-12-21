@@ -2,11 +2,16 @@
 import * as T from 'three'
 import {DT,G,HZ,type Actor} from '../kernel/protocol'
 import type {Badminton} from '../systems/badminton'
+import type {Vec} from '../content/schema'
+import type {SeatLocation} from '../systems/transfer'
 import {shuttleDrag} from '../systems/badmintonFlight'
 import {clamp} from '../kernel/math'
 import {createAvatar} from './avatar'
+import {benchMotion,entryMotion,type BenchReturn} from '../systems/benchReturn'
 import {badmintonPose} from './avatar/badminton'
-import {mat,matTop,net,posts,racket,shuttlecock} from './badmintonKit'
+import {palmOffset} from './avatar/palms'
+import {racketGripRadius,racketSize} from '../systems/racket'
+import {mat,matTop,net,posts,racket,shuttlecock,sportsBottle} from './badmintonKit'
 
 function shade(){
   const n=32,data=new Uint8Array(n*n*4)
@@ -63,14 +68,18 @@ function equipment(compact:boolean,data:ArrayBuffer){
   trail.frustumCulled=false
   root.name='badminton'
   bot.root.name='singles-opponent'
-  bot.setOutfit('campus')
-  root.add(mat(),tape,posts(),shuttle,player,other,bot.root,dot,foot,landing,meet,trail,spark)
-  return {root,tape,player,other,shuttle,bot,dot,foot,landing,meet,trail,spark}
+  bot.setOutfit('court')
+  const bottle=sportsBottle(),fixtures=[mat(),tape,posts()]
+  root.add(...fixtures,bottle,shuttle,player,other,bot.root,dot,foot,landing,meet,trail,spark)
+  return {root,fixtures,bottle,tape,player,other,shuttle,bot,dot,foot,landing,meet,trail,spark}
 }
 
 export class BadmintonView{
   private practice?:ReturnType<typeof shuttlecock>
   private kit?:ReturnType<typeof equipment>
+  private drink=0
+  private reach=0
+  private lift=0
   private human?:T.Object3D
   private hand?:T.Object3D
   private q=new T.Quaternion()
@@ -79,13 +88,14 @@ export class BadmintonView{
   private edge=new T.Vector3()
   private rotation=new T.Matrix4()
   private up=new T.Vector3(0,1,0)
-  constructor(private scene:T.Scene,private playerData:ArrayBuffer,private compact:boolean){}
+  constructor(private scene:T.Scene,private playerData:ArrayBuffer,private compact:boolean,private home?:Vec,private seat?:SeatLocation|null,
+    private warm?:(objects:T.Group)=>void){}
 
   private grip(obj:T.Object3D,hand:T.Object3D,center:T.Vector3,direction:number){
     hand.getWorldQuaternion(this.q)
     hand.getWorldPosition(obj.position).sub(center)
     const axis=this.axis.set(0,-1,0).applyQuaternion(this.q)
-    obj.position.addScaledVector(axis,.074)
+    obj.position.add(palmOffset(racketGripRadius,1,'wrap',this.normal).applyQuaternion(this.q))
     const normal=this.normal.set(direction,.13,0).projectOnPlane(axis)
     if(normal.lengthSq()<.0001)normal.set(0,0,1).projectOnPlane(axis)
     normal.normalize()
@@ -93,7 +103,7 @@ export class BadmintonView{
     obj.quaternion.setFromRotationMatrix(this.rotation.makeBasis(edge,axis,normal))
   }
 
-  update(b:Badminton|undefined,actor:Pick<Actor,'p'|'racket'>,tick:number,dt:number,playerRoot:T.Object3D){
+  update(b:Badminton|undefined,actor:Pick<Actor,'p'|'racket'>,tick:number,dt:number,playerRoot:T.Object3D,pause?:BenchReturn){
     const practice=actor.racket?.shuttle
     if(!b&&practice){
       if(!this.practice){this.practice=shuttlecock();this.scene.add(this.practice)}
@@ -104,30 +114,102 @@ export class BadmintonView{
       else this.axis.set(.22,.2,.95)
       mesh.quaternion.setFromUnitVectors(this.up,this.axis.normalize())
     }else if(this.practice)this.practice.visible=false
-    if(!b){
+    const home=this.home
+    if(!b&&(!home||!this.seat||Math.abs(actor.p[1]-home[1])>2.35||Math.abs(actor.p[0]-home[0])>8.6||Math.abs(actor.p[2]-home[2])>33.9)){
       if(this.kit)this.kit.root.visible=false
       return
     }
     if(!this.kit){
       this.kit=equipment(this.compact,this.playerData)
       this.scene.add(this.kit.root)
+      // The net, mat and cork used to compile/upload on the first serve.
+      // Prepare the borrowed meshes on arrival, without reparenting them.
+      if(this.warm){
+        const {fixtures,shuttle,player,other,dot,landing,meet,trail,spark}=this.kit
+        const group=new T.Group()
+        group.children.push(...fixtures,shuttle,player,other,dot,landing,meet,trail,spark)
+        this.warm(group)
+      }
     }
     const {root,tape,bot,shuttle,player,other,dot,foot,landing,meet,trail,spark}=this.kit
-    const {center,opponent:o}=b
+    const center=b?.center??home!,o=b?.opponent,seat=this.seat
+    const returning=seat&&b?.entry?entryMotion(b.entry,seat,b.center,tick-b.since)
+      :seat&&pause&&!b?benchMotion(pause,seat,tick):undefined
+    const resting=!!seat&&(!b||b.phase==='invite'||!!b.entry)
+    const contact=returning?.contact??(resting?1:0)
+    const seated=resting&&contact>0
+    const {bottle}=this.kit
+    for(const part of this.kit.fixtures)part.visible=!!b&&b.phase!=='invite'
+    shuttle.visible=dot.visible=!!b&&!resting
     root.visible=true;root.position.fromArray(center)
-    bot.root.position.fromArray(o.p).sub(root.position)
-    bot.root.rotation.y=Math.PI/2
-    bot.update({dt,time:tick/HZ,action:'free',badminton:badmintonPose(b,'opponent',tick),
-      yaw:Math.PI/2,speed:-o.v[0],strafe:-o.v[2],grounded:true,vertical:0,
-      charge:0,release:0,steer:0,pitch:.08,carry:null,ride:null,held:null})
+    const stowed=returning?.stowed??(resting?1:0)
+    bottle.visible=!!seat&&!!home&&center[2]===home[2]
+    other.visible=true
+    const yaw=returning?.yaw??(resting?seat.yaw:Math.PI/2)
+    bot.root.position.fromArray(returning?.p??(resting?seat.p:o!.p)).sub(root.position)
+    bot.root.rotation.y=yaw
+    const cycle=(tick/HZ+1.25)%8.6
+    // Put the bottle back on the plank to talk, then reach past it
+    // for the racket. Neither prop disappears during a transfer.
+    const idle=seated&&!b&&!returning
+    const pulse=(start:number,up:number,down:number,end:number)=>idle?
+      T.MathUtils.smoothstep(cycle,start,up)*(1-T.MathUtils.smoothstep(cycle,down,end)):0
+    const ease=1-Math.exp(-dt*(idle?15:21))
+    this.reach+=(pulse(.04,.51,4.05,4.54)-this.reach)*ease
+    this.lift+=(pulse(.51,1.14,3.42,4.05)-this.lift)*ease
+    this.drink+=(pulse(1.14,1.92,2.63,3.42)-this.drink)*ease
+    const water=idle||b?.phase==='invite'
+    const sip=water?this.drink:0
+    const grip=water?this.reach:returning?Math.sin(Math.PI*stowed)**.65:0
+    const gaze=seated?clamp(Math.atan2(actor.p[2]-seat.p[2],seat.p[0]-actor.p[0]),-.6,.6):0
+    bot.update({dt,time:tick/HZ,action:seated?'sit':'free',contact,
+      sitting:seated?{height:seat.height,depth:seat.depth,yaw:gaze,sip,grip,water:water?this.lift:undefined}:undefined,
+      transfer:seated&&returning&&returning.stage<1?{via:[0,0,-.69*(1-contact)],dock:[0,0,.69*(1-contact)],stage:returning.stage}:undefined,
+      propGrip:resting?{right:water ? .48*T.MathUtils.smoothstep(this.lift,0,.29) :
+        1-T.MathUtils.smoothstep(stowed,.03,.61),clearance:racketSize[0]/2}:undefined,
+      stridePhase:o?.stride??pause?.stride,
+      badminton:resting?undefined:badmintonPose(b,'opponent',tick),
+      yaw,speed:returning?.speed??(o?-o.v[0]:0),strafe:o&&!returning?-o.v[2]:0,grounded:true,vertical:0,
+      charge:0,release:0,steer:0,pitch:seated?.06+.12*sip-.18*(returning?.nod??0):.08,carry:null,ride:null,held:null})
+    if(bottle.visible&&seat){
+      bottle.position.set(.319,seat.height+.107,-.007).applyAxisAngle(this.up,seat.yaw)
+      bottle.position.add(this.normal.fromArray(seat.p)).sub(root.position)
+      if(water&&this.lift>.0001){
+        bot.rig.handR.getWorldPosition(this.normal).sub(root.position)
+        this.normal.add(this.axis.set(-.033,.004,-.045).applyAxisAngle(this.up,yaw))
+        bottle.position.lerp(this.normal,T.MathUtils.smoothstep(this.lift,0,.22))
+      }
+      bottle.rotation.set(1.15*sip,seat.yaw,0,'YXZ')
+    }
     if(this.human!==playerRoot){
       this.human=playerRoot
       this.hand=playerRoot.getObjectByName('handR')
     }
-    player.visible=!!this.hand&&!actor.racket
+    player.visible=!!b&&b.phase!=='invite'&&!!this.hand&&!actor.racket
     if(this.hand&&player.visible)this.grip(player,this.hand,root.position,1)
-    this.grip(other,bot.rig.handR,root.position,-1)
+    if(stowed<1)this.grip(other,bot.rig.handR,root.position,-1)
+    if(seat&&returning&&contact>0&&stowed<1){
+      // While the elbows are resting on the thighs, swing the hoop out
+      // past the right knee. Keep the origin fixed to the grasp point.
+      this.axis.set(.63,-.59,-.52).applyAxisAngle(this.up,seat.yaw).normalize()
+      this.q.setFromUnitVectors(this.up,this.axis)
+      other.quaternion.slerp(this.q,T.MathUtils.smoothstep(contact,0,.42))
+    }
+    if(stowed&&seat){
+      // Rest the frame against the end of the bench, grip up in
+      // the player's view. The borrowed racket stays with its owner.
+      this.normal.set(.318,.604,-.239).applyAxisAngle(this.up,seat.yaw)
+      this.normal.add(this.edge.fromArray(seat.p)).sub(root.position)
+      other.position.lerp(this.normal,stowed)
+      this.axis.set(0,-.97,-.243).applyAxisAngle(this.up,seat.yaw).normalize()
+      this.q.setFromUnitVectors(this.up,this.axis)
+      other.quaternion.slerp(this.q,stowed)
+    }
     foot.position.copy(bot.root.position);foot.position.y=matTop+.004;foot.scale.set(1.07,.72,1)
+    if(!b||resting){
+      landing.visible=meet.visible=trail.visible=spark.visible=false
+      return
+    }
     const {p,v}=b.shuttle
     shuttle.position.fromArray(p).sub(root.position)
     shuttle.position.y=Math.max(matTop+.015,shuttle.position.y)
@@ -136,24 +218,27 @@ export class BadmintonView{
     else this.axis.set(.22,.1,.95)
     shuttle.quaternion.setFromUnitVectors(this.up,this.axis.normalize())
     const distance=Math.hypot(actor.p[0]-p[0],actor.p[2]-p[2])
-    shuttle.scale.setScalar(clamp(distance*.16,1,1.55))
+    shuttle.scale.setScalar(b.phase==='flight'?clamp(1.04+distance*.067,1.08,1.76):1)
     spark.visible=b.phase==='flight'
     spark.position.copy(shuttle.position).addScaledVector(this.axis,.031*shuttle.scale.x)
     spark.material.opacity=.5+.41*clamp(distance/6)
     dot.position.copy(shuttle.position);dot.position.y=matTop+.006
     dot.scale.setScalar(.21+clamp(shuttle.position.y,0,4)*.052)
     dot.material.opacity=.53/(1+shuttle.position.y*.57)
-    landing.visible=b.phase==='flight'&&!!b.landing
-    meet.visible=landing.visible&&!!b.meet&&b.last==='opponent'
+    meet.visible=b.phase==='flight'&&!!b.meet&&b.last==='opponent'
+    const judged=b.phase==='point'&&tick-b.since<HZ*1.23&&
+      (b.lastReason==='出界'||b.lastReason==='发球区错误'||b.lastReason==='落地')
+    landing.visible=judged||b.phase==='flight'&&!!b.landing&&!meet.visible
     if(landing.visible){
-      landing.position.fromArray(b.landing!).sub(root.position);landing.position.y=matTop+.008
-      landing.scale.setScalar(.37+.36*clamp(((b.landingAt??tick)-tick)/130))
-      landing.material.color.set(b.last==='opponent'?0xffdf74:0xf4f8ef)
+      landing.position.fromArray(judged?b.shuttle.p:b.landing!).sub(root.position);landing.position.y=matTop+.008
+      landing.scale.setScalar(judged?.32:.37+.36*clamp(((b.landingAt??tick)-tick)/130))
+      landing.material.color.set(judged?(b.lastReason==='落地'?0xb5ff90:0xff704d):b.last==='opponent'?0xffdf74:0xf4f8ef)
     }
     if(meet.visible){
       meet.position.fromArray(b.meet!).sub(root.position);meet.position.y=matTop+.009
-      meet.scale.setScalar(b.ready?.66:.81)
-      meet.material.opacity=b.ready?.94:.53
+      meet.scale.setScalar(.59+.36*clamp(((b.meetAt??tick)-tick)/105))
+      meet.material.opacity=b.ready?.97:.66
+      meet.material.color.set(b.ready?0xbaff75:0xffe6a1)
     }
     // Reverse the drag step for the last eight ticks. The visible trail
     // now has the same lifetime on a 30 Hz phone, on replay and at 144 Hz.

@@ -140,6 +140,31 @@ test('tracking / marking the same individual takes ownership, failures do not, l
   restore(w)
 })
 
+test('tracking / a nearby ride serves the active route, including a saved personal pin',t=>{
+  for(const personal of [false,true]){
+    const w=start(t),id='fleet.blue'
+    send(w,{type:'action',id:'outing.loop'})
+    if(personal)send(w,{type:'mark',id:'campus.red'})
+    const target=personal?'campus.red':'campus.east-bank'
+    const mission=personal?undefined:'outing.loop'
+    related(w,mission,target)
+    const log=send(w,{type:'summon',id,keepRoute:true},18)
+    assert.equal(log.find(e=>e.type==='vehicle.summoned')?.data?.close,true)
+    assert(!log.some(e=>e.type==='navigation.untracked'))
+    related(w,mission,target)
+    assert.equal(w.actor.preferred,id)
+    assert.equal(w.personalDestination,personal?target:null)
+    restore(w)
+    send(w,{type:'ride',id},360)
+    assert.equal(w.actor.riding,id)
+    related(w,mission,target)
+    assert.equal(w.personalDestination,personal?target:null)
+    restore(w)
+    send(w,{type:'mark',id:'fleet.yellow'})
+    related(w,undefined,'fleet.yellow')
+  }
+})
+
 test('tracking / the receipt ends the task even while the resident is still holding the bag',t=>{
   const w=start(t,'supper')
   send(w,use,62)

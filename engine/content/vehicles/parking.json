@@ -7,7 +7,7 @@
   ],
   "cars":[
     {"asset":"so7","p":[147,0.1,474.04],"yaw":1.475,"maxSpeed":21.67,"exit":1,"tags":["electric","sedan"]},
-    {"asset":"cove","p":[183.9,0.1,455.62],"yaw":-1.57079633,"maxSpeed":21.67,"exit":1,"tags":["electric","suv"]}
+    {"asset":"cove","p":[183.9,0.1,459.62],"yaw":-1.57079633,"maxSpeed":21.67,"exit":1,"tags":["electric","suv"]}
   ],
   "parking":["park.plaza","park.north","park.walk","park.porch"],
   "noRide":[]

@@ -39,12 +39,15 @@ export class Pacing{
       }
       const a=w.actor,street=v.landscape?.metrics
       const key=[...a.p.map(x=>Math.round(x*200)),a.yaw,a.pitch,a.held,a.riding,a.destination,a.seated?.slot,
-        a.transition?.index,a.stance?.phase,w.state.badminton?w.state.tick:0,v.first,v.zoom,v.phone,v.handset,v.handsetTap?.phase,v.player.display.revision,v.debug,v.scale,w.events.seq,w.state.hour,
+        a.transition?.index,a.stance?.phase,w.state.badminton||w.state.benchReturn?w.state.tick:0,v.first,v.zoom,v.phone,v.handset,v.handsetTap?.phase,v.player.display.revision,v.debug,v.scale,w.events.seq,w.state.hour,
         innerWidth,innerHeight,street?.loaded,street?.waiting].join(',')
       const changed=this.key!==key
       if(changed){this.key=key;this.settle=time+280}
       const moving=!paused&&(w.state.weather.remaining||w.state.weather.rain>.001||v.weather.pending||v.water?.near&&time-this.last>84||
-        a.facing?.pivot||a.held||w.rides.some(e=>w.state.vehicles[e.id].coast)||v.holding||w.doors.some(d=>w.state.gates[d.id].dir)||
+        a.facing?.pivot||a.held||w.rides.some(e=>{
+          const bus=w.state.vehicles[e.id]
+          return bus.coast||bus.service&&v.bindings.get(e.id)?.mesh.visible
+        })||v.holding||w.doors.some(d=>w.state.gates[d.id].dir)||
         w.physics.dynamic.some(id=>w.physics.object(id).isMoving()))
       if(!v.transit?.active&&!v.journey?.pending&&!changed&&!moving&&v.metrics.frame>=3&&time>this.settle&&time-this.last<1800){
         this.idle++;return false

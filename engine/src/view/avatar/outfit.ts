@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { CanvasTexture, Color, DataTexture, MeshDepthMaterial, MeshStandardMaterial, RGBADepthPacking, SRGBColorSpace, Vector3, type Texture } from 'three'
 
+import {garmentLayers,garmentUniforms,lowerCloth} from './separates'
 import {ShirtStrain,drapeField,drapeVertex} from './drape'
 import {clothSurface,combedHair,complexion,exposedSkin,fibres,workDetail,surfaceNormal,tailoring} from './surface'
 import {cutPattern,technicalCloth} from './layers'
@@ -76,7 +77,7 @@ export function outfit(texture:Texture){
   const printed=printing(),fibreMap=fibres(),badge={value:printed as Texture}
   let vintage:Texture|undefined,silk:Texture|undefined
   printed.addEventListener('dispose',()=>{vintage?.dispose();silk?.dispose()})
-  const strain=new ShirtStrain()
+  const strain=new ShirtStrain(),separates=garmentLayers()
   const collection={value:0},skinGain={value:new Vector3(-1,0,0)},tone=new Color()
   const uniform={value:0},mouth={value:0},layers={value:new Vector3()},eyes={value:new Vector3()},soaked={value:new Vector3(-.15,-.15,0)}
   // Skin, shadow and reflected silhouette resolve the same sleeve corners.
@@ -93,6 +94,7 @@ export function outfit(texture:Texture){
   }
   material.customProgramCacheKey=()=>'wushan-kit'
   material.onBeforeCompile=program=>{
+    Object.assign(program.uniforms,separates.uniforms)
     program.uniforms.printed=badge
     program.uniforms.skinGain=skinGain
     program.uniforms.collection=collection
@@ -108,7 +110,7 @@ export function outfit(texture:Texture){
       .replace('#include <beginnormal_vertex>','#include <beginnormal_vertex>\n'+sleeveNormal)
       .replace('#include <begin_vertex>','#include <begin_vertex>\nkit=vec4(position,sleeve);')
       .replace('#include <skinning_vertex>','#include <skinning_vertex>\nwaterHeight=(mat3(modelMatrix)*transformed).y;')
-    program.fragmentShader=drapeField+'uniform int collection; uniform sampler2D fibreMap; uniform sampler2D printed; uniform float sport; uniform vec3 gaze, soaked, layers, skinGain; varying float waterHeight; varying vec4 kit;\n'+program.fragmentShader
+    program.fragmentShader=garmentUniforms+drapeField+'uniform int collection; uniform sampler2D fibreMap; uniform sampler2D printed; uniform float sport; uniform vec3 gaze, soaked, layers, skinGain; varying float waterHeight; varying vec4 kit;\n'+program.fragmentShader
       .replace('#include <color_fragment>',`#include <color_fragment>
       vec3 p=kit.xyz;
       float x=abs(p.x),arm=kit.w;
@@ -167,6 +169,7 @@ export function outfit(texture:Texture){
       }else{
         ${technicalCloth}
       }
+      ${lowerCloth}
       if(arm<.14&&x>.126&&p.y>.685&&p.y<.868){
         // Bartacks, a rolled edge and paired topstitching, all in bind
         // coordinates so the seams follow leg flexion and the hip.
@@ -194,7 +197,7 @@ export function outfit(texture:Texture){
       .replace('#include <roughnessmap_fragment>', '#include <roughnessmap_fragment>\nroughnessFactor=polish;')
       .replace('#include <normal_fragment_maps>', '#include <normal_fragment_maps>\n'+surfaceNormal)
   }
-  return {material,depth,printed,fibreMap,strain,
+  return {material,depth,printed,fibreMap,strain,setSeparates:separates.set,
     // The caller supplies the portrait’s unlit sRGB midtone.
     setComplexion(rgb?:Vector3){
       const gain=skinGain.value

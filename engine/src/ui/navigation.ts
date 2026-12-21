@@ -34,6 +34,7 @@ export function floorName(name:string){
 }
 export function routeLevel(w:World,path:SpacePlan){
   if(!path.reachable||!path.arrival)return
+  if(path.transfer)return w.targetName(path.transfer.entrance)+' · '+path.transfer.label
   const label='id' in path.target?w.targetName(path.target.id):w.locality.at(path.arrival).name
   const to=floorName(label),from=floorName(w.place)
   if(to)return from&&to!==from?from+' → '+to:to
@@ -139,6 +140,6 @@ export class RouteTracker{
     return {turn:wave(a.yaw-look(a.p,target)),label:label+(p.approach?'附近':''),
       distance:this.previous?.distance??p.distance,reachable:p.reachable,target,bend:bend(p.points,a.p),
       parking:p.parking?this.previous?.parking??undefined:undefined,blocked:p.blocked,
-      level:routeLevel(this.w,p),hint:routeHint(this.w,p),arrived:this.previous?.arrived??false}
+      transfer:p.transfer,level:routeLevel(this.w,p),hint:routeHint(this.w,p),arrived:this.previous?.arrived??false}
   }
 }

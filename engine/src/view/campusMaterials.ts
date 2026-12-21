@@ -9,6 +9,8 @@ import {meadow,paving,shade,soil} from './groundPaint'
 import {rangeFog} from './lighting/rangeFog'
 import {room} from './lighting/room'
 import {fixtureShadows} from './fixtureShadows'
+import {firstWall} from './shellPlan'
+import {bayVertex,bayFinish} from './skylineBays'
 import {backingCorner} from './surfaceLayers'
 import {latheVertex,latheStone,latheLighting} from './latheMaterial'
 import {exterior,wall} from './exterior'
@@ -35,7 +37,9 @@ void main(){
   #ifndef LABEL
     bool backing=paneCorner>${backingCorner}.;
     if(backing)panel=vec3(0.);
-    else if(paneCorner>255.){
+    else if(paneCorner>=${firstWall}.){
+${bayVertex}
+    }else if(paneCorner>255.){
 ${latheVertex}
     }else panel=vec3(mod(paneCorner,2.),mod(floor(paneCorner*.5),2.),floor(paneCorner*.25));
   #endif
@@ -240,6 +244,8 @@ ${latheLighting}
       specular+=day*(1.-cloud*.84)*vec3(1.,.84,.65)*
         pow(clamp(dot(reflect(-eye,normalize(n+vec3(noise*.18,0.,noise))),sunDir),0.,1.),124.);
       specular+=skyTint*dropsOnWater(point.xz)*close*.16;
+    }else if(k==1.&&panel.z<-.5){
+${bayFinish}
     }else if(k==6.||k==70.||panel.z>.5){
 ${pane}
     }else if(k==4.||k==7.||k==8.||k==9.){

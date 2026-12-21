@@ -272,7 +272,11 @@ const entity = z.strictObject({
     rounds:z.number().int().min(1).max(12).optional().describe('Reusable soft projectiles, from one to twelve. The compiler indexes each child as <carrier>.soft.<number>.'),
     sockets:palmSockets.optional().describe('Replace the built-in palm contacts. Omit left for a one-handed tool.'),
   }).optional(),
-  anchor:z.strictObject({target:vec,meet:id.optional(),travel:z.boolean().optional(),aliases:z.array(label).max(24).optional(),plan:plan.optional()}).optional(),
+  anchor:z.strictObject({target:vec,meet:id.optional(),travel:z.boolean().optional(),aliases:z.array(label).max(24).optional(),plan:plan.optional(),
+    transfer:z.strictObject({entrance:id,room:id,label:label.max(18),
+      lanes:z.array(z.array(vec).min(1).max(6)).max(8).optional()}).optional()
+      .describe('Route to an accessible entrance outside the room. Confirm travel there. Optional waypoint polylines inside the room are checked against real obstacles.')
+  }).optional(),
   resident:resident.optional(),
   pitch:z.strictObject({
     entry:id,host:id.optional().describe('A member of the squad who waits by the goal and hosts in-person invitations'),ball:id,width:z.number().min(28).max(90),length:z.number().min(44).max(125),
@@ -286,7 +290,8 @@ const entity = z.strictObject({
     role:z.enum(['keeper','back','left','right','forward']),number:z.number().int().min(1).max(99),
     pace:z.number().min(4).max(9),face:resident.shape.face,appearance:PortraitPatchSchema.optional()
   }).optional().describe('A registered player, activated only during the game at this field.'),
-  court:z.strictObject({sport:z.literal('badminton'),center:vec}).optional(),
+  court:z.strictObject({sport:z.literal('badminton'),center:vec,
+    partner:z.strictObject({id,name:label,seat:id.optional(),invite:label,win:label,loss:label}).optional()}).optional(),
   slide:slide.optional(),
   zone:z.strictObject({size,door:z.boolean().optional(),place:z.boolean().optional(),priority:num.optional()}).optional(),
   water:water.optional(),ride:ride.optional(),seat:seating.optional(),plot:plot.optional(),
@@ -389,12 +394,13 @@ export type Asset={path:string;sha256:string;bytes:number;rawBytes:number;nodes:
  * walking faces may replace this support during an approved restore. */
 export type Resurfacing={base:string;layer:string;cover:string[];rise:number}
 /** A stationary host moved to a new post and no longer offers this activity. */
+export type RetiredRoom={anchor:string;zone:string;p:Vec;size:Vec;fallback:string}
 export type RetiredOffer={resident:string;offer:string;at:Vec}
 export type CastUpdate={newPlayers?:string[];repost?:Record<string,Vec[]>}
 /** A passenger seat can keep its entrance while its number or cushion moves.
  * Each address is local to a single host, pinned by both checkpoint digests. */
 export type Refit=Record<string,Record<string,{slot:string;at?:Vec}>>
-export type CheckpointUpgrade=CastUpdate&{refit?:Refit;from:string[];introduced?:string[];parked?:string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer}
+export type CheckpointUpgrade=CastUpdate&{refit?:Refit;from:string[];introduced?:string[];parked?:string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom}
 export type WorldDef={schema:1;upgrades?:CheckpointUpgrade[];sky?:Pack['sky'];compatibility?:string;apps?:PhoneApp[];atlas?:import('./surface').Atlas;id:string;version:string;spawn:string;title:string;packs:string[];
   entities:Entity[];rules:Rule[];actions:Activity[];index:Record<string,SourceRef>;
   paths:NonNullable<Pack['paths']>;models:Record<string,Asset>;refs:Record<string,string[]>}

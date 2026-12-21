@@ -3,6 +3,7 @@
 // submission. No external fonts, images, imported models or texture fetches.
 import * as T from 'three'
 import {badmintonCourt} from '../systems/badminton'
+import {racketGripRadius} from '../systems/racket'
 import type {Vec} from '../content/schema'
 
 // A rolled floor must clear the raised painted lines on the host court.
@@ -45,7 +46,7 @@ class Parts{
 export function racket(accent:number,compact:boolean){
   const kit=new Parts(),graphite=0x172337,lime=0xd4f162,grip=0x12344c
   // The origin lies inside the hand, local Y towards the crown.
-  kit.rod([0,-.075,0],[0,.094,0],.014,grip,10,.012)
+  kit.rod([0,-.075,0],[0,.094,0],racketGripRadius,grip,10,.012)
   for(let j=0;j<13;j++){
     const y=-.069+j*.0125
     kit.rod([0,y,0],[0,y+.0024,0],.0143,0x467481)
@@ -181,7 +182,7 @@ export function mat(){
       c.rotate(side*Math.PI/2)
       c.scale(.01,.01)
       c.fillStyle='#c0e5d7';c.font='bold 25px sans-serif';c.textAlign='center'
-      c.fillText('W U S H A N    /    0 1',0,8)
+      c.fillText('W U S H A N',0,8)
       c.restore()
     }
     const map=new T.CanvasTexture(canvas);map.colorSpace=T.SRGBColorSpace;map.anisotropy=4
@@ -190,4 +191,19 @@ export function mat(){
   const mesh=new T.Mesh(new T.PlaneGeometry(w,d),material)
   mesh.name='singles-mat';mesh.receiveShadow=true;mesh.rotation.x=-Math.PI/2;mesh.position.y=matTop
   return mesh
+}
+
+
+/** The same grip centre is used at rest and at the mouth. */
+export function sportsBottle(){
+  const kit=new Parts()
+  const ring=(a:number,b:number,r:number,c:number,tip=r)=>kit.rod([0,a,0],[0,b,0],r,c,16,tip)
+  ring(-.107,-.092,.03,0x0c3f47,.036)
+  ring(-.092,.061,.036,0x33c1b2)
+  ring(-.049,.014,.0368,0x176470)
+  ring(.014,.023,.037,0xf6eebe)
+  ring(.061,.094,.036,0x33c1b2,.021)
+  ring(.094,.115,.023,0xffc254)
+  ring(.115,.134,.012,0xe9eadf)
+  return kit.build('court-bottle',.29)
 }

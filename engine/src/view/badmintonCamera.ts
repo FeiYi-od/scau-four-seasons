@@ -14,7 +14,7 @@ export class BadmintonCamera{
   frame(camera:PerspectiveCamera,fov:number,b:Badminton|undefined,actor:Pick<Actor,'yaw'|'pitch'>,
     first:boolean,dt:number,weight=1){
     let lift=0,pan=0,widen=0
-    if(b&&weight>0){
+    if(b&&!b.entry&&weight>0){
       const {x,y,z}=camera.position
       const portrait=clamp((1-camera.aspect)/.57)
       const alignment=clamp((-Math.sin(actor.yaw)-.55)/.42)*clamp((.91-Math.abs(actor.pitch+.13))/.59)
@@ -24,7 +24,14 @@ export class BadmintonCamera{
       // Centring is a bias, never a hard lock. Leave the space above the
       // net open for the shuttle and the bottom of the frame for footwork.
       pan=Math.atan2(z-cz,forward)*assist*(first?.45:.69+portrait*.21)
-      widen=assist*(first?18+portrait*9:7+portrait*5)
+      widen=assist*(first?21+portrait*10:11.5+portrait*7)
+      if(b.phase==='invite'){
+        // Keep the same collision-tested view. Bring the player at the
+        // tape into focus for the exchange and ease back for the serve.
+        pan=0
+        widen=-Math.min(12,fov*.17)*assist
+        lift=0
+      }
       if(first&&b.phase==='serve'&&b.server==='player'){
         // The cork rests just ahead of the left fingers, below eye level.
         // Bring both hands into frame until the forward stroke starts.

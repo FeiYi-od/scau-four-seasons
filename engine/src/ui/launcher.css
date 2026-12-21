@@ -1,0 +1,183 @@
+/* SPDX-License-Identifier: MIT
+ * All sizes are relative to the phone glass, including in virtual landscape. */
+#handset{
+  --leaf:#11634e;--dim:#62716e;--paper:#f4f6f5;--surface:var(--paper);--font-muted:var(--dim);
+  --ink:#192825;--line:#18382f12;color:var(--ink);background:var(--paper);
+  font-family:-apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;
+  border-color:#090d0f;box-shadow:0 0 0 1px #acb5b0,0 0 0 2.2px #424945,0 0 0 3.4px #84928c,0 24px 80px #04141780;
+  -webkit-font-smoothing:antialiased
+}
+#handset .device-line>i{box-shadow:inset 0 1px 1px #10151799}
+#handset button,#handset a{-webkit-tap-highlight-color:transparent}
+#handset a{color:inherit;text-decoration:none}
+#handset .phone-head{border-bottom:none}
+#handset .phone-head b{font-weight:630;letter-spacing:0}
+#handset .phone-head button{color:inherit}
+#handset .phone-head button:active{background:#73848120}
+#handset .phone-foot{background:transparent}
+#handset .phone-foot i{background:currentColor;width:34%;height:4px;opacity:.95}
+#handset .phone-body{scrollbar-width:none}
+#handset .phone-body::-webkit-scrollbar{display:none}
+#handset[data-page=home] .phone-body{
+  --home-pad:clamp(10px,5.3cqw,19px);padding:0 var(--home-pad);overflow:auto;display:block;
+}
+#handset[data-page=home] .phone-head{right:2.4cqw;top:5.5cqh}
+#handset[data-page=home] .phone-head button{color:#fffe;background:radial-gradient(closest-side,#173a3b2b 60%,transparent 64%)}
+#handset .springboard{
+  display:grid;grid-template-rows:minmax(min-content,1fr) auto minmax(min-content,1.03fr) auto;
+  align-items:center;min-height:100%;height:100%;
+  --tile:clamp(36px,min(18.8cqw,10.55cqh),64px);--font:clamp(11px,min(4.4cqw,2.6cqh),14px)
+}
+#handset .springboard .phone-clock{
+  justify-self:center;align-self:center;display:grid;justify-items:center;align-content:center;
+  width:100%;min-width:0;padding:0 5px;gap:1.25cqh;margin:0;min-height:0;
+  color:white;text-shadow:0 1px 9px #0219132e
+}
+#handset .springboard .phone-clock time{
+  font:480 clamp(37px,min(22.1cqw,11.7cqh),78px)/1 system-ui,sans-serif;
+  letter-spacing:-.068em;font-variant-numeric:tabular-nums;transform:translateX(-.025em)
+}
+#handset .springboard .phone-clock span{font-weight:480;font-size:clamp(12px,4.6cqw,15px)}
+#handset .springboard .home-locale{max-width:69%;line-height:1.5;overflow:hidden;text-overflow:ellipsis}
+#handset .springboard .phone-clock .home-weather{display:flex;font-weight:530}
+#handset .springboard .home-weather svg{width:18px;height:18px;color:#ffe299}
+#handset .springboard .suggest{
+  display:grid;min-width:0;border-radius:clamp(14px,5.9cqw,22px);
+  background:linear-gradient(120deg,#13404070,#16353559);
+  box-shadow:inset 0 0 0 1px #fff3,inset 0 1px #fff1,0 4px 12px #02191109;
+  -webkit-backdrop-filter:blur(19px) saturate(125%);backdrop-filter:blur(19px) saturate(125%)
+}
+#handset .springboard .suggest .row{
+  padding:6px 4cqw;gap:2.9cqw;min-height:clamp(44px,11.2cqh,70px);max-width:100%;min-width:0;
+  color:white;border:0;background:none
+}
+#handset .springboard .suggest .row:active{background:#fff1}
+#handset .springboard .suggest .row>svg:first-child{
+  width:clamp(29px,6.8cqh,40px);height:clamp(29px,6.8cqh,40px);padding:clamp(6px,1.38cqh,9px);
+  background:#def5ed32;box-shadow:inset 0 0 0 1px #fff3
+}
+#handset .springboard .suggest b{font-size:clamp(12px,5cqw,16px);font-weight:590}
+#handset .springboard .suggest small{color:#ffffffe8;font-size:clamp(11px,4.15cqw,13px)}
+#handset .springboard .suggest .local-games{display:flex;min-width:0}
+#handset .springboard .suggest .local-games .row{width:50%;padding-inline:7px;gap:5px}
+#handset .springboard .local-games .row+.row{border-left:1px solid #fff4}
+#handset .springboard .local-games .row>svg:last-child{display:none}
+.launcher-grid,.launch-dock{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center}
+.launcher-grid{align-content:center;row-gap:clamp(5px,2.6cqh,18px);padding-block:1.6cqh}
+#handset .springboard .app-tile{
+  display:flex;flex-direction:column;position:relative;gap:clamp(2px,.92cqh,6px);
+  align-items:center;justify-content:center;min-width:0;min-height:42px;border:0;padding:0;line-height:1.3;
+  color:#fff;font:510 var(--font)/1.27 -apple-system,"PingFang SC",sans-serif;white-space:nowrap;
+  background:transparent;text-shadow:0 1px 3px #07292165;transition:transform .12s ease,filter .12s
+}
+.app-mark{
+  display:block;position:relative;pointer-events:none;width:var(--tile,46px);aspect-ratio:1;flex:none;
+  background-image:var(--marks);background-repeat:no-repeat;background-size:400% 400%;
+  filter:drop-shadow(0 2px 2.5px #0217252b)
+}
+.app-mark.code{display:grid;place-items:center;background:linear-gradient(152deg,#343644,#12131b);border-radius:24%;transform:scale(.914);color:white}
+#handset .app-mark.code svg{width:74%;height:74%;fill:currentColor;stroke:none}
+#handset .app-tile>i[hidden]{display:none}
+#handset .app-tile.pending:after{
+  content:attr(data-count);position:absolute;right:1%;top:-2px;min-width:16px;height:16px;padding:0 3px;
+  font:620 10px/16px system-ui;color:white;text-shadow:none;background:#eb4b40;border-radius:16px
+}
+#handset .launch-dock{
+  margin:0 -2cqw;padding:clamp(5px,1.8cqh,12px) 2cqw;border-radius:clamp(16px,8.7cqw,30px);
+  background:linear-gradient(140deg,#f1fffe45,#fcfff633);box-shadow:inset 0 0 0 1px #fff2,inset 0 1px #fff2;
+  -webkit-backdrop-filter:blur(24px) saturate(155%);backdrop-filter:blur(24px) saturate(155%)
+}
+#handset .launch-dock .app-tile{gap:0}
+#handset .launch-dock .app-tile span{position:absolute;overflow:hidden;clip-path:inset(100%);width:1px;height:1px}
+#handset .springboard .app-tile:active{transform:scale(.91);filter:brightness(.88)}
+@media(hover:hover){
+  #handset .springboard .app-tile:hover{filter:brightness(1.07)}
+  #handset :is(.app-directory,.system-options,.project-app) :is(button,a):hover{background:#0b574c0b}
+}
+@container case (max-height:455px){
+  #handset .springboard .phone-clock{grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;text-align:left;align-items:center;
+    justify-items:start;column-gap:4.5cqw;row-gap:0;padding:1cqh 33px 1cqh 2cqw}
+  #handset .springboard .phone-clock time{grid-row:1/3;grid-column:1;font-size:min(17cqw,10.6cqh)}
+  #handset .springboard .phone-clock span{max-width:100%;font-size:12px}
+  #handset .springboard .home-locale svg{display:none}
+  #handset[data-page=home] .phone-head{top:6cqh}
+  #handset .springboard .phone-clock .home-weather svg{height:15px;width:15px}
+  #handset .launcher-grid{row-gap:1.3cqh;padding-block:1.8cqh}
+  #handset .launch-dock{padding-block:1.1cqh}
+}
+@container case (max-height:329px){
+  #handset .springboard{--tile:34px}
+  #handset .springboard .phone-clock{padding-block:0}
+  #handset .springboard .suggest .row{min-height:34px;padding-block:2px}
+  #handset .springboard .suggest .row small{display:none}
+  #handset .springboard .suggest .row>svg:first-child{width:23px;height:23px;padding:4px}
+  #handset .launch-dock{padding-block:0}
+  #handset .launcher-grid{row-gap:3px;padding-block:3px}
+}
+/* Native lists and control panels */
+#handset :is(.system-options,.app-directory,.project-app){border-radius:19px;background:#fff;overflow:hidden}
+#handset .app-directory .row{padding-inline:12px}
+#handset .system-options button,#handset .project-app a{
+  width:100%;min-height:54px;justify-content:flex-start;display:flex;align-items:center;gap:11px;
+  padding:8px 12px;font-size:14px;font-weight:540;text-align:left;border-bottom:1px solid var(--line)
+}
+#handset .system-options .app-mark{--tile:35px}
+#handset .system-options button>svg:last-child,#handset .project-app a>svg:last-child{margin-left:auto;color:#687473;width:16px}
+#handset .project-app header{display:grid;justify-items:center;gap:8px;padding:22px 4px;background:#e9eef0}
+#handset .project-app header .code{--tile:64px}
+#handset .project-app header b{font-size:18px}
+#handset .project-app header small{font:500 clamp(10px,3.8cqw,12px)/1.2 system-ui;letter-spacing:-.025em}
+#handset .project-app a>span{display:grid;gap:3px;min-width:0}
+#handset .project-app a>b{font-size:14px}
+#handset .project-app a>svg:first-child{width:21px;color:#33384e}
+#handset .project-app a:last-child{border-bottom:0}
+#handset .papers{display:grid;grid-template-columns:1fr 1fr;gap:14px 12px}
+#handset .papers button{display:flex;position:relative;flex-direction:column;gap:5px;color:inherit;font-size:13px;padding:0;min-width:0}
+#handset .papers canvas{display:block;width:100%;aspect-ratio:1/1.65;border-radius:16px}
+#handset .papers svg{display:none}
+#handset .papers [aria-pressed=true] canvas{outline:2px solid #419a80;outline-offset:2px}
+#handset .papers [aria-pressed=true] svg{display:block;position:absolute;top:10px;right:10px;background:white;padding:3px;border-radius:50%;color:#265}
+#handset .papers .pick-wall{background:#e4eeec;color:#16564d;border-radius:14px;min-height:60px}
+#handset .papers .pick-wall svg{display:block}
+#handset .camera-roll{height:100%;min-height:240px}
+.filmstrip{display:grid;gap:3px;grid-template-columns:repeat(3,minmax(0,1fr))}
+.filmstrip header{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;margin:0 0 9px;font-size:14px}
+.filmstrip img{width:100%;height:100%;aspect-ratio:1;object-fit:cover;border-radius:5px}
+.filmstrip button{padding:0;min-width:0}
+.roll-empty{grid-column:1/-1;display:grid;text-align:center;gap:14px;justify-items:center;margin:22cqh 0 0}
+.roll-empty>svg{color:var(--leaf);width:34px;height:34px}
+#handset .roll-empty button{color:var(--leaf);padding:10px 18px;background:#e0efe8;border-radius:24px;font-size:14px}
+.photo-detail{display:grid;grid-template-rows:auto 1fr auto;gap:8px;height:100%}
+.photo-detail img{display:block;width:100%;height:100%;min-height:0;object-fit:contain}
+.photo-detail :is(header,footer){display:flex;align-items:center;justify-content:space-between;color:var(--leaf);font-size:13px;gap:10px}
+.photo-detail :is(a,button){display:flex;align-items:center;gap:3px;min-height:44px;padding:0;white-space:nowrap}
+.photo-detail header span{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+.photo-detail :is(a,button) svg{width:17px}
+@media(prefers-reduced-motion:reduce){#handset .app-tile{transition:none}}
+
+/* A single chassis around all apps. Only the glass clips scrollable
+   content. The metal lip and the side controls sit outside the mask. */
+#handset{overflow:visible;--rim:7px;--curve:42px;border-radius:var(--curve)}
+#handset .handset-glass{
+  position:relative;min-height:0;min-width:0;flex:1;display:flex;flex-direction:column;
+  border-radius:calc(var(--curve) - var(--rim));overflow:hidden;isolation:isolate
+}
+#handset .side-keys{
+  position:absolute;inset:calc(-3px - var(--rim));border-radius:calc(3px + var(--curve));pointer-events:none;
+  border:2px solid transparent;
+  background:linear-gradient(156deg,#dbe3de 3%,#74837d 12%,#c9cec9 18%,#58685f 40%,#a0b2a9 72%,#dfebe4 88%,#425149) border-box;
+  mask:linear-gradient(black 0 0) padding-box,linear-gradient(black 0 0);mask-composite:exclude
+}
+#handset::before,#handset::after{
+  content:"";position:absolute;top:23%;left:calc(-6px - var(--rim));width:3px;height:8.5%;
+  background:linear-gradient(#364241,#bfd0c8 6%,#6b7b76 76%,#263431);
+  border-radius:2px 0 0 2px;box-shadow:0 10cqh 0 #61736c,0 10.25cqh 0 #394440;
+  pointer-events:none
+}
+#handset::after{left:auto;right:calc(-6px - var(--rim));top:31%;height:13%;border-radius:0 2px 2px 0;box-shadow:none}
+@media(max-width:750px),(pointer:coarse){
+  #handset{--rim:5px;--curve:clamp(29px,8vw,38px);border-width:5px}
+}
+@media(max-height:600px) and (orientation:landscape){
+  #handset{--curve:clamp(24px,7.5vh,34px);--rim:5px;border-width:5px}
+}

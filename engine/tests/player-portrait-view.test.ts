@@ -118,3 +118,69 @@ test('student / fitted body keeps crown, sole, phone and two-handed contacts at 
     }
   }
 })
+
+test('wardrobe / a cap follows the fitted head, yields to a helmet and respects eye and shadow passes',t=>{
+  const a=createAvatar(body)
+  t.after(()=>a.dispose())
+  a.setPortrait(cage,shape)
+  a.setOutfit('varsity',{headwear:'cap',headColor:'pine'})
+  a.update(standing)
+  const cap=a.root.getObjectByName('headwear.cap') as Mesh
+  const hair=a.root.getObjectByName('atelier-hair') as Mesh
+  assert.ok(cap.visible)
+  assert.equal(cap.parent,a.rig.head)
+  assert.equal(hair.morphTargetInfluences?.[1],1)
+  assert.ok(!a.root.getObjectByName('team-cap')?.visible)
+  const geometry=cap.geometry
+  let retired=0
+  geometry.addEventListener('dispose',()=>retired++)
+  a.setOutfit('court',{headwear:'cap',headColor:'pine',bottom:'pearl',shoes:'ink'})
+  assert.equal(a.root.getObjectByName('headwear.cap'),cap)
+  assert.equal(retired,0)
+  a.firstPerson(true)
+  assert.equal(geometry.drawRange.count,0)
+  ;(cap.onBeforeShadow as ()=>void)()
+  assert.ok(geometry.drawRange.count>0)
+  ;(cap.onAfterShadow as ()=>void)()
+  assert.equal(geometry.drawRange.count,0)
+  a.firstPerson(false)
+  a.setMask(true)
+  assert.equal(cap.visible,false)
+  a.setMask(false)
+  a.update(saddle)
+  assert.equal(cap.visible,false)
+  assert.equal(hair.morphTargetInfluences?.[1],0)
+  a.update(standing)
+  assert.ok(cap.visible)
+  assert.equal(hair.morphTargetInfluences?.[1],1)
+  const large=cap.scale.x
+  a.setPortrait(cage,{...shape,style:'bob',headSize:.88})
+  assert.ok(cap.scale.x<large)
+  a.setOutfit('court',{headwear:'none'})
+  assert.equal(retired,1)
+  assert.equal(a.root.getObjectByName('headwear.cap'),undefined)
+  assert.equal((a.root.getObjectByName('atelier-hair') as Mesh).morphTargetInfluences?.[1],0)
+})
+
+test('wardrobe / asymmetric hair is sampled at each temple, without scaling the face or adding a second pin',t=>{
+  const a=createAvatar(body)
+  t.after(()=>a.dispose())
+  for(const style of ['bob','twintail','knot','sweep','crop'] as const){
+    a.setPortrait(cage,{...shape,style})
+    const hair=a.root.getObjectByName('atelier-hair') as Mesh
+    for(const headwear of ['clip','flower','bow'] as const){
+      a.setOutfit('home',{headwear,pinSide:'right'})
+      const pin=a.root.getObjectByName('headwear.'+headwear) as Mesh
+      assert.ok(pin.position.x>.03)
+      a.setOutfit('home',{headwear,pinSide:'left'})
+      assert.ok(pin.position.x<-.03)
+      assert.equal(pin,a.root.getObjectByName('headwear.'+headwear))
+      assert.equal(pin.parent?.children.filter(x=>x.name.startsWith('headwear.')).length,1)
+      assert.equal(hair.morphTargetInfluences?.[1],0)
+      let gap=Infinity
+      const pts=hair.geometry.getAttribute('position'),v=new Vector3()
+      for(let i=0;i<pts.count;i++)gap=Math.min(gap,v.fromBufferAttribute(pts,i).applyMatrix4(hair.matrix).distanceTo(pin.position))
+      assert.ok(gap<.002,style+' / '+headwear+' floats '+gap+' m from the hair')
+    }
+  }
+})

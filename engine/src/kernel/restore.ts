@@ -1,3 +1,5 @@
+import {validTraffic,reliefSlot} from '../systems/shuttleFoot'
+import {validService} from '../systems/shuttleService'
 import {gateTicks} from './vehicleShell'
 import type {World} from './world'
 import {matches} from './events'
@@ -6,7 +8,9 @@ import {HZ,REST_TICKS,type Save,type Position} from './protocol'
 import {immersion} from '../systems/fluid'
 import {rotorRPM} from '../systems/powertrain'
 import {isPlayerPortrait,playerKit} from '../systems/playerPortrait'
+import {duration as flightDuration,orderable} from '../systems/delivery'
 import {validPersona} from '../systems/persona'
+import {benchDuration,entryMotion,liftTicks} from '../systems/benchReturn'
 import {validBadminton} from '../systems/badminton'
 import {activeMission} from '../systems/mission'
 import {validRacket} from '../systems/racketPractice'
@@ -21,7 +25,7 @@ import {arrivalActive} from '../systems/focus'
 import {validCycle} from '../systems/clock'
 import {fairWeather,validWeather} from '../systems/weather'
 import {panelPose} from '../systems/panels'
-import {dist,norm,wave,yawQ} from './math'
+import {dist,norm,wave,yawQ,right,vadd,plane} from './math'
 import {pilot} from '../systems/cabin'
 import {cartCoastLimit} from '../systems/cart'
 import {validLine,validFlight} from '../systems/tether'
@@ -111,7 +115,17 @@ export function validateSave(w:World,input:Save){
     requireValid(v&&num(v.yaw)&&num(v.pitch,v.fall?Math.PI/2:.85)&&num(v.speed,spec.cart&&(v.coast||v.cartSeat)?cartCoastLimit:Math.max(2.55,spec.maxSpeed)+.01)&&num(v.steer,.62)&&num(v.steerRate,maxSteerRate)&&num(v.roll,v.fall?Math.PI:.22)&&
       num(v.support,1)&&v.support>=0&&num(v.frontTravel,1.24*v.odometer+.01)&&
       num(v.odometer,1e9)&&v.odometer>=0&&num(v.wheelTravel,v.odometer+.01)&&[1,-1].includes(v.side)&&
-      Number.isSafeInteger(v.lastBell)&&(v.coast!==undefined?!!v.coast&&cause(v.coast.cause)&&a.riding!==id:a.riding===id||v.speed===0),'invalid-vehicle')
+      Number.isSafeInteger(v.lastBell)&&(v.coast!==undefined?!!v.coast&&cause(v.coast.cause)&&a.riding!==id:a.riding===id||!!v.service||v.speed===0),'invalid-vehicle')
+    if(v.curb!==undefined)requireValid(validTraffic(id,v.curb,s.tick),'invalid-platform-traffic')
+    if(v.curb?.relief){
+      const r=v.curb.relief,player=a.seated?.host===id?a.seated.slot:a.transition?.host===id?a.transition.id:undefined
+      requireValid(!v.service&&!!spec.cabin&&e.seat?.slots.some(k=>k.entry&&k.id===r.seat)&&
+        e.seat.slots.some(k=>k.entry&&k.id===reliefSlot)&&player!==id+'.'+reliefSlot&&
+        (!r.guest||player!==id+'.'+r.seat),'invalid-platform-traffic')
+    }
+    if(v.service!==undefined)requireValid(a.riding!==id&&validService(id,v,s.tick,a.seated?.host===id?a.seated.slot:undefined)&&
+      !!spec.cabin&&e.seat?.slots.some(slot=>slot.entry&&slot.id===v.service!.seat)&&
+      cause(v.service.cause)&&(a.transition?.host!==id||!v.speed),'invalid-service')
     if(v.tail!==undefined){
       const t=v.tail
       requireValid(spec.basket?.tailgate&&t&&bool(t.open)&&Number.isInteger(t.step)&&t.step>=0&&t.step<=gateTicks&&
@@ -159,7 +173,7 @@ export function validateSave(w:World,input:Save){
       ['front','rear','air']:['front','rear','air','falling'])&&
       (wheels.falling===undefined||!!(spec.cabin||spec.cart)&&!!v.springs&&Array.isArray(wheels.falling)&&wheels.falling.length===4&&
         Array.from(wheels.falling).every(x=>num(x,22)&&x<=0)&&wheels.falling.some(x=>x<0))&&
-      (a.riding===id||!!v.coast)&&Number.isInteger(wheels.air)&&wheels.air>=0&&wheels.air<=3&&
+      (a.riding===id||!!v.coast||!!v.service)&&Number.isInteger(wheels.air)&&wheels.air>=0&&wheels.air<=3&&
       [wheels.front,wheels.rear].every(speed=>num(speed,22)&&speed<=4.71),'invalid-vehicle')
     requireValid(Math.abs(vehicleQ(v.yaw,v.pitch,v.roll).reduce((n,x,i)=>n+x*obj.q[i],0))>.999,'invalid-vehicle')
     if(a.riding===id&&!a.transition)requireValid(dist(a.p,pilot(vehicleFoot(obj.p,spec,v.yaw,v.pitch,v.roll),spec,v))<.025,'invalid-rider')
@@ -178,7 +192,7 @@ export function validateSave(w:World,input:Save){
     const {e,slot}=item,body=data.objects[e.id]
     if(slot.entry){
       const v=s.vehicles[host]
-      requireValid(body&&v&&!v.coast&&!v.speed&&!v.axles?.air&&norm(body.v)<.11,'unstable-seat')
+      requireValid(body&&v&&!v.coast&&(v.service||!v.speed&&!v.axles?.air&&norm(body.v)<.11),'unstable-seat')
       return {...passengerFrame(slot,body),slot}
     }
     const base=body?.p??e.p
@@ -216,7 +230,9 @@ export function validateSave(w:World,input:Save){
       if(t.passenger){
         const entry=passengerFrame(chair.slot,data.objects[t.host]).entry
         requireValid(Math.hypot(entry[0]-t.via[0],entry[2]-t.via[2])<.003&&
-          Math.abs(entry[1]-t.via[1])<.415&&(t.kind==='sit'||dist(t.walk,t.via)<.001)&&
+          Math.abs(entry[1]-t.via[1])<.415&&(t.kind==='sit'||dist(t.walk,t.via)<.001||
+            Math.abs(t.walk[1]-t.via[1])<.18&&[.68,.42].some(span=>
+              plane(t.walk,vadd(t.via,right(t.yaw),span*t.side))<.001))&&
           t.side===Math.sign((entry[0]-t.dock[0])*Math.cos(t.yaw)-(entry[2]-t.dock[2])*Math.sin(t.yaw)),'invalid-transfer')
       }else if(sideLanding(t))requireValid(validSideLanding(t),'invalid-transfer')
     }else{
@@ -243,6 +259,13 @@ export function validateSave(w:World,input:Save){
   requireValid(s.flags&&s.cooldowns&&s.points&&[s.flags,s.cooldowns,s.points].every(o=>!Array.isArray(o)&&typeof o==='object'&&Object.keys(o).every(token))&&
     Object.values(s.flags).every(x=>bool(x)||Number.isFinite(x))&&Object.values(s.cooldowns).every(tick)&&
     Object.entries(s.points).every(([id,x])=>w.defs.get(id)?.ring&&tick(x)))
+  if(s.parcel!==undefined){
+    const q=s.parcel
+    requireValid(q&&typeof q==='object'&&typeof q.id==='string'&&
+      (q.partner===undefined||typeof q.partner==='string'&&!!q.partner)&&orderable(w.defs,q.id,q.partner)&&
+      tick(q.at)&&q.at<=s.tick&&q.cause&&cause(q.cause)&&vec(q.p)&&!w.physics.outside(q.p)&&
+      num(q.yaw)&&num(q.height)&&q.height>=.41&&q.height<=7&&q.arrival===q.at+flightDuration(q.height),'invalid-parcel')
+  }
   if(s.appearance!==undefined)requireValid(validPersona(s.appearance),'invalid-appearance')
   // Portraits saved before individual torso controls have neutral values
   // for these four fields. All other identity checks still apply.
@@ -252,11 +275,30 @@ export function validateSave(w:World,input:Save){
   }
   if(s.playerPortrait!==undefined)requireValid(isPlayerPortrait(s.playerPortrait)&&
     s.playerPortrait.attire===playerKit(s.appearance),'invalid-player-portrait')
+  if(s.benchReturn!==undefined){
+    const r=s.benchReturn,seat=w.singlesSeat,center=w.singlesHost?.court?.center
+    requireValid(r&&!s.badminton&&seat&&center&&seat.slot===r.seat&&a.seated?.slot!==r.seat&&
+      (r.yaw===undefined||Number.isFinite(r.yaw)&&Math.abs(r.yaw)<=Math.PI)&&
+      (r.stride===undefined||Number.isFinite(r.stride)&&r.stride>=0&&r.stride<1)&&
+      (r.rise===undefined||!r.declined&&Number.isSafeInteger(r.rise)&&r.rise>=0&&r.rise<liftTicks)&&
+      typeof r.declined==='boolean'&&Number.isSafeInteger(r.since)&&r.since>=0&&r.since<=s.tick&&cause(r.cause)&&
+      Array.isArray(r.from)&&r.from.length===3&&r.from.every(Number.isFinite)&&
+      (r.declined?dist(r.from,seat.p)<.001:Math.abs(r.from[1]-center[1])<.18&&
+        r.from[0]>=center[0]&&r.from[0]<=center[0]+8.6&&Math.abs(r.from[2]-center[2])<4.1)&&
+      s.tick-r.since<benchDuration(r,seat),'invalid-bench-return')
+  }
   if(s.badminton!==undefined){
     const b=s.badminton,venue=w.defs.get(b?.venue)
     requireValid(!s.challenge&&!a.seated&&(!a.held||racket)&&!a.riding&&!a.transition&&venue?.court&&validBadminton(b)&&
       b.cause!==undefined&&cause(b.cause)&&b.since<=s.tick&&b.since>=0&&dist(b.center,venue.court.center)<.001&&
       dist(a.p,b.center)<=13,'invalid-badminton')
+    if(b.entry){
+      const start=b.entry.rematch,seat=w.singlesSeat
+      requireValid(seat&&w.singlesHost?.id===venue?.id&&b.server==='player'&&!b.last&&
+        (!start||start[0]>=b.center[0]&&start[0]<=b.center[0]+8.6&&
+          Math.abs(start[2]-b.center[2])<4.1&&Math.abs(start[1]-b.center[1])<.18)&&
+        dist(b.opponent.p,entryMotion(b.entry,seat,b.center,s.tick-b.since).p)<.001,'invalid-court-entry')
+    }
   }
   if(s.mission!==undefined)requireValid(activeMission(w,s,s.mission)&&(!s.social?.errands?.route||s.social.errands.route.job===s.mission),'invalid-mission')
   if(s.challenge!==null){

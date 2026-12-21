@@ -1,3 +1,6 @@
+import {homeCourt} from '../systems/badmintonVenue'
+import {benchDuration,benchMotion,entryMotion,liftTicks} from '../systems/benchReturn'
+import {entityLayout} from '../systems/layout'
 import type {WorldDef,Entity,Vec,Activity,Quat} from '../content/schema'
 import {envelope} from '../content/lathe'
 import {strokeAt} from '../systems/swimming'
@@ -16,6 +19,9 @@ import {tailShape,gateTicks} from './vehicleShell'
 import {loadTarget,loadingGuide,tailFocus} from '../systems/freight'
 import {basketGrip,basketLoad,basketPickup,relocateBasket} from '../systems/basket'
 import {parcelLift} from '../systems/parcelLift'
+import {advanceTraffic,reliefSlot} from '../systems/shuttleFoot'
+import {hailPoint} from '../systems/shuttleCall'
+import {boardService,dispatch,journey,services,startService,stopAt,requestPickup,cancelPickup,borrowWheel,returnWheel} from '../systems/shuttleService'
 import {advanceChassis,parkingPose} from '../systems/chassis'
 import {slideChassis,strike,strikeLoose,type Crash} from '../systems/vehicleImpact'
 import {bikeAngles,calm,imbalance} from '../systems/balance'
@@ -24,7 +30,7 @@ import {pushRoom} from '../systems/cargo'
 import {shaft} from '../systems/powertrain'
 import {sittingInCart} from '../systems/cart'
 import {cabinDoor,pilot,chassisCenter,interactAt} from '../systems/cabin'
-import {SeatIndex,cabinApproach,cabinTransfer,cartTransfer,cartSeatTransfer,seatedSole,maxCabinApproach,movedTransfer,entering,seated,passengerTransfer,planTransfer,passage,transferSample,helmetClearance,residentTransfers,type TransferSpace} from '../systems/transfer'
+import {SeatIndex,passengerFrame,cabinApproach,cabinTransfer,cartTransfer,cartSeatTransfer,seatedSole,maxCabinApproach,movedTransfer,entering,seated,passengerTransfer,planTransfer,passage,transferSample,helmetClearance,residentTransfers,type TransferSpace} from '../systems/transfer'
 import {chairPassage,sideLanding} from '../systems/chairStep'
 import {arrivalActive,focusTarget,BoardingHint} from '../systems/focus'
 import {pickupOptions} from '../systems/pickup'
@@ -43,10 +49,12 @@ import {advanceFacing,face,handYaw} from '../systems/facing'
 import {Space} from '../systems/space'
 import {Locality} from '../systems/locality'
 import {Rules} from './rules'
+import {landing as deliverySite,orderable,parcelReach,parcelCompatible} from '../systems/delivery'
+import {bottoms,shoes,headwear,headColors,pinSides,hairPin} from '../systems/garments'
 import {wearing,initialPersona,models,outfits,personalHelmet} from '../systems/persona'
 import {footSpeed} from '../systems/pace'
 import {actorHeight,actorEye,crouchDepth,advanceStance} from '../systems/stance'
-import {badmintonStart,createBadminton,swingBadminton,stepBadminton} from '../systems/badminton'
+import {badmintonStart,returnToServe,createBadminton,swingBadminton,stepBadminton} from '../systems/badminton'
 import {basketPair,cargoDiameter} from '../content/basket'
 import {capacity,roundId,radiusOf} from '../content/loads'
 import {actionTarget,attachment,refillOrder} from '../systems/itemActions'
@@ -84,6 +92,24 @@ export class World{
   readonly rides:Entity[]
   private readonly fleetReach:number
   readonly courts:Entity[]
+  readonly singlesHost?:Entity
+  get singlesSeat(){
+    const slot=this.singlesHost?.court?.partner?.seat
+    return slot?this.seats.resolve(slot):null
+  }
+  get floorTransfer(){
+    const a=this.actor
+    if(!a.destination||a.riding||a.seated||a.transition||a.righting||a.held||this.challenge||this.state.badminton)return
+    const link=this.defs.get(a.destination)?.anchor?.transfer
+    if(link&&dist(a.p,this.defs.get(link.entrance)!.p)<2.35)
+      return {id:a.destination,label:link.label}
+  }
+  get courtPartner(){
+    const a=this.actor,seat=this.singlesSeat
+    if(!seat||a.riding||a.seated||a.transition||a.held&&!a.racket||this.state.football||
+      this.challenge||this.state.badminton||this.state.benchReturn&&!this.state.benchReturn.declined||dist(a.p,seat.p)>3.15)return
+    return this.singlesHost
+  }
   readonly rings:Entity[]
   private readonly candidates:Entity[]
   readonly tools:Entity[]
@@ -116,6 +142,7 @@ export class World{
     this.fleetReach=this.rides.reduce((r,e)=>e.ride?.cabin?
       Math.max(r,...e.ride.cabin.entry.map(q=>norm(q)+maxCabinApproach)):r,3.6)
     this.courts=ents.filter(e=>e.court)
+    this.singlesHost=this.courts.find(e=>e.court?.partner?.seat&&e.tags?.includes('sport.featured'))
     this.rings=ents.filter(e=>e.ring)
     this.candidates=ents.filter(e=>e.grip)
     this.tools=this.candidates.filter(e=>e.grip?.tool)
@@ -285,8 +312,10 @@ export class World{
         {ok:true,effect:'ignore',reason:'already-signalled'}:{ok:false,effect:'deny',reason:'not-in-cover',recover:'approach'}
     }
     const football=this.football.context()
-    return {...description,...football&&{football},focus:objective?null:aim,...objective?{objective}:{},...(retrieve?{retrieve}:{}),appearance:{...(this.state.appearance??initialPersona)},
-      ...(this.state.playerPortrait?{portrait:{...this.state.playerPortrait}}:{}),models:[...models],outfits:[...outfits],...(panel?{panel}:{}),...(storage?{storage}:{})}
+    const pack=this.state.parcel
+    const parcel=pack?{...pack,p:[...pack.p],ready:this.state.tick>=pack.arrival,reachable:parcelReach(this)}:undefined
+    return {...description,...parcel&&{parcel},...football&&{football},focus:objective?null:aim,...objective?{objective}:{},...(retrieve?{retrieve}:{}),appearance:{...(this.state.appearance??initialPersona)},
+      ...(this.state.playerPortrait?{portrait:{...this.state.playerPortrait}}:{}),models:[...models],outfits:[...outfits],bottoms:[...bottoms],shoes:[...shoes],headwear:[...headwear],headColors:[...headColors],pinSides:[...pinSides],...(panel?{panel}:{}),...(storage?{storage}:{})}
   }
   private apply(c:Cmd,fromAction=false):string|undefined{
     const s=this.state,a=s.actor,p=this.physics
@@ -325,7 +354,7 @@ export class World{
         return
       }
       case 'sit':return this.sit(c.id)
-      case 'stand':return this.stand()
+      case 'stand':return this.stand(c.at)
       case 'move':
         if(this.current&&c.vertical)this.causes.stroke=this.current
         if(!c.vertical)delete this.causes.stroke
@@ -337,6 +366,8 @@ export class World{
         return
       }
       case 'look':
+        if(s.badminton?.entry&&(Math.abs(wave(c.yaw-a.yaw))>.001||Math.abs(c.pitch-a.pitch)>.001))
+          s.badminton.entry.manualLook=true
         a.yaw=wave(c.yaw);a.pitch=clamp(c.pitch,-1.25,1.12)
         if(a.arrivalAim&&!arrivalActive(a,s.tick))delete a.arrivalAim
         return
@@ -367,6 +398,8 @@ export class World{
         if(c.type==='throw'&&deferThrow(a,c.charge,c.assist!==false,s.tick,this.current))return
         this.release(c.type==='throw'?c.charge:undefined,c.type==='throw'?c.assist!==false:false);return
       case 'panel':return this.setPanel(c.id,c.open)
+      case 'order':return this.order(c.id,c.partner)
+      case 'parcel':return this.receive(c.op)
       case 'equip':return this.equip(c.id,c.hand,c.partner)
       case 'swap':return this.swap()
       case 'aim':{
@@ -401,6 +434,7 @@ export class World{
       case 'use':{
         if(a.seated)return this.stand()
         if(a.riding)return this.off()
+        if(this.parcelPrompt())return this.receive('collect')
         if(s.social?.reply?.kind==='offer'||s.social?.reply?.story||s.social?.reply?.aside?.step==='reply')return this.apply({type:'talk',id:s.social.reply.id})
         const hand=this.society.errands.target()??this.society.errands.greeting()
         if(hand)return this.apply({type:'talk',id:hand.id})
@@ -416,11 +450,15 @@ export class World{
         const e=typeof plan==='string'?undefined:target
         const slot=this.pickSeat(p)
         if(slot&&this.chooseSeat(e,slot.seat))return this.begin(slot.t)
+        const reserved=e?.ride&&s.vehicles[e.id]?.service
+        if(reserved&&(reserved.hail||reserved.pickup===reserved.stop))return 'use-passenger-side'
         if(!e){
           const panel=this.panelFocus()
           if(panel)return this.setPanel(panel.id,panel.open)
           const resident=this.society.touch()
           if(resident)return this.apply({type:'talk',id:resident})
+          const shuttle=this.hailable()
+          if(shuttle)return this.summon(shuttle,'hail')
           return typeof plan==='string'?plan:'nothing-in-reach'
         }
         return e.ride?this.mount(e.id,plan):this.grab(e.id)
@@ -435,7 +473,10 @@ export class World{
         const point=c.type==='travel'?this.defs.get(c.id):null
         const loc=c.type==='recover'?s.lastSafe:c.type==='back'?a.returnPoint:point?.anchor?.travel?this.landing(point):null
         if(!loc)return 'not-a-destination'
-        return this.travel(loc,point?.id??c.type,fromAction)
+        const arrival=point?.id&&point.id===this.floorTransfer?.id?this.causes.navigation:undefined
+        const error=this.travel(loc,point?.id??c.type,fromAction)
+        if(!error&&arrival)this.emit('navigation.arrived','player',point!.id,undefined,arrival)
+        return error
       }
       case 'right':return this.rightBike(c.id,false)
       case 'load':return this.startLoading(c.id,false)
@@ -444,7 +485,7 @@ export class World{
       case 'stow':
         this.emit('equipment.stowed','player',a.helmet)
         delete a.helmet;return
-      case 'summon':return this.summon(c.id)
+      case 'summon':return this.summon(c.id,c.pickup,c.keepRoute)
       case 'bell':{
         const id=c.id??a.riding
         if(!id)return 'not-riding'
@@ -486,6 +527,9 @@ export class World{
       case 'portrait':return editPortrait(this,c.id,c.appearance,(...args)=>this.emit(...args),c.replace)
       case 'appearance':{
         if((c.mask!==undefined||c.maskStyle!==undefined)&&(c.model??s.appearance?.model??'human')!=='human')return 'mask-unavailable'
+        if((c.bottom!==undefined||c.shoes!==undefined||c.headwear!==undefined||c.headColor!==undefined||c.pinSide!==undefined)&&(c.model??s.appearance?.model??'human')!=='human')return 'garment-unavailable'
+        const hat=c.headwear??s.appearance?.headwear
+        if(c.pinSide!==undefined&&!hairPin(hat)||c.headColor!==undefined&&(!hat||hat==='auto'||hat==='none'))return 'garment-unavailable'
         s.appearance=wearing(s.appearance,c)
         wearPlayerKit(s)
         if(!s.appearance.reel)this.detach('stowed')
@@ -495,13 +539,44 @@ export class World{
       case 'football':return this.football.command(c)
       case 'badminton':{
         if(c.op==='end'){this.endMatch('cancelled');return}
-        const venue=c.id?this.defs.get(c.id):this.courts[0]
+        const invite=s.badminton?.phase==='invite'?s.badminton:undefined
+        const venue=c.id?this.defs.get(c.id):invite?this.defs.get(invite.venue):homeCourt(this.courts,a.p)
         if(!venue?.court)return 'unknown-court'
         const center=venue.court.center
+        if(c.op==='invite'){
+          const seat=this.singlesSeat
+          if(!seat||this.courtPartner?.id!==venue.id)return 'singles-too-far'
+          const cause=this.emit('badminton.invited','player',venue.id,{partner:venue.court.partner!.id}).id
+          const b=createBadminton(center,s.tick)
+          b.phase='invite';b.ready=false;b.message='约球';b.opponent.p=[...seat.p]
+          delete s.benchReturn
+          s.badminton={...b,venue:venue.id,cause}
+          return
+        }
+        // Invitations are physical encounters. Keep the two actors, their
+        // return point and the camera in the same hall. Direct starts from
+        // packs on other courts retain their explicit drill placement.
+        const previous=s.badminton,seat=this.singlesSeat
+        if(seat&&previous?.venue===venue.id&&venue.id===this.singlesHost?.id&&
+          (previous.phase==='invite'||previous.phase==='finished')){
+          const rematch=previous.phase==='finished'
+          const cause=this.emit('badminton.started','player',venue.id,{level:c.level??'friendly'},previous.cause).id
+          const start=createBadminton(center,s.tick,c.level)
+          start.phase='entering';start.ready=false;start.message=''
+          start.opponent.p=[...previous.opponent.p]
+          start.entry={lane:a.p[2]<center[2]?-1:1,...rematch&&{rematch:[...previous.opponent.p] as Vec}}
+          s.badminton={...start,venue:venue.id,cause}
+          return
+        }
+        const inside=homeCourt(this.courts,a.p,true)
+        const outside=inside&&venue.tags?.includes('sport.singles')?a.returnPoint:null
         const error=this.travel(badmintonStart(center),venue.id)
         if(error)return error
-        const cause=this.emit('badminton.started','player',venue.id).id
-        s.badminton={...createBadminton(center,s.tick),venue:venue.id,cause}
+        // A rematch or move to the next mat must not erase the way out.
+        if(outside)a.returnPoint=outside
+        const cause=this.emit('badminton.started','player',venue.id,{level:c.level??'friendly'},invite?.cause).id
+        delete s.benchReturn
+        s.badminton={...createBadminton(center,s.tick,c.level),venue:venue.id,cause}
         return
       }
       case 'swing':{
@@ -643,8 +718,33 @@ export class World{
   private endMatch(reason:string){
     const b=this.state.badminton
     if(!b)return
-    this.emit('badminton.ended','player',b.venue,{reason,player:b.score[0],opponent:b.score[1],rally:b.best},this.current??b.cause)
+    const declined=b.phase==='invite'
+    const cause=declined?b.cause:this.emit('badminton.ended','player',b.venue,
+      {reason,player:b.score[0],opponent:b.score[1],rally:b.best},this.current??b.cause).id
+    const seat=this.singlesSeat
+    if(seat&&this.singlesHost?.id===b.venue){
+      const age=this.state.tick-b.since
+      const stop=b.entry&&entryMotion(b.entry,seat,b.center,age)
+      this.state.benchReturn={seat:seat.slot,from:[...stop?.p??b.opponent.p],since:this.state.tick,declined,cause,
+        ...stop&&{yaw:stop.yaw},...b.entry&&!b.entry.rematch&&age<liftTicks&&{rise:age}}
+    }
     delete this.state.badminton
+  }
+  /** Use the same fixed-step gait and surface contacts as other walkers.
+   * The player can be standing still while the partner crosses the hall. */
+  private partnerStep(walker:{stride?:number},at:Vec,v:Vec,yaw:number,cause?:number){
+    const partner=this.singlesHost?.court?.partner
+    const speed=Math.hypot(v[0],v[2])
+    if(!partner||speed<.075){delete walker.stride;return}
+    const next=stride(walker.stride??openingStride(v,yaw),speed,v,yaw)
+    walker.stride=next.phase
+    if(!next.foot)return
+    const point=vadd(at,right(yaw),next.foot==='left'?-.094:.094)
+    const floor=this.physics.footprint(point)??this.physics.footprint(at)
+    if(!floor)return
+    point[1]=floor.y
+    this.emit('resident.footstep',partner.id,floor.id,{at:point,surface:this.surfaceAt(floor.id,point),
+      foot:next.foot,speed,longitudinal:dot(forward(yaw),v),lateral:dot(right(yaw),v)},cause)
   }
   private rally(){
     const {badminton:b,actor:a,tick}=this.state
@@ -652,9 +752,32 @@ export class World{
     if(a.held&&!a.racket||a.riding||a.seated||a.transition||dist(a.p,b.center)>13){
       this.endMatch('left');return
     }
+    if(b.phase==='invite'&&dist(a.p,b.opponent.p)>3.55){this.endMatch('left');return}
+    if(b.entry){
+      const seat=this.singlesSeat!
+      const motion=entryMotion(b.entry,seat,b.center,tick-b.since)
+      b.opponent.p=motion.p;b.opponent.v=mul(forward(motion.yaw),motion.speed)
+      this.partnerStep(b.opponent,motion.p,b.opponent.v,motion.yaw,b.cause)
+      const target=badmintonStart(b.center)
+      if(!b.entry.manualLook){
+        const yaw=wave(target.yaw-a.yaw)
+        a.yaw=wave(a.yaw+clamp(yaw*.049,-.024,.024))
+        a.pitch+=(target.pitch-a.pitch)*.038
+      }
+      // There is no countdown or invisible barrier. Walking off, looking
+      // around or cancelling during either walk remains possible.
+      const inside=b.center[0]-a.p[0]
+      const lane=a.p[2]-b.center[2]
+      if(!motion.ready||inside<2.06||inside>6.62||lane<.08||lane>2.51)return
+      delete b.entry
+      b.phase='serve';b.since=tick
+      this.emit('badminton.ready','player',b.venue,{level:b.level??'friendly'},b.cause)
+    }
     for(const {type,...fields} of stepBadminton(b,a,tick)){
       this.emit(type,'player',b.venue,{...fields,player:b.score[0],opponent:b.score[1],rally:b.rally},b.cause)
     }
+    if(b.venue===this.singlesHost?.id&&b.phase!=='invite'&&b.phase!=='finished')
+      this.partnerStep(b.opponent,b.opponent.p,b.opponent.v,Math.PI/2,b.cause)
   }
   private stopAction(reason='cancelled',cause=this.current??this.state.challenge?.cause){
     const s=this.state
@@ -717,6 +840,11 @@ export class World{
     a.returnPoint=from
     delete a.preferred;delete a.arrivalAim
     a.p=[...dest.p];a.yaw=dest.yaw;a.facing=face(dest.yaw);a.pitch=dest.pitch;a.v=zero();a.motion=rest()
+    const layout=entityLayout(this.defs.get(id)?.tags)
+    if(layout){
+      s.flags[layout.key]=layout.index
+      physics.applyLayouts(s.flags)
+    }
     this.physics.place(a.p);this.travelled=this.emit('actor.travelled','player',id,{from,to:this.view,carrying:a.held,...off&&{other:off.id}}).id
     return
   }
@@ -757,6 +885,10 @@ export class World{
   chooseSeat(e:Entity|undefined,seat?:{host:string;p:Vec}){
     if(!seat)return false
     if(!e||!e.ride&&e.id===seat.host)return true
+    // An explicit invitation to board takes priority over the driver's
+    // position. Unreserved parked vehicles retain the usual E/F choice.
+    const service=this.state.vehicles[seat.host]?.service
+    if(e.id===seat.host&&service&&(service.hail||service.pickup===service.stop))return true
     if(!e.ride||e.id===seat.host||e.id===this.actor.preferred||e.id===this.actor.arrivalAim?.id&&arrivalActive(this.actor,this.state.tick))return false
     const a=this.actor,f=forward(a.yaw)
     const score=(p:Vec)=>{
@@ -930,6 +1062,57 @@ export class World{
   private gripYaw(e:Entity){
     const span=e.body?.shape==='box'?Math.hypot(e.grip!.reach,e.body.size[0]*.5,e.body.size[2]*.5):0
     return handYaw(this.actor,span)
+  }
+  parcelPrompt(){
+    const parcel=this.state.parcel
+    return parcel&&parcelReach(this)&&parcelCompatible(this,parcel.id,parcel.partner)?parcel:undefined
+  }
+  private order(id:string,partner?:string){
+    const s=this.state,a=s.actor
+    if(s.parcel)return 'order-pending'
+    if(!orderable(this.defs,id,partner))return 'not-a-tool'
+    if(a.device?.feed||a.device?.pass||!a.grounded||a.water?.swimming)return 'actor-busy'
+    if(!parcelCompatible(this,id,partner))return 'hands-full'
+    for(const key of partner?[id,partner]:[id]){
+      if(this.loads.has(key)||this.physics.stored.has(key))return 'in-device'
+    }
+    const site=deliverySite(this)
+    if(!site)return 'no-delivery-space'
+    const pair=partner?{partner}:{}
+    const cause=this.emit('parcel.ordered','player',id,{...pair,at:[...site.p],height:site.height,ticks:site.arrival-site.at}).id
+    s.parcel={...site,id,...pair,cause}
+  }
+  private receive(op:'cancel'|'collect'){
+    const box=this.state.parcel
+    if(!box)return 'no-parcel'
+    const {id,partner,cause}=box
+    if(op==='cancel'){
+      delete this.state.parcel
+      this.emit('parcel.cancelled','player',id,{reason:'cancelled'},cause)
+      return
+    }
+    if(this.state.tick<box.arrival)return 'in-transit'
+    if(!parcelReach(this))return 'parcel-too-far'
+    if(!parcelCompatible(this,id,partner))return 'hands-full'
+    const denied=actorDecision(this.state,{type:'equip',id,partner})
+    if(!denied.ok)return denied.reason
+    if(this.actor.device?.feed||this.actor.device?.pass)return 'device-busy'
+    const error=this.equip(id,undefined,partner)
+    if(error)return error
+    delete this.state.parcel
+    this.emit('parcel.collected','player',id,partner?{partner}:undefined,cause)
+  }
+  private tickDelivery(){
+    const box=this.state.parcel
+    if(!box)return
+    const {id,partner,cause}=box
+    const occupied=(key:string)=>heldBy(this.actor,key)||this.loads.has(key)||this.physics.stored.has(key)
+    if(occupied(id)||partner&&occupied(partner)){
+      delete this.state.parcel
+      this.emit('parcel.cancelled','player',id,{reason:'occupied'},cause)
+    }else if(this.state.tick===box.arrival){
+      this.emit('parcel.arrived',id,'player',partner?{partner}:undefined,cause)
+    }
   }
   private equip(id:string,hand?:Side,partner?:string,near=false):string|undefined{
     const a=this.actor,d=a.device,p=this.physics,item=this.defs.get(id)
@@ -1297,6 +1480,12 @@ export class World{
     const a=this.actor
     delete a.stance;delete a.arrivalAim
     a.transition=t;a.motion=rest();a.v=zero();a.grounded=true
+    // mountStart has already checked the vertical correction against the
+    // exact ground and swept the full body. Start the first stride there,
+    // not a few centimetres below the pavement with the shins embedded.
+    if(t.kind==='mount'&&a.p[0]===t.walk[0]&&a.p[2]===t.walk[2]&&t.walk[1]>a.p[1]&&t.walk[1]-a.p[1]<.06){
+      a.p=[...t.walk];this.physics.follow(a.p)
+    }
     this.physics.setRiding(true,this.passengerHeight())
     if(seated(t))this.physics.reserve(t.host,true)
     t.cause=this.emit('transfer.started','player',t.id,{kind:t.kind,side:t.side,duration:t.duration}).id
@@ -1384,6 +1573,7 @@ export class World{
       a.pitch=-.065
     }else{
       a.riding=t.host
+      if(this.state.vehicles[t.host].service)borrowWheel(this,t.host)
       this.state.vehicles[t.host].lastUsed=this.state.tick
       if(!rolling)a.pitch=t.cabin?-.248:-.105
       if(!t.reversing&&!t.cart)delete a.helmet
@@ -1409,7 +1599,13 @@ export class World{
         this.emit('vehicle.parked',t.host,'player',data,cause)
       }
     }
-    else this.emit(t.kind==='sit'?'seat.occupied':'seat.vacated','player',t.id,{host:t.host},t.cause)
+    else{
+      const cause=this.emit(t.kind==='sit'?'seat.occupied':'seat.vacated','player',t.id,{host:t.host},t.cause)
+      if(t.passenger&&t.kind==='sit'){
+        const next=boardService(this,t.host)
+        if(next)this.emit('shuttle.boarding',t.host,'player',{next},cause.id)
+      }
+    }
   }
   private rightBike(id:string,ride:boolean){
     const e=this.defs.get(id),p=this.physics,a=this.actor,v=this.state.vehicles[id]
@@ -1493,6 +1689,7 @@ export class World{
     if(!a.grounded)return 'not-grounded'
     if(!this.isNear(e))return 'not-in-reach'
     const v=s.vehicles[id],foot=vehicleFoot(this.position(id),e.ride,v.yaw,v.pitch,v.roll)
+    if(v.service&&journey(id,v.service).moving)return 'boarding-blocked'
     if(v.fall)return 'needs-righting'
     if(this.riderHit(e,foot,v.yaw)||this.noRide(e,foot,v.yaw))return 'boarding-blocked'
     if(e.ride.cart)return cartTransfer(space,a,e,v,foot,this.current)??'boarding-blocked'
@@ -1564,10 +1761,29 @@ export class World{
     const a=this.actor
     if(a.seated||a.riding||a.held||a.transition||!a.grounded)return
     const options=id&&this.seats.byKey.has(id)?[this.seats.resolve(id)!]:this.seats.near(a.p,2.2,a.yaw)
+    if(!id&&options.length>1){
+      // Prefer a separate opening when another rider is changing seats.
+      // A manually selected seat is still honoured, including that row.
+      const shared=(seat:typeof options[number])=>{
+        const guest=this.state.vehicles[seat.host]?.service?.seat
+        if(!guest||!seat.entry)return 0
+        const other=this.seats.resolve(seat.host+'.'+guest)?.entry
+        return other&&plane(other,seat.entry)<.55?1:0
+      }
+      options.sort((a,b)=>shared(a)-shared(b))
+    }
     for(const seat of options){
       if((id&&id!==seat.host&&id!==seat.slot)||!seat.stable)continue
+      if(seat.slot===this.singlesHost?.court?.partner?.seat)continue
       const vehicle=seat.entry&&this.state.vehicles[seat.host]
       if(vehicle&&(vehicle.coast||vehicle.speed||vehicle.axles?.air))continue
+      const relief=vehicle?vehicle.curb?.relief:undefined
+      if(relief&&(seat.slot===seat.host+'.'+reliefSlot||relief.guest&&seat.slot===seat.host+'.'+relief.seat))continue
+      if(vehicle&&vehicle.service){
+        const bus=vehicle.service
+        if(journey(seat.host,bus).moving||seat.slot===seat.host+'.'+bus.seat&&
+          (bus.guestAt===undefined||this.state.tick>=bus.guestAt))continue
+      }
       const t=seat.entry?passengerTransfer(space,a,seat,false,this.current):
         planTransfer(space,a,'sit',seat.host,seat.slot,seat.p,seat.yaw,1,this.current)
       if(t)return {seat,t}
@@ -1594,19 +1810,79 @@ export class World{
     if(!choice)return 'seat-blocked'
     this.begin(choice.t)
   }
-  private stand(){
+  private stand(at?:number|'cancel'){
     const a=this.actor,seat=a.seated
     if(!seat)return 'not-seated'
+    const bus=this.state.vehicles[seat.host]?.service
+    if(at!==undefined){
+      const line=services.get(seat.host)
+      if(!bus||!line)return 'unknown-stop'
+      if(at==='cancel'){
+        if(bus.drop===undefined)return 'no-reservation'
+        this.emit('shuttle.cancelled',seat.host,'player',{stop:line.stops[bus.drop].name},this.current)
+        delete bus.drop
+        return
+      }
+      if(!line.stops[at])return 'unknown-stop'
+      if(bus.exit)return 'actor-busy'
+      if(bus.phase!=='boarding'||bus.stop!==at){
+        bus.drop=at
+        this.emit('shuttle.destination',seat.host,'player',{stop:line.stops[at].name},this.current)
+        return
+      }
+    }
+    if(bus)delete bus.drop
+    if(bus&&journey(seat.host,bus).moving){
+      if(!bus.exit)this.emit('shuttle.requested',seat.host,'player',{},bus.cause)
+      bus.exit=true
+      return
+    }
     const location=this.seats.resolve(seat.slot)!
     const t=location.entry?passengerTransfer(this.physics,a,location,true,this.current):
       planTransfer(this.physics,a,'stand',seat.host,seat.slot,a.p,seat.yaw,1,this.current)
     if(!t)return 'no-stand-space'
     this.begin(t)
   }
-  private summon(id:string){
+  hailable(){
+    for(const id of services.keys())if(hailPoint(this,id,true))return id
+  }
+  private summon(id:string,pickup?:number|'cancel'|'hail',keepRoute=false){
     const a=this.actor,p=this.physics,e=this.defs.get(id)
     if(!e?.ride?.summon||e.body?.shape!=='box')return 'not-summonable'
+    const vehicle=this.state.vehicles[id]
+    if(vehicle.curb?.relief){
+      if(a.riding||a.seated||a.transition)return 'actor-busy'
+      if(pickup==='hail'||pickup==='cancel'||typeof pickup==='number'&&!services.get(id)?.stops[pickup])return 'unknown-stop'
+      returnWheel(this,id,()=>this.emit('shuttle.driver',id,id+'.driver',{seat:'00'}).id,true)
+      if(!vehicle.service)return 'boarding-blocked'
+    }
+    const bus=vehicle.service
+    if(pickup!==undefined&&(!bus||typeof pickup==='number'&&!services.get(id)?.stops[pickup]))return 'unknown-stop'
+    if(pickup==='hail'){
+      const at=hailPoint(this,id)
+      if(!bus||!at)return 'hail-missed'
+      cancelPickup(bus,this.state.tick)
+      const stops=services.get(id)!.stops,next=(bus.stop+1)%stops.length
+      if(plane(at,stops[next].at)<4)requestPickup(id,bus,a.p,this.state.tick,next)
+      else bus.hail={at,tick:this.state.tick}
+      this.emit('shuttle.hailed',id,'player',{p:at},this.current)
+      return
+    }
+    if(pickup==='cancel'){
+      if(!bus)return 'unknown-stop'
+      const existing=bus.pickup
+      if(existing===undefined&&!bus.hail)return 'no-reservation'
+      cancelPickup(bus,this.state.tick)
+      this.emit('shuttle.cancelled',id,'player',{stop:existing===undefined?'路边':services.get(id)!.stops[existing].name},this.current)
+      return
+    }
     if(a.riding)return 'actor-busy'
+    if(bus){
+      if(a.seated||a.transition)return 'actor-busy'
+      const stop=requestPickup(id,bus,a.p,this.state.tick,pickup)
+      this.emit('shuttle.pickup',id,'player',{stop:stop.name,p:stop.at},this.current)
+      return
+    }
     const spots=e.ride.parking.map(k=>this.defs.get(k)!).sort((x,y)=>dist(a.p,x.p)-dist(a.p,y.p))
     const fallback=spots.filter(k=>!p.stream||plane(k.p,a.p)<84).map(k=>this.landing(k))
     // When recalling a loaded cart from close by, its old load must
@@ -1616,7 +1892,13 @@ export class World{
     // possible. In tight aisles the first safe push-only bay still works.
     const proposals=pickupOptions(p,a,e,fallback,()=>this.space.navigation,aboard)
     let pushOnly:Position|undefined
+    // Calling a campus shuttle from its origin should let a passenger
+    // repeat the route. The original bay still has to pass every clearance,
+    // approach and occupancy check, just like any other proposed bay.
+    const depot=services.has(id)&&e.ride.access&&dist(e.ride.access.entry,a.p)<6
+      ?{p:vehicleFoot(e.p,e.ride,e.yaw??0,e.ride.parkPitch??0),yaw:e.yaw??0,pitch:0}:undefined
     function* bays(){
+      if(depot)yield {spot:depot,close:true}
       yield* proposals
       if(pushOnly)yield {spot:pushOnly,close:true}
     }
@@ -1673,12 +1955,20 @@ export class World{
       delete v.coast;delete v.axles;delete v.lastScrape;delete v.engine
       if(fit.springs)v.springs=fit.springs
       delete a.arrivalAim
-      this.trackMission(undefined,'summon')
-      a.destination=id
+      // A vehicle delivered within boarding distance is a means to reach
+      // the current destination. Keep its receipt (or mission owner) intact.
+      // A remote pickup still needs directions. Replaying untagged commands
+      // must retain the original explicit find-vehicle semantics.
+      const keep=keepRoute&&close&&!!(this.state.mission||a.destination&&a.destination!==id)
+      if(!keep){
+        this.trackMission(undefined,'summon')
+        a.destination=id
+      }
       v.lastUsed=this.state.tick
       if(close)a.preferred=id
       else delete a.preferred
-      const cause=this.causes.navigation=this.emit('vehicle.summoned',id,'player',{p:to,odometer:v.odometer,close}).id
+      const cause=this.emit('vehicle.summoned',id,'player',{p:to,odometer:v.odometer,close}).id
+      if(!keep)this.causes.navigation=cause
       if(v.fall){
         p.balance(e,'loose',v.steer)
         v.fall={phase:'loose',since:this.state.tick,cause,quiet:0}
@@ -1723,7 +2013,7 @@ export class World{
   }
   private trafficContact(a:Entity,id:string,incoming:Vec,occupied:boolean,cause?:number){
     const b=this.defs.get(id)
-    if(!b?.ride||this.actor.riding===id||this.actor.seated?.host===id||this.actor.transition?.host===id||id===a.id)return false
+    if(!b?.ride||this.state.vehicles[id]?.service||this.actor.riding===id||this.actor.seated?.host===id||this.actor.transition?.host===id||id===a.id)return false
     this.collisions.push({a,b,incoming,occupied,cause})
     return true
   }
@@ -1841,14 +2131,31 @@ export class World{
       this.emit('vehicle.parked',id,'player',{odometer:v.odometer,side:v.side},link)
     }
   }
-  private drive(id:string,t?:Transition){
+  private rideShuttle(id:string){
+    const bus=this.state.vehicles[id].service!
+    if(this.actor.seated?.host!==id&&bus.phase!=='boarding')this.physics.ensure(this.physics.p(id))
+    const controls=dispatch(this,id,bus,(...args)=>this.emit(...args))
+    if(controls)this.drive(id,undefined,controls)
+    else if(bus.phase==='boarding'&&bus.drop===bus.stop&&!this.actor.transition&&this.state.tick-bus.since>=HZ*5.64){
+      // The previous rider has cleared the footboard and the next one
+      // has folded into the seat. An explicit stand can still go earlier.
+      const reason=this.stand()
+      if(reason)this.emit('shuttle.blocked',id,'player',{reason},bus.cause)
+    }else if(bus.exit){
+      bus.exit=false
+      if(this.actor.seated?.host!==id)return
+      const reason=this.stand()
+      if(reason)this.emit('shuttle.blocked',id,'player',{reason},bus.cause)
+    }
+  }
+  private drive(id:string,t?:Transition,service?:ReturnType<typeof rest>){
     const a=this.actor,p=this.physics,e=this.defs.get(id)!,v=this.state.vehicles[id]
-    const cause=v.coast?.cause??t?.cause,occupied=a.riding===id
-    const before=v.yaw,spec=e.ride!,from=occupied?chassisCenter(t?t.dock:a.p,spec,v):vehicleFoot(p.p(id),spec,v.yaw,v.pitch,v.roll)
+    const cause=v.coast?.cause??t?.cause??v.service?.cause,occupied=a.riding===id||!!service
+    const before=v.yaw,spec=e.ride!,from=occupied&&!service?chassisCenter(t?t.dock:a.p,spec,v):vehicleFoot(p.p(id),spec,v.yaw,v.pitch,v.roll)
     if(!occupied)p.ensure(from)
     // Releasing the controls removes motor torque. A dismount is not a
     // brake request, and an unattended vehicle is not steered by the player.
-    const m=t||!occupied?rest():a.motion
+    const m=service??(t||!occupied?rest():a.motion)
     const check=t?(q:Vec,yaw:number)=>{
       const pose=transferSample(movedTransfer(p,t,pilot(q,spec,{yaw,pitch:v.pitch,roll:v.roll,cartSeat:v.cartSeat}),yaw,t.index))
       const sole=seatedSole(spec)*pose.dock
@@ -1859,7 +2166,7 @@ export class World{
     if(spec.cabin){
       const from=v.engine?.gear??0,engine=v.engine=shaft(spec,v,m)
       if(from!==engine.gear&&occupied)
-        this.emit('vehicle.shifted',id,'player',{from,gear:engine.gear,rpm:engine.rpm,speed:v.speed},cause)
+        this.emit('vehicle.shifted',id,service?id+'.driver':'player',{from,gear:engine.gear,rpm:engine.rpm,speed:v.speed},cause)
     }
     if(scrape){
       const {id:target,speed,normalSpeed,normal,at,wheel}=scrape
@@ -1881,8 +2188,8 @@ export class World{
             normalSpeed:Math.max(0,-speed*dot(forward(v.yaw,v.pitch),contact.normal))}},cause).id
       }
       const pushed=kind==='contact'&&!t&&this.trafficContact(e,blocked.id,mul(forward(v.yaw),speed),occupied,link)
-      if(occupied&&!pushed)this.obstruction(blocked.id,kind)
-    }else if(occupied)this.blocked=null
+      if(occupied&&!service&&!pushed)this.obstruction(blocked.id,kind)
+    }else if(occupied&&!service)this.blocked=null
     if(!occupied){
       if(!v.speed&&v.axles?.air!==3){
         delete v.coast;delete v.axles;delete v.engine
@@ -1890,7 +2197,17 @@ export class World{
       }
       return
     }
+    if(service&&a.seated?.host!==id)return
     a.yaw=wave(a.yaw+wave(v.yaw-before))
+    if(service){
+      const seat=a.seated!,slot=this.seats.byKey.get(seat.slot)!.slot
+      const point=passengerFrame(slot,{p:vehicleBody(foot,spec,v.yaw,v.pitch,v.roll),
+        q:vehicleQ(v.yaw,v.pitch,v.roll),v:zero(),spin:zero(),sleep:false})
+      seat.yaw=point.yaw
+      a.p=point.p
+      p.follow(a.p)
+      return
+    }
     const driver=pilot(foot,spec,v)
     if(t){
       Object.assign(t,movedTransfer(p,t,driver,v.yaw,t.index))
@@ -2063,6 +2380,8 @@ export class World{
     const ballistic=!a.grounded&&Math.hypot(a.v[0],a.v[2])>Math.max(6,speed+.15)
     const deltaV=(a.grounded?22*(1-.14*tractionLoss(this.state.weather)):7)*DT
     const v=vadd(mul(forward(a.yaw),m.forward*speed),right(a.yaw),m.right*speed)
+    if(this.state.badminton&&!m.forward&&!m.right&&a.grounded&&!fluid)
+      returnToServe(this.state.badminton,a.p,this.state.tick,v)
     if(fluid){v[0]+=fluid.driftX;v[2]+=fluid.driftZ}
     // Walking velocity is a motor target. Turning away from a contact
     // need not brake against a speed the capsule never reached. Retain
@@ -2258,6 +2577,7 @@ export class World{
           if(op.op==='measure'&&typeof previous==='number'&&
              (previous===value||op.keep==='max'&&previous>job.sample!||op.keep==='min'&&previous<job.sample!))break
           s.flags[op.key]=value
+          if(op.key.startsWith('layout.'))this.physics.applyLayouts(s.flags)
           this.emit('state.changed',job.rule,undefined,{...meta,key:op.key,value});break
         }
         case 'signal':this.emit(op.type,op.subject??job.rule,op.target,meta);break
@@ -2412,6 +2732,7 @@ export class World{
       s.tick++;this.recording.ticks++
       this.origin='system';this.current=undefined
       this.delayed()
+      if(s.parcel)this.tickDelivery()
       const requests=this.queue;this.queue=[]
       for(const req of requests){
         const {cmd,origin}=req
@@ -2441,6 +2762,24 @@ export class World{
         if(active?.slide)this.passiveSlide(machine)
         else if(active)this.drive(machine.id)
       }
+      // Scheduled vehicles have their own controls and do not consume the
+      // player's action, camera or navigation. Never move during a transfer.
+      for(const id of services.keys()){
+        const v=s.vehicles[id]
+        if(v?.curb){
+          advanceTraffic(this,id)
+          if(v.curb?.relief){
+            returnWheel(this,id,()=>this.emit('shuttle.driver',id,id+'.driver',{seat:'00'}).id)
+            if(!v.service)continue
+          }
+        }
+        if(!v||v.coast||v.fall||a.riding===id)continue
+        if(!v.service&&!v.speed&&a.transition?.host!==id&&stopAt(id,p.p(id),v.yaw)){
+          const onDuty=this.emit('shuttle.driver',id,id+'.driver',{seat:'00'})
+          startService(this,id,onDuty.id)
+        }
+        if(v.service)this.rideShuttle(id)
+      }
       const depart=a.tether&&!a.flight?[...a.p] as Vec:undefined
       let step:Vec|undefined
       const transferring=a.transition,lifting=a.righting
@@ -2457,7 +2796,9 @@ export class World{
       const mount=transferring?transferSample(transferring).body:a.riding?s.vehicles[a.riding].yaw:a.seated?.yaw
       const receiving=s.social?.intro?.handoff
       const reaching=!!receiving&&!held&&movement<.13&&plane(a.p,s.social!.people[receiving.host].p)<1.85
-      const turned=!lifting&&advanceFacing(a,movement,mount,held?.body?.shape==='box'?turnSpeed(held.body.size):undefined,reaching)
+      const approachCourt=s.badminton?.entry&&!a.motion.forward&&!a.motion.right&&movement>.43
+      const turned=!lifting&&advanceFacing(a,movement,mount,held?.body?.shape==='box'?turnSpeed(held.body.size):undefined,reaching,
+        approachCourt?Math.atan2(-a.v[0],-a.v[2]):undefined)
       if(turned)this.emit('actor.turned','player',undefined,turned)
       if(a.device){
         moveDevice(a)
@@ -2493,6 +2834,9 @@ export class World{
         const v=s.vehicles[a.riding]
         const r=this.defs.get(a.riding)!.ride!
         a.p=pilot(vehicleFoot(p.p(a.riding),r,v.yaw,v.pitch,v.roll),r,v)
+      }else if(a.seated&&!a.transition&&s.vehicles[a.seated.host]?.service){
+        const point=this.seats.resolve(a.seated.slot)!
+        a.p=point.p;a.seated.yaw=point.yaw
       }else if(!a.seated&&!a.transition)a.p=p.foot()
       if(!a.seated&&!a.transition&&!a.righting&&!a.riding&&a.grounded&&s.tick%200===0&&!p.waterAt(a.p)&&p.canStand(a.p))s.lastSafe=this.view
       if(this.lost(a.p)){
@@ -2527,6 +2871,19 @@ export class World{
         for(const {type,...fields} of practiceStep(a,s.tick,{p:p.p(id),q:p.q(id)},held.body.size,
           (from,to,r)=>p.cast(from,to,r,['player',id],false,undefined,true))){
           this.emit(type,'player',id,fields,cause)
+        }
+      }
+      if(s.benchReturn){
+        const r=s.benchReturn,seat=this.singlesSeat
+        // A transfer to a different district can end the visual part of
+        // the walk. Never retire it in the hall or behind a turned camera.
+        if(!seat||plane(a.p,seat.p)>125||s.tick-r.since>=benchDuration(r,seat)){
+          if(seat&&!r.declined)this.emit('badminton.returned',this.singlesHost!.id,
+            this.singlesHost!.court!.partner!.id,{seat:seat.slot},r.cause)
+          delete s.benchReturn
+        }else if(!r.declined&&r.rise===undefined){
+          const step=benchMotion(r,seat,s.tick)
+          this.partnerStep(r,step.p,mul(forward(step.yaw),step.speed),step.yaw,r.cause)
         }
       }
       this.sensors();this.environment()
@@ -2578,8 +2935,8 @@ export class World{
     const objects=Object.fromEntries(this.physics.mutable.map(k=>[k,this.physics.pose(k)]))
     const s=this.state
     const parents=this.events.ancestors([this.causes.rule?.event,s.actor.righting?.cause,s.actor.device?.pending?.cause,s.actor.device?.feed?.cause,s.actor.device?.pass?.cause,s.football?.cause,s.badminton?.cause,s.actor.racket?.cause,s.actor.stance?.cause,s.actor.tether?.cause,s.actor.tether?.next?.cause,s.actor.tether?.other?.cause,s.challenge?.cause,s.actor.transition?.cause,s.weather.cause,
-      s.actor.dribble?.cause,s.actor.dribble?.pending?.cause,s.actor.loading?.cause,
-      ...this.society.causes(),...Object.values(s.vehicles).flatMap(v=>[v.coast?.cause??v.fall?.cause,v.tail?.cause]),
+      s.actor.dribble?.cause,s.actor.dribble?.pending?.cause,s.actor.loading?.cause,s.badminton?.cause,s.benchReturn?.cause,
+      ...this.society.causes(),...Object.values(s.vehicles).flatMap(v=>[v.coast?.cause??v.fall?.cause,v.tail?.cause,v.service?.cause]),
       this.causes.navigation,this.causes.jump,this.causes.stroke,this.causes.dive,...Object.values(this.causes.items),
       ...Object.values(s.gates).map(d=>d.cause),...s.timers.map(t=>t.cause)])
     return {format:1,version:this.def.version,compatibility:this.def.compatibility,map:this.def.id,seq:this.events.seq,state:structuredClone(this.state),objects,transient:{parents,jam:this.jam,causes:structuredClone(this.causes),impacts:{...this.impacts},blocked:this.blocked,ruleFault:this.ruleFault}}
@@ -2614,6 +2971,7 @@ export class World{
     this.society.restore(s.social,s.tick)
     this.football.restore(s.football)
     for(const e of this.rides)if(e.ride!.basket?.tailgate)p.moveTail(e.id,tailShape(e,s.vehicles[e.id].tail?.step??0))
+    p.applyLayouts(s.flags)
     p.primeRestore(a.p,data.objects)
     const old=this.actor.seated?.host??this.actor.transition?.host
     if(old)p.reserve(old,false)

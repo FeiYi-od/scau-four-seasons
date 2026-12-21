@@ -24,7 +24,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;white-space:no
 #place h2{font-size:clamp(21px,1.72vw,28px);letter-spacing:.048em;line-height:1.35;margin:0}
 #place small{display:block;font-size:12px;letter-spacing:.07em;margin-top:4px;font-variant-numeric:tabular-nums;font-weight:550;text-shadow:0 1px 5px #112a2c}
 #quick{top:var(--top);right:var(--right);display:flex;align-items:center;gap:10px}
-#quick button,#resume,#camera button{height:46px;width:46px;box-shadow:0 2px 9px #08212021;backdrop-filter:blur(12px);border-radius:50%;border:1px solid #ffffff3b;background:#102921ab;color:white}
+#quick button,#resume{height:46px;width:46px;box-shadow:0 2px 9px #08212021;backdrop-filter:blur(12px);border-radius:50%;border:1px solid #ffffff3b;background:#102921ab;color:white}
 #quick .main-btn{width:auto;padding:0 14px;border-radius:25px;background:#fffdf4;color:var(--ink);gap:7px;font-size:15px}
 #quick .main-btn kbd{margin-left:4px;background:#13332d0e;color:var(--ink);border-color:#16332f29;box-shadow:none}
 #guide{display:flex;align-items:center;left:var(--left);top:calc(var(--top) + 78px);border-radius:15px;overflow:hidden;box-shadow:0 2px 10px #0d1b1821}
@@ -44,8 +44,6 @@ kbd{display:inline-flex;align-items:center;justify-content:center;white-space:no
 #goal time,#goal strong{font:600 16px system-ui;font-variant-numeric:tabular-nums;border-left:1px solid #fff4;padding-left:12px}
 #goal button{width:40px;height:42px}
 #goal button svg{width:16px}
-#goal .rally strong{padding:0 10px 0 0;border-left:0;border-right:1px solid #fff3}
-#goal .rally.ready b{color:#d5f89d}
 #touch-buttons .primary.ready{background:#e2fdac}
 #radar{left:var(--left);bottom:var(--bottom);width:clamp(126px,11vw,172px);aspect-ratio:1;border-radius:50%;border:3px solid #fffffff5;box-shadow:0 5px 18px #091b1d4d,0 0 0 5px #0f27245e;display:block;background:#c4d8b8}
 #radar canvas{border-radius:50%;width:100%;height:100%;display:block}
@@ -79,9 +77,6 @@ kbd{display:inline-flex;align-items:center;justify-content:center;white-space:no
 #mark-center{position:absolute;left:50%;top:50%;height:6px;width:6px;box-shadow:0 1px 6px #0008;border-radius:50%;background:#fff;transform:translate(-50%,-50%);display:none}
 #mark-center.active{display:block}
 #diagnostic{top:calc(var(--top) + 140px);left:var(--left);background:#081a20d9;border-radius:9px;color:#fff;padding:12px 16px;max-width:84vw;white-space:pre-wrap;overflow-wrap:anywhere;font:12px/1.62 Menlo,monospace}
-#camera{position:absolute;bottom:var(--bottom);width:100%;display:flex;justify-content:center;align-items:center;gap:25px}
-#camera button:nth-child(2){border:3px solid white;width:67px;height:67px;background:#253b3299}
-#camera button:nth-child(2) svg{width:32px;height:32px}
 #resume{right:var(--right);bottom:var(--bottom)}
 #stick,#touch-buttons,.touch #keys,.touch #radar,.touch #quick kbd,.touch #quick b,.touch #quick>button[data-action="sound"]{display:none}
 .touch #stick{display:grid;place-items:center;pointer-events:auto;touch-action:none;bottom:var(--bottom);left:var(--left);width:clamp(113px,22vmin,144px);aspect-ratio:1;border-radius:50%;background:#18383548;border:1.5px solid #fffd;box-shadow:0 1px 10px #09161127}
@@ -118,7 +113,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;white-space:no
 }
 .touch #hold,.touch #interaction{bottom:calc(var(--bottom) + 150px)}
 .touch #status{bottom:calc(var(--bottom) + 167px)}
-@media(hover:hover){#quick button:hover,#camera button:hover,#guide button:hover{background:#234f46;color:white}#quick .main-btn:hover,#interaction button:hover{background:#ffdf97;color:#122c25}#radar:hover{transform:scale(1.035)}}
+@media(hover:hover){#quick button:hover,#guide button:hover{background:#234f46;color:white}#quick .main-btn:hover,#interaction button:hover{background:#ffdf97;color:#122c25}#radar:hover{transform:scale(1.035)}}
 @media(max-width:1050px){#keys{gap:12px}#keys span{font-size:13px}#goal{top:calc(var(--top) + 65px)}#messages{top:calc(var(--top) + 128px)}}
 @media(max-width:740px),(max-height:540px){
  :root{--edge:16px;--top:max(15px,env(safe-area-inset-top));--bottom:max(24px,env(safe-area-inset-bottom))}
@@ -171,6 +166,7 @@ kbd{display:inline-flex;align-items:center;justify-content:center;white-space:no
 .immersive #hold strong,.immersive #quick button[data-action="help"],
 .immersive #quick button[data-action="sound"],.immersive #quick b,.immersive #quick kbd,
 .unobstructed #messages,.unobstructed #score,.unobstructed #diagnostic{display:none}
+.immersive:not(.unobstructed) #interaction.signal:not(:empty){display:flex}
 .immersive #quick{gap:7px}
 .immersive #quick button,.immersive #quick .main-btn{
   background:#0d171837;border:1px solid #fff3;color:white;
@@ -352,6 +348,39 @@ kbd{display:inline-flex;align-items:center;justify-content:center;white-space:no
 #hud.touch #touch-buttons[data-right="taut"] [data-hold="tether"]{background:#055950cf;box-shadow:0 0 0 2px #a6f4e5cf,inset 0 0 12px #8fefda66;border-color:#d5fff6}
 
 body[data-flight] #hud{visibility:hidden;pointer-events:none}
+
+/* Keep the same glass and button weight on the map, stick and thumb controls.
+   Opacity and hit testing are still owned by the idle / activity rules above. */
+.touch.immersive #quick{
+  display:flex;gap:0;border-radius:25px;background:#10212588;box-shadow:inset 0 0 0 1px #ffffff32,0 2px 10px #0b1d2321;
+  backdrop-filter:blur(14px) saturate(120%);-webkit-backdrop-filter:blur(14px) saturate(120%)
+}
+.touch.immersive #quick button{
+  width:44px;height:44px;border:0;padding:0;color:#fffdf6;box-shadow:none;backdrop-filter:none;background:none
+}
+.touch.immersive #quick button:active{background:#ffffff42}
+.touch.immersive #quick button svg{width:21px;height:21px;filter:drop-shadow(0 1px 2px #0004)}
+.touch.immersive #radar.bearing{border-radius:11px;box-shadow:0 0 0 1px #ffffff42,0 3px 12px #0b1a2229}
+.touch.immersive .routing #radar.bearing{border-radius:11px 11px 0 0}
+.touch.immersive #guide{border-radius:0 0 11px 11px}
+.touch.immersive #stick{
+  background:radial-gradient(circle,#0d202637 40%,#0d20264c 68%,#1126315e);border:1px solid #fffff991;
+  box-shadow:inset 0 0 0 5px #fff1,0 1px 7px #021a2426
+}
+.touch.immersive #stick i{
+  background:linear-gradient(#fffffff0,#e7eeeac9);border:1px solid #fff9;box-shadow:inset 0 -2px 3px #0c2d3417,0 2px 6px #081c2740
+}
+.touch.immersive #stick.pressed i{background:#fff9e6;box-shadow:0 0 0 4px #fff4c737,0 2px 6px #081c2740}
+.touch.immersive #touch-buttons button{
+  border-color:#fff8;background:#1021257a;box-shadow:0 2px 9px #0a1c261f,inset 0 1px #ffffff29;
+  -webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);font-weight:550
+}
+.touch.immersive #touch-buttons .primary{border-color:#fff9;background:#13272993;box-shadow:0 2px 9px #10222926,inset 0 0 0 4px #f8f5e815}
+.touch.immersive #touch-buttons button:active,.touch.immersive #touch-buttons [data-pressed=true]{
+  border-color:#fff1bc;background:#103b39cf;box-shadow:inset 0 0 0 3px #ffdfa233;color:#ffedc3
+}
+.touch.immersive #resume{background:#0a1a214d;box-shadow:none;color:#fffef2}
+.touch.immersive #resume:active{background:#143e3ed9}
 
 .using-pad .look-intro{display:none}
 #hud.using-pad .pad-court #keys{display:flex;width:max-content;max-width:90vw;flex-wrap:wrap;gap:6px 14px;padding:7px 14px;background:#06141bc9;border-radius:8px}

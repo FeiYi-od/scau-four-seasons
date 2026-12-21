@@ -1,0 +1,116 @@
+/* SPDX-License-Identifier: MIT */
+#handset:is([data-page=closet],[data-page=models],[data-page=powers]){background:#f8f8f5}
+#handset:is([data-page=closet],[data-page=models],[data-page=powers]) .phone-body{
+  display:flex;padding:0 clamp(8px,4cqw,16px);scrollbar-width:none
+}
+#handset .studio .fitting-tools{display:flex;flex-direction:column;position:absolute;gap:5px;right:8px;top:50%;transform:translateY(-50%)}
+#handset .studio .mannequin .fitting-tools button{
+  position:static;display:flex;flex:none;width:clamp(32px,7cqh,42px);height:clamp(32px,7cqh,42px);
+  color:#253d36;background:#ffffffe0;box-shadow:0 1px 3px #27372e0c
+}
+#handset .studio .mannequin .fitting-tools svg{width:18px;height:18px}
+#handset .studio .studio-shortcuts{inset:8px auto auto 8px}
+#handset .studio .studio-shortcuts [hidden]{display:none}
+#handset .studio .studio-shortcuts :is([data-action=atelier],[data-action=swap-pin]){background:#ffffffd6;color:#183e37;font-size:12px;min-height:34px;height:34px}
+#handset .studio .models-state{z-index:1}
+#handset .studio .mannequin{
+  background:radial-gradient(ellipse at 46% 31%,#faf9ef 0,#e3e5de 60%,#cdd2ca 100%);
+  box-shadow:inset 0 0 0 1px #19271c06;border-radius:clamp(13px,6cqw,22px)
+}
+#handset .studio .mannequin:before{height:7%;width:50%;left:25%;bottom:2.7%;background:radial-gradient(ellipse,#122b2582,#26302a03 65%,transparent)}
+#handset .studio .model-stage{background:transparent;border:0}
+#handset .studio .equipment:empty,#handset .studio .hood-style:empty,#handset .studio .choice:empty,
+#handset .studio .wardrobe-response:empty,.selection-title:empty{display:none}
+#handset .studio-closet{margin:0;min-height:100%;height:100%;gap:0;position:relative;display:flex;flex-direction:column}
+#handset[data-page=closet] .studio-closet .mannequin{min-height:141px;flex:1}
+#handset .studio-closet .dresser{flex:none;display:block}
+#handset .studio-closet .garments{display:block;margin:0}
+#handset .look-filter{display:flex;align-items:center;justify-content:space-around;margin:5px 0 3px}
+#handset .look-filter button{
+  flex:1;min-width:0;min-height:clamp(33px,7.1cqh,43px);font:500 clamp(12px,4.6cqw,15px)/1.1 inherit;
+  font-size:clamp(12px,4.55cqw,15px);white-space:nowrap;position:relative;padding:0;background:none;color:#62706b;
+  border:none;box-shadow:none
+}
+#handset .look-filter button[aria-pressed=true]{font-weight:650;color:var(--leaf)}
+#handset .look-filter button[aria-pressed=true]:after{content:"";position:absolute;bottom:4%;width:15px;height:2.5px;background:#247759;border-radius:8px}
+#handset .studio .garments .swatches{
+  display:flex;position:relative;gap:7px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x proximity;
+  scrollbar-width:none;overscroll-behavior:contain;margin:0 -4cqw;padding-inline:4cqw;
+  scroll-padding:0 4cqw;touch-action:pan-x
+}
+#handset .studio .swatches .no-stars{display:grid;place-content:center;width:100%;min-height:60px;font-size:12px;color:#677370}
+#handset[data-page=closet] .studio .swatches button{
+  display:flex;align-items:center;justify-content:center;flex:0 0 clamp(58px,22.2cqw,76px);flex-direction:column;gap:2px;
+  border-radius:14px;box-shadow:inset 0 0 0 1px #122c230e;background:#ebeeea;scroll-snap-align:start;
+  min-width:0;min-height:0;margin:0;padding:4px 1px 6px
+}
+#handset[data-page=closet] .studio .swatches button[aria-pressed=true]{box-shadow:inset 0 0 0 1.8px #237455;background:#e0eee6}
+#handset[data-page=closet] .studio .swatches button i{
+  width:clamp(38px,min(19.5cqw,10cqh),59px);height:auto;aspect-ratio:1;display:block;box-shadow:none;border:none;border-radius:0;background:none;overflow:visible
+}
+#handset[data-page=closet] .swatches button i svg{display:block;width:100%;height:100%;stroke:none;filter:drop-shadow(0 1.5px 1px #1939322c);pointer-events:none}
+#handset[data-page=closet] .studio .swatches button span{
+  display:block;max-width:100%;font-size:clamp(10.5px,3.85cqw,13px);font-weight:500;color:#273d34;white-space:nowrap;text-overflow:ellipsis;overflow:hidden
+}
+#handset .studio .fitting-pair{display:flex;align-items:center;justify-content:space-between;gap:6px;margin-top:clamp(7px,1.65cqh,12px)}
+#handset .fitting-pair .wear{width:100%;border-radius:28px;margin:0;min-height:43px;background:#105e48;color:white;font-size:14px;box-shadow:inset 0 0 0 1px #0349330d}
+#handset .studio-closet .fitting-pair .wear{width:32%;min-width:66px;flex:none}
+#handset .selection-title{min-width:0;flex:1;align-items:center;gap:3px;text-align:left;color:#172b22}
+#handset .selection-title:not(:empty){display:flex}
+.selection-title div{min-width:0}
+.selection-title b,.selection-title small{display:block;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
+.selection-title b{font-size:15px;font-weight:630;line-height:1.5}
+#handset .selection-title small{font-size:11.5px;color:#66736e}
+#handset .selection-title button{width:40px;height:42px;flex:none}
+#handset .selection-title button svg{width:19px;height:19px}
+#handset .selection-title button[aria-pressed=true] svg{color:#c94855;fill:currentColor}
+#handset .studio-closet .choice{display:flex;position:absolute;left:8px;top:50px;max-width:35%;flex-direction:column;gap:6px}
+#handset[data-page=closet] .studio .choice button{padding:0 10px;gap:4px;background:#fff9;border:0;min-height:34px;border-radius:24px;font-size:12px;white-space:nowrap}
+#handset .studio-closet .choice button small,#handset .studio-closet .choice button svg{display:none}
+#handset .studio-closet .choice button:first-child span{font-size:0}
+#handset .studio-closet .choice button:first-child span:after{content:"角色";font-size:12px}
+#handset .studio-models .fitting-pair{display:contents}
+#handset .studio-powers .mannequin{min-height:142px;flex:1 0 auto}
+#handset .studio-powers .garments>button{width:100%;padding:9px 12px;font-weight:590;gap:8px;background:#e9f0ec;border-radius:14px}
+#handset .studio-powers .equipment{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
+#handset .studio-powers .equipment button{font-size:13px;min-height:40px;padding:0 5px;flex:1 0 46%;white-space:nowrap;gap:4px}
+#handset .studio-powers .equipment button i{margin-left:auto}
+#handset .studio-powers .wardrobe-response{margin:4px 0 0;font-size:12px}
+@container case (max-height:490px){
+  #handset .studio-closet .look-filter{margin:0 0 3px}
+  #handset .studio-closet .fitting-pair{margin-top:5px}
+  #handset[data-page=closet] .studio .swatches button{padding:2px 0 4px;gap:1px}
+  #handset[data-page=closet] .studio .mannequin{min-height:119px}
+  #handset .studio .mannequin .fitting-tools{gap:2px}
+  #handset .studio .mannequin .fitting-tools button{height:32px}
+  #handset .studio-powers .wardrobe-response:not(.error){display:none}
+}
+@container case (max-height:385px){
+  #handset .studio-closet .selection-title small{display:none}
+  #handset[data-page=closet] .studio .swatches button span{display:none}
+  #handset .studio-closet .look-filter button{min-height:30px}
+  #handset[data-page=closet] .studio .mannequin{min-height:101px}
+  #handset .studio .choice button{min-height:32px}
+  #handset .studio .fitting-pair .wear{min-height:36px}
+  #handset .studio .fitting-pair .selection-title button{height:36px}
+  #handset .studio-powers .mannequin{min-height:110px}
+}
+#handset .swatches button i{position:relative}
+#handset .swatches em{position:absolute;bottom:0;right:0;width:17px;height:12px;background:linear-gradient(100deg,var(--pants) 50%,var(--shoe) 51%);border:1px solid #fff;border-radius:11px;box-shadow:0 1px 3px #181b2336}
+#handset .selection-title>div{overflow:hidden}
+#handset .selection-title>div small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+#handset .studio-closet .swatch-colors{
+  position:absolute;bottom:8px;left:50%;transform:translateX(-50%);display:flex;
+  gap:0;border-radius:24px;background:#ffffffe3;box-shadow:0 1px 8px #182f2018;
+  backdrop-filter:blur(10px);padding:2px 4px
+}
+#handset .studio-closet .swatch-colors:empty{display:none}
+#handset .studio-closet .swatch-colors button{position:static;inset:auto;flex:none;width:clamp(27px,10.4cqw,37px);height:32px;border:0;box-shadow:none;border-radius:50%;background:none;padding:0;display:grid;place-items:center}
+#handset .studio-closet .swatch-colors button:before{content:"";width:20px;height:20px;background:var(--swatch);border:1px solid #142a2b14;border-radius:50%}
+#handset .studio-closet .swatch-colors button[aria-pressed=true]:before{box-shadow:0 0 0 1.8px white,0 0 0 3.1px var(--leaf)}
+#handset .swatches u{position:absolute;top:-2px;right:-4px;width:43%;height:43%;transform:rotate(9deg)}
+@container case (max-height:410px){
+  #handset .studio-closet .swatch-colors{bottom:4px}
+  #handset .studio-closet .swatch-colors button{height:26px}
+  #handset .studio-closet .swatch-colors button:before{width:15px;height:15px}
+}

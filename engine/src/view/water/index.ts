@@ -6,6 +6,7 @@ import {HZ} from '../../kernel/protocol'
 import type {World} from '../../kernel/world'
 import {wakeLifetime} from '../../systems/wake'
 import type {Precipitation} from '../precipitation'
+import {ReceiverVisibility} from '../lighting/receiver'
 import {planarReflection} from '../reflection'
 import type {Sky} from '../sky'
 import {medium} from './medium'
@@ -55,8 +56,9 @@ export function createWater(scene:T.Scene,w:World,sky:Sky,weather:Precipitation,
   const sheets=water.bodies.map(body=>{
     const {g,box,parts}=basinShape(body)
     const flat=box.max.y-box.min.y<.025
+    const guard=flat&&!software?new ReceiverVisibility():undefined
     const reflection=planarReflection({height:(box.max.y+box.min.y)*.5,compact,software,maxSize:compact?292:650,
-      active:()=>selected===body,include:o=>o!==root&&o.userData.reflect!==false})
+      active:()=>selected===body&&!guard?.hidden,include:o=>o!==root&&o.userData.reflect!==false})
     const uniforms={
       ...T.UniformsUtils.clone(T.UniformsLib.lights),...shared,...reflection.uniforms,
       flow:{value:new T.Vector2(...body.flow)},depth:{value:body.depth},carved:{value:body.carve&&bed?1:0},
@@ -71,7 +73,8 @@ export function createWater(scene:T.Scene,w:World,sky:Sky,weather:Precipitation,
     mesh.renderOrder=-4
     root.add(mesh)
     reflection.bind(mesh)
-    return {body,box,parts,mesh,flat,uniforms}
+    guard?.bind(mesh,()=>selected===body)
+    return {body,box,parts,mesh,flat,uniforms,guard}
   })
   const frustum=new T.Frustum(),clip=new T.Matrix4()
   let visible=0,active=0,near=false,submerged=0,waterline=0,throughWater=false
@@ -128,7 +131,8 @@ export function createWater(scene:T.Scene,w:World,sky:Sky,weather:Precipitation,
   return {update,get near(){return near},get submerged(){return submerged},get throughWater(){return throughWater},
     render(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera){underwater(renderer,scene,camera,waterline)},
     get metrics(){
-    return {areas:sheets.length,visible,reflection:sheets.find(s=>s.mesh.visible&&s.uniforms.reflectionEnabled.value)?.body.id,
+    const probe=sheets.find(s=>s.body===selected)?.guard
+    return {areas:sheets.length,visible,sampling:probe?.samples,hidden:probe?.hidden,skipped:probe?.skipped,reflection:sheets.find(s=>s.mesh.visible&&s.uniforms.reflectionEnabled.value)?.body.id,
       wakeCount:active,particles:drops.count,bedFaces:bed?.triangles??0,submerged}
   }}
 }

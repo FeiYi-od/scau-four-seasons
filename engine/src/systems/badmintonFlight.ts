@@ -61,15 +61,20 @@ export function launch(p:Vec,target:Vec,center:Vec,shot:BadmintonShot,serve:bool
   const height=p[1]-center[1],low=shot==='smash'&&!serve
   const limit=(low?56:shot==='clear'?44:32)*effort
   let slope=shot==='clear'?1.04:low?-.105:.02
-  if(!low&&shot!=='clear'){
-    // Test successively higher trajectories against the actual tape.
-    for(let i=0;i<9;i++){
+  // A high contact from the baseline needs a flatter drive than the
+  // same stroke at the net. Test it with the same drag model as live play.
+  // A stretched or late smash does not get this correction.
+  if(shot!=='clear'&&(!low||height>=2.08)){
+    const d=length*Math.abs(p[0]-center[0])/Math.max(.01,Math.abs(dx))
+    const ceiling=low?.02:1.1
+    const clearance=low?1.602:1.72
+    for(let i=0;i<(low?4:9);i++){
       const h=speedFor(length,height,slope,limit)
-      const d=length*Math.abs(p[0]-center[0])/Math.max(.01,Math.abs(dx))
       const q:Shuttle={p:[0,height,0],v:[h,h*slope,0]}
       for(let k=0;k<300&&q.p[0]<d&&q.p[1]>corkRadius;k++)fly(q)
-      if(q.p[1]>1.72||slope>=1.1)break
-      slope+=clamp((1.79-q.p[1])/Math.max(.3,d)*1.25,.09,.38)
+      if(q.p[1]>clearance||slope>=ceiling)break
+      const correction=clamp((clearance+(low?.03:.07)-q.p[1])/Math.max(.3,d)*1.25,low?.009:.09,.38)
+      slope=Math.min(ceiling,slope+correction)
     }
   }
   const h=speedFor(length,height,slope,limit)

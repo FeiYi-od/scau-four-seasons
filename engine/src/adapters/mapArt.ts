@@ -4,6 +4,7 @@
 import {existsSync,readFileSync,readdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {z} from 'zod'
+import {lightingPlan} from '../../scripts/lighting/schedule'
 import {assetId,mapDocuments} from '../../scripts/art/inventory.mjs'
 import {roadParcels} from '../view/roads'
 import gate from '../view/gateApron.json'
@@ -17,9 +18,15 @@ import {surfaceFor,type FileRef} from '../content/surface'
 import {spatialVolumes} from '../content/compileAtlas'
 import {flightInputs,staticModels} from './artSources'
 export {staticModels} from './artSources'
+import {spraysFor,crownCode} from './siteSprays'
 import {plantingFor} from './sitePlantings'
 import {family,groveRoot} from '../view/botany/forms'
 import kit from '../content/landscape-kit.json'
+import elevations from './skylineBays.json'
+import exhibits from './exhibits.json'
+import type {Exhibit} from '../view/art/printshop'
+import apertureData from './apertures.json'
+import type {WindowBook} from '../view/surfaceWindows'
 import floors from './surfaceDecks.json'
 import commons from './commonsDecks.json'
 import arena from './arenaInstances.json'
@@ -72,6 +79,11 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
   const registry=sourcePages(root,docs,true)
   const regions=campus?modelRegions(d,root)??[]:[]
   const decks:Record<string,typeof floors.archives>=campus?{...floors,...commons}:{}
+  const exhibitsPath='src/adapters/exhibits.json'
+  const show:Record<string,Exhibit>=campus?exhibits:{}
+  const apertures:WindowBook=campus?apertureData:{}
+  const aperturePath='src/adapters/apertures.json'
+  const finishes=['','封闭窗玻璃','暗色玻璃','透明门窗','外墙砖','马赛克']
   const deckPath=(key:string)=>Object.hasOwn(commons,key)?'src/adapters/commonsDecks.json':'src/adapters/surfaceDecks.json'
   const deckStyles=['','原铺面细纹','浅釉砖','花岗岩','场地草皮','塑胶面层','矿物铺装','沥青路面','植被边坡']
   const instanced=new Map<string,Map<string,Use>>()
@@ -142,13 +154,50 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
         track(id,asset,'faces',n*repeat);used.add(id)
       }
     }
+    const circuit='content/lighting/'+asset+'.json'
+    let illumination
+    if(existsSync(join(root,circuit))){
+      try{
+        const plan=lightingPlan.parse(JSON.parse(readFileSync(join(root,circuit),'utf8')))
+        if(plan.sha256!==model.sha256)stale(circuit,asset)
+        else{
+          const sources=plan.parts.filter(p=>p.kind!=='tile')
+          track('lighting.practical',asset,'groups',sources.length)
+          used.add('lighting.practical')
+          illumination={definition:circuit,recipe:'scripts/lighting/practicals.ts',tint:plan.tint,day:plan.day,
+            groups:sources.map(({source,node,kind,copies})=>({source,node,kind,copies:copies??1}))}
+        }
+      }catch{issues.push({kind:'invalid',file:circuit,dependency:asset})}
+    }
+    const sheet=show[asset]
+    let exhibition
+    if(sheet){
+      if(sheet.sha256!==model.sha256)stale(exhibitsPath,asset)
+      else{
+        track('exhibit.prints',asset,'plates',sheet.prints.panels.length)
+        used.add('exhibit.prints')
+        exhibition={definition:exhibitsPath,recipe:'src/view/art/printshop.ts',...sheet}
+      }
+    }
+    const shell=apertures[asset],windowFaces:Record<string,number>={}
+    if(shell){
+      if(shell.sha256!==model.sha256)stale(aperturePath,asset)
+      else for(const p of shell.parts)for(const [,n,slot,,repeat=1]of p.runs){
+        const style=finishes[slot]
+        if(!style){issues.push({kind:'invalid',file:aperturePath,dependency:asset});continue}
+        windowFaces[style]=(windowFaces[style]??0)+n*repeat
+        track('facade.authored',asset,'faces',n*repeat);used.add('facade.authored')
+      }
+    }
     if(baked.has(model.sha256)&&baked.get(model.sha256)!==model.path)
       issues.push({kind:'duplicate',file:model.path,dependency:baked.get(model.sha256)})
     baked.set(model.sha256,model.path)
     const region=regions.find(r=>r.asset===asset)
     rows.push({kind:'model',id:'model.'+asset,name:hosts[0].name??asset,hosts:hosts.map(e=>e.id),
       assets:[asset],uses:hosts.map(e=>({id:e.id,count:model.instances,unit:'instances'})),files,
-      detail:{origin,sourcePages:ref,surfaceFaces:deck?surfaceFaces:undefined,definition:deck?deckPath(asset):undefined,
+      detail:{origin,sourcePages:ref,illumination,exhibition,
+        facade:shell?{definition:aperturePath,recipe:'scripts/inspection/sitefit/apertures.py',faces:windowFaces}:undefined,
+        surfaceFaces:deck?surfaceFaces:undefined,definition:deck?deckPath(asset):undefined,
         recipe:builders[asset]??(deck?'scripts/inspection/sitefit/'+(Object.hasOwn(commons,asset)?'commons':'decks')+'.py':undefined),blend:asset==='arena'&&arena.modelSha256===model.sha256?
           {path:arena.blend,sha256:arena.blendSha256}:undefined,
         triangles:model.triangles,instances:model.instances,finishes:[...used],art:!!card,
@@ -156,11 +205,14 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
         position:hosts[0].p,inspect:{schema:1,asset,layer:'sources'}}})
   }
   for(const asset of Object.keys(cards))if(!known.has(asset))stale('content/authoring/campus-art.json',asset)
+  for(const asset of Object.keys(show))if(!known.has(asset))stale(exhibitsPath,asset)
+  for(const asset of Object.keys(apertures))if(!known.has(asset))stale(aperturePath,asset)
   for(const asset of Object.keys(decks))if(!known.has(asset))stale(deckPath(asset),asset)
   if(campus&&s){
     const trees=(code:number)=>kit.trees[family(code)].id
     for(const ids of s.forest.values())for(const i of ids)track(trees(s.trees[i+5]),'surface.trunk','trees')
     for(const v of plantingFor(atlas)?.trees??[])track(trees(v.code),v.host,'trees')
+    for(const v of spraysFor(atlas)?.byId.values()??[])track(trees(crownCode),v.id,'trees')
     for(const e of d.entities){
       const m=/^grounds\.grove-(\d+)$/.exec(e.id)
       if(m)track(trees(groveRoot(+m[1],0,0).code),e.id,'trees')
@@ -245,11 +297,15 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
       const hosts=unique([...grouped,...refs.flatMap(r=>r.hosts)])
       const assets=unique(refs.flatMap(r=>r.assets))
       rows.push({kind,id:spec.id,name:spec.name,files:[],assets,hosts,uses,
-        detail:{spec,recipe,places:hosts.map(h=>names.get(h)).filter(Boolean),definition:spec.id==='floor.authored'?'src/adapters/surfaceDecks.json · src/adapters/commonsDecks.json':'src/content/landscape-kit.json'}})
+        detail:{spec,recipe,places:hosts.map(h=>names.get(h)).filter(Boolean),definition:spec.id==='exhibit.prints'?exhibitsPath:spec.id==='lighting.practical'?'content/lighting':spec.id==='facade.authored'?aperturePath:
+          spec.id==='floor.authored'?'src/adapters/surfaceDecks.json · src/adapters/commonsDecks.json':'src/content/landscape-kit.json'}})
     }
     for(const item of kit.trees)append('tree',item,'src/view/botany/forms.ts')
     for(const item of kit.groundcover)append('cover',item,'src/view/botany/understory.ts')
     for(const item of kit.finishes)append('finish',item,item.map?'src/view/sitePaint.ts':'src/view/campusMaterials.ts')
+    if(instanced.has('exhibit.prints'))append('finish',{id:'exhibit.prints',name:'门厅印刷、木作与室内花盆'},'src/view/art/printshop.ts')
+    if(instanced.has('lighting.practical'))append('finish',{id:'lighting.practical',name:'原模型灯具、顶灯与局部照明'},'scripts/lighting/practicals.ts')
+    if(instanced.has('facade.authored'))append('finish',{id:'facade.authored',name:'建筑窗玻璃、外墙砖与马赛克'},'src/view/surfaceWindows.ts')
     if(instanced.has('floor.authored'))append('finish',{id:'floor.authored',name:'原模型表面 · 保留原分色与接缝'},'src/view/surfaceDecks.ts')
     const add=(id:string,name:string,ref:FileRef,detail:object={})=>rows.push({
       id:'atlas.'+id,kind:'atlas',name,detail,hosts:[],uses:[],assets:[],files:[file(ref)]})
@@ -257,6 +313,10 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
     // not a physical public/campus/scene.wsp. Never mark its shards as leftovers.
     rows.push({id:'atlas.geometry',kind:'atlas',name:'分区底图',files:[],hosts:[],uses:[],assets:[],
       detail:{volumes,logical:{path:atlas.geometry.path,sha256:atlas.geometry.sha256,bytes:atlas.geometry.bytes},pages:atlas.pages.length,bands:atlas.totals}})
+    if(elevations.geometry===atlas.geometry.sha256)
+      rows.push({id:'facade.context',kind:'finish',name:'周边简化楼体 · 非实测背景立面',files:[],hosts:['atlas.geometry'],
+        uses:[],assets:[],detail:{...elevations.summary,surveyed:false,collisions:false,geometry:elevations.geometry,
+        definition:'src/adapters/skylineBays.json',recipe:'scripts/inspection/skyline-bays.ts',material:'src/view/skylineBays.ts'}})
     add('contact','地形与接触',atlas.contact)
     if(atlas.navigation)add('navigation','路网',atlas.navigation)
     if(atlas.cover)add('cover','地面覆盖',atlas.cover)

@@ -3,7 +3,7 @@
 // cannot reveal a gratuitous notification or a control that never fades.
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
-import {launch,cleanShot} from '../chrome.mjs'
+import {launch,cleanShot,enterWorld} from '../chrome.mjs'
 const browser=await launch()
 const out=process.env.QA_OUT||'local/immersion'
 mkdirSync(out,{recursive:true})
@@ -33,7 +33,10 @@ async function run(mobile){
   }
   let map=true
   const shot=async(name,clear=false)=>{
-    if(clear)await p.waitForFunction(()=>document.getElementById('hud').classList.contains('resting'))
+    if(clear){
+      await p.waitForFunction(()=>document.getElementById('hud').classList.contains('resting'))
+      await p.locator('#play .look-intro').waitFor({state:'detached'})
+    }
     await cleanShot(p,out+'/'+label+'-'+name+'.png')
     const info=await p.evaluate(()=>{
       const visible=el=>{
@@ -50,6 +53,7 @@ async function run(mobile){
   }
   try{
     await p.goto(process.env.WUSHAN_URL||'http://127.0.0.1:4187/')
+    await enterWorld(p,mobile)
     await p.waitForFunction(()=>window.wushan?.metrics().frame>2)
     await p.evaluate(()=>{
       window.notifications=[]
@@ -71,6 +75,7 @@ async function run(mobile){
     await toggle()
     await shot('hidden',true)
     await p.reload()
+    await enterWorld(p,mobile)
     await p.waitForFunction(()=>window.wushan?.metrics().frame>2)
     await p.evaluate(()=>{window.notifications=[];const msg=document.getElementById('messages')
       new MutationObserver(()=>{if(msg.classList.contains('show'))window.notifications.push(msg.innerText)})
@@ -97,7 +102,9 @@ async function run(mobile){
     await p.locator('#radar').click()
     assert.equal(await p.evaluate(()=>wushan.overlay()),'map')
     assert.equal(await p.locator('#modal').isVisible(),false)
-    await click('#world-map','directory');await click('#world-map','select:arena.point.court');await click('#world-map','mark:arena.point.court')
+    if(!await p.locator('#place-search').isVisible())await click('#world-map','directory')
+    await p.locator('#place-search').fill('体育馆')
+    await click('#world-map','select:arena.point.court');await click('#world-map','mark:arena.point.court')
     await p.waitForFunction(()=>document.querySelector('#guide')?.textContent)
     const guide=await shot('explicit-route')
     assert(guide.overlays.includes('guide')&&guide.overlays.includes('radar')&&!guide.overlays.includes('keys'))

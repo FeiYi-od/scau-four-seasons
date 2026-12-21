@@ -182,6 +182,7 @@ async function play(browser,installed,mobile){
   assert.equal(session.ancestors[1].from,'checkpoint')
   assert.deepEqual(session.origins,['rule'])
   await action('home')
+  await action('library')
   await action('addon:tidelog.phone')
   await action('invoke:tidelog.phone.begin')
   await page.waitForFunction(()=>window.wushan.data().state.challenge?.id==='tidelog.round')

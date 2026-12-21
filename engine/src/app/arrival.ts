@@ -27,7 +27,7 @@ export function status(value:number,message:string){
   if(failed)return
   const el=document.getElementById('boot')
   if(!el||el.classList.contains('ready'))return
-  const label=el.querySelector('span')!
+  const label=el.querySelector('.ws-state [role=status]')!
   if(value<=1){
     failed=true
     el.classList.add('failed')
@@ -50,6 +50,7 @@ export function handOver(immediate:boolean){
   if(immediate||matchMedia('(prefers-reduced-motion: reduce)').matches){el.remove();return}
   // Only a composited fade, completely transparent to input. The world
   // clock and controls start immediately on the first presentable frame.
+  el.inert=true
   el.setAttribute('aria-hidden','true')
   el.classList.add('ready')
   el.addEventListener('transitionend',e=>{if(e.target===el)el.remove()})

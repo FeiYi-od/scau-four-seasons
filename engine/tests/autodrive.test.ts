@@ -89,9 +89,38 @@ test('auto / normal summons, ride physics, steering and braking on the campus',a
         const {message,arrived,gap}=run(id,road,angle)
         assert(arrived&&gap<1.6,message+' '+gap)
       })
-    await t.test('a parked bike offset from the centre ray blocks the car before impact',()=>{
+    await t.test('the gate to Liuyi route clears the narrow wall gap before accelerating',()=>{
+      // Use the normal spawn and approach. On the old .62 m sampling grid
+      // both neighbouring steering candidates clipped the gate near z=543.
+      w.load(base)
+      const id='fleet.so7',drive=new AutoDrive()
+      go({type:'travel',id:'campus.gate'},20)
+      go({type:'summon',id},15)
+      go({type:'ride',id})
+      go({type:'move',forward:0,right:0},(w.actor.transition?.duration??0)+25)
+      assert.equal(w.actor.riding,id)
+      go({type:'mark',id:'campus.liuyi'},2)
+      assert.equal(drive.start(w,w.actor.destination),undefined)
+      for(let tick=0;tick<1800&&w.actor.p[2]>504;tick++){
+        const input=drive.sample(w,w.actor.destination,false)
+        assert(input,'stopped at the gate')
+        go({type:'move',...input})
+      }
+      assert(w.actor.p[2]<=504,'still waiting inside the pinch point')
+      assert(drive.active)
+    })
+    await t.test('the car steers round an offset parked bike and finishes without contact',()=>{
       const {message,arrived,gap}=run('fleet.so7',cross)
-      assert(!arrived&&gap>9&&message.includes('障碍'),message)
+      assert(arrived&&gap<1.6,message+' '+gap)
+    })
+    await t.test('a full-width obstruction leaves no escape, brakes and releases the driver',()=>{
+      // Deliberately close every lateral alternative across the straight.
+      const blocked=w.physics.blocked.bind(w.physics)
+      w.physics.blocked=(p,...args)=>p[0]>198&&p[0]<203?'temporary.crossing':blocked(p,...args)
+      try{
+        const {message,arrived,gap}=run('fleet.so7',road)
+        assert(!arrived&&gap>26&&message.includes('障碍'),message+' '+gap)
+      }finally{w.physics.blocked=blocked}
     })
     await t.test('a two-wheeler can take the same crossing without a premature stop',()=>{
       const {arrived,gap}=run('fleet.cycle',cross,Math.PI)

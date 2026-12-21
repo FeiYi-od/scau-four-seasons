@@ -1,16 +1,18 @@
 // SPDX-License-Identifier: MIT
-import R from '@dimforge/rapier3d-compat'
+import {DriveLane,driveGuide,progress,steerCurve} from './driveLane'
 import type {Vec} from '../content/schema'
 import type {World} from '../kernel/world'
 import {clamp,delta,forward,look,plane,vadd,wave} from '../kernel/math'
 import {HZ} from '../kernel/protocol'
-import {cycleLock,toVehicle,vehicleFoot,vehicleQ} from './riding'
-import {steeringDemand} from './steering'
+import {vehicleFoot} from './riding'
 
 type Input={forward:number;right:number;brake:boolean}
 type Trip={
   id:string;dest:string;state:World['state'];requested:Vec;route:Vec[];parking:boolean
-  turn?:{yaw:number;sign:number;phase:'out'|'back'|'enter';since:number}
+  lane:DriveLane
+  turn?:{yaw:number;out:number;sign:number;phase:'out'|'back'|'enter';since:number}
+  retry?:{start:Vec;right:number;distance:number;since:number;stopping:boolean}
+  retried?:number
   ending?:string
   i:number;last:number;best:number;tick:number;input:Input;previous:number
 }
@@ -38,34 +40,6 @@ export function driveLeg(points:Vec[],park?:Vec){
   return leg
 }
 
-// Sweep the whole bumper and the roof rather than a single centre ray.
-// The chassis is pitched with the road. Keep the lower face above the
-// tyre patch and include the lateral swing over the braking horizon.
-function clearance(w:World,id:string,reverse:boolean,curve:number,speed:number){
-  const e=w.defs.get(id)!,s=e.ride!,v=w.state.vehicles[id],p=w.physics
-  if(e.body?.shape!=='box')return 0
-  const [width,height,length]=e.body.size,sign=reverse?-1:1
-  const foot=vehicleFoot(p.p(id),s,v.yaw,v.pitch,v.roll)
-  const reach=.95+speed*.24+speed*speed/8.6
-  const skip=['player',id,...(w.actor.held?[w.actor.held]:[])]
-  const q=vehicleQ(v.yaw,v.pitch)
-  const base=s.cabin?Math.min(.43,s.wheelRadius*.82):.15,top=s.cabin?height:1.75
-  function occupied(d:number){
-    const turn=Math.min(.48,Math.abs(curve)*d*(length*.48+d*.42))
-    const shape=new R.Cuboid(width*.5+.046+turn,(top-base)*.5,d*.5+.025)
-    const at=toVehicle([0,(base+top)*.5,-sign*(length+d)*.5],v.yaw,v.pitch)
-    return p.blocked(vadd(foot,at),shape,skip,q)
-  }
-  if(!occupied(reach))return Infinity
-  let low=0,high=reach
-  for(let i=0;i<5;i++){
-    const m=(low+high)*.5
-    if(occupied(m))high=m
-    else low=m
-  }
-  return low
-}
-
 /** An optional local driver. Only supplies regular movement input. No
  * writes to transform, route, clock, inventory or vehicle dynamics. */
 export class AutoDrive{
@@ -83,7 +57,9 @@ export class AutoDrive{
     if(!dest)return '先在地图上设置导航'
     const plan=w.space.route({id:dest},'ride')
     if(!plan.reachable||!plan.allowed)return '这里没有连通的行车路线'
-    const route=driveLeg(plan.points,plan.parking)
+    const advisory=plan.parking&&plan.reasons.some(r=>r.code==='route.steep')&&plane(plan.parking,plan.requested)>30
+    const park=advisory?undefined:plan.parking
+    const route=driveGuide(w,driveLeg(plan.points,park),id)
     if(route.length<2||route.every(p=>plane(w.actor.p,p)<.8))return plan.parking?'接下来需要步行':'已经在目的地附近'
     const tick=w.state.tick,v=w.state.vehicles[id],spec=w.defs.get(id)!.ride!
     // Navigation snaps the first path node to a grid. The rear axle
@@ -92,10 +68,10 @@ export class AutoDrive{
     while(i+2<route.length&&plane(route[0],route[i+1])<.85)i++
     const toward=route.find(q=>plane(route[0],q)>Math.max(3,spec.wheelbase))??route.at(-1)!
     const yaw=look(route[0],toward),angle=wave(yaw-v.yaw)
-    this.trip={id,dest,state:w.state,requested:[...plan.requested],route,parking:!!plan.parking,
-      last:tick,best:Infinity,i,previous:tick,tick:-Infinity,input:stop}
+    this.trip={id,dest,state:w.state,requested:[...plan.requested],route,parking:!!park,
+      lane:new DriveLane(w,id,route),last:tick,best:Infinity,i,previous:tick,tick:-Infinity,input:stop}
     if(spec.cabin&&Math.abs(angle)>1.4&&Math.abs(v.speed)<.3)
-      this.trip.turn={yaw,sign:Math.sign(angle),phase:Math.abs(angle)>2.32?'out':'back',since:tick}
+      this.trip.turn={yaw,out:Math.abs(angle)>2.55?2.29:1.22,sign:Math.sign(angle),phase:'out',since:tick}
   }
   sample(w:World,dest:string|null|undefined,manual:boolean):Input|undefined{
     const t=this.trip
@@ -130,59 +106,71 @@ export class AutoDrive{
     if(t.turn){
       const u=t.turn,error=Math.abs(wave(u.yaw-v.yaw))
       if(tick-u.since>HZ*13)return finish('请接管车辆')
-      if(u.phase==='out'&&error<2.29)u.phase='back'
+      if(u.phase==='out'&&error<u.out)u.phase='back'
       if(u.phase==='back'&&error<.87)u.phase='enter'
       const back=u.phase==='back'
       if(u.phase==='enter'||(back?v.speed>.01:v.speed<-.01)){
         if(speed<.02&&u.phase==='enter'){delete t.turn;t.last=tick}
         return t.input=stop
       }
-      const gap=clearance(w,id,back,1/wheel,speed)
+      const gap=t.lane.turning(back,u.sign*(back?-1:1))
       if(gap<.47+speed*speed/8.6){
-        if(!back){u.phase='back';return t.input=stop}
+        if(!back||error<1.95){u.phase=back?'enter':'back';return t.input=stop}
         return finish('前方有障碍，已刹车')
       }
       return t.input={forward:back?-.38:1.8/spec.maxSpeed,right:u.sign*(back?1:-1),brake:false}
     }
     const rear=spec.rearHub?.[2]??wheel*.5
-    const p=vadd(w.physics.p(id),forward(v.yaw),-rear)
-    let cursor=project(path[t.i],path[t.i+1],p)
-    while(t.i<path.length-2){
-      const next=project(path[t.i+1],path[t.i+2],p)
-      if(cursor.t<.999&&plane(p,path[t.i+1])>Math.max(.52,wheel*.33)&&
-        !(next.t>0&&plane(p,next.q)+.1<plane(p,cursor.q)&&plane(cursor.q,path[t.i+1])<wheel+1))break
-      t.i++;cursor=next;t.best=Infinity
+    const p=vadd(vehicleFoot(w.physics.p(id),spec,v.yaw,v.pitch,v.roll),forward(v.yaw),-rear)
+    if(t.retry){
+      const r=t.retry,brakeDistance=.09+speed*speed/10
+      if(tick-r.since>HZ*6)return finish('请接管车辆')
+      if(plane(p,r.start)+brakeDistance>=r.distance||t.lane.turning(true,-r.right)<brakeDistance+.25)r.stopping=true
+      if(r.stopping){
+        if(speed<.02){delete t.retry;t.last=tick;t.best=Infinity;t.lane.offset=0}
+        return t.input=stop
+      }
+      return t.input={forward:-.31,right:r.right,brake:false}
     }
+    const cursor=progress(path,t.i,p,wheel)
+    if(cursor.i!==t.i){t.i=cursor.i;t.best=Infinity}
     const next=plane(p,path[t.i+1])
     if(next<t.best-.085){t.best=next;t.last=tick}
-    if(tick-t.last>HZ*(speed>.4?6:3)||plane(p,cursor.q)>Math.max(5,wheel*1.9))return finish('路线受阻，已停车')
-    let left=clamp(1.37+wheel*.57+speed*.39,1.75,7),q=cursor.q,aim:Vec=end,bend=0
-    let found=false,run=0
+    if(tick-t.last>HZ*(speed>.4?6:3)||plane(p,cursor.p)>Math.max(5,wheel*1.9))return finish('路线受阻，已停车')
+    let q=cursor.p,run=0,cap=spec.cabin?9:7.2,terminal=false
     for(let i=t.i+1;i<path.length;i++){
       const d=plane(q,path[i])
-      if(!found&&d>=left){aim=vadd(q,delta(path[i],q),left/(d||1));found=true}
-      left-=d;run+=d
-      if(run>Math.max(8,speed*1.7)||i===path.length-1)break
-      if(d>.22&&plane(path[i],path[i+1])>.65)
-        bend=Math.max(bend,Math.abs(wave(look(q,path[i])-look(path[i],path[i+1]))))
+      run+=d
+      if(i===path.length-1){terminal=true;break}
+      if(run>Math.max(15,speed*2.1))break
+      if(d>.22&&plane(path[i],path[i+1])>.65){
+        const bend=Math.abs(wave(look(q,path[i])-look(path[i],path[i+1])))
+        const corner=bend>.8?2.65:bend>.45?3.55:bend>.23?5.1:cap
+        cap=Math.min(cap,Math.sqrt(corner*corner+Math.max(0,run-rear-3)*5.7))
+      }
       q=path[i]
     }
-    const terminal=t.i>=path.length-3&&run<Math.max(9,speed*1.8)
     if(terminal){
       if(t.parking&&rem<1.05)return finish('已到停车点，余下路程步行')
       if(rem<1.6&&w.space.arrived(t.dest))return finish('已到达附近')
       if(rem<.62)return finish('已到停车点，余下路程步行')
     }
-    const err=wave(look(p,aim)-v.yaw)
-    const curve=2*Math.sin(clamp(err,-1.55,1.55))/Math.max(1,plane(p,aim))
-    const right=clamp(spec.cabin?-curve*wheel/Math.tan(steeringDemand(spec,1,speed)):
-      -Math.atan(curve*wheel)/cycleLock(spec,speed),-1,1)
-    const maximum=Math.min(spec.maxSpeed,spec.cabin?10:7.2)
-    const gap=clearance(w,id,false,curve,speed)
-    if(gap<.38+speed*speed/9.4)return finish('前方有障碍，已刹车')
-    const cruise=Math.min(maximum,bend>.54?2.45:bend>.24?4.5:maximum,
-      Math.sqrt(2.42/Math.max(.01,Math.abs(curve))),Math.sqrt(6.3*(gap-.25)),
-      Math.sqrt(Math.max(.32,(Math.max(rem,run-rear)-.55)*5.6)),Math.abs(err)>1.1?1.75:maximum)
-    return t.input={forward:cruise/spec.maxSpeed,right,brake:speed>cruise+.25}
+    const {err,curve,gap,shift}=t.lane.choose(cursor,p,terminal?Math.max(.15,run-rear-.55):Infinity)
+    const right=steerCurve(spec,speed,curve)
+    if(gap<.2){
+      if(speed>.01)return t.input=stop
+      if(spec.cabin&&!terminal&&(t.retried===undefined||t.i-t.retried>9)){
+        const plan=t.lane.rejoin(cursor,p)
+        if(plan){
+          t.retried=t.i
+          t.retry={start:p,right:plan.right,distance:plan.distance,since:tick,stopping:false}
+          return t.input=stop
+        }
+      }
+      return finish('前方有障碍，已刹车')
+    }
+    const cruise=Math.min(spec.maxSpeed,cap,shift?4.8:cap,Math.sqrt(2.68/Math.max(.01,Math.abs(curve))),
+      Math.sqrt(6.8*(gap-.19)),Math.sqrt(Math.max(.32,(Math.max(rem,run-rear)-.55)*5.6)),Math.abs(err)>1.1?1.75:cap)
+    return t.input={forward:cruise/spec.maxSpeed,right,brake:speed>cruise+(t.input.brake||Number.isFinite(gap)?.2:.74)}
   }
 }

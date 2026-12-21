@@ -515,7 +515,8 @@ export function ambience(w:World,field?:Surroundings):Bed{
   const current=wet?clamp(.18+Math.hypot(...a.v)*.24):0
   // A released vehicle continues to roll and recede on its own. A rider's
   // motor remains centred even if the camera is glancing over a shoulder.
-  let active=a.riding,nearest=20
+  const aboard=a.seated&&s.vehicles[a.seated.host]?.service?a.seated.host:null
+  let active=a.riding??aboard,nearest=20
   if(!active)for(const id in s.vehicles)if(s.vehicles[id].coast){
     const distance=dist(a.p,w.position(id))
     if(distance<nearest){nearest=distance;active=id}
@@ -524,7 +525,7 @@ export function ambience(w:World,field?:Surroundings):Bed{
   const speed=v?Math.abs(v.speed):0
   const spec=active?w.defs.get(active)?.ride:undefined,air=v?.axles?.air??0
   let scene:PointMix|null=null,surfaceWet=wet?1:inside?0:m.wet
-  if(active&&v&&spec&&active!==a.riding){
+  if(active&&v&&spec&&active!==a.riding&&!aboard){
     const at=w.position(active),base=vehicleFoot(at,spec,v.yaw,v.pitch,v.roll)
     const ear=w.eye,source=vadd(base,[0,Math.max(.45,spec.wheelRadius),0])
     const obstacle=nearest>1.6?w.physics.cast(ear,source,.01,['player',active]):null
@@ -538,7 +539,7 @@ export function ambience(w:World,field?:Surroundings):Bed{
   const scrub=!spec?.cabin&&(air&1)?0:clamp((lateral-2.6)*.23)*.39+clamp(Math.abs(v?.steerRate??0)*speed*.044)*.22
   const turns=speed/(2*Math.PI*Math.max(.025,spec?.wheelRadius??.19))
   const rear=(air&2)===0
-  let load=a.riding&&!a.motion.brake?clamp(Math.abs(a.motion.forward)):0,retard=0
+  let load=v?.service?v.service.brake?0:Math.abs(v.service.throttle):a.riding&&!a.motion.brake?clamp(Math.abs(a.motion.forward)):0,retard=0
   if(a.riding&&v&&spec&&!spec.cabin&&!spec.cart&&!spec.pedals){
     // Reverse input first retards the hub, then drives backwards. The
     // wheel keeps turning when airborne but does no work on the road.
@@ -559,9 +560,9 @@ export function ambience(w:World,field?:Surroundings):Bed{
     hub:direction?0:turns,rear,ground:air===0}:undefined
   const rpm=pedals||spec?.cart?0:clamp(speed/16)
   const shaft:MotorBed|undefined=spec?.cabin&&v?.engine?{rpm:v.engine.rpm,gear:v.engine.gear,load:v.engine.load,
-    heavy:spec.wheelbase>3.45,inside:a.riding===active,...(spec.cabin.electricReduction?{electric:true}:{})}:undefined
+    heavy:spec.wheelbase>3.45,inside:a.riding===active||!!aboard,...(spec.cabin.electricReduction?{electric:true}:{})}:undefined
   const rolling:Rolling|undefined=active?{
-    turns,load,...spec?.cart&&{cart:true as const},coast:!a.riding,...(retard?{retard}:{}),...(pedals?{pedals}:{}),...(shaft?{shaft}:{}),
+    turns,load,...spec?.cart&&{cart:true as const},coast:!a.riding&&!aboard,...(retard?{retard}:{}),...(pedals?{pedals}:{}),...(shaft?{shaft}:{}),
     wind:a.riding&&!spec?.cabin?clamp((speed-1.2)/11)**1.43:0,
     wet:surfaceWet,...(scene?{cutoff:scene.cutoff}:{})}:undefined
   const motion=clamp((a.riding?speed:Math.hypot(a.v[0],a.v[2]))/6)

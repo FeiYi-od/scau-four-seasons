@@ -18,13 +18,15 @@ vec3 gust(vec3 p){
   vec3 root=instanceMatrix[3].xyz;
   // Crown habit varies per specimen. The lower bole remains at the
   // measured location, so the collision trunk and skirt still line up.
-  float habit=instanceColor.g-.5;
+  // A negative wash height marks a cluster on an authored branch.
+  bool trained=instanceColor.b<-.5;
+  float habit=trained?0.:instanceColor.g-.5;
   float top=smoothstep(1.82,8.2,p.y);
   p.y+=habit*1.83*top;
   p.xz*=1.+habit*.126*top;
   p.xz+=vec2(.31*habit,.12*sin(habit*21.))*top;
   vec3 u=(instanceMatrix*vec4(p,1.)).xyz;
-  float power=smoothstep(1.35,10.,p.y)*(1.-smoothstep(45.,124.,distance(root,windEye)));
+  float power=(trained?.52*smoothstep(.0,.8,length(p)):smoothstep(1.35,10.,p.y))*(1.-smoothstep(45.,124.,distance(root,windEye)));
   float wave=dot(u.xz,vec2(-.165,.061))+windClock*1.35;
   float a=.058*sin(wave)+.019*sin(2.31*wave+1.7)+.014*cos(dot(u,vec3(1.35,.77,.53))+windClock*3.7);
   vec3 drift=vec3(a,.27*a,-.38*a);
@@ -55,8 +57,10 @@ varying vec3 green,pigment;
 varying float petals,distant;
 void grow(){
   mat3 basis=mat3(instanceMatrix);
-  vec3 scale=vec3(dot(basis[0],basis[0]),dot(basis[1],basis[1]),dot(basis[2],basis[2]));
-  vec3 n=normalize(basis*(normal/scale));
+  // A fan can turn inside a non-uniform ellipsoid. Use cofactors
+  // instead of assuming orthogonal columns. Plant scales are positive.
+  mat3 normalBasis=mat3(cross(basis[1],basis[2]),cross(basis[2],basis[0]),cross(basis[0],basis[1]));
+  vec3 n=normalize(normalBasis*normal);
   vec3 world=(instanceMatrix*vec4(position,1.)).xyz;
   vec3 view=normalize(world-cameraPosition);
   float species=instanceColor.r,variation=instanceColor.g;

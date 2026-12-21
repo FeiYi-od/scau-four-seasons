@@ -7,6 +7,7 @@ import { FootBalance, SoleMotion, type FootSurface } from './avatar/ground'
 import { UpperMotion } from './avatar/upper'
 import { StridePose } from './avatar/stridePose'
 import { PalmClearance } from './avatar/clearance'
+import {socialGestures} from './avatar/socialGestures'
 import { RiderBalance } from './avatar/rider'
 import {BasketMotion,type BasketSeat} from './avatar/cartSeat'
 import {CartPush,type CartContact} from './avatar/cartPush'
@@ -24,9 +25,10 @@ import type {Acquisition} from './equipmentDraw'
 import { WaterMotion } from './avatar/water'
 import { sampleAim, type Aim } from './avatar/aim'
 import {badmintonArm,type BadmintonPose} from './avatar/badminton'
+import {palm as racketPalm,racketGripRadius} from '../systems/racket'
 import {palmSockets,type PalmTool} from '../systems/palmSockets'
 import {chairFoot,clearBack,kneeOffset,sideTurn,type Desk} from '../systems/chairStep'
-import {HandoffPalm,SupplyPalm,ToolPalm} from './avatar/palms'
+import {HandoffPalm,palmOffset,SupplyPalm,ToolPalm} from './avatar/palms'
 import type {Righting} from './avatar/righting'
 import {RightingMotion} from './avatar/rightingMotion'
 import type { Side } from './avatar/model'
@@ -50,6 +52,8 @@ export interface AvatarFrame {
   tool?:PalmTool
   acquisition?:Acquisition
   badminton?:BadmintonPose
+  /** Grip a light prop during locomotion without enabling its swing pose. */
+  propGrip?:{left?:number;right?:number;clearance?:number}
   line?:LineTarget
   flight?:AirMotion
   /** The simulation tick is held by an overlay, including a full-screen map. */
@@ -62,12 +66,13 @@ export interface AvatarFrame {
   vertical:number
   /** One cycle per pair of real support contacts. */
   stridePhase?:number
+  hailAge?:number
   action:'free'|'carry'|'phone'|'ride'|'sit'
   /** Reversible pocket-to-reading phase, independent of the physical action. */
   handset?:number
   /** Display space from top left. Phase is independent of the paused world clock. */
   handsetTap?:HandsetTap
-  sitting?:{height:number;depth:number;yaw:number;desk?:Desk;passengerTurn?:number}
+  sitting?:{height:number;depth:number;yaw:number;desk?:Desk;passengerTurn?:number;sip?:number;grip?:number;water?:number}
   contact?:number
   side?:number
   still?:number
@@ -226,6 +231,7 @@ export function createAvatar(playerData:ArrayBuffer){
   const palms=new PalmClearance()
   const balance=new FootBalance()
   const soles=[new SoleMotion(),new SoleMotion()] as const
+  let hail:ReturnType<typeof socialGestures>|undefined
   const rider=new RiderBalance(),push=new CartPush(),basketPose=new BasketMotion()
   const water=new WaterMotion()
   const exit=new Departure()
@@ -1101,6 +1107,20 @@ export function createAvatar(playerData:ArrayBuffer){
         aim.lerp(v(-s*.134,-.132,-1),lay).normalize()
         right.lerp(v(.034,s,-.128),lay)
         pole=v(.63*s,-1,.49)
+        if(s>0&&seat.grip){
+          // Reach just past the thigh before the prop leaves the bench.
+          // Release at the same hand contact when sitting back down.
+          const t=seat.sip??0,reach=seat.grip,lift=seat.water??0
+          const target=v(.352,seat.height+.112,seat.water===undefined?-.176:.038)
+          target.lerp(v(.211,.765,-.371),lift)
+          target.y+=.095*Math.sin(lift*Math.PI)
+          target.lerp(v(head.x+.069,head.y-.032,head.z-.224),t)
+          target.y+=.077*Math.sin(t*Math.PI)
+          wrist.lerp(target,reach)
+          aim.lerp(v(-.58,.04,-.81),reach).normalize()
+          right.lerp(v(.04,1,-.04).lerp(v(.18,.37,-.92),t),reach).normalize()
+          pole=v(.56,-.8,.24)
+        }
       }else if(grasp&&!tool){
         const half=f.held?.halfWidth??.122
         if(round){
@@ -1239,7 +1259,19 @@ export function createAvatar(playerData:ArrayBuffer){
       if(f.strike)counterArm(f.strike,s,wrist)
       if(push.weight)gripWeight=push.arm(s,shoulder,wrist,aim,right,pole)
       const lifting=recover?righting.hand(recover,s,shoulder,wrist,aim,right,pole):0
+      const heldLight=clamp((s>0?f.propGrip?.right:f.propGrip?.left)??0)
+      if(heldLight&&action==='free'&&f.propGrip?.clearance){
+        // Distribute lateral clearance across elbow and wrist. The hoop
+        // swings alongside the knee without freezing the walking arm.
+        const gap=s*heldLight*clamp(f.propGrip.clearance,0,.16)
+        wrist.x+=gap*.33
+        aim.x+=gap*1.52
+      }
       const handPose=pointAt(aim,right)
+      // The shot solver targets the handle centre. Move only the wrist
+      // outward so the strings still meet the cork on the contact frame.
+      if(s>0&&f.badminton&&!f.badminton.tool&&action==='free')
+        wrist.sub(palmOffset(racketGripRadius,1,'wrap',v()).add(v(0,racketPalm,0)).applyQuaternion(handPose))
       if(handoff)passing.follow(tool,s,wrist,handPose,pole,pointAt)
       const refill=tool?.reload&&s!==primary?supply.follow(tool,s,wrist,handPose,pole,pointAt):0
       const blendHand=receiving?handling.reach:opening?handling.recovery:ease(fade)
@@ -1358,6 +1390,7 @@ export function createAvatar(playerData:ArrayBuffer){
       let curl=f.badminton&&(action==='free'||f.badminton.tool)?(s>0?.87*handling.reach:.19):ride?.052+.728*gripWeight+holding*.105:
         grasp?gripCurl*handling.reach-.152*Math.sin(Math.PI*handling.reach):restingCurl
       if(tool)curl=socketFit?.shape==='support'?.24:socketFit?.84*handling.reach:f.badminton?.serving?.17:restingCurl
+      if(heldLight)curl+=(.89-curl)*heldLight
       if(handoff)curl=passing.fingers(restingCurl,curl)
       if(refill)curl+=(supply.curl-curl)*refill
       if(!tool&&!device&&!pointing&&(seat?.desk?.brace||seat?.desk?.post))curl+=(-.209-curl)*ease((stage-.084)/.223)
@@ -1387,15 +1420,23 @@ export function createAvatar(playerData:ArrayBuffer){
       tips.position.copy(v(0,-.033,0).applyQuaternion(fingers.quaternion).add(fingers.position))
       if(touch)tips.position.addScaledVector(v(-s*.0018,-.0024,0).applyQuaternion(gripQ),touch)
       tips.quaternion.multiplyQuaternions(fingers.quaternion,q(0,0,-s*(b+touch*(1.02-.03*girth+.13*thin-b))))
-      const load=Math.max(gripWeight,rimContact,lifting,holding,basket?.load??0,
+      const load=Math.max(gripWeight,rimContact,lifting,holding,heldLight,basket?.load??0,
         cast?.influence??0,pointing,device?1-handset.free:0,1-handling.recovery,
         grasp||socketFit||f.badminton&&(s>0||f.badminton.serving)?clasp:0)
       if(s<0)leftLoad=load
       else rightLoad=load
       const relax=action==='free'&&!f.badminton&&!device&&!ride&&!seat&&!recover&&!tool&&!grasp?
         (1-ease(load))*(1-ease(walk*2.8))*(1-air)*(1-swim)*(1-handling.open):0
-      shapeGrip[handIndex](rimContact||touch,!!ride?.brake,dt,from,gripQ,ride?.bar,unhook,pointing,socketHand.button,thin,relax)
+      shapeGrip[handIndex](rimContact||touch||heldLight,!!ride?.brake,dt,from,gripQ,ride?.bar,unhook,pointing,socketHand.button,thin,relax)
     }
+    if(f.hailAge!==undefined&&f.hailAge<2.4&&action==='free'&&!f.handset&&!grasp){
+      hail??=socialGestures(rig,'arms')
+      hail('invite',f.hailAge*1.36)
+      // The articulated fingertips are independent skin joints. The gesture
+      // moves the wrists after IK, so resample both hands in that same frame.
+      shapeGrip[0](0,false,0,rig.handL.position,rig.handL.quaternion)
+      shapeGrip[1](0,false,0,rig.handR.position,rig.handR.quaternion)
+    }else if(hail){hail();hail=undefined}
     strain.sample(hips,chest,rig.armL.quaternion,rig.armR.quaternion,breath)
     posePortrait(t,leftLoad,rightLoad,gear)
     leavingCabin=!!boarding&&stage<.21

@@ -1,0 +1,18 @@
+{
+  "schema": 1,
+  "sha256": "f4d7abc9036b0907467238c182045994ff9d96095deb514d8a06b875e79c45ef",
+  "tint": "#ffda9e",
+  "day": 0,
+  "pitch": 0.17,
+  "parts": [
+    {
+      "node": "poyang.paint",
+      "first": 5312,
+      "faces": 88,
+      "source": "south-poyangeast.420989a66081c9d5d7b9",
+      "kind": "globe",
+      "power": 1.25,
+      "reach": 5.6
+    }
+  ]
+}

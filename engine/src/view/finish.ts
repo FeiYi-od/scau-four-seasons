@@ -2,6 +2,9 @@
 // Compute contact shading from the scene depth already drawn by the GPU.
 // No second geometry pass, no normal texture, no readback. The HUD is DOM.
 import * as T from 'three'
+import {Air,scatter,airFinish} from './lighting/sunbeams'
+import type {Sky} from './sky'
+import {horizon} from './lighting/horizon'
 import {gloss} from './lighting/gloss'
 import {collect,diffuse,lens} from './lighting/lens'
 
@@ -27,7 +30,7 @@ vec3 pointAt(vec2 uv){
 }
 `
 
-const contact=depth+gloss+/*glsl*/`
+const contact=depth+gloss+horizon+/*glsl*/`
 vec3 tangentAt(vec3 p,vec2 centre,vec2 stepUV){
   // The shorter neighbour stays on the same surface at a silhouette.
   vec3 a=p-pointAt(centre-stepUV),b=pointAt(centre+stepUV)-p;
@@ -38,30 +41,15 @@ void main(){
   vec2 centre=(floor(uv0/pixel)+.5)*pixel;
   vec3 p=pointAt(centre);
   float z=-p.z;
-  if(z>43.||z<.17){gl_FragColor=vec4(1.,z,0.,1.);return;}
+  if(z>=52.||z<=.19){gl_FragColor=vec4(1.,1.,1.,z);return;}
   vec3 dx=tangentAt(p,centre,vec2(pixel.x,0.)),dy=tangentAt(p,centre,vec2(0.,pixel.y));
   vec3 normal=normalize(cross(dx,dy));
   localReflection=roughReflection(centre,p,normal);
-  float start=6.283185*fract(52.982*fract(dot(floor(gl_FragCoord.xy),vec2(.06711056,.00583718))));
-  vec2 v=vec2(cos(start),sin(start));
-  float radius=min(.94,.18+z*.053);
-  float scale=clamp(radius/(2.*z*slope.y*pixel.y),4.,74.);
-  float occlusion=0.;
-  for(int i=0;i<12;i++){
-    float t=(float(i)+.5)/12.;
-    vec2 pxy=centre+pixel*v*(1.6+scale*t*t);
-    vec3 delta=pointAt(pxy)-p;
-    float d2=dot(delta,delta);
-    float facing=max(0.,dot(delta,normal)-.0038-z*.00076)*inversesqrt(max(.0001,d2));
-    float w=max(0.,1.-d2/(radius*radius));
-    occlusion+=max(.0,facing-.08)*w*w;
-    v=mat2(-.73737,.67549,-.67549,-.73737)*v;
-  }
-  float dark=clamp(occlusion*.226,.0,.62)*(1.-smoothstep(20.,43.,z))*smoothstep(.17,.46,z);
-  gl_FragColor=vec4(1.-dark,z,0.,1.);
+  gl_FragColor=vec4(nearbyLight(p,normal,centre),z);
 }`
 
-const composite=depth+lens+/*glsl*/`
+const daylight=depth+scatter+collect
+const composite=depth+lens+airFinish+/*glsl*/`
 uniform sampler2D sceneColor,shade,reflection;
 uniform vec2 sampleSize;
 uniform bool detailed;
@@ -92,25 +80,35 @@ vec3 resolveEdges(vec2 uv){
 vec3 shadeScene(){
   float z=linearZ(uv0);
   vec3 color=resolveEdges(uv0);
-  if(z<43.){
+  if(z<52.){
     // A depth-aware upsample keeps a dark outline from bleeding into the sky.
-    float amount=0.,weight=0.;
+    vec3 amount=vec3(0.);
+    float weight=0.;
     vec4 echo=vec4(0.);
     float coat=max(0.,texture2D(sceneColor,uv0).a-1.);
+    // Centre the reconstruction on the closest sample. The outer weights
+    // go continuously to zero on both sides of a cell transition. Weight
+    // by subpixel position, including for odd drawing-buffer dimensions.
+    vec2 start=(floor(uv0/sampleSize)+.5)*sampleSize;
     for(int i=-1;i<=1;i++)for(int j=-1;j<=1;j++){
-      vec2 stepUV=vec2(float(i),float(j));
-      vec2 s=texture2D(shade,uv0+stepUV*sampleSize).rg;
-      float dz=(s.g-z)/(.036+.018*z);
-      float w=1./((1.+dz*dz)*(1.+.84*dot(stepUV,stepUV)));
-      if(coat>.005)echo+=w*texture2D(reflection,uv0+stepUV*sampleSize);
-      amount+=w*s.r;
+      vec2 st=start+vec2(float(i),float(j))*sampleSize;
+      vec2 sub=(st-uv0)/sampleSize;
+      vec4 s=texture2D(shade,st);
+      float dz=(s.a-z)/(.023+.016*z);
+      vec2 support=1.-smoothstep(vec2(.12),vec2(1.5),abs(sub));
+      float tent=support.x*support.y;
+      float w=tent/(1.+dz*dz);
+      if(coat>.005)echo+=w*texture2D(reflection,st);
+      amount+=w*s.rgb;
       weight+=w;
     }
     echo/=weight+.01;
     color=color*(1.-coat*echo.a)+echo.rgb*coat;
-    color*=mix(vec3(.065,.094,.157),vec3(1.),(amount+.001)/(weight+.001));
+    vec3 transfer=(amount+.001)/(weight+.001);
+    float peak=max(color.r,max(color.g,color.b));
+    color*=mix(transfer,vec3(1.),smoothstep(.86,2.1,peak));
   }
-  color=finishLight(color,uv0);
+  color=finishLight(lightAir(color,z,uv0),uv0);
   // Subtle falloff for the wide third-person camera. The optical centre
   // stays neutral and the corners never darken by more than eight percent.
   vec2 edge=uv0-.5;
@@ -124,7 +122,7 @@ void main(){
   #include <colorspace_fragment>
 }`
 
-const lightBuffer=()=>new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthBuffer:false,
+const lightBuffer=(count=1)=>new T.WebGLRenderTarget(1,1,{count,type:T.HalfFloatType,depthBuffer:false,
   minFilter:T.LinearFilter,magFilter:T.LinearFilter})
 
 type Stage=T.Mesh<T.BufferGeometry,T.ShaderMaterial>
@@ -142,7 +140,8 @@ export class Finish{
   private readonly camera=new T.OrthographicCamera(-1,1,1,-1,0,1)
   private readonly pixel=new T.Vector2()
   private readonly small=new T.Vector2()
-  private readonly pin=lightBuffer()
+  private readonly air=new Air()
+  private readonly pin=lightBuffer(2)
   private readonly soft=lightBuffer()
   private readonly pinStep=new T.Vector2()
   private readonly softStep=new T.Vector2()
@@ -157,7 +156,7 @@ export class Finish{
     const sceneDepth=new T.DepthTexture(1,1,T.UnsignedIntType)
     this.target=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,depthTexture:sceneDepth,samples,
       minFilter:T.LinearFilter,magFilter:T.LinearFilter})
-    this.shade=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,format:T.RGFormat,count:2,depthBuffer:false,
+    this.shade=new T.WebGLRenderTarget(1,1,{type:T.HalfFloatType,format:T.RGBAFormat,count:2,depthBuffer:false,
       minFilter:T.NearestFilter,magFilter:T.NearestFilter})
     this.shade.textures[1].format=T.RGBAFormat
     this.shade.textures[1].minFilter=this.shade.textures[1].magFilter=T.LinearFilter
@@ -166,9 +165,11 @@ export class Finish{
     const common={sceneDepth:{value:sceneDepth},pixel:{value:this.pixel},sampleSize:{value:this.small},
       clipRange:{value:this.range},slope:{value:this.slope}}
     this.occlusion=screen(plane,contact,{...common,sceneColor:{value:this.target.texture},vertical:{value:this.vertical}})
-    this.threshold=screen(plane,collect,{source:{value:this.target.texture},texel:{value:this.pixel}})
+    const airMap=this.pin.textures[1]
+    airMap.format=T.RGFormat;airMap.minFilter=airMap.magFilter=T.NearestFilter
+    this.threshold=screen(plane,daylight,{...common,...this.air.uniforms,source:{value:this.target.texture},texel:{value:this.pixel}})
     this.spread=screen(plane,diffuse,{source:{value:this.pin.texture},texel:{value:this.pinStep}})
-    this.finish=screen(plane,composite,{...common,detailed:{value:true},sceneColor:{value:this.target.texture},
+    this.finish=screen(plane,composite,{...common,...this.air.uniforms,rayLight:{value:airMap},rayStep:{value:this.pinStep},detailed:{value:true},sceneColor:{value:this.target.texture},
       smallLight:{value:this.pin.texture},softLight:{value:this.soft.texture},blurStep:{value:this.softStep},
       shade:{value:this.shade.texture},reflection:{value:this.shade.textures[1]}})
   }
@@ -177,7 +178,7 @@ export class Finish{
     const samples=gl.getInternalformatParameter(gl.RENDERBUFFER,gl.RGBA16F,gl.SAMPLES) as Int32Array
     return samples?.includes(4)?new Finish(4):undefined
   }
-  render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,detailed=true){
+  render(renderer:T.WebGLRenderer,scene:T.Scene,camera:T.PerspectiveCamera,detailed=true,sky?:Sky){
     const {x,y}=renderer.getDrawingBufferSize(this.size)
     const w=Math.ceil(x/2),h=Math.ceil(y/2)
     this.target.setSize(x,y)
@@ -206,6 +207,7 @@ export class Finish{
       if(detailed){
         renderer.setRenderTarget(this.shade)
         renderer.render(this.occlusion,this.camera)
+        this.air.bind(camera,sky)
         renderer.setRenderTarget(this.pin)
         renderer.render(this.threshold,this.camera)
         renderer.setRenderTarget(this.soft)

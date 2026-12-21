@@ -75,7 +75,11 @@ test('mixed routes / full paths to every travel anchor, optional safe stops only
     for(const e of w.anchors.filter(a=>a.anchor?.travel)){
       const route=nav.to(e.id)
       assert(route.reachable&&!route.approach,e.id)
-      assert(dist(route.points.at(-1)!,e.p)<.1,e.id)
+      const link=e.anchor?.transfer
+      const end=link?w.defs.get(link.entrance)!.p:e.p
+      assert.equal(route.transfer?.entrance,link?.entrance,e.id)
+      if(link)assert.equal(route.transfer?.destination,e.id)
+      assert(dist(route.points.at(-1)!,end)<.1,e.id)
       if(['campus.js.sixth','campus.xy.terrace'].includes(e.id))assert(route.parking,e.id)
       if(['campus.red','arena.point.court','arena.point.lobby','campus.xy.dining'].includes(e.id))assert(!route.parking,e.id)
       const park=route.parking

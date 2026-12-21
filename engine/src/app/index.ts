@@ -32,6 +32,10 @@ import '../ui/pocket.css'
 import '../ui/tasks.css'
 import '../ui/community.css'
 import '../ui/phoneWalk.css'
+import '../ui/launcher.css'
+import '../ui/dressing.css'
+import '../ui/mobility.css'
+import '../ui/viewfinder.css'
 
 declare const __SPATIAL__:boolean
 
@@ -153,7 +157,7 @@ async function start(){
       const o=view.bindings.get(w.actor.held)?.mesh
       if(o)screen.held=o.position.clone().project(view.camera).toArray()
     }
-    return {fixed:[...w.actor.p],root:root.position.toArray(),soles:view.player.soles.map(c=>({...c})),joints,cranks,bearing,screen,camera:{eye:view.camera.position.toArray(),q:view.camera.quaternion.toArray(),fov:view.camera.fov},tick:w.state.tick,metrics:view.metrics,paused:hud.paused,handset:view.handset,tap:view.handsetTap&&{...view.handsetTap},device:rig.phone.visible,
+    return {fixed:[...w.actor.p],root:root.position.toArray(),soles:view.player.soles.map(c=>({...c})),joints,cranks,bearing,screen,camera:{shot:view.cinemaShot,eye:view.camera.position.toArray(),q:view.camera.quaternion.toArray(),fov:view.camera.fov},tick:w.state.tick,metrics:view.metrics,paused:hud.paused,handset:view.handset,tap:view.handsetTap&&{...view.handsetTap},device:rig.phone.visible,
       image:image?view.renderer.domElement.toDataURL('image/jpeg',.925):undefined}
   }
   const api={

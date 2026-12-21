@@ -65,7 +65,8 @@ export class Model {
       v.byteLength>0&&start+v.byteLength<=this.bin.length,'library-view')
     return this.bin.subarray(start,start+v.byteLength)
   }
-  private payload(k:number){
+  // Read-only packed accessor, retaining the validation used by isolation.
+  payload(k:number){
     const a=at(this.g.accessors,k),v=at(this.g.bufferViews,a.bufferView),raw=this.view(a.bufferView)
     const size=bytes[a.componentType]*dimension[a.type],stride=v.byteStride??size,start=a.byteOffset??0
     ensure(!a.sparse&&size>0&&Number.isSafeInteger(start)&&start>=0&&Number.isSafeInteger(stride)&&

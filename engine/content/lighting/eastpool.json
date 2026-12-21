@@ -1,0 +1,26 @@
+{
+  "schema": 1,
+  "sha256": "6d193f6f9592d3a948aa25d0e122cf349cefda70420d7013a1c884b3fd2695a2",
+  "tint": "#ffe9c6",
+  "day": 0.3,
+  "pitch": 0.15,
+  "parts": [
+    {
+      "node": "eastpool.paint",
+      "first": 36250,
+      "faces": 24,
+      "source": "taishan-eastpool.99b8d823494e44e4481d",
+      "kind": "tile",
+      "ink": "#6c675b"
+    },
+    {
+      "node": "eastpool.paint",
+      "first": 36782,
+      "faces": 12,
+      "source": "taishan-eastpool.547d635bb9cef1747335",
+      "kind": "down",
+      "power": 1.38,
+      "reach": 5.5
+    }
+  ]
+}

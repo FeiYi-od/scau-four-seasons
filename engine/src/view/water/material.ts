@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {reflectionGuard} from '../lighting/receiver'
 import {rainUniforms} from '../precipitation'
 
 export const waterVertex=/* glsl */`
@@ -53,7 +54,8 @@ vec3 mirrored(vec3 ray,vec2 gradient,float distanceToEye,float roughness){
   if(project.w<.001)return reflected;
   vec2 uv=project.xy/project.w;
   vec2 edge=min(uv,1.-uv);
-  float coverage=smoothstep(.0,.084,min(edge.x,edge.y));
+  float margin=min(edge.x,edge.y);
+  float coverage=smoothstep(.0,.084,margin)*smoothstep(${reflectionGuard},.028,margin);
   // Project the perturbed ray into the actual mirror camera. The offset
   // must rotate with the viewer, especially when treading water at eye level.
   vec4 tip=reflectionProjection*vec4(surface+ray*max(1.,distanceToEye*1.25),1.);

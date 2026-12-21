@@ -17,6 +17,7 @@ const point=([x,y,z]:XYZ,a:number,r:number,h:number):XYZ=>[x+r*Math.sin(a),y+h,z
 const mix=(a:XYZ,b:XYZ,t:number):XYZ=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t,a[2]+(b[2]-a[2])*t]
 
 class Leaves{
+  constructor(private centreY=5.94){}
   private p:number[]=[]
   private n:number[]=[]
   private uv:number[]=[]
@@ -31,7 +32,7 @@ class Leaves{
     // lower branch into a horizontal shelf when seen at walking height.
     const palm=frame===5||frame===6,cypress=frame===4
     const bank=(phase-.5)*(cypress?1.84:palm?.29:2.05)
-    const normal=new T.Vector3((at[0]-z*d*h*.54)*.67,(at[1]+v*h*.54-5.94)*.48,(at[2]+x*d*h*.54)*.67).normalize()
+    const normal=new T.Vector3((at[0]-z*d*h*.54)*.67,(at[1]+v*h*.54-this.centreY)*.48,(at[2]+x*d*h*.54)*.67).normalize()
     const rootV=.5*(1-leafBase(frame)/512)
     const u0=(frame&3)*.25,v0=frame<4?.5:0
     for(let i=0;i<=ribs;i++){
@@ -69,6 +70,26 @@ class Leaves{
     g.computeBoundingSphere()
     return g
   }
+}
+
+/** A single unit crown for a hand-shaped branch. The source model supplies
+ * centre, radii and orientation. Retain the inner fans at every distance.
+ * All meshes use the same folded-leaf UV, wind and cutout shadow as Forest. */
+export function branchCrown(compact:boolean){
+  const leaves=new Leaves(0),rand=random(38170)
+  const n=compact?31:52
+  for(let i=0;i<n;i++){
+    const az=i*2.39996323+rand()*.43
+    const vertical=i<13?.42*Math.sin(i*13.8):Math.asin(rand()*1.91-.96)
+    const start=i<13?.01:.23+.21*rand()
+    const p=point([0,0,0],az,start*Math.cos(vertical),start*Math.sin(vertical))
+    const fan=az+.62*(rand()-.5),tilt=vertical+.52*(rand()-.46)
+    const extent=(.96+.25*rand())-start
+    const width=(i<13?1.52:1.08)*(.8+rand()*.32)
+    const gain=(.78+.21*Math.sin(tilt)+rand()*.17)*(i<13?.75:1)
+    leaves.leaf(p,width,extent,fan,tilt,rand()<.48?0:1,gain,rand(),1,0,i<13?2:i<31?1:0)
+  }
+  return leaves.geometry()
 }
 
 class Tree{

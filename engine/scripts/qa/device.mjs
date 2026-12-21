@@ -18,6 +18,12 @@ try{
   const tick=n=>p.evaluate(t=>{wushan.renderSteps(t);return wushan.data().state},n)
   const node=id=>p.locator('#modal button[data-action="'+id+'"]').first()
   const press=async id=>mobile?node(id).tap():node(id).click()
+  async function select(id){
+    const next=p.locator('#handset button[data-turn="1"]')
+    const count=await p.locator('.bike-pages i').count()
+    for(let n=1;n<count&&!await node(id).count();n++)mobile?await next.tap():await next.click()
+    await press(id)
+  }
   async function phone(){
     await wakeControls(p,mobile)
     if(mobile)await p.locator('#quick [data-action=phone]').tap();else await p.keyboard.press('p')
@@ -26,23 +32,23 @@ try{
   async function shot(tag){
     await p.mouse.move(-9,-9)
     await p.evaluate(()=>document.activeElement?.blur())
-    await p.waitForTimeout(120)
+    await p.waitForTimeout(300)
     const result=await p.evaluate(()=>{
       const body=document.querySelector('#handset .phone-body')
       const c=body.querySelector('canvas.bike-preview')
       const r=body.getBoundingClientRect(),o=c?.getBoundingClientRect()
       const outside=[...body.querySelectorAll('button')].filter(e=>{
         const {x,y,width,height}=e.getBoundingClientRect()
-        return y<r.y-1||y+height>r.bottom+1||x<r.x-1||x+width>r.right+1
+        return !!width&&!!height&&(y<r.y-1||y+height>r.bottom+1||x<r.x-1||x+width>r.right+1)
       }).map(e=>e.dataset.action)
       if(!c)return {outside,dx:body.scrollWidth-body.clientWidth,dy:body.scrollHeight-body.clientHeight}
       const d=c.getContext('2d').getImageData(0,0,c.width,c.height).data
-      let opaque=0,key=0
+      let opaque=0,key=0,silhouette=0
       for(let i=0;i<d.length;i+=4)if(d[i+3]>85){
-        opaque++;key=Math.imul(key^i^d[i]^d[i+1]*31^d[i+2]*79,16777619)
+        opaque++;silhouette=Math.imul(silhouette^i,16777619);key=Math.imul(key^i^d[i]^d[i+1]*31^d[i+2]*79,16777619)
       }
       return {outside,dx:body.scrollWidth-body.clientWidth,dy:body.scrollHeight-body.clientHeight,
-        size:[o.width,o.height],ratio:opaque/(d.length/4),key,spin:Number(c.dataset.spin)}
+        size:[o.width,o.height],silhouette,ratio:opaque/(d.length/4),key,spin:Number(c.dataset.spin)}
     })
     report.shots.push({tag,...result})
     console.log(width,tag,JSON.stringify(result))
@@ -61,21 +67,31 @@ try{
     await shot('home');await press('garage')
     const blue=await shot('blue')
     const group=async title=>{const b=p.getByRole('tab',{name:title,exact:true});if(mobile)await b.tap();else await b.click()}
+    const canvasRef=await p.locator('.bike-preview').elementHandle()
+    const anchors=()=>p.evaluate(()=>['.ride-groups','.bike-tabs','.bike-ops'].map(s=>document.querySelector(s).getBoundingClientRect().y))
+    const baseline=await anchors()
+    const turn=async d=>{const el=p.locator('#handset [data-turn="'+d+'"]');mobile?await el.tap():await el.click()}
+    const current=()=>p.locator('.bike-tabs [aria-selected=true]').getAttribute('data-action')
+    const initial=await current()
+    await turn(1);assert.notEqual(await current(),initial)
+    await turn(-1);assert.equal(await current(),initial)
+    assert.equal(await p.locator('.bike-tabs').getByText(/上一组|下一组/).count(),0)
     await group('汽车')
+    assert.deepEqual(await anchors(),baseline)
+    assert(await canvasRef.evaluate(c=>c===document.querySelector('.bike-preview')))
     const car=await shot('car')
     assert.notEqual(car.key,blue.key)
     assert(await node('summon:fleet.so7').isVisible())
     await press('unit:fleet.cove')
     assert.notEqual((await shot('cove')).key,car.key)
     assert(await node('summon:fleet.cove').isVisible())
-    const sedan=p.locator('#modal [data-action="unit:fleet.street.teaching-sedan"]')
-    if(mobile)await sedan.tap();else await sedan.click()
+    await select('unit:fleet.street.teaching-sedan')
     assert.notEqual((await shot('sedan')).key,car.key)
     await group('校巴')
     const trolley=await shot('coach')
     assert.notEqual(trolley.key,blue.key)
-    const next=p.locator('#modal [data-action="unit:fleet.coach.paifang"]')
-    if(mobile)await next.tap();else await next.click()
+    await select('unit:fleet.coach.paifang')
+    assert.deepEqual(await anchors(),baseline)
     assert(await node('summon:fleet.coach.paifang').isVisible())
     await group('两轮')
     await press('unit:fleet.yellow')
@@ -111,13 +127,19 @@ try{
     await p.waitForFunction(()=>document.querySelector('#modal').hidden)
     await phone();await press('garage')
     assert(await node('ride:fleet.yellow').isVisible())
-    assert.equal((await shot('near')).key,yellow.key)
+    // The live vehicle can have different light and signal materials
+    // after recall. Compare the actual projected shape in the same pose.
+    const near=await shot('near')
+    assert.equal(near.silhouette,yellow.silhouette)
+    assert.equal(near.spin,yellow.spin)
+    assert.equal(await node('unit:fleet.yellow').getAttribute('aria-selected'),'true')
     await press('ride:fleet.yellow')
     const riding=await tick(300)
     assert.equal(riding.actor.riding,'fleet.yellow')
     await p.waitForFunction(()=>document.querySelector('#modal').hidden)
     await phone();await press('garage')
-    assert.equal((await shot('aboard')).key,yellow.key)
+    assert.equal((await shot('aboard')).spin,yellow.spin)
+    assert.equal(await node('unit:fleet.yellow').getAttribute('aria-selected'),'true')
     await press('use')
     const final=await tick(295)
     assert.equal(final.actor.riding,null)

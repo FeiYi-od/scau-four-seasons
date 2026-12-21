@@ -25,6 +25,7 @@ import {pavingUnder} from './botany/paving'
 import {backdropReserve,groundBackdrop} from './groundBackdrop'
 import {drape,allowance} from './botany/ground'
 import {Forest,type TreeRoot} from './forest'
+import {spraysFor,type Sprays} from '../adapters/siteSprays'
 import {plantingFor,type SitePlantings} from '../adapters/sitePlantings'
 import type {Precipitation} from './precipitation'
 import {ApronStream} from './aprons'
@@ -43,6 +44,7 @@ import {inscriptions,InscriptionRange,type Inscription,type InscriptionPlan} fro
 import {Structures,type StructurePlan,type StructurePage} from './structure'
 import {SurfaceLayers,type SurfaceLayerPlan} from './surfaceLayers'
 import {RoadWear} from './roadWear'
+import {shellCorners,type ShellPlan} from './shellPlan'
 import {paneCorners} from './glazing'
 import {SiteStream,type RegionalSource} from './siteStream'
 import {SiteBudget} from './siteBudget'
@@ -95,6 +97,7 @@ export class Landscape{
   private readonly approach?:ReturnType<GateFit['distances']>
   private readonly reach:number
   private focal=0
+  private readonly shells?:ShellPlan
   private readonly layers?:SurfaceLayers
   private readonly structures?:Structures
   private readonly overlay?:RoadOverlay
@@ -103,6 +106,7 @@ export class Landscape{
   private aprons?:ApronStream
   readonly finishes?:ReturnType<typeof surfaceLibrary>
   private readonly planting?:SitePlantings
+  private readonly boughs:Sprays
   private readonly meadow?:Meadow
   private readonly lighting=new Indirect(manifest.maps[mapId].lighting??[],inflate,(url,error)=>{
     const f={failures:this.faults.get(url)?.attempts??0,retry:0}
@@ -115,6 +119,7 @@ export class Landscape{
   lampAt(p:Vec){return this.lighting.lampAt(p[0],p[1]+1.2,p[2])}
   readonly lintels=new Lintels()
   reflection=(camera:T.PerspectiveCamera)=>this.woods.reflection(camera)
+  readonly windowLight:Record<string,T.IUniform>
   private readonly colors={sunDir:{value:new T.Vector3()},lightColor:{value:new T.Color()},
     day:{value:1},veil:{value:new T.Vector4()},sunPower:{value:1},cloud:{value:0}}
   private readonly paints:T.ShaderMaterial[]=[]
@@ -155,8 +160,9 @@ export class Landscape{
   private peak=0
   private faults=new Map<string,Failure>()
   constructor(private atlas:Atlas,private contacts:SurfaceData,scene:T.Scene,grove:TreeRoot[],private sky:Sky,compact:boolean,software:boolean,weather:Precipitation,noise:T.Texture,private street:StreetLights,entities:Entity[],
-    private detail?:{lettering?:InscriptionPlan;structures?:StructurePlan;layers?:SurfaceLayerPlan;screen:Pick<HTMLCanvasElement,'height'>}){
+    private detail?:{lettering?:InscriptionPlan;structures?:StructurePlan;layers?:SurfaceLayerPlan;shells?:ShellPlan;screen:Pick<HTMLCanvasElement,'height'>}){
     const writing=detail?.lettering&&params.get('inscriptions')!=='0'?inscriptions(atlas.geometry.sha256,detail.lettering):undefined
+    if(detail?.shells?.geometry===atlas.geometry.sha256&&params.get('skylineBays')!=='0')this.shells=detail.shells
     if(detail?.layers&&params.get('surfaceLayers')!=='0')this.layers=new SurfaceLayers(atlas.geometry.sha256,detail.layers)
     this.overlay=roadSurfaces(atlas,params.get('gateApron')!=='0')
     if(params.get('gateFit')!=='0')this.gate=new GateFit(atlas.geometry.sha256,atlas,params.get('latheShading')==='0'?undefined:entities)
@@ -172,7 +178,8 @@ export class Landscape{
     if(contacts.roads)addCrossings(contacts.roads,scene)
     this.wear=new RoadWear(contacts.roads?.meta.roads??[],compact||software)
     this.planting=params.get('sitePlanting')==='0'?undefined:plantingFor(atlas)
-    this.woods=new Forest(contacts,scene,grove,compact||software,weather,noise,this.colors.veil,this.planting?.trees)
+    this.boughs=this.planting&&spraysFor(atlas)
+    this.woods=new Forest(contacts,scene,grove,compact||software,weather,noise,this.colors.veil,this.planting?.trees,this.boughs?.trees)
     this.jobs=new WorkQueue(software?1.7:compact?2:3)
     this.uploadBudget=(software?1.5:compact?2:4)*1048576
     this.requests=new RegionQueue(software?2:4,(e,signal)=>this.ensure(e,signal),
@@ -192,6 +199,8 @@ export class Landscape{
     const palette=contacts.layers?.fit?.palette
     if(palette)this.finishes=surfaceLibrary(palette,this.woods.shade.uniforms.turf.value)
     const uniforms={...this.finishes,...this.colors,...sky.reflectedClouds,...this.wear.uniforms,...this.shapes?.uniforms,...this.lighting.uniforms,...this.skyline?.uniforms,...street.uniforms,...this.woods.shade.uniforms,...weather.uniforms,surfaceNoise:{value:noise}}
+    this.windowLight={...sky.reflectedClouds,windowDay:this.colors.day,windowCloud:this.colors.cloud,
+      skyTint:weather.uniforms.skyTint,treeShade:this.woods.shade.uniforms.treeShade,treeCentre:this.woods.shade.uniforms.treeCentre}
     if(!software)this.meadow=new Meadow(contacts,this.stage,compact,uniforms,lawnHeight)
     for(let i=0;i<4;i++){
       const label=i>=2
@@ -257,6 +266,7 @@ export class Landscape{
       if(material===0&&ink instanceof Uint8Array)this.contacts.layers?.fit?.render(e.row[11],chunks.length,n,position,ink)
       if(material===0&&ink instanceof Uint8Array)fitPitch(e.row[11],chunks.length,part,position,ink)
       if(e.row[0]===0&&material===0&&ink instanceof Uint8Array){
+        this.contacts.alignRoad?.(position,x,y,z,step)
         const background=groundBackdrop(e.row[11],chunks.length,part,position,ink)
         const covered=pavingUnder(this.atlas,e.row[11],chunks.length)
         const fitted=background??drape(this.contacts,position,ink,x,y,z,step,plantRoom,
@@ -283,7 +293,9 @@ export class Landscape{
       }
       const g=new T.BufferGeometry()
       const panes=ink instanceof Uint8Array?paneCorners(position,ink,x,y,z,step):undefined
-      const corners=ink instanceof Uint8Array?this.layers?.encode(e.row[11],chunks.length,count,ink,panes)??panes:undefined
+      let corners:Uint8Array|Uint16Array|Float32Array|undefined=ink instanceof Uint8Array?this.layers?.encode(e.row[11],chunks.length,count,ink,panes)??panes:undefined
+      if(this.shells&&e.row[0]===0&&material===0&&ink instanceof Uint8Array)
+        corners=shellCorners(this.shells,e.row[11],chunks.length,ink,corners)
       if(corners)g.setAttribute('paneCorner',new T.BufferAttribute(corners,1))
       const parked=this.stock.align(e.row[11],chunks.length,position,x,y,z,step)
       const bounds=yield* regionBounds(parked)
@@ -362,7 +374,7 @@ export class Landscape{
       const g=item.mesh.geometry
       const total=g.getAttribute('position').count/3
       const count=header[i][0]
-      const index=this.planting.indices(e.row[11],i,count,total-count)
+      const index=this.planting.indices(e.row[11],i,count,total-count)??this.boughs?.mask.indices(e.row[11],i,count,total-count)
       if(!index)continue
       if(g.index||item.approach||item.title||item.foot||item.mesh.userData.parents)
         throw Error('Overlapping site detail and planting masks')

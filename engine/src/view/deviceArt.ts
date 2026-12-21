@@ -1,77 +1,68 @@
 // SPDX-License-Identifier: MIT
-// Shared landscape on the physical lock screen and the interactive home.
-// One seeded drawing per resolution. No fetch, video or screen capture.
-let paper:HTMLCanvasElement|undefined
-export function deviceArt(){
-  if(paper)return paper
-  const c=paper=document.createElement('canvas')
-  const w=c.width=684,h=c.height=1390
-  const p=c.getContext('2d')!
-  let seed=2365
-  const next=()=>{seed=(1664525*seed+1013904223)>>>0;return seed/4294967296}
-  const sky=p.createLinearGradient(0,0,0,h)
-  for(const [level,tint] of [[0,'#16394e'],[.24,'#6f9caa'],[.39,'#ffd4a6'],[.51,'#edb784'],[.84,'#0e4951'],[1,'#062b34']] as const)sky.addColorStop(level,tint)
-  p.fillStyle=sky;p.fillRect(0,0,w,h)
-  const x=.694*w,y=h*.337
-  const glow=p.createRadialGradient(x,y,18,x,y,297)
-  glow.addColorStop(0,'#fff9da');glow.addColorStop(.2,'#ffe1a577');glow.addColorStop(1,'#ffcc9100')
-  p.fillStyle=glow;p.fillRect(0,0,w,h)
-  p.fillStyle='#ffffe7';p.beginPath();p.arc(x,y,43,0,Math.PI*2);p.fill()
-  for(let i=0;i<79;i++){
-    const a=next()*w,b=340+next()*213
-    p.fillStyle='rgba(255,241,218,'+(.016+next()*.078)+')'
-    p.beginPath();p.ellipse(a,b,35+78*next(),next()*3.2,0,0,Math.PI*2);p.fill()
-  }
-  const hills=['#cfada0','#b78978','#807577','#52626b','#28505b','#133d49','#092d36']
-  for(let i=0;i<hills.length;i++){
-    const base=515+i*57
-    const ridge=p.createLinearGradient(0,base-37,0,base+210)
-    ridge.addColorStop(0,hills[i]);ridge.addColorStop(1,i<3?'#ffce9e':'#83a9a5')
-    p.beginPath();p.moveTo(-3,h);let last=0
-    for(let x=-3;x<w+3;x++){
-      last=last*.875+(next()-.5)*(i*.44+1.7)
-      const y=base+42*Math.sin(x/119+i*2.26)-22*Math.sin(x/45+i*.86)+8*Math.cos(x/22)+last
-      p.lineTo(x,y)
-      if(i>=3&&next()<.56){
-        const t=(1+next()*2.6)*(i-1.5)
-        p.lineTo(x-.5,y-t*.49);p.lineTo(x+.6,y-t);p.lineTo(x+1,y)
-      }
-    }
-    p.lineTo(w+1,h);p.closePath();p.fillStyle=ridge;p.fill()
-  }
-  const lake=p.createLinearGradient(0,845,0,h)
-  lake.addColorStop(0,'#628d8d');lake.addColorStop(.19,'#2c6167');lake.addColorStop(1,'#082735')
-  p.fillStyle=lake;p.fillRect(0,882,w,h-882)
-  for(let i=0;i<5000;i++){
-    const x=next()*w,y=next()*(h-882)
-    p.fillStyle='rgba(246,227,189,'+next()*(1-y/(h-882))*(Math.abs(x-.68*w)<73?.36:.103)+')'
-    p.fillRect(x,882+y,4+next()*43,1.5)
-  }
-  // Silhouettes of pines on the near bank.
-  for(const side of [1,-1])for(let i=0;i<123;i++){
-    const cx=next()*w*.44,px=side===1?cx:w-cx
-    const base=945+84*(1-cx/(w*.44)),height=12+(.17+next()*.83)*212*(1-cx/(w*.44))
-    p.fillStyle=side===1?'#112f36':'#153840'
-    p.beginPath();p.moveTo(px,base-height)
-    for(const d of [-1,1]){
-      for(let j=1;j<=24;j++){
-        const t=d===1?1-j/24:j/24
-        p.lineTo(px+d*(t*height*.16)*(.44+.68*next()),base-height+height*t)
-      }
-      if(d===-1){p.lineTo(px-6,base+10);p.lineTo(px+6,base+10)}
-    }
-    p.closePath();p.fill()
-  }
-  for(let i=0;i<9;i++){
-    const px=76+i*24,py=441-Math.sin(.37*i)*58-next()*35,r=3+7*next()
-    p.strokeStyle='#2e373bd9';p.lineWidth=1.65;p.beginPath()
-    p.moveTo(px-r,py-3);p.quadraticCurveTo(px-r*.45,py-3,px,py+1)
-    p.quadraticCurveTo(px+r*.55,py-4,px+r,py-4);p.stroke()
-  }
-  return c
+// Procedural wallpaper materials. Draw once when a screen is opened,
+// independent of time of day, and share the result with the avatar.
+export const papers=[
+  {id:'jade',title:'青岚',inks:['#113544','#477e78','#a8dbc5','#507d69','#113f3c','#052632']},
+  {id:'orchid',title:'花信',inks:['#39234d','#865677','#f2b4a4','#ec8281','#984071','#291c44']},
+  {id:'tide',title:'潮汐',inks:['#0a2d53','#35649a','#b7e8f4','#4db3dc','#1564a1','#081e44']},
+  {id:'ink',title:'夜航',inks:['#16192b','#35364a','#c4baba','#655d71','#282c49','#090d1d']}
+] as const
+export const wallKey='wushan.handset.wall.1'
+export function chosenPaper(){
+  try{return localStorage.getItem(wallKey)||papers[0].id}catch{return papers[0].id}
 }
-export function drawWallpaper(screen:HTMLCanvasElement,photo?:HTMLImageElement){
-  const p=screen.getContext('2d')!,a=photo??deviceArt()
-  const k=Math.max(screen.width/a.width,screen.height/a.height)
-  p.drawImage(a,(screen.width-a.width*k)/2,(screen.height-a.height*k)/2,a.width*k,a.height*k)
+export function drawWallpaper(canvas:HTMLCanvasElement,photo?:HTMLImageElement,id=chosenPaper()){
+  const c=canvas.getContext('2d')!
+  const w=canvas.width,h=canvas.height
+  if(photo?.naturalWidth){
+    const k=Math.max(w/photo.naturalWidth,h/photo.naturalHeight)
+    const x=photo.naturalWidth*k,y=photo.naturalHeight*k
+    c.drawImage(photo,(w-x)/2,(h-y)/2,x,y)
+    const scrim=c.createLinearGradient(0,0,0,h)
+    scrim.addColorStop(0,'#04151d87');scrim.addColorStop(.52,'#08152126');scrim.addColorStop(.8,'#01161fb8');scrim.addColorStop(1,'#0614268c')
+    c.fillStyle=scrim;c.fillRect(0,0,w,h)
+    return
+  }
+  const [a,b,l,m,d,e]=(papers.find(p=>p.id===id)??papers[0]).inks
+  c.save()
+  c.scale(w/360,h/740)
+  const blend=(g:CanvasGradient,...tones:string[])=>{
+    tones.forEach((tone,i)=>g.addColorStop(i/(tones.length-1),tone))
+    return g
+  }
+  const field=(g:CanvasGradient)=>{c.fillStyle=g;c.fillRect(0,0,360,740)}
+  field(blend(c.createLinearGradient(98,24,268,732),a,b,m,e))
+  const light=(x:number,y:number,r:number,color:string)=>field(blend(c.createRadialGradient(x,y,0,x,y,r),color+'db',color+'62',color+'00'))
+  const fold=(path:string,g:CanvasGradient,edge='#ffffff36')=>{
+    const profile=new Path2D(path)
+    c.fillStyle=g;c.fill(profile);c.strokeStyle=edge;c.lineWidth=.72;c.stroke(profile)
+  }
+  if(id==='orchid'){
+    light(320,286,318,l)
+    fold('M -20 45 C 56 255 446 151 364 644 L 364 788 H-20Z',blend(c.createLinearGradient(278,172,53,552),l,m,d,a))
+    fold('M390 293 C 212 395 -21 315 -57 574 L-57 860 H390Z',blend(c.createLinearGradient(78,380,230,721),l,d,e))
+    fold('M-30 408 Q 211 438 324 770 H-30Z',blend(c.createLinearGradient(-55,452,231,772),m,a,d))
+  }else if(id==='tide'){
+    light(55,322,289,l)
+    fold('M-33 303 C 99 351 168 171 396 272 L396 822 H-33Z',blend(c.createLinearGradient(145,218,242,482),l,m,d,a))
+    fold('M-27 514 C 102 316 276 481 406 306 L406 792 H-27Z',blend(c.createLinearGradient(181,338,220,605),l,m,d,e))
+    fold('M-24 394 C65 564 298 380 410 500 V800 H-24Z',blend(c.createLinearGradient(96,434,183,719),m,d,e,b))
+  }else if(id==='ink'){
+    light(277,360,255,b)
+    for(let i=0;i<4;i++){
+      c.save();c.translate(42+101*i,408-i*21);c.rotate(.51)
+      c.beginPath();c.ellipse(0,0,134,544,0,0,Math.PI*2)
+      c.fillStyle=blend(c.createLinearGradient(-140,0,142,0),e,a,b,d,m,l)
+      c.fill();c.lineWidth=.8;c.strokeStyle='#d0deff45';c.stroke();c.restore()
+    }
+    field(blend(c.createLinearGradient(0,0,0,740),a+'cc',a+'18',e+'a6'))
+  }else{
+    light(335,257,275,l)
+    fold('M-4 482 C142 240 231 381 380 101 L380 800 H-4Z',blend(c.createLinearGradient(142,226,303,458),l,'#89cfaf',m,d))
+    fold('M-10 195 C47 418 273 283 386 526 L386 848 H-10Z',blend(c.createLinearGradient(152,285,40,538),'#cfdfb1','#77b99d',d,e))
+    fold('M-29 704 C140 328 248 543 388 255 V902 H-29Z',blend(c.createLinearGradient(270,326,397,613),l,'#409388','#135755',e))
+    fold('M-29 368 Q208 438 321 787 H-29Z',blend(c.createLinearGradient(114,379,3,692),m,'#21615c',a,e))
+  }
+  field(blend(c.createLinearGradient(0,0,0,740),'#0718223b','#10253105','#07122362','#09122439'))
+  c.restore()
 }

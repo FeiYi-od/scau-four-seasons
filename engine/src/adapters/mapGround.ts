@@ -7,6 +7,7 @@ import {PackSchema,type Vec,type WorldDef} from '../content/schema'
 import type {XZ} from '../content/roads'
 import {surfaceFor} from '../content/surface'
 import {WaterField} from '../content/water'
+import {spraysFor,crownCode} from './siteSprays'
 import {plantingFor} from './sitePlantings'
 import {families,family,groveRoot} from '../view/botany/forms'
 import {groundProbe,horizontal,pageSample,project,round,shore} from './mapGroundSite'
@@ -58,8 +59,9 @@ export function mapGround(def:WorldDef,input:unknown){
   if(cursor)ensure(cursor.version===version&&cursor.filter===filter,'stale-cursor',{version})
   const {hit,around}=f,center=around?.center
   ensure([hit,around,f.point,f.xz].filter(Boolean).length<=1&&!(hit&&f.id),'multiple-ground-locators')
-  const site=plantingFor(atlas)
-  const anchor=typeof center==='string'?(def.entities.find(e=>e.id===center)??site?.byId.get(center)):undefined
+  const site=plantingFor(atlas),crowns=spraysFor(atlas)
+  const planting=(key:string)=>site?.byId.get(key)??crowns?.byId.get(key)
+  const anchor=typeof center==='string'?(def.entities.find(e=>e.id===center)??planting(center)):undefined
   if(typeof center==='string')ensure(anchor,'not-spatial',{id:center})
   const at=hit?.point??f.point??(typeof center==='string'?anchor!.p:center)
   const root=hit?.treeRoot,draw=hit?.instance&&batch.exec(hit.instance)
@@ -67,7 +69,7 @@ export function mapGround(def:WorldDef,input:unknown){
   const target=f.id??(waterHit?waterHit.id:undefined)
   const lookup=target&&!at&&!f.xz?target:undefined
   const fixed=lookup&&def.entities.find(e=>e.id===lookup&&e.body?.mode==='fixed'&&e.body.shape==='box'&&!grove.test(e.id))
-  const planted=lookup&&site?.byId.get(lookup)
+  const planted=lookup&&planting(lookup)
   const pageOnly=fixed?horizontal(fixed.p):planted?horizontal(planted.p):lookup?pageSample(s,lookup):undefined
   const xz=at?horizontal(at):f.xz??pageOnly??(lookup?sampleXZ(lookup):undefined),radius=around?.radius??24
   const probe=xz&&groundProbe(def,s,water,xz,at?.[1])
@@ -142,6 +144,17 @@ export function mapGround(def:WorldDef,input:unknown){
         collision:{id:contact.spans[0][0],...contact,
           activeSpans:contact.spans.map(row=>s.layers?.fit?.activeSpan(row)??row)},
         capabilities:['render','trunk-contact'],reason:'shared-site-contact'}))
+    }
+    // Crown-only replacements leave the author's wood and collision pages
+    // intact. A crown may be picked, but does not own a second trunk.
+    if(crowns)for(const tree of crowns.byId.values()){
+      const {id,p:[x,y,z]}=tree
+      if(target&&target!==id||!valid(x,y,z,crownCode))continue
+      offer('tree',id,tree.name,xz&&nearby(xz,x,z),()=>({
+        p:tree.p,code:crownCode,family:families[family(crownCode)],sprays:tree.sprays.length,
+        material:'foliage',capabilities:['render'],reason:'authored-wood',
+        source:{channel:'site',key:tree.source,revision:crowns.source.source,sha256:crowns.source.planting,
+          path:'tools/site-geometry/planting.json',recipe:'scripts/inspection/sitefit/sprays.py',originalFaces:tree.faces}}))
     }
     // The stadium and arboretum share the survey's render batches.
     // Keep the fixed host's actual material and shape, not a survey trunk.
@@ -221,9 +234,10 @@ export function mapGround(def:WorldDef,input:unknown){
     f.kind==='ground'&&!probe?'ground-point-required':hit&&!root&&!waterHit?'spatial-context-only':probe?.reason
   return structuredClone({available:true as const,version,
     origin:{source:atlas.source,contact:atlas.contact,navigation:atlas.navigation,finishes:atlas.finishes},
-    counts:{surveyTrees:h.trees,siteTrees:site?.trees.length??0,managedTrees:def.entities.filter(e=>grove.test(e.id)).length,
+    counts:{surveyTrees:h.trees,siteTrees:site?.trees.length??0,siteCrowns:crowns?.trees.length??0,
+      managedTrees:def.entities.filter(e=>grove.test(e.id)).length,
       roads:r?.meta.roads.length,bridges:r?.meta.crossings.length,waters:water.bodies.length},
-    anchor:anchor&&{id:anchor.id,name:anchor.name,p:anchor.p,source:def.index[anchor.id]??site?.byId.get(anchor.id)?.source},
+    anchor:anchor&&{id:anchor.id,name:anchor.name,p:anchor.p,source:def.index[anchor.id]??planting(anchor.id)?.source},
     sample:pageOnly?'page-example':xz?'requested':undefined,probe,layers:probe?.layers??[],reason,
     items,total,next:end<total?{version,filter,offset:end}:undefined})
 }

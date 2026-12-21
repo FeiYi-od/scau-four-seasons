@@ -1,5 +1,6 @@
 import {readCage} from '../view/atelier/cage'
 import type {LightPage} from '../view/lighting/field'
+import {registerPractical} from '../view/lighting/practicals'
 import {registerArt} from '../view/modelArt'
 import {registerModel} from '../view/modelSource'
 import {ContactLayers,layerFiles,maxLayers} from '../content/contactLayers'
@@ -15,7 +16,7 @@ import {createResources,type Fingerprint} from './resources'
 import {siteInflate} from './siteInflate'
 import {decodeTransfer,type ContactTransfer} from './contactTransport'
 type Installation={title:string;overflight?:string;sectors?:{box:number[];path:string}[];version:string;guestBodies?:Record<string,string>;path:string;portraits?:boolean;paths:Record<string,string>;details:Record<string,string>
-  presentation?:Record<string,string>;vehicleDetails?:string[];regions?:ModelRegion[];lighting?:LightPage[];surface?:{contact:string;navigation?:string;cover?:string;finishes?:string;layers?:string[]}}
+  practicals?:Record<string,string>;presentation?:Record<string,string>;vehicleDetails?:string[];regions?:ModelRegion[];lighting?:LightPage[];surface?:{contact:string;navigation?:string;cover?:string;finishes?:string;layers?:string[]}}
 type Manifest={schema:1;player:string;atelier?:string;preview?:{character?:string;arrival?:string};characters?:import('../view/art/cast').Catalogue;audio?:import('../content/audioBank').SoundDirectory;transfer?:ContactTransfer;files:Record<string,Fingerprint>;maps:Record<string,Installation>}
 declare const __SPATIAL__:boolean,__GLB__:boolean
 declare global{interface Window{__wushanContacts?:Promise<boolean>;__packed?:Record<string,string|WorldDef>}}
@@ -87,7 +88,11 @@ async function terrain(files:Installation['surface'],world:Promise<WorldDef>){
     raw.length&&atlas?new ContactLayers(atlas,raw.map(data=>new Uint8Array(data))):undefined)
 }
 async function readModel(loader:GLTFLoader,key:string,path:string,presentation?:string,signal?:AbortSignal){
-  const [bytes,display]=await Promise.all([inflate(path,signal),presentation&&inflate(presentation,signal).catch(error=>{
+  const light=manifest.maps[mapId].practicals?.[key]
+  const [bytes,field,display]=await Promise.all([inflate(path,signal),light&&inflate(light,signal).catch(error=>{
+    if(!signal?.aborted)console.warn('Model lighting unavailable',key,error)
+    return undefined
+  }),presentation&&inflate(presentation,signal).catch(error=>{
     // Auxiliary decoration must never block the complete source model.
     if(!signal?.aborted)console.warn('Model art unavailable',key,error)
     return undefined
@@ -96,6 +101,8 @@ async function readModel(loader:GLTFLoader,key:string,path:string,presentation?:
   const glb=await loader.parseAsync(bytes,'')
   registerModel(key,glb,/^models\/ws_[0-9a-f]{24}\.glb\./.test(path))
   if(display)registerArt(glb.scene,display)
+  if(field)try{registerPractical(glb.scene,manifest.files[path].sha256,field)}
+  catch(error){console.warn('Model lighting ignored',key,error)}
   return glb.scene
 }
 async function geometry(map:Installation,pairs:[string,string][],models:Record<string,Group>,details:Record<string,Uint8Array>){
@@ -115,7 +122,7 @@ export async function assets(){
   const pairs=__GLB__?Object.entries(map.paths).filter(([key])=>!deferred.has(key)):[]
   const gallery=map.portraits===false?undefined:manifest.atelier
   const files=[map.path,manifest.player,...(gallery?[gallery]:[]),...pairs.flatMap(([key,path])=>map.presentation?.[key]?[path,map.presentation[key]]:[path]),
-    ...(__GLB__?Object.values(map.details):[]),...(__SPATIAL__?Object.values(map.surface??{}).flat():[])]
+    ...pairs.flatMap(([key])=>map.practicals?.[key]?[map.practicals[key]]:[]),...(__GLB__?Object.values(map.details):[]),...(__SPATIAL__?Object.values(map.surface??{}).flat():[])]
   progress=startupMeter(manifest.files,files,pairs.length,status)
   status(8,'加载校园')
   const models:Record<string,Group>={},details:Record<string,Uint8Array>={}

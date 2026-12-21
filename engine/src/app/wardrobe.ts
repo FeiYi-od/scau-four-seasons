@@ -21,7 +21,7 @@ export function keepStyle(value:Persona){
 /** The shared renderer only ever holds one custom body plus the explicitly
  * opened fitting room. Late file reads cannot take over a newer selection. */
 export function dress(player:Avatar,p:Persona){
-  player.setOutfit(p.outfit);player.setModel(p.model)
+  player.setOutfit(p.outfit,p);player.setModel(p.model)
   player.setLine(p.reel)
   player.setMask(masked(p),p.maskStyle)
 }
@@ -59,7 +59,7 @@ export class Wardrobe extends BodyLibrary{
   }
   sync(value:Persona=initialPersona){
     const old=this.current
-    if(old===value||old&&old.model===value.model&&old.reel===value.reel&&old.mask===value.mask&&old.maskStyle===value.maskStyle&&old.outfit===value.outfit&&old.asset===value.asset)return
+    if(old===value||old&&old.model===value.model&&old.reel===value.reel&&old.mask===value.mask&&old.maskStyle===value.maskStyle&&old.outfit===value.outfit&&old.headwear===value.headwear&&old.headColor===value.headColor&&old.pinSide===value.pinSide&&old.bottom===value.bottom&&old.shoes===value.shoes&&old.asset===value.asset)return
     this.current=value
     const target=this.cast?.find(value.asset)
     const id=this.canImport||target?value.asset:undefined

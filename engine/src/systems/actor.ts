@@ -57,7 +57,7 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
     if(type==='cancel')return allow()
     if(!['move','look','drop','time','weather','mark','unmark'].includes(type))return deny('in-transition','cancel')
   }
-  if(type==='appearance')return allow()
+  if(type==='appearance'||typeof intent!=='string'&&intent.type==='parcel'&&intent.op==='cancel')return allow()
   if(type==='portrait'||type==='track')return allow('target')
   if(type==='untrack')return allow()
   if(typeof intent!=='string'&&intent.type==='tether'&&intent.op==='release')
@@ -106,7 +106,7 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
     case 'dribble':
       if(a.held&&!a.dribble)return deny('not-dribblable','drop')
       return a.held?allow():deny('empty-hands',v?'dismount':'grab')
-    case 'equip':
+    case 'order':case 'parcel':case 'equip':
       if(v||a.held&&!a.device&&!(typeof intent!=='string'&&intent.type==='equip'&&intent.id===a.held))return busy()
       return allow('target')
     case 'swap':return a.device&&!a.device.offhand?allow('target'):busy()
@@ -298,7 +298,7 @@ export function actorIssue(s:TravelState):string|undefined{
   for(const [id,v] of Object.entries(s.vehicles)){
     if(!v||!Number.isFinite(v.speed)||!Number.isSafeInteger(v.lastBell)||v.lastBell>s.tick||
       (v.coast!==undefined?(!v.coast||id===a.riding||v.speed===0&&v.axles?.air!==3&&!v.coast.slide||!Number.isSafeInteger(v.coast.cause)||v.coast.cause<=0):
-        id!==a.riding&&v.speed!==0))return 'invalid-vehicle'
+        id!==a.riding&&!v.service&&v.speed!==0))return 'invalid-vehicle'
   }
   if(!t)return
   if(!['mount','dismount','sit','stand'].includes(t.kind)||a.held||!t.host||!t.id||

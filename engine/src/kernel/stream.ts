@@ -4,6 +4,50 @@ import type {SurfaceData,ContactPage} from '../content/surface'
 import type {Vec} from '../content/schema'
 import {norm,delta,xyz,vec} from './math'
 
+/** Rapier incorporates a mounted page in the next step. In the meantime a
+ * visit, service approach or an Agent can request many districts on one
+ * tick. Narrow queries must still see every new page, in insertion order,
+ * without a separate JS→WASM call for every remote mesh on every probe.
+ * A page's triangles can overhang its tile, so use the actual vertices. */
+export class PendingSurfaces extends Set<R.Collider>{
+  private bounds=new WeakMap<R.Collider,{x:number;z:number;right:number;back:number}>()
+  private window?:{x:number;z:number;right:number;back:number;pages:R.Collider[]}
+  mount(c:R.Collider,vertices:Float32Array){
+    let x=Infinity,z=Infinity,right=-Infinity,back=-Infinity
+    for(let i=0;i<vertices.length;i+=3){
+      const a=vertices[i],b=vertices[i+2]
+      x=Math.min(x,a);right=Math.max(right,a)
+      z=Math.min(z,b);back=Math.max(back,b)
+    }
+    if(Number.isFinite(x+right+z+back))this.bounds.set(c,{x,z,right,back})
+    this.add(c)
+  }
+  override add(c:R.Collider){this.window=undefined;return super.add(c)}
+  override delete(c:R.Collider){this.window=undefined;this.bounds.delete(c);return super.delete(c)}
+  override clear(){this.window=undefined;super.clear()}
+  near(p:Vec,shape?:R.Shape,end=p):Iterable<R.Collider>{
+    if(this.size<3)return this
+    // A sphere encloses every rotation throughout a sweep. Unknown shapes
+    // receive the original exhaustive query. Retain a small quantisation pad.
+    let r=.025
+    if(shape instanceof R.Ball)r+=shape.radius
+    else if(shape instanceof R.Capsule)r+=shape.radius+shape.halfHeight
+    else if(shape instanceof R.Cuboid)r+=norm(vec(shape.halfExtents))
+    else if(shape)return this
+    const x=Math.min(p[0],end[0])-r,right=Math.max(p[0],end[0])+r
+    const z=Math.min(p[2],end[2])-r,back=Math.max(p[2],end[2])+r
+    const last=this.window
+    if(last&&last.x<=x&&last.z<=z&&last.right>=right&&last.back>=back)return last.pages
+    const pages:R.Collider[]=[]
+    const area=this.window={x:x-1.5,z:z-1.5,right:right+1.5,back:back+1.5,pages}
+    for(const c of this){
+      const b=this.bounds.get(c)
+      if(!b||b.right>=area.x&&b.back>=area.z&&b.x<=area.right&&b.z<=area.back)pages.push(c)
+    }
+    return pages
+  }
+}
+
 type Mount=(id:string,shape:R.ColliderDesc)=>R.Collider
 type Unmount=(id:string,c:R.Collider)=>void
 type Resident={c:R.Collider;seen:number;faces:number}
@@ -12,7 +56,7 @@ type Resident={c:R.Collider;seen:number;faces:number}
  * removing floors. Keep tiles supporting loose cargo, even off camera. */
 export class ContactStream{
   readonly active=new Map<string,Resident>()
-  readonly pending=new Set<R.Collider>()
+  readonly pending=new PendingSurfaces()
   private generation=0
   private touched=new Set<number>()
   faces=0
@@ -36,7 +80,7 @@ export class ContactStream{
     shape.setFriction(.74).setRestitution(.036)
     const c=this.mount(key,shape),faces=indices.length/3
     this.active.set(key,{c,seen:this.generation,faces})
-    this.pending.add(c);this.loads++;this.faces+=faces
+    this.pending.mount(c,v);this.loads++;this.faces+=faces
     this.peakFaces=Math.max(this.peakFaces,this.faces)
   }
   private marked(id:string){

@@ -41,10 +41,21 @@ const script=outputFiles[0].text
 const stamp=createHash('sha256').update(script).digest('hex')
 const hash=s=>createHash('sha256').update(s).digest('hex')
 const photos={}
+const scenes=JSON.parse(readFileSync(join(library,'plates/index.json'),'utf8'))
 mkdirSync(cache,{recursive:true})
 function sample(row){
   const {id,kind,files,detail}=row
   if(scope.length&&!scope.includes(kind)&&!scope.includes(id))return
+  // An installed light, print or window assembly has no repeat pitch.
+  // Its sample is a real game view with a recorded camera and light state.
+  const shot=scenes[id]
+  if(kind==='finish'&&shot){
+    if(!/^[a-zA-Z0-9_-]+$/.test(shot.key))throw Error('Invalid scene key '+id)
+    const bytes=readFileSync(join(library,'plates',shot.key+'.jpg'))
+    if(hash(bytes)!==shot.sha256||bytes[0]!==255||bytes[1]!==216)throw Error('Wrong scene plate '+id)
+    photos[id]={id,scene:shot,image:'data:image/jpeg;base64,'+bytes.toString('base64')}
+    return
+  }
   const item={id,kind,spec:detail.spec}
   if(kind==='flight'){
     const bytes=gunzipSync(readFileSync(files[0].path))
@@ -57,6 +68,7 @@ function sample(row){
     item.spec=record.spec
     item.data=Buffer.from(record.data).toString('base64')
   }else if(kind==='finish'&&id!=='floor.authored'){
+    if(!Array.isArray(item.spec?.pitch))throw Error('Provide a pitch or a recorded scene for '+id)
     item.size=fit.palette.size
     item.data=item.spec.channel?Buffer.from(fit.palette.data).toString('base64'):''
   }else if(!['tree','cover'].includes(kind))return

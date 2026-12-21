@@ -1,3 +1,7 @@
+import {serviceRange} from '../systems/shuttleCall'
+import {ShuttleCrew} from './vehicle/shuttleCrew'
+import {phoneFrame,type PhoneLens} from './phoneLens'
+import {DeliveryView} from './parcel'
 import {TravelShot} from './travelShot'
 import {PitchView} from './pitch'
 import {fieldLens,fieldPan} from './fieldLens'
@@ -42,6 +46,7 @@ import {palmSockets} from '../systems/palmSockets'
 import {liftPhase} from '../systems/rightBike'
 import {rightingPose} from './avatar/righting'
 import {attachStand,hingeStand,SIDE_STAND_ANGLE,helmetOffset} from './vehicle'
+import {Practicals} from './lighting/practicals'
 import {VehicleBeam} from './vehicleBeam'
 import {contact,prop} from './props'
 import {crouchDepth} from '../systems/stance'
@@ -71,6 +76,7 @@ import {warmParticipantShadows} from './participants'
 import {ConversationFocus} from './communityFocus'
 import {BadmintonView} from './badminton'
 import {badmintonPose} from './avatar/badminton'
+import {racketSize} from '../systems/racket'
 import {dribblePose} from '../systems/dribble'
 import {baskets} from './basket'
 import {NearbyParts} from '../../scripts/inspection/huize/loader'
@@ -90,6 +96,7 @@ function prepare(group:T.Object3D){
   })
 }
 export class View{
+  private readonly practicals=new Practicals()
   private near?:NearbyParts
   renderer:T.WebGLRenderer
   camera=new T.PerspectiveCamera(54,1,.055,330)
@@ -100,6 +107,7 @@ export class View{
   private layer?:Layer
   private singlesLens=new BadmintonCamera()
   private neighbours:Neighbours
+  private shuttle:ShuttleCrew
   private pitch:PitchView
   footballWind=0
   private draw=new EquipmentDraw()
@@ -136,6 +144,7 @@ export class View{
   readonly journey=new Journey()
   transit?:Transit
   handset=0
+  handsetEdge?:number
   // A suspended two-handed action cannot reach for a handset.
   airMenu=false
   handsetTap?:import('./handsetTouch').HandsetTap
@@ -145,6 +154,7 @@ export class View{
   lookBehind=false
   cinema=false
   private roadShot=new TravelShot()
+  get cinemaShot(){return this.cinema?this.roadShot.shot:undefined}
   holding=false
   assist=true
   debug=false
@@ -163,6 +173,7 @@ export class View{
   private courtSide=new Spring()
   private aimSide=new Spring()
   private playView=new Spring()
+  private singlesView=new Spring()
   private footballView=new Spring()
   private ballSide=new Spring()
   private ballDepth=new Spring()
@@ -197,6 +208,7 @@ export class View{
   private roof=0
   private lamplight=0
   private lintelDrop=0
+  private delivery?:DeliveryView
   private shade=contact()
   private shoeShades=[contact(),contact()]
   private shoePlane=new T.Quaternion().setFromAxisAngle(new T.Vector3(1,0,0),-Math.PI/2)
@@ -205,6 +217,25 @@ export class View{
   // A fixed witness camera can be replayed against a new build or a new
   // assembly. Only exposed during capture. It never teleports the player.
   private witness?:{eye:Vec;target:Vec;fov:number}
+  // Compile only the nearby sport's material variants. No second scene or
+  // forced readback. Use the same colour target as the live world pass.
+  private warmEquipment(objects:T.Group){
+    const renderer=this.renderer,previous=renderer.getRenderTarget()
+    const target=this.finish?new T.WebGLRenderTarget(1,1,{depthBuffer:false}):undefined
+    try{
+      if(target)renderer.setRenderTarget(target)
+      void renderer.compileAsync(objects,this.camera,this.scene).catch(()=>{/* First draw can still compile normally. */})
+      objects.traverse(node=>{
+        if(node instanceof T.Mesh||node instanceof T.Sprite){
+          const map=node.material.map
+          if(map instanceof T.Texture&&map.image)renderer.initTexture(map)
+        }
+      })
+    }finally{
+      renderer.setRenderTarget(previous)
+      target?.dispose()
+    }
+  }
   // Start nearby performances behind the arrival screen. Club equipment
   // and the shared base skin need no external character assets.
   warmCast(){
@@ -253,6 +284,14 @@ export class View{
   private partitions:Partitions
   readonly album:CameraRoll
   looking=false
+  phoneLens?:PhoneLens
+  private photoFrame?:ReturnType<typeof phoneFrame>
+  takePhonePhoto(){
+    if(!this.phoneLens||this.transit?.active)return
+    this.photoFrame=undefined
+    this.frame(0)
+    if(this.photoFrame)return this.album.phone(this.renderer.domElement,this.photoFrame,this.phoneLens.side)
+  }
   private readonly beam:VehicleBeam
   constructor(readonly w:World,canvas:HTMLCanvasElement,data:Assets&{atelier?:Cage},readonly compact:boolean){
     this.album=new CameraRoll(w)
@@ -274,7 +313,9 @@ export class View{
     this.weather=new Precipitation(this.scene,w,compact||this.software)
     this.water=createWater(this.scene,w,this.sky,this.weather,compact,this.software)
     this.layer=mountLayer({world:w,renderer,weather:this.weather,scene:this.scene,sky:this.sky,compact,software:this.software,
-      regional:data.regional,prepareRegion:group=>{prepare(group);this.lowPower?.add(group)},
+      regional:data.regional,prepareRegion:(group,asset)=>{prepare(group)
+        if(!this.software)this.practicals.install(group,asset)
+        this.lowPower?.add(group)},
       partition:group=>{this.lowPower?.add(group);this.partitions.add(group)}})
     const scheduled=new Set(data.regional?.entries.map(r=>r.entity))
     if(scheduled.size&&!this.landscape)throw Error('Missing regional presentation adapter')
@@ -292,6 +333,7 @@ export class View{
       const tool=e.grip?.tool?bindTool(e,mesh):undefined
       prepare(mesh)
       this.layer?.attach(e,mesh)
+      if(__GLB__&&view.asset&&!this.software)this.practicals.install(mesh,view.asset)
       this.scene.add(mesh)
       if(__GLB__&&__SPATIAL__&&view.asset==='huize'&&w.def.models.huizeDetail)
         this.near=new NearbyParts(mesh,'huizeDetail',w.def.models.huizeDetail,prepare)
@@ -307,8 +349,10 @@ export class View{
       this.bindings.set(e.id,{e,mesh})
     }
     this.aim=baskets(w,this.scene)
-    this.badminton=new BadmintonView(this.scene,data.body,compact)
+    this.badminton=new BadmintonView(this.scene,data.body,compact,
+      this.w.singlesHost?.court?.center,this.w.singlesSeat,objects=>this.warmEquipment(objects))
     this.player=createAvatar(data.body)
+    this.shuttle=new ShuttleCrew(this.scene,data.body,data.atelier)
     const cast=(typeof __HAS_CAST__==='undefined'||__HAS_CAST__)&&data.art?new Cast(data.art.list,data.art.read,(compact?9:16)*1024**2):undefined
     this.wardrobe=new Wardrobe(this.player,data.body,cast,data.readBody)
     this.pitch=new PitchView(w,this.scene)
@@ -412,13 +456,16 @@ export class View{
     const t=a.transition,{pose,vehicleId,engage,contact,bodyYaw:angle}=sample
     let stroke:[ReturnType<typeof pedalPose>,ReturnType<typeof pedalPose>]|undefined
     this.shared?.update(s)
+    let hailAge:number|undefined
     for(const [id,b] of this.bindings){
       const {mesh,e}=b,pos=this.presentation.position(id,p.p(id)),body=e.body!
-      mesh.visible=!p.stored.has(id)&&dist(a.p,pos)<(e.ride?(this.software?41:102):160)
+      mesh.visible=!p.stored.has(id)&&(s.vehicles[id]?.service||s.vehicles[id]?.curb?.relief?plane(a.p,pos)<serviceRange:dist(a.p,pos)<(e.ride?(this.software?41:102):160))
       if(!mesh.visible){if(b.shadow)b.shadow.visible=false;continue}
       mesh.position.fromArray(pos);mesh.quaternion.fromArray(this.presentation.rotation(id,p.q(id)))
       if(e.view?.offset)mesh.position.add(vector(e.view.offset).applyQuaternion(mesh.quaternion))
       const vehicle=s.vehicles[id]
+      const hail=vehicle?.service?.hail
+      if(hail&&!this.first&&!this.phone&&!a.held&&!a.seated&&!a.transition&&!a.riding)hailAge=(s.tick-hail.tick)/HZ
       b.tool?.(s)
       if(vehicle&&e.ride){
         b.cart?.(vehicle,vehicleId===id?sample.stage:0)
@@ -543,6 +590,7 @@ export class View{
         q:inverse.clone().multiply(this.bindings.get(held.id)!.mesh.quaternion).toArray(),
         primarySide:a.device.side,offhand,handoff:pass&&{...pass,half:mul(size,.5)},
         reload:loading&&exchange(loading,s),...palmSockets(a.device.kind,size,held.grip?.sockets)}:undefined,
+      propGrip:s.badminton?.entry&&!a.racket?{right:1,clearance:racketSize[0]/2}:undefined,
       badminton:badmintonPose(s.badminton,'player',s.tick,a.racket,
         held?.grip?.tool==='racket'&&size&&carry?{p:carry,height:size[1],
           q:new T.Quaternion().setFromAxisAngle(up,-angle).multiply(this.bindings.get(held.id)!.mesh.quaternion).toArray()}:undefined),
@@ -553,7 +601,8 @@ export class View{
       contact,side:sample.side,still:ride?.cabin?0:sample.still,yaw:angle,rain:sample.rain,water:a.water,
       transfer:t&&engage&&(!cartBody||!!seatedCart)?{via:local(t.via),dock:local(t.dock),stage:pose!.stage,gear:pose!.gear,
         rolling:t.rolling,equipped:t.equipped||this.player.personalHelmet()}:undefined,
-      acceleration:this.acceleration,looking:sample.looking,
+      acceleration:this.acceleration,looking:s.badminton?.entry&&!s.badminton.entry.manualLook&&
+        !a.motion.forward&&!a.motion.right?0:sample.looking,hailAge,
       ...{turnRate:sample.turnRate,turnPhase:sample.turnPhase,pivotWeight:sample.pivotWeight},
       sitting:seatedCart?{height:seatedCart.e.ride!.basket!.floor[1],depth:.45,yaw:sample.looking}:seat&&engage?{height:seat.height,depth:seat.depth,yaw:wave(a.yaw-seat.yaw),
         passengerTurn:t?.passenger?wave(t.yaw-angle):undefined,
@@ -564,8 +613,9 @@ export class View{
       held:held?{...{id:held.id,mass:held.body?.mass},takeaway:held.view?.kind==='takeaway',round:!size,halfWidth:size?size[0]/2:radius,
         halfHeight:size?size[1]/2:radius,halfDepth:size?size[2]/2:radius,
         turn:new T.Euler().setFromQuaternion(this.bindings.get(held.id)!.mesh.quaternion,'YXZ').y-angle}:null}))
-    this.badminton.update(s.badminton,a,s.tick,dt,root)
+    this.badminton.update(s.badminton,a,s.tick,dt,root,s.benchReturn)
     this.neighbours.update(s,dt,offer)
+    this.shuttle.update(s,dt,this.bindings)
     this.pitch.update(s)
     const rig=this.player.rig
     this.draw.follow(acquisition,s,this.bindings,root,rig)
@@ -706,6 +756,10 @@ export class View{
     const pitchMode=!this.first&&(liveFootball||s.training&&!football)
     this.footballView.move(pitchMode?(liveFootball?1:.68):0,7.3,dt,this.first||this.reducedMotion)
     const matchFrame=this.footballView.x
+    const activeCourt=s.badminton&&s.badminton.phase!=='invite'&&(!s.badminton.entry||a.p[0]<s.badminton.center[0])
+    const watching=clamp((-Math.sin(a.yaw)-.55)/.42)*clamp((.91-Math.abs(a.pitch+.13))/.59)
+    this.singlesView.move(activeCourt&&!this.first?watching:0,8.5,dt,this.reducedMotion)
+    const singlesFrame=this.singlesView.x
     // Follow a pass without steering the player. Keep the attack axis
     // fixed for the arrow keys. Centre between nearby runners, with a
     // smaller lateral budget on narrow screens and at intentional zoom.
@@ -772,11 +826,11 @@ export class View{
       pivot[1]-=matchFrame*.18
     }
     const framing=this.playView.x*clamp((this.zoom-3)/2)*(portrait?.185:.096)
-    const boom=(this.zoom+this.pitchWidth.x*matchFrame+matchFrame*(portrait?2.82:2.44)+(cabin?ride*mount!.wheelbase*1.22:0))*(portrait?1.13:1)*(1+.24*ride-.28*sit-.584*flank-.059*basket)*(1-.44*dive)*(1-framing)*(1+this.lineView.x*.14+this.chaseView.x*.072)
+    const boom=(this.zoom+singlesFrame*(portrait?.92:.67)+this.pitchWidth.x*matchFrame+matchFrame*(portrait?2.82:2.44)+(cabin?ride*mount!.wheelbase*1.22:0))*(portrait?1.13:1)*(1+.24*ride-.28*sit-.584*flank-.059*basket)*(1-.44*dive)*(1-framing)*(1+this.lineView.x*.14+this.chaseView.x*.072)
     const baseBoom=boom+frame*(Math.min(boom,2.82+.66*Number(portrait))-boom)+place*(Math.min(boom,2.46+.44*Number(portrait))-boom)+door*(Math.min(boom,4.45)-boom)
     const shoulderD=baseBoom-tight*Math.max(0,baseBoom-(1.65+.082*narrow)*clamp(this.zoom/5.25,.76,1.49))
     const horizontal=shoulderD+focus*(Math.min(shoulderD,2.13+.76*narrow)-shoulderD)
-    const armPitch=pitch-.205-.24*matchFrame-.11*wideBall+.188*profileSeat-.128*flank+.084*focus+.177*dive+.124*this.lineView.x-.286*this.fallView.x+(cabin?.094*ride:0)
+    const armPitch=pitch-.205-.037*singlesFrame-.24*matchFrame-.11*wideBall+.188*profileSeat-.128*flank+.084*focus+.177*dive+.124*this.lineView.x-.286*this.fallView.x+(cabin?.094*ride:0)
     const goal=vadd(vadd(pivot,side,shift),forward(yaw,armPitch),-horizontal)
     goal[1]+=.425*tight*(1-.55*focus)
     let orbitPitch=armPitch
@@ -825,8 +879,9 @@ export class View{
     // both directions while a real obstacle still shortens the arm at once.
     const target=Math.max(0,max-.024*clamp((d-max)/.16))
     this.camD=Math.min(max,this.camD+(target-this.camD)*factor)
-    this.nearWall=this.camD<(this.nearWall?1.13:.82)
-    const first=cockpit||this.nearWall||!!(cabin&&door<.34&&ride>.88&&this.camD<mount!.wheelbase*.82)
+    const filming=this.cinema&&!this.first&&!t&&!this.phone&&!this.suspended&&!this.transit?.active&&!this.witness&&!this.orbit
+    this.nearWall=!filming&&this.camD<(this.nearWall?1.13:.82)
+    const first=cockpit||this.nearWall||!filming&&!!(cabin&&door<.34&&ride>.88&&this.camD<mount!.wheelbase*.82)
     // Allow both wrists to enter the lower part of the frame. Use the
     // saddle frame for the offset, so looking sideways turns the head
     // without orbiting the player's eye around the handlebars.
@@ -1055,14 +1110,12 @@ export class View{
       this.player.firstPerson(false);cam.updateMatrixWorld()
       return
     }
-    if(this.cinema&&!first&&!t&&!this.phone&&!this.suspended&&!this.transit?.active){
-      const subject=id?s.vehicles[id]:undefined
+    if(filming){
       const scale=cabin?clamp(mount!.wheelbase*.49,1.31,2.55):id?1.13:.89
-      const center:Vec=subject?[a.p[0],pivot[1]-.22,a.p[2]]:[...pivot]
-      if(this.roadShot.frame(w,cam,center,subject?.yaw??a.yaw,id||'player',scale,
-          Math.abs(subject?.speed??0),skip,dt,this.reducedMotion)){
-        this.player.firstPerson(false);return
-      }
+      const center:Vec=[pivot[0],pivot[1]-(cabin?.48:id?.3:.36),pivot[2]]
+      this.roadShot.frame(w,cam,center,vehicle?.yaw??a.yaw,id||'player',scale,
+        vehicle?.speed??Math.hypot(a.v[0],a.v[2]),skip,dt,this.reducedMotion,turning)
+      this.player.firstPerson(false);return
     }else this.roadShot.reset()
     fov=this.singlesLens.frame(cam,fov,s.badminton,a,first,dt)
     if(toy)fov-=first?12*toy.lift:(this.reducedMotion?0:8.6*focus+tight*(1-focus)*(4.15-16.1*narrow))
@@ -1096,9 +1149,12 @@ export class View{
     return !this.water?.throughWater&&this.detail&&this.scale>.74&&!!this.finish
   }
   private renderScene(){
-    if(this.water?.throughWater)this.water.render(this.renderer,this.camera)
-    else if(this.finish)this.finish.render(this.renderer,this.scene,this.camera,this.contactShading)
-    else this.renderer.render(this.scene,this.camera)
+    try{
+      this.shuttle.cover(this.w.state,this.bindings)
+      if(this.water?.throughWater)this.water.render(this.renderer,this.camera)
+      else if(this.finish)this.finish.render(this.renderer,this.scene,this.camera,this.contactShading,this.sky)
+      else this.renderer.render(this.scene,this.camera)
+    }finally{this.shuttle.restore()}
   }
   /** Project the physical launch axis after gravity, at a maximum of
    * 350 ms. An intervening wall shortens this reference, never the shot. */
@@ -1140,11 +1196,17 @@ export class View{
       return
     }
     this.updatePose(dt,s);this.updateCamera(dt,s)
+    if(s.parcel&&!this.delivery)this.scene.add((this.delivery=new DeliveryView()).root)
+    this.delivery?.frame(s,dt)
     this.conversation.frame(w,s,this.camera,dt,
       !this.first&&!this.nearWall&&!this.phone&&!this.witness&&!this.orbit&&!this.reducedMotion&&!staging)
     if(staging){frameHandset(this.camera,0,0);return}
     const pending=this.album.pending,device=w.actor.device
-    const lens=flight?.active?undefined:pending??(device?.kind==='camera'&&device.lift>.87&&device.raised&&!this.phone&&!this.witness&&!this.orbit?
+    const mobile=this.phoneLens&&!pending&&!flight?.active?phoneFrame(w,this.phoneLens,
+      this.player.rig.head.getWorldPosition(new T.Vector3()).toArray() as Vec,this.player.root.rotation.y,this.camera.aspect):undefined
+    const selfie=!!mobile&&this.phoneLens?.side==='selfie'
+    if(selfie)this.player.firstPerson(false)
+    const lens=flight?.active?undefined:pending??mobile??(device?.kind==='camera'&&device.lift>.87&&device.raised&&!this.phone&&!this.witness&&!this.orbit?
       optic(w.physics,w.defs.get(device.id)!,reading(w.state,device.id).zoom):undefined)
     this.looking=!!lens
     if(lens){
@@ -1158,7 +1220,7 @@ export class View{
     const aiming=!this.phone&&(this.holding||s.actor.device?.raised)
     flight?.steer(this.camera)
     const compose=!flight?.active&&this.handset&&!aiming&&!this.witness&&!this.orbit&&!lens&&!this.suspended
-    frameHandset(this.camera,compose?screenWidth():0,this.handset,this.eyeView?undefined:s.actor.p)
+    frameHandset(this.camera,compose?screenWidth():0,this.handset,this.eyeView?undefined:s.actor.p,this.handsetEdge)
     // Each strand belongs to a physical arm, even if both launch on the
     // same tick. The released tip recoils into its own sleeve independently.
     const primary=s.actor.tether,second=primary?.other??primary?.next
@@ -1184,10 +1246,11 @@ export class View{
     const interior=w.state.weather.covered?1:0
     this.roof+=(interior-this.roof)*(1-Math.exp(-dt*3))
     // A turn of the chase camera should never take the subject out of a lamp pool.
-    const lamp=interior?this.landscape?.lampAt(s.actor.p)??0:0
+    const lamp=interior?Math.max(this.landscape?.lampAt(s.actor.p)??0,.47*this.practicals.at(s.actor.p)):0
     this.lamplight+=(lamp-this.lamplight)*(1-Math.exp(-dt*8))
     const enclosure=this.weather.enclosure(eye,cam.quaternion)
     this.sky.update(s.tick/HZ,s.hour,eye,this.roof,s.weather,w.def.sky,this.lamplight,enclosure)
+    this.practicals.update(this.sky.day)
     this.beam.update(s)
     this.weather.update(this.sky.fog.color)
     this.lowPower?.update(this.sky)
@@ -1209,16 +1272,20 @@ export class View{
     this.aim(dt,this.holding,this.assist)
     this.diagnostics()
     if(lens){
-      const subject=this.player.root,visible=subject.visible,id=pending?.device??device!.id
-      const body=this.bindings.get(id)?.mesh,shown=body?.visible
-      subject.visible=false
-      if(body)body.visible=false
+      const subject=this.player.root,visible=subject.visible,id=pending?.device??device?.id
+      const body=id?this.bindings.get(id)?.mesh:undefined,shown=body?.visible
+      const off=mobile&&device?.offhand?this.bindings.get(device.offhand.id)?.mesh:undefined,other=off?.visible
+      subject.visible=selfie
+      if(body&&!selfie)body.visible=false
+      if(off&&!selfie)off.visible=false
       try{
         this.renderScene()
+        this.photoFrame=mobile
         if(pending)this.album.capture(this.renderer.domElement,body?.getObjectByName('PhotoLCD'))
       }finally{
         subject.visible=visible
         if(body)body.visible=!!shown
+        if(off)off.visible=!!other
       }
     }else if(!flight?.prime(this.renderer,this.scene,this.camera,!!this.finish)){
       if(this.witness||this.orbit||flight?.active)this.renderScene()
@@ -1259,6 +1326,6 @@ export class View{
   }
   get metrics(){
     const {render,memory}=this.renderer.info
-    return {journey:this.journey.metrics,transit:this.transit?.metrics,fleet:this.shared?.metrics,beam:this.beam.metrics,campus:this.landscape?.metrics,physics:this.w.physics.stream?.stats,software:this.software,contactShading:this.contactShading,frame:this.drawFrame,weather:this.weather.metrics,water:this.water?.metrics,draws:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,scale:this.scale}
+    return {practicals:this.practicals.metrics,journey:this.journey.metrics,transit:this.transit?.metrics,fleet:this.shared?.metrics,beam:this.beam.metrics,campus:this.landscape?.metrics,physics:this.w.physics.stream?.stats,software:this.software,contactShading:this.contactShading,frame:this.drawFrame,weather:this.weather.metrics,water:this.water?.metrics,draws:render.calls,triangles:render.triangles,geometries:memory.geometries,textures:memory.textures,scale:this.scale}
   }
 }

@@ -2,6 +2,7 @@
 import {Bone,BufferAttribute,BufferGeometry,Matrix4,Quaternion,Skeleton,SkinnedMesh,Vector3,type Mesh} from 'three'
 import type {Portrait} from '../content/portrait'
 import type {BodyRig} from './avatar/identity'
+import {crownLiner} from './avatar/headwear'
 import {eyeCut} from './avatar/retarget'
 import {bindHead} from './atelier/model'
 import {eyeLevel,proportion,ramp} from './atelier/surface'
@@ -69,7 +70,7 @@ function liner(hair:Mesh,centre:Vector3,size:Vector3){
     tucked.setXYZ(i,p.x,p.y,p.z)
   }
   geometry.morphTargetsRelative=true
-  geometry.morphAttributes.position=[tucked]
+  geometry.morphAttributes.position=[tucked,crownLiner(hair)]
   hair.updateMorphTargets()
 }
 
@@ -127,13 +128,15 @@ export function playerPortrait(skin:SkinnedMesh,rig:BodyRig,helmet:Mesh){
       frame.pose(left,right)
       face!.pose(yaw*12,pitch*12,blink,0,0,time)
     },
-    view(near:boolean,covered:boolean){
+    get hair(){return face?.hair},
+    view(near:boolean,covered:boolean,tucked=false){
       face!.head.visible=!covered
       const wornNow=rig.helmet.visible&&!covered?ramp(gear,.56,.95):0
       helmet.position.lerpVectors(shell,worn,wornNow)
       helmet.scale.lerpVectors(size,dome,wornNow)
       helmet.rotation.x=tilt*wornNow
       face!.hair.morphTargetInfluences![0]=wornNow
+      face!.hair.morphTargetInfluences![1]=tucked&&!covered?1-wornNow:0
       face!.hair.visible=!covered
       // The eye camera alone loses face and hair. They remain available
       // to light-space shadow passes and reflections in the same frame.

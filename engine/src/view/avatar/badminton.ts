@@ -8,6 +8,7 @@ import type {PortableRacket} from '../../systems/racketPractice'
 export type BadmintonPose={tick:number;stroke?:BadmintonStroke;serving:boolean;tool?:HandPose&{height:number}}
 export function badmintonPose(b:Badminton|undefined,side:BadmintonSide,tick:number,
   portable?:PortableRacket,tool?:BadmintonPose['tool']):BadmintonPose|undefined{
+  if(b?.phase==='invite'||b?.entry)b=undefined
   if(!b&&!portable)return
   const stroke=b?side==='player'?b.player:b.opponent.stroke:portable?.stroke
   const serving=b?b.phase==='serve'&&b.server===side:!!stroke?.serve&&!stroke.done

@@ -13,7 +13,7 @@ export type LayerHost={
   world:World;scene:T.Scene;renderer:T.WebGLRenderer;sky:Sky;weather:Precipitation;compact:boolean;software:boolean
   partition:(mesh:T.Object3D)=>void
   regional?:RegionalSource
-  prepareRegion?:(mesh:T.Object3D)=>void
+  prepareRegion?:(mesh:T.Object3D,asset:string)=>void
 }
 export type Layer={
   stream?:Pick<Landscape,'prime'|'preloadLanding'|'prepareArrival'|'settle'|'metrics'|'setStockHidden'|'focus'|'lampAt'|'lintels'>

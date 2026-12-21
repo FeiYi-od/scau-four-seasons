@@ -26,22 +26,30 @@ export const meadow=/*glsl*/`
         vec2 curl=scale.xy*.053+clump.yz*.117;
         float top=texture2D(turf,axis*1.121+curl).r-.385;
         float bottom=texture2D(turf,uv.yx*.634+curl.yx).r-.385;
-        dry=smoothstep(-.37,.44,variation*.59+scale.r*.36+clump.b*.65+fleck.b*.11);
-        grain=clump.r*.117+scale.y*.204+scale.b*.121+fleck.g*.252;
+        // Local thatch varies more than the colour of an entire verge.
+        // Large yellow patches at the noise period make a lawn look stippled.
+        dry=smoothstep(-.56,.68,variation*.29+scale.r*.26+clump.b*.52+fleck.b*.32);
+        grain=clump.r*.07+scale.y*.097+scale.b*.075+fleck.g*.231;
         float horizon=smoothstep(.63,.99,facing)*(1.-smoothstep(.01,.05,pixel));
-        grain=grain*(1.-.22*horizon)+close*(top*.93+bottom*.74);
+        float fibre=(top*.85+bottom*.73)*(1.-smoothstep(.015,.09,pixel));
+        grain=grain*(1.-.28*horizon)+close*(fibre+.058*fleck.r);
+        // Broad sheen on bent blades. Distance and wetness damp the
+        // warm translucent edge in silhouette, including in the rain.
+        float back=max(0.,dot(-eye,sunDir));
+        specular+=vec3(.015,.021,.006)*sun*back*back*facing*(1.-.63*wetness);
       }else{
         vec3 strands=texture2D(surfaceNoise,axis*vec2(.344,.074)+scale.xy*.006).rgb-.5;
         dry=smoothstep(-.38,.43,variation*.91+scale.r*.44+fleck.b*.16);
         grain=scale.y*.21+scale.b*.11+fleck.g*.245+close*(strands.r*.28+strands.b*.18);
       }
       vec3 meadow=mix(vec3(.215,.352,.182),vec3(.493,.551,.241),dry);
+      if(k==4.||k==7.)meadow=mix(vec3(.204,.347,.212),vec3(.415,.523,.255),dry);
       if(groundSeason==1.)meadow*=vec3(.83,.93,.91);
       if(groundSeason==2.)meadow*=vec3(1.08,.97,.89);
       if(groundSeason==3.)meadow=mix(meadow,vec3(.54,.49,.296),.37);
       if(k==8.)meadow=mix(meadow,paint.rgb,.47);
       if(k==9.)meadow=mix(meadow,vec3(.39,.37,.24),.52);
-      tint=mix(tint,meadow,.77);
+      tint=mix(tint,meadow,k==4.||k==7.?.826:.77);
       tint*=.96+grain;
       if(k==8.)tint*=1.+.071*close*sin(uv.x*12.7+uv.y*1.37);
       tint*=1.-.116*wetness;
