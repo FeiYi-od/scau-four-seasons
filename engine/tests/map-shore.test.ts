@@ -71,3 +71,36 @@ test('Xinghu / both dry approaches share paving and turf, even while the incomin
     }
   }
 })
+
+test('Huashan / both soil colours meet along the shared south verge of the block 19 walkway',()=>{
+  const def=compile(loadSources('campus'),'campus'),atlas=def.atlas!,s=surfaceFor(def)!
+  const pages=new SpatialPages(atlas,'.'),overlay=roadSurfaces(atlas,false)
+  for(const keep of [true,false]){
+    const edge=new Map<string,{heights:Set<number>,inks:Set<number>}>()
+    for(const [page,chunks] of Object.entries({'ec68d9d2d5216e83':[10,15],'eae1f3c59df19bc3':[4,9]})){
+      for(const chunk of chunks){
+        const block=pages.blocks(pages.locate({page,chunk,sourceFace:0}))[chunk]
+        const {part,fragment}=block,[,x,y,z,q]=part,position=block.position.slice(),ink=block.ink.slice()
+        assert(ink instanceof Uint8Array)
+        s.layers?.elevation?.adjust(page,fragment,position)
+        s.layers?.cuts?.render(page,chunk,fragment,position,keep)
+        s.layers?.roadbed?.render(page,chunk,fragment,position)
+        alignJoints(s.shape.joins,position,x,y,z,q)
+        s.layers?.fit?.render(page,chunk,fragment,position,ink)
+        overlay.stitch(page,chunk,part,position)
+        for(let i=0;i<position.length;i+=3){
+          const a=x+position[i]*q,b=z+position[i+2]*q,colour=ink[4*i/3]
+          if(a< -1323.01||a> -1202.59||b< -389.31||b> -388.69||!(colour===153||colour===137))continue
+          const key=[Math.round(a*1000),Math.round(b*1000)].join(',')
+          const item=edge.get(key)??{heights:new Set<number>(),inks:new Set<number>()}
+          item.heights.add(Math.round((y+position[i+1]*q)*1000))
+          item.inks.add(colour)
+          edge.set(key,item)
+        }
+      }
+    }
+    const shared=[...edge].filter(([,p])=>p.inks.size===2)
+    assert(shared.length>=22,'expected both materials up to the lake')
+    for(const [xy,p] of shared)assert.equal(p.heights.size,1,xy+' separated by '+[...p.heights]+' mm')
+  }
+})

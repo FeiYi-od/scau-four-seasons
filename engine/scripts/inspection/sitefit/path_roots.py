@@ -67,7 +67,7 @@ def outline(p, height):
     return top, dict(origin=origin.tolist(), points=(verts-origin).ravel().tolist(), indices=idx.ravel().tolist())
 
 
-def bake(folder):
+def live_grade(folder):
     atlas = read(ATLAS)
     fixed = read(folder/'fixed.json')
     scene = read(folder/'scene/capture.json')
@@ -82,6 +82,11 @@ def bake(folder):
     # The live coarse grid also contains authored placements and ramp edits.
     grid.base = np.fromfile(folder/'scene/survey.i16','<i2')
     check(len(grid.base)==len(grid.delta),'Incomplete assembled height grid')
+    return fixed,grid,layers
+
+
+def bake(folder):
+    fixed,grid,layers = live_grade(folder)
     files = {r['asset']:r for r in fixed['files']}
     sites = {r['asset']:r for r in fixed['sites']}
     groups = []

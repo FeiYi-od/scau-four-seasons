@@ -174,3 +174,43 @@ test('Huashan 12–13 / walk every lane of the west ramp out and back without a 
     }finally{w.dispose()}
   }
 })
+
+// Start on the avenue. Walk and turn on the same physical support on
+// both legs, including the skewed edge of each secondary path.
+test('Huashan 19 / walk across all three path joins in both directions',async()=>{
+  await ready()
+  const routes=[
+    [-1254,-387.44,-1259.4,-384.3],
+    [-1272,-387.57,-1277,-384.1],
+    [-1320,-387.03,-1318.53,-384.68]
+  ]
+  const w=new World(def,true)
+  try{
+    const actor=w.actor
+    for(const [x,z,endX,endZ] of routes)for(const side of [-.62,0,.62]){
+      const length=Math.hypot(endX-x,endZ-z)
+      const dx=(endX-x)/length,dz=(endZ-z)/length
+      const point=(t:number):Vec=>{
+        const a=x+t*dx-side*dz,b=z+t*dz+side*dx
+        return [a,s.height(a,b)+.08,b]
+      }
+      const home=point(0),toe=point(length-.12)
+      assert(w.run({type:'visit',p:home,yaw:look(home,toe),pitch:-.1}).some(e=>e.type==='actor.travelled'))
+      w.advance(45)
+      assert(plane(actor.p,home)<.1&&actor.grounded)
+      for(const dest of [toe,home]){
+        for(let i=0;i<400&&plane(actor.p,dest)>.08;i++){
+          const old:Vec=[...actor.p]
+          w.request({type:'look',yaw:look(actor.p,dest),pitch:-.1})
+          w.request({type:'move',forward:clamp(plane(actor.p,dest)*2,.16,1),right:0})
+          for(const e of w.step()){
+            assert(!['actor.recovered','actor.blocked','transfer.blocked','command.rejected',
+                     'actor.travelled','actor.jumped'].includes(e.type),e.type+' at '+actor.p+' for '+e.target)
+          }
+          assert(actor.grounded&&Math.abs(actor.p[1]-old[1])<.038,'step at '+actor.p+' from '+old)
+        }
+        assert(plane(actor.p,dest)<.09,'missed '+dest+' at '+actor.p)
+      }
+    }
+  }finally{w.dispose()}
+})

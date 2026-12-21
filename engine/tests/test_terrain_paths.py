@@ -9,6 +9,7 @@ import shapely as sh
 
 sys.path.insert(0,str(Path(__file__).resolve().parents[1]/'scripts/inspection/sitefit'))
 from path_roots import APRON, outline
+from strip_fit import contact, clearance, solve, separate
 
 
 def panels(x,z,y=0.066):
@@ -35,6 +36,29 @@ class Planting(unittest.TestCase):
         top, mask = outline(np.array(panels(-1000,-230,4)),lambda q: np.zeros(len(q)))
         self.assertTrue(top.is_empty)
         self.assertIsNone(mask)
+
+
+class Lamination(unittest.TestCase):
+    def test_opposite_diagonals_reveal_a_hidden_crossing(self):
+        # All four corners have a centimetre of clearance. At the centre
+        # the red inlay cuts through the deck between the two high corners.
+        bed = np.array([[0.,0,0],[1.,.12,0],[1.,0,1],[0.,.12,1]])
+        seed = np.vstack([bed,bed+[0.,.01,0]])
+        top = np.array([[4,5,6],[6,7,4]])
+        base = np.array([[0,1,3],[3,1,2]])
+        pair = contact(seed,top,base,.01)
+        self.assertAlmostEqual(clearance(seed,pair).min(),-.11)
+        for above in (False,True):
+            pos = seed.copy()
+            solve(pos,[pair])
+            prior = pos.copy()
+            separate(pos,pair,above)
+            gaps = clearance(pos,pair)
+            self.assertGreaterEqual(gaps.min(),.00349)
+            self.assertLess(gaps.max(),.05)
+            np.testing.assert_array_equal(pos[:,[0,2]],seed[:,[0,2]])
+            locked = base if above else top
+            np.testing.assert_array_equal(pos[locked],prior[locked])
 
 
 if __name__=='__main__':

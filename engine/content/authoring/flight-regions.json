@@ -24,7 +24,7 @@
       "campus/garden.bin.gz": "8964e780804d65574f163134be872317c23c69725a1bd3e95523873778c96919",
       "campus/gates.bin.gz": "e2e444d6e696022bfcbf8ec8acacc7aea3347dee7812a937eec27cb9cc78b816",
       "campus/hs17.bin.gz": "e406c1993d8b89aceacd113510bdd409a09e81f8bbf4e7e11b11cbc4d733819b",
-      "campus/hsreal.bin.gz": "2c65de96aee57b2a65fd52c6fcaa3445a60c3f099a1c2f016c084dd0843c034b",
+      "campus/hsreal.bin.gz": "abdd31ccb98dd37a029be4f46e30a0185df39ba5bebaac88c83d55d7e918571e",
       "campus/huize.bin.gz": "4b6b3907f047a013fa3b14e2396ba8a093e2cff49a4ce520b20834ce3535ca14",
       "campus/interiors.bin.gz": "405b8621811c29f6a0a8086c571dfc88eaacdd023649ba5b197e9168ef060b02",
       "campus/jsrf.bin.gz": "4be44e8e68509b9c832cd2d9e6a9544b29c1f0184ac184f2dcd125fe3ce3513d",
@@ -59,7 +59,7 @@
       "hsagro": "2744fefbf2f8c74cc686d3e1581d371a5f4ae826acdbae62310f37a3b7e87455",
       "hsanimal": "07cebdc9c47af2bdd2de59fecd2fc24916644e50b67e6ad5117a5bf93195646c",
       "hsarch": "f19da64d8410b99c2a7faf00613da838705955ecc41cd792427331f788e654db",
-      "hsbank": "1ef20cce219703983119774f042e608946bf9d0ffa0f40ee1a0ce282691e5cc4",
+      "hsbank": "3e0fd706c61626f3b4a40a4d2afd5d12cc9859cc30a7e77a7b1b421740db6e15",
       "hsbend": "8f65feef43665ded4f77aa01f5c9d52e9f016eb3c53de2d7a80a60973e438654",
       "hschem": "2f0aea4b45950ecd95a0691470f19ec8334eeb23bfcaadd8cdbe638a4858e60a",
       "hscourts": "a241b6f370146f49fced4a81c762206c5520ebb52a580bd803c70794d2af284d",
@@ -72,7 +72,7 @@
       "hsnorth": "768872cad6f2168a3c095bf5e5baa945113d4461667a21bb51d4801f5de45675",
       "hsouter": "8a05352d286426023ab60c242f6587a0fe9ca477993bcf1f261c250f1a0b8354",
       "hspool": "587fdfaadbcb084a109fc5d9b5048940be35fa35e5f0afd6af0b6845e106f617",
-      "hsporch": "439b3df5776418f5fa6bbbf34c8324463f8fa92b327d99957095f819298d5b40",
+      "hsporch": "daf3ac20abf68d31f87a9a4b2c69dba20786a1d46712b7cdcbd5043e69a701da",
       "hsridge": "95ef450e7317c8d687b3549206208685286a4f00130449faebc55998a6c84a15",
       "hsscience": "7212666bf00642f4e41669d6f361983fcc1864ffde2d4e0d17dcf3ce0aa94df3",
       "hssouth": "667899f6d6e957ea4d3dd3a38b2a955cfb44d0ac611e41b846655412eb49281a",
@@ -119,7 +119,7 @@
       "paving": "1c94bee6c6ec3b3a1bd69432ca5873858aad98bcfc9de5c19605186def2912f6",
       "placements": "326918d47faaa482518d880f02c644048bbd1ea5a9de8fb9a3595918623c03e3",
       "plantings": "c9569a83eb2c7c0f53432b6289f222e47a76e1f25513916985563d5f1b0bd727",
-      "roads": "c4bb9bcd148880e7a6ab37b54ad769383e8ba59c5e6d5b2992f8f6d23ebf78d9",
+      "roads": "c6d793307687fc8a753a09884962bae443595afe31019f65f38dd5d354936bc7",
       "stations": "3f507c2b9ab08e45ea3e4e5573d888a473e07c0fd4fdb26095d6265194ad31de"
     },
     "scale": 8,
@@ -167,7 +167,7 @@
         -908,
         -268
       ],
-      "bytes": 913509,
+      "bytes": 913621,
       "file": "sector--1252--564.bin.gz",
       "places": [
         "campus.cart",
@@ -190,7 +190,7 @@
         "errand.west",
         "huashan.yard"
       ],
-      "sha256": "9e8334a825d073b2bc135717a66890af8af2f3ff404ff2736ecd1031d5a84bea"
+      "sha256": "2cc0658c7a9aba68e6dc151bfceecdcd9d0d442e411777eb7565ce82286a9758"
     },
     {
       "box": [
@@ -517,7 +517,7 @@
         -1204,
         -100
       ],
-      "bytes": 725440,
+      "bytes": 726783,
       "file": "sector--1508--392.bin.gz",
       "places": [
         "huashan.pool",
@@ -525,7 +525,7 @@
         "huashan.stands",
         "huashan.track"
       ],
-      "sha256": "25f705b4df90c5c8eef558a9ba52bf2baf3518041cd2f940f958af0c28e5eced"
+      "sha256": "5bb6d90161c253255bd4e92dda807bf1222af9be7afd9115c248c17b765551c1"
     },
     {
       "box": [
@@ -582,14 +582,14 @@
         -1080,
         -272
       ],
-      "bytes": 505810,
+      "bytes": 505945,
       "file": "sector--1332--532.bin.gz",
       "places": [
         "campus.xy.lake",
         "campus.xy.tower",
         "huashan.bridge"
       ],
-      "sha256": "81fb1b2de5a76824712423900495e25e8e1c8328e9b2439bb743566871460b82"
+      "sha256": "87d4bfada20468d92c88e39c9e9678b9477267064ee46a2e69164fa43dd1dba6"
     },
     {
       "box": [
