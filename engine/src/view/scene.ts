@@ -151,6 +151,7 @@ export class View{
   reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches
   get eyeView(){return this.first||this.nearWall}
   first=false
+  lookBehind=false
   cinema=false
   private roadShot=new TravelShot()
   get cinemaShot(){return this.cinema?this.roadShot.shot:undefined}
@@ -698,7 +699,9 @@ export class View{
     const row=seat?w.seats.byKey.get(seat.slot)?.slot:undefined
     const windowSide=row?.entry&&!this.first?Math.sign(row.entry[0]*Math.cos(row.yaw??0)):0
     const profileSeat=windowSide?ease(clamp((sample?.stage??1)/.52)):0
-    const yaw=a.yaw+this.ahead+this.doorYaw.x+place*.855+this.bikeAngle.x+flank*(vehicle?.cartSeat?.726:.562)+windowSide*1.26*profileSeat
+    // A held rear view must not turn the actor, steering or aim.
+    const rearView=this.lookBehind&&!t&&!seat&&!a.held&&!a.tether&&!a.flight&&!this.phone&&!this.cinema
+    const yaw=rearView?(vehicle?.yaw??a.yaw)+Math.PI:a.yaw+this.ahead+this.doorYaw.x+place*.855+this.bikeAngle.x+flank*(vehicle?.cartSeat?.726:.562)+windowSide*1.26*profileSeat
     const pitch=basePitch+door*(-.055-basePitch)+frame*(-.224-basePitch)
     const f=forward(yaw,pitch),side=right(yaw)
     // The offset, pitch and field of view describe a single camera move.
@@ -789,7 +792,10 @@ export class View{
     const shoulder=targetHeight+(eyeHeight-1.604)*(t?.48*(1-phase):0)
     this.boomHeight+=(shoulder-this.boomHeight)*factor
     const pivot=vadd(a.p,[0,this.boomHeight,0])
-    if(cabin&&vehicle&&!this.first){
+    // In a cabin, the headrest blocks a rearward eye. Borrow the collision-
+    // checked exterior boom until release, preserving the chosen view.
+    const cockpit=this.first&&!(rearView&&cabin)
+    if(cabin&&vehicle&&!cockpit){
       const center=vector(pilotLocal(mount!)).applyQuaternion(this.player.root.quaternion)
       pivot[0]-=center.x*ride*.91*(1-door);pivot[2]-=center.z*ride*.91*(1-door)
       pivot[1]+=(a.p[1]+1.29-pivot[1])*door
@@ -882,7 +888,7 @@ export class View{
     this.camD=Math.min(max,this.camD+(target-this.camD)*factor)
     const filming=this.cinema&&!this.first&&!t&&!this.phone&&!this.suspended&&!this.transit?.active&&!this.witness&&!this.orbit
     this.nearWall=!filming&&this.camD<(this.nearWall?1.13:.82)
-    const first=this.first||this.nearWall||!filming&&!!(cabin&&door<.34&&ride>.88&&this.camD<mount!.wheelbase*.82)
+    const first=cockpit||this.nearWall||!filming&&!!(cabin&&door<.34&&ride>.88&&this.camD<mount!.wheelbase*.82)
     // Allow both wrists to enter the lower part of the frame. Use the
     // saddle frame for the offset, so looking sideways turns the head
     // without orbiting the player's eye around the handlebars.
