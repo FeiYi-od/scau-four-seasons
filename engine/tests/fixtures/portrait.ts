@@ -31,6 +31,17 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
     // The historical garden layer, tree colliders and east fence are
     // one version. Keep these few authored poses out of the live street.
     const prior=structuredClone(sources)
+    // The old court stood on one unbroken slab. Recreate the ten-activity
+    // build with its original planting, driveway and fleet, including the
+    // matching finishes.bin.gz page. The garage and its doors came later.
+    const arena=prior.find(s=>s.file==='content/venues/arena.json')!.data as Pack
+    arena.entities=arena.entities.filter(e=>!e.id.startsWith('arena.deck.')&&!e.id.startsWith('arena.garage.'))
+    arena.paths=arena.paths!.filter(p=>!p.id.startsWith('arena.route.garage'))
+    const slab=arena.entities.findIndex(e=>e.id==='arena.floor')
+    if(slab<0)throw Error('Missing historical court slab')
+    arena.entities[slab]={id:'arena.floor',name:'floor',p:[142,-.21,513],
+      body:{mode:'fixed',shape:'box',size:[118,.62,130],friction:.72}}
+    for(const id of ['grounds.grove-19','grounds.basin-19'])arena.entities.find(e=>e.id===id)!.p[0]=165.5
     // The former HS-012/013 corridor branches end on the old two-wing
     // stairs. They must travel with their original ascent and cover pages.
     const paths:NonNullable<Pack['paths']>=JSON.parse(readFileSync(join(ten,'hsPaths.json'),'utf8'))
@@ -42,6 +53,7 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
     }
     const parking=JSON.parse(readFileSync(join(ten,'hsParking.json'),'utf8'))
     const fleet=prior.find(s=>(s.data as Pack).id==='fleet')!.data as Pack
+    fleet.entities=fleet.entities.filter(e=>!e.id.startsWith('fleet.garage.'))
     for(const {id,p,yaw,access,path} of parking){
       const vehicle=fleet.entities.find(e=>e.id===id)
       const entry=fleet.paths!.find(e=>e.destination===id)
@@ -84,7 +96,7 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
 }
 
 export function beforeStories(){
-  const added=['story','visits','cart','northbank','shuttle76','fleet76','hsroads','gates','community','football','liuyi','liuyiprops','hs17','tianhe','shuttles'].map(k=>'content/packs/campus.'+k+'.json')
+  const added=['story','visits','cart','northbank','shuttle76','fleet76','hsroads','gates','community','football','liuyi','liuyiprops','hs17','tianhe','shuttles','exteriors'].map(k=>'content/packs/campus.'+k+'.json')
   const sources=loadSources('campus').filter(s=>!added.includes(s.file))
   // The pre-story vehicle package predates the walkable roof profiles.
   for(const source of sources)for(const entity of (source.data as Pack).entities??[])
