@@ -121,6 +121,24 @@ test('a changed foothold must clear the full walking capsule after a small grade
   }finally{before.dispose()}
 })
 
+test('the same floor can clear an adjacent threshold without changing the saved XZ',()=>{
+  const old=build(fixture),before=new World(old),draft=structuredClone(fixture)
+  draft.entities.push({id:'lab.lip',name:'门槛',p:[.06,.0145,0],
+    body:{mode:'fixed',shape:'box',size:[.06,.029,.4]}})
+  const w=new World(build(draft,old.compatibility,build(draft).compatibility))
+  try{
+    before.advance(20)
+    const saved=before.save(),start=saved.state.actor.p
+    assert.equal(w.physics.standBlocker(start,['player']),'lab.lip')
+    assert.equal(w.resume(saved),'upgrade')
+    assert.ok(w.physics.canStand(w.actor.p))
+    assert.equal(w.actor.p[0],start[0])
+    assert.equal(w.actor.p[2],start[2])
+    assert.ok(w.actor.p[1]>start[1]&&w.actor.p[1]-start[1]<.004)
+    assert.deepEqual(before.save(),saved)
+  }finally{w.dispose();before.dispose()}
+})
+
 test('new tools are opt-in for matching releases and cannot replace or regenerate an existing pose',()=>{
   const previous=build(fixture),old=new World(previous),draft=structuredClone(fixture)
   draft.entities.push({id:'lab.photo',name:'相机',p:[1,.08,-.16],

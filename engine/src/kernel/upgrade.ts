@@ -505,7 +505,14 @@ function verifyPose(sandbox:World,data:Save){
   }
   // Do not jump floors or silently recast a return point. Correct small
   // sole differences on the same face only; hand and prop move together.
-  if(Math.abs(lift)>.025){
+  // At a new threshold an edge may graze the toe while the support ray
+  // still sees the original pavement. Use its already verified sole
+  // height if that alone clears the complete standing capsule.
+  const toe=support&&lift>0&&lift<=.025&&!a.water&&!a.held&&!a.device?.offhand&&!a.stance&&
+    !a.tether&&!a.flight&&!a.dribble&&!a.loading&&!a.reach&&!a.righting&&p.standBlocker(a.p,ignore)
+  const settle=toe&&(toe.startsWith('surface.')||sandbox.defs.get(toe)?.body?.mode==='fixed')&&
+    !p.standBlocker(foot,ignore)
+  if(Math.abs(lift)>.025||settle){
     if(a.water||a.dribble&&a.dribble.mode!=='hold')throw Error('changed-support')
     if(!a.grounded){data.state.actor.grounded=true;data.state.actor.v[1]=0}
     const offset=delta(foot,a.p)
