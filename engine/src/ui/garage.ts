@@ -221,7 +221,7 @@ export class Garage{
       '<span aria-hidden="true">'+ico('axes')+'</span></div>'+selector+
       '<section class="bike-telemetry"><div class="bike-where"><span><small><i></i>'+state+(model&&!e.name.startsWith(model)?' · '+esc(model):'')+(contents.length>1?' · 筐内 '+contents.length+' 件':contents.length?' · '+esc(w.defs.get(contents[0])!.name):'')+'</small><b>'+esc(e.name)+'</b></span>'+
       (riding?'':'<button aria-label="响铃寻车" data-action="locate-bike:'+esc(id)+'">'+ico('horn')+(e.ride?.cabin?'鸣笛':'响铃')+'</button>')+'</div>'+
-      '<div class="bike-location">'+ico('pin')+'<span>'+place+'</span>'+(riding?'':'<em>距我 '+distance(range)+'</em>')+'</div>'+
+      '<div class="bike-location"'+(bay?' data-bay="'+esc(bay.code)+'"':'')+'>'+ico('pin')+'<span>'+place+'</span>'+(riding?'':'<em>距我 '+distance(range)+'</em>')+'</div>'+
       '<div class="bike-mileage">'+metric((v.odometer/(metres?1:1000)).toFixed(metres?0:2),metres?'m':'km','总里程')+
       metric((Math.abs(v.speed)*3.6).toFixed(1),'km/h','当前车速')+'</div>'+
       '<div class="bike-ops">'+(riding||aboard?'':pill('mark:'+id,'locate','找车'))+sit+action+'</div></section></section>'

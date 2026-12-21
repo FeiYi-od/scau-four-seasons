@@ -13,6 +13,11 @@ import type {Vec} from '../../src/content/schema'
 import type {Entity} from '../../src/content/schema'
 await ready()
 const source='content/vehicles/links.json'
+// A surveyed turn may sit between metre-grid nodes. Read it from the
+// original bay correction, never from the link file being verified.
+const stock=JSON.parse(readFileSync('content/vehicles/stock.json','utf8')).units as
+  {id:string;correction?:{turn?:Vec}}[]
+const turns=new Map(stock.flatMap(u=>u.correction?.turn?[[u.id,u.correction.turn] as const]:[]))
 const out=process.env.QA_OUT??'local/boarding-links'
 mkdirSync(out,{recursive:true})
 const def=compile(loadSources('campus',{projectBays:true}),'campus'),w=new World(def,true)
@@ -70,7 +75,14 @@ function probe(e:Entity){
     if(!trail||trail.endGap>.1){count('route');return false}
     return true
   }
-  for(const {p} of options){
+  const turn=turns.get(e.id)
+  if(turn){
+    assert.ok(turn.length===3&&turn.every(Number.isFinite)&&w.physics.support(turn,.08,.12,['player'])&&
+      check(turn,entry)&&reachable(turn,entry)&&
+      options.some(({p})=>dist(p,turn)<1.25&&check(p,turn)&&reachable(p,turn)&&valid(p)),
+      'Unreachable authored bay turn '+e.id)
+    chosen=[turn,entry]
+  }else for(const {p} of options){
     if(!check(p,entry)||!reachable(p,entry)){count('trace');continue}
     if(!valid(p))continue
     chosen=[p,entry];break

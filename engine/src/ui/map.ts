@@ -56,7 +56,7 @@ export class Atlas extends RouteTracker{
       const indoor=z.tags?.includes('interior')
       rect(pen,a,b,x,y,indoor?'#faf4e6':z.zone.priority&&z.zone.priority>3?'#dfd3ac':'#ece8d9',small?.35:1.1)
     }
-    for(const e of this.w.def.paths.filter(p=>!p.walkOnly)){
+    for(const e of this.w.def.paths.filter(p=>!p.walkOnly&&!p.rideOnly)){
       const pts=e.points.map(([x,,z])=>[x,z])
       track(pen,pts,10.8,'#bcc4ba');track(pen,pts,8.4,'#f9f7ed')
       pen.setLineDash([1.4,1.2]);track(pen,pts,.3,'#c6c8b5');pen.setLineDash([])

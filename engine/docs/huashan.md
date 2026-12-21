@@ -1,10 +1,25 @@
 # 华山路网与校舍
 
-在游戏中搜索「农林化学馆」「农学馆」「西湖步桥」「竹铭书屋」「华山宿舍内院」「华山田径场」或「华山泳场」。对应的旅行点依次为 `huashan.chem`、`huashan.agro`、`huashan.bridge`、`huashan.porch`、`huashan.yard`、`huashan.track`、`huashan.pool`。二号楼正梯分两段，三号楼有三列踏步。二者可走到门廊，室内没有开放。西湖步桥保留原有跨水结构。
+在游戏中搜索「农林化学馆」「农学馆」「西湖步桥」「竹铭书屋」「华山宿舍内院」「华山田径场」或「华山泳场」。对应的旅行点依次为 `huashan.chem`、`huashan.agro`、`huashan.bridge`、`huashan.porch`、`huashan.yard`、`huashan.track`、`huashan.pool`。二号楼正梯分两段，三号楼有三列踏步。二者可走到门廊，室内没有开放。搜索「星湖石拱桥」和「星湖桥」也能定位到同一个北口。桥面和两岸接坡已更新，原有旅行点 ID 保留。
 
 [Qiongkura 的投稿 #28](https://github.com/KevinYoung-Kw/scau-four-seasons/pull/28) 固定于 [ec95852](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/ec95852990e756f26d5b4e0ae22c8ebac97be58c)。沿用原作的道路、宿舍、教学楼、工程楼、田径场、泳场和院落。详见[逐栋记录](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/ec95852990e756f26d5b4e0ae22c8ebac97be58c/game/roads/huashan-audit.md)和[二、三号楼参考图纸与推定范围](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/ec95852990e756f26d5b4e0ae22c8ebac97be58c/game/roads/huashan-colleges.md)。背立面、门位、台阶尺寸、树位和灯位包含游戏推定。旧有华山 12、13 栋与西园的作者和实体保持原样。
 
 独立生成工具依各源文件 SPDX 采用 [MIT，© 2026 KevinYoung-Kw](https://github.com/KevinYoung-Kw/scau-four-seasons/blob/ec95852990e756f26d5b4e0ae22c8ebac97be58c/LICENSE-MIT)。游戏随附该许可全文。底图、路网与轮廓 © [OpenStreetMap 贡献者](https://www.openstreetmap.org/copyright)，适用 [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/)。投稿参考照片、卫星影像未打包。几何、标识、来源数据保留各自权利。
+
+## 华山路口与门前接地
+
+以石拱桥阶段 `ed2cb2e4` 为基线。游泳场、工程楼弯道共用折角断面，西园至 15 栋路口及湖边坡路撤去侵入车道的旧路缘和草皮尖角。西园平台、平台支撑、原有楼梯和室内路线沿用原件。温氏楼与建筑系 37 号楼按现有雨棚和台阶中线校准门框、门扇及把手。土木工程实验中心南面和机械工程楼北面按既有门槛接到步道。四处铺装按游戏坐标估建，未新增楼梯。缺少实景依据的背面开口不据此推定为入口。
+
+在 `engine/` 运行以下检查。生成器使用 NumPy，路面采样另需 Shapely 2。将 `$SCENE` 设为新的外部输出目录。先前的桥体校验针对上一阶段的共享图层，当前版本使用 `approaches.py` 复核更新后的 12 份文件。核对图层时会检查原始地形、导航、路基和两层改动，保留其他分区和场馆铺装。只有在基线工作树内首次应用时才需 `--install`。
+
+```sh
+python3 -B scripts/inspection/hs40/approaches.py
+node --import tsx scripts/inspection/sitefit/capture.ts "$SCENE" -1600 -1152 1600 832 8
+python3 -B scripts/inspection/hs40/check_streets.py "$SCENE"
+node --import tsx scripts/inspection/huashan/walk.ts --live
+```
+
+每个沥青三角面取重心及靠近三个顶点的内点，检查草皮、旧铺装高于路面 3 毫米至 1.8 米的交叠。采样不能证明所有细缝均已消除。通行检查另含 50 处宿舍门阶、双向连接、西园至 15 栋的往返寻路及门前铺装实走。
 
 ## 引擎调整
 
@@ -122,10 +137,22 @@ node --import tsx --test tests/map-{huashan,hs17,parkway,junctions}.test.ts
 - 以 `0e15c77` 的原生校园为底本。从 `4fd2b85` 取出三份历史文件比对，确认既有院落的三角形索引及编辑地址一致。保留 #37 的 12、13 栋、车棚和 `hscross` 坡面。西门将最后 1.41 米斜坡接回 1.18 米平台，按现有护坡和踏步轮廓补齐退役楼体留下的外露面。16 个车位只更新公共入口的步行分段。
 - 保留现场校准层的原始道路输入，在 `sitefit.lanes[].after` 安装四条新曲线。读取实际路网时应先应用该层。华山前门连接线与 `1062376768.0` 的第 11 个折点相交。另四个分区在确认网格不重叠后只更新路基引用。
 - 华山 14 至 16 栋旧 3 号门阶随架空层撤下。其余六处入口沿用原平台。6 号门的门框、短檐和连廊按上坡侧楼层对齐，统一校准六个门框的过梁。重新从两座新楼的可见几何生成屋顶和边缘接触面。五棵树按实际安装后的坡面落根。
-- 星湖石拱桥拆成 `hsarch` 和 `hslinks` 两个分区模型，保留 141,980 个面。旧桥的 488 个面等桥身加载后撤下。校舍原始来源保留在 `content/authoring/huashan/` 中，按模型、对象、绘制批次和输入摘要查询。原生新增的西门护坡另列来源。
+- 星湖石拱桥拆成 `hsarch` 和 `hslinks` 两个分区模型，含两岸铺装共 146,288 个面。旧桥的 488 个面等桥身加载后撤下。校舍原始来源保留在 `content/authoring/huashan/` 中，按模型、对象、绘制批次和输入摘要查询。原生新增的西门护坡另列来源。
 - 活动中心小蓝车 `fleet.stock.139` 与华山邮政车 `fleet.post` 移至改造后的可用位置，实体标识保持不变。投稿的网页注入工具不参与游戏安装。
 
-### 从原稿复建
+### 星湖石拱桥与两岸步道
+
+步道 `613986242` 的中心线长约 31.03 米。两端采用各自岸边的路面高程，北侧约 −5.169 米，南侧约 −4.803 米。两侧分别平伸约 8 米才起拱，中间 15 米升至 −3.04 米。湖面沿用 −6.33 米，桥孔正中净高约 2.40 米。桥面铺石宽 2.70 米，扣除两侧各 0.198 米的压顶，平坦通行部分宽 2.304 米。桥孔与桥面尺寸按夜景照片和使用者反馈估计，绝对高程取自游戏坐标。
+
+`tools/gamekit/huashan_bridge.py` 共用一条纵断面曲线。接岸铺装按沿湖路边缘顶点收口，并与两侧人行道相连。碰撞面沿 66 排桥面石板和两岸铺装生成，另建栏柱与双道垂链的碰撞。只改桥面和桥头的干地区域高程，保留水面、原始导航图和室内路线。
+
+在石拱桥阶段 `ed2cb2e4` 的工作树中进入 `engine/`，运行 `python3 -B scripts/inspection/hs40/bridge.py` 可用 NumPy 复核两份模型、碰撞层和依赖摘要。加 `--install` 仅写入仍与该基线相同的文件。若修改几何，需先依照 [Blender 导出说明](../../game/roads/huashan-east.md) 更新桥体 PLY，再重新生成 `commons.py` 的材质记录与受影响的航拍图。用 `node --import tsx scripts/inspection/huashan/walk.ts` 检查 198 条道路、桥上五条纵向采样线和两岸之间的往返步行。试玩本次源码时使用仓库根目录的 `python3 tools/gamekit/build.py --source --out <新目录>`，固定版运行包仍对应先前发布。
+
+存档迁移先检查原站位。旧桥面失效时，只允许在原水平坐标投影到唯一的 `hsreal-bridge-deck` 行走面，最大高差 1.4 米。温氏楼移树涉及的旧站位仅允许退到两米内指定地面。迁移范围和适用的源版本见 [checkpoints.json](../content/campus/checkpoints.json)。
+
+### 从 #40 原稿复建
+
+以下步骤用于还原历史版本，当前桥面与碰撞另按上节复核。
 
 从含上述 Git 提交的仓库进入 `engine/` 目录。第一阶段只使用已核对摘要的作者几何模块与地图原件，在独立的无网络环境执行。下列命令适用于 macOS。安装阶段使用已安装 NumPy 的 Python，先仅比较文件。项目工作区内的生成结果归入 `local/`。
 

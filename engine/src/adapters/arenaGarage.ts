@@ -138,7 +138,7 @@ export function garageEntities(center:Vec,size:Vec){
   result.push({id:'arena.garage.arrival',name:'地库坡道下口',p:[g.x,low+1.4,g.end],zone:{size:[g.road,2.8,2]}})
   result.push({id:'arena.garage.cycles',name:'体育馆 · 非机动车区',p:[(g.cycleWest+g.cycleEast)/2,(low+high)/2,487],
     tags:['interior','district.south'],zone:{size:[g.cycleEast-g.cycleWest,high-low,10],place:true,priority:8}})
-  result.push({id:'arena.garage.entry',name:'体育馆 · 地库入口',p:[g.x+1.865,g.top,485.5],
+  result.push({id:'arena.garage.entry',name:'体育馆 · 地库入口',tags:['route.entry'],p:[g.x+1.865,g.top,485.5],
     anchor:{target:[g.x+1.865,1.34,499],travel:true,aliases:['体育馆地下车库','地下停车场']}})
   return result
 }

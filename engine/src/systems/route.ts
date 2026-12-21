@@ -65,6 +65,7 @@ export class Navigation{
   readonly corridors=new Map<string,Path>()
   private ignore:string[]
   private names:string[]=[]
+  private vehicleNodes=new Set<number>()
   private localStops=new Set<string>()
   private meeting=new Map<string,Entity[]>()
   private zoneStops=new Map<string,Entity[]>()
@@ -75,10 +76,12 @@ export class Navigation{
   private checkRuntime=false
   constructor(private w:NavigationSource){
     this.ignore=['player',...w.physics.mutable]
-    const add=(p:Vec,id:string)=>{
-      if(!this.nodes.some(v=>dist(v,p)<.08)){
+    const add=(p:Vec,id:string,rideOnly=false)=>{
+      const i=this.nodes.findIndex(v=>dist(v,p)<.08)
+      if(i<0){
+        if(rideOnly)this.vehicleNodes.add(this.nodes.length)
         this.nodes.push(p);this.names.push(id)
-      }
+      }else if(!rideOnly)this.vehicleNodes.delete(i)
     }
     const surface=w.physics.stream?.data
     if(surface?.roads){
@@ -93,7 +96,7 @@ export class Navigation{
     }
     for(const p of w.def.paths){
       if(p.destination)this.corridors.set(p.destination,p)
-      else for(const v of p.points)add(v,p.id)
+      else for(const v of p.points)add(v,p.id,p.rideOnly)
     }
     // Atlas landmarks use the outdoor graph. A local stop belongs to an
     // authored room/path, regardless of the name of its content package.
@@ -429,7 +432,7 @@ export class Navigation{
     if(!this.outdoor||(!e?.plot&&(!e?.anchor||this.localStops.has(e.id))&&this.home(start)&&this.home(goal))){
       const known=e||this.supported(goal)
       if(known){
-        const local=this.local(start,goal)
+        const local=this.local(start,goal,mode==='ride')
         if(local.reachable||!this.outdoor||this.inside(start)||this.inside(goal)){
           if(local.reachable&&mode==='ride')local.parking=this.suggestParking(local.points,this.steepAt(local.points))
           return local
@@ -447,16 +450,21 @@ export class Navigation{
     return !physics.dryEdge(p)&&!!physics.support(p,.19,.19)&&
       !physics.cast(vadd(p,[0,.43,0]),vadd(p,[0,1.41,0]),.28,this.ignoredAtRuntime)
   }
-  private local(start:Vec,goal:Vec):Itinerary{
+  private local(start:Vec,goal:Vec,riding=false):Itinerary{
+    // A vehicle ramp and a staircase may connect the same floors. Search
+    // drivable grades first. If none exists, retain the walk and park hint.
+    const preferLane=riding&&this.vehicleNodes.size>0
+    const canUse=(i:number)=>riding||!this.vehicleNodes.has(i)
+    const clear=(a:Vec,b:Vec)=>(!preferLane||!this.steep(a,b))&&this.clear(a,b)
     const direct=dist(start,goal)
-    if(this.clear(start,goal))return {points:[start,goal],distance:direct,via:[],reachable:true}
+    if(clear(start,goal))return {points:[start,goal],distance:direct,via:[],reachable:true}
     if(!this.built){
       this.checkRuntime=false;this.build();this.checkRuntime=true
     }
     const n=this.nodes.length
-    const scores=this.nodes.map(v=>dist(start,v)<64&&this.clear(start,v)?dist(start,v):Infinity)
+    const scores=this.nodes.map((v,i)=>canUse(i)&&dist(start,v)<64&&clear(start,v)?dist(start,v):Infinity)
     const visit=new Set<number>()
-    const dest=this.nodes.map(v=>dist(v,goal)<64&&this.clear(v,goal)?dist(v,goal):Infinity)
+    const dest=this.nodes.map((v,i)=>canUse(i)&&dist(v,goal)<64&&clear(v,goal)?dist(v,goal):Infinity)
     const prev=new Array<number>(n).fill(-1)
     let best=Infinity,end=-1
     for(let step=0;step<n;step++){
@@ -467,11 +475,11 @@ export class Navigation{
       if(scores[i]+dest[i]<best){end=i;best=scores[i]+dest[i]}
       for(const j of this.edges.get(i)!){
         const cost=scores[i]+dist(this.nodes[i],this.nodes[j])
-        if(cost<scores[j]&&this.clear(this.nodes[i],this.nodes[j])){scores[j]=cost;prev[j]=i}
+        if(cost<scores[j]&&canUse(j)&&clear(this.nodes[i],this.nodes[j])){scores[j]=cost;prev[j]=i}
       }
     }
     const points:Vec[]=[],via:string[]=[]
-    if(end<0)return this.failure(start,goal)
+    if(end<0)return preferLane?this.local(start,goal):this.failure(start,goal)
     for(let i=end;i>=0;i=prev[i]){points.unshift(this.nodes[i]);via.unshift(this.names[i])}
     return {points:[start,...points,goal],distance:best,via,reachable:true}
   }
@@ -488,13 +496,17 @@ export class Navigation{
     return {points:[start],distance:dist(start,goal),via:[],reachable:false,
       blocked:reason??closed?.id??obstacle?.id??'unverified',alternative:fallback?.id}
   }
+  private steep(a:Vec,b:Vec){
+    const rise=Math.abs(b[1]-a[1])
+    return rise>.095&&rise>plane(a,b)*.31
+  }
   /** A grade warning is informational. It never shortens the route, changes
    * the arrival test or requires a rider to get off at a building or zone. */
   private steepAt(points:Vec[]){
     let run=0
     for(let i=1;i<points.length;i++){
-      const a=points[i-1],b=points[i],rise=Math.abs(b[1]-a[1])
-      if(rise>.095&&rise>plane(a,b)*.31)return run
+      const a=points[i-1],b=points[i]
+      if(this.steep(a,b))return run
       run+=dist(a,b)
     }
     return Infinity
@@ -548,11 +560,11 @@ export class Navigation{
     }
     return result
   }
-  private portal(at:Vec,other:Vec,reverse:boolean){
+  private portal(at:Vec,other:Vec,reverse:boolean,riding:boolean){
     const options:Itinerary[]=[]
     for(const e of this.w.anchors){
       if(!e.tags?.includes('route.entry'))continue
-      const route=reverse?this.local(e.p,at):this.local(at,e.p)
+      const route=reverse?this.local(e.p,at,riding):this.local(at,e.p,riding)
       if(route.reachable)options.push({...route,via:[...route.via,e.id]})
     }
     const cost=(o:Itinerary)=>o.distance+plane(other,reverse?o.points[0]:o.points.at(-1)!)
@@ -680,8 +692,8 @@ export class Navigation{
       const link=this.levelLink(start,goal)
       if(link)return finish(link,[])
     }
-    const exit=departure?finish(departure.points,[departure.path.id]):(this.inside(start)||this.gallery(start))?this.portal(start,goal,false):finish([start],[])
-    const entry=endPath?finish([...endPath.points,goal],[endPath.id]):needsEntry?this.portal(goal,start,true):finish([goal],[])
+    const exit=departure?finish(departure.points,[departure.path.id]):(this.inside(start)||this.gallery(start))?this.portal(start,goal,false,riding):finish([start],[])
+    const entry=endPath?finish([...endPath.points,goal],[endPath.id]):needsEntry?this.portal(goal,start,true,riding):finish([goal],[])
     if(!entry||!exit)return this.failure(start,goal)
     const from=exit.points.at(-1)!,to=entry.points[0]
     // The exit may already be on the requested threshold. Snapping back

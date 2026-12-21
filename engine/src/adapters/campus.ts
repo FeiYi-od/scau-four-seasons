@@ -1,5 +1,5 @@
 // Adapter for a Blender export. The simulation never imports campus coordinates.
-import {garage as garageSite,garageEntities,garageFleet} from './arenaGarage'
+import {garage as garageSite,garageEntities,garageFleet,flight} from './arenaGarage'
 import {installLockers,lockerParts} from './arenaLockers'
 import {arenaSeats,arenaParts,arenaInstances} from './arenaSeats'
 import {partReader} from '../content/parts'
@@ -108,6 +108,23 @@ export function campusInputs(options:{projectBays?:boolean}={}):Input[]{
     [g.x,g.level,525],[g.x,g.level,543.8],[g.x,g.level,565.35]
   ]})
   origins[route]=garageFile+'#/site'
+  // Aisle junctions on each side of the ramp walls. Keep the cycle
+  // connection on the same green line shown on the underground map.
+  const west=g.x-17*g.bay,east=g.x+8*g.bay
+  for(const [name,points] of [
+    ['cycles',[[west,487],[west,503],[west,523.5],[g.stair,523.5]]],
+    ['west',[[west,523.5],[west,543.8],[west,565.35]]],
+    ['east',[[east,503],[east,523.5],[east,543.8],[east,565.35]]]
+  ] as const){
+    const id=route+'.'+name
+    base.paths.push({id,walkOnly:true,points:points.map(([x,z]):Vec=>[x,g.level,z])})
+    origins[id]=garageFile+'#/site'
+  }
+  // Use the same grade breakpoints as the collision boxes. Keep this
+  // crossing out of walking directions where a protected stair exists.
+  const ramp=route+'.ramp'
+  base.paths.push({id:ramp,rideOnly:true,points:flight.map(([z,y]):Vec=>[g.x,y,z])})
+  origins[ramp]=garageFile+'#/site'
   const rides='content/vehicles/parking.json'
   const config=read(rides)
   const vehicles:Entity[]=[],sources:Record<string,string>={}
@@ -202,6 +219,11 @@ export function campusInputs(options:{projectBays?:boolean}={}):Input[]{
     const tags=['shared','garage.parked']
     const {id,asset,name,yaw,access}=u
     sources[id]=garageFile+'#/parking/'+i
+    // From the saddle or door on the way out, clear the parked vehicle
+    // before turning across its row. The inward journey uses ride.access.
+    const aisle=route+'.'+id.split('.').at(-1)
+    base.paths.push({id:aisle,walkOnly:true,points:[access.stand,access.entry]})
+    origins[aisle]=sources[id]
     if(u.cycle){
       const model=templates.get(asset)
       if(!model?.ride)throw Error('Unknown garage cycle '+asset)

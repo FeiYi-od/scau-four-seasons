@@ -6,6 +6,7 @@ import {loadSources} from '../src/content/load'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {bays,garage,garageFleet,inGarage,parkedInBay,rampHeight} from '../src/adapters/arenaGarage'
+import {driver} from '../scripts/qa/path-driver'
 
 await ready()
 const campus=compile(loadSources('campus'),'campus')
@@ -27,19 +28,6 @@ test('garage / the plan, parking marks and shared vehicles agree at both elevati
     assert.equal(parkedInBay(p,yaw,cycle)?.code.toLowerCase(),id.split('.').at(-1))
 })
 
-function walk(w:World,x:number,z:number){
-  for(let i=0;i<1700;i+=6){
-    const dx=x-w.actor.p[0],dz=z-w.actor.p[2],d=Math.hypot(dx,dz)
-    if(d<.32){
-      w.request(move(0));w.advance(40)
-      return
-    }
-    w.request({type:'look',yaw:Math.atan2(-dx,-dz),pitch:-.1})
-    w.request(move(1,false,d>3));w.advance(6)
-  }
-  assert.fail('Blocked en route to '+[x,z]+' at '+w.actor.p)
-}
-
 test('garage / drive down, park, return on foot by the steps and enter the court without travel',()=>{
   const w=new World(campus)
   const id='fleet.so7'
@@ -47,26 +35,66 @@ test('garage / drive down, park, return on foot by the steps and enter the court
     w.run({type:'travel',id:'arena.garage.entry'});w.advance(20)
     const jumps:string[]=[]
     w.events.subscribe(list=>{
-      for(const e of list)if(e.type==='actor.travelled'||e.type==='actor.recovered')jumps.push(e.type)
+      for(const e of list)if(e.type==='actor.travelled'||e.type==='actor.recovered'||e.type==='vehicle.impact'||
+        e.type==='actor.blocked')jumps.push(e.type+' '+e.target)
     })
     w.request({type:'summon',id});w.advance(10)
     w.request({type:'ride',id});w.advance(300)
     assert.equal(w.actor.riding,id)
-    w.request(move(1))
-    for(let i=0;i<900&&w.position(id)[2]<565;i++)w.step()
+    // At parking speed, stop using the brakes, never the south wall.
+    w.request(move(.21))
+    for(let i=0;i<2450&&w.position(id)[2]<572;i++)w.step()
     w.request(move(0,true));w.advance(230)
     assert.equal(w.state.vehicles[id].speed,0)
     assert.equal(parkedInBay(w.position(id),w.state.vehicles[id].yaw,false)?.code,'D57')
     w.request(move(0));w.advance(4)
+    const driving=w.save()
+    const out=w.space.route({id:'arena.garage.entry'},'ride')
+    assert.ok(out.reachable&&!out.parking)
+    assert.ok(out.points.some(([x,y,z])=>x===garage.x&&z>garage.entry&&z<garage.end&&y<garage.top))
+    assert.ok(!out.points.some(([x])=>x===garage.stair))
     w.request({type:'dismount'});w.advance(300)
     assert.ok(inGarage(w.actor.p))
     const save=w.save()
     w.load(save)
     assert.ok(inGarage(w.actor.p))
-    for(const [x,z] of [[169,565.4],[167.5,523.9],[159.6,523.8],[159.6,494],[146.5,494],[146.5,541]])walk(w,x,z)
+    const court=w.space.route({id:'zone.court'},'walk')
+    assert.ok(court.reachable&&!court.approach&&court.points.some(([x])=>x===garage.stair))
+    driver(w,id,(cmd,n)=>{w.request(cmd,'agent');w.advance(n)}).walk(court.points)
     assert.deepEqual(jumps,[])
     assert.ok(!inGarage(w.actor.p))
     assert.ok(w.inside('zone.court'))
+    w.load(driving)
+    w.request(move(-1))
+    for(let i=0;i<2600&&w.position(id)[2]>489;i++)w.step()
+    w.request(move(0,true));w.advance(140)
+    assert.equal(w.state.vehicles[id].speed,0)
+    assert.ok(w.position(id)[2]<garage.entry&&w.actor.p[1]>=garage.top)
+    assert.deepEqual(jumps,[])
+  }finally{w.dispose()}
+})
+
+test('garage / all 14 parked units can be found from the north door and E068 has a walkable exit',()=>{
+  const w=new World(campus)
+  try{
+    const north='arena.point.north'
+    w.run({type:'travel',id:north});w.advance(24)
+    const fleet=garageFleet()
+    assert.equal(fleet.length,14)
+    for(const {id} of fleet){
+      const r=w.space.route({id},'walk')
+      assert.ok(r.reachable&&!r.approach&&r.boarding?.id===id,id)
+      assert.ok(r.points.some(([x])=>x===garage.stair),id)
+    }
+    const id='fleet.garage.e068',route=w.space.route({id},'walk')
+    const go=driver(w,id,(cmd,n)=>{w.request(cmd,'agent');w.advance(n)})
+    go.walk(route.points)
+    w.run({type:'look',yaw:route.boarding!.yaw,pitch:-.28});w.advance(10)
+    assert.notEqual(typeof w.boarding(id),'string')
+    const back=w.space.route({id:north},'walk')
+    assert.ok(back.reachable&&!back.approach)
+    go.walk(back.points)
+    assert.ok(!inGarage(w.actor.p))
   }finally{w.dispose()}
 })
 

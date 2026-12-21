@@ -9,29 +9,22 @@ sys.path.insert(0,str(root))
 import parts as L
 L.M={}
 from parts import Part as P
-# © OpenStreetMap contributors, ODbL. Width is the map estimate.
+# © OpenStreetMap contributors, ODbL. Use the mapped centre line and length.
 geo = json.loads((root.parents[3] / "src/campus/terrain74/inputs/geo/base.json").read_bytes())
 way = next(r for r in geo["roads"] if r["id"] == 613986242)
 s = bpy.context.scene
 a,b=map(Vector,way['xy'])
 T=Matrix.Translation((*(a+b)/2,0))@Matrix.Rotation(atan2(b.y-a.y,b.x-a.x),4,'Z')
 H=(a-b).length/2
-W=way['width_m']/2
-span=7.30
-water=-1.93
-rise=1.74
+sys.path.insert(0, str(root.parents[3] / "tools/gamekit"))
+from huashan_bridge import HALF_WIDTH as W, SPAN as span, TOE, RISE as rise, SOFFIT, top
+wall_start = span + .78
 R=(span**2+rise**2)/(2*rise)
-C=.79-R
+C=SOFFIT-R
 alpha=asin(span/R)
-def top(x):
- # Flat landing, smooth crest and tangent transition.
- t=abs(x)
- if t>=9.7:return .015
- if t<6.3:return 1.68-1.665*t*t/(9.7*6.3)
- return .015+1.665*(9.7-t)**2/(9.7*3.4)
 def soffit(x):return C+sqrt(R*R-x*x)
 def polar(t,offset):return (R+offset)*sin(t),C+(R+offset)*cos(t)
-assert min(top(j/100)-soffit(j/100) for j in range(731))>.75
+assert min(top(j/100)-soffit(j/100) for j in range(round(span*100)+1))>.75
 assert abs(top(H)-.015)<1e-6
 print("path",H*2,W*2,"crown",top(0)-soffit(0),"spring",soffit(span),flush=True)
 rng=random.Random(32181)
@@ -88,18 +81,19 @@ p=P('03  桥台 · 垂直拱脚和浸水基座',.012)
 for d in (-1,1):
  for j in range(6):
   y=-2.4+j*.244
-  p.box(d*7.68,0,y+.120,.79,2.49,.234,'湿痕' if j<=2 else ash())
- p.box(d*7.67,0,-.997,.84,2.58,.142,'垒石1')
- p.box(d*7.72,0,-1.86,.98,2.65,.17,'湿痕')
+  p.box(d*(span+0.38),0,y+.120,.79,2*W+.19,.234,'湿痕' if j<=2 else ash())
+ p.box(d*(span+0.37),0,-.997,.84,2*W+.28,.142,'垒石1')
+ p.box(d*(span+0.42),0,-1.86,.98,2*W+.35,.17,'湿痕')
  for j in range(3):
   base=-.93+j*.266
-  p.box(d*7.72,0,base+.129,.78,2.36,.258,ash())
- p.box(d*8.03,0,-1.166,.48,2.61,2.128,'拱石1')
+  p.box(d*(span+0.42),0,base+.129,.78,2*W+.06,.258,ash())
+ p.box(d*(span+0.73),0,-1.166,.48,2*W+.31,2.128,'拱石1')
  for j in range(8):
-  a1,b1=sorted((d*(7.30+j*.30),d*(7.60+j*.30)))
-  band(p,a1,b1,lambda x:-.145,lambda x:top(x)-.098,-1.18,1.18,"拱石1")
- for y in [-1.30,1.30]:
-  p.box(d*8.026,y,-1.06,.322,.15,2.136,"拱石1")
+  dx=(TOE-span)/8
+  a1,b1=sorted((d*(span+j*dx),d*(span+(j+1)*dx)))
+  band(p,a1,b1,lambda x:-.145,lambda x:top(x)-.098,-W-.03,W+.03,"拱石1")
+ for y in [-W-.15,W+.15]:
+  p.box(d*(span+0.726),y,-1.06,.322,.15,2.136,"拱石1")
 finish(p)
 
 def wall(p,x1,x2,width,head):
@@ -120,15 +114,15 @@ def wall(p,x1,x2,width,head):
     x=nxt
 p=P('04  两岸石砌翼墙 · 错缝与水线',.008)
 for sign in (-1,1):
- lo,hi=sorted([sign*8.08,sign*H])
- p.box((lo+hi)/2,0,-1.3,hi-lo,2.92,2.4,'灰缝')
- wall(p,lo,hi,1.46,0)
- p.box(sign*8.32,0,-1.24,.19,3.18,2.35,'垒石2')
- p.box(sign*8.24,0,-1.886,.4,3.34,.155,'湿痕')
+ lo,hi=sorted([sign*wall_start,sign*H])
+ p.box((lo+hi)/2,0,-1.3,hi-lo,2*W+.76,2.4,'灰缝')
+ wall(p,lo,hi,W+.38,0)
+ p.box(sign*(wall_start+.24),0,-1.24,.19,2*W+.88,2.35,'垒石2')
+ p.box(sign*(wall_start+.16),0,-1.886,.4,2*W+1.04,.155,'湿痕')
  for i in range(11):
-  x=sign*(8.08+(H-8.08)*(i+.5)/11)
-  p.box(x,0,-.132,(H-8.08)/11-.01,3.16,.112,ash())
-  for yy in [-1.431,1.431]: p.box(x,yy,-.036,(H-8.08)/11-.01,.29,.11,'压顶')
+  x=sign*(wall_start+(H-wall_start)*(i+.5)/11)
+  p.box(x,0,-.132,(H-wall_start)/11-.01,2*W+1.0,.112,ash())
+  for yy in [-W-.319,W+.319]: p.box(x,yy,-.036,(H-wall_start)/11-.01,.363,.11,'压顶')
 finish(p)
 p=P('05  桥面石板 · 分块压顶',.005)
 for i in range(66):
@@ -161,7 +155,7 @@ def chain(a,b):
     faces.append((b0+j,b1+j,b1+(j+1)%6,b0+(j+1)%6))
   q.add(pts,faces,'铁链')
 for d in (-1,1):
- y=d*(W-.04)
+ y=d*W
  for i in range(23):
   x=(i-11)*(H-.14)/11
   z=top(x)+.035
@@ -178,9 +172,9 @@ for i,(col,low) in enumerate([(0x5b8039,0x254723),(0x689e44,0x355426),(0xc43a4d,
 p=P("08  两端花槽与花丛",.002)
 for d in [-1,1]:
  for side in [-1,1]:
-  y=side*1.388
+  y=side*(W+.315)
   for j in range(5):
-   x=d*(10.2+j*1.02)
+   x=d*(H-5.315+j*1.02)
    p.pad(x,y,.17,1,.336,.299,.033,"垒石1")
    p.pad(x,y,.309,1.007,.352,.052,.031,"压顶")
    for k in range(18):

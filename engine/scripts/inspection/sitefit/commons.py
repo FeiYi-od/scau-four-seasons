@@ -35,6 +35,7 @@ SURFACES = {
     'hsyard-west-bank': (0, {BANK: ' '.join(bytes((24+i,43+i,9+i)).hex() for i in range(-7,8)),
                               MINERAL: '867f6f'}),
     'hslane-court-mesh': (0, {BANK: '24360e 27390e 273a0f'}),
+    'hsarch-banks': (0, {MINERAL: '978067'}),
     'hsarch-613986242-0': (0, {MINERAL: '978067 ceb890 c6ad88 987f6f'}),
 }
 for key in ('hsyard', 'hslane', 'hscourts', 'hsnorth', 'hsactivity'):
