@@ -19,6 +19,7 @@ QA_OUT="$work" node --import tsx scripts/inspection/districts/walk.ts . "$sc/dep
 
 | 涉及部位 | 先看 | 同步检查 |
 | --- | --- | --- |
+| [十四号楼与燕山研宿 8 栋](../../docs/model-deviations/exteriors.md) | [单楼与分区装配器](../scripts/inspection/exteriors/build.py) | 东西门槛、车棚接坡、旧楼退役、小院座位与五处旅行落点 |
 | 林风亭和树木园 | `content/authoring/roads/arboretum.json`、`project_roads.py` | 弯道两侧和标线相对路面的高度 |
 | 西园、华山、启林南的场地 | `bake.py`、`join_parcels.py`、`lake_verge.py` | 楼前铺装、门阶、草地、岸线和邻接原路 |
 | 教五外侧服务路 | `content/authoring/roads/qnsouth.json`、`service_lane.py`、`service_paint.py` | 避开原建筑、旧路残面、树干碰撞和双向通行。绕行线为游戏补建，未作实地测绘 |
