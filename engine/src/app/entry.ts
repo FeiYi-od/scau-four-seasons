@@ -8,7 +8,7 @@ import {seasons} from '../systems/weather'
 // Only these legacy names need translation, canonical IDs keep precedence.
 const aliases=new Map([
   ['shuttle','shuttle.taishan9'],['dorm','district.qilin37.entry'],['portrait','district.qilin40.entry'],
-  ['arena','arena.point.plaza'],['arena-north','arena.point.north'],
+  ['arena','arena.point.plaza'],['arena-north','arena.point.north'],['arena-garage','arena.garage.entry'],
   ['xiyuan','campus.xy.street'],['jiaosan','campus.js.north'],['huashan','campus.hs.front']
 ])
 

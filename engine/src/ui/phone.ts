@@ -309,6 +309,15 @@ export class Phone{
     const pack=w.state.parcel
     if(pack)return row('gear','unbox',w.state.tick>=pack.arrival?'包裹已送达':'超市配送中',
       w.parcelPrompt()?'打开包裹':'距你 '+Math.round(dist(a.p,pack.p))+' 米')
+    const entry=w.def.id==='campus'&&w.defs.get('arena.garage.entry')
+    if(entry&&dist(entry.p,a.p)<3.5&&!a.held&&!a.riding&&!a.seated&&!a.transition&&!a.righting&&
+       !this.tracker.mission&&!a.destination&&!w.challenge&&!w.state.football&&!w.state.badminton){
+      const car=w.defs.get('fleet.so7')
+      if(car&&car.ride?.summon){
+        if(typeof w.boarding(car.id)!=='string')return row('ride:'+car.id,'car','驾驶'+car.name,'沿坡道进入地下车库')
+        if(!w.state.vehicles[car.id].odometer)return row('summon:'+car.id,'car','召车到地库入口',car.name+' · 体育馆北门')
+      }
+    }
     if(a.returnPoint&&!a.held&&!a.riding&&!a.seated&&!a.transition&&!w.state.football&&!w.actions.some(e=>e.zone)&&!this.tracker.mission)
       return row('back','revert','回到上次位置','快速返回')
     const focus=this.tracker.mission??this.tracker.missions()[0]

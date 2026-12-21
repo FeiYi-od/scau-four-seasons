@@ -828,6 +828,13 @@ export class View{
     const goal=vadd(vadd(pivot,side,shift),forward(yaw,armPitch),-horizontal)
     goal[1]+=.425*tight*(1-.55*focus)
     let orbitPitch=armPitch
+    if(!this.first&&vehicle&&ride>.1){
+      const ceiling=this.layer?.chaseCeiling?.(pivot,goal)
+      if(ceiling!==undefined&&goal[1]>ceiling){
+        goal[1]+=(ceiling-goal[1])*ride
+        orbitPitch=Math.atan2(pivot[1]-goal[1],horizontal*Math.cos(armPitch))
+      }
+    }
     // Ease an ordinary walking boom under suspended panels, then pass
     // the adjusted goal through the same body and structural sweeps.
     if(!this.first&&swing&&!game&&!a.tether&&!a.flight&&a.grounded&&focus<.01){

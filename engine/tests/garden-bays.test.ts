@@ -28,7 +28,8 @@ test('garden bays / exposed slab under the whole parked chassis, board, drive an
       for(const x of [-.5,0,.5])for(const z of [-.5,0,.5]){
         const q=vadd(foot,toVehicle([width*x,0,length*z],v.yaw,0))
         const top=w.physics.support(q,4,.1,['player',id])
-        assert(top&&top.id==='arena.floor'&&Math.abs(top.y-q[1])<.015,JSON.stringify({id,q,top}))
+        const expected=id==='fleet.cove'?'arena.deck.east':'arena.floor'
+        assert(top&&top.id===expected&&Math.abs(top.y-q[1])<.015,JSON.stringify({id,q,top}))
       }
       const walk=s.cabin?cabinEntries(foot,s,v)[0]:vadd(foot,right(v.yaw),-.82)
       w.run({type:'debug.pose',p:walk,yaw:look(walk,foot)},'debug');w.advance(18)

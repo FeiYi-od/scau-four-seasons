@@ -12,12 +12,12 @@ import {postcard,enterWorld} from '../src/app/entry'
 await ready()
 const campus=compile(loadSources('campus'),'campus')
 
-test('entry / all 27 published landmarks arrive at the intended walkable stop',()=>{
+test('entry / all 28 published landmarks arrive at the intended walkable stop',()=>{
   const w=new World(campus)
-  const aliases:Record<string,string>={arena:'arena.point.plaza','arena-north':'arena.point.north',
+  const aliases:Record<string,string>={arena:'arena.point.plaza','arena-north':'arena.point.north','arena-garage':'arena.garage.entry',
     xiyuan:'campus.xy.street',jiaosan:'campus.js.north',huashan:'campus.hs.front'}
   try{
-    const routes='arena gate hall no5 library red lake ningyin zijing engineering library-north faculty liuyi chashan teach1 teach2 sixth bamboo yogurt q34 ts13 ts7 cafe xiyuan jiaosan huashan arena-north'.split(' ')
+    const routes='arena gate hall no5 library red lake ningyin zijing engineering library-north faculty liuyi chashan teach1 teach2 sixth bamboo yogurt q34 ts13 ts7 cafe xiyuan jiaosan huashan arena-north arena-garage'.split(' ')
     for(const fragment of routes){
       const id=aliases[fragment]??'campus.'+fragment
       enterWorld(w,fragment)
