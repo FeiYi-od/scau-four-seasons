@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
 import {earth} from './ground'
+import {pathRoots} from './pathRoots'
 import {finishes} from '../../content/landscape'
 import type {ContactPage,SurfaceData} from '../../content/surface'
 
@@ -34,11 +35,13 @@ export class GrassGrid{
   private grades:Int8Array
   private covered:Uint8Array
   private readonly masks:T.Mesh[]=[]
+  private readonly paths:ReturnType<typeof pathRoots>
   private seed:Float32Array
   private order:number[]
   private probe=new T.Sphere(new T.Vector3(),1.16)
   readonly radius:number
   constructor(private data:SurfaceData,private n:number,private step:number){
+    this.paths=pathRoots(data.layers)
     this.radius=n*step*.5
     const m=n*n
     this.x=new Float32Array(m)
@@ -155,7 +158,8 @@ export class GrassGrid{
     let any=false
     for(const i of this.order){
       if(this.covered[i]===2)continue
-      if(!Number.isFinite(this.h[i])||earth(this.data,this.x[i],this.h[i],this.z[i])===undefined){
+      if(!Number.isFinite(this.h[i])||this.paths?.(this.x[i],this.z[i])||
+         earth(this.data,this.x[i],this.h[i],this.z[i])===undefined){
         this.h[i]=-Infinity
         this.covered[i]=1
       }else any=true

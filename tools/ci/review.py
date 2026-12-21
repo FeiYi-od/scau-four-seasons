@@ -85,6 +85,7 @@ def terrain_scope(path):
         "engine/scripts/inspection/huashan/", "engine/scripts/inspection/hs40/", "engine/scripts/inspection/garden/",
         "engine/scripts/qa/path-driver.", "engine/tests/garage-overhead.", "engine/tests/footpath-assembly.",
         "engine/tests/botany.", "engine/tests/test_terrain_trial.", "engine/tests/test_flight_reuse.",
+        "engine/tests/test_terrain_paths.",
         "engine/scripts/inspection/entries/", "engine/scripts/inspection/ground",
         "engine/scripts/inspection/map-", "engine/scripts/inspection/joins.",
         "engine/scripts/qa/landing.", "engine/scripts/qa/terrain.",

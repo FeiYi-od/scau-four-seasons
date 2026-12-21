@@ -1,6 +1,10 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import * as T from 'three'
+import {GrassGrid,rootInset} from '../src/view/botany/grass'
+import {pathInset,pathRoots} from '../src/view/botany/pathRoots'
+import stencils from '../src/view/botany/pathRoots.json'
 import {SpatialPages} from '../src/adapters/mapGeometryPages'
 import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
@@ -46,6 +50,31 @@ test('Huashan pool / remove the orphan kerb and contact only, keep the posts and
   assert.deepEqual(oldStone.lower.map(v=>v[0]),[0,1,2])
 })
 
+test('Huashan path roots / every placed strip is signed, optional and follows its own GLB',()=>{
+  const layer=s.layers!,contains=pathRoots(layer)!
+  assert.equal(pathInset,rootInset)
+  assert.equal(pathRoots(),undefined)
+  assert.equal(pathRoots(layer),contains)
+  assert(contains(-1433,-132)&&contains(-1434,-134))
+  assert(!contains(-1429,-134)&&!contains(-1433.61,-130))
+  const {roadbed,fit,regionSites}=layer
+  assert.equal(pathRoots({regionSites,fit,roadbed:undefined}),undefined)
+  assert.equal(pathRoots({regionSites,roadbed,fit:undefined}),undefined)
+  const other=regionSites.map(r=>r.asset==='hspool'?{...r,sha256:'replaced'}:r)
+  assert.equal(pathRoots({regionSites:other,roadbed,fit})!(-1433,-132),false)
+  for(const group of stencils.groups){
+    const {asset,site,sha256,indices,points,origin}=group
+    assert(regionSites.some(r=>r.asset===asset&&r.site===site&&r.sha256===sha256),asset)
+    assert.equal(def.models[asset].sha256,sha256)
+    assert(indices.length>0&&indices.length%3===0&&points.length%2===0)
+    const axis=(i:number,k:number)=>(origin[k]+points[2*indices[i]+k])*.001
+    for(let i=0;i<indices.length;i+=3){
+      const centre=(k:number)=>(axis(i,k)+axis(i+1,k)+axis(i+2,k))/3
+      assert(contains(centre(0),centre(1)),asset+' / '+i/3)
+    }
+  }
+})
+
 test('Huashan pool / native page picks, dry paved apron and steep bank agree during streaming',()=>{
   const pages=new SpatialPages(atlas,'.'),overlay=roadSurfaces(atlas)
   const inactive=roadSurfaces({...atlas,layers:atlas.layers!.filter(e=>e.path!=='campus/hsreal.bin.gz')},false)
@@ -57,6 +86,8 @@ test('Huashan pool / native page picks, dry paved apron and steep bank agree dur
   const rays=bank.concat(walk)
   for(const keep of [false,true]){
     const levels=rays.map(():number[]=>[])
+    const eye=new T.Vector3(-1433,-3,-132),grass=new GrassGrid(s,48,.31)
+    grass.reset(eye)
     for(const page of new Set(group.chunks.map(p=>p.page))){
       const ref=pages.locate({page,chunk:group.chunks.find(p=>p.page===page)!.chunk,sourceFace:0})
       let budget=allowance(ref.bounds[3])
@@ -78,6 +109,13 @@ test('Huashan pool / native page picks, dry paved apron and steep bank agree dur
         assert.equal(inactive.fit(page,chunk,part,soil.position,soil.ink,soil.parents),undefined)
         const fit=overlay.fit(page,chunk,part,soil.position,soil.ink,soil.parents)!
         assert.equal(fit.position.length,9*(count+2*(fit.parents?.length??0)))
+        const geo=new T.BufferGeometry()
+        geo.setAttribute('position',new T.BufferAttribute(fit.position,3))
+        geo.setAttribute('ink',new T.BufferAttribute(fit.ink,4,true))
+        const mesh=new T.Mesh(geo)
+        mesh.position.set(x,y,z)
+        mesh.scale.setScalar(q)
+        grass.sample(mesh)
         const ids=new Set(patch.panels!.map(row=>row[0]))
         for(let k=0;k<fit.position.length/9;k++){
           const parent=k<count?k:fit.parents![Math.floor((k-count)/2)]
@@ -95,6 +133,12 @@ test('Huashan pool / native page picks, dry paved apron and steep bank agree dur
         }
       }
     }
+    grass.finish()
+    const out=new T.InstancedBufferAttribute(new Float32Array(48*48*4),4)
+    const frustum=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().makeScale(.0001,.0001,.0001))
+    const count=grass.collect(out,frustum,eye),contains=pathRoots(s.layers)!
+    assert(count>50,'the adjoining verge must keep its grass')
+    for(let i=0;i<count;i++)assert(!contains(out.getX(i),out.getZ(i)),'a tuft crosses the paved bend')
     for(const [i,[x,z]] of rays.entries()){
       const label=[x,z,keep].join('/')
       assert(levels[i].length,'missing panel at '+label)
