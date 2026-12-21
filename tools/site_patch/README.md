@@ -37,6 +37,27 @@ site_patch_cli reuse --base "$BASE" --peer "$OTHER" --updated "$NEW_BASE" --out 
 
 读 `revision.changes` 的稳定 ID、变化字段和新旧包围盒，核对单位是否变化。坐标是 Blender 源工程的 XYZ 米制，Z 向上。新旧底本必须分别保留。重新提取、检查锚点，按[共用构件与局部试烘焙](../../engine/docs/campus-components.md)核对游戏里的落位、道路、相邻分区和版本。
 
+## 同形构件
+
+两份米制底本里的静态网格完全相符，外观却不同时，可以只共用形状和经核实相同的材质槽。先按上节运行 `reuse`。对照两份原件与许可后，显式选定 `candidates[].geometry` 的完整指纹。以西园 V11 和华山 12、13 栋的分体机外机为例，令 `BASE` 和 `OTHER` 分别指向当次扫描使用的两个底本。
+
+~~~sh
+SHAPE=f69424bcd02e8120a42ef6e75e140957b97774bc1ba7360a54b6c54b014485d6
+"$BLENDER" --background --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 --python tools/site_patch/variants.py -- \
+  --survey "$JOB/reuse/reuse.json" --geometry "$SHAPE" \
+  --member '西园 · 分体机外机' "$BASE" --member '华山 · 分体机外机' "$OTHER" \
+  --out "$JOB/family"
+"$BLENDER" --background --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 --python tools/site_patch/tests/variants_check.py -- \
+  "$JOB/family" "$JOB/check"
+~~~
+
+- 输出 `variants.blend`、`variants.json` 和分类表。可按成员顺序各给一个 `--preview 路径.png`。试装场景把集合并排摆好，各自基点在底面中心。原对象的场地变换和几何指纹在回执中。还原原坐标时应扣除回执中的局部基点平移。
+- 同名且指纹一致的槽跟随网格。不同的槽按对象附着，重开时逐槽核实。要保留共享关系，可在同一次追加中选中两款集合，之后放置集合实例。若单独追加多次，Blender 的导入设置可能会复制数据。两个集合只有一个形状，编辑几何会一起变化。想单独改形状先复制网格。
+- 只接受明确选中的静态样品。换版、重复底本、同一底本内有多款外观、父级、动画、修改器、自定义法线、非内嵌贴图等需要先复核。不同 Blender 版本解析节点可能不同，先备份并核对来源。工具不回写原件，不移动游戏内摆放，不合并实体。只在信任的制作环境运行。
+- 检查脚本针对一对同时具有共用和独立材质的样品，在新的空工程按底本引用数试放，每款最多 200 份。验证几何唯一性、贴图、共享和独立材质，再临时修改一侧的视口材质颜色。原库与另一侧材质应保持不变。试放数量不等于游戏里已落地的物件数。
+
 ## 编辑、审计、回装
 
 保留 `site.blend` 和 `manifest.json`，编辑后以对象模式另存为 `$JOB/edited.blend`。选中物体时只改网格或局部变换。要给一栋楼添几何，可以进入编辑模式，在它原有的静态网格内操作。多对象共享同一网格时，先看改动是否应当同步给另外几件。只编辑一件时先在 Blender 中把网格设成单用户。
