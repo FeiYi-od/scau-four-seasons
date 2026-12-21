@@ -3,6 +3,7 @@
 // hidden surfaces or Blender names enter the generic player or simulator.
 import * as T from 'three'
 import {registerLayer} from '../view/layers'
+import {arenaGarage,garageClearance} from '../view/arena/garage'
 import {createGrounds} from '../view/grounds'
 import {displayRegions} from './regionEnvelopes'
 import shells from './skylineBays.json'
@@ -73,6 +74,7 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
     return update
   })
   const outdoor=new Set(scene.children.slice(firstOutdoor))
+  const garage=arenaGarage(scene,w.def.entities,compact||software)
   const interior:T.Object3D[]=[]
   const enclosed:T.Box3[]=[]
   const rooms:ReturnType<typeof campusInterior>[]=[]
@@ -82,7 +84,7 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
   let exterior:ReturnType<typeof facade>,lockers:ReturnType<typeof lockerView>
   let hall:T.Object3D|undefined,court:ReturnType<typeof finishCourt>|undefined
   return {
-    stream,
+    stream,chaseCeiling:garageClearance,
     showcase(entity,mesh){
       if(entity.tags?.includes('commuter')||entity.ride?.cabin)prepareCommuter(mesh)
       if(entity.ride&&entity.view?.asset)campusMotor(mesh,w.def.models[entity.view.asset].sha256,entity.id,4,true)
@@ -151,6 +153,7 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
       for(const node of interior)node.visible=near&&eye.z>509
       board?.(camera)
       grounds.update(seconds,eye,sky.leafTint)
+      garage(eye)
       stream?.update(camera,w.actor.v,seconds,inRoom||near&&eye.x>123&&eye.x<186&&eye.z>534&&eye.z<564)
       stream?.sunlight(renderer,eye)
     }

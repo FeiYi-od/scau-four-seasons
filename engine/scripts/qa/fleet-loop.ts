@@ -13,6 +13,7 @@ import {HZ,type Cmd} from '../../src/kernel/protocol'
 import {World} from '../../src/kernel/world'
 import {vehicleFoot} from '../../src/systems/riding'
 import {garageSteering,type GarageRoute} from './garage-control'
+import {garageFleet} from '../../src/adapters/arenaGarage'
 
 type Leg=[gear:-1|0|1,meters:number,steer?:-1|0|1,angle?:number]
 type Unit={key:string;id:string;asset:string;entry:Vec;approach:Vec;p:Vec;origin?:{site:string}}
@@ -48,7 +49,10 @@ assert(sample.length&&(!chosen.length||chosen.length===sample.length),'Unknown o
 await ready()
 const def=compile(loadSources('campus'),'campus'),w=new World(def,true),base=w.save()
 const road=w.space.navigation.outdoor!
-assert.deepEqual(def.entities.filter(e=>e.tags?.includes('shared')).map(e=>e.id).sort(),units.map(u=>u.id).sort())
+// These routes return to outdoor roads. Indoor departures use the garage
+// aisle in fleet.ts and the full ramp and stair trip in arena-garage.test.ts.
+assert.deepEqual(def.entities.filter(e=>e.tags?.includes('shared')).map(e=>e.id).sort(),
+  [...units,...garageFleet()].map(u=>u.id).sort())
 
 const faults=new Set(['actor.blocked','actor.recovered','actor.travelled','transfer.blocked','transfer.cancelled',
   'vehicle.impact','vehicle.scraped','command.rejected','vehicle.summoned'])

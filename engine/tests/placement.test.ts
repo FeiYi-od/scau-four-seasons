@@ -161,7 +161,7 @@ test('placement / campus base, permanent slab, installed props, remote pages and
         assert.equal(r.support?.id,'arena.floor')
         assert.equal(r.support?.pack,'arena')
         assert.equal(r.support?.point[1],.1)
-        assert.deepEqual(r.gamekit,{status:'unverified',top:['arena.floor',142,.1,513,59,65,0],fits:true})
+        assert.deepEqual(r.gamekit,{status:'unverified',top:['arena.floor',(83+158.2)/2,.1,513,(158.2-83)/2,65,0],fits:true})
         assert.deepEqual(r.center,installed?null:item.at)
         assert.equal(r.status,installed?'blocked':'clear')
         if(installed){

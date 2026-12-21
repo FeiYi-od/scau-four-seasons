@@ -1,4 +1,5 @@
 // Adapter for a Blender export. The simulation never imports campus coordinates.
+import {garage as garageSite,garageEntities,garageFleet} from './arenaGarage'
 import {installLockers,lockerParts} from './arenaLockers'
 import {arenaSeats,arenaParts,arenaInstances} from './arenaSeats'
 import {partReader} from '../content/parts'
@@ -21,10 +22,15 @@ const identities:Record<string,{name:string;category:string;short?:string}>=exis
 // many releases. Keep its former world coordinates in one authored record.
 // Expand before validation so the engine keeps one migration protocol.
 type Upgrade=NonNullable<Input['upgrades']>[number]
-function checkpointRules(file:string):Upgrade[]{
+function checkpointRules(file:string,slabs:string[]):Upgrade[]{
   const rows:(Upgrade&{baySets?:string[]})[]=read(file)
   let sets:Record<string,Record<string,Vec>>|undefined
   return rows.map(({baySets,...row})=>{
+    // The old northern parking apron now spans several coplanar boxes.
+    // Restore only those original supports. Ramp and underground surfaces
+    // must never be treated as garden fill, even at the same XZ.
+    if(row.resurfaced)row.resurfaced=row.resurfaced.flatMap(r=>r.base==='arena.floor'?
+      slabs.map(base=>({...r,base})):[r])
     if(!baySets)return row
     if(!Array.isArray(baySets)||!baySets.length)throw Error('Empty bay history')
     const merged={...row.repark}
@@ -47,12 +53,20 @@ export function campusInputs(options:{projectBays?:boolean}={}):Input[]{
   const entities:Entity[]=[]
   const put=(entity:Entity,part:string,filename=file)=>{origins[entity.id]=filename+'#/'+part;entities.push(entity)}
   put({id:'arena.shell',name:arena.name,p:[0,0,0],view:{kind:'model',asset:'arena'}},'outline')
+  const garageFile='content/venues/garage.json'
   const outdoors='content/venues/grounds.json'
   const grounds=existsSync(outdoors)?read(outdoors):{boxes:[]}
   const replacements=new Set<string>(grounds.replaces??(grounds.boxes.length?['west-stair','west-inner','edge-east']:[]))
   for(const [name,boxes] of [[file,arena.boxes],[outdoors,grounds.boxes]] as const){
     boxes.forEach((b:typeof arena.boxes[number]&{rotation?:Vec;yaw?:number},i:number)=>{
       if(name===file&&replacements.has(b.id))return
+      if(name===file&&b.id==='floor'){
+        for(const entity of garageEntities(b.center as Vec,b.size as Vec)){
+          if(entity.tags?.includes('arena.slab'))put(entity,'boxes/'+i)
+          else put(entity,'site',garageFile)
+        }
+        return
+      }
       put({id:(name===file?'arena.':'grounds.')+b.id,name:b.id,stair:b.id.includes('-step-')?'grounds.'+b.id.split('-step-')[0]+'-stairs':undefined,p:b.center as Vec,yaw:b.yaw,
         body:{mode:'fixed',shape:'box',size:b.size as Vec,friction:.72,rotation:b.rotation}},'boxes/'+i,name)
     })
@@ -86,6 +100,14 @@ export function campusInputs(options:{projectBays?:boolean}={}):Input[]{
     origins[id]=file+'#/paths/'+name
     return {id,points:points as Vec[],walkOnly:true}
   })
+  const g=garageSite
+  const route='arena.route.garage'
+  base.paths.push({id:route,walkOnly:true,points:[
+    [146.5,g.top,492],[g.stair,g.top,492],[g.stair,g.top,g.landing],
+    [g.stair,g.level,g.landing+g.steps*g.tread],[g.stair,g.level,523.5],
+    [g.x,g.level,525],[g.x,g.level,543.8],[g.x,g.level,565.35]
+  ]})
+  origins[route]=garageFile+'#/site'
   const rides='content/vehicles/parking.json'
   const config=read(rides)
   const vehicles:Entity[]=[],sources:Record<string,string>={}
@@ -176,6 +198,17 @@ export function campusInputs(options:{projectBays?:boolean}={}):Input[]{
     }
   }
   for(const u of config.cars??[])cabin(u.asset,'fleet.'+u.asset,u.p,u.yaw,['auto',...u.tags??[]],u.maxSpeed)
+  for(const [i,u] of garageFleet().entries()){
+    const tags=['shared','garage.parked']
+    const {id,asset,name,yaw,access}=u
+    sources[id]=garageFile+'#/parking/'+i
+    if(u.cycle){
+      const model=templates.get(asset)
+      if(!model?.ride)throw Error('Unknown garage cycle '+asset)
+      const ride={...model.ride,access}
+      vehicles.push({...model,ride,id,name,tags,yaw,p:vehicleBody(u.p,ride,yaw,0)})
+    }else cabin(asset,id,u.p,yaw,[...tags,'auto'],21.67,name,access)
+  }
   const accessPaths:Pack['paths']=[]
   const parking='content/campus/parking.json'
   if(existsSync(parking))for(const [i,branch] of read(parking).branches.entries()){
@@ -237,7 +270,7 @@ export function campusInputs(options:{projectBays?:boolean}={}):Input[]{
   const atlas:Input={file:catalog,data:{schema:1,id:'campus.world',map:'campus',title:'五山校区 · 十区',requires:['arena','campus.fixtures','campus.street'],entities:places,paths},
     generated:true,origins:records,atlas:'content/campus/atlas.json',fragments:gate.fragments}
   const upgrades='content/campus/checkpoints.json'
-  if(existsSync(upgrades))atlas.upgrades=checkpointRules(upgrades)
+  if(existsSync(upgrades))atlas.upgrades=checkpointRules(upgrades,entities.filter(e=>e.tags?.includes('arena.slab')).map(e=>e.id))
   partReader(atlas,()=>[...read('content/campus/fixtures.json'),...gate.parts])
   const streetFile='content/campus/street.pack.json'
   const street=partReader({file:streetFile,data:read(streetFile),generated:true},()=>read('content/campus/street.parts.json'))

@@ -7,6 +7,7 @@ import {surfaceFor} from '../../../src/content/surface'
 import {SpatialPages} from '../../../src/adapters/mapGeometryPages'
 import {flightInputs} from '../../../src/adapters/artSources'
 import {plantingFor} from '../../../src/adapters/sitePlantings'
+import {openGarageApron} from '../../../src/view/grounds/terrain'
 import {fitPitch} from '../../../src/view/grounds/pitchFit'
 import {groundBackdrop} from '../../../src/view/groundBackdrop'
 import {alignJoints} from '../../../src/view/joints'
@@ -66,6 +67,7 @@ for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
     const {chunk,fragment,part}=b,[size,ox,oy,oz,q,material]=part
     if(material!==0||!(b.ink instanceof Uint8Array))continue
     let position:Int16Array=b.position.slice(),ink:Uint8Array=b.ink.slice()
+    openGarageApron(key,chunk,part,position)
     s.layers?.elevation?.adjust(key,fragment,position)
     s.layers?.cuts?.render(key,chunk,fragment,position)
     s.layers?.roadbed?.render(key,chunk,fragment,position)

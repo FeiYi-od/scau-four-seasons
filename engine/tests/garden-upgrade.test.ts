@@ -28,7 +28,10 @@ function scenario(repark:Record<string,Vec>){
   const original=compile(old,'campus')
   function registration(replacement:Resurfacing){
     const inputs=loadSources('campus')
-    inputs.find(i=>i.upgrades)!.upgrades=[{from:[original.compatibility!],to,repark,resurfaced:[replacement]}]
+    const atlas=inputs.find(i=>i.upgrades)!
+    const bases=atlas.upgrades!.find(r=>r.resurfaced?.some(c=>c.base===change.base))!.resurfaced!
+    const resurfaced=bases.map(({base})=>({...replacement,base}))
+    atlas.upgrades=[{from:[original.compatibility!],to,repark,resurfaced}]
     return compile(inputs,'campus')
   }
   const updated=registration(change)

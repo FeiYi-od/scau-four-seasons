@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {journey,nextStation,stopAt} from '../systems/shuttleService'
+import {parkedInBay} from '../adapters/arenaGarage'
 import {vehicleKind} from '../systems/vehicleDirectory'
 import type {World} from '../kernel/world'
 import type {View} from '../view/scene'
@@ -151,7 +152,8 @@ export class Garage{
     if(!e)return bikes.length?'<h3>附近暂无可用车辆</h3>'+pill('rides','menu','全部车辆'):'<h3>这个世界暂无车辆</h3>'
     const id=e.id,v=w.state.vehicles[id],p=w.position(id)
     const riding=id===a.riding,near=typeof w.boarding(id)!=='string',range=dist(p,a.p)
-    const place=esc(w.locality.at(p).name)
+    const bay=w.def.id==='campus'&&!riding&&!v.speed&&!e.ride?.cart?parkedInBay(p,v.yaw,!e.ride?.cabin):undefined
+    const place=esc(bay?'体育馆地库 · '+bay.code+' 车位':w.locality.at(p).name)
     const contents=w.basketContents(id)
     const cart=!!e.ride?.cart
     const aboard=a.seated?.host===id
