@@ -19,6 +19,12 @@ type GLTF={extras?:{wushan?:Dict};asset:{version:string;generator?:string;copyri
   skins?:unknown[];animations?:unknown[]}
 export type Occurrence={node:string;nodeIndex:number;mesh:number;ordinal?:number;matrix:number[];extras?:Node['extras']}
 export type Signature={geometry:string;material:string;uv:string|null;triangles:number;primitives:number;accessorBytes:number;imageBytes:number}
+// Only value-only variants can be copied verbatim. An extension texture
+// would need a remapped image/texture index, never a dangling reference.
+const factors=new Map([
+  ['KHR_materials_emissive_strength',['emissiveStrength']],
+  ['KHR_materials_clearcoat',['clearcoatFactor','clearcoatRoughnessFactor']]
+])
 const bytes:Record<number,number>={5120:1,5121:1,5122:2,5123:2,5125:4,5126:4}
 const dimension:Record<string,number>={SCALAR:1,VEC2:2,VEC3:3,VEC4:4}
 const align=(n:number)=>Math.ceil(n/4)*4
@@ -53,7 +59,7 @@ export class Model {
     ensure(g.asset.version==='2.0'&&g.buffers.length===1&&!g.buffers[0].uri&&
       !g.images?.some(i=>i.uri)&&!g.animations?.length&&!g.skins?.length,'library-static-embedded-only')
     for(const ext of [...g.extensionsUsed??[],...g.extensionsRequired??[]]){
-      ensure(['KHR_mesh_quantization','EXT_mesh_gpu_instancing'].includes(ext),'library-extension',{ext})
+      ensure(['KHR_mesh_quantization','EXT_mesh_gpu_instancing'].includes(ext)||factors.has(ext),'library-extension',{ext})
     }
     const size=g.buffers[0].byteLength
     ensure(Number.isSafeInteger(size)&&size>0&&align(size)===raw.length-end-8,'library-buffer')
@@ -119,6 +125,8 @@ export class Model {
   isolate(index:number,write=false){
     const g=this.g,m=at(g.meshes,index)
     const chunks:Buffer[]=[],bufferViews:View[]=[],accessors:Accessor[]=[],images:Dict[]=[],materials:Dict[]=[],textures:Dict[]=[],samplers:Dict[]=[]
+    const extensions=new Set<string>()
+    if(g.extensionsUsed?.includes('KHR_mesh_quantization'))extensions.add('KHR_mesh_quantization')
     const used=new Map<number,number>(),slots=new Map<number,number>(),pictures=new Map<number,number>()
     let length=0,accessorBytes=0,imageBytes=0,triangles=0
     function append(data:Buffer,stride?:number){
@@ -165,7 +173,20 @@ export class Model {
     const material=(k?:number)=>{
       if(k===undefined)return {index:undefined,signature:null}
       const source=at(g.materials,k)
-      ensure(!source.extensions,'library-material-extension')
+      if(source.extensions!==undefined){
+        const ext=source.extensions
+        ensure(ext&&typeof ext==='object'&&!Array.isArray(ext),'library-material-extension')
+        for(const [name,params] of Object.entries(ext)){
+          const keys=factors.get(name)
+          ensure(keys&&g.extensionsUsed?.includes(name)&&params&&typeof params==='object'&&!Array.isArray(params),
+            'library-material-extension',{name})
+          for(const [key,value] of Object.entries(params)){
+            ensure(keys.includes(key)&&typeof value==='number'&&Number.isFinite(value)&&value>=0&&
+              (key==='emissiveStrength'||value<=1),'library-material-factor',{name,key})
+          }
+          extensions.add(name)
+        }
+      }
       const copy=structuredClone(source),signature=structuredClone(source)
       delete signature.name
       for(const key of ['baseColorTexture','metallicRoughnessTexture','normalTexture','occlusionTexture','emissiveTexture']){
@@ -206,11 +227,12 @@ export class Model {
       triangles,primitives:primitives.length,accessorBytes,imageBytes}
     function exportGLB(nodes:{name:string;matrix?:number[];extras?:Dict}[],source:Dict){
       ensure(write&&nodes.length>0,'library-emit')
+      const required=[...extensions].filter(v=>v==='KHR_mesh_quantization'||g.extensionsRequired?.includes(v))
       const doc={asset:{version:'2.0',generator:'Wushan static model library',copyright:g.asset.copyright},
         scene:0,scenes:[{nodes:nodes.map((_,i)=>i)}],nodes:nodes.map(n=>({...n,mesh:0})),
         meshes:[{name:m.name,primitives}],accessors,bufferViews,buffers:[{byteLength:length}],
         ...materials.length?{materials}:{},...textures.length?{textures,images}:{},...samplers.length?{samplers}:{},
-        ...g.extensionsUsed?.includes('KHR_mesh_quantization')?{extensionsUsed:['KHR_mesh_quantization'],extensionsRequired:['KHR_mesh_quantization']}:{},
+        ...extensions.size?{extensionsUsed:[...extensions]}:{},...required.length?{extensionsRequired:required}:{},
         extras:{wushan:source}}
       const json=Buffer.from(JSON.stringify(doc)),n=align(json.length),header=Buffer.alloc(20),bin=Buffer.alloc(8)
       ;[0x46546c67,2,28+n+length,n,0x4e4f534a].forEach((v,i)=>header.writeUInt32LE(v,4*i))

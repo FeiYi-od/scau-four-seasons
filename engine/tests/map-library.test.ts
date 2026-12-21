@@ -117,3 +117,34 @@ test('Library / static world works without a campus, stale model bytes and write
   assert.throws(()=>mapLibrary(stale,{schema:1}),/stale-library-model/)
   assert.equal(mapLibrary(workshop,{schema:1,asset:'dorm9'}).available,false)
 })
+
+test('Library / retain Tianhe emission and Huize clearcoat only on the pieces that use them',()=>{
+  for(const [asset,extension,key] of [
+    ['tianhe','KHR_materials_emissive_strength','emissiveStrength'],
+    ['huize','KHR_materials_clearcoat','clearcoatRoughnessFactor']
+  ]){
+    const model=new Model(gunzipSync(readFileSync('public/models/'+asset+'.glb.gz')))
+    const index=model.g.materials!.findIndex(m=>Object.hasOwn(m.extensions??{},extension))
+    const mesh=model.g.meshes.findIndex(m=>m.primitives.some(p=>p.material===index))
+    assert(mesh>=0&&index>=0)
+    const {exportGLB,signature}=model.isolate(mesh,true)
+    const copy=new Model(exportGLB([{name:'local'}],{}))
+    assert(copy.g.extensionsUsed?.includes(extension))
+    assert(!copy.g.extensionsRequired?.includes(extension))
+    assert.deepEqual(copy.isolate(0).signature,signature)
+    assert(!copy.g.extensionsUsed?.includes('EXT_mesh_gpu_instancing'))
+    const ext=(model.g.materials![index].extensions as Record<string,Record<string,unknown>>)[extension]
+    ext[key]=.4
+    assert.notEqual(model.isolate(mesh).signature.material,signature.material)
+    ext[key]=-1
+    assert.throws(()=>model.isolate(mesh),/library-material-factor/)
+    ext[key]=.3
+    ext.clearcoatTexture={index:0}
+    assert.throws(()=>model.isolate(mesh),/library-material-factor/)
+    delete ext.clearcoatTexture
+    const flat=model.g.meshes.findIndex(m=>m.primitives.every(p=>p.material===undefined||!model.g.materials![p.material].extensions))
+    assert(flat>=0)
+    const unrelated=new Model(model.isolate(flat,true).exportGLB([{name:'other'}],{}))
+    assert(!unrelated.g.extensionsUsed?.includes(extension))
+  }
+})
