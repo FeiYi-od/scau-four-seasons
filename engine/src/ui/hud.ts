@@ -753,7 +753,10 @@ export class HUD{
       case 'shuttle.departed':if(e.target==='player'&&!d?.initial)this.notice('下一站 · '+d?.next,'garage',2200);break
       case 'shuttle.requested':this.notice('收到，停车后下车','garage',1450);break
       case 'shuttle.arrived':
-        if(e.target==='player')this.notice('到站 · '+d?.stop+(this.view.compact||w.state.vehicles[e.subject]?.service?.drop!==undefined?'':'　E 下车'),'garage',3200)
+        if(e.target==='player'){
+          const key=this.controls.usingPad?'　Y 下车':this.view.compact?'':'　E 下车'
+          this.notice('到站 · '+d?.stop+(w.state.vehicles[e.subject]?.service?.drop!==undefined?'':key),'garage',3200)
+        }
         else if(w.state.vehicles[e.subject]?.service?.pickup!==undefined&&w.state.vehicles[e.subject].service!.pickup===w.state.vehicles[e.subject].service!.stop&&
              !enRoute(e.subject,w.state.vehicles[e.subject].service!,w.actor.p))
           this.notice('小巴已到'+d?.stop,'garage',3500)
@@ -775,13 +778,16 @@ export class HUD{
       case 'command.rejected':
         if(d?.cmd==='football'&&['cooldown','football-too-far','not-playing'].includes(String(d.reason)))break
         if(d?.reason==='not-in-cover')break // live route already shown
-        if(d?.reason==='empty-device'){this.notice(this.view.compact?'装填软弹':'R　装填软弹','right',1350);break}
+        if(d?.reason==='empty-device'){
+          const key=this.controls.usingPad?'RB　':this.view.compact?'':'R　'
+          this.notice(key+'装填软弹','right',1350);break
+        }
         if(!this.presence.guided&&['already-full','not-grounded','return-pending','empty-hands','not-seated'].includes(String(d?.reason)))break
         if(d?.reason==='racket-busy'||d?.reason==='device-busy'||(w.actor.device&&d?.reason==='cooldown'))break
         if(d?.reason!=='nothing-in-reach'&&d?.reason!=='in-transition'||this.presence.guided)
           this.notice(reasons[String(d?.reason)]||'当前无法操作','info',1550)
         break
-      case 'ui.notice':if(this.presence.guided||w.challenge)this.notice(String(d?.text),'pin',2200);break
+      case 'ui.notice':if(this.presence.guided||this.controls.usingPad||w.challenge)this.notice(String(d?.text),'pin',2200);break
       case 'actor.blocked':
         if(d?.reason==='dismount')this.notice('本活动设置了车辆边界','garage')
         break
@@ -926,8 +932,9 @@ export class HUD{
     }else if(hail){
       label='招手拦车';symbol='hand'
     }else if(game?.item){
-      symbol='ball';key='B';cmd='serve';label='回球'
-      if(auto){label='回球中 '+((w.state.returnAt-w.state.tick)/HZ).toFixed(1)+' s';cmd='';key=''}
+      const ball=w.defs.get(game.item)?.body?.shape==='ball'
+      symbol=ball?'ball':'grab';key='B';cmd='serve';label=ball?'回球':'取回器材'
+      if(auto){label+='中 '+((w.state.returnAt-w.state.tick)/HZ).toFixed(1)+' s';cmd='';key=''}
     }else if(action&&!game){symbol=action.icon;label='手机 · '+action.title;cmd='phone';key='P'}
     const floor=w.floorTransfer
     if(floor&&!greeting){
@@ -1065,7 +1072,7 @@ export class HUD{
     let output=''
     if(guided&&vehicle&&bike){
       output='<div class="speed"><b>'+Math.round(Math.abs(vehicle.speed)*3.6)+'</b><span>km/h<small>'+esc(vehicleTitle(bike).name)+'</small></span></div>'
-    }else if(guided&&(game?.item||w.rings.some(e=>dist(e.p,a.p)<14))){
+    }else if(guided&&(game?.item&&w.defs.get(game.item)?.tags?.includes('basketball')||w.rings.some(e=>dist(e.p,a.p)<14))){
       output='<div class="points">'+ico('ball')+'<b>'+Object.values(w.state.points).reduce((k,n)=>k+n,0)+'</b><span>进球</span></div>'
     }
     setHTML(c.status,output)
