@@ -37,12 +37,14 @@ for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++){
 }
 mkdirSync(out,{recursive:true})
 const {x,z,width,height,tile:stride,step:cell}=s.shape
-const aerial=overlay&&x0===x&&z0===z&&x1===x+width&&z1===z+height?flightInputs(d):undefined
+const trial=args.includes('--trial')
+assert(!trial||overlay,'A trial needs the assembled road projection')
+const aerial=overlay&&(trial||x0===x&&z0===z&&x1===x+width&&z1===z+height)?flightInputs(d):undefined
 if(aerial){
   writeFileSync(join(out,'fronts.bin'),aerial.cells)
   writeFileSync(join(out,'plantings.f32'),aerial.trees)
 }
-const meta={projection:aerial?.signature,treeCount:aerial?.count,frame:{x,z,width,height,stride,cell,cols:s.cols,rows:s.rows},navigation:atlas.navigation?.sha256,geometry:atlas.geometry.sha256,source:atlas.source,contact:atlas.contact.sha256,layers:atlas.layers,
+const meta={projection:trial?undefined:aerial?.signature,trialProjection:trial?aerial?.signature:undefined,treeCount:aerial?.count,frame:{x,z,width,height,stride,cell,cols:s.cols,rows:s.rows},navigation:atlas.navigation?.sha256,geometry:atlas.geometry.sha256,source:atlas.source,contact:atlas.contact.sha256,layers:atlas.layers,
   rect:[x0,z0,x1,z1],step,w,h,format:1}
 writeFileSync(join(out,'capture.json'),JSON.stringify(meta,null,2))
 writeFileSync(join(out,'grid.f32'),new Uint8Array(plane.buffer))

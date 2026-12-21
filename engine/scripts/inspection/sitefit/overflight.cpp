@@ -17,11 +17,11 @@ static float noise(uint32_t v){
 static void coord(P& p,float x,float z,float scale){p.x=(p.x-x)*scale-.5f;p.z=(p.z-z)*scale-.5f;}
 // Sample the survey in narrow scanlines. This avoids a second entire
 // metre grid and a full copy of each mask when baking a large atlas.
-extern "C" void substrate(int w,int h,float s,Sample* buf,int nx,int ny,const int16_t* grid,const uint8_t* wet) {
+extern "C" void substrate(int w,int h,float s,Sample* buf,int left,int top,int nx,int ny,const int16_t* grid,const uint8_t* wet) {
     for(int z=0;z<h;z++){
-        float v=(z+.5f)/(s*2.f);int j=min(ny-2,(int)v);v-=j;
+        float v=(z+top+.5f)/(s*2.f);int j=min(ny-2,(int)v);v-=j;
         for(int x=0;x<w;x++){
-            float u=(x+.5f)/(s*2.f);int i=min(nx-2,(int)u);u-=i;
+            float u=(x+left+.5f)/(s*2.f);int i=min(nx-2,(int)u);u-=i;
             int k=j*nx+i;
             float a=grid[k],b=grid[k+1],c=grid[k+nx],d=grid[k+nx+1];
             float y=(a+(b-a)*u+(c-a)*v+max(0.f,u+v-1.f)*(a-b-c+d))*.01f-.45f;
@@ -30,15 +30,20 @@ extern "C" void substrate(int w,int h,float s,Sample* buf,int nx,int ny,const in
         }
     }
 }
-extern "C" void place(int width,int height,float x,float z,float scale,Sample* buf,int count,const Face* triangles,
+extern "C" void place(int width,int height,float x,float z,float scale,Sample* buf,
+                      int left,int top,int stride,int rows,int count,const Face* triangles,
                       const float* uv,int tw,int th,const uint8_t* texels){
     for(int i=0;i<count;i++){
         auto t=triangles[i];auto a=t.a,b=t.b,c=t.c;
         if(max({a.y,b.y,c.y})>138||min({a.y,b.y,c.y})< -105)continue;
         coord(a,x,z,scale);coord(b,x,z,scale);coord(c,x,z,scale);
-        int l=max(0,int(ceil(min({a.x,b.x,c.x})))),r=min(width-1,int(floor(max({a.x,b.x,c.x}))));
-        int u=max(0,int(ceil(min({a.z,b.z,c.z})))),d=min(height-1,int(floor(max({a.z,b.z,c.z}))));
+        int l=max(0,int(ceil(min({a.x,b.x,c.x})))),r=min(stride-1,int(floor(max({a.x,b.x,c.x}))));
+        int u=max(0,int(ceil(min({a.z,b.z,c.z})))),d=min(rows-1,int(floor(max({a.z,b.z,c.z}))));
         if(l>r||u>d||max(r-l,d-u)>int(480*scale))continue;
+        // Test the authored span before clipping. Otherwise a kilometre-
+        // wide fallback triangle becomes eligible in a small preview.
+        l=max(l,left);r=min(r,left+width-1);u=max(u,top);d=min(d,top+height-1);
+        if(l>r||u>d)continue;
         b.x-=a.x;b.y-=a.y;b.z-=a.z;c.x-=a.x;c.y-=a.y;c.z-=a.z;
         float det=b.x*c.z-b.z*c.x;
         if(fabs(det)<.00001f)continue;
@@ -48,7 +53,7 @@ extern "C" void place(int width,int height,float x,float z,float scale,Sample* b
             float across=((j-a.z)*b.x-(k-a.x)*b.z)*one;
             if(along<-.00001f||across<-.00001f||along+across>1.00001f)continue;
             float y=a.y+along*b.y+across*c.y;
-            auto &p=buf[j*width+k];
+            auto &p=buf[(j-top)*width+(k-left)];
             // Unmodelled grass is a fallback only. A surveyed embankment
             // can sit metres above a cut plaza or a real sunken stair.
             // The authored visible surface always wins this first test.
@@ -65,7 +70,8 @@ extern "C" void place(int width,int height,float x,float z,float scale,Sample* b
         }
     }
 }
-extern "C" void canopies(int w,int h,float x,float z,float s,Sample* buf,int n,const float* trees){
+extern "C" void canopies(int w,int h,float x,float z,float s,Sample* buf,
+                        int left,int top,int stride,int rows,int n,const float* trees){
     for(int i=0;i<n;i++){
         auto t=trees+i*6;
         float height=t[4],r=t[3]*.87f;
@@ -77,12 +83,12 @@ extern "C" void canopies(int w,int h,float x,float z,float s,Sample* buf,int n,c
             float radius=r*(j?.24f+.33f*noise(i*317+j):.66f)*s;
             float tip=t[1]+height-(dist*.44f+r*.27f*noise(i*131+j));
             float mix=.80f+.45f*noise(i*629+j);
-            int minX=max(0,int(floor(rx-radius))),maxX=min(w-1,int(ceil(rx+radius)));
-            for(int v=max(0,int(floor(ry-radius)));v<=min(h-1,int(ceil(ry+radius)));v++)
+            int minX=max(left,int(floor(rx-radius))),maxX=min(left+w-1,int(ceil(rx+radius)));
+            for(int v=max(top,int(floor(ry-radius)));v<=min(top+h-1,int(ceil(ry+radius)));v++)
             for(int u=minX;u<=maxX;u++){
                 float d=((u-rx)*(u-rx)+(v-ry)*(v-ry))/(radius*radius);
-                auto &p=buf[v*w+u];
-                auto f=noise(v*w+u+i);
+                auto &p=buf[(v-top)*w+(u-left)];
+                auto f=noise(v*stride+u+i);
                 if(d>1.07f-.18f*f)continue;
                 if(s>3.f){
                     float spray=noise((v/3)*1093+u/3+i);

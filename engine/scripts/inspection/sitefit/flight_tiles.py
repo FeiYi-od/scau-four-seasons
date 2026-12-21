@@ -49,6 +49,20 @@ def unchanged(path,receipt,header,colour,altitude):
     return raw
 
 
+def tile(lib,patch,rect,scale,geometry):
+    h,w=patch.shape
+    rgb=np.empty((h,w,3),'u1');depth=np.empty((h,w),'u1')
+    lib.develop(w,h,ct.c_float(scale),pointer(patch),pointer(rgb),pointer(depth))
+    require(features.check('webp'),'Pillow must include WebP')
+    # Colour and height are independently filtered. Resolve shade in
+    # the browser, keeping daylight / rain settings free to change.
+    colour=codec(Image.fromarray(rgb),'WEBP',quality=81,method=4)
+    altitude=codec(Image.fromarray(depth).resize((w//4,h//4),Image.Resampling.BILINEAR),'PNG',compress_level=5)
+    head=dict(schema=1,geometry=geometry,box=rect,width=w,height=h,albedo=len(colour),
+        mime='image/webp',heightBytes=len(altitude),step=4)
+    return head,colour,altitude
+
+
 def bake(base,job,root,out,only=(),reuse=False):
     card=read(job/'signature.json')
     require(card==signature(base,root),'Changed release or rasterizer')
@@ -72,16 +86,8 @@ def bake(base,job,root,out,only=(),reuse=False):
         x0,z0,x1,z1=rect
         require(x<=x0<x1<=end and z<=z0<z1<=last,'Edge place outside the complete survey')
         patch=np.ascontiguousarray(field[(z0-z)*scale:(z1-z)*scale,(x0-x)*scale:(x1-x)*scale])
+        head,colour,altitude=tile(lib,patch,rect,scale,card['geometry'])
         h,w=patch.shape
-        rgb=np.empty((h,w,3),'u1');depth=np.empty((h,w),'u1')
-        lib.develop(w,h,ct.c_float(scale),pointer(patch),pointer(rgb),pointer(depth))
-        require(features.check('webp'),'Pillow must include WebP')
-        # Colour and height are independently filtered. Resolve shade in
-        # the browser, keeping daylight / rain settings free to change.
-        colour=codec(Image.fromarray(rgb),'WEBP',quality=81,method=4)
-        altitude=codec(Image.fromarray(depth).resize((w//4,h//4),Image.Resampling.BILINEAR),'PNG',compress_level=5)
-        head=dict(schema=1,geometry=card['geometry'],box=rect,width=w,height=h,albedo=len(colour),
-            mime='image/webp',heightBytes=len(altitude),step=4)
         raw=json.dumps(head,separators=(',',':')).encode()
         payload=gzip.compress(struct.pack('<I',len(raw))+raw+colour+altitude,mtime=0)
         file='sector-'+str(x0)+'-'+str(z0)+'.bin.gz'
