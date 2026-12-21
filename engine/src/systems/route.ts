@@ -85,7 +85,7 @@ export class Navigation{
     }
     const surface=w.physics.stream?.data
     if(surface?.roads){
-      const roads=this.outdoor=new RoadPlanner(surface)
+      const roads=this.outdoor=new RoadPlanner(surface,w.def.entities)
       for(const e of w.def.entities){
         const b=e.body
         if(b?.shape!=='lathe'||b.rotation)continue
@@ -135,8 +135,14 @@ export class Navigation{
     if(p.dryEdge(a)||p.dryEdge(b)||Math.abs(a[1]-b[1])>span*.65+.22)return false
     if(this.checkRuntime&&this.w.doors.some(e=>this.w.state.gates[e.id].mode==='closed'&&gateIntersection(a,b,e)!==undefined))return false
     if(span<.12)return true
-    for(const y of [.51,1.39]){
-      if(p.cast(vadd(a,[0,y,0]),vadd(b,[0,y,0]),.28,this.checkRuntime?this.ignoredAtRuntime:this.ignore))return false
+    // Two separated spheres miss a handlebar at waist height. Sweep
+    // the same continuous shoulder-to-shin capsule as a walking transfer.
+    if(p.traceWalk(a,b,this.checkRuntime?this.ignoredAtRuntime:this.ignore))return false
+    if(this.checkRuntime&&span>1.5){
+      // A turn can start a fraction of a stride before the waypoint.
+      // Leave that margin around a parked vehicle along the next leg.
+      const side=p.cast(vadd(a,[0,.71,0]),vadd(b,[0,.71,0]),.46,this.ignoredAtRuntime)
+      if(side&&side.distance>.02&&side.distance<span-.15&&this.w.defs.get(side.id)?.ride)return false
     }
     const parts=Math.ceil(span/.9)
     for(let i=1;i<parts;i++){
@@ -426,7 +432,57 @@ export class Navigation{
     // An exact 3D landmark includes its own approach (stairs, gallery etc.).
     const anchor=this.w.anchors.find(e=>dist(e.p,goal)<.08)
     if(anchor)return this.to(anchor.id,start,mode)
+    if(mode==='walk'&&road&&plane(start,goal)<24&&this.supported(goal)){
+      const steps=this.walkProfile(start,goal)
+      if(steps)return finish(steps,[])
+    }
     return this.plan(start,goal,mode)
+  }
+  /** A pin on a nearby porch need not share the street's elevation or
+   * its one-metre mask. Follow successive resident supports, one tread
+   * at a time. Never activate a tile or jump between stacked floors. */
+  private walkProfile(start:Vec,goal:Vec){
+    const p=this.w.physics,span=plane(start,goal)
+    if(!span||Math.abs(goal[1]-start[1])>span*.65+.2||p.dryEdge(start))return
+    if(this.w.doors.some(e=>this.w.state.gates[e.id].mode==='closed'&&gateIntersection(start,goal,e)!==undefined))return
+    const steps=Math.ceil(span/.19),points:Vec[]=[start],run=delta(goal,start)
+    let prior=start
+    for(let i=1;i<=steps;i++){
+      const q=vadd(start,run,i/steps)
+      q[1]=prior[1]
+      const base=p.support(q,.235,.235,this.ignoredAtRuntime)
+      if(!base||p.dryEdge(q))return
+      q[1]=base.y
+      points.push(q)
+      prior=q
+    }
+    if(Math.abs(prior[1]-goal[1])>.085)return
+    points[steps]=goal
+    for(let i=1;i<=steps;i++){
+      const a=points[i-1],b=points[i]
+      const hit=p.traceWalk(a,b,this.ignoredAtRuntime)
+      if(!hit)continue
+      // On a close run of steps the front of the capsule reaches the
+      // next riser before its centre. Allow only that verified tread and
+      // sweep again at its standing height, including full headroom.
+      const next=points[Math.min(i+1,steps)],prev=points[Math.max(i-2,0)]
+      const tread=next[1]>prev[1]?next:prev
+      const lift=tread[1]-Math.max(a[1],b[1])
+      if(lift<.01||p.support(tread,.045,.045,this.ignoredAtRuntime)?.id!==hit.id||
+         p.traceWalk(vadd(a,[0,lift,0]),vadd(b,[0,lift,0]),this.ignoredAtRuntime))return
+    }
+    const line=[start]
+    const profile=(i:number,j:number)=>{
+      let peak=.055,k=-1
+      for(let t=i+1;t<j;t++){
+        const gap=Math.abs(points[t][1]-points[i][1]-(points[j][1]-points[i][1])*(t-i)/(j-i))
+        if(gap>peak){peak=gap;k=t}
+      }
+      if(k<0){line.push(points[j]);return}
+      profile(i,k);profile(k,j)
+    }
+    profile(0,steps)
+    return line
   }
   private plan(start:Vec,goal:Vec,mode:RouteMode,e?:Entity){
     if(!this.outdoor||(!e?.plot&&(!e?.anchor||this.localStops.has(e.id))&&this.home(start)&&this.home(goal))){
@@ -450,11 +506,25 @@ export class Navigation{
     return !physics.dryEdge(p)&&!!physics.support(p,.19,.19)&&
       !physics.cast(vadd(p,[0,.43,0]),vadd(p,[0,1.41,0]),.28,this.ignoredAtRuntime)
   }
-  private local(start:Vec,goal:Vec,riding=false):Itinerary{
+  /** A rider may dismount or a walker may turn around halfway down a
+   * vehicle ramp. Only the occupied incline is eligible for an escape.
+   * A route between ordinary floors still uses the pedestrian stairs. */
+  private occupiedLane(at:Vec){
+    for(const path of this.w.def.paths){
+      if(!path.rideOnly)continue
+      for(let j=1;j<path.points.length;j++){
+        const a=path.points[j-1],b=path.points[j]
+        if(Math.abs(a[1]-b[1])<.05)continue
+        const q=foot(a,b,at)
+        if(plane(q,at)<3.5&&Math.abs(at[1]-q[1])<.1&&this.clear(at,q))return path.id
+      }
+    }
+  }
+  private local(start:Vec,goal:Vec,riding=false,escape?:string):Itinerary{
     // A vehicle ramp and a staircase may connect the same floors. Search
     // drivable grades first. If none exists, retain the walk and park hint.
     const preferLane=riding&&this.vehicleNodes.size>0
-    const canUse=(i:number)=>riding||!this.vehicleNodes.has(i)
+    const canUse=(i:number)=>riding||!this.vehicleNodes.has(i)||this.names[i]===escape
     const clear=(a:Vec,b:Vec)=>(!preferLane||!this.steep(a,b))&&this.clear(a,b)
     const direct=dist(start,goal)
     if(clear(start,goal))return {points:[start,goal],distance:direct,via:[],reachable:true}
@@ -479,7 +549,14 @@ export class Navigation{
       }
     }
     const points:Vec[]=[],via:string[]=[]
-    if(end<0)return preferLane?this.local(start,goal):this.failure(start,goal)
+    if(end<0){
+      if(preferLane)return this.local(start,goal)
+      if(!escape&&!riding&&this.vehicleNodes.size){
+        const lane=this.occupiedLane(start)??this.occupiedLane(goal)
+        if(lane)return this.local(start,goal,false,lane)
+      }
+      return this.failure(start,goal)
+    }
     for(let i=end;i>=0;i=prev[i]){points.unshift(this.nodes[i]);via.unshift(this.names[i])}
     return {points:[start,...points,goal],distance:best,via,reachable:true}
   }
@@ -634,11 +711,11 @@ export class Navigation{
     let best:Vec|undefined,score=Infinity
     for(let i=-3;i<=3;i++)for(let j=-3;j<=3;j++){
       const cell=grid.cell(p[0]+i,p[2]+j)
-      if(cell<0||!road.allowed(cell,{avoid,riding}))continue
+      if(cell<0||!road.allowed(cell,{avoid,riding,walkClearance:!riding}))continue
       const q=road.point(cell),d=plane(p,q)
       const cost=d*(1-.63*Math.cos(look(p,q)-direction))
       if(cost>=score||d>3.2||Math.abs(q[1]-p[1])>.26)continue
-      if(!road.clear(p,q,{avoid:dynamic,riding})&&!this.clear(p,q))continue
+      if(!road.clear(p,q,{avoid:dynamic,riding,walkClearance:!riding})&&!this.clear(p,q))continue
       if(!this.fits(p,q,width))continue
       best=q;score=cost
     }
@@ -711,7 +788,7 @@ export class Navigation{
     // in a conservatively masked cell. Validate the connector against live
     // geometry, not just the distance to the nearest node across that wall.
     const connects=(p:Vec,q:Vec)=>Math.abs(p[1]-q[1])<.55&&this.fits(p,q,width)&&(
-      road.clear(p,q,{avoid})||this.clear(p,q))
+      road.clear(p,q,{avoid,riding,walkClearance:!riding})||this.clear(p,q))
     const leave=this.connector(from,to,avoid,riding,e?.id)
     const arrive=e?.plot?undefined:this.connector(to,from,avoid,riding,e?.id)
     // A turn sweeps a corner beyond a straight vehicle's half-width.
@@ -720,11 +797,23 @@ export class Navigation{
     const chassis=riding&&w.actor.riding&&w.defs.get(w.actor.riding)?.body
     const sweep=chassis&&chassis.shape==='box'&&this.fittings.length?
       this.fittingMask(Math.hypot(chassis.size[0],chassis.size[2])*.5):undefined
-    const options={avoid,sweep,riding,radius,outline:!!e?.plot,startRadius:4.25,acceptStart:(q:Vec)=>connects(leave??from,q)}
+    const options={avoid,sweep,riding,walkClearance:!riding,radius,outline:!!e?.plot,startRadius:4.25,acceptStart:(q:Vec)=>connects(leave??from,q)}
     const external=road.route(leave??from,arrive??to,options,loose.size?stable:undefined)
     if(!external)return this.failure(start,goal,'road.gap')
     const end=external.points.at(-1)!,driveEnd=length(exit.points)+(leave?dist(from,leave):0)+external.startGap+external.distance
     const approach=!!e?.plot||!(arrive&&plane(end,arrive)<.01)&&(plane(end,to)>1.25||!connects(end,to))
+    // A raised entrance can cover the final street node. If the sole
+    // already rests on that landing, do not guide the walker to a point
+    // buried beneath the slab and then vertically up at the same XZ.
+    if(!riding){
+      const align=(q:Vec,p:Vec)=>{
+        if(plane(q,p)>.24||Math.abs(q[1]-p[1])<.09)return
+        const top=w.physics.support(q,.48,.12,this.ignore)
+        if(top&&Math.abs(top.y-p[1])<.065)q[1]=top.y
+      }
+      align(external.points[0],from)
+      if(!approach)align(end,to)
+    }
     const via=[...exit.via,w.def.id+'.roads',...(approach?[]:entry.via)]
     const route=finish([...exit.points,...external.points,...(approach?[]:entry.points)],via,{approach})
     if(riding){

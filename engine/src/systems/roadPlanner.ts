@@ -1,12 +1,12 @@
 // SPDX-License-Identifier: MIT
-import type {Vec} from '../content/schema'
+import type {Entity,Vec} from '../content/schema'
 import type {Roads} from '../content/roads'
 import type {SurfaceData} from '../content/surface'
-import {StreetWalls} from './streetWalls'
+import {StreetWalls,streetFurniture} from './streetWalls'
 import {plane,dist,vadd,delta,look,wave} from '../kernel/math'
 
-type Options={riding?:boolean;outline?:boolean;radius?:number;startRadius?:number;avoid?:Set<number>;sweep?:ReadonlySet<number>;acceptStart?:(q:Vec)=>boolean}
-const KNOWN=1,BLOCKED=2,FOOTPATH=4,CAUTION=8,STEEP=16,WALL=32
+type Options={riding?:boolean;walkClearance?:boolean;direct?:boolean;outline?:boolean;radius?:number;startRadius?:number;avoid?:Set<number>;sweep?:ReadonlySet<number>;acceptStart?:(q:Vec)=>boolean}
+const KNOWN=1,BLOCKED=2,FOOTPATH=4,CAUTION=8,STEEP=16,WALL=32,WALK_BLOCK=64
 const horizon=41,pairedBudget=24000
 const riskCache=new WeakMap<SurfaceData,{flags:Uint8Array;walls?:StreetWalls}>()
 const KEY=0x1000000
@@ -97,14 +97,15 @@ export class RoadPlanner{
   // Reset only cells that this planner visited. A campus has >6 million
   // cells; querying a nearby door should not clear 25 MB on every request.
   private touched:number[]=[]
-  constructor(readonly data:SurfaceData){
+  private furniture?:Set<number>
+  constructor(readonly data:SurfaceData,private entities:readonly Entity[]=[]){
     this.roads=data.roads!
     const w=this.roads.meta.cols
     this.directions=[1,w,-1,-w,w+1,w-1,-w-1,1-w]
     let risk=riskCache.get(data)
     if(!risk){
       const flags=new Uint8Array(this.roads.cost.length)
-      const walls=data.layers?new StreetWalls(data,k=>{flags[k]|=WALL}):undefined
+      const walls=data.layers?new StreetWalls(data,k=>{flags[k]|=WALL},k=>{flags[k]|=WALK_BLOCK}):undefined
       riskCache.set(data,risk={flags,walls})
     }
     this.flags=risk.flags
@@ -200,7 +201,12 @@ export class RoadPlanner{
     if(!cost||opt.avoid?.has(k))return 0
     const flags=this.flags[k]&KNOWN?this.flags[k]:this.inspect(k)
     if(flags&BLOCKED||!survey&&flags&WALL)return 0
-    if(!opt.riding)return cost
+    if(!opt.riding){
+      // Conservative cell margins belong to pathfinding. They cannot
+      // disprove an exact trace along a surveyed footpath in the cell.
+      if(opt.walkClearance&&!survey&&(flags&WALK_BLOCK||(this.furniture??=streetFurniture(this.data,this.entities)).has(k)))return 0
+      return opt.direct?Math.min(cost,13+Math.floor(cost/9)):cost
+    }
     return cost+(flags&STEEP?240:flags&FOOTPATH?160:flags&CAUTION?32:0)+(opt.sweep?.has(k)?160:0)
   }
   allowed(k:number,opt:Options={}){
@@ -336,6 +342,14 @@ export class RoadPlanner{
       }
     }
     // Never shortcut through a loose prop even when the raw cells miss it.
+    // A full-width lane can cost a third of a narrow sidewalk per metre.
+    // On a short walk, compare a bounded, less road-biased alternative
+    // before sending someone around an entire block.
+    if(!options.riding&&plane(a,b)<260&&path.length>plane(a,b)*1.38+6){
+      const direct={...options,direct:true}
+      const shorter=this.search(from,to,direct,work,pairedBudget)
+      if(shorter&&shorter.length<path.length*.92){path=shorter;options=direct}
+    }
     const points=this.prune(path,options)
     return {points,distance:length(points),visits:work.visits,startGap:plane(points[0],a),endGap:plane(points.at(-1)!,b)}
   }
