@@ -119,7 +119,7 @@
       "paving": "1c94bee6c6ec3b3a1bd69432ca5873858aad98bcfc9de5c19605186def2912f6",
       "placements": "326918d47faaa482518d880f02c644048bbd1ea5a9de8fb9a3595918623c03e3",
       "plantings": "c9569a83eb2c7c0f53432b6289f222e47a76e1f25513916985563d5f1b0bd727",
-      "roads": "4c57b72dddea07b17fe3bb4a777a5358ab288e78b89ae02b79d28459174e4a99",
+      "roads": "c4bb9bcd148880e7a6ab37b54ad769383e8ba59c5e6d5b2992f8f6d23ebf78d9",
       "stations": "3f507c2b9ab08e45ea3e4e5573d888a473e07c0fd4fdb26095d6265194ad31de"
     },
     "scale": 8,
@@ -517,7 +517,7 @@
         -1204,
         -100
       ],
-      "bytes": 726923,
+      "bytes": 725440,
       "file": "sector--1508--392.bin.gz",
       "places": [
         "huashan.pool",
@@ -525,7 +525,7 @@
         "huashan.stands",
         "huashan.track"
       ],
-      "sha256": "0900b7b1f7d8992692565b2ac4588f9b472e08d0733063e39340325fa51ac176"
+      "sha256": "25f705b4df90c5c8eef558a9ba52bf2baf3518041cd2f940f958af0c28e5eced"
     },
     {
       "box": [
@@ -780,12 +780,12 @@
         -1264,
         -32
       ],
-      "bytes": 340072,
+      "bytes": 339794,
       "file": "sector--1472--240.bin.gz",
       "places": [
         "campus.engineering"
       ],
-      "sha256": "b8bb130e11dca8cddd5854e6c9db1ce82668d5a1caf67d64ac9b023bcafcaa0f"
+      "sha256": "541c16007496189fccffd022ee5d605ddf25dbd99f85d571c6b179b9533f67d4"
     },
     {
       "box": [
