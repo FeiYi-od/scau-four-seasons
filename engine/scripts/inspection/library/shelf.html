@@ -433,7 +433,8 @@ function show(pictureRow,name,context){
     picture(figure,pictureRow,true)
     const metres=photos[pictureRow.id]?.metres
     if(pictureRow.kind==='project')item('p',figure,'工程附图 · '+pictureRow.detail.cover.split('/').pop())
-    const desc=metres?'外包尺寸约 '+metres.map(n=>Number(n.toFixed(2))).join(' × ')+' 米':
+    const scene=photos[pictureRow.id]?.scene
+    const desc=scene?'游戏实景 · '+scene.title:metres?'外包尺寸约 '+metres.map(n=>Number(n.toFixed(2))).join(' × ')+' 米':
       ({flight:'从已安装的传送底图解码',finish:'材质样片',apron:'现场地面与种植范围'})[pictureRow.kind]
     if(desc)item('p',figure,desc)
   }

@@ -13,7 +13,8 @@ for(const [name,width,height] of [['desk',1480,958],['phone',390,844],['small',3
  const touch=width<930
  const p=await br.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch})
  p.on('pageerror',x=>errors.push(x.message))
- const url=pathToFileURL(resolve(process.argv[2]||'local/light-table/index.html')).href
+ const target=process.argv[2]||'local/light-table/index.html'
+ const url=/^https?:\/\//.test(target)?target:pathToFileURL(resolve(target)).href
  p.setDefaultTimeout(6500)
  await p.goto(url,{timeout:40000})
  await p.waitForFunction(()=>document.querySelector('#fresh').naturalWidth>0)

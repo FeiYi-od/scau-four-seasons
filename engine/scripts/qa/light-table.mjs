@@ -2,6 +2,7 @@
 // Feed this tool two matched exterior passes. An optional second pair
 // adds the portrait viewport without cropping any landscape plate.
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
 import {mkdirSync,readFileSync,writeFileSync} from 'node:fs'
 import {dirname,join,resolve} from 'node:path'
 import {isDeepStrictEqual} from 'node:util'
@@ -24,9 +25,11 @@ const catalogue=[
   ['stairLake','鄱阳湖 · 台阶','从路灯下看向台阶，检查两侧暗部。'],
   ['gateGlobe','东门 · 灯柱','比较球灯附近的柱身、地面与树影。']
 ]
-const dirs=process.argv.slice(2)
+const web=process.argv.includes('--web')
+const dirs=process.argv.slice(2).filter(arg=>arg!=='--web')
+const path=resolve(process.env.QA_OUT||'local/light-table','index.html')
 assert(dirs.length===2||dirs.length===4,
-  'light-table.mjs before after [portraitBefore portraitAfter]')
+  'light-table.mjs before after [portraitBefore portraitAfter] [--web]')
 const passes=dirs.map(dir=>JSON.parse(readFileSync(join(dir,'report.json'),'utf8')))
 const table=[]
 for(const [key,title,caption] of catalogue){
@@ -45,8 +48,15 @@ for(const [key,title,caption] of catalogue){
   table.push({key,title,caption,time,photos})
 }
 assert(table.length>0,'no matching plates, use QA_PANES=1')
-const path=resolve(process.env.QA_OUT||'local/light-table','index.html')
 mkdirSync(dirname(path),{recursive:true})
+if(web){
+  for(const r of table)r.photos=r.photos.map(uri=>{
+    const bytes=Buffer.from(uri.slice(uri.indexOf(',')+1),'base64')
+    const name=createHash('sha256').update(bytes).digest('hex').slice(0,24)+'.jpg'
+    writeFileSync(join(dirname(path),name),bytes)
+    return './'+name
+  })
+}
 const template=readFileSync(new URL('./light-table.html',import.meta.url),'utf8')
 const data=JSON.stringify(table).replaceAll('<','\\u003c')
 writeFileSync(path,template.replace('/*frames*/[]',()=>data))

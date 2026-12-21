@@ -2,6 +2,8 @@
 import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
+import {createHash} from 'node:crypto'
+import {siteLights} from '../scripts/lighting/delivery'
 import {gunzipSync} from 'node:zlib'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
@@ -35,8 +37,18 @@ test('a continuous wall and a slab stop direct and reflected energy, incl. sidew
 test('actual Blender profile binds only identified lamps and porcelain and releases the entire light volume',async()=>{
   const path='models/maker18.glb.gz'
   let buf:Buffer|undefined
-  fixtureFile('maker18',{path,sha256:spec.sha256},(name,b)=>{buf=b;return name})
-  assert.ok(buf)
+  const key=fixtureFile('maker18',{path,sha256:spec.sha256},(name,b)=>{buf=b;return name})
+  assert.ok(buf&&key)
+  const source=buf
+  const files={[path]:{sha256:spec.sha256},[key]:{sha256:createHash('sha256').update(source).digest('hex')}}
+  const paths={maker18:path},practicals={maker18:key}
+  assert.deepEqual([...siteLights({paths,practicals},files,()=>source)],[key])
+  assert.equal(siteLights({paths},files,()=>source).size,0)
+  assert.throws(()=>siteLights({paths:{},practicals},files,()=>source),/Invalid light/)
+  const changed='models/lights.123456789abcdef0.bin.gz'
+  assert.throws(()=>siteLights({paths,practicals:{maker18:changed}},{...files,[changed]:files[key]},()=>source),/Invalid light/)
+  assert.throws(()=>siteLights({paths,practicals},{...files,[path]:{sha256:'0'.repeat(64)}},()=>source),/stale/)
+  assert.throws(()=>siteLights({paths,practicals},files,()=>source.subarray(0,128)))
   const raw=gunzipSync(readFileSync('public/'+path))
   const bytes=Uint8Array.from(gunzipSync(buf)).buffer
   const {header,data}=unpackPractical(new Uint8Array(bytes))

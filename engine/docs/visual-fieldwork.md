@@ -16,6 +16,8 @@
 
 楼体绑定依赖真实资源摘要与节点。上游模型换版后，先在临时目录重新提取并核对源面号，确认新模型是否已经包含这些细节。需要已经建好的校园原始模型时，按[校园美术库](campus-art.md)取得对应修订。其他地图可以独立构建，不需要安装那份建模工作区。
 
+[美术库的现场样片](../scripts/inspection/library/plates/index.json)对应展陈、窗面、灯具和背景楼体。每张样片附有拍摄点、相机、时刻、模拟帧与文件摘要。更换模型后，用下节的 `QA_PANES=1` 重新采集桌面画面，按 `key` 核对样片与 `report.json`。用于建模的准确尺寸应从源模型中读取。
+
 ## 背景楼体的边界
 
 `facade.context` 是非实测的外观层。它只处理编号为 1 且使用原始 ctx1、ctx2、ctx3 色板的周边简化楼体。编译工具跨块配对梯形外墙，检查封闭轮廓、坡差及其他细节带里的邻近构件。只要一个角点归属有歧义，或附近已有模型细节，就让原模型继续显示。没有新增可进入的门、物理碰撞或调查记录。
@@ -52,6 +54,8 @@ QA_OUT=local/light-route node scripts/qa/light-route.mjs --proof
 node scripts/qa/light-table.mjs local/before/desktop local/after/desktop local/before/portrait local/after/portrait
 node scripts/qa/light-table-check.mjs local/light-table/index.html
 ```
+
+发布到静态站时，在生成命令末尾加 `--web`，用 `QA_OUT` 指向一个新的目录。输出的 `index.html` 按内容哈希引用同目录的原图，未重压缩。把整个目录放到 `studies/` 即可，游戏启动时不请求这些文件。验收命令也可以直接传入部署后的网址。
 
 拖动分界线或切换「原版」「新版」查看整张图。在图片之外按左右键切换机位，滑块获得焦点后按左右键微调分界线。验收脚本对完整双视口版本检查九种窗口尺寸，竖屏用浏览器的触摸事件。
 
