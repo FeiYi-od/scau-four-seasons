@@ -55,7 +55,8 @@ class Terrain(unittest.TestCase):
 
     def test_reuse_and_flight_tools_trigger_their_own_checks(self):
         for name in ("components.json", "components.ts", "part-viewer.mjs", "part-shelf.html",
-                     "impact.mjs", "impact.test.mjs", "assembly-impact.mjs", "build_parts.py"):
+                     "impact.mjs", "impact.test.mjs", "assembly-impact.mjs", "build_parts.py",
+                     "part_cache.py", "tree-check.mjs", "tree_parts.py", "grove_blend.py"):
             d = scope([("M", "engine/scripts/inspection/library/" + name)])
             self.assertTrue(d["art"] and d["web"], name)
             self.assertFalse(d["terrain"], name)
