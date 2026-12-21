@@ -1,8 +1,9 @@
 {
   "site": "LS-012",
-  "status": "候选 · 待复核",
+  "status": "独立 Blender 取件记录",
   "installed": false,
-  "change": "仅提供单楼复建脚本和核对资料。整校工程和原始取件均未写入。",
+  "change": "整校工程和原始取件均未写入。游戏按独立装配层加载场地版。",
+  "engineRecord": "docs/model-deviations/exteriors.md",
   "original_audit": {
     "host": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",
     "scene": "00 · R74.4 五山地形巡看",

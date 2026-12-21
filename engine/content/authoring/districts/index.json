@@ -257,6 +257,42 @@
       "note": "东翼与南排分开分页。外梯、退台和滨湖廊外观来自 R79，房间门保持模型原状。西侧外梯落地处据平台与地面补短接阶。"
     },
     {
+      "id": "history-house14",
+      "name": "十四号楼",
+      "area": "history",
+      "codes": [
+        "LS-012"
+      ],
+      "collection": "十四号楼",
+      "asset": "house14",
+      "owner": "district.house14",
+      "anchors": [
+        "district.house14.arrival",
+        "district.house14.east"
+      ],
+      "source": "models/house14/house14.py",
+      "sha256": "1f936feef7345263db94f23b11bde82cc5ef6cd8186dbbe7328be8e39b5249cc",
+      "glbSHA256": "39b5726f42c991cbfb2630ea294706a4d8ae7b1f19642d3b193088119dcbbb0a",
+      "digest": "55bc93dcf306cee3909c1177099994424bbbc1e15857505d7af718ec7d4049b0",
+      "bytes": 10794,
+      "objects": 209,
+      "status": "installed",
+      "bounds": [
+        [
+          -651.91657,
+          -2.42292,
+          84.43141
+        ],
+        [
+          -596.29435,
+          14.95158,
+          98.95962
+        ]
+      ],
+      "parcel": "383469182",
+      "note": "FeiYi-od · PR 30。沿用西、东入口的场地版。北坎和照片推定纵坡另存研究稿。"
+    },
+    {
       "id": "history-thirteen",
       "name": "十三号楼 · 校友会",
       "area": "history",
@@ -1202,6 +1238,43 @@
       ],
       "parcel": "205495150",
       "note": "沿原 129 米看台长轴布置，按五色坐阶的上层板分排注册座位。保留径向楼梯、上下通廊和外挑拱架。"
+    },
+    {
+      "id": "yanshan-dorm-8",
+      "name": "燕山区研究生宿舍 8 栋",
+      "area": "yanshan",
+      "codes": [
+        "YS-006"
+      ],
+      "collection": "燕山区研究生宿舍 8 栋",
+      "asset": "ys8",
+      "owner": "district.ys8",
+      "anchors": [
+        "district.ys8.arrival",
+        "district.ys8.cafe",
+        "district.ys8.shed"
+      ],
+      "source": "src/districts/yanshan/dorm8.py",
+      "sha256": "a5681deb123d5267f566cb512597240ecc1210ff25d27509118d147a406f0148",
+      "glbSHA256": "8c70a2048e7a9b9dcde3cdd1522e052b5fd26843b262cc4614b702d7a57703c8",
+      "digest": "34ec080f50c5586535acb8f2616efc7b450cb12066fb4c69b0de384e80b90b1a",
+      "bytes": 41676,
+      "objects": 1301,
+      "status": "installed",
+      "bounds": [
+        [
+          -120.85,
+          3.66,
+          -622.35
+        ],
+        [
+          -49.24,
+          38.815,
+          -597.22
+        ]
+      ],
+      "parcel": "613936877",
+      "note": "long45343 · PR 43。楼体采用地形校正后的台地高程，北侧车棚、小院和两端坡口就近接地。"
     },
     {
       "id": "yanshan-hospital",

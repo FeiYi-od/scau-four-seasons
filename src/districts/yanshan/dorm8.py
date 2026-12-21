@@ -587,7 +587,7 @@ def north_bike_sheds(m, x0, x1, rng):
 
     # 外排 14 辆电动车（严格留在 y < 622.30 内，不越北路缘）
     placed = 0
-    cand_x = ox0 + 1.4
+    cand_x = ox0 + 1.1  # 首车避让路灯，并为末端第十四辆留位
     while placed < 14 and cand_x < ox1 - 1.4:
         if all(abs(cand_x - wx) > 0.65 for wx in outer_walls):
             ebike(m, f'外排电动车{placed}', cand_x, 621.30 + rng.uniform(-0.08, 0.08),

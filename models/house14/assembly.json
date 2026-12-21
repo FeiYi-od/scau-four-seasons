@@ -4,7 +4,15 @@
   "building": "历史建筑区 · 十四号楼",
   "status": "candidate",
   "installed": false,
-  "scope": "Only in a separate project copy after review.",
+  "scope": "The candidate remains separate from the original R74.4 Blender file.",
+  "engine": {
+    "installed": true,
+    "site": "history-house14",
+    "asset": "house14",
+    "source": "candidate.glb",
+    "excluded": "photo.glb",
+    "assembly": "engine/scripts/inspection/exteriors/history.py"
+  },
   "source": {
     "file": "Wushan-R74.4.blend",
     "sha256": "5d2979f14a2d7dc3b36c8fda8aa8c247806193cbf27b306b5ba87fd7559d4e11",

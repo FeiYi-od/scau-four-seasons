@@ -142,7 +142,8 @@ class YanshanDorm8(unittest.TestCase):
         for required in ('南超市字', '南关东煮字', '南快印字', '幸运咖字北', '幸运咖字西', '门牌字',
                          '南面晾衣杆', '南面挂衣', '北面晾衣杆', '北面挂衣', '小院树干', '东北角树干', '西南角树干'):
             self.assertIn(required, names, required)
-        self.assertGreater(sum(1 for n in names if '电动车' in n), 30)
+        for row, count in (('内排', 18), ('外排', 14), ('小院', 4)):
+            self.assertEqual(sum(n.startswith(row+'电动车') and n.endswith('轮') for n in names), count)
         self.assertGreater(sum(1 for n in names if '充电桩' in n), 0)
 
     def test_storeys_and_bays(self):
