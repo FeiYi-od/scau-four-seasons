@@ -22,7 +22,26 @@ const href=online=>online?'components/index.html':file
 export const entry=(html,online,n)=>html.replace('<!--PARTS-->',
   '<a class="part-link" href="'+href(online)+'">构件图册 · '+n+' 件<span aria-hidden="true"> ↗</span></a>')
 
-export function partBook(folder,data){
+function branchModel(folder,part,world,receiptSHA256){
+  const root=realpathSync(resolve(folder)),key=part.key+'-grove'
+  const raw=read(root,key+'.json'),info=JSON.parse(raw)
+  if(info.version!==1||info.key!==part.key||info.world!==world||info.source!==part.sha256||
+      info.recipe!==receiptSHA256||info.glb!==key+'.glb'||info.triangles!==part.triangles||
+      !Array.isArray(info.size)||info.size.length!==3||info.size.some(n=>!Number.isFinite(n)||n<=0))
+    throw Error('Rebake tree variant '+key)
+  const glb=read(root,key+'.glb',info.sha256),webp=read(root,key+'.webp',info.previewSHA256)
+  const doc=JSON.parse(glb.subarray(20,20+glb.readUInt32LE(12)))
+  const draws=doc.meshes[0].primitives
+  if(glb.length!==info.bytes||glb.toString('ascii',0,4)!=='glTF'||webp.toString('ascii',8,12)!=='WEBP'||
+     doc.nodes.length!==1||doc.meshes.length!==1||draws.length!==info.draws||
+     doc.images.some(m=>m.uri)||doc.buffers.some(m=>m.uri)||doc.extensionsUsed||
+     draws.reduce((n,r)=>n+doc.accessors[r.indices].count,0)!==3*info.lightTriangles)
+    throw Error('Unexpected branch draws or linked resources '+key)
+  return {part:{key,size:info.size,bytes:glb.length,sha256:info.sha256,triangles:info.lightTriangles,
+    materials:doc.materials.length,instances:1,meshes:1,finish:'branch',draws:info.draws},glb,webp,raw}
+}
+
+export function partBook(folder,data,grove){
   const root=realpathSync(resolve(folder))
   const book=JSON.parse(read(root,'parts.json'))
   if(book.schema!==1||book.world!==data.version||!book.previews||book.units!=='m'||!book.items?.length||
@@ -57,8 +76,10 @@ export function partBook(folder,data){
     const part={key,label,category,bytes,size,mount,triangles,finish,instances,meshes,materials,
       source:pin?.title??model.name,names,reference:pin?.reference??receipt.parts[0].owner.file,
       authoring:pin?.file??asset,code:source,view:pick.view,sha256,input:pin?.sha256??receipt.parts[0].modelSHA256}
-    return {part,webp,raw,glb}
+    const variant=grove&&['xy-tree','xy-tree-hero'].includes(key)?branchModel(grove,part,data.version,row.receiptSHA256):undefined
+    return {part,webp,raw,glb,variant}
   })
+  if(grove&&parts.filter(p=>p.variant).length!==2)throw Error('Supply both Xiyuan trees')
   const front=['xy-booth','js-bamboo','xy-pan','hs-study','arena-basket','xy-wood','xy-prep','xy-picnic',
     'hs-ground','xy-till','hs-seat','sc-chair','tai-cabinet','xy-amber','xy-tree-hero']
   const rank=p=>front.includes(p.part.key)?front.indexOf(p.part.key):front.length
@@ -70,8 +91,10 @@ export async function partShelf(items,data,output,online){
   const {outputFiles}=await build({entryPoints:[join(here,'part-viewer.mjs')],write:false,
     bundle:true,platform:'browser',format:'iife',minify:true,target:'es2022',legalComments:'inline'})
   const json=d=>JSON.stringify(d).replaceAll('<','\\u003c')
-  const lookup=items.map(({part,webp})=>({...part,image:'data:image/webp;base64,'+webp.toString('base64')}))
-  const payload=items.map(({part,glb,raw})=>'<script type="application/octet-stream" id="part-'+part.key+'">'+
+  const record=({part,webp,variant},picture)=>({...part,image:picture(webp),
+    ...(variant?{grove:record(variant,picture)}:{})})
+  const lookup=items.map(r=>record(r,webp=>'data:image/webp;base64,'+webp.toString('base64')))
+  const payload=items.flatMap(r=>r.variant?[r,r.variant]:[r]).map(({part,glb,raw})=>'<script type="application/octet-stream" id="part-'+part.key+'">'+
     gzipSync(glb).toString('base64')+'</script><script type="application/json" id="source-'+part.key+'">'+
     json(JSON.parse(raw))+'</script>').join('\n')
   let html=template.replace('/*PARTS*/',()=>json({items:lookup,web:false})).replace('<!--VIEWER-->',
@@ -81,12 +104,12 @@ export async function partShelf(items,data,output,online){
     const dest=join(output,'web','components')
     mkdirSync(dest)
     const written=new Set()
-    const photos=items.map(({part,webp})=>{
+    const photos=items.map(r=>record(r,webp=>{
       const image=hash(webp).slice(0,24)+'.webp'
       if(!written.has(image))writeFileSync(join(dest,image),webp,{flag:'wx'})
       written.add(image)
-      return {...part,image}
-    })
+      return image
+    }))
     const index={schema:1,version:data.version,items:photos}
     html=template.replace('/*PARTS*/',()=>json({items:photos,web:true}))
       .replace('img-src data: blob:',"img-src 'self'").replace('connect-src blob: data:',"connect-src 'none'")

@@ -19,11 +19,12 @@ import {plateHeader} from '../../../src/view/flightPlate'
 
 const online=process.argv.includes('--web')
 const components=process.argv.slice(2).find(s=>s.startsWith('--components='))?.slice(13)
-const inputs=process.argv.slice(2).filter(s=>s!=='--web'&&!(components&&s==='--components='+components))
+const grove=process.argv.slice(2).find(s=>s.startsWith('--grove='))?.slice(8)
+const inputs=process.argv.slice(2).filter(s=>s!=='--web'&&!(components&&s==='--components='+components)&&!(grove&&s==='--grove='+grove))
 const repo=inputs.find(a=>a.startsWith('--districts='))?.slice('--districts='.length)
 const [dest,cacheFolder,...scope]=inputs.filter(a=>!a.startsWith('--districts='))
-if(!dest||components&&!repo||online&&!repo||inputs.some(a=>a.startsWith('--')&&(!a.startsWith('--districts=')||!repo))||repo&&scope.length)
-  throw Error('shelf.mjs <new export dir> [cache dir] [--districts=<community repo> [--web] [--components=<approved kit>] | kind or id ...]')
+if(!dest||grove&&!components||components&&!repo||online&&!repo||inputs.some(a=>a.startsWith('--')&&(!a.startsWith('--districts=')||!repo))||repo&&scope.length)
+  throw Error('shelf.mjs <new export dir> [cache dir] [--districts=<community repo> [--web] [--components=<approved kit> [--grove=<approved variants>]] | kind or id ...]')
 const output=resolve(dest),cache=resolve(cacheFolder??join(output,'cache'))
 const library=fileURLToPath(new URL('.',import.meta.url))
 const world=compile(loadSources('campus'),'campus')
@@ -36,7 +37,7 @@ const fit=surfaceFor(world).layers.fit
 const [filename,nav,list]=['五山校园美术库.html','美术资源索引.json','全项目文件表.json'].map(n=>join(output,n))
 const data={schema:1,map:world.id,version:world.version,...audit,rows}
 const sources=repo?districtSources(repo,data):null
-const parts=components?partBook(components,data):[]
+const parts=components?partBook(components,data,grove):[]
 const count=parts.length
 const engineering=join(output,'共建工程索引.json')
 const {outputFiles}=await build({entryPoints:[join(library,'shelf-render.mjs')],write:false,

@@ -40,7 +40,7 @@ try{
     await page.locator('a.part-link').click()
     await page.waitForSelector('.tile')
     assert.equal(await page.locator('.tile').count(),items.length)
-    assert.equal(await page.locator('[id^="part-"]').count(),web?0:items.length)
+    assert.equal(await page.locator('[id^="part-"]').count(),web?0:items.length+items.filter(x=>x.grove).length)
     await page.evaluate(async()=>Promise.all([...document.querySelectorAll('.tile img')].map(i=>{i.loading='eager';return i.decode()})))
     await check()
     await snap('grid')
@@ -82,6 +82,36 @@ try{
     await page.keyboard.press('Escape')
     await page.waitForSelector('#item',{state:'hidden'})
     assert.equal(await page.evaluate(()=>document.activeElement.dataset.key),first.key)
+    const treeRow=items.find(x=>x.grove)
+    if(treeRow){
+      await page.locator('#search').fill('轻量')
+      assert.equal(await page.locator('.tile').count(),items.filter(x=>x.grove).length)
+      await page.locator('.tile[data-key="'+treeRow.key+'"]').click()
+      assert.equal(await page.locator('#id').textContent(),treeRow.grove.key)
+      await check()
+      await snap('grove')
+      if(!web){
+        await page.locator('#look').click()
+        await page.waitForSelector('#camera button',{timeout:8000})
+        const pending=page.waitForEvent('download')
+        await page.locator('.buttons button').first().click()
+        const asset=await pending
+        assert.equal(asset.suggestedFilename(),treeRow.grove.key+'.glb')
+        const model=readFileSync(await asset.path())
+        assert.equal(createHash('sha256').update(model).digest('hex'),treeRow.grove.sha256)
+      }
+      for(const [index,r] of [[0,treeRow],[1,treeRow.grove]]){
+        const option=page.locator('#level button').nth(index)
+        if(small)await option.tap()
+        else await option.click()
+        assert.equal(await option.getAttribute('aria-pressed'),'true')
+        assert.equal(await page.locator('#id').textContent(),r.key)
+        if(!web)await page.waitForSelector('#camera button',{timeout:10000})
+        await check()
+      }
+      await page.keyboard.press('Escape')
+      await page.locator('#search').fill('')
+    }
     await page.evaluate(()=>{document.documentElement.dir='rtl';document.documentElement.style.fontSize='200%'})
     await check()
     await openFirst()

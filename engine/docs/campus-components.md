@@ -68,6 +68,22 @@ build_campus_parts --package "$JOB/stage" --previews "$JOB/thumb" --out "$KIT"
 
 原生集合保留 Blender 材质，轻便 GLB 使用顶点角颜色保存程序底色，保留实时日照和天气。单件游戏网格沿用已登记的原始通道。复用时按底面、吊点或树根放置。高精树先看三角面数量，远景与批量绿化优先用地图已有公共树种。几何和材质的复用不会自动注册座位、门扇、碰撞或玩法。保留独立 ID，按实际位置设置朝向和可达范围。
 
+## 西园乔木的近景和成排种植
+
+两棵西园乔木分别有 120 和 184 处细枝。展开索引后，位置和法线相同的细枝可以共用六种投影几何。各自的叶色、朝向、主干和原树根不变。成排种植版只把细枝烘焙为互相交叉的带透明度贴图的面片，近景原件仍保留在初始包。两个模型不应同时显示。透明片的外框会增大模型包围盒，树干的接触数据仍应来自原件。
+
+已有含 `xy-tree`、`xy-tree-hero` 的 `KIT` 时，从 `engine/` 运行下列命令。使用 NumPy、SciPy、Pillow、Chrome 和 Blender。前三步都是制作端工具，不改游戏运行资源。
+
+~~~sh
+python3 "$K/tree_parts.py" "$KIT" "$JOB/grove"
+node "$K/tree-check.mjs" "$KIT" "$JOB/grove" "$JOB/views"
+blender --background --factory-startup --offline-mode --disable-autoexec --threads 3 \
+  --python-exit-code 1 --python "$K/grove_blend.py" -- \
+  "$KIT" "$JOB/views/parts" "$JOB/西园乔木 · 成排种植.blend"
+~~~
+
+核对 `views/render.json` 与 9 组同机位图，尤其是仰视、俯视和小尺寸的树冠面积。将新生成的 .blend 与原库放到同一资产库目录，沿用其绿化分类。生成图册时在下一段的 `shelf.mjs` 命令后追加 `--grove="$JOB/views/parts"`，搜索“轻量”并切换版本。整组不含未核验来源的外部贴图。只有完整离线图册提供下载。
+
 ## 给协作者查阅
 
 ~~~sh

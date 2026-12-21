@@ -76,6 +76,9 @@ body:has(dialog[open]){overflow:hidden}
 .facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:24px}
 .facts dd{font-size:1.25rem;font-weight:600;margin-block-start:3px}
 dl.data{display:grid;grid-template-columns:4.4em 1fr;gap:11px 14px;font-size:.9375rem;align-items:baseline}
+#level{display:flex;gap:4px;margin-top:15px;background:var(--soft);border-radius:9px;padding:4px}
+#level button{flex:1;padding:7px 5px;border-radius:7px;font-size:.96rem;min-height:44px}
+#level button[aria-pressed=true]{color:var(--paper);background:var(--accent);font-weight:650}
 #marker{margin-block:18px;color:var(--warm);font-size:.9375rem}
 .buttons{margin-block-start:22px}
 details{margin-top:22px;font-size:.875rem}
@@ -153,6 +156,7 @@ code{font-size:.875rem;line-height:1.55;display:block;padding:12px;background:va
 <div class="stage"><div class="figure"><img id="photo" alt=""></div>
 <button class="lineButton" id="look">查看三维模型</button><div id="camera" hidden></div></div>
 <div id="facts"><h2 id="name"></h2><span id="id"></span>
+<div id="level" role="group" aria-label="选择模型精度" hidden><button>近景原件</button><button>成排种植</button></div>
 <dl class="facts"></dl><dl class="data"></dl>
 <p id="marker" hidden></p>
 <div class="buttons"></div><div id="state" role="status"></div>
@@ -202,7 +206,7 @@ function display(){
   const terms=search.value.trim().toLowerCase().split(/\s+/)
   const visible=items.filter(r=>{
     if(group!=='全部'&&r.category!==group)return false
-    const text=[r.source,r.key,r.label,r.category,r.authoring,...r.names].join(' ').toLowerCase()
+    const text=[r.source,r.key,r.label,r.category,r.authoring,r.grove?r.grove.key+' 轻量 成排种植 远景':'',...r.names].join(' ').toLowerCase()
     return terms.every(q=>text.includes(q))
   })
   if(sort.value==='faces')visible.sort((a,b)=>a.triangles-b.triangles)
@@ -223,7 +227,7 @@ function display(){
     make(tile,'b',r.label)
     const meta=make(tile,'span',null,'meta')
     make(meta,'span',r.source.replace('南区 · 综合体育馆竞赛馆','南区体育馆').replace(/ · .*/,'').replace(/ V\d+$/,''))
-    make(meta,'span',number.format(r.triangles)+' 面')
+    make(meta,'span',r.grove?'含轻量版':number.format(r.triangles)+' 面')
     tile.onclick=()=>openPart(r)
   }
 }
@@ -252,7 +256,16 @@ function exitView(){
   $('#look').hidden=web
   camera.hidden=true
 }
-function openPart(r){
+function openPart(base,light=!!base.grove){
+  const r=light?{...base,...base.grove}:base
+  const swap=item.open&&!!$('.stage canvas')
+  const level=$('#level')
+  level.hidden=!base.grove
+  const options=Array.from(level.querySelectorAll('button'))
+  options.forEach((b,i)=>{
+    b.setAttribute('aria-pressed',String(i===Number(light)))
+    b.onclick=()=>{if(i!==Number(light))openPart(base,!!i)}
+  })
   current=r;notice('')
   exitView()
   $('#name').textContent=r.label
@@ -267,13 +280,14 @@ function openPart(r){
     make(box,'dt',['宽 X','深 Y','高 Z'][i]+' · 米')
     make(box,'dd',v.toFixed(3))
   })
-  const finish={'cycles-corner':'原材质烘焙为顶点色',original:'保留原 GLB 材质',assembly:'原部件组合导出'}
+  const finish={branch:'保留树干与主枝，细枝烘焙成贴图','cycles-corner':'原材质烘焙为顶点色',original:'保留原 GLB 材质',assembly:'原部件组合导出'}
   for(const [label,value] of [['基点',mount[r.mount]],['模型',number.format(r.triangles)+' 个三角面 · '+r.materials+' 种材质'],
-    ['组合',r.instances+' 个实例 · '+r.meshes+' 份网格'],['表面',finish[r.finish]]]){
+    ['组合',light?'单株 · '+r.draws+' 次绘制':r.instances+' 个实例 · '+r.meshes+' 份网格'],['表面',finish[r.finish]]]){
     make($('.data'),'dt',label);make($('.data'),'dd',value)
   }
-  $('#marker').hidden=!tips[r.key]
-  $('#marker').textContent=tips[r.key]??''
+  const hint=base.grove?(light?'原树根位置不变。尺寸包含透明枝片边界，碰撞请沿树干设置。':'保留原作枝叶实例，适合近景和修改。成排种植可切到轻量版。'):tips[r.key]
+  $('#marker').hidden=!hint
+  $('#marker').textContent=hint??''
   const origin=$('#origin')
   origin.replaceChildren()
   $('details').open=false
@@ -281,10 +295,12 @@ function openPart(r){
   make(origin,'p',r.reference,'note')
   make(origin,'p','原件 SHA-256','note')
   make(origin,'code',r.input)
-  const command='node --import tsx scripts/inspection/library/components.ts local/选件-'+r.key+' '+r.key
+  const command=light?'python3 scripts/inspection/library/tree_parts.py 五山校园构件 乔木轻量件':
+    'node --import tsx scripts/inspection/library/components.ts local/选件-'+r.key+' '+r.key
   make(origin,'p','在含有此配方的源码版本中进入 engine 目录，生成独立选件目录。若已存在同名目录，请修改输出名。','note')
   make(origin,'code',command)
-  if(r.code)make(origin,'p','这件需要另备 '+r.authoring+'，烘焙时使用参数 --source '+r.code+'=原件路径。','note')
+  if(light)make(origin,'p','这组轻量件需要已核验的西园乔木两份原件和构件清单。','note')
+  else if(r.code)make(origin,'p','这件需要另备 '+r.authoring+'，烘焙时使用参数 --source '+r.code+'=原件路径。','note')
   make(origin,'p','GLB SHA-256','note')
   make(origin,'code',r.sha256)
   $('.buttons').replaceChildren()
@@ -302,8 +318,8 @@ function openPart(r){
     },true)
     control('保存来源记录',()=>save(document.getElementById('source-'+r.key).textContent,r.key+'.json','application/json'))
   }
-  item.showModal()
-  item.scrollTop=0
+  if(!item.open){item.showModal();item.scrollTop=0}
+  if(swap&&!web)$('#look').click()
 }
 $('#look').onclick=async()=>{
   const token=++serial
@@ -320,7 +336,7 @@ $('#look').onclick=async()=>{
     await window.componentViewer.open(canvas,data,r.view)
     if(token!==serial)return
     camera.hidden=false
-    camera.querySelector('button').focus({preventScroll:true})
+    if(!$('#level').contains(document.activeElement))camera.querySelector('button').focus({preventScroll:true})
     notice('')
   }catch{
     if(token!==serial)return
