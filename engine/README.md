@@ -6,6 +6,8 @@
 
 **五山足迹**　按 **P** 打开手机，点「五山足迹」查看成就。添加成就先看[内置条件](content/packs/campus.footprints.json)和[扩展示例](../game/FOOTPRINTS.md)。引擎负责[判定事件来源](src/systems/milestoneInput.ts)、[记录进度](src/systems/milestones.ts)、[解锁提示](src/ui/stampNotice.ts)和[留影](src/view/keepsakes.ts)。修改后可用[浏览器验收脚本](scripts/qa/footprints.mjs)复测。
 
+[五山同行 · 联机指南](docs/multiplayer.md)　用 `npm run rooms:pack` 打本地包。进入校园后按 **F2**，或在游戏手机打开「同行」。可以和朋友约羽毛球、踢五人制、观战，或找小宁接一份饭，一起送去体育馆。另见[开房速查](docs/room-quickstart.md)和[房间服务协议](docs/room-server.md)。
+
 [校园光影与建模](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261221.3/engine)可以在[创客空间](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#district.maker18.door)按 **P**，点手机顶部的天气卡片切到夜晚。沿[宁荫湖](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.ningyin)看夕阳，或在[光影对照页](https://kevinyoung-kw.github.io/scau-four-seasons/studies/)拖动分界线。新版本增加灯具遮光、树冠与花槽细节、随天色变化的窗面，并减少不可见水面的重复绘制。召车到身边后会保留正在跟随的路线。改灯具先看[灯光接入](docs/practical-lighting.md)，复查取景、外墙来源与性能请看[现场验收](docs/visual-fieldwork.md)。
 
 [羽毛球与小巴](https://github.com/KevinYoung-Kw/scau-four-seasons/tree/wushan-engine-20261221.2/engine)可以从[四楼 4 号场](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#sport.bird.4)或[泰山九栋站](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#shuttle.taishan9)进入。按 **E** 约球，或按 **P** 打开「呼叫小八」。[羽毛球单打](docs/badminton-singles.md)讲解球友如何从长凳起身、走到场上和归座。[紫荆环线](docs/zijing-loop.md)说明拦车、选站、乘客上下车和调车条件。

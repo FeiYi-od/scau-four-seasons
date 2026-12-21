@@ -55,7 +55,12 @@
     "test:tour": "node scripts/qa/tour.mjs",
     "art:clearance": "node --import tsx scripts/inspection/fitting-room/clearance.mjs",
     "art:room": "node scripts/inspection/fitting-room/build.mjs --shipped art/portraits",
-    "art:try": "node scripts/art/try-outer.mjs"
+    "art:try": "node scripts/art/try-outer.mjs",
+    "rooms": "tsx scripts/rooms/main.ts",
+    "rooms:bundle": "node scripts/rooms/bundle.mjs local/wushan-room.mjs",
+    "test:rooms": "tsx --test --test-concurrency=1 tests/room*.test.ts",
+    "rooms:pack": "node scripts/build.mjs --map=campus --community && node scripts/rooms/package.mjs",
+    "test:rooms:browser": "node scripts/qa/rooms.mjs"
   },
   "dependencies": {
     "@dimforge/rapier3d-compat": "0.19.3",
@@ -65,11 +70,13 @@
   "devDependencies": {
     "@types/node": "22.15.30",
     "@types/three": "0.183.1",
+    "@types/ws": "8.18.2",
     "esbuild": "0.25.12",
     "meshoptimizer": "1.0.1",
     "playwright-core": "1.64.1",
     "tsx": "4.20.5",
     "typescript": "5.9.3",
+    "ws": "8.23.4",
     "zod": "4.1.12"
   }
 }

@@ -39,7 +39,7 @@ function open(){
 }
 export const {manifest,resources}=open()
 export const params=new URLSearchParams(location.search)
-export const route=location.hash.substring(1)||manifest.preview?.arrival||''
+export const route=(location.hash.startsWith('#room=')?'':location.hash.substring(1))||manifest.preview?.arrival||''
 export const mapId=params.get('map')||(Object.hasOwn(manifest.maps,route)?route:Object.keys(manifest.maps)[0])
 export function pathFor(file:FileRef){return file.path.replace('.gz','.'+file.sha256.slice(0,12)+'.gz')}
 export const inflate=resources.read

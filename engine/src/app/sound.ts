@@ -66,6 +66,7 @@ export class AudioBus{
       for(const sound of soundBatch(w,events))this.play(sound)
     })
   }
+  remote(sound:Cue){this.play(sound)}
   private play(sound:Cue){
     if(this.take){
       if(this.take.events.length>=3072)this.take.overrun=true

@@ -83,10 +83,11 @@ export class Neighbours{
       compile(objects,map,event.item)
     })
   }
-  update(s:TravelState,dt:number,offer?:Offer){
+  update(s:TravelState,dt:number,offer?:Offer,shared?:{resident?:{id:string;elapsed:number;face?:Vec};onPitch:boolean}){
     this.marks.frame(this.w,s)
     const q=s.social,t=s.tick,observer=s.actor.p,rows:Participant[]=[]
-    teamRows(this.w,s,rows)
+    if(!shared?.onPitch)teamRows(this.w,s,rows)
+    const sharedLine=shared?.resident
     if(!q){this.participants.update(observer,t,dt,rows);return}
     const b=q.match
     this.local.update(observer,t,dt,q.reply?.id,q.people,q.reply?.tick)
@@ -110,16 +111,17 @@ export class Neighbours{
         peer:kind==='reader'?q.people['town.wen']?.p:kind==='artist'?q.people['town.qiao']?.p:undefined,
         paused:kind==='artist'&&q.contacts?.some(c=>c.who===id&&c.topic==='blank'&&c.choice==='pause')}
       // Only the seated reader turns her head independently of the stool.
+      const line=sharedLine?.id===id&&!q.reply?sharedLine:undefined
       const yaw=kind==='reader'?e.yaw??0:m.yaw
       const row={id,prop,p:feet(m,t),bound:boundPose(m,t),lace:m.lace&&laceAt((t-m.lace.at)/HZ),yaw,pitch:m.pitch,velocity:m.v,stride:m.stride,outfit:r.outfit,face:r.face,
         appearance:r.appearance,overlay:m.appearance,
-        speech:ago(q.reply?.id===id?q.reply.tick:b?.call?.who===id?b.call.tick:undefined),
+        speech:line?.elapsed??ago(q.reply?.id===id?q.reply.tick:b?.call?.who===id?b.call.tick:undefined),
         team:slot?.team??(venue&&kit?venue.roster[0]===id||venue.extra?.roster[0]===id?'jade':'amber':'none'),camo:r.camo&&(!styled||r.face!=='lin'||hosting),
         toy:kit?this.w.defs.get(kit.id)!.resident!.kit==='kit.sun'?'kit.sun':kit.grip?.handling?.stance==='long'?'kit.wave':'kit.toy':undefined,
         coach:r.courtMentor?courtCue(this.w,id):undefined,
-        headYaw:kind==='reader'?wave(m.yaw-yaw+(m.headYaw??0)):m.headYaw,crouch:m.crouch,observing:m.intent==='greet'||m.intent==='watch'&&m.reason==='guiding',
+        headYaw:line?.face?clamp(wave(look(m.p,line.face)-yaw),-.76,.76):kind==='reader'?wave(m.yaw-yaw+(m.headYaw??0)):m.headYaw,crouch:m.crouch,observing:m.intent==='greet'||m.intent==='watch'&&m.reason==='guiding',
         focus:m.intent==='play'&&m.reason==='sight'?1:m.intent==='support'||m.intent==='search'?.48:0,
-        tag:ago(slot?.tag),fire:ago(slot?.fire),wave:signal&&cue!==undefined?cue*1.43:cue,offer:offer?.host===id?offer:undefined,
+        tag:ago(slot?.tag),fire:ago(slot?.fire),wave:line?.elapsed??(signal&&cue!==undefined?cue*1.43:cue),offer:offer?.host===id?offer:undefined,
         floor:kind==='reader'||this.walkers.has(id)||r.offer&&this.w.society.games.has(r.offer)?this.floor:kit?this.grass:undefined,
         gesture:signal||q.intro?.host===id?'guide':q.reply?.id===id&&q.reply.kind==='offer'&&!q.reply.page&&r.inviteRange?'invite':'speak',
         guideYaw:signal?m.yaw+signal*clamp(signal*(m.headYaw??0),.31,.78):
