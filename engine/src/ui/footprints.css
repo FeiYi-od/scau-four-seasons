@@ -272,11 +272,12 @@
      the full touch dial even on phones where the actual map is narrower. */
   .touch.immersive #play:not(.ws-playing) + #score{
     max-width:calc(100vw - var(--left) - var(--right) - min(166px,48vw) - 8px);
-    padding:9px 8px;gap:5px;border-radius:13px;font-size:14px;line-height:1.28;
+    padding:8px 6px;gap:4px;border-radius:13px;font-size:14px;line-height:1.28;
     width:max-content;white-space:normal;overflow-wrap:anywhere;text-wrap:balance
   }
+  .touch.immersive #score b{min-width:2em}
   .touch.immersive #score svg{width:18px;height:18px}
-  .touch.immersive #score span{font-size:13px;font-variant-numeric:tabular-nums}
+  .touch.immersive #score span{font-size:13px;line-height:1.16;font-variant-numeric:tabular-nums}
   .touch.immersive #play:not(.ws-playing) #stamp-note,
   .touch.immersive #play:not(.ws-playing) + #score{
     top:calc(var(--top) + 61px);right:var(--right);left:auto;transform:none
