@@ -107,6 +107,15 @@ export class History {
     if(this.notifying)throw Error('observer-read-only')
     this.retained=this.lineage(ids)
   }
+  /** Read provenance on the hot path without scanning the history for children. */
+  automated(event:Fact){
+    let current:Fact|undefined=event
+    for(let n=0;current&&n<64;n++){
+      if(current.origin==='agent'||current.origin==='debug')return true
+      current=current.cause===undefined?undefined:this.fact(current.cause)
+    }
+    return false
+  }
   /** Chronological causal path. An absent root is explicit, not inferred. */
   trace(id:number,limit=64){
     if(!Number.isSafeInteger(id)||id<1||!Number.isSafeInteger(limit)||limit<1||limit>256)throw Error('invalid-event')

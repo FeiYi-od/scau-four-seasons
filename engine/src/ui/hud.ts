@@ -1,5 +1,6 @@
+import {StampNotice} from './stampNotice'
 import {Milestones} from '../systems/milestones'
-import {campusMilestones} from '../adapters/campusMilestones'
+import {bindMilestones} from '../adapters/campusMilestones'
 import {Viewfinder,viewfinder} from './viewfinder'
 import {SportHud} from './sportHud'
 import {singlesFrame} from './singles'
@@ -114,7 +115,7 @@ export class HUD{
   private locator:Locator
   private lastUpdate=-1
   private releaseTouch=(_keepWalk?:boolean)=>{}
-  constructor(readonly w:World,readonly view:View,readonly controls:Controls,capture=false){
+  constructor(readonly w:World,readonly view:View,readonly controls:Controls,capture=false,replaying=()=>false){
     const root=this.root
     const atlas=this.atlas=new Atlas(w)
     this.pushCarts=w.rides.filter(e=>e.ride?.cart).map(e=>e.id)
@@ -142,7 +143,7 @@ export class HUD{
         <section id="handset" tabindex="-1" role="dialog" aria-label="随身手机" aria-modal="true"></section>
       </div>
       <section id="world-map" hidden role="dialog" aria-modal="true" aria-label="世界地图" tabindex="-1"></section>
-      <div id="messages" role="status"></div><div id="stamp-note" role="status" aria-live="polite"></div><pre id="diagnostic"></pre>
+      <div id="messages" role="status"></div><div id="stamp-note" role="status" aria-live="polite" aria-atomic="true" hidden></div><pre id="diagnostic"></pre>
       ${viewfinder()}
       <button data-action="hud" id="resume" hidden aria-label="恢复界面">${ico('eye')}</button>
       <input type="file" id="restore-file" accept=".json,application/json" hidden>`
@@ -189,19 +190,18 @@ export class HUD{
       }catch{this.notice('无法恢复，文件无效或世界版本不同','info')}
     })
     w.events.subscribe(list=>list.forEach(e=>this.receive(e)))
-    if(w.def.id==='campus'){
+    if(w.def.milestones?.length){
       let shelf:Storage|undefined
       if(!capture&&!w.debug)try{shelf=window.localStorage}catch{/* private browsing */}
-      const stamps=this.phone.stamps=new Milestones(campusMilestones,w.def.id,shelf)
-      const note=this.cache['stamp-note']
-      let timer:number|undefined
+      const stamps=this.phone.stamps=new Milestones(bindMilestones(w.def.milestones),w.def.id,shelf)
+      const notice=this.phone.stampNotice=new StampNotice(this.cache['stamp-note'],rank=>this.sound.award(rank))
+      if(shelf)addEventListener('storage',e=>{
+        if(e.key===stamps.storageKey&&e.storageArea===shelf)stamps.sync(e.newValue)
+      })
       w.events.subscribe(list=>{
+        if(replaying())return
         const earned=stamps.observe(w,list)
-        if(!earned.length||this.muted||this.photo)return
-        note.innerHTML=ico('medal')+'<div><small>五山足迹 · 获得成就</small><b>'+esc(earned.map(a=>a.title).join(' · '))+'</b></div>'
-        note.classList.add('show')
-        clearTimeout(timer)
-        timer=window.setTimeout(()=>note.classList.remove('show'),3400)
+        if(earned.length&&!this.muted)notice.push(earned)
       })
     }
     this.buttons()
@@ -480,6 +480,7 @@ export class HUD{
       case 'pace':this.notice(id==='walk'?'步行':'小跑','walk',850);break
       case 'escape':case 'phone-back':
         if(this.worldMap.open)this.close()
+        else if(p.page==='footprints'&&p.stampOpen)p.albumAction('stamp-return')
         else if(p.recovery){p.recovery=undefined;p.show('saves')}
         else if(p.page==='album'&&p.gallery.zoomed)p.gallery.grid()
         else if(p.garageBack())break
@@ -521,7 +522,7 @@ export class HUD{
         break
       case 'inspect-shot':p.gallery.inspect(Number(id));break
       case 'album-grid':p.gallery.grid();break
-      case 'stamp-tab':p.show('footprints',id);break
+      case 'stamp-tab':case 'stamp-open':case 'stamp-alerts':case 'stamp-return':p.albumAction(name,id);break
       case 'footprints':case 'wallpapers':case 'github':case 'shuttle':case 'album':case 'library':case 'powers':
       case 'missions':case 'gear':case 'home':case 'help':case 'settings':case 'garage':case 'rides':case 'activities':case 'saves':case 'closet':case 'models':case 'worlds':
         this.open(name);break
@@ -1055,6 +1056,9 @@ export class HUD{
     this.phone.advance(dt)
     this.sound.update(this.paused)
     this.community.frame(!this.controls.active||this.muted||this.photo,v.eyeView)
+    const award=this.phone.stampNotice
+    if(award?.busy)award.frame(performance.now(),document.hidden||this.phone.open||this.editing||this.muted||
+      this.photo||!!v.cinema||!!v.transit?.active||this.worldMap.open||!!this.subtitle)
     if(this.paused)return
     if(dt>0){
       this.fps+=.05*(1/dt-this.fps)

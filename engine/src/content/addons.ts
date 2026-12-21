@@ -21,6 +21,7 @@ export const AddonSchema=z.strictObject({
     title:PackSchema.shape.title,
     actions:z.array(z.unknown()).max(128).optional(),
     rules:z.array(z.unknown()).max(512).optional(),
+    milestones:z.array(z.unknown()).max(32).optional(),
     apps:z.array(z.unknown()).max(32).optional()
   })
 })
@@ -57,7 +58,7 @@ export function mountAddon(input:unknown,source:unknown,file:string,origin:strin
   for(const key of Object.keys(ports))if(!used.has(key))throw Error('unused-port '+origin+' '+key)
   const data:Pack=PackSchema.parse({schema:1,id:addon.id,map:link.map,requires:link.requires,entities:[],...content})
   const origins:Record<string,string>={}
-  for(const table of ['apps','actions','rules'] as const){
+  for(const table of ['apps','actions','rules','milestones'] as const){
     data[table]?.forEach((row,i)=>{origins[row.id]=origin+'#/content/'+table+'/'+i})
   }
   return {file,origins,data,generated:true,mount:{source:origin,bindings:link.bindings,ports}}

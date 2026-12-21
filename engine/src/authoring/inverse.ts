@@ -7,7 +7,7 @@ import {ensure} from './contract'
 import {sourceHash} from './storage'
 
 type Original={tx:Proposal;before:string|null;afterHash:string|null}
-type Section='entities'|'paths'|'apps'|'rules'|'actions'
+type Section='entities'|'paths'|'apps'|'rules'|'actions'|'milestones'
 type Row={id:string}
 
 /** Restore removed rows near surviving neighbours. Do not reshuffle the

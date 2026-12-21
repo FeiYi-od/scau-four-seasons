@@ -12,7 +12,7 @@ import {ensure} from './rehearse'
 
 export const apps=(d:WorldDef)=>d.apps??[]
 export const compatibility=(d:WorldDef)=>d.compatibility??null
-export const kinds=['entity','slot','activity','rule','path','asset','app','entry'] as const
+export const kinds=['entity','slot','activity','rule','path','asset','app','entry','milestone'] as const
 type Node={kind:typeof kinds[number];name:string;value:unknown;host?:Entity;parent?:string}
 export function nodes(d:WorldDef){
   const index=new Map<string,Node>()
@@ -21,6 +21,7 @@ export function nodes(d:WorldDef){
     for(const slot of e.seat?.slots??[])
       index.set(e.id+'.'+slot.id,{kind:'slot',name:e.name,value:slot,host:e,parent:e.id})
   }
+  for(const m of d.milestones??[])index.set(m.id,{kind:'milestone',name:m.title,value:m})
   for(const a of d.actions)index.set(a.id,{kind:'activity',name:a.title,value:a})
   for(const r of d.rules)index.set(r.id,{kind:'rule',name:r.on.type,value:r})
   for(const p of d.paths)index.set(p.id,{kind:'path',name:p.id,value:p})
@@ -75,6 +76,7 @@ export function channels(d:WorldDef){
     if(a.progress)listen(a.id,a.progress)
     for(const s of a.steps??[])listen(a.id,s.on)
   }
+  for(const m of d.milestones??[])listen(m.id,m.on)
   for(const app of apps(d))for(const e of app.entries){
     if(e.when)link('flag.'+e.when.key,'readers',app.id+'.'+e.id)
   }
@@ -137,7 +139,7 @@ export function resources(d:WorldDef){
   const counts={...cost(d),logicBytes,coreMapBytes,assetBytes:total(),largestPageBytes,
     atlasPages:a?.pages.length??0,contactFaces:a?.triangles??0,
     modelTriangles:models.reduce((n,m)=>n+m.triangles,0),
-    rules:d.rules.length,actions:d.actions.length,apps:apps(d).length,entities:d.entities.length}
+    rules:d.rules.length,actions:d.actions.length,apps:apps(d).length,milestones:d.milestones?.length??0,entities:d.entities.length}
   return {files:Object.fromEntries(items),counts}
 }
 const amount=z.number().int().nonnegative().safe()
@@ -145,7 +147,7 @@ const sha=z.string().regex(/^[a-f0-9]{64}$/)
 const metrics=z.strictObject({
   dynamic:amount,props:amount,slots:amount,zonePairs:amount,logicBytes:amount,coreMapBytes:amount,
   assetBytes:amount,largestPageBytes:amount,atlasPages:amount,contactFaces:amount,modelTriangles:amount,
-  rules:amount,actions:amount,apps:amount,entities:amount
+  rules:amount,actions:amount,apps:amount,milestones:amount.optional(),entities:amount
 })
 export const budgetSchema=metrics.extend({deltaBytes:amount,deltaPages:amount}).partial()
 export const manifestSchema=z.strictObject({

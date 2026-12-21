@@ -6,11 +6,12 @@ import {loadSources} from '../src/content/load'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import type {Fact} from '../src/kernel/events'
-import {campusMilestones} from '../src/adapters/campusMilestones'
+import {bindMilestones} from '../src/adapters/campusMilestones'
 import {Milestones} from '../src/systems/milestones'
 
 await ready()
 const campus=compile(loadSources('campus'),'campus')
+const campusMilestones=bindMilestones(campus.milestones)
 const landed=(id:number):Fact=>({type:'flight.landed',id,tick:id,origin:'physics',subject:'player',data:{distance:30}})
 
 test('footprints / a single award survives new timelines, duplicate deliveries, and a browser reload',()=>{

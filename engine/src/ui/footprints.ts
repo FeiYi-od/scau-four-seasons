@@ -1,51 +1,89 @@
 // SPDX-License-Identifier: MIT
-import {esc,ico,type Icon} from './icons'
+import {esc,ico} from './icons'
+import {medallion,rankName} from './stampArt'
+import {modeName,type StampNotice} from './stampNotice'
 import type {Milestones,Milestone} from '../systems/milestones'
 
 const tabs={all:'全部',earned:'已获得',locked:'待发现'}
 export type AlbumTab=keyof typeof tabs
 export const albumTab=(id:string):AlbumTab=>Object.hasOwn(tabs,id)?id as AlbumTab:'all'
-const icons:Record<string,Icon>={
-  'arena.walk':'walk','arena.basket':'ball','arena.sprint':'timer','arena.bird':'medal',
-  'campus.two-wheels':'bike','campus.bus':'bus','campus.lunch':'box','campus.flight':'up',
-  'campus.west-lake':'moon','arena.garage':'garage','arena.parking':'check'
-}
 const date=new Intl.DateTimeFormat('zh-CN',{year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hour12:false})
-const scene=`<svg viewBox="0 0 272 114" preserveAspectRatio="xMaxYMax slice" aria-hidden="true">
-  <circle cx="216" cy="41" r="20" fill="#ffcb7e"/>
-  <path fill="#6ea890" d="M0 85Q45 68 100 86T186 69T272 48V114H0Z"/>
-  <path fill="#a3cdb0" d="m110 104 36-30 31 14 45-22 50-8v56H110Z"/>
-  <path d="M157 85q13-6 15-27m-13 9 15 5 9-11m59 16q-5-22 11-44m-21 4 14 12 12-3" stroke="#1b6059" stroke-width="3" fill="none"/>
-  <path fill="#25766a" d="M151 55q-7-14 11-11 14-18 18 1 15-3 9 13-7 12-26 6-15 2-12-9M216 28q-1-13 13-14 13-20 25 0 30-4 24 20-12 16-36 5-26 6-26-11"/>
-  <path fill="#114e4a" d="M0 94q28 4 61-1 46-9 92-2 41 6 119-15v38H0Z"/>
-  <g fill="#ffdfa4"><path d="M166 93V69l52-7 37 8v17l-37 9Z"/><path fill="#e2a76e" d="M218 62v34l37-9V70Z"/></g>
-  <path stroke="#166258" stroke-width="4" fill="none" d="m168 76 49-7 36 7m-83 5 46-6 36 6m-81 5 44-5 36 5"/>
-  <path d="M110 114Q140 91 175 91l48 2 49-10v31" fill="#145854"/>
-  <path d="M161 114q60-18 29-22" fill="none" stroke="#f7db98" stroke-width="3" stroke-dasharray="5 4"/>
-  <path d="m175 22 5 2 4-4 m1 11 4 1 4-3" stroke="#bce0c9" fill="none" stroke-linecap="round"/>
-</svg>`
+const when=(at:number)=>'<time datetime="'+new Date(at).toISOString()+'">'+date.format(at)+'</time>'
 
-function entry(rule:Milestone,book:Milestones){
-  const {at,count}=book.stamp(rule.id),hidden=rule.secret&&!at
-  const goal=rule.goal??1,progress=goal>1&&!at
-  const text=hidden?rule.secret!:rule.hint
-  return '<li data-stamp="'+esc(rule.id)+'" class="'+(at?'collected':'waiting')+'">'+
-    '<i>'+ico(hidden?'etc':icons[rule.id]??'medal')+'</i>'+
-    '<div><strong>'+esc(hidden?'隐藏足迹':rule.title)+'</strong><p>'+esc(text)+'</p>'+
-    (progress?'<div class="stamp-meter"><progress value="'+count+'" max="'+goal+'" aria-label="达成进度"></progress>'+count+' / '+goal+'</div>':'')+
-    (at?'<time datetime="'+new Date(at).toISOString()+'">'+ico('check')+esc(date.format(at))+'</time>':'')+'</div></li>'
+// Reuse the exact illustrated plate from the opening, including the
+// embedded offline copy. Do not keep the removed loading DOM alive.
+const lake=typeof document==='undefined'?'':document.querySelector<HTMLImageElement>('#boot .ws-lake .ws-back img')?.dataset.plate
+export function developPrint(panel:HTMLElement,ready:()=>void){
+  const banner=panel.querySelector<HTMLImageElement>('.stamp-landscape')
+  if(banner&&lake)banner.src=lake
+  const pending=Array.from(panel.querySelectorAll<HTMLImageElement>('.stamp-art,.stamp-landscape[src]'))
+    .slice(0,10).filter(image=>!image.complete)
+  if(pending.length)void Promise.allSettled(pending.map(image=>image.decode())).then(()=>{
+    if(panel.contains(pending[0]))ready()
+  })
 }
 
-export function footprintPage(book:Milestones,tab:AlbumTab){
-  const stamps=book.earned,n=stamps.length,total=book.list.length
-  const selected=book.list.filter(rule=>tab==='all'||!!book.stamp(rule.id).at===(tab==='earned'))
-  const groups=tab==='earned'?['最近获得']:[...new Set(selected.map(rule=>rule.group))]
-  const latest=stamps.sort((a,b)=>book.stamp(b.id).at!-book.stamp(a.id).at!)
-  return '<section class="footprints"><header>'+scene+'<small>校园成就</small>'+
-    '<div><b>'+n+'</b> / '+total+' 枚</div><progress aria-label="已获得足迹" value="'+n+'" max="'+total+'"></progress></header>'+
-    '<nav aria-label="查看足迹">'+Object.entries(tabs).map(([id,title])=>'<button data-action="stamp-tab:'+id+'" aria-pressed="'+(tab===id)+'">'+title+'</button>').join('')+'</nav>'+
-    (selected.length?groups.map(group=>'<h3>'+esc(group)+'</h3><ul>'+
-      (tab==='earned'?latest:selected.filter(rule=>rule.group===group)).map(rule=>entry(rule,book)).join('')+'</ul>').join(''):
-      '<p class="stamp-empty">'+(tab==='earned'?'还没有足迹。试试从体育馆北门走到球场。':'本期足迹已集齐。')+'</p>')+
-    '<footer>'+ico(book.persistent?'phone':'info')+(book.persistent?'保存在此浏览器，读档后保留':'当前仅在本次游玩中保留')+'</footer></section>'
+function state(rule:Milestone,book:Milestones){
+  const {at,count}=book.stamp(rule.id)
+  const hidden=!!rule.secret&&!at,rank=rule.rarity??'normal'
+  const title=hidden?'隐藏足迹':rule.title,hint=hidden?rule.secret!:rule.hint
+  const progress=!hidden&&!at&&rule.goal?count+' / '+rule.goal:''
+  return {at,hidden,rank,title,hint,progress}
+}
+
+function entry(rule:Milestone,idx:number,book:Milestones,grid:boolean){
+  const {at,hidden,rank,title,hint,progress}=state(rule,book)
+  const label=[title,rankName[rank],at?'已获得':'待发现',progress,at?date.format(at):hint].filter(Boolean).join('，')
+  const mark=at?'<i class="stamp-tick">'+ico('check')+'</i>':''
+  const icon=medallion(rule,hidden)
+  return '<li class="'+(at?'collected':'waiting')+' '+rank+(hidden?' unrevealed':'')+'">'+
+    '<button type="button" data-action="stamp-open:'+idx+'" aria-label="'+esc(label)+'">'+
+    '<span class="stamp-coin">'+icon+mark+'</span>'+
+    '<span class="stamp-caption"><strong>'+esc(title)+'</strong>'+
+    (grid?'':at?when(at):'<span class="stamp-clue">'+esc(hint)+'</span>')+
+    (progress?'<span class="stamp-meter"><progress value="'+book.stamp(rule.id).count+'" max="'+rule.goal+'" aria-label="达成进度"></progress>'+progress+'</span>':'')+
+    '</span>'+(grid?'':ico('more'))+'</button></li>'
+}
+
+function closeUp(rule:Milestone,book:Milestones,destination:(id:string)=>string){
+  const {at,hidden,rank,title,hint,progress}=state(rule,book)
+  return '<section class="footprints stamp-detail '+rank+(at?' collected':' waiting')+'">'+
+    '<div class="stamp-showcase"><i></i><div class="stamp-coin">'+medallion(rule,hidden)+(at?'<span class="note-gloss"></span>':'')+'</div></div>'+
+    '<div class="stamp-story"><small>'+esc(rule.group)+' · '+rankName[rank]+(rule.secret?' · 隐藏':'')+'成就</small>'+
+    '<h2>'+esc(title)+'</h2><p>'+esc(hint)+'</p>'+
+    (at?'<div class="stamp-earned">'+ico('check')+'首次获得 '+when(at)+'</div>':
+      progress?'<div class="stamp-meter"><progress value="'+book.stamp(rule.id).count+'" max="'+rule.goal+'" aria-label="达成进度"></progress>'+progress+'</div>':
+      '<div class="stamp-state">'+(hidden?'获得后揭晓':'待发现')+'</div>')+'</div>'+
+    (!hidden&&rule.guide?'<button class="stamp-route" data-action="mark:'+esc(rule.guide)+'">'+ico('nav')+'<span>导航至'+esc(destination(rule.guide))+'</span></button>':'')+
+    '<button class="stamp-return" data-action="stamp-return">返回收藏册</button></section>'
+}
+
+export function footprintPage(book:Milestones,tab:AlbumTab,selected:number|undefined,notice:StampNotice|undefined,
+                              destination:(id:string)=>string){
+  if(selected!==undefined&&book.list[selected])return closeUp(book.list[selected],book,destination)
+  const n=book.earned.length,total=book.list.length,grid=tab==='all'
+  const rows=book.list.map((rule,index)=>({rule,index,at:book.stamp(rule.id).at??0}))
+  const groups=new Map<string,typeof rows>()
+  if(tab==='earned')rows.sort((a,b)=>b.at-a.at)
+  for(const row of rows){
+    if(!grid&&!!row.at!==(tab==='earned'))continue
+    const group=tab==='earned'?'最近获得':row.rule.group
+    if(!groups.has(group))groups.set(group,[])
+    groups.get(group)!.push(row)
+  }
+  const contents=Array.from(groups,([group,items])=>
+    '<h3>'+esc(group)+(grid?'<small>'+items.filter(item=>item.at).length+' / '+items.length+'</small>':'')+'</h3>'+
+    '<ul>'+items.map(({rule,index})=>entry(rule,index,book,grid)).join('')+'</ul>').join('')
+  const next=book.list.find(rule=>!rule.secret&&!book.stamp(rule.id).at)
+  return '<section class="footprints '+(grid?'stamp-grid':'stamp-list')+'">'+
+    '<header><img class="stamp-landscape" draggable="false" alt=""><div class="stamp-total"><small>已收藏</small>'+
+    '<div><b>'+n+'</b> / '+total+'</div><progress aria-label="已获得足迹" value="'+n+'" max="'+total+'"></progress></div></header>'+
+    '<nav aria-label="查看足迹">'+Object.entries(tabs).map(([id,title])=>
+      '<button data-action="stamp-tab:'+id+'" aria-pressed="'+(tab===id)+'">'+title+'</button>').join('')+'</nav>'+
+    (contents||'<div class="stamp-empty">'+ico(tab==='earned'?'walk':'medal')+'<strong>'+
+      (tab==='earned'?'还没有获得徽章':'本册已集齐')+'</strong>'+
+      (tab==='earned'&&next?'<p>'+esc(next.hint)+'</p><button data-action="stamp-tab:locked">看看待发现的足迹</button>':'')+'</div>')+
+    (notice?'<button class="stamp-alerts" data-action="stamp-alerts">'+ico(notice.preference==='silent'?'mute':'bell')+
+      '<span>成就通知</span><b>'+modeName[notice.preference]+'</b>'+ico('more')+'</button>':'')+
+    '<footer>'+ico(book.persistent?'phone':'info')+(book.persistent?'保存在本机，读档后保留':'仅在本次游玩中保留')+'</footer></section>'
 }

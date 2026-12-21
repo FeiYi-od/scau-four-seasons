@@ -352,6 +352,16 @@ const activity = z.strictObject({
     inBasket:z.strictObject({vehicle:id,item:id}).optional()})).min(1).max(32).optional(),
 })
 const appIcon=z.enum(['ball','game','ride','box','flag','camera','sun','bench','map','compass','route','bell','bookmark','light','timer','hand','pin','moon','day','evening','rain','cloud','fog'])
+// A milestone listens to committed facts. It cannot send commands or write flags.
+// Only engine adapters can supply extra evidence (e.g. a personal basket).
+const milestone=z.strictObject({
+  id,title:label.max(24),group:label.max(12),hint:label,secret:label.optional(),guide:id.optional(),
+  icon:appIcon.or(z.enum(['medal','walk','bike','bus','car','garage','cart','up','target','ring','picture','heart','check'])).optional(),
+  art:z.enum(['badminton','lake','pavilion','golden','goal','pass']).optional(),
+  on:match,goal:z.int().min(1).max(10000).optional(),
+  rarity:z.enum(['normal','rare','legendary']).optional(),proof:id.optional()
+})
+export type MilestoneSpec=z.infer<typeof milestone>
 const entryCommand=z.discriminatedUnion('type',[
   z.strictObject({type:z.enum(['action','mark','travel','summon']),id}),
   z.strictObject({type:z.literal('cycle'),pace:z.enum(paces)}),
@@ -375,6 +385,7 @@ export const PackSchema=z.strictObject({
   spawn:id.optional(),requires:z.array(id).optional(),
   models:z.record(id,z.string().regex(/^models\/[a-zA-Z0-9_-]+\.glb\.gz$/)).optional(),
   entities:z.array(entity).max(50000),rules:z.array(rule).max(512).optional(),
+  milestones:z.array(milestone).max(32).optional(),
   actions:z.array(activity).max(128).optional(),apps:z.array(app).max(32).optional(),
   paths:z.array(z.strictObject({id,points:z.array(vec).min(2).max(1000),walkOnly:z.boolean().optional(),destination:id.optional(),site:id.optional()})).max(512).optional(),
   links:z.array(z.strictObject({a:id,b:id,rise:z.number().min(0).max(.6),gap:positive})).optional()
@@ -401,6 +412,6 @@ export type CastUpdate={newPlayers?:string[];repost?:Record<string,Vec[]>}
  * Each address is local to a single host, pinned by both checkpoint digests. */
 export type Refit=Record<string,Record<string,{slot:string;at?:Vec}>>
 export type CheckpointUpgrade=CastUpdate&{refit?:Refit;from:string[];introduced?:string[];parked?:string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom}
-export type WorldDef={schema:1;upgrades?:CheckpointUpgrade[];sky?:Pack['sky'];compatibility?:string;apps?:PhoneApp[];atlas?:import('./surface').Atlas;id:string;version:string;spawn:string;title:string;packs:string[];
+export type WorldDef={schema:1;upgrades?:CheckpointUpgrade[];sky?:Pack['sky'];compatibility?:string;milestones?:MilestoneSpec[];apps?:PhoneApp[];atlas?:import('./surface').Atlas;id:string;version:string;spawn:string;title:string;packs:string[];
   entities:Entity[];rules:Rule[];actions:Activity[];index:Record<string,SourceRef>;
   paths:NonNullable<Pack['paths']>;models:Record<string,Asset>;refs:Record<string,string[]>}

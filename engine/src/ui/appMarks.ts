@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // The HUD symbols stay monochrome. The launcher and the small physical
 // display in the player's hand use the very same 4×4 RGBA source.
+import {stampImage} from './stampArt'
 import {btn,esc,ico,type Icon} from './icons'
 import {repository} from '../../package.json'
 declare const __HANDSET_ICONS__:string
@@ -43,7 +44,7 @@ const git='M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1
 export const gitMark='<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="'+git+'"/></svg>'
 export function mark(action:string){
   const cell=cells.indexOf(action)
-  if(action==='footprints')return '<i class="app-mark stamp" aria-hidden="true">'+ico('medal')+'</i>'
+  if(action==='footprints')return '<i class="app-mark stamp" aria-hidden="true">'+stampImage('medal','rare')+'</i>'
   if(action==='github')return '<i class="app-mark code" aria-hidden="true">'+gitMark+'</i>'
   if(cell<0)return ''
   return '<i class="app-mark" aria-hidden="true" style="background-position:'+(cell%4*100/3)+'% '+(Math.floor(cell/4)*100/3)+'%"></i>'

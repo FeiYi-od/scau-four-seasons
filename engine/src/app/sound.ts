@@ -77,6 +77,17 @@ export class AudioBus{
     const sound=this.pocket.move(progress,this.w.state.tick)
     if(sound)this.play(sound)
   }
+  // A dry enamel tap with progressively wider overtones for scarce finds.
+  // One existing mixer voice, never a new AudioContext or simulation sound.
+  award(rank:'normal'|'rare'|'legendary'){
+    if(!this.enabled||this.muted||!this.mixer)return
+    const cue=click()
+    cue.parts[0].level=.035
+    const notes=rank==='normal'?[783.99,1174.66]:rank==='rare'?[659.26,987.77,1318.51]:[587.33,880,1174.66,1479.98]
+    notes.forEach((hz,i)=>cue.parts.push({kind:'tone',hz,end:hz*.999,level:i===notes.length-1?.045:.031,
+      duration:i===notes.length-1?.52:.24,attack:.007,delay:.03+i*.082}))
+    this.mixer.play(cue)
+  }
   shutter(){if(this.enabled&&!this.muted)this.mixer?.play(portraitShutter())}
   click(){if(this.enabled&&!this.muted)this.mixer?.play(click())}
   toggle(){

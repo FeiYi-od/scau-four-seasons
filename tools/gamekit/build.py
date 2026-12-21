@@ -18,6 +18,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import packs
 from runtime import ROOT, Release, acquire, regular, sha
 
+FOOTPRINTS = "game/examples/footprints.json"
 EXAMPLE = "game/examples/plaza-rest.json"
 DUET = ("game/examples/wrist-left.json", "game/examples/air-duet.json")
 ERRAND = "game/examples/carry-home.json"
@@ -58,7 +59,7 @@ def read(root, name, limit=256 * 1024, expected=None):
     return value
 
 
-def inputs(root=ROOT, example=False, duet=False, errand=False, props=False):
+def inputs(root=ROOT, example=False, duet=False, errand=False, props=False, footprints=False):
     lock = read(root, "game/runtime.lock.json")
     if (lock["schema"] != 1 or not re.fullmatch("[a-f0-9]{40}", lock["commit"])
             or not all(re.fullmatch("[a-f0-9]{64}", lock[k]) for k in ("game", "inventory", "index", "world"))):
@@ -81,6 +82,8 @@ def inputs(root=ROOT, example=False, duet=False, errand=False, props=False):
         if not name.endswith(".json") or len(sources) >= 32:
             raise ValueError("game/packs 仅接收最多 32 个 .json 包")
         sources[name] = read(root, name)
+    if footprints:
+        sources[FOOTPRINTS] = read(root, FOOTPRINTS)
     if example:
         sources[EXAMPLE] = read(root, EXAMPLE)
     if duet:
@@ -97,6 +100,8 @@ def inputs(root=ROOT, example=False, duet=False, errand=False, props=False):
 def variant(release, base, sources):
     if packs.preview_index(release.world) != base:
         raise ValueError("公开运行版与索引不符，请维护者重新生成索引")
+    if any(p.get("milestones") for p in sources.values()) and "milestones" not in release.world:
+        raise ValueError("该固定运行版尚未包含足迹，请使用 --source 从当前源码试玩")
     model = packs.compose(release.world, sources)
     if model["version"] != packs.compose(base, sources)["version"]:
         raise ValueError("地图与索引预览不一致")
@@ -166,7 +171,8 @@ def road_overlay(base, original_roads):
 
 
 def run(args):
-    lock, base, sources = inputs(example=args.example, duet=args.duet, errand=args.errand, props=args.props)
+    lock, base, sources = inputs(example=args.example, duet=args.duet, errand=args.errand, props=args.props,
+                                 footprints=args.footprints)
     if args.base_only:
         sources = {}
     vehicles = None
@@ -199,6 +205,8 @@ def run(args):
             packs.compose(base, {name: read(ROOT, name) for name in DUET})
         if not args.errand:
             packs.compose(base, {ERRAND: read(ROOT, ERRAND)})
+        if not args.footprints:
+            packs.compose(base, {FOOTPRINTS: read(ROOT, FOOTPRINTS)})
         if not args.props:
             packs.compose(base, {name: read(ROOT, name) for name in PROPS})
         print("包、依赖、来源、事件和随附示例校验通过")
@@ -224,6 +232,7 @@ def main():
     cli.add_argument("--blender", type=Path, help="为 --rides 指定 Blender 可执行文件")
     cli.add_argument("--check", action="store_true", help="仅用随仓库提供的索引离线检查")
     cli.add_argument("--original-roads", action="store_true", help="保留底包内置华山，仅对缺少原生路网的旧底包禁用额外铺路")
+    cli.add_argument("--footprints", action="store_true", help="加入「树梢来信」足迹示例")
     cli.add_argument("--errand", action="store_true", help="加入「顺路带球」示例")
     cli.add_argument("--props", action="store_true", help="加入青柠软球、蓝木箱和「广场试投」示例")
     cli.add_argument("--duet", action="store_true", help="加入两位作者的「飞索接力」示例")
@@ -234,7 +243,7 @@ def main():
     cli.add_argument("--base", type=Path, help="使用已有的锁定版本目录，跳过下载")
     cli.add_argument("--serve", type=int, nargs="?", const=4187, help="仅在本机启动，端口默认 4187")
     args = cli.parse_args()
-    if args.base_only and (not args.source or args.example or args.duet or args.errand or args.props):
+    if args.base_only and (not args.source or args.example or args.duet or args.errand or args.props or args.footprints):
         cli.error("--base-only 仅配合 --source，不能加入示例")
     if args.source and (args.base or args.check or args.rides or args.blender or args.original_roads):
         cli.error("--source 直接编译当前引擎，不能叠加固定运行版、旧路网或 Blender 预览选项")

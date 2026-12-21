@@ -1,4 +1,5 @@
-import {albumTab,footprintPage,type AlbumTab} from './footprints'
+import {albumTab,developPrint,footprintPage,type AlbumTab} from './footprints'
+import type {StampNotice} from './stampNotice'
 import type {Milestones} from '../systems/milestones'
 import {homeCourt} from '../systems/badmintonVenue'
 import {screenPoint,screenBox,orientationLabel} from '../app/display'
@@ -32,6 +33,10 @@ const cap=(v:string)=>'<h3>'+esc(v)+'</h3>'
 export type LocalSave={at:number;place:string;save:Save}
 export class Phone{
   stamps?:Milestones
+  stampNotice?:StampNotice
+  private stampIndex?:number
+  private stampScroll=0
+  get stampOpen(){return this.stampIndex!==undefined}
   private filter:AlbumTab='all'
   private stampRevision=-1
   school=false
@@ -181,6 +186,7 @@ export class Phone{
   get backPage(){return this.stack.at(-1)??'home'}
   show(page:Page,choice?:string){
     if(page==='footprints'){
+      this.stampIndex=undefined;this.stampScroll=0
       this.stamps?.refresh()
       this.filter=albumTab(choice??'all')
     }
@@ -217,7 +223,7 @@ export class Phone{
       '<path d="M19 6q6-5 12 0m-10 3q4-4 8 0m-6 2q2-2 4 0" stroke-width="1.9" /><circle cx="25" cy="13" r=".9"/>'+
       '<rect x="34" y="4" width="17" height="9" rx="2"/><path d="M53 7v3"/><rect x="36" y="6" width="12" height="5" rx=".75" fill="currentColor"/></svg></span></div>'+
       '<div class="phone-head">'+(page==='home'?'':(page==='rides'||page==='seats'?btn('phone-back','less',this.shuttleSeats?'返回紫荆小巴':'返回紫荆出行'):page==='garage'&&this.fromList?
-        btn('phone-back','less','返回车辆列表'):btn(this.backPage==='home'?'home':'phone-back','less',this.backPage==='home'?'返回手机主页':'返回'+pages[this.backPage]))+'<b>'+pages[page]+'</b>')+
+        btn('phone-back','less','返回车辆列表'):page==='footprints'?btn('phone-back','less','返回'):btn(this.backPage==='home'?'home':'phone-back','less',this.backPage==='home'?'返回手机主页':'返回'+pages[this.backPage]))+'<b>'+pages[page]+'</b>')+
       btn('dismiss','close','收起手机')+'</div>'
     this.sampled=w.state.tick-12;this.lastWeather=''
     if(page==='home'||page==='missions')this.tracker.missions(true)
@@ -247,6 +253,7 @@ export class Phone{
       this.lastPage=html
       updateDistances(this.panel,this.tracker)
     }
+    if(page==='footprints'||page==='home')developPrint(this.panel,()=>this.syncDisplay())
     if(page==='gear')this.kit?.mount(this.panel)
     if(page==='garage'||page==='shuttle')this.fleet.mount(this.panel,()=>this.sound.click())
     if(page==='album')this.gallery.mount(this.panel)
@@ -412,9 +419,7 @@ export class Phone{
         if(next!==this.lastShortcut){widget.innerHTML=next;this.lastShortcut=next;changed=true}
       }
     }else if(page==='footprints'&&this.stamps&&this.stampRevision!==this.stamps.revision){
-      const body=panel.querySelector<HTMLElement>('.phone-body')!
-      const at=body.scrollTop
-      body.innerHTML=this.footprints();body.scrollTop=at;changed=true
+      if(!this.taps.current)this.albumAction('refresh')
     }else if(page==='missions'){
       const body=panel.querySelector<HTMLElement>('.phone-body')!
       if(!body.matches(':active')){
@@ -469,7 +474,38 @@ export class Phone{
   footprints(){
     if(!this.stamps)return ''
     this.stampRevision=this.stamps.revision
-    return footprintPage(this.stamps,this.filter)
+    return footprintPage(this.stamps,this.filter,this.stampIndex,this.stampNotice,id=>this.w.targetName(id))
+  }
+  albumAction(action:string,id?:string){
+    if(!this.stamps||this.page!=='footprints')return
+    const body=this.panel.querySelector<HTMLElement>('.phone-body')!
+    const focused=body.contains(document.activeElement)
+    let key=focused?(document.activeElement as HTMLElement).dataset.action:undefined
+    let top=body.scrollTop
+    if(action==='stamp-open'){
+      const index=Number(id)
+      if(!Number.isInteger(index)||!this.stamps.list[index])return
+      this.stampIndex=index;this.stampScroll=top
+      top=0;key='stamp-return'
+    }else if(action==='stamp-return'){
+      key='stamp-open:'+this.stampIndex
+      this.stampIndex=undefined;top=this.stampScroll
+    }else if(action==='stamp-tab'){
+      this.filter=albumTab(id??'all')
+      key='stamp-tab:'+this.filter
+      // Keep the tab rail under a thumb when changing a scrolled section.
+      top=Math.min(top,body.querySelector('header')?.offsetHeight??0)
+    }else if(action==='stamp-alerts'){
+      this.stampNotice?.cycle();key='stamp-alerts'
+    }
+    body.innerHTML=this.footprints()
+    body.scrollTop=top
+    if(key){
+      const button=Array.from(body.querySelectorAll<HTMLButtonElement>('button')).find(b=>b.dataset.action===key)
+      ;(button??body.querySelector<HTMLButtonElement>('[aria-pressed=true]'))?.focus({preventScroll:true})
+    }
+    developPrint(this.panel,()=>this.syncDisplay())
+    this.syncDisplay()
   }
   github(){return projectPage()}
   album(){return this.gallery.html()}

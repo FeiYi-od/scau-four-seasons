@@ -6,7 +6,7 @@ import {loadSources} from '../src/content/load'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {bays,garage,garageFleet,inGarage,parkedInBay,rampHeight} from '../src/adapters/arenaGarage'
-import {campusMilestones} from '../src/adapters/campusMilestones'
+import {bindMilestones} from '../src/adapters/campusMilestones'
 import {Milestones} from '../src/systems/milestones'
 
 await ready()
@@ -43,7 +43,7 @@ function walk(w:World,x:number,z:number){
 }
 
 test('garage / drive down, park, return on foot by the steps and enter the court without travel',()=>{
-  const w=new World(campus),book=new Milestones(campusMilestones,'campus')
+  const w=new World(campus),book=new Milestones(bindMilestones(campus.milestones),'campus')
   const id='fleet.so7'
   try{
     w.run({type:'travel',id:'arena.garage.entry'});w.advance(20)
@@ -77,7 +77,7 @@ test('garage / drive down, park, return on foot by the steps and enter the court
 })
 
 test('garage / a shared parked car is usable but a stationary dismount earns nothing',()=>{
-  const w=new World(campus),book=new Milestones(campusMilestones,'campus')
+  const w=new World(campus),book=new Milestones(bindMilestones(campus.milestones),'campus')
   const {id,access,yaw}=garageFleet().find(b=>b.id==='fleet.garage.d54')!
   try{
     w.events.subscribe(list=>book.observe(w,list))

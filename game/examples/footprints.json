@@ -1,0 +1,20 @@
+{
+  "schema": 1,
+  "map": "campus",
+  "id": "treetop",
+  "title": "树梢来信",
+  "entities": [],
+  "milestones": [
+    {
+      "id": "treetop.relay",
+      "title": "树梢来信",
+      "group": "校园漫游",
+      "icon": "ride",
+      "hint": "用飞索接力并落地，累计两次。",
+      "secret": "脚别急着沾地，换只手再试试。",
+      "rarity": "rare",
+      "goal": 2,
+      "on": {"type": "flight.landed", "subject": "player", "where": {"relays": {"gte": 1}}}
+    }
+  ]
+}
