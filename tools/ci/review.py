@@ -162,6 +162,7 @@ def plan(entries, full=False):
             "engine/scripts/inspection/hs40/", "tools/gamekit/export_huashan.", "tools/gamekit/huashan",
             "tools/gamekit/road_mesh.", "game/roads/",
             "engine/scripts/art/inventory.", "engine/scripts/inspection/library/shelf",
+            "engine/scripts/inspection/library/preview-cache.",
             "engine/src/adapters/mapArt", "engine/src/adapters/artSources", "engine/src/adapters/surfaceDecks",
             "engine/src/content/landscape", "engine/src/view/botany/", "engine/src/view/aprons",
             "engine/src/view/roadSurfaces.", "engine/src/view/sitePaint.", "engine/src/view/flightPlate.",
@@ -203,7 +204,8 @@ def plan(entries, full=False):
         groups.update(tags or {"其他"})
         # Match the delivery inputs, including non-code assets and removals.
         web |= (not doc and not path.startswith("engine/.agents/") and path.startswith(("engine/", "game/", "tools/gamekit/", "tools/landing/",
-                                               "tools/html-pack/", "tools/wushan-render/", "src/districts/"))
+                                               "tools/html-pack/", "tools/wushan-render/", "src/districts/",
+                                               "tools/release/model_budget.", "tools/release/test_model_budget."))
                 or path in ("wushan.py", "tools/ci/test_launcher.py", "tools/ci/review.py",
                             ".github/workflows/engine-qa.yml", ".github/workflows/game-preview.yml",
                             ".github/workflows/contributions.yml"))

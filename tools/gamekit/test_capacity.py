@@ -27,6 +27,14 @@ class Capacity(unittest.TestCase):
         self.assertEqual(result["categories"]["下载包"], 100)
         self.assertEqual(result["increases"], [("models/extra.bin", 20)])
         self.assertEqual(result["headroom"], capacity.BUDGET - 135)
+        self.assertIn("净变化 +17 B", capacity.markdown(result))
+        self.assertIn("-3 B", capacity.markdown(capacity.measure({"x": 1}, {"x": 4})))
+
+    def test_lamp_names_need_the_specific_format(self):
+        self.assertIsNotNone(retire.MANAGED.fullmatch("models/lights."+"e"*16+".bin.gz"))
+        for name in ["models/other."+"e"*16+".bin.gz", "models/lights.no-id.bin.gz",
+                     "art/preview/inputs.json", "archive/d6991615be2b/data/"+"1"*24+".bin"]:
+            self.assertIsNone(retire.MANAGED.fullmatch(name))
 
     def test_metadata_rejects_partial_duplicate_or_negative(self):
         rows = [dict(path=n, type="blob", mode="100644", size=50) for n in ("index.html", "play.html")]

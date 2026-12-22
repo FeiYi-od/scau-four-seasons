@@ -20,6 +20,9 @@ class Scope(unittest.TestCase):
         guides = self.plan("engine/README.md", "game/README.md", "src/districts/taishan/README.md")
         self.assertFalse(guides["web"] or guides["rules"] or guides["districts"])
         self.assertEqual(set(guides["counts"]), {"说明与资料"})
+        self.assertTrue(self.plan("engine/scripts/inspection/library/preview-cache.mjs")["art"])
+        self.assertTrue(self.plan("tools/release/model_budget.html")["web"])
+        self.assertFalse(self.plan("tools/release/model_budget.html")["terrain"])
         for item in ("engine/src/kernel/world.ts", "engine/src/systems/vehicleImpact.ts",
                      "engine/public/models/bark.webp", "engine/package-lock.json", "engine/tests/new.test.ts",
                      "tools/landing/cover/index.html", "game/packs/new/activity.json", "tools/gamekit/new.py",

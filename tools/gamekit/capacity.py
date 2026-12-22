@@ -110,12 +110,17 @@ def markdown(result):
     def mib(n):
         return f"{n/MIB:,.2f} MiB"
 
+    def delta(n):
+        if abs(n) < MIB/100:
+            return f"{n:+,} B" if n else "0 B"
+        return f"{n/MIB:+,.2f} MiB"
+
     r = result
     lines = ["### 官网容量", "", f"本次目录有 {r['files']:,} 个文件，共 {mib(r['bytes'])}。"]
     if "existing" in r:
         du = r["additional"]
         lines.append(f"按路径叠加到现站 {mib(r['existing'])}，新增 {r['added']} 个地址，"
-                     f"净变化 {du/MIB:+,.2f} MiB。未覆盖的旧路径继续计入。")
+                     f"净变化 {delta(du)}。未覆盖的旧路径继续计入。")
         lines.append(f"预计整站 {mib(r['projected'])}，按 1 GB 预算，余量 {mib(r['headroom'])}。")
     if "baseline" in r:
         lines.append(f'对照 gh-pages <code>{r["baseline"][:12]}</code>。')
@@ -129,7 +134,7 @@ def markdown(result):
         lines.append(f'按 1 GB 预算，该目录余量 {mib(r["headroom"])}。')
     lines.extend(["", "| 内容 | 大小 | 本次变化 |", "| --- | ---: | ---: |"])
     for key in dict.fromkeys([*r["categories"], *r.get("growth", {})]):
-        change = f"{r['growth'].get(key, 0)/MIB:+,.2f} MiB" if "growth" in r else "—"
+        change = delta(r["growth"].get(key, 0)) if "growth" in r else "—"
         lines.append(f"| {key} | {mib(r['categories'].get(key, 0))} | {change} |")
     return "\n".join(lines)
 

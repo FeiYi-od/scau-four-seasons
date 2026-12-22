@@ -19,6 +19,7 @@ from runtime import GAME, GameIndex, Release, regular
 # In particular, do not infer expiry from an extension, a timestamp or a directory.
 MANAGED = re.compile(
     r"engine\.[a-f0-9]{12}\.js|maps/campus\.[a-f0-9]{12}\.[a-f0-9]{12}\.json"
+    r"|models/lights\.[a-f0-9]{16}\.bin\.gz"
     r"|models/[\w.-]+\.[a-f0-9]{12}\.(?:bin|gz)"
     r"|campus/[\w.-]+\.[a-f0-9]{12,16}\.(?:bin\.)?gz"
     r"|campus/pages/[a-f0-9]{16}\.gz|campus/flight/[a-f0-9]{16}\.bin\.gz"

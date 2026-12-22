@@ -4,7 +4,7 @@ import {createHash} from 'node:crypto'
 import {createWriteStream,mkdirSync,readFileSync,writeFileSync,renameSync,existsSync} from 'node:fs'
 import {once} from 'node:events'
 import {dirname} from 'node:path'
-import {gzipSync} from 'node:zlib'
+import {siteGzip} from './siteGzip.mjs'
 import {register} from 'tsx/esm/api'
 register()
 const {compile,hash,packSchema}=await import('../src/content/compiler.ts')
@@ -37,7 +37,7 @@ function emit(path,data,compress=false){
     writeFileSync(dest+'.tmp',bytes)
     renameSync(dest+'.tmp',dest)
   }
-  if(compress)emit(path+'.gz',gzipSync(bytes,{level:dev?2:9}))
+  if(compress)emit(path+'.gz',siteGzip(bytes,{level:dev?2:9}))
   return ref
 }
 function payload(key,data,page=false){
@@ -204,7 +204,7 @@ if(tile){
     'bike','bus','hand','up','ride','goal','golden','box','pavilion','pass','lake',
     'parking','lobby','court','hall','station','pitch','canteen','garden']
   const photos=Object.fromEntries(ids.map(id=>[id,readFileSync('art/footprints/'+id+'.webp','base64')]))
-  const data=gzipSync(JSON.stringify(photos),{level:9})
+  const data=siteGzip(JSON.stringify(photos),{level:9})
   manifest.prints=payload('campus/prints.'+hash(data).slice(0,12)+'.gz',data)
 }
 // Freeze the standalone manifest after every shared asset has been registered.
@@ -290,4 +290,4 @@ emit('index.html',shell(false).replace('</head>',links+'</head>').replace('<!--J
 const inputs=Object.values(metafile.outputs).find(o=>o.entryPoint)?.inputs??{}
 const emitted=Object.fromEntries(Object.entries(inputs).filter(([,v])=>v.bytesInOutput).map(([k,v])=>[k,v.bytesInOutput]))
 emit('meta.json',JSON.stringify({schema:1,dev,script,manifest,artifacts,arrival:opening.files,inputs:emitted}))
-console.log('Client', Buffer.byteLength(js),'bytes', (gzipSync(js).length/1048576).toFixed(2)+' MiB gzip')
+console.log('Client', Buffer.byteLength(js),'bytes', (siteGzip(js).length/1048576).toFixed(2)+' MiB gzip')
