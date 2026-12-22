@@ -126,6 +126,9 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
       return a.held?allow():deny('empty-hands',v?'dismount':'grab')
     case 'talk':case 'panel':return v?busy():allow('reach')
     case 'summon':return v?busy():allow('parking')
+    case 'recoverRide':
+      return v&&(typeof intent==='string'||intent.type==='recoverRide'&&intent.id===a.riding)
+        ?allow('parking'):deny('not-riding','ride')
     case 'grab':if(a.device)return allow('reach')
       return a.held||a.riding?busy():allow('reach')
     case 'load':

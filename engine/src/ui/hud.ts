@@ -679,6 +679,15 @@ export class HUD{
         if(stored)this.restoreSave(stored.save)
         break
       }
+      case 'ride-reset':
+        if(a.riding&&!a.transition)p.show('rideReset')
+        break
+      case 'ride-reset-confirm':
+        if(p.page==='rideReset'&&a.riding===id&&!a.transition){
+          c.driver.cancel()
+          send({type:'recoverRide',id})
+        }
+        break
       case 'recover-vehicle':
         if(p.page==='saves'&&p.recovery&&!p.recovery.failed)this.restoreSave(p.recovery.input,true)
         break
@@ -833,6 +842,10 @@ export class HUD{
         this.cache.messages.classList.remove('show')
         this.cache.score.classList.remove('show')
         this.atlas.update(true)
+        break
+      case 'vehicle.recovered':
+        this.atlas.update(true)
+        this.notice(d?.close?'车辆已移到附近':'车辆已回到原车位','garage')
         break
       case 'vehicle.summoned':{
         const near=d?.close??(dist(w.actor.p,w.position(e.subject))<3)

@@ -144,6 +144,7 @@ export const catalog:Readonly<Record<string,Descriptor>>={
   'shuttle.departed':physics('vehicle','player','stop','next','initial'),'shuttle.arrived':physics('vehicle','player','stop','next'),
   'shuttle.blocked':physics('vehicle','player','next','reason'),
   'vehicle.summoned':event('vehicle','player','odometer','close'),'vehicle.mounted':event('player','vehicle','side'),
+  'vehicle.recovered':input('vehicle','player','close'),
   'vehicle.dismounted':event('player','vehicle','side','speed','odometer','airborne','vertical'),
   'vehicle.caught':event('player','vehicle','speed'),'equipment.stowed':event('player','vehicle'),
   'cargo.loading':event('vehicle','item','board'),'cargo.interrupted':event('vehicle','item','reason'),

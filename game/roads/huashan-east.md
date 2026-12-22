@@ -23,7 +23,17 @@ node tools/gamekit/walk_huashan_lakeside.cjs 4187
 node tools/gamekit/walk_truck.cjs 4187
 ```
 
-低速碰撞后的转向和倒车修正位于当前引擎源码，需用 `build.py --source` 体验。上述固定底包试玩只验证原有驾驶操作。可在 `engine` 目录运行 `node --import tsx --test tests/cabin-release.test.ts`，复测顶墙打方向、倒出和碰撞边界。
+### 低速脱困与手动重置
+
+用 `build.py --source` 体验当前引擎。上述固定底包试玩保留原驾驶操作。前轮、车头或车尾受阻时仍能打方向，朝有空间的一侧起步。车把贴墙时可用的转角会受限，退出后逐渐恢复。手推车坐乘时，行进中按 S 会刹车，停下松开后再按 S 可以往后蹬。
+
+驾驶中按 P，打开「紫荆出行」或「偏好设置」，点「重置车辆」。选「保持原位」继续驾驶，选「确认重置」才会将人、原车和车载物一起移到附近空位。附近无空位时尝试原车位。如果两处都无法安全停放，人车留在原地。撞墙或进入低处不会触发自动下车或召车。
+
+在 `engine` 目录复测前后顶墙、窄位倒出、手动重置和存档重放。
+
+```sh
+node --import tsx --test tests/cabin-release.test.ts tests/ride-release.test.ts tests/ride-recovery.test.ts
+```
 
 ## 从独立模型接入的场景
 

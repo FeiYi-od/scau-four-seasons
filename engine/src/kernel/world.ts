@@ -35,14 +35,14 @@ import {chairPassage,sideLanding} from '../systems/chairStep'
 import {arrivalActive,focusTarget,BoardingHint} from '../systems/focus'
 import {pickupOptions} from '../systems/pickup'
 import {beginReach,reachTarget} from '../systems/reach'
-import {toVehicle,vehicleFoot,vehicleBody,vehicleQ,vehicleClearance,boardingSole} from '../systems/riding'
+import {toVehicle,vehicleFoot,vehicleBody,vehicleQ,vehicleClearance,boardingSole,parkingOptions} from '../systems/riding'
 import type {Transition,Causes} from './protocol'
 import {displacement,floatBody,immersion,splash,swimDraft,wade,type Splash} from '../systems/fluid'
 import {solar} from '../systems/solar'
 import {startCycle,tickSky,selectPace,forecast} from '../systems/clock'
 import {advanceWeather,fairWeather,tractionLoss,type Climate,type Season} from '../systems/weather'
 import {actorDecision,actorState,type ActorContext} from '../systems/actor'
-import {upgrade,type RestoreOptions} from './upgrade'
+import {upgrade,recoveryBay,refreshZones,type RestoreOptions} from './upgrade'
 import {Applications} from '../systems/apps'
 import {openingStride,stride} from '../systems/stride'
 import {advanceFacing,face,handYaw} from '../systems/facing'
@@ -492,6 +492,7 @@ export class World{
         this.emit('equipment.stowed','player',a.helmet)
         delete a.helmet;return
       case 'summon':return this.summon(c.id,c.pickup,c.keepRoute)
+      case 'recoverRide':return this.recoverRide(c.id)
       case 'bell':{
         const id=c.id??a.riding
         if(!id)return 'not-riding'
@@ -1855,6 +1856,49 @@ export class World{
   hailable(){
     for(const id of services.keys())if(hailPoint(this,id,true))return id
   }
+  // Only the confirmed command can relocate the current ride. Reuse the
+  // parking search without summoning, boarding or replacing the vehicle.
+  private recoverRide(id:string){
+    const p=this.physics,a=this.actor,v=this.state.vehicles[id],e=this.defs.get(id)!,r=e.ride!
+    const from=vehicleFoot(p.p(id),r,v.yaw,v.pitch,v.roll)
+    const yaw=e.yaw??0,home={p:vehicleFoot(e.p,r,yaw,r.parkPitch??0),yaw,pitch:0}
+    const here={p:from,yaw:v.yaw,pitch:0}
+    const spots=parkingOptions(p,here,id,[home],r,basketLoad(p,e,v))
+    for(const {spot,close} of spots){
+      const {yaw}=spot
+      if(p.dryEdge(spot.p)||this.noRide(e,spot.p,yaw))continue
+      const bay=recoveryBay(this,id,v,true,spot.p,yaw)
+      if(!bay)continue
+      const {fit,center,q,load}=bay,{pitch,roll}=fit
+      if(this.noRide(e,fit.p,yaw,roll))continue
+      const parked={...v,yaw,pitch,roll,speed:0,steer:0,steerRate:0,support:0}
+      delete parked.axles
+      const driver=pilot(fit.p,r,parked),rider={p:driver,yaw,pitch:0}
+      const exit=r.cart?v.cartSeat?cartSeatTransfer(p,rider,e,parked,fit.p,true):{walk:driver}:
+        r.cabin?cabinTransfer(p,rider,e,parked,fit.p,true,v.side):
+        planTransfer(p,rider,'dismount',id,id,fit.p,yaw,v.side)
+      if(!exit||!p.canStand(exit.walk,id))continue
+      // No writes until a complete pose (including a way out) is valid.
+      const moved=new Map<string,Vec>([[id,center],['player',playerSensorPoint(driver)]])
+      p.warp(id,center,q)
+      for(const item of load){
+        p.warp(item.key,item.point,item.q)
+        moved.set(item.key,item.point)
+      }
+      a.yaw=wave(a.yaw+wave(yaw-v.yaw))
+      a.p=driver;a.facing=face(yaw);a.motion=rest();a.v=zero();a.grounded=true
+      p.place(driver)
+      Object.assign(v,parked)
+      delete v.coast;delete v.axles;delete v.engine;delete v.lastScrape;delete v.casters
+      if(fit.springs)v.springs=fit.springs
+      this.blocked=null
+      this.state.lastSafe={p:[...exit.walk],yaw,pitch:0}
+      refreshZones(this,this.state,moved)
+      this.travelled=this.emit('vehicle.recovered',id,'player',{close}).id
+      return
+    }
+    return 'no-parking'
+  }
   private summon(id:string,pickup?:number|'cancel'|'hail',keepRoute=false){
     const a=this.actor,p=this.physics,e=this.defs.get(id)
     if(!e?.ride?.summon||e.body?.shape!=='box')return 'not-summonable'
@@ -2160,7 +2204,13 @@ export class World{
   private drive(id:string,t?:Transition,service?:ReturnType<typeof rest>){
     const a=this.actor,p=this.physics,e=this.defs.get(id)!,v=this.state.vehicles[id]
     const cause=v.coast?.cause??t?.cause??v.service?.cause,occupied=a.riding===id||!!service
-    const before=v.yaw,spec=e.ride!,from=occupied&&!service?chassisCenter(t?t.dock:a.p,spec,v):vehicleFoot(p.p(id),spec,v.yaw,v.pitch,v.roll)
+    const before=v.yaw,spec=e.ride!
+    // If the rider sample is corrupt, reconstruct it from the actual body.
+    // Never replace a finite ride position just because it is below grade.
+    if(occupied&&!service&&!t&&!a.p.every(Number.isFinite)){
+      a.p=pilot(vehicleFoot(p.p(id),spec,v.yaw,v.pitch,v.roll),spec,v)
+    }
+    const from=occupied&&!service?chassisCenter(t?t.dock:a.p,spec,v):vehicleFoot(p.p(id),spec,v.yaw,v.pitch,v.roll)
     if(!occupied)p.ensure(from)
     // Releasing the controls removes motor torque. A dismount is not a
     // brake request, and an unattended vehicle is not steered by the player.
@@ -2848,15 +2898,9 @@ export class World{
         a.p=point.p;a.seated.yaw=point.yaw
       }else if(!a.seated&&!a.transition)a.p=p.foot()
       if(!a.seated&&!a.transition&&!a.righting&&!a.riding&&a.grounded&&s.tick%200===0&&!p.waterAt(a.p)&&p.canStand(a.p))s.lastSafe=this.view
-      if(this.lost(a.p)){
-        if(a.riding){
-          const id=a.riding,e=this.defs.get(id)!
-          const v=s.vehicles[id]
-          v.yaw=e.yaw??0;v.pitch=e.ride!.parkPitch??0;v.roll=v.speed=v.steer=v.steerRate=0
-          delete v.engine;delete v.springs;delete v.cartSeat;delete v.casters
-          p.warp(id,e.p,vehicleQ(v.yaw,v.pitch));delete v.axles
-          a.riding=null;p.setRiding(false)
-        }
+      // A low vehicle can be on a valid lower deck. Height alone must
+      // never eject its driver or send the vehicle home.
+      if(!a.riding&&this.lost(a.p)){
         if(a.held)this.release()
         this.detach('recovery');delete a.flight
         a.p=[...s.lastSafe.p];a.facing=face(a.yaw);a.v=zero();a.motion=rest()
