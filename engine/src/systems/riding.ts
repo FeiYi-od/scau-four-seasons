@@ -3,7 +3,7 @@ import R from '@dimforge/rapier3d-compat'
 import type {Entity,Vec,Quat} from '../content/schema'
 import type {Physics} from '../kernel/physics'
 import {DT,RADIUS,type Position,type Motion,type Vehicle} from '../kernel/protocol'
-import {approach,clamp,delta,dot,forward,mul,norm,right,vadd,wave} from '../kernel/math'
+import {approach,clamp,delta,dot,forward,mul,norm,right,rot,vadd,wave,xyz} from '../kernel/math'
 import {steerCabin} from './steering'
 
 type Spec=NonNullable<Entity['ride']>
@@ -289,11 +289,24 @@ export function bikeProfile<T>(spec:Spec,h:number,size:Vec,steer:number,hull:(of
 
 /** Body and helmet use the frame drawn in the view. Also reserve the upright
  * width so braking beside a pillar cannot trap a leaning rider. */
-export function vehicleClearance(p:Physics,e:Entity,foot:Vec,yaw:number,pitch:number,steer=0,occupied=true,roll=0,pushable:string[]=[],inCart=false){
+export function vehicleClearance(p:Physics,e:Entity,foot:Vec,yaw:number,pitch:number,steer=0,occupied=true,roll=0,pushable:string[]=[],inCart=false):string|null{
   if(e.body?.shape!=='box')return 'invalid-body'
   const spec=e.ride!,[w,h,l]=e.body.size,ignore=occupied?['player',e.id,...pushable]:[e.id,...pushable],q=vehicleQ(yaw,pitch,roll)
   const hull=(offset:Vec,size:Vec,skip=ignore)=>p.blocked(vadd(foot,toVehicle(offset,yaw,pitch,roll)),
     new R.Cuboid(size[0]/2,size[1]/2,size[2]/2),skip,q)
+  // Manoeuvring clearance can extend past the bumper by 96 mm on a
+  // bike, or more on an offset chassis. A loose bin must not start
+  // moving across that air gap. Keep all other obstacles in the sweep.
+  const rearContact=(id:string|null):string|null=>{
+    if(!id||!p.wheelieBins.has(id))return id
+    const centre=vehicleBody(foot,spec,yaw,pitch,roll)
+    if(dot(delta(p.p(id),centre),forward(yaw))>-l*.5)return id
+    const bin=p.object(id).collider(0),frame=p.object(e.id)
+    for(let i=0;i<frame.numColliders();i++){
+      if(bin.intersectsShape(frame.collider(i).shape,xyz(centre),rot(q)))return id
+    }
+    return vehicleClearance(p,e,foot,yaw,pitch,steer,occupied,roll,[...pushable,id],inCart)
+  }
   if(spec.cabin){
     // The next kinematic translation is stored as Float32. Test exactly
     // that round trip, including at distant coordinates where a barely
@@ -305,7 +318,7 @@ export function vehicleClearance(p:Physics,e:Entity,foot:Vec,yaw:number,pitch:nu
       const head=hull([x,y,z],[.39,.32,.39])
       if(head)return head
     }
-    return cabinShell(spec,e.body.size,hull)
+    return rearContact(cabinShell(spec,e.body.size,hull))
   }
   if(spec.cart){
     const lift=Math.min(.075,h*.25)
@@ -340,6 +353,13 @@ export function vehicleClearance(p:Physics,e:Entity,foot:Vec,yaw:number,pitch:nu
     return p.standBlocker([driver[0],floor.y+.003,driver[2]],ignore,.014,.002)
   }
   const fork=Math.abs(steer)*.19
+  // The delivery box can reach beyond the rear margin. Probe just
+  // that strip for bins without lengthening the steering sweep.
+  if(spec.offset[2]>.096&&p.wheelieBins.size){
+    const extra=spec.offset[2]-.096
+    const bin=hull([0,h*.5,l*.5+.096+extra*.5],[w,h-.012,extra])
+    if(bin&&p.wheelieBins.has(bin))return rearContact(bin)
+  }
   const centre:Vec=[0,h*.5+.060,.04],size:Vec=[w+.015+fork,h-.120,l+.112]
   let hit=hull(centre,size),contactCentre=centre,contactSize=size
   if(hit&&spec.clearance)hit=bikeProfile(spec,h,size,steer,(at,dimensions)=>{
@@ -390,7 +410,7 @@ export function vehicleClearance(p:Physics,e:Entity,foot:Vec,yaw:number,pitch:nu
     hit=upright([0,.97,.04],extent)
     if(hit&&spec.clearance?.frontHalfWidth)hit=bikeProfile(spec,1.807,extent,steer,upright,.133)
   }
-  return hit
+  return rearContact(hit)
 }
 
 /** Lazy so the open road pays for one probe. Tight courtyards and

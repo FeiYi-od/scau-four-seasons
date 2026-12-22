@@ -44,11 +44,12 @@ export function parkingPose(p:Physics,e:Entity,foot:Vec,yaw:number){
 }
 
 type Boundary=(q:Vec,yaw:number,roll:number)=>string|undefined
-type Passenger=(q:Vec,yaw:number)=>string|null
+type Passenger=(q:Vec,yaw:number,pitch:number,roll:number)=>string|null
+type Trailer={ids:string[];push:(id:string)=>boolean;reserve:Passenger}
 export type Stop={id:string;kind:'boundary'|'dismount'|'contact'|'support';speed:number;contact?:Witness}
 export function advanceChassis(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
-                               occupied:boolean,boundary:Boundary,passenger?:Passenger){
-  const result=integrate(p,e,v,from,m,wet,occupied,boundary,passenger,false)
+                               occupied:boolean,boundary:Boundary,passenger?:Passenger,trailer?:Trailer){
+  const result=integrate(p,e,v,from,m,wet,occupied,boundary,passenger,false,trailer)
   const o=p.object(e.id)
   p.watchChassis(e.id)
   o.setNextKinematicRotation(rot(vehicleQ(v.yaw,v.pitch,v.roll)))
@@ -63,7 +64,7 @@ export function departingChassis(p:Physics,e:Entity,copy:Vehicle,from:Vec,m:Moti
 }
 
 function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
-                   occupied:boolean,boundary:Boundary,passenger:Passenger|undefined,forecast:boolean){
+                   occupied:boolean,boundary:Boundary,passenger:Passenger|undefined,forecast:boolean,trailer?:Trailer){
   const spec=e.ride!
   const payload=spec.basket&&(spec.cart||spec.cabin)&&p.baskets.frame(e.id)?
     basketLoad(p,e,v).reduce((kg,id)=>kg+p.object(id).mass(),0):0
@@ -81,7 +82,11 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   }
   // A supported pedestrian is above the chassis (or inside the bed).
   // Side and bumper encounters still have the ordinary solid contact.
-  const exempt=!occupied&&spec.cabin&&p.platform(p.foot(),1.6)===e.id?[...loose,'player']:loose
+  // The attached bins' old poses occupy the reversing path. Only replace
+  // that test when the trailer can check every proposed pose atomically.
+  const backing=direction<0&&trailer&&!passenger?trailer:undefined
+  if(backing?.ids.length)passenger=backing.reserve
+  const exempt=backing?[...loose,...backing.ids]:!occupied&&spec.cabin&&p.platform(p.foot(),1.6)===e.id?[...loose,'player']:loose
   const steps=Math.max(1,Math.ceil((Math.abs(next.speed)*DT+Math.abs(next.change)*(spec.cabin?spec.wheelbase*1.55:1.45))/.056))
   let scrape:Scrape|undefined
   let foot=from,yaw=v.yaw,pitch=v.pitch,mileage=0,blocked:Stop|undefined
@@ -118,6 +123,13 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     const zone=p.outside(guess)||p.outside(vadd(guess,forward(angle),.65*direction))||boundary(guess,angle,roll)
     const clear=(pos:Vec,tilt:number)=>vehicleClearance(p,e,pos,angle,tilt,steer,occupied,roll,exempt,!!v.cartSeat)
     let hit=zone||(typeof result==='string'?result:clear(result.p,result.pitch))
+    // A reverse contact can push an unhitched wheelie bin. Keep looking
+    // for the wall or second bin that the first broad-phase hit concealed.
+    while(hit&&backing&&fit&&!zone&&backing.push(hit)){
+      passenger=backing.reserve
+      exempt.push(hit)
+      hit=clear(fit.p,fit.pitch)
+    }
     if(spec.cabin&&hit&&!zone&&road&&typeof road!=='string'&&!p.mutable.includes(hit)){
       const slide=skid(p,e,hit,foot,{...v,yaw,pitch},road,angle,steer,next.speed,DT/steps,clear)
       if(slide){
@@ -140,7 +152,7 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
         fit=held;roll=v.roll;hit=null
       }
     }
-    if(!hit&&fit)hit=passenger?.(fit.p,angle)??null
+    if(!hit&&fit)hit=passenger?.(fit.p,angle,fit.pitch,roll)??null
     if(!road&&hit&&fit&&!zone&&!passenger&&!forecast){
       const slip=graze(p,e,hit,{p:foot,yaw,pitch,steer:v.steer,roll:v.roll},
         {p:fit.p,yaw:angle,pitch:fit.pitch,steer,roll},v,DT/steps,occupied,loose,boundary)

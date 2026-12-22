@@ -144,6 +144,7 @@ export class Physics{
       for(const key of this.loose.keys())if(!this.stored.has(key))this.dynamic.push(key)
     }
   }
+  readonly wheelieBins=new Set<string>()
   readonly mutable:string[]=[]
   private queue=new R.EventQueue(true)
   private walk=this.world.createCharacterController(.012)
@@ -381,6 +382,7 @@ export class Physics{
       this.register(e.id,collider);return
     }
     this.mutable.push(e.id)
+    if(e.view?.kind==='wheelieBin')this.wheelieBins.add(e.id)
     const dyn=b.mode==='dynamic'
     const desc=dyn?R.RigidBodyDesc.dynamic():R.RigidBodyDesc.kinematicPositionBased()
     desc.setTranslation(...e.p).setRotation(rot(q))

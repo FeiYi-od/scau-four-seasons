@@ -6,6 +6,7 @@ import {gunzipSync} from 'node:zlib'
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import {driveLane,driver,witness} from '../scripts/qa/cabin-lane'
+import {collectionBike} from '../src/view/vehicle/collection'
 import {designs} from '../scripts/qa/vehicle-designs'
 import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
@@ -20,10 +21,10 @@ const bikes=designs(compile(loadSources('campus'),'campus').entities).filter(e=>
 assert(bikes.length>0)
 
 for(const bike of bikes){
-  const s=bike.ride!,asset=bike.view!.asset!
-  test(asset+' / GLB wheels and the lower fork stay inside the authored sections',async()=>{
-    const bytes=Uint8Array.from(gunzipSync(readFileSync('public/models/'+asset+'.glb.gz')))
-    const {scene}=await new GLTFLoader().parseAsync(bytes.buffer,'')
+  const s=bike.ride!,asset=bike.view!.asset??bike.id
+  test(asset+' / wheels and the lower fork stay inside the authored sections',async()=>{
+    const scene=bike.view?.kind==='collectionBike'?collectionBike():
+      (await new GLTFLoader().parseAsync(Uint8Array.from(gunzipSync(readFileSync('public/models/'+asset+'.glb.gz'))).buffer,'')).scene
     scene.updateMatrixWorld(true)
     const {below,bands,frontHalfWidth}=s.clearance!
     for(const i of [0,1]){

@@ -371,6 +371,22 @@ export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
     data.objects[id]=p.pose(id)
     data.state.vehicles[id]=structuredClone(sandbox.state.vehicles[id])
   }
+  // Pre-collection saves have none of the linked kinematic props.
+  // Older commuter migrations may already have installed the new bike.
+  const collection=sandbox.state.collection
+  if(collection&&!data.state.collection){
+    const bike='clean.mint'
+    for(const id of ['clean.patrol',...Object.keys(collection.bins)]){
+      if(Object.hasOwn(data.objects,id))throw Error('invalid-mapping')
+      data.objects[id]=p.pose(id)
+    }
+    if(!rule.parked?.includes(bike)){
+      if(Object.hasOwn(data.objects,bike)||Object.hasOwn(data.state.vehicles,bike))throw Error('invalid-mapping')
+      data.objects[bike]=p.pose(bike)
+      data.state.vehicles[bike]=structuredClone(sandbox.state.vehicles[bike])
+    }
+    data.state.collection=structuredClone(collection)
+  }
   // A corrected, unused stall follows its new physical bay. A machine
   // already borrowed, called, in motion or touched in the user's save
   // stays exactly where the user left it. Validate before replacing any
