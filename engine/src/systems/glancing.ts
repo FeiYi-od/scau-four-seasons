@@ -11,6 +11,36 @@ export type Scrape=Witness&{id:string;speed:number;normalSpeed:number}
 type Pose={p:Vec;yaw:number;pitch:number;roll:number;steer:number}
 type Solid=(p:Vec,yaw:number,roll:number)=>string|undefined
 
+/** A turned front tyre can roll a few millimetres closer to a wall
+ * than the same tyre straight ahead. When unwinding, let the contact
+ * push the chassis back just enough to free the fork. The displacement
+ * is bounded by the change in lock and cannot accumulate at fixed lock. */
+export function turnForkAtStop(p:Physics,e:Entity,prev:Pose,steer:number,v:Vehicle,dt:number,
+                               pushable:string[],boundary:Solid){
+  const {yaw,roll}=prev
+  const trial=(at:Vec)=>{
+    const fit=rollAxles(p,e.ride!,prev,at,yaw,steer,roll,v.axles,0,dt)
+    if(typeof fit==='string')return fit
+    if(fit.axles?.air||p.outside(fit.p)||boundary(fit.p,yaw,roll))return
+    return vehicleClearance(p,e,fit.p,yaw,fit.pitch,steer,true,roll,pushable)||fit
+  }
+  const first=trial(prev.p)
+  if(typeof first!=='string')return first
+  if(first==='road.edge'||p.mutable.includes(first)||Math.abs(steer)>=Math.abs(prev.steer))return
+  const axis=forward(yaw,prev.pitch)
+  // A tyre-only cast has no shell witness. It is the front contact
+  // that changes with steer. A rear shell contact pushes the other way.
+  const hit=bikeWitness(p,e,first,{...prev,steer},true)
+  if(hit&&Math.abs(hit.normal[1])>.32)return
+  const sign=hit&&dot(hit.normal,axis)>0?1:-1
+  const limit=Math.min(.004,(Math.abs(prev.steer)-Math.abs(steer))*.05)
+  for(const d of [.00025,.0005,.001,.002,.004]){
+    const fit=trial(vadd(prev.p,axis,sign*Math.min(d,limit)))
+    if(fit&&typeof fit!=='string')return fit
+    if(d>=limit)break
+  }
+}
+
 export function bikeWitness(p:Physics,e:Entity,id:string,trial:Pose,occupied:boolean){
   if(!e.ride||e.body?.shape!=='box')return
   const {p:foot,yaw,pitch,roll,steer}=trial,[w,h,l]=e.body.size

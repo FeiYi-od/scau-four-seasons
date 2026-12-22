@@ -53,11 +53,19 @@ export function cabinRelease(p:Physics,e:Entity,id:string,v:Vehicle,from:Pose,t:
   // to the opposite guide can be even narrower than the contact skin.
   const trials:[number,boolean][]=change?[[.5,false],[0,false]]:[]
   if(flank)trials.push([0,true])
+  // At full lock a trike's tilted fork can pitch the top of the rear
+  // body a few millimetres into the wall on its first forward step.
+  // Separate only an outward drive against this measured contact.
+  const separating=s.cabin?.trike&&dir*dot(hit.normal,forward(from.yaw))>.8&&
+    hit.distance<0&&hit.distance>-.006
+  if(separating&&!flank)trials.push([1,true])
   for(const [scale,scrub] of trials){
     const angle=change*scale
     const arc=advanceAxles(s,from.p,from.yaw,from.pitch,distance,angle)
     let guess=arc.p
-    if(scrub){
+    if(scrub&&separating&&!flank){
+      guess=vadd(guess,hit.normal,.00025-hit.distance)
+    }else if(scrub){
       // Follow a panel without rounding into it. At a tyre edge, remove
       // inward motion but never turn a head-on stop into sideways travel.
       const pad=Math.min(.00035,Math.abs(distance))

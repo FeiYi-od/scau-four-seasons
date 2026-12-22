@@ -11,7 +11,7 @@ import {roadFit} from './suspension'
 import {cargo} from './cargo'
 import {scoot} from './cart'
 import {basketLoad} from './basket'
-import {bikeWitness,graze,type Scrape,type Witness} from './glancing'
+import {bikeWitness,graze,turnForkAtStop,type Scrape,type Witness} from './glancing'
 import {cabinGraze,cabinRelease,cabinWitness} from './cabinContact'
 import {perch,rollAxles} from './axles'
 import {skid} from './skid'
@@ -88,7 +88,7 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   const oldSteer=v.steer,oldRoll=v.roll
   for(let i=0;i<steps;i++){
     const alpha=(i+1)/steps
-    const steer=oldSteer+(next.steer-oldSteer)*alpha
+    let steer=oldSteer+(next.steer-oldSteer)*alpha
     let roll=oldRoll+(next.roll-oldRoll)*alpha
     let distance=next.speed*DT/steps,change=next.change/steps
     let {p:guess,yaw:angle}=advanceAxles(spec,foot,yaw,v.axles?.air===3?0:pitch,distance,change)
@@ -164,6 +164,31 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
         angle=release.yaw;change=release.angle;distance=release.distance;hit=null
       }
     }
+    // A blocked turn can still leave room to roll back. Retry a shorter
+    // arc and straight rolling, keeping the same travel budget. A bicycle
+    // can also hold its last safe fork/lean until the bar clears the post.
+    if(!spec.cabin&&hit&&occupied&&!passenger&&powered&&Math.abs(next.speed)<1.8&&
+      !v.axles?.air&&(change||steer!==v.steer||roll!==v.roll)){
+      for(const [scale,hold] of [[.5,false],[0,false],[0,true]] as const){
+        if(hold&&(spec.cart||steer===v.steer&&roll===v.roll))continue
+        const turn=change*scale,rack=hold?v.steer:steer
+        const arc=advanceAxles(spec,foot,yaw,pitch,distance,turn)
+        if(p.outside(arc.p)||p.outside(vadd(arc.p,forward(arc.yaw),.65*direction)))continue
+        const base={p:foot,yaw,pitch,steer:v.steer,roll:v.roll}
+        const lean=hold?v.roll:roll
+        const cart=spec.cart?roadFit(p,spec,foot,arc.p,arc.yaw,{...v,yaw,pitch},rack,next.speed,DT/steps,0):undefined
+        if(typeof cart==='string')continue
+        const candidate=cart??rollAxles(p,spec,base,arc.p,arc.yaw,rack,lean,v.axles,next.speed,DT/steps,true)
+        if(typeof candidate==='string')continue
+        const tilt=cart?.roll??lean
+        if(boundary(candidate.p,arc.yaw,tilt)||
+          vehicleClearance(p,e,candidate.p,arc.yaw,candidate.pitch,rack,true,tilt,loose,!!v.cartSeat))continue
+        if(cart)road=cart
+        fit=candidate;roll=tilt;angle=arc.yaw;change=turn;steer=rack;hit=null
+        if(hold)next.steerRate=0
+        break
+      }
+    }
     if(hit||!fit){
       // Preserve a verified witness for contact events, without another
       // scene query on the ordinary path or during departure predictions.
@@ -231,10 +256,20 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
         if(observe)witness=cabinWitness(p,e,hit,v,contact)
       }
       blocked={id:hit||'road.edge',kind:zone?zone.startsWith('edge.')?'boundary':'dismount':hit==='road.edge'?'support':'contact',speed:v.speed,...witness&&{contact:witness}}
-      // A stopped bumper constrains translation, not the driver's rack.
+      // Stop translation without cancelling steering input. A fork can
+      // move its hub and bars, so solve its stationary contact separately.
       v.speed=0
-      if(spec.cabin&&occupied&&!passenger){v.steer=next.steer;v.steerRate=next.steerRate}
-      else v.steerRate=0
+      v.steerRate=0
+      if(occupied&&!passenger){
+        if(spec.cabin||spec.cart){v.steer=next.steer;v.steerRate=next.steerRate}
+        else if(!v.axles?.air&&steer!==v.steer){
+          const rest=turnForkAtStop(p,e,{p:foot,yaw,pitch,steer:v.steer,roll:v.roll},steer,v,DT/steps,exempt,boundary)
+          if(rest){
+            foot=rest.p;pitch=rest.pitch;v.steer=steer;v.steerRate=next.steerRate
+            if(rest.axles)v.axles=rest.axles;else delete v.axles
+          }
+        }
+      }
       break
     }
     const pivot=spec.cart&&!distance?change*spec.wheelbase:0
