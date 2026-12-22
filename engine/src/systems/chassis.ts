@@ -4,7 +4,7 @@
 import type {Entity,Vec} from '../content/schema'
 import type {Physics} from '../kernel/physics'
 import {DT,type Motion,type Vehicle} from '../kernel/protocol'
-import {approach,forward,rot,vadd,xyz} from '../kernel/math'
+import {approach,dot,forward,rot,vadd,xyz} from '../kernel/math'
 import {advanceAxles,controls,fitWheels,vehicleBody,vehicleClearance,vehicleQ} from './riding'
 import {rollCorners} from './cabin'
 import {roadFit} from './suspension'
@@ -12,9 +12,9 @@ import {cargo} from './cargo'
 import {scoot} from './cart'
 import {basketLoad} from './basket'
 import {bikeWitness,graze,turnForkAtStop,type Scrape,type Witness} from './glancing'
-import {cabinGraze,cabinRelease,cabinWitness} from './cabinContact'
+import {cabinGraze,cabinRelease,cabinWitness,onSkid} from './cabinContact'
 import {perch,rollAxles} from './axles'
-import {skid} from './skid'
+import {rollOff,skid} from './skid'
 
 /** A parking ray can miss the lip of a curb under a round tyre. Check
  * equilibrium with the same contact solver that receives the throttle.
@@ -46,6 +46,17 @@ export function parkingPose(p:Physics,e:Entity,foot:Vec,yaw:number){
 type Boundary=(q:Vec,yaw:number,roll:number)=>string|undefined
 type Passenger=(q:Vec,yaw:number)=>string|null
 export type Stop={id:string;kind:'boundary'|'dismount'|'contact'|'support';speed:number;contact?:Witness}
+
+// Project away just the inward component, then resolve the tangent back
+// onto the drive axis. At a second obstruction the accepted wheel travel
+// limits momentum, so holding the throttle cannot wind up speed in place.
+function contactSpeed(speed:number,yaw:number,mileage:number,contact?:Witness){
+  const inward=contact?Math.min(0,Math.sign(speed)*dot(forward(yaw),contact.normal)):0
+  const along=Math.max(0,1-inward*inward)
+  const remaining=Math.min(Math.abs(speed)*along,mileage/DT)
+  return remaining<1e-5?0:Math.sign(speed)*remaining
+}
+
 export function advanceChassis(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
                                occupied:boolean,boundary:Boundary,passenger?:Passenger){
   const result=integrate(p,e,v,from,m,wet,occupied,boundary,passenger,false)
@@ -68,7 +79,12 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   const payload=spec.basket&&(spec.cart||spec.cabin)&&p.baskets.frame(e.id)?
     basketLoad(p,e,v).reduce((kg,id)=>kg+p.object(id).mass(),0):0
   const depth=p.waterAt(from)?.depth??0
-  const next=v.cartSeat?scoot(p,e,v,from,m,wet,depth):controls(v,spec,m,wet,depth,occupied,payload/(e.body?.mass??14))
+  const supported=occupied&&!passenger&&spec.cabin&&v.axles?.air===3&&
+    (Math.abs(v.speed)<1.8||m.brake||m.forward*v.speed<0)&&onSkid(p,e,v,from)
+  // The override applies to the driver's controls only. Keep the real
+  // suspension and all four fall velocities for the contact solve.
+  const drive=supported?{...v,axles:undefined}:v
+  const next=v.cartSeat?scoot(p,e,v,from,m,wet,depth):controls(drive,spec,m,wet,depth,occupied,payload/(e.body?.mass??14))
   v.speed=next.speed
   const direction=Math.sign(next.speed)
   // A seated ball stays a load at rest as well as at speed. Other
@@ -94,6 +110,12 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     let {p:guess,yaw:angle}=advanceAxles(spec,foot,yaw,v.axles?.air===3?0:pitch,distance,change)
     let road=spec.cabin||spec.cart?roadFit(p,spec,foot,guess,angle,{...v,yaw,pitch},steer,next.speed,DT/steps,
       spec.cart?0:-next.lateral*.0057):undefined
+    // On landing, one falling tyre can reach a kerb's vertical face
+    // before its partner loads. Resolve the shorter fall first so a
+    // stationary chassis does not remain suspended without traction.
+    if(spec.cabin&&typeof road==='string'&&road!=='road.edge'&&!next.speed&&v.axles?.air===3){
+      road=roadFit(p,spec,foot,guess,angle,{...v,yaw,pitch},steer,0,DT/(2*steps),0)
+    }
     if(road&&typeof road!=='string')roll=road.roll
     const powered=m.forward*next.speed>0&&!m.brake
     const wheels=(q:Vec,a:number)=>rollAxles(p,spec,{p:foot,yaw,pitch,steer:v.steer,roll:v.roll},
@@ -116,11 +138,12 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     }
     let fit=typeof result==='string'?undefined:result
     const zone=p.outside(guess)||p.outside(vadd(guess,forward(angle),.65*direction))||boundary(guess,angle,roll)
-    const clear=(pos:Vec,tilt:number)=>vehicleClearance(p,e,pos,angle,tilt,steer,occupied,roll,exempt,!!v.cartSeat)
+    const clear=(pos:Vec,tilt:number,bank=roll)=>vehicleClearance(p,e,pos,angle,tilt,steer,occupied,bank,exempt,!!v.cartSeat)
     let hit=zone||(typeof result==='string'?result:clear(result.p,result.pitch))
     if(spec.cabin&&hit&&!zone&&road&&typeof road!=='string'&&!p.mutable.includes(hit)){
       const slide=skid(p,e,hit,foot,{...v,yaw,pitch},road,angle,steer,next.speed,DT/steps,clear)
-      if(slide){
+      if(slide&&!boundary(road.p,angle,road.roll)){
+        roll=road.roll
         if(!forecast)scrape??=slide.scrape
         const ratio=next.speed?slide.speed/next.speed:1
         next.change*=ratio;next.lateral*=ratio*ratio
@@ -156,12 +179,22 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     }
     const impact=spec.cabin&&road&&hit&&hit!=='road.edge'&&!zone&&!passenger&&next.speed?
       {p:fit?.p??guess,yaw:angle,pitch:fit?.pitch??pitch,roll:fit?roll:v.roll,steer,tyre:!fit}:undefined
-    if(impact&&hit&&occupied&&powered&&!v.axles?.air&&Math.abs(next.speed)<1.8&&!p.mutable.includes(hit)){
+    if(impact&&hit&&occupied&&powered&&(v.axles?.air!==3||supported)&&Math.abs(next.speed)<1.8&&!p.mutable.includes(hit)){
       const release=cabinRelease(p,e,hit,v,{p:foot,yaw,pitch,roll:v.roll,steer:v.steer},impact,
         DT/steps,change,-next.lateral*.0057,loose,boundary)
       if(release){
         road=fit=release.fit;roll=road.roll
         angle=release.yaw;change=release.angle;distance=release.distance;hit=null
+      }else if(change||steer){
+        const retry=rollOff(p,e,{...v,yaw,pitch},foot,steer,DT/steps,exempt,boundary)
+        if(retry){
+          if(retry.slide){
+            if(!forecast)scrape??=retry.slide.scrape
+            v.speed=next.speed=retry.slide.speed
+          }
+          if(retry.rack!==steer)next.steerRate=0
+          road=fit=retry.fit;roll=road.roll;angle=yaw;change=0;steer=retry.rack;hit=null
+        }
       }
     }
     // A blocked turn can still leave room to roll back. Retry a shorter
@@ -190,10 +223,10 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
       }
     }
     if(hit||!fit){
-      // Preserve a verified witness for contact events, without another
-      // scene query on the ordinary path or during departure predictions.
+      // Both the velocity projection and impact events need the actual
+      // contact normal. Keep the ordinary free-rolling path query-free.
       let witness:Witness|undefined
-      const observe=!forecast&&!zone&&Math.abs(v.speed)>2.25
+      const observe=!zone&&!!v.speed
       if(observe&&hit&&!road&&fit)witness=bikeWitness(p,e,hit,{p:fit.p,yaw:angle,pitch:fit.pitch,steer,roll},occupied)
       if(observe&&hit&&spec.cart&&fit&&e.body?.shape==='box'){
         const center=vehicleBody(fit.p,spec,angle,fit.pitch,roll)
@@ -256,9 +289,9 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
         if(observe)witness=cabinWitness(p,e,hit,v,contact)
       }
       blocked={id:hit||'road.edge',kind:zone?zone.startsWith('edge.')?'boundary':'dismount':hit==='road.edge'?'support':'contact',speed:v.speed,...witness&&{contact:witness}}
-      // Stop translation without cancelling steering input. A fork can
+      // Keep the signed travel parallel to a contact. A fork can
       // move its hub and bars, so solve its stationary contact separately.
-      v.speed=0
+      v.speed=contactSpeed(v.speed,yaw,mileage,witness)
       v.steerRate=0
       if(occupied&&!passenger){
         if(spec.cabin||spec.cart){v.steer=next.steer;v.steerRate=next.steerRate}
@@ -293,7 +326,8 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   if(load?.delayed&&!blocked&&!scrape)v.speed=incoming
   if(!blocked&&load?.block){
     blocked={id:load.block,kind:'contact',speed:incoming}
-    v.speed=0
+    // cargo() already limited this stroke to the actual room behind the load.
+    v.speed=contactSpeed(v.speed,yaw,mileage)
   }
   const prepareStop=m.brake||!m.forward||v.speed*m.forward<0
   const plant=v.axles?.air!==3&&(Math.abs(v.speed)<.18||prepareStop&&Math.abs(v.speed)<(m.brake?1.69:.63))

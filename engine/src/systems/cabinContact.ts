@@ -37,6 +37,17 @@ export function cabinWitness(p:Physics,e:Entity,id:string,v:Vehicle,t:Impact):Ma
   }
 }
 
+/** Both axles can be at full droop while the floor is supported on a
+ * planter. Require a real upward static contact inside the skid margin
+ * before accepting low-speed driver input with unloaded wheels. */
+export function onSkid(p:Physics,e:Entity,v:Vehicle,foot:Vec){
+  const at:Vec=[foot[0],foot[1]-.006,foot[2]]
+  const id=vehicleClearance(p,e,at,v.yaw,v.pitch,v.steer,true,v.roll)
+  if(!id||p.mutable.includes(id))return false
+  const hit=cabinWitness(p,e,id,v,{...v,p:at,tyre:false})
+  return !!hit&&hit.normal[1]>.75
+}
+
 /** At parking speed a tyre can scrub when a post prevents the full
  * steering arc. Keep the rack angle and retry only the blocked slice.
  * A corner can report either face normal, so test the new pose itself. */
@@ -53,10 +64,10 @@ export function cabinRelease(p:Physics,e:Entity,id:string,v:Vehicle,from:Pose,t:
   // to the opposite guide can be even narrower than the contact skin.
   const trials:[number,boolean][]=change?[[.5,false],[0,false]]:[]
   if(flank)trials.push([0,true])
-  // At full lock a trike's tilted fork can pitch the top of the rear
-  // body a few millimetres into the wall on its first forward step.
+  // Spring rebound on a kerb or a tilted trike fork can swing a corner
+  // into the wall faster than the first powered step can pull away.
   // Separate only an outward drive against this measured contact.
-  const separating=s.cabin?.trike&&dir*dot(hit.normal,forward(from.yaw))>.8&&
+  const separating=dir*dot(hit.normal,forward(from.yaw))>.8&&
     hit.distance<0&&hit.distance>-.006
   if(separating&&!flank)trials.push([1,true])
   for(const [scale,scrub] of trials){

@@ -2,15 +2,36 @@
 import type {Entity,Vec} from '../content/schema'
 import type {Physics} from '../kernel/physics'
 import {G,type Corners,type Vehicle} from '../kernel/protocol'
-import {delta,dot,vadd} from '../kernel/math'
-import {toVehicle} from './riding'
+import {delta,dot,forward,vadd} from '../kernel/math'
+import {advanceAxles,toVehicle,vehicleClearance} from './riding'
+import {steerCabin} from './steering'
 import {hubX} from './cabin'
 import {cabinWitness} from './cabinContact'
 import {tyreSection} from './tyreSection'
-import type {RoadFit} from './suspension'
-import {strutLimit} from './suspension'
+import {roadFit,strutLimit,type RoadFit} from './suspension'
 
 const climb=1.48
+
+/** A bumper resting on a kerb may meet a post on the turning arc.
+ * Retry straight, easing a pinched tyre by at most one rack return
+ * step if the requested steering angle cannot fit. */
+export function rollOff(p:Physics,e:Entity,v:Vehicle,foot:Vec,steer:number,dt:number,
+                        exempt:string[],boundary:(q:Vec,yaw:number,roll:number)=>string|undefined){
+  const s=e.ride!,{yaw,pitch,speed}=v
+  const straight=advanceAxles(s,foot,yaw,pitch,speed*dt,0).p
+  if(p.outside(straight)||p.outside(vadd(straight,forward(yaw),.65*Math.sign(speed))))return
+  const eased=steerCabin(s,{steer:v.steer,steerRate:0},0,speed).steer
+  for(const rack of eased===steer?[steer]:[steer,eased]){
+    const fit=roadFit(p,s,foot,straight,yaw,v,rack,speed,dt,0)
+    if(typeof fit==='string')continue
+    const check=(q:Vec,a:number,b=fit.roll)=>vehicleClearance(p,e,q,yaw,a,rack,true,b,exempt)
+    const block=check(fit.p,fit.pitch)
+    if(block&&p.mutable.includes(block))continue
+    const slide=block&&skid(p,e,block,foot,v,fit,yaw,rack,speed,dt,check)
+    if(block&&!slide||boundary(fit.p,yaw,fit.roll))continue
+    return {fit,rack,slide}
+  }
+}
 
 /** A low edge can carry the underbody while the wheels travel over it.
  * The static obstacle stays in every test. A frontal impact above the
@@ -18,7 +39,7 @@ const climb=1.48
  * the vehicle. The rise and lost speed come from this slice of motion. */
 export function skid(p:Physics,e:Entity,hit:string,old:Vec,v:Vehicle,fit:RoadFit,
                      yaw:number,steer:number,speed:number,dt:number,
-                     clear:(q:Vec,pitch:number)=>string|null){
+                     clear:(q:Vec,pitch:number,roll?:number)=>string|null){
   const s=e.ride!,r=s.wheelRadius,b=s.wheelbase
   const springTravel=strutLimit(s)
   const m=cabinWitness(p,e,hit,v,{...fit,yaw,steer,tyre:false})
@@ -31,7 +52,22 @@ export function skid(p:Physics,e:Entity,hit:string,old:Vec,v:Vehicle,fit:RoadFit
     Math.abs(Math.sin(v.roll)-Math.sin(fit.roll))*e.body.size[0]*.5)
   const travel=Math.abs(speed)*dt
   const budget=Math.min(r*.64,held+.006+travel*climb)
-  if(height>Math.min(r+.012,.48)+held||height<.12)return
+  const along=dot(point,toVehicle([0,0,-1],yaw,fit.pitch,fit.roll))
+  // When a ledge is already supporting the floor, the unconstrained
+  // springs may drop the bumper through it. Test the old body plane at
+  // the new XZ, including the grade already accounted for by controls().
+  // Allow this only on departure or with the ledge between the axles.
+  // At the very edge the witness can switch from the top face to the
+  // side face while the floor is still supported. Keep checking the
+  // outgoing pose across that change of face.
+  const supported=held>0&&(along*speed<0||m.normal[1]>.75&&(!speed||Math.abs(along)<b*.5))
+  // A wheel rolling uphill by less than one Float32 position increment
+  // must still clear the edge after the engine stores the body position.
+  const rounding=Math.max(Math.abs(old[0]),Math.abs(old[2]))*2**-23
+  const grade=speed*Math.sin(v.pitch)>0?(travel+rounding)*Math.abs(Math.sin(v.pitch)):0
+  const carried:Vec=[fit.p[0],old[1]+grade,fit.p[2]]
+  const keep=supported&&!clear(carried,v.pitch,v.roll)
+  if(!keep&&(height>Math.min(r+.012,.48)+held||height<.12))return
   const lift=(amount:number,axis:number)=>{
     const pitch=fit.pitch+axis*amount/b
     if(Math.abs(pitch)>.84)return
@@ -42,10 +78,9 @@ export function skid(p:Physics,e:Entity,hit:string,old:Vec,v:Vehicle,fit:RoadFit
       ((r+springTravel)*Math.cos(fit.roll)+s.cabin!.track*.5*Math.abs(Math.sin(fit.roll))):amount
     const q:Vec=[fit.p[0],fit.p[1]+raise,fit.p[2]]
     if(clear(q,pitch))return
-    return {p:q,pitch,raise}
+    return {p:q,pitch,raise,roll:fit.roll}
   }
-  if(!lift(budget,0))return
-  const along=dot(point,toVehicle([0,0,-1],yaw,fit.pitch,fit.roll))
+  if(!keep&&!lift(budget,0))return
   // A bumper well ahead of the tyre cannot roll up a steep, convex
   // obstacle. A tiny overlap may nevertheless clear on every vertical
   // retry, especially with the suspension allowance reapplied per tick.
@@ -75,11 +110,13 @@ export function skid(p:Physics,e:Entity,hit:string,old:Vec,v:Vehicle,fit:RoadFit
     if(!best||trial.raise<best.raise)best=trial
     if(!axis)break
   }
+  if(keep&&(!best||best.p[1]>carried[1]))
+    best={p:carried,pitch:v.pitch,roll:v.roll,raise:deltaH+grade}
   if(!best)return
-  const work=Math.min(best.raise,Math.max(0,best.p[1]-old[1]))
+  const work=Math.max(0,Math.min(best.raise,best.p[1]-(keep?carried[1]:old[1])))
   const remaining=speed*speed-2*G*work
   if(remaining<0)return
-  const springs:Corners=[0,0,0,0],up=Math.cos(best.pitch)*Math.cos(fit.roll)
+  const springs:Corners=[0,0,0,0],up=Math.cos(best.pitch)*Math.cos(best.roll)
   let unladen=0
   for(let i=0;i<4;i++){
     if(i===1&&s.cabin!.trike){
@@ -90,18 +127,18 @@ export function skid(p:Physics,e:Entity,hit:string,old:Vec,v:Vehicle,fit:RoadFit
     const r=i<2?s.frontRadius??s.wheelRadius:s.wheelRadius
     const hub:Vec=[hubX(s,i),r+fit.springs[i],i<2?s.frontHub![2]:s.rearHub![2]]
     const initial=toVehicle(hub,yaw,fit.pitch,fit.roll)
-    const rise=best.raise+toVehicle(hub,yaw,best.pitch,fit.roll)[1]-initial[1]
+    const rise=best.raise+toVehicle(hub,yaw,best.pitch,best.roll)[1]-initial[1]
     const at=fit.springs[i]-rise/up
     springs[i]=Math.min(springTravel,Math.max(-springTravel,at))
     hub[1]=r+springs[i]
-    const t=tyreSection(s,i,yaw,best.pitch,fit.roll,steer)
+    const t=tyreSection(s,i,yaw,best.pitch,best.roll,steer)
     if(!t)return
-    const centre=vadd(vadd(best.p,toVehicle(hub,yaw,best.pitch,fit.roll)),t.offset)
+    const centre=vadd(vadd(best.p,toVehicle(hub,yaw,best.pitch,best.roll)),t.offset)
     const blocked=(q:Vec)=>p.blocked(q,t.shape,[e.id,'player'],t.rotation)
     if(blocked(centre)){
       // Rotating around the opposite axle changes the horizontal contact
       // too. Retrace the entire remaining stroke along the strut.
-      const axis=toVehicle([0,1,0],yaw,best.pitch,fit.roll)
+      const axis=toVehicle([0,1,0],yaw,best.pitch,best.roll)
       const top=vadd(centre,axis,springTravel-springs[i])
       if(blocked(top))return
       const press=p.castFixedShape(top,centre,t.shape,t.rotation)
@@ -109,7 +146,7 @@ export function skid(p:Physics,e:Entity,hit:string,old:Vec,v:Vehicle,fit:RoadFit
       springs[i]=springTravel-press.distance+.003
     }else if(at< -springTravel)unladen|=1<<i
   }
-  fit.p=best.p;fit.pitch=best.pitch;fit.springs=springs
+  fit.p=best.p;fit.pitch=best.pitch;fit.roll=best.roll;fit.springs=springs
   const air=((unladen&3)===3?1:0)|((unladen&12)===12?2:0)
   if(air)fit.axles={front:0,rear:0,...fit.axles,air:air|(fit.axles?.air??0)}
   return {speed:Math.sign(speed)*Math.sqrt(remaining),scrape:{id:hit,at:m.at,normal:m.normal,speed,normalSpeed:work/dt}}
