@@ -102,7 +102,30 @@ async function check() {
           }
         }
       }
-      return { count, maxStep, miss, failures }
+      // Walk into each new guard from the paved side. Require free approach,
+      // then a stop within one body radius of the rail (world XZ metres).
+      const guards = []
+      for (const [name,x,z,axis,edge] of [
+        ['south return', -1004.75,-342.96,2,-342.08],
+        ['infill', -1006.88,-359.03,0,-1007.945],
+        ['parking curve', -1007.66,-371.62,0,-1008.945]
+      ]) {
+        const yaw = axis === 2 ? Math.PI : Math.PI / 2
+        g.command({ type: 'visit', p: [x,terrain(x,z)+.31,z], yaw, pitch: 0 })
+        g.renderSteps(4)
+        await g.warm()
+        const start = g.renderSteps(30).fixed
+        walk(true)
+        const pos = g.renderSteps(90).fixed
+        walk(false)
+        g.renderSteps(22)
+        const gap = (axis === 2 ? -1 : 1) * (pos[axis]-edge)
+        guards.push({ name, gap })
+        if (gap < 0 || gap > .45 || dist(start,pos) < .35 || Math.abs(start[1]-pos[1]) > .25) {
+          failures.push({ name, start, pos, gap })
+        }
+      }
+      return { count, maxStep, miss, guards, failures }
     }, { courtyard, walksEN })
     console.log(JSON.stringify(report))
     assert.deepEqual(errors, [])

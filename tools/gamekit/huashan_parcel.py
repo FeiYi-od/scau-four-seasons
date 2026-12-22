@@ -1256,15 +1256,47 @@ def details(loop, planter):
         )
     # Clip 5, 01:04–01:06. Keep front wheels off the tactile strip and
     # leave a space around the plane tree. Orient to the curving kerb.
-    from huashan_streets import sections
+    from huashan_streets import PARK_START, PARK_WIDTH, WALK, sections
 
-    stations, _ = sections()
+    stations, knots = sections()
+    # These bikes stand on the four paved courses of upper_road. Follow
+    # their actual diagonals, especially at the change of grade by No. 12.
+    courses = [
+        [r.xy(r.half + WALK + PARK_WIDTH * k / 4) for k in range(5)]
+        for r in stations if PARK_START <= r.distance <= knots[2]
+    ]
+
+    def paving_height(x, y):
+        for left, right in pairwise(courses):
+            for (a, d), (b, c) in zip(pairwise(left), pairwise(right)):
+                for p, q in ((b, c), (c, d)):
+                    dx, dy = x - a[0], y - a[1]
+                    u, v = p[0] - a[0], p[1] - a[1]
+                    w, z = q[0] - a[0], q[1] - a[1]
+                    det = u * z - v * w
+                    f, g = (dx * z - dy * w) / det, (dy * u - dx * v) / det
+                    if min(f, g, 1 - f - g) >= -1e-7:
+                        h = s.ground(*a)
+                        return h + f * (s.ground(*p) - h) + g * (s.ground(*q) - h) + 0.206
+        raise ValueError("华山上路停车带车轮超出铺地")
+
     for i, d in enumerate((26.8, 27.7, 28.6, 29.5, 30.5, 31.5, 32.5, 34.4, 35.35)):
         r = min(stations, key=lambda row: abs(row.distance - d))
         x, y = r.xy(r.half + 3.22 + (i % 3) * 0.07)
         yaw = math.atan2(-r.ny, -r.nx) + math.radians((7, -4, -12, 3)[i % 4])
-        h = s.ground(x, y) + 0.206
-        v = ten.Parked(s, x, y, yaw - math.pi / 2, floor=h)
+        v = ten.Parked(s, x, y, yaw - math.pi / 2, floor=0)
+        # Follow the crossfall under both tyres so the stand also clears
+        # the slope. The contact band is 70% of the 94 mm tyre section.
+        half = 0.094 * 0.35
+        wheels = [
+            [paving_height(*v.at(u, axle, 0)[:2]) for u in (-half, half)]
+            for axle in (-0.49, 0.51)
+        ]
+        v.roll = sum(b - a for a, b in wheels) / (4 * half)
+        rear, front = (max(a + v.roll * half, b - v.roll * half) for a, b in wheels)
+        v.pitch = front - rear
+        v.z = rear + 0.49 * v.pitch
+        v.normal_height = 1 / math.hypot(1, v.pitch, v.roll)
         ten.bike(
             v,
             ("445659", "c4bdb1", "343d48", "803d39", "526277")[i % 5],
@@ -1487,6 +1519,13 @@ def strip_old_paths(site, fit):
                     hide.add(i)
                     continue
                 if lakeside.inside(u, v):
+                    hide.add(i)
+                    continue
+                # The upper landing replaces the high tip of the original
+                # sidewalk. Its centre can be outside the replacement area.
+                if (ink_id == "aeaa9900" and min(ys) >= 339.99 and max(ys) <= 342
+                        and any(-1005.2 < x < -1001.9 and y > 341.8
+                                for x, y in zip(xs, ys))):
                     hide.add(i)
                     continue
                 # Long triangles from the old landing cross the new recess

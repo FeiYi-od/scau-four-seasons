@@ -647,6 +647,9 @@ def settle_grass(site, placements, g, paths, fit, bed):
         # Pull the baked hillside back to the rear of the upper walk.
         ((-1015, 416.1), (-1005, 414.6), 3.25, .46),
         ((-1001, 341.5), (-997, 337.0), 3.3, .52),
+        # The old triangles span the joint between the upper bike strip
+        # and No. 12. Keep their high corners below the fitted turf.
+        ((-1008.1, 362.4), (-1007.5, 365.6), 1.5, .55),
         ((-1025, 351), (-1009, 351), 10.1, 1.0),
         ((-1074, 362), (-1030, 362), 5.25, .65),
         ((-1051, 344), (-1030, 344), 21.5, 0.66),

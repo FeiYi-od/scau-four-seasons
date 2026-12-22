@@ -402,7 +402,8 @@ def build(s):
     surface(s, 340, 365, END, north)
     # Carry the small square tile and walking surface under the north
     # eave to the columns. The original narrow drain lies below the slab.
-    for x in range(-1075, END):
+    # The last bays turn along the curved parking strip (see north_return).
+    for x in range(-1075, WALL_X):
         p, q, r, t = [
             (u, y, s.ground(u, y) + LIFT)
             for u, y in ((x, 365), (x + 1, 365), (x + 1, 367), (x, 367))
@@ -456,20 +457,101 @@ def landing_height(s, x, y):
     return mix(HEAD, s.ground(end, y) + 0.206, (x - END) / (end - END))
 
 
-def upper_apron(s):
-    from huashan_streets import PARK_START, WALK, sections
+WALL_X = -1015  # just inside the east end wall of No. 12
+SOUTH_EDGE = 342
 
-    ys = sorted({342, 343, 344, LEFT, RIGHT, *(y for x, y in walk_edge() if y > 342)})
+
+def fascia(s, a, b):
+    """Join the slab to the bank, including its exposed corners."""
+    vertices = [a, b, (*b[:2], b[2] - 0.55), (*a[:2], a[2] - 0.55)]
+    s.mesh(vertices, [(0, 1, 2, 3), (3, 2, 1, 0)], "9b9288")
+
+
+def parking_join(s):
+    """Split the surveyed rear edge exactly where it crosses the landing."""
+    from huashan_streets import parking_edge
+
+    edge = list(parking_edge(s))
+    i = next(i for i, p in enumerate(edge) if p[0] <= END)
+    a, b = edge[i - 1], edge[i]
+    t = (END - a[0]) / (b[0] - a[0])
+    crossing = (END, mix(a[1], b[1], t), mix(a[2], b[2], t))
+    return [*edge[:i], crossing], [crossing, *edge[i:]]
+
+
+def north_return(s, corner):
+    # Up to the intersection, fill only the wedge BETWEEN the skewed
+    # parking bays and the straight stair apron. Share the slab vertices
+    # with the floor colliders, wall and rail instead of overlapping decks.
+    inside, outside = parking_join(s)
+    _, y0, z0 = corner
+    _, y1, z1 = outside[0]
+    rim = [corner]
+    for a, b in pairwise(inside):
+        p = rim[-1]
+        q = END, b[1], mix(z0, z1, (b[1] - y0) / (y1 - y0))
+        if b[0] > END:
+            quad(s, [p, a, b, q], PAVERS)
+        else:
+            s.mesh([p, a, b], [(0, 1, 2)], PAVERS)
+            s.paving.append((p, a, b))
+        rim.append(q)
+    rim.extend(outside[1:])
+    for a, b in pairwise(rim):
+        fascia(s, a, b)
+
+    # After the crossing the pavement overhangs the previous rectangular
+    # cut. Sweep the lawn from the wall to the same curve. The first row
+    # matches the metre grid below, the last one meets the mosaic terrace.
+    before = None
+    for x, y, z in [(END, 365, HEAD + LIFT), *outside]:
+        row = []
+        for j in range(END - WALL_X + 1):
+            u = mix(WALL_X, x, j / (END - WALL_X))
+            h = s.ground(u, y) + LIFT
+            if j == END - WALL_X and y > 365:
+                h = z - LIFT
+            row.append((u, y, h))
+        if before:
+            for (p, q), (t, r) in zip(pairwise(before), pairwise(row)):
+                quad(s, [p, q, r, t], bank.TURF, False)
+        before = row
+    return [corner, *outside]
+
+
+def guard(s, path):
+    """Continuous handrails and matching narrow oriented collision boxes."""
+    steel = "858882"
+    for a, b in pairwise(path):
+        length = math.dist(a[:2], b[:2])
+        yaw = math.atan2(b[1] - a[1], b[0] - a[0])
+        for dz in (0.27, 0.54, 0.99):
+            s.beam((*a[:2], a[2] + dz), (*b[:2], b[2] + dz), 0.046, 0.042, "bdc2c1")
+        mid = tuple((u + v) / 2 for u, v in zip(a, b))
+        s.barriers.append(((*mid[:2], mid[2] + 0.5), (length, 0.096, 1.0), yaw))
+        posts = math.ceil(length / 1.42)
+        # The flight already carries a terminal post at each stair cheek.
+        for k in range(1, posts + 1):
+            x, y, z = (mix(u, v, k / posts) for u, v in zip(a, b))
+            s.cylinder((x, y, z + 0.49), 0.028, 1.04, steel, 10)
+
+
+def upper_apron(s):
+    from huashan_streets import PARK_START, PARK_WIDTH, WALK, sections
+
+    ys = sorted({SOUTH_EDGE, 343, 344, LEFT, RIGHT,
+                 *(y for x, y in walk_edge() if y > SOUTH_EDGE)})
     rows = []
     # Close the apron along the skewed first cross section of the bike
     # strip. A rectangular last row would overlap it at the tree pit.
     join = next(r for r in sections()[0] if r.distance >= PARK_START)
     for y in ys[:-1]:
         end = walk_x(y)
-        rows.append(
-            [(x, y, landing_height(s, x, y)) for x in (END, END + 2, end - 1, end)]
-        )
-    rim = [join.xy(join.half + WALK + d) for d in (2.6, 1.3, 0)]
+        # Match all four courses on the parking side. Even a short chord
+        # across the changing crossfall leaves a slit along this boundary.
+        xs = [END, *(mix(END + 2, end, k / 4) for k in range(5))]
+        rows.append([(x, y, landing_height(s, x, y)) for x in xs])
+    rim = [join.xy(join.half + WALK + PARK_WIDTH * k / 4) for k in range(4, -1, -1)]
     rows.append(
         [(END, ys[-1], HEAD), *((x, y, s.ground(x, y) + 0.206) for x, y in rim)]
     )
@@ -478,44 +560,60 @@ def upper_apron(s):
             quad(s, [p, q, r, t], PAVERS)
     # Ease the kiosk forecourt up to the back of the walk. Its paving
     # is lower than the kerb, so join the edges in 3D, not only in plan.
-    previous = None
+    previous = lawn = None
     for y in sorted(
         {
             338.0,
             339.0,
             340.0,
             341.0,
-            342.0,
-            *(v for u, v in walk_edge() if 338 < v < 342),
+            SOUTH_EDGE,
+            *(v for u, v in walk_edge() if 338 < v < SOUTH_EDGE),
         }
     ):
         x = walk_x(y)
         w = -1000.54 - max(0.0, y - 340) * 0.90
         h = mix(s.ground(w, y) + 0.093, landing_height(s, w, y), (y - 338) / 4)
         west, east = (w, y, h), (x, y, landing_height(s, x, y))
+        # The old turf was lowered on both sides of the stair. Close the
+        # south return all the way to the wall and the kiosk forecourt.
+        next_lawn = []
+        for j in range(9):
+            u = mix(END, w, j / 8)
+            height = s.ground(u, y) + LIFT
+            if j:
+                height = min(height, landing_height(s, u, SOUTH_EDGE) - 0.055)
+            if j == 8:
+                height = h - LIFT
+            next_lawn.append((u, y, height))
         if previous:
             quad(s, [*previous, east, west], PAVERS)
-            p, q = previous[0], west
-        else:
-            p, q = west, east
-        s.mesh(
-            [p, q, (*q[:2], q[2] - 0.48), (*p[:2], p[2] - 0.48)],
-            [(0, 1, 2, 3), (3, 2, 1, 0)],
-            "91897c",
-        )
+            fascia(s, previous[0], west)
+            for (p, q), (t, r) in zip(pairwise(lawn), pairwise(next_lawn)):
+                quad(s, [p, q, r, t], bank.TURF, False)
+        lawn = next_lawn
         previous = west, east
     # Close all exposed edges. No skirts across the stair opening.
     for a, b in [
         *pairwise(rows[0]),
-        *pairwise(rows[-1]),
         *[
             (u[0], v[0])
             for u, v in pairwise(rows)
             if v[0][1] <= LEFT or u[0][1] >= RIGHT
         ],
     ]:
-        q = [a, b, (*b[:2], b[2] - 0.85), (*a[:2], a[2] - 0.85)]
-        s.mesh(q, [(0, 1, 2, 3), (3, 2, 1, 0)], "9b9288")
+        fascia(s, a, b)
+
+    rim = north_return(s, rows[-1][0])
+    x = END + 0.055
+    turn = SOUTH_EDGE + 0.08
+    guard(s, [(END, LEFT + CHEEK / 2, HEAD), (x, turn, HEAD),
+              (west[0], turn, landing_height(s, west[0], turn))])
+    # The long straight edge needs no extra posts at the short infill
+    # joints. From the tangent on, follow the curved rear of the parking.
+    posts = [rim[0], *rim[1:-1:2], rim[-1]]
+    guard(s, [(END, RIGHT - CHEEK / 2, HEAD),
+              *((u + 0.055, y, h) for u, y, h in posts)])
 
 
 def planting(s):
@@ -663,16 +761,6 @@ def charging_stair(s):
             s.beam(ring(k), ring(k + 1), 0.142, 0.158 + skirt, "d6c1ae")
         width = 2 * (radius - 0.14)
         s.barriers.append(((x, y, z + 0.075), (width, width, 0.15), 0))
-    # In clip 5 (00:57) a horizontal rail runs behind the parking
-    # bays. Keep the 1.5 m opening and both approaches to it unobstructed.
-    for lo, hi in ((342.1, LEFT + 0.1), (RIGHT - 0.1, walk_edge()[-1][1] - 0.1)):
-        posts = math.ceil((hi - lo) / 1.42)
-        x = END + 0.055
-        for k in range(posts + 1):
-            s.cylinder((x, mix(lo, hi, k / posts), HEAD + 0.50), 0.028, 1.02, steel, 10)
-        for dz in (0.27, 0.54, 0.99):
-            s.beam((x, lo, HEAD + dz), (x, hi, HEAD + dz), 0.046, 0.042, "bdc2c1")
-        s.barriers.append(((x, (lo + hi) / 2, HEAD + 0.5), (0.096, hi - lo, 1.0), 0))
     for x, y in [(-1028.4, 356.98), (-1034.5, 345.46), (-1046.4, 362.26)]:
         s.cylinder((x, y, BASE + 1.96), 0.051, 3.92, "344940")
         s.cylinder((x, y, BASE + 0.23), 0.104, 0.46, "3d5149")

@@ -562,6 +562,51 @@ class Roads(unittest.TestCase):
                 if -1073 < x < -1054:
                     self.assertGreater(abs(y - 362.98) - half, 0.89)
 
+    def test_upper_apron_corners_and_guard(self):
+        import huashan_lakeside as shore
+
+        # Shoot through both banks and the triangular gap behind the scooters.
+        # No base terrain is present, so even a narrow missing face is visible.
+        grass = [(-1007.9, 340.68), (-1005.4, 341.9), (-1011.2, 365.12),
+                 (-1010.3, 369.2), (-1012.1, 376.98)]
+        tiles = [(-1002.1, 341.9), (-1007.9, 358.6), (-1007.1, 359.6),
+                 (-1007.98, 364.2)]
+        s = Section(grass + tiles)
+        s.paving = []
+        s.ground = lambda x, y: 5.7 + .01 * (x + 1006) ** 2
+        rails = []
+        s.cylinder = lambda *args: None
+        s.beam = lambda a, b, *args: rails.append((a, b))
+        shore.upper_apron(s)
+        for point, heights in s.hits.items():
+            self.assertEqual(len(heights), 1, (point, heights))
+        self.assertEqual(len(rails), 3 * len(s.barriers))
+        # Each rail run continues to the next without a dangling end. The
+        # only break on the west side must line up with the stair cheeks.
+        for level in range(3):
+            line = rails[level::3]
+            breaks = [(b, c) for (_, b), (c, _) in pairwise(line) if b != c]
+            self.assertEqual(len(breaks), 1)
+            self.assertAlmostEqual(line[0][0][1], shore.LEFT + shore.CHEEK / 2)
+            self.assertAlmostEqual(breaks[0][0][1], shore.SOUTH_EDGE + .08)
+            self.assertAlmostEqual(breaks[0][1][1], shore.RIGHT - shore.CHEEK / 2)
+            self.assertAlmostEqual(line[-1][1][1], streets.MOSAIC_JOIN)
+        for (_, y, _), (width, depth, _), yaw in s.barriers:
+            half = (abs(math.sin(yaw)) * width + abs(math.cos(yaw)) * depth) / 2
+            self.assertGreaterEqual(abs(y - shore.CENTRE) - half, shore.CLEAR / 2)
+        # Both meshes must share all five joint vertices in 3D, including
+        # the intermediate ones where the parking strip changes grade.
+        apron = {p for tri in s.paving for p in tri}
+        s.paving = []
+        streets.upper_road(s)
+        road = {p for tri in s.paving for p in tri}
+        first = next(r for r in streets.sections()[0] if r.distance >= streets.PARK_START)
+        for k in range(5):
+            x, y = first.xy(first.half + streets.WALK + streets.PARK_WIDTH * k / 4)
+            joint = x, y, s.ground(x, y) + .206
+            for vertices in (apron, road):
+                self.assertLess(min(math.dist(p, joint) for p in vertices), 1e-7)
+
     def test_charging_court_to_upper_road(self):
         import huashan_lakeside as shore
         import huashan_shelters as sheds

@@ -277,6 +277,18 @@ class RoadSection(NamedTuple):
 
 WALK = 1.88  # kerb and three 570 mm paving courses
 PARK_START = 25.4  # join the upper stair apron at the same kerb station
+PARK_WIDTH = 2.60
+MOSAIC_JOIN = 377.02
+
+
+def parking_edge(s):
+    """Back of the four paving courses, including the short mosaic return."""
+    rows, knots = sections()
+    for row in rows:
+        if PARK_START <= row.distance <= knots[2]:
+            x, y = row.xy(row.half + WALK + PARK_WIDTH)
+            yield x, y, s.ground(x, y) + 0.206
+    yield x, MOSAIC_JOIN, s.ground(x, MOSAIC_JOIN) + 0.12
 
 
 @lru_cache(None)
@@ -513,14 +525,11 @@ def upper_road(s):
                 # Continuous bicycle strip between the 11/12 landing and
                 # the mosaic forecourt, outside the through walking lane.
                 if PARK_START <= start < knots[2]:
+                    # The stair landing owns the back wall and the guardrail.
+                    # A second skirt here would cut through its tapered infill.
                     for k in range(4):
-                        top(WALK + 0.65 * k, WALK + 0.65 * (k + 1), PAVERS, 0, True)
-                    p, q = walk(a, WALK + 2.6), walk(b, WALK + 2.6)
-                    s.mesh(
-                        [p, q, (*q[:2], q[2] - 0.48), (*p[:2], p[2] - 0.48)],
-                        [(0, 1, 2, 3), (3, 2, 1, 0)],
-                        "938d81",
-                    )
+                        top(WALK + PARK_WIDTH * k / 4, WALK + PARK_WIDTH * (k + 1) / 4,
+                            PAVERS, 0, True)
                 # The front-wheel path and tree pits sit behind the ribs.
                 top(0.85, 1.17, "c6b18b", 0.004)
                 for j in range(5):
@@ -549,10 +558,17 @@ def upper_road(s):
 
     # Tile the narrow return where the skewed parking strip reaches
     # the rectangular mosaic court. The short end follows its first joint.
-    row = next(r for r in rows if r.distance == knots[2])
+    idx = next(i for i, r in enumerate(rows) if r.distance == knots[2])
+    row = rows[idx]
+    # The walk continues turning here. End the first tile on that exact
+    # line instead of running its square corner underneath the next bay.
+    a, b = [vertex(r, r.half + WALK, 0.09) for r in rows[idx:idx + 2]]
+    joint = mix(a, b, (MOSAIC_JOIN - a[1]) / (b[1] - a[1]))
     for k in range(4):
-        p, q = [vertex(row, row.half + WALK + 0.65 * j, 0.09) for j in (k, k + 1)]
-        tail = [(x, 377.02, s.ground(x, 377.02) + 0.12) for x, y, z in (q, p)]
+        p, q = [vertex(row, row.half + WALK + PARK_WIDTH * j / 4, 0.09) for j in (k, k + 1)]
+        tail = [(x, MOSAIC_JOIN, s.ground(x, MOSAIC_JOIN) + 0.12) for x, y, z in (q, p)]
+        if k == 0:
+            tail[1] = joint
         face([p, *tail[::-1], q], PAVERS, True)
 
     for distance in (34.0, 37.25):
