@@ -50,7 +50,7 @@ export function unload(s:TravelState,emit:Emit){
 
 // Parameterise the plaza oval by arc length. Both the driver and the
 // player use the same trailing constraints; the bins never sample the oval.
-function route(t:number):Vec{return [115-12*Math.cos(t),.65,483-6.2*Math.sin(t)]}
+function route(t:number):Vec{return [123-12*Math.cos(t),.65,483-6.2*Math.sin(t)]}
 function pose(p:Physics,id:string,at:Vec,yaw:number,pitch=0,roll=0){
   const body=p.object(id)
   body.setNextKinematicTranslation(xyz(at))
@@ -343,7 +343,7 @@ export function advanceCollection(s:TravelState,p:Physics,emit:Emit,vehicle?:Ent
     if(v&&v.speed<0&&plane(p.p(id),vec(p.object(id).nextTranslation()))>.00001)continue
     moveBin(p,id,b,undefined,0)
   }
-  if(!c.duty.length||plane(s.actor.p,[115,.1,483])>95)return
+  if(!c.duty.length||plane(s.actor.p,[123,.1,483])>95)return
   const at=route(c.phase),next=c.phase+2.45*DT/Math.hypot(12*Math.sin(c.phase),6.2*Math.cos(c.phase))
   const to=route(next),yaw=look(at,to)
   const convoy=[patrol,...c.duty]

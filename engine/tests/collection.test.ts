@@ -232,6 +232,19 @@ test('the four-bin patrol completes a circuit without overlapping',()=>{
   }finally{w.dispose()}
 })
 
+test('plaza upgrade keeps the patrol together and clears the old moped exit',()=>{
+  const w=new World(campus)
+  try{
+    const save=w.save(),c=save.state.collection!
+    save.compatibility=save.version='6a1c2ecbc485b56d01b3ce24a048957d252ed3f092166500bd14b30d0074abb3'
+    for(const id of [patrol,...c.duty])save.objects[id].p[0]-=8
+    save.objects['clean.bin2'].p=[107.7,.635,473.3]
+    assert.equal(w.resume(save),'upgrade')
+    for(const id of [patrol,...c.duty,'clean.bin2'])
+      assert(plane(w.position(id),w.defs.get(id)!.p)<.001,id)
+  }finally{w.dispose()}
+})
+
 test('pre-collection checkpoints gain an empty train and all plaza bodies',()=>{
   const w=new World(campus)
   try{

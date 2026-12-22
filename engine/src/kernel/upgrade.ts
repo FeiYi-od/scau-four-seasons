@@ -386,6 +386,19 @@ export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
       data.state.vehicles[bike]=structuredClone(sandbox.state.vehicles[bike])
     }
     data.state.collection=structuredClone(collection)
+  }else if(collection&&data.state.collection){
+    // Early plaza builds used a patrol oval eight metres farther west.
+    // Shift the whole NPC convoy together, preserving its phase and spacing.
+    const c=data.state.collection,old=data.objects['clean.patrol']?.p
+    if(old&&Math.abs(old[0]-(115-12*Math.cos(c.phase)))<.001&&Math.abs(old[2]-(483-6.2*Math.sin(c.phase)))<.001){
+      for(const id of ['clean.patrol',...collection.duty]){
+        if(!data.objects[id])throw Error('invalid-mapping')
+        data.objects[id].p[0]+=8
+      }
+      const id='clean.bin2',pos=data.objects[id]?.p
+      if(pos&&!c.train.includes(id)&&!c.pending.includes(id)&&dist(pos,[107.7,.635,473.3])<.001)
+        data.objects[id]=p.pose(id)
+    }
   }
   // A corrected, unused stall follows its new physical bay. A machine
   // already borrowed, called, in motion or touched in the user's save

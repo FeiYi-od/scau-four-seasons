@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Rebuild from the engine directory. The school's existing SVG and the
-// observed HN-001 panels are the only artwork inputs. Metres, nose at -Z.
+// observed HN-001 panels are the only artwork inputs. Author in metres, nose at -Z.
 import {build} from 'esbuild'
 import {chromium} from 'playwright-core'
 import {readFileSync,writeFileSync} from 'node:fs'
@@ -216,10 +216,14 @@ async function make(svg){
    item.name=m.name;machine.add(item)
  }
  const scene=new T.Scene()
- scene.add(machine)
  const bounds=new T.Box3().setFromObject(machine,true)
  if(Math.abs(bounds.min.y)>.004)throw Error('wheel datum '+bounds.min.y)
- machine.position.y-=bounds.min.y
+ // The campus survey reads root meshes at the placement origin without
+ // parent transforms. Bake the plaza heading and wheel datum into vertices.
+ for(const mesh of [...machine.children]){
+   mesh.geometry.translate(0,-bounds.min.y,0).rotateY(-pi/2)
+   scene.add(mesh)
+ }
  const buffer=await new GLTFExporter().parseAsync(scene,{binary:true})
  let raw=''
  for(let n=0;n<buffer.byteLength;n+=24576)
