@@ -78,6 +78,7 @@ jobs:
           node --test scripts/inspection/library/{upstream,impact}.test.mjs
           node --import tsx --test tests/{map-components,map-component-kit}.test.ts
           node --import tsx scripts/inspection/library/shelf.mjs "$out/catalogue" "$out/cache" --districts=.. --web
+          echo "catalogue=$out/catalogue/web" >> "$GITHUB_OUTPUT"
           mode=--audit
           if [[ "$REVIEW_BASE" =~ ^[0-9a-f]{40}$ ]] && git -C .. cat-file -e "$REVIEW_BASE^{commit}" 2>/dev/null; then
             mode="--base=$REVIEW_BASE"
@@ -92,6 +93,24 @@ jobs:
       - name: 生成完整网站并检查资源清单
         id: site
         run: python3 -I tools/gamekit/build.py --source --out "$RUNNER_TEMP/site"
+      - name: 核对网站容量与模型增量
+        env:
+          CATALOGUE: ${{ steps.art.outputs.catalogue }}
+        run: |
+          set -euo pipefail
+          # Fetch just the public file table. No credentials, extra checkout or model downloads.
+          tree="$RUNNER_TEMP/official-pages.json"
+          if ! curl -q --fail --silent --show-error --compressed --proto '=https' \
+              --connect-timeout 5 --max-time 20 --max-filesize 25000000 \
+              'https://api.github.com/repos/KevinYoung-Kw/scau-four-seasons/git/trees/gh-pages?recursive=1' \
+              -o "$tree"; then
+            echo '::warning::未取得 Pages 文件表，仅报告本次构建大小'
+            printf '{}\n' > "$tree"
+          fi
+          args=()
+          if [[ -n "$CATALOGUE" ]]; then args+=(--art "$CATALOGUE"); fi
+          python3 -I tools/gamekit/capacity.py --site "$RUNNER_TEMP/site" \
+            --tree "$tree" "${args[@]}" | tee -a "$GITHUB_STEP_SUMMARY"
       - name: 首页、影集、起点搜索与真实游戏启动
         id: browser
         run: |
