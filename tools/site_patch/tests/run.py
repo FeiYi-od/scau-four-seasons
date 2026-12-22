@@ -23,7 +23,7 @@ def signature(path):
 def run(options):
     out = options.out.resolve()
     out.mkdir(parents=True)
-    head = [options.blender, "--background", "--factory-startup", "--disable-autoexec"]
+    head = [options.blender, "--background", "--factory-startup", "--offline-mode", "--disable-autoexec"]
     commands = []
 
     def invoke(name, *args, setup=None, opened=None, expect=0):
@@ -80,6 +80,12 @@ def run(options):
             if mode == "clean":
                 assert verified["mergedSha256"] == initial
             else:
+                scan = read(patch("compare", "reuse", "--base", base, "--updated", result/"merged.blend")/"reuse.json")
+                assert scan["revision"]["unitChanged"] is False
+                assert scan["sources"][0]["sha256"] == initial
+                assert not any(row["multipleSources"] for row in scan["candidates"])
+                assert len(scan["revision"]["changes"]) == 1
+                assert "geometry" in scan["revision"]["changes"][0]["fields"]
                 assert len(verified["changed"]) == 1
                 assert {r["code"] for r in audit["issues"]} >= {"position", "geometry"}
         else:

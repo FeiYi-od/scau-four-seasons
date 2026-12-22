@@ -48,7 +48,10 @@ def survey(scene):
     data = np.memmap(scene/'visible.bin', mode='r',
                      dtype=[('face', '<u4'), ('ink', 'u1', 4), ('p', '<f4', (3, 3))])
     near = np.repeat([r[2]==0 for r in rows], [r[5] for r in rows])
-    ground = near & np.isin(data['ink'][:, 0], [153, 170, 174, 181])
+    # Include shared stone, clay and edge finishes, even when the old
+    # apron came from a different asphalt or turf swatch.
+    ground = near & (np.isin(data['ink'][:, 0], [153, 170, 174, 181])
+                     | np.isin(data['ink'][:, 3], [88, 89, 90]))
     within = data['p'][:, :, 0].min(axis=1)<=samples[:, 0].max()
     inspect(samples, data['p'][ground & within], 'Campus ground')
     print(len(roads), 'asphalt triangles,', len(samples), 'samples clear')

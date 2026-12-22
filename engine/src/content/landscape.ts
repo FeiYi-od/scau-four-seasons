@@ -39,4 +39,5 @@ function pathInk(id:string){
 export const pathStone=pathInk('path.stone')
 // Slot 0 retains the original measured ground. Slot 1 is the existing
 // WSP service asphalt. Paved bands share the same catalogue as entries.
-export const roadCoats=[null,[121,123,119,5],pathInk('path.edge'),pathStone] as const
+// Slot 4 restores the adjacent WSP turf on steep retired paving.
+export const roadCoats=[null,[121,123,119,5],pathInk('path.edge'),pathStone,[153,183,97,4]] as const

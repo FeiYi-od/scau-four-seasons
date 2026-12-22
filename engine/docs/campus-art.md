@@ -7,6 +7,8 @@
 
 [在线查找](https://kevinyoung-kw.github.io/scau-four-seasons/art/) · [华山东片原件](https://kevinyoung-kw.github.io/scau-four-seasons/art/#project.huashan.precinct) · [星湖桥装配](https://kevinyoung-kw.github.io/scau-four-seasons/art/#model.hsarch)
 
+[构件图册与局部试烘焙](campus-components.md) 提供单件 GLB、Blender 集合、旧包复用和按差异重建的制作流程。先从下方查地点，再按构件键或原件 SHA 定位。工程登记数和可拖入的构件数分别统计。
+
 ## 先找已有资源
 
 ~~~sh

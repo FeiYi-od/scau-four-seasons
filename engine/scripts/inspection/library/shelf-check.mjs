@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict'
+import {previewJPEG} from './upstream.mjs'
 import {createHash} from 'node:crypto'
 import {mkdir,readFile} from 'node:fs/promises'
 import {resolve,join} from 'node:path'
@@ -95,7 +96,11 @@ try{
       assert.equal(allFiles.size,projectData.counts.files)
       assert.equal(Object.keys(embedded).length,projectData.counts.previews)
       for(const [path,url] of Object.entries(embedded)){
-        assert.equal(digest(Buffer.from(url.split(',')[1],'base64')),allFiles.get(path).sha256,path)
+        const bytes=Buffer.from(url.split(',')[1],'base64'),source=allFiles.get(path)
+        const expected=source.preview??source
+        assert.equal(previewJPEG(bytes),bytes,'Nonportable Blender stamp in '+path)
+        assert.equal(bytes.length,expected.bytes,path)
+        assert.equal(digest(bytes),expected.sha256,path)
       }
       const source=projectData.projects.find(p=>p.directory==='src/districts/yanshan/tianhe_archives')
       if(source){

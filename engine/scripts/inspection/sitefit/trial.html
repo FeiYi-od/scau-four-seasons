@@ -1,0 +1,163 @@
+<!doctype html>
+<html lang="zh-CN"><head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>$title · 五山试烘焙</title>
+<style>
+:root{color-scheme:light;--ink:#163733;--muted:#506461;--line:#d6e0dc;--brand:#075b4d;--paper:#f8faf7}
+*{box-sizing:border-box}
+body{margin:0 auto;max-width:1260px;padding:0 clamp(16px,4vw,52px) 60px;background:var(--paper);color:var(--ink);font:16px/1.65 system-ui,sans-serif}
+a{color:var(--brand);text-underline-offset:4px}a:hover{text-decoration-thickness:2px}
+:focus-visible{outline:3px solid #a14b14;outline-offset:4px}
+nav,.head,.toolbar,.line,.legend,fieldset{display:flex;align-items:center;justify-content:space-between;gap:12px 24px;flex-wrap:wrap}
+nav{border-bottom:1px solid var(--line);padding:16px 0;font-size:.9rem}nav b{font:700 1.25rem Georgia,serif}
+nav span{margin-left:12px;color:var(--muted)}nav a+ a{margin-left:16px}
+.head{margin:28px 0 18px}.head p,h1,h2,p,figure{margin:0}
+h1{font-size:clamp(1.7rem,3vw,2.35rem);letter-spacing:.02em;line-height:1.3;overflow-wrap:anywhere}
+h2{font-size:1.18rem;line-height:1.45;margin:1.8rem 0 .7rem}
+small,figcaption,.sub,.line{color:var(--muted);font-size:.875rem}
+code,output{font-family:ui-monospace,monospace;font-variant-numeric:tabular-nums}
+p{margin:.45rem 0;overflow-wrap:anywhere}
+.toolbar{margin:16px 0 10px;font-size:.92rem}
+fieldset{border:0;padding:0;gap:8px;margin:0;justify-content:flex-start}
+button{font:inherit;border:1px solid #95aba3;min-height:42px;padding:6px 15px;color:var(--ink);background:white;border-radius:7px;cursor:pointer}
+button[aria-pressed=true]{background:var(--brand);color:white;border-color:var(--brand)}
+button:hover{box-shadow:inset 0 0 0 2px #7cab99}
+.scene{position:relative;isolation:isolate;overflow:hidden;background:#e9efea;border:1px solid #cbd9d0;border-radius:10px}
+.scene>img{margin:auto;max-height:66vh;width:100%;height:auto;display:block;object-fit:contain;image-rendering:auto}
+.scene>.over{position:absolute;inset:0;height:100%;max-height:none}
+.scene>.compare{clip-path:inset(0 calc(100% - var(--cut,50%)) 0 0)}
+.scene:has(.compare)::after{content:'';position:absolute;pointer-events:none;left:var(--cut,50%);top:var(--top,0);bottom:var(--top,0);width:2px;background:white;box-shadow:0 0 2px #08332c}
+.scene.pick{cursor:crosshair;touch-action:pan-y}
+#pin{position:absolute;z-index:2;display:block;pointer-events:none;width:13px;height:13px;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 2px #112f29,0 1px 8px #102a26;background:#c54912;transform:translate(-50%,-50%)}
+#probe{margin:10px 0;padding:10px 0;border-block:1px solid var(--line);gap:8px}
+#probe button{width:44px;padding-inline:0;font-size:1.05rem;touch-action:manipulation}
+#level{font-variant-numeric:tabular-nums;color:var(--ink)}
+#peak{margin-top:4px;color:var(--brand)}
+.scene.dim>:first-child{filter:saturate(.3) brightness(.68)}
+.scene [hidden],[hidden]{display:none!important}
+.legend{justify-content:flex-start;font-size:.88rem;margin-top:8px;gap:4px 18px}
+.legend span:before{content:'';display:inline-block;height:10px;width:10px;border-radius:2px;background:var(--tone);margin-right:6px}
+.line{margin-top:8px;gap:4px 12px}.line output{color:var(--ink)}
+input{accent-color:var(--brand);min-height:36px;margin:0;flex:1;min-width:120px}
+.note{border-left:3px solid var(--brand);padding-left:14px;margin:16px 0}
+.space{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(238px,100%),1fr));gap:18px}
+.space img{width:100%;display:block;border-radius:7px;background:#e8eae6;max-height:360px;object-fit:contain}
+figcaption{padding-top:6px}summary{cursor:pointer;padding:8px 0}
+details{border-top:1px solid var(--line);margin-top:1.6rem}
+table{width:100%;border-collapse:collapse;font-size:.9rem}
+td,th{padding:7px 10px;border-bottom:1px solid var(--line);text-align:left;overflow-wrap:anywhere}
+@media(max-width:620px){nav{gap:6px}.head{margin:20px 0 12px;gap:3px}button{padding:6px 11px}.toolbar{gap:6px}.line output{width:100%}}
+</style></head>
+<body>
+<nav aria-label="烘焙文件"><div><b>五山</b><span>邻域试烘焙</span></div><div><a href="trial.json">检查记录</a> <a href="height.png">高度图</a></div></nav>
+<main>
+<div class="head"><div><h1>$title</h1><p class="sub">$scope</p></div><div>$count</div></div>
+$compare
+$focus
+<p class="note">$advice</p>
+$neighbours
+<h2>与这里相交的航拍分区</h2>
+<div class="space">$cards</div>
+<p class="sub">分区按覆盖范围查找，使用全校坐标和同一套树冠采样。此页展示本地装配结果，未写入正式资源。</p>
+</main>
+<script>
+const scene=document.querySelector('.pick'),out=document.querySelector('output')
+if(scene){
+  const draw=scene.firstElementChild,rect=scene.dataset.box.split(',').map(Number)
+  const slider=document.querySelector('input'),slide=document.querySelector('#slide')
+  const pin=document.querySelector('#pin'),probe=document.querySelector('#probe'),level=document.querySelector('#level')
+  const nx=8*(rect[2]-rect[0]),nz=8*(rect[3]-rect[1]),cells=nx*nz
+  let selected,field
+  function layout(){
+    const b=draw.getBoundingClientRect(),k=Math.min(b.width/nx,b.height/nz)
+    return {b,k,x:(b.width-nx*k)/2,z:(b.height-nz*k)/2}
+  }
+  function adjust(){
+    if(!draw.naturalWidth)return
+    const {k,x,z}=layout()
+    if(slider){
+      scene.style.setProperty('--cut',(x+slider.value*nx*k/100)+'px')
+      scene.style.setProperty('--top',z+'px')
+    }
+    if(!selected)return
+    pin.style.left=(x+(selected[0]+.5)*k)+'px'
+    pin.style.top=(z+(selected[1]+.5)*k)+'px'
+  }
+  function select(i,j){
+    i=Math.max(0,Math.min(i,nx-1))
+    j=Math.max(0,Math.min(j,nz-1))
+    selected=[i,j]
+    const a=rect[0]+(i+.5)/8,b=rect[1]+(j+.5)/8
+    out.textContent='X '+a.toFixed(4)+'　Z '+b.toFixed(4)+' m'
+    pin.hidden=probe.hidden=false
+    adjust()
+    if(!field)return
+    const n=nx*j+i
+    const metres=id=>field.getInt32(4*id,true)/1000
+    const v=metres(n)
+    let label='表层 '+v.toFixed(3)+' m'
+    if(slider){
+      const now=metres(n+cells)
+      label+=' → '+now.toFixed(3)+' m（'+(now>v?'+':'')+(now-v).toFixed(3)+' m）'
+    }
+    level.textContent=label
+  }
+  const packed='$probe'
+  if(packed&&window.DecompressionStream){
+    const bytes=Uint8Array.from(atob(packed),c=>c.charCodeAt(0))
+    const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))
+    new Response(stream).arrayBuffer().then(data=>{
+      if(data.byteLength!==4*cells*(slider?2:1))throw Error('Height grid mismatch')
+      field=new DataView(data)
+      if(selected)select(...selected)
+    }).catch(()=>{level.textContent='本次仅显示平面坐标'})
+  }
+  draw.addEventListener('load',adjust)
+  new ResizeObserver(adjust).observe(draw)
+  if(slider){
+    slider.oninput=adjust
+    for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{
+      const mode=b.dataset.mode
+      for(const btn of document.querySelectorAll('[data-mode]'))btn.setAttribute('aria-pressed',String(btn===b))
+      scene.classList.toggle('dim',mode==='delta')
+      const before=document.querySelector('#earlier')
+      before.hidden=mode!=='both'&&mode!=='old'
+      before.classList.toggle('compare',mode==='both')
+      document.querySelector('#delta').hidden=mode!=='delta'
+      slide.hidden=mode!=='both'
+      document.querySelector('#caption').hidden=mode!=='both'
+      const file=document.querySelector('#original')
+      file.href=mode==='old'?'before.webp':mode==='delta'?'delta.png':'after.webp'
+      file.textContent=mode==='old'?'上次原图':mode==='delta'?'变化图层':'本次原图'
+      document.querySelector('#legend').hidden=mode!=='delta'
+    }
+    adjust()
+  }
+  scene.onclick=e=>{
+    const {b,k,x,z}=layout()
+    const i=Math.floor((e.clientX-b.left-x)/k),j=Math.floor((e.clientY-b.top-z)/k)
+    if(i>=0&&i<nx&&j>=0&&j<nz)select(i,j)
+  }
+  const peak=document.querySelector('#peak')
+  if(peak)peak.onclick=()=>{
+    select(Math.floor((+peak.dataset.x-rect[0])*8),Math.floor((+peak.dataset.z-rect[1])*8))
+    scene.focus({preventScroll:true})
+    scene.scrollIntoView({block:'nearest'})
+  }
+  function move(dx,dz){
+    if(selected)select(selected[0]+dx,selected[1]+dz)
+    else select(nx/2,nz/2)
+  }
+  scene.onkeydown=e=>{
+    const step={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.key]
+    if(step)move(...step)
+    else if(e.key==='Home'||e.key==='Enter')select(nx/2,nz/2)
+    else if(e.key==='Escape'){selected=undefined;pin.hidden=probe.hidden=true;out.textContent='点图可读游戏坐标'}
+    else return
+    e.preventDefault()
+  }
+  for(const b of probe.querySelectorAll('button')){
+    b.onclick=()=>move(Number(b.dataset.dx||0),Number(b.dataset.dz||0))
+  }
+}
+</script></body></html>

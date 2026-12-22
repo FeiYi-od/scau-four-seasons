@@ -63,7 +63,8 @@ def terrain_scope(path):
     if path.lower().endswith((".md", ".rst")):
         return False, False, False
     inputs = (path.startswith(("src/campus/terrain", "src/campus/reference/", "src/districts/",
-                               "tools/site_patch/", "models/"))
+                               "tools/site_patch/", "models/", "tools/gamekit/export_huashan.", "tools/gamekit/road_mesh.",
+                               "tools/gamekit/huashan", "game/roads/"))
               and not path.lower().endswith((".jpg", ".png", ".jpeg", ".webp", ".gif", ".mp4")))
     installed = path.startswith(("engine/public/campus/", "engine/public/models/",
                                  "engine/content/authoring/", "engine/content/campus/",
@@ -81,7 +82,10 @@ def terrain_scope(path):
         "engine/scripts/inspection/districts/walk.", "engine/scripts/inspection/sitefit/", "engine/scripts/inspection/roadbed/",
         "engine/scripts/art/inventory.", "engine/scripts/inspection/library/catalog.",
         "engine/tests/art-inventory.", "engine/tests/transit.", "engine/src/view/flight",
-        "engine/scripts/inspection/huashan/", "engine/scripts/inspection/garden/",
+        "engine/scripts/inspection/huashan/", "engine/scripts/inspection/hs40/", "engine/scripts/inspection/garden/",
+        "engine/scripts/qa/path-driver.", "engine/tests/garage-overhead.", "engine/tests/footpath-assembly.",
+        "engine/tests/botany.", "engine/tests/test_terrain_trial.", "engine/tests/test_flight_reuse.",
+        "engine/tests/test_terrain_paths.",
         "engine/scripts/inspection/entries/", "engine/scripts/inspection/ground",
         "engine/scripts/inspection/map-", "engine/scripts/inspection/joins.",
         "engine/scripts/qa/landing.", "engine/scripts/qa/terrain.",
@@ -113,6 +117,14 @@ def plan(entries, full=False):
         # A shelf-only change should not re-run physics for every road.
         art |= asset or self_test or (not doc and path.startswith((
             "src/districts/", "engine/scripts/inspection/library/upstream.",
+            "engine/scripts/inspection/library/part-", "engine/scripts/inspection/library/components.",
+            "engine/scripts/inspection/library/impact.", "engine/scripts/inspection/library/assembly-impact.",
+            "engine/scripts/inspection/library/build_parts.", "engine/scripts/inspection/library/part_cache.",
+            "engine/scripts/inspection/library/tree-check.", "engine/scripts/inspection/library/tree_parts.",
+            "engine/scripts/inspection/library/grove_blend.", "engine/tests/map-components.",
+            "engine/tests/map-component-kit.", "engine/tests/test_tree_parts.", "engine/tests/test_part_cache.",
+            "engine/scripts/inspection/hs40/", "tools/gamekit/export_huashan.", "tools/gamekit/huashan",
+            "tools/gamekit/road_mesh.", "game/roads/",
             "engine/scripts/art/inventory.", "engine/scripts/inspection/library/shelf",
             "engine/src/adapters/mapArt", "engine/src/adapters/artSources", "engine/src/adapters/surfaceDecks",
             "engine/src/content/landscape", "engine/src/view/botany/", "engine/src/view/aprons",
@@ -181,7 +193,10 @@ def brief(data, base, head):
             lines.append("**同时改动建模源与引擎资产。** 请按地块核对导出版本和来源，确认两边对应。")
         else:
             lines.append("**本次改了建模源，未检测到引擎地图资产改动。** 入口或地形检查只覆盖当前装配版，新增模型仍需回装验证。")
-    lines.append("\n### 人工复核" if data["removed"] or data["source_change"] else "### 人工复核")
+    if data["source_change"] or data["asset_change"]:
+        lines.append("在引擎目录按本次基线生成试装清单。先核对旧址、新址与相邻接缝，试烘焙后附地面和通行证据。")
+        lines.append(f"\n    node --import tsx scripts/inspection/library/impact.mjs local/impact --base={base}")
+    lines.append("\n### 人工复核")
     for label, hint in TIPS.items():
         if label in data["counts"]:
             lines.append(f'- **{label}**　{hint}')

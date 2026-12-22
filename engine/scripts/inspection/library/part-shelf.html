@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="zh-Hans">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="color-scheme" content="light">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; img-src data: blob:; connect-src blob: data:; style-src 'unsafe-inline'; script-src 'unsafe-inline'; base-uri 'none'">
+<title>五山 · 构件图册</title>
+<style>
+:root{--ink:#182c28;--dim:#56645f;--accent:#145f4c;--rule:#dbe2df;--paper:#fff;--mist:#edf0ee;--soft:#f6f8f7;--hover:#e2eee6;--warm:#84522c;--input:#768981;--pad:clamp(16px,4vw,72px)}
+*{box-sizing:border-box}
+body,h1,h2,p,dl,dd,figure{margin:0}
+body{font:1rem/1.55 -apple-system,BlinkMacSystemFont,"PingFang SC","Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper);font-variant-numeric:tabular-nums;overflow-wrap:anywhere}
+button,input,select{font:inherit;color:inherit;min-width:0;max-width:100%}
+button,a{cursor:pointer;touch-action:manipulation}
+button,select{border:0;border-radius:6px;background:none;min-height:44px;padding:0;text-align:start}
+a{color:var(--accent);text-underline-offset:.25em}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+[hidden]{display:none!important}
+header{border-bottom:1px solid var(--rule)}
+.inner,main{max-width:1600px;margin:auto;padding-inline:var(--pad)}
+.inner,.intro,.line,.flex,.row,.bar,.buttons{display:flex;flex-wrap:wrap;align-items:center;gap:12px}
+.inner,.intro,.bar,.row{justify-content:space-between}
+.inner{min-height:72px;padding-block:6px}
+.brand{display:inline-flex;align-items:center;gap:13px;font-weight:600;font-size:1.0625rem;color:var(--ink);text-decoration:none;min-height:44px}
+.brand b{font:800 1.69rem "Songti SC",STSong,serif;color:var(--accent);letter-spacing:-.02em}
+.brand span{border-inline-start:1px solid var(--input);padding-inline-start:13px;line-height:1.2}
+svg{width:1.25rem;height:1.25rem;flex:none;fill:none;stroke:currentColor;stroke-width:1.75;stroke-linejoin:round;stroke-linecap:round}
+#guide,.link{color:var(--accent);display:inline-flex;align-items:center;gap:8px;font-size:.9375rem;font-weight:550}
+.intro{padding-block:clamp(24px,4vw,52px) 20px}
+h1,h2{font-weight:650;line-height:1.28;text-wrap:balance}
+h1{font-size:clamp(1.65rem,2.7vw,2.25rem);letter-spacing:-.02em}
+h2{font-size:1.62rem}
+.line{gap:16px;align-items:baseline}
+#total,.context,.meta,dt,#id,.note,footer{color:var(--dim);font-size:.875rem}
+.find{display:flex;align-items:center;border:1px solid var(--input);border-radius:8px;color:var(--dim);padding-inline:14px 9px;gap:10px;width:min(100%,24rem);background:var(--soft)}
+input{flex:1;padding-block:10px;border:0;background:none;color:var(--ink)}
+input::placeholder{color:var(--dim)}
+.find:focus-within{outline:3px solid var(--accent);outline-offset:2px}
+.find input:focus{outline:none}
+nav{display:flex;flex-wrap:wrap;gap:4px 22px}
+nav button{color:var(--dim);display:flex;align-items:center;gap:6px;padding:0 2px;border-radius:0;border-block:2px solid transparent}
+nav button span{font-size:.8125rem;font-weight:400}
+nav button[aria-pressed=true]{color:var(--accent);font-weight:650;border-block-end-color:currentColor}
+.bar{border-block-end:1px solid var(--rule);gap:6px 16px;padding-block:4px 0;margin-block-end:22px}
+select{cursor:pointer;color:var(--dim);font-size:1rem}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,244px),1fr));gap:32px clamp(14px,1.8vw,26px);align-items:start}
+.tile{display:grid;gap:4px;width:100%;color:var(--ink);font-size:1rem}
+img,canvas{display:block;max-width:100%;border-radius:8px;background:var(--mist)}
+.tile img{width:100%;aspect-ratio:768/536;margin-block-end:8px;outline:1px solid oklch(0 0 0/.1);outline-offset:-1px}
+.tile b{font-weight:600}
+.meta{display:flex;gap:5px 13px;justify-content:space-between;flex-wrap:wrap;font-size:.8125rem}
+.meta span,.row>*{min-width:0}
+#empty{margin:8vh auto;text-align:center;max-width:36em}
+#empty button{margin-top:18px}
+.lineButton,.solid{border:1px solid var(--input);display:inline-flex;align-items:center;justify-content:center;gap:8px;font-size:.9375rem;font-weight:550;min-height:44px;padding:9px 15px;text-align:center}
+.solid{color:var(--paper);background:var(--accent);border-color:var(--accent)}
+footer{border-top:1px solid var(--rule);padding:22px 0 42px;margin-top:42px}
+dialog{padding:0;color:var(--ink);background:var(--paper);border:0;border-radius:14px;width:min(calc(100% - 32px),1040px);max-width:none;max-height:91dvh;overscroll-behavior:contain;overflow:auto;scroll-padding-block-start:70px}
+dialog::backdrop{background:rgb(10 30 23 / .38)}
+body:has(dialog[open]){overflow:hidden}
+.row{min-height:58px;padding:6px 18px 6px 24px;border-bottom:1px solid var(--rule);position:sticky;top:0;background:var(--paper);z-index:1;gap:6px}
+.row button,#camera button{display:grid;place-items:center;min-width:44px}
+.row span{flex:1}
+.detail{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr)}
+.detail>*,.stage>*{min-width:0}
+.stage{background:var(--mist);display:grid;grid-template-rows:1fr auto;align-items:center;min-height:360px;position:relative}
+.stage img,.stage canvas{width:100%;height:100%;min-height:0;object-fit:contain;border-radius:0}
+.stage canvas{position:absolute;inset:0;cursor:grab;touch-action:none}
+.stage canvas:active{cursor:grabbing}
+.figure{width:100%;height:100%;position:relative}
+#camera{display:flex;justify-content:center;gap:4px;flex-wrap:wrap;padding:8px 10px 19px}
+#camera button,.stage .lineButton{background:var(--paper)}
+#look{display:flex;justify-content:center;margin:0 auto 20px}
+#facts{padding:clamp(18px,3vw,36px)}
+#id{font-family:ui-monospace,monospace;display:block;margin-top:7px}
+.facts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;margin-block:24px}
+.facts dd{font-size:1.25rem;font-weight:600;margin-block-start:3px}
+dl.data{display:grid;grid-template-columns:4.4em 1fr;gap:11px 14px;font-size:.9375rem;align-items:baseline}
+#level{display:flex;gap:4px;margin-top:15px;background:var(--soft);border-radius:9px;padding:4px}
+#level button{flex:1;padding:7px 5px;border-radius:7px;font-size:.96rem;min-height:44px}
+#level button[aria-pressed=true]{color:var(--paper);background:var(--accent);font-weight:650}
+#marker{margin-block:18px;color:var(--warm);font-size:.9375rem}
+.buttons{margin-block-start:22px}
+details{margin-top:22px;font-size:.875rem}
+summary{cursor:pointer;color:var(--accent);min-height:42px;display:list-item}
+code{font-size:.875rem;line-height:1.55;display:block;padding:12px;background:var(--soft);user-select:all;white-space:pre-wrap;overflow-wrap:anywhere}
+.note{margin-block:12px}
+#manual{width:min(650px,calc(100% - 32px))}
+.read{padding:24px;max-width:70ch}
+.read h2{margin-block-end:18px}
+.read p{margin-block:14px}
+#state{font-size:.875rem;color:var(--accent);margin-block:8px}
+.skip{position:absolute;inset-block-start:-20rem;color:var(--accent);background:var(--paper);padding:12px;z-index:3}
+.skip:focus{inset-block-start:6px;inset-inline-start:10px}
+@media(hover:hover){
+  .tile:hover b,.brand:hover span,#guide:hover{text-decoration:underline;text-underline-offset:.25em}
+  .tile:hover img{outline:2px solid var(--accent);outline-offset:-2px}
+  .lineButton:hover,.row button:hover,#camera button:hover{background:var(--hover)}
+  nav button:hover,.tile:hover{color:var(--accent)}
+  .solid:hover{background:#0c493a}
+}
+@media(max-width:800px){
+  .detail{grid-template-columns:minmax(0,1fr)}
+  .stage{min-height:0}
+  .figure{height:clamp(168px,34dvh,340px)}
+  .inner{min-height:60px}
+  #camera{padding:8px}
+  .find{width:100%}
+  .row{padding-inline:14px}
+  #look{margin-bottom:12px}
+}
+@media(max-width:585px){
+  #grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:24px 12px}
+  nav{gap:3px 14px}
+  nav button{font-size:.9375rem}
+  .bar{margin-block-end:16px}
+  .tile{font-size:.9375rem}
+  .meta{gap:4px}
+  .meta span{width:100%}
+  #facts{padding:18px 16px}
+  dialog{width:calc(100% - 20px)}
+  .row{min-height:48px}
+  .facts{gap:5px}
+  .facts dd{font-size:1.05rem}
+  .brand{gap:8px}
+  .brand span{padding-inline-start:8px}
+}
+@media(max-width:510px){
+  nav{width:100%;justify-content:space-between;gap:4px 8px}
+  nav button span{display:none}
+  #sort{font-size:.9375rem;margin-inline-start:auto}
+  .bar{gap:0}
+}
+@media(max-width:370px){#guide svg{display:none}}
+@media(max-height:420px){.row{position:static}}
+@media(forced-colors:active){:focus-visible,.find:focus-within{outline-color:Highlight}nav button[aria-pressed=true]{border-color:Highlight}}
+</style>
+<a class="skip" href="#main">跳到构件列表</a>
+<header><div class="inner">
+<a href="五山校园美术库.html" class="brand"><b>五山</b><span>校园美术库</span></a>
+<button id="guide"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="M12 6Q8 2 2 5v14q6-3 10 1 4-4 10-1V5Q16 2 12 6v14"/></svg>使用方法</button>
+</div></header>
+<main id="main" tabindex="-1">
+<div class="intro"><div class="line"><h1>构件图册</h1><span id="total" role="status"></span></div>
+<label class="find"><svg aria-hidden="true" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="7.5"/><path d="m16 16 5 5"/></svg>
+<input id="search" aria-label="搜索构件、地点或编号" type="search" placeholder="搜索构件、地点或编号" autocomplete="off" spellcheck="false"></label></div>
+<div class="bar"><nav id="categories" aria-label="按用途筛选"></nav>
+<select id="sort" aria-label="构件排序"><option value="gallery">图册顺序</option><option value="faces">面数从少到多</option><option value="size">文件从小到大</option><option value="height">高度从低到高</option></select></div>
+<div id="grid"></div>
+<section id="empty" hidden><h2>没有找到匹配的构件</h2><p id="query"></p><button id="clear" class="lineButton">清除筛选</button></section>
+<footer>尺寸以米为单位。构件沿用原作的使用条件，署名见项目记录。</footer>
+</main>
+<dialog id="item" aria-labelledby="name">
+<div class="row"><span class="context" id="trail"></span><button aria-label="关闭构件详情"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+<div class="detail">
+<div class="stage"><div class="figure"><img id="photo" alt=""></div>
+<button class="lineButton" id="look">查看三维模型</button><div id="camera" hidden></div></div>
+<div id="facts"><h2 id="name"></h2><span id="id"></span>
+<div id="level" role="group" aria-label="选择模型精度" hidden><button>近景原件</button><button>成排种植</button></div>
+<dl class="facts"></dl><dl class="data"></dl>
+<p id="marker" hidden></p>
+<div class="buttons"></div><div id="state" role="status"></div>
+<details><summary>来源与取用</summary><div id="origin"></div></details>
+</div></div></dialog>
+<dialog id="manual" aria-labelledby="guide-title">
+<div class="row"><span class="context">五山 · 构件图册</span><button aria-label="关闭使用方法"><svg aria-hidden="true" viewBox="0 0 24 24"><path d="m6 6 12 12M6 18 18 6"/></svg></button></div>
+<div class="read"><h2 id="guide-title">在自己的地块里组装</h2>
+<p id="steps"></p>
+<p>图册列出 Blender 的 X、Y、Z 尺寸。模型以米为单位。导入 GLB 时由导入器处理向上轴，先核对比例，再贴合地面或天花。</p>
+<p>同一个构件放多次，请复用集合实例。座位、通行面与碰撞仍需在新地点单独登记。先试装一件，从两个方向检查接缝，再扩大范围。</p>
+<p>室外光线会随时间和天气变化。模型仅保留基础材质，图册内的灯光和投影无需随模型导入。</p></div></dialog>
+<!--VIEWER-->
+<script>
+'use strict'
+const {items,web}=/*PARTS*/
+const $=s=>document.querySelector(s)
+const number=new Intl.NumberFormat('zh-CN')
+const bytes=n=>n<1048576?Math.ceil(n/1024)+' KB':(n/1048576).toFixed(1)+' MB'
+const mount={floor:'底面中心',root:'原树根',ceiling:'顶面中心'}
+const tips={
+  'xy-tree':'保留原作枝叶实例，适合建模和近景。远景先制作低面数版本。',
+  'xy-tree-hero':'保留原作枝叶实例，适合建模和近景。远景先制作低面数版本。',
+  'hs-wash':'靠墙安装。镜面、管线与洗衣机按同一户的原始位置成组。',
+  'xy-unit':'外机包含支架及管线。安装时以支架背面贴墙，底面用于对高。',
+  'sc-chair':'座面和支架来自两个部件，摆放时保留整组。',
+  'qi-tube':'使用顶面中心贴合天花。照明在新场景内单独布置。'
+}
+const item=$('#item'),manual=$('#manual'),search=$('#search'),sort=$('#sort'),camera=$('#camera')
+const make=(host,tag,value,cls)=>{
+  const e=document.createElement(tag)
+  if(value!=null)e.textContent=value
+  if(cls)e.className=cls
+  host.append(e)
+  return e
+}
+let group='全部',current=null,serial=0
+const groups=[group,...[...new Set(items.map(r=>r.category))].sort((a,b)=>a.localeCompare(b,'zh-CN'))]
+const buttons=groups.map(label=>{
+  const b=make($('#categories'),'button',label)
+  make(b,'span',items.filter(v=>label==='全部'||v.category===label).length)
+  b.onclick=()=>{group=label;display()}
+  return b
+})
+function display(){
+  buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(group===groups[i])))
+  const terms=search.value.trim().toLowerCase().split(/\s+/)
+  const visible=items.filter(r=>{
+    if(group!=='全部'&&r.category!==group)return false
+    const text=[r.source,r.key,r.label,r.category,r.authoring,r.grove?r.grove.key+' 轻量 成排种植 远景':'',...r.names].join(' ').toLowerCase()
+    return terms.every(q=>text.includes(q))
+  })
+  if(sort.value==='faces')visible.sort((a,b)=>a.triangles-b.triangles)
+  if(sort.value==='size')visible.sort((a,b)=>a.bytes-b.bytes)
+  if(sort.value==='height')visible.sort((a,b)=>a.size[2]-b.size[2])
+  const grid=$('#grid')
+  grid.replaceChildren()
+  $('#empty').hidden=visible.length>0
+  $('#query').textContent=[group,search.value.trim()].filter(Boolean).join(' · ')
+  $('#total').textContent=visible.length===items.length?'共 '+items.length+' 件':visible.length+' / '+items.length+' 件'
+  for(const r of visible){
+    const tile=make(grid,'button',null,'tile')
+    tile.dataset.key=r.key
+    tile.setAttribute('aria-haspopup','dialog')
+    const shot=make(tile,'img')
+    shot.loading='lazy';shot.alt='';shot.src=r.image
+    shot.onerror=()=>{shot.alt='预览未载入，重新打开图册可重试'}
+    make(tile,'b',r.label)
+    const meta=make(tile,'span',null,'meta')
+    make(meta,'span',r.source.replace('南区 · 综合体育馆竞赛馆','南区体育馆').replace(/ · .*/,'').replace(/ V\d+$/,''))
+    make(meta,'span',r.grove?'含轻量版':number.format(r.triangles)+' 面')
+    tile.onclick=()=>openPart(r)
+  }
+}
+function save(body,name,type){
+  const url=URL.createObjectURL(new Blob([body],{type}))
+  const link=document.createElement('a')
+  link.download=name;link.href=url;link.click()
+  setTimeout(()=>URL.revokeObjectURL(url),8000)
+}
+async function model(r){
+  const bin=Uint8Array.from(atob(document.getElementById('part-'+r.key).textContent),c=>c.charCodeAt(0))
+  const data=await new Response(new Blob([bin]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer()
+  if(data.byteLength!==r.bytes)throw Error('GLB size changed')
+  return data
+}
+function control(label,fn,primary=false){
+  const b=make($('.buttons'),'button',label,primary?'solid':'lineButton')
+  b.onclick=fn
+}
+function notice(t){$('#state').textContent=t}
+function exitView(){
+  serial++
+  window.componentViewer?.close()
+  $('.stage canvas')?.remove()
+  $('#photo').hidden=false
+  $('#look').hidden=web
+  camera.hidden=true
+}
+function openPart(base,light=!!base.grove){
+  const r=light?{...base,...base.grove}:base
+  const swap=item.open&&!!$('.stage canvas')
+  const level=$('#level')
+  level.hidden=!base.grove
+  const options=Array.from(level.querySelectorAll('button'))
+  options.forEach((b,i)=>{
+    b.setAttribute('aria-pressed',String(i===Number(light)))
+    b.onclick=()=>{if(i!==Number(light))openPart(base,!!i)}
+  })
+  current=r;notice('')
+  exitView()
+  $('#name').textContent=r.label
+  $('#id').textContent=r.key
+  $('#trail').textContent=r.category+'　/　'+r.source
+  $('#photo').alt=r.label+'的三维效果图'
+  $('#photo').src=r.image
+  $('.facts').replaceChildren()
+  $('.data').replaceChildren()
+  r.size.forEach((v,i)=>{
+    const box=make($('.facts'),'div')
+    make(box,'dt',['宽 X','深 Y','高 Z'][i]+' · 米')
+    make(box,'dd',v.toFixed(3))
+  })
+  const finish={branch:'保留树干与主枝，细枝烘焙成贴图','cycles-corner':'原材质烘焙为顶点色',original:'保留原 GLB 材质',assembly:'原部件组合导出'}
+  for(const [label,value] of [['基点',mount[r.mount]],['模型',number.format(r.triangles)+' 个三角面 · '+r.materials+' 种材质'],
+    ['组合',light?'单株 · '+r.draws+' 次绘制':r.instances+' 个实例 · '+r.meshes+' 份网格'],['表面',finish[r.finish]]]){
+    make($('.data'),'dt',label);make($('.data'),'dd',value)
+  }
+  const hint=base.grove?(light?'原树根位置不变。尺寸包含透明枝片边界，碰撞请沿树干设置。':'保留原作枝叶实例，适合近景和修改。成排种植可切到轻量版。'):tips[r.key]
+  $('#marker').hidden=!hint
+  $('#marker').textContent=hint??''
+  const origin=$('#origin')
+  origin.replaceChildren()
+  $('details').open=false
+  make(origin,'p',r.authoring+'　/　'+r.names.join('、'),'note')
+  make(origin,'p',r.reference,'note')
+  make(origin,'p','原件 SHA-256','note')
+  make(origin,'code',r.input)
+  const command=light?'python3 scripts/inspection/library/tree_parts.py 五山校园构件 乔木轻量件':
+    'node --import tsx scripts/inspection/library/components.ts local/选件-'+r.key+' '+r.key
+  make(origin,'p','在含有此配方的源码版本中进入 engine 目录，生成独立选件目录。若已存在同名目录，请修改输出名。','note')
+  make(origin,'code',command)
+  if(light)make(origin,'p','这组轻量件需要已核验的西园乔木两份原件和构件清单。','note')
+  else if(r.code)make(origin,'p','这件需要另备 '+r.authoring+'，烘焙时使用参数 --source '+r.code+'=原件路径。','note')
+  make(origin,'p','GLB SHA-256','note')
+  make(origin,'code',r.sha256)
+  $('.buttons').replaceChildren()
+  if(web){
+    control('复制选件命令',async()=>{
+      $('details').open=true
+      try{await navigator.clipboard.writeText(command);notice('已复制选件命令')}
+      catch{notice('复制未成功。展开下方来源，选中命令手动复制。')}
+    },true)
+    control('保存构件记录',()=>save(JSON.stringify(r,null,2),r.key+'.json','application/json'))
+  }else{
+    control('下载 GLB · '+bytes(r.bytes),async()=>{
+      try{save(await model(r),r.key+'.glb','model/gltf-binary')}
+      catch{notice('模型未解压。请从配套构件包取出 '+r.key+'.glb。')}
+    },true)
+    control('保存来源记录',()=>save(document.getElementById('source-'+r.key).textContent,r.key+'.json','application/json'))
+  }
+  if(!item.open){item.showModal();item.scrollTop=0}
+  if(swap&&!web)$('#look').click()
+}
+$('#look').onclick=async()=>{
+  const token=++serial
+  const r=current
+  $('#look').hidden=true
+  notice('正在加载 '+r.label)
+  try{
+    const data=await model(r)
+    if(token!==serial)return
+    const canvas=make($('.figure'),'canvas')
+    canvas.setAttribute('aria-label',r.label+'三维预览。使用下方按钮转动和缩放。')
+    canvas.setAttribute('role','img')
+    $('#photo').hidden=true
+    await window.componentViewer.open(canvas,data,r.view)
+    if(token!==serial)return
+    camera.hidden=false
+    if(!$('#level').contains(document.activeElement))camera.querySelector('button').focus({preventScroll:true})
+    notice('')
+  }catch{
+    if(token!==serial)return
+    exitView()
+    notice('三维预览未能打开。可下载 GLB，用 Blender 查看。')
+  }
+}
+for(const [key,title,path] of [
+  ['left','向左转','M10 6 4 12l6 6M4 12h16'],['right','向右转','m14 6 6 6-6 6M20 12H4'],
+  ['up','从上方看','m6 10 6-6 6 6M12 4v16'],['down','从下方看','m6 14 6 6 6-6M12 20V4'],
+  ['out','缩小','M5 12h14'],['in','放大','M5 12h14M12 5v14'],
+  ['reset','还原视角','M3 4v6h6M3 10a9 9 0 1 1 2 8']]){
+  const b=make(camera,'button')
+  b.setAttribute('aria-label',title)
+  b.title=title
+  b.innerHTML='<svg aria-hidden="true" viewBox="0 0 24 24"><path d="'+path+'"/></svg>'
+  b.onclick=()=>window.componentViewer.action(key)
+}
+manual.querySelector('.row button').onclick=()=>manual.close()
+item.querySelector('.row button').onclick=()=>item.close()
+item.onclose=()=>{exitView();current=null}
+$('#steps').textContent=web?'选择构件后复制选件命令。使用对应版本的代码和原件生成可编辑集合。本页仅提供预览与来源记录。':
+'选择构件后可直接下载 GLB。要保留可编辑材质，将配套的构件包解压到新文件夹，在 Blender 的偏好设置中把该文件夹添加为资产库，再从资产浏览器拖入集合。'
+$('#guide').onclick=()=>manual.showModal()
+search.oninput=sort.onchange=display
+$('#clear').onclick=()=>{search.value='';group='全部';display();search.focus()}
+display()
+</script>
+</html>

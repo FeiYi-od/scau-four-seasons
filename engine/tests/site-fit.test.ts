@@ -152,7 +152,9 @@ test('site fit / source addresses, all page variants, material ownership and ret
   assert.equal(retiredPaint,27464)
   assert.equal(retiredFinish,3885)
   // Two door assemblies across three detail bands, plus the shared lawn tip.
-  assert.equal(moved,21139+552+5)
+  // Restore the west landing (5), rigid railing (90) and nine bank
+  // corners no longer raised into that landing. Keep the 8 graded ones.
+  assert.equal(moved,21139+552+5-5-90-9)
   assert.equal(movedThenRemoved,468)
   // Verge ends, buried south plinth, and two orphaned plinth caps.
   assert.equal(removed,4405+14+8+12)

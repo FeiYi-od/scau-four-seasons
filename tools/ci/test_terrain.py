@@ -53,6 +53,22 @@ class Terrain(unittest.TestCase):
             self.assertFalse(scope([("M", path)])["art"], path)
         self.assertTrue(scope([], full=True)["art"])
 
+    def test_reuse_and_flight_tools_trigger_their_own_checks(self):
+        for name in ("components.json", "components.ts", "part-viewer.mjs", "part-shelf.html",
+                     "impact.mjs", "impact.test.mjs", "assembly-impact.mjs", "build_parts.py",
+                     "part_cache.py", "tree-check.mjs", "tree_parts.py", "grove_blend.py"):
+            d = scope([("M", "engine/scripts/inspection/library/" + name)])
+            self.assertTrue(d["art"] and d["web"], name)
+            self.assertFalse(d["terrain"], name)
+        for path in ("tools/gamekit/export_huashan.py", "game/roads/landmarks/middle.ply.gz"):
+            d = scope([("M", path)])
+            self.assertTrue(d["source_change"] and d["art"] and d["ground_inputs"])
+            self.assertFalse(d["asset_change"] or d["terrain"])
+        for name in ("botany", "map-shore", "map-threshold", "footpath-assembly", "garage-overhead"):
+            self.assertIn(name, qa["TESTS"])
+            self.assertTrue(scope([("M", f"engine/tests/{name}.test.ts")])["terrain"])
+        self.assertTrue(scope([("M", "engine/scripts/qa/path-driver.ts")])["terrain"])
+
     def test_docs_game_and_skills(self):
         for path in ("engine/src/ui/avatar.ts", "engine/content/campus/README.md",
                      "src/campus/terrain74/README.md", "game/packs/example.json"):

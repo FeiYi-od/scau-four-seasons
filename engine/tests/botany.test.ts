@@ -148,6 +148,11 @@ test('botany / finer paving covers grass in either arrival order, even with no r
   assert.ok(n>100)
   assert.equal(count(soil,paving),0)
   assert.equal(count(paving,soil),0)
+  for(const kind of [88,89,90]){
+    assert.equal(count(soil,patch(kind,103)),0,'Registered paving '+kind)
+    assert.equal(count(patch(kind,103),soil),0)
+    assert.equal(count(soil,patch(kind,410)),n,'Elevated slab')
+  }
   assert.equal(count(patch(7,100)),0)
   assert.equal(count(soil,patch(0,420)),n)
   const before=plants.array.slice()
@@ -291,4 +296,45 @@ test('botany / the foot of a blade clears a hard edge, while overhead decks keep
   const all=read()
   assert.ok(all>count*2)
   assert.ok(Array.from({length:all},(_,i)=>out.getX(i)).some(x=>x<0&&x>-rootInset))
+})
+
+test('botany / no cover work on a track with no roots, a new patch still receives its mask',()=>{
+  let queries=0,reads=0
+  const data=Object.assign(sample(),{layers:{},height:()=>{queries++;return 1},triangles:()=>{
+    reads++
+    return Float32Array.from(patch(5,100).geometry.attributes.position.array,v=>v*.01)
+  }})
+  const row={key:'tile',kind:'site-floor',layer:'district',x:0,z:0,support:true,length:2,offset:0}
+  data.pages.set(0,[row])
+  const grid=new GrassGrid(data,16,.28),eye=new T.Vector3(0,1,0)
+  const out=new T.InstancedBufferAttribute(new Float32Array(1024),4)
+  const f=new T.Frustum().setFromProjectionMatrix(new T.Matrix4())
+  grid.reset(eye)
+  for(let i=0;i<12;i++)grid.sample(patch(5,395),i%2===0)
+  grid.finish()
+  assert.equal(reads,0)
+  assert.equal(queries,0)
+  assert.equal(grid.collect(out,f,eye),0)
+  const meadow=patch(4,100)
+  grid.reset(eye)
+  grid.sample(meadow)
+  grid.finish()
+  assert.equal(reads,1)
+  assert.equal(grid.collect(out,f,eye),0)
+  data.pages.clear()
+  grid.reset(eye)
+  grid.sample(meadow)
+  grid.finish()
+  assert(grid.collect(out,f,eye)>100)
+})
+
+test('botany / a procedural lawn owns its roots even if there are no natural tufts',()=>{
+  const grid=new GrassGrid(sample(),16,.28)
+  const out=new T.InstancedBufferAttribute(new Float32Array(1024),4)
+  const f=new T.Frustum().setFromProjectionMatrix(new T.Matrix4()),eye=new T.Vector3(0,1,0)
+  grid.reset(eye)
+  grid.sample(patch(5,101),true)
+  grid.landscape(()=>1)
+  grid.finish()
+  assert(grid.collect(out,f,eye)>100)
 })

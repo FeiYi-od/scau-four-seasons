@@ -25,6 +25,39 @@ site_patch_cli extract --base "$BASE" --site LS-029 --scene '春 · 五山' \
 - 默认锁定选区水平边界外扩 12 米内的上下文。用 `--margin 20` 调整。自动参照只取与窗口相交的原求值三角，保留完整三角，不裁出新断面。包含底座、道路和邻楼几何，省去材质和编辑历史。要查看某个参照完整的原材料、细节与修饰器，可加 `--reference '对象名'` 或 `--reference 'collection:集合名'`。参照不参加回装。显式的 `--exclude-reference '集合名'` 可以排除高面数的周边树群，逐项记录在清单，不影响可编辑物和原底本。
 - `manifest.json` 是底本和取件记录。保留原件，编辑者与维护者共用同一份。追踪底本 SHA-256、场景、米制换算、全局边界、对象身份、原集合、世界矩阵、父级、几何与材质指纹、参照范围、打包或外部依赖。在提取文件内绑定该清单。身份优先读取非空字符串 `wushan_id`，否则由原对象全名生成 `wsp.` 标识。需跨底本改名沿用的部件请预先在母件指定唯一 `wushan_id`。同名对象在不同底本中需结合底本指纹辨别。
 
+## 找可复用的构件和底本变化
+
+沿用上面的函数和绝对路径。只扫描一份工程时保留 `--base` 与 `--out`。有独立工程时对每份加 `--peer`。同一作者的底本更新用 `--updated`，不把新版算作另一份复用证据。
+
+~~~sh
+site_patch_cli reuse --base "$BASE" --peer "$OTHER" --updated "$NEW_BASE" --out "$JOB/reuse"
+~~~
+
+`reuse.json` 中的 `candidates` 按单位、几何指纹分组，保留材质、源工程、例件和依赖。跨来源的重复几何看 `multipleSources`。可进一步比对表面的候选看 `comparableFinish`，还要检查修改器、实例、贴图、比例、用途与许可。不同材质的同一几何可以共用形状，各自保留外观。扫描只写索引，不修改原件。仅比较本次提供的文件。
+
+读 `revision.changes` 的稳定 ID、变化字段和新旧包围盒，核对单位是否变化。坐标是 Blender 源工程的 XYZ 米制，Z 向上。新旧底本必须分别保留。重新提取、检查锚点，按[共用构件与局部试烘焙](../../engine/docs/campus-components.md)核对游戏里的落位、道路、相邻分区和版本。
+
+## 同形构件
+
+两份米制底本里的静态网格完全相符，外观却不同时，可以只共用形状和经核实相同的材质槽。先按上节运行 `reuse`。对照两份原件与许可后，显式选定 `candidates[].geometry` 的完整指纹。以西园 V11 和华山 12、13 栋的分体机外机为例，令 `BASE` 和 `OTHER` 分别指向当次扫描使用的两个底本。
+
+~~~sh
+SHAPE=f69424bcd02e8120a42ef6e75e140957b97774bc1ba7360a54b6c54b014485d6
+"$BLENDER" --background --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 --python tools/site_patch/variants.py -- \
+  --survey "$JOB/reuse/reuse.json" --geometry "$SHAPE" \
+  --member '西园 · 分体机外机' "$BASE" --member '华山 · 分体机外机' "$OTHER" \
+  --out "$JOB/family"
+"$BLENDER" --background --factory-startup --offline-mode --disable-autoexec \
+  --python-exit-code 1 --python tools/site_patch/tests/variants_check.py -- \
+  "$JOB/family" "$JOB/check"
+~~~
+
+- 输出 `variants.blend`、`variants.json` 和分类表。可按成员顺序各给一个 `--preview 路径.png`。试装场景把集合并排摆好，各自基点在底面中心。原对象的场地变换和几何指纹在回执中。还原原坐标时应扣除回执中的局部基点平移。
+- 同名且指纹一致的槽跟随网格。不同的槽按对象附着，重开时逐槽核实。要保留共享关系，可在同一次追加中选中两款集合，之后放置集合实例。若单独追加多次，Blender 的导入设置可能会复制数据。两个集合只有一个形状，编辑几何会一起变化。想单独改形状先复制网格。
+- 只接受明确选中的静态样品。换版、重复底本、同一底本内有多款外观、父级、动画、修改器、自定义法线、非内嵌贴图等需要先复核。不同 Blender 版本解析节点可能不同，先备份并核对来源。工具不回写原件，不移动游戏内摆放，不合并实体。只在信任的制作环境运行。
+- 检查脚本针对一对同时具有共用和独立材质的样品，在新的空工程按底本引用数试放，每款最多 200 份。验证几何唯一性、贴图、共享和独立材质，再临时修改一侧的视口材质颜色。原库与另一侧材质应保持不变。试放数量不等于游戏里已落地的物件数。
+
 ## 编辑、审计、回装
 
 保留 `site.blend` 和 `manifest.json`，编辑后以对象模式另存为 `$JOB/edited.blend`。选中物体时只改网格或局部变换。要给一栋楼添几何，可以进入编辑模式，在它原有的静态网格内操作。多对象共享同一网格时，先看改动是否应当同步给另外几件。只编辑一件时先在 Blender 中把网格设成单用户。

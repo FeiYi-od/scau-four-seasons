@@ -1,6 +1,8 @@
 <!-- SPDX-License-Identifier: MIT -->
 # 校园地表和美术装配
 
+[先生成换版清单和旧新对照](campus-components.md)。在更新前保留旧图册与试烘焙。涉及多个维护者时按模型、铺装、土坡和接触层确认归属，记录测试坐标和原面号。
+
 ## 改一个位置，先查对应的层
 
 从引擎根目录运行。已装配的地图可以直接查询、导出[校园美术库](campus-art.md)和跑回归。只有重做源几何时才需要下文的制作端调查和旧版底图。
@@ -67,10 +69,37 @@ node --import tsx "$sc/survey.ts" "$OUT/sky/fixed.json"
 node --import tsx "$sc/capture.ts" "$OUT/sky/scene" -1600 -1152 1600 832 8
 "$PY" "$sc/overflight.py" "$OUT/sky"
 "$PY" "$sc/flight_detail.py" "$OUT/sky" "$OUT/hi"
-"$PY" "$sc/flight_tiles.py" "$OUT/sky" "$OUT/hi" "$OUT/near"
+"$PY" "$sc/flight_tiles.py" "$OUT/sky" "$OUT/hi" "$OUT/near" --reuse-unchanged
 "$PY" "$sc/install_flight.py" "$OUT/sky" "$OUT/near" .
 ~~~
+
+`--reuse-unchanged` 核对原有分区和新采样结果。色彩、深度、边界等内容未变时可保留原文件，避免只因编码器变化而重发。仍须重建正式索引，局部试烘焙目录不能直接安装。
 
 安装脚本报告 `Inspect retired sector` 时，用旧清单确认原文件指纹，用新清单核对旧范围和原锚点覆盖，再查全仓引用。无引用的旧产物先保留可恢复版本，再移出运行目录。六一运动场的单落点分区改为四落点时沿用了原来的 `campus.liuyi`。作者接口的 `audit` 会列出传送目录中未登记的压缩文件。
 
 检查差异是否只涉及预期的场地、道路和航拍内容。用开头的命令复查受影响位置。涉及多层地面的改动同时保留上层、下层和交界处的实机画面。
+
+## 后加入的步道改变了旧坡面
+
+以华山 19 栋为例，主道和三条入口铺装来自两次导出。若后一次改变了采样地形，旧主道可能悬空。先做一次最终地形采样，保留相符的 `fixed.json` 和 `scene/`。用道路轴线、宽度、支路起点确定施工范围。不要用整栋楼的矩形框移动车棚或门窗。
+
+1. 未修的来源副本中，`road_join.py "$OUT/sky" --out "$OUT/junction"` 在旧主道与入口上重新取样。检查 `receipt.json` 和 `seams.json`。不同网格对角线可能交叉。只对齐端点会让红砖穿过铺装，需在两个三角形重叠区的每个角核对间距。
+2. 仅对原来共用 XYZ 边、后来被单侧挖低的两种干坡地表恢复共边。跨到水岸、碰到另一个铺装所有者或来源不匹配时停止重投。核对模型、压缩清单、接触层与道路签名。确认范围后在独立候选副本运行 `road_join.py "$OUT/junction" --install`。这些是特定来源的制作步骤，已安装的成品无需再次执行。
+3. 重采装配后的模型和地面。用 `"$PY" "$sc/path_roots.py" "$OUT/updated"` 检查草根覆盖。需要重建时加 `--out "$OUT/pathRoots.json"`，比较前后再放入 `src/view/botany/`。只沿靠地的铺装抑制草根，保留树池和桥下绿化。多层路面分别核对实体与支撑。
+4. 从支路左中右三线双向实走，检查干坡两侧和低机位。运行 `"$PY" tests/test_terrain_paths.py` 和 `node --import tsx --test tests/map-shore.test.ts tests/map-threshold.test.ts`。正式航拍使用更新后的采样重新生成。源数据改变时保留原蓝图，依据报错重新定位与核验旧址。
+
+## 路过时卡顿怎样查
+
+使用同一个桌面窗口尺寸和相同版本，分别测试分区加载网页和独立 HTML。先从同一地点静止、跑过、转身回到附近，再走第三次。不要在测试中清缓存、反复截图或传送。网页用本机 127.0.0.1 动态端口，只读构建清单登记的文件。构建命令在 `engine/` 运行。
+
+~~~sh
+node scripts/build.mjs --map=campus --community --offline-location=huashan.bridge
+node scripts/qa/walk-cost.mjs web "$OUT/web-walk"
+node scripts/qa/walk-cost.mjs dist/worlds/campus/五山引擎.html "$OUT/file-walk"
+~~~
+
+默认路线从 X −1201.6、Z −475 向星湖方向跑 12 秒，实测首趟约 68 米。可在输出目录后依次指定游戏位置链接中的片段（省略井号）、每段秒数、`--trace`。最后一项可选，用于采集本机 CPU 调用栈。调用栈含本机路径，只用于内部定位。遇到路线被挡先检查起点、实际位移和地面。
+
+- `report.json` 按阶段列出动画回调间隔、超过 25 和 50 毫秒的次数、渲染提交耗时、长任务、着色器链接、上传调用和资源传输。回调间隔受整机负载影响。提交时间不等于 GPU 画完的时间。
+- `requests` 是阶段中发起的浏览器资源记录，`transfers` 只计有传输量的记录。`transferBytes` 来自 Resource Timing，含响应头，缓存命中可为零，未计主 HTML。地图内部的 `readBytes` 单独列出，一次读取可以直接来自缓存。文件总大小不能用来估算一次步行的网络传输。
+- `profile.json` 留有时间线、每次调用及逐帧计数。对照首趟和返程定位首次编译、传输、解码，或重复发生的 CPU 工作。保留相同天气与视角，用冷启动副本做前后交叉对照。测试工具自身也有开销，实机仍需单独测。

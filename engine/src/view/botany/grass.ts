@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
 import {earth} from './ground'
+import {pathRoots} from './pathRoots'
+import {finishes} from '../../content/landscape'
 import type {ContactPage,SurfaceData} from '../../content/surface'
 
 // Round up the largest tuft root radius times maximum shader growth.
@@ -9,6 +11,11 @@ export const rootInset=.182
 
 // Authored hard surfaces in a separate GLB may lie on top of a streamed
 // meadow. Only support pages can claim roots. Keep grass under high spans.
+// A painted WSP road can turn into paving before the grass pass. Preserve
+// the same mask for every authoring finish, including its shared edge.
+const hardscape=new Uint8Array(256)
+for(const kind of [0,3,5,8,9])hardscape[kind]=1
+for(const finish of finishes)if(finish.id.startsWith('path.')&&finish.kind!==undefined)hardscape[finish.kind]=1
 const groundCover=/-(?:floor|paving|apron|steps|sand|strip|grate|base)$/
 const scramble=(a:number)=>{
   a=Math.imul(a^(a>>>16),0x7feb352d)
@@ -27,11 +34,14 @@ export class GrassGrid{
   private h:Float32Array
   private grades:Int8Array
   private covered:Uint8Array
+  private readonly masks:T.Mesh[]=[]
+  private readonly paths:ReturnType<typeof pathRoots>
   private seed:Float32Array
   private order:number[]
   private probe=new T.Sphere(new T.Vector3(),1.16)
   readonly radius:number
   constructor(private data:SurfaceData,private n:number,private step:number){
+    this.paths=pathRoots(data.layers)
     this.radius=n*step*.5
     const m=n*n
     this.x=new Float32Array(m)
@@ -47,7 +57,7 @@ export class GrassGrid{
     const n=this.n,step=this.step
     const u=Math.round(eye.x/step)-n/2,v=Math.round(eye.z/step)-n/2
     this.startX=u*step;this.startZ=v*step
-    this.h.fill(-Infinity);this.covered.fill(0)
+    this.h.fill(-Infinity);this.covered.fill(0);this.masks.length=0
     for(let j=0,k=0;j<n;j++)for(let i=0;i<n;i++,k++){
       const x=i+u,z=j+v
       const key=Math.imul(x,1720416353)^Math.imul(z,83492791)
@@ -59,7 +69,10 @@ export class GrassGrid{
   sample(mesh:T.Mesh,coverOnly=false){
     const g=mesh.geometry,p=g.attributes.position.array,a=g.attributes.ink?.array
     if(!(p instanceof Int16Array)||!(a instanceof Uint8Array))return
-    this.raster(p,mesh.scale.x,mesh.position.x,mesh.position.y,mesh.position.z,coverOnly,a)
+    // Find real roots first. Building fans can span an entire athletics
+    // track, even on tiles with no meadow. Only a root can need a mask.
+    this.masks.push(mesh)
+    if(!coverOnly)this.raster(p,mesh.scale.x,mesh.position.x,mesh.position.y,mesh.position.z,false,a)
   }
   private raster(p:Int16Array|Float32Array,step:number,x:number,y:number,z:number,coverOnly:boolean,a?:Uint8Array){
     const n=this.n
@@ -67,8 +80,8 @@ export class GrassGrid{
     const pitch=this.step
     for(let i=0,b=3;i<p.length;i+=9,b+=12){
       const kind=a?.[b]??0,soil=kind===4||kind===7
-      if(soil&&coverOnly)continue
-      if(!soil&&kind!==0&&kind!==3&&kind!==5&&kind!==8&&kind!==9)continue
+      if(soil===coverOnly)continue
+      if(!soil&&!hardscape[kind])continue
       const x0=x+step*p[i],x1=x+step*p[i+3],x2=x+step*p[i+6]
       const lo=Math.min(x0,x1,x2),hi=Math.max(x0,x1,x2)
       if(lo>maxX+rootInset||hi<minX-rootInset)continue
@@ -142,12 +155,25 @@ export class GrassGrid{
     this.paving=next
   }
   finish(){
-    this.overlays()
+    let any=false
     for(const i of this.order){
       if(this.covered[i]===2)continue
-      if(this.covered[i]||!Number.isFinite(this.h[i])||earth(this.data,this.x[i],this.h[i],this.z[i])===undefined)
+      if(!Number.isFinite(this.h[i])||this.paths?.(this.x[i],this.z[i])||
+         earth(this.data,this.x[i],this.h[i],this.z[i])===undefined){
         this.h[i]=-Infinity
+        this.covered[i]=1
+      }else any=true
     }
+    if(any){
+      for(const mesh of this.masks){
+        const {position,scale,geometry:{attributes}}=mesh
+        this.raster(attributes.position.array as Int16Array,scale.x,position.x,position.y,position.z,true,
+          attributes.ink.array as Uint8Array)
+      }
+      this.overlays()
+      for(const i of this.order)if(this.covered[i]===1)this.h[i]=-Infinity
+    }else this.paving.clear()
+    this.masks.length=0
   }
   collect(out:T.InstancedBufferAttribute,frustum:T.Frustum,eye:T.Vector3,grade?:T.InstancedBufferAttribute){
     let count=0

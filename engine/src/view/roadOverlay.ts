@@ -9,7 +9,7 @@ export type RoadProjection={geometry:string;chunks:Frame[]}
 // A panel stores the authored face, its nine quantised coordinates, one
 // RGBA swatch, then an odd number of replacement triangles. Extra pairs
 // inherit their parent's entity, material and visibility mask.
-type Frame={page:string;chunk:number;frame:number[];covers:number[][];marks:number[][];panels?:number[][];paving?:number[];coats?:number[][]}
+type Frame={page:string;chunk:number;frame:number[];covers:number[][];marks:number[][];ties?:number[][];panels?:number[][];paving?:number[];coats?:number[][]}
 type Page={pieces:Map<number,Frame>;extra:number}
 
 export class RoadOverlay{
@@ -22,6 +22,15 @@ export class RoadOverlay{
       if(!p)this.pages.set(page,p={pieces:new Map(),extra:0})
       if(p.pieces.has(chunk)||frame.length!==5)throw Error('Invalid road overlay frame')
       p.pieces.set(chunk,record)
+      // A seam is compiled on the source vertices, before subdivision.
+      // Each axis has one owner. Don't mask an unrelated parcel update.
+      let previous=-1
+      for(const tie of record.ties??[]){
+        const [i,old,next]=tie
+        if(tie.length!==3||!tie.every(Number.isSafeInteger)||i<=previous||i>=frame[0]*9||
+           old===next||[old,next].some(v=>v< -32768||v>32767))throw Error('Invalid road seam')
+        previous=i
+      }
       const assigned=new Set<number>()
       const check=(index:number)=>{
         if(!Number.isSafeInteger(index)||index<0||index>=frame[0]||assigned.has(index))
@@ -60,6 +69,15 @@ export class RoadOverlay{
       }
       if(paving.size||coats.size)throw Error('Unverified paving')
     }
+  }
+  // Keep existing faces, draw calls and picks. Every original corner of a
+  // split grass fan must move before drape() creates the child triangles.
+  stitch(page:string,chunk:number,fragment:Fragment,p:Int16Array){
+    const f=this.pages.get(page)?.pieces.get(chunk)
+    if(!f?.ties?.length)return
+    if(fragment[5]!==0||f.frame.some((v,i)=>fragment[i]!==v)||p.length!==f.frame[0]*9||
+       f.ties.some(([i,old])=>p[i]!==old))throw Error('Stale road seam')
+    for(const [i,,next] of f.ties)p[i]=next
   }
   reserve(page:string){return this.pages.get(page)?.extra??0}
 

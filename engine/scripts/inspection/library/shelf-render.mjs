@@ -120,7 +120,7 @@ function free(root){
     r.image?.close?.()
   }
 }
-function photo(root,kind,id){
+function photo(root,kind,id,view){
   const plant=kind==='tree'||kind==='cover'
   const box=new T.Box3().setFromObject(root,true),dim=box.getSize(new T.Vector3())
   const c=box.getCenter(new T.Vector3()),side=Math.max(dim.x,dim.z,dim.y)
@@ -138,6 +138,10 @@ function photo(root,kind,id){
   let angle=dim.x>dim.z?.49:1.08
   let tilt=kind==='cover'?.39:plant?.105:kind==='finish'?.89:kind==='apron'?1.06:.46
   if(kind==='model'&&dim.y/side<.088)tilt=.93
+  if(view){
+    angle+=view.turn??0
+    tilt=view.tilt??tilt
+  }
   camera.position.set(10*Math.sin(angle)*Math.cos(tilt),10*Math.sin(tilt),10*Math.cos(angle)*Math.cos(tilt))
   camera.lookAt(0,0,0)
   camera.updateMatrixWorld()
@@ -176,7 +180,7 @@ async function aerial(data,mime){
   img.close()
   return {image:pad.toDataURL('image/webp',.89)}
 }
-window.paintSample=async({id,kind,spec,data,size,mime})=>{
+window.paintSample=async({id,kind,spec,data,size,mime,view})=>{
   if(kind==='flight')return aerial(data,mime)
   let root
   if(kind==='model'){
@@ -187,5 +191,5 @@ window.paintSample=async({id,kind,spec,data,size,mime})=>{
   else if(kind==='apron')root=asPaint(assembleApron({spec,data:decode(data)},new T.ShaderMaterial(),false))
   else if(kind==='finish')root=finish(spec,size,decode(data))
   else throw Error('Not a display asset '+id)
-  return photo(root,kind,id)
+  return photo(root,kind,id,view)
 }

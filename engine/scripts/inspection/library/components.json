@@ -1,0 +1,390 @@
+{
+  "schema": 1,
+  "sources": {
+    "xy": {
+      "title": "西园饭堂 V11",
+      "file": "Xiyuan-v11.blend",
+      "sha256": "93bf20c6be7ded052b6e812a17d06b8ce35a5ff15cb0e1259063e6ccc69dd0b9",
+      "reference": "models/xiyuan/README.md"
+    },
+    "seed": {
+      "title": "西园 V11 建模输入",
+      "file": "kit.blend",
+      "sha256": "16949ac46b723402829c2e62774d277a8cbe5d3715dfe5d50f2392560b110405",
+      "reference": "models/xiyuan/xiyuan_v11.py"
+    },
+    "js": {
+      "title": "第三教学楼 V16",
+      "file": "jiaosan3-v16.blend",
+      "sha256": "c80ae13c308fda97f22b6d7c78f08b65cb4ff07da3c74cc6a4ee168eedca268c",
+      "reference": "engine/content/campus/CREDITS.md"
+    },
+    "hs": {
+      "title": "华山 12、13 栋与内院",
+      "file": "huashan-12-13.blend",
+      "sha256": "eaa30e38edc84033d4973d935206769ae486d1e2f47e62f4f3698c48b218fa7d",
+      "reference": "src/districts/huashan/dorm_12_13/README.md"
+    }
+  },
+  "components": [
+    {
+      "key": "arena-long",
+      "label": "场边长凳",
+      "category": "场馆",
+      "mount": "floor",
+      "asset": "arena",
+      "objects": [
+        "arena.51f54794b55a5663abcbdc22eb0c0d454c3b0a9b113c1a216adad494812d3f8b"
+      ]
+    },
+    {
+      "key": "arena-chair",
+      "label": "看台座椅",
+      "category": "场馆",
+      "mount": "floor",
+      "asset": "arena",
+      "objects": [
+        "arena.a38747f10eefb01aab8b37ab7036409382fb7f02e115b78aae460dc3f3fdd122"
+      ],
+      "view": {
+        "turn": 3.14159
+      }
+    },
+    {
+      "key": "hs-study",
+      "label": "华山书架连桌",
+      "category": "家具",
+      "mount": "floor",
+      "asset": "hs17",
+      "objects": [
+        "hs17.ae96afcc2638e5e3cc"
+      ]
+    },
+    {
+      "key": "hs-seat",
+      "label": "华山书椅",
+      "category": "家具",
+      "mount": "floor",
+      "asset": "hs17",
+      "objects": [
+        "hs17.9decc4926d0ad61066"
+      ],
+      "view": {
+        "turn": 3.14159
+      }
+    },
+    {
+      "key": "eastlab-mould",
+      "label": "东实模压椅",
+      "category": "家具",
+      "mount": "floor",
+      "asset": "eastlab",
+      "objects": [
+        "taishan-eastlab.111a8ac7e81260b7fa68"
+      ]
+    },
+    {
+      "key": "supermarket-steel",
+      "label": "泰山钢椅",
+      "category": "家具",
+      "mount": "floor",
+      "asset": "ts13",
+      "objects": [
+        "ts-shop-13.520b8779442bdd632f2e"
+      ],
+      "view": {
+        "turn": 3.14159
+      }
+    },
+    {
+      "key": "tai-cabinet",
+      "label": "泰九实木贴面组合柜",
+      "category": "家具",
+      "mount": "floor",
+      "asset": "dorm9",
+      "objects": [
+        "taishan-dorm-09.2f0a2f217636c997f317"
+      ]
+    },
+    {
+      "key": "tai-door",
+      "label": "泰九门扇",
+      "category": "建筑",
+      "mount": "floor",
+      "asset": "dorm9",
+      "objects": [
+        "taishan-dorm-09.df19f1316819f9fa1ce7"
+      ],
+      "view": {
+        "turn": 3.14159
+      }
+    },
+    {
+      "key": "tai-pot",
+      "label": "泰九盆栽",
+      "category": "绿化",
+      "mount": "floor",
+      "asset": "dorm9",
+      "objects": [
+        "taishan-dorm-09.cad6276f20bba00add58"
+      ]
+    },
+    {
+      "key": "qi-pot",
+      "label": "窗台绿萝",
+      "category": "绿化",
+      "mount": "floor",
+      "asset": "qilin40",
+      "objects": [
+        "qilin-south-40.2a4a5f4bc820a611d5bc"
+      ]
+    },
+    {
+      "key": "qi-tube",
+      "label": "启林吸顶灯",
+      "category": "建筑",
+      "mount": "ceiling",
+      "asset": "qilin40",
+      "objects": [
+        "qilin-south-40.bccc7c9273c10758fbb7"
+      ]
+    },
+    {
+      "key": "qi-chair",
+      "label": "启林木椅",
+      "category": "家具",
+      "mount": "floor",
+      "asset": "qilin40",
+      "objects": [
+        "qilin-south-40.fd2eed1c1ab72c3420c7"
+      ]
+    },
+    {
+      "key": "sc-chair",
+      "label": "思创园活动椅",
+      "category": "家具",
+      "mount": "floor",
+      "asset": "sichuang36",
+      "objects": [
+        "qilin-sichuang36.ce0b20a323cc6ef61606",
+        "qilin-sichuang36.709fb0eaeb6002416320"
+      ],
+      "view": {
+        "turn": 3.14159
+      }
+    },
+    {
+      "key": "xy-fern",
+      "label": "环形树池地被",
+      "category": "绿化",
+      "mount": "floor",
+      "source": "xy",
+      "object": "树池地被 001"
+    },
+    {
+      "key": "xy-picnic",
+      "label": "露台弯管桌椅",
+      "category": "餐区",
+      "mount": "floor",
+      "source": "xy",
+      "object": "露台弯管连体桌 001",
+      "align": "local",
+      "view": {
+        "turn": -1.6
+      }
+    },
+    {
+      "key": "xy-booth",
+      "label": "湖侧双排卡座",
+      "category": "餐区",
+      "mount": "floor",
+      "source": "xy",
+      "object": "湖侧双排卡座 001"
+    },
+    {
+      "key": "xy-amber",
+      "label": "橙色连体桌",
+      "category": "餐区",
+      "mount": "floor",
+      "source": "xy",
+      "object": "橙色连体桌 001"
+    },
+    {
+      "key": "xy-carved",
+      "label": "圆桌雕花椅",
+      "category": "餐区",
+      "mount": "floor",
+      "source": "xy",
+      "object": "圆桌雕花椅 001",
+      "align": "local"
+    },
+    {
+      "key": "xy-wood",
+      "label": "西园木椅",
+      "category": "餐区",
+      "mount": "floor",
+      "source": "xy",
+      "object": "木椅 001",
+      "align": "local",
+      "view": {
+        "turn": -1.43
+      }
+    },
+    {
+      "key": "xy-unit",
+      "label": "分体机外机",
+      "category": "建筑",
+      "mount": "floor",
+      "source": "xy",
+      "object": "空调外机 001",
+      "align": "local",
+      "view": {
+        "turn": 3.14159
+      }
+    },
+    {
+      "key": "js-bamboo",
+      "label": "教三竹丛",
+      "category": "绿化",
+      "mount": "floor",
+      "source": "js",
+      "object": "场地_场地_竹丛"
+    },
+    {
+      "key": "js-palm",
+      "label": "教三散尾葵",
+      "category": "绿化",
+      "mount": "floor",
+      "source": "js",
+      "object": "场地_场地_散尾葵"
+    },
+    {
+      "key": "js-tree",
+      "label": "教三乔木",
+      "category": "绿化",
+      "mount": "floor",
+      "source": "js",
+      "object": "场地_场地_乔木"
+    },
+    {
+      "key": "xy-tree",
+      "label": "西园乔木 74",
+      "category": "绿化",
+      "mount": "root",
+      "source": "seed",
+      "collection": "场地·绿化·乔木74",
+      "pivot": [
+        30.95,
+        1.64,
+        -3.635
+      ]
+    },
+    {
+      "key": "xy-tree-hero",
+      "label": "西园实拍乔木 02",
+      "category": "绿化",
+      "mount": "root",
+      "source": "seed",
+      "collection": "场地·绿化·实拍乔木02",
+      "pivot": [
+        49.26,
+        8.1,
+        -3.635
+      ]
+    },
+    {
+      "key": "xy-steel",
+      "label": "金属排椅餐桌",
+      "category": "餐区",
+      "mount": "floor",
+      "source": "xy",
+      "object": "排桌与金属椅 001",
+      "align": "local"
+    },
+    {
+      "key": "xy-cushion",
+      "label": "高窗拉扣软座",
+      "category": "餐区",
+      "mount": "floor",
+      "source": "xy",
+      "object": "高窗拉扣软座 001",
+      "align": "local"
+    },
+    {
+      "key": "xy-till",
+      "label": "双面读卡器",
+      "category": "餐区",
+      "mount": "floor",
+      "source": "xy",
+      "object": "双面读卡器 001",
+      "align": "local"
+    },
+    {
+      "key": "xy-prep",
+      "label": "备餐台器皿",
+      "category": "餐区",
+      "mount": "floor",
+      "source": "xy",
+      "object": "备餐台器皿 001",
+      "align": "local"
+    },
+    {
+      "key": "xy-pan",
+      "label": "菜盆与餐勺",
+      "category": "餐区",
+      "mount": "floor",
+      "source": "xy",
+      "object": "菜盆与餐勺 007",
+      "align": "local"
+    },
+    {
+      "key": "hs-door",
+      "label": "华山阳台门",
+      "category": "建筑",
+      "mount": "floor",
+      "source": "hs",
+      "object": "HS_12栋_1F_阳台门与洗手台_阳台单扇门",
+      "align": "local"
+    },
+    {
+      "key": "hs-wash",
+      "label": "阳台洗衣台组",
+      "category": "家具",
+      "mount": "floor",
+      "source": "hs",
+      "object": "HS_12栋_1F_阳台门与洗手台_洗衣机与软管_长",
+      "include": [
+        "HS_12栋_1F_阳台门与洗手台_悬空瓷砖洗台_长_首层.001"
+      ]
+    },
+    {
+      "key": "hs-ground",
+      "label": "华山地被",
+      "category": "绿化",
+      "mount": "floor",
+      "source": "hs",
+      "object": "HS_场地_绿化_地被_地被",
+      "align": "local"
+    },
+    {
+      "key": "arena-basket",
+      "label": "训练篮球架",
+      "category": "场馆",
+      "mount": "floor",
+      "asset": "arena",
+      "objects": [
+        "arena.98cb7f65490659c59fdd08170b7b4e74738db6d94d0377015c26bb88eae5216d"
+      ]
+    },
+    {
+      "key": "tai-bench",
+      "label": "泰九等候长凳",
+      "category": "家具",
+      "mount": "floor",
+      "asset": "dorm9",
+      "objects": [
+        "taishan-dorm-09.d979da02ef3a0230cf3b"
+      ]
+    }
+  ]
+}

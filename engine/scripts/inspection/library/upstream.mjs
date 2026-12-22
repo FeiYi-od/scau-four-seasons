@@ -19,6 +19,35 @@ const hash=body=>createHash('sha256').update(body).digest('hex')
 const text=s=>typeof s==='string'?s.trim().slice(0,180):''
 const cmp=(a,b)=>a<b?-1:a>b?1:0
 
+// Blender writes the full path of the original .blend as a JPEG comment.
+// Omit only that stamp from preview derivatives. Keep authored credits, colour
+// profiles, original file digests and the entire compressed scan unchanged.
+export function previewJPEG(input){
+  if(input[0]!==0xff||input[1]!==0xd8)throw Error('Expected a JPEG cover')
+  const parts=[]
+  let p=2,start=0
+  while(p<input.length){
+    const marker=p
+    if(input[p++]!==0xff)break
+    while(input[p]===0xff)p++
+    const tag=input[p++]
+    if(tag===0xda||tag===0xd9){
+      if(!parts.length)return input
+      return Buffer.concat([...parts,input.subarray(start)])
+    }
+    if(tag===1||tag>=0xd0&&tag<=0xd7)continue
+    if(!tag||p+2>input.length)break
+    const n=input.readUInt16BE(p)
+    if(n<2||p+n>input.length)break
+    if(tag===0xfe&&input.subarray(p+2,Math.min(p+n,p+15)).toString('ascii')==='Blender:File:'){
+      parts.push(input.subarray(start,marker))
+      start=p+n
+    }
+    p+=n
+  }
+  throw Error('Malformed JPEG cover header')
+}
+
 // Only tracked paths from the explicitly selected checkout. The recorded SHA-256
 // is for the working copy so that a local change cannot inherit an old match.
 export function districtSources(checkout,catalogue){
@@ -65,7 +94,9 @@ export function indexDistricts(root,tracked,catalogue){
     if(path===base+'/'+dir+'/README.md')group.heading=text(bytes.toString().match(/^#\s+(.+)$/m)?.[1])
     if(coverNames[dir]&&path===base+'/'+dir+'/'+coverNames[dir]&&bytes[0]===255&&bytes[1]===216){
       group.cover=path
-      images[path]='data:image/jpeg;base64,'+bytes.toString('base64')
+      const cover=previewJPEG(bytes)
+      if(cover!==bytes)file.preview={bytes:cover.length,sha256:hash(cover),omitted:'Blender:File'}
+      images[path]='data:image/jpeg;base64,'+cover.toString('base64')
     }
   }
   // A site ID relates records but cannot establish which revision is deployed.

@@ -24,6 +24,18 @@
     "end": 232
   },
   {
+    "name": "pool-circuit",
+    "way": "693341422.0",
+    "start": 0,
+    "end": 289
+  },
+  {
+    "name": "pool-reverse",
+    "way": "693341422.0",
+    "start": 289,
+    "end": 0
+  },
+  {
     "name": "qilin-east",
     "way": "1052608578.0",
     "start": 0,

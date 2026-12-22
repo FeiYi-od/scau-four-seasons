@@ -20,27 +20,44 @@ def codec(image,format,**options):
     f=BytesIO();image.save(f,format,**options);return f.getvalue()
 
 class Plate:
-    def __init__(self,survey,job,scale,detail=False):
+    def __init__(self,survey,job,scale,detail=False,window=None):
         self.scale=scale
         cap=read(survey/'capture.json');h=self.h=cap['frame']
         x,z=h['x'],h['z']
-        w,hgt=self.width,self.height=round(h['width']*scale),round(h['height']*scale)
+        self.window=window
+        frame=[x,z,x+h['width'],z+h['height']]
+        stride,rows=round(h['width']*scale),round(h['height']*scale)
+        left=top=0
+        w,hgt=stride,rows
+        if window is not None:
+            require(detail and cap.get('trialProjection') and not cap.get('projection') and
+                    list(window)==cap['rect'] and scale==8,'Need a matching trial capture')
+            x0,z0,x1,z1=window
+            require(all(type(v) is int for v in window) and x<=x0<x1<=frame[2] and z<=z0<z1<=frame[3],
+                    'Bad trial bounds')
+            left,top=(x0-x)*scale,(z0-z)*scale
+            w,hgt=(x1-x0)*scale,(z1-z0)*scale
+            projection=cap['trialProjection']
+        else:
+            require(cap['rect']==frame and cap.get('projection'),'Capture the complete campus')
+            projection=cap['projection']
+        self.width,self.height=w,hgt
         limit=26200 if detail else 4096
-        require(w<=limit and hgt<=limit and cap['rect']==[x,z,x+h['width'],z+h['height']],'Capture the complete campus')
+        require(0<w<=stride<=limit and 0<hgt<=rows<=limit,'Invalid frame')
         binary=job/'raster.so'
         subprocess.run([os.environ.get('CXX','c++'),'-O3','-std=c++17','-fPIC',
             '-dynamiclib' if platform.system()=='Darwin' else '-shared',str(Path(__file__).with_suffix('.cpp')),'-o',str(binary)],check=True)
         self.lib=ct.CDLL(str(binary.resolve()))
         shape=(hgt,w)
         buf=self.buf=np.memmap(job/'world.field',mode='w+',dtype=PIXEL,shape=shape) if detail else np.empty(shape,dtype=PIXEL)
-        self.spec=(w,hgt,ct.c_float(x),ct.c_float(z),ct.c_float(scale),pointer(buf))
+        self.spec=(w,hgt,ct.c_float(x),ct.c_float(z),ct.c_float(scale),pointer(buf),left,top,stride,rows)
         for fn in [self.lib.substrate,self.lib.place,self.lib.canopies,self.lib.develop]:fn.restype=None
         # A sentinel marks the signed survey as the very last fallback.
         # Authored cuttings can be well below even a filtered ground grid.
         raw=np.fromfile(survey/'survey.i16','<i2').reshape(h['rows'],h['cols'])
         require(h['cell']==2 and h['cols']==h['width']//2+1 and h['rows']==h['height']//2+1,'Unsupported survey grid')
         wet=np.unpackbits(np.fromfile(survey/'water.u8',np.uint8),bitorder='little')[:raw.size].reshape(raw.shape)
-        self.lib.substrate(w,hgt,ct.c_float(scale),pointer(buf),h['cols'],h['rows'],pointer(raw),pointer(wet))
+        self.lib.substrate(w,hgt,ct.c_float(scale),pointer(buf),left,top,h['cols'],h['rows'],pointer(raw),pointer(wet))
         faces=np.memmap(survey/'visible.bin',dtype=VISIBLE,mode='r')
         self.total=0
         for i in range(0,len(faces),160000):
@@ -51,7 +68,7 @@ class Plate:
         fronts=(survey/'fronts.bin').read_bytes()
         plants=(survey/'plantings.f32').read_bytes()
         for name,data in [('fronts',fronts),('plantings',plants)]:
-            require(hashlib.sha256(data).hexdigest()==cap['projection'][name],'Changed transfer sample '+name)
+            require(hashlib.sha256(data).hexdigest()==projection[name],'Changed transfer sample '+name)
         aprons=np.frombuffer(fronts,dtype=FACE)
         self.draw(aprons['p'],aprons['ink'])
         self.trees=np.concatenate((np.fromfile(survey/'forest.f32','<f4'),np.frombuffer(plants,'<f4'))).reshape(-1,6)
@@ -71,7 +88,11 @@ class Plate:
         for part in m.parts():
             lo,hi=part.boxes
             size=hi-lo
-            pick=np.flatnonzero((size[:,0]*size[:,2]>.052)&(size.max(1)>.24))
+            eligible=(size[:,0]*size[:,2]>.052)&(size.max(1)>.24)
+            if self.window is not None:
+                x,z,r,b=self.window
+                eligible&=(hi[:,0]>=x-.01)&(hi[:,2]>=z-.01)&(lo[:,0]<=r+.01)&(lo[:,2]<=b+.01)
+            pick=np.flatnonzero(eligible)
             if not len(pick):continue
             verts=part.local.astype('f4')
             faces=part.index

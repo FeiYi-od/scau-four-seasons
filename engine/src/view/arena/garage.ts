@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
+import {boards,lamp,portals,rows as lamps,signDepth,signHeight,signY} from './garageFixtures'
 import type {Entity} from '../../content/schema'
 import {bays,garage as g,holes,flight,rampHeight} from '../../adapters/arenaGarage'
 import {Shape,random,type XYZ} from '../grounds/shape'
@@ -10,12 +11,48 @@ const teal=0x187c77,amber=0xf7b748,navy=0x203747,ivory=0xe3ede3
 const band=[0x157f7c,0x3277ab,0xcf743d,0x267968]
 const zone=(z:number)=>z<513.25?0:z<533.65?1:z<554.05?2:3
 const colour=(z:number)=>band[zone(z)]
-const lamps=[503,523.4,543.8,564.55]
 
 function mesh(host:T.Group,shape:Shape,name:string){
   const part=new T.Mesh(shape.geometry(true),new T.MeshBasicMaterial({vertexColors:true,toneMapped:false,side:T.DoubleSide}))
   part.name=name
   host.add(part)
+}
+
+function horizontal(shape:Shape,l:number,r:number,n:number,s:number,h:number,tint:number,gain=1){
+  const i=shape.count
+  for(const [x,z] of [[l,n],[l,s],[r,s],[r,n]])shape.point(x,h,z,tint,gain)
+  shape.quad(i,i+1,i+2,i+3)
+}
+
+function riser(shape:Shape,left:number,right:number,front:number,bottom:number,top:number,tint:number){
+  const i=shape.count
+  for(const [x,h] of [[left,bottom],[right,bottom],[right,top],[left,top]])shape.point(x,h,front,tint)
+  shape.quad(i,i+1,i+2,i+3)
+}
+
+// Use adjacent bands of paint instead of overlapping boxes. The north and
+// south faces of each letter band are supplied by the sign atlas.
+function belt(shape:Shape,x:number,z:number,w:number,d:number,bottom:number,top:number,tint:number,letters=false){
+  const start=shape.count
+  for(const h of [bottom,top])for(const [a,b] of [[-1,-1],[1,-1],[1,1],[-1,1]])
+    shape.point(x+a*w/2,h,z+b*d/2,tint,h===top?1:.81)
+  for(let k=0;k<4;k++){
+    if(letters&&k%2===0)continue
+    const i=start+k,j=start+(k+1)%4
+    shape.quad(i,j,j+4,i+4)
+  }
+}
+
+// The atlas supplies the front face of the sign, and sometimes both faces.
+function casing(shape:Shape,x:number,h:number,z:number,w:number,d:number,depth:number,yaw:number,tint:number,both=false){
+  const i=shape.count,c=Math.cos(yaw),s=Math.sin(yaw)
+  for(const t of [-depth/2,depth/2])for(const [u,v] of [[-1,-1],[1,-1],[1,1],[-1,1]])
+    shape.point(x+c*u*w/2+s*t,h+v*d/2,z-s*u*w/2+c*t,tint,v===1?1:.81)
+  if(!both)shape.quad(i,i+1,i+2,i+3)
+  for(let k=0;k<4;k++){
+    const a=i+k,b=i+(k+1)%4
+    shape.quad(a,b,b+4,a+4)
+  }
 }
 
 /** Assemble sign faces into one texture and one draw per visibility group.
@@ -61,6 +98,39 @@ class Panels {
     }
     this.idx.push(n,n+1,n+2,n,n+2,n+3)
   }
+  // Use the spare rows below the entrance signs. Paint follows the actual
+  // grade as one mipmapped surface, including both transitions at its ends.
+  ramp(){
+    const c=this.pen,top=Math.ceil(this.cells.size/4)*256+16,width=768,height=2048-top-16
+    if(height<=0)throw Error('garage-sign-atlas')
+    const length=g.end-g.entry,half=g.road/2
+    c.save()
+    c.fillStyle='#53616a';c.fillRect(0,top-16,width+32,height+32)
+    c.translate(16+width/2,top);c.scale(width/g.road,height/length)
+    c.fillStyle='#68767b'
+    for(let z=.26;z<length;z+=.42)c.fillRect(.29-half,z,g.road-.58,.047)
+    c.fillStyle='#f7b748'
+    for(const side of [-1,1])c.fillRect(side*(half-.18)-.095,0,.19,length)
+    c.fillStyle=ivoryCSS
+    for(let z=.4;z<length-1;z+=2.7)c.fillRect(-.052,z,.104,1.15)
+    for(const side of [-1,1])for(const z of [493.5,504.5,516]){
+      c.save();c.translate(-side*1.5,z-g.entry);c.scale(1,side)
+      c.fillRect(-.105,-.91,.21,1.2)
+      c.beginPath();c.moveTo(-.52,.28);c.lineTo(.52,.28);c.lineTo(0,1.34);c.fill();c.restore()
+    }
+    const shade=c.createLinearGradient(0,498-g.entry,0,514-g.entry)
+    shade.addColorStop(0,'#0000');shade.addColorStop(1,'#0000002b')
+    c.fillStyle=shade;c.fillRect(-half-.1,-.25,g.road+.2,length+.5)
+    c.restore()
+    for(const [z,h] of flight){
+      const n=this.p.length/3
+      for(const side of [-1,1]){
+        this.p.push(g.x+side*half,h,z)
+        this.uv.push((16+(side+1)*width/2)/2048,1-(top+(z-g.entry)*height/length)/2048)
+      }
+      if(z>g.entry)this.idx.push(n-2,n,n+1,n-2,n+1,n-1)
+    }
+  }
   mount(root:T.Group){
     const tex=new T.CanvasTexture(this.canvas)
     tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=4
@@ -76,21 +146,22 @@ class Panels {
 
 function passage(root:T.Group,entities:Entity[],compact:boolean){
   const works=new Shape(),panels=new Panels(compact)
-  const slab=(a:number,b:number,l:number,r:number,h:number,paint:number)=>{
-    const at=works.count
-    for(const [x,z] of [[l,a],[l,b],[r,b],[r,a]])
-      works.point(x,rampHeight(z)+h,z,paint,1-.32*Math.min(1,Math.max(0,(z-498)/16)))
-    works.quad(at,at+1,at+2,at+3)
-  }
-  const road=holes[1],steps=holes[0]
+  const steps=holes[0]
   for(const e of entities){
     const b=e.body
     if(b?.shape!=='box')continue
     const [x,h,z]=e.p,[w,d,l]=b.size
     if(e.stair){
-      works.block(x,h,z,w,d,l,0x9da5a5)
-      works.block(x,h+d/2+.002,z+l/2-.036,w-.08,.006,.055,ivory)
-      works.block(x,h+.124,z+l/2+.003,w-.05,.046,.005,0x65777a)
+      // The last tread already belongs to the parking floor.
+      const top=h+d/2,front=z+l/2,left=x-w/2,right=x+w/2
+      if(top<=y+.0001)continue
+      const rise=(g.top-y)/g.steps
+      horizontal(works,left,right,z-l/2,front-.064,top,0x9da5a5)
+      horizontal(works,left,right,front-.064,front-.009,top,ivory)
+      horizontal(works,left,right,front-.009,front,top,0x9da5a5)
+      riser(works,left,right,front,top-rise,top-.059,0x8b9495)
+      riser(works,left,right,front,top-.059,top-.013,0x65777a)
+      riser(works,left,right,front,top-.013,top,0x9da5a5)
     }else if(e.id.includes('.parapet.')){
       works.block(x,h,z,w,d,l,0xc4cdca)
       works.block(x,h+d/2,z,w+.04,.065,l+.04,0x526770)
@@ -99,7 +170,8 @@ function passage(root:T.Group,entities:Entity[],compact:boolean){
         for(let s=z-l/2+.3;s<z+l/2;s+=2.3)works.block(x,.94,s,.246,.1,.3,amber)
       }
     }else if(/\.wall\.(left|right|start)/.test(e.id)){
-      works.block(x,h,z,w,d,l,0x8d999c)
+      belt(works,x,z,w,l,h-d/2,h+d/2,0x8d999c)
+      if(e.id.includes('.start'))riser(works,x-w/2,x+w/2,z+l/2,roof,g.top,0x8d999c)
     }
   }
   for(const h of holes){
@@ -109,11 +181,8 @@ function passage(root:T.Group,entities:Entity[],compact:boolean){
   }
   for(let j=1;j<flight.length;j++){
     const a=flight[j-1][0],b=flight[j][0]
-    slab(a,b,road.left,road.right,.003,0x53616a)
     for(const k of [-1,1]){
-      const x=g.x+k*(g.road/2-.18)
-      slab(a,b,x-.095,x+.095,.01,amber)
-      const side=x+k*.174
+      const side=g.x+k*(g.road/2-.006)
       const top=(z:number)=>rampHeight(z)+.53
       // Continuous waist stripe follows the fall, including the transitions.
       const at=works.count
@@ -123,13 +192,6 @@ function passage(root:T.Group,entities:Entity[],compact:boolean){
       works.rod([side,top(a)+.33,a],[side,top(b)+.33,b],.032,.032,ivory)
     }
   }
-  for(let at:number=g.entry+.26;at<g.end;at+=.42)slab(at,at+.047,road.left+.25,road.right-.25,.011,0x68767b)
-  for(let at:number=g.entry+.4;at<g.end-1;at+=2.7)slab(at,at+1.15,g.x-.052,g.x+.052,.022,ivory)
-  for(const [cx,sign] of [[g.x-1.5,1],[g.x+1.5,-1]])for(const z of [493.5,504.5,516]){
-    const point=(d:number,t:number):XYZ=>[cx+d,rampHeight(z+t*sign)+.028,z+t*sign]
-    works.face(point(-.52,.28),point(.52,.28),point(0,1.34),ivory)
-    slab(z-.91,z+.91,cx-.105,cx+.105,.026,ivory)
-  }
   for(const s of [-1,1]){
     const x=g.stair+s*1.22
     for(let i=0;i<=g.steps;i+=3){
@@ -138,23 +200,25 @@ function passage(root:T.Group,entities:Entity[],compact:boolean){
     }
     works.rod([x,g.top+.91,g.landing],[x,y+.91,g.landing+g.steps*g.tread],.047,.047,ivory,8)
     const pole=g.x+s*(g.road/2+.11)
-    works.block(pole,1.84,g.entry+.23,.2,3.52,.25,navy)
+    works.block(pole,1.52,g.entry+.23,.2,2.88,.25,navy)
     for(let j=0;j<4;j++)works.block(pole,.35+j*.31,g.entry+.09,.22,.15,.04,amber)
   }
-  works.block(g.x,3.47,g.entry+.23,6.55,1.02,.25,navy)
-  works.block(g.x,2.98,g.entry+.23,6.45,.032,.28,0xf8e9cd)
-  panels.face(g.x,3.47,g.entry+.098,6.4,1.02,pi,'P   体育馆地下车库','↓  出口     PARKING     入口  ↑')
-  panels.face(g.x,3.47,g.entry+.362,6.4,1.02,0,'↑   出口    校道','EXIT    •    注意行人',teal)
-  for(const x of [steps.left-.11,steps.right+.11])works.block(x,1.67,g.landing+.15,.13,3.16,.13,navy)
-  works.block(g.stair,2.89,g.landing+.15,3.19,.83,.17,teal)
+  casing(works,g.x,3.47,portals[1].z,portals[1].width,1.02,.264,0,navy,true)
+  works.block(g.x,portals[1].bottom+.016,portals[1].z,6.45,.032,portals[1].depth,0xf8e9cd)
+  panels.face(g.x,3.47,g.entry+.098,6.55,1.02,pi,'P   体育馆地下车库','↓  出口     PARKING     入口  ↑')
+  panels.face(g.x,3.47,g.entry+.362,6.55,1.02,0,'↑   出口    校道','EXIT    •    注意行人',teal)
+  for(const x of [steps.left-.11,steps.right+.11])works.block(x,1.2825,g.landing+.15,.13,2.385,.13,navy)
+  casing(works,g.stair,portals[0].bottom+.415,portals[0].z,portals[0].width,.83,portals[0].depth,0,teal,true)
   panels.face(g.stair,2.89,g.landing+.055,3.19,.83,pi,'P   步行入口','地下车库   ↓',teal)
   panels.face(g.stair,2.89,g.landing+.245,3.19,.83,0,'←  竞赛馆北门','MAIN ENTRANCE',teal)
   for(let i=0;i<8;i++)works.block(148.1+1.45*i,.106,493,.93,.014,.095,teal)
   for(const s of [-1,1])for(let i=0;i<2;i++)works.block(146.85+i*.26,.108,493+s*(i+.5)*.2,.3,.015,.18,teal)
   // Side marker is visible on the approach from the main entrance.
-  works.block(164.21,1.55,490.7,.16,2.9,.18,navy)
+  works.block(164.21,1.07,490.7,.16,1.94,.18,navy)
+  casing(works,164.21,2.65,490.7,1.3,1.22,.18,pi/2,0x176093,true)
   panels.face(164.12,2.65,490.7,1.3,1.22,-pi/2,'P','',0x176093)
   panels.face(164.30,2.65,490.7,1.3,1.22,pi/2,'P','',0x176093)
+  panels.ramp()
   panels.mount(root)
   mesh(root,works,'体育馆 · 坡道及步梯')
 }
@@ -230,8 +294,26 @@ function floor(root:T.Group,entities:Entity[],compact:boolean){
   }
   const tex=new T.CanvasTexture(canvas)
   tex.colorSpace=T.SRGBColorSpace;tex.anisotropy=8
-  const part=new T.Mesh(new T.PlaneGeometry(w,d),new T.MeshBasicMaterial({map:tex,toneMapped:false}))
-  part.rotation.x=-pi/2;part.position.set(g.west+w/2,y,g.cycleNorth+d/2)
+  // Share the exact lower edge of the ramp. No parking surface underneath
+  // the slope, even where the grade eases out to the last few millimetres.
+  const road=holes[1],p:number[]=[],uv:number[]=[],idx:number[]=[]
+  const tile=(l:number,r:number,n:number,s:number)=>{
+    const i=p.length/3
+    for(const [x,z] of [[l,n],[l,s],[r,s],[r,n]]){
+      p.push(x,y,z)
+      uv.push((x-g.west)/w,1-(z-g.cycleNorth)/d)
+    }
+    idx.push(i,i+1,i+2,i,i+2,i+3)
+  }
+  tile(g.cycleWest,g.cycleEast,g.cycleNorth,g.north)
+  tile(g.west,road.left,g.north,g.south)
+  tile(road.right,g.east,g.north,g.south)
+  tile(road.left,road.right,g.end,g.south)
+  const geo=new T.BufferGeometry()
+  geo.setAttribute('position',new T.Float32BufferAttribute(p,3))
+  geo.setAttribute('uv',new T.Float32BufferAttribute(uv,2))
+  geo.setIndex(idx)
+  const part=new T.Mesh(geo,new T.MeshBasicMaterial({map:tex,toneMapped:false}))
   part.name='体育馆 · 停车分区地坪'
   root.add(part)
 }
@@ -240,9 +322,14 @@ function interior(root:T.Group,entities:Entity[],compact:boolean){
   const parts=new Shape(),signs=new Panels(compact)
   const bx=(...p:Parameters<Shape['block']>)=>parts.block(...p)
   const w=g.east-g.west,cx=(g.east+g.west)/2
-  // Continuously cover the underside of the real slab. Two cut-outs are
-  // left open to daylight. A second opaque roof would hide the ramps.
-  const soffit=(l:number,r:number,n:number,s:number)=>bx((l+r)/2,roof+.028,(n+s)/2,r-l,.056,s-n,0x515e65)
+  // The retaining walls already own the vertical sides of the cut-outs.
+  // Only the underside of the slab belongs here.
+  const soffit=(l:number,r:number,n:number,s:number)=>horizontal(parts,l,r,n,s,roof,0x515e65,.81)
+  // Capitals, beams and wall tops abut the slab without a second skin.
+  const beam=(x:number,z:number,width:number,height:number,depth:number,tint:number)=>{
+    belt(parts,x,z,width,depth,roof-height,roof,tint)
+    horizontal(parts,x-width/2,x+width/2,z-depth/2,z+depth/2,roof-height,tint,.81)
+  }
   let l:number=g.west
   for(const h of holes){
     soffit(l,h.left,g.cycleNorth,g.south)
@@ -253,29 +340,43 @@ function interior(root:T.Group,entities:Entity[],compact:boolean){
   soffit(l,g.east,g.cycleNorth,g.south)
   for(const e of entities){
     if(e.body?.shape!=='box')continue
-    const [x,h,z]=e.p,[w,t,d]=e.body.size
+    const [x,,z]=e.p,[w,t,d]=e.body.size
     if(e.id.includes('.pier.')){
-      bx(x,h,z,w,t,d,0xced7d1);bx(x,y+1.61,z,w+.025,1.75,d+.025,colour(z))
-      bx(x,y+.27,z,w+.075,.54,d+.075,navy)
-      for(let k=0;k<3;k++)bx(x,y+.16+k*.23,z,w+.085,.094,d+.085,amber)
-      bx(x,roof-.15,z,w+.24,.3,d+.24,0x889697)
-      for(const s of [-1,1])signs.face(x,y+1.72,z+s*.269,.48,.77,s>0?0:pi,'ABCD'[zone(z)],'',colour(z))
+      let base=y
+      const course=(to:number,tint:number,label=false)=>{
+        belt(parts,x,z,w,d,base,to,tint,label)
+        base=to
+      }
+      for(let k=0;k<3;k++){
+        course(y+.113+k*.23,navy)
+        course(y+.207+k*.23,amber)
+      }
+      course(y+.735,0xced7d1)
+      course(y+1.335,colour(z))
+      course(y+2.105,colour(z),true)
+      course(y+2.485,colour(z))
+      course(roof-.3,0xced7d1)
+      beam(x,z,w+.24,.3,d+.24,0x889697)
+      for(const s of [-1,1])signs.face(x,y+1.72,z+s*d/2,w,.77,s>0?0:pi,'ABCD'[zone(z)],'',colour(z))
     }else if(e.id.includes('.wall.')&&!/\.wall\.(left|right|start)/.test(e.id)){
-      bx(x,h,z,w,t,d,0xabb9ba)
-      bx(x,y+1.5,z,w+.04,1.17,d+.04,colour(z))
-      bx(x,y+.22,z,w+.04,.43,d+.04,0x374d53)
-      bx(x,y+2.2,z,w+.04,.09,d+.04,ivory)
+      const wall=(a:number,b:number,tint:number)=>belt(parts,x,z,w,d,y+a,y+b,tint)
+      wall(0,.435,0x374d53)
+      wall(.435,.915,0xabb9ba)
+      wall(.915,2.085,colour(z))
+      wall(2.085,2.155,0xabb9ba)
+      wall(2.155,2.245,ivory)
+      wall(2.245,t,0xabb9ba)
     }
   }
   // Beam grid, sprinklers, cable trays, fluorescent battens and hangers.
   for(const z of [513.25,533.65,554.05,574.8]){
     if(z===513.25){
-      bx(122,roof-.21,z,68,.42,.58,0x7a898c);bx(185,roof-.21,z,27,.42,.58,0x7a898c)
-    }else bx(cx,roof-.21,z,w,.42,.58,0x7a898c)
+      beam(122,z,68,.42,.58,0x7a898c);beam(185,z,27,.42,.58,0x7a898c)
+    }else beam(cx,z,w,.42,.58,0x7a898c)
   }
   for(let x=92;x<198;x+=8.55){
     const start=x>154&&x<173?522:492
-    bx(x,roof-.12,(start+g.south)/2,.42,.24,g.south-start,0x64777d)
+    beam(x,(start+g.south)/2,.42,.24,g.south-start,0x64777d)
     for(const [i,tint] of [0xb65241,0x91a3a1].entries()){
       const offset=x+1.16+i*.19
       parts.rod([offset,-1.04,start],[offset,-1.04,g.south],.062,.062,tint)
@@ -283,55 +384,41 @@ function interior(root:T.Group,entities:Entity[],compact:boolean){
   }
   for(const z of [...lamps,487])for(let x=92;x<198;x+=8.55){
     if(z===487&&x>g.cycleEast||z===503&&x>155&&x<173)continue
-    for(const k of [-1,1])bx(x+k*1.08,-.86,z,.04,.68,.04,0xa1b1ae)
-    bx(x,-1.2,z,3.14,.145,.33,0x91a7a8);bx(x,-1.278,z,3.04,.045,.225,0xfafffc)
+    for(const k of [-1,1])belt(parts,x+k*1.08,z,.04,.04,-1.1275,roof,0xa1b1ae)
+    bx(x,-1.1525,z,3.14,.05,.33,0x91a7a8)
     bx(x,-1.21,z,3.05,.065,.335,ivory)
+    bx(x,-1.2575,z,3.14,.03,.33,0x91a7a8)
+    bx(x,lamp.y,z,3.04,lamp.height,.225,0xfafffc)
   }
   for(const z of [512,518]){
     bx(g.x,-.68,z,2.74,.15,.26,0xe9feff)
     bx(g.stair,-.68,z,1.63,.15,.26,0xe9feff)
   }
-  function board(x:number,z:number,title:string,sub:string,yaw:number,tint:number,width=4.9){
+  for(const {x,z,title,sub,yaw,ink,span,both} of boards){
     const axis=Math.abs(Math.cos(yaw))>.5
-    bx(x,-1.67,z,axis?width:.11,.88,axis?.11:width,tint)
-    for(const s of [-1,1])bx(x+(axis?s*width*.4:0),-.9,z+(axis?0:s*width*.4),.06,.8,.06,navy)
-    signs.face(x+.058*Math.sin(yaw),-1.67,z+.058*Math.cos(yaw),width,.87,yaw,title,sub,tint)
+    casing(parts,x,signY,z,span,signHeight,signDepth,yaw,ink,both)
+    for(const s of [-1,1])bx(x+(axis?s*span*.4:0),-.9,z+(axis?0:s*span*.4),.06,.8,.06,navy)
+    signs.face(x+signDepth/2*Math.sin(yaw),signY,z+signDepth/2*Math.cos(yaw),span,signHeight,yaw,title,sub,ink)
+    if(both)signs.face(x,signY,z-signDepth/2,span,signHeight,pi,'P   '+'ABCD'[zone(z)]+' 区','体育馆   /   PARKING',colour(z))
   }
-  for(const z of [528,548,568]){
-    const x=g.x+6.1
-    board(x,z,'↑   出口    北门','EXIT    /    机动车',0,teal,3.85)
-    signs.face(x,-1.67,z-.058,3.85,.87,pi,'P   '+'ABCD'[zone(z)]+' 区','体育馆   /   PARKING',colour(z))
+  const plaque=(x:number,h:number,z:number,w:number,d:number,yaw:number,title:string,sub:string,tint:number)=>{
+    const depth=.085,dx=Math.sin(yaw)*depth,dz=Math.cos(yaw)*depth
+    casing(parts,x+dx/2,h,z+dz/2,w,d,depth,yaw,tint,true)
+    signs.face(x+dx,h,z+dz,w,d,yaw,title,sub,tint)
   }
-  board(g.stair,513.2,'↑  竞赛馆','步行出口     北门',0,teal,2.72)
-  board(161.7,523.7,'北门步梯   →','MAIN HALL',pi/2,teal,3.8)
-  board(119,494,'E  非机动车区','自行车   /   电动车',0,teal)
   for(const [j,z] of lamps.entries()){
-    for(const s of [-1,1])signs.face(s>0?g.west+.026:g.east-.026,y+1.58,z,4.8,1.16,s*pi/2,
+    for(const s of [-1,1])plaque(s>0?g.west:g.east,y+1.58,z,4.8,1.16,s*pi/2,
       'ABCD'[j]+'  区','体育馆地下车库',colour(z))
-    if(z!==503)board(120,z,'非机动车区   →','E  /  BIKE PARKING',pi/2,navy,4.5)
   }
-  signs.face(g.x,y+1.83,g.south-.03,5.8,1.51,pi,'D  区   /   体育馆','停车后沿绿色步道前往北门',teal)
+  plaque(g.x,y+1.83,g.south,5.8,1.51,pi,'D  区   /   体育馆','停车后沿绿色步道前往北门',teal)
   for(let i=0;i<64;i+=2)for(const s of [-1,1]){
     const x=92+(i+.5)*.86,z=487+s*4.05
-    for(const t of [-1,1])bx(x+t*.54,y+.35,z,.05,.7,.06,ivory)
+    for(const t of [-1,1])bx(x+t*.54,y+.335,z,.05,.67,.06,ivory)
     bx(x,y+.7,z,1.15,.06,.06,amber)
   }
   signs.mount(root)
   mesh(root,parts,'体育馆 · 车库结构与吊顶')
   floor(root,entities,compact)
-}
-
-// Allow the chase camera to look under the approach gantry and the
-// ceiling services. Geometry casts still constrain the shortened boom.
-export function garageClearance([x,y,z]:XYZ,goal:XYZ){
-  if(x<g.west||x>g.east||z<g.cycleNorth||z>g.south)return
-  const ramp=Math.abs(x-g.x)<g.road/2+.5&&z<=g.end+4
-  if(y>1.64||y>-.15&&!ramp)return
-  if(ramp&&z<g.entry-6)return
-  const [u,,v]=goal
-  const roofline=v<g.cover&&Math.abs(u-g.x)<g.road/2?
-    Math.min(2.54,rampHeight(Math.max(g.entry,v))+2.45,-1.24+Math.max(0,g.cover-v)*.226):g.soffit-.94
-  return Math.max(y+.45,roofline)
 }
 
 export function arenaGarage(scene:T.Scene,entities:Entity[],compact:boolean){
