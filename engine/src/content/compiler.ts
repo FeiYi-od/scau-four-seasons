@@ -388,6 +388,12 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
     if(tool&&(body?.shape!=='box'||e.seat||e.grip?.dribble))
       issue('tool-body','Hand tools require a movable box without seat slots or dribbling',id)
     const h=e.grip?.handling,f=e.grip?.feed
+    if(e.rhythm||view?.kind==='rhythm'){
+      if(!e.rhythm||new Set(e.rhythm.songs).size!==e.rhythm.songs.length||view?.kind!=='rhythm'||view.asset||
+        body?.shape!=='box'||body.mode!=='fixed'||body.rotation||e.seat||e.slide||ride||e.grip||
+        body.size.some((v,i)=>Math.abs(v-[2.14,2.22,.94][i])>.0001))
+        issue('rhythm-cabinet','A twin console needs a 2.14 × 2.22 × 0.94 m fixed box and a distinct song list',id)
+    }
     if(view?.design&&view.kind!=='blaster')issue('tool-view','Toy moulds need the built-in toy view',id)
     if(view?.kind==='cart'&&!ride?.cart)issue('cart-view','Shopping cart geometry needs a pushable frame',id)
     if(h&&tool!=='prop'&&tool!=='blaster')issue('tool-stance','Handling requires a prop or a soft toy',id)

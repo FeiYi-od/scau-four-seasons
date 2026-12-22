@@ -5,6 +5,7 @@ import {ambience,click,portraitShutter,type Cue} from '../systems/acoustics'
 import {soundBatch} from '../systems/soundBatch'
 import {SoundLibrary} from './audio/library'
 import {Mixer} from './audio/mixer'
+import {musicFrame} from './audio/rhythm'
 import {Hearing} from '../systems/hearing'
 import {Pocket} from './audio/pocket'
 import {maxSeconds,mixTake,type Take} from './audio/take'
@@ -89,6 +90,9 @@ export class AudioBus{
       duration:i===notes.length-1?.52:.24,attack:.007,delay:.03+i*.082}))
     this.mixer.play(cue)
   }
+  // A cabinet consumes keystrokes before the document listener. This also
+  // unlocks audio when an Agent opened the deck without a user gesture.
+  gesture(){if(!this.ctx||this.ctx.state==='suspended')this.activate()}
   shutter(){if(this.enabled&&!this.muted)this.mixer?.play(portraitShutter())}
   click(){if(this.enabled&&!this.muted)this.mixer?.play(click())}
   toggle(){
@@ -99,12 +103,16 @@ export class AudioBus{
   update(paused:boolean){
     if((!this.mixer||this.muted||!this.enabled)&&!this.take)return
     const b=this.sample()
+    const music=musicFrame(paused?undefined:this.w.rhythm.active,b.tick)
     const take=this.take
     if(take){
       if(b.tick-take.start>HZ*maxSeconds||take.beds.length>=2701)take.overrun=true
-      else if(b.tick-take.beds.at(-1)!.tick>=3)take.beds.push(b)
+      else if(b.tick-take.beds.at(-1)!.tick>=3)take.beds.push(music?{...b,music:structuredClone(music)}:b)
     }
-    if(this.enabled&&!this.muted)this.mixer?.bed(b,paused)
+    if(this.enabled&&!this.muted&&this.mixer){
+      this.mixer.bed(b,paused||!!music)
+      this.mixer.band.update(music,b.tick)
+    }
   }
   inspect(){
     const mix=this.mixer
@@ -113,7 +121,8 @@ export class AudioBus{
   }
   begin(){
     const b=this.sample()
-    this.take={start:b.tick,epoch:this.w.events.epoch,beds:[b],events:[]}
+    const music=musicFrame(this.w.rhythm.active,b.tick)
+    this.take={start:b.tick,epoch:this.w.events.epoch,beds:[music?{...b,music:structuredClone(music)}:b],events:[]}
   }
   finish(){
     if(!this.take)throw Error('no-sound-take')

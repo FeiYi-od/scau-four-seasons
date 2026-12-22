@@ -1,0 +1,175 @@
+// SPDX-License-Identifier: MIT
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import {ready} from '../src/kernel/physics'
+import {compile} from '../src/content/compiler'
+import type {Pack,Vec} from '../src/content/schema'
+import {World} from '../src/kernel/world'
+import {replay} from '../src/kernel/replay'
+import {checkCommand,HZ} from '../src/kernel/protocol'
+import {songs,tunes,angle,type Song} from '../src/systems/rhythm/songs'
+import {seconds,rank,total,grade} from '../src/systems/rhythm/session'
+import {arrange} from '../src/app/audio/rhythm'
+import {pickPad} from '../src/view/rhythm/arcade'
+
+await ready()
+function fixture(p:Vec=[.52,0,1.5],wall=false):Pack{
+  const data:Pack={schema:1,id:'lab',map:'lab',title:'排练室',spawn:'lab.start',entities:[
+    {id:'lab.start',name:'起点',p,anchor:{target:[0,1,0]}},
+    {id:'lab.slab',name:'地面',p:[0,-.1,0],body:{mode:'fixed',shape:'box',size:[9,.2,9]}},
+    {id:'lab.machine',name:'回响',p:[0,1.11,0],body:{mode:'fixed',shape:'box',size:[2.14,2.22,.94]},
+      view:{kind:'rhythm'},rhythm:{reach:1.57,songs:[...songs]}}
+  ]}
+  if(wall)data.entities.push({id:'lab.wall',name:'隔断',p:[0,1,.85],body:{mode:'fixed',shape:'box',size:[3,2,.12]}})
+  return data
+}
+const build=(data:Pack)=>compile([{file:'test.json',data}],'lab')
+const def=build(fixture())
+function start(w:World,song:Song){
+  w.advance(10)
+  w.run({type:'use'},'agent')
+  assert.equal(w.rhythm.inspect(w).session?.phase,'select')
+  for(let n=0;n<3&&w.rhythm.inspect(w).session?.song!==song;n++)w.run({type:'rhythm',op:'next'})
+  assert.equal(w.rhythm.inspect(w).session?.song,song)
+  w.run({type:'rhythm',op:'play'})
+  return w.rhythm.active!.round!
+}
+
+test('rhythm / proximity follows front, left and right, distance and line of sight',()=>{
+  for(const [x,z,wall,side] of [[-.65,1.57,false,0],[.64,1.52,false,1],[.6,1.56,true,null],
+    [.64,2.4,false,null],[.64,-1.3,false,null],[1.8,.96,false,null]] as const){
+    const w=new World(build(fixture([x,0,z],wall)))
+    try{
+      w.advance(8)
+      const p=w.actor.p.slice()
+      assert.equal(w.rhythm.focus(w)?.side??null,side)
+      w.run({type:'use'})
+      assert.equal(w.rhythm.active?.side??null,side)
+      if(side!==null){
+        assert.equal(w.describeActor().focus?.kind,'rhythm')
+        w.run({type:'rhythm',op:'exit'})
+        assert(!w.rhythm.active)
+        // The standing capsule continues to settle against the real floor.
+        assert(Math.hypot(...w.actor.p.map((x,i)=>x-p[i]))<.001)
+      }
+    }finally{w.dispose()}
+  }
+})
+
+test('rhythm / invalid commands and invalid cabinet definitions are rejected before play',()=>{
+  for(const cmd of [{op:'down'},{op:'down',lane:8},{op:'up',lane:-1},{op:'up',lane:1.5},
+    {op:'play',lane:2},{op:'award'},{op:'play',score:99999}])assert(checkCommand({type:'rhythm',...cmd}))
+  for(let lane=0;lane<8;lane++)assert.equal(checkCommand({type:'rhythm',op:'down',lane}),null)
+  const bad=fixture()
+  bad.entities[2].rhythm!.songs=['lagoon','lagoon']
+  assert.throws(()=>build(bad),/rhythm-cabinet|twin console/i)
+  const missing=fixture()
+  delete missing.entities[2].body
+  assert.throws(()=>build(missing),/rhythm-cabinet|twin console/i)
+  assert.deepEqual([0,-.051,.08,-.14,.18].map(grade),['perfect','perfect','good','late','miss'])
+})
+
+test('rhythm / touch coordinates are clockwise on the projected glass, with a centre dead zone',()=>{
+  const w=new World(def)
+  try{
+    start(w,'lagoon')
+    const d=w.rhythm.active!
+    for(let i=0;i<8;i++){
+      const x=Math.cos(angle(i)),y=Math.sin(angle(i))
+      for(const r of [.165,.354,.432])assert.deepEqual(pickPad(r*x,r*y,d),{lane:i})
+    }
+    for(const r of [0,.125,.55])assert.equal(pickPad(r,0,d),undefined)
+    w.run({type:'rhythm',op:'pause'})
+    assert.deepEqual(pickPad(0,0,d),{op:'resume'})
+    w.run({type:'rhythm',op:'menu'})
+    assert.deepEqual(pickPad(0,.21,d),{op:'play'})
+    assert.deepEqual(pickPad(.287,0,d),{op:'next'})
+    assert.deepEqual(pickPad(-.287,0,d),{op:'previous'})
+  }finally{w.dispose()}
+})
+
+for(const song of songs)test('rhythm / deterministic full combo and sample-aligned arrangement · '+song,()=>{
+  const w=new World(def)
+  try{
+    const r=start(w,song),s=tunes[song]
+    const schedule=new Map<number,{lane:number;op:'down'|'up'}[]>()
+    for(const n of s.notes){
+      const tick=Math.round(n.at*HZ)
+      for(const [key,op] of [[tick,'down'],[tick+Math.max(2,Math.ceil(n.length*HZ)+1),'up']] as const)
+        schedule.set(key,[...schedule.get(key)??[],{lane:n.lane,op}])
+    }
+    const sounds=arrange(song)
+    assert(sounds.length>200&&sounds.every(([,m,t,v])=>m>0&&m<120&&t>=0&&t<s.duration&&v>0))
+    for(const note of s.notes)assert(sounds.some(([,,t])=>Math.abs(note.at-t)<1e-6))
+    for(let i=1;i<=Math.ceil(s.duration*HZ)+1;i++){
+      for(const cmd of schedule.get(i)??[])w.request({type:'rhythm',...cmd},'agent')
+      w.step()
+    }
+    assert.equal(r.perfect,s.notes.length)
+    assert.equal(r.peak,s.notes.length)
+    assert.equal(r.misses,0)
+    assert.equal(total(r),100000)
+    assert.equal(rank(r),'S')
+    assert.equal(w.rhythm.inspect(w).session?.phase,'result')
+    const logs=w.events.since(0).events
+    const result=logs.filter(e=>e.type==='rhythm.finished')
+    assert.equal(result.length,1)
+    assert.equal(result[0].data?.score,100000)
+    if(song==='orbit'){
+      const history=replay(def,w.recording).history.events
+      assert.deepEqual(history.find(e=>e.type==='rhythm.finished'),result[0])
+    }
+    w.run({type:'rhythm',op:'play'})
+    assert.equal(w.rhythm.active?.round?.points,0)
+  }finally{w.dispose()}
+})
+
+test('rhythm / pause freezes ticks, dropped holds miss, re-grips score only once',()=>{
+  for(const mode of ['drop','release','regrab','timeout']){
+    const w=new World(def)
+    try{
+      const r=start(w,'soda'),s=tunes.soda,i=s.notes.findIndex(n=>n.length>0),n=s.notes[i]
+      w.advance(Math.round(n.at*HZ)-1)
+      w.run({type:'rhythm',op:'down',lane:n.lane})
+      assert.equal(r.judged[i],'hold')
+      w.advance(6)
+      if(mode==='release')w.run({type:'rhythm',op:'up',lane:n.lane})
+      else if(mode!=='timeout'){
+        w.run({type:'rhythm',op:'pause'})
+        const before=seconds(r,w.state.tick)
+        w.advance(126)
+        assert.equal(seconds(r,w.state.tick),before)
+        w.run({type:'rhythm',op:'resume'})
+        assert.equal(seconds(r,w.state.tick),before)
+        if(mode==='regrab')w.run({type:'rhythm',op:'down',lane:n.lane})
+      }
+      w.advance(56)
+      const ok=mode==='regrab'||mode==='timeout'
+      assert.equal(r.judged[i],ok?'perfect':'miss')
+      assert.equal(r.hits,ok?1:0)
+      w.run({type:'rhythm',op:'up',lane:n.lane})
+      assert.equal(r.hits,ok?1:0)
+    }finally{w.dispose()}
+  }
+})
+
+test('rhythm / skip all, return, restart, reload and walk away without a stuck input',()=>{
+  const w=new World(def)
+  try{
+    const r=start(w,'lagoon')
+    w.advance(Math.ceil(tunes.lagoon.duration*HZ)+5)
+    assert.equal(r.misses,tunes.lagoon.notes.length)
+    assert.equal(rank(r),'D')
+    w.run({type:'rhythm',op:'next'})
+    assert.equal(w.rhythm.inspect(w).session?.song,'soda')
+    w.run({type:'rhythm',op:'play'})
+    const save=w.save()
+    w.load(save)
+    assert.equal(w.rhythm.inspect(w).session,null)
+    w.run({type:'use'})
+    assert(w.rhythm.active)
+    w.run({type:'move',forward:-1,right:0})
+    w.advance(160)
+    assert.equal(w.rhythm.inspect(w).session,null)
+  }finally{w.dispose()}
+})
