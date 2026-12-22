@@ -324,15 +324,22 @@ def parking(site, placement, scene):
             {"id": "surface." + name, "faces": n, "drop": [[start, length]]}
         )
 
+    parking_deck(scene)
+
+
+def parking_deck(scene):
     # Preserve the landing at the kiosk and the original lobby ramp.
     # The shallow apron returns to a single low lip beside the bike rows.
     def h(x):
         return 6.86 - 0.41 * min(1, max(0, (x + 1026) / 5))
 
+    def corner(x, y, up=0):
+        return x, y + 0.003*(x+1033) - max(0.,x+1014)*.076*(y-395.55), h(x)+up
+
     def panel(x0, x1, y0, y1, colour, up=0, base=False):
         pts = [
             # Chamfer the north-east corner along the inner footway.
-            (x, y + 0.003*(x+1033) - max(0.,x+1014)*.076*(y-395.55), h(x)+up)
+            corner(x, y, up)
             for x, y in ((x0, y0), (x1, y0), (x1, y1), (x0, y1))
         ]
         scene.mesh(pts, [(0, 1, 2, 3)], colour)
@@ -347,6 +354,12 @@ def parking(site, placement, scene):
             )
 
     stops = [-1032.96, -1026, -1021, -1014, -1008.84]
+    # The curved footway bows away from the straight chamfer beside the
+    # last bicycle. Continue the slab just under the pavers, short of the kerb.
+    fillet = (corner(stops[-2], 404.43), corner(stops[-1], 404.43),
+              (-1010.32, 403.90, h(stops[-1])))
+    scene.mesh(list(fillet), [(0, 1, 2)], "b2a99a")
+    scene.steps.append(fillet)
     for a, b in pairwise(stops):
         panel(a, b, 395.55, 404.43, "d0c0b0", base=True)
         for j in range(3):
@@ -405,7 +418,9 @@ def frontage(s):
     # sidewalks, without projecting the courtyard onto the carriageway.
     def apron(points):
         vertices = [(x, y, s.ground(x, y) + 0.044) for x, y in points]
-        s.mesh(vertices, [list(range(len(vertices)))], "b2a99a")
+        s.mesh(vertices, [(0, 1, 2), (0, 2, 3)], "b2a99a")
+        a, b, c, d = vertices
+        s.steps.extend(((a, b, c), (a, c, d)))
 
     for i in range(377, 405):
         end = -1006.9 if i < 399 else -1007.6

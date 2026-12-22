@@ -9,6 +9,7 @@ import {plane,vadd} from '../src/kernel/math'
 import {ready} from '../src/kernel/physics'
 import {HZ} from '../src/kernel/protocol'
 import {World} from '../src/kernel/world'
+import {advanceChassis} from '../src/systems/chassis'
 import {toVehicle,vehicleBody} from '../src/systems/riding'
 
 await ready()
@@ -28,13 +29,13 @@ const truck:Entity={
 const shuttle=compile(loadSources('campus'),'campus').entities.find(e=>e.id==='fleet.zijing')!
 const box=(id:string,p:Vec,size:Vec,yaw=0):Entity=>({id,name:id,p,yaw,body:{mode:'fixed',shape:'box',size}})
 
-function kerb(source:Entity,h:number,gap:number,slope:number,wall:number,corner:boolean){
+function kerb(source:Entity,h:number,gap:number,slope:number,wall:number,corner:boolean,edge?:number){
   const car=structuredClone(source),s=car.ride!,entry=s.cabin!.entry.find(q=>q[0]<0)!
   delete car.view;delete car.tags;delete s.access;delete s.parkPitch
   car.id=driver;car.yaw=0;car.p=vehicleBody([0,.003,0],s,0,0)
   s.parking=[];s.noRide=[]
   assert(car.body?.shape==='box')
-  const z=-Math.max(5,car.body.size[2]*.65+1.5)
+  const z=edge??-Math.max(5,car.body.size[2]*.65+1.5)
   // Rotate the pavement around its near edge. One front tyre
   // reaches the lip first. The rear axle stays on the lower road.
   const data:Pack={schema:1,id:'lane',map:'lane',title:'kerb',spawn:'lane.start',entities:[
@@ -63,6 +64,23 @@ function board(w:World){
     return last
   }
 }
+
+for(const dir of [-1,1])test('parcel truck / restart with tyre shoulders on a kerb, direction '+dir,()=>{
+  // Both front hub rays still see the road, but the round tyres overlap the lip.
+  const w=kerb(truck,.09,4,0,0,false,truck.ride!.frontHub![2]-.14)
+  try{
+    const e=w.defs.get(driver)!,v=w.state.vehicles[driver]
+    let foot:Vec=[0,.003,0]
+    for(let i=0;i<HZ;i++){
+      const step=advanceChassis(w.physics,e,v,foot,{forward:dir,right:1,brake:false,sprint:false},1,true,()=>undefined)
+      assert(!step.blocked,step.blocked?.id)
+      assert(Math.hypot(...step.foot.map((x,j)=>x-foot[j]))<.1)
+      foot=step.foot
+    }
+    assert(v.speed*dir>.5&&-foot[2]*dir>.4)
+    assert(Math.abs(v.yaw)>.02)
+  }finally{w.dispose()}
+})
 
 test('oblique impact retains momentum along the wall and accepts immediate reverse',()=>{
   const yaw=.43

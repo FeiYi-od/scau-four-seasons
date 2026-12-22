@@ -409,6 +409,25 @@ class Roads(unittest.TestCase):
                 math.radians(4),
             )
 
+    def test_bicycle_row_kerb_contact(self):
+        scene = object.__new__(Scene)
+        scene.ground = lambda x, y: 6.30
+        scene.mesh = lambda *args: None
+        scene.steps, scene.paving, scene.barriers = [], [], []
+        survey.parking_deck(scene)
+        survey.frontage(scene)
+        streets.upper_road(scene)
+        # Probe both sides of the bend, including the wedge at the last bike.
+        # Round like the runtime contact archive before testing coverage.
+        faces = [[(round(x, 2), round(y, 2)) for x, y, _ in tri]
+                 for tri in scene.steps + scene.paving
+                 if any(-1015 < x < -1005 and 399 < y < 408 for x, y, _ in tri)]
+        for x, y in [(-1012, 403.25), (-1011, 402.75), (-1010, 402),
+                     (-1009, 404.25), (-1008, 405), (-1007, 403)]:
+            self.assertTrue(any(all((b-u)*(y-v) >= (c-v)*(x-u) - 1e-8
+                                    for (u, v), (b, c) in pairwise(q + q[:1]))
+                                for q in faces), (x, y))
+
     def test_lake_court_levels(self):
         import huashan_lakeside as shore
         import huashan_shelters as sheds

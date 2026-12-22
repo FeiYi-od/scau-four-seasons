@@ -480,8 +480,11 @@ def upper_road(s):
             return [vertex(row, d, 0) for d in [-d for d in ds[:0:-1]] + ds]
 
         pa, pb = lane(a), lane(b)
+        # The retired parking slab also cut through the old road contact
+        # under this bend. Use the new asphalt from kerb to kerb here.
+        over_cut = start < knots[12] and stop > knots[2]
         for j in range(len(pa) - 1):
-            face([pa[j], pb[j], pb[j + 1], pa[j + 1]], "515456")
+            face([pa[j], pb[j], pb[j + 1], pa[j + 1]], "515456", over_cut)
 
         for side in (-1, 1):
             # In clip 5 the kerb marking opens briefly by the stone
