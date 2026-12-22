@@ -12,7 +12,7 @@ import {cargo} from './cargo'
 import {scoot} from './cart'
 import {basketLoad} from './basket'
 import {bikeWitness,graze,type Scrape,type Witness} from './glancing'
-import {cabinGraze,cabinWitness} from './cabinContact'
+import {cabinGraze,cabinRelease,cabinWitness} from './cabinContact'
 import {perch,rollAxles} from './axles'
 import {skid} from './skid'
 
@@ -92,7 +92,7 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     let roll=oldRoll+(next.roll-oldRoll)*alpha
     let distance=next.speed*DT/steps,change=next.change/steps
     let {p:guess,yaw:angle}=advanceAxles(spec,foot,yaw,v.axles?.air===3?0:pitch,distance,change)
-    const road=spec.cabin||spec.cart?roadFit(p,spec,foot,guess,angle,{...v,yaw,pitch},steer,next.speed,DT/steps,
+    let road=spec.cabin||spec.cart?roadFit(p,spec,foot,guess,angle,{...v,yaw,pitch},steer,next.speed,DT/steps,
       spec.cart?0:-next.lateral*.0057):undefined
     if(road&&typeof road!=='string')roll=road.roll
     const powered=m.forward*next.speed>0&&!m.brake
@@ -154,6 +154,16 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
         continue
       }
     }
+    const impact=spec.cabin&&road&&hit&&hit!=='road.edge'&&!zone&&!passenger&&next.speed?
+      {p:fit?.p??guess,yaw:angle,pitch:fit?.pitch??pitch,roll:fit?roll:v.roll,steer,tyre:!fit}:undefined
+    if(impact&&hit&&occupied&&powered&&!v.axles?.air&&Math.abs(next.speed)<1.8&&!p.mutable.includes(hit)){
+      const release=cabinRelease(p,e,hit,v,{p:foot,yaw,pitch,roll:v.roll,steer:v.steer},impact,
+        DT/steps,change,-next.lateral*.0057,loose,boundary)
+      if(release){
+        road=fit=release.fit;roll=road.roll
+        angle=release.yaw;change=release.angle;distance=release.distance;hit=null
+      }
+    }
     if(hit||!fit){
       // Preserve a verified witness for contact events, without another
       // scene query on the ordinary path or during departure predictions.
@@ -169,9 +179,9 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
       // letting collider registration order decide. Re-fit all wheels
       // and book only the distance actually travelled. Only a contact
       // at speed needs refinement, never a stationary or unsupported rig.
-      if(spec.cabin&&road&&hit&&hit!=='road.edge'&&!zone&&!passenger&&next.speed){
+      if(impact&&hit){
         const duration=DT/steps
-        let contact={p:fit?.p??guess,yaw:angle,pitch:fit?.pitch??pitch,roll:fit?roll:v.roll,steer,tyre:!fit}
+        let contact=impact
         const trial=(alpha:number)=>{
           const change=next.change*alpha/steps,d=next.speed*DT*alpha/steps
           const a=advanceAxles(spec,foot,yaw,v.axles?.air===3?0:pitch,d,change)
@@ -221,7 +231,10 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
         if(observe)witness=cabinWitness(p,e,hit,v,contact)
       }
       blocked={id:hit||'road.edge',kind:zone?zone.startsWith('edge.')?'boundary':'dismount':hit==='road.edge'?'support':'contact',speed:v.speed,...witness&&{contact:witness}}
-      v.speed=0;v.steerRate=0
+      // A stopped bumper constrains translation, not the driver's rack.
+      v.speed=0
+      if(spec.cabin&&occupied&&!passenger){v.steer=next.steer;v.steerRate=next.steerRate}
+      else v.steerRate=0
       break
     }
     const pivot=spec.cart&&!distance?change*spec.wheelbase:0

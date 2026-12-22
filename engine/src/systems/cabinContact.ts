@@ -3,7 +3,7 @@ import R from '@dimforge/rapier3d-compat'
 import type {Entity,Vec} from '../content/schema'
 import type {Physics} from '../kernel/physics'
 import {DT,type Vehicle} from '../kernel/protocol'
-import {clamp,delta,dot,forward,vadd,wave} from '../kernel/math'
+import {clamp,delta,dot,forward,right,vadd,wave} from '../kernel/math'
 import {advanceAxles,cabinShell,forkPoint,toVehicle,vehicleClearance,vehicleQ} from './riding'
 import {roadFit} from './suspension'
 import {tyreSection} from './tyreSection'
@@ -34,6 +34,49 @@ export function cabinWitness(p:Physics,e:Entity,id:string,v:Vehicle,t:Impact):Ma
     const hub=at([hubX(s,i),(i<2?s.frontRadius??s.wheelRadius:s.wheelRadius)+(v.springs?.[i]??0),i<2?s.frontHub![2]:s.rearHub![2]])
     const hit=p.staticShapeContact(id,vadd(hub,section.offset),section.shape,section.rotation,true)
     if(hit&&Math.abs(hit.normal[1])<.32)return {...hit,wheel:i}
+  }
+}
+
+/** At parking speed a tyre can scrub when a post prevents the full
+ * steering arc. Keep the rack angle and retry only the blocked slice.
+ * A corner can report either face normal, so test the new pose itself. */
+export function cabinRelease(p:Physics,e:Entity,id:string,v:Vehicle,from:Pose,t:Impact,
+ dt:number,change:number,loadRoll:number,pushable:string[],boundary:Boundary){
+  if(e.body?.shape!=='box')return
+  const hit=cabinWitness(p,e,id,v,t)
+  if(!hit||hit.distance<-.08||Math.abs(hit.normal[1])>.32)return
+  const s=e.ride!,{speed}=v,{steer}=t,dir=Math.sign(speed),distance=speed*dt
+  const offset=delta(hit.at,from.p),side=dot(offset,right(from.yaw))
+  const [width,,length]=e.body.size
+  const flank=Math.abs(side)>width*.45&&Math.abs(dot(offset,forward(from.yaw)))<length*.48
+  // Try straight rolling before applying any side correction. The gap
+  // to the opposite guide can be even narrower than the contact skin.
+  const trials:[number,boolean][]=change?[[.5,false],[0,false]]:[]
+  if(flank)trials.push([0,true])
+  for(const [scale,scrub] of trials){
+    const angle=change*scale
+    const arc=advanceAxles(s,from.p,from.yaw,from.pitch,distance,angle)
+    let guess=arc.p
+    if(scrub){
+      // Follow a panel without rounding into it. At a tyre edge, remove
+      // inward motion but never turn a head-on stop into sideways travel.
+      const pad=Math.min(.00035,Math.abs(distance))
+      if(hit.wheel===undefined)guess=vadd(guess,right(from.yaw),-Math.sign(side)*pad)
+      else{
+        const [x,,z]=hit.normal,len=Math.hypot(x,z)
+        if(!(len>.75))continue
+        const n:Vec=[x/len,0,z/len]
+        const inward=Math.max(0,-dot(delta(guess,from.p),n))
+        if(inward>.9*Math.abs(distance))continue
+        guess=vadd(guess,n,inward+pad)
+      }
+    }
+    if(p.outside(guess)||p.outside(vadd(guess,forward(arc.yaw),.65*dir)))continue
+    const fit=roadFit(p,s,from.p,guess,arc.yaw,{...v,yaw:from.yaw,pitch:from.pitch},steer,speed,dt,loadRoll*scale)
+    if(typeof fit==='string'||boundary(fit.p,arc.yaw,fit.roll)||
+      vehicleClearance(p,e,fit.p,arc.yaw,fit.pitch,steer,true,fit.roll,pushable))continue
+    const travel=dot(delta(fit.p,from.p),forward(from.yaw+angle*.5,from.pitch))
+    return {fit,yaw:arc.yaw,angle,distance:dir*clamp(dir*travel,0,Math.abs(distance))}
   }
 }
 
