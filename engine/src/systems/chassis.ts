@@ -2,6 +2,7 @@
 // One wheel integration path covers throttle, transfer and unattended travel.
 // It owns the pose and odometry of the machine, never the player or camera.
 import type {Entity,Vec} from '../content/schema'
+import {nearHump} from '../content/speedHumps'
 import type {Physics} from '../kernel/physics'
 import {DT,type Motion,type Vehicle} from '../kernel/protocol'
 import {approach,forward,rot,vadd,xyz} from '../kernel/math'
@@ -15,6 +16,7 @@ import {bikeWitness,graze,type Scrape,type Witness} from './glancing'
 import {cabinGraze,cabinWitness} from './cabinContact'
 import {perch,rollAxles} from './axles'
 import {skid} from './skid'
+import {humpContact,humpRebound,humpSpeed,roadPitch} from './humpWork'
 
 /** A parking ray can miss the lip of a curb under a round tyre. Check
  * equilibrium with the same contact solver that receives the throttle.
@@ -68,13 +70,19 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   const payload=spec.basket&&(spec.cart||spec.cabin)&&p.baskets.frame(e.id)?
     basketLoad(p,e,v).reduce((kg,id)=>kg+p.object(id).mass(),0):0
   const depth=p.waterAt(from)?.depth??0
-  const next=v.cartSeat?scoot(p,e,v,from,m,wet,depth):controls(v,spec,m,wet,depth,occupied,payload/(e.body?.mass??14))
+  // Broad phase only. Each tread chooses its own candidate on each substep.
+  const hump=p.speedHumps?.length?nearHump(p.speedHumps,from[0],from[2],
+    spec.wheelbase+Math.max(spec.wheelRadius,spec.frontRadius??0)+Math.abs(v.speed)*DT+.1):undefined
+  let contact=hump&&humpContact(p.speedHumps,spec,from,v)
+  const drive=contact?{...v,pitch:roadPitch(spec,v.pitch,contact)}:v
+  const next=v.cartSeat?scoot(p,e,drive,from,m,wet,depth):controls(drive,spec,m,wet,depth,occupied,payload/(e.body?.mass??14))
   v.speed=next.speed
   const direction=Math.sign(next.speed)
   // A seated ball stays a load at rest as well as at speed. Other
   // stationary loose bodies still block an attempted pivot in place.
   const loose=direction?p.pushables():spec.basket?basketLoad(p,e,v):[]
   const incoming=next.speed,load=forecast?undefined:cargo(p,e,loose,v.yaw,v.pitch,incoming,occupied)
+  let deferred=incoming
   if(load){
     next.change*=load.speed/incoming
     v.speed=next.speed=load.speed
@@ -232,6 +240,16 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     }
     mileage+=travel
     v.frontTravel+=pivot?pivot:spec.cabin?distance/Math.cos(steer):distance*next.frontRatio
+    if(contact&&distance&&next.speed){
+      const after=humpContact(p.speedHumps,spec,fit.p,{yaw:angle,pitch:fit.pitch,roll,steer,springs:v.springs,axles:fit.axles})
+      const speed=humpSpeed(spec,contact,after,next.speed,DT/steps)
+      if(load?.delayed)deferred=humpSpeed(spec,contact,after,deferred,DT/steps)
+      fit.axles=after.axles=humpRebound(contact,after)
+      const ratio=speed/next.speed
+      next.change*=ratio;next.lateral*=ratio*ratio
+      v.speed=next.speed=speed
+      contact=after
+    }
     foot=fit.p;pitch=fit.pitch;yaw=angle
     if(fit.axles)v.axles=fit.axles;else delete v.axles
     v.steer=steer;v.steerRate=next.steerRate;v.roll=roll
@@ -242,7 +260,7 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   // Reverse wheel motion, including during a rolling exit, back-drives the chain.
   if(spec.pedals&&(direction<0||m.forward>0&&!m.brake&&occupied&&!((v.axles?.air??0)&2)))
     v.crank=(v.crank??0)-mileage*direction/(spec.wheelRadius*spec.pedals.ratio)
-  if(load?.delayed&&!blocked&&!scrape)v.speed=incoming
+  if(load?.delayed&&!blocked&&!scrape)v.speed=deferred
   if(!blocked&&load?.block){
     blocked={id:load.block,kind:'contact',speed:incoming}
     v.speed=0
