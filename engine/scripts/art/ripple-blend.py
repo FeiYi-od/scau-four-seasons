@@ -40,7 +40,11 @@ assert all(img.packed_file for img in bpy.data.images if img.source == 'FILE')
 bpy.context.view_layer.update()
 pts = [o.matrix_world @ v.co for o in parts if o.type == 'MESH' for v in o.data.vertices]
 bottom = min(v.z for v in pts)
-assert abs(bottom) < .002 and 2.18 < max(v.z for v in pts) < 2.23
+factor = float(cabinet['installationScale'])
+assert factor > 0 and abs(bottom) < .002 * factor
+width, height, depth = list(cabinet['collision'])
+extent = [max(v[i] for v in pts) - min(v[i] for v in pts) for i in range(3)]
+assert all(abs(a - b) < .005 * factor for a, b in zip(extent, (width, depth + .51 * factor, height)))
 cabinet.location.z -= bottom
 print('Verified shell', len(parts), 'nodes', len(pts), 'vertices', 'base', bottom, flush=True)
 
@@ -107,9 +111,9 @@ for m in list(bpy.data.materials):
 def rig(label, data, position, target=None):
     obj = bpy.data.objects.new(label, data)
     studio.objects.link(obj)
-    obj.location = position
+    obj.location = Vector(position) * factor
     if target is not None:
-        obj.rotation_euler = (Vector(target) - obj.location).to_track_quat('-Z', 'Y').to_euler()
+        obj.rotation_euler = (Vector(target) * factor - obj.location).to_track_quat('-Z', 'Y').to_euler()
     return obj
 
 
@@ -124,6 +128,7 @@ mesh.from_pydata([(x, y, z) for y, z in profile for x in [-16., 16.]], [],
 for f in mesh.polygons:
     f.use_smooth = True
 floor = rig('Preview sweep', mesh, (0, 0, -.0005))
+floor.scale = (factor, factor, factor)
 paint = bpy.data.materials.new('Studio slate')
 paint.use_nodes = True
 bs = paint.node_tree.nodes.get('Principled BSDF')
@@ -133,12 +138,12 @@ mesh.materials.append(paint)
 
 def area(name, pos, target, color, power, size, height=None):
     light = bpy.data.lights.new(name, 'AREA')
-    light.energy = power
+    light.energy = power * factor**2
     light.color = color
     light.shape = 'RECTANGLE' if height else 'DISK'
-    light.size = size
+    light.size = size * factor
     if height:
-        light.size_y = height
+        light.size_y = height * factor
     rig(name, light, pos, target)
 
 
@@ -163,9 +168,9 @@ for screen in bpy.data.screens:
         if area_.type == 'VIEW_3D':
             space = area_.spaces.active
             space.clip_start = .01
-            space.region_3d.view_location = Vector((0, 0, 1.1))
+            space.region_3d.view_location = Vector((0, 0, height * .5))
             space.region_3d.view_rotation = cam.rotation_euler.to_quaternion()
-            space.region_3d.view_distance = 4.8
+            space.region_3d.view_distance = 4.8 * factor
             space.shading.color_type = 'TEXTURE'
             space.overlay.show_extras = False
             space.overlay.show_relationship_lines = False

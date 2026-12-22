@@ -8,10 +8,10 @@
     {
       "id": "ripple.cabinet",
       "name": "星湖回响 · 双屏音游机",
-      "p": [1064.34, -0.05, 667.36],
+      "p": [1064.34, 0.06, 667.36],
       "yaw": -1.55865,
       "tags": ["district.taishan", "arcade"],
-      "body": {"shape": "box", "mode": "fixed", "size": [2.03, 2.20, 0.84], "surface": "metal"},
+      "body": {"shape": "box", "mode": "fixed", "size": [2.233, 2.420, 0.924], "surface": "metal"},
       "view": {"kind": "rhythm"},
       "rhythm": {"reach": 1.57, "songs": ["lagoon", "soda", "orbit"]}
     },

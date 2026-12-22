@@ -13,6 +13,14 @@ test('campus / walk past the maker hall sign and use either cabinet from the sam
   const def=compile(loadSources('campus'),'campus')
   const w=new World(def)
   try{
+    const machine=w.defs.get('ripple.cabinet')!
+    assert(machine.body?.shape==='box')
+    assert.deepEqual(machine.body.size,[2.233,2.42,.924])
+    assert(Math.abs(machine.p[1]-machine.body.size[1]/2+1.15)<.001)
+    w.physics.ensure(machine.p)
+    // The back of the refitted shell should still clear the wall by 7 cm.
+    const envelope:Vec=[machine.body.size[0]+.14,machine.body.size[1]-.014,machine.body.size[2]+.14]
+    assert.equal(w.physics.box(machine.p,envelope,['player',machine.id],machine.yaw),null)
     const walk=(goal:Vec)=>{
       for(let i=0;i<240&&plane(w.actor.p,goal)>.11;i++){
         const [x,,z]=w.actor.p

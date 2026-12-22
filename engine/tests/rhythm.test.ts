@@ -57,6 +57,31 @@ test('rhythm / proximity follows front, left and right, distance and line of sig
   }
 })
 
+test('rhythm / uniform installations tie interaction and collision to the sized box, not its mat',()=>{
+  for(const s of [.94,1.1,1.14])for(const dir of [-1,1]){
+    const data=fixture([dir*.509*s,0,.42*s+1.55])
+    const machine=data.entities[2]
+    assert.equal(machine.body?.shape,'box')
+    if(machine.body?.shape!=='box')throw Error('missing box')
+    machine.body.size=[2.03*s,2.2*s,.84*s]
+    machine.p[1]=1.1*s
+    const w=new World(build(data))
+    try{
+      w.advance(12)
+      const focus=w.rhythm.focus(w)
+      assert.equal(focus?.side,dir>0?1:0)
+      assert(Math.abs(focus!.distance-1.55)<.001)
+      assert.equal(w.physics.box([1.002*s,1,.41*s],[.012,.01,.01],['player']),machine.id)
+      assert.equal(w.physics.box([0,.1,.72*s],[.012,.05,.012],['player']),null)
+    }finally{w.dispose()}
+  }
+  const distorted=fixture()
+  const body=distorted.entities[2].body
+  if(body?.shape!=='box')throw Error('missing box')
+  body.size[1]*=1.1
+  assert.throws(()=>build(distorted),/rhythm-cabinet|uniformly scaled/i)
+})
+
 test('rhythm / invalid commands and invalid cabinet definitions are rejected before play',()=>{
   for(const cmd of [{op:'down'},{op:'down',lane:8},{op:'up',lane:-1},{op:'up',lane:1.5},
     {op:'play',lane:2},{op:'award'},{op:'play',score:99999}])assert(checkCommand({type:'rhythm',...cmd}))

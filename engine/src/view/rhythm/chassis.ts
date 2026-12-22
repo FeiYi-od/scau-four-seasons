@@ -3,17 +3,18 @@ import * as T from 'three'
 import {mergeGeometries,toCreasedNormals} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {rounded} from '../art/moulding'
 import type {Vec} from '../../content/schema'
+import {twin} from '../../systems/rhythm/dimensions'
 import {angle} from '../../systems/rhythm/songs'
 import {paper} from './ink'
 import {bassGrille,carpet,coin,dial,glowTexture,hardware,hull,lacquer,marquee,speaker,spine,surround,type Covers} from './decals'
 
 // Design coordinates are in metres above the floor. +Z points towards
 // the player. The pad mat extends past the case and is never a collider.
-export const pitch=-.154,unit=.816,hub=1.242
+export const pitch=-.154,unit=twin.dialUnit,hub=twin.hub
 const white='#fcfcf6',steel='#a6b3c8',smoke='#273448',rim='#d5e5ed',navy='#131b2d',ebony='#070e1c'
 const berry='#f0233f',ruby='#a90836',red='#ff334b',sun='#ffcc27'
 const panelZ=(h:number)=>.091+(h-hub)*Math.tan(pitch)
-export const axis=(i:number):Vec=>[i?.509:-.509,hub-1.10,.175]
+export const axis=(i:number):Vec=>[(i?1:-1)*twin.halfSpacing,hub-twin.size[1]/2,twin.glassZ]
 export const texture=(art:HTMLCanvasElement)=>{
   const tex=new T.CanvasTexture(art)
   tex.colorSpace=T.SRGBColorSpace

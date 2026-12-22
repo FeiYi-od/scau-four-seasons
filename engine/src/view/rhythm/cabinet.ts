@@ -2,6 +2,7 @@
 import * as T from 'three'
 import type {Entity} from '../../content/schema'
 import {attractIndex,chart,keys,type Song,type Mode} from '../../systems/rhythm/songs'
+import {cabinetScale} from '../../systems/rhythm/dimensions'
 import {seconds,total,type Deck} from '../../systems/rhythm/session'
 import {paper} from './ink'
 import {jackets,marquee,songBanner,type Covers} from './decals'
@@ -18,6 +19,7 @@ export class CabinetArt{
   constructor(public e:Entity,private compact:boolean,private covers:Covers=jackets()){
     const root=this.root
     root.name=e.id
+    root.scale.setScalar(cabinetScale(e))
     root.position.fromArray(e.p);root.rotation.y=e.yaw??0
     this.frame=chassis(root,covers)
     const plastic=new T.MeshMatcapMaterial({color:'#ffbf2b',matcap:this.frame.finish})

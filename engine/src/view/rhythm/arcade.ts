@@ -101,8 +101,11 @@ export class ArcadeView{
     const f=this.blend,u=f*f*f*(10+f*(-15+6*f))
     mesh.getWorldPosition(this.point);mesh.getWorldQuaternion(this.q)
     const portrait=cam.aspect<1
-    const distance=portrait?1.06:.81
-    const span=unit*Math.max(1.14,1.092/cam.aspect)
+    // Work in glass-local units so a larger cabinet is visibly larger
+    // on the floor, while the same fingers can still reach all eight pads.
+    const glass=mesh.getWorldScale(this.across).x
+    const distance=(portrait?1.06:.81)*glass/unit
+    const span=glass*Math.max(1.14,1.092/cam.aspect)
     const fov=2*Math.atan(.5*span/distance)*180/Math.PI
     const arc=Math.sin(Math.PI*u)
     cam.getWorldDirection(this.target).multiplyScalar(cam.position.distanceTo(this.point)).add(cam.position)

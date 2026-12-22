@@ -3,6 +3,7 @@
 import * as T from 'three'
 import {mergeVertices} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import {GLTFExporter} from 'three/examples/jsm/exporters/GLTFExporter.js'
+import {cabinetScale,twin} from '../../src/systems/rhythm/dimensions'
 import world from '../../content/packs/campus.ripple.json'
 import {CabinetArt} from '../../src/view/rhythm/cabinet'
 import {jackets} from '../../src/view/rhythm/decals'
@@ -10,12 +11,13 @@ import {jackets} from '../../src/view/rhythm/decals'
 async function model(url){
   const image=new Image();image.src=url;await image.decode()
   const entity=world.entities.find(e=>e.rhythm)
-  const art=new CabinetArt({...entity,p:[0,1.10,0],yaw:0},false,jackets(image))
+  const factor=cabinetScale(entity)
+  const art=new CabinetArt({...entity,p:[0,entity.body.size[1]/2,0],yaw:0},false,jackets(image))
   art.draw(42)
   const {root,screens}=art
   root.name='Ripple.Centre'
   root.userData={unit:'m',source:entity.id,front:'+Z',tracks:entity.rhythm.songs,
-    collision:entity.body.size,footMat:'non-solid',artist:'BarkTunes'}
+    collision:entity.body.size,installationScale:factor,footMat:'non-solid',artist:'BarkTunes'}
   for(const o of [...root.children]){
     if(o.material.transparent){o.removeFromParent();continue}
     if(o.name==='Ripple.Chassis'||o.name==='Ripple.LED')o.geometry=mergeVertices(o.geometry,.00001)
@@ -42,6 +44,6 @@ async function model(url){
     reader.onerror=reject;reader.onload=()=>resolve(reader.result)
     reader.readAsDataURL(new Blob([bytes]))
   })
-  return {min:bounds.min.toArray(),max:bounds.max.toArray(),data:text.split(',')[1]}
+  return {factor,expected:[entity.body.size[0],entity.body.size[1],twin.depthWithMat*factor],min:bounds.min.toArray(),max:bounds.max.toArray(),data:text.split(',')[1]}
 }
 globalThis.exportRipple=model

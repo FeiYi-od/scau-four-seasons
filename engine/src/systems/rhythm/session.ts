@@ -3,6 +3,7 @@ import type {Entity,Vec} from '../../content/schema'
 import type {World} from '../../kernel/world'
 import {HZ,type Cmd} from '../../kernel/protocol'
 import {delta,dot,right,vadd} from '../../kernel/math'
+import {twin,cabinetScale} from './dimensions'
 import {attractIndex,keys,chart,type Mode,type Song} from './songs'
 
 type Emit=(type:string,id:string,data:Record<string,unknown>,cause?:number)=>number
@@ -43,13 +44,16 @@ export class Rhythm{
     let best:{e:Entity;side:0|1;distance:number}|undefined
     for(const e of this.cabinets){
       const d=delta(a.p,e.p),cfg=e.rhythm!
-      if(Math.abs(d[1]+1.1)>.32||Math.abs(d[0])>4||Math.abs(d[2])>4)continue
+      const scale=cabinetScale(e),base=twin.size[1]*scale/2
+      if(Math.abs(d[1]+base)>.32)continue
       const yaw=e.yaw??0,u=right(yaw),normal:Vec=[Math.sin(yaw),0,Math.cos(yaw)]
-      const x=dot(d,u),z=dot(d,normal)-.41,side=x<0?0:1
-      if(z<0||Math.abs(x)>1.26)continue
-      const pad=(side?1:-1)*.51,distance=Math.hypot(x-pad,z)
+      const front=twin.size[2]*scale/2
+      const x=dot(d,u),z=dot(d,normal)-front,side=x<0?0:1
+      if(z<0||Math.abs(x)>twin.size[0]*scale/2+.245)continue
+      const pad=(side?1:-1)*twin.halfSpacing*scale,distance=Math.hypot(x-pad,z)
       if(distance>cfg.reach||best&&distance>=best.distance)continue
-      const target=vadd(vadd(e.p,u,pad),normal,.5)
+      const target=vadd(vadd(e.p,u,pad),normal,front+.08)
+      target[1]+=twin.hub*scale-base
       if(w.physics.cast(vadd(a.p,[0,1.24,0]),target,.028,['player',e.id]))continue
       best={e,side,distance}
     }
