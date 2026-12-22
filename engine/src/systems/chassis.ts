@@ -12,7 +12,7 @@ import {cargo} from './cargo'
 import {scoot} from './cart'
 import {basketLoad} from './basket'
 import {bikeWitness,graze,turnForkAtStop,type Scrape,type Witness} from './glancing'
-import {cabinGraze,cabinRelease,cabinWitness,onSkid} from './cabinContact'
+import {cabinGraze,cabinRelease,cabinWitness,onSkid,settleAlongRail} from './cabinContact'
 import {perch,rollAxles} from './axles'
 import {rollOff,skid} from './skid'
 
@@ -140,6 +140,13 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     const zone=p.outside(guess)||p.outside(vadd(guess,forward(angle),.65*direction))||boundary(guess,angle,roll)
     const clear=(pos:Vec,tilt:number,bank=roll)=>vehicleClearance(p,e,pos,angle,tilt,steer,occupied,bank,exempt,!!v.cartSeat)
     let hit=zone||(typeof result==='string'?result:clear(result.p,result.pitch))
+    if(spec.cabin&&hit&&!zone&&!passenger&&Math.abs(next.speed)<.6&&fit&&
+      fit.p[1]<foot[1]&&!p.mutable.includes(hit)){
+      const landed=settleAlongRail(p,e,hit,v,foot,{p:fit.p,yaw:angle,pitch:fit.pitch,roll,steer},DT/steps,clear)
+      if(landed&&!boundary(landed.fit.p,angle,landed.fit.roll)){
+        road=fit=landed.fit;roll=landed.fit.roll;hit=landed.hit
+      }
+    }
     if(spec.cabin&&hit&&!zone&&road&&typeof road!=='string'&&!p.mutable.includes(hit)){
       const slide=skid(p,e,hit,foot,{...v,yaw,pitch},road,angle,steer,next.speed,DT/steps,clear)
       if(slide&&!boundary(road.p,angle,road.roll)){

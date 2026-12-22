@@ -64,10 +64,22 @@ export function skid(p:Physics,e:Entity,hit:string,old:Vec,v:Vehicle,fit:RoadFit
   // A wheel rolling uphill by less than one Float32 position increment
   // must still clear the edge after the engine stores the body position.
   const rounding=Math.max(Math.abs(old[0]),Math.abs(old[2]))*2**-23
-  const grade=speed*Math.sin(v.pitch)>0?(travel+rounding)*Math.abs(Math.sin(v.pitch)):0
+  let grade=speed*Math.sin(v.pitch)>0?(travel+rounding)*Math.abs(Math.sin(v.pitch)):0
+  // When reversing up a bank, the rear overhang may already rest on
+  // a steeper face than the wheelbase. Follow the contact tangent only
+  // for a loaded, uphill drive. A vertical lip cannot supply this lift.
+  const bank=grade>0&&Math.hypot(v.pitch,v.roll)>.15&&m.normal[1]>.5&&m.normal[1]<.85&&
+    height<r+held+.02
+  if(bank){
+    const rise=-dot(delta(fit.p,old),[m.normal[0],0,m.normal[2]])/m.normal[1]
+    grade=Math.max(grade,Math.min(travel*climb,rise)+rounding)
+  }
   const carried:Vec=[fit.p[0],old[1]+grade,fit.p[2]]
-  const keep=supported&&!clear(carried,v.pitch,v.roll)
-  if(!keep&&(height>Math.min(r+.012,.48)+held||height<.12))return
+  const keep=(supported||bank||held>0&&m.normal[1]>.5&&speed*Math.sin(v.pitch)<0)&&!clear(carried,v.pitch,v.roll)
+  const raised=v.pitch<0?2:1
+  const falling=v.axles?.falling?.some(d=>d< -2)
+  const tipping=(!!((v.axles?.air??0)&raised)&&Math.abs(v.pitch)>.22||
+    falling&&Math.abs(v.pitch)>.12)&&deltaH>0&&m.normal[1]>.4
   const lift=(amount:number,axis:number)=>{
     const pitch=fit.pitch+axis*amount/b
     if(Math.abs(pitch)>.84)return
@@ -80,7 +92,8 @@ export function skid(p:Physics,e:Entity,hit:string,old:Vec,v:Vehicle,fit:RoadFit
     if(clear(q,pitch))return
     return {p:q,pitch,raise,roll:fit.roll}
   }
-  if(!keep&&!lift(budget,0))return
+  let best:ReturnType<typeof lift>
+  if(!tipping&&!keep&&(height>Math.min(r+.012,.48)+held||height<.12||!lift(budget,0)))return
   // A bumper well ahead of the tyre cannot roll up a steep, convex
   // obstacle. A tiny overlap may nevertheless clear on every vertical
   // retry, especially with the suspension allowance reapplied per tick.
@@ -88,7 +101,7 @@ export function skid(p:Physics,e:Entity,hit:string,old:Vec,v:Vehicle,fit:RoadFit
   // normal at the corner is unstable. A low lip with a flat top and no
   // matching surface behind it is still handled by the lift budget.
   const direction=Math.sign(speed)
-  if(direction*along>Math.abs((direction>0?s.frontHub!:s.rearHub!)[2])+r){
+  if(!tipping&&direction*along>Math.abs((direction>0?s.frontHub!:s.rearHub!)[2])+r){
     const tangent=toVehicle([0,0,-direction],yaw,0)
     const half=.04*r,range=r*.5
     const ahead=p.support(vadd(m.at,tangent,half),range,range)
@@ -99,8 +112,29 @@ export function skid(p:Physics,e:Entity,hit:string,old:Vec,v:Vehicle,fit:RoadFit
       if(start?.id===hit&&ahead.y-start.y>span*(climb+direction*Math.tan(fit.pitch)))return
     }
   }
-  let best:ReturnType<typeof lift>
-  for(const axis of [Math.sign(along),0]){
+  // On a nose/tail landing the other axle can still fall. Rotate the
+  // chassis back towards level and let gravity slide it down the bank.
+  // Bound the correction by this step's fall and test the entire shell.
+  if(tipping){
+    const fall=Math.min(deltaH,.04)
+    const pitch=v.pitch-Math.sign(v.pitch)*Math.min(2*dt,fall/b)
+    for(const slide of [0,fall]){
+      const q:Vec=[fit.p[0]+slide*m.normal[0],old[1],fit.p[2]+slide*m.normal[2]]
+      if(p.outside(q)||clear(q,pitch,v.roll))continue
+      let lo=0,hi=fall
+      for(let i=0;i<7;i++){
+        const mid=(lo+hi)/2
+        q[1]=old[1]-mid
+        if(clear(q,pitch,v.roll))hi=mid
+        else lo=mid
+      }
+      if(lo<.0001)continue
+      q[1]=old[1]-lo
+      best={p:q,pitch,roll:v.roll,raise:deltaH-lo}
+      break
+    }
+  }
+  if(!tipping)for(const axis of [Math.sign(along),0]){
     let a=0,b=budget,trial=lift(b,axis)
     if(!trial)continue
     for(let i=0;i<6;i++){
@@ -149,5 +183,13 @@ export function skid(p:Physics,e:Entity,hit:string,old:Vec,v:Vehicle,fit:RoadFit
   fit.p=best.p;fit.pitch=best.pitch;fit.roll=best.roll;fit.springs=springs
   const air=((unladen&3)===3?1:0)|((unladen&12)===12?2:0)
   if(air)fit.axles={front:0,rear:0,...fit.axles,air:air|(fit.axles?.air??0)}
+  // A fully extended wheel cannot keep accelerating below the chassis.
+  if(fit.axles?.falling&&unladen){
+    const lower=Math.min(0,(best.p[1]-old[1])/dt-b*Math.abs(best.pitch-v.pitch)/dt)
+    const f=fit.axles.falling
+    for(let i=0;i<4;i++)if(unladen&(1<<i))f[i]=Math.max(lower,f[i])
+    fit.axles.front=(f[0]+f[1])/2
+    fit.axles.rear=(f[2]+f[3])/2
+  }
   return {speed:Math.sign(speed)*Math.sqrt(remaining),scrape:{id:hit,at:m.at,normal:m.normal,speed,normalSpeed:work/dt}}
 }

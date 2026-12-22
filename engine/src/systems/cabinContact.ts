@@ -37,6 +37,42 @@ export function cabinWitness(p:Physics,e:Entity,id:string,v:Vehicle,t:Impact):Ma
   }
 }
 
+/** A change in bank on landing can press a corner sideways into a rail.
+ * Rejecting the whole fall would leave the unloaded wheels in midair.
+ * Resolve only the lateral overlap, refitting every wheel after the move. */
+export function settleAlongRail(p:Physics,e:Entity,id:string,v:Vehicle,from:Vec,t:Pose,dt:number,
+  clear:(q:Vec,pitch:number,roll:number)=>string|null){
+  const side=right(t.yaw),limit=Math.min(.04,from[1]-t.p[1]+.002)
+  let shift=0
+  // Adjoining rail segments can both touch the body. A stair under
+  // the sill may mask the second contact, so probe the flank above it.
+  for(let i=0;i<4;i++){
+    let hit=cabinWitness(p,e,id,v,{...t,tyre:false})
+    if(hit&&hit.normal[1]>.75){
+      const q=vadd(t.p,[0,1,0],.12),rail=clear(q,t.pitch,t.roll)
+      if(!rail||p.mutable.includes(rail))return
+      hit=cabinWitness(p,e,rail,v,{...t,p:q,tyre:false})
+    }
+    if(!hit||hit.distance>0||Math.abs(hit.normal[1])>.25)return
+    const across=dot(hit.normal,side)
+    if(Math.abs(across)<.9)return
+    const correction=(.0004-hit.distance)/across
+    shift+=correction
+    if(Math.abs(shift)>limit)return
+    const base=vadd(t.p,side,correction)
+    if(p.outside(base))return
+    const fit=roadFit(p,e.ride!,from,base,t.yaw,v,t.steer,v.speed,dt,0)
+    if(typeof fit==='string'||fit.p[1]>=from[1])return
+    const next=clear(fit.p,fit.pitch,fit.roll)
+    if(!next)return {fit,hit:null}
+    if(p.mutable.includes(next))return
+    t={...t,...fit}
+    const contact=cabinWitness(p,e,next,v,{...t,tyre:false})
+    if(contact&&contact.normal[1]>.75)return {fit,hit:next}
+    id=next
+  }
+}
+
 /** Both axles can be at full droop while the floor is supported on a
  * planter. Require a real upward static contact inside the skid margin
  * before accepting low-speed driver input with unloaded wheels. */
@@ -45,7 +81,7 @@ export function onSkid(p:Physics,e:Entity,v:Vehicle,foot:Vec){
   const id=vehicleClearance(p,e,at,v.yaw,v.pitch,v.steer,true,v.roll)
   if(!id||p.mutable.includes(id))return false
   const hit=cabinWitness(p,e,id,v,{...v,p:at,tyre:false})
-  return !!hit&&hit.normal[1]>.75
+  return !!hit&&hit.normal[1]>.5
 }
 
 /** At parking speed a tyre can scrub when a post prevents the full

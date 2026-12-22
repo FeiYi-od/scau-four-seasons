@@ -10,7 +10,7 @@ import {ready} from '../src/kernel/physics'
 import {HZ} from '../src/kernel/protocol'
 import {World} from '../src/kernel/world'
 import {advanceChassis} from '../src/systems/chassis'
-import {toVehicle,vehicleBody} from '../src/systems/riding'
+import {toVehicle,vehicleBody,vehicleClearance} from '../src/systems/riding'
 
 await ready()
 // Physical dimensions from tools/gamekit/truck_ride.py. The parcel truck
@@ -26,7 +26,8 @@ const truck:Entity={
       entry:[[-1.56,0,-2.0745],[1.56,0,-2.0745]],steps:[[1.022,.404,-2.5415],[.857,.644,-2.5115],[.731,.864,-2.3275]],
       tyres:[{width:.218,outset:0},{width:.218,outset:0},{width:.39,outset:0},{width:.39,outset:0}]}}
 }
-const shuttle=compile(loadSources('campus'),'campus').entities.find(e=>e.id==='fleet.zijing')!
+const fleet=compile(loadSources('campus'),'campus').entities
+const shuttle=fleet.find(e=>e.id==='fleet.zijing')!
 const box=(id:string,p:Vec,size:Vec,yaw=0):Entity=>({id,name:id,p,yaw,body:{mode:'fixed',shape:'box',size}})
 
 function kerb(source:Entity,h:number,gap:number,slope:number,wall:number,corner:boolean,edge?:number){
@@ -79,6 +80,27 @@ for(const dir of [-1,1])test('parcel truck / restart with tyre shoulders on a ke
     }
     assert(v.speed*dir>.5&&-foot[2]*dir>.4)
     assert(Math.abs(v.yaw)>.02)
+  }finally{w.dispose()}
+})
+
+for(const rail of [false,true])test('post trike / settle after '+(rail?'banking into stair rail':'nose landing'),()=>{
+  const w=driveLane(fleet.find(e=>e.id==='fleet.post')!,{degrees:0,dir:1,
+    fixture:box('lane.rail',[.875,.9,-10],[.25,1.8,8])})
+  try{
+    const e=w.defs.get(driver)!,v=w.state.vehicles[driver]
+    let foot:Vec=rail?[.136,.65,-10]:[0,1.08,-10]
+    v.pitch=rail?-.23:-.96
+    v.roll=rail?.02:0
+    v.axles={air:3,front:-3,rear:-3,falling:rail?[-3,-3,-2,-3]:[-8,-8,-7,-7]}
+    const clear=()=>assert(!vehicleClearance(w.physics,e,foot,v.yaw,v.pitch,v.steer,true,v.roll))
+    clear()
+    for(let i=0;i<2*HZ;i++){
+      const step=advanceChassis(w.physics,e,v,foot,{forward:i<HZ?0:-1,right:0,brake:false,sprint:false},0,true,()=>undefined)
+      assert(plane(step.foot,foot)<.06)
+      foot=step.foot
+      clear()
+    }
+    assert(Math.abs(foot[1])<.02&&Math.abs(v.pitch)<.02&&v.speed<-.4&&foot[2]>-9.5,JSON.stringify({foot,v}))
   }finally{w.dispose()}
 })
 
