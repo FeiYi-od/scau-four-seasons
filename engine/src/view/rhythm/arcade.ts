@@ -3,16 +3,19 @@ import * as T from 'three'
 import type {World} from '../../kernel/world'
 import {clamp,plane} from '../../kernel/math'
 import {CabinetArt} from './cabinet'
-import type {Song} from '../../systems/rhythm/songs'
+import {unit} from './chassis'
+import {jackets,type Covers} from './decals'
+import type {Song,Mode} from '../../systems/rhythm/songs'
 import type {Deck} from '../../systems/rhythm/session'
 
-export type PadPick={lane:number}|{op:'previous'|'next'|'play'|'resume'}
+export type PadPick={lane:number}|{op:'previous'|'next'|'play'|'resume'|'level'}
 export function pickPad(x:number,y:number,d:Deck):PadPick|undefined{
   const r=Math.hypot(x,y)
   if(r>.52)return
   if(d.round?.paused)return r<.34?{op:'resume'}:undefined
   if(!d.round||d.round.finished){
     if(Math.abs(x)>.215&&Math.abs(y)<.22&&d.songs.length>1)return {op:x<0?'previous':'next'}
+    if(!d.round&&y>.071&&y<.171&&Math.abs(x)<.216)return {op:'level'}
     if(r<.376)return {op:'play'}
     return {op:x<0?'previous':'next'}
   }
@@ -34,12 +37,26 @@ export class ArcadeView{
   private plane=new T.Plane()
   private screen?:T.Mesh
   pad=false
-  record?:(song:Song)=>number
+  record?:(song:Song,mode:Mode)=>number
+  prefs={speed:1,status:'ready'}
+  jackets?:()=>Promise<ImageBitmap>
+  private covers?:Covers
+  private pending=false
+  private load(){
+    if(this.pending||!this.jackets||this.covers)return
+    this.pending=true
+    void this.jackets().then(file=>{
+      try{
+        this.covers=jackets(file)
+        for(const cabinet of this.art.values())cabinet.finish(this.covers)
+      }finally{file.close()}
+    }).catch(()=>{this.pending=false})
+  }
   get framing(){return this.blend>0}
   get ready(){return this.blend>=.98}
   get hidePlayer(){return this.blend>.635}
   constructor(private scene:T.Scene,private w:World,private compact:boolean){}
-  pick(camera:T.PerspectiveCamera,x:number,y:number){
+  pick(camera:T.PerspectiveCamera,x:number,y:number,dragging=false){
     const mesh=this.screen,d=this.w.rhythm.active
     if(!mesh||!this.ready||!d)return
     this.ray.setFromCamera(new T.Vector2(x*2-1,1-y*2),camera)
@@ -47,6 +64,12 @@ export class ArcadeView{
     this.plane.setFromNormalAndCoplanarPoint(this.normal.set(0,0,1).applyQuaternion(this.q),this.point)
     if(!this.ray.ray.intersectPlane(this.plane,this.point))return
     mesh.worldToLocal(this.point)
+    // A sweep crosses the boundary half a note early. Wait for the
+    // finger to approach the new pad centre before firing the key.
+    if(dragging){
+      const lane=(Math.atan2(-this.point.y,this.point.x)+Math.PI/2)*4/Math.PI
+      if(Math.abs(lane-Math.floor(lane)-.5)>.25)return
+    }
     return pickPad(this.point.x,-this.point.y,d)
   }
   frame(cam:T.PerspectiveCamera,dt:number,skipMotion:boolean,manual:boolean){
@@ -56,7 +79,8 @@ export class ArcadeView{
       const distance=plane(a.p,e.p)
       let art=this.art.get(e.id)
       if(!art&&distance<32){
-        art=new CabinetArt(e,this.compact)
+        this.load()
+        art=new CabinetArt(e,this.compact,this.covers)
         this.art.set(e.id,art)
         this.scene.add(art.root)
       }
@@ -65,7 +89,7 @@ export class ArcadeView{
         art.dispose();this.art.delete(e.id)
       }else{
         art.root.visible=distance<28
-        if(art.root.visible)art.draw(w.state.tick,d,this.record,this.pad)
+        if(art.root.visible)art.draw(w.state.tick,d,this.record,this.pad,this.prefs)
       }
     }
     if(!this.shot)return
@@ -77,8 +101,8 @@ export class ArcadeView{
     const f=this.blend,u=f*f*f*(10+f*(-15+6*f))
     mesh.getWorldPosition(this.point);mesh.getWorldQuaternion(this.q)
     const portrait=cam.aspect<1
-    const distance=portrait?1.19:.92
-    const span=Math.max(1.167,1.086/cam.aspect)
+    const distance=portrait?1.06:.81
+    const span=unit*Math.max(1.14,1.092/cam.aspect)
     const fov=2*Math.atan(.5*span/distance)*180/Math.PI
     const arc=Math.sin(Math.PI*u)
     cam.getWorldDirection(this.target).multiplyScalar(cam.position.distanceTo(this.point)).add(cam.position)

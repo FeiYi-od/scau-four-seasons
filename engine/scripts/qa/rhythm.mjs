@@ -3,6 +3,9 @@
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {launch,cleanShot} from '../chrome.mjs'
+import {register} from 'tsx/esm/api'
+register()
+const {chart}=await import('../../src/systems/rhythm/songs.ts')
 
 const url=new URL(process.env.WUSHAN_URL||'http://127.0.0.1:4815/')
 url.searchParams.set('capture','')
@@ -25,7 +28,7 @@ try{
     const position=()=>p.evaluate(()=>window.wushan.data().state.actor.p)
     const press=key=>p.keyboard.press(key)
     const button=op=>p.locator('#rhythm [data-rhythm-op='+op+']')
-    const unit=height/Math.max(1.167,1.086*height/width)
+    const unit=height/Math.max(1.14,1.092*height/width)
     const at=(x,y)=>({x:width*.5+unit*x,y:height*.5+unit*y})
     const tap=async(x,y)=>{
       const z=at(x,y)
@@ -51,17 +54,47 @@ try{
     assert.equal(choice.phase,'select')
     assert.equal(choice.song,'lagoon')
     assert(!await p.locator('#hud').isVisible())
+    const prepared=()=>p.waitForFunction(()=>window.wushan.audio.inspect().records.ready.includes(window.wushan.rhythm().session.song))
+    await prepared()
+    await step(5)
     await shot('choose')
+    await button('options').click()
+    await button('early').click()
+    await button('faster').click()
+    const prefs=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('wushan.ripple.tune')))
+    assert.deepEqual(await prefs(),{speed:2,delay:10})
+    await shot('settings')
+    await button('reset').click()
+    assert.deepEqual(await prefs(),{speed:1,delay:0})
+    await button('options').last().click()
+    if(touch)await tap(0,.122)
+    else await press('ArrowUp')
+    assert.equal((await step()).session.mode,1)
+    if(touch)await tap(0,.122)
+    else await press('ArrowDown')
+    assert.equal((await step()).session.mode,0)
     if(touch)await tap(.29,.026)
     else await press('ArrowRight')
     assert.equal((await step()).session.song,'soda')
     await tap(-.29,.026)
     assert.equal((await step()).session.song,'lagoon')
+    await prepared()
     if(touch)await tap(0,.225)
     else await press('Space')
     assert.equal((await step()).session.phase,'playing')
     const session=await p.context().newCDPSession(p)
-    const send=(type,points=[])=>session.send('Input.dispatchTouchEvent',{type,touchPoints:points})
+    const send=async(type,points=[])=>{
+      // Chromium can defer pointermove to the next animation frame.
+      // In capture mode hundreds of game ticks may elapse before that
+      // frame. Wait for DOM delivery, never for a particular judgement.
+      if(type==='touchMove')await p.evaluate(()=>{
+        window.arcadeMove=null
+        window.addEventListener('pointermove',e=>{window.arcadeMove=[e.clientX,e.clientY]},{capture:true,once:true})
+      })
+      await session.send('Input.dispatchTouchEvent',{type,touchPoints:points})
+      if(type==='touchMove')await p.waitForFunction(({x,y})=>window.arcadeMove&&
+        Math.hypot(window.arcadeMove[0]-x,window.arcadeMove[1]-y)<2,points[0],{timeout:2500})
+    }
     const point=i=>{
       const a=(i+.5)*Math.PI/4-Math.PI/2
       return {...at(.431*Math.cos(a),.431*Math.sin(a)),id:i+1}
@@ -87,9 +120,12 @@ try{
     }
     const until=async ticks=>{
       const prev=Math.round((await step(0)).session.time*90)
-      if(ticks>prev)await step(ticks-prev)
+      for(let left=ticks-prev;left>0;left-=720)await step(Math.min(left,720))
     }
-    await until(215)
+    const initial=(await step(0)).session
+    const first=initial.next[0]
+    assert.equal(first.lane,7)
+    await until(Math.round(first.at*90)-1)
     if(touch)await tap(-.165,-.398)
     else await press('f')
     assert.equal((await step()).session.round.perfect,1)
@@ -107,19 +143,49 @@ try{
     await button('sound').click()
     assert.equal(await button('sound').getAttribute('aria-pressed'),'true')
     let result
-    for(let i=0;i<5;i++){
+    for(let i=0;i<12;i++){
       result=(await step(729)).session
       if(result.phase==='result')break
     }
     assert.equal(result.phase,'result')
     assert.equal(result.round.hits,1)
-    assert.equal(result.score,2273)
-    assert.equal(await p.evaluate(()=>localStorage.getItem('wushan.ripple.1.lagoon')),'2273')
+    assert.equal(result.score,Math.round(100000/result.round.judged.length))
+    assert.equal(await p.evaluate(()=>localStorage.getItem('wushan.ripple.2.lagoon.0')),String(result.score))
     await shot('result')
     await tap(0,.24)
     assert.equal((await step()).session.round.hits,0)
-    if(touch)await button('exit').tap()
-    else await press('Escape')
+    let sweep=0
+    if(touch){
+      // One pointer must cross four switches. Do not award the next
+      // checkpoint early as the finger first crosses a sector boundary.
+      await press('Backspace')
+      await step()
+      await tap(0,.122)
+      assert.equal((await step()).session.mode,1)
+      await tap(0,.225)
+      assert.equal((await step()).session.phase,'playing')
+      const notes=chart('lagoon',1).notes
+      const first=notes.findIndex(n=>n.next!==undefined)
+      assert(first>=0)
+      await until(Math.round((notes[first].at-.42)*90))
+      await shot('sweep')
+      for(let j=first;j<=first+3;j++){
+        const n=notes[j],tick=Math.round(n.at*90)
+        if(j!==first){
+          await until(tick-9)
+          const a=(n.lane+.04)*Math.PI/4-Math.PI/2
+          await send('touchMove',[{...at(.431*Math.cos(a),.431*Math.sin(a)),id:15}])
+          assert.equal((await step()).session.round.judged[j],null)
+        }
+        await until(tick-1)
+        await send(j===first?'touchStart':'touchMove',[{...point(n.lane),id:15}])
+        assert.equal((await step()).session.round.judged[j],'perfect')
+        sweep++
+      }
+      await send('touchEnd')
+      assert(!(await step()).session.round.pressed.some(Boolean))
+      await button('exit').tap()
+    }else await press('Escape')
     await frames()
     assert(!(await step()).session)
     assert(await p.locator('#hud').isVisible())
@@ -148,7 +214,7 @@ try{
       assert((await position())[2]>before[2]-.9)
     }
     assert.deepEqual(errors,[])
-    reports.push({name,pads:8,twoFinger:touch,score:result.score,drift,errors})
+    reports.push({name,pads:8,twoFinger:touch,sweep,settings:true,score:result.score,drift,errors})
     console.log(reports.at(-1))
     await p.close()
   }

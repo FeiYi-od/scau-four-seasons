@@ -13,7 +13,7 @@ import {isClimate,isSeason,type Season,type Climate,type Weather} from '../syste
 export const REST_TICKS=5
 export const HZ=90,DT=1/HZ, HEIGHT=1.76, RADIUS=.29,EYE=1.61,G=9.81
 export type Cmd =
- | {type:'rhythm';op:'play'|'previous'|'next'|'pause'|'resume'|'menu'|'exit'|'down'|'up';lane?:number}
+ | {type:'rhythm';op:'play'|'previous'|'next'|'level'|'pause'|'resume'|'menu'|'exit'|'down'|'up';lane?:number}
  | {type:'tether';op:'cast'|'transfer'|'release';aim?:Vec;hand?:'left'|'right'}
  | {type:'visit';p:Vec;yaw:number;pitch?:number}
  | {type:'talk';id:string;choice?:string}
@@ -141,7 +141,7 @@ export function checkCommand(cmd:unknown,debug=false):string|null{
     const ok=t==='id'?typeof v==='string'&&/^[a-z][.a-zA-Z0-9_-]{0,99}$/.test(key==='track'?v.replace(/^badminton:/,''):v)
       :t==='portrait'?v===null||isPortraitPatch(v)
       :t==='model'?models.some(m=>m===v):t==='outfit'?outfits.some(m=>m===v):t==='sha256'?digestId(v)
-       :t==='rhythm'?typeof v==='string'&&['play','previous','next','pause','resume','menu','exit','down','up'].includes(v)
+       :t==='rhythm'?typeof v==='string'&&['play','previous','next','level','pause','resume','menu','exit','down','up'].includes(v)
       :t==='pad'?typeof v==='number'&&Number.isInteger(v)&&v>=0&&v<8
       :t==='parcel-op'?v==='collect'||v==='cancel'
       :t==='pinSide'?pinSides.some(m=>m===v):t==='hat'?headwear.some(m=>m===v):t==='tint'?headColors.some(m=>m===v)

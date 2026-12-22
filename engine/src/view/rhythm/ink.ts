@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-// All cabinet graphics are drawn here, including the three record sleeves.
+// Canvas primitives and fallback illustrations while the local atlas streams.
 // No font fetches, cross-origin images or artwork from commercial games.
 import type {Song} from '../../systems/rhythm/songs'
 export type Ink=CanvasRenderingContext2D
@@ -32,7 +32,8 @@ export function ramp(c:Ink,x:number,y:number,a:number,b:number,...colors:string[
 }
 export function halo(c:Ink,x:number,y:number,r:number,color:string,alpha=.75){
   const g=c.createRadialGradient(x,y,0,x,y,r)
-  g.addColorStop(0,color);g.addColorStop(1,color+'00')
+  g.addColorStop(0,color)
+  g.addColorStop(1,color+(color.length===4?'0':'00'))
   c.save();c.globalAlpha*=alpha;c.globalCompositeOperation='lighter';dot(c,x,y,r,g);c.restore()
 }
 export function sparkle(c:Ink,x:number,y:number,r:number,col:string){
@@ -40,7 +41,7 @@ export function sparkle(c:Ink,x:number,y:number,r:number,col:string){
   c.fillStyle=col;c.fill(new Path2D('M0 -1 Q.1 -.1 .83 0 Q.1 .1 0 1 Q-.1 .1 -.83 0 Q-.1 -.1 0 -1'))
   c.restore()
 }
-export function contour(c:Ink,pts:number[],weight:number,col:string){
+export function contour(c:Ink,pts:number[],weight:number,col:string|CanvasGradient){
   c.beginPath();for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1])
   c.strokeStyle=col;c.lineWidth=weight;c.stroke()
 }

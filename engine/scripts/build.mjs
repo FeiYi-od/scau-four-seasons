@@ -89,6 +89,18 @@ for(const [bank,bytes] of audioFiles){
 let vehicleRig=false
 for(const map of maps){
   const def=compile(sourced.filter(s=>s.data.map===map),map,{disabled})
+  // On-demand media. The game and the self-contained HTML use the same
+  // hash-checked bytes. Do not ship any of it in a world with no cabinet.
+  for(const {rhythm} of def.entities){
+    if(!rhythm)continue
+    const records=manifest.records??={}
+    for(const song of ['jackets',...rhythm.songs]){
+      if(records[song])continue
+      const bytes=readFileSync('art/ripple/'+song+(song==='jackets'?'.webp':'.mp3'))
+      const key='models/ripple-'+song+'.'+hash(bytes).slice(0,12)+'.bin'
+      records[song]=payload(key,bytes)
+    }
+  }
   const portraits=def.entities.some(e=>e.resident)
   const {shipCharacterFiles}=await import('./avatar/registry.ts')
   const guestBodies=shipCharacterFiles(def,payload,process.argv.includes('--builtin-avatars'))
@@ -211,6 +223,7 @@ const css=outputFiles.find(f=>f.path.endsWith('.css'))?.text??''
 const legal=[...outputFiles.filter(f=>f.path.endsWith('.LEGAL.txt')).map(f=>f.text),...[
   ...(maps.includes('campus')?['content/campus/CREDITS.md','content/campus/LICENSE-MIT','content/campus/LICENSE']:[]),
   ...(manifest.characters?.length||maps.includes('campus')?['art/NOTICE.md']:[]),
+  ...(manifest.records?['art/ripple/NOTICE.md']:[]),
   ...(manifest.atelier?['art/atelier/NOTICE.md','art/atelier/upstream/LICENSE.ASSETS.md']:[]),
   // The trolley is rebuilt in the client. Both the file and HTTP edition
   // also carry its editable, unminified dimensions and component list.

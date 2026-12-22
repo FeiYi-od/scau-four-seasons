@@ -89,6 +89,11 @@ async function start(){
   const admission=attachAdmission(w,data,hud,student,route,capture,()=>!!playback)
   const room=w.def.id==='campus'&&!capture?new CampusRoom(w,view,hud,data,manifest.maps[mapId].version):undefined
   const audioReady=hud.sound.prepare(manifest.audio,resources.read)
+  if(manifest.records&&w.rhythm.cabinets.length){
+    hud.sound.library.records.attach(manifest.records,resources.read)
+    view.arcade.jackets=()=>resources.read(manifest.records!.jackets).then(data=>
+      createImageBitmap(new Blob([data],{type:'image/webp'})))
+  }
   if(params.get('quality')==='clear'){hud.phone.automatic=false;view.scale=1;view.resize()}
   const pacing=new Pacing(view,w)
   // Captures normally keep the world on manual ticks. Drive just the

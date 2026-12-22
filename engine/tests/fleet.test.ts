@@ -158,7 +158,10 @@ const afterHuashanEast=['3091900fd59393c910663279596872c434b3001eb135379a1c077ac
 // An upgrade from those baselines must never repark a vehicle a second time.
 const beforePoolJoin='9db5c6b0f87165cdc12834b05b1d8c9f51c31e0c3e4ce25176049da4523a10dc'
 const beforeBankJoin='e9236f4c94c9724d96ea9b4d878032b73b3f7c99a82d14f336df898669d1fa8f'
-const alreadyParked=[beforePoolJoin,beforeBankJoin,
+// The first cabinet shipped after both parking moves. Its replacement has
+// a smaller footprint and shares the same ground and vehicle positions.
+const firstCabinet='dbccd5da10ca4da22d64b92ac0dc0350a477d3ca9d76c2aa096d7d48e25c7d3f'
+const alreadyParked=[beforePoolJoin,beforeBankJoin,firstCabinet,
   'd37a4f990f2dde9ae5c8d2ddcdae2910003609b5300c11158757f1272e948832',
   '08ae0e7bb4d69c74aa02e182ee4b05d0282e3169d08401b693166aa78b1dd780',
   '9ecb00f413ae424dcd1811a730c88291a233bb5ff346982ffdffa0f4c21c4307',
@@ -187,6 +190,30 @@ test('checkpoints / the new Huashan ground preserves every current bay and borro
   }finally{w.dispose();copy.dispose()}
 })
 
+test('checkpoints / a cabinet refit leaves the player and both borrowed and parked vehicles in place',()=>{
+  const w=new World(def),copy=new World(def)
+  try{
+    const rule=def.upgrades!.find(r=>r.from.includes(firstCabinet))
+    assert(rule&&!rule.parked&&!rule.repark)
+    const called='fleet.commuter.hs-067-09'
+    assert(!w.run({type:'summon',id:called}).some(e=>e.type==='command.rejected'))
+    w.advance(30)
+    assert.ok(dist(w.position(called),w.defs.get(called)!.p)>1)
+    w.run({type:'travel',id:'campus.arcade'},'agent')
+    w.advance(36)
+    const save=w.save()
+    assert.ok(dist(save.state.actor.p,w.position('campus.arcade'))<.1)
+    save.version=save.compatibility=firstCabinet
+    const original=structuredClone(save)
+    assert.equal(copy.resume(save),'upgrade')
+    assert.deepEqual(save,original)
+    const after=copy.save()
+    assert.deepEqual(after.state.vehicles,save.state.vehicles)
+    assert.ok(dist(after.state.actor.p,save.state.actor.p)<.001)
+    for(const id of Object.keys(save.state.vehicles))
+      assert.ok(dist(after.objects[id].p,save.objects[id].p)<.001,id)
+  }finally{w.dispose();copy.dispose()}
+})
 test('checkpoints / Huashan east and loop bays move only unclaimed vehicles',()=>{
   const ids=['fleet.stock.139','fleet.post']
   const rule=def.upgrades!.find(r=>r.from.includes(huashanEastBase))!

@@ -1,49 +1,64 @@
 // SPDX-License-Identifier: MIT
-// Eight petals numbered clockwise from 1 o'clock. One character per eighth.
-// Uppercase = sustain to the next beat. A '+' is the two top keys together.
+import {sheets} from './sheets'
+// Stable cabinet program slots. The recording and sheet editions are
+// independent from the world and its old save identifiers.
 export const songs=['lagoon','soda','orbit'] as const
 export type Song=typeof songs[number]
+export type Mode=0|1
 export const keys=['J','K','L',';','A','S','D','F']
 export const attractIndex=(side:number,count:number)=>(1-side)%count
 export const codes=['KeyJ','KeyK','KeyL','Semicolon','KeyA','KeyS','KeyD','KeyF']
 export const angle=(lane:number)=>(lane+.5)*Math.PI/4-Math.PI/2
-export type Note={at:number;lane:number;length:number}
+export type Note={at:number;lane:number;length:number;pair?:boolean;next?:number;from?:number}
 export type SongData={
-  id:Song;title:string;genre:string;level:string;bpm:number
+  id:Song;title:string;genre:string;level:string;bpm:number;mode:Mode;preview:number
   beat:number;duration:number;notes:Note[];lanes:number[];color:string;accent:string
 }
-const bars=(id:Song,title:string,genre:string,level:string,bpm:number,color:string,accent:string,score:string):SongData=>{
-  const sheet=score.replace(/\s/g,'')
-  const beat=60/bpm,notes:Note[]=[]
-  // Four beats of lead-in, then a DJ tail to let the last hit ring out.
-  for(const [i,c] of [...sheet].entries()){
-    if(c==='.')continue
-    const at=(4+i/2)*beat,hold=/[A-H]/.test(c)
-    for(const lane of c==='+'?[7,0]:[hold?c.charCodeAt(0)-65:Number(c)])
-      notes.push({at,lane,length:hold?beat:0})
+const info={
+  lagoon:['Stargazer','VOCAL TECHNO',148,'#45edff','#ffdd63',49,17,'3','9'],
+  soda:['Toothache Volt','ELECTRO PUNK',192,'#ff5594','#fff554',58,8,'5','10'],
+  orbit:['Aces','DRUM & BASS',174,'#ff9452','#7afff6',56,16,'6','11']
+} as const
+
+function score(id:Song,mode:Mode):SongData{
+  const [title,genre,bpm,color,accent,count,preview,easy,hard]=info[id]
+  const beat=60/bpm,notes:Note[]=[],last=Array(8).fill(-1) as number[]
+  const words=sheets[id][mode].trim().split(/\s+/)
+  if(words.length!==count+(id==='lagoon'?1:0))throw Error(id+' bar count '+words.length)
+  for(const [bar,word] of words.entries()){
+    let step=0,line=-1
+    const invalid=()=>Error(id+' '+mode+' bar '+(bar+1)+' / '+word)
+    for(const c of word){
+      if(c==='('){if(line!==-1)throw invalid();line=notes.length;continue}
+      if(c===')'){
+        if(line<0||notes.length-line<3)throw invalid()
+        line=-1;continue
+      }
+      const at=(4+bar*4+step++*.5)*beat
+      if(c==='.'&&line<0)continue
+      const pair='+*^='.indexOf(c)
+      const length=/[A-H]/.test(c)?beat:/[a-h]/.test(c)?beat*2:0
+      const lane=length?c.toUpperCase().charCodeAt(0)-65:Number(c)
+      if(line>=0&&(pair>=0||length))throw invalid()
+      for(const k of pair<0?[lane]:[7-pair,pair]){
+        if(!Number.isInteger(k)||k<0||k>7||at-last[k]<.124||(!mode&&k>1&&k<6))throw invalid()
+        last[k]=at+length
+        const n:Note={at,lane:k,length}
+        if(pair>=0)n.pair=true
+        if(line>=0&&line<notes.length){
+          const prev=notes[notes.length-1]
+          if(![1,7].includes(Math.abs(prev.lane-k)))throw invalid()
+          prev.next=k;n.from=prev.lane
+        }
+        notes.push(n)
+      }
+    }
+    if(step!==8||line>=0)throw invalid()
   }
   const lanes=[...new Set(notes.map(n=>n.lane))].sort((a,b)=>a-b)
-  return {id,title,genre,level,bpm,color,accent,beat,notes,lanes,duration:(4+sheet.length/2+2)*beat}
+  return {id,title,genre,mode,level:mode?hard:easy,bpm,color,accent,beat,notes,lanes,
+    preview:(4+4*preview)*beat,duration:(4+4*count+7)*beat}
 }
-// Original arrangements. Start with two alternating fingers, introduce
-// neighbours in pairs, then move to long tones and two-hand accents.
-export const tunes:Record<Song,SongData>={
-  lagoon:bars('lagoon','风过星湖','LAKE POP','轻松',100,'#42fbe0','#ffe57d',`
-    7.0.7.0. 7.0.7... 6.1.6.1. 6.1.7...
-    7.0.6.1. 7.0.6.1. 6.7.0.1. 1.0.7...
-    7.0.6.1. 7.06..1. 6.70..1. 7.0.7...
-  `),
-  soda:bars('soda','木棉汽水','CITY FUNK','进阶',120,'#ff897d','#ffde70',`
-    6.7.0.1. 6.70..1. 5.6.1.2. F...2.1.
-    7.0.61.2 .5.6.10. 7.02..51 B...6.1.
-    5.6.7.0. 1.20..71 5.61.2.1 H...0.2.
-    7.61.20. 7.06..15 2.17.6.0 G...1...
-  `),
-  orbit:bars('orbit','天台信号','NEON BREAKS','挑战',135,'#be9bff','#68eeff',`
-    +.70.61. 5.42.31. 7.61.52. A...7.6.
-    50.71.62 4.35.27. +.61.70. E...31.7
-    7.601.52 3.42.51. 7.62.41. H...1.2.
-    +.60.52. 4.3.5160 2.51.70. C...6.4.
-    4.35.26. 7.01.25. 6.70.61. +...+...
-  `)
-}
+const list=(mode:Mode)=>Object.fromEntries(songs.map(k=>[k,score(k,mode)])) as Record<Song,SongData>
+export const tunes=list(0),masters=list(1)
+export const chart=(song:Song,mode:Mode)=>(mode?masters:tunes)[song]

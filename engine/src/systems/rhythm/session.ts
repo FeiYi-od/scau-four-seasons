@@ -3,17 +3,17 @@ import type {Entity,Vec} from '../../content/schema'
 import type {World} from '../../kernel/world'
 import {HZ,type Cmd} from '../../kernel/protocol'
 import {delta,dot,right,vadd} from '../../kernel/math'
-import {attractIndex,keys,tunes,type Song} from './songs'
+import {attractIndex,keys,chart,type Mode,type Song} from './songs'
 
 type Emit=(type:string,id:string,data:Record<string,unknown>,cause?:number)=>number
-export type Deck={id:string;side:0|1;index:number;songs:Song[];opened:number;round?:Round}
+export type Deck={id:string;side:0|1;index:number;mode:Mode;songs:Song[];opened:number;round?:Round}
 export type Judgement='perfect'|'good'|'late'|'miss'
-export type Stroke={tick:number;lane:number;grade:Judgement;error:number}
+export type Stroke={tick:number;lane:number;grade:Judgement;error:number;index:number;combo:number}
 export type Round={
-  song:Song;start:number;cause:number;paused?:number;resumeBy?:number;finished?:number
+  song:Song;mode:Mode;start:number;cause:number;paused?:number;resumeBy?:number;finished?:number
   pressed:number[];judged:(Judgement|'hold'|null)[];offset:number[]
   combo:number;peak:number;points:number;hits:number;perfect:number;misses:number
-  recent:Stroke[]
+  recent:Stroke[];attacks:{tick:number;lane:number;hit:boolean}[]
 }
 export const seconds=(r:Round,tick:number)=>((r.finished??r.paused??tick)-r.start)/HZ
 export const windowSec=.165
@@ -22,7 +22,8 @@ export function grade(error:number):Judgement{
   return d<=.066?'perfect':d<=.115?'good':d<=windowSec?'late':'miss'
 }
 const worth={perfect:100,good:75,late:45,miss:0}
-export const total=(r:Round)=>Math.round(1000*r.points/tunes[r.song].notes.length)
+export const trackOf=(r:Round)=>chart(r.song,r.mode)
+export const total=(r:Round)=>Math.round(1000*r.points/trackOf(r).notes.length)
 export const rank=(r:Round)=>total(r)>=97000?'S':total(r)>=88000?'A':total(r)>=74000?'B':total(r)>=54000?'C':'D'
 type RhythmCmd=Extract<Cmd,{type:'rhythm'}>
 
@@ -42,11 +43,11 @@ export class Rhythm{
     let best:{e:Entity;side:0|1;distance:number}|undefined
     for(const e of this.cabinets){
       const d=delta(a.p,e.p),cfg=e.rhythm!
-      if(Math.abs(d[1]+1.11)>.32||Math.abs(d[0])>4||Math.abs(d[2])>4)continue
+      if(Math.abs(d[1]+1.1)>.32||Math.abs(d[0])>4||Math.abs(d[2])>4)continue
       const yaw=e.yaw??0,u=right(yaw),normal:Vec=[Math.sin(yaw),0,Math.cos(yaw)]
-      const x=dot(d,u),z=dot(d,normal)-.47,side=x<0?0:1
+      const x=dot(d,u),z=dot(d,normal)-.41,side=x<0?0:1
       if(z<0||Math.abs(x)>1.26)continue
-      const pad=(side?1:-1)*.52,distance=Math.hypot(x-pad,z)
+      const pad=(side?1:-1)*.51,distance=Math.hypot(x-pad,z)
       if(distance>cfg.reach||best&&distance>=best.distance)continue
       const target=vadd(vadd(e.p,u,pad),normal,.5)
       if(w.physics.cast(vadd(a.p,[0,1.24,0]),target,.028,['player',e.id]))continue
@@ -58,7 +59,7 @@ export class Rhythm{
     const f=this.focus(w)
     if(!f||this.active)return false
     const id=f.e.id,side=f.side
-    this.active={id,side,index:attractIndex(side,f.e.rhythm!.songs.length),opened:w.state.tick,songs:f.e.rhythm!.songs.slice()}
+    this.active={id,side,mode:0,index:attractIndex(side,f.e.rhythm!.songs.length),opened:w.state.tick,songs:f.e.rhythm!.songs.slice()}
     this.emit('rhythm.opened',id,{side})
     return true
   }
@@ -74,12 +75,13 @@ export class Rhythm{
     const r=d.round
     switch(c.op){
       case 'exit':this.close('exit');return
-      case 'previous':case 'next':
+      case 'level':case 'previous':case 'next':
         if(r&&!r.finished&&!r.paused)return 'song-playing'
         if(r?.paused)this.emit('rhythm.stopped',d.id,{song:r.song,side:d.side},r.cause)
-        d.index=(d.index+d.songs.length+(c.op==='next'?1:-1))%d.songs.length
+        if(c.op==='level')d.mode=d.mode?0:1
+        else d.index=(d.index+d.songs.length+(c.op==='next'?1:-1))%d.songs.length
         delete d.round
-        this.emit('rhythm.selected',d.id,{song:d.songs[d.index],side:d.side})
+        this.emit('rhythm.selected',d.id,{song:d.songs[d.index],side:d.side,mode:d.mode})
         return
       case 'menu':
         if(r&&!r.finished)this.emit('rhythm.stopped',d.id,{song:r.song,side:d.side},r.cause)
@@ -87,22 +89,22 @@ export class Rhythm{
         return
       case 'play':{
         if(r&&!r.finished)return 'song-playing'
-        const song=d.songs[d.index],chart=tunes[song],size=chart.notes.length
-        const cause=this.emit('rhythm.started',d.id,{song,side:d.side,bpm:chart.bpm,count:size})
-        d.round={song,cause,start:tick,pressed:Array(8).fill(0),judged:Array(size).fill(null),
-          offset:Array(size).fill(0),combo:0,peak:0,points:0,hits:0,perfect:0,misses:0,recent:[]}
+        const song=d.songs[d.index],t=chart(song,d.mode),size=t.notes.length
+        const cause=this.emit('rhythm.started',d.id,{song,side:d.side,mode:d.mode,bpm:t.bpm,count:size})
+        d.round={song,mode:d.mode,cause,start:tick,pressed:Array(8).fill(0),judged:Array(size).fill(null),
+          offset:Array(size).fill(0),combo:0,peak:0,points:0,hits:0,perfect:0,misses:0,recent:[],attacks:[]}
         return
       }
       case 'pause':
         if(!r||r.paused||r.finished)return 'song-inactive'
-        const chart=tunes[r.song]
+        const pausedTrack=trackOf(r)
         for(let i=0;i<r.judged.length;i++){
-          const n=chart.notes[i]
+          const n=pausedTrack.notes[i]
           if(r.judged[i]==='hold'&&r.pressed[n.lane]&&seconds(r,tick)>=n.at+n.length-.104)
             this.finishNote(d,r,i,tick,grade(r.offset[i]))
         }
         r.paused=tick
-        r.pressed.fill(0)
+        r.pressed.fill(0);r.attacks.length=0
         this.emit('rhythm.paused',d.id,{song:r.song},r.cause)
         return
       case 'resume':
@@ -117,7 +119,7 @@ export class Rhythm{
         return
     }
     if(!r||r.finished||r.paused)return 'song-inactive'
-    const lane=c.lane!,notes=tunes[r.song].notes,time=seconds(r,tick)
+    const lane=c.lane!,notes=trackOf(r).notes,time=seconds(r,tick)
     if(c.op==='up'){
       if(!r.pressed[lane])return
       r.pressed[lane]=0
@@ -134,6 +136,10 @@ export class Rhythm{
       if(n.lane!==lane||r.judged[j]||diff>smallest)continue
       i=j;smallest=diff
     }
+    // A physical switch makes contact at the head of a sustain too.
+    // Keep its short audio return separate from the eventual judgement.
+    r.attacks.push({tick,lane,hit:i>=0})
+    if(r.attacks.length>8)r.attacks.shift()
     if(i<0)return
     const n=notes[i]
     r.offset[i]=time-n.at
@@ -143,13 +149,13 @@ export class Rhythm{
     }else this.finishNote(d,r,i,tick,grade(r.offset[i]))
   }
   private finishNote(d:Deck,r:Round,i:number,tick:number,mark:Judgement){
-    const lane=tunes[r.song].notes[i].lane
+    const lane=trackOf(r).notes[i].lane
     const error=Math.round(r.offset[i]*1000)
     r.judged[i]=mark
     if(mark==='miss'){r.combo=0;r.misses++}
     else{r.hits++;r.combo++;r.points+=worth[mark];if(mark==='perfect')r.perfect++}
     r.peak=Math.max(r.combo,r.peak)
-    r.recent.push({tick,lane,grade:mark,error})
+    r.recent.push({tick,lane,grade:mark,error,index:i,combo:r.combo})
     if(r.recent.length>8)r.recent.shift()
     this.emit('rhythm.note',d.id,{song:r.song,lane,index:i,grade:mark,error,combo:r.combo,score:total(r)},r.cause)
   }
@@ -162,7 +168,7 @@ export class Rhythm{
     if(this.focus(w)?.e.id!==d.id){this.close('away');return}
     const r=d.round
     if(!r||r.paused||r.finished)return
-    const t=seconds(r,tick),track=tunes[r.song]
+    const t=seconds(r,tick),track=trackOf(r)
     for(let i=0;i<track.notes.length;i++){
       const n=track.notes[i]
       if(n.at>t)break
@@ -180,17 +186,21 @@ export class Rhythm{
     if(t>=track.duration){
       r.finished=tick
       r.pressed.fill(0)
-      this.emit('rhythm.finished',d.id,{song:r.song,side:d.side,score:total(r),combo:r.peak,hits:r.hits,
+      this.emit('rhythm.finished',d.id,{song:r.song,side:d.side,mode:r.mode,score:total(r),combo:r.peak,hits:r.hits,
         perfect:r.perfect,misses:r.misses,rank:rank(r),seconds:track.duration},r.cause)
     }
   }
   inspect(w:World){
     const focus=this.focus(w),d=this.active,r=d?.round
     const playlist=focus?.e.rhythm?.songs.map(song=>{
-      const {title,bpm,duration,level,notes,lanes}=tunes[song]
-      return {song,title,bpm,duration,level,count:notes.length,keys:lanes.map(l=>keys[l])}
+      const {title,bpm,duration,level,notes,lanes}=chart(song,d?.mode??0)
+      return {song,title,bpm,duration,level,count:notes.length,keys:lanes.map(l=>keys[l]),
+        artist:'BarkTunes',charts:([0,1] as const).map(mode=>{
+          const c=chart(song,mode)
+          return {mode,level:c.level,count:c.notes.length,pads:c.lanes.length}
+        })}
     })
-    const next=r&&!r.finished?tunes[r.song].notes.filter((_,i)=>!r.judged[i]).slice(0,4):[]
+    const next=r&&!r.finished?trackOf(r).notes.filter((_,i)=>!r.judged[i]).slice(0,4):[]
     return {near:focus?{id:focus.e.id,side:focus.side,distance:focus.distance,playlist}:null,
       session:d?structuredClone({...d,song:d.songs[d.index],score:r?total(r):0,
         time:r?seconds(r,w.state.tick):0,next,phase:r?r.finished?'result':r.paused?'paused':'playing':'select'}):null}

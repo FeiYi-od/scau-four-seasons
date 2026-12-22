@@ -1,69 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {arc,contour,dot,halo,ink,paper,plate,ramp,sparkle,tau} from './ink'
 
-// Sealed light-box, with the ripple motif repeated on the access doors.
-export function lightbox(){
-  const c=paper(2048,364)
-  c.fillStyle=ramp(c,0,0,2048,0,'#30ead3','#095c92','#131f50','#352074','#f85863','#ffbd6f')
-  c.fillRect(0,0,2048,364)
-  for(let j=0;j<9;j++){
-    c.strokeStyle=j%3===0?'#ffe557':'#a2fff59e';c.lineWidth=j%3===0?7:2
-    c.beginPath()
-    for(let i=0;i<=2048;i+=3)c.lineTo(i,145+12*j+Math.sin(i/97+j*.21)*84)
-    c.stroke()
-  }
-  for(let k=0;k<48;k++){
-    const x=(k*71)%2048
-    sparkle(c,x,35+(k*137)%305,k%3?5:13,'#fefded')
-  }
-  halo(c,1470,88,208,'#ff8267',.42);halo(c,576,263,200,'#70fffc',.35)
-  c.save();c.translate(1024,188);c.transform(1,-.041,-.14,1,0,0)
-  plate(c,0,0,1048,297,138,'#0a2140')
-  plate(c,0,0,1036,285,136,'#d8fff9')
-  plate(c,0,0,1024,274,134,ramp(c,-450,0,410,0,'#114578','#08183f','#332d65'))
-  for(let i=0;i<3;i++)arc(c,-353,0,43+25*i,Math.PI*.35,Math.PI*1.83,16,i===2?'#ffcc6c':i===1?'#f6ffff':'#43f9d2')
-  dot(c,-335,-14,23,'#ff8973')
-  ink(c,107,-18,'星 湖 回 响',133,'#118ca7',900)
-  ink(c,109,-28,'星 湖 回 响',133,'#fffce8',900)
-  ink(c,109,76,'R I P P L E    /    S T E R E O',40,'#76ffe7',900)
-  c.restore()
-  for(const sign of [-1,1]){
-    const x=1024+sign*805
-    for(let j=-8;j<=8;j++){
-      const h=30+164*Math.pow(Math.sin(.27*j+1.36),2)*(.65+.35*Math.cos(6*j))
-      plate(c,x+j*17,182,10,h,6,'#f9ffffcc')
-    }
-  }
-  return c.canvas
-}
-export function door(){
-  const c=paper(1024,546)
-  c.fillStyle=ramp(c,0,0,0,546,'#091326','#103a51','#076577');c.fillRect(0,0,1024,546)
-  for(const j of [0,1,2,3,4,5]){
-    c.fillStyle=['#ffa475','#f6706c','#1784a2','#63f9e9','#0ca8bb','#0a2846'][j]
-    c.beginPath();c.moveTo(0,546)
-    for(let i=0;i<=1024;i+=4)c.lineTo(i,332+j*27+64*Math.sin(i/137+j*.32))
-    c.lineTo(1024,546);c.fill()
-  }
-  for(let i=0;i<56;i++)sparkle(c,13+(i*61)%1000,153+Math.sin(i*1.37)*120,i%3===0?6:3,'#99e5e6')
-  for(const x of [110,914]){
-    for(const r of [102,88,74])arc(c,x,136,r,0,tau,2,r===88?'#effbea':'#60f8e5')
-    for(let k=-4;k<=4;k++)plate(c,x+13*k,136,8,90-15*Math.abs(k),5,'#77f2d8')
-  }
-  ink(c,512,158,'RIPPLE',136,'#fafbeb',900,'center','italic')
-  ink(c,512,241,'X I N G H U    •    0 1',37,'#67f9eb',800)
-  return c.canvas
-}
-export function badge(side:number){
-  const c=paper(512,128),x=side?'#ffae7f':'#60fbeb'
-  c.fillStyle='#0a1731';c.fillRect(0,0,512,128)
-  dot(c,59,64,32,x);dot(c,59,64,23,'#0e2343');dot(c,59,64,11,'#f1fcff')
-  ink(c,146,63,side?'02':'01',64,x,900,'center','italic')
-  ink(c,245,53,'S Y N C',36,'white',850,'left')
-  ink(c,247,91,'TOUCH  /  KEY',20,'#b4d2e8',600,'left')
-  for(let i=0;i<4;i++)arc(c,419,66,14+i*12,-1.08,1.08,6,x)
-  return c.canvas
-}
 export function speaker(){
   const c=paper(256)
   const g=c.createRadialGradient(128,128,0,128,128,128)
@@ -90,7 +27,7 @@ export function hardware(){
 }
 export function lacquer(){
   const c=paper(256)
-  c.fillStyle=ramp(c,0,0,0,256,'#cadffa','#fffef5','#e9f2fa','#c5d5ea','#a6b3cc','#596989')
+  c.fillStyle=ramp(c,0,0,0,256,'#ccdffd','#fffefa','#ebeffb','#ced9eb','#b8c0d4','#657292')
   c.fillRect(0,0,256,256)
   c.save();c.globalAlpha=.68
   for(let i=-1;i<=1;i+=2){
@@ -123,30 +60,179 @@ export function glowTexture(kind:'pool'|'shade'|'halo'){
   return c.canvas
 }
 
-/** Printed wing panel, aligned to the narrow strip between the LED rail
- * and the cabinet's front moulding. Two handed colours share one graphic. */
-export function wing(){
-  const c=paper(368,1832)
-  c.fillStyle=ramp(c,0,0,368,1832,'#eef5fa','#eaf9ff','#c4eeed','#13789a','#092d51')
-  c.fillRect(0,0,368,1832)
-  for(let j=0;j<10;j++){
-    arc(c,142,377,144+j*18,0,tau,3,j===2?'#ffa768':'#259ca745')
+import {sleeve,type Ink} from './ink'
+import {songs,tunes,type Song} from '../../systems/rhythm/songs'
+
+type Source=ImageBitmap|HTMLImageElement
+export type Covers=Record<Song|'birds',HTMLCanvasElement>
+export function jackets(source?:Source){
+  const records={} as Covers
+  for(const [i,k] of [...songs,'birds' as const].entries()){
+    if(!source){records[k]=sleeve(k==='birds'?'lagoon':k,512);continue}
+    // Exclude 3 pixels along each atlas seam so mip levels don't bleed.
+    const w=source.width/2,h=source.height/2,ctx=paper(624)
+    ctx.drawImage(source,(i%2)*w+3,Math.floor(i/2)*h+3,w-6,h-6,0,0,624,624)
+    records[k]=ctx.canvas
   }
-  for(let i=0;i<34;i++)sparkle(c,(i*117)%368,185+i*43,4+i%7,'#f7ffff')
-  dot(c,142,377,130,'#102854')
-  for(let i=0;i<8;i++)arc(c,142,377,100,i*tau/8+.059,(i+1)*tau/8-.059,18,i<4?'#ff9066':'#5dfbea')
-  for(let j=-3;j<=3;j++)plate(c,142+j*17,377,10,124-27*Math.abs(j),5,j?'#fffffa':'#ffdb73')
-  c.save();c.translate(184,904);c.rotate(-Math.PI/2)
-  ink(c,0,-19,'RIPPLE',176,'#0b3961',900,'center','italic')
-  ink(c,0,94,'星  湖  回  响    /    S T E R E O',37,'#03516d')
+  return records
+}
+const pop=['#ff3854','#ff9520','#fff240','#33eea8','#0bcdfa','#a655fa']
+function bars(c:Ink,x:number,y:number,w:number,h:number){
+  for(let i=0;i<6;i++){
+    c.fillStyle=pop[i]
+    c.fillRect(x,y+i*h/6,w,Math.ceil(h/6+.5))
+  }
+}
+function label(c:Ink,x:number,y:number,s:number){
+  c.save();c.translate(x,y);c.scale(s,s);c.rotate(-.066)
+  c.lineJoin='round';c.lineCap='round';c.textAlign='center';c.textBaseline='middle'
+  c.font='900 italic 112px "Avenir Next",Arial,sans-serif'
+  for(const [j,ch] of [...'RIPPLE!'].entries()){
+    const px=(j-3)*71+(j===1?7:0)+(j===0?18:0),py=Math.sin(j*.83)*9
+    c.save();c.translate(px,py);c.rotate(j===0?-.105:j===6?.125:0)
+    for(const [w,k,dy] of [[31,'#292249',6],[25,'#fff',0],[9,'#20204e',0]] as const){
+      c.lineWidth=w;c.strokeStyle=k;c.strokeText(ch,0,dy)
+    }
+    c.fillStyle=ramp(c,0,-40,0,35,'#fffde1',pop[[0,1,2,3,4,5,0][j]])
+    c.fillText(ch,0,0)
+    c.restore()
+  }
+  plate(c,0,65,318,45,24,'#171a41')
+  ink(c,0,64,'星  湖  回  响',29,'#ffffff',900)
   c.restore()
-  for(let j=0;j<9;j++){
-    const fill=['#ffb95d','#fc705f','#e54258','#fffbdf','#0dc4cc','#125488','#0c3253','#6df7e5','#162040'][j]
-    c.fillStyle=fill;c.beginPath();c.moveTo(0,1832)
-    for(let i=0;i<=368;i+=2)c.lineTo(i,1196+j*48+160*Math.sin(i/104+.44+j*.08))
-    c.lineTo(368,1832);c.fill()
-  }
-  for(let j=-3;j<=3;j++)plate(c,184,1709+j*18,208,10,5,'#050f22')
-  ink(c,184,84,'X I N G H U   /   0 1',27,'#136c86')
+}
+export function marquee(art:Covers){
+  const c=paper(1280,448)
+  c.fillStyle=ramp(c,0,0,0,448,'#069def','#25daff','#cdfcff')
+  c.fillRect(0,0,1280,448)
+  for(let j=0;j<6;j++)arc(c,575,570,500-24*j,3.2,6.1,26,pop[j])
+  for(let j=0;j<36;j++)sparkle(c,j*161%1280,34+j*41%370,7+j%3*5,'#fffffe')
+  for(let i=0;i<12;i++)dot(c,10+i*111,431,75+25*Math.sin(i*3),'#fff')
+  c.save()
+  c.beginPath();c.arc(1010,228,244,0,tau);c.clip()
+  c.drawImage(art.birds,744,-8,541,541)
+  c.restore()
+  label(c,429,206,1.33)
+  plate(c,410,367,493,50,25,'#fff')
+  ink(c,410,368,'C A M P U S    S O U N D   ★   C L U B',23,'#31214c',900)
   return c.canvas
+}
+export function carpet(){
+  const c=paper(1800,554)
+  c.fillStyle='#c4173a';c.fillRect(0,0,1800,554)
+  for(let j=0;j<60;j++){
+    const x=900+((j*61)%440-220),r1=3.07+j*.059
+    c.beginPath();c.moveTo(x,520);c.lineTo(900+Math.cos(r1)*1200,520+Math.sin(r1)*1200)
+    c.lineTo(900+Math.cos(r1+.023)*1200,520+Math.sin(r1+.023)*1200);c.fillStyle='#e62042';c.fill()
+  }
+  for(let j=0;j<6;j++)arc(c,900,-328,786-53*j,0,Math.PI,54,pop[j])
+  for(let i=0;i<2;i++){
+    const x=i?1371:429
+    for(let j=-2;j<=2;j++)dot(c,x+j*61,310,64-6*j*j,'#fff7f9')
+    ink(c,x,314,(i+1)+'P',96,'#272052',900,'center','italic')
+  }
+  for(let j=0;j<62;j++)sparkle(c,j*239%1764,47+j*107%456,6+j%4*6,'#fffbdc')
+  label(c,900,249,1.32)
+  c.setLineDash([6,5]);c.strokeStyle='#ffc6c7';c.lineWidth=2;c.strokeRect(10,10,1780,534)
+  return c.canvas
+}
+export function surround(){
+  const c=paper(960,1280)
+  c.fillStyle=ramp(c,0,0,960,1340,'#cad9e5','#f6fbff','#fff','#e2edf3')
+  c.fillRect(0,0,960,1280)
+  for(let i=0;i<6;i++)arc(c,480,539,492+13*i,0,tau,14,pop[i])
+  for(let i=0;i<4;i++)arc(c,480,539,442+i*12,0,tau,4,'#b0d4de')
+  for(let j=0;j<40;j++){
+    const x=j*173%918+12,y=j*113%1240+15
+    if(Math.hypot(x-480,y-539)>590)sparkle(c,x,y,8+j%13,pop[j%6])
+  }
+  halo(c,298,21,231,'#ffffff',.9)
+  // Smooth ambient occlusion around the drum, more shadow at its lip.
+  for(let j=0;j<16;j++)arc(c,480,568,419+j*4,0,tau,18,'#0620460b')
+  for(let i=0;i<5;i++)for(let x=0;x<2;x++)plate(c,90+x*778,1077+i*14,96,5,2,'#8aabbd')
+  ink(c,476,1204,'R I P P L E     /     O C T A     S E R I E S',19,'#527690')
+  return c.canvas
+}
+export function spine(){
+  const c=paper(332,1504)
+  c.fillStyle=ramp(c,0,0,332,0,'#9ab1c2','#eff4fc','#fff','#ebf5fa','#a9bed4');c.fillRect(0,0,332,1504)
+  bars(c,0,0,332,126);label(c,167,153,.537)
+  for(let i=0;i<2;i++){
+    const x=i?230:102,k=i?'#fb435d':'#068dd7'
+    plate(c,x,565,114,50,10,k);ink(c,x,565,(i+1)+'P',40,'white',900,'center','italic')
+  }
+  ink(c,166,769,'SELECT',28,'#132a4d',900)
+  plate(c,166,982,241,329,22,'#17243a')
+  plate(c,166,982,228,314,21,'#283c54')
+  ink(c,166,861,'TOUCH',36,'white',900)
+  for(let j=0;j<4;j++)arc(c,118,963,31+j*24,-.81,.81,10,'#65ffff')
+  plate(c,166,1094,171,23,8,'#58ffb7')
+  ink(c,166,1278,'FREE PLAY',38,'#172642',900)
+  ink(c,166,1355,'校园畅玩',34,'#1b3871')
+  return c.canvas
+}
+export function coin(){
+  const c=paper(304,544)
+  c.fillStyle=ramp(c,0,0,304,0,'#3d4856','#263246','#38425b');c.fillRect(0,0,304,544)
+  ink(c,152,53,'CREDIT',38,'white',900)
+  plate(c,152,152,232,109,12,'#080f23')
+  ink(c,152,149,'FREE',59,'#ff5c47')
+  plate(c,152,288,185,41,10,'#090d20');plate(c,152,274,188,9,5,'#84949a')
+  ink(c,152,378,'▼',61,'#f4cb1d')
+  ink(c,152,469,'RETURN',37,'#ebe8f1')
+  return c.canvas
+}
+export function bassGrille(){
+  const c=paper(1536,384)
+  c.fillStyle=ramp(c,0,0,0,384,'#385062','#1d2535','#202f42','#172a3e');c.fillRect(0,0,1536,384)
+  for(let i=0;i<2;i++){
+    const x=386+i*764
+    dot(c,x,184,174,'#0c1526');arc(c,x,184,147,0,tau,19,'#516273')
+    dot(c,x,184,125,'#27364b');dot(c,x,184,69,'#0d1425')
+    arc(c,x,184,129,0,tau,5,'#637691')
+  }
+  for(let j=0;j<47;j++)for(let i=0;i<169;i++){
+    const x=10+i*9+(j%2)*4.5,y=7+j*8
+    dot(c,x,y+1,3.46,'#516880')
+    dot(c,x,y,3.27,'#040b17')
+  }
+  return c.canvas
+}
+export function hull(){
+  const c=paper(464,1792)
+  c.fillStyle=ramp(c,0,0,0,1792,'#0e192a','#344058','#172235','#131f31')
+  c.fillRect(0,0,464,1792)
+  for(let j=1;j<7;j++)arc(c,-483,1332,760+j*40,3.7,6.68,31,pop[j-1])
+  for(let i=0;i<8;i++)for(let j=0;j<14;j++)dot(c,40+52*i,347+18*j,4,'#101b30')
+  c.save();c.translate(229,830);c.rotate(-Math.PI/2)
+  plate(c,0,6,918,296,97,'#111838ee')
+  ink(c,0,-20,'RIPPLE!',203,'white',900,'center','italic')
+  ink(c,0,117,'W U S H A N   /   R H Y T H M   C L U B',26,'#ffca32')
+  c.restore()
+  for(let j=0;j<5;j++)plate(c,122,1534+22*j,167,9,4,'#030d21')
+  return c.canvas
+}
+export function dial(side:number){
+  const c=paper(336)
+  dot(c,168,168,168,'#ffda34')
+  dot(c,168,168,151,'#1c2550');dot(c,168,168,140,'#fff')
+  for(let i=0;i<6;i++)arc(c,168,168,124,.2+i*1.046,1.12+i*1.046,15,pop[i])
+  ink(c,168,165,(side+1)+'P',113,'#212849',900,'center','italic')
+  return c.canvas
+}
+export function songBanner(ctx:Ink,art:HTMLCanvasElement,id:Song,score?:number,progress=0){
+  const {title,color}=tunes[id]
+  ctx.drawImage(art,0,0,384,384)
+  ctx.fillStyle=ramp(ctx,379,0,1180,0,'#081636','#192057','#281950')
+  ctx.fillRect(384,0,768,384)
+  for(let i=0;i<16;i++)sparkle(ctx,398+69*i%700,21+61*i%338,7+i%3*5,color+'66')
+  bars(ctx,384,0,768,21)
+  const titleSize=title.length>12?71:93
+  ctx.save();ctx.lineWidth=18;ctx.strokeStyle='#1c123a'
+  ink(ctx,758,99,title,titleSize,'white',900,'center','italic')
+  ink(ctx,758,188,'BarkTunes',47,color,800)
+  ink(ctx,758,278,score===undefined?'星  湖  回  响':String(score).padStart(6,'0'),74,'#fff680',900)
+  ctx.restore()
+  plate(ctx,764,351,652,10,5,'#627794')
+  if(progress)plate(ctx,438+326*progress,351,652*progress,10,5,color)
 }

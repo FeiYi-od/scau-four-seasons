@@ -16,7 +16,7 @@ bpy.ops.import_scene.gltf(filepath=str(source), import_pack_images=True)
 scene = bpy.context.scene
 scene.unit_settings.system = 'METRIC'
 scene.render.engine = 'CYCLES'
-scene.cycles.samples = 24
+scene.cycles.samples = 40
 scene.cycles.use_denoising = True
 scene.cycles.max_bounces = 5
 scene.render.resolution_x = 1680
@@ -93,8 +93,8 @@ for m in list(bpy.data.materials):
     src.location = (-400, 40)
     for target in ('Base Color', 'Emission Color'):
         tree.links.new(src.outputs['Color'], bs.inputs[target])
-    bright = m.name.startswith(('Glass.', 'Print.', 'Ink.Reader', 'Ink.Marquee'))
-    strength = 1.21 if bright else .085
+    bright = m.name.startswith(('Glass.', 'Ink.Video', 'Ink.Marquee'))
+    strength = 1.12 if bright else .43 if m.name.startswith('Print.') else .075
     if m.name == 'Ripple.LED':
         strength = 3.5
     bs.inputs['Emission Strength'].default_value = strength
@@ -150,7 +150,7 @@ area('Horizon', (-2.5, 1.2, 1.4), (-2.8, 3.6, 1.), (.04, .58, 1.), 160, 2.1)
 for dx, tint in [(-.55, (.07, .89, 1.)), (.55, (1, .28, .08))]:
     area('Toe wash', (dx, -.42, .137), (dx, -.64, 0), tint, 1.65, .79, .052)
 
-cam = rig('机台 · 主机位', bpy.data.cameras.new('Product 76'), (2.9, -6., 2.49), (0, -.02, 1.076))
+cam = rig('机台 · 主机位', bpy.data.cameras.new('Product 76'), (2.64, -6.44, 2.18), (0, -.12, 1.091))
 cam.data.lens = 76
 scene.camera = cam
 for obj in studio.objects:

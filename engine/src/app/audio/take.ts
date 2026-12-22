@@ -16,6 +16,10 @@ export async function mixTake(take:Take,until:number,epoch:number,library?:Sound
   const frames=Math.ceil((until-take.start)*rate/HZ)
   const offline=new OfflineAudioContext(2,frames,rate)
   const mixer=new Mixer(offline,library)
+  // A take can visit more than one song, even if RAM was reclaimed
+  // between them. Retain only the recordings that the take references.
+  const used=new Set(take.beds.flatMap(b=>b.music?[b.music.song]:[]))
+  await Promise.all([...used].map(song=>library?.records.load(song)))
   for(const sound of take.beds){
     const time=(sound.tick-take.start)/HZ
     mixer.bed(sound,!!sound.music,time)

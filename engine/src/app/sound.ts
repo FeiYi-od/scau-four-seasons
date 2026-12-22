@@ -20,7 +20,7 @@ export class AudioBus{
   private mixer?:Mixer
   private take?:Take
   private muted=false
-  private readonly library=new SoundLibrary()
+  readonly library=new SoundLibrary()
   prepare(...args:Parameters<SoundLibrary['prepare']>){
     const ready=this.library.prepare(...args)
     // Opening the output device can synchronously block the first input.
@@ -104,6 +104,8 @@ export class AudioBus{
     if((!this.mixer||this.muted||!this.enabled)&&!this.take)return
     const b=this.sample()
     const music=musicFrame(paused?undefined:this.w.rhythm.active,b.tick)
+    if(music)this.library.records.cue(music.song)
+    else this.library.records.releaseSoon()
     const take=this.take
     if(take){
       if(b.tick-take.start>HZ*maxSeconds||take.beds.length>=2701)take.overrun=true
@@ -117,7 +119,7 @@ export class AudioBus{
   inspect(){
     const mix=this.mixer
     return {enabled:this.enabled,status:this.ctx?.state??'locked',played:mix?.played??0,
-      peakVoices:mix?.peak??0,skipped:mix?.skipped??0,library:this.library.inspect(),samples:{...mix?.samples.counts},bed:ambience(this.w,this.heard),probes:this.hearing.probes}
+      peakVoices:mix?.peak??0,skipped:mix?.skipped??0,library:this.library.inspect(),records:this.library.records.status(),music:this.mixer?.band.inspect(),samples:{...mix?.samples.counts},bed:ambience(this.w,this.heard),probes:this.hearing.probes}
   }
   begin(){
     const b=this.sample()

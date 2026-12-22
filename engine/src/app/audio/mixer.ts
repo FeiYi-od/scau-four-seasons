@@ -54,7 +54,7 @@ export class Mixer{
       const g=c.createGain();g.gain.value=level;return g
     }
     this.master=gain(.73)
-    this.band=new RhythmBand(c,this.master)
+    this.band=new RhythmBand(c,this.master,library.records)
     const safety=c.createDynamicsCompressor()
     safety.threshold.value=-11;safety.knee.value=9;safety.ratio.value=5.2
     safety.attack.value=.003;safety.release.value=.118

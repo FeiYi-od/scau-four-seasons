@@ -7,9 +7,9 @@ import type {Pack,Vec} from '../src/content/schema'
 import {World} from '../src/kernel/world'
 import {replay} from '../src/kernel/replay'
 import {checkCommand,HZ} from '../src/kernel/protocol'
-import {songs,tunes,angle,type Song} from '../src/systems/rhythm/songs'
+import {songs,tunes,chart,angle,type Song,type Mode} from '../src/systems/rhythm/songs'
 import {seconds,rank,total,grade} from '../src/systems/rhythm/session'
-import {arrange} from '../src/app/audio/rhythm'
+import {readFileSync} from 'node:fs'
 import {pickPad} from '../src/view/rhythm/arcade'
 
 await ready()
@@ -17,7 +17,7 @@ function fixture(p:Vec=[.52,0,1.5],wall=false):Pack{
   const data:Pack={schema:1,id:'lab',map:'lab',title:'排练室',spawn:'lab.start',entities:[
     {id:'lab.start',name:'起点',p,anchor:{target:[0,1,0]}},
     {id:'lab.slab',name:'地面',p:[0,-.1,0],body:{mode:'fixed',shape:'box',size:[9,.2,9]}},
-    {id:'lab.machine',name:'回响',p:[0,1.11,0],body:{mode:'fixed',shape:'box',size:[2.14,2.22,.94]},
+    {id:'lab.machine',name:'回响',p:[0,1.1,0],body:{mode:'fixed',shape:'box',size:[2.03,2.20,.84]},
       view:{kind:'rhythm'},rhythm:{reach:1.57,songs:[...songs]}}
   ]}
   if(wall)data.entities.push({id:'lab.wall',name:'隔断',p:[0,1,.85],body:{mode:'fixed',shape:'box',size:[3,2,.12]}})
@@ -25,12 +25,13 @@ function fixture(p:Vec=[.52,0,1.5],wall=false):Pack{
 }
 const build=(data:Pack)=>compile([{file:'test.json',data}],'lab')
 const def=build(fixture())
-function start(w:World,song:Song){
+function start(w:World,song:Song,mode:Mode=0){
   w.advance(10)
   w.run({type:'use'},'agent')
   assert.equal(w.rhythm.inspect(w).session?.phase,'select')
   for(let n=0;n<3&&w.rhythm.inspect(w).session?.song!==song;n++)w.run({type:'rhythm',op:'next'})
   assert.equal(w.rhythm.inspect(w).session?.song,song)
+  if(mode)w.run({type:'rhythm',op:'level'})
   w.run({type:'rhythm',op:'play'})
   return w.rhythm.active!.round!
 }
@@ -88,19 +89,33 @@ test('rhythm / touch coordinates are clockwise on the projected glass, with a ce
   }finally{w.dispose()}
 })
 
-for(const song of songs)test('rhythm / deterministic full combo and sample-aligned arrangement · '+song,()=>{
+for(const song of songs)for(const mode of [0,1] as const)test('rhythm / deterministic full combo on the selected master · '+song+' / '+mode,()=>{
   const w=new World(def)
   try{
-    const r=start(w,song),s=tunes[song]
+    const r=start(w,song,mode),s=chart(song,mode)
+    assert.equal(r.mode,mode)
+    assert.equal(s.lanes.length,mode?8:4)
+    assert(s.notes.length>150)
+    assert(s.notes.some(n=>n.pair)&&s.notes.some(n=>n.length))
+    assert.equal(s.notes.some(n=>n.from!==undefined),!!mode)
+    assert(s.notes.every(n=>n.at>=4*s.beat&&n.at+n.length<s.duration))
+    assert(s.notes.filter(n=>n.next!==undefined).every(n=>{
+      const j=s.notes[s.notes.indexOf(n)+1]
+      return j.lane===n.next&&j.from===n.lane&&Math.abs(j.at-n.at-s.beat*.5)<1e-7
+    }))
     const schedule=new Map<number,{lane:number;op:'down'|'up'}[]>()
     for(const n of s.notes){
       const tick=Math.round(n.at*HZ)
       for(const [key,op] of [[tick,'down'],[tick+Math.max(2,Math.ceil(n.length*HZ)+1),'up']] as const)
         schedule.set(key,[...schedule.get(key)??[],{lane:n.lane,op}])
     }
-    const sounds=arrange(song)
-    assert(sounds.length>200&&sounds.every(([,m,t,v])=>m>0&&m<120&&t>=0&&t<s.duration&&v>0))
-    for(const note of s.notes)assert(sounds.some(([,,t])=>Math.abs(note.at-t)<1e-6))
+    const master=readFileSync('art/ripple/'+song+'.mp3')
+    // 160 kb/s CBR plus Xing header, ID3 and codec delay. A different
+    // length song or an accidentally imported original must fail.
+    assert(Math.abs(master.length/20000-s.duration)<.14)
+    assert(master.subarray(0,1024).includes('BarkTunes'))
+    assert(master.subarray(0,1024).includes(s.title))
+    assert(master.subarray(0,1024).includes('CC BY 4.0'))
     for(let i=1;i<=Math.ceil(s.duration*HZ)+1;i++){
       for(const cmd of schedule.get(i)??[])w.request({type:'rhythm',...cmd},'agent')
       w.step()
@@ -132,10 +147,14 @@ test('rhythm / pause freezes ticks, dropped holds miss, re-grips score only once
       w.advance(Math.round(n.at*HZ)-1)
       w.run({type:'rhythm',op:'down',lane:n.lane})
       assert.equal(r.judged[i],'hold')
+      assert.deepEqual(r.attacks.at(-1),{lane:n.lane,tick:w.state.tick,hit:true})
+      assert.equal(w.rhythm.command({type:'rhythm',op:'level'},w.state.tick),'song-playing')
+      assert.equal(w.rhythm.active?.mode,0)
       w.advance(6)
       if(mode==='release')w.run({type:'rhythm',op:'up',lane:n.lane})
       else if(mode!=='timeout'){
         w.run({type:'rhythm',op:'pause'})
+        assert.equal(r.attacks.length,0)
         const before=seconds(r,w.state.tick)
         w.advance(126)
         assert.equal(seconds(r,w.state.tick),before)
