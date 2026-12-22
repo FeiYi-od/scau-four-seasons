@@ -12,6 +12,7 @@ from mathutils import Matrix, Vector
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
 import deck
+import approach
 from mesh import DATUM, position, source
 
 
@@ -32,8 +33,8 @@ def material(key, rgb, rough, metallic):
 def weather(mat):
     """Real-world pebble and concrete grain for Cycles. Keep glTF base pigments portable."""
     name = mat.name
-    road = name in ('Deck.Asphalt','Deck.Cycle')
-    paint = name.startswith('Paint.')
+    road = name in ('Deck.Asphalt','Deck.Cycle','Approach.Asphalt','Hump.Charcoal')
+    paint = name.startswith(('Paint.', 'Hump.'))
     if not (road or paint or name.startswith(('Trellis.', 'Pier.', 'Walk.', 'Bed.', 'Balustrade.', 'Deck.'))):
         return
     nodes, links = mat.node_tree.nodes, mat.node_tree.links
@@ -207,6 +208,8 @@ def studio(scene):
         camera(scene,col,'East',(570, source.median(570)+1.28, 11.12),position(543,1.05,1.42),24),
         camera(scene,col,'Crown',position(427,1.75,1.58),position(395,1.67,1.45),28),
         camera(scene,col,'Arbour',position(344,4.55,1.56),position(328,4.74,1.42),24),
+        camera(scene,col,'Hump',approach.point(290.4,1.72,2.18),approach.point(280,1.52,.28),20),
+        camera(scene,col,'Profile',approach.point(283.91,-3.04,.36),approach.point(282,-.72,.06),36),
         camera(scene,col,'Overview',(573,-666,129),(433,-482,12),28)]
     scene.camera = cameras[1]
     return cameras

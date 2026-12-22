@@ -192,6 +192,7 @@ def signs(g):
 
 def build():
     import trellis
+    import approach
     g = Mesh()
     kit = palette(g)
     structure(g)
@@ -199,4 +200,5 @@ def build():
     paint(g)
     signs(g)
     trellis.build(g)
+    approach.paved(g)
     return g
