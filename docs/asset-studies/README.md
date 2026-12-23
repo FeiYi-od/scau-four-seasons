@@ -1,6 +1,6 @@
 # 五山校区模型图集
 
-[投稿与同步进度](PROGRESS.md)　·　[泰山快递站](taishan-express/)　·　[紫荆桥与减速带](zijing-bridge/)　·　[离线东门浏览页源码](east-viewer/)　·　[小巴和购物车的离线试驾源码](test-track/)
+[投稿与同步进度](PROGRESS.md)　·　[东门与林下停车场](east-parking/)　·　[泰山快递站](taishan-express/)　·　[紫荆桥与减速带](zijing-bridge/)　·　[离线东门浏览页源码](east-viewer/)　·　[小巴和购物车的离线试驾源码](test-track/)
 
 这里收录各模型的渲染图和原楼对照。点击图名查看全尺寸 JPEG，原始成图为 16 位 RGB PNG。场景用于独立检查，未接入整校或在线版本。机位、参考资料和推测范围详见各模型目录。
 

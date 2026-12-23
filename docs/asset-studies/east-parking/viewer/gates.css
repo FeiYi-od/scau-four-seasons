@@ -1,0 +1,64 @@
+/* SPDX-License-Identifier: GPL-3.0-only */
+#access,#rack,#pavers{height:44px;padding:0 15px;font-size:13px;font-weight:600}
+#access{background:var(--pine);color:white;border-color:#ffffff36}
+#access:hover,#access[aria-expanded=true]{background:#103e35}
+#gates{position:absolute;left:24px;top:76px;max-height:calc(100% - 94px);width:286px;overflow:auto;padding:14px;background:rgba(250,252,248,.975);z-index:2;overscroll-behavior:contain}
+#gatehead{display:flex;align-items:center;gap:6px;justify-content:space-between;margin-bottom:8px}
+#gatehead strong{flex:1;font-size:15px;letter-spacing:.03em}
+#gates button{font-size:12px;border-radius:7px;min-height:33px}
+#gatehead button{padding:0 9px;font-weight:600;color:var(--pine);background:#e1ede7}
+#gatehead #hideAccess{background:none;padding:0 2px;color:var(--muted);min-height:28px}
+#gates .channel{display:grid;grid-template-columns:96px 1fr 1fr;gap:6px;padding:4px 0}
+.channel button[data-focus],.channel .fixed-name{font-size:13px!important;justify-content:flex-start;padding-left:4px;display:flex;align-items:center;font-weight:550}
+.channel button[data-focus]::after{content:"↗";font-size:11px;color:#6c8d81}
+.channel button:only-of-type:last-child[data-joint],.channel [data-joint]:nth-child(2):last-child{grid-column:2/4}
+.channel [data-joint]{font-weight:550;background:#ebeeea;color:#546660;gap:5px}
+.channel [data-joint] b{display:flex;align-items:center;gap:5px;font-weight:550}
+.channel [data-joint] b:before{content:"";background:#a4afa8;width:6px;height:6px;border-radius:100%}
+.channel [data-joint][aria-pressed=true]{background:#d4eadf;color:#105342}
+.channel [data-joint][aria-pressed=true] b:before{background:#118362}
+#gates button:hover{box-shadow:inset 0 0 0 1.5px #21685380}
+#locations{display:flex;border-top:1px solid var(--line);padding-top:10px;margin-top:8px;gap:5px}
+#locations button{flex:1;background:#e9efea;font-weight:550}
+#gates button.selected{background:var(--pine);color:white}
+#gates button.selected::after{color:#c2e6d9}
+#gates small{display:block;color:#637971;margin:9px 0 1px;font-size:11px;text-align:center}
+.with-panel #north,.quiet #gates,.with-panel #hint{display:none}
+@media(max-width:800px),(max-height:545px){
+#access,#rack,#pavers{height:39px;padding:0 11px;font-size:12px}
+#gates{top:62px;left:12px;width:min(286px,calc(100% - 24px));max-height:calc(100% - 72px)}
+.with-panel #bar{visibility:hidden}
+}
+@media(max-width:580px){
+.tools{gap:5px;left:10px}.tools .switch button{padding:0 9px}.tools .switch button svg,#isolate svg,#rack svg,#pavers svg{display:none}
+#isolate,#rack,#pavers,#access{padding:0 10px}
+}
+@media(max-width:460px){#pavers{display:none}}
+@media(max-width:390px){.tools .switch button{padding:0 7px}#isolate,#rack,#pavers,#access{padding:0 8px}#access svg{display:none}}
+@media(max-width:350px){.tools{gap:4px;left:6px}.tools .switch button{padding:0 5px}#isolate,#rack,#pavers,#access{padding:0 6px}}
+
+#parked{height:44px;padding:0 15px;font-size:13px;font-weight:600}
+#parked[aria-pressed=false]{color:var(--pine);background:#e0f0e7}
+#parked:disabled{opacity:.6;cursor:default}
+.thumb span{white-space:nowrap}
+@media(max-width:835px){
+ #parked{height:39px;padding:0 9px}
+ #parked span{display:none}
+ .tools{gap:6px;left:12px}
+}
+@media(max-width:700px){#pavers{display:none}}
+@media(max-width:480px){#parked{padding:0 7px}}
+@media(max-width:350px){#rack{display:none}.thumb{font-size:9px}}
+
+#replay{height:44px;padding:0 14px;font-size:13px;font-weight:600;color:#174e40;background:#edf5ed}
+#replay[aria-pressed=true]{background:var(--pine);color:#fff}
+@media(max-width:920px){#replay svg{display:none}#replay{padding:0 9px;height:39px}}
+@media(max-width:640px){#rack{display:none}#replay{font-size:12px;padding:0 7px}}
+@media(max-width:505px){#isolate{display:none}#replay{min-width:68px}}
+@media(max-width:345px){#replay{min-width:45px}#replay span{font-size:0}#replay span:after{content:"入库";font-size:11px}#replay[aria-pressed=true] span:after{content:"复位"}}
+
+@media(min-width:376px) and (max-width:505px){
+  #isolate{display:inline-flex; font-size:0; padding:0 8px; gap:0}
+  #isolate svg{display:inline-flex}
+  .tools{gap:4px;left:8px}
+}
