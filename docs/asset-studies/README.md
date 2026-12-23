@@ -1,10 +1,10 @@
 # 五山校区模型图集
 
-[投稿与同步进度](PROGRESS.md)　·　[紫荆桥与减速带](zijing-bridge/)　·　[离线东门浏览页源码](east-viewer/)　·　[小巴和购物车的离线试驾源码](test-track/)
+[投稿与同步进度](PROGRESS.md)　·　[泰山快递站](taishan-express/)　·　[紫荆桥与减速带](zijing-bridge/)　·　[离线东门浏览页源码](east-viewer/)　·　[小巴和购物车的离线试驾源码](test-track/)
 
 这里收录各模型的渲染图和原楼对照。点击图名查看全尺寸 JPEG，原始成图为 16 位 RGB PNG。场景用于独立检查，未接入整校或在线版本。机位、参考资料和推测范围详见各模型目录。
 
-使用 Blender 5.2.2 LTS、Cycles 和 RTX 5080 OptiX。长边 4096 像素，自适应采样 32 至 4096 次，噪声阈值 0.009，最多反弹 12 次，OpenImageDenoise 高质量降噪。
+泰山快递站使用[独立的 8K 和 4K 出图参数](taishan-express/)，图集提供缩略图。下列通用出图流程使用 Blender 5.2.2 LTS、Cycles 和 RTX 5080 OptiX。长边 4096 像素，自适应采样 32 至 4096 次，噪声阈值 0.009，最多反弹 12 次，OpenImageDenoise 高质量降噪。
 
 按各目录说明复建后，在这里用 [出图脚本](render_hq.py) 渲染。以下示例输出购物车第 1 和第 4 帧。省略帧号可渲染整套相机。WUSHAN_DEVICE 可选 OPTIX、CUDA、CPU，默认 OPTIX。不同参数请使用不同输出目录。
 
