@@ -23,10 +23,11 @@ import huashan_streets as streets
 import huashan_xiyuan as xiyuan
 from huashan_scene import Scene
 from road_preview import _filename, _read, read_navigation
-from runtime import ROOT, Release, regular, sha
+from runtime import ROOT, Release, cached, regular, sha
 
 PLAN = build.read(ROOT, "game/roads/huashan.json")
-BASE = build.CACHE / build.read(ROOT, "game/runtime.lock.json")["commit"]
+LOCK = build.read(ROOT, "game/runtime.lock.json")
+BASE = cached(LOCK, build.CACHE) or build.CACHE / LOCK["commit"]
 CSV = ROOT / "docs/progress/districts/roads.csv"
 
 
