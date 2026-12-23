@@ -185,8 +185,17 @@ def curtain(x,y,w,angle=0,front=False,hem=False,grey=False):
             u = w*i/spans
             if front and round(x+u,3) in (0.,8.,14.):
                 continue
-            top = 2.86+max(0.,.37-.127*abs(y+u-3.25)) if angle else 2.86
-            rod('蓝篷/脚管',(u,0,-.014),(u,0,top),.026,ZINC,16)
+            # 侧帘末端共用后排的横梁。立管收在梁下，避免截穿下垂的遮阳网。
+            if angle and i==spans:
+                continue
+            if angle:
+                top = 2.795+max(0.,.375-.127*abs(y+u-3.25))
+                offset = 0.
+            elif front:
+                top,offset = 2.822,0.
+            else:
+                top,offset = 2.816,.069
+            rod('蓝篷/脚管',(u,offset,-.014),(u,offset,top),.026,ZINC,16)
         if front:
             rod('蓝篷/横管',(0,0,2.824),(w,0,2.824),.022,ZINC,14)
             for k in range(ceil(w/.41)):

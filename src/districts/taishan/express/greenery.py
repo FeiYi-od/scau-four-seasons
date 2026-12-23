@@ -212,9 +212,13 @@ def build(detailed=True):
             u = (rand(30.32,31.98),rand(-15.85,-12.18),rand(-.032,-.027))
             phi = rand(0,tau)
             size = rand(.029,.138)
-            v = _offset(u,phi,size*.48)
             if abs(u[0]-31.18-.09*(u[1]+13.62))<.091 and -14.61<u[1]<-12.59:
                 continue
+            # 红牌在局部旋转 0.09 弧度，换到世界坐标后沿 Y 负向延伸。
+            if -14.75<u[1]<-12.49:
+                delta = u[0]-31.184+.09024*(u[1]+13.623)
+                if abs(delta)<.171:
+                    u = (u[0]+(.19 if delta>0 else -.19),u[1],u[2])
             leaf=[u]
             for t,span in ((.27,.154),(.57,.202),(.8,.134)):
                 c=_offset(u,phi,size*t,.004*sin(t*pi))

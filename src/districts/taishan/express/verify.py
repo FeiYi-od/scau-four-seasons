@@ -40,6 +40,48 @@ for name in images:
     assert bpy.data.images[name].packed_file, name
 print('EMBEDDED',images)
 
+
+def check_clearance():
+    """只检查棚、牌、木梯和 06 组相交，不把贴地根、叶与土层算作障碍。"""
+    from mathutils.bvhtree import BVHTree
+
+    def triangles(ob):
+        data=ob.evaluated_get(deps).data
+        return BVHTree.FromPolygons([ob.matrix_world @ v.co for v in data.vertices],
+                                    [p.vertices[:] for p in data.polygons])
+
+    def bounds(ob):
+        corners=(ob.matrix_world @ Vector(v) for v in ob.bound_box)
+        return [(min(axis),max(axis)) for axis in zip(*corners)]
+
+    def overlap(a,b):
+        return all(u[0]<=v[1] and v[0]<=u[1] for u,v in zip(a,b))
+
+    targets=('蓝篷/编织围布','蓝篷/遮阳布','支架/沿街柱','蓝篷/脚管','靠梯/','京东/红牌','顺丰/牌座')
+    bodies={ob.name:(bounds(ob),triangles(ob)) for ob in scene.objects
+            if ob.type=='MESH' and ob.name.startswith(targets)}
+    canopy=('蓝篷/编织围布','蓝篷/遮阳布')
+    for curtain in canopy:
+        for name,(_,shape) in bodies.items():
+            if name not in canopy:
+                assert not bodies[curtain][1].overlap(shape), (curtain,name)
+    if '06 林带参照' in bpy.data.collections:
+        for ob in bpy.data.collections['06 林带参照'].objects:
+            if ob.type!='MESH':
+                continue
+            box=bounds(ob)
+            shape=None
+            for name,(target_box,tree) in bodies.items():
+                if not overlap(box,target_box):
+                    continue
+                if shape is None:
+                    shape=triangles(ob)
+                assert not shape.overlap(tree), (name,ob.name)
+    print('CLEARANCE OK',len(bodies),'targets')
+
+
+check_clearance()
+
 # Six paths in the local frame. Check the centre and both shoulders.
 routes={
     'entry and through aisle':[(4,-1.43),(4,4.51),(27.85,4.51)],
