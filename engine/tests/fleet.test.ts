@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {preGarage} from './fixtures/preGarage'
+import {preGarage,preParcel} from './fixtures/preGarage'
 import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import {strict as assert} from 'node:assert'
@@ -176,16 +176,18 @@ test('checkpoints / the new Huashan ground preserves every current bay and borro
   const w=new World(def),copy=new World(def)
   try{
     const rule=def.upgrades!.find(r=>r.from.includes(beforePoolJoin))!
-    assert(rule&&!rule.parked&&!rule.repark&&rule.from.includes(beforeBankJoin))
+    assert(rule&&rule.from.includes(beforeBankJoin))
+    assert.deepEqual(Object.keys(rule.repark!),['fleet.arrow'])
+    assert.deepEqual(rule.parked,['fleet.parcel42'])
     assert(!w.run({type:'summon',id:'fleet.stock.139'}).some(e=>e.type==='command.rejected'))
     w.advance(30)
-    const data=w.save()
+    const expected=w.save(),data=preParcel(w.save())
     data.version=data.compatibility=beforePoolJoin
     const original=structuredClone(data)
     assert.equal(copy.resume(data),'upgrade')
     assert.deepEqual(data,original)
     const next=copy.save()
-    assert.deepEqual(next.state.vehicles,data.state.vehicles)
+    assert.deepEqual(next.state.vehicles,expected.state.vehicles)
     for(const id of Object.keys(data.state.vehicles)){
       assert(dist(next.objects[id].p,data.objects[id].p)<.001,id)
     }
@@ -197,21 +199,23 @@ test('checkpoints / unchanged lobby and borrowed and parked vehicles after cabin
   const w=new World(def),copy=new World(def)
   try{
     const rule=def.upgrades!.find(r=>r.from.includes(prior))
-    assert(rule&&!rule.parked&&!rule.repark)
+    assert(rule)
+    assert.deepEqual(Object.keys(rule.repark!),['fleet.arrow'])
+    assert.deepEqual(rule.parked,['fleet.parcel42'])
     const called='fleet.commuter.hs-067-09'
     assert(!w.run({type:'summon',id:called}).some(e=>e.type==='command.rejected'))
     w.advance(30)
     assert.ok(dist(w.position(called),w.defs.get(called)!.p)>1)
     w.run({type:'travel',id:'campus.arcade'},'agent')
     w.advance(36)
-    const save=w.save()
+    const expected=w.save(),save=preParcel(w.save())
     assert.ok(dist(save.state.actor.p,w.position('campus.arcade'))<.1)
     save.version=save.compatibility=prior
     const original=structuredClone(save)
     assert.equal(copy.resume(save),'upgrade')
     assert.deepEqual(save,original)
     const after=copy.save()
-    assert.deepEqual(after.state.vehicles,save.state.vehicles)
+    assert.deepEqual(after.state.vehicles,expected.state.vehicles)
     assert.ok(dist(after.state.actor.p,save.state.actor.p)<.001)
     for(const id of Object.keys(save.state.vehicles))
       assert.ok(dist(after.objects[id].p,save.objects[id].p)<.001,id)

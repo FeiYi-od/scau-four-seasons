@@ -23,7 +23,7 @@ import type {CastUpdate,GroundChange,Match,Refit,Resurfacing,RetiredOffer,Retire
 import {publishes,unconditionalSignal} from './emissions'
 export type Input = {file:string;data:unknown;origins?:Record<string,string>;generated?:boolean;atlas?:string
   fragments?:import('./surface').Atlas['fragments']
-  upgrades?:(CastUpdate&{refit?:Refit;from:string[];to:string;introduced?:string[];parkedTag?:string|string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom;onGroundChange?:GroundChange[]})[]
+  upgrades?:(CastUpdate&{bridgeRefit?:'zijing';refit?:Refit;from:string[];to:string;introduced?:string[];parkedTag?:string|string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom;onGroundChange?:GroundChange[]})[]
   mount?:{source:string;ports:Record<string,Port>;bindings:Record<string,string>}}
 export type Issue={code:string;message:string;objects:string[];files:string[]}
 export class CompileError extends Error {
@@ -516,6 +516,11 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
             trike.rear.some(({width,outset})=>width>=track||Math.abs(track*.5+outset)+width*.5>w*.5+.0075))
             issue('trike-fit','Align the steering axis with the front hub and declare three tyre sections within the chassis',id)
         }
+        if(ride.cabin.loadHeight!==undefined&&(ride.cabin.loadHeight<ride.wheelRadius||ride.cabin.loadHeight>h))
+          issue('vehicle-fit','Cornering load height must fit between the axle and the roof',id)
+        if(door?.span&&(door.span[0]>door.hinge[1]||door.span[1]<door.hinge[1]||
+          door.span[1]-door.span[0]<.23||door.span[1]>h+.01))
+          issue('door-sweep','Door span must include its hinge and fit below the roof',id)
         if(door&&(!fits(door.hinge)||!fits(door.tip)||door.hinge[0]<w*.28||door.tip[0]<w*.28||
           door.tip[2]-door.hinge[2]<.56||Math.abs(door.tip[1]-door.hinge[1])>.19||
           (door.tip[2]-door.hinge[2])*Math.sin(door.yaw)+(door.tip[0]-door.hinge[0])*(Math.cos(door.yaw)-1)<.66))
@@ -887,6 +892,8 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
       const e=entities.get(id)
       return !e||e.body?.mode!=='dynamic'||e.ride||e.slide
     })))throw Error('invalid-checkpoint-introductions')
+    if(item.bridgeRefit!==undefined&&(item.bridgeRefit!=='zijing'||!out.models.zijingspan||
+      !entities.get('fleet.zijing')?.ride?.cabin))throw Error('invalid-checkpoint-bridge')
     const refit=item.refit
     if(refit)for(const [id,renumber] of Object.entries(refit)){
       const host=entities.get(id)
@@ -957,7 +964,7 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
       }
     }
     out.upgrades??=[]
-    out.upgrades.push({from:[...item.from],...refit&&{refit:structuredClone(refit)},...added?.length&&{introduced:[...added]},...item.repark&&{repark:structuredClone(item.repark)},
+    out.upgrades.push({from:[...item.from],...item.bridgeRefit&&{bridgeRefit:item.bridgeRefit},...refit&&{refit:structuredClone(refit)},...added?.length&&{introduced:[...added]},...item.repark&&{repark:structuredClone(item.repark)},
       ...ground&&{onGroundChange:structuredClone(ground)},
       ...newPlayers&&{newPlayers:[...newPlayers]},...repost&&{repost:structuredClone(repost)},
       ...retired&&{retiredOffer:structuredClone(retired)},...room&&{retiredRoom:structuredClone(room)},

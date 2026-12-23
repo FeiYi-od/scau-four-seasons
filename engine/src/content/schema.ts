@@ -94,13 +94,15 @@ const ride = z.strictObject({
     trike:z.strictObject({front:singleTread,rear:z.tuple([tyreSection,tyreSection])}).optional()
       .describe('One handlebar-driven front fork and two independent rear contacts. Track measures rear hubs.'),
     steeringRatio:z.number().min(1).max(32),
+    loadHeight:positive.optional().describe('Effective centre of mass for cornering, metres above road. Defaults to the raised seat proxy.'),
     yoke:z.strictObject({tube:positive.max(.036),depth:z.number().min(-.05).max(.05)}).optional().describe('Reclined open cockpit. Hold the two steering grips directly. The display rotates with the yoke.'),
     steeringLimit:z.number().min(.16).max(.618).optional().describe('Author-verified maximum centre steer, radians'),
     electricReduction:z.number().min(1).max(32).optional()
       .describe('Single-speed electric drive. Rotor turns per wheel revolution. Omit for a multi-gear combustion engine.'),
     springTravel:positive.max(.19).optional()
       .describe('Maximum vertical compression or droop at each wheel centre from the rest pose, in metres. Defaults to 0.155.'),
-    door:z.strictObject({hinge:vec,tip:vec,yaw:z.number().positive().max(Math.PI*.65)}).optional()
+    door:z.strictObject({hinge:vec,tip:vec,yaw:z.number().positive().max(Math.PI*.65),
+      span:z.tuple([positive,positive]).optional().describe('Lowest and highest points of the moving door leaf above the road')}).optional()
       .describe('Swinging front door. Right hinge and closed trailing edge in metres, opening about local +Y in radians. Mirror X and yaw on the left.'),
     steps:z.array(vec).min(1).max(8).describe('Right-hand sill and boarding steps, lowest first. Mirrored for the left door.'),
     dashboard:z.strictObject({center:vec,size:z.tuple([positive,positive]),normal:vec,
@@ -419,7 +421,7 @@ export type CastUpdate={newPlayers?:string[];repost?:Record<string,Vec[]>}
 /** A passenger seat can keep its entrance while its number or cushion moves.
  * Each address is local to a single host, pinned by both checkpoint digests. */
 export type Refit=Record<string,Record<string,{slot:string;at?:Vec}>>
-export type CheckpointUpgrade=CastUpdate&{refit?:Refit;from:string[];introduced?:string[];parked?:string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom;onGroundChange?:GroundChange[]}
+export type CheckpointUpgrade=CastUpdate&{bridgeRefit?:'zijing';refit?:Refit;from:string[];introduced?:string[];parked?:string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom;onGroundChange?:GroundChange[]}
 export type WorldDef={schema:1;upgrades?:CheckpointUpgrade[];sky?:Pack['sky'];compatibility?:string;milestones?:MilestoneSpec[];apps?:PhoneApp[];atlas?:import('./surface').Atlas;id:string;version:string;spawn:string;title:string;packs:string[];
   entities:Entity[];rules:Rule[];actions:Activity[];index:Record<string,SourceRef>;
   paths:NonNullable<Pack['paths']>;models:Record<string,Asset>;refs:Record<string,string[]>}

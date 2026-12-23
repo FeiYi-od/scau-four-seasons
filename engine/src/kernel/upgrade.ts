@@ -7,6 +7,7 @@ import {RADIUS,rest} from './protocol'
 import {validateSave} from './restore'
 import {bike,patrol} from '../systems/collection'
 import {upgradeDialogue} from './dialogueUpgrade'
+import {refitBridge} from './bridgeUpgrade'
 import {actorHeight} from '../systems/stance'
 import {validCommunity,atPost} from '../systems/community/restore'
 import {chassisCenter,pilot} from '../systems/cabin'
@@ -450,6 +451,7 @@ export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
     }
   }
   sandbox.load(data)
+  if(rule.bridgeRefit)refitBridge(sandbox,data)
   for(const id of Object.keys(rule.repost??{}))yieldPost(sandbox,data,id)
   if(rule.retiredOffer)yieldPost(sandbox,data,rule.retiredOffer.resident)
   else if(input.state.social===undefined){

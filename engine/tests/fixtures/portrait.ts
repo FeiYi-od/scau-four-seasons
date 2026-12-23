@@ -69,6 +69,9 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
     cove.p=[183.9,.92,455.62]
     const stock=fleet.entities.find(e=>e.id==='fleet.stock.139')
     const places=prior.find(s=>s.file==='content/campus/locations.json')!.data as Pack
+    const crossing=places.entities.find(e=>e.id==='campus.zijing')!
+    crossing.p=[289.5,2.7375,487.68]
+    crossing.anchor!.target=[301.4987,3.8775,487.5043]
     // The east stand landing moved one metre with the replacement pitch.
     const stand=places.entities.find(e=>e.id==='campus.liuyi')
     if(!stand)throw Error('Missing historic east stand')
@@ -96,7 +99,7 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
 }
 
 export function beforeStories(){
-  const added=['story','visits','cart','northbank','shuttle76','fleet76','hsroads','gates','community','football','liuyi','liuyiprops','hs17','tianhe','shuttles','exteriors','footprints','ripple','collection','hn001'].map(k=>'content/packs/campus.'+k+'.json')
+  const added=['story','visits','cart','northbank','shuttle76','fleet76','hsroads','gates','community','football','liuyi','liuyiprops','hs17','tianhe','shuttles','exteriors','footprints','ripple','collection','hn001','parcel42','zijing'].map(k=>'content/packs/campus.'+k+'.json')
   const sources=loadSources('campus').filter(s=>!added.includes(s.file))
   // The pre-story vehicle package predates the walkable roof profiles.
   for(const source of sources)for(const entity of (source.data as Pack).entities??[])
