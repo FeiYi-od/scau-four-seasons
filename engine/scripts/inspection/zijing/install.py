@@ -6,11 +6,12 @@ from pathlib import Path
 import sys
 
 HERE = Path(__file__).resolve().parent
-sys.path[:0] = [str(HERE.parent/'huashan'), str(HERE.parents[3]/'src/campus/addons/zijing_detail')]
+sys.path[:0] = [str(HERE), str(HERE.parent), str(HERE.parent/'huashan'), str(HERE.parents[3]/'src/campus/addons/zijing_detail')]
 
 import contact
 import retire
 import visual
+from gzip_stamp import pinned
 from rebase import ATLAS, PUBLIC, digest, put, ref, zipped
 
 MODEL = 'models/zijingspan.glb.gz'
@@ -22,14 +23,14 @@ def create(bridge):
     architecture = next(r['sha256'] for r in atlas['layers'] if r['path'] == 'campus/architecture.bin.gz')
     placement = retire.cut(atlas)
     head, data = contact.build()
-    model = visual.bundle(bridge)
+    model = pinned(visual.bundle(bridge))
     sha = digest(model)
     placement['sha256'] = sha
     header = dict(schema=1, name='zijing', geometry=atlas['geometry']['sha256'],
                   contact=atlas['contact']['sha256'], parentLayer=architecture,
                   models={'zijingspan': sha}, placements=[placement],
                   regions={'zijingspan': [259, 472, 559, 497]}, **head)
-    layer = zipped(header, data)
+    layer = pinned(zipped(header, data))
     layers = atlas['layers']
     existing = next((r for r in layers if r['path'] == LAYER), None)
     if existing:

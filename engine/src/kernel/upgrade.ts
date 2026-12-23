@@ -187,13 +187,13 @@ export function recoveryBay(w:World,id:string,v:Vehicle,occupied:boolean,foot:Ve
   return {fit,center,q,load}
 }
 
-// One deliberate return to this vehicle's own authored bay. A transfer
-// is settled with the rider on board. A nearby pedestrian stays on foot.
+// Either a deliberate return to the authored bay or a signed replacement
+// surface at a rebuilt site. Settle a transfer with the rider on board.
 // This operates only on the validated clone in the isolated trial world.
-function parkForRestore(w:World,data:Save,id:string){
+function parkForRestore(w:World,data:Save,id:string,local?:Vec){
   const s=data.state,a=s.actor,e=w.defs.get(id)!,r=e.ride!,v=s.vehicles[id],p=w.physics
   const occupied=a.riding===id||a.transition?.host===id
-  const yaw=e.yaw??0,home=vehicleFoot(e.p,r,yaw,r.parkPitch??0)
+  const yaw=local?v.yaw:e.yaw??0,home=local??vehicleFoot(e.p,r,yaw,r.parkPitch??0)
   const unavailable='recovery-parking-unavailable'
   if(v.fall||a.righting?.id===id||occupied&&a.water)throw Error(unavailable)
   const bay=recoveryBay(w,id,v,occupied,home,yaw)
@@ -473,13 +473,64 @@ export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
   }
 }
 
+function groundAt(ground:GroundChange[],p:Vec){
+  return ground.find(({bounds:[lo,hi]})=>p.every((v,i)=>v>=lo[i]&&v<=hi[i]))
+}
+
+type Regrade=NonNullable<Extract<GroundChange,{fallback:unknown}>['regrade']>
+function replacementFaces(w:World,r:Regrade,[x,,z]:Vec){
+  const atlas=w.physics.stream?.data
+  if(!atlas)return []
+  const ids=atlas.pages.get(atlas.cell(x,z))?.filter(q=>q.support&&q.layer===r.layer&&r.cover.includes(q.kind))
+  return atlas.levels(x,z).filter(l=>l.y>=r.band[0]&&l.y<=r.band[1]&&ids?.some(q=>q.key===l.id))
+    .sort((a,b)=>b.y-a.y)
+}
+
+// Formerly level grass can become a much lower loading yard. A restored
+// vehicle should neither hang in mid-air nor land on the new shop roof.
+// Only try an adjacent signed driveway when the original XZ no longer fits.
+function regradeVehicles(w:World,data:Save,ground:GroundChange[]){
+  const p=w.physics
+  for(const e of w.rides){
+    const id=e.id,s=data.state,a=s.actor,v=s.vehicles[id],occupied=a.riding===id
+    if(!occupied&&v.lastUsed===undefined||v.service||v.fall||v.axles?.air||v.axles?.falling||
+       v.coast?.slide||a.transition?.host===id||a.seated?.host===id||a.righting?.id===id||
+       s.collection?.owner===id&&(s.collection.train.length||s.collection.pending.length)||occupied&&a.water)continue
+    const foot=vehicleFoot(data.objects[id].p,e.ride!,v.yaw,v.pitch,v.roll)
+    const change=groundAt(ground,foot)
+    if(!change||!('regrade' in change)||!change.regrade)continue
+    const r=change.regrade,faces=replacementFaces(w,r,foot)
+    if(!faces.length||faces.some(hit=>Math.abs(foot[1]-hit.y)<.3))continue
+    p.ensure(foot)
+    if(p.support(foot,.18,.24,[id,'player']))continue
+    const targets:Vec[]=faces.map(hit=>[foot[0],hit.y+.015,foot[2]])
+    const alternate=r.driveway&&w.defs.get(r.driveway)?.p
+    if(alternate&&plane(alternate,foot)<13)targets.push(alternate)
+    let parked=false
+    for(const target of targets){
+      const trial=structuredClone(data)
+      try{
+        parkForRestore(w,trial,id,target)
+        Object.assign(data,trial)
+        parked=true
+        break
+      }catch(error){
+        if(!(error instanceof Error)||error.message!=='recovery-parking-unavailable')throw error
+        w.load(data)
+      }
+    }
+    if(!parked)throw new VehicleRestoreError(id,'changed-vehicle-support')
+  }
+}
+
 function verifyRestore(sandbox:World,data:Save,changes?:Resurfacing[],ground?:GroundChange[]){
+  if(ground?.some(c=>'regrade' in c&&c.regrade))regradeVehicles(sandbox,data,ground)
   if(changes)resurfacing(sandbox,data,changes)
   const a=data.state.actor,p=sandbox.physics
   if(!ground||!a.grounded||a.riding||a.seated||a.transition||a.tether||a.flight||a.water||a.stance||
       a.loading||a.righting||a.reach||a.dribble&&a.dribble.mode!=='hold')return verifyPose(sandbox,data)
   // Match the original location before a floor correction can change Y.
-  const change=ground.find(({bounds:[lo,hi]})=>a.p.every((v,i)=>v>=lo[i]&&v<=hi[i]))
+  const change=groundAt(ground,a.p)
   if(!change)return verifyPose(sandbox,data)
   const held=[a.held,a.device?.offhand?.id].filter((v):v is string=>!!v)
   const ignore=['player',...held]
@@ -502,8 +553,22 @@ function verifyRestore(sandbox:World,data:Save,changes?:Resurfacing[],ground?:Gr
     const [x,y,z]=a.p
     let at:Vec
     if('fallback' in change){
-      if(typeof change.fallback==='string')at=sandbox.landing(sandbox.defs.get(change.fallback)!).p
-      else{
+      if(typeof change.fallback==='string'){
+        at=sandbox.landing(sandbox.defs.get(change.fallback)!).p
+        const r=change.regrade
+        if(r){
+          // A lowered yard may contain a roof or an upper footbridge.
+          // Require a signed face within its surveyed floor interval.
+          // Keep XZ unless the new post, stairs or delivery van occupy it.
+          for(const floor of replacementFaces(sandbox,r,a.p)){
+            const candidate:Vec=[x,floor.y+.015,z]
+            const hit=p.support(candidate,.06,.09,ignore)
+            if(hit?.id!==floor.id||p.standBlocker(candidate,ignore)||p.waterAt(candidate))continue
+            at=candidate
+            break
+          }
+        }
+      }else{
         // A relocated trunk or post can invalidate a single square metre.
         // Use the surveyed adjacent foothold, never a distant destination.
         at=[...change.fallback]

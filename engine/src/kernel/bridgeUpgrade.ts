@@ -91,9 +91,9 @@ export function refitBridge(w:World,data:Save){
     return targets.filter(t=>t.side<=2.7&&Math.abs(y-t.at[1])<.24).sort((u,v)=>u.side-v.side)
   }
   for(const e of w.rides){
-    const id=e.id,v=data.state.vehicles[id],r=e.ride!,body=data.objects[id]
+    const id=e.id,v=data.state.vehicles[id],r=e.ride!,body=data.objects[id],tow=data.state.collection
     if(v.service||v.fall||v.axles?.air||v.axles?.falling||v.coast?.slide||r.cart||
-       a.transition?.host===id||a.righting?.id===id||a.seated?.host===id||data.state.collection?.owner===id)continue
+       a.transition?.host===id||a.righting?.id===id||a.seated?.host===id||tow?.owner===id&&(tow.train.length||tow.pending.length))continue
     const original=vehicleFoot(body.p,r,v.yaw,v.pitch,v.roll)
     const targets=column(original)
     if(!targets?.length)continue

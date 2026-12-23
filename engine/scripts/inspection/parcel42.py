@@ -10,6 +10,9 @@ import sys
 sys.path.insert(0, str(Path(__file__).resolve().parents[3]/'tools/gamekit'))
 import truck_ride as truck
 
+sys.path.insert(0, str(Path(__file__).resolve().parent))
+from gzip_stamp import pinned
+
 
 def calibrate(data, ride):
     # Read the same unscaled GLB that the runtime will mount. Include hub
@@ -51,12 +54,16 @@ def build():
     # floor. Use an unloaded handling estimate rather than the seat height.
     cabin = van['ride']['cabin']
     cabin['loadHeight'] = .99
+    # The walk from the parcel lane (huashan.bay) ends at the driver's
+    # step (huashan.driver). Leave nose first, away from the raised dock.
+    van['ride']['access'] = dict(entry=[-999.95, .27, -287.52],
+                                 stand=[-996.396, .27, -289.192], exit=1)
     spec = calibrate(raw, van['ride'])
     model = 'models/'+truck.MODEL+'.glb.gz'
     pack = dict(schema=1, id='campus.parcel42', title='华山 9 栋 · 厢式轻卡',
                 map='campus', requires=['campus.hsroads', 'campus.paths'], models={truck.MODEL: model}, entities=[van])
     print(stats)
-    return {Path('public')/model: gzip.compress(raw, compresslevel=6, mtime=0),
+    return {Path('public')/model: pinned(gzip.compress(raw, compresslevel=6, mtime=0)),
             Path('content/vehicles/hsparcel42.json'): (json.dumps(spec, indent=2, allow_nan=False)+'\n').encode(),
             Path('content/packs/campus.parcel42.json'):
                 (json.dumps(pack, ensure_ascii=False, indent=2, allow_nan=False)+'\n').encode()}

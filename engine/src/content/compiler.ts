@@ -947,7 +947,21 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
             Array.isArray(at)&&at.length===3&&at.every(Number.isFinite)&&g.bounds.every(v=>dist(v,at)<=2)
           if(!valid||'layer' in g||'kind' in g||'maxShift' in g)
             throw Error('invalid-checkpoint-ground')
-        }else if(!layers?.get(g.layer)?.has(g.kind)||!Number.isFinite(g.maxShift)||g.maxShift<=0||g.maxShift>2)
+          if(g.regrade!==undefined){
+            // Reproject only onto an explicitly signed, single replacement
+            // floor band. Its adjacent travel anchor is the last resort.
+            const r=g.regrade,anchor=typeof at==='string'?entities.get(at)?.p:undefined
+            const drive=typeof r?.driveway==='string'?entities.get(r.driveway):undefined
+            if(!anchor||!r||!Array.isArray(r.cover)||!r.cover.length||
+              r.driveway!==undefined&&(!drive?.anchor?.travel||plane(anchor,drive.p)>20)||
+              r.cover.some(k=>!layers?.get(r.layer)?.has(k))||
+              !Array.isArray(r.band)||r.band.length!==2||!r.band.every(Number.isFinite)||
+              r.band[0]>=r.band[1]||r.band[1]-r.band[0]>2||
+              anchor[1]<r.band[0]||anchor[1]>r.band[1]||
+              [0,2].some(i=>anchor[i]<g.bounds[0][i]||anchor[i]>g.bounds[1][i]))
+              throw Error('invalid-checkpoint-ground')
+          }
+        }else if('regrade' in g||!layers?.get(g.layer)?.has(g.kind)||!Number.isFinite(g.maxShift)||g.maxShift<=0||g.maxShift>2)
           throw Error('invalid-checkpoint-ground')
       }
     }

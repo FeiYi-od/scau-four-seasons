@@ -69,6 +69,14 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
     cove.p=[183.9,.92,455.62]
     const stock=fleet.entities.find(e=>e.id==='fleet.stock.139')
     const places=prior.find(s=>s.file==='content/campus/locations.json')!.data as Pack
+    // The old west plaza predates the east planter rail at the departure.
+    const terrace=places.entities.find(e=>e.id==='campus.xy.fan')!
+    // The adapter extends corridors only when the destination lies
+    // outside the last sample. Restore the pre-rail corridor too.
+    const spur=places.paths!.find(p=>p.destination===terrace.id)!.points
+    if(spur.at(-1)![0]!==terrace.p[0])throw Error('Missing west plaza extension')
+    spur.pop()
+    terrace.p=[-1120.6039,-2.873,-412.6644]
     const crossing=places.entities.find(e=>e.id==='campus.zijing')!
     crossing.p=[289.5,2.7375,487.68]
     crossing.anchor!.target=[301.4987,3.8775,487.5043]

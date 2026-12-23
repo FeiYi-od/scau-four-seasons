@@ -28,7 +28,7 @@
 
 **[走过精修紫荆桥](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#campus.zijing)**　从西侧蓝牌上桥，沿藤架外的人行道步行。骑小蓝走花槽内侧的非机动车道，开车可从西接路感受减速带。[桥面、物理与路测](docs/model-deviations/zijing-bridge.md#主游戏装配)
 
-**[去华山快递站开轻卡](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#huashan.driver)**　到蓝色厢式轻卡车门旁按 **E** 上车。驾驶中可以在手机「紫荆出行」里选择「重置车辆」。
+**[去华山快递站开轻卡](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#huashan.driver)**　到蓝色厢式轻卡车门旁按 **E** 上车。驾驶中可以在手机「紫荆出行」里选择「重置车辆」。也可以走进[取件区](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#huashan.shelves)，或去[华山下院](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#huashan.shedwalk)沿 49 级楼梯上到校道。
 
 **[西北广场自由清运](https://kevinyoung-kw.github.io/scau-four-seasons/play.html#clean.start)**　按 **E** 骑上青柠清运车，按 **T** 开启接桶，再从分类桶旁经过。按 **Y** 逐个松开尾桶。原地巡回的示范车已移到[可选示例](engine/docs/collection.md)。
 

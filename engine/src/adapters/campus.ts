@@ -23,9 +23,20 @@ const identities:Record<string,{name:string;category:string;short?:string}>=exis
 // Expand before validation so the engine keeps one migration protocol.
 type Upgrade=NonNullable<Input['upgrades']>[number]
 function checkpointRules(file:string,slabs:string[]):Upgrade[]{
-  const rows:(Upgrade&{baySets?:string[]})[]=read(file)
+  const rows:(Upgrade&{baySets?:string[];groundSets?:string[]})[]=read(file)
   let sets:Record<string,Record<string,Vec>>|undefined
-  return rows.map(({baySets,...row})=>{
+  let surfaces:Record<string,NonNullable<Upgrade['onGroundChange']>>|undefined
+  return rows.map(({baySets,groundSets,...row})=>{
+    if(groundSets){
+      if(!Array.isArray(groundSets)||!groundSets.length||new Set(groundSets).size!==groundSets.length)
+        throw Error('Invalid ground history')
+      const all=surfaces??=read('content/campus/ground-history.json')
+      row.onGroundChange=[...row.onGroundChange??[],...groundSets.flatMap(key=>{
+        if(typeof key!=='string'||!Object.hasOwn(all,key)||!Array.isArray(all[key])||!all[key].length)
+          throw Error('Unknown ground history '+key)
+        return all[key]
+      })]
+    }
     // The old northern parking apron now spans several coplanar boxes.
     // Restore only those original supports. Ramp and underground surfaces
     // must never be treated as garden fill, even at the same XZ.
