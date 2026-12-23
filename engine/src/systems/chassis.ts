@@ -57,7 +57,9 @@ function contactSpeed(speed:number,yaw:number,mileage:number,contact?:Witness){
   const inward=contact?Math.min(0,Math.sign(speed)*dot(forward(yaw),contact.normal)):0
   const along=Math.max(0,1-inward*inward)
   const remaining=Math.min(Math.abs(speed)*along,mileage/DT)
-  return remaining<1e-5?0:Math.sign(speed)*remaining
+  // Sub-millimetre/second corrections from a pinned load are contact
+  // jitter. Do not keep the motor creeping against a stopped crate.
+  return remaining<.001?0:Math.sign(speed)*remaining
 }
 
 export function advanceChassis(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,

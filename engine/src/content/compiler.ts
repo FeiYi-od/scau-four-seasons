@@ -523,8 +523,10 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
         // A low, open racing cockpit is entered over the side sill.
         // Its final step can be above the bucket but below the eye.
         const stepLimit=ride.cabin.yoke&&!door&&ride.seat[1]<.25?eye[1]:ride.seat[1]
-        if(ride.pedals||!ride.steeringPivot||!ride.frontHub||!ride.rearHub||track<.62||track>w||track>1.4*ride.wheelbase||
-          ride.cabin.tyres?.some(({width,outset})=>width>=track||Math.abs(outset)>=track*.5)||
+        const rear=ride.cabin.rearTrack??track
+        if(ride.pedals||!ride.steeringPivot||!ride.frontHub||!ride.rearHub||
+          trike&&ride.cabin.rearTrack!==undefined||[track,rear].some(t=>t<.62||t>w||t>1.4*ride.wheelbase)||
+          ride.cabin.tyres?.some(({width,outset},i)=>Math.max(width,2*Math.abs(outset))>=(i<2?track:rear))||
           steeringRatio<1||ride.wheelbase>l||Math.abs(ride.rearHub[2]-ride.frontHub[2]-ride.wheelbase)>.02||
           ![ride.seat,ride.foot,ride.grip,ride.steeringPivot].every(fits)||eye[1]<=ride.seat[1]||
           !(fits(eye)||trike&&eye[1]<=ride.seat[1]+.85&&fits([eye[0],ride.seat[1],eye[2]]))||

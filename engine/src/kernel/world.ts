@@ -19,7 +19,7 @@ import {tailShape,gateTicks} from './vehicleShell'
 import {loadTarget,loadingGuide,tailFocus} from '../systems/freight'
 import {basketGrip,basketLoad,basketPickup,relocateBasket} from '../systems/basket'
 import {parcelLift} from '../systems/parcelLift'
-import {advanceCollection,fallenInReach,liftBins,reverseTrain,startCollection,toggleTow,unload} from '../systems/collection'
+import {advanceCollection,detachForRecovery,fallenInReach,liftBins,patrol,reverseTrain,startCollection,toggleTow,unload} from '../systems/collection'
 import {advanceTraffic,reliefSlot} from '../systems/shuttleFoot'
 import {hailPoint} from '../systems/shuttleCall'
 import {boardService,dispatch,journey,services,startService,stopAt,requestPickup,cancelPickup,borrowWheel,returnWheel} from '../systems/shuttleService'
@@ -1903,6 +1903,7 @@ export class World{
       if(!exit||!p.canStand(exit.walk,id))continue
       // No writes until a complete pose (including a way out) is valid.
       const moved=new Map<string,Vec>([[id,center],['player',playerSensorPoint(driver)]])
+      detachForRecovery(this.state,id,yaw,this.emit.bind(this))
       p.warp(id,center,q)
       for(const item of load){
         p.warp(item.key,item.point,item.q)
@@ -3081,7 +3082,7 @@ export class World{
       // Kinematic velocities are a consequence of consecutive poses.
       // A zero-time terrain refresh can clear those velocities. Avoid a
       // second quaternion normalisation for an identical parked pose.
-      if(drive&&dist(v.p,p.p(k))===0){
+      if((drive||p.wheelieBins.has(k)||k===patrol)&&dist(v.p,p.p(k))===0){
         const same=p.q(k)
         if(v.q.every((x,i)=>x===same[i]))continue
       }

@@ -9,7 +9,8 @@ type Spec=NonNullable<Entity['ride']>
 // Save records retain their existing FL/FR/RL/RR layout. A single
 // steering wheel occupies both front slots but has just one contact.
 export const frontTrack=(s:Spec)=>s.cabin?.trike?0:(s.cart??s.cabin!).track
-export const hubX=(s:Spec,i:number)=>(i%2?1:-1)*.5*(i<2?frontTrack(s):s.cart?.rearTrack??s.cabin!.track)
+export const rearTrack=(s:Spec)=>s.cart?.rearTrack??s.cabin!.rearTrack??s.cabin!.track
+export const hubX=(s:Spec,i:number)=>(i%2?1:-1)*.5*(i<2?frontTrack(s):rearTrack(s))
 export function cornerSteer(s:Spec,steer:number,index:number){
   if(index>=2||!steer)return 0
   if(s.cabin?.trike)return steer

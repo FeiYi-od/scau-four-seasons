@@ -6,7 +6,7 @@ import {approach,clamp,delta,dot,forward,right,vadd} from '../kernel/math'
 import {toVehicle} from './riding'
 import {tyre} from './axles'
 import {tyreSection} from './tyreSection'
-import {cornerSteer,frontTrack} from './cabin'
+import {cornerSteer,frontTrack,rearTrack as rearSpacing} from './cabin'
 
 type Spec=NonNullable<Entity['ride']>
 export type RoadFit={p:Vec;pitch:number;roll:number;springs:Corners;axles?:Axles}
@@ -18,7 +18,7 @@ export const strutLimit=(s:Spec)=>s.cart?.022:s.cabin?.springTravel??springTrave
  * can extend only to its droop limit, never pull the body into the floor. */
 export function roadFit(p:Physics,s:Spec,foot:Vec,base:Vec,yaw:number,
  v:Pick<Vehicle,'yaw'|'pitch'|'roll'|'springs'|'axles'>,steer:number,speed:number,dt:number,loadRoll:number,park=false):RoadFit|string{
-  const track=frontTrack(s),rearTrack=s.cart?.rearTrack??s.cabin!.track,r=s.wheelRadius,b=s.wheelbase
+  const track=frontTrack(s),rearTrack=rearSpacing(s),r=s.wheelRadius,b=s.wheelbase
   const rf=s.frontRadius??r
   const stroke=strutLimit(s)
   const parkedPitch=s.cart?.415:.18

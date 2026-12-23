@@ -43,6 +43,17 @@ export function toggleTow(s:TravelState){
   c.pending=[]
   notice(s,c.enabled?'自动接桶已开启':c.train.length?'停止接桶，已挂的桶仍保留':'自动接桶已关闭')
 }
+// A towing bridle is external to the load bay. Never drag a convoy
+// through scenery when its tractor is lifted onto a different surface.
+// Call only after the destination and the driver's exit have been reserved.
+export function detachForRecovery(s:TravelState,id:string,yaw:number,emit:Emit){
+  const c=s.collection
+  if(!c||c.owner!==id)return
+  if(c.train.length||c.pending.length)release(s,0,'recovery',emit)
+  c.load=0
+  c.lastYaw=yaw
+  delete c.parked
+}
 export function unload(s:TravelState,emit:Emit){
   const c=s.collection!
   if(c.train.length)release(s,c.train.length-1,'manual',emit)

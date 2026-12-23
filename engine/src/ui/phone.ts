@@ -545,8 +545,10 @@ export class Phone{
   rideReset(){
     const id=this.w.actor.riding,vehicle=id&&this.w.defs.get(id)
     if(!vehicle)return row('dismiss','back','返回游戏')
+    const tow=this.w.state.collection
+    const tail=tow?.owner===id&&tow.train.length?'拖挂的桶会留在原地。':''
     return cap(vehicle.name)+row('dismiss','back','保持原位','继续自己操控')+
-      row('ride-reset-confirm:'+id,'undo','确认重置','随车移至附近空地。附近无法停放时，尝试返回原车位。')
+      row('ride-reset-confirm:'+id,'undo','确认重置','你和车会移到附近空地，停不下时尝试原车位。'+tail)
   }
   private drivingTools(){
     const dest=this.tracker.destination

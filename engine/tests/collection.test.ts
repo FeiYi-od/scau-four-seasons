@@ -95,7 +95,8 @@ test('plaza: compact, collision-free train, saved links, one moving release and 
     assert.equal(fallenInReach(w.state,w.physics),undefined)
     w.run({type:'look',yaw:1.266,pitch:-.3})
     w.run({type:'move',forward:1,right:0})
-    for(let i=0;i<93&&w.actor.p[0]>131.55;i++)w.step()
+    const approach=w.defs.get('clean.start')!.p[0]+33.05
+    for(let i=0;i<93&&w.actor.p[0]>approach;i++)w.step()
     w.run({type:'move',forward:0,right:0})
     w.advance(22)
     assert(fallenInReach(w.state,w.physics))
@@ -188,6 +189,52 @@ test('every rig backs into a loose bin, pushes without overlap and pulls away un
       assert.equal(tow.train.length,0,key)
     }finally{w.dispose()}
   }
+})
+
+test('a preview convoy already on the move survives the plaza layout update',()=>{
+  const w=mount()
+  try{
+    w.advance(332)
+    const saved=w.save(),chain=w.state.collection!.train.slice()
+    assert.equal(chain.length,5)
+    const points=chain.map(id=>w.position(id))
+    saved.compatibility=saved.version='616fba33a49f904f8148b19b8fdb616d869738daad3bf391e7ea490087a36433'
+    w.advance(24)
+    assert.equal(w.resume(saved),'upgrade')
+    assert.equal(w.actor.riding,bike)
+    assert.deepEqual(w.state.collection!.train,chain)
+    for(const [i,id] of chain.entries())assert(plane(points[i],w.position(id))<.0001)
+    w.advance(6)
+    clear(w)
+  }finally{w.dispose()}
+})
+
+test('reset: keep the entire hitch on failure, leave the bins behind on success',t=>{
+  const w=mount()
+  t.after(()=>w.dispose())
+  w.advance(332)
+  assert.equal(w.state.collection!.train.length,5)
+  w.run({type:'move',forward:0,right:0,brake:true})
+  w.advance(150)
+  const train=w.state.collection!.train.slice()
+  assert(train.length>=5)
+  const parked=train.map(id=>w.position(id)),before=w.position(bike)
+  const blocked=t.mock.method(w.physics,'dryEdge',()=> 'edge.water')
+  const denied=w.run({type:'recoverRide',id:bike})
+  assert(denied.some(e=>e.type==='command.rejected'))
+  assert(!denied.some(e=>e.type==='tow.released'))
+  assert.deepEqual(w.state.collection!.train,train)
+  blocked.mock.restore()
+  const moved=w.run({type:'recoverRide',id:bike})
+  assert(moved.some(e=>e.type==='vehicle.recovered'))
+  assert.equal(moved.filter(e=>e.type==='tow.released').length,1)
+  assert(plane(before,w.position(bike))>.4)
+  assert.equal(w.actor.riding,bike)
+  assert.deepEqual(w.state.collection!.train,[])
+  w.advance(45)
+  for(const [i,id] of train.entries())assert(plane(parked[i],w.position(id))<.05,id)
+  w.load(w.save())
+  clear(w)
 })
 
 test('backing up moves the whole train and preserves the hitch gap',()=>{

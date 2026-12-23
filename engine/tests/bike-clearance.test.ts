@@ -121,6 +121,13 @@ for(const bike of bikes){
             if(now.metres>22){verified=true;break}
             continue
           }
+          // At the shallower lip a narrow fork can clear the edge with both
+          // wheels. Require a complete climb in that case. The taller lip
+          // must still exercise a real scrape and the steering escape below.
+          if(height===.245&&!first&&now.metres>22){
+            assert(Math.abs(now.p[1]-(height+.003))<.005&&now.speed>5)
+            verified=true;break
+          }
           if(!first&&event('vehicle.scraped'))first=step
           if(!first)continue
           if(step===first+HZ)w.request({type:'move',forward:1,right:-1},'player')

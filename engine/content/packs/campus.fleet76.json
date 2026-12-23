@@ -639,24 +639,25 @@
             "normal": [0, 0.3146, 0.9492],
             "size": [0.091, 0.039]
           },
-          "track": 1.56,
+          "track": 1.61,
+          "rearTrack": 1.51,
           "headlights": [],
           "tyres": [
             {
-              "width": 0.29,
-              "outset": 0.025
+              "width": 0.290039,
+              "outset": 0
             },
             {
-              "width": 0.29,
-              "outset": 0.025
+              "width": 0.290039,
+              "outset": 0
             },
             {
-              "width": 0.39,
-              "outset": -0.025
+              "width": 0.389648,
+              "outset": 0
             },
             {
-              "width": 0.39,
-              "outset": -0.025
+              "width": 0.389648,
+              "outset": 0
             }
           ]
         },

@@ -87,7 +87,7 @@ export function skid(p:Physics,e:Entity,hit:string,old:Vec,v:Vehicle,fit:RoadFit
     // The small cosine correction keeps a loaded strut within stroke.
     const raise=axis?Math.abs(Math.sin(pitch)-Math.sin(fit.pitch))*b*.5+
       Math.max(0,Math.cos(fit.pitch)-Math.cos(pitch))*
-      ((r+springTravel)*Math.cos(fit.roll)+s.cabin!.track*.5*Math.abs(Math.sin(fit.roll))):amount
+      ((r+springTravel)*Math.cos(fit.roll)+Math.max(s.cabin!.track,s.cabin!.rearTrack??0)*.5*Math.abs(Math.sin(fit.roll))):amount
     const q:Vec=[fit.p[0],fit.p[1]+raise,fit.p[2]]
     if(clear(q,pitch))return
     return {p:q,pitch,raise,roll:fit.roll}

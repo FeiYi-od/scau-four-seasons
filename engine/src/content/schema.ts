@@ -87,7 +87,8 @@ const ride = z.strictObject({
   cabin:z.strictObject({
     deck:z.array(z.tuple([z.number().min(-1).max(1),positive])).min(2).max(10).optional()
       .describe('Walkable body profile [longitudinal position as fraction of half-length, top in metres above road]. From nose (-1) through roof to tail (+1).'),
-    track:positive,eye:vec,entry:z.array(vec).min(1).max(16),headlights:z.array(vec).max(8),
+    track:positive,rearTrack:positive.optional().describe('Rear hub spacing if different from the front track, in metres.'),
+    eye:vec,entry:z.array(vec).min(1).max(16),headlights:z.array(vec).max(8),
     tyres:z.tuple([tyreSection,tyreSection,tyreSection,tyreSection]).optional()
       .describe('FL, FR, RL, RR tread widths and offsets in metres. Positive outset moves the section outboard of the steering pivot.'),
     trike:z.strictObject({front:singleTread,rear:z.tuple([tyreSection,tyreSection])}).optional()

@@ -121,7 +121,7 @@
       "placements": "967ee310bcb668835f3b35ce0a9cbe98c92cf0588bac30c6889e02bafec63326",
       "plantings": "c9569a83eb2c7c0f53432b6289f222e47a76e1f25513916985563d5f1b0bd727",
       "roads": "c6d793307687fc8a753a09884962bae443595afe31019f65f38dd5d354936bc7",
-      "stations": "15c36a56dea0ded257f98455d30141cf3c66d8aeac524c9fb09d3c558f9ff085"
+      "stations": "16132789a8cdd76a5b02c31f3c337d3b7efeec683e05a148023b83c4c360fcbd"
     },
     "scale": 8,
     "schema": 1,
@@ -135,7 +135,7 @@
         316,
         652
       ],
-      "bytes": 735584,
+      "bytes": 735316,
       "file": "sector--12-324.bin.gz",
       "places": [
         "arena.garage.entry",
@@ -161,7 +161,7 @@
         "park.walk",
         "sport.bird.4"
       ],
-      "sha256": "8e31ef3c2c77709491c511bfca3f4a1a7a0e14ec6b8768e533a13bb72ca8b0d4"
+      "sha256": "32c70f8f83fdf8ac9bbb6d6fab9a1135d2c6a631a0647e8b5efda5bc49e7fbf9"
     },
     {
       "box": [
@@ -854,12 +854,12 @@
         96,
         604
       ],
-      "bytes": 252106,
+      "bytes": 252098,
       "file": "sector--112-396.bin.gz",
       "places": [
         "campus.pool"
       ],
-      "sha256": "31878a298958a4bdbf905dfc5d83d4ab220db260b398e26225dcd4548e107c89"
+      "sha256": "a581b1daf70e9764befe8d587ac0de69dfb1fec6ae9d4483abf1a1f66bb6d3b4"
     },
     {
       "box": [
