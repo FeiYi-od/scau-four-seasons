@@ -18,6 +18,8 @@ import annex
 import finish
 import eaves
 import greenery
+import canvas
+import surfaces
 
 
 def rgb(code):
@@ -43,7 +45,11 @@ def mat(key):
     if glow:
         p.inputs['Emission Color'].default_value=color
         p.inputs['Emission Strength'].default_value=glow
-    if noise:
+    if key.startswith(('篷布/','压边/')):
+        surfaces.fabric(m,key)
+    elif key.startswith('木梯'):
+        surfaces.wood(m,key)
+    elif noise:
         coord=n.new("ShaderNodeTexCoord")
         coord.location=(-1020,0)
         grit=n.new('ShaderNodeTexNoise')
@@ -58,7 +64,7 @@ def mat(key):
             stop.position=pt
             stop.color=tuple(min(1,u*k) for u in color[:3])+(1,)
         link(grit.outputs['Fac'],ramp.inputs['Fac'])
-        if key in ('原浆抹平水泥','路面拉毛混凝土','草地','拼缝人造草','编织蓝篷'):
+        if key in ('原浆抹平水泥','路面拉毛混凝土','草地','拼缝人造草'):
             # Two-scale aggregate and independent roughness reveal grazing light.
             mix=n.new('ShaderNodeMixRGB')
             mix.blend_type='MULTIPLY'
@@ -165,6 +171,8 @@ def geometry():
             data.materials.append(mat(color))
         data.polygons.foreach_set("material_index",mids)
         data.polygons.foreach_set("use_smooth",soft)
+        if name in canvas.UV:
+            surfaces.unwrap(data,name)
         data.update()
         obj=bpy.data.objects.new(name,data)
         place(group,obj)
@@ -174,7 +182,7 @@ def geometry():
             ('夹芯板',.0014),('路缘',.004),('路边/道牙',.005),('门头/封边',.0025),
             ('背板',.0013),('货架/层板',.0012),('货架/长横梁',.0014),
             ('蓝篷/脚管',.001),('门头/白底',.001),('沿街柜/散热',.001),
-            ('木梯',.003),('压板',.001),('天沟',.002),('顺丰/牌座',.002),
+            ('压板',.001),('天沟',.002),('顺丰/牌座',.002),
             ('京东/红牌',.002),('灭火器',.003),('地坪/分缝',.0009)
         ] if token in name),0)
         if width:
@@ -239,7 +247,9 @@ def studio():
         ('Overview',(12.61,-17.38,29.91),(18,-.83,.68),26,.04),
         ('Carriers',(24.115,-9.962,1.469),(31.19,-9.905,1.351),22,.38),
         ('SF',(28.36,-5.646,1.83),(30.868,-6.343,2.061),35,.39),
-        ('JD',(28.904,-12.958,1.053),(31.24,-13.562,.496),36,.35)]
+        ('JD',(28.904,-12.958,1.053),(31.24,-13.562,.496),36,.35),
+        ('Cloth',(28.54,-6.265,1.59),(30.88,-7.13,1.32),32,.90),
+        ('Hem',(28.51,-.506,.984),(30.94,-1.38,.699),32,.43)]
     for idx,(name,eye,p,f,ev) in enumerate(shots):
         data=bpy.data.cameras.new(name)
         data.lens=f
@@ -273,7 +283,7 @@ def export(out,context=False):
                          for ob in col.objects if ob.type=='MESH')
     print('MESH STATS',stats,flush=True)
     (out/'groups.json').write_text(json.dumps(stats,ensure_ascii=False,indent=2),encoding='utf8')
-    # Bake only base colour, roughness and metalness into the portable copy.
+    # Keep packed canvas textures and leaf colours in the portable copy.
     bpy.ops.object.select_all(action='DESELECT')
     root.select_set(True)
     for group,col in groups.items():
@@ -282,19 +292,26 @@ def export(out,context=False):
         for ob in col.objects:
             if ob.type in {'MESH','EMPTY'}:
                 ob.select_set(True)
-    for m in materials.values():
+    for m in bpy.data.materials:
+        if not m.node_tree or m.name.startswith(('篷布/','压边/')):
+            continue
+        if m.name.startswith('树皮/近景'):
+            nodes=m.node_tree.nodes
+            normal=next(n for n in nodes if n.type=='NORMAL_MAP')
+            m.node_tree.links.new(normal.outputs[0],nodes.get('Principled BSDF').inputs['Normal'])
+            continue
         for link in list(m.node_tree.links):
             if link.to_node.type=='BSDF_PRINCIPLED':
                 m.node_tree.links.remove(link)
     bpy.ops.export_scene.gltf(filepath=str(out/'station.glb'),export_format='GLB',
                               export_animations=False,export_cameras=False,export_lights=False,
-                              export_texcoords=False,use_selection=True,export_yup=True)
+                              export_texcoords=True,export_vertex_color="ACTIVE",use_selection=True,export_yup=True)
     if context and '06 林带参照' in groups:
         for ob in groups['06 林带参照'].objects:
             ob.select_set(True)
         bpy.ops.export_scene.gltf(filepath=str(out/'context.glb'),export_format='GLB',
                                   export_animations=False,export_cameras=False,export_lights=False,
-                                  export_texcoords=False,use_selection=True,export_yup=True)
+                                  export_texcoords=True,export_vertex_color="ACTIVE",use_selection=True,export_yup=True)
 
 
 if __name__=='__main__':
@@ -320,6 +337,8 @@ if __name__=='__main__':
         with kit.area("06 林带参照"):
             greenery.build()
     geometry()
+    if not opt.bare:
+        greenery.plant(bases['06 林带参照'],mat)
     studio()
     bpy.context.preferences.filepaths.save_version=0
     bpy.ops.wm.save_as_mainfile(filepath=str(opt.out/'station.blend'),compress=True)

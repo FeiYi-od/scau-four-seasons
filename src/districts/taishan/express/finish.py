@@ -40,17 +40,7 @@ def counters():
 
 
 def awning():
-    # Border webbing and spaced grommets bind the curtains to the outer posts.
     with frame(31,6,0,-pi/2):
-        for x,w in [(0,.44),(6.75,1.48),(12.2,1.83)]:
-            for side in (x+.026,x+w-.026):
-                for z in (.22,.68,1.19,1.69,2.21,2.68):
-                    # Evaluate the same stitched ripples as annex.cloth().
-                    t=side-x
-                    r=.032*sin(13*t+sin(1.6*z+t))+.018*sin(27*t+z*2)+.011*sin(46*t-3*z)
-                    r-=.058*sin(pi*t/w)*sin(pi*((z-.331)/2.476 if z>.33 else (z-.011)/.32))
-                    rod('蓝篷/鸡眼',(side,r+.019,z),(side,r-.019,z),.014,ZINC,14)
-                    rod('蓝篷/内孔',(side,r-.019,z),(side,r-.021,z),.007,DARK,14)
         for x in (0,4,8,10,14,18):
             for z in (2.222,2.799):
                 rod('侧棚/管箍',(x,0,z-.029),(x,0,z+.029),.041,IRON,16)
@@ -58,11 +48,6 @@ def awning():
             for i in (-1,1):
                 for j in (-1,1):
                     rod('侧棚/锚固',(x+.05*i,.05*j,.021),(x+.05*i,.05*j,.041),.01,ZINC,6)
-        for j in range(9):
-            z=.232+.309*j
-            for u in (13.324,13.905):
-                y=-.50+z*.13
-                rod('木梯/螺钉',(u,y-.023,z),(u,y-.026,z),.009,IRON,8)
         for j in range(22):
             box('侧棚/踏口防滑槽',(15.30,-1.251+j*.054,-.0097),(4.53,.006,.0009),'#898A83')
 

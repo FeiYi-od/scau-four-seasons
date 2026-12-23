@@ -9,12 +9,36 @@ scene = bpy.context.scene
 deps = bpy.context.evaluated_depsgraph_get()
 scene.frame_set(1)
 names = [o.name for o in scene.objects if o.type == 'MESH']
-assert len(scene.timeline_markers)==11
+assert len(scene.timeline_markers)==13
 assert not [x for x in names if any(t in x for t in ('纸箱','包裹','贴纸','编织袋','货车','广告'))]
 for tag in ('蓝白柜/终端','黄柜/终端','京东/JDL','京东/快递','顺丰/标圈','顺丰/字','门楣/校徽与校名',
             '货架/端架斜拉杆','取件机/读码窗','寄件台/台板','风扇/叶片','路牌/中文'):
     assert any(tag in x for x in names), tag
 assert not [x for x in bpy.utils.blend_paths(absolute=True) if not Path(x).exists()]
+
+# 幕布、树皮的图像嵌在工程内，UV 与网格分开做检查。
+for name in ('蓝篷/编织围布','蓝篷/遮阳布'):
+    data=scene.objects[name].data
+    assert len(data.uv_layers.active.data)==len(data.loops)
+for name in ('蓝篷/金属孔圈','蓝篷/穿孔绑绳','蓝篷/热合筋','靠梯/人字撑','靠梯/六角帽'):
+    assert name in names
+feet=scene.objects['靠梯/外梁'].data.vertices
+assert abs(min(v.co.z for v in feet)+.010)<.001
+images=['TS-sheet-N.png','TS-sheet-ORM.png']
+if '环境/近景树干' in names:
+    images.extend(('TS-bark-N.png','TS-bark-C.png'))
+    branches=[o for o in scene.objects if o.name.startswith('环境/校门枝叶')]
+    prototypes={o.data for o in branches}
+    assert len(prototypes)<len(branches)
+    assert all(ob.color_attributes.get('Color') for ob in prototypes)
+    assert scene.objects['环境/近景树干'].data.uv_layers.active.name=='Bole'
+    # 机位前方靠梯和树干分离。测量值只对应这次独立件。
+    tree=scene.objects['环境/近景树干'].data.vertices
+    assert min((v.co.y+8.13)**2+(v.co.x-30.50)**2 for v in tree if v.co.z<.1)<.08
+    print('SHARED',len(prototypes),'INSTANCES',len(branches))
+for name in images:
+    assert bpy.data.images[name].packed_file, name
+print('EMBEDDED',images)
 
 # Six paths in the local frame. Check the centre and both shoulders.
 routes={
@@ -41,4 +65,4 @@ for path,points in routes.items():
                 count+=1
 print('ROUTES',len(routes),'RAYS',count,'ISSUES',len(errors),errors[:7])
 assert not errors
-print('OK',len(names),'mesh groups, 11 cameras')
+print('OK',len(names),'mesh groups, 13 cameras')

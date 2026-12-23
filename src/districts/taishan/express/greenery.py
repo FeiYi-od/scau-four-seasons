@@ -1,22 +1,138 @@
 # SPDX-License-Identifier: GPL-3.0-only
-"""片头林带和街树，供试装布光。坐标、株数及树形均为估计，不替换校区植被。"""
-from math import cos, sin, sqrt, tau
+"""在独立参照层复用五山校门木本库。树种、数量、树位为实拍估计。"""
+from math import cos, sin, tau, pi
+from pathlib import Path
 from random import Random
+import sys
 
 from kit import material, mesh
+
+_rings = []
+_tubes = {}
+
+# 这两个模块是校门工程的同级脚本。不要把它们的路径留给站体其他模块。
+_ROOT = Path(__file__).resolve().parents[4]
+sys.path.insert(0, str(_ROOT/'models/wushan_gates'))
+try:
+    import trees
+    from geometry import Geometry
+finally:
+    sys.path.pop(0)
+
+_crowns = []
+_wood = ('林木/树皮褐', '林木/树皮灰', '林木/树皮浅')
+for key, code in zip(_wood, ('#655244', '#6A5E50', '#827257')):
+    material(key, code, .87, 0, .68)
+_LIME = material('林木/刷白', '#D8D7C6', .91, 0, .31)
 
 
 def _offset(p, a, distance, rise=0):
     return p[0] + cos(a)*distance, p[1] + sin(a)*distance, p[2] + rise
 
 
-class _Planting:
+def _trunk(name, rings, bark, seed, white):
+    """沿原木本的四圈截面重采样。树皮起伏依树高变化，树腰刷白有独立边界。"""
+    n, steps = 88, 45
+    centers, radii = [], []
+    for ring in rings:
+        c = tuple(sum(a)/len(ring) for a in zip(*ring))
+        centers.append(c)
+        radii.append(sum(sum((u-v)**2 for u, v in zip(p,c))**.5
+                         for p in ring)/len(ring))
+    v, f = [], []
+    for j in range(steps+1):
+        k, t = min(2, j//15), (j-min(2,j//15)*15)/15
+        p = tuple(a+(b-a)*t for a,b in zip(centers[k], centers[k+1]))
+        z = p[2]
+        for i in range(n):
+            a = i*tau/n
+            u = a + .043*sin(3*a+3.4*z + seed) + .021*cos(8*a-6*z)
+            r = radii[k] + (radii[k+1]-radii[k])*t
+            r *= 1 + .024*cos(6*u+seed) + .046*sin(4*u+seed+z*.9)
+            r += .002*sin(21*u+seed) + .004*cos(12*u+2*z) + .0018*cos(35*u-z*5)
+            v.append(_offset(p,a,r))
+            if j:
+                l, m = (j-1)*n+i, (j-1)*n+(i+1)%n
+                f.append((l,m,m+n,l+n))
+    f += [tuple(reversed(range(n))), tuple(range(n*steps,n*(steps+1)))]
+    uv = [((j%n)/n,p[2]+seed*.043) for j,p in enumerate(v)]
+    if white:
+        # 共享边环，无接缝或重叠套筒。
+        row = min(range(1,steps), key=lambda j:abs(v[j*n][2]-1.14))
+        mesh(name, v[:(row+1)*n], f[:row*n]+[f[-2]], _LIME, True)
+        _rings.extend(uv[:(row+1)*n])
+        uv=uv[row*n:]
+        f=f[row*n:-2]+[f[-1]]
+        v=v[row*n:]
+        f=[tuple(i-row*n for i in face) for face in f]
+    _rings.extend(uv)
+    mesh(name, v, f, bark, True)
+
+
+def _tree(x, y, z, h, r, seed, near=False, fig=False, street=False):
+    g = Geometry()
+    (trees.banyan if fig else trees.tree)(g, x, y, z, h, r, seed)
+    bark = _wood[seed % 3]
+    # 棚边直干在 3.6 米以上分杈。单调提高枝点及同位置叶簇，不拉长叶片。
+    def transform(p):
+        if not near:
+            return p
+        dx,dy,dz = (a-b for a,b in zip(p,(x,y,z)))
+        t = max(0,dz/h)
+        crown = .19 if not fig else .135
+        base = 3.74 if not fig else 3.15
+        height = dz if t <= .05 else (base+(h-base)*(t-crown)/(1-crown)
+                 if t>=crown else .05*h+(base-.05*h)*(t-.05)/(crown-.05))
+        # 直径随门冠和树位调整。保留校门树的原有根盘和枝条关系。
+        factor = 1. if fig else .8 + .20*min(1., max(0.,(t-.24)/.19))
+        return x+dx*factor, y+dy*factor, z+height
+
+    for (label, _), (verts, faces) in g.buffers.items():
+        v = [transform(q) for q in verts]
+        if near and label=='EvergreenRoots':
+            # 根盘留在地面。抬高分枝时，不把根翼拉到行人视线处。
+            v = [(a,b,z+.47*(q[2]-z)) for (a,b,_),q in zip(v,verts)]
+        if near and label in ('Evergreen','Banyan'):
+            n = 16 if fig else 10
+            _trunk('环境/近景树干', [v[j:j+n] for j in range(0,4*n,n)], bark,seed,street)
+            v = v[n*4:]
+            faces = [tuple(i-4*n for i in f) for f in faces if min(f)>=4*n]
+        color = _LIME if street and label.endswith('Roots') and not fig else bark
+        name = '环境/校门木本·'+label
+        if label in ('Evergreen','Banyan','EvergreenRoots','BanyanRoots'):
+            # 校门树库用四圈管段扫出主枝与板根。按每圈周长和中心线放样。
+            n = {'Evergreen':6,'Banyan':9,'EvergreenRoots':5,'BanyanRoots':7}[label]
+            uv = _tubes.setdefault(name,[])
+            a = 0
+            while a<len(v):
+                sides = (10 if label=='Evergreen' else 16) if (
+                    not near and not a and label in ('Evergreen','Banyan')) else n
+                prev = None
+                length = .071*a
+                for j in range(4):
+                    row = v[a+j*sides:a+(j+1)*sides]
+                    c = tuple(sum(q)/sides for q in zip(*row))
+                    if prev:
+                        length += sum((d-e)**2 for d,e in zip(c,prev))**.5
+                    prev=c
+                    uv.extend((k/sides,length) for k in range(sides))
+                a += sides*4
+        mesh(name, v, faces, color, True)
+    for kind, variant, pt, scale, rot in g.crowns:
+        _crowns.append((kind,variant,transform(pt),scale,rot))
+
+
+def _shrub(x,y,z,h,r,seed):
+    g=Geometry()
+    trees.shrub(g,x,y,z,h,r,seed)
+    for (_, _mat),(v,f) in g.buffers.items():
+        mesh('环境/灌木枝',v,f,_wood[0],True)
+    _crowns.extend(g.crowns)
+
+
+class _Ground:
     def __init__(self):
-        self.rng = Random(2819)
         self.buffers = {}
-        self.bark = [material('树皮' + str(i), c, rough=.91, noise=.78)
-                     for i, c in enumerate(('#4B4034', '#625443', '#766450'))]
-        self.lime = material('树干涂白', '#DDDCCF', rough=.94, noise=.65)
         self.greens = ['#182F20', '#203A21', '#304D26', '#476028',
                        '#526F33', '#70913A', '#90A94A', '#ABBB59']
 
@@ -26,116 +142,6 @@ class _Planting:
         v.extend(points)
         f.extend(tuple(n+i for i in face) for face in faces)
 
-    def limb(self, p, q, r0, r1, n, color, flare=0):
-        # 两端的截面均垂直于枝轴。干基交错加厚，形成板根。
-        if n == 12 and 31 < p[0] < 37 and -16 < p[1] < -12:
-            self.bole(p, q, r0, r1, color, flare)
-            return
-        x, y, z = (q[i]-p[i] for i in range(3))
-        h = sqrt(x*x + y*y)
-        length = sqrt(h*h + z*z)
-        s, c = (y/h, x/h) if h else (0., 1.)
-        v = []
-        for origin, radius in ((p, r0), (q, r1)):
-            for j in range(n):
-                r = radius * (1+flare*(j % 2)) if origin is p else radius
-                a = j*tau/n
-                u, w = r*cos(a), r*sin(a) / length
-                v.append((origin[0] - u*s - w*c*z, origin[1] + u*c - w*s*z,
-                          origin[2] + w*h))
-        f = [(i, (i+1) % n, (i+1) % n + n, i+n) for i in range(n)]
-        f.extend((tuple(reversed(range(n))), tuple(range(n, n*2))))
-        self.part('环境/树干与枝', color, v, f)
-
-    def bole(self, p, q, r0, r1, color, flare):
-        # 林下红牌旁的树皮纵沟。用独立相位保持相邻截面的轮廓吻合。
-        n, levels = 72, max(3, round((q[2]-p[2])*6))
-        points, faces = [], []
-        for j in range(levels+1):
-            t = j/levels
-            x, y, z = (a+(b-a)*t for a,b in zip(p,q))
-            for i in range(n):
-                a = i*tau/n
-                w = .022*sin(12*a+z*3)+.032*cos(24*a+sin(z*6+a))
-                r = (r0+(r1-r0)*t)*(1+w+flare*(1-t)**2*(.5+.5*cos(6*a)))
-                points.append(_offset((x,y,z), a+.025*sin(z*4), r))
-                if j:
-                    s, u = (j-1)*n+i, (j-1)*n+(i+1)%n
-                    faces.append((s,u,u+n,s+n))
-        faces.extend((tuple(reversed(range(n))),tuple(range(levels*n,(levels+1)*n))))
-        self.part('环境/近景树皮', color, points, faces)
-
-    def tuft(self, p, radius, count, shade, ground=False):
-        # 内层暗叶团遮住枝梢，外层独立披针叶透出光隙。倾角随离枝距离增大。
-        rng = self.rng
-        group = '环境/林下' if ground else '环境/乔木'
-        width, height = radius, radius*rng.uniform(.54, .84)
-        phase = rng.uniform(0, tau)
-        body = [(p[0], p[1], p[2] - .54*height),
-                (p[0], p[1], p[2] + .67*height)]
-        for j in range(9):
-            body.append(_offset(p, phase+j*tau/9, radius*rng.uniform(.46, .76),
-                                rng.uniform(-.24, .28)*height))
-        self.part(group, self.greens[shade-1], body,
-                  [(1, 2+j, 2+(j+1) % 9) for j in range(9)] +
-                  [(0, 2+(j+1) % 9, 2+j) for j in range(9)])
-        for _ in range(count):
-            a = rng.uniform(0, tau)
-            z = rng.uniform(-.87, .98)
-            distance = width * sqrt(1-z*z) * rng.uniform(.44, 1.04)
-            p0 = _offset(p, a, distance, z*height)
-            a += rng.uniform(-.82, .82)
-            size = rng.uniform(.16, .32) * min(1.18, .60+width*.52)
-            span = size * rng.uniform(.17, .32)
-            rise = size * (rng.uniform(-.62, .58) + z*.48)
-            tilt = rng.uniform(-.9, .9)*span
-            center = _offset(p0, a, .45*size, .45*rise + .07*size)
-            left = _offset(center, a+tau/4, span, tilt)
-            right = _offset(center, a-tau/4, span, -tilt)
-            tip = _offset(p0, a, size, rise)
-            tone = shade + round(z*1.3 + rng.uniform(-1.1, 1.4))
-            self.part(group, self.greens[min(7, max(0, tone))],
-                      (p0, right, tip, left), ((0, 1, 2), (0, 2, 3)))
-
-    def tree(self, x, y, z, tier):
-        # 0 远林，1 近坡及蓝篷背后，2 街树。分杈、顶枝和冠层共用一组生长点。
-        rng = self.rng
-        street = tier == 2
-        bark = rng.choice(self.bark)
-        r = rng.uniform(.16, .24) if street else rng.uniform(.11, .21)
-        size = rng.uniform(.88, 1.14)
-        phase = rng.uniform(0, tau)
-        base = (x, y, z-.12)
-        foot = _offset(base, phase, .023, .39)
-        white = _offset(foot, phase, .06, .90)
-        fork = _offset(white, phase+.9, .18, rng.uniform(1.7, 2.42))
-        trunk = self.lime if street else bark
-        self.limb(base, foot, 1.25*r, r, 12, trunk, .42)
-        self.limb(_offset(foot, 0, 0, -.016), white, r, .92*r, 12, trunk)
-        self.limb(_offset(white, 0, 0, -.019), fork, .92*r, .78*r, 12, bark)
-        if street:
-            for j in range(7):
-                end = _offset(base, j*tau/7 + phase, rng.uniform(.44, .77), .103)
-                self.limb(_offset(foot, 0, 0, -.08), end, r*.48, .022, 6, self.bark[0])
-        shade = rng.choice((2, 3, 3, 4)) if not street else rng.choice((3, 4))
-        branches, split, count = ((6, 3, 36), (7, 4, 65), (9, 5, 114))[tier]
-        for i in range(branches):
-            a = phase+i*2.39996
-            base = _offset(fork, 0, 0, -.10)
-            # 后抽出的枝条更高、更直，最高的一枝形成冠顶。
-            t = i/(branches-1)
-            spread = size*(3.3-2.6*t) * (1.13 if street else .99)
-            rise = size*(2.3+3.6*t)
-            mid = _offset(base, a, spread*.33, rise*.55)
-            end = _offset(mid, a+rng.uniform(-.28, .28), spread*.46, rise*.26)
-            self.limb(base, mid, .43*r, .30*r, 7, bark)
-            self.limb(mid, end, .30*r, .17*r, 6, bark)
-            for j in range(split):
-                angle = a + (j-split/2)*.65 + rng.uniform(-.28, .28)
-                pos = _offset(end, angle, rng.uniform(.52, 1.56),
-                              .17*rise+rng.uniform(-.64, .49))
-                self.limb(end, pos, r*.15, .012, 5, bark)
-                self.tuft(pos, rng.uniform(.89, 1.42), count, shade + (t > .68))
 
     def verge(self, x, y):
         """树池附近的短草和落叶。独立种子避免改变上层树冠的投影。"""
@@ -168,89 +174,165 @@ class _Planting:
             mesh(group, v, f, color)
 
 
-def closeup():
-    """红牌后侧的叶丛、地表落叶和纵深林缘。所有坐标在试装参照层。"""
-    p = _Planting()
-    p.rng.seed(195)
-    rand = p.rng.uniform
-    # 以多层枝条和树冠替代镜头平视处的远景空白。
-    for i in range(9):
-        x, y = rand(37.5, 42), -24.6+i*1.36
-        a = (x, y, -.32)
-        b = _offset(a, rand(0,tau), .35, rand(4.1,6.2))
-        p.limb(a,b,.146,.072,10,p.bark[i%3])
-        for j in range(11):
-            t = rand(.12,.88)
-            u = tuple(s+(e-s)*t for s,e in zip(a,b))
-            v = _offset(u, j*2.4, rand(.4,1.24), rand(.4,1.42))
-            p.limb(u,v,.051,.018,6,p.bark[i%3])
-            p.tuft(v,rand(1.04,1.65),75,2+j%3,True)
-    for i in range(38):
-        x,y = rand(33.5,37.3), rand(-18.6,-12.98)
-        z = rand(.42,1.78)
-        p.limb((x,y,-.13),(x,y,z),.035,.012,5,p.bark[0])
-        p.tuft((x,y,z),rand(.55,1.13),54,2+i%3,True)
-    # 近景每一簇由一枝互生小叶构成。中脉起脊，尖端略下垂。
-    for _ in range(390):
-        x,y = rand(31.8,34.95),rand(-16.15,-12.42)
-        a = rand(0,tau)
-        origin = (x,y,-.041)
-        h = rand(.26,.98)
-        p.limb(origin,_offset(origin,a,.18,h),.008,.002,4,'#51602F')
-        for j in range(11):
-            t = 1-.068*j
-            u = _offset(origin,a,.18*t,h*t)
-            phi = a + 2.4*j
-            size = rand(.09,.205)
-            slope = rand(-.36,.56)
-            v = [u]
-            for at, span in ((.33,.19),(.67,.166)):
-                m = _offset(u,phi,size*at,size*(at*slope+.105))
-                v.extend((_offset(m,phi-tau/4,size*span,-.027*size),
-                          m, _offset(m,phi+tau/4,size*span,-.062*size)))
-            v.append(_offset(u,phi,size,(slope-.04)*size))
-            p.part('环境/红牌林缘', p.greens[p.rng.choice((2,3,4,5,6))], v,
-                   ((0,1,2),(0,2,3),(1,4,5,2),(2,5,6,3),(4,7,5),(5,7,6)))
-    for _ in range(690):
-        u = (rand(30.32,31.98),rand(-15.85,-12.18),rand(-.032,-.027))
-        phi = rand(0,tau)
-        size = rand(.029,.138)
-        v = _offset(u,phi,size*.48)
-        p.part('环境/林缘落叶', p.rng.choice(('#9D7844','#AA8951','#5B4C2C','#667333')),
-               (u,_offset(v,phi-tau/4,.21*size,.008),_offset(u,phi,size,.003),
-                _offset(v,phi+tau/4,.21*size,.014)), ((0,1,2),(0,2,3)))
-    p.finish()
-
-
 def build(detailed=True):
-    p = _Planting()
-    rand = p.rng.uniform
-
-    def bank(y):
-        return -.12 + (y-7)*.35
-
-    for n, y, distance, tier in ((10, 14.8, 5.65, 0), (11, 9.7, 5.18, 1)):
+    _crowns.clear()
+    _rings.clear()
+    _tubes.clear()
+    rnd = Random(549)
+    rand = rnd.uniform
+    ground = _Ground()
+    for j,(n, y, step) in enumerate(((10,14.8,5.65),(11,9.7,5.18))):
         for i in range(n):
-            x, v = -13 + i*distance + rand(-.8, .8), y + rand(-1., 1.)
-            p.tree(x, v, bank(v), tier)
+            x,v = -13 + i*step + rand(-.8,.8), y+rand(-1.,1.)
+            _tree(x,v,-.12+(v-7)*.35,rand(8.1,11.),rand(3.3,4.6),31*j+i,near=bool(j))
     for i in range(5):
-        p.tree(rand(39.8, 41.4), -12.5 + i*4.4, -.12, 1)
-    for _ in range(95):
-        x, y = rand(-14, 40), rand(8.0, 12.9)
-        tip = (x, y, bank(y)+rand(.18, .8))
-        p.limb((x+.06, y, bank(y)-.08), tip, .042, .015, 5, p.bark[0])
-        p.tuft(tip, rand(.55, 1.28), 45, 3, True)
-    for x, y in ((-3.1, -8.84), (10.9, -9.48), (18.15, -9.70), (22.8, -8.9)):
-        p.tree(x, y, 0, 2)
-        p.verge(x, y)
-    for x,y in ((31.416,-12.384),(32.04,-14.42),(33.8,-15.26),(36.07,-14.26)):
-        p.tree(x,y,-.03,0)
-    for j in range(15):
-        p.tuft((rand(31.91,34.21),rand(-15.5,-12.5),.075),rand(.18,.39),23,4,True)
-    for i in range(95):
-        p.tuft((rand(31.8,34.6),rand(-15.85,-12.6),rand(.08,.43)),rand(.31,.65),20,3,True)
+        _tree(rand(39.8,41.4),-12.5+i*4.4,-.12,rand(8.6,10.),3.8,483+i,True)
+    for i in range(60):
+        x,y = rand(-14,40),rand(8.0,12.9)
+        _shrub(x,y,-.12+(y-7)*.35,rand(.9,2.1),rand(.7,1.52),410+i)
+    for i,(x,y) in enumerate(((-3.1,-8.84),(10.9,-9.48),(18.15,-9.70),(22.8,-8.9))):
+        _tree(x,y,0,9.3+i*.21,4.21,420+i,True,street=True)
+        ground.verge(x,y)
+    _tree(30.50,-8.13,0,8.36,2.97,31,True)
+    for i,(x,y) in enumerate(((31.516,-12.384),(32.04,-14.42),(33.8,-15.26),(36.07,-14.26))):
+        _tree(x,y,-.033,9.1+.46*i,3.21,533+i,True)
     for i in range(5):
-        p.tree(31.6+i*2.24,-17.14+rand(-.7,.7),-.13,1)
-    p.finish()
+        _tree(31.6+i*2.24,-17.14+rand(-.7,.7),-.13,10.9,4.4,237 if i==1 else 276 if i==3 else 218+i,
+              True,fig=i in (1,3))
     if detailed:
-        closeup()
+        # 林下保留稀疏的第二层树冠，透出枝间光隙。
+        for i in range(11):
+            _shrub(41.+.56*sin(i),-19.4+i*1.7,-.16,3.5+1.8*abs(cos(i)),1.95,684+i)
+        # 红牌背面留出净空。灌木由真实枝梢构成，林下有疏密交错的空隙。
+        for i in range(46):
+            _shrub(rand(31.92,35.02),rand(-15.84,-12.80),-.034,rand(.28,1.14),rand(.35,.69),185+i)
+        for i in range(45):
+            _shrub(rand(34.58,40.), rand(-19.8,-13.43),-.14,rand(1.2,3.4),rand(.86,1.65),352+i)
+        for i in range(430):
+            u = (rand(30.32,31.98),rand(-15.85,-12.18),rand(-.032,-.027))
+            phi = rand(0,tau)
+            size = rand(.029,.138)
+            v = _offset(u,phi,size*.48)
+            if abs(u[0]-31.18-.09*(u[1]+13.62))<.091 and -14.61<u[1]<-12.59:
+                continue
+            leaf=[u]
+            for t,span in ((.27,.154),(.57,.202),(.8,.134)):
+                c=_offset(u,phi,size*t,.004*sin(t*pi))
+                leaf.extend((_offset(c,phi-tau/4,span*size,.003*t),
+                             c,_offset(c,phi+tau/4,span*size,.006*t)))
+            leaf.append(_offset(u,phi,size,.002))
+            ground.part('环境/林缘落叶',rnd.choice(('#997249','#937345','#56442C','#746541')),
+                        leaf,((0,1,2),(0,2,3),(1,4,5,2),(2,5,6,3),
+                              (4,7,8,5),(5,8,9,6),(7,10,8),(8,10,9)))
+    ground.finish()
+
+
+def _shoot(kind, variant, leaf):
+    import bpy
+    from mathutils import Vector
+    source=trees._spray(kind,variant)
+    vs,fs,colors=[],[],[]
+    for (label,key),(verts,faces) in source.buffers.items():
+        c=source.colors[key][0]
+        rgb=[(int(c[i:i+2],16)/255)**2.2 for i in (1,3,5)]
+        if label!='Leaf':
+            base=len(vs)
+            vs.extend(verts)
+            fs.extend(tuple(i+base for i in f) for f in faces)
+            colors.extend([(*rgb,1.)]*len(verts))
+            continue
+        # 延用校门叶簇的各个着生点和叶序，按原来的脊线增补两侧弧面。
+        for k in range(0,len(verts),5):
+            p,r,q,l,m = map(Vector, verts[k:k+5])
+            first=len(vs)
+            vs.append(p)
+            colors.append((*[a*.56 for a in rgb],1.))
+            for t,w in ((.31,.78),(.59,.95),(.79,.59)):
+                mid=p.lerp(q,t)
+                mid.z += .026*sin(pi*t)-.018*t*t
+                for side,tone in ((r,1.02),(m,1.29),(l,.86)):
+                    u=mid.copy()
+                    if side!=m:
+                        u+=(side-m)*w*.86
+                    vs.append(u)
+                    colors.append((*[a*tone for a in rgb],1.))
+            q.z-=.018
+            vs.append(q)
+            colors.append((*[a*1.12 for a in rgb],1.))
+            for face in ((0,1,2),(0,2,3),(1,4,5,2),(2,5,6,3),
+                         (4,7,8,5),(5,8,9,6),(7,10,8),(8,10,9)):
+                fs.append(tuple(first+i for i in face))
+    data=bpy.data.meshes.new('五山·'+kind+str(variant))
+    data.from_pydata(vs,[],fs)
+    data.update()
+    assert not data.validate()
+    data.polygons.foreach_set('use_smooth',[True]*len(fs))
+    attr=data.color_attributes.new(name='Color',type='BYTE_COLOR',domain='POINT')
+    attr.data.foreach_set('color',[v for c in colors for v in c])
+    data.color_attributes.active_color=attr
+    data.materials.append(leaf)
+    return data
+
+
+def plant(parent,mat):
+    import bpy
+    sys.path.insert(0,str(_ROOT/'src/campus'))
+    try:
+        from botany_detail import bark
+    finally:
+        sys.path.pop(0)
+    col=parent.users_collection[0]
+    from surfaces import bark_maps
+    import numpy as np
+    bark_map={name:bark(mat(name)) for name in _wood}
+    skin=bark_maps(bark(mat(_wood[0])))
+    for ob in col.objects:
+        if ob.type!='MESH':
+            continue
+        near = ob.name=='环境/近景树干' or ob.name in _tubes
+        if near:
+            data=ob.data
+            coords = _tubes.get(ob.name,_rings)
+            assert len(coords)==len(data.vertices)
+            indices=np.empty(len(data.loops),dtype=np.int32)
+            data.loops.foreach_get('vertex_index',indices)
+            uv=np.array(coords,dtype=np.float32)[indices]
+            # 环末四边形从 87/88 过渡到 1，避免 UV 跨整张图回绕。
+            for face in data.polygons:
+                if face.loop_total==4 and uv[face.loop_start,0]>uv[face.loop_start+1,0]:
+                    uv[face.loop_start+1:face.loop_start+3,0]=1.
+            data.uv_layers.new(name='Bole').data.foreach_set('uv',uv.ravel())
+        for slot in ob.material_slots:
+            if slot.name in bark_map:
+                slot.material=skin if near else bark_map[slot.name]
+    leaf=mat(material('环境/校门树叶','#FFFFFF',.58))
+    nt=leaf.node_tree
+    p=nt.nodes.get('Principled BSDF')
+    color=nt.nodes.new('ShaderNodeVertexColor')
+    color.layer_name='Color'
+    color.location=(-495,250)
+    nt.links.new(color.outputs[0],p.inputs['Base Color'])
+    p.inputs['Specular IOR Level'].default_value=.25
+    trans=nt.nodes.new('ShaderNodeBsdfTranslucent')
+    trans.location=(110,-220)
+    mix=nt.nodes.new('ShaderNodeMixShader')
+    mix.location=(410,100)
+    mix.inputs[0].default_value=.28
+    out=nt.nodes.get('Material Output')
+    out.location=(680,100)
+    nt.links.new(color.outputs[0],trans.inputs['Color'])
+    nt.links.new(p.outputs[0],mix.inputs[1])
+    nt.links.new(trans.outputs[0],mix.inputs[2])
+    nt.links.new(mix.outputs[0],out.inputs[0])
+    shoots={}
+    for kind,variant,loc,scale,rot in _crowns:
+        key=kind,variant
+        if key not in shoots:
+            shoots[key]=_shoot(kind,variant,leaf)
+        ob=bpy.data.objects.new('环境/校门枝叶',shoots[key])
+        col.objects.link(ob)
+        ob.parent=parent
+        ob.location=loc
+        ob.scale=scale
+        ob.rotation_euler=rot
+    print('NURSERY',len(shoots),'SHOOTS',len(_crowns),flush=True)

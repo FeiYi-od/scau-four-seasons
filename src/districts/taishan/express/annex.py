@@ -5,32 +5,11 @@ from kit import area, frame, rod, mesh, material, text, box
 from hall import ZINC, IRON, CHALK, DARK, ENAMEL, PLASTER, SIGN, bulb, extinguisher
 from stock import rack
 
-TARP = material('编织蓝篷', '#175799', .38, .045, .74)
+from canvas import curtain, pavement, roof
+import ladder
+
 TURF = material('拼缝人造草', '#526D35', .95, 0, .93)
-SHADE = material('遮阳网', '#343B42', .85, 0, .45)
-ORANGE = material('蓝篷衬边', '#D76134', .54, 0, .66)
 PAVE = material('路面拉毛混凝土', '#B5B1A9', .87, 0, .84)
-
-
-def cloth(x,y,w,angle=0,hem=False):
-    with frame(x,y,.011,angle):
-        for dz,h,c in ([(0,.32,ORANGE),(.32,2.476,TARP)] if hem else [(0,2.796,TARP)]):
-            verts, faces=[],[]
-            nx,nz=round(w*14),14
-            for j in range(nz+1):
-                z=dz+h*j/nz
-                for i in range(nx+1):
-                    u=w*i/nx
-                    fold=.032*sin(13*u+sin(1.6*z+u))+.018*sin(27*u+z*2)+.011*sin(46*u-3*z)
-                    verts.append((u,fold-.058*sin(pi*i/nx)*sin(pi*j/nz),z))
-                    if i*j:
-                        a=j*(nx+1)+i
-                        faces.append((a-nx-2,a-nx-1,a,a-1))
-            mesh("蓝篷/折皱边幕",verts,faces,c,True)
-    for i in range(max(1,round(w/2.05))+1):
-        u=w*i/max(1,round(w/2.05))
-        a,b=x+u*cos(angle),y+u*sin(angle)
-        rod("蓝篷/脚管",(a,b,0),(a,b,2.86),.026,ZINC,12)
 
 
 def shade():
@@ -41,16 +20,7 @@ def shade():
         if i==9:
             break
         for y0,y1,h0,h1 in [(-.25,3.25,2.86,3.285),(3.25,6.45,3.285,2.86)]:
-            v,f=[],[]
-            for j in range(11):
-                t=j/10
-                for k in range(11):
-                    q=k/10
-                    v.append((x+2*q, y0+t*(y1-y0), h0+t*(h1-h0)-.078*sin(pi*q)*(.8+.2*sin(10*t))))
-                    if j*k:
-                        a=11*j+k
-                        f.append((a-12,a-11,a,a-1))
-            mesh("蓝篷/遮阳布",v,f,SHADE,True)
+            roof(x,y0,y1,h0,h1)
         bulb(x+1.,1.15,2.92,.16,62)
         if i%2==0:
             bulb(x+1.,4.51,3.01,.17,75)
@@ -60,15 +30,16 @@ def shade():
         rod("支架/沿街柱",(x,0,0),(x,0,2.871),.036,ZINC,14)
         rod("支架/斜撑",(x,0,2.21),(x,.67,2.934),.021,ZINC)
         box("支架/脚板",(x,0,.012),(.145,.142,.021),IRON)
-    cloth(0,6.32,18)
+    curtain(0,6.32,18)
     for x in (0,8.17,13.96,17.969):
-        cloth(x,.08,6.23,pi/2)
-    for x,w in [(0,.44),(6.75,1.48),(12.20,1.83)]:
-        cloth(x,0,w,hem=True)
+        curtain(x,.08,6.23,pi/2,grey=x>17)
+    # 01:06 入口的橙衬与 01:40 木梯后的通蓝落地帘分开定形。
+    for x,w in [(0,.44),(6.75,1.25),(12.20,1.80)]:
+        curtain(x,0,w,front=True,hem=x<12)
 
 
 def service():
-    box("侧棚/水泥地",(9,2.593,-.084),(18.2,7.719,.148),PAVE)
+    pavement(PAVE)
     for i in range(7):
         box("侧棚/拼草皮",(1.013+2*i,3.127,-.005),(1.993,6.268,.01),TURF)
     shade()
@@ -97,12 +68,7 @@ def service():
             box("末端/台脚",(x,y,.445),(.04,.04,.89),IRON)
     box("末端/工作台",(17.213,.897,.907),(1.04,.926,.048),ENAMEL)
     extinguisher(17.214,.593)
-    # Fixed inspection ladder against the covered side.
-    for x in (13.324,13.905):
-        rod("侧棚/木梯",(x,-.493,0),(x,-.113,2.914),.036,"#A07952",6)
-    for j in range(9):
-        z=.232+.309*j
-        box("侧棚/梯档",(13.614,-.50+z*.13,z),(.627,.046,.074),"#B69267")
+    ladder.build()
 
 
 def ramp(x,y,length,depth,angle=0):
