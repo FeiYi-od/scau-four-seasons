@@ -5,6 +5,7 @@ import type {Save,Vehicle} from './protocol'
 import {playerSensorPoint} from './zones'
 import {RADIUS,rest} from './protocol'
 import {validateSave} from './restore'
+import {bike,patrol} from '../systems/collection'
 import {upgradeDialogue} from './dialogueUpgrade'
 import {actorHeight} from '../systems/stance'
 import {validCommunity,atPost} from '../systems/community/restore'
@@ -230,11 +231,14 @@ function parkForRestore(w:World,data:Save,id:string){
   }
 }
 
-export function refreshZones(w:World,s:Save['state'],moved:Map<string,Vec>){
-  const retained=(key:string)=>!moved.has(key.split('/')[0])
+function clearZoneTracking(s:Save['state'],subjects:ReadonlySet<string>|ReadonlyMap<string,Vec>){
+  const retained=(key:string)=>!subjects.has(key.split('/')[0])
   s.inside=s.inside.filter(retained)
   s.settled=s.settled.filter(retained)
   if(s.settling)for(const key of Object.keys(s.settling))if(!retained(key))delete s.settling[key]
+}
+export function refreshZones(w:World,s:Save['state'],moved:Map<string,Vec>){
+  clearZoneTracking(s,moved)
   for(const [subject,at] of moved)for(const z of w.zones){
     if(inBox(at,z.p,z.zone!.size))s.inside.push(subject+'/'+z.id)
   }
@@ -360,6 +364,24 @@ function retireRoom(w:World,data:Save,room:RetiredRoom){
   }
 }
 
+// The former plaza demo owned exactly these five bodies. Never use a
+// save-provided list as permission to remove a player's vehicle or bins.
+function retireCollectionPatrol(data:Save){
+  const c=data.state.collection!,duty=['clean.duty0','clean.duty1','clean.duty2','clean.duty3']
+  if(!Array.isArray(c.duty)||c.duty.length!==duty.length||
+    duty.some((id,i)=>c.duty[i]!==id||!c.bins?.[id]||!data.objects[id]))throw Error('invalid-mapping')
+  const retired=new Set([patrol,...duty])
+  for(const id of retired){
+    delete data.objects[id]
+    if(data.transient?.impacts)delete data.transient.impacts[id]
+  }
+  if(data.transient?.blocked&&retired.has(data.transient.blocked))data.transient.blocked=null
+  clearZoneTracking(data.state,retired)
+  for(const id of duty)delete c.bins[id]
+  c.duty=[]
+  c.phase=c.distance=0
+}
+
 export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
   const rule=sandbox.def.upgrades?.find(u=>u.from.includes(input.compatibility??''))
   if(!rule||!input.objects||!input.state?.vehicles)throw Error('incompatible-save')
@@ -385,8 +407,9 @@ export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
   // Older commuter migrations may already have installed the new bike.
   const collection=sandbox.state.collection
   if(collection&&!data.state.collection){
-    const bike='clean.mint'
-    for(const id of ['clean.patrol',...Object.keys(collection.bins)]){
+    const fixtures=Object.keys(collection.bins)
+    if(sandbox.defs.has(patrol))fixtures.push(patrol)
+    for(const id of fixtures){
       if(Object.hasOwn(data.objects,id))throw Error('invalid-mapping')
       data.objects[id]=p.pose(id)
     }
@@ -397,14 +420,16 @@ export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
     }
     data.state.collection=structuredClone(collection)
   }else if(collection&&data.state.collection){
-    // Early plaza builds used a patrol oval eight metres farther west.
-    // Shift the whole NPC convoy together, preserving its phase and spacing.
-    const c=data.state.collection,old=data.objects['clean.patrol']?.p
-    if(old&&Math.abs(old[0]-(115-12*Math.cos(c.phase)))<.001&&Math.abs(old[2]-(483-6.2*Math.sin(c.phase)))<.001){
-      for(const id of ['clean.patrol',...collection.duty]){
-        if(!data.objects[id])throw Error('invalid-mapping')
-        data.objects[id].p[0]+=8
-      }
+    // Identify the earlier plaza layout before retiring the demo. Its
+    // untouched third bin would otherwise still block the moped exit.
+    const c=data.state.collection,old=data.objects[patrol]?.p
+    const early=old&&Math.abs(old[0]-(115-12*Math.cos(c.phase)))<.001&&Math.abs(old[2]-(483-6.2*Math.sin(c.phase)))<.001
+    if(old&&!sandbox.defs.has(patrol))retireCollectionPatrol(data)
+    else if(early)for(const id of [patrol,...collection.duty]){
+      if(!data.objects[id])throw Error('invalid-mapping')
+      data.objects[id].p[0]+=8
+    }
+    if(early){
       const id='clean.bin2',pos=data.objects[id]?.p
       if(pos&&!c.train.includes(id)&&!c.pending.includes(id)&&dist(pos,[107.7,.635,473.3])<.001)
         data.objects[id]=p.pose(id)
