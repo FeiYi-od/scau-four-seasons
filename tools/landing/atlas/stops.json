@@ -262,6 +262,40 @@
       "main": "district.dulei.gable"
     },
     {
+      "area": "center",
+      "name": "紫荆桥",
+      "alias": "紫金桥 紫金大桥 紫荆大桥 泰山 藤架 花槽 藤廊 紫荆桥西 紫荆桥东 减速带",
+      "description": "从西岸上桥，顺着藤廊的影子走。东岸蓝牌下，非机动车道和人行道在这里分开。",
+      "points": [
+        {
+          "id": "campus.zijing",
+          "label": "西侧藤廊"
+        },
+        {
+          "id": "campus.east-bank",
+          "label": "东侧桥头"
+        }
+      ],
+      "main": "campus.zijing"
+    },
+    {
+      "area": "center",
+      "name": "西北广场清运点",
+      "alias": "五山清运队 清运车 青柠 拖挂 垃圾桶 无人车 HN001 HN-001",
+      "description": "青柠清运车停在广场路边。骑上车，沿路接起分类桶。树下还能近看 HN-001 无人车。",
+      "points": [
+        {
+          "id": "clean.start",
+          "label": "清运车旁"
+        },
+        {
+          "id": "hn001.start",
+          "label": "无人车展位"
+        }
+      ],
+      "main": "clean.start"
+    },
+    {
       "area": "taishan",
       "name": "东区游泳场",
       "alias": "东区游泳场 TS-009 TS-010",
@@ -702,6 +736,40 @@
         }
       ],
       "main": "huashan.stands"
+    },
+    {
+      "area": "huashan",
+      "name": "华山下院",
+      "alias": "华山十一栋下院 华山十二栋下院 11栋下院 12栋下院 车棚 花池 下院步道 49级台阶",
+      "description": "从上层校道走下 49 级台阶，穿过两排红砖宿舍间的树荫，就到车棚了。",
+      "points": [
+        {
+          "id": "huashan.shedwalk",
+          "label": "下院步道"
+        },
+        {
+          "id": "huashan.shedtop",
+          "label": "上层平台"
+        }
+      ],
+      "main": "huashan.shedwalk"
+    },
+    {
+      "area": "huashan",
+      "name": "华山快递站",
+      "alias": "华山9栋快递站 华山九栋快递站 快递服务站 快递柜 自助取件区 装卸区 厢式货车 蓝色厢式轻卡 京东",
+      "description": "从 9 栋玻璃门进去，顺着货架找取件区。想试试蓝色轻卡，就从门外的装卸车道出发。",
+      "points": [
+        {
+          "id": "huashan.shelves",
+          "label": "自助取件区"
+        },
+        {
+          "id": "huashan.driver",
+          "label": "轻卡驾驶位"
+        }
+      ],
+      "main": "huashan.shelves"
     }
   ],
   "photos": {
@@ -1084,6 +1152,38 @@
     "district.liuyiprops.arrival": [
       "./explore/7c4004ac7863849edd5f8e2e.webp",
       "./explore/d6475dd170967d4fa1cdcad6.webp"
+    ],
+    "campus.zijing": [
+      "./explore/d63f80416f8f82d9be04e1c1.webp",
+      "./explore/267efada8fd30ef2901f9cc9.webp"
+    ],
+    "campus.east-bank": [
+      "./explore/9e719f1aacd8e9875f3a79f6.webp",
+      "./explore/b799f00429fcf8a316fa7e86.webp"
+    ],
+    "clean.start": [
+      "./explore/f4679316c345482d57ec32fb.webp",
+      "./explore/57fea1333bcff95312243968.webp"
+    ],
+    "hn001.start": [
+      "./explore/867a085fea24660fa0bd27b9.webp",
+      "./explore/fb073cd477edbeaafd717e62.webp"
+    ],
+    "huashan.shedwalk": [
+      "./explore/e2e1c131c5b9aada86da7c02.webp",
+      "./explore/014915a3e8e201b7f16cd9d3.webp"
+    ],
+    "huashan.shedtop": [
+      "./explore/68a83e801bed093454f87456.webp",
+      "./explore/1010c6612972763023341cfc.webp"
+    ],
+    "huashan.shelves": [
+      "./explore/6b3e221427139ebf4e90e426.webp",
+      "./explore/13ec6bbe1e3b3cc2b8d1e067.webp"
+    ],
+    "huashan.driver": [
+      "./explore/c014451edf7090b14103d1fa.webp",
+      "./explore/710c2d87abe4a585717d75ac.webp"
     ]
   },
   "game": "play.html",

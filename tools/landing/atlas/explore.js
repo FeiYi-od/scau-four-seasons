@@ -125,7 +125,10 @@ function filter(anchor,push=false){
     text(info,'small',zones[site.area]+'　·　'+site.points.length+' 个出发点')
   }
   const initial=hits.find(s=>s.points.some(p=>p.id===anchor))
-  choose(initial||(hits.includes(active)?active:hits[0]),initial?anchor:undefined,push)
+  // A building and its services can match the same search. Prefer an
+  // exact name or alias, but keep an explicit link to a particular door.
+  const exact=needle&&hits.find(s=>[s.name,...s.alias.split(/\s+/)].some(a=>norm(a)===needle))
+  choose(initial||exact||(hits.includes(active)?active:hits[0]),initial?anchor:undefined,push)
 }
 function step(n){
   if(hits.length<2)return
