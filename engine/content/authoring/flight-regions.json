@@ -121,7 +121,7 @@
       "placements": "967ee310bcb668835f3b35ce0a9cbe98c92cf0588bac30c6889e02bafec63326",
       "plantings": "c9569a83eb2c7c0f53432b6289f222e47a76e1f25513916985563d5f1b0bd727",
       "roads": "c6d793307687fc8a753a09884962bae443595afe31019f65f38dd5d354936bc7",
-      "stations": "eb9078ffa3ef201bd131b4aefc49bea8d50a2c816115d62d436c26fcd3cb1e38"
+      "stations": "15c36a56dea0ded257f98455d30141cf3c66d8aeac524c9fb09d3c558f9ff085"
     },
     "scale": 8,
     "schema": 1,
@@ -644,6 +644,21 @@
     },
     {
       "box": [
+        956,
+        564,
+        1168,
+        772
+      ],
+      "bytes": 329359,
+      "file": "sector-956-564.bin.gz",
+      "places": [
+        "campus.arcade",
+        "district.maker18.lobby"
+      ],
+      "sha256": "269781ec290df64a9b2233470748fd803ca87f2b986bd2a0d4c6dd01f8f42900"
+    },
+    {
+      "box": [
         -288,
         452,
         -32,
@@ -915,20 +930,6 @@
         "campus.yogurt"
       ],
       "sha256": "4e54df70b83739cff9cae8df73dc31033eba1dd98cf88e7dea99caf0a689484a"
-    },
-    {
-      "box": [
-        956,
-        564,
-        1164,
-        772
-      ],
-      "bytes": 321589,
-      "file": "sector-956-564.bin.gz",
-      "places": [
-        "district.maker18.lobby"
-      ],
-      "sha256": "b2fc5a6ceb5a817a25732556032e7bef1cab2c23052e82bd6ea00d243c723a68"
     },
     {
       "box": [

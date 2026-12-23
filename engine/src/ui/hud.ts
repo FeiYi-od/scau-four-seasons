@@ -39,6 +39,7 @@ import type {View} from '../view/scene'
 import {FootballHud} from './football'
 import type {Controls} from '../app/input'
 import {AudioBus} from '../app/sound'
+import {RhythmControls} from './rhythm'
 import {dist,clamp} from '../kernel/math'
 import {manifest} from '../app/assets'
 import {vehicleTitle,titleFrame} from './rideTitle'
@@ -90,6 +91,7 @@ export class HUD{
   readonly worldMap:WorldMap
   atlas:Atlas
   sound:AudioBus
+  private rhythm?:RhythmControls
   trail:Trail
   private root=byId('hud')
   private sport:SportHud
@@ -128,6 +130,7 @@ export class HUD{
     this.locator=new Locator(atlas)
     this.trail=new Trail(w,view.scene)
     this.sound=new AudioBus(w)
+    if(w.rhythm.cabinets.length)this.rhythm=new RhythmControls(w,view,controls,this.sound,()=>this.releaseTouch())
     root.classList.toggle('touch',view.compact)
     this.presence=new Presence(root,view.compact)
     root.innerHTML=`
@@ -184,11 +187,13 @@ export class HUD{
       }
     }
     controls.onPadEnd=()=>{
+      this.rhythm?.padEnd()
       this.root.classList.remove('using-pad')
       padMenu.clear()
       this.inputHints()
     }
     controls.onPadMenu=(p,dt)=>{
+      if(this.rhythm?.pad(p))return
       if(this.editing){
         // The entry portrait is optional. Do not edit or commit a draft.
         if(p.hit('menu')||p.hit('b'))document.querySelector<HTMLButtonElement>('.admission[data-entry] [data-id="skip"]')?.click()
@@ -298,6 +303,7 @@ export class HUD{
   // Keep shallow drops and stair edges continuous. A real change of mode,
   // such as entering deep water, must never turn walking into another action.
   afterStep(){
+    this.rhythm?.sync()
     if(this.walkingPhone&&!this.onFoot())this.suspend()
     // Timetables keep running while a passenger uses the phone. Stow
     // before stepping off so a pending transfer can never pause itself.
@@ -915,6 +921,7 @@ export class HUD{
     const shuttle=w.state.vehicles[shuttleId]?.service
     const meeting=shuttle&&(shuttle.hail||shuttle.pickup===shuttle.stop)&&!journey(shuttleId,shuttle).moving&&
       !a.seated&&!a.riding&&!a.transition&&!item&&dist(a.p,w.position(shuttleId))<4
+    const cabinet=w.rhythm.focus(w)
     const controlsNeeded=guided||v.compact||!!person||cartHint||!!hail||meeting
     const focus=controlsNeeded?w.focus():undefined,vehicle=bike?w.state.vehicles[bike.id]:null
     const panel=controlsNeeded?w.panelFocus():undefined,storage=controlsNeeded?w.storageFocus():undefined
@@ -922,7 +929,7 @@ export class HUD{
     const panelLabel=panel?(panel.open?'打开':'关上')+panel.name:''
     const fallen=fallenInReach(w.state,w.physics)
     const nearbySeat=controlsNeeded?w.seatChoice()?.seat:undefined
-    const canSit=nearbySeat&&w.chooseSeat(focus,nearbySeat)
+    const canSit=!cabinet&&nearbySeat&&w.chooseSeat(focus,nearbySeat)
     const portable=canSit&&focus?.grip
     const retrieve=controlsNeeded?w.basketFocus():undefined
     const game=w.challenge,b=w.state.badminton,racket=a.racket
@@ -949,6 +956,8 @@ export class HUD{
     }else if(fallen){
       label=tooClose(w.state,w.physics,fallen)?'退半步再扶正':w.state.collection!.train.includes(fallen)?'扶正整队':'扶正垃圾桶'
       commands=[['E',label]]
+    }else if(cabinet){
+      label=cabinet.side?'右机 · 演奏':'左机 · 演奏';symbol='game';commands=[['E',label]]
     }else if(canSit){
       label=nearbySeat.entry?'乘坐':'坐下';commands=[['E',label],...(portable?[['G','搬长凳']]:[]),['鼠标','环顾']]
     }else if(vehicle&&bike){
@@ -1015,10 +1024,10 @@ export class HUD{
     const parcel=!!w.parcelPrompt()&&!w.state.football&&!b
     if(parcel){label='打开包裹';key='E';symbol='unbox';cmd='parcel-collect'}
     const signal=!!(cmd==='use'&&(hail&&symbol==='hand'||meeting&&canSit&&nearbySeat?.host===shuttleId))
-    c.interaction.classList.toggle('signal',signal)
+    c.interaction.classList.toggle('signal',signal||!!cabinet)
     // Arrival can outlast the touch idle timer. The actual interaction
     // must be tappable as soon as the driver stops or a parcel lands.
-    if((signal||parcel)&&v.compact&&!this.phone.open)this.presence.wake()
+    if((signal||parcel||cabinet)&&v.compact&&!this.phone.open)this.presence.wake()
     const padSport=this.controls.usingPad&&this.controls.padSport
     const padCourt=padSport==='badminton'||padSport==='basketball'
     c.play.classList.toggle('pad-court',padCourt)
@@ -1043,7 +1052,7 @@ export class HUD{
         if(game)commands.push(['B','结束'])
       }else commands=commands.map(([k,t])=>[bindings[k]??k,t])
     }
-    const tip=!(court||foot?.canAsk||foot?.training||w.state.football)&&(guided||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(this.controls.usingPad||!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
+    const tip=!(court||foot?.canAsk||foot?.training||w.state.football)&&(guided||cabinet||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus)&&label&&!holding&&(this.controls.usingPad||!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
     setHTML(c.interaction,tip)
     if(v.compact){
       const touch=(id:string,i:Icon,text:string,cls='',hold=false)=>'<button data-'+(hold?'hold':'action')+'="'+esc(id)+'" class="'+cls+'" aria-label="'+esc(text)+'">'+ico(i)+'<span>'+esc(text)+'</span></button>'
@@ -1198,7 +1207,9 @@ export class HUD{
   update(dt:number,force=false){
     const c=this.cache,w=this.w,a=w.actor,v=this.view
     this.phone.advance(dt)
+    this.rhythm?.sync()
     this.sound.update(this.paused)
+    if(w.rhythm.active)return
     this.community.frame(!this.controls.active||this.muted||this.photo,v.eyeView)
     const award=this.phone.stampNotice
     if(award?.busy)award.frame(performance.now(),document.hidden||this.phone.open||this.editing||this.muted||
