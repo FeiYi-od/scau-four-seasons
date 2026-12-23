@@ -1,0 +1,44 @@
+# SPDX-License-Identifier: GPL-3.0-only
+"""复开 station.blend，核对固定部件、落地与所选通道的净空。"""
+import math
+from pathlib import Path
+import bpy
+from mathutils import Vector
+
+scene = bpy.context.scene
+deps = bpy.context.evaluated_depsgraph_get()
+scene.frame_set(1)
+names = [o.name for o in scene.objects if o.type == 'MESH']
+assert len(scene.timeline_markers)==11
+assert not [x for x in names if any(t in x for t in ('纸箱','包裹','贴纸','编织袋','货车','广告'))]
+for tag in ('蓝白柜/终端','黄柜/终端','京东/JDL','京东/快递','顺丰/标圈','顺丰/字','门楣/校徽与校名',
+            '货架/端架斜拉杆','取件机/读码窗','寄件台/台板','风扇/叶片','路牌/中文'):
+    assert any(tag in x for x in names), tag
+assert not [x for x in bpy.utils.blend_paths(absolute=True) if not Path(x).exists()]
+
+# Six paths in the local frame. Check the centre and both shoulders.
+routes={
+    'entry and through aisle':[(4,-1.43),(4,4.51),(27.85,4.51)],
+    'middle exit':[(16.54,4.51),(16.54,-1.76)],
+    'counter exit':[(23.83,4.51),(23.83,-1.64)],
+    'blue aisle':[(29.11,2.046),(35.99,2.046)],
+    'blue aisle 2':[(29.45,.41),(35.98,.41)],
+    'service':[(29.18,-9.21),(35.70,-9.21)],
+}
+count=0
+errors=[]
+for path,points in routes.items():
+    for (x,y),(u,v) in zip(points,points[1:]):
+        dist=math.hypot(u-x,v-y)
+        n=math.ceil(dist/.04)
+        for j in range(n+1):
+            for s in (-.245,0,.245):
+                a=x+(u-x)*j/n+s*(y-v)/dist
+                b=y+(v-y)*j/n+s*(u-x)/dist
+                hit,p,normal,_,ob,_=scene.ray_cast(deps,Vector((a,b,1.89)),Vector((0,0,-1)),distance=2.09)
+                if not hit or p.z>.04 or p.z<-.15:
+                    errors.append((path,round(a,3),round(b,3),ob.name if hit else 'gap'))
+                count+=1
+print('ROUTES',len(routes),'RAYS',count,'ISSUES',len(errors),errors[:7])
+assert not errors
+print('OK',len(names),'mesh groups, 11 cameras')
