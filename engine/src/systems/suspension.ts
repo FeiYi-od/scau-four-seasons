@@ -61,7 +61,20 @@ export function roadFit(p:Physics,s:Spec,foot:Vec,base:Vec,yaw:number,
       const old=v.axles
       const vertical=old?.falling?.[i]||(old&&(old.air&(i<2?1:2))?(i<2?old.front:old.rear):descent)
       const section=tyreSection(s,i,yaw,v.pitch,v.roll,steer)
-      const hit=tyre(p,to,r,yaw+(section||s.cart?cornerSteer(s,steer,i):i<2?steer:0),from[1]-r,speed,vertical,dt,.024,section)
+      const heading=yaw+(section||s.cart?cornerSteer(s,steer,i):i<2?steer:0)
+      let hit=tyre(p,to,r,heading,from[1]-r,speed,vertical,dt,.024,section)
+      // A stationary hub ray can sit below a kerb already under the
+      // tread's shoulder. Resolve that existing compression separately
+      // from the tiny first rolling step in either direction. Never give
+      // a new obstacle the extra travel, or lift an airborne axle.
+      if(typeof hit==='string'&&hit!=='road.edge'&&speed&&Math.abs(speed)<.6&&!old?.air){
+        const rest=tyre(p,from,r,heading,from[1]-r,0,0,dt,stroke,section)
+        if(typeof rest!=='string'&&!rest.loose){
+          const compression=rest.y+r-from[1]
+          if(compression>.024&&compression<=stroke)
+            hit=tyre(p,to,r,heading,from[1]-r,speed,vertical,dt,compression,section)
+        }
+      }
       if(typeof hit==='string')return hit
       y[i]=hit.y+r
       vy[i]=hit.vy

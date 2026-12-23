@@ -294,6 +294,11 @@ export function vehicleClearance(p:Physics,e:Entity,foot:Vec,yaw:number,pitch:nu
   const spec=e.ride!,[w,h,l]=e.body.size,ignore=occupied?['player',e.id,...pushable]:[e.id,...pushable],q=vehicleQ(yaw,pitch,roll)
   const hull=(offset:Vec,size:Vec,skip=ignore)=>p.blocked(vadd(foot,toVehicle(offset,yaw,pitch,roll)),
     new R.Cuboid(size[0]/2,size[1]/2,size[2]/2),skip,q)
+  // Every next kinematic translation is stored as Float32. Check that
+  // round trip so a barely separated bumper, bar or cart cannot become
+  // embedded after the step, especially far from the origin.
+  const body=vehicleBody(foot,spec,yaw,pitch,roll)
+  foot=vehicleFoot([Math.fround(body[0]),Math.fround(body[1]),Math.fround(body[2])],spec,yaw,pitch,roll)
   // Manoeuvring clearance can extend past the bumper by 96 mm on a
   // bike, or more on an offset chassis. A loose bin must not start
   // moving across that air gap. Keep all other obstacles in the sweep.
@@ -308,11 +313,6 @@ export function vehicleClearance(p:Physics,e:Entity,foot:Vec,yaw:number,pitch:nu
     return vehicleClearance(p,e,foot,yaw,pitch,steer,occupied,roll,[...pushable,id],inCart)
   }
   if(spec.cabin){
-    // The next kinematic translation is stored as Float32. Test exactly
-    // that round trip, including at distant coordinates where a barely
-    // separated bumper can otherwise become embedded after the step.
-    const centre=vehicleBody(foot,spec,yaw,pitch,roll)
-    foot=vehicleFoot([Math.fround(centre[0]),Math.fround(centre[1]),Math.fround(centre[2])],spec,yaw,pitch,roll)
     if(occupied&&spec.cabin.trike&&spec.cabin.eye[1]+.16>h){
       const [x,y,z]=spec.cabin.eye
       const head=hull([x,y,z],[.39,.32,.39])

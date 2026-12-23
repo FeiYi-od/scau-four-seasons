@@ -157,6 +157,7 @@ export const catalog:Readonly<Record<string,Descriptor>>={
   'tow.attached':event('vehicle','entity','count'),'tow.released':event('vehicle','entity','count','reason'),
   'tow.tipped':event('vehicle','entity','count','speed'),'tow.righted':event('player','entity'),
   'vehicle.summoned':event('vehicle','player','odometer','close'),'vehicle.mounted':event('player','vehicle','side'),
+  'vehicle.recovered':input('vehicle','player','close'),
   'vehicle.dismounted':event('player','vehicle','side','speed','odometer','airborne','vertical'),
   'vehicle.caught':event('player','vehicle','speed'),'equipment.stowed':event('player','vehicle'),
   'cargo.loading':event('vehicle','item','board'),'cargo.interrupted':event('vehicle','item','reason'),
