@@ -130,6 +130,7 @@ export class HUD{
   private previousNote?:{text:string;until:number}
   private badge?:{id:string;start:number}
   private pointsUntil=0
+  private swayNotice=false
   private fps=60
   private samples:number[]=[]
   private lastQuality=0
@@ -901,6 +902,10 @@ export class HUD{
           this.notice('小巴已到'+d?.stop,'garage',3500)
         break
       case 'shuttle.blocked':if(e.target==='player')this.notice(d?.reason?'踏步受阻，暂时无法下车':'前方受阻，已停车','garage');break
+      case 'vehicle.tipping':
+        if(e.target==='player'&&w.actor.stumble?.host===e.subject)
+          this.notice('过带失衡，等车停稳后靠近扶起','garage',2900)
+        break
       case 'vehicle.mounted':this.showModel(e.target,e.tick);break
       case 'toy.launched':{
         const aim=this.cache.sight
@@ -1338,6 +1343,12 @@ export class HUD{
     this.rhythm?.sync()
     this.sound.update(this.paused)
     if(w.rhythm.active)return
+    const sway=a.sway??0
+    if(sway<.18)this.swayNotice=false
+    if(sway>.56&&!this.swayNotice&&!this.paused&&!this.muted&&!this.photo){
+      this.swayNotice=true
+      this.notice('车身摇晃，减速稳住方向','brake',1450)
+    }
     this.community.frame(!this.controls.active||this.muted||this.photo,v.eyeView,
       !this.phone.open&&!this.worldMap.open&&!c.messages.classList.contains('show'))
     const award=this.phone.stampNotice

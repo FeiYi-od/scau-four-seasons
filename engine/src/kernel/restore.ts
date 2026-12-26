@@ -229,6 +229,18 @@ export function validateSave(w:World,input:Save){
     return {yaw:wave(yaw+(slot.yaw??0)),p:[base[0]+x*Math.cos(yaw)+z*Math.sin(yaw),base[1]+y-slot.height,base[2]-x*Math.sin(yaw)+z*Math.cos(yaw)] as [number,number,number],slot}
   }
   const t=a.transition
+  const bike=(id:string)=>{
+    const e=w.defs.get(id)
+    return !!e?.ride&&!e.ride.cabin&&!e.ride.cart&&e.body?.shape==='box'
+  }
+  if(a.sway!==undefined)requireValid(a.riding&&!t&&bike(a.riding)&&num(a.sway,1)&&a.sway>0,'invalid-vehicle')
+  if(a.stumble!==undefined){
+    const k=a.stumble
+    requireValid(k&&exact(k,['since','side','host'])&&bike(k.host)&&tick(k.since)&&
+      k.since<=s.tick&&s.tick-k.since<HZ&&[1,-1].includes(k.side)&&!t&&!a.seated&&!a.riding&&!a.righting&&!a.held,'invalid-transfer')
+  }
+  if(t?.tip!==undefined)requireValid(t.tip===true&&t.kind==='dismount'&&t.rolling!==undefined&&
+    !!t.rolling&&bike(t.host),'invalid-transfer')
   if(a.seated!==null){
     const c=a.seated,b=seatAt(c.slot,c.host)
     requireValid(Math.abs(wave(b.yaw-c.yaw))<.01&&c.depth===b.slot.depth&&c.height===b.slot.height&&

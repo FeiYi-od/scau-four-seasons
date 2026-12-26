@@ -29,15 +29,23 @@ g Δh + 2 ζ ω (Δh / Δt)² Δt
 
 这些是游戏近似，没有实车悬架标定。油门、制动、载重和原有滑行阻力仍在工作。比较减速效果时要使用相同初速、路线、操纵和终点，持续加油时仍可能加速。原停车器可能拒绝在斜坡中段直接生成车辆。
 
+## 两轮车失衡
+
+骑行时，每个已接受的子步只统计有支撑的前、后轮实际抬升量。轮胎离地、下落、落地瞬间和预测轨迹不计入。用带面下方两轮间的有向坡度区分上下坡，结合人车质量加权的重心高度、轴距、速度、转向、侧倾与天气估算失衡程度。4 m/s 以下的压带只保留原有轮胎起伏和阻力。连续冲击按 0.95 秒的时间常数衰减，足够长的平路可以恢复平衡。达到提示区会提醒减速，达到侧翻条件才检查人车分离路线。没有按坐标或随机数触发的摔车，也不对小巴、手推车、舱式车辆或无人滑行的车应用骑手判定。
+
+分离前沿现有运动轨迹检查两边净空。通道堵住时保留骑行状态。能离车时，骑手向空侧撤离并屈膝撑地，约 1 秒后恢复操作。车架向另一侧倾倒，保留部分惯性，由现有刚体求解碰撞、滑动及落地。等车停稳后，靠近车把按 E 扶起，再按 E 上车。自愿下车沿用原动作。可选存档字段为 `actor.sway`、`actor.transition.tip` 和 `actor.stumble`，分别表示冲击累积、强制离车及起身阶段。
+
+在主场景 X 600、Z 482.1 朝 X 增大的方向下桥。全速骑小蓝或通勤单车，观察第一处平顶丘和随后四条小带。对照组在 X 620 前后按空格刹车，减至约 12 km/h 后保持低速，或从 Z 486.1 的低边外侧通过。反向上坡用 X 681、Z 479.9 向西。数值为游戏复测条件，重心和冲击阈值未经实车标定。
+
 ## 回归
 
 在 engine 目录安装依赖后运行下列命令。
 
 ~~~sh
 npm run typecheck
-node --import tsx --test tests/hump-work.test.ts tests/hump-motion.test.ts tests/speed-humps.test.ts tests/zijing.test.ts tests/eastapproach.test.ts
+node --import tsx --test tests/hump-work.test.ts tests/hump-motion.test.ts tests/hump-balance.test.ts tests/hump-rider.test.ts tests/speed-humps.test.ts tests/zijing.test.ts tests/eastapproach.test.ts
 ~~~
 
 能量测试覆盖时间步拆分、反向、悬空和不同高度层。路测以全车型在相同平地驶过两种剖面和无带基准，另测原地形的桥头、两条低边和东门两道小带。路测入口为 [speed-humps.test.ts](../tests/speed-humps.test.ts)。
 
-默认路测增加单车和紫荆小巴持续给油的六组穿越，比较入带至出带期间速度从局部峰值到后续低点的最大降幅。设置环境变量 `WUSHAN_FULL_HUMPS=1` 后运行 `node --import tsx --test tests/speed-humps.test.ts`，会让每种校园底盘在双向车道以常规速度及各自最高速度起步。常规速度取 5.8 m/s 与车型限速中的较小值，重复速度只测一次。
+底盘路测验证几何通行，骑手失衡由 World 单独测试。默认路测增加单车和紫荆小巴持续给油的六组穿越，比较入带至出带期间速度从局部峰值到后续低点的最大降幅。设置环境变量 `WUSHAN_FULL_HUMPS=1` 后运行 `node --import tsx --test tests/speed-humps.test.ts`，会让每种校园底盘在双向车道以常规速度及各自最高速度起步。常规速度取 5.8 m/s 与车型限速中的较小值，重复速度只测一次。

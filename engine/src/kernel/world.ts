@@ -25,7 +25,7 @@ import {hailPoint} from '../systems/shuttleCall'
 import {boardService,dispatch,journey,services,startService,stopAt,requestPickup,cancelPickup,borrowWheel,returnWheel} from '../systems/shuttleService'
 import {advanceChassis,parkingPose} from '../systems/chassis'
 import {slideChassis,strike,strikeLoose,type Crash} from '../systems/vehicleImpact'
-import {bikeAngles,calm,imbalance} from '../systems/balance'
+import {bikeAngles,calm,imbalance,releasedBike} from '../systems/balance'
 import {liftDuration,planRighting,rightingSample,sideParking,type LiftBike} from '../systems/rightBike'
 import {pushRoom} from '../systems/cargo'
 import {shaft} from '../systems/powertrain'
@@ -1514,6 +1514,7 @@ export class World{
     this.detach('transfer')
     const a=this.actor
     delete a.stance;delete a.arrivalAim
+    delete a.sway
     a.transition=t;a.motion=rest();a.v=zero();a.grounded=true
     // mountStart has already checked the vertical correction against the
     // exact ground and swept the full body. Start the first stride there,
@@ -1634,7 +1635,11 @@ export class World{
       v.side=t.side
       const cause=this.emit('vehicle.dismounted','player',t.host,{...data,speed:v.speed,airborne:!a.grounded,vertical:a.v[1]},t.cause).id
       if(!a.grounded)this.causes.jump=cause
-      if(v.speed!==0||v.axles?.air===3)v.coast={cause}
+      if(t.tip){
+        const bike=this.defs.get(t.host)!
+        a.stumble={since:this.state.tick,side:t.side,host:t.host}
+        this.tipBike(bike,'player',cause,releasedBike(bike,v,t.side))
+      }else if(v.speed!==0||v.axles?.air===3)v.coast={cause}
       else{
         delete v.axles;delete v.engine
         this.emit('vehicle.parked',t.host,'player',data,cause)
@@ -1753,11 +1758,11 @@ export class World{
     delete this.actor.preferred
     this.begin(t)
   }
-  private off(){
+  private off(tip=false){
     const a=this.actor,id=a.riding
     if(!id)return 'not-riding'
     const v=this.state.vehicles[id]
-    const side=Math.sign(a.motion.right)||v.side
+    const side=tip?Math.sign(v.roll)||-Math.sign(v.steer)||v.side:Math.sign(a.motion.right)||v.side
     if(v.cartSeat){
       const cart=this.defs.get(id)!,foot=chassisCenter(a.p,cart.ride!,v)
       const path=departurePaths(this.physics,cart,v,tractionLoss(this.state.weather),
@@ -1796,6 +1801,7 @@ export class World{
     // Returning the helmet to the saddle is optional under a low canopy.
     const t=v.speed||v.roll||v.axles?.air?plan(true):plan(false)??plan(true)
     if(!t)return 'no-dismount-space'
+    if(tip)t.tip=true
     this.begin(t)
   }
   seatChoice(id?:string){return this.pickSeat(this.resident,id)}
@@ -2126,20 +2132,22 @@ export class World{
       const link=last&&last.source===a.id?next.coast!.cause:
         this.emit('vehicle.displaced',b.id,a.id,result.data,cause).id
       const tilt=imbalance(b,next,result.slide)
-      if(tilt){
-        const {linear,angular,lateral,available,barrier}=tilt,p=this.physics
-        const cause=this.emit('vehicle.tipping',b.id,a.id,{lateral,available,barrier},link).id
-        p.balance(b,'loose',next.steer)
-        const o=p.object(b.id)
-        o.setLinvel(xyz(linear),true);o.setAngvel(xyz(angular),true)
-        next.fall={phase:'loose',cause,since:this.state.tick,quiet:0}
-        next.speed=next.steerRate=0
-        delete next.axles;delete next.coast
-      }else next.coast={cause:link,slide:result.slide}
+      if(tilt)this.tipBike(b,a.id,link,tilt)
+      else next.coast={cause:link,slide:result.slide}
       next.steerRate=0
       delete next.engine
     }
     this.collisions.length=0
+  }
+  private tipBike(b:Entity,target:string,link:number,tilt:ReturnType<typeof releasedBike>){
+    const {linear,angular,lateral,available,barrier}=tilt,p=this.physics,v=this.state.vehicles[b.id]
+    const cause=this.emit('vehicle.tipping',b.id,target,{lateral,available,barrier},link).id
+    p.balance(b,'loose',v.steer)
+    const o=p.object(b.id)
+    o.setLinvel(xyz(linear),true);o.setAngvel(xyz(angular),true)
+    v.fall={phase:'loose',cause,since:this.state.tick,quiet:0}
+    v.speed=v.steerRate=0
+    delete v.axles;delete v.coast;delete v.engine
   }
   private falling(){
     const p=this.physics
@@ -2263,7 +2271,7 @@ export class World{
       const sole=seatedSole(spec)*pose.dock
       return passage(p,a.p,pose.p,id,sole)||(!p.canStand(pose.p,id,sole)?'clearance':null)
     }:undefined
-    const {foot,blocked,scrape}=advanceChassis(p,e,v,from,m,tractionLoss(this.state.weather),occupied,
+    const {foot,blocked,scrape,shock}=advanceChassis(p,e,v,from,m,tractionLoss(this.state.weather),occupied,
       (pos,yaw,roll)=>this.noRide(e,pos,yaw,roll),check,trailer)
     if(spec.cabin){
       const from=v.engine?.gear??0,engine=v.engine=shaft(spec,v,m)
@@ -2314,6 +2322,11 @@ export class World{
     if(t){
       Object.assign(t,movedTransfer(p,t,driver,v.yaw,t.index))
       return
+    }
+    if(shock||a.sway){
+      const demand=(a.sway??0)*Math.exp(-DT/.95)+shock
+      if(demand>.002&&!blocked&&Math.abs(v.speed)>2)a.sway=Math.min(1,demand)
+      else delete a.sway
     }
     p.follow(driver)
     const starting=spec.cart&&norm(a.v)<.075
@@ -2484,7 +2497,7 @@ export class World{
     }
   }
   private walk(){
-    const a=this.actor,m=a.motion
+    const a=this.actor,m=a.stumble?rest():a.motion
     const q=this.physics.water.at(a.p[0],a.p[2],a.p[1]),fluid=q&&wade(a,q)
     const match=this.state.football
     const approachBall=match?.set||this.state.footRun?this.football.restartVelocity():undefined
@@ -2857,6 +2870,7 @@ export class World{
       const resting=a.grounded&&!a.motion.forward&&!a.motion.right&&!a.v[0]&&!a.v[2]&&!a.transition&&!a.righting
       const water=p.water.bodies.length?this.waterContacts():undefined
       s.tick++;this.recording.ticks++
+      if(a.stumble&&s.tick-a.stumble.since>=HZ)delete a.stumble
       this.origin='system';this.current=undefined
       this.delayed()
       if(s.parcel)this.tickDelivery()
@@ -2971,6 +2985,12 @@ export class World{
         const v=s.vehicles[a.riding]
         const r=this.defs.get(a.riding)!.ride!
         a.p=pilot(vehicleFoot(p.p(a.riding),r,v.yaw,v.pitch,v.roll),r,v)
+        // Test the entire moving exit after Rapier has committed the hub
+        // positions. A blocked rider stays aboard and regains control.
+        if(a.sway===1){
+          delete a.sway
+          if(!this.movement&&!s.collection?.train.length&&Math.abs(v.speed)>3)this.off(true)
+        }
       }else if(a.seated&&!a.transition&&s.vehicles[a.seated.host]?.service){
         const point=this.seats.resolve(a.seated.slot)!
         a.p=point.p;a.seated.yaw=point.yaw

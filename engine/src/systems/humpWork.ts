@@ -4,7 +4,7 @@
 import type {Entity,Vec} from '../content/schema'
 import {humpBase,humpHeight,nearHump,type SpeedHump} from '../content/speedHumps'
 import {clamp,forward,right,vadd} from '../kernel/math'
-import {chassisMass} from '../kernel/physics'
+import {chassisMass,personMass} from '../kernel/physics'
 import {G,type Corners,type Vehicle} from '../kernel/protocol'
 import {cornerSteer,hubX} from './cabin'
 import {forkPoint,toVehicle} from './riding'
@@ -24,6 +24,32 @@ export function humpResponse(e:Entity,h:SpeedHump,payload=0,occupied=true){
   const inertia=mass*(s.wheelbase/3)*(radius/.31)
   const body=1/(1+inertia/2100)
   return h.kind==='small'?body/(1+inertia/85*(.18/h.halfLength)):body
+}
+
+// Instability is accumulated only over upward, load-bearing hub travel.
+// Two duplicated slots describe one tyre. A tyre leaving or landing
+// halfway up a hump must not contribute the entire height at once.
+export function riderRise(a:Contact,b:Contact){
+  let rise=0
+  for(const i of [0,2])if(!((a.loose|b.loose)&(1<<i)))
+    rise+=Math.max(0,b.heights[i]-a.heights[i])
+  return rise
+}
+
+/** Dimensionless demand on the rider's ability to rebalance. Scale the
+ * rise by the combined centre-of-mass lever and by excess specific kinetic
+ * energy. Use the signed roadway grade, not the tyre's climb up the paint.
+ * The recovery time and reserve are game parameters, not accident odds. */
+export function riderImpulse(e:Entity,rise:number,speed:number,grade:number,steer:number,lean:number,wet:number){
+  const s=e.ride!
+  if(!rise||s.cabin||s.cart||e.body?.shape!=='box'||Math.abs(speed)<=4)return 0
+  const mass=chassisMass(e,true),rider=personMass/mass
+  const height=s.offset[1]*(1-rider)+(s.seat[1]+.28)*rider
+  const leverage=clamp(height/s.wheelbase,.45,1.3)
+  const energy=(speed*speed-16)/(2*G)
+  const slope=clamp(1-10*grade*Math.sign(speed),.5,1.8)
+  const turning=clamp(Math.abs(lean)*3+Math.abs(steer)*2)
+  return rise*energy*leverage*slope*(1+turning+.35*wet)/.17
 }
 
 // A tyre rolls up the tangent before the hub reaches the rise. Evaluate

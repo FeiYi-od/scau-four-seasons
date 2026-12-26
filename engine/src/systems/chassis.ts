@@ -16,7 +16,7 @@ import {bikeWitness,graze,turnForkAtStop,type Scrape,type Witness} from './glanc
 import {cabinGraze,cabinRelease,cabinWitness,onSkid,settleAlongRail} from './cabinContact'
 import {perch,rollAxles} from './axles'
 import {rollOff,skid} from './skid'
-import {humpContact,humpRebound,humpResponse,humpSpeed,roadPitch} from './humpWork'
+import {humpContact,humpRebound,humpResponse,humpSpeed,riderImpulse,riderRise,roadPitch} from './humpWork'
 
 /** A parking ray can miss the lip of a curb under a round tyre. Check
  * equilibrium with the same contact solver that receives the throttle.
@@ -121,6 +121,15 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   const exempt=backing?[...loose,...backing.ids]:!occupied&&spec.cabin&&p.platform(p.foot(),1.6)===e.id?[...loose,'player']:loose
   const steps=Math.max(1,Math.ceil((Math.abs(next.speed)*DT+Math.abs(next.change)*(spec.cabin?spec.wheelbase*1.55:1.45))/.056))
   const crossing=hump?{height:hump.height,response:humpResponse(e,hump,payload,occupied),drive:gain/steps}:undefined
+  const rider=hump&&!forecast&&occupied&&!passenger&&!spec.cabin&&!spec.cart
+  // Ground beneath the two hubs excludes the hump itself and remains
+  // stable when the front wheel is briefly unloaded on a downhill run.
+  let grade=Math.sin(drive.pitch)
+  if(rider&&hump.ground){
+    const half=spec.wheelbase*.5,dx=-Math.sin(v.yaw)*half,dz=-Math.cos(v.yaw)*half
+    grade=(hump.ground(from[0]+dx,from[2]+dz)-hump.ground(from[0]-dx,from[2]-dz))/spec.wheelbase
+  }
+  let shock=0
   let scrape:Scrape|undefined
   let foot=from,yaw=v.yaw,pitch=v.pitch,mileage=0,blocked:Stop|undefined
   const oldSteer=v.steer,oldRoll=v.roll
@@ -351,6 +360,7 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     v.frontTravel+=pivot?pivot:spec.cabin?distance/Math.cos(steer):distance*next.frontRatio
     if(contact&&distance&&next.speed){
       const after=humpContact(p.speedHumps,spec,fit.p,{yaw:angle,pitch:fit.pitch,roll,steer,springs:v.springs,axles:fit.axles})
+      if(rider)shock+=riderImpulse(e,riderRise(contact,after),next.speed,grade,steer,roll,wet)
       const speed=humpSpeed(spec,contact,after,next.speed,DT/steps,crossing)
       if(load?.delayed)deferred=humpSpeed(spec,contact,after,deferred,DT/steps,crossing)
       fit.axles=after.axles=humpRebound(contact,after)
@@ -380,5 +390,5 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   v.support=approach(v.support,plant?1:0,DT*(plant?4.5:3.75))
   v.yaw=yaw;v.pitch=pitch
   if(!occupied&&!v.speed&&v.axles?.air!==3){v.steer=0;v.steerRate=0;if(!spec.cabin&&!spec.cart)v.roll=0;v.support=1}
-  return {foot,blocked,scrape}
+  return {foot,blocked,scrape,shock}
 }
