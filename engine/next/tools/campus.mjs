@@ -14,6 +14,14 @@ page.on('console',e=>{if(e.type()==='error'){errors.push(e.text().slice(0,280));
 const shot=async name=>{
  await page.mouse.move(-2,-2)
  await page.waitForTimeout(390)
+ if(!mobile&&mode!=='baseline'&&name!=='issue'){
+   const ui=await page.evaluate(()=>{
+     const lane=document.querySelector('#interaction')
+     return {text:lane.textContent,signal:lane.classList.contains('signal'),tow:!!document.querySelector('#status .tow')}
+   })
+   ;(log.prompts??=[]).push({name,...ui})
+   assert.deepEqual(ui,{text:'',signal:false,tow:false},name+' covers the view')
+ }
  await page.screenshot({path:out+name+'.jpg',quality:95})
  screens.push(name)
 }
@@ -67,13 +75,23 @@ try{
      await press('c');await page.keyboard.down('w');await page.waitForTimeout(2300)
      await page.keyboard.up('w');await shot('drive')
      await page.keyboard.down('Space');await page.waitForTimeout(1650);await page.keyboard.up('Space')
-     await press('e');await wait(()=>!wushanNext.game().onBoard)
+     // Hold a direction through E as if pulling up under reverse.
+     // Release well before the foot plant. No stray door should survive.
+     await page.keyboard.down('s');await press('e')
+     await wait(()=>!!wushanNext.game().trip)
+     await page.keyboard.up('s')
+     await wait(()=>!wushanNext.game().onBoard)
      await shot('exit')
      await press('m');await wait(()=>wushan.overlay()==='map');await shot('map')
      await press('Escape');await page.waitForTimeout(580)
      await press('p');await page.waitForTimeout(620);await shot('phone')
      await press('Escape')
    }
+   log.doors=await page.evaluate(()=>{
+     const s=wushanNext.game()
+     return {angles:[0,1,2,3].map(i=>s.doors.angle(i)),leftOpen:s.events.some(e=>e.name==='door.leftOpen')}
+   })
+   assert.deepEqual(log.doors,{angles:[0,0,0,0],leftOpen:false})
    log.finish=await measure();console.log('finish',log.finish)
    assert.ok(log.finish.real&&Math.hypot(...log.finish.xyz.map((v,i)=>v-log.finish.real[i]))<.04)
  }

@@ -53,6 +53,18 @@ try{
  const aboard=await shot('aboard')
  assert.equal(aboard.item.state,'loaded')
  assert(aboard.r===vehicle||aboard.seat)
+ // A delivery is not a collection route. T still explicitly opts in,
+ // the acknowledgement expires, and opting out preserves the basket.
+ if(aboard.r===vehicle&&await p.evaluate(()=>!!wushan.data().state.collection)){
+   assert.equal(await p.locator('#status .tow').count(),0)
+   await keys.press('t')
+   await wait(()=>wushan.data().state.collection.enabled&&!!document.querySelector('#status .tow'))
+   await wait(()=>!document.querySelector('#status .tow'))
+   assert(await p.evaluate(()=>wushan.data().state.collection.enabled))
+   await keys.press('t')
+   await wait(()=>!wushan.data().state.collection.enabled&&!document.querySelector('#status .tow'))
+   assert((await shot('quiet')).item.loaded)
+ }
  await keys.down('w');await delay(2490);await keys.up('w')
  const away=await shot('away')
  assert(Math.hypot(away.v[0]-start.v[0],away.v[2]-start.v[2])>2)

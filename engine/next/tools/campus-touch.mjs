@@ -59,7 +59,15 @@ try{
  await wait(()=>!!window.wushan&&!!window.wushanNext?.game)
  log.version=await p.evaluate(()=>[...document.scripts].map(s=>s.src.split('/').at(-1)).find(s=>s?.startsWith('engine.')))
  await p.locator(use).waitFor({state:'visible'})
+ for(const [id,label] of [['use','驾驶'],['rear','后排']]){
+   const option=p.locator('[data-action="movement:'+id+'"]')
+   assert.equal(await option.getAttribute('aria-label'),label)
+   assert.equal(await option.textContent(),'')
+   assert(await option.locator('svg').isVisible())
+ }
  await check('entry',true)
+ await wait(()=>getComputedStyle(document.querySelector('#touch-buttons')).opacity==='0')
+ await check('parked',true)
  // A swipe pans the scene. The existing camera button changes perspective.
  const yaw=await p.evaluate(()=>wushanNext.input.yaw)
  const look={id:1,x:viewport.width*.46,y:viewport.height*.45}
@@ -68,6 +76,7 @@ try{
  await send('touchEnd')
  await wait(()=>wushanNext.input.lastLook>=0)
  assert(Math.abs(await p.evaluate(()=>wushanNext.input.yaw)-yaw)>.04)
+ await wait(()=>getComputedStyle(document.querySelector('#touch-buttons')).opacity==='1')
  // Reverse a partial entry, then wait for the actual driver's action to return.
  await tap(use)
  await wait(()=>wushanNext.game().trip?.progress>.18)
@@ -137,6 +146,10 @@ try{
  await wait(()=>!wushanNext.game().onBoard)
  await wait(()=>!!document.querySelector('[data-hold="movement:jump"]'))
  await check('alighted')
+ assert(await p.evaluate(()=>{
+   const s=wushanNext.game()
+   return [0,1,2,3].every(i=>!s.doors.angle(i))&&!s.events.some(e=>e.name==='door.leftOpen')
+ }))
  await phone(true)
  await wait(()=>wushanNext.activity().reading&&wushanNext.activity().revision>0)
  const origin=await p.evaluate(()=>wushanNext.game().p.point())

@@ -26,7 +26,7 @@ const blend=(a:number,b:number,t:number)=>a+(b-a)*t
 const smooth=(v:number)=>clamp(v)**2*(3-2*clamp(v))
 const direction=(a:XZ,b:XZ)=>Math.atan2(b.x-a.x,b.z-a.z)
 const mix=(a:P,b:P,t:number)=>({x:blend(a.x,b.x,t),y:blend(a.y,b.y,t),z:blend(a.z,b.z,t)})
-type Trip={scooter?:ReturnType<typeof scooterClock>,initial?:number,keepOpen?:boolean,bail?:boolean,blocked?:number,start:P,end:P,progress:number,enter:boolean,angle:number}
+type Trip={scooter?:ReturnType<typeof scooterClock>,initial?:number,keepOpen?:boolean,driveInput?:XZ,walkTime?:number,bail?:boolean,blocked?:number,start:P,end:P,progress:number,enter:boolean,angle:number}
 type Seat=typeof furniture[number]
 export type Input={move:number,left:number,yaw:number,run:boolean,brake:boolean,actions:string[]}
 export const blank=():Input=>({move:0,left:0,yaw:0,run:false,brake:false,actions:[]})
@@ -71,7 +71,7 @@ export class Game{
    return this.practice?this.others.filter(a=>!(a===this.chauffeur.driver&&this.chauffeur.occupied||a===this.guest.guest&&this.guest.occupied)):this.residents()
  }
  vehicleId?:string
- parked?:{id:string,label:string,rear:boolean,driver:boolean}
+ parked?:{id:string,label:string,rear:boolean,driver:boolean,kind?:Mount['kind']}
  get mount(){return this.car.mount}
  select(car:Motor,doors:Doors,id?:string){
    this.deck.clear(this.g)
@@ -188,21 +188,29 @@ export class Game{
    const other=this.exit(-side,this.rear,this.chosen)
    if(other&&stepOffSpace(this.g,this.car,other,-side,people))return {side:-side,end:other}
  }
- hint(){
+ // Sample door clearance once per candidate, not once per HUD button.
+ // Input still rechecks the actual route at the instant of boarding.
+ prompt():{label:string,boarding?:boolean,passenger?:string,cycle?:boolean}{
    const p=this.p
-   if(this.shutting)return '取消'
-   if(p.climb)return p.climb.phase==='hang'?'攀上':'取消'
-   if(this.trip)return '取消'
-   if(this.ride)return this.dismount()?'下车':'门受阻'
-   if(p.seat)return '起身'
-   if(this.ball.held)return '放球'
-   if(this.parked)return this.parked.label
-   if(this.canEnter(p))return this.mount?seatName(this.mount,0):'驾驶'
-   if(this.canEnter(p,true))return this.mount?seatName(this.mount,this.passengerIndex(p)):'后排'
-   if(this.nearbySeat(p))return '坐下'
-   if(this.reachable(p))return '抱球'
-   return ''
+   if(this.shutting||this.trip)return {label:'取消'}
+   if(p.climb)return {label:p.climb.phase==='hang'?'攀上':'取消'}
+   if(this.ride)return {label:this.dismount()?'下车':'门受阻'}
+   if(p.seat)return {label:'起身'}
+   if(this.ball.held)return {label:'放球'}
+   if(this.parked){
+     const {driver,rear,label}=this.parked
+     return {label,boarding:true,passenger:driver&&rear?'乘车':undefined}
+   }
+   if(p.grounded&&!p.prepare&&!p.kick){
+     const m=this.mount,driver=this.canEnter(p),seats=m?this.choices(p):[]
+     const pick=seats.includes(this.preferred)?this.preferred:seats[0]
+     const passenger=m?pick===undefined?undefined:seatName(m,pick):this.canEnter(p,true)?'后排':undefined
+     if(driver||passenger)return {boarding:true,cycle:seats.length>1,
+       label:driver?m?seatName(m,0):'驾驶':passenger!,passenger:driver?passenger:undefined}
+   }
+   return {label:this.nearbySeat(p)?'坐下':this.reachable(p)?'抱球':''}
  }
+ hint(){return this.prompt().label}
  interact(rear=false){
    const a=this.p
    if(this.shutting){this.shutting=undefined;return}
@@ -246,6 +254,18 @@ export class Game{
      this.event('ball.take')
    }
  }
+ // The keys that stopped or steered the car are not a request to
+ // abandon its door. Wait for neutral or a deliberate change of heading.
+ private walkAway(i:Input){
+   const f=this.trip!
+   if(!this.hinged||!this.ride||f.enter||f.bail)return false
+   const length=Math.hypot(i.left,i.move)
+   if(f.progress===1&&length>.22)f.driveInput={x:i.left,z:i.move}
+   const held=f.driveInput
+   if(held&&length>.22&&(held.x*i.left+held.z*i.move)>.55*Math.hypot(held.x,held.z)*length)return false
+   f.driveInput=undefined
+   return length>.52
+ }
  transfer(walking=false){
    const f=this.trip!,a=this.p,c=this.car
    const duration=f.scooter?f.scooter.duration/HZ:this.mount?seconds(this.mount,this.chosen,f.start,f.end):this.ride?(Math.abs(c.speed)>3?.56:1.03):1.16+dist(f.start,f.end)*.185
@@ -253,7 +273,9 @@ export class Game{
    const salon=!this.mount||this.mount.kind==='car'
    const bail=this.ride&&!!f.bail
    const seat=this.seatIndex,previous=f.progress
-   if(salon&&!f.enter&&!bail&&walking&&previous>=.515)f.keepOpen=true
+   // Decide exactly when the door would start its return arc. A tap
+   // while swinging the legs out does not latch a future action.
+   if(salon&&!bail&&this.ride)f.walkTime=walking&&!f.enter?(f.walkTime??0)+dt:0
    f.progress=salon&&!bail?boardingStep(c,this.seatIndex,f.progress,f.start,f.end,f.angle,this.ride,f.enter,dt,f.keepOpen):
      clamp(f.progress+(f.enter?1:-1)*dt/(bail&&!f.scooter ? .89:duration))
    let t=f.progress
@@ -264,6 +286,7 @@ export class Game{
      f.enter=true;f.progress=previous;this.event('exit.recheck');return
    }
    if(exit)f.end=exit
+   if(previous>.515&&t<=.515&&(f.walkTime??0)>=.15&&Math.abs(c.speed)<.5)f.keepOpen=true
    // Resume a partly completed manual push by opening the remaining arc
    // during the approach. A reversed approach retraces that same arc.
    const target=f.keepOpen&&f.initial!==undefined&&t<.515?
@@ -290,7 +313,9 @@ export class Game{
    if(!this.mount||this.mount.seats[this.chosen].door!==undefined)this.doorSound(oldDoor,c.door,a)
    else if(oldSit<.65&&a.sit>=.65||oldSit>.65&&a.sit<=.65)this.sound(a.sit>oldSit?'mount':'stand',a.x,a.z)
    if(this.mount?.kind!=='bus')a.crouch=approach(a.crouch,0,.065)
-   if(salon&&this.ride&&!f.enter&&!bail&&f.keepOpen&&canStepOff(this.g,c,a,t))t=0
+   // Once both soles are planted and the wrist is clear, a new walking
+   // command can take over without finishing the automatic sidestep.
+   if(salon&&this.ride&&!f.enter&&!bail&&(f.keepOpen||walking&&t<=.241)&&canStepOff(this.g,c,a,t))t=0
    if(t===0||t===1){
      this.trip=undefined;c.door=0
      if(f.keepOpen&&t===0)this.event('door.leftOpen')
@@ -704,7 +729,7 @@ export class Game{
    if(helmetBike(this.mount))p.support=approach(p.support,clamp((1.26-Math.abs(c.speed))/1.1),dt*3.8)
    const walking=Math.hypot(i.move,i.left)>.22
    if(this.shutting&&!this.shutting.advance(walking||!!p.kick||p.low||p.request>0))this.shutting=undefined
-   if(this.trip)this.transfer(walking)
+   if(this.trip)this.transfer(this.walkAway(i))
    else if(this.ride){p.place(this.seatPoint);p.yaw=c.yaw+this.riderYaw;p.sit=this.mount?.kind==='board'||this.mount?.kind==='cart'&&!this.rear?0:1;p.wave=0}
    else if(!this.shutting&&!external){
      const v=(p.low?pace.low:i.run?pace.run:pace.walk)/Math.max(1,Math.hypot(i.left,i.move))

@@ -8,7 +8,6 @@ import type {Game,Input} from './sim'
 import type {Foley} from './foley'
 import {clamp} from './ground'
 import {followInput} from './lens'
-import {seatName} from './fleet/access'
 import {site} from './court'
 
 export class Controls{
@@ -69,7 +68,7 @@ export class Controls{
    else this.action.push(id)
  }
  private describe(s:Game):MovementHUD{
-   const p=s.p,hint=s.hint(),actions:MovementHUD['actions']=[]
+   const p=s.p,actions:MovementHUD['actions']=[]
    const car=s.onBoard
    // The second thumb starts a jump at contact. Waiting for a click
    // spends up to a full stride on the ground, often after the run
@@ -87,24 +86,25 @@ export class Controls{
      }
      return {actions,active:true,act:this.act}
    }
-   if(hint)actions.push({id:'use',key:'E',icon:car?'leave':'ride',label:hint,context:hint!=='取消'&&(!s.ride||Math.abs(s.car.speed)<.2)})
+   const {label:hint,boarding,passenger,cycle}=s.prompt()
+   const kind=s.parked?.kind??s.mount?.kind
+   const icon=kind==='bus'?'bus':kind==='bike'||kind==='board'?'bike':kind==='cart'||kind==='trike'?'cart':'car'
+   if(hint)actions.push({id:'use',key:'E',icon:car?'leave':boarding?icon:'ride',label:hint,context:hint!=='取消'&&(!s.ride||Math.abs(s.car.speed)<.2)})
    if(s.ride&&!s.trip){
      if(!s.rear){
        actions.push({id:'brake',key:'空格',icon:'brake',label:'刹车',hold:true},
          {id:'horn',key:'B',icon:'bell',label:'鸣笛'},{id:'lights',key:'G',icon:'day',label:'车灯'})
      }
    }else if(!car){
-     const choices=s.parked?[]:s.choices(p)
-     const rear=s.parked?s.parked.driver&&s.parked.rear:s.canEnter(p)&&s.canEnter(p,true)
-     if(rear)actions.push({id:'rear',key:'F',icon:'bench',label:s.parked?'乘车':s.mount?seatName(s.mount,s.passengerIndex(p)):'后排'})
-     if(choices.length>1)actions.push({id:'seat',key:'Y',icon:'switch',label:'换座'})
+     if(passenger)actions.push({id:'rear',key:'F',icon:'bench',label:passenger})
+     if(cycle)actions.push({id:'seat',key:'Y',icon:'switch',label:'换座'})
      if(s.nearDoor!==undefined)actions.push({id:'close',key:'X',icon:'door',label:'关门'})
      if(!s.shutting){
        actions.push({id:'jump',key:'空格',icon:'jump',hold:true,label:'跳跃',context:false})
        actions.push({id:'low',key:'N',icon:'down',label:p.low?'起身':'蹲下'})
      }
    }
-   return {actions,speed:s.ride?s.car.speed:undefined,vehicle:s.ride?s.mount?.name??'So7':undefined,act:this.act}
+   return {actions,boarding,speed:s.ride?s.car.speed:undefined,vehicle:s.ride?s.mount?.name??'So7':undefined,act:this.act}
  }
  input(game:Game):Input{
    this.clock=game.time

@@ -161,7 +161,7 @@ export class Parking{
    }
    for(const id of this.boxes.keys())if(!keep.has(id))this.unbox(id)
    const a=this.candidate,m=a?.unit.motor.mount
-   s.parked=a?{id:a.unit.id,label:a.driver?(m?seatName(m,0):'驾驶'):'乘车',rear:a.rear,driver:a.driver}:undefined
+   s.parked=a?{id:a.unit.id,kind:m?.kind??'car',label:a.driver?(m?seatName(m,0):'驾驶'):'乘车',rear:a.rear,driver:a.driver}:undefined
  }
  private async take(s:Game,unit:Unit,key:string){
    const job=this.pending={unit,key}

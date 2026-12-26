@@ -236,7 +236,10 @@ export function boardThrough(c:Motor,a:Person,t:number,index:number,start:P,land
   const clearance=clamp((door.hinge[2]-door.handle[2])*.14,.08,.16)
   const retreat=c.at(door.handle[0]+side*(.325+clearance),0,door.handle[2]-(high?.15:.262))
   retreat.y=landing.y
-  const release=keepOpen?0:ramp(t,.334,.447)
+  // Until the hand would return to the outer handle the two exits
+  // share a pose. Blend out the retreat over the returning step, so a
+  // deliberate walk-away cannot snap the pelvis by a quarter metre.
+  const release=keepOpen?(reverse?ramp(t,.433,.515):0):ramp(t,.334,.447)
   const outside=blend(walk.point,retreat,release)
   if(!keepOpen)outside.y-=clamp(1.01-door.handle[1],.02,.11)*weight(t,.241,.324,.409,.515)
   // Cross the doorway ahead of the rear wheel. Cap the pelvis height by
