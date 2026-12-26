@@ -132,6 +132,7 @@ export class View{
   movementPose?:(frame:AvatarFrame,origin:Vec)=>void
   movementBlend?:(dt:number,campus:boolean)=>void
   movementLens=false
+  movementSeatView?:{yaw:number;room:number}
   private campusCamera=false
   /** The movement controller owns the visible body, including its display and lens. */
   get activePlayer(){return this.movementPlayer??this.player}
@@ -804,7 +805,8 @@ export class View{
     const profileSeat=windowSide?ease(clamp((sample?.stage??1)/.52)):0
     // A held rear view must not turn the actor, steering or aim.
     const rearView=this.lookBehind&&!t&&!seat&&!a.held&&!a.tether&&!a.flight&&!this.phone&&!this.cinema
-    const yaw=rearView?(vehicle?.yaw??a.yaw)+Math.PI:a.yaw+this.ahead+this.doorYaw.x+place*.855+this.bikeAngle.x+flank*(vehicle?.cartSeat?.726:.562)+windowSide*1.26*profileSeat
+    const yaw=rearView?(vehicle?.yaw??a.yaw)+Math.PI:a.yaw+this.ahead+this.doorYaw.x+place*.855+this.bikeAngle.x+flank*(vehicle?.cartSeat?.726:.562)+windowSide*1.26*profileSeat+
+      (seat&&!this.first?this.movementSeatView?.yaw??0:0)
     const pitch=basePitch+door*(-.055-basePitch)+frame*(-.224-basePitch)
     const f=forward(yaw,pitch),side=right(yaw)
     // The offset, pitch and field of view describe a single camera move.
@@ -1019,7 +1021,8 @@ export class View{
     // Keep a small reserve inside the swept distance. A seam can vary by a
     // centimetre between two adjoining slabs. Smooth that noise equally in
     // both directions while a real obstacle still shortens the arm at once.
-    const target=Math.max(0,max-.024*clamp((d-max)/.16))
+    const ahead=seat&&!this.first?this.movementSeatView?.room??Infinity:Infinity
+    const target=Math.min(ahead,Math.max(0,max-.024*clamp((d-max)/.16)))
     this.camD=Math.min(max,this.camD+(target-this.camD)*factor)
     const filming=this.cinema&&!this.first&&!t&&!this.phone&&!this.suspended&&!this.transit?.active&&!this.witness&&!this.orbit
     this.nearWall=!filming&&this.camD<(this.nearWall?1.13:.82)

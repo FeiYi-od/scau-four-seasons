@@ -6,6 +6,7 @@ import {wave} from '../../src/kernel/math'
 import {traffic} from './encounters'
 import {activities} from './activities'
 import {activityLens} from './activityLens'
+import {seatAngle} from './seatAngle'
 import {actorHeight} from '../../src/systems/stance'
 import type {AvatarFrame} from '../../src/view/avatar'
 import {MotionClock} from './presentation'
@@ -66,8 +67,10 @@ export async function connect(w:World,view:View,student:CampusBody,atLink=false)
  if(atLink)arrive()
  write(true)
  view.movementBlend=activityLens(w,view)
+ const seatView=seatAngle(w)
  function campusPose(f:AvatarFrame,origin:Vec){
    view.movementLens=activity.waterLens
+   view.movementSeatView=seatView(view.first||view.reducedMotion)
    runtime.campusFrame(f,origin)
    view.landscape?.focus(w.actor.p,0)
  }

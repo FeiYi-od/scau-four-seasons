@@ -115,6 +115,7 @@ npm test
 export BASE=http://127.0.0.1:4187/worlds/campus/
 node next/tools/campus.mjs desktop
 node next/tools/handset.mjs
+node next/tools/furniture.mjs
 node next/tools/stone.mjs
 node --import tsx next/tools/contact-sweeps.ts
 node next/tools/items.mjs
