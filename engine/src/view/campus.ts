@@ -93,6 +93,9 @@ export class Landscape{
     if(before!==this.stock.revision)this.groundRevision++
     return known
   }
+  readonly brushContact=params.get('movement')==='1'?{
+    brushBody:{value:new T.Vector4(0,0,0,0)},brushHeading:{value:new T.Vector4()}
+  }:undefined
   private readonly stage=new T.Group()
   private readonly index:RegionIndex<Entry>
   private readonly requests:RegionQueue<Entry>
@@ -219,8 +222,8 @@ export class Landscape{
     for(let i=0;i<4;i++){
       const label=i>=2
       const mat=new T.ShaderMaterial({lights:true,uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),
-        ...uniforms,label:{value:null}},
-        defines:{...(label?{LABEL:1}:{}),...(!label&&this.finishes?{SITE_FINISH:1}:{}),...(!label&&this.shapes?{FIXTURE_SHADOWS:1}:{}),...(this.skyline?{SKYLINE:1}:{})},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,
+        ...uniforms,...(i===0?this.brushContact:undefined),label:{value:null}},
+        defines:{...(i===0&&this.brushContact?{STREET_BRUSH:1}:{}),...(label?{LABEL:1}:{}),...(!label&&this.finishes?{SITE_FINISH:1}:{}),...(!label&&this.shapes?{FIXTURE_SHADOWS:1}:{}),...(this.skyline?{SKYLINE:1}:{})},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,
         transparent:i===1,depthWrite:i!==1,polygonOffset:label,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
       Object.assign(mat.defaultAttributeValues,{paneCorner:[0]})
       if(i===1)mat.forceSinglePass=true

@@ -2,12 +2,13 @@
 // Distinguish twigs from hard street furniture. The signed wall surface
 // alone has no material channel, and also contains narrow metal fittings.
 // Require a match to the rendered stem AND the surrounding leafy crown.
+import {streetLeaves,streetWood} from '../../src/content/streetFoliage'
 import {SpatialPages} from '../../src/adapters/mapGeometryPages'
 import type {Atlas,SurfaceData} from '../../src/content/surface'
 import {alignJoints} from '../../src/view/joints'
 import type {BrushTable} from '../src/brush'
 
-const leaves=new Set([0x325630,0x3b6131,0x446933,0x4e7033,0x587a34,0x678636])
+const leaves=new Set(streetLeaves)
 const key=(x:number,z:number)=>Math.floor(x)*10000+Math.floor(z)
 type Candidate={id:string;face:number;xyz:number[];x:number;y:number;z:number;branch:boolean;green:number}
 
@@ -54,7 +55,7 @@ export function softStems(meta:Atlas,surface:SurfaceData){
      for(let i=0,c=0;i<v.length;i+=9,c+=12){
        if(ink[c+3]!==0)continue
        const colour=ink[c]*65536+ink[c+1]*256+ink[c+2]
-       const stem=colour===0x604e3a
+       const stem=colour===streetWood
        if(!stem&&!leaves.has(colour))continue
        const px=x+h*(v[i]+v[i+3]+v[i+6])/3,pz=z+h*(v[i+2]+v[i+5]+v[i+8])/3
        const k=key(px,pz)

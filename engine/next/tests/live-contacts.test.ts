@@ -665,6 +665,8 @@ test('A fitted street page survives reloading, preserves its hard neighbours and
    for(let i=0;i<4;i++)s.update([[762,2,558]])
    assert(!w.physics.contactShape(mixed))
    s.update([here]);check()
+   assert(brush.nearby(-1215.4,-196.65,3.2))
+   assert(!brush.nearby(769,557,5),'the distant courtyard never needs brush work')
    assert(brush.resistance(-1215.4,2.45,-196.65,7)>.5)
    assert.equal(brush.resistance(-1215.4,2.45,-196.65,0),0)
    assert.equal(brush.resistance(-1215.4,6,-196.65,7),0)

@@ -169,6 +169,14 @@ async function run(){
    const c=s.car
    car.root.position.set(c.x,c.y,c.z);car.root.rotation.set(c.pitch,c.yaw,c.roll,'YXZ')
    car.draw(s,input.first&&s.ride)
+   const brush=host.view.landscape?.brushContact
+   if(brush){
+     const {length,width}=c.dims,r=Math.hypot(length,width)*.5+1
+     if(ground.brush?.nearby(c.x,c.z,r+1)){
+       brush.brushBody.value.set(c.x,c.y,c.z,width*.5)
+       brush.brushHeading.value.set(Math.sin(c.yaw),Math.cos(c.yaw),length*.5,r*r)
+     }else brush.brushBody.value.w=0
+   }
    const beam=c.at(0,Math.min(.86,c.dims.height*.42),c.dims.length/2+.08),to=c.at(0,0,13)
    high.position.set(beam.x,beam.y,beam.z);high.target.position.set(to.x,to.y,to.z);high.intensity=c.lights?110:0
    carShadow.position.set(c.x,c.y+.024,c.z);carShadow.rotation.set(c.pitch*.4,c.yaw,c.roll*.4,'YXZ')
