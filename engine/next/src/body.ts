@@ -39,7 +39,7 @@ const ratio=rig.limits.handwheelRatio
 const handles=rig.controls.grips.map(p=>new Vector3(...p).sub(new Vector3(...rig.controls.center)).applyQuaternion(frame))
 const wheelPlane=new Quaternion().setFromAxisAngle(new Vector3(1,0,0),Math.atan2(column.z,column.y))
 export function campusSkin(model:Group,data:CampusBody,id:number){
- const fitting:{before?:()=>void}={}
+ const fitting:{before?:()=>void,device?:(blink:number)=>readonly [number,number]|undefined}={}
  const human=makeHuman(data.body,()=>fitting.before?.())
  const rig:BodyRig=human.rig
  const base=basePortrait(looks[id%looks.length])
@@ -244,6 +244,7 @@ export function campusSkin(model:Group,data:CampusBody,id:number){
    const blink=Math.max(0,1-Math.abs((f.time+id*.79)%4.3-2.4)*11)
    human.setEyes(-.12*f.look,0,blink)
    // Prevent the wardrobe's body fit from shortening a loaded forearm.
-   human.posePortrait(f.time,left,right,+rig.helmet.visible)
+   const grip=fitting.device?.(blink)
+   human.posePortrait(f.time,Math.max(left,grip?.[0]??0),Math.max(right,grip?.[1]??0),+rig.helmet.visible)
  }}
 }

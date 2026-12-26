@@ -6,6 +6,7 @@ import type {World} from '../../src/kernel/world'
 import type {Entity,Vec} from '../../src/content/schema'
 import {vehicleBody,vehicleFoot,toVehicle,vehicleQ} from '../../src/systems/riding'
 import {wave,vadd} from '../../src/kernel/math'
+import {vehicleShape,vehicleSurface} from './fleet/deck'
 import {Motor} from './drive'
 import {Doors} from './doors'
 import {dist,local,type Ground} from './ground'
@@ -47,10 +48,16 @@ export class Parking{
  private candidate?:Candidate
  private pending?:{unit:Unit,key:string}
  private previous?:Model
+ private skin?:ReturnType<World['physics']['attachSkin']>
+ private lastPose?:{x:number,y:number,z:number,yaw:number,pitch:number,roll:number}
  constructor(private w:World,private g:Ground,catalog:Mount[],s:Game,private home:Model,private show:(m:Model)=>void){
    this.byName=new Map(catalog.map(m=>[m.id,m]))
    this.active={id:own,motor:s.car,doors:s.doors,dz:0}
    this.units.set(own,this.active)
+   // This is the only vehicle without an existing campus body. Register
+   // its measured hull once, including when a different car is selected.
+   const shape=vehicleShape(s.car)
+   if(shape)this.skin=w.physics.attachSkin(own,shape)
    this.scan(s)
  }
  private unbox(id:string){
@@ -61,6 +68,7 @@ export class Parking{
    this.boxes.delete(id)
  }
  reset(){
+   this.skin?.dispose();this.skin=undefined
    this.pending=undefined
    for(const id of this.boxes.keys())this.unbox(id)
    if(this.previous)disposeVehicle(this.previous.root)
@@ -88,6 +96,8 @@ export class Parking{
  private put(unit:Unit){
    const {id,motor:c}=unit
    if(this.boxes.has(id))return
+   const measured=vehicleSurface(this.g,c,id)
+   if(measured){this.boxes.set(id,measured);return}
    const {width,height,length}=c.dims
    const hx=width*.48,hz=length*.48,hy=height*.455
    const q=vehicleQ(c.yaw,c.pitch,c.roll)
@@ -95,11 +105,33 @@ export class Parking{
     .setTranslation(c.x,c.y+height*.53,c.z).setRotation({x:q[0],y:q[1],z:q[2],w:q[3]}))
    this.g.names.set(box.handle,'parked.'+id);this.boxes.set(id,box)
  }
+ // The original loading path can continue directly into a ride. Its
+ // basket is a moving physical support. A cached parking pose must
+ // never warp the host back after that controller has advanced it.
+ private campusHost(){
+   const a=this.w.actor
+   return a.loading?.host??a.transition?.host??a.riding??a.seated?.host
+ }
+ handover(s:Game){
+   this.pending=undefined
+   const id=this.campusHost()
+   if(!id||!this.units.has(id))return
+   this.unbox(id);this.units.delete(id)
+   this.candidate=undefined;s.parked=undefined
+   if(id!==this.active.id)return
+   const home=this.units.get(own)!
+   this.unbox(own)
+   s.select(home.motor,home.doors)
+   this.active=home
+   if(this.previous)disposeVehicle(this.previous.root)
+   this.previous=undefined
+   this.show(this.home)
+ }
  private scan(s:Game){
    const {p}=s
    const units=[this.units.get(own)!]
    for(const e of this.w.physics.fleet.near([p.x,p.y,p.z],26)){
-     if(e.id===this.active.id)continue
+     if(e.id===this.active.id||e.id===this.campusHost())continue
      const unit=this.read(e)
      if(unit)units.push(unit)
    }
@@ -136,7 +168,7 @@ export class Parking{
    let model:Model|undefined
    try{
      model=unit.id===own?this.home:await vehicleView(unit.motor.mount)
-     if(this.pending!==job||s.onBoard||s.shutting||!s.p.grounded||s.p.climb||s.p.seat)return
+     if(this.pending!==job||this.w.actor.held||this.campusHost()||s.onBoard||s.shutting||!s.p.grounded||s.p.climb||s.p.seat)return
      const old=this.active
      // Swap colliders before the clearance query. Only the approached
      // vehicle may leave the set of resting obstacles.
@@ -183,7 +215,16 @@ export class Parking{
  }
  sync(){
    const {entity:e,motor:c,dz}=this.active
-   if(!e)return
+   if(!e){
+     const o=this.lastPose
+     if(!this.skin||o&&Math.hypot(o.x-c.x,o.y-c.y,o.z-c.z)<.002&&
+        Math.abs(o.yaw-c.yaw)+Math.abs(o.pitch-c.pitch)+Math.abs(o.roll-c.roll)<.001)return
+     const {x,y,z,yaw,pitch,roll}=c,[qx,qy,qz,qw]=vehicleQ(yaw,pitch,roll)
+     this.skin.collider.setTranslation({x,y,z})
+     this.skin.collider.setRotation({x:qx,y:qy,z:qz,w:qw})
+     this.lastPose={x,y,z,yaw,pitch,roll}
+     return
+   }
    const v=this.w.state.vehicles[e.id],q=toCampus(e,c,dz),p=this.w.physics.p(e.id)
    if(Math.hypot(q.p[0]-p[0],q.p[1]-p[1],q.p[2]-p[2])<.0001&&Math.abs(v.yaw-q.yaw)<.0001&&
       Math.abs(v.roll-q.roll)<.0002&&Math.abs(v.pitch-q.pitch)<.0002)return

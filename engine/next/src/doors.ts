@@ -99,7 +99,7 @@ export class Doors{
     const previous=new Map<number,number>()
     for(let i=0;i<=steps;i++){
       const {at,turn}=leaf.pose(a+(b-a)*i/steps)
-      const hit=ground.world.intersectionWithShape(at,turn,leaf.shape)
+      const hit=ground.world.intersectionWithShape(at,turn,leaf.shape,R.QueryFilterFlags.EXCLUDE_SENSORS)
       if(hit){
         if(!retreat)return false
         depth=hit.contactShape(leaf.shape,at,turn,0)?.distance??0

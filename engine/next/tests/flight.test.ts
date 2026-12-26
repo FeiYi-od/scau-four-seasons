@@ -42,7 +42,10 @@ test('A single running jump resolves free flight, knee clearance, vault, pull-ov
        assert(route?.kind==='ledge'&&events.includes('ledge.hang'),label)
        assert.equal(!!route.landing,depth<1,label)
      }
-     if(height===.45&&depth<1&&gap===1.6)assert(!route,'a clean jump was interrupted')
+     if(height===.45&&gap>=1.24||height===.74&&gap>=1.6||height===.83&&gap>=1.9){
+       assert(!route&&events[0]==='jump'&&events.includes('land'),'a clean jump was interrupted '+label)
+       assert(!events.some(k=>/vault|ledge|mount/.test(k)),label)
+     }
      if(height===1.08&&gap>=1.38&&gap<2.45)assert(route?.tuck,label)
      const action=route?.over?'over':route?.tuck?'tuck':route?.kind??(height>3?'blocked':'jump')
      counts[action]=(counts[action]??0)+1

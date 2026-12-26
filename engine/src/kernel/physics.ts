@@ -301,6 +301,30 @@ export class Physics{
     if(Math.abs(dot(d,normal))<.001&&Math.abs(dot(d,across))+margin<size[0]*.5&&
       Math.abs(dot(d,along))+margin<size[2]*.5)return normal
   }
+  /** Add the same surveyed paving used for free locomotion to the
+   * campus simulation. Props, feet and tyres share the welded surface. */
+  installWalkSurface(id:string,triangles:readonly (readonly number[])[]){
+    if(!triangles.length||this.shapes.has(id))return
+    const vertices=new Float32Array(triangles.flat())
+    const indices=Uint32Array.from({length:vertices.length/3},(_,i)=>i)
+    const shape=R.ColliderDesc.trimesh(vertices,indices,R.TriMeshFlags.FIX_INTERNAL_EDGES)
+      .setFriction(.74).setRestitution(.036)
+    this.register(id,this.world.createCollider(shape))
+  }
+  /** Temporary contact skin for a vehicle driven by a separate motor.
+   * Campus residents, loads and the capsule query the same named shape.
+   * The movement owner publishes the pose, never a second rigid body. */
+  attachSkin(id:string,shape:R.ColliderDesc){
+    if(this.shapes.has(id))throw Error('duplicate collider: '+id)
+    const c=this.world.createCollider(shape)
+    this.register(id,c)
+    return {collider:c,dispose:()=>{
+      if(this.shapes.get(id)!==c)return
+      this.names.delete(c.handle)
+      this.shapes.delete(id)
+      this.world.removeCollider(c,true)
+    }}
+  }
   private register(id:string,c:R.Collider){this.names.set(c.handle,id);this.shapes.set(id,c)}
   // Removing the shape also removes it from overlap queries immediately.
   // A disabled Rapier collider can still be returned by scene queries.

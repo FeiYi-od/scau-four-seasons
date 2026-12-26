@@ -58,8 +58,9 @@ test('The same body walks, runs, lands, crouches, waves and stops without restar
    })
    const contact=p.runout&&p.grounded&&trace.length<5
    if(contact){
-     trace.push(prev[5].z)
-     forearm.push(skin.human.rig.elbowR.getWorldPosition(point).distanceTo(prev[3]))
+     const lead=1-p.jumpFoot
+     trace.push(prev[4+lead].z)
+     forearm.push(skin.human.rig[lead?'elbowR':'elbowL'].getWorldPosition(point).distanceTo(prev[2+lead]))
    }
    const phase=j>=72&&j<141?'walk':j>=176&&j<216?'run':j>=399&&j<459?'low':j>698?'rest':undefined
    if(phase||contact){
@@ -84,4 +85,44 @@ test('The same body walks, runs, lands, crouches, waves and stops without restar
  assert(steps.walk.every(y=>y>-.009&&y<.013)&&steps.low.every(y=>y>-.009&&y<.013))
  assert(steps.run.some(y=>y>.075)&&steps.run.some(y=>y<.008))
  assert(peakIdle<.0006&&steps.rest.every(y=>Math.abs(y)<.008))
+})
+
+test('Left and right push-off change the rendered knee, not just the jump label',async t=>{
+ t.mock.method(globalThis,'fetch',async()=>new Response(new Uint8Array(readFileSync('next/data/joints.wasm'))))
+ await initJoints()
+ const bank=decodeClips(JSON.parse(gunzipSync(readFileSync('next/data/motions.bin')).toString()))
+ const {skin,anchor,pose}=await testSkin('player',m=>performer(m,bank))
+ assert(skin)
+ const s=new Game(g,undefined,undefined,false),p=s.p
+ p.place({x:0,y:75,z:-26});p.yaw=0;p.last=p.point();s.refresh()
+ const motion=campusMotion(anchor,skin,g),r=skin.human.rig
+ function tick(run:boolean,jump=false){
+   s.step({...blank(),move:run?1:0,run,actions:jump?['jump']:[]})
+   anchor.position.copy(p);anchor.rotation.y=p.yaw
+   motion.draw(s,1/60,()=>pose({...p,time:s.time,dt:1/60,driving:false,steer:0,
+     gait:p.grounded?p.stride:undefined,feet:[0,0]}))
+   anchor.updateMatrixWorld(true)
+ }
+ for(const run of [false,true]){
+   const foot=[],reach=[]
+   for(let i=0;i<2;i++){
+     for(let j=0;j<48;j++)tick(run)
+     for(let j=0;run&&j<60&&Math.abs(p.stride.phase-(i?.473:.973))>.044;j++)tick(true)
+     tick(run,true)
+     for(let j=0;j<26&&p.grounded;j++)tick(run)
+     assert(!p.grounded&&!p.climb)
+     foot.push(p.jumpFoot)
+     for(let j=0;j<17;j++)tick(run)
+     const l=r.shinL.getWorldPosition(new Vector3()),right=r.shinR.getWorldPosition(new Vector3())
+     const advance=(right.z-l.z)*(p.jumpFoot?-1:1)
+     reach.push(Math.round(advance*1000))
+     assert(advance>(run?.27:.07),'wrong lead knee at the apex: '+advance)
+     for(let j=0;j<55&&!p.grounded;j++)tick(run)
+     assert(p.grounded&&!p.climb)
+   }
+   t.diagnostic(JSON.stringify({run,foot,reach}))
+   assert.notEqual(foot[0],foot[1])
+ }
+ assert.equal(s.events.filter(e=>e.name==='jump').length,4)
+ assert.equal(s.events.filter(e=>e.name==='land').length,4)
 })

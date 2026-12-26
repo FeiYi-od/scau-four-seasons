@@ -25,12 +25,27 @@ npm run preview:movement
 | 留门 | 停稳后按 E 下车，同时按住方向键或推摇杆。车门留在原位。靠近后按 X 或点关门，也可从开门一侧再上车。轻按 E 则按常规关门 |
 | 其他 | M 地图，P 手机，V 声音，L 释放鼠标，X 中断动作 |
 
+## 随身物品与水域
+
+| 位置 | 操作与预期 |
+| --- | --- |
+| [体育馆外的相机](http://127.0.0.1:4187/worlds/campus/?movement=1#here_960_-4702_270_0_600) | E 拿起，按住 Q 取景，R 变焦，回车拍照，Y 换手，G 放下。低头对准箱体，G 可单拿器材箱。 |
+| [篮球场](http://127.0.0.1:4187/worlds/campus/?movement=1#here_1429_-5491_0_0_600) | E 拿球，推动方向运球，按住回车蓄力，松开投出。 |
+| [运动场边的泳池](http://127.0.0.1:4187/worlds/campus/?movement=1#here_7025_-4443_90_0_600) | W 入水，深处按 Q 下潜，空格上浮。回到池壁后向岸上推，手空出来才能撑上池沿。触屏沿用上浮、下潜。 |
+| [宁荫湖](http://127.0.0.1:4187/worlds/campus/?movement=1#here_-5213_2982_242_0_600) | 沿岸坡下水，浅处涉水，深处游泳，反向退回岸上。 |
+| [车侧](http://127.0.0.1:4187/worlds/campus/?movement=1#here_7714_-5590_284_0_600) | P 打开手机，进超市选相机。包裹到达后按 E 收件，G 放下，再按 F 去后座。刚放下的物品可用 G 捡回，低头时 E 也优先拿物品。 |
+
+手机界面和屏幕贴图跟随当前人物的左手。拍照沿用校园镜头，自拍时从实际手机取景。搬运、攀越和上下车时让出双手，第一人称取景时隐藏机身。在超市选双件组合后可以分别放下。拿到东西及进入水域时，[交接](src/activities.ts) 把胶囊、手腕、物品约束和游泳交还给校园同一时钟。原有双手握持、接球、球拍、瞄准、换手、装填、搬运和浮力逻辑继续工作。接触点按角色根节点缩放换算，抓箱体要看准目标表面。
+
 ## 在校园里试跳
 
 每次从新标签页打开。触屏沿用左侧摇杆和右侧跳跃，悬挂时用原位置的攀上或松手。
 
 | 地点 | 操作与预期 |
 | --- | --- |
+| [东区长椅](http://127.0.0.1:4187/worlds/campus/?movement=1#here_6990_-5580_0_0_600) | 按 Shift 和 W 助跑，距椅子两米左右按空格。触屏摇杆推到底，另一根手指按跳跃，接触屏幕时起跳。 |
+| [南院车头](http://127.0.0.1:4187/worlds/campus/?movement=1#here_7660_-5575_90_0_600) | 面向静止的车按空格，上引擎盖后继续向前走上车顶，再跳回地面。 |
+| [南院车侧](http://127.0.0.1:4187/worlds/campus/?movement=1#here_7690_-5559_180_0_600) | 贴近车身按空格，撑上车顶。车在明显移动时不能当作固定落点。 |
 | [体育馆西侧低段](http://127.0.0.1:4187/worlds/campus/?movement=1#here_1212_-5028_180_0_600) | 按一次空格。手撑斜扶手，越过后落在楼梯上。 |
 | [同段楼梯高处](http://127.0.0.1:4187/worlds/campus/?movement=1#here_1225_-5028_180_0_600) | 按空格悬挂，两手随斜度一高一低。再按一次撑过，落脚避开台阶接缝。 |
 | [东区石墙前](http://127.0.0.1:4187/worlds/campus/?movement=1#here_7015_-4891_180_0_600) | 按空格抓住，按 N 松手。落地后按住 W 再跳，连续上到墙顶。 |
@@ -38,6 +53,8 @@ npm run preview:movement
 | [华山围栏](http://127.0.0.1:4187/worlds/campus/?movement=1#here_-13341_3152_275_0_600) | 空格抓横杆，继续前推或再按空格，越过窄顶后下落。 |
 
 [路线判定](src/traversal.ts) 在起跳时和飞行途中分别测前方阻挡、接触角、两侧支撑、越顶净空和落点。能顺利飞过的跳跃保留原抛物线。接近最高点时若只差小腿的净空，会收腿通过。高墙要能抓到且有脚能蹬的面，狭窄墙顶要有可达的另一侧。够不到、顶上有雨棚、是单根立柱或对面没有落脚面，都可能只跳不抓。
+
+[起跳判定](src/flight.ts) 用实际步行胶囊和空中胶囊预判完整脚步。跑跳根据支撑相位选择蹬地脚，原地连续跳换脚。对 [车辆接触面](src/fleet/deck.ts)，从六辆车的原始模型读取纵剖面，合并车盖、风挡和顶棚边界。换模型时先对照实际脚点，再用 `node next/tools/fleet/decks.mjs dist/worlds/campus` 更新数据。车灯、后视镜和天线不当作双脚支点。
 
 [几何读取](tools/clearance.ts) 使用仓库现有 GLB、WSP 和实体接触数据，在构建时提取扶手、护栏柱帽、指示牌、顶棚和场内柜台。沿用原素材授权。模型变动后重新运行 `npm run prepare:movement`。给新人物接动作时可复用[肢体尺寸](src/locomotion.ts)、[接触坐标](src/scramble.ts)和[骨架映射](src/body.ts)，应为新蒙皮重测手掌和鞋底。
 
@@ -89,6 +106,13 @@ npm test
 ```sh
 export BASE=http://127.0.0.1:4187/worlds/campus/
 node next/tools/campus.mjs desktop
+node next/tools/handset.mjs
+node next/tools/items.mjs
+node next/tools/market.mjs
+node next/tools/cargo.mjs
+node next/tools/active-campus.mjs
+node next/tools/fleet/decks.mjs dist/worlds/campus --check
+node --import tsx next/tools/obstacle-audit.ts --arcs
 node next/tools/campus-touch.mjs
 node next/tools/campus-touch.mjs portrait
 node next/tools/touch-crossings.mjs
@@ -104,6 +128,8 @@ node next/tools/anatomy.mjs taishan release rail step
 node next/tools/record.mjs idle bridge planter drive rear ground rail taishan drop
 node next/tools/record.mjs runAgain sideEast runThrough runCourt stairs stairsSide terraces
 ```
+
+手持回归取校园实际握点和骨骼，物理层另验落地支撑。`cargo.mjs` 仅在独立的调试页面把餐袋放到小蓝旁边，以重复装载和骑行。其他物品用地图里已有的位置和超市包裹。跑跳对照 `--arcs` 在同一起点、速度、方向和蓄力时间下先禁用抓沿，再用正常跳跃重跑。只有普通跳可以直线越过且落点能支撑双脚时，才要求自动判定也保留腾空。
 
 [显示采样](src/presentation.ts) 在 90 Hz 世界时钟和 60 Hz 动作时钟之间保留两个快照，按显示时刻插值。[连续性检查](tools/cadence.mjs) 单独记录上车和起步期间的最长帧，然后检查稳定移动时人物、镜头的位移和帧间隔。用全新浏览器会话分别跑 `drive` 和 `cabin`，留意泳池首次入镜、经过成排小蓝小黄、教四站乘客淡出这三个时刻。若出现长帧，可用报告里的 `approach.where` 或 `slowestDraw` 复现，结合原始记录中的 `programs` 核对是否刚编译了新材质。
 

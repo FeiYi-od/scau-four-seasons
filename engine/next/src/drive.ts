@@ -42,7 +42,7 @@ export class Motor{
     const yaw=this.yaw+dt*this.omega
     const q=off(this,yaw,this.side*dt,this.speed*dt)
     const from={x:this.x,y:this.y+this.centre,z:this.z},v={x:q.x-this.x,y:0,z:q.z-this.z}
-    const hit=g.world.castShape(from,rot(this.yaw),v,this.shape,.002,1,false)
+    const hit=g.world.castShape(from,rot(this.yaw),v,this.shape,.002,1,false,R.QueryFilterFlags.EXCLUDE_SENSORS)
     if(hit){
       const n=hit.normal1
       const t=clamp(hit.time_of_impact-.012)
@@ -55,10 +55,10 @@ export class Motor{
       this.omega*=.56
     }
     const to={x:this.x+v.x,y:from.y,z:this.z+v.z}
-    if(!g.world.intersectionWithShape(to,rot(yaw),this.shape)){
+    if(!g.world.intersectionWithShape(to,rot(yaw),this.shape,R.QueryFilterFlags.EXCLUDE_SENSORS)){
       this.yaw=yaw;this.x=to.x;this.z=to.z
     }else{
-      if(!g.world.intersectionWithShape(to,rot(this.yaw),this.shape)){this.x=to.x;this.z=to.z}
+      if(!g.world.intersectionWithShape(to,rot(this.yaw),this.shape,R.QueryFilterFlags.EXCLUDE_SENSORS)){this.x=to.x;this.z=to.z}
       else{this.impact=Math.max(this.impact,Math.abs(this.speed));this.speed=this.side=0}
       this.omega=0
     }

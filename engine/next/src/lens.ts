@@ -66,7 +66,9 @@ class Spring{
     return this.value=x+(d+b*dt)*e
   }
 }
-export function createLens(camera:PerspectiveCamera,input:Controls):(s:Game,dt:number)=>void{
+type WaterView={depth:number,level:number,swimming?:boolean}
+export function createLens(camera:PerspectiveCamera,input:Controls){
+  const float=new Spring(),submerge=new Spring()
   const shoulder=new Spring(),height=new Spring(),zoom=new Spring(),boom=new Spring()
   const trackX=new Spring(),trackZ=new Spring(),overlook=new Spring(),lift=new Spring()
   let crossing:{x:number,z:number,y:number,angle:number,floor:number,grade?:number}|undefined
@@ -85,7 +87,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls):(s:Game,dt:n
     // The driven vehicle is swept manually by the motor, so it is absent
     // from world.castShape. While on foot it is still a camera obstacle.
     const c=s.car
-    if(parking&&Math.abs(c.x-from.x)+Math.abs(c.z-from.z)<v.length()*1.42+c.dims.length+1){
+    if(parking&&!s.deck.present&&Math.abs(c.x-from.x)+Math.abs(c.z-from.z)<v.length()*1.42+c.dims.length+1){
       // The road collision proxy includes a 1.68 m rider. After stepping
       // off, only the parked frame and saddle can hide the player. Sweeping
       // the empty space above them would put the lens inside the shoulder.
@@ -104,12 +106,14 @@ export function createLens(camera:PerspectiveCamera,input:Controls):(s:Game,dt:n
   }
   let previous:Game|undefined,wasFirst=false,closet=false,lastAspect=0,free=0
   let lastX=0,lastY=0,lastZ=0,looked=-10,detour=false
-  return (s,seconds)=>{
+  return (s:Game,seconds:number,water?:WaterView,owner:Game=s)=>{
     const dt=clamp(seconds,0,2),p=s.p,c=s.car,m=s.mount,d=c.dims
     const close=input.closet&&!s.onBoard,first=input.first&&!close
     const progress=s.trip?.progress??Number(s.ride)
     const attach=ease(progress,.42,.96)
-    const reset=s!==previous||close!==closet||Math.hypot(p.x-lastX,p.y-lastY,p.z-lastZ)>4
+    // Presentation switches between the 60 Hz character sample and
+    // the 90 Hz world sample. Both belong to the same camera track.
+    const reset=owner!==previous||close!==closet||Math.hypot(p.x-lastX,p.y-lastY,p.z-lastZ)>4
     const switched=first!==wasFirst&&!reset
     const recent=s.time-input.lastLook<.97
     if(reset||switched){dodge.set(0);detour=false}
@@ -124,6 +128,13 @@ export function createLens(camera:PerspectiveCamera,input:Controls):(s:Game,dt:n
       dodge.set(0)
       detour=false
     }
+    // A swimmer faces the same pointer and shoulder boom on the bank, on
+    // the surface and during a pull-up. Keep its pivot above the coping
+    // until the hips have followed the hands over it.
+    const reach=water?ease(water.depth,.49,1.17):0
+    const submerged=water?.swimming?ease(water.depth,1.41,1.68):0
+    const wet=reset?float.set(reach):float.to(reach,dt,19)
+    const dive=reset?submerge.set(submerged):submerge.to(submerged,dt,17)
     const wide=ease(camera.aspect,.67,1.46)
     let yaw=input.yaw,pitch=input.pitch
     // Keep the same sight line during a V cut. Cross a cabin wall only by
@@ -173,7 +184,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls):(s:Game,dt:n
       // priority. Glance down to the ball when carrying it in both hands.
       const climb=p.climb
       const hands=ledge&&climb?ease(Math.cos(yaw-climb.angle),.32,.94)*(1-ease(p.vault,.36,.57)):0
-      const head=p.y+1.444-tuck-.318*p.crouch-.052*p.prepare+.031*hands-.045*p.carry
+      const head=p.y+1.444+.044*wet-.313*dive-tuck-.318*p.crouch-.052*p.prepare+.031*hands-.045*p.carry
       const grip=climb&&hands?clamp(Math.atan2(head-climb.edge.y,Math.hypot(p.x-climb.edge.x,p.z-climb.edge.z)),-.48,.05):0
       const look=recent||s.onBoard?0:hands*(grip-pitch)+p.carry*clamp(.464-pitch,0,.404)
       if(switched||reset)glance.set(0)
@@ -222,7 +233,11 @@ export function createLens(camera:PerspectiveCamera,input:Controls):(s:Game,dt:n
       const leaving=route?.landing?ease(passage,.565,.965):p.grounded?0:p.falling
       const footY=.988-.235*leaving-.249*p.crouch+.053*moving+.084*p.sit+.09*climb-.068*kick-tuck
       const vehicleY=1.085+.46*Math.max(0,d.height-1.72)
-      const aimY=close?p.y+1.38:mix(p.y+footY,c.y+vehicleY,attach)
+      const coping=route?.shore?clamp(route.edge.y+.246-p.y-footY,0,.54):0
+      const surface=water?clamp(water.level+.295-p.y,1.31,1.615):1.554
+      const pool=mix(surface,1.106,dive)
+      const footPivot=Math.max(footY+coping,mix(footY,pool,wet))
+      const aimY=close?p.y+1.38:mix(p.y+footPivot,c.y+vehicleY,attach)
       const aimX=mix(p.x,c.x,attach),aimZ=mix(p.z,c.z,attach)
       const speed=Math.abs(c.speed),motion=ease(speed,1.1,15)
       const orient=Math.sin(yaw-c.yaw)**2
@@ -232,7 +247,10 @@ export function createLens(camera:PerspectiveCamera,input:Controls):(s:Game,dt:n
       const tail=Math.max(3.38,d.length*1.15+.13,1.72*d.height)
       const chase=tail*(1-.268*orient*long*wide)+.46*motion
       const onFoot=clamp(input.distance-.14+.21*moving+.22*climb+.125*kick,1.26,7)
-      const distance=close?1.14:mix(onFoot,chase,attach)
+      const distance=close?1.14:mix(onFoot*(1-.34*dive),chase,attach)
+      // Let the near plane and the swimmer cross the surface together.
+      // Manual pitch can always look up from beneath the water.
+      pitch+=.118*wet*(1-dive)-.165*dive
       const offset=close?(camera.aspect>1.2?.2:0):wide*mix(-.157+.153*sideSpeed-.074*climb,
         recent?0:clamp(c.omega*c.speed*.021,-.28,.28),attach)
       const ahead=close?0:mix(.078*moving+.127*kick,clamp(c.speed*.027,-.24,.58),attach)
@@ -491,7 +509,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls):(s:Game,dt:n
       else camera.rotation.set(-pitch,yaw+Math.PI,0,'YXZ')
     }
     if(Math.abs(camera.near-near)>.001){camera.near=near;camera.updateProjectionMatrix()}
-    previous=s;wasFirst=first;closet=close
+    previous=owner;wasFirst=first;closet=close
     lastX=p.x;lastY=p.y;lastZ=p.z
   }
 }

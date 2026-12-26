@@ -6,6 +6,7 @@
 | 组件 | 在本项目中的职责 | 对照入口 |
 | --- | --- | --- |
 | 原校园人物与车库 | 人物工坊、身体蒙皮、服饰、原车几何和声音素材。车辆重新测量轴心、轮胎、座位与门把 | [人物映射](../src/body.ts)、[车辆烘焙](../tools/bake.mjs)、[音效清单](../tools/foley.mjs) |
+| 校园持物与水域 | 原版握点、手指接触、取景、球类、装载、水位和浮力。按角色缩放修正局部坐标，交接沿用正在进行的动作 | [活动切换](../src/activities.ts)、[人物](../../src/view/avatar.ts)、[世界模拟](../../src/kernel/world.ts) |
 | Three.js | 动画轨道采样、混合、骨骼和渲染 | [performance.ts](../src/performance.ts) |
 | Rapier 3D | 流式地面、角色胶囊、车身扫掠与车门查询 | [ground.ts](../src/ground.ts)、[doors.ts](../src/doors.ts) |
 | [Jolt Physics](https://github.com/jrouwe/JoltPhysics/blob/cf16769bb0ede9c45d57d06068ff0689e9702f5c/Jolt/Physics/Constraints/ConstraintPart/SwingTwistConstraintPart.h) | 将摆动与扭转限位编译成 WASM。在膝部方向和颈部做约束，保留已确认的足端位置 | [C++ 调用](../tools/jolt/joints.cpp)、[TS 应用](../src/anatomy.ts)、[原生对照](../tools/jolt/native.cpp) |

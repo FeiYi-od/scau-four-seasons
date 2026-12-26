@@ -46,7 +46,7 @@ export class Gear{
     const w=this.w,a=w.actor,d=a.device
     const held=a.held?w.defs.get(a.held):undefined
     const pack=w.state.parcel
-    const busy=!!(a.riding||a.transition||a.seated||d?.pass||d?.feed)
+    const busy=!!(a.riding||a.transition||a.seated||d?.pass||d?.feed||w.movement?.handsBusy?.())
     // Partners are capabilities on the entities. A new colour, prop or
     // free-handed pair needs no UI registry or hard-coded combination.
     const list=[...w.tools].sort((x,y)=>{

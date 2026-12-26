@@ -8,9 +8,10 @@ import {rig} from './hardpoints'
 import {Doors} from './doors'
 import {DoorPush} from './handle'
 import {Motor,step as dt} from './drive'
-import {controlDescent,detect,stepTraverse,type Traverse} from './traversal'
+import {controlDescent,detect,shoreExit,stepTraverse,type Traverse} from './traversal'
 import {Ground,off,local,dist,clamp,delta,approach,type P,type XZ} from './ground'
 import {site,h,seats as furniture,waypoints} from './court'
+import {gatherForJump,needsCatch,launchSpeed,gravity} from './flight'
 import {pace,steer,ease,type Dimensions} from './locomotion'
 import {Stride} from './stride'
 import {canStepOff,boardingStep,board,aperture,stancePoint} from './boarding'
@@ -37,7 +38,7 @@ export class Person{
  crouch=0;low=false;standPending=false;grounded=true;air=0;wave=0;kick=0;carry=0;vault=0;sit=0
  crouchPhase=0;windup=0
  pressing=0;falling=0;touch=0;departure=0;nextFoot=0
- takeoff?:number;runout=false
+ takeoff?:number;runout=false;jumpFoot:0|1=0;nextJump:0|1=0
  descent?:{floor:number,treadAxis?:number}
  canCatch=false
  stride=new Stride();pause=0;landing=0;prepare=0;edge=0;clock=0;request=0
@@ -63,6 +64,7 @@ export class Game{
  guest=new Passenger(this)
  chauffeur=new Chauffeur(this)
  doors:Doors
+ get deck(){return this.g.deck}
  shutting?:DoorPush
  residents:()=>Person[]=()=>[]
  walkers(){
@@ -72,6 +74,7 @@ export class Game{
  parked?:{id:string,label:string,rear:boolean,driver:boolean}
  get mount(){return this.car.mount}
  select(car:Motor,doors:Doors,id?:string){
+   this.deck.clear(this.g)
    this.car=car;this.doors=doors;this.vehicleId=id
    this.side=1;this.rear=false;this.chosen=0;this.preferred=-1
    this.lastCar={x:car.x,y:car.y,z:car.z,yaw:car.yaw}
@@ -88,6 +91,7 @@ export class Game{
  events:{tick:number,name:string,who:number}[]=[]
  lastCar={x:this.car.x,z:this.car.z,y:h,yaw:this.car.yaw}
  constructor(public g:Ground,private sound:Sound=()=>{},mount?:Mount,readonly practice=true){
+   this.deck.clear(g)
    this.others=practice?site.pupils.map(([x,z,a],i)=>new Person(i+1,x,z,a)):[]
    this.seats=practice?furniture.map(s=>({...s})):[]
    if(mount){
@@ -438,10 +442,23 @@ export class Game{
  }
  jump(a:Person){
    const route=a.grounded&&!a.carry?detect(this.g,a,Math.hypot(a.intent.vx,a.intent.vz)>.25,'jump'):undefined
-   if(route)this.startTraverse(a,route)
-   else if(a.grounded){a.windup=a.speed>1?pace.leap:pace.jump;a.prepare=.001}
-   else this.liftOff(a)
+   const gather=a.grounded?gatherForJump(this.g,a,route):undefined
+   if(route&&!gather?.free)this.startTraverse(a,route)
+   else{
+     a.windup=gather?.duration??0
+     a.jumpFoot=a.stride.supportForJump(a,a.windup)
+     if(a.grounded)a.prepare=.001
+     else this.liftOff(a)
+   }
    a.low=a.standPending=false;a.request=0
+ }
+ leaveWater(heading:number,level:number,deliberate:boolean){
+   const p=this.p,route=shoreExit(this.g,p,heading,level,deliberate)
+   if(!route)return false
+   p.low=p.standPending=false
+   this.startTraverse(p,route)
+   this.event('water.exit.begin')
+   return true
  }
  private startTraverse(a:Person,route:Traverse){
    a.pressing=0;a.canCatch=false;a.prepare=a.windup=a.request=a.edge=0
@@ -451,14 +468,16 @@ export class Game{
    this.event(route.kind==='mount'?'vault':route.kind+'.begin',a.id)
  }
  liftOff(a:Person){
+   a.nextJump=a.jumpFoot?0:1
    a.takeoff=a.y;a.canCatch=true
    a.touch=a.falling=a.departure=a.landing=0
-   a.prepare=0;a.vy=5.48;a.grounded=false;a.edge=0
+   a.prepare=0;a.vy=launchSpeed;a.grounded=false;a.edge=0
    this.sound('jump',a.x,a.z,a.id?.38:.72)
    this.event('jump',a.id)
  }
  pushCar(a:Person){
    this.doors.push(a,this.g)
+   if(this.deck.present)return
    const c=this.car
    const width=this.mount?this.mount.width/2+.209:1.222,length=this.mount?this.mount.length/2+.217:2.73
    if(a.y>c.y+(this.mount?.height??1.33)||a.y<c.y-1.48)return
@@ -517,7 +536,7 @@ export class Game{
    if(a.climb)return
    if(a.canCatch&&!a.grounded&&!a.carry&&!a.kick&&!a.low&&a.vy> -3.4&&this.tick%3===0){
      const edge=detect(g,a,true,'jump')
-     if(edge){this.startTraverse(a,edge);return}
+     if(edge&&needsCatch(g,a,edge)){this.startTraverse(a,edge);return}
    }
    a.request-=dt;a.edge-=dt;a.pause-=dt
    steer(a,b,dt)
@@ -567,7 +586,7 @@ export class Game{
    }
    const floor=g.floor(a.x,a.z,a.y+(a.grounded?.292:.06),4)
    const prev=a.grounded
-   a.vy-=dt*15.3
+   a.vy-=dt*gravity
    const y=a.y+dt*a.vy
    if(!a.landing){
      // The near side of a small shelf needs a two-foot landing. Keep the
@@ -609,7 +628,7 @@ export class Game{
      a.place(a.last);a.vx=a.vz=a.vy=0;this.event('support.recover',a.id)
    }
  }
- step(i:Input){
+ step(i:Input,external=false){
    this.tick++;this.time=this.tick*dt
    const p=this.p,c=this.car
    if(this.tick%10===1)this.refresh()
@@ -668,13 +687,19 @@ export class Game{
    if(c.y<this.lastCar.y-10&&c.grounded===0){
      Object.assign(c,this.lastCar,{speed:0,vy:0,side:0});this.event('car.recover')
    }
+   // At road level the doors and contact shell own approach clearance.
+   // Fit the upper surface before a launch (including a launch from an
+   // adjacent step), keep it through touchdown and relinquish it on
+   // returning to the road. It must never block its own entry or exit.
+   const elevated=p.y>c.y+.284||!p.grounded||!!p.climb||p.request>0||!!p.prepare
+   this.deck.update(this.g,c,p,elevated&&!this.onBoard&&!this.shutting&&!external)
    p.carry=approach(p.carry,+this.ball.held,dt*5)
    if(helmetBike(this.mount))p.support=approach(p.support,clamp((1.26-Math.abs(c.speed))/1.1),dt*3.8)
    const walking=Math.hypot(i.move,i.left)>.22
    if(this.shutting&&!this.shutting.advance(walking||!!p.kick||p.low||p.request>0))this.shutting=undefined
    if(this.trip)this.transfer(walking)
    else if(this.ride){p.place(this.seatPoint);p.yaw=c.yaw+this.riderYaw;p.sit=this.mount?.kind==='board'||this.mount?.kind==='cart'&&!this.rear?0:1;p.wave=0}
-   else if(!this.shutting){
+   else if(!this.shutting&&!external){
      const v=(p.low?pace.low:i.run?pace.run:pace.walk)/Math.max(1,Math.hypot(i.left,i.move))
      const vel=off({x:0,z:0},i.yaw,i.left*v,i.move*v)
      if(p.seat&&Math.hypot(i.left,i.move)>.25)p.up=true

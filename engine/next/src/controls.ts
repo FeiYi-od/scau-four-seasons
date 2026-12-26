@@ -21,7 +21,7 @@ export class Controls{
  private read?:()=>Game
  constructor(private audio:Foley){}
  clear(){this.action=[];this.brake=false}
- bind(native:CampusInput,hud:HUD,view:View,game:()=>Game,blocked:()=>boolean){
+ bind(native:CampusInput,hud:HUD,view:View,game:()=>Game,blocked:()=>boolean,activity=(_pickup=false)=>false,campus=()=>false){
    this.native=native;this.read=game;view.zoom=this.distance
    const unlock=()=>this.audio.unlock()
    window.addEventListener('keydown',unlock,{capture:true})
@@ -30,6 +30,7 @@ export class Controls{
    native.onMovementKey=code=>{
      if(blocked())return false
      const s=game()
+     if(campus()||(['KeyE','KeyF','KeyG','KeyR','KeyB','KeyY','KeyX'].includes(code)&&activity(code==='KeyG')))return false
      const common:Record<string,string>={KeyE:'use',KeyF:'rear',KeyB:'wave',KeyN:'low',
        KeyX:s.nearDoor!==undefined?'close':'cancel',Space:'jump',KeyY:'seat',KeyG:'lights'}
      const action=common[code]
@@ -41,13 +42,13 @@ export class Controls{
    }
    const original=native.onAction
    native.onAction=id=>{
-     if(!blocked()){
+     if(!blocked()&&!campus()&&(!['use','other','cancel','bell'].includes(id)||!activity())){
        const action:Record<string,string>={jump:'jump',crouch:'low',use:'use',other:'rear',cancel:'cancel',bell:'wave'}
        if(action[id]){this.act(action[id],true);return}
      }
      original(id)
    }
-   hud.movement=()=>blocked()?undefined:this.describe(game())
+   hud.movement=()=>blocked()||activity()?undefined:this.describe(game())
    this.sync=()=>{
      if(this.first!==view.first){
        this.first=view.first;this.pitch=this.first?.06:.205;this.lastLook=-10
@@ -69,12 +70,16 @@ export class Controls{
  private describe(s:Game):MovementHUD{
    const p=s.p,hint=s.hint(),actions:MovementHUD['actions']=[]
    const car=s.onBoard
+   // The second thumb starts a jump at contact. Waiting for a click
+   // spends up to a full stride on the ground, often after the run
+   // stick has lifted. Hold captures one press with no auto-repeat.
+   if(p.climb?.tuck)return {actions,act:this.act}
    if(p.climb){
      // Use the ordinary jump and crouch slots. E and Space share the
      // same pull while hanging; they should not produce duplicate taps.
      const t=p.climb,grip=t.kind==='ledge'&&(t.phase==='hang'||t.phase==='approach')
      if(grip){
-       actions.push({id:'jump',key:'空格',icon:'jump',label:'攀上',context:false},
+       actions.push({id:'jump',key:'空格',icon:'jump',hold:true,label:'攀上',context:false},
          {id:'low',key:'N',icon:'down',label:t.phase==='hang'?'松手':'取消'})
      }else if(!t.reversing&&!t.stopping&&t.phase!=='release'){
        actions.push({id:'cancel',key:'X',icon:'down',label:'取消',context:false})
@@ -95,7 +100,7 @@ export class Controls{
      if(choices.length>1)actions.push({id:'seat',key:'Y',icon:'switch',label:'换座'})
      if(s.nearDoor!==undefined)actions.push({id:'close',key:'X',icon:'door',label:'关门'})
      if(!s.shutting){
-       actions.push({id:'jump',key:'空格',icon:'jump',label:'跳跃',context:false})
+       actions.push({id:'jump',key:'空格',icon:'jump',hold:true,label:'跳跃',context:false})
        actions.push({id:'low',key:'N',icon:'down',label:p.low?'起身':'蹲下'})
        if(!showUse)actions.push({id:'wave',key:'B',icon:'hand',label:'招手'})
      }

@@ -4,6 +4,8 @@
 // they are active. Only a change of ownership needs a short pose correction.
 import {Group,Quaternion,Vector3} from 'three'
 import {animateAvatar,type AvatarFrame} from '../../src/view/avatar'
+import {fitActivity} from './activities'
+import type {View} from '../../src/view/scene'
 import type {FootSurface} from '../../src/view/avatar/ground'
 import type {campusSkin} from './body'
 import {clamp,delta,type Ground} from './ground'
@@ -118,15 +120,29 @@ export function campusMotion(anchor:Group,skin:Skin,g:Ground){
    const floor=g.floor(x+size*(cos*u+sin*v),z+size*(cos*v-sin*u),y+.283,.68)
    return isFinite(floor)?clamp((floor-y)/size,-.23,.26):undefined
  }}
- function draw(s:Game,dt:number,contacts:()=>void){
+ let reading:AvatarFrame|undefined,raised=0,framing=0
+ skin.fitting.device=blink=>reading?avatar.readInPose(reading,blink):undefined
+ function draw(s:Game,dt:number,contacts:()=>void,view?:Pick<View,'handset'|'handsetTap'|'first'|'phoneLens'|'phone'|'suspended'>,activity?:AvatarFrame,look?:{yaw:number,pitch:number}){
    const a=s.p
    const riding=s.onBoard&&helmetBike(s.mount)
    const approaching=s.hinged&&!s.ride&&!!s.trip&&s.trip.progress<.174
    // Let the campus controller complete its pair of braking steps, then
    // return to the quieter fitted idle shared with crouching and gestures.
    const walking=a.stride.mode!=='idle'&&a.stride.mode!=='air'
-   const use=riding||approaching||walking&&!s.onBoard&&!s.shutting&&!a.seat&&!a.sit&&!a.climb&&a.grounded&&!a.kick&&!a.carry&&
+   const use=!!activity||riding||approaching||walking&&!s.onBoard&&!s.shutting&&!a.seat&&!a.sit&&!a.climb&&a.grounded&&!a.kick&&!a.carry&&
       !a.prepare&&(a.runout||!a.landing&&!a.air)&&!a.departure&&!a.falling&&!a.low&&!a.crouch&&!a.wave
+   // The UI keeps moving while seat, map and inventory can pause the
+   // world. Read its explicit reversible phase, never use the motor clock.
+   const freeHand=view&&!s.trip&&!s.shutting&&!a.climb&&!activity&&
+     !a.prepare&&!a.carry&&!a.kick&&!a.wave&&(a.grounded||s.ride)&&(!s.ride||s.rear||Math.abs(s.car.speed)<.28)
+   const composing=!!(freeHand&&view.phoneLens&&!s.ride)
+   const advance=Math.min(.08,dt)
+   raised=composing?1:freeHand?Math.max(0,raised-advance/.52):0
+   framing=freeHand?clamp(framing+advance*(composing?5:-4)):0
+   const handset=freeHand&&(!view.first||composing)?Math.max(raised,view.handset):0
+   const aim=handset&&framing&&look?{yaw:clamp(delta(look.yaw-a.yaw),-.48,.45),
+     pitch:clamp(look.pitch,-.46,.67),mix:framing*framing*(3-2*framing)}:undefined
+   const handsetTap=handset&&view?view.handsetTap:undefined
    const wearHelmet=!!a.helmet&&(!s.onBoard||!!s.trip?.scooter?.equipped)
    const elapsed=previous===undefined?0:s.time-previous
    const reset=previous===undefined||elapsed<0||elapsed>.24||Math.hypot(x-a.x,y-a.y,z-a.z)>.72
@@ -148,7 +164,7 @@ export function campusMotion(anchor:Group,skin:Skin,g:Ground){
      if(change||reset&&native!==undefined)avatar.resumeStride()
      const measured=!motion.reset&&elapsed>1e-5
      const free:AvatarFrame={
-       action:'free',wearHelmet,time:s.time,dt:step,yaw:angle,turnRate:s.trip&&step?motion.yaw/step:a.turn,looking:s.trip?0:a.look,
+       action:handset&&(view?.phone||composing)?'phone':'free',wearHelmet,handset,framing:aim,handsetTap,suspended:view?.suspended,time:s.time,dt:step,yaw:angle,turnRate:s.trip&&step?motion.yaw/step:a.turn,looking:s.trip?0:a.look,
        speed:measured?-motion.z/elapsed:-(sin*a.vx+cos*a.vz)/size,
        strafe:measured?motion.x/elapsed:(cos*a.vx-sin*a.vz)/size,
        ground,grounded:a.grounded,vertical:a.vy,
@@ -158,11 +174,24 @@ export function campusMotion(anchor:Group,skin:Skin,g:Ground){
      if(riding)scooter(s,anchor,size,free)
      frame.position.copy(anchor.position).divideScalar(size)
      frame.rotation.set(-anchor.rotation.x,angle,-anchor.rotation.z,'YXZ')
-     avatar.update(free)
+     if(activity){
+       activity.ground=activity.ground&&!activity.water?.swimming?ground:undefined
+       activity.wearHelmet=wearHelmet
+       avatar.update(fitActivity(activity))
+     }else avatar.update(free)
    }else{
+     const seated=!!a.seat||s.ride
+     reading=handset?{action:'phone',time:s.time,dt:step,grounded:a.grounded,vertical:a.vy,
+       speed:a.speed,strafe:0,charge:0,release:0,steer:0,pitch:0,carry:null,ride:null,held:null,
+       sitting:seated?{height:a.sit,depth:0,yaw:0}:undefined,contact:seated?1:0,handset,framing:aim,handsetTap}:undefined
+     if(!reading){
+       skin.human.rig.phone.visible=false
+       skin.human.setPocket(0)
+     }
      skin.human.rig.helmet.visible=wearHelmet
      skin.human.rig.helmet.userData.inHand=false
      contacts()
+     reading=undefined
    }
    if(wearHelmet){
      const {head,helmet}=skin.human.rig

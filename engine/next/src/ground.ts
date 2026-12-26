@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {FootDeck} from './fleet/deck'
 import {CampusPaths} from './navigation'
 import {Euler,Quaternion} from 'three'
 import R from '@dimforge/rapier3d-compat'
@@ -37,14 +38,15 @@ export class Ground{
  readonly world=new R.World({x:0,y:-9.81,z:0})
  readonly tiles:ContactStream
  readonly names=new Map<number,string>()
+ readonly deck=new FootDeck()
  readonly solids:Box[]
  generation=0
  readonly nav?:CampusPaths
- constructor(readonly data:SurfaceData,boxes:Box[],deck:number[][],navigation=true,private readonly trim?:Trim){
+ constructor(readonly data:SurfaceData,boxes:Box[],deck:number[][],navigation=true,private readonly trim?:Trim,bed?:Int16Array){
    const mount=(id:string,d:R.ColliderDesc)=>{
      const c=this.world.createCollider(d);this.names.set(c.handle,id);return c
    }
-   this.tiles=new ContactStream(data,mount,(_,c)=>{this.names.delete(c.handle);this.world.removeCollider(c,false)})
+   this.tiles=new ContactStream(data,mount,(_,c)=>{this.names.delete(c.handle);this.world.removeCollider(c,false)},bed)
    // Surveyed trim shares physical contacts with the bridge. Keep it out of the separate east-side navigation bake.
    const parts=new Map(Object.entries(trim?.fittings??{}))
    this.solids=boxes.flatMap(b=>parts.get(b[0])??[b]).concat(trim?.boxes??[])
@@ -90,8 +92,8 @@ export class Ground{
    this.tiles.pending.clear()
    this.generation++
  }
- floor(x:number,z:number,top:number,depth=4){
-   const h=this.world.castRay(new R.Ray({x,y:top,z},down),depth,false)
+ floor(x:number,z:number,top:number,depth=4,flags?:R.QueryFilterFlags){
+   const h=this.world.castRay(new R.Ray({x,y:top,z},down),depth,false,flags)
    return h?top-h.timeOfImpact:-Infinity
  }
  kind(p:XZ){

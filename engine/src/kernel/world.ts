@@ -331,6 +331,10 @@ export class World{
   }
   private apply(c:Cmd,fromAction=false):string|undefined{
     const s=this.state,a=s.actor,p=this.physics
+    // The shared gear UI can be opened in a car or during an approach.
+    // A delivery must not replace a hand already supporting the body.
+    if(this.movement?.handsBusy?.()&&(c.type==='grab'||c.type==='equip'||c.type==='order'||
+      c.type==='parcel'&&c.op==='collect'))return 'actor-busy'
     // A passenger owns the camera, not the controls of the borrowed body.
     if(this.guestFleet?.seat){
       const rule=actorDecision(s,c,{passenger:this.guestFleet.seat.id})
@@ -943,6 +947,15 @@ export class World{
     }
     const candidates=[...this.grabs,...this.physics.fleet.near(a.p,this.fleetReach)].filter(e=>!this.loads.has(e.id)&&this.isNear(e))
     if(candidates.length<2)return candidates[0]
+    // Deliberately looking down at one of several reachable props
+    // selects the first visible surface. Distance alone favours the
+    // highest item on a case. Do not trace through it to a second load.
+    if(this.movement&&a.pitch<-.36&&!a.preferred&&!a.destination&&
+       !arrivalActive(a,this.state.tick)&&candidates.filter(e=>e.grip).length>1){
+      const eye=this.eye,hit=this.physics.cast(eye,vadd(eye,forward(a.yaw,a.pitch),2.7),.012,['player'])
+      const selected=hit&&candidates.find(e=>e.grip&&e.id===hit.id)
+      if(selected)return selected
+    }
     // Mark and Use may share one input frame. The arrival event is due
     // after movement, so preview the same test without consuming the mark.
     const pending=this.stepping&&a.destination&&this.causes.navigation&&candidates.find(e=>e.ride&&e.id===a.destination)
@@ -1336,7 +1349,11 @@ export class World{
     const f=forward(yaw),r=right(yaw)
     const half=b.shape!=='box'?0:at===a&&a.held===e.id?
       gripDepth(b.size,this.physics.q(e.id),yaw,a.turn):uprightDepth(b.size,a.turn)
-    const d=Math.max(e.grip!.reach,(round?.355:RADIUS+.08)+half)
+    // Heavy furniture must stay within forearm reach as it turns. The
+    // projected depth still keeps every corner outside the capsule.
+    const close=this.movement&&b.shape==='box'?(e.view?.kind==='bench'?.638:
+      e.view?.kind==='case'?.694:e.view?.kind==='crate'?.622:undefined):undefined
+    const d=Math.max(Math.min(e.grip!.reach,close??Infinity),(round?.355:RADIUS+.08)+half)
     const raised=round?Math.min(1,t*2.45):0
     const low=crouchDepth(a)
     const x=round?.235-raised*.051-.025*low:0
@@ -2335,7 +2352,7 @@ export class World{
   }
   private footsteps(step:Vec,speed:number,starting:boolean){
     const a=this.actor
-    if(this.movement||!a.grounded||a.water?.swimming||speed<.075||this.travelled)return
+    if(!a.grounded||a.water?.swimming||speed<.075||this.travelled)return
     const yaw=a.facing?.yaw??a.yaw
     const phase=starting?openingStride(step,yaw,a.facing?.course?.side):a.stride??.22
     const next=stride(phase,speed,step,yaw,crouchDepth(a))
@@ -2846,6 +2863,10 @@ export class World{
   // Optional locomotion provider. The world keeps command processing,
   // streaming, contacts and destinations on the normal simulation clock.
   movement?:{vehicle:()=>string|undefined,
+    // A carried rigid body and both of its wrists must be advanced by
+    // one controller, as must buoyancy and a swimming capsule. Decide
+    // after requests (a grab/drop may have completed on this very tick).
+    campusStep?:()=>boolean,followCampus?:()=>void,handsBusy?:()=>boolean,
     traffic?:()=>{id:string,p:Vec,speed:number,yaw:number,width:number,length:number}|undefined,
     riding:()=>{phase:'riding'|'transfer'|'coasting'|'parked',speed:number},tick:(travelled:boolean)=>Vec}
   step(){
@@ -2879,7 +2900,8 @@ export class World{
       this.society.before(id=>this.supply(id),id=>this.grab(id),()=>this.release())
       this.football.before()
       const guest=this.guestFleet?.seat
-      if(!this.movement&&!guest)this.posture()
+      const motor=this.movement&&(this.travelled||!this.movement.campusStep?.())?this.movement:undefined
+      if(!motor&&!guest)this.posture()
       if(a.loading)this.stepLoading()
       this.gates()
       // Advance already detached bodies once, before any new release.
@@ -2913,7 +2935,7 @@ export class World{
       const depart=a.tether&&!a.flight?[...a.p] as Vec:undefined
       let step:Vec|undefined
       const transferring=a.transition,lifting=a.righting
-      if(this.movement)step=this.movement.tick(!!this.travelled)
+      if(motor)step=motor.tick(!!this.travelled)
       else if(guest)p.follow(guest.p)
       else if(lifting)step=this.advanceLift(lifting)
       else if(transferring)this.animateTransfer(transferring)
@@ -2924,7 +2946,7 @@ export class World{
       if(this.collisions.length)this.trafficResponse()
       // An external solver can advance zero or one times per world tick.
       // Its velocity is already in metres per second.
-      const movement=this.movement?Math.hypot(a.v[0],a.v[2]):step?HZ*Math.hypot(step[0],step[2]):0
+      const movement=motor?Math.hypot(a.v[0],a.v[2]):step?HZ*Math.hypot(step[0],step[2]):0
       const held=a.held?this.defs.get(a.held)!:null
       const heading=held?this.gripYaw(held):0
       const lift=s.collection?.lifting
@@ -2933,7 +2955,7 @@ export class World{
       const receiving=s.social?.intro?.handoff
       const reaching=!!receiving&&!held&&movement<.13&&plane(a.p,s.social!.people[receiving.host].p)<1.85
       const approachCourt=s.badminton?.entry&&!a.motion.forward&&!a.motion.right&&movement>.43
-      const turned=!this.movement&&!lifting&&advanceFacing(a,movement,mount,held?.body?.shape==='box'?turnSpeed(held.body.size):undefined,reaching,
+      const turned=!motor&&!lifting&&advanceFacing(a,movement,mount,held?.body?.shape==='box'?turnSpeed(held.body.size):undefined,reaching,
         approachCourt?Math.atan2(-a.v[0],-a.v[2]):undefined)
       if(turned)this.emit('actor.turned','player',undefined,turned)
       if(a.device){
@@ -2995,7 +3017,10 @@ export class World{
       this.cargoEvents()
       if(water)this.sampleWater(water)
       this.airTrack(depart)
-      if(step)this.footsteps(step,movement,resting&&!!(a.motion.forward||a.motion.right))
+      if(!motor){
+        if(step)this.footsteps(step,movement,resting&&!!(a.motion.forward||a.motion.right))
+        this.movement?.followCampus?.()
+      }
       if(s.badminton)this.rally()
       else if(a.racket?.cause&&held?.id===a.racket.id&&held.body?.shape==='box'){
         const id=a.racket.id,cause=a.racket.cause

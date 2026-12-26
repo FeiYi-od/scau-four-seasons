@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import R from '@dimforge/rapier3d-compat'
 import {Axles,Patch} from '../tyres'
 import {Ground,clamp,off,approach} from '../ground'
 import type {Motor} from '../drive'
@@ -53,7 +54,7 @@ export class RunningGear extends Axles {
    if(n<this.patches.length){
      for(const z of [-this.base*.4,0,this.base*.4]){
        const q=off(c,c.yaw,0,z),y=c.y-c.pitch*z
-       lift=Math.max(lift,g.floor(q.x,q.z,y+.32,.83)-y-.108)
+       lift=Math.max(lift,g.floor(q.x,q.z,y+.32,.83,R.QueryFilterFlags.EXCLUDE_SENSORS)-y-.108)
      }
    }
    if(lift>0){
