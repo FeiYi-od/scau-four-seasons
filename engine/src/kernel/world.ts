@@ -44,7 +44,7 @@ import {startCycle,tickSky,selectPace,forecast} from '../systems/clock'
 import {advanceWeather,fairWeather,tractionLoss,type Climate,type Season} from '../systems/weather'
 import {Rhythm} from '../systems/rhythm/session'
 import {actorDecision,actorState,type ActorContext} from '../systems/actor'
-import {upgrade,recoveryBay,refreshZones,type RestoreOptions} from './upgrade'
+import {upgrade,recoverApron,recoveryBay,refreshZones,type RestoreOptions} from './upgrade'
 import {Applications} from '../systems/apps'
 import {openingStride,stride} from '../systems/stride'
 import {advanceFacing,face,handYaw} from '../systems/facing'
@@ -3091,6 +3091,8 @@ export class World{
       const trial=new World(this.def)
       try{this.load(upgrade(trial,input,options))}finally{trial.dispose()}
     }else this.load({...input,version:this.def.version})
+    const raised=recoverApron(this)
+    if(raised)this.load(raised)
     return kind
   }
   load(input:Save){
