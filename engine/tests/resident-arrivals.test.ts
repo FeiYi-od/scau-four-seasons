@@ -4,7 +4,10 @@ import {readFileSync} from 'node:fs'
 import {createHash} from 'node:crypto'
 import {test} from 'node:test'
 import {gunzipSync} from 'node:zlib'
-import {Scene,type Mesh} from 'three'
+import {Scene,Group,Mesh,type Object3D} from 'three'
+import football from '../content/packs/campus.football.json'
+import type {World} from '../src/kernel/world'
+import {PitchView} from '../src/view/pitch'
 import {basePortrait,type Portrait} from '../src/content/portrait'
 import {DT,HZ} from '../src/kernel/protocol'
 import {readCage} from '../src/view/atelier/cage'
@@ -21,6 +24,24 @@ import {ResidentView} from '../src/view/residents'
 const read=(name:string)=>Uint8Array.from(gunzipSync(readFileSync('public/models/'+name+'.bin.gz'))).buffer
 const body=read('player'),cage=readCage(read('atelier'))
 const who=basePortrait('jun')
+
+test('arrivals / prepare one real ball and contact shadow without changing visibility or reparenting',()=>{
+  const scene=new Scene(),ball=new Group(),requests:Object3D[]=[]
+  const field=football.entities.find(e=>e.pitch)!
+  const world=(n:number)=>({football:{fields:Array.from({length:n},()=>({field}))}} as unknown as World)
+  const resolve=(id:string)=>{assert.equal(id,'liuyi.ball');return ball}
+  new PitchView(world(0),scene).prepare(o=>requests.push(o),resolve)
+  assert.equal(requests.length,0)
+  const view=new PitchView(world(2),scene)
+  ball.visible=false;scene.add(ball)
+  view.prepare(o=>requests.push(o),resolve)
+  assert.equal(requests.length,2)
+  assert.strictEqual(requests[0],ball)
+  assert(requests[1] instanceof Mesh&&requests[1].geometry.type==='CircleGeometry')
+  assert.strictEqual(requests[1].parent?.parent,scene)
+  assert.strictEqual(ball.parent,scene)
+  assert(!ball.visible)
+})
 
 test('arrivals / one bounded queue, no early actors or changes of identity on a turn, edit or rewind',t=>{
   const jobs:{look:string;cancelled:boolean}[]=[]

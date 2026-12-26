@@ -74,15 +74,17 @@ export class Landscape{
       root.rotation.y=entity.yaw??0
       if(entity.body?.rotation)root.rotation.set(...entity.body.rotation)
       const show=prepare(entity,root)
-      // A covered arrival drains SiteBudget, bypassing its normal compile
-      // pass. The pitch can still link its stand materials while partitioning.
-      if(this.pitchWarm&&entity.view?.asset==='liuyiprops'&&!signal.aborted)this.pitchWarm(root)
+      // A room arrival can link the stands immediately. Also cover a solo
+      // arrival and a cold start right next to the pitch, once per load.
+      const stands=entity.view?.asset==='liuyiprops'
+      const warm=stands&&this.pitchWarm
+      if(warm&&!signal.aborted)warm(root)
       // Private batches die with the model. Leave the original in place
       // until both partitioning and first vertex uploads have finished.
       const local=new Partitions(software,compact)
       const tables=await local.prepare(root,signal)
       signal.throwIfAborted()
-      await budget.prepare(root,local.stage(root,tables),signal)
+      await budget.prepare(root,local.stage(root,tables),signal,stands&&!warm)
       return camera=>{show(camera.position,camera);local.update(camera)}
     },compact||software,()=>this.groundRevision++,
       {stage:this.stage,material:this.paints[0],reach:Math.min(this.range[0],this.woods.reach)})

@@ -110,6 +110,16 @@ export class PitchView{
   constructor(private world:World,scene:T.Scene){
     this.grounds=world.football.fields.map(({field})=>ground(field,scene))
   }
+  // All pitches use the same panel and contact-shadow programs. The first
+  // shot after gathering can expose both, even if neither faced the camera
+  // at admission. Compile one real pair without moving the ball or camera.
+  prepare(compile:(mesh:T.Object3D)=>void,ball:(id:string)=>T.Object3D|undefined){
+    const pitch=this.grounds[0]
+    if(!pitch)return
+    const panels=ball(pitch.field.pitch.ball)
+    if(panels)compile(panels)
+    compile(pitch.shadow)
+  }
   update(s:TravelState){
     if(!this.grounds.length)return
     const history=this.world.events

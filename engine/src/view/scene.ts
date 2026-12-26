@@ -260,6 +260,7 @@ export class View{
     const prepare=(mesh:T.Object3D)=>{jobs.push(this.warmPrograms(mesh,false))}
     if(this.water?.surface)prepare(this.water.surface)
     this.shuttle.prepareApproach(prepare)
+    this.pitch.prepare(prepare,id=>this.bindings.get(id)?.mesh)
     return Promise.all(jobs)
   }
   warmCast(){

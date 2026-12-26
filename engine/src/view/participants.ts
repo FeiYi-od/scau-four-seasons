@@ -299,6 +299,10 @@ export function warmParticipantShadows(objects:Group,map:Texture,scene:Scene,com
   // A morph-enabled, skinned shadow is a distinct shader variant.
   const face=objects.getObjectByName('atelier-face')
   if(face instanceof SkinnedMesh)pass.add(new SkinnedMesh(face.geometry,plain))
+  // A haircut without morph targets uses a plain, unskinned depth pass.
+  // The shirt geometry above still has its own morph channels.
+  const hair=objects.getObjectByName('atelier-hair')
+  if(hair instanceof Mesh)pass.add(new Mesh(hair.geometry,plain))
   if(student)pass.add(new SkinnedMesh(student.shirt,cloth),new Mesh(student.hair,plain))
   const side=cloth.side,albedo=cloth.map
   try{

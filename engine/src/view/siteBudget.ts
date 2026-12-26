@@ -87,8 +87,9 @@ export class SiteBudget{
     return task.finally(restore)
   }
   private wait(){return new Promise<void>(resolve=>{this.release=resolve})}
-  async prepare(root:T.Group,work:Generator<void,void>,signal:AbortSignal){
-    if(!this.eye||this.draining)return this.jobs.run(work,signal)
+  async prepare(root:T.Group,work:Generator<void,void>,signal:AbortSignal,warmOnArrival=false){
+    const eye=this.eye,covered=!eye||this.draining>0
+    if(covered&&!warmOnArrival)return this.jobs.run(work,signal)
     signal.throwIfAborted()
     // GL programs can be linked while the CPU partitions the mesh and
     // Three uploads its attributes. Keep the previous building drawn
@@ -99,6 +100,9 @@ export class SiteBudget{
       const done=()=>{linked=true}
       try{this.prime(root).then(done,done)}catch{done()}
     }
+    // A camera cut can reveal an entire venue at once. Start its programs
+    // under cover, but never block the drain on a driver or another frame.
+    if(covered)return this.jobs.run(work,signal)
     signal.addEventListener('abort',this.resume)
     try{
       for(;;){
@@ -112,7 +116,7 @@ export class SiteBudget{
         if(done)break
         await this.wait()
       }
-      const rows=batches(root,this.eye,this.limit)
+      const rows=batches(root,eye,this.limit)
       for(let i=0;i<rows.length;){
         signal.throwIfAborted()
         if(this.draining)return

@@ -81,7 +81,7 @@ async function start(){
     // layer. Do not start input, network clocks or simulation between draws.
     view.frame(.018)
     status(97,'载入周边')
-    await coverOpening(cover=>Promise.all([openingView.prepareOpening(cover),view.wardrobe.cast?.settle(),control&&view.warmApproach()]))
+    await coverOpening(cover=>Promise.all([openingView.prepareOpening(cover),view.wardrobe.cast?.settle(),view.warmApproach()]))
     status(99,'准备出发')
   }
   const input=new Controls(w,view)
