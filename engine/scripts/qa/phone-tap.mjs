@@ -3,7 +3,7 @@
 // two fixed views of the player, never an action or a target.
 import {mkdirSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
-import {launch,wakeControls} from '../chrome.mjs'
+import {launch,wakeControls,rejectedDraw} from '../chrome.mjs'
 
 const url=process.env.WUSHAN_URL||'http://127.0.0.1:4187/'
 const baseline=process.env.BASELINE_URL,film=process.env.FILM==='1'
@@ -42,6 +42,10 @@ async function record(base,label,touch){
     locale:'zh-CN',isMobile:touch,hasTouch:touch})
   page.setDefaultTimeout(7500)
   page.on('pageerror',e=>issues.push(e.message))
+  page.on('console',m=>{
+    const issue=rejectedDraw(m.text())
+    if(issue&&!issues.includes(issue))issues.push(issue)
+  })
   const frames=[]
   const away=async()=>{
     await page.mouse.move(-12,-12)
@@ -54,7 +58,7 @@ async function record(base,label,touch){
     await away()
   }
   try{
-    await page.goto(u.href)
+    await page.goto(u.href,{waitUntil:'domcontentloaded',timeout:120000})
     await page.waitForFunction(()=>window.wushan?.renderSteps,null,{timeout:90000})
     const pre=await page.evaluate(async()=>{
       wushan.renderSteps(54)

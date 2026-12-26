@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Two independent browser contexts exercise the delivered node CLI and HTML.
 // No kernel/game writes, direct score patches, debug teleport or fake frames.
-import {launch,enterWorld,wakeControls} from '../chrome.mjs'
+import {launch,enterWorld,wakeControls,rejectedDraw} from '../chrome.mjs'
 import {spawn} from 'node:child_process'
 import {journey,virtualPad,conversation} from './room-journey.mjs'
 import {watchRoom,readRoom} from './room-timing.mjs'
@@ -107,10 +107,8 @@ async function openPage(touch,url){
   const message=m.text()
   // Chromium reports rejected draws as warnings, even when every mesh
   // using the material disappears. The scoreboard can still work.
-  if(/GL_INVALID_(OPERATION|ENUM|VALUE|FRAMEBUFFER_OPERATION)|WebGLProgram: Shader Error|WebGL: INVALID_/i.test(message)){
-   const issue=message.replace(/\[\.WebGL-[^\]]*\]\s*/,'').slice(0,240)
-   if(!failures.includes(issue)){failures.push(issue);log('GPU',issue)}
-  }
+  const issue=rejectedDraw(message)
+  if(issue&&!failures.includes(issue)){failures.push(issue);log('GPU',issue)}
   if(m.type()==='error')log('browser error',message.slice(0,200))
  })
  await p.goto(url,{waitUntil:'domcontentloaded',timeout:120000})
