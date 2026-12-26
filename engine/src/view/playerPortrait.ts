@@ -95,6 +95,15 @@ function liner(hair:Mesh,centre:Vector3,size:Vector3){
   hair.updateMorphTargets()
 }
 
+/** A playable skeleton has fixed hand and eye sockets. The worker and the
+ * synchronous fitter must use the same collar lift and head dimensions. */
+export function wornProportion(p:Portrait){
+  const d=proportion(p),scale=d.ratio*p.build
+  const lift=(eyeLevel+d.lift)*d.bodyY-eyeLevel
+  const rise=Math.max(-.018,Math.min(collarTravel,lift-d.lift))
+  return {ratio:scale,vertical:scale,lift,rise,bodyY:d.bodyY}
+}
+
 const fields=Object.keys as (p:Portrait)=>(keyof Portrait)[]
 export function playerPortrait(skin:SkinnedMesh,rig:BodyRig,helmet:Mesh,template?:BufferGeometry){
   const shell=helmet.position.clone(),size=helmet.scale.clone()
@@ -125,12 +134,10 @@ export function playerPortrait(skin:SkinnedMesh,rig:BodyRig,helmet:Mesh,template
       }
       // Bake the studio's parent transform into the head only. This preserves
       // its aspect and crown height without moving the eye or hand sockets.
-      const dimensions=proportion(p),scale=dimensions.ratio*p.build
-      const lift=(eyeLevel+dimensions.lift)*dimensions.bodyY-eyeLevel
-      const rise=Math.max(-.018,Math.min(collarTravel,lift-dimensions.lift))
+      const dimensions=wornProportion(p),{ratio:scale,rise}=dimensions
       cut.fit(skin,p,rise)
       frame.fit(p.bodyFrame,rise,p)
-      face=bindHead(cage,p,rig,skin,fine,true,{...dimensions,ratio:scale,vertical:scale,lift},rise,parts)
+      face=bindHead(cage,p,rig,skin,fine,true,dimensions,rise,parts)
       // The mounting motion is calibrated against the stowed shell.
       // Size the liner while it clears the head. In the fitted frame the
       // lower visor sits above the eye and the chin strap below the jaw.

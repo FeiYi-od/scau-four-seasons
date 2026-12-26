@@ -10,6 +10,8 @@ import {roomDelayMs} from './timeline'
 import {HZ} from '../kernel/protocol'
 import {racketGripRadius} from '../systems/racket'
 import {createAvatar,type AvatarFrame} from '../view/avatar'
+import {studentCollar} from '../view/avatar/human'
+import {wornProportion} from '../view/playerPortrait'
 import {palmOffset} from '../view/avatar/palms'
 import type {Cage} from '../view/atelier/cage'
 import {ShapeQueue,type PortraitRequest} from '../view/atelier/shapeQueue'
@@ -299,10 +301,13 @@ type Template=ReturnType<typeof template>
 
 // The local driver keeps their grips and eyes at fixed world anchors.
 // A remote walker scales the whole skeleton. Keep head diameter in metres.
-function fitting(who:Portrait,queue:ShapeQueue,compact:boolean){
+function fitting(who:Portrait,queue:ShapeQueue,compact:boolean,body:ArrayBuffer){
   const rest={...who,height:176}
   rest.headSize*=proportion(who).ratio/(proportion(rest).ratio*(who.height/176))
-  const work:PortraitRequest|undefined=queue.request(rest,!compact)
+  // Until the first campus body has been fitted there is no reference
+  // collar. bindHead will then stitch this one face on the main thread.
+  const ring=studentCollar(body)
+  const work:PortraitRequest|undefined=queue.request(rest,!compact,ring,ring&&wornProportion(rest))
   return {rest,work}
 }
 
@@ -565,7 +570,7 @@ export class PeerView{
     visible.sort((a,b)=>Number(b.id===localId)-Number(a.id===localId)||Number(a.behind)-Number(b.behind)||a.d-b.d)
     for(const {peer,football} of visible){
       if(!football&&peer.body?.identity!==peer.who)
-        peer.pending??=fitting(peer.who,this.queue,this.compact)
+        peer.pending??=fitting(peer.who,this.queue,this.compact,this.models.body)
     }
     for(const {id,peer,m,row,d,football,behind} of visible){
       let seatedHead:Vec|undefined

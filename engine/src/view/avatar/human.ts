@@ -7,6 +7,8 @@ import {
 import type {Portrait} from '../../content/portrait'
 import type {Cage} from '../atelier/cage'
 import type {HeadParts} from '../atelier/shapesWire'
+import {neckRing,type NeckRing} from '../atelier/join'
+import {torso} from '../atelier/torso'
 import {complexion} from '../atelier/fibre'
 import {playerPortrait} from '../playerPortrait'
 import {sockets} from './sockets'
@@ -236,6 +238,19 @@ function skin(data:ArrayBuffer){
 // Keep a rest pattern, never the first person's fitted or re-indexed mesh.
 // Only the immutable albedo belongs to all live borrowers.
 const patterns=new WeakMap<ArrayBuffer,ReturnType<typeof pattern>>()
+// The collar is above the tailored region. Its unposed vertices are
+// identical for every student in this pattern, independent of body shape.
+// Only copy the seam, never share a live mesh or its influence weights.
+export function studentCollar(data:ArrayBuffer){return patterns.get(data)?.collar}
+/** Skipping the portrait desk leaves the original uniform on screen.
+ * Prime its immutable cut and morph fields before any guests arrive.
+ * Use the post-grip source, without switching the actor's geometry. */
+export function warmStudentCollar(data:ArrayBuffer,hip:Bone){
+  const base=patterns.get(data),skin=hip.parent
+  if(!base||base.collar||!(skin instanceof SkinnedMesh))return
+  const cut=torso(skin.geometry,true,base.g)
+  try{base.collar=neckRing(cut.geometry)}finally{cut.dispose()}
+}
 function pattern(data:ArrayBuffer){
   const {g,bind,jpeg}=skin(data)
   const map=new Texture()
@@ -274,7 +289,7 @@ function pattern(data:ArrayBuffer){
   }
   const nearCount=near.length,maskedCount=nearCount+yoke.length
   whole.array.set(near);whole.array.set(yoke,nearCount);whole.array.set(upper,maskedCount)
-  return {g,bind,map,ready,nearCount,maskedCount,edge:Array.from(rim),users:0,release(){
+  return {g,bind,map,ready,nearCount,maskedCount,edge:Array.from(rim),collar:undefined as NeckRing|undefined,users:0,release(){
     cancelDecode?.()
     map.dispose();g.dispose()
   }}
@@ -337,6 +352,7 @@ export function makeHuman(data:ArrayBuffer){
       portrait??=fitting??playerPortrait(mesh,rig,helmet,base.g)
       fitting=undefined
       portrait.fit(cage,shape,detail,parts)
+      base.collar??=neckRing(mesh.geometry)
       setComplexion(complexion(shape))
     }else if(portrait){
       portrait.dispose();portrait=undefined

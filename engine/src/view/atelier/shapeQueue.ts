@@ -7,7 +7,9 @@ declare const __PORTRAIT_WORKER__:string
 const builtin=typeof __PORTRAIT_WORKER__==='string'?__PORTRAIT_WORKER__:''
 
 export type PortraitRequest={done:boolean;parts?:HeadParts;cancel:()=>void}
-type Job=PortraitRequest&{portrait:Portrait;fine:boolean;cancelled:boolean;ring?:NeckRing}
+type Placement={ratio:number;vertical:number;lift:number;rise:number}
+export type ShapeRequest={portrait:Portrait;fine:boolean;ring?:NeckRing;placement?:Placement}
+type Job=PortraitRequest&ShapeRequest&{cancelled:boolean}
 
 /** At most one preparation in flight. Leave fitting, material/shader setup
  * and skeleton binding on the render thread. A missing or failed worker
@@ -47,13 +49,14 @@ export class ShapeQueue{
     const job=this.current=this.pending.shift()
     if(!job)return
     this.timeout=setTimeout(()=>this.dispose(),3500)
-    this.worker.postMessage({portrait:job.portrait,fine:job.fine,ring:job.ring})
+    const {portrait,fine,ring,placement}=job
+    this.worker.postMessage({portrait,fine,ring,placement})
   }
-  request(portrait:Portrait,fine:boolean,ring?:NeckRing):PortraitRequest|undefined{
+  request(portrait:Portrait,fine:boolean,ring?:NeckRing,placement?:Placement):PortraitRequest|undefined{
     if(this.stopped)return
     try{
       if(!this.worker&&!this.start())return
-      const job:Job={portrait,fine,ring,done:false,cancelled:false,cancel:()=>{
+      const job:Job={portrait,fine,ring,placement,done:false,cancelled:false,cancel:()=>{
         job.cancelled=job.done=true
         job.parts=undefined
         const index=this.pending.indexOf(job)
