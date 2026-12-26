@@ -208,6 +208,9 @@ try{
  assert.match(seatLabel??'',/1 \/ 6 · F2$/)
  assert.equal(await shortcut.getAttribute('title'),seatLabel)
  await shot(a,'01b-one')
+ // A capture on a busy device can outlive the immersive HUD. Wake it
+ // through normal input before testing the actual shortcut hit target.
+ await wakeControls(a,false)
  await shortcut.click()
  await wait(a,'x.visible')
  await click(a,'share')
@@ -239,6 +242,7 @@ try{
  await a.keyboard.down('w');await a.waitForTimeout(1350);await a.keyboard.up('w')
  await wakeControls(b,true)
  await shot(b,'05-together')
+ await wakeControls(b,true)
  await b.locator('#quick [data-action=room]').tap({timeout:4500})
  await wait(b,'x.visible')
  await click(b,'back')
