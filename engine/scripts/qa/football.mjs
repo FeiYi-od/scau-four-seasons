@@ -119,8 +119,13 @@ try{
   assert.equal(huddle.person,offer.person)
   assert.equal(huddle.answers.length,4)
   assert(!huddle.scoreboard)
-  if(!mobile)await press('ArrowLeft')
+  if(!mobile){
+    const selected=await press('ArrowLeft')
+    assert.equal(selected.chosen,'football:training','move one place before the next speaker')
+  }
   await advance(255)
+  if(!mobile)assert.equal(await page.evaluate(()=>document.activeElement?.getAttribute('data-action')),
+    'football:training','a teammate taking over must not drop keyboard focus')
   const next=await mark('08-wing')
   assert.notEqual(next.person,offer.person)
   assert.deepEqual(next.answers,huddle.answers)
