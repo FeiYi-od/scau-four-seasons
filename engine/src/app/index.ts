@@ -13,7 +13,7 @@ import {ready} from '../kernel/physics'
 import {Playback} from '../kernel/replay'
 import {DT,type Cmd,type Recording} from '../kernel/protocol'
 import {View} from '../view/scene'
-import {assets,resources,params,route,manifest,inflate,mapId} from './assets'
+import {assets,resources,params,route,manifest,inflate,mapId,movement} from './assets'
 import {Transit} from '../view/transit'
 import {attachScreen} from './display'
 import {status,handOver,coverOpening} from './arrival'
@@ -48,7 +48,6 @@ async function start(){
   const [data]=await Promise.all([assets(),ready()])
   status(82,'准备场地')
   const w=new World(data.def,params.has('debug'))
-  const movement=__MOVEMENT__&&params.get('movement')==='1'&&w.def.id==='campus'
   const capture=params.has('capture'),initial=capture?w.save():undefined
   let playback:Playback|undefined
   const student=capture||!data.atelier||w.def.id!=='campus'?{}:localStudent()

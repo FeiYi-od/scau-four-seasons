@@ -125,8 +125,11 @@ npm test
 
 浏览器复测需 Chrome。设置 BASE 指向刚启动的服务，额外的录屏需要 ffmpeg 及 ffprobe。触控为浏览器模拟。录制按网页真实时间进行，泰山用项目的分享位置命令设起点。
 
+[入口检查](tools/entry.mjs) 依次打开默认链接、`?movement=1` 和 `?movement=0`，核对主角控制器、联机房间和实际提交给显卡的灌木着色器。普通版也要测一次。将 `BASE` 指向普通校园网页，运行 `node next/tools/entry.mjs --stock`。从动作版复制过来的链接应保留普通控制和联机功能。
+
 ```sh
 export BASE=http://127.0.0.1:4187/worlds/campus/
+node next/tools/entry.mjs
 node next/tools/campus.mjs desktop
 node next/tools/handset.mjs
 node next/tools/furniture.mjs

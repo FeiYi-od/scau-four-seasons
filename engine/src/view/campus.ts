@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
-import {inflate,pathFor,manifest,mapId,params} from '../app/assets'
+import {inflate,pathFor,manifest,mapId,params,movement} from '../app/assets'
 import {setRangeFog,terrainReach} from './lighting/rangeFog'
 import {Indirect} from './lighting/indirect'
 import type {Skyline} from './lighting/skyline'
@@ -95,7 +95,7 @@ export class Landscape{
     if(before!==this.stock.revision)this.groundRevision++
     return known
   }
-  readonly brushContact=params.get('movement')==='1'?{
+  readonly brushContact=movement?{
     brushBody:{value:new T.Vector4(0,0,0,0)},brushHeading:{value:new T.Vector4()}
   }:undefined
   private readonly stage=new T.Group()
