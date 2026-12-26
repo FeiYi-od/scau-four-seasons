@@ -272,6 +272,7 @@ export class Controls{
         }
         case 'KeyJ':case 'KeyK':
           if(w.state.badminton||w.actor.racket)this.swing(e.code==='KeyJ'?'clear':'smash')
+          else if(e.code==='KeyK'&&w.actor.riding)this.view.shuttleRadio.press('key',w.actor,w.defs.get(w.actor.riding))
           break
         case 'KeyE':this.interact();break
         case 'KeyF':this.alternate();break
@@ -315,6 +316,7 @@ export class Controls{
       }
     })
     window.addEventListener('keyup',e=>{
+      if(e.code==='KeyK')this.view.shuttleRadio.release('key')
       if(this.editing)return
       this.keys.delete(e.code)
       if(e.code==='KeyQ')this.lineUp('key')
@@ -605,6 +607,7 @@ export class Controls{
   }
   lock(){this.mouse.toggle()}
   reset(keepWalk=false){
+    this.view.shuttleRadio.reset()
     this.releasePadHold()
     this.reader.reset();this.pad=neutral;this.padShot=undefined;this.shotSource=undefined;this.view.lookBehind=false
     if(keepWalk){

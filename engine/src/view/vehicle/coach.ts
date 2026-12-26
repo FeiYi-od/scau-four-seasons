@@ -9,6 +9,7 @@ import {reflectionPose} from '../reflection'
 import {prepareCommuter} from './commuter'
 import {gateTicks} from '../../kernel/vehicleShell'
 import {passengerKit} from './passengerKit'
+import type {ShuttleRadio} from './shuttleRadio'
 import {fitTail} from './tailgate'
 import {telemetry} from './instruments'
 
@@ -16,7 +17,7 @@ type Spec=NonNullable<Entity['ride']>
 type Screen=NonNullable<NonNullable<Spec['cabin']>['dashboard']>
 type Motion={node:T.Object3D;rest:T.Vector3;slide:T.Vector3;side:number;tread:boolean;yaw?:number}
 const keys=['FL','FR','RL','RR'] as const
-const dynamic=['headlamp','brake','signal','display','route','instruments']
+const dynamic=['headlamp','brake','signal','display','route','instruments','RadioTX','RadioRX']
 const smooth=T.MathUtils.smoothstep
 
 // Segment coordinates use the little glass panel's own 244 x 104 design
@@ -119,7 +120,7 @@ function panel(root:T.Object3D,face:T.Object3D,screen:Screen){
 
 /** Each pool slot owns its materials, not an actor or a clock. Rebinding
  * and replaying the same state therefore gives exactly the same pose. */
-export function mountCoach(mesh:T.Object3D,id:string,spec:Spec){
+export function mountCoach(mesh:T.Object3D,id:string,spec:Spec,radio?:ShuttleRadio){
   const cabin=spec.cabin
   if(!cabin)throw Error('Missing driving compartment: '+id)
   const nodes=new Map<string,T.Object3D>(),motions:Motion[]=[]
@@ -150,7 +151,12 @@ export function mountCoach(mesh:T.Object3D,id:string,spec:Spec){
     return {key,node,i,y:node?.position.y??0,pad,padY:pad?.position.y??0}
   })
   const kit=passengerKit(nodes)
-  let receiving=false
+  let receiving=false,talking=false
+  // Each lens has a per-instance material. Its mesh is shown only while lit.
+  for(const key of ['RadioTX','RadioRX']){
+    const m=own.get(key)
+    if(m)m.emissive.setHex(key==='RadioTX'?0xff2818:0x15ed67)
+  }
   const tail=spec.basket?.tailgate?fitTail(nodes,spec.basket):undefined
   const forkWheel=cabin.trike?nodes.get('front'):undefined
   const hub=forkWheel?.position.clone()
@@ -167,7 +173,11 @@ export function mountCoach(mesh:T.Object3D,id:string,spec:Spec){
     kit?.update(state.actor,host,v.service,state.tick,v.curb?.relief)
     // The dispatcher calls on arrival. No voice track or microphone input.
     const rx=v.service?.phase==='boarding'&&!v.service.initial&&state.tick-v.service.since<HZ
-    if(kit?.radio&&rx!==receiving){receiving=rx;kit.radio(0,false,rx)}
+    const tx=radio?.transmitting(host)===true&&state.actor.riding===host&&!t&&!state.actor.seated
+    if(kit?.radio&&(tx!==talking||rx!==receiving)){
+      talking=tx;receiving=rx
+      kit.radio(0,tx,rx)
+    }
     if(tail)tail.rotation.x=(v.tail?.step??0)/gateTicks*Math.PI/2
     const pose=cabinWheels(spec,v)
     for(const {key,node,i,y,pad,padY} of wheels){

@@ -60,6 +60,9 @@ kbd{display:inline-flex;align-items:center;justify-content:center;white-space:no
 .speed,.points{display:flex;align-items:center;gap:10px;line-height:1}
 .tow{margin-top:8px;padding:8px 12px;border-radius:12px;background:#123d37df;color:#fff;font:500 13px/1.35 system-ui;text-shadow:none}
 .immersive:not(.unobstructed) #status:has(.tow){display:block;pointer-events:none}
+#status [data-radio=tx]{display:flex;align-items:center;gap:6px;padding:7px 12px;border-radius:18px;color:#fff;background:#a72a26ed;font-weight:650;text-shadow:none}
+#status [data-radio=tx] svg{width:17px;height:17px}
+.immersive:not(.unobstructed) #status:has([data-radio=tx]){display:block;pointer-events:none}
 .tow b{color:#b2f5cb}
 .tow.caution{background:#72320de8}
 .tow.caution b{color:#ffdd8f}
@@ -428,6 +431,7 @@ body[data-flight] #hud{visibility:hidden;pointer-events:none}
 :is(.touch.immersive #touch-buttons,.touch .game-actions) :is(button:active,[data-pressed=true]){
   border-color:#fff1bc;background:#103b39cf;box-shadow:inset 0 0 0 3px #ffdfa233;color:#ffedc3
 }
+.touch #touch-buttons button[data-hold=ptt][aria-pressed=true]{background:#a72a26ed;box-shadow:0 0 0 3px #ffc5b588}
 .touch.immersive #resume{background:#0a1a214d;box-shadow:none;color:#fffef2}
 .touch.immersive #resume:active{background:#143e3ed9}
 
