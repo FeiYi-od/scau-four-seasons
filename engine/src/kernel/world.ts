@@ -2162,7 +2162,7 @@ export class World{
       this.disturb(id,a.id,data)
     }else{
       const result=strikeFrom(this.physics,a,b,v,respond,a.motor&&b.ride.cabin?
-        (other,n)=>this.pinned(a.id,b.id,other,n):undefined)
+        (other,n)=>this.pinned(a.id,b.id,other,n):undefined,a.motor?at:undefined)
       if(!result)return
       // A route driver absorbs the longitudinal impulse and brakes.
       // The route still owns steering and stops. No passive slide under a

@@ -16,7 +16,7 @@ const cross=(r:Vec,n:Vec)=>r[2]*n[0]-r[0]*n[2]
 /** Narrow phase is still the wheel / chassis sweep. Once it reports an
  * actual hit, reconstruct the horizontal contact patch in the final poses.
  * A broad bumper hitting square-on must not select an arbitrary corner. */
-export function contactPatch(a:Vec,yaw:number,size:Vec,b:Vec,angle:number,other:Vec):Face{
+export function contactPatch(a:Vec,yaw:number,size:Vec,b:Vec,angle:number,other:Vec,witness?:Vec):Face{
   const d=delta(b,a),axes=[right(yaw),forward(yaw),right(angle),forward(angle)]
   const radius=(n:Vec,i:number,s:Vec)=>(Math.abs(dot(n,axes[i]))*s[0]+Math.abs(dot(n,axes[i+1]))*s[2])*.5
   let gap=-Infinity,n=axes[0]
@@ -26,8 +26,20 @@ export function contactPatch(a:Vec,yaw:number,size:Vec,b:Vec,angle:number,other:
   }
   const t:Vec=[-n[2],0,n[0]],x=dot(d,t)
   const l=radius(t,0,size),r=radius(t,2,other)
-  const shared=(Math.min(l,x+r)+Math.max(-l,x-r))*.5
-  const at=vadd(vadd(a,n,radius(n,0,size)+gap*.5),t,shared)
+  const lo=Math.max(-l,x-r),hi=Math.min(l,x+r),mid=(lo+hi)*.5
+  const plane=radius(n,0,size)+gap*.5
+  let shared=mid
+  if(witness&&hi>lo){
+    // A rounded corner hits at one end of the projected overlap. Use
+    // the sweep witness along the shared tangent there. When the faces
+    // flatten against each other a single witness is arbitrary, so fade
+    // to the patch centre over the last few cm of depth difference.
+    const w=delta(witness,a),lateral=dot(w,t)
+    const spread=(hi-lo)*Math.min(Math.abs(dot(axes[0],axes[2])),Math.abs(dot(axes[0],axes[3])))
+    if(Math.abs(dot(w,n)-plane)<.22&&lateral>lo-.08&&lateral<hi+.08)
+      shared+=(clamp(lateral,lo,hi)-mid)*clamp((spread-.015)/.06)
+  }
+  const at=vadd(vadd(a,n,plane),t,shared)
   at[1]=(Math.min(a[1]+size[1]*.5,b[1]+other[1]*.5)+Math.max(a[1]-size[1]*.5,b[1]-other[1]*.5))*.5
   return {at,n,lever:cross(delta(at,b),n)}
 }
@@ -72,10 +84,10 @@ export function bumperExchange(a:ImpactSource,size:Vec,m:number,previous:Vec,tur
 }
 
 export function strikeFrom(p:Physics,a:ImpactSource,b:Entity,w:Vehicle,respond:(post:Vec)=>void,
-  pinned?:(other:string,n:Vec)=>boolean){
+  pinned?:(other:string,n:Vec)=>boolean,witness?:Vec){
   if(b.body?.shape!=='box'||!b.ride)return
   const {occupied,incoming}=a,pb=vec(p.object(b.id).nextTranslation())
-  const {at,n,lever}=contactPatch(a.p,a.yaw,a.size,pb,w.yaw,b.body.size)
+  const {at,n,lever}=contactPatch(a.p,a.yaw,a.size,pb,w.yaw,b.body.size,witness)
   const previous=velocity(w),turn=w.coast?.slide?.spin??0
   const drive=forward(a.yaw),along=dot(drive,n)
   const closing=dot(delta(incoming,previous),n)-turn*lever

@@ -496,6 +496,30 @@ test('Equal and opposite bumper impulses respect energy, including yaw. Resting 
  assert.equal(bumperExchange({...a,incoming:u},size,m,incoming,0,flat).impulse,0)
 })
 
+test('An angled bumper uses the swept corner. Flat contact ignores a one-sided witness',()=>{
+ const p:Vec=[0,1,0],size:Vec=[2,1.4,4],incoming:Vec=[0,0,6],rest:Vec=[0,0,0]
+ const a={id:'car',p,yaw:0,size,mass:1650,occupied:true,incoming}
+ const hit=(turn:number)=>{
+   const c=Math.cos(turn),s=Math.abs(Math.sin(turn))
+   const b:Vec=[0,1,2+2*c+s]
+   const q:Vec=[Math.sign(turn)*(c-2*s),1,2]
+   const f=contactPatch(p,0,size,b,turn,size,q)
+   assert(Math.abs(f.at[0]-q[0])<1e-8)
+   const flip=contactPatch(b,turn,size,p,0,size,q)
+   assert(Math.hypot(...delta(f.at,flip.at))<1e-8)
+   return bumperExchange(a,size,1650,rest,0,f)
+ }
+ const left=hit(.65),right=hit(-.65)
+ assert(Math.abs(left.yaw)>.15&&Math.abs(left.yaw+right.yaw)<1e-8)
+ assert(Math.abs(left.spin+right.spin)<1e-8)
+ for(const angle of [0,.003,Math.PI/2]){
+   const b:Vec=[0,1,angle>1?3:4]
+   const f=contactPatch(p,0,size,b,angle,size,[.92,1,2])
+   assert(Math.abs(f.at[0])<1e-8)
+   assert(Math.abs(bumperExchange(a,size,1650,rest,0,f).yaw)<1e-8)
+ }
+})
+
 // Keep the map's spawn, orientation, road markings and blockers intact.
 function parkedDriver(f:ReturnType<typeof setup>,id:string){
  const {s,w,lot,p}=f

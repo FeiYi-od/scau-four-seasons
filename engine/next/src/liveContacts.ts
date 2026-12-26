@@ -48,7 +48,7 @@ function drivePair(a:Motor,b:Motor,id:string,p:P,v:P,dt:number,hit:Hit,mass:numb
  const t=dt*hit.time_of_impact
  const p1:Vec=[p.x+v.x*t,p.y,p.z+v.z*t],p2:Vec=[b.x,b.y+b.centre,b.z]
  const size:Vec=[a.dims.width,a.dims.height,a.dims.length],other:Vec=[b.dims.width,b.dims.height,b.dims.length]
- const face=contactPatch(p1,a.yaw,size,p2,b.yaw,other)
+ const face=contactPatch(p1,a.yaw,size,p2,b.yaw,other,vec(hit.witness1))
  const pair=bumperExchange({id,p:p1,yaw:a.yaw,size,mass,incoming:vec(v),occupied},
    other,b.loadedMass-(passenger?0:personMass),motorVelocity(b),b.omega,face,a.omega)
  const cs=Math.cos(b.yaw),sn=Math.sin(b.yaw)
