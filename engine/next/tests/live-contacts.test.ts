@@ -20,6 +20,7 @@ import {Ground,rot,type Box} from '../src/ground'
 import {Game,blank} from '../src/sim'
 import {campusContacts} from '../src/campusContacts'
 import {Motor} from '../src/drive'
+import {Brush} from '../src/brush'
 import {MotionClock} from '../src/presentation'
 import {Parking} from '../src/parking'
 import {traffic} from '../src/encounters'
@@ -601,4 +602,74 @@ test('An oblique hit between the actual parked saloons releases both bumpers',t=
    assert(g.live!.traffic.some(e=>e.id===next))
    t.diagnostic(JSON.stringify({travel,gap}))
  }finally{clear()}
+})
+
+test('The four bays lead through brush to a trunk, then allow reverse under pressure',t=>{
+ const f=setup(),{s,g,w,clear}=f
+ try{
+   const {c,input}=parkedDriver(f,first)
+   const z0=c.z,start=w.physics.p(next)
+   const step=(n:number,move=0,left=0,brake=false,done=()=>false)=>{
+     Object.assign(input,{move,left,brake})
+     for(let i=0;i<n;i++){w.step();if(done())break}
+   }
+   step(5)
+   step(260,-1,0,false,()=>c.z-z0>=4.25)
+   step(75,0,0,true)
+   step(18,0,1)
+   step(230,1,1,false,()=>s.events.some(e=>e.name==='car.displace'))
+   assert(s.events.some(e=>e.name==='car.displace'))
+   let drag=0
+   step(450,1,0,false,()=>{
+     for(const wheel of c.axles.patches){
+       const q=c.at(wheel.x,0,wheel.z)
+       drag=Math.max(drag,g.brush!.resistance(q.x,wheel.bottom,q.z,c.speed))
+     }
+     return false
+   })
+   const x=c.x,z=c.z,travel=Math.hypot(...delta(w.physics.p(next),start))
+   assert(drag>.35&&travel>2)
+   assert(z<z0-3.7&&z>z0-4.6,'past the low plants, short of the trunk')
+   assert(Math.abs(c.speed)<.04)
+   const nose=c.at(0,0,c.dims.length/2)
+   assert(Math.hypot(nose.x+1215.7,nose.z+197.8)<.86)
+   step(180,1)
+   assert(Math.hypot(c.x-x,c.z-z)<.015,'no creeping into the tree')
+   step(87,0,0,true);step(145,-1)
+   assert(Math.hypot(c.x-x,c.z-z)>4)
+   t.diagnostic(JSON.stringify({travel,drag,stop:[x,z],reverse:Math.hypot(c.x-x,c.z-z)}))
+ }finally{clear()}
+})
+
+test('A fitted street page survives reloading, preserves its hard neighbours and stays local to this visit',()=>{
+ const w=new World(def),other=new World(def)
+ const g=new Ground(surfaceFor(def)!,ground,apron,false,trim)
+ const empty='surface.wall-streets.-38.-7',mixed='surface.wall-streets.-38.-6'
+ const here:Vec=[-1213.5,2.5,-193.5]
+ try{
+   for(const v of [w,other])v.physics.ensure(here)
+   const before=w.physics.contactShape(mixed)!.vertices()!
+   const block=w.physics.contactShape(empty)
+   assert(block&&before.length>0)
+   const s=w.physics.stream!,brush=g.brush!
+   s.fitWalls(brush.walls)
+   const check=()=>{
+     assert(!w.physics.contactShape(empty))
+     const after=w.physics.contactShape(mixed)!.vertices()!
+     assert(after.length>0&&after.length<before.length)
+     assert.deepEqual(after,brush.walls.get(mixed))
+     assert(other.physics.contactShape(empty))
+     assert.deepEqual(other.physics.contactShape(mixed)!.vertices(),before)
+   }
+   check()
+   for(let i=0;i<4;i++)s.update([[762,2,558]])
+   assert(!w.physics.contactShape(mixed))
+   s.update([here]);check()
+   assert(brush.resistance(-1215.4,2.45,-196.65,7)>.5)
+   assert.equal(brush.resistance(-1215.4,2.45,-196.65,0),0)
+   assert.equal(brush.resistance(-1215.4,6,-196.65,7),0)
+   const wrong=structuredClone(trim)
+   wrong.stems[mixed][0][1]+=1
+   assert.throws(()=>new Brush(surfaceFor(def)!,wrong.stems),/changed street edge/)
+ }finally{w.dispose();other.dispose();g.world.free()}
 })

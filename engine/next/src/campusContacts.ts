@@ -10,6 +10,7 @@ import {LiveContacts} from './liveContacts'
 type Copy={id:string,source:R.Collider,query:R.Collider,body?:R.RigidBody,
   enabled:boolean,p:R.Vector,q:R.Rotation}
 export function campusContacts(w:World,g:Ground){
+  if(g.brush)w.physics.stream?.fitWalls(g.brush.walls)
   const fixed=new Set(w.physics.speedHumps.map(h=>h.id))
   const variants=new Set<string>(),movable=new Set<string>()
   for(const e of w.def.entities){

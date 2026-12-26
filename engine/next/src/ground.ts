@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import type {LiveContacts} from './liveContacts'
+import {Brush,type BrushTable} from './brush'
 import {FootDeck} from './fleet/deck'
 import {CampusPaths} from './navigation'
 import {Euler,Quaternion} from 'three'
@@ -18,7 +19,7 @@ export const footShell=0x0002ffff
 export const drivingQuery=0x0001fffd
 export type P={x:number,y:number,z:number}
 export type XZ=Pick<P,'x'|'z'>
-export type Trim={structures?:Record<string,number[][]>;sources?:Record<string,string>;crowns?:Record<string,number[][]>;boxes:Box[];fittings?:Record<string,Box[]>;panels:number[][];banisters?:number[][];rails?:[number,number,number,number,number][]}
+export type Trim={stems?:BrushTable;structures?:Record<string,number[][]>;sources?:Record<string,string>;crowns?:Record<string,number[][]>;boxes:Box[];fittings?:Record<string,Box[]>;panels:number[][];banisters?:number[][];rails?:[number,number,number,number,number][]}
 export type Box=[string,number,number,number,number,number,number,number|[number,number,number]]
 export const rot=(a:number)=>({x:0,y:Math.sin(a/2),z:0,w:Math.cos(a/2)})
 export const off=(p:XZ,yaw:number,x:number,z:number)=>({
@@ -44,6 +45,7 @@ export class Ground{
  live?:LiveContacts
  readonly world=new R.World({x:0,y:-9.81,z:0})
  readonly tiles:ContactStream
+ readonly brush?:Brush
  readonly names=new Map<number,string>()
  readonly deck=new FootDeck()
  private crowns=new Set<number>()
@@ -56,6 +58,10 @@ export class Ground{
      const c=this.world.createCollider(d);this.names.set(c.handle,id);return c
    }
    this.tiles=new ContactStream(data,mount,(_,c)=>{this.names.delete(c.handle);this.world.removeCollider(c,false)},bed)
+   if(trim?.stems){
+     this.brush=new Brush(data,trim.stems)
+     this.tiles.fitWalls(this.brush.walls)
+   }
    // Surveyed trim shares physical contacts with the bridge. Keep it out of the separate east-side navigation bake.
    const parts=new Map(Object.entries(trim?.fittings??{}))
    this.solids=boxes.flatMap(b=>parts.get(b[0])??[b]).concat(trim?.boxes??[])

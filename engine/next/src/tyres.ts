@@ -60,6 +60,7 @@ export class Patch{
     // Soft ground resists speed without acting like a locked brake
     // at launch. The old 3.08 m/s² exceeded a loaded coach's thrust.
     this.resistance=k==='grass'?Math.min(3.08,.44+.23*Math.abs(ch.speed)):k==='water'?5.8:.12
+    if(this.contact&&g.brush)this.resistance+=g.brush.resistance(q.x,this.bottom,q.z,ch.speed)
   }
 }
 export class Axles{
