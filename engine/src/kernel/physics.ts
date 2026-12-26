@@ -492,6 +492,15 @@ export class Physics{
     return !!this.stream?.touches(id,point,skin)
   }
   object(id:string){return this.bodies.get(id)!}
+  contactShape(id:string){return this.shapes.get(id)}
+  // Only projected bodies participate. A substitute or an off-duty
+  // resident can still have a schedule and a saved position.
+  *walkingBodies(){
+    for(const id of this.pedestrians.keys()){
+      const collider=this.shapes.get(id)
+      if(collider)yield {id,collider,body:this.object(id)}
+    }
+  }
   /** Resident collider dimensions, including fixed fixtures which have no
    * rigid body. Never wake, relocate or stream an object for a preview. */
   contactBox(id:string){

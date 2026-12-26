@@ -821,6 +821,7 @@ export function detect(g:Ground,a:Person,moving:boolean,request:Request='assist'
     const d=direction(mid+offset)
     const hit=g.world.castShape(origin,id,d,air?airProbe:probe,.001,reach,false)
     if(!hit||Math.abs(hit.normal1.y)>.26)continue
+    if(request==='assist'&&g.live&&!g.live.canStep(hit.collider.handle))continue
     const angle=Math.atan2(-hit.normal1.x,-hit.normal1.z)
     // Face the actual wall normal, even on a diagonal approach. Do not
     // turn an intentional strafe, retreat or near miss into a climb.

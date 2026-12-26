@@ -68,7 +68,7 @@ export class Game{
  shutting?:DoorPush
  residents:()=>Person[]=()=>[]
  walkers(){
-   return this.practice?this.others.filter(a=>!(a===this.chauffeur.driver&&this.chauffeur.occupied||a===this.guest.guest&&this.guest.occupied)):this.residents()
+   return this.practice?this.others.filter(a=>!(a===this.chauffeur.driver&&this.chauffeur.occupied||a===this.guest.guest&&this.guest.occupied)):this.g.live?.people??this.residents()
  }
  vehicleId?:string
  parked?:{id:string,label:string,rear:boolean,driver:boolean,kind?:Mount['kind']}
@@ -87,6 +87,7 @@ export class Game{
  preferred=-1
  rear=false
  fx(k:string,x:number,z:number){this.sound(k,x,z)}
+ private crashAt=-100
  tick=0;time=0;ride=false;trip?:Trip;side=1;horn=0;buffer=0
  events:{tick:number,name:string,who:number}[]=[]
  lastCar={x:this.car.x,z:this.car.z,y:h,yaw:this.car.yaw}
@@ -575,7 +576,7 @@ export class Game{
      if(a.kick>1){a.kick=0;a.clock=0}
    }
    const x=a.x,z=a.z
-   g.slide(a,a.vx*dt,a.vz*dt,height,a.grounded)
+   g.slide(a,a.vx*dt,a.vz*dt,height,a.grounded,.235,a===this.p?a:undefined)
    this.pushCar(a)
    for(const o of this.others.concat(this.p)){
      if(o===a||o===this.chauffeur.driver&&this.chauffeur.occupied||o===this.guest.guest&&this.guest.occupied||o===this.p&&this.onBoard||Math.abs(o.y-a.y)>1.42)continue
@@ -664,6 +665,7 @@ export class Game{
  }
  step(i:Input,external=false){
    this.tick++;this.time=this.tick*dt
+   this.g.live?.begin(this)
    const p=this.p,c=this.car
    if(this.tick%10===1)this.refresh()
    for(const k of i.actions){
@@ -716,7 +718,10 @@ export class Game{
    else if(auto)c.drive(this.g,auto.move,auto.left,auto.brake,true)
    else c.drive(this.g,control?i.move:0,control?i.left:0,control&&i.brake,control,
      this.onBoard||this.shutting||this.guest.guest||this.chauffeur.driver?undefined:p)
-   if(c.impact>2){this.sound('crash',c.x,c.z);this.event('car.hit')}
+   if(c.impact>2){
+     if(this.tick-this.crashAt>15){this.sound('crash',c.x,c.z);this.event('car.hit')}
+     this.crashAt=this.tick
+   }
    if(c.grounded===c.wheels.length&&this.tick%24===0)this.lastCar={x:c.x,y:c.y,z:c.z,yaw:c.yaw}
    if(c.y<this.lastCar.y-10&&c.grounded===0){
      Object.assign(c,this.lastCar,{speed:0,vy:0,side:0});this.event('car.recover')

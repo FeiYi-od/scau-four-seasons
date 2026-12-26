@@ -13,6 +13,19 @@
 | 动作数据 | 从 CMU 获取步态、转身、起停、蹲跳等节奏，CC0 动作用于混合，攀越按真实接触面重新定时 | [数据和授权](../data/README.md) |
 | Recast Navigation / Detour | 仅供隔离的人群避障回归。校园实际居民继续走原引擎社会系统 | [导航](../src/navigation.ts)、[测试](../tests/navigation.test.ts) |
 
+## 校园碰撞
+
+[Rapier 0.19.3](https://www.npmjs.com/package/@dimforge/rapier3d-compat/v/0.19.3) 在浏览器里执行形状扫掠和刚体求解，沿用 Apache-2.0 许可。Jolt 关节限位继续由已有的 WASM 模块执行。下表中的 Jolt C++ 代码用作设计参考，版本固定为 `cf16769b`，[许可为 MIT](../licenses/Jolt.txt)。校园只有一个物理世界负责刚体和存档，步行与驾驶共用查询层。
+
+| 对照的 Jolt 实现 | 五山中的处理 | 回归重点 |
+| --- | --- | --- |
+| [CastCharacter](https://github.com/jrouwe/JoltPhysics/blob/cf16769bb0ede9c45d57d06068ff0689e9702f5c/Jolt/Physics/Character/CharacterVirtual.cpp#L75) | [附近活动实体](../src/liveContacts.ts)使用实际投影的角色胶囊、车辆外壳和本帧位移。人物不会被当成台阶 | 迎面、擦肩、上下楼、退场和撤步 |
+| [接触恢复和切向位移](https://github.com/jrouwe/JoltPhysics/blob/cf16769bb0ede9c45d57d06068ff0689e9702f5c/Jolt/Physics/Character/CharacterVirtual.cpp#L702) | [胶囊移动](../src/ground.ts)比较最近的墙与活动物体，修正重叠时再次扫墙。车身转弯复查车角 | 墙后道具、近身恢复、沿墙倒车 |
+| [HandleContact](https://github.com/jrouwe/JoltPhysics/blob/cf16769bb0ede9c45d57d06068ff0689e9702f5c/Jolt/Physics/Character/CharacterVirtual.cpp#L744) | 在真实接触点按相对速度、质量、力臂和逆惯量计算推力，限制单步冲量。手持、收纳与已停用的物体退出投影 | 器材箱移动与转动，放下后恢复实体 |
+| [接触点速度与摩擦](https://github.com/jrouwe/JoltPhysics/blob/cf16769bb0ede9c45d57d06068ff0689e9702f5c/Jolt/Physics/Constraints/ContactConstraintManager.cpp#L40) | [驾驶](../src/drive.ts)按接近速度约束切向损失。[原校园车辆响应](../../src/systems/vehicleImpact.ts)接收动量并计算滑移、偏转和两轮车倾倒 | 轻车、重车、偏心碰撞、贴地倒车、受阻和中途存取 |
+
+[联动测试](../tests/live-contacts.test.ts)同时推进校园 90 Hz、角色 60 Hz 与驾驶 120 Hz。倒车与扶车用东区实验楼实机停放姿态复测。车辆参数按游戏手感标定。居民接触采取避让、让行和分离，未模拟人体伤害。扶车必须保留行走路径、手把转动空间和最终停车空间。
+
 ## 设计对照
 
 - [O3DE 足部 IK](https://github.com/o3de/o3de/blob/development/Gems/EMotionFX/Code/EMotionFX/Source/BlendTreeFootIKNode.cpp) 与 [Game Animation Sample](https://dev.epicgames.com/documentation/en-us/unreal-engine/game-animation-sample-project-in-unreal-engine) 用于对照脚底接触、动作过渡和根运动。这里按真实移动距离驱动步幅，接触点随脚底从脚跟向脚尖转移。

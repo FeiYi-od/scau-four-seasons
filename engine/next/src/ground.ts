@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import type {LiveContacts} from './liveContacts'
 import {FootDeck} from './fleet/deck'
 import {CampusPaths} from './navigation'
 import {Euler,Quaternion} from 'three'
@@ -35,6 +36,7 @@ export async function survey(meta:Atlas){
  return new SurfaceData(ground,new Roads(roads),new Cover(cover),new Finishes(fin,{geometry:meta.geometry.sha256,contact:meta.contact.sha256}),new ContactLayers(meta,layers))
 }
 export class Ground{
+ live?:LiveContacts
  readonly world=new R.World({x:0,y:-9.81,z:0})
  readonly tiles:ContactStream
  readonly names=new Map<number,string>()
@@ -152,20 +154,38 @@ export class Ground{
    if(moved){p.x=q.x;p.z=q.z}
    return moved
  }
- slide(p:P,dx:number,dz:number,height:number,grounded:boolean,r=.235){
+ slide(p:P,dx:number,dz:number,height:number,grounded:boolean,r=.235,actor?:{vx:number,vz:number}){
    const lift=grounded?.268:.048
    const half=(height-lift)/2
    const shape=new R.Capsule(Math.max(.02,half-r),r)
+   const live=actor&&this.live
+   if(live){
+     const u=live.recover({x:p.x,y:p.y+lift+half,z:p.z},shape)
+     if(u.x||u.z)this.slide(p,u.x,u.z,height,grounded,r)
+   }
+   let remaining=1
    for(let i=0;i<3&&dx*dx+dz*dz>1e-10;i++){
-     const q={x:p.x,y:p.y+lift+half,z:p.z}
-     const hit=this.world.castShape(q,noRot,{x:dx,y:0,z:dz},shape,.004,1,false)
+     const q={x:p.x,y:p.y+lift+half,z:p.z},v={x:dx,y:0,z:dz}
+     const fixed=this.world.castShape(q,noRot,v,shape,.004,1,false)
+     const peer=live?.cast(q,noRot,v,shape,r,.004,fixed?.time_of_impact??1,1-remaining,remaining)
+     const hit=peer??fixed
      const t=hit?clamp(hit.time_of_impact):1
      p.x+=dx*t;p.z+=dz*t
      if(!hit)return
      const n=hit.normal1,l=n.x*n.x+n.z*n.z
      if(l<.005)break
-     const into=(n.x*dx+n.z*dz)/l
+     const u=peer?.motion
+     const into=(n.x*(dx-(u?.x??0))+n.z*(dz-(u?.z??0)))/l
+     if(live&&actor&&into<0){
+       const dt=remaining/60
+       live.walk(peer??live.fixed(fixed!),{x:dx/dt,y:0,z:dz/dt},dt)
+       if(peer){
+         const stop=Math.min(0,(actor.vx*n.x+actor.vz*n.z)/l)
+         actor.vx-=stop*n.x;actor.vz-=stop*n.z
+       }
+     }
      dx=(dx-into*n.x)*(1-t);dz=(dz-into*n.z)*(1-t)
+     remaining*=1-t
    }
  }
 }

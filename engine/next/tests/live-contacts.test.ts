@@ -1,0 +1,293 @@
+// SPDX-License-Identifier: MIT
+// Assembly tests for the visitor motor inside the actual campus. Only the
+// initial positions change. No test actors, props or controls ship in game.
+import {readFileSync,readdirSync} from 'node:fs'
+import {test} from 'node:test'
+import assert from 'node:assert/strict'
+import R from '@dimforge/rapier3d-compat'
+import {compile} from '../../src/content/compiler'
+import {loadSources} from '../../src/content/load'
+import {surfaceFor} from '../../src/content/surface'
+import type {Vec} from '../../src/content/schema'
+import {ready} from '../../src/kernel/physics'
+import {World} from '../../src/kernel/world'
+import {COURTYARD_CAR} from '../../src/kernel/protocol'
+import {delta,vec,yawQ} from '../../src/kernel/math'
+import {activities} from '../src/activities'
+import {vehicleBody,vehicleQ} from '../../src/systems/riding'
+import {Ground,type Box} from '../src/ground'
+import {Game,blank} from '../src/sim'
+import {campusContacts} from '../src/campusContacts'
+import {MotionClock} from '../src/presentation'
+import {Parking} from '../src/parking'
+import {traffic} from '../src/encounters'
+import {h} from '../src/court'
+
+await ready()
+const def=compile(loadSources('campus'),'campus')
+const read=(p:string)=>JSON.parse(readFileSync('local/v15/'+p,'utf8'))
+const ground:Box[]=[]
+for(const e of def.entities){
+ const b=e.body
+ if(b?.mode==='fixed'&&b.shape==='box')ground.push([e.id,...e.p,...b.size,b.rotation??e.yaw??0])
+}
+const apron=read('web/apron.json'),trim=read('web/clearance.json')
+const catalog=readdirSync('local/v15/rebind/fleet').filter(f=>f.endsWith('.json')).map(f=>read('rebind/fleet/'+f))
+const x=756,z=556,who='town.he',bike='fleet.blue'
+function setup(){
+ const w=new World(def),g=new Ground(surfaceFor(def)!,ground,apron,false,trim)
+ w.physics.installWalkSurface('east.apron',apron)
+ const sync=campusContacts(w,g)
+ const s=new Game(g,undefined,undefined,false),p=s.p,c=s.car
+ const lot=new Parking(w,g,catalog,s,{} as ConstructorParameters<typeof Parking>[4],()=>{})
+ const peer=(dx=0,dz=2,y=h)=>w.physics.warp(who,[x+dx,y,z+dz])
+ const start=(dx=0,dz=0)=>{
+   p.place({x:x+dx,y:h,z:z+dz});p.last=p.point();p.turn=p.yaw=p.vx=p.vy=p.vz=0
+   w.actor.p=vec(p);w.physics.place(w.actor.p);s.refresh()
+ }
+ start()
+ const walk=(n:number,move=1,left=0)=>{
+   for(let j=0;j<n;j++)s.step({...blank(),move,left,run:true})
+ }
+ const ride=(speed:number)=>{
+   Object.assign(c,{x,y:h,z,yaw:0,speed})
+   s.ride=true;p.place(s.seatPoint);w.actor.p=vec(p);w.physics.place(w.actor.p);lot.sync();s.refresh()
+ }
+ const clear=()=>{lot.reset();w.dispose();g.world.free()}
+ return {w,g,s,p,c,peer,start,ride,walk,lot,sync,clear}
+}
+
+test('Resident capsule stops a sprint, releases immediately and permits a glancing slide',t=>{
+ const {s,p,peer,walk,start,clear}=setup()
+ try{
+   peer();walk(75)
+   const gap=z+2-p.z
+   assert(gap>.47&&gap<.49,String(gap))
+   assert.equal(s.events.filter(e=>e.name==='person.contact').length,1)
+   assert(Math.abs(p.vz)<.08)
+   assert(!p.climb)
+   const contact=vec(p),path:number[]=[]
+   for(let i=0;i<45;i++){walk(1,-1);path.push(contact[2]-p.z)}
+   assert(path[44]>1)
+   start(0,contact[2]-z);peer(4)
+   for(const d of path){walk(1,-1);assert(Math.abs(contact[2]-p.z-d)<.002)}
+   t.diagnostic(JSON.stringify({departureTicks:path.findIndex(d=>d>.01)+1,distance:path[44]}))
+   start();peer(.36);walk(80)
+   assert(p.z>z+4&&p.x<x-.08,'tangent was discarded')
+   t.diagnostic(JSON.stringify({closest:gap,glance:p.x-x}))
+ }finally{clear()}
+})
+
+test('An upstairs, inactive or departing resident leaves no ghost collider or door obstruction',()=>{
+ const {s,w,p,start,peer,walk,clear}=setup()
+ try{
+   peer(0,2,h+2.45);walk(65);assert(p.z>z+4)
+   start();peer();w.physics.projectResident(who,false)
+   walk(65);assert(p.z>z+4);assert(!s.walkers().some(q=>Math.abs(q.z-z-2)<.01))
+   w.physics.projectResident(who,true)
+   start();peer();walk(50);assert(p.z<z+1.54)
+   peer(1.2);walk(40);assert(p.z>z+3.4)
+ }finally{clear()}
+})
+
+test('Recovery cannot put the player through a wall and a nearer wall prevents an impulse through it',()=>{
+ const {g,w,p,walk,peer,s,sync,clear}=setup()
+ try{
+   g.world.createCollider(R.ColliderDesc.cuboid(.9,1,.024).setTranslation(x,h+.99,z+.29))
+   const box='freight.crate'
+   w.physics.warp(box,[x,h+.24,z+.65])
+   peer(0,-.33)
+   sync(true);walk(18,0)
+   assert(p.z<z+.04&&p.z>=z)
+   walk(40)
+   assert(p.z<z+.04)
+   assert(!s.events.some(e=>e.name==='load.contact'))
+   assert.deepEqual(w.physics.velocity(box).map(n=>Math.abs(n)),[0,0,0])
+ }finally{clear()}
+})
+
+for(const dir of [1,-1])test('Bumpers yield to a resident in '+(dir===1?'forward':'reverse')+' and release on clearance',t=>{
+ const {s,peer,c,ride,walk,clear}=setup()
+ try{
+   // Opposite directions share the same route to avoid other parked units.
+   peer(0,6);ride(dir*12);c.yaw=dir>0?0:Math.PI
+   walk(36,0)
+   const margin=z+6-c.z-c.dims.length/2-.238
+   assert(margin>=0&&margin<.045,String(margin))
+   assert(Math.abs(c.speed)<.04)
+   assert.equal(s.events.filter(e=>e.name==='car.yield').length,1)
+   assert(!s.events.some(e=>e.name==='car.hit'))
+   peer(4,6);walk(40,dir)
+   assert(c.z>z+3.7&&dir*c.speed>.85)
+   t.diagnostic(JSON.stringify({dir,margin}))
+ }finally{clear()}
+})
+
+// Run both clocks. A detached Game alone would report a transfer but
+// could never tell us that the recipient was stuck on the following tick.
+function collision(id:string,angle:number,dx:number,speed:number,frames=84){
+ const {w,g,s,c,ride,lot,sync,clear}=setup()
+ try{
+   const e=w.defs.get(id)!,m=w.state.vehicles[id],clock=new MotionClock()
+   const at:Vec=[x+dx,h,z+5.6]
+   if(m){
+     w.physics.warp(id,vehicleBody(at,e.ride!,angle,0,0),yawQ(angle))
+     Object.assign(m,{yaw:angle,roll:0,pitch:0})
+   }else{
+     const b=e.body
+     assert(b?.shape==='box')
+     w.physics.warp(id,[at[0],h+b.size[1]/2,at[2]],yawQ(angle))
+   }
+   ride(speed)
+   const neutral=blank()
+   w.movement={vehicle:()=>s.vehicleId,traffic:()=>traffic(s),riding:()=>({phase:'riding',speed:c.speed}),tick:()=>{
+     clock.advance(()=>{sync();lot.input(s,neutral);s.step(neutral);lot.sync()})
+     const p=vec(s.p),d=delta(p,w.actor.p)
+     w.actor.p=p;w.actor.v=[0,0,c.speed];w.physics.follow(p)
+     return d
+   }}
+   let launch=0,spin=0,once=0,returned=false,after=0,startsAt=0
+   let parkedBefore=false
+   for(let j=0;j<frames;j++){
+     const prior=w.events.seq
+     w.step()
+     if(!j)parkedBefore=!!g.live!.parked?.has(id)
+     for(const row of w.events.since(prior).events){
+       if(row.subject!==id||row.type!=='vehicle.displaced')continue
+       if(!once++){
+         launch=Number(row.data?.speed);spin=Number(row.data?.spin)
+         after=c.speed;startsAt=c.z
+         assert.equal(row.target,COURTYARD_CAR)
+         assert.equal(row.data?.sourceMass,c.loadedMass)
+         assert(!g.live?.parked?.has(id),'stale parked shape after transfer')
+       }
+     }
+     if(m?.coast?.slide&&!returned){
+       const copy=new World(def)
+       try{
+         const save=w.save()
+         copy.load(save)
+         assert.deepEqual(copy.state.vehicles[id].coast?.slide,m.coast.slide)
+         const invalid=structuredClone(save)
+         invalid.state.vehicles[id].coast!.slide!.source='@unregistered'
+         assert.throws(()=>copy.load(invalid),/invalid-vehicle/)
+         returned=true
+       }finally{copy.dispose()}
+     }
+   }
+   return {launch,spin,once,after,startsAt,returned,parkedBefore,fall:m?.fall?.phase,
+     speed:c.speed,travel:w.physics.p(id)[2]-at[2],drift:w.physics.p(id)[0]-at[0],
+     sounds:s.events.filter(e=>e.name==='car.hit').length,events:s.events.map(e=>e.name)}
+ }finally{clear()}
+}
+
+test('A parked bike rolls before the bumper. A heavier offset saloon yaws and costs the driver more momentum',t=>{
+ const direct=collision(bike,0,0,8),angled=collision('fleet.street.teaching-sedan',0,.36,8)
+ t.diagnostic(JSON.stringify({direct,angled}))
+ for(const hit of [direct,angled]){
+   assert(hit.returned&&hit.parkedBefore)
+   assert.equal(hit.once,1)
+   assert.equal(hit.sounds,1)
+   assert(hit.startsAt>z+.4&&hit.after>2)
+ }
+ assert(direct.launch>7&&direct.travel>4.5&&direct.after>7&&Math.abs(direct.drift)<.01)
+ assert(angled.travel>2&&Math.abs(angled.spin)>.08&&angled.after<direct.after-2)
+})
+
+test('Side contact wakes the real two-wheeler and lets the balance solver take over',t=>{
+ const side=collision(bike,Math.PI/2,.28,10,45)
+ t.diagnostic(JSON.stringify(side))
+ assert(side.once&&side.travel>1.4&&side.after>8&&side.fall==='loose')
+})
+
+test('Light freight tips and slides. A rotating corner must not cancel all vehicle momentum',t=>{
+ for(const id of ['freight.crate','freight.bench']){
+   const hit=collision(id,0,0,5,96)
+   t.diagnostic(JSON.stringify({id,...hit}))
+   assert(hit.travel>1&&hit.speed>3)
+   assert(hit.events.includes('load.contact'))
+   assert.equal(hit.sounds,1)
+ }
+})
+
+test('Approaching the equipment case on foot leaves the approach available for pickup',()=>{
+ const {s,w,p,g,sync,clear}=setup()
+ try{
+   p.place({x:95,y:.1,z:467.7});p.last=p.point()
+   w.actor.p=vec(p);w.physics.place(w.actor.p)
+   s.refresh();sync(true)
+   const key=Array.from(g.names).find(([,id])=>id==='kit.case')
+   assert(key&&!g.live?.canStep(key[0]))
+   for(let i=0;i<165;i++)s.step({...blank(),move:1})
+   assert(!p.climb&&!s.events.some(e=>e.name.startsWith('vault')))
+   assert(Math.abs(p.y-.1)<.05,JSON.stringify([p.point(),s.events,w.physics.p('kit.case')]))
+ }finally{clear()}
+})
+
+test('A grazing triangle at the East Lab bicycle row does not brake a departing car',t=>{
+ const {s,c,p,w,lot,sync,clear}=setup()
+ try{
+   const id='fleet.commuter.life-047-01',e=w.defs.get(id)!
+   const yaw=-.29604113,pitch=.00862646,roll=.27446969
+   Object.assign(w.state.vehicles[id],{yaw,pitch,roll,fall:{phase:'down',cause:1,since:0,quiet:30}})
+   w.physics.balance(e,'down')
+   w.physics.warp(id,[758.239746,2.566123,550.944824],vehicleQ(yaw,pitch,roll))
+   Object.assign(c,{x:760.206191,y:h,z:553.227536,yaw:-2.45262})
+   s.ride=true;p.place(s.seatPoint);s.refresh();lot.sync()
+   const input={...blank(),move:-1}
+   const start=c.z
+   for(let j=0;j<72;j++){
+     sync();lot.input(s,input);s.step(input);lot.sync()
+   }
+   t.diagnostic(JSON.stringify({speed:c.speed,moved:c.z-start}))
+   assert(c.speed< -4&&c.z-start>1.95,JSON.stringify([s.events,c.impact]))
+   assert(!s.events.some(e=>e.name==='car.hit'))
+ }finally{clear()}
+})
+
+// Initial poses captured after front-corner contact on the East Lab row.
+// The wheel track is trapped against the adjacent bike. A straight lift
+// would collide with it. Reacquire this same frame after setting it down.
+for(const [id,centre,yaw,pitch,roll,player,bearing] of [
+ ['fleet.commuter.life-047-01',[758.311707,2.596297,550.347656],-.9090056,-.2920344,-.7214967,[757.848694,h,551.96283],.001834],
+ ['fleet.commuter.life-045-03',[754.058167,2.58435,550.521423],-1.2435486,.0044326,-.002945,[754.286987,h,551.987915],.316002]
+] as const)test('A real lift clears an adjacent chassis before reboarding '+id,t=>{
+ const {s,w,p,lot,sync,clear}=setup()
+ try{
+   const v=w.state.vehicles[id],physics=w.physics,e=w.defs.get(id)!
+   v.fall={phase:'down',cause:1,since:0,quiet:30}
+   Object.assign(v,{roll,pitch,yaw,steer:0})
+   physics.balance(e,'down',0);physics.warp(id,[...centre],vehicleQ(yaw,pitch,roll))
+   Object.assign(w.actor,{p:[...player],yaw:bearing,pitch:-.29,grounded:true})
+   p.place({x:player[0],y:h,z:player[2]});p.last=p.point()
+   physics.place(w.actor.p);s.refresh();sync(true);physics.world.step()
+   const owner=activities(w,()=>s,{} as Parameters<typeof activities>[2])
+   assert.equal(w.focus()?.id,id)
+   assert(owner.prompt(),'the movement input consumed E before the native lift')
+   if(id==='fleet.commuter.life-047-01'){
+     // Keep the exact same person and fallen frame. With the *original*
+     // neighbouring bike in the way not even the offset lift is legal.
+     assert(w.run({type:'use'}).some(a=>a.data?.reason==='righting-blocked'))
+     assert(!w.actor.righting&&v.fall)
+     // The recorded impact also pushed that neighbour back 29 cm.
+     const neighbour='fleet.stock.015'
+     const tilt=-.366361
+     Object.assign(w.state.vehicles[neighbour],{yaw:tilt,pitch:0})
+     physics.warp(neighbour,[757.963196,2.629533,549.309082],vehicleQ(tilt,0))
+     w.step()
+   }
+   const actions=w.run({type:'use'})
+   const action=w.actor.righting
+   assert(action&&action.id===id,JSON.stringify(actions.map(v=>[v.type,v.data?.reason])))
+   const span=Math.hypot(action.end[0]-action.start[0],action.end[2]-action.start[2])
+   assert(span>.15&&span<.35)
+   for(let n=0;n<480&&w.actor.righting;n++)w.step()
+   assert(!w.actor.righting&&!v.fall)
+   assert(w.events.since(0).events.some(e=>e.type==='vehicle.righted'&&e.target===id))
+   const [x,y,z]=w.actor.p
+   p.place({x,y,z});p.last=p.point()
+   lot.input(s,blank())
+   t.diagnostic(JSON.stringify({id,span,parked:s.parked?.id}))
+   assert.equal(s.parked?.id,id,'the restored frame must not jump back to its former bay')
+ }finally{clear()}
+})

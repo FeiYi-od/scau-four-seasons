@@ -106,6 +106,14 @@ export function activities(w:World,get:()=>Game,input:Controls){
    if(w.parcelPrompt()||w.basketFocus()||w.courtPartner||w.football.context()?.available||
       w.state.social?.intro||w.state.social?.reply||w.society.errands.target())return true
    const focus=w.focus()
+   // The parking controller deliberately excludes fallen vehicles. Give
+   // use/cancel and the existing touch action to the campus lift first.
+   if(focus?.ride&&w.state.vehicles[focus.id]?.fall)return true
+   if(!atDoor(s)){
+     const seat=w.seatChoice()?.seat
+     if(seat&&(!w.state.vehicles[seat.host]||w.state.vehicles[seat.host].service)&&w.chooseSeat(focus,seat))return true
+     if(!focus&&w.panelFocus())return true
+   }
    // A basket that is already carrying something keeps the original
    // load-aware fork and steering, including a later re-boarding.
    if(focus?.ride?.basket&&w.basketContents(focus.id).length)return true

@@ -10,7 +10,8 @@ import type {Person} from './sim'
 // sweep world. Store one opening per physical hinge, even for shared seats.
 const radius=.235,thickness=.085
 const vertical=rot(0),origin={x:0,z:0}
-function body(a:Person){
+type Walker=Pick<Person,'x'|'y'|'z'|'crouch'>
+function body(a:Walker){
   const h=1.57-.32*a.crouch
   return {h,at:{x:a.x,y:a.y+h/2+.04,z:a.z},shape:new R.Capsule(h/2-radius-.02,radius)}
 }
@@ -84,7 +85,7 @@ export class Doors{
   }
   // Caller supplies pedestrians only, excluding occupants and the person
   // making this transfer. Neither query moves people or commits the angle.
-  clear(seat:number,from:number,to:number,ground:Ground,people:Person[],retreat=false){
+  clear(seat:number,from:number,to:number,ground:Ground,people:Walker[],retreat=false){
     const leaf=this.bySeat[seat]
     if(!leaf)return true
     const a=clamp(from),b=clamp(to)

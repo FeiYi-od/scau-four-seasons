@@ -45,12 +45,23 @@ export function strike(p:Physics,fleet:Record<string,Vehicle>,request:Crash){
   const {a,b,occupied,incoming}=request
   if(a.body?.shape!=='box'||b.body?.shape!=='box'||!a.ride||!b.ride)return
   const v=fleet[a.id],w=fleet[b.id]
-  const pa=vec(p.object(a.id).nextTranslation()),pb=vec(p.object(b.id).nextTranslation())
-  const {at,n,lever}=contactPatch(pa,v.yaw,a.body.size,pb,w.yaw,b.body.size)
+  const source={id:a.id,p:vec(p.object(a.id).nextTranslation()),yaw:v.yaw,size:a.body.size,
+    mass:chassisMass(a,occupied),occupied,incoming}
+  const limit=Math.max(2.55,a.ride.maxSpeed)
+  return strikeFrom(p,source,b,w,post=>{if(occupied)v.speed=clamp(dot(post,forward(v.yaw)),-limit,limit)})
+}
+
+// The same impulse law for a native chassis and a separately integrated
+// motor. The latter retains lateral velocity, with no surrogate Vehicle.
+export type ImpactSource={id:string,p:Vec,yaw:number,size:Vec,mass:number,occupied:boolean,incoming:Vec}
+export function strikeFrom(p:Physics,a:ImpactSource,b:Entity,w:Vehicle,respond:(post:Vec)=>void){
+  if(b.body?.shape!=='box'||!b.ride)return
+  const {occupied,incoming}=a,pb=vec(p.object(b.id).nextTranslation())
+  const {at,n,lever}=contactPatch(a.p,a.yaw,a.size,pb,w.yaw,b.body.size)
   const previous=velocity(w),turn=w.coast?.slide?.spin??0
-  const drive=forward(v.yaw),along=dot(drive,n)
+  const drive=forward(a.yaw),along=dot(drive,n)
   const closing=dot(delta(incoming,previous),n)-turn*lever
-  const m=chassisMass(b,false),own=chassisMass(a,occupied)
+  const m=chassisMass(b,false),own=a.mass
   const [width,,length]=b.body.size,inertia=m*(width*width+length*length)/12
   const impulse=Math.max(0,closing)*(1+.095*clamp((closing-.35)/2))/(1/m+lever*lever/inertia+(occupied?along*along:1)/own)
   // A vehicle pinned between a bumper and masonry can't acquire free
@@ -63,10 +74,7 @@ export function strike(p:Physics,fleet:Record<string,Vehicle>,request:Crash){
     if(obstacle&&!p.fleet.has(obstacle))return
   }
   const post=vadd(incoming,n,-impulse/own)
-  if(occupied){
-    const limit=Math.max(2.55,a.ride.maxSpeed)
-    v.speed=clamp(dot(post,drive),-limit,limit)
-  }
+  respond(post)
   if(impulse<=1e-6)return
   const linear=vadd(previous,n,impulse/m),speed=norm(linear)
   const spin=clamp(turn+impulse*lever/inertia,-35,35)
@@ -119,8 +127,10 @@ export function slideChassis(p:Physics,e:Entity,v:Vehicle,wet:number,boundary:Bo
       if(hit!==skid.source)return hit
       // The empty bike's handlebar sweep is wider than its parked shape.
       // Permit release of this contact only while the gap is increasing.
-      const o=p.object(hit),centre=vehicleBody(at,s,a,b,c)
-      const q=o.rotation(),pos=o.translation(),other=o.collider(0).shape
+      const o=p.object(hit)??p.contactShape(hit),centre=vehicleBody(at,s,a,b,c)
+      const other=p.contactShape(hit)?.shape
+      if(!o||!other)return hit
+      const q=o.rotation(),pos=o.translation()
       const body=p.object(e.id),shell=body.collider(0).shape
       const prev=shell.contactShape(body.translation(),body.rotation(),other,pos,q,.38)
       const next=shell.contactShape(xyz(centre),rot(vehicleQ(a,b,c)),other,pos,q,.38)
@@ -183,10 +193,17 @@ export function strikeLoose(p:Physics,v:Vehicle,request:Crash,steer:number){
   const source=p.object(a.id),receiver=p.object(b.id)
   const hit=source.collider(0).contactCollider(receiver.collider(0),.23)
   if(!hit)return
-  const n=vec(hit.normal1),at=vec(hit.point2),r=delta(at,vec(receiver.worldCom()))
-  const closing=dot(n,delta(incoming,vec(receiver.velocityAtPoint(hit.point2))))
+  const own=chassisMass(a,occupied),limit=Math.max(2.55,a.ride!.maxSpeed)
+  return looseImpulse(p,b,steer,vec(hit.normal1),vec(hit.point2),incoming,v.yaw,own,occupied,
+    post=>{if(occupied)v.speed=clamp(dot(post,forward(v.yaw)),-limit,limit)})
+}
+
+export function looseImpulse(p:Physics,b:Entity,steer:number,n:Vec,at:Vec,incoming:Vec,yaw:number,
+  own:number,occupied:boolean,respond:(post:Vec)=>void){
+  const receiver=p.object(b.id),r=delta(at,vec(receiver.worldCom()))
+  const closing=dot(n,delta(incoming,vec(receiver.velocityAtPoint(xyz(at)))))
   if(closing<=.01)return
-  const drive=forward(v.yaw),along=dot(drive,n),own=chassisMass(a,occupied)
+  const drive=forward(yaw),along=dot(drive,n)
   const lever:Vec=[r[1]*n[2]-r[2]*n[1],r[2]*n[0]-r[0]*n[2],r[0]*n[1]-r[1]*n[0]]
   const [x,y,z]=lever
   if(!receiver.isDynamic())p.balance(b,'loose',steer)
@@ -194,10 +211,7 @@ export function strikeLoose(p:Physics,v:Vehicle,request:Crash,steer:number){
   const ang=dot(lever,[q.m11*x+q.m12*y+q.m13*z,q.m21*x+q.m22*y+q.m23*z,q.m31*x+q.m32*y+q.m33*z])
   const mass=receiver.mass()
   const impulse=1.028*closing/(1/mass+(occupied?along*along:1)/own+Math.max(0,ang))
-  receiver.applyImpulseAtPoint(xyz(mul(n,impulse)),hit.point2,true)
-  if(occupied){
-    const limit=Math.max(2.55,a.ride!.maxSpeed)
-    v.speed=clamp(dot(incoming,drive)-along*impulse/own,-limit,limit)
-  }
+  receiver.applyImpulseAtPoint(xyz(mul(n,impulse)),xyz(at),true)
+  respond(vadd(incoming,n,-impulse/own))
   return {at,normal:n,impulse,speed:norm(vec(receiver.linvel())),spin:receiver.angvel().y,sourceMass:own,mass}
 }

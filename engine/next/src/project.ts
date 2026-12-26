@@ -14,7 +14,6 @@ import type {HUD} from '../../src/ui/hud'
 import {face} from '../../src/systems/facing'
 import type {Controls} from '../../src/app/input'
 import type {CampusBody} from './body'
-import type {Person} from './sim'
 import {createMovement} from './main'
 import {h,site} from './court'
 import type {Box} from './ground'
@@ -34,11 +33,6 @@ export async function connect(w:World,view:View,student:CampusBody,atLink=false)
  }
  const runtime=await createMovement({w,view,scene:view.scene,renderer:view.renderer,data:surfaceFor(w.def)!,boxes,student})
  view.movementPlayer=runtime.avatar
- // Query only existing residents. Their identity, itinerary and renderer
- // stay with World.society and View.neighbours.
- const neighbours=()=>Object.values(w.state.social?.people??{}).map(a=>({
-   x:a.p[0],y:a.p[1],z:a.p[2],crouch:0
- } as Person))
  const input=runtime.input,activity=activities(w,runtime.game,input)
  const clock=new MotionClock()
  let ui:HUD|undefined
@@ -82,7 +76,6 @@ export async function connect(w:World,view:View,student:CampusBody,atLink=false)
    return !!(s.onBoard||s.shutting||s.p.climb||s.p.seat)
  },campusStep:()=>!blocked()&&activity.begin(),followCampus:()=>{
    activity.follow()
-   runtime.game().residents=neighbours
    clock.advance(runtime.coast)
    view.movementPose=campusPose
  },traffic:()=>traffic(runtime.game()),vehicle:()=>runtime.game().vehicleId,riding:()=>{
@@ -92,10 +85,7 @@ export async function connect(w:World,view:View,student:CampusBody,atLink=false)
    if(travelled){activity.reset();runtime.restart();arrive();clock.reset()}
    if(!blocked()||travelled)view.movementPose=undefined
    if(blocked())runtime.settle()
-   else{
-     runtime.game().residents=neighbours
-     clock.advance(runtime.step)
-   }
+   else clock.advance(runtime.step)
    const step=write(false)
    return step
  }}

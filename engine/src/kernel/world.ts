@@ -24,7 +24,7 @@ import {advanceTraffic,reliefSlot} from '../systems/shuttleFoot'
 import {hailPoint} from '../systems/shuttleCall'
 import {boardService,dispatch,journey,services,startService,stopAt,requestPickup,cancelPickup,borrowWheel,returnWheel} from '../systems/shuttleService'
 import {advanceChassis,parkingPose} from '../systems/chassis'
-import {slideChassis,strike,strikeLoose,type Crash} from '../systems/vehicleImpact'
+import {slideChassis,strike,strikeFrom,strikeLoose,looseImpulse,type ImpactSource,type Crash} from '../systems/vehicleImpact'
 import {bikeAngles,calm,imbalance} from '../systems/balance'
 import {liftDuration,planRighting,rightingSample,sideParking,type LiftBike} from '../systems/rightBike'
 import {pushRoom} from '../systems/cargo'
@@ -2118,9 +2118,39 @@ export class World{
   }
   private trafficContact(a:Entity,id:string,incoming:Vec,occupied:boolean,cause?:number){
     const b=this.defs.get(id)
-    if(!b?.ride||this.guestFleet?.ids.has(id)||this.state.vehicles[id]?.service||this.actor.riding===id||this.actor.seated?.host===id||this.actor.transition?.host===id||id===a.id)return false
+    if(!b?.ride||!this.impactReceiver(id,a.id))return false
     this.collisions.push({a,b,incoming,occupied,cause})
     return true
+  }
+  private impactReceiver(id:string,from:string){
+    const a=this.actor,v=this.state.vehicles[id]
+    return !!v&&id!==from&&!v.service&&!this.guestFleet?.ids.has(id)&&!this.physics.stored.has(id)&&
+      a.riding!==id&&a.seated?.host!==id&&a.transition?.host!==id&&a.loading?.host!==id&&
+      a.righting?.id!==id&&this.movement?.vehicle()!==id
+  }
+  // Called after a real movement sweep, at the same point in the tick
+  // as native vehicle contacts. Neither path advances the receiver twice.
+  movementImpact(a:ImpactSource,id:string,at:Vec,normal:Vec){
+    const b=this.defs.get(id),v=this.state.vehicles[id]
+    if(!b?.ride||!this.impactReceiver(id,a.id))return
+    let post:Vec|undefined
+    const respond=(p:Vec)=>{post=p}
+    if(v.fall){
+      const data=looseImpulse(this.physics,b,v.steer,normal,at,a.incoming,a.yaw,a.mass,a.occupied,respond)
+      if(!data)return
+      this.disturb(id,a.id,data)
+    }else{
+      const result=strikeFrom(this.physics,a,b,v,respond)
+      if(!result)return
+      this.displace(b,a.id,result)
+    }
+    return post
+  }
+  private disturb(id:string,from:string,data:NonNullable<ReturnType<typeof looseImpulse>>,parent?:number){
+    const v=this.state.vehicles[id],f=v.fall
+    const cause=f?.phase==='loose'&&this.state.tick-f.since<36?f.cause:
+      this.emit('vehicle.displaced',id,from,data,parent).id
+    v.fall={phase:'loose',since:this.state.tick,cause,quiet:0}
   }
   private trafficResponse(){
     const {vehicles}=this.state
@@ -2128,35 +2158,31 @@ export class World{
       const loose=vehicles[request.b.id]
       if(loose.fall){
         const data=strikeLoose(this.physics,vehicles[request.a.id],request,loose.steer)
-        if(data){
-          const {a,b}=request
-          const cause=loose.fall.phase==='loose'&&this.state.tick-loose.fall.since<36?loose.fall.cause:
-            this.emit('vehicle.displaced',b.id,a.id,data,request.cause).id
-          loose.fall={phase:'loose',since:this.state.tick,cause,quiet:0}
-        }
+        if(data)this.disturb(request.b.id,request.a.id,data,request.cause)
         continue
       }
       const result=strike(this.physics,vehicles,request)
-      if(!result)continue
-      const {a,b,cause}=request
-      const next=vehicles[b.id],last=next.coast?.slide
-      const link=last&&last.source===a.id?next.coast!.cause:
-        this.emit('vehicle.displaced',b.id,a.id,result.data,cause).id
-      const tilt=imbalance(b,next,result.slide)
-      if(tilt){
-        const {linear,angular,lateral,available,barrier}=tilt,p=this.physics
-        const cause=this.emit('vehicle.tipping',b.id,a.id,{lateral,available,barrier},link).id
-        p.balance(b,'loose',next.steer)
-        const o=p.object(b.id)
-        o.setLinvel(xyz(linear),true);o.setAngvel(xyz(angular),true)
-        next.fall={phase:'loose',cause,since:this.state.tick,quiet:0}
-        next.speed=next.steerRate=0
-        delete next.axles;delete next.coast
-      }else next.coast={cause:link,slide:result.slide}
-      next.steerRate=0
-      delete next.engine
+      if(result)this.displace(request.b,request.a.id,result,request.cause)
     }
     this.collisions.length=0
+  }
+  private displace(b:Entity,from:string,result:NonNullable<ReturnType<typeof strikeFrom>>,cause?:number){
+    const next=this.state.vehicles[b.id],last=next.coast?.slide
+    const link=last&&last.source===from?next.coast!.cause:
+      this.emit('vehicle.displaced',b.id,from,result.data,cause).id
+    const tilt=imbalance(b,next,result.slide)
+    if(tilt){
+      const {linear,angular,lateral,available,barrier}=tilt,p=this.physics
+      const cause=this.emit('vehicle.tipping',b.id,from,{lateral,available,barrier},link).id
+      p.balance(b,'loose',next.steer)
+      const o=p.object(b.id)
+      o.setLinvel(xyz(linear),true);o.setAngvel(xyz(angular),true)
+      next.fall={phase:'loose',cause,since:this.state.tick,quiet:0}
+      next.speed=next.steerRate=0
+      delete next.axles;delete next.coast
+    }else next.coast={cause:link,slide:result.slide}
+    next.steerRate=0
+    delete next.engine
   }
   private falling(){
     const p=this.physics

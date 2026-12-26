@@ -5,6 +5,7 @@ import R from '@dimforge/rapier3d-compat'
 import {entityLayout} from '../../src/systems/layout'
 import type {World} from '../../src/kernel/world'
 import type {Ground} from './ground'
+import {LiveContacts} from './liveContacts'
 
 type Copy={id:string,source:R.Collider,query:R.Collider,body?:R.RigidBody,
   enabled:boolean,p:R.Vector,q:R.Rotation}
@@ -29,7 +30,7 @@ export function campusContacts(w:World,g:Ground){
     const id=g.names.get(c.handle)
     if(id&&variants.has(id))layouts.set(id,c)
   })
-  const copies:Copy[]=[]
+  const copies:Copy[]=[],loads=new Map<string,R.RigidBody>()
   w.physics.world.forEachCollider(source=>{
     const id=w.physics.id(source)
     const body=movable.has(id)?source.parent()??undefined:undefined
@@ -38,8 +39,10 @@ export function campusContacts(w:World,g:Ground){
     const query=layouts.get(id)??g.world.createCollider(new R.ColliderDesc(source.shape)
       .setTranslation(p.x,p.y,p.z).setRotation(q))
     g.names.set(query.handle,id)
+    if(body?.isDynamic())loads.set(id,body)
     if(body||variants.has(id))copies.push({id,body,source,query,p,q,enabled:query.isEnabled()})
   })
+  g.live=new LiveContacts(w,g,loads)
   let tick=-1
   function sync(force=false){
     if(!force&&tick===w.state.tick)return
