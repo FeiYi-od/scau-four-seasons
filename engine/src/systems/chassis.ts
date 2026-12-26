@@ -16,7 +16,7 @@ import {bikeWitness,graze,turnForkAtStop,type Scrape,type Witness} from './glanc
 import {cabinGraze,cabinRelease,cabinWitness,onSkid,settleAlongRail} from './cabinContact'
 import {perch,rollAxles} from './axles'
 import {rollOff,skid} from './skid'
-import {humpContact,humpRebound,humpSpeed,roadPitch} from './humpWork'
+import {humpContact,humpRebound,humpResponse,humpSpeed,roadPitch} from './humpWork'
 
 /** A parking ray can miss the lip of a curb under a round tyre. Check
  * equilibrium with the same contact solver that receives the throttle.
@@ -95,6 +95,12 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   const grip=supported?{...v,axles:undefined}:v
   const drive=contact?{...grip,pitch:roadPitch(spec,v.pitch,contact)}:grip
   const next=v.cartSeat?scoot(p,e,drive,from,m,wet,depth):controls(drive,spec,m,wet,depth,occupied,payload/(e.body?.mass??14))
+  // Ease from the powered solution toward the same vehicle's free roll
+  // only while loaded tyres cross a rise. Never substitute braking or
+  // alter the push stroke on a shopping cart.
+  const coast=hump&&occupied&&!spec.cart&&!m.brake&&m.forward*v.speed>0?
+    controls(drive,spec,{...m,forward:0},wet,depth,occupied).speed:v.speed
+  const gain=spec.cart?0:Math.max(0,Math.abs(next.speed)-Math.abs(coast))
   v.speed=next.speed
   const direction=Math.sign(next.speed)
   // A seated ball stays a load at rest as well as at speed. Other
@@ -114,6 +120,7 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   if(backing?.ids.length)passenger=backing.reserve
   const exempt=backing?[...loose,...backing.ids]:!occupied&&spec.cabin&&p.platform(p.foot(),1.6)===e.id?[...loose,'player']:loose
   const steps=Math.max(1,Math.ceil((Math.abs(next.speed)*DT+Math.abs(next.change)*(spec.cabin?spec.wheelbase*1.55:1.45))/.056))
+  const crossing=hump?{height:hump.height,response:humpResponse(e,hump,payload,occupied),drive:gain/steps}:undefined
   let scrape:Scrape|undefined
   let foot=from,yaw=v.yaw,pitch=v.pitch,mileage=0,blocked:Stop|undefined
   const oldSteer=v.steer,oldRoll=v.roll
@@ -344,8 +351,8 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     v.frontTravel+=pivot?pivot:spec.cabin?distance/Math.cos(steer):distance*next.frontRatio
     if(contact&&distance&&next.speed){
       const after=humpContact(p.speedHumps,spec,fit.p,{yaw:angle,pitch:fit.pitch,roll,steer,springs:v.springs,axles:fit.axles})
-      const speed=humpSpeed(spec,contact,after,next.speed,DT/steps)
-      if(load?.delayed)deferred=humpSpeed(spec,contact,after,deferred,DT/steps)
+      const speed=humpSpeed(spec,contact,after,next.speed,DT/steps,crossing)
+      if(load?.delayed)deferred=humpSpeed(spec,contact,after,deferred,DT/steps,crossing)
       fit.axles=after.axles=humpRebound(contact,after)
       const ratio=speed/next.speed
       next.change*=ratio;next.lateral*=ratio*ratio
