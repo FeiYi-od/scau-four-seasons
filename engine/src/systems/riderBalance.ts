@@ -36,7 +36,11 @@ export function rebalance(w:Weave|undefined,shock:number,v:Vehicle,m:Motion){
   // help when coasting. Coefficients tune playability, not accident odds.
   const catchLean=-turn*clamp(angle/.038,-1,1)
   const brake=air!==3&&(m.brake||m.forward*v.speed<0)
-  const damping=1.14+clamp((6-speed)/3)*4+(brake?7:0)+
+  // The rider can absorb a small swing, but has little reserve when
+  // the next loaded tyre rises before the previous swing has settled.
+  // Use both roll and rate so a fast centre crossing is not a recovery.
+  const demand=clamp((Math.hypot(angle,rate/frequency)-.16)/.02)
+  const damping=1.14-1.04*demand+clamp((6-speed)/3)*4+(brake?7:0)+
     (air!==3&&!m.forward?1.5:0)+catchLean*(catchLean>0?6:4.8)
   const torque=turn*1.25*clamp(Math.abs(angle)/.06)
   rate+=(torque-frequency*frequency*angle-damping*rate)*DT

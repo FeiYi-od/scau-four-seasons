@@ -18,7 +18,7 @@ await ready()
 
 // Start on real grade, use the public mount and movement commands. No
 // forced speed, artificial frame tilt or injected collision event.
-function descend(id:string,z=482.1){
+function descend(id:string,z=482.1,forward=1){
   const w=new World(campus,true),p=w.physics,s=w.defs.get(id)!.ride!
   const x=600,y=p.speedHumps.find(h=>h.center[0]===628)!.ground!(x,z),yaw=-Math.PI/2
   const start:Vec=[x,y,z]
@@ -31,7 +31,7 @@ function descend(id:string,z=482.1){
   w.run({type:'use'})
   w.advance(255)
   assert.equal(w.actor.riding,id)
-  w.run({type:'move',forward:1,right:0})
+  w.run({type:'move',forward,right:0})
   return w
 }
 
@@ -69,6 +69,24 @@ test('two-wheel balance / a last catch needs ground contact and works on either 
   }finally{w.dispose()}
 })
 
+test('two-wheel balance / closely spaced hub rises compound, separated rises settle',()=>{
+  const w=new World(campus,true)
+  try{
+    const v={...w.state.vehicles['fleet.blue'],speed:8},m={...rest(),forward:1}
+    const series=(spacing:number)=>{
+      let swing
+      for(let i=0;i<4;i++){
+        if(i)for(let j=0;j<spacing;j++)swing=rebalance(swing,0,v,m)
+        swing=rebalance(swing,.48,v,m)
+      }
+      assert(swing)
+      return amplitude(swing)
+    }
+    assert(series(6)>.18)
+    assert(series(HZ*4)<.07)
+  }finally{w.dispose()}
+})
+
 // Deliberately steer away from each lean, starting at the second group.
 // Change the input only at crossings, so the public recording can replay it.
 function overcorrect(w:World){
@@ -79,31 +97,51 @@ function overcorrect(w:World){
 }
 
 for(const id of ['fleet.blue','fleet.cycle']){
-  test('Zijing descent / '+id+' can hold full throttle and ride out a left and right swing',()=>{
-    const w=descend(id)
+  const passive=id==='fleet.blue'
+  test('Zijing descent / '+id+' can ride out the strips at full speed with little residual sway',()=>{
+    // For the e-bike, ease over the first hill, then reach the same
+    // speed before the strips as the uninterrupted descent below.
+    const w=descend(id,482.1,passive ? .7 : 1)
     try{
-      let low=0,high=0,peak=0
-      for(let i=0;i<17*HZ&&w.actor.p[0]<685;i++){
+      let low=0,high=0,peak=0,checked=false
+      for(let i=0;i<20*HZ&&w.actor.p[0]<685;i++){
+        if(w.actor.p[0]>=635&&w.actor.motion.forward!==1)w.run({type:'move',forward:1,right:0})
+        if(!checked&&w.actor.p[0]>=653){
+          assert.equal(w.state.vehicles[id].speed,w.defs.get(id)!.ride!.maxSpeed)
+          if(passive)assert(!w.actor.weave)
+          checked=true
+        }
         w.advance(1)
         if(w.actor.p[0]<654)continue
         const roll=w.state.vehicles[id].roll
         low=Math.min(low,roll);high=Math.max(high,roll)
         peak=Math.max(peak,w.actor.sway??0)
       }
-      assert(w.actor.p[0]>=685&&low<-.08&&high>.08)
+      assert(checked&&w.actor.p[0]>=685&&low<-.08&&high>.08)
       assert(peak>.7&&(w.actor.sway??0)<peak*.25)
       assert.equal(w.actor.riding,id)
       assert(!w.actor.transition&&!w.state.vehicles[id].fall)
     }finally{w.dispose()}
   })
 
-  test('Zijing descent / '+id+' can recover late, or separate, slide and settle after repeated overcorrection',()=>{
+  const cause=passive?'consecutive impacts at full throttle without steering':'repeated overcorrection'
+  test('Zijing descent / '+id+' can recover late or fall after '+cause,()=>{
     const w=descend(id),copy=new World(campus,true)
     try{
       const seq=w.events.seq,stages:Save[]=[]
-      let danger:Save|undefined
+      let danger:Save|undefined,checked=false,low=0,high=0
       for(let i=0;i<15*HZ;i++){
-        overcorrect(w)
+        if(!passive)overcorrect(w)
+        if(!checked&&w.actor.p[0]>=653){
+          assert.equal(w.state.vehicles[id].speed,w.defs.get(id)!.ride!.maxSpeed)
+          assert(w.actor.weave&&amplitude(w.actor.weave)>.005)
+          checked=true
+        }
+        if(checked&&!w.actor.transition&&w.actor.riding){
+          const v=w.state.vehicles[id]
+          low=Math.min(low,v.roll);high=Math.max(high,v.roll)
+          if(passive)assert(!w.actor.motion.right&&!w.actor.motion.brake&&w.actor.motion.forward===1)
+        }
         if(!danger&&(w.actor.weave?.outside??0)>1)danger=w.save()
         w.advance(1)
         const a=w.actor
@@ -117,6 +155,7 @@ for(const id of ['fleet.blue','fleet.cycle']){
         if(a.stumble){stages.push(w.save());break}
       }
       assert.equal(stages.length,3)
+      assert(checked&&low<-.1&&high>.1)
       assert(danger)
       // Same late state, one short corrective input, then release.
       for(const brake of [false,true]){
@@ -145,7 +184,7 @@ for(const id of ['fleet.blue','fleet.cycle']){
       for(const data of stages){
         copy.load(data)
         while(copy.state.tick<w.state.tick){
-          overcorrect(copy)
+          if(!passive)overcorrect(copy)
           copy.advance(1)
         }
         assert.equal(copy.state.vehicles[id].fall?.phase,'down')
