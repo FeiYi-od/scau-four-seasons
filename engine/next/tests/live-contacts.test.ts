@@ -297,20 +297,25 @@ for(const [id,centre,yaw,pitch,roll,player,bearing] of [
 // Run the actual campus clock, including 90 Hz passive traffic, 60 Hz
 // controls and both tyre substeps. A recipient must also move after impact.
 const bus='fleet.coach.yuehan',parcel='fleet.parcel42',first='fleet.street.teaching-sedan',next='fleet.street.teaching-hatch'
-function road(driver='so7'){
- const sx=754,sz=557
- const f=setup(driver,sx,sz),{c,w,g,s,sync,lot}=f
+function controls(f:ReturnType<typeof setup>){
+ const {g,w,s,sync,lot}=f
  const clock=new MotionClock(),input=blank()
  w.movement={
    bumper:(id,p,y,t,r)=>g.live!.bumper(id,p,y,t,r),dryMass:e=>g.live!.mass?.(e),
    releaseVehicle:id=>g.live!.released?.(id),vehicle:()=>s.vehicleId,traffic:()=>traffic(s),
-   riding:()=>({phase:'riding',speed:c.speed}),tick:()=>{
+   riding:()=>({phase:'riding',speed:s.car.speed}),tick:()=>{
      clock.advance(()=>{sync();lot.input(s,input);s.step(input);lot.sync()})
      const pos=vec(s.p),d=delta(pos,w.actor.p)
-     w.actor.p=pos;w.actor.v=[0,0,c.speed];w.physics.follow(pos)
+     w.actor.p=pos;w.actor.v=[0,0,s.car.speed];w.physics.follow(pos)
      return d
    }
  }
+ return input
+}
+function road(driver='so7'){
+ const sx=754,sz=557
+ const f=setup(driver,sx,sz),{c,w}=f
+ const input=controls(f)
  function park(id:string,space:number,dx=0,angle=0,start=sz+c.dims.length/2){
    const e=w.defs.get(id)!,v=w.state.vehicles[id],b=e.body
    assert(b?.shape==='box')
@@ -393,11 +398,15 @@ for(const pinned of [false,true])test('Two successive bumpers share pressure '+(
  const {sx,c,park,ride,step,clear,w,g}=road(pinned?'coach':'so7')
  try{
    const a=park(first,.12),b=park(next,.24,0,0,a.end)
+   let removeWall:(()=>void)|undefined
    if(pinned){
      const box=()=>R.ColliderDesc.cuboid(4,2,.18).setTranslation(sx,h+2,b.end+.96)
-     w.physics.attachSkin('test.wall',box())
+     const skin=w.physics.attachSkin('test.wall',box())
      const wall=g.world.createCollider(box());g.names.set(wall.handle,'test.wall')
      g.world.step()
+     removeWall=()=>{
+       skin.dispose();g.names.delete(wall.handle);g.world.removeCollider(wall,true);g.world.step()
+     }
    }
    ride(0)
    let gap=1
@@ -406,10 +415,22 @@ for(const pinned of [false,true])test('Two successive bumpers share pressure '+(
    assert(gap>-.005)
    if(pinned){
      assert(Math.abs(c.speed)<.03&&push>.69&&push<.782)
+     const seq=w.events.seq
+     step(180,1)
+     assert(Math.abs(c.z-last)<.01&&Math.abs(b.travel()-push)<.002)
+     assert(!w.events.since(seq).events.some(e=>
+       (e.subject===first||e.subject===next)&&(e.type==='vehicle.displaced'||e.type==='vehicle.parked')))
      step(51,0,true);step(101,-1)
      assert(c.z<last-1.2&&b.travel()<=.782)
-   }else assert(push>3.2&&a.travel()>push)
-   t.diagnostic(JSON.stringify({push,gap,back:last-c.z}))
+     t.diagnostic(JSON.stringify({push,gap,back:last-c.z}))
+     step(65,0,true)
+     removeWall!()
+     step(207,1)
+     assert(b.travel()>push+.7,'the old pin remained after the wall was removed')
+   }else{
+     assert(push>3.2&&a.travel()>push)
+     t.diagnostic(JSON.stringify({push,gap}))
+   }
  }finally{clear()}
 })
 
@@ -473,4 +494,44 @@ test('Equal and opposite bumper impulses respect energy, including yaw. Resting 
  const slow=bumperExchange({...a,incoming:[0,0,.3]},size,m,[0,0,0],0,flat)
  assert(Math.abs(slow.post[2]-slow.linear[2])<1e-8)
  assert.equal(bumperExchange({...a,incoming:u},size,m,incoming,0,flat).impulse,0)
+})
+
+// No vehicle is moved for this setup. Start already in the white saloon
+// on the four-car row, then back onto the road and turn across the hatch.
+test('An oblique hit between the actual parked saloons releases both bumpers',t=>{
+ const f=setup(),{s,g,w,lot,p,clear}=f
+ try{
+   w.physics.ensure(w.physics.p(first))
+   const unit=lot['read'](w.defs.get(first)!)
+   assert(unit)
+   lot['active']=unit
+   lot['unbox'](first)
+   const c=unit.motor,z0=c.z
+   s.select(c,unit.doors,first)
+   s.ride=true;p.place(s.seatPoint);w.actor.p=vec(p);w.physics.place(w.actor.p)
+   lot.sync();s.refresh()
+   const input=controls(f),start=w.physics.p(next),b=w.physics.object(next)
+   let gap=1
+   const step=(n:number,move=0,left=0,brake=false,done=()=>false)=>{
+     Object.assign(input,{move,left,brake})
+     for(let j=0;j<n;j++){
+       w.step()
+       const h=c.shape.contactShape({x:c.x,y:c.y+c.centre,z:c.z},rot(c.yaw),
+         b.collider(0).shape,b.translation(),b.rotation(),1)
+       if(h)gap=Math.min(gap,h.distance)
+       if(done())break
+     }
+   }
+   step(5)
+   step(260,-1,0,false,()=>Math.abs(c.z-z0)>=5)
+   step(75,0,0,true)
+   step(18,0,1)
+   step(230,1,1,false,()=>s.events.some(e=>e.name==='car.displace'))
+   assert(s.events.some(e=>e.name==='car.displace'))
+   step(86,1);step(87,0,0,true)
+   const travel=Math.hypot(...delta(w.physics.p(next),start))
+   assert(travel>1&&gap>-.006)
+   assert(g.live!.traffic.some(e=>e.id===next))
+   t.diagnostic(JSON.stringify({travel,gap}))
+ }finally{clear()}
 })

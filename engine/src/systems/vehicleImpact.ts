@@ -71,7 +71,8 @@ export function bumperExchange(a:ImpactSource,size:Vec,m:number,previous:Vec,tur
     spin:turn+impulse*lever/ib,yaw:spin-impulse*arm/ia}
 }
 
-export function strikeFrom(p:Physics,a:ImpactSource,b:Entity,w:Vehicle,respond:(post:Vec)=>void){
+export function strikeFrom(p:Physics,a:ImpactSource,b:Entity,w:Vehicle,respond:(post:Vec)=>void,
+  pinned?:(other:string,n:Vec)=>boolean){
   if(b.body?.shape!=='box'||!b.ride)return
   const {occupied,incoming}=a,pb=vec(p.object(b.id).nextTranslation())
   const {at,n,lever}=contactPatch(a.p,a.yaw,a.size,pb,w.yaw,b.body.size)
@@ -89,7 +90,7 @@ export function strikeFrom(p:Physics,a:ImpactSource,b:Entity,w:Vehicle,respond:(
     const q=vadd(at,n,Math.min(.012,Math.max(.001,impulse/m*DT)))
     const skip=[a.id,...basketLoad(p,b,w)]
     const obstacle=vehicleClearance(p,b,q,w.yaw,w.pitch,w.steer,false,w.roll,skip)
-    if(obstacle&&!p.fleet.has(obstacle))return
+    if(obstacle&&(!p.fleet.has(obstacle)||pinned?.(obstacle,n)))return
   }
   const post=pair?.post??vadd(incoming,n,-impulse/own)
   respond(post)
@@ -109,7 +110,7 @@ type Boundary=(p:Vec,yaw:number,roll:number,pitch:number)=>string|undefined
 /** Integrate the centre, then fit the actual wheelbase on every swept
  * substep. Odometer measures the full displacement. Wheels turn only
  * by the rolling component, even during a sideways slide. */
-export function slideChassis(p:Physics,e:Entity,v:Vehicle,wet:number,boundary:Boundary,pressure=0){
+export function slideChassis(p:Physics,e:Entity,v:Vehicle,wet:number,boundary:Boundary,pressure=0,liveDriver?:string){
   const skid=v.coast!.slide!,s=e.ride!,shape=e.body
   if(shape?.shape!=='box')throw Error('slide-without-chassis')
   let foot=vehicleFoot(p.p(e.id),s,v.yaw,v.pitch,v.roll)
@@ -135,6 +136,10 @@ export function slideChassis(p:Physics,e:Entity,v:Vehicle,wet:number,boundary:Bo
   const distance=norm(linear),extent=distance+Math.abs(spin)*radius
   const steps=Math.max(1,Math.ceil(extent*DT/.044)),dt=DT/steps
   const ids=s.basket?basketLoad(p,e,v):[]
+  // The driver's parked mesh has square corners. At oblique angles it
+  // can overlap a separating bumper for the entire recoil. The boundary
+  // callback already sweeps the live, rounded shell at every trial pose.
+  if(liveDriver)ids.push(liveDriver)
   let blocked:string|undefined
   for(let i=0;i<steps;i++){
     const yaw=wave(v.yaw+spin*dt),guess=vadd(foot,linear,dt)
@@ -145,7 +150,7 @@ export function slideChassis(p:Physics,e:Entity,v:Vehicle,wet:number,boundary:Bo
     const roll=road&&typeof road!=='string'?road.roll:v.roll
     const test=(at:Vec,a:number,b:number,c:number)=>{
       const hit=p.outside(at)||boundary(at,a,c,b)||vehicleClearance(p,e,at,a,b,v.steer,false,c,ids)
-      if(hit!==skid.source)return hit
+      if(hit!==skid.source||hit===liveDriver)return hit
       // The empty bike's handlebar sweep is wider than its parked shape.
       // Permit release of this contact only while the gap is increasing.
       const o=p.object(hit)??p.contactShape(hit),centre=vehicleBody(at,s,a,b,c)

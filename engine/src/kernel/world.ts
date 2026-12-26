@@ -2130,6 +2130,23 @@ export class World{
       a.riding!==id&&a.seated?.host!==id&&a.transition?.host!==id&&a.loading?.host!==id&&
       a.righting?.id!==id&&this.movement?.vehicle()!==id
   }
+  // A standing queue can be supported by a wall several bumpers ahead.
+  // Re-test only on first contact with a stopped receiver. Do not start a
+  // new displacement / parking event every motor step while pinned. Any
+  // free gap or an already rolling member lets the line move immediately.
+  private pinned(from:string,id:string,other:string,n:Vec){
+    const skip=[from,id],p=this.physics
+    for(let head:string|null=other;head;){
+      if(!p.fleet.has(head))return true
+      const e=this.defs.get(head),v=this.state.vehicles[head]
+      if(!e?.ride?.cabin||!v||v.coast||v.speed||v.fall)return false
+      if(skip.includes(head)||!this.impactReceiver(head,id))return true
+      const foot=vehicleFoot(p.p(head),e.ride,v.yaw,v.pitch,v.roll)
+      skip.push(head)
+      head=vehicleClearance(p,e,vadd(foot,n,.003),v.yaw,v.pitch,v.steer,false,v.roll,skip)
+    }
+    return false
+  }
   private readonly pressure=new WeakMap<Vehicle,{from:string;tick:number}>()
   private readonly serviceBrake=new WeakMap<Vehicle,number>()
   // Called after a real movement sweep, at the same point in the tick
@@ -2144,7 +2161,8 @@ export class World{
       if(!data)return
       this.disturb(id,a.id,data)
     }else{
-      const result=strikeFrom(this.physics,a,b,v,respond)
+      const result=strikeFrom(this.physics,a,b,v,respond,a.motor&&b.ride.cabin?
+        (other,n)=>this.pinned(a.id,b.id,other,n):undefined)
       if(!result)return
       // A route driver absorbs the longitudinal impulse and brakes.
       // The route still owns steering and stops. No passive slide under a
@@ -2276,7 +2294,7 @@ export class World{
     let after:Vec|undefined
     const result=strikeFrom(this.physics,{id:e.id,p,size:e.body.size,yaw:v.yaw,mass,occupied:false,incoming,
       motor:{spin:slide.spin,throttle:0,receiverMass:this.movement?.dryMass?.(b),react:spin=>{slide.spin=spin}}},
-      b,w,post=>{after=post})
+      b,w,post=>{after=post},(next,n)=>this.pinned(e.id,other,next,n))
     if(!after)return false
     if(result){
       this.displace(b,e.id,result,v.coast!.cause)
@@ -2296,7 +2314,7 @@ export class World{
     const motor=this.movement,driver=motor?.vehicle()??COURTYARD_CAR
     const {blocked,velocity,stop}=slideChassis(this.physics,e,v,tractionLoss(this.state.weather),
       (pos,yaw,roll,pitch)=>this.noRide(e,pos,yaw,roll)||
-        (motor?.bumper?.(id,pos,yaw,pitch,roll)?driver:undefined),pressure)
+        (motor?.bumper?.(id,pos,yaw,pitch,roll)?driver:undefined),pressure,motor?.bumper&&e.ride?.cabin?driver:undefined)
     // A 90 Hz incoming chassis can reach the 60 Hz driver's patch first.
     // Its sweep has already kept the safe fraction. Keep its velocity for
     // the pair solve instead of spending all its momentum on a static hit.
