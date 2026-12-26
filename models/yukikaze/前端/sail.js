@@ -143,13 +143,14 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
  stations.label='炮旁甲板 · 需自行入座';
  for(const r of rigs)stations.appendChild(new Option(r.title+' 旁',r.id));
  $('#travel').appendChild(stations);
- const candidate=()=>rescue.seated?rescue.option():p.seat||rescue.option()||post.option()||deck.options()[0];
+ const candidate=()=>rescue.seated?rescue.option():p.seat||deck.returnLadder()||rescue.option()||post.option()||deck.options()[0];
  function operate(item){
    if(mode==='gun'){
      if(post.action()==='leave')setMode('walk');
      return;
    }
    if(!active()||mode==='chase'||deck.moving)return;
+   if(!item&&!p.seat&&!rescue.seated)item=deck.returnLadder();
    if(rescue.seated||item?.rescue||!item&&rescue.option()){
      rescue.act(item?.rescue?item:rescue.option());return;
    }
@@ -302,11 +303,16 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
    }
    $('#reticle').hidden=g?!seated||flight?.watching:mode!=='walk'||!!p.seat||rescue.seated;
    text('#where',g?(seated?post.gun.title:post.gun.title+' · '+post.prompt()):rescue.seated?'小艇':mode==='chase'?'舰外跟航':mode==='helm'?'驾驶座':p.seat?.title??deck.room());
-   text('#legend',drive?'W S  调速　 A D  转舵　 C  切换视角　 2  步行':p.seat||rescue.seated?'拖动环视　 E  起身':deck.moving?'W  继续攀爬　 S  退回':'WASD 移动　 面向梯子前进攀爬　 E 互动');
-   $('#conning').hidden=!drive;
+   const back=deck.backingDown;
+   const climbing=back?'S  继续下梯　 W  返回':'W  继续攀爬　 S  退回';
+   text('#legend',drive?'W S  调速　 A D  转舵　 C  切换视角　 2  步行':p.seat||rescue.seated?'拖动环视　 E  起身':deck.jumping?'跳下中':deck.moving?climbing:a?.down?'W  朝梯口前进　 E  下梯':'WASD 移动　 面向梯子前进攀爬　 E 互动');
+   const onFoot=mode==='walk'&&!deck.moving&&!p.seat&&!rescue.seated;
+   $('#conning').hidden=!drive&&!onFoot;
+   $('#brake').hidden=!drive;
+   $('#jumpDown').hidden=!onFoot;
    $('#act').hidden=seated;
    $('#touch').hidden=!!p.seat&&!drive||g||rescue.seated;
-   text('[data-key=KeyW]',drive?'加速':deck.moving?'攀爬':'前进');text('[data-key=KeyS]',drive?'减速':deck.moving?'退回':'后退');
+   text('[data-key=KeyW]',drive?'加速':back?'返回':deck.moving?'攀爬':'前进');text('[data-key=KeyS]',drive?'减速':back?'下梯':deck.moving?'退回':'后退');
    text('[data-key=KeyA]',drive?'左舵':'左');text('[data-key=KeyD]',drive?'右舵':'右');
    const href=rig.sound?'#i-audio':'#i-mute';
    const use=$('#shipSound use');
@@ -350,6 +356,11 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
  function watch(){if(mode==='gun'&&post.seated)trails.follow(post.gun.id)}
  $('#watch').onclick=watch;
  $('#dial').onclick=toggleDial;$('#horn').onclick=horn;
+ function drop(){
+   if(mode!=='walk'||p.seat||rescue.seated||deck.moving)return;
+   if(!deck.jumpDown())hint('请面向低处的落脚点，较高处请走梯子');
+ }
+ $('#jumpDown').onclick=drop;
  $('#brake').onclick=brake;
  $('#interact').onclick=()=>operate();
  $('#travel').onchange=e=>{const id=e.target.value;e.target.selectedIndex=0;e.target.blur();jump(id)};
@@ -366,6 +377,9 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
  document.addEventListener('keydown',e=>{
    if(!active()||stopKey(e)||e.target.matches('select')&&e.code!=='Escape')return;
    const k=e.code.replace('Numpad','Digit');
+   if(mode==='walk'&&k==='Space'&&!p.seat&&!rescue.seated){
+     e.preventDefault();if(!e.repeat)drop();return;
+   }
    if(mode==='gun'&&k==='Space'){e.preventDefault();return}
    if(mode==='gun'&&post.seated&&['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(k))return;
    if(k.startsWith('Arrow')){

@@ -48,10 +48,31 @@ const {pathToFileURL}=require('node:url');
         }
         check(!d.moving&&p.level===a.other.level&&d.fits(p.x,p.z),tag+' end');
       }
+      let returns=0;
+      for(const a of d.ladders.filter(a=>!a.down)){
+        // Complete a real ascent. No locate/reset between crest and return.
+        for(const method of ['E','W','S']){
+          const tag=a.name+' '+method;
+          d.locate(a.x,a.z,a.level,a.yaw);
+          move();
+          for(let i=0;i<750&&d.moving;i++)move();
+          for(let i=0;i<5;i++)move();
+          check(!d.moving&&d.returnLadder()===a.other&&d.options()[0]===a.other,tag+' top prompt');
+          if(method==='E')d.action(d.options()[0]);
+          else{
+            if(method==='W')p.yaw+=Math.PI;
+            move(method==='W'?1:-1);
+          }
+          check(d.moving&&d.backingDown===(method==='S'),tag+' descend');
+          for(let i=0;i<750&&d.moving;i++)move(method==='S'?-1:1);
+          check(!d.moving&&p.level===a.level&&Math.hypot(p.x-a.x,p.z-a.z)<.04,tag+' return');
+          returns++;
+        }
+      }
       for(const r of rigs){
         const a=d.gunLanding(r.id);
         d.locate(a.x,a.z,a.level,a.yaw,a.pitch);
-        check(d.fits(p.x,p.z)&&d.gunHere(r.id),r.id+' landing');
+        check(d.fits(p.x,p.z)&&d.gunHere(r.id)&&!d.returnLadder(),r.id+' landing');
         const c=r.base.getWorldPosition(d.eye().clone());
         check(Math.abs(d.eye().y-c.y)<2.35,r.id+' height');
       }
@@ -86,11 +107,12 @@ const {pathToFileURL}=require('node:url');
        }
        const unreachable=goals.filter(g=>!done.has(g)).map(g=>[g.label,g.x.toFixed(2),g.z.toFixed(2)]);
        for(const x of unreachable)errors.push('unreachable '+x.join(' '));
-      return {ends:d.ladders.length,guns:rigs.length,errors};
+      return {ends:d.ladders.length,guns:rigs.length,returns,errors};
     });
     console.log(result);
     assert.deepEqual(result.errors,[]);
     assert.equal(result.guns,23);
     assert.equal(result.ends,60);
+    assert.equal(result.returns,90);
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

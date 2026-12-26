@@ -54,7 +54,7 @@ export function makeDeck(model,play){
  }
  const p={x:-19.46,z:1.76,up:true,level:'bridge',seat:null,yaw:0,pitch:-.21};
  const anchor=vec(0,0,0);
- let travel=null,walkPhase=0,step=0,release=false,eyeLift=0;
+ let travel=null,walkPhase=0,step=0,release=null,landing=null,eyeLift=0;
  function door(node,zone,s,up=false,side=true){
   const pos=node.position;
   const data={node,zone,up,side,s,t:0,goal:0,angle:T.MathUtils.degToRad(node.userData.openAngle),slide:node.userData.travelX||0,
@@ -108,7 +108,7 @@ export function makeDeck(model,play){
   return [x,z];
  }
  function locate(x,z,up,yaw=0,pitch=-.21){
-  release=false;travel=null;p.seat=null;p.level=levelName(up);p.up=p.level==='bridge';
+  release=landing=travel=null;p.seat=null;p.level=levelName(up);p.up=p.level==='bridge';
   [p.x,p.z]=nearest(x,z,up);p.yaw=yaw;p.pitch=pitch;
   eyeLift=p.level==='deck'?deckLift(p.x,p.z):0;
  }
@@ -159,12 +159,27 @@ export function makeDeck(model,play){
   locate(p.x,p.z,p.up,seated.helm?(p.z>0?1.62:-1.62):0,-.29);
   play('sit');
  }
+ // Keep E bound to the ladder just climbed, even if the player emerges
+ // facing away from it and into range of a gun or a door.
+ function returnLadder(){
+  if(travel||p.seat)return null;
+  if(landing){
+   if(landing.level!==p.level||hypot(p.x-landing.x,p.z-landing.z)>.63)landing=null;
+   else if(landing.down||abs(cos(p.yaw))>.48)return landing;
+  }
+  // Two single gun seats stand beside the foot of these stairs. Looking
+  // down the lane selects the stairs, turning outboard selects the seat.
+  if(p.level==='deck'&&p.x>=-19.23&&p.x< -17.8&&cos(p.yaw)<-.48)
+    return ladderMatch(ladders,p).find(q=>q.item.wing)?.item??null;
+  return null;
+ }
  function action(item){
   if(travel||!item)return;
   if(p.seat){rise();return}
   if(item.chair){sit(item);return}
   if(item.ladder){
-    if(item.level===p.level&&hypot(p.x-item.x,p.z-item.z)<1.12)travel=climb(item,eye(),p,true,play);
+    if(item===returnLadder()||ladderMatch(ladders,p).some(a=>a.item===item))
+      travel=climb(item,eye(),p,true,play);
     return;
   }
   const next=1-item.goal;
@@ -174,7 +189,11 @@ export function makeDeck(model,play){
  function options(){
   if(travel||p.seat)return [];
   refreshTops();
-  const a=ladderMatch(ladders,p);
+  const a=ladderMatch(ladders,p),back=returnLadder();
+  if(back){
+   const existing=a.find(q=>q.item===back);
+   if(existing)existing.score=-3;else a.push({item:back,score:-3});
+  }
   for(const item of parts){
     if(p.level!==levelName(item.up))continue;
     const q=item.center(),dx=q.x-p.x,dz=q.z-p.z;
@@ -187,7 +206,7 @@ export function makeDeck(model,play){
   return a.sort((a,b)=>a.score-b.score).map(t=>t.item);
  }
  function room(){
-  if(travel)return '攀登 · '+travel.name;
+  if(travel)return travel.jumping?'跃下 · '+travel.name:'攀登 · '+travel.name;
   if(rooms[p.level])return rooms[p.level];
   if(p.up)return p.x< -20.913?'操舵室':'舰桥侧翼';
   const a=abs(p.z);
@@ -198,19 +217,89 @@ export function makeDeck(model,play){
   if(p.x>26.26&&p.x<37&&a<2.84)return '后部值班室';
   return p.x< -15.3?'艏楼甲板':p.x>37?'舰艉甲板':'露天甲板';
  }
+ // An opening can only connect two platforms if it also has a real
+ // access route. Side rails elsewhere still protect the edge of each roof.
+ function dropTarget(from){
+   if(p.level!=='deck'){
+     for(const a of ladders){
+       if(!a.down||a.level!==p.level||from-a.other.y>=1.75)continue;
+       const dx=p.x-a.x,dz=p.z-a.z;
+       if(hypot(dx,dz)>.31||abs(dx*sin(a.yaw)+dz*cos(a.yaw))>.17)continue;
+       if(cos(a.yaw-p.yaw)<.65&&returnLadder()!==a)continue;
+       if(fits(a.other.x,a.other.z,a.other.level))return {...a.other,run:0};
+     }
+     return null;
+   }
+   if(deckLift(p.x,p.z)<.10)return null;
+   // Check every 2 cm, including the run-up. Never skip an obstructed
+   // cell to reach a free one behind a rail, cabinet or bulkhead.
+   let edge=0,target=null;
+   for(let i=1;i<=94;i++){
+     const r=.02*i,x=p.x-r*cos(p.yaw),z=p.z+r*sin(p.yaw);
+     if(!fits(x,z,'deck'))break;
+     const y=ground(x,z,'deck'),drop=from-y;
+     if(drop<-.05||drop>=1.75)break;
+     if(drop<.10){if(edge)break;continue}
+     if(!edge)edge=r;
+     if(r-edge<.26)continue;
+     target={x,y,z,level:'deck',name:'甲板',run:Math.max(0,edge-.11)};
+     if(r-edge>=.56)break;
+   }
+   return target;
+ }
+ function jumpDown(){
+   if(travel||p.seat||!fits(p.x,p.z))return false;
+   const from=ground(p.x,p.z,p.level),to=dropTarget(from);
+   if(!to)return false;
+   const drop=from-to.y;
+   if(drop<=0||drop>=1.75)return false;
+   const x0=p.x,z0=p.z,dx=to.x-x0,dz=to.z-z0;
+   const run=to.run/hypot(dx,dz),lead=to.run/1.82;
+   const g=9.81,vy=1.31,flight=(vy+Math.sqrt(vy*vy+2*g*drop))/g;
+   const first=eye().clone(),anchor=first.clone();
+   // A low step-off with flexed knees. Keep the head under the tested
+   // ceiling at lift-off, and check the barrel sweep along the whole arc.
+   const point=(t,q)=>{
+     const sec=clamp(t-lead,0,flight);
+     const u=t<lead?run*t/lead:run+(1-run)*sec/flight;
+     const foot=from+vy*sec-.5*g*sec*sec;
+     const y=Math.min(from,foot)+1.635+(first.y-from-1.635)*Math.max(0,1-t/.16);
+     q.set(x0+u*dx,y,z0+u*dz);
+     return foot;
+   };
+   for(let t=0;t<lead+flight;t+=.012){
+     const foot=point(t,anchor);
+     if(p.level==='deck'&&(foot+.04<ground(anchor.x,anchor.z,'deck')||
+       blockedByTurret(anchor.x,anchor.z,foot,anchor.y+.115,.16)))return false;
+   }
+   anchor.copy(first);
+   let elapsed=0;
+   step=0;
+   travel={anchor,dir:1,jumping:true,name:to.name,advance(dt){
+     elapsed+=dt;
+     point(elapsed,anchor);
+     if(elapsed>=lead+flight)return {x:to.x,z:to.z,level:to.level,yaw:p.yaw,pitch:p.pitch};
+   }};
+   play('step');
+   return true;
+ }
  function move(dx,dz,dt){
   if(p.seat)return;
   const forward=-dx*cos(p.yaw)+dz*sin(p.yaw),dist=hypot(dx,dz);
   if(travel){
-   travel.dir=dist<1e-6||abs(forward)<.3*dist?0:Math.sign(forward);
+   if(!travel.jumping)travel.dir=dist<1e-6||abs(forward)<.3*dist?0:Math.sign(forward)*(travel.backing?-1:1);
    return;
   }
-  if(forward<1e-6)release=false;
-  if(!release&&forward>.6*dist){
+  // Block only the held key that brought us here. A turn, release or
+  // reversing W/S makes the opposite run immediately available.
+  const input=abs(forward)>.6*dist?Math.sign(forward):0;
+  if(release&&(input!==release.sign||cos(p.yaw-release.yaw)<.52))release=null;
+  if(!release&&input){
    refreshTops();
-   const route=ladderMatch(ladders,p,true)[0]?.item;
-   if(route){travel=climb(route,eye(),p,false,play);return}
+   const route=ladderMatch(ladders,p,true,input<0)[0]?.item;
+   if(route){travel=climb(route,eye(),p,false,play,input<0);return}
   }
+  if(release&&release.hold>0)return;
   const startX=p.x,startZ=p.z;
   const advance=(x,z)=>{
     if(!fits(x,z))return false;
@@ -223,6 +312,7 @@ export function makeDeck(model,play){
     if(advance(p.x,p.z+dz/n))p.z+=dz/n;
   }
   const moved=hypot(p.x-startX,p.z-startZ);
+  if(landing)returnLadder();
   step=T.MathUtils.damp(step,moved>0?1:0,12,dt);
   if(moved>0){
     const phase=walkPhase;walkPhase+=moved*5.36;
@@ -231,6 +321,7 @@ export function makeDeck(model,play){
  }
  function tick(dt){
   let changed=false;
+  if(release)release.hold-=dt;
   if(!travel&&!p.seat&&p.level==='deck'){
     const lift=deckLift(p.x,p.z);
     // Feet snap to support, the eyes follow over part of a stride. Cap the
@@ -250,8 +341,10 @@ export function makeDeck(model,play){
   if(travel){
     const end=travel.advance(dt);
     if(end){
+      const sign=(travel.backing?-1:1)*Math.sign(travel.dir);
       locate(end.x,end.z,end.level,end.yaw,end.pitch);
-      release=true;play('step');
+      landing=end.arrival?.down||end.arrival?.wing?end.arrival:null;
+      release={sign,yaw:p.yaw,hold:.12};play('step');
     }
   }
   return changed;
@@ -271,5 +364,6 @@ export function makeDeck(model,play){
   if(!a)return '';
   return a.title??((a.goal?'关闭':'打开')+' · '+a.zone);
  }
- return {p,doors,chairs,parts,byName,ladders,gunLanding,gunHere,room,options,action,label,sit,rise,move,tick,eye,locate,fits,nearest,get moving(){return !!travel}};
+ return {p,doors,chairs,parts,byName,ladders,gunLanding,gunHere,room,options,action,label,sit,rise,move,tick,eye,locate,fits,nearest,returnLadder,jumpDown,get jumping(){return !!travel?.jumping},get backingDown(){return !!travel?.backing},
+   get moving(){return !!travel}};
 }

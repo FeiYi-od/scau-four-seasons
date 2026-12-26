@@ -28,7 +28,7 @@
 .power:after{content:"";position:absolute;left:25%;top:-3px;height:10px;width:1px;background:white}
 #aboard :is(#stationMenu,#conning,#touch,#legend){background:#fffcf2f5;color:var(--pine);border-color:#132c250c}
 #stationMenu{right:var(--r);top:var(--r);gap:.26rem;padding:5px}
-#stationMenu button,#travel,#brake,#touch button{font:inherit;background:#e0ece4;color:var(--pine);border:0;height:2.35rem;border-radius:8px;padding-inline:.72rem;font-weight:600}
+#stationMenu button,#travel,#brake,#jumpDown,#touch button{font:inherit;background:#e0ece4;color:var(--pine);border:0;height:2.35rem;border-radius:8px;padding-inline:.72rem;font-weight:600}
 #travel{max-width:8rem;padding-right:.24rem;color-scheme:light}
 #stationMenu button[aria-pressed=true],#stationMenu button:active,#touch button.down,#brake:active{color:white;background:var(--green)}
 #stationMenu #shipSound{width:2.35rem;padding:0}

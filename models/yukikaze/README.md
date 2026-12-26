@@ -42,7 +42,8 @@ python build.py --flag white --preview
 | --- | --- |
 | 1 或 3，航行中按 C | 坐入操舵室或切换舰外跟随镜头，切换时保留车钟和航速。I 查看仪表 |
 | W / S、A / D、X | 调整车钟、打舵、下停车令。松开舵会回正，停车后有滑行。观察航向、横摇和双桨尾迹 |
-| 2、WASD、E | 步行、互动。面向梯子按住 W 攀爬，途中 S 反向。空旷处的低箱和舱盖会自动跨越 |
+| 2、WASD、E | 步行、互动。面向梯子按住 W 攀爬，途中 S 反向。到顶按 E 原路下梯，也可按住 S 倒退下梯，或转身面向梯口按 W 下梯 |
+| 空格或「跳下」 | 在低箱、舱盖边缘或后炮台低处的短梯口朝安全落点跳下。仅允许落差小于 1.75 米，保留栏杆和净空限制 |
 | 主炮入座 | 步行到炮门旁，或从「快速到达」选炮旁甲板。E 开门，按住 W 进入，E 坐下。防空炮在炮旁按 E 直接入座 |
 | 坐在炮位时 | A / D 回转，W / S 俯仰，右键拖动调整方向，滚轮缩放。左键开火，防空炮可长按连发。1 和 3 切换炮内和炮外视角，Esc 回到甲板 |
 | F 或「跟弹」 | 发射后跟随炮弹，查看飞行距离、倒计时和水花。再次按 F 返回炮位。左上方预计射程随当前仰角变化 |
@@ -79,6 +80,7 @@ npm install --no-save --no-package-lock three@0.180.0 esbuild@0.25.10 playwright
 node 前端/editions.cjs
 node 前端/build.cjs --check
 node 前端/climbtest.cjs
+node 前端/wingtest.cjs
 node 前端/steptest.cjs
 node 前端/rescuetest.cjs
 node 前端/checkDeck.cjs

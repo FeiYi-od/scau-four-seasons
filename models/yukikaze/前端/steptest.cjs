@@ -14,7 +14,25 @@ const {pathToFileURL}=require('node:url');
       const {sail,rigs}=window.inspectModel,d=sail.deck,p=d.p;
       const errors=[],check=(ok,why)=>{if(!ok)errors.push(why)};
       const ok=({x,z})=>d.fits(x,z,'deck');
-      let traversals=0,poses=0;
+      let traversals=0,poses=0,drops=0;
+      function jump(level){
+        const before=d.eye().clone();
+        check(d.jumpDown()&&d.jumping&&d.moving&&!d.jumpDown(),'jump trigger '+p.level);
+        for(let i=0;i<90&&d.jumping;i++){
+          const v=d.eye().clone();
+          d.move(-Math.cos(p.yaw)*.03,Math.sin(p.yaw)*.03,.02);
+          d.tick(.02);
+          check(v.distanceTo(d.eye())<.13,'jump discontinuity');
+        }
+        const fall=before.y-d.eye().y;
+        check(!d.moving&&d.fits(p.x,p.z)&&p.level===level&&fall>.1&&fall<1.75,'landing '+level);
+        drops++;
+      }
+      for(const a of d.ladders.filter(a=>a.down)){
+        d.locate(a.x,a.z,a.level,a.yaw);
+        if(a.y-a.other.y<1.75)jump(a.other.level);
+        else check(!d.jumpDown(),a.name+' unsafe drop');
+      }
       function walk(dx,dz,count){
         for(let i=0;i<count;i++){
           const y=d.eye().y;
@@ -44,6 +62,12 @@ const {pathToFileURL}=require('node:url');
         for(let j=0;j<3;j++)check(d.fits(-42.882+j*1.696,s*1.641,false),'fore hatch handle');
         check(!d.fits(35.296,s*3.44,false),'locker lacks headroom');
         check(d.fits(32.08,s*1.93,false),'overhang covered cabin');
+        d.locate(43.24,s*2.88,false,s*Math.PI/2);
+        jump('deck');
+        d.locate(43.71,s*2.18,false,-s*Math.PI/2);
+        jump('deck');
+        d.locate(43.58,s*4.01,false,s*Math.PI/2);
+        check(!d.jumpDown(),'jump over guard rail');
         traversals+=3;
       }
       // Use the assembly's own matrices. M2 is mounted facing the stern.
@@ -73,11 +97,12 @@ const {pathToFileURL}=require('node:url');
         r.yaw.rotation.y=start;
         r.bars.forEach((b,i)=>{b.pitch.rotation.z=pitch[i]});
       }
-      return {traversals,poses,errors};
+      return {traversals,poses,drops,errors};
     });
     console.log(result);
     assert.deepEqual(result.errors,[]);
     assert.equal(result.traversals,6);
     assert.equal(result.poses,10);
+    assert.equal(result.drops,6);
   }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

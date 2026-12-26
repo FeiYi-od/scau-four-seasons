@@ -55,14 +55,23 @@ export function getRoutes(access,ground,nearest){
      ports.push(entry);pair.push(entry);
    }
    const [a,b]=pair;
-   if(low==='deck'&&high==='bridge'&&s)b.yaw=PI; // Wing ladders turn back onto a narrow landing.
+   if(low==='deck'&&high==='bridge'&&s){
+     // The wing flights reverse at the upper landing. The length of the
+     // timber handrail forms the approach, not a point behind the player.
+     a.wing=b.wing=true;b.yaw=PI;
+   }else{
+     // Face the first downward segment, including the turns around mast
+     // baskets where the upper and lower mouths face the same direction.
+     const [x,,z]=path.at(-1);
+     if(hypot(x-b.x,z-b.z)>.24)b.yaw=face(x-b.x,z-b.z);
+   }
    a.other=b;b.other=a;
    a.path=path;b.path=[...path].reverse();
  }
  for(const s of [-1,1]){
    const tag=s>0?'左':'右',side=s>0?'P':'S',inward=-s*PI/2;
-   link(tag+'舷舰桥','deck','bridge',[-18.25,3.12*s],[-17.56,3*s],PI,
-     [[-17.731,5.21,3.018*s],[-16.176,9.94,3.018*s],[-16.34,10.05,3.018*s]],s);
+   link(tag+'舷舰桥','deck','bridge',[-18.25,3.12*s],[-17.32,3.075*s],PI,
+     [[-17.76,5.12,3.018*s],[-16.188,10.05,3.018*s],[-16.74,10.05,3.075*s]],s);
    link(tag+'舷后楼梯','deck','aft',[39.08,s*2.726],[36.72,s*2.55],0,
      [[38.795,2.85,s*2.726],[37.055,4.994,s*2.726]],s,true);
    for(const [x,y,level,name] of [[-13.2,2.386,'engine','机务间'],[5,2.386,'power','配电间'],[27.41,3.031,'aft','值班室']]){
@@ -106,33 +115,53 @@ export function getRoutes(access,ground,nearest){
  }
  return ports;
 }
-export function ladderMatch(ports,p,automatic=false){
+export function ladderMatch(ports,p,automatic=false,backing=false){
  const items=[];
+ const heading=p.yaw+(backing?PI:0);
  for(const a of ports){
-   if(a.level!==p.level)continue;
+   if(a.level!==p.level||backing&&!a.down)continue;
    const dx=a.x-p.x,dz=a.z-p.z,d=hypot(dx,dz);
-   if(d>(automatic?.51:1.05))continue;
-   const facing=cos(a.yaw-p.yaw);
-   if(facing<(automatic?.68:.06)&&(automatic||d>.28))continue;
-   const toward=(-dx*cos(p.yaw)+dz*sin(p.yaw));
-   if(d>.291&&toward<d*(automatic?.18:-.2))continue;
-   items.push({item:a,score:d-.86*facing-.26*toward});
+   const facing=cos(a.yaw-heading);
+   if(a.wing){
+     // The opening is at x=-17.041. Even a player as far aft as the
+     // clearance mask allows (-17.18) is still in front of the steps.
+     const z=p.z*a.s;
+     const inLane=a.down
+       ? z>=2.77&&z<3.21&&p.x>=(automatic?-18.015:-19.23)&&p.x< -17.02
+       : z>=2.81&&z<3.49&&p.x>=(automatic?-18.56:-19.23)&&p.x< -17.80;
+     if(!inLane||facing<(automatic?.48:.15)&&(automatic||d>.57))continue;
+   }else{
+     if(d>(automatic?(a.down?.60:.51):1.05))continue;
+     if(facing<(automatic?.64:.06)&&(automatic||d>(a.down?.57:.28)))continue;
+     // At the upper lip the anchor can be a little behind one's feet.
+     // Aim at the actual rungs as well as the centre of the landing.
+     const toward=-dx*cos(heading)+dz*sin(heading);
+     const [x,,z]=a.path[0];
+     const reachesLip=a.down&&-(x-p.x)*cos(heading)+(z-p.z)*sin(heading)>0;
+     if(d>.291&&!reachesLip&&toward<d*(automatic?.18:-.2))continue;
+   }
+   items.push({item:a,score:d-.86*facing});
  }
  return items.sort((a,b)=>a.score-b.score);
 }
-export function climb(entry,eye,p,auto,play){
+export function climb(entry,eye,p,auto,play,backing=false){
  const endpoint=a=>v(a.x,a.y+1.635,a.z);
- const points=[eye.clone(),...entry.path.map(([x,y,z])=>v(x,y+1.635,z)),endpoint(entry.other)];
+ const points=[eye.clone()];
+ // Guide long approaches down the middle of the wing passage before
+ // transferring weight to the rungs. Don't snap backwards at the lip.
+ if(entry.wing&&p.x<entry.x-.05)points.push(endpoint(entry));
+ points.push(...entry.path.map(([x,y,z])=>v(x,y+1.635,z)),endpoint(entry.other));
  const arc=[0];
  for(let i=1;i<points.length;i++)arc.push(arc[i-1]+points[i-1].distanceTo(points[i]));
  const length=arc.at(-1),yaw=p.yaw,pitch=p.pitch;
  const speed=entry.stair?1.61:auto?2.72:1.27;
- const axis=entry.yaw;
+ const axis=entry.yaw+(backing?PI:0);
+ const exitYaw=entry.other.yaw+(backing?0:PI);
  const view=entry.down?-.934:entry.stair?-.29:.506;
  const anchor=points[0].clone();
  let t=0;
  play('step');
- return {name:entry.name,anchor,auto,dir:1,
+ return {name:entry.name,anchor,auto,backing,dir:1,
    advance(dt){
      const before=t;
      t=Math.max(0,Math.min(length,t+dt*speed*(auto?1:this.dir)));
@@ -142,11 +171,11 @@ export function climb(entry,eye,p,auto,play){
      anchor.lerpVectors(points[i-1],points[i],u);
      const f=smooth(Math.min(1,t/.46)),last=smooth(Math.min(1,(length-t)/.44));
      anchor.y+=.022*sin(t*14.79)*f*last;
-     p.yaw=angle(angle(yaw,axis,f),entry.other.yaw+PI,1-last);
+     p.yaw=angle(angle(yaw,axis,f),exitYaw,1-last);
      p.pitch=(pitch+(view-pitch)*f)*last-.173*(1-last);
      if(t===0&&this.dir<0)return {x:points[0].x,z:points[0].z,level:entry.level,yaw,pitch};
      if(t>=length)return {x:entry.other.x,z:entry.other.z,level:entry.other.level,
-       yaw:entry.other.yaw+PI,pitch:-.173};
+       yaw:exitYaw,pitch:-.173,arrival:entry.other};
    }
  };
 }
