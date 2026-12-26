@@ -2,6 +2,19 @@
 
 [投稿进度](../PROGRESS.md) · [复建方法](https://github.com/FeiYi-od/scau-four-seasons/tree/567ca9afb62f62cd0680c70700087ba5a3009dd0/src/campus/addons/zijing_detail) · [装配偏差](https://github.com/FeiYi-od/scau-four-seasons/blob/567ca9afb62f62cd0680c70700087ba5a3009dd0/docs/model-deviations/zijing-bridge.md) · [车辆接触计算与路测](https://github.com/FeiYi-od/scau-four-seasons/blob/644b00e0e970ff1bd61d3b87a24f49648b58abe6/engine/docs/speed-humps.md)
 
+## 主游戏过带实测
+
+[四段驾驶实录（18.6 秒，MP4）](zijing-humps.mp4) · [本次引擎改动](https://github.com/FeiYi-od/scau-four-seasons/commit/fabdc495884bf9fd5d1869f2b9a93b89c632333f)
+
+在本地整站构建中摆放车辆后，按 E 上车，全程按住 W。左下角显示实测车速，按每秒 30 帧录制。降幅是进入带区至离开期间的局部峰值减去此后的低点，车辆离开后仍可加速。各段起点和入带速度不同，表中是本次驾驶记录，未作实车标定。
+
+| 起始 | 车辆和位置 | 观察 |
+| --- | --- | --- |
+| 00:00 | 紫荆小巴，桥西大带 | 21.26 → 19.66 km/h |
+| 00:04 | 紫荆小巴，东引道第一座减速丘 | 18.89 → 16.98 km/h |
+| 00:08 | 通勤单车，东引道第一组小带 | 24.93 → 21.48 km/h，连续起伏 |
+| 00:15 | 紫荆小巴，同组小带 | 仍在加速，近乎无感 |
+
 ## 从泰山向主校区看
 
 | 原桥 | 同机位局部试装 |
