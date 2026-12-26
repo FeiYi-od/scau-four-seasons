@@ -295,6 +295,40 @@ for(const [id,centre,yaw,pitch,roll,player,bearing] of [
  }finally{clear()}
 })
 
+// Recorded after a glancing car impact in the south courtyard. The bike
+// rests almost upright against another one. The low-side footpath is closed.
+test('The visitor can steady a slightly leaning bike from its free side, then reselect the same bike',t=>{
+ const {s,w,p,lot,sync,clear}=setup()
+ try{
+   const id='fleet.commuter.life-047-01',other='fleet.stock.015'
+   const v=w.state.vehicles[id],physics=w.physics,e=w.defs.get(id)!
+   v.fall={phase:'down',cause:1,since:0,quiet:30}
+   Object.assign(v,{roll:.115486195,pitch:.007113743,yaw:-.8615357,steer:0})
+   physics.balance(e,'down',0)
+   physics.warp(id,[757.9831543,2.5784552,550.8911133],vehicleQ(v.yaw,v.pitch,v.roll))
+   const feet:Vec=[758.234741,h,552.384338]
+   Object.assign(w.actor,{p:feet,yaw:.2894455,pitch:-.314,grounded:true})
+   p.place({x:feet[0],y:h,z:feet[2]});p.last=p.point()
+   physics.place(w.actor.p);s.refresh();sync(true);physics.world.step()
+   const stationary=physics.p(other)
+   assert.equal(w.focus()?.id,id)
+   const events=w.run({type:'use'}),r=w.actor.righting
+   assert(r&&r.id===id,JSON.stringify(events.map(q=>[q.type,q.data?.reason])))
+   assert.equal(r.side,1)
+   const span=Math.hypot(r.end[0]-r.start[0],r.end[2]-r.start[2])
+   assert(span<=.331)
+   for(let i=0;i<480&&w.actor.righting;i++)w.step()
+   assert(!w.actor.righting&&!v.fall)
+   assert(w.events.since(0).events.some(q=>q.type==='vehicle.righted'&&q.target===id))
+   assert(Math.hypot(...delta(stationary,physics.p(other)))<.01)
+   const [x,y,z]=w.actor.p
+   p.place({x,y,z});p.last=p.point()
+   lot.input(s,blank())
+   t.diagnostic(JSON.stringify({id,side:r.side,span,parked:s.parked?.id}))
+   assert.equal(s.parked?.id,id)
+ }finally{clear()}
+})
+
 // Run the actual campus clock, including 90 Hz passive traffic, 60 Hz
 // controls and both tyre substeps. A recipient must also move after impact.
 const bus='fleet.coach.yuehan',parcel='fleet.parcel42',first='fleet.street.teaching-sedan',next='fleet.street.teaching-hatch'

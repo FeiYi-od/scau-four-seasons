@@ -103,18 +103,30 @@ export function rightingSample(p:Physics,e:Entity,r:LiftBike){
   return {...phase,centre,q,hull}
 }
 export function planRighting(p:Physics,e:Entity,v:Vehicle,a:Actor,ride:boolean):LiftBike|string{
+  const low=v.roll>0?-1:1
+  const first=planFromSide(p,e,v,a,ride,low)
+  if(first!=='righting-blocked')return first
+  // A bike braced by a neighbouring frame can still be almost vertical.
+  // The rider may pull it from the other side only while both contacts
+  // are within a handspan of the centre line. Never reach over a flat bike.
+  const s=e.ride!
+  const height=Math.max(.86,Math.abs(s.grip[1]),Math.abs(s.seat[1]))
+  if(height*Math.sin(Math.min(Math.PI*.5,Math.abs(v.roll)))>.16)return first
+  return planFromSide(p,e,v,a,ride,low===1?-1:1)
+}
+function planFromSide(p:Physics,e:Entity,v:Vehicle,a:Actor,ride:boolean,side:-1|1):LiftBike|string{
   const s=e.ride!,{yaw,pitch,roll}=v
   if(s.cabin||e.body?.shape!=='box'||!v.fall)return 'not-fallen'
   if(v.fall.phase==='loose'&&(!v.fall.quiet||Math.abs(roll)<.29))return 'bike-in-flight'
   const start=vehicleFoot(p.p(e.id),s,yaw,pitch,roll)
-  const side=roll>0?-1:1
   const run=forward(yaw),across=right(yaw),pad=-(s.grip[2]+s.seat[2])*.5
   const floor=p.support(start,.53,.58)
   if(!floor)return 'no-ground'
   const axis:Vec=[start[0],floor.y+.01,start[2]]
   const length=e.body.size[2]
   const pitch0=clamp(pitch,-.42,.42)
-  const depth=.665+.86*Math.sin(Math.min(Math.PI*.5,Math.abs(roll)))
+  const lean=.86*Math.sin(Math.min(Math.PI*.5,Math.abs(roll)))
+  const depth=.665+(side*roll>0?-Math.min(.085,lean):lean)
   // Neutral stance first. A leaning frame in a row of parked bikes
   // may have room for the bars but not for two shoes on the midline.
   // Find the approach once per stance, never per wheel proposal.
