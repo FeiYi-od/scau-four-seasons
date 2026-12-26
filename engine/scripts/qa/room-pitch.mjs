@@ -4,6 +4,7 @@
 import assert from 'node:assert/strict'
 import {spawn} from 'node:child_process'
 import {once} from 'node:events'
+import {watchRoom,readRoom} from './room-timing.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {resolve} from 'node:path'
 import {launch,enterWorld,cleanShot,wakeControls} from '../chrome.mjs'
@@ -54,36 +55,9 @@ try{
     await page.waitForFunction(()=>window.wushan.room().visible)
   }
   const measure=async(name,perform)=>{
-    await page.evaluate(()=>{
-      const times=[],long=[],rows=[],start=performance.now()
-      const obs=new PerformanceObserver(list=>long.push(...list.getEntries().map(e=>e.duration)))
-      obs.observe({type:'longtask'})
-      let prev=start
-      const tick=()=>{
-        const t=performance.now(),m=window.wushan.metrics()
-        times.push(t-prev);prev=t
-        rows.push([m.frame,m.timing.submittedMs,m.draws,m.triangles])
-        handle=requestAnimationFrame(tick)
-      }
-      let handle=requestAnimationFrame(tick)
-      window.endPitchSample=()=>{
-        cancelAnimationFrame(handle);obs.disconnect()
-        times.shift()
-        const quantiles=values=>{
-          values.sort((a,b)=>a-b)
-          return [.5,.95,.99,1].map(f=>+values[Math.floor((values.length-1)*f)].toFixed(2))
-        }
-        const m=window.wushan.metrics(),r=window.wushan.room()
-        return {ms:Math.round(performance.now()-start),frames:rows.at(-1)[0]-rows[0][0],
-          interval:quantiles(times),submitted:quantiles(rows.map(x=>x[1])),
-          over25:times.filter(t=>t>25).length,over50:times.filter(t=>t>50).length,
-          tasks:long.length,longest:Math.max(0,...long),draws:quantiles(rows.map(x=>x[2])),
-          triangles:quantiles(rows.map(x=>x[3])),geometries:m.geometries,textures:m.textures,
-          seats:r.frame?.actors.length,hits:r.frame?.game?.hits,scale:m.scale}
-      }
-    })
+    await page.evaluate(watchRoom)
     await perform()
-    const row=results[name]=await page.evaluate(()=>window.endPitchSample())
+    const row=results[name]=await page.evaluate(readRoom)
     console.log(name,JSON.stringify(row))
     assert.ok(row.frames>0,'the game must submit actual frames')
     assert.equal(row.seats,10)

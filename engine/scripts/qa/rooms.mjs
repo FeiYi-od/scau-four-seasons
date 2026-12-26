@@ -4,6 +4,7 @@
 import {launch,enterWorld,wakeControls} from '../chrome.mjs'
 import {spawn} from 'node:child_process'
 import {journey,virtualPad,conversation} from './room-journey.mjs'
+import {watchRoom,readRoom} from './room-timing.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 import {resolve} from 'node:path'
@@ -20,6 +21,23 @@ const stamp=Date.now()
 const log=(...a)=>console.log(Math.round((Date.now()-stamp)/100)/10,...a)
 const metrics={},failures=[]
 let browser,a,b
+const measure=process.env.QA_CADENCE==='1'
+async function record(){
+ if(measure)await Promise.all([a,b].map(p=>p.evaluate(watchRoom)))
+}
+async function finish(name,seats,bots){
+ if(!measure)return
+ const [desktop,touch]=await Promise.all([a,b].map(p=>p.evaluate(readRoom)))
+ const result={desktop,touch}
+ metrics.cadence??={}
+ metrics.cadence[name]=result
+ log(name,JSON.stringify(result))
+ for(const sample of [desktop,touch]){
+  assert.ok(sample.frames>0,name+' must render')
+  assert.equal(sample.seats,seats)
+  assert.equal(sample.bots,bots)
+ }
+}
 const button=(p,s)=>p.locator('[data-wl="'+s+'"]:visible,.exchange.passing [data-action="room-answer:'+s+'"]:visible').first()
 const click=async(p,s)=>{const element=button(p,s);if(p===b)await element.tap({timeout:6500});else await element.click({timeout:6500})}
 async function leave(p){
@@ -40,19 +58,34 @@ async function shot(p,name){
  await p.screenshot({path:out+'/'+name+'.jpg',quality:91,animations:'disabled',timeout:11000})
 }
 async function visibleCourt(p,label){
- const data=await p.screenshot({type:'jpeg',quality:66})
- const fraction=await p.evaluate(async b64=>{
+ const data=await p.screenshot({type:'png'})
+ const {fraction,amber}=await p.evaluate(async b64=>{
   const raw=Uint8Array.from(atob(b64),c=>c.charCodeAt(0))
-  const pic=await createImageBitmap(new Blob([raw],{type:'image/jpeg'}))
+  const pic=await createImageBitmap(new Blob([raw],{type:'image/png'}))
   const c=document.createElement('canvas');c.width=144;c.height=82
-  const g=c.getContext('2d');g.drawImage(pic,0,0,c.width,c.height);pic.close()
+  const g=c.getContext('2d',{willReadFrequently:true});g.drawImage(pic,0,0,c.width,c.height)
   const rgb=g.getImageData(0,0,c.width,c.height).data
   let green=0
   for(let i=0;i<rgb.length;i+=4)if(rgb[i+1]>rgb[i]+26&&rgb[i+2]>rgb[i]+8&&rgb[i+1]>45)green++
-  return green*4/rgb.length
+  // The floor and the racket can be present even if the entire skinned
+  // body was rejected. Look for the amber kit inside the court, away from
+  // the scoreboard, the benches and the touch controls. Either side can serve.
+  c.width=Math.floor(pic.width*.32);c.height=Math.floor(pic.height*.57)
+  g.drawImage(pic,-Math.floor(pic.width*.34),-Math.floor(pic.height*.16));pic.close()
+  const kit=g.getImageData(0,0,c.width,c.height).data
+  let amber=0
+  for(let i=0;i<kit.length;i+=4){
+   const r=kit[i],g=kit[i+1],b=kit[i+2]
+   if(r>74&&r>g*1.53&&g>b*1.23&&r>b+56)amber++
+  }
+  return {fraction:green*4/rgb.length,amber:amber*4/kit.length}
  },data.toString('base64'))
  metrics[label+'-green']=fraction
  assert.ok(fraction>.16,label+' gym floor should be in view: '+fraction)
+ if(label!=='stand'){
+  metrics[label+'-kit']=amber
+  assert.ok(amber>.0004,label+' should show an amber player on court: '+amber)
+ }
 }
 const state=p=>p.evaluate(()=>window.wushan.room())
 const snap=async(p,label)=>{
@@ -70,7 +103,16 @@ async function openPage(touch,url){
  if(touch)b=p;else a=p
  p.setDefaultTimeout(50000)
  p.on('pageerror',e=>{const error=e.message.slice(0,300);failures.push(error);log('PAGEERROR',error)})
- p.on('console',m=>{if(m.type()==='error')log('browser error',m.text().slice(0,200))})
+ p.on('console',m=>{
+  const message=m.text()
+  // Chromium reports rejected draws as warnings, even when every mesh
+  // using the material disappears. The scoreboard can still work.
+  if(/GL_INVALID_(OPERATION|ENUM|VALUE|FRAMEBUFFER_OPERATION)|WebGLProgram: Shader Error|WebGL: INVALID_/i.test(message)){
+   const issue=message.replace(/\[\.WebGL-[^\]]*\]\s*/,'').slice(0,240)
+   if(!failures.includes(issue)){failures.push(issue);log('GPU',issue)}
+  }
+  if(m.type()==='error')log('browser error',message.slice(0,200))
+ })
  await p.goto(url,{waitUntil:'domcontentloaded',timeout:120000})
  await enterWorld(p,touch)
  log('world ready',touch,await p.evaluate(()=>({vis:document.visibilityState,room:!!window.wushan.room,app:!!document.getElementById('wl-glass')})))
@@ -250,7 +292,7 @@ try{
  await wait(b,'x.visible')
  await click(b,'back')
  await snap(b,'roam')
- if(['bird','full'].includes(fieldMode)){
+ if(['bird','court','full'].includes(fieldMode)){
   await openRoom(a);await click(a,'bird')
   await wait(b,'f?.offer?.sport==="badminton"')
   const accept=await b.waitForSelector('.exchange.passing [data-action="room-answer:accept"]')
@@ -260,10 +302,12 @@ try{
   assert.equal(await b.locator('#wl-invite,#wl-context,#wl-say:visible').count(),0)
   await shot(a,'06a-host')
   await shot(b,'06-offer')
+  await record()
   await click(b,'accept')
   await wait(a,'x.match&&g?.phase==="ready"',45000)
   await wait(b,'x.match&&g?.phase==="ready"',45000)
   await a.waitForTimeout(3200)
+  await finish('singlesArrival',2,0)
   await snap(a,'bird');await shot(a,'07-bird');await shot(b,'08-bird-touch')
   await visibleCourt(a,'bird');await visibleCourt(b,'birdTouch')
   await a.keyboard.press('j')
@@ -285,13 +329,15 @@ try{
   assert.equal((await state(a)).match,true,'dismiss exit and stay in the match')
   await quitMatch(a);await wait(b,'!g');await wait(a,'!g')
  }
- if(['doubles','full'].includes(fieldMode)){
+ if(['doubles','court','full'].includes(fieldMode)){
+  await record()
   await openRoom(a);await click(a,'doubles')
   await wait(b,'f?.offer?.format==="doubles"')
   await click(b,'accept')
   await wait(a,'g?.doubles&&g?.phase==="ready"',34000)
   await wait(b,'x.match&&g?.doubles',34000)
   await b.waitForTimeout(1350)
+  await finish('doublesInvite',4,2)
   await shot(a,'09a-doubles');await snap(b,'doubles')
   await visibleCourt(a,'doubles');await visibleCourt(b,'doublesTouch')
   await a.keyboard.press('j')
@@ -304,26 +350,38 @@ try{
   await quitMatch(b);await wait(b,'!g');await wait(a,'!g')
  }
  if(['football','full'].includes(fieldMode)){
+  await record()
   await openRoom(a);await click(a,'pair')
   await wait(b,'f?.offer?.sport==="football"');await click(b,'accept')
   await wait(a,'x.match&&g?.phase==="live"',48000)
   await wait(b,'x.match&&g?.phase==="live"',48000)
   await a.waitForTimeout(3050)
+  await finish('footballInvite',10,8)
   await snap(a,'soccer')
   await shot(a,'10-football');await shot(b,'11-football-touch')
   const before=(await state(a)).frame
   assert.equal(before.actors.filter(x=>x.bot).length,8)
   assert.equal(before.actors.filter(x=>x.team===0).length,5)
+  await record()
   await a.keyboard.down('d');await a.keyboard.press('j');await a.keyboard.up('d')
   await wait(b,'f?.events?.some(e=>e.kind==="kick")',4000)
   const receiver=JSON.stringify((await state(b)).id)
   await Promise.all([wait(a,'g?.owner==='+receiver,4400),wait(b,'g?.owner===x.id',4400)])
-  await shot(b,'12-pass');await snap(b,'pass')
+  if(!measure)await shot(b,'12-pass')
+  await snap(b,'pass')
   assert.equal((await state(a)).frame.game.owner,(await state(b)).id,'teammate controls the pass')
   await b.locator('[data-stroke=primary]').tap()
   await b.waitForTimeout(740)
   await a.keyboard.down('ShiftLeft');await a.keyboard.down('w');await a.waitForTimeout(1150)
   await a.keyboard.down('k');await a.waitForTimeout(450);await a.keyboard.up('k');await a.keyboard.up('w');await a.keyboard.up('ShiftLeft')
+  if(measure){
+   // Keep screenshots outside the window. Include turns, not just the
+   // quiet camera at kickoff, and keep both clients in the foreground.
+   for(const key of 'aswddwas'){
+    await a.keyboard.down(key);await a.waitForTimeout(560);await a.keyboard.up(key)
+   }
+   await finish('footballPlay',10,8)
+  }
   await shot(a,'13-run');await snap(a,'soccer-end')
   await quitMatch(b)
   await wait(a,'g?.players.length===1&&f.actors.filter(a=>a.bot).length===9')
