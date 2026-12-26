@@ -11,7 +11,7 @@ import {HZ} from '../kernel/protocol'
 import {racketGripRadius} from '../systems/racket'
 import {createAvatar,type AvatarFrame} from '../view/avatar'
 import {studentCollar} from '../view/avatar/human'
-import {wornProportion} from '../view/playerPortrait'
+import {studentShirtLayout,wornProportion} from '../view/playerPortrait'
 import {palmOffset} from '../view/avatar/palms'
 import type {Cage} from '../view/atelier/cage'
 import {ShapeQueue,type PortraitRequest} from '../view/atelier/shapeQueue'
@@ -236,9 +236,7 @@ function pose(m:Motion,row:RoomActor,time:number,dt:number):AvatarFrame{
 // Keep the campus cloth, seam detail, chest crest and WUSHAN print.
 // Only the panels and the ink rectangle occupied by 07 change. Shared
 // textures are untouched and both teams use the same shader program.
-function shuttleShirt(avatar:Template['avatar']){
-  const skin=avatar.rig.hip.parent as T.SkinnedMesh
-  const material=skin.material as T.MeshStandardMaterial
+function shuttleShirt(material:T.MeshStandardMaterial){
   const tailor=material.onBeforeCompile
   const side=new T.Vector2()
   material.customProgramCacheKey=()=>'room-shuttle-shirt'
@@ -287,6 +285,17 @@ function shuttleShirt(avatar:Template['avatar']){
   }
   material.needsUpdate=true
   return side
+}
+
+/** Share the exact team program with the players who will arrive later.
+ * The material is private to the room. The atlas belongs to the student. */
+export function shuttleUniform(source:T.Object3D|null){
+  if(!(source instanceof T.SkinnedMesh)||!(source.material instanceof T.MeshStandardMaterial))return
+  const material=source.material.clone()
+  material.onBeforeCompile=source.material.onBeforeCompile
+  shuttleShirt(material)
+  const geometry=studentShirtLayout()
+  return {skin:new T.SkinnedMesh(geometry,material),dispose(){geometry.dispose();material.dispose()}}
 }
 
 // The JPEG in player.bin is decoded asynchronously in browsers. Reuse its
@@ -346,7 +355,7 @@ function visitor(models:Models,compact:boolean,id:string){
     const who=fitted!
     const sports=row.mode==='badminton'
     const next=sports?'court':who.attire==='authored'?'home':who.attire
-    if(sports)shirt??=shuttleShirt(avatar)
+    if(sports)shirt??=shuttleShirt((rig.hip.parent as T.SkinnedMesh).material as T.MeshStandardMaterial)
     if(shirt)shirt.set(!sports?0:row.team===1?-1:1,slot)
     if(kit!==next){avatar.setOutfit(next);kit=next;last=-Infinity}
     if(sports&&!tool){

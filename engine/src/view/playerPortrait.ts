@@ -23,6 +23,16 @@ export function studentPattern({rig}:{rig:BodyRig}){
   return {rig:{...rig,hip}}
 }
 
+/** Empty attributes select the same shader as a fitted body without
+ * allocating another student, skeleton, skin or face. */
+export function studentShirtLayout(){
+  const empty=new BufferAttribute(new Float32Array(0),3)
+  const shirt=new BufferGeometry().setAttribute('position',empty).setAttribute('normal',empty)
+  shirt.morphAttributes.position=Array(studentMorphCount).fill(empty)
+  shirt.morphAttributes.normal=Array(studentMorphCount).fill(empty)
+  return shirt
+}
+
 /** A first-time visitor may skip admission and use the original uniform.
  * Prime the fitted student variants used by the studio, shuttle and friends
  * with the skin and porcelain materials already owned by campus. Include
@@ -32,11 +42,8 @@ export function studentPattern({rig}:{rig:BodyRig}){
 export function studentPrograms(stage:Group,rig:BodyRig){
   const lead=rig.hip.parent,face=stage.getObjectByName('atelier-face')
   if(!(lead instanceof SkinnedMesh)||!(face instanceof SkinnedMesh))return
-  const empty=new BufferAttribute(new Float32Array(0),3)
-  const layout=()=>new BufferGeometry().setAttribute('position',empty).setAttribute('normal',empty)
-  const shirt=layout(),hair=layout()
-  shirt.morphAttributes.position=Array(studentMorphCount).fill(empty)
-  shirt.morphAttributes.normal=Array(studentMorphCount).fill(empty)
+  const shirt=studentShirtLayout(),empty=shirt.getAttribute('position')
+  const hair=new BufferGeometry().setAttribute('position',empty).setAttribute('normal',empty)
   // The two live hair channels correspond to the helmet and the tucked cut.
   hair.morphAttributes.position=[empty,empty]
   stage.add(new SkinnedMesh(shirt,lead.material),new Mesh(hair,face.material))

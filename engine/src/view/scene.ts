@@ -29,7 +29,7 @@ import type {Transit} from './transit'
 import {frameHandset} from './handsetFrame'
 import {Presentation} from './presentation'
 import {profileDraws} from './drawProfile'
-import {mountLayer,type Layer} from './layers'
+import {maskExterior,mountLayer,type Layer} from './layers'
 import {createAvatar} from './avatar'
 import {studentPattern,studentPrograms} from './playerPortrait'
 import {EquipmentDraw} from './equipmentDraw'
@@ -233,7 +233,7 @@ export class View{
   private witness?:{eye:Vec;target:Vec;fov:number}
   // Use the real lights, colour space and program cache. No hidden scene
   // draw, temporary framebuffer or per-program wait in the game loop.
-  private warmPrograms(objects:T.Object3D,textures=true){
+  warmPrograms(objects:T.Object3D,textures=true){
     const renderer=this.renderer,previous=renderer.getRenderTarget()
     const face=renderer.getActiveCubeFace(),level=renderer.getActiveMipmapLevel()
     try{
@@ -1296,12 +1296,14 @@ export class View{
   private get contactShading(){
     return !this.water?.throughWater&&this.detail&&this.scale>.74&&!!this.finish
   }
-  sharedRoom?:Pick<import('../online/stage').RoomStage,'draw'|'mask'|'carry'|'resident'|'onPitch'|'pitchCamera'|'moving'|'exchangeYaw'|'rides'>
+  sharedRoom?:Pick<import('../online/stage').RoomStage,'draw'|'mask'|'carry'|'resident'|'onPitch'|'pitchCamera'|'moving'|'exchangeYaw'|'rides'|'courtWarming'>
   private renderScene(){
     const visible=this.player.root.visible
     if(this.arcade.hidePlayer)this.player.root.visible=false
-    const restore=this.sharedRoom?.mask([this.player.root,this.shade,...this.shoeShades])
+    const room=this.layer?.enclosure?.(this.camera.position)
+    const restore=this.sharedRoom?.mask([this.player.root,this.shade,...this.shoeShades],room?.courts)
     const auto=this.scene.matrixWorldAutoUpdate
+    const reset=room&&maskExterior(this.scene,room,this.bindings.values())
     try{
       this.shuttle.cover(this.w.state,this.bindings)
       // Three normally descends through every hidden parking slot,
@@ -1317,7 +1319,7 @@ export class View{
       if(this.water?.throughWater)this.water.render(this.renderer,this.camera)
       else if(this.finish)this.finish.render(this.renderer,this.scene,this.camera,this.contactShading,this.sky)
       else this.renderer.render(this.scene,this.camera)
-    }finally{this.scene.matrixWorldAutoUpdate=auto;this.shuttle.restore();restore?.();this.player.root.visible=visible}
+    }finally{reset?.();this.scene.matrixWorldAutoUpdate=auto;this.shuttle.restore();restore?.();this.player.root.visible=visible}
   }
   /** Project the physical launch axis after gravity, at a maximum of
    * 350 ms. An intervening wall shortens this reference, never the shot. */
@@ -1348,8 +1350,13 @@ export class View{
   frame(dt:number,fraction=1){
     const w=this.w,s=this.presentation.at(fraction)
     const staging=this.journey.sample(w.actor.p,(at,cover)=>{
+      const hall=this.layer?.enclosure?.(vector(at))
       const pitch=this.sharedRoom?.onPitch&&w.football.nearby()
-      return this.landscape?.prepareArrival(at,cover,pitch?objects=>this.warmPrograms(objects,false):undefined)
+      const terrain=this.landscape?.prepareArrival(at,cover,pitch?objects=>this.warmPrograms(objects,false):undefined)
+      // Use the existing interruptible journey. A cancellation, a stale
+      // destination or a slow device cannot hold the world indefinitely.
+      if(!hall)return terrain
+      return Promise.all([terrain,this.warmPrograms(hall.shell),this.badminton.approach(at),this.sharedRoom?.courtWarming])
     })
     const canvas=this.renderer.domElement
     if(staging!==canvas.hasAttribute('aria-busy')){

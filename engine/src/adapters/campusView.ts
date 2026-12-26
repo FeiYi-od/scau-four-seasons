@@ -4,7 +4,8 @@
 import * as T from 'three'
 import {gradeParts} from '../view/grounds/gradedParts'
 import {humpMesh} from '../content/speedHumps'
-import {registerLayer} from '../view/layers'
+import {registerLayer,type Enclosure} from '../view/layers'
+import {modelOwner} from '../content/modelRegions'
 import {arenaGarage} from '../view/arena/garage'
 import {garageClearance} from '../view/arena/garageCamera'
 import {createGrounds} from '../view/grounds'
@@ -122,7 +123,9 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
   const outdoor=new Set(scene.children.slice(firstOutdoor))
   const garage=arenaGarage(scene,w.def.entities,compact||software)
   const interior:T.Object3D[]=[]
-  const enclosed:T.Box3[]=[]
+  const enclosed:Enclosure[]=[]
+  const fixedModels=new Map<T.Object3D,T.Box3>()
+  const enclosure=(eye:T.Vector3)=>enclosed.find(room=>room.bounds.containsPoint(eye))
   const rooms:ReturnType<typeof campusInterior>[]=[]
   const installed=new Set(w.physics.stream?.data.layers?.cuts?.sites.map(s=>s.asset))
   const motors:NonNullable<ReturnType<typeof campusMotor>>[]=[]
@@ -131,7 +134,7 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
   let hallVisible:ReturnType<typeof siteVisibility>|undefined
   let hall:T.Object3D|undefined,court:ReturnType<typeof finishCourt>|undefined
   return {
-    stream,chaseCeiling:garageClearance,
+    stream,enclosure,chaseCeiling:garageClearance,
     showcase(entity,mesh){
       if(entity.tags?.includes('commuter')||entity.ride?.cabin)prepareCommuter(mesh)
       if(entity.ride&&entity.view?.asset)campusMotor(mesh,w.def.models[entity.view.asset].sha256,entity.id,4,true)
@@ -139,19 +142,32 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
     attach(entity,mesh){
       if(entity.tags?.includes('sport.indoor')){
         const bounds=new T.Box3().setFromObject(mesh)
-        enclosed.push(bounds)
-        const surfaces:T.Object3D[]=[]
-        mesh.traverse(node=>{if(node.userData.courtId)surfaces.push(node)})
+        const courts=new Map<string,T.Object3D[]>()
+        mesh.traverse(node=>{
+          const id=node.userData.courtId
+          if(!id)return
+          const parts=courts.get(id)??[]
+          parts.push(node);courts.set(id,parts)
+        })
+        enclosed.push({bounds,shell:mesh,courts,fixtures:fixedModels})
         rooms.push(eye=>{
           mesh.visible=bounds.containsPoint(eye)
-          if(mesh.visible)for(const court of surfaces)
-            court.visible=w.state.badminton?.phase==='invite'||court.userData.courtId!==w.state.badminton?.venue
+          if(mesh.visible)for(const [id,parts] of courts){
+            const visible=w.state.badminton?.phase==='invite'||id!==w.state.badminton?.venue
+            for(const part of parts)part.visible=visible
+          }
         })
         return
       }
       if(entity.view?.asset&&installed.has(entity.view.asset)){
         building(mesh,entity.view.asset)
         rooms.push(campusInterior(mesh,compact||software,partition,()=>w.state.flags))
+      }else if(entity.view?.kind==='model'&&entity.view.asset&&entity.view.asset!=='arena'&&
+          !entity.ride&&modelOwner(w.def,entity.view.asset)?.id===entity.id){
+        // Only a standalone fixed GLB. A scene with movable children
+        // cannot be culled using its bounds at load time.
+        const box=new T.Box3().setFromObject(mesh)
+        if(!box.isEmpty())fixedModels.set(mesh,box.expandByScalar(1))
       }
       if(entity.ride&&entity.view?.asset){
         if(entity.tags?.includes('commuter'))prepareCommuter(mesh)
@@ -202,7 +218,7 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
       const near=Math.abs(eye.x-149)<74&&Math.abs(eye.z-545)<54
       // Use the same indoor culling as the arena. The outdoor campus tile
       // contains a façade railing that otherwise cuts through the room.
-      const inRoom=enclosed.some(room=>room.containsPoint(eye))
+      const inRoom=!!enclosure(eye)
       if(hall)hall.visible=!inRoom&&(hallVisible?hallVisible(eye):Math.abs(eye.x-149)<273&&Math.abs(eye.z-545)<263)
       for(const node of interior)node.visible=near&&eye.z>509
       board?.(camera)
