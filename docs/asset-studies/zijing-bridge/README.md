@@ -1,16 +1,25 @@
 # 五山 · 紫荆桥试装与减速带
 
-[投稿进度](../PROGRESS.md) · [复建方法](https://github.com/FeiYi-od/scau-four-seasons/tree/567ca9afb62f62cd0680c70700087ba5a3009dd0/src/campus/addons/zijing_detail) · [装配偏差](https://github.com/FeiYi-od/scau-four-seasons/blob/567ca9afb62f62cd0680c70700087ba5a3009dd0/docs/model-deviations/zijing-bridge.md) · [车辆接触计算与路测](https://github.com/FeiYi-od/scau-four-seasons/blob/644b00e0e970ff1bd61d3b87a24f49648b58abe6/engine/docs/speed-humps.md)
+[投稿进度](../PROGRESS.md) · [复建方法](https://github.com/FeiYi-od/scau-four-seasons/tree/567ca9afb62f62cd0680c70700087ba5a3009dd0/src/campus/addons/zijing_detail) · [装配偏差](https://github.com/FeiYi-od/scau-four-seasons/blob/567ca9afb62f62cd0680c70700087ba5a3009dd0/docs/model-deviations/zijing-bridge.md) · [车辆接触计算与路测](https://github.com/FeiYi-od/scau-four-seasons/blob/eff2268ea2f6be52f1eecdadf848e98905d5b079/engine/docs/speed-humps.md)
 
 ## 两轮车下坡
 
-[失衡、撑地、扶车再骑实录（13.1 秒，MP4）](zijing-fall.mp4) · [骑行改动](https://github.com/FeiYi-od/scau-four-seasons/commit/eb64ce372ab911513531e0c3b8da22d5549b48a5)
+[直行、方向修正、刹车和摔倒对比（23.5 秒，MP4）](zijing-balance.mp4) · [车身侧摆与回稳](https://github.com/FeiYi-od/scau-four-seasons/commit/eff2268ea2f6be52f1eecdadf848e98905d5b079)
 
-![电动车向一侧滑倒，骑手在另一侧屈膝支撑](rider-landing.jpg)
+![小蓝下坡过带，顶部平衡标尺随车身移动，提示轻点 D 或空格减速](rider-balance.jpg)
 
-从紫荆桥向东下坡，起点 X 600、Z 482.1。录屏从 X 623 附近开始，持续按住 W 到失衡。约第 4 秒小蓝冲上四连小带，约第 5 秒骑手撑地，约第 8 秒开始扶车，最后重新跨上车。使用主游戏的碰撞、重力、角色骨架和现有扶车操作，录屏未叠加游戏界面或声音。
+在主游戏本地试装版中，从 X 600、Z 482.1 骑小蓝向东下坡。按 E 上车，按住 W 前进，左倾时轻点 A，右倾时轻点 D，回正就松手。也可按空格减速。标尺在侧摆时出现，回稳后消失。录屏使用同一出发姿态，从 X 650.5 附近截取，每秒 30 帧。录制模式隐藏游戏界面，画面中的按键、车速和倾角由逐帧记录生成。
 
-同一路段对照测试中，通勤单车、小蓝、moped 和云钛在车道内持续全速下坡时均在第一组四连小带失衡。提前减至约 12 km/h 后保持低速，或从 Z 486.1 处沿低边外侧通过，四款车均能连续通过五组。下表中单车从另一方向上坡，速度和轮胎接触过程也有差异。游戏按骑手重心、轴距、速度、转向、坡度与接触量计算，数据仅用于复现本次模拟。
+| 片段起点 | 玩家操作 | 结果 |
+| --- | --- | --- |
+| 00:00 | 保持全速直行 | 先左倾 10.8°，随后右倾 7.4°，再一次左倾约 5.1°，逐渐回稳 |
+| 00:04 | 第一轮左倾轻点 A，右倾轻点 D | 每次按约 0.27 秒，下一轮左倾降到约 3.2° |
+| 00:08 | 车身已经左倾约 8° 时短按空格 | 车速降到约 12 km/h，随后向右摆幅约 1.8° |
+| 00:13 | 连续向倾斜的反方向打把 | 大幅摆动持续，约在 X 666 失衡离车。等车停稳，按 E 扶车，再按 E 上车 |
+
+四款两轮车（小蓝、通勤单车、moped、云钛）全速直行都能通过东引道五组带。分别从 X 620 左右提前刹至 12 km/h、沿 Z 486.1 低边绕行，以及从 X 681、Z 479.9 向西上坡对照。前两种没有触发侧摆，上坡两组带的摆幅比下坡小。
+
+另在小蓝和通勤单车持续失衡约 1 秒时保存状态。读回同一时刻，短按正确方向或刹车 25 个物理步都能回稳，继续反向修正才摔倒。车把若被护栏挡住，先用游戏原有召回功能移到留有空位的地方再扶车。参数用于游戏体验，未经实车标定。
 
 ## 主游戏过带实测
 
