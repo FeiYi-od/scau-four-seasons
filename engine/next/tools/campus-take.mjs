@@ -114,8 +114,10 @@ export async function campusTake(routes,run){
       writeFileSync(path+'.json',JSON.stringify({name,url,issues,viewport,events,log,motor,world}))
       const jumps=log.slice(1).map((f,i)=>Math.hypot(...f.eye.map((n,j)=>n-log[i].eye[j])))
       const peak=Math.max(...jumps),at=jumps.indexOf(peak)+1
+      const release=jumps.reduce((m,d,i)=>log[i].active&&!log[i+1].active&&log[i].first===log[i+1].first?Math.max(m,d):m,0)
+      if(release>.36)errors.push(name+' camera jumped '+release+' m on release')
       console.log(name,log.length,'camera max',+peak.toFixed(3),'metres at',log[at]?.time,'events',motor.map(e=>e.name).join(','))
-      results.push({name,issues,frames:log.length,peak,at})
+      results.push({name,issues,frames:log.length,peak,at,release})
       if(data){
        writeFileSync(path+'.webm',Buffer.from(data,'base64'))
        execFileSync('ffmpeg',['-loglevel','error','-y','-i',path+'.webm','-an','-vcodec','libx264','-threads','3','-preset','veryfast','-crf','16','-pix_fmt','yuv420p','-fps_mode','vfr','-movflags','+faststart',path+'.mp4'])

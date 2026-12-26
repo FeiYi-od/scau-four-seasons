@@ -194,6 +194,20 @@ test('room pitch / a stationary campus player cannot put an active software-rend
     for(let i=0;i<15;i++)assert.equal(pace.draw(370+i*17,.017,false),true)
     room.moving=false
     assert.equal(pace.draw(640,.017,false),false)
+    // A handset update can arrive between frames without an input or a step.
+    const portrait={display:{revision:1}}
+    view.movementPlayer=portrait as typeof view.player
+    assert.equal(pace.draw(670,.017,false),true)
+    assert.equal(pace.draw(1000,.017,false),false)
+    portrait.display.revision++
+    assert.equal(pace.draw(1017,.017,false),true)
+    assert.equal(pace.draw(1370,.017,false),false)
+    // A stationary swimmer still treads water while the surface is loading.
+    world.actor.water={id:'pool',level:1.8,depth:1.8,swimming:true}
+    assert.equal(pace.draw(1390,.017,false),true)
+    assert.equal(pace.draw(1407,.017,false),false)
+    assert.equal(pace.draw(1490,.017,false),true)
+    assert.equal(pace.draw(1590,.017,true),false)
   }finally{
     for(const [key,old] of sizes){
       if(old)Object.defineProperty(globalThis,key,old)

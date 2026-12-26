@@ -538,9 +538,11 @@ export class Physics{
   // centre in velocity or pass it through the dynamic body solver.
   overhead(foot:Vec,to:number,ignore?:string){
     if(to<=this.height)return null
-    const rise=(to-this.height)/2
+    // Reserve headroom vertically. Widening the capsule here turns an
+    // ordinary side contact with a parked bicycle into a false ceiling.
+    const rise=(to-this.height+.002)/2
     const at:Vec=[foot[0],foot[1]+this.height-RADIUS+rise,foot[2]]
-    return this.blocked(at,new R.Capsule(rise,RADIUS+.002),['player',ignore??''],yawQ(0),false,true)
+    return this.blocked(at,new R.Capsule(rise,RADIUS),['player',ignore??''],yawQ(0),false,true)
   }
   resizeActor(foot:Vec,height:number){
     if(Math.abs(height-this.height)<=.00001)return

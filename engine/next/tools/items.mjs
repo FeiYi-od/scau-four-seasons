@@ -11,6 +11,7 @@ const routes=[
  ['supper','-11420_4420_0','errand.supper'],['bench','1496_-5234_0','freight.bench'],
  ['case','953_-4690_190','kit.case'],['rack','957_-4691_260','kit.rack'],
  ['orange','937_-4700_50','kit.sun'],['football','-2812_5854_0','liuyi.ball'],
+ ['lowDrop','949_-4714_0','kit.toy'],
  ['camTall','960_-4702_270','kit.camera','tall'],['ballWide','1429_-5491_0','sport.ball','wide'],
  ['boxTall','1444_-5074_0','freight.crate','tall'],['racketWide','1482_-5222_0','sport.racket','wide']
 ]
@@ -106,7 +107,10 @@ await campusTake(rows.map(([n,h,,m])=>[n,h,m]),async({name,p,k,el,capture,wait,d
    await delay(756)
    const f=await capture('low')
    assert(f.holding===id&&f.low>.90)
-   if(f.low>.15){await press('n','crouch');await delay(678)}
+   if(name!=='lowDrop'){
+     await press('n','crouch');await delay(678)
+     if(name==='toy')assert(await p.evaluate(()=>!wushan.data().state.actor.stance),'bicycle blocked the rise')
+   }
  }
  if(ball&&!handheld){
    await k.down('Enter');await delay(466)
@@ -118,4 +122,18 @@ await campusTake(rows.map(([n,h,,m])=>[n,h,m]),async({name,p,k,el,capture,wait,d
  await delay(450)
  const end=await capture('done')
  assert(!end.reading&&!end.holding&&!end.active&&!end.ride)
+ if(name==='lowDrop'||name==='toy'){
+   if(name==='lowDrop'){
+     assert(end.low>.9)
+     await k.press('n');await delay(730)
+   }
+   assert((await capture('stood')).low<.01)
+   await k.press('e')
+   await wait(()=>wushanNext.game().ride&&!wushanNext.game().trip,null,6900)
+   assert.equal(await p.evaluate(()=>wushanNext.game().vehicleId),'fleet.cycle')
+   await capture('ride')
+   await k.press('e')
+   await wait(()=>!wushanNext.game().ride&&!wushanNext.game().trip,null,7200)
+   await capture('off')
+ }
 })

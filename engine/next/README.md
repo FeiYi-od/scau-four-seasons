@@ -108,6 +108,7 @@ export BASE=http://127.0.0.1:4187/worlds/campus/
 node next/tools/campus.mjs desktop
 node next/tools/handset.mjs
 node next/tools/items.mjs
+node next/tools/item-poses.mjs
 node next/tools/market.mjs
 node next/tools/cargo.mjs
 node next/tools/active-campus.mjs
@@ -129,7 +130,7 @@ node next/tools/record.mjs idle bridge planter drive rear ground rail taishan dr
 node next/tools/record.mjs runAgain sideEast runThrough runCourt stairs stairsSide terraces
 ```
 
-手持回归取校园实际握点和骨骼，物理层另验落地支撑。`cargo.mjs` 仅在独立的调试页面把餐袋放到小蓝旁边，以重复装载和骑行。其他物品用地图里已有的位置和超市包裹。跑跳对照 `--arcs` 在同一起点、速度、方向和蓄力时间下先禁用抓沿，再用正常跳跃重跑。只有普通跳可以直线越过且落点能支撑双脚时，才要求自动判定也保留腾空。
+手持回归取校园实际握点和骨骼，物理层另验落地支撑。`item-poses.mjs` 默认在校园测 14 件物品，给出每只手距离物体表面最近的顶点间距和 5 毫米内的顶点数。单手物品只检查持物侧，换手后跟随新握持侧。它能发现悬空，不能单独证明手指没有穿入模型。原版对照可用 `ORIGINAL=原版校园地址 node next/tools/item-poses.mjs camera camera+ bench bench+`。`cargo.mjs` 仅在独立的调试页面把餐袋放到小蓝旁边，以重复装载和骑行。其他物品用地图里已有的位置和超市包裹。跑跳对照 `--arcs` 在同一起点、速度、方向和蓄力时间下先禁用抓沿，再用正常跳跃重跑。只有普通跳可以直线越过且落点能支撑双脚时，才要求自动判定也保留腾空。
 
 [显示采样](src/presentation.ts) 在 90 Hz 世界时钟和 60 Hz 动作时钟之间保留两个快照，按显示时刻插值。[连续性检查](tools/cadence.mjs) 单独记录上车和起步期间的最长帧，然后检查稳定移动时人物、镜头的位移和帧间隔。用全新浏览器会话分别跑 `drive` 和 `cabin`，留意泳池首次入镜、经过成排小蓝小黄、教四站乘客淡出这三个时刻。若出现长帧，可用报告里的 `approach.where` 或 `slowestDraw` 复现，结合原始记录中的 `programs` 核对是否刚编译了新材质。
 

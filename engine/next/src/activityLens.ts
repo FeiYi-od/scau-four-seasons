@@ -14,12 +14,16 @@ export function activityLens(w:World,view:View){
  const offset=new Vector3(),turn=new Quaternion(),identity=new Quaternion(),work=new Quaternion()
  let native:boolean|undefined,first=false,fov=0,zoom=0,left=0,duration=0
  let arm=Infinity,recover=0
+ let grip='',other='',release=0
  return (dt:number,campus:boolean)=>{
    const c=view.camera,a=w.actor,p=a.p
    const changed=native!==undefined&&native!==campus
    const cut=first!==view.eyeView||view.reducedMotion||
      view.transit?.active||dt>.18||Math.hypot(p[0]-position.x,p[1]-position.y,p[2]-position.z)>.92
-   if(cut){left=recover=0;arm=Infinity}
+   if(a.held){
+     grip=a.held;other=a.device?.offhand?.id??'';release=.16
+   }else release=Math.max(0,release-dt)
+   if(cut){left=recover=release=0;arm=Infinity}
    else if(changed){
      offset.subVectors(eye,c.position)
      turn.copy(q).multiply(work.copy(c.quaternion).invert())
@@ -43,7 +47,17 @@ export function activityLens(w:World,view:View){
        const at=c.position.addScaledVector(offset,weight).toArray() as Vec
        const dx=at[0]-pivot[0],dy=at[1]-pivot[1],dz=at[2]-pivot[2]
        const wanted=Math.max(.001,Math.hypot(dx,dy,dz))
-       const limit=left>0?wanted*lensTravel(w.physics,skip,pivot,at):wanted
+       let limit=left>0?wanted*lensTravel(w.physics,skip,pivot,at):wanted
+       // A crouched drop beside a ride can transfer the camera in the
+       // very same tick. The released collider still overlaps the chest.
+       // Ignore only that initial overlap, never a wall behind the item
+       // or a load crossing the lens itself.
+       if(!campus&&release>0&&!a.held&&limit===0&&wanted>.55){
+         const u=.48/wanted
+         const shoulder:Vec=[pivot[0]+dx*u,pivot[1]+dy*u,pivot[2]+dz*u]
+         limit=Math.min(wanted*lensTravel(w.physics,[...skip,grip,other],pivot,at),
+           .48+(wanted-.48)*lensTravel(w.physics,skip,shoulder,at))
+       }
        arm=Math.min(limit,arm+elapsed*5.2)
        if(arm<wanted-.002){
          recover=.095
