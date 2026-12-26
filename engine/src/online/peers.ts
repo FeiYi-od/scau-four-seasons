@@ -136,8 +136,8 @@ export function peerPortrait(row:RoomActor){
   return p
 }
 
-// One small, depth-tested sprite per visible name. Draw text only once,
-// never turn an alias into markup, never expose the connection identifier.
+// Keep the sprite through a change of activity. Repaint its team colour
+// only when sides change. A different name gets a new texture size.
 function label(actor:RoomActor){
   if(typeof document==='undefined')return
   const name=Array.from(actor.name).slice(0,12).join('').trim()
@@ -147,27 +147,35 @@ function label(actor:RoomActor){
   if(!ctx)return
   const font='600 38px system-ui, sans-serif'
   ctx.font=font
-  sheet.width=Math.min(600,Math.ceil(ctx.measureText(name).width+62))
+  const width=Math.min(600,Math.ceil(ctx.measureText(name).width+62))
   sheet.height=68
-  ctx.font=font
-  ctx.fillStyle='rgba(10,24,31,.74)'
-  ctx.beginPath()
-  ctx.roundRect(2,2,sheet.width-4,64,29)
-  ctx.fill()
-  ctx.fillStyle=actor.team===0?'#4dedb6':actor.team===1?'#ffa16e':'#f7dc8c'
-  ctx.beginPath()
-  ctx.arc(25,34,8,0,2*Math.PI)
-  ctx.fill()
-  ctx.fillStyle='#fafbfb'
-  ctx.textBaseline='middle'
-  ctx.fillText(name,43,35,sheet.width-57)
+  const paint=(team:RoomActor['team'])=>{
+    sheet.width=width
+    ctx.font=font
+    ctx.fillStyle='rgba(10,24,31,.74)'
+    ctx.beginPath()
+    ctx.roundRect(2,2,width-4,64,29)
+    ctx.fill()
+    ctx.fillStyle=team===0?'#4dedb6':team===1?'#ffa16e':'#f7dc8c'
+    ctx.beginPath()
+    ctx.arc(25,34,8,0,2*Math.PI)
+    ctx.fill()
+    ctx.fillStyle='#fafbfb'
+    ctx.textBaseline='middle'
+    ctx.fillText(name,43,35,width-57)
+  }
+  paint(actor.team)
   const map=new T.CanvasTexture(sheet)
   map.colorSpace=T.SRGBColorSpace
   const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,depthTest:true,toneMapped:false}))
   sprite.name='room-name'
   sprite.raycast=()=>{}
-  const sport=actor.mode==='football'||actor.mode==='badminton'
-  return {sprite,place(p:Vec,d:number,h:number){
+  let team=actor.team,sport=actor.mode==='football'||actor.mode==='badminton'
+  return {sprite,revise(row:RoomActor){
+    sprite.visible=false
+    sport=row.mode==='football'||row.mode==='badminton'
+    if(row.team!==team){team=row.team;paint(team);map.needsUpdate=true}
+  },place(p:Vec,d:number,h:number){
     const height=sport?clamp(d*.026,.075,.51):clamp(d*.033,.09,.65)
     sprite.visible=d>1&&d<34
     sprite.position.set(p[0],p[1]+h+.12+height*.5,p[2])
@@ -322,7 +330,7 @@ function fitting(who:Portrait,queue:ShapeQueue,compact:boolean,body:ArrayBuffer)
 
 // All non-football poses use the campus avatar's own two-bone solvers.
 // Attach the racket in palm space, so interpolation never leaves it behind.
-function visitor(models:Models,compact:boolean,id:string){
+function visitor(models:Models,compact:boolean,id:string,loan:()=>ReturnType<typeof racket>){
   const source=template(models)
   const {avatar}=source
   const {root,rig}=avatar
@@ -359,7 +367,7 @@ function visitor(models:Models,compact:boolean,id:string){
     if(shirt)shirt.set(!sports?0:row.team===1?-1:1,slot)
     if(kit!==next){avatar.setOutfit(next);kit=next;last=-Infinity}
     if(sports&&!tool){
-      tool=racket(0x35c1e2,compact)
+      tool=loan()
       palmOffset(racketGripRadius,1,'wrap',tool.position)
       // The source handle points up +Y. The player's grip points -Y.
       tool.rotation.x=Math.PI
@@ -396,7 +404,7 @@ function visitor(models:Models,compact:boolean,id:string){
     if(seat)return rig.head.getWorldPosition(head).toArray()
   },dispose(retain=false){
     root.removeFromParent()
-    if(tool){tool.removeFromParent();tool.geometry.dispose();tool.material.dispose()}
+    tool?.removeFromParent()
     if(shade){shade.removeFromParent();shade.geometry.dispose();shade.material.dispose()}
     if(retain){avatar.setPortrait(undefined);return source}
     avatar.dispose()
@@ -442,6 +450,9 @@ export class PeerView{
   private readonly tailoring=new Map<string,{who:Portrait;work:PortraitRequest}>()
   private squad?:ParticipantView
   private pattern?:Template
+  // A room has one racket design. Each palm owns only its transform.
+  private racket?:ReturnType<typeof racket>
+  private loan=()=>(this.racket??=racket(0x35c1e2,this.compact)).clone()
   private last=-Infinity
   private closed=false
   constructor(parent:T.Object3D,private models:Models,private compact=false){
@@ -488,10 +499,10 @@ export class PeerView{
       let peer=this.peers.get(row.id)
       if(peer){
         const prior=peer.track.actor
-        if(row.name!==prior.name||row.team!==prior.team||row.mode!==prior.mode){
+        if(row.name!==prior.name){
           peer.title?.dispose()
           peer.title=undefined
-        }
+        }else if(row.team!==prior.team||row.mode!==prior.mode)peer.title?.revise(row)
         const switching=(row.mode==='football')!==(prior.mode==='football')
         if(switching||row.look!==prior.look||row.bot!==prior.bot||row.hair!==prior.hair||
           row.height!==prior.height||row.dye!==prior.dye||row.attire!==prior.attire){
@@ -611,7 +622,7 @@ export class PeerView{
         rows.push(player(id,peer,m,{fullRate:id===localId||d<28,offscreen:behind,parts},ball))
       }else{
         const canFit=spare
-        if(!peer.body){peer.body=visitor(this.models,this.compact,id);spare=false}
+        if(!peer.body){peer.body=visitor(this.models,this.compact,id,this.loan);spare=false}
         if(!peer.body.ready)continue
         if(peer.pending&&canFit){
           if(!peer.body.prepare(peer.pending)){spare=false;continue}
@@ -682,6 +693,8 @@ export class PeerView{
     if(this.closed)return
     this.push([],0)
     this.queue.dispose()
+    this.racket?.geometry.dispose();this.racket?.material.dispose()
+    this.racket=undefined
     this.layer.removeFromParent()
     this.closed=true
   }

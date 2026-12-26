@@ -25,6 +25,7 @@ import {clamp,wave,forward,right,vadd,delta,dot,dist,plane,zero,mul} from '../ke
 import {G,HZ,type TravelState} from '../kernel/protocol'
 import {landingBrace} from './landing'
 import {Journey} from './journey'
+import {FirstUse} from './firstUse'
 import type {Transit} from './transit'
 import {frameHandset} from './handsetFrame'
 import {Presentation} from './presentation'
@@ -155,6 +156,7 @@ export class View{
   phone=false
   suspended=false
   readonly journey=new Journey()
+  private readonly firstUse:FirstUse
   transit?:Transit
   handset=0
   handsetEdge?:number
@@ -252,7 +254,7 @@ export class View{
   }
   // Start nearby performances behind the arrival screen. Club equipment
   // and the shared base skin need no external character assets.
-  warmApproach(){
+  async warmApproach(cover:AbortSignal){
     const jobs:Promise<unknown>[]=[]
     if(this.shared)jobs.push(this.shared.prepareApproach(mesh=>this.warmPrograms(mesh,false)))
     // The chase camera sees water on boarding and fades the existing
@@ -261,7 +263,8 @@ export class View{
     if(this.water?.surface)prepare(this.water.surface)
     this.shuttle.prepareApproach(prepare)
     this.pitch.prepare(prepare,id=>this.bindings.get(id)?.mesh)
-    return Promise.all(jobs)
+    await Promise.all(jobs)
+    await this.firstUse.opening(cover)
   }
   warmCast(){
     // Start the shared depth probe behind the loading screen. Its first
@@ -331,6 +334,7 @@ export class View{
     const info=gl.getExtension('WEBGL_debug_renderer_info')
     this.software=!!info&&/swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
     const renderer=this.renderer=new T.WebGLRenderer({canvas,context:gl,alpha:false,powerPreference:'high-performance'})
+    this.firstUse=new FirstUse(renderer)
     this.scale=this.software?.72:1
     renderer.shadowMap.enabled=!this.software;renderer.shadowMap.type=T.PCFShadowMap
     renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.10
@@ -1391,7 +1395,7 @@ export class View{
     this.delivery?.frame(s,dt)
     this.conversation.frame(w,s,this.camera,dt,
       !this.first&&!this.nearWall&&!this.phone&&!this.witness&&!this.orbit&&!this.reducedMotion&&!staging)
-    if(staging){frameHandset(this.camera,0,0);return}
+    if(staging){this.firstUse.coveredFrame();frameHandset(this.camera,0,0);return}
     const pending=this.album.pending,device=w.actor.device
     const mobile=this.phoneLens&&!pending&&!flight?.active?phoneFrame(w,this.phoneLens,
       this.player.rig.head.getWorldPosition(new T.Vector3()).toArray() as Vec,this.player.root.rotation.y,this.camera.aspect):undefined

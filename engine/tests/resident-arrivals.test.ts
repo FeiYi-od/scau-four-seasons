@@ -25,7 +25,7 @@ const read=(name:string)=>Uint8Array.from(gunzipSync(readFileSync('public/models
 const body=read('player'),cage=readCage(read('atelier'))
 const who=basePortrait('jun')
 
-test('arrivals / prepare one real ball and contact shadow without changing visibility or reparenting',()=>{
+test('arrivals / prepare one ball, contact shadow and net without changing visibility or reparenting',()=>{
   const scene=new Scene(),ball=new Group(),requests:Object3D[]=[]
   const field=football.entities.find(e=>e.pitch)!
   const world=(n:number)=>({football:{fields:Array.from({length:n},()=>({field}))}} as unknown as World)
@@ -35,10 +35,12 @@ test('arrivals / prepare one real ball and contact shadow without changing visib
   const view=new PitchView(world(2),scene)
   ball.visible=false;scene.add(ball)
   view.prepare(o=>requests.push(o),resolve)
-  assert.equal(requests.length,2)
+  assert.equal(requests.length,3)
   assert.strictEqual(requests[0],ball)
   assert(requests[1] instanceof Mesh&&requests[1].geometry.type==='CircleGeometry')
   assert.strictEqual(requests[1].parent?.parent,scene)
+  assert.equal(requests[2].type,'LineSegments')
+  assert.strictEqual(requests[2].parent,requests[1].parent)
   assert.strictEqual(ball.parent,scene)
   assert(!ball.visible)
 })

@@ -242,6 +242,9 @@ try{
  await a.keyboard.down('w');await a.waitForTimeout(1350);await a.keyboard.up('w')
  await wakeControls(b,true)
  await shot(b,'05-together')
+ // A screenshot can finish right at the idle boundary. Establish the
+ // actual faded state before exercising the real touch wake and shortcut.
+ await b.locator('#hud.resting').waitFor({state:'attached',timeout:9000})
  await wakeControls(b,true)
  await b.locator('#quick [data-action=room]').tap({timeout:4500})
  await wait(b,'x.visible')
@@ -265,13 +268,12 @@ try{
   await visibleCourt(a,'bird');await visibleCourt(b,'birdTouch')
   await a.keyboard.press('j')
   await wait(b,'g?.hits>=1',3200)
-  const reply=b.locator('[data-stroke=primary]')
-  for(let n=0;n<18;n++){
-   await reply.tap({timeout:1300})
-   const g=(await state(a)).frame?.game
-   if(!g||g.hits>=2||g.phase!=='live')break
-   await b.waitForTimeout(45)
-  }
+  // A volley of early taps can spend the legal contact window recovering
+  // from a whiff. Read the descending serve on the receiving client and
+  // exercise one real press/release, then check both ends of the wire.
+  await wait(b,'g?.phase==="live"&&g.receiver===x.id&&g.velocity[1]<0&&g.ball[1]-f.actors.find(a=>a.id===x.id).p[1]<3.45',3200)
+  await b.locator('[data-stroke=primary]').tap({timeout:1300})
+  await Promise.all([a,b].map(p=>wait(p,'g?.hits>=2',2100)))
   await snap(a,'rally')
   assert.ok((await state(a)).frame.game.hits>=2,'touch player returns the serve')
   await shot(a,'09-rally')
