@@ -143,12 +143,16 @@ export class Motor{
     for(const t of this.axles.patches)t.cast(g,this)
     this.axles.constrain(g,this)
     this.grounded=0;this.spin=0
+    let rough=0,wet=0
     this.axles.patches.forEach((t,i)=>{
       this.contact[i]=t.bottom
       this.grounded+=Number(t.contact)
+      if(t.contact){rough+=Number(t.kind==='grass');wet+=Number(t.kind==='water')}
       this.wheels[i]=t.travel
       this.spin+=t.rotation/this.wheels.length
     })
+    // The rolling sound follows the same tyres as the driver.
+    if(this.grounded)this.kind=wet*2>=this.grounded?'water':rough*2>=this.grounded?'grass':'paved'
     if(idle&&still(this)){
       if(++this.restTicks>=30){
         this.parked=Parked.capture(g,this)

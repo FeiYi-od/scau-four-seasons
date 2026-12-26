@@ -118,8 +118,18 @@ export class Ground{
    const h=this.world.castRay(new R.Ray({x,y:top,z},down),depth,false,flags,groups)
    return h?top-h.timeOfImpact:-Infinity
  }
- kind(p:XZ){
+ kind(p:XZ,support?:number){
    if(this.data.isWet(p.x,p.z))return 'water'
+   if(support!==undefined){
+     // A route cost of zero also covers parking bays and underground
+     // decks. Read the finish of this wheel's actual supporting layer.
+     const id=this.names.get(support)
+     if(id){
+       const finish=this.data.finishes?.at(id,p.x,p.z)
+       if(finish)return finish==='grass'||finish==='soil'?'grass':'paved'
+       if(!id.startsWith('surface.ground.'))return 'paved'
+     }
+   }
    if(p.x>640&&p.x<783&&p.z>546&&p.z<560)return 'paved'
    const roads=this.data.roads!,cost=roads.cost[roads.cell(p.x,p.z)]&63
    return cost>0&&cost<48?'paved':'grass'

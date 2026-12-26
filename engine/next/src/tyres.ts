@@ -17,6 +17,7 @@ const id=rot(0),down={x:0,y:-1,z:0}
 export class Patch{
   contact=false;bottom=0;load=0;travel=0;slip=0;angle=0;rotation=0;mu=1;resistance=0
   roadSpeed=0
+  kind:ReturnType<Ground['kind']>='paved'
   private ball:R.Ball
   constructor(readonly x:number,readonly z:number,readonly radius:number=spec.radius){this.ball=new R.Ball(radius)}
   project(ch:Chassis){
@@ -53,9 +54,12 @@ export class Patch{
       }
     }
     this.project(ch)
-    const k=g.kind(q)
+    const host=profile>axis+.0017?sweep?.collider:ray?.collider
+    const k=this.kind=g.kind(q,host?.handle)
     this.mu=k==='grass'?.56:k==='water'?.31:1.06
-    this.resistance=k==='grass'?3.08:k==='water'?5.8:.12
+    // Soft ground resists speed without acting like a locked brake
+    // at launch. The old 3.08 m/s² exceeded a loaded coach's thrust.
+    this.resistance=k==='grass'?Math.min(3.08,.44+.23*Math.abs(ch.speed)):k==='water'?5.8:.12
   }
 }
 export class Axles{

@@ -496,21 +496,64 @@ test('Equal and opposite bumper impulses respect energy, including yaw. Resting 
  assert.equal(bumperExchange({...a,incoming:u},size,m,incoming,0,flat).impulse,0)
 })
 
-// No vehicle is moved for this setup. Start already in the white saloon
-// on the four-car row, then back onto the road and turn across the hatch.
-test('An oblique hit between the actual parked saloons releases both bumpers',t=>{
- const f=setup(),{s,g,w,lot,p,clear}=f
+// Keep the map's spawn, orientation, road markings and blockers intact.
+function parkedDriver(f:ReturnType<typeof setup>,id:string){
+ const {s,w,lot,p}=f
+ w.physics.ensure(w.physics.p(id))
+ const unit=lot['read'](w.defs.get(id)!)
+ assert(unit)
+ lot['active']=unit;lot['unbox'](id)
+ const c=unit.motor
+ s.select(c,unit.doors,id)
+ s.ride=true;p.place(s.seatPoint);w.actor.p=vec(p);w.physics.place(w.actor.p)
+ lot.sync();s.refresh()
+ return {c,input:controls(f)}
+}
+
+for(const id of [bus,'fleet.coach.paifang',parcel])test('A heavy vehicle can leave its original parking bay: '+id,t=>{
+ const f=setup(),{w,clear}=f
  try{
-   w.physics.ensure(w.physics.p(first))
-   const unit=lot['read'](w.defs.get(first)!)
-   assert(unit)
-   lot['active']=unit
-   lot['unbox'](first)
-   const c=unit.motor,z0=c.z
-   s.select(c,unit.doors,first)
-   s.ride=true;p.place(s.seatPoint);w.actor.p=vec(p);w.physics.place(w.actor.p)
-   lot.sync();s.refresh()
-   const input=controls(f),start=w.physics.p(next),b=w.physics.object(next)
+   const {c,input}=parkedDriver(f,id)
+   const x0=c.x,z0=c.z
+   const step=(n:number,move=0,brake=false)=>{
+     Object.assign(input,{move,brake})
+     for(let j=0;j<n;j++)w.step()
+   }
+   step(10)
+   assert.equal(c.kind,'paved')
+   step(200,1)
+   const travel=Math.hypot(c.x-x0,c.z-z0),speed=c.speed
+   assert(travel>4.5&&speed>3.5,JSON.stringify({id,travel,speed}))
+   step(115,0,true)
+   const x1=c.x,z1=c.z
+   step(115,-1)
+   const back=Math.hypot(c.x-x1,c.z-z1)
+   assert(back>1&&c.speed<-.7)
+   t.diagnostic(JSON.stringify({travel,speed,back}))
+ }finally{clear()}
+})
+
+test('A coach starts on soft ground without losing the grass penalty',()=>{
+ const f=setup(),{w,g,clear}=f
+ try{
+   const {c,input}=parkedDriver(f,bus)
+   const x0=c.x,z0=c.z
+   g.kind=()=> 'grass'
+   input.move=1
+   for(let j=0;j<200;j++)w.step()
+   const travel=Math.hypot(c.x-x0,c.z-z0)
+   assert.equal(c.kind,'grass')
+   assert(travel>2&&travel<5.5&&c.speed>1.3)
+ }finally{clear()}
+})
+
+// Start already in the white saloon on the four-car row, then back onto
+// the road and turn across the hatch.
+test('An oblique hit between the actual parked saloons releases both bumpers',t=>{
+ const f=setup(),{s,g,w,clear}=f
+ try{
+   const {c,input}=parkedDriver(f,first)
+   const z0=c.z,start=w.physics.p(next),b=w.physics.object(next)
    let gap=1
    const step=(n:number,move=0,left=0,brake=false,done=()=>false)=>{
      Object.assign(input,{move,left,brake})
