@@ -1,25 +1,27 @@
 # 五山 · 紫荆桥试装与减速带
 
-[投稿进度](../PROGRESS.md) · [复建方法](https://github.com/FeiYi-od/scau-four-seasons/tree/567ca9afb62f62cd0680c70700087ba5a3009dd0/src/campus/addons/zijing_detail) · [装配偏差](https://github.com/FeiYi-od/scau-four-seasons/blob/567ca9afb62f62cd0680c70700087ba5a3009dd0/docs/model-deviations/zijing-bridge.md) · [车辆接触计算与路测](https://github.com/FeiYi-od/scau-four-seasons/blob/eff2268ea2f6be52f1eecdadf848e98905d5b079/engine/docs/speed-humps.md)
+[投稿进度](../PROGRESS.md) · [复建方法](https://github.com/FeiYi-od/scau-four-seasons/tree/567ca9afb62f62cd0680c70700087ba5a3009dd0/src/campus/addons/zijing_detail) · [装配偏差](https://github.com/FeiYi-od/scau-four-seasons/blob/567ca9afb62f62cd0680c70700087ba5a3009dd0/docs/model-deviations/zijing-bridge.md) · [车辆接触计算与路测](https://github.com/FeiYi-od/scau-four-seasons/blob/8ac3a9c5fc0511ccf3a0c210a82d85330dd2a47f/engine/docs/speed-humps.md)
 
 ## 两轮车下坡
 
-[直行、方向修正、刹车和摔倒对比（23.5 秒，MP4）](zijing-balance.mp4) · [车身侧摆与回稳](https://github.com/FeiYi-od/scau-four-seasons/commit/eff2268ea2f6be52f1eecdadf848e98905d5b079)
+[同速过带与失衡救车对比（双画面 15.5 秒，MP4）](zijing-stack.mp4) · [连续冲击改动](https://github.com/FeiYi-od/scau-four-seasons/commit/8ac3a9c5fc0511ccf3a0c210a82d85330dd2a47f)
 
-![小蓝下坡过带，顶部平衡标尺随车身移动，提示轻点 D 或空格减速](rider-balance.jpg)
+![同车、同车道，进入四连小带前车速均为 28.98 km/h，残余摆幅分别为 0.35° 和 1.05°](rider-stack.jpg)
 
-在主游戏本地试装版中，从 X 600、Z 482.1 骑小蓝向东下坡。按 E 上车，按住 W 前进，左倾时轻点 A，右倾时轻点 D，回正就松手。也可按空格减速。标尺在侧摆时出现，回稳后消失。录屏使用同一出发姿态，从 X 650.5 附近截取，每秒 30 帧。录制模式隐藏游戏界面，画面中的按键、车速和倾角由逐帧记录生成。
+在校园本地试装版的紫荆桥东引道，选小蓝电动车，沿 Z 482.1 向东骑。两次都按 E 上车，随后只按住 W，分别从 X 622 和 X 600 起步。第一座平顶丘在 X 628，后面的四条窄带在 X 656 一带。起步越早，第一次压带时车速越高。画面按到达 X 653 的时刻对齐。
 
-| 片段起点 | 玩家操作 | 结果 |
-| --- | --- | --- |
-| 00:00 | 保持全速直行 | 先左倾 10.8°，随后右倾 7.4°，再一次左倾约 5.1°，逐渐回稳 |
-| 00:04 | 第一轮左倾轻点 A，右倾轻点 D | 每次按约 0.27 秒，下一轮左倾降到约 3.2° |
-| 00:08 | 车身已经左倾约 8° 时短按空格 | 车速降到约 12 km/h，随后向右摆幅约 1.8° |
-| 00:13 | 连续向倾斜的反方向打把 | 大幅摆动持续，约在 X 666 失衡离车。等车停稳，按 E 扶车，再按 E 上车 |
+| 试骑起点 | 第一座丘前车速¹ | 四连小带前车速² | 残余摆幅² | 全程直行的结果 |
+| --- | --- | --- | --- | --- |
+| 近丘 X 622 | 23.11 km/h | 28.98 km/h | 0.35° | 大幅摆动持续约 0.39 秒，随后恢复 |
+| 桥上 X 600 | 28.98 km/h | 28.98 km/h | 1.05° | 失稳累积到 1.25 秒，约在 X 668 离车摔倒 |
 
-四款两轮车（小蓝、通勤单车、moped、云钛）全速直行都能通过东引道五组带。分别从 X 620 左右提前刹至 12 km/h、沿 Z 486.1 低边绕行，以及从 X 681、Z 479.9 向西上坡对照。前两种没有触发侧摆，上坡两组带的摆幅比下坡小。
+¹ 取首次经过 X 625.7 的录像帧。² 取首次经过 X 653 的录像帧。摆幅由摆角和角速度共同估算，快速摆过直立位置时仍有惯性。试装录屏每秒 30 帧，按键、车速和摆幅来自逐帧记录，两处定格用于比较。所有参数仅用于游戏体验，未经实车标定。
 
-另在小蓝和通勤单车持续失衡约 1 秒时保存状态。读回同一时刻，短按正确方向或刹车 25 个物理步都能回稳，继续反向修正才摔倒。车把若被护栏挡住，先用游戏原有召回功能移到留有空位的地方再扶车。参数用于游戏体验，未经实车标定。
+### 挽回平衡
+
+录像约第 10 秒起，两边都从桥上起步，持续失衡约 0.92 秒时向右倾斜。左画面轻点 D 约 0.30 秒，右画面按空格约 0.47 秒。两次都稳住并继续骑行。左倾时轻点 A，回正就松手。摔倒后松开 W，等车停稳，按 E 扶车，再按 E 上车。车把被护栏挡住时可先召回到空地。
+
+运行 [复测用例](https://github.com/FeiYi-od/scau-four-seasons/blob/8ac3a9c5fc0511ccf3a0c210a82d85330dd2a47f/engine/tests/hump-balance.test.ts) 还可以在同一起点比较先减速与全速骑行。先以 70% 油门过第一座丘，X 635 恢复全油门，进入四连小带前也能达到 28.98 km/h，并且可以直行通过。低边绕行、悬空轮、错误修正、存档回放和摔倒后扶车分别有测试覆盖。
 
 ## 主游戏过带实测
 
