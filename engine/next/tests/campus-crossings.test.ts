@@ -54,6 +54,25 @@ const settled=(s:Game)=>{
  assert(!events(s).includes('support.recover'))
 }
 
+test('A recessed roof slab takes the soles while the hands stay on the lower lip',()=>{
+ const rims:[Start,number][]=[
+   [[202.25,22.21,517.14998,-pi],.09],[[200.2,22.21,514.85002,0],.07],
+   [[206.35,22.21,506.84999,0],.07],[[199.02,22.21,508,pi/2],.07],
+ ]
+ for(const [at,step] of rims){
+   const s=arrive(at),p=s.p
+   assert(!detect(g,p,true,'assist'),'automatic catch on a hollow fascia')
+   s.step({...blank(),actions:['jump']})
+   const t=p.climb
+   assert(t?.kind==='mount'&&!t.landing&&!t.airStart,'no route '+at)
+   assert(Math.abs(t.to.y-t.edge.y-step)<.002)
+   for(const grip of t.grips)assert(Math.abs(grip.y-t.edge.y)<.002)
+   for(let i=0;i<t.ticks+12;i++)s.step(blank())
+   settled(s)
+   assert(Math.abs(p.y-t.to.y)<.01,'left a shoe on the lip')
+ }
+})
+
 test('A rail over a stair seam transfers to one tread without sliding across the riser',()=>{
  const stairs:Start[]=[
    [121.18937,.1,502.775,0],[121.84812,.1,502.775,0],[122.50687,.1,502.775,0],

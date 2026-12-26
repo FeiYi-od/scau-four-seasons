@@ -190,7 +190,7 @@ function pathAt(t:Traverse,u:number,crossing=false):P{
   // Gather on the planted foot before the hands take load. The capsule
   // must not lift a planted shoe just because the player pressed jump.
   const start=ledge?hold:vault&&!t.airStart?.087*(1-stepWeight(edge.y-from.y)):0
-  const crest=(t.deck===undefined?edge.y:Math.max(to.y,edge.y))+(vault?.045:.042)
+  const crest=(t.deck!==undefined||t.kind==='mount'?Math.max(to.y,edge.y):edge.y)+(vault?.045:.042)
   const rise=mix(y,crest,smooth((u-start)/(cross-start)))
   const high=vault?rise+.046*Math.sin(Math.PI*smooth((u-cross)/(over-cross))):rise
   const fall=vault?.752:ledge?.859:.765
@@ -714,6 +714,19 @@ function lip(g:Ground,a:Person,moving:boolean,angle:number,front:number,handle:n
     // Both heel and toe fit on a narrow seat. Bias the root to account
     // for where the shoe lies relative to the hips in standing stance.
     return plan('mount',front+back*.5+.039,top)
+  }
+  // A coping can sit a short step below the slab behind it. Keep the
+  // wrists on the near lip, and reserve a second surface for both feet.
+  // A hollow fascia cannot take a braced toe. Never offer this as a
+  // hanging climb, an air catch or an automatic step.
+  if(up&&explicit&&!air&&!shore&&!overHead&&depth>=.10&&depth<.36&&height>.78&&height<=1.51){
+    for(const inset of [.349,.41,.49]){
+      if(inset<=depth+.112)continue
+      const y=above(front+inset)
+      if(y===undefined||y-top<.047||y-top>.116)continue
+      const onto=plan('mount',front+inset,y)
+      if(onto)return onto
+    }
   }
   if(sheet||back&&back<.32)return
   // An occupied far side is not a reason to miss a foot-sized step

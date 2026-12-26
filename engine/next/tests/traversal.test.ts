@@ -24,6 +24,24 @@ function track(boxes:Box[],run:(g:Ground,a:Person)=>void){
   }finally{g.world.free()}
 }
 
+test('Hollow coping needs a separate walkable tread, overhead clearance and a grounded jump',()=>{
+ const lip:Box=['lip',0,1.39,.475,2,.12,.23,0]
+ const slab:Box=['slab',0,1.49,1.14,2,.1,1.1,0]
+ const ceiling:Box=['beam',0,2.40,1.14,2,.25,1.1,0]
+ track([start,lip,slab],(g,a)=>{
+   const t=detect(g,a,false,'jump')
+   assert(t&&t.kind==='mount'&&Math.abs(t.to.y-1.54)<.004)
+   assert(!detect(g,a,true))
+   a.grounded=false;a.vy=2.8;a.takeoff=0
+   assert(!detect(g,a,true,'jump'))
+ })
+ const narrow:Box=[...slab]
+ narrow[4]=.16 // too narrow for both soles
+ for(const boxes of [[start,lip,slab,ceiling],[start,lip,narrow]]){
+   track(boxes,(g,a)=>assert(!detect(g,a,true,'jump')))
+ }
+})
+
 test('Both palms find the lip and moving intent completely clears the actual low obstacle',()=>{
   const [x,z,,depth,height]=site.vault
   campus.focus([{x,z}])
