@@ -40,7 +40,7 @@ export function riderRise(a:Contact,b:Contact){
  * rise by the combined centre-of-mass lever and by excess specific kinetic
  * energy. Use the signed roadway grade, not the tyre's climb up the paint.
  * The recovery time and reserve are game parameters, not accident odds. */
-export function riderImpulse(e:Entity,rise:number,speed:number,grade:number,steer:number,lean:number,wet:number){
+export function riderImpulse(e:Entity,rise:number,speed:number,grade:number,wet:number){
   const s=e.ride!
   if(!rise||s.cabin||s.cart||e.body?.shape!=='box'||Math.abs(speed)<=4)return 0
   const mass=chassisMass(e,true),rider=personMass/mass
@@ -48,8 +48,7 @@ export function riderImpulse(e:Entity,rise:number,speed:number,grade:number,stee
   const leverage=clamp(height/s.wheelbase,.45,1.3)
   const energy=(speed*speed-16)/(2*G)
   const slope=clamp(1-10*grade*Math.sign(speed),.5,1.8)
-  const turning=clamp(Math.abs(lean)*3+Math.abs(steer)*2)
-  return rise*energy*leverage*slope*(1+turning+.35*wet)/.17
+  return rise*energy*leverage*slope*(1+.35*wet)/.17
 }
 
 // A tyre rolls up the tangent before the hub reaches the rise. Evaluate

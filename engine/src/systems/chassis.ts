@@ -5,7 +5,8 @@ import type {Entity,Vec} from '../content/schema'
 import {nearHump} from '../content/speedHumps'
 import type {Physics} from '../kernel/physics'
 import {DT,type Motion,type Vehicle} from '../kernel/protocol'
-import {approach,dot,forward,rot,vadd,xyz} from '../kernel/math'
+import {steeringShare,type Weave} from './riderBalance'
+import {approach,clamp,dot,forward,rot,vadd,xyz} from '../kernel/math'
 import {advanceAxles,controls,fitWheels,vehicleBody,vehicleClearance,vehicleQ} from './riding'
 import {rollCorners} from './cabin'
 import {roadFit} from './suspension'
@@ -63,8 +64,8 @@ function contactSpeed(speed:number,yaw:number,mileage:number,contact?:Witness){
 }
 
 export function advanceChassis(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
-                               occupied:boolean,boundary:Boundary,passenger?:Passenger,trailer?:Trailer){
-  const result=integrate(p,e,v,from,m,wet,occupied,boundary,passenger,false,trailer)
+                               occupied:boolean,boundary:Boundary,passenger?:Passenger,trailer?:Trailer,weave?:Weave){
+  const result=integrate(p,e,v,from,m,wet,occupied,boundary,passenger,false,trailer,weave)
   const o=p.object(e.id)
   p.watchChassis(e.id)
   o.setNextKinematicRotation(rot(vehicleQ(v.yaw,v.pitch,v.roll)))
@@ -79,7 +80,7 @@ export function departingChassis(p:Physics,e:Entity,copy:Vehicle,from:Vec,m:Moti
 }
 
 function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
-                   occupied:boolean,boundary:Boundary,passenger:Passenger|undefined,forecast:boolean,trailer?:Trailer){
+                   occupied:boolean,boundary:Boundary,passenger:Passenger|undefined,forecast:boolean,trailer?:Trailer,weave?:Weave){
   const spec=e.ride!
   const payload=spec.basket&&(spec.cart||spec.cabin)&&p.baskets.frame(e.id)?
     basketLoad(p,e,v).reduce((kg,id)=>kg+p.object(id).mass(),0):0
@@ -94,7 +95,14 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   let contact=hump&&humpContact(p.speedHumps,spec,from,v)
   const grip=supported?{...v,axles:undefined}:v
   const drive=contact?{...grip,pitch:roadPitch(spec,v.pitch,contact)}:grip
+  const share=weave?steeringShare(weave):1
+  if(weave)m={...m,right:m.right*share}
   const next=v.cartSeat?scoot(p,e,drive,from,m,wet,depth):controls(drive,spec,m,wet,depth,occupied,payload/(e.body?.mass??14))
+  // Sweep the bank through the same clearance and tyre tests as a turn.
+  if(weave){
+    const bank=weave.angle+share*clamp(.43*Math.atan2(next.lateral,9.81),-.206,.206)
+    next.roll=approach(v.roll,clamp(bank,-.21,.21),DT*1.4)
+  }
   // Ease from the powered solution toward the same vehicle's free roll
   // only while loaded tyres cross a rise. Never substitute braking or
   // alter the push stroke on a shopping cart.
@@ -360,7 +368,7 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     v.frontTravel+=pivot?pivot:spec.cabin?distance/Math.cos(steer):distance*next.frontRatio
     if(contact&&distance&&next.speed){
       const after=humpContact(p.speedHumps,spec,fit.p,{yaw:angle,pitch:fit.pitch,roll,steer,springs:v.springs,axles:fit.axles})
-      if(rider)shock+=riderImpulse(e,riderRise(contact,after),next.speed,grade,steer,roll,wet)
+      if(rider)shock+=riderImpulse(e,riderRise(contact,after),next.speed,grade,wet)
       const speed=humpSpeed(spec,contact,after,next.speed,DT/steps,crossing)
       if(load?.delayed)deferred=humpSpeed(spec,contact,after,deferred,DT/steps,crossing)
       fit.axles=after.axles=humpRebound(contact,after)

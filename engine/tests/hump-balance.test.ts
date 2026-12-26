@@ -5,11 +5,12 @@ import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import type {Vec} from '../src/content/schema'
 import {ready} from '../src/kernel/physics'
-import {HZ,type Save} from '../src/kernel/protocol'
+import {HZ,rest,type Save} from '../src/kernel/protocol'
 import {replay} from '../src/kernel/replay'
 import {World} from '../src/kernel/world'
 import {parkingPose} from '../src/systems/chassis'
 import {vehicleBody} from '../src/systems/riding'
+import {amplitude,balanceWindow,losingBalance,rebalance} from '../src/systems/riderBalance'
 import {riderImpulse,riderRise} from '../src/systems/humpWork'
 
 const campus=compile(loadSources('campus'),'campus')
@@ -34,7 +35,7 @@ function descend(id:string,z=482.1){
   return w
 }
 
-test('two-wheel balance / loaded tyre rise, grade, steering and speed govern the impulse',()=>{
+test('two-wheel balance / loaded tyre rise, grade, wetness and speed govern the impulse',()=>{
   const get=(id:string)=>campus.entities.find(e=>e.id==='fleet.'+id)!
   const flat={loose:0,heights:[0,0,0,0] as [number,number,number,number]}
   const raised={...flat,heights:[.012,.012,0,0] as typeof flat.heights}
@@ -42,24 +43,73 @@ test('two-wheel balance / loaded tyre rise, grade, steering and speed govern the
   assert.equal(riderRise(raised,flat),0)
   assert.equal(riderRise({...flat,loose:3},raised),0)
   assert.equal(riderRise(flat,{...raised,loose:3}),0)
-  const hit=(id:string,speed=7,grade=0,steer=0)=>riderImpulse(get(id),.012,speed,grade,steer,0,0)
+  const hit=(id:string,speed=7,grade=0,wet=0)=>riderImpulse(get(id),.012,speed,grade,wet)
   assert.equal(hit('cycle',3),0)
   assert(hit('cycle',7,-.06)>hit('cycle',7,.06))
   assert(hit('blue',7,0,.16)>hit('blue',7))
   for(const id of ['cart','zijing','coach.yuehan'])assert.equal(hit(id,15),0)
 })
 
+test('two-wheel balance / a last catch needs ground contact and works on either side',()=>{
+  const w=new World(campus,true)
+  try{
+    const v={...w.state.vehicles['fleet.blue'],speed:8}
+    for(const side of [-1,1]){
+      const swing={angle:side*.16,rate:side*.52,outside:balanceWindow}
+      const step=(right:number,brake=false,air=0)=>rebalance(swing,0,
+        {...v,axles:{front:0,rear:0,air}},{...rest(),forward:1,right,brake})!
+      assert(losingBalance(step(0),swing.angle))
+      assert(!losingBalance(step(-side),swing.angle))
+      assert(!losingBalance(step(0,true),swing.angle))
+      assert(amplitude(step(-side))<amplitude(step(0)))
+      assert(amplitude(step(side))>amplitude(step(0)))
+      assert.deepEqual(step(-side,false,1),step(0,false,1))
+      assert.deepEqual(step(0,true,3),step(0,false,3))
+    }
+  }finally{w.dispose()}
+})
+
+// Deliberately steer away from each lean, starting at the second group.
+// Change the input only at crossings, so the public recording can replay it.
+function overcorrect(w:World){
+  const a=w.actor,angle=a.weave?.angle??0
+  if(a.p[0]<654||(a.sway??0)<.25||a.transition||!a.riding)return
+  const right=Math.abs(angle)>.015?Math.sign(angle):0
+  if(right!==a.motion.right)w.run({type:'move',forward:1,right})
+}
+
 for(const id of ['fleet.blue','fleet.cycle']){
-  test('Zijing descent / '+id+' can lose balance, separate, slide and settle',()=>{
+  test('Zijing descent / '+id+' can hold full throttle and ride out a left and right swing',()=>{
+    const w=descend(id)
+    try{
+      let low=0,high=0,peak=0
+      for(let i=0;i<17*HZ&&w.actor.p[0]<685;i++){
+        w.advance(1)
+        if(w.actor.p[0]<654)continue
+        const roll=w.state.vehicles[id].roll
+        low=Math.min(low,roll);high=Math.max(high,roll)
+        peak=Math.max(peak,w.actor.sway??0)
+      }
+      assert(w.actor.p[0]>=685&&low<-.08&&high>.08)
+      assert(peak>.7&&(w.actor.sway??0)<peak*.25)
+      assert.equal(w.actor.riding,id)
+      assert(!w.actor.transition&&!w.state.vehicles[id].fall)
+    }finally{w.dispose()}
+  })
+
+  test('Zijing descent / '+id+' can recover late, or separate, slide and settle after repeated overcorrection',()=>{
     const w=descend(id),copy=new World(campus,true)
     try{
       const seq=w.events.seq,stages:Save[]=[]
-      for(let i=0;i<13*HZ;i++){
+      let danger:Save|undefined
+      for(let i=0;i<15*HZ;i++){
+        overcorrect(w)
+        if(!danger&&(w.actor.weave?.outside??0)>1)danger=w.save()
         w.advance(1)
         const a=w.actor
         if(!stages.length&&a.sway&&a.sway>.28)stages.push(w.save())
         if(stages.length===1&&a.transition?.tip){
-          assert(a.p[0]>654&&a.p[0]<659)
+          assert(a.p[0]>662&&a.p[0]<670&&!a.weave&&!a.sway)
           stages.push(w.save())
           w.run({type:'cancel'})
           assert.equal(w.actor.transition?.reversing,false)
@@ -67,6 +117,19 @@ for(const id of ['fleet.blue','fleet.cycle']){
         if(a.stumble){stages.push(w.save());break}
       }
       assert.equal(stages.length,3)
+      assert(danger)
+      // Same late state, one short corrective input, then release.
+      for(const brake of [false,true]){
+        copy.load(danger)
+        const right=brake?0:-Math.sign(copy.actor.weave!.angle)
+        copy.run({type:'move',right,forward:brake?0:1,brake})
+        copy.advance(25)
+        copy.run({type:'move',right:0,forward:1})
+        copy.advance(2*HZ)
+        assert.equal(copy.actor.riding,id)
+        assert(!copy.actor.transition&&!copy.state.vehicles[id].fall)
+        assert((copy.actor.sway??0)<.35)
+      }
       assert(!w.actor.riding&&!w.actor.transition)
       assert.equal(w.state.vehicles[id].fall?.phase,'loose')
       assert.equal(w.actor.stumble?.host,id)
@@ -81,7 +144,10 @@ for(const id of ['fleet.blue','fleet.cycle']){
       assert.equal(w.focus()?.id,id)
       for(const data of stages){
         copy.load(data)
-        copy.advance(w.state.tick-data.state.tick)
+        while(copy.state.tick<w.state.tick){
+          overcorrect(copy)
+          copy.advance(1)
+        }
         assert.equal(copy.state.vehicles[id].fall?.phase,'down')
         assert(!copy.actor.riding&&!copy.actor.stumble)
       }
@@ -93,6 +159,12 @@ for(const id of ['fleet.blue','fleet.cycle']){
         assert.deepEqual(snapshot.state.vehicles[id],end.state.vehicles[id])
         assert.deepEqual(snapshot.objects[id],end.objects[id])
         const bad=structuredClone(stages[0])
+        bad.state.actor.weave!.outside=-.001
+        assert.throws(()=>copy.load(bad),/invalid-vehicle/)
+        bad.state.actor.weave!.outside=0
+        bad.state.actor.weave!.rate=NaN
+        assert.throws(()=>copy.load(bad),/invalid-vehicle/)
+        bad.state.actor.weave=stages[0].state.actor.weave
         bad.state.actor.sway=2
         assert.throws(()=>copy.load(bad),/invalid-vehicle/)
       }

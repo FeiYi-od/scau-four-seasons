@@ -686,7 +686,7 @@ export class View{
       contact,side:sample.side,still:ride?.cabin?0:sample.still,yaw:angle,rain:sample.rain,water:a.water,
       transfer:t&&engage&&(!cartBody||!!seatedCart)?{via:local(t.via),dock:local(t.dock),stage:pose!.stage,gear:pose!.gear,
         rolling:t.rolling,tip:t.tip,equipped:t.equipped||this.player.personalHelmet()}:undefined,
-      stumble:a.stumble&&{side:a.stumble.side,age:(s.tick-a.stumble.since)/HZ},sway:a.sway,
+      stumble:a.stumble&&{side:a.stumble.side,age:(s.tick-a.stumble.since)/HZ},sway:a.weave&&a.weave.angle/.21,
       acceleration:this.acceleration,looking:s.badminton?.entry&&!s.badminton.entry.manualLook&&
         !a.motion.forward&&!a.motion.right?0:sample.looking,hailAge,
       ...{turnRate:sample.turnRate,turnPhase:sample.turnPhase,pivotWeight:sample.pivotWeight},

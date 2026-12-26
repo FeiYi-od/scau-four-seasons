@@ -302,7 +302,7 @@ export function createAvatar(playerData:ArrayBuffer){
     rider.advance(f,dt,root.rotation.x,root.rotation.z)
     exit.advance(f,dt,root)
     const spill=spillPose(f)
-    const swayRisk=ride&&!ride.cabin&&!transfer?clamp(f.sway??0)*Math.sin(f.time*17):0
+    const swayRisk=ride&&!ride.cabin&&!transfer?Math.max(-1,Math.min(1,f.sway??0)):0
     const rolling=!ride?.cabin&&exit.active,brace=exit.balance*exit.energy
     const stowed=!!ride?.hat&&transfer&&transfer.rolling===undefined&&!transfer.equipped
     const gear=stowed?transfer.gear??1:1
@@ -786,7 +786,7 @@ export function createAvatar(playerData:ArrayBuffer){
       trunk.roll*(1-.58*natural)+.68*reference.roll*natural-.221*freeStride*reference.hipRoll-.038*gait.rest+water.roll+line.roll+bank+.026*leading+righting.roll*righting.weight
     // Share the non-cyclic turn between the pelvis and chest. Preserve the
     // lumbar motion recorded between them, including its own timing.
-    const counter=.106*swayRisk-(spill?.side??0)*.237*(spill?.fold??0)
+    const counter=-.075*swayRisk-(spill?.side??0)*.237*(spill?.fold??0)
     const chest=q(lean+openChest+(f.strike?.lean??0),twist*(1-.58*push.weight)+(f.strike?.twist??0),
       counter+lateral*(1-.47*push.weight)+(basket?.tilt??0)+(f.strike?.roll??0)+.115*kickoff)
     const lumbar=reference.lumbarYaw-reference.yaw

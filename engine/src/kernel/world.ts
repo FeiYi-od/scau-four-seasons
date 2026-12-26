@@ -23,6 +23,7 @@ import {advanceCollection,detachForRecovery,fallenInReach,liftBins,patrol,revers
 import {advanceTraffic,reliefSlot} from '../systems/shuttleFoot'
 import {hailPoint} from '../systems/shuttleCall'
 import {boardService,dispatch,journey,services,startService,stopAt,requestPickup,cancelPickup,borrowWheel,returnWheel} from '../systems/shuttleService'
+import {intensity,losingBalance,rebalance} from '../systems/riderBalance'
 import {advanceChassis,parkingPose} from '../systems/chassis'
 import {slideChassis,strike,strikeLoose,type Crash} from '../systems/vehicleImpact'
 import {bikeAngles,calm,imbalance,releasedBike} from '../systems/balance'
@@ -1514,7 +1515,7 @@ export class World{
     this.detach('transfer')
     const a=this.actor
     delete a.stance;delete a.arrivalAim
-    delete a.sway
+    delete a.sway;delete a.weave
     a.transition=t;a.motion=rest();a.v=zero();a.grounded=true
     // mountStart has already checked the vertical correction against the
     // exact ground and swept the full body. Start the first stride there,
@@ -1926,6 +1927,7 @@ export class World{
         moved.set(item.key,item.point)
       }
       a.yaw=wave(a.yaw+wave(yaw-v.yaw))
+      delete a.sway;delete a.weave
       a.p=driver;a.facing=face(yaw);a.motion=rest();a.v=zero();a.grounded=true
       p.place(driver)
       Object.assign(v,parked)
@@ -2272,7 +2274,7 @@ export class World{
       return passage(p,a.p,pose.p,id,sole)||(!p.canStand(pose.p,id,sole)?'clearance':null)
     }:undefined
     const {foot,blocked,scrape,shock}=advanceChassis(p,e,v,from,m,tractionLoss(this.state.weather),occupied,
-      (pos,yaw,roll)=>this.noRide(e,pos,yaw,roll),check,trailer)
+      (pos,yaw,roll)=>this.noRide(e,pos,yaw,roll),check,trailer,a.riding===id&&!t?a.weave:undefined)
     if(spec.cabin){
       const from=v.engine?.gear??0,engine=v.engine=shaft(spec,v,m)
       if(from!==engine.gear&&occupied)
@@ -2324,9 +2326,9 @@ export class World{
       return
     }
     if(shock||a.sway){
-      const demand=(a.sway??0)*Math.exp(-DT/.95)+shock
-      if(demand>.002&&!blocked&&Math.abs(v.speed)>2)a.sway=Math.min(1,demand)
-      else delete a.sway
+      const swing=!blocked&&rebalance(a.weave,shock,v,m)
+      if(swing){a.weave=swing;a.sway=intensity(swing)}
+      else{delete a.sway;delete a.weave}
     }
     p.follow(driver)
     const starting=spec.cart&&norm(a.v)<.075
@@ -2987,8 +2989,8 @@ export class World{
         a.p=pilot(vehicleFoot(p.p(a.riding),r,v.yaw,v.pitch,v.roll),r,v)
         // Test the entire moving exit after Rapier has committed the hub
         // positions. A blocked rider stays aboard and regains control.
-        if(a.sway===1){
-          delete a.sway
+        if(a.weave&&losingBalance(a.weave,v.roll)){
+          delete a.sway;delete a.weave
           if(!this.movement&&!s.collection?.train.length&&Math.abs(v.speed)>3)this.off(true)
         }
       }else if(a.seated&&!a.transition&&s.vehicles[a.seated.host]?.service){

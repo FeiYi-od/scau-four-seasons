@@ -76,6 +76,7 @@ export type Actor=Position & {flight?:import('../systems/tether').Flight;tether?
   loading?:import('../systems/freight').Loading
   /** Normalized two-wheel rider disturbance and the short recovery after separation. */
   sway?:number
+  weave?:import('../systems/riderBalance').Weave
   stumble?:{since:number;side:number;host:string}
   righting?:import('../systems/rightBike').LiftBike
   reach?:import('../systems/reach').Reach
