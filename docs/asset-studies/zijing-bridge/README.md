@@ -2,6 +2,16 @@
 
 [投稿进度](../PROGRESS.md) · [复建方法](https://github.com/FeiYi-od/scau-four-seasons/tree/567ca9afb62f62cd0680c70700087ba5a3009dd0/src/campus/addons/zijing_detail) · [装配偏差](https://github.com/FeiYi-od/scau-four-seasons/blob/567ca9afb62f62cd0680c70700087ba5a3009dd0/docs/model-deviations/zijing-bridge.md) · [车辆接触计算与路测](https://github.com/FeiYi-od/scau-four-seasons/blob/644b00e0e970ff1bd61d3b87a24f49648b58abe6/engine/docs/speed-humps.md)
 
+## 两轮车下坡
+
+[失衡、撑地、扶车再骑实录（13.1 秒，MP4）](zijing-fall.mp4) · [骑行改动](https://github.com/FeiYi-od/scau-four-seasons/commit/eb64ce372ab911513531e0c3b8da22d5549b48a5)
+
+![电动车向一侧滑倒，骑手在另一侧屈膝支撑](rider-landing.jpg)
+
+从紫荆桥向东下坡，起点 X 600、Z 482.1。录屏从 X 623 附近开始，持续按住 W 到失衡。约第 4 秒小蓝冲上四连小带，约第 5 秒骑手撑地，约第 8 秒开始扶车，最后重新跨上车。使用主游戏的碰撞、重力、角色骨架和现有扶车操作，录屏未叠加游戏界面或声音。
+
+同一路段对照测试中，通勤单车、小蓝、moped 和云钛在车道内持续全速下坡时均在第一组四连小带失衡。提前减至约 12 km/h 后保持低速，或从 Z 486.1 处沿低边外侧通过，四款车均能连续通过五组。下表中单车从另一方向上坡，速度和轮胎接触过程也有差异。游戏按骑手重心、轴距、速度、转向、坡度与接触量计算，数据仅用于复现本次模拟。
+
 ## 主游戏过带实测
 
 [四段驾驶实录（18.6 秒，MP4）](zijing-humps.mp4) · [本次引擎改动](https://github.com/FeiYi-od/scau-four-seasons/commit/fabdc495884bf9fd5d1869f2b9a93b89c632333f)
