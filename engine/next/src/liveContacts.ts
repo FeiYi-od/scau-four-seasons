@@ -4,6 +4,7 @@
 // mesh (a bystander must never become a ledge or an invisible step).
 import R from '@dimforge/rapier3d-compat'
 import {Vector3} from 'three'
+import {rotationAt,rotationPath,turningCast,type RotationPath} from './rotatingCast'
 import type {World} from '../../src/kernel/world'
 import {COURTYARD_CAR} from '../../src/kernel/protocol'
 import {personMass} from '../../src/kernel/physics'
@@ -18,7 +19,7 @@ import type {Game} from './sim'
 import type {Ground,P} from './ground'
 
 const idle={x:0,y:0,z:0},upright={...idle,w:1}
-type Peer={id:string,person:boolean,shape:R.Shape,p:P,q:R.Rotation,v:P,r:number}
+type Peer={id:string,person:boolean,shape:R.Shape,p:P,q:R.Rotation,v:P,r:number,arc?:RotationPath,reserved?:P}
 type Hit={id:string,person:boolean,normal1:P,witness1:P,time_of_impact:number,motion:P}
 function turn(q:R.Rotation,p:P){
  return new Vector3(p.x,p.y,p.z).applyQuaternion(q)
@@ -86,6 +87,7 @@ export class LiveContacts{
  }
 
  private peers:Peer[]=[]
+ private swept=false
  private s!:Game
  private recent=new Map<string,number>()
  readonly people:(P&{crouch:number})[]=[]
@@ -103,15 +105,24 @@ export class LiveContacts{
    if(!c||id===this.s.vehicleId||Math.abs(foot[0]-c.x)>15||Math.abs(foot[2]-c.z)>15)return false
    const e=this.w.defs.get(id)
    if(!e?.ride)return false
-   const b=this.w.physics.object(id),shape=b.collider(0).shape
+   const b=this.w.physics.object(id),at=xyz(vehicleBody(foot,e.ride,yaw,pitch,roll))
+   const face=rot(vehicleQ(yaw,pitch,roll))
    const p={x:c.x,y:c.y+c.centre,z:c.z},q=facing(c.yaw)
-   const hit=shape.contactShape(xyz(vehicleBody(foot,e.ride,yaw,pitch,roll)),rot(vehicleQ(yaw,pitch,roll)),c.shape,p,q,.001)
-   if(!hit)return false
-   const prior=shape.contactShape(b.translation(),b.rotation(),c.shape,p,q,.001)
-   return !prior||hit.distance<prior.distance-.000001
+   // A deck profile is split from bonnet to boot. The first panel alone
+   // misses a reversing car and a rear quarter sliding into the driver.
+   // The pieces share the chassis frame. Test separation per piece too.
+   for(let i=0,n=b.numColliders();i<n;i++){
+     const part=b.collider(i)
+     if(part.isSensor()||!part.isEnabled())continue
+     const shape=part.shape,hit=shape.contactShape(at,face,c.shape,p,q,.001)
+     if(!hit)continue
+     const prior=shape.contactShape(b.translation(),b.rotation(),c.shape,p,q,.001)
+     if(!prior||hit.distance<prior.distance-.000001)return true
+   }
+   return false
  }
  begin(s:Game){
-   this.s=s;this.peers.length=this.people.length=0;this.struck.clear()
+   this.s=s;this.peers.length=this.people.length=0;this.struck.clear();this.swept=false
    if(this.spare&&this.spare!==s.car&&close(this.spare,s.car,18))
      this.peers.push(motorPeer(this.spare,COURTYARD_CAR))
    for(const {id,collider:c,body} of this.w.physics.walkingBodies()){
@@ -128,7 +139,8 @@ export class LiveContacts{
      const p=body.translation(),r=Math.hypot(...e.body.size)/2
      if(this.parked?.has(id)&&!close(p,s.car,s.car.dims.length/2+1+r))continue
      if(!close(p,s.p,4+r)&&!close(p,s.car,s.car.dims.length/2+3+r))continue
-     let v=propose(body,p)
+     const reserved=propose(body,p)
+     let v=reserved
      const slide=this.w.state.vehicles[id]?.coast?.slide
      // A halted incoming sweep still owns momentum at the contact. Only
      // extrapolate it toward us. Guessing free space behind a blocked
@@ -136,11 +148,19 @@ export class LiveContacts{
      if(slide&&slide.x*(s.car.x-p.x)+slide.z*(s.car.z-p.z)>0&&
         Math.hypot(v.x,v.z)+.0004<Math.hypot(slide.x,slide.z)/90)
        v={x:slide.x/90,y:v.y,z:slide.z/90}
+     const q=body.rotation()
+     // A slide that stops against a wall can still have a final turn.
+     const arc=body.isKinematic()?rotationPath(q,body.nextRotation()):undefined
+     // A second contact can catch a rear corner even after the other
+     // driver has stopped. Limit the extra queries to adjacent cabins.
+     const adjacent=e.ride?.cabin&&close(p,s.car,s.car.dims.length/2+r+1)
+     const sweep=arc||slide||adjacent?reserved:undefined
+     if(sweep)this.swept=true
      for(let j=0;j<body.numColliders();j++){
        const c=body.collider(j)
        if(c.isSensor()||!c.isEnabled())continue
        const u=body.isDynamic()?body.linvel():undefined
-       this.peers.push({id,person:false,p,q:body.rotation(),shape:c.shape,r,
+       this.peers.push({id,person:false,p,q,arc,reserved:sweep,shape:c.shape,r,
          v:u?{x:u.x/90,y:u.y/90,z:u.z/90}:v})
      }
    }
@@ -188,6 +208,14 @@ export class LiveContacts{
         Math.abs(a.p.z-p.z)>r+Math.abs(v.z)+Math.abs(a.v.z))continue
      const u=a.v,at=start?{x:a.p.x+u.x*start,y:a.p.y+u.y*start,z:a.p.z+u.z*start}:a.p
      const d=span===1?u:{x:u.x*span,y:u.y*span,z:u.z*span}
+     if(a.arc&&shape instanceof R.RoundCuboid){
+       const contact=turningCast(a.arc,a.r,a.shape,at,d,shape,p,q,v,gap,limit,start,span)
+       if(contact){
+         first={id:a.id,person:false,...contact}
+         limit=contact.time_of_impact
+       }
+       continue
+     }
      const h=a.shape.castShape(at,a.q,d,shape,p,q,v,gap,limit,false)
      if(!h)continue
      const n=turn(a.q,h.normal1),t=h.time_of_impact
@@ -198,15 +226,46 @@ export class LiveContacts{
    }
    return first
  }
+ // A sweep resolves the first contact. A rotating car may then put a
+ // different panel across the remaining tangent. Resolve that small
+ // positional error against the reserved pose, without a second impact.
+ clearPanels(to:P,q:R.Rotation,shape:R.Shape,range:number,end:number){
+   if(!this.swept)return
+   let nx=0,nz=0
+   for(let pass=0;pass<3;pass++){
+     let depth=0,dx=0,dz=0
+     for(const a of this.peers){
+       if(!a.reserved||!close(to,a.p,range+a.r+1))continue
+       const u=a.reserved,pos={x:a.p.x+u.x*end,y:a.p.y+u.y*end,z:a.p.z+u.z*end}
+       const h=a.shape.contactShape(pos,a.arc?rotationAt(a.arc,end):a.q,shape,to,q,.001)
+       if(!h||h.distance>=.001-depth)continue
+       const {x,z}=h.normal1,l=x*x+z*z
+       if(l<.1)continue
+       depth=.001-h.distance
+       dx=x;dz=z
+     }
+     if(!depth)break
+     // With another chassis at our back the second projection can
+     // undo the first. Follow the first plane's tangent at this corner.
+     const dot=Math.min(0,dx*nx+dz*nz),x=dx-nx*dot,z=dz-nz*dot
+     const along=x*dx+z*dz
+     if(along<.01)break
+     const k=Math.min(depth/along,.085/Math.sqrt(along))
+     to.x+=k*x;to.z+=k*z
+     const l=Math.hypot(dx,dz)
+     nx=dx/l;nz=dz/l
+   }
+ }
  // Steering around a stationary bystander must not sweep a rear corner
  // into them even when the centre barely moved. Always permit separation.
  turns(p:P,q:R.Rotation,to:P,yaw:R.Rotation,shape:R.Shape,range:number,end:number){
    for(const a of this.peers){
      if(!close(to,a.p,range+a.r+1))continue
-     const pos={x:a.p.x+a.v.x*end,y:a.p.y+a.v.y*end,z:a.p.z+a.v.z*end}
-     const h=a.shape.contactShape(pos,a.q,shape,to,yaw,0)
-     if(!h||h.distance>=-.001)continue
-     const prev=a.shape.contactShape(pos,a.q,shape,p,q,0)
+     const u=a.reserved??a.v,pos={x:a.p.x+u.x*end,y:a.p.y+u.y*end,z:a.p.z+u.z*end}
+     const face=a.arc?rotationAt(a.arc,end):a.q
+     const h=a.shape.contactShape(pos,face,shape,to,yaw,.001)
+     if(!h||h.distance>=(a.reserved ? .0005 : -.001))continue
+     const prev=a.shape.contactShape(pos,face,shape,p,q,.001)
      if(!prev||h.distance<prev.distance-.0001)return false
    }
    return true
@@ -266,6 +325,12 @@ export class LiveContacts{
    const other=this.w.state.vehicles[hit.id]
    if(!other)return
    const u=other.fall?this.w.physics.object(hit.id).velocityAtPoint(hit.witness1):xyz(velocity(other))
+   const spin=other.coast?.slide?.spin
+   if(spin&&!other.fall){
+     const centre=this.w.physics.object(hit.id).translation()
+     u.x+=spin*(hit.witness1.z-centre.z)
+     u.z-=spin*(hit.witness1.x-centre.x)
+   }
    const closing=Math.max(0,(u.x-v.x)*n.x+(u.z-v.z)*n.z)
    if(closing<.01&&(other.coast||other.fall?.phase==='loose'))return {x:v.x,z:v.z,closing:0}
    const at:Vec=[p.x+v.x*dt*t,p.y,p.z+v.z*dt*t]

@@ -166,13 +166,19 @@ export function slideChassis(p:Physics,e:Entity,v:Vehicle,wet:number,boundary:Bo
       // The empty bike's handlebar sweep is wider than its parked shape.
       // Permit release of this contact only while the gap is increasing.
       const o=p.object(hit)??p.contactShape(hit),centre=vehicleBody(at,s,a,b,c)
-      const other=p.contactShape(hit)?.shape
+      const other=p.contactShape(hit)
       if(!o||!other)return hit
-      const q=o.rotation(),pos=o.translation()
-      const body=p.object(e.id),shell=body.collider(0).shape
-      const prev=shell.contactShape(body.translation(),body.rotation(),other,pos,q,.38)
-      const next=shell.contactShape(xyz(centre),rot(vehicleQ(a,b,c)),other,pos,q,.38)
-      if(prev&&(!next||next.distance>prev.distance+.000001)&&(!next||next.distance>=-.002))
+      const body=p.object(e.id),near=p.sections(e.id)??[body.collider(0)],far=p.sections(hit)??[other]
+      const q=o.rotation(),pos=o.translation(),from=body.translation(),facing=body.rotation()
+      const to=xyz(centre),angle=rot(vehicleQ(a,b,c))
+      let prev=.38,next=.38
+      for(const part of near)for(const peer of far){
+        const old=part.shape.contactShape(from,facing,peer.shape,pos,q,.38)
+        const test=part.shape.contactShape(to,angle,peer.shape,pos,q,.38)
+        if(old)prev=Math.min(prev,old.distance)
+        if(test)next=Math.min(next,test.distance)
+      }
+      if(next>prev+.000001&&next>=-.002)
         return vehicleClearance(p,e,at,a,b,v.steer,false,c,[...ids,hit])
       return hit
     }
@@ -229,7 +235,22 @@ export function slideChassis(p:Physics,e:Entity,v:Vehicle,wet:number,boundary:Bo
 export function strikeLoose(p:Physics,v:Vehicle,request:Crash,steer:number){
   const {a,b,occupied,incoming}=request
   const source=p.object(a.id),receiver=p.object(b.id)
-  const hit=source.collider(0).contactCollider(receiver.collider(0),.23)
+  // A segmented saloon's first collider ends at the bonnet. The boot
+  // may be the only part in contact when reversing into a loose frame.
+  // Resolve the closest pair once so adjacent strips do not double-hit.
+  const centre=source.isKinematic()?source.nextTranslation():source.translation()
+  const facing=source.isKinematic()?source.nextRotation():source.rotation()
+  let hit
+  for(let i=0,n=source.numColliders();i<n;i++){
+    const face=source.collider(i)
+    if(face.isSensor()||!face.isEnabled())continue
+    for(let j=0,m=receiver.numColliders();j<m;j++){
+      const part=receiver.collider(j)
+      if(part.isSensor()||!part.isEnabled())continue
+      const pair=face.shape.contactShape(centre,facing,part.shape,part.translation(),part.rotation(),.23)
+      if(pair&&(!hit||pair.distance<hit.distance))hit=pair
+    }
+  }
   if(!hit)return
   const own=chassisMass(a,occupied),limit=Math.max(2.55,a.ride!.maxSpeed)
   return looseImpulse(p,b,steer,vec(hit.normal1),vec(hit.point2),incoming,v.yaw,own,occupied,

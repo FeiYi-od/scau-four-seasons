@@ -40,6 +40,19 @@ export class Motor{
     }
     return {...off(this,this.yaw,x,z),y:this.y+y+this.roll*x-this.pitch*z}
   }
+  // A sloped trunk can acquire a millimetre of overlap as the springs
+  // settle. The first reverse step may be shorter than that overlap.
+  // Only release an outward motion and recheck the entire corrected pose.
+  private separate(g:Ground,part:R.Collider,from:R.Vector,to:R.Vector,q:R.Rotation,range:number,end:number){
+    const old=part.contactShape(this.shape,from,q,.0001)
+    if(!old||old.distance>0||old.distance<-.012)return false
+    const {x,z}=old.normal1,l=x*x+z*z
+    if(l<.25||x*(to.x-from.x)+z*(to.z-from.z)<=.000001)return false
+    const k=(.0015-old.distance)/l
+    to.x+=x*k;to.z+=z*k
+    return !g.world.intersectionWithShape(to,q,this.shape,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)&&
+      (!g.live||g.live.turns(from,q,to,q,this.shape,range,end))
+  }
   private integrate(g:Ground,dt:number,sub:number,occupied:boolean,throttle:number){
     const yaw=this.yaw+dt*this.omega
     const q=off(this,yaw,this.side*dt,this.speed*dt)
@@ -90,6 +103,7 @@ export class Motor{
       }
     }
     const to={x:this.x+v.x,y:from.y,z:this.z+v.z}
+    g.live?.clearPanels(to,angle,this.shape,range,(sub+1)/2)
     const turn=rot(yaw)
     if((!g.live||yaw===this.yaw||g.live.turns(from,angle,to,turn,this.shape,range,(sub+1)/2))&&
        !g.world.intersectionWithShape(to,turn,this.shape,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)){
@@ -97,6 +111,9 @@ export class Motor{
     }else{
       const overlap=g.world.intersectionWithShape(to,angle,this.shape,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)
       if(!overlap){this.x=to.x;this.z=to.z}
+      else if(this.separate(g,overlap,from,to,angle,range,(sub+1)/2)){
+        this.x=to.x;this.z=to.z
+      }
       // A tumbling load may have rotated into our *starting* volume.
       // Hold position for the solver without applying a second impulse.
       else if(!reacted||peer||overlap.handle!==fixed?.collider.handle){

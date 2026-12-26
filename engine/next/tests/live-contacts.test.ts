@@ -15,7 +15,7 @@ import {COURTYARD_CAR} from '../../src/kernel/protocol'
 import {delta,vec,yawQ,forward,vadd,mul} from '../../src/kernel/math'
 import {activities} from '../src/activities'
 import {vehicleBody,vehicleQ} from '../../src/systems/riding'
-import {bumperExchange,contactPatch} from '../../src/systems/vehicleImpact'
+import {bumperExchange,contactPatch,strikeLoose} from '../../src/systems/vehicleImpact'
 import {Ground,rot,type Box} from '../src/ground'
 import {Game,blank} from '../src/sim'
 import {campusContacts} from '../src/campusContacts'
@@ -313,6 +313,27 @@ function controls(f:ReturnType<typeof setup>){
  }
  return input
 }
+// Do not assume that the first strip reaches both ends of a saloon.
+// Read the actual world poses independently of the movement cast.
+function bumperGap(c:Game['car'],body:R.RigidBody){
+ const p={x:c.x,y:c.y+c.centre,z:c.z},q=rot(c.yaw)
+ let gap=1
+ for(let i=0;i<body.numColliders();i++){
+   const part=body.collider(i)
+   if(part.isSensor()||!part.isEnabled())continue
+   const hit=c.shape.contactShape(p,q,part.shape,part.translation(),part.rotation(),gap)
+   if(hit)gap=Math.min(gap,hit.distance)
+ }
+ return gap
+}
+function bodyGap(a:R.RigidBody,b:R.RigidBody){
+ let gap=1
+ for(let i=0;i<a.numColliders();i++)for(let j=0;j<b.numColliders();j++){
+   const h=a.collider(i).contactCollider(b.collider(j),gap)
+   if(h)gap=Math.min(gap,h.distance)
+ }
+ return gap
+}
 function road(driver='so7'){
  const sx=754,sz=557
  const f=setup(driver,sx,sz),{c,w}=f
@@ -324,10 +345,9 @@ function road(driver='so7'){
    const at=start+depth+space
    w.physics.warp(id,vehicleBody([sx+dx,h,at],e.ride!,angle,0,0),yawQ(angle))
    Object.assign(v,{yaw:angle,pitch:0,roll:0})
-   const body=w.physics.object(id),shape=body.collider(0),z0=body.translation().z
-   const gap=()=>c.shape.contactShape({x:c.x,y:c.y+c.centre,z:c.z},rot(c.yaw),
-     shape.shape,body.translation(),body.rotation(),1)?.distance??1
-   return {v,shape,end:at+depth,gap,travel:()=>body.translation().z-z0}
+   const body=w.physics.object(id),z0=body.translation().z
+   const gap=()=>bumperGap(c,body)
+   return {v,body,end:at+depth,gap,travel:()=>body.translation().z-z0}
  }
  const step=(n:number,move=0,brake=false,inspect?:()=>void)=>{
    Object.assign(input,{move,brake})
@@ -383,6 +403,73 @@ test('An approaching coach transfers momentum even with driver speed '+approach,
  }finally{clear()}
 })
 
+// A car sliding with its boot first can move nearly a quarter metre on
+// a campus tick that has no motor step. The rear and side pieces must
+// stop the chassis while the incoming velocity reaches the next solve.
+for(const [driver,pace] of [['so7',14],['coach',21]] as const)
+test('A sliding saloon arriving tail first cannot enter the front of '+driver,t=>{
+ const {w,c,park,ride,step,clear}=road(driver)
+ try{
+   const peer=park(first,1.07,0,Math.PI)
+   assert(w.physics.object(first).numColliders()>1)
+   peer.v.coast={cause:1,slide:{x:0,z:-pace,spin:0,source:bike}}
+   peer.v.speed=pace
+   ride(0)
+   let gap=1,back=0
+   const seq=w.events.seq
+   step(36,0,false,()=>{gap=Math.min(gap,peer.gap());back=Math.min(back,c.speed)})
+   t.diagnostic(JSON.stringify({pace,gap,back}))
+   assert(gap>=-.001&&gap<.04,'closest section '+gap)
+   assert(back<-.35,'an approaching car must change the driver velocity')
+   assert.equal(w.events.since(seq).events.filter(e=>e.subject===first&&e.type==='vehicle.displaced').length,1)
+ }finally{clear()}
+})
+
+for(const [driver,speed,offset,angle] of [
+ ['coach',7,0,45],['hsparcel42',14,.72,135],['coach',21,0,120],['so7',21,-1.19,135],
+ ['so7',14,-1.19,-90],['coach',21,-1.19,75]
+] as const)test('Glancing contact keeps rotating panels outside '+driver+' at '+angle+' degrees',t=>{
+ const {c,park,ride,step,clear}=road(driver)
+ try{
+   assert.equal(c.mount?.id??'so7',driver)
+   const other=park(first,1.07,offset,angle*Math.PI/180)
+   other.v.coast={cause:1,slide:{x:0,z:-speed,spin:0,source:bike}}
+   other.v.speed=speed
+   ride(speed)
+   let gap=1,rotation=0
+   step(132,0,false,()=>{
+     gap=Math.min(gap,other.gap())
+     rotation=Math.max(rotation,Math.abs(Math.sin(other.v.yaw-angle*Math.PI/180)))
+   })
+   t.diagnostic(JSON.stringify({gap,rotation}))
+   assert(rotation>.04)
+   assert(gap>=-.001&&gap<.05)
+ }finally{clear()}
+})
+
+test('Backing a segmented saloon into a loose two-wheeler contacts the boot once',()=>{
+ const {w,clear}=setup()
+ try{
+   const p=w.physics,a=w.defs.get(first)!,b=w.defs.get(bike)!
+   assert(a.body?.shape==='box'&&b.body?.shape==='box')
+   const v=w.state.vehicles[first]
+   v.yaw=0
+   p.warp(first,vehicleBody([754,h,557],a.ride!,0,0,0),yawQ(0))
+   p.warp(bike,vehicleBody([754,h,557+(a.body.size[2]+b.body.size[2])*.5-.046],b.ride!,0,0,0),yawQ(0))
+   p.balance(b,'loose')
+   p.world.propagateModifiedBodyPositionsToColliders()
+   const frame=p.object(bike)
+   assert(!p.object(first).collider(0).contactCollider(frame.collider(0),.23))
+   const tail=p.object(first).collider(p.object(first).numColliders()-1)
+   assert(tail.contactCollider(frame.collider(0),.003))
+   assert(!strikeLoose(p,v,{a,b,occupied:true,incoming:[0,0,-3]},0))
+   assert.equal(frame.linvel().z,0)
+   const hit=strikeLoose(p,v,{a,b,occupied:true,incoming:[0,0,3]},0)
+   assert(hit&&hit.impulse>0&&frame.linvel().z>.1)
+   assert(v.speed<0&&v.speed>-3)
+ }finally{clear()}
+})
+
 test('Offset bumper contact deflects both the truck and the approaching coach',()=>{
  const {c,park,ride,step,clear,g,w}=road('coach')
  try{
@@ -411,7 +498,7 @@ for(const pinned of [false,true])test('Two successive bumpers share pressure '+(
    }
    ride(0)
    let gap=1
-   step(218,1,false,()=>{gap=Math.min(gap,a.gap(),a.shape.contactCollider(b.shape,1)?.distance??1)})
+   step(218,1,false,()=>{gap=Math.min(gap,a.gap(),bodyGap(a.body,b.body))})
    const last=c.z,push=b.travel()
    assert(gap>-.005)
    if(pinned){
@@ -584,9 +671,7 @@ test('An oblique hit between the actual parked saloons releases both bumpers',t=
      Object.assign(input,{move,left,brake})
      for(let j=0;j<n;j++){
        w.step()
-       const h=c.shape.contactShape({x:c.x,y:c.y+c.centre,z:c.z},rot(c.yaw),
-         b.collider(0).shape,b.translation(),b.rotation(),1)
-       if(h)gap=Math.min(gap,h.distance)
+       gap=Math.min(gap,bumperGap(c,b))
        if(done())break
      }
    }
@@ -631,8 +716,15 @@ test('The four bays lead through brush to a trunk, then allow reverse under pres
    assert(drag>.35&&travel>2)
    assert(z<z0-3.7&&z>z0-4.6,'past the low plants, short of the trunk')
    assert(Math.abs(c.speed)<.04)
-   const nose=c.at(0,0,c.dims.length/2)
-   assert(Math.hypot(nose.x+1215.7,nose.z+197.8)<.86)
+   // A quarter-panel hit changes which end of the bumper reaches the
+   // trunk. Measure the actual bumper against this tree's mesh.
+   const stop=Array.from(g.names).filter(([,id])=>id==='surface.trunk.-38.-7')
+     .map(([key])=>g.world.getCollider(key).contactShape(c.shape,
+       {x,y:c.y+c.centre,z},rot(c.yaw),.012))
+     .find(h=>h&&Math.hypot(h.point1.x+1215.7,h.point1.z+197.8)<.3)
+   assert(stop&&stop.distance>-.002)
+   const nose=(stop.point2.x-x)*Math.sin(c.yaw)+(stop.point2.z-z)*Math.cos(c.yaw)
+   assert(nose>c.dims.length/2-.18)
    step(180,1)
    assert(Math.hypot(c.x-x,c.z-z)<.015,'no creeping into the tree')
    step(87,0,0,true);step(145,-1)
