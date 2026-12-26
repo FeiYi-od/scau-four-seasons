@@ -84,7 +84,9 @@ export async function connect(w:World,view:View,student:CampusBody,atLink=false)
  },traffic:()=>traffic(runtime.game()),vehicle:()=>runtime.game().vehicleId,riding:()=>{
    const s=runtime.game()
    return {phase:s.trip?'transfer':s.ride?'riding':Math.abs(s.car.speed)>.1?'coasting':'parked',speed:s.car.speed}
- },tick:(travelled)=>{
+ },bumper:(id,p,yaw,pitch,roll)=>runtime.game().g.live?.bumper(id,p,yaw,pitch,roll)??false,
+ dryMass:e=>runtime.game().g.live?.mass?.(e),releaseVehicle:id=>runtime.game().g.live?.released?.(id),
+ tick:(travelled)=>{
    if(travelled){activity.reset();runtime.restart();arrive();clock.reset()}
    if(!blocked()||travelled)view.movementPose=undefined
    if(blocked())runtime.settle()

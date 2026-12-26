@@ -11,6 +11,11 @@ import {Cover} from '../../src/content/cover'
 import {Finishes} from '../../src/content/finishes'
 import {ContactLayers,layerFiles} from '../../src/content/contactLayers'
 
+// Parked detail is climbable on foot, including windows and mirrors.
+// A rolling chassis always uses the live bumper, before and after waking
+// a parked vehicle. Switching back to a wider parked skin must not trap it.
+export const footShell=0x0002ffff
+export const drivingQuery=0x0001fffd
 export type P={x:number,y:number,z:number}
 export type XZ=Pick<P,'x'|'z'>
 export type Trim={structures?:Record<string,number[][]>;sources?:Record<string,string>;crowns?:Record<string,number[][]>;boxes:Box[];fittings?:Record<string,Box[]>;panels:number[][];banisters?:number[][];rails?:[number,number,number,number,number][]}
@@ -109,8 +114,8 @@ export class Ground{
    this.tiles.pending.clear()
    this.generation++
  }
- floor(x:number,z:number,top:number,depth=4,flags?:R.QueryFilterFlags){
-   const h=this.world.castRay(new R.Ray({x,y:top,z},down),depth,false,flags)
+ floor(x:number,z:number,top:number,depth=4,flags?:R.QueryFilterFlags,groups?:number){
+   const h=this.world.castRay(new R.Ray({x,y:top,z},down),depth,false,flags,groups)
    return h?top-h.timeOfImpact:-Infinity
  }
  kind(p:XZ){

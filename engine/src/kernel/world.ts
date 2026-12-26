@@ -6,7 +6,7 @@ import {envelope} from '../content/lathe'
 import {strokeAt} from '../systems/swimming'
 import {playerSensorPoint} from './zones'
 import {History,matches,type Fact,type Origin} from './events'
-import {DT,HZ,REST_TICKS,EYE,G,HEIGHT,RADIUS,checkCommand,rest,type Cmd,type Request,type TravelState,type Save,type Position,type Recording} from './protocol'
+import {COURTYARD_CAR,DT,HZ,REST_TICKS,EYE,G,HEIGHT,RADIUS,checkCommand,rest,type Vehicle,type Cmd,type Request,type TravelState,type Save,type Position,type Recording} from './protocol'
 import {validateSave} from './restore'
 import {panelAim,panelBlocker,panelPose,shelfGrip} from '../systems/panels'
 import {connected,flightTicks,lineReach,lineSight,pickLine,pullLine,socket,spare,steerFlight,wrist,type Cable,type Wrist} from '../systems/tether'
@@ -2122,17 +2122,21 @@ export class World{
     this.collisions.push({a,b,incoming,occupied,cause})
     return true
   }
-  private impactReceiver(id:string,from:string){
+  private impactReceiver(id:string,from:string,withDriver=false){
     const a=this.actor,v=this.state.vehicles[id]
-    return !!v&&id!==from&&!v.service&&!this.guestFleet?.ids.has(id)&&!this.physics.stored.has(id)&&
+    const bus=v?.service
+    return !!v&&id!==from&&(!bus||withDriver&&(bus.phase==='driving'||bus.phase==='braking'))&&
+      !this.guestFleet?.ids.has(id)&&!this.physics.stored.has(id)&&
       a.riding!==id&&a.seated?.host!==id&&a.transition?.host!==id&&a.loading?.host!==id&&
       a.righting?.id!==id&&this.movement?.vehicle()!==id
   }
+  private readonly pressure=new WeakMap<Vehicle,{from:string;tick:number}>()
+  private readonly serviceBrake=new WeakMap<Vehicle,number>()
   // Called after a real movement sweep, at the same point in the tick
   // as native vehicle contacts. Neither path advances the receiver twice.
   movementImpact(a:ImpactSource,id:string,at:Vec,normal:Vec){
     const b=this.defs.get(id),v=this.state.vehicles[id]
-    if(!b?.ride||!this.impactReceiver(id,a.id))return
+    if(!b?.ride||!this.impactReceiver(id,a.id,!!a.motor))return
     let post:Vec|undefined
     const respond=(p:Vec)=>{post=p}
     if(v.fall){
@@ -2142,7 +2146,22 @@ export class World{
     }else{
       const result=strikeFrom(this.physics,a,b,v,respond)
       if(!result)return
+      // A route driver absorbs the longitudinal impulse and brakes.
+      // The route still owns steering and stops. No passive slide under a
+      // second controller, and an open boarding door remains interlocked.
+      if(v.service){
+        const tick=this.state.tick
+        const speed=dot([result.slide.x,0,result.slide.z],forward(v.yaw))
+        v.speed=clamp(speed,-Math.max(2.55,-v.speed),b.ride.maxSpeed)
+        v.service.brake=true;v.service.throttle=0
+        if((this.serviceBrake.get(v)??-1)<tick)
+          this.emit('vehicle.displaced',id,a.id,result.data,v.service.cause)
+        this.serviceBrake.set(v,tick+Math.round(.45*HZ))
+        return post
+      }
       this.displace(b,a.id,result)
+      if(a.motor&&a.occupied&&b.ride.cabin&&a.motor.throttle*dot(forward(a.yaw),result.data.normal)>.18)
+        this.pressure.set(v,{from:a.id,tick:this.state.tick})
     }
     return post
   }
@@ -2246,10 +2265,43 @@ export class World{
       this.emit('vehicle.parked',id,'player',{odometer:v.odometer,side},cause)
     }
   }
+  // Resolve the next bumper immediately while a driver is supplying
+  // torque. A delayed impact would delete the middle car's velocity and
+  // require breaking static friction from scratch every 90 Hz tick.
+  private pushNext(e:Entity,v:Vehicle,other:string,incoming:Vec,tick:number){
+    const b=this.defs.get(other),w=this.state.vehicles[other],slide=v.coast?.slide
+    if(!slide||slide.source===other||!e.ride?.cabin||!b?.ride?.cabin||e.body?.shape!=='box'||
+       !this.impactReceiver(other,e.id)||w.fall)return false
+    const p=vec(this.physics.object(e.id).nextTranslation()),mass=this.movement?.dryMass?.(e)??chassisMass(e,false)
+    let after:Vec|undefined
+    const result=strikeFrom(this.physics,{id:e.id,p,size:e.body.size,yaw:v.yaw,mass,occupied:false,incoming,
+      motor:{spin:slide.spin,throttle:0,receiverMass:this.movement?.dryMass?.(b),react:spin=>{slide.spin=spin}}},
+      b,w,post=>{after=post})
+    if(!after)return false
+    if(result){
+      this.displace(b,e.id,result,v.coast!.cause)
+      this.pressure.set(w,{from:e.id,tick})
+      this.movement?.releaseVehicle?.(other)
+    }
+    slide.x=after[0];slide.z=after[2]
+    const limit=Math.max(e.ride.maxSpeed,2.55)
+    v.speed=clamp(dot(after,forward(v.yaw)),-limit,limit)
+    return norm(after)>.01||Math.abs(slide.spin)>.02
+  }
   private passiveSlide(e:Entity){
     const id=e.id,v=this.state.vehicles[id],link=v.coast!.cause
+    const contact=this.pressure.get(v)
+    const age=contact&&contact.from===v.coast!.slide!.source?this.state.tick-contact.tick:Infinity
+    const pressure=age>=0?clamp((14-age)/8):0
+    const motor=this.movement,driver=motor?.vehicle()??COURTYARD_CAR
     const {blocked,velocity,stop}=slideChassis(this.physics,e,v,tractionLoss(this.state.weather),
-      (pos,yaw,roll)=>this.noRide(e,pos,yaw,roll))
+      (pos,yaw,roll,pitch)=>this.noRide(e,pos,yaw,roll)||
+        (motor?.bumper?.(id,pos,yaw,pitch,roll)?driver:undefined),pressure)
+    // A 90 Hz incoming chassis can reach the 60 Hz driver's patch first.
+    // Its sweep has already kept the safe fraction. Keep its velocity for
+    // the pair solve instead of spending all its momentum on a static hit.
+    if(motor?.bumper&&blocked===driver&&norm(velocity)>.026)return
+    if(pressure&&contact&&blocked&&this.pushNext(e,v,blocked,velocity,contact.tick))return
     if(blocked){
       const speed=norm(velocity)
       const cause=speed>2.25?this.emit('vehicle.impact',id,blocked,{speed,
@@ -2265,6 +2317,11 @@ export class World{
   private rideShuttle(id:string){
     const bus=this.state.vehicles[id].service!
     if(this.actor.seated?.host!==id&&bus.phase!=='boarding')this.physics.ensure(this.physics.p(id))
+    if((bus.phase==='driving'||bus.phase==='braking')&&
+       (this.serviceBrake.get(this.state.vehicles[id])??-1)>this.state.tick){
+      this.drive(id,undefined,{...rest(),brake:true})
+      return
+    }
     const controls=dispatch(this,id,bus,(...args)=>this.emit(...args))
     if(controls)this.drive(id,undefined,controls)
     else if(bus.phase==='boarding'&&bus.drop===bus.stop&&!this.actor.transition&&this.state.tick-bus.since>=HZ*5.64){
@@ -2889,6 +2946,8 @@ export class World{
   // Optional locomotion provider. The world keeps command processing,
   // streaming, contacts and destinations on the normal simulation clock.
   movement?:{vehicle:()=>string|undefined,
+    bumper?:(id:string,p:Vec,yaw:number,pitch:number,roll:number)=>boolean,
+    dryMass?:(e:Entity)=>number|undefined,releaseVehicle?:(id:string)=>void,
     // A carried rigid body and both of its wrists must be advanced by
     // one controller, as must buoyancy and a swimming capsule. Decide
     // after requests (a grab/drop may have completed on this very tick).

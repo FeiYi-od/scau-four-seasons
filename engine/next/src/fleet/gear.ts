@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import R from '@dimforge/rapier3d-compat'
 import {Axles,Patch} from '../tyres'
-import {Ground,clamp,off,approach} from '../ground'
+import {Ground,clamp,off,approach,drivingQuery} from '../ground'
 import type {Motor} from '../drive'
 import type {Mount} from './schema'
 
@@ -14,7 +14,7 @@ const profiles={
  trike:[365,1420,11,.62,.49],cart:[88,190,3.8,.84,.54],
  tractor:[1930,6450,9,.69,.59],race:[791,9080,37,.51,.28]
 }
-function tune(m:Mount){
+export function tune(m:Mount){
  if(m.id==='hsparcel42')return [3640,12300,17,.64,.79]
  if(m.id==='s76zijing')return [2650,9600,12,.63,.72]
  if(m.pedals)return [82,219,8.4,.66,.71]
@@ -54,7 +54,7 @@ export class RunningGear extends Axles {
    if(n<this.patches.length){
      for(const z of [-this.base*.4,0,this.base*.4]){
        const q=off(c,c.yaw,0,z),y=c.y-c.pitch*z
-       lift=Math.max(lift,g.floor(q.x,q.z,y+.32,.83,R.QueryFilterFlags.EXCLUDE_SENSORS)-y-.108)
+       lift=Math.max(lift,g.floor(q.x,q.z,y+.32,.83,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)-y-.108)
      }
    }
    if(lift>0){

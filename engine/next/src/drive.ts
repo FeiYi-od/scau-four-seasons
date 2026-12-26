@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import R from '@dimforge/rapier3d-compat'
-import {Ground,rot,off,clamp,approach,type XZ} from './ground'
+import {Ground,rot,off,clamp,approach,drivingQuery,type XZ} from './ground'
 import {rig} from './hardpoints'
 import {RunningGear} from './fleet/gear'
 import type {Mount} from './fleet/schema'
@@ -40,12 +40,12 @@ export class Motor{
     }
     return {...off(this,this.yaw,x,z),y:this.y+y+this.roll*x-this.pitch*z}
   }
-  private integrate(g:Ground,dt:number,sub:number,occupied:boolean){
+  private integrate(g:Ground,dt:number,sub:number,occupied:boolean,throttle:number){
     const yaw=this.yaw+dt*this.omega
     const q=off(this,yaw,this.side*dt,this.speed*dt)
     const from={x:this.x,y:this.y+this.centre,z:this.z},v={x:q.x-this.x,y:0,z:q.z-this.z}
     const angle=rot(this.yaw),range=Math.hypot(this.dims.length,this.dims.width)/2
-    const fixed=g.world.castShape(from,angle,v,this.shape,.002,1,false,R.QueryFilterFlags.EXCLUDE_SENSORS)
+    const fixed=g.world.castShape(from,angle,v,this.shape,.002,1,false,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)
     const peer=g.live?.cast(from,angle,v,this.shape,range,.002,fixed?.time_of_impact??1,sub/2,.5)
     const hit=peer??fixed
     let reacted=false
@@ -56,9 +56,10 @@ export class Motor{
       const raw=hit.normal1,d=Math.hypot(raw.x,raw.z)
       const n=d>.18?{x:raw.x/d,z:raw.z/d}:raw
       const t=clamp(hit.time_of_impact-.012)
-      const into=Math.min(0,n.x*v.x+n.z*v.z)
+      const moving=peer&&!peer.person?peer.motion:undefined
+      const into=Math.min(0,n.x*(v.x-(moving?.x??0))+n.z*(v.z-(moving?.z??0)))
       const u={x:v.x/dt,y:0,z:v.z/dt}
-      const post=into<0?g.live?.drive(peer??g.live.fixed(fixed!),this,from,u,dt,occupied):undefined
+      const post=into<0?g.live?.drive(peer??g.live.fixed(fixed!),this,from,u,dt,occupied,throttle):undefined
       v.x-=n.x*into*(1-t);v.z-=n.z*into*(1-t)
       const cs=Math.cos(yaw),sn=Math.sin(yaw)
       this.impact=Math.max(this.impact,peer?.person?0:post?.closing??-into/dt)
@@ -68,6 +69,13 @@ export class Motor{
         // receiver once, the next substep inherits our remaining momentum.
         this.side=cs*post.x-sn*post.z
         this.speed=sn*post.x+cs*post.z
+        // Feed an abrupt loss of speed into the suspension. The springs
+        // dissipate the pitch and roll, with no camera shake or extra drive.
+        if(post.closing>1.15){
+          const dx=u.x-post.x,dz=u.z-post.z
+          this.axles.pitchRate+=clamp((sn*dx+cs*dz)*.059,-.52,.52)
+          this.axles.rollRate-=clamp((cs*dx-sn*dz)*.049,-.39,.39)
+        }
       }else{
         const lateral=cs*n.x-sn*n.z,forward=sn*n.x+cs*n.z
         const normal=-into/dt
@@ -84,10 +92,10 @@ export class Motor{
     const to={x:this.x+v.x,y:from.y,z:this.z+v.z}
     const turn=rot(yaw)
     if((!g.live||yaw===this.yaw||g.live.turns(from,angle,to,turn,this.shape,range,(sub+1)/2))&&
-       !g.world.intersectionWithShape(to,turn,this.shape,R.QueryFilterFlags.EXCLUDE_SENSORS)){
+       !g.world.intersectionWithShape(to,turn,this.shape,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)){
       this.yaw=yaw;this.x=to.x;this.z=to.z
     }else{
-      const overlap=g.world.intersectionWithShape(to,angle,this.shape,R.QueryFilterFlags.EXCLUDE_SENSORS)
+      const overlap=g.world.intersectionWithShape(to,angle,this.shape,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)
       if(!overlap){this.x=to.x;this.z=to.z}
       // A tumbling load may have rotated into our *starting* volume.
       // Hold position for the solver without applying a second impulse.
@@ -108,7 +116,8 @@ export class Motor{
       this.parked=undefined
     }
     this.impact=0;this.kind=g.kind(this)
-    this.brake=brake||gas*this.speed<-.18||!occupied&&Math.abs(this.speed)>.2
+    const released=occupied||!!g.live?.rolling(this)
+    this.brake=brake||gas*this.speed<-.18||!released&&Math.abs(this.speed)>.2
     const lock=rig.limits.lock, geometry=spec.base/(spec.base/Math.tan(lock)+spec.track/2)
     const angle=this.axles instanceof RunningGear?this.axles.rack(left,this.speed):left*Math.atan(geometry/Math.sqrt(1+(this.speed**2/41)**2))
     this.steer=approach(this.steer,angle,(this.steer*angle<=0?5.9:4.95)*step)
@@ -117,8 +126,8 @@ export class Motor{
     for(let i=0;i<2;i++){
       for(const t of this.axles.patches)t.cast(g,this)
       this.axles.constrain(g,this)
-      this.axles.solve(this,gas,brake,this.steer,occupied,step/2)
-      pushing=this.integrate(g,step/2,i,occupied)||pushing
+      this.axles.solve(this,gas,brake,this.steer,released,step/2)
+      pushing=this.integrate(g,step/2,i,occupied,brake?0:gas)||pushing
     }
     // A contact train can pin a light bike against another frame or a
     // building. Allow two campus updates for the receiving bodies to

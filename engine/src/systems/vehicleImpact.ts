@@ -53,7 +53,24 @@ export function strike(p:Physics,fleet:Record<string,Vehicle>,request:Crash){
 
 // The same impulse law for a native chassis and a separately integrated
 // motor. The latter retains lateral velocity, with no surrogate Vehicle.
-export type ImpactSource={id:string,p:Vec,yaw:number,size:Vec,mass:number,occupied:boolean,incoming:Vec}
+export type ImpactSource={id:string,p:Vec,yaw:number,size:Vec,mass:number,occupied:boolean,incoming:Vec,motor?:BumperMotor}
+// The independent driver has two translation axes plus yaw. Treat both
+// centres as free in the plane, solve at their common patch and only
+// exchange momentum along a closing normal. A resting bumper never bounces.
+export type BumperMotor={spin:number;throttle:number;receiverMass?:number;react:(spin:number)=>void}
+export function bumperExchange(a:ImpactSource,size:Vec,m:number,previous:Vec,turn:number,face:Face,spin=a.motor?.spin??0){
+  const {at,n,lever}=face,own=a.mass
+  const arm=cross(delta(at,a.p),n)
+  const inertia=(kg:number,[x,,z]:Vec)=>kg*(x*x+z*z)/12
+  const ia=inertia(own,a.size),ib=inertia(m,size)
+  const closing=dot(delta(a.incoming,previous),n)+spin*arm-turn*lever
+  const inverse=1/own+1/m+arm*arm/ia+lever*lever/ib
+  const restitution=.12*clamp((closing-.68)/2.1)
+  const impulse=Math.max(0,closing)*(1+restitution)/inverse
+  return {impulse,closing,post:vadd(a.incoming,n,-impulse/own),linear:vadd(previous,n,impulse/m),
+    spin:turn+impulse*lever/ib,yaw:spin-impulse*arm/ia}
+}
+
 export function strikeFrom(p:Physics,a:ImpactSource,b:Entity,w:Vehicle,respond:(post:Vec)=>void){
   if(b.body?.shape!=='box'||!b.ride)return
   const {occupied,incoming}=a,pb=vec(p.object(b.id).nextTranslation())
@@ -61,9 +78,10 @@ export function strikeFrom(p:Physics,a:ImpactSource,b:Entity,w:Vehicle,respond:(
   const previous=velocity(w),turn=w.coast?.slide?.spin??0
   const drive=forward(a.yaw),along=dot(drive,n)
   const closing=dot(delta(incoming,previous),n)-turn*lever
-  const m=chassisMass(b,false),own=a.mass
+  const m=a.motor?.receiverMass??chassisMass(b,false),own=a.mass
   const [width,,length]=b.body.size,inertia=m*(width*width+length*length)/12
-  const impulse=Math.max(0,closing)*(1+.095*clamp((closing-.35)/2))/(1/m+lever*lever/inertia+(occupied?along*along:1)/own)
+  const pair=a.motor?bumperExchange(a,b.body.size,m,previous,turn,{at,n,lever}):undefined
+  const impulse=pair?.impulse??Math.max(0,closing)*(1+.095*clamp((closing-.35)/2))/(1/m+lever*lever/inertia+(occupied?along*along:1)/own)
   // A vehicle pinned between a bumper and masonry can't acquire free
   // flight on every tick. Inspect the space just ahead of its full shell.
   if(impulse>0&&!w.coast){
@@ -73,11 +91,12 @@ export function strikeFrom(p:Physics,a:ImpactSource,b:Entity,w:Vehicle,respond:(
     const obstacle=vehicleClearance(p,b,q,w.yaw,w.pitch,w.steer,false,w.roll,skip)
     if(obstacle&&!p.fleet.has(obstacle))return
   }
-  const post=vadd(incoming,n,-impulse/own)
+  const post=pair?.post??vadd(incoming,n,-impulse/own)
   respond(post)
   if(impulse<=1e-6)return
-  const linear=vadd(previous,n,impulse/m),speed=norm(linear)
-  const spin=clamp(turn+impulse*lever/inertia,-35,35)
+  const linear=pair?.linear??vadd(previous,n,impulse/m),speed=norm(linear)
+  const spin=clamp(pair?.spin??turn+impulse*lever/inertia,-35,35)
+  if(pair)a.motor!.react(pair.yaw)
   if(speed<.016&&Math.abs(spin)<.018)return
   const scale=speed>65?65/speed:1
   const slide={x:linear[0]*scale,z:linear[2]*scale,spin,source:a.id}
@@ -85,12 +104,12 @@ export function strikeFrom(p:Physics,a:ImpactSource,b:Entity,w:Vehicle,respond:(
   return {data,slide}
 }
 
-type Boundary=(p:Vec,yaw:number,roll:number)=>string|undefined
+type Boundary=(p:Vec,yaw:number,roll:number,pitch:number)=>string|undefined
 
 /** Integrate the centre, then fit the actual wheelbase on every swept
  * substep. Odometer measures the full displacement. Wheels turn only
  * by the rolling component, even during a sideways slide. */
-export function slideChassis(p:Physics,e:Entity,v:Vehicle,wet:number,boundary:Boundary){
+export function slideChassis(p:Physics,e:Entity,v:Vehicle,wet:number,boundary:Boundary,pressure=0){
   const skid=v.coast!.slide!,s=e.ride!,shape=e.body
   if(shape?.shape!=='box')throw Error('slide-without-chassis')
   let foot=vehicleFoot(p.p(e.id),s,v.yaw,v.pitch,v.roll)
@@ -107,7 +126,9 @@ export function slideChassis(p:Physics,e:Entity,v:Vehicle,wet:number,boundary:Bo
     const mean=(u+end)*.5*(drop>Math.abs(u)?Math.abs(u)/drop:1)
     return {end,mean}
   }
-  const travel=decay(dot(start,f),s.cabin?.48:.24),lateral=decay(dot(start,r),.64)
+  // A pressed chassis rolls on its tyres. Once the driver lets go,
+  // return to the parked brake over a few ticks, also for a side skid.
+  const travel=decay(dot(start,f),s.cabin?.48-.415*pressure:.24),lateral=decay(dot(start,r),.64-.49*pressure)
   const angular=decay(skid.spin,.83/Math.max(.25,radius))
   const linear=vadd(mul(f,travel.mean),r,lateral.mean),spin=angular.mean
   const terminal=vadd(mul(f,travel.end),r,lateral.end)
@@ -123,7 +144,7 @@ export function slideChassis(p:Physics,e:Entity,v:Vehicle,wet:number,boundary:Bo
     if(typeof fit==='string'){blocked=fit;break}
     const roll=road&&typeof road!=='string'?road.roll:v.roll
     const test=(at:Vec,a:number,b:number,c:number)=>{
-      const hit=p.outside(at)||boundary(at,a,c)||vehicleClearance(p,e,at,a,b,v.steer,false,c,ids)
+      const hit=p.outside(at)||boundary(at,a,c,b)||vehicleClearance(p,e,at,a,b,v.steer,false,c,ids)
       if(hit!==skid.source)return hit
       // The empty bike's handlebar sweep is wider than its parked shape.
       // Permit release of this contact only while the gap is increasing.

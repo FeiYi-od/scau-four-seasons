@@ -7,9 +7,11 @@ import {Vector3} from 'three'
 import type {World} from '../../src/kernel/world'
 import {COURTYARD_CAR} from '../../src/kernel/protocol'
 import {personMass} from '../../src/kernel/physics'
-import {velocity} from '../../src/systems/vehicleImpact'
+import {bumperExchange,contactPatch,velocity} from '../../src/systems/vehicleImpact'
 import {residentAxis} from '../../src/systems/community/stature'
-import {vec,xyz,wave} from '../../src/kernel/math'
+import {vehicleBody,vehicleQ} from '../../src/systems/riding'
+import {rot as facing} from './ground'
+import {rot,vec,xyz,wave} from '../../src/kernel/math'
 import type {Entity,Vec} from '../../src/content/schema'
 import type {Motor} from './drive'
 import type {Game} from './sim'
@@ -31,18 +33,87 @@ function propose(o:R.RigidBody,p:P){
  if(!close(n,p,1)){Object.assign(p,n);return idle}
  return {x:n.x-p.x,y:n.y-p.y,z:n.z-p.z}
 }
+// The courtyard car has no native fleet entity. When the player takes
+// another vehicle, its original motor stays behind. Advance that motor on
+// the same tyres, walls and people as the active one, only while rolling.
+function motorPeer(c:Motor,id:string):Peer{
+ return {id,person:false,p:{x:c.x,y:c.y+c.centre,z:c.z},q:facing(c.yaw),
+   shape:c.shape,r:Math.hypot(c.dims.width,c.dims.length)/2,v:idle}
+}
+function motorVelocity(c:Motor):Vec{
+ const cs=Math.cos(c.yaw),sn=Math.sin(c.yaw)
+ return [c.speed*sn+c.side*cs,0,c.speed*cs-c.side*sn]
+}
+function drivePair(a:Motor,b:Motor,id:string,p:P,v:P,dt:number,hit:Hit,mass:number,occupied:boolean,passenger:boolean){
+ const t=dt*hit.time_of_impact
+ const p1:Vec=[p.x+v.x*t,p.y,p.z+v.z*t],p2:Vec=[b.x,b.y+b.centre,b.z]
+ const size:Vec=[a.dims.width,a.dims.height,a.dims.length],other:Vec=[b.dims.width,b.dims.height,b.dims.length]
+ const face=contactPatch(p1,a.yaw,size,p2,b.yaw,other)
+ const pair=bumperExchange({id,p:p1,yaw:a.yaw,size,mass,incoming:vec(v),occupied},
+   other,b.loadedMass-(passenger?0:personMass),motorVelocity(b),b.omega,face,a.omega)
+ const cs=Math.cos(b.yaw),sn=Math.sin(b.yaw)
+ b.speed=sn*pair.linear[0]+cs*pair.linear[2]
+ b.side=cs*pair.linear[0]-sn*pair.linear[2]
+ b.omega=pair.spin;a.omega=pair.yaw
+ return {x:pair.post[0],z:pair.post[2],closing:Math.max(0,pair.closing)}
+}
 export class LiveContacts{
+ private spareTick=-1
+ private drivingSpare=false
+ private motorContact=-1
+ private recoilUntil=-1
+ private prior?:Motor
+ get spare(){return this.prior}
+ set spare(c:Motor|undefined){
+   if(c===this.prior)return
+   this.prior=c
+   this.spareTick=this.motorContact=this.recoilUntil=-1
+ }
+ rolling(c:Motor){return this.drivingSpare&&c===this.spare&&this.s.tick<=this.recoilUntil}
+ advanceSpare(){
+   const c=this.spare,s=this.s
+   if(!s||!c||c===s.car||s.tick===this.spareTick||!c.speed&&!c.side&&!c.omega)return false
+   this.spareTick=s.tick
+   const peers=this.peers
+   this.peers=peers.filter(a=>a.id!==COURTYARD_CAR)
+   this.peers.push(motorPeer(s.car,s.vehicleId!))
+   if(!s.onBoard&&close(s.p,c,10))this.peers.push({id:'player',person:true,p:{x:s.p.x,y:s.p.y+.79,z:s.p.z},
+     q:upright,shape:new R.Capsule(.555,.235),r:.235,v:idle})
+   this.drivingSpare=true
+   try{c.drive(this.g,0,0,false,false)}
+   finally{this.peers=peers;this.drivingSpare=false}
+   return true
+ }
+
  private peers:Peer[]=[]
  private s!:Game
  private recent=new Map<string,number>()
  readonly people:(P&{crouch:number})[]=[]
  traffic:Entity[]=[]
+ mass?:(e:Entity)=>number|undefined
  parked?:ReadonlyMap<string,R.Collider>
  private struck=new Set<string>()
  released?:(id:string)=>void
  constructor(private w:World,private g:Ground,private loads:Map<string,R.RigidBody>){}
+ // The parked skin can be smaller than the live bumper. Keep incoming
+ // traffic outside the actual driving envelope, even on a world tick
+ // that has no motor substep. Ignore a separating initial overlap.
+ bumper(id:string,foot:Vec,yaw:number,pitch:number,roll:number){
+   const c=this.s?.car
+   if(!c||id===this.s.vehicleId||Math.abs(foot[0]-c.x)>15||Math.abs(foot[2]-c.z)>15)return false
+   const e=this.w.defs.get(id)
+   if(!e?.ride)return false
+   const b=this.w.physics.object(id),shape=b.collider(0).shape
+   const p={x:c.x,y:c.y+c.centre,z:c.z},q=facing(c.yaw)
+   const hit=shape.contactShape(xyz(vehicleBody(foot,e.ride,yaw,pitch,roll)),rot(vehicleQ(yaw,pitch,roll)),c.shape,p,q,.001)
+   if(!hit)return false
+   const prior=shape.contactShape(b.translation(),b.rotation(),c.shape,p,q,.001)
+   return !prior||hit.distance<prior.distance-.000001
+ }
  begin(s:Game){
    this.s=s;this.peers.length=this.people.length=0;this.struck.clear()
+   if(this.spare&&this.spare!==s.car&&close(this.spare,s.car,18))
+     this.peers.push(motorPeer(this.spare,COURTYARD_CAR))
    for(const {id,collider:c,body} of this.w.physics.walkingBodies()){
      const p=body.translation()
      if(!close(p,s.p,10)&&!close(p,s.car,12)||!body.isEnabled()||!c.isEnabled())continue
@@ -57,7 +128,14 @@ export class LiveContacts{
      const p=body.translation(),r=Math.hypot(...e.body.size)/2
      if(this.parked?.has(id)&&!close(p,s.car,s.car.dims.length/2+1+r))continue
      if(!close(p,s.p,4+r)&&!close(p,s.car,s.car.dims.length/2+3+r))continue
-     const v=propose(body,p)
+     let v=propose(body,p)
+     const slide=this.w.state.vehicles[id]?.coast?.slide
+     // A halted incoming sweep still owns momentum at the contact. Only
+     // extrapolate it toward us. Guessing free space behind a blocked
+     // departing vehicle lets a faster driver enter a queue.
+     if(slide&&slide.x*(s.car.x-p.x)+slide.z*(s.car.z-p.z)>0&&
+        Math.hypot(v.x,v.z)+.0004<Math.hypot(slide.x,slide.z)/90)
+       v={x:slide.x/90,y:v.y,z:slide.z/90}
      for(let j=0;j<body.numColliders();j++){
        const c=body.collider(j)
        if(c.isSensor()||!c.isEnabled())continue
@@ -102,7 +180,9 @@ export class LiveContacts{
      // On foot, use the detailed parked roof, bonnet and windows.
      // The motor also sees the physical receiver's native bumper.
      if(!a.person&&shape instanceof R.Capsule&&this.parked?.has(a.id))continue
-     const gap=a.person&&shape instanceof R.RoundCuboid?skin+.015:skin
+     // Cover rotation between the two clocks without inflating a
+     // walker's path or moving a bicycle before physical contact.
+     const gap=skin+(shape instanceof R.RoundCuboid?(a.person?.015:a.r>1.6?.005:0):0)
      const r=range+a.r+gap+.02
      if(Math.abs(a.p.x-p.x)>r+Math.abs(v.x)+Math.abs(a.v.x)||
         Math.abs(a.p.z-p.z)>r+Math.abs(v.z)+Math.abs(a.v.z))continue
@@ -159,12 +239,24 @@ export class LiveContacts{
    if(hit.person)this.note(hit.id,'person.contact')
    else this.load(hit,v,dt,personMass,390)
  }
- drive(hit:Hit,c:Motor,p:P,v:P,dt:number,occupied:boolean){
+ drive(hit:Hit,c:Motor,p:P,v:P,dt:number,occupied:boolean,throttle=0){
    if(hit.person){this.note(hit.id,'car.yield');return}
    // The receiver only advances once per campus tick. A second motor
    // substep can reach the same patch before that motion is published.
    if(this.struck.has(hit.id))return {x:v.x,z:v.z,closing:0}
-   const id=this.s.vehicleId??COURTYARD_CAR,mass=c.loadedMass-(occupied?0:personMass)
+   const id=this.drivingSpare?COURTYARD_CAR:this.s.vehicleId??COURTYARD_CAR
+   const mass=c.loadedMass-(occupied?0:personMass)
+   if(this.spare&&this.spare!==this.s.car&&hit.id===(this.drivingSpare?this.s.vehicleId:COURTYARD_CAR)){
+     if(this.motorContact===this.s.tick)return {x:v.x,z:v.z,closing:0}
+     const b=this.drivingSpare?this.s.car:this.spare
+     const result=drivePair(c,b,id,p,v,dt,hit,mass,occupied,this.drivingSpare&&this.s.ride)
+     if(result.closing>.001){
+       this.motorContact=this.s.tick
+       if(occupied&&throttle)this.recoilUntil=this.s.tick+5
+       this.note(hit.id,'car.displace')
+     }
+     return result
+   }
    if(!this.w.physics.fleet.has(hit.id)){
      const result=this.load(hit,v,dt,mass,26000)
      if(result)this.struck.add(hit.id)
@@ -177,7 +269,9 @@ export class LiveContacts{
    const closing=Math.max(0,(u.x-v.x)*n.x+(u.z-v.z)*n.z)
    if(closing<.01&&(other.coast||other.fall?.phase==='loose'))return {x:v.x,z:v.z,closing:0}
    const at:Vec=[p.x+v.x*dt*t,p.y,p.z+v.z*dt*t]
-   const post=this.w.movementImpact({id,p:at,size:[width,height,length],yaw:wave(c.yaw+Math.PI),
+   const e=this.w.defs.get(hit.id)!
+   const motor={spin:c.omega,throttle,receiverMass:this.mass?.(e),react:(spin:number)=>{c.omega=spin}}
+   const post=this.w.movementImpact({id,motor,p:at,size:[width,height,length],yaw:wave(c.yaw+Math.PI),
      incoming:vec(v),occupied,mass},hit.id,vec(hit.witness1),[-n.x,-n.y,-n.z])
    if(!post)return
    this.struck.add(hit.id)

@@ -3,7 +3,7 @@
 // The driver asks for torque and rack angle. Only contact forces can steer
 // the chassis. No per-frame yaw target or direct write to travelled distance.
 import R from '@dimforge/rapier3d-compat'
-import {Ground,off,rot,clamp,approach} from './ground'
+import {Ground,off,rot,clamp,approach,drivingQuery} from './ground'
 import {rig} from './hardpoints'
 import {spec} from './carview'
 
@@ -28,10 +28,10 @@ export class Patch{
     const q=off(ch,ch.yaw,this.x,this.z)
     const hub=ch.y+this.x*ch.roll-this.z*ch.pitch
     const top=hub+.30+this.radius
-    const sweep=g.world.castShape({...q,y:top},id,down,this.ball,.0001,1.4,false,R.QueryFilterFlags.EXCLUDE_SENSORS)
+    const sweep=g.world.castShape({...q,y:top},id,down,this.ball,.0001,1.4,false,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)
     // At an internal triangle edge a coarse sweep can report a false
     // normal. Cross-check the centre at the same surface before rejection.
-    const ray=g.world.castRayAndGetNormal(new R.Ray({...q,y:hub+.29},down),1.6,false,R.QueryFilterFlags.EXCLUDE_SENSORS)
+    const ray=g.world.castRayAndGetNormal(new R.Ray({...q,y:hub+.29},down),1.6,false,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)
     const axis=ray?hub+.29-ray.timeOfImpact:-Infinity
     const profile=sweep&&sweep.normal1.y>.46?top-sweep.time_of_impact-this.radius:-Infinity
     this.bottom=profile>axis+.0017?profile:axis
@@ -75,7 +75,7 @@ export class Axles{
         for(const z of [-1.16,0,1.16]){
           const q=off(ch,ch.yaw,x,z)
           const y=ch.y+x*ch.roll-z*ch.pitch
-          const floor=g.floor(q.x,q.z,y+.42,.82,R.QueryFilterFlags.EXCLUDE_SENSORS)
+          const floor=g.floor(q.x,q.z,y+.42,.82,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)
           lift=Math.max(lift,floor-y-.129)
         }
       }

@@ -9,15 +9,17 @@ import {compile} from '../../src/content/compiler'
 import {loadSources} from '../../src/content/load'
 import {surfaceFor} from '../../src/content/surface'
 import type {Vec} from '../../src/content/schema'
-import {ready} from '../../src/kernel/physics'
+import {ready,personMass} from '../../src/kernel/physics'
 import {World} from '../../src/kernel/world'
 import {COURTYARD_CAR} from '../../src/kernel/protocol'
-import {delta,vec,yawQ} from '../../src/kernel/math'
+import {delta,vec,yawQ,forward,vadd,mul} from '../../src/kernel/math'
 import {activities} from '../src/activities'
 import {vehicleBody,vehicleQ} from '../../src/systems/riding'
-import {Ground,type Box} from '../src/ground'
+import {bumperExchange,contactPatch} from '../../src/systems/vehicleImpact'
+import {Ground,rot,type Box} from '../src/ground'
 import {Game,blank} from '../src/sim'
 import {campusContacts} from '../src/campusContacts'
+import {Motor} from '../src/drive'
 import {MotionClock} from '../src/presentation'
 import {Parking} from '../src/parking'
 import {traffic} from '../src/encounters'
@@ -34,11 +36,11 @@ for(const e of def.entities){
 const apron=read('web/apron.json'),trim=read('web/clearance.json')
 const catalog=readdirSync('local/v15/rebind/fleet').filter(f=>f.endsWith('.json')).map(f=>read('rebind/fleet/'+f))
 const x=756,z=556,who='town.he',bike='fleet.blue'
-function setup(){
+function setup(model?:string,x=756,z=556){
  const w=new World(def),g=new Ground(surfaceFor(def)!,ground,apron,false,trim)
  w.physics.installWalkSurface('east.apron',apron)
  const sync=campusContacts(w,g)
- const s=new Game(g,undefined,undefined,false),p=s.p,c=s.car
+ const s=new Game(g,undefined,catalog.find(m=>m.id===model),false),p=s.p,c=s.car
  const lot=new Parking(w,g,catalog,s,{} as ConstructorParameters<typeof Parking>[4],()=>{})
  const peer=(dx=0,dz=2,y=h)=>w.physics.warp(who,[x+dx,y,z+dz])
  const start=(dx=0,dz=0)=>{
@@ -290,4 +292,185 @@ for(const [id,centre,yaw,pitch,roll,player,bearing] of [
    t.diagnostic(JSON.stringify({id,span,parked:s.parked?.id}))
    assert.equal(s.parked?.id,id,'the restored frame must not jump back to its former bay')
  }finally{clear()}
+})
+
+// Run the actual campus clock, including 90 Hz passive traffic, 60 Hz
+// controls and both tyre substeps. A recipient must also move after impact.
+const bus='fleet.coach.yuehan',parcel='fleet.parcel42',first='fleet.street.teaching-sedan',next='fleet.street.teaching-hatch'
+function road(driver='so7'){
+ const sx=754,sz=557
+ const f=setup(driver,sx,sz),{c,w,g,s,sync,lot}=f
+ const clock=new MotionClock(),input=blank()
+ w.movement={
+   bumper:(id,p,y,t,r)=>g.live!.bumper(id,p,y,t,r),dryMass:e=>g.live!.mass?.(e),
+   releaseVehicle:id=>g.live!.released?.(id),vehicle:()=>s.vehicleId,traffic:()=>traffic(s),
+   riding:()=>({phase:'riding',speed:c.speed}),tick:()=>{
+     clock.advance(()=>{sync();lot.input(s,input);s.step(input);lot.sync()})
+     const pos=vec(s.p),d=delta(pos,w.actor.p)
+     w.actor.p=pos;w.actor.v=[0,0,c.speed];w.physics.follow(pos)
+     return d
+   }
+ }
+ function park(id:string,space:number,dx=0,angle=0,start=sz+c.dims.length/2){
+   const e=w.defs.get(id)!,v=w.state.vehicles[id],b=e.body
+   assert(b?.shape==='box')
+   const depth=.5*(Math.abs(Math.sin(angle))*b.size[0]+Math.abs(Math.cos(angle))*b.size[2])
+   const at=start+depth+space
+   w.physics.warp(id,vehicleBody([sx+dx,h,at],e.ride!,angle,0,0),yawQ(angle))
+   Object.assign(v,{yaw:angle,pitch:0,roll:0})
+   const body=w.physics.object(id),shape=body.collider(0),z0=body.translation().z
+   const gap=()=>c.shape.contactShape({x:c.x,y:c.y+c.centre,z:c.z},rot(c.yaw),
+     shape.shape,body.translation(),body.rotation(),1)?.distance??1
+   return {v,shape,end:at+depth,gap,travel:()=>body.translation().z-z0}
+ }
+ const step=(n:number,move=0,brake=false,inspect?:()=>void)=>{
+   Object.assign(input,{move,brake})
+   for(let j=0;j<n;j++){w.step();inspect?.()}
+ }
+ return {...f,park,step,sx}
+}
+
+for(const [driver,angle,min] of [['so7',0,1.75],['coach',0,2.2],['so7',Math.PI/2,.7]] as const)
+test('Sustained throttle pushes a coach, brakes release and reverse separates: '+driver+' at '+angle,t=>{
+ const {c,park,ride,step,clear}=road(driver)
+ try{
+   const front=park(bus,angle?.49:.12,0,angle)
+   ride(0)
+   let gap=1
+   const check=()=>{gap=Math.min(gap,front.gap())}
+   step(100,1,false,check)
+   const part=front.travel()
+   step(118,1,false,check)
+   const pushed=front.travel()
+   assert(pushed>min&&pushed>part+.5)
+   assert(gap>-.005&&gap<.02)
+   step(51,0,true,check)
+   const end=c.z
+   step(101,-1,false,check)
+   assert(c.z<end-1.1&&front.travel()>=pushed-.02)
+   assert(!front.v.coast&&front.gap()>.6)
+   t.diagnostic(JSON.stringify({part,pushed,settled:front.travel(),back:end-c.z,gap}))
+ }finally{clear()}
+})
+
+for(const [driver,approach] of [['so7',0],['coach',7]] as const)
+test('An approaching coach transfers momentum even with driver speed '+approach,t=>{
+ const {c,park,ride,step,clear,w}=road(driver)
+ try{
+   const front=park(bus,1.07)
+   front.v.coast={cause:1,slide:{x:0,z:-7,spin:0,source:bike}}
+   front.v.speed=7
+   ride(approach)
+   let gap=1,pitch=0,post=-7,back=0
+   const first=w.events.seq
+   step(24,0,false,()=>{
+     gap=Math.min(gap,front.gap());pitch=Math.max(pitch,Math.abs(c.axles.pitchRate))
+     post=Math.max(post,front.v.coast?.slide?.z??0);back=Math.min(back,c.speed)
+   })
+   assert(back<-.25&&post>-5.6&&pitch>.04)
+   if(approach)assert(post>.3,'both drivers must react')
+   // Contact and rebound can both happen between snapshots. The last
+   // measured separation cannot exceed one incoming tick plus the skin.
+   assert(gap>-.005&&gap<7/90+.008)
+   assert.equal(w.events.since(first).events.filter(e=>e.type==='vehicle.displaced'&&e.subject===bus).length,1)
+   t.diagnostic(JSON.stringify({post,back,pitch,gap}))
+ }finally{clear()}
+})
+
+test('Offset bumper contact deflects both the truck and the approaching coach',()=>{
+ const {c,park,ride,step,clear,g,w}=road('coach')
+ try{
+   const truck=park(parcel,1.07,1.12)
+   assert.equal(g.live!.mass?.(w.defs.get(parcel)!),3640-personMass)
+   ride(8)
+   step(110)
+   assert(Math.abs(truck.v.yaw)>.04&&Math.abs(c.yaw)>.01)
+   assert(truck.travel()>2)
+ }finally{clear()}
+})
+
+for(const pinned of [false,true])test('Two successive bumpers share pressure '+(pinned?'against a wall':'with room to roll'),t=>{
+ const {sx,c,park,ride,step,clear,w,g}=road(pinned?'coach':'so7')
+ try{
+   const a=park(first,.12),b=park(next,.24,0,0,a.end)
+   if(pinned){
+     const box=()=>R.ColliderDesc.cuboid(4,2,.18).setTranslation(sx,h+2,b.end+.96)
+     w.physics.attachSkin('test.wall',box())
+     const wall=g.world.createCollider(box());g.names.set(wall.handle,'test.wall')
+     g.world.step()
+   }
+   ride(0)
+   let gap=1
+   step(218,1,false,()=>{gap=Math.min(gap,a.gap(),a.shape.contactCollider(b.shape,1)?.distance??1)})
+   const last=c.z,push=b.travel()
+   assert(gap>-.005)
+   if(pinned){
+     assert(Math.abs(c.speed)<.03&&push>.69&&push<.782)
+     step(51,0,true);step(101,-1)
+     assert(c.z<last-1.2&&b.travel()<=.782)
+   }else assert(push>3.2&&a.travel()>push)
+   t.diagnostic(JSON.stringify({push,gap,back:last-c.z}))
+ }finally{clear()}
+})
+
+test('A borrowed car can move the original courtyard car and it settles with the throttle released',()=>{
+ const {s,c,ride,step,clear,g,w}=road('coach')
+ try{
+   const live=g.live!,other=new Motor(754,h,557,0)
+   other.z+=(c.dims.length+other.dims.length)/2+.27
+   live.spare=other
+   s.vehicleId='fleet.coach.paifang'
+   ride(0)
+   const at=other.z
+   const run=w.movement!.tick
+   w.movement!.tick=changed=>{
+     const d=run(changed)
+     live.advanceSpare()
+     return d
+   }
+   step(180,1)
+   assert(other.z>at+1.5&&other.speed>.35)
+   step(120,0,true)
+   assert(Math.abs(other.speed)<.04)
+   assert(c.z<other.z-(c.dims.length+other.dims.length)*.5+.005)
+ }finally{clear()}
+})
+
+test('A route driver brakes after a rear impact. Boarding remains interlocked',()=>{
+ const {w,g,clear}=setup()
+ try{
+   const id='fleet.zijing',v=w.state.vehicles[id]
+   w.step()
+   const s=v.service
+   assert(s&&s.phase==='boarding')
+   const p=w.physics.p(id),n=forward(v.yaw)
+   const hit=()=>w.movementImpact({id:COURTYARD_CAR,yaw:v.yaw,p:vadd(p,n,-5),size:[2,1.5,4.6],
+     incoming:mul(n,9),mass:1650,occupied:true,motor:{spin:0,throttle:1,react:()=>{},
+       receiverMass:g.live!.mass?.(w.defs.get(id)!)}},id,p,n)
+   assert.equal(hit(),undefined)
+   assert.equal(v.speed,0)
+   Object.assign(s,{phase:'driving',throttle:.7,brake:false})
+   delete s.door;delete s.doorYaw;delete s.guestAt
+   v.speed=1
+   const post=hit()
+   assert(post&&Math.hypot(...post)<9&&v.speed>1&&s.brake&&s.throttle===0)
+   const peak=v.speed
+   w.step()
+   assert(v.speed<peak&&v.service===s&&!v.coast)
+ }finally{clear()}
+})
+
+test('Equal and opposite bumper impulses respect energy, including yaw. Resting contact cannot bounce',()=>{
+ const size:Vec=[2,1.4,4],mass=1600,p:Vec=[0,1,0],m=7200,b:Vec=[1.1,1,4]
+ const face=contactPatch(p,0,size,b,0,size)
+ const incoming:Vec=[.3,0,8],u:Vec=[.2,0,-5]
+ const a={id:'car',p,yaw:0,size,mass,occupied:true,incoming}
+ const pair=bumperExchange(a,size,m,u,-.21,face,.23)
+ for(const i of [0,2])assert(Math.abs(mass*(pair.post[i]-incoming[i])+m*(pair.linear[i]-u[i]))<1e-7)
+ const energy=(v:Vec,w:number)=>v[0]**2+v[2]**2+20*w*w/12
+ assert(mass*energy(pair.post,pair.yaw)+m*energy(pair.linear,pair.spin)<mass*energy(incoming,.23)+m*energy(u,-.21))
+ const flat=contactPatch(p,0,size,[0,1,4],0,size)
+ const slow=bumperExchange({...a,incoming:[0,0,.3]},size,m,[0,0,0],0,flat)
+ assert(Math.abs(slow.post[2]-slow.linear[2])<1e-8)
+ assert.equal(bumperExchange({...a,incoming:u},size,m,incoming,0,flat).impulse,0)
 })
