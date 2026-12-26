@@ -211,7 +211,7 @@ export class Game{
    return {label:this.nearbySeat(p)?'坐下':this.reachable(p)?'抱球':''}
  }
  hint(){return this.prompt().label}
- interact(rear=false){
+ interact(rear=false,driving?:Pick<Input,'left'|'move'>){
    const a=this.p
    if(this.shutting){this.shutting=undefined;return}
    if(a.climb){if(a.climb.phase==='hang')a.pull=true;else a.drop=true;return}
@@ -225,7 +225,10 @@ export class Game{
      const {side,end}=spot
      const swap=side!==this.side
      this.side=side
-     this.trip={start:end,end,progress:1,enter:false,angle:this.car.yaw,bail:Math.abs(this.car.speed)>3}
+     // Record only the input accompanying the dismount request. A fresh
+     // step after a scripted or touch release is already walking input.
+     const driveInput=driving&&Math.hypot(driving.left,driving.move)>.22?{x:driving.left,z:driving.move}:undefined
+     this.trip={start:end,end,progress:1,enter:false,angle:this.car.yaw,bail:Math.abs(this.car.speed)>3,driveInput}
      if(helmetBike(this.mount))this.trip.scooter=scooterClock(this,swap)
      return
    }
@@ -260,7 +263,6 @@ export class Game{
    const f=this.trip!
    if(!this.hinged||!this.ride||f.enter||f.bail)return false
    const length=Math.hypot(i.left,i.move)
-   if(f.progress===1&&length>.22)f.driveInput={x:i.left,z:i.move}
    const held=f.driveInput
    if(held&&length>.22&&(held.x*i.left+held.z*i.move)>.55*Math.hypot(held.x,held.z)*length)return false
    f.driveInput=undefined
@@ -672,7 +674,7 @@ export class Game{
        }
        continue
      }
-     if(k==='use')this.interact()
+     if(k==='use')this.interact(false,i)
      if(k==='rear'&&!this.onBoard&&!p.seat&&!this.ball.held)this.interact(true)
      if(k==='invite'&&this.ride&&!this.trip&&this.companion)(this.rear?this.chauffeur:this.guest).toggle()
      if(k==='lights')c.lights=!c.lights

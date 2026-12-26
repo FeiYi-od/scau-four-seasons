@@ -183,7 +183,7 @@ test('The last step releases the shoulders without a one-frame jump in hands or 
       const f=s.trip,u=f?.progress??0
       if(u>.56)continue
       if(!f)after++
-      const leg=f?(m?attachments(a,c,i,u,f.end,true,true):supports(a,c,side,u,f.end,rear,true,true)):{}
+      const leg=f?(m?attachments(a,c,i,u,f.end,true,f.keepOpen):supports(a,c,side,u,f.end,rear,true,f.keepOpen)):{}
       anchor.position.copy(a);anchor.rotation.set(0,a.yaw,0,'YXZ')
       pose({time:s.time,dt,shape:0,grounded:a.grounded,carDoor:!!f,transfer:u,speed:f?0:a.speed,travel:a.travel,
         turn:a.turn,crouch:a.crouch,landing:a.landing,air:a.air,vy:a.vy,vault:a.vault,sit:a.sit,
@@ -203,6 +203,7 @@ test('The last step releases the shoulders without a one-frame jump in hands or 
     }
     t.diagnostic(JSON.stringify({id,i,maxHandMM:Math.round(hand),releaseHandMM:Math.round(release),
       releaseFootMM:+foot.toFixed(2),supportMM:+planted.toFixed(2)}))
+    assert.equal(s.doors.angle(i),1,id+' fresh walk did not release the door')
     assert(hand<55&&release<25,id+' wrist jumped at handoff')
     assert(foot<5&&planted<4,id+' supporting shoe slipped')
     assert.equal(after,4)
