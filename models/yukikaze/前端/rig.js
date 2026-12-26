@@ -5,15 +5,22 @@ import {effects,audioOn,playSound} from './effects.js';
 const $=s=>document.querySelector(s),$$=s=>Array.from(document.querySelectorAll(s));
 const v=(...xyz)=>new T.Vector3(...xyz);
 const {degToRad,radToDeg,clamp,lerp}=T.MathUtils;
-// Presentation values, not historical performance data. Angles here use right-positive yaw.
-const speedBands={M:{lo:6,hi:60,initial:24,ramp:.17},A:{lo:24,hi:180,initial:90,ramp:.08}};
+// Fixed traverse/elevation caps (degrees per second), game feel from
+// https://wiki.warthunder.com/unit/jp_destroyer_yukikaze
+// This model has twin main, triple AA and free single mounts, no twin AA.
+const caps={
+  main:{yaw:6,pitch:27,ramp:.32},
+  triple:{yaw:15,pitch:10,ramp:.18},
+  single:{yaw:75,pitch:65,ramp:.08}
+};
 const yawDegrees=(r,x)=>x<0?x*r.hi:-x*r.lo;
 const normalizedYaw=(r,d)=>d<0?d/r.hi:-d/r.lo;
 const pitchDegrees=(r,y)=>lerp(r.bars[0].lo,r.bars[0].hi,y);
-const cooldown=r=>r.main?1450:195;
+const cooldown=r=>r.main?6000:230;
 
 // Integrate in degrees, with finite acceleration, braking and no wrap around the stops.
-function slew(r,dt,rate,ramp){
+function slew(r,dt){
+  const {yaw:rate,pitch:vertical,ramp}=r.rate;
   const range=r.bars[0].hi-r.bars[0].lo;
   function axis(pos,goal,key,cap){
     const steps=Math.max(1,Math.ceil(dt*180)),h=dt/steps;
@@ -34,7 +41,7 @@ function slew(r,dt,rate,ramp){
   }
   const wanted=yawDegrees(r,r.gx),high=pitchDegrees(r,r.gy);
   const yaw=axis(yawDegrees(r,r.x),wanted,'vx',rate);
-  const pitch=axis(pitchDegrees(r,r.y),high,'vy',rate*.6);
+  const pitch=axis(pitchDegrees(r,r.y),high,'vy',vertical);
   r.x=yaw===wanted?r.gx:clamp(normalizedYaw(r,yaw),-1,1);
   r.y=pitch===high?r.gy:clamp((pitch-r.bars[0].lo)/range,0,1);
   if(Math.abs(r.x)===1)r.vx=0;
@@ -60,7 +67,7 @@ export function readRigs(root){
       const slide=find('Slide'+suffix),tip=find('Tip'+suffix);
       if(!slide||!tip)throw Error(id+' 装配节点不完整');
       slide.matrixAutoUpdate=n.matrixAutoUpdate=true;
-      const lo=num(n.userData.minPitch,0),hi=num(n.userData.maxPitch,main?20:45);
+      const lo=num(n.userData.minPitch,0),hi=num(n.userData.maxPitch,main?45:54);
       bars.push({pitch:n,slide,tip,x:slide.position.x,lo,hi,motion:0});
     });
     if(!bars.length)throw Error(id+' 缺少俯仰节点');
@@ -69,8 +76,14 @@ export function readRigs(root){
     const normal=main?v(0,0,1):v(0,0,Math.sign(base.getWorldPosition(v()).z)||1);
     const facing=v(-1,0,0).transformDirection(base.matrixWorld);
     const hand=v(0,1,0).cross(facing).dot(normal)>=0?1:-1;
-    const title=main?(id==='M1'?'舰艏主炮':'舰艉主炮'):(bars.length===3?'三联':'单装')+' '+id.slice(1);
+    const title=main?(id==='M1'?'舰艏主炮':'舰艉主炮'):(bars.length===3?'三联防空炮':'单装机炮')+' '+id.slice(1);
     const item={base,id,title,main,yaw,bars,covers,lo,hi,rest,hand,x:0,y:rest,gx:0,gy:rest,vx:0,vy:0,ready:0};
+    item.rate=main?caps.main:bars.length===3?caps.triple:caps.single;
+    for(const key of ['Seat','Eye','Access','Sight','Hatch','Ingress']){
+      const node=find(key);
+      if(node){item[key]=node;node.matrixAutoUpdate=true}
+      else if(main||!['Hatch','Ingress'].includes(key))throw Error(id+' 缺少 '+key);
+    }
     list.push(item);
     transform(item);
   });
@@ -79,39 +92,30 @@ export function readRigs(root){
 function transform(r){
   r.yaw.rotation.y=degToRad(clamp(r.x<0?-r.x*r.hi:r.x*r.lo,r.lo,r.hi));
   for(const b of r.bars)b.pitch.rotation.z=-degToRad(lerp(b.lo,b.hi,r.y));
+  r.Sight.rotation.z=r.bars[0].pitch.rotation.z;
 }
 function pivot(r){
   const mid=v();
   for(const b of r.bars)mid.add(b.pitch.getWorldPosition(v()));
   return mid.divideScalar(r.bars.length);
 }
-export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,follow,press}){
-  let active=false,list=[],selected,kind='M',link=false,detail=false,open=false,sound=false,mode='full';
+export function createRig({scene,camera,view,stage,redraw,onboard,authorized,onShot,focus,follow,press}){
+  let active=false,list=[],selected,kind='M',detail=false,open=false,sound=false,mode='full';
   const last={M:null,A:null};
-  const rates={M:speedBands.M.initial,A:speedBands.A.initial};
   const pending=[];
   const travelling=r=>r.gx!==r.x||r.gy!==r.y;
   const put=(el,value)=>{if(el.textContent!==value)el.textContent=value};
   const angleText=deg=>(Math.abs(deg)<.05?'0':deg.toFixed(1).replace(/\.0$/,''))+'°';
-  const speed=$('#speed'),rateText=$('#rateText');
+  const rateText=$('#rateText');
   const meters=['yaw','pitch'].map(id=>({
     input:$('#'+id),meter:$('#'+id+'Meter'),actual:$('#'+id+'Real'),goal:$('#'+id+'Goal'),
   }));
   let previous=0,trigger=false,dirty=false;
   const held=new Set();
   const fx=effects(scene);
-  const fire=$('#fire'),hood=$('#hood'),pin=$('#pin'),station=$('#station');
-  const family=()=>list.filter(r=>r.id[0]===kind);
-  const targets=()=>link?family():[selected];
+  const fire=$('#fire'),hood=$('#hood'),pin=$('#pin');
   const disabled=()=>!active||$('#credits').open||!$('#progress').hidden;
-  function showRate(){
-    const band=speedBands[kind];
-    speed.min=band.lo;speed.max=band.hi;speed.value=rates[kind];
-    const value=rates[kind]+'°/s';
-    put(rateText,value);
-    speed.setAttribute('aria-valuetext',rates[kind]+' 度每秒');
-    speed.style.setProperty('--track',100*(rates[kind]-band.lo)/(band.hi-band.lo)+'%');
-  }
+  const locked=()=>disabled()||!authorized(selected);
   function output(){
     const r=selected;
     for(let i=0;i<2;i++){
@@ -128,9 +132,9 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
     }
   }
   function sync(){
-    press('kind',kind);press('link',link?'all':'one');press('view',mode);
-    station.replaceChildren(...family().map(r=>new Option(r.title,r.id,false,r===selected)));
-    $('#prev').disabled=$('#next').disabled=family().length<2;
+    press('view',mode);
+    put($('#gunName'),selected.title);
+    put(rateText,'回转 '+selected.rate.yaw+'°/s · 俯仰 '+selected.rate.pitch+'°/s');
     pin.querySelector('span').textContent=selected.title+(selected.main?'':' · 防空');
     for(const r of list)for(const n of r.covers)n.visible=!(open&&r===selected);
     hood.hidden=!selected.main;
@@ -138,11 +142,17 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
     hood.querySelector('span').textContent=open?'主炮合盖':'主炮开盖';
     $('#fire span').textContent=selected.main?'开火':'按住连发';
     $('#reset').title='复位炮组与视角 (R)';
-    dirty=true;showRate();output();redraw();
+    dirty=true;output();redraw();
   }
   function stop(){
     held.clear();trigger=false;
     for(const b of $$('.holding'))b.classList.remove('holding');
+  }
+  function dismount(){
+    stop();pending.length=0;
+    selected.gx=selected.x;selected.gy=selected.y;
+    selected.vx=selected.vy=0;
+    output();
   }
   function reset(){
     stop();pending.length=0;fx.tick(0,true);
@@ -152,7 +162,7 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
       for(const n of r.covers)n.visible=true;
       transform(r);
     }
-    detail=open=false;link=false;
+    detail=open=false;
     mode='full';kind='M';selected=last.M=list.find(r=>r.main);last.A=list.find(r=>!r.main);
     if(active){sync();focus(mode)}
   }
@@ -161,7 +171,7 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
     reset();
   }
   function pick(r,close=detail||mode!=='full'){
-    if(!r||disabled())return;
+    if(!r||disabled()||onboard())return;
     stop();
     if(r.main!==selected.main)open=false;
     selected=r;kind=r.id[0];last[kind]=r;detail=close;
@@ -169,8 +179,13 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
     mode=detail?kind:'full';
     sync();focus(mode);
   }
+  function mount(r){
+    if(disabled()||!onboard()||!list.includes(r))return;
+    stop();selected=r;kind=r.id[0];detail=open=false;
+    mode='full';sync();
+  }
   function show(next){
-    if(disabled())return;
+    if(disabled()||onboard()&&next!=='full')return;
     if(last[next])return pick(last[next],true);
     stop();mode=next;detail=open=false;
     if(next==='bridge'||next==='stern'){
@@ -181,17 +196,17 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
     sync();focus(mode);
   }
   function set(x,y){
-    if(disabled())return;
+    if(locked())return;
     if(!list.some(travelling)&&!held.size)previous=performance.now();
     const nx=clamp(x,-1,1),ny=clamp(y,0,1);
-    for(const r of targets()){r.gx=nx;r.gy=ny}
+    selected.gx=nx;selected.gy=ny;
     output();redraw();
   }
   function nudge(dx,dy){set(selected.gx+dx,selected.gy+dy)}
   function drive(dx,dy,dt){
-    const r=selected,rate=rates[kind];
+    const r=selected,rate=r.rate;
     const yaw=yawDegrees(r,r.gx),range=r.bars[0].hi-r.bars[0].lo;
-    set(normalizedYaw(r,yaw+dx*rate*dt),r.gy+dy*rate*.6*dt/range);
+    set(normalizedYaw(r,yaw+dx*rate.yaw*dt),r.gy+dy*rate.pitch*dt/range);
   }
   function snap(){
     for(const r of list){
@@ -203,29 +218,21 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
   }
   function dispatch(now){
     while(pending.length&&pending[0].at<=now){
-      const {r,b,at,group,voice}=pending.shift();
-      if(now-at>500)continue;
+      const {r,b,at,voice}=pending.shift();
+      if(now-at>500||locked()||r!==selected)continue;
       b.motion=Math.max(.001,at);
       fx.emit(b.tip,r.main,onboard()?24:camera.zoom,r===selected);
       if(onboard())onShot(b.tip,r.main,r===selected);
-      if(sound&&voice)playSound(r.main,group);
+      if(sound&&voice)playSound(r.main,false);
     }
   }
   function shot(now){
-    if(disabled()||selected.ready>now)return;
-    const main=selected.main;
-    let order=0;
-    // Lead with the selected mount. Slightly stagger the tubes within each visible volley.
-    for(const r of [selected,...targets().filter(r=>r!==selected)]){
-      if(r.ready>now)continue;
-      r.ready=now+cooldown(r);
-      const offset=main?order*55:(order*17)%49;
-      for(const [i,b] of r.bars.entries()){
-        pending.push({r,b,at:now+offset+i*(main?105:42),group:link,voice:r===selected&&(main||!i)});
-      }
-      order++;
+    if(locked()||selected.ready>now)return;
+    const r=selected;
+    r.ready=now+cooldown(r);
+    for(const [i,b] of r.bars.entries()){
+      pending.push({r,b,at:now+i*(r.main?105:42),voice:r.main||!i});
     }
-    pending.sort((a,b)=>a.at-b.at);
     dispatch(now);
     redraw();
   }
@@ -240,8 +247,8 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
     const moved=travelling(selected);
     let running=!!held.size||(trigger&&!selected.main);
     for(const r of list)if(travelling(r)){
-      const family=r.id[0];
-      slew(r,dt,rates[family],speedBands[family].ramp);
+      if(r!==selected||!authorized(r))continue;
+      slew(r,dt);
       dirty=true;running=true;
     }
     if(moved){output();if(detail)follow()}
@@ -263,6 +270,7 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
       }
     }
     const ratio=clamp(1-(selected.ready-now)/cooldown(selected),0,1);
+    put($('#reload'),ratio>=1?'就绪':selected.main?'装填 '+((selected.ready-now)/1000).toFixed(1)+' s':'连发');
     fire.style.setProperty('--fill',ratio*100+'%');
     fire.style.setProperty('--active',ratio<1?'1':'0');
     if(ratio<1||running||pending.length||fxActive)redraw();
@@ -312,17 +320,9 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
     pin.style.setProperty('--pin',(x-left+half)+'px');
   }
 
-  for(const b of $$('[data-kind]'))b.onclick=()=>pick(last[b.dataset.kind],detail||mode!=='full');
-  for(const b of $$('[data-link]'))b.onclick=()=>{
-    link=b.dataset.link==='all';press('link',b.dataset.link);
-    if(link)set(selected.gx,selected.gy);
-  };
   for(const b of $$('[data-view]'))b.onclick=()=>show(b.dataset.view);
   pin.onclick=()=>pick(selected,true);
   hood.onclick=()=>{open=!open;pick(selected,true)};
-  $('#prev').onclick=()=>cycle(-1);$('#next').onclick=()=>cycle(1);
-  function cycle(d){const a=family();pick(a[(a.indexOf(selected)+d+a.length)%a.length])}
-  station.onchange=()=>{pick(list.find(r=>r.id===station.value));station.blur()};
   $('#sound').onclick=()=>{
     try{audioOn(!sound);sound=!sound}
     catch{$('#sound').disabled=true;$('#sound').title='当前浏览器不支持音效';return}
@@ -332,15 +332,9 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
   };
   meters[0].input.oninput=e=>set(+e.target.value,selected.gy);
   meters[1].input.oninput=e=>set(selected.gx,+e.target.value);
-  speed.oninput=()=>{rates[kind]=+speed.value;showRate()};
-  for(const button of $$('[data-speed]'))button.onclick=()=>{
-    const band=speedBands[kind];
-    rates[kind]=clamp(rates[kind]+Number(button.dataset.speed)*(kind==='M'?3:6),band.lo,band.hi);
-    showRate();
-  };
   for(const input of $$('.steer input'))input.onpointerup=()=>input.blur();
   function start(key){
-    if(disabled())return;
+    if(locked())return;
     if(key==='fire'){trigger=true;shot(performance.now());fire.classList.add('holding')}
     else{
       if(held.has(key))return;
@@ -348,9 +342,9 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
       held.add(key);
       $('[data-step="'+key+'"]').classList.add('holding');
       const dx=+(key==='right')-+(key==='left'),dy=+(key==='up')-+(key==='down');
-      const step=selected.main?1.5:3;
+      const step=selected.rate.yaw*.055;
       const yaw=normalizedYaw(selected,yawDegrees(selected,selected.x)+dx*step);
-      const pitch=selected.y+dy*.6*step/(selected.bars[0].hi-selected.bars[0].lo);
+      const pitch=selected.y+dy*selected.rate.pitch*.055/(selected.bars[0].hi-selected.bars[0].lo);
       set(dx?yaw:selected.gx,dy?pitch:selected.gy);
     }
   }
@@ -368,12 +362,12 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
     b.oncontextmenu=e=>e.preventDefault();
     b.onclick=e=>{if(e.detail===0){start(key);end(key)}};
   }
-  const keys={ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down',Space:'fire'};
+  const keys={KeyA:'left',KeyD:'right',KeyW:'up',KeyS:'down',ArrowLeft:'left',ArrowRight:'right',ArrowUp:'up',ArrowDown:'down'};
   document.addEventListener('keydown',e=>{
     if(e.defaultPrevented)return;
     const key=keys[e.code];
-    if(!key||disabled()||e.metaKey||e.altKey||e.ctrlKey)return;
-    if(e.target.matches('select')||e.target.matches('input[type=range]')&&key!=='fire')return;
+    if(!key||locked()||e.metaKey||e.altKey||e.ctrlKey)return;
+    if(e.target.matches('select'))return;
 
     e.preventDefault();
     if(!e.repeat)start(key);
@@ -397,5 +391,5 @@ export function createRig({scene,camera,view,stage,redraw,onboard,onShot,focus,f
     while(obj&&!list.some(r=>r.base===obj))obj=obj.parent;
     if(obj)pick(list.find(r=>r.base===obj),true);
   });
-  return {enable,reset,tick,preset,label,stop,pick,cycle,set,nudge,start,end,show,...(__CHECK__?{snap}:{}),get selected(){return selected},get sound(){return sound}};
+  return {enable,reset,tick,preset,label,stop,pick,mount,dismount,set,nudge,start,end,show,...(__CHECK__?{snap}:{}),get selected(){return selected},get sound(){return sound}};
 }

@@ -98,7 +98,7 @@ const skyShader=weather+`
 function seaGrid(){
   function axis(n,step){
     let a=Array.from({length:n+1},(_,i)=>i*step);
-    while(a.at(-1)<6400){
+    while(a.at(-1)<27000){
       a.push(a.at(-1)+step);
       step*=1.129;
     }
@@ -149,15 +149,16 @@ const seaVertex=common+`
     point.y=total.x*(1.-smoothstep(95.,490.,length(point.xz)))
            +drive*(.74*bow*smoothstep(-.42,2.1,u)+.13*edge);
     slopes=total.yz;
-    gl_Position=projectionMatrix*viewMatrix*vec4(point,1.);
+    gl_Position=projectionMatrix*modelViewMatrix*vec4(point,1.);
   }
 `;
 const seaFragment=common+`
+  uniform vec3 seaEye;
   uniform sampler2D trail;
   uniform vec2 trailOffset;
   void main(){
-    float dist=length(cameraPosition-point);
-    vec3 toEye=(cameraPosition-point)/dist;
+    float dist=length(seaEye-point);
+    vec3 toEye=(seaEye-point)/dist;
     vec2 w=world(point.xz),p=w+positionXZ;
     vec2 t=seconds*vec2(.23,.77);
     vec2 a=texture2D(detail,(p+t*1.17)/43.).rg-.5;
@@ -206,7 +207,12 @@ const seaFragment=common+`
       float frothDetail=noise1(p*13.6+t*.24)*.52+noise1(p*5.33-t*.22)*.48;
       color=mix(color,vec3(.692,.846,.849)*(.62+.58*frothDetail),smoothstep(.04,1.,bubbles));
     }
-    color=mix(color,vec3(.397,.568,.637),smoothstep(117.,1640.,dist)*.908);
+    // Vary the large-scale colour and fade by viewing angle at altitude.
+    float high=smoothstep(120.,1800.,seaEye.y);
+    vec2 eddies=texture2D(detail,p/17000.).rg-.5;
+    color+=high*vec3(.05,.108,.145)*(eddies.r+eddies.g);
+    float haze=mix(smoothstep(117.,1640.,dist),smoothstep(600.,14300.,dist),high);
+    color=mix(color,vec3(.397,.568,.637),haze*.908);
     gl_FragColor=vec4(color,1.);
     #include <tonemapping_fragment>
     #include <colorspace_fragment>
@@ -377,7 +383,7 @@ export function createVoyage(scene){
   scene.add(group);
   const wash=washMap();
   const uniforms={
-    detail:{value:surfaceDetail()},
+    detail:{value:surfaceDetail()},seaEye:{value:new T.Vector3()},
     trail:{value:wash.map},
     trailOffset:{value:wash.offset},
     positionXZ:{value:new T.Vector2()},
@@ -387,7 +393,7 @@ export function createVoyage(scene){
   const sea=new T.Mesh(seaGrid(),new T.ShaderMaterial({
     uniforms,vertexShader:seaVertex,fragmentShader:seaFragment,side:T.DoubleSide
   }));
-  const sky=new T.Mesh(new T.SphereGeometry(5980,44,20),new T.ShaderMaterial({
+  const sky=new T.Mesh(new T.SphereGeometry(56000,44,20),new T.ShaderMaterial({
     uniforms,side:T.BackSide,depthWrite:false,
     vertexShader:`
       varying vec3 ray;
@@ -422,7 +428,8 @@ export function createVoyage(scene){
     const {x,z,heading,speed,time}=state;
     group.rotation.set(state.roll||0,0,state.trim||0);
     group.position.y=state.heave||0;
-    sky.position.copy(camera.position);
+    group.worldToLocal(sky.position.copy(camera.position));
+    uniforms.seaEye.value.copy(sky.position);
     uniforms.positionXZ.value.set(x,z);
     uniforms.headingCS.value.set(Math.cos(heading),Math.sin(heading));
     uniforms.seconds.value=time;

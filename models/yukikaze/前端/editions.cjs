@@ -2,6 +2,7 @@
 // Offline release smoke test. Run after building all four editions.
 'use strict';
 const {chromium}=require('playwright');
+const {takePost,leavePost,aimCenter}=require('./test.cjs');
 const {pathToFileURL}=require('node:url');
 const path=require('node:path'),fs=require('node:fs');
 const assert=require('node:assert/strict');
@@ -20,6 +21,12 @@ fs.mkdirSync(out,{recursive:true});
    const glb=fs.readFileSync(path.join(dir,'雪风号.glb'));
    assert(glb.equals(gunzipSync(Buffer.from(payload,'base64'))));
    const end=20+glb.readUInt32LE(12),doc=JSON.parse(glb.subarray(20,end));
+   for(const name of ['Yuki_Br_walnut','Yuki_Br_plot','Yuki_Br_enamel']){
+     const index=doc.materials.findIndex(m=>m.name===name);
+     assert(doc.materials[index]?.pbrMetallicRoughness?.baseColorTexture,id+' missing '+name);
+     const faces=doc.meshes.flatMap(m=>m.primitives).filter(p=>p.material===index);
+     assert(faces.length>0&&faces.every(p=>Number.isInteger(p.attributes.TEXCOORD_0)),id+' UV '+name);
+   }
    const flag=doc.nodes.find(n=>n.name==='Ensign');
    assert.equal(flag.extras.edition,id);
    const mat=doc.materials[doc.meshes[flag.mesh].primitives[0].material];
@@ -59,9 +66,14 @@ fs.mkdirSync(out,{recursive:true});
    await page.waitForSelector('#aboard[data-mode=chase]');
    assert(await page.evaluate(()=>Number(document.querySelector('#kt').textContent)>.5));
    await page.keyboard.up('w');await page.keyboard.up('d');
-   await press('h');await press('Space');
+   await press('h');await press('x');
+   await takePost(page,'M1');
+   // A decoded 2.93 s report belongs to the mouse shot, not the horn.
+   const reports=()=>page.evaluate(()=>window.sounds.filter(([loop,d])=>!loop&&d>2.8&&d<3).length);
+   assert.equal(await reports(),0);
+   await aimCenter(page);await page.mouse.down();await page.mouse.up();
    await page.waitForFunction(()=>window.sounds.some(([loop,d])=>!loop&&d>2.8&&d<3));
-   await press('x');await press('Escape');
+   await leavePost(page);await press('Escape');
    await page.waitForSelector('#views');
    console.log(id,mat.name,await page.evaluate(()=>window.sounds),errors);
    assert.deepEqual(errors,[]);await page.close();

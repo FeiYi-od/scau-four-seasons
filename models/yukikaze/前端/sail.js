@@ -1,7 +1,10 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three';
+import {makePost} from './post.js';
+import {makeRescue} from './rescue.js';
 import {makeDeck} from './walk.js';
 import {createVoyage} from './voyage.js';
+import {shotProfile,distanceLabel} from './range.js';
 import {makeTrails} from './traces.js';
 import {shipAmbience} from './ambience.js';
 import {shipSounds} from './effects.js';
@@ -17,7 +20,9 @@ const stopKey=e=>e.altKey||e.ctrlKey||e.metaKey||$('#credits').open||!$('#progre
 export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,redraw,press,lake,wet,cancel}){
  const get=n=>model.getObjectByName(n);
  const state=zero(),sound=shipSounds(),deck=makeDeck(model,sound.cue),p=deck.p;
- const ambient=shipAmbience(),sea=createVoyage(scene),trails=makeTrails(scene,ambient.impact),camera=new T.PerspectiveCamera(74,1,.032,6800);
+ const ambient=shipAmbience(),sea=createVoyage(scene),trails=makeTrails(scene,ambient.impact),camera=new T.PerspectiveCamera(74,1,.032,56000);
+ const post=makePost({rigs,rig,deck,play:sound.cue});
+ const rescue=makeRescue({model,deck,state,camera,play:sound.cue,hint});
  const hud=$('#aboard'),keys=new Set(),ray=new T.Raycaster();
  const helm=get('Helm_Wheel'),needle=get('Helm_Indicator'),rudder=get('Shell_Rudder'),port=get('Shell_Screw_Port'),star=get('Shell_Screw_Starboard');
  for(const n of [helm,needle,rudder,port,star])n.matrixAutoUpdate=true;
@@ -27,6 +32,7 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
   const m=o.material;if(m?.name==='Yuki_Br_glass'&&!glass.includes(m)){m.depthWrite=false;glass.push(m)}
  });
  let mode='studio',start=0,drag=null,pan=.264,tilt=.24,dist=99,noticeTimer=0,shake=0,last=0,wasInside=false,pitchZoom=1;
+ let firingPointer=null;
  let glance=false,lens=1,lag=0,headingLag=0,kick=0,lastRing=-3,drift=0;
  const flag=get('Ensign'),cloth=flag.geometry.attributes.position,rest=cloth.array.slice();
  const reduced=matchMedia('(prefers-reduced-motion: reduce)');
@@ -41,32 +47,41 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
    cloth.needsUpdate=true;flag.geometry.computeVertexNormals();
  }
  const active=()=>mode!=='studio';
- const steering=()=>mode==='helm'||mode==='chase'||mode==='gun';
+ const steering=()=>mode==='helm'||mode==='chase';
+ const hasSeat=r=>mode==='gun'&&post.seated&&post.gun===r;
  function hint(s){
    if(!s)return;clearTimeout(noticeTimer);text('#hint',s);$('#hint').hidden=false;
    noticeTimer=setTimeout(()=>$('#hint').hidden=true,2000);
  }
- const forget=()=>{keys.clear();drag=null;all('#touch button').forEach(b=>b.classList.remove('down'));rig.stop()};
+ const forget=()=>{keys.clear();drag=null;firingPointer=null;all('#touch button').forEach(b=>b.classList.remove('down'));rig.stop()};
  function engineParts(){
    const {shaft,rudder:r}=state;
    port.rotation.x=shaft;star.rotation.x=-shaft;
    rudder.rotation.y=r*.61;helm.rotation.x=-r*4.88;needle.rotation.x=-r*1.21;
  }
  function reset(){
-  Object.assign(state,zero());
+  post.exit();rescue.reset();rig.reset();Object.assign(state,zero());
   engineParts();forget();
   deck.locate(-19.46,1.76,true);
   for(const d of deck.doors){
     d.goal=d.t=0;if(d.slide)d.node.position.x=d.x+.51;else d.node.rotation.y=0;
   }
   pan=.264;tilt=.24;dist=99;trails.tick(0,state,true);
-  if(active())setMode('walk');else rig.reset();
+  if(active())setMode('walk');
  }
  function setMode(next){
    if(!$('#progress').hidden)return;
    const old=mode;
+   if(next==='gun'&&(!post.gun||old!=='walk'))return;
+   if(old==='gun'&&(next==='helm'||next==='chase')){
+     if(post.seated){trails.release();post.select(next==='chase');pitchZoom=1;hudUpdate()}
+     return;
+   }
+   if(old==='gun'){trails.release();post.exit()}
+   if(next!=='walk')rescue.leave();
+   if(next==='studio')rescue.reset();
    if(next==='studio'&&old==='studio')return;
-   const saved=steering()&&['chase','helm','gun'].includes(next)?[...keys]:[];
+   const saved=steering()&&['chase','helm'].includes(next)?[...keys]:[];
    forget();for(const k of saved)keys.add(k);cancel();mode=next;
    glance=false;lens=1;lag=0;headingLag=0;kick=0;
    scene.userData.voyage=active()?state:null;
@@ -85,28 +100,37 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
    controls.enabled=!on;
    document.body.classList.toggle('sailing',on);
    $('#views').hidden=on;$('#modes').hidden=hud.hidden=!on;
-   $('#cockpit').hidden=on&&!gun;
+   $('#cockpit').hidden=true;
    $('#touch').hidden=gun;
    hud.classList.toggle('gunnery',gun);
    press('mode',mode);
    for(const m of glass)m.opacity=on?.081:.32;
    if(!on){
+     view.classList.remove('gunner');
      ambient.update(false,state,false);
      cloth.array.set(rest);cloth.needsUpdate=true;flag.geometry.computeVertexNormals();
      view.blur();sea.show(false);lake.show(wet());sound.update(false,0);cabin.intensity=0;
      trails.tick(0,state,true);rig.show('full');
    }else{
      shadows({target:vec(0,8,0)},mode==='chase'?73:mode==='gun'?69:12);
-     if(!gun)hudUpdate();
+     hudUpdate();
      if(mode==="walk")last=0;
    }
    $('#hint').hidden=true;if(on)view.focus({preventScroll:true});redraw();
  }
  function jump(id){
+   if(mode==='gun'){hint('请先离开炮位');return}
+   rescue.leave();
+   if(rigs.some(r=>r.id===id)){
+     const q=deck.gunLanding(id);
+     if(q){deck.locate(q.x,q.z,q.level,q.yaw,q.pitch);setMode('walk')}
+     return;
+   }
    const spots={
     start:[-19.46,1.76,true],wheel:[-22.883,1.07,true,-1.1,-.41],
     left:[-23.37,1.41,true,.71,-.43],right:[-23.37,-1.41,true,-.71,-.43],
     base:[-19.1,4.02,false,-1.57,-.34],map:[-21.48,.65,false,.12,-.31],
+    boat:[.455,4.754,false,-1.57,-.51],buoy:[34.13,4.055,false,-1.57,-.45],
     fore:[-36.65,2.94,false,PI+.77,-.08],
     motors:[-8.41,0,false,.16,-.22],power:[10.52,0,false,.17,-.24],
     supply:[22.6,0,false,.14,-.25],duty:[32.075,-.57,false,.31,-.2],
@@ -115,21 +139,23 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
    if(!spots[id])return;
    deck.locate(...spots[id]);setMode('walk');
  }
- const mounts=rigs.map(r=>({gun:r,point:r.base.getWorldPosition(vec()),title:'操作 · '+r.title}));
- function nearestGun(){
-   if(p.up||p.seat||!deck.room().endsWith('甲板'))return null;
-   const candidates=mounts.filter(a=>{
-    const dx=a.point.x-p.x,dz=a.point.z-p.z;
-    return Math.abs(a.point.y-deck.eye().y)<2.4&&hypot(dx,dz)<(a.gun.main?4.8:2.35)&&
-      (-dx*cos(p.yaw)+dz*sin(p.yaw))>hypot(dx,dz)*.38;
-   });
-   return candidates.sort((a,b)=>a.point.distanceTo(deck.eye())-b.point.distanceTo(deck.eye()))[0];
- }
+ const stations=document.createElement('optgroup');
+ stations.label='炮旁甲板 · 需自行入座';
+ for(const r of rigs)stations.appendChild(new Option(r.title+' 旁',r.id));
+ $('#travel').appendChild(stations);
+ const candidate=()=>rescue.seated?rescue.option():p.seat||rescue.option()||post.option()||deck.options()[0];
  function operate(item){
-   if(!active()||!['walk','helm'].includes(mode)||deck.moving)return;
+   if(mode==='gun'){
+     if(post.action()==='leave')setMode('walk');
+     return;
+   }
+   if(!active()||mode==='chase'||deck.moving)return;
+   if(rescue.seated||item?.rescue||!item&&rescue.option()){
+     rescue.act(item?.rescue?item:rescue.option());return;
+   }
    if(p.seat){deck.rise();setMode('walk');return}
-   if(!item)item=deck.options()[0]||nearestGun();
-   if(item?.gun){rig.pick(item.gun,false);setMode('gun');return}
+   if(!item)item=candidate();
+   if(item?.gun){if(mode==='walk'&&post.enter(item.gun))setMode('gun');return}
    if(!item){hint('请靠近舱门、梯口、座椅或炮座');return}
    if(item.helm){setMode('helm');return}
    const message=deck.action(item);if(message)hint(message);
@@ -139,6 +165,9 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
    const input=key=>Number(keys.has('Key'+key)||keys.has({A:'ArrowLeft',D:'ArrowRight',W:'ArrowUp',S:'ArrowDown'}[key]));
    let ahead=input('W')-input('S'),right=input('D')-input('A');
    if(steering())s.telegraph=clamp(s.telegraph+dt*.55*ahead,-1/3,1);
+   else if(mode==='gun'){
+     post.update(dt,ahead);right=0;
+   }else if(rescue.seated){right=0}
    else{
      const m=dt*(keys.has('ShiftLeft')?3.28:1.73)/Math.max(1,hypot(ahead,right));
      deck.move(m*(-cos(p.yaw)*ahead-sin(p.yaw)*right),m*(sin(p.yaw)*ahead-cos(p.yaw)*right),dt);
@@ -166,7 +195,7 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
    engineParts();animateFlag(s);
  }
  function shot(tip,main,selected){
-   trails.fire(tip,main,state,selected);
+   trails.fire(tip,main,state,selected,post.gun?.id);
    if(!selected||reduced.matches)return;
    shake=Math.min(.032,shake+(main?.024:.004));
    kick=Math.min(1.38,kick+(main?1:.097));
@@ -174,12 +203,12 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
  function frame(now){
    const dt=start?Math.min(.1,Math.max(0,(now-start)*.001)):0;
    start=now;
-   const enclosed=mode==='helm'||(mode==='walk'&&/室|间/.test(deck.room()));
+   const enclosed=mode==='helm'||(mode==='gun'&&post.gun.main&&!post.third)||(mode==='walk'&&/室|间/.test(deck.room()));
    scene.userData.indoor=enclosed;
    ambient.update(true,state,enclosed);
    if(!document.hidden&&!$('#credits').open)prop(dt);
    const changed=deck.tick(dt);
-   if(changed)renderer.shadowMap.needsUpdate=true;
+   if(rescue.tick(dt,mode==='walk')||changed||mode==='gun'&&!post.seated)renderer.shadowMap.needsUpdate=true;
    const w=view.clientWidth,h=view.clientHeight;
    const asp=w/h;
    camera.aspect=asp;
@@ -193,20 +222,9 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
      camera.lookAt(-4,5.9+lag,0);
      camera.rotateZ(state.roll*.68);
    }else if(mode==='gun'){
-     const r=rig.selected;
-     model.updateMatrixWorld(true);
-     const barrel=r.bars[0],pivot=r.yaw.getWorldPosition(vec());
-     const f=vec(-1,0,0).transformDirection(barrel.tip.matrixWorld);
-     const mid=vec();
-     for(const b of r.bars)mid.add(b.pitch.getWorldPosition(vec()));
-     mid.divideScalar(r.bars.length);
-     const a=vec(f.x,0,f.z).normalize(),b=r.main?3.85:r.bars.length>1?(r.id==='A02'||r.id==='A03'?1.54:2.16):.98;
-     camera.position.copy(mid).addScaledVector(a,-b);
-     camera.position.y=pivot.y+(r.main?3.85:r.bars.length>1?2.35:1.86);
-     camera.lookAt(mid.clone().addScaledVector(f,r.main?15:r.bars.length>1?5.7:3.83));
-     fov=(asp<1?81:62)/pitchZoom;
+     fov=post.view(camera,asp,pitchZoom);
    }else{
-     camera.position.copy(deck.eye());
+     camera.position.copy(rescue.eye()||deck.eye());
      if(mode==='helm'){
        fov=glance?49:clamp((asp<1?85:77)*lens,56,94);
        camera.position.y+=.015*sin(state.time*1.2)-.01*state.bank;
@@ -215,23 +233,26 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
      const facing=fromBow(glance?.143:p.yaw,glance?-.61:p.pitch);
      camera.lookAt(camera.position.clone().add(facing));
    }
-   if(steering()&&(shake>.00001||kick>.0001)){
-     const near=mode==='gun'?1:mode==='chase'?.29:.48;
+   if(mode==='gun'&&(shake>.00001||kick>.0001)){
+     const near=post.third?1:.34;
      camera.rotateX((shake*sin(state.time*81)+kick*.027)*near);
      camera.rotateZ(shake*.52*cos(state.time*59)*near);
-     camera.translateZ((mode==='chase'?1.11:mode==='gun'?.29:.015)*kick);
+     camera.translateZ((post.third?.29:.035)*kick);
      fov+=kick*near*2.1;shake*=Math.exp(-dt*7.4);kick*=Math.exp(-dt*5.42);
    }
-   camera.fov=fov;
+   trails.tick(dt,state);
+   const watching=mode==='gun'&&post.seated&&trails.observe(camera);
+   camera.near=watching?1.5:.032;
+   camera.fov=watching?49:fov;
    camera.updateProjectionMatrix();camera.updateMatrixWorld();
-   const inside=['helm','walk'].includes(mode);
+   const inside=['helm','walk'].includes(mode)&&!rescue.seated||mode==='gun'&&!post.third&&post.gun.main;
    cabin.position.copy(camera.position);
-   cabin.position.y+=.05;cabin.intensity=inside?(p.up?1.32:2.06):0;
+   cabin.position.y+=.05;cabin.intensity=inside?(mode==='gun'?1.85:p.up?1.32:2.06):0;
    if(inside&&(!wasInside||last===0||last.distanceToSquared(camera.position)>27)){
      last=camera.position.clone();shadows({target:last},10);
    }
    wasInside=inside;
-   sea.update(dt,state,camera);trails.tick(dt,state);
+   sea.update(dt,state,camera);
    hudUpdate();
    return camera;
  }
@@ -247,38 +268,67 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
    text('#distance',s.odometer<1000?Math.round(s.odometer)+' m':(s.odometer*.001).toFixed(2)+' km');
    text('#order',abs(s.telegraph)<.001?'停车':(s.telegraph>0?'前进 ':'倒车 ')+Math.round(s.telegraph>0?s.telegraph*100:-s.telegraph*300)+'%');
    const t=$('.power div').style;t.left=(25+Math.min(0,s.telegraph*75))+'%';t.width=abs(s.telegraph)*75+'%';
-   const a=(mode==='walk'||mode==='helm')&&!deck.moving?(p.seat||deck.options()[0]||nearestGun()):null;
-   $('#interact').hidden=!a;
-   if(a)text('#interact span',deck.label(a));
+   const a=(mode==='walk'||mode==='helm')&&!deck.moving?candidate():null;
+   const seated=g&&post.seated;
+   $('#cockpit').hidden=!seated;view.classList.toggle('gunner',seated);
+   $('#travel').hidden=g;
+   $('#interact').hidden=g?!['inside','gate','boarding'].includes(post.phase):!a;
+   if(g){
+     text('#interact span',post.prompt());
+     press('mode',seated?post.third?'chase':'helm':'');
+   }else if(a)text('#interact span',a.rescue||a.gun?a.title:deck.label(a));
+   for(const key of ['helm','chase']){
+     const el=$('[data-mode='+key+']');
+     el.disabled=g&&!seated;
+     el.title=g?(key==='helm'?'炮手视角 (1)':'炮外视角 (3)'):(key==='helm'?'驾驶座 (1)':'舰外跟随 (3)');
+   }
+   text('#walkText',g?'离开':'步行');
    const driver=mode==='helm'||mode==='chase';
    $('#dial').hidden=mode!=='helm';
    $('#horn').hidden=!driver;$('#compass').hidden=!driver;
    $('#dial').setAttribute('aria-pressed',String(glance));
-   $('#reticle').hidden=mode!=='walk'&&!g||!!p.seat&&!g;
-   text('#where',g?rig.selected.title:mode==='chase'?'舰外跟航':mode==='helm'?'驾驶座':p.seat?.title??deck.room());
-   text('#legend',drive?'W S  调速　 A D  转舵　 C  切换视角　 4  炮位':p.seat?'拖动环视　 E  起身':'WASD  移动　 拖动环视　 E  互动　 1  掌舵');
-   $('#brake').hidden=!drive;
-   $('#touch').hidden=!!p.seat&&!drive||g;
-   text('[data-key=KeyW]',drive?'加速':'前进');text('[data-key=KeyS]',drive?'减速':'后退');
+   const flight=seated&&trails.current(post.gun.id);
+   $('#telemetry').hidden=!seated;
+   if(seated){
+     const r=post.gun;
+     const {range}=shotProfile(r.main,-radToDeg(r.bars[0].pitch.rotation.z));
+     text('#seaRange',distanceLabel(range));
+     $('#inFlight').hidden=!flight;
+     if(flight){
+       text('#shellTravel',flight.left>0?distanceLabel(flight.travel)+' · '+flight.left.toFixed(1)+' s':'着水 · '+distanceLabel(flight.range));
+       text('#watch',flight.watching?'回炮位 F':'跟弹 F');
+       $('#watch').setAttribute('aria-pressed',String(flight.watching));
+     }
+   }
+   $('#reticle').hidden=g?!seated||flight?.watching:mode!=='walk'||!!p.seat||rescue.seated;
+   text('#where',g?(seated?post.gun.title:post.gun.title+' · '+post.prompt()):rescue.seated?'小艇':mode==='chase'?'舰外跟航':mode==='helm'?'驾驶座':p.seat?.title??deck.room());
+   text('#legend',drive?'W S  调速　 A D  转舵　 C  切换视角　 2  步行':p.seat||rescue.seated?'拖动环视　 E  起身':deck.moving?'W  继续攀爬　 S  退回':'WASD 移动　 面向梯子前进攀爬　 E 互动');
+   $('#conning').hidden=!drive;
+   $('#act').hidden=seated;
+   $('#touch').hidden=!!p.seat&&!drive||g||rescue.seated;
+   text('[data-key=KeyW]',drive?'加速':deck.moving?'攀爬':'前进');text('[data-key=KeyS]',drive?'减速':deck.moving?'退回':'后退');
    text('[data-key=KeyA]',drive?'左舵':'左');text('[data-key=KeyD]',drive?'右舵':'右');
-   text('#shoot span',(rig.selected.main?'主炮开火':'防空连发'));
-   $('#shoot').title=rig.selected.title+' · 空格开火';
    const href=rig.sound?'#i-audio':'#i-mute';
    const use=$('#shipSound use');
    if(use.getAttribute('href')!==href)use.setAttribute('href',href);
  }
  function hit(e){
-   if(mode!=='walk'||p.seat||deck.moving)return;
+   if(mode==='gun'&&!post.seated){if(['inside','gate','boarding'].includes(post.phase))operate();return}
+   if(mode!=='walk'||p.seat||deck.moving||rescue.seated)return;
    const r=view.getBoundingClientRect();
    ray.setFromCamera({x:(e.clientX-r.left)*2/r.width-1,y:1-(e.clientY-r.top)*2/r.height},camera);
-   ray.far=3.3;
+   ray.far=8;
    const hits=ray.intersectObject(model,true);
    const near=deck.options();
    for(const h of hits){
+     if(rescue.hit(h.object))return;
+     if(h.distance>3.5)break;
      let q=h.object;
      while(q&&q!==model){
-       const gun=mounts.find(a=>a.gun.base===q);
-       if(gun&&gun===nearestGun()){operate(gun);return}
+       if(/^Rig_(M\d+|A\d+)$/.test(q.name)){
+         const m=post.option();
+         if(m?.gun.base===q){operate(m);return}
+       }
        const item=deck.byName.get(q.name);
        if(item&&near.includes(item)){operate(item);return}
        if(q===helm&&near.includes(deck.chairs[0])){operate(deck.chairs[0]);return}
@@ -297,6 +347,8 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
  }
  function toggleDial(){if(mode==='helm')glance=!glance}
  function horn(){if(!rig.sound)$('#sound').click();ambient.horn()}
+ function watch(){if(mode==='gun'&&post.seated)trails.follow(post.gun.id)}
+ $('#watch').onclick=watch;
  $('#dial').onclick=toggleDial;$('#horn').onclick=horn;
  $('#brake').onclick=brake;
  $('#interact').onclick=()=>operate();
@@ -304,10 +356,7 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
  $('#shipSound').onclick=()=>$('#sound').click();
  $('#embark').onclick=()=>setMode('walk');
  all('[data-mode]').forEach(b=>b.onclick=()=>setMode(b.dataset.mode));
- const fire=$('#shoot');
- fire.onpointerdown=e=>{if(e.button===0){e.preventDefault();fire.setPointerCapture(e.pointerId);rig.start('fire')}};
- fire.onpointerup=fire.onpointercancel=fire.onlostpointercapture=()=>rig.end('fire');
- fire.onclick=e=>{if(!e.detail){rig.start('fire');rig.end('fire')}};
+ $('#leavePost').onclick=()=>setMode('walk');
  all('#touch button').forEach(b=>{
    const key=b.dataset.key;
    b.onpointerdown=e=>{e.preventDefault();b.setPointerCapture(e.pointerId);keys.add(key);b.classList.add('down')};
@@ -317,29 +366,42 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
  document.addEventListener('keydown',e=>{
    if(!active()||stopKey(e)||e.target.matches('select')&&e.code!=='Escape')return;
    const k=e.code.replace('Numpad','Digit');
-   if(mode!=='gun'&&k.startsWith('Arrow')){
+   if(mode==='gun'&&k==='Space'){e.preventDefault();return}
+   if(mode==='gun'&&post.seated&&['KeyW','KeyS','KeyA','KeyD','ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Space'].includes(k))return;
+   if(k.startsWith('Arrow')){
      keys.add(k);e.preventDefault();return;
    }
    if(['KeyW','KeyS','KeyA','KeyD','ShiftLeft'].includes(k)){
      keys.add(k);e.preventDefault();return;
    }
+   if(k==='Escape'&&mode==='gun'){
+     e.preventDefault();e.stopPropagation();
+     if(!e.repeat)setMode('walk');
+     return;
+   }
    if(e.repeat)return;
-   const dest={Digit1:'helm',Digit2:'walk',Digit3:'chase',Digit4:'gun',Escape:'studio'}[k];
+   const dest={Digit1:'helm',Digit2:'walk',Digit3:'chase',Escape:'studio'}[k];
    if(dest)setMode(dest);
+   if(k==='KeyF')watch();
    if(k==='KeyI')toggleDial();
    if(k==='KeyH')horn();
    if(k==='KeyM')$('#sound').click();
    if(k==='KeyX')brake();
    if(k==='KeyE')operate();
    if(k==='KeyR')reset();
-   if(k==='KeyC')setMode(mode==='chase'?'helm':'chase');
+   if(k==='KeyC')setMode((mode==='chase'||mode==='gun'&&post.third)?'helm':'chase');
  },true);
  document.addEventListener('keyup',e=>keys.delete(e.code));
  window.addEventListener('blur',forget);
  document.addEventListener('visibilitychange',()=>{forget();start=0;if(document.hidden)ambient.update(false,state,false)});
  $('#info').addEventListener('click',forget);
  view.addEventListener('pointerdown',e=>{
-   if(!active()||e.button!==0||!e.isPrimary)return;
+   if(!active()||!e.isPrimary)return;
+   if(mode==='gun'&&post.seated&&e.pointerType==='mouse'&&e.button===0){
+     e.preventDefault();view.focus({preventScroll:true});view.setPointerCapture(e.pointerId);
+     firingPointer=e.pointerId;rig.start('fire');return;
+   }
+   if(e.button!==0&&!(mode==='gun'&&post.seated&&e.button===2))return;
    drag={x:e.clientX,y:e.clientY,id:e.pointerId,moved:0};view.setPointerCapture(e.pointerId);
  });
  view.addEventListener('pointermove',e=>{
@@ -350,6 +412,11 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
    else if(mode==='gun'){rig.nudge(dx*.004,-dy*.003)}
    else if(!deck.moving){p.yaw-=dx*.005;p.pitch=clamp(p.pitch-dy*.005,-1.48,1.44)}
  });
+ function endShot(e){
+   if(e.pointerId===firingPointer){rig.end('fire');firingPointer=null}
+ }
+ for(const evt of ['pointerup','pointercancel','lostpointercapture'])view.addEventListener(evt,endShot);
+ view.addEventListener('contextmenu',e=>{if(mode==='gun')e.preventDefault()});
  view.addEventListener('pointerup',e=>{
    if(drag?.id===e.pointerId){if(drag.moved<5)hit(e);drag=null}
  });
@@ -361,5 +428,5 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
    else if(mode==='gun')pitchZoom=clamp(pitchZoom*Math.exp(-e.deltaY*.0012),.9,2.73);
    e.preventDefault();
  },{passive:false});
- return {frame,state,shot,active,reset,deck,jump,setMode,camera,get mode(){return mode}};
+ return {frame,state,shot,active,reset,flight:()=>trails.current(post.gun?.id),deck,jump,setMode,camera,post,rescue,hasSeat,get mode(){return mode}};
 }

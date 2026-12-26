@@ -8,6 +8,7 @@ const {pathToFileURL}=require('node:url');
  page.on('pageerror',console.error);
  await page.goto(pathToFileURL(path.resolve(__dirname,'巡检.tmp.html')).href);
  await page.waitForFunction(()=>!!window.inspectModel);
+ await page.evaluate(require('./fixture.cjs'));
  const result=await page.evaluate(()=>{
  const {sail:s,rig,rigs,model,ray}=window.inspectModel;
  const {deck:d}=s;
@@ -40,38 +41,58 @@ const {pathToFileURL}=require('node:url');
   d.rise();check(!d.p.seat&&d.fits(d.p.x,d.p.z),seat.title+' exit');
  }
  for(const sign of [-1,1]){
-  d.locate(-17.56,sign*3,true,Math.PI);
-  for(const top of [true,false]){
-   const item=d.options().find(a=>a.ladder&&a.s===sign);check(!!item,'ladder missing');
-   d.action(item);tick(144);check(!d.moving&&d.p.up!==top&&d.fits(d.p.x,d.p.z),'ladder exit');
+  for(const level of ['bridge','deck']){
+   const route=d.ladders.find(a=>a.s===sign&&a.level===level&&a.name.includes('舷舰桥'));
+   if(!route)throw Error('wing ladder missing '+level+' '+sign);
+   d.locate(route.x,route.z,level,route.yaw);
+   check(d.options().includes(route),'ladder missing');
+   d.action(route);tick(200);
+   check(!d.moving&&d.p.level===route.other.level&&d.fits(d.p.x,d.p.z),'ladder exit');
   }
  }
  for(const id of ['start','wheel','left','right','map','base','fore','motors','power','supply','duty','stern']){
   s.jump(id);check(d.fits(d.p.x,d.p.z),id+' spawn');spots.push([id,d.p.x,d.p.z,d.room(),d.options().map(q=>d.label(q))]);
  }
- s.setMode('gun');
+ const {enter,leave,key,locked}=window.postTest;
+ for(const mode of ['walk','helm','chase','studio']){
+   s.setMode(mode);s.setMode('gun');
+   check(s.mode===mode&&!s.post.gun,mode+' remote entry');
+   key('Digit4');locked(mode);check(s.mode===mode,mode+' remote hotkey');
+ }
  const issues=[];
  let counter=0;
  for(const r of rigs){
-   rig.pick(r,false);
-   for(const t of [-1,-.5,0,.5,1])for(const h of [0,r.rest,.93]){
+   enter(r.id);
+   const other=rigs.find(o=>o!==r);
+   rig.pick(other);s.jump(other.id);
+   check(rig.selected===r&&s.post.gun===r,r.id+' remote switch');
+   for(const t of [-1,-.5,0,.5,1])for(const h of [0,r.rest,1]){
     rig.set(t,h);rig.snap();model.updateMatrixWorld(true);
-    const c=s.frame(performance.now());
-    const to=r.bars[0].tip.getWorldPosition(c.position.clone());
-    const diff=to.clone().sub(c.position);ray.set(c.position,diff.clone().normalize());ray.far=diff.length()-.06;
+    check(r.x===t&&r.y===h,r.id+' inactive pose');
+    const c=s.camera,point=o=>o.getWorldPosition(c.position.clone());
+    s.post.select(false);s.post.view(c,c.aspect,1);
+    check(c.position.distanceTo(point(r.Eye))<.001,r.id+' wrong eye');
+    const direction=c.getWorldDirection(c.position.clone());
+    ray.set(c.position,direction);ray.far=45;
+    const block=ray.intersectObject(model,true).find(hit=>hit.object.visible);
+    if(block)issues.push(['eye',r.id,t,h,block.object.parent.name,block.distance.toFixed(2)]);
+    s.post.select(true);s.post.view(c,c.aspect,1);
+    const diff=point(r.bars[0].tip).sub(c.position);
+    ray.far=diff.length()-.06;ray.set(c.position,diff.normalize());
     const near=ray.intersectObject(model,true).find(a=>{
      for(let n=a.object;n;n=n.parent)if(n===r.base||!n.visible)return false;
      return true;
     });
-    if(near)issues.push([r.id,t,h.toFixed(2),near.object.parent.name,near.distance.toFixed(2)]);
+    if(near)issues.push(['third',r.id,t,h,near.object.parent.name,near.distance.toFixed(2)]);
     counter++;
    }
-   rig.set(0,r.rest);rig.snap();
+   rig.set(0,r.rest);rig.snap();model.updateMatrixWorld(true);
+   leave();
  }
  return {fail,spots,issues,counter};
  });
  console.log(JSON.stringify(result.spots));console.log('Failed',JSON.stringify(result.fail));
  console.log('Guns',result.issues.length,result.counter,JSON.stringify(result.issues.slice(0,35)));
- assert.deepEqual(result.fail,[]);assert.equal(result.issues.length,0);
+ assert.equal(result.counter,345);assert.deepEqual(result.fail,[]);assert.equal(result.issues.length,0);
  }finally{await b.close()}
 })().catch(e=>{console.error(e);process.exitCode=1});

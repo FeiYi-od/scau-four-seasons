@@ -75,24 +75,19 @@
  <!-- CONTROLS -->
  <div id="progress" role="status"><div class="loader"></div><p>正在读取雪风号…</p></div>
 </main>
-<footer id="cockpit">
- <section class="assembly" aria-label="选择炮组">
-  <nav class="switch"><button data-kind="M" aria-pressed="true">主炮</button><button data-kind="A" aria-pressed="false">防空炮</button></nav>
-  <div class="picker">
-   <button id="prev" aria-label="上一座"><svg><use href="#i-arrow"/></svg></button>
-   <select id="station" aria-label="选择炮座"></select>
-   <button id="next" aria-label="下一座"><svg><use href="#i-arrow"/></svg></button>
-  </div>
+<footer id="cockpit" hidden>
+ <section class="postName" aria-label="当前炮位">
+  <strong id="gunName"></strong>
+  <span id="rateText"></span>
  </section>
  <section class="steer" aria-label="炮组动作">
   <div><label for="yaw">旋转</label><button data-step="left" title="左转（←）" aria-label="左转">左</button><input type="range" id="yaw" min="-1" max="1" step=".005" value="0"><button data-step="right" title="右转（→）" aria-label="右转">右</button><output id="yawMeter" for="yaw" class="angleRead" title="当前角度 → 目标角度" aria-live="off"><span id="yawReal">0°</span><i>→</i><b id="yawGoal">0°</b></output></div>
   <div><label for="pitch">俯仰</label><button data-step="down" title="降低（↓）" aria-label="降低">低</button><input type="range" id="pitch" min="0" max="1" step=".005" value="0"><button data-step="up" title="抬高（↑）" aria-label="抬高">高</button><output id="pitchMeter" for="pitch" class="angleRead" title="当前角度 → 目标角度" aria-live="off"><span id="pitchReal">0°</span><i>→</i><b id="pitchGoal">0°</b></output></div>
-  <div class="turnRate"><label for="speed">转速</label><button data-speed="-1" aria-label="降低转速">−</button><input type="range" id="speed" min="6" max="60" step="1" value="24" title="当前炮种的水平转速上限"><button data-speed="1" aria-label="提高转速">+</button><output id="rateText" for="speed">24°/s</output></div>
  </section>
- <section class="salvo" aria-label="开火动画">
-  <div class="options"><nav class="switch"><button data-link="one" aria-pressed="true">单座</button><button data-link="all" aria-pressed="false" title="同类炮座联动旋转、俯仰和开火">编组</button></nav>
+ <section class="salvo" aria-label="炮手操作">
+  <div class="options"><button id="leavePost"><kbd>Esc</kbd> 离座</button><span id="reload"></span>
   <button id="sound" title="开启音效" aria-label="音效" aria-pressed="false"><svg><use href="#i-mute"/></svg></button></div>
-  <button id="fire" title="开火（空格）"><svg><use href="#i-burst"/></svg><span>开火</span><kbd>空格</kbd></button>
+  <button id="fire" title="鼠标左键开火，右键拖动瞄准"><svg><use href="#i-burst"/></svg><span>开火</span><kbd>左键</kbd></button>
  </section>
 </footer>
 
@@ -103,10 +98,10 @@
   <p>这是一艘用程序原创建模的阳炎型驱逐舰。外形参考田宫的雪风号模型。涂装、炮塔内饰与动作均为影视化示意，细节未经实舰测绘。</p>
   <h3>观察与操作</h3>
   <p>点击顶部机位或舰上的炮座可看特写。拖动旋转，右键平移，滚轮缩放。触屏可用双指缩放或平移。打开水面可查看水线以上的舰体。</p>
-  <p>底栏可切换炮座。左右方向键控制回转，上下键控制俯仰，也可以直接拖动滑块。浅色数字显示当前角度，金色数字是目标角度。向右为正，向左为负。<br>主炮和防空炮可分别调节转速，单位为度每秒，俯仰速度上限为水平转速的 60%。这些数值用于游戏演示。按 R 复位时保留转速设置。<br>选择“编组”让同类炮座联动。空格开火，防空炮可长按连发。音效默认关闭。</p>
+  <p>展台仅供观察。步行到炮旁，面向入口按 E。主炮要先开门，按住 W 或点「走进炮塔」，再按 E 坐下。入座后用 W / S 调俯仰，A / D 调回转，鼠标左键开火，防空炮按住连发，右键拖动瞄准。按 1 或 3 切换炮内与炮外视角，Esc 离开炮位回到甲板。射程按实际仰角更新。开火后按 F 跟弹，再按 F 返回炮位。炮手席只控制本座，转速按炮型固定。</p>
   <h3>登舰与驾驶</h3>
-  <p>点“登舰试航”到舰桥外。拖动环视，WASD 行走，靠近门、座椅、舷梯或甲板炮座后按 E 或点按提示。右上“快速到达”可以直接去甲板或各间舱室。</p>
-  <p>按 1 坐进驾驶座，3 从舰外驾驶，C 在两种视角间切换。I 查看仪表，M 切换声音，H 鸣笛。W / S 调整车钟并保持，A / D 打舵，松开回正。X 下达停车令，舰体会继续滑行。按 2 起身步行，4 切换炮位，方向键瞄准，空格开火。Esc 回到模型，R 复位。</p>
+  <p>点「登舰试航」到舰桥外。拖动环视，WASD 行走，靠近舱门、座椅按 E。面对梯子向前自动攀爬，S 退回。到舷侧点小艇下放，再登艇或返回。靠近救生圈可取下和挂回。右上「快速到达」只把人送到附近。</p>
+  <p>按 1 或 3 进入驾驶，C 切视角。I 查看仪表，M 切换声音，H 鸣笛。W / S 调整车钟，A / D 打舵，X 下停车令。按 2 离座步行，Esc 回到展台，R 复位。离开操舵室前请留意车钟。</p>
   <p>海上试航使用独立虚拟海域。远岛和浮标用于观察航向。航行响应、弹迹与水花为演示效果，未模拟实舰性能、命中或破坏。开放艏楼、主甲板、舰桥、海图室和四间甲板舱。水线下的空间没有开放。</p>
   <h3>外形参考</h3>
   <a href="https://tamiya.com/japan/products/78020/index.html" target="_blank" rel="noopener noreferrer">田宫 1/350 雪风号 <span>78020</span><svg><use href="#i-ext"/></svg></a>

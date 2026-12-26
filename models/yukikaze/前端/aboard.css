@@ -52,14 +52,13 @@
 #aboard #hint{top:calc(var(--r) + 86px);color:var(--amber);padding:.6rem 1rem;white-space:normal}
 #aboard #conning{right:var(--r);bottom:1.35rem;gap:5px;padding:5px}
 #conning button{padding-inline:.87rem;font-weight:600;height:2.5rem}
-#aboard #shoot{background:var(--amber);color:#372909}
-#aboard #shoot:active{background:#ffe1ad}
 #aboard #touch{bottom:1.35rem;left:var(--r);display:grid;padding:5px;grid-template-columns:repeat(3,3.41rem);gap:4px}
 #touch button{padding:0;height:2.55rem}
 #touch button:first-child{grid-column:2}
 #touch button:nth-child(2){grid-row:2;grid-column:1}
 #touch button:nth-child(3){grid-row:2;grid-column:3}
 #touch button:last-child{grid-column:2;grid-row:2}
+#view.gunner{cursor:crosshair}
 #aboard.gunnery #touch,#aboard.gunnery #conning{display:none}
 #aboard.gunnery #act{bottom:1.15rem}
 #aboard.gunnery #legend{display:none}
@@ -104,7 +103,7 @@
  #compass{width:clamp(106px,calc(100% - 510px),210px)}
 }
 @media(max-width:640px) and (min-height:501px){
- #modes{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:.7fr 1.28fr 1.28fr .7fr 1.28fr;padding:3px;gap:2px}
+ #modes{grid-column:1/-1;grid-row:2;display:grid;grid-template-columns:.78fr 1.28fr 1.28fr 1.28fr;padding:3px;gap:2px}
  #views{grid-template-columns:repeat(5,1fr) 1.52fr}
  #modes button,#views button{padding:0;height:2.31rem;font-size:.91rem}
  .brand span,.brand .emblem{display:block}
@@ -172,4 +171,44 @@
  #modes button,#views button{font-size:.74rem;padding-inline:.12rem}
  #modes,#views{gap:1px}
  #info,#wide{width:1.68rem}
+}
+#cockpit .postName{align-content:center;gap:.3rem}
+.postName strong{font-size:1.14rem;letter-spacing:.04em}
+#rateText{color:#afdbd0;font-size:.8rem;font-variant-numeric:tabular-nums}
+#cockpit .options{display:flex;align-items:center;gap:.5rem}
+#leavePost{background:#f8f5eb18;flex:1;color:var(--paper);height:2.25rem}
+#leavePost:hover{background:#f8f5eb35}
+#reload{color:var(--amber);font-size:.84rem;min-width:4.1rem;text-align:center}
+#cockpit .salvo{gap:.37rem}
+#cockpit #sound{display:none}
+#aboard.gunnery #act:not([hidden]){display:flex}
+#aboard.gunnery #reticle[hidden]{display:none}
+#aboard.gunnery #act #where{letter-spacing:0}
+#aboard.gunnery #act:not(:has(button[hidden])) #where{display:none}
+#stage #aboard #legend{letter-spacing:0}
+@media(max-width:810px){
+ #cockpit .postName{padding-left:.28rem}
+ #rateText{font-size:.73rem;white-space:normal}
+ #cockpit .postName strong{font-size:.98rem}
+ #cockpit .options{gap:.25rem}
+ #reload{font-size:.72rem;min-width:3.6rem}
+}
+@media(max-width:520px){
+ #cockpit .postName strong{font-size:.9rem}
+ #rateText{font-size:.69rem}
+ #aboard #act{font-size:.78rem}
+ #aboard #act #where{letter-spacing:0}
+}
+#aboard.gunnery .shipbar:has(+ #telemetry:not([hidden])){display:none}
+#telemetry{position:absolute;top:var(--r);left:var(--r);padding:.58rem .85rem;color:var(--paper);background:var(--glass);border-radius:13px;box-shadow:0 4px 12px #10211e21;font-variant-numeric:tabular-nums}
+#telemetry>div:not([hidden]){display:flex;align-items:center;gap:.72rem;justify-content:space-between}
+#seaRange{font:700 1.25rem var(--mono);color:var(--amber)}
+#inFlight:not([hidden]){margin-top:.42rem;padding-top:.42rem;border-top:1px solid #ffffff29}
+#shellTravel{font-size:.84rem}
+#watch{font-size:.8rem;padding:.24rem .53rem;color:var(--pine);background:#e2ede4;font-weight:600;border-radius:7px}
+#watch[aria-pressed=true]{background:var(--amber)}
+@media(max-width:450px),(max-height:400px){
+ #telemetry{font-size:.75rem;padding:.35rem .55rem}
+ #seaRange{font-size:1rem}
+ #shellTravel,#watch{font-size:.72rem}
 }

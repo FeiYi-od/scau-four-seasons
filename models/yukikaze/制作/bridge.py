@@ -62,6 +62,7 @@ class Mesh:
         self.indices=[]
         self.smooth=[]
         self.local={}
+        self.labels={}
 
     def add(self,pts,faces,m,ns=0):
         off=len(self.verts)
@@ -80,6 +81,8 @@ class Mesh:
         data.polygons.foreach_set('use_smooth',self.smooth)
         data.update()
         data.validate(clean_customdata=True)
+        if self.labels or any(mat in self.local for mat in ('railwood','brass','leather')):
+            object_uv(data,self.labels)
         ob=bpy.data.objects.new(name,data)
         bpy.context.collection.objects.link(ob)
         ob['Description']='Yukikaze 1945 · 舰桥示意复原'
@@ -349,6 +352,7 @@ def chartroom(g):
         g.rod(center-AX*.083,center,.244 if not i else .188,'paint',30)
         gauge(g,center,.197 if not i else .146,.91+i*1.38,clock=i==0)
         g.box((-25.218,i*.536,6.283),(.116,.328,.067),'brass',bevel=.01)
+        plaque(g,Vector((-25.155,i*.536,6.283)),.313,.051,3 if i==0 else 1 if i<0 else 2)
     # Aft wall: service panel and slate.
     g.box((-17.781,0,6.443),(.092,1.923,1.167),'railwood',bevel=.032)
     g.box((-17.836,0,6.443),(.022,1.842,1.084),'lens')
@@ -523,54 +527,306 @@ def optical(g,x,y,base):
     for t in (-1,1):
         g.z(x,y+t*.224,base+1.167,base+1.391,.036,'light',10)
         g.rod((x-.331,y+t*.115,base+1.439),(x+.186,y+t*.115,base+1.321),.102,'steel',12,.066)
-        g.rod((x-.338,y+t*.115,base+1.442),(x-.351,y+t*.115,base+1.444),.081,'lens',12)
+        q=Vector((x-.339,y+t*.115,base+1.442))
+        d=Vector((-.976,0,.218))
+        g.rod(q,q+d*.013,.082,'lens',32)
+        g.ring(q+d*.013,d,.087,.009,'brass',36,8)
+        g.ring(q+d*.022,d,.076,.004,'coal',36,6)
+        c=Vector((x+.256,y+t*.115,base+1.301))
+        g.ring(c,d,.055,.013,'rubber',36,8)
+        g.rod(c-d*.006,c-d*.012,.041,'lens',28)
+        for j in range(3):
+            g.ring(c+d*(.079+j*.024),d,.064,.004,'nickel',32,6)
+        g.rod((x,y+t*.22,base+1.375),(x,y+t*.289,base+1.375),.055,'brass',16)
+        g.rod((x,y+t*.286,base+1.375),(x,y+t*.299,base+1.375),.032,'steel',6)
         g.rod((x+.173,y+t*.115,base+1.325),(x+.256,y+t*.115,base+1.301),.059,'black',12)
     g.rod((x,y-.249,base+1.372),(x,y+.249,base+1.372),.041,'edge')
     g.rod((x,y-.244,base+1.164),(x,y+.244,base+1.164),.043,'light')
+    g.ring((x,y,base+1.071),AZ,.131,.012,'brass',48,8)
+    for j in range(36):
+        d=AX*cos(j*pi/18)+AY*sin(j*pi/18)
+        p=Vector((x,y,base+1.071))
+        g.rod(p+d*.13,p+d*.147,.004 if j%3==0 else .002,'coal',5)
+    for j in range(8):
+        a=j*pi/4
+        g.z(x+.182*cos(a),y+.182*sin(a),base+.073,base+.088,.015,'brass',6)
+
+# Dial lines are vector strokes rasterised once when the GLB is built. No
+# installed typefaces or linked scans. Origin is at the lower left of the face.
+GLYPHS = {
+ '0':'104051594a1a090110',
+ '1':'073a30 0050','2':'08091a4a595745010050',
+ '3':'091a4a59574525 455451401001','4':'404a0252','5':'5a0a0606465551401001',
+ '6':'594a2a090110405155461605','7':'0a5a10','8':'15455451401001041506091a4a595645',
+ '9':'01104051594a1a0906154556','N':'000a505a','E':'5a0a0050 0545','S':'594a1a09081645545251401001',
+ 'W':'0a1026405a','+':'0555 2228','-':'0555','/':'005a',
+ 'P':'000a4a59574505','R':'000a4a59574505 2550','M':'000a265a50',
+ 'I':'0a5a 3a30 0050','A':'002a3a50 1444','T':'0a5a 3a30','L':'0a0050',
+ 'D':'000a3a59513100','V':'0a205a','K':'000a 055a 0550','U':'0a011040515a',
+ 'Y':'0a255a 2520','Z':'0a5a0050','B':'000a4a595745055552514000',
+ 'O':'104051594a1a090110'
+}
+
+
+def plateart():
+    from finish import stamp
+    import numpy as np
+    # Five instrument faces and horizontal inscriptions share one 1536 x 1024 map.
+    ink=(29,38,39); red=(143,44,30); jade=(28,91,74); gold=(184,138,73)
+    cream=(243,231,195)
+    atlas=np.empty((1024,1536,3),dtype=np.uint8)
+    atlas[:]=cream
+    def face(index):
+        return atlas[index//3*512:(index//3+1)*512,index%3*512:(index%3+1)*512]
+    def line(a,b,c=ink,w=2):
+        x,y=a; u,v=b
+        i=max(0,int(min(x,u)-w-1)); j=max(0,int(min(y,v)-w-1))
+        buf=img[j:int(max(y,v)+w+2),i:int(max(x,u)+w+2)]
+        if not buf.size:return
+        dy,dx=np.ogrid[j:j+buf.shape[0],i:i+buf.shape[1]]
+        dx=dx-x; dy=dy-y
+        u-=x; v-=y
+        k=np.clip((dx*u+dy*v)/max(.0001,u*u+v*v),0,1)
+        buf[(dx-u*k)**2+(dy-v*k)**2<=w*w]=c
+    def text(x,y,s,h,c=ink):
+        gap=h*.77
+        left=x-len(s)*gap*.5+.12*h
+        for n,ch in enumerate(s):
+            for glyph in GLYPHS.get(ch,'').split():
+                nums=[int(q,16) for q in glyph]
+                points=[(left+gap*n+u*h*.1,y+(v-5)*h*.1) for u,v in zip(nums[::2],nums[1::2])]
+                for a,b in zip(points,points[1:]):line(a,b,c,max(1.2,h*.058))
+    def pt(radius,a):
+        return (256+radius*sin(a),256+radius*cos(a))
+    def mark(radius,a,string,h,c=ink):
+        text(*pt(radius,a),string,h,c)
+    def arc(r,c=ink,w=1.25,lo=-pi,hi=pi):
+        t=np.arange(0,226)
+        points=[pt(r,lo+(hi-lo)*i/225) for i in t]
+        for a,b in zip(points,points[1:]):line(a,b,c,w)
+    for i in range(5):
+        img=face(i)
+        arc(241,ink,2)
+        arc(235,gold)
+        if i==0:
+            # Rudder repeater, +/-35 degrees at the existing +/-1.21 rad travel.
+            for n in range(-35,36):
+                a=n*1.21/35
+                c=red if n<0 else jade if n>0 else ink
+                line(pt(192 if not n%5 else 207,a),pt(228,a),c,3.8 if not n%5 else 1.8)
+                if not n%10 or abs(n)==35:mark(115 if abs(n)==35 else 159,a,str(abs(n)),29,c)
+            arc(184,ink,1.4,-1.21,1.21)
+            arc(218,red,5,-2.2,-1.29);arc(218,jade,5,1.29,2.2)
+            text(95,237,'P',40,red);text(416,237,'S',40,jade)
+            text(256,162,'RUDDER',23)
+            text(256,116,'35 / 35',17)
+            line((174,139),(338,139),gold,1.6)
+        if i==1:
+            for n in range(60):
+                a=pi*n/30
+                line(pt(199 if n%5 else 182,a),pt(224,a),ink,1.6 if n%5 else 4)
+                if not n%5:mark(150,a,str(n//5 or 12),41)
+            arc(173,gold)
+        if i==2:
+            for n in range(51):
+                a=(n-25)*.098
+                line(pt(190 if n%5 else 176,a),pt(226,a),red if n>44 else ink,2 if n%5 else 3.8)
+                if not n%5:mark(146,a,str(n//5),30)
+            arc(210,red,3,1.96,2.45)
+            text(256,170,'RPM',27)
+        if i==3:
+            img[:]=ink
+            arc(240,gold,3)
+            arc(130,cream)
+            for n in range(72):
+                a=pi*n/36
+                line(pt(205 if n%3 else 195,a),pt(229,a),cream,1.5 if n%3 else 2.8)
+                if n%9==0:mark(165,a,['N','NE','E','SE','S','SW','W','NW'][n//9],27,cream)
+            for n in range(16):
+                a=pi*n/8
+                h=126 if n%4==0 else 99 if n%2==0 else 72
+                for j in range(23):
+                    line(pt(h,a),pt(25,a+(.52*j/22)),red if not n else cream,1)
+                    line(pt(h,a),pt(25,a-(.52*j/22)),gold if not n else (114,137,123),1)
+            arc(14,cream,3)
+        if i==4:
+            for n in range(-7,8):
+                a=n*pi/9
+                line(pt(98,a),pt(224,a),ink,2)
+            arc(101,ink,2.3)
+            for n in range(-6,7):
+                a=n*pi/9; c=red if n<0 else jade if n>0 else ink
+                mark(161,a,str(abs(n)),33,c)
+                arc(213,c,5,a-.128,a+.128)
+            text(256,150,'RPM',17)
+    img=face(5);img[:]=(34,47,47)
+    for j,name in enumerate(('RUDDER','PORT','STBD','YUKIKAZE','RPM')):
+        y=51+j*102
+        for u in (-1,1):
+            line((16,y+41*u),(495,y+41*u),gold,2)
+        text(256,y,name,49,cream)
+    plaques=stamp('Yuki_Br_enamel',atlas,.49,.045)
+
+    # A fictitious coastal chart. Two sounding fields and depth
+    # contours, shoal hatching, graticule, sectional scales, plotting rose.
+    img=np.empty((1024,1536,3),dtype=np.uint8)
+    y,x=np.ogrid[:1024,:1536]
+    border=(x<=29)|(x>=1507)|(y<=27)|(y>=997)
+    water=(213,219,196);shallows=(143,184,173);land=(232,211,159)
+    coast=(x*.0057 + .49*np.sin(.017*y)) + .024*np.sin(.109*x)
+    depth=np.minimum(y-133-68*np.cos(coast)-45*np.sin(coast*3.1),
+                     875-y+92*np.sin(coast*1.18)+34*np.sin(coast*3.56))
+    for j in range(14):
+        cx=340+77*j;cy=522+151*sin(j*.68+1)
+        d=np.hypot((x-cx)*.72,y-cy)-10-23*cos(1.73*j)+4*np.sin(.143*x+.083*y)
+        depth=np.minimum(depth,d)
+    img[:]=water
+    img[depth<57]=shallows
+    img[depth<0]=land
+    img[(depth<-15)&((x+y)%12<2)]=(201,181,130)
+    for n in [0,24,59,115]:
+        img[np.abs(depth-n)<(2 if n==0 else 1)]=ink if not n else (88,139,136)
+    img[(x%128==0)|(y%128==0)]=(126,147,136)
+    img[border]=cream
+    for j in (20,1004):
+        line((25,j),(1511,j),ink,1.8)
+        for k in range(25,1511,18):
+            line((k,j),(k,j+(8 if j<100 else -8)),ink,1.5)
+    for j in (24,1512):
+        line((j,20),(j,1004),ink,1.8)
+    for j in range(51,1500,68):
+        for k in range(150,910,74):
+            d=depth[k,j]
+            if d>25:text(j,k,str(int(d*.14)+1),12,(72,101,99))
+    for a,b in [((138,405),(419,564)),((419,564),(753,746)),((753,746),(1394,565))]:
+        line(a,b,red,2)
+    for j in range(72):
+        a=pi*j/36
+        def rose(r):return (1286+r*sin(a),346+r*cos(a))
+        line(rose(103),rose(89 if j%3==0 else 97),ink,1.85)
+        if j%9==0:
+            line(rose(0),rose(84),red if j==0 else ink,2)
+            text(*rose(115),['N','NE','E','SE','S','SW','W','NW'][j//9],16)
+    for j in range(8):
+        line((103+j*35,88),(138+j*35,88),ink if not j%2 else cream,5)
+    text(236,138,'12 / 34',22)
+    return plaques,stamp('Yuki_Br_plot',img,.79,.008)
+
+
+def surface_finishes(materials):
+    """Tileable relief in object space, as in the Wushan fleet materials."""
+    from finish import stamp
+    import numpy as np
+    rng=np.random.default_rng(186)
+    h,w=256,512
+    v,u=np.indices((h,w))/np.array([h,w])[:,None,None]
+    # Growth rings cut tangentially, including narrow dark vessels.
+    wav=2*pi*v+.103*np.cos(2*pi*u+np.sin(2*pi*v))+.055*np.sin(6*pi*u+2*np.cos(4*pi*v))
+    pore=rng.normal(0,1,(h,w))
+    dark=(.5+.5*np.cos(19*wav+.87*np.sin(5*wav)))**5
+    grain=6*np.sin(4*wav)+6*np.sin(8*wav)-23*dark+5*np.cos(89*wav)+3*pore
+    walnut=stamp('Yuki_Br_walnut',np.array([157,94,49])+grain[:,:,None],.431,.046)
+    tree=walnut.node_tree
+    tree.nodes.get('Principled BSDF').inputs['Coat Weight'].default_value=.238
+    for node in tree.nodes:
+        if node.type=='TEX_IMAGE':node.extension='REPEAT'
+    materials['railwood']=walnut
+    surfaces=(('railwood',grain*.008,.28),
+              ('brass',pore*.14+.22*np.sin(2*pi*83*v),.117),
+              ('leather',pore*.19+.06*np.sin(wav*64),.253))
+    for name,field,strength in surfaces:
+        # Central finite differences at wrapped edges, packed tangent normals.
+        dx=np.roll(field,1,1)-np.roll(field,-1,1)
+        dy=np.roll(field,1,0)-np.roll(field,-1,0)
+        s=.5/np.sqrt(dx**2+dy**2+1)
+        rgba=np.stack([.5+s*dx,.5+s*dy,.5+s,np.ones_like(s)],axis=-1)
+        image=bpy.data.images.new('Yuki_Br_'+name+'_N',width=w,height=h,alpha=False)
+        image.colorspace_settings.name='Non-Color'
+        image.pixels.foreach_set(rgba.astype('f').ravel())
+        image.update()
+        image.pack()
+        tree=materials[name].node_tree
+        tex=tree.nodes.new('ShaderNodeTexImage')
+        tex.image=image
+        tex.location=(-760,-172)
+        bump=tree.nodes.new('ShaderNodeNormalMap')
+        bump.inputs['Strength'].default_value=strength
+        bump.location=(-438,-161)
+        tree.links.new(tex.outputs['Color'],bump.inputs['Color'])
+        tree.links.new(bump.outputs['Normal'],tree.nodes.get('Principled BSDF').inputs['Normal'])
+
+
+def object_uv(data,labels):
+    import numpy as np
+    # Multiply by fixed repeats per metre. Each carved or rotated mesh retains
+    # its own grain. Label UVs override the surface projection on separate faces.
+    n=len(data.polygons)
+    normals=np.empty(n*3,'f')
+    counts=np.empty(n,'i')
+    indices=np.empty(len(data.loops),'i')
+    points=np.empty(len(data.vertices)*3,'f')
+    data.vertices.foreach_get('co',points)
+    data.polygons.foreach_get('normal',normals)
+    data.polygons.foreach_get('loop_total',counts)
+    data.loops.foreach_get('vertex_index',indices)
+    axis=np.repeat(abs(normals.reshape(-1,3)).argmax(axis=1),counts)
+    coords=points.reshape(-1,3)
+    uv=np.stack([coords[indices,(axis+1)%3]*2,coords[indices,(axis+2)%3]*4],axis=1)
+    if labels:
+        stamped=np.zeros((len(coords),2),'f')
+        stamped[list(labels)]=list(labels.values())
+        override=stamped[indices]
+        use=override[:,0]>0
+        uv[use]=override[use]
+    data.uv_layers.new(name='Bridge').data.foreach_set('uv',uv.astype('f').ravel())
+
+
+def faceplate(g,p,r,index,up=False):
+    """Recessed dial, with a separate mechanical pointer above the enamel."""
+    n=64
+    u,v=(AY,-AX) if up else (AY,AZ)
+    pts=[]
+    for j in range(n):
+        a=j*2*pi/n
+        dx,dy=cos(a),sin(a)
+        g.labels[len(g.verts)+j]=((index%3+.5+.489*dx)/3,(index//3+.5+.489*dy)/2)
+        pts.append(p+(u*dx+v*dy)*r)
+    g.add(pts,[tuple(range(n))],'enamel')
+
+
+def plaque(g,p,w,h,j):
+    # Engraved nameplate, recessed screws and a dark enamel inset.
+    g.box(p,(.009,w+.011,h+.011),'brass',bevel=.003)
+    pts=[]
+    for a,b in ((-1,-1),(1,-1),(1,1),(-1,1)):
+        g.labels[len(g.verts)+len(pts)]=((2.5+.488*a)/3,(563+102*j+48*b)/1024)
+        pts.append(p+AX*.005+AY*(w*a*.5)+AZ*(h*b*.5))
+    g.add(pts,[(0,1,2,3)],'enamel')
+    for sign in (-1,1):
+        c=p+AY*(w*sign*.426)
+        g.rod(c+AX*.005,c+AX*.008,h*.088,'nickel',8)
+
 
 def chart(g,x,y,z,w,h):
-    """Inlaid paper charts, contours, compass rose and an inked course."""
-    g.box((x,y,z+.004),(w,h,.008),'paper')
-    for i in range(-3,4):
-        g.box((x+i*.126*w,y,z+.009),(.0025,h*.951,.002),'chart')
-        g.box((x,y+i*.126*h,z+.009),(w*.951,.0025,.002),'chart')
-    for j in (-1,1):
-        points=[]
-        for i in range(23):
-            u=i/22-.5
-            v=.301+.071*cos(u*14+j)+.049*sin(u*38+1)+.02*sin(u*53)
-            points.append((x+.959*w*u,y+v*h*j,z+.011))
-        g.run(points,.0028,'chart',4)
-    for j in range(5):
-        u=.047*j-.109
-        v=.103*sin(j*2+1)
-        g.z(x+w*u,y+h*v,z+.01,z+.012,.025*w,'chart',6)
-    c=Vector((x-.291*w,y+.224*h,z+.014))
-    r=min(w,h)*.106
-    g.ring(c,AZ,r,.002,'seam',24,4)
-    for i in range(8):
-        a=i*pi/4
-        g.rod(c,c+(AX*cos(a)+AY*sin(a))*r*(1.21 if not i%2 else .65),.003,'seam',4,.0006)
-    g.run([(x-.345*w,y-.192*h,z+.014),(x+.21*w,y+.04*h,z+.014),
-           (x+.372*w,y-.127*h,z+.014)],.002,'maroon',5)
-
-def gauge(g,p,r,a,clock=False):
-    g.rod(p-AX*.006,p+AX*.011,r,'ivory',36)
-    g.ring(p+AX*.013,AX,r,r*.065,'brass',32,7)
-    g.ring(p+AX*.014,AX,r*.891,.0025,'seam',32,4)
-    for i in range(60 if clock else 41):
-        u=pi*i/30 if clock else -.957+pi*i/25
-        d=AY*cos(u)+AZ*sin(u)
-        q=p+AX*.015
-        g.rod(q+d*r*(.69 if not i%5 else .782),q+d*r*.842,r*(.025 if not i%5 else .009),
-              'maroon' if not clock and i>35 else 'black',5)
-    q=p+AX*.022
-    for j in range(2 if clock else (1 if a is not None else 0)):
-        d=(AY*cos(a+j*1.91)+AZ*sin(a+j*1.91))*r
-        g.rod(q-d*.19,q+d*(.746-.228*j),.009,'black' if clock else 'maroon',7,.005)
-    g.rod(p+AX*.011,p+AX*.034,r*.072,'brass',12)
-    for u in (-.197,.197):
-        g.rod(p+AY*(u*r)-AZ*(.376*r)+AX*.013,p+AY*(u*r)-AZ*(.376*r)+AX*.018,.004,'steel',6)
+    """Linen-backed plot with four clips and brass dividers."""
+    g.box((x,y,z+.003),(w,h,.006),'paper')
+    pts=[]
+    for a,b in ((-1,-1),(1,-1),(1,1),(-1,1)):
+        g.box((x-b*w*.472,y+a*h*.387,z+.009),(.042,.031,.006),'brass',bevel=.004)
+        g.z(x-b*w*.468,y+a*h*.387,z+.012,z+.015,.006,'steel',8)
+    for a,b in ((-1,-1),(1,-1),(1,1),(-1,1)):
+        u,v=(a,b) if h>w else (-b,a)
+        g.labels[len(g.verts)+len(pts)]=(.5+.499*u,.5+.499*v)
+        pts.append((x-b*w*.495,y+a*h*.495,z+.0069))
+    g.add(pts,[(0,1,2,3)],'plot')
+    c=Vector((x+w*.214,y-h*.083,z+.014))
+    for angle in (.21,.88):
+        d=AY*cos(angle)-AX*sin(angle)
+        g.rod(c,c+d*.157,.005,'brass',8,.008)
+        g.rod(c+d*.157,c+d*.217,.005,'nickel',8,.001)
+        g.rod(c+d*.087,c+d*.104,.007,'coal',8)
+    g.z(c.x,c.y,c.z-.006,c.z+.008,.013,'brass',16)
+    g.z(c.x,c.y,c.z+.008,c.z+.011,.007,'steel',8)
 
 def seat(materials,name,x,y,base,eye):
     g=Mesh(materials)
@@ -607,25 +863,81 @@ def seat(materials,name,x,y,base,eye):
     ob['lookXYZ']=[-1.,0.,0.]
     return ob
 
+def gauge(g,p,r,a,clock=False):
+    g.rod(p-AX*.006,p+AX*.011,r,'ivory',56)
+    g.ring(p+AX*.012,AX,r,r*.073,'brass',64,12)
+    g.ring(p+AX*.016,AX,r*1.053,.004,'nickel',48,6)
+    g.ring(p+AX*.014,AX,r*.944,.002,'coal',56,5)
+    faceplate(g,p+AX*.012,r*.937,1 if clock else 0 if a is None else 2)
+    q=p+AX*.022
+    for j in range(2 if clock else (1 if a is not None else 0)):
+        d=(AY*cos(a+j*1.91)+AZ*sin(a+j*1.91))*r
+        g.rod(q-d*.19,q+d*(.746-.228*j),.009,'black' if clock else 'maroon',10,.004)
+    g.rod(p+AX*.011,p+AX*.035,r*.072,'brass',20)
+    g.rod(p+AX*.035,p+AX*.038,r*.047,'nickel',8)
+    for n in range(6):
+        a=pi*n/3
+        c=p+(AY*cos(a)+AZ*sin(a))*r*1.105
+        g.rod(c-AX*.002,c+AX*.006,r*.032,'steel',6)
+
+
 def helm(materials):
     p=Vector((-23.444,0,11.042))
     g=Mesh(materials)
-    g.rod(p-AX*.069,p+AX*.053,.098,'brass',32)
-    g.rod(p+AX*.048,p+AX*.067,.079,'railwood',28)
-    g.rod(p+AX*.063,p+AX*.082,.043,'brass',8)
-    g.ring(p,AX,.417,.032,'railwood',64,10)
-    g.ring(p,AX,.384,.011,'brass',56,6)
-    g.ring(p+AX*.031,AX,.415,.004,'seam',60,5)
+    g.rod(p-AX*.069,p+AX*.053,.098,'brass',56)
+    g.rod(p+AX*.048,p+AX*.067,.079,'railwood',48)
+    g.rod(p+AX*.063,p+AX*.082,.043,'brass',12)
+    g.rod(p+AX*.082,p+AX*.084,.028,'steel',40)
+    g.ring(p+AX*.083,AX,.026,.002,'nickel',40,6)
+    # A brass inlaid star on the boss and polished seams on either side.
+    for i in range(8):
+        a=i*pi/4
+        d=AY*cos(a)+AZ*sin(a)
+        c=p+AX*.085
+        g.rod(c,c+d*(.022 if not i%2 else .014),.004,'brass',6,.0004)
+    g.ring(p+AX*.052,AX,.084,.004,'nickel',52,8)
+    # Keep the grain tangential on the rim, and parallel to each spindle.
+    for i in range(112):
+        for j in range(20):
+            g.labels[len(g.verts)+i*20+j]=(1+.67*sin(i*pi/56),1+.108*cos(j*pi/10))
+    g.ring(p,AX,.417,.032,'railwood',112,20)
+    g.ring(p,AX,.384,.009,'brass',104,10)
+    for r in (.405,.426):
+        g.ring(p+AX*.03,AX,r,.0024,'brass',104,6)
+    # Turned grips use continuous cross sections, rounded caps and ferrules.
     for i in range(8):
         d=AY*cos(i*pi/4)+AZ*sin(i*pi/4)
-        mat='maroon' if i==2 else 'seam'
-        g.rod(p+d*.093,p+d*.512,.017,'railwood',10,.024)
-        for a,b,r,r2,m in ((.086,.135,.034,.026,'brass'),(.135,.18,.026,.021,'seam'),(.18,.24,.021,.029,'seam'),
-                           (.24,.321,.029,.023,'seam'),(.322,.347,.023,.027,'brass'),(.392,.44,.035,.034,'brass'),
-                           (.438,.473,.025,.03,mat),(.473,.509,.03,.024,mat),(.509,.527,.026,.019,'brass')):
-            g.rod(p+d*a,p+d*b,r,m,10,r2)
+        u,v=AX,d.cross(AX)
+        grip='maroon' if i==2 else 'railwood'
+        sections=[
+          (.089,.031,'brass'),(.099,.036,'brass'),(.105,.035,'brass'),(.124,.028,'brass'),
+          (.128,.032,'brass'),(.134,.031,'railwood'),(.147,.024,'railwood'),(.163,.021,'railwood'),
+          (.181,.021,'railwood'),(.219,.027,'railwood'),(.246,.029,'railwood'),(.29,.026,'railwood'),
+          (.313,.023,'brass'),(.321,.026,'brass'),(.333,.026,'railwood'),(.347,.023,'railwood'),
+          (.384,.032,'brass'),(.394,.035,'brass'),(.435,.035,'brass'),(.446,.029,grip),
+          (.452,.026,grip),(.469,.029,grip),(.483,.032,grip),(.496,.031,grip),
+          (.511,.026,'brass'),(.519,.023,'brass'),(.525,.015,'brass'),(.527,.005,'brass')]
+        n=20
+        pts=[p+d*a+(u*cos(j*2*pi/n)+v*sin(j*2*pi/n))*r for a,r,_ in sections for j in range(n)]
+        faces=[];keys=[]
+        for k,(_,_,m) in enumerate(sections[:-1]):
+            for j in range(n):
+                lo=k*n+j;hi=k*n+(j+1)%n
+                faces.append((lo,hi,hi+n,lo+n));keys.append(m)
+        faces.append(tuple(range(len(pts)-n,len(pts))));keys.append('brass')
+        for j,c in enumerate(pts):
+            g.labels[len(g.verts)+j]=(1+(c-p).dot(d)*1.8,1+(c-p).dot(v)*3.8+i*.181)
+        g.add(pts,faces,'brass',len(faces)-1)
+        g.indices[-len(keys):]=[g.local.setdefault(m,len(g.local)) for m in keys]
+        for r in (.102,.131,.325,.388,.443,.513):
+            g.ring(p+d*r,d,.035 if r in (.102,.388) else .026,.0017,'nickel',20,5)
         g.rod(p+d*.065+AX*.059,p+d*.065+AX*.073,.008,'nickel',6)
-        g.rod(p+d*.416+AX*.027,p+d*.416+AX*.039,.01,'nickel',8)
+        q=p+d*.416+AX*.034
+        g.rod(q,q+AX*.006,.011,'nickel',12)
+        g.rod(q-v*.007+AX*.006,q+v*.007+AX*.006,.0011,'coal',5)
+        if i==2:
+            for a in (.467,.472,.477,.482,.487):
+                g.ring(p+d*a,d,.031,.0024,'ivory',24,6)
     ob=interactive(g,'Helm_Wheel',p)
     ob['rotationAxis']='X'
     return ob
@@ -649,10 +961,11 @@ def instruments(g):
     gauge(g,center,.137,None)
     q=Vector((-24.674,0,11.285))
     g.z(q.x,q.y,11.271,11.284,.165,'ivory',36)
-    for i in range(32):
-        d=AX*sin(i*pi/16)+AY*cos(i*pi/16)
-        g.rod(q+d*.111,q+d*.153,.003,'black' if i else 'red',5)
-        if i%4==0:g.rod(q,q+d*.11,.009,'lens' if i else 'red',6,.001)
+    faceplate(g,q+AZ*.002,.163,3,True)
+    g.ring(q+AZ*.004,AZ,.165,.004,'nickel',60,6)
+    g.z(q.x,q.y,q.z+.002,q.z+.011,.012,'brass',12)
+    plaque(g,center+Vector((-.003,0,-.195)),.171,.032,0)
+    plaque(g,Vector((-24.452,0,11.17)),.268,.039,3)
     # Conduit, instrument cards and signal lamps below the bridge glazing.
     for s in (-1,1):
         for i in range(2):
@@ -661,8 +974,12 @@ def instruments(g):
         g.box((-25.404,y,11.089),(.192,.521,.306),'paint',bevel=.029)
         for i in range(3):
             d=y+(i-1)*.153
-            g.rod((-25.322,d,11.163),(-25.281,d,11.163),.043,'brass',14)
-            g.rod((-25.286,d,11.163),(-25.269,d,11.163),.032,('red','opal','green')[i],14)
+            g.rod((-25.322,d,11.163),(-25.281,d,11.163),.043,'brass',28)
+            g.rod((-25.286,d,11.163),(-25.269,d,11.163),.032,('red','opal','green')[i],28)
+            g.ring((-25.278,d,11.163),AX,.035,.004,'nickel',24,6)
+            g.ring((-25.302,d,11.033),AX,.025,.004,'brass',24,6)
+            for t in (-1,1):
+                g.rod((-25.314,d+t*.061,11.214),(-25.297,d+t*.061,11.214),.006,'nickel',6)
             g.rod((-25.309,d,11.033),(-25.271,d,11.033),.024,'black',12)
             g.rod((-25.27,d,11.033),(-25.243,d,11.012),.012,'nickel',9)
         g.box((-22.19,2.394*s,11.144),(.097,.109,.093),'brass',bevel=.029)
@@ -672,17 +989,20 @@ def instruments(g):
         # Telegraph centre boss, retaining ring, index screws.
         p=Vector((-23.822,s*1.085,11.116))
         g.ring(p+AX*.136,AX,.216,.012,'nickel',40,6)
-        g.ring(p+AX*.137,AX,.133,.003,'seam',32,5)
+        g.ring(p+AX*.137,AX,.079,.003,'seam',32,5)
         g.rod(p+AX*.135,p+AX*.172,.038,'brass',16)
         g.rod(p+AX*.17,p+AX*.183,.023,'nickel',6)
         for j in range(8):
             a=j*pi/4
             c=p+(AY*cos(a)+AZ*sin(a))*.229
             g.rod(c+AX*.118,c+AX*.132,.007,'nickel',6)
-        for j in range(14):
-            a=j*pi/9-.63
-            c=p+AX*.139+(AY*cos(a)+AZ*sin(a))*.166
-            g.rod(c,c+AX*.005,.011,('maroon' if j<6 else 'green' if j>7 else 'steel'),8)
+        faceplate(g,p+AX*.137, .205,4)
+        plaque(g,p+AX*.138-AZ*.128,.135,.024,1 if s<0 else 2)
+        g.ring(p+AX*.118,AX,.235,.008,'brass',64,8)
+        g.ring(p+AX*.041,AX,.241,.005,'seam',64,8)
+        for sign in (-1,1):
+            q=p+AY*(sign*.193)+AZ*.146
+            g.rod(q-AX*.124,q+AX*.112,.011,'brass',8)
 
 def controls(g):
     base=10.046
@@ -698,13 +1018,13 @@ def controls(g):
         g.z(x-.126,y,base,base+.086,.221,'paint')
         g.z(x-.126,y,base+.085,base+.94,.147,'brass',16,.087)
         q=Vector((x-.126,y,11.116))
-        g.rod(q-AX*.119,q+AX*.119,.241,'brass',24)
+        g.rod(q-AX*.119,q+AX*.119,.241,'brass',64)
         g.rod(q+AX*.116,q+AX*.136,.211,'ivory',24)
-        for i in range(15):
-            a=i*pi/9-.806
-            v=AZ*sin(a)+AY*cos(a)
-            g.rod(q+AX*.139+v*.143,q+AX*.139+v*.19,.006,'black',5)
-        g.rod(q+AX*.144,q+AX*.144+AZ*.299+AY*(t*.076),.018,'coal',7)
+        g.rod(q+AX*.151,q+AX*.151+AZ*.299+AY*(t*.076),.017,'coal',12)
+        g.rod(q+AX*.169,q+AX*.169+AZ*.271+AY*(t*.069),.004,'nickel',8)
+        for j in range(6):
+            a=j*pi/3
+            g.z(x-.126+.177*cos(a),y+.177*sin(a),base+.085,base+.099,.013,'brass',6)
         g.rod(q+AX*.144+AZ*.293+AY*(t*.076),q+AX*.206+AZ*.293+AY*(t*.076),.029,'railwood')
         g.box((-22.711,2.14*t,10.535),(1.146,.716,.982),'steel',bevel=.037)
         g.box((-22.711,2.14*t,11.057),(1.205,.755,.082),'railwood',bevel=.048)
@@ -898,6 +1218,8 @@ def mast(g):
 
 def build():
     materials={m:paint(m) for m in FINISHES}
+    materials['enamel'],materials['plot']=plateart()
+    surface_finishes(materials)
     out=[]
     gl=Mesh(materials)
     for tag,fn in (('Deckhouse',deckhouse),('Wheelhouse',wheelhouse),('Helm',controls),('Rangefinder',director),('Foremast',mast)):

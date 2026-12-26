@@ -13,16 +13,16 @@ const assert=require('node:assert/strict');
     await page.goto(pathToFileURL(path.resolve(__dirname,'巡检.tmp.html')).href);
     await page.waitForFunction(()=>!!window.inspectModel);
     const run=()=>page.evaluate(()=>{
-      const {rigs,model,camera,ray}=window.inspectModel;
-      const $=s=>document.querySelector(s);
-      const val=(s,x,evt='input')=>{const el=$(s);el.value=x;el.dispatchEvent(new Event(evt))};
+      const {rig,rigs,model,camera,ray}=window.inspectModel;
       const issues=[];
       for(const r of rigs){
-        $('[data-view='+r.id[0]+']').click();
-        val('#station',r.id,'change');
+        // Only the inspection build may pose static geometry for the studio
+        // camera sweep. Live, seated interactions are exercised by checkDeck.
+        rig.pick(r,true);
+        if(rig.selected!==r)throw Error('wrong gallery focus '+r.id);
         for(const yaw of [0,-1,1,-.5,.5]){
-          val('#yaw',yaw);val('#pitch',r.rest);
-          window.inspectModel.rig.snap();model.updateMatrixWorld(true);camera.updateMatrixWorld(true);
+          r.gx=yaw;r.gy=r.rest;
+          rig.snap();model.updateMatrixWorld(true);camera.updateMatrixWorld(true);
           const b=r.bars[0],target=b.pitch.getWorldPosition(camera.position.clone());
           const dir=camera.getWorldDirection(camera.position.clone());
           const tip=b.tip.getWorldPosition(camera.position.clone());
@@ -41,7 +41,7 @@ const assert=require('node:assert/strict');
           }
           if(hits.length>0)issues.push({id:r.id,yaw,hits});
         }
-        val('#yaw',0);
+        r.gx=0;rig.snap();
       }
       return issues;
     });

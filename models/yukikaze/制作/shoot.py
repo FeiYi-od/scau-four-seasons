@@ -14,9 +14,15 @@ if act=='draft':
  import bridge
  if not hasattr(bridge,'build'):bridge.build=lambda:None
 bases=v.make()
+import access
+access.build()
+import outfit
+outfit.build()
 sc=v.scene
 import finish
 finish.apply(sc)
+import patina
+patina.apply()
 import ensign
 edition=os.environ.get('YUKI_EDITION') or 'mosaic'
 folder={'original':'原旗版','red':'教官团红旗版','white':'教官团白旗版','mosaic':''}[edition]
@@ -37,8 +43,8 @@ def gpu():
    for dev in pref.devices:dev.use=dev.type==backend
    sc.cycles.device='GPU'
    break
- sc.cycles.samples=72 if size>=3200 else 7
- sc.cycles.adaptive_threshold=.013 if size>=3200 else .051
+ sc.cycles.samples=144 if size>=3200 else 7
+ sc.cycles.adaptive_threshold=.009 if size>=3200 else .051
  sc.cycles.max_bounces=6;sc.cycles.use_denoising=True
  print('DEV',[(dev.name,dev.type) for dev in pref.devices if dev.use],flush=True)
  sc.render.image_settings.file_format='PNG';sc.render.image_settings.color_mode='RGB'
@@ -52,7 +58,9 @@ if act=='final':
  notes='雪風　YUKIKAZE   /   1945 春\n按全长 118.5 m、型宽约 10.8 m 创作的独立演示模型。舰体、舰桥与炮座由程序生成，非造船图复刻。没有人物。视角与设备动作供虚拟展示。\n造型参考 https://tamiya.com/japan/products/78020/index.html 及 https://www.tamiya.com/japan/products/25218/index.html\n时间轴播放舱门、舵轮、舵、双桨与炮座动作，单独开盖可隐藏 Rig_M1_Hood 或 Rig_M2_Hood。交互页面提供声光效果。'
  b.data.texts.new('说明.txt').write(notes)
  sc['Info']=notes
- b.ops.export_scene.gltf(filepath=str(home/'雪风号.glb'),export_format='GLB',export_extras=True,export_yup=True,export_materials='EXPORT',export_animations=False,export_lights=False,export_cameras=False)
+ import occlusion
+ occlusion.bake(sc)
+ b.ops.export_scene.gltf(export_vertex_color='ACTIVE',filepath=str(home/'雪风号.glb'),export_format='GLB',export_extras=True,export_yup=True,export_materials='EXPORT',export_animations=False,export_lights=False,export_cameras=False)
 print('OB',len(sc.objects),'TRI',sum(len(o.data.loop_triangles) for o in sc.objects if o.type=='MESH'),flush=True)
 studio=b.data.collections.new('灯光与展台');sc.collection.children.link(studio)
 def add(data,name,pos,tar=None):
@@ -127,6 +135,11 @@ def pose(strength=0,recoil=0,keys=None):
    a=b.data.objects.get(pre+'Pitch'+str(j))
    if a is None:continue
    a.rotation_euler.y=deg((3+strength*(12-j*.37)) if ident[0]=='M' else (18+strength*23))
+   if ident=='A01':a.rotation_euler.y=max(a.rotation_euler.y,deg(22))
+   if j==1:
+    sight=b.data.objects[pre+'Sight']
+    sight.rotation_euler.y=a.rotation_euler.y
+    if keys:sight.keyframe_insert('rotation_euler',frame=keys)
    s=b.data.objects[pre+'Slide'+str(j)]
    s.location.x=recoil*(.231 if ident[0]=='M' else .066)
    if keys:

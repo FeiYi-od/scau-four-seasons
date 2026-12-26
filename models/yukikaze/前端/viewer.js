@@ -63,7 +63,7 @@ function init(){
   controls.enableDamping=false;
   controls.screenSpacePanning=true;
   rig=createRig({scene,camera,view,stage,press,redraw:invalidate,
-    onboard:()=>sail?.active(),onShot:(tip,main,picked)=>sail.shot(tip,main,picked),
+    onboard:()=>sail?.active(),authorized:r=>sail?.hasSeat(r),onShot:(tip,main,picked)=>sail.shot(tip,main,picked),
     focus(next){
       if(sail?.active())return;
       mode=next;atPreset=true;
@@ -271,8 +271,8 @@ function bind(){
   $('#reset').onclick=()=>{if(wet)water(false);sail.reset()};
   document.addEventListener('keydown',e=>{
     if(sail?.active()||busy||credits.open||e.altKey||e.ctrlKey||e.metaKey)return;
-    if(!e.target.matches('select,input')&&['Digit1','Digit2','Digit3','Digit4'].includes(e.code)){
-      sail.setMode(['helm','walk','chase','gun'][Number(e.code.slice(-1))-1]);
+    if(!e.target.matches('select,input')&&['Digit1','Digit2','Digit3'].includes(e.code)){
+      sail.setMode(['helm','walk','chase'][Number(e.code.slice(-1))-1]);
     }
     if(e.key==='+'||e.key==='=')zoom(1.32);
     if(e.key==='-')zoom(1/1.32);

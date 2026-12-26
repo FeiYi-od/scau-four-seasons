@@ -256,6 +256,20 @@ def hatch(x,y,z,l=1.21,w=.94):
  for j in (-.25,.25):
   ty(x+l*j,y-.5*w,z+.28,.111,.046,7,8)
   B(x+l*j,y,z+.419,.049,w*.96,.036,6)
+  # Twin dog handles, strap hinges and bolted feet. Keep the tread clear.
+  q=x+l*j
+  for s in (-1,1):
+   tz(q,y+s*w*.424,z+.441,.008,.014,4,6)
+   B(q,y+s*(w*.5+.006),z+.296,.098,.023,.134,6,.009)
+   ty(q,y+s*(w*.5+.025),z+.267,.019,.018,16,6)
+  tx(q,y+.5*w+.027,z+.371,.142,.026,16,12)
+  for i in (-1,1):tx(q+.054*i,y+.5*w+.027,z+.371,.029,.029,6,12)
+  tx(q,y-.5*w-.044,z+.28,.163,.015,4,10)
+ B(x,y,z+.341,l+.018,w+.018,.016,4,.04)
+ for s in (-1,1):
+  B(x+s*l*.478,y,z+.416,.017,w*.89,.011,1,.004)
+  for j in (-1,1):tz(x+s*l*.428,y+j*w*.416,z+.417,.012,.016,16,6)
+ pipe([(x-.074,y-.3*w,z+.412),(x-.068,y-.3*w,z+.434),(x+.068,y-.3*w,z+.434),(x+.074,y-.3*w,z+.412)],.009,4)
 def boxvent(x,y,z,w=.78,h=.98):
  B(x,y,z+h/2,w,.73,h,0,.06);B(x,y,z+h,w+.15,.83,.1,6)
  for s in [-1,1]:
@@ -286,24 +300,6 @@ def funnel(x,z,rx,ry,h,q):
   ox=x-rx-.019
   tube((ox,side*.24,z),(ox+h*.137,side*.24,z+h-.2),.032,6)
  for dz in np.arange(.088,h-.32,.281):ty(x-rx-.027+dz*.137,0,z+dz,.539,.027,6,7)
-def boat(x,y,z,L,w):
- # open wooden boat, internal keel, cross thwarts and a pair of davits
- N=34
- def rim(i,r,d):
-  a=2*pi*i/N
-  return (x+cos(a)*r*L*.5,y+sin(a)*r*w*.5,z+d+.16*cos(a)**2)
- for (r0,h0,r1,h1,m) in [(.26,0,.84,.41,1),(.84,.41,1,.79,15),(1,.79,1,.896,8),(1,.896,.89,.896,14),(.89,.896,.31,.121,24)]:
-  poly([rim(i,r,h) for r,h in [(r0,h0),(r1,h1)] for i in range(N)],[(i,(i+1)%N,(i+1)%N+N,i+N) for i in range(N)],m,N)
- for dx in np.linspace(-.37,.37,6):
-  B(x+dx*L,y,z+.71,.206,.86*w*sqrt(1-(2*dx)**2),.068,14,.027)
- B(x,y,z+.135,L*.77,w*.48,.142,14)
- sg=np.sign(y)
- for j in [-1,1]:
-  xx=x+j*.31*L
-  B(xx,y,z-.24,.22,w,.5,1,.064)
-  pipe([(xx,y-sg*.795,2.806),(xx,y-sg*.795,z+1.66),(xx,y-sg*.56,z+2.165),(xx,y+sg*.233,z+2.367)],.085,0,10)
-  ty(xx,y,z+2.29,.171,.163,4,14)
-  for t in (-1,1):tube((xx,y,z+2.209),(xx,y+t*.614,z+.892),.029,11,6)
 def launcher(x,z,flip):
  # Non-operating banks and wind shields as deck dressing.
  tz(x,0,z+.333,.638,1.54,4,42)
@@ -415,13 +411,15 @@ def superstructure():
   access(side)
   for x,h in [(-13.2,4.84),(5.,4.94),(27.41,4.926),(33.1,4.95)]:ladder(x,(2.386 if x<15 else 3.031)*side,2.831,h-2.831)
   for a,c,h,y in [(-13.87,-6.47,4.93,2.35),(3.84,11.96,5.01,2.21),(26.28,36.91,4.979,2.93)]:
-   rail_line((a,y*side,h),(c,y*side,h),.739)
+   from access import service_rail
+   service_rail(rail_line,a,c,y*side,h)
  funnel(-10.182,4.906,2.36,1.365,9.172,0)
  funnel(6.391,4.944,1.706,1.203,7.899,1)
  launcher(-1.116,2.808,1);launcher(15.87,2.805,-1)
  for side in (-1,1):
-  boat(-9.542,3.84*side,5.132,6.282,1.612)
-  boat(.455,3.826*side,3.43,5.459,1.473)
+  from rescue import boat
+  boat(-9.542,3.72*side,5.132,6.282,1.612)
+  boat(.455,3.616*side,3.43,5.459,1.473)
   tx(21.72,side*2.93,3.605,6.86,.344,1,16)
   tx(21.72,side*3.69,3.605,6.86,.344,0,16)
   for xx in (18.84,20.681,22.959,24.487):
@@ -523,7 +521,10 @@ def mounts_all():
   yaw=b.data.objects['Rig_'+name+'_Yaw']
   if name=='A01':
    for t in (1,2,3):
-    b.data.objects['Rig_'+name+'_Pitch'+str(t)]['minPitch']=8
+    barrel=b.data.objects['Rig_'+name+'_Pitch'+str(t)]
+    barrel['minPitch']=22
+    barrel.rotation_euler.y=radians(22)
+   b.data.objects['Rig_'+name+'_Sight'].rotation_euler.y=radians(22)
   yaw['minYaw']=-limit;yaw['maxYaw']=limit
   bases.append([name,x,y,z,rot,limit])
  start('08_Plinthe')
@@ -541,7 +542,8 @@ def mounts_all():
      tz(x+dx,y+dy,(z0+z)*.5,z-z0,.096,0)
      tube((x+dx,y+dy,z0+.084),(x-dx,y+dy,z-.118),.045,1)
    if j in [2,3]:
-    ladder(x+1.11,y,z0,z-z0)
+    from access import platform_ladder
+    platform_ladder(x,y,z0,z)
     B(x-.566,y*.754,z-.186,3.532,1.944,.142,0)
   tz(x,y,z-.074,.148,1.524,1,42)
   ring((x,y,z),1.489,2,6,.044,40)

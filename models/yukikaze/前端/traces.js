@@ -1,7 +1,9 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three';
 
-// Short, stylised game effects. All animation is in the ocean's frame so a
+import {shotProfile} from './range.js';
+
+// Stylised game effects. All animation is in the ocean's frame so a
 // turn between a shot and its splash never drags the water along with the ship.
 const {PI,cos,sin,hypot}=Math, {clamp,smoothstep}=T.MathUtils;
 const vec=(...p)=>new T.Vector3(...p);
@@ -197,51 +199,80 @@ function projectiles(parent){
 }
 
 export function makeTrails(scene,onImpact){
- const group=new T.Group();group.name='InFlight';scene.add(group);
+ const swell=new T.Group(),group=new T.Group();group.name='InFlight';scene.add(swell);swell.add(group);
  const noise=striation();
  const glow=batch(group,noise,'Tracer',cap,12,flightVS,flightFS);
  const plume=batch(group,noise,'Salt spray',12160,9,sprayVS,sprayFS);
  const rings=batch(group,noise,'Impact wash',cap,7,surfaceVS,surfaceFS);
  const shells=projectiles(group),pose=new T.Object3D();
  const shots=[];
- let id=0,lastReport=-1;
- function fire(tip,main,state,selected=true){
+ let id=0,lastReport=-1,latest=null,tracked=null;
+ function fire(tip,main,state,selected=true,station){
    // Retain every selected shot and both main mounts. Limit simultaneous
    // background fire when all AA mounts are held down.
    const index=++id;
    if(!main&&!selected&&shots.length>128&&index%3!==0)return;
    if(shots.length>=cap){
      const other=shots.findIndex(r=>!r.selected);
-     if(other<0)return;
-     shots.splice(other,1);
+     if(other<0){const i=shots.findIndex(r=>!r.main && r!==tracked);if(i<0)return;shots.splice(i,1)}
+     else shots.splice(other,1);
    }
    const origin=tip.getWorldPosition(vec()).applyAxisAngle(up,state.heading);
    origin.x+=state.x;origin.z+=state.z;
    const dir=vec(-1,0,0).transformDirection(tip.matrixWorld).applyAxisAngle(up,state.heading);
    const seed=(index*0.61803398875)%1;
-   const duration=main?1.51+.21*seed+.28*dir.y:.61+.08*seed+.15*dir.y;
-   const length=main?120+seed*19:72+seed*16;
-   const alongX=dir.x*length,alongZ=dir.z*length;
-   const wide=(seed-.5)*(main?11.4:4.8);
-   const sideX=dir.z*wide,sideZ=-dir.x*wide;
-   const end=vec(origin.x+alongX+sideX,0,origin.z+alongZ+sideZ);
-   const arch=length*dir.y+(main?9:4);
+   const angle=T.MathUtils.radToDeg(Math.asin(clamp(dir.y,-1,1)));
+   const {range,duration}=shotProfile(main,angle);
+   const forward=dir.clone();forward.y=0;forward.normalize();
+   const end=origin.clone().addScaledVector(forward,range);end.y=0;
    const scale=(main?1.41:.35)*(.91+seed*.21);
    const tracer=main||selected||index%5===0;
-   shots.push({origin,end,main,seed,selected,duration,alongX,alongZ,sideX,sideZ,arch,scale,tracer,
-     age:0,hit:false,washLife:main?4.35:1.29});
+   const shot={origin,end,main,seed,selected,duration,range,forward,scale,tracer,station,
+     arc:range*Math.tan(T.MathUtils.degToRad(angle)),ease:main?1.33:1.84,
+     age:0,hit:false,washLife:main?4.35:1.29};
+   shots.push(shot);
+   if(selected)latest=shot;
+ }
+ function progress(r,t){
+   return t*(1+r.ease)/(1+r.ease*t);
  }
  function position(r,t,v){
-   v.x=r.origin.x+r.alongX*t+r.sideX*t*t;
-   v.z=r.origin.z+r.alongZ*t+r.sideZ*t*t;
-   v.y=(1-t)*(r.origin.y+t*(r.arch+r.origin.y));
+   const d=progress(r,t);
+   v.lerpVectors(r.origin,r.end,d);
+   // A visual arc tangent to the bore at departure. Retain the actual
+   // muzzle height for flat shots. End exactly on the sea, even at 45°.
+   v.y=r.origin.y*(1-t*t)+r.arc*d*(1-t)*(1-.62*t);
    return v;
+ }
+ function current(station){
+   const r=tracked||latest;
+   if(!r||r.station!==station||r.age>=r.duration+r.washLife)return null;
+   const t=Math.min(1,r.age/r.duration);
+   return {watching:!!tracked,travel:r.range*progress(r,t),range:r.range,left:Math.max(0,r.duration-r.age)};
+ }
+ function follow(station){
+   tracked=!tracked&&current(station)?latest:null;
+ }
+ function observe(camera){
+   if(!tracked)return false;
+   const r=tracked,t=Math.min(1,r.age/r.duration);
+   const point=position(r,t,vec()),side=vec().crossVectors(r.forward,up);
+   const k=smoothstep(r.age,0,.41),end=smoothstep(r.age,r.duration-.8,r.duration);
+   const eye=point.clone().addScaledVector(r.forward,-(4+5*k+69*end))
+    .addScaledVector(side,3+3*k+38*end);
+   eye.y+=2+k*1.5+21*end;
+   const look=point.addScaledVector(r.forward,1.4*k*(1-end));
+   look.y+=end*(r.main?9:2);
+   group.updateWorldMatrix(true,false);
+   camera.position.copy(eye.applyMatrix4(group.matrixWorld));
+   camera.lookAt(look.applyMatrix4(group.matrixWorld));
+   return true;
  }
  const at=vec(),tail=vec(),vel=vec(),haze=vec();
  function inFlight(r,idx){
    const {main,seed}=r;
    const t=r.age/r.duration;
-   position(r,t,at);position(r,Math.max(0,t-(main?.036:.045)),tail);
+   position(r,t,at);position(r,Math.max(0,t-(main?.029:.016)/r.duration),tail);
    vel.subVectors(at,tail).normalize();
    if(t===0)vel.set(-1,0,0);
    pose.position.copy(at);
@@ -249,7 +280,7 @@ export function makeTrails(scene,onImpact){
    pose.quaternion.setFromUnitVectors(up,vel);pose.updateMatrix();
    shells.setMatrixAt(idx,pose.matrix);
    if(!r.tracer)return;
-   const bright=(main?.98:.82)*(.85+.14*sin(seed*57+t*16))*(1-smoothstep(.89,1,t));
+   const bright=(main?.98:.82)*(.85+.14*sin(seed*57+t*16))*(1-smoothstep(t,.89,1));
    const span=main?.56:.25;
    tail.sub(at);
    at.addScaledVector(vel,main?-.54:-.17);
@@ -257,7 +288,7 @@ export function makeTrails(scene,onImpact){
    // A broken vapour trace disperses quickly, rather than forming a solid tube.
    if(main){
      for(let j=0;j<17;j++){
-       const n=t-.013*j;
+       const n=t-.013*j/r.duration;
        if(n<0)break;
        position(r,n,haze);
        const f=j/17,k=sin(174.11*seed+Math.floor(n*88)*15.66);
@@ -274,7 +305,7 @@ export function makeTrails(scene,onImpact){
      r.hit=true;
      const range=hypot(end.x-s.x,end.z-s.z);
      if(main||s.time-lastReport>(selected?.111:.31)){
-       onImpact?.(main,range);
+       onImpact?.(main,r===tracked?65:range);
        lastReport=s.time;
      }
    }
@@ -285,7 +316,7 @@ export function makeTrails(scene,onImpact){
    if(t>1)return;
    rnd=(seed*4294967295)>>>0;
    const rise=sin(PI*Math.pow(t,.664));
-   const fade=1-smoothstep(.52,1,t);
+   const fade=1-smoothstep(t,.52,1);
    const driftX=1.2*t*k,driftZ=-.89*t*k;
    // Soft, dense central column followed by separated, falling plumes.
    const puffs=main?165:selected?34:14;
@@ -295,7 +326,7 @@ export function makeTrails(scene,onImpact){
      const base=inner?1.27+1.52*t:2.18+3.33*t;
      const spread=base*(.25+.75*arc)*(.13+Math.min(t*6,1));
      const h=(inner?15.4:7.1)*rise*v*(.78+off*.32);
-     const w=(inner?2.7:3.2)*(.89+shade*.54)*(1+.92*t)*(.27+smoothstep(0,.16,t)*.73);
+     const w=(inner?2.7:3.2)*(.89+shade*.54)*(1+.92*t)*(.27+smoothstep(t,0,.16)*.73);
      const opacity=fade*(.64+shade*.33)*(inner?.96:.71);
      plume.put(end.x+k*spread*cos(a)+driftX*v,k*h+.17,end.z+k*spread*sin(a)+driftZ*v,
        w*k,1.42+v*.64,cos(turn),sin(turn),opacity,off+t*.032,.23+v*.54+arc*.23,0);
@@ -313,7 +344,7 @@ export function makeTrails(scene,onImpact){
        const reach=(.41+part*.98)*off*(1.1+fan*9.7);
        const y=k*height*off*sin(PI*Math.pow(part,.704));
        const w=k*(.072+.268*grain)*(1.28-.72*part);
-       const opacity=(1-smoothstep(.53,1,part))*(.39+.6*spin);
+       const opacity=(1-smoothstep(part,.53,1))*(.39+.6*spin);
        const twist=sin(az)*fan*(part-.33)*2.16;
        plume.put(end.x+reach*k*cos(az)+driftX*part,.225+y,end.z+reach*k*sin(az)+driftZ*part,
          w,1.15+1.4*(1-part),cos(twist),sin(twist),opacity,grain,.62+grain*.37,1);
@@ -321,16 +352,20 @@ export function makeTrails(scene,onImpact){
    }
  }
  function tick(dt,s,reset=false){
+   // The water and all shots share the same heave/roll frame, including
+   // remote splashes where even a small roll would otherwise lift them clear.
+   swell.rotation.set(s.roll||0,0,s.trim||0);
+   swell.position.y=s.heave||0;
    group.rotation.y=-s.heading;
    group.position.set(-s.x,0,-s.z).applyAxisAngle(up,-s.heading);
-   if(reset){shots.length=0;lastReport=-1}
+   if(reset){shots.length=0;lastReport=-1;latest=tracked=null}
    let count=0;
    for(let i=shots.length-1;i>=0;i--){
      const r=shots[i];r.age+=dt;
      const time=r.age-r.duration;
      if(time<0)inFlight(r,count++);
      else if(time<r.washLife)splash(r,time,s);
-     else shots.splice(i,1);
+     else {if(tracked===r)tracked=null;shots.splice(i,1)}
    }
    shells.count=count;
    if(count)shells.instanceMatrix.needsUpdate=true;
@@ -338,5 +373,5 @@ export function makeTrails(scene,onImpact){
    group.visible=shots.length>0;
  }
  group.visible=false;
- return {fire,tick};
+ return {fire,tick,current,follow,observe,release(){tracked=null}};
 }

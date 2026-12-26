@@ -45,14 +45,10 @@ def house(x,z,l,w,h,top=True):
   ob.location=(door,y-.174*t,z+.124)
   ob['travelX']=1.034 if bx>door else -1.034
   ob['zoneName']=title
-  # a lifebuoy secured where it clears the door
-  xx=a+.97
-  if abs(xx-door)>1.15:
-   from vessel import ring
-   ring((xx,y+.198*t,z+1.06),.302,1,12,.074,24)
-   for k in range(4):
-    q=pi*k*.5
-    tube((xx+.302*cos(q)-.063*sin(q),y+.198*t,z+1.06+.302*sin(q)+.063*cos(q)),(xx+.302*cos(q)+.063*sin(q),y+.198*t,z+1.06+.302*sin(q)-.063*cos(q)),.078,8,8)
+  # Keep the cradles clear of ladders, sliding doors and their tracks.
+  from rescue import lifering
+  rx={'Forward':-10.2,'Dynamo':9.02,'Stores':23.92,'Aft':34.13}[tag]
+  lifering(tag,rx,y,z+1.109,t)
  for xx in [a,c]:B(xx,0,z+h/2,.101,w,h,0)
  B(x,0,z+.019,l,w,.032,17)
  B(x,0,z+h-.066,l+.14,w+.16,.084,1)
