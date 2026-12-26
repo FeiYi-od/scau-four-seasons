@@ -1,0 +1,120 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="dark">
+<meta name="referrer" content="no-referrer">
+<title>雪风号 · 1945 年春</title>
+<link rel="icon" href="data:,">
+<style>/* STYLES */</style>
+</head>
+<body>
+<svg xmlns="http://www.w3.org/2000/svg" class="defs" aria-hidden="true">
+ <symbol viewBox="0 0 24 24" id="i-info"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v.2"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-wide"><path d="M8 4H4v4m0 8v4h4m8 0h4v-4m0-8V4h-4"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-shrink"><path d="M8 4v4H4m0 8h4v4m8 0v-4h4m0-8h-4V4"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-cross"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-plus"><path d="M4 12h16M12 4v16"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-minus"><path d="M4 12h16"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-reset"><path d="M3.5 5v5h5M4 9a8.3 8.3 0 1 1 1.5 8"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-ext"><path d="M13 5h6v6m0-6L9 15m1-9H5v13h13v-5"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-full"><path d="m2 12 3 5h14l3-5H2Zm4 0V9h4v3m2 0V6h3v6m0-3h3v3"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-guns"><path d="M2 20h20M5 17l2-6h10l2 6H5Zm4-6L6 4m7 7-3-7m7 7-3-7"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-lid"><path d="m2 8 10-5 10 5-10 5L2 8Zm0 5v4l10 5 10-5v-4M12 18v4"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-mute"><path d="m3 9 4 0 6-5v16l-6-5H3Zm14 1 5 5m-5 0 5-5"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-audio"><path d="M3 9h4l6-5v16l-6-5H3Zm14 0q2 3 0 6m2.5-9q5 6 0 12"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-arrow"><path d="m9 5 7 7-7 7"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-burst"><path d="m15 2-1 7 8-2-6 7 4 5-7-2-3 5v-7l-8 2 6-6-4-6 7 3Z"/></symbol>
+
+ <symbol viewBox="0 0 24 24" id="i-bridge"><path d="M12 3v4M9 4h6M3 8h18l-2 6H5L3 8Zm5 0 1 6m6 0 1-6M7 14v6m10-6v6M4 20h16"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-aa"><path d="M3 20h18M9 16h6l2 4H7l2-4Zm2 0L4 4m10 12L7 4m10 5V6m3 0 1-1m-7 1-1-1"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-aft"><path d="M2 15h17l3-5H2m5 0V6h6v4m0-3 7-2M2 19q3-2 6 0t6 0 6 0"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-water"><path d="M2 7q2.5-3 5 0t5 0 5 0 5 0M2 12q2.5-3 5 0t5 0 5 0 5 0M2 17q2.5-3 5 0t5 0 5 0 5 0"/></symbol>
+ <symbol viewBox="0 0 24 24" id="i-eye"><path d="M2 12Q12-2 22 12 12 26 2 12Z"/><circle cx="12" cy="12" r="3.5"/></symbol>
+</svg>
+<header>
+ <div class="brand">
+  <svg class="emblem" aria-hidden="true" viewBox="0 0 72 36"><path d="M2 18h22v2h45l-6 7H9ZM6 31h59M10 18v-3h9v3m-6-3-7-2m15 5v-7h7v9m-9-9h11l-2-3h-7ZM25 8V2m-4 2h8m5 16v-8h6v8m4 0v-7h6v7m5 0V9m-3 2h6m0 9v-4h6v4m-3-4 7-2"/></svg>
+  <h1>雪风号</h1><span lang="en">YUKIKAZE</span>
+ </div>
+ <nav id="views" aria-label="观察机位">
+  <button data-view="full" aria-pressed="true"><svg><use href="#i-full"/></svg>全舰</button>
+  <button data-view="bridge"><svg><use href="#i-bridge"/></svg>舰桥</button>
+  <button data-view="M"><svg><use href="#i-guns"/></svg>主炮</button>
+  <button data-view="A"><svg><use href="#i-aa"/></svg>防空</button>
+  <button data-view="stern"><svg><use href="#i-aft"/></svg>舰艉</button>
+  <button id="embark">登舰试航</button>
+ </nav>
+ <!-- MODES -->
+ <div class="tools">
+  <button id="info" aria-label="作品说明" title="作品说明" aria-haspopup="dialog"><svg><use href="#i-info"/></svg><span>作品说明</span></button>
+  <button id="wide" aria-label="全屏" title="全屏"><svg><use href="#i-wide"/></svg></button>
+ </div>
+</header>
+<main id="stage">
+ <canvas id="view" aria-label="雪风号三维模型。拖动旋转，右键平移，滚轮缩放。按 R 复位。" tabindex="0"></canvas>
+ <div class="caption">
+  <div class="date">1945 年春</div>
+  <h2>阳炎型驱逐舰</h2>
+  <p>全长 118.5 米<i></i>舰宽 10.8 米</p>
+ </div>
+ <button id="pin" hidden title="查看炮位"><span></span><svg><use href="#i-arrow"/></svg></button>
+ <nav id="angles" aria-label="展示选项">
+  <button id="water" aria-pressed="false"><svg><use href="#i-water"/></svg>水面</button>
+  <button data-view="ensign" aria-pressed="false">后桅旗面</button>
+  <button id="hood" aria-pressed="false"><svg><use href="#i-lid"/></svg><span>主炮开盖</span></button>
+ </nav>
+ <div class="guide"><span>拖动旋转</span><i></i><span>右键平移</span><i></i><span>滚轮缩放</span></div>
+ <div class="zoom">
+  <button id="minus" aria-label="缩小" title="缩小 (−)"><svg><use href="#i-minus"/></svg></button>
+  <button id="plus" aria-label="放大" title="放大 (+)"><svg><use href="#i-plus"/></svg></button>
+  <button id="reset" title="复位炮组与视角 (R)"><svg><use href="#i-reset"/></svg>复位</button>
+ </div>
+ <!-- CONTROLS -->
+ <div id="progress" role="status"><div class="loader"></div><p>正在读取雪风号…</p></div>
+</main>
+<footer id="cockpit">
+ <section class="assembly" aria-label="选择炮组">
+  <nav class="switch"><button data-kind="M" aria-pressed="true">主炮</button><button data-kind="A" aria-pressed="false">防空炮</button></nav>
+  <div class="picker">
+   <button id="prev" aria-label="上一座"><svg><use href="#i-arrow"/></svg></button>
+   <select id="station" aria-label="选择炮座"></select>
+   <button id="next" aria-label="下一座"><svg><use href="#i-arrow"/></svg></button>
+  </div>
+ </section>
+ <section class="steer" aria-label="炮组动作">
+  <div><label for="yaw">旋转</label><button data-step="left" title="左转（←）" aria-label="左转">左</button><input type="range" id="yaw" min="-1" max="1" step=".005" value="0"><button data-step="right" title="右转（→）" aria-label="右转">右</button><output id="yawMeter" for="yaw" class="angleRead" title="当前角度 → 目标角度" aria-live="off"><span id="yawReal">0°</span><i>→</i><b id="yawGoal">0°</b></output></div>
+  <div><label for="pitch">俯仰</label><button data-step="down" title="降低（↓）" aria-label="降低">低</button><input type="range" id="pitch" min="0" max="1" step=".005" value="0"><button data-step="up" title="抬高（↑）" aria-label="抬高">高</button><output id="pitchMeter" for="pitch" class="angleRead" title="当前角度 → 目标角度" aria-live="off"><span id="pitchReal">0°</span><i>→</i><b id="pitchGoal">0°</b></output></div>
+  <div class="turnRate"><label for="speed">转速</label><button data-speed="-1" aria-label="降低转速">−</button><input type="range" id="speed" min="6" max="60" step="1" value="24" title="当前炮种的水平转速上限"><button data-speed="1" aria-label="提高转速">+</button><output id="rateText" for="speed">24°/s</output></div>
+ </section>
+ <section class="salvo" aria-label="开火动画">
+  <div class="options"><nav class="switch"><button data-link="one" aria-pressed="true">单座</button><button data-link="all" aria-pressed="false" title="同类炮座联动旋转、俯仰和开火">编组</button></nav>
+  <button id="sound" title="开启音效" aria-label="音效" aria-pressed="false"><svg><use href="#i-mute"/></svg></button></div>
+  <button id="fire" title="开火（空格）"><svg><use href="#i-burst"/></svg><span>开火</span><kbd>空格</kbd></button>
+ </section>
+</footer>
+
+<dialog id="credits" aria-labelledby="credit-title">
+ <div class="dialog-title"><h2 id="credit-title">作品说明</h2><button id="close" aria-label="关闭"><svg><use href="#i-cross"/></svg></button></div>
+ <section>
+  <h3>雪风号 · 1945 年春</h3>
+  <p>这是一艘用程序原创建模的阳炎型驱逐舰。外形参考田宫的雪风号模型。涂装、炮塔内饰与动作均为影视化示意，细节未经实舰测绘。</p>
+  <h3>观察与操作</h3>
+  <p>点击顶部机位或舰上的炮座可看特写。拖动旋转，右键平移，滚轮缩放。触屏可用双指缩放或平移。打开水面可查看水线以上的舰体。</p>
+  <p>底栏可切换炮座。左右方向键控制回转，上下键控制俯仰，也可以直接拖动滑块。浅色数字显示当前角度，金色数字是目标角度。向右为正，向左为负。<br>主炮和防空炮可分别调节转速，单位为度每秒，俯仰速度上限为水平转速的 60%。这些数值用于游戏演示。按 R 复位时保留转速设置。<br>选择“编组”让同类炮座联动。空格开火，防空炮可长按连发。音效默认关闭。</p>
+  <h3>登舰与驾驶</h3>
+  <p>点“登舰试航”到舰桥外。拖动环视，WASD 行走，靠近门、座椅、舷梯或甲板炮座后按 E 或点按提示。右上“快速到达”可以直接去甲板或各间舱室。</p>
+  <p>按 1 坐进驾驶座，3 从舰外驾驶，C 在两种视角间切换。I 查看仪表，M 切换声音，H 鸣笛。W / S 调整车钟并保持，A / D 打舵，松开回正。X 下达停车令，舰体会继续滑行。按 2 起身步行，4 切换炮位，方向键瞄准，空格开火。Esc 回到模型，R 复位。</p>
+  <p>海上试航使用独立虚拟海域。远岛和浮标用于观察航向。航行响应、弹迹与水花为演示效果，未模拟实舰性能、命中或破坏。开放艏楼、主甲板、舰桥、海图室和四间甲板舱。水线下的空间没有开放。</p>
+  <h3>外形参考</h3>
+  <a href="https://tamiya.com/japan/products/78020/index.html" target="_blank" rel="noopener noreferrer">田宫 1/350 雪风号 <span>78020</span><svg><use href="#i-ext"/></svg></a>
+  <a href="https://www.tamiya.com/japan/products/25218/index.html" target="_blank" rel="noopener noreferrer">田宫 1/350 雪风号电影特别版 <span>25218</span><svg><use href="#i-ext"/></svg></a>
+  <p>现代环境录音来自 mrmayo 的渡轮机舱与尾流（Freesound 74915 / 74916，CC0）。主炮混入 Austin Rooney 拍摄的美国海军演示原声（DVIDS 579272，公有领域）。声音均为模拟配音。模型与声光效果已内嵌。只有访问参考链接需要联网。</p>
+ </section>
+</dialog>
+<script type="application/octet-stream" id="model">%%MODEL%%</script>
+<script>/* PROGRAM */</script>
+</body>
+</html>

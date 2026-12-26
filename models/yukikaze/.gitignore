@@ -1,0 +1,14 @@
+/node_modules/
+/雪风号.glb
+/雪风号.html
+/*版/
+/[0-9][0-9]_*.png
+/制作/*.npy
+/制作/bases.json
+/制作/swing.json
+/制作/upper.png
+/制作/lower.png
+/前端/floors.json
+/前端/巡检.tmp.html
+/前端/核验/
+/前端/试航/

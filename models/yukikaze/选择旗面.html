@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- SPDX-License-Identifier: MIT -->
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雪风号 · 选择旗面</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f5f3eb;color:#133e39;font:16px/1.55 system-ui,"Microsoft YaHei",sans-serif}
+main{margin:auto;width:min(1170px,92%);padding:clamp(24px,5vh,72px) 0}
+header,footer,nav,.title{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}
+header{padding-bottom:26px;border-bottom:1px solid #bdccc7}
+.brand{display:flex;align-items:center;gap:18px}
+.mark{background:#12483e;padding:12px;border-radius:50%;color:#f9d575;width:64px}
+small,b{font:600 12px/1.4 Consolas,monospace;letter-spacing:1.2px}
+h1{font:700 clamp(32px,4vw,46px)/1.2 "Songti SC",SimSun,serif;margin:5px 0 0}
+p{margin:0;color:#526865;font-size:14px}
+section{display:grid;gap:16px;grid-template-columns:repeat(4,1fr);margin:28px 0}
+article{border-radius:15px;overflow:hidden;background:#fffef7;box-shadow:0 3px 9px #12483e0c;border:1px solid #173f3617}
+.flag{display:block;aspect-ratio:704/396;background:url("flags.jpg") 0 0/200.8523% auto}
+article:nth-child(2) .flag{background-position:100% 0}
+article:nth-child(3) .flag{background-position:0 100%}
+article:nth-child(4) .flag{background-position:100% 100%}
+.inner{padding:16px}
+h2{font-size:18px;margin:0}
+b{color:#49756c;font-size:12px}
+a{color:inherit;text-decoration:none}
+nav{gap:6px;margin-top:16px;flex-wrap:nowrap}
+nav a{flex:1;text-align:center;font-weight:600;background:#e5efe9;padding:10px 0;font-size:14px;border-radius:8px}
+nav a:last-child{background:#146451;color:#fff}
+nav a:hover,nav a:focus-visible{background:#ffcf69;color:#153833}
+.flag:hover{filter:brightness(1.06)}
+footer{background:#123e37;padding:17px 24px;border-radius:12px;color:#fffcf0;justify-content:flex-start;gap:12px 24px;font-size:14px}
+kbd{color:#ffdb8d;font:bold 16px Consolas,monospace;margin-right:6px}
+aside{margin-top:20px}
+@media(max-width:990px){section{grid-template-columns:1fr 1fr}}
+@media(max-width:540px){section{grid-template-columns:1fr}footer{padding:16px}.mark{width:50px}}
+</style>
+<main>
+<header>
+ <div class="brand">
+  <svg class="mark" viewBox="0 0 40 40" fill="none" stroke="currentColor" stroke-width="1.7" aria-hidden="true">
+   <path d="M20 3v7m-6 0h12v8m-16 2v-5h20v5M3 21l17-4 17 4-5 9-12 3-12-3zM20 17v15M3 35q5 2 9 0t8 0 8 0 9 0"/>
+  </svg>
+  <div><small>YUKIKAZE　 /　 1945</small><h1>雪风号 · 选择旗面</h1></div>
+ </div>
+ <p>点旗面查看后桅特写，或直接选择试航视角。<br>四款共用同一舰体，打码版为默认导出。</p>
+</header>
+<section aria-label="四种旗面">
+ <article><a class="flag" href="教官团红旗版/雪风号.html#ensign" aria-label="查看教官团红旗"></a>
+  <div class="inner"><div class="title"><h2>教官团红旗</h2><b>RED</b></div>
+   <nav><a href="教官团红旗版/雪风号.html#helm">驾驶座</a><a href="教官团红旗版/雪风号.html#chase">舰外跟随</a></nav></div></article>
+ <article><a class="flag" href="教官团白旗版/雪风号.html#ensign" aria-label="查看教官团白旗"></a>
+  <div class="inner"><div class="title"><h2>教官团白旗</h2><b>WHITE</b></div>
+   <nav><a href="教官团白旗版/雪风号.html#helm">驾驶座</a><a href="教官团白旗版/雪风号.html#chase">舰外跟随</a></nav></div></article>
+ <article><a class="flag" href="雪风号.html#ensign" aria-label="查看打码旗面"></a>
+  <div class="inner"><div class="title"><h2>打码军旗</h2><b>MOSAIC</b></div>
+   <nav><a href="雪风号.html#helm">驾驶座</a><a href="雪风号.html#chase">舰外跟随</a></nav></div></article>
+ <article><a class="flag" href="原旗版/雪风号.html#ensign" aria-label="查看历史旗面"></a>
+  <div class="inner"><div class="title"><h2>历史军旗</h2><b>ORIGINAL</b></div>
+   <nav><a href="原旗版/雪风号.html#helm">驾驶座</a><a href="原旗版/雪风号.html#chase">舰外跟随</a></nav></div></article>
+</section>
+<footer>
+ <span><kbd>1 / 3</kbd>驾驶视角</span><span><kbd>W S</kbd>调速</span><span><kbd>A D</kbd>打舵</span>
+ <span><kbd>2</kbd>步行</span><span><kbd>4</kbd>炮位</span><span><kbd>空格</kbd>开火</span>
+ <span><kbd>M</kbd>声音</span><span><kbd>H</kbd>鸣笛</span><span><kbd>Esc</kbd>返回展台</span>
+</footer>
+<aside><p>教官团红白旗为校园创作方案。历史军旗用于模型外观对照。独立海试场景不涉及校园地图。</p></aside>
+</main>
+</html>
