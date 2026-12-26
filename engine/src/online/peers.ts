@@ -11,6 +11,7 @@ import {HZ} from '../kernel/protocol'
 import {racketGripRadius} from '../systems/racket'
 import {createAvatar,type AvatarFrame} from '../view/avatar'
 import {studentCollar} from '../view/avatar/human'
+import {outfit} from '../view/avatar/outfit'
 import {studentShirtLayout,wornProportion} from '../view/playerPortrait'
 import {palmOffset} from '../view/avatar/palms'
 import type {Cage} from '../view/atelier/cage'
@@ -245,9 +246,9 @@ function pose(m:Motion,row:RoomActor,time:number,dt:number):AvatarFrame{
 // Only the panels and the ink rectangle occupied by 07 change. Shared
 // textures are untouched and both teams use the same shader program.
 function shuttleShirt(material:T.MeshStandardMaterial){
-  const tailor=material.onBeforeCompile
+  const tailor=material.onBeforeCompile,base=material.customProgramCacheKey()
   const side=new T.Vector2()
-  material.customProgramCacheKey=()=>'room-shuttle-shirt'
+  material.customProgramCacheKey=()=>base+'|room-shuttle-shirt'
   material.onBeforeCompile=(shader,renderer)=>{
     tailor.call(material,shader,renderer)
     shader.uniforms.roomShirt={value:side}
@@ -295,15 +296,16 @@ function shuttleShirt(material:T.MeshStandardMaterial){
   return side
 }
 
-/** Share the exact team program with the players who will arrive later.
- * The material is private to the room. The atlas belongs to the student. */
+/** Borrow only the atlas. The world can decorate the player's shader with
+ * street lamps and building shadows. A visiting rig does not bind those
+ * samplers, so compiling that decorated shader for the team loses bodies. */
 export function shuttleUniform(source:T.Object3D|null){
-  if(!(source instanceof T.SkinnedMesh)||!(source.material instanceof T.MeshStandardMaterial))return
-  const material=source.material.clone()
-  material.onBeforeCompile=source.material.onBeforeCompile
-  shuttleShirt(material)
+  if(!(source instanceof T.SkinnedMesh)||!(source.material instanceof T.MeshStandardMaterial)||!source.material.map)return
+  const kit=outfit(source.material.map)
+  kit.setOutfit('court')
+  shuttleShirt(kit.material)
   const geometry=studentShirtLayout()
-  return {skin:new T.SkinnedMesh(geometry,material),dispose(){geometry.dispose();material.dispose()}}
+  return {skin:new T.SkinnedMesh(geometry,kit.material),dispose(){geometry.dispose();kit.dispose()}}
 }
 
 // The JPEG in player.bin is decoded asynchronously in browsers. Reuse its

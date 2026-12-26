@@ -113,7 +113,7 @@ test('indoor court / only confirmed participants warm up, cancellation and exit 
       const mat=shirt.material as T.MeshStandardMaterial
       assert.notEqual(mat,owner)
       assert.equal(mat.map,map)
-      assert.equal(mat.customProgramCacheKey(),'room-shuttle-shirt')
+      assert.equal(mat.customProgramCacheKey(),'wushan-kit|room-shuttle-shirt')
       assert.equal(owner.customProgramCacheKey(),key)
       mat.addEventListener('dispose',()=>clothFreed++)
       const panel=kit.getObjectByName('singles-mat') as T.Mesh

@@ -4,7 +4,10 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {PerspectiveCamera,Scene,Vector3,ShaderLib,type Object3D,type Mesh,type Sprite,type MeshStandardMaterial,type WebGLRenderer} from 'three'
-import {PeerView,PeerMotion,peerPortrait} from '../src/online/peers'
+import {PeerView,PeerMotion,peerPortrait,shuttleUniform} from '../src/online/peers'
+import {createAvatar} from '../src/view/avatar'
+import {StreetLights} from '../src/view/lighting/street'
+import {Skyline} from '../src/view/lighting/skyline'
 import {RoomStage} from '../src/online/stage'
 import {RoomGame} from '../src/online/room'
 import {venues} from '../src/online/venues'
@@ -287,6 +290,42 @@ test('room / doubles kits are stable across packet order and revert to personal 
     assert.equal(rig.userData.stature,175)
     assert.ok(hand.distanceTo(joint(rig,'handR'))>.25)
   }finally{view.dispose()}
+})
+
+test('room / a sunlit or street-lit host warms exactly the indoor visitor shader and its sampler layout',()=>{
+  for(const compact of [false,true]){
+    const {view,scene,draw}=stage()
+    const host=createAvatar(read('player'))
+    const lamps=new StreetLights(scene,compact,false,compact?undefined:new Skyline())
+    lamps.bind(host.root)
+    const owner=(host.rig.hip.parent as Mesh).material as MeshStandardMaterial
+    const warm=shuttleUniform(host.rig.hip.parent)!
+    const material=(root:Object3D)=>(root.getObjectByName('player-skin') as Mesh).material as MeshStandardMaterial
+    const shader=(m:MeshStandardMaterial)=>{
+      const s={...ShaderLib.standard,uniforms:{}} as Parameters<typeof m.onBeforeCompile>[0]
+      m.onBeforeCompile(s,{} as WebGLRenderer)
+      return s
+    }
+    try{
+      const outside=shader(owner)
+      assert.ok(outside.uniforms.streetGrid)
+      assert.equal(!!outside.uniforms.cityDepth,!compact)
+      view.push([actor('friend',{mode:'badminton',team:1})],0)
+      draw(0);draw(16)
+      const live=material(scene.getObjectByName('room:friend')!)
+      assert.equal(warm.skin.material.customProgramCacheKey(),live.customProgramCacheKey())
+      assert.notEqual(owner.customProgramCacheKey(),live.customProgramCacheKey())
+      const before=shader(warm.skin.material),after=shader(live)
+      assert.ok(before.vertexShader===after.vertexShader&&before.fragmentShader===after.fragmentShader)
+      assert.deepEqual(Object.keys(before.uniforms).sort(),Object.keys(after.uniforms).sort())
+      for(const s of [before,after]){
+        assert.equal(s.uniforms.sport.value,1)
+        assert.ok(s.uniforms.roomShirt)
+        assert.doesNotMatch(s.fragmentShader,/cityDepth|streetGrid/)
+      }
+      assert.ok(shader(owner).uniforms.streetGrid)
+    }finally{warm.dispose();view.dispose();host.dispose()}
+  }
 })
 
 test('room / rackets share a single room allocation but swing and retire independently',()=>{
