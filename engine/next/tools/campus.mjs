@@ -53,6 +53,20 @@ try{
      return {added:s.others.length,testSeats:s.seats.length,practice:s.practice,original:Object.keys(wushan.data().state.social?.people??{}).length}
    })
    assert(!log.residents.added&&!log.residents.testSeats&&!log.residents.practice)
+   if(!mobile){
+     // The old empty-hand shortcut must not leak a second "serve" into
+     // the campus input handler when no sport is active.
+     await press('b')
+     await page.waitForTimeout(360)
+     const quiet=await page.evaluate(()=>({
+       notice:document.querySelector('#messages').textContent,
+       wave:wushanNext.game().p.wave,
+       horn:!!wushanNext.game().car.horn
+     }))
+     log.idleKey=quiet
+     assert.equal(quiet.wave,0);assert.equal(quiet.horn,false)
+     assert.doesNotMatch(quiet.notice,/球场|投篮|打招呼/)
+   }
    log.start=await measure()
    console.log('start',log.start)
    if(mobile){
