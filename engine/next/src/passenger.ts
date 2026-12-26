@@ -34,6 +34,7 @@ export class Passenger{
  private forget(){
    const a=this.guest!
    a.sit=a.speed=a.vx=a.vz=0;a.intent={vx:0,vz:0,reason:'返回校园'}
+   if(this.phase==='leave')a.mind?.afterRide(this.s.time,a)
    this.s.event(this.phase==='leave'?'guest.leave':'guest.cancel',a.id)
    this.door=0;this.guest=undefined;this.progress=0;this.from=undefined
  }

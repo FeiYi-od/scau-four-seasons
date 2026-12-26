@@ -155,6 +155,7 @@ export class Chauffeur{
     this.s.event(cancelled?'driver.cancel':'driver.leave',a.id)
     a.sit=a.vx=a.vz=a.speed=a.look=a.wave=0
     a.intent={vx:0,vz:0,reason:'返回校园'}
+    if(!cancelled)a.mind?.afterRide(this.s.time,a)
     a.stride.reset()
     this.driver=undefined;this.from=this.start=undefined
     this.door=this.progress=0;this.phase='approach';this.walk.reset()

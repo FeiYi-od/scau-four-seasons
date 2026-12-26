@@ -96,6 +96,26 @@ test('A return pass needs a free, visible ball, reachable by the right foot and 
   assert.notEqual(m.think(s).act,'kick')
 })
 
+test('Getting out of a vehicle clears the door before resuming play and never suppresses a traffic warning',()=>{
+  const m=new Mind(1),s=read(person(1,0,0))
+  s.playerBusy=true
+  s.ball={x:0,y:2.12,z:4.2,vx:0,vz:0,held:false}
+  s.others=[person(2,0,4,0)]
+  assert.equal(m.think(s).reason,'等队友传球')
+  m.afterRide(s.time,s.me)
+  s.time=.1
+  const away=m.think(s)
+  assert.equal(away.priority,'travel')
+  assert.ok(Math.hypot(away.vx,away.vz)>.3)
+  s.me.z=1.75
+  s.time=1.2
+  assert.equal(m.think(s).priority,'sport')
+  m.afterRide(s.time,s.me)
+  s.car={x:0,z:s.me.z-8,yaw:0,speed:8,horn:false}
+  s.time+=.1
+  assert.equal(m.think(s).priority,'hazard')
+})
+
 test('Two students approach from opposite directions, only one asks to kick',()=>{
   const peers=[person(1,-4,0,Math.PI/2),person(2,4,0,-Math.PI/2)]
   const minds=peers.map(a=>new Mind(a.id))
