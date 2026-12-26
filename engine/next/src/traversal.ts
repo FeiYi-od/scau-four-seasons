@@ -18,7 +18,7 @@ export type Traverse={
   tuck?:{vy:number,entry:number,exit:number,velocity:number}
   handline?:NonNullable<ReturnType<Ground['handline']>>
   forwardTicks?:number;queuedPull?:boolean
-  deck?:number;shore?:boolean;lead?:number;seatFront?:number;narrow?:boolean
+  deck?:number;brace?:number;shore?:boolean;lead?:number;seatFront?:number;narrow?:boolean
   from:P;to:P;grips:[P,P];reversing?:boolean
   edge:P;hangY?:number;front:number;length:number;angle:number;initial:number
   speed:number;frame:number;travel:number;release:number;strideEnd:number;stopping?:boolean
@@ -61,6 +61,13 @@ function feet(g:Ground,p:P,angle:number,narrow=false){
 function contacts(g:Ground,t:Traverse){
   const dir=direction(t.angle)
   if(t.deck!==undefined){
+    if(t.brace!==undefined&&t.kind==='ledge'){
+      for(const x of [-.124,.124]){
+        const toe=point(t.edge,t.angle,x,-.22,t.edge.y-1.20)
+        const h=g.world.castRayAndGetNormal(new R.Ray(toe,dir),.34,false)
+        if(!h||h.collider.handle!==t.brace||h.timeOfImpact<.114||Math.abs(h.normal.y)>.44)return false
+      }
+    }
     for(const grip of t.grips){
       const top={...grip,y:grip.y+.089}
       const hit=g.world.castRayAndGetNormal(new R.Ray(top,down),.148,true)
@@ -250,6 +257,36 @@ function rimTop(g:Ground,a:P,angle:number,front:number,handle:number){
   const top=h.witness1.y
   if(top>a.y&&rim(g,{...p,y:top},angle,handle))return top
 }
+// A wall skin can be set back slightly above its plinth, taper or
+// straddle a quantisation seam. A sphere grazing a vertical triangle
+// reports a sideways normal. Find the top by bracketing the SAME face
+// with horizontal rays, then require the full three-column contact test.
+function profileRim(g:Ground,a:P,angle:number,front:number,handle:number){
+  const d=direction(angle)
+  const sample=(y:number)=>{
+    const q=point(a,angle,0,front-.135,y)
+    const h=g.world.castRayAndGetNormal(new R.Ray(q,d),.262,true)
+    if(!h||h.collider.handle!==handle||Math.abs(h.normal.y)>.33)return
+    return front+h.timeOfImpact-.135
+  }
+  const limit=a.y+2.378
+  if(sample(limit)!==undefined)return
+  const first=limit-.078
+  for(let y=first;y>a.y+.035;y-=.093){
+    const at=sample(y)
+    if(at===undefined)continue
+    let low=y,high=Math.min(limit,y+.093)
+    for(let j=0;j<7;j++){
+      const mid=(low+high)*.5
+      if(sample(mid)!==undefined)low=mid
+      else high=mid
+    }
+    const distance=sample(low-.027)??at
+    const edge=point(a,angle,0,distance,low)
+    if(rim(g,edge,angle,handle))return {distance,y:low}
+    return
+  }
+}
 // Sweep the whole column from the shoes at release to the reserved floor.
 // A clear vertical ray from the lip alone misses the horizontal drift that
 // can carry a falling runner into the side of the next staircase.
@@ -348,6 +385,40 @@ function ontoVehicle(g:Ground,a:Person,angle:number,front:number,handle:number){
   }
 }
 
+// Rounded tops have no single wall plane. Bind both palms and the load
+// under the two feet to one continuous upper mesh. The bracing wall below
+// must actually be present, including when the player hangs or lets go.
+function roundedTop(g:Ground,a:Person,angle:number,front:number,side:number){
+  if(front<.142||front>.94||!g.nearCrown(a))return
+  const from=a.point(),air=!a.grounded,base=air?a.takeoff??from.y:from.y
+  const speed=Math.max(0,a.vx*Math.sin(angle)+a.vz*Math.cos(angle))
+  const sample=(x:number,z:number)=>{
+    const p=point(from,angle,x,front+z,from.y+2.37)
+    const h=g.world.castRayAndGetNormal(new R.Ray(p,down),2.32,false)
+    if(!h||h.normal.y<.76||!g.names.get(h.collider.handle)?.startsWith('crown.'))return
+    p.y-=h.timeOfImpact
+    return {p,id:h.collider.handle}
+  }
+  for(const inset of [.061,.118,.172,.219,.263,.287,.31,.333]){
+    const l=sample(.163,inset),r=sample(-.163,inset)
+    if(!l||!r||l.id!==r.id||Math.abs(l.p.y-r.p.y)>.13)continue
+    const edge=point(from,angle,0,front,(l.p.y+r.p.y)/2),rise=edge.y-base,height=edge.y-from.y
+    if(height<.18||height>(air?1.965:2.27)||rise>2.78)continue
+    const kind=rise>1.62?'ledge':'mount'
+    for(const rest of [.236,.28,.333,.39,.466,.202,.179]){
+      const crown=sample(0,inset+rest)
+      if(crown?.id!==l.id)continue
+      const to=crown.p
+      if(to.y-edge.y>.28||edge.y-to.y>.098||!feet(g,to,angle))continue
+      const timing=traversalTiming(kind,speed,front)
+      const t:Traverse={kind,phase:'approach',from,to,edge,grips:[l.p,r.p],angle,front,length:front+inset+rest,initial:a.yaw,
+        speed,frame:0,travel:0,release:0,strideEnd:0,...timing,deck:l.id,brace:side,airStart:air}
+      if(air)airTiming(t,base)
+      if(contacts(g,t)&&clearPath(g,t))return t
+    }
+  }
+}
+
 function airTiming(t:Traverse,base:number){
   t.takeoffY=base
   const clock=t.progress
@@ -383,7 +454,11 @@ function lip(g:Ground,a:Person,moving:boolean,angle:number,front:number,handle:n
   let face=above(front+.014)
   if(face===undefined)face=above(front+.034)??above(front+.061)
   const sheet=face===undefined||face<from.y+minHeight
-  const top=sheet&&explicit?rimTop(g,from,angle,front,handle):face
+  let top=sheet&&explicit?rimTop(g,from,angle,front,handle):face
+  if(top===undefined&&explicit&&sheet&&!shore){
+    const rim=profileRim(g,from,angle,front,handle)
+    if(rim){top=rim.y;front=rim.distance}
+  }
   if(top===undefined)return
   const height=top-from.y
   if(height<minHeight||height>2.35||front<.215&&height>.57)return
@@ -643,8 +718,8 @@ function lip(g:Ground,a:Person,moving:boolean,angle:number,front:number,handle:n
   if(sheet||back&&back<.32)return
   // An occupied far side is not a reason to miss a foot-sized step
   // directly ahead. Each inset still needs both soles and a clear sweep.
-  if(!climb&&height>.57&&(up||back&&moving&&!explicit))return
-  for(const inset of height<=.57?[.349,.30,.26,.22]:[.349]){
+  if(!climb&&height>.57&&!explicit&&(up||back&&moving))return
+  for(const inset of height<=.57?[.349,.30,.26,.22]:explicit?[.349,.288,.245,.207,.178]:[.349]){
     if(!climb&&inset+.09>depth)continue
     const length=front+inset,y=above(length)
     if(y===undefined||Math.abs(y-top)>.11)continue
@@ -698,7 +773,7 @@ export function shoreExit(g:Ground,a:Person,heading:number,level:number,delibera
 // foremost band. Probe above it before rejecting the entire crossing.
 // Every alternative goes back through normal hand, head and landing
 // validation. No feature names or assumed sidewalk heights are used.
-function upperLip(g:Ground,a:Person,moving:boolean,angle:number,first:number){
+function upperLip(g:Ground,a:Person,moving:boolean,angle:number,first:number,firstHandle:number){
   const d=direction(angle)
   const p=a.point()
   let low=Math.max(.32,(floor(g,point(p,angle,0,first+.049,p.y+2.405),2.35)??p.y)-p.y+.068)
@@ -708,7 +783,7 @@ function upperLip(g:Ground,a:Person,moving:boolean,angle:number,first:number){
     if(!h||Math.abs(h.normal1.y)>.24)break
     const forward=(h.witness1.x-p.x)*d.x+(h.witness1.z-p.z)*d.z
     if(forward<first-.08||forward>first+.357)break
-    if(Math.abs(forward-first)>.028){
+    if(Math.abs(forward-first)>.012||h.collider.handle!==firstHandle){
       const dir=Math.atan2(-h.normal1.x,-h.normal1.z)
       if(Math.abs(delta(dir-angle))<.29){
         const span=(h.witness1.x-p.x)*Math.sin(dir)+(h.witness1.z-p.z)*Math.cos(dir)
@@ -741,10 +816,19 @@ export function detect(g:Ground,a:Person,moving:boolean,request:Request='assist'
     if(front<.075||front>reach||checked.some(c=>Math.abs(delta(c.angle-angle))<.025&&Math.abs(c.front-front)<.02))continue
     checked.push({angle,front})
     const route=lip(g,a,moving,angle,front,hit.collider.handle,request)??
-      (request==='jump'?ontoVehicle(g,a,angle,front,hit.collider.handle):undefined)
+      (request==='jump'?ontoVehicle(g,a,angle,front,hit.collider.handle)??
+        roundedTop(g,a,angle,front,hit.collider.handle):undefined)
     if(route)return route
-    if(request==='jump'&&!air&&front<.88&&checked.length===1){
-      const upper=upperLip(g,a,moving,angle,front)
+    if(request==='jump'&&front<.88&&checked.length===1){
+      if(g.nearCrown(a))for(const turn of [.19,-.19,.38,-.38,.52,-.52]){
+        const yaw=angle+turn
+        if(Math.abs(delta(yaw-a.yaw))>.91||intent>.25&&Math.cos(yaw-heading)<.62)continue
+        const face=g.world.castRayAndGetNormal(new R.Ray({...a.point(),y:a.y+(air?.46:.68)},direction(yaw)),reach,true)
+        if(!face||face.collider.handle!==hit.collider.handle||Math.abs(face.normal.y)>.36)continue
+        const crown=roundedTop(g,a,yaw,face.timeOfImpact,face.collider.handle)
+        if(crown)return crown
+      }
+      const upper=upperLip(g,a,moving,angle,front,hit.collider.handle)
       if(upper)return upper
     }
   }

@@ -98,7 +98,13 @@ export function needsCatch(g:Ground,a:Person,t:Traverse){
  const along=a.vx*Math.sin(t.angle)+a.vz*Math.cos(t.angle)
  const intent=a.intent.vx*Math.sin(t.angle)+a.intent.vz*Math.cos(t.angle)
  // No pull towards a neighbouring wall on a retreating or tangential jump.
- if(along<.16&&intent<.18||along<-.18||intent<-.25)return false
+ if(along<-.18||intent<-.25)return false
+ if(along<.16&&intent<.18){
+   // A deliberate vertical jump next to a tall surface can catch it.
+   // A low hurdle, strafe, release while running or a backwards jump can't.
+   if(t.kind!=='ledge'||t.front>.51||Math.cos(t.angle-a.yaw)<.86||
+     Math.hypot(a.intent.vx,a.intent.vz)>.18||Math.hypot(a.vx,a.vz)>.24||a.vy<-.25)return false
+ }
  if(t.edge.y-a.y>Math.max(0,a.vy)**2/(2*gravity)+.045)return true
  return !corridor(g,a,0,t)
 }

@@ -12,7 +12,7 @@ import {ContactLayers,layerFiles} from '../../src/content/contactLayers'
 
 export type P={x:number,y:number,z:number}
 export type XZ=Pick<P,'x'|'z'>
-export type Trim={boxes:Box[];fittings?:Record<string,Box[]>;panels:number[][];banisters?:number[][];rails?:[number,number,number,number,number][]}
+export type Trim={structures?:Record<string,number[][]>;sources?:Record<string,string>;crowns?:Record<string,number[][]>;boxes:Box[];fittings?:Record<string,Box[]>;panels:number[][];banisters?:number[][];rails?:[number,number,number,number,number][]}
 export type Box=[string,number,number,number,number,number,number,number|[number,number,number]]
 export const rot=(a:number)=>({x:0,y:Math.sin(a/2),z:0,w:Math.cos(a/2)})
 export const off=(p:XZ,yaw:number,x:number,z:number)=>({
@@ -39,6 +39,8 @@ export class Ground{
  readonly tiles:ContactStream
  readonly names=new Map<number,string>()
  readonly deck=new FootDeck()
+ private crowns=new Set<number>()
+ nearCrown(p:XZ){return this.crowns.has(Math.floor(p.x/4)*10000+Math.floor(p.z/4))}
  readonly solids:Box[]
  generation=0
  readonly nav?:CampusPaths
@@ -51,6 +53,19 @@ export class Ground{
    const parts=new Map(Object.entries(trim?.fittings??{}))
    this.solids=boxes.flatMap(b=>parts.get(b[0])??[b]).concat(trim?.boxes??[])
    for(const [id,x,y,z,w,h,l,a] of this.solids)mount(id,R.ColliderDesc.cuboid(w/2,h/2,l/2).setTranslation(x,y,z).setRotation(typeof a==='number'?rot(a):new Quaternion().setFromEuler(new Euler(...a))))
+   for(const [id,faces] of Object.entries(trim?.structures??{})){
+     if(!faces.length)continue
+     const xyz=new Float32Array(faces.flat())
+     mount('prop.'+id,R.ColliderDesc.trimesh(xyz,Uint32Array.from({length:xyz.length/3},(_,i)=>i),R.TriMeshFlags.FIX_INTERNAL_EDGES))
+   }
+   for(const [id,faces] of Object.entries(trim?.crowns??{})){
+     const xyz=new Float32Array(faces.flat())
+     for(let i=0;i<xyz.length;i+=3){
+       const x=Math.floor(xyz[i]/4),z=Math.floor(xyz[i+2]/4)
+       for(let a=x-1;a<=x+1;a++)for(let b=z-1;b<=z+1;b++)this.crowns.add(a*10000+b)
+     }
+     mount('crown.'+id,R.ColliderDesc.trimesh(xyz,Uint32Array.from({length:xyz.length/3},(_,i)=>i),R.TriMeshFlags.FIX_INTERNAL_EDGES))
+   }
    if(trim?.panels.length){
      const xyz=new Float32Array(trim.panels.flat())
      mount('campus.overhangs',R.ColliderDesc.trimesh(xyz,Uint32Array.from({length:xyz.length/3},(_,i)=>i)))
@@ -110,6 +125,32 @@ export class Ground{
  }
  safe(p:P,h=1.6,r=.235){
    return !this.world.intersectionWithShape({x:p.x,y:p.y+h/2+.04,z:p.z},noRot,new R.Capsule(h/2-r-.02,r))
+ }
+ // A descending capsule can meet a bulge that was outside the preceding
+ // horizontal sweep. Resolve the side contact in its tangent plane. Never
+ // turn the contact impulse into lift, or let it cross another obstacle.
+ recoverSide(p:P,height:number,grounded:boolean,r=.235){
+   const lift=grounded?.268:.048,half=(height-lift)/2
+   const shape=new R.Capsule(Math.max(.02,half-r-.006),r-.002)
+   const q={x:p.x,y:p.y+lift+half,z:p.z}
+   let moved=false
+   for(let i=0;i<3;i++){
+     const hit=this.world.intersectionWithShape(q,noRot,shape)
+     if(!hit)break
+     const c=hit.contactShape(shape,q,noRot,.001)
+     if(!c||c.distance>=-.0001)break
+     const {x,y,z}=c.normal1
+     if(Math.abs(y)>.67)break
+     const d=Math.min(.065,(-c.distance+.006)/(x*x+z*z))
+     const v={x:d*x,y:0,z:d*z}
+     const block=this.world.castShape(q,noRot,v,shape,0,1,false,undefined,undefined,hit)
+     const f=block?clamp(block.time_of_impact):1
+     if(f<.001)break
+     q.x+=v.x*f;q.z+=v.z*f
+     moved=true
+   }
+   if(moved){p.x=q.x;p.z=q.z}
+   return moved
  }
  slide(p:P,dx:number,dz:number,height:number,grounded:boolean,r=.235){
    const lift=grounded?.268:.048

@@ -80,5 +80,5 @@ export function overhangs(){
       }
     }
   }
-  return {panels:faces,geometry:meta.geometry.sha256}
+  return {panels:faces,geometry:meta.geometry.sha256,surface}
 }

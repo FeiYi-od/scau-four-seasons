@@ -3,6 +3,7 @@ import * as T from 'three'
 import type {SurfaceData} from '../../src/content/surface'
 import type {Box} from './ground'
 import type {World} from '../../src/kernel/world'
+import {campusContacts} from './campusContacts'
 import {Parking} from './parking'
 import {vehicleView} from './fleet/view'
 import {helmetBike} from './fleet/helmet'
@@ -12,7 +13,7 @@ import {spec} from './carview'
 import {Controls} from './controls'
 import {Foley} from './foley'
 import {contactFrame} from './scramble'
-import {Ground,clamp,off,delta} from './ground'
+import {Ground,bytes,type Trim,clamp,off,delta} from './ground'
 import {site} from './court'
 import {campusSkin,makeControls,type CampusBody} from './body'
 import {initJoints} from './jolt'
@@ -60,9 +61,16 @@ async function run(){
  const query=new URLSearchParams(location.search)
  const mount=catalog.find(m=>m.id!=='hn001'&&m.id===query.get('vehicle'))
  const wheels=vehicleView(mount)
- const [deck,extra]=await Promise.all([json('apron.json'),json('clearance.json'),initJoints()])
+ const trim=bytes('clearance.json.gz').then(b=>JSON.parse(new TextDecoder().decode(b)) as Trim)
+ const [deck,extra]=await Promise.all([json('apron.json'),trim,initJoints()])
+ for(const [name,hash] of Object.entries(extra.sources??{})){
+   if(host.w.def.models[name]?.sha256!==hash)throw Error('Mismatched contact source '+name)
+ }
+ for(const [id,faces] of Object.entries(extra.structures??{}))host.w.physics.installWalkSurface('prop.'+id,faces)
  host.w.physics.installWalkSurface('east.apron',deck)
+ for(const [id,faces] of Object.entries<number[][]>(extra.crowns??{}))host.w.physics.installWalkSurface('crown.'+id,faces)
  const ground=new Ground(host.data,host.boxes,deck,false,extra,host.w.physics.water.floor)
+ const contacts=campusContacts(host.w,ground)
  const fresh=()=>{
    const game=new Game(ground,(k,x,z,v)=>audio.play(k,x,z,v),mount,false)
    game.onFootfall=(a,i)=>reportFootfall(host.w,a,i)
@@ -95,7 +103,7 @@ async function run(){
  const presentation=new MotionPresentation()
  let parking=initParking()
  const restart=()=>{
-   s.deck.clear(ground);parking.reset();car=home;s=fresh();parking=initParking();resizeShadow()
+   contacts(true);s.deck.clear(ground);parking.reset();car=home;s=fresh();parking=initParking();resizeShadow()
    input.clear();input.lastLook=-10
  }
  const high=new T.SpotLight(0xfff8d6,0,28,.55,.48,1.6)
@@ -173,6 +181,7 @@ async function run(){
  const snapshot=()=>({time:s.time,p:s.p.point(),yaw:s.p.yaw,car:s.car,ride:s.ride,rear:s.rear,seat:s.seatIndex,pilot:s.chauffeur.driver?.id,pilotPhase:s.chauffeur.phase,trip:s.trip?.progress,ball:s.ball,events:s.events,guest:s.guest.guest?.id,guestState:s.guest.phase,hint:s.hint(),first:input.first,npc:s.others.map(a=>[a.x,a.z,a.intent.reason])})
  const step=()=>{
    if(paused)return
+   contacts()
    const i=input.input(s)
    parking.input(s,i)
    presentation.remember(s)
@@ -182,6 +191,7 @@ async function run(){
  const neutral=blank()
  function coast(){
    if(paused)return
+   contacts()
    presentation.reset()
    parking.handover(s)
    parking.input(s,neutral)

@@ -4,6 +4,7 @@
 // Run from engine/ with node --import tsx next/tools/clearance.ts
 import {storeCeilings} from './store-ceilings'
 import {venueParts} from './venue-parts'
+import {solidProps} from './solid-props'
 import {overhangs} from './overhangs'
 import {createHash} from 'node:crypto'
 import {readFileSync, writeFileSync} from 'node:fs'
@@ -251,9 +252,10 @@ const rails=strips.filter(r=>{
 })
 assert(rails.length>=3&&rails.some(([a,b,c,d])=>a< -1414&&c> -1414&&Math.abs(b-d)<.01),'Check the Huashan crossbars after a model revision')
 const crossrail=[{...roof,model:trackPath,sha256:digest(trackModel)},{...roof,model:poolPath,sha256:digest(poolModel)}]
-const {panels,geometry}=overhangs()
+const {panels,geometry,surface}=overhangs()
+const {crowns,sources,structures}=solidProps(surface)
 const store=storeCeilings()
 panels.push(...store.faces)
 const pathOut='local/v15/web/clearance.json'
-writeFileSync(pathOut,JSON.stringify({source,roof,crossrail,geometry,boxes:boxes.concat(canopies),panels,rails,store:store.source,...venueParts()})+'\n')
+writeFileSync(pathOut,JSON.stringify({source,roof,crossrail,geometry,crowns,sources,structures,boxes:boxes.concat(canopies),panels,rails,store:store.source,...venueParts()})+'\n')
 console.log(pathOut,boxes.length,'bridge solids,',canopies.length,'canopies,',rails.length,'rails,',panels.length,'overhangs')

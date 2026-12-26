@@ -584,10 +584,17 @@ export class Game{
      const ceiling=g.world.castRay(new R.Ray({x:a.x,y:a.y+height-.08,z:a.z},{x:0,y:1,z:0}),a.vy*dt+.1,false)
      if(ceiling)a.vy=0
    }
-   const floor=g.floor(a.x,a.z,a.y+(a.grounded?.292:.06),4)
    const prev=a.grounded
    a.vy-=dt*gravity
    const y=a.y+dt*a.vy
+   let floor=g.floor(a.x,a.z,a.y+(prev?.292:.06),4)
+   if(!prev){
+     const next={x:a.x,y:a.vy<=0?Math.max(y,floor):y,z:a.z}
+     if(g.recoverSide(next,height,false)){
+       a.x=next.x;a.z=next.z
+       floor=g.floor(a.x,a.z,a.y+.06,4)
+     }
+   }
    if(!a.landing){
      // The near side of a small shelf needs a two-foot landing. Keep the
      // lead knee only if the runner has input and a level stride ahead.

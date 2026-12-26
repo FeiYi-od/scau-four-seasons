@@ -131,6 +131,14 @@ export function fitActivity(f:AvatarFrame){
    offhand:t.offhand&&{...t.offhand,p:point(t.offhand.p),socket:socket(t.offhand.socket)},
    handoff:t.handoff&&{...t.handoff,half:point(t.handoff.half)},
    reload:t.reload&&{...t.reload,feed:point(t.reload.feed)}}
+ // The shutter bulge and the foregrip are outside the nominal tool
+ // centreline. Calibrate the copied sockets, preserving shared inventory
+ // data and the offhand used by a second device.
+ if(f.tool&&h?.id==='kit.camera')f.tool.right.p[0]+=length(.014)
+ if(f.tool?.left&&h?.id==='kit.wave'){
+   f.tool.left.p[0]-=length(.013)
+   f.tool.left.p[1]-=length(.024)
+ }
  if(f.badminton&&b)f.badminton={...f.badminton,tool:{...b,p:point(b.p),height:length(b.height)}}
  if(f.water)f.water={...f.water,depth:length(f.water.depth)}
  if(f.water?.swimming||h||f.acquisition||f.line){

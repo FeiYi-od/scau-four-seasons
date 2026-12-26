@@ -1019,11 +1019,15 @@ export class HUD{
     c['mark-center'].classList.remove('active')
     c.play.classList.remove('pad-court')
     if(compact){
-      // Preserve the campus driving layout. The largest control brakes,
-      // even when the first keyboard prompt is the option to dismount.
+      // Pin the two walking controls under the same thumb positions as
+      // parking hints appear and disappear. Keyboard prompt order and
+      // the driving layout (brake first) stay independent of this order.
       const actions=frame.actions.filter(a=>a.touch!==false)
-      const brake=actions.findIndex(a=>a.hold&&a.id==='brake')
-      if(brake>0)actions.unshift(...actions.splice(brake,1))
+      const priority=actions.some(a=>a.id==='brake')?['brake']:['jump','low']
+      for(const id of priority.reverse()){
+        const i=actions.findIndex(a=>a.id===id)
+        if(i>0)actions.unshift(...actions.splice(i,1))
+      }
       actions.splice(touchSlots.length)
       this.releaseMovement(actions)
       setHTML(c['touch-buttons'],actions.map((a,i)=>

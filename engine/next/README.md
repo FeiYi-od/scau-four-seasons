@@ -44,6 +44,8 @@ npm run preview:movement
 
 | 地点 | 操作与预期 |
 | --- | --- |
+| [林风石正面](http://127.0.0.1:4187/worlds/campus/?movement=1#here_1016_-4642_0_0_600) | 往前走，按空格抓住石面，继续前进。上到顶面前松开方向，留在石顶。 |
+| [近距离挂住](http://127.0.0.1:4187/worlds/campus/?movement=1#here_1016_-4630_0_0_600) | 原地跳。抓稳后再按空格，或按 N 松手。朝后退时起跳不会吸向石头。 |
 | [东区长椅](http://127.0.0.1:4187/worlds/campus/?movement=1#here_6990_-5580_0_0_600) | 按 Shift 和 W 助跑，距椅子两米左右按空格。触屏摇杆推到底，另一根手指按跳跃，接触屏幕时起跳。 |
 | [南院车头](http://127.0.0.1:4187/worlds/campus/?movement=1#here_7660_-5575_90_0_600) | 面向静止的车按空格，上引擎盖后继续向前走上车顶，再跳回地面。 |
 | [南院车侧](http://127.0.0.1:4187/worlds/campus/?movement=1#here_7690_-5559_180_0_600) | 贴近车身按空格，撑上车顶。车在明显移动时不能当作固定落点。 |
@@ -58,6 +60,8 @@ npm run preview:movement
 [起跳判定](src/flight.ts) 用实际步行胶囊和空中胶囊预判完整脚步。跑跳根据支撑相位选择蹬地脚，原地连续跳换脚。对 [车辆接触面](src/fleet/deck.ts)，从六辆车的原始模型读取纵剖面，合并车盖、风挡和顶棚边界。换模型时先对照实际脚点，再用 `node next/tools/fleet/decks.mjs dist/worlds/campus` 更新数据。车灯、后视镜和天线不当作双脚支点。
 
 [几何读取](tools/clearance.ts) 使用仓库现有 GLB、WSP 和实体接触数据，在构建时提取扶手、护栏柱帽、指示牌、顶棚和场内柜台。沿用原素材授权。模型变动后重新运行 `npm run prepare:movement`。给新人物接动作时可复用[肢体尺寸](src/locomotion.ts)、[接触坐标](src/scramble.ts)和[骨架映射](src/body.ts)，应为新蒙皮重测手掌和鞋底。
+
+[校园实体](src/campusContacts.ts) 直接使用世界里的石墩、花盆、篮筐和减速带形状。箱子、柜门、垃圾桶等跟随原物件的位置和朝向，拿走、放回和切换室内布置会同步更新。球和手持小件继续由原世界处理碰撞和拾取。[场景部件](tools/solid-props.ts) 按原始部件索引和校验值读取，不把整排路桩、整栋楼或一丛树叶框成一个大障碍。装饰和细小物未逐一补碰撞。
 
 ## 遇到校园居民
 
@@ -108,6 +112,8 @@ npm test
 export BASE=http://127.0.0.1:4187/worlds/campus/
 node next/tools/campus.mjs desktop
 node next/tools/handset.mjs
+node next/tools/stone.mjs
+node --import tsx next/tools/contact-sweeps.ts
 node next/tools/items.mjs
 node next/tools/item-poses.mjs
 node next/tools/market.mjs

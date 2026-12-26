@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Same equipment, input and eye positions in the original campus and
 // the movement build. Only the witness camera is set for contact review.
+import {inspect} from './palm-depth.mjs'
 import {launch} from './browser.mjs'
 import {writeFileSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
@@ -8,7 +9,7 @@ import assert from 'node:assert/strict'
 import {Vector3,Triangle,Box3} from 'three'
 // Distances from the posed hand mesh to the visible triangles of the
 // item. Bone centres alone can look plausible while a hand floats.
-// Cap unloaded hands at 100 mm. This tests separation, not penetration.
+// Cap unloaded hands at 100 mm. The second query measures penetration.
 function closestHands(hands,objects){
  return hands.map(hand=>{
    const points=[]
@@ -114,13 +115,15 @@ for(const arg of requested.length?requested:Object.keys(routes).map(k=>k+'+')){
    let gaps
    if(movement&&['grip','aim','turned','squat'].includes(tag)){
      assert(sample?.item.length,arg+' '+tag+' missing handheld mesh')
-     gaps=closestHands(sample.hands,sample.item)
+     const depth=inspect(sample.hands,sample.item)
+     gaps=closestHands(sample.hands,sample.item).map((gap,i)=>({...gap,depth:depth[i]}))
      const solo=['toy','orange','racket'].includes(name)
      const sides=solo?[sample.lead==='left'?0:1]:[0,1]
      console.log(arg,tag,sample.lead,JSON.stringify(gaps))
      for(const i of sides){
        const hit=gaps[i]
        assert(hit.points&&hit.within5mm>=3,arg+' '+tag+' hand '+i+' lost contact')
+       assert(hit.depth.maxMM<8,arg+' '+tag+' hand '+i+' inside shell by '+hit.depth.maxMM+' mm')
      }
    }
    rows.push({name:arg,tag,...state,gaps,lead:sample?.lead})

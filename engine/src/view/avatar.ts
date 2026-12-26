@@ -1303,7 +1303,18 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
             right=v(0,-s,0)
             aim=v(-s*.049,0,-.65).addScaledVector(away,-.45).normalize()
             wrist.set(...grasp).add(seat).addScaledVector(aim,board?-.053:-.109)
-            wrist.y+=ledge-.035
+            wrist.y+=ledge-(board?.0475:.0425)
+            if(!board){
+              // The case latches stand proud of the long faces and the
+              // metal corners are wider than the shell. Follow the same
+              // flange continuously as the case rotates through the hands.
+              const x=Math.abs(px)/half,z=Math.abs(pz)/depth
+              const flank=clamp((z-.90)*10,0,1),end=clamp((x-.84)/.16,0,1)
+              const latch=clamp(1-Math.max(0,Math.abs(x-.66)-.095)/.131,0,1)
+              const cap=clamp((x-.824)/.116,0,1)
+              wrist.addScaledVector(u,Math.sign(px)*half*end*(.042-.025*flank))
+              wrist.addScaledVector(normal,Math.sign(pz)*depth*flank*(.025+(.127-.036*low)*latch+cap*(.083-.044*end-.020*low)))
+            }
           }else if(!broad){
             right=outward.multiplyScalar(s)
             aim=v(0,.018+.378*Math.abs(right.z),-1).projectOnPlane(right).normalize()
