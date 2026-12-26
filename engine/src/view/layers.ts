@@ -26,7 +26,7 @@ export type Enclosure={
 export type Layer={
   /** A sealed room with a separate interior mesh, never an open venue. */
   enclosure?:(eye:T.Vector3)=>Enclosure|undefined
-  stream?:Pick<Landscape,'prime'|'preloadLanding'|'prepareArrival'|'prepareOpening'|'settle'|'metrics'|'setStockHidden'|'focus'|'lampAt'|'lintels'>
+  stream?:Pick<Landscape,'prime'|'preloadLanding'|'prepareArrival'|'prepareOpening'|'settle'|'metrics'|'setStockHidden'|'focus'|'lampAt'|'lintels'|'brushContact'>
   showcase?:(entity:Entity,mesh:T.Object3D)=>void
   attach:(entity:Entity,mesh:T.Object3D)=>void
   chaseCeiling?:(pivot:Vec,goal:Vec)=>number|undefined

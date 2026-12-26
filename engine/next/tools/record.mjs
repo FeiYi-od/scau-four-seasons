@@ -52,9 +52,9 @@ async function capture(route){
  if(bridge)link.hash=route==='idle'?'here_5620_-4751_90_0_600':route==='planter'?'here_5570_-4769_0_0_600':'here_5620_-4751_270_0_600'
  const drive=route==='drive'||route==='rear'
  const ridge=route==='taishan'||route==='drop'
- const greet=route==='greet'
- if(greet)link.hash='here_995_-4686_123_0_600'
- assert(onFoot||rail||ridge||drive||bridge||parapet||run||greet)
+ const residents=route==='residents'
+ if(residents)link.hash='here_995_-4686_123_0_600'
+ assert(onFoot||rail||ridge||drive||bridge||parapet||run||residents)
  const tall=ridge||route==='ledge',page=await browser.newPage({viewport:{width:1280,height:720},deviceScaleFactor:1})
  const output=join(dest,route)
  const errors=[],inputs=[]
@@ -142,7 +142,7 @@ async function capture(route){
    await wait(()=>Math.abs(wushanNext.game().p.x-953.76946)<.06)
    await stamp('visit Taishan entry')
    await page.waitForTimeout(1140)
-  }else if(greet){
+  }else if(residents){
    await heading(1.892,14,0,-9)
    await page.waitForTimeout(360)
   }else if(drive){
@@ -218,11 +218,11 @@ async function capture(route){
     engine:performance.getEntriesByType('resource').map(r=>new URL(r.name).pathname).find(p=>/\/engine\.[0-9a-f]+\.js$/.test(p))}
   })
   let encounter
-  if(greet){
+  if(residents){
     const contact=()=>page.evaluate(()=>{
       const q=wushan.residents(),person=q.people.find(p=>p.id==='town.he')
       return {id:person.id,active:person.active,at:person.p,intent:person.intent,
-        wave:person.wave,chats:person.chats,headYaw:person.headYaw,extra:wushanNext.game().others.length}
+        raised:wushanNext.game().p.wave,chats:person.chats,headYaw:person.headYaw,extra:wushanNext.game().others.length}
     })
     const before=await contact()
     await page.waitForTimeout(280)
@@ -338,9 +338,7 @@ async function capture(route){
    await k.press('n');await stamp('N')
    await wait(()=>wushanNext.game().p.crouch<=.005)
    await page.waitForTimeout(230)
-   await k.press('b');await stamp('B')
-   await wait(()=>wushanNext.game().p.wave>.05)
-   await wait(()=>!wushanNext.game().p.wave)
+   await page.waitForTimeout(650)
   }else{
    if(ridge){
     await page.waitForTimeout(360)
@@ -370,10 +368,10 @@ async function capture(route){
   writeFileSync(output+'.json',JSON.stringify(log,null,2))
   console.log(route,start.engine,start.width,start.height,events,duration)
   assert.deepEqual(errors,[])
-  if(greet){
+  if(residents){
     const {before,during,after}=encounter
     assert(before.active&&during.id===before.id&&!during.extra)
-    assert(during.wave>(before.wave??-1)&&after.wave===during.wave&&after.chats===before.chats)
+    assert(after.chats===before.chats&&!during.raised&&!after.raised)
   }else if(run){
     assert(!events.includes('support.recover')&&events.includes(run[5])&&events.includes('jump'))
     if(route==='runAgain')assert(events.includes('ledge.drop')&&events.filter(e=>e==='ledge.hang').length===2)

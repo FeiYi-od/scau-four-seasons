@@ -33,6 +33,38 @@ function finish(s:Game,frame:()=>void=()=>{}){
   assert(!s.trip)
 }
 
+test('full zoom frames the right shoulder and keeps the forward sightline free',()=>{
+ const s=new Game(g,undefined,undefined,false)
+ s.p.place({x:745,y:75,z:556})
+ const input=look(Math.PI)
+ input.distance=1.7;input.pitch=.196
+ for(const aspect of [16/9,402/874]){
+   const camera=new PerspectiveCamera(50,aspect)
+   createLens(camera,input)(s,dt)
+   const raised=camera.position.y-s.p.y
+   assert(raised>1.71&&raised<1.92)
+   const side=camera.position.x-s.p.x
+   assert(side>.10&&side<.265)
+   assert(Math.abs(camera.fov-(aspect<1?69:56))<.02)
+ }
+})
+test('the same zoom control gives two wheelers a close, road and wide view',()=>{
+ for(const id of ['cycle','blue','yellow']){
+   const s=new Game(g,undefined,vehicle(id),false)
+   const c=s.car,input=look(0),camera=new PerspectiveCamera(50,16/9)
+   c.y=75;c.yaw=0;s.ride=true
+   const update=createLens(camera,input)
+   const sample=(v:number)=>{
+     input.distance=v
+     for(let n=0;n<90;n++)update(s,dt)
+     return camera.position.z-c.z
+   }
+   const near=sample(1.7),regular=sample(3.1),far=sample(6.6)
+   assert(near< -1.7&&near>regular+1.25&&regular>far+2.3,id+' '+[near,regular,far])
+   assert(camera.position.y>c.y+2.1)
+ }
+})
+
 test('The orbit survives transfers in both directions, cancellation and a parked seat',()=>{
   for(const i of [0,1,3]){
     const s=new Game(g,undefined,vehicle('sedan'),false)
@@ -151,7 +183,7 @@ test('The last step releases the shoulders without a one-frame jump in hands or 
       const f=s.trip,u=f?.progress??0
       if(u>.56)continue
       if(!f)after++
-      const leg=f?(m?attachments(a,c,i,u,f.end,true,true):supports(a,c,side,u,f.end,rear,true,true)):{}
+      const leg=f?(m?attachments(a,c,i,u,f.end,true,f.keepOpen):supports(a,c,side,u,f.end,rear,true,f.keepOpen)):{}
       anchor.position.copy(a);anchor.rotation.set(0,a.yaw,0,'YXZ')
       pose({time:s.time,dt,shape:0,grounded:a.grounded,carDoor:!!f,transfer:u,speed:f?0:a.speed,travel:a.travel,
         turn:a.turn,crouch:a.crouch,landing:a.landing,air:a.air,vy:a.vy,vault:a.vault,sit:a.sit,
@@ -171,6 +203,7 @@ test('The last step releases the shoulders without a one-frame jump in hands or 
     }
     t.diagnostic(JSON.stringify({id,i,maxHandMM:Math.round(hand),releaseHandMM:Math.round(release),
       releaseFootMM:+foot.toFixed(2),supportMM:+planted.toFixed(2)}))
+    assert.equal(s.doors.angle(i),1,id+' fresh walk did not release the door')
     assert(hand<55&&release<25,id+' wrist jumped at handoff')
     assert(foot<5&&planted<4,id+' supporting shoe slipped')
     assert.equal(after,4)

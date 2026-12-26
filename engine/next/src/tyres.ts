@@ -3,7 +3,7 @@
 // The driver asks for torque and rack angle. Only contact forces can steer
 // the chassis. No per-frame yaw target or direct write to travelled distance.
 import R from '@dimforge/rapier3d-compat'
-import {Ground,off,rot,clamp,approach} from './ground'
+import {Ground,off,rot,clamp,approach,drivingQuery} from './ground'
 import {rig} from './hardpoints'
 import {spec} from './carview'
 
@@ -17,6 +17,7 @@ const id=rot(0),down={x:0,y:-1,z:0}
 export class Patch{
   contact=false;bottom=0;load=0;travel=0;slip=0;angle=0;rotation=0;mu=1;resistance=0
   roadSpeed=0
+  kind:ReturnType<Ground['kind']>='paved'
   private ball:R.Ball
   constructor(readonly x:number,readonly z:number,readonly radius:number=spec.radius){this.ball=new R.Ball(radius)}
   project(ch:Chassis){
@@ -28,10 +29,10 @@ export class Patch{
     const q=off(ch,ch.yaw,this.x,this.z)
     const hub=ch.y+this.x*ch.roll-this.z*ch.pitch
     const top=hub+.30+this.radius
-    const sweep=g.world.castShape({...q,y:top},id,down,this.ball,.0001,1.4,false)
+    const sweep=g.world.castShape({...q,y:top},id,down,this.ball,.0001,1.4,false,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)
     // At an internal triangle edge a coarse sweep can report a false
     // normal. Cross-check the centre at the same surface before rejection.
-    const ray=g.world.castRayAndGetNormal(new R.Ray({...q,y:hub+.29},down),1.6,false)
+    const ray=g.world.castRayAndGetNormal(new R.Ray({...q,y:hub+.29},down),1.6,false,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)
     const axis=ray?hub+.29-ray.timeOfImpact:-Infinity
     const profile=sweep&&sweep.normal1.y>.46?top-sweep.time_of_impact-this.radius:-Infinity
     this.bottom=profile>axis+.0017?profile:axis
@@ -53,9 +54,13 @@ export class Patch{
       }
     }
     this.project(ch)
-    const k=g.kind(q)
+    const host=profile>axis+.0017?sweep?.collider:ray?.collider
+    const k=this.kind=g.kind(q,host?.handle)
     this.mu=k==='grass'?.56:k==='water'?.31:1.06
-    this.resistance=k==='grass'?3.08:k==='water'?5.8:.12
+    // Soft ground resists speed without acting like a locked brake
+    // at launch. The old 3.08 m/s² exceeded a loaded coach's thrust.
+    this.resistance=k==='grass'?Math.min(3.08,.44+.23*Math.abs(ch.speed)):k==='water'?5.8:.12
+    if(this.contact&&g.brush)this.resistance+=g.brush.resistance(q.x,this.bottom,q.z,ch.speed)
   }
 }
 export class Axles{
@@ -75,7 +80,7 @@ export class Axles{
         for(const z of [-1.16,0,1.16]){
           const q=off(ch,ch.yaw,x,z)
           const y=ch.y+x*ch.roll-z*ch.pitch
-          const floor=g.floor(q.x,q.z,y+.42,.82)
+          const floor=g.floor(q.x,q.z,y+.42,.82,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)
           lift=Math.max(lift,floor-y-.129)
         }
       }

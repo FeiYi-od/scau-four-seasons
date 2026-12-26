@@ -103,39 +103,89 @@ export function rightingSample(p:Physics,e:Entity,r:LiftBike){
   return {...phase,centre,q,hull}
 }
 export function planRighting(p:Physics,e:Entity,v:Vehicle,a:Actor,ride:boolean):LiftBike|string{
+  const low=v.roll>0?-1:1
+  const first=planFromSide(p,e,v,a,ride,low)
+  if(first!=='righting-blocked')return first
+  // A bike braced by a neighbouring frame can still be almost vertical.
+  // The rider may pull it from the other side only while both contacts
+  // are within a handspan of the centre line. Never reach over a flat bike.
+  const s=e.ride!
+  const height=Math.max(.86,Math.abs(s.grip[1]),Math.abs(s.seat[1]))
+  if(height*Math.sin(Math.min(Math.PI*.5,Math.abs(v.roll)))>.16)return first
+  return planFromSide(p,e,v,a,ride,low===1?-1:1)
+}
+function planFromSide(p:Physics,e:Entity,v:Vehicle,a:Actor,ride:boolean,side:-1|1):LiftBike|string{
   const s=e.ride!,{yaw,pitch,roll}=v
   if(s.cabin||e.body?.shape!=='box'||!v.fall)return 'not-fallen'
   if(v.fall.phase==='loose'&&(!v.fall.quiet||Math.abs(roll)<.29))return 'bike-in-flight'
   const start=vehicleFoot(p.p(e.id),s,yaw,pitch,roll)
-  const side=roll>0?-1:1
   const run=forward(yaw),across=right(yaw),pad=-(s.grip[2]+s.seat[2])*.5
   const floor=p.support(start,.53,.58)
   if(!floor)return 'no-ground'
   const axis:Vec=[start[0],floor.y+.01,start[2]]
+  const length=e.body.size[2]
   const pitch0=clamp(pitch,-.42,.42)
-  const fit=fitWheels(p,e,axis,yaw,pitch0,true,v.steer)
-  if(!fit||Math.abs(fit.pitch)>.8)return 'no-ground'
-  const end=fit.p,slope=fit.pitch
-  if(vehicleClearance(p,e,end,yaw,slope,v.steer,true,0))return 'righting-blocked'
-  const depth=.665+.86*Math.sin(Math.min(Math.PI*.5,Math.abs(roll)))
-  for(const offset of [0,.102,-.092]){
-    const near=ground(p,vadd(vadd(axis,across,side*(depth+offset)),run,pad))
-    const stand=ground(p,vadd(vadd(end,across,side*(.665+offset)),run,pad),e.id)
-    if(!near||!stand)continue
-    const path=approach(p,a.p,near,axis,yaw,side,e.body.size[2])
-    if(!path)continue
-    const ticks=Math.max(22,Math.ceil(approachLength(path)*HZ/1.86))
-    const lift=Math.round(60+Math.min(45,Math.abs(roll)*18+(s.pedals?0:11)))
-    const r:LiftBike={id:e.id,side,path,stand,start,end,yaw,roll,pitch,slope,initialYaw:a.yaw,initialPitch:a.pitch,
-      approach:ticks,lift,index:0,cause:0,ride}
-    let clear=true
-    for(let i=1;i<=16;i++){
-      r.index=ticks+bendTicks+Math.round(lift*i/16)
-      const {at,centre,hull,q}=rightingSample(p,e,r)
-      if(!ground(p,at,e.id)||p.blocked(centre,hull,[e.id,'player'],q)){clear=false;break}
+  const lean=.86*Math.sin(Math.min(Math.PI*.5,Math.abs(roll)))
+  const depth=.665+(side*roll>0?-Math.min(.085,lean):lean)
+  // Neutral stance first. A leaning frame in a row of parked bikes
+  // may have room for the bars but not for two shoes on the midline.
+  // Find the approach once per stance, never per wheel proposal.
+  const stances=[[0,0],[.102,0],[-.092,0],[0,.15],[0,-.15],[-.09,.16],[-.09,-.16]]
+  const paths=new Map<number,Vec[]|undefined>()
+  const route=(i:number)=>{
+    if(!paths.has(i)){
+      const [offset,dz]=stances[i]
+      const near=ground(p,vadd(vadd(axis,across,side*(depth+offset)),run,pad+dz))
+      const path=near&&approach(p,a.p,near,axis,yaw,side,length)
+      paths.set(i,path&&approachLength(path)<=5.4&&dist(path.at(-1)!,start)<=2.1?path:undefined)
     }
-    r.index=0
-    if(clear)return r
+    return paths.get(i)
+  }
+  // Roll the wheels a handspan along the bay if their old contact
+  // patch would trap the handlebar. A small crosswise correction is
+  // allowed during the lift, never a reposition before either hand lands.
+  const bays=[[0,0]]
+  for(const radius of [.17,.33]){
+    for(let i=0;i<16;i++){
+      const a=i*Math.PI/8
+      bays.push([Math.sin(a)*radius,Math.cos(a)*radius])
+    }
+  }
+  for(const [acrossShift,rollBy] of bays){
+    const base=vadd(vadd(axis,across,acrossShift),run,rollBy)
+    const fit=fitWheels(p,e,base,yaw,pitch0,true,v.steer)
+    if(!fit||Math.abs(fit.pitch)>.8){
+      if(!acrossShift&&!rollBy)return 'no-ground'
+      continue
+    }
+    const end=fit.p,slope=fit.pitch
+    if(dist(start,end)>.75||vehicleClearance(p,e,end,yaw,slope,v.steer,true,0))continue
+    stance:for(let j=0;j<stances.length;j++){
+      const path=route(j)
+      if(!path)continue
+      const [offset,dz]=stances[j]
+      const stand=ground(p,vadd(vadd(end,across,side*(.665+offset)),run,pad+dz),e.id)
+      if(!stand||dist(end,stand)>1.23)continue
+      const ticks=Math.max(22,Math.ceil(approachLength(path)*HZ/1.86))
+      const lift=Math.round(60+Math.min(45,Math.abs(roll)*18+(s.pedals?0:11)+Math.hypot(rollBy,acrossShift)*31))
+      const r:LiftBike={id:e.id,side,path,stand,start,end,yaw,roll,pitch,slope,initialYaw:a.yaw,initialPitch:a.pitch,
+        approach:ticks,lift,index:0,cause:0,ride}
+      let clear=true,previous=path.at(-1)!
+      for(let i=1;i<=16;i++){
+        r.index=ticks+bendTicks+Math.round(lift*i/16)
+        const {at,centre,hull,q}=rightingSample(p,e,r)
+        const foot=ground(p,at,e.id)
+        // All stances share this exact wheel sweep. Once it hits
+        // something, no other hand position can clear this bay.
+        if(p.blocked(centre,hull,[e.id,'player'],q))break stance
+        if(!foot||Math.abs(foot[1]-at[1])>.23||
+           p.traceWalk(previous,foot,['player',e.id])){clear=false;break}
+        previous=foot
+      }
+      r.index=0
+      if(clear)return r
+    }
+    if(paths.size===stances.length&&![...paths.values()].some(Boolean))break
   }
   return 'righting-blocked'
 }

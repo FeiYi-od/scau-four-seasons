@@ -50,6 +50,7 @@ import {bindTapActions,bindPhoneLook} from './tapActions'
 // the standard campus prompts. A hold always gets one matching release.
 export type MovementHUD={
   actions:{id:string,key:string,label:string,icon:Icon,hold?:boolean,touch?:boolean,context?:boolean,short?:string}[]
+  boarding?:boolean // an optional vehicle nearby, not an ongoing transfer
   active?:boolean // keep ongoing movement actions reachable on touch
   speed?:number // signed metres per second
   vehicle?:string
@@ -57,7 +58,7 @@ export type MovementHUD={
 }
 const movementPrefix='movement:'
 const touchSlots=['primary','minor','alt','rise','ball-action','ball-action swap']
-const touch=(id:string,i:Icon,text:string,cls='',hold=false)=>'<button data-'+(hold?'hold':'action')+'="'+esc(id)+'" class="'+cls+'" aria-label="'+esc(text)+'">'+touchFace(i,text)+'</button>'
+const touch=(id:string,i:Icon,text:string,cls='',hold=false,caption=text)=>'<button data-'+(hold?'hold':'action')+'="'+esc(id)+'" class="'+cls+'" aria-label="'+esc(text)+'">'+(caption?touchFace(i,caption):ico(i))+'</button>'
 const speedometer=(speed:number,name:string)=>'<div class="speed"><b>'+Math.round(Math.abs(speed)*3.6)+'</b><span>km/h<small>'+esc(name)+'</small></span></div>'
 const hints=(pairs:string[][])=>pairs.map(([k,t])=>'<span><kbd>'+k+'</kbd>'+esc(t)+'</span>').join('')
 const reasons:Record<string,string>={
@@ -1007,27 +1008,36 @@ export class HUD{
   }
   private movementInteraction(frame:MovementHUD){
     const c=this.cache,compact=this.view.compact
-    const tip=compact?'':frame.actions.filter((a,i)=>!a.hold&&a.context!==false&&
+    // Ordinary actions respect the same guide switch as the native
+    // campus. Presence.signal is for events such as an arriving shuttle.
+    const guided=this.presence.guided
+    const tip=compact||!guided?'':frame.actions.filter((a,i)=>!a.hold&&a.context!==false&&
       (!i||a.context||a.id==='rear')).map(a=>btn(movementPrefix+a.id,a.icon,a.label,
       '<strong>'+esc(a.label)+'</strong>'+(a.key?'<kbd>'+esc(a.key)+'</kbd>':''),'context')).join('')
-    c.interaction.classList.toggle('signal',!!tip)
+    c.interaction.classList.remove('signal')
     setHTML(c.interaction,tip)
-    setHTML(c.keys,compact?'':hints(frame.actions.filter(a=>a.key).map(a=>[esc(a.key),a.label])))
+    setHTML(c.keys,compact||!guided?'':hints(frame.actions.filter(a=>a.key).map(a=>[esc(a.key),a.label])))
     setHTML(c.status,frame.speed!==undefined&&Number.isFinite(frame.speed)?speedometer(frame.speed,frame.vehicle??''):'')
     setHTML(c.goal,'')
     c.hold.hidden=true
     c['mark-center'].classList.remove('active')
     c.play.classList.remove('pad-court')
     if(compact){
-      // Preserve the campus driving layout. The largest control brakes,
-      // even when the first keyboard prompt is the option to dismount.
+      // Pin the two walking controls under the same thumb positions as
+      // parking hints appear and disappear. Keyboard prompt order and
+      // the driving layout (brake first) stay independent of this order.
       const actions=frame.actions.filter(a=>a.touch!==false)
-      const brake=actions.findIndex(a=>a.hold&&a.id==='brake')
-      if(brake>0)actions.unshift(...actions.splice(brake,1))
+      const priority=actions.some(a=>a.id==='brake')?['brake']:['jump','low']
+      for(const id of priority.reverse()){
+        const i=actions.findIndex(a=>a.id===id)
+        if(i>0)actions.unshift(...actions.splice(i,1))
+      }
       actions.splice(touchSlots.length)
       this.releaseMovement(actions)
-      setHTML(c['touch-buttons'],actions.map((a,i)=>
-        touch(movementPrefix+a.id,a.icon,a.short??a.label,touchSlots[i],a.hold)).join(''))
+      setHTML(c['touch-buttons'],actions.map((a,i)=>{
+        const quiet=frame.boarding&&!guided&&(a.id==='use'||a.id==='rear'||a.id==='seat')
+        return touch(movementPrefix+a.id,a.icon,a.label,touchSlots[i],a.hold,quiet?'':a.short??a.label)
+      }).join(''))
       c.stick.hidden=false
     }
   }
@@ -1091,7 +1101,7 @@ export class HUD{
       label=cart&&!vehicle.cartSeat?'松手':'下车';symbol=cart?'cart':'garage'
       commands=vehicle.cartSeat?[['W','蹬地'],['A D','拖脚转向'],['S','脚刹 / 倒蹬'],['空格','刹停'],['E','下车']]:
         cart?[['W S','推拉'],['A D','转向'],['Shift','推跑'],['空格','刹车'],['E','松手']]:[['W S','加减速'],['A D','转向'],['空格','刹车'],['B',bike.ride?.cabin?'鸣笛':'响铃'],['E','下车']]
-      if(w.state.collection)commands.push(['T',w.state.collection.enabled?'停止接桶':'开启接桶'])
+      if(w.state.collection&&(bike.id===towBike||w.state.collection.enabled||w.state.collection.train.length))commands.push(['T',w.state.collection.enabled?'停止接桶':'开启接桶'])
       if(w.state.collection?.train.length)commands.push(['Y','松尾桶'])
     }else if(loading){
       label=loading.board?'装好上车':'放进车斗';symbol='garage'
@@ -1195,7 +1205,9 @@ export class HUD{
       const lineReady=w.state.appearance?.reel&&!seatCart&&!passenger&&!a.righting&&!a.transition&&!a.seated&&!swim&&!vehicle&&!item&&!a.device
       const wrists=lineReady?touch('tether-left','go','左索','rise',true)+touch('tether','go','右索','alt',true):''
       const alt=a.loading||a.righting||a.transition||a.seated?'':seatCart?touch('cart-seat:'+focus.id,'bench','坐进车','alt'):passenger&&!canSit?touch('passenger:'+passenger.slot,'bench','乘坐','alt'):swim?touch('dive','down','下潜','alt',true):panel&&cmd!=='panel'?touch('panel','hand',panelLabel,'alt'):vehicle?touch('bell','horn',bike?.ride?.cabin?'鸣笛':'响铃','alt'):item&&!shooting?touch('rotate','right','转向','alt'):item&&shooting?touch('jump','jump','跳跃','alt'):''
-      const take=vehicle&&w.state.collection&&!a.transition?touch('toggleTow','cart',w.state.collection.enabled?'停接':'接桶',w.state.collection.train.length?'ball-action':'rise'):''
+      const tow=w.state.collection
+      const take=vehicle&&tow&&!a.transition&&(guided||bike?.id===towBike||tow.enabled||tow.train.length)?
+        touch('toggleTow','cart',tow.enabled?'停接':'接桶',tow.train.length?'ball-action':'rise',false,guided||tow.enabled?undefined:''):''
       const lift=vehicle&&w.state.collection?.train.length?touch('unhook','down','松尾桶','rise'):swim&&item?touch('surface','up','上浮','rise',true):''
       const squat=a.righting||a.seated||a.transition||swim||vehicle||lineReady&&(minor||!a.grounded)?'':touch('crouch',a.stance?.low?'up':'down',a.stance?.low?'起身':'蹲下',lineReady?'minor':'rise')
       const dribble=a.dribble&&!swim?touch('dribble',a.dribble.mode==='hold'?'ball':'grab',a.dribble.mode==='hold'?'运球':'抱稳','ball-action')+
@@ -1259,9 +1271,13 @@ export class HUD{
     if(vehicle&&bike){
       if(guided)output=speedometer(vehicle.speed,vehicleTitle(bike).name)
       const tow=w.state.collection
-      if(tow&&(bike.id===towBike||tow.enabled||tow.train.length||tow.pending.length||tow.notice&&tow.notice.until>w.state.tick)){
+      // A collection route is opt-in. In free play keep only a brief
+      // acknowledgement of a real action, or a current safety warning.
+      const recent=tow?.notice&&tow.notice.until>w.state.tick?tow.notice:undefined
+      const relevant=tow&&(tow.enabled||tow.train.length||tow.pending.length)
+      if(tow&&(tow.spill||recent||guided&&relevant||tow.train.length>=3&&Math.abs(vehicle.speed)>4.6)){
         const count=tow.train.length,warning=count>=3&&Math.abs(vehicle.speed)>4.6
-        const hint=tow.spill?'停车下车，靠近倒桶扶正':tow.notice&&tow.notice.until>w.state.tick?tow.notice.text:
+        const hint=tow.spill?'停车下车，靠近倒桶扶正':recent?recent.text:
           !count?(tow.enabled?'从桶旁骑过，自动挂绳':v.compact?'点接桶开启':'按 T 开启接桶'):vehicle.speed<-.04?'低速倒车 · 注意队尾':warning?'转弯减速 · 注意侧翻':
           v.compact?'点松尾桶逐个解开':'Y 松尾桶 · 每次一个'
         output+='<div class="tow'+(warning?' caution':'')+'"><b>'+(tow.enabled?'自动接桶':'接桶已关')+(count?' · '+count+' 桶':'')+'</b>　'+esc(hint)+'</div>'
@@ -1384,10 +1400,10 @@ export class HUD{
     // An open pitch has no menu to tap through. Keep the touch controls
     // available on a restart while the player considers a pass.
     if(v.compact&&!this.phone.open){
-      // Boarding can outlast the idle fade. Keep actions reachable while
-      // a boarding option, cancellation, or vehicle controls are present.
+      // A parked car alone must not pin the thumb controls on screen.
+      // Transfers and driving still need uninterrupted touch access.
       const frame=this.movementFrame
-      const active=frame?frame.active||frame.speed!==undefined||frame.actions.some(a=>a.id==='use'):
+      const active=frame?frame.active||frame.speed!==undefined||!frame.boarding&&frame.actions.some(a=>a.id==='use'):
         w.state.training||w.state.football?.drill||w.state.football?.set||w.floorTransfer||
         w.courtPartner&&!this.showingSingles||w.state.badminton?.entry||w.state.badminton?.phase==='serve'
       if(active)this.presence.wake()

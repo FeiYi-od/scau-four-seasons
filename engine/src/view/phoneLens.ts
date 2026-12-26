@@ -10,7 +10,7 @@ const up=new Vector3(0,1,0)
 
 /** The sensor is independent of the gameplay boom. A wall behind the
  * player can force first person but must not move a rear-facing sensor. */
-export function phoneFrame(w:World,lens:PhoneLens,head:Vec,bodyYaw:number,aspect:number):OpticalFrame{
+export function phoneFrame(w:World,lens:PhoneLens,head:Vec,bodyYaw:number,aspect:number,sensor?:Vec):OpticalFrame{
   const a=w.actor,zoom=lens.zoom,self=lens.side==='selfie'
   let p:Vec,target:Vec,cone:number
   if(self){
@@ -21,17 +21,18 @@ export function phoneFrame(w:World,lens:PhoneLens,head:Vec,bodyYaw:number,aspect
     const seated=a.riding&&w.defs.get(a.riding)?.ride?.cabin
     const reach=seated?.5:.8
     const eye=vadd(head,[0,.046,0])
-    const goal=vadd(vadd(eye,forward(yaw,angle),reach),right(yaw),.108)
+    const goal=sensor??vadd(vadd(eye,forward(yaw,angle),reach),right(yaw),.108)
     const skip=['player',a.held??'',a.device?.offhand?.id??'',a.riding??'',a.seated?.host??'']
     const hit=w.physics.castCamera(eye,goal,.064,skip,true)
     const pane=w.physics.stream?.data.cover?.cast(eye,goal)
-    const length=dist(eye,goal)
+    const length=Math.max(.001,dist(eye,goal))
     const room=Math.min(length,hit?hit.distance-.035:length,pane?pane.distance-.08:length)
     const scale=clamp(room/length,.41,1)
     p=eye.map((x,i)=>x+(goal[i]-x)*scale) as Vec
     const centre=aspect<.82?.195:.083
     target=vadd(vadd(eye,[0,-centre/zoom,0]),right(yaw),.035/zoom)
     cone=(aspect<.82?.62:.435)/(scale*(seated?.62:1))
+    if(sensor)cone=clamp(cone*.706/length,.51,1.29)
   }else{
     p=w.eye
     target=vadd(p,forward(a.yaw,a.pitch))

@@ -103,6 +103,17 @@ export class Mind {
     this.tired=this.traits.tired
     this.seed=Math.imul(id+127,0x9e3779b1)>>>0
   }
+  private exit?:{door:Point,until:number}
+  // A receiver should not wait for a pass in the doorway. Keep traffic
+  // avoidance active and resume the same route from the actual drop-off.
+  afterRide(time:number,door:Point){
+    this.exit={door:{x:door.x,z:door.z},until:time+4}
+    this.pursuitUntil=this.supportUntil=this.followBallUntil=this.shotUntil=-1
+    this.supportMove=false
+    this.route.reset()
+    this.requested=false
+    this.stuck=this.bend=0
+  }
   private random(){
     this.seed=(Math.imul(this.seed,1664525)+1013904223)>>>0
     return this.seed/4294967296
@@ -445,8 +456,9 @@ export class Mind {
       return {...stop('休息',me.yaw+.35*Math.sin(time*.91+me.id)),priority:'travel',availableForRide:false}
     }
     this.standAt=-1
-    const greeting=this.greet(s)
-    const task=greeting??this.football(s)
+    if(this.exit&&(dist(me,this.exit.door)>1.65||time>=this.exit.until))this.exit=undefined
+    const greeting=this.exit?undefined:this.greet(s)
+    const task=this.exit?undefined:greeting??this.football(s)
     if(task){
       this.until+=dt
       return {...task,priority:greeting?'social':'sport',availableForRide:!!greeting}

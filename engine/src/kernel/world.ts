@@ -6,7 +6,7 @@ import {envelope} from '../content/lathe'
 import {strokeAt} from '../systems/swimming'
 import {playerSensorPoint} from './zones'
 import {History,matches,type Fact,type Origin} from './events'
-import {DT,HZ,REST_TICKS,EYE,G,HEIGHT,RADIUS,checkCommand,rest,type Cmd,type Request,type TravelState,type Save,type Position,type Recording} from './protocol'
+import {COURTYARD_CAR,DT,HZ,REST_TICKS,EYE,G,HEIGHT,RADIUS,checkCommand,rest,type Vehicle,type Cmd,type Request,type TravelState,type Save,type Position,type Recording} from './protocol'
 import {validateSave} from './restore'
 import {panelAim,panelBlocker,panelPose,shelfGrip} from '../systems/panels'
 import {connected,flightTicks,lineReach,lineSight,pickLine,pullLine,socket,spare,steerFlight,wrist,type Cable,type Wrist} from '../systems/tether'
@@ -24,7 +24,7 @@ import {advanceTraffic,reliefSlot} from '../systems/shuttleFoot'
 import {hailPoint} from '../systems/shuttleCall'
 import {boardService,dispatch,journey,services,startService,stopAt,requestPickup,cancelPickup,borrowWheel,returnWheel} from '../systems/shuttleService'
 import {advanceChassis,parkingPose} from '../systems/chassis'
-import {slideChassis,strike,strikeLoose,type Crash} from '../systems/vehicleImpact'
+import {slideChassis,strike,strikeFrom,strikeLoose,looseImpulse,type ImpactSource,type Crash} from '../systems/vehicleImpact'
 import {bikeAngles,calm,imbalance} from '../systems/balance'
 import {liftDuration,planRighting,rightingSample,sideParking,type LiftBike} from '../systems/rightBike'
 import {pushRoom} from '../systems/cargo'
@@ -331,6 +331,10 @@ export class World{
   }
   private apply(c:Cmd,fromAction=false):string|undefined{
     const s=this.state,a=s.actor,p=this.physics
+    // The shared gear UI can be opened in a car or during an approach.
+    // A delivery must not replace a hand already supporting the body.
+    if(this.movement?.handsBusy?.()&&(c.type==='grab'||c.type==='equip'||c.type==='order'||
+      c.type==='parcel'&&c.op==='collect'))return 'actor-busy'
     // A passenger owns the camera, not the controls of the borrowed body.
     if(this.guestFleet?.seat){
       const rule=actorDecision(s,c,{passenger:this.guestFleet.seat.id})
@@ -943,6 +947,15 @@ export class World{
     }
     const candidates=[...this.grabs,...this.physics.fleet.near(a.p,this.fleetReach)].filter(e=>!this.loads.has(e.id)&&this.isNear(e))
     if(candidates.length<2)return candidates[0]
+    // Deliberately looking down at one of several reachable props
+    // selects the first visible surface. Distance alone favours the
+    // highest item on a case. Do not trace through it to a second load.
+    if(this.movement&&a.pitch<-.36&&!a.preferred&&!a.destination&&
+       !arrivalActive(a,this.state.tick)&&candidates.filter(e=>e.grip).length>1){
+      const eye=this.eye,hit=this.physics.cast(eye,vadd(eye,forward(a.yaw,a.pitch),2.7),.012,['player'])
+      const selected=hit&&candidates.find(e=>e.grip&&e.id===hit.id)
+      if(selected)return selected
+    }
     // Mark and Use may share one input frame. The arrival event is due
     // after movement, so preview the same test without consuming the mark.
     const pending=this.stepping&&a.destination&&this.causes.navigation&&candidates.find(e=>e.ride&&e.id===a.destination)
@@ -1336,7 +1349,11 @@ export class World{
     const f=forward(yaw),r=right(yaw)
     const half=b.shape!=='box'?0:at===a&&a.held===e.id?
       gripDepth(b.size,this.physics.q(e.id),yaw,a.turn):uprightDepth(b.size,a.turn)
-    const d=Math.max(e.grip!.reach,(round?.355:RADIUS+.08)+half)
+    // Heavy furniture must stay within forearm reach as it turns. The
+    // projected depth still keeps every corner outside the capsule.
+    const close=this.movement&&b.shape==='box'?(e.view?.kind==='bench'?.638:
+      e.view?.kind==='case'?.694:e.view?.kind==='crate'?.622:undefined):undefined
+    const d=Math.max(Math.min(e.grip!.reach,close??Infinity),(round?.355:RADIUS+.08)+half)
     const raised=round?Math.min(1,t*2.45):0
     const low=crouchDepth(a)
     const x=round?.235-raised*.051-.025*low:0
@@ -2101,9 +2118,76 @@ export class World{
   }
   private trafficContact(a:Entity,id:string,incoming:Vec,occupied:boolean,cause?:number){
     const b=this.defs.get(id)
-    if(!b?.ride||this.guestFleet?.ids.has(id)||this.state.vehicles[id]?.service||this.actor.riding===id||this.actor.seated?.host===id||this.actor.transition?.host===id||id===a.id)return false
+    if(!b?.ride||!this.impactReceiver(id,a.id))return false
     this.collisions.push({a,b,incoming,occupied,cause})
     return true
+  }
+  private impactReceiver(id:string,from:string,withDriver=false){
+    const a=this.actor,v=this.state.vehicles[id]
+    const bus=v?.service
+    return !!v&&id!==from&&(!bus||withDriver&&(bus.phase==='driving'||bus.phase==='braking'))&&
+      !this.guestFleet?.ids.has(id)&&!this.physics.stored.has(id)&&
+      a.riding!==id&&a.seated?.host!==id&&a.transition?.host!==id&&a.loading?.host!==id&&
+      a.righting?.id!==id&&this.movement?.vehicle()!==id
+  }
+  // A standing queue can be supported by a wall several bumpers ahead.
+  // Re-test only on first contact with a stopped receiver. Do not start a
+  // new displacement / parking event every motor step while pinned. Any
+  // free gap or an already rolling member lets the line move immediately.
+  private pinned(from:string,id:string,other:string,n:Vec){
+    const skip=[from,id],p=this.physics
+    for(let head:string|null=other;head;){
+      if(!p.fleet.has(head))return true
+      const e=this.defs.get(head),v=this.state.vehicles[head]
+      if(!e?.ride?.cabin||!v||v.coast||v.speed||v.fall)return false
+      if(skip.includes(head)||!this.impactReceiver(head,id))return true
+      const foot=vehicleFoot(p.p(head),e.ride,v.yaw,v.pitch,v.roll)
+      skip.push(head)
+      head=vehicleClearance(p,e,vadd(foot,n,.003),v.yaw,v.pitch,v.steer,false,v.roll,skip)
+    }
+    return false
+  }
+  private readonly pressure=new WeakMap<Vehicle,{from:string;tick:number}>()
+  private readonly serviceBrake=new WeakMap<Vehicle,number>()
+  // Called after a real movement sweep, at the same point in the tick
+  // as native vehicle contacts. Neither path advances the receiver twice.
+  movementImpact(a:ImpactSource,id:string,at:Vec,normal:Vec){
+    const b=this.defs.get(id),v=this.state.vehicles[id]
+    if(!b?.ride||!this.impactReceiver(id,a.id,!!a.motor))return
+    let post:Vec|undefined
+    const respond=(p:Vec)=>{post=p}
+    if(v.fall){
+      const data=looseImpulse(this.physics,b,v.steer,normal,at,a.incoming,a.yaw,a.mass,a.occupied,respond)
+      if(!data)return
+      this.disturb(id,a.id,data)
+    }else{
+      const result=strikeFrom(this.physics,a,b,v,respond,a.motor&&b.ride.cabin?
+        (other,n)=>this.pinned(a.id,b.id,other,n):undefined,a.motor?at:undefined)
+      if(!result)return
+      // A route driver absorbs the longitudinal impulse and brakes.
+      // The route still owns steering and stops. No passive slide under a
+      // second controller, and an open boarding door remains interlocked.
+      if(v.service){
+        const tick=this.state.tick
+        const speed=dot([result.slide.x,0,result.slide.z],forward(v.yaw))
+        v.speed=clamp(speed,-Math.max(2.55,-v.speed),b.ride.maxSpeed)
+        v.service.brake=true;v.service.throttle=0
+        if((this.serviceBrake.get(v)??-1)<tick)
+          this.emit('vehicle.displaced',id,a.id,result.data,v.service.cause)
+        this.serviceBrake.set(v,tick+Math.round(.45*HZ))
+        return post
+      }
+      this.displace(b,a.id,result)
+      if(a.motor&&a.occupied&&b.ride.cabin&&a.motor.throttle*dot(forward(a.yaw),result.data.normal)>.18)
+        this.pressure.set(v,{from:a.id,tick:this.state.tick})
+    }
+    return post
+  }
+  private disturb(id:string,from:string,data:NonNullable<ReturnType<typeof looseImpulse>>,parent?:number){
+    const v=this.state.vehicles[id],f=v.fall
+    const cause=f?.phase==='loose'&&this.state.tick-f.since<36?f.cause:
+      this.emit('vehicle.displaced',id,from,data,parent).id
+    v.fall={phase:'loose',since:this.state.tick,cause,quiet:0}
   }
   private trafficResponse(){
     const {vehicles}=this.state
@@ -2111,35 +2195,31 @@ export class World{
       const loose=vehicles[request.b.id]
       if(loose.fall){
         const data=strikeLoose(this.physics,vehicles[request.a.id],request,loose.steer)
-        if(data){
-          const {a,b}=request
-          const cause=loose.fall.phase==='loose'&&this.state.tick-loose.fall.since<36?loose.fall.cause:
-            this.emit('vehicle.displaced',b.id,a.id,data,request.cause).id
-          loose.fall={phase:'loose',since:this.state.tick,cause,quiet:0}
-        }
+        if(data)this.disturb(request.b.id,request.a.id,data,request.cause)
         continue
       }
       const result=strike(this.physics,vehicles,request)
-      if(!result)continue
-      const {a,b,cause}=request
-      const next=vehicles[b.id],last=next.coast?.slide
-      const link=last&&last.source===a.id?next.coast!.cause:
-        this.emit('vehicle.displaced',b.id,a.id,result.data,cause).id
-      const tilt=imbalance(b,next,result.slide)
-      if(tilt){
-        const {linear,angular,lateral,available,barrier}=tilt,p=this.physics
-        const cause=this.emit('vehicle.tipping',b.id,a.id,{lateral,available,barrier},link).id
-        p.balance(b,'loose',next.steer)
-        const o=p.object(b.id)
-        o.setLinvel(xyz(linear),true);o.setAngvel(xyz(angular),true)
-        next.fall={phase:'loose',cause,since:this.state.tick,quiet:0}
-        next.speed=next.steerRate=0
-        delete next.axles;delete next.coast
-      }else next.coast={cause:link,slide:result.slide}
-      next.steerRate=0
-      delete next.engine
+      if(result)this.displace(request.b,request.a.id,result,request.cause)
     }
     this.collisions.length=0
+  }
+  private displace(b:Entity,from:string,result:NonNullable<ReturnType<typeof strikeFrom>>,cause?:number){
+    const next=this.state.vehicles[b.id],last=next.coast?.slide
+    const link=last&&last.source===from?next.coast!.cause:
+      this.emit('vehicle.displaced',b.id,from,result.data,cause).id
+    const tilt=imbalance(b,next,result.slide)
+    if(tilt){
+      const {linear,angular,lateral,available,barrier}=tilt,p=this.physics
+      const cause=this.emit('vehicle.tipping',b.id,from,{lateral,available,barrier},link).id
+      p.balance(b,'loose',next.steer)
+      const o=p.object(b.id)
+      o.setLinvel(xyz(linear),true);o.setAngvel(xyz(angular),true)
+      next.fall={phase:'loose',cause,since:this.state.tick,quiet:0}
+      next.speed=next.steerRate=0
+      delete next.axles;delete next.coast
+    }else next.coast={cause:link,slide:result.slide}
+    next.steerRate=0
+    delete next.engine
   }
   private falling(){
     const p=this.physics
@@ -2203,10 +2283,43 @@ export class World{
       this.emit('vehicle.parked',id,'player',{odometer:v.odometer,side},cause)
     }
   }
+  // Resolve the next bumper immediately while a driver is supplying
+  // torque. A delayed impact would delete the middle car's velocity and
+  // require breaking static friction from scratch every 90 Hz tick.
+  private pushNext(e:Entity,v:Vehicle,other:string,incoming:Vec,tick:number){
+    const b=this.defs.get(other),w=this.state.vehicles[other],slide=v.coast?.slide
+    if(!slide||slide.source===other||!e.ride?.cabin||!b?.ride?.cabin||e.body?.shape!=='box'||
+       !this.impactReceiver(other,e.id)||w.fall)return false
+    const p=vec(this.physics.object(e.id).nextTranslation()),mass=this.movement?.dryMass?.(e)??chassisMass(e,false)
+    let after:Vec|undefined
+    const result=strikeFrom(this.physics,{id:e.id,p,size:e.body.size,yaw:v.yaw,mass,occupied:false,incoming,
+      motor:{spin:slide.spin,throttle:0,receiverMass:this.movement?.dryMass?.(b),react:spin=>{slide.spin=spin}}},
+      b,w,post=>{after=post},(next,n)=>this.pinned(e.id,other,next,n))
+    if(!after)return false
+    if(result){
+      this.displace(b,e.id,result,v.coast!.cause)
+      this.pressure.set(w,{from:e.id,tick})
+      this.movement?.releaseVehicle?.(other)
+    }
+    slide.x=after[0];slide.z=after[2]
+    const limit=Math.max(e.ride.maxSpeed,2.55)
+    v.speed=clamp(dot(after,forward(v.yaw)),-limit,limit)
+    return norm(after)>.01||Math.abs(slide.spin)>.02
+  }
   private passiveSlide(e:Entity){
     const id=e.id,v=this.state.vehicles[id],link=v.coast!.cause
+    const contact=this.pressure.get(v)
+    const age=contact&&contact.from===v.coast!.slide!.source?this.state.tick-contact.tick:Infinity
+    const pressure=age>=0?clamp((14-age)/8):0
+    const motor=this.movement,driver=motor?.vehicle()??COURTYARD_CAR
     const {blocked,velocity,stop}=slideChassis(this.physics,e,v,tractionLoss(this.state.weather),
-      (pos,yaw,roll)=>this.noRide(e,pos,yaw,roll))
+      (pos,yaw,roll,pitch)=>this.noRide(e,pos,yaw,roll)||
+        (motor?.bumper?.(id,pos,yaw,pitch,roll)?driver:undefined),pressure,motor?.bumper&&e.ride?.cabin?driver:undefined)
+    // A 90 Hz incoming chassis can reach the 60 Hz driver's patch first.
+    // Its sweep has already kept the safe fraction. Keep its velocity for
+    // the pair solve instead of spending all its momentum on a static hit.
+    if(motor?.bumper&&blocked===driver&&norm(velocity)>.026)return
+    if(pressure&&contact&&blocked&&this.pushNext(e,v,blocked,velocity,contact.tick))return
     if(blocked){
       const speed=norm(velocity)
       const cause=speed>2.25?this.emit('vehicle.impact',id,blocked,{speed,
@@ -2222,6 +2335,11 @@ export class World{
   private rideShuttle(id:string){
     const bus=this.state.vehicles[id].service!
     if(this.actor.seated?.host!==id&&bus.phase!=='boarding')this.physics.ensure(this.physics.p(id))
+    if((bus.phase==='driving'||bus.phase==='braking')&&
+       (this.serviceBrake.get(this.state.vehicles[id])??-1)>this.state.tick){
+      this.drive(id,undefined,{...rest(),brake:true})
+      return
+    }
     const controls=dispatch(this,id,bus,(...args)=>this.emit(...args))
     if(controls)this.drive(id,undefined,controls)
     else if(bus.phase==='boarding'&&bus.drop===bus.stop&&!this.actor.transition&&this.state.tick-bus.since>=HZ*5.64){
@@ -2335,7 +2453,7 @@ export class World{
   }
   private footsteps(step:Vec,speed:number,starting:boolean){
     const a=this.actor
-    if(this.movement||!a.grounded||a.water?.swimming||speed<.075||this.travelled)return
+    if(!a.grounded||a.water?.swimming||speed<.075||this.travelled)return
     const yaw=a.facing?.yaw??a.yaw
     const phase=starting?openingStride(step,yaw,a.facing?.course?.side):a.stride??.22
     const next=stride(phase,speed,step,yaw,crouchDepth(a))
@@ -2846,6 +2964,12 @@ export class World{
   // Optional locomotion provider. The world keeps command processing,
   // streaming, contacts and destinations on the normal simulation clock.
   movement?:{vehicle:()=>string|undefined,
+    bumper?:(id:string,p:Vec,yaw:number,pitch:number,roll:number)=>boolean,
+    dryMass?:(e:Entity)=>number|undefined,releaseVehicle?:(id:string)=>void,
+    // A carried rigid body and both of its wrists must be advanced by
+    // one controller, as must buoyancy and a swimming capsule. Decide
+    // after requests (a grab/drop may have completed on this very tick).
+    campusStep?:()=>boolean,followCampus?:()=>void,handsBusy?:()=>boolean,
     traffic?:()=>{id:string,p:Vec,speed:number,yaw:number,width:number,length:number}|undefined,
     riding:()=>{phase:'riding'|'transfer'|'coasting'|'parked',speed:number},tick:(travelled:boolean)=>Vec}
   step(){
@@ -2879,7 +3003,8 @@ export class World{
       this.society.before(id=>this.supply(id),id=>this.grab(id),()=>this.release())
       this.football.before()
       const guest=this.guestFleet?.seat
-      if(!this.movement&&!guest)this.posture()
+      const motor=this.movement&&(this.travelled||!this.movement.campusStep?.())?this.movement:undefined
+      if(!motor&&!guest)this.posture()
       if(a.loading)this.stepLoading()
       this.gates()
       // Advance already detached bodies once, before any new release.
@@ -2913,7 +3038,7 @@ export class World{
       const depart=a.tether&&!a.flight?[...a.p] as Vec:undefined
       let step:Vec|undefined
       const transferring=a.transition,lifting=a.righting
-      if(this.movement)step=this.movement.tick(!!this.travelled)
+      if(motor)step=motor.tick(!!this.travelled)
       else if(guest)p.follow(guest.p)
       else if(lifting)step=this.advanceLift(lifting)
       else if(transferring)this.animateTransfer(transferring)
@@ -2924,7 +3049,7 @@ export class World{
       if(this.collisions.length)this.trafficResponse()
       // An external solver can advance zero or one times per world tick.
       // Its velocity is already in metres per second.
-      const movement=this.movement?Math.hypot(a.v[0],a.v[2]):step?HZ*Math.hypot(step[0],step[2]):0
+      const movement=motor?Math.hypot(a.v[0],a.v[2]):step?HZ*Math.hypot(step[0],step[2]):0
       const held=a.held?this.defs.get(a.held)!:null
       const heading=held?this.gripYaw(held):0
       const lift=s.collection?.lifting
@@ -2933,7 +3058,7 @@ export class World{
       const receiving=s.social?.intro?.handoff
       const reaching=!!receiving&&!held&&movement<.13&&plane(a.p,s.social!.people[receiving.host].p)<1.85
       const approachCourt=s.badminton?.entry&&!a.motion.forward&&!a.motion.right&&movement>.43
-      const turned=!this.movement&&!lifting&&advanceFacing(a,movement,mount,held?.body?.shape==='box'?turnSpeed(held.body.size):undefined,reaching,
+      const turned=!motor&&!lifting&&advanceFacing(a,movement,mount,held?.body?.shape==='box'?turnSpeed(held.body.size):undefined,reaching,
         approachCourt?Math.atan2(-a.v[0],-a.v[2]):undefined)
       if(turned)this.emit('actor.turned','player',undefined,turned)
       if(a.device){
@@ -2995,7 +3120,10 @@ export class World{
       this.cargoEvents()
       if(water)this.sampleWater(water)
       this.airTrack(depart)
-      if(step)this.footsteps(step,movement,resting&&!!(a.motion.forward||a.motion.right))
+      if(!motor){
+        if(step)this.footsteps(step,movement,resting&&!!(a.motion.forward||a.motion.right))
+        this.movement?.followCampus?.()
+      }
       if(s.badminton)this.rally()
       else if(a.racket?.cause&&held?.id===a.racket.id&&held.body?.shape==='box'){
         const id=a.racket.id,cause=a.racket.cause

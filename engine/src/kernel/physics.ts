@@ -301,6 +301,30 @@ export class Physics{
     if(Math.abs(dot(d,normal))<.001&&Math.abs(dot(d,across))+margin<size[0]*.5&&
       Math.abs(dot(d,along))+margin<size[2]*.5)return normal
   }
+  /** Add the same surveyed paving used for free locomotion to the
+   * campus simulation. Props, feet and tyres share the welded surface. */
+  installWalkSurface(id:string,triangles:readonly (readonly number[])[]){
+    if(!triangles.length||this.shapes.has(id))return
+    const vertices=new Float32Array(triangles.flat())
+    const indices=Uint32Array.from({length:vertices.length/3},(_,i)=>i)
+    const shape=R.ColliderDesc.trimesh(vertices,indices,R.TriMeshFlags.FIX_INTERNAL_EDGES)
+      .setFriction(.74).setRestitution(.036)
+    this.register(id,this.world.createCollider(shape))
+  }
+  /** Temporary contact skin for a vehicle driven by a separate motor.
+   * Campus residents, loads and the capsule query the same named shape.
+   * The movement owner publishes the pose, never a second rigid body. */
+  attachSkin(id:string,shape:R.ColliderDesc){
+    if(this.shapes.has(id))throw Error('duplicate collider: '+id)
+    const c=this.world.createCollider(shape)
+    this.register(id,c)
+    return {collider:c,dispose:()=>{
+      if(this.shapes.get(id)!==c)return
+      this.names.delete(c.handle)
+      this.shapes.delete(id)
+      this.world.removeCollider(c,true)
+    }}
+  }
   private register(id:string,c:R.Collider){this.names.set(c.handle,id);this.shapes.set(id,c)}
   // Removing the shape also removes it from overlap queries immediately.
   // A disabled Rapier collider can still be returned by scene queries.
@@ -468,6 +492,15 @@ export class Physics{
     return !!this.stream?.touches(id,point,skin)
   }
   object(id:string){return this.bodies.get(id)!}
+  contactShape(id:string){return this.shapes.get(id)}
+  // Only projected bodies participate. A substitute or an off-duty
+  // resident can still have a schedule and a saved position.
+  *walkingBodies(){
+    for(const id of this.pedestrians.keys()){
+      const collider=this.shapes.get(id)
+      if(collider)yield {id,collider,body:this.object(id)}
+    }
+  }
   /** Resident collider dimensions, including fixed fixtures which have no
    * rigid body. Never wake, relocate or stream an object for a preview. */
   contactBox(id:string){
@@ -514,9 +547,11 @@ export class Physics{
   // centre in velocity or pass it through the dynamic body solver.
   overhead(foot:Vec,to:number,ignore?:string){
     if(to<=this.height)return null
-    const rise=(to-this.height)/2
+    // Reserve headroom vertically. Widening the capsule here turns an
+    // ordinary side contact with a parked bicycle into a false ceiling.
+    const rise=(to-this.height+.002)/2
     const at:Vec=[foot[0],foot[1]+this.height-RADIUS+rise,foot[2]]
-    return this.blocked(at,new R.Capsule(rise,RADIUS+.002),['player',ignore??''],yawQ(0),false,true)
+    return this.blocked(at,new R.Capsule(rise,RADIUS),['player',ignore??''],yawQ(0),false,true)
   }
   resizeActor(foot:Vec,height:number){
     if(Math.abs(height-this.height)<=.00001)return

@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // The motion graph works in a +Z-forward space with relative bone offsets.
 // Wushan BodyRig expects absolute transforms in a -Z-forward rig. Convert
-// once at the skin boundary. No state from the retired gait is sampled.
+// at the skin boundary for actions that use the contact rig.
 import {Bone,Group,Quaternion,Vector3,type SkinnedMesh} from 'three'
 import {makeHuman} from '../../src/view/avatar/human'
 import type {BodyRig} from '../../src/view/avatar/identity'
@@ -9,6 +9,7 @@ import type {Cage} from '../../src/view/atelier/cage'
 import {basePortrait,type Portrait} from '../../src/content/portrait'
 import type {TravelState} from '../../src/kernel/protocol'
 import {playerHeight} from '../../src/systems/playerPortrait'
+import {campusScale as size} from './locomotion'
 import {masked} from '../../src/systems/persona'
 import type {PoseFrame} from './pose'
 import {rig} from './hardpoints'
@@ -30,7 +31,6 @@ export function makeControls(){
 const looks:Portrait['look'][]=['ning','jun','qiao','lin','ning','lin','qiao','jun','ning']
 const styles:Portrait['style'][]=['tail','crop','bob','wave','knot','part','lob','sweep','braid']
 const kits=['mist','pine','kapok','relay','scholar','court','varsity','sprig','trail'] as const
-const size=.91655
 const frame=new Quaternion(0,1,0,0)
 const down=new Vector3(0,-1,0)
 // So7 column axis and wheel plane in the receiving (-Z forward) frame.
@@ -39,7 +39,8 @@ const ratio=rig.limits.handwheelRatio
 const handles=rig.controls.grips.map(p=>new Vector3(...p).sub(new Vector3(...rig.controls.center)).applyQuaternion(frame))
 const wheelPlane=new Quaternion().setFromAxisAngle(new Vector3(1,0,0),Math.atan2(column.z,column.y))
 export function campusSkin(model:Group,data:CampusBody,id:number){
- const human=makeHuman(data.body)
+ const fitting:{before?:()=>void,device?:(blink:number)=>readonly [number,number]|undefined}={}
+ const human=makeHuman(data.body,()=>fitting.before?.())
  const rig:BodyRig=human.rig
  const base=basePortrait(looks[id%looks.length])
  // A resident's 164 cm preset lowers the face by ~90 mm on the player
@@ -220,7 +221,7 @@ export function campusSkin(model:Group,data:CampusBody,id:number){
      rig.helmet.visible=false
    }
  }
- return {human,customize,apply(f:PoseFrame){
+ return {human,fitting,customize,apply(f:PoseFrame){
    for(const j of links){
      j.updateMatrix()
      if(j===origin)j.matrixWorld.copy(j.matrix)
@@ -243,6 +244,7 @@ export function campusSkin(model:Group,data:CampusBody,id:number){
    const blink=Math.max(0,1-Math.abs((f.time+id*.79)%4.3-2.4)*11)
    human.setEyes(-.12*f.look,0,blink)
    // Prevent the wardrobe's body fit from shortening a loaded forearm.
-   human.posePortrait(f.time,left,right,0)
+   const grip=fitting.device?.(blink)
+   human.posePortrait(f.time,Math.max(left,grip?.[0]??0),Math.max(right,grip?.[1]??0),+rig.helmet.visible)
  }}
 }

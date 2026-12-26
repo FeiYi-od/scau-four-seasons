@@ -4,7 +4,7 @@ import {gateTicks} from './vehicleShell'
 import type {World} from './world'
 import {matches} from './events'
 import {consequenceDepth,ruleLimit,ruleLimits} from './rules'
-import {HZ,REST_TICKS,type Save,type Position} from './protocol'
+import {COURTYARD_CAR,HZ,REST_TICKS,type Save,type Position} from './protocol'
 import {immersion} from '../systems/fluid'
 import {rotorRPM} from '../systems/powertrain'
 import {isPlayerPortrait,playerKit} from '../systems/playerPortrait'
@@ -172,7 +172,8 @@ export function validateSave(w:World,input:Save){
     if(v.coast?.slide!==undefined){
       const t=v.coast.slide
       requireValid(t&&exact(t,['x','z','spin','source'])&&num(t.x,65)&&num(t.z,65)&&Math.hypot(t.x,t.z)<=65.000001&&num(t.spin,35)&&(Math.hypot(t.x,t.z,t.spin)>0||v.axles?.air===3)&&
-        typeof t.source==='string'&&t.source!==id&&Object.hasOwn(s.vehicles,t.source),'invalid-vehicle')
+        typeof t.source==='string'&&t.source!==id&&
+        (Object.hasOwn(s.vehicles,t.source)||t.source===COURTYARD_CAR&&w.def.id==='campus'),'invalid-vehicle')
     }
     if(v.engine!==undefined){
       const k=v.engine

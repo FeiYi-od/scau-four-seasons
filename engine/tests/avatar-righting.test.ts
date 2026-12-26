@@ -16,7 +16,8 @@ const samples=[
   {seat:[0,.714,.28],bar:[.234,.955,-.154],half:.29,span:73},
   {seat:[0,.826,.233],bar:[.248,1.041,-.275],half:.308,span:88},
 ]
-for(const s of [-1,1] as const)test('righting / low-side handle, saddle and planted stance on side '+s,()=>{
+for(const tilt of [1.482,-.15])for(const s of [-1,1] as const)test(
+  'righting / '+(tilt>0?'low-side':'opposite-side')+' handle, saddle and planted stance on side '+s,()=>{
   for(const {seat,bar,half,span} of samples){
     const a=createAvatar(model)
     try{
@@ -25,8 +26,8 @@ for(const s of [-1,1] as const)test('righting / low-side handle, saddle and plan
       for(let j=-26;j<=end+33;j++){
         const contact=clamp(Math.min(j/start,(end+27-j)/27))
         const p=clamp((j-start)/span),t=p*p*(3-2*p)
-        const roll=1.482*(1-t),sin=Math.sin(roll),cos=Math.cos(roll)
-        const distance=.665+.86*sin
+        const roll=tilt*(1-t),sin=Math.sin(roll),cos=Math.cos(roll)
+        const distance=.665+(tilt>0?.86*sin:-.085*sin/Math.sin(tilt))
         a.root.position.set(0,0,distance)
         const local=([x,y,z]:number[]):Vec=>[-(z-(seat[2]+bar[2])*.5)*s,half*sin+y*cos-x*sin,x*cos+y*sin-distance]
         const far=local([-bar[0],bar[1],bar[2]])
@@ -58,7 +59,7 @@ for(const s of [-1,1] as const)test('righting / low-side handle, saddle and plan
           last.copy(foot)
         }
         if(contact===1)assert(anchor<.006,'both supporting feet slid')
-        if(j===start)assert(a.rig.hip.position.y<.51)
+        if(j===start&&tilt>0)assert(a.rig.hip.position.y<.51)
         if(j===end+33)assert(a.rig.hip.position.y>.84)
       }
     }finally{a.dispose()}

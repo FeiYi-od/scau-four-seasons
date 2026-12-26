@@ -66,10 +66,14 @@ export interface AvatarFrame {
   vertical:number
   /** One cycle per pair of real support contacts. */
   stridePhase?:number
+  /** A shared helmet may stay on after a rolling dismount. */
+  wearHelmet?:boolean
   hailAge?:number
   action:'free'|'carry'|'phone'|'ride'|'sit'
   /** Reversible pocket-to-reading phase, independent of the physical action. */
   handset?:number
+  /** A raised hand carries the actual sensor while composing a phone photograph. */
+  framing?:{yaw:number,pitch:number,mix:number}
   /** Display space from top left. Phase is independent of the paused world clock. */
   handsetTap?:HandsetTap
   sitting?:{height:number;depth:number;yaw:number;desk?:Desk;passengerTurn?:number;sip?:number;grip?:number;water?:number}
@@ -107,18 +111,20 @@ export interface AvatarFrame {
   ride:{
     seat:Point
     deck?:{parkHeight:number}
+    /** Weight on the original foot while changing sides on a stopped scooter. */
+    otherStill?:number
     cabin?:{steps:Point[];door?:Doorway;rim?:Rim;trike?:boolean;lowSeat?:boolean;yoke?:boolean}
     brake?:boolean
     bar?:BarShape
     stroke?:{up:number;aft:number;left:number;right:number;powered:boolean}
     air?:number
-    hat?:{p:Point;q:[number,number,number,number]}
+    hat?:{p:Point;q:[number,number,number,number];palm?:[number,number]}
     leftGrip:Point
     rightGrip:Point
     leftRest:Point
     rightRest:Point
   }|null
-  held:{round:boolean;takeaway?:boolean;id?:string;mass?:number;halfWidth:number;halfHeight?:number;halfDepth?:number;turn?:number}|null
+  held:{round:boolean;takeaway?:boolean;id?:string;mass?:number;ledge?:number;slots?:boolean;halfWidth:number;halfHeight?:number;halfDepth?:number;turn?:number}|null
 }
 
 const clamp=(n:number,a=0,b=1)=>Math.min(b,Math.max(a,n))
@@ -144,12 +150,17 @@ const sides=[-1,1] as const
 const sideKey=(s:number):Side=>s<0?'L':'R'
 
 export function createAvatar(playerData:ArrayBuffer){
+  return animateAvatar(makeHuman(playerData))
+}
+
+/** Bind the campus controller to an already fitted body without copying its mesh. */
+export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human.root){
   const toolHands=[new ToolPalm(),new ToolPalm()]
   const supply=new SupplyPalm()
   const passing=new HandoffPalm()
   const righting=new RightingMotion()
   const legFrame=new LegFrame()
-  const {root,rig,foldStrap,saddleHelmet,firstPerson,fitEye,dispose:releaseHuman,sizes,mountModel:mount,setModel:changeModel,personalHelmet,setPortrait:fitPortrait,posePortrait,setOutfit,setComplexion,setLine,setMask,setEyes,setWet,setPocket,strain,grip:shapeGrip,ready}=makeHuman(playerData)
+  const {root,rig,foldStrap,saddleHelmet,firstPerson,fitEye,dispose:releaseHuman,sizes,mountModel:mount,setModel:changeModel,personalHelmet,setPortrait:fitPortrait,posePortrait,setOutfit,setComplexion,setLine,setMask,setEyes,setWet,setPocket,strain,grip:shapeGrip,ready}=human
   // The lap support follows the fitted trouser thickness. A queued torso
   // is still offstage, so retain the previous support until it is worn.
   let lapHeight=.131
@@ -236,7 +247,14 @@ export function createAvatar(playerData:ArrayBuffer){
     mid.scale.y=a.scale.y=b.scale.y=scale
   }
 
-  const gait=new Gait(),trunk=new UpperMotion(),reference=new StridePose()
+  let gait=new Gait(),trunk=new UpperMotion(),reference=new StridePose()
+  // A different controller may have owned the skeleton for several
+  // seconds. Its stop must not replay this controller's last sprint.
+  function resumeStride(){
+    gait=new Gait();trunk=new UpperMotion();reference=new StridePose()
+    last=undefined
+    focus=undefined
+  }
   const palms=new PalmClearance()
   const balance=new FootBalance()
   const soles=[new SoleMotion(),new SoleMotion()] as const
@@ -272,6 +290,80 @@ export function createAvatar(playerData:ArrayBuffer){
     .map(bone=>({bone,p:new Vector3(),q:new Quaternion()}))
   let fade=1,enter=false,leavingCabin=false
   let overlayTick:number|undefined,flightTime:number|undefined
+  function trackDisplay(f:AvatarFrame,pelvis:Vector3,hips:Quaternion,chest:Quaternion,
+    neck:Vector3,cervical:Quaternion,head:Vector3,gaze:Quaternion,twist:number,lean:number,eyeX:number,eyeY:number){
+    // A saddle, a low stance or a wide load can displace the display by
+    // an entire forearm. Track that target in the actor's local frame,
+    // letting the eyes finish the turn rather than craning the neck.
+    const at=handset.path(f,pelvis,hips,chest,rig.head)
+    const tracking=handset.attention
+    const start=q().copy(gaze)
+    const sight=v(),look=v()
+    // Refine for the displacement of the eyes as the neck turns.
+    // All samples depend only on this frame, even while paused.
+    for(let i=0;i<3;i++){
+      sight.set(0,.079,-.097).applyQuaternion(i===0?chest:gaze).add(head)
+      look.subVectors(at,sight)
+      const yaw=Math.atan2(-look.x,-look.z)
+      const pitch=Math.atan2(look.y,Math.hypot(look.x,look.z))
+      const turn=clamp(.88*yaw+.12*twist,twist-1.065,twist+1.065)
+      const bend=clamp(.82*pitch+.18*lean,Math.max(-1.16,lean-.85),.46)
+      gaze.slerpQuaternions(start,q(bend,turn,-.039*turn),i===2?tracking:1)
+      cervical.slerpQuaternions(chest,gaze,.414)
+      head.set(0,sizes.head-sizes.neck,-.013).applyQuaternion(cervical).add(neck)
+    }
+    pose(rig.neck,neck,cervical)
+    pose(rig.head,head,gaze)
+    sight.set(0,.079,-.097).applyQuaternion(gaze).add(head)
+    look.subVectors(at,sight).applyQuaternion(q().copy(gaze).invert())
+    eyeX+=tracking*(clamp(Math.atan2(-look.x,-look.z),-.26,.26)-eyeX)
+    eyeY+=tracking*(clamp(Math.atan2(look.y,Math.hypot(look.x,look.z)),-.208,.16)-eyeY)
+    return [eyeX,eyeY] as const
+  }
+  // A contact pose (crouch, chair or cabin) already supplies its lower
+  // body and trunk. Reuse the same handset, two-link arm, pointing target
+  // and palm calibration without re-running the locomotion controller.
+  function readInPose(f:AvatarFrame,blink:number){
+    pi=qi=0
+    const active=handset.sample(f)
+    setPocket(handset.opening)
+    if(!active)return
+    const {hip,thorax,neck,head}=rig
+    const chest=thorax.quaternion,hips=hip.quaternion
+    angles.setFromQuaternion(chest,'YXZ')
+    if(handset.attention){
+      const [x,y]=trackDisplay(f,hip.position,hips,chest,neck.position,neck.quaternion,head.position,
+        head.quaternion,angles.y,angles.x,0,-.114*handset.glance)
+      setEyes(x,y,blink)
+    }
+    handset.path(f,hip.position,hips,chest,head)
+    let touching=0
+    for(const s of sides){
+      const k=sideKey(s),left=s<0
+      const upper=rig[`arm${k}`],lower=rig[`sleeve${k}`],hand=rig[`hand${k}`]
+      const shoulder=v().copy(upper.position),wrist=v().copy(hand.position),rotation=q().copy(hand.quaternion)
+      const pole=v().subVectors(lower.position,shoulder).normalize()
+      if(left)handset.arm(f,shoulder,wrist,pole,rotation)
+      else if(!(touching=tap.reach(f,handset.reading,shoulder,wrist,pole,rotation,sizes.arm+sizes.sleeve)))continue
+      const load=left?1-handset.free:touching
+      if(load<=0)continue
+      chain(upper,rig[`elbow${k}`],lower,shoulder,wrist,pole,sizes.arm,sizes.sleeve)
+      if(left)handset.attach(wrist,hip.position,lower.position,rotation)
+      const socket=rig[`shoulder${k}`],joint=rig[`wrist${k}`]
+      socket.position.copy(shoulder);socket.quaternion.slerpQuaternions(chest,upper.quaternion,.5)
+      joint.position.copy(wrist);joint.scale.copy(lower.scale)
+      joint.quaternion.slerpQuaternions(lower.quaternion,pointAt(v(0,-1,0).applyQuaternion(lower.quaternion),v(1,0,0).applyQuaternion(rotation)),.74)
+      pose(hand,wrist,rotation)
+      const curl=left?handset.curl(.12):.12+touching*(tap.curl-.12)
+      const finger=rig[`fingers${k}`],tips=rig[`tips${k}`]
+      finger.position.set(0,-.081,0).applyQuaternion(rotation).add(wrist)
+      finger.quaternion.multiplyQuaternions(rotation,q(0,0,-s*.951*curl))
+      tips.position.set(0,-.033,0).applyQuaternion(finger.quaternion).add(finger.position)
+      tips.quaternion.multiplyQuaternions(finger.quaternion,q(0,0,-s*1.176*curl))
+      shapeGrip[left?0:1](0,false,f.dt,wrist,rotation,undefined,undefined,left?0:touching,undefined,0,1-load)
+    }
+    return [1-handset.free,touching] as const
+  }
   function update(f:AvatarFrame){
     // The phone UI can open on a frozen physics tick. Keep the same
     // wrist contacts while it is up, even if the view keeps redrawing.
@@ -297,8 +389,8 @@ export function createAvatar(playerData:ArrayBuffer){
     const car=door?.opening&&transfer&&ride?.cabin?new SideEntry(door,ride.cabin.steps,transfer,f.side??1,door.opening):null
     const boarding=car??(door&&transfer&&ride?.cabin?new Boarding(door,ride.cabin.steps,transfer,f.side??1):null)
     push.advance(f,dt)
-    rider.advance(f,dt,root.rotation.x,root.rotation.z)
-    exit.advance(f,dt,root)
+    rider.advance(f,dt,bodyFrame.rotation.x,bodyFrame.rotation.z)
+    exit.advance(f,dt,bodyFrame)
     const rolling=!ride?.cabin&&exit.active,brace=exit.balance*exit.energy
     const stowed=!!ride?.hat&&transfer&&transfer.rolling===undefined&&!transfer.equipped
     const gear=stowed?transfer.gear??1:1
@@ -320,7 +412,7 @@ export function createAvatar(playerData:ArrayBuffer){
     const palm=.03586-curvature*(.0022+.00291*curvature)
     const pad=Math.min(.0002,.0063-.128*radius)
     const takeaway=f.held?.takeaway&&!round&&!tool?f.held:null
-    const gripCurl=round?.0445+curvature*(.0927-.00797*curvature):takeaway?.08:-.105
+    const gripCurl=f.held?.ledge!==undefined?.112:f.held?.slots?.065:round?.0445+curvature*(.0927-.00797*curvature):takeaway?.08:-.105
     const mount=f.action!==last&&(last==='ride'||!!ride)
     const blend=last===undefined||mount?1:1-Math.exp(-dt*15)
     const t=f.time
@@ -443,7 +535,7 @@ export function createAvatar(playerData:ArrayBuffer){
       pelvis.y+=rider.lift-.151*bow
       pelvis.z+=rider.shift-.142*bow
       // Unweight the saddle and shift the hip over the planted leg first.
-      pelvis.x+=rider.sway+.041*(f.side??1)*(f.still??0)*weight-.022*drive
+      pelvis.x+=rider.sway+.041*(f.side??1)*((f.still??0)-(ride.otherStill??0))*weight-.022*drive
       pelvis.z+=.0028*(f.acceleration??0)*weight
     }
     // On a tall seat move towards the front and rest on the balls of the
@@ -527,7 +619,7 @@ export function createAvatar(playerData:ArrayBuffer){
           if(boarding){
             const step=boarding.foot(s,rest,sizes.ankle)
             ankle.copy(step.p)
-            if(exit.active)exit.tread(s,ankle,root)
+            if(exit.active)exit.tread(s,ankle,bodyFrame)
             roll=step.pitch
             bearing=step.yaw-s*.044
             if(car)freeInstep[s<0?0:1]=car.swing(s)
@@ -553,12 +645,12 @@ export function createAvatar(playerData:ArrayBuffer){
               roll=-.304
             }
           }else if(rolling){
-            lift=exit.swing(s,ankle,rest,ground,f,root)
-          }else if(nearFoot){
+            lift=exit.swing(s,ankle,rest,ground,f,bodyFrame)
+          }else if(nearFoot||ride.otherStill!==undefined){
             const step=ease((stage-.532)/.377)
             ankle.lerp(ground,step)
             lift=Math.sin(step*Math.PI)*.078
-            const rise=1-(f.still??0)
+            const rise=1-(nearFoot?f.still??0:ride.otherStill??0)
             ankle.lerp(rest,rise)
             // Bring the toe forward before moving across the side of the deck.
             ankle.z-=Math.sin(rise*Math.PI)*.057
@@ -821,32 +913,7 @@ export function createAvatar(playerData:ArrayBuffer){
     const head=v(0,sizes.head-sizes.neck,-.013).applyQuaternion(cervical).add(neck)
     pose(rig.head,head,gaze)
     if(phone&&handset.attention){
-      // A saddle, a low stance or a wide load can displace the display by
-      // an entire forearm. Track that target in the actor's local frame,
-      // letting the eyes finish the turn rather than craning the neck.
-      const at=handset.path(f,pelvis,hips,chest,rig.head)
-      const tracking=handset.attention
-      const start=q().copy(gaze)
-      const sight=v(),look=v()
-      // Refine for the displacement of the eyes as the neck turns.
-      // All samples depend only on this frame, even while paused.
-      for(let i=0;i<3;i++){
-        sight.set(0,.079,-.097).applyQuaternion(i===0?chest:gaze).add(head)
-        look.subVectors(at,sight)
-        const yaw=Math.atan2(-look.x,-look.z)
-        const pitch=Math.atan2(look.y,Math.hypot(look.x,look.z))
-        const turn=clamp(.88*yaw+.12*twist,twist-1.065,twist+1.065)
-        const bend=clamp(.82*pitch+.18*lean,Math.max(-1.16,lean-.85),.46)
-        gaze.slerpQuaternions(start,q(bend,turn,-.039*turn),i===2?tracking:1)
-        cervical.slerpQuaternions(chest,gaze,.414)
-        head.set(0,sizes.head-sizes.neck,-.013).applyQuaternion(cervical).add(neck)
-      }
-      pose(rig.neck,neck,cervical)
-      pose(rig.head,head,gaze)
-      sight.set(0,.079,-.097).applyQuaternion(gaze).add(head)
-      look.subVectors(at,sight).applyQuaternion(q().copy(gaze).invert())
-      eyeX+=tracking*(clamp(Math.atan2(-look.x,-look.z),-.26,.26)-eyeX)
-      eyeY+=tracking*(clamp(Math.atan2(look.y,Math.hypot(look.x,look.z)),-.208,.16)-eyeY)
+      [eyeX,eyeY]=trackDisplay(f,pelvis,hips,chest,neck,cervical,head,gaze,twist,lean,eyeX,eyeY)
     }
     setEyes(eyeX,eyeY,focus.blink+(1-focus.blink)*squint)
     const helmet=v().copy(head),hatQ=q().copy(gaze)
@@ -864,7 +931,7 @@ export function createAvatar(playerData:ArrayBuffer){
       hatQ.fromArray(ride.hat.q).slerp(gaze,ease(u/.8))
     }
     pose(rig.helmet,helmet,hatQ)
-    rig.helmet.visible=!!ride&&!ride.cabin
+    rig.helmet.visible=!!ride&&!ride.cabin||!!f.wearHelmet
     rig.helmet.userData.inHand=gear<.558
     foldStrap(1-ease((gear-.257)/.204))
 
@@ -1079,7 +1146,7 @@ export function createAvatar(playerData:ArrayBuffer){
         if(holding>0){
           const rising=ease((gear-.306)/.271)
           const gripAxis=v(0,-.085+.94*rising,-1+.5*rising).normalize()
-          const rim=v(s*.131,.086,-.012).add(helmet)
+          const rim=v(s*(ride.hat?.palm?.[handIndex]??.131),.086,-.012).add(helmet)
           wrist.lerp(rim.addScaledVector(gripAxis,-.073),holding)
           wrist.x+=s*Math.sin(Math.PI*holding)*.127
           wrist.z-=Math.sin(Math.PI*holding)*.123*ease((gear-.701)/.139)
@@ -1221,11 +1288,52 @@ export function createAvatar(playerData:ArrayBuffer){
           const corner=v().addScaledVector(u,tx).addScaledVector(normal,tz)
           if(broad)offset.z=-.12-grasp[2]
           const outward=offset.sub(corner).normalize()
-          if(!broad){
+          if(broad&&f.held?.ledge!==undefined){
+            // Cup the underside of the near board or the raised flange.
+            // Follow the nearest point in the item's own axes, even when
+            // its long axis is end-on. The thumb stays outside the edge.
+            const board=f.held.ledge>h*.55
+            const ledge=f.held.ledge
+            const probe=v(.239*s-grasp[0],0,Math.min(-.18,shoulder.z-.09)-grasp[2])
+            const px=clamp(probe.dot(u),-half,half),pz=clamp(probe.dot(normal),-depth,depth)
+            const seat=v().addScaledVector(u,px).addScaledVector(normal,pz)
+            const away=probe.sub(seat)
+            if(away.lengthSq()<.0001)away.set(0,0,1)
+            away.normalize()
+            right=v(0,-s,0)
+            aim=v(-s*.049,0,-.65).addScaledVector(away,-.45).normalize()
+            wrist.set(...grasp).add(seat).addScaledVector(aim,board?-.053:-.109)
+            wrist.y+=ledge-(board?.0475:.0425)
+            if(!board){
+              // The case latches stand proud of the long faces and the
+              // metal corners are wider than the shell. Follow the same
+              // flange continuously as the case rotates through the hands.
+              const x=Math.abs(px)/half,z=Math.abs(pz)/depth
+              const flank=clamp((z-.90)*10,0,1),end=clamp((x-.84)/.16,0,1)
+              const latch=clamp(1-Math.max(0,Math.abs(x-.66)-.095)/.131,0,1)
+              const cap=clamp((x-.824)/.116,0,1)
+              wrist.addScaledVector(u,Math.sign(px)*half*end*(.042-.025*flank))
+              wrist.addScaledVector(normal,Math.sign(pz)*depth*flank*(.025+(.127-.036*low)*latch+cap*(.083-.044*end-.020*low)))
+            }
+          }else if(!broad){
             right=outward.multiplyScalar(s)
             aim=v(0,.018+.378*Math.abs(right.z),-1).projectOnPlane(right).normalize()
             wrist.set(...grasp).add(corner).addScaledVector(right,.038*s).addScaledVector(aim,-.083)
             wrist.y+=.09*Math.abs(right.z)
+            if(f.held?.slots){
+              // The dark hand slots run along the local side boards.
+              // Transfer to the corner when the blank end faces the arm.
+              const sign=c<0?-1:1
+              const axis=u.clone().multiplyScalar(sign)
+              const along=normal.clone().multiplyScalar(-sign)
+              const grip=v(...grasp).addScaledVector(axis,s*(half+.027)).addScaledVector(along,-.112)
+              grip.y+=h*.27
+              const side=ease((Math.abs(c)-.73)/.25)
+              const take=side*(1-ease((grip.distanceTo(shoulder)-.556)/.143))
+              wrist.lerp(grip,take)
+              right.lerp(axis,take).normalize()
+              aim.lerp(along,take).normalize()
+            }
           }else{
             right=v(0,s,0)
             aim=v(-s*.16,-.088,-1).addScaledVector(outward,-.68).normalize()
@@ -1320,6 +1428,9 @@ export function createAvatar(playerData:ArrayBuffer){
             wrist.x+=s*.062*spread
             wrist.y-=.064*spread
             wrist.z+=.048*spread
+          }else if(f.held?.ledge!==undefined){
+            wrist.y-=.052*spread
+            wrist.z+=.076*spread
           }else if(handling.broad)wrist.y+=.113*spread
           else if(handling.overhand&&f.pickup!==undefined){
             const high=clamp((grasp![1]-.34)/.384)
@@ -1473,6 +1584,6 @@ export function createAvatar(playerData:ArrayBuffer){
     last=action
   }
   function dispose(){handset.dispose();releaseHuman()}
-  return {root,ready,update,saddleHelmet,mountModel,setModel,personalHelmet,setPortrait,setOutfit,setComplexion,setLine,setMask,firstPerson,fitEye,rig,dispose,
+  return {root,ready,update,readInPose,resumeStride,saddleHelmet,mountModel,setModel,personalHelmet,setPortrait,setOutfit,setComplexion,setLine,setMask,firstPerson,fitEye,rig,dispose,
     display:handset.display,soles:[soles[0].contact,soles[1].contact] as const,get swimming(){return water.swim},get diving(){return water.diving}}
 }

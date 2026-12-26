@@ -24,7 +24,7 @@ async function run(portrait){
    return {id,x:box.x+box.width/2,y:box.y+box.height/2}
  }
  const wait=(f,arg)=>page.waitForFunction(f,arg,{timeout:9400})
- const action=id=>'[data-action="movement:'+id+'"]'
+ const action=id=>'[data-'+(id==='jump'?'hold':'action')+'="movement:'+id+'"]'
  const tap=id=>page.locator(action(id)).tap({timeout:2100})
  const check=async(name,picture=false)=>{
    const status=await page.evaluate(()=>{
