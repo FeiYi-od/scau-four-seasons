@@ -80,6 +80,7 @@ async function capture(route){
   const yaw=await page.evaluate(()=>wushanNext.input.yaw)
   const dx=Math.atan2(Math.sin(yaw-angle),Math.cos(yaw-angle))/.00345
   const origin=dx<0?1080:200
+  await wait(x=>document.elementFromPoint(x,348)?.id==='view',origin)
   await m.move(origin,348);await m.down({button:'middle'})
   for(let i=1;i<=steps;i++){
    const x=(1-Math.cos(i*Math.PI/steps))*.5
@@ -93,9 +94,11 @@ async function capture(route){
  }
  try{
   await page.goto(link.href)
-  await wait(()=>!!window.wushanNext?.actors?.length)
+  // The actor exists behind the loading screen while the campus warms up.
+  // Wait for the playable frame before starting any of the timed inputs.
+  await page.waitForFunction(()=>window.wushanNext?.actors?.length&&window.wushan?.metrics&&
+    !document.querySelector('#boot')&&wushanNext.game().tick>0,null,{timeout:45000})
   await m.move(-3,-3)
-  await page.waitForTimeout(550)
   if(run){
    const [x,y,z,yaw,key]=run
    await wait(()=>!!window.wushan?.command)
