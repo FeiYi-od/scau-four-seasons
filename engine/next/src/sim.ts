@@ -201,7 +201,7 @@ export class Game{
    if(this.canEnter(p,true))return this.mount?seatName(this.mount,this.passengerIndex(p)):'后排'
    if(this.nearbySeat(p))return '坐下'
    if(this.reachable(p))return '抱球'
-   return '招手'
+   return ''
  }
  interact(rear=false){
    const a=this.p
@@ -244,7 +244,7 @@ export class Game{
    if(this.reachable(a)){
      this.ball.held=true;a.kick=0;a.wave=0
      this.event('ball.take')
-   }else a.wave=.001
+   }
  }
  transfer(walking=false){
    const f=this.trip!,a=this.p,c=this.car
@@ -654,9 +654,9 @@ export class Game{
        else if(p.climb){p.drop=true;p.request=0;this.event(p.climb.kind==='ledge'?'ledge.cancel':'vault.cancel')}
        p.prepare=p.wave=p.kick=0
      }
-     if(k==='wave'){
+     if(k==='horn'||this.practice&&k==='wave'){
        if(this.ride&&!this.rear){this.horn=.7;this.sound('horn',c.x,c.z)}
-       else if(!p.carry)p.wave=.001
+       else if(this.practice&&k==='wave'&&!p.carry)p.wave=.001
      }
      if(this.onBoard)continue
      if(p.climb){

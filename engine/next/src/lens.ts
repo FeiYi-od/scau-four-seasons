@@ -111,6 +111,10 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
     const close=input.closet&&!s.onBoard,first=input.first&&!close
     const progress=s.trip?.progress??Number(s.ride)
     const attach=ease(progress,.42,.96)
+    const bike=m?.kind==='bike'||m?.kind==='board'
+    // Express both views through the campus zoom control. Zooming in
+    // changes the target as well as the boom, but never the aim angle.
+    const overShoulder=1-ease(input.distance,1.7,3.1)
     // Presentation switches between the 60 Hz character sample and
     // the 90 Hz world sample. Both belong to the same camera track.
     const reset=owner!==previous||close!==closet||Math.hypot(p.x-lastX,p.y-lastY,p.z-lastZ)>4
@@ -145,7 +149,9 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
     }
     if(reset)tilt.set(0)
     pitch+=tilt.to(0,dt,24)
-    const fov=close?50:first?mix(70,s.rear?82:dash(m).fov,attach):mix(50,65,attach)
+    const nearWalk=close||first?0:overShoulder*(1-wet)*(1-attach)
+    const fov=close?50:first?mix(70,s.rear?82:dash(m).fov,attach):
+      mix(50,bike?59:65,attach)+nearWalk*(camera.aspect<1?9:6)
     // The three cargo trikes have unusually wide bars. On phones the
     // horizontal field would crop both hands. Keep vertical FOV bounded.
     const narrow=first&&!s.rear&&m?.kind==='trike'?1-ease(camera.aspect,.47,.65):0
@@ -217,8 +223,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
         const seated=ease(progress,m?.kind==='bus'?.81:.56,.965)
         point.lerp(wish.set(eye.x,eye.y,eye.z),seated)
         yaw=p.yaw+clamp(delta(yaw-p.yaw),-1.67,1.67)*seated+delta(yaw-p.yaw)*(1-seated)
-        const bicycle=m?.kind==='bike'||m?.kind==='board'
-        roll=seated*clamp(c.roll*(bicycle?.29:.65),-.121,.121)
+        roll=seated*clamp(c.roll*(bike?.29:.65),-.121,.121)
         nod=seated*clamp(c.pitch*Math.cos(s.riderYaw),-.32,.32)
       }
       if(reset||switched){bank.set(roll);horizon.set(nod)}
@@ -232,11 +237,15 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
       const kick=p.kick?Math.sin(Math.PI*clamp(p.kick)):0
       const leaving=route?.landing?ease(passage,.565,.965):p.grounded?0:p.falling
       const footY=.988-.235*leaving-.249*p.crouch+.053*moving+.084*p.sit+.09*climb-.068*kick-tuck
-      const vehicleY=1.085+.46*Math.max(0,d.height-1.72)
+      const vehicleY=bike?1.296+.096*overShoulder:1.085+.46*Math.max(0,d.height-1.72)
       const coping=route?.shore?clamp(route.edge.y+.246-p.y-footY,0,.54):0
       const surface=water?clamp(water.level+.295-p.y,1.31,1.615):1.554
       const pool=mix(surface,1.106,dive)
-      const footPivot=Math.max(footY+coping,mix(footY,pool,wet))
+      // The default full-body view and waterline stay on their original
+      // tracks. At the near stop, aim just below the head. Preserve room
+      // for the camera sphere under the lowest crouch clearance.
+      const high=overShoulder*(1-wet)*(.342-.114*p.crouch)
+      const footPivot=Math.max(footY+coping,mix(footY,pool,wet))+high
       const aimY=close?p.y+1.38:mix(p.y+footPivot,c.y+vehicleY,attach)
       const aimX=mix(p.x,c.x,attach),aimZ=mix(p.z,c.z,attach)
       const speed=Math.abs(c.speed),motion=ease(speed,1.1,15)
@@ -245,14 +254,23 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
       // Less distance for a broadside look at a long vehicle: the camera
       // can otherwise end up on a low roof across the narrow campus street.
       const tail=Math.max(3.38,d.length*1.15+.13,1.72*d.height)
-      const chase=tail*(1-.268*orient*long*wide)+.46*motion
-      const onFoot=clamp(input.distance-.14+.21*moving+.22*climb+.125*kick,1.26,7)
+      // A scooter needs a clear view of the road past the helmet. Let
+      // the rider pull back, or close in without crossing the rear rack.
+      const extra=input.distance-3.1
+      const chase=bike?clamp(4.19+extra*(extra<0?1.45:.89),Math.max(2.06,d.length*.84),7.75)+.29*motion:
+        tail*(1-.268*orient*long*wide)+.46*motion
+      const onFoot=clamp(input.distance-.14+.21*moving*(1-overShoulder)+.22*climb+.125*kick,1.26,7)
       const distance=close?1.14:mix(onFoot*(1-.34*dive),chase,attach)
       // Let the near plane and the swimmer cross the surface together.
       // Manual pitch can always look up from beneath the water.
-      pitch+=.118*wet*(1-dive)-.165*dive
-      const offset=close?(camera.aspect>1.2?.2:0):wide*mix(-.157+.153*sideSpeed-.074*climb,
-        recent?0:clamp(c.omega*c.speed*.021,-.28,.28),attach)
+      // The campus shoulder view aims 0.064 rad above its boom. At
+      // the near stop use the campus boom scaled to this body.
+      pitch+=.118*wet*(1-dive)-.165*dive+.025*nearWalk
+      const stroll=wide*(-.157+.153*sideSpeed-.074*climb)
+      const shoulderSide=mix(stroll,-Math.min(.24,.265*camera.aspect),overShoulder*(1-wet))
+      const steering=wide*(recent?0:clamp(c.omega*c.speed*.021,-.28,.28))
+      const offset=close?(camera.aspect>1.2?.2:0):mix(shoulderSide,
+        steering-(bike?Math.min(.212,.21*camera.aspect)*overShoulder:0),attach)
       const ahead=close?0:mix(.078*moving+.127*kick,clamp(c.speed*.027,-.24,.58),attach)
       if(reset||switched){
         height.set(aimY);lead.set(ahead);shoulder.set(offset)
@@ -301,12 +319,13 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
         }
       }
       pitch+=overlook.to(down,dt,34)
-      const length=radius*Math.cos(pitch)
+      const armPitch=pitch+.064*nearWalk
+      const length=radius*Math.cos(armPitch)
       // Only the camera end of the arm lags the runner. The sweep must
       // start from today's clear body position, even after a sharp turn.
       const lagX=clamp(trackX.to(aimX,dt,34)-aimX,-.174,.174)*(1-attach)
       const lagZ=clamp(trackZ.to(aimZ,dt,34)-aimZ,-.174,.174)*(1-attach)
-      arm.set(cz*side+sx*(forward-length)+lagX,radius*Math.sin(pitch),-sx*side+cz*(forward-length)+lagZ)
+      arm.set(cz*side+sx*(forward-length)+lagX,radius*Math.sin(armPitch),-sx*side+cz*(forward-length)+lagZ)
       const norm=arm.length()
       const parking=!s.onBoard&&!close
       // A low barrier through the side of the boom is common when
@@ -492,7 +511,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
         // their back. Rise to shoulder height and move off the spine using a
         // second sweep. Keep the sight line stable as the arm opens again.
         const amount=(1-ease(free,.47,1.92))*(1-ease(attach,0,.45))
-        const shift=(.286+.108*wide)*amount
+        const shift=(.286+.108*wide)*amount*(1-overShoulder*ease(free,.47,1.46))
         const raise=Math.max(.08,p.y+1.516-.32*p.crouch-camera.position.y)*amount
         escape.set(-cz*shift,raise,sx*shift)
         let t=limitOf(s,camera.position,escape,parking)

@@ -31,9 +31,10 @@ export class Controls{
      if(blocked())return false
      const s=game()
      if(campus()||(['KeyE','KeyF','KeyG','KeyR','KeyB','KeyY','KeyX'].includes(code)&&activity(code==='KeyG')))return false
-     const common:Record<string,string>={KeyE:'use',KeyF:'rear',KeyB:'wave',KeyN:'low',
+     const common:Record<string,string>={KeyE:'use',KeyF:'rear',KeyB:'horn',KeyN:'low',
        KeyX:s.nearDoor!==undefined?'close':'cancel',Space:'jump',KeyY:'seat',KeyG:'lights'}
      const action=common[code]
+     if(action==='horn'&&(!s.ride||s.rear))return false
      if(action){this.act(action,true);return true}
      if(code==='Escape'&&(s.trip||s.shutting||s.p.climb)){
        this.act('cancel',true);return true
@@ -43,7 +44,7 @@ export class Controls{
    const original=native.onAction
    native.onAction=id=>{
      if(!blocked()&&!campus()&&(!['use','other','cancel','bell'].includes(id)||!activity())){
-       const action:Record<string,string>={jump:'jump',crouch:'low',use:'use',other:'rear',cancel:'cancel',bell:'wave'}
+       const action:Record<string,string>={jump:'jump',crouch:'low',use:'use',other:'rear',cancel:'cancel',bell:'horn'}
        if(action[id]){this.act(action[id],true);return}
      }
      original(id)
@@ -86,12 +87,11 @@ export class Controls{
      }
      return {actions,active:true,act:this.act}
    }
-   const showUse=hint!=='招手'
-   if(showUse)actions.push({id:'use',key:'E',icon:car?'leave':'ride',label:hint,context:hint!=='取消'&&(!s.ride||Math.abs(s.car.speed)<.2)})
+   if(hint)actions.push({id:'use',key:'E',icon:car?'leave':'ride',label:hint,context:hint!=='取消'&&(!s.ride||Math.abs(s.car.speed)<.2)})
    if(s.ride&&!s.trip){
      if(!s.rear){
        actions.push({id:'brake',key:'空格',icon:'brake',label:'刹车',hold:true},
-         {id:'wave',key:'B',icon:'bell',label:'鸣笛'},{id:'lights',key:'G',icon:'day',label:'车灯'})
+         {id:'horn',key:'B',icon:'bell',label:'鸣笛'},{id:'lights',key:'G',icon:'day',label:'车灯'})
      }
    }else if(!car){
      const choices=s.parked?[]:s.choices(p)
@@ -102,7 +102,6 @@ export class Controls{
      if(!s.shutting){
        actions.push({id:'jump',key:'空格',icon:'jump',hold:true,label:'跳跃',context:false})
        actions.push({id:'low',key:'N',icon:'down',label:p.low?'起身':'蹲下'})
-       if(!showUse)actions.push({id:'wave',key:'B',icon:'hand',label:'招手'})
      }
    }
    return {actions,speed:s.ride?s.car.speed:undefined,vehicle:s.ride?s.mount?.name??'So7':undefined,act:this.act}

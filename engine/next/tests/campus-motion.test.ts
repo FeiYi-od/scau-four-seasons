@@ -18,7 +18,7 @@ const campus=await fixture()
 const g=new Ground(campus.data,[['floor',0,74.94,0,48,.12,104,0]],[])
 after(()=>{g.world.free();campus.world.free()})
 
-test('The same body walks, runs, lands, crouches, waves and stops without restarting a sprint',async t=>{
+test('The same body walks, runs, lands, crouches and stops without restarting a sprint',async t=>{
  t.mock.method(globalThis,'fetch',async()=>new Response(new Uint8Array(readFileSync('next/data/joints.wasm'))))
  await initJoints()
  const bank=decodeClips(JSON.parse(gunzipSync(readFileSync('next/data/motions.bin')).toString()))
@@ -48,7 +48,7 @@ test('The same body walks, runs, lands, crouches, waves and stops without restar
    if(native&&p.speed>5.42)ran=true
    if(!native&&p.crouch>.93)low=true
    if(!native&&!p.grounded)air=true
-   if(!native&&p.wave>.24)waved=true
+   if(p.wave>0)waved=true
    bones.forEach((b,i)=>{
      b.getWorldPosition(point)
      const step=prev[i].distanceTo(point)
@@ -77,7 +77,7 @@ test('The same body walks, runs, lands, crouches, waves and stops without restar
  const ranges=Object.fromEntries(Object.entries(steps).map(([name,row])=>[name,[mm(Math.min(...row)),mm(Math.max(...row))]]))
  const drift=Math.max(...trace)-Math.min(...trace)
  t.diagnostic(JSON.stringify({drift:mm(drift),support:support.map(mm),forearm:forearm.map(mm),walked,ran,low,air,waved,changes,maxima:maxima.map(mm),when,peakIdle:mm(peakIdle),ranges}))
- assert(walked&&ran&&low&&air&&waved&&changes>=4&&!last&&p.stride.mode==='idle')
+ assert(walked&&ran&&low&&air&&!waved&&changes>=4&&!last&&p.stride.mode==='idle')
  assert.equal(trace.length,5)
  assert(drift<.018&&support.every(y=>y>-.009&&y<.012),'lead foot slid or missed the road')
  assert(Math.min(...forearm)>.188,'arm collapsed at the change of controller')
