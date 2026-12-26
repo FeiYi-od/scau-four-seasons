@@ -8,6 +8,20 @@ function indexed(o:T.Mesh){
   return o.geometry.index&&o.geometry.index.count>=4500&&!(o instanceof T.SkinnedMesh)&&!o.geometry.groups.length
 }
 
+// A few dozen detailed GLB fittings can cost more than hundreds of chairs.
+// Only repack plain, static matrix/RGB batches. A separate shadow camera,
+// per-copy attributes or an animated draw count need their original slots.
+function costlyCopies(o:T.InstancedMesh){
+  const g=o.geometry,corners=g.index?.count??g.getAttribute('position')?.count??0
+  if(o.count<2||Math.min(corners,g.drawRange.count)*o.count<24000*3||
+     !o.frustumCulled||o.castShadow||o.morphTexture||o.count!==o.instanceMatrix.count||
+     o.instanceMatrix.usage!==T.StaticDrawUsage)return false
+  const color=o.instanceColor
+  if(color&&(color.usage!==T.StaticDrawUsage||color.itemSize!==3||color.count!==o.count))return false
+  return !Object.values(g.attributes).some(a=>a instanceof T.InstancedBufferAttribute||
+    a instanceof T.InterleavedBufferAttribute&&a.data instanceof T.InstancedInterleavedBuffer)
+}
+
 type Cell={box:T.Box3;levels:Indices[];last:number;offset:number}
 // A refined surface may be partitioned again after a planter or leaf
 // replacement. Only the buffer identity registered here may remap clicks.
@@ -24,6 +38,33 @@ type SiteBands={near:number;reach:number;faces:number[];rooms?:number[][]}
 type Rooms={local:T.Matrix4;eye:T.Vector3;boxes:number[][]}
 type Range={enter2:number;leave2:number;reach2:number}
 type Repeated={band?:Range;rooms?:Rooms;main:Draw;source:Float32Array;colors?:Float32Array;world:Float32Array;near?:Near;far?:Draw;coarse?:Uint8Array;radius:number}
+
+// A rear-view mirror or pond can see copies behind the primary camera.
+// Borrow the untouched matrices for the nested pass only. Keeping its
+// instance buffer separate also preserves pending GPU uploads and picks.
+function reflectCopies({main:{mesh},source,colors}:Repeated){
+  let full:T.InstancedMesh|undefined
+  const count=source.length/16
+  const unchanged=()=>{}
+  reflectionPose(mesh,()=>{
+    if(mesh.count===count)return unchanged
+    if(!full){
+      full=new T.InstancedMesh(mesh.geometry,mesh.material,count)
+      full.instanceMatrix=new T.InstancedBufferAttribute(source,16)
+      if(colors)full.instanceColor=new T.InstancedBufferAttribute(colors,3)
+      full.boundingSphere=mesh.boundingSphere
+      full.matrixAutoUpdate=false
+      mesh.addEventListener('dispose',()=>full?.dispose())
+    }
+    const copy=full,mask=mesh.layers.mask
+    copy.geometry=mesh.geometry;copy.material=mesh.material
+    copy.receiveShadow=mesh.receiveShadow;copy.renderOrder=mesh.renderOrder
+    copy.layers.mask=mask;copy.matrixWorld.copy(mesh.matrixWorld)
+    mesh.add(copy)
+    mesh.layers.mask=0
+    return ()=>{mesh.layers.mask=mask;mesh.remove(copy)}
+  })
+}
 // Keep the fast path on native float positions. Respect normalized and
 // interleaved attributes when a contributor uses another GLB layout.
 function shape(mesh:T.Mesh):Shape{
@@ -171,6 +212,11 @@ export class Partitions{
       if(o instanceof T.InstancedMesh){
         const bands=siteBands(o)
         if(o.count>=90||details.has(o)||bands)repeated.push(this.instances(o,bands))
+        else if(costlyCopies(o)){
+          const batch=this.instances(o)
+          if(!this.software)reflectCopies(batch)
+          repeated.push(batch)
+        }
       }else if(indexed(o)){
         batches.push(yield* this.cluster(o,tables?.get(o)))
         tables?.delete(o)

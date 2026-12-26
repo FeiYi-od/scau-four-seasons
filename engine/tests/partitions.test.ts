@@ -180,6 +180,64 @@ test('a second camera sees the full instance envelope even after the first camer
   }
 })
 
+test('detailed short rows cull whole copies, preserving picks and colours through turns',()=>{
+  for(const compact of [false,true]){
+    const root=new T.Group(),g=new T.SphereGeometry(.25,40,24),n=55
+    const mesh=new T.InstancedMesh(g,new T.MeshStandardMaterial(),n)
+    const mat=new T.Matrix4(),color=new T.Color()
+    for(let i=0;i<n;i++){
+      mesh.setMatrixAt(i,mat.makeTranslation((Math.floor(i/2)-13)*.7,0,i%2?30:-30))
+      mesh.setColorAt(i,color.setRGB(i/64,.5,.1))
+    }
+    root.add(mesh)
+    const p=new Partitions(false,compact),eye=new T.PerspectiveCamera(60,1,.05,70)
+    p.add(root)
+    const original=g.index
+    for(const turn of [0,1,2,3,0]){
+      eye.rotation.y=turn*Math.PI/2
+      eye.updateMatrixWorld();p.update(eye)
+      assert.equal(mesh.geometry.index,original)
+      assert.equal(mesh.count,[28,0,27,0][turn])
+      if(!mesh.count)continue
+      for(let j=0;j<mesh.count;j++){
+        const ordinal=j*2+turn/2
+        assert.equal(sourceInstance(mesh,j),ordinal)
+        mesh.getColorAt(j,color)
+        assert.equal(color.r,ordinal/64)
+        mesh.getMatrixAt(j,mat)
+        assert.equal(mat.elements[14],turn?30:-30)
+      }
+      const ray=new T.Raycaster()
+      ray.setFromCamera(new T.Vector2(0,0),eye)
+      const hit=ray.intersectObject(mesh)[0]
+      assert.equal(sourceInstance(mesh,hit.instanceId!),26+turn/2)
+    }
+  }
+})
+
+test('small cheap batches, live slots, custom attributes and shadow-only copies keep their authored order',()=>{
+  const root=new T.Group(),p=new Partitions(false,false)
+  const batch=(g:T.BufferGeometry=new T.SphereGeometry(.25,40,24))=>{
+    const mesh=new T.InstancedMesh(g,new T.MeshStandardMaterial(),55)
+    mesh.position.z=30
+    root.add(mesh)
+    return mesh
+  }
+  batch(new T.BoxGeometry())
+  batch().castShadow=true
+  batch().frustumCulled=false
+  batch().instanceMatrix.setUsage(T.DynamicDrawUsage)
+  batch().count=34
+  batch().geometry.setAttribute('run',new T.InstancedBufferAttribute(new Float32Array(55),1))
+  const interleaved=new T.InstancedInterleavedBuffer(new Float32Array(110),2)
+  batch().geometry.setAttribute('flags',new T.InterleavedBufferAttribute(interleaved,2,0))
+  const copies=root.children.map(o=>o as T.InstancedMesh)
+  const counts=copies.map(o=>o.count)
+  p.add(root)
+  p.update(new T.PerspectiveCamera(55,1,.05,100))
+  assert.deepEqual(copies.map(o=>o.count),counts)
+})
+
 test('zoom and clipping changes at a stationary eye refresh both cells and instances',()=>{
   const group=new T.Group(),eye=new T.PerspectiveCamera(60,1,.05,100)
   const sign=new T.Mesh(new T.PlaneGeometry(1,1,30,30))
