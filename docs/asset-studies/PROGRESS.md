@@ -4,7 +4,7 @@
 
 | 范围 | 投稿 | 当前情况 |
 |---|---|---|
-| 启林南运动场西侧主席台 | [#74](https://github.com/KevinYoung-Kw/scau-wushan/pull/74) · [同机位对照](qilin-west-stand/) | 参照手持录像补建西直道中段约 40 米。已测双向上下台和校道骑行，待主仓审阅与正式地形装配。 |
+| 启林南运动场 | [#74](https://github.com/KevinYoung-Kw/scau-wushan/pull/74) · [全场与踩沙](qilin-south-stadium/) · [主席台试装](qilin-west-stand/) | 独立全场已复建。游戏里西侧约 40 米为试装，东南侧有可踩出脚印的沙坑。正式换场与主仓合入待核。 |
 | 洪泽湖北岸 12、13 号楼 | [#25](https://github.com/KevinYoung-Kw/scau-wushan/pull/25) 已合并 | 可分别导出。另有 [#37 的六人间试装](https://github.com/KevinYoung-Kw/scau-wushan/pull/37) 已合并，整校替换前需复核实测尺寸和临湖地坪。 |
 | 黑色网篮购物车 | [#26](https://github.com/KevinYoung-Kw/scau-wushan/pull/26) 已合并 | 四个脚轮可独立旋转，乘坐演示只在本分支。 |
 | 东门、西门 | [#27](https://github.com/KevinYoung-Kw/scau-wushan/pull/27) 已合并 | [主仓门区装配说明](https://github.com/KevinYoung-Kw/scau-wushan/blob/6acf2f609e2fd222e3a6bd014fe9089fe8781f87/engine/docs/gates.md)记录了两处入口的坐标、底本和碰撞。东门广场仍使用原分区工程。 |
