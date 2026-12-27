@@ -2,7 +2,7 @@
 // West entrance, exterior elevation. Measurements are in the local frame
 // of the original westgate model, before the district transform is applied.
 import * as T from 'three'
-import {gateDrop} from '../content/hs2GateDatum'
+import {gateCourse,gateDrop,gateReturn,gateSetback,innerWell} from '../content/hs2GateDatum'
 import {inscriptions} from './hs2GateScript'
 
 const bearing=-150.35673204252282*Math.PI/180
@@ -66,6 +66,7 @@ function canopy(m:T.InstancedMesh){
       p.addScaledVector(across,.83)
       p.y=Math.max(1.95,p.y-2.78)
     }else p.y-=drape?1.47:.26*shelter
+    if(t>0)p.addScaledVector(across,gateSetback(d)*(1-.49*reach))
     p.y-=gateDrop(d-65.031)
     m.setMatrixAt(i,a.compose(p,q,size))
   }
@@ -97,7 +98,30 @@ export function fitWestGate(root:T.Group){
     if(!(o instanceof T.Mesh)||o instanceof T.InstancedMesh||!o.userData.sourceSpans)return
     const p=o.geometry.getAttribute('position')
     for(let i=0;i<p.count;i++){
-      const u=-s*(p.getX(i)+o.position.x)-c*(p.getZ(i)+o.position.z)
+      let u=-s*(p.getX(i)+o.position.x)-c*(p.getZ(i)+o.position.z)
+      const t=c*(p.getX(i)+o.position.x)-s*(p.getZ(i)+o.position.z)
+      // Span 703 bridges the whole fence with a single footing. Its
+      // front end would otherwise cut through the speed gates.
+      const y=p.getY(i)+o.position.y
+      if(Math.abs(u-4.36)<.002&&(Math.abs(t-8.09)<.002||Math.abs(t-8.7)<.002)&&
+          (Math.abs(y+2.443)<.002||Math.abs(y+1.543)<.002)){
+        p.setX(i,p.getX(i)-s*(gateReturn-u))
+        p.setZ(i,p.getZ(i)-c*(gateReturn-u))
+        p.setY(i,p.getY(i)+gateCourse(gateReturn))
+        u=gateReturn
+      }
+      const along=innerWell(u,t)*(1-T.MathUtils.smoothstep(y,1.05,3.95))
+      if(along){
+        p.setX(i,p.getX(i)-s*along)
+        p.setZ(i,p.getZ(i)-c*along)
+        p.setY(i,p.getY(i)+.065*along)
+        u+=along
+      }
+      if(t>0){
+        const shift=gateSetback(u)
+        p.setX(i,p.getX(i)+c*shift)
+        p.setZ(i,p.getZ(i)-s*shift)
+      }
       p.setY(i,p.getY(i)-gateDrop(u-65.031))
     }
     p.needsUpdate=true

@@ -7,7 +7,7 @@
 // nominal end of the road graph. Do not model a second west entrance.
 import {boothBase,eastBase,gateCos as ca,gateFoot,gatePoint,gateRails,gateSin as sa,gateT,gateY,interpolate,junctionBoxes,roadLevel,seatTrees,streetBoxes} from './hs2Survey'
 import {onRoad} from './huashanAvenue'
-import {gateDrop} from './hs2GateDatum'
+import {gateCourse,gateDrop,gateReturn,gateSetback,gateWall,innerWell} from './hs2GateDatum'
 import type {ContactPage,SurfaceData} from './surface'
 import type {Point as P} from './xiyuanWest'
 import type {Lot} from '../view/xiyuanWest'
@@ -76,9 +76,32 @@ const posts=[[-1235.185,-631.938,6.736],[-1220.357,-605.869,7.365],[-1206.072,-5
 // Old and new points share the same 32 m content page.
 const lampShift=[4.013131,.15765-gateDrop(-24.69),-2.283786]
 export function contact(row:ContactPage,p:Float32Array){
-  if(row.key.startsWith('surface.gates-west-shell.')||row.key.startsWith('surface.gates-west-floor.')){
-    for(let i=0;i<p.length;i+=3)
-      p[i+1]-=gateDrop(-sa*(p[i]+1258.885)-ca*(p[i+2]+664.865)-gateFoot)
+  if(row.kind==='gates-west-shell'||row.kind==='gates-west-floor'||row.kind==='gates-west-roof'){
+    // Long, unsplit faces in the archived plinth, railing and cap have
+    // no vertices at the gate. Trim *only* these; preserve the triangle
+    // addresses and replace their front section with the contour below.
+    const station=(i:number)=>-sa*(p[i]+1258.885)-ca*(p[i+2]+664.865)
+    for(let j=0;j<p.length;j+=9){
+      const a=station(j),b=station(j+3),c=station(j+6)
+      const t=ca*(p[j]+1258.885)-sa*(p[j+2]+664.865)
+      if(t<8.05||t>8.74||Math.abs(Math.min(a,b,c)-4.36)>.015||
+          Math.abs(Math.max(a,b,c)-36.24)>.015)continue
+      for(let i=j;i<j+9;i+=3){
+        const u=station(i)
+        if(u>5)continue
+        p[i]-=sa*(gateReturn-u)
+        p[i+2]-=ca*(gateReturn-u)
+        p[i+1]+=gateCourse(gateReturn)
+      }
+    }
+    for(let i=0;i<p.length;i+=3){
+      const x=p[i]+1258.885,z=p[i+2]+664.865,u=-sa*x-ca*z
+      const t=ca*x-sa*z,along=innerWell(u,t)
+      const shift=t>0?gateSetback(u+along):0
+      p[i]+=ca*shift-sa*along
+      p[i+2]-=sa*shift+ca*along
+      p[i+1]+=.065*along-gateDrop(u+along-gateFoot)
+    }
     return
   }
   if(row.key!=='surface.wall-urban_near.-39.-20')return
@@ -104,7 +127,7 @@ export function drape(data:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:
       // Match every copy of the coarse verge vertices, including the
       // corners behind the service wall shared by the long triangle fan.
       const left=t< -3.95&&t>=Math.min(-10.86,eastBase(s)-1.95)
-      const right=s< -31&&t>3.3&&t<8.6
+      const right=s< -31&&t>3.3&&t<8.6+gateSetback(s+gateFoot)
       if(!left&&!right)continue
       // The last fan remains visible in the narrow seam under the
       // battered stone return. Match the 142 mm roadbed cut there.
@@ -194,7 +217,7 @@ function footway(m:Lot|undefined,f:Faces,at:At,end:number,west=false,start=west?
     // Keep a paved shoulder in front of both the plinth and the sign.
     const tie=u< -65
     const from=tie?interpolate(outside,u,west?2:1):gateT(u,west?1:-1)
-    const to=tie?interpolate(outside,u,west?4:3):west?westBase(u)-.178:eastBase(u)
+    const to=tie?interpolate(outside,u,west?4:3):west?westBase(u)-.178+gateSetback(u+gateFoot):eastBase(u)
     const sign=west?1:-1
     const inner=from+.18*sign
     // The gate walk slopes down beside the blue sign and stays low
@@ -203,7 +226,10 @@ function footway(m:Lot|undefined,f:Faces,at:At,end:number,west=false,start=west?
     // The two retained W01.TreeBed lips begin at t=6.40 and 6.57.
     // Bend the paving joint around them, leaving the rail-side path.
     const nearBeds=west?ease((u+46)/3)*ease((-31-u)/2.5):0
-    const lane=inner+Math.min(Math.abs(to-inner)*.69,1.59-.986*nearBeds)*sign
+    const original=inner+Math.min(Math.abs(to-inner)*.69,1.59-.986*nearBeds)*sign
+    const run=u+gateFoot
+    const path=west&&run>11&&run<28?walkEdges(run):undefined
+    const lane=path?mix(original,path.rail,ease((run-11)/1.5)*ease((28-run)/3)):original
     const camber=.0065*from*Math.max(0,(-63-u)*.5)
     const q=(t:number,h=0)=>{
       if(tie){
@@ -212,7 +238,10 @@ function footway(m:Lot|undefined,f:Faces,at:At,end:number,west=false,start=west?
         p[1]=mix(p[1]+.009,at(u,from)[1]+.11,blend)+h
         return p
       }
-      return at(u,t,h+.11-cut*Math.min(1,(t-to)/(lane-to))-(t===from?0:camber))
+      // Roll down only the cycle-side kerb, after the end of the booth.
+      const ramp=path?.101*ease((run-13.83)/1.7)*ease((20.68-run)/1.85)*
+        (1-ease((t-inner)/(lane-inner))):0
+      return at(u,t,h+.11-ramp-cut*Math.min(1,(t-to)/(lane-to))-(t===from?0:camber))
     }
     // Outside the throat the walkway turns across the foot of the
     // inscription plinth and the steel planter. End beneath the two
@@ -234,7 +263,8 @@ function footway(m:Lot|undefined,f:Faces,at:At,end:number,west=false,start=west?
     floor(m,f,p.a,p.b,q.b,q.a,i%3===0?0xbab9af:0xcac9be)
     const low=west&&i<=-56&&i>=-90
     const surface=i%4===0?0xc8c6bd:0xd1cec4
-    floor(m,f,p.b,p.e,q.e,q.b,low?i%4===0?0xabab9f:0xb0b0a6:surface)
+    const channel=west&&i>=-104&&i<=-80
+    floor(m,f,p.b,p.e,q.e,q.b,channel?0xabaaa3:low?i%4===0?0xabab9f:0xb0b0a6:surface)
     floor(m,f,p.e,p.c,q.c,q.e,surface)
     if(i<=-131){
       if(i===-140){
@@ -255,7 +285,7 @@ function footway(m:Lot|undefined,f:Faces,at:At,end:number,west=false,start=west?
         m.beam(lift(p.a,.003),lift(p.e,.003),.012,.007,0xaaa79e)
         m.beam(lift(p.e,.003),lift(p.c,.003),.012,.007,0xaaa79e)
       }
-      if(low)m.beam(lift(p.e,.003),lift(q.e,.003),.052,.007,0x898c82)
+      if(low&&!channel)m.beam(lift(p.e,.003),lift(q.e,.003),.052,.007,0x898c82)
       if((start< -65&&i===start*2+1)||(end>0&&i===Math.ceil(end*2))){
         const q0=i===start*2+1?p:q
         m.quad(q0.a,q0.c,lift(q0.c,-.25),lift(q0.a,-.25),0xaca89e,105)
@@ -812,6 +842,64 @@ function planterRow(m:Lot|undefined,f:Faces,boxes:number[][],ink?:Letter){
 // The camera sees both approaches. Split the stripes at grade breaks.
 // Outside the existing checkpoint, the two short pedestrian guards
 // end well before the long divider. Retain the gap at the old lamp.
+// Distances measured inward from the mouth. Allow three metres for the
+// two pedestrian gates to converge, then five to recover the 1.50 m walk.
+// The normal allowance prevents the bend squeezing the clear width.
+function walkEdges(u:number){
+  const k=Math.min(1,Math.max(0,(u-15.68)/5))
+  const side=mix(8.46,6.39,ease(k))
+  const tangent=2.07*6*k*(1-k)/5
+  const width=(1+.5*ease((u-18.12)/2.56))*Math.hypot(1,tangent)
+  const edge=mix(10.33,side,ease((u-13.52)/2.16))
+  const rail=mix(7.834,side-width-.048,ease((u-12.68)/3))
+  return {edge,rail}
+}
+
+function gateWalk(m:Lot|undefined,f:Faces,at:At){
+  const dark=0x344345
+  const section=(u:number)=>{
+    const {edge,rail}=walkEdges(u)
+    const s=u-gateFoot
+    const cut=.069*ease((s+46)/3)
+    const q=(t:number,h=0)=>at(s,t,.11+h-cut*Math.min(1,(t-gateWall(u)-.13)/(rail-gateWall(u)-.13)))
+    return {rail:q(rail),lip:q(edge),rim:q(edge+.097),back:q(gateWall(u)+.05)}
+  }
+  // Append, so all pre-existing gate contacts keep their order. The
+  // outer rail separates the walk from the cycle exit to the carriageway.
+  let p=section(12.68)
+  for(let i=1;i<=80;i++){
+    const u=12.68+i*.15,q=section(u)
+    const bed=i>6&&i<=66
+    if(!m){
+      obstacle(f,p.rail,q.rail,1.005)
+      if(bed)obstacle(f,p.lip,q.lip,.154)
+    }else{
+      const pole=(a:P)=>{
+        m.pipe(lift(a,-.02),lift(a,.99),.036,dark,8,true)
+        m.pipe(lift(a,-.006),lift(a,.076),.048,dark,8,true)
+      }
+      if(i===1)pole(p.rail)
+      if(i%8===0)pole(q.rail)
+      else m.pipe(lift(q.rail,.137),lift(q.rail,.896),.012,dark,5)
+      for(const h of [.135,.89,.974])
+        m.pipe(lift(p.rail,h),lift(q.rail,h),h>.95?.026:.018,dark,7)
+      if(bed){
+        const a=lift(p.lip,.154),b=lift(q.lip,.154)
+        const r=lift(p.rim,.154),s=lift(q.rim,.154)
+        m.quad(p.lip,q.lip,b,a,0x91553b,105)
+        m.quad(a,b,s,r,0xaa6e4b,105)
+        m.quad(r,s,lift(s,-.052),lift(r,-.052),0x754030,105)
+        m.quad(lift(r,-.052),lift(s,-.052),lift(q.back,.102),lift(p.back,.102),0x514532,105)
+        if(i===7||i===66){
+          const v=i===7?p:q
+          m.quad(v.lip,v.back,lift(v.back,.154),lift(v.lip,.154),0x8c5138,105)
+        }
+      }
+    }
+    p=q
+  }
+}
+
 function outerGate(m:Lot|undefined,f:Faces,at:At){
   const dark=0x303f42,trim=0x87908d,wood=0x804937
   for(const [u,v,d,n] of [[-63.8,-56.6,-1,5],[-59.3,-54.55,1,4]]){
@@ -879,15 +967,70 @@ function outerGate(m:Lot|undefined,f:Faces,at:At){
     for(let i=0;i<16;i++)m.pipe(ring(i*Math.PI/8),ring((i+1)*Math.PI/8),.021,white,5)
   }
 
-  // Four reader cabinets bound three clear lanes in the break between
-  // existing tree beds. The wider cycle channel faces the road.
-  const reader=-53.13
-  const sides=[4.98,6.228,7.093,7.958]
-  for(const [i,v] of sides.entries()){
-    const unit=(u:number,d:number,h:number)=>gatePoint(reader+u,v+d,gateY(reader)+.11+h)
+  // Outside looking in: one cycle gate beside the booth, then a pair
+  // of pedestrian gates sharing a centre reader. The two types have
+  // separate housings; close the small space between them.
+  // Rebuild the plinth up to the joint of the original long footing.
+  // The inner face is also the stop for the last speed-gate cabinet.
+  const line=[4.36,4.75,5.5,6.5,7.22,8,9,10,11,12,13,14,15,16,17,17.46,18,19,20,21,22,gateReturn]
+  const footing=(u:number,d:number,h:number)=>gatePoint(u-gateFoot,gateWall(u)+d,
+    -1.543+gateCourse(u)-gateDrop(u-gateFoot)+h)
+  for(let i=1;i<line.length;i++){
+    const a=line[i-1],b=line[i]
     if(!m){
-      for(const d of [-.079,.079])obstacle(f,unit(-.59,d,-.03),unit(.59,d,-.03),1.067)
-      for(const u of [-.59,.59])obstacle(f,unit(u,-.079,-.03),unit(u,.079,-.03),1.067)
+      obstacle(f,footing(a,0,0),footing(b,0,0),3.02)
+      obstacle(f,footing(b,.61,0),footing(a,.61,0),3.02)
+      continue
+    }
+    for(const d of [0,.61])m.quad(footing(a,d,-.9),footing(b,d,-.9),footing(b,d,0),footing(a,d,0),0x544c42,105)
+    m.quad(footing(a,0,0),footing(b,0,0),footing(b,.61,0),footing(a,.61,0),0x655c51,105)
+  }
+  const reader=-53.13
+  // Set outwards from the iron fence. Clear widths are taken between
+  // the innermost surfaces of the folded leaves, including hinge radii.
+  const cycleEdge=.114+.028,pedEdge=.083+.028
+  const walkPitch=.9+2*pedEdge
+  const last=gateWall(reader+gateFoot)-.082
+  const first=last-2*walkPitch
+  const second=first-.34
+  const sides=[second-1.5-2*cycleEdge,second,first,first+walkPitch,last]
+  const base=gateY(reader)+.11
+  const cross=(u:number,t:number,h:number)=>gatePoint(reader+u,t,base+h)
+  if(m){
+    for(const h of [.18,.81])m.beam(cross(0,sides[1],h),cross(0,sides[2],h),.083,.054,steel)
+  }else obstacle(f,cross(0,sides[1],-.03),cross(0,sides[2],-.03),.87)
+  for(const [i,v] of sides.entries()){
+    const unit=(u:number,d:number,h:number)=>cross(u,v+d,h)
+    const cycle=i<2
+    const width=cycle?cycleEdge:pedEdge
+    const length=cycle?.784:.61
+    if(!m){
+      const height=cycle?1.36:1.04
+      for(const d of [-width,width])obstacle(f,unit(-length,d,-.03),unit(length,d,-.03),height)
+      for(const u of [-length,length])obstacle(f,unit(u,-width,-.03),unit(u,width,-.03),height)
+      continue
+    }
+    if(cycle){
+      // Tall card reader at the entry and a folded tubular swing arm.
+      const sign=i===0?1:-1
+      for(const u of [-.647,.671]){
+        const top=u<0?1.34:1.04
+        const w=u<0?.232:.174
+        post(reader+u,v,base-.04,base+.075,w+.027,steel)
+        post(reader+u,v,base+.075,base+top-.12,w,0xb1babb)
+        post(reader+u,v,base+top-.12,base+top,w+.003,0x243437)
+        m.beam(unit(u,-w*.51,top-.121),unit(u,w*.51,top-.121),w+.006,.032,0x65d6a1)
+      }
+      m.beam(unit(-.767,-.092,1.027),unit(-.767,.092,1.027),.019,.307,0x1d3036)
+      m.beam(unit(-.779,-.056,1.1),unit(-.779,.056,1.1),.01,.044,0x72e7af)
+      for(const h of [.185,.897])m.pipe(unit(-.65,0,h),unit(.67,0,h),.036,steel,8)
+      const d=sign*.114
+      for(const h of [.33,.79])m.pipe(unit(-.51,d,h),unit(.484,d,h),.028,trim,8)
+      for(const u of [-.506,.483])m.pipe(unit(u,d,.33),unit(u,d,.79),.028,trim,8)
+      for(let j=0;j<5;j++){
+        const u=-.35+j*.168
+        m.pipe(unit(u,d,.33),unit(u,d,.79),.013,trim,6)
+      }
       continue
     }
     const body=(u:number,w:number,h:number,z:number,c:number)=>m.beam(unit(-u,0,h),unit(u,0,h),w,z,c)
@@ -900,17 +1043,17 @@ function outerGate(m:Lot|undefined,f:Faces,at:At){
       m.beam(unit(u,-.047,.817),unit(u,.047,.817),.024,.031,0x76c5a2)
     }
     for(const d of [-1,1]){
-      if((d<0&&i===0)||(d>0&&i===3))continue
+      if((d<0&&i===2)||(d>0&&i===4))continue
       const edge=d*.083
       // Park the swing leaves alongside the cabinet, not across the lane.
-      m.pipe(unit(-.325,edge,.211),unit(-.325,edge,.918),.028,steel,7)
+      m.pipe(unit(-.325,edge,.211),unit(-.325,edge,.918),.028,steel,8)
       m.beam(unit(-.32,edge,.582),unit(.124,edge,.582),.025,.593,0x667f82)
       m.beam(unit(-.32,edge,.782),unit(.124,edge,.782),.036,.05,0xbdd4cd)
     }
   }
   // Seen from outside, place the booth at the kerb and keep all three
   // open channels to its right, never discharging into the booth door.
-  const a=-54.284,b=-51.428,t=3.739,r=4.859
+  const a=-54.284,b=-51.428,t=3.739,r=sides[0]-cycleEdge-.083
   const p=(u:number,v:number,h:number)=>gatePoint(u,v,gateY(b)+.084+h)
   if(!m){
     const corners=[p(a,t,-.26),p(b,t,-.26),p(b,r,-.26),p(a,r,-.26)]
@@ -928,7 +1071,7 @@ function outerGate(m:Lot|undefined,f:Faces,at:At){
     for(const h of [.857,1.824,2.111])m.beam(p(a,v,h),p(b,v,h),.097,.046,trim)
   }
   for(const u of [a,b]){
-    for(const v of [mid-.33,mid,mid+.33])post(u,v,p(u,v,.862)[1],p(u,v,2.11)[1],.057,trim)
+    for(const v of [mid-.463,mid,mid+.463])post(u,v,p(u,v,.862)[1],p(u,v,2.11)[1],.057,trim)
     for(const h of [.857,1.824,2.111])m.beam(p(u,t,h),p(u,r,h),.081,.048,trim)
   }
   // Recessed metal door, vertical louvres and a projecting sill on
@@ -941,8 +1084,8 @@ function outerGate(m:Lot|undefined,f:Faces,at:At){
     post(u,t-.026,p(u,t,2.14)[1],p(u,t,2.527)[1],.037,0xadafa9)
   }
   m.beam(p(a+.085,t-.078,.825),p(b-.085,t-.078,.825),.19,.057,0xaeaaa1)
-  m.beam(p(a-.28,mid-.061,2.634),p(b+.28,mid-.061,2.634),1.496,.153,steel)
-  m.beam(p(a-.25,mid-.061,2.716),p(b+.25,mid-.061,2.716),1.468,.038,trim)
+  m.beam(p(a-.28,mid-.061,2.634),p(b+.28,mid-.061,2.634),r-t+.376,.153,steel)
+  m.beam(p(a-.25,mid-.061,2.716),p(b+.25,mid-.061,2.716),r-t+.348,.038,trim)
 }
 
 function markings(m:Lot,at:At,outer:Lot){
@@ -1052,6 +1195,7 @@ export function build(s:SurfaceData,lot:(pivot:P,label:string)=>Lot|undefined,pl
   footway(outer,f,street,-47,true,-70.5)
   footway(outer,f,street,-60,false,-70.5)
   outerGate(outer,f,street)
+  gateWalk(outer,f,street)
   if(west&&outer)markings(west,street,outer)
   if(place){
     seatTrees(s.trees,f.deck,[4402,11977,11974,328,8450,8451,8452,11975])

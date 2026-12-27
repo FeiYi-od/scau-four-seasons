@@ -6,6 +6,7 @@ import {avenueFrame,onRoad,roadPoint} from './huashanAvenue'
 import {approach,atEntry,brickCourses,eastBase,entryEdges,entryT,entryY,forestTrees,gateY,
   inApproach,interpolate,local,roadLevel,seatTrees,sheets,streetTrees,turn} from './hs2Survey'
 import {scooter} from './hs2Outer'
+import {gateSetback} from './hs2GateDatum'
 import type {SurfaceData} from './surface'
 import type {Point as P,WestGrade} from './xiyuanWest'
 import type {Group,Mesh,BufferGeometry} from 'three'
@@ -26,12 +27,12 @@ const smooth=(k:number)=>k<=0?0:k>=1?1:k*k*(3-2*k)
 // Keep the entrance above the first three metres of the ramp unchanged.
 const oldRamp=(x:number,z:number)=>x>=-1155&&x<=-1146&&z>=-562.5&&z<=-555.5
 function subgrade(x:number,z:number){
-  if(x> -1268&&x< -1211&&z> -668&&z< -599){
+  if(x> -1271&&x< -1211&&z> -668&&z< -599){
     // Both verges used to retain the old climb. Carry the cut across
     // the last terrain cell below the outer kerb and its tree wells.
     const u=.494598*(x+1258.885)+.869122*(z+664.865)
     const side=-.869122*(x+1258.885)+.494598*(z+664.865)
-    if(u>1.79&&u<61&&side>eastBase(u-65.031)-2.04&&side<9.82)
+    if(u>1.79&&u<61&&side>eastBase(u-65.031)-2.04&&side<9.82+gateSetback(u))
       return gateY(u-65.031)-(side< -3.25?.142:.105)
   }
   if(!inApproach(x,z))return
@@ -369,7 +370,7 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,x:number,y:numbe
       if(a< -1250&&.494598*(a+1258.885)+.869122*(b+664.865)<.45)continue
       const u=.494598*(a+1258.885)+.869122*(b+664.865)
       const t=-.869122*(a+1258.885)+.494598*(b+664.865)
-      const verge=u>1.1&&u<59&&t>eastBase(u-65.031)-.87&&t<8.45
+      const verge=u>1.1&&u<59&&t>eastBase(u-65.031)-.87&&t<8.45+gateSetback(u)
       const h=verge?gateY(u-65.031):roadLevel(a,b,.06)
       if(h===undefined||y+q*p[i+1]>h+1.48)continue
       // Paint is held at its own elevation by the original WSP

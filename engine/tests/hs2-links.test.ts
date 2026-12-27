@@ -205,13 +205,30 @@ test('West gate / the shallow apron feeds a cycle channel and two open walks bes
     const point=(u:number,t:number)=>at(-1258.885+.494598*u-.869122*t,-664.865+.869122*u+.494598*t)
     const rise=point(16,0)[1]-point(.04,0)[1]
     assert(rise>.28&&rise<.4,'gate rises '+rise+' over the first 16 m')
-    for(const [t,mode] of [[5.604,'ride'],[6.6605,'walk'],[7.5255,'walk']] as const){
+    for(const [t,mode] of [[6.772,'ride'],[8.565,'walk'],[9.687,'walk']] as const){
       const a=point(10.13,t),b=point(13.93,t)
       w.physics.refresh(a)
       w.physics.ensure(a)
       assert.equal(w.space.trace(a,b,mode).status,'clear')
       assert.equal(w.space.trace(b,a,mode).status,'clear')
+      // Follow the two turns around the tree wells in each direction.
+      // A straight trace through just the reader misses a blocked exit.
+      const approach=(u:number,d:number)=>point(u,mode==='ride'?t:d)
+      const way=[point(4.46,6.62),approach(8.84,7.72),approach(9.66,8.09),
+        point(10.6,t),point(13.13,t),approach(14.08,8.84),approach(15.68,7.96)]
+      if(mode==='walk')way.push(point(16.93,7.57),point(18.18,6.84),
+        point(19.43,5.98),point(20.68,5.67),point(23.65,5.74))
+      else way.push(point(16.7,6.13),point(18.31,4.71),point(19.35,3.09))
+      for(let i=1;i<way.length;i++){
+        const p=way[i-1],q=way[i]
+        assert.equal(w.space.trace(p,q,mode).status,'clear','inbound '+t+' at '+i)
+        assert.equal(w.space.trace(q,p,mode).status,'clear','outbound '+t+' at '+i)
+      }
     }
+    // Five housings, three openings, no passage between the two banks
+    // or between the last cabinet and the right wall.
+    for(const t of [5.88,7.664,7.834,8.004,9.126,10.248,10.33])
+      assert.equal(w.space.trace(point(10.13,t),point(13.93,t),'walk').status,'blocked')
     // Approach the closed shell from the sidewalk. An isolated point
     // in the empty interior cannot establish that the walls are solid.
     const entry=point(10.13,4.28),exit=point(13.93,4.28)

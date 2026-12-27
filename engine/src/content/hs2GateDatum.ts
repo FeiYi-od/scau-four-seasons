@@ -19,3 +19,23 @@ export function gateDrop(u:number){
   }
   return 0
 }
+
+// Distance from the exterior lip, in metres. Keep the street-facing
+// screen, corner pier and the inner tree well on their surveyed seats.
+// Return the fence to its old line between (not through) the piers.
+export const gateReturn=22.5
+export function gateSetback(u:number){
+  if(u<=4.75||u>=gateReturn)return 0
+  return 2.24*Math.min(1,(u-4.75)/2.47,(gateReturn-u)/4.22)
+}
+
+// The old continuous 31.88 m foundation needs a break at the return.
+// Only the unmodified inner part stays on the original straight line.
+export const gateWall=(u:number)=>8.09+gateSetback(u)
+export const gateCourse=(u:number)=>.065*(u-4.36)
+
+// Set the first inner well back from the walk-through. Its roots and
+// foundation move with the rim. Leave the surrounding brick piers alone.
+export function innerWell(u:number,t:number){
+  return u>14.29&&u<17.16&&t>5.6&&t<8.035?1.31:0
+}
