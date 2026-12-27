@@ -301,7 +301,13 @@ test('world / art-derived shelter can be traced to triangles and keeps open cour
       const face=w.explain(part.id)!.definition!
       assert.ok('vertices' in face&&face.vertices.length===9&&face.source)
     }
-    for(const id of ['arena.point.plaza','campus.hs.yard','campus.js.tree','campus.xy.street']){
+    // The old slab straddles the survey boundary. The open court and
+    // the floor retained beneath the tower share triangles in the archive.
+    const cover=w.physics.stream!.data.cover!
+    assert.equal(cover.cast([-1074,2,-389],[-1074,4,-389],true),null)
+    const intact=cover.cast([-1041,2,-384.6],[-1041,4,-384.6],true)
+    assert(intact&&Math.abs(intact.distance-.41)<.01)
+    for(const id of ['arena.point.plaza','campus.hs.yard','campus.hs.west','campus.hs.d15.court','campus.js.tree','campus.xy.street']){
       w.run({type:'travel',id})
       assert.equal(w.conditions.weather.covered,false,id)
     }

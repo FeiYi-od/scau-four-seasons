@@ -15,11 +15,12 @@ function climbing(){
   const w=new World(def)
   w.run({type:'travel',id:'campus.xy.fan'})
   w.advance(240)
-  w.run({type:'look',yaw:10*Math.PI/180,pitch:-.22})
+  w.run({type:'look',yaw:0,pitch:-.22})
   w.run({type:'move',forward:1,right:0,sprint:false,orient:'travel'})
   w.advance(103)
   assert(w.actor.grounded)
   assert(w.physics.support(w.actor.p,.16,.34)?.id.startsWith('surface.floor.'))
+  assert(w.physics.onIncline(w.actor.p))
   return w
 }
 

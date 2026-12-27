@@ -6,7 +6,7 @@ import type {Finishes} from './finishes'
 import type {Cover} from './cover'
 import {shallowKerb,shoreId,vergeId,walkDeck} from './relief'
 import {roadProfile} from './roadProfile'
-import {xiyuanWest} from './xiyuanWest'
+import {retiredCourtSlab,xiyuanWest} from './xiyuanWest'
 import {edgeKind} from './roadEdges'
 import type {Roads} from './roads'
 import type {WorldDef,Vec} from './schema'
@@ -150,6 +150,7 @@ export class SurfaceData{
       this.forest.get(key)!.push(i)
     }
     this.west=xiyuanWest(this,attach)
+    if(this.west?.court&&cover)this.cover=cover.withoutHorizontal(retiredCourtSlab)
     // During assembly, a query can see an attached WestGrade page before
     // its runtime triangles are available. Drop any cached raw decode.
     if(this.west)supportFaces.delete(this)
