@@ -195,16 +195,23 @@ def fit_bank(mesh, deck, permitted, grade):
     index = index.reshape(-1, 3)
     allowed = np.array([tuple(v) in permitted for v in vertices])
     target = (grade(vertices / 2000) - 0.012) - vertices[:, 1] / 2000
+    # When the old triangle already emerges above support, bounding only
+    # the individual extrema can push the zero crossing farther downhill.
+    # Preserve the whole affected triangle. Its incident neighbours must
+    # agree at the same three vertices. This also covers mixed-sign slivers.
+    turf = mesh / 2000
+    bed = constraints(contact_cells(grade, turf), turf)
+    _, excess, owner = bed
+    allowed[index[owner[excess > 0.008]]] = False
     ids = np.flatnonzero(allowed & (target > 0.045))
     if not len(ids):
         return mesh.copy()
     need(target[ids].max() < 0.64, "different support or floor beneath the rear lawn")
     # One variable per active XYZ, shared by all incident corners.
     matrix = (index[:, :, None] == ids).astype(float)
-    turf = mesh / 2000
 
-    def cap(top, reserve):
-        pos, delta, j = constraints(top, turf)
+    def cap(intersections, reserve):
+        pos, delta, j = intersections
         inv = np.linalg.inv(turf[j, 1:, ::2] - turf[j, :1, ::2])
         uv = np.einsum("ki,kij->kj", pos - turf[j, 0, ::2], inv)
         w = np.column_stack((1 - uv.sum(1), uv)).clip(0, 1)
@@ -220,10 +227,10 @@ def fit_bank(mesh, deck, permitted, grade):
     limit = np.maximum(tilt.max(1), 1.20)
     g = (ray @ (matrix[:, 1:] - matrix[:, :1])).reshape(-1, len(ids))
     r = np.maximum(limit[:, None] - tilt - 0.008, 0).ravel()
-    a, b = cap(deck, 0.012)
+    a, b = cap(constraints(deck, turf), 0.012)
     # Cap interpolated grass at 8 mm over the two support triangles.
     # Existing higher bank edges are left intact.
-    z, h = cap(contact_cells(grade, turf), -0.008)
+    z, h = cap(bed, -0.008)
     # Maximise recovered height without crossing the clipped deck, bed,
     # or gradient envelopes. Downward rounding preserves both clearances.
     A, B = np.vstack((a, z, g)), np.r_[b, h, r]
@@ -236,6 +243,13 @@ def fit_bank(mesh, deck, permitted, grade):
     if active.any():
         gap = constraints(deck, fitted[active] / 2000)[1]
         need(gap.max(initial=-1) < -0.008, "filled grass breaks through paving")
+        pos, delta, j = bed
+        check = active[j]
+        # All XZ coordinates are unchanged during this solve. Check the
+        # packed result over the same contact polygons after rounding.
+        change = planes(fitted / 2000) - planes(turf)
+        rise = (np.column_stack((pos, np.ones(len(pos)))) * change[j]).sum(1)
+        need((delta[check] + rise[check] <= 0.008001).all(), "extended an existing turf crest")
         slopes = planes(fitted[active] / 2000)[:, :2]
         old = planes(turf[active])[:, :2]
         need(

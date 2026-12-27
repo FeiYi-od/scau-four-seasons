@@ -44,6 +44,18 @@ class GradeShoulders(unittest.TestCase):
         self.assertFalse((fitted % 2).any())
         self.assertTrue((fitted[:, :, 1] >= mesh[:, :, 1]).all())
 
+    def test_the_line_of_an_existing_crest_cannot_advance_into_a_hollow(self):
+        mesh = lawn()
+        mesh[0, 0, 1] = 100
+        # Holding only the exposed tip would move the intersection line
+        # between it and the two buried corners. Keep the entire facet.
+        deck = strip().copy()
+        deck[:, :, 1] += 1
+        fitted = fit_bank(mesh, deck, set(map(tuple, mesh.reshape(-1, 3))), flat)
+        np.testing.assert_array_equal(fitted[0], mesh[0])
+        np.testing.assert_array_equal(fitted[1, :2], mesh[1, :2])
+        self.assertGreater(fitted[1, 2, 1], mesh[1, 2, 1])
+
     def test_fixed_corner_and_other_floor_do_not_follow_the_fill(self):
         mesh = lawn()
         locked = tuple(mesh[0, 0])
