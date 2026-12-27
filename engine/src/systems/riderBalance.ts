@@ -17,7 +17,7 @@ export function steeringShare(w:Weave){
   return 1-.82*clamp(amplitude(w)/.085)
 }
 
-type BalanceFrame=Pick<Vehicle,'speed'|'steer'|'roll'|'side'>&{axles?:{air:number}}
+type BalanceFrame=Pick<Vehicle,'speed'|'steer'|'roll'|'side'>&{axles?:Vehicle['axles']|{air:number}}
 export function rebalance(w:Weave|undefined,shock:number,v:BalanceFrame,m:Pick<Motion,'right'|'forward'|'brake'>,dt=DT){
   const speed=Math.abs(v.speed)
   if(speed<=2||!w&&!shock)return
