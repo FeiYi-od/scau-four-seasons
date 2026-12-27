@@ -6,7 +6,7 @@ import assert from 'node:assert/strict'
 import {setTimeout as delay} from 'node:timers/promises'
 import {wakeControls} from '../chrome.mjs'
 import {read,keys,walk,checkHUD,visibleSheet,sleepUntil} from './room-party.mjs'
-import {milkStops,supplies,wok,menu,heat,chairs,line,rounds} from '../../src/online/festival.ts'
+import {milkStops,supplies,wok,menu,chairs,line,rounds} from '../../src/online/festival.ts'
 import {courseOf,nextMark} from '../../src/online/courses.ts'
 import {trafficLight} from '../../src/online/party.ts'
 
@@ -111,10 +111,14 @@ export async function festival({a,url,openPage,openRoom,click,shot,wait,state,le
         for(const p of players)await checkHUD(p)
       }
       const chef=players[i%2]
-      await sleepUntil(async()=>{
-        const {s,tick}=await read(chef)
-        return heat(s,tick)>.51&&heat(s,tick)<.59
-      })
+      // Use the green cue actually shown to this player. Polling snapshots over
+      // the browser bridge can skip a 208 ms slice on a busy machine.
+      await chef.waitForFunction(()=>{
+        const strip=document.querySelector('#wl-strip[data-hot]')
+        const level=parseFloat(strip?.style.getPropertyValue('--heat')||'')
+        return strip?.querySelector('[data-wl=party-signal]')?.offsetWidth>0&&
+          strip.querySelector('strong')?.textContent==='现在翻锅'&&level>=43&&level<=62
+      },null,{timeout:6500})
       if(chef===b)await click(b,'party-signal')
       else await a.keyboard.press('Enter')
       if(i===0){
