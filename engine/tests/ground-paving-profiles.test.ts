@@ -9,6 +9,7 @@ import {GroundRims,rimReplacement,type RimBlock,type RimParent} from '../src/con
 import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
 import {finishRims} from '../src/view/grounds/groundRims'
+import joins from '../src/view/grounds/gradeJoins.json'
 import type {Fragment} from '../src/view/pageGeometry'
 
 const world=compile(loadSources('campus'),'campus'),atlas=world.atlas!,live=surfaceFor(world)!
@@ -269,9 +270,36 @@ test('Paving profiles / every installed cut partitions its own bed exactly with 
       const terminal=render?.(chunk,fragment,part,position.slice(),ink.slice())
       const r=targets.get(chunk)
       if(!r)continue
-      // None of these paving blocks is part of the West Lake regrade.
       if(terminal){
-        assert.deepEqual(terminal.position,now.position,page+'/'+chunk+' rendered corners')
+        // At No. 7 the paving shares a block with grass. Independently replay
+        // only the surveyed grass heights, then compare every rendered corner.
+        const expected=now.position.slice()
+        if(page==='45b12c1284970227'&&chunk===20){
+          const rows=joins.rows.filter(row=>row.page===page&&row.chunk===chunk)
+          assert.equal(rows.length,1)
+          const [row]=rows
+          assert.equal(fragment,10817)
+          assert.equal(row.fragment,fragment)
+          assert.deepEqual(row.fans,[])
+          assert.equal(row.corners.length,102)
+          const points=new Map<string,number>(),corners=new Set<number>()
+          for(const [k,id,x,y,z,paint,height] of row.corners){
+            assert.equal(Math.floor(k/3),id)
+            assert(id>=0&&id<1284&&(id<79||id>81))
+            assert.equal(paint,0x99b76104)
+            assert.deepEqual([...now.ink.slice(k*4,k*4+4)],source(paint))
+            assert.deepEqual([...now.position.slice(k*3,k*3+3)],[x,y,z])
+            assert(height<y&&y-height<=86)
+            const key=[x,y,z].join(',')
+            if(points.has(key))assert.equal(height,points.get(key))
+            points.set(key,height)
+            corners.add(k)
+            expected[k*3+1]=height
+          }
+          assert.equal(corners.size,102)
+          assert.equal(points.size,25)
+        }
+        assert.deepEqual(terminal.position,expected,page+'/'+chunk+' rendered corners')
         assert.deepEqual(terminal.ink,now.ink,page+'/'+chunk+' rendered colour')
         assert.deepEqual(terminal.parents,now.parents,page+'/'+chunk+' pick addresses')
       }
