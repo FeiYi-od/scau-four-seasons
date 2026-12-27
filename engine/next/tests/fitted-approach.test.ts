@@ -25,12 +25,12 @@ for(const e of def.entities){
 }
 
 test('Fitted tyres follow both directions of the Zijing approach; a deck above the same strips has no impulse',t=>{
- const w=new World(def),g=new Ground(surfaceFor(def)!,fixed,[],false,[])
+ const w=new World(def),g=new Ground(surfaceFor(def)!,fixed,[],false)
  try{
    const humps=w.physics.speedHumps,road=humps.find(h=>h.center[0]===628)!
    const z=482.1,e=w.defs.get(id)!
    w.physics.ensure([628,road.ground!(628,z),z]);w.physics.world.step()
-   campusContacts(w,g)
+   campusContacts(w,g);g.focus([{x:628,z}])
    function cross(sign:number,active:boolean){
      const x=628-sign*6,c=new Motor(x,road.ground!(x,z),z,sign*Math.PI/2,blue)
      c.road=active?roadCoupling(e,humps,()=>0):undefined
