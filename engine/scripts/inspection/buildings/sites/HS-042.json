@@ -23,6 +23,22 @@
     "sha256": "05aecfc5c8180590fc1f63cc1156bd80863505e423fe7ffc0a07b22b685c2d4c",
     "bytes": 1221184
   },
+  "proceduralColours": {
+    "blend": "05aecfc5c8180590fc1f63cc1156bd80863505e423fe7ffc0a07b22b685c2d4c",
+    "glb": "25f97c72924775ed7b69c87bddbb2d107df181337839a96faa22fc323c3d1674",
+    "linearRGB": {
+      "HS042_crimson": [0.304987, 0.027321, 0.03434],
+      "HS042_glazed_trough": [0.171441, 0.025187, 0.022174],
+      "HS042_green_tile": [0.003347, 0.068478, 0.068478],
+      "HS042_hedge": [0.027321, 0.093059, 0.022174],
+      "HS042_red_step": [0.201556, 0.043735, 0.038204],
+      "HS042_roof_concrete": [0.287441, 0.296138, 0.278894],
+      "HS042_rose_band": [0.597202, 0.467784, 0.491021],
+      "HS042_sage_band": [0.564712, 0.630757, 0.617207],
+      "HS042_terracotta_wall": [0.346704, 0.147027, 0.095307],
+      "HS042_white_tile": [0.783538, 0.791298, 0.760525]
+    }
+  },
   "report": {
     "sha256": "f43e66b5c634f5d6b6cd6e284bda01f9d2ad7b4dd38e91886bc4337fc974db00",
     "bytes": 9553

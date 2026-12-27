@@ -23,6 +23,14 @@
     "sha256": "ac49549c3739897d1faad783d207194a01725989a0908cb9499a5ccbdad82078",
     "bytes": 2064851
   },
+  "proceduralColours": {
+    "blend": "ac49549c3739897d1faad783d207194a01725989a0908cb9499a5ccbdad82078",
+    "glb": "5f404e266244b1fcc0b54e8e38e455f1f6108fde1b3387f4ee480df62de71dbe",
+    "linearRGB": {
+      "SY_WhiteMosaicTile": [0.745404, 0.730461, 0.672443],
+      "SY_YellowMosaicTile": [0.584078, 0.473531, 0.250158]
+    }
+  },
   "report": {
     "sha256": "b987fd51e96cac81ac3b59a77d926a7437ab3163c50e541574af524fbd364cb9",
     "bytes": 14386
