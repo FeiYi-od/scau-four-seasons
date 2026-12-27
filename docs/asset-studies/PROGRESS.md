@@ -1,9 +1,10 @@
 # 五山校区 · 投稿进度
 
-最近复核的上游为 [6acf2f6](https://github.com/KevinYoung-Kw/scau-wushan/commit/6acf2f609e2fd222e3a6bd014fe9089fe8781f87)。同步时对照[补建任务书](../../docs/progress/districts/missing-only.md)和[逐栋表](../../docs/progress/districts/exteriors.csv)查重。下表记录源码接受情况，整校安装与线上发布须单独验收。
+最近复核的上游为 [5e8b930](https://github.com/KevinYoung-Kw/scau-wushan/commit/5e8b9301c2a8aa9f55ef833655bbe7aabaf9b2fa)。同步时对照[补建任务书](../../docs/progress/districts/missing-only.md)和[逐栋表](../../docs/progress/districts/exteriors.csv)查重。下表记录源码接受情况，整校安装与线上发布须单独验收。
 
 | 范围 | 投稿 | 当前情况 |
 |---|---|---|
+| 启林南运动场西侧主席台 | [实景试装对照](qilin-west-stand/) | 参照手持录像补建西直道中段约 40 米。已测双向上下台和校道骑行，待主仓审阅与正式地形装配。 |
 | 洪泽湖北岸 12、13 号楼 | [#25](https://github.com/KevinYoung-Kw/scau-wushan/pull/25) 已合并 | 可分别导出。另有 [#37 的六人间试装](https://github.com/KevinYoung-Kw/scau-wushan/pull/37) 已合并，整校替换前需复核实测尺寸和临湖地坪。 |
 | 黑色网篮购物车 | [#26](https://github.com/KevinYoung-Kw/scau-wushan/pull/26) 已合并 | 四个脚轮可独立旋转，乘坐演示只在本分支。 |
 | 东门、西门 | [#27](https://github.com/KevinYoung-Kw/scau-wushan/pull/27) 已合并 | [主仓门区装配说明](https://github.com/KevinYoung-Kw/scau-wushan/blob/6acf2f609e2fd222e3a6bd014fe9089fe8781f87/engine/docs/gates.md)记录了两处入口的坐标、底本和碰撞。东门广场仍使用原分区工程。 |
