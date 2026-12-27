@@ -1,3 +1,4 @@
+import {walkFrame} from '../systems/walkFrame'
 import {homeCourt} from '../systems/badmintonVenue'
 import {benchDuration,benchMotion,entryMotion,liftTicks} from '../systems/benchReturn'
 import {entityLayout} from '../systems/layout'
@@ -260,7 +261,10 @@ export class World{
   get view(){const a=this.actor;return {p:[...a.p] as Vec,yaw:a.yaw,pitch:a.pitch}}
   landing(e:Entity):Position{
     const p=vadd(e.p,[0,.016,0]),t=e.anchor!.target
-    return {p,yaw:look(p,t),pitch:clamp(Math.atan2(t[1]-p[1]-EYE,plane(p,t)),-.38,.28)}
+    // A sign high on a building should not drive the arrival shot below
+    // the actor. Manual aim, shared views and return points are independent.
+    const up=this.def.id==='campus'&&e.anchor!.travel?walkFrame.landingUp:.28
+    return {p,yaw:look(p,t),pitch:clamp(Math.atan2(t[1]-p[1]-EYE,plane(p,t)),-.38,up)}
   }
   private emit(type:string,subject='player',target?:string,data?:Record<string,unknown>,cause=this.current){
     return this.events.emit({tick:this.state.tick,origin:this.origin,type,subject,target,data,cause})

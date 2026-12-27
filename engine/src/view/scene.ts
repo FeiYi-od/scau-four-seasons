@@ -10,6 +10,7 @@ import {insideCabin,roofLift} from './vehicle/chase'
 import {TowView} from './vehicle/tow'
 import {ShuttleCrew} from './vehicle/shuttleCrew'
 import {phoneFrame,type PhoneLens} from './phoneLens'
+import {walkFrame} from '../systems/walkFrame'
 import {DeliveryView} from './parcel'
 import {TravelShot} from './travelShot'
 import {PitchView} from './pitch'
@@ -201,7 +202,7 @@ export class View{
   holding=false
   assist=true
   debug=false
-  zoom=5.25
+  zoom:number=walkFrame.distance
   scale=1
   readonly software:boolean
   private lastSpeed=0
@@ -812,7 +813,7 @@ export class View{
   }
   private updateCamera(dt:number,s:TravelState){
     const w=this.w,a=s.actor,cam=this.camera
-    const portrait=cam.aspect<.95,t=a.transition
+    const portrait=cam.aspect<walkFrame.portrait,t=a.transition
     const sample=t?transferSample(t):null,phase=sample?.dock??1
     const seat=a.seated??(t&&seated(t)?w.seats.resolve(t.id):null)
     const id=t&&!seated(t)?t.host:a.riding
@@ -940,7 +941,7 @@ export class View{
     const tight=this.courtView.x*(1-place)*(1-ride)
     const left=toy?.side==='left'&&!toy.offhand
     this.aimSide.move(left?-1:1,16,dt,focus<.01)
-    const normalShift=(.24*(1-frame)+.23*this.carryView.x+.117*dive-.25*narrow*this.playView.x)*(1-ride)*(1-sit*.65)*(1-.36*place)
+    const normalShift=(walkFrame.shoulder*(1-frame)+.23*this.carryView.x+.117*dive-.25*narrow*this.playView.x)*(1-ride)*(1-sit*.65)*(1-.36*place)
     // At paired cover stay over the shoulder facing the open aisle.
     // Do not lean through the post behind the other shoulder.
     const lane=court?.entrance?.meet
@@ -986,7 +987,7 @@ export class View{
     const eyeHeight=head.y+.054
     const lowPose=crouchDepth(a)
     const basket=vehicle?.cartSeat?cart:0
-    const targetHeight=1.42-.55*lowPose+this.crouchRoom.lift-.258*basket-.28*dive+ride*(cabin?Math.max(.04,mount!.offset[1]-.91):.032)+sit*((seat?.height??0)+.686-1.42)
+    const targetHeight=walkFrame.height-walkFrame.crouch*lowPose+this.crouchRoom.lift-.258*basket-.28*dive+ride*(cabin?Math.max(.04,mount!.offset[1]-.91):.032)+sit*((seat?.height??0)+.686-1.42)
     const guestSeat=w.passengerSeat
     const shoulder=guestSeat?guestSeat.eye[1]-a.p[1]:targetHeight+(eyeHeight-1.604)*(t?.48*(1-phase):0)
     this.boomHeight+=(shoulder-this.boomHeight)*factor
@@ -1035,12 +1036,12 @@ export class View{
       pivot[0]-=back[0]*this.towZoom.x*.52
       pivot[2]-=back[2]*this.towZoom.x*.52
     }
-    const boom=(this.zoom+this.towZoom.x*.85+singlesFrame*(portrait?.92:.67)+this.pitchWidth.x*matchFrame+matchFrame*(portrait?2.82:2.44)+(cabin?ride*mount!.wheelbase*1.22:0))*(portrait?1.13:1)*(1+.24*ride-.28*sit-.584*flank-.059*basket)*(1-.44*dive)*(1-framing)*(1+this.lineView.x*.14+this.chaseView.x*.072)
+    const boom=(this.zoom+this.towZoom.x*.85+singlesFrame*(portrait?.92:.67)+this.pitchWidth.x*matchFrame+matchFrame*(portrait?2.82:2.44)+(cabin?ride*mount!.wheelbase*1.22:0))*(portrait?walkFrame.portraitReach:1)*(1+.24*ride-.28*sit-.584*flank-.059*basket)*(1-.44*dive)*(1-framing)*(1+this.lineView.x*.14+this.chaseView.x*.072)
     const baseBoom=boom+frame*(Math.min(boom,2.82+.66*Number(portrait))-boom)+place*(Math.min(boom,2.46+.44*Number(portrait))-boom)+door*(Math.min(boom,4.45)-boom)
     const shoulderD=baseBoom-tight*Math.max(0,baseBoom-(1.65+.082*narrow)*clamp(this.zoom/5.25,.76,1.49))
     const reachD=shoulderD+focus*(Math.min(shoulderD,2.13+.76*narrow)-shoulderD)
     const horizontal=reachD+lock*(Math.min(reachD,3.56+.56*narrow)-reachD)
-    const armPitch=pitch-.205-Math.min(.23,this.towZoom.x*.065)-.037*singlesFrame-.24*matchFrame-.11*wideBall+.188*profileSeat-.128*flank+.084*focus+.177*dive+.124*this.lineView.x-.286*this.fallView.x+(cabin?.094*ride:0)
+    const armPitch=pitch-walkFrame.drop-Math.min(.23,this.towZoom.x*.065)-.037*singlesFrame-.24*matchFrame-.11*wideBall+.188*profileSeat-.128*flank+.084*focus+.177*dive+.124*this.lineView.x-.286*this.fallView.x+(cabin?.094*ride:0)
     const around=peek*(portrait?.59:.736),arm=horizontal*Math.cos(armPitch)
     // LEONIDA's camera looks down at positive pitch. Resolve this boom
     // with the same campus roof and wall sweeps as vehicles and free look.
@@ -1190,9 +1191,9 @@ export class View{
     const bars=.427-.043*narrow+.080*cart*(1-narrow)+Math.min(.106,.52*nearGrip)*(slope+.78*descent)+(.119+.115*narrow)*climb
     const cradlePitch=handPitch*carry+(!a.held?(restPitch-handPitch)*accepting:0)
     const lower=(ride*(cabin?.125:bars)+.044*sit+cradlePitch+.137*swim*(1-carry))*(1-low)
-    const angle=first?Math.max(-1.49,pitch-lower):orbitPitch+.064-.044*dive-(cabin?.043*ride:0)
+    const angle=first?Math.max(-1.49,pitch-lower):orbitPitch+walkFrame.rise-.044*dive-(cabin?.043*ride:0)
     const wet=first?this.activePlayer.diving*carry*narrow:0
-    let fov=(portrait?67:54)+(first?13+ride*(14+10.8*narrow+4*slope+(4.7+2.8*narrow)*climb)+carry*(20+4*narrow)+2*(1-ride)*(1-carry):2)+Math.abs(speed)*ride*.58
+    let fov=(portrait?walkFrame.tallFov:walkFrame.wideFov)+(first?11+ride*(14+10.8*narrow+4*slope+(4.7+2.8*narrow)*climb)+carry*(20+4*narrow)+2*(1-ride)*(1-carry):0)+Math.abs(speed)*ride*.58
     fov+=6.5*matchFrame
     if(first)fov+=9*cart*(1-narrow)
     fov+=this.lineView.x*(first?6:5.3)+this.chaseView.x*(first?2.4:5.2)

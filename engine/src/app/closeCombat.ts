@@ -135,6 +135,6 @@ export class CloseCombat {
     const goal=this.tracker.track(this.player,this.locked,dt).yaw
     const error=wave(goal-yaw)
     if(Math.abs(error)<.00012)return goal
-    return yaw+clamp(error*(1-Math.exp(-dt*24)),-dt*8.2,dt*8.2)
+    return yaw+clamp(error*(1-Math.exp(-dt*5.6)),-dt*1.24,dt*1.24)
   }
 }

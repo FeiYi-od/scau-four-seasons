@@ -7,6 +7,7 @@ import {traffic} from './encounters'
 import {activities} from './activities'
 import {bodyCue} from './partner'
 import {activityLens} from './activityLens'
+import {exchangePitch} from '../../src/systems/walkFrame'
 import {seatAngle} from './seatAngle'
 import {actorHeight} from '../../src/systems/stance'
 import type {AvatarFrame} from '../../src/view/avatar'
@@ -51,7 +52,7 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    const a=w.actor,s=runtime.game(),p=s.p
    const q:Vec=[p.x,p.y,p.z]
    const delta:Vec=[p.x-a.p[0],p.y-a.p[1],p.z-a.p[2]]
-   a.p=q;a.yaw=wave(input.yaw+Math.PI);a.pitch=-input.pitch
+   a.p=q;a.yaw=wave(input.yaw+Math.PI);a.pitch=exchangePitch(input.pitch,input.first)
    if(initial||!a.facing)a.facing=face(p.yaw+Math.PI)
    else {a.facing.yaw=wave(p.yaw+Math.PI);a.facing.rate=p.turn}
    a.grounded=p.grounded
@@ -73,7 +74,7 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    p.yaw=wave((a.facing?.yaw??a.yaw)+Math.PI)
    input.yaw=wave(a.yaw+Math.PI)
    if(!keepCamera)view.first=false
-   input.first=view.first;input.pitch=-a.pitch
+   input.first=view.first;input.pitch=exchangePitch(a.pitch,view.first)
    p.vx=a.v[0];p.vy=a.v[1];p.vz=a.v[2];p.grounded=a.grounded;p.helmet=a.helmet
    p.low=!!a.stance?.low;p.crouchPhase=a.stance?.phase??0
    s.refresh()
@@ -82,17 +83,14 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
  // anchor or share card. Adopt that pose before writing the first frame.
  if(!courtyard){
    arrive()
-   // Match the campus opening boom. The chase lens looks directly down
-   // that boom, while the campus camera adds its own orbit offset.
    input.distance=view.zoom
-   input.pitch=Math.min(1.14,input.pitch+.205)
  }
  write(true)
  const blend=activityLens(w,view)
  view.movementBlend=blend
  const seatView=seatAngle(w)
  function campusPose(f:AvatarFrame,origin:Vec){
-   view.movementLens=activity.waterLens
+   view.movementLens=activity.followLens
    view.movementSeatView=seatView(view.first||view.reducedMotion)
    runtime.campusFrame(f,origin)
    view.landscape?.focus(w.actor.p,0)
@@ -123,7 +121,7 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    ridingLocal:()=>runtime.game().onBoard,
    exitRide:()=>{const s=runtime.game();if(s.trip?s.trip.enter:s.ride)s.interact()},
    yieldVehicle:runtime.yieldVehicle,spillRide:runtime.spillRide,passengerChanged:alignSeat,restored:reset,
-   look(yaw,pitch){input.yaw=wave(yaw+Math.PI);input.pitch=-pitch;input.lastLook=runtime.game().time},
+   look(yaw,pitch){input.yaw=wave(yaw+Math.PI);input.pitch=exchangePitch(pitch,input.first);input.lastLook=runtime.game().time},
    handsBusy:()=>{
    const s=runtime.game()
    return !!(s.onBoard||s.shutting||s.p.climb||s.p.seat)

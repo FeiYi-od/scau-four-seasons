@@ -9,6 +9,7 @@ import type {Foley} from './foley'
 import {onSite} from './web'
 import {clamp} from './ground'
 import {followInput} from './lens'
+import {exchangePitch} from '../../src/systems/walkFrame'
 import {site} from './court'
 import {motionHz} from './presentation'
 
@@ -20,12 +21,14 @@ export class Controls{
  private native?:CampusInput
  private brake=false
  private muted=false
+ private freeLook=()=>false
  private read?:()=>Game
  constructor(private audio:Foley){}
  clear(){this.action=[];this.brake=false}
  bind(native:CampusInput,hud:HUD,view:View,game:()=>Game,blocked:()=>boolean,activity=(_pickup=false)=>false,campus=()=>false){
    this.native=native;this.read=game;view.zoom=this.distance
    if(onSite)this.audio.library=hud.sound.library
+   this.freeLook=()=>!!(view.phoneLens||view.phone||view.suspended||view.transit?.active)
    const unlock=()=>this.audio.unlock()
    window.addEventListener('keydown',unlock,{capture:true})
    window.addEventListener('pointerdown',unlock,{capture:true})
@@ -63,7 +66,10 @@ export class Controls{
    this.sync=()=>{
      this.behind=view.lookBehind
      if(this.first!==view.first){
-       this.first=view.first;this.pitch=this.first?.06:.205;this.lastLook=-10
+       // C changes the eye, not the aim. Preserve even a custom up/down
+       // look when returning from the other view or a film shot.
+       this.pitch=exchangePitch(exchangePitch(this.pitch,this.first),view.first)
+       this.first=view.first
      }
      if(this.muted===hud.sound.enabled)this.audio.mute(this.muted=!hud.sound.enabled)
    }
@@ -123,7 +129,10 @@ export class Controls{
    const n=this.native
    const sample=n?.motionSample(game.ride&&!game.rear,1/motionHz)
    if(sample&&(sample.dx||sample.dy)){
-     this.yaw-=sample.dx;this.pitch=clamp(this.pitch+sample.dy,-.6,1.14);this.lastLook=game.time
+     this.yaw-=sample.dx
+     const gaze=exchangePitch(this.pitch,this.first)-sample.dy
+     this.pitch=exchangePitch(clamp(gaze,-1.25,.74),this.first)
+     this.lastLook=game.time
    }
    if(sample)this.distance=sample.zoom
    const key=(...v:string[])=>Number(v.some(k=>n?.keys.has(k)))
@@ -136,5 +145,5 @@ export class Controls{
    return {...(guide??{left:clamp(left,-1,1),move:clamp(move,-1,1),brake}),
      run:!!sample?.run||Math.hypot(x,y)>.79||!!key('ShiftLeft','ShiftRight'),yaw:this.yaw,actions}
  }
- ui(game:Game,dt:number){this.sync();followInput(this,game,dt)}
+ ui(game:Game,dt:number){this.sync();if(!this.freeLook())followInput(this,game,dt)}
 }

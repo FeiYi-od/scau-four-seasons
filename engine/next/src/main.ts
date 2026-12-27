@@ -186,7 +186,7 @@ async function run(){
    carShadow.position.set(c.x,c.y+.024,c.z);carShadow.rotation.set(c.pitch*.4,c.yaw,c.roll*.4,'YXZ')
    updateActor(s,s.p,dt,activity)
    camera.aspect=canvas.width/canvas.height
-   if(!activity||host.view.movementLens)cameraView(s,dt,activity?host.w.actor.water:undefined,owner)
+   if(!activity||host.view.movementLens)cameraView(s,dt,activity?host.w.actor.water:undefined,owner,host.view.reducedMotion?0:activity?.guard)
    audio.update({...s.p,transferring:!!s.trip,index:s.seatIndex,yaw:input.yaw,car:c,inside:s.ride&&(!s.mount||s.mount.kind==='car'||s.mount.kind==='bus'),indoor:s.p.z<546&&s.p.z>493||Math.abs(s.p.x-site.depot[0])<5})
  }
  const stats=()=>({ready,frames,errors:[],calls:renderer.info.render.calls,tri:renderer.info.render.triangles,render:renderer.getContext().getParameter(7937)})

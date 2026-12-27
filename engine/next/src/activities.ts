@@ -10,16 +10,20 @@ import type {AvatarFrame} from '../../src/view/avatar'
 import type {Game} from './sim'
 import {delta} from './ground'
 import {campusScale} from './locomotion'
+import {exchangePitch} from '../../src/systems/walkFrame'
 import type {Controls} from './controls'
 
 export function activities(w:World,get:()=>Game,input:Controls){
- let active=false,release=0,pushing=0,shoreUntil=0
+ let active=false,useCampusLens=false,release=0,pushing=0,shoreUntil=0
  let primary:string|undefined,secondary:string|undefined,droppedAt=-Infinity
  const atDoor=(s:Game)=>!!(s.parked||s.canEnter(s.p)||s.canEnter(s.p,true))
  const free=(s:Game)=>!s.onBoard&&!s.shutting&&!s.p.seat&&!s.p.climb
- function hands(){
+ function hands(){return !!w.state.melee||specialFrame()}
+ // Hand the motor to the campus for a dodge or strike without also
+ // changing the camera. Only activities with their own shot need it.
+ function specialFrame(){
    const a=w.actor,b=w.state
-   return !!(b.melee||b.ragdoll||a.stumble||a.held||a.loading||a.reach||a.device||a.dribble||a.racket||a.tether||a.flight||
+   return !!(b.ragdoll||a.stumble||a.held||a.loading||a.reach||a.device||a.dribble||a.racket||a.tether||a.flight||
     a.righting||a.riding||a.seated||a.transition||b.badminton||b.collection?.lifting||b.social?.intro?.handoff||
     b.training||b.football||b.footRun)
  }
@@ -50,13 +54,18 @@ export function activities(w:World,get:()=>Game,input:Controls){
    return true
  }
  let lastX=NaN,lastZ=NaN
- function reset(){release=pushing=shoreUntil=0;active=false;lastX=lastZ=NaN;primary=secondary=undefined;droppedAt=-Infinity}
+ function reset(){release=pushing=shoreUntil=0;active=useCampusLens=false;lastX=lastZ=NaN;primary=secondary=undefined;droppedAt=-Infinity}
  function begin(shared=false){
    const s=get(),p=s.p,a=w.actor
    if(!free(s)){reset();return false}
    const occupied=shared||hands()
    if(a.held){primary=a.held;secondary=a.device?.offhand?.id}
-   if(occupied)release=24
+   if(occupied){
+     // Keep a prop’s release framing until the motor takes over. Do not
+     // use the last item id: it outlives its camera for pickup priority.
+     useCampusLens=specialFrame()
+     release=24
+   }
    else if(release>0){
      // An item just put down often remains the closest reachable prop.
      // Don't let its pickup prompt steal a door or a passenger seat.
@@ -95,7 +104,7 @@ export function activities(w:World,get:()=>Game,input:Controls){
    p.air=+!a.grounded
    p.stride.phase=((a.stride??.217)-p.stride.contactShift+1)%1
    if(a.grounded&&!a.water?.swimming)p.last=p.point()
-   input.yaw=delta(a.yaw+Math.PI);input.pitch=-a.pitch
+   input.yaw=delta(a.yaw+Math.PI);input.pitch=exchangePitch(a.pitch,input.first)
  }
  // Focus is intentionally sampled with the existing prompt cadence and
  // on an actual key edge, never by scanning the whole fleet at 90 Hz.
@@ -126,7 +135,7 @@ export function activities(w:World,get:()=>Game,input:Controls){
       (focus.id===primary||focus.id===secondary)&&atDoor(s))return false
    return true
  }
- return {begin,follow,reset,prompt,get waterLens(){return inWater()},get active(){return active}}
+ return {begin,follow,reset,prompt,get followLens(){return inWater()||!useCampusLens&&!specialFrame()},get active(){return active}}
 }
 
 // Local coordinates are in unscaled bone space. Plain vectors are

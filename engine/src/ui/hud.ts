@@ -646,6 +646,7 @@ export class HUD{
     }
     if(this.photo){
       if(['phone','map','help','escape','end-photo','photo-roll'].includes(name)){
+        c.endViewfinder()
         this.finder.leave()
         this.cache.play.hidden=this.muted
         if(name==='phone'||name==='photo-roll')this.open(name==='phone'?'home':'album')

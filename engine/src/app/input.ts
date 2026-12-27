@@ -3,6 +3,7 @@ import {meleeCooldown,meleeDuration} from '../systems/strike'
 import type {MeleeOp} from '../systems/melee'
 import type {View} from '../view/scene'
 import {clamp,look,plane,wave} from '../kernel/math'
+import {panSensor} from '../systems/phoneAim'
 import {walkStick} from '../systems/pace'
 import {AutoDrive} from '../systems/autodrive'
 import {driveTarget} from '../systems/riding'
@@ -101,7 +102,14 @@ export class Controls{
     const pad=this.pad
     if(!pad.looking||!this.view.phoneLens&&pad.down('rs'))return
     const {x,y}=pad.right,rate=dt*this.sensitivity*(.35+.65*Math.hypot(x,y))
-    this.dx+=x*3.15*rate;this.dy+=y*2.05*rate
+    this.pan(x*3.15*rate,y*2.05*rate)
+  }
+  private pan(dx:number,dy:number){
+    if(this.view.phoneLens){
+      panSensor(this.view.phoneLens,this.w.actor,dx,dy)
+      return
+    }
+    this.dx+=dx;this.dy+=dy
     this.lookTime=1.25
   }
   motionSample(driving=false,dt=0){
@@ -766,6 +774,12 @@ export class Controls{
     this.shot=this.drag=null
     this.dx=this.dy=0
   }
+  endViewfinder(){
+    // Escape can arrive before pointerup. End just that drag, leaving
+    // the walking keys and joystick in the player's hands.
+    this.drag=null;this.dx=this.dy=0
+    this.pad=neutral;this.reader.reset()
+  }
   lock(){this.mouse.toggle()}
   reset(keepWalk=false){
     this.view.shuttleRadio.reset()
@@ -899,9 +913,7 @@ export class Controls{
   }
   private turnBy(dx:number,dy:number,touch:boolean){
     const d=screenDelta(dx,dy)
-    this.dx+=d.x*(touch?.0063:.00345)*this.sensitivity
-    this.dy+=d.y*(touch?.0038:.0026)*this.sensitivity
-    this.lookTime=1.25
+    this.pan(d.x*(touch?.0063:.00345)*this.sensitivity,d.y*(touch?.0038:.0026)*this.sensitivity)
   }
   phoneLook(dx:number,dy:number,touch:boolean){
     if(this.phoneWalk)this.turnBy(dx,dy,touch)
@@ -1009,7 +1021,10 @@ export class Controls{
     const dx=dt*(turn*(flying?2.87:2.2)+bank*1.72)
     const dy=this.footballKeys.classic?0:(down('ArrowDown')-down('ArrowUp'))*dt*1.38
     let yaw=a.yaw-this.dx-dx
-    if(this.fight.guarding)yaw=this.fight.bearing(this.w,yaw,dt)
+    // Standing guard should not turn the camera towards a passer-by.
+    // Only assist an intentional strafe, and yield immediately to look.
+    if(this.fight.guarding&&Math.abs(x)>.08&&!turn&&!dy&&!this.dx&&!this.dy&&
+      this.lookTime<=0&&!this.view.first&&!this.view.reducedMotion)yaw=this.fight.bearing(this.w,yaw,dt)
     if(this.alignBall>0){
       if(dx||dy||this.dx||this.dy)this.alignBall=0
       const c=this.w.football.context()
