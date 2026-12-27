@@ -122,6 +122,20 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
   const live=$('.live'),scene=$('.scene'),canvas=$<HTMLCanvasElement>('.preview')
   const abort=new AbortController(),signal=abort.signal
   const actors=$<HTMLSelectElement>('#who'),motion=$<HTMLSelectElement>('#motion')
+  // The separate fitting room has its own #credits view. In a campus page
+  // opening that fragment instead would create another WebGL game and room.
+  if(o.loadSteps){
+    const link=$<HTMLAnchorElement>('.lab-note a')
+    const notice=document.getElementById('wushan-notice')
+    if(notice){
+      let url=''
+      link.addEventListener('click',()=>{
+        url||=URL.createObjectURL(new Blob([notice.textContent??''],{type:'text/plain;charset=utf-8'}))
+        link.href=url
+      })
+      signal.addEventListener('abort',()=>{if(url)URL.revokeObjectURL(url)},{once:true})
+    }else link.href='./NOTICE.txt'
+  }
   const compare=btn('compare')
   const file=$<HTMLInputElement>('#file'),seed=$<HTMLInputElement>('#seed'),amount=$<HTMLInputElement>('#amount')
   const library=models?modelEditor(models,$('.external'),$('.shelfList')):undefined
@@ -203,7 +217,9 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
     if(!lab){
       if(!o.loadSteps||destroyed)throw Error('这里没有可供预览的动作库')
       const key=btn('lab-open')
+      const text=key.querySelector('span')!
       key.disabled=true;key.setAttribute('aria-busy','true')
+      const pending=window.setTimeout(()=>{text.textContent='载入中'},180)
       try{
         lab=await (loading??=o.loadSteps().then(sets=>{
           if(destroyed)throw Error('工坊已关闭')
@@ -212,6 +228,7 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
           return movementControls(root,stage,sets,toolbar)
         }))
       }finally{
+        clearTimeout(pending);text.textContent='动作'
         loading=undefined
         key.disabled=false;key.removeAttribute('aria-busy')
       }
