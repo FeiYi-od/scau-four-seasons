@@ -91,6 +91,37 @@ export function descend(d:Descent,p:Vec,altitude:number,elapsed:number,opening:n
   return velocity
 }
 
+// Rivals use the same drag, opening, brake and flare curves as the player.
+// They have no second physics world. Each approaches one prevalidated walking
+// node and stops there. Neither the player's altitude nor a frame skip can
+// abruptly change the entire field's height or force an early touchdown.
+export function approachRun(line:AirRoute,id:number,p:Vec,heading:number){
+  const state=boarding(line),spread=Math.sin(id*2.25)
+  const length=173+spread*13
+  p[0]+=Math.sin(heading)*length
+  p[2]+=Math.cos(heading)*length
+  state.heading=wave(heading+spread*.124)
+  state.sink=1
+  return {state,openAt:autoOpen+spread*10,elapsed:0,deploy:-1,release:0,landedAt:-1}
+}
+export type ApproachRun=ReturnType<typeof approachRun>
+const neutral:Vec=[0,0,0]
+export function flyApproach(run:ApproachRun,p:Vec,site:Vec,clock:number){
+  if(run.landedAt>=0)return true
+  const d=run.state,height=p[1]-site[1]
+  if(run.deploy<0&&height<=run.openAt){
+    run.deploy=run.elapsed
+    run.release=d.sink
+  }
+  const speed=descend(d,p,height,run.elapsed,run.deploy<0?-1:run.elapsed-run.deploy,run.release,neutral,site,true)
+  run.elapsed+=DT
+  p[0]+=speed[0]*DT;p[2]+=speed[2]*DT;p[1]-=d.sink*DT
+  if(p[1]>site[1])return false
+  p[0]=site[0];p[1]=site[1];p[2]=site[2]
+  run.landedAt=clock
+  return true
+}
+
 // Clip a chord through the chosen landmark against the actual terrain extent.
 // Always approach from the longer end, leaving enough room to glide.
 export function itinerary(net:Network,drop:Drop,rand:()=>number):AirRoute{
@@ -148,6 +179,31 @@ function approachClear(w:World,start:Vec,goal:Vec){
     previous=next
   }
   return true
+}
+// Forecast only on an explicit handoff. Fly a copy through the same turn,
+// brake and flare equations, checking short chords against roof / facade
+// cover. A failed request must leave the pilot and manual marker untouched.
+export function canRejoin(w:World,descent:Descent,goal:Vec,steep:boolean){
+  const start=w.actor.p,height=start[1]-goal[1]
+  if(descent.inflation<1||height<14||plane(start,goal)>height*2.4)return false
+  const cover=w.space.navigation.outdoor!.data.cover,d={...descent}
+  const free:Vec=[0,0,0]
+  let p=start,prev:Vec=[start[0],start[1]+.9,start[2]]
+  for(let i=1;i<=60/DT;i++){
+    const alt=p[1]-groundAt(w,p)
+    if(alt<.1&&plane(p,goal)>1)return false
+    const v=descend(d,p,alt,2,2,0,free,goal,steep)
+    v[1]-=G*DT
+    p=vadd(p,v,DT)
+    const final=p[1]-goal[1]<.1
+    if(i%24===0||final){
+      const next:Vec=[p[0],p[1]+.9,p[2]]
+      if(cover?.cast(prev,next)||w.physics.cast(prev,next,.58,['player']))return false
+      if(final)return plane(p,goal)<1
+      prev=next
+    }
+  }
+  return false
 }
 export function landingAt(w:World,net:Network,x:number,z:number,origin?:Vec):Drop|undefined{
   const road=w.space.navigation.outdoor!,g=road.roads

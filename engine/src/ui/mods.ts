@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import type {ModSpace,Change} from '../mods/runtime'
 import {esc,ico} from './icons'
-import {appRow,appTile,mark as badge,gitMark} from './appMarks'
+import {appRow,appTile,mark as badge} from './appMarks'
 type Index=ReturnType<ModSpace['status']>
 type App=Index['apps'][number]
 
@@ -9,8 +9,8 @@ function mark(a:App){
   return '<i aria-hidden="true" data-badge="'+esc(a.icon)+'" class="mod-mark">'+(badge(a.icon)||badge('mods'))+'</i>'
 }
 function shortcut(a:App,index:Index){
-  const available=!!a.active&&!a.stale&&!(index.roomLocked&&a.mode==='solo')
-  const action=(available?'mods-launch:':'mods-detail:')+a.id
+  const available=!!a.active&&!a.stale&&!(index.roomLocked&&(a.mode==='solo'||a.mode==='local'))
+  const action=(available&&!index.job?'mods-launch:':'mods-detail:')+a.id
   const label=a.stale?'需要更新':!a.enabled?'已停用':!available?'已暂停':''
   return {available,action,label}
 }
@@ -19,13 +19,19 @@ const size=(n:number)=>n>=1048576?(n/1048576).toFixed(2)+' MB':Math.ceil(n/1024)
 function button(act:string,title:string,cls='',disabled=false,aria=title){
   return '<button type="button" data-action="mods-'+esc(act)+'" class="mod-button '+cls+'" aria-label="'+esc(aria)+'"'+(disabled?' disabled':'')+'>'+esc(title)+'</button>'
 }
+type Transfer=NonNullable<Index['job']>
+const inProgress=(a:App,job:Index['job'])=>job?.id===a.id&&job.total>0
+const percentage=(job:Transfer)=>job.total?Math.min(100,Math.floor(100*job.done/job.total)):0
+function meter(a:App,job:Transfer){
+  const pct=percentage(job)
+  return '<i class="mod-meter" role="progressbar" aria-label="正在安装'+esc(a.title)+'" aria-valuenow="'+pct+'" style="--loaded:'+pct+'%"></i>'
+}
 function main(a:App,index:Index,detail=false){
   const {job,roomLocked}=index
   if(job?.id===a.id){
     if(job.cancellable){
-      const progress=job.total?Math.floor(100*job.done/job.total):0
       return '<button type="button" data-action="mods-cancel" class="mod-button downloading" aria-label="取消下载">'+
-        '<i class="mod-meter" role="progressbar" aria-label="正在安装'+esc(a.title)+'" aria-valuenow="'+progress+'" style="--loaded:'+progress+'%"></i></button>'
+        meter(a,job)+(detail?'<span>取消下载</span>':'')+'</button>'
     }
     return button('wait','处理中','',true)
   }
@@ -36,40 +42,49 @@ function main(a:App,index:Index,detail=false){
 }
 function progress(index:Index){
   const {job,error}=index
-  return '<div class="mod-feedback" role="status" aria-live="polite">'+(error?'<p>'+esc(error)+'</p>':
-    job?.total?'<span class="mod-transfer">正在安装 · '+size(job.done)+' / '+size(job.total)+'</span>':'')+'</div>'
+  const app=index.apps.find(a=>a.id===job?.id)
+  return '<div class="mod-feedback" role="status" aria-live="polite">'+(error?'<p'+(error==='已取消安装'?' class="mod-cancelled"':'')+'>'+esc(error)+'</p>':
+    job?.total&&app?'<span class="mod-transfer">正在安装'+esc(app.title)+'<span aria-live="off">'+size(job.done)+' / '+size(job.total)+'</span></span>':'')+'</div>'
 }
 
 export class AppShelf{
   private filter=false
   private focus=''
   private remove=false
-  private since=0
-  constructor(private mods:ModSpace,private refresh:()=>void){
+  private transferring=false
+  constructor(private mods:ModSpace,private refresh:()=>void,private blocked:(id:string)=>void){
     let pending=0
     mods.change=()=>{
       if(pending)return
       pending=requestAnimationFrame(()=>{
         pending=0
         const job=mods.status().job
-        if(job?.cancellable&&job.done&&this.since&&job.done!==job.total){
-          const meter=document.querySelector<HTMLElement>('#handset .mod-meter')
-          if(meter){
-            const pct=Math.floor(100*job.done/job.total)
-            meter.style.setProperty('--loaded',pct+'%')
-            meter.setAttribute('aria-valuenow',String(pct))
-            const text=document.querySelector('#handset .mod-transfer')
-            if(text)text.textContent='正在安装 · '+size(job.done)+' / '+size(job.total)
-            return
+        if(job?.cancellable&&this.transferring){
+          // Keep the button under a finger stable. A filtered-out download
+          // and the directory can have no visible meter at all.
+          const m=document.querySelector<HTMLElement>('#handset .mod-meter')
+          if(m){
+            const pct=percentage(job)
+            m.style.setProperty('--loaded',pct+'%')
+            m.setAttribute('aria-valuenow',String(pct))
           }
+          const text=document.querySelector('#handset .mod-transfer span')
+          if(text)text.textContent=size(job.done)+' / '+size(job.total)
+          return
         }
-        this.since=job?1:0;refresh()
+        this.transferring=!!job?.cancellable
+        refresh()
       })
     }
   }
   icons(){
-    const index=this.mods.status()
-    return index.apps.filter(a=>a.installed).map(a=>{
+    const index=this.mods.status(),{job}=index
+    return index.apps.filter(a=>a.installed||inProgress(a,job)).map(a=>{
+      if(job&&inProgress(a,job)){
+        return appTile('mods-detail:'+a.id,'cube',a.title,a.icon)
+          .replace('class="app-tile"','class="app-tile installing" data-mod="'+esc(a.id)+'" aria-description="安装中，打开查看进度"')
+          .replace('</button>',meter(a,job)+'</button>')
+      }
       const {action,label}=shortcut(a,index)
       return appTile(action,'cube',a.title,a.icon).replace('class="app-tile"',
         'class="app-tile installed'+(label?' sleeping':'')+'" data-mod="'+esc(a.id)+'"'+
@@ -96,7 +111,7 @@ export class AppShelf{
     if(name==='mods-keep'){this.cancelRemoval();return}
     if(name==='mods-remove'){this.remove=true;this.refresh();return}
     if(name==='mods-launch'){
-      try{this.mods.launch(id)}catch{/* retained in the app status */}
+      try{this.mods.launch(id)}catch{this.blocked(id)}
       return
     }
     const action=name.slice(5) as Change
@@ -126,21 +141,25 @@ export class AppShelf{
     return '<section class="mod-space"><nav aria-label="应用列表">'+segment(false)+segment(true)+'</nav>'+progress(index)+
       (rows?'<div class="mod-list">'+rows+'</div>':'<div class="mod-empty">'+ico('unbox')+'<b>还没有安装应用</b>'+button('all','发现玩法')+'</div>')+
       (installed.length?'<footer>本机占用 '+size(index.storageBytes)+(installed.some(a=>a.shared.length)?' · 含共享组件':'')+'</footer>':offline()?'<footer>可从 apps 文件夹导入配套文件</footer>':'')+
-      (this.filter?'':'<button class="mod-contribute" data-action="github">'+gitMark+'在 GitHub 参与共建'+ico('more')+'</button>')+'</section>'
+      '</section>'
   }
-  info(){
+  info(touch:boolean){
     const index=this.mods.status(),a=index.apps.find(r=>r.id===this.focus)
     if(!a)return ''
     const locked=index.roomLocked&&a.mode==='room'
     const description=a.shared.map(d=>esc(d.title)+' · '+(d.installed?'已安装':size(d.bytes))).join('、')
     const bytes=offline()&&(!a.installed||a.stale)?'从 apps 文件夹选择 '+esc(a.id)+'.wsmod':a.installed&&!a.stale?'应用大小 '+size(a.bytes):'需下载 '+size(a.downloadBytes)
-    return '<section class="mod-space mod-info"><header>'+mark(a)+'<div><b>'+esc(a.title)+'</b><small>'+esc(a.author)+' · '+esc(a.version)+'</small></div></header>'+
+    const state=a.stale?'待更新':a.installed?a.active?'已启用':a.enabled?'已暂停':'已停用':''
+    const controls=touch&&a.touchControls?a.touchControls:a.controls
+    return '<section class="mod-space mod-info" data-art="'+esc(a.icon)+'"><header>'+mark(a)+
+      '<div><b>'+esc(a.title)+'</b><small>'+esc(a.summary)+'</small></div></header>'+
+      '<div class="mod-credit"><span>'+esc(a.author)+'</span><span>v'+esc(a.version)+(state?' · '+state:'')+'</span></div>'+
       progress(index)+(this.remove?
         '<div class="mod-confirm"><b>卸载'+esc(a.title)+'？</b><p>本机进度会保留。其他应用仍在使用的组件也会留下。</p><div>'+
         button('keep','取消')+button('uninstall:'+a.id,'确认卸载','danger')+'</div></div>':
         '<div class="mod-actions">'+main(a,index,true)+(a.installed&&a.enabled&&!a.stale?button('disable:'+a.id,'停用','',!!index.job||locked):'')+'</div>')+
       (index.roomLocked&&['room','solo','local'].includes(a.mode)?'<p class="mod-hint">'+(locked?'离开房间后可更改联机玩法。':'离开房间后可使用这个单人应用。')+'</p>':'')+
-      '<p>'+esc(a.description)+'</p><h3>操作</h3><p>'+esc(a.controls)+'</p><footer>'+bytes+
+      '<p>'+esc(a.description)+'</p><h3>'+(touch?'触屏操作':'操作')+'</h3><p>'+esc(controls)+'</p><footer>'+bytes+
       (description?'<br>共享组件 · '+description:'')+'</footer>'+
       (!this.remove&&a.installed?button('remove:'+a.id,'卸载应用','remove',!!index.job||locked):'')+'</section>'
   }

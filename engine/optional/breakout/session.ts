@@ -9,11 +9,13 @@ import {inGarage,people} from './rules'
 import {Round} from './match'
 import {scenario} from './view'
 import {display} from './hud'
-import {soundEffects} from './audio'
+import {airSound,soundEffects} from './audio'
 import {panels} from './panels'
 import {bag,catalogue,manage,deploy,finish,PersonalStore,type Tally} from './profile'
 import {availability,type Cache,type Pace} from './rules'
 import './breakout.css'
+import './flight.css'
+import './ground.css'
 
 declare const __OUTING_LANES__:Lanes
 
@@ -34,9 +36,10 @@ export function session(h:ExtraHost):Extension{
     scene?.dispose();scene=undefined
     hud?.dispose();hud=undefined
     w.activityAllows=undefined
-    m=undefined;box=undefined;destination=undefined;report=undefined
+    wind=undefined;m=undefined;box=undefined;destination=undefined;report=undefined
   }
   function leave(){clear();active=false;h.exit()}
+  let wind:(()=>void)|undefined
   function render(){
     const p=account.data
     let body=''
@@ -54,12 +57,15 @@ export function session(h:ExtraHost):Extension{
         break
       case 'play':return
     }
-    const y=panel.querySelector('.bag-content,.wo-stops')?.scrollTop??0
+    const scrollable=['.bag-bins','.bag-content','.wo-stops']
+    const offsets=scrollable.map(selector=>panel.querySelector(selector)?.scrollTop??0)
     const focused=panel.contains(document.activeElement)?(document.activeElement as HTMLElement).dataset.bag:undefined
     panel.innerHTML=body
     if(focused)panel.querySelector<HTMLButtonElement>('[data-bag="'+CSS.escape(focused)+'"]')?.focus({preventScroll:true})
-    const scroll=panel.querySelector('.bag-content,.wo-stops')
-    if(scroll&&y)scroll.scrollTop=y
+    scrollable.forEach((selector,i)=>{
+      const list=panel.querySelector(selector)
+      if(list&&offsets[i])list.scrollTop=offsets[i]
+    })
   }
   function show(next:Screen){
     selected=''
@@ -95,8 +101,11 @@ export function session(h:ExtraHost):Extension{
       h.resetForActivity()
       const items={...account.data.loadout}
       m=new Round(w,lanes,inv,types,id,items,pace,seed,
-        (text,touch)=>notice(touch&&h.view.compact?touch:text),drop)
+        (text,touch,optional)=>{
+          if(!optional||h.hud.guided)notice(touch&&h.view.compact?touch:text)
+        },drop)
       m.onSound=soundEffects(h)
+      wind=airSound(h,m)
       scene=scenario(h,m);hud=display(h,m,chart)
       account.write(p=>deploy(p,id))
       show('play')
@@ -120,7 +129,7 @@ export function session(h:ExtraHost):Extension{
       if(op==='leave'&&!inv.moveItems(m.items,box.items,id,1,types,{slots:100,grams:100000}))notice('物资点已满')
       if(op==='gather'){
         const count=inv.collect(box.items,m.items,types,bag)
-        if(!Object.keys(box.items).length){show('play');notice('已装入 '+count+' 件物品');return}
+        if(!Object.keys(box.items).length){show('play');if(h.hud.guided)notice('已装入 '+count+' 件物品');return}
         notice('已装入 '+count+' 件，剩余物品超出容量')
       }
       if(!Object.keys(box.items).length)inBox=false
@@ -143,6 +152,7 @@ export function session(h:ExtraHost):Extension{
       case 'retry':settle();return
       case 'start':start();return
       case 'lower':case 'ground':case 'near':layer=op==='ground'?'campus':op;render();return
+      case 'perspective':if(screen==='play'&&m?.airborne)h.view.first=!h.view.first;return
       case 'holster':if(screen==='play')m?.toggleWeapon();return
       case 'vehicle':{
         if(!m||m.phase!=='play'||w.actor.transition||screen!=='map'&&screen!=='play')return
@@ -159,7 +169,7 @@ export function session(h:ExtraHost):Extension{
           layer=inGarage(spot.p)?'lower':'near'
           render()
         }
-        notice('已标记 '+spot.title+' · '+Math.round(plane(w.actor.p,spot.p))+' 米')
+        if(h.hud.guided)notice('已标记 '+spot.title+' · '+Math.round(plane(w.actor.p,spot.p))+' 米')
         return
       }
       case 'unpin':destination=undefined;render();return
@@ -175,6 +185,13 @@ export function session(h:ExtraHost):Extension{
         layer=id==='B'?'lower':'campus';render();return
       case 'map':case 'pause':case 'pack':
         if(m&&!m.result&&screen==='play')show(op);return
+      case 'rejoin':{
+        if(screen==='play'){
+          const reason=m?.rejoin()
+          if(reason)notice(reason)
+        }
+        return
+      }
       case 'jump':if(screen==='play')m?.jump();return
       case 'use':use();return
       case 'armor':case 'heal':if(screen==='play')m?.quickUse(op==='armor');return
@@ -221,7 +238,7 @@ export function session(h:ExtraHost):Extension{
         }
         return true
       }
-      const control=key==='KeyG'?'holster':key==='KeyF'?'vehicle':key==='KeyE'?'use':key==='KeyB'||key==='Tab'?'pack':key==='KeyM'?'map':
+      const control=key==='KeyG'?(m?.phase==='glide'?'rejoin':'holster'):key==='KeyF'?'vehicle':key==='KeyE'?'use':key==='KeyB'||key==='Tab'?'pack':key==='KeyM'?'map':
         ['Escape','KeyP','KeyH'].includes(key)?'pause':
         key==='Space'&&m?.phase!=='play'?'jump':key==='Digit1'?'heal':key==='Digit2'?'armor':''
       if(!control)return false
@@ -245,6 +262,7 @@ export function session(h:ExtraHost):Extension{
     afterStep(events){
       if(!m||screen!=='play')return
       m.after(events)
+      if(m.airborne)wind?.()
       if(m.result)settle()
       else if(destination?.vehicle&&w.actor.riding)destination=undefined
       else if(destination?.code&&availability(m.ports.find(e=>e.code===destination?.code)!,m.age,!!m.items.permit)==='closed'){
@@ -252,7 +270,7 @@ export function session(h:ExtraHost):Extension{
       }
     },
     draw(dt){if(m&&screen==='play'){scene?.draw(dt);hud?.paint(destination)}},
-    status(){return structuredClone({screen,pace,drop,drops:lanes.drops,profile:account.data,match:m?.status(),report,selected,box:box?.uid,destination:destination?.code??destination?.vehicle})},
+    status(){return structuredClone({screen,firstPerson:h.view.first,pace,drop,drops:lanes.drops,profile:account.data,match:m?.status(),report,selected,box:box?.uid,destination:destination?.code??destination?.vehicle})},
     dispose(){
       if(active&&m&&!report){
         if(!m.result)m.end('quit')

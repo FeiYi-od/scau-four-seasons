@@ -26,11 +26,20 @@ export class BinRide{
   shared?:{
     available:(id:string)=>boolean
     occupied:(id:string)=>boolean
+    trainFor:(id:string)=>readonly string[]|undefined
     interact:(id:string)=>void
     project:(save:Save)=>void
     reset:()=>void
   }
   constructor(private w:World){}
+  get place(){
+    const id=this.seat?.id
+    if(!id)return
+    const train=this.shared?.trainFor(id)??this.w.state.collection?.train
+    if(!train)return
+    const index=train.indexOf(id)
+    if(index>=0)return {position:index+1,total:train.length}
+  }
   target(){
     const w=this.w,s=w.state,a=s.actor,c=s.collection,p=w.physics
     if(!c||w.passengerSeat||w.movement?.handsBusy?.()||s.ragdoll||s.melee||c.lifting||a.riding||a.held||a.device||

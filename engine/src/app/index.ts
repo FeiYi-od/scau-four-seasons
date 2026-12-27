@@ -33,6 +33,7 @@ import {CampusRoom} from '../online/client'
 import {HUD} from '../ui/hud'
 import {loadJournal} from '../ui/stampArt'
 import './style.css'
+import '../ui/fieldControls.css'
 import '../ui/phone.css'
 import '../ui/football.css'
 import '../ui/worldMap.css'
@@ -328,7 +329,14 @@ async function start(){
   sim=then=performance.now()
   if(view.software&&!capture)setInterval(advance,24)
   Object.assign(window,{wushan:api})
-  if(mods&&(['apps','market','extensions'].includes(route)||params.get('open')==='apps'))input.onAction('mods')
+  // Routes may display an entry already in this world's catalogue. They never
+  // install or start it, or pass unrecognised fragments to the action router.
+  if(mods&&route.startsWith('apps/')){
+    const app=mods.status().apps.find(a=>a.id===route.slice(5))
+    input.onAction(app?'mods-detail:'+app.id:'mods')
+  }else if(mods&&(['apps','market','extensions'].includes(route)||params.get('open')==='apps'))input.onAction('mods')
+  else if(route==='phone')input.onAction('home')
+  else if(route==='wallpapers'||route==='github')input.onAction(route)
   else if(route==='atelier')hud.onAtelier?.()
   else if(params.get('open')==='map')hud.enterMap()
   else if(!courtyard&&!guest&&opening(route,params,!!student.seen,!!manifest.preview))admission.start()

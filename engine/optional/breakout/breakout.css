@@ -54,7 +54,11 @@
 .wo-sheet .wo-line nav{border:0;padding:0}
 .wo-wallet svg,.wo-cash svg{color:#be914a;width:19px;height:19px}
 .wo-ready,.wo-meta{margin-top:18px;padding-top:13px;border-top:1px solid var(--rule)}
-.wo-meta{font-size:13px;line-height:1.85;color:var(--soft)}
+.wo-meta{display:grid;gap:2px;font-size:13px;line-height:1.85;color:var(--soft)}
+.wo-use{display:flex;gap:10px;justify-content:space-between;align-items:center;margin:12px 0}
+.wo-sheet.bag-window .wo-use p{margin:0}
+.wo-use .wo-cash{white-space:nowrap}
+.wo-carry .bag-side .bag-choices{margin-top:4px}
 .wo-ready .bag-grid{margin:10px 0 0}
 .wo-ready .bag-grid .bag-item b{max-width:96%;font-size:11px;line-height:1.3;white-space:normal;overflow-wrap:anywhere}
 .wo-ready .bag-slot,.wo-ready .bag-item{min-height:66px}
@@ -85,34 +89,12 @@
 .wo-hud{--glass:#112e2ae6;--light:#e9f893;position:absolute;inset:0;pointer-events:none;color:#f8ffeb;text-shadow:0 2px 8px #001d1996;font-size:14px;line-height:1.45;font-weight:600}
 .wo-hud svg:not(.wo-map){width:18px;height:18px}
 .wo-hud kbd{padding:2px 5px;background:#f8fff2;color:#233c30;font:700 12px system-ui;text-shadow:none;white-space:nowrap}
-.wo-left,.wo-mini,.wo-life,.wo-clip,.wo-prompt,.wo-off{position:absolute;z-index:1;gap:6px;display:flex;flex-direction:column}
-.wo-hud .wo-mini{right:var(--right);top:var(--top);width:clamp(145px,14.7vw,210px);border-radius:14px;gap:0;overflow:hidden;background:var(--glass);border:2px solid #e7f4cd70;box-shadow:0 5px 22px #041f2029}
-.wo-mini span{font-size:12px;display:flex;align-items:center;justify-content:center;gap:10px;padding:8px}
+.wo-mini,.wo-prompt{position:absolute;z-index:1;display:flex;flex-direction:column;gap:6px}
+.wo-hud .wo-mini{right:var(--right);top:var(--top);padding:0;gap:0}
 .wo-hud .wo-mini .wo-map{width:100%;height:auto}
-.wo-left{top:var(--top);left:var(--left);align-items:flex-start}
-.wo-left>section,.wo-left>div,.wo-off,.wo-life,.wo-clip,.wo-prompt button,.wo-prompt>div{padding:10px 16px;border-radius:12px;background:var(--glass);border:1px solid #eaffdf26}
-.wo-left>section,.wo-off span,.wo-life>div,.wo-clip{display:flex;align-items:center;gap:6px}
-.wo-left>section b{color:var(--light);font-size:18px}
-.wo-left>div{padding:6px 13px}
-.wo-left>span{font-size:12px;padding:4px 11px;background:#13332cc4;border-radius:7px}
-.wo-off{top:var(--top);left:50%;transform:translateX(-50%);display:grid;grid-template-columns:auto auto;column-gap:12px;row-gap:3px;padding:9px 15px;text-align:center}
-.wo-off b{font-size:16px;color:var(--light)}
-.wo-off small{grid-column:1/-1}
-.wo-off i{font-style:normal;font-size:19px;line-height:1;color:#ffd265}
-.wo-off.storm{background:#822e20e8}
-.wo-life{left:var(--left);bottom:var(--bottom);width:clamp(220px,22vw,340px);gap:6px}
-.wo-life button,.wo-clip button{font-size:13px;color:#ebf4da;gap:8px;justify-content:flex-start}
-.wo-life>div>div,.wo-prompt>div:has(i){flex:1;padding:0;border:0;background:#a3b9a043;height:7px;border-radius:8px;overflow:hidden}
-.wo-life i,.wo-prompt>div i{display:block;height:7px;background:#bded7b;border-radius:8px}
-.wo-life>div:nth-child(2) i{background:#6dd9e9}
-.wo-life b{width:30px;text-align:right}
-.wo-life>button{margin-top:3px}
-.wo-clip{right:var(--right);bottom:var(--bottom);display:block;text-align:right}
-.wo-clip strong{font-size:30px;color:var(--light)}
-.wo-clip small{display:block;opacity:.87;margin:2px 0 5px}
-.wo-clip>div{display:flex;gap:14px;justify-content:flex-end;border-top:1px solid #cde1c54d;padding-top:6px}
-.wo-clip button{gap:5px;white-space:nowrap}
-.wo-clip button:hover kbd{background:var(--light)}
+.wo-prompt button,.wo-prompt>div{padding:10px 16px;border-radius:12px;background:var(--glass);border:1px solid #eaffdf26}
+.wo-prompt>div:has(i){padding:0;border:0;height:7px;border-radius:8px;overflow:hidden;background:#173741ae}
+.wo-prompt>div i{display:block;height:7px;background:#bded7b;border-radius:8px}
 .wo-map rect[data-bag]{cursor:pointer}
 .wo-map rect[data-bag]:hover{fill:#ffec8b}
 .wo-prompt{left:50%;transform:translateX(-50%);bottom:19%;min-width:168px;text-align:center}
@@ -133,10 +115,7 @@
   .wo-console{gap:11px;padding:16px}.wo-headline h2{font-size:22px}.wo-guide{gap:9px;padding:10px 0}.wo-footnote{margin-top:0}
   .wo-console .bag-btn{min-height:34px;padding:6px 7px;font-size:12px}.wo-launch .bag-btn.main{min-height:39px}
   .wo-atlas .wo-record{left:12px;right:12px;gap:6px}.wo-atlas .wo-record b{font-size:14px}
-  .wo-hud{font-size:12px}.wo-mini span{font-size:11px;padding:4px}.wo-hud .wo-mini{width:131px}
-  .wo-left>section,.wo-left>div,.wo-off,.wo-life,.wo-clip,.wo-prompt button{padding:6px 10px}
-  .wo-left>section b,.wo-off b{font-size:14px}.wo-prompt{bottom:24%}.wo-clip strong{font-size:21px}
-  .wo-left>span{font-size:10px}.wo-life{width:183px;gap:3px}.wo-life button,.wo-clip button{font-size:11px}
+  .wo-hud{font-size:12px}.wo-prompt{bottom:24%}
   .wo-sheet.bag-window{gap:10px}.wo-sheet.bag-window footer{display:flex;padding-top:9px}
 }
 @media(max-width:685px){
@@ -144,14 +123,9 @@
   .wo-place{left:16px;bottom:77px}.wo-place p,.wo-wordmark>svg,.wo-lobby .wo-wallet small,.wo-guide small{display:none}
   .wo-lobby header{gap:8px;padding:12px}.wo-lobby header .bag-btn{padding:6px 9px;font-size:12px}.wo-lobby .wo-wallet{font-size:14px}
   .wo-lobby .wo-wordmark h2{font-size:19px}.wo-wordmark small{font-size:8px}.wo-lobby .wo-guide{gap:6px}
-  .wo-atlas .wo-record{bottom:10px}.wo-off{top:146px}.wo-prompt{bottom:26%}.wo-left>section{font-size:10px;gap:4px}.wo-left>section svg{width:14px;height:14px}
-  .wo-hud .wo-mini{width:104px}.wo-clip small{display:none}.wo-sheet.bag-window footer{flex-wrap:wrap}.wo-ready{order:-1;margin-top:0}
+  .wo-atlas .wo-record{bottom:10px}.wo-prompt{bottom:26%}
+  .wo-sheet.bag-window footer{flex-wrap:wrap}.wo-ready{order:-1;margin-top:0}
 }
-@media(pointer:coarse){
-  .wo-life{bottom:auto;top:110px}.wo-clip{bottom:var(--bottom);right:50%;transform:translateX(50%)}
-  .wo-clip small,.wo-left>span{display:none}.wo-prompt{bottom:33%}
-}
-
 /* Campus overview and the independent, floor-aware garage inset. */
 .wo-map [data-bag]{cursor:pointer}
 .wo-map [data-bag]:hover circle{stroke:#fffcef;stroke-width:7}
@@ -296,91 +270,6 @@
   .wo-report .bag-grid{grid-template-columns:repeat(6,1fr)}
 }
 
-/* In flight keep the centre clear of controls, even on approach. The scales
-   are relative to heading and terrain height, not screen or camera motion. */
-.wo-hud button{pointer-events:auto}
-.wo-flight,.wo-hud.flying>:is(.wo-left,.wo-life,.wo-clip,.wo-prompt,.wo-off){display:none}
-.wo-hud.flying .wo-flight{display:block;position:absolute;inset:0;--gold:#ffdb7b;--hud:#0b2825e6;background:linear-gradient(#0b242a59,transparent 19%),linear-gradient(90deg,#061b1f47,transparent 16%);font-variant-numeric:tabular-nums}
-.wo-phase,.wo-director,.wo-waypoint,.wo-sink,.wo-read{display:flex;align-items:center;background:var(--hud);box-shadow:0 2px 12px #04212530;outline:1px solid #d8fbdf33}
-.wo-phase{position:absolute;top:var(--top);left:var(--left);padding:4px 16px 4px 4px;gap:11px;letter-spacing:.05em;border-radius:11px}
-.wo-phase button{width:36px;height:36px;gap:4px;border-radius:8px;background:#e5f5ed1f;color:var(--light)}
-.wo-phase button i{width:3px;height:14px;border-radius:1px;background:currentColor}
-.wo-phase button:hover{background:#e5f5ed33}
-.wo-heading{position:absolute;left:50%;top:var(--top);transform:translateX(-50%);width:clamp(285px,34vw,452px);text-align:center;text-shadow:0 1px 3px #001512,0 0 6px #001512}
-.wo-course{height:45px;position:relative;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 10% 90%,transparent);background:linear-gradient(90deg,#051f2110,#051f21a8 20% 80%,#051f2110);border-radius:6px}
-.wo-course>div{position:absolute;left:50%;top:0;width:100%;height:100%}
-.wo-course span{position:absolute;top:3px;display:block;width:20%;transform:translateX(-50%);font:600 12px/18px system-ui}
-.wo-course span.cardinal{font-weight:800;color:#ffffef;font-size:14px}
-.wo-course span:after{content:"";position:absolute;top:21px;height:9px;left:50%;width:100%;background:linear-gradient(90deg,#f4fefa 1.5px,transparent 1.5px),repeating-linear-gradient(90deg,#edffecaa 0 1px,transparent 1px 33.333%) top left/100% 45% no-repeat}
-.wo-course i{position:absolute;top:23px;margin-left:-6px;width:12px;height:15px;background:var(--gold);clip-path:polygon(50% 0,100% 95%,50% 76%,0 95%)}
-.wo-heading>b{display:block;margin:-8px auto 5px;position:relative;width:max-content;padding:1px 10px;text-shadow:none;background:#eaffcb;color:#092d25;border-radius:5px;box-shadow:0 2px 7px #051f2145;letter-spacing:.03em}
-.wo-waypoint{width:max-content;max-width:100%;gap:6px;margin:auto;padding:6px 13px;border-radius:16px}
-.wo-waypoint span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.wo-waypoint svg,.wo-waypoint strong{color:var(--gold);flex:none}
-.wo-waypoint strong{margin-left:6px}
-.wo-alt{position:absolute;left:var(--left);top:50%;transform:translateY(-50%);height:clamp(190px,38vh,350px);width:165px}
-.wo-alt-scale{position:absolute;inset:0 0 0 96px;overflow:hidden;mask-image:linear-gradient(transparent,#000 21% 79%,transparent);background:linear-gradient(90deg,transparent,#08242389 69%,transparent);font:650 13px system-ui;text-shadow:0 1px 3px #031414}
-.wo-alt-scale>div{position:absolute;top:50%;width:100%;height:100%}
-.wo-alt-scale span{position:absolute;width:100%;height:17%;padding-right:34px;text-align:right;line-height:1;transform:translateY(-6px)}
-.wo-alt-scale span:after{content:"";position:absolute;top:6px;right:10px;height:100%;width:17px;background:linear-gradient(#e8fff5 1.5px,transparent 1.5px),repeating-linear-gradient(#effffcce 0 1px,transparent 1px 20%) right top/48% 100% no-repeat;border-right:1px solid #f5ffecab}
-.wo-alt-scale em{position:absolute;right:7px;transform:translateY(-50%);padding:2px 7px;color:#392b10;font-style:normal;background:var(--gold);border-radius:4px;text-shadow:none}
-.wo-read,.wo-sink{position:absolute;top:50%;display:block;text-align:left;width:93px;padding:7px 11px;border-radius:9px;font-size:12px;line-height:1.18}
-.wo-read{transform:translateY(-50%);background:#eafacb;color:#092e24;text-shadow:none}
-.wo-read:after{content:"";position:absolute;left:99%;top:50%;transform:translateY(-50%);border:7px solid transparent;border-left:7px solid #eafacb}
-.wo-read small,.wo-sink small{display:block;font-weight:650;font-size:11px;letter-spacing:.06em;margin-bottom:2px}
-.wo-read b{font-size:27px;font-weight:780}
-.wo-sink{margin-top:38px}
-.wo-sink b{font-size:18px}
-.wo-sink small{color:#bed6ce}
-.wo-director{position:absolute;left:50%;bottom:max(7%,var(--bottom));transform:translateX(-50%);gap:16px;border-radius:12px;overflow:hidden;padding:10px 17px;text-align:left;white-space:nowrap}
-.wo-director button{gap:9px;min-height:42px;padding-right:15px;margin-block:-3px;border-right:1px solid #efffff42;font-size:16px;font-weight:700}
-.wo-director button kbd{background:var(--light);padding:6px 8px;font-size:14px;box-shadow:0 2px #a4c176}
-.wo-director button:active kbd{transform:translateY(1px);box-shadow:none}
-.wo-director b{font-size:14px}
-.wo-director small{display:block;color:#c7ddcf;font-weight:550;font-size:12px}
-.wo-director i{position:absolute;bottom:0;left:0;right:0;height:3px;background:var(--gold);transform-origin:left}
-.wo-flight[data-phase=glide] .wo-director{text-align:center}
-.wo-flight[data-phase=glide] .wo-director b{color:var(--light);letter-spacing:.06em}
-.wo-hud .wo-mini.air{width:clamp(132px,13vw,192px);border-width:1px}
-.wo-mini.air span{padding:6px}
-@media(max-width:860px),(max-height:560px){
-  .wo-heading{width:32vw}.wo-course{height:35px}.wo-course span{font-size:10px;top:1px}.wo-course span.cardinal{font-size:11px}
-  .wo-course span:after{top:18px;height:7px}.wo-course i{top:17px;height:10px}.wo-heading>b{font-size:11px}
-  .wo-phase{padding:3px 10px 3px 3px;gap:6px}
-  .wo-alt{left:var(--left);transform:translateY(-50%) scale(.8);transform-origin:left}
-  .wo-hud .wo-mini.air{width:104px}.wo-mini.air span{padding:2px}.wo-mini.air kbd{display:none}
-  .wo-waypoint{padding:3px 9px}.wo-director{padding:7px 12px;gap:10px}
-  .wo-director button,.wo-director b,.wo-director button kbd{font-size:12px}.wo-director small{font-size:11px}
-}
-@media(max-width:620px){
-  .wo-heading{width:48vw}.wo-phase{background:none;outline:none;box-shadow:none;align-items:start;flex-direction:column;padding:0}
-  .wo-phase button{background:var(--hud)}.wo-phase strong{font-size:11px;background:var(--hud);border-radius:5px;padding:4px}
-  .wo-hud .wo-mini.air{width:18vw;right:3vw;border-radius:8px}.wo-mini.air span{display:none}
-  .wo-waypoint{font-size:11px;gap:2px}.wo-waypoint strong{margin-left:4px}
-  .wo-hud .wo-waypoint svg{width:13px;height:13px}
-  .wo-alt{left:3vw;transform:translateY(-50%) scale(.72)}.wo-alt-scale{left:89px;width:66px}
-  .wo-director{bottom:max(11%,var(--bottom))}
-}
-@media(pointer:coarse) and (max-height:560px){
-  .wo-alt{top:43%;transform:translateY(-50%) scale(.7)}
-  .wo-director{bottom:var(--bottom)}
-}
-/* A compact aircraft HUD has its own jump control. Keep native touch slots
-   for on-foot actions and only expose steering when the pilot can steer. */
-.campus-extra:has(.wo-hud.flying) #touch-buttons,
-.campus-extra:has(.wo-hud.flying [data-phase=flight]) #stick{display:none!important}
-.wo-hud.compact .wo-director kbd{display:none}
-.wo-hud.compact .wo-director button{margin:0;padding:0 12px;min-height:42px;background:var(--light);color:#173b2e;border-radius:8px;border:0}
-.wo-hud.compact .wo-phase button{width:41px;height:41px}
-.wo-hud.compact .wo-director{padding:9px 12px}
-.wo-hud.compact .wo-director small{font-size:12px}
-@media(max-width:620px){
-  .wo-hud.compact .wo-director{bottom:calc(var(--bottom) + 125px)}
-  .wo-hud.compact .wo-flight[data-phase=flight] .wo-director{bottom:max(56px,var(--bottom))}
-  .wo-hud.compact .wo-flight[data-phase=glide] .wo-director{bottom:calc(var(--bottom) + 26px);left:auto;right:var(--right);transform:none}
-  .wo-hud.compact .wo-alt-scale{display:none}
-  .wo-hud.compact .wo-alt{top:31%;left:var(--left);transform:translateY(-50%) scale(.78)}
-}
 @media(max-width:760px) and (min-height:561px){
   .wo-lobby .wo-place{top:0;bottom:60px;display:flex;flex-direction:column;justify-content:center}
   .wo-lobby .wo-chart{height:65%;background:#1e3c35}
@@ -428,39 +317,96 @@
 #outing-bag .wo-report button:disabled{opacity:1;cursor:default}
 #outing-bag .wo-report footer{justify-content:space-between}
 #outing-bag .wo-hud.compact kbd,.wo-hud.compact .wo-mini span{display:none}
-.wo-hud.compact .wo-life,.wo-hud.compact .wo-clip{padding:5px 9px}
-.wo-hud.compact .wo-life>div{height:25px}
-.wo-hud.compact .wo-life button{height:100%;min-width:30px;justify-content:center}
-.wo-hud.compact .wo-life>button{height:30px;width:100%;border-top:1px solid #ffffff35}
-.wo-hud.compact .wo-clip button{height:30px;min-width:38px;justify-content:center;font-size:12px}
-.wo-hud.compact .wo-clip>div{gap:3px;padding-top:2px}
-.wo-hud.compact .wo-clip strong{font-size:20px}
 .wo-hud.compact .wo-prompt button{border-color:#c9e895;min-height:43px;background:#183e34}
 .wo-hud.compact .wo-prompt button span{color:var(--light);line-height:1.45}
 .wo-hud.compact .wo-prompt>div{display:none}
 .wo-hud.compact .wo-prompt>div:has(i){display:block}
 @media(max-width:640px) and (orientation:portrait){
-  .wo-hud.compact .wo-mini:not(.air){width:24vw}
-  .wo-hud.compact .wo-left>div{max-width:56vw;font-size:11px}
-  .wo-hud.compact .wo-left>section{height:32px}
-  .wo-hud.compact .wo-life,.wo-hud.compact .wo-clip{width:calc(50vw - var(--edge) - 4px);top:calc(var(--top) + 24vw + 6px);bottom:auto}
-  .wo-hud.compact .wo-life{gap:0;padding-block:4px}
-  .wo-hud.compact .wo-clip{right:var(--right);transform:none;text-align:center;padding:4px 5px}
-  .wo-hud.compact .wo-clip strong{line-height:50px}
-  .wo-hud.compact .wo-clip>div{justify-content:space-around}
-  .wo-hud.compact .wo-off{top:calc(var(--top) + 24vw + 106px);white-space:nowrap}
-  .wo-hud.compact .wo-off small{display:none}
   .wo-hud.compact .wo-prompt{bottom:calc(var(--bottom) + 142px);max-width:40vw;min-width:0}
   .wo-hud.compact .wo-prompt button{text-align:center;justify-content:center;padding:8px 12px;max-width:40vw}
   .wo-hud.compact .wo-prompt small{overflow-wrap:anywhere}
 }
 @media(orientation:landscape) and (max-height:560px){
-  .wo-hud.compact .wo-life{top:calc(var(--top) + 76px);gap:0;width:165px}
-  .wo-hud.compact:not(.flying) .wo-clip{right:54%;width:170px;display:flex;align-items:center;flex-direction:row;justify-content:center;flex-wrap:wrap;gap:1px 5px}
-  .wo-hud.compact .wo-clip>div{width:100%;justify-content:space-around}
   .wo-hud.compact .wo-prompt{bottom:87px;left:45%;max-width:26vw;min-width:0}
   .wo-hud.compact .wo-prompt button{min-width:104px;justify-content:center;font-size:13px}
-  .wo-hud.compact .wo-mini:not(.air){width:clamp(90px,28vh,122px)}
-  .wo-hud.compact .wo-heading{transform:none;left:34vw}
-  .wo-hud.compact .wo-waypoint{position:fixed;right:var(--right);top:calc(var(--top) + 110px);max-width:27vw}
+}
+
+/* Keep the detail and its action row in view while a long locker scrolls.
+   Tall handsets stack the two areas; rotating retains both scroll targets. */
+.wo-sheet:is(.wo-carry,.wo-warehouse) .bag-content{
+  grid-template-columns:minmax(0,1.6fr) minmax(290px,1fr);
+  grid-template-rows:minmax(0,1fr);overflow:hidden;gap:16px
+}
+.wo-sheet:is(.wo-carry,.wo-warehouse) .bag-content>section{
+  min-width:0;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin
+}
+.wo-sheet:is(.wo-carry,.wo-warehouse) .bag-bins{padding:4px}
+.wo-sheet:is(.wo-carry,.wo-warehouse) .bag-side{align-self:stretch}
+.wo-sheet .bag-item i svg{width:33px;height:33px}
+.wo-sheet .bag-item b{font-size:12px}
+.wo-sheet .bag-item span{top:2px}
+.wo-sheet .bag-item,.wo-sheet .bag-slot{border-radius:12px;min-height:72px}
+.wo-sheet .bag-hero svg{width:78%;height:78%}
+.wo-carry .bag-btn,.wo-warehouse .bag-btn{min-height:44px}
+.wo-warehouse .wo-ready .bag-grid{gap:6px}
+.wo-carry .bag-choices .bag-btn,.wo-warehouse .bag-choices .bag-btn{padding-inline:8px;gap:6px;font-size:13px}
+@media(max-width:700px) and (orientation:portrait){
+  .wo-sheet:is(.wo-carry,.wo-warehouse) .bag-content{
+    grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(90px,1fr) minmax(0,auto);
+    gap:9px
+  }
+  .wo-sheet:is(.wo-carry,.wo-warehouse) .bag-side{padding:11px 12px;max-height:45vh}
+  .wo-warehouse .bag-side .bag-detail,.wo-carry .bag-side .bag-detail{min-width:0;flex-wrap:nowrap}
+  .wo-sheet .bag-detail h3{font-size:17px;margin:1px 0}
+  .wo-sheet .bag-hero{width:53px;height:53px}
+  .wo-sheet .bag-grid{margin:8px 0;gap:6px}
+  .wo-sheet .bag-side .bag-choices{gap:6px}
+  .wo-sheet .bag-bins .wo-line{margin-bottom:5px}
+  .wo-sheet .bag-item i svg{width:30px;height:30px}
+  .wo-sheet .bag-item,.wo-sheet .bag-slot{min-height:65px;padding:6px 0 0;gap:3px}
+  .wo-sheet .bag-item b{font-size:11px}
+  .wo-sheet .wo-use{margin:8px 0}
+  .wo-sheet .bag-side p{font-size:13px;line-height:1.5;margin:8px 0}
+  .wo-warehouse .wo-ready,.wo-carry .wo-meta{margin-top:9px;padding-top:7px}
+  .wo-warehouse .wo-ready h3{display:none}
+  .wo-warehouse .wo-ready .bag-grid{margin:6px 0 0}
+  .wo-warehouse .wo-ready :is(.bag-item,.bag-slot){min-height:54px}
+  .wo-warehouse .wo-ready .bag-item i svg{width:24px;height:24px}
+  .wo-warehouse .wo-ready .bag-item b{font-size:10px}
+  .wo-carry .wo-meta{font-size:11px;line-height:1.5;display:flex;gap:5px;flex-wrap:wrap;justify-content:space-between}
+  .wo-sheet:is(.wo-carry,.wo-warehouse) footer{font-size:11px;flex-wrap:nowrap;justify-content:space-between}
+  .wo-sheet:is(.wo-carry,.wo-warehouse) footer .bag-btn{flex:none}
+}
+@media(max-width:366px) and (orientation:portrait){
+  .wo-sheet:is(.wo-carry,.wo-warehouse){padding:12px;gap:7px;max-height:94vh}
+  .wo-sheet:is(.wo-carry,.wo-warehouse) header small{display:none}
+  .wo-sheet:is(.wo-carry,.wo-warehouse) h2{font-size:20px}
+  .wo-sheet:is(.wo-carry,.wo-warehouse) .bag-side{padding:8px;max-height:43vh}
+  .wo-sheet .bag-item b{font-size:10px}
+  .wo-sheet .bag-side .bag-btn{font-size:12px}
+  .wo-sheet .bag-choices .bag-btn svg{display:none}
+  .wo-sheet .bag-hero{width:41px;height:41px}
+  .wo-sheet .wo-ready .bag-gauge{display:none}
+  .wo-sheet .wo-ready .bag-grid .bag-slot,.wo-sheet .wo-ready .bag-grid .bag-item{min-height:46px}
+  .wo-sheet .bag-detail small{margin-right:6px;letter-spacing:0}
+  .wo-sheet .bag-detail h3{display:inline-block;font-size:15px}
+  .wo-sheet .bag-content .bag-detail{gap:6px}
+  .wo-sheet .bag-bins .bag-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
+@media(max-height:560px) and (orientation:landscape){
+  .wo-sheet:is(.wo-carry,.wo-warehouse) .bag-content{grid-template-columns:minmax(0,1.35fr) minmax(220px,1fr);gap:12px}
+  .wo-sheet .bag-bins .bag-item,.wo-sheet .bag-bins .bag-slot{min-height:63px;gap:3px}
+  .wo-sheet .bag-bins .bag-item b{font-size:11px}
+  .wo-sheet .bag-bins .bag-item i svg{width:27px;height:27px}
+  .wo-sheet .wo-use{margin:7px 0}
+  .wo-warehouse .bag-btn,.wo-carry .bag-btn{min-height:38px}
+  .wo-carry .wo-meta{margin-top:9px;padding-top:7px;font-size:11px;line-height:1.4}
+  .wo-sheet .bag-detail{flex-wrap:nowrap}
+  .wo-sheet .wo-use .wo-cash{gap:2px;font-size:13px}
+  .wo-sheet .bag-content .bag-choices .bag-btn{min-height:40px}
+}
+@media(max-height:560px) and (max-width:675px) and (orientation:landscape){
+  .wo-warehouse .bag-choices .bag-btn,.wo-carry .bag-choices .bag-btn{font-size:12px}
+  .wo-sheet .bag-choices .bag-btn svg{display:none}
+  .wo-sheet .bag-bins .bag-grid{grid-template-columns:repeat(3,minmax(0,1fr))}
 }

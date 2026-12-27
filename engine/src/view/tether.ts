@@ -2,17 +2,21 @@
 import {BufferAttribute,BufferGeometry,Color,DoubleSide,DynamicDrawUsage,Group,Mesh,
   MeshBasicMaterial,MeshStandardMaterial,Vector3,type Object3D,type PerspectiveCamera} from 'three'
 import {clamp} from '../kernel/math'
-import type {Cable} from '../systems/tether'
+import type {Cable,Wrist} from '../systems/tether'
 import {HZ,type TravelState} from '../kernel/protocol'
 import {Tailor} from './avatar/geometry'
 
-const segments=24,edges=[-1,-.32,.39,1],pal=[0x142f36,0x509998,0xddfff1,0x15333b]
+const segments=24,edges=[-1,-.32,.39,1]
+const braid={
+  left:[0x472617,0xe37d2d,0xffefc0,0x57302a],
+  right:[0x102d38,0x0ba69d,0xc8fff8,0x103849]
+}
 const up=new Vector3(0,1,0)
-function tip(){
+function tip(band:number){
   const m=new Tailor()
-  const dark=0x1c3038,steel=0xc2d1ce,orange=0xff772e
+  const dark=0x1c3038,steel=0xc2d1ce
   m.loft([[-.105,.013,.013],[-.065,.018,.018],[-.051,.031,.031],[-.021,.031,.031],[-.012,.042,.042],
-    [-.003,.042,.042],[.018,.018,.018],[.036,.007,.007]],i=>i<2?dark:i<4?orange:i===4?dark:steel,12)
+    [-.003,.042,.042],[.018,.018,.018],[.036,.007,.007]],i=>i<2?dark:i<4?band:i===4?dark:steel,12)
   return new Mesh(m.build(),new MeshStandardMaterial({vertexColors:true,metalness:.38,roughness:.38}))
 }
 
@@ -22,7 +26,7 @@ function tip(){
  * keeps a thin filament readable beyond the resolving power of the camera. */
 export class Filament{
   readonly root=new Group()
-  private end=tip()
+  private end:ReturnType<typeof tip>
   private data=new BufferAttribute(new Float32Array((segments+1)*edges.length*3),3).setUsage(DynamicDrawUsage)
   private eye=new Vector3()
   private origin=new Vector3()
@@ -35,7 +39,9 @@ export class Filament{
   private last=-1
   private retreat=-1
   private launch=-1
-  constructor(private outlet:Object3D){
+  constructor(private outlet:Object3D,hand:Wrist){
+    const pal=braid[hand]
+    this.end=tip(pal[1])
     const g=new BufferGeometry(),index:number[]=[],colors:number[]=[]
     const dye=pal.map(n=>new Color(n))
     for(let i=0;i<=segments;i++)for(let j=0;j<edges.length;j++){
@@ -103,7 +109,7 @@ export class Filament{
       this.eye.subVectors(cam.position,this.point)
       this.side.crossVectors(this.tangent,this.eye)
       if(this.side.lengthSq()<1e-9)this.side.set(1,0,0).applyQuaternion(cam.quaternion)
-      const width=Math.max(.0067,Math.min(.084,px*this.eye.length()*1.22))
+      const width=Math.max(.0067,Math.min(.084,px*this.eye.length()*1.45))
       this.side.setLength(width)
       for(let j=0;j<edges.length;j++){
         const a=edges[j],p=this.point,r=this.side

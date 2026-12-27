@@ -4,4 +4,9 @@ body.phone-walk #play{opacity:1;transition:none;z-index:5;pointer-events:none}
 body.phone-walk #play::before,body.phone-walk #play::after,
 body.phone-walk #play>:not(#stick),body.phone-walk #resume{display:none!important}
 body.phone-walk #hud.touch #stick{opacity:1;pointer-events:auto}
+/* A held stick stays in the same position. A resting thumb leaves the
+   handset clear without removing the area that starts a new walk. */
+body.phone-walk #hud.touch.immersive #stick:not(.pressed){opacity:0;transition:opacity .16s ease}
+body.phone-walk #hud.touch.immersive #stick.pressed{opacity:1;transition:none}
+@media(prefers-reduced-motion:reduce){body.phone-walk #hud.touch.immersive #stick:not(.pressed){transition:none}}
 body.phone-walk #glass{touch-action:none}

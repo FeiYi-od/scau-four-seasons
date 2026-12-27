@@ -14,6 +14,7 @@ export function validate(rows){
     if(!/^[a-z][a-z0-9-]*(?:\.[a-z][a-z0-9-]*)+$/.test(r.id)||r.id.length>63||ids.has(r.id)||
       !/^(0|[1-9]\d{0,5})(?:\.(?:0|[1-9]\d{0,5})){2}$/.test(r.version)||!['room','local','gear','solo','library'].includes(r.mode)||
       !/^[a-z][a-z0-9-]*$/.test(r.entry)||entries.has(r.entry)||!Array.isArray(r.requires)||
+      r.touchControls!=null&&(typeof r.touchControls!=='string'||r.touchControls.length>=320)||
       !['title','summary','author','label','description','controls','icon'].every(k=>typeof r[k]==='string'&&r[k].length<320))
       throw Error('应用清单无效或重复 '+r.id)
     ids.add(r.id);entries.add(r.entry)

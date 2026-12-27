@@ -8,7 +8,7 @@ import {homeCourt} from '../systems/badmintonVenue'
 import {screenPoint,screenBox,orientationLabel} from '../app/display'
 import {measureText} from './attempt'
 import {Gear} from './gear'
-import {appTile as tile,appRow,projectPage,mark} from './appMarks'
+import {appTile as tile,loadMarks,appRow,projectPage,mark,gitMark} from './appMarks'
 import type {RouteTracker} from './navigation'
 import {taskPage,taskShortcut,updateDistances} from './tasks'
 import {Gallery} from './gallery'
@@ -104,7 +104,7 @@ export class Phone{
     this.directory=new FleetList(w,view)
     this.slot='wushan.save.'+mapId
     this.panel=root.querySelector('#handset')!
-    this.manageInstalled()
+    this.homeHold()
     // offsetLeft is local to the untransformed phone overlay. A hand
     // animation or a virtual landscape rotation must not swing the camera.
     const measureDock=new ResizeObserver(()=>{
@@ -129,7 +129,9 @@ export class Phone{
       if(r.width<=0||r.height<=0)return
       const at=event.type==='click'?screenBox(b):null
       const {x,y}=at?{x:at.left+at.width*.5,y:at.top+at.height*.5}:screenPoint(event)
-      if(b.classList.contains('app-tile'))this.origin=((x-r.left)/r.width*100)+'% '+((y-r.top)/r.height*100)+'%'
+      // A pad or keyboard can confirm the next selection before the circle
+      // has revealed it. Keep those transitions visible to hit testing.
+      this.origin=!at&&b.classList.contains('app-tile')?((x-r.left)/r.width*100)+'% '+((y-r.top)/r.height*100)+'%':undefined
       this.retainGlass()
       this.taps.point((x-r.left)/r.width,(y-r.top)/r.height)
       this.onMotion?.()
@@ -188,19 +190,31 @@ export class Phone{
   saved():LocalSave|null{
     try{return JSON.parse(localStorage.getItem(this.slot)||'null')}catch{return null}
   }
-  private manageInstalled(){
+  // Holding the clear area beside the clock opens wallpaper choices.
+  // Installed badges keep the same gesture for management.
+  private homeHold(){
     let hold:{key:number,x:number,y:number,id:string}|undefined
-    let timer=0
+    let timer=0,consumed=false
+    // Touch browsers may synthesize a click on the *replacement* screen
+    // under the finger. Suppress only that click, never a new tap/key.
+    this.panel.addEventListener('click',event=>{
+      if(consumed&&event.detail){
+        consumed=false;event.preventDefault();event.stopImmediatePropagation()
+      }
+    },true)
     const clear=()=>{window.clearTimeout(timer);hold=undefined}
     const detail=(id:string)=>{
       clear()
-      if(this.page==='home'&&!this.root.inert){this.show('modInfo',id);this.sound.click()}
+      if(this.page==='home'&&!this.root.inert){
+        consumed=true;this.show(id?'modInfo':'wallpapers',id);this.sound.click()
+      }
     }
     this.panel.addEventListener('pointerdown',event=>{
+      if(event.isPrimary)consumed=false
       clear()
-      const b=(event.target as Element).closest<HTMLElement>('.installed[data-mod]')
+      const b=(event.target as Element).closest<HTMLElement>('.installed[data-mod],.phone-clock')
       if(!b||event.button!==0||!event.isPrimary)return
-      hold={key:event.pointerId,x:event.clientX,y:event.clientY,id:b.dataset.mod!}
+      hold={key:event.pointerId,x:event.clientX,y:event.clientY,id:b.dataset.mod??''}
       timer=window.setTimeout(()=>{if(hold&&b.isConnected)detail(hold.id)},510)
     })
     this.panel.addEventListener('pointermove',e=>{
@@ -208,28 +222,38 @@ export class Phone{
     })
     for(const name of ['pointerup','pointercancel','pointerleave','lostpointercapture'])this.panel.addEventListener(name,clear)
     this.panel.addEventListener('contextmenu',e=>{
-      const b=(e.target as Element).closest<HTMLElement>('.installed[data-mod]')
-      if(b){e.preventDefault();detail(b.dataset.mod!)}
+      const b=(e.target as Element).closest<HTMLElement>('.installed[data-mod],.phone-clock')
+      if(b){e.preventDefault();detail(b.dataset.mod??'')}
     })
     this.panel.addEventListener('keydown',e=>{
       if(e.code!=='ContextMenu'&&!(e.shiftKey&&e.code==='F10'))return
-      const b=(e.target as Element).closest<HTMLElement>('.installed[data-mod]')
-      if(b){e.preventDefault();e.stopPropagation();detail(b.dataset.mod!)}
+      const b=(e.target as Element).closest<HTMLElement>('.installed[data-mod],.phone-clock')
+      if(b){e.preventDefault();e.stopPropagation();detail(b.dataset.mod??'')}
     })
   }
   private stack:Page[]=[]
+  private shelfPositions=new Map<Page,{top:number,action?:string}>()
   get backPage(){return this.stack.at(-1)??'home'}
   show(page:Page,choice?:string){
     if(page==='modInfo'&&choice)this.shelf?.detail(choice)
-    if(page==='mods'&&this.page!=='modInfo')this.shelf?.reset()
+    const back=this.stack.at(-1)===page
+    if(this.page==='mods'||this.page==='modInfo'){
+      const body=this.panel.querySelector<HTMLElement>('.phone-body')!
+      this.shelfPositions.set(this.page,{top:body.scrollTop,action:(document.activeElement as HTMLElement)?.dataset.action})
+    }
+    if(page==='mods'&&!back)this.shelf?.reset()
     if(page==='footprints'){
       this.stampIndex=undefined;this.stampScroll=0
       this.stamps?.refresh()
+      this.stampNotice?.acknowledge()
       this.filter=albumTab(choice??'all')
     }
     if(page!=='saves')this.recovery=undefined
     const last=this.page,starting=!last
-    if(page==='home'||starting)this.stack=[]
+    if(page==='home'||starting){
+      this.stack=starting&&page==='modInfo'?['mods']:[]
+      this.shelfPositions.clear()
+    }
     else if(page!==last&&last!=='home'&&last&&!(page==='shuttle'&&this.shuttleSeats)&&!['garage','rides','seats'].includes(page)){
       if(page===this.stack.at(-1))this.stack.pop()
       else this.stack=[...this.stack.filter(p=>p!==page),last].slice(-5)
@@ -261,6 +285,7 @@ export class Phone{
       '<rect x="34" y="4" width="17" height="9" rx="2"/><path d="M53 7v3"/><rect x="36" y="6" width="12" height="5" rx=".75" fill="currentColor"/></svg></span></div>'+
       '<div class="phone-head">'+(page==='home'?'':(page==='rides'||page==='seats'?btn('phone-back','less',this.shuttleSeats?'返回紫荆小巴':'返回紫荆出行'):page==='garage'&&this.fromList?
         btn('phone-back','less','返回车辆列表'):page==='footprints'||page==='modInfo'?btn('phone-back','less','返回'):btn(this.backPage==='home'?'home':'phone-back','less',this.backPage==='home'?'返回手机主页':'返回'+pages[this.backPage]))+'<b>'+pages[page]+'</b>')+
+      (page==='mods'||page==='modInfo'?'<button class="mod-contribute" data-action="github" title="在 GitHub 参与共建" aria-label="在 GitHub 参与共建">'+gitMark+'</button>':'')+
       '</div>'
     this.sampled=w.state.tick-12;this.lastWeather=''
     if(page==='home'||page==='missions')this.tracker.missions(true)
@@ -269,12 +294,15 @@ export class Phone{
       '<div class="phone-body">'+html+'</div><button aria-label="'+(page==='home'?'收起手机':'返回')+'" data-action="phone-back" class="phone-foot"><i></i></button></div>'+
       '<button type="button" class="phone-sleep" data-action="dismiss" aria-label="侧键收起手机" aria-keyshortcuts="P Escape"></button>'
     this.panel.dataset.page=page
+    loadMarks(this.panel,()=>this.syncDisplay())
     const pageBody=this.panel.querySelector<HTMLElement>('.phone-body')!
+    const position=back?this.shelfPositions.get(page):undefined
+    if(position)pageBody.scrollTop=position.top
     if(last&&page!==last&&this.reduced.matches)pageBody.animate([{opacity:.6},{opacity:1}],{duration:110})
     if(last&&page!==last&&!this.reduced.matches){
       const returning=page==='home'
       const from=this.origin
-      const start=returning?'scale(1.025)':from?'scale(.98)':last==='modInfo'?'translateX(-12px)':'translateX(14px)'
+      const start=returning?'scale(1.025)':from?'scale(.98)':back?'translateX(-12px)':'translateX(14px)'
       const node=returning?this.panel.querySelector('.springboard')??pageBody:pageBody
       pageBody.style.transformOrigin=from??'50% 50%'
       const entrance:Keyframe={opacity:.28,transform:start}
@@ -302,13 +330,16 @@ export class Phone{
     if(page==='gear')this.kit?.mount(this.panel)
     if(page==='garage'||page==='shuttle')this.fleet.mount(this.panel,()=>this.sound.click())
     if(page==='album')this.gallery.mount(this.panel)
-    if(page==='wallpapers')paintPapers(this.panel)
+    if(page==='wallpapers')paintPapers(this.panel,w.state.hour,w.state.weather.mode)
     if(page==='rides')this.directory.mount(this.panel,this.fleet.current)
     if(page==='models'||page==='closet'||page==='powers')this.studio.mount(this.panel,page)
     else if(this.studio.mode)this.studio.dispose()
     this.syncDisplay()
     if(starting){this.syncLift();this.onMotion?.()}
-    if(!this.root.inert)this.panel.focus({preventScroll:true})
+    if(!this.root.inert){
+      const previous=position?.action&&this.panel.querySelector<HTMLElement>('[data-action="'+CSS.escape(position.action)+'"]')
+      ;(previous||this.panel).focus({preventScroll:true})
+    }
   }
   close(){
     if(!this.page)return
@@ -390,6 +421,10 @@ export class Phone{
     let next=''
     if(a.righting)next=row('cancel','close','松手',w.defs.get(a.righting.id)!.name)
     else if(a.transition)next=row('cancel','close','取消动作','回到开始动作的位置')
+    else if(w.binRide?.seat){
+      const where=w.binRide.place
+      next=row('use','up','钻出垃圾桶',where?'第 '+where.position+' / '+where.total+' 位':'清运列车')
+    }
     else if(a.seated)next=row('stand','up',w.defs.get(a.seated.host)?.ride?'下车':'从座位起身',w.defs.get(a.seated.host)!.name)
     else if(ride){
       const vehicle=w.defs.get(ride)!,cart=vehicle.ride?.cart,v=w.state.vehicles[ride]
@@ -398,7 +433,7 @@ export class Phone{
     else if(w.state.badminton)next=row('dismiss','game','继续羽毛球单打',w.state.badminton.score.join('  ∶  '))
     else if(w.challenge){
       const c=w.challenge
-      next=c.item&&!a.held?row('serve','ball','再来一球',c.title):row('dismiss',c.icon,'继续'+c.title,w.objective?.label??c.description)
+      next=c.item&&!a.held?row('serve','ball','再来一球',c.title):row('activities',c.icon,c.title,'进行中')
     }else if(quick)next=row('start:'+quick.id,quick.icon,quick.title,quick.description)
     else if(pending)next=row('unmark','nav','结束导航','正在前往'+pending)
     else {
@@ -444,6 +479,7 @@ export class Phone{
     const status=panel.querySelector('.device-line time')!
     let changed=status.textContent!==time
     this.place(status,time)
+    if(page==='wallpapers'&&changed)for(const label of panel.querySelectorAll('.paper-screen time'))this.place(label,time)
     if(page==='weather')this.place(panel.querySelector('.weather-now time')!,time)
     if(page==='gear'&&this.kit?.live())changed=true
     if(page==='shuttle'&&this.station.live(panel))changed=true
@@ -466,20 +502,14 @@ export class Phone{
         panel.querySelector('.home-weather')!.innerHTML=ico(sky)+esc(weatherName(s.weather))
         changed=true
       }
-      const pending=this.tracker.missions().length
-      const icon=panel.querySelector<HTMLElement>('.launcher-grid [data-action=missions]')!
-      icon.classList.toggle('pending',!!pending)
-      if(icon.dataset.count!==String(pending)){
-        icon.dataset.count=String(pending)
-        icon.setAttribute('aria-label',pending?'任务，'+pending+' 项进行中':'任务')
-      }
+      const pending=this.tracker.missions().length,fresh=this.stampNotice?.unread??0
+      if(this.badge('missions',pending,pending?'任务，'+pending+' 项进行中':'任务'))changed=true
+      if(this.stamps&&this.badge('footprints',fresh,fresh?'五山足迹，新增 '+fresh+' 枚':'五山足迹'))changed=true
       const widget=panel.querySelector<HTMLElement>('.suggest')!
       if(!widget.matches(':active,:focus-within')){
         const next=this.shortcut()
         if(next!==this.lastShortcut){
-          const room=widget.querySelector<HTMLButtonElement>('.phone-companions')
           widget.innerHTML=next
-          if(room)widget.append(room)
           this.lastShortcut=next;changed=true
         }
       }
@@ -504,6 +534,15 @@ export class Phone{
     }
     if(changed&&!this.taps.current&&(this.pushed>t||t-this.pushed>=30)){this.pushed=t;this.syncDisplay()}
   }
+  private badge(action:string,count:number,label:string){
+    const icon=this.panel.querySelector<HTMLElement>('.launcher-grid [data-action="'+action+'"]')
+    const text=count>99?'99+':String(count)
+    if(!icon||icon.dataset.count===text&&icon.getAttribute('aria-label')===label)return false
+    icon.classList.toggle('pending',count>0)
+    icon.dataset.count=text
+    icon.setAttribute('aria-label',label)
+    return true
+  }
   missions(){return taskPage(this.tracker)}
   home(){
     const w=this.w,sky=w.state.weather,night=w.state.hour<6||w.state.hour>=18.8
@@ -514,17 +553,16 @@ export class Phone{
       '<button class="phone-clock '+(night?'night':sky.mode)+'" data-action="weather">'+
       '<span class="home-locale">'+ico('pin')+esc(w.place)+'</span><time>'+clock(w.state.hour)+'</time>'+
       '<span class="home-weather">'+ico(weatherIcon(sky,w.state.hour))+esc(weatherName(sky))+'</span></button>'+
-      (w.def.id==='campus'?'<div class="suggest with-companions">'+next+
-        '<button class="phone-companions" data-action="room" aria-label="同行 · 好友联机">'+ico('friends')+'同行</button></div>':'<div class="suggest">'+next+'</div>')+
-      '<div class="launcher-grid'+(this.shelf?' expanded':'')+'">'+garage+
+      '<div class="suggest">'+next+'</div>'+
+      '<div class="launcher-grid">'+garage+
       (w.tools.length?tile('gear','box','超市'):tile('weather',weatherIcon(sky,w.state.hour),'天气'))+
       tile('closet','shirt','衣柜')+tile('missions','flag','任务')+
-      (this.shelf?tile('saves','saves','进度'):'')+
       tile('activities','game','活动')+(this.stamps?tile('footprints','medal','五山足迹'):tile('album','camera','相册'))+
-      (this.shelf?(this.stamps?tile('album','camera','相册'):tile('powers','ride','能力装备'))+
-        tile('mods','cube','应用空间'):tile('saves','saves','进度'))+tile('github','github','GitHub')+(this.shelf?.icons()??'')+'</div>'+
+      (this.shelf?tile('mods','cube','应用空间'):tile('saves','saves','进度'))+tile('github','github','GitHub')+
+      (this.shelf?tile('saves','saves','进度')+(this.stamps?tile('album','camera','相册'):tile('powers','ride','能力装备')):'')+
+      (w.def.id==='campus'?tile('room','friends','同行','phone'):'')+(this.shelf?.icons()??'')+'</div>'+
       '<div class="launch-dock">'+(bus?tile('shuttle','bus','呼叫小八'):tile('help','keys','操作指南'))+
-      tile('photo','camera','相机')+tile('library','list','应用')+tile('settings','settings','设置')+'</div></div>'
+      tile('photo','camera','相机')+tile('library','list','应用',bus?'help':'mail')+tile('settings','settings','设置')+'</div></div>'
   }
   private shelf?:AppShelf
   attachMods(mods:ModSpace){
@@ -532,7 +570,7 @@ export class Phone{
       if(this.page==='home'){
         const grid=this.panel.querySelector<HTMLElement>('.launcher-grid')!
         const focus=(document.activeElement as HTMLElement)?.dataset?.mod
-        grid.querySelectorAll('.installed').forEach(b=>b.remove())
+        grid.querySelectorAll('.installed,.installing').forEach(b=>b.remove())
         grid.insertAdjacentHTML('beforeend',this.shelf!.icons())
         if(focus)grid.querySelector<HTMLElement>('[data-mod="'+CSS.escape(focus)+'"]')?.focus({preventScroll:true})
         this.syncDisplay();return
@@ -548,16 +586,18 @@ export class Phone{
       target.scrollTop=confirm!==!!target.querySelector('.mod-confirm')||target.querySelector('.mod-feedback p')?0:y
       if(focus)Array.from(target.querySelectorAll('button')).find(b=>b.dataset.action===focus)?.focus({preventScroll:true})
       this.syncDisplay()
+    },id=>{
+      if(this.page==='home'||this.page==='library')this.show('modInfo',id)
     })
   }
   mods(){return this.shelf?.page()??''}
-  modInfo(){return this.shelf?.info()??''}
+  modInfo(){return this.shelf?.info(this.view.compact)??''}
   modAction(action:string,id:string){this.shelf?.action(action,id)}
   cancelRemoval(){return this.shelf?.cancelRemoval()}
   library(){
     const w=this.w,extra=w.apps.list(w.state)
     return '<div class="app-directory">'+(this.shelf?.shortcuts()??'')+
-      (w.def.id==='campus'?row('room','friends','五山同行','公共大厅、好友邀请和联机约球'):'')+
+      (w.def.id==='campus'?appRow('room','phone','五山同行','公共大厅、好友邀请和联机约球'):'')+
       extra.map(app=>row('addon:'+app.id,app.icon,app.title,app.description)).join('')+
       (this.stamps?appRow('footprints','footprints','五山足迹',this.stamps.earned.length+' / '+this.stamps.list.length+' 枚校园成就'):'')+
       appRow('powers','powers','能力装备',w.tetherEnabled?'腕部飞索与面罩':'面罩与套装')+
@@ -568,7 +608,7 @@ export class Phone{
       (w.actor.returnPoint?row('back','revert','回到上次位置'):'')+
       row('worlds','compass','选择世界')+'</div>'
   }
-  wallpapers(){return wallPage()}
+  wallpapers(){return wallPage(clock(this.w.state.hour))}
   footprints(){
     if(!this.stamps)return ''
     this.stampRevision=this.stamps.revision
@@ -676,12 +716,14 @@ export class Phone{
         row(current===f?'football:invite':'travel:'+f.pitch.entry,'ball',f.name,
         '自由练习 · 五人制约球',tag(current===f?'约球':'去场边'))).join('')
     const court=w.singlesHost??homeCourt(w.courts,w.actor.p)
-    return football+(w.state.badminton?row('cancel','stop','结束羽毛球单打',w.state.badminton.score.join(' ∶ ')):'')+
+    const live=w.challenge
+    const active=live?'<section class="activity-now">'+row('dismiss',live.icon,'继续'+live.title,w.objective?.label??live.description)+
+      row('cancel','stop','结束'+live.title)+'</section>':''
+    return active+football+(w.state.badminton?row('cancel','stop','结束羽毛球单打',w.state.badminton.score.join(' ∶ ')):'')+
       (court&&!w.state.badminton?(w.singlesHost&&!w.courtPartner?
         row('travel:'+court.id,'game','羽毛球 · 找阿澄','四楼 4 号场 · 场边长凳',tag('去场边')):
         row('badminton:'+court.id,'game','羽毛球 · 约球','练习 / 友谊 / 挑战',tag('交谈'))):'')+
-      (w.challenge?row('cancel','stop','结束'+w.challenge.title):'')+
-      list.map(a=>{
+      list.filter(a=>a.id!==live?.id).map(a=>{
         const story=stories.describe(a.id)
         if(story)return row('start:'+a.id,a.icon,a.title,story.label,tag(
           story.stage==='new'?'去见面':story.stage==='done'?'回访':story.stage==='walking'?'回到身边':'继续'))+

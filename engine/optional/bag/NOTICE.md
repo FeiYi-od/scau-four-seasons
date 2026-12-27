@@ -1,6 +1,6 @@
 # 校园背包
 
-来源为 [yc5991 的 #54](https://github.com/KevinYoung-Kw/scau-wushan/pull/54) 提交 `2b91ba37b8a051cda75eb290ba2ada72be59c7c0`。按原 [MIT 许可](../../../LICENSE-MIT) 适配 `engine/src/systems/campusBag.ts`、`engine/src/app/backpack.ts`、`engine/tests/campus-bag*.test.ts`。物品、通用图标、容器和 [CC0 材质及模型](../carry/NOTICE.md) 由 `wushan.inventory` 提供。随身物品、储物柜和西湖采风所用的彩色图标由本应用绘制，遵循 MIT 许可。
+来源为 [yc5991 的 #54](https://github.com/KevinYoung-Kw/scau-wushan/pull/54) 提交 `2b91ba37b8a051cda75eb290ba2ada72be59c7c0`。按原 [MIT 许可](../../../LICENSE-MIT) 适配 `engine/src/systems/campusBag.ts`、`engine/src/app/backpack.ts`、`engine/tests/campus-bag*.test.ts`。物品、通用图标、容器和 [CC0 材质及模型](../carry/NOTICE.md) 由 `wushan.inventory` 提供。随身物品、储物柜和西湖采风所用的原创彩色图标已移到共享物品组件，和五山突围共用，遵循 MIT 许可。
 
 ## 玩法声明
 

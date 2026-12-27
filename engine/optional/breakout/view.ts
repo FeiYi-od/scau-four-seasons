@@ -16,7 +16,7 @@ const colors=[0xab6442,0xcd9f48,0x528c82,0xb75141,0x4979a4]
 export function scenario(h:ExtraHost,m:Round){
   const {gfx:T,view:v}=h,art=new FieldArt(T),root=new T.Group(),planeModel=art.plane()
   const vista=overflight(h,art,m.drop.p)
-  const canopy=art.wing(0xc76937,true),secondary=art.wing(0x42866e)
+  const canopy=art.wing(0xb32b23,true),secondary=[art.wing(0x42866e),art.wing(0x4679ab)]
   const descent=descentView(h,m,art,canopy)
   const curtain=art.keep(new T.MeshBasicMaterial({color:0x6195f2,side:T.DoubleSide,opacity:.15,transparent:true,depthWrite:false}))
   const wall=new T.Mesh(art.keep(new T.CylinderGeometry(1,1,1,160,1,true)),curtain)
@@ -94,7 +94,7 @@ export function scenario(h:ExtraHost,m:Round){
   // At distance a reduced rig, animated by the same velocity, replaces the
   // full facial, finger and clothing simulation used for nearby players.
   const rivals=m.bots.map(b=>{
-    const group=new T.Group(),cloth=colors[b.id%5],chute=secondary.clone()
+    const group=new T.Group(),cloth=colors[b.id%5],chute=secondary[b.id%2].clone()
     art.ellipse(group,0xc69672,[0,1.58,0],[.145,.18,.15])
     art.ellipse(group,0x293d40,[0,1.68,.015],[.16,.13,.16])
     art.block(group,cloth,[0,1.58,-.124],[.256,.096,.067])
@@ -152,13 +152,11 @@ export function scenario(h:ExtraHost,m:Round){
         tell.quaternion.copy(v.camera.quaternion)
         tell.scale.setScalar((m.clock-b.hit<.25?1.75:1)*Math.max(.72,dist(b.p,m.you.p)/17))
       }
-      // At this distance a shared low-poly fabric is enough. Stagger line
-      // stretch by competitor and keep the risers planted at shoulder height.
-      const since=m.clock-m.stageAt
-      const deploy=clamp((since-.06-.09*(b.id%5))/.91)
-      const air=!b.landed
-      const open=m.phase==='glide'?deploy*deploy*(3-2*deploy):0
-      const wing=air?open:0,bank=.13*Math.sin(b.id+m.clock*1.35)
+      // The far-field fabric is shared, but deployment and contact belong
+      // to this pilot. Let the wing tip back and fold behind them on landing.
+      const air=!b.landed,state=b.run.state
+      const wing=air?state.inflation:0,bank=.19*state.bank+.062*Math.sin(b.id+m.clock*1.35)*(1-state.flare)
+      const collapse=air?0:clamp((m.clock-b.run.landedAt)/.55)
       group.visible=!slot
       if(slot)pose(b,slot,dt)
       else{
@@ -169,7 +167,7 @@ export function scenario(h:ExtraHost,m:Round){
           group.position.y+=.95
           group.position.sub(wingAt.set(0,.95,0).applyQuaternion(group.quaternion))
         }
-        gun.visible=!air
+        gun.visible=!air&&collapse===1
         const phase=air?Math.sin(m.clock*2.8+b.id)*.12:Math.sin(m.clock*9+b.id)*Math.min(b.velocity*.16,.65)
         for(const {dir,leg,calf,arm} of limbs){
           arm.rotation.set(air?.08:1.08,0,dir*(air?1.68+.97*wing:.09))
@@ -177,13 +175,16 @@ export function scenario(h:ExtraHost,m:Round){
           calf.rotation.x=air?-.64-.24*dive:0
         }
       }
-      chute.visible=air&&wing>.02&&!blocksCamera(b)
+      chute.visible=state.inflation>.02&&collapse<1&&!blocksCamera(b)
       if(chute.visible){
-        chute.rotation.set(-.08,b.yaw,bank,'YXZ')
-        const spread=.1+.9*wing,height=.16+.84*Math.sqrt(wing)
-        chute.scale.set(spread,height,spread)
+        chute.rotation.set(-.08+.66*collapse,b.yaw,bank,'YXZ')
+        const spread=.1+.9*state.inflation,height=.16+.84*Math.sqrt(state.inflation)
+        const release=1-collapse*collapse*(3-2*collapse)
+        chute.scale.set(spread*(1-.48*collapse)*release,height*release,spread*release)
         chute.position.fromArray(b.p)
-        chute.position.y+=1.36*(1-height)
+        chute.position.y+=1.36*(1-height)+.37*collapse
+        chute.position.x+=Math.sin(b.yaw)*collapse*1.46
+        chute.position.z+=Math.cos(b.yaw)*collapse*1.46
       }
     }
   }
@@ -204,11 +205,12 @@ export function scenario(h:ExtraHost,m:Round){
     const actor=m.w.actor
     sling.visible=m.phase==='play'&&m.descent.touch===1&&!m.armed&&!v.eyeView&&!actor.transition&&
       !(actor.riding&&m.w.defs.get(actor.riding)?.ride?.cabin)
-    drop.visible=air&&alt>5
+    drop.visible=air&&alt>2.5
     if(drop.visible){
-      const size=Math.min(18,alt*.22)
-      drop.position.fromArray(m.drop.p);drop.position.y+=size*.5;drop.scale.y=size
-      glow.value=clamp((alt-5)/12)*(.92+.08*Math.sin(3*m.clock))
+      const size=Math.min(9,alt*.13),radius=clamp(alt*.027,.46,1.41)
+      drop.position.fromArray(m.landingPoint);drop.position.y+=size*.5
+      drop.scale.set(radius,size,radius)
+      glow.value=clamp((alt-2.5)/7)*(v.reducedMotion?1:.9+.1*Math.sin(3*m.clock))
     }
     if(jet.visible){
       jet.position.fromArray(along(m.line,m.clock))

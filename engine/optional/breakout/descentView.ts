@@ -41,7 +41,10 @@ export function descentView(h:ExtraHost,m:Round,art:FieldArt,canopy:Group){
     if(d.inflation<=.025)return {flight}
     const target=(s:number)=>{
       const brake=clamp(d.flare+.73*Math.max(0,s*d.bank))
-      const aim:Vec=[s*(.348+.084*brake),2.13+.29*d.snatch-.91*brake,-.39-.17*brake]
+      const aim:Vec=v.first
+        ?[s*(clamp(.092+.178*cam.aspect,.171,.424)+.05*brake),
+          1.475-.04*ease(cam.aspect-.68)+.23*d.snatch-.31*brake,-.716+.112*brake]
+        :[s*(.348+.084*brake),2.13+.29*d.snatch-.91*brake,-.39-.17*brake]
       return {aim,elapsed,tension:17+8*d.inflation+5*d.snatch+6*brake}
     }
     return {flight,line:{hand:'right',...target(1),other:{hand:'left',...target(-1)}}}
@@ -142,11 +145,32 @@ export function descentView(h:ExtraHost,m:Round,art:FieldArt,canopy:Group){
     const a=m.w.actor,d=m.descent,still=v.reducedMotion,waiting=m.waiting
     const elapsed=waiting?0:Math.max(0,m.clock-m.flightAge)
     const exit=ease(elapsed/1.18),open=ease(d.inflation/.58)
+    const tow=ease(d.inflation/.16)*(1-ease((d.inflation-.16)/.37))
     const low=ease(1-alt/25),land=m.airborne||waiting?0:ease(d.touch/.86)
     const handoff=mix(.38*low,1,land)
+    // Look out past the pilot's brow. Follow the animated head during the
+    // dive and line stretch, but leave the player's yaw and pitch in control.
+    // The normal avatar renderer handles face and helmet cutaways.
+    if(v.first&&!waiting){
+      nativePosition.copy(cam.position);nativeRotation.copy(cam.quaternion)
+      rig.head.getWorldPosition(aim)
+      const dive=1-open,bank=still?0:d.bank
+      cam.position.set(aim.x-.058*Math.sin(a.yaw),aim.y+.092-.065*dive,aim.z-.058*Math.cos(a.yaw))
+      cam.rotation.set(clamp(a.pitch-.27*dive,-1.48,1.34),a.yaw,-.074*bank,'YXZ')
+      cam.position.lerp(nativePosition,land)
+      cam.quaternion.slerp(nativeRotation,land)
+      const skyFov=mix(94,73,ease((cam.aspect-.54)/1.11))
+      cam.fov=mix(skyFov+(still?0:4*dive-2.75*d.snatch),cam.fov,land)
+      cam.updateProjectionMatrix();cam.updateMatrixWorld()
+      return
+    }
     const progress=clamp(m.flightAge/Math.max(.001,m.flightTime))
     const orbit=still?.57:.82-.27*ease(progress)
-    const glide=still?0:(.19+.06*Math.sin(elapsed*.57)-.10*d.bank)*(1-low)
+    // During inflation track beside the pilot so that the landing line
+    // stays clear of the canopy. Ease back before passing into the trees.
+    const wide=ease((cam.aspect-.57)/.9)
+    const track=open*(1-low)
+    const glide=still?0:(.15+.043*Math.sin(elapsed*.57)-.078*d.bank+.13*wide*open)*(1-low)
     heading+=wave(a.yaw+glide-orbit-m.line.yaw-heading)
     const angle=m.line.yaw+orbit+exit*heading
     const speed=clamp(d.sink/42)
@@ -154,12 +178,12 @@ export function descentView(h:ExtraHost,m:Round,art:FieldArt,canopy:Group){
     const fov=mix(52,flyingFov,exit)
     // Keep the top of the fabric and the ankles inside the vertical safe
     // area. A narrow viewport needs extra room for the full wingspan.
-    const narrow=clamp(1.18/cam.aspect,1,2.8)
+    const narrow=clamp(.99/cam.aspect,1,2.55)
     const range=mix((18.6-1.9*ease(progress))*narrow,
-      mix(5.6+.8*speed,mix((11.68+.46*d.snatch)*narrow,5.65,low),open),exit)
-    const tilt=mix(.63-.14*ease(progress),clamp(-a.pitch+.073-.079*open,.11,1.05),exit)
-    const target=mix(.02,mix(1.03,3.11+.26*d.snatch,open)-1.69*low,exit)
-    const lateral=glide*.91
+      mix(5.6+.8*speed+1.25*tow,mix((12.85+.5*wide+.38*d.snatch)*narrow,5.65,low),open),exit)
+    const tilt=mix(.63-.14*ease(progress),clamp(-a.pitch+.073-.044*open,.11,1.05),exit)
+    const target=mix(.02,mix(1.03+.36*tow,3.11+.26*d.snatch,open)-1.69*low,exit)
+    const lateral=glide*.82+(still?0:1.38*wide*track)
     const {x,y,z}=root.position
     const nativeFov=cam.fov
     nativePosition.copy(cam.position);nativeRotation.copy(cam.quaternion)
@@ -205,7 +229,7 @@ export function descentView(h:ExtraHost,m:Round,art:FieldArt,canopy:Group){
   function frame(alt:number){
     const d=m.descent,landing=m.phase==='play'&&d.touch<1
     root.visible=!m.waiting
-    harness.visible=m.airborne||landing
+    harness.visible=(m.airborne||landing)&&!v.first
     for(const side of sides)side.band.visible=harness.visible
     canopy.visible=m.phase==='glide'||landing
     if(!m.waiting&&!m.airborne&&!landing)return

@@ -4,6 +4,7 @@ import type {ExtraHost} from './types'
 import type {Vec} from '../../src/content/schema'
 import type {Descent} from './flight'
 import {expandAsset} from './compressed'
+import {suspension,extractor} from './bridle'
 
 type Graphics=ExtraHost['gfx']
 type Grips={left:Vector3,right:Vector3,leftShoulder:Vector3,rightShoulder:Vector3}
@@ -211,10 +212,11 @@ export class FieldArt{
     c.width=hero?1152:576;c.height=hero?448:224
     const paint=c.getContext('2d')!
     paint.scale(c.width/1152,c.height/448)
-    const ink='#123739',gold='#ffb940',cream='#ffefd1'
+    const ink=hero?'#10304a':'#123739',gold='#ffb940',cream='#fff3d5'
     const base=paint.createLinearGradient(0,0,0,448)
-    base.addColorStop(0,hero?'#e65823':'#368575')
-    base.addColorStop(.4,hero?'#ee7829':'#4d9886')
+    base.addColorStop(0,hero?'#ffbd46':'#368575')
+    base.addColorStop(.4,hero?'#ff8127':'#4d9886')
+    if(hero)base.addColorStop(.82,'#ee5024')
     base.addColorStop(1,'#'+primary.toString(16).padStart(6,'0'))
     paint.fillStyle=base;paint.fillRect(0,0,1152,448)
     for(const side of [-1,1]){
@@ -225,15 +227,24 @@ export class FieldArt{
         paint.beginPath();paint.moveTo(x,-1);paint.bezierCurveTo(x-22,156,x-113,341,x-280,449)
         paint.lineTo(577,449);paint.lineTo(577,-1);paint.closePath();paint.fill()
       }
-      chevron(428,cream);chevron(480,ink);chevron(493,gold);chevron(503,ink)
+      if(hero){
+        chevron(381,'#a83525');chevron(395,cream);chevron(462,ink)
+        chevron(482,'#ffad36');chevron(496,ink)
+        // Light on a banked wing comes from different directions on the
+        // two half-spans. Angle the outer trim into the curved tip.
+        paint.fillStyle=cream
+        paint.fill(new Path2D('M529 0H547Q521 217 418 314Q498 199 529 0Z'))
+      }else{
+        chevron(428,cream);chevron(480,ink);chevron(493,gold);chevron(503,ink)
+      }
       // Contrasting sections of the wing tips aid roll judgement from below.
       paint.beginPath();paint.moveTo(513,449);paint.lineTo(577,247);paint.lineTo(577,449)
-      paint.fillStyle=gold;paint.fill()
+      paint.fillStyle=hero&&side<0?'#ff6c2c':gold;paint.fill()
       paint.restore()
     }
     // The central panel carries a small, original five-ridge flight mark.
     paint.save()
-    paint.translate(0,62)
+    paint.translate(0,hero?44:62)
     paint.fillStyle=cream
     paint.beginPath()
     for(const [x,y] of [[-136,253],[-87,206],[-73,220],[-49,184],[-35,202],[0,143],[35,202],
@@ -244,6 +255,18 @@ export class FieldArt{
     paint.beginPath();paint.moveTo(524,269);paint.lineTo(576,227);paint.lineTo(628,269)
     paint.lineTo(576,252);paint.closePath();paint.fill()
     paint.restore()
+    if(hero){
+      // Small reinforcement fans are printed at each brake-line tab.
+      for(let rib=0;rib<=9;rib++){
+        const x=128*rib
+        paint.fillStyle='#15223244'
+        paint.beginPath();paint.moveTo(x-4,448);paint.lineTo(x-23,389);paint.lineTo(x,408)
+        paint.lineTo(x+23,389);paint.lineTo(x+4,448);paint.closePath();paint.fill()
+        paint.fillStyle='#fcf1cebf';paint.fillRect(x-4,432,8,16)
+      }
+      paint.fillStyle=ink;paint.fillRect(0,440,1152,8)
+      paint.fillStyle='#fff2cd';paint.fillRect(0,7,1152,7)
+    }
     // Narrow rib tape, double-stitched across the nose and trailing hem.
     for(let i=0;i<=9;i++){
       const x=i*128
@@ -252,7 +275,7 @@ export class FieldArt{
       paint.fillStyle=rib;paint.fillRect(x-24,0,48,448)
       paint.fillStyle='#fff5de74';paint.fillRect(x-1,0,2,448)
     }
-    for(const y of [5,11,373,379,436,442]){
+    for(const y of hero?[5,14,432,437]:[5,11,373,379,436,442]){
       paint.fillStyle='#17282c4e';paint.fillRect(0,y,1152,2)
       paint.fillStyle='#ffffee77';paint.fillRect(0,y+2,1152,1)
     }
@@ -291,7 +314,9 @@ export class FieldArt{
         }
         if(!face&&(!n||i===rows-1))indices.push(o,o+1,o+2,o+1,o+3,o+2)
       }
-      return {x,tip,puff,arch:Math.sqrt(1-.81*x*x),chord:3.18-.56*x*x}
+      // A crease is continuous across adjacent ribs. Pack a little
+      // excess cloth toward the outside edge before inflation.
+      return {x,tip,puff,fold:Math.sin(x*14.14)*.13,arch:Math.sqrt(1-.81*x*x),chord:3.18-.56*x*x}
     })
     const stations=Array.from({length:along+1},(_,j)=>{
       const v=j/along
@@ -326,20 +351,22 @@ export class FieldArt{
       wing.visible=fade>0
       fabric.opacity=fade
       for(let i=0;i<rows;i++){
-        const {x,tip,arch,puff,chord}=columns[i]
+        const {x,tip,arch,puff,chord,fold}=columns[i]
         const fill=ease((f-.015-.35*tip)/.58)*(1-collapse*.91)
         const pull=spread*(.23*flare+.32*Math.max(0,bank*x))*(.55+.45*tip)
         const flutter=Math.sin(time*4.8+x*7.7)*(.022+.079*(1-fill))
-        const span=x*(.136+spread*3.74)*(1+.028*snatch-.22*collapse)
+        const span=x*(.106+spread*3.77)*(1+.028*snatch-.22*collapse)
+        const flex=hero?Math.sin(5.6*time+x*4.1)*.016*spread:0
         const y0=rise*(4.47+.16*snatch-.83*collapse)-
           tension*((1-arch)*2.52+tip*(1-fill)*.53)+flutter*spread
         const width=chord*(.049+.12*tension+.83*fill)
         for(let j=0;j<=along;j++){
           const {v,depth,camber,brake,wrinkle}=stations[j]
           const height=depth*(.138+.862*fill)*(1-.13*tip)
-          const z=(v-.45)*width+spread*(.49*x*x-.16)+.25*(1-tension)+puff*(.025*(1-v)+.048*(1-fill))
+          const z=(v-.45)*width+spread*(.49*x*x-.16)+.25*(1-tension)+puff*(.025*(1-v)+.048*(1-fill))+(1-fill)*fold
           const y=y0+fill*(camber-.095*v+wrinkle*puff)-pull*brake+
-            (1-fill)*tension*(.38-v)*.62+puff*(1-fill)*flutter
+            (1-fill)*tension*(.38-v)*.62+puff*(1-fill)*flutter+
+            brake*(flex+puff*(.022+.44*pull))+fold*(1-fill)*.4
           for(let face=0;face<2;face++){
             const h=y+(face?-puff*.19:.88+puff*.26)*height
             const rotated=h*cp-z*sp
@@ -351,7 +378,7 @@ export class FieldArt{
       }
       position.needsUpdate=true
       geometry.computeVertexNormals()
-      rig(fade,grips)
+      rig(fade,grips,f,collapse,time)
     }
     deform({inflation:1,bank:0,surge:0,snatch:0,flare:0,touch:0},0)
     if(hero)this.wings.set(root,deform)
@@ -360,37 +387,72 @@ export class FieldArt{
   // Two cascades per riser, plus separate steering lines to the palms.
   // Read the final rib positions after every deformation, so the lines
   // remain attached when the outside wing rises or the tail is braked.
+  // Short webbing toggles with a stitched grip and a load loop. Attach
+  // the control line to the end of that loop rather than to bare fingers.
+  private toggles(){
+    const {T}=this,grip=this.keep(new T.RoundedBoxGeometry(.116,.026,.029,3,.011))
+    const band=this.keep(new T.RoundedBoxGeometry(.012,.029,.032,2,.009))
+    const cord=this.keep(new T.TubeGeometry(new T.CatmullRomCurve3([
+      new T.Vector3(.044,.003,.002),new T.Vector3(.069,.012,.004),
+      new T.Vector3(.082,.042,.004),new T.Vector3(.063,.053,.004),new T.Vector3(.049,.012,.003)
+    ]),18,.0046,7))
+    const tape=this.keep(new T.MeshStandardMaterial({color:0x233135,roughness:.84,normalMap:T.fabricMaps().canvas}))
+    return (parent:Group,side:number)=>{
+      const group=new T.Group()
+      group.add(new T.Mesh(grip,tape))
+      for(const s of [-1,1])this.part(group,band,0xf8a837,[s*.046,0,0],[1,1,1])
+      this.part(group,cord,0xffb134,[0,0,0],[-side,1,1])
+      parent.add(group)
+      return group
+    }
+  }
   private rigging(root:Group,surface:BufferAttribute,at:(rib:number,v:number)=>number,hero:boolean){
     const {T}=this
     const geometry=this.keep(new T.BufferGeometry())
-    const points=new T.BufferAttribute(new Float32Array(64*6),3)
-    const colours=new T.BufferAttribute(new Float32Array(64*6),3)
+    const tape=hero?suspension(this,root):undefined,pilot=hero?extractor(this,root):undefined
+    const center=new T.Vector3()
+    const points=new T.BufferAttribute(new Float32Array(hero?0:64*6),3)
+    const colours=new T.BufferAttribute(new Float32Array(hero?0:64*6),3)
     geometry.setAttribute('position',points)
     geometry.setAttribute('color',colours)
     const material=this.keep(new T.LineBasicMaterial({transparent:true,depthWrite:false,vertexColors:true}))
     const lines=new T.LineSegments(geometry,material)
     lines.frustumCulled=!hero
-    root.add(lines)
+    if(!hero)root.add(lines)
+    const toggle=hero?this.toggles():undefined
     const sides=[-1,1].map(side=>{
       const shoulder=new T.Vector3(side*.18,1.376,.07),palm=new T.Vector3(side*.44,1.69,-.13)
       const riser=hero?this.block(root,0x233032,[0,0,0],[.036,.036,1]):undefined
-      const handle=hero?this.block(root,0xfbb54d,[0,0,0],[.115,.028,.039]):undefined
+      const handle=toggle?.(root,side)
       return {side,shoulder,palm,riser,handle}
     })
     const read=(out:Vector3,side:number,i:number,v:number)=>out.fromBufferAttribute(surface,at(side<0?4-i:5+i,v))
     const base=new T.Vector3(),fork=new T.Vector3(),one=new T.Vector3(),two=new T.Vector3()
-    const lift=new T.Vector3(),brake=new T.Vector3()
+    const lift=new T.Vector3(),brake=new T.Vector3(),loop=new T.Vector3()
     const forward=new T.Vector3(0,0,1)
     const groups=[[0,1],[2,3,4]]
     const row=hero?[.12,.47,.78]:[.18,.78]
-    let cursor=0
-    const line=(a:Vector3,b:Vector3,control=false)=>{
+    let cursor=0,slack=0
+    const line=(a:Vector3,b:Vector3,control=false,load=false)=>{
+      if(tape){
+        tape.line(a,b,control?'brake':load?'load':'cord',slack*(load?.45:control?1:.63))
+        return
+      }
       points.setXYZ(cursor,a.x,a.y,a.z);points.setXYZ(cursor+1,b.x,b.y,b.z)
-      for(let k=0;k<2;k++)if(control)colours.setXYZ(cursor++,.56,.18,.025)
-      else colours.setXYZ(cursor++,.013,.032,.038)
+      for(let k=0;k<2;k++)colours.setXYZ(cursor++,.013,.032,.038)
     }
-    return (fade:number,grips?:Grips)=>{
+    return (fade:number,grips:Grips|undefined,fill:number,collapse:number,time:number)=>{
       cursor=0
+      slack=(.18*(1-ease(fill/.46))+.38*collapse)*(.91+.09*Math.sin(17*time))
+      if(tape&&pilot){
+        // Midpoint of the central top cell, taken from the current fold.
+        const top=at(4,.35)-1
+        center.fromBufferAttribute(surface,top)
+        one.fromBufferAttribute(surface,at(5,.35)-1)
+        center.lerp(one,.5)
+        const pin=pilot(center,ease(fill/.033),ease((fill-.115)/.32),time)
+        if(pin)tape.line(center,pin,'pilot',.08*(1-ease(fill/.14)))
+      }
       for(const {side,shoulder,palm,riser,handle} of sides){
         const anchor=(side<0?grips?.leftShoulder:grips?.rightShoulder)??shoulder
         const grip=(side<0?grips?.left:grips?.right)??palm
@@ -400,25 +462,29 @@ export class FieldArt{
           riser.position.copy(anchor).lerp(base,.5)
           riser.quaternion.setFromUnitVectors(forward,lift.subVectors(base,anchor).normalize())
           riser.scale.z=base.distanceTo(anchor)
-          handle.position.copy(grip)
+          handle.position.copy(grip);handle.position.y+=.019
           handle.rotation.z=side*.25
+          loop.set(-.082*side,.042,.004).applyQuaternion(handle.quaternion).add(handle.position)
           riser.visible=handle.visible=fade>.48
         }else line(anchor,base)
         for(const v of row)for(const ribs of groups){
           read(one,side,ribs[0],v);read(two,side,ribs[ribs.length-1],v)
           fork.copy(one).lerp(two,.5).lerp(base,.42)
-          line(base,fork)
+          line(base,fork,false,true)
           for(const rib of ribs)line(fork,read(one,side,rib,v))
         }
         if(hero){
-          read(brake,side,3,1).lerp(grip,.48)
-          line(grip,brake,true)
+          read(brake,side,3,1).lerp(loop,.48)
+          line(loop,brake,true)
           for(let i=1;i<5;i++)line(brake,read(one,side,i,1),true)
         }
       }
-      geometry.setDrawRange(0,cursor)
-      points.needsUpdate=true;colours.needsUpdate=true
-      material.opacity=fade*(hero?.78:.56)
+      if(tape)tape.end(fade*.88)
+      else{
+        geometry.setDrawRange(0,cursor)
+        points.needsUpdate=true;colours.needsUpdate=true
+        material.opacity=fade*.56
+      }
     }
   }
   beacon(code:string){

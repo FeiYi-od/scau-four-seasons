@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Check that touch users can inspect the solo lobby, map and inventory, then
-// leave again. Playing a round itself requires a keyboard and a mouse.
+// leave again. touch.mjs covers a round including stick steering.
 import {launch,enterWorld,settleCapture,cleanShot} from '../chrome.mjs'
 import {join} from 'node:path'
 import {mkdirSync} from 'node:fs'

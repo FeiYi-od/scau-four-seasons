@@ -158,12 +158,35 @@ try{
   },[rider,driver])
   const x=await a.evaluate(()=>wushan.data().objects['clean.bin0'].p[0])
   await b.waitForFunction(x=>Math.abs(wushan.room().passenger?.p[0]-x)<.5,x)
+  const count=(await info(a)).session.train.length
+  const checkOrder=async total=>{
+    await b.waitForFunction(([id,n])=>wushan.mods.status().apps.find(x=>x.id===id).session.place?.total===n,[app,total])
+    const {place}= (await info(b)).session
+    assert.deepEqual(place,{position:1,total})
+    await b.waitForFunction(n=>document.querySelector('#radar')?.dataset.tally==='1 / '+n,total,{timeout:2600})
+    assert.equal(await b.locator('#status .tow,#goal>*,#keys kbd').count(),0)
+    const radar=await b.locator('#radar').boundingBox()
+    const exit=await b.locator('#touch-buttons button[aria-label="钻出垃圾桶"]:visible').boundingBox()
+    assert(radar&&exit&&(exit.x>=radar.x+radar.width||exit.y>=radar.y+radar.height))
+    assert.equal(await b.locator('#radar').getAttribute('data-tally'),'1 / '+total)
+  }
+  await checkOrder(count)
   await shot(a,'driver')
   await shot(b,'passenger')
-  const count=(await info(a)).session.train.length
+  await b.setViewportSize({width:390,height:844})
+  await b.waitForTimeout(360)
+  await checkOrder(count)
+  await shot(b,'train-portrait')
+  for(const [width,height] of [[320,568],[568,320],[390,844]]){
+    await b.setViewportSize({width,height})
+    await b.waitForTimeout(350)
+    await checkOrder(count)
+  }
   await a.keyboard.press('y')
   await a.waitForFunction(([id,len])=>wushan.mods.status().apps.find(x=>x.id===id).session.train.length===len-1,[app,count])
   assert.equal((await info(b)).session.passenger,'clean.bin0')
+  await checkOrder(count-1)
+  await shot(b,'released')
   console.log('shared tow, passenger, release',count,'bins at',x.toFixed(2))
   await leave(b)
   await a.waitForFunction(()=>wushan.room().frame?.actors.length===1&&!wushan.room().frame.bins?.some(x=>x.rider))

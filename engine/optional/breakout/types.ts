@@ -3,7 +3,7 @@ import type {ModHost} from '../../src/mods/api'
 import type {Fact} from '../../src/kernel/events'
 import type {activate} from '../inventory'
 
-export type ExtraHost=Pick<ModHost,'world'|'view'|'placement'|'avatar'|'exit'|'notice'>&
+export type ExtraHost=Pick<ModHost,'world'|'view'|'placement'|'avatar'|'exit'|'notice'|'hud'>&
   Pick<ReturnType<typeof activate>,'gfx'|'inventory'|'art'|'chest'|'esc'>&{
     sound:ModHost['hud']['sound'];panel:HTMLElement;overlay:HTMLElement
     modal:(visible:boolean)=>void;resetForActivity:()=>void

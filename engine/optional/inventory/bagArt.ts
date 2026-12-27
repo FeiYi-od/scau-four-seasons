@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {illustrated} from './illustrations'
 import {Apple,BookOpen,Backpack,Camera,Milk,Play,Ticket,KeyRound,Scroll,Package,Medal,BatteryCharging,HeartPulse,
   Shield,NotebookPen,Map,Headphones,Watch,Trophy,Compass,Leaf,Radio,Flashlight,Pen,Flower2,IdCard,HardDrive,
   CupSoda,Utensils,Archive,DoorOpen,Footprints,Plane,Mountain,ShoppingBag,Library,MoveRight,Plus,ArrowUpRight,
@@ -23,7 +24,7 @@ export function icon(id:string){
   return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true">'+svg.map(([tag,attr])=>
     '<'+tag+' '+Object.entries(attr).map(([k,v])=>k+'="'+esc(v)+'"').join(' ')+'/>').join('')+'</svg>'
 }
-export const picture=(item:Item)=>icon(Object.hasOwn(drawings,item.id)?item.id:item.kind)
+export const picture=(item:Item)=>illustrated(item.id)??icon(Object.hasOwn(drawings,item.id)?item.id:item.kind)
 export const kg=(n:number)=>(n/1000).toFixed(n%1000?2:0)
 export const number=(v:number)=>v.toLocaleString('zh-CN')
 export const button=(op:string,label:string,symbol='',style='',disabled=false)=>

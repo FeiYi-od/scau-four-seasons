@@ -4,6 +4,7 @@
 // QA_ANGLES=1 pairs five bike and sedan first-person views with a third observer.
 // QA_MOVING=1 tests both rider exits while the bike is rolling.
 // QA_SEDAN=1 uses the front and rear doors of the teaching district sedan.
+// QA_SITE=1 uses the modular server.mjs and site/ beside it.
 // Set QA_GAME to a local package, QA_PORT to a free port, and QA_OUT to a fresh
 // output directory. QA_BASELINE=1 verifies the missing-bike regression in an old package.
 // Only the normal Agent visit, look and summon commands stage the test.
@@ -18,7 +19,8 @@ import {launch,enterWorld,cleanShot,wakeControls} from '../chrome.mjs'
 const root=resolve(process.env.QA_GAME||'local/playable')
 const out=resolve(process.env.QA_OUT||join(process.env.WUSHAN_SCRATCH||'local','room-ride'))
 const port=process.env.QA_PORT||'14941'
-const host='127.0.0.1',url='http://'+host+':'+port+'/'
+const site=process.env.QA_SITE==='1'
+const host='127.0.0.1',origin='http://'+host+':'+port+'/',url=origin+(site?'play.html':'')
 const baseline=process.env.QA_BASELINE==='1'
 const sedan=process.env.QA_SEDAN==='1'
 const moving=process.env.QA_MOVING==='1'
@@ -33,8 +35,8 @@ const safeError=e=>String(e.message).replace(/[A-Za-z0-9_-]{32,}/g,'[redacted]')
 const start=Date.now()
 const log=(...args)=>console.log(((Date.now()-start)/1000).toFixed(1),...args)
 mkdirSync(out,{recursive:true})
-const server=spawn(process.execPath,[join(root,'wushan-room.mjs'),'--game'],{
-  env:{...process.env,ROOM_HOST:host,ROOM_PORT:port},stdio:['ignore','pipe','pipe']})
+const server=spawn(process.execPath,site?[join(root,'server.mjs')]:[join(root,'wushan-room.mjs'),'--game'],{
+  env:{...process.env,ROOM_HOST:host,ROOM_PORT:port,...site?{PORT:port}:{}},stdio:['ignore','pipe','pipe']})
 let browser,invite,a,b,c
 const room=p=>p.evaluate(()=>window.wushan.room())
 const click=(p,key)=>{
@@ -67,7 +69,7 @@ async function openPage(link,touch=false){
 }
 async function setup(){
   const [ready]=await Promise.race([once(server.stdout,'data'),once(server.stderr,'data'),once(server,'exit')])
-  assert.ok(String(ready).includes(url),'local room server must be ready')
+  assert.ok(String(ready).includes(origin),'local room server must be ready')
   log('Local room',server.pid,url)
   browser=await launch()
   metrics.browser=browser.version()
@@ -295,8 +297,17 @@ async function dismount(page){
 }
 async function rideHint(label){
   const key=b.locator('#interaction [data-action="room-ride"]:visible')
-  await key.filter({hasText:label}).waitFor()
-  assert.equal(await key.locator('kbd').innerText(),'F','keyboard ride hint')
+  await key.waitFor()
+  if(!baseline&&await b.locator('#hud.immersive').count()){
+    await b.getByRole('button',{name:label}).and(key).waitFor()
+    assert.equal(await key.locator('kbd').count(),0)
+    assert.equal(await key.innerText(),'')
+    const hit=await key.boundingBox()
+    assert(hit.width>=44&&hit.height>=44&&hit.x>1000,'edge seat control')
+  }else{
+    await key.filter({hasText:label}).waitFor()
+    assert.equal(await key.locator('kbd').innerText(),'F','keyboard ride hint')
+  }
 }
 async function asPassenger(driver){
   const id=(await room(b)).id

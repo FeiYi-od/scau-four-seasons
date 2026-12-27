@@ -70,6 +70,11 @@ export class BinTrain{
       !this.frame?.missing?.includes(driver)&&Math.abs(this.frame?.vehicles?.find(v=>v.driver===driver)?.speed??1)<=.45)
   }
   occupied(id:string){return !!this.rows.get(id)?.rider}
+  trainFor(id:string){
+    // Guest trains belong to the last complete room frame. Never infer
+    // towing order from player distance or save a remote train locally.
+    for(const train of this.trains.values())if(train.includes(id))return train
+  }
   get passenger(){
     const id=this.ride.seat?.id
     return id?{id,driver:this.rows.get(id)?.driver??'',slot:0}:undefined

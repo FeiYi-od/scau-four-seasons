@@ -5,12 +5,14 @@ import {routes} from '../../scripts/outing/routes'
 import {gunzipSync} from 'node:zlib'
 import * as T from '../../src/mods/graphics'
 import {carryMaterials} from '../inventory/carryMaterials'
+import {illustrated} from '../inventory/illustrations'
+import {suspension,extractor} from '../breakout/bridle'
 import {FieldArt} from '../breakout/air'
 import {shell} from '../breakout/skyline'
 import * as inv from '../inventory/inventory'
 import {Network} from '../breakout/lanes'
 import {Round} from '../breakout/match'
-import {landingAt} from '../breakout/flight'
+import {landingAt,flyApproach,approachRun,type AirRoute} from '../breakout/flight'
 import {availability,buildCaches,circleAt,contact,exits,inGarage,makeCircles,outside,randomSource,span} from '../breakout/rules'
 import {PersonalStore,bag,catalogue,deploy,finish,manage,newProfile,readProfile,type Finish} from '../breakout/profile'
 import {World} from '../../src/kernel/world'
@@ -43,6 +45,42 @@ test('field / overflight preserves campus extent, facade colours and window mark
     assert.ok(paint.array.some((n,i)=>i%4===3&&n===6))
     assert.ok(panes.array.some(n=>n>0))
   }finally{art.dispose();gfx.dispose()}
+})
+test('field / curved suspension and pilot bridle reuse buffers and release exactly once',()=>{
+  const gfx={...T,...carryMaterials(T)},art=new FieldArt(gfx),root=new T.Group()
+  const tape=suspension(art,root),pilot=extractor(art,root)
+  const line=root.children[0]
+  assert.ok(line instanceof T.Mesh)
+  const g=line.geometry
+  const count=g.getIndex()!.count
+  let freed=0
+  g.addEventListener('dispose',()=>freed++)
+  try{
+    const origin=new T.Vector3(0,1,0)
+    for(const pull of [0,.31,1,.86,0]){
+      for(let n=0;n<52;n++)tape.line(origin,new T.Vector3(n*.08,2,-1),'brake',pull*.15)
+      const pin=pilot(origin,pull,0,3)
+      if(pin)tape.line(origin,pin,'pilot',.12)
+      tape.end(pull)
+      assert.equal(line.visible,pull>0)
+      assert.equal(g.drawRange.count,pin?53*4*6:52*6)
+      assert.ok(g.drawRange.count<=count)
+      for(const k of ['position','other','across','dye'])assert.ok(g.getAttribute(k).array.every(Number.isFinite))
+    }
+    assert.equal(pilot(origin,1,1,4),undefined)
+  }finally{art.dispose();art.dispose();gfx.dispose()}
+  assert.equal(freed,1)
+})
+test('field / item cells and detail panels share one distinct illustration per item',()=>{
+  const seen=new Set<string>()
+  for(const [id,item] of types){
+    const drawing=illustrated(id)
+    assert.ok(drawing&&drawing.startsWith('<svg'),item.name)
+    assert.ok(!seen.has(drawing),id)
+    seen.add(drawing)
+  }
+  assert.equal(seen.size,60)
+  assert.equal(illustrated('unknown'),undefined)
 })
 test('field / walkable floor changes, ring, permits and all cache rolls',()=>{
   const start=network.closest([146,.1,480])
@@ -128,6 +166,31 @@ test('field / one withdrawal, one payment, loss on exit and conflicting tabs',()
   assert.throws(()=>readProfile(JSON.stringify({...newProfile(),credits:-1}),inv,types))
 })
 
+test('field / 23 competitors open and land independently without snapping to their ground nodes',()=>{
+  const line:AirRoute={yaw:0,seconds:30,axis:[0,0,-1],from:[0,210,0],to:[0,210,-1400],release:8}
+  const times:number[]=[],openings:number[]=[]
+  for(let id=1;id<=23;id++){
+    const site:Vec=[id*30,id%2===0?-13:25,id*20],p:Vec=[site[0],210,site[2]]
+    const run=approachRun(line,id,p,Math.PI*id/12)
+    for(let step=0;step<35*HZ;step++){
+      const old:Vec=[...p]
+      if(flyApproach(run,p,site,step/HZ)){
+        assert.ok(dist(p,old)<.42,'contact at '+dist(p,old)+' m, pilot '+id)
+        assert.deepEqual(p,site)
+        assert.equal(run.state.inflation,1)
+        assert.ok(run.state.sink<1.6)
+        break
+      }
+      assert.ok(p[1]<old[1]&&p[1]>site[1])
+      assert.ok(dist(p,old)<.57)
+    }
+    assert.ok(run.landedAt>run.deploy+6)
+    times.push(run.landedAt);openings.push(run.deploy)
+  }
+  assert.ok(Math.max(...times)-Math.min(...times)>2)
+  assert.ok(new Set(openings).size>=12)
+})
+
 test('field / automatic landing and equipment across all districts and a custom point',async()=>{
   await ready()
   const w=new World(compile(loadSources('campus'),'campus'))
@@ -140,6 +203,9 @@ test('field / automatic landing and equipment across all districts and a custom 
       w.activityAllows=undefined
       w.load(home)
       const match=new Round(w,network,inv,types,'glide',{},'quick',110+i,()=>{},drop)
+      const heard:string[]=[]
+      match.onSound=event=>heard.push(event.kind)
+      assert.equal(match.landingPoint,match.drop.p)
       assert.equal(match.bots.length,23)
       const phases=new Set<string>()
       let grounded=0
@@ -152,6 +218,7 @@ test('field / automatic landing and equipment across all districts and a custom 
         if(match.phase==='play')grounded++
       }
       assert.deepEqual([...phases],['flight','fall','glide','play'],drop.label)
+      assert.deepEqual(heard.filter(k=>['exit','deploy','load','land'].includes(k)),['exit','deploy','load','land'])
       assert.ok(w.actor.grounded&&dist(w.actor.p,drop.p)<1.3,drop.label+' missed '+w.actor.p)
       assert.equal(w.actor.held,'kit.wave',drop.label)
     }

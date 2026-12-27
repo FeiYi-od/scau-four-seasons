@@ -98,7 +98,7 @@ export class CampusChart{
     const p=m?.you.p,r=m?.ring,[x,z,width,height]=this.net.data.area
     const air=!!m&&(m.waiting||m.airborne)
     const below=layer==='lower',local=mini||layer==='near'
-    const aim=air&&!m.assisted&&m.approach?m.approach:m?.drop.p
+    const aim=m?.landingPoint
     const track=air&&aim&&p&&!below
     // Keep the landing zone on the moving chart. In departure and approach
     // the useful part of the map lies between the pilot and the destination.

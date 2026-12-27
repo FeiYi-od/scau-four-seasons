@@ -257,7 +257,7 @@ const client=(decoder='',live=false)=>build({
   inject:maps.includes('campus')?['src/adapters/campusView.ts']:[],
   entryPoints:['src/app/index.ts'],bundle:true,platform:'browser',format:'iife',outdir:out,write:false,
   target:['es2022','safari17','chrome118'],minify:!dev,charset:'utf8',legalComments:'external',metafile:true,
-  define:{__MODULAR__:String(modular),__MOD_CATALOG__:JSON.stringify(catalog),__MOVEMENT__:String(movement||live),__MOVEMENT_WEB__:String(live),__PORTRAIT_WORKER__:JSON.stringify(portraitWorker),__PARTITION_WORKER__:JSON.stringify(partitionWorker),__FOOTPRINT_TILE__:JSON.stringify(tile),__CONTACT_DECODER__:JSON.stringify(decoder),__BUILTIN_AVATARS__:String(process.argv.includes('--builtin-avatars')),__HAS_CAST__:String(!!manifest.characters?.length),__VEHICLE_RIG__:String(vehicleRig),__SPATIAL__:String(spatial),__GLB__:String(models)},loader:{'.woff2':'dataurl'}
+  define:{__HANDSET_ICONS__:JSON.stringify('data:image/webp;base64,'+readFileSync('art/handset/apps.webp','base64')),__MODULAR__:String(modular),__MOD_CATALOG__:JSON.stringify(catalog),__MOVEMENT__:String(movement||live),__MOVEMENT_WEB__:String(live),__PORTRAIT_WORKER__:JSON.stringify(portraitWorker),__PARTITION_WORKER__:JSON.stringify(partitionWorker),__FOOTPRINT_TILE__:JSON.stringify(tile),__CONTACT_DECODER__:JSON.stringify(decoder),__BUILTIN_AVATARS__:String(process.argv.includes('--builtin-avatars')),__HAS_CAST__:String(!!manifest.characters?.length),__VEHICLE_RIG__:String(vehicleRig),__SPATIAL__:String(spatial),__GLB__:String(models)},loader:{'.woff2':'dataurl'}
 })
 const {outputFiles,metafile}=await client(worker,movementWeb)
 const js=outputFiles.find(f=>f.path.endsWith('.js')).text

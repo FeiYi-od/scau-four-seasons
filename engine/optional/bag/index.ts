@@ -4,7 +4,6 @@ import type {ModHost,ModInstance} from '../../src/mods/api'
 import type {Vec} from '../../src/content/schema'
 import {dist,plane} from '../../src/kernel/math'
 import {bagRules,withinReach,newDay,everydayKey,type Stash} from './campusBag'
-import {illustrated} from './illustrations'
 import './bag.css'
 
 const tools=new Map([
@@ -28,7 +27,7 @@ export function activate(h:ModHost):ModInstance{
   panel.className='bag-panel';panel.hidden=true;panel.tabIndex=-1
   panel.setAttribute('role','dialog');panel.setAttribute('aria-modal','true')
   panel.setAttribute('aria-labelledby','bag-title')
-  hint.className='bag-near';hint.hidden=true;hint.type='button'
+  hint.className='bag-near field-action';hint.hidden=true;hint.type='button'
   toast.className='bag-toast';toast.setAttribute('role','status');toast.hidden=true
   layer.append(hint,panel,toast)
   const controller=new AbortController(),{signal}=controller
@@ -162,12 +161,6 @@ export function activate(h:ModHost):ModInstance{
       listSites()
       if(same)panel.querySelector('.bag-sites')!.scrollTop=rows
       panel.querySelector('footer span')!.textContent='食物和饮品每天零点补充'
-    }else{
-      for(const holder of panel.querySelectorAll<HTMLElement>('.bag-item i,.bag-hero')){
-        const id=holder.parentElement?.dataset.bag?.slice(7)??selected
-        const art=illustrated(id)
-        if(art)holder.innerHTML=art
-      }
     }
     const buttons=[...panel.querySelectorAll<HTMLButtonElement>('button:enabled')]
     for(const b of buttons)if(b.dataset.bag?.startsWith('tab:'))b.setAttribute('aria-pressed',String(b.dataset.bag==='tab:'+tab))
@@ -198,7 +191,7 @@ export function activate(h:ModHost):ModInstance{
       else if(site?.anchor&&w.defs.has(site.anchor)){
         leave(false);input.onAction('select:'+site.anchor);return
       }else if(site&&w.containsPin(site.p)){
-        leave();w.request({type:'pin',p:[...site.p]});h.notice('已标记 · '+site.name);return
+        leave();w.request({type:'pin',p:[...site.p]});if(hud.guided)h.notice('已标记 · '+site.name);return
       }else{notice('暂时无法标记该地点');return}
     }else if(name==='tool'){
       const item=tools.get(id)
@@ -274,8 +267,8 @@ export function activate(h:ModHost):ModInstance{
       if(events.length){
         const earned=earnKeepsake(day,events),refill=restock(day,events)
         if(earned.length||refill)save()
-        if(earned.length)notice('已存入储物柜 · '+earned.join('、'))
-        else if(refill)notice('校园食品和饮品已补充')
+        if(hud.guided&&earned.length)notice('已存入储物柜 · '+earned.join('、'))
+        else if(hud.guided&&refill)notice('校园食品和饮品已补充')
       }
       if(w.state.tick%15!==0)return
       const a=w.actor,d=plane(a.p,lastFoot);lastFoot=[...a.p]
@@ -291,7 +284,9 @@ export function activate(h:ModHost):ModInstance{
         !w.actor.transition&&!w.movement?.ridingLocal?.()&&!w.passengerSeat&&!hud.phone.open&&!hud.worldMap.open
       const near=roaming?nearby():undefined
       hint.hidden=!near
-      if(near&&hint.dataset.stash!==near.name){
+      if(near&&(hint.dataset.stash!==near.name||hint.classList.contains('quiet')===hud.guided)){
+        hint.classList.toggle('quiet',!hud.guided)
+        hint.setAttribute('aria-label','打开补给点 · '+near.name)
         hint.dataset.stash=near.name
         hint.innerHTML=icon('open')+'<span>'+esc(near.name)+'</span>'+icon('chevron')
       }

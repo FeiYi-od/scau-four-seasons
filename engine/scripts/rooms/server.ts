@@ -16,6 +16,7 @@ import { WebSocket, WebSocketServer } from 'ws'
 // rooms. Never weaken the version and digest comparison on join or resume.
 const convoyVersions=new Set(catalog.filter(row=>row.mode==='room'&&row.id===convoyId).map(row=>row.version))
 convoyVersions.add('1.0.0')
+convoyVersions.add('1.0.1')
 
 /** No client-provided player IDs, scene state, scripts or game assets cross this boundary. */
 export interface RoomSimulation {

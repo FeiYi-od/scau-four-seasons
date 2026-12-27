@@ -90,13 +90,14 @@ test('convoy / catalogue and legacy clients can each host. Joining still require
     socket.send(JSON.stringify({type:'hello',...helloFields(world,[[convoyId,version,mods[0][2]]]),invite}))
     return JSON.parse(String((await pending)[0]))
   }
-  const previous='1.0.0'
-  for(const version of new Set([current,previous])){
+  const releases=new Set([current,'1.0.0','1.0.1'])
+  for(const version of releases){
     const host=await enter(version)
     assert.equal(host.type,'welcome')
     assert.equal(host.bins,true)
-    const other=version===current?previous:current
-    if(version!==other)assert.equal((await enter(other,host.invite)).code,'pack_version')
+    for(const other of releases){
+      if(version!==other)assert.equal((await enter(other,host.invite)).code,'pack_version')
+    }
     const guest=await enter(version,host.invite)
     assert.equal(guest.type,'welcome')
     assert.equal(guest.bins,true)

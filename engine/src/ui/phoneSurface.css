@@ -179,9 +179,6 @@
 #handset[data-page=album] .roll-empty button {
   min-height:44px;min-width:108px;border-radius:24px;background:#106552;color:white;font-weight:590
 }
-#handset[data-page=wallpapers] .papers {padding:4px;gap:12px 11px}
-#handset[data-page=wallpapers] .papers canvas {border-radius:13px;aspect-ratio:1/1.5}
-#handset[data-page=wallpapers] .papers button[aria-pressed=true] canvas {outline-color:#116e55}
 
 /* Toggle state is provided by the control, never inferred from its label. */
 #handset[data-page=settings] .phone-body .row[aria-pressed] em {
@@ -275,3 +272,33 @@
   #handset[data-page=weather] .sky-choices svg {width:20px;height:20px}
   #handset[data-page=weather] .sky-choices .seasons {padding:2px}
 }
+
+/* Use the same clock placement, crop, and artwork as the springboard. */
+#handset .papers{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:13px 12px;
+  padding:4px 5px;align-items:start;--tile:7.5cqw
+}
+#handset .papers h3{grid-column:1/-1;margin:6px 0 -4px;font-size:14px}
+#handset .papers button{display:grid;grid-template-columns:minmax(0,1fr);width:100%;gap:7px;color:inherit;align-content:start;font-size:13px;padding:0;min-width:0}
+#handset .papers button:active{transform:scale(.98)}
+#handset .paper-screen{
+  display:block;position:relative;width:100%;border-radius:clamp(12px,5cqw,18px);overflow:hidden;
+  aspect-ratio:1/1.67;box-shadow:0 2px 6px #1e324815
+}
+#handset .paper-screen canvas{width:100%;height:100%;position:absolute;inset:0;object-fit:cover;object-position:50% 26%}
+#handset .paper-screen time{
+  position:absolute;top:10%;left:8%;font:490 7.25cqw/1 system-ui,sans-serif;letter-spacing:-.035em
+}
+#handset .paper-screen>i{display:flex;position:absolute;left:5%;right:5%;justify-content:space-around;top:39%;opacity:.93}
+#handset .paper-screen>i:last-child{top:auto;bottom:6%;padding-block:1.7cqw;border-radius:3.5cqw;background:#ffffff42}
+#handset .paper-caption{display:flex;align-items:center;justify-content:center;font-weight:540;gap:5px}
+#handset .paper-caption svg{display:none}
+#handset .papers [aria-pressed=true] .paper-screen{outline:2px solid var(--leaf);outline-offset:2px}
+#handset .papers [aria-pressed=true] .paper-caption{color:var(--leaf);font-weight:650}
+#handset .papers [aria-pressed=true] .paper-caption svg{display:block;width:16px;height:16px;background:var(--leaf);padding:2px;border-radius:50%;color:white}
+#handset .papers .pick-wall{
+  background:#e1eee8;color:var(--leaf);border-radius:16px;min-height:60px;
+  aspect-ratio:1/1.67;align-content:center;justify-items:center;justify-self:center
+}
+#handset .papers .pick-wall svg{width:25px;height:25px}
+#handset .papers .pick-wall.wide{grid-column:1/-1;aspect-ratio:auto;display:flex;align-items:center;justify-content:center}

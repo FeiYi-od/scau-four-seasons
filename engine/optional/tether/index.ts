@@ -1,8 +1,10 @@
 // SPDX-License-Identifier: MIT
 import type {ModHost,ModInstance} from '../../src/mods/api'
 import {WristDrive} from './driver'
+import {cableState,wrist,type Wrist} from '../../src/systems/tether'
+import './reel.css'
 
-export function activate({world,view,input,notice}:ModHost):ModInstance{
+export function activate({world,view,input,hud,notice}:ModHost):ModInstance{
   world.setTether(WristDrive)
   return {
     launch(){
@@ -14,14 +16,17 @@ export function activate({world,view,input,notice}:ModHost):ModInstance{
         notice('先下车或起身，再抬头找挂点')
       }else if(a.held||a.device||world.movement?.handsBusy?.()){
         notice('先腾出双手，再抬头找挂点')
-      }else{
+      }else if(hud.guided){
         notice(view.compact?'抬头找白圈，按住左索或右索':'抬头找白圈，按住鼠标左键或右键')
       }
     },
     status(){
-      const a=world.actor
-      return {equipped:world.tetherReady,airborne:!!a.flight,
-        strands:a.tether?(a.tether.other||a.tether.next?2:1):0}
+      const a=world.actor,t=a.tether
+      const hands:Partial<Record<Wrist,{state:ReturnType<typeof cableState>,length:number,host:string}>>={}
+      for(const line of [t,t?.other??t?.next]){
+        if(line)hands[wrist(line)]={state:cableState(line,world.state.tick),length:line.length,host:line.host}
+      }
+      return {equipped:world.tetherReady,airborne:!!a.flight,strands:Object.keys(hands).length,hands}
     },
     dispose(){
       world.setTether()

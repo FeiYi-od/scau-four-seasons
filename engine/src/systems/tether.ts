@@ -24,6 +24,7 @@ const range=lineReach
 export const socket=(a:Actor):Vec=>vadd(a.p,[0,1.344-.492*crouchDepth(a),0])
 export const flightTicks=(metres:number)=>Math.ceil(HZ*(.078+metres/133))
 export const connected=(t:Cable,tick:number)=>tick-t.start>=t.travel
+export const cableState=(t:Cable,tick:number)=>!connected(t,tick)?'fired':t.tension>2?'taut':'caught'
 
 export function validCable(x:Cable,a:Actor,tick:number,seq:number,pending=false){
   const point=(v:Vec)=>Array.isArray(v)&&v.length===3&&v.every(n=>Number.isFinite(n)&&Math.abs(n)<1e5)

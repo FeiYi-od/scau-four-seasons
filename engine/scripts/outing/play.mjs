@@ -80,7 +80,9 @@ async function land(place,seed){
   assert.equal(air.phase,'glide')
   const open=await advance(146,true)
   assert.equal(open.descent.inflation,1)
-  await page.locator('#outing-bag').getByText('滑翔中',{exact:false}).first().waitFor()
+  await page.locator('#outing-bag .wo-flight[data-phase="glide"][aria-label="滑翔中"]:not(.opening)').waitFor()
+  assert.equal(await page.locator('.wo-hud.immersive').count(),1)
+  assert.equal(await page.locator('.wo-hud :is(kbd,.wo-director,.wo-phase strong):visible').count(),0)
   await shot(place+'-glide')
   await advance(1148,true)
   // The avatar eases out of its canopy pose over a few displayed frames.

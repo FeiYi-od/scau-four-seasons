@@ -628,6 +628,10 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
     section(4,0);stage.face(90)
   }else if(o.fullBody){section(4);stage.face(0)}
   else redraw(true)
+  // The phone becomes inert behind the editor. Give the embedded panel
+  // real focus so Escape immediately returns to the closet. Entering the
+  // preview still reserves Escape for returning to its editing controls.
+  if(o.onClose)btn('exit').focus({preventScroll:true})
   if(o.movement)lab?.open()
   return {openMotion,get motion(){return lab?.api},refresh(profile:Settings['roster'][number]){
     if(destroyed)return

@@ -9,7 +9,7 @@ import {actorHeight} from '../../src/systems/stance'
 import {face} from '../../src/systems/facing'
 import type {Catalog,Stock} from '../inventory/inventory'
 import {Network,type Drop} from './lanes'
-import {autoOpen,itinerary,along,groundAt,landingAt,boarding,leaveCabin,descend,touchdown,type AirRoute,type Descent} from './flight'
+import {canRejoin,approachRun,flyApproach,type ApproachRun,autoOpen,itinerary,along,groundAt,landingAt,boarding,leaveCabin,descend,touchdown,type AirRoute,type Descent} from './flight'
 import {atHeight,availability,buildCaches,circleAt,contact,exits,inGarage,locationOf,makeCircles,outside,people,randomSource,span,
   type Cache,type Pace,type Phase,type Port,type Ring} from './rules'
 import {bag,type End,type Finish,type Goods} from './profile'
@@ -18,10 +18,10 @@ export type Bot={
   id:number;p:Vec;yaw:number;node:number;route:number[];state:'in'|'out'|'away';hp:number;guard:number
   tags:number;pack:Stock;goal:number;think:number;fire:number;velocity:number;target:number;searched:number
   lastSeen?:Vec;memory:number;preferExit:boolean;exitId:number;wait:number;nextTurn:number
-  loaded:number;reload:number;flash:number;hit:number;lootAt:number;landed:boolean
+  loaded:number;reload:number;flash:number;hit:number;lootAt:number;landed:boolean;run:ApproachRun
 }
 export type Paint={owner:number;pos:Vec;old:Vec;velocity:Vec;life:number;item?:string}
-export type Burst={kind:'hit'|'shot'|'aid'|'tag'|'loot'|'land'|'extract'|'zone'|'empty'|'start';p:Vec;at:number;id?:number}
+export type Burst={kind:'hit'|'shot'|'aid'|'tag'|'loot'|'land'|'extract'|'zone'|'empty'|'start'|'exit'|'deploy'|'load';p:Vec;at:number;id?:number}
 export type Prompt={op:'search'|'exit'|'ride'|'off'|'ready';title:string;note:string;exit?:Port;box?:Cache;ride?:string}
 type Move={p:Vec;id:number;hp:number;guard:number}
 const gun='kit.wave'
@@ -29,7 +29,7 @@ const bounded=(u:number)=>clamp(u,0,1)
 export class Round{
   readonly rand:()=>number
   readonly bots:Bot[]=[]
-  private readonly headings:number[]=[]
+  private inFlight=0
   readonly boxes:Cache[]
   readonly ports:Port[]
   onSound?:(event:Burst)=>void
@@ -48,6 +48,10 @@ export class Round{
   private freeLook=false
   private approachAt=0
   get flightTime(){return this.line.release}
+  // All three views (world, compass, map) must agree after a pilot
+  // releases the stick and the safe-approach search moves the touchdown.
+  get landingPoint(){return !this.waiting&&!this.assisted&&this.approach||this.drop.p}
+  get landingName(){return this.landingPoint===this.drop.p?this.drop.label:'附近空地'}
   get altitude(){return Math.max(0,this.w.actor.p[1]-groundAt(this.w,this.w.actor.p))}
   phase:Phase='flight'
   clock=0
@@ -77,7 +81,7 @@ export class Round{
   private nextUid=1000
   private lastWarn=-10
   constructor(readonly w:World,readonly net:Network,readonly inv:Goods,readonly types:Catalog,readonly id:string,
-              readonly items:Stock,readonly pace:Pace,seed:number,readonly onNotice:(s:string,touch?:string)=>void=()=>{},drop?:Drop){
+              readonly items:Stock,readonly pace:Pace,seed:number,readonly onNotice:(s:string,touch?:string,optional?:boolean)=>void=()=>{},drop?:Drop){
     const rand=this.rand=randomSource(seed)
     this.duration=span(pace)
     // Launch the independent activity at a clear daytime hour. The original
@@ -106,11 +110,12 @@ export class Round{
       if(node<0)throw Error('对手起点不足')
       used.add(node)
       const p=[...net.points[node]] as Vec
-      p[1]+=210+rand()*6
-      this.bots.push({id:i,p,node,yaw:rand()*6.28-3.14,route:[],state:'in',hp:100,guard:0,tags:0,pack:{},goal:-1,think:0,
+      p[1]=210+rand()*6
+      const yaw=rand()*6.28-3.14,run=approachRun(this.line,i,p,yaw)
+      this.bots.push({id:i,p,node,yaw,run,route:[],state:'in',hp:100,guard:0,tags:0,pack:{},goal:-1,think:0,
         fire:2+rand()*9,velocity:0,target:-1,searched:0,memory:0,preferExit:i%4===0,exitId:-1,wait:0,nextTurn:0,loaded:8,
         reload:0,flash:-2,hit:-2,lootAt:0,landed:false})
-      this.headings[i]=this.bots[i-1].yaw
+      this.inFlight++
     }
     for(const [id,g] of Object.entries(w.state.gates))if(id.startsWith('arena.door.north-'))g.mode='open'
     // Move the campus props out of the drop zones until the host restores
@@ -149,8 +154,6 @@ export class Round{
     if(this.w.actor.riding||this.w.actor.transition||this.requestedRide){this.onNotice('下车后再切换装备');return}
     this.holstered=!this.holstered
     this.gearAt=0
-    if(this.holstered)this.onNotice('已收枪 · G 拔枪','已收枪')
-    else this.onNotice('拔枪')
   }
   // Keep the manual choice across a ride. Release in the simulation first
   // so mounting never competes with a shot or an unfinished reload.
@@ -203,11 +206,20 @@ export class Round{
       this.phase='fall';this.stageAt=this.clock
       this.assisted=plane(a.p,this.drop.p)<295
       a.v=leaveCabin(this.descent,this.line)
-      this.signal('start')
+      this.signal('exit')
     }else if(this.phase==='fall'){
       this.releaseSink=this.descent.sink
-      this.phase='glide';this.stageAt=this.clock;this.signal('land')
+      this.phase='glide';this.stageAt=this.clock;this.signal('deploy')
     }
+  }
+  rejoin(){
+    if(this.phase!=='glide'||this.assisted||this.result)return
+    const input=this.w.actor.motion
+    if(Math.hypot(input.right,input.forward)>.12)return '松开方向控制后再试'
+    if(!canRejoin(this.w,this.descent,this.drop.p,!this.drop.key))
+      return '原落点已难以到达，松开方向可就近着陆'
+    this.assisted=true
+    this.approach=this.drop.p
   }
   private flight(){
     const a=this.w.actor
@@ -232,8 +244,9 @@ export class Round{
         this.approach=landingAt(this.w,this.net,predict[0],predict[2],a.p)?.p
       }
     }else this.approach=undefined
-    const d=this.descent
+    const d=this.descent,prior=d.inflation
     a.v=descend(d,a.p,alt,this.clock-this.flightAge,open?age:-1,this.releaseSink,steer,this.approach,!this.drop.key||!this.assisted)
+    if(prior<.42&&d.inflation>=.42)this.signal('load')
     const [l,t,width,height]=this.net.data.area
     for(const k of [0,2] as const){
       const lo=k===0?l+1:t+1,hi=k===0?l+width-1:t+height-1
@@ -273,6 +286,15 @@ export class Round{
     const a=this.w.actor
     this.you.p=a.p
     if(this.waiting)return
+    if(this.inFlight>0)for(const b of this.bots){
+      if(b.landed||b.state!=='in')continue
+      b.landed=flyApproach(b.run,b.p,this.net.points[b.node],this.clock)
+      b.yaw=b.run.state.heading
+      if(b.landed){
+        this.inFlight--
+        b.think=Math.max(b.think,this.clock+.55)
+      }
+    }
     if(this.airborne){
       if(a.grounded||a.water?.swimming){
         this.phase='play';this.stageAt=this.clock;this.landedAt=this.clock
@@ -282,26 +304,13 @@ export class Round{
         if(a.grounded)this.w.state.lastSafe=this.w.view
         this.signal('land')
         this.note('已着陆 · 训练发射器就绪')
-        if(!supply||plane(supply.p,a.p)>140)this.onNotice('按 M 查看周边和撤离路线','点右上角地图查看撤离路线')
-      }else{
-        // Each rival follows a different curved final approach, ending on
-        // its seeded walking node and heading. Never re-roll the ground AI.
-        const alt=this.assisted?Math.max(0,a.p[1]-this.drop.p[1]):this.altitude
-        for(const b of this.bots){
-          const site=this.net.points[b.node],turn=this.headings[b.id]
-          const u=bounded(alt/125),spread=Math.sin(b.id*2.25)
-          const arc=u*u*(3-2*u)
-          b.yaw=wave(turn+wave(this.line.yaw-turn)*arc+.28*spread*Math.sin(u*Math.PI))
-          const drift=alt*(.86+.14*spread)*(.45+.55*bounded(alt/12))
-          b.p[0]=site[0]+Math.sin(b.yaw)*drift
-          b.p[2]=site[2]+Math.cos(b.yaw)*drift
-          b.p[1]=site[1]+alt*(1+.09*spread*bounded((210-alt)/35))
-        }
-        return
-      }
+        if(!supply||plane(supply.p,a.p)>140)this.onNotice('按 M 查看周边和撤离路线','点右上角地图查看撤离路线',true)
+      }else return
+      // Preserve the original post-landing grace period and random sequence.
+      // Ground AI cannot move, shoot or take a hit while still under canopy.
       for(const b of this.bots){
-        b.p=[...this.net.points[b.node]];b.landed=true
-        b.think=this.clock+this.rand()*.72;b.fire=this.clock+12+this.rand()*9
+        b.think=Math.max(b.think,this.clock+this.rand()*.72)
+        b.fire=this.clock+12+this.rand()*9
         if(plane(b.p,a.p)<24){b.fire+=10;b.think+=2}
       }
     }
@@ -310,9 +319,9 @@ export class Round{
     this.ring=circleAt(this.circles,this.age,this.duration)
     if(previous.stage!==this.ring.stage||previous.moving!==this.ring.moving){
       this.signal('zone')
-      this.onNotice(this.ring.moving?'安全区开始收缩':this.ring.stage===4?'收圈加快 · 请离开地库':'第 '+this.ring.stage+' 阶段 · 前往白圈')
+      this.onNotice(this.ring.moving?'安全区开始收缩':this.ring.stage===4?'收圈加快 · 请离开地库':'第 '+this.ring.stage+' 阶段 · 前往白圈',undefined,true)
     }
-    if(!previous.closing&&this.ring.closing)this.onNotice('所有撤离点关闭 · 争取最后一席')
+    if(!previous.closing&&this.ring.closing)this.onNotice('所有撤离点关闭 · 争取最后一席',undefined,true)
     for(const e of events)this.fact(e)
     if(!this.armed&&!this.w.physics.stored.has(gun))this.w.physics.packTool(gun,true)
     if(this.armed&&!this.equipped){this.equipped=true;this.signal('start')}
@@ -324,7 +333,7 @@ export class Round{
     if(this.age>=this.zoneCooldown){
       this.zoneCooldown=this.age+.5
       const damage=this.age>=this.duration?22:[.5,1,2,3,6,10][this.ring.stage-1]
-      for(const bot of this.bots)if(bot.state==='in'&&(outside(bot.p,this.ring)||this.age>=this.duration))this.hit(bot,-1,damage,true)
+      for(const bot of this.bots)if(bot.landed&&bot.state==='in'&&(outside(bot.p,this.ring)||this.age>=this.duration))this.hit(bot,-1,damage,true)
       if((this.outOfBounds||this.age>=this.duration)&&this.you.hp>0)this.hit(this.you,-1,damage,true)
     }
     if(this.result)return
@@ -360,7 +369,6 @@ export class Round{
       this.shots.splice(0,this.shots.length,...this.shots.filter(s=>s.owner!==0))
       this.signal('loot')
     }else if(e.type==='device.interrupted'&&e.data?.reason==='empty-device')this.empty()
-    else if(e.type==='vehicle.mounted')this.onNotice('WASD 驾驶 · 空格刹车 · E 下车','已上车')
     else if(e.type==='vehicle.dismounted')this.gearAt=0
     else if(e.type==='command.rejected'&&e.data?.cmd==='ride')this.onNotice('车门前需要留出空间')
     else if(e.type==='command.rejected'&&e.data?.cmd==='dismount')this.onNotice('停稳后在空旷处下车')
@@ -371,7 +379,7 @@ export class Round{
   empty(){
     if(this.clock-this.lastWarn<1.4)return
     this.lastWarn=this.clock;this.signal('empty')
-    if(this.reserves)this.onNotice('按 R 换筒','请换筒')
+    if(this.reserves)this.onNotice('按 R 换筒','请换筒',true)
     else this.onNotice('需要寻找彩弹补充筒')
   }
   private inside(e:Port){
@@ -440,7 +448,7 @@ export class Round{
     const meter=guard?'guard':'hp',max=guard?75:100
     if(this.you[meter]>=max||!this.inv.take(this.items,id))return false
     this.you[meter]=Math.min(max,this.you[meter]+t.power)
-    this.signal('aid');this.onNotice('已使用 '+t.name);return true
+    this.signal('aid');this.onNotice('已使用 '+t.name,undefined,true);return true
   }
   quickUse(shield:boolean){
     const keys=Object.keys(this.items).filter(k=>shield?this.types.get(k)?.kind==='guard':['food','drink','aid'].includes(this.types.get(k)!.kind))
@@ -469,7 +477,7 @@ export class Round{
   private getAgent(id:number):Move|undefined{
     if(!id)return this.you
     const b=this.bots[id-1]
-    if(b?.state==='in')return b
+    if(b?.landed&&b.state==='in')return b
   }
   private visible(a:Vec,b:Vec){
     const p=this.w.physics
@@ -500,7 +508,7 @@ export class Round{
     const opening=this.age<(this.pace==='quick'?30:42)
     if(opening&&b.route.length&&b.target<0&&this.clock-b.hit>4)return
     const enemy=this.getAgent(b.target)
-    const choices:Move[]=[this.you,...this.bots.filter(o=>o.state==='in'&&o.id!==b.id)]
+    const choices:Move[]=[this.you,...this.bots.filter(o=>o.landed&&o.state==='in'&&o.id!==b.id)]
     let rival:Move|undefined,score=Infinity
     for(const other of choices){
       const d=dist(other.p,b.p)
@@ -579,7 +587,7 @@ export class Round{
   private aiStep(dt:number){
     const p=this.w.physics
     for(const b of this.bots){
-      if(b.state!=='in')continue
+      if(!b.landed||b.state!=='in')continue
       if(this.clock>=b.think)this.plan(b)
       const foe=this.getAgent(b.target)
       if(b.exitId>=0){
@@ -687,11 +695,11 @@ export class Round{
   }
   status(){
     return {phase:this.phase,elapsed:this.age,clock:this.clock,pace:this.pace,drop:this.drop,line:this.line,
-      assisted:this.assisted,height:this.altitude,descent:{...this.descent},approach:this.approach,player:{...this.you,p:[...this.w.actor.p]},
+      assisted:this.assisted,height:this.altitude,landing:this.landingPoint,descent:{...this.descent},approach:this.approach,player:{...this.you,p:[...this.w.actor.p]},
       holstered:this.holstered,armed:this.armed,vehicle:this.vehicle??null,
       ring:this.ring,living:this.living,searched:this.searched,tags:this.tags,clip:this.clip,reloads:this.reserves,
       portals:this.ports,progress:this.progress,position:locationOf(this.w,this.you.p),bag:{...this.items},result:this.result,
       boxes:this.boxes.map(c=>({uid:c.uid,p:c.p,name:c.name,kind:c.kind,opened:c.opened,left:Object.keys(c.items).length})),
-      bots:this.bots.map(b=>({p:b.p,state:b.state,id:b.id,tags:b.tags,hp:b.hp,searched:b.searched})),prompt:this.prompt()}
+      bots:this.bots.map(b=>({p:b.p,state:b.state,id:b.id,tags:b.tags,hp:b.hp,searched:b.searched,landed:b.landed,wing:b.landed?0:b.run.state.inflation})),prompt:this.prompt()}
   }
 }

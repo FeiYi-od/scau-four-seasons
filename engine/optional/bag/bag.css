@@ -61,7 +61,7 @@
 #campus-bag .bag-sites button>svg{width:16px;height:16px;flex:none}
 #campus-bag .bag-sites mark{background:#ffe6a9;color:var(--ink);border-radius:2px}
 #campus-bag .bag-sites button:active{transform:none;background:#d2e8dc}
-#campus-bag .bag-near{bottom:25%;max-width:76%;padding:11px 15px;min-height:44px;border-radius:24px;gap:8px}
+#campus-bag .bag-near{width:auto;height:auto;bottom:25%;max-width:76%;padding:11px 15px;min-height:44px;border-radius:24px;gap:8px}
 #campus-bag .bag-near span{text-overflow:ellipsis;overflow:hidden}
 #campus-bag .bag-near:active{transform:translateX(-50%) scale(.97)}
 #campus-bag .bag-toast{max-width:90%;font-weight:500}
@@ -130,3 +130,11 @@
   #campus-bag .bag-window nav{grid-column:1;grid-row:1}
   #campus-bag .bag-window .bag-content{grid-column:1/-1}
 }
+
+#campus-bag .bag-near.quiet{
+  width:var(--field-target);height:var(--field-target);padding:0;justify-content:center;
+  background:var(--field-glass);color:var(--field-ink);box-shadow:var(--field-edge);border:0;bottom:max(12%,calc(env(safe-area-inset-bottom) + 28px))
+}
+#campus-bag .bag-near.quiet>svg:first-child{width:22px;height:22px}
+#campus-bag .bag-near.quiet :is(span,svg:last-child){display:none}
+@media(max-height:460px){#campus-bag .bag-near.quiet{bottom:calc(env(safe-area-inset-bottom) + 15px)}}

@@ -47,6 +47,10 @@ export class CatchGuide{
       const p=this.point.fromArray(hit.point).project(v.camera)
       if(Math.abs(p.x)<.978&&Math.abs(p.y)<.956&&p.z>=-1&&p.z<=1){
         input.lineAim=first?undefined:hit.point
+        const range=first?Math.round(hit.distance)+' m':''
+        if(pin.dataset.range!==range)pin.dataset.range=range
+        const edge=!first?'':(p.x>.6?'left ':'')+(p.y>.9?'top':p.y<-.9?'bottom':'')
+        if(pin.dataset.edge!==edge)pin.dataset.edge=edge
         pin.hidden=false
         pin.style.left=(50+50*p.x).toFixed(2)+'%'
         pin.style.top=(50-50*p.y).toFixed(2)+'%'

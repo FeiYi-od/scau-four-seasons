@@ -1609,7 +1609,7 @@ export class View{
       let line=this.cables[hand]
       if(cable&&!line){
         const sleeve=hand==='left'?this.activePlayer.rig.sleeveL:this.activePlayer.rig.sleeveR
-        line=this.cables[hand]=new Filament(sleeve.getObjectByName('line-outlet')!)
+        line=this.cables[hand]=new Filament(sleeve.getObjectByName('line-outlet')!,hand)
         line.root.userData.hand=hand
         this.scene.add(line.root)
       }

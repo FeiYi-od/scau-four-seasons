@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 // Reuse yc5991's repeatable south approach (PR #55, cb355389).
-// node scripts/outing/drop.mjs <play.html> [auto|manual|early] runs both
+// node scripts/outing/drop.mjs <play.html> [auto|manual|rejoin|early] runs both
 // controllers unless ?movement=0 or 1 is specified. By default run auto and
 // manual. Use early to inspect play.mjs's eight-tick head start separately.
 // QA_OUT saves trajectories and stage photos. DROP_LEGACY=1 records the
@@ -24,7 +24,7 @@ const round=n=>Math.round(n*1000)/1000
 url.searchParams.set('capture','1')
 url.searchParams.set('flight','1')
 url.hash='arena'
-assert.ok(modes.every(mode=>['auto','manual','early'].includes(mode)))
+assert.ok(modes.every(mode=>['auto','manual','early','rejoin'].includes(mode)))
 assert.ok(controllers.every(m=>m==='1'||m==='0'))
 
 async function start(page){
@@ -69,18 +69,20 @@ async function sample(page,n){
       await wushan.warm()
       frame=wushan.renderSteps(0)
     }
-    const {phase,clock,height,player,assisted,approach,armed,descent}=wushan.mods.status().apps.find(a=>a.id===id).session.match
+    const {phase,clock,height,player,assisted,approach,armed,descent,landing}=wushan.mods.status().apps.find(a=>a.id===id).session.match
     const {v,grounded,yaw,motion}=wushan.data().state.actor
     const {camera,joints,screen,root}=frame
     const {hip,head,handL,handR,footL,footR}=joints
     const guide=document.querySelector('#outing-bag .wo-phase strong')?.textContent
-    return {phase,clock,height,p:player.p,v,grounded,assisted,approach,armed,descent,yaw,right:motion.right,guide,
+    const spotted=!!document.querySelector('.wo-spot:not([hidden])')
+    const waypoint=document.querySelector('.wo-waypoint span')?.textContent
+    return {phase,clock,height,landing,spotted,waypoint,p:player.p,v,grounded,assisted,approach,armed,descent,yaw,right:motion.right,guide,
       camera,root,joints:{hip,head,handL,handR,footL,footR},head:screen.head,held:screen.held}
   },{n,id})
 }
 
 async function flight(page,movement,mode){
-  const manual=mode==='manual',name=mode+'-'+movement
+  const resume=mode==='rejoin',manual=resume||mode==='manual',name=mode+'-'+movement
   const folder=out&&join(out,name)
   if(folder)mkdirSync(folder,{recursive:true})
   const {drop,line}=await start(page)
@@ -90,7 +92,7 @@ async function flight(page,movement,mode){
     stages[key]=rows.length-1
     if(folder)await cleanShot(page,join(folder,key+'.jpg'))
   }
-  let n=0,turn,turned=false
+  let n=0,turn,turned=false,rejoined=false
   for(let i=0;i<1000;i++){
     const r=await sample(page,n),prev=rows.at(-1)
     rows.push(r)
@@ -128,6 +130,18 @@ async function flight(page,movement,mode){
         if(turn===undefined){turn=t;await page.keyboard.down('d')}
         if(t-turn>.5)await mark('08-turn')
         if(t-turn>.75){await page.keyboard.up('d');turned=true}
+      }
+      if(resume&&turned&&!rejoined&&Math.abs(r.right)<.01){
+        assert.equal(r.assisted,false)
+        assert.ok(await page.locator('[data-bag="rejoin"]').isVisible())
+        await page.keyboard.press('g')
+        const after=await sample(page,0)
+        assert.equal(after.assisted,true,'could not return to original mark')
+        assert.deepEqual(after.approach,drop.p)
+        assert.deepEqual(after.p,r.p)
+        assert.deepEqual(after.v,r.v)
+        assert.deepEqual(after.descent,r.descent)
+        rejoined=true
       }
       if(h<6)await mark('09-flare')
       if(h<.55)await mark('10-approach')
@@ -171,7 +185,7 @@ async function flight(page,movement,mode){
   assert.ok(last.armed&&last.grounded&&last.held,'launcher or ground contact missing')
   assert.ok(!rows.slice(0,contact).some(r=>r.armed||r.grounded),'premature ground contact')
   assert.ok(last.v.every(v=>Math.abs(v)<.5))
-  assert.equal(glide.at(-1).assisted,!manual)
+  assert.equal(glide.at(-1).assisted,!manual||resume)
   assert.ok(Math.abs(summary.openHeight-(manual?100:78))<1.5,'wrong deployment altitude')
   assert.ok(rows.every(r=>[...r.p,...r.v,...r.camera.eye,...r.camera.q,r.camera.fov,...r.head].every(Number.isFinite)))
   assert.ok(summary.maxTravel<55&&summary.maxSink>15&&summary.maxSink<50)
@@ -180,6 +194,10 @@ async function flight(page,movement,mode){
   if(legacy==='1')assert.ok(!last.descent,'expected the legacy build')
   else{
     assert.ok(target&&rows.every(r=>r.descent),'missing descent telemetry')
+    assert.ok(glide.some(r=>r.spotted&&r.waypoint===drop.label),'missing world landing marker')
+    assert.deepEqual(glide.at(-1).landing,target)
+    if(resume)assert.ok(rejoined&&summary.markError<1.3)
+    if(manual&&!resume)assert.ok(glide.some(r=>r.waypoint==='附近空地'))
     for(const r of rows){
       const d=r.descent
       for(const k of ['exit','inflation','snatch','flare','touch'])assert.ok(d[k]>=0&&d[k]<=1,k)

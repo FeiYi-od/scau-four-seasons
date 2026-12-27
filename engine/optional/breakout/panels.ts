@@ -20,7 +20,7 @@ const produce=(t:Item)=>{
   if(t.kind==='guard')return '增加 '+t.power+' 点防护，最多 75 点。'
   if(t.power)return '恢复 '+t.power+' 点体力，最多 100 点。'
   if(t.kind==='pass')return '从地下车库 B 点撤离时消耗一张。'
-  if(t.kind==='refill')return '用完免费补充筒后，按 R 换筒时自动使用。'
+  if(t.kind==='refill')return '用完自带的两筒补给后，换筒时自动使用。'
   return '撤离后留作收藏，或在储物柜中售出。'
 }
 const shopList=Object.fromEntries(storeIds.map(id=>[id,1]))
@@ -70,12 +70,14 @@ export function panels(h:ExtraHost,types:Catalog,net:Network,chart:CampusChart){
     const tools=t?take?button('take:'+id,'拿取一件','plus','main',!inv.room(m.items,id,types,bag)):
       (t.power?button('consume:'+id,'使用','heart','main',m.you[t.kind==='guard'?'guard':'hp']>=(t.kind==='guard'?75:100)):'')+
         (box?button('leave:'+id,'放回物资点','box'):button('discard:'+id,'放到地上','drop')):''
+    const slots=inv.measure(m.items,types).slots
     const content='<div class="bag-content"><section class="bag-bins">'+
       (box?'<div class="wo-line"><b>附近 · '+inv.measure(box.items,types).count+' 件</b>'+button('gather',h.view.compact?'全部拾取':'全部拾取　F','open','main',!Object.keys(box.items).length)+'</div>'+
         grid(box.items,types,take?id:'',4,'stash'):'')+
-      '<div class="wo-line"><b>随身物资</b>'+badge(inv.measure(m.items,m.types).value)+'</div>'+metrics(m.items,types,bag)+grid(m.items,types,take?'':id,10,'own')+'</section>'+
-      '<section class="bag-side">'+detail(t)+(t?'<p>'+produce(t)+'</p>'+badge(t.price):'')+'<div class="bag-choices">'+tools+'</div>'+
-      '<div class="wo-meta">体力 '+m.you.hp+'/100　防护 '+m.you.guard+'/75<br>搜过 '+m.searched+' 处物资　·　淘汰 '+m.tags+' 人</div></section></div>'
+      '<div class="wo-line"><b>随身物资</b>'+badge(inv.measure(m.items,m.types).value)+'</div>'+metrics(m.items,types,bag)+grid(m.items,types,take?'':id,box?Math.max(4,slots):10,'own')+'</section>'+
+      '<section class="bag-side">'+detail(t)+(t?'<div class="wo-use"><p>'+produce(t)+'</p>'+badge(t.price)+'</div>':'')+
+      '<div class="bag-choices">'+tools+'</div>'+
+      '<div class="wo-meta"><span>体力 '+m.you.hp+'/100　防护 '+m.you.guard+'/75</span><span>搜过 '+m.searched+' 处物资　·　淘汰 '+m.tags+' 人</span></div></section></div>'
     return wrap(box?esc(box.name):'对局背包',content,icon('timer')+'单机已暂停　·　带回后入库 <span></span>'+button('back',h.view.compact?'继续对局':'继续对局　Esc','play','main'),'wo-carry')
   }
   function map(m:Round|undefined,layer:'campus'|'lower'|'near',drop:Drop,dest?:Target){
@@ -107,8 +109,8 @@ export function panels(h:ExtraHost,types:Catalog,net:Network,chart:CampusChart){
       '<footer>'+button('campus','返回校园','door')+'<span></span>'+button('lobby','返回准备区','reset','main')+'</footer></div>'
   }
   function guide(paused:boolean){
-    const keys=[['W A S D','移动或滑翔'],['空格','跳伞、开伞或跳跃'],['E','搜索、撤离或上下车'],['B','对局背包'],['M','地图与撤离点'],['G','收枪或拔枪'],['F','找车、上下车或全部拾取'],['W A S D / 空格','驾驶或刹车'],['右键 / Q','按住瞄准'],['左键 / Enter','发射彩弹'],['R','换补充筒'],['1 / 2','恢复体力或补充防护'],['Shift / N','快跑或下蹲'],['Esc','返回或暂停']]
-    const touch=[['左侧摇杆','移动或滑翔'],['滑动画面','转动视角'],['跳出机舱','提前离机'],['立即开伞','提前展开降落伞'],['右上角地图','标记路线或撤离点'],['搜索','在物资旁打开容器'],['收枪','空手或重新装备'],['背包','整理或使用物资'],['找车','标记同层车辆'],['发射','发射彩弹']]
+    const keys=[['W A S D','移动或滑翔'],['空格','跳伞、开伞或跳跃'],['C','切换第一视角和跟随视角'],['E','搜索、撤离或上下车'],['B','对局背包'],['M','地图与撤离点'],['G','滑翔时回到原落点，落地后收枪或拔枪'],['F','找车、上下车或全部拾取'],['W A S D / 空格','驾驶或刹车'],['右键 / Q','按住瞄准'],['左键 / Enter','发射彩弹'],['R','换补充筒'],['1 / 2','恢复体力或补充防护'],['Shift / N','快跑或下蹲'],['Esc','返回或暂停']]
+    const touch=[['左侧摇杆','移动或滑翔'],['滑动画面','转动视角'],['眼睛','空中切换第一视角'],['跳出机舱','提前离机'],['立即开伞','提前展开降落伞'],['回到原落点','松开摇杆后恢复引导'],['右上角地图','标记路线或撤离点'],['搜索','在物资旁打开容器'],['收枪','空手或重新装备'],['背包','整理或使用物资'],['找车','标记同层车辆'],['发射','发射彩弹']]
     return wrap(paused?'对局已暂停':'操作指南','<div class="wo-help">'+(h.view.compact?touch:keys).map(([k,n])=>'<div><kbd>'+k+'</kbd>'+n+'</div>').join('')+'</div>'+
       '<p>不操作时会自动跳伞、开伞并滑向选定落点。'+(h.view.compact?'拖动摇杆可自由滑翔。':'用 WASD 可自由滑翔。按 M 规划路线。')+'第四轮前离开地库。坚持到最后自动带回物资。关闭页面会中断对局。</p>',
       (paused?button('quit','放弃对局','door'):'')+'<span></span>'+button('back',paused?'继续对局':'知道了','play','main'))

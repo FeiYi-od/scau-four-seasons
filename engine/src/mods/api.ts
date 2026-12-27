@@ -39,6 +39,7 @@ export type Listing = {
   author:string
   description:string
   controls:string
+  touchControls?:string
   label:string
   icon:string
   mode:'library'|'room'|'solo'|'local'|'gear'

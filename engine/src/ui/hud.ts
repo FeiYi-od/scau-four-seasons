@@ -35,7 +35,7 @@ import type {World} from '../kernel/world'
 import type {Cmd,Save} from '../kernel/protocol'
 import {VehicleRestoreError} from '../kernel/upgrade'
 import {freeGrip} from '../systems/hands'
-import {connected,wrist,spare} from '../systems/tether'
+import {cableState,wrist,spare} from '../systems/tether'
 import {HZ} from '../kernel/protocol'
 import {attemptText} from './attempt'
 import type {Fact} from '../kernel/events'
@@ -132,8 +132,6 @@ export class HUD{
   private lastMap=-1e3
   private readonly padMenu=new PadMenu()
   private introducedPad=false
-  private readonly pushCarts:string[]
-  private cartHintUntil?:number
   private dismiss?:number
   private previousNote?:{text:string;until:number}
   private badge?:{id:string;start:number}
@@ -143,6 +141,9 @@ export class HUD{
   private moveId=-1
   private readonly catchGuide:CatchGuide
   private presence:Presence
+  /** Follow the player's preference in optional scenes, including gamepad play. */
+  get guided(){return this.presence.guided}
+  get minimap(){return this.presence.minimap}
   private community:CommunityHud
   get subtitle(){return this.community.subtitles.current}
   private locator:Locator
@@ -151,7 +152,6 @@ export class HUD{
   constructor(readonly w:World,readonly view:View,readonly controls:Controls,capture=false,replaying=()=>false){
     const root=this.root
     const atlas=this.atlas=new Atlas(w)
-    this.pushCarts=w.rides.filter(e=>e.ride?.cart).map(e=>e.id)
     this.locator=new Locator(atlas)
     this.trail=new Trail(w,view.scene)
     this.sound=new AudioBus(w)
@@ -279,7 +279,7 @@ export class HUD{
       let shelf:Storage|undefined
       if(!capture&&!w.debug)try{shelf=window.localStorage}catch{/* private browsing */}
       const stamps=this.phone.stamps=new Milestones(bindMilestones(w.def.milestones),w.def.id,shelf)
-      const notice=this.phone.stampNotice=new StampNotice(this.cache['stamp-note'],rank=>this.sound.award(rank))
+      const notice=this.phone.stampNotice=new StampNotice(this.cache['stamp-note'],rank=>this.sound.award(rank),this.guided)
       if(shelf&&stamps.persistent){
         const moments=this.phone.moments=new StampMoments(w.def.id,shelf)
         this.view.keepsakes=moments.frames
@@ -294,6 +294,7 @@ export class HUD{
         const earned=stamps.observe(w,list)
         if(earned.length){
           notice.push(earned)
+          if(this.phone.page==='footprints')notice.acknowledge()
           if(!this.editing&&!this.phone.open&&!document.hidden)this.phone.moments?.remember(earned,stamps)
         }
       })
@@ -683,7 +684,7 @@ export class HUD{
     if(name.startsWith('mods-')){p.modAction(name,id);return}
     if(p.open&&p.studio.input(name,id))return
     switch(name){
-      case 'pace':this.notice(id==='walk'?'步行':'小跑','walk',850);break
+      case 'pace':if(this.guided)this.notice(id==='walk'?'步行':'小跑','walk',850);break
       case 'melee':
         if(id==='attack'||id==='punch'||id==='kick'||id==='flop')c.queueStrike(id)
         break
@@ -773,13 +774,18 @@ export class HUD{
       case 'sound':this.sound.toggle();refresh();break
       case 'assist':v.assist=!v.assist;refresh();break
       case 'interface':
-        this.presence.toggle();p.guided=this.presence.guided;refresh();break
+        this.presence.toggle();p.guided=this.presence.guided;p.stampNotice?.follow(this.guided);refresh();break
       case 'quality':
         if(p.automatic){p.automatic=false;v.scale=1}
         else if(v.scale>.96)v.scale=.7
         else{p.automatic=true;this.resolution.reset();v.scale=v.software?.72:1}
         v.resize();refresh();break
-      case 'minimap':p.minimap=this.presence.toggleMap();this.lastMap=0;refresh();break
+      case 'minimap':
+        p.minimap=this.presence.toggleMap()
+        // Commit the shortcut row while the phone still covers the scene.
+        // The first visible frame must already include the map button.
+        this.cache.play.classList.toggle('no-minimap',!p.minimap||!!w.state.badminton)
+        this.lastMap=0;refresh();break
       case 'autodrive':
         if(this.photo)break
         if(!c.active)this.close(false)
@@ -888,7 +894,7 @@ export class HUD{
   }
   private showModel(id:string|undefined,start:number){
     const e=id&&this.w.defs.get(id)
-    if(!e||!e.ride)return
+    if(!this.guided||!e||!e.ride)return
     this.badge={id:e.id,start}
     const el=this.cache['vehicle-title'],model=vehicleTitle(e)
     el.querySelector('strong')!.textContent=model.name
@@ -897,7 +903,8 @@ export class HUD{
   private rideLabel(){
     const {badge,w}=this,el=this.cache['vehicle-title']
     if(!badge)return
-    const frame=w.actor.riding===badge.id&&!w.actor.transition?titleFrame(badge.start,w.state.tick):undefined
+    const seat=w.actor.riding??w.movement?.driver?.()?.id
+    const frame=this.guided&&seat===badge.id&&!w.actor.transition?titleFrame(badge.start,w.state.tick):undefined
     if(!frame){el.hidden=true;this.badge=undefined;return}
     el.hidden=this.muted||this.photo
     el.style.opacity=frame.opacity.toFixed(3)
@@ -927,7 +934,7 @@ export class HUD{
       case 'shuttle.requested':this.notice('收到，停车后下车','garage',1450);break
       case 'shuttle.arrived':
         if(e.target==='player'){
-          const key=this.controls.usingPad?'　Y 下车':this.view.compact?'':'　E 下车'
+          const key=!this.guided?'':this.controls.usingPad?'　Y 下车':this.view.compact?'':'　E 下车'
           this.notice('到站 · '+d?.stop+(w.state.vehicles[e.subject]?.service?.drop!==undefined?'':key),'garage',3200)
         }
         else if(w.state.vehicles[e.subject]?.service?.pickup!==undefined&&w.state.vehicles[e.subject].service!.pickup===w.state.vehicles[e.subject].service!.stop&&
@@ -950,21 +957,21 @@ export class HUD{
         if(d?.reason==='obstructed')this.notice('前方有遮挡','hand',1100)
         break
       case 'parcel.ordered':
-        this.notice('包裹正在送来','unbox',1220);break
+        if(this.guided)this.notice('包裹正在送来','unbox',1220);break
       case 'parcel.collected':this.sound.click();break
       case 'command.rejected':
         if(d?.cmd==='football'&&['cooldown','football-too-far','not-playing'].includes(String(d.reason)))break
         if(d?.reason==='not-in-cover')break // live route already shown
         if(d?.reason==='empty-device'){
-          const key=this.controls.usingPad?'RB　':this.view.compact?'':'R　'
-          this.notice(key+'装填软弹','right',1350);break
+          const key=!this.guided?'':this.controls.usingPad?'RB　':this.view.compact?'':'R　'
+          this.notice(this.guided?key+'装填软弹':'弹筒已空','right',1350);break
         }
         if(!this.presence.guided&&['already-full','not-grounded','return-pending','empty-hands','not-seated'].includes(String(d?.reason)))break
         if(d?.reason==='racket-busy'||d?.reason==='device-busy'||(w.actor.device&&d?.reason==='cooldown'))break
         if(d?.reason!=='nothing-in-reach'&&d?.reason!=='in-transition'||this.presence.guided)
           this.notice(reasons[String(d?.reason)]||'当前无法操作','info',1550)
         break
-      case 'ui.notice':if(this.presence.guided||this.controls.usingPad||w.challenge)this.notice(String(d?.text),'pin',2200);break
+      case 'ui.notice':if(this.guided)this.notice(String(d?.text),'pin',2200);break
       case 'actor.blocked':
         if(d?.reason==='dismount')this.notice('本活动设置了车辆边界','garage')
         break
@@ -1003,7 +1010,7 @@ export class HUD{
         if(this.presence.guided&&e.target!==w.actor.preferred)this.notice('已到达'+w.targetName(e.target!),'pin')
         break
       case 'ring.scored':
-        if(!this.presence.guided&&!w.challenge)break
+        if(!this.guided)break
         this.pointsUntil=w.state.tick+147
         this.cache.score.innerHTML=ico('target')+'<b>命中</b><span>第 '+Object.values(w.state.points).reduce((k,v)=>k+v,0)+' 球</span>'
         this.cache.score.classList.add('show');break
@@ -1017,13 +1024,13 @@ export class HUD{
         break
       case 'activity.completed':{
         const activity=w.def.actions.find(x=>x.id===e.subject)
-        if(activity?.scrimmage)break
+        if(!this.guided||activity?.scrimmage)break
         const mark=activity?.result&&attemptText(w.def.rules,activity,w.events.trace(e.id,3).path)
         const title=activity?.title??'挑战完成'
         this.notice(mark?title+' · '+mark:activity?'挑战完成 · '+title:title,'medal',mark?3100:4200)
         break
       }
-      case 'activity.expired':this.notice('时间到 · 本次完成 '+d?.count,'timer',3600);break
+      case 'activity.expired':if(this.guided)this.notice('时间到 · 本次完成 '+d?.count,'timer',3600);break
     }
   }
   private optics(){
@@ -1056,6 +1063,7 @@ export class HUD{
     setHTML(c.keys,compact||!guided?'':hints(frame.actions.filter(a=>a.key).map(a=>[esc(a.key),a.label])))
     setHTML(c.status,frame.speed!==undefined&&Number.isFinite(frame.speed)?speedometer(frame.speed,frame.vehicle??''):'')
     setHTML(c.goal,'')
+    if(c.radar.dataset.tally)delete c.radar.dataset.tally
     c.hold.hidden=true
     c['mark-center'].classList.remove('active')
     c.play.classList.remove('pad-court')
@@ -1083,21 +1091,16 @@ export class HUD{
     const w=this.w,a=w.actor,c=this.cache,v=this.view
     const item=a.held?w.defs.get(a.held)!:null,bike=a.riding?w.defs.get(a.riding)!:null
     const mic=radioHost(a,bike),tx=!!mic&&v.shuttleRadio.transmitting(mic)
-    const guided=this.presence.guided||this.controls.usingPad
+    const guided=this.guided
     const greeting=w.society.errands.greeting()
     const nearbyPerson=greeting?.id??w.society.touch()
     const person=nearbyPerson&&!w.state.social?.people[nearbyPerson]?.impact?nearbyPerson:undefined
-    // Teach the second interaction once, at the handle. No per-frame
-    // boarding probe while exploring the rest of campus or in a match.
-    const cartHint=!guided&&!v.compact&&!person&&!item&&!bike&&!a.transition&&!a.seated&&
-      (this.cartHintUntil===undefined||this.cartHintUntil>w.state.tick)&&
-      this.pushCarts.some(id=>dist(a.p,w.position(id))<2.25)
     const hail=!person&&!item&&!bike&&w.hailable()
     const shuttle=w.state.vehicles[shuttleId]?.service
     const meeting=shuttle&&(shuttle.hail||shuttle.pickup===shuttle.stop)&&!journey(shuttleId,shuttle).moving&&
       !a.seated&&!a.riding&&!a.transition&&!item&&dist(a.p,w.position(shuttleId))<4
     const cabinet=w.rhythm.focus(w)
-    const controlsNeeded=guided||v.compact||!!person||cartHint||!!hail||meeting
+    const controlsNeeded=guided||v.compact||this.controls.usingPad||!!person||!!hail||meeting
     const focus=controlsNeeded?w.focus():undefined,vehicle=bike?w.state.vehicles[bike.id]:null
     const panel=controlsNeeded?w.panelFocus():undefined,storage=controlsNeeded?w.storageFocus():undefined
     const loading=item&&controlsNeeded?w.loadingFocus():undefined
@@ -1198,9 +1201,7 @@ export class HUD{
     const seatCart=!fallen&&focus?.ride?.cart&&!a.tether&&!a.held&&!a.riding&&!a.transition&&!a.seated&&!a.righting&&!panel&&!w.society.dialogue?.other
     const passenger=nearbySeat?.entry&&!a.tether&&!panel&&!seatCart&&!a.righting&&!w.society.dialogue?.other?nearbySeat:undefined
     if(guided&&passenger)commands=canSit?[['E','乘坐'],['P','手机选座']]:[['E',focus?.ride?'驾驶':label],['F','乘坐'],['P','手机选座']]
-    const showCart=cartHint&&seatCart&&!retrieve
-    if(showCart)this.cartHintUntil??=w.state.tick+6*HZ
-    if((guided||showCart)&&seatCart)commands=[['E','推车'],['F','坐进车筐'],...guided?[['Shift','推跑']]:[]]
+    if(guided&&seatCart)commands=[['E','推车'],['F','坐进车筐'],['Shift','推跑']]
     if(guided&&retrieve)commands.push(['G','取出'+retrieve.name])
     if(guided&&panel&&cmd!=='panel')commands.push(['F',panelLabel])
     if(guided&&game)commands.push(['X','结束'])
@@ -1212,7 +1213,7 @@ export class HUD{
       commands=[]
     }
     const signal=!!ride||!!bin||!!(cmd==='use'&&(hail&&symbol==='hand'||meeting&&canSit&&nearbySeat?.host===shuttleId))
-    c.interaction.classList.toggle('signal',signal||!!cabinet)
+    c.interaction.classList.toggle('signal',signal||!!cabinet||!!fallen)
     // Arrival can outlast the touch idle timer. The actual interaction
     // must be tappable as soon as the driver stops or a parcel lands.
     if((signal||parcel||cabinet)&&v.compact&&!this.phone.open)this.presence.wake()
@@ -1240,7 +1241,14 @@ export class HUD{
         if(game)commands.push(['B','结束'])
       }else commands=commands.map(([k,t])=>[bindings[k]??k,t])
     }
-    const tip=(ride||bin||fallen||!(court||foot?.canAsk||foot?.training||w.state.football)&&(guided||cabinet||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus))&&label&&!holding&&(this.controls.usingPad||!v.compact||!cmd)?btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(key?'<kbd>'+esc(key)+'</kbd>':''),'context'):''
+    // Keep a single actionable icon for shared seats, bins and a pad's
+    // boarding focus. A seated player can also leave from the phone.
+    const board=!!ride||!!bin||!!fallen||this.controls.usingPad&&focus?.ride&&!a.transition&&!bike&&!item&&!game&&cmd==='use'
+    const showTip=board||!(court||foot?.canAsk||foot?.training||w.state.football)&&
+      (guided||cabinet||greeting||person&&cmd==='use'&&!item&&!canSit&&!focus)
+    const tip=!showTip||!label||holding||!this.controls.usingPad&&v.compact&&cmd?'':!guided&&board?
+      btn(cmd,symbol,label,'','field-action near-ride'):
+      btn(cmd,symbol,label,'<strong>'+esc(label)+'</strong>'+(guided&&key?'<kbd>'+esc(key)+'</kbd>':''),'context')
     setHTML(c.interaction,tip)
     if(v.compact){
       const swim=a.water?.swimming
@@ -1299,7 +1307,7 @@ export class HUD{
       }
       for(const side of ['left','right'] as const){
         const cable=reel&&(wrist(reel)===side?reel:other&&(other.hand??spare(reel))===side?other:undefined)
-        const state=cable?connected(cable,w.state.tick)?cable.tension>2?'taut':'caught':'fired':undefined
+        const state=cable?cableState(cable,w.state.tick):undefined
         if(state!==group.dataset[side]){
           if(state)group.dataset[side]=state
           else delete group.dataset[side]
@@ -1307,7 +1315,7 @@ export class HUD{
       }
       c.stick.toggleAttribute('hidden',!!(w.binRide?.seat||a.seated||a.transition||a.righting||ride?.seated))
     }
-    if(!v.compact||padCourt)setHTML(c.keys,guided||showCart?hints(commands):'')
+    setHTML(c.keys,guided&&(!v.compact||padCourt)?hints(commands):'')
     c['mark-center'].classList.toggle('active',v.first&&!a.device&&!!holding)
     c.hold.toggleAttribute('hidden',!holding)
     if(holding){
@@ -1330,30 +1338,44 @@ export class HUD{
       const relevant=tow&&(tow.enabled||tow.train.length||tow.pending.length)
       const count=tow?.train.length??0
       const warning=tow&&count>=3&&Math.abs(vehicle.speed)>4.4&&Math.abs(tow.load)>w.convoy!.tipLimit(count)*.68
-      if(tow&&(tow.spill||recent||guided&&relevant||warning)){
+      if(!guided&&warning)output='<div class="tow caution"><b>侧翻风险</b></div>'
+      else if(guided&&tow&&(tow.spill||recent||relevant||warning)){
         const hint=tow.spill?'停车下车，靠近倒桶扶正':recent?recent.text:
           !count?(tow.enabled?'从桶旁骑过，自动挂绳':v.compact?'点接桶开启':'按 T 开启接桶'):vehicle.speed<-.04?'低速倒车 · 注意队尾':warning?'转弯减速 · 注意侧翻':
           v.compact?'点松尾桶逐个解开':'Y 松尾桶 · 每次一个'
         output+='<div class="tow'+(warning?' caution':'')+'"><b>'+(tow.enabled?'自动接桶':'接桶已关')+(count?' · '+count+' 桶':'')+'</b>　'+esc(hint)+'</div>'
       }
-    }else if(w.binRide?.seat){
-      const notice=w.state.collection?.notice
-      output='<div class="tow"><b>桶内蹲坐</b>　'+esc(notice&&notice.until>w.state.tick?notice.text:v.compact?'点按钻出垃圾桶':'E 钻出 · C 切换视角')+'</div>'
-    }else if(w.state.collection?.lifting){
+    }else if(guided&&w.binRide?.seat){
+      const notice=w.state.collection?.notice,place=w.binRide.place
+      const label=place?'第 '+place.position+' / '+place.total+' 位':w.defs.get(w.binRide.seat.id)?.name??'乘桶'
+      const hint=notice&&notice.until>w.state.tick?notice.text:v.compact?'':this.controls.usingPad?'Y 钻出':'C 切换视角'
+      const cars=place?'<span class="cars" aria-hidden="true">'+
+        Array.from({length:place.total},(_,i)=>i+1===place.position?'<i class="here"></i>':'<i></i>').join('')+'</span>':ico('bench')
+      output='<div class="tow aboard">'+cars+'<b>'+esc(label)+'</b>'+(hint?'<small>'+esc(hint)+'</small>':'')+'</div>'
+    }else if(guided&&w.state.collection?.lifting){
       output='<div class="tow"><b>正在扶正</b></div>'
-    }else if(fallen||w.state.collection?.spill){
+    }else if(guided&&(fallen||w.state.collection?.spill)){
       const msg=fallen&&tooClose(w.state,w.physics,fallen)?'退半步，给桶留出扶正空间':fallen?(v.compact?'点按'+label:'按 E '+label):'走到倒下的垃圾桶旁'
       output='<div class="tow caution"><b>连环翻桶</b>　'+esc(msg)+'</div>'
     }else if(guided&&(game?.item&&w.defs.get(game.item)?.tags?.includes('basketball')||w.rings.some(e=>dist(e.p,a.p)<14))){
       output='<div class="points">'+ico('ball')+'<b>'+Object.values(w.state.points).reduce((k,n)=>k+n,0)+'</b><span>进球</span></div>'
     }
     setHTML(c.status,output)
+    // Instructions live in the phone. Only a live timer or score belongs
+    // on the corner map in immersive play. Never cover the aiming line.
     const challenge=w.state.challenge
+    const place=w.binRide?.seat&&w.binRide.place
+    let tally=!guided&&this.minimap&&place?place.position+' / '+place.total:''
     if(!b&&game&&challenge){
       const left=game.timeLimit?timeLeft(game.timeLimit-(w.state.tick-challenge.start)/HZ):''
       const stats=game.goal?challenge.count+' / '+game.goal:game.route?challenge.stage+' / '+game.route.length:game.steps&&game.steps.length>1?(challenge.stage+1)+' / '+game.steps.length:''
-      setHTML(c.goal,'<div>'+ico(game.icon)+'<b>'+esc(w.objective?.label??game.title)+'</b>'+(stats?'<strong>'+stats+'</strong>':'')+(left?'<time>'+left+'</time>':'')+btn('cancel','close','结束活动')+'</div>')
+      if(!guided&&this.minimap&&game.timeLimit)tally=[stats,left].filter(Boolean).join('  ')
+      setHTML(c.goal,guided?'<div>'+ico(game.icon)+'<b>'+esc(w.objective?.label??game.title)+'</b>'+(stats?'<strong>'+stats+'</strong>':'')+(left?'<time>'+left+'</time>':'')+btn('cancel','close','结束活动')+'</div>':'')
     }else setHTML(c.goal,'')
+    if((c.radar.dataset.tally??'')!==tally){
+      if(tally)c.radar.dataset.tally=tally
+      else delete c.radar.dataset.tally
+    }
   }
   private get showRoute(){
     const a=this.w.actor
