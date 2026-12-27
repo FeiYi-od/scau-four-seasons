@@ -1,5 +1,5 @@
 {
   "dingying-west": {"from":"district.dingying.gable","path":"walk.district.dingying.gable"},
   "qilin35-stairs": {"from":"district.qilin35.entry","path":"walk.district.qilin35.gallery"},
-  "xy-stairdoor": {"from":"campus.xy.stairdoor","path":"walk.campus.xy.stairdoor","require":["sitefit-xy-stairs"]}
+  "xy-stairdoor": {"from":"campus.xy.stairdoor","path":"walk.campus.xy.stairdoor","require":["surface.floor.-35.-15","hsreal-east-steps"]}
 }

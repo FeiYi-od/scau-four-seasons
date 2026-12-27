@@ -3,6 +3,14 @@
 
 [先生成换版清单和旧新对照](campus-components.md)。在更新前保留旧图册与试烘焙。涉及多个维护者时按模型、铺装、土坡和接触层确认归属，记录测试坐标和原面号。
 
+## 西园三楼梯口
+
+西园临华山路的门廊已随街面后退约 4.2 米。旧传送点仍在侧边石阶上，初始视线指向门侧的绿化带。以现有门洞中线向外留 1.2 米，入口 `campus.xy.stairdoor` 调到 `[-1114.2279, 2.13, -449.2185]`，视线对着门内梯段。修改 `content/campus/locations.json` 时同步检查 `corridors.json` 的末段。历史存档的迁移坐标仍指回原始调查点。
+
+门右侧草带的低边取自 `scene.wsp` 页 `1/-18/-8` 的第 61 块，土面在第 1073 到 1111 面之间。原高边 2.899 米，现人行道约 2.49 米。土面与草叶共用坡度偏移，补缝沿人行道各半米段的实际端点插值。碰撞沿同一平面生成。楼梯边百叶柜根据 `0/-9/-4` 第 6 块第 1295 到 1304 面取轮廓。换源后先核对这两组面和高度，再调整 [入口几何](../src/content/xiyuanPortal.ts)。
+
+从 `engine/` 运行 `node --import tsx --test tests/ground-xy-portal.test.ts` 检查门口直走、草面支撑和柜面。用 `QA_OUT="$work" node --import tsx scripts/inspection/walks/returns.ts` 检查侧向进门和临街往返。原始断崖检查仍用于旧版场景。西岸坡面装配后检查上下坡不断步、返回偏差、花箱避让和可见墙面，报告分别记录反向直行误差与修正后的落点。
+
 ## 改一个位置，先查对应的层
 
 新路、楼前地坪和重导出的模型，先按[道路接入流程](../../.agents/skills/wushan-terrain/references/shared-roads.md)确定两端原面、楼层和公共铺装。用 [intake.py](../scripts/inspection/sitefit/intake.py) 同时核对原件与装配、周边试烘焙、接点和层间剖面。
