@@ -179,6 +179,15 @@ export class World{
     for(const d of this.doors)this.state.gates[d.id]={fraction:0,mode:d.slide!.manual?'closed':'auto',until:-1,dir:0,blocked:null}
     for(const r of this.rides)this.state.vehicles[r.id]={...r.ride!.pedals&&{crank:0},yaw:r.yaw??0,speed:0,steer:0,odometer:0,wheelTravel:0,frontTravel:0,support:1,steerRate:0,roll:0,pitch:r.ride!.parkPitch??0,side:1,lastBell:-90}
     if(def.packs.includes('campus.collection'))this.state.collection=startCollection(ents)
+    // New game only. Treat these like parked vehicles already moved in
+    // play. The saved transforms still win unconditionally in load().
+    for(const bay of this.physics.stream?.data.west?.bikeBays??[]){
+      const e=this.defs.get(bay.id),v=this.state.vehicles[bay.id]
+      if(!e?.ride||e.view?.asset!==bay.asset||!v||dist(vehicleFoot(e.p,e.ride,v.yaw,v.pitch),bay.from)>.005)continue
+      v.yaw=bay.yaw??v.yaw
+      v.pitch=bay.pitch
+      this.physics.warp(e.id,vehicleBody(bay.p,e.ride,v.yaw,v.pitch),vehicleQ(v.yaw,v.pitch))
+    }
     this.resetBaskets()
     this.society=new Community(this,(...args)=>this.emit(...args))
     this.football=new Football(this,(...args)=>this.emit(...args),()=>this.release())

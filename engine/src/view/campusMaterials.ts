@@ -217,6 +217,31 @@ ${laneColour}
   #ifndef LABEL
     if(lathe>.5){
 ${latheLighting}
+    }else if(k==107.){
+      // Worn cast concrete. Keep the fine aggregate under the larger
+      // clouding and avoid a glossy highlight in the tree shade.
+      tint*=.951+fleck.r*.072+scale.b*.046;
+      ambient+=vec3(.046,.042,.037)*day;
+      smoothness=.047+.22*wetness;
+    }else if(k>=104.&&k<=106.){
+      // Local Huashan frontage finishes. A sheltered service lane gets
+      // diffuse return from its opposite wall, including under the eaves.
+      if(k==104.){
+        tint*=.985+fleck.r*.146+scale.b*.095;
+        ambient+=vec3(.138,.12,.083)*day;
+        smoothness=.044+.12*wetness;
+      }else if(k==105.){
+        tint*=.987+fleck.g*.043;
+        ambient+=vec3(.166,.151,.123)*day;
+        smoothness=.47+.12*fine;
+        specular+=skyTint*(.013+.083*pow(facing,3.))*smoothness;
+      }else{
+        float seam=joints(uv,vec2(.206,.098),.0033,pixel);
+        tint*=.992+fleck.b*.034-(1.-seam)*.194;
+        ambient+=vec3(.235,.217,.171)*day;
+        smoothness=.24+.27*seam;
+        specular+=skyTint*(.019+.034*facing)*smoothness;
+      }
     }else if(k>=88.&&k<=95.){
       if(k==93.){
         // Translucence through leaves, using the same sky light as the stone.

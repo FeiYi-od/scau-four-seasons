@@ -295,6 +295,31 @@ export class Navigation{
       }
       points.push(q)
     }
+    // The shared bikes on the Huashan aprons sit above the one-metre
+    // street grid. Use the live slab and a clear turn around the wheel
+    // while they remain in their surveyed stalls.
+    if(!r.cart&&!r.cabin&&plane(start,center)<5&&live(center)&&
+       p.stream?.data.west?.bikeBays.some(b=>b.id===e.id&&dist(b.p,center)<.085)){
+      points.sort((a,b)=>plane(start,a)-plane(start,b))
+      const nose=forward(v.yaw)
+      const side=right(v.yaw)
+      for(const stand of points){
+        if(!live(stand))continue
+        if(this.clear(start,stand)&&this.walkProfile(start,stand))return ready(finish([start,stand],[]),stand)
+        const direction=(start[0]-center[0])*nose[0]+(start[2]-center[2])*nose[2]>0?1:-1
+        const outside=(stand[0]-center[0])*side[0]+(stand[2]-center[2])*side[2]>0?1:-1
+        for(const d of [1.41,1.12]){
+          const turn=vadd(vadd(stand,nose,direction*d),side,outside*.09)
+          if(!live(turn))continue
+          const surface=p.support(turn,.24,.25,this.ignoredAtRuntime)
+          if(!surface)continue
+          turn[1]=surface.y+.013
+          if(free(turn)&&this.clear(start,turn)&&this.clear(turn,stand)&&
+             this.walkProfile(start,turn)&&this.walkProfile(turn,stand))
+            return ready(finish([start,turn,stand],[]),stand)
+        }
+      }
+    }
     let fallback:Itinerary|undefined
     for(const q of points.sort((a,b)=>dist(a,start)-dist(b,start))){
       const route=this.plan(start,q,'walk',e)

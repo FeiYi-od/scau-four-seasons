@@ -13,7 +13,7 @@ function alteredFixture(s:SurfaceData,at:Vec){
   const spec=s.layers?.relief?.spec
   const out:string[]=[]
   for(const lamp of spec?.posts??[]){
-    const [x,y,z]=lamp.base
+    const [x,y,z]=s.west?.postBase(lamp)??lamp.base
     if(Math.hypot(x*.01-at[0],z*.01-at[2])<RADIUS+.21&&at[1]>y*.01-.75&&at[1]<y*.01+1)
       out.push(lamp.page)
   }

@@ -110,7 +110,8 @@ export function mapGround(def:WorldDef,input:unknown){
         const i=ids[j],x=a[i],y=a[i+1],z=a[i+2],code=a[i+5]
         const origin=transplants.get(i/6),location=treeID(x,z)
         const key=origin?.id??location,page='surface.trunk.'+Math.floor(x/t)+'.'+Math.floor(z/t)
-        if(target&&target!==key&&target!==location&&target!==origin?.alias&&target!==origin?.earlier&&target!==page||!valid(x,y,z,code))continue
+        if(target&&target!==key&&target!==location&&target!==origin?.alias&&target!==origin?.earlier&&
+          target!==origin?.priorStreet&&target!==page||!valid(x,y,z,code))continue
         const name=families[family(code)]
         offer('tree',key,name,xz&&nearby(xz,x,z),()=>{
           const width=a[i+3],height=a[i+4],base=Math.min(.32,Math.max(.067,width*.045))

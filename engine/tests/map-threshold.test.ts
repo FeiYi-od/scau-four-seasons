@@ -17,6 +17,8 @@ import {roadParcels,roadSurfaces} from '../src/view/roads'
 import {alignJoints} from '../src/view/joints'
 import {drape,allowance} from '../src/view/botany/ground'
 import {pavingUnder} from '../src/view/botany/paving'
+import {soilFans} from '../src/view/grounds/soilFans'
+import {sportsWsp} from '../src/view/huashanSportsView'
 
 const def=compile(loadSources('campus'),'campus'),atlas=def.atlas!,s=surfaceFor(def)!
 
@@ -84,9 +86,12 @@ test('Huashan pool / native page picks, dry paved apron and steep bank agree dur
               [-1430.482,-132.542],[-1433.407,-131.018],[-1436.8,-126.002]]
   const walk=Array.from({length:37},(_,i)=>[-1409.7+i,-127.58])
   const rays=bank.concat(walk)
-  for(const keep of [false,true]){
+  // The signed road panels address survey vertices before the sports
+  // ground is graded. Repeat all picks and grass checks after assembly.
+  const survey=s.west!.survey
+  for(const surface of [survey,s])for(const keep of [false,true]){
     const levels=rays.map(():number[]=>[])
-    const eye=new T.Vector3(-1433,-3,-132),grass=new GrassGrid(s,48,.31)
+    const eye=new T.Vector3(-1433,-3,-132),grass=new GrassGrid(surface,48,.31)
     grass.reset(eye)
     for(const page of new Set(group.chunks.map(p=>p.page))){
       const ref=pages.locate({page,chunk:group.chunks.find(p=>p.page===page)!.chunk,sourceFace:0})
@@ -100,14 +105,24 @@ test('Huashan pool / native page picks, dry paved apron and steep bank agree dur
         s.layers?.roadbed?.render(page,chunk,fragment,p)
         alignJoints(s.shape.joins,p,x,y,z,q)
         s.layers?.fit?.render(page,chunk,fragment,p,ink)
+        overlay.stitch(page,chunk,part,p)
         s.alignRoad?.(p,x,y,z,q)
+        const relief=s.layers?.relief,b=ref.bounds
+        if(relief?.touches(b[4],b[6],b[7],b[9]))relief.render(survey,p,ink,x,y,z,q)
         const covered=pavingUnder(atlas,page,chunk)
-        const soil=drape(s,p,ink,x,y,z,q,budget,s.layers?.roadbed?.protect(page,chunk,covered)??covered)
+        const soil=drape(survey,p,ink,x,y,z,q,budget,s.layers?.roadbed?.protect(page,chunk,covered)??covered)
         budget-=soil.added
         const patch=group.chunks.find(row=>row.page===page&&row.chunk===chunk)
         if(!patch)continue
         assert.equal(inactive.fit(page,chunk,part,soil.position,soil.ink,soil.parents),undefined)
-        const fit=overlay.fit(page,chunk,part,soil.position,soil.ink,soil.parents)!
+        const overlayFit=overlay.fit(page,chunk,part,soil.position,soil.ink,soil.parents)!
+        assert.equal(overlayFit.position.length,9*(count+2*(overlayFit.parents?.length??0)))
+        const fans=surface.west&&soilFans(survey,page,chunk,fragment,part,overlayFit.position,overlayFit.ink,overlayFit.parents)
+        const fit=fans??overlayFit
+        if(surface.west){
+          surface.west.drape(fit.position,fit.ink,x,y,z,q,ref.level)
+          sportsWsp(surface.west,fit.position,fit.ink,x,y,z,q,mat,ref.level)
+        }
         assert.equal(fit.position.length,9*(count+2*(fit.parents?.length??0)))
         const geo=new T.BufferGeometry()
         geo.setAttribute('position',new T.BufferAttribute(fit.position,3))
@@ -140,9 +155,9 @@ test('Huashan pool / native page picks, dry paved apron and steep bank agree dur
     assert(count>50,'the adjoining verge must keep its grass')
     for(let i=0;i<count;i++)assert(!contains(out.getX(i),out.getZ(i)),'a tuft crosses the paved bend')
     for(const [i,[x,z]] of rays.entries()){
-      const label=[x,z,keep].join('/')
+      const label=[surface.west?'graded':'survey',x,z,keep].join('/')
       assert(levels[i].length,'missing panel at '+label)
-      const delta=Math.max(...levels[i])-s.height(x,z)
+      const delta=Math.max(...levels[i])-surface.height(x,z)
       assert(Math.abs(delta)<(i<bank.length ? .022 : .14),label+' height '+delta)
     }
   }

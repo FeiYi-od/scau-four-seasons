@@ -6,14 +6,27 @@ import type {Vec} from '../content/schema'
 // original address. A site cut published the current one. Both directions
 // need to find the *current* cell, including transplants across tile edges.
 export const treeID=(x:number,z:number)=>'ground.tree.'+Math.round(x*10)+'.'+Math.round(z*10)
-type Move={id:string;alias?:string;earlier?:string;street?:boolean;from:Vec;owner:string;source:string}
+type Move={id:string;alias?:string;earlier?:string;priorStreet?:string;street?:boolean;from:Vec;owner:string;source:string}
 type Index={origins:ReadonlyMap<number,Move>;moved:ReadonlyMap<string,number>}
+export function streetTreeHistory(s:SurfaceData){
+  const street=[...(s.layers?.relief?.spec.transplants??[])]
+  // hs1113/layers.py folded the west palm's two previous relocations
+  // into one site placement. Retain the published street addresses for
+  // lookup only, without applying a second transplant to the live row.
+  const lane=s.layers?.cuts?.sites.find(site=>site.asset==='hslane')
+  if(lane?.trees?.some(([i,x,,z,u,,v])=>i===15976&&x===-110330&&z===-38500&&u===-109878&&v===-37782)&&
+      !street.some(t=>t.tree===15976)){
+    street.push({tree:15976,asset:lane.asset,sha256:lane.sha256,
+      before:[-110326,-248,-38005],target:[-110205,-38121]})
+  }
+  return street
+}
 const cache=new WeakMap<SurfaceData,Index>()
 function index(s:SurfaceData){
   const found=cache.get(s)
   if(found)return found
   const origins=new Map<number,Move>(),moved=new Map<string,number>()
-  const street=s.layers?.relief?.spec.transplants??[]
+  const street=streetTreeHistory(s)
   const surveyed=new Set(street.map(r=>r.tree))
   const older=new Map<number,string>()
   const add=(row:number,x:number,y:number,z:number,owner:string,source:string,frontage=false)=>{
@@ -35,15 +48,19 @@ function index(s:SurfaceData){
     add(row,x,y,z,'apron.'+spec.id,spec.source,true)
   for(const site of s.layers?.cuts?.sites??[])for(const [row,x,y,z] of site.trees??[])
     add(row,x,y,z,site.asset,site.sha256)
-  for(const {tree:row,before,asset,sha256} of street){
+  for(const {tree:row,before,target,asset,sha256} of street){
     // The site had already published its second address when the road
     // was widened. Keep that public ID, plus both geographic aliases.
     const from=before.map(v=>Math.fround(v*.01)) as Vec
     const id=treeID(from[0],from[2]),current=treeID(s.trees[row*6],s.trees[row*6+2])
     const alias=current!==id?current:undefined,old=older.get(row)
     const earlier=old&&old!==id&&old!==alias?old:undefined
-    origins.set(row,{id,from,alias,earlier,owner:asset,street:true,source:sha256})
-    for(const address of [id,alias,earlier])if(address){
+    // Street coordinates were stored in Float32. A half-decimetre tie
+    // can round to a different ID if read straight from centimetres.
+    const prior=treeID(Math.fround(target[0]*.01),Math.fround(target[1]*.01))
+    const priorStreet=prior!==id&&prior!==current&&prior!==earlier?prior:undefined
+    origins.set(row,{id,from,alias,earlier,priorStreet,owner:asset,street:true,source:sha256})
+    for(const address of [id,alias,earlier,priorStreet])if(address){
       if(moved.has(address))throw Error('Ambiguous street tree '+address)
       moved.set(address,row)
     }

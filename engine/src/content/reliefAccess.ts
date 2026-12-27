@@ -58,7 +58,22 @@ export function applyStreetAccess(world:WorldDef,s?:SurfaceData):SourceAccess|un
     arrivals.set(site.id,[x,Math.round((support.y+.014)*10000)/10000,z])
   }
   const source={entities:world.entities,paths:world.paths}
-  const paths=world.paths.map(path=>{
+  const paths=streetPaths(world.paths,plan)
+  world.entities=world.entities.map(e=>{
+    const pos=arrivals.get(e.id)
+    return pos?{...e,p:[...pos]}:e
+  })
+  world.paths=paths
+  return source
+}
+
+// The historic street was baked into the next survey. Its receipt still
+// has to reproduce every former path, including the common upper landing.
+export function streetPaths(original:SourceAccess['paths'],plan:StreetAccess){
+  const {before,after}=plan,remaining=new Set(plan.paths)
+  if(remaining.size!==plan.paths.length||!remaining.size||before.length!==after.length+1||after.length<2)
+    throw Error('Invalid street approach')
+  const paths=original.map(path=>{
     if(!remaining.has(path.id))return path
     if(!path.walkOnly||!path.destination||path.points.length<=after.length+1||
        before.slice(1).some((q,i)=>!identical(path.points[i],q)))
@@ -68,10 +83,5 @@ export function applyStreetAccess(world:WorldDef,s?:SurfaceData):SourceAccess|un
     return {...path,points}
   })
   if(remaining.size)throw Error('Incomplete street approach')
-  world.entities=world.entities.map(e=>{
-    const pos=arrivals.get(e.id)
-    return pos?{...e,p:[...pos]}:e
-  })
-  world.paths=paths
-  return source
+  return paths
 }
