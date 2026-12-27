@@ -42,12 +42,12 @@ def page(src, dst, **parts):
     dst.write_bytes(text.encode())
 
 
-def cover(out):
+def cover(out, player_build=""):
     links = read(COVER / "links.js")
     script = read(COVER / "album.js") + "\n" + read(COVER / "entry.js")
     notices = read(COVER / "OFL-Iansui.txt") + "\n" + read(COVER / "LICENSE-MIT")
     graph = discovery.structured()
-    page(COVER / "index.html", out / "index.html",
+    page(COVER / "index.html", out / "index.html", BUILD=player_build,
          META=discovery.head("", "游历华南农业大学", discovery.HOME),
          GRAPH=graph, POLICY=" ".join(map(digest, (links, script, graph))), LINKS=links,
          STYLE=read(COVER / "cover.css"), SCRIPT=script, NOTICES=notices)
@@ -86,7 +86,7 @@ def travel_aliases():
     return names
 
 
-def atlas(out):
+def atlas(out, player_build=""):
     data = json.loads(read(ATLAS / "stops.json"))
     if data["game"] != "play.html" or data["web"] is not True:
         raise ValueError("Atlas must enter the local game")
@@ -120,7 +120,7 @@ def atlas(out):
     places = "".join(f'<li><a href="./play.html#{s["main"]}">{escape(s["name"])}</a></li>' for s in data["menu"])
     summary = (f'用照片选择华南农业大学的出发点。浏览 {len(data["menu"])} 处地点、{len(ids)} 个入口，'
                '从紫荆桥、六一运动场或学生宿舍开始漫游。')
-    page(ATLAS / "explore.html", out / "explore.html", STOPS=payload, PLACES=places,
+    page(ATLAS / "explore.html", out / "explore.html", STOPS=payload, PLACES=places, BUILD=player_build,
          META=discovery.head("explore.html", "校园地图与出发点 · 游历华南农业大学", summary),
          STYLE=read(ATLAS / "explore.css"), SCRIPT=read(ATLAS / "explore.js"))
     return len(data["menu"]), len(ids)
@@ -138,15 +138,19 @@ def guide(out, places, points):
     (out / "sitemap.xml").write_bytes(discovery.sitemap().encode())
 
 
-def landing(out):
+def landing(out, player_build=""):
+    # Pages caches each HTML path independently. A newer directory must
+    # not send a newly added anchor to a still-cached previous player.
+    if player_build and not re.fullmatch(r"[0-9a-f]{16}", player_build):
+        raise ValueError("Invalid player build")
     if out.is_symlink() or (out.exists() and (not out.is_dir() or any(out.iterdir()))):
         raise ValueError("Choose a new or empty staging directory")
     out.parent.mkdir(parents=True, exist_ok=True)
     with TemporaryDirectory(dir=out.parent) as scratch:
         stage = Path(scratch) / "pages"
         stage.mkdir()
-        cover(stage)
-        places, points = atlas(stage)
+        cover(stage, player_build)
+        places, points = atlas(stage, player_build)
         guide(stage, places, points)
         if out.exists():
             out.rmdir()
@@ -157,4 +161,6 @@ def landing(out):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--out", type=Path, required=True)
-    landing(parser.parse_args().out)
+    parser.add_argument("--player-build", default="")
+    args = parser.parse_args()
+    landing(args.out, args.player_build)

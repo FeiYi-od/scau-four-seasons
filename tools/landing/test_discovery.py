@@ -62,6 +62,16 @@ class Discovery(TestCase):
                 with self.assertRaises(ValueError):
                     discovery.base_url()
 
+    def test_home_and_directory_share_the_compiled_player_version(self):
+        with TemporaryDirectory() as tmp:
+            root = Path(tmp) / 'site'
+            with self.assertRaises(ValueError):
+                build.landing(root, 'bad"&quality=clear')
+            revision = 'a3bd590610d30e27'
+            build.landing(root, revision)
+            for path in ('index.html', 'explore.html'):
+                self.assertIn(f'data-build="{revision}"', (root / path).read_text())
+
     def test_complete_static_shell(self):
         base = 'https://example.org/games/scau/'
         with TemporaryDirectory() as tmp, patch.dict('os.environ', {'WUSHAN_PUBLIC_URL': base}):

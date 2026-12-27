@@ -6,7 +6,7 @@ const tiers=[byId('qualityLow'),byId('qualityHigh')];
 function setQuality(i){
   quality=i?'clear':'auto';
   go.href=destination(false).href;
-  byId('explore').href='./explore.html'+(i?'?quality=clear':'');
+  byId('explore').href=campusLink('./explore.html',quality).href;
   tiers.forEach((button,n)=>button.setAttribute('aria-pressed',String(i===n)));
 }
 tiers.forEach((button,i)=>button.onclick=()=>setQuality(i));
@@ -26,13 +26,12 @@ function select(i,initial=false){
   if(!paused)autoplayTimer=setTimeout(play,initial?480:120);
 }
 function destination(map){
-  const dest=new URL('./play.html',location.href);
+  const dest=campusLink('./play.html',quality);
   if(selected){
     dest.hash=choices[choice].dataset.place;
     dest.searchParams.set('season',choices[choice].dataset.film);
   }
   if(map)dest.searchParams.set('open','map');
-  if(quality==='clear')dest.searchParams.set('quality',quality);
   return dest;
 }
 go.onclick=e=>{
