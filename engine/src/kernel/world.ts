@@ -9,7 +9,7 @@ import {History,matches,type Fact,type Origin} from './events'
 import {COURTYARD_CAR,DT,HZ,REST_TICKS,EYE,G,HEIGHT,RADIUS,checkCommand,rest,type Vehicle,type Cmd,type Request,type TravelState,type Save,type Position,type Recording} from './protocol'
 import {validateSave} from './restore'
 import {panelAim,panelBlocker,panelPose,shelfGrip} from '../systems/panels'
-import {connected,flightTicks,lineReach,lineSight,pickLine,pullLine,socket,spare,steerFlight,wrist,type Cable,type Wrist} from '../systems/tether'
+import {WristDrive} from '../../optional/tether/driver'
 import {Wakes} from '../systems/wake'
 import {Physics,chassisMass,personMass} from './physics'
 import {clamp,dist,norm,dot,forward,right,yawQ,euler,delta,vec,xyz,zero,inBox,plane,look,wave,approach,mul,vadd,rot} from './math'
@@ -19,8 +19,7 @@ import {tailShape,gateTicks} from './vehicleShell'
 import {loadTarget,loadingGuide,tailFocus} from '../systems/freight'
 import {basketGrip,basketLoad,basketPickup,relocateBasket} from '../systems/basket'
 import {parcelLift} from '../systems/parcelLift'
-import {advanceCollection,detachForRecovery,fallenInReach,liftBins,patrol,reverseTrain,startCollection,toggleTow,unload} from '../systems/collection'
-import {BinRide} from '../systems/binRide'
+import {disband,fallenInReach,liftBins,looseBins,rightBins,patrol,reverseTrain,settleLoose,startCollection} from '../systems/collection'
 import {advanceTraffic,reliefSlot} from '../systems/shuttleFoot'
 import {hailPoint} from '../systems/shuttleCall'
 import {boardService,dispatch,journey,services,startService,stopAt,requestPickup,cancelPickup,borrowWheel,returnWheel} from '../systems/shuttleService'
@@ -83,9 +82,54 @@ const briefingInputs=new Set<Cmd['type']>(['move','look','crouch','jump','appear
   'action','invoke','badminton','travel','recover','back','visit','weather','time','cycle','season',
   'aim','reload','activate','drop','cancel','talk','use'])
 
+const usesLine=(type?:string)=>type==='flight.landed'||type?.startsWith('tether.')
+declare const __MODULAR__:boolean
 export class World{
-  readonly binRide=new BinRide(this)
-  get passengerSeat(){return this.binRide.seat??this.guestFleet?.seat}
+  convoy?:import('../../optional/convoy/install').Convoy
+  get binRide(){return this.convoy?.binRide}
+  get passengerSeat(){return this.binRide?.seat??this.guestFleet?.seat}
+  // A pre-Mod checkpoint may already contain hitched bins. Preserve that
+  // validated queue until the anchor moves or its original rider steps off.
+  private settling=0
+  private savedTow?:{state:NonNullable<TravelState['collection']>,p:Vec,at:number}
+  private reusableTow(checkOnly=false){
+    const saved=this.savedTow
+    if(!saved)return
+    const c=saved.state
+    const driver=this.actor.riding??this.movement?.driver?.()?.id
+    if(!c.owner||(c.parked?!!driver:c.owner!==driver)||dist(saved.p,this.physics.p(c.owner))>.025){
+      this.savedTow=undefined
+      this.settling=90
+      return
+    }
+    if(checkOnly)return
+    const result=structuredClone(c)
+    if(result.spill)result.spill.start+=this.state.tick-saved.at
+    // A partial lift is not a persistent hold on the player's hands.
+    delete result.lifting
+    return result
+  }
+  setConvoy(active?:World['convoy']){
+    if(this.stepping)throw Error('busy')
+    if(active){
+      if(this.convoy)throw Error('清运列车已启用')
+      this.convoy=active
+      const c=this.reusableTow()
+      if(c)this.state.collection=c
+      this.savedTow=undefined
+      this.settling=0
+    }else{
+      if(!this.convoy)return
+      this.convoy.binRide.leave(true)
+      this.convoy.binRide.reset()
+      this.physics.remoteBins.clear()
+      this.physics.movedBins.clear()
+      this.queue=this.queue.filter(r=>r.cmd.type!=='toggleTow'&&r.cmd.type!=='unhook')
+      if(this.state.collection)this.settling=disband(this.state.collection)
+      this.convoy=undefined
+    }
+    this.restartRecording()
+  }
   readonly rhythm:Rhythm
   readonly football:Football
   readonly society:Community
@@ -130,6 +174,9 @@ export class World{
   readonly seats:SeatIndex
   readonly recording:Recording
   state:TravelState
+  // A mounted local activity can restrict ordinary commands while it owns
+  // the actor. Normal exploration, recording and other maps have no filter.
+  activityAllows?:(cmd:Cmd)=>boolean
   private queue:Request[]=[]
   // Directional input is quiet. Remember who actually applied it for
   // observers, without changing the event journal, a save or a recording.
@@ -161,7 +208,7 @@ export class World{
     this.candidates=ents.filter(e=>e.grip)
     this.tools=this.candidates.filter(e=>e.grip?.tool)
     this.anchors=ents.filter(e=>e.anchor)
-    this.apps=new Applications(def)
+    this.apps=new Applications(def,a=>this.actionAvailable(a))
     this.rules=new Rules(def)
     this.recording={version:def.version,ticks:0,steps:[]}
     const spawn=this.landing(this.defs.get(def.spawn)!)
@@ -194,6 +241,9 @@ export class World{
     this.resetBaskets()
     this.society=new Community(this,(...args)=>this.emit(...args))
     this.football=new Football(this,(...args)=>this.emit(...args),()=>this.release())
+    // Node tools and non-modular builds have no installer. Modular
+    // builds eliminate this reference and all of its solver code.
+    if(typeof __MODULAR__==='undefined'||!__MODULAR__)this.setTether(WristDrive)
   }
   // Stationary vehicles can only be wet at their parking spot. Reuse
   // that fact until a real drive or warp changes a physics transform.
@@ -201,13 +251,60 @@ export class World{
   private spatial?:Space
   get space(){return this.spatial??=new Space(this)}
   get actor(){return this.state.actor}
+  private driveType?:typeof WristDrive
+  private reel?:WristDrive
+  get tetherEnabled(){return !!this.reel}
+  get tetherReady(){return this.tetherEnabled&&!!this.state.appearance?.reel}
+  // Render the current clothes without an inactive device. Do not edit
+  // the saved preference or create a new fitting-room object per frame.
+  private folded?:{source:TravelState['appearance'],look:TravelState['appearance']}
+  get wornAppearance(){
+    const source=this.state.appearance
+    if(!source?.reel||this.tetherEnabled)return source
+    if(this.folded?.source!==source)this.folded={source,look:{...source,reel:false}}
+    return this.folded.look
+  }
   lineTarget(){
-    const a=this.actor
-    if(a.tether?.other)return
-    if(!this.state.appearance?.reel||a.held||a.riding||a.seated||a.transition||a.righting||
-      a.water?.swimming||this.state.badminton)return
-    return a.tether?.next?{host:a.tether.next.host,point:[...a.tether.next.point] as Vec,
-      distance:dist(socket(a),a.tether.next.point)}:pickLine(this.physics,a,undefined,true)
+    if(!this.passengerSeat&&!this.movement?.handsBusy?.())return this.reel?.lineTarget()
+  }
+  actionAvailable(a:Activity){
+    return this.tetherEnabled||!a.equip?.reel&&!usesLine(a.progress?.type)&&!a.steps?.some(({on})=>usesLine(on.type))
+  }
+  setTether(Driver?:typeof WristDrive){
+    if(this.stepping)throw Error('busy')
+    if(Driver===this.driveType)return
+    this.driveType=Driver
+    this.reel=Driver&&new Driver(this,(...args)=>this.emit(...args),()=>this.causes)
+    if(!Driver){
+      this.queue=this.queue.filter(r=>r.cmd.type!=='tether')
+      this.stowTether()
+    }
+    // Begin a replay from this ruleset, never re-simulate older inputs
+    // under a newly installed or removed set of forces.
+    this.restartRecording()
+  }
+  private restartRecording(){
+    if(this.state.tick){
+      this.recording.ticks=0;this.recording.steps=[];delete this.recording.truncated
+      this.recording.base=this.save()
+    }
+  }
+  copyTetherTo(target:World){target.setTether(this.driveType)}
+  private stowTether(){
+    // Preserve the personal reel preference, scores, position and momentum.
+    // A suspended flight ends without claiming a landing or clearing a
+    // personal pin, an unrelated activity or an ongoing campus errand.
+    const s=this.state,a=s.actor
+    if(a.flight)delete this.causes.jump
+    delete a.tether;delete a.flight
+    const active=this.challenge
+    if(active&&!this.actionAvailable(active)){
+      if(s.mission===active.id){
+        delete s.mission
+        if(!this.causes.navigation)a.destination=null
+      }
+      s.challenge=null;s.returnAt=0
+    }
   }
   get pendingCommands(){return structuredClone(this.queue)}
   get eye(){
@@ -255,7 +352,7 @@ export class World{
   }
   inside(id:string){return this.state.inside.includes('player/'+id)}
   get place(){return this.locality.at(this.actor.p).name}
-  get actions(){return this.def.actions.filter(a=>!a.zone||this.inside(a.zone))}
+  get actions(){return this.def.actions.filter(a=>(!a.zone||this.inside(a.zone))&&this.actionAvailable(a))}
   get challenge(){return this.def.actions.find(a=>a.id===this.state.challenge?.id)}
   get view(){const a=this.actor;return {p:[...a.p] as Vec,yaw:a.yaw,pitch:a.pitch}}
   landing(e:Entity):Position{
@@ -322,19 +419,24 @@ export class World{
     // A fitted driver has the same permissions as a campus driver.
     // Project that seat for read-only decisions, never for both solvers.
     const d=this.movement?.driver?.()
-    return d?{...this.state,actor:{...this.actor,riding:d.id}}:this.state
+    const s=this.state
+    return d?{...s,actor:{...this.actor,riding:d.id}}:s
   }
   describeActor(context:ActorContext={}){
     const focus=this.focus(),slot=this.seatChoice(),panel=this.panelFocus()
     const talk=this.society.touch()
     const offer=this.society.errands.target()??this.society.errands.greeting()
     const bin=fallenInReach(this.state,this.physics)
+    const seatBin=this.binRide?.seat?.id??this.binRide?.target()
     const beat=this.rhythm.focus(this)
-    const interaction=offer?'talk':bin?'right':beat?'rhythm':this.chooseSeat(focus,slot?.seat)?'sit':focus?.ride?'ride':focus?'grab':panel?'panel':talk?'talk':null
+    const interaction=offer?'talk':bin?'right':seatBin?'sit':beat?'rhythm':this.chooseSeat(focus,slot?.seat)?'sit':focus?.ride?'ride':focus?'grab':panel?'panel':talk?'talk':null
     const pushing=this.actor.riding&&!this.state.vehicles[this.actor.riding].cartSeat&&this.defs.get(this.actor.riding)?.ride?.cart?this.actor.riding:undefined
-    const description=actorState(this.controlState(),{active:this.challenge??null,focus:interaction,canLoad:!!this.loadingFocus(),...context,pushing,passenger:this.passengerSeat?.id})
+    const description=actorState(this.controlState(),{convoyEnabled:!!this.convoy,tetherEnabled:this.tetherEnabled,active:this.challenge??null,focus:interaction,canLoad:!!this.loadingFocus(),...context,pushing,passenger:this.passengerSeat?.id})
+    if(this.binRide?.seat){
+      description.permissions.use=description.permissions.cancel=description.permissions.dismount={ok:true,effect:'apply'}
+    }
     const storage=this.storageFocus(),retrieve=this.basketFocus()?.id
-    const aim=offer?{id:offer.id,kind:'talk'}:bin?{id:bin,kind:'right'}:beat?{id:beat.e.id,kind:'rhythm',side:beat.side}:interaction==='sit'?{id:slot!.seat.host,kind:'sit'}:
+    const aim=offer?{id:offer.id,kind:'talk'}:bin?{id:bin,kind:'right'}:seatBin?{id:seatBin,kind:'sit'}:beat?{id:beat.e.id,kind:'rhythm',side:beat.side}:interaction==='sit'?{id:slot!.seat.host,kind:'sit'}:
       focus?{id:focus.id,kind:focus.ride&&this.state.vehicles[focus.id].fall?'right':interaction}:panel?{id:panel.id,kind:'panel'}:talk?{id:talk,kind:'talk'}:null
     const objective=this.society.objective()
     if(objective){
@@ -347,17 +449,17 @@ export class World{
     const football=this.football.context()
     const pack=this.state.parcel
     const parcel=pack?{...pack,p:[...pack.p],ready:this.state.tick>=pack.arrival,reachable:parcelReach(this)}:undefined
-    return {...description,...parcel&&{parcel},...football&&{football},focus:objective?null:aim,...objective?{objective}:{},...(retrieve?{retrieve}:{}),appearance:{...(this.state.appearance??initialPersona)},
+    return {...description,...parcel&&{parcel},...football&&{football},focus:objective?null:aim,...objective?{objective}:{},...(retrieve?{retrieve}:{}),appearance:{...(this.wornAppearance??initialPersona)},
       ...(this.state.playerPortrait?{portrait:{...this.state.playerPortrait}}:{}),models:[...models],outfits:[...outfits],bottoms:[...bottoms],shoes:[...shoes],headwear:[...headwear],headColors:[...headColors],pinSides:[...pinSides],...(panel?{panel}:{}),...(storage?{storage}:{})}
   }
   private apply(c:Cmd,fromAction=false):string|undefined{
     const s=this.state,a=s.actor,p=this.physics
     // The shared gear UI can be opened in a car or during an approach.
     // A delivery must not replace a hand already supporting the body.
-    if(this.movement?.handsBusy?.()&&(c.type==='melee'||c.type==='grab'||c.type==='equip'||c.type==='order'||
+    if(this.movement?.handsBusy?.()&&(c.type==='melee'||c.type==='grab'||c.type==='tether'&&c.op!=='release'||c.type==='equip'||c.type==='order'||
       c.type==='parcel'&&c.op==='collect'))return 'actor-busy'
     // A passenger owns the camera, not the controls of the borrowed body.
-    if(this.binRide.seat&&(c.type==='use'||c.type==='dismount'||c.type==='cancel')){
+    if(this.binRide?.seat&&(c.type==='use'||c.type==='dismount'||c.type==='cancel')){
       this.binRide.use();return
     }
     if(this.passengerSeat){
@@ -389,24 +491,12 @@ export class World{
       this.movement.exitRide()
       return
     }
-    const decision=actorDecision(this.controlState(),c,{action,holdingFootball:c.type==='football'&&!!a.held&&this.football.fields.some(g=>g.field.pitch.ball===a.held),canLoad:c.type==='ride'&&!!a.held&&!!loadTarget(this,c.id),active:c.type==='serve'?this.challenge??null:undefined})
+    const decision=actorDecision(this.controlState(),c,{action,convoyEnabled:!!this.convoy,tetherEnabled:this.tetherEnabled,holdingFootball:c.type==='football'&&!!a.held&&this.football.fields.some(g=>g.field.pitch.ball===a.held),canLoad:c.type==='ride'&&!!a.held&&!!loadTarget(this,c.id),active:c.type==='serve'?this.challenge??null:undefined})
     if(!decision.ok)return decision.reason
     if(decision.effect==='reverse'){a.transition!.reversing=true;return}
     if(decision.effect==='ignore')return
     switch(c.type){
-      case 'tether':{
-        if(c.op==='release'){this.detach('release',c.hand);return}
-        const hand=a.tether?spare(a.tether):c.hand??'right'
-        const hit=pickLine(p,a,c.aim,false,c.op==='cast'&&a.tether?hand:undefined)
-        if(!hit){this.emit('tether.missed','player',undefined,{reason:'no-surface',hand});return}
-        const travel=flightTicks(hit.distance)
-        const cause=this.emit('tether.fired','player',hit.host,{at:hit.point,distance:hit.distance,ticks:travel,hand})
-        const shot={host:hit.host,hand,point:hit.point,from:socket(a),start:s.tick,travel,cause:cause.id,length:hit.distance,rate:0,tension:0}
-        if(!a.tether)a.tether=shot
-        else if(c.op==='transfer')a.tether.next=shot
-        else a.tether.other=shot
-        return
-      }
+      case 'tether':this.reel?.command(c);return
       case 'sit':return this.sit(c.id)
       case 'stand':return this.stand(c.at)
       case 'move':
@@ -503,8 +593,7 @@ export class World{
           if(loadTarget(this,undefined,true))return 'load-obstructed'
           this.release();return
         }
-        if(liftBins(s,p))return
-        if(this.binRide.use())return
+        if(liftBins(s,p)||this.binRide?.use())return
         if(this.rhythm.open(this)){a.motion=rest();return}
         const target=this.focusCandidate()
         if(target?.ride&&s.vehicles[target.id].fall)return this.rightBike(target.id,false)
@@ -549,26 +638,28 @@ export class World{
         delete a.helmet;return
       case 'summon':return this.summon(c.id,c.pickup,c.keepRoute)
       case 'toggleTow':{
-        // The campus solver owns the hitch, reversing contacts and the train.
-        // Hand it the current driver once, without starting an exit animation.
-        if(!a.riding){
-          const motor=this.movement,d=motor?.driver?.()
-          if(!d||!motor?.spillRide||motor.transfer?.()||a.transition)return 'not-riding'
+        if(!this.convoy)return 'app-unavailable'
+        const d=this.movement?.driver?.()
+        if(d){
+          // Adopt the fitted motor at its real pose. Only the campus
+          // solver can reserve a complete reverse sweep for the trailer.
           const v=s.vehicles[d.id],spec=this.defs.get(d.id)?.ride
-          if(!spec||!v||v.service||v.coast||v.fall)return 'not-riding'
-          motor.spillRide(d.id)
-          this.motorTransfer=undefined
+          if(!spec||!v||this.movement?.transfer?.()||!this.movement?.handOverDriver?.(d.id))return 'actor-busy'
           a.riding=d.id
           v.speed=clamp(d.speed,-Math.max(2.55,spec.maxSpeed),Math.max(2.55,spec.maxSpeed))
           v.steer=clamp(d.steer,-.62,.62)
-          a.p=pilot(vehicleFoot(this.physics.p(d.id),spec,v.yaw,v.pitch,v.roll),spec,v)
-          this.physics.setRiding(true,this.passengerHeight())
+          if(d.crank!==undefined)v.crank=d.crank
+          a.p=pilot(vehicleFoot(p.p(d.id),spec,v.yaw,v.pitch,v.roll),spec,v)
+          a.motion=rest();delete a.stance
+          p.setRiding(true,this.passengerHeight());p.place(a.p)
+          this.movement.passengerChanged?.()
         }
-        toggleTow(s);return
+        this.convoy.toggleTow(s)
+        return
       }
       case 'unhook':
-        if(!a.riding||s.collection?.owner!==a.riding||!s.collection.train.length)return 'no-trailer'
-        unload(s,this.emit.bind(this))
+        if(!this.convoy||!a.riding||s.collection?.owner!==a.riding||!s.collection.train.length)return 'no-trailer'
+        this.convoy.unload(s,this.emit.bind(this))
         return
       case 'recoverRide':return this.recoverRide(c.id)
       case 'bell':{
@@ -617,7 +708,7 @@ export class World{
         if(c.pinSide!==undefined&&!hairPin(hat)||c.headColor!==undefined&&(!hat||hat==='auto'||hat==='none'))return 'garment-unavailable'
         s.appearance=wearing(s.appearance,c)
         wearPlayerKit(s)
-        if(!s.appearance.reel)this.detach('stowed')
+        if(!s.appearance.reel)this.reel?.detach('stowed')
         this.emit('appearance.changed','player',undefined,{...s.appearance})
         return
       }
@@ -678,6 +769,7 @@ export class World{
       }
       case 'action':{
         if(!action)return 'unknown-action'
+        if(!this.actionAvailable(action))return 'tether-disabled'
         if(action.story)return this.society.stories.open(action.id,id=>this.apply({type:'travel',id},true),
           (p,yaw)=>this.apply({type:'visit',p,yaw,pitch:-.08},true))
         if(action.errand)return this.society.errands.open(action.id,{
@@ -721,7 +813,7 @@ export class World{
         else if(a.device&&(a.device.raised||a.device.pending||a.device.feed)){
           this.stopDevice('cancelled');this.cancelFeed('cancelled');a.device.raised=false
         }
-        else if(a.tether)this.detach('cancelled')
+        else if(a.tether)this.reel?.detach('cancelled')
         else if(s.challenge||s.badminton||s.social?.intro||s.social?.coaching)this.stopAction()
         else this.society.errands.cancel()
         return
@@ -739,7 +831,7 @@ export class World{
       case 'debug.pose':
         if(a.riding||a.held)return 'actor-busy'
         delete a.arrivalAim
-        this.detach('relocated');delete a.flight
+        this.reel?.detach('relocated');delete a.flight
         a.p=c.p;a.yaw=c.yaw;a.facing=face(c.yaw);a.pitch=c.pitch??0;a.v=zero();a.motion=rest()
         this.steering=this.origin
         p.place(a.p);this.emit('debug.moved');return
@@ -922,7 +1014,7 @@ export class World{
     if(this.challenge||s.badminton||s.social?.reply||s.social?.intro||s.social?.coaching)this.stopAction()
     this.football.clear('travel');delete s.footwork;delete s.footRun;delete s.training;delete s.melee
     const from=this.view
-    this.detach('travel');delete a.flight
+    this.reel?.detach('travel');delete a.flight
     if(!fromAction||!this.personalRoute){
       delete this.causes.navigation
       this.society.errands.relinquish()
@@ -951,7 +1043,7 @@ export class World{
     const v=this.state.vehicles[e.id]
     return interactAt(vehicleFoot(p,s,v.yaw,v.pitch,v.roll),s,v,this.actor.p)
   }
-  private isNear(e:Entity){
+  private isNear(e:Entity,putAway=false){
     if(this.state.social?.loan?.item===e.id||this.society.errands.holds(e.id))return false
     const a=this.actor,p=this.hotspot(e),from=vadd(a.p,[0,1.12,0]),diff=delta(p,from)
     if(Math.abs(diff[1])>1.5)return false
@@ -970,6 +1062,7 @@ export class World{
       return !hit||hit.id===e.id
     }
     const ignore=['player',e.id]
+    if(putAway&&a.held)ignore.push(a.held)
     if(e.ride?.basket)for(const [item,host] of this.loads)if(host===e.id)ignore.push(item)
     return !this.physics.cast(from,p,.035,ignore)
   }
@@ -1019,6 +1112,27 @@ export class World{
       const seat=s&&!s.cabin&&!s.cart?vadd(vehicleFoot(body,s,v.yaw,v.pitch,v.roll),toVehicle(s.seat,v.yaw,v.pitch,v.roll)):undefined
       return {e,at:s?.cabin||s?.cart?this.hotspot(e):body,body,seat}
     }))
+  }
+  // Preview the actual boarding route before a held item is put away.
+  rideFocus(){
+    const a=this.actor
+    if(!a.grounded||a.transition||a.riding||a.righting||a.seated)return
+    const choices=this.physics.fleet.near(a.p,this.fleetReach)
+      .filter(e=>!e.ride?.cart&&!this.state.vehicles[e.id].service&&!this.state.vehicles[e.id].fall)
+      .sort((l,r)=>dist(a.p,this.hotspot(l))-dist(a.p,this.hotspot(r)))
+    if(!choices.length)return
+    const space=a.held?residentTransfers(this.physics,a.held):this.resident
+    let blocked:Entity|undefined
+    for(const e of choices){
+      const plan=this.planBoarding(e.id,space,true)
+      if(typeof plan!=='string')return {vehicle:e,ready:true}
+      if(plan==='boarding-blocked')blocked??=e
+    }
+    if(blocked)return {vehicle:blocked,ready:false}
+  }
+  availableRide(){
+    const focus=this.rideFocus()
+    return focus?.ready?focus.vehicle:undefined
   }
   focus(){
     const e=this.focusCandidate()
@@ -1226,6 +1340,7 @@ export class World{
     }
     if(d?.offhand?.id===partner&&a.held===id&&partner)return
     if(!a.held&&!partner&&hand!=='left'){
+      if(p.stored.get(id)?.carrier==='player')return this.supply(id,true)
       if(near||this.isNear(item))return this.grab(id)
       return this.supply(id)
     }
@@ -1344,7 +1459,7 @@ export class World{
   private gripOn(id:string){
     const a=this.actor
     delete a.preferred;delete a.arrivalAim
-    this.detach('grip')
+    this.reel?.detach('grip')
     if(this.state.social?.loan?.item===id)delete this.state.social.loan
     a.held=id;a.charge=0
     const e=this.defs.get(id)!
@@ -1371,16 +1486,17 @@ export class World{
     this.gripOn(id)
     return
   }
-  private supply(id:string){
+  private supply(id:string,unpack=false){
     if(this.actor.held===id)return
     if(this.actor.held||this.actor.riding)return 'actor-busy'
-    if(this.physics.stored.has(id))return 'in-device'
+    if(!unpack&&this.physics.stored.has(id))return 'in-device'
     const e=this.defs.get(id)!
     const target=this.carryPoint(e)
     const hit=this.physics.cast(vadd(this.actor.p,[0,1.15,0]),target,.13,['player',id])
     if(hit)return 'no-clearance'
     const pose=e.grip?.tool==='racket'?this.racketPose(e):e.grip?.tool?devicePose(e,this.state):undefined
     if(pose&&this.physics.blocked(target,this.physics.object(id).collider(0).shape,['player',id],pose.q))return 'no-clearance'
+    if(unpack)this.physics.packTool(id,false)
     this.physics.warp(id,target,pose?.q);this.gripOn(id)
     this.emit('item.served',id,'player')
     return
@@ -1582,7 +1698,7 @@ export class World{
     return HEIGHT+(top-HEIGHT)*pose.dock+raised
   }
   private begin(t:Transition):undefined{
-    this.detach('transfer')
+    this.reel?.detach('transfer')
     const a=this.actor
     delete a.stance;delete a.arrivalAim
     delete a.sway;delete a.weave
@@ -1735,7 +1851,7 @@ export class World{
       p.balance(e,'down',v.steer)
       v.fall.phase='down'
     }
-    this.detach('righting')
+    this.reel?.detach('righting')
     a.righting=r;a.motion=rest();a.v=zero()
     delete a.arrivalAim;delete a.preferred;delete a.stance
     p.resizeActor(a.p,HEIGHT)
@@ -1805,11 +1921,12 @@ export class World{
     if(!e?.ride||e.body?.shape!=='box')return 'not-a-vehicle'
     if(a.held&&!preview||a.riding||a.seated||a.transition||a.righting)return 'actor-busy'
     if(!a.grounded)return 'not-grounded'
-    if(!this.isNear(e))return 'not-in-reach'
+    const stowing=preview&&space!==this.physics&&a.held||undefined
+    if(!this.isNear(e,!!stowing))return 'not-in-reach'
     const v=s.vehicles[id],foot=vehicleFoot(this.position(id),e.ride,v.yaw,v.pitch,v.roll)
     if(v.service&&journey(id,v.service).moving)return 'boarding-blocked'
     if(v.fall)return 'needs-righting'
-    if(this.riderHit(e,foot,v.yaw)||this.noRide(e,foot,v.yaw))return 'boarding-blocked'
+    if(this.riderHit(e,foot,v.yaw,stowing)||this.noRide(e,foot,v.yaw))return 'boarding-blocked'
     if(e.ride.cart)return cartTransfer(space,a,e,v,foot,this.current)??'boarding-blocked'
     if(e.ride.cabin)return cabinTransfer(space,a,e,v,foot,false,v.side,this.current)??'boarding-blocked'
     return planTransfer(space,a,'mount',id,id,foot,v.yaw,v.side,this.current,e.body.size,
@@ -1990,7 +2107,7 @@ export class World{
       if(!exit||!p.canStand(exit.walk,id))continue
       // No writes until a complete pose (including a way out) is valid.
       const moved=new Map<string,Vec>([[id,center],['player',playerSensorPoint(driver)]])
-      detachForRecovery(this.state,id,yaw,this.emit.bind(this))
+      this.convoy?.detachForRecovery(this.state,id,yaw,this.emit.bind(this))
       p.warp(id,center,q)
       for(const item of load){
         p.warp(item.key,item.point,item.q)
@@ -2149,8 +2266,9 @@ export class World{
     }
     return 'no-parking'
   }
-  private riderHit(e:Entity,foot:Vec,yaw:number){
+  private riderHit(e:Entity,foot:Vec,yaw:number,stowing?:string){
     const v=this.state.vehicles[e.id],s=e.ride!
+    const omit=(ids:string[])=>stowing?[...ids,stowing]:ids
     // The parked shell already exists. Testing its entire volume as if
     // spawning a second car rejects a bag on the bonnet, a bank under
     // one bumper or a neighbouring vehicle at a perfectly clear door.
@@ -2159,13 +2277,13 @@ export class World{
       if(!s.cabin.trike){
         // Keep fixed overhead/door obstructions. Loose items above the
         // passenger shell are supported cargo, not a lintel.
-        return vehicleClearance(this.physics,e,foot,yaw,v.pitch,0,true,v.roll,this.physics.pushables())
+        return vehicleClearance(this.physics,e,foot,yaw,v.pitch,0,true,v.roll,omit(this.physics.pushables()))
       }
       if(e.body?.shape!=='box'||s.cabin.eye[1]+.16<=e.body.size[1])return
       const head=vadd(foot,toVehicle(s.cabin.eye,yaw,v.pitch,v.roll))
-      return this.physics.box(head,[.39,.32,.39],['player',e.id],yaw)
+      return this.physics.box(head,[.39,.32,.39],omit(['player',e.id]),yaw)
     }
-    return vehicleClearance(this.physics,e,foot,yaw,v.pitch,0,true,e.ride?.cabin||e.ride?.cart?v.roll:0,e.ride?.cart?this.basketContents(e.id):e.ride?.basket?basketLoad(this.physics,e,v):[])
+    return vehicleClearance(this.physics,e,foot,yaw,v.pitch,0,true,e.ride?.cabin||e.ride?.cart?v.roll:0,omit(e.ride?.cart?this.basketContents(e.id):e.ride?.basket?basketLoad(this.physics,e,v):[]))
   }
   private noRide(e:Entity,point:Vec,yaw:number,roll=0){
     // Only explicitly authored custom-course boundaries have authority.
@@ -2586,95 +2704,6 @@ export class World{
     }
     if(!s.phase&&!s.low)delete a.stance
   }
-  private releaseCable(t:Cable,reason:string){
-    this.emit('tether.released','player',t.host,{reason,at:t.point,speed:norm(this.actor.v),tension:t.tension,hand:wrist(t)},t.cause)
-  }
-  private detach(reason:string,hand?:Wrist){
-    const a=this.actor,t=a.tether
-    if(!t)return
-    const second=t.other??t.next
-    if(hand&&wrist(t)!==hand){
-      if(second&&wrist(second)===hand){
-        this.releaseCable(second,reason)
-        delete t.other;delete t.next
-      }
-      return
-    }
-    // Releasing one wrist promotes the other without resetting its spring,
-    // flight time, event parent or momentum, even before its tip arrives.
-    if(hand&&t.other)a.tether=t.other
-    else{
-      if(second)this.releaseCable(second,reason)
-      delete a.tether
-    }
-    this.releaseCable(t,reason)
-  }
-  private cable(){
-    const a=this.actor,tick=this.state.tick
-    let t=a.tether
-    if(!t)return
-    const relay=t.next
-    let previous:string|undefined
-    if(relay&&connected(relay,tick)){
-      delete t.next
-      const miss=lineSight(this.physics,a,relay)
-      if(miss)this.emit('tether.missed','player',undefined,{reason:miss,at:relay.point,hand:wrist(relay)},relay.cause)
-      else{
-        previous=t.host
-        if(a.flight?.launch)a.flight.launch.relays++
-        this.detach('handoff')
-        a.tether=t=relay
-      }
-    }
-    // A shorter second shot can attach first. Test both against the same
-    // capsule pose. A blocked line must never cancel a valid partner.
-    const other=t.other
-    let boost=0
-    const check=(b:Cable)=>{
-      if(!connected(b,tick))return true
-      const fault=lineSight(this.physics,a,b)
-      if(fault){this.releaseCable(b,fault);return false}
-      if(tick===b.start+b.travel){
-        b.length=clamp(dist(socket(a),b.point),2.24,lineReach)
-        const hand=wrist(b)
-        b.cause=this.emit('tether.attached','player',b.host,{length:b.length,at:b.point,hand},b.cause).id
-        if(previous)this.emit('tether.transferred','player',b.host,{from:previous,speed:norm(a.v),at:b.point,hand},b.cause)
-        const rise=b.point[1]-socket(a)[1]
-        if(!previous&&a.grounded&&rise>.32)boost=Math.max(boost,Math.sqrt(2*G*clamp(rise*.47,.58,5.85)))
-        if(!a.grounded||boost)this.causes.jump=b.cause
-      }
-      return true
-    }
-    const primary=check(t)
-    if(other&&!check(other))delete t.other
-    if(!primary){
-      const keep=t.other??t.next
-      if(keep)t=a.tether=keep
-      else{delete a.tether;return}
-    }
-    if(boost){a.v[1]=boost;a.grounded=false}
-    if(connected(t,tick)||t.other&&connected(t.other,tick))return t
-  }
-  private airTrack(depart?:Vec){
-    const a=this.actor,tick=this.state.tick
-    if(a.grounded||a.seated||a.transition||a.riding||a.water?.swimming){
-      delete a.flight
-      return
-    }
-    if(!a.flight&&a.tether&&(connected(a.tether,tick)||a.tether.other&&connected(a.tether.other,tick)))
-      a.flight={start:tick,peak:Math.max(a.p[1],depart?.[1]??a.p[1]),
-        launch:{at:[...depart??a.p],relays:0,paired:false}}
-    const f=a.flight
-    if(!f)return
-    const t=a.tether
-    if(f.launch&&t?.other&&connected(t,tick)&&connected(t.other,tick))f.launch.paired=true
-    f.peak=Math.max(f.peak,a.p[1])
-    if(a.v[1]>.72)delete f.fall
-    if(a.v[1]<-.13&&f.fall===undefined&&(!f.launch||f.peak>f.launch.at[1]+.07)){
-      f.fall=tick
-      this.emit('actor.apex','player',undefined,{height:a.p[1],speed:norm(a.v),at:[...a.p]},this.causes.jump)
-    }
-  }
   private walk(){
     const a=this.actor,m=a.stumble?rest():a.motion
     const q=this.physics.water.at(a.p[0],a.p[2],a.p[1]),fluid=q&&wade(a,q)
@@ -2684,7 +2713,7 @@ export class World{
     const low=crouchDepth(a)
     const limitSpeed=footSpeed(m.sprint,low)*runUp*(a.held?.84:1)*(fluid?.speed??1)
     const speed=limitSpeed/Math.max(1,Math.hypot(m.forward,m.right))
-    const line=this.cable()
+    const line=a.tether&&this.reel?.cable()
     const ballistic=!a.grounded&&Math.hypot(a.v[0],a.v[2])>Math.max(6,speed+.15)
     const traction=1-.14*tractionLoss(this.state.weather)
     const acceleration=22
@@ -2710,7 +2739,7 @@ export class World{
     if(!line){
       // Preserve a launch or dismount faster than the walking motor.
       // Steer toward a new input without clamping release momentum.
-      if(a.flight&&!a.grounded&&!fluid)steerFlight(a)
+      if(a.flight&&!a.grounded&&!fluid)this.reel?.steer(a)
       else if(ballistic&&!fluid){
         for(const i of [0,2])a.v[i]+=DT*(v[i]*.73-.068*a.v[i])
       }else if(low>0&&a.grounded&&!pushing&&!fluid&&!match&&!approachBall&&!this.state.badminton&&!this.state.training){
@@ -2726,7 +2755,7 @@ export class World{
     }
     const vertical=fluid?.vertical??Math.max(-32,a.v[1]-G*DT)
     a.v[1]=a.grounded&&vertical<=0?-.135:vertical
-    if(line)pullLine(a,line,this.state.tick)
+    if(line)this.reel?.pull(a,line,this.state.tick)
     const d=mul(a.v,DT)
     if(this.state.melee)strikeStep(this.state,d)
     const limit=this.physics.outside(vadd(a.p,d))
@@ -2766,16 +2795,7 @@ export class World{
       if(a.stride!==undefined)a.stride=a.stride<.5?0:.5
       this.emit('actor.landed','player',floor?.id,{speed:-a.v[1],at,surface:this.surfaceAt(floor?.id,at)},this.causes.jump)
     }
-    // An actual support transition ends one traversal, even after a
-    // soft touchdown. Travel, water, recovery and re-grips cannot mint
-    // distance. The landing points back to the last load-bearing catch.
-    if(!a.grounded&&result.grounded&&a.v[1]<=0&&a.flight?.launch&&!fluid){
-      const f=a.flight,l=a.flight.launch,at=vadd(a.p,result.d)
-      const floor=this.physics.footprint(at,a.held)
-      this.emit('flight.landed','player',floor?.id,{at,distance:plane(l.at,at),
-        rise:Math.max(f.peak,at[1])-l.at[1],seconds:(this.state.tick-f.start)*DT,
-        relays:l.relays,paired:l.paired},this.causes.jump)
-    }
+    if(!a.grounded&&result.grounded&&a.v[1]<=0&&a.flight?.launch&&!fluid)this.reel?.land(vadd(a.p,result.d))
     if(result.grounded&&a.v[1]<=0)delete this.causes.jump
     if(a.grounded&&a.v[1]<=0&&!fluid){
       const shift=this.physics.carryPlatform(a.p,result.d,a.held,d)
@@ -3116,7 +3136,7 @@ export class World{
   movement?:{vehicle:()=>string|undefined,
     transfer?:()=>{id:string;kind:'mount'|'dismount';side:number;duration:number}|undefined,
     driver?:()=>{id:string;speed:number;steer:number;crank?:number;weave?:Actor['weave']}|undefined,
-    ridingLocal?:()=>boolean,exitRide?:()=>void,spillRide?:(id:string)=>void,
+    ridingLocal?:()=>boolean,exitRide?:()=>void,handOverDriver?:(id:string)=>boolean,spillRide?:(id:string)=>void,
     // Room vehicles and passengers are projected on the existing world.
     // Relinquish a local motor before another driver borrows its body.
     yieldVehicle?:(id:string)=>boolean,passengerChanged?:()=>void,
@@ -3145,6 +3165,7 @@ export class World{
       const requests=this.queue;this.queue=[]
       for(const req of requests){
         const {cmd,origin}=req
+        if(this.activityAllows&&!this.activityAllows(cmd))continue
         if(this.recording.steps.length<200000)this.recording.steps.push({...req,tick:this.recording.ticks})
         else this.recording.truncated=true
         this.origin=origin
@@ -3239,7 +3260,12 @@ export class World{
       if(water)for(const id of p.dynamic)if(!heldBy(a,id))floatBody(p,this.defs.get(id)!)
       const before=new Map(p.dynamic.map(id=>[id,p.p(id)] as const))
       const speeds=new Map(p.pushables().map(id=>[id,p.velocity(id)]))
-      if(s.collection)advanceCollection(s,p,this.emit.bind(this),a.riding?this.defs.get(a.riding):undefined)
+      if(s.collection?.lifting)rightBins(s,p,this.emit.bind(this))
+      if(s.collection&&p.looseBins.size)looseBins(s.collection,p)
+      if(this.convoy&&s.collection)this.convoy.advanceCollection(s,p,this.emit.bind(this),a.riding?this.defs.get(a.riding):undefined)
+      else if(this.settling&&s.collection&&!this.savedTow){
+        this.settling=settleLoose(s.collection,p)?this.settling-1:0
+      }
       const frames=this.falling()
       p.baskets.sync(s.vehicles)
       p.step((i,j,strike)=>{
@@ -3269,14 +3295,15 @@ export class World{
         const point=this.seats.resolve(a.seated.slot)!
         a.p=point.p;a.seated.yaw=point.yaw
       }else if(!a.seated&&!a.transition)a.p=p.foot()
-      this.binRide.follow()
       if(motor&&!guest)this.checkRider(motor)
+      this.binRide?.follow()
+      if(this.savedTow)this.reusableTow(true)
       if(!guest&&!a.seated&&!a.transition&&!a.righting&&!a.riding&&a.grounded&&s.tick%200===0&&!p.waterAt(a.p)&&p.canStand(a.p))s.lastSafe=this.view
       // A low vehicle can be on a valid lower deck. Height alone must
       // never eject its driver or send the vehicle home.
       if(!this.movement&&!guest&&!a.riding&&this.lost(a.p)){
         if(a.held)this.release()
-        this.detach('recovery');delete a.flight
+        this.reel?.detach('recovery');delete a.flight
         a.p=[...s.lastSafe.p];a.facing=face(a.yaw);a.v=zero();a.motion=rest()
         p.place(a.p);this.emit('actor.recovered')
       }
@@ -3290,7 +3317,7 @@ export class World{
         p.moveRounds(e,indexOfRound(s,e))
       this.cargoEvents()
       if(water)this.sampleWater(water)
-      this.airTrack(depart)
+      if(a.tether||a.flight)this.reel?.airTrack(depart)
       if(!motor){
         if(step)this.footsteps(step,movement,resting&&!!(a.motion.forward||a.motion.right))
         this.movement?.followCampus?.()
@@ -3387,9 +3414,18 @@ export class World{
         a.motion=rest();delete a.stance
       }
     }
+    const oldTow=this.reusableTow()
+    if(oldTow)save.state.collection=oldTow
     this.guestFleet?.project(save)
-    this.binRide.project(save)
+    this.binRide?.project(save)
     return save
+  }
+  // Build a fresh solo session without replacing the campus or its resources.
+  // Refuse to hand over if this pose cannot be restored afterwards.
+  activityStart(checkpoint:Save){
+    validateSave(this,checkpoint)
+    const fresh=new World(this.def)
+    try{fresh.step();return fresh.save()}finally{fresh.dispose()}
   }
   compatibility(input:Save){
     if(input?.format!==1||input.map!==this.def.id)return 'incompatible'
@@ -3405,6 +3441,8 @@ export class World{
     if(kind==='incompatible')throw Error('incompatible-save')
     if(kind==='upgrade'){
       const trial=new World(this.def)
+      this.copyTetherTo(trial)
+      this.convoy?.fork(trial)
       try{this.load(upgrade(trial,input,options))}finally{trial.dispose()}
     }else this.load({...input,version:this.def.version})
     const raised=recoverApron(this)
@@ -3415,8 +3453,16 @@ export class World{
     if(this.stepping)throw Error('busy')
     const data=validateSave(this,input)
     this.guestFleet?.reset()
-    this.binRide.reset()
-    const p=this.physics,s=data.state,a=s.actor
+    this.binRide?.reset()
+    this.savedTow=undefined
+    this.settling=0
+    const p=this.physics,s=data.state,a=s.actor,c=s.collection
+    if(c&&!this.convoy){
+      if(c.owner&&(c.train.length||c.enabled||c.pending.length)&&data.objects[c.owner])
+        this.savedTow={state:structuredClone(c),p:[...data.objects[c.owner].p],at:s.tick}
+      this.settling=disband(c)
+    }
+    for(const e of this.tools)if(p.stored.get(e.id)?.carrier==='player')p.packTool(e.id,false)
     for(const e of this.tools)if(capacity(e)){
       p.loadRounds(e,reading(s,e.id).spent)
       p.moveRounds(e,indexOfRound(s,e),exchange(e,s)?.offset)
@@ -3434,6 +3480,7 @@ export class World{
     this.rhythm.active=undefined
     this.state=s;this.queue=[];this.collisions.length=0;this.steering=undefined
     this.causes=data.transient?.causes??{items:{}}
+    if(!this.tetherEnabled)this.stowTether()
     this.blocked=data.transient?.blocked??null;this.impacts=data.transient?.impacts??{}
     this.jam=data.transient?.jam??0;this.ruleFault=data.transient?.ruleFault??null
     for(const k of p.mutable){

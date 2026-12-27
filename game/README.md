@@ -1,5 +1,7 @@
 # 给《游历五山》加一个玩法
 
+已有的 JSON 玩法包继续放在本目录。需要按需下载控制器或整套独立玩法时，见[应用空间与可选玩法](../engine/docs/app-space.md)。两种扩展可以共存，JSON 包不会执行脚本。
+
 [游玩指南](../docs/play/) · [写自己的包](#写自己的包) · [添加成就](FOOTPRINTS.md) · [字段与事件](../tools/gamekit/PACKS.md) · [给 Agent 的 Skill](../.agents/skills/wushan-game-pack/SKILL.md)
 
 从一把长椅开始。[广场小憩](examples/plaza-rest.json)用一个 JSON 文件定义长椅、手机入口和活动目标。玩家可以沿导航走过去，坐下再起身完成活动，也可以路过时随时坐下。

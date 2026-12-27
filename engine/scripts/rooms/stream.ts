@@ -41,8 +41,7 @@ export class RoomStream {
   prepare(frame:RoomFrame, force=false) {
     const prev = this.sent, next = signature(frame), {tick} = next
     const key = !prev || next.roster !== prev.roster || tick - this.keyAt >= 900
-    let delta:string|undefined, court:string|undefined,packed:string|undefined,body:string|undefined
-    let withBins:string|undefined,bodyWithBins:string|undefined
+    let delta:string|undefined, court:string|undefined,packed:string|undefined,body:string|undefined,withBins:string|undefined,bodyBins:string|undefined
     if (prev && !key) {
       const changes:[number,unknown][] = [], poses:number[][] = []
       let vehicles:unknown,bins:unknown
@@ -115,11 +114,11 @@ export class RoomStream {
       if(bins!==undefined){
         patches.push([fields.indexOf('bins'),bins])
         withBins=JSON.stringify(['m',prev.tick,tick,movements,patches,actions])
-        if(extra)bodyWithBins=JSON.stringify(['m',prev.tick,tick,movements,patches,extra])
+        if(extra)bodyBins=JSON.stringify(['m',prev.tick,tick,movements,patches,extra])
       }
     }
-    return {tick, base:prev?.tick, delta, court, packed, body, withBins:withBins??packed,
-      bodyWithBins:bodyWithBins??body??withBins??packed, commit:() => {
+    return {tick, base:prev?.tick, delta, court, packed, body,
+      withBins:withBins??packed,bodyBins:bodyBins??withBins??body??packed,commit:() => {
       this.sent = next
       if (key) this.keyAt = tick
     }}

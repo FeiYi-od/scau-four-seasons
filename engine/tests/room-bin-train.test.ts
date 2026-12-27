@@ -6,9 +6,12 @@ import {loadSources} from '../src/content/load'
 import {dist,plane} from '../src/kernel/math'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
+import {installConvoy} from '../optional/convoy/install'
 import {BinTrain} from '../src/online/binTrain'
-import {CampusLink} from '../src/online/link'
+import {CampusLink,validFrame} from '../src/online/link'
 import {RoomRides} from '../src/online/rides'
+import {RoomGame} from '../src/online/room'
+import {drivenPose} from '../src/online/vehicleTrack'
 import {roomDelayMs} from '../src/online/timeline'
 import type {RoomBin,RoomFrame,VehiclePose} from '../src/online/types'
 import {binFloor} from '../src/systems/binRide'
@@ -28,6 +31,7 @@ class LocalLink extends CampusLink{
 }
 function setup(){
   const w=new World(campus,true),link=new LocalLink('campus.test')
+  installConvoy(w)
   link.id='p2'
   w.run({type:'debug.pose',p:[106.5,.114,472.35],yaw:Math.PI},'debug')
   w.advance(8)
@@ -108,6 +112,7 @@ test('room / a failed send, expired seat request or load cannot seat the player 
 })
 test('room / a late visitor sees the parked rescue bike and every link until the driver leaves',()=>{
   const w=new World(campus,true),link=new LocalLink('campus.test')
+  installConvoy(w)
   link.id='p2'
   const view={bindings:new Map()} as View
   const rides=new RoomRides(w,view,link,()=>{},()=>{})
@@ -138,4 +143,72 @@ test('room / a late visitor sees the parked rescue bike and every link until the
     assert.equal(rides.bins?.trains.size,0)
     assert(dist(w.position(bike),at)<.001)
   }finally{rides.dispose();w.dispose()}
+})
+
+test('room / two live campus worlds agree on a real pickup and release on the plaza route',()=>{
+  const game=new RoomGame()
+  class Peer extends LocalLink{
+    send(input:Parameters<CampusLink['send']>[0]){
+      return game.input(this.id,input)
+    }
+  }
+  function campusPeer(name:string){
+    const w=new World(campus,true),uninstall=installConvoy(w),link=new Peer('campus.test')
+    link.id=name
+    game.add(name)
+    const view={bindings:new Map(),journey:{pending:false}} as unknown as View
+    const rides=new RoomRides(w,view,link,publish,()=>{})
+    function publish(){
+      if(rides.passenger)return
+      const vehicle=drivenPose(w),bins=rides.bins?.samples(!!vehicle)
+      assert.ok(link.send({op:'pose',mode:vehicle?'ride':'foot',p:w.actor.p,yaw:w.actor.yaw,
+        speed:Math.hypot(w.actor.v[0],w.actor.v[2]),vehicle,bins}))
+    }
+    return {w,rides,publish,dispose(){rides.dispose();uninstall();w.dispose()}}
+  }
+  const driver=campusPeer('p1'),guest=campusPeer('p2')
+  try{
+    driver.w.run({type:'debug.pose',p:driver.w.defs.get('clean.start')!.p,yaw:Math.PI},'debug')
+    driver.w.run({type:'use'})
+    driver.w.advance(240)
+    assert.equal(driver.w.actor.riding,bike)
+    guest.w.run({type:'debug.pose',p:[106.5,.114,472.35],yaw:Math.PI},'debug')
+    guest.w.advance(8)
+    const original=guest.w.position(id)
+    let now=performance.now()
+    function exchange(){
+      driver.publish();guest.publish()
+      for(let j=0;j<5;j++)game.step()
+      const frame=structuredClone(game.frame())
+      assert.ok(validFrame(frame))
+      now+=1000/12
+      for(const {rides} of [driver,guest])rides.push(frame,now,now)
+    }
+    exchange()
+    assert.equal(guest.rides.hint?.text,'钻进垃圾桶')
+    assert.ok(guest.rides.interact())
+    exchange()
+    assert.equal(guest.w.passengerSeat?.id,id)
+    driver.w.request({type:'toggleTow'})
+    driver.w.run({type:'move',forward:1,right:0})
+    for(let i=0;i<23;i++){
+      driver.w.advance(8)
+      guest.w.advance(8)
+      exchange()
+    }
+    const train=driver.w.state.collection!.train
+    assert.ok(train.includes(id))
+    assert.deepEqual(guest.rides.bins?.trains.get(bike),train)
+    assert.ok(plane(guest.w.actor.p,original)>2)
+    assert.ok(dist(guest.w.save().objects[id].p,original)<.001)
+    for(let i=train.length;i>0;i--)driver.w.run({type:'unhook'})
+    exchange()
+    assert.equal(guest.w.passengerSeat?.id,id)
+    assert.equal(guest.rides.bins?.trains.size,0)
+    assert.ok(guest.rides.interact())
+    exchange()
+    assert.equal(guest.w.passengerSeat,undefined)
+    assert.ok(guest.w.physics.canStand(guest.w.actor.p))
+    assert.equal(game.frame().bins?.find(b=>b.pose[0]===0)?.rider,undefined)
+  }finally{guest.dispose();driver.dispose()}
 })

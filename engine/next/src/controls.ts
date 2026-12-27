@@ -20,11 +20,13 @@ export class Controls{
  private native?:CampusInput
  private brake=false
  private muted=false
+ private canAim=()=>false
  private read?:()=>Game
  constructor(private audio:Foley){}
  clear(){this.action=[];this.brake=false}
  bind(native:CampusInput,hud:HUD,view:View,game:()=>Game,blocked:()=>boolean,activity=(_pickup=false)=>false,campus=()=>false){
    this.native=native;this.read=game;view.zoom=this.distance
+   this.canAim=()=>view.w?.tetherReady
    if(onSite)this.audio.library=hud.sound.library
    const unlock=()=>this.audio.unlock()
    window.addEventListener('keydown',unlock,{capture:true})
@@ -59,7 +61,19 @@ export class Controls{
      }
      original(id)
    }
-   hud.movement=()=>blocked()||shared()||activity()?undefined:this.describe(game(),roomDriver())
+   hud.movement=()=>{
+     if(blocked()||shared()||activity())return
+     const s=game(),frame=this.describe(s,roomDriver())
+     if(view.w?.convoy&&s.vehicleId&&s.ride&&!s.rear&&!s.trip){
+       const act=frame.act
+       frame.actions.push({id:'toggleTow',key:'T',icon:'cart',label:'接桶'})
+       frame.act=(id,down)=>{
+         if(id==='toggleTow'){if(down)original(id)}
+         else act(id,down)
+       }
+     }
+     return frame
+   }
    this.sync=()=>{
      this.behind=view.lookBehind
      if(this.first!==view.first){
@@ -123,7 +137,7 @@ export class Controls{
    const n=this.native
    const sample=n?.motionSample(game.ride&&!game.rear,1/motionHz)
    if(sample&&(sample.dx||sample.dy)){
-     this.yaw-=sample.dx;this.pitch=clamp(this.pitch+sample.dy,-.6,1.14);this.lastLook=game.time
+     this.yaw-=sample.dx;this.pitch=clamp(this.pitch+sample.dy,this.canAim()&&!game.onBoard?-1.17:-.6,1.14);this.lastLook=game.time
    }
    if(sample)this.distance=sample.zoom
    const key=(...v:string[])=>Number(v.some(k=>n?.keys.has(k)))

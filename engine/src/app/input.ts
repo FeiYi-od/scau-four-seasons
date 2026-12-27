@@ -141,7 +141,7 @@ export class Controls{
   private freeHands(){
     const s=this.w.state,a=s.actor
     return this.active&&!this.editing&&!this.view.phoneLens&&!this.replying()&&!this.shooting&&
-      !s.appearance?.reel&&!s.ragdoll&&!a.stumble&&!this.w.movement?.handsBusy?.()&&!this.w.passengerSeat&&!s.badminton&&!s.training&&!s.football&&!s.social?.intro&&
+      !this.w.tetherReady&&!s.ragdoll&&!a.stumble&&!this.w.movement?.handsBusy?.()&&!this.w.passengerSeat&&!s.badminton&&!s.training&&!s.football&&!s.social?.intro&&
       !s.social?.match&&!s.collection?.lifting&&!a.held&&!a.racket&&!a.device&&!a.loading&&!a.dribble&&
       !a.riding&&!a.seated&&!a.transition&&!a.righting&&!a.tether&&!a.flight&&!a.water?.swimming&&a.grounded
   }
@@ -220,10 +220,10 @@ export class Controls{
       const mouse=e.pointerType==='mouse',wasLocked=this.mouse.locked,wasLooking=this.mouse.engaged
       const bare=(e.button===0||mouse&&e.button===2)&&this.freeHands()&&!this.footballReady()
       if(mouse){
-        if(e.button===0||e.button===2&&(w.state.appearance?.reel||bare))this.mouse.enter()
+        if(e.button===0||e.button===2&&(w.tetherReady||bare))this.mouse.enter()
         if(e.button===2&&bare)this.fight.press(w.state.tick,e.timeStamp)
         else if(e.button===2&&!this.onPitch())this.lineDown('mouse')
-        if(e.button===0&&w.state.appearance?.reel&&!w.actor.held&&!this.onPitch()&&!this.footballReady())this.leftWrist()
+        if(e.button===0&&w.tetherReady&&!w.actor.held&&!this.onPitch()&&!this.footballReady())this.leftWrist()
       }
       // A swipe is always a camera gesture. Only a complete tap on the
       // scene can strike. The joystick and handset never enter this path.
@@ -381,7 +381,7 @@ export class Controls{
       this.keys.add(e.code)
       if(this.onMovementKey?.(e.code)){e.preventDefault();return}
       this.footballKeys.begin(this.onPitch(),this.keys)
-      if(e.code==='KeyT'&&(w.actor.riding||w.movement?.driver?.())&&w.state.collection){
+      if(e.code==='KeyT'&&w.convoy&&(w.actor.riding||w.movement?.driver?.())){
         this.onAction('toggleTow');e.preventDefault();return
       }
       if(this.onPitch()&&e.code==='KeyT'){this.switchFootballKeys();e.preventDefault();return}
@@ -432,7 +432,7 @@ export class Controls{
           break
         case 'KeyR':if(this.soccer('through'))break;this.onAction(w.actor.device?'device-alt':w.state.badminton||w.actor.racket?'net-drop':'rotate');break
         case 'KeyY':
-          if(w.actor.riding&&w.state.collection?.train.length)this.onAction('unhook')
+          if(w.convoy&&w.actor.riding&&w.state.collection?.train.length)this.onAction('unhook')
           else if(w.actor.device)this.onAction('device-swap')
           break
         case 'KeyQ':
@@ -706,6 +706,11 @@ export class Controls{
     if(this.lines.has('key')&&!this.lines.has('mouse'))this.transfer()
     else this.lineDown('mouse-left','left')
   }
+  clearTether(){
+    this.lines.clear();this.relay=undefined
+    this.lineAim=undefined
+    this.flightLook.reset()
+  }
   lineDown(source:string,hand:'left'|'right'='right'){
     const a=this.w.actor,s=this.w.state
     if(this.active&&a.device){
@@ -713,7 +718,7 @@ export class Controls{
       this.sight.add(source)
       return
     }
-    if(!this.active||!s.appearance?.reel||a.held||a.seated||a.riding||a.transition||a.righting||a.water?.swimming||s.badminton)return
+    if(!this.active||!this.w.tetherReady||this.w.movement?.handsBusy?.()||this.w.passengerSeat||a.held||a.seated||a.riding||a.transition||a.righting||a.water?.swimming||s.badminton)return
     if(this.lines.has(source))return
     this.syncRelay()
     // During a one-button relay the control that initiated it owns the
@@ -778,9 +783,7 @@ export class Controls{
     }else this.keys.clear()
     // Opening a menu before the first physics step must cancel a queued cast too.
     if(this.lines.size&&!this.w.actor.tether)this.w.request({type:'tether',op:'release'})
-    this.lines.clear();this.sight.clear();this.relay=undefined
-    this.lineAim=undefined
-    this.flightLook.reset()
+    this.clearTether();this.sight.clear()
     this.braking=false;this.running=false;this.stroke=0
     this.drag=null;this.shot=null;this.dx=0;this.dy=0
     this.releasedAim=undefined

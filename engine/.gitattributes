@@ -1,5 +1,8 @@
 *.wsp binary
 *.wav binary
+*.glb binary
+*.webp binary
+*.css text eol=lf
 *.gz binary
 *.json text eol=lf
 *.ts text eol=lf

@@ -16,7 +16,7 @@ function fixture(delay=false,stall=false){
   const landing={state:delay?'loading':'ready',release(){stats.released++}}
   const world={state,actor:state.actor,defs:new Map([['site',{anchor:{travel:true}}]]),
     get view(){return structuredClone(state.tick?to:from)},landing:()=>to,request(){stats.sent++},
-    physics:{roof:()=>undefined,p:()=>to.p,q:()=>[0,0,0,1],stored:new Set()}} as unknown as World
+    physics:{roof:()=>undefined,p:()=>to.p,q:()=>[0,0,0,1],stored:new Set(),remoteBins:new Set<string>()}} as unknown as World
   const renderer={getRenderTarget:()=>null,setRenderTarget(){},getActiveCubeFace:()=>0,getActiveMipmapLevel:()=>0,
     info:{programs:[]},extensions:{has:()=>false},shadowMap:{enabled:false},
     compileAsync(_:T.Object3D,_camera:T.Camera,target?:T.Scene){

@@ -10,9 +10,12 @@ import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
+import {createAuthoring} from '../src/authoring/session'
 import {preParcel} from './fixtures/preGarage'
 import {plane} from '../src/kernel/math'
-import {bike,patrol,startCollection,fallenInReach} from '../src/systems/collection'
+import {bike,patrol,startCollection} from '../src/systems/collection'
+import {installConvoy} from '../optional/convoy/install'
+import {fallenInReach} from '../optional/convoy/dispatch'
 import {driveLane,driver} from '../scripts/qa/cabin-lane'
 import {createAvatar,type AvatarFrame} from '../src/view/avatar'
 import {binPose} from '../src/view/vehicle/binPose'
@@ -27,6 +30,7 @@ const demoPath='content/examples/collection-patrol.json'
 const demo=compile([...loadSources('campus'),{file:demoPath,data:JSON.parse(readFileSync(demoPath,'utf8'))}],'campus')
 function mount(enabled=true,world=campus){
   const w=new World(world,true)
+  installConvoy(w)
   const entry=w.defs.get('clean.start')!
   w.run({type:'debug.pose',p:entry.p,yaw:Math.PI},'debug')
   w.run({type:'use'})
@@ -174,9 +178,36 @@ test('releasing one stationary tail at a time leaves each loose bin upright',()=
     }
   }finally{w.dispose()}
 })
+test('a late passenger confirmation must not consume a punch or a fall',()=>{
+  const w=new World(campus,true),id='clean.bin0'
+  try{
+    installConvoy(w)
+    w.run({type:'debug.pose',p:[106.5,.114,472.35],yaw:Math.PI},'debug')
+    w.advance(8)
+    const bin=w.binRide!
+    assert.equal(bin.target(),id)
+    const at=w.actor.p.slice()
+    const tick=w.state.tick
+    w.state.melee={kind:'punch',side:1,start:tick,hit:false,combo:1}
+    assert.equal(bin.target(),undefined)
+    assert.equal(bin.enter(id),false)
+    assert.equal(w.state.melee.start,tick)
+    delete w.state.melee
+    w.state.ragdoll={start:tick,until:tick+60,impulse:[1,0,0]}
+    assert.equal(bin.target(),undefined)
+    assert.equal(bin.enter(id),false)
+    assert(!w.passengerSeat&&!w.physics.occupiedBin)
+    assert.deepEqual(w.actor.p,at)
+    delete w.state.ragdoll
+    assert.equal(bin.target(),id)
+    assert.equal(bin.enter(id),true)
+    assert.equal(w.physics.occupiedBin,id)
+  }finally{w.dispose()}
+})
 test('the bin has an open mouth, solid walls and a floor. A saved game resumes on foot',()=>{
   const w=new World(campus,true),id='clean.bin0',p=w.physics
   try{
+    installConvoy(w)
     w.run({type:'debug.pose',p:[106.5,.114,472.35],yaw:Math.PI},'debug')
     w.advance(8)
     const [x,y,z]=w.position(id)
@@ -186,7 +217,7 @@ test('the bin has an open mouth, solid walls and a floor. A saved game resumes o
     const bottom=p.cast([x,y,z],[x,y-.58,z],.04,['player'])
     assert(bottom&&bottom.distance>.39&&bottom.distance<.45)
     const entry=w.actor.p.slice()
-    assert.equal(w.binRide.target(),id)
+    assert.equal(w.binRide!.target(),id)
     w.run({type:'use'});w.advance(12)
     assert.equal(w.passengerSeat?.id,id)
     assert.equal(p.occupiedBin,id)
@@ -199,12 +230,12 @@ test('the bin has an open mouth, solid walls and a floor. A saved game resumes o
     assert(!w.passengerSeat&&!p.occupiedBin)
     assert(p.canStand(w.actor.p)&&plane(w.actor.p,w.position(id))>.7)
     w.run({type:'use'});w.advance(3)
-    assert(w.binRide.seat)
+    assert(w.binRide!.seat)
     w.load(saved)
     assert(!w.passengerSeat&&!p.occupiedBin)
     assert.deepEqual(w.actor.p,entry)
     w.state.collection!.bins[id].down=1
-    assert(!w.binRide.target())
+    assert(!w.binRide!.target())
   }finally{w.dispose()}
 })
 test('bin riders brace on the front crossbar, look ahead and shift weight without sliding their hands',()=>{
@@ -318,6 +349,7 @@ test('every distinct campus rig pulls and releases a physical bin at speed',()=>
     const w=driveLane(e,{degrees:0,dir:1,fixture})
     try{
       const tow=w.state.collection=startCollection([fixture])
+      installConvoy(w)
       w.request({type:'toggleTow'})
       const v=w.state.vehicles[driver]
       const chassis=w.physics.object(driver),body=w.physics.object(bin.id)
@@ -355,6 +387,7 @@ test('every rig backs into a loose bin, pushes without overlap and pulls away un
     const w=driveLane(e,{degrees:0,dir:1,fixture})
     try{
       const tow=w.state.collection=startCollection([fixture])
+      installConvoy(w)
       w.run({type:'move',forward:-1,right:0})
       const chassis=w.physics.object(driver),body=w.physics.object(bin.id)
       let gap=Infinity
@@ -476,6 +509,7 @@ test('the default plaza has one usable bike, eight loose bins and no patrol coll
 
 test('the optional four-bin patrol completes a circuit without overlapping',()=>{
   const w=new World(demo,true)
+  installConvoy(w)
   try{
     w.run({type:'debug.pose',p:w.defs.get('clean.start')!.p,yaw:Math.PI},'debug')
     for(let i=0;i<2350;i++){w.step();clear(w)}
@@ -489,6 +523,7 @@ test('the optional four-bin patrol completes a circuit without overlapping',()=>
 
 test('removing the patrol retains a moving five-bin train and its queued pickups',t=>{
   const previous=mount(true,demo),w=new World(campus)
+  installConvoy(w)
   t.after(()=>{previous.dispose();w.dispose()})
   previous.advance(332)
   const save=previous.save(),tow=save.state.collection!
@@ -695,5 +730,111 @@ test('with towing disabled a reversing vehicle pushes successive loose bins with
     w.advance(140)
     assert(w.state.vehicles[bike].speed>1)
     assert(w.position('clean.bin1')[0]<=end)
+  }finally{w.dispose()}
+})
+
+test('ordinary campus keeps the bike and bins, but cannot accept towing commands until enabled',()=>{
+  const w=new World(campus,true)
+  try{
+    assert.equal(w.state.collection?.train.length,0)
+    assert.equal(Object.keys(w.state.collection!.bins).length,8)
+    w.run({type:'debug.pose',p:w.defs.get('clean.start')!.p,yaw:Math.PI},'debug')
+    w.run({type:'use'});w.advance(240)
+    assert.equal(w.actor.riding,bike)
+    assert.equal(w.describeActor().permissions.toggleTow.reason,'app-unavailable')
+    for(const type of ['toggleTow','unhook'] as const)
+      assert(w.run({type}).some(e=>e.type==='command.rejected'&&e.data?.reason==='app-unavailable'))
+    const off=installConvoy(w)
+    assert.equal(w.describeActor().permissions.toggleTow.ok,true)
+    assert.throws(()=>installConvoy(w),/已启用/)
+    w.run({type:'toggleTow'})
+    w.run({type:'move',forward:1,right:0})
+    w.advance(332)
+    const ids=w.state.collection!.train.slice()
+    assert.equal(ids.length,5)
+    w.request({type:'unhook'});w.request({type:'toggleTow'})
+    off()
+    assert.deepEqual(w.pendingCommands,[])
+    assert.equal(w.recording.ticks,0)
+    assert.equal(w.actor.riding,bike)
+    assert.equal(w.state.collection?.owner,undefined)
+    assert.deepEqual(w.state.collection?.train,[])
+    assert.deepEqual(w.state.collection?.pending,[])
+    for(let i=0;i<94;i++){w.step();clear(w)}
+    assert(ids.every(id=>!w.state.collection!.bins[id].pitch))
+    assert.equal(w.actor.riding,bike)
+    const end=installConvoy(w)
+    off() // a stale handle cannot remove the new instance
+    assert.ok(w.convoy)
+    assert.equal(w.state.collection?.enabled,undefined)
+    assert.deepEqual(w.state.collection?.train,[])
+    end()
+  }finally{w.dispose()}
+})
+test('pre-Mod queues survive load and re-save only while still at the original anchor',()=>{
+  const source=mount(),w=new World(campus,true)
+  try{
+    source.advance(332)
+    const save=source.save(),tow=save.state.collection!
+    assert.equal(tow.train.length,5)
+    w.load(save)
+    assert(!w.state.collection?.enabled)
+    assert.deepEqual(w.state.collection?.train,[])
+    assert.deepEqual(w.save().state.collection,tow)
+    const invalid=structuredClone(save)
+    invalid.state.collection!.train.push(tow.train[0])
+    assert.throws(()=>w.load(invalid),/invalid-tow/)
+    const remove=installConvoy(w)
+    assert.deepEqual(w.state.collection,tow)
+    w.run({type:'unhook'})
+    assert.deepEqual(w.state.collection!.train,tow.train.slice(0,-1))
+    remove()
+    w.load(save)
+    w.advance(120)
+    assert.deepEqual(w.save().state.collection!.train,[])
+    installConvoy(w)
+    assert.deepEqual(w.state.collection!.train,[])
+    assert(!w.state.collection!.enabled)
+    assert.equal(w.actor.riding,bike)
+  }finally{w.dispose();source.dispose()}
+})
+test('hot disable returns the passenger to walkable ground and releases the seat and camera',()=>{
+  const w=new World(campus,true),p=w.physics
+  try{
+    w.run({type:'debug.pose',p:[106.5,.114,472.35],yaw:Math.PI},'debug')
+    w.advance(8)
+    assert.notEqual(w.describeActor().focus?.id,'clean.bin0')
+    const off=installConvoy(w)
+    w.run({type:'use'});w.advance(5)
+    assert.equal(w.describeActor().passenger,'clean.bin0')
+    assert.equal(w.describeActor().camera.owner,'seat')
+    off()
+    assert.equal(w.describeActor().passenger,undefined)
+    assert.equal(w.describeActor().camera.owner,'body')
+    assert.equal(p.occupiedBin,undefined)
+    assert(p.canStand(w.actor.p))
+    const at=structuredClone(w.actor.p)
+    w.run({type:'move',forward:-1,right:0});w.advance(42)
+    assert(plane(at,w.actor.p)>.24)
+    w.load(w.save())
+    assert.equal(w.describeActor().passenger,undefined)
+  }finally{w.dispose()}
+})
+
+test('a preview rehearses the active convoy rules and expires when the app is reinstalled',()=>{
+  const w=mount(false)
+  try{
+    const a=createAuthoring(w,()=>true)
+    const preview=()=>a.preview({schema:1,id:'plaza.collect',author:'plaza',base:a.status().base,
+      steps:[{cmd:{type:'toggleTow'},ticks:330}],expect:[{type:'tow.attached',subject:bike}]})
+    const stale=preview()
+    assert.deepEqual(w.state.collection!.train,[])
+    w.setConvoy()
+    installConvoy(w)
+    assert.throws(()=>a.commit(stale),/state-conflict/)
+    const receipt=a.commit(preview())
+    assert(w.state.collection!.train.length>=3)
+    a.rollback(receipt)
+    assert.deepEqual(w.state.collection!.train,[])
   }finally{w.dispose()}
 })
