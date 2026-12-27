@@ -211,7 +211,8 @@ export async function startServer(options: ServerOptions = {}) {
     let full:string|undefined,plain:string|undefined,legacy:string|undefined
     let classic:RoomFrame|undefined
     function noBody(){
-      if(!classic)classic=frame.actors.some(a=>a.cue)
+      // Other game adapters can return snapshots without a campus roster.
+      if(!classic)classic=Array.isArray(frame.actors)&&frame.actors.some(a=>a.cue)
         ? {...frame,actors:frame.actors.map(({cue,...a})=>a)} : frame
       return classic
     }

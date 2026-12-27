@@ -32,7 +32,10 @@ function controls(s:Spec,v:RoomVehicle,weight:number):Ride{
     seat:local(s.seat),deck:s.deck,leftGrip:handle(-1),rightGrip:handle(1),
     leftRest:local(mirror(s.foot)),rightRest:local(s.deck?.rear??s.foot),
     cabin:cab?{rim,steps:cab.steps.map(local),trike:!!cab.trike,yoke:!!cab.yoke,
-      lowSeat:!!cab.door&&cab.steps.length<2}:undefined
+      lowSeat:!!cab.door&&cab.steps.length<2,
+      // This is a seated peer, with no door transfer or sill to clear.
+      // The single tread records the actual carpet under both pedals.
+      pedalFloor:cab.door&&cab.steps.length===1?cab.steps[0][1]-origin[1]:undefined}:undefined
   }
   if(s.pedals){
     // The ratchet allows the rear wheel to keep rolling with a fixed crank.
