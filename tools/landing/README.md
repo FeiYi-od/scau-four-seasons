@@ -34,6 +34,8 @@ python3 -m http.server 4881 --bind 127.0.0.1 --directory .wushan-parts/landing
 
 搜「艺术学院」「24 号楼」或「陈瑞球林满珍伉俪大楼」可到[二十四号楼](http://127.0.0.1:4287/explore.html#district.art24.entry)。从粤汉路正门、一楼美术馆、西中庭和三楼连廊中选择起点，复制地址即可分享。查看[楼体建模源码](../../src/districts/history/art_college/)和[通行复测方法](../../engine/scripts/inspection/art24/README.md)。
 
+华山的[一号楼](http://127.0.0.1:4287/explore.html#district.hs029.arrival)、[七号楼](http://127.0.0.1:4287/explore.html#district.hs030.arrival)、[食品学院楼](http://127.0.0.1:4287/explore.html#district.hs037.arrival)和[温氏楼](http://127.0.0.1:4287/explore.html#district.hs053.arrival)都从楼外出发。搜「人文与法学学院」到七号楼，搜旧楼号「22-2 号楼」到温氏楼。查看[楼体原件](../../src/districts/huashan/buildings/)和[装配与通行检查](../../engine/scripts/inspection/buildings/README.md)。
+
 整站发布时，`tools/gamekit/campus_release.py` 会比对源目录、网站里的默认入口和本版地图实际开放的传送点。目录只精选一部分实景。新增预览请从游戏里拍摄，按已有格式同时提交大图和列表缩略图，并实测选点后真正落地的位置。
 
 整站构建会把同一个游戏版本号写入首页和选点页。两页跳转时用它生成 `?v=`，避免浏览器从缓存取出尚未收录新入口的旧游戏。分享链接里的地点和画质照常保留，网址上的旧版本号不会继续传给游戏。

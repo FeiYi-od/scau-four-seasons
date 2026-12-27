@@ -6,7 +6,7 @@ import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
 import {priorDistrict} from '../src/content/districtRevision'
-import {matchesPlace,placeMatcher} from '../src/content/places'
+import {exactArrival,matchesPlace,placeMatcher} from '../src/content/places'
 import {mapModels} from '../src/adapters/mapModels'
 import {treeID,treeOrigins,treePoint} from '../src/adapters/treeIdentity'
 import {ready} from '../src/kernel/physics'
@@ -24,7 +24,7 @@ const fresh=sites.filter(r=>r.buildingGroup)
 const entities=new Map(d.entities.map(e=>[e.id,e]))
 const named:Record<string,string[]>={
   hs029:['一号楼','1号楼'],hs030:['七号楼','人文与法学学院'],
-  hs037:['食品学院'],hs053:['温氏楼','华山46号楼','22-2号楼']
+  hs037:['食品学院','食品学院楼','食品学院南门'],hs053:['温氏楼','华山46号楼','22-2号楼','动物科学学院温氏楼']
 }
 
 test('installed parcels / one host, one mesh and a signed path with distinct destination',()=>{
@@ -45,7 +45,10 @@ test('installed parcels / one host, one mesh and a signed path with distinct des
     assert.equal(entities.get(owner)?.view?.asset,asset)
     const arrival=entities.get(anchor)!
     assert(arrival.anchor?.travel&&d.paths.some(p=>p.walkOnly&&p.site===asset&&p.destination===anchor))
-    for(const key of [id,...named[asset]])assert(matchesPlace(d,arrival,placeMatcher(key)),key)
+    for(const key of [id,...named[asset]]){
+      assert(matchesPlace(d,arrival,placeMatcher(key)),key)
+      assert(exactArrival(key)(arrival),key)
+    }
     const cuts=s.layers!.cuts!
     assert(cuts.supersedes('campus.plot.'+parcel+'.roof'))
     const matches=cuts.sites.filter(c=>c.asset===asset)

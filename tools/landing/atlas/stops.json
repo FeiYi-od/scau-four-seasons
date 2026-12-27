@@ -906,6 +906,58 @@
         }
       ],
       "main": "huashan.shelves"
+    },
+    {
+      "area": "huashan",
+      "name": "一号楼",
+      "alias": "华山一号楼 1号楼 HS-029",
+      "description": "一号楼的蓝色屋顶下是两层外廊。从南广场穿过两根车挡，沿窄径走到田边。",
+      "points": [
+        {
+          "id": "district.hs029.arrival",
+          "label": "南门"
+        }
+      ],
+      "main": "district.hs029.arrival"
+    },
+    {
+      "area": "huashan",
+      "name": "七号楼（人文与法学学院）",
+      "alias": "华山七号楼 人文与法学学院 七号楼 7号楼 HS-030",
+      "description": "人文与法学学院就在七号楼。沿林荫道走上南门石阶，抬头能看到双翼之间的连廊。",
+      "points": [
+        {
+          "id": "district.hs030.arrival",
+          "label": "南门"
+        }
+      ],
+      "main": "district.hs030.arrival"
+    },
+    {
+      "area": "huashan",
+      "name": "食品学院楼",
+      "alias": "食品学院 食品学院南门 HS-037",
+      "description": "从黄河西路沿石板路走到弧形门廊。上三道石阶，回望路边的树荫。",
+      "points": [
+        {
+          "id": "district.hs037.arrival",
+          "label": "弧面南门"
+        }
+      ],
+      "main": "district.hs037.arrival"
+    },
+    {
+      "area": "huashan",
+      "name": "温氏楼",
+      "alias": "动物科学学院温氏楼 动科温氏楼 华山46号楼 22-2号楼 HS-053",
+      "description": "沿雨棚下的步道走到动物科学学院。温氏楼南门有七级台阶，旧楼号是 22-2。",
+      "points": [
+        {
+          "id": "district.hs053.arrival",
+          "label": "南门"
+        }
+      ],
+      "main": "district.hs053.arrival"
     }
   ],
   "photos": {
@@ -1392,6 +1444,22 @@
     "district.art24.terrace": [
       "./explore/9e0c27ff44917ad97b929c0b.webp",
       "./explore/a84381af9815258b4cf439d5.webp"
+    ],
+    "district.hs029.arrival": [
+      "./explore/6c56dc8f714bcc80bb4403fc.webp",
+      "./explore/e148f5b2880a19b5b2de4016.webp"
+    ],
+    "district.hs030.arrival": [
+      "./explore/52f8cdf4539e587fea117528.webp",
+      "./explore/549e96032866428d8e1fd43f.webp"
+    ],
+    "district.hs037.arrival": [
+      "./explore/fc7bfc6d982878bcf2f1347a.webp",
+      "./explore/13cb22563ebb77177e82817f.webp"
+    ],
+    "district.hs053.arrival": [
+      "./explore/5346200c18e7cf4c2f3614e7.webp",
+      "./explore/deffc73e8a333409aea88092.webp"
     ]
   },
   "game": "play.html",
