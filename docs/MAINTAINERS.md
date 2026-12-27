@@ -154,6 +154,8 @@ python3 -I tools/gamekit/capacity.py --site ../scau-pages --check
 python3 -I tools/gamekit/retire.py --pages ../scau-pages --plan ../expiry.json
 ~~~
 
+仅更新游戏时，生成清单和暂存两步都可加 `--play-only`。它只复核 `play.html` 历史清单里的受管文件，保留出发点和美术库的全部历史预览。回退点、24 小时保护期、指纹及其他入口的引用检查仍然生效。两步选择的范围必须一致。
+
 只核准过期引擎脚本时，生成清单和暂存两步都加 `--engines-only`。此时只检查有历史清单和完整指纹的旧 `engine.*.js`。保留版本的脚本、引用仍在的文件、地图、图册、模型和下载包均留在原处。
 
 核对 `remove` 内的路径、大小、最近来源和 SHA-256，检查站外引用及长时间打开的客户端。需要再等或有疑问就保留。确认后才执行下面的本地暂存。若基线或计划变化则重新核对。工具不提交、不推送。

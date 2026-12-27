@@ -118,7 +118,9 @@ def other_links(root, paths, candidates):
     return linked
 
 
-def plan(root, pinned, now, *, engines_only=False):
+def plan(root, pinned, now, *, engines_only=False, play_only=False):
+    if engines_only and play_only:
+        raise ValueError("一次只选一种清理范围")
     head = clean_head(root)
     paths = inventory(root)
     live = Release(root)
@@ -139,7 +141,12 @@ def plan(root, pinned, now, *, engines_only=False):
             continue
         keep, seen, versions = collect(history(root, entry), now)
         protect(keep)
-        known.update(seen)
+        # All four entries still protect shared files. A gameplay release
+        # may only retire paths proven to come from the play manifest.
+        if not play_only or entry == "play.html":
+            known.update(seen)
+        else:
+            protected.update(seen.keys() & paths.keys())
         retained[entry] = versions
     for rev in sorted(set(pinned)):
         if not re.fullmatch("[0-9a-f]{40}", rev):
@@ -170,7 +177,8 @@ def plan(root, pinned, now, *, engines_only=False):
         remove.append(dict(path=name, bytes=paths[name], sha256=digest, lastSeen=rev))
     if clean_head(root) != head:
         raise ValueError("分析期间 Pages 发生变化")
-    return dict(schema=1, head=head, live=live.game, graceSeconds=GRACE, pinned=sorted(set(pinned)),
+    scope = "play" if play_only else "engines" if engines_only else "all"
+    return dict(schema=1, scope=scope, head=head, live=live.game, graceSeconds=GRACE, pinned=sorted(set(pinned)),
                 retained=retained, linked=sorted(linked), total=sum(paths.values()), remove=remove)
 
 
@@ -193,7 +201,9 @@ def stage(root, report, current):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pages", required=True, type=Path)
-    parser.add_argument("--engines-only", action="store_true", help="仅复核已过期的引擎脚本，其余文件都保留")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--engines-only", action="store_true", help="仅复核已过期的引擎脚本，其余文件都保留")
+    scope.add_argument("--play-only", action="store_true", help="仅复核游戏入口曾引用的过期资源，保留出发点和图册资源")
     parser.add_argument("--keep", action="append", default=[], help="另保留一个固定 Pages 提交，可重复")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--plan", type=Path, help="在工作树外新建 JSON 清单")
@@ -202,7 +212,7 @@ def main():
     try:
         root = args.pages.resolve(strict=True)
         pinned = [json.loads((GAME / "runtime.lock.json").read_bytes())["commit"], *args.keep]
-        current = plan(root, pinned, time.time(), engines_only=args.engines_only)
+        current = plan(root, pinned, time.time(), engines_only=args.engines_only, play_only=args.play_only)
         if args.plan:
             if args.plan.resolve().is_relative_to(root):
                 raise ValueError("请将清单放在 Pages 目录外")

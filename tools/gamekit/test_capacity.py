@@ -215,6 +215,28 @@ class Pages(unittest.TestCase):
                 stage.preflight(self.root, {"new": 11})
         self.assertFalse(self.git("status", "--porcelain"))
 
+    def test_play_only_keeps_the_entire_gallery_and_requires_matching_approval(self):
+        previews = set()
+        for stamp in [b"old", b"next", b"latest"]:
+            name = runtime.sha(stamp)[:24] + ".webp"
+            previews.add("art/preview/" + name)
+            self.write("art/preview/" + name, stamp)
+            self.write("art/index.html", ("<img src=\"preview/" + name + "\">").encode())
+            self.git("add", ".")
+            self.git("commit", "-qm", "gallery")
+        all_files = retire.plan(self.root, [self.latest], self.now)
+        scoped = retire.plan(self.root, [self.latest], self.now, play_only=True)
+        self.assertEqual(scoped["scope"], "play")
+        self.assertEqual({r["path"] for r in scoped["remove"]}, self.history[0][1])
+        self.assertEqual(len(all_files["remove"]), len(scoped["remove"]) + 1)
+        with self.assertRaises(ValueError):
+            retire.stage(self.root, {**scoped, "scope": "all"}, scoped)
+        with self.assertRaises(ValueError):
+            retire.plan(self.root, [], self.now, engines_only=True, play_only=True)
+        retire.stage(self.root, scoped, scoped)
+        self.assertTrue(all((self.root / n).is_file() for n in previews))
+        runtime.Release(self.root).verify(self.lock)
+
     def test_scoped_retirement_preserves_all_maps_and_previews(self):
         all_files = retire.plan(self.root, [self.latest], self.now)
         scoped = retire.plan(self.root, [self.latest], self.now, engines_only=True)
