@@ -109,6 +109,15 @@ try{
       assert.equal(await page.locator('#places img[data-id="'+id+'"]').count(),1)
     }
     await press('#tabs button:text-is("全部")')
+    // Both art buildings should be discoverable, without sending a generic
+    // college search to the music school or a dormitory.
+    await page.fill('#find','艺术学院')
+    assert.deepEqual(await page.locator('#places img').evaluateAll(a=>a.map(i=>i.dataset.id)),
+      ['district.art24.entry','district.hs032.arrival'])
+    await press('#places button:has(img[data-id="district.hs032.arrival"])')
+    assert.equal(new URL(await page.locator('#play').getAttribute('href'),home).hash,'#district.hs032.arrival')
+    await page.fill('#find','艺术学院主楼')
+    assert.equal(new URL(await page.locator('#play').getAttribute('href'),home).hash,'#district.art24.entry')
     await page.fill('#find','足球')
     await page.waitForFunction(()=>document.querySelector('#title')?.textContent.includes('六一'))
     assert.equal(new URL(await page.locator('#play').getAttribute('href'),home).hash,'#liuyi.kickoff')
@@ -175,6 +184,12 @@ try{
       ['东区篮球场','district.northfield.court'],['单杠','district.northfield.fitness'],['东区记分牌','district.northfield.board'],
       ['十二号楼','district.twelve.entry'],['LS-011','district.thirteen.entry'],
       ['24 号楼','district.art24.entry'],['二十四号楼','district.art24.entry'],
+      ['艺术学院音乐楼','district.hs032.arrival'],['11 号楼','district.hs032.arrival'],
+      ['音乐楼南门','district.hs032.arrival'],['艺术学院','district.art24.entry'],
+      ['华山11栋','campus.hs.d10-11.lobby'],['教一','district.hs031.arrival'],
+      ['教二南廊','district.hs042.arrival'],['公共管理学院','district.ls017.arrival'],
+      ['温氏综合训练馆','district.qb020.arrival'],['生科楼','district.ss003.arrival'],
+      ['园艺学院','district.ys002.arrival'],['莘园食堂','district.ys008.arrival'],
       ['1 号楼','district.hs029.arrival'],['人文与法学学院','district.hs030.arrival'],
       ['HS-037','district.hs037.arrival'],['食品学院南门','district.hs037.arrival'],
       ['22-2 号楼','district.hs053.arrival'],['动物科学学院温氏楼','district.hs053.arrival'],

@@ -135,6 +135,14 @@ def atlas_index(root):
     data = json.loads(found[0])
     if data["game"] != "play.html" or data["web"] is not True:
         raise ValueError("起点页必须指向本站游戏")
+    # Older pinned releases inline their CSS. New releases also pin the local
+    # stylesheet so sparse checkouts and LAN hosts get exactly the same layout.
+    styles = re.findall(r'<link rel="stylesheet" href="([^"]*)">', markup)
+    if "style" in data or styles:
+        style = data.get("style")
+        if (not isinstance(style, str) or not re.fullmatch(r"\./explore/[0-9a-f]{24}\.css", style)
+                or styles != [style]):
+            raise ValueError("出发点样式与本站索引不一致")
     points = [p["id"] for place in data["menu"] for p in place["points"]]
     if not points or len(set(points)) != len(points) or set(points) != data["photos"].keys():
         raise ValueError("起点或照片索引不一致")
@@ -143,7 +151,7 @@ def atlas_index(root):
 
 def atlas_files(root):
     data = atlas_index(root)
-    paths = set()
+    paths = {data["style"][2:]} if "style" in data else set()
     for pair in data["photos"].values():
         if not isinstance(pair, list) or len(pair) != 2:
             raise ValueError("每个起点都需要大图和缩略图")

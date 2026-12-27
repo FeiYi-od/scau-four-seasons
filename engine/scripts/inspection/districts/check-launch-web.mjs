@@ -9,10 +9,16 @@ import {dirname,join} from 'node:path'
 import {launch,cleanShot} from '../../chrome.mjs'
 
 const [file,out]=process.argv.slice(2),html=readFileSync(file,'utf8')
-const {menu,photos,web,game}=JSON.parse(html.match(/<script type="application\/json" id="data">(.*?)<\/script>/)[1])
+const {menu,photos,web,game,style}=JSON.parse(html.match(/<script type="application\/json" id="data">(.*?)<\/script>/)[1])
 assert.ok(web&&!html.includes('data:image/'))
 assert.ok(Buffer.byteLength(html)<65536)
 const prefix='/campus/',assets=new Map(),first=menu[0].main
+if(style!==undefined){
+  assert.match(style,/^\.\/explore\/[a-f0-9]{24}\.css$/)
+  const bytes=readFileSync(join(dirname(file),style))
+  assert.equal(style,'./explore/'+createHash('sha256').update(bytes).digest('hex').slice(0,24)+'.css')
+  assets.set(prefix+style.slice(2),bytes)
+}
 for(const pair of Object.values(photos))for(const url of pair){
   assert.match(url,/^\.\/explore\/[a-f0-9]{24}\.webp$/)
   const bytes=readFileSync(join(dirname(file),url))
@@ -22,7 +28,7 @@ for(const pair of Object.values(photos))for(const url of pair){
 const server=createServer((req,res)=>{
   const {pathname}=new URL(req.url,'http://127.0.0.1')
   if(pathname===prefix+'explore.html')res.writeHead(200,{'content-type':'text/html;charset=utf-8'}).end(html)
-  else if(assets.has(pathname))res.writeHead(200,{'content-type':'image/webp'}).end(assets.get(pathname))
+  else if(assets.has(pathname))res.writeHead(200,{'content-type':pathname.endsWith('.css')?'text/css':'image/webp'}).end(assets.get(pathname))
   else if(pathname===prefix+game||pathname===prefix)res.writeHead(200,{'content-type':'text/html'}).end('<title>Destination</title>')
   else res.writeHead(404).end()
 })
@@ -51,7 +57,9 @@ try{
     const target=game+'?quality=clear'+(build?'&v='+build:'')+'#'
     await image(first)
     await p.waitForLoadState('networkidle')
-    const bytes=requests.reduce((n,path)=>n+assets.get(path).length,Buffer.byteLength(html))
+    const css=style?assets.get(prefix+style.slice(2)).length:0
+    if(style)assert.ok(await p.evaluate(url=>[...document.styleSheets].some(sheet=>sheet.href===url),base+style.slice(2)))
+    const bytes=requests.reduce((n,path)=>n+assets.get(path).length,Buffer.byteLength(html)+css)
     const heroes=new Set(Object.values(photos).map(([path])=>prefix+path.slice(2)))
     assert.equal(requests.filter(path=>heroes.has(path)).length,1)
     assert.ok(requests.length>1&&requests.length<menu.length&&bytes<1024*1024)
