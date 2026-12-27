@@ -19,7 +19,7 @@ type TreeSize=[index:number,oldWidth:number,oldHeight:number,width:number,height
 export type Sapling=[x:number,y:number,z:number,radius:number,height:number,code:number,wash:number]
 type Contact={id:string;faces:number;drop:Span[]}
 type Chunk={page:string;chunk:number;fragment:number;faces:number;drop:Span[];lower:Edit[]}
-export type SiteCut={fallback?:false;site:string;asset:string;sha256:string;retire?:string[];grid:Edit[];survey?:{road:string;grid:Edit[]};trees?:RootMove[];treeSizes?:TreeSize[];saplings?:Sapling[];physical:Contact[];render:Chunk[]}
+export type SiteCut={fallback?:false;site:string;asset:string;sha256:string;retire?:string[];grid:Edit[];survey?:{road:string;grid:Edit[]};trees?:RootMove[];retainRootSplits?:true;treeSizes?:TreeSize[];saplings?:Sapling[];physical:Contact[];render:Chunk[]}
 // A newer survey can already be present in the signed WSP. Its replaced
 // entrance pieces belong to source rows, never to an optional GLB.
 export type Renewal={schema:1;geometry:string;contact:string;ledger:string;
@@ -200,6 +200,8 @@ export class SiteCuts{
           used.add(k)
         }
       }
+      // Moves authored after the relief bake keep its original soil triangle ids.
+      if(s.retainRootSplits!==undefined)check(s.retainRootSplits===true&&!!s.trees?.length)
       if(s.trees!==undefined){
         check(Array.isArray(s.trees)&&s.trees.length<=trees.length/6)
         for(const row of s.trees){

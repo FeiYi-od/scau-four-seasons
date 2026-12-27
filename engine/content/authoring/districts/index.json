@@ -257,6 +257,44 @@
       "note": "东翼与南排分开分页。外梯、退台和滨湖廊外观来自 R79，房间门保持模型原状。西侧外梯落地处据平台与地面补短接阶。"
     },
     {
+      "id": "history-art-college-24",
+      "name": "艺术学院 · 二十四号楼",
+      "area": "history",
+      "codes": [
+        "LS-027"
+      ],
+      "collection": "艺术学院 · 二十四号楼",
+      "asset": "art24",
+      "owner": "district.art24",
+      "anchors": [
+        "district.art24.entry",
+        "district.art24.gallery",
+        "district.art24.court",
+        "district.art24.terrace"
+      ],
+      "source": "src/districts/history/art_college/campus.py",
+      "sha256": "dd59be24decc467349d24adf635362efa5a3079e454dfe5fd3bf3418fcd9e6b5",
+      "glbSHA256": "6ec332ffff4bb1809f8688078e8208cf6418333415dafd6fd6455fe7af6a8b4a",
+      "digest": "15238068d3107d0d88a5caa98383a3b76b57b4bf0079fe94fec55f1308e402c1",
+      "bytes": 16554,
+      "objects": 382,
+      "status": "installed",
+      "bounds": [
+        [
+          -652.65,
+          -2.18,
+          -283.4
+        ],
+        [
+          -599.5,
+          25.66,
+          -222.89158
+        ]
+      ],
+      "parcel": "613986253",
+      "note": "东门、首层门厅、美术馆、西中庭和二三楼连廊。接坡及折返梯按游戏地形与层高适配。三楼博物馆具体翼段与 603 所在楼层待核。"
+    },
+    {
       "id": "history-house14",
       "name": "十四号楼",
       "area": "history",

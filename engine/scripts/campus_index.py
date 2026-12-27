@@ -7,7 +7,7 @@ import argparse, csv, hashlib, json
 from pathlib import Path
 from collections import Counter
 from copy import deepcopy
-from campus.place_names import bind_corridors,unresolved,verify_dump,place_index
+from campus.place_names import bind_corridors,bind_district_entries,unresolved,verify_dump,place_index
 root=Path(__file__).resolve().parents[1] / "content" / "campus"
 source=root / "buildings.csv"
 output=root / "index.json"
@@ -36,6 +36,9 @@ catalog={p["id"] for p in locations}
 walks=json.loads((root/"corridors.json").read_bytes())
 trial=deepcopy((plots,links))
 bind_corridors(*trial,rows,locations,walks)
+def data(path):
+    return json.loads((root.parents[1]/path).read_bytes())
+catalog.update(bind_district_entries(trial[1],data('content/authoring/districts/index.json')['sites'],data))
 if trial!=(plots,links):raise ValueError("Corridor assignments are stale. Rebuild the campus plot links.")
 assigned=[uid for p in plots for uid in p["inventory"]]
 if len(assigned)!=len(set(assigned)) or set(assigned)!=links["bindings"].keys():

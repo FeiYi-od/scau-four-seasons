@@ -103,6 +103,31 @@ def verify_dump(survey,upstream):
         spawn=hs['spawns'][i]
         require((spawn['id'],spawn['label'])==(target.split('.')[-1],title),target)
 
+def bind_district_entries(links, sites, read_pack):
+    """Attach reviewed playable sites to their existing plots, not to a
+    second list of manually maintained spawn positions. Return the ids we
+    resolved in an installed district so the legacy catalog can verify them.
+    """
+    installed = set()
+    for uid, site_id in [('LS-027', 'history-art-college-24')]:
+        site, = [s for s in sites if s['id']==site_id]
+        rel = links['bindings'][uid]
+        name = 'content/packs/campus.'+site['asset']+'.json'
+        pack = read_pack(name)
+        anchors = [e['id'] for e in pack['entities'] if e.get('anchor',{}).get('travel')]
+        destinations = {p['destination'] for p in pack['paths'] if p.get('walkOnly') and p.get('destination')}
+        owner, = [e for e in pack['entities'] if e['id']==site['owner']]
+        require(site['status']=='installed' and uid in site['codes'] and site['parcel']==rel['outline']
+                and owner['view']['asset']==site['asset'] and pack['map']=='campus'
+                and anchors and anchors==site['anchors'] and set(anchors)<=destinations,uid)
+        rel.update(entries=anchors, status='indoor-model', site=site['asset'], pack=pack['id'], scope=site['note'])
+        for source in (name,'content/authoring/districts/index.json'):
+            if source not in rel['evidence']:
+                rel['evidence'].append(source)
+        installed.update(anchors)
+    return installed
+
+
 def bind_corridors(plots,links,rows,catalog,paths):
     """Called by plots.py on rebuild and by --check on a disposable copy."""
     i,plot=next((i,p) for i,p in enumerate(plots) if p['key']==HALL)
