@@ -105,7 +105,7 @@ try{
     await press('#empty button')
     assert.equal(await page.locator('#find').inputValue(),'')
     await press('#tabs button:text-is("历史建筑区")')
-    for(const id of ['district.twelve.entry','district.thirteen.entry','district.house14.arrival']){
+    for(const id of ['district.twelve.entry','district.thirteen.entry','district.house14.arrival','district.art24.entry']){
       assert.equal(await page.locator('#places img[data-id="'+id+'"]').count(),1)
     }
     await press('#tabs button:text-is("全部")')
@@ -128,6 +128,7 @@ try{
     for(const [term,title,points,shot] of [
       ['华农档案馆','华农档案馆',['district.archives.entry'],''],
       ['体育教研部','十二号楼',['district.twelve.entry'],''],
+      ['艺术学院','艺术学院',['district.art24.entry','district.art24.gallery','district.art24.court','district.art24.terrace'],'art'],
       ['校友会','十三号楼',['district.thirteen.entry'],''],
       ['14 号楼','十四号楼',['district.house14.arrival','district.house14.east'],'history'],
       ['天河档案馆','天河区国家档案馆',['district.tianhe.arrival','district.tianhe.gallery','district.tianhe.lobby'],'archives'],
@@ -169,6 +170,11 @@ try{
     for(const [query,id] of [
       ['东区篮球场','district.northfield.court'],['单杠','district.northfield.fitness'],['东区记分牌','district.northfield.board'],
       ['十二号楼','district.twelve.entry'],['LS-011','district.thirteen.entry'],
+      ['24 号楼','district.art24.entry'],['二十四号楼','district.art24.entry'],
+      ['陈瑞球林满珍伉俪大楼','district.art24.entry'],['湾区设计与艺术学院','district.art24.entry'],
+      ['LS-027','district.art24.entry'],['一楼美术馆','district.art24.gallery'],
+      ['西中庭','district.art24.court'],['三楼连廊','district.art24.terrace'],
+      ['艺术学院美术馆','district.art24.gallery'],['艺术学院外廊','district.art24.terrace'],
       ['十四号楼东门','district.house14.east'],['14号楼西门','district.house14.arrival'],
       ['东门','district.huijinggate.entry'],['东门停车场','district.huijinggate.parking'],
       ['东校门停车场','district.huijinggate.parking'],['汇景北门','district.huijinggate.entry'],

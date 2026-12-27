@@ -298,6 +298,31 @@
     },
     {
       "area": "history",
+      "name": "艺术学院",
+      "alias": "二十四号楼 24号楼 陈瑞球林满珍伉俪大楼 湾区设计与艺术学院 粤汉路 LS-027",
+      "description": "沿粤汉路的台阶走进二十四号楼。穿过门厅是西中庭，往左可去弧形展厅，也可以上三楼看树梢。",
+      "points": [
+        {
+          "id": "district.art24.entry",
+          "label": "粤汉路正门"
+        },
+        {
+          "id": "district.art24.gallery",
+          "label": "一楼美术馆"
+        },
+        {
+          "id": "district.art24.court",
+          "label": "西中庭"
+        },
+        {
+          "id": "district.art24.terrace",
+          "label": "三楼连廊"
+        }
+      ],
+      "main": "district.art24.entry"
+    },
+    {
+      "area": "history",
       "name": "十二号楼",
       "alias": "12号楼",
       "description": "从体育教研部南阶出发，沿窗下的花坛往东走，去看隔壁的十三号楼。",
@@ -1351,6 +1376,22 @@
     "district.house14.east": [
       "./explore/30f37262bc6f98a396302309.webp",
       "./explore/70f784a19c0f9141dc7f544c.webp"
+    ],
+    "district.art24.entry": [
+      "./explore/f5151089fb3806e847b821de.webp",
+      "./explore/becc168b2bc1139455c4d53b.webp"
+    ],
+    "district.art24.gallery": [
+      "./explore/43ba43a171e2075cd8ee059e.webp",
+      "./explore/ba842ea42c34d921bcc7a3ff.webp"
+    ],
+    "district.art24.court": [
+      "./explore/70db44c9513a1a6e6c2c1742.webp",
+      "./explore/d214f39194de57a839ad70b0.webp"
+    ],
+    "district.art24.terrace": [
+      "./explore/9e0c27ff44917ad97b929c0b.webp",
+      "./explore/a84381af9815258b4cf439d5.webp"
     ]
   },
   "game": "play.html",
