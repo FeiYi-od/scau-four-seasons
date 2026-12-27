@@ -18,6 +18,13 @@ import stage
 
 
 class Capacity(unittest.TestCase):
+    def test_only_content_addressed_architectural_packets_are_managed(self):
+        match = retire.MANAGED.fullmatch
+        self.assertIsNotNone(match("campus/parts/west.bin.03e1e3fe7fa7.gz"))
+        for name in ("west.bin.gz", "west.03e1e3fe7fa7.gz", "draft/west.bin.03e1e3fe7fa7.gz",
+                     "west.bin.03e1e3fe7fa7.gz.bak", "west.bin.zzzzzzzzzzzz.gz"):
+            self.assertIsNone(match("campus/parts/" + name))
+
     def test_replacement_inherits_previous_urls_and_archives(self):
         base = {"models/new.bin": 4, "models/old.bin": 9, "archive/old.zip": 100, "index.html": 5}
         build = {"models/new.bin": 4, "index.html": 2, "models/extra.bin": 20}

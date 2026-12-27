@@ -10,6 +10,7 @@ import {type Page,type Atlas,unpack} from '../src/content/surface'
 import {SpatialPages} from '../src/adapters/mapGeometryPages'
 import {DetailStream,decodeDetails,type DetailDirectory} from '../src/view/detailPackets'
 
+import {siteDetails} from '../scripts/inspection/continuity/delivery'
 const catalog:DetailDirectory=JSON.parse(readFileSync('content/authoring/detail-packets.json','utf8'))
 const sources=JSON.parse(readFileSync('content/authoring/detail-sources.json','utf8')) as {
   sets:{id:string;source:string;rows:[number,string,number,number,number,number][]}[]
@@ -23,6 +24,21 @@ function raw(path:string){
   return Uint8Array.from(gunzipSync(readFileSync('public/'+path))).buffer
 }
 function packet(id:string){return catalog.packets.find(r=>r.id===id)!}
+
+test('web staging admits exactly the current campus detail packets',()=>{
+  const packets=catalog.packets.map(p=>({...p,path:p.path.replace(/\.gz$/,'.'+p.sha256.slice(0,12)+'.gz')}))
+  const directory={...catalog,packets}
+  const files=Object.fromEntries(packets.map(p=>[p.path,{bytes:p.bytes,sha256:p.sha256}]))
+  assert.deepEqual([...siteDetails(catalog,directory,meta.geometry.sha256,files)],Object.keys(files))
+  assert.equal(siteDetails(undefined,undefined,meta.geometry.sha256,{}).size,0)
+  const first=packets[0]
+  assert.throws(()=>siteDetails(catalog,directory,'0'.repeat(64),files))
+  assert.throws(()=>siteDetails(catalog,undefined,catalog.geometry,files))
+  assert.throws(()=>siteDetails(catalog,{...directory,packets:packets.slice(1)},catalog.geometry,files))
+  assert.throws(()=>siteDetails(catalog,directory,catalog.geometry,{...files,[first.path]:{bytes:first.bytes+1,sha256:first.sha256}}))
+  assert.throws(()=>siteDetails(catalog,directory,catalog.geometry,{...files,['campus/parts/sub/'+first.id]:files[first.path]}))
+  assert.throws(()=>siteDetails(catalog,directory,catalog.geometry,{}))
+})
 
 test('every presentation claim matches the signed WSP and the source catalogue',()=>{
   assert.equal(catalog.geometry,meta.geometry.sha256)

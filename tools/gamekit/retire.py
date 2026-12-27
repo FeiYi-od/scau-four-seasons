@@ -25,6 +25,7 @@ MANAGED = re.compile(
     r"|campus/[\w.-]+\.[a-f0-9]{12,16}\.(?:bin\.)?gz"
     r"|campus/pages/[a-f0-9]{16}\.gz|campus/flight/[a-f0-9]{16}\.bin\.gz"
     r"|campus/art/[\w.-]+\.[a-f0-9]{12}\.gz"
+    r"|campus/parts/[a-z0-9][a-z0-9_-]*\.bin\.[a-f0-9]{12}\.gz"
     r"|arrival/[\w-]+\.[a-f0-9]{12}\.webp"
     r"|(?:explore|art/preview|art/components)/[a-f0-9]{24}\.(?:webp|jpg)", re.ASCII)
 GRACE = 24 * 60 * 60
