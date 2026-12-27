@@ -2,6 +2,7 @@
 // Shared metre coordinates. A strip contains consecutive left/right edge points.
 
 import type {Point as P} from './xiyuanWest'
+import {gateDrop} from './hs2GateDatum'
 
 export const entryAxis=[[-1134.303864218428,-491.9626360911794],[-0.734193566794197,-0.6789402083232478]]
 
@@ -32,9 +33,27 @@ export const entryEdges:number[][]=[
   [76.3,1.6,-6.26,4.77]
 ]
 
+// #27's lettering pier is at distance 0 in the gate asset, 65.031 m
+// before road node 871201136. Both the stock apron and the checkpoint
+// use this frame. The first row retains the old road's slight crossfall.
+const gateAngle=-150.35673204252282*Math.PI/180
+export const gateFoot=65.031,gateCos=Math.cos(gateAngle),gateSin=Math.sin(gateAngle)
+export const gatePoint=(s:number,t:number,y:number):P=>
+  [-1258.885+gateCos*t-gateSin*(s+gateFoot),y,-664.865-gateSin*t-gateCos*(s+gateFoot)]
+export const gateStation=(x:number,z:number)=>-gateSin*(x+1258.885)-gateCos*(z+664.865)-gateFoot
+// Station, left curb, right curb, centre elevation. Bring both edges
+// round to the existing guard rails without a kink at the old tile end.
+const mouth=[
+  [-65,-3.56,3.64,-1.735],[-63,-3.56,3.62,-1.621],[-59,-3.56,3.6,-1.376],
+  [-55,-3.56,3.6,-1.108],[-52,-3.57,3.6,-.912],[-50,-3.62,3.595,-.782],
+  [-49,-3.71,3.585,-.717],[-48,-3.86,3.565,-.65],[-47,-4.07,3.537,-.58],
+  [-46,-4.34,3.5,-.501],[-45,-4.64,3.455,-.419],[-44,-4.97,3.403,-.337],
+  [-43,-5.32,3.345,-.271],[-42,-5.69,3.281,-.205],[-41,-6.07,3.215,-.138],
+  [-40,-6.45,3.15,-.072],[-39,-6.858,3.09,-.006],[-38,-7.28,3.04,.059],
+  [-37.5,-7.49,3.016,.092],[-37,-7.663,2.994,.124],[-36.5,-7.794,2.978,.157]
+]
 export const gateEdges:number[][]=[
-  [-47,-3.6,3.6],
-  [-40,-6.45,3.15],
+  ...mouth.map(([s,l,r])=>[s,l,r]),
   [-36.05,-7.84,2.97],
   [-20,-7.1,3.2],
   [-11.48,-6.7,3.3],
@@ -45,10 +64,8 @@ export const gateEdges:number[][]=[
   [55.5,-3.6,3.6]
 ]
 
-export const gateLevels:number[][]=[
-  [-47,-0.58],
-  [-44,-0.337],
-  [-40,-0.072],
+const priorLevels:number[][]=[
+  ...mouth.map(([s,,,y])=>[s,y]),
   [-36.05,0.186],
   [-30,0.549],
   [-26,0.75],
@@ -82,6 +99,8 @@ export const gateLevels:number[][]=[
   [72.5,1.617],
   [73.446577,1.613]
 ]
+
+export const gateLevels:number[][]=priorLevels.map(([u,h])=>[u,h-gateDrop(u)])
 
 export const brickCourses:number[][][]=[
   [[13.66,4.54,2.386],[19.0,4.56,2.43],[23.5,4.48,2.46],[28.15,4.39,2.47],[35.5,4.23,2.51],[37.5,4.2,2.524]],
@@ -118,10 +137,8 @@ export const forecourtStrip:[P,P][]=[
   [[-1199.689863,1.556,-529.95423],[-1192.737515,1.556,-537.472372]]
 ]
 
-export const gatePlan:[P,P][]=[
-  [[-1246.838059,-0.58,-650.974421],[-1253.095735,-0.58,-647.413313]],
-  [[-1244.292694,-0.337,-648.971173],[-1251.444324,-0.337,-644.901335]],
-  [[-1240.898874,-0.072,-646.300175],[-1249.242442,-0.072,-641.552031]],
+const priorGate:[P,P][]=[
+  ...mouth.map(([s,l,r,y]):[P,P]=>[gatePoint(s,l,y-(s===-65?.0065*l:0)),gatePoint(s,r,y-(s===-65?.0065*r:0))]),
   [[-1237.737132,0.186,-643.554636],[-1247.132337,0.186,-638.208028]],
   [[-1234.987245,0.549,-638.158486],[-1244.215368,0.549,-632.906961]],
   [[-1233.169138,0.75,-634.590784],[-1242.286793,0.75,-629.402124]],
@@ -155,6 +172,11 @@ export const gatePlan:[P,P][]=[
   [[-1198.285534,1.598,-563.330677],[-1204.745425,1.598,-560.150369]],
   [[-1197.154037,1.62,-561.085749],[-1203.626494,1.62,-557.93037]]
 ]
+
+export const gatePlan:[P,P][]=priorGate.map(([a,b])=>{
+  const drop=gateDrop(gateStation((a[0]+b[0])*.5,(a[2]+b[2])*.5))
+  return [[a[0],a[1]-drop,a[2]],[b[0],b[1]-drop,b[2]]]
+})
 
 export const forkNodes:P[]=[
   [-1187.084289,1.6,-547.267877],
@@ -619,15 +641,16 @@ export function interpolate(rows:number[][],s:number,i:number){
 }
 export const entryY=(s:number)=>interpolate(entryEdges,s,1)
 export const entryT=(s:number,sign:number)=>interpolate(entryEdges,s,sign<0?2:3)
-export const eastBase=(s:number)=>interpolate([[-47,-5.6],[-40,-8.45],[-36.05,-9.85],[-26,-9.86],
+const eastWall=[...mouth.map(([u,t])=>[u,t-2]),[-36.05,-9.85],[-26,-9.86],
   [-16.8,-9.56],[-12.35,-9.15],[-7,-8.41],[-2,-7.24],[2.87,-6.45],
   [4.975,-6.168],[8.955,-6.079],[12.937,-5.99],[16.918,-5.902],[20.901,-5.813],
   [24.884,-5.724],[28.867,-5.635],[32.844,-5.65],[36.81,-5.761],[40.775,-5.873],
-  [44.738,-5.984],[48.7,-6.096],[52.661,-6.207],[55.5,-5.6]],s,1)
+  [44.738,-5.984],[48.7,-6.096],[52.661,-6.207],[55.5,-5.6]]
+export const eastBase=(s:number)=>interpolate(eastWall,s,1)
 export const gateY=(s:number)=>interpolate(gateLevels,s,1)
 export const gateT=(s:number,sign:number)=>interpolate(gateEdges,s,sign<0?1:2)
 export const atEntry=(s:number,t:number,h=0):P=>local(s,t,entryY(s)+h)
-export const inApproach=(x:number,z:number)=>x>=-1257&&x<=-1110&&z>=-658&&z<=-462
+export const inApproach=(x:number,z:number)=>x>=-1264&&x<=-1110&&z>=-668&&z<=-462
 
 const strips=(pairs:[P,P][])=>{
   const result:Facet[]=[]

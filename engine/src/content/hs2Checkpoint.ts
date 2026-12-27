@@ -5,8 +5,9 @@
 // down the surveyed road to the original #27 华山西门. The last RiceCut
 // panel beside the U-turn fixes this end much more tightly than the
 // nominal end of the road graph. Do not model a second west entrance.
-import {boothBase,eastBase,gateRails,gateT,gateY,interpolate,junctionBoxes,roadLevel,seatTrees,streetBoxes} from './hs2Survey'
+import {boothBase,eastBase,gateCos as ca,gateFoot,gatePoint,gateRails,gateSin as sa,gateT,gateY,interpolate,junctionBoxes,roadLevel,seatTrees,streetBoxes} from './hs2Survey'
 import {onRoad} from './huashanAvenue'
+import {gateDrop} from './hs2GateDatum'
 import type {ContactPage,SurfaceData} from './surface'
 import type {Point as P} from './xiyuanWest'
 import type {Lot} from '../view/xiyuanWest'
@@ -19,12 +20,11 @@ const lift=([x,y,z]:P,h:number):P=>[x,y+h,z]
 const mix=(a:number,b:number,f:number)=>a+(b-a)*f
 const ease=(n:number)=>n<=0?0:n>=1?1:n*n*(3-2*n)
 const steel=0x393e42,white=0xecece5,red=0xb83a39
-const angle=-150.35673204252282*Math.PI/180,ca=Math.cos(angle),sa=Math.sin(angle)
-const gateFoot=65.031,firstPier=36.2-gateFoot
+const firstPier=36.2-gateFoot
 function northApproach(s:SurfaceData,road:At):At{
   return (u,t,h=0)=>{
     if(u>=0)return road(u,t,h)
-    let x=-1258.885+ca*t-sa*(u+gateFoot),z=-664.865-sa*t-ca*(u+gateFoot)
+    let [x,,z]=gatePoint(u,t,0)
     if(u> -4){
       const end=road(0,t),f=ease((u+4)/4)
       x=mix(x,end[0]-sa*u,f)
@@ -74,8 +74,13 @@ const posts=[[-1235.185,-631.938,6.736],[-1220.357,-605.869,7.365],[-1206.072,-5
 // The first lamp now lies in the outbound lane. Translate its four
 // original WSP components and all eight contact triangles as one unit.
 // Old and new points share the same 32 m content page.
-const lampShift=[4.013131,.15765,-2.283786]
+const lampShift=[4.013131,.15765-gateDrop(-24.69),-2.283786]
 export function contact(row:ContactPage,p:Float32Array){
+  if(row.key.startsWith('surface.gates-west-shell.')||row.key.startsWith('surface.gates-west-floor.')){
+    for(let i=0;i<p.length;i+=3)
+      p[i+1]-=gateDrop(-sa*(p[i]+1258.885)-ca*(p[i+2]+664.865)-gateFoot)
+    return
+  }
   if(row.key!=='surface.wall-urban_near.-39.-20')return
   for(let i=0;i<p.length;i+=3){
     if(Math.abs(p[i]+1235.185)>.1||Math.abs(p[i+2]+631.938)>.1)continue
@@ -84,18 +89,23 @@ export function contact(row:ContactPage,p:Float32Array){
 }
 export function drape(data:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number){
   const span=32768*q
-  if(ox+span< -1250||ox-span> -1189||oz+span< -647||oz-span> -548)return
+  if(ox+span< -1268||ox-span> -1189||oz+span< -669||oz-span> -548)return
   if(!band){
     // The old east verge crosses the wider gate walk. Its two fans share
     // corners between the asphalt, stone return and brick service wall.
     // Grade all copies of the near grass only. This WSP material carries
     // its own heights, independent of the terrain-delta pass.
-    if(ox+span< -1237||ox-span> -1219||oz+span< -641||oz-span> -610)return
+    if(ox+span< -1268||ox-span> -1219||oz+span< -669||oz-span> -610)return
     for(let i=0,j=0;i<p.length;i+=3,j+=4){
       if(ink[j+3]!==9||ink[j]!==137||ink[j+1]!==147||ink[j+2]!==111)continue
       const x=ox+q*p[i]+1258.885,z=oz+q*p[i+2]+664.865
       const s=-sa*x-ca*z-gateFoot,t=ca*x-sa*z
-      if(s< -30.7||s> -.4||t> -4.5||t< -10.86)continue
+      if(s< -65.25||s> -.4)continue
+      // Match every copy of the coarse verge vertices, including the
+      // corners behind the service wall shared by the long triangle fan.
+      const left=t< -3.95&&t>=Math.min(-10.86,eastBase(s)-1.95)
+      const right=s< -31&&t>3.3&&t<8.6
+      if(!left&&!right)continue
       // The last fan remains visible in the narrow seam under the
       // battered stone return. Match the 142 mm roadbed cut there.
       const y=Math.round((gateY(s)-.142-oy)/q)
@@ -127,7 +137,18 @@ export function drape(data:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:
     // The yellow splitter replaces only the old centre dashes. Leave
     // both edge stripes, the crossing and the rest of the street alone.
     const v=-sa*(x+1258.885)-ca*(z+664.865),t=ca*(x+1258.885)-sa*(z+664.865)
-    if(v<23||v>44||Math.abs(t)>.22)continue
+    // The two ends of the public-side dash were 9 mm above its road.
+    if(v> -14.22&&v< -11&&t>1.63&&t<2.73){
+      for(let k=i;k<i+9;k+=3)p[k+1]-=Math.round(.005/q)
+    }
+    // Keep the last exterior dash seated on the old bend.
+    if(v> -7&&v< -3.5&&t>.4&&t<1.24){
+      for(let k=i;k<i+9;k+=3){
+        const s=-sa*(ox+q*p[k]+1258.885)-ca*(oz+q*p[k+2]+664.865)
+        if(s> -6.8&&s< -3.6)p[k+1]-=Math.round(.007/q)
+      }
+    }
+    if(v<0||v>44||Math.abs(t)>.22)continue
     for(let k=i;k<i+9;k+=3){
       const h=Math.round((data.height(ox+q*p[k],oz+q*p[k+2])-.091-oy)/q)
       if(h>=-32768&&h<32768)p[k+1]=h
@@ -151,7 +172,7 @@ function obstacle(f:Faces,a:P,b:P,h:number){
 // apron as the rendered wheels. Limit this lookup to its two street
 // strips and ignore the old bed where the fill tapers below ground.
 export function pavement(s:SurfaceData,x:number,z:number){
-  if(x< -1260||x> -1170||z< -665||z> -540)return
+  if(x< -1271||x> -1170||z< -673||z> -540)return
   const h=s.height(x,z),levels=s.levels(x,z)
   for(let i=levels.length-1;i>=0;i--){
     const {y,id}=levels[i]
@@ -161,9 +182,19 @@ export function pavement(s:SurfaceData,x:number,z:number){
 
 // Common .18 m coping and paved walk. The gate-side curb flares only
 // into the space between the old pavement and the line of brick piers.
-function footway(m:Lot|undefined,f:Faces,at:At,end:number,west=false){
+function footway(m:Lot|undefined,f:Faces,at:At,end:number,west=false,start=west?-47:-60){
+  const outside=[
+    [-70.5,-2.77,4.65,-3.71,5.63],[-69.5,-2.91,4.46,-4.08,5.97],
+    [-68.5,-3.067,4.277,-4.94,6.921],[-67.5,-3.2,4.103,-5.794,7.862],
+    [-66.5,-3.36,3.925,-6.126,8.315],[-66,-3.435,3.831,-5.89,8.346],
+    [-65.5,-3.51,3.716,-5.56,8.29],[-65,-3.56,3.64,-5.56,8.222]
+  ]
   const section=(u:number)=>{
-    const from=gateT(u,west?1:-1),to=west?westBase(u)-.178:eastBase(u)
+    // Trace the original exterior bend back to its narrow pavement.
+    // Keep a paved shoulder in front of both the plinth and the sign.
+    const tie=u< -65
+    const from=tie?interpolate(outside,u,west?2:1):gateT(u,west?1:-1)
+    const to=tie?interpolate(outside,u,west?4:3):west?westBase(u)-.178:eastBase(u)
     const sign=west?1:-1
     const inner=from+.18*sign
     // The gate walk slopes down beside the blue sign and stays low
@@ -173,10 +204,30 @@ function footway(m:Lot|undefined,f:Faces,at:At,end:number,west=false){
     // Bend the paving joint around them, leaving the rail-side path.
     const nearBeds=west?ease((u+46)/3)*ease((-31-u)/2.5):0
     const lane=inner+Math.min(Math.abs(to-inner)*.69,1.59-.986*nearBeds)*sign
-    const q=(t:number,h=0)=>at(u,t,h+.11-cut*Math.min(1,(t-to)/(lane-to)))
-    return {a:q(from),b:q(inner),e:q(lane),c:q(to),d:(k:number)=>q(mix(inner,to,.51)+k*sign,.009)}
+    const camber=.0065*from*Math.max(0,(-63-u)*.5)
+    const q=(t:number,h=0)=>{
+      if(tie){
+        const blend=ease((u+69)/2.65)
+        const p=at(u,t)
+        p[1]=mix(p[1]+.009,at(u,from)[1]+.11,blend)+h
+        return p
+      }
+      return at(u,t,h+.11-cut*Math.min(1,(t-to)/(lane-to))-(t===from?0:camber))
+    }
+    // Outside the throat the walkway turns across the foot of the
+    // inscription plinth and the steel planter. End beneath the two
+    // foundations, never in the driving surface.
+    const apron=q(to)
+    if(u> -70.5&&u<=-65.5){
+      const edge=west?interpolate([[-70.5,5.63],[-70,7.38],[-69.5,10.9],[-68.5,14.15],[-65.5,14.15]],u,1)
+        :interpolate([[-70.5,-3.71],[-70,-5.46],[-69.5,-7.19],[-68.5,-7.96],[-65.5,-7.96]],u,1)
+      const outer=at(u,edge,.015)
+      apron[0]=outer[0]
+      apron[1]=Math.max(outer[1],apron[1]-.011*Math.abs(to-edge))
+      apron[2]=outer[2]
+    }
+    return {a:q(from),b:q(inner),e:q(lane),c:q(to),apron,d:(k:number)=>q(mix(inner,to,.51)+k*sign,.009)}
   }
-  const start=west?-47:-60
   let p=section(start)
   for(let i=start*2+1;i<=Math.ceil(end*2);i++){
     const q=section(Math.min(end,i*.5))
@@ -185,16 +236,27 @@ function footway(m:Lot|undefined,f:Faces,at:At,end:number,west=false){
     const surface=i%4===0?0xc8c6bd:0xd1cec4
     floor(m,f,p.b,p.e,q.e,q.b,low?i%4===0?0xabab9f:0xb0b0a6:surface)
     floor(m,f,p.e,p.c,q.c,q.e,surface)
+    if(i<=-131){
+      if(i===-140){
+        const a=west?q.apron:q.c,b=west?q.c:q.apron
+        if(m)m.tri(p.c,a,b,surface,107)
+        else f.deck.push(...p.c,...a,...b)
+      }else floor(m,f,p.c,p.apron,q.apron,q.c,surface)
+      m?.quad(p.apron,lift(p.apron,-.49),lift(q.apron,-.49),q.apron,0x989688,105)
+      if(i===-131)m?.quad(q.c,q.apron,lift(q.apron,-.49),lift(q.c,-.49),0x989688,105)
+    }
     if(m){
       m.quad(p.a,q.a,lift(q.a,-.25),lift(p.a,-.25),0x9b998f,105)
-      if(!west||i> -50)for(const k of [-.088,0,.088])
+      if(i> -131&&i<=-52)
+        m.quad(p.c,lift(p.c,-.62),lift(q.c,-.62),q.c,0xa29e91,105)
+      if((!west&&i> -94)||i> -50)for(const k of [-.088,0,.088])
         m.quad(p.d(k),q.d(k),q.d(k+.034),p.d(k+.034),0xb7b198,105)
       if(i%2===0){
         m.beam(lift(p.a,.003),lift(p.e,.003),.012,.007,0xaaa79e)
         m.beam(lift(p.e,.003),lift(p.c,.003),.012,.007,0xaaa79e)
       }
       if(low)m.beam(lift(p.e,.003),lift(q.e,.003),.052,.007,0x898c82)
-      if(i===start*2+1||i===Math.ceil(end*2)){
+      if((start< -65&&i===start*2+1)||(end>0&&i===Math.ceil(end*2))){
         const q0=i===start*2+1?p:q
         m.quad(q0.a,q0.c,lift(q0.c,-.25),lift(q0.a,-.25),0xaca89e,105)
       }
@@ -748,31 +810,189 @@ function planterRow(m:Lot|undefined,f:Faces,boxes:number[][],ink?:Letter){
 }
 
 // The camera sees both approaches. Split the stripes at grade breaks.
-function markings(m:Lot,at:At){
+// Outside the existing checkpoint, the two short pedestrian guards
+// end well before the long divider. Retain the gap at the old lamp.
+function outerGate(m:Lot|undefined,f:Faces,at:At){
+  const dark=0x303f42,trim=0x87908d,wood=0x804937
+  for(const [u,v,d,n] of [[-63.8,-56.6,-1,5],[-59.3,-54.55,1,4]]){
+    const p=(i:number,h:number):P=>{
+      const s=mix(u,v,i/n)
+      return at(s,gateT(s,d)+d*.109,h+.11)
+    }
+    for(let i=0;i<=n;i++){
+      if(m){
+        m.pipe(p(i,-.018),p(i,1.019),.038,dark,8,true)
+        m.pipe(p(i,-.006),p(i,.069),.078,dark,8,true)
+        m.pipe(p(i,.984),p(i,1.035),.048,trim,8,true)
+      }
+      if(i===n)break
+      if(!m){obstacle(f,p(i,0),p(i+1,0),1.02);continue}
+      for(const h of [.11,.776,.952])m.beam(p(i,h),p(i+1,h),.043,.042,dark)
+      for(let j=1;j<11;j++)m.pipe(p(i+j/11,.11),p(i+j/11,.775),.013,dark,5)
+    }
+  }
+
+  // Low canopy on the lettered pier side. The roof is horizontal
+  // while each foot meets its own station on the rising sidewalk.
+  const level=(s:number,t:number,h:number):P=>gatePoint(s,t,gateY(-58)+.11+h)
+  const post=(u:number,t:number,a:number,b:number,w:number,c:number)=>{
+    const mid=(a+b)*.5
+    m?.beam(gatePoint(u-w*.5,t,mid),gatePoint(u+w*.5,t,mid),w,b-a,c)
+  }
+  for(const u of [-60.2,-56.35])for(const t of [-5.395,-3.922]){
+    const a=at(u,t,.1),b=level(u,t,2.72)
+    if(m){
+      post(u,t,a[1],b[1],.098,wood)
+      post(u,t,a[1],a[1]+.112,.17,steel)
+    }else obstacle(f,at(u,t-.05,.1),at(u,t+.05,.1),b[1]-a[1])
+  }
+  if(m){
+    m.beam(level(-60.57,-4.655,2.812),level(-56.01,-4.655,2.812),2.081,.053,0xa5aaab)
+    m.beam(level(-60.54,-4.655,2.73),level(-56.04,-4.655,2.73),2.046,.122,steel)
+    for(const u of [-60.12,-58.29,-56.47])
+      m.beam(level(u,-5.6,2.635),level(u,-3.71,2.635),.078,.084,trim)
+  }
+
+  // Slim white post visible against the planter in the broad elevation.
+  const marker=(h:number,t=6.57)=>gatePoint(-65.31,t,at(-65,3.64,.109)[1]+h)
+  if(!m)obstacle(f,marker(0,6.506),marker(0,6.634),4.84)
+  else{
+    m.pipe(marker(-.05),marker(4.788),.043,white,9,true)
+    m.pipe(marker(-.01),marker(.122),.086,white,9,true)
+    m.pipe(marker(4.77),marker(4.973),.109,0xd9dace,8,true)
+    m.pipe(marker(4.957),marker(5.014),.116,white,8,true)
+    m.beam(marker(4.534,6.501),marker(4.534,6.639),.123,.069,0x92938b)
+  }
+
+  // The white twin-arm post is in the rail setback, outside the clear
+  // walk. Its ring and bracket are centred on the same shaft.
+  const lampAt=(t:number,h:number)=>at(-55.81,3.91+t,h+.11)
+  if(!m)obstacle(f,lampAt(-.064,0),lampAt(.064,0),4.65)
+  else{
+    m.pipe(lampAt(0,0),lampAt(0,4.65),.053,0xdfdfd8,8,true)
+    m.pipe(lampAt(0,-.01),lampAt(0,.176),.109,0x999c97,8,true)
+    for(const d of [-1,1]){
+      m.pipe(lampAt(0,4.58),lampAt(d*.81,4.982),.033,0xe3e3da,7)
+      m.beam(lampAt(d*.675,4.918),lampAt(d*1.171,5.103),.147,.079,0xdadbd4)
+    }
+    const ring=(theta:number)=>lampAt(.212*Math.cos(theta),4.3+.212*Math.sin(theta))
+    for(let i=0;i<16;i++)m.pipe(ring(i*Math.PI/8),ring((i+1)*Math.PI/8),.021,white,5)
+  }
+
+  // Four reader cabinets bound three clear lanes in the break between
+  // existing tree beds. The wider cycle channel faces the road.
+  const reader=-53.13
+  const sides=[4.98,6.228,7.093,7.958]
+  for(const [i,v] of sides.entries()){
+    const unit=(u:number,d:number,h:number)=>gatePoint(reader+u,v+d,gateY(reader)+.11+h)
+    if(!m){
+      for(const d of [-.079,.079])obstacle(f,unit(-.59,d,-.03),unit(.59,d,-.03),1.067)
+      for(const u of [-.59,.59])obstacle(f,unit(u,-.079,-.03),unit(u,.079,-.03),1.067)
+      continue
+    }
+    const body=(u:number,w:number,h:number,z:number,c:number)=>m.beam(unit(-u,0,h),unit(u,0,h),w,z,c)
+    body(.61,.159,.036,.108,steel)
+    body(.592,.151,.505,.884,0x9a9f9f)
+    body(.603,.164,.952,.052,0x606c6c)
+    body(.582,.148,.991,.037,0x213136)
+    for(const u of [-.594,.594]){
+      m.beam(unit(u,-.073,.796),unit(u,.073,.796),.018,.188,0x1d2c2c)
+      m.beam(unit(u,-.047,.817),unit(u,.047,.817),.024,.031,0x76c5a2)
+    }
+    for(const d of [-1,1]){
+      if((d<0&&i===0)||(d>0&&i===3))continue
+      const edge=d*.083
+      // Park the swing leaves alongside the cabinet, not across the lane.
+      m.pipe(unit(-.325,edge,.211),unit(-.325,edge,.918),.028,steel,7)
+      m.beam(unit(-.32,edge,.582),unit(.124,edge,.582),.025,.593,0x667f82)
+      m.beam(unit(-.32,edge,.782),unit(.124,edge,.782),.036,.05,0xbdd4cd)
+    }
+  }
+  // Seen from outside, place the booth at the kerb and keep all three
+  // open channels to its right, never discharging into the booth door.
+  const a=-54.284,b=-51.428,t=3.739,r=4.859
+  const p=(u:number,v:number,h:number)=>gatePoint(u,v,gateY(b)+.084+h)
+  if(!m){
+    const corners=[p(a,t,-.26),p(b,t,-.26),p(b,r,-.26),p(a,r,-.26)]
+    for(let i=0;i<4;i++)obstacle(f,corners[i],corners[(i+1)%4],3.054)
+    return
+  }
+  const mid=(t+r)*.5
+  for(const [h,w,c] of [[.321,1.087,0x90877b],[1.487,1.245,0x324043],[2.34,.462,0x787872]])
+    m.beam(p(a,mid,h),p(b,mid,h),r-t,w,c)
+  for(const v of [t,r]){
+    for(let i=0;i<=4;i++){
+      const u=mix(a,b,i/4)
+      post(u,v,p(u,v,-.183)[1],p(u,v,2.59)[1],.082,i%4===0?wood:steel)
+    }
+    for(const h of [.857,1.824,2.111])m.beam(p(a,v,h),p(b,v,h),.097,.046,trim)
+  }
+  for(const u of [a,b]){
+    for(const v of [mid-.33,mid,mid+.33])post(u,v,p(u,v,.862)[1],p(u,v,2.11)[1],.057,trim)
+    for(const h of [.857,1.824,2.111])m.beam(p(u,t,h),p(u,r,h),.081,.048,trim)
+  }
+  // Recessed metal door, vertical louvres and a projecting sill on
+  // the road-facing window. No freestanding fixtures in the walkway.
+  m.beam(p(a-.017,t+.122,1.074),p(a-.017,r-.122,1.074),.065,2.121,0x273035)
+  m.beam(p(a-.059,t+.173,1.494),p(a-.059,r-.173,1.494),.024,1.072,0x53666b)
+  m.beam(p(a-.075,t+.184,.98),p(a-.075,t+.353,.98),.047,.03,trim)
+  for(let i=0;i<15;i++){
+    const u=mix(a+.078,b-.078,i/14)
+    post(u,t-.026,p(u,t,2.14)[1],p(u,t,2.527)[1],.037,0xadafa9)
+  }
+  m.beam(p(a+.085,t-.078,.825),p(b-.085,t-.078,.825),.19,.057,0xaeaaa1)
+  m.beam(p(a-.28,mid-.061,2.634),p(b+.28,mid-.061,2.634),1.496,.153,steel)
+  m.beam(p(a-.25,mid-.061,2.716),p(b+.25,mid-.061,2.716),1.468,.038,trim)
+}
+
+function markings(m:Lot,at:At,outer:Lot){
   const q=(u:number,t:number)=>at(u,t,.0025)
   const yellow=0xe2c889
+  // Short transverse bars at the public end, on the existing curved street.
+  for(let i=0;i<5;i++){
+    const u=-67.74-i*.724
+    const p=(d:number,t:number)=>at(u+d,t-.152*d,.004)
+    const offset=.106*i+.22
+    outer.quad(p(-.165,-2.919+offset),p(-.165,-.12+offset),
+      p(.165,-.12+offset),p(.165,-2.919+offset),white)
+  }
   const stripe=(row:number[][],w:number,c:number)=>{
     for(let i=1;i<row.length;i++){
       const [a,t]=row[i-1],[b,v]=row[i],n=Math.ceil((b-a)*2)
       const p=(j:number,d:number)=>q(mix(a,b,j/n),mix(t,v,j/n)+d*w)
-      for(let j=0;j<n;j++)m.quad(p(j,-.5),p(j,.5),p(j+1,.5),p(j+1,-.5),c)
+      const part=a< -47?outer:m
+      for(let j=0;j<n;j++)part.quad(p(j,-.5),p(j,.5),p(j+1,.5),p(j+1,-.5),c)
     }
   }
-  stripe([[-46.99,0],[-40,-1.094],[-35.4,-2.435],[-20,-2.478],[-13.6,-2.504]],.11,yellow)
+  // The thin ochre line outside the screen wall continues to the
+  // island. The white inbound dashes stop before the speed bars.
+  stripe([[-65,0],[-54,0],[-51,-.022],[-49,-.083],[-47,-.219],[-45,-.431],
+    [-43,-.695],[-41,-1.029],[-39,-1.438],[-37,-1.974],[-35.4,-2.435],
+    [-20,-2.478],[-13.6,-2.504]],.11,yellow)
+  for(const d of [-1,1]){
+    const row:number[][]=[]
+    for(let u=-65;u<=-36;u+=.5)row.push([u,gateT(u,d)-d*(.34+.17*ease((u+50)/11))])
+    stripe(row,.102,d<0?yellow:white)
+  }
+  for(const u of [-64.55,-61.74,-58.93,-56.12,-50.5,-47.69,-44.88])
+    stripe([[u,1.95],[u+1.24,1.95]],.096,white)
+  for(const u of [-54.33,-53.82,-53.31])
+    outer.quad(q(u,.105),q(u,3.185),q(u+.113,3.185),q(u+.113,.105),yellow)
   stripe([[-9.264,-1.772],[-7.12,-1.415],[-4,-1.01],[0,-.469],[2,-.246],[5,-.058],[10,0],[18,.014],[30.794,-.018],[42,-.053],[50.711,-.139]],.121,yellow)
   for(const d of [-1,1])stripe([[-14.01,-2.512+d*.834],[-13.62,-2.509+d*.834],[-11.48,-2.086+d*.824],[-10.813,-1.984+d*.787],[-9.224,-1.761+d*.054]],.093,yellow)
-  const east=[[-46.99,-3.232],[-40,-5.97],[-36,-7.32],[-20,-6.553],[-11.48,-6.087],[-8.07,-5.82],[-7.12,-5.686],[-5,-5.021],[-3,-4.47],[0,-3.76],[3,-3.358],[5,-3.205],[8,-3.016],[13,-2.903],[28,-2.914],[30.794,-2.917],[47,-2.946],[54.88,-2.922]]
+  const east=[[-36,-7.33],[-20,-6.553],[-11.48,-6.087],[-8.07,-5.82],[-7.12,-5.686],[-5,-5.021],[-3,-4.47],[0,-3.76],[3,-3.358],[5,-3.205],[8,-3.016],[13,-2.903],[28,-2.914],[30.794,-2.917],[47,-2.946],[54.88,-2.922]]
   stripe(east,.109,white)
-  stripe([[-46.99,3.2],[-40,2.675],[-35,2.434],[-21,2.577],[-11.48,2.75],[-8.07,2.811],[-4,2.864],[0,2.78],[12,2.723],[26,2.728],[30.794,2.741],[49,2.812],[61.41,2.803],[66,2.861],[68.76,2.944]],.108,white)
+  stripe([[-36,2.46],[-35,2.434],[-21,2.577],[-11.48,2.75],[-8.07,2.811],[-4,2.864],[0,2.78],[12,2.723],[26,2.728],[30.794,2.741],[49,2.812],[61.41,2.803],[66,2.861],[68.76,2.944]],.108,white)
   for(const u of [-8.073,-7.591,-7.109,7.85,8.83,9.99,44.19,44.84,45.49]){
     const [a,b]=u<0?[interpolate(east,u,1)+.09,2.69]:u<20?[interpolate(east,u,1)+.084,-.089]:[.092,2.706]
     m.quad(q(u,a),q(u,b),q(u+.127,b),q(u+.127,a),yellow)
   }
   for(let j=0;j<6;j++)stripe([[53.104-.138*j,2.238-.938*j],[55.966-.138*j,2.059-.938*j]],.384,white)
-  for(const [s,t,sign] of [[14.2,-1.538,-1],[14.2,1.724,1],[48.141,-1.411,-1]]){
+  for(const [s,t,sign] of [[-61.19,-1.608,-1],[-61.19,.971,1],[14.2,-1.538,-1],[14.2,1.724,1],[48.141,-1.411,-1]]){
     const p=(u:number,v:number)=>q(s+sign*u,t+sign*v)
-    m.quad(p(-1.188,-.096),p(-1.188,.096),p(.539,.096),p(.539,-.096),white)
-    m.tri(p(.539,-.306),p(.539,.306),p(1.26,0),white)
+    const part=s< -47?outer:m
+    part.quad(p(-1.188,-.096),p(-1.188,.096),p(.539,.096),p(.539,-.096),white)
+    part.tri(p(.539,-.306),p(.539,.306),p(1.26,0),white)
   }
   const p=(u:number,v:number)=>q(48.027+u,1.634+v)
   m.quad(p(-1.319,-.095),p(-1.319,.095),p(.366,.095),p(.366,-.095),white)
@@ -789,7 +1009,7 @@ export function build(s:SurfaceData,lot:(pivot:P,label:string)=>Lot|undefined,pl
   const raw=northApproach(s,onRoad(s,'871201136.0').at),side=onRoad(s,'871350035.0').at
   const street:At=(u,t,h=0)=>{
     const q=raw(u,t,h)
-    if(u>=-47)q[1]=(roadLevel(q[0],q[2])??gateY(u))+h
+    if(u>=-65)q[1]=(roadLevel(q[0],q[2])??gateY(u))+h
     return q
   }
   const ramp:At=(u,t,h=0)=>{
@@ -803,7 +1023,6 @@ export function build(s:SurfaceData,lot:(pivot:P,label:string)=>Lot|undefined,pl
   footway(west,f,street,72.5,true)
   brickFence(west,f,street,ink)
   planterRow(west,f,junctionBoxes,ink)
-  if(west)markings(west,street)
   for(const [u,t] of [[-10.89,3.626],[13.025,4.304],[39.486,4.402],[64.088,3.99],
     [-10.20,-7.232],[13.189,-4.274],[40.047,-4.056]])lamp(west,f,street,u,t,u===39.486?ink:undefined)
   const booth=lot([-1223,2,-607],'华山路西门岗亭')
@@ -826,6 +1045,14 @@ export function build(s:SurfaceData,lot:(pivot:P,label:string)=>Lot|undefined,pl
   const boxes=lot([-1140,2,-502],'华山路人行花箱')
   if(boxes)boxes.finishKind=105
   planterRow(boxes,f,streetBoxes)
+  // Append the outside span on its own quantisation origin so the
+  // existing campus-side contact pages and planting keep their indices.
+  const outer=lot([-1250,0,-655],'华山西门外接人行道与门卫')
+  if(outer)outer.finishKind=105
+  footway(outer,f,street,-47,true,-70.5)
+  footway(outer,f,street,-60,false,-70.5)
+  outerGate(outer,f,street)
+  if(west&&outer)markings(west,street,outer)
   if(place){
     seatTrees(s.trees,f.deck,[4402,11977,11974,328,8450,8451,8452,11975])
     place('hs2-checkpoint-deck',f.deck,true)

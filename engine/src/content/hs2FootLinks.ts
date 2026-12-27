@@ -5,7 +5,7 @@ import {linkHall} from './hs2Hall'
 import {linkMusic} from './hs2Music'
 import {linkTeaching} from './hs2Teaching'
 import {linkBoulevard} from './hs2BoulevardLinks'
-import {gatePlan} from './hs2Survey'
+import {gatePoint,gateStation,gateT,gateY} from './hs2Survey'
 
 export function linkFootways(s:SurfaceData){
   if(!s.roads)return
@@ -55,10 +55,10 @@ function risePassage(s:SurfaceData){
 function eastPassage(s:SurfaceData){
   const deck=(x:number,z:number)=>s.levels(x,z).find(q=>q.id.startsWith('surface.hs2-checkpoint-deck'))
   const path:Vec[]=[]
-  for(const [i,d] of [[0,1.299],[2,.8],[3,.53]]){
-    const [[x,y,z],[a,,b]]=gatePlan[i]
-    const shift=d/Math.hypot(x-a,z-b)
-    const u=x+(x-a)*shift,v=z+(z-b)*shift
+  // Use physical stations: the density of the exterior apron must
+  // never change which corners form the through route.
+  for(const [station,offset] of [[-47,.829],[-40,.8],[-36.05,.53]]){
+    const [u,y,v]=gatePoint(station,gateT(station,-1)-offset,gateY(station))
     const h=deck(u,v)?.y
     if(h===undefined||Math.abs(h-y-.11)>.025)return
     path.push([u,h,v])
@@ -68,7 +68,7 @@ function eastPassage(s:SurfaceData){
     if(north?(z< -662.6||z>b-.2):(z<b+.2||z> -629))return false
     // Follow the straight part at the north lamp and the flared rail
     // at the south. The latter leaves 0.7 m by the old retaining wall.
-    const [[u,,v]]=gatePlan[7],[[l,,r]]=gatePlan[3]
+    const [u,,v]=gatePoint(-20,gateT(-20,-1),0),[l,,r]=gatePoint(-36.05,gateT(-36.05,-1),0)
     const slope=north?19.784/34.765:(u-l)/(v-r)
     if(Math.abs(x-a-(z-b)*slope)>.125)return false
     const p=deck(x,z)
@@ -134,7 +134,8 @@ function linkEastWalk(s:SurfaceData){
       // Only bare ground or the old shoulder. An updated survey or a
       // missing piece of this deck leaves the entire approach unchanged.
       if(k<0||![0,64].includes(g.cost[k])||s.isWet(x,z)||g.bridge(x,z))return
-      const h=s.height(x,z)
+      // The terrain is now a buried support under both gate walks.
+      const h=gateY(gateStation(x,z))
       if(!s.levels(x,z).some(q=>q.id.startsWith('surface.hs2-checkpoint-deck')&&
         Math.abs(q.y-h-.11)<.025))return
       cells.push(k)
@@ -145,6 +146,6 @@ function linkEastWalk(s:SurfaceData){
   const x=-1232,z=-634,k=g.cell(x,z)
   if(k>=0&&g.cost[k]===124&&!s.isWet(x,z)&&!g.bridge(x,z)&&
       s.levels(x,z).some(q=>q.id.startsWith('surface.hs2-checkpoint-deck')&&
-        Math.abs(q.y-.905)<.01))cells.push(k)
+        Math.abs(q.y-gateY(gateStation(x,z))-.11)<.019))cells.push(k)
   for(const k of cells)g.cost[k]=(g.cost[k]&64)|128|14
 }

@@ -163,6 +163,16 @@ export class World{
     this.recording={version:def.version,ticks:0,steps:[]}
     const spawn=this.landing(this.defs.get(def.spawn)!)
     this.physics=new Physics(def,spawn.p)
+    // Keep landing, guidance and the simulated actor on the same installed
+    // surface. Never amend the shared definition or a saved actor here.
+    const west=this.physics.stream?.data.west
+    if(west)for(const [i,e] of this.anchors.entries()){
+      const [x,,z]=e.p,y=west.travelFoot(e.id,x,z)
+      if(y===undefined)continue
+      const live:Entity={...e,p:[x,y,z]}
+      this.anchors[i]=live
+      this.defs.set(e.id,live)
+    }
     this.resident=residentTransfers(this.physics)
     this.locality=new Locality(def,this.physics.stream?.data.roads)
     this.seats=new SeatIndex(ents,this.physics)

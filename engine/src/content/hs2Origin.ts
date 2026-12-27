@@ -26,12 +26,26 @@ const smooth=(k:number)=>k<=0?0:k>=1?1:k*k*(3-2*k)
 // Keep the entrance above the first three metres of the ramp unchanged.
 const oldRamp=(x:number,z:number)=>x>=-1155&&x<=-1146&&z>=-562.5&&z<=-555.5
 function subgrade(x:number,z:number){
+  if(x> -1268&&x< -1211&&z> -668&&z< -599){
+    // Both verges used to retain the old climb. Carry the cut across
+    // the last terrain cell below the outer kerb and its tree wells.
+    const u=.494598*(x+1258.885)+.869122*(z+664.865)
+    const side=-.869122*(x+1258.885)+.494598*(z+664.865)
+    if(u>1.79&&u<61&&side>eastBase(u-65.031)-2.04&&side<9.82)
+      return gateY(u-65.031)-(side< -3.25?.142:.105)
+  }
   if(!inApproach(x,z))return
   const [k,t]=approach(x,z)
   // End the lowered roadbed on the existing terrain before a junction.
   if(k< -13.8)return
   const u=.494598*(x+1258.885)+.869122*(z+664.865)
-  if(u<20.85)return
+  if(u<20.85){
+    // Keep the exterior cross street intact. Beyond the first terrain
+    // cell, set the support below the surveyed skin across both lanes.
+    if(u>1.8&&Math.abs(-.869122*(x+1258.885)+.494598*(z+664.865))<5.9)
+      return gateY(u-65.031)-.105
+    return
+  }
   const v=17.612+(x+1180.4)*.98382-(z+557.37)*.17915
   if(v>25.9&&z< -552)return
   // The service-door walk is 2–3 m east of the new road edge. Its
@@ -345,13 +359,18 @@ export function meshes(root:Group,grade:WestGrade){
 // asphalt, leaving the level, the service entrance and the lamp intact.
 export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,x:number,y:number,z:number,q:number,band:number){
   const span=32768*q
-  if(x+span>=-1257&&x-span<=-1110&&z+span>=-658&&z-span<=-462){
+  if(x+span>=-1264&&x-span<=-1110&&z+span>=-668&&z-span<=-462){
     for(let i=0,j=0;i<p.length;i+=3,j+=4){
       const a=x+q*p[i],b=z+q*p[i+2]
       if(!inApproach(a,b))continue
       const kind=ink[j+3],rgb=(ink[j]<<16)|(ink[j+1]<<8)|ink[j+2]
       if(kind!==5&&kind!==4&&kind!==9&&rgb!==0xe2dfa9&&rgb!==0xb5ad99&&rgb!==0xaeaa99)continue
-      const h=roadLevel(a,b,.06)
+      // The original lip is shared with the street outside the gate.
+      if(a< -1250&&.494598*(a+1258.885)+.869122*(b+664.865)<.45)continue
+      const u=.494598*(a+1258.885)+.869122*(b+664.865)
+      const t=-.869122*(a+1258.885)+.494598*(b+664.865)
+      const verge=u>1.1&&u<59&&t>eastBase(u-65.031)-.87&&t<8.45
+      const h=verge?gateY(u-65.031):roadLevel(a,b,.06)
       if(h===undefined||y+q*p[i+1]>h+1.48)continue
       // Paint is held at its own elevation by the original WSP
       // pass. Only the terrain and paving receive a later grade delta.
@@ -1025,7 +1044,7 @@ function bankWorks(m:Lot|undefined,deck:number[],walls:number[]){
 
 function markedRoad(s:SurfaceData,lot:Lots,place?:Place){
   const m=lot([-1159,2,-519],'华山路西园入口和转角铺装')
-  const gate=lot([-1221,2,-600],'华山西门通行铺装')
+  const gate=lot([-1221,2,-610],'华山西门通行铺装')
   for(const sheet of sheets){
     const part=sheet.key==='gate'?gate:m
     const deck:number[]=[]

@@ -449,6 +449,12 @@ export class WestGrade{
     const [x,z]=xz(s,t)
     return [x,this.surface.height(x,z)+.066+h,z]
   }
+  // Preserve the signed travel pack and its save compatibility. Only a
+  // map with the live survey installed can replace the old landing Y.
+  travelFoot(id:string,x:number,z:number){
+    if(!this.court||id!=='district.westgate.inside')return
+    return this.surface.levels(x,z).find(q=>q.id.startsWith('surface.hs-avenue-survey-gate.'))?.y
+  }
   pavement(x:number,z:number){
     if(this.court){
       for(const part of sections){

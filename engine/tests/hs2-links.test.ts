@@ -198,3 +198,28 @@ test('Huashan west gate / only a supported and clear west passage joins the two 
     for(const [start,goal]of directions)exactWalk(w,start,goal,1.01)
   }finally{w.dispose()}
 })
+
+test('West gate / the shallow apron feeds a cycle channel and two open walks beside the booth',()=>{
+  const w=new World(def,true)
+  try{
+    const point=(u:number,t:number)=>at(-1258.885+.494598*u-.869122*t,-664.865+.869122*u+.494598*t)
+    const rise=point(16,0)[1]-point(.04,0)[1]
+    assert(rise>.28&&rise<.4,'gate rises '+rise+' over the first 16 m')
+    for(const [t,mode] of [[5.604,'ride'],[6.6605,'walk'],[7.5255,'walk']] as const){
+      const a=point(10.13,t),b=point(13.93,t)
+      w.physics.refresh(a)
+      w.physics.ensure(a)
+      assert.equal(w.space.trace(a,b,mode).status,'clear')
+      assert.equal(w.space.trace(b,a,mode).status,'clear')
+    }
+    // Approach the closed shell from the sidewalk. An isolated point
+    // in the empty interior cannot establish that the walls are solid.
+    const entry=point(10.13,4.28),exit=point(13.93,4.28)
+    for(const [a,b] of [[entry,exit],[exit,entry]]){
+      const hit=w.space.trace(a,b,'walk')
+      assert.equal(hit.status,'blocked')
+      assert.match(hit.reason?.id??'',/^surface\.hs2-checkpoint-wall/)
+    }
+    assert(Math.abs(w.position('district.westgate.inside')[1]-point(16,0)[1])<.015)
+  }finally{w.dispose()}
+})
