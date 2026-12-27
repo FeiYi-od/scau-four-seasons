@@ -464,6 +464,17 @@ class Terrain(unittest.TestCase):
         with self.assertRaises(ValueError):
             check([road], {"815": [[0, 0]]})
 
+    def test_cases_cover_every_file_once_and_reject_empty_or_invalid_shards(self):
+        split = qa["case_files"]
+        for files in (qa["world_tests"](qa["ENGINE"]), list(range(11))):
+            lanes = [split(files, i, 4) for i in range(4)]
+            self.assertEqual(sorted(f for lane in lanes for f in lane), files)
+            self.assertTrue(all(lanes))
+            self.assertEqual(split(files, 0, 1), files)
+        for slot, count in [(-1, 4), (1, 1), (0, 0), (0, 3)]:
+            with self.assertRaisesRegex(ValueError, "无效地形测试分组"):
+                split(["one", "two"], slot, count)
+
     def test_empty_or_partial_tap_does_not_pass(self):
         good = "# tests 9\n# pass 9\n# fail 0\n# skipped 0\n# cancelled 0\n# todo 0\n"
         self.assertEqual(qa["unit_count"](good), 9)

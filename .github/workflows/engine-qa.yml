@@ -27,7 +27,7 @@ on:
       art:
         value: ${{ jobs.engine.outputs.art }}
       terrain:
-        value: ${{ jobs.terrain.outputs.terrain }}
+        value: ${{ jobs.terrain.outputs.terrain == 'success' && jobs.terrain_cases.result || jobs.terrain.outputs.terrain }}
       pair:
         value: ${{ jobs.terrain.outputs.pair }}
       static:
@@ -39,6 +39,32 @@ permissions:
   contents: read
 
 jobs:
+  # Full manifest, disjoint file sets. Travel and drive traces stay together
+  # in terrain so all route assertions use a single compiled campus.
+  terrain_cases:
+    name: 地形用例 ${{ matrix.batch }}
+    if: inputs.terrain
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    strategy:
+      fail-fast: false
+      matrix:
+        batch: [1, 2, 3, 4]
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm --prefix engine ci --ignore-scripts --no-audit --no-fund
+      - name: 验证装配地表和建筑接触
+        run: python3 -I tools/ci/terrain.py cases ${{ strategy.job-index }} ${{ strategy.job-total }}
+
   # Run alongside the site build. No Blender scene, elevation archive or
   # credentials are needed for the public geometry and installed-world tests.
   terrain:
@@ -105,7 +131,7 @@ jobs:
       - name: 核对装配后的地面、门阶、落点及双向通行
         id: terrain
         if: ${{ !cancelled() && steps.geometry.outcome == 'success' && inputs.terrain }}
-        run: python3 -I tools/ci/terrain.py world
+        run: python3 -I tools/ci/terrain.py traverse
 
   engine:
     name: 从源码编译并实测桌面和触屏入口

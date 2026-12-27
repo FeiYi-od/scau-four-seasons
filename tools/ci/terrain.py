@@ -590,7 +590,31 @@ def drive(node, folder, env, version):
     return drive_evidence(routes, json.loads((trial / "report.json").read_bytes()), version)
 
 
+def case_files(files, slot, total):
+    # Use the sorted, deletion-checked manifest on every runner. Interleaving
+    # spreads expensive stair/bridge cases and also covers newly added files.
+    need(0 <= slot < total <= len(files), "无效地形测试分组")
+    return files[slot::total]
+
+
+def cases(slot=0, total=1):
+    files = case_files(world_tests(ENGINE), slot, total)
+    print("地形测试文件", json.dumps(files), flush=True)
+    with tempfile.TemporaryDirectory(prefix="wushan-patches-") as tmp:
+        suite = ["node", "--import", "tsx", "--test", "--test-reporter=tap", "--test-concurrency=2", *files]
+        result = subprocess.run(suite, cwd=ENGINE, env=dict(os.environ, QA_OUT=tmp), stdout=subprocess.PIPE, text=True)
+        print(result.stdout, end="", flush=True)
+        result.check_returncode()
+        count = unit_count(result.stdout, files)
+    return f"{count} 项地形测试（{len(files)} 个文件，第 {slot+1}/{total} 组）。"
+
+
 def world():
+    """Local default still performs all tests and complete, unpartitioned routes."""
+    return cases() + " " + traverse()
+
+
+def traverse():
     subprocess.run(["node", "--import", "tsx", "../tools/ci/terrain-installed.mjs"], cwd=ENGINE, check=True)
     # Only the standard library is installed here. Do not fetch survey files
     # or require the native rasterizer to exercise cache invalidation.
@@ -600,13 +624,6 @@ def world():
         folder = Path(tmp)
         env = dict(os.environ, QA_OUT=tmp)
         node = ["node", "--import", "tsx"]
-        files = world_tests(ENGINE)
-        print("地形测试文件", json.dumps(files), flush=True)
-        suite = [*node, "--test", "--test-reporter=tap", "--test-concurrency=2", *files]
-        result = subprocess.run(suite, cwd=ENGINE, env=env, stdout=subprocess.PIPE, text=True)
-        print(result.stdout, end="", flush=True)
-        result.check_returncode()
-        count = unit_count(result.stdout, files)
         for entry in ("landing", "routes", "bridges", "terrain"):
             args = [tmp] if entry == "landing" else []
             subprocess.run([*node, "scripts/qa/"+entry+".ts", *args], check=True, cwd=ENGINE, env=env)
@@ -625,15 +642,18 @@ def world():
         if nearby:
             ids = [re.sub(r"[^a-zA-Z0-9_.-]", "?", r["id"])[:80] for r in nearby[:8]]
             note = f" 落点预检盒有 {len(nearby)} 处接触，落稳后仍需复看。" + "、".join(ids)
-        return f"{count} 项地形测试，{land} 个传送落点，{reached} 条步行导航，{walked} 条步行离开路线，{bridges} 次双向过桥，{replays} 次地形回放，{crossings} 次路口实走，{drives} 次实驾。" + note
+        return f"{land} 个传送落点，{reached} 条步行导航，{walked} 条步行离开路线，{bridges} 次双向过桥，{replays} 次地形回放，{crossings} 次路口实走，{drives} 次实驾。" + note
 
 
 def main():
     p = argparse.ArgumentParser(description=__doc__)
-    checks = {"inputs": inputs, "geometry": geometry, "world": world}
+    checks = {"inputs": inputs, "geometry": geometry, "world": world, "traverse": traverse}
     modes = p.add_subparsers(dest="mode", required=True)
     for key in checks:
         modes.add_parser(key)
+    part = modes.add_parser("cases", help="按完整地形清单分组运行 Node 用例")
+    part.add_argument("slot", type=int, help="从 0 开始的组号")
+    part.add_argument("total", type=int, help="总组数")
     modes.add_parser("bindings", help="只核对装配与贴面、远景及草根的依赖")
     porch = modes.add_parser("porches", help="指定原表外部门阶，实走到达门口并原路返回")
     porch.add_argument("rows", nargs="+", type=int, help="entrances.json.gz 的 row，可给多个")
@@ -644,7 +664,9 @@ def main():
         msg = porches(args.rows, args.offset, args.out)
     else:
         msg = check_bindings(ENGINE)
-        if args.mode in checks:
+        if args.mode == "cases":
+            msg += " " + cases(args.slot, args.total)
+        elif args.mode in checks:
             msg += " " + checks[args.mode]()
     print(msg)
     if os.environ.get("GITHUB_STEP_SUMMARY"):
