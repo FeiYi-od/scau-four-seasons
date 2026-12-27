@@ -7,7 +7,10 @@ import type {Pack} from '../../src/content/schema'
 // predecessor layer is supplied by each historical atlas fixture.
 export const beforeArt='dbfdd4e2dc8130bd45f9b8f989479c1db3b749ffe3486e4d4e60320767d38755'
 export const beforeRelief='21caa25e851fd8adbbc329be593a752a3e3ab56924a092b7f8acd7d0281aaf7b'
-export const buildingParents=['f7c58873827c3a88d14fbc508f474af27625f85b861c657a1efe82885742aa96']
+export const buildingParents=[
+  'f7c58873827c3a88d14fbc508f474af27625f85b861c657a1efe82885742aa96',
+  '772bce412be6bab7a8c12478181a44d487bd27bfa7a8c465c7b454ca99ba49ff'
+]
 
 export function beforeArtSources(){
   const inputs=loadSources('campus'),source=inputs.find(r=>r.atlas)!

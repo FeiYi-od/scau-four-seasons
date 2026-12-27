@@ -8,6 +8,7 @@ import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {modelRegions} from '../scripts/campus/model-regions'
 import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
+import {treeID,treePoint,treeOrigins} from '../src/adapters/treeIdentity'
 import {surfaceFor} from '../src/content/surface'
 import type {Vec} from '../src/content/schema'
 import {World} from '../src/kernel/world'
@@ -31,7 +32,21 @@ test('Both district assets stream independently and retire their own shell, roof
     assert.equal(cut.render.flatMap(b=>b.drop).reduce((n,[,count])=>n+count,0),render)
     assert.equal(cut.physical.flatMap(b=>b.drop).reduce((n,[,count])=>n+count,0),physical)
     assert.equal(cut.trees?.length,trees)
-    for(const [i,,,,x,y,z] of cut.trees??[]){
+    // Yanshan No.8 placed its west tree first. Shenyuan now uses that spot
+    // for the dining hall. Both previous addresses must point to one tree.
+    for(const [i,ox,oy,oz,x,y,z] of cut.trees??[]){
+      if(asset==='ys8'&&i===6010){
+        assert.deepEqual([ox,oy,oz,x,y,z],[-10680,597,-61930,-10680,473,-63750])
+        const hall=sites.find(r=>r.asset==='ys008')!
+        assert.deepEqual(hall.inheritTrees,[[i,site,cut.sha256]])
+        assert.deepEqual(hall.trees!.find(r=>r[0]===i),[i,x,y,z,-9880,380,-64150])
+        const pos=[...ground.trees.slice(6*i,6*i+3)]
+        assert.deepEqual(pos.map(v=>Math.round(v*100)),[-9880,380,-64150])
+        assert.equal(treeOrigins(ground).get(i)!.owner,hall.asset)
+        for(const id of [treeID(ox/100,oz/100),treeID(x/100,z/100)])assert.deepEqual(treePoint(ground,id),pos)
+        assert(Math.abs(ground.height(pos[0],pos[2])-pos[1])<.02)
+        continue
+      }
       assert(Math.hypot(ground.trees[6*i]-x*.01,ground.trees[6*i+2]-z*.01)<.001)
       assert(Math.abs(y*.01-ground.height(x*.01,z*.01))<.02)
     }

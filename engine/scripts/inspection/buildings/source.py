@@ -48,7 +48,7 @@ def pose(spec):
 
 @dataclass
 class Part:
-    node: int
+    node: int | str
     primitive: int | str
     name: str
     material: int

@@ -234,6 +234,63 @@ test('Paving profiles / distinguish seams from double coverage, even with differ
   assert.throws(()=>wall([[5,0,-1],[9,0,-1],[9,0,-9]],'C'),/Overlapping/)
 })
 
+// A finished street and an adjacent verge can share a WSP block. Build the
+// expected display independently of the runtime grader. Only these two
+// surveyed patches may differ, and neither may touch a paving owner.
+function projectedBed(r:RimBlock,fragment:number,part:Fragment,
+    bed:ReturnType<ReturnType<typeof groundProjection>>){
+  const [page,chunk]=r
+  const seven=page==='45b12c1284970227'&&chunk===20
+  const gym=page==='468c68157665a5e9'&&chunk===19
+  if(!seven&&!gym)return bed
+  const rows=joins.rows.filter(row=>row.page===page&&row.chunk===chunk)
+  assert.equal(rows.length,1)
+  const [row]=rows
+  assert.equal(fragment,seven?10817:9671)
+  assert.equal(row.fragment,fragment)
+  assert.deepEqual(row.frame,part.slice(0,5))
+  const owners=new Set(r[6].map(cmd=>cmd[1]))
+  const replaceable=(face:number,id:number)=>{
+    assert(face>=0&&face<part[0]&&face===id&&!owners.has(id))
+    if(seven)assert(id<1284&&(id<79||id>81))
+  }
+  const position=bed.position.slice()
+  const points=new Map<string,number>(),corners=new Set<number>()
+  for(const [k,id,x,y,z,paint,height] of row.corners){
+    replaceable(Math.floor(k/3),id)
+    assert.equal(paint,0x99b76104)
+    assert.deepEqual([...bed.ink.slice(k*4,k*4+4)],source(paint))
+    assert.deepEqual([...bed.position.slice(k*3,k*3+3)],[x,y,z])
+    assert(height<y&&y-height<=(seven?86:40))
+    const key=[x,y,z].join(',')
+    if(points.has(key))assert.equal(height,points.get(key))
+    points.set(key,height)
+    assert(!corners.has(k))
+    corners.add(k)
+    position[k*3+1]=height
+  }
+  assert.equal(corners.size,seven?102:304)
+  assert.equal(points.size,seven?25:50)
+  if(seven){
+    assert.deepEqual(row.fans,[])
+    return {...bed,position}
+  }
+  // The training hall reuses two stone backing faces. Only the first splits;
+  // its two appended triangles share the original picking address and colour.
+  assert.deepEqual(row.fans.map(f=>[f[0],f.length]),[[348,39],[350,21]])
+  for(const [face,id,paint,...xyz] of row.fans){
+    replaceable(face,id)
+    assert.equal(paint,0xaeaa9900)
+    assert.deepEqual([...bed.ink.slice(12*face,12*face+12)],Array(3).fill(source(paint)).flat())
+    assert.deepEqual([...position.slice(9*face,9*face+9)],xyz.slice(0,9))
+    position.set(xyz.slice(9,18),face*9)
+  }
+  const stone=bed.ink.slice(12*348,12*349)
+  return {position:new Int16Array([...position,...row.fans[0].slice(21)]),
+    ink:new Uint8Array([...bed.ink,...stone,...stone]),
+    parents:new Uint32Array([...(bed.parents??[]),348])}
+}
+
 test('Paving profiles / every installed cut partitions its own bed exactly with disjoint returns',t=>{
   const active=blocks.filter(row=>row[7])
   const mount=(rows:RimBlock[])=>using(s,{layers:using(s.layers!,{relief:using(layer,{
@@ -271,37 +328,10 @@ test('Paving profiles / every installed cut partitions its own bed exactly with 
       const r=targets.get(chunk)
       if(!r)continue
       if(terminal){
-        // At No. 7 the paving shares a block with grass. Independently replay
-        // only the surveyed grass heights, then compare every rendered corner.
-        const expected=now.position.slice()
-        if(page==='45b12c1284970227'&&chunk===20){
-          const rows=joins.rows.filter(row=>row.page===page&&row.chunk===chunk)
-          assert.equal(rows.length,1)
-          const [row]=rows
-          assert.equal(fragment,10817)
-          assert.equal(row.fragment,fragment)
-          assert.deepEqual(row.fans,[])
-          assert.equal(row.corners.length,102)
-          const points=new Map<string,number>(),corners=new Set<number>()
-          for(const [k,id,x,y,z,paint,height] of row.corners){
-            assert.equal(Math.floor(k/3),id)
-            assert(id>=0&&id<1284&&(id<79||id>81))
-            assert.equal(paint,0x99b76104)
-            assert.deepEqual([...now.ink.slice(k*4,k*4+4)],source(paint))
-            assert.deepEqual([...now.position.slice(k*3,k*3+3)],[x,y,z])
-            assert(height<y&&y-height<=86)
-            const key=[x,y,z].join(',')
-            if(points.has(key))assert.equal(height,points.get(key))
-            points.set(key,height)
-            corners.add(k)
-            expected[k*3+1]=height
-          }
-          assert.equal(corners.size,102)
-          assert.equal(points.size,25)
-        }
-        assert.deepEqual(terminal.position,expected,page+'/'+chunk+' rendered corners')
-        assert.deepEqual(terminal.ink,now.ink,page+'/'+chunk+' rendered colour')
-        assert.deepEqual(terminal.parents,now.parents,page+'/'+chunk+' pick addresses')
+        const expected=projectedBed(r,fragment,part,now)
+        assert.deepEqual(terminal.position,expected.position,page+'/'+chunk+' rendered corners')
+        assert.deepEqual(terminal.ink,expected.ink,page+'/'+chunk+' rendered colour')
+        assert.deepEqual(terminal.parents,expected.parents,page+'/'+chunk+' pick addresses')
       }
       remaining.delete(r)
       const panels=rimPanels(after.layers!.relief,block)!,ids=new Set(r[7]!.slice(1))

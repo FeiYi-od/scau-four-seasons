@@ -331,6 +331,43 @@
       "note": "FeiYi-od · PR 30。沿用西、东入口的场地版。北坎和照片推定纵坡另存研究稿。"
     },
     {
+      "id": "history-ls017",
+      "name": "十七号楼（公共管理学院）",
+      "area": "history",
+      "codes": [
+        "LS-017"
+      ],
+      "collection": "十七号楼（公共管理学院）",
+      "asset": "ls017",
+      "owner": "district.ls017",
+      "anchors": [
+        "district.ls017.arrival"
+      ],
+      "source": "src/districts/history/buildings/LS-017.glb.xz",
+      "sha256": "995e1855dc5e11045abee6f169387311c9c2e90a5f9c3d9b6f0818a1a8291e4f",
+      "glbSHA256": "009d62b36c96762cfa2defea0550e3a52e28b41896c020d10e974ce782704f18",
+      "digest": "09d734720a1728e90eadf9ef23a2a7abfba687fcdfcc4880863f6859a95c177d",
+      "bytes": 7011,
+      "objects": 131,
+      "status": "installed",
+      "bounds": [
+        [
+          -652.1138,
+          -0.71004,
+          -5.42409
+        ],
+        [
+          -596.21766,
+          17.43996,
+          58.1618
+        ]
+      ],
+      "parcel": "875393865",
+      "note": "历史建筑区 875393865，公共管理学院。南翼四层与东、北三层由同一 C 形轮廓定位。保留门间柱、门厅与双门洞，4+12+3 级级高按现役坡面校准，下坪接入原 860508651。北、东侧部分外窗为原作推断。",
+      "buildingGroup": "campusstudy",
+      "occupancy": "exterior-model"
+    },
+    {
       "id": "history-thirteen",
       "name": "十三号楼 · 校友会",
       "area": "history",
@@ -512,6 +549,80 @@
       "occupancy": "exterior-model"
     },
     {
+      "id": "huashan-hs031",
+      "name": "第一教学大楼（八号楼）",
+      "area": "huashan",
+      "codes": [
+        "HS-031"
+      ],
+      "collection": "第一教学大楼（八号楼）",
+      "asset": "hs031",
+      "owner": "district.hs031",
+      "anchors": [
+        "district.hs031.arrival"
+      ],
+      "source": "src/districts/huashan/buildings/HS-031.glb.xz",
+      "sha256": "b8582307b10a9fa254326ba785612cf68c967b0f8bfd53e1e206644d57d215bc",
+      "glbSHA256": "4a16760a74be7ae078b0471ea12e751da7a10db7280200116f3efc9fb0388fa0",
+      "digest": "2a1cd9b65cb90a55d917639c0430d190e1f86848ca13492ca248c509bfe76dc2",
+      "bytes": 3003,
+      "objects": 51,
+      "status": "installed",
+      "bounds": [
+        [
+          -882.82055,
+          -1.28,
+          -229.19757
+        ],
+        [
+          -773.2171,
+          27.97,
+          -161.31965
+        ]
+      ],
+      "parcel": "614119192",
+      "note": "入口按第一教学楼（八号楼）南门原件。中央双扇通浅门厅，内梯后段无贯通净高。七阶向门廊内收1.40米，级高和进深不变。按既有地面裁接花岗岩前坪，避开884012014车道、884012015外阶与现树。保留既有广场远端和外阶，未叠加像座，北面和西面局部依窗列推断。",
+      "buildingGroup": "campusstudy",
+      "occupancy": "exterior-model"
+    },
+    {
+      "id": "huashan-hs032",
+      "name": "十一号楼（艺术学院音乐楼）",
+      "area": "huashan",
+      "codes": [
+        "HS-032"
+      ],
+      "collection": "十一号楼（艺术学院音乐楼）",
+      "asset": "hs032",
+      "owner": "district.hs032",
+      "anchors": [
+        "district.hs032.arrival"
+      ],
+      "source": "src/districts/huashan/buildings/HS-032.glb.xz",
+      "sha256": "007541905d4ea9f5ea471ce40b50d96bdd3db8f112e96804900645013367fe9a",
+      "glbSHA256": "1980501bc58f0a28fe32f416a6e79881532fbd17fc463a50f1c07c19c4965585",
+      "digest": "9fe28bcf473faf6b822471ec73fc1a8a8c4e9efb5d1db2a03a55b6037665f8b0",
+      "bytes": 3687,
+      "objects": 66,
+      "status": "installed",
+      "bounds": [
+        [
+          -785.42279,
+          5.711,
+          -261.70229
+        ],
+        [
+          -726.7003,
+          23.041,
+          -232.93089
+        ]
+      ],
+      "parcel": "614119186",
+      "note": "华山十一号楼，614119186。主楼三层、两翼两层与南廊花格门按原稿。保留实证红砖三级及原混凝土上阶；依实地高差接至 875393847 原梯。门斗为封闭外景。",
+      "buildingGroup": "campusstudy",
+      "occupancy": "exterior-model"
+    },
+    {
       "id": "huashan-hs037",
       "name": "食品学院楼",
       "area": "huashan",
@@ -546,6 +657,43 @@
       "parcel": "8504759",
       "note": "食品学院楼。8504759 对应六层中塔、南弧双翼和两内院。门廊依原弧线保留三道石阶，前坪取原石材铺面中央一段，沿现地收口，不覆校园道路。北面与西低层部分依窗列推断，玻璃门内未测，不作通道。门前铺装仅延伸至黄河西路人行道，原树移至步道东侧。",
       "buildingGroup": "huashancore",
+      "occupancy": "exterior-model"
+    },
+    {
+      "id": "huashan-hs042",
+      "name": "第二教学大楼（35号楼）",
+      "area": "huashan",
+      "codes": [
+        "HS-042"
+      ],
+      "collection": "第二教学大楼（35号楼）",
+      "asset": "hs042",
+      "owner": "district.hs042",
+      "anchors": [
+        "district.hs042.arrival"
+      ],
+      "source": "src/districts/huashan/buildings/HS-042.glb.xz",
+      "sha256": "25f97c72924775ed7b69c87bddbb2d107df181337839a96faa22fc323c3d1674",
+      "glbSHA256": "72b6526bb94ac129bebefc9efc9d58d4f761deffb0f154fb8a9987821b98c798",
+      "digest": "9b46db77ac2c8073379789a3661505b56308cd772593cd2c66c36bc1fb382ffa",
+      "bytes": 3400,
+      "objects": 57,
+      "status": "installed",
+      "bounds": [
+        [
+          -1194.77568,
+          0.47,
+          -176.92622
+        ],
+        [
+          -1122.86677,
+          25.47,
+          -126.2636
+        ]
+      ],
+      "parcel": "362332924",
+      "note": "第二教学大楼。362332924 北街双弧与南廊分层，两翼红梯、碑和花池取原件。南廊地坪较现地高约四分之一米，原九阶露出上两级，保留其原标高并接齐门台。北栅与南侧玻璃均为实体。院内局部依窗列推断，原路网和邻楼不改。",
+      "buildingGroup": "campusstudy",
       "occupancy": "exterior-model"
     },
     {
@@ -619,6 +767,43 @@
           -628.7981417941886
         ]
       ]
+    },
+    {
+      "id": "qilin-north-qb020",
+      "name": "温氏综合训练馆",
+      "area": "qilin_north",
+      "codes": [
+        "QB-020"
+      ],
+      "collection": "温氏综合训练馆",
+      "asset": "qb020",
+      "owner": "district.qb020",
+      "anchors": [
+        "district.qb020.arrival"
+      ],
+      "source": "src/districts/qilin_north/buildings/QB-020.glb.xz",
+      "sha256": "fed57e8a33508b7bfcae792874485ca0c446d25d52e050b625a70030f7536006",
+      "glbSHA256": "34431c0f2d1ae6ecf2b272cfce26920a56e053f843f8901b7a70b0b360302793",
+      "digest": "ce1c01f65ed48d3d47c920b0cec539047c017828ad10a99b9fafa2ac8850caaa",
+      "bytes": 6400,
+      "objects": 133,
+      "status": "installed",
+      "bounds": [
+        [
+          1283.33346,
+          -18.4186,
+          -368.32323
+        ],
+        [
+          1336.8938,
+          6.86,
+          -315.95207
+        ]
+      ],
+      "parcel": "1091015028",
+      "note": "启林北综合训练馆，现名温氏综合训练馆。按竣工规划、冠名前后照片和东北角配准。西入口经花岗岩踏步至双柱内门廊，门后室内未开放。",
+      "buildingGroup": "campusstudy",
+      "occupancy": "exterior-model"
     },
     {
       "id": "qilin-sichuang36",
@@ -938,6 +1123,43 @@
       ],
       "parcel": "1159609638",
       "note": "复用原作坡地台基与西山墙门牌，保留 37 栋半圆连廊的开敞端头。"
+    },
+    {
+      "id": "songshan-ss003",
+      "name": "生命科学学院大楼",
+      "area": "songshan",
+      "codes": [
+        "SS-003"
+      ],
+      "collection": "生命科学学院大楼",
+      "asset": "ss003",
+      "owner": "district.ss003",
+      "anchors": [
+        "district.ss003.arrival"
+      ],
+      "source": "src/districts/songshan/buildings/SS-003.glb.xz",
+      "sha256": "31c28ac0db35e2bc23a3345059ae16f4f1a63bbb0f2b262f8cc66bc080b8fe63",
+      "glbSHA256": "9c2748678daedd07f93ca9575e38991e679e84353648da7e4de38c80c2ad93f5",
+      "digest": "ca569bef770f7b36f9c43314ae62d88d711673db76e11c347ffb9e0c0efc083c",
+      "bytes": 14521,
+      "objects": 337,
+      "status": "installed",
+      "bounds": [
+        [
+          123.69016,
+          -6.23,
+          -206.36735
+        ],
+        [
+          231.94605,
+          30.87,
+          -145.7794
+        ]
+      ],
+      "parcel": "1005782929",
+      "note": "嵩山生命科学学院大楼。两翼和挑空连桥按 1005782929 的实测轮廓，北通道接两段花岗岩台阶、喷泉和南楼主门廊。南侧、东侧底层与内院缺近景，未开放室内。",
+      "buildingGroup": "campusstudy",
+      "occupancy": "exterior-model"
     },
     {
       "id": "south-arbgate",
@@ -1744,6 +1966,80 @@
       ],
       "parcel": "1147537340",
       "note": "Qiongkura · PR 38。按紫薇路北侧 YS-019 轮廓配准，门前接坡按游戏地形调整。二楼三套展陈择一显示，室内动线为推定。九楼报告厅仅保留在原稿。"
+    },
+    {
+      "id": "yanshan-ys002",
+      "name": "园艺楼（园艺学院，79号楼）",
+      "area": "yanshan",
+      "codes": [
+        "YS-002"
+      ],
+      "collection": "园艺楼（园艺学院，79号楼）",
+      "asset": "ys002",
+      "owner": "district.ys002",
+      "anchors": [
+        "district.ys002.arrival"
+      ],
+      "source": "src/districts/yanshan/buildings/YS-002.glb.xz",
+      "sha256": "0ff567e38f187e461be4b8185da504540b427cba19e2bfcde84c6826c89b4ceb",
+      "glbSHA256": "d70ba0a41c20c61224dbbc932c65172a6403235981e4812a7899bfae38dc07de",
+      "digest": "a4d33d18e3dc9995c124af452c7b45a14259246bd1fc0e60d5032b8f34764b86",
+      "bytes": 2485,
+      "objects": 37,
+      "status": "installed",
+      "bounds": [
+        [
+          181.58757,
+          -9.18477,
+          -489.15
+        ],
+        [
+          266.91998,
+          32.01523,
+          -374.17617
+        ]
+      ],
+      "parcel": "400487949",
+      "note": "永根路西北门的花岗岩门槛、院落、南圆塔及北报告厅按原模型定位。现地向外上坡，仅沿源首级深度接坡，止于玻璃前。北厅外露屋面取白色压盖，未把内嵌层作落脚面。",
+      "buildingGroup": "campusstudy",
+      "occupancy": "exterior-model"
+    },
+    {
+      "id": "yanshan-ys008",
+      "name": "莘园饭堂",
+      "area": "yanshan",
+      "codes": [
+        "YS-008"
+      ],
+      "collection": "莘园饭堂",
+      "asset": "ys008",
+      "owner": "district.ys008",
+      "anchors": [
+        "district.ys008.arrival"
+      ],
+      "source": "src/districts/yanshan/buildings/YS-008.glb.xz",
+      "sha256": "5f404e266244b1fcc0b54e8e38e455f1f6108fde1b3387f4ee480df62de71dbe",
+      "glbSHA256": "5a49b93175095c47a860a6aa3c90b55473e9510f62ed05f2beecf04e8d3c9bab",
+      "digest": "369b8782b52c4bd59bf348cbe84d47a4059c89fc550bde24087a21dac2b1a1ba",
+      "bytes": 5762,
+      "objects": 104,
+      "status": "installed",
+      "bounds": [
+        [
+          -201.01748,
+          1.902,
+          -684.26059
+        ],
+        [
+          -59.81397,
+          17.87167,
+          -631.27437
+        ]
+      ],
+      "parcel": "613936879",
+      "note": "莘园南廊、三级石阶及东西双跑外梯沿原件定位。上端踏步接至二楼原后板，南门及春晖园止于玻璃前。前坪只取原地砖中块，保留行道树开口与道路边界。北侧后勤和未核实室内不作穿行入口。",
+      "buildingGroup": "campusstudy",
+      "occupancy": "exterior-model"
     }
   ]
 }

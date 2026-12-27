@@ -14,7 +14,8 @@ import {Roadbed,type RoadbedSpec} from './roadbed'
 import {SiteFit,paintBytes,type SiteFitSpec} from './siteFit'
 import {SiteCuts,type SiteCut,type Renewal} from './siteCuts'
 import {withDingyingRoof} from './dingyingRoof'
-import {withAnnexRoof} from './infoLouvers'
+import {withAnnexRoof,withRoofSpans} from './infoLouvers'
+import art24Roof from './art24Roof.json'
 import {Elevations,type ElevationSpec} from './elevation'
 import {Finishes,type FinishHeader} from './finishes'
 import {surfaces,type Surface} from './materials'
@@ -163,6 +164,10 @@ export class ContactLayers{
       const {header,bytes}=packets[i]
       const section={ref:refs[i],header,bytes}
       const at=check(section,sources)
+      if(header.name==='art24'&&Array.isArray(header.placements)){
+        header.placements=withRoofSpans(section.ref.sha256,header.geometry,header.placements,
+          art24Roof,'history-art-college-24','art24','613986253')
+      }
       if(header.name==='central'&&Array.isArray(header.placements)){
         header.placements=withAnnexRoof(section.ref.sha256,header.geometry,header.placements)
         header.placements=withDingyingRoof(section.ref.sha256,header.geometry,header.placements)
@@ -290,9 +295,7 @@ export class ContactLayers{
     }
     if(this.roadbed&&this.cuts){
       this.arcade?.verifyCuts(this.cuts.all)
-      const used=new Set(this.cuts.all.flatMap(s=>s.render.map(b=>b.page+'/'+b.chunk)))
-      for(const b of this.roadbed.spec.render??[])if(used.has(b.page+'/'+b.chunk))
-        throw Error('Conflicting roadbed render block '+b.page+'/'+b.chunk)
+      this.cuts.verifyRoadbed(this.roadbed.spec.render??[])
     }
   }
   /** Streamed physics and read-only inspection use the same lookup.
