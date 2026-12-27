@@ -18,6 +18,7 @@ export type ModHost = {
   notice:(text:string)=>void
   shared:(id:string)=>ModInstance
   exit:()=>void
+  reportFailure:(error:unknown)=>void
 }
 export type ModInstance = {
   dispose():void

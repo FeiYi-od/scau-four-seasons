@@ -12,7 +12,7 @@ const item=(id:string,mode:Listing['mode'],requires:string[]=[]):Listing=>({
 })
 const lib=item('test.library','library'),a=item('test.a','local',[lib.id]),b=item('test.b','solo',[lib.id])
 const convoy=item('campus.convoy','room')
-function setup(){
+function setup(onMount?:(row:Listing,instance:ModInstance,host:ModHost)=>void){
   const downloads:string[]=[],log:string[]=[],catalog=[a,b,lib,convoy]
   const state={library:empty(),locked:false,fail:false,lease:false,keys:[] as string[],exits:0}
   const services={
@@ -27,13 +27,16 @@ function setup(){
       return {css:'',activate:(host:ModHost):ModInstance=>{
         log.push('+'+r.id)
         for(const key of r.requires)assert.ok(host.shared(key))
-        return {dispose(){log.push('-'+r.id)},launch(){log.push('>'+r.id)},stop(){state.exits++}}
+        const instance={dispose(){log.push('-'+r.id)},launch(){log.push('>'+r.id)},stop(){state.exits++}}
+        onMount?.(r,instance,host)
+        return instance
       }}
     }
   }
-  const host={world:{rhythm:{},actor:{},state:{}},hud:{dismissForApp(){}},view:{}} as unknown as ModHost
+  const host={notice:(text:string)=>log.push(text),world:{rhythm:{},actor:{},state:{}},hud:{dismissForApp(){}},view:{}} as unknown as ModHost
   const make=()=>new ModSpace(catalog,host,{},{
     get sharedLocked(){return state.locked},
+    leaveOnSharedFailure(){state.locked=false;log.push('leave')},
     setSharedMods(rows){state.keys=rows.map(row=>row[0])},
     async withLocalActivity(run){return run()},
     acquireLocalActivity(){state.lease=true;return ()=>{state.lease=false}}
@@ -112,4 +115,100 @@ test('repairing a failed shared component restores all enabled owners',async()=>
   assert.ok(reloaded.status().apps.slice(0,2).every(row=>row.stale&&!row.active))
   await reloaded.api.install(a.id)
   assert.ok(reloaded.status().apps.slice(0,2).every(row=>row.active&&!row.stale))
+})
+
+test('joining before disk restore does not briefly register a local bag or its library',async()=>{
+  const {mods,state,make,log}=setup()
+  await mods.api.install(a.id)
+  log.length=0
+  state.locked=true
+  const next=make()
+  await next.restore()
+  assert(next.status().apps[0].enabled&&!next.status().apps[0].active)
+  assert.deepEqual(log,[])
+  state.locked=false
+  next.update(.016)
+  assert.deepEqual(log,['+'+lib.id,'+'+a.id])
+})
+
+test('broken activation releases its orphan library, retry mounts cleanly',async()=>{
+  let fail=true
+  const {mods,log}=setup(row=>{if(fail&&row.id===a.id)throw Error('activation')})
+  await assert.rejects(mods.api.install(a.id),/activation/)
+  assert(log.includes('-'+lib.id))
+  assert.equal(mods.status().apps[0].active,false)
+  fail=false
+  await mods.api.install(a.id)
+  assert.equal(mods.status().apps[0].active,true)
+  assert.equal(log.filter(event=>event==='+'+lib.id).length,2)
+})
+
+for(const hook of ['beforeStep','afterStep','draw','handle'] as const){
+  test('a failed '+hook+' releases exclusive controls, restores siblings and does not corrupt storage',async()=>{
+    let fail=true
+    const {mods,state,log}=setup((row,instance)=>{
+      if(fail&&row.id===b.id)instance[hook]=()=>{throw Error('broken '+hook)}
+    })
+    await mods.api.install(a.id)
+    await mods.api.install(b.id)
+    const saved=structuredClone(state.library)
+    mods.api.launch(b.id)
+    assert.equal(state.lease,true)
+    if(hook==='draw')mods.update(.016)
+    else if(hook==='handle')assert(mods.handle('confirm'))
+    else if(hook==='beforeStep')mods.beforeStep()
+    else mods.afterStep([])
+    assert.equal(mods.api.status().running,null)
+    assert.equal(state.lease,false)
+    assert.equal(state.exits,1)
+    assert.equal(log.filter(e=>e==='-'+b.id).length,1)
+    const [first,second]=mods.status().apps
+    assert(first.active&&!second.active&&second.stale)
+    assert.deepEqual(state.library,saved)
+    fail=false
+    await mods.api.install(b.id)
+    assert(mods.status().apps[1].active)
+    mods.api.launch(b.id)
+    mods.api.stop()
+    assert(!state.lease)
+  })
+}
+
+test('a shared failure leaves only a room with affected rules, stale callbacks cannot close a new session',async()=>{
+  const hosts:ModHost[]=[]
+  const {mods,state,log}=setup((row,_,host)=>{if(row.id===convoy.id)hosts.push(host)})
+  await mods.api.install(convoy.id)
+  await mods.api.disable(convoy.id)
+  await mods.api.enable(convoy.id)
+  state.locked=true
+  mods.update(.016)
+  hosts[0].reportFailure(Error('late callback'))
+  assert(state.locked&&mods.status().apps.at(-1)?.active)
+  hosts[1].reportFailure(Error('lost convoy'))
+  assert.equal(state.locked,false)
+  assert.deepEqual(state.keys,[])
+  assert(log.indexOf('leave')<log.lastIndexOf('-'+convoy.id))
+  assert.equal(log.filter(event=>event==='leave').length,1)
+})
+
+test('a library failure skips stale callbacks in the same frame and preserves a healthy room',async()=>{
+  let wrong=0
+  const {mods,state}=setup((row,instance)=>{
+    if(row.id===lib.id)instance.draw=()=>{throw Error('bad library')}
+    if(row.id===b.id)instance.draw=()=>{wrong++}
+    if(row.id===convoy.id)instance.status=()=>({unclonable:()=>{}})
+  })
+  await mods.api.install(b.id)
+  await mods.api.install(convoy.id)
+  state.locked=true
+  mods.update(.016)
+  assert.equal(wrong,0)
+  const status=mods.status()
+  assert(status.roomLocked&&status.apps[1].stale)
+  assert(status.apps.at(-1)?.active)
+  assert.equal(status.apps.at(-1)?.session,null)
+  state.locked=false
+  mods.update(.016)
+  await mods.api.uninstall(b.id)
+  assert.equal(mods.status().storageBytes,convoy.bytes)
 })

@@ -10,7 +10,8 @@ type Services={
   read:typeof decode
 }
 type Source=ModCode&{css:string}
-type Hooks=Omit<ModHost,'shared'|'exit'>
+type Hooks=Omit<ModHost,'shared'|'exit'|'reportFailure'>
+type Live=[id:string,instance:ModInstance]
 type Job={id:string,done:number,total:number,abort?:AbortController}
 export type Change='install'|'enable'|'disable'|'uninstall'
 const problem=(e:unknown)=>e instanceof Error?e.message:'应用暂时不可用'
@@ -27,12 +28,12 @@ export class ModSpace{
   private error=''
   private job?:Job
   private menu=new Map<string,Listing>()
-  private ticks:ModInstance[]=[]
-  private after:ModInstance[]=[]
-  private frames:ModInstance[]=[]
+  private ticks:Live[]=[]
+  private after:Live[]=[]
+  private frames:Live[]=[]
   change=()=>{}
   constructor(readonly catalog:readonly Listing[],private hooks:Hooks,private physics:unknown,
-    private room?:Pick<CampusRoom,'sharedLocked'|'setSharedMods'|'withLocalActivity'|'acquireLocalActivity'>,
+    private room?:Pick<CampusRoom,'sharedLocked'|'setSharedMods'|'withLocalActivity'|'acquireLocalActivity'|'leaveOnSharedFailure'>,
     private service:Services={store:localStore(hooks.world.def?.id??'campus'),fetch:download,read:decode}){
     for(const row of catalog)this.menu.set(row.id,row)
   }
@@ -66,6 +67,8 @@ export class ModSpace{
           catch(e){this.failed.set(part.id,problem(e));break}
         }
       }
+      // Joining from an invite may finish before storage has opened.
+      this.inRoom=!!this.room?.sharedLocked
       this.sync()
     }catch(e){this.error=problem(e)}
   }
@@ -77,13 +80,18 @@ export class ModSpace{
       document.head.append(style);this.styles.set(row.id,style)
     }
     try{
-      const instance=source.activate({...this.hooks,
+      let instance:ModInstance
+      instance=source.activate({...this.hooks,
+        reportFailure:error=>{
+          // Late callbacks from a previous installation have no authority.
+          if(instance&&this.active.get(row.id)===instance)this.isolate(row.id,error)
+        },
         shared:id=>{
           const api=this.active.get(id)
           if(!api||!row.requires.includes(id))throw Error('未声明的共享组件')
           return api
         },
-        exit:()=>{if(this.running===row.id)this.finish()}
+        exit:()=>{if(this.running===row.id&&this.active.get(row.id)===instance)this.finish()}
       })
       this.active.set(row.id,instance)
     }catch(e){this.styles.get(row.id)?.remove();this.styles.delete(row.id);throw e}
@@ -112,14 +120,37 @@ export class ModSpace{
       if(!this.ready(row))continue
       try{this.mount(row)}catch(e){this.failed.set(id,problem(e))}
     }
-    const live=[...this.active.values()]
-    this.ticks=live.filter(a=>a.beforeStep)
-    this.after=live.filter(a=>a.afterStep)
-    this.frames=live.filter(a=>a.draw)
+    // Activation can fail after the last dependency has mounted. A
+    // library without any live consumer must not keep ticking or drawing.
+    for(const id of this.active.keys()){
+      if(this.menu.get(id)?.mode==='library'&&!this.catalog.some(row=>this.mounted(row)&&row.requires.includes(id)))
+        this.unmount(id)
+    }
+    const live=[...this.active]
+    this.ticks=live.filter(([,a])=>a.beforeStep)
+    this.after=live.filter(([,a])=>a.afterStep)
+    this.frames=live.filter(([,a])=>a.draw)
     if(this.room&&!this.room.sharedLocked){
       const keys=this.catalog.filter(r=>r.mode==='room'&&this.mounted(r))
       this.room.setSharedMods(keys.map(r=>[r.id,r.version,r.digest]))
     }
+  }
+  // Isolate a broken hook at the mod boundary. Do not rewrite the user's
+  // installation, inventory or saved game. Reinstall retries the failed bytes.
+  private isolate(id:string,error:unknown){
+    if(!this.active.has(id))return
+    const affected=(row:Listing)=>row.id===id||row.requires.includes(id)
+    this.failed.set(id,problem(error))
+    this.error=problem(error)
+    const shared=this.room?.sharedLocked&&this.catalog.some(row=>row.mode==='room'&&this.mounted(row)&&affected(row))
+    if(shared){
+      this.room!.leaveOnSharedFailure()
+      this.inRoom=!!this.room?.sharedLocked
+    }
+    if(this.running&&affected(this.app(this.running)))this.stop()
+    else{this.sync();this.change()}
+    const name=this.menu.get(id)!.title
+    this.hooks.notice(shared?name+' 已暂停，已退出同行':name+' 已暂停，可在应用空间修复')
   }
   // Poll just the connection flag. Never clone frames or touch storage in a tick.
   update(dt:number){
@@ -129,13 +160,29 @@ export class ModSpace{
       if(locked&&this.running)this.stop()
       this.sync();this.change()
     }
-    for(const item of this.frames)item.draw!(dt)
+    for(const [id,item] of this.frames){
+      if(this.active.get(id)!==item)continue
+      try{item.draw!(dt)}catch(e){this.isolate(id,e)}
+    }
   }
-  beforeStep(){for(const item of this.ticks)item.beforeStep!()}
-  afterStep(events:readonly Fact[]){for(const item of this.after)item.afterStep!(events)}
+  beforeStep(){
+    for(const [id,item] of this.ticks){
+      if(this.active.get(id)!==item)continue
+      try{item.beforeStep!()}catch(e){this.isolate(id,e)}
+    }
+  }
+  afterStep(events:readonly Fact[]){
+    for(const [id,item] of this.after){
+      if(this.active.get(id)!==item)continue
+      try{item.afterStep!(events)}catch(e){this.isolate(id,e)}
+    }
+  }
   handle(action:string){
-    if(this.running)return this.active.get(this.running)?.handle?.(action)??false
-    for(const item of this.active.values())if(item.handle?.(action))return true
+    const running=this.running
+    for(const [id,item] of this.active){
+      if(running&&running!==id)continue
+      try{if(item.handle?.(action))return true}catch(e){this.isolate(id,e);return true}
+    }
     return false
   }
   private finish(){
@@ -252,15 +299,22 @@ export class ModSpace{
       const item=this.record(row.id)
       const parts=this.dependencies(row)
       const shared=parts.slice(0,-1).map(r=>({id:r.id,title:r.title,installed:this.current(r),bytes:r.bytes}))
+      // A malformed status response must not make the uninstall UI unusable.
+      let session:unknown=null
+      try{session=this.active.get(row.id)?.status?.()??null}catch{}
       return {...row,installed:!!item,enabled:!!item?.enabled,active:this.mounted(row),
         stale:!!item&&!this.ready(row),shared,
         downloadBytes:parts.reduce((sum,r)=>sum+(this.current(r)&&!this.failed.has(r.id)?0:r.bytes),0),
-        session:this.active.get(row.id)?.status?.()??null}
+        session}
     })
     const j=this.job
-    return structuredClone({apps,storageBytes:this.disk.items.reduce((n,r)=>n+(r.data?.byteLength??0),0),
+    const result={apps,storageBytes:this.disk.items.reduce((n,r)=>n+(r.data?.byteLength??0),0),
       error:this.error,roomLocked:!!this.room?.sharedLocked,running:this.running||null,
-      job:j?{id:j.id,done:j.done,total:j.total,cancellable:!!j.abort}:null})
+      job:j?{id:j.id,done:j.done,total:j.total,cancellable:!!j.abort}:null}
+    try{return structuredClone(result)}catch{
+      for(const row of apps)try{structuredClone(row.session)}catch{row.session=null}
+      return structuredClone(result)
+    }
   }
   readonly api={
     status:()=>this.status(),install:(id:string)=>this.apply('install',id),

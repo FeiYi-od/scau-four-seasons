@@ -31,7 +31,10 @@ export function activate(host:ModHost):ModInstance {
     let timer=0,base:Save|undefined,campus:Save|undefined,log:Recording|undefined
     const camera={first:v.first,zoom:v.zoom,cinema:v.cinema}
     const before=v.onCampusFrame
-    const frame=(dt:number)=>{before?.(dt);running?.draw(dt)}
+    const frame=(dt:number)=>{
+      before?.(dt)
+      try{running?.draw(dt)}catch(e){host.reportFailure(e)}
+    }
     const keys=(ev:KeyboardEvent)=>{
       if(ev.metaKey||ev.altKey||ev.ctrlKey||ev.isComposing||!running)return
       if(!panel.hidden&&ev.code==='Tab'){

@@ -177,6 +177,8 @@ export class CampusRoom{
     document.body.classList.toggle('wl-busy',want)
   }
   get sharedLocked(){return this.link.sharedLocked}
+  // An agreed rule cannot be dropped while still advertising it to peers.
+  leaveOnSharedFailure(){if(this.link.sharedLocked)this.link.leave()}
   setSharedMods(keys:import('./packs').Rules){this.link.setSharedMods(keys)}
   acquireLocalActivity(){
     if(this.panel)throw Error('请先关闭同行面板。')

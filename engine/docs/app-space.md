@@ -62,6 +62,12 @@ await api.uninstall(id)
 
 `status()` 给出拷贝，可查看 apps、storageBytes、running、roomLocked、job 和 error。应用行包含 installed、enabled、active、stale、shared、downloadBytes、session。enabled 表示本机偏好，active 表示当前已挂载。联机和独立场景会暂停不适用的应用。下载可调用 `cancel()`，独立活动用 `stop()` 结束。离线版本用 `await api.importFile(id, file)` 导入用户选定的 Blob。清单外的标识和直接安装内部共享组件都被拒绝。
 
+## 应用异常与恢复
+
+每个应用在 `beforeStep`、`afterStep`、`draw` 和 `handle` 中独立运行。回调抛错时，应用空间会停止这次活动、释放独占输入并停用相关实例。其他可用应用继续运行。共享组件出错会连带暂停使用它的应用。联机规则失效时仅本机退出该房间，避免各端执行不同规则。玩家可以在应用详情里重新安装。处理异常不会清空本机安装偏好和游戏存档。
+
+自行注册的异步回调、视图或定时器发生异常时，捕获后调用 `host.reportFailure(error)`。在 `dispose()` 里移除事件、定时器、场景对象和输入绑定。初始化未完成就失败的资源要在 `activate()` 内清理。应用空间负责调度和回收，无法自动撤回应用已经写入世界的任意修改。返回给 `status()` 的数据应该能被 `structuredClone` 复制。
+
 ## 在 GitHub 投稿
 
 1. 普通地标、任务、互动规则、活动入口沿用 [game/packs](../../game/README.md)。需要执行逻辑的选装应用走引擎 PR。可复用的驾驶、动作、音频、碰撞与存档能力留在核心。不要让核心导入应用入口或附带应用专属素材。联机标识 `campus.convoy` 已保留。
