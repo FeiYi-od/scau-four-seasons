@@ -1,0 +1,182 @@
+/* SPDX-License-Identifier: MIT */
+/* All dimensions belong to the glass, including in a rotated virtual viewport. */
+#handset .app-mark.stock{background:var(--marks) no-repeat;background-size:400% 400%}
+#handset .app-mark.extra,#handset .app-mark.mods{
+  background:linear-gradient(155deg,var(--from,#6cd6b8),var(--to,#006752) 84%);
+  border-radius:24%;transform:scale(.914);box-shadow:inset 0 1px 1px #ffffff65
+}
+#handset :is(.app-mark.mods,.app-mark.extra)>svg{width:100%;height:100%;stroke:none;fill:none;display:block;padding:0}
+#handset .springboard .app-tile{transition:transform .12s ease-out,filter .12s ease-out;touch-action:manipulation}
+#handset .springboard .app-tile:active{transform:scale(.96)}
+#handset .app-tile:focus-visible,#handset .compact-weather:focus-visible{outline:2px solid white;outline-offset:2px;border-radius:12px}
+#handset .app-tile.sleeping .app-mark{filter:grayscale(.6) brightness(.78)}
+#handset .app-tile.sleeping .app-mark::after{content:"";position:absolute;bottom:-2px;right:-3px;width:14px;height:14px;
+  border-radius:50%;box-shadow:0 0 0 1.5px #193234;background:linear-gradient(90deg,transparent 26%,#162632 26% 41%,transparent 41% 59%,#162632 59% 74%,transparent 74%) center / 100% 52% no-repeat,#fff}
+#handset .mod-transfer{display:block;font-size:12px;color:#475e58;padding:2px 0 8px;font-variant-numeric:tabular-nums}
+#handset .mod-button.downloading:before{background:none}
+#handset .mod-button.downloading{display:grid;place-items:center}
+#handset .mod-meter{display:grid;place-items:center;border-radius:50%;width:28px;height:28px;
+ background:conic-gradient(var(--accent) var(--loaded),#cee2dc var(--loaded))}
+#handset .mod-meter:before{content:"";grid-area:1/1;width:22px;height:22px;border-radius:50%;background:white}
+#handset .mod-meter:after{content:"";grid-area:1/1;width:10px;height:10px;border-radius:2.5px;background:var(--accent)}
+#handset .mod-info .mod-confirm p{margin:6px 0 12px}
+#handset .mod-space .mod-link{overflow:hidden}
+#handset .mod-space .mod-link span{overflow:hidden}
+#handset .mod-space .mod-link small{font-variant-numeric:tabular-nums}
+#handset .mod-space .mod-button{font-variant-numeric:tabular-nums;white-space:nowrap}
+#handset .mod-list .mod-link .mod-note{font-weight:550}
+#handset .mod-info footer{overflow-wrap:anywhere}
+#handset .mod-info>p{line-height:1.68}
+#handset .mod-button:not(:disabled):active{transform:scale(.96)}
+/* Keep vertical list scroll native. Accept the horizontal edge gesture
+   before Chromium cancels the pointer sequence on a scroll container. */
+#handset .handset-glass .phone-body{overscroll-behavior:contain;touch-action:pan-y pinch-zoom}
+@media(prefers-reduced-motion:reduce){
+ #handset .springboard .app-tile,#handset .mod-button{transition:none}
+}
+
+/* The weather and campus clock share one line of sight. No panel behind
+   them. All navigation stays in the same columns as new games arrive. */
+#handset .handset-glass .device-wall{object-fit:cover;object-position:50% 26%}
+#handset .handset-glass:has(.launcher-grid>:nth-child(13)) .device-wall{object-position:50% 32%}
+#handset .handset-glass:has(.device-wall.scenic):before{
+  content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+  background:linear-gradient(155deg,#011d33a6,transparent 44%),linear-gradient(transparent 30%,#081a3238 52%,transparent 78%)
+}
+#handset .compact-weather{display:none}
+#handset .device-line:has(.compact-weather){justify-content:flex-end;color:var(--clock-ink)}
+#handset .compact-weather time{visibility:visible!important}
+#handset .springboard{
+  --tile:clamp(33px,min(18.8cqw,9.5cqh),62px);--font:clamp(11px,min(4.5cqw,2.35cqh),14px);
+  display:grid;grid-template-rows:minmax(min-content,1fr) auto auto auto;
+  align-items:center;height:100%;min-height:100%
+}
+#handset[data-page=home] .springboard .phone-clock{
+  display:grid;grid-template-columns:minmax(0,max-content) auto;grid-template-rows:auto auto;
+  gap:1.05cqh 2.4cqw;place-content:center start;justify-items:start;align-self:stretch;
+  color:var(--clock-ink);text-align:left;padding:0 2.7cqw;margin:0;
+  min-width:0;min-height:0;text-shadow:none;overflow:visible
+}
+#handset .springboard .phone-clock time{
+  grid-area:1/1/2/-1;
+  font:450 min(20.2cqw,10.5cqh)/.98 -apple-system,BlinkMacSystemFont,system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;letter-spacing:-.036em;margin-left:-.04em
+}
+#handset .springboard .phone-clock span{
+  min-width:0;max-width:100%;display:flex;gap:1.1cqw;align-items:center;
+  font-size:clamp(11px,4.6cqw,15px);font-weight:560;line-height:1.4;letter-spacing:.01em
+}
+#handset .springboard .phone-clock .home-locale{max-width:40cqw;white-space:nowrap;overflow:hidden}
+#handset .springboard .phone-clock svg{color:inherit;filter:none;flex:none;width:1.13em;height:1.13em;stroke-width:1.8}
+#handset .springboard .phone-clock .home-weather:before{
+  content:"";height:.84em;width:1px;background:currentColor;opacity:.45;margin-right:1.3cqw
+}
+#handset .springboard .suggest{
+  display:grid;max-width:100%;min-width:0;justify-self:start;margin:0 1.6cqw;
+  border-radius:22px;background:#071b3cc2;box-shadow:inset 0 0 0 1px #ffffff24;
+  backdrop-filter:blur(18px) saturate(135%);-webkit-backdrop-filter:blur(18px) saturate(135%)
+}
+#handset .springboard .suggest .row{
+  min-height:clamp(38px,7.2cqh,48px);min-width:0;padding:4px 4cqw;gap:2.3cqw;
+  max-width:100%;color:white;border:0;background:none
+}
+#handset .springboard .suggest .row:active{background:#ffffff26}
+#handset .springboard .suggest .row>svg:first-child{
+  width:clamp(16px,6.5cqw,21px);height:clamp(16px,6.5cqw,21px);
+  padding:0;color:white;background:none;stroke-width:1.85;box-shadow:none;overflow:visible
+}
+#handset .springboard .suggest .row>svg:last-child{width:13px;height:13px}
+#handset .springboard .suggest .row b{font-size:clamp(12px,4.7cqw,15px);font-weight:540}
+#handset .springboard .suggest .row small{font-size:clamp(11px,4cqw,12px);line-height:1.3}
+#handset .springboard .suggest [data-action=back] small{display:none}
+#handset .springboard:has(.launcher-grid>:nth-child(13)) .suggest .row{min-height:clamp(32px,6.8cqh,44px)}
+#handset .springboard:has(.launcher-grid>:nth-child(13)) .phone-clock{padding-bottom:1cqh}
+#handset .springboard .suggest .local-games{display:flex;min-width:0}
+#handset .springboard .suggest .local-games .row{width:50%;padding-inline:8px;gap:5px}
+#handset .springboard .local-games .row+.row{border-left:1px solid #fff4}
+#handset .springboard .local-games .row>svg:last-child{display:none}
+#handset .springboard .app-tile span{text-shadow:0 1px 4px #041632bf,0 1px 2px #04163280;letter-spacing:0}
+#handset .launcher-grid,#handset .launch-dock{
+  display:grid;grid-template-columns:repeat(4,minmax(0,1fr));align-items:center
+}
+#handset .launcher-grid{align-content:center;row-gap:2.4cqh;padding-block:3.1cqh 4.1cqh;margin-inline:-1.6cqw}
+#handset .springboard .app-tile{gap:clamp(2px,.55cqh,4px)}
+#handset .springboard .launch-dock{
+  --tile:clamp(34px,min(18.8cqw,9.4cqh),60px);margin:0 -2cqw;padding:1.35cqh .5cqw;
+  border-radius:clamp(17px,8.7cqw,30px);background:linear-gradient(153deg,#f7ffff48,#f8fbff35);
+  box-shadow:inset 0 1px 0 #ffffff47,inset 0 0 0 1px #ffffff12
+}
+#handset .springboard:has(.launcher-grid>:nth-child(13)){
+  --tile:clamp(31px,min(16.95cqw,8.15cqh),53px)
+}
+#handset .launcher-grid:has(>:nth-child(13)){row-gap:1.45cqh;padding-block:2.4cqh 2.7cqh}
+#handset .springboard:has(.launcher-grid>:nth-child(13)) .phone-clock time{font-size:min(18.1cqw,8.7cqh)}
+@media(max-width:670px) and (orientation:portrait){
+  #hud.touch #handset{width:clamp(246px,min(76vw,37.5dvh),325px);height:min(75dvh,153vw,654px)}
+}
+@container case (max-height:545px){
+  #handset .springboard .app-tile{gap:2px}
+  #handset .launcher-grid{row-gap:2cqh;padding-block:2.6cqh 3.1cqh}
+  #handset .launcher-grid:has(>:nth-child(13)){row-gap:1.24cqh;padding-block:1.75cqh 2cqh}
+  #handset .springboard .suggest .row{min-height:36px;padding-block:3px}
+  #handset .springboard .launch-dock{padding-block:1cqh}
+}
+@container case (max-height:465px){
+  #handset .springboard{--font:clamp(10px,4.45cqw,12px)}
+  #handset .springboard:has(.launcher-grid>:nth-child(13)){--tile:clamp(28px,7.55cqh,35px)}
+  #handset .springboard .suggest .row small{display:none}
+  #handset .springboard .suggest .row{min-height:34px}
+  #handset[data-page=home] .springboard .phone-clock{row-gap:.5cqh}
+  #handset .springboard .phone-clock span{line-height:1.2;font-size:11px}
+  #handset .launcher-grid{row-gap:1.3cqh;padding-block:1.85cqh}
+}
+@container case (max-height:400px){
+  #handset .springboard .app-tile{gap:1px}
+  #handset .springboard .launch-dock{padding-block:.35cqh}
+  #handset .launcher-grid:has(>:nth-child(13)){row-gap:.8cqh;padding-block:1cqh 1.53cqh}
+  #handset .springboard .phone-clock time{font-size:9cqh}
+  #handset .springboard:has(.launcher-grid>:nth-child(13)) .phone-clock time{font-size:8.5cqh}
+}
+@container case (max-height:359px){
+  #handset .handset-glass:has(.launcher-grid>:nth-child(13)):after{
+    content:"";position:absolute;inset:0;z-index:-1;pointer-events:none;
+    background:linear-gradient(transparent 15%,#071d4b73 33%,#071d4b22 45%,transparent 65%)
+  }
+  #handset:has(.launcher-grid>:nth-child(13)) .compact-weather{
+    display:flex;justify-content:center;align-items:center;min-width:58px;position:relative;left:-8px;height:28px
+  }
+  #handset:has(.launcher-grid>:nth-child(13)) .device-line{justify-content:space-between}
+  #handset .springboard:has(.launcher-grid>:nth-child(13)){grid-template-rows:auto 1fr auto}
+  #handset[data-page=home] .springboard:has(.launcher-grid>:nth-child(13)) .phone-clock{display:none}
+  #handset .springboard .suggest .row{min-height:32px}
+  #handset .springboard .launch-dock .app-tile{min-height:36px}
+  #handset .launcher-grid:has(>:nth-child(13)){row-gap:1.38cqh;padding-block:1.6cqh}
+}
+@container case (min-height:314px) and (max-height:359px){
+  #handset .springboard:has(.launcher-grid>:nth-child(13)){--tile:9.55cqh}
+  #handset .launcher-grid:has(>:nth-child(13)){row-gap:1.2cqh;padding-block:1.5cqh}
+}
+@container case (max-height:313px){
+  #handset .springboard{--tile:30px;--font:10px}
+  #handset[data-page=home] .springboard .phone-clock{padding-bottom:4px}
+  #handset .springboard .phone-clock time{font-size:8cqh}
+  #handset .launcher-grid{row-gap:1cqh;padding-block:1.4cqh}
+  #handset .handset-glass:has(.launcher-grid>:nth-child(13)) .device-wall{object-position:50% 38%}
+  #handset .springboard .app-tile{gap:0;min-height:40px}
+  #handset .launcher-grid:has(>:nth-child(13)){row-gap:2px;padding-block:3px}
+  #handset .springboard .launch-dock{--tile:31px}
+}
+/* Live activity details live in the phone. A timed score or carriage
+   position shares the minimap corner, including when it is turned off. */
+#hud.immersive #radar.bearing[data-tally]:after{
+  content:attr(data-tally);position:absolute;right:4px;top:4px;pointer-events:none;
+  font:620 11px/1.3 system-ui,sans-serif;font-variant-numeric:tabular-nums;
+  color:#fff;padding:2px 5px;border-radius:5px;background:#071d21b3;white-space:pre
+}
+#handset .activity-now{
+  display:grid;background:var(--surface,#fff);border-radius:16px;overflow:hidden;
+  margin-bottom:12px;box-shadow:0 1px 4px #19352710
+}
+#handset .activity-now .row{min-height:46px;padding:10px 12px}
+#handset .activity-now .row + .row{border-top:1px solid #173d3418}
+#handset .activity-now [data-action=cancel]{color:#a2412d}

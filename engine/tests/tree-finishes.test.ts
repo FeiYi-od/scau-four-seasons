@@ -42,10 +42,10 @@ test('tree kit / paint follows the two measured trunks and the rebuilt verge is 
   // Supplemental trees are sent to the renderer separately from the registry.
   if(surface.west?.court){
     const authored=westTrees(surface.west)
-    assert.equal(newStems.length,68)
+    assert.equal(newStems.length,78)
     assert.equal(authored.length,57+newStems.length)
-    assert.equal(authored.slice(57).filter(t=>t.white>0).length,46)
-    checkNorthBank(surface,authored[118])
+    assert.equal(authored.slice(57).filter(t=>t.white>0).length,55)
+    checkNorthBank(surface,authored[128])
     assert.deepEqual(surface.levels(-981.59,-350.16).map(q=>q.id),['surface.ground.-31.-11'])
     for(const [i,seat] of newStems.entries()){
       const {p,h,white,code}=authored[57+i]

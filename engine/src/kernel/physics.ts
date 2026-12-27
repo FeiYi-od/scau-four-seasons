@@ -167,27 +167,44 @@ export class Physics{
       if(slot)slot.offset=vadd(roundSeat(host,i,advance),offset)
     }
   }
+  private store(id:string,slot?:{carrier:string;offset:Vec}){
+    const o=this.object(id)
+    if(slot){
+      this.stored.set(id,slot)
+      o.sleep();this.moved.delete(id)
+    }else this.stored.delete(id)
+    this.shapes.get(id)!.setEnabled(!slot)
+    o.setEnabled(!slot)
+  }
+  private rebuildDynamic(){
+    this.dynamic.length=0
+    for(const key of this.loose.keys())if(!this.stored.has(key))this.dynamic.push(key)
+  }
+  // An activity can sling a released tool. It cannot block a door or be
+  // picked up a second time. Loaded rounds still belong to that same tool.
+  packTool(id:string,packed:boolean){
+    const slot=this.stored.get(id)
+    if(!this.loose.has(id)||slot&&slot.carrier!=='player'||!!slot===packed)return
+    this.store(id,packed?{carrier:'player',offset:[0,.35,.2]}:undefined)
+    this.rebuildDynamic()
+  }
   loadRounds(host:Entity,spent=0){
     let changed=false
     for(let i=0;i<capacity(host);i++){
       const id=roundId(host.id,i),loaded=i>=spent
       if(loaded===this.stored.has(id))continue
-      const o=this.object(id)
-      if(loaded){
-        this.stored.set(id,{carrier:host.id,offset:roundSeat(host,i)})
-        o.sleep();this.moved.delete(id)
-      }else this.stored.delete(id)
-      this.shapes.get(id)!.setEnabled(!loaded)
-      o.setEnabled(!loaded)
+      this.store(id,loaded?{carrier:host.id,offset:roundSeat(host,i)}:undefined)
       changed=true
     }
     this.moveRounds(host,spent)
-    if(changed){
-      this.dynamic.length=0
-      for(const key of this.loose.keys())if(!this.stored.has(key))this.dynamic.push(key)
-    }
+    if(changed)this.rebuildDynamic()
   }
   readonly wheelieBins=new Set<string>()
+  // A mirrored train keeps its real colliders, but only its driver can
+  // advance or reattach those bodies. Loose bins remain pushable.
+  readonly remoteBins=new Set<string>()
+  readonly movedBins=new Set<string>()
+  occupiedBin?:string
   readonly mutable:string[]=[]
   private queue=new R.EventQueue(true)
   private walk=this.world.createCharacterController(.012)
@@ -477,7 +494,7 @@ export class Physics{
     if(parts){
       const sections=parts.map(piece=>{
         const collider=this.world.createCollider(piece.setFriction(Math.max(contact.friction,.72))
-          .setRestitution(e.ride!.basket?.08:contact.restitution),obj)
+          .setRestitution(e.ride?.basket?.08:contact.restitution),obj)
         this.names.set(collider.handle,e.id)
         return collider
       })
@@ -626,7 +643,7 @@ export class Physics{
       undefined,undefined,undefined,undefined,
       !movable&&!ignore.length?this.staticHandle:handle=>{
         const id=this.colliderName(handle)
-        return (movable||!this.bodies.has(id))&&!ignore.includes(id)
+        return (movable?!this.stored.has(id):!this.bodies.has(id))&&!ignore.includes(id)
       })
     let d=h?.timeOfImpact??Infinity,id=h?this.id(h.collider):''
     if(this.stream?.pending.size)for(const c of this.stream.pending.near(foot)){
@@ -785,7 +802,7 @@ export class Physics{
     const sweep=(margin:number)=>this.world.castShape(start,player.rotation(),{x:step[0],y:0,z:step[2]},this.person,
       margin,1,false,undefined,undefined,undefined,player,c=>{
         const key=this.id(c)
-        return key!==support.id&&key!==ignore&&!this.steps.has(key)
+        return key!==support.id&&key!==ignore&&!this.steps.has(key)&&!this.stored.has(key)
       })
     // A floor correction may not consume the character controller's skin.
     // Approaching a flank with less than that clearance can make the next
@@ -875,7 +892,7 @@ export class Physics{
       const ids:string[]=[]
       this.world.intersectionsWithShape(obj.translation(),obj.rotation(),nearby,c=>{
         const name=this.id(c)
-        if(name!==ignore&&this.loose.get(name)?.held===false)ids.push(name)
+        if(name!==ignore&&this.loose.get(name)?.held===false&&!this.stored.has(name))ids.push(name)
         return true
       },R.QueryFilterFlags.ONLY_DYNAMIC)
       for(const key of ids)before.set(key,this.velocity(key))
@@ -903,7 +920,7 @@ export class Physics{
     k.computeColliderMovement(this.shapes.get(id)!,xyz(desired),undefined,undefined,c=>{
       const key=this.id(c)
       if(id==='player'?this.steps.has(key):this.ramps.has(key))return false
-      if(key===id||key===ignore||(id==='player'?this.loose.get(key)?.held:key==='player'))return false
+      if(key===id||key===ignore||this.stored.has(key)||(id==='player'?this.loose.get(key)?.held:key==='player'))return false
       if(parting?.includes(key))return false
       if(!this.loose.has(key)){
         first??=key
@@ -975,7 +992,8 @@ export class Physics{
     const w=this.world,skip=this.shapes.get(ignore[solo?1:0])
     w.broadPhase.intersectionsWithShape(w.narrowPhase,w.bodies,w.colliders,xyz(p),rot(q),shape,handle=>{
       const key=this.colliderName(handle)
-      if((!walking||!this.steps.has(key))&&!this.moved.has(key)&&!this.driving.has(key)&&!ignore.includes(key)&&(!mobileOnly||this.bodies.has(key))){
+      // A just-stowed collider may still have a broad-phase proxy.
+      if(!this.stored.has(key)&&(!walking||!this.steps.has(key))&&!this.moved.has(key)&&!this.driving.has(key)&&!ignore.includes(key)&&(!mobileOnly||this.bodies.has(key))){
         result=key;return false
       }
       return true
@@ -1081,7 +1099,7 @@ export class Physics{
       0,1,true,undefined,holding?groups(HELD,65535^PERSON):undefined,undefined,undefined,
       fixed&&!ignore.length&&!walking&&!filter&&!this.moved.size?this.staticHandle:handle=>{
         const k=this.colliderName(handle)
-        return !this.moved.has(k)&&!ignore.includes(k)&&(filter!=='camera'||!this.pedestrians.has(k))&&
+        return !this.stored.has(k)&&!this.moved.has(k)&&!ignore.includes(k)&&(filter!=='camera'||!this.pedestrians.has(k))&&
           (!fixed||!this.bodies.has(k))&&(!walking||!this.steps.has(k))&&
           (!holding||!this.loose.get(k)?.body.isDynamic())
       })

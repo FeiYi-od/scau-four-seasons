@@ -187,7 +187,48 @@ def measure(root, frame, grid, trees, change, moved, probes):
     }, -gap
 
 
-def review(before, after):
+def _west_verge(before, after, source, replay, frame, grid):
+    """Check signed parentage and the real replacement for the retired grass."""
+    from grade_surface import Grade
+    from review_verge import PROBES
+    from street_grade import INK, PART, VERGE
+
+    parents, = [r[-1] for r in source["fans"] if r[:4] == VERGE]
+    retired = {0, 1, 2, 4, 6, 7, 8, 9, 47, 60, 61, 64, 65}
+    buried = read(before / "buried-soil.json")
+    if (buried["layer"]["sha256"] != source["fit"]["campus/sitefit.bin.gz"]
+            or not retired <= {r[3] for r in buried["buried"] if r[:3] == VERGE[:3] and r[4] == INK[3]}):
+        raise ValueError("missing retired verge")
+    for directory, original in ((before, True), (after, False)):
+        blocks = read(directory / "visible.json")
+        j, = [i for i, r in enumerate(blocks) if r[:5] == [*VERGE[:2], 0, *VERGE[2:]]]
+        start = sum(r[-1] for r in blocks[:j])
+        tape = np.memmap(directory / "visible.bin", mode="r", dtype=FACES)
+        part = tape[start:start + blocks[j][-1]]
+        if (read(directory / "fragment-frames.json")["frames"][j][:5] != PART[:5]
+                or retired.intersection(part["face"])):
+            raise ValueError("changed west frame or reinstated verge")
+        rows = np.concatenate([part[part["face"] == face] for face, *_ in parents])
+        spans = [r[1 if original else 2] for r in parents]
+        addresses = np.repeat([r[0] for r in parents], [len(q) // 9 for q in spans])
+        local = replay["verge"] if not original and replay["active"] else np.concatenate(spans)
+        triangles = np.reshape(local, (-1, 3, 3)) * PART[4] + PART[1:4]
+        if (not np.array_equal(rows["face"], addresses) or not np.all(rows["ink"] == INK)
+                or not np.array_equal(rows["p"], triangles.astype("<f4"))):
+            raise ValueError("changed west fan or owner")
+    result = {"retired": len(retired), "parents": len(parents), "faces": len(rows)}
+    if replay["active"]:
+        probes = np.array([[x, 0, z] for x, z in read(PROBES)])
+        probes[:, 1] = Grade(after, frame, grid)(probes)
+        cover = np.reshape(replay["cover"], (-1, 3, 3))
+        current = tree_support(cover, probes, upper=True)[0]
+        if len(current) != 16 or not np.isfinite(current).all() or np.max(abs(current)) > .04:
+            raise ValueError("visible west apron diverged from the standing surface")
+        result.update(apronFaces=len(cover), fitted=metrics(current))
+    return result
+
+
+def review(before, after, *, stage=None):
     base, grid, trees = read_grade(before)
     result, bed, roots = read_grade(after)
     if any(base[k] != result[k] for k in ("contact", "geometry", "navigation", "frame", "rect", "step")):
@@ -201,12 +242,15 @@ def review(before, after):
     from review_courts import court_joins, review_courts
     from review_verge import review_verge
     from street_fixtures import verify_trees
-    from street_grade import verify
+    from street_grade import verify, west_frame
 
-    changes = verify(before, after, base["frame"], grid, bed)
+    west = west_frame(before, after, stage)
+    changes = verify(before, after, base["frame"], grid, bed, west=west)
     delta = bed.astype("i4") - grid
     moved = abs(trees[:, 1] - roots[:, 1]) > 1.0e-5
-    verify_trees(before,after,trees,roots,base["frame"],grid,bed)
+    verify_trees(before, after, trees, roots, base["frame"], grid, bed, west=west)
+    verge = (_west_verge(before, after, *west, base["frame"], bed) if west[0]
+             else review_verge(before, after))
     probes = fixed_probes(delta, base["frame"], changes)
     old, past = measure(before, base["frame"], grid, trees, delta, moved, probes)
     new, current = measure(after, base["frame"], bed, roots, delta, moved, probes)
@@ -221,7 +265,7 @@ def review(before, after):
         "after": new,
         "courts": review_courts(after),
         "courtJoins": court_joins(before, after),
-        "walkVerge": review_verge(before, after),
+        "walkVerge": verge,
         "fixed": compare_probes(probes, past, current),
     }
 
@@ -231,8 +275,9 @@ if __name__ == "__main__":
     parser.add_argument("base", type=Path)
     parser.add_argument("client", type=Path)
     parser.add_argument("out", type=Path)
+    parser.add_argument("--stage", type=Path)
     args = parser.parse_args()
-    data = review(args.base, args.client)
+    data = review(args.base, args.client, stage=args.stage)
     write(args.out, data)
     for label in ("before", "after"):
         print(label, {k: data[label][k] for k in ("roots", "movedRoots", "soil")})

@@ -1,0 +1,32 @@
+{
+  "schema": 1,
+  "frame": "world",
+  "routes": [
+    {
+      "id": "紫荆桥桥面",
+      "intent": "bridge",
+      "layer": "surface.zijing-deck",
+      "points": [[416.5,480],[417.5,480]],
+      "step": 0.25,
+      "radius": 0.29,
+      "walk": true
+    },
+    {
+      "id": "紫荆桥下",
+      "intent": "underpass",
+      "points": [[417,0.9,480]]
+    },
+    {
+      "id": "教四东坪",
+      "intent": "entrance",
+      "layer": "surface.relief-steps-205381523",
+      "points": [[796.5,2.02,561.22],[797.5,2.02,561.22]]
+    },
+    {
+      "id": "档案馆屋面",
+      "intent": "roof",
+      "points": [[-464.735,16.73,-95.577]],
+      "layer": "surface.central-archives-roof"
+    }
+  ]
+}

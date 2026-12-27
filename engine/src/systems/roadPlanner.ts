@@ -2,6 +2,7 @@
 import type {Entity,Vec} from '../content/schema'
 import type {Roads} from '../content/roads'
 import type {SurfaceData} from '../content/surface'
+import {gardenPassage} from '../content/huashanDormWalk'
 import {StreetWalls,streetFurniture} from './streetWalls'
 import {plane,dist,vadd,delta,look,wave} from '../kernel/math'
 
@@ -49,12 +50,15 @@ export class RoadPlanner{
   private table?:Int32Array
   private lastGoal=-1
   private flow?:Int32Array
-  private estimate(from:number,to:number){
-    const {portals,meta}=this.roads,w=(meta.cols-1)/8
+  private lastField?:Uint8Array
+  private estimate(from:number,to:number,riding=false){
+    const {meta}=this.roads,w=(meta.cols-1)/8
+    const portals=riding?this.roads.portals:this.roads.walk?.portals??this.roads.portals
     const index=(n:number)=>((n%meta.cols)>>3)+(((n/meta.cols)|0)>>3)*w
     const start=index(from),end=index(to)
     const field=this.flow??=new Int32Array(portals.length>>1)
-    if(this.lastGoal===end&&field[start]<0)return field
+    if(this.lastField===portals&&this.lastGoal===end&&field[start]<0)return field
+    this.lastField=portals
     this.lastGoal=end
     field.fill(0)
     if(start>=field.length||end>=field.length)return field
@@ -94,6 +98,7 @@ export class RoadPlanner{
   private directions:number[]
   private flags:Uint8Array
   private walls?:StreetWalls
+  private stairMask?:{walls:StreetWalls;blocked:Set<number>}
   // Reset only cells that this planner visited. A campus has >6 million
   // cells; querying a nearby door should not clear 25 MB on every request.
   private touched:number[]=[]
@@ -122,11 +127,16 @@ export class RoadPlanner{
   surfaceAt(x:number,z:number){
     return this.roads.upper(x,z)??this.data.roadHeight(x,z)
   }
+  // A footway can still be a shoulder for a parked vehicle. Keep testing
+  // its original cell centre, even when the walk runs between the rails.
+  private shoulder(k:number){
+    return this.allowed(k,this.roads.walk?.stairs?.has(k)?{riding:true}:undefined)
+  }
   parking(p:Vec){
     const g=this.roads,x=p[0],z=p[2],y=this.surfaceAt(x,z)
     for(const [u,v] of [[0,0],[1,0],[-1,0],[0,1],[0,-1]]){
       const k=g.cell(x+u,z+v)
-      if(!this.allowed(k)||Math.abs(this.surfaceAt(x+u,z+v)-y)>.14)return false
+      if(!this.shoulder(k)||Math.abs(this.surfaceAt(x+u,z+v)-y)>.14)return false
     }
     return true
   }
@@ -161,7 +171,7 @@ export class RoadPlanner{
       // A bend beside a blocked cell can catch the front wheel even
       // though the 1 m path centre stays unobstructed.
       for(let x=-2;x<=2;x++)for(let z=-2;z<=2;z++){
-        if(x*x+z*z<=5&&!this.allowed(this.roads.cell(b[0]+x,b[2]+z)))
+        if(x*x+z*z<=5&&!this.shoulder(this.roads.cell(b[0]+x,b[2]+z)))
           return {code:'route.clearance',at:b,run}
       }
     }
@@ -205,14 +215,25 @@ export class RoadPlanner{
     return this.flags[k]=flags
   }
   private weight(k:number,opt:Options,survey=false){
-    const cost=this.roads.cost[k]&63
+    const cost=opt.riding?this.roads.cost[k]&63:this.roads.walkCost(k)
     if(!cost||opt.avoid?.has(k))return 0
     const flags=this.flags[k]&KNOWN?this.flags[k]:this.inspect(k)
-    if(flags&BLOCKED||!survey&&flags&WALL)return 0
+    if(flags&BLOCKED)return 0
+    const stair=!survey&&!opt.riding&&(this.roads.cost[k]&128)&&this.roads.walk?.stairs?.get(k)
+    if(stair){
+      // Re-run the same railing, step and tree tests at the measured tread.
+      // Keep the original cell-centre mask intact for driving.
+      if(!this.stairMask){
+        const blocked=new Set<number>(),close=(k:number)=>blocked.add(k)
+        this.stairMask={walls:new StreetWalls(this.data,close,close,this.roads.walk!.stairs),blocked}
+      }
+      this.stairMask.walls.inspect(stair[0],stair[2])
+      if(this.stairMask.blocked.has(k))return 0
+    }else if(!survey&&flags&WALL)return 0
     if(!opt.riding){
       // Conservative cell margins belong to pathfinding. They cannot
       // disprove an exact trace along a surveyed footpath in the cell.
-      if(opt.walkClearance&&!survey&&(flags&WALK_BLOCK||(this.furniture??=streetFurniture(this.data,this.entities)).has(k)))return 0
+      if(opt.walkClearance&&!survey&&(!stair&&flags&WALK_BLOCK||(this.furniture??=streetFurniture(this.data,this.entities)).has(k)))return 0
       return opt.direct?Math.min(cost,13+Math.floor(cost/9)):cost
     }
     // Prefer the carriageway for a chassis wider than a cell. This
@@ -220,10 +241,32 @@ export class RoadPlanner{
     const caution=opt.wide?(CAUTION|TIGHT):CAUTION
     return cost+(flags&STEEP?240:flags&FOOTPATH?160:flags&caution?32:0)+(opt.sweep?.has(k)?160:0)
   }
+  needsWallApproach(p:Vec){
+    const g=this.roads,k=g.cell(p[0],p[2])
+    // The signed tread has its own wall sweep. A blocked metre-cell
+    // centre is not evidence against its offset walking position.
+    if(!Number.isSafeInteger(k)||k<0||g.walk?.stairs?.has(k))return false
+    const read=(i:number)=>this.flags[i]&KNOWN?this.flags[i]:this.inspect(i)
+    const flags=read(k)
+    if(flags&WALL)return true
+    // A single cell behind a wall has no lateral opening. Do not
+    // mistake such a pocket for the near side of the same frontage.
+    if(!(flags&TIGHT)||g.inNarrowLane(k))return false
+    const x=g.x(k),z=g.z(k)
+    // Use lattice coordinates even for an offset centre. A flat ±1
+    // would wrap between rows. Inspect each neighbour before using it.
+    const closed=(u:number,v:number)=>{
+      const n=g.cell(u,v)
+      return n<0||!g.walkCost(n)||!!(read(n)&WALL)
+    }
+    return !g.walkCost(k)||closed(x-1,z)&&closed(x+1,z)||closed(x,z-1)&&closed(x,z+1)
+  }
   allowed(k:number,opt:Options={}){
     return this.weight(k,opt)!==0
   }
-  point(k:number):Vec{
+  point(k:number,opt?:Options):Vec{
+    const stair=opt&&!opt.riding&&this.roads.walk?.stairs?.get(k)
+    if(stair)return [...stair]
     const g=this.roads,x=g.x(k),z=g.sampleZ(k)
     return [x,this.surfaceAt(x,z),z]
   }
@@ -235,7 +278,7 @@ export class RoadPlanner{
       const k=g.cell(p[0]+i,p[2]+j)
       if(!this.allowed(k,opt))return
       const d=Math.hypot(p[0]-g.x(k),p[2]-g.z(k))
-      if(d>radius||d>=gap||accept&&!accept(this.point(k)))return
+      if(d>radius||d>=gap||accept&&!accept(this.point(k,opt)))return
       gap=d;best=k
     }
     sample(0,0)
@@ -305,15 +348,20 @@ export class RoadPlanner{
   }
   private prune(path:number[],opt:Options){
     if(!path.length)return []
-    const points=[this.point(path[0])]
+    const steps=opt.riding?undefined:this.roads.walk?.stairs
+    const points=[this.point(path[0],opt)]
     for(let i=0;i+1<path.length;){
-      const p=points.at(-1)!
+      const p=points.at(-1)!,crossing=this.roads.survey?.(p[0],p[2])?.way
       let end=i+1,ceiling=Math.max(14,this.weight(path[i],opt))
       for(let j=i+1;j<path.length&&j<=i+horizon;j++){
         ceiling=Math.max(ceiling,this.weight(path[j],opt))
         // Keep each portal and the taper into a narrow signed path. A
         // 41 m chord can stay in the right cells but graze the barrier.
+        if(steps&&(steps.has(path[i])||steps.has(path[j])))break
         const q=this.point(path[j])
+        // Retain the turn onto and off a surveyed carriageway. Even when
+        // a long chord clears every cell it can graze the outside rail.
+        if(this.roads.survey&&this.roads.survey(q[0],q[2])?.way!==crossing)break
         if(this.data.layers?.viaduct){
           const narrow=this.roads.inNarrowLane(path[i])
           if(this.roads.inNarrowLane(path[j])!==narrow)break
@@ -325,7 +373,8 @@ export class RoadPlanner{
         if(!this.clear(p,q,opt,ceiling))break
         end=j
       }
-      this.profile(points,p,this.point(path[end]))
+      if(steps&&(steps.has(path[i])||steps.has(path[end])))points.push(this.point(path[end],opt))
+      else this.profile(points,p,this.point(path[end]))
       i=end
     }
     return points
@@ -353,7 +402,7 @@ export class RoadPlanner{
     if(stable||this.walls){
       let left=path.length,right=0
       for(let i=1;i<path.length;i++){
-        if(this.clear(this.point(path[i-1]),this.point(path[i]),options))continue
+        if(this.clear(this.point(path[i-1],options),this.point(path[i],options),options))continue
         left=Math.min(left,i-1);right=i
       }
       if(right){
@@ -378,9 +427,52 @@ export class RoadPlanner{
       if(shorter&&shorter.length<path.length*.92){path=shorter;options=direct}
     }
     const points=this.prune(path,options)
-    return {points,distance:length(points),visits:work.visits,startGap:plane(points[0],a),endGap:plane(points.at(-1)!,b)}
+    const walkAt=this.data.west&&gardenPassage(this.data,points,(a,b)=>this.clear(a,b,options))
+    return {points,distance:length(points),visits:work.visits,startGap:plane(points[0],a),endGap:plane(points.at(-1)!,b),
+      ...(walkAt&&{walkAt})}
   }
-  private search(from:number,to:number,options:Options,work:{visits:number;long:boolean},budget=1500000,survey=false){
+  /** A short walk can snap to an isolated pocket at the base of a bank.
+   * Try reachable attachments together in one bounded search. Apply the
+   * conservative half-cell test only to this alternative. */
+  contour(start:Vec,goal:Vec,avoid:ReadonlySet<number>,connect:(a:Vec,b:Vec)=>boolean){
+    if(!this.data.inBounds(start[0],start[2])||!this.data.inBounds(goal[0],goal[2])||plane(start,goal)>=32)return
+    const g=this.roads,radius=4.25,mask=new Set(avoid)
+    const rough=(k:number)=>{
+      const x=g.x(k),z=g.sampleZ(k),y=this.data.height(x,z)
+      if(g.walk?.stairs?.has(k)||g.upper(x,z)!==undefined||g.bridge(x,z))return true
+      for(const d of [-.5,.5]){
+        if(Math.abs(this.data.height(x+d,z)-y)>.235||Math.abs(this.data.height(x,z+d)-y)>.235)return true
+      }
+      return false
+    }
+    const options={avoid:mask,riding:false,walkClearance:true}
+    // Keep room for the whole bend even as the gap to the pin shrinks.
+    const pad=16
+    const left=Math.floor(Math.min(start[0],goal[0]))-pad,right=Math.ceil(Math.max(start[0],goal[0]))+pad
+    const bottom=Math.floor(Math.min(start[2],goal[2]))-pad,top=Math.ceil(Math.max(start[2],goal[2]))+pad
+    for(let x=left;x<=right;x++)for(let z=bottom;z<=top;z++){
+      const k=g.cell(x,z)
+      if(k>=0&&g.walkCost(k)&&(x===left||x===right||z===bottom||z===top||rough(k)))mask.add(k)
+    }
+    const starts:number[]=[]
+    for(let i=-4;i<=4;i++)for(let j=-4;j<=4;j++){
+      const k=g.cell(start[0]+i,start[2]+j)
+      if(!this.allowed(k,options))continue
+      const p=this.point(k,options)
+      if(plane(start,p)<=radius&&connect(start,p))starts.push(k)
+    }
+    const to=g.cell(goal[0],goal[2])
+    if(!starts.length||to<0)return
+    const reached=(k:number)=>{
+      if(Math.abs(g.x(k)-goal[0])>radius||Math.abs(g.sampleZ(k)-goal[2])>radius)return false
+      const p=this.point(k,options)
+      return plane(p,goal)<=radius&&connect(p,goal)
+    }
+    const path=this.search(starts[0],to,options,{visits:0,long:false},1024,false,{starts,reached})
+    if(path)return this.prune(path,options)
+  }
+  private search(from:number,to:number,options:Options,work:{visits:number;long:boolean},budget=1500000,survey=false,
+    links?:{starts:number[];reached:(k:number)=>boolean}){
     const g=this.roads,cols=g.meta.cols
     const goalX=to%cols,goalZ=(to/cols)|0
     const table=this.table??=new Int32Array(g.cost.length)
@@ -390,9 +482,13 @@ export class RoadPlanner{
     const heap=new Queue()
     const dir=this.directions
     // Keep the coarse flow cache keyed to the destination on local repairs.
-    const coarse=budget>pairedBudget&&work.long?this.estimate(from,to):undefined
+    const coarse=budget>pairedBudget&&work.long?this.estimate(from,to,options.riding):undefined
     const stride=(cols-1)>>3
     heap.add(from,0)
+    if(links)for(const k of links.starts){
+      if(k===from)continue
+      this.touched.push(k);table[k]=9;heap.add(k,0)
+    }
     // Pack cost << 4 and predecessor + 1; closed nodes are negative. On a
     // long detour the 8 m estimate can see a connection across a thin wall
     // or a bank. Start an opposing frontier on the *same* fine grid before
@@ -413,7 +509,7 @@ export class RoadPlanner{
       let k=queue.take()
       while(k!==-1&&table[k]<0)k=queue.take()
       if(k===-1)return
-      if(k===to&&!reverse){left=to;break}
+      if(links?links.reached(k):k===to&&!reverse){left=k;break}
       const score=(table[k]&costMask)>>4
       table[k]=-table[k]
       visits++;work.visits++
@@ -448,6 +544,7 @@ export class RoadPlanner{
       const part=[k]
       while(k!==end){
         const step=(Math.abs(table[k])&15)-1
+        if(links&&step===8)break // one of the other starting cells
         if(step>=dir.length||step<0||part.length>80000)throw Error('Broken route predecessor')
         k-=dir[step]
         part.push(k)

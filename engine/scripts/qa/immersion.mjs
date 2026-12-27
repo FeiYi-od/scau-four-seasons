@@ -28,7 +28,7 @@ async function run(mobile){
   const phone=async()=>{await wake();await click('#quick','phone')}
   const modal=name=>click('#modal',name)
   const use=async()=>{
-    if(mobile){await wake();await click('#touch-buttons','use')}
+    if(mobile){await wake();await click('#touch-buttons',await p.evaluate(()=>window.wushanNext?'movement:use':'use'))}
     else await p.keyboard.press('e')
   }
   let map=true
@@ -84,21 +84,53 @@ async function run(mobile){
     await toggle()
     await p.waitForTimeout(2650)
     await shot('visible-again',true)
+    await p.evaluate(()=>{
+      for(const id of ['stamp-note','vehicle-title']){
+        const node=document.getElementById(id)
+        new MutationObserver(list=>{
+          if(list.some(r=>r.oldValue!==null))window.notifications.push(id)
+        }).observe(node,{attributes:true,attributeOldValue:true,attributeFilter:['hidden']})
+      }
+    })
     await phone();await modal('garage');await modal('summon:fleet.blue')
     await p.waitForFunction(()=>wushan.data().state.actor.preferred==='fleet.blue')
     await use()
     await p.waitForFunction(()=>wushan.data().state.actor.riding==='fleet.blue')
-    await p.waitForFunction(()=>+getComputedStyle(document.getElementById('vehicle-title')).opacity>.85&&!document.getElementById('vehicle-title').hidden)
-    assert.equal(await p.locator('#vehicle-title strong').textContent(),'小蓝')
-    assert((await shot('model')).overlays.includes('vehicle-title'))
+    const fitted=await p.evaluate(()=>!!window.wushanNext)
+    await p.waitForFunction(()=>wushan.events(0).events.some(e=>e.type==='vehicle.mounted'&&e.target==='fleet.blue'))
+    if(fitted)await p.waitForFunction(()=>wushanNext.snapshot().ride&&!wushanNext.snapshot().first)
+    const rideShot=async name=>{
+      if(!mobile||!fitted)return shot(name,true)
+      // A driver must still be able to brake after three seconds
+      // without touching the screen. Only the edge controls may stay.
+      await p.waitForTimeout(3420)
+      const ride=await shot(name)
+      assert.deepEqual(ride.overlays,['quick','radar','stick','touch-buttons'])
+      assert(await p.locator('#touch-buttons [data-hold="movement:brake"]').isVisible())
+      assert(await p.locator('#touch-buttons [data-action="movement:use"]').isVisible())
+    }
+    await rideShot('model')
     if(mobile){await wake();await click('#quick','camera')}
     else await p.keyboard.press('c')
+    if(fitted)await p.waitForFunction(()=>wushanNext.snapshot().ride&&wushanNext.snapshot().first)
     await p.locator('#vehicle-title').waitFor({state:'hidden'})
-    await shot('instruments',true)
+    await rideShot('instruments')
     await use()
     await p.waitForFunction(()=>!wushan.data().state.actor.riding)
     const after=await shot('parked',true)
     assert.deepEqual(after.toasts,[])
+    assert(await p.evaluate(()=>wushan.footprints().some(m=>m.id==='campus.two-wheels'&&m.at)))
+    await phone()
+    const badge=p.locator('.launcher-grid [data-action="footprints"]')
+    await p.waitForFunction(()=>+document.querySelector('.launcher-grid .pending[data-action="footprints"]')?.dataset.count>0)
+    assert.match(await badge.getAttribute('aria-label'),/新增/)
+    await shot('badged')
+    await modal('footprints')
+    assert.match(await p.locator('[data-action="stamp-alerts"]').textContent(),/跟随界面/)
+    await modal('phone-back')
+    await p.waitForFunction(()=>document.querySelector('.launcher-grid [data-action="footprints"]')?.dataset.count==='0')
+    assert.equal(await badge.getAttribute('aria-label'),'五山足迹')
+    await p.keyboard.press('p')
     await p.locator('#radar').click()
     assert.equal(await p.evaluate(()=>wushan.overlay()),'map')
     assert.equal(await p.locator('#modal').isVisible(),false)

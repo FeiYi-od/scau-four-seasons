@@ -4,6 +4,7 @@ import type {View} from '../../src/view/scene'
 import type {World} from '../../src/kernel/world'
 import type {Vec} from '../../src/content/schema'
 import {crouchDepth} from '../../src/systems/stance'
+import {walkFrame} from '../../src/systems/walkFrame'
 import {lensTravel} from '../../src/view/nearFocus'
 
 // Hands and sports keep the authored aiming, pickup and sight camera.
@@ -43,7 +44,7 @@ export function activityLens(w:World,view:View){
      // disappear. Retract immediately, then pay out at a bounded speed.
      if(!first){
        const skip=['player',a.held??'',a.device?.offhand?.id??'',a.riding??'',a.seated?.host??'']
-       const pivot:Vec=[p[0],p[1]+1.42-.55*crouchDepth(a),p[2]]
+       const pivot:Vec=[p[0],p[1]+walkFrame.height-walkFrame.crouch*crouchDepth(a),p[2]]
        const at=c.position.addScaledVector(offset,weight).toArray() as Vec
        const dx=at[0]-pivot[0],dy=at[1]-pivot[1],dz=at[2]-pivot[2]
        const wanted=Math.max(.001,Math.hypot(dx,dy,dz))

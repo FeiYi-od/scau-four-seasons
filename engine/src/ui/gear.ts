@@ -72,7 +72,7 @@ export class Gear{
       return '<div class="gear-group '+kind+(using?' equipped':'')+(e.grip?.handling?.stance==='long'?' long':'')+'">'+
         '<button class="gear-item '+kind+'" data-action="'+esc(action)+'"'+(block?' disabled':'')+'>'+
         '<canvas aria-hidden="true" data-kit="'+esc(e.id)+'"></canvas><span><strong>'+esc(title)+'</strong><small>'+
-        esc(extra)+(note?' · '+esc(note):'')+'</small></span><em>'+label+'</em></button>'+option+'</div>'
+        esc(extra===title&&note?note:extra+(note?' · '+note:''))+'</small></span><em>'+label+'</em></button>'+option+'</div>'
     })
     return '<section class="market"><header class="delivery-status">'+this.status()+'</header>'+
       '<div class="pocket-gear">'+cards.join('')+'</div></section>'

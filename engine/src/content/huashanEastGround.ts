@@ -96,7 +96,7 @@ function along(x:number,y:number,z:number,g:SurfaceData){
   }
   return {at,width,lip}
 }
-export function eastSite(g:SurfaceData,put:Quad){
+export function eastSite(g:SurfaceData,put:Quad,garden:Quad=put){
   courtSidewalk(g,put)
   sevenCorner(g,put)
   const verge:P[]=[]
@@ -149,7 +149,7 @@ export function eastSite(g:SurfaceData,put:Quad){
   box(-1038.569,-1034.326,-314.321,-313.249,-.86,-.214,0xdad6ca,106,true)
   box(-1038.565,-1034.31,-314.343,-313.237,-.214,-.173,0xe6e4d6,106)
   tenApron(g,put)
-  gardenCourt(put)
+  gardenCourt(garden)
   wingStairs(put,lowerGallery)
 }
 
@@ -274,15 +274,23 @@ function lowerGarden(g:SurfaceData){
       g.trees[i+1]=Math.min(g.trees[i+1],g.height(x,z)-.061)
   }
 }
-export function eastSiteContact(g:SurfaceData,place:(kind:string,p:number[],support?:boolean)=>void){
+export function eastSiteContact(g:SurfaceData,place:(kind:string,p:number[],support?:boolean,street?:[number,number])=>void){
   lowerGarden(g)
   courtFootings(g)
   const steps:number[]=[],walls:number[]=[]
-  eastSite(g,(a,b,c,d,_ink,_kind,hit)=>{
+  const collect:Quad=(a,b,c,d,_ink,_kind,hit)=>{
     if(hit)(hit==='step'?steps:walls).push(...a,...b,...c,...a,...c,...d)
+  }
+  // Preserve the original page and face order. Street routing reads the
+  // garden's actual wall span, without picking a plane by coordinate.
+  let span:[number,number]|undefined
+  eastSite(g,collect,(...face)=>{
+    span??=[walls.length,0]
+    collect(...face)
+    span[1]=walls.length
   })
   place('huashan-east-walk',steps,true)
-  place('huashan-east-pier',walls)
+  place('huashan-east-pier',walls,false,span)
 }
 
 // The last two rows of the lower-paving GLB and its contact page share

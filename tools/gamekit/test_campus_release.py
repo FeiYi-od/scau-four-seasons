@@ -6,7 +6,7 @@ import sys
 import unittest
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from campus_release import compare
+from campus_release import compare, check_restores
 
 
 class CampusSelection(unittest.TestCase):
@@ -29,6 +29,19 @@ class CampusSelection(unittest.TestCase):
 
     def check(self):
         return compare(self.game, self.sites, self.atlas, self.flights, self.overview)
+
+    def test_save_sources_include_every_generation_and_the_previous_release(self):
+        history = [{"from": ["a"], "to": "b"}, {"from": ["b"], "to": "c"}]
+        world = dict(compatibility="c", upgrades=[{"from": ["a", "b"]}])
+        previous = dict(compatibility="b", upgrades=[{"from": ["a"]}])
+        self.assertEqual(check_restores(world, history, previous), 2)
+        for altered in ([], [{"from": ["b"]}], [{"from": ["b", "a", "b"]}]):
+            with self.assertRaisesRegex(ValueError, "迁移路径"):
+                check_restores(dict(world, upgrades=altered), history, previous)
+        with self.assertRaisesRegex(ValueError, "迁移目标"):
+            check_restores(dict(world, compatibility="changed"), history)
+        with self.assertRaisesRegex(ValueError, "上一版"):
+            check_restores(world, history, dict(previous, compatibility="other"))
 
     def test_active_only(self):
         self.sites.append(dict(status="pending"))

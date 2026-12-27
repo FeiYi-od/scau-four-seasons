@@ -128,7 +128,7 @@ async function run(){
       shadow.position.set(a.x,y+.008,a.z)
       shadow.material.opacity=.23*clamp(1-(a.y-y)*.88)
     }
-    view.skin.customize(input.first&&host.view.phoneLens?.side!=='selfie',input.kit,input.tail,input.face,host.w.state)
+    view.skin.customize(input.first&&host.view.phoneLens?.side!=='selfie',input.kit,input.tail,input.face,host.w.state,host.w.wornAppearance)
     anchor.position.set(a.x,a.y,a.z)
     const t=s.trip?.progress??1
     const carDoor=driving&&(!s.mount||s.mount.kind==='car')
@@ -186,7 +186,7 @@ async function run(){
    carShadow.position.set(c.x,c.y+.024,c.z);carShadow.rotation.set(c.pitch*.4,c.yaw,c.roll*.4,'YXZ')
    updateActor(s,s.p,dt,activity)
    camera.aspect=canvas.width/canvas.height
-   if(!activity||host.view.movementLens)cameraView(s,dt,activity?host.w.actor.water:undefined,owner)
+   if(!activity||host.view.movementLens)cameraView(s,dt,activity?host.w.actor.water:undefined,owner,host.view.reducedMotion?0:activity?.guard)
    audio.update({...s.p,transferring:!!s.trip,index:s.seatIndex,yaw:input.yaw,car:c,inside:s.ride&&(!s.mount||s.mount.kind==='car'||s.mount.kind==='bus'),indoor:s.p.z<546&&s.p.z>493||Math.abs(s.p.x-site.depot[0])<5})
  }
  const stats=()=>({ready,frames,errors:[],calls:renderer.info.render.calls,tri:renderer.info.render.triangles,render:renderer.getContext().getParameter(7937)})
@@ -264,6 +264,10 @@ async function run(){
    parking.giveBack(id)
    presentation.reset()
  }
+ function vehicleVisible(show:boolean){
+   car.root.visible=carShadow.visible=high.visible=show
+   home.root.visible=show
+ }
  function yieldVehicle(id:string){
    if(s.vehicleId===id&&s.onBoard){
      if(s.trip?s.trip.enter:s.ride)s.interact()
@@ -273,7 +277,7 @@ async function run(){
    return true
  }
  const vehicleMesh=(id:string)=>s.vehicleId===id?car.root:undefined
- return {game:()=>s,resumeRide:()=>parking.resumeRide(),coast,campusFrame,actorVisible,spillRide,yieldVehicle,vehicleMesh,peers:peerContacts(clips),portrait:actors[0].skin.base,avatar:motion.avatar,camera,input,step,frame:(dt:number,phase?:number)=>{draw(dt,paused?undefined:phase);frames++},restart,settle:()=>presentation.reset()}
+ return {game:()=>s,resumeRide:()=>parking.resumeRide(),coast,campusFrame,actorVisible,vehicleVisible,spillRide,yieldVehicle,vehicleMesh,peers:peerContacts(clips),portrait:actors[0].skin.base,avatar:motion.avatar,camera,input,step,frame:(dt:number,phase?:number)=>{draw(dt,paused?undefined:phase);frames++},restart,settle:()=>presentation.reset()}
 }
 return run()
 }

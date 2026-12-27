@@ -1,5 +1,8 @@
 // SPDX-License-Identifier: MIT
 import {duration,motionFrame,timed,type Motion} from './rehearsal'
+import {anatomy} from '../../view/avatar/identity'
+import {isStep,locomotionPlayer,matchStepPhase,stepOptions,type StepLibrary,type StepProgress} from '../../systems/clips/locomotion'
+import {runway} from './runway'
 import {fixtures} from './fixture'
 import type {ModelSource} from '../../app/bodyLibrary'
 import {GuestSkin} from '../../view/avatar/guest'
@@ -68,7 +71,7 @@ export function portraitLens(centre:Vector3,ratio:number,aspect:number){
  * Thumbnails share the renderer and the immutable map of the cast. */
 export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
   update:(angle:number)=>void,fail:(reason:string)=>void,models?:ModelSource,
-  onModel?:(label:string,error:boolean)=>void){
+  onModel?:(label:string,error:boolean)=>void,sets:StepLibrary=[]){
   const renderer=new WebGLRenderer({canvas,antialias:true,alpha:true,powerPreference:'high-performance'})
   renderer.setClearColor(0x000000,0)
   const camera=new PerspectiveCamera(18,1,.008,25),scene=new Scene()
@@ -76,6 +79,10 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
   const body=createAvatar(player.slice(0))
   scene.add(body.root)
   const rigCheck=fixtures(body.root,body.rig)
+  let floor=sets.length?runway(scene,body.rig,body.root):undefined
+  let clips=sets.length?locomotionPlayer(sets,body.rig,anatomy):undefined
+  let source=sets[0]?.id??'original',rate=1,step:StepProgress|undefined
+  let crouchSource=stepOptions(sets,'crouch')[0]?.id
   let frameIndex=-1,playhead=0,playing=true,side:-1|1=-1,lines=false
   let report:(i:number,running:boolean,side:number,lines:boolean)=>void=()=>{}
   let posed:AvatarFrame|undefined
@@ -178,6 +185,19 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     }
     dirty=true
   }
+  let blend=1,blendTime=.22
+  function transition(to:Motion){
+    if(!clips||!isStep(view.motion)||!isStep(to)||!playing||reduce||!step){blend=1;return}
+    clips.beginBlend()
+    blend=0
+    blendTime=to==='crouch'||view.motion==='crouch'?.38:.22
+  }
+  function poseStep(){
+    if(!clips||!isStep(view.motion))return
+    step=clips.sample(source,view.motion,frameIndex/duration,duration/60,side,blend)
+    body.root.rotation.y=step.yaw
+    body.root.position.set(step.x*body.root.scale.x,0,step.z*body.root.scale.z)
+  }
   function render(now:number){
     if(!alive||!ready)return
     ticket=requestAnimationFrame(render)
@@ -185,8 +205,9 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     const moved=composition!==Number(framingPrint)||view.spin||Math.abs(autoAngle-yaw)>.03||Math.abs(pitch-tilt)>.001||Math.abs(distance-zoom)>.001||Math.abs(focus-pan)>.001
     const editing=!!pending
     const rehearsal=timed(view.motion)
+    const recorded=!!clips&&isStep(view.motion)&&source!=='original'
     const live=view.motion!=='pose'&&(!rehearsal||playing)
-    if(!editing&&!moved&&!dirty&&!stamps.length&&(!live||now-last<31))return
+    if(!editing&&!moved&&!dirty&&!stamps.length&&(!live||now-last<(recorded?13:30)))return
     const dt=last?clamp((now-last)*.001,0,.052):1/60
     last=now
     if(pending)apply()
@@ -197,7 +218,7 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     yaw+=(autoAngle-yaw)*a;pitch+=(tilt-pitch)*a
     distance+=(zoom-distance)*a;focus+=(pan-focus)*a
     if(!moved){yaw=autoAngle;pitch=tilt;distance=zoom;focus=pan}
-    if(live)time+=dt
+    if(live)time+=dt*(rehearsal?rate:1)
     age+=dt
     const chat=view.motion==='speak'
     frame.speed=view.motion==='walk'?1.46:0
@@ -205,17 +226,29 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     frame.time=time
     frame.looking=chat?.29*Math.sin(age*1.73):0
     frame.pitch=chat?.11*Math.cos(age*3.8):0
+    if(resetPose){
+      body.root.position.set(0,0,0);body.root.rotation.y=0
+      step=undefined
+    }
     if(rehearsal){
-      if(playing&&!resetPose)playhead=(playhead+dt*60)%duration
+      if(playing&&!resetPose)playhead=(playhead+dt*60*rate)%duration
       const to=Math.floor(playhead)
-      if(resetPose||to<frameIndex||to>frameIndex+4){
+      if(recorded){
+        if(frameIndex!==to||resetPose||editing){
+          frameIndex=to
+          posed=motionFrame(view.motion,to,side)
+          body.root.rotation.y=0
+          blend=Math.min(1,blend+dt/blendTime)
+          body.update(posed,poseStep)
+        }
+      }else if(resetPose||to<frameIndex||to>frameIndex+4){
         // Rebuild a little motion history after a seek. No negative
         // simulation deltas, no dependence on a monitor's refresh rate.
         frameIndex=Math.max(-1,to-30)
         const firstFrame=motionFrame(view.motion,frameIndex+1,side)
         for(let j=0;j<10;j++)body.update(firstFrame)
       }
-      while(frameIndex<to){
+      while(!recorded&&frameIndex<to){
         posed=motionFrame(view.motion,++frameIndex,side)
         body.root.rotation.y=posed.yaw??0
         body.update(posed)
@@ -231,6 +264,7 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     const pinned=posed?.ride||posed?.carry||posed?.action==='phone'?1:0
     frameBody.pose(pinned,pinned)
     rigCheck.pose(view.motion,posed??frame,lines)
+    floor?.pose(isStep(view.motion)&&view.framing==='whole',step)
     // Keep the anatomical axes steady while sculpting. Walking and
     // speech deliberately use the entire motion, including head turns.
     if(!chat&&!rehearsal){
@@ -239,7 +273,8 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     }
     skin.geometry.setDrawRange(0,model.cut)
     body.root.traverse(o=>{if(hidden.has(o.name))o.visible=false})
-    const blink=view.motion==='blink'?1:live&&!framingPrint?eyelids(time-1.62,.05):0
+    const clock=recorded?frameIndex/60+1.51:time
+    const blink=view.motion==='blink'?1:!framingPrint&&(recorded||live)?eyelids(clock-1.62,.05):0
     const speech=chat?.33+.22*Math.sin(age*15.53)+.21*Math.sin(age*18.72):0
     // Small fixation changes separated by rests. Stills and shape
     // comparisons keep the eyes perfectly centred.
@@ -248,7 +283,7 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
     const x=chat?1.49*Math.cos(age*2.3):turning?(posed?.looking??0)*1.75:glance
     const y=chat?.44*Math.cos(age*2):turning?(posed?.pitch??0)*1.65:-.27*Math.abs(glance)
     if(guest?.mounted)guest.expression({blink,speak:speech,lookX:x/4.5,lookY:y/2.15,smile:chat?.54:.123})
-    else model.pose(x,y,blink,speech,chat?.54:view.clay?0:.123,time)
+    else model.pose(x,y,blink,speech,chat?.54:view.clay?0:.123,clock)
     model.hair.visible=view.hair
     model.sculpt(view.clay)
     studioLight(lamps,view.clay,view.light)
@@ -314,6 +349,13 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
   }).catch(e=>fail(e instanceof Error?e.message:'人物没有载入'))
   function set(v:Partial<Views>){
     if(v.motion!==undefined){
+      const key=v.motion
+      transition(key)
+      if(isStep(key)){
+        if(key==='crouch'&&crouchSource)source=crouchSource
+        else if(source==='original'&&key==='pivot'||source!=='original'&&!sets.find(p=>p.id===source)?.supports(key))
+          source=sets.find(p=>p.supports(key))?.id??'original'
+      }else rate=1
       age=0;resetPose=true;frameIndex=-1;playhead=0;playing=true;lines=false
       if(timed(v.motion))v.framing=v.motion==='turn'?'neck':'whole'
     }
@@ -327,19 +369,49 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
   }
   return {
     view,face,set,
+    installSteps(rows:StepLibrary){
+      if(!alive||clips||!rows.length)throw Error('动作库不可用')
+      const reader=locomotionPlayer(rows,body.rig,anatomy)
+      floor=runway(scene,body.rig,body.root)
+      clips=reader;sets=rows
+      crouchSource=stepOptions(rows,'crouch')[0]?.id
+      source=(view.motion==='crouch'?crouchSource:sets[0].id)??'original'
+      resetPose=dirty=true
+    },
     compose(on:boolean){framingPrint=on;dirty=true;if(on)face(0)},
+    get source(){return source},
+    get cursor(){return {frame:Math.floor(playhead),playing,side,lines}},
+    get rate(){return rate},
+    get speed(){return step?step.speed*body.root.scale.z:posed?.speed??0},
+    get contact(){return step?.contact},
+    changeSource(id:string){
+      if(!isStep(view.motion)||source===id)return
+      const key=view.motion
+      if(id==='original'?key==='pivot'||key==='crouch':!sets.some(p=>p.id===id&&p.supports(key)))return
+      if(key==='crouch'){
+        const from=sets.find(p=>p.id===source)?.entries.crouch
+        const to=sets.find(p=>p.id===id)?.entries.crouch
+        if(from&&to)playhead=Math.min(duration-1,Math.round(duration*matchStepPhase(from,to,playhead/duration,duration/60)))
+        crouchSource=id
+      }
+      transition(key)
+      source=id;frameIndex=-1;resetPose=true;dirty=true
+    },
+    changeRate(value:number){
+      if(Number.isFinite(value)&&value>0&&value<=2)rate=value
+    },
     monitor(fn:typeof report){report=fn},
     seek(n:number){
-      playing=false
+      blend=1;frameIndex=-1;resetPose=true;playing=false
       playhead=clamp(Math.round(n),0,duration-1)
       dirty=true
     },
     playback(action:'play'|'next'|'previous'|'flip'|'bones'){
       if(action==='play')playing=!playing
-      else if(action==='flip'){side=side===1?-1:1;resetPose=true}
+      else if(action==='flip'){transition(view.motion);side=side===1?-1:1;resetPose=true}
       else if(action==='bones')lines=!lines
       else{
-        playing=false
+        playing=false;blend=1
         playhead=(Math.floor(playhead)+duration+(action==='next'?1:-1))%duration
       }
       dirty=true
@@ -371,7 +443,7 @@ export function studio(canvas:HTMLCanvasElement,player:ArrayBuffer,cage:Cage,
       alive=false;cancelAnimationFrame(ticket);observer.disconnect()
       print=onPrint=undefined;library.clear();stamps.length=0
       guest?.dispose();model?.dispose();frameBody.dispose();crop.fit(skin);crop.dispose()
-      rigCheck.dispose();body.dispose();scene.clear();renderer.dispose();renderer.forceContextLoss()
+      floor?.dispose();rigCheck.dispose();body.dispose();scene.clear();renderer.dispose();renderer.forceContextLoss()
     }
   }
 }

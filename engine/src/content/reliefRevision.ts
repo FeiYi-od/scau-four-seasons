@@ -4,12 +4,12 @@ import {streetPaths,type SourceAccess,type StreetAccess} from './reliefAccess'
 import {simulationKey} from './compatibility'
 
 type SiteRelease={from:string;positions:Record<string,Vec>}
-type Alignment=SiteRelease&{parent:string;previews?:SiteRelease[]}
+type Alignment=SiteRelease&{parent:string;previews?:SiteRelease[];earlier?:{parent:string;playable:SiteRelease[]}}
 
 // A site adjustment can only move an unassigned plot marker or correct
 // a travel stop on its existing column. No body, bay, route or other
 // component is taken from a receipt. Sign the entire reconstructed map.
-function sitePositions(out:WorldDef,positions:Record<string,Vec>,allowed=positions){
+export function sitePositions(out:WorldDef,positions:Record<string,Vec>,allowed=positions){
   const invalid=()=>Error('invalid-checkpoint-site')
   if(!positions||typeof positions!=='object'||Array.isArray(positions))throw invalid()
   const edits=new Map(Object.entries(positions))
@@ -50,6 +50,32 @@ export function siteReleases(out:WorldDef,r:Alignment,mounted:boolean){
     playable.push(preview.from)
   }
   return playable
+}
+
+
+// A relocated entrance changes both the view target and its last walk
+// segment. Reconstruct ONLY that segment for the previous map digest.
+// The runtime always sees the new route. No old physics state is accepted
+// unless the complete predecessor (including the relief file) hashes back.
+export type PriorApproach={id:string;target:Vec;tail:Vec[]}
+export function priorApproaches(out:WorldDef,rows?:PriorApproach[]):SourceAccess|undefined{
+  if(rows===undefined)return
+  const invalid=()=>Error('invalid-checkpoint-entry-parent')
+  if(!Array.isArray(rows)||!rows.length||rows.length>128)throw invalid()
+  const entities=out.entities.slice(),paths=out.paths.slice(),seen=new Set<string>()
+  const valid=(p:Vec)=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)
+  for(const row of rows){
+    if(!row||typeof row.id!=='string'||seen.has(row.id)||!valid(row.target)||
+      !Array.isArray(row.tail)||!row.tail.length||!row.tail.every(valid))throw invalid()
+    seen.add(row.id)
+    const i=entities.findIndex(e=>e.id===row.id),e=entities[i]
+    const j=paths.findIndex(p=>p.id==='walk.'+row.id),path=paths[j]
+    if(!e?.anchor?.travel||e.body||!path?.walkOnly||path.destination!==row.id||
+      row.tail.length>=path.points.length||path.points.at(-1)!.some((n,k)=>n!==e.p[k]))throw invalid()
+    entities[i]={...e,p:row.tail.at(-1)!,anchor:{...e.anchor,target:row.target}}
+    paths[j]={...path,points:[...path.points.slice(0,-row.tail.length),...row.tail]}
+  }
+  return {entities,paths}
 }
 
 // Compiler input only. Reconstruct the two independently signed releases

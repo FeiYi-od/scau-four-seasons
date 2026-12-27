@@ -4,6 +4,7 @@
 // they are active. Only a change of ownership needs a short pose correction.
 import {Group,Quaternion,Vector3} from 'three'
 import {animateAvatar,type AvatarFrame} from '../../src/view/avatar'
+import {exchangePitch} from '../../src/systems/walkFrame'
 import {fitActivity} from './activities'
 import type {View} from '../../src/view/scene'
 import type {FootSurface} from '../../src/view/avatar/ground'
@@ -140,8 +141,11 @@ export function campusMotion(anchor:Group,skin:Skin,g:Ground){
    raised=composing?1:freeHand?Math.max(0,raised-advance/.52):0
    framing=freeHand?clamp(framing+advance*(composing?5:-4)):0
    const handset=freeHand&&(!view.first||composing)?Math.max(raised,view.handset):0
-   const aim=handset&&framing&&look?{yaw:clamp(delta(look.yaw-a.yaw),-.48,.45),
-     pitch:clamp(look.pitch,-.46,.67),mix:framing*framing*(3-2*framing)}:undefined
+   // The wrist follows the current sensor, never the third-person boom.
+   const lens=view?.phoneLens,shift=lens?.offset?.[lens.side]
+   const aim=handset&&framing&&look?{yaw:clamp(delta(look.yaw+(shift?.yaw??0)-a.yaw),-.48,.45),
+     pitch:clamp(-exchangePitch(look.pitch,!!view?.first)-(shift?.pitch??0),-.46,.67),
+     mix:framing*framing*(3-2*framing)}:undefined
    const handsetTap=handset&&view?view.handsetTap:undefined
    const wearHelmet=!!a.helmet&&(!s.onBoard||!!s.trip?.scooter?.equipped)
    const elapsed=previous===undefined?0:s.time-previous

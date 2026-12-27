@@ -16,6 +16,7 @@ import {attachments} from '../src/fleet/rider'
 import {decodeClips,performer} from '../src/performance'
 import {testSkin} from './skin'
 import {fixture} from './fixture'
+import {walkFrame,exchangePitch} from '../../src/systems/walkFrame'
 
 const g=await fixture(),dt=1/60
 after(()=>g.world.free())
@@ -32,6 +33,38 @@ function finish(s:Game,frame:()=>void=()=>{}){
   for(let n=0;s.trip&&n<500;n++){s.transfer();frame()}
   assert(!s.trip)
 }
+
+test('open-ground walk, guard and eye changes keep the chosen heading and saved aim',()=>{
+ for(const aspect of [16/9,9/19]){
+   const s=new Game(g,undefined,undefined,false)
+   s.p.place({x:745,y:75,z:556})
+   const input=look(.42),pitch=.061
+   input.distance=walkFrame.distance
+   input.pitch=exchangePitch(pitch,false)
+   const camera=new PerspectiveCamera(50,aspect)
+   const update=createLens(camera,input)
+   update(s,dt)
+   const origin=camera.position.clone(),angle=camera.quaternion.clone()
+   const reach=walkFrame.distance*(aspect<1?walkFrame.portraitReach:1)
+   near(origin.y-s.p.y,walkFrame.height+Math.sin(walkFrame.drop-pitch)*reach)
+   near(camera.fov,aspect<1?69:56)
+   for(let i=0;i<165;i++){
+     const last=camera.position.clone()
+     update(s,dt,undefined,s,i<55?1:0)
+     assert(last.distanceTo(camera.position)<.03)
+     assert(camera.quaternion.angleTo(angle)<.0001)
+   }
+   assert(origin.distanceTo(camera.position)<.002)
+   for(const first of [true,false]){
+     input.pitch=exchangePitch(exchangePitch(input.pitch,input.first),first)
+     input.first=first
+     update(s,dt)
+     near(exchangePitch(input.pitch,first),pitch)
+     near(delta(camera.rotation.y-input.yaw-Math.PI),0)
+   }
+   assert(origin.distanceTo(camera.position)<.001)
+ }
+})
 
 test('full zoom frames the right shoulder and keeps the forward sightline free',()=>{
  const s=new Game(g,undefined,undefined,false)

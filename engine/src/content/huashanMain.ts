@@ -6,6 +6,7 @@ import type {Place} from './huashanGate'
 import type {SurfaceData} from './surface'
 import {approach,local,roadLevel} from './hs2Survey'
 import {roadPoint} from './huashanAvenue'
+import {entranceSill,entranceContacts} from './xiyuanPortal'
 import {hall16Walk} from './huashanSixteen'
 import {returnRoad} from './huashanReturn'
 type P=[number,number,number]
@@ -187,6 +188,7 @@ const rowsRear=[
 // The original support outline under the old frontage is sunk. Keep both
 // the asphalt and the new footway continuous up to the moved thresholds.
 function pavement(data:SurfaceData,quad:Quad,contacts=false){
+  entranceSill(s=>kioskPoint(data,s,edges(s)[2],1),quad)
   const at=paver(data)
   const point=(s:number,e:number,k:number)=>kioskPoint(data,s,e,k)
   for(let i=24;i<242;i++){
@@ -775,6 +777,7 @@ export function alignAvenueLanes(data:SurfaceData){
 }
 export function avenueWorksContacts(data:SurfaceData,place:Place){
   alignAvenueLanes(data)
+  entranceContacts(place)
   const panels:number[]=[],decks:number[]=[]
   const latest=surveyed(data)
   const put=(p:number[]):Quad=>(a,b,c,d)=>{

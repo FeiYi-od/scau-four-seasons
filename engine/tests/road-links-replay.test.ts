@@ -1,0 +1,38 @@
+// SPDX-License-Identifier: MIT
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {compile} from '../src/content/compiler'
+import {loadSources} from '../src/content/load'
+import {surfaceFor} from '../src/content/surface'
+import {RoadPlanner} from '../src/systems/roadPlanner'
+import {roadLinks} from '../scripts/inspection/sitefit/roadLinks'
+import {replayLinks,selectLinks} from '../scripts/inspection/sitefit/roadLinksReplay'
+import {roadSources} from '../scripts/inspection/sitefit/roadLinksSupport'
+
+test('road links / replay the two approaches without projecting a bridge frame onto a low path',async()=>{
+  const game=compile(loadSources('campus'),'campus'),src=roadSources()
+  const report=roadLinks(new RoadPlanner(surfaceFor(game)!,game.entities),src,{ids:['188244779.0','884012022.0']})
+  const input=JSON.parse(JSON.stringify({world:game.version,base:src.sha256,...report}))
+  const choices=['188244779.0|931675664.0#0','871061288.0|884012022.0#0']
+  const chosen=selectLinks(game,input,choices,src)
+  assert.throws(()=>selectLinks(game,{...input,world:'stale'},choices,src),/world/)
+  assert.throws(()=>selectLinks(game,input,['missing'],src),/junction/)
+  assert.throws(()=>selectLinks(game,input,[choices[0],choices[0]],src),/distinct/)
+  const stale=structuredClone(input)
+  stale.links.find((r:{key:string})=>r.key===choices[0]).a.xz[1]+=.02
+  assert.throws(()=>selectLinks(game,stale,choices,src),/Stale junction/)
+  const [side,street]=await replayLinks(game,chosen)
+  assert.equal(side.turns?.length,2)
+  for(const turn of side.turns!){
+    assert.equal(turn.first?.error,'blocked')
+    assert.match(turn.first!.blockedBy[0].id,/^surface\.zijing-frame\./)
+    assert(turn.back)
+  }
+  assert.equal(street.turns?.length,2)
+  for(const turn of street.turns!){
+    assert.equal(turn.first?.stage,'complete')
+    assert.equal(turn.first?.air,0)
+    assert.deepEqual(turn.first?.blockedBy,[])
+    assert(turn.first?.nearest.every(v=>v!==null&&v<.3))
+  }
+})

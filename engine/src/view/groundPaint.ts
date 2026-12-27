@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 import {matches} from './exterior'
+import {streetAsphalt,streetSlabs,streetTone} from '../content/landscape'
 
 // Separate asphalt from kerbs, bars and amber road markings that are
 // stored in the same WSP group. The gate plaza has no matching way.
-export const asphalt=[0x797b77,0x747775,0x727575,0x777773]
-export const slabs=[0xb5ad99,0xaeaa99,0xaa947a,0xcfbfac]
+export const asphalt=streetAsphalt
+export const slabs=streetSlabs
 // The three mown swatches from campus/fields.py and their lit WSP
 // equivalents. Never tint the white pitch markings or meadow material.
 export const cutGrass=[0x629547,0x5a8c42,0x5e9148,0x73a54d,0x689747,0x6e9d4b,0x437043,0x72a44c]
@@ -75,7 +76,9 @@ export const paving=/*glsl*/`
         float flint=smoothstep(.16,.39,bed.g+scale.g*.22)*close;
         float rough=close*(.156*chips.r+.18*grit.r+.145*grit.g+.196*stone);
         rough+=flint*(.086*chips.b+.081*fleck.b);
-        tint=mix(tint,vec3(.284,.299,.304),.53);
+        // A join can cross a survey year or a GLB. Use the same dry base
+        // before the continuous metre-scale aggregate, wet film and shade.
+        tint=vec3(${streetTone.map(v=>v.toFixed(7)).join(',')});
         tint*=.93+variation*.11+scale.g*.061+fleck.r*.073+rough-.069*tar+.093*wear;
         tint=mix(tint,vec3(.431,.386,.322),shoulder*.315);
         tint*=1.-.124*shoulder;

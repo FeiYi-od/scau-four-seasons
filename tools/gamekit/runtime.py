@@ -3,7 +3,9 @@
 from __future__ import annotations
 
 import base64
+import gzip
 import hashlib
+import zlib
 import json
 import os
 from pathlib import Path
@@ -147,6 +149,38 @@ def atlas_files(root):
     return paths
 
 
+WORLD_LIMIT = 32 * 1024 * 1024
+
+
+def read_world(name, content, version):
+    """Accept both a historical uncompressed lock and a signed web map."""
+    if name.endswith(".json.gz"):
+        if name != f"maps/campus.{version[:12]}.{sha(content)[:12]}.json.gz":
+            raise ValueError("压缩地图路径与版本或内容指纹不一致")
+        stream = zlib.decompressobj(wbits=31)
+        try:
+            content = stream.decompress(content, WORLD_LIMIT + 1)
+        except zlib.error as err:
+            raise ValueError("地图压缩数据损坏") from err
+        if len(content) > WORLD_LIMIT or not stream.eof or stream.unused_data or stream.unconsumed_tail:
+            raise ValueError("压缩地图不完整、拼接或超过解压预算")
+    return json.loads(content)
+
+
+def world_payload(world, compressed):
+    content = json.dumps(world, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+    if not re.fullmatch(r"[a-f0-9]{64}", world["version"]):
+        raise ValueError("无效地图版本")
+    if compressed:
+        if len(content) > WORLD_LIMIT:
+            raise ValueError("地图超过解压预算")
+        payload = bytearray(gzip.compress(content, compresslevel=9, mtime=0))
+        payload[9] = 19  # Match the engine's OS-independent siteGzip convention.
+        content = bytes(payload)
+    path = f'maps/campus.{world["version"][:12]}.{sha(content)[:12]}.json'
+    return path + (".gz" if compressed else ""), content
+
+
 class GameIndex:
     """Parse a release without executing its scripts or materialising the asset tree."""
 
@@ -161,12 +195,12 @@ class GameIndex:
             raise ValueError("当前运行版不兼容这份工具")
         m = self.manifest["maps"]["campus"]
         self.path = asset_path(m["path"])
-        if not self.path.startswith("maps/") or not self.path.endswith(".json"):
+        if not self.path.startswith("maps/") or not self.path.endswith((".json", ".json.gz")):
             raise ValueError("无效的站点地图路径")
         content = read_map(self.path)
         if self.manifest["files"][self.path] != {"bytes": len(content), "sha256": sha(content)}:
             raise ValueError("地图文件完整性校验失败")
-        self.world = json.loads(content)
+        self.world = read_world(self.path, content, m["version"])
         if self.world["version"] != m["version"] or self.world["id"] != "campus":
             raise ValueError("地图与运行版版本不同")
         engines = re.findall(r'<script src="\./(engine\.[a-f0-9]{12}\.js)" integrity="sha256-([^"]+)"', self.html)
@@ -241,11 +275,8 @@ class Release(GameIndex):
             return self.path, regular(self.root, self.path).read_bytes(), self.html.encode()
         manifest = json.loads(DIRECTORY.search(self.html)[2])
         m = manifest["maps"]["campus"]
-        content = json.dumps(world, ensure_ascii=False, separators=(",", ":"), allow_nan=False).encode()
+        path, content = world_payload(world, self.path.endswith(".json.gz"))
         ref = sha(content)
-        if not re.fullmatch(r"[a-f0-9]{64}", world["version"]):
-            raise ValueError("无效地图版本")
-        path = "maps/campus."+world["version"][:12]+"."+ref[:12]+".json"
         del manifest["files"][self.path]
         manifest["files"][path] = {"bytes": len(content), "sha256": ref}
         m.update(path=path, version=world["version"])

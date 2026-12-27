@@ -16,7 +16,8 @@ import {wallBand} from './sitePigments'
 import {backingCorner} from './surfaceLayers'
 import {latheVertex,latheStone,latheLighting} from './latheMaterial'
 import {exterior,wall} from './exterior'
-import {glazing,pane} from './glazing'
+import {hallFinish,hallNormal,hallCeramic} from './historyHall/finish'
+import {glazing,pane,windowBacking} from './glazing'
 import {distantShadow} from './lighting/skyline'
 import {imprint} from './lighting/imprint'
 import {street} from './lighting/streetShader'
@@ -80,17 +81,26 @@ ${latheVertex}
     // Original trim, joints and backing share k0, often the exact
     // plane as well. Keep the dark ink in front of its light substrate.
     // Limit the depth bias as a depth unit expands with view distance.
-    if(kind==0.||kind>=100.)rank=clamp((dot(paint.rgb,vec3(.30,.59,.11))-.65)*15.,-3.,3.);
+    if(kind==0.||(kind>=100.&&!${hallCeramic}))rank=clamp((dot(paint.rgb,vec3(.30,.59,.11))-.65)*15.,-3.,3.);
     // A dark joint backing sits behind the stone. Preserve its original
     // close-up depth. At distance, retire the dark trim preference and
     // keep a few depth units in reserve for the facing layer.
     float taper=min(1.,1600./max(1.,view.z*view.z));
-    if(backing&&projectionMatrix[2][3]!=0.){
+    if((backing||paneCorner==${windowBacking}.)&&projectionMatrix[2][3]!=0.){
       // Perspective projection derivative, in mm per 24-bit depth unit.
       float spacing=view.z*view.z*1.1920928955e-4/max(.000001,abs(projectionMatrix[3][2]));
-      float relativeError=spacing/(paneCorner-${backingCorner}.);
-      float reserve=min(3.,4./max(.001,relativeError));
-      rank=mix(rank,reserve/taper,smoothstep(.02,.085,relativeError));
+      if(backing){
+        float relativeError=spacing/(paneCorner-${backingCorner}.);
+        float reserve=min(3.,4./max(.001,relativeError));
+        rank=mix(rank,reserve/taper,smoothstep(.02,.085,relativeError));
+      }else{
+        // The sheet sits 13.4..18.2 mm in front of its backing. Keep
+        // that order when interpolation and a 24-bit depth write can
+        // consume the gap. Limit the reserve to half the nominal 78 mm
+        // reveal behind the plate. Glass, mullions and walls stay put.
+        float reserve=clamp(2.5*spacing-13.,0.,39.);
+        rank+=reserve/(taper*max(.001,spacing));
+      }
     }
     // Signed curved eave mortar. Clamp the retreat to a real depth of
     // about one centimetre with the campus camera, including distant LODs.
@@ -134,6 +144,7 @@ float seed(vec2 p){
 }
 #ifndef LABEL
 ${exterior}
+${hallFinish}
 ${laneHeader}
 #endif
 float visibility(float d){
@@ -167,6 +178,7 @@ void main(){
     tint=post.rgb;
   #endif
   #ifndef LABEL
+${hallNormal}
     bool plantedEdge=k>=100.&&k<=103.;
     if(panel.z<-.001&&(plantedEdge||k==4.||k==7.)){
       vec2 slope=panel.xy/max(.001,-panel.z);

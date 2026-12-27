@@ -3,6 +3,7 @@ import {meleeCooldown,meleeDuration} from '../systems/strike'
 import type {MeleeOp} from '../systems/melee'
 import type {View} from '../view/scene'
 import {clamp,look,plane,wave} from '../kernel/math'
+import {panSensor} from '../systems/phoneAim'
 import {walkStick} from '../systems/pace'
 import {AutoDrive} from '../systems/autodrive'
 import {driveTarget} from '../systems/riding'
@@ -101,7 +102,14 @@ export class Controls{
     const pad=this.pad
     if(!pad.looking||!this.view.phoneLens&&pad.down('rs'))return
     const {x,y}=pad.right,rate=dt*this.sensitivity*(.35+.65*Math.hypot(x,y))
-    this.dx+=x*3.15*rate;this.dy+=y*2.05*rate
+    this.pan(x*3.15*rate,y*2.05*rate)
+  }
+  private pan(dx:number,dy:number){
+    if(this.view.phoneLens){
+      panSensor(this.view.phoneLens,this.w.actor,dx,dy)
+      return
+    }
+    this.dx+=dx;this.dy+=dy
     this.lookTime=1.25
   }
   motionSample(driving=false,dt=0){
@@ -141,7 +149,7 @@ export class Controls{
   private freeHands(){
     const s=this.w.state,a=s.actor
     return this.active&&!this.editing&&!this.view.phoneLens&&!this.replying()&&!this.shooting&&
-      !s.appearance?.reel&&!s.ragdoll&&!a.stumble&&!this.w.movement?.handsBusy?.()&&!this.w.guestFleet?.seat&&!s.badminton&&!s.training&&!s.football&&!s.social?.intro&&
+      !this.w.tetherReady&&!s.ragdoll&&!a.stumble&&!this.w.movement?.handsBusy?.()&&!this.w.passengerSeat&&!s.badminton&&!s.training&&!s.football&&!s.social?.intro&&
       !s.social?.match&&!s.collection?.lifting&&!a.held&&!a.racket&&!a.device&&!a.loading&&!a.dribble&&
       !a.riding&&!a.seated&&!a.transition&&!a.righting&&!a.tether&&!a.flight&&!a.water?.swimming&&a.grounded
   }
@@ -220,10 +228,10 @@ export class Controls{
       const mouse=e.pointerType==='mouse',wasLocked=this.mouse.locked,wasLooking=this.mouse.engaged
       const bare=(e.button===0||mouse&&e.button===2)&&this.freeHands()&&!this.footballReady()
       if(mouse){
-        if(e.button===0||e.button===2&&(w.state.appearance?.reel||bare))this.mouse.enter()
+        if(e.button===0||e.button===2&&(w.tetherReady||bare))this.mouse.enter()
         if(e.button===2&&bare)this.fight.press(w.state.tick,e.timeStamp)
         else if(e.button===2&&!this.onPitch())this.lineDown('mouse')
-        if(e.button===0&&w.state.appearance?.reel&&!w.actor.held&&!this.onPitch()&&!this.footballReady())this.leftWrist()
+        if(e.button===0&&w.tetherReady&&!w.actor.held&&!this.onPitch()&&!this.footballReady())this.leftWrist()
       }
       // A swipe is always a camera gesture. Only a complete tap on the
       // scene can strike. The joystick and handset never enter this path.
@@ -381,7 +389,7 @@ export class Controls{
       this.keys.add(e.code)
       if(this.onMovementKey?.(e.code)){e.preventDefault();return}
       this.footballKeys.begin(this.onPitch(),this.keys)
-      if(e.code==='KeyT'&&w.actor.riding&&w.state.collection){
+      if(e.code==='KeyT'&&w.convoy&&(w.actor.riding||w.movement?.driver?.())){
         this.onAction('toggleTow');e.preventDefault();return
       }
       if(this.onPitch()&&e.code==='KeyT'){this.switchFootballKeys();e.preventDefault();return}
@@ -432,7 +440,7 @@ export class Controls{
           break
         case 'KeyR':if(this.soccer('through'))break;this.onAction(w.actor.device?'device-alt':w.state.badminton||w.actor.racket?'net-drop':'rotate');break
         case 'KeyY':
-          if(w.actor.riding&&w.state.collection?.train.length)this.onAction('unhook')
+          if(w.convoy&&w.actor.riding&&w.state.collection?.train.length)this.onAction('unhook')
           else if(w.actor.device)this.onAction('device-swap')
           break
         case 'KeyQ':
@@ -498,7 +506,7 @@ export class Controls{
   // active between shots, unless the player picks up a different item.
   get padSport(){
     const w=this.w,a=w.actor,s=w.state
-    if(a.riding||this.w.guestFleet?.seat||a.transition||a.loading||a.seated||a.water?.swimming||a.device)return
+    if(a.riding||this.w.passengerSeat||a.transition||a.loading||a.seated||a.water?.swimming||a.device)return
     if(this.onPitch())return 'football'
     if(s.badminton||a.racket)return 'badminton'
     const ball=a.held||(s.challenge&&w.challenge?.item)
@@ -706,6 +714,11 @@ export class Controls{
     if(this.lines.has('key')&&!this.lines.has('mouse'))this.transfer()
     else this.lineDown('mouse-left','left')
   }
+  clearTether(){
+    this.lines.clear();this.relay=undefined
+    this.lineAim=undefined
+    this.flightLook.reset()
+  }
   lineDown(source:string,hand:'left'|'right'='right'){
     const a=this.w.actor,s=this.w.state
     if(this.active&&a.device){
@@ -713,7 +726,7 @@ export class Controls{
       this.sight.add(source)
       return
     }
-    if(!this.active||!s.appearance?.reel||a.held||a.seated||a.riding||a.transition||a.righting||a.water?.swimming||s.badminton)return
+    if(!this.active||!this.w.tetherReady||this.w.movement?.handsBusy?.()||this.w.passengerSeat||a.held||a.seated||a.riding||a.transition||a.righting||a.water?.swimming||s.badminton)return
     if(this.lines.has(source))return
     this.syncRelay()
     // During a one-button relay the control that initiated it owns the
@@ -766,6 +779,12 @@ export class Controls{
     this.shot=this.drag=null
     this.dx=this.dy=0
   }
+  endViewfinder(){
+    // Escape can arrive before pointerup. End just that drag, leaving
+    // the walking keys and joystick in the player's hands.
+    this.drag=null;this.dx=this.dy=0
+    this.pad=neutral;this.reader.reset()
+  }
   lock(){this.mouse.toggle()}
   reset(keepWalk=false){
     this.view.shuttleRadio.reset()
@@ -778,9 +797,7 @@ export class Controls{
     }else this.keys.clear()
     // Opening a menu before the first physics step must cancel a queued cast too.
     if(this.lines.size&&!this.w.actor.tether)this.w.request({type:'tether',op:'release'})
-    this.lines.clear();this.sight.clear();this.relay=undefined
-    this.lineAim=undefined
-    this.flightLook.reset()
+    this.clearTether();this.sight.clear()
     this.braking=false;this.running=false;this.stroke=0
     this.drag=null;this.shot=null;this.dx=0;this.dy=0
     this.releasedAim=undefined
@@ -899,9 +916,7 @@ export class Controls{
   }
   private turnBy(dx:number,dy:number,touch:boolean){
     const d=screenDelta(dx,dy)
-    this.dx+=d.x*(touch?.0063:.00345)*this.sensitivity
-    this.dy+=d.y*(touch?.0038:.0026)*this.sensitivity
-    this.lookTime=1.25
+    this.pan(d.x*(touch?.0063:.00345)*this.sensitivity,d.y*(touch?.0038:.0026)*this.sensitivity)
   }
   phoneLook(dx:number,dy:number,touch:boolean){
     if(this.phoneWalk)this.turnBy(dx,dy,touch)
@@ -1009,7 +1024,10 @@ export class Controls{
     const dx=dt*(turn*(flying?2.87:2.2)+bank*1.72)
     const dy=this.footballKeys.classic?0:(down('ArrowDown')-down('ArrowUp'))*dt*1.38
     let yaw=a.yaw-this.dx-dx
-    if(this.fight.guarding)yaw=this.fight.bearing(this.w,yaw,dt)
+    // Standing guard should not turn the camera towards a passer-by.
+    // Only assist an intentional strafe, and yield immediately to look.
+    if(this.fight.guarding&&Math.abs(x)>.08&&!turn&&!dy&&!this.dx&&!this.dy&&
+      this.lookTime<=0&&!this.view.first&&!this.view.reducedMotion)yaw=this.fight.bearing(this.w,yaw,dt)
     if(this.alignBall>0){
       if(dx||dy||this.dx||this.dy)this.alignBall=0
       const c=this.w.football.context()

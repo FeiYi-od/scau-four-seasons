@@ -40,11 +40,12 @@ def build_plan(capture, grid, delta, atlas,course,parts,base):
             for q, frame in zip(blocks, frames)
         ]
     )
-    from west_course import covered
+    from west_site import WATERFRONT, transfer, turn
 
-    turf,retired,hidden,area=covered(course,blocks,frames,ordinal,v,reserved)
-    select = np.flatnonzero(eligible[chunks] & np.isin(v["ink"][:, 3], SOIL))
-    select=select[~np.isin(select,list(hidden))]
+    # The native west survey took over the banks, stairs and the turn.
+    # Do not run the old entrance fitter on top of those two pages.
+    local = np.array([b[0] in WATERFRONT for b in blocks])
+    select = np.flatnonzero((eligible & ~local)[chunks] & np.isin(v["ink"][:, 3], SOIL))
     from stitch import conform
     from verges import plan as repair_strips
 
@@ -62,11 +63,6 @@ def build_plan(capture, grid, delta, atlas,course,parts,base):
     for k, rows in strips.items():
         repaired[k].extend(rows)
     changed.update(claimed)
-    if changed & hidden:
-        raise ValueError("two owners on west bank")
-    changed.update(hidden)
-    repaired[turf].extend(retired)
-    stitch["westernBank"]=area
     stitch["verges"] = records
     from soil_patch import SoilPatch
 
@@ -80,10 +76,8 @@ def build_plan(capture, grid, delta, atlas,course,parts,base):
     def expected(points):
         return grade(points) - 0.005
 
-    from west_course import verge
-    joined,stitch["curbJoin"]=verge(course,surface,blocks,capture,f,expected)
     slots, active, focus, stitch["corners"] = surface.settle(
-        capture, blocks, f, delta, expected, claimed - rigid,joined
+        capture, blocks, f, delta, expected, claimed - rigid
     )
     ids = surface.raw[slots]
     xyz = surface.points[slots]
@@ -157,19 +151,8 @@ def build_plan(capture, grid, delta, atlas,course,parts,base):
     )
     if results.keys() & rooted.keys():
         raise ValueError("two owners for a planted face")
-    from street_clearance import tuck
-
-    stitch["pavementClearance"]=tuck(course,parts,surface,slots,rooted)
-    from street_turn import support
-    extra_support,stitch["turn"]=support(course,parts,grade)
-    contacts.extend(extra_support)
+    contacts.extend(turn(course))
     surface.emit(slots, {**results, **rooted})
-    from street_clearance import corner
-    stitch["sillGrass"]=corner(course,parts,surface,blocks,set(ids[flagged]),reserved)
-    from street_bank import patch as close_bank
-    stitch["streetBank"]=close_bank(course,parts,capture,grade,surface,blocks,repaired,set(ids[flagged]),reserved)
-    from foot_slope import shore_verge
-    stitch["walkVerge"] = shore_verge(course, parts, grade, surface, blocks, set(ids[flagged]), reserved)
     from shore_strip import plan as shore_plan
 
     banks, owned, landings, road, stitch["shore"] = shore_plan(
@@ -187,6 +170,33 @@ def build_plan(capture, grid, delta, atlas,course,parts,base):
     for k in np.flatnonzero(flagged):
         raw = ids[k]
         groups[chunks[raw]].append(int(ordinal[raw]) * 8 + int(mask[k]))
+    if road != course["graded"][0]:
+        raise ValueError("shore road changed outside the approved controls")
+    transfer(course, blocks, frames, v, ordinal, surface, groups, reserved)
+    pinned = set(ids[flagged])
+    for ix, rows in groups.items():
+        lo, hi = chunks.searchsorted([ix, ix + 1])
+        for encoded in rows:
+            k = lo + ordinal[lo:hi].searchsorted(encoded // 8)
+            if k >= hi or ordinal[k] != encoded // 8:
+                raise ValueError("retired west split")
+            pinned.add(int(k))
+    from qilin_road import fit as fit_qilin
+
+    stitch["qilin"] = fit_qilin(grade, surface, blocks, pinned, reserved)
+    from lake_court import fit_court
+    stitch["lakeCourt"], landing = fit_court(atlas, parts, road, grade, surface, blocks, pinned, reserved)
+    contacts.append(landing)
+    from paved_walks import fit_walks
+    stitch["pavedWalks"] = fit_walks(atlas, [*parts, road], grade, surface, blocks, pinned, reserved)
+    from stair_paving import fit_approaches
+    stitch["stairPaving"] = fit_approaches(grade, surface, blocks, pinned, reserved)
+    from huashan_sills import fit_sills
+    stitch["huashanSills"] = fit_sills(capture, atlas, parts, grade)
+    from grade_seams import fit as fit_grade_seams
+    stitch["gradeSeams"] = fit_grade_seams(grade, surface, blocks, pinned, reserved)
+    from pitch_bank import fit as fit_pitch_bank
+    stitch["pitchBank"] = fit_pitch_bank(grade, surface, blocks, pinned, reserved)
     plan = []
     total = 0
     for ix in sorted(set(groups) | set(repaired)):

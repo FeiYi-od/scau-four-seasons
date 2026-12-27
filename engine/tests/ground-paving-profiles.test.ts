@@ -1,0 +1,412 @@
+// SPDX-License-Identifier: MIT
+import assert from 'node:assert/strict'
+import {test} from 'node:test'
+import {SpatialPages} from '../src/adapters/mapGeometryPages'
+import {groundProjection,originalFace} from '../src/adapters/mapGroundProjection'
+import {pickedRim,rimPanels} from '../src/adapters/mapGroundRims'
+import {compile} from '../src/content/compiler'
+import {GroundRims,rimReplacement,type RimBlock,type RimParent} from '../src/content/groundRims'
+import {loadSources} from '../src/content/load'
+import {surfaceFor} from '../src/content/surface'
+import {finishRims} from '../src/view/grounds/groundRims'
+import type {Fragment} from '../src/view/pageGeometry'
+
+const world=compile(loadSources('campus'),'campus'),atlas=world.atlas!,live=surfaceFor(world)!
+// Rims consume the survey frame. A copy of the live surface would still
+// point to its unmodified west.survey and silently rebake installed cuts.
+const s=live.west?.survey??live
+const layer=s.layers!.relief!,edges=layer.groundEdges!,plan=layer.spec.groundEdges
+assert(plan&&!Array.isArray(plan)&&plan.rims?.length)
+const blocks=plan.rims
+const recipe='tools/terrain_survey/paving_profiles.py#assemble'
+const key='16ab5ab8b30be437',chunk=26
+const a=[5570,-2301,5039],b=[5587,-2300,3741],c=[2199,-2466,3695]
+const m=[3893,-2382,3718],d=[3893,-2383,3718]
+const xyz=[...a,...b,...c],top=[...a,...b,...m,...a,...m,...c],lip=[...b,...m,...d]
+
+function seal(row:RimBlock,...owners:number[]){
+  let h=2166136261
+  for(const b of Buffer.from(JSON.stringify(row.slice(0,7))))h=Math.imul(h^b,16777619)
+  row[7]=[h>>>0,...owners]
+  return row
+}
+function plain(row:RimBlock):RimBlock{
+  const [page,k,f,n,before,q,commands,owners]=row
+  const ids=new Set(owners?.slice(1))
+  return [page,k,f,n,before,q,commands.filter(([,p])=>!ids.has(p))]
+}
+function using<T extends object>(base:T,fields:Partial<T>):T{return Object.create(base,Object.getOwnPropertyDescriptors(fields))}
+
+test('Paving profiles / installed tapes and every earlier seven-item packet retain their reservations',()=>{
+  const prior=blocks.map(plain).filter(r=>r[6].length)
+  assert(prior.length>0)
+  for(const rows of [prior,blocks]){
+    const parsed:GroundRims=new GroundRims(rows,atlas.pages,plan.rimCourses)
+    const total=new Map<string,number>()
+    for(const r of rows){
+      assert.equal(parsed.get(r[0],r[1]),r)
+      const extra=r[6].reduce((n,row)=>n+2*Math.ceil(row[3].length/18),0)
+      total.set(r[0],(total.get(r[0])??0)+extra)
+    }
+    for(const [page,count]of total)assert.equal(parsed.reserve(page),count)
+  }
+})
+
+test('Paving profiles / interleave native stone 214 with the signed half-mm teaching entrance',()=>{
+  const prior=plain(edges.rims!.get(key,chunk)!)
+  const mixed=structuredClone(prior)
+  // Independently computed by the Python encoder, including the original
+  // nine mixed cut/add commands. Source 214 is a uniform aeaa9900 stone.
+  mixed[6].splice(7,0,[214,214,3782105445,[...top,...lip]])
+  mixed[7]=[990132526,214]
+  const pages=new SpatialPages(atlas,'.')
+  const ref=pages.locate({page:key,chunk,sourceFace:214}),block=pages.blocks(ref)[chunk]
+  const base=using(layer,{groundEdges:using(edges,{rims:undefined})})
+  const input=using(s,{layers:using(s.layers!,{relief:base})})
+  assert(block.ink instanceof Uint8Array)
+  const {position:p,ink,parents}=groundProjection(atlas,input,ref.bounds)(
+    chunk,block.fragment,block.part,block.position.slice(),block.ink.slice())
+  const bake=(row:RimBlock)=>finishRims(row,block.fragment,block.part,p,ink,parents)
+  assert.equal(p.length,prior[4]*9)
+  const old=bake(prior),out=bake(mixed)
+  const installed=groundProjection(atlas,live,ref.bounds)(
+    chunk,block.fragment,block.part,block.position.slice(),block.ink.slice())
+  const expected=bake(edges.rims!.get(key,chunk)!)
+  assert.deepEqual(installed.position,expected.position)
+  assert.deepEqual(installed.ink,expected.ink)
+  assert.deepEqual(installed.parents,expected.parents)
+  assert.deepEqual(Array.from(p.slice(214*9,215*9)),xyz)
+  assert.deepEqual(Array.from(out.position.slice(214*9,215*9)),[...a,...a,...a])
+  assert.equal(out.extra-old.extra,4)
+  const start=prior[4]+prior[6].slice(0,7).reduce((n,row)=>n+2*Math.ceil(row[3].length/18),0)
+  assert.deepEqual(Array.from(out.position.slice(9*start,9*(start+4))),[...top,...lip,...b,...b,...b])
+  for(let i=0;i<4;i++)assert.equal(originalFace(start+i,prior[3],out.parents),214)
+  const group=(row:RimBlock)=>rimPanels(using(layer,{groundEdges:using(edges,{
+    rims:new GroundRims([row],atlas.pages)})}),block)!
+  const original=group(prior),next=group(mixed)
+  assert.equal(next.size,original.size+1)
+  for(const [id,faces]of original)assert.deepEqual(next.get(id),faces)
+  assert.equal(next.get(214)?.length,3)
+  assert(next.get(214)!.every(f=>f.replacement&&f.source.recipe===recipe&&f.source.donor===214))
+  // A valid outer seal cannot authorise changed legacy commands.
+  const bad=structuredClone(mixed)
+  bad[6][0][3][2]++
+  assert.throws(()=>rimReplacement(seal(bad,214)),/Unverified teaching/)
+  assert.throws(()=>rimReplacement(seal(structuredClone(mixed),206,214)),/teaching|profile/)
+  assert.throws(()=>bake(mixed.slice(0,7) as RimBlock),/Unverified teaching/)
+})
+
+const source=(tag:number)=>[tag>>>24,tag>>>16&255,tag>>>8&255,tag&255]
+const uniform=(tag:number)=>Array(3).fill(source(tag)).flat()
+const blend=[...source(0xaeaa9964),...source(0xaeaa9966),...source(0xaeaa9967)]
+const frame:Fragment=[2,-742,5,-74,.001,0]
+const vertices=Int16Array.from([...xyz,...xyz])
+const ink=Uint8Array.from([...blend,...blend])
+const parse=(r:RimBlock)=>new GroundRims([r],atlas.pages)
+function command(id:number,points=xyz,colour=blend,faces=[...top,...lip]):RimParent{
+  const bytes=colour.every((x,i)=>x===colour[i%4])?4:12
+  const h=[...points,...colour.slice(0,bytes),...faces].reduce((v,x)=>(31*v+x)|0,id)
+  return [id,id,(h^0x50524631)>>>0,faces]
+}
+function profile(rows=[command(0),command(1)]){
+  return seal([key,111,44,2,2,1000,rows],...rows.map(row=>row[0]))
+}
+function run(row:RimBlock,part=frame,p=vertices,paint=ink){return finishRims(row,44,part,p,paint)}
+
+test('Paving profiles / only upward native road finishes, with granite weights reprojected',()=>{
+  const row=profile()
+  const result=run(row)
+  assert.equal(parse(row).reserve(key),8)
+  assert.deepEqual(Array.from(result.parents),[0,0,1,1])
+  assert.deepEqual([27,31,35,39,43,47].map(i=>result.ink[i]),[100,102,103,100,103,103])
+  for(const tag of [0x797b7705,0x74777505,0x72757505,0x77777305,0xb5ad9900,0xaa947a00,
+    0xcfbfac00,0xaeaa9900,0xaeaa9964,0xaeaa9965,0xaeaa9966,0xaeaa9967]){
+    const colour=uniform(tag)
+    const out=run(profile([command(0,xyz,colour)]),frame,vertices,Uint8Array.from([...colour,...blend]))
+    assert.deepEqual(Array.from(out.ink.slice(24,36)),colour)
+  }
+  for(const colour of [uniform(0x89936f09),uniform(0x797b7704),uniform(0xaeaa9968),
+      [...blend.slice(0,8),...source(0xaeaa9900)],[...blend.slice(0,8),...source(0x74777505)]])
+    assert.throws(()=>run(profile([command(0,xyz,colour)]),frame,vertices,Uint8Array.from([...colour,...blend])),/Stale/)
+  for(const p of [[...c,...b,...a],lip])
+    assert.throws(()=>run(profile([command(0,p)]),frame,Int16Array.from([...p,...xyz])),/Stale/)
+  for(const faces of [[...c,...b,...a],lip,[...top,...a,...a,...a]])
+    assert.throws(()=>parse(profile([command(0,xyz,blend,faces)])),/profile/)
+  for(const unit of [500,1000,2000]){
+    const r=profile()
+    r[5]=unit
+    run(seal(r,0,1),[2,-742,5,-74,unit/1e6,0])
+  }
+  for(const part of [[2,-742,5,-74,.0010001,0],[2,-742,5,-74,.001,1]] as Fragment[])
+    assert.throws(()=>run(row,part),/Stale/)
+})
+
+test('Paving profiles / reject a missing tag, stale frame, forged owners or child donors',()=>{
+  const row=profile()
+  for(const k of [1,2,3,4,5] as const){
+    const moved=profile()
+    moved[k]+=k===5?1000:2
+    assert.throws(()=>rimReplacement(moved),/profile/)
+  }
+  for(const change of [0,1,2,4,5,8]){
+    const p=vertices.slice()
+    p[change]++
+    assert.throws(()=>run(row,frame,p),/Stale/)
+  }
+  const paint=ink.slice()
+  paint[7]--
+  assert.throws(()=>run(row,frame,vertices,paint),/Stale/)
+  for(const ids of [[],[-1],[1,0],[0,0],[0,1,2],[.5],[2]])assert.throws(()=>parse(seal(profile(),...ids)),/profile/)
+  const coarse=profile()
+  coarse[5]=4000
+  assert.throws(()=>parse(seal(coarse,0,1)),/profile/)
+  const orphan=profile([command(0)])
+  assert.throws(()=>parse(seal(orphan,1)),/profile/)
+  const child=profile()
+  child[4]=4
+  child[6].push([2,0,1,top])
+  assert.throws(()=>parse(seal(child,0,1)),/profile/)
+  const changed=profile()
+  changed[6][1][3][1]++
+  assert.throws(()=>parse(changed),/profile/)
+  assert.throws(()=>run(seal(changed,0,1)),/Stale/)
+  assert.throws(()=>run(row.slice(0,7) as RimBlock),/Stale/)
+  assert.throws(()=>run(seal(profile(),0)),/Stale/)
+  const untagged=profile()
+  untagged[6][0][2]=(untagged[6][0][2]^0x50524631)>>>0
+  assert.throws(()=>run(seal(untagged,0,1)),/Stale/)
+  assert.throws(()=>parse(profile([command(1),command(0)])),/command/)
+  assert.throws(()=>parse(profile([command(0),command(0)])),/command/)
+})
+
+// Integer half-mm coordinates in [x,z,y] order. An edge contact is not
+// overlap. For two convex triangles, a separating edge exists exactly when
+// their interiors do not meet. This catches a duplicate plus an equal hole.
+type Point=[number,number,number]
+type Face=[Point,Point,Point]
+const side=(a:Point,b:Point,c:Point)=>(b[1]-a[1])*(c[0]-a[0])-(b[0]-a[0])*(c[1]-a[1])
+function separate(t:Face,u:Face){
+  return t.some((a,i)=>u.every(p=>side(a,t[(i+1)%3],p)<=0))
+}
+const overlap=(t:Face,u:Face)=>!separate(t,u)&&!separate(u,t)
+function samePlane([a,b,c]:Face,t:Face){
+  const n=side(a,b,c)
+  return t.every(p=>(p[2]-a[2])*n===(b[2]-a[2])*side(a,p,c)+(c[2]-a[2])*side(a,b,p))
+}
+function face(p:Int16Array,i:number,part:Fragment):Face{
+  const q=part[4]*2000
+  const point=(j:number):Point=>[part[1]*2000+p[j]*q,part[3]*2000+p[j+2]*q,part[2]*2000+p[j+1]*q]
+  const start=i*9
+  return [point(start),point(start+3),point(start+6)]
+}
+
+// Group vertical returns by their infinite supporting line, not just by
+// endpoint pair. Different subdivisions of one edge must not double a lip.
+function returnDiagram(){
+  const walls=new Map<string,{tag:string;face:Face}[]>()
+  const gcd=(a:number,b:number):number=>b?gcd(b,a%b):a
+  return (t:Face,tag:string,prior=false)=>{
+    const a=t[0],b=t.find(p=>p[0]!==a[0]||p[1]!==a[1])
+    if(!b){assert(prior,tag);return}
+    const dx=b[0]-a[0],dz=b[1]-a[1]
+    const step=gcd(Math.abs(dx),Math.abs(dz))*Math.sign(dx||dz)
+    const line=[dx/step,dz/step,(dx*a[1]-dz*a[0])/step].join('/')
+    const old=walls.get(line)
+    if(prior&&!old)return
+    const u=t.map(p=>[p[dx?0:1],p[2],0]) as Face
+    if(!side(...u)){assert(prior,tag);return}
+    if(side(...u)<0)u.reverse()
+    for(const r of old??[])assert(!overlap(r.face,u),'Overlapping returns '+tag+' and '+r.tag)
+    if(!prior)walls.set(line,[...(old??[]),{tag,face:u}])
+  }
+}
+
+test('Paving profiles / distinguish seams from double coverage, even with different edge divisions',()=>{
+  const l:Face=[[0,0,0],[0,10,0],[10,0,0]],r:Face=[[10,0,0],[0,10,0],[10,10,0]]
+  assert(!overlap(l,r))
+  assert(overlap(l,l))
+  assert(samePlane(l,r))
+  assert(!samePlane(l,[r[0],r[1],[10,10,1]]))
+  const wall=returnDiagram()
+  wall([[0,0,0],[10,0,0],[10,0,-10]],'A')
+  wall([[0,0,0],[0,0,-10],[10,0,-10]],'B')
+  assert.throws(()=>wall([[5,0,-1],[9,0,-1],[9,0,-9]],'C'),/Overlapping/)
+})
+
+test('Paving profiles / every installed cut partitions its own bed exactly with disjoint returns',t=>{
+  const active=blocks.filter(row=>row[7])
+  const mount=(rows:RimBlock[])=>using(s,{layers:using(s.layers!,{relief:using(layer,{
+    groundEdges:using(edges,{rims:new GroundRims(rows,atlas.pages)})})})})
+  const before=mount(blocks.map(plain).filter(r=>r[6].length))
+  let after=s
+  if(!active.length){
+    // Before the new layers ship, run the full projection on the actual
+    // research path. Split granite 62 at its BC midpoint over a dry cell.
+    const trial=plain(edges.rims!.get('7a7c7765cff82b16',11)!)
+    const a=[-5950,-3707,7550],b=[-8000,-3783,8350],c=[-7000,-3798,8400]
+    const v=[-8000,-3776,8350],w=[-7000,-3791,8400],m=[-7500,-3782,8375],d=[-7500,-3791,8375]
+    const paint=[...source(0xaeaa9964),...source(0xaeaa9964),...source(0xaeaa9966)]
+    const patch=[a,v,m,a,m,w, v,a,b, v,b,m,m,b,d, m,d,w,w,d,c, w,c,a].flat()
+    trial[6].unshift(command(62,[...a,...b,...c],paint,patch))
+    active.push(seal(trial,62))
+    after=mount(active)
+  }
+  const reader=new SpatialPages(atlas,'.'),owners:{tag:string;source:Face;tops:Face[];min:number;max:number}[]=[]
+  const wall=returnDiagram(),priorWalls:{tag:string;face:Face}[]=[]
+  const remaining=new Set(active)
+  let vertices=0,skirts=0,belowBefore=0,belowAfter=0
+  for(const page of new Set(active.map(r=>r[0]))){
+    const targets=new Map(active.filter(r=>r[0]===page).map(r=>[r[1],r]))
+    const ref=reader.locate({page,chunk:Math.min(...targets.keys()),sourceFace:0})
+    const old=groundProjection(atlas,before,ref.bounds),current=groundProjection(atlas,after,ref.bounds)
+    // Keep the pre-release synthetic trial separate from the installed world.
+    const render=after===s?groundProjection(atlas,live,ref.bounds):undefined
+    for(const block of reader.blocks(ref)){
+      const {chunk,fragment,part,position,ink}=block
+      if(part[5]||!(ink instanceof Uint8Array))continue
+      const pre=old(chunk,fragment,part,position.slice(),ink.slice())
+      const now=current(chunk,fragment,part,position.slice(),ink.slice())
+      const terminal=render?.(chunk,fragment,part,position.slice(),ink.slice())
+      const r=targets.get(chunk)
+      if(!r)continue
+      // None of these paving blocks is part of the West Lake regrade.
+      if(terminal){
+        assert.deepEqual(terminal.position,now.position,page+'/'+chunk+' rendered corners')
+        assert.deepEqual(terminal.ink,now.ink,page+'/'+chunk+' rendered colour')
+        assert.deepEqual(terminal.parents,now.parents,page+'/'+chunk+' pick addresses')
+      }
+      remaining.delete(r)
+      const panels=rimPanels(after.layers!.relief,block)!,ids=new Set(r[7]!.slice(1))
+      for(const [id,prior]of rimPanels(before.layers!.relief,block)??[]){
+        const kept=panels.get(id)!
+        assert.equal(kept.length,prior.length)
+        for(const [i,f]of prior.entries()){
+          assert.equal(!!kept[i].replacement,!!f.replacement)
+          assert.deepEqual(kept[i].source,f.source)
+        }
+      }
+      for(let i=0;i<pre.position.length/9;i++){
+        const tri=face(pre.position,i,part)
+        if(!side(...tri))priorWalls.push({tag:page+'/'+chunk+'/'+i,face:tri})
+      }
+      let next=r[4]
+      for(const [at,id,stamp,patch]of r[6]){
+        const first=next
+        next+=2*Math.ceil(patch.length/18)
+        if(!ids.has(id))continue
+        const tag=page+'/'+chunk+'/'+id,source=face(pre.position,id,part),area=side(...source)
+        assert(at===id&&id<part[0]&&area>0,tag)
+        const retired=face(now.position,id,part)
+        assert.deepEqual(retired,[source[0],source[0],source[0]],tag)
+        const tops:Face[]=[],list=panels.get(id)!
+        assert.equal(list.length,patch.length/9,tag)
+        for(let i=first;i<next;i++){
+          assert.equal(originalFace(i,part[0],now.parents),id,tag)
+          const j=i-first,tri=face(now.position,i,part)
+          if(j===list.length){assert.deepEqual(tri,[tri[0],tri[0],tri[0]],tag);continue}
+          const r=list[j],trace=r.source
+          assert(r.replacement&&trace.recipe===recipe&&trace.donor===id&&trace.stamp===stamp&&
+            trace.index===j&&trace.asset===layer.file.path&&trace.sha256===layer.file.sha256,tag)
+          assert.equal(pickedRim(block,list,tri.map(([x,z,y])=>[x/2000,y/2000,z/2000])),j,tag)
+          const upright=side(...tri)===0
+          for(const [k,p]of tri.entries()){
+            const weights=[side(p,source[1],source[2]),side(source[0],p,source[2]),side(source[0],source[1],p)]
+            assert(weights.every(w=>w>=0),tag+' crosses parent')
+            if(!upright){
+              // Match the original survey's dry, non-omitted contact cell.
+              // The outer transition deliberately fades into the old grade.
+              const x=p[0]/2000,z=p[1]/2000,h=s.shape
+              const cell=Math.floor((x-h.x)/h.step)+Math.floor((z-h.z)/h.step)*(s.cols-1)
+              assert(s.inBounds(x,z)&&!s.omitted(cell)&&!s.isWet(x,z),tag+' no ground bed')
+              const y=weights.reduce((sum,w,l)=>sum+w*source[l][2],0)/area
+              const bed=s.height(x,z)*2000
+              if(terminal)assert.equal(live.height(x,z)*2000,bed,tag+' live contact')
+              assert(p[2]>=y-1e-6&&p[2]-y<=500+1e-6&&y-bed<=160+1e-6,tag+' unsafe grade')
+              belowBefore=Math.max(belowBefore,bed-y)
+              belowAfter=Math.max(belowAfter,bed-p[2])
+            }
+            const start=12*id,dest=12*i+4*k
+            for(let l=0;l<3;l++)assert.equal(now.ink[dest+l],pre.ink[start+l],tag)
+            const alpha=weights.reduce((v,w,n)=>v+w*pre.ink[start+4*n+3],0)
+            assert.equal(now.ink[dest+3],Math.round(alpha/area),tag)
+            vertices++
+          }
+          if(upright){
+            assert(source.some((a,i)=>tri.every(p=>side(a,source[(i+1)%3],p)===0)),tag+' interior return')
+            wall(tri,tag)
+            skirts++
+          }else{
+            assert(side(...tri)>0&&!tops.some(q=>overlap(q,tri)),tag+' overlaps itself')
+            tops.push(tri)
+          }
+        }
+        assert.equal(tops.reduce((sum,q)=>sum+side(...q),0),area,tag+' changed footprint')
+        const x=source.map(p=>p[0])
+        owners.push({tag,source,tops,min:Math.min(...x),max:Math.max(...x)})
+      }
+      assert.equal(next,now.position.length/9)
+    }
+  }
+  assert(!remaining.size&&owners.length>0)
+  for(const t of priorWalls)wall(t.face,t.tag,true)
+  // Exact partition of each donor also preserves intersections with all
+  // untouched pages. Report pre-existing projected intersections separately
+  // and forbid turning a separated pair of original beds into doubled tops.
+  const already:string[]=[]
+  owners.sort((a,b)=>a.min-b.min)
+  for(const [i,a]of owners.entries())for(let j=i+1;j<owners.length&&owners[j].min<a.max;j++){
+    const b=owners[j]
+    if(!overlap(a.source,b.source))continue
+    const pair=a.tag+' & '+b.tag,flat=samePlane(a.source,b.source)
+    already.push(pair+(flat?' coplanar':' projected'))
+    if(!flat)assert(!a.tops.some(p=>b.tops.some(q=>overlap(p,q)&&samePlane(p,q))),'New doubled tops '+pair)
+  }
+  t.diagnostic('Checked '+owners.length+' sources, '+vertices+' colour samples and '+skirts+' verticals')
+  t.diagnostic('Maximum vertex depth below bed from '+(belowBefore/2).toFixed(2)+' to '+(belowAfter/2).toFixed(2)+' mm')
+  if(already.length)t.diagnostic('Pre-existing overlaps ('+already.length+'): '+already.join(', '))
+})
+
+test('Engineering 33 / the same apron meets both western lips without retiring the street below',()=>{
+  const reader=new SpatialPages(atlas,'.')
+  function get(page:string,chunk:number,id:number){
+    const ref=reader.locate({page,chunk,sourceFace:id})
+    for(const block of reader.blocks(ref)){
+      if(block.chunk!==chunk)continue
+      const panels=rimPanels(layer,block)!.get(id)!
+      return panels.map((r,i)=>{
+        if(id===492){
+          assert(!r.replacement)
+          assert.equal(r.source.recipe,i<16?'tools/terrain_survey/ground_rims.py#compile_rims':
+            'tools/terrain_survey/paving_fillets.py#attach')
+        }
+        return face(Int16Array.from(r.position),r.offset/9,block.part)
+      })
+    }
+    assert.fail('Missing Engineering 33 street')
+  }
+  const deck=get('47e72438f3984a44',11,492)
+  const strips=deck.slice(16,-2)
+  assert(deck.slice(-2).every(t=>side(...t)===0))
+  const near=[...deck.slice(0,16),...get('47e72438f3984a44',11,551),
+    ...get('0cbe0eeb08a75987',51,21)].filter(t=>side(...t)>0)
+  assert.equal(strips.length,20)
+  const border=new Set(near.flat().map(String))
+  // A single new station butts against the existing vertical cap, less
+  // than one native step below its top. All others are exact shared XYZ.
+  const tip:Point=[-1361750*2,-70450*2,2028*2]
+  const [start,end]=[[-1361770,-70862,2040],[-1361500,-65300,1904]].map(p=>p.map(x=>x*2)as Point)
+  assert(border.has(String(start))&&border.has(String(end)))
+  assert.equal(side(start,end,tip),0)
+  const clearance=start[2]+(end[2]-start[2])*(tip[0]-start[0])/(end[0]-start[0])-tip[2]
+  assert(clearance>=0&&clearance<4)
+  border.add(String(tip))
+  assert.equal(new Set(strips.flat().map(String)).size,22)
+  let area=0
+  for(const t of strips){
+    assert(side(...t)>0&&t.every(p=>border.has(String(p))))
+    assert(!near.some(q=>overlap(t,q)))
+    area+=side(...t)
+    near.push(t)
+  }
+  assert.equal(area/8,221464+9800) // signed half-millimetre units to mm²
+})

@@ -1,4 +1,11 @@
 // SPDX-License-Identifier: MIT
+import {hallPane,hallInside,hallLight,hallTransom} from './historyHall/profile'
+// In this WSP every L0 #b1bab7 rectangle backs a pane. Identically
+// painted mullions live in L1/L2 in front of that glass. Corner values
+// 1..3 are unused by glass (the lowest non-zero pane seed starts at 4).
+export const layeredCampus='e74b7c7ef72a54c369af5f9863853078583037fc7ad347261bf22000b94cd5f2'
+export const windowBacking=1
+
 // Five window finishes from src/campus/{master,design}.py. They can
 // survive as opaque ink on original buildings even when the newer
 // generation has separate pane (6) and transparent sheet (70) materials.
@@ -11,19 +18,26 @@ const sameInk=(p:Uint8Array,a:number,b:number)=>p[a]===p[b]&&p[a+1]===p[b+1]&&p[
  * even in different chunks. Recover both axes from authored ABC/ACD
  * faces. Exclude inclined panes and thin strips. Do not modify the face
  * number, position, ink or collision data that inspection tools read. */
-export function paneCorners(p:Int16Array,ink:Uint8Array,x:number,y:number,z:number,step:number){
+export function paneCorners(p:Int16Array,ink:Uint8Array,x:number,y:number,z:number,step:number,band?:number){
   let corners:Uint8Array|undefined
   for(let i=0,a=0;i<p.length;i+=9,a+=12){
     const k=ink[a+3]
+    const tilted=k===hallLight||k===hallTransom
+    let plate=false
     if(k===0){
-      if(!windowInk(ink[a]*65536+ink[a+1]*256+ink[a+2]))continue
-    }else if(k!==6&&k!==70)continue
+      const id=ink[a]*65536+ink[a+1]*256+ink[a+2]
+      plate=band===0&&id===0xb1bab7
+      if(!plate&&!windowInk(id))continue
+    }else if(k!==6&&k!==70&&k!==hallPane&&k!==hallInside&&!tilted)continue
     // A wall on a hillside can shear in height without tilting out of
     // plumb. Use the vertical jamb length instead of the triangle extent.
+    // R24 and R26 historic panes lean up to 6 mm, plus the signed
+    // two-millimetre corner grid. Keep the stricter test on other walls.
+    const plumb=tilted ? .010/step:1
     let lower=-1,upper=-1,other=-1
     for(let j=0;j<3;j++){
       const u=i+3*j,v=i+3*((j+1)%3)
-      if(Math.abs(p[u]-p[v])>1||Math.abs(p[u+2]-p[v+2])>1)continue
+      if(Math.abs(p[u]-p[v])>plumb||Math.abs(p[u+2]-p[v+2])>plumb)continue
       const up=p[u+1]<p[v+1]
       lower=up?u:v;upper=up?v:u;other=i+3*((j+2)%3)
       break
@@ -53,9 +67,21 @@ export function paneCorners(p:Int16Array,ink:Uint8Array,x:number,y:number,z:numb
     const z0=Math.min(p[i+2],p[i+5],p[i+8]),z1=Math.max(p[i+2],p[i+5],p[i+8])
     const dx=x1-x0,dz=z1-z0,w=step*Math.sqrt(dx*dx+dz*dz)
     if(w<(k===0?.34:.14)||w>(k===0?6.4:14))continue
+    if(plate){
+      // Skip retired sheets and stay inside the measured L0 backing
+      // dimensions, including rounding at the WSP chunk boundaries.
+      if(w<1.25||w>4.98||h<1.89||h>3.46)continue
+      corners??=new Uint8Array(p.length/3)
+      corners.fill(windowBacking,i/3,i/3+3)
+      continue
+    }
     // Six high bits for a stable local bay and storey. Two low bits for
     // position, laid out along the dominant horizontal axis and height.
-    const cx=Math.floor((x+(x0+x1)*step*.5)/4.9),cz=Math.floor((z+(z0+z1)*step*.5)/4.9)
+    // Two halves of a tilted cell have different bounding boxes. Use
+    // their one common AC diagonal for the reflected sky variation.
+    const ac=other===i?i+6:i+3
+    const cx=Math.floor((x+(tilted?p[i]+p[ac]:x0+x1)*step*.5)/4.9)
+    const cz=Math.floor((z+(tilted?p[i+2]+p[ac+2]:z0+z1)*step*.5)/4.9)
     const cy=Math.floor((y+(p[other+1]+(top?y0:y1))*step*.5)/3.5)
     const seed=Math.imul(cx,0x1f123bb5)^Math.imul(cz,0x42724e13)^Math.imul(cy,0x19497df1)
     const tag=4*(1+(seed>>>0)%63)
@@ -147,6 +173,10 @@ export const pane=/*glsl*/`
         float closed=smoothstep(.62,.76,variation)*.34+.6*linenTone;
         float pleat=sin((inner.x-variation)*76.)*(1.-smoothstep(.012,.04,px.x));
         float veil=smoothstep(.41-.29*closed,.507-.31*closed,abs(inner.x-.5));
+        // R24 supplies its own cloth. R26 has one bare backboard,
+        // not a separate curtain behind each 326 x 286 mm pane.
+        float sourceKind=floor(paint.a*255.+.5);
+        if(sourceKind==${hallLight}.||sourceKind==${hallPane}.||sourceKind==${hallTransom}.)veil=0.;
         veil*=throat*(.59+.15*pleat*resolved)*(.46+.54*linenTone);
         float dark=1.-.34*resolved*(1.-throat);
         float lit=(1.-day)*smoothstep(.67,.78,variation)*framed;

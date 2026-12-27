@@ -126,7 +126,7 @@ export class Studio{
     this.mode=mode
     const epoch=this.view.w.events.epoch
     if(epoch!==this.epoch){this.previous=undefined;this.epoch=epoch}
-    const {appearance,playerPortrait}=this.view.w.state
+    const {appearance,playerPortrait=this.view.movementDefault}=this.view.w.state
     this.collection='套装'
     unit.addEventListener('wheel',e=>{
       const rail=(e.target as Element)?.closest<HTMLElement>('.swatches')
@@ -263,13 +263,14 @@ export class Studio{
       }
       case 'hood':if(id==='silk'||id==='visor')void this.set({maskStyle:id,mask:true});break
       case 'equip-mask':void this.set({mask:!masked(this.draft)});break
-      case 'equip-line':void this.set({reel:!this.draft.reel});break
+      case 'equip-line':if(!this.view.w.tetherEnabled)return false;void this.set({reel:!this.draft.reel});break
       default:return false
     }
     return true
   }
   private async set(change:Partial<Persona>,restore?:Persona){
     const ticket=++this.revision,unit=this.host!,models=this.mode==='models',powers=this.mode==='powers'
+    const enabled=this.view.w.tetherEnabled
     const p=this.draft=restore?{...restore}:wearing(this.draft,change)
     if(powers&&!unit.querySelector('[data-action="weave-kit"]'))
       unit.querySelector('.garments')!.innerHTML=btn('weave-kit','mask','织跃套装','<span>织跃套装</span>')
@@ -301,7 +302,7 @@ export class Studio{
     const choices=models?
       (cards?'<div class="cast-picks">'+cards+'</div>':'')+
       '<div class="built">'+option('human','学生','校园日常',p.model==='human')+
-      option('kite','飞梭','飞索装备',p.model==='kite')+'</div>'+
+      option('kite','飞梭',enabled?'飞索装备':'滑行服',p.model==='kite')+'</div>'+
       '<div class="library">'+this.view.wardrobe.entries.map(x=>option(x.id,x.name,x.title,x.id===p.asset)).join('')+'</div>'+
       (this.view.wardrobe.canImport?btn('import-body','load','导入本地角色','<span>导入本地角色</span><small>GLB · VRM · FBX · OBJ · MMD</small>','import-body'):''):
       (jackets?'<div class="cast-picks tops">'+jackets+'</div>':p.model==='custom'?'<p>这件服装随模型导入。选择内置角色可试穿校内服装。</p>':
@@ -312,8 +313,11 @@ export class Studio{
     if(!powers)garments.innerHTML=choices
     this.rail(unit,p)
     if(scrolled&&!change.asset){const list=garments.querySelector<HTMLElement>('.library');if(list)list.scrollTop=scrolled}
-    if(powers)unit.querySelector('.equipment')!.innerHTML='<button role="switch" aria-checked="'+p.reel+'" data-action="equip-line">'+
-      ico('ride')+'<span>腕部飞索</span><i></i></button>'+
+    if(powers)unit.querySelector('.equipment')!.innerHTML=(enabled?
+      '<button role="switch" aria-checked="'+p.reel+'" data-action="equip-line">'+
+        ico('ride')+'<span>腕部飞索</span><i></i></button>':
+      '<button data-action="mods-detail:campus.tether" aria-label="在应用空间查看双腕飞索">'+
+        ico('ride')+'<span>双腕飞索</span>'+ico('more')+'</button>')+
       (p.model==='human'?'<button role="switch" aria-checked="'+masked(p)+'" data-action="equip-mask">'+
         ico('mask')+'<span>全脸面罩</span><i></i></button>':'')
     if(powers)unit.querySelector('.hood-style')!.innerHTML=masked(p)?
@@ -324,12 +328,12 @@ export class Studio{
       (!models&&this.view.w.actor.helmet?btn('stow','garage','收起头盔','收起头盔'):'')
     const response=unit.querySelector<HTMLElement>('.wardrobe-response')!
     response.classList.remove('error')
-    response.textContent=[powers&&p.reel?(this.view.compact?'左右索可同时牵引，松手放线。':'左右键各控制一只手，按住牵引，松开脱离。按住 Q 时可用空格连续接索。'):'',
+    response.textContent=[powers&&enabled&&p.reel?(this.view.compact?'左右索可同时牵引，松手放线。':'左右键各控制一只手，按住牵引，松开脱离。按住 Q 时可用空格连续接索。'):'',
       custom?.kind==='rigid'?'未识别出可驱动的人形，仅整体跟随。':'',selected?'':models&&custom?(custom.stored?'模型保留在本机。':'仅本次可用。'):''].filter(Boolean).join('')
     if(focus)unit.querySelector<HTMLButtonElement>('[data-action="'+CSS.escape(focus)+'"]')?.focus({preventScroll:true})
     this.pending('试装中')
     try{
-      await this.fitting!.show(p,model=>this.view.fitStudent(model,this.view.w.state.playerPortrait))
+      await this.fitting!.show(enabled||!p.reel?p:{...p,reel:false},model=>this.view.fitStudent(model,this.view.w.state.playerPortrait??this.view.movementDefault))
       if(ticket!==this.revision)return
       unit.querySelector('.model-state')!.textContent=''
       const apply=unit.querySelector<HTMLButtonElement>('.wear')!

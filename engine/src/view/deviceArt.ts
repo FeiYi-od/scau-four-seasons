@@ -1,17 +1,27 @@
 // SPDX-License-Identifier: MIT
-// Procedural wallpaper materials. Draw once when a screen is opened,
-// independent of time of day, and share the result with the avatar.
-export const papers=[
+import {posters,paintPoster} from './colourPapers'
+import {campusPaper} from './campusPaper'
+// Paint once for both the open phone and the screen in the actor’s hand.
+const classics=[
+  {id:'campus',title:'湖畔时光',inks:['#113544','#477e78','#a8dbc5','#507d69','#113f3c','#052632']},
   {id:'jade',title:'青岚',inks:['#113544','#477e78','#a8dbc5','#507d69','#113f3c','#052632']},
   {id:'orchid',title:'花信',inks:['#39234d','#865677','#f2b4a4','#ec8281','#984071','#291c44']},
   {id:'tide',title:'潮汐',inks:['#0a2d53','#35649a','#b7e8f4','#4db3dc','#1564a1','#081e44']},
   {id:'ink',title:'夜航',inks:['#16192b','#35364a','#c4baba','#655d71','#282c49','#090d1d']}
 ] as const
+export const papers=[...posters,...classics] as const
+export const clockColour=(id:string)=>posters.find(p=>p.id===id)?.text??'#ffffff'
 export const wallKey='wushan.handset.wall.1'
 export function chosenPaper(){
-  try{return localStorage.getItem(wallKey)||papers[0].id}catch{return papers[0].id}
+  try{
+    const id=localStorage.getItem(wallKey)
+    if(id==='custom'||papers.some(p=>p.id===id))return id!
+  }catch{}
+  return papers[0].id
 }
-export function drawWallpaper(canvas:HTMLCanvasElement,photo?:HTMLImageElement,id=chosenPaper()){
+export function drawWallpaper(canvas:HTMLCanvasElement,photo?:HTMLImageElement,id=chosenPaper(),hour=8,weather:string='clear'){
+  if(!photo&&posters.some(p=>p.id===id))return paintPoster(canvas,id)
+  if(!photo&&id==='campus')return campusPaper(canvas,hour,weather)
   const c=canvas.getContext('2d')!
   const w=canvas.width,h=canvas.height
   if(photo?.naturalWidth){
@@ -23,7 +33,7 @@ export function drawWallpaper(canvas:HTMLCanvasElement,photo?:HTMLImageElement,i
     c.fillStyle=scrim;c.fillRect(0,0,w,h)
     return
   }
-  const [a,b,l,m,d,e]=(papers.find(p=>p.id===id)??papers[0]).inks
+  const [a,b,l,m,d,e]=(classics.find(p=>p.id===id)??classics[0]).inks
   c.save()
   c.scale(w/360,h/740)
   const blend=(g:CanvasGradient,...tones:string[])=>{

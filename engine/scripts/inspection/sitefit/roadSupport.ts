@@ -12,6 +12,8 @@ export function gradeHit(layers:Hit[],bed:number):Hit|undefined{
   return grade&&nearest?.id.startsWith('surface.ground.')&&grade.y>=nearest.y?grade:nearest
 }
 export function roadSupport(s:SurfaceData,x:number,z:number){
+  const signed=s.roads?.survey?.(x,z)
+  if(signed)return {y:signed.y,bed:s.height(x,z),id:signed.id,water:false}
   const bed=s.roadHeight(x,z),layers=s.levels(x,z),upper=s.roads?.upper(x,z)
   if(upper!==undefined){
     const deck=layers.find(q=>q.id.includes('deck')||q.id.includes('bridge'))

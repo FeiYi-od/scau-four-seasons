@@ -220,27 +220,61 @@ def replant(engine, course, forest):
     return moves
 
 
-def verify_trees(before, after, trees, stems, frame, grid, bed):
+def verify_trees(before, after, trees, stems, frame, grid, bed, *, west=None):
     """Check old row, all species/scale fields, layer permission and final Y."""
     from game_relief import ENGINE
     from grade_surface import Grade
+    from street_grade import substrate, west_frame
     from west_course import Course
 
+    source, replay = west or west_frame(before, after)
+    if source:
+        bed = substrate(bed, replay, "grid")
+        stems = substrate(stems, replay, "trees")
     if not np.array_equal(trees[:, 3:], stems[:, 3:]):
         raise ValueError("changed a tree profile")
     origin = trees.copy()
-    candidate = Grade(after, frame, bed)
+    candidate = Grade(after, frame, bed, replay["survey"]["patches"] if replay else None)
     baseline = Grade(before, frame, grid)
     moved = (trees[:, [0, 2]] != stems[:, [0, 2]]).any(1)
-    if moved.any():
+    if source:
+        for r in source["transplants"]:
+            i = r["tree"]
+            if (r["sha256"] != source["models"][r["asset"]]
+                    or np.max(abs(origin[i, :3].astype(float) * 100 - r["before"])) > 0.011):
+                raise ValueError("changed west planting source")
+            origin[i, [0, 2]] = np.asarray(r["target"]) * 0.01
+    elif moved.any():
         course = Course(ENGINE, read(ENGINE / "content/campus/atlas.json"))
         for r in replant(ENGINE, course, trees):
             i = r["tree"]
             origin[i, [0, 2]] = np.asarray(r["target"]) * 0.01
+    # A contact page is the independent witness, not the proposed tree
+    # manifest. Do not accept a different destination just because a
+    # packet declared it. Each source is tied to its own entrance.
+    active = after / "active.json"
+    kinds = {kind for _, _, kind, support in read(active) if support} if active.is_file() else set()
+    planters = {}
+    for host, i, prior, end, soil in (
+        (614119155, 662, [-92670, 228, 700], [-93010, 725], None),
+        (614119155, 15988, [-92600, 238, 3900], [-92836, 3917], None),
+        (614119155, 15989, [-92800, 239, 300], [-93097, 322], None),
+        (614119172, 16060, [-46720, -142, 21040], [-46720, 20910], None),
+        (205495147, 10675, [74590, -250, 44050], [74647, 44015], -1.766),
+    ):
+        if f"relief-steps-{host}" not in kinds:
+            continue
+        if np.max(abs(origin[i, :3].astype(float) * 100 - prior)) > 0.011:
+            raise ValueError(f"changed planting at entrance {host}")
+        origin[i, [0, 2]] = np.asarray(end) * 0.01
+        if soil is not None:
+            planters[i] = soil
     if not np.array_equal(origin[:, [0, 2]], stems[:, [0, 2]]):
         raise ValueError("unauthorised planting destination")
     diff = candidate(stems) - baseline(trees)
     expect = trees[:, 1] + diff
     expect[moved] = candidate(stems[moved])
+    for i, height in planters.items():
+        expect[i] = height
     if np.max(abs(stems[:, 1] - expect), initial=0) > 0.0001:
         raise ValueError("root and ground changed by different amounts")

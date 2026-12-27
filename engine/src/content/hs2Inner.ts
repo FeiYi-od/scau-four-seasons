@@ -372,6 +372,15 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
     const reach=turf?(x> -1334&&x< -1318?4.23:x>=-1137&&x<=-1094?2.16:.86):7.12
     const apron=apronArea(x,z)
     if(!garden&&!apron&&(x> -1085?exitOffset(x,z)>4.31||x> -1067:Math.max(f.l-z,d)>reach))continue
+    // The two rebuilt rear walks already sit on the revised bank.
+    // Register their surrounding lawn to the soil, not to the underside
+    // of a retired stair. WestGrade will add the signed delta once.
+    if(turf&&apron&&((x>=-1158&&x<=-1145&&z>=-310&&z<=-299)||
+        (x>=-1110.8&&x<=-1099&&z>=-294.6&&z<=-287.15))){
+      const a=Math.round((s.height(x,z)-.024-(s.west?.delta(x,z)??0)-oy)/q)
+      if(a>=-32768&&a<32768)p[i+1]=a
+      continue
+    }
     // A turf vertex still receives the small field correction after
     // this pass. Account for a positive correction only once.
     const h=s.height(x,z)-.127

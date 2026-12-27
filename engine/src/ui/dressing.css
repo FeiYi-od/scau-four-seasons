@@ -75,6 +75,9 @@
 #handset .studio-powers .equipment{display:flex;flex-wrap:wrap;gap:4px;margin-top:6px}
 #handset .studio-powers .equipment button{font-size:13px;min-height:40px;padding:0 5px;flex:1 0 46%;white-space:nowrap;gap:4px}
 #handset .studio-powers .equipment button i{margin-left:auto}
+#handset .studio-powers .equipment button[data-action="mods-detail:campus.tether"] svg:last-child{
+  display:block;margin-left:auto;width:16px;flex:none
+}
 #handset .studio-powers .wardrobe-response{margin:4px 0 0;font-size:12px}
 @container case (max-height:490px){
   #handset .studio-closet .look-filter{margin:0 0 3px}
@@ -84,6 +87,7 @@
   #handset .studio .mannequin .fitting-tools{gap:2px}
   #handset .studio .mannequin .fitting-tools button{height:32px}
   #handset .studio-powers .wardrobe-response:not(.error){display:none}
+  #handset .studio-powers .mannequin{min-height:105px}
 }
 @container case (max-height:385px){
   #handset .studio-closet .selection-title small{display:none}
@@ -93,7 +97,24 @@
   #handset .studio .choice button{min-height:32px}
   #handset .studio .fitting-pair .wear{min-height:36px}
   #handset .studio .fitting-pair .selection-title button{height:36px}
-  #handset .studio-powers .mannequin{min-height:110px}
+}
+/* The handset stays in portrait even on a short landscape screen.
+   Move the quick outfit next to the mirror so the equipment switches,
+   mask styles and Apply button stay reachable without scrolling. */
+@container case (max-height:410px){
+  #handset .studio-powers{position:relative;gap:6px}
+  #handset .studio-powers .mannequin{min-height:76px}
+  #handset .studio-powers .garments>button{
+    position:absolute;left:7px;top:8px;width:auto;min-height:34px;padding:0 7px;
+    font-size:12px;border-radius:18px;background:#ffffffe0;color:#183e37
+  }
+  #handset .studio-powers .garments>button svg{display:none}
+  #handset .studio-powers .equipment{margin-top:0}
+  #handset .studio-powers .equipment button{min-height:37px}
+  #handset .studio-powers .hood-style{margin:4px 0 0}
+  #handset .studio-powers .hood-style button{min-height:34px;font-size:12px}
+  #handset .studio-powers .fitting-pair{margin-top:5px}
+  #handset .studio-powers .fitting-pair .wear{min-height:36px}
 }
 #handset .swatches button i{position:relative}
 #handset .swatches em{position:absolute;bottom:0;right:0;width:17px;height:12px;background:linear-gradient(100deg,var(--pants) 50%,var(--shoe) 51%);border:1px solid #fff;border-radius:11px;box-shadow:0 1px 3px #181b2336}

@@ -1,0 +1,52 @@
+// SPDX-License-Identifier: MIT
+import assert from 'node:assert/strict'
+import test from 'node:test'
+import {Triangle,Vector3} from 'three'
+import {SpatialPages} from '../src/adapters/mapGeometryPages'
+import {compileAtlas} from '../src/content/compileAtlas'
+import {layeredCampus,paneCorners,windowBacking} from '../src/view/glazing'
+
+test('Five / only the backing behind each of the four distant glass probes reserves depth',()=>{
+  const {meta:atlas,surface}=compileAtlas('content/campus/atlas.json','.')
+  assert.equal(atlas.geometry.sha256,layeredCampus)
+  const pages=new SpatialPages(atlas,'.')
+  // Frozen WebGL samples in the roof, gable, overhead and lane views.
+  for(const [page,chunk,glass,plate] of [
+    ['63af8dde86fdf726',1,662,503],['645cd4cf10077d6d',12,648,538],
+    ['d578fbd4e509c1a1',4,583,491],['645cd4cf10077d6d',1,125,99]
+  ] as const){
+    const ref=pages.locate({page,chunk,sourceFace:glass})
+    const {position,ink,fragment,part:[,x,y,z,q]}=pages.blocks(ref)[chunk]
+    assert(ink instanceof Uint8Array)
+    const p=position.slice()
+    surface.layers?.elevation?.adjust(page,fragment,p)
+    surface.layers?.cuts?.render(page,chunk,fragment,p)
+    surface.layers?.roadbed?.render(page,chunk,fragment,p)
+    const before=p.slice(),colours=ink.slice()
+    const original=paneCorners(p,ink,x,y,z,q)
+    const active=paneCorners(p,ink,x,y,z,q,ref.level)
+    assert(original&&active&&original.byteLength===active.byteLength)
+    assert.deepEqual([...ink.slice(plate*12,plate*12+4)],[177,186,183,0])
+    assert.equal(ink[glass*12+3],6)
+    const triangle=(i:number)=>{
+      const corner=(j:number)=>new Vector3(p[j]*q,p[j+1]*q,p[j+2]*q)
+      return new Triangle(corner(i*9),corner(i*9+3),corner(i*9+6))
+    }
+    const wall=triangle(plate),sheet=triangle(glass)
+    const normal=wall.getNormal(new Vector3())
+    for(const point of [sheet.a,sheet.b,sheet.c]){
+      const distance=point.clone().sub(wall.a).dot(normal)
+      assert(distance>.013&&distance<.019)
+    }
+    for(let j=0;j<3;j++){
+      assert.equal(original[plate*3+j],0)
+      assert.equal(active[plate*3+j],windowBacking)
+      assert(active[glass*3+j]>=4)
+      assert.equal(active[glass*3+j],original[glass*3+j])
+    }
+    // The same material on finer levels is used on frames in front.
+    for(const level of [1,2])assert.deepEqual(paneCorners(p,ink,x,y,z,q,level),original)
+    assert.deepEqual(p,before)
+    assert.deepEqual(ink,colours)
+  }
+})

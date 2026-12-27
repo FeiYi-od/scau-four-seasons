@@ -30,6 +30,21 @@ def pointer(a):
 def codec(image,format,**options):
     f=BytesIO();image.save(f,format,**options);return f.getvalue()
 
+def plaza_edits(model, projection):
+    # TypeScript signs canonical JSON, not the local indentation or newline.
+    # The rows contain integers only, in millionths of a metre or of a UV.
+    stamp=projection.get('huijingPits')
+    if model.key!='huijinggate':
+        return
+    edits=read(model.root/'src/view/grounds/huijingPits.json')
+    if model.row['sha256']!=edits['sha256']:
+        require(stamp is None,'Stale plaza asset')
+        return
+    source=json.dumps(edits,sort_keys=True,separators=(',',':'),ensure_ascii=False,allow_nan=False)
+    require(stamp==hashlib.sha256(source.encode()).hexdigest(),'Stale plaza capture')
+    return edits
+
+
 class Plate:
     def __init__(self,survey,job,scale,detail=False,window=None):
         self.scale=scale
@@ -54,6 +69,7 @@ class Plate:
         else:
             require(cap['rect']==frame and cap.get('projection'),'Capture the complete campus')
             projection=cap['projection']
+        self.projection=projection
         self.width,self.height=w,hgt
         limit=26200 if detail else 4096
         require(0<w<=stride<=limit and 0<hgt<=rows<=limit,'Invalid frame')
@@ -99,7 +115,9 @@ class Plate:
     def include(self,m):
         if self.grades is None:self.grades=mounted_grades(self.layers,m.root)
         edits=self.grades.get(m.key,{})
+        plaza=plaza_edits(m,self.projection)
         seen=set()
+        placed=False
         textures={}
         for part in m.parts():
             key=part.node.get('name')
@@ -107,6 +125,12 @@ class Plate:
                 require(key not in seen,'Ambiguous graded primitive '+key)
                 apply_grade(part,edits[key],m.row['sha256'])
                 seen.add(key)
+            uv=None
+            if plaza and key==plaza['part']:
+                require(not placed and key not in edits,'Ambiguous plaza placement')
+                from huijing_pits import apply_huijing
+                uv=apply_huijing(part,plaza)
+                placed=True
             lo,hi=part.boxes
             size=hi-lo
             eligible=(size[:,0]*size[:,2]>.052)&(size.max(1)>.24)
@@ -132,7 +156,7 @@ class Plate:
                         with Image.open(BytesIO(m.buffer[k:k+view['byteLength']])) as image:
                             textures[slot]=np.asarray(image.convert('RGBA'))
                     tex=textures[slot]
-                    st=part.attrib('TEXCOORD_0')[faces].astype('f4')
+                    st=(uv if uv is not None else part.attrib('TEXCOORD_0'))[faces].astype('f4')
             ink[:,:3]=np.rint(np.clip(colour,0,1)**(1/2.2)*255)
             A,b=part.matrix
             batch=max(1,112000//len(faces))
@@ -142,6 +166,7 @@ class Plate:
                 p=v[:,faces,:].reshape(-1,3,3)
                 self.draw(p,np.tile(ink,(len(ix),1)),np.tile(st,(len(ix),1,1)) if st is not None else None,tex)
         require(seen==set(edits),'Missing graded mesh '+m.key)
+        require(not plaza or placed,'Missing plaza stone')
     def finish(self,job):
         self.lib.canopies(*self.spec,len(self.trees),pointer(self.trees))
         rgb=np.empty((self.height,self.width,3),dtype='u1')

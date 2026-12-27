@@ -6,7 +6,7 @@ import {vehicleQ} from './riding'
 const metres=16
 const cell=(n:number)=>Math.floor(n/metres)
 const address=(x:number,z:number)=>x*32768+z
-type Row={e:Entity;p:Vec;key:number;initial:Quat}
+type Row={e:Entity;p:Vec;key:number;initial:Quat;bay?:Vec;bayPitch?:number}
 
 /** Resident Rapier bodies, indexed by their last *completed* physics pose.
  * Only drive/warp can change a kinematic vehicle. The index does not move
@@ -21,6 +21,19 @@ export class VehicleIndex{
     const key=address(cell(p[0]),cell(p[2]))
     const row:Row={e,p,key,initial:vehicleQ(e.yaw??0,e.ride?.parkPitch??0)}
     this.table.set(e.id,row);this.add(row)
+  }
+  // Once, during construction only. A fitted survey bay is still
+  // parked. Keep its pose independent of the immutable source entity.
+  fitBay(id:string,q:Quat,pitch:number){
+    const row=this.table.get(id)
+    if(!row||row.bay)throw Error('Invalid initial parking '+id)
+    row.bay=[...row.p];row.bayPitch=pitch
+    row.initial=[...q]
+    this.displaced.delete(id)
+  }
+  fittedBay(id:string){
+    const row=this.table.get(id)
+    if(row?.bay&&row.bayPitch!==undefined)return {p:[...row.bay] as Vec,pitch:row.bayPitch}
   }
   private add(row:Row){
     const group=this.cells.get(row.key)
@@ -42,7 +55,7 @@ export class VehicleIndex{
     row.p=p
     const init=row.initial
     const align=Math.abs(init[0]*q[0]+init[1]*q[1]+init[2]*q[2]+init[3]*q[3])
-    if(dist(p,row.e.p)>.003||align<.999999)this.displaced.add(id)
+    if(dist(p,row.bay??row.e.p)>.003||align<.999999)this.displaced.add(id)
     else this.displaced.delete(id)
     this.revision++
   }

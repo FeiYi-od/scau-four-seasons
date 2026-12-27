@@ -26,6 +26,7 @@
     "test": "tsx --test --test-concurrency=5 tests/*.test.ts",
     "agent": "tsx scripts/agent.ts",
     "smoke": "node scripts/smoke.mjs",
+    "test:mods": "tsx --test --test-concurrency=2 optional/tests/*.test.ts tests/mod-*.test.ts",
     "test:tether": "node scripts/qa/tether.mjs",
     "test:ride": "tsx scripts/qa/journey.ts fleet.blue && tsx scripts/qa/journey.ts fleet.yellow",
     "test:freedom": "tsx scripts/qa/freedom.ts",

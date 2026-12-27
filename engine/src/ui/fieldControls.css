@@ -1,0 +1,23 @@
+/* SPDX-License-Identifier: MIT */
+/* Shared between the campus, optional overlays. */
+:root{
+  --field-target:44px;
+  --field-glass:#10212588;
+  --field-pressed:#103b39cf;
+  --field-ink:#fffdf6;
+  --field-sun:#ffdc8b;
+  --field-edge:inset 0 0 0 1px #ffffff46,0 2px 10px #0b1d2321;
+  --field-shadow:0 1px 3px #041f288a
+}
+.field-action{
+  display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;
+  width:var(--field-target);height:var(--field-target);padding:0;
+  color:var(--field-ink);background:var(--field-glass);border:0;border-radius:50%;
+  box-shadow:var(--field-edge);touch-action:manipulation
+}
+.field-action svg{width:21px;height:21px;filter:drop-shadow(var(--field-shadow))}
+.field-action:focus-visible{outline:2px solid var(--field-sun);outline-offset:-4px}
+.field-action:active{background:var(--field-pressed)}
+@media(prefers-contrast:more){
+  :root{--field-glass:#102125e0;--field-edge:inset 0 0 0 1px #fff}
+}

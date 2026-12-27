@@ -1,0 +1,215 @@
+/* SPDX-License-Identifier: MIT */
+/* Leave the flight path unboxed. All readouts stay on the periphery.
+   The plane, jump and canopy use one control so capture survives changes. */
+.wo-hud button{pointer-events:auto}
+.wo-flight,.wo-hud.flying>:is(.wo-left,.wo-life,.wo-kit,.wo-clip,.wo-prompt,.wo-off){display:none}
+.wo-hud{
+  --chart:clamp(136px,11.4vw,174px);--gold:var(--field-sun);--sky-ink:#0c2434;
+  --sky-glass:#0b2033c9;--type-shadow:0 1px 3px #031726e0,0 0 10px #041525b3;
+  font-variant-numeric:tabular-nums;color:#fff
+}
+.wo-hud.flying .wo-flight{
+  display:block;position:absolute;inset:0;text-shadow:var(--type-shadow);
+  background:linear-gradient(#061f33a3,transparent 18%),
+    radial-gradient(ellipse 18% 42% at left center,#061e327d,transparent)
+}
+.wo-flight [hidden]{display:none!important}
+.wo-phase{position:absolute;left:var(--left);top:var(--top);display:flex;align-items:center;gap:12px}
+.wo-phase button{
+  width:var(--field-target);height:var(--field-target);border-radius:50%;gap:5px;
+  background:var(--sky-glass);box-shadow:inset 0 0 0 1px #fff3;transition:background .12s
+}
+.wo-phase button i{width:3px;height:15px;border-radius:1px;background:white}
+.wo-phase button:hover{background:#16344d}
+.wo-phase strong{letter-spacing:.07em;font-size:15px;font-weight:620}
+.wo-heading{position:absolute;left:50%;top:var(--top);transform:translateX(-50%);width:clamp(314px,31vw,440px);text-align:center}
+.wo-course{height:40px;position:relative;overflow:hidden;mask-image:linear-gradient(90deg,transparent,#000 15% 85%,transparent)}
+.wo-course>div{position:absolute;left:50%;inset-block:0;width:100%}
+.wo-course span{
+  position:absolute;top:1px;display:block;width:20%;transform:translateX(-50%);
+  color:#f4faff;font:540 12px/18px system-ui
+}
+.wo-course span.cardinal{font-weight:700;color:white;font-size:14px}
+.wo-course span:after{
+  content:"";position:absolute;top:21px;height:8px;left:50%;width:100%;filter:drop-shadow(0 1px 2px #03172991);
+  background:linear-gradient(90deg,#fff 1px,transparent 1px),
+    repeating-linear-gradient(90deg,#ffffffbb 0 1px,transparent 1px 33.333%) top left/100% 46% no-repeat
+}
+.wo-course i{
+  position:absolute;top:21px;margin-left:-6px;width:12px;height:14px;background:var(--gold);
+  clip-path:polygon(50% 0,100% 95%,50% 76%,0 95%)
+}
+.wo-heading>b{
+  display:block;width:max-content;margin:-1px auto 0;text-align:center;letter-spacing:.03em;
+  font:650 16px/1.3 system-ui;color:#fff
+}
+.wo-hud .wo-mini{
+  width:var(--chart);aspect-ratio:1;border-radius:19%;isolation:isolate;
+  border:1px solid #ffffff70;overflow:hidden;box-shadow:0 3px 16px #071a302e;z-index:1
+}
+.wo-hud .wo-mini .wo-map{width:100%;height:100%}
+.wo-hud .wo-mini span{position:absolute;top:9%;left:9%;height:auto;font-size:0;padding:0;gap:0}
+.wo-mini kbd{border-radius:5px;font-size:12px;color:#f4faff;background:#0b2133db;box-shadow:0 0 0 1px #ffffff44}
+.wo-waypoint{
+  position:absolute;right:var(--right);top:calc(var(--top) + var(--chart) + 9px);
+  display:flex;align-items:center;justify-content:center;gap:6px;
+  min-width:var(--chart);max-width:calc(var(--chart) + 28px);font-size:14px;
+  padding:6px 11px;border-radius:17px;background:var(--sky-glass);text-shadow:none
+}
+.wo-hud .wo-waypoint svg{width:15px;height:15px}
+.wo-waypoint span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wo-waypoint svg,.wo-waypoint strong{color:var(--gold);flex:none}
+.wo-spot{
+  position:absolute;transform:translate(-50%,-100%);width:24px;height:44px;
+  display:grid;justify-items:center;filter:drop-shadow(0 1px 3px #061529bf)
+}
+.wo-spot i{
+  width:16px;height:16px;transform:rotate(45deg);border:2px solid #fff2c3;
+  box-shadow:0 0 0 1px #473814c2,inset 0 0 0 2px #44331c;border-radius:3px;background:#ffd15b
+}
+.wo-spot:after{
+  content:"";position:absolute;top:21px;bottom:0;width:1.5px;
+  background:linear-gradient(#ffdf81, #ffe38842)
+}
+.wo-alt{
+  position:absolute;left:var(--left);top:51%;height:clamp(178px,32vh,300px);width:142px;
+  transform:translateY(-50%)
+}
+.wo-alt-scale{
+  position:absolute;inset:0 auto 0 0;width:52px;overflow:hidden;mask-image:linear-gradient(transparent,#000 21% 79%,transparent);
+  font:540 12px system-ui;text-shadow:var(--type-shadow)
+}
+.wo-alt-scale>div{position:absolute;top:50%;width:100%;height:100%}
+.wo-alt-scale span{
+  position:absolute;width:100%;height:17%;padding-right:22px;text-align:right;
+  line-height:1;transform:translateY(-6px);color:#ffffffe3
+}
+.wo-alt-scale span:after{
+  content:"";position:absolute;top:6px;right:0;height:100%;width:14px;
+  background:linear-gradient(#fff 1.5px,transparent 1.5px),
+    repeating-linear-gradient(#ffffffe3 0 1px,transparent 1px 20%) right top/47% 100% no-repeat;
+  filter:drop-shadow(0 1px 2px #01192599)
+}
+.wo-alt-scale em{
+  position:absolute;right:0;transform:translateY(-50%);padding:2px 7px;
+  color:var(--sky-ink);font-style:normal;font-weight:650;background:var(--gold);border-radius:4px;text-shadow:none
+}
+.wo-read,.wo-sink{position:absolute;top:50%;left:70px;white-space:nowrap;line-height:1.05;font-size:14px;font-weight:540}
+.wo-read{transform:translateY(-50%)}
+.wo-read:before{
+  content:"";position:absolute;top:50%;left:-19px;transform:translateY(-50%);width:10px;height:14px;
+  clip-path:polygon(0 50%,100% 2%,100% 98%);background:var(--gold)
+}
+.wo-read small,.wo-sink small{font-size:12px;letter-spacing:.07em}
+.wo-read small{display:block;margin-bottom:4px}
+.wo-read b{font:640 clamp(29px,2.75vw,42px)/1 system-ui;letter-spacing:-.025em}
+.wo-sink{margin-top:37px;font-size:12px}
+.wo-sink small{display:block;margin-bottom:2px}
+.wo-sink b{font:630 19px/1.2 system-ui}
+.wo-flight.flaring .wo-read b{color:var(--gold)}
+.wo-director{
+  position:absolute;left:50%;bottom:max(6.5%,var(--bottom));transform:translateX(-50%);display:flex;
+  align-items:center;gap:14px;text-shadow:none;white-space:nowrap;overflow:hidden;
+  padding:7px 19px 7px 7px;border-radius:999px;background:var(--sky-glass);
+  box-shadow:inset 0 0 0 1px #ffffff24,0 3px 12px #0d192724
+}
+.wo-director button{
+  display:flex;align-items:center;justify-content:center;gap:8px;min-height:44px;
+  padding:0 17px;background:#ffdc83;color:#1f2730;letter-spacing:.025em;
+  border-radius:24px;font-weight:680;font-size:15px
+}
+.wo-director button:active{background:#ffd268;transform:scale(.98)}
+.wo-hud .wo-director button kbd{padding:4px 6px;font-size:12px;border-radius:5px;color:#fff6d7;background:#46351f}
+.wo-director>div{display:flex;align-items:center;gap:12px}
+.wo-director b{font-size:14px;font-weight:600}
+.wo-director small{font-size:13px;font-weight:520;color:#e6f3ff}
+.wo-director small:empty{display:none}
+.wo-director i{position:absolute;bottom:0;left:0;right:0;height:2px;background:var(--gold);transform-origin:left}
+.wo-flight[data-phase=glide] .wo-director{padding:10px 17px}
+.wo-flight.returnable .wo-director{padding:5px 17px 5px 5px}
+.wo-flight.returnable .wo-director button{background:#e8f3f9}
+.wo-flight.returnable .wo-director button:active{background:#add4eb}
+.wo-hud .wo-flight.returnable .wo-director button kbd{color:white;background:#18374b}
+.wo-flight[data-phase=glide] .wo-director b{color:var(--gold)}
+.wo-flight[data-phase=glide] .wo-director small:not(:empty){border-left:1px solid #ffffff50;padding-left:12px}
+.campus-extra:has(.wo-hud.flying) #touch-buttons,
+.campus-extra:has(.wo-hud.flying [data-phase=flight]) #stick{display:none!important}
+@media(max-width:920px),(max-height:580px){
+  .wo-hud{--chart:clamp(85px,13vw,119px)}
+  .wo-heading{width:38vw}.wo-course{height:32px}.wo-course span{font-size:10px;top:1px}.wo-course span.cardinal{font-size:11px}
+  .wo-course span:after{top:17px;height:6px}.wo-course i{top:18px;height:11px}.wo-heading>b{font-size:12px}
+  .wo-phase{gap:8px}.wo-phase strong{font-size:13px}
+  .wo-alt{left:var(--left);height:43vh;top:46%;width:125px}
+  .wo-alt-scale{width:44px;font-size:10px}.wo-alt-scale span{padding-right:16px}.wo-alt-scale span:after{width:10px}
+  .wo-read,.wo-sink{left:59px;font-size:11px}.wo-read b{font-size:25px}.wo-read:before{left:-15px;width:7px}
+  .wo-read small,.wo-sink small{font-size:11px}.wo-sink{margin-top:26px}.wo-sink b{font-size:16px}
+  .wo-waypoint{max-width:min(166px,32vw);font-size:12px;gap:4px;padding:5px 8px;top:calc(var(--top) + var(--chart) + 6px)}
+  .wo-hud .wo-waypoint svg{width:13px;height:13px}
+  .wo-director{padding:5px 12px 5px 5px;gap:10px}
+  .wo-director>div{gap:6px}.wo-director button,.wo-director b{font-size:13px}.wo-director small{font-size:12px}
+}
+@media(max-height:580px){
+  .wo-hud.compact .wo-alt{top:39%}
+  .wo-hud.compact .wo-director{bottom:var(--bottom)}
+  .wo-hud.compact .wo-spot{height:29px;scale:.8}
+}
+@media(max-width:670px) and (orientation:portrait){
+  .wo-hud{--chart:clamp(76px,22.5vw,111px)}
+  .wo-heading{width:40vw;left:46%}
+  .wo-phase{align-items:start;flex-direction:column;gap:6px}
+  .wo-phase strong{font-size:12px}
+  .wo-alt{left:var(--left);width:84px;top:31%}
+  .wo-alt-scale{display:none}
+  .wo-read,.wo-sink{left:0}
+  .wo-read:before{display:none}
+  .wo-waypoint{font-size:11px;gap:3px;max-width:40vw}
+  .wo-hud .wo-waypoint svg{display:none}
+  .wo-director{bottom:calc(var(--bottom) + 129px);padding:6px 12px 6px 6px;gap:10px}
+  .wo-director button{padding-inline:13px}
+  .wo-director>div{flex-direction:column;gap:2px}
+  .wo-flight[data-phase=flight] .wo-director{bottom:max(56px,var(--bottom))}
+  .wo-flight[data-phase=glide] .wo-director{bottom:calc(var(--bottom) + 25px);left:auto;right:var(--right);transform:none;padding:8px 14px}
+  .wo-flight[data-phase=glide] .wo-director small:not(:empty){border:none;padding:0}
+  .wo-flight.returnable .wo-director{flex-direction:column-reverse;padding:10px 6px 6px;gap:7px;border-radius:25px}
+  .wo-spot{height:31px;scale:.85}
+}
+
+.wo-hud .wo-perspective{
+  position:absolute;right:var(--right);top:calc(var(--top) + var(--chart) + 52px);
+  width:44px;height:44px;border-radius:50%;color:white;box-shadow:inset 0 0 0 1px #fff3;
+  background:var(--sky-glass);gap:0
+}
+.wo-hud .wo-perspective svg{width:22px;height:22px}
+.wo-hud .wo-perspective[aria-pressed=true]{background:var(--gold);color:var(--sky-ink)}
+.wo-hud .wo-perspective kbd{
+  position:absolute;right:-4px;bottom:0;font:650 11px/16px system-ui;width:16px;
+  padding:0;border-radius:5px;background:#fffae7;color:#1a3229
+}
+.wo-hud.compact .wo-perspective kbd{display:none}
+@media(max-height:500px){.wo-hud.compact .wo-perspective{top:auto;bottom:var(--bottom)}}
+
+@media(max-width:670px) and (orientation:portrait){
+  .wo-hud.compact .wo-flight[data-phase=glide]:has(.wo-perspective[aria-pressed=true]) .wo-alt{top:55%}
+  .wo-hud.compact .wo-flight[data-phase=glide]:has(.wo-perspective[aria-pressed=true]) .wo-perspective{top:54%}
+}
+
+/* The quiet campus setting follows players into the match. The jump,
+   flare and course are read from the instruments and the canopy itself. */
+#outing-bag .wo-hud.immersive :is(kbd,.wo-phase strong,.wo-clip>small,.wo-director small,.wo-prompt small),
+.wo-hud.immersive .wo-flight[data-phase=glide]:not(.returnable) .wo-director,
+.wo-hud.immersive .wo-flight:not([data-phase=flight]) .wo-director>div{display:none}
+.wo-hud.immersive .wo-flight:not([data-phase=flight]) .wo-director{padding:0;border-radius:24px}
+.wo-hud.immersive .wo-flight:not([data-phase=flight]) .wo-director i{height:3px;background:#4f390a6b}
+.wo-hud.immersive .wo-flight .wo-director button{min-width:112px}
+.wo-hud.immersive .wo-phase button:not(:hover),.wo-hud.immersive .wo-perspective[aria-pressed=false],
+.wo-hud.immersive.no-chart button.wo-mini{
+  background:var(--field-glass);box-shadow:var(--field-edge);border:0;color:var(--field-ink)
+}
+.wo-hud.immersive .wo-prompt button{justify-content:center;min-height:44px;border-radius:23px;padding-inline:20px}
+.wo-hud.immersive .wo-prompt{min-width:0}
+.wo-hud.immersive .wo-feed:empty{display:none}
+.wo-hud.no-chart button.wo-mini{
+  display:grid;place-items:center;width:44px;height:44px;background:var(--sky-glass);border-radius:50%;border-color:#fff3
+}
+.wo-hud.no-chart button.wo-mini svg{width:21px;height:21px}
+.wo-hud.no-chart .wo-waypoint{top:calc(var(--top) + 54px)}

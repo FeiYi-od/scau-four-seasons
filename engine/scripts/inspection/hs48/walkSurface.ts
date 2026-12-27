@@ -8,7 +8,10 @@ export const parcelWalk=(key:string)=>key==='hs.walk.parcel.arcade'||key==='hs.w
 
 export function walkSurface(s:SurfaceData,x:number,z:number):Vec{
   const bed=s.height(x,z)
-  const tops=s.levels(x,z).filter(p=>p.y>bed&&p.y<bed+2.12&&
+  const levels=s.levels(x,z)
+  // At halls 10–11 the installed garden supersedes the low paving.
+  if(s.west&&levels.some(p=>p.id.startsWith('surface.huashan-east-walk.')))return [x,s.roadHeight(x,z),z]
+  const tops=levels.filter(p=>p.y>bed&&p.y<bed+2.12&&
     (p.id.startsWith('surface.hsreal-east-steps.')||p.id.startsWith('surface.hsreal-lower-paving.')))
   return [x,Math.max(bed,...tops.map(q=>q.y)),z]
 }

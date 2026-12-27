@@ -16,7 +16,9 @@ const signature = (frame:RoomFrame) => {
     events:frame.events.map(e => JSON.stringify(e)),
     poses:actors.map(motion),
     vehicles:vehicles?.map(vehicleMotion),
-    meta:fields.map(k => k === 'game' ? match : JSON.stringify(k==='vehicles'?fleet:frame[k]))
+    bins:frame.bins?.map(b=>b.pose.slice()),
+    meta:fields.map(k => k === 'game' ? match : JSON.stringify(k==='vehicles'?fleet:
+      k==='bins'?frame.bins?.map(b=>[b.pose[0],b.pose[8],b.driver,b.rider,b.parked]):frame[k]))
   }
 }
 type Sign = ReturnType<typeof signature>
@@ -39,13 +41,26 @@ export class RoomStream {
   prepare(frame:RoomFrame, force=false) {
     const prev = this.sent, next = signature(frame), {tick} = next
     const key = !prev || next.roster !== prev.roster || tick - this.keyAt >= 900
-    let delta:string|undefined, court:string|undefined,packed:string|undefined,body:string|undefined
+    let delta:string|undefined, court:string|undefined,packed:string|undefined,body:string|undefined,withBins:string|undefined,bodyBins:string|undefined
     if (prev && !key) {
       const changes:[number,unknown][] = [], poses:number[][] = []
-      let vehicles:unknown
+      let vehicles:unknown,bins:unknown
       next.poses.forEach((p,i) => {if (moved(p,prev.poses[i])) poses.push([i,...p])})
       fields.forEach((k,i) => {
-        if (k==='vehicles'){
+        if(k==='bins'){
+          if(next.meta[i]!==prev.meta[i])bins=frame.bins??null
+          else if(next.bins&&prev.bins){
+            const changed:[number,string][]=[]
+            for(const [j,row] of next.bins.entries()){
+              const prior=prev.bins[j]
+              if(!moved(row,prior))continue
+              const code=packOffsets(row,prior)
+              if(!code){bins=frame.bins;break}
+              changed.push([j,code])
+            }
+            if(!bins&&changed.length)bins=changed
+          }
+        }else if (k==='vehicles'){
           if(next.meta[i]!==prev.meta[i])vehicles=frame.vehicles??null
           else if(next.vehicles&&prev.vehicles){
             const changed:(number|string)[][]=[]
@@ -72,7 +87,7 @@ export class RoomStream {
         }else if(changed)extra?.push([i,action,id])
         if(changed)actions.push([i,action,id])
       })
-      if (!force && !poses.length && !changes.length && !actions.length && !extra && vehicles===undefined && tick - prev.tick < 24) return
+      if (!force && !poses.length && !changes.length && !actions.length && !extra && vehicles===undefined && bins===undefined && tick - prev.tick < 24) return
       // A legacy reader needs a keyframe for gestures. This must not force
       // every current reader to download the whole roster on every kick.
       if (!actions.length) delta = JSON.stringify(['d',prev.tick,tick,poses,changes])
@@ -96,8 +111,14 @@ export class RoomStream {
       const movements=packMotion(poses,prev.poses)
       packed = JSON.stringify(['m',prev.tick,tick,movements,patches,actions])
       if(extra)body=JSON.stringify(['m',prev.tick,tick,movements,patches,extra])
+      if(bins!==undefined){
+        patches.push([fields.indexOf('bins'),bins])
+        withBins=JSON.stringify(['m',prev.tick,tick,movements,patches,actions])
+        if(extra)bodyBins=JSON.stringify(['m',prev.tick,tick,movements,patches,extra])
+      }
     }
-    return {tick, base:prev?.tick, delta, court, packed, body, commit:() => {
+    return {tick, base:prev?.tick, delta, court, packed, body,
+      withBins:withBins??packed,bodyBins:bodyBins??withBins??body??packed,commit:() => {
       this.sent = next
       if (key) this.keyAt = tick
     }}

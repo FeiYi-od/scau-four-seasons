@@ -17,6 +17,12 @@ const hardscape=new Uint8Array(256)
 for(const kind of [0,3,5,8,9])hardscape[kind]=1
 for(const finish of finishes)if(finish.id.startsWith('path.')&&finish.kind!==undefined)hardscape[finish.kind]=1
 const groundCover=/-(?:floor|paving|parking|apron|steps|sand|strip|grate|base)$/
+// The two residence staircases use generic stone paint. Follow only
+// measured footings near grade, keeping gardens beneath high spans.
+const doorstep=new Set([
+  'architecture-apron-2-966503341','architecture-entry-2-966503341',
+  'architecture-entry-3-693341426','architecture-entry-4-693341426','architecture-entry-5-693341426'
+])
 // WestGrade adds ground contacts directly, without a streamed layer.
 // Limit these masks to the paved sheets so the raised tree beds stay green.
 const localPaving=/^(?:xiyuan-(?:junction-(?:bookshop|[012]|pad)|approach|shore|step-apron)|huashan-return-(?:walk|[0-9]+)|huashan-(?:entry|field-drive)|hs-lakeside-book-steps)$/
@@ -107,20 +113,30 @@ export class GrassGrid{
   }
   sample(mesh:T.Mesh,coverOnly=false){
     const g=mesh.geometry,p=g.attributes.position.array,a=g.attributes.ink?.array
-    if(!(p instanceof Int16Array)||!(a instanceof Uint8Array))return
+    // The common ground cell stores several original coordinate frames
+    // together as Float32. Its fine faces can cover roots, but must never
+    // become a second seed bed. Only accept complete WSP triangle soup.
+    if(!(a instanceof Uint8Array)||!(p instanceof Int16Array||coverOnly&&p instanceof Float32Array)||
+       p.length%9||a.length!==p.length/3*4)return
     // Find real roots first. Building fans can span an entire athletics
     // track, even on tiles with no meadow. Only a root can need a mask.
     this.masks.push(mesh)
     if(!coverOnly)this.raster(p,mesh.scale.x,mesh.position.x,mesh.position.y,mesh.position.z,false,a)
   }
-  private raster(p:Int16Array|Float32Array,step:number,x:number,y:number,z:number,coverOnly:boolean,a?:Uint8Array){
+  private raster(p:Int16Array|Float32Array,step:number,x:number,y:number,z:number,coverOnly:boolean,a?:Uint8Array,maxCover=.25){
     const n=this.n
     const minX=this.startX,minZ=this.startZ,maxX=minX+2*this.radius,maxZ=minZ+2*this.radius
     const pitch=this.step
     for(let i=0,b=3;i<p.length;i+=9,b+=12){
       const kind=a?.[b]??0,soil=kind===4||kind===7
       if(soil===coverOnly)continue
-      if(!soil&&!hardscape[kind])continue
+      // The apron shader interpolates from granite (100) to lawn (103).
+      // Treat the stone side of its half-weight contour as paving. Testing
+      // only the first vertex either plants on the walk or clears a garden.
+      const mix=kind>=100&&kind<=103
+      if(!soil&&!hardscape[kind]&&!mix)continue
+      const w1=mix?a![b+4]:0,w2=mix?a![b+8]:0
+      if(mix&&(w1<100||w1>103||w2<100||w2>103||Math.min(kind,w1,w2)>101.5))continue
       const x0=x+step*p[i],x1=x+step*p[i+3],x2=x+step*p[i+6]
       const lo=Math.min(x0,x1,x2),hi=Math.max(x0,x1,x2)
       if(lo>maxX+rootInset||hi<minX-rootInset)continue
@@ -139,6 +155,9 @@ export class GrassGrid{
       const pad=soil||steep?0:rootInset,ratio=pad/Math.abs(det)
       const padF=pad?ratio*Math.sqrt(s*s+t*t):0,padG=pad?ratio*Math.sqrt(dx*dx+dz*dz):0
       const opposite=pad?ratio*Math.sqrt((dx-s)**2+(dz-t)**2):0
+      // Offset the internal cut by exactly the same radius as the three
+      // outer edges. Scale by the world-space weight gradient (codes/m).
+      const lip=mix&&pad?ratio*Math.hypot((w1-kind)*t-(w2-kind)*dz,(w2-kind)*dx-(w1-kind)*s):0
       const left=Math.max(0,Math.floor((lo-pad-minX)/pitch)),right=Math.min(n-1,Math.floor((hi+pad-minX)/pitch))
       const north=Math.max(0,Math.floor((near-pad-minZ)/pitch)),south=Math.min(n-1,Math.floor((far+pad-minZ)/pitch))
       for(let j=north;j<=south;j++)for(let k=j*n+left;k<=j*n+right;k++){
@@ -147,10 +166,11 @@ export class GrassGrid{
         const f=(r*t-q*s)/det,g=(dx*q-dz*r)/det
         if(f < -padF||g < -padG||f+g>1+opposite)continue
         if(pad&&(u<lo-pad||u>hi+pad||v<near-pad||v>far+pad))continue
+        if(mix&&kind+(w1-kind)*f+(w2-kind)*g>101.5+lip)continue
         const h=y0+f*dy+g*rise
         if(!soil){
           const offset=h-this.soil[k]
-          if(offset>-.091&&offset<.25)this.covered[k]=1
+          if(offset>-.091&&offset<maxCover)this.covered[k]=1
         }else if(h>this.h[k]){
           // Preserve the survey's double precision at the 9 cm cut.
           // NaN means unknown and -Infinity rules out this world cell.
@@ -190,10 +210,13 @@ export class GrassGrid{
       for(let j=low(this.startZ);j<=high(this.startZ);j++){
         for(const row of this.data.pages.get(i*65536+j)??[]){
           if(!row.support||next.has(row))continue
-          if(!row.kind.startsWith('hs2-')&&(row.layer?!groundCover.test(row.kind):!localPaving.test(row.kind)))continue
+          if(!row.kind.startsWith('hs2-')&&(row.layer?(!groundCover.test(row.kind)&&!(row.layer==='architecture'&&doorstep.has(row.kind))):!localPaving.test(row.kind)))continue
           const points=this.paving.get(row)??this.data.triangles(row)
           next.set(row,points)
-          this.raster(points,1,0,0,0,true)
+          // The revised lawn falls 25–36 cm below the three granite
+          // treads at Huashan 5. Only those treads need the deeper mask.
+          const tread=this.data.west?.court&&doorstep.has(row.kind)&&row.kind.endsWith('-693341426')
+          this.raster(points,1,0,0,0,true,undefined,tread?.42:.25)
         }
       }
     }
@@ -211,7 +234,7 @@ export class GrassGrid{
     if(any){
       for(const mesh of this.masks){
         const {position,scale,geometry:{attributes}}=mesh
-        this.raster(attributes.position.array as Int16Array,scale.x,position.x,position.y,position.z,true,
+        this.raster(attributes.position.array as Int16Array|Float32Array,scale.x,position.x,position.y,position.z,true,
           attributes.ink.array as Uint8Array)
       }
       this.overlays()

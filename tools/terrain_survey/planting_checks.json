@@ -5,5 +5,61 @@
     "asset": "hsnorth",
     "node": "hsnorth-entries-mesh",
     "sha256": "768872cad6f2168a3c095bf5e5baa945113d4461667a21bb51d4801f5de45675"
+  },
+  {
+    "place": "华山 3 栋西段坡道",
+    "bounds": [-1169, -12, -312, -1145, 16, -307],
+    "asset": "hslane",
+    "node": "hslane-entries-mesh",
+    "sha256": "e6612b9fbc4f98edae6354d5a8369c80a104109ee8a633a960e5a18412485779"
+  },
+  {
+    "place": "华山 3 栋东段坡道",
+    "bounds": [-1111, -12, -295, -1104, 16, -288],
+    "asset": "hslane",
+    "node": "hslane-entries-mesh",
+    "sha256": "e6612b9fbc4f98edae6354d5a8369c80a104109ee8a633a960e5a18412485779"
+  },
+  {
+    "place": "华山 2 栋门廊",
+    "bounds": [-1214, -12, -307, -1200, 16, -288],
+    "asset": "hsporch",
+    "node": "hsporch-entries-mesh",
+    "sha256": "daf3ac20abf68d31f87a9a4b2c69dba20786a1d46712b7cdcbd5043e69a701da"
+  },
+  {
+    "place": "华山 19 栋转弯",
+    "bounds": [-1326, -12, -390, -1318, 16, -386],
+    "asset": "hsbank",
+    "node": "hsbank-road_mesh-0",
+    "sha256": "3e0fd706c61626f3b4a40a4d2afd5d12cc9859cc30a7e77a7b1b421740db6e15"
+  },
+  {
+    "place": "华山 14 栋北步道",
+    "bounds": [-1047, -12, -491, -1038, 16, -484],
+    "asset": "hsnorth",
+    "node": "hsnorth-entries-mesh",
+    "sha256": "768872cad6f2168a3c095bf5e5baa945113d4461667a21bb51d4801f5de45675"
+  },
+  {
+    "place": "华山下院车棚铺地 18",
+    "bounds": [-1086, -12, -364, -1080, 16, -358],
+    "asset": "hsmosaic",
+    "node": "hsmosaic-lakeside-18",
+    "sha256": "6ad6f333fed2b834965b0e6ff781a052d977a7e2ee5fe04d550b0b5a71487224"
+  },
+  {
+    "place": "华山下院车棚铺地 19",
+    "bounds": [-1086, -12, -364, -1080, 16, -358],
+    "asset": "hsmosaic",
+    "node": "hsmosaic-lakeside-19",
+    "sha256": "6ad6f333fed2b834965b0e6ff781a052d977a7e2ee5fe04d550b0b5a71487224"
+  },
+  {
+    "place": "星湖石桥两岸路缘",
+    "bounds": [-1235, -12, -376, -1212, 16, -329],
+    "asset": "hsarch",
+    "node": "hsarch-banks",
+    "sha256": "f19da64d8410b99c2a7faf00613da838705955ecc41cd792427331f788e654db"
   }
 ]

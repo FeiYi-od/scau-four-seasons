@@ -3,6 +3,7 @@
 import numpy as np
 from flight_detail import signature
 from flight_inputs import check_bake
+from install_flight import pair
 from overflight import read,require,PIXEL,pointer,codec
 import sys,gzip,struct,json,ctypes as ct,hashlib,argparse
 from pathlib import Path
@@ -102,7 +103,10 @@ def bake(base,job,root,out,only=(),reuse=False):
         (out/file).write_bytes(payload)
         listing.append(dict(file=file,box=rect,places=keys,bytes=len(payload),sha256=name))
         print(len(listing),keys[0],w,h,len(colour),len(altitude),flush=True)
-    (out/'regions.json').write_text(json.dumps(dict(schema=1,source=card,tiles=listing),indent=2,sort_keys=True)+'\n')
+    catalogue=dict(schema=1,source=card,tiles=listing)
+    if not only and 'historyHall' in card['projection'] and (base/'overflight.json').is_file():
+        catalogue['pair']=pair(read(base/'overflight.json'),card,listing)
+    (out/'regions.json').write_text(json.dumps(catalogue,indent=2,sort_keys=True)+'\n')
     if reuse:print('Reusable installed sectors',reused,'of',len(listing))
     print('Regions / places / bytes',len(listing),sum(len(i['places'])for i in listing),sum(i['bytes']for i in listing))
 

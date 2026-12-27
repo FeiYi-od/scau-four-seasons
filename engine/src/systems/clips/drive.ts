@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import type {Bone,Quaternion} from 'three'
-import {clipSample,readClip,sampleClip,type Joint} from './index'
+import {clipSample,readClip,sampleClip,type ClipSample,type Joint} from './index'
 
 type Part=Joint|`${'knee'|'elbow'|'wrist'|'shoulder'|'fingers'|'tips'}${'L'|'R'}`
 type Rig=Record<Part,Bone>
@@ -49,8 +49,11 @@ export function createClipPlayer(value:unknown,rig:Rig,sizes:Sizes){
     rotation.set(0,0,Math.sin(.5*bend),Math.cos(.5*bend))
     dst.quaternion.multiplyQuaternions(from.quaternion,delta.slerp(rotation,amount))
   }
-  function apply(seconds:number,mask:number|ClipMask=1,loop=false){
+  // A pose filter can blend rotations and fit the feet before FK. The
+  // sample is scratch space, never part of the shared source recording.
+  function apply(seconds:number,mask:number|ClipMask=1,loop=false,filter?:(pose:ClipSample)=>void){
     sampleClip(clip,seconds,loop,sample)
+    filter?.(sample)
     const legs=weight(typeof mask==='number'?mask:mask.legs)
     const torso=weight(typeof mask==='number'?mask:mask.torso)
     const face=weight(typeof mask==='number'?mask:mask.head)

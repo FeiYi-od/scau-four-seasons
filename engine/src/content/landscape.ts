@@ -31,6 +31,22 @@ export const paving={
   slab:tile('path.stone'),clay:tile('path.clay'),edge:tile('path.edge')
 }
 
+// Source identities belong to survey/bake data. Share a dry wearing course
+// in sRGB only at draw time, without changing the original triangle keys.
+export const streets=kit.streets
+const {asphalt,walk}=streets
+function pigment(value:string){
+  if(!/^[0-9a-f]{6}$/.test(value))throw Error('Invalid street swatch')
+  return Number.parseInt(value,16)
+}
+const rgb=(p:number)=>[p>>16,p>>8&255,p&255]
+export const streetAsphalt=[asphalt.survey,...asphalt.aliases].map(pigment)
+export const streetSlabs=[walk.concrete,walk.pavers,walk.trail,walk.light].map(pigment)
+if(asphalt.kind!==5||asphalt.deck!==7||walk.kind!==0||
+    new Set(streetAsphalt).size!==streetAsphalt.length)throw Error('Invalid street material slots')
+export const streetTone=rgb(pigment(asphalt.tone)).map(c=>c/255)
+export const streetInk=[...rgb(streetAsphalt[0]),asphalt.kind]
+
 function pathInk(id:string){
   const path=finishes.find(r=>r.id===id)!
   const colour=Number.parseInt(path.tone!,16)
@@ -40,4 +56,4 @@ export const pathStone=pathInk('path.stone')
 // Slot 0 retains the original measured ground. Slot 1 is the existing
 // WSP service asphalt. Paved bands share the same catalogue as entries.
 // Slot 4 restores the adjacent WSP turf on steep retired paving.
-export const roadCoats=[null,[121,123,119,5],pathInk('path.edge'),pathStone,[153,183,97,4]] as const
+export const roadCoats=[null,streetInk,pathInk('path.edge'),pathStone,[153,183,97,4]] as const

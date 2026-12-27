@@ -15,6 +15,7 @@ await ready()
 const inputs=loadSources('campus')
 const route=inputs.find(p=>p.atlas)!.upgrades!.find(r=>r.reliefHistory)!
 const sites=route.reliefHistory!.revision!.alignment!
+const earlier=sites.earlier!
 const current=compile(inputs,'campus')
 // Build a real source world with its original positions. In particular,
 // the player's saved vehicle poses do not come from an upgrade rule.
@@ -33,15 +34,22 @@ test('site survey / admit only the signed parent, released map and verified prev
   assert.notEqual(current.compatibility,original.compatibility)
   assert.equal(simulationKey({...original,atlas:{...original.atlas!,layers:original.atlas!.layers!.slice(0,-1)}}),sites.parent)
   assert.deepEqual(current.siteUpgrades,[
-    {from:[sites.from,...sites.previews!.map(r=>r.from)]},
+    {from:earlier.playable.map(r=>r.from),relief:route.relief,entriesOnly:true,
+      arrivals:route.reliefHistory!.approaches!.map(({id,target,tail})=>({id,p:tail.at(-1),target}))},
+    {from:[earlier.parent],relief:route.relief},
+    {from:[sites.from]},
     {from:[sites.parent],relief:route.relief}
   ])
   const moved=structuredClone(sites)
   moved.positions['campus.engineering'][1]+=.001
   assert.throws(()=>siteReleases(current,moved,true),/invalid-checkpoint-site/)
   const preview=structuredClone(sites)
-  preview.previews![0].from='0'.repeat(64)
+  preview.previews=[{from:'0'.repeat(64),positions:sites.positions}]
   assert.throws(()=>siteReleases(current,preview,true),/invalid-checkpoint-site/)
+  const bad=loadSources('campus')
+  const packet=bad.find(p=>p.atlas)!.upgrades!.find(r=>r.reliefHistory)!
+  packet.reliefHistory!.revision!.alignment!.earlier!.playable[1].from='0'.repeat(64)
+  assert.throws(()=>compile(bad,'campus'),/invalid-checkpoint-site/)
   const changed={...current,entities:current.entities.map(e=>e.id==='fleet.stock.139'?
     {...e,p:[e.p[0]+.01,e.p[1],e.p[2]] as typeof e.p}:e)}
   assert.throws(()=>siteReleases(changed,sites,true),/invalid-checkpoint-site/)
@@ -102,11 +110,11 @@ test('site survey / apply relief once to the old parent and never again to a pla
     const x=524.5,z=461.5,h=surface.height(x,z)
     const rise=surface.layers!.relief!.at(x,z,'terraces')
     assert.ok(Math.abs(rise-.225)<.001)
-    for(const key of [sites.parent,sites.from,...sites.previews!.map(p=>p.from)]){
+    for(const key of [sites.parent,sites.from,earlier.parent,...earlier.playable.map(p=>p.from)]){
       const save=w.save()
       save.version=save.compatibility=key
       save.state.actor.grounded=true
-      save.state.actor.p=[x,h+.013-(key===sites.parent?rise:0),z]
+      save.state.actor.p=[x,h+.013-(key===sites.parent||key===earlier.parent?rise:0),z]
       const before=structuredClone(save)
       assert.equal(copy.resume(save),'upgrade')
       assert.deepEqual(save,before)

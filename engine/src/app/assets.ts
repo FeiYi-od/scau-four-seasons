@@ -1,4 +1,5 @@
 import {campusController} from './controller'
+import {stepLibrary,type StepLibrary} from '../systems/clips/locomotion'
 import {readCage} from '../view/atelier/cage'
 import type {LightPage} from '../view/lighting/field'
 import {registerPractical} from '../view/lighting/practicals'
@@ -18,9 +19,9 @@ import {createResources,type Fingerprint} from './resources'
 import {canInflateSite,siteInflate} from './siteInflate'
 import {decodeTransfer,type ContactTransfer} from './contactTransport'
 import {campusMotionFiles,onSite} from '../../next/src/web'
-type Installation={title:string;roomProtocol?:number;mods?:import('../online/packs').Rules;overflight?:string;sectors?:{box:number[];path:string}[];version:string;guestBodies?:Record<string,string>;path:string;portraits?:boolean;paths:Record<string,string>;details:Record<string,string>
+type Installation={courses?:import('../view/grounds/roadCourses').CourseDirectory;title:string;roomProtocol?:number;mods?:import('../online/packs').Rules;overflight?:string;sectors?:{box:number[];path:string}[];version:string;guestBodies?:Record<string,string>;path:string;portraits?:boolean;paths:Record<string,string>;details:Record<string,string>
   practicals?:Record<string,string>;presentation?:Record<string,string>;vehicleDetails?:string[];regions?:ModelRegion[];lighting?:LightPage[];surface?:{contact:string;navigation?:string;cover?:string;finishes?:string;layers?:string[]}}
-type Manifest={schema:1;records?:Record<string,string>;player:string;prints?:string;atelier?:string;preview?:{character?:string;arrival?:string};characters?:import('../view/art/cast').Catalogue;audio?:import('../content/audioBank').SoundDirectory;transfer?:ContactTransfer;files:Record<string,Fingerprint>;maps:Record<string,Installation>;movement?:Record<string,string>}
+type Manifest={schema:1;records?:Record<string,string>;player:string;prints?:string;atelier?:string;atelierSteps?:string;preview?:{character?:string;arrival?:string};characters?:import('../view/art/cast').Catalogue;audio?:import('../content/audioBank').SoundDirectory;transfer?:ContactTransfer;files:Record<string,Fingerprint>;maps:Record<string,Installation>;movement?:Record<string,string>}
 declare const __SPATIAL__:boolean,__GLB__:boolean,__MOVEMENT__:boolean
 declare global{interface Window{__wushanContacts?:Promise<boolean>;__packed?:Record<string,string|WorldDef>}}
 
@@ -155,6 +156,11 @@ export async function assets(){
   const readBody=map.guestBodies?
     (id:string)=>Object.hasOwn(map.guestBodies!,id)?resources.read(map.guestBodies![id]):undefined
     :undefined
-  return {def,body,atelier,models,details,regional,art,readVehicle,...readBody&&{readBody}}
+  const path=gallery&&manifest.atelierSteps
+  let library:Promise<StepLibrary>|undefined
+  const readSteps=path?()=>library??=inflate(path)
+    .then(bytes=>stepLibrary(JSON.parse(new TextDecoder().decode(bytes))))
+    .catch(e=>{library=undefined;throw e}):undefined
+  return {def,body,atelier,models,details,regional,art,readVehicle,...readBody&&{readBody},...readSteps&&{readSteps}}
 }
 export type Assets=Awaited<ReturnType<typeof assets>>

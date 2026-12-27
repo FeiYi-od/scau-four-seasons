@@ -62,7 +62,7 @@ export type ParkedCar={
   asset:typeof stalls[number][0]
   x:number;y:number;z:number;color:number;yaw:number;tilt:number;roll:number
   hull:number[];width:number;length:number;axle:number;w:number
-  slab?:boolean
+  slab?:boolean;atCourt?:boolean
 }
 export function lakeParking(s:SurfaceData,edges?:ReadonlyMap<ContactPage,Float32Array>):ParkedCar[]{
   const drive:Float32Array[]=[]
@@ -71,6 +71,7 @@ export function lakeParking(s:SurfaceData,edges?:ReadonlyMap<ContactPage,Float32
   }
   return stalls.map(([asset,x,z,degrees,width,length,height,axle,color])=>{
     const yaw=-degrees*Math.PI/180,dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+    const atCourt=x> -1042&&x< -1034&&z> -327&&z< -316
     const atBay=x===-1083.879&&z===-358.187
     function pavement(u:number,v:number){
       const a=x+dx*u-dz*v,b=z+dz*u+dx*v
@@ -86,7 +87,7 @@ export function lakeParking(s:SurfaceData,edges?:ReadonlyMap<ContactPage,Float32
       }
       // The two black cars share the fine block-paved apron at 10.
       // Compute pitch and crossfall from the four original wheel patches.
-      if(x> -1042&&x< -1034&&z> -327&&z< -316)return parkingBed(s,a,b)+.003
+      if(atCourt)return parkingBed(s,a,b)+.003
       if(x> -1033&&x< -1004&&z> -300&&z< -293){
         const yard=s.levels(a,b).find(v=>v.id.includes('hsreal-lower-paving'))
         if(yard)return yard.y+.012
@@ -99,7 +100,7 @@ export function lakeParking(s:SurfaceData,edges?:ReadonlyMap<ContactPage,Float32
     const lf=pavement(axle,-w),rf=pavement(axle,w),lr=pavement(-axle,-w),rr=pavement(-axle,w)
     const rear=(lr+rr)*.5,front=(lf+rf)*.5,cross=(rf+rr-lf-lr)/(4*w)
     // The rigid body rests on the lower diagonal of the four patches.
-    const compression=(atBay||x> -1042&&x< -1034&&z> -327&&z< -316)?Math.abs(lf-lr-rf+rr)*.25:0
+    const compression=(atBay||atCourt)?Math.abs(lf-lr-rf+rr)*.25:0
     const gradient=(front-rear)/(2*axle),y=(rear+front)*.5-compression
     const tilt=Math.atan(gradient)
     const p=(u:number,v:number,h:number)=>[x+dx*u-dz*v,y+gradient*u+cross*v+h,z+dz*u+dx*v]
@@ -112,6 +113,6 @@ export function lakeParking(s:SurfaceData,edges?:ReadonlyMap<ContactPage,Float32
       const l=p(u,v,-.19),m=p(r,t,-.19),n=p(r,t,height*.88),d=p(u,v,height*.88)
       hull.push(...l,...m,...n,...l,...n,...d)
     }
-    return {asset,x,y,z,color,yaw,tilt,roll:Math.atan(cross),hull,width,length,axle,w}
+    return {asset,x,y,z,color,yaw,tilt,roll:Math.atan(cross),hull,width,length,axle,w,atCourt}
   })
 }

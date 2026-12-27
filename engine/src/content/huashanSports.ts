@@ -37,9 +37,17 @@ export function sportsWeight(x:number,z:number){
   const southBank=1-ease((x+1430)/6)*ease((z+134)/2)
   return west*ease((z+397)/14)*ease((-119-z)/9)*eastBank*southBank
 }
+// WSP turf follows the same two-metre interpolation footprint at the rim.
+export const trackShoulder=(x:number,z:number,pad=0)=>
+  x>=-1360-pad&&x<=-1344+pad&&z>=-232-pad&&z<=-208+pad
 export function sportsGrade(x:number,z:number,old:number,approach:number){
   const k=sportsWeight(x,z)
   if(!k)return approach
+  // The old oval was cut into a higher bank. Blending the excavated
+  // outside edge into the raised track leaves a trench at the south turn.
+  // Limit the fill to the exposed shoulder beyond the running surface.
+  if(trackShoulder(x,z)&&approach<sportsGround&&
+     Math.hypot(x+1384+39.8*.09386164,z+289.8-39.8*.99558525)>=45.04)approach=sportsGround
   // Keep the slight recess below paved paths and deck edges. A high
   // bank in the old terrain model otherwise cuts the rear court in two.
   return mix(approach,sportsGround+Math.min(0,Math.max(-.26,old+6.38)),k)
