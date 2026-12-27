@@ -105,5 +105,120 @@
     {"bounds": [[-635.1, -0.7, -289.7], [-630.3, 3.3, -283.9]], "fallback": "district.art24.entry"},
     {"bounds": [[-653, 23.04, -284], [-609, 27.3, -222]], "fallback": "district.art24.entry"},
     {"bounds": [[-607.4, -2.1, -265.7], [-599.3, 2.1, -260.6]], "layer": "art24", "kind": "art24-street", "maxShift": 1.0, "refitTyres": true}
+  ],
+  "huashan-hs029": [
+    {
+      "bounds": [
+        [
+          -1238.707,
+          -6.31,
+          7.632
+        ],
+        [
+          -1186.036,
+          23.78,
+          50.207
+        ]
+      ],
+      "fallback": "district.hs029.arrival",
+      "regrade": {
+        "layer": "buildings",
+        "cover": [
+          "buildings-hs029-apron",
+          "buildings-hs029-steps",
+          "buildings-hs029-walk"
+        ],
+        "band": [
+          -3.943,
+          -2.023
+        ]
+      }
+    }
+  ],
+  "huashan-hs030": [
+    {
+      "bounds": [
+        [
+          -1007.58,
+          -1.744,
+          -154.134
+        ],
+        [
+          -935.73,
+          30.33,
+          -112.346
+        ]
+      ],
+      "fallback": "district.hs030.arrival",
+      "regrade": {
+        "layer": "buildings",
+        "cover": [
+          "buildings-hs030-apron",
+          "buildings-hs030-steps",
+          "buildings-hs030-walk"
+        ],
+        "band": [
+          0.803,
+          2.723
+        ]
+      }
+    }
+  ],
+  "huashan-hs037": [
+    {
+      "bounds": [
+        [
+          -724.583,
+          -0.574,
+          -203.79
+        ],
+        [
+          -622.62,
+          31.77,
+          -134.184
+        ]
+      ],
+      "fallback": "district.hs037.arrival",
+      "regrade": {
+        "layer": "buildings",
+        "cover": [
+          "buildings-hs037-apron",
+          "buildings-hs037-steps",
+          "buildings-hs037-walk"
+        ],
+        "band": [
+          2.042,
+          3.962
+        ]
+      }
+    }
+  ],
+  "huashan-hs053": [
+    {
+      "bounds": [
+        [
+          -901.4,
+          3.24,
+          -391.5
+        ],
+        [
+          -864.2,
+          22.16,
+          -366.121
+        ]
+      ],
+      "fallback": "district.hs053.arrival",
+      "regrade": {
+        "layer": "buildings",
+        "cover": [
+          "buildings-hs053-steps",
+          "buildings-hs053-walk"
+        ],
+        "band": [
+          4.844,
+          6.764
+        ]
+      }
+    }
   ]
 }

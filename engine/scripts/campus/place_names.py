@@ -109,18 +109,30 @@ def bind_district_entries(links, sites, read_pack):
     resolved in an installed district so the legacy catalog can verify them.
     """
     installed = set()
-    for uid, site_id in [('LS-027', 'history-art-college-24')]:
-        site, = [s for s in sites if s['id']==site_id]
+    for site in sites:
+        if site['id'] == 'history-art-college-24':
+            uid, group = 'LS-027', 'art24'
+        elif 'buildingGroup' in site:
+            uid, = site['codes']
+            group = site['buildingGroup']
+            require(group.isascii() and group.isalnum() and group.islower(), uid)
+        else:
+            continue
         rel = links['bindings'][uid]
-        name = 'content/packs/campus.'+site['asset']+'.json'
+        name = 'content/packs/campus.'+group+'.json'
         pack = read_pack(name)
-        anchors = [e['id'] for e in pack['entities'] if e.get('anchor',{}).get('travel')]
-        destinations = {p['destination'] for p in pack['paths'] if p.get('walkOnly') and p.get('destination')}
+        anchors = [e['id'] for e in pack['entities'] if e.get('anchor',{}).get('travel')
+                   and e['id'].startswith(site['owner']+'.')]
+        destinations = {p['destination'] for p in pack['paths'] if p.get('walkOnly')
+                        and p.get('site')==site['asset'] and p.get('destination')}
         owner, = [e for e in pack['entities'] if e['id']==site['owner']]
         require(site['status']=='installed' and uid in site['codes'] and site['parcel']==rel['outline']
                 and owner['view']['asset']==site['asset'] and pack['map']=='campus'
                 and anchors and anchors==site['anchors'] and set(anchors)<=destinations,uid)
-        rel.update(entries=anchors, status='indoor-model', site=site['asset'], pack=pack['id'], scope=site['note'])
+        prior = [v for v in rel['entries'] if not v.startswith(site['owner']+'.')]
+        require(pack['id']=='campus.'+group and site['asset'] in pack['models'], uid)
+        rel.update(entries=prior+anchors, status=site.get('occupancy','indoor-model'),
+                   site=site['asset'], pack=pack['id'], scope=site['note'])
         for source in (name,'content/authoring/districts/index.json'):
             if source not in rel['evidence']:
                 rel['evidence'].append(source)

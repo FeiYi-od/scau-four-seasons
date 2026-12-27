@@ -67,7 +67,11 @@ def mount(atlas, layer, cut):
     name='campus/relief.bin.gz'
     stack=atlas['layers']
     tail,=[r for r in stack if r['path']==name]
-    base=[r for r in stack if r['path'] not in (LAYER,name)]
+    # Independent buildings share one directory above this survey. Validate
+    # its signed position and carry it through a byte-identical rebuild.
+    shared='campus/buildings.bin.gz'
+    newer=[r for r in stack if r['path']==shared]
+    base=[r for r in stack if r['path'] not in (LAYER,name,shared)]
     parents=[atlas['cover'],atlas['finishes'],*base]
     path=Path('public')/name
     original=path.read_bytes()
@@ -77,7 +81,11 @@ def mount(atlas, layer, cut):
     spec=head['relief']
     refs=[[r['path'],r['sha256']] for r in parents]
     previous=[r for r in stack if r['path']==LAYER]
-    approved=refs+[[r['path'],r['sha256']] for r in previous]
+    if (stack!=[*base,*previous,*newer,tail] or len(previous)>1 or len(newer)>1
+            or any(digest((Path('public')/r['path']).read_bytes())!=r['sha256'] for r in newer)):
+        raise ValueError('Check the ordered layer files before rebuilding LS-027')
+    suffix=[[r['path'],r['sha256']] for r in newer]
+    approved=refs+[[r['path'],r['sha256']] for r in previous]+suffix
     if spec['parents']!=approved:
         raise ValueError('Another site changed the relief stack; re-survey')
     spec['parents']=refs
@@ -88,9 +96,11 @@ def mount(atlas, layer, cut):
             or digest(body)!='109638a4689b4b8f4e0dffbb2cd1a2b58a73a4ed75e3131b0ffe307abeb2c7f3'):
         raise ValueError('Changed underlying relief, reassess the court and west bank')
     current=ref(LAYER,layer)
-    spec['parents']=refs+[[LAYER,current['sha256']]]
+    if newer and previous!=[current]:
+        raise ValueError('LS-027 geometry changed below existing buildings. Re-survey their parent.')
+    spec['parents']=refs+[[LAYER,current['sha256']]]+suffix
     packed=pinned(zipped(binary(head,body),8))
-    atlas['layers']=[*base,current,ref(name,packed)]
+    atlas['layers']=[*base,current,*newer,ref(name,packed)]
     files={path:packed}
     footprints={(block['page'],block['chunk']) for block in cut['render']}
     for registry in ('src/view/grounds/gradeJoins.json','src/view/botany/westRoots.json'):
