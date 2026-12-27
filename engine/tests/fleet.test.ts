@@ -234,7 +234,9 @@ const beforeResurvey='36a715e9d7f9430d5971a453803c51c486bb1ddfff381e50bc84d239a1
 // keeps the east lots but still needs the second HS67 move.
 const beforeEntries='2a3de9de61b2b36ef992ba6a3b558e9588110d349c4d8cfe07c77c63409d8903'
 const surveyParent=simulationKey({...def,atlas:{...def.atlas!,layers:def.atlas!.layers!.slice(0,-1)}})
-const alreadyParked=[beforeNorthField,'909770c39132b360c3b230f53824b2b86be44b943013943b8ac4d5fb21f3b05f',
+// Moving the Xiyuan entrance changes the unmounted map hash, never a parking bay.
+const beforeDoorApproach='d58d4fda65f70aea354ed79f8255bd5293be50d35ab351a13cc1a2fbfc58adc7'
+const alreadyParked=[beforeDoorApproach,beforeNorthField,'909770c39132b360c3b230f53824b2b86be44b943013943b8ac4d5fb21f3b05f',
   '469da498af1f8ce138239bbc5286c9e916f636bab4904b0a9e991c17e8e78643',beforePoolJoin,beforeBankJoin,firstCabinet,secondCabinet,beforeCollection,
   'd37a4f990f2dde9ae5c8d2ddcdae2910003609b5300c11158757f1272e948832',
   '08ae0e7bb4d69c74aa02e182ee4b05d0282e3169d08401b693166aa78b1dd780',
@@ -329,6 +331,24 @@ test('checkpoints / unchanged lobby and borrowed and parked vehicles after cabin
     for(const id of Object.keys(save.state.vehicles))
       assert.ok(dist(after.objects[id].p,save.objects[id].p)<.001,id)
   }finally{w.dispose();copy.dispose()}
+})
+test('checkpoints / before and after the Xiyuan edit the same survey keeps the same borrowed vehicle',()=>{
+  const player=new World(def),copy=new World(def)
+  try{
+    const id='fleet.commuter.hs-067-01'
+    assert(!player.run({type:'summon',id}).some(e=>e.type==='command.rejected'))
+    player.advance(30)
+    const input=player.save()
+    for(const hash of [beforeDoorApproach,surveyParent]){
+      const rule=def.upgrades!.find(r=>r.from.includes(hash))!
+      assert.deepEqual(Object.keys(rule).sort(),['from','relief'])
+      const data=structuredClone(input)
+      data.version=data.compatibility=hash
+      assert.equal(copy.resume(data),'upgrade')
+      assert.ok(dist(copy.position(id),input.objects[id].p)<.001)
+      assert.equal(copy.state.vehicles[id].yaw,input.state.vehicles[id].yaw)
+    }
+  }finally{player.dispose();copy.dispose()}
 })
 test('checkpoints / Huashan east and loop bays move only unclaimed vehicles',()=>{
   const ids=['fleet.stock.139','fleet.post']
