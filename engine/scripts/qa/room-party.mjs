@@ -168,7 +168,8 @@ export async function party({a,url,openPage,openRoom,click,shot,wait,state,leave
   metrics.layout=layout
   log('shelf sizes',layout)
   await click(b,'back');await click(b,'back')
-  await click(a,'games');await shot(a,'party-list')
+  await click(a,'games')
+  await a.waitForSelector('[data-wl=info-disc]:focus')
   await a.keyboard.press('ArrowRight')
   assert.ok(await a.locator('[data-wl=info-fruit]:focus').count())
   await a.keyboard.press('Enter')
@@ -177,8 +178,10 @@ export async function party({a,url,openPage,openRoom,click,shot,wait,state,leave
   await a.keyboard.press('Escape')
   await a.waitForSelector('[data-wl=info-fruit]:focus')
   await a.keyboard.press('ArrowLeft')
-  await a.keyboard.press('Enter')
-  await a.waitForSelector('[data-wl=party-ask-disc]:visible')
+  await a.waitForSelector('[data-wl=info-disc]:focus')
+  // shot removes focus and hover, so finish key navigation before capturing.
+  await shot(a,'party-list')
+  await click(a,'info-disc')
   await shot(a,'party-disc-info')
   await click(a,'party-ask-disc')
   await wait(b,'f?.lobby?.party?.phase==="offer"')
