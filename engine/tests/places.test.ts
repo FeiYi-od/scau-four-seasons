@@ -20,6 +20,9 @@ const survey=(s:string)=>JSON.parse(readFileSync('content/campus/'+s+'.json','ut
 test('places / the map and Agent resolve the same entrances as the start directory',()=>{
   for(const [q,id] of [
     ['紫金桥西','campus.zijing'],['紫荆桥东岸','campus.east-bank'],['紫金桥东','campus.east-bank'],
+    ['体育教研部','district.twelve.entry'],['校友会','district.thirteen.entry'],
+    ['LS-010','district.twelve.entry'],['LS-011','district.thirteen.entry'],['LS-012','district.house14.arrival'],
+    ['14号楼西门','district.house14.arrival'],['十四号楼东门','district.house14.east'],
     ['东门停车场','district.huijinggate.parking'],['顺丰','district.tsexpress.canopy'],
     ['蓝色厢式轻卡','huashan.driver'],['华山快递站','huashan.shelves'],['HN001','hn001.start']
   ]){

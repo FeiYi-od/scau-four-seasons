@@ -68,8 +68,14 @@ try{
     assert((await page.locator('#places button').count())>=39)
     assert(await page.evaluate(()=>{
       const tabs=document.querySelector('#tabs')
-      return tabs.scrollWidth<=tabs.clientWidth+1&&[...tabs.children].every((t,i,all)=>
-        !i||t.getBoundingClientRect().left>=all[i-1].getBoundingClientRect().right-.5)
+      const buttons=[...tabs.children]
+      return tabs.scrollWidth<=tabs.clientWidth+1&&buttons.every((t,i)=>{
+        const a=t.getBoundingClientRect()
+        return t.scrollWidth<=t.clientWidth+1&&a.height>=32&&buttons.slice(0,i).every(other=>{
+          const b=other.getBoundingClientRect()
+          return a.top>=b.bottom-.5||a.left>=b.right-.5
+        })
+      })
     }),'area tabs overlap or clip')
     await page.waitForFunction(()=>{
       const list=document.querySelector('#places').getBoundingClientRect()
@@ -77,6 +83,26 @@ try{
       return images.length>0&&images.every(i=>i.complete&&i.naturalWidth>0)
     })
     await frame('atlas')
+    // A query in the wrong district can be broadened without retyping it.
+    await press('#tabs button:text-is("华山")')
+    await page.fill('#find','紫荆桥东')
+    assert.match(await page.locator('#empty button').textContent(),/全校/)
+    if(touch)await press('#empty button')
+    else{
+      await page.keyboard.press('Enter')
+      assert(await page.locator('#empty button').evaluate(el=>el===document.activeElement))
+      await page.keyboard.press('Enter')
+    }
+    assert.equal(await page.locator('#find').inputValue(),'紫荆桥东')
+    assert.equal(new URL(await page.locator('#play').getAttribute('href'),home).hash,'#campus.east-bank')
+    await page.fill('#find','一处不存在的出发点')
+    await press('#empty button')
+    assert.equal(await page.locator('#find').inputValue(),'')
+    await press('#tabs button:text-is("历史建筑区")')
+    for(const id of ['district.twelve.entry','district.thirteen.entry','district.house14.arrival']){
+      assert.equal(await page.locator('#places img[data-id="'+id+'"]').count(),1)
+    }
+    await press('#tabs button:text-is("全部")')
     await page.fill('#find','足球')
     await page.waitForFunction(()=>document.querySelector('#title')?.textContent.includes('六一'))
     assert.equal(new URL(await page.locator('#play').getAttribute('href'),home).hash,'#liuyi.kickoff')
@@ -95,6 +121,9 @@ try{
     assert.equal(await page.locator('#places button').count(),2)
     for(const [term,title,points,shot] of [
       ['华农档案馆','华农档案馆',['district.archives.entry'],''],
+      ['体育教研部','十二号楼',['district.twelve.entry'],''],
+      ['校友会','十三号楼',['district.thirteen.entry'],''],
+      ['14 号楼','十四号楼',['district.house14.arrival','district.house14.east'],'history'],
       ['天河档案馆','天河区国家档案馆',['district.tianhe.arrival','district.tianhe.gallery','district.tianhe.lobby'],'archives'],
       ['华山十二栋','华山 12 栋',['district.hs17.open'],''],
       ['华山13栋','华山 13 栋',['district.hs17.mixed'],'room'],
@@ -133,6 +162,8 @@ try{
     // play target before any manual click on a door, vehicle or bridge bank.
     for(const [query,id] of [
       ['东区篮球场','district.northfield.court'],['单杠','district.northfield.fitness'],['东区记分牌','district.northfield.board'],
+      ['十二号楼','district.twelve.entry'],['LS-011','district.thirteen.entry'],
+      ['十四号楼东门','district.house14.east'],['14号楼西门','district.house14.arrival'],
       ['东门','district.huijinggate.entry'],['东门停车场','district.huijinggate.parking'],
       ['东校门停车场','district.huijinggate.parking'],['汇景北门','district.huijinggate.entry'],
       ['林下停车场','district.huijinggate.parking'],['东广场','district.huijinggate.square'],

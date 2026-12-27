@@ -48,8 +48,12 @@ def locations(model, title, area):
     for key, label, p, target in STOPS[model.asset]:
         anchor = owner + '.' + key
         anchors.append(anchor)
-        entries.append(dict(id=anchor, name=title+' · '+label, p=p, tags=['district.'+area],
-                            anchor=dict(travel=True, target=target)))
+        stop = dict(travel=True, target=target)
+        if model.asset == 'house14':
+            stop['aliases'] = [title+label, '14号楼'+label]
+            if key == 'arrival':
+                stop['aliases'].append(SITES[model.asset][1])
+        entries.append(dict(id=anchor, name=title+' · '+label, p=p, tags=['district.'+area], anchor=stop))
     size = [48, 18, 22] if model.asset == 'house14' else [73, 39, 35]
     center = model.origin + [0, size[1]*.5-3, 0]
     entries.append(dict(id=owner+'.zone', name=title, p=center.tolist(),

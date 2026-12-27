@@ -2,6 +2,7 @@
   "zones": {
     "south": "南区",
     "center": "中心区",
+    "history": "历史建筑区",
     "taishan": "泰山",
     "qilin_south": "启林南",
     "yanshan": "燕山",
@@ -294,6 +295,49 @@
         }
       ],
       "main": "clean.start"
+    },
+    {
+      "area": "history",
+      "name": "十二号楼",
+      "alias": "12号楼",
+      "description": "从体育教研部南阶出发，沿窗下的花坛往东走，去看隔壁的十三号楼。",
+      "points": [
+        {
+          "id": "district.twelve.entry",
+          "label": "南阶"
+        }
+      ],
+      "main": "district.twelve.entry"
+    },
+    {
+      "area": "history",
+      "name": "十三号楼",
+      "alias": "13号楼",
+      "description": "从校友会门前拾级而上，穿过树荫，抬头能看见绿瓦下的红廊柱。",
+      "points": [
+        {
+          "id": "district.thirteen.entry",
+          "label": "前廊"
+        }
+      ],
+      "main": "district.thirteen.entry"
+    },
+    {
+      "area": "history",
+      "name": "十四号楼",
+      "alias": "14号楼",
+      "description": "西门的红台阶旁有一道镂空花墙。沿楼外的林荫路往东，另一侧是通向东门的小径。",
+      "points": [
+        {
+          "id": "district.house14.arrival",
+          "label": "西门台阶"
+        },
+        {
+          "id": "district.house14.east",
+          "label": "东门小径"
+        }
+      ],
+      "main": "district.house14.arrival"
     },
     {
       "area": "taishan",
@@ -1291,6 +1335,22 @@
     "district.eastapproach.crossing": [
       "./explore/a4f071c141d1ec3326e89668.webp",
       "./explore/ef1dde56c18ad657a862efd6.webp"
+    ],
+    "district.twelve.entry": [
+      "./explore/772407b0f6919b2111a5c97c.webp",
+      "./explore/7c2e7f0b25b696aacfcad8c3.webp"
+    ],
+    "district.thirteen.entry": [
+      "./explore/621b63ea78b16b87b4ca1127.webp",
+      "./explore/9087dab6503a634d43a9306f.webp"
+    ],
+    "district.house14.arrival": [
+      "./explore/d7586cf3934fe41419d94504.webp",
+      "./explore/c5e50c45588274e16205d8f4.webp"
+    ],
+    "district.house14.east": [
+      "./explore/30f37262bc6f98a396302309.webp",
+      "./explore/70f784a19c0f9141dc7f544c.webp"
     ]
   },
   "game": "play.html",
