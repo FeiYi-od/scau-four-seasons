@@ -11,12 +11,19 @@ import type {Listing,Topic} from './types'
 
 const labels={all:'全部',...topicNames}
 const filters=(['all',...topics] as const).map(f=>btn('filter-'+f,labels[f])).join('')
+function activityIcon(k:Listing['outing'],topic:Topic){
+  if(!k)return topic==='walk'?ico('compass'):pictogram(topic)
+  if(festivalKind(k))return festivalIcon(k)
+  if(k==='tandem')return festivalIcon('milk')
+  if(k==='disc')return discIcon
+  return ico(k==='kart'?'car':k==='vault'?'jump':k==='bloom'?'flower':k==='fruit'?'leaf':'flag')
+}
 function row(r:Listing){
   const kind=playing(r)?r.activity as Topic:r.topic
   const note=r.locked?'暂停加入':!canJoin(r)?'满员':r.outing?r.seeking?'等人一起玩':'下一局加入':playing(r)?'可观战':r.activity==='offer'?'正在约球':'等朋友'
   const reserved=r.seats-r.online
   return '<button type="button" class="wl-post" data-wl="go-'+esc(r.id)+'"'+(canJoin(r)?'':' disabled')+'>'+
-    (festivalKind(r.outing)?festivalIcon(r.outing):r.outing==='disc'?discIcon:r.outing?ico(r.outing==='bloom'?'flower':r.outing==='fruit'?'leaf':'flag'):kind==='walk'?ico('compass'):pictogram(kind))+
+    activityIcon(r.outing,kind)+
     '<span><strong>'+esc(r.title)+'</strong><small>'+(r.outing?outings[r.outing].title:topicNames[kind])+' · '+note+'</small></span>'+
     '<span>'+r.online+' / '+(r.capacity??6)+(reserved?'<small>留位 '+reserved+'</small>':'')+'</span>'+
     (r.locked?ico('lock'):!canJoin(r)?ico('friends'):ico('more'))+'</button>'

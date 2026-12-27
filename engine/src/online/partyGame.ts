@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 import type {Vec} from '../content/schema'
+import {isCircuit} from './circuit'
+import {CircuitGame} from './circuitGame'
 import {startRelay,leaveRelay,playRelay,toss} from './disc'
 import {RATE,type RoomActor,type Say} from './types'
 import {courseOf,courses,gateHalf} from './courses'
@@ -8,10 +10,10 @@ import {beginFestival,festivalDrop,playFestival,serve} from './festivalGame'
 import {atStart,beds,bloomRadius,grove,horizontal,leader,outings,progress,pulses,radius,
   tagRange,target,trafficLight,validLane,type Party,type PartyInput} from './party'
 
-/** All games read the same on-foot positions as free roaming. There
- * is never a second character controller, shared teleport or client score. */
+/** Gather on foot. Only the room can accept a start, a move or a score. */
 export class PartyGame{
   state?:Party
+  private race?:CircuitGame
   private serial=0
   private lastTick=0
   private held=0
@@ -26,11 +28,13 @@ export class PartyGame{
     delete s.paused
   }
   private open(kind:Party['kind'],players:string[],tick:number,course?:number){
+    this.race=undefined
     this.held=0;this.contacts.clear();this.previous.clear();this.feet=[];this.pauseFeet=undefined
     this.state={key:++this.serial,kind,...(course!==undefined&&{course}),phase:'offer',players,ready:[],at:tick,until:tick+65*RATE,
       stage:0,score:players.map(()=>0),seed:Math.floor(Math.random()*65536)}
   }
   private end(message=''){
+    this.race=undefined
     this.state=undefined;this.previous.clear();this.feet=[];this.pauseFeet=undefined;this.contacts.clear()
     if(message)this.say('line',message)
   }
@@ -46,6 +50,7 @@ export class PartyGame{
       const i=s.players.indexOf(id),before=s.players[leader(s)],rank=s.score[i]
       s.players.splice(i,1);s.score.splice(i,1)
       s.back?.splice(i,1);s.outside?.splice(i,1);s.passed?.splice(i,1)
+      this.race?.drop(s,i)
       this.feet.splice(i,1);this.pauseFeet?.splice(i,1)
       this.previous.delete(id);this.held=0
       if(s.kind==='bloom'&&s.players[leader(s)]!==before)delete s.called
@@ -72,12 +77,13 @@ export class PartyGame{
     if(v.act==='drop'){this.drop(id);return}
     if(s.paused!==undefined||s.players.some(p=>this.away.has(p))||tick>=s.until)return
     const a=this.people.get(id)!
-    if(v.act==='join'&&s.phase==='offer'&&!this.playing(id)&&s.players.length<6){
+    if(v.act==='join'&&s.phase==='offer'&&!this.playing(id)&&s.players.length<(s.kind==='tandem'?2:6)){
       s.players.push(id);s.score.push(0)
       if(s.players.length===2)s.until=tick+7*RATE
       return
     }
     if(!this.playing(id))return
+    if(v.act==='drive'&&(s.phase==='live'||s.phase==='count'))this.race?.input(s.players.indexOf(id),v,tick)
     if(v.act==='here'&&s.phase==='gather'&&atStart(a,s)&&!s.ready.includes(id))s.ready.push(id)
     if(v.act==='serve'&&s.phase==='live'&&v.stage===s.stage){
       serve(s,a,tick)
@@ -90,6 +96,7 @@ export class PartyGame{
       if(s.ready.length===s.players.length){
         const course=s.course===undefined?undefined:(s.course+1)%courses.length
         this.open(s.kind,[...s.players.slice(1),s.players[0]],tick,course)
+        if(this.state&&isCircuit(s.kind))this.state.seed=(this.state.seed&65534)|((s.seed&1)^1)
       }
     }
   }
@@ -98,6 +105,7 @@ export class PartyGame{
     if(s.players.some(id=>this.away.has(id))){
       if(s.paused===undefined){
         s.paused=tick
+        this.race?.clear()
         if(s.phase==='live'&&s.kind==='still')this.pauseFeet=s.players.map(id=>[...this.people.get(id)!.p])
         this.held=0
       }
@@ -135,7 +143,7 @@ export class PartyGame{
     if(s.phase==='offer'){
       if(crew.length<2){
         if(tick>=s.until)this.end('邀请已收起，等人齐再约。')
-      }else if(tick>=s.until||crew.length>=this.people.size-this.away.size){
+      }else if(s.kind==='tandem'||tick>=s.until||crew.length>=this.people.size-this.away.size){
         this.phase(s,'gather',tick,32)
       }
       return
@@ -143,17 +151,22 @@ export class PartyGame{
     if(s.phase==='over'){if(tick>=s.until)this.end();return}
     if(s.phase==='gather'){
       s.ready=s.ready.filter(id=>atStart(this.people.get(id)!,s))
-      if(s.ready.length===crew.length)this.phase(s,'count',tick,3)
+      if(s.ready.length===crew.length){
+        this.phase(s,'count',tick,3)
+        if(isCircuit(s.kind))this.race=new CircuitGame(s.kind,s)
+      }
       else if(tick>=s.until)this.end('有人没到集合点，下次再出发。')
       return
     }
     if(s.phase==='count'){
       if(crew.some(a=>!atStart(a,s))){
+        this.race=undefined;delete s.runs;delete s.drops
         this.phase(s,'gather',tick,15)
         return
       }
       if(tick<s.until)return
       this.phase(s,'live',tick,outings[s.kind].time)
+      if(this.race)return
       if(s.kind==='disc')startRelay(s,tick)
       else if(s.kind==='fruit'){
         s.carrier=s.seed%crew.length;s.safe=tick+RATE;s.next=tick+pulses[0]*RATE
@@ -175,7 +188,8 @@ export class PartyGame{
       }
       if(!old||old.p!==a.p||tick-old.tick>RATE/2)this.previous.set(a.id,{tick,p:a.p})
     }
-    if(s.kind==='disc')playRelay(s,crew,tick)
+    if(this.race)this.race.step(s,tick)
+    else if(s.kind==='disc')playRelay(s,crew,tick)
     else if(s.kind==='bloom')this.bloom(s,crew,tick)
     else if(s.kind==='fruit')this.fruit(s,crew,tick)
     else if(s.kind==='still')this.still(s,crew,tick)

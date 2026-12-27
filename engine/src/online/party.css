@@ -126,3 +126,6 @@ body:has(#wl-hike:not([hidden]) #wl-strip:not([hidden])) #wl-say{display:none}
   #wushan-link.touch #wl-strip button{padding-inline:6px;gap:4px;font-size:12px}
   #wushan-link.touch #wl-strip .hike-signal>svg{display:none}
 }
+#wushan-link.on-course #wl-strip{--map-height:0px}
+#wushan-link.on-course.touch #wl-strip{top:var(--top)}
+@media(max-width:380px){#wushan-link.on-course #wl-speed{top:calc(var(--top) + 56px)}}

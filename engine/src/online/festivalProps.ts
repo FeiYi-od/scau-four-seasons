@@ -2,12 +2,13 @@
 import * as T from 'three'
 import {mergeGeometries} from 'three/examples/jsm/utils/BufferGeometryUtils.js'
 import type {Vec} from '../content/schema'
+import {stool as readingStool,seat} from '../view/handStoriesArt'
 import {stoolHeight} from './festival'
 
 const cream='#fff6dd',teal='#158c89',red='#e44734',navy='#23394a',amber='#f5ab45'
 /** One draw call per movable prop. No textures, canvas, asset requests or
  * world entities. Every part is in metres and owned by the current round. */
-class Model{
+export class Model{
   parts:T.BufferGeometry[]=[]
   part(g:T.BufferGeometry,ink:string,x:number,y:number,z:number){
     const a=g.index?g.toNonIndexed():g
@@ -159,20 +160,9 @@ export function stove(p:Vec){
   return m.mesh(p)
 }
 export function stool(p:Vec){
-  const m=new Model()
-  for(const x of [-.21,.21])for(const z of [-.21,.21]){
-    m.box(x,.25,z,.078,.5,.078,'#a04d32')
-    m.box(x,.09,z,.088,.085,.088,navy)
-  }
-  for(const z of [-.21,.21]){
-    m.box(0,.21,z,.43,.05,.056,amber)
-    m.box(z,.245,0,.056,.05,.43,amber)
-  }
-  m.round(0,.5,0,.398,.37,.094,'#b26334')
-  m.round(0,.555,0,.378,.396,.034,amber)
-  m.round(0,.575,0,.287,.29,.011,'#fed898')
-  m.round(0,.581,0,.071,.071,.007,'#86432d')
-  const model=m.mesh(p)
-  model.scale.y=stoolHeight/.5845
+  const model=readingStool()
+  model.position.fromArray(p)
+  model.rotation.y=Math.PI/2-.18
+  model.scale.setScalar(stoolHeight/seat)
   return model
 }

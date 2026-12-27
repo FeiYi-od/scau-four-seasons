@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import type {PadState} from '../app/gamepad'
 import {esc,ico,timeLeft,touchFace} from '../ui/icons'
+import {speedometer} from '../ui/rideTitle'
+import type {RaceCue} from './circuitHUD'
 import {scoreLine} from '../ui/sportHud'
 import {btn,fill,pictogram} from './labels'
 import {radar} from './layout'
@@ -108,6 +110,40 @@ export class MatchHUD{
     this.get('match').dataset.sport=game.sport
     fill(this.get('shots'),buttons.slice(0,bird?3:4).map(([act])=>
       '<button type="button" data-stroke="'+act+'"></button>').join(''))
+  }
+  /** Share the actual court thumb stick, touch face and gamepad hiding
+   * rules. Keep one stable primary target through a vehicle change. */
+  event(cue:RaceCue|undefined,controls:MatchControls['event'],covered:boolean,gamepad:boolean){
+    if(!cue&&!this.controls.event)return
+    const match=this.get('match'),shots=this.get('shots')
+    if(!cue){
+      this.controls.event=undefined;this.controls.reset()
+      delete match.dataset.sport
+      match.hidden=true;this.get('move').hidden=false;shots.hidden=false
+      this.root.classList.remove('on-course')
+      fill(this.get('speed'),'');fill(shots,'')
+      return
+    }
+    if(!this.controls.event){
+      this.controls.reset();this.controls.event=controls
+      this.root.classList.add('on-course')
+      match.dataset.sport='circuit'
+      match.classList.remove('finished','reconnecting')
+      fill(shots,'<button type="button" data-stroke="primary" class="primary"></button>')
+    }
+    if(covered&&!match.hidden||cue.onlyAction&&!this.get('move').hidden)this.controls.reset()
+    match.hidden=covered
+    match.classList.toggle('using-pad',gamepad)
+    this.get('move').hidden=!cue.action||!!cue.onlyAction
+    shots.hidden=!cue.action
+    if(cue.action){
+      const button=shots.querySelector('button')!
+      if(button.getAttribute('aria-label')!==cue.action.name){
+        fill(button,touchFace(cue.action.icon,cue.action.name))
+        button.setAttribute('aria-label',cue.action.name)
+      }
+    }
+    fill(this.get('speed'),cue.speed===undefined?'':speedometer(cue.speed,cue.model??''))
   }
   private bindings(bird:boolean,own:boolean,gamepad:boolean,attackName:string){
     const signature=String(bird)+own+gamepad+attackName

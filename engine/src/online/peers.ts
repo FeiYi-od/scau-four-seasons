@@ -30,7 +30,7 @@ import type {RoomActor,Sport} from './types'
 type Models={body:ArrayBuffer;atelier?:Cage}
 type Stamp={at:number;actor:RoomActor}
 export type PeerContacts=(avatar:ReturnType<typeof createAvatar>,frame:AvatarFrame,cue:BodyCue,bodyFrame:number)=>boolean
-type Motion={p:Vec;yaw:number;velocity:Vec;cue?:BodyCue;action?:RoomActor['action'];age:number}
+export type Motion={p:Vec;yaw:number;velocity:Vec;cue?:BodyCue;action?:RoomActor['action'];age:number}
 /** Return the same seat transform used for this frame's displayed vehicle.
  * The driver can also set the local grip, pedals or seated pose on frame. */
 export type RidePose=(id:string,frame:AvatarFrame)=>{p:Vec;yaw:number;roll:number;pitch:number}|undefined
@@ -567,7 +567,8 @@ export class PeerView{
       if(![...this.peers.values()].some(p=>p.track.actor.mode==='football'))this.clearPitch()
     }
   }
-  update(nowMs:number,camera:T.Camera,ball?:Vec,localId?:string,hiddenSport?:Sport,ridePose?:RidePose){
+  update(nowMs:number,camera:T.Camera,ball?:Vec,localId?:string,hiddenSport?:Sport,ridePose?:RidePose,
+    circuit?:ReadonlyMap<string,{motion:Motion;car:boolean}>){
     if(this.closed||!this.peers.size)return
     const eye=camera.getWorldPosition(this.eye)
     this.frustum.setFromProjectionMatrix(this.projection.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
@@ -581,11 +582,12 @@ export class PeerView{
     let spare=true
     const visible=[]
     for(const [id,peer] of this.peers){
-      const m=peer.track.sample(nowMs),row=peer.track.actor
+      const race=circuit?.get(id),m=race?.motion??peer.track.sample(nowMs),actor=peer.track.actor
+      const row:RoomActor=race?{...actor,mode:race.car?'ride':'foot'}:actor
       const d=Math.hypot(m.p[0]-eye.x,m.p[1]+1.3-eye.y,m.p[2]-eye.z)
       const football=row.mode==='football'
       // Only the current relay participants need to see the opposite bank.
-      const range=football?132:this.relay?.players.includes(id)?92:this.compact?39:65
+      const range=football?132:race||this.relay?.players.includes(id)?92:this.compact?39:65
       const absent=row.mode===hiddenSport||d>range+(peer.admitted?4:0)||d<.38
       // Keep nearby shadow casters, both sports and hand-off sockets active.
       // A broad margin warms arrivals just before they cross the screen edge.

@@ -30,7 +30,16 @@ function ring(group:T.Group,p:Vec,r:number,color:string,grade=0){
   if(grade)slope(wall)
   group.add(wall)
 }
-function gate(group:T.Group,x:number,z:number){
+export function signalLight(group:T.Group,x:number,y:number,z:number,yaw:number){
+  const back=new T.Mesh(new T.CircleGeometry(.695,24),paint('#16252b'))
+  back.rotation.y=yaw;back.position.set(x,y,z)
+  const light=new T.Mesh(new T.CircleGeometry(.534,24),paint('#72efb0'))
+  light.rotation.y=yaw;light.position.copy(back.position)
+  light.translateZ(.052)
+  group.add(back,light)
+  return light
+}
+export function gate(group:T.Group,x:number,z:number){
   const checks=new T.InstancedMesh(new T.BoxGeometry(.31,.024,.32),paint('#fff9d9'),100)
   for(let i=0;i<100;i++){
     checks.setMatrixAt(i,new T.Matrix4().makeTranslation(x+((i%2)-.5)*.31,.455,z+(Math.floor(i/2)-24.5)*.32))
@@ -141,11 +150,7 @@ export class TrailArt{
         this.shoes=footprints()
         this.root.add(this.stripe,this.shoes)
         for(const side of [-1,1]){
-          const back=new T.Mesh(new T.CircleGeometry(.695,24),paint('#16252b'))
-          back.rotation.y=Math.PI/2;back.position.set(finishX-.095,y+3.385,z+c.half*side)
-          const light=new T.Mesh(new T.CircleGeometry(.534,24),paint('#72efb0'))
-          light.rotation.y=back.rotation.y;light.position.copy(back.position);light.position.x-=.052
-          this.lights.push(light);this.root.add(back,light)
+          this.lights.push(signalLight(this.root,finishX-.095,y+3.385,z+c.half*side,-Math.PI/2))
         }
       }
       this.scene.add(this.root)

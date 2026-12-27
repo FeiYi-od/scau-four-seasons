@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import type {Listing, Lobby, Topic} from './types'
 import {isOuting,validParty} from './party'
+import {isCircuit} from './circuit'
 import {festivalKind,needsFestival} from './festival'
 import {helloFields,type Rules} from './packs'
 
@@ -11,6 +12,8 @@ export const isTopic=(x:unknown):x is Topic=>typeof x==='string'&&Object.hasOwn(
 const title=(v:unknown)=>typeof v==='string'&&v.length>0&&v.length<42&&!/[\u0000-\u001f\u007f]/.test(v)
 const capacity=(n:unknown)=>n===undefined||typeof n==='number'&&Number.isInteger(n)&&n>=2&&n<=6
 export function isLobby(v:any):v is Lobby{
+  if(isCircuit(v?.party?.kind))return false
+  if(v?.cup!==undefined&&(v.party!==undefined||v.disc!==undefined||v.festival!==undefined||!isCircuit(v.cup?.kind)||!validParty(v.cup)))return false
   if(v?.festival!==undefined&&(v.party!==undefined||v.disc!==undefined||!needsFestival(v.festival)||!validParty(v.festival)))return false
   if(v?.disc!==undefined&&(v.party!==undefined||v.disc?.kind!=='disc'||!validParty(v.disc)))return false
   return v&&(v.party===undefined||validParty(v.party))&&capacity(v.capacity)&&title(v.title)&&isTopic(v.topic)&&typeof v.open==='boolean'&&typeof v.locked==='boolean'&&
@@ -24,11 +27,13 @@ export function parseListings(raw:unknown):Listing[]|undefined{
     if(!row||row.seeking!==undefined&&(row.seeking!==true||!row.outing)||row.outing!==undefined&&!isOuting(row.outing)||typeof row.id!=='string'||!/^[a-zA-Z0-9_-]{16}$/.test(row.id)||seen.has(row.id)||!title(row.title)||
        !isTopic(row.topic)||typeof row.locked!=='boolean'||!['idle','offer','badminton','football'].includes(row.activity)||
        !Number.isInteger(row.seats)||!Number.isInteger(row.online)||row.online<1||row.online>row.seats||!capacity(row.capacity)||row.seats>(row.capacity??6))return
+    if(isCircuit(row.outing)||row.cup!==undefined&&(row.festival!==undefined||row.outing!==undefined||row.seeking!==undefined||
+      row.disc!==undefined||!isCircuit(row.cup?.kind)||typeof row.cup.seeking!=='boolean'))return
     if(row.festival!==undefined&&(row.disc!==undefined||row.outing!==undefined||row.seeking!==undefined||
       !row.festival||!(festivalKind(row.festival.kind)||row.festival.kind==='still')||typeof row.festival.seeking!=='boolean'))return
     if(row.disc!==undefined&&(row.outing!==undefined||row.seeking!==undefined||row.disc!=='live'&&row.disc!=='offer'))return
     const {id,title:name,topic,seats,online,activity,locked}=row
-    const outing=row.festival?.kind??(row.disc?'disc':row.outing),seeking=row.festival?.seeking??(row.disc==='offer'||row.seeking)
+    const outing=row.cup?.kind??row.festival?.kind??(row.disc?'disc':row.outing),seeking=row.cup?.seeking??row.festival?.seeking??(row.disc==='offer'||row.seeking)
     list.push({id,title:name,topic,seats,online,activity,locked,...(outing&&{outing}),...(seeking&&{seeking:true as const}),...(row.capacity&&{capacity:row.capacity})})
     seen.add(row.id)
   }
@@ -42,7 +47,7 @@ export const quickSeat=(r:Listing)=>canJoin(r)&&!playing(r)&&(!r.outing||r.seeki
 /** Both the room and the public filter follow the activity. The host's
  * default topic is left intact for when the group returns to campus. */
 export function currentTopic(topic:Topic,outing?:Listing['outing'],activity?:Listing['activity']):Topic{
-  if(outing==='milk'||outing==='cook')return 'parcel'
+  if(outing==='milk'||outing==='cook'||outing==='tandem')return 'parcel'
   if(outing)return 'walk'
   return activity==='badminton'||activity==='football'?activity:topic
 }

@@ -321,8 +321,14 @@
   min-height:44px;padding:0;font-size:max(.94em,13px);color:var(--pale);margin-top:-.48em
 }
 #wl-panel .outing-title [data-wl=course] svg{width:1.16em}
+/* A fourth category must not put the last tap target under Back. Use
+ * the old width when a connected room has only two or three categories. */
+@media(orientation:landscape){
+  #wl-glass:has([data-page=games] [data-wl=shelf-cup]:not([hidden])){--rail:clamp(316px,36vw,580px)}
+}
 #wl-panel #wl-shelves{gap:clamp(10px,1.5vw,25px)}
-@media(max-width:660px){
+@media(max-width:800px){
   #wl-panel #wl-shelves button{font-size:18px;min-width:44px}
   #wl-panel[data-page=games] .wl-games-head{margin-inline-end:5.4em}
 }
+@media(max-width:360px){#wl-panel #wl-shelves{gap:5px}}

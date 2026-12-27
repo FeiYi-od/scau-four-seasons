@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import type {Outing} from './party'
 import {gatherArt} from './gatherArt'
+import {circuitArt} from './circuitArt'
 import {festivalArt} from './festivalArt'
 
 /** Original travel-print motifs. The same small shapes appear on the
@@ -39,7 +40,7 @@ export const discIcon='<svg aria-hidden="true" viewBox="-53 -50 106 100">'+
   '<path d="M-45 1L-10-28M-47 21L-6-14" stroke="#fff6b4" stroke-width="4" stroke-linecap="round"/>'+glider+'</svg>'
 export type Print=Outing|keyof typeof gatherArt|'bird'|'ball'|'takeaway'
 const scenery:Record<Print,string>={
-  ...gatherArt,...festivalArt,
+  ...gatherArt,...festivalArt,...circuitArt,
   bird:'<path d="M0 0h156v80H0z" fill="#5691ce"/><circle cx="33" cy="23" r="15" fill="#fff1ad"/>'+
     '<path d="M0 54l55-14 30 4 71-19v55H0z" fill="#11526e"/>'+
     '<path d="M0 58h156v20H0z" fill="#37b394"/><path d="M0 70l90-11m34 0 24 19" stroke="#ffefa5" stroke-width="4"/>'+

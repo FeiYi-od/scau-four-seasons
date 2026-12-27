@@ -15,6 +15,7 @@ import {clockFor,result,stamps} from './partySheet'
 import {TrailArt} from './trailArt'
 import {courseOf,nextMark} from './courses'
 import {festivalKind,heat,hot} from './festival'
+import type {RaceCue} from './circuitHUD'
 import {festivalCue,goals} from './festivalHUD'
 import {RATE,type RoomFrame} from './types'
 
@@ -119,7 +120,7 @@ export class TrailHUD{
     all.forEach((v,i)=>this.pin(i,v))
     for(let j=all.length;j<this.slots.length;j++)this.slots[j].hidden=true
   }
-  draw(f:RoomFrame,id:string,tracked:string|undefined,now:number,visible:boolean,retry:boolean){
+  draw(f:RoomFrame,id:string,tracked:string|undefined,now:number,visible:boolean,retry:boolean,race?:RaceCue){
     const s=f.lobby?.party,seat=s?.players.indexOf(id)??-1,me=this.view.w.actor.p
     if(this.sign&&this.sign.until<=now)this.sign=undefined
     if(!s||seat<0||s.phase!=='live')this.art.clear()
@@ -166,7 +167,9 @@ export class TrailHUD{
     const game=outingInfo(s.kind,s.course),remain=clockFor(s,f.tick)
     let action='',meter=false
     let icon=ico('friends'),title:string=game.title,text='',clock=times(remain),signal=false,tone=''
-    if(retry||s.paused!==undefined){
+    if(race){
+      ;({title,text,icon,clock,tone}=race)
+    }else if(retry||s.paused!==undefined){
       title=retry?'正在重连':'等同伴回来';icon=ico('wifi');this.art.hide()
     }else if(s.phase==='offer'){
       title=s.players.length===1?'等朋友应约':'准备集合'
@@ -260,7 +263,18 @@ export class TrailHUD{
     const label='<span>'+icon+'</span><span><strong>'+title+'</strong>'+(text?'<small>'+text+'</small>':'')+'</span>'
     const bar=meter?'<i class="hike-heat" aria-hidden="true"></i>':''
     const verb=action||(s.kind==='disc'?'抛盘':'传花讯')
-    fill(this.strip,btn('menu',label+bar+(clock?'<time></time>':''),'hike-now','同行 · '+title)+
+    if(race){
+      // Distance, rank and the signal may all change beneath a thumb.
+      // Keep the same menu target through every lap and hand-off.
+      fill(this.strip,btn('menu','<span></span><span><strong></strong><small></small></span><time></time>','hike-now','本局详情'))
+      const menu=this.strip.querySelector('button')!
+      const heading=menu.querySelector('strong')!,hint=menu.querySelector('small')!
+      fill(menu.firstElementChild as HTMLElement,icon)
+      if(heading.textContent!==title)heading.textContent=title
+      if(hint.textContent!==text)hint.textContent=text
+      hint.hidden=!text
+      menu.querySelector('time')!.hidden=!clock
+    }else fill(this.strip,btn('menu',label+bar+(clock?'<time></time>':''),'hike-now','同行 · '+title)+
       (signal?btn('party-signal',ico(action?'hand':'send')+verb+'<kbd>↵</kbd>','hike-signal'):''))
     const level=meter?heat(s,tick):0
     if(meter)this.strip.style.setProperty('--heat',(level*100).toFixed(1)+'%')
