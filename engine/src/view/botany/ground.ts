@@ -106,16 +106,21 @@ function fitInterior(data:SurfaceData,p:Int16Array,ink:Uint8Array,x:number,y:num
 type PriorRoots={cells:Map<number,number[]>;roots:Map<number,number[]>}
 const priorRoots=new WeakMap<SurfaceData,PriorRoots>()
 function sourceRoots(data:SurfaceData){
-  const edits=data.layers?.relief?.spec?.entries?.trees
-  if(!edits?.length)return
   const cached=priorRoots.get(data)
   if(cached)return cached
+  const edits=new Map<number,readonly number[]>()
+  for(const row of data.layers?.relief?.spec?.entries?.trees??[])edits.set(row.tree,row.before)
+  // New building packets can relocate an existing tree after its trunk
+  // was used to triangulate the road verge. Replay only that earlier
+  // split with its survey position. Never create a second live tree.
+  for(const site of data.layers?.cuts?.sites??[])if(site.retainRootSplits)
+    for(const [i,x,y,z] of site.trees!)edits.set(i,[x,y,z])
   const cells=new Map<number,number[]>(),roots=new Map<number,number[]>()
   const cell=(k:number)=>{
     if(!cells.has(k))cells.set(k,data.forest.get(k)?.slice()??[])
     return cells.get(k)!
   }
-  for(const {tree,before} of edits){
+  for(const [tree,before] of edits){
     const i=tree*6,p=before.map(cm=>Math.fround(cm*.01)),old=data.cell(p[0],p[2])
     const next=data.cell(data.trees[i],data.trees[i+2])
     roots.set(i,p)

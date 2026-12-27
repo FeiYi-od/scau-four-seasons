@@ -2920,5 +2920,15 @@
     ],
     "to": "dbfdd4e2dc8130bd45f9b8f989479c1db3b749ffe3486e4d4e60320767d38755",
     "priorRelief": "8bf8ffb1cad92bce953a5f25b1599554afd121c47811f757fff106f08ca8c715"
+  },
+  {
+    "from": ["dbfdd4e2dc8130bd45f9b8f989479c1db3b749ffe3486e4d4e60320767d38755"],
+    "to": "f7c58873827c3a88d14fbc508f474af27625f85b861c657a1efe82885742aa96",
+    "district": {
+      "pack": "campus.art24",
+      "asset": "art24",
+      "previousRelief": "bb17a03fd2e313adbf7b06de8024ae319fe70eeae0a52ba1b179ffca8aad13d9"
+    },
+    "groundSets": ["history-art-college-24"]
   }
 ]

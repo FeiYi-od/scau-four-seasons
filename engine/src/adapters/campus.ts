@@ -323,7 +323,12 @@ export function campusInputs(options:{projectBays?:boolean}={}):Input[]{
   const gate=gateObjects()
   places.push(...gate.entities)
   Object.assign(records,gate.origins)
-  const atlas:Input={file:catalog,data:{schema:1,id:'campus.world',map:'campus',title:'华南农业大学 · 十区',requires:['arena','campus.fixtures','campus.street'],entities:places,paths},
+  // An independently authored district supplies its own entrances. Declare
+  // those dependencies before resolving plot references, with no second
+  // spawn list or duplicate entry entities in the original survey catalog.
+  const districts=new Set(Object.values(links.bindings as Record<string,{pack?:string}>)
+    .flatMap(b=>b.pack?[b.pack]:[]))
+  const atlas:Input={file:catalog,data:{schema:1,id:'campus.world',map:'campus',title:'华南农业大学 · 十区',requires:['arena','campus.fixtures','campus.street',...districts],entities:places,paths},
     generated:true,origins:records,atlas:'content/campus/atlas.json',fragments:gate.fragments}
   const upgrades='content/campus/checkpoints.json'
   if(existsSync(upgrades))atlas.upgrades=checkpointRules(upgrades,entities.filter(e=>e.tags?.includes('arena.slab')).map(e=>e.id))

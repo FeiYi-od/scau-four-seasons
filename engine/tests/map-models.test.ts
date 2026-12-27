@@ -18,7 +18,7 @@ const models=(body:object={})=>{
 }
 test('integrated Blender, original survey, additional sites and current engine bindings',()=>{
   const r=models()
-  assert.deepEqual(r.totals,{survey:372,bound:225,dedicated:41,sites:42,places:33,plots:574,additional:102})
+  assert.deepEqual(r.totals,{survey:372,bound:225,dedicated:41,sites:43,places:34,plots:574,additional:102})
   assert.notEqual(r.revisions.atlas,r.revisions.study)
   for(const [layer,count] of [['survey',372],['additional',102],['plots',574]])assert.equal(models({layer}).total,count)
   assert.equal(models({query:'田家炳'}).items[0].id,'center-tianjiabing')
@@ -60,6 +60,7 @@ test('the original work register remains distinct when district assets are not i
 // Independent world-space vertical rays. Moving an owner together with its
 // registration bounds must not let a misplaced or empty building pass.
 const samples:Record<string,[x:number,y:number,z:number,role:string]>={
+  art24:[-648.2,19.65,-273.1,'roof'],
   house14:[-634,13.39058,91.6,'roof'],ys8:[-82,35.115,-605,'roof'],
   hs17:[-1052,20.625,-370,'roof'],
   tianhe:[-522.82,44.15,-583.29,'roof'],
@@ -95,8 +96,8 @@ function checkFace(mesh:T.Mesh,source:string,faceIndex:number,instanceId?:number
 test('district assets / every real GLB and source range resolves through the game picker',async()=>{
   const loader=new GLTFLoader().register(()=>({name:'no_browser_images',loadTexture:async()=>new T.Texture()}))
   const all=models({limit:100})
-  assert.equal(all.total,42)
-  assert.equal(districts.sites.length,42)
+  assert.equal(all.total,43)
+  assert.equal(districts.sites.length,43)
   const anchors=new Set<string>()
   let faces=0,objects=0,instances=0,uniqueFaces=0
   for(const site of districts.sites){
@@ -167,7 +168,7 @@ test('district assets / every real GLB and source range resolves through the gam
   }
   // Shared prototypes are stored once. Each source placement references
   // the full prototype, even when the renderer streams only a subset.
-  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[119,29947,24309,9735423,115778087])
+  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[123,30329,24309,9821832,115864496])
 })
 test('holes, second wing and independent world',()=>{
   const outline:Parameters<typeof footprintDistance>[0]=[[[[0,0],[10,0],[10,10],[0,10]],[[3,3],[7,3],[7,7],[3,7]]],
