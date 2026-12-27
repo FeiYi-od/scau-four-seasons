@@ -79,11 +79,11 @@ export function readPacks(inputs:Input[]){
 // A single additive relief layer may carry the parent map's approvals
 // forward. Recompute that exact parent from the current simulation first:
 // a new road, rule, entity or another layer must not inherit this route.
-type ApprovedCheckpoint=NonNullable<Input['upgrades']>[number]&{terracesOnly?:true;entriesOnly?:true}
+type ApprovedCheckpoint=NonNullable<Input['upgrades']>[number]&{terracesOnly?:true;entriesOnly?:true;arrivals?:import('./schema').CheckpointUpgrade['arrivals']}
 function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,source?:SourceAccess):ApprovedCheckpoint[]{
   // A content row must prove its original map. It cannot select which
   // parts of the signed terrain revision to apply to that map.
-  if(rows.some(r=>['terracesOnly','bankOnly','entriesOnly'].some(k=>Object.hasOwn(r,k))))throw Error('invalid-checkpoint-mode')
+  if(rows.some(r=>['terracesOnly','bankOnly','entriesOnly','arrivals'].some(k=>Object.hasOwn(r,k))))throw Error('invalid-checkpoint-mode')
   const routes=rows.filter(r=>r.relief!==undefined&&r.to===out.compatibility)
   if(!routes.length){
     if(rows.some(r=>r.priorRelief!==undefined&&r.to===out.compatibility))throw Error('missing-checkpoint-relief')
@@ -179,7 +179,8 @@ function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,sourc
         ...atlas.layers!.slice(0,-1),{...atlas.layers!.at(-1)!,sha256:previous}
       ]}})
       if(row.from[0]!==immediate)throw Error('invalid-checkpoint-entry-parent')
-      return {from:row.from,to:row.to,relief:route.relief,entriesOnly:true}
+      const arrivals=history?.approaches?.map(({id,target,tail})=>({id,p:tail.at(-1)!,target}))
+      return {from:row.from,to:row.to,relief:route.relief,entriesOnly:true,...arrivals&&{arrivals}}
     }
     if(row.from[0]===priorKey(before,row.priorRelief))return {...inherited,...row,relief:route.relief}
     if(inherited&&after&&row.from[0]===priorKey(after,row.priorRelief)){
@@ -1132,7 +1133,7 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
     }
     out.upgrades??=[]
     out.upgrades.push({from:[...item.from],...item.relief&&{relief:item.relief},...item.priorRelief&&{bankOnly:true},
-      ...item.terracesOnly&&{terracesOnly:true},...item.entriesOnly&&{entriesOnly:true},
+      ...item.terracesOnly&&{terracesOnly:true},...item.entriesOnly&&{entriesOnly:true},...item.arrivals&&{arrivals:structuredClone(item.arrivals)},
       ...item.bridgeRefit&&{bridgeRefit:item.bridgeRefit},...refit&&{refit:structuredClone(refit)},...added?.length&&{introduced:[...added]},...item.repark&&{repark:structuredClone(item.repark)},
       ...ground&&{onGroundChange:structuredClone(ground)},
       ...newPlayers&&{newPlayers:[...newPlayers]},...repost&&{repost:structuredClone(repost)},

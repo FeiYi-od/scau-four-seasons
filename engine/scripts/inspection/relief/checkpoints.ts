@@ -173,7 +173,9 @@ const final=compile(source,'campus')
 const sources=final.upgrades!.flatMap(r=>r.from)
 assert.deepEqual(sources.slice().sort(),result.flatMap(r=>r.from).sort())
 assert.deepEqual(final.upgrades!.filter(u=>u.from.includes(from)),
-  [{from:[from],relief:last.sha256,entriesOnly:true}])
+  [{from:[from],relief:last.sha256,entriesOnly:true,...route.reliefHistory?.approaches&&{
+    arrivals:route.reliefHistory.approaches.map(({id,target,tail})=>({id,p:tail.at(-1)!,target}))
+  }}])
 if(args.includes('--write')&&installed!==text)replace(checkpoints,text,hash(installed))
 else assert.equal(installed,text,'Run --write on the assembled candidate')
 const check=compile(loadSources('campus'),'campus')

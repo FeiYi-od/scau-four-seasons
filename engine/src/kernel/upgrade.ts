@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 import R from '@dimforge/rapier3d-compat'
 import type {World} from './world'
-import type {Save,Vehicle} from './protocol'
+import type {Position,Save,Vehicle} from './protocol'
 import {playerSensorPoint} from './zones'
 import {HEIGHT,RADIUS,rest} from './protocol'
 import {clearChangedFoot,courtTransfer,type MovedFixtures} from './streetUpgrade'
@@ -35,7 +35,7 @@ import {cabinTransfer,cartSeatTransfer,passengerFrame,planTransfer,transferSampl
 import {relocateBasket} from '../systems/basket'
 import {vehicleBody,vehicleClearance,vehicleFoot,vehicleQ} from '../systems/riding'
 import type {CastUpdate,CheckpointUpgrade,GroundChange,Refit,RetiredOffer,RetiredRoom,Vec} from '../content/schema'
-import {delta,dist,forward,inBox,plane,rot,vadd,wave,xyz,yawQ,zero} from './math'
+import {delta,dist,forward,inBox,look,plane,rot,vadd,wave,xyz,yawQ,zero} from './math'
 
 /** Trace the SAME walk surface from a recorded recent foothold to feet
  * that were saved on a removed seam or falling inside a stair. Do not
@@ -386,7 +386,35 @@ function resurfacing(w:World,data:Save,rule:CheckpointUpgrade){
     const old=archive.height(x,z)-gradeDelta(x,z)
     return besideEntry(w,data,q,rise,old,held,marker)
   }
-  function landing(q:Vec,marker=false){
+  // A transfer used to put the player exactly on this mark. The building
+  // moved, so that spot can still support a foot but point straight at a wall.
+  // Only the signed old arrival itself may follow the door. Leave nearby
+  // walkers, vehicles, other floors, loose objects and edited views alone.
+  function oldDoor(q:Vec,marker:boolean){
+    if(!entriesOnly||!rule.arrivals||!marker&&(t||a.reach||a.righting||a.loading||a.arrivalAim||isLoose(a.dribble)))return
+    const prior=rule.arrivals.find(r=>dist(q,r.p)<.035)
+    if(!prior)return
+    const door=w.defs.get(prior.id)
+    if(!door?.anchor?.travel)return
+    const at:Vec=[...door.p],ignore=['player',...held]
+    p.ensure(at)
+    const floor=p.support(at,.09,.12,ignore)
+    if(!floor||Math.abs(floor.y-at[1])>.05||p.waterAt(at)||p.standBlocker(at,ignore))return
+    return {at,prior,door}
+  }
+  function matchDoor(pose:Position,marker=false){
+    const match=oldDoor(pose.p,marker)
+    if(!match)return
+    const {at,prior,door}=match
+    const target=door.anchor!.target
+    if(target&&(marker||!held.length)&&Math.abs(wave(pose.yaw-look(prior.p,prior.target)))<.001)
+      pose.yaw=look(at,target)
+    return at
+  }
+  function landing(pose:Position,marker=false){
+    const q=pose.p
+    const door=matchDoor(pose,marker)
+    if(door)return {rise:door[1]-q[1],fit:door}
     // Check an existing stone landing before lowering a foot onto
     // newly exposed ground beneath it. Return markers follow the same path.
     const change=gradeDelta(q[0],q[2])
@@ -400,7 +428,7 @@ function resurfacing(w:World,data:Save,rule:CheckpointUpgrade){
   const wade=relief?.entries&&a.water&&a.grounded&&!a.riding&&!a.seated&&!t&&!a.flight&&!a.tether&&!a.stance?
     poyangFoot(w,a.p,held,gradeDelta(a.p[0],a.p[2]),a.water):undefined
   if(wade)delete a.water
-  const {rise:dy,fit:toe}=wade?{rise:wade[1]-a.p[1],fit:wade}:standing?landing(a.p):{rise:0,fit:undefined}
+  const {rise:dy,fit:toe}=wade?{rise:wade[1]-a.p[1],fit:wade}:standing?landing(a):{rise:0,fit:undefined}
   const linkedFoot=toe&&dist(data.state.lastSafe.p,a.p)<.001
   const arrival=toe&&a.arrivalAim&&yuquanFoot(w,a.arrivalAim.p,held,gradeDelta(a.arrivalAim.p[0],a.arrivalAim.p[2]))
   if(arrival&&a.arrivalAim)a.arrivalAim.p=arrival
@@ -499,8 +527,8 @@ function resurfacing(w:World,data:Save,rule:CheckpointUpgrade){
   }
   for(const mark of [data.state.lastSafe,a.returnPoint]){
     if(mark){
-      if(linkedFoot&&mark===data.state.lastSafe){mark.p=[...a.p];continue}
-      const {rise,fit}=landing(mark.p,true)
+      if(linkedFoot&&mark===data.state.lastSafe){matchDoor(mark,true);mark.p=[...a.p];continue}
+      const {rise,fit}=landing(mark,true)
       if(fit)mark.p=fit
       else mark.p[1]+=rise
       if(fittedSole&&plane(mark.p,fittedSole)<.001&&Math.abs(mark.p[1]-fittedSole[1])<=RADIUS)mark.p[1]=fittedSole[1]

@@ -88,7 +88,8 @@ test('relief / only the exact parent and its approved older saves are admitted',
   assert.equal(previousWorld[0].relief,patch.entries?patch.file.sha256:undefined)
   assert.equal(previousWorld[0].entriesOnly,patch.entries?true:undefined,'never lift the already surveyed campus twice')
   const currentSurvey=now.upgrades!.filter(r=>r.from.includes(beforeEntries))
-  assert.deepEqual(currentSurvey,patch.entries?[{from:[beforeEntries],relief:patch.file.sha256,entriesOnly:true}]:[])
+  assert.deepEqual(currentSurvey,patch.entries?[{from:[beforeEntries],relief:patch.file.sha256,entriesOnly:true,
+    arrivals:[{id:'campus.xy.stairdoor',p:[-1112.3108,2.39734,-453.1434],target:[-1115.7495,3.707,-456.6591]}]}]:[])
   assert.equal(Object.keys(previousWorld[0].repark!).length,16)
   assert.equal(now.upgrades!.flatMap(r=>r.from).length,approvals.length+4+playable.length+previousWorld.length+currentSurvey.length)
   for(const hash of [...approvals,parent.compatibility!]){
