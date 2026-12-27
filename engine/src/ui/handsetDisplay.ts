@@ -65,14 +65,17 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
   p.setTransform(canvas.width/224,0,0,canvas.height/480,0,0)
   box(0,0,224,480,0,'#f4f7f9')
   if(home){
+    const compact=!!q('.launcher-grid .installed')
     const scene=panel.querySelector<HTMLCanvasElement>('.device-wall')
     if(scene)p.drawImage(scene,0,0,224,480)
     else drawWallpaper(canvas)
-    p.shadowColor='#021c2d66';p.shadowBlur=5;p.shadowOffsetY=1
+    p.save();p.shadowColor='#021c2d66';p.shadowBlur=5;p.shadowOffsetY=1
+    if(compact)p.translate(0,-20)
     label(read('.home-locale'),112,74,11,paper)
     label(time,112,118,41,paper)
     label(read('.home-weather'),112,142,11,paper)
     p.shadowColor='transparent'
+    if(compact)p.translate(0,-30)
     const suggestion=read('.suggest b')
     if(suggestion){
       box(13,200,198,50,14,'#173446be')
@@ -87,11 +90,11 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
         label('同行',186,239,10,paper)
       }
     }
-    box(8,383,208,64,21,'#e4fffb33')
+    p.restore();box(8,383,208,64,21,'#e4fffb33')
     let i=0,j=0
     const columns=q('.launcher-grid.expanded')?5:4
     for(const b of panel.querySelectorAll<HTMLElement>('.springboard .app-tile')){
-      const dock=!!b.closest('.launch-dock'),y=dock?415:278+60*Math.floor(i/columns)
+      const dock=!!b.closest('.launch-dock'),y=dock?415:(compact?226:278)+(compact?56:60)*Math.floor(i/columns)
       const x=dock?35+51*j++:10+204*((i++%columns)+.5)/columns
       const printed=b.dataset.image==='footprints'&&medal(b,x,y,35)
       if(!printed&&!drawMark(p,b.dataset.image!,x,y,dock||columns===4?35:31)){
@@ -99,7 +102,11 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
         box(x-17,y-17,34,34,9,gradient(y-17,y+17,...colors))
         if(!medal(b,x,y,31))icon(p,b,x,y,20,colors[0]==='#fcfcfc'||colors[0]==='#ebedf5'?ink:paper)
       }
-      if(!dock)label(b.textContent??'',x,y+31,9.5,paper,'center',46)
+      if(b.classList.contains('sleeping')){
+        box(x+8,y+8,11,11,6,paper)
+        for(const dx of [11,14])box(x+dx,y+11,1.7,5,.5,ink)
+      }
+      if(!dock)label(b.textContent??'',x,y+31,9.5,paper,'center',39)
     }
   }else{
     const preview=panel.querySelector<HTMLCanvasElement>('.bike-preview,.model-stage')
@@ -116,18 +123,14 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
         const y=page==='mods'?95+66*i:67
         box(10,y,204,64,12,paper)
         const badge=b.querySelector('.mod-mark')
-        const palette:Record<string,string>={convoy:'#31774e',drop:'#245578',bag:'#bd5439',line:'#182952',sea:'#166580'}
-        box(18,y+16,32,32,9,palette[badge?.classList[1]??'']??accent)
-        // Paint only the catalogue's own vector paths, with fixed bounds.
-        p.save();p.translate(18,y+16);p.scale(.5,.5)
-        for(const path of badge?.querySelectorAll('path[fill]:not([fill=none])')??[]){
-          p.fillStyle=path.getAttribute('fill')!;p.fill(new Path2D(path.getAttribute('d')!))
-        }
-        p.restore()
+        drawMark(p,badge?.getAttribute('data-badge')??'mods',34,y+32,32)
         label(b.querySelector('b')?.textContent??'',58,y+27,12,ink,'left',94)
         label(b.querySelector('small')?.textContent??'',58,y+43,9,muted,'left',98)
         const cta=b.querySelector('.mod-button')
-        if(cta){box(158,y+21,47,22,11,'#e5f4ed');label(cta.textContent??'',181,y+36,10,accent)}
+        if(cta){
+          const pct=cta.querySelector('.mod-meter')?.getAttribute('aria-valuenow')
+          box(158,y+21,47,22,11,'#e5f4ed');label(pct?pct+'%':cta.textContent??'',181,y+36,10,accent)
+        }
       }
       if(page==='modInfo'){
         box(11,142,202,37,12,accent)
@@ -331,7 +334,8 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
         box(9,y,206,46,8,paper)
         const image=b.querySelector('canvas')
         if(image)picture(image,14,y+4,38,38)
-        else icon(p,b,31,y+22,18,'#227569')
+        else if(!medal(b,31,y+22,30)&&!drawMark(p,b.getAttribute('data-image')??'',31,y+22,30))
+          icon(p,b,31,y+22,18,'#227569')
         const name=b.querySelector('b')?.textContent??b.getAttribute('aria-label')??b.textContent??''
         const note=b.querySelector('small')?.textContent
         label(name,56,y+(note?21:28),12,ink,'left',144)

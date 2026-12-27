@@ -1,20 +1,18 @@
 // SPDX-License-Identifier: MIT
 import type {ModSpace,Change} from '../mods/runtime'
 import {esc,ico} from './icons'
-import {row} from './controls'
-import {gitMark} from './appMarks'
+import {appRow,appTile,mark as badge,gitMark} from './appMarks'
 type Index=ReturnType<ModSpace['status']>
 type App=Index['apps'][number]
 
-const marks:Record<string,string>={
-  convoy:'<path fill="#e2ffc3" d="M14 21h32l-3 29H18z"/><path fill="#699132" d="M22 25h4l1 20h-3zm11 0h4l-1 20h-3z"/><path fill="#f1ffdf" d="M11 15h10l2-4h13l2 4h10v5H11z"/><g stroke="#254033" stroke-width="4" fill="#ffe892"><circle cx="22" cy="49" r="4"/><circle cx="41" cy="49" r="4"/></g><path fill="#ffe15c" d="M47 25h14l-3 9 4 2-17 15 5-12-5-2z"/>',
-  drop:'<path d="M10 29Q31 9 54 29L35 47h-6zM23 24l7 22m11-22-7 22" fill="none" stroke="#edfff6" stroke-width="2"/><path d="M7 30a25 21 0 0 1 50 0q-9-7-17 0-8-7-16 0-8-7-17 0" fill="#fff7de"/><path d="M17 26Q18 14 32 9q-9 9-8 21zm30 0Q46 14 32 9q9 9 8 21z" fill="#ffad51"/><rect x="24" y="42" width="16" height="13" rx="3" fill="#ffedb1"/><path fill="#b55429" d="M30 42h4v13h-4z"/>',
-  line:'<path fill="none" stroke="#9af0ff" stroke-width="2.7" d="M4 43Q37 62 42 16M11 59Q39 46 53 7"/><path fill="#f2fdfd" d="M8 32q20-3 23-23l7 5 11-3-5 12 5 6Q27 32 24 52l-5-10-13 2 7-9z"/><path fill="#3f648d" d="M21 31l17-12-11 18z"/>',
-  bag:'<rect x="24" y="9" width="16" height="14" rx="6" fill="none" stroke="#703c31" stroke-width="4"/><rect x="10" y="30" width="44" height="20" rx="6" fill="#853e29"/><rect x="15" y="15" width="34" height="40" rx="11" fill="#ffda93"/><rect x="18" y="31" width="28" height="21" rx="6" fill="#ffad51"/><path fill="#83452c" d="M21 35h22v3H21z"/><path fill="#fff6e4" d="M32 18l5 5-5 5-5-5z"/>'
+function mark(a:App){
+  return '<i aria-hidden="true" data-badge="'+esc(a.icon)+'" class="mod-mark">'+(badge(a.icon)||badge('mods'))+'</i>'
 }
-function mark(row:App){
-  const key=Object.hasOwn(marks,row.icon)?row.icon:'line'
-  return '<i aria-hidden="true" class="mod-mark '+key+'"><svg viewBox="0 0 64 64">'+marks[key]+'</svg></i>'
+function shortcut(a:App,index:Index){
+  const available=!!a.active&&!a.stale&&!(index.roomLocked&&a.mode==='solo')
+  const action=(available?'mods-launch:':'mods-detail:')+a.id
+  const label=a.stale?'需要更新':!a.enabled?'已停用':!available?'已暂停':''
+  return {available,action,label}
 }
 const offline=()=>typeof window!=='undefined'&&!!window.__packed
 const size=(n:number)=>n>=1048576?(n/1048576).toFixed(2)+' MB':Math.ceil(n/1024)+' KB'
@@ -24,7 +22,11 @@ function button(act:string,title:string,cls='',disabled=false,aria=title){
 function main(a:App,index:Index,detail=false){
   const {job,roomLocked}=index
   if(job?.id===a.id){
-    if(job.cancellable)return button('cancel','取消','',false,'取消下载')
+    if(job.cancellable){
+      const progress=job.total?Math.floor(100*job.done/job.total):0
+      return '<button type="button" data-action="mods-cancel" class="mod-button downloading" aria-label="取消下载">'+
+        '<i class="mod-meter" role="progressbar" aria-label="正在安装'+esc(a.title)+'" aria-valuenow="'+progress+'" style="--loaded:'+progress+'%"></i></button>'
+    }
     return button('wait','处理中','',true)
   }
   const action=!a.installed||a.stale?'install':!a.enabled?'enable':'launch'
@@ -35,21 +37,52 @@ function main(a:App,index:Index,detail=false){
 function progress(index:Index){
   const {job,error}=index
   return '<div class="mod-feedback" role="status" aria-live="polite">'+(error?'<p>'+esc(error)+'</p>':
-    job?.total?'<progress value="'+job.done+'" max="'+job.total+'" aria-label="下载进度"></progress>':'')+'</div>'
+    job?.total?'<span class="mod-transfer">正在安装 · '+size(job.done)+' / '+size(job.total)+'</span>':'')+'</div>'
 }
 
 export class AppShelf{
   private filter=false
   private focus=''
   private remove=false
+  private since=0
   constructor(private mods:ModSpace,private refresh:()=>void){
     let pending=0
-    mods.change=()=>{if(!pending)pending=requestAnimationFrame(()=>{pending=0;refresh()})}
+    mods.change=()=>{
+      if(pending)return
+      pending=requestAnimationFrame(()=>{
+        pending=0
+        const job=mods.status().job
+        if(job?.cancellable&&job.done&&this.since&&job.done!==job.total){
+          const meter=document.querySelector<HTMLElement>('#handset .mod-meter')
+          if(meter){
+            const pct=Math.floor(100*job.done/job.total)
+            meter.style.setProperty('--loaded',pct+'%')
+            meter.setAttribute('aria-valuenow',String(pct))
+            const text=document.querySelector('#handset .mod-transfer')
+            if(text)text.textContent='正在安装 · '+size(job.done)+' / '+size(job.total)
+            return
+          }
+        }
+        this.since=job?1:0;refresh()
+      })
+    }
+  }
+  icons(){
+    const index=this.mods.status()
+    return index.apps.filter(a=>a.installed).map(a=>{
+      const {action,label}=shortcut(a,index)
+      return appTile(action,'cube',a.title,a.icon).replace('class="app-tile"',
+        'class="app-tile installed'+(label?' sleeping':'')+'" data-mod="'+esc(a.id)+'"'+
+        (label?' aria-description="'+label+'，打开详情"':' aria-description="长按管理应用"'))
+    }).join('')
   }
   shortcuts(){
-    const apps=this.mods.status().apps.filter(a=>a.active)
-    return row('mods','cube','应用空间','发现与管理校园玩法')+
-      apps.map(a=>row('mods-launch:'+a.id,'play',a.title,a.label)).join('')
+    const index=this.mods.status()
+    return appRow('mods','mods','应用空间','发现与管理校园玩法')+
+      index.apps.filter(a=>a.installed).map(a=>{
+        const {action,label}=shortcut(a,index)
+        return appRow(action,a.icon,a.title,label||a.label)
+      }).join('')
   }
   reset(){this.filter=false;this.remove=false}
   detail(id:string){this.focus=id;this.remove=false}

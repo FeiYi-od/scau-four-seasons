@@ -8,11 +8,12 @@ import {homeCourt} from '../systems/badmintonVenue'
 import {screenPoint,screenBox,orientationLabel} from '../app/display'
 import {measureText} from './attempt'
 import {Gear} from './gear'
-import {appTile as tile,loadMarks,projectPage,mark} from './appMarks'
+import {appTile as tile,appRow,projectPage,mark} from './appMarks'
 import type {RouteTracker} from './navigation'
 import {taskPage,taskShortcut,updateDistances} from './tasks'
 import {Gallery} from './gallery'
 import {ShuttlePage,shuttleId} from './shuttle'
+import {chosenPaper,drawWallpaper} from '../view/deviceArt'
 import {homeWallpaper,paintPapers,wallpapers as wallPage} from './homeWallpaper'
 import {paintHandset} from './handsetDisplay'
 import {HandsetTouch} from '../view/handsetTouch'
@@ -103,7 +104,7 @@ export class Phone{
     this.directory=new FleetList(w,view)
     this.slot='wushan.save.'+mapId
     this.panel=root.querySelector('#handset')!
-    loadMarks(this.panel,()=>this.syncDisplay())
+    this.manageInstalled()
     // offsetLeft is local to the untransformed phone overlay. A hand
     // animation or a virtual landscape rotation must not swing the camera.
     const measureDock=new ResizeObserver(()=>{
@@ -187,6 +188,35 @@ export class Phone{
   saved():LocalSave|null{
     try{return JSON.parse(localStorage.getItem(this.slot)||'null')}catch{return null}
   }
+  private manageInstalled(){
+    let hold:{key:number,x:number,y:number,id:string}|undefined
+    let timer=0
+    const clear=()=>{window.clearTimeout(timer);hold=undefined}
+    const detail=(id:string)=>{
+      clear()
+      if(this.page==='home'&&!this.root.inert){this.show('modInfo',id);this.sound.click()}
+    }
+    this.panel.addEventListener('pointerdown',event=>{
+      clear()
+      const b=(event.target as Element).closest<HTMLElement>('.installed[data-mod]')
+      if(!b||event.button!==0||!event.isPrimary)return
+      hold={key:event.pointerId,x:event.clientX,y:event.clientY,id:b.dataset.mod!}
+      timer=window.setTimeout(()=>{if(hold&&b.isConnected)detail(hold.id)},510)
+    })
+    this.panel.addEventListener('pointermove',e=>{
+      if(hold?.key===e.pointerId&&Math.hypot(e.clientX-hold.x,e.clientY-hold.y)>9)clear()
+    })
+    for(const name of ['pointerup','pointercancel','pointerleave','lostpointercapture'])this.panel.addEventListener(name,clear)
+    this.panel.addEventListener('contextmenu',e=>{
+      const b=(e.target as Element).closest<HTMLElement>('.installed[data-mod]')
+      if(b){e.preventDefault();detail(b.dataset.mod!)}
+    })
+    this.panel.addEventListener('keydown',e=>{
+      if(e.code!=='ContextMenu'&&!(e.shiftKey&&e.code==='F10'))return
+      const b=(e.target as Element).closest<HTMLElement>('.installed[data-mod]')
+      if(b){e.preventDefault();e.stopPropagation();detail(b.dataset.mod!)}
+    })
+  }
   private stack:Page[]=[]
   get backPage(){return this.stack.at(-1)??'home'}
   show(page:Page,choice?:string){
@@ -225,7 +255,7 @@ export class Phone{
     if(page!=='garage'&&(page!=='rides'||this.page!=='garage'))this.directory.reset()
     this.page=page;this.view.phone=true
     const w=this.w
-    const header='<div class="device-line" aria-hidden="true"><time>'+clock(w.state.hour)+'</time><i></i>'+
+    const header='<div class="device-line">'+(page==='home'?'<button class="compact-weather" aria-label="季节与天气" data-action="weather"><time>'+clock(w.state.hour)+'</time></button>':'<time>'+clock(w.state.hour)+'</time>')+'<i aria-hidden="true"></i>'+
       '<span><svg viewBox="0 0 54 16"><path d="M1 13v-2h2v2zM5 13V9h2v4zM9 13V6h2v7zM13 13V3h2v10z" fill="currentColor" stroke="none"/>'+
       '<path d="M19 6q6-5 12 0m-10 3q4-4 8 0m-6 2q2-2 4 0" stroke-width="1.9" /><circle cx="25" cy="13" r=".9"/>'+
       '<rect x="34" y="4" width="17" height="9" rx="2"/><path d="M53 7v3"/><rect x="36" y="6" width="12" height="5" rx=".75" fill="currentColor"/></svg></span></div>'+
@@ -240,14 +270,20 @@ export class Phone{
       '<button type="button" class="phone-sleep" data-action="dismiss" aria-label="侧键收起手机" aria-keyshortcuts="P Escape"></button>'
     this.panel.dataset.page=page
     const pageBody=this.panel.querySelector<HTMLElement>('.phone-body')!
+    if(last&&page!==last&&this.reduced.matches)pageBody.animate([{opacity:.6},{opacity:1}],{duration:110})
     if(last&&page!==last&&!this.reduced.matches){
       const returning=page==='home'
       const from=this.origin
-      const start=returning?'translateY(-3px) scale(1.025)':from?'scale(.82)':'translateX(12px)'
+      const start=returning?'scale(1.025)':from?'scale(.98)':last==='modInfo'?'translateX(-12px)':'translateX(14px)'
       const node=returning?this.panel.querySelector('.springboard')??pageBody:pageBody
       pageBody.style.transformOrigin=from??'50% 50%'
-      node.animate([{opacity:.35,transform:start},{opacity:1,transform:'none'}],
-        {duration:returning?185:240,easing:'cubic-bezier(.19,.77,.22,1)'})
+      const entrance:Keyframe={opacity:.28,transform:start}
+      const finish:Keyframe={opacity:1,transform:'none'}
+      if(from&&!returning){
+        entrance.clipPath='circle(11% at '+from+')'
+        finish.clipPath='circle(150% at '+from+')'
+      }
+      node.animate([entrance,finish],{duration:returning?150:from?300:205,easing:'cubic-bezier(.2,0,0,1)'})
     }
     this.origin=undefined
     if(page==='home'){
@@ -255,7 +291,8 @@ export class Phone{
       wall.className='device-wall';wall.width=684;wall.height=1390
       wall.setAttribute('aria-hidden','true')
       this.panel.querySelector('.handset-glass')!.prepend(wall)
-      homeWallpaper(wall,()=>{if(this.page==='home'&&this.panel.contains(wall))this.syncDisplay()})
+      this.wallPhase=this.daylight()
+      homeWallpaper(wall,()=>{if(this.page==='home'&&this.panel.contains(wall))this.syncDisplay()},w.state.hour,w.state.weather.mode)
     }
     if(page==='missions'){
       this.lastPage=html
@@ -391,6 +428,11 @@ export class Phone{
   private place(row:Element,text:string){
     if(row.textContent!==text)row.textContent=text
   }
+  private wallPhase=''
+  private daylight(){
+    const {hour,weather}=this.w.state
+    return Math.floor(hour*4)+'/'+weather.mode
+  }
   /** The game clock, weather, position and jobs advance while this is open.
    * Update the live parts in place, leaving pointer capture, scroll and
    * focus alone. Refresh the tiny 3D texture at most twice per second. */
@@ -402,9 +444,18 @@ export class Phone{
     const status=panel.querySelector('.device-line time')!
     let changed=status.textContent!==time
     this.place(status,time)
+    if(page==='weather')this.place(panel.querySelector('.weather-now time')!,time)
     if(page==='gear'&&this.kit?.live())changed=true
     if(page==='shuttle'&&this.station.live(panel))changed=true
     if(page==='home'){
+      const phase=this.daylight()
+      if(this.wallPhase!==phase){
+        this.wallPhase=phase
+        if(chosenPaper()==='campus'){
+          drawWallpaper(panel.querySelector<HTMLCanvasElement>('.device-wall')!,undefined,'campus',s.hour,s.weather.mode)
+          changed=true
+        }
+      }
       this.place(panel.querySelector('.phone-clock time')!,time)
       const place=panel.querySelector('.home-locale')!.lastChild!
       if(place.textContent!==w.place){place.textContent=w.place;changed=true}
@@ -471,13 +522,25 @@ export class Phone{
       (this.shelf?tile('saves','saves','进度'):'')+
       tile('activities','game','活动')+(this.stamps?tile('footprints','medal','五山足迹'):tile('album','camera','相册'))+
       (this.shelf?(this.stamps?tile('album','camera','相册'):tile('powers','ride','能力装备'))+
-        tile('mods','cube','应用空间'):tile('saves','saves','进度'))+tile('github','github','GitHub')+'</div>'+
+        tile('mods','cube','应用空间'):tile('saves','saves','进度'))+tile('github','github','GitHub')+(this.shelf?.icons()??'')+'</div>'+
       '<div class="launch-dock">'+(bus?tile('shuttle','bus','呼叫小八'):tile('help','keys','操作指南'))+
-      tile('photo','camera','相机')+tile('library','list','应用','help')+tile('settings','settings','设置')+'</div></div>'
+      tile('photo','camera','相机')+tile('library','list','应用')+tile('settings','settings','设置')+'</div></div>'
   }
   private shelf?:AppShelf
   attachMods(mods:ModSpace){
     this.shelf=new AppShelf(mods,()=>{
+      if(this.page==='home'){
+        const grid=this.panel.querySelector<HTMLElement>('.launcher-grid')!
+        const focus=(document.activeElement as HTMLElement)?.dataset?.mod
+        grid.querySelectorAll('.installed').forEach(b=>b.remove())
+        grid.insertAdjacentHTML('beforeend',this.shelf!.icons())
+        if(focus)grid.querySelector<HTMLElement>('[data-mod="'+CSS.escape(focus)+'"]')?.focus({preventScroll:true})
+        this.syncDisplay();return
+      }
+      if(this.page==='library'){
+        this.panel.querySelector<HTMLElement>('.phone-body')!.innerHTML=this.library()
+        this.syncDisplay();return
+      }
       if(this.page!=='mods'&&this.page!=='modInfo')return
       const target=this.panel.querySelector<HTMLElement>('.phone-body')!
       const y=target.scrollTop,confirm=!!target.querySelector('.mod-confirm'),focus=(document.activeElement as HTMLElement)?.dataset?.action
@@ -496,12 +559,12 @@ export class Phone{
     return '<div class="app-directory">'+(this.shelf?.shortcuts()??'')+
       (w.def.id==='campus'?row('room','friends','五山同行','公共大厅、好友邀请和联机约球'):'')+
       extra.map(app=>row('addon:'+app.id,app.icon,app.title,app.description)).join('')+
-      (this.stamps?row('footprints','medal','五山足迹',this.stamps.earned.length+' / '+this.stamps.list.length+' 枚校园成就'):'')+
-      row('powers','ride','能力装备',w.tetherEnabled?'腕部飞索与面罩':'面罩与套装')+
-      row('album','picture','相册','查看照片和设置壁纸')+
-      row('github','github','GitHub','查看开源项目')+
-      row('wallpapers','phone','壁纸')+
-      row('help','keys','操作指南')+
+      (this.stamps?appRow('footprints','footprints','五山足迹',this.stamps.earned.length+' / '+this.stamps.list.length+' 枚校园成就'):'')+
+      appRow('powers','powers','能力装备',w.tetherEnabled?'腕部飞索与面罩':'面罩与套装')+
+      appRow('album','album','相册','查看照片和设置壁纸')+
+      appRow('github','github','GitHub','查看开源项目')+
+      appRow('wallpapers','wallpapers','壁纸')+
+      appRow('help','help','操作指南')+
       (w.actor.returnPoint?row('back','revert','回到上次位置'):'')+
       row('worlds','compass','选择世界')+'</div>'
   }
@@ -687,8 +750,8 @@ export class Phone{
     const date=s?new Date(s.at).toLocaleString('zh-CN',{hour12:false}):''
     return cap('本机存档')+row('save','save',s?'保存并更新进度':'保存进度',this.w.place)+
       (s?row(ok?'restore':'outdated','load',s.place,ok?date:'地图版本已变化，保留旧档'):'')+
-      cap('文件')+row('export','json','导出当前世界状态','含可交互物件、车辆、活动和计时')+
-      row('import','load','导入状态文件','接受同一地图上物理与玩法兼容的存档')+
+      cap('文件')+row('export','json','导出当前世界状态','保留物件、车辆与活动进度')+
+      row('import','load','导入状态文件','载入当前地图的兼容存档')+
       row('record','history','下载本次操作记录')+cap('统计')+
       '<div class="tips"><div>进球 <b>'+Object.values(this.w.state.points).reduce((n,m)=>n+m,0)+'</b></div><div>世界版本 <b>'+esc(this.w.def.version.slice(0,10))+'</b></div></div>'
   }
@@ -699,6 +762,9 @@ export class Phone{
   }
   settings(){
     const view=this.view
+    const toggle=(id:string,icon:Icon,title:string,on:boolean,hint='',yes='开启',no='关闭')=>
+      '<button class="row" data-action="'+id+'" aria-pressed="'+on+'">'+ico(icon)+
+      '<span><b>'+title+'</b>'+(hint?'<small>'+hint+'</small>':'')+'</span>'+tag(on?yes:no)+'</button>'
     return '<div class="system-options"><button data-action="wallpapers">'+mark('wallpapers')+'壁纸'+ico('more')+'</button>'+
       '<button data-action="powers">'+mark('powers')+'能力装备'+ico('more')+'</button></div><section class="time">'+cap('日照')+'<div>'+[[8,'sun','晨光'],[12,'day','午后'],[17.4,'evening','傍晚'],[20,'moon','夜间']].map(([t,i,label])=>tile('time:'+t,i as Icon,String(label))).join('')+'</div></section>'+
       (view.compact?row('orientation','turnScreen','屏幕方向','',tag(orientationLabel())):'')+
@@ -707,10 +773,10 @@ export class Phone{
       row('closet','shirt','更换服装','',tag(this.studio.style(this.w.state.appearance)))+
       row('camera','switch','镜头','',tag(view.first?'第一人称':'第三人称'))+
       row('cinema','film','电影模式',view.compact?'轻触右下角退出':'O 开启或退出')+
-      row('sound','sound','音效','',tag(this.sound.enabled?'开启':'关闭'))+
-      row('assist','target','投篮瞄准辅助','',tag(view.assist?'开启':'关闭'))+
+      toggle('sound','sound','音效',this.sound.enabled)+
+      toggle('assist','target','投篮瞄准辅助',view.assist)+
       row('quality','monitor','画质','',tag(this.automatic?'自动':view.scale>.96?'清晰':'流畅'))+
-      row('minimap','locate','小地图',view.compact?'':'Z',tag(this.minimap?'显示':'隐藏'))+
+      toggle('minimap','locate','小地图',this.minimap,view.compact?'':'Z','显示','隐藏')+
       row('interface','eye','界面提示','',tag(this.guided?'完整':'沉浸'))+
       row('help','keys','操作指南')+row('worlds','compass','选择世界')+
       (this.w.actor.riding||this.w.movement?.driver?.()?row('ride-reset','undo','重置车辆'):row('recover','undo','回到安全位置'))+

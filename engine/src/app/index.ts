@@ -48,6 +48,8 @@ import '../ui/viewfinder.css'
 import '../ui/footprints.css'
 import '../ui/rhythm.css'
 import '../ui/mods.css'
+import '../ui/phoneSurface.css'
+import '../ui/desk.css'
 
 declare const __MODULAR__:boolean,__MOD_CATALOG__:import('../mods/api').Listing[]
 

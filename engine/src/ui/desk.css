@@ -1,0 +1,76 @@
+/* SPDX-License-Identifier: MIT */
+/* All dimensions belong to the glass, including in a rotated virtual viewport. */
+#handset .app-mark.vector>svg{display:block;width:100%;height:100%;stroke:none;fill:none;padding:0;overflow:visible}
+#handset .app-mark.code{transform:none;border-radius:28%}
+#handset .springboard .app-tile{transition:transform .12s ease-out,filter .12s ease-out;touch-action:manipulation}
+#handset .springboard .app-tile:active{transform:scale(.96)}
+#handset .app-tile:focus-visible,#handset .compact-weather:focus-visible{outline:2px solid white;outline-offset:2px;border-radius:12px}
+#handset .app-tile.sleeping .app-mark{filter:grayscale(.6) brightness(.78)}
+#handset .app-tile.sleeping .app-mark::after{content:"";position:absolute;bottom:-2px;right:-3px;width:14px;height:14px;
+  border-radius:50%;box-shadow:0 0 0 1.5px #193234;background:linear-gradient(90deg,transparent 26%,#162632 26% 41%,transparent 41% 59%,#162632 59% 74%,transparent 74%) center / 100% 52% no-repeat,#fff}
+#handset .springboard .app-tile span{letter-spacing:-.01em;text-shadow:0 1px 3px #051625bd,0 2px 7px #04131b75}
+#handset .springboard .phone-clock{align-self:center;padding-bottom:3cqh}
+#handset .springboard .phone-clock time{font-weight:480;text-shadow:0 2px 16px #08243440}
+#handset .springboard .launch-dock{--tile:clamp(34px,min(16.4cqw,9.4cqh),55px);background:linear-gradient(154deg,#edfffe30,#f2ffff21);box-shadow:inset 0 1px 0 #ffffff40,inset 0 0 0 1px #ffffff17,0 4px 12px #00111b30}
+#handset .springboard .launcher-grid.expanded{--tile:clamp(31px,min(14.5cqw,10cqh),54px)}
+#handset .springboard:has(.installed){grid-template-rows:minmax(min-content,1fr) auto auto auto}
+#handset .springboard:has(.installed) .launcher-grid{padding-block:3cqh;row-gap:2.3cqh}
+#handset .springboard:has(.installed) .phone-clock{gap:.65cqh;padding-block:0 1.5cqh}
+#handset .springboard:has(.installed) .phone-clock time{font-size:clamp(36px,min(20.5cqw,10cqh),68px)}
+#handset .compact-weather{display:none}
+#handset .device-line:has(.compact-weather){justify-content:flex-end}
+#handset .compact-weather time{visibility:visible!important}
+#handset .mod-transfer{display:block;font-size:12px;color:#475e58;padding:2px 0 8px;font-variant-numeric:tabular-nums}
+#handset .mod-button.downloading:before{background:none}
+#handset .mod-button.downloading{display:grid;place-items:center}
+#handset .mod-meter{display:grid;place-items:center;border-radius:50%;width:28px;height:28px;
+ background:conic-gradient(var(--accent) var(--loaded),#cee2dc var(--loaded))}
+#handset .mod-meter:before{content:"";grid-area:1/1;width:22px;height:22px;border-radius:50%;background:white}
+#handset .mod-meter:after{content:"";grid-area:1/1;width:10px;height:10px;border-radius:2.5px;background:var(--accent)}
+#handset .mod-info .mod-confirm p{margin:6px 0 12px}
+#handset .mod-space .mod-link{overflow:hidden}
+#handset .mod-space .mod-link span{overflow:hidden}
+#handset .mod-space .mod-link small{font-variant-numeric:tabular-nums}
+#handset .mod-space .mod-button{font-variant-numeric:tabular-nums;white-space:nowrap}
+#handset .mod-list .mod-link .mod-note{font-weight:550}
+#handset .mod-space .mod-contribute{font-weight:580}
+#handset .mod-info footer{overflow-wrap:anywhere}
+#handset .mod-info>p{line-height:1.68}
+#handset .mod-button:not(:disabled):active{transform:scale(.96)}
+#handset .handset-glass .phone-body{overscroll-behavior:contain}
+@media(max-width:670px) and (orientation:portrait){
+ #hud.touch #handset{width:clamp(234px,min(73vw,36dvh),318px)}
+}
+@container case (max-width:247px){
+ #handset .springboard .launcher-grid.expanded{margin-inline:-3.25cqw}
+ #handset .springboard .launcher-grid.expanded .app-tile span{letter-spacing:-.035em}
+}
+@container case (max-height:520px){
+ #handset .springboard .phone-clock{padding-block:0}
+ #handset .springboard:has(.installed) .phone-clock{grid-template-columns:auto 1fr;grid-template-rows:1fr 1fr;align-items:center;justify-items:start;padding:0 1cqw;column-gap:4cqw;row-gap:0}
+ #handset .springboard:has(.installed) .phone-clock time{grid-area:1/1/3/2;font-size:min(17cqw,10.6cqh)}
+ #handset .springboard:has(.installed) .phone-clock span{font-size:12px;max-width:100%}
+ #handset .springboard:has(.installed) .phone-clock .home-locale svg{display:none}
+ #handset .springboard:has(.installed) .launcher-grid{padding-block:1.6cqh;row-gap:1.4cqh}
+ #handset .springboard:has(.installed) .launcher-grid.expanded{--tile:clamp(29px,min(14.6cqw,8.7cqh),43px)}
+ #handset .springboard:has(.installed) .launch-dock{padding-block:1cqh}
+}
+@container case (max-height:386px){
+ #handset .springboard:has(.installed) .launcher-grid{row-gap:1cqh;padding-block:1.25cqh}
+ #handset .springboard:has(.installed) .app-tile{gap:2px}
+ #handset .springboard:has(.installed) .suggest .row{padding-block:3px;min-height:38px}
+ #handset .springboard:has(.installed) .suggest .row small{display:none}
+ #handset .springboard:has(.installed) .suggest .phone-companions{min-height:38px}
+}
+@container case (max-height:355px){
+ #handset:has(.installed) .compact-weather{display:flex;justify-content:center;align-items:center;min-width:58px;position:relative;left:-10px;height:35px}
+ #handset:has(.installed) .device-line{justify-content:space-between}
+ #handset .springboard:has(.installed){grid-template-rows:auto 1fr auto}
+ #handset .springboard:has(.installed) .phone-clock{display:none}
+ #handset .springboard:has(.installed) .launcher-grid{padding-block:3px;row-gap:3px}
+ #handset .springboard:has(.installed) .launch-dock{padding-block:1px}
+ #handset .springboard:has(.installed) .launcher-grid.expanded{--tile:28px;--font:10px}
+}
+@media(prefers-reduced-motion:reduce){
+ #handset .springboard .app-tile,#handset .mod-button{transition:none}
+}
