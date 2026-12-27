@@ -14,8 +14,9 @@ from pathlib import Path
 QUADS = {
     "fascia": (10, (678, 111), (2733, 112), (2726, 390), (685, 389)),
     "hotpot": (10, (103, 53), (491, 53), (532, 789), (150, 789)),
-    # The right lower part is hidden by the curtain rail in the frontal shot.
-    "hotpot_side": (874, (390, 20), (609, 86), (721, 518), (525, 522)),
+    # Fit the side frame to the tray rim and final printed line. Only the
+    # block hidden behind the curtain in the frontal shot uses this map.
+    "hotpot_side": (874, (408, 64), (618, 109), (721, 537), (520, 530)),
     "hours": (10, (2853, 52), (3253, 51), (3226, 665), (2832, 665)),
     "notice": (9, (3295, 1090), (3505, 1093), (3530, 1299), (3326, 1295)),
     "campus": (635, (2405, 926), (3018, 988), (2980, 1247), (2368, 1210)),
@@ -31,7 +32,7 @@ QUADS = {
     "buffet": (32, (2935, 596), (3510, 521), (3501, 649), (2926, 699)),
     "noodles": (33, (2229, 758), (2856, 654), (2851, 756), (2234, 811)),
     "rice": (156, (374, 336), (882, 331), (1007, 1404), (574, 1409)),
-    # 02:40.27. The upper right corner lies beyond the frame, on white margin.
+    # 02:40.27. Part of the upper right dish and blank margin are off frame.
     "stairmenu": ("160-08", (802, 640), (2662, -240), (3342, 1390), (412, 1660)),
     "lotus": (155, (323, 225), (680, 221), (744, 635), (354, 645)),
     "lower": (155, (1167, 218), (2355, 199), (2355, 606), (1196, 626)),
