@@ -28,7 +28,7 @@ export function fill(el:HTMLElement,html:string){
 }
 
 export const gameOption=(key:string,art:Print,title:string,detail:string,description?:string)=>btn(key,
-  printArt(art)+'<strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small>','wl-option',description)
+  printArt(art)+'<strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small>','wl-option',description??title+'，'+detail)
 
 export const row=(key:string,symbol:Icon,title:string,detail='',cls='')=>btn(key,
   ico(symbol)+'<strong>'+esc(title)+'</strong>'+(detail?'<small>'+esc(detail)+'</small>':'')+ico('more'),'wl-option '+cls)

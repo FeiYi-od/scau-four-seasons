@@ -31,10 +31,7 @@ const pages:Record<Page,string>={
     row('share','invite','邀请朋友')+row('games','game','一起玩')+row('crew','friends','同伴','1 人')+'</div>',
   crew:title('同伴')+'<div id="wl-friends"></div>'+
     '<div class="wl-nav">'+row('wave','hand','招手')+row('alerts','bell','邀请提醒','开启')+'</div>',
-  games:'<div class="wl-games-head">'+title('一起玩')+
-    '<div id="wl-shelves" role="group" aria-label="选择玩法类别" hidden>'+
-    btn('shelf-party','派对')+btn('shelf-campus','校园')+'</div></div>'+
-    '<div class="wl-nav"><div id="wl-outings" hidden></div>'+
+  games:'<div class="wl-nav"><div id="wl-outings" hidden></div>'+
     '<div id="wl-campus">'+gameOption('court-bird','bird','羽毛球','综合体育馆')+
     gameOption('court-ball','ball','五人制足球','六一运动场')+'<div id="wl-errand"></div></div></div>',
   rules:'<section id="wl-brief" aria-label="玩法"></section>',
@@ -60,6 +57,9 @@ function menu(){
    '<div class="wl-shade"></div>'+
    '<header class="wl-head">'+
     '<span id="wl-state" role="status"></span>'+studentButton+'</header>'+
+   '<div class="wl-games-head">'+title('一起玩')+
+    '<div id="wl-shelves" role="group" aria-label="一起玩，切换类别" hidden>'+
+    btn('shelf-party','派对')+btn('shelf-campus','校园')+'</div></div>'+
    '<div id="wl-content">'+all+'</div>'+
    '<footer class="wl-foot"><div id="wl-utilities">'+btn('settings',ico('settings')+'房间服务','wl-text')+btn('leave',ico('leave')+'退出房间','wl-text')+
     '</div><div class="wl-key-guide" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd id="wl-key-ok">Enter</kbd> 确认</span></div>'+

@@ -66,7 +66,7 @@ export function drawParty(el:HTMLElement,f:RoomFrame,id:string,preview?:Outing){
   const s=f.lobby?.party,kind=s?.kind??preview
   if(!kind){fill(el,'');return}
   const rule=s?.phase==='over'?'':'<p class="outing-rule">'+outings[kind].rule+'</p>'
-  const invite=actionRow(btn('party-ask-'+kind,ico('invite')+'发起邀请','wl-primary')+btn('all-games','换一个'))
+  const invite=actionRow(btn('party-ask-'+kind,ico('invite')+'发起邀请','wl-primary'))
   fill(el,details(kind,s,s?.phase==='over'?result(s,f,id):undefined)+rule+(s?active(s,f,id):invite))
   if(s){
     const clock=el.querySelector('time'),left=String(clockFor(s,f.tick))

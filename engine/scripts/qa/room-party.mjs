@@ -140,27 +140,46 @@ export async function party({a,url,openPage,openRoom,click,shot,wait,state,leave
   for(const [w,h] of [[320,568],[568,320],[844,390],[390,844]]){
     await size(w,h)
     for(const shelf of ['party','campus']){
-      await click(b,'shelf-'+shelf)
+      const tab=b.locator('[data-wl=shelf-'+shelf+']:visible')
+      if(await tab.isEnabled())await click(b,'shelf-'+shelf)
+      assert.equal(await tab.getAttribute('aria-pressed'),'true')
+      assert.ok(await tab.isDisabled())
       await shot(b,'party-'+shelf+'-'+w)
       await visibleSheet(b)
       const box=await b.evaluate(()=>{
         const content=document.getElementById('wl-content')
         const rows=[...content.querySelectorAll('#wl-outings button,#wl-campus button')].filter(e=>e.offsetWidth)
         const overflow=rows.filter(e=>e.scrollWidth>e.clientWidth+1||e.offsetHeight<40)
-        return {n:rows.length,overflow:overflow.map(e=>e.dataset.wl),scroll:content.scrollHeight-content.clientHeight}
+        const controls=[...document.querySelectorAll('#wl-panel button:enabled')].filter(e=>e.offsetWidth)
+        return {n:rows.length,overflow:overflow.map(e=>e.dataset.wl),scroll:content.scrollHeight-content.clientHeight,
+          actions:controls.length,lines:new Set(rows.map(e=>Math.round(e.getBoundingClientRect().top))).size,
+          height:document.getElementById('wl-panel').offsetHeight}
       })
       layout.push({w,h,shelf,...box})
       assert.deepEqual(box.overflow,[])
       assert.equal(box.scroll,0,'three options fit without scrolling')
       assert.equal(await b.locator('[data-wl=info-bloom]:visible').count(),0)
       assert.equal(box.n,3)
+      assert.equal(box.lines,1,'one row of three illustrated options')
+      assert.equal(box.actions,5,'only three games, one category change and back')
+      assert.ok(box.height<=Math.min(216,h*.6),'the menu must leave the campus in view')
     }
   }
   metrics.layout=layout
   log('shelf sizes',layout)
   await click(b,'back');await click(b,'back')
   await click(a,'games');await shot(a,'party-list')
-  await click(a,'info-disc');await shot(a,'party-disc-info')
+  await a.keyboard.press('ArrowRight')
+  assert.ok(await a.locator('[data-wl=info-fruit]:focus').count())
+  await a.keyboard.press('Enter')
+  await a.waitForSelector('[data-wl=party-ask-fruit]:visible')
+  assert.equal(await a.locator('#wl-panel button:enabled:visible').count(),2,'one invitation, one return')
+  await a.keyboard.press('Escape')
+  await a.waitForSelector('[data-wl=info-fruit]:focus')
+  await a.keyboard.press('ArrowLeft')
+  await a.keyboard.press('Enter')
+  await a.waitForSelector('[data-wl=party-ask-disc]:visible')
+  await shot(a,'party-disc-info')
   await click(a,'party-ask-disc')
   await wait(b,'f?.lobby?.party?.phase==="offer"')
   await delay(720)

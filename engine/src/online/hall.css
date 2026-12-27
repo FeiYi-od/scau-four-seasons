@@ -59,28 +59,56 @@
 .wl-shade{position:absolute;inset:0;z-index:-1;pointer-events:none}
 #wl-room-name .wl-meta button{margin-left:1em}
 #wl-room-name .wl-meta h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#wl-panel:is([data-page=games],[data-page=crew],[data-page=rules]) .wl-head{display:none}
-.wl-games-head{display:flex;align-items:center;justify-content:space-between;gap:.8em}
-#wl-shelves{display:flex;gap:clamp(6px,1.18vw,18px);align-items:center}
+#wl-panel:is([data-page=games],[data-page=crew],[data-page=rules],[data-page=bird],[data-page=ball]) .wl-head{display:none}
+/* One header, one row of three illustrations. The existing back button
+ * stays in the header row, outside the scrolling portion of the sheet. */
+.wl-games-head{display:none}
+#wl-panel[data-page=games] .wl-games-head{
+  display:flex;align-items:center;grid-area:1/1;min-height:44px;margin-inline-end:6.4em
+}
+#wl-panel[data-page=games] .wl-foot{grid-area:1/1;justify-self:end;align-self:center;min-height:44px}
+#wl-panel[data-page=games] .wl-back{min-height:44px}
+#wl-panel[data-page=games] #wl-content{grid-column:1;padding-block:2px .72em}
+#wl-panel .wl-games-head:has(#wl-shelves:not([hidden])) h2{display:none}
+#wl-shelves{display:flex;gap:clamp(16px,1.55vw,26px);align-items:center}
 #wl-panel #wl-shelves button{
-  position:relative;min-width:48px;min-height:44px;background:none;box-shadow:none;color:var(--quiet);
-  font-size:1.02em;font-weight:560;padding:0 .38em
+  position:relative;min-width:48px;min-height:44px;background:none;box-shadow:none;color:#b4c6cd;
+  font-size:clamp(19px,1.85vw,30px);font-weight:670;letter-spacing:.07em;padding:0;outline-offset:-1px
 }
-#wl-panel #wl-shelves button:is(:hover,[aria-pressed=true]){color:var(--accent)}
+#wl-panel #wl-shelves button:enabled:hover{color:var(--accent)}
+#wl-panel #wl-shelves button[aria-pressed=true]{color:var(--paper);opacity:1}
 #wl-shelves [aria-pressed=true]:after{
-  content:"";position:absolute;inset:auto 18% 3px;height:3px;transform:skew(-22deg);background:currentColor
+  content:"";position:absolute;inset:auto 5% 0;height:3px;transform:skew(-22deg);background:var(--accent)
 }
-#wl-outings,#wl-campus{display:grid;gap:clamp(3px,.54vh,7px)}
-#wl-panel .wl-page[data-sheet=games] .wl-option{
-  min-height:clamp(54px,7.85vh,76px);padding-inline:.73em;gap:.8em;
-  box-shadow:none;background-color:#102a3342
+#wl-panel .wl-page[data-sheet=games] .wl-nav{margin-top:clamp(10px,1.55vh,22px)}
+#wl-outings,#wl-campus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,.86vw,14px)}
+#wl-panel :is(#wl-outings,#wl-campus) .wl-option{
+  flex-direction:column;justify-content:flex-start;align-items:center;gap:0;min-height:44px;
+  padding:0;font-size:clamp(14px,1.3vw,22px);border-radius:5px;box-shadow:none
 }
+#wl-panel :is(#wl-outings,#wl-campus) .wl-option:not(.current){background:none}
+#wl-panel :is(#wl-outings,#wl-campus) .wl-option strong{letter-spacing:0;line-height:1.35;margin:10px 0}
+#wl-panel :is(#wl-outings,#wl-campus) .wl-option small{display:none}
 #wl-panel :is(#wl-outings,#wl-campus) .wl-option .outing-print{
-  width:clamp(50px,17%,80px);height:auto;aspect-ratio:2;flex:none;border-radius:4px
+  width:100%;height:auto;aspect-ratio:2;flex:none;border-radius:5px
 }
-#wl-panel :is(#wl-outings,#wl-campus) .wl-option small{margin-left:auto;white-space:nowrap}
-#wl-panel #wl-campus .wl-option.current,#wl-panel #wl-outings .wl-option.current{background-color:var(--accent)}
-#wl-panel #wl-shelves button:focus-visible{outline-offset:-1px}
+#wl-panel :is(#wl-outings,#wl-campus) .wl-option.current .outing-print{border-radius:5px 5px 0 0}
+/* A hand-off has a recipient and real actions. Give it its own line. */
+#wl-campus:has(.wl-op){grid-template-columns:repeat(2,minmax(0,1fr))}
+#wl-errand:has(.wl-op){grid-column:1/-1}
+#wl-panel #wl-campus:has(.wl-op) .wl-option .outing-print{max-width:130px}
+@media(orientation:landscape){
+  #wl-glass:has([data-page=games]){--rail:clamp(264px,36vw,580px)}
+}
+@media(orientation:landscape) and (max-width:665px){
+  #wl-outings,#wl-campus{gap:6px}
+  #wl-panel :is(#wl-outings,#wl-campus) .wl-option{font-size:13px}
+}
+@media(orientation:portrait) and (max-width:840px){
+  #wl-glass:has([data-page=games]):before{
+    background:linear-gradient(0deg,#04151bfe,#051924eb 15%,#06212ac7 25%,#10252b50 40%,transparent 62%)
+  }
+}
 #wl-panel .wl-op{display:flex;align-items:center;gap:.75em;min-height:54px;margin-top:.48em}
 #wl-panel .wl-op div{flex:1}
 #wl-panel .wl-op small,#wl-panel .wl-op strong{display:block}
@@ -216,14 +244,9 @@
   #wl-panel #wl-controls .wl-nav,#wl-controls p{margin-block:.4em}
   #wl-panel:is([data-page=games],[data-page=crew],[data-page=share],[data-page=public],[data-page=connection],[data-page=manage],[data-page=rules]) .wl-head{display:none}
 }
-@media(orientation:landscape) and (max-height:480px){
-  #wl-panel .wl-page[data-sheet=games] .wl-option{min-height:clamp(44px,12.4vh,56px);gap:.64em}
-  #wl-panel :is(#wl-outings,#wl-campus) .wl-option .outing-print{width:48px}
-}
 @media(orientation:landscape) and (max-height:369px){
   #wl-panel .wl-page[data-sheet=games] .wl-op{min-height:42px;margin-top:3px}
   #wl-panel .wl-page[data-sheet=games] .wl-op small{display:none}
-  #wl-panel .wl-page[data-sheet=games] h2{font-size:21px}
   #wl-panel .wl-page[data-sheet=games] .wl-nav{margin-top:4px}
 }
 @media (max-width:374px){

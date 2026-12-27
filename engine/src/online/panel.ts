@@ -108,8 +108,13 @@ export class RoomPanel{
     if(show)fill(this.get('outings'),partyShelf(this.link.discs))
     this.get('outings').hidden=!show
     this.get('campus').hidden=show
-    this.action('shelf-party').setAttribute('aria-pressed',String(show))
-    this.action('shelf-campus').setAttribute('aria-pressed',String(!show))
+    // The current category is a heading. Only the other tab needs a stop
+    // in the keyboard / controller sequence.
+    for(const kind of ['party','campus']){
+      const tab=this.action('shelf-'+kind)
+      tab.disabled=kind==='party'?show:!show
+      tab.setAttribute('aria-pressed',String(tab.disabled))
+    }
     return show?(this.link.discs?'info-disc':'info-bloom'):'court-bird'
   }
   private change(next:Page,key?:string){
@@ -152,6 +157,7 @@ export class RoomPanel{
     for(const sheet of panel.querySelectorAll<HTMLElement>('[data-sheet]'))sheet.hidden=sheet.dataset.sheet!==next
     this.get('utilities').querySelector<HTMLButtonElement>('[data-wl=settings]')!.hidden=!['home','public','join'].includes(next)
     this.action('leave').hidden=next!=='room'
+    panel.setAttribute('aria-label',next==='games'?'一起玩':'五山同行')
     this.action('back').querySelector('span')!.textContent=next==='home'||next==='room'?'回到校园':'返回'
     this.hall.show(next==='public')
     if(next==='share')this.share.open()
@@ -295,7 +301,6 @@ export class RoomPanel{
       }
       return true
     }
-    if(key==='all-games'){this.back();return true}
     if((key==='share'||key==='party-share')&&!lobby?.locked){this.change('share');return true}
     if(key==='copy'&&this.page==='share'){void this.share.copy();return true}
     if(lobby?.owner===l.id){
