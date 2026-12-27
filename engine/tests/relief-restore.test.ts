@@ -70,6 +70,9 @@ const courtBikes=next.layers?.relief?.entries?.sites.has('relief-steps-205381523
   [84,85,86,87,88].map(n=>'fleet.stock.0'+n):[]
 const libraryBikes=next.layers?.relief?.entries?.heights.has(938735)?
   [119,120,121].map(n=>'fleet.stock.'+n):[]
+// Pitch in milliradians, independently measured against the new apron.
+const marketPitch=new Map(['001','002','097','098','099','100','101'].map((n,i)=>
+  ['fleet.stock.'+n,[14.06,13.18,-6.31,-6.44,-5.17,4.59,13.92][i]] as const))
 const beforeEntries='2a3de9de61b2b36ef992ba6a3b558e9588110d349c4d8cfe07c77c63409d8903'
 
 test('relief / only the exact parent and its approved older saves are admitted',()=>{
@@ -413,7 +416,7 @@ test('terraces / the playable release keeps all 341 vehicles including an alread
     const restored=target.save()
     assert.equal(Object.keys(restored.state.vehicles).length,341)
     const expected=structuredClone(input.state.vehicles)
-    // The signed podium and library changes affect only their original
+    // The signed podium, library and market changes affect only their original
     // parking rows. Compare the complete state of all 341 vehicles.
     for(const key of courtBikes){
       assert.ok(expected[key].pitch>.046&&expected[key].pitch<.064)
@@ -423,6 +426,11 @@ test('terraces / the playable release keeps all 341 vehicles including an alread
       const pitch=restored.state.vehicles[key].pitch
       if(key==='fleet.stock.120')assert.ok(Math.abs(pitch-.014)<.0005)
       else assert.equal(pitch,0)
+      expected[key].pitch=pitch
+    }
+    for(const [key,mrad] of marketPitch){
+      const pitch=restored.state.vehicles[key].pitch
+      assert(Math.abs(1000*pitch-mrad)<.1,key)
       expected[key].pitch=pitch
     }
     assert.deepEqual(restored.state.vehicles,expected)
@@ -1096,7 +1104,7 @@ test('entries / retain a moving held ball when it meets a column first or the ne
 })
 
 
-test('entries / East Court and library initial and restored bikes agree without moving a recalled cycle',()=>{
+test('entries / East Court, library and market initial and restored bikes agree without moving a recalled cycle',()=>{
   if(!courtBikes.length)return
   // No WestGrade means no displaced bikes. On the playable map the
   // copy shop and Hall 2 placements already exist on both sides of restore.
@@ -1135,6 +1143,19 @@ function restoreEntryBikes({parent,now}:typeof live,bays:string[]){
         assert.equal(vehicleClearance(physics,e,foot,v.yaw,v.pitch,0,true),null)
         continue
       }
+      if(now===live.now&&marketPitch.has(id)){
+        const v=fresh.state.vehicles[id],r=e.ride!,p=target.physics
+        const dx=id==='fleet.stock.097'||id==='fleet.stock.098'?-.27:0
+        assert(Math.abs(upright.p[0]-body.p[0]-dx)<.001,id)
+        assert.equal(upright.p[2],body.p[2],id)
+        assert(Math.abs(v.pitch*1000-marketPitch.get(id)!)<.1,id)
+        assert.deepEqual(v,{...original.state.vehicles[id],pitch:v.pitch})
+        const foot=vehicleFoot(after.p,r,v.yaw,v.pitch,v.roll)
+        p.ensure(foot)
+        assert(p.support(foot,.08,.09,[id])?.id.startsWith('surface.songshan-market-floor.'),id)
+        assert.equal(vehicleClearance(p,e,foot,v.yaw,v.pitch,0,true),null,id)
+        continue
+      }
       if(!courtBikes.includes(id)){
         assert.deepEqual(upright.p,body.p,id)
         assert.deepEqual(fresh.state.vehicles[id],original.state.vehicles[id],id)
@@ -1152,8 +1173,13 @@ function restoreEntryBikes({parent,now}:typeof live,bays:string[]){
       assert.equal(p.support(foot,.08,.09,[id])?.id,'surface.relief-steps-205381523.24.17')
       assert.equal(vehicleClearance(p,e,foot,v.yaw,v.pitch,0,true),null)
     }
-    for(const id of [courtBikes[0],...libraryBikes,...bays.slice(0,1)]){
+    for(const id of [courtBikes[0],...libraryBikes,...bays.slice(0,1),...(now===live.now?['fleet.stock.097']:[])]){
       w.load(original)
+      if(marketPitch.has(id)){
+        // Exercise a long-distance call even for bikes near the default start.
+        assert(!w.run({type:'travel',id:'campus.arcade'}).some(e=>e.type==='command.rejected'))
+        w.advance(24)
+      }
       assert.ok(!w.run({type:'summon',id}).some(e=>e.type==='command.rejected'))
       w.advance(24)
       const loan=w.save()
