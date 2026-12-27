@@ -14,6 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent))
 import court
 import entrance
 import hall
+import posters
 import shops
 import signage
 import stairs
@@ -28,6 +29,7 @@ p.add_argument("--width", type=int, default=7680)
 p.add_argument("--samples", type=int, default=192)
 p.add_argument("--optix", action="store_true")
 p.add_argument("--font", type=Path)
+p.add_argument("--posters", type=Path, help="Optional local print crops")
 p.add_argument("--preview", action="store_true")
 a = p.parse_args(sys.argv[sys.argv.index("--") + 1 :])
 out = a.out.resolve()
@@ -75,6 +77,7 @@ c.filter_width = 1.28
 c.sample_clamp_indirect = 3.8
 c.use_auto_tile = False
 setfont(a.font)
+posters.configure(a.posters)
 world = bpy.data.worlds.new("薄云")
 s.world = world
 world.use_nodes = True
@@ -154,10 +157,14 @@ for num, values in views.items():
     ob["video_second"] = -1 if num == "005" else int(num)
     s.timeline_markers.new(ob.name, frame=int(num) + 1).camera = ob
     cams[num] = ob
+if a.posters:
+    s["poster_count"] = len(posters.QUADS)
 s.frame_end = 880
 s.frame_set(7)
 s.camera = cams["006"]
-s["scope"] = "QN-006 | 205491391 | local | 00:00–00:30 · 10:12–10:35 · 14:30–14:50"
+s["scope"] = (
+    "QN-006 | 205491391 | local | 00:00–00:33 · 02:25–02:41 · 10:12–10:35 · 14:30–14:50"
+)
 print("OBJECTS", len(bpy.data.objects), flush=True)
 if not a.preview:
     bpy.context.view_layer.update()

@@ -24,7 +24,7 @@ require(
 )
 require(scene["scope"].startswith("QN-006 | 205491391 | local"), "wrong building")
 require(not bpy.data.libraries, "external library")
-require(not bpy.utils.blend_paths(absolute=True), "external dependency")
+require(not bpy.utils.blend_paths(absolute=True, packed=False), "external dependency")
 require(
     not [
         im.name for im in bpy.data.images if im.source == "FILE" and not im.packed_file
@@ -32,6 +32,24 @@ require(
     "external texture",
 )
 require(not [ob.name for ob in scene.objects if ob.type == "FONT"], "unconverted font")
+
+if "poster_count" in scene:
+    used = set()
+    for obj in scene.objects:
+        m = obj.active_material
+        if m is None or "poster_id" not in m:
+            continue
+        used.add(m["poster_id"])
+        images = [n.image for n in m.node_tree.nodes if n.type == "TEX_IMAGE"]
+        require(len(images) == 1 and images[0].packed_file, "missing packed print")
+        uv = obj.data.uv_layers.active
+        require(uv is not None and len(uv.data) > 0, "missing print UV")
+        require(
+            all(-1e-5 <= x <= 1.00001 for entry in uv.data for x in entry.uv),
+            "out of bounds: " + obj.name,
+        )
+    require(len(used) == scene["poster_count"], "missing print materials")
+    print("PASS", len(used), "packed poster images")
 
 views = json.loads(
     Path(bpy.data.filepath).with_name("cameras.json").read_text(encoding="utf8")

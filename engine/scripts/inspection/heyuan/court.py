@@ -4,6 +4,7 @@
 from random import Random
 
 import grove
+import posters
 from common import box, group, mat, mesh, obj, rod
 from hall import floor
 
@@ -144,6 +145,13 @@ def build():
             (-14.61, y, 1.15),
             (0.022, 2.47, 1.06),
             mat("公告纸" + str(i), ("#26796e", "#63b7a4")[i]),
+        )
+        posters.place(
+            ("campus", "safety")[i],
+            (-14.598, y, 1.265),
+            2.46,
+            0.824,
+            angle=1.5707963267948966,
         )
         box("布告栏压顶", (-14.56, y, 2.24), (0.43, 2.75, 0.08), walnut, 0.008)
         for d in (-1, 1):

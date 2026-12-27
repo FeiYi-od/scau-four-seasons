@@ -4,7 +4,8 @@ already open. Pass the output path after --. No render or scene edit.
 
 This follows the local qilinstand/stadium preview protocol. The coordinates
 are metres, X right, Y up, -Z into the entrance. The 90-series surrounding
-buildings and trees belong only to the Cycles comparison.
+buildings and trees belong only to the Cycles comparison. Only explicitly
+marked, already packed PNG posters are included in the optional photo model.
 """
 
 import argparse
@@ -20,10 +21,31 @@ import bpy
 import numpy as np
 
 
-def material(src):
+def packed_poster(src):
+    """Only use the embedded colour image, never a path or preview thumbnail."""
+    key = src["poster_id"]
+    if not isinstance(key, str) or not key or not key.isascii() or not src.node_tree:
+        raise ValueError("Invalid poster material " + src.name)
+    images = [n for n in src.node_tree.nodes if n.type == "TEX_IMAGE"]
+    bsdf = [n for n in src.node_tree.nodes if n.type == "BSDF_PRINCIPLED"]
+    if len(images) != 1 or len(bsdf) != 1:
+        raise ValueError("Expected one image and one Principled material for " + key)
+    links = bsdf[0].inputs["Base Color"].links
+    if len(links) != 1 or links[0].from_node != images[0]:
+        raise ValueError("Poster is not connected to Base Color: " + key)
+    image = images[0].image
+    if not image or not image.packed_file:
+        raise ValueError("Pack the poster PNG in the Blender file: " + key)
+    blob = bytes(image.packed_file.data)
+    if not blob.startswith(b"\x89PNG\r\n\x1a\n"):
+        raise ValueError("Expected packed PNG: " + key)
+    return key, blob
+
+
+def material(src, texture=None):
     # The generators record linear tint, roughness, metallic and opacity on
     # every viewport material. Do not sample the Cycles noise network at one
-    # point or replace the vector-printed sign layers with a texture.
+    # point. Only poster materials have a texture and a neutral multiplier.
     tint = list(src.diffuse_color)
     name = src.name
     if name == "透明软胶":
@@ -34,12 +56,24 @@ def material(src):
         "roughnessFactor": max(src.roughness, 0.2),
     }
     result = {"name": name, "pbrMetallicRoughness": pbr, "doubleSided": True}
-    if src.diffuse_color[3] < 1:
+    if texture is not None:
+        result["extras"] = {"poster_id": src["poster_id"]}
+        pbr["baseColorFactor"] = [1.0] * 4
+        pbr["baseColorTexture"] = {"index": texture}
+        pbr["metallicFactor"] = 0.0
+    elif src.diffuse_color[3] < 1:
         result["alphaMode"] = "BLEND"
     if src.node_tree:
         p = next((n for n in src.node_tree.nodes if n.type == "BSDF_PRINCIPLED"), None)
         if p and (strength := p.inputs["Emission Strength"].default_value) > 0:
-            c = p.inputs["Emission Color"].default_value
+            if texture is not None:
+                emission = p.inputs["Emission Color"].links
+                if not emission or emission[0].from_node.type != "TEX_IMAGE":
+                    return result
+                result["emissiveTexture"] = {"index": texture}
+                c = [1.0] * 3
+            else:
+                c = p.inputs["Emission Color"].default_value
             # Core glTF 2 viewers may not support KHR_materials_emissive_strength.
             result["emissiveFactor"] = [min(1.0, strength * v) for v in c[:3]]
     return result
@@ -82,12 +116,25 @@ def extract(groups, group, matrix, mesh):
         if not valid.any():
             continue
         loops = corners[valid].ravel()
-        _, which, indices = np.unique(
-            keys[loops], return_index=True, return_inverse=True
-        )
-        selected = loops[which]
+        uv = None
+        if "poster_id" in src:
+            # UVs are per loop. Two coplanar faces can use different image
+            # corners at the same vertex, so never weld across a UV seam.
+            layer = mesh.uv_layers.active
+            if not layer:
+                raise ValueError("Missing poster UVs: " + mesh.name)
+            selected, indices = np.unique(loops, return_inverse=True)
+            uv = grab(layer.uv, "vector", 2, "f")[selected]
+            uv[:, 1] = 1.0 - uv[:, 1]  # Blender lower left -> glTF upper left
+            if not np.isfinite(uv).all():
+                raise ValueError("Nonfinite poster UVs: " + mesh.name)
+        else:
+            _, which, indices = np.unique(
+                keys[loops], return_index=True, return_inverse=True
+            )
+            selected = loops[which]
         groups[group, src].append(
-            (pos[vi[selected]], normal[selected], indices.ravel())
+            (pos[vi[selected]], normal[selected], indices.ravel(), uv)
         )
 
 
@@ -173,9 +220,33 @@ def encode(source, groups):
         doc["accessors"].append(entry)
         return len(doc["accessors"]) - 1
 
+    poster_ids = set()
+
+    def embed(src):
+        key, blob = packed_poster(src)
+        if key in poster_ids:
+            raise ValueError("Duplicate poster ID: " + key)
+        if not poster_ids:
+            doc["images"] = []
+            doc["textures"] = []
+            doc["samplers"] = [
+                {"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}
+            ]
+        poster_ids.add(key)
+        data.extend(b"\x00" * (-len(data) % 4))
+        view = len(doc["bufferViews"])
+        doc["bufferViews"].append(
+            {"buffer": 0, "byteOffset": len(data), "byteLength": len(blob)}
+        )
+        data.extend(blob)
+        index = len(doc["images"])
+        doc["images"].append({"name": key, "mimeType": "image/png", "bufferView": view})
+        doc["textures"].append({"sampler": 0, "source": index})
+        return index
+
     total = 0
     for (group, src), chunks in groups.items():
-        positions, normals, faces = zip(*chunks)
+        positions, normals, faces, uvs = zip(*chunks)
         xyz = np.concatenate(positions)
         offsets = np.cumsum([0] + [len(x) for x in positions])
         flat = np.concatenate([f + offset for f, offset in zip(faces, offsets)])
@@ -187,9 +258,12 @@ def encode(source, groups):
         }
         if src.name == "透明软胶":
             attrs["COLOR_0"] = accessor(curtain_color(xyz))
+        if "poster_id" in src:
+            attrs["TEXCOORD_0"] = accessor(np.concatenate(uvs))
         if src not in materials:
             materials[src] = len(doc["materials"])
-            doc["materials"].append(material(src))
+            texture = embed(src) if "poster_id" in src else None
+            doc["materials"].append(material(src, texture))
         title = group + " / " + src.name
         primitive = {
             "attributes": attrs,

@@ -10,6 +10,7 @@ details are original vector approximations. Phone numbers are omitted.
 from math import cos, hypot, sin, tau
 from random import Random
 
+import posters
 from common import box, label, mat, mesh, rod
 from mathutils import Vector
 from mathutils.geometry import tessellate_polygon
@@ -390,6 +391,8 @@ def plate(p, x, z, r, layer, menu):
 def fascia(red, cream):
     board = mat("餐牌 · 象牙白", "e4ebe1", 0.45, noise=0.035)
     box("横幅 · 荷塘", (0, -0.0855, 3.44), (6.4, 0.029, 0.94), board, 0.003)
+    if posters.place("fascia", (0, -0.1008, 3.44), 6.397, 0.938):
+        return
     p = Print("横幅 · 荷塘与餐食", -3.2, 3.91, -0.1, 6.4, 0.94, 1620, 226)
     for i, color in enumerate([POOL, JADE, LEAF, FOREST]):
         shore = [
@@ -488,6 +491,12 @@ def hotpot(gold, dark):
     # 00:09–10. Copper chimney pot, overhead dishes and the small round seal.
     x = -3.81
     box("火锅海报", (x, -0.092, 2.8), (1.184, 0.024, 2.36), dark, 0.003)
+    # A second camera sees the lower right behind the door curtain.
+    print_area = ((x, -0.1049, 2.847), 1.178, 2.260)
+    if posters.place("hotpot", *print_area, section=(0, 0, 1, 0.592)):
+        posters.place("hotpot", *print_area, section=(0, 0.592, 0.72, 1))
+        posters.place("hotpot_side", *print_area, section=(0.72, 0.592, 1, 1))
+        return
     p = Print("火锅海报 · 铜锅与配菜", x - 0.592, 3.98, -0.104, 1.184, 2.36, 500, 1000)
     top = [(i, 200 + 30 * cos((i + 12) * 0.048)) for i in range(0, 501, 5)]
     base = [(i, 670 + 14 * sin(i * 0.06)) for i in range(500, -1, -5)]
@@ -561,31 +570,38 @@ def schedule(cream, yellow, wine):
     x = 3.81
     box("荷园 · 营业时间牌", (x, -0.092, 2.8), (1.184, 0.024, 2.36), wine, 0.003)
     p = Print("荷园 · 营业牌图形", x - 0.592, 3.98, -0.104, 1.184, 2.36, 400, 800)
-    p.oval(WHITE, 1, 200, 138, 81, 81, n=56)
-    p.oval(FOREST, 2, 196, 114, 37, 35, n=32)
-    p.oval(WHITE, 3, 199, 115, 37, 34, n=32)
-    for i in range(-2, 3):
-        p.oval(JADE, 4, 188 + i * 6, 138, 3.3, 10, 0.42 * i)
-    p.draw()
-    green = mat("餐厅标识墨色", FOREST)
-    for s, v, w, h in [
-        ("荷 园", 114, 0.122, 0.046),
-        ("荷园食堂", 166, 0.196, 0.044),
-        ("HE YUAN CANTEEN", 187, 0.261, 0.019),
-    ]:
-        label("荷园 · 圆标", s, p.point(200, v, 7), w, h, green, 0.0007)
-    for s, v, w in [("营 业 时 间", 285, 0.68), ("监督服务电话", 586, 0.86)]:
-        label("营业时间牌 · 标题", s, p.point(200, v, 4), w, 0.128, yellow, 0.001)
-    hours = (
-        "早餐  06:30~09:30",
-        "中餐  11:00~13:00",
-        "晚餐  17:00~19:00",
-        "宵夜  19:00~21:50",
-    )
-    for i, text in enumerate(hours):
-        label(
-            "营业时段", text, p.point(200, 351 + i * 47, 4), 0.839, 0.078, cream, 0.001
+    if not posters.place("hours", (x, -0.1049, 3.051), 1.178, 1.852):
+        p.oval(WHITE, 1, 200, 138, 81, 81, n=56)
+        p.oval(FOREST, 2, 196, 114, 37, 35, n=32)
+        p.oval(WHITE, 3, 199, 115, 37, 34, n=32)
+        for i in range(-2, 3):
+            p.oval(JADE, 4, 188 + i * 6, 138, 3.3, 10, 0.42 * i)
+        p.draw()
+        green = mat("餐厅标识墨色", FOREST)
+        for s, v, w, h in [
+            ("荷 园", 114, 0.122, 0.046),
+            ("荷园食堂", 166, 0.196, 0.044),
+            ("HE YUAN CANTEEN", 187, 0.261, 0.019),
+        ]:
+            label("荷园 · 圆标", s, p.point(200, v, 7), w, h, green, 0.0007)
+        for s, v, w in [("营 业 时 间", 285, 0.68), ("监督服务电话", 586, 0.86)]:
+            label("营业时间牌 · 标题", s, p.point(200, v, 4), w, 0.128, yellow, 0.001)
+        hours = (
+            "早餐  06:30~09:30",
+            "中餐  11:00~13:00",
+            "晚餐  17:00~19:00",
+            "宵夜  19:00~21:50",
         )
+        for i, text in enumerate(hours):
+            label(
+                "营业时段",
+                text,
+                p.point(200, 351 + i * 47, 4),
+                0.839,
+                0.078,
+                cream,
+                0.001,
+            )
     for i, role in enumerate(("经理电话", "主管电话")):
         label(
             "监督服务", role, p.point(87, 651 + i * 47, 4), 0.328, 0.074, cream, 0.001

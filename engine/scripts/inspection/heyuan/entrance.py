@@ -5,6 +5,7 @@ import itertools
 import random
 from math import cos, pi, sin, tau
 
+import posters
 from common import ball, box, glass, group, label, mat, mesh, rgb, rod
 from mathutils import Vector
 
@@ -557,27 +558,29 @@ def furniture():
             (-0.216, 0, 0),
         )
 
-    for z, words in ((1.069, "从天河区应征入伍"), (1.003, "网上报名参考流程")):
-        text = label(
-            "展牌标题",
-            words,
-            (5.415, -1.822 + 0.219 * (z - 0.648), z),
-            0.48,
-            0.047,
-            coral,
-            0.002,
-        )
-        text.rotation_euler.x -= 0.216
-    for z, w, h in (
-        (0.93, 0.35, 0.046),
-        (0.847, 0.183, 0.031),
-        (0.765, 0.411, 0.062),
-        (0.664, 0.132, 0.033),
-        (0.593, 0.311, 0.044),
-        (0.517, 0.363, 0.03),
-    ):
-        notice(0, z, w, h, 0, coral)
-        notice(0, z, w * 0.59, 0.006, 0.0025, panel)
+    # Follow the sloping signboard and leave the lower code area schematic.
+    if not posters.place("notice", (5.415, -1.779, 0.819), 0.652, 0.659, tilt=-0.216):
+        for z, words in ((1.069, "从天河区应征入伍"), (1.003, "网上报名参考流程")):
+            text = label(
+                "展牌标题",
+                words,
+                (5.415, -1.822 + 0.219 * (z - 0.648), z),
+                0.48,
+                0.047,
+                coral,
+                0.002,
+            )
+            text.rotation_euler.x -= 0.216
+        for z, w, h in (
+            (0.93, 0.35, 0.046),
+            (0.847, 0.183, 0.031),
+            (0.765, 0.411, 0.062),
+            (0.664, 0.132, 0.033),
+            (0.593, 0.311, 0.044),
+            (0.517, 0.363, 0.03),
+        ):
+            notice(0, z, w, h, 0, coral)
+            notice(0, z, w * 0.59, 0.006, 0.0025, panel)
     for s in (-1, 1):
         notice(0.137 * s, 0.444, 0.048, 0.048, 0, steel)
     notice(0, 0.249, 0.659, 0.225, 0, coral)

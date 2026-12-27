@@ -1,12 +1,13 @@
 # SPDX-License-Identifier: GPL-3.0-only
 """Verify a standalone Heyuan preview with Python and NumPy, without Blender.
 
-python check_glb.py output/heyuan.glb [--source output/heyuan.blend]
+python check_glb.py output/heyuan.glb [--source output/heyuan.blend] [--expect-posters N]
 """
 
 import argparse
 import json
 import struct
+import zlib
 from hashlib import sha256
 from pathlib import Path
 
@@ -32,7 +33,7 @@ def unpack(raw):
         "Invalid binary chunk",
     )
     require(
-        doc["buffers"] == [{"byteLength": size}] and not doc.get("images"),
+        doc["buffers"] == [{"byteLength": size}],
         "External asset",
     )
     require(
@@ -52,12 +53,69 @@ def unpack(raw):
     return doc, binary
 
 
+def check_png(data):
+    require(bytes(data[:8]) == b"\x89PNG\r\n\x1a\n", "Invalid PNG signature")
+    offset = 8
+    has_pixels = False
+    while offset + 12 <= len(data):
+        n, kind = struct.unpack_from(">I4s", data, offset)
+        end = offset + 8 + n
+        require(end + 4 <= len(data), "Truncated PNG chunk")
+        crc = struct.unpack_from(">I", data, end)[0]
+        require(zlib.crc32(data[offset + 4 : end]) == crc, "Damaged poster PNG")
+        if offset == 8:
+            require(kind == b"IHDR" and n == 13, "Missing PNG header")
+            width, height = struct.unpack_from(">II", data, offset + 8)
+            require(width and height, "Empty poster image")
+        if kind == b"IDAT" and n:
+            has_pixels = True
+        offset = end + 4
+        if kind == b"IEND":
+            require(n == 0 and offset == len(data) and has_pixels, "Invalid PNG end")
+            return
+    raise ValueError("Incomplete poster PNG")
+
+
+def poster_names(doc, binary):
+    images, textures = doc.get("images", []), doc.get("textures", [])
+    require(len(images) == len(textures), "Missing texture or image")
+    if not images:
+        return []
+    require(
+        doc.get("samplers")
+        == [{"magFilter": 9729, "minFilter": 9987, "wrapS": 33071, "wrapT": 33071}],
+        "Expected clamped, mipmapped poster textures",
+    )
+    names = []
+    for index, image in enumerate(images):
+        name = image.get("name")
+        require(
+            isinstance(name, str) and name and name.isascii() and name not in names,
+            "Invalid or duplicate poster ID",
+        )
+        require(
+            textures[index] == {"sampler": 0, "source": index}, "Bad poster reference"
+        )
+        require(
+            "uri" not in image
+            and image.get("mimeType") == "image/png"
+            and 0 <= image["bufferView"] < len(doc["bufferViews"]),
+            "Expected embedded PNG",
+        )
+        view = doc["bufferViews"][image["bufferView"]]
+        require("target" not in view and "byteStride" not in view, "Invalid PNG view")
+        start = view["byteOffset"]
+        check_png(binary[start : start + view["byteLength"]])
+        names.append(name)
+    return names
+
+
 def read(doc, binary, index, kind):
     require(0 <= index < len(doc["accessors"]), "Bad accessor reference")
     acc = doc["accessors"][index]
     require(0 <= acc["bufferView"] < len(doc["bufferViews"]), "Bad view reference")
     view = doc["bufferViews"][acc["bufferView"]]
-    width = {"SCALAR": 1, "VEC3": 3, "VEC4": 4}[kind]
+    width = {"SCALAR": 1, "VEC2": 2, "VEC3": 3, "VEC4": 4}[kind]
     dtype = np.dtype({5123: "<u2", 5125: "<u4", 5126: "<f4"}[acc["componentType"]])
     require(
         acc["type"] == kind and dtype.kind == ("u" if width == 1 else "f"),
@@ -73,9 +131,13 @@ def read(doc, binary, index, kind):
     return result
 
 
-def check(path, source=None):
+def check(path, source=None, expect_posters=None):
     raw = path.read_bytes()
     doc, binary = unpack(raw)
+    posters = poster_names(doc, binary)
+    used = set()
+    if expect_posters is not None:
+        require(len(posters) == expect_posters, "Unexpected number of poster images")
     if source:
         require(
             doc["asset"]["extras"]["sourceSha256"]
@@ -139,6 +201,42 @@ def check(path, source=None):
             ),
             "Invalid PBR values " + label,
         )
+        poster = m.get("extras", {}).get("poster_id")
+        if poster is not None:
+            require(poster in posters, "Missing poster image: " + str(poster))
+            texture = {"index": posters.index(poster)}
+            require(
+                pbr.get("baseColorTexture") == texture
+                and tint == [1.0] * 4
+                and "COLOR_0" not in attrs,
+                "Poster is tinted or bound to the wrong image",
+            )
+            if "emissiveFactor" in m or "emissiveTexture" in m:
+                require(
+                    m.get("emissiveTexture") == texture,
+                    "Poster emission lacks its texture",
+                )
+            uv = read(doc, binary, attrs["TEXCOORD_0"], "VEC2")
+            require(
+                len(uv) == len(xyz)
+                and np.all(np.ptp(uv, axis=0) > 1e-5)
+                and np.all((uv >= -1e-5) & (uv <= 1.00001)),
+                "Invalid poster UVs",
+            )
+            a, b, c = uv[ids.reshape(-1, 3)].transpose(1, 0, 2)
+            u, v = b - a, c - a
+            require(
+                np.any(np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]) > 1e-10),
+                "Collapsed poster UVs",
+            )
+            used.add(poster)
+        else:
+            require(
+                "baseColorTexture" not in pbr
+                and "emissiveTexture" not in m
+                and "TEXCOORD_0" not in attrs,
+                "Unexpected non-poster texture",
+            )
         if name == "透明软胶":
             rgba = read(doc, binary, attrs["COLOR_0"], "VEC4")
             require(
@@ -177,7 +275,7 @@ def check(path, source=None):
                     and part[:, 1].min() > 5.6,
                     "Missing raised entrance letter",
                 )
-        if name == "标牌 · 荷红":
+        if name == "标牌 · 荷红" and "fascia" not in posters:
             require(
                 tint[0] > 5 * tint[1] and lo[0] < -0.7 and hi[0] > 0.7 and lo[1] > 2.4,
                 "Missing two red printed characters",
@@ -188,14 +286,13 @@ def check(path, source=None):
                 "Missing illuminated stair pendants",
             )
 
+    require(used == set(posters), "Unreferenced poster texture")
     require(
         {"01", "02", "03", "04", "05", "06", "11", "12", "13", "14"} <= groups,
         "Missing entrance, courtyard, hall, services or stairs",
     )
     wanted = {
         "荷园 · 镜金",
-        "标牌 · 荷红",
-        "餐厅标识墨色",
         "楼梯 · 灯笼白光",
         "蓝灰幕墙",
         "钢化夹胶玻璃",
@@ -203,6 +300,10 @@ def check(path, source=None):
         "室内玻璃门",
         "门厅档口玻璃",
     }
+    if "fascia" not in used:
+        wanted.add("标牌 · 荷红")
+    if "hours" not in used:
+        wanted.add("餐厅标识墨色")
     require(not wanted - names, "Missing materials: " + str(sorted(wanted - names)))
     require(
         any(k.startswith("门前丛叶") for k in names)
@@ -218,11 +319,14 @@ def check(path, source=None):
         len(raw),
         "bytes, lettering, glass, lights and foliage",
     )
+    if posters:
+        print("Embedded posters:", len(posters), ", ".join(sorted(used)))
 
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description="Check the independent Heyuan GLB")
     parser.add_argument("glb", type=Path)
     parser.add_argument("--source", type=Path)
+    parser.add_argument("--expect-posters", type=int)
     args = parser.parse_args()
-    check(args.glb, args.source)
+    check(args.glb, args.source, args.expect_posters)

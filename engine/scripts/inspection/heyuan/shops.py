@@ -5,6 +5,7 @@ from itertools import pairwise
 from math import cos, pi, sin
 from random import Random
 
+import posters
 from common import box, glass, label, mat, mesh, rod
 from hall import area
 
@@ -201,32 +202,42 @@ def _shop_right(p):
     f.b("饮品窗口横梃", 0, 0.06, 1.49, 7.08, 0.06, 0.048, p.edge)
     f.number(-2.86, 0.012, 1.73, "10", p)
     f.number(-0.57, 0.012, 1.73, "9", p)
+    posters.place("fresh", f.p(-1.72, 0.016, 1.73), 1.38, 0.354, angle=f.angle)
     f.b("饮品窗口横画", 1.97, 0.026, 1.713, 1.92, 0.013, 0.36, p.soup)
-    f.sign("炸鸡", 2.45, 0.014, 1.705, 0.75, 0.288, p.waffle)
+    if not posters.place(
+        "chicken", f.p(1.97, 0.018, 1.713), 1.916, 0.354, angle=f.angle
+    ):
+        f.sign("炸鸡", 2.45, 0.014, 1.705, 0.75, 0.288, p.waffle)
     f.b("饮品牌龙骨", 0, 0.31, 2.83, 7.13, 0.673, 1.75, p.steel, 0.017)
     for z in (2.225, 2.775):
         f.b("果饮灯片", 0, -0.033, z, 7.093, 0.017, 0.523, p.light)
-    f.sign("新起點", -0.04, -0.055, 2.77, 1.32, 0.342, p.dark)
-    f.sign("水果奶茶", -1.438, -0.054, 2.795, 0.612, 0.159, p.rose)
+    if not posters.place(
+        "drinks", f.p(0, -0.043, 2.775), 7.085, 0.518, angle=f.angle, glow=0.4
+    ):
+        f.sign("新起點", -0.04, -0.055, 2.77, 1.32, 0.342, p.dark)
+        f.sign("水果奶茶", -1.438, -0.054, 2.795, 0.612, 0.159, p.rose)
     f.sign("新起點", 3.081, -0.054, 2.299, 0.487, 0.119, p.dark)
     rng = Random(25)
-    for j, x in enumerate(
-        (-3.19, -2.95, -2.314, -2.08, -1.287, -0.82, 0.048, 0.663, 1.19, 2.055)
+    if not posters.place(
+        "cups", f.p(-0.435, -0.043, 2.225), 6.215, 0.518, angle=f.angle, glow=0.4
     ):
-        ink = (p.waffle, p.rose, p.red, p.peach, p.caramel)[j % 5]
-        k = rng.uniform(0.077, 0.152)
-        f.print(
-            "果饮侧影",
-            x,
-            -0.047,
-            2.21,
-            [(-k, 0.184), (-k * 0.62, -0.18), (k * 0.62, -0.18), (k, 0.184)],
-            ink,
-        )
-        f.dot(x, -0.049, 2.395, k, 0.022, p.white)
-        f.dot(x + 0.042, -0.051, 2.405, 0.038, 0.044, p.lemon)
-    for x in (-3.11, -2.57, 2.77, 3.147):
-        _plate(f, p, x, -0.045, 2.78, 0.208, rng)
+        for j, x in enumerate(
+            (-3.19, -2.95, -2.314, -2.08, -1.287, -0.82, 0.048, 0.663, 1.19, 2.055)
+        ):
+            ink = (p.waffle, p.rose, p.red, p.peach, p.caramel)[j % 5]
+            k = rng.uniform(0.077, 0.152)
+            f.print(
+                "果饮侧影",
+                x,
+                -0.047,
+                2.21,
+                [(-k, 0.184), (-k * 0.62, -0.18), (k * 0.62, -0.18), (k, 0.184)],
+                ink,
+            )
+            f.dot(x, -0.049, 2.395, k, 0.022, p.white)
+            f.dot(x + 0.042, -0.051, 2.405, 0.038, 0.044, p.lemon)
+        for x in (-3.11, -2.57, 2.77, 3.147):
+            _plate(f, p, x, -0.045, 2.78, 0.208, rng)
     for i in range(4):
         u = (i - 1.5) * 1.78
         f.b(
@@ -239,6 +250,15 @@ def _shop_right(p):
             0.65,
             p.soup if i % 2 == 0 else p.dark,
         )
+        if posters.place(
+            ("cola_left", "combo", "cola_right", "plates")[i],
+            f.p(u, -0.114, 3.39),
+            1.775,
+            0.645,
+            angle=f.angle,
+            glow=0.21,
+        ):
+            continue
         if i % 2 == 0:
             f.sign("可乐", u, -0.126, 3.442, 0.62, 0.261, p.white)
             for j in range(3):
@@ -624,7 +644,14 @@ def _rear(p):
         f.b("后档口台板", x, 0.245, 0.904, 4.63, 0.886, 0.124, p.dark, 0.009)
         f.b("后档口吊楣", x, 0.297, 2.652, 4.58, 0.687, 1.528, p.white, 0.009)
         f.b("后档口背光", x, -0.076, 2.23, 4.564, 0.078, 0.597, p.light)
-        if x > -8:
+        real = posters.place(
+            "buffet" if x > -8 else "noodles",
+            f.p(x, -0.116, 2.23),
+            4.557,
+            0.596,
+            glow=0.36,
+        )
+        if x > -8 and not real:
             f.sign(title, x - 0.62, -0.126, 2.22, 2.297, 0.374, p.rose)
             for i in range(6):
                 _plate(
@@ -636,17 +663,18 @@ def _rear(p):
                     0.138,
                     rng,
                 )
-        else:
+        elif x <= -8:
             for j, dish in enumerate(("肠粉", "招牌面", title, "鲜肉云吞")):
-                f.sign(
-                    dish,
-                    x + (j - 1.5) * 1.1,
-                    -0.126,
-                    2.22,
-                    0.22 * len(dish),
-                    0.252,
-                    p.rose,
-                )
+                if not real:
+                    f.sign(
+                        dish,
+                        x + (j - 1.5) * 1.1,
+                        -0.126,
+                        2.22,
+                        0.22 * len(dish),
+                        0.252,
+                        p.rose,
+                    )
                 _plate(f, p, x + (j - 1.5) * 1.1, -0.118, 2.989, 0.29, rng)
                 f.number(x + (j - 1.5) * 1.1, -0.011, 1.665, str(j + 1), p)
                 f.b(
