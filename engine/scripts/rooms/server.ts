@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import catalog from '../../optional/catalog.json' with {type:'json'}
 import { gamePage } from './game'
 import { allowance, isTopic, RoomLobby } from './lobby'
 import type { Listing,RoomFrame,VehiclePose } from '../../src/online/types'
@@ -9,6 +10,12 @@ import {Traffic,charge,type Limits} from './traffic'
 import { randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage } from 'node:http'
 import { WebSocket, WebSocketServer } from 'ws'
+
+// Current web and standalone builds share the same release declaration.
+// Legacy clients still speak the same transport but must play in their own
+// rooms. Never weaken the version and digest comparison on join or resume.
+const convoyVersions=new Set(catalog.filter(row=>row.mode==='room'&&row.id===convoyId).map(row=>row.version))
+convoyVersions.add('1.0.0')
 
 /** No client-provided player IDs, scene state, scripts or game assets cross this boundary. */
 export interface RoomSimulation {
@@ -288,7 +295,7 @@ export async function startServer(options: ServerOptions = {}) {
         msg.v===1 && (options.compactOnly || 'mods' in msg)) return reject(client, 'version')
     const mods=msg.v===2 ? msg.mods : []
     if(!validRules(mods))return reject(client,'pack_invalid')
-    if(mods.some(([id,version])=>id===convoyId&&version!=='1.0.0'))return reject(client,'pack_version',convoyId)
+    if(mods.some(([id,version])=>id===convoyId&&!convoyVersions.has(version)))return reject(client,'pack_version',convoyId)
     client.compact=msg.v===2
     if(traffic.exhausted())return reject(client,'quota')
     const {invite, world, resume, listing, make} = msg

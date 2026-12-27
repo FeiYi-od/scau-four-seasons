@@ -6,6 +6,7 @@ import test from 'node:test'
 import {WebSocket,WebSocketServer} from 'ws'
 import {startServer} from '../scripts/rooms/server'
 import {RoomStream} from '../scripts/rooms/stream'
+import catalog from '../optional/catalog.json' with {type:'json'}
 import {binCount} from '../src/online/binProtocol'
 import {binIds} from '../src/online/binBook'
 import {CampusLink} from '../src/online/link'
@@ -14,7 +15,8 @@ import {expandDelta} from '../src/online/stream'
 import type {RoomFrame,RoomInput,BinSample} from '../src/online/types'
 
 const world='test.convoy'
-const mods:Rules=[[convoyId,'1.0.0','a'.repeat(64)]]
+const current=catalog.find(row=>row.id===convoyId&&row.mode==='room')!.version
+const mods:Rules=[[convoyId,current,'a'.repeat(64)]]
 const base:Rules=[['campus.walk','1.0.0','b'.repeat(64)]]
 const stand=(x:number):RoomInput=>({op:'pose',mode:'foot',p:[x,.1,472.4],yaw:0,speed:0,cue:['pose',300,240]})
 const bin=(id:number,x:number,slot:number):BinSample=>[id,x,635,473300,-1571,slot?-730:0,0,0,slot]
@@ -77,6 +79,31 @@ test('convoy / body cue and bin deltas in one tick retain their separate compati
   assert.deepEqual(expandDelta(ordinary,JSON.parse(wire.packed!)),{...ordinary,tick:6})
 })
 
+test('convoy / catalogue and legacy clients can each host. Joining still requires one matching release',{timeout:6000},async t=>{
+  const relay=await startServer({port:0})
+  t.after(()=>relay.close())
+  async function enter(version:string,invite?:string){
+    const socket=new WebSocket('ws://127.0.0.1:'+relay.port+'/room')
+    t.after(()=>socket.terminate())
+    await once(socket,'open')
+    const pending=once(socket,'message')
+    socket.send(JSON.stringify({type:'hello',...helloFields(world,[[convoyId,version,mods[0][2]]]),invite}))
+    return JSON.parse(String((await pending)[0]))
+  }
+  const previous='1.0.0'
+  for(const version of new Set([current,previous])){
+    const host=await enter(version)
+    assert.equal(host.type,'welcome')
+    assert.equal(host.bins,true)
+    const other=version===current?previous:current
+    if(version!==other)assert.equal((await enter(other,host.invite)).code,'pack_version')
+    const guest=await enter(version,host.invite)
+    assert.equal(guest.type,'welcome')
+    assert.equal(guest.bins,true)
+  }
+  assert.equal((await enter('999999.999999.999999')).code,'pack_version')
+})
+
 test('convoy / a plain room neither advertises nor accepts a bin extension',{timeout:6000},async t=>{
   const server=await startServer({port:0})
   t.after(()=>server.close())
@@ -131,7 +158,7 @@ test('convoy / four live peers agree on claims, towing, reconnect, unhook, depar
       left.connect(url,driver.invite)
       await wait(()=>left.state==='failed')
       assert.match(left.error,/启用/)
-      left.setSharedMods([[convoyId,'1.0.0','c'.repeat(64)]])
+      left.setSharedMods([[convoyId,current,'c'.repeat(64)]])
       left.connect(url,driver.invite)
       await wait(()=>left.state==='failed')
       assert.match(left.error,/内容不同/)
