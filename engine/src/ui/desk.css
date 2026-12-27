@@ -37,7 +37,9 @@
 #handset .mod-info footer{overflow-wrap:anywhere}
 #handset .mod-info>p{line-height:1.68}
 #handset .mod-button:not(:disabled):active{transform:scale(.96)}
-#handset .handset-glass .phone-body{overscroll-behavior:contain}
+/* Keep vertical list scroll native. Accept the horizontal edge gesture
+   before Chromium cancels the pointer sequence on a scroll container. */
+#handset .handset-glass .phone-body{overscroll-behavior:contain;touch-action:pan-y pinch-zoom}
 @media(max-width:670px) and (orientation:portrait){
  #hud.touch #handset{width:clamp(234px,min(73vw,36dvh),318px)}
 }
