@@ -159,6 +159,7 @@ export class CommunityHud{
       lead.hidden=board.hidden=end.hidden=this.get('courtside').hidden=true
       const {speaker,text,invite}=talk
       this.exchange.show({speakerId:speaker.id,name:speaker.name,text,cause:m.cause,
+        choiceGroup:invite?undefined:'football.huddle',
         defaultAction:invite?'football:start':'football:friendly',
         answers:invite?[
           {label:'行，算我一个。',action:'football:start',key:'E',variant:'join'},

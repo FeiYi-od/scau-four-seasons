@@ -4,7 +4,7 @@ import {Bone,Group,Matrix4,Mesh,MeshStandardMaterial,Skeleton,SkinnedMesh,Sphere
   type BufferGeometry,type Scene} from 'three'
 import type {Vec} from '../content/schema'
 import type {Cage} from './atelier/cage'
-import {PortraitRack,coveredByHair,portraitRig,type Looks} from './residentPortrait'
+import {PortraitRack,coveredByHair,portraitRig,type Looks,type ResidentArrivals} from './residentPortrait'
 import {HZ} from '../kernel/protocol'
 import type {BodyRig} from './avatar/identity'
 import {parts} from './avatar/model'
@@ -147,8 +147,8 @@ export class ResidentView{
   private source:SkinnedMesh
   private slots:Slot[]
   private talking?:string|null
-  constructor(private scene:Scene,player:{rig:BodyRig},private compact:boolean,rows:readonly Resident[],cage?:Cage,bodies?:import('../app/bodyLibrary').ModelSource){
-    this.portraits=new PortraitRack(cage,compact,bodies)
+  constructor(private scene:Scene,player:{rig:BodyRig},private compact:boolean,rows:readonly Resident[],cage?:Cage,bodies?:import('../app/bodyLibrary').ModelSource,arrivals?:ResidentArrivals){
+    this.portraits=new PortraitRack(cage,compact,bodies,arrivals)
     this.source=player.rig.hip.parent as SkinnedMesh
     this.slots=rows.map(row=>({row,last:-Infinity,greeted:-Infinity}))
   }
@@ -161,6 +161,8 @@ export class ResidentView{
       const mounted=!!slot.body?.root.parent
       if(d2>(range+(mounted?4:0))**2){
         if(mounted)slot.body!.leave()
+        if(!slot.body&&this.portraits.arrivals?.scanning)
+          this.portraits.arrivals.consider(this.portraits,r.id,r.appearance,m?.appearance,d2,range)
         continue
       }
       if(!slot.body){

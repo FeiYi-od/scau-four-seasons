@@ -18,7 +18,7 @@ import {decodeTransfer,type ContactTransfer} from './contactTransport'
 type Installation={title:string;roomProtocol?:number;mods?:import('../online/packs').Rules;overflight?:string;sectors?:{box:number[];path:string}[];version:string;guestBodies?:Record<string,string>;path:string;portraits?:boolean;paths:Record<string,string>;details:Record<string,string>
   practicals?:Record<string,string>;presentation?:Record<string,string>;vehicleDetails?:string[];regions?:ModelRegion[];lighting?:LightPage[];surface?:{contact:string;navigation?:string;cover?:string;finishes?:string;layers?:string[]}}
 type Manifest={schema:1;records?:Record<string,string>;player:string;prints?:string;atelier?:string;preview?:{character?:string;arrival?:string};characters?:import('../view/art/cast').Catalogue;audio?:import('../content/audioBank').SoundDirectory;transfer?:ContactTransfer;files:Record<string,Fingerprint>;maps:Record<string,Installation>}
-declare const __SPATIAL__:boolean,__GLB__:boolean
+declare const __SPATIAL__:boolean,__GLB__:boolean,__MOVEMENT__:boolean
 declare global{interface Window{__wushanContacts?:Promise<boolean>;__packed?:Record<string,string|WorldDef>}}
 
 import {startupMeter,status} from './arrival'
@@ -42,6 +42,9 @@ export const {manifest,resources}=open()
 export const params=new URLSearchParams(location.search)
 export const route=(location.hash.startsWith('#room=')?'':location.hash.substring(1))||manifest.preview?.arrival||''
 export const mapId=params.get('map')||(Object.hasOwn(manifest.maps,route)?route:Object.keys(manifest.maps)[0])
+// A copied URL may open in a stock build. Select the controller, room and
+// its optional scenery effects together, before creating any materials.
+export const movement=typeof __MOVEMENT__!=='undefined'&&__MOVEMENT__&&mapId==='campus'&&params.get('movement')==='1'
 export function pathFor(file:FileRef){return file.path.replace('.gz','.'+file.sha256.slice(0,12)+'.gz')}
 export const inflate=resources.read
 

@@ -3,6 +3,7 @@ import type {Assets} from '../app/assets'
 import type {HUD} from '../ui/hud'
 import type {World} from '../kernel/world'
 import type {View} from '../view/scene'
+import {warmStudentCollar} from '../view/avatar/human'
 import {dist} from '../kernel/math'
 import {canSeparateOnJoin,roomLanding} from './placement'
 import {RoomStage} from './stage'
@@ -50,6 +51,7 @@ export class CampusRoom{
   private star?:RoomActor
   private autoJoin=!!incoming()
   constructor(private w:World,private view:View,private hud:HUD,private data:Assets,version:string,mods?:import('./packs').Rules,admission?:import('../ui/admission/print').StudentSource){
+    if(data.atelier)warmStudentCollar(data.body,view.player.rig.hip)
     this.link=new CampusLink('ws2.campus.'+version.replace(/[^\w.:-]/g,'-').slice(0,78),mods)
     this.pads=new MatchControls(this.get('move'),this.get('shots'),()=>this.controlling?this.star:undefined,value=>this.link.send(value))
     this.lounge=new RoomPanel(this.shell,this.link,()=>this.close(),admission)

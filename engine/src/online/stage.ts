@@ -6,11 +6,11 @@ import type {Vec} from '../content/schema'
 import {shuttlecock,mat,posts,net} from '../view/badmintonKit'
 import {football} from '../view/art/football'
 import {clamp} from '../kernel/math'
-import {PeerMotion,PeerView} from './peers'
+import {PeerMotion,PeerView,shuttleUniform} from './peers'
 import type {RoomFrame,RoomActor,Sport} from './types'
 import {ExchangePose} from './exchange'
 import {RoomTimeline,roomDelayMs,footballArc} from './timeline'
-import {court,enrollment} from './venues'
+import {court,enrollment,venues} from './venues'
 
 type Sample={t:number;p:Vec;v:Vec}
 const up=new T.Vector3(0,1,0)
@@ -73,6 +73,9 @@ export class RoomStage{
     return this.exchange.facing(this.self)
   }
   private kit?:ReturnType<typeof accessories>
+  private courtKit?:ReturnType<typeof accessories>
+  private uniform?:ReturnType<typeof shuttleUniform>
+  courtWarming?:Promise<unknown>
   private f?:RoomFrame
   private local?:RoomActor
   private anchor=new PeerMotion()
@@ -124,6 +127,24 @@ export class RoomStage{
   constructor(private view:View,data:Assets){
     this.peers=new PeerView(view.scene,data,view.compact||view.software)
   }
+  /** Only an enrolled player should pay for a court. Keep the assets off
+   * the scene graph until the server actually starts the match. */
+  private prepareCourt(){
+    if(this.courtKit||this.kit?.sport==='badminton')return
+    this.courtKit=accessories('badminton')
+    const group=new T.Group()
+    group.children.push(this.courtKit.root)
+    this.uniform=shuttleUniform(this.view.player.rig.hip.parent)
+    if(this.uniform)group.children.push(this.uniform.skin)
+    const job=this.courtWarming=this.view.warmPrograms(group)
+    void job.then(()=>{if(this.courtWarming===job)this.courtWarming=undefined})
+  }
+  private clearCourt(){
+    this.courtWarming=undefined
+    if(this.courtKit)release(this.courtKit.root)
+    this.courtKit=undefined
+    this.uniform?.dispose();this.uniform=undefined
+  }
   push(f:RoomFrame,id:string,now:number){
     this.self=id
     const g=f.game
@@ -139,6 +160,9 @@ export class RoomStage{
     const member=g?.players.includes(id)
     this.local=member?f.actors.find(a=>a.id===id):undefined
     const offer=f.offer
+    if(!g&&offer?.sport==='badminton'&&(offer.guest||offer.format==='practice')&&enrollment(offer).includes(id))
+      this.prepareCourt()
+    else if(this.courtKit&&g?.sport!=='badminton')this.clearCourt()
     const traveling=offer?.sport==='football'&&(offer.guest||offer.format==='practice')?enrollment(offer):undefined
     this.arriving=!!traveling?.includes(id)
     // Prepare only an accepted match. Put the local player first, even
@@ -156,7 +180,12 @@ export class RoomStage{
     if(g){
       if(this.kit?.sport!==g.sport){
         if(this.kit)release(this.kit.root)
-        this.kit=accessories(g.sport)
+        if(g.sport==='badminton'&&this.courtKit){
+          this.kit=this.courtKit;this.courtKit=undefined
+        }else{
+          this.clearCourt()
+          this.kit=accessories(g.sport)
+        }
         this.view.scene.add(this.kit.root)
       }
       const prev=this.f?.game
@@ -292,7 +321,7 @@ export class RoomStage{
   private spin=new T.Vector3()
   private tail=new T.Vector3()
   /** Restore all hidden solo meshes even if a renderer pass throws. */
-  mask(solo:T.Object3D[]){
+  mask(solo:T.Object3D[],courts?:ReadonlyMap<string,T.Object3D[]>){
     const g=this.visibleGame
     if(!g&&!this.f?.parcel)return
     const hidden:T.Object3D[]=[]
@@ -302,7 +331,12 @@ export class RoomStage{
     if(this.local||this.spectator)solo.forEach(hide)
     const food=this.view.bindings.get('errand.supper')
     if(this.f?.parcel&&this.view.w.actor.held!=='errand.supper'){hide(food?.mesh);hide(food?.shadow)}
-    if(g?.sport==='badminton')hide(this.view.scene.getObjectByName('badminton'))
+    if(g?.sport==='badminton'){
+      hide(this.view.scene.children.find(node=>node.name==='badminton'))
+      // Our animated net and floor replace only the booked court, including
+      // all its original parts. Restore them on the same draw as we leave.
+      courts?.get(venues.badminton.id)?.forEach(hide)
+    }
     else if(g?.sport==='football'){
       const ball=this.view.bindings.get('liuyi.ball')
       hide(ball?.mesh);hide(ball?.shadow)
@@ -311,6 +345,7 @@ export class RoomStage{
   }
   dispose(){
     this.food?.removeFromParent()
+    this.clearCourt()
     this.peers.dispose()
     this.rides?.dispose()
     if(this.kit)release(this.kit.root)

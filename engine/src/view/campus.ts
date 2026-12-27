@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
-import {inflate,pathFor,manifest,mapId,params} from '../app/assets'
+import {inflate,pathFor,manifest,mapId,params,movement} from '../app/assets'
 import {setRangeFog,terrainReach} from './lighting/rangeFog'
 import {Indirect} from './lighting/indirect'
 import type {Skyline} from './lighting/skyline'
@@ -74,15 +74,17 @@ export class Landscape{
       root.rotation.y=entity.yaw??0
       if(entity.body?.rotation)root.rotation.set(...entity.body.rotation)
       const show=prepare(entity,root)
-      // A covered arrival drains SiteBudget, bypassing its normal compile
-      // pass. The pitch can still link its stand materials while partitioning.
-      if(this.pitchWarm&&entity.view?.asset==='liuyiprops'&&!signal.aborted)this.pitchWarm(root)
+      // A room arrival can link the stands immediately. Also cover a solo
+      // arrival and a cold start right next to the pitch, once per load.
+      const stands=entity.view?.asset==='liuyiprops'
+      const warm=stands&&this.pitchWarm
+      if(warm&&!signal.aborted)warm(root)
       // Private batches die with the model. Leave the original in place
       // until both partitioning and first vertex uploads have finished.
       const local=new Partitions(software,compact)
       const tables=await local.prepare(root,signal)
       signal.throwIfAborted()
-      await budget.prepare(root,local.stage(root,tables),signal)
+      await budget.prepare(root,local.stage(root,tables),signal,stands&&!warm)
       return camera=>{show(camera.position,camera);local.update(camera)}
     },compact||software,()=>this.groundRevision++,
       {stage:this.stage,material:this.paints[0],reach:Math.min(this.range[0],this.woods.reach)})
@@ -93,6 +95,9 @@ export class Landscape{
     if(before!==this.stock.revision)this.groundRevision++
     return known
   }
+  readonly brushContact=movement?{
+    brushBody:{value:new T.Vector4(0,0,0,0)},brushHeading:{value:new T.Vector4()}
+  }:undefined
   private readonly stage=new T.Group()
   private readonly index:RegionIndex<Entry>
   private readonly requests:RegionQueue<Entry>
@@ -219,8 +224,8 @@ export class Landscape{
     for(let i=0;i<4;i++){
       const label=i>=2
       const mat=new T.ShaderMaterial({lights:true,uniforms:{...T.UniformsUtils.clone(T.UniformsLib.lights),
-        ...uniforms,label:{value:null}},
-        defines:{...(label?{LABEL:1}:{}),...(!label&&this.finishes?{SITE_FINISH:1}:{}),...(!label&&this.shapes?{FIXTURE_SHADOWS:1}:{}),...(this.skyline?{SKYLINE:1}:{})},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,
+        ...uniforms,...(i===0?this.brushContact:undefined),label:{value:null}},
+        defines:{...(i===0&&this.brushContact?{STREET_BRUSH:1}:{}),...(label?{LABEL:1}:{}),...(!label&&this.finishes?{SITE_FINISH:1}:{}),...(!label&&this.shapes?{FIXTURE_SHADOWS:1}:{}),...(this.skyline?{SKYLINE:1}:{})},vertexShader:vertex,fragmentShader:fragment,side:T.DoubleSide,
         transparent:i===1,depthWrite:i!==1,polygonOffset:label,polygonOffsetFactor:-1,polygonOffsetUnits:-1})
       Object.assign(mat.defaultAttributeValues,{paneCorner:[0]})
       if(i===1)mat.forceSinglePass=true

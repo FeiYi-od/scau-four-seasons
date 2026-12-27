@@ -84,6 +84,8 @@ node scripts/qa/room-pitch.mjs
 QA_TOUCH=1 node scripts/qa/room-pitch.mjs
 node --import tsx scripts/qa/room-wire.mjs
 npm run test:rooms:browser
+QA_CADENCE=1 QA_MODE=court npm run test:rooms:browser
+QA_CADENCE=1 QA_MODE=football npm run test:rooms:browser
 QA_MODE=hall npm run test:rooms:browser
 QA_MODE=files npm run test:rooms:browser
 QA_MODE=stand npm run test:rooms:browser
@@ -99,6 +101,14 @@ QA_TOUCH=1 npm run test:rooms:crowd
 常规用例验证私邀、手机入口、角色避让、双方击球、同一比分、双打、五人制传球、NPC 补位和接力。hall、files 和 stand 分别覆盖大厅管理、离线文件模式、比赛中加入与观战。journey 使用两个浏览器客户端和四个只占座位的协议客户端，检查满房、横竖屏、手柄、断线重连、终场与重赛。conversation 验证手机占用时延后邀请、双指边走边回答、横竖屏按钮边界、稍后回应和超时后从房间赴约。QA_NARROW 将常规触屏窗口改为 770 × 354。room-share 使用拦截的静态页面和虚拟邀请，不访问外部服务，检查二维码布局、手动复制和清理。浏览器用例在本机回环端口启动临时进程，依赖本机 Chrome 和 WebGL，产物默认写到 `local/shared-qa/`。可用 `QA_GAME` 指定解压后的目录，`QA_OUT` 分开保留测试，`QA_PORT` 避免端口冲突。
 
 ### 复测多人入场和走动
+
+单打和双打要在两端都看到球员。自动检查会同时核对场地颜色、场内琥珀色队服和 WebGL 绘制错误。曾经有一版能正常计分，画面却只剩头和球拍。遇到失败时先查看同轮的单打、双打截图和浏览器日志，再对照球衣贴图与材质设置。
+
+要找出两端何时卡顿，可用上面的 `QA_CADENCE=1`。两个独立的浏览器客户端在同一房间操作。保持窗口可见，分别指定 `QA_OUT` 以保留各次结果。打开 `results.json` 的 `metrics.cadence`，对照 `desktop` 和模拟触屏的 `touch`。
+
+- `court` 记录接受单打邀请到准备发球、随后约双打的两段表现。双打有两名 NPC 补位。
+- `football` 分开记录发出邀请到开球、带球传接和变向。两端都要看到十名球员，其中八名由房间控制。计时期间暂停截取传球画面。
+- `interval` 记录浏览器帧回调间隔，`submitted` 只统计实际绘制新帧时的主线程提交用时。两组数据按中位数、第 95 和第 99 百分位、最大值排列，单位为毫秒。`over50` 统计超过 50 毫秒的间隔。建议按旧、新、新、旧的顺序跑完，留意首次到场和开赛后的差异。
 
 先用 `npm run rooms:pack` 生成待测包。上面的 crowd 测试在回环地址启动该包，一台浏览器观察五名协议客户端同时进房、跑到镜头外再返回。用 `QA_GAME` 指向另一版包，`QA_OUT` 分开保存结果。每次运行关闭其他高负载页面，保持视口和硬件一致。
 

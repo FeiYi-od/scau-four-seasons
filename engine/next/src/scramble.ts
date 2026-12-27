@@ -144,7 +144,7 @@ export function makeHold(bones:Record<string,Bone>,w:Record<string,Quaternion>){
      z=mix(start-.074,-.331,ramp(t,0,.166))+.165*ramp(t,.261,.497)
      z=mix(z,finish-.076,ramp(t,.476,.932))-.128*pulse(t,.042,.166,.376,.589)
      y=mix(startY,-.073,ramp(t,0,.13))+.295*ramp(t,.13,.463)
-     y=mix(y,.814,ramp(t,.30,.899))
+     y=mix(y,.814-drop,ramp(t,.30,.899))
    }
    // Keep low kerbs and planters in the feet. The first foot steps on
    // a wide top, or clears the far lip of a narrow bed before landing.
@@ -338,8 +338,9 @@ export function makeHold(bones:Record<string,Bone>,w:Record<string,Quaternion>){
      }else{
        const lift=ramp(t,i?.171:.091,i?.696:.469)
        const forward=ramp(t,i?.613:.409,i?.90:.69)
-       ay=mix(ground,.165,lift)
-       ay=mix(ay,ankle,ramp(t,i?.769:.588,i?.936:.744))
+       // The lip defines hand height. The landing may be a step higher.
+       ay=mix(ground,.165-min(0,drop),lift)
+       ay=mix(ay,ankle-drop,ramp(t,i?.769:.588,i?.936:.744))
        az=mix(start+home,i?-.331:-.438,ramp(t,0,.231))
        az=mix(az,finish+home,forward)
        ax+=s*.011*pulse(t,.16,.322,i?.612:.385,i?.894:.561)

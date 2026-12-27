@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {compile} from '../src/content/compiler'
-import {checkCommand,HEIGHT,EYE} from '../src/kernel/protocol'
+import {checkCommand,HEIGHT,EYE,RADIUS} from '../src/kernel/protocol'
 import {lowHeight,lowEye} from '../src/systems/stance'
 
 await ready()
@@ -14,6 +14,17 @@ const tunnel=()=>new World(compile([{file:'room',data:{schema:1,id:'room',map:'r
   {id:'room.beam',name:'横梁',p:[0,1.44,0],body:{mode:'fixed',shape:'box',size:[8,.42,3.6]}}
 ]}}],'room'))
 
+test('a shoulder alongside a beam clears its edge, a shoulder under it cannot stand',()=>{
+  const w=tunnel()
+  try{
+    // The controller stops just over a millimetre off the side face.
+    const p=w.physics
+    p.resizeActor([0,.012,3],lowHeight)
+    assert.equal(p.overhead([0,.012,1.8+RADIUS+.0012],HEIGHT),null)
+    assert.equal(p.overhead([0,.012,1.8+RADIUS-.008],HEIGHT),'room.beam')
+    assert.equal(p.overhead([0,.012,1.6],HEIGHT),'room.beam')
+  }finally{w.dispose()}
+})
 test('crouch is a real resizing of a foot-anchored capsule, not a crouch through the ceiling',()=>{
   const w=tunnel(),t=tunnel()
   try{

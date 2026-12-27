@@ -78,13 +78,23 @@ function wallpaper(){
   return map
 }
 
+// The rigid housing never deforms. Many visitors can be in a room without
+// ever taking out their phones. Only a visible or painted display needs a
+// canvas, and each reader owns its contents, illumination and pocket cut.
+let housing:T.BufferGeometry|undefined
+let readers=0
+
 export function phoneShell(){
-  const g=shell(),map=wallpaper()
+  const g=housing??=shell()
+  readers++
+  let released=false
+  const screen:{value:T.CanvasTexture|null}={value:null}
+  const surface=()=>released?null:(screen.value??=wallpaper())
   const material=new T.MeshStandardMaterial({vertexColors:true,roughness:.34,metalness:.43})
   const reveal=new T.Vector4(0,1,0,1),power={value:0}
   material.customProgramCacheKey=()=>'handset-housing'
   material.onBeforeCompile=s=>{
-    Object.assign(s.uniforms,{wakeMap:{value:map},wakePower:power,aperture:{value:reveal}})
+    Object.assign(s.uniforms,{wakeMap:screen,wakePower:power,aperture:{value:reveal}})
     s.vertexShader='varying vec3 device;\n'+s.vertexShader
       .replace('#include <begin_vertex>','#include <begin_vertex>\n device=position;')
     s.fragmentShader=`
@@ -127,14 +137,23 @@ export function phoneShell(){
   const mesh=new T.Mesh(g,material)
   mesh.name='handset'
   mesh.receiveShadow=true
+  mesh.onBeforeRender=()=>{surface()}
   const display={
-    get revision(){return map?.version??0},
+    get revision(){return screen.value?.version??0},
     paint(draw:(canvas:HTMLCanvasElement)=>void){
+      const map=surface()
       if(!map)return
       draw(map.image as HTMLCanvasElement)
       map.needsUpdate=true
     },
-    snapshot(){return (map?.image as HTMLCanvasElement|undefined)?.toDataURL()}
+    snapshot(){return (surface()?.image as HTMLCanvasElement|undefined)?.toDataURL()}
   }
-  return {mesh,power,reveal,display,dispose(){g.dispose();material.dispose();map?.dispose()}}
+  return {mesh,power,reveal,display,dispose(){
+    if(released)return
+    released=true
+    if(--readers===0){housing=undefined;g.dispose()}
+    material.dispose()
+    screen.value?.dispose()
+    screen.value=null
+  }}
 }

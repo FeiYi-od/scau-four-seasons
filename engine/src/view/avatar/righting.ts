@@ -14,9 +14,9 @@ export type Righting={
   progress:number
 }
 
-/** The rider stands on the low side, facing the bike. When it fell to
- * the right, the front wheel is on the rider's right. On the left it is
- * mirrored. Grip centres include steering. Seat coordinates refer to the
+/** Stand facing the selected side of the bike. A nearly vertical frame
+ * may be steadied from either side, so use the approach side for the
+ * hands. Grip centres include steering. Seat coordinates refer to the
  * top of the saddle, so move the supporting hand to its near edge. */
 export function rightingPose(bar:Vec,saddle:Vec,axis:Vec,barSide:-1|1,contact:number,progress:number,farGrip?:Vec):Righting{
   const n=norm(axis)||1

@@ -2,7 +2,8 @@
 // Contact ownership lives in fixed simulation steps. A skipped draw cannot
 // move a planted shoe or lose a step sound.
 import {approach,clamp,delta,local,off,type Ground} from './ground'
-import {gaitAt,takes} from './locomotion'
+import {cadence} from '../../src/systems/stride'
+import {campusScale,gaitAt,takes} from './locomotion'
 import type {Person} from './sim'
 const dt=1/60
 const smooth=(x:number)=>clamp(x)**2*(3-2*clamp(x))
@@ -23,12 +24,31 @@ export class Stride{
   supportLag=0
   private previousY=NaN
   private shift=.034
+  get contactShift(){return this.shift}
   private run=0
   private spread=.078
   private centre=-.129
   private progress=0
   private stop=0
   private next=1
+  // Return the push-off foot, not the knee that travels forward. A
+  // braking or running foot can still be on its way to the next plant
+  // when the button arrives. Predict the loading part of the wind-up.
+  supportForJump(a:Person,windup:number):0|1{
+    if(a.speed<.5||this.mode==='idle'||this.mode==='air')return a.nextJump
+    const cycle=Math.max(.5,2*this.length)
+    const beat=this.phase+this.shift+windup*.34*a.speed/cycle
+    const local=(i:number)=>(beat+.5*i+1)%1
+    for(const side of [0,1] as const){
+      const pin=this.feet[side]
+      if(pin.valid&&pin.locked&&local(side)<Math.min(this.duty,pin.duty))return side
+    }
+    // Both soles can be free at a sprint. Select the closest stance
+    // centre instead of selecting a preferred leg on every launch.
+    const centre=this.duty*.5
+    const error=(i:number)=>Math.abs(((local(i)-centre+1.5)%1)-.5)
+    return Math.abs(error(0)-error(1))<.024?a.nextJump:error(0)<error(1)?0:1
+  }
   reset(){this.previousY=NaN;this.supportLag=0;for(const p of this.feet)p.locked=p.valid=p.prepared=false;this.speed=0;this.turn=0;this.progress=this.stop=this.launch=this.braking=this.pivot=this.direction=0}
   advance(a:Person,g:Ground,walked:number,strike:(foot:number)=>void){
     const turn=isFinite(this.previousYaw)?delta(a.yaw-this.previousYaw):0
@@ -46,6 +66,7 @@ export class Stride{
     const pivot=this.turn>.19&&speed<1.1
     this.mode=pivot?'pivot':speed<.08?this.progress>0?'stop':'idle':
       a.crouch>.43?'crouch':speed>3.4?'run':'walk'
+    if(this.progress===0&&a.runout)this.speed=speed
     const old=this.speed
     this.speed=approach(this.speed,Math.min(5.6,Math.max(speed,this.turn*.53)),dt*14)
     if(speed>old+.06&&old<.11)this.launch=.0001
@@ -77,7 +98,11 @@ export class Stride{
     this.progress=approach(this.progress,1,dt*3.91)
     const blend=gaitAt(this.speed/scale)
     const jog=this.jog=blend.jog,run=this.run=this.sprint=blend.run
-    const step=blend.step
+    // Keep the sound event, the loaded heel and the campus capture on
+    // the same fixed clock, including through a walk-to-run acceleration.
+    const side=speed>.28?Math.abs((Math.cos(a.yaw)*a.vx-Math.sin(a.yaw)*a.vz)/speed):0
+    const stride=speed/(2*cadence(speed/campusScale,side))
+    const step=blend.step+(stride-blend.step)*smooth((speed-.36)/.67)*(1-a.crouch)
     this.length=(step+(takes.low.step-step)*a.crouch)*(1-.19*this.turn)*scale
     this.duty=.54-.202*jog-.105*run+.063*a.crouch
     const lastShift=this.shift
@@ -85,7 +110,11 @@ export class Stride{
     this.phase+=lastShift-this.shift
     this.spread=(.078+.034*a.crouch-.021*run)*scale
     this.centre=(-.129-.007*a.crouch+.021*run)*scale
-    if(first){
+    if(first&&a.runout){
+      // The free knee leads. Its heel loads half a cycle away from
+      // the pushing foot, including when the take is reflected.
+      this.phase=(a.jumpFoot?.984:.484)-this.shift
+    }else if(first){
       // Start with one real support. The other shoe departs from its idle
       // placement instead of teleporting into the middle of a swing.
       this.phase=.25-this.shift

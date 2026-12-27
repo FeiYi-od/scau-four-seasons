@@ -31,8 +31,15 @@ function lid(m:Tailor){
   m.block([0,.067,.157],[.086,.021,.007],teal)
 }
 
-export function accessories(){
+function helmetPattern(){
   const helmet=new Tailor()
   lid(helmet)
-  return {helmet:helmet.build()}
+  return helmet.build()
+}
+
+// Keep exactly one unmounted pattern. Each rider still fits a private
+// chin-strap morph, and can release its buffers without affecting others.
+let pattern:ReturnType<typeof helmetPattern>|undefined
+export function accessories(){
+  return {helmet:(pattern??=helmetPattern()).clone()}
 }

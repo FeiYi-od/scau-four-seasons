@@ -6,6 +6,8 @@ export type Answer={label:string;action:string;key:string;variant?:'join'|'other
 export type ExchangeLine={
   speakerId:string;name:string;text:string;cause:number;answers:Answer[]
   defaultAction?:string;aside?:boolean
+  /** Speakers can share one decision while taking turns in a conversation. */
+  choiceGroup?:string
 }
 function set(el:Element,value:string){if(el.textContent!==value)el.textContent=value}
 
@@ -76,11 +78,15 @@ export class Exchange{
       return
     }
     const {name,text,answers,defaultAction}=line
-    const page=line.speakerId+'|'+line.cause+'|'+answers.map(a=>a.key+':'+a.action).join('|')
+    // A new line can change the speaker without changing the decision.
+    // A new invitation or a different list must still reset the selection.
+    const owner=line.choiceGroup===undefined?'person:'+line.speakerId:'group:'+line.choiceGroup
+    const page=owner+'|'+line.cause+'|'+answers.map(a=>a.key+':'+a.action).join('|')
+    const handoff=el.dataset.speaker!==line.speakerId
     const changed=this.first!==page
     const speaking=this.message.querySelector('p')!.textContent!==text
     el.hidden=false
-    if(el.dataset.speaker!==line.speakerId)el.dataset.speaker=line.speakerId
+    if(handoff)el.dataset.speaker=line.speakerId
     el.classList.toggle('small-talk',!!line.aside)
     set(this.message.querySelector('strong')!,name)
     set(this.message.querySelector('p')!,text)
@@ -109,7 +115,7 @@ export class Exchange{
       this.highlight(target)
       if(target&&this.pad())set(target.querySelector('kbd')!,answers[this.choices.indexOf(target)].padLegend??'A')
     }
-    if((changed||speaking)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
+    if((changed||handoff||speaking)&&!matchMedia('(prefers-reduced-motion: reduce)').matches)
       this.message.animate([{opacity:.42,transform:'translateY(3px)'},{opacity:1,transform:'translateY(0)'}],
         {duration:158,easing:'ease-out'})
   }

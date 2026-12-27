@@ -50,6 +50,23 @@ function settle(clip:T.AnimationClip,period:number){
  }
  clip.duration=period
 }
+// Reflect only takes that change stance. In local bone space reflection
+// through the sagittal plane is S R S (S = diag(-1,1,1)), so x remains
+// unchanged on the quaternion and y,z reverse. Never flip the skin,
+// its winding order, the dominant hand or an attached item.
+function otherFoot(take:T.AnimationClip){
+ const tracks=take.tracks.map(track=>{
+   const t=track.clone()
+   t.name=t.name.replace(/^(left|right)/,s=>s==='left'?'right':'left')
+   const width=t.getValueSize()
+   for(let i=0;i<t.values.length;i+=width){
+     if(width===3)t.values[i]=-t.values[i]
+     else{t.values[i+1]=-t.values[i+1];t.values[i+2]=-t.values[i+2]}
+   }
+   return t
+ })
+ return new T.AnimationClip(take.name+'.opposite',take.duration,tracks)
+}
 export function decodeClips(cooked:Cooked){
  const bank:Record<string,T.AnimationClip>={}
  for(const [name,{duration,tracks}] of Object.entries(cooked)){
@@ -57,6 +74,10 @@ export function decodeClips(cooked:Cooked){
    const times=Float32Array.from({length:frames},(_,i)=>i*duration/(frames-1))
    bank[name]=new T.AnimationClip(name,duration,tracks.map(({name,values},i)=>
     i?new T.QuaternionKeyframeTrack(name,times,values):new T.VectorKeyframeTrack(name,times,values)))
+   if(['leap','capture-jump','jump','air','land'].includes(name)){
+     const reflected=otherFoot(bank[name])
+     bank[reflected.name]=reflected
+   }
    if(name==='rest'||name==='idle')settle(bank[name],name==='rest'?4.15:5.64)
  }
  return bank
@@ -256,17 +277,19 @@ export function performer(model:T.Group,bank:Bank){
    const touch=smooth(.61,.995,rise)
    const frame=active?80+31*rise:prepare?58+22*prepare:111+30*land
    const jumpMotion=takeoff+recovering
-   // Bring the split running stride under the pelvis before touchdown.
-   // Input can already be up when both feet reach the same small shelf.
-   const travel=takeoff*smooth(1,3.6,f.speed)*(active?1-smooth(.528,.99,rise):1)
+   // Land with both feet when stopping or stepping onto a shelf. When
+   // running on, hold the last reaching frame until the lead heel loads.
+   const through=active&&f.runout&&!f.hold?smooth(2.46,4.35,f.speed):0
+   const travel=takeoff*smooth(1,3.6,f.speed)*(active?1-(1-.78*through)*smooth(.528,.99,rise):1)
    const jumpScale=jumpMotion>0?1-travel/jumpMotion:1
-   const leapFrame=active?rise<.5?22+rise*24:34+(rise-.5)*32:prepare?12+10*prepare:50+9*land
-   cue('leap',leapFrame/59,travel)
+   const leapFrame=active?rise<.5?22+rise*24:34+(rise-.5)*(32-8*through):prepare?12+10*prepare:50+9*land
+   const side=f.jumpFoot?'.opposite':''
+   cue('leap'+side,leapFrame/59,travel)
    const artistWeight=.215
-   cue('capture-jump',frame/165,jumpScale*jumpMotion*(1-artistWeight))
-   cue('jump',active?.068+rise*.405:prepare*.062,jumpScale*takeoff*(1-hang)*artistWeight)
-   cue('air',clamp(rise-.2),jumpScale*takeoff*(hang-touch)*artistWeight)
-   cue('land',land*.57,jumpScale*(recovering+takeoff*touch)*artistWeight)
+   cue('capture-jump'+side,frame/165,jumpScale*jumpMotion*(1-artistWeight))
+   cue('jump'+side,active?.068+rise*.405:prepare*.062,jumpScale*takeoff*(1-hang)*artistWeight)
+   cue('air'+side,clamp(rise-.2),jumpScale*takeoff*(hang-touch)*artistWeight)
+   cue('land'+side,land*.57,jumpScale*(recovering+takeoff*touch)*artistWeight)
    const scale=f.hold?.kind==='ledge'?clamp((f.vault-.28)/.72):f.vault
    cue('vault',scale,vault)
    sample()
@@ -289,6 +312,12 @@ export function performer(model:T.Group,bank:Bank){
        turn[name].slerp(overlay.nodes[name].quaternion,accent)
      }
      nodes.hips.position.x+=overlay.nodes.hips.position.x*accent*.56
+   }
+   const recoverArms=through*smooth(.16,.97,f.touch??0)
+   if(recoverArms>0){
+     // Draw the open arms back into the running swing during descent.
+     overlay.cue('run',.43+.052*recoverArms+(f.jumpFoot?.5:0),1);overlay.sample()
+     for(const name of joints)if(/Arm|Shoulder|Hand/.test(name))turn[name].slerp(overlay.nodes[name].quaternion,.69*recoverArms)
    }
    const wave=smooth(0,.163,f.wave)*(1-smooth(.82,1,f.wave))*(1-f.carry)*(1-vault)
    if(wave>0){
@@ -391,6 +420,17 @@ export function performer(model:T.Group,bank:Bank){
        if(target.distanceToSquared(foot)>.0000000001)solve(s,low)
      }
    }
+   // Two-foot jumps stay compact. Let the unweighted knee come up
+   // slightly sooner at low speeds, then reunite both shoes before impact.
+   if(active&&!f.hold&&!f.departure&&!f.falling&&f.jumpFoot!==undefined&&f.speed<3.6){
+     const lift=smooth(.01,.34,rise)*(1-smooth(.54,.93,rise))*(1-smooth(1,3.6,f.speed))
+     if(lift>.001){
+       const knee=sides[1-f.jumpFoot]
+       fk(knee);target.copy(foot)
+       target.y+=.092*lift;target.z+=.093*lift
+       solve(knee)
+     }
+   }
    if(f.hold&&gathered&&!airborneApproach&&f.vault<.069){
      const k=1-smooth(0,.069,f.vault)
      for(const j of gatherArms)j.q.slerp(j.saved,k)
@@ -410,12 +450,13 @@ export function performer(model:T.Group,bank:Bank){
      }
      for(const [i,s] of sides.entries()){
        const shoe=turn[s+'Foot']
-       const k=smooth(i?.073:0,entry+(i?.12:0),u)*(1-smooth(f.hold.fall?exit-(i?.01:.15):i?.648:.552,1,u))
-       const swing=rot.setFromEuler(roll.set(i?.48:.11,0,i?-.035:.035,'YXZ'))
+       const trailing=i===(f.jumpFoot??0)
+       const k=smooth(trailing?.073:0,entry+(trailing?.12:0),u)*(1-smooth(f.hold.fall?exit-(trailing?.01:.15):trailing?.648:.552,1,u))
+       const swing=rot.setFromEuler(roll.set(trailing?.48:.11,0,i?-.035:.035,'YXZ'))
        shoe.slerp(swing,k)
        turn[s+'Toes'].slerp(swing,k)
        fk(s)
-       target.set(i?-.09:.09,(i?.138:.109)-sole(shoe),i?-.255:.092)
+       target.set(i?-.09:.09,(trailing?.138:.109)-sole(shoe),trailing?-.255:.092)
        target.lerp(foot,1-k)
        solve(s)
      }
