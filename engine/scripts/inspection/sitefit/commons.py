@@ -14,8 +14,9 @@ import numpy as np
 
 from decks import GRAIN, profile
 from fixed import Model, read, require, write
+from landscape_kit import ASPHALT as STREET_ASPHALT
 
-TURF, RUBBER, MINERAL, ASPHALT, BANK = 4, 5, 6, 7, 8
+TURF, RUBBER, MINERAL, ASPHALT, BANK = 4, 5, 6, STREET_ASPHALT['deck'], 8
 # Keep authored joints, crest/corner marks, threshold strips and planter rims.
 # Axes are in game XZ. This is the same .094 rad turn as the stadium frame.
 TRACK = 'hstrack-track-0'
@@ -39,10 +40,10 @@ SURFACES = {
     'hsarch-613986242-0': (0, {MINERAL: '978067 ceb890 c6ad88 987f6f'}),
 }
 for key in ('hsyard', 'hslane', 'hscourts', 'hsnorth', 'hsactivity'):
-    SURFACES[key+'-road_mesh-0'] = (0, {ASPHALT: '202426'})
+    SURFACES[key+'-road_mesh-0'] = (0, {ASPHALT: ' '.join(STREET_ASPHALT['authorLinear'])})
 # The lower court's former east mesh is now textured by the #48 quay
 # material. Do not stack the procedural grain on the authored asphalt.
-SURFACES['hsyard-east-mesh'] = (0, {ASPHALT: '202426'})
+SURFACES['hsyard-east-mesh'] = (0, {ASPHALT: ' '.join(STREET_ASPHALT['authorLinear'])})
 for plot in ('693383725','912254646','912254647'):
     SURFACES[f'hstrack-court{plot}-0'] = (.094, {RUBBER: '173e2e 093f52'})
 
@@ -57,7 +58,11 @@ def select(part, styles):
     for kind, values in styles.items():
         # The sloped aprons turn through 15 degrees at the two landings.
         limit = {MINERAL:.96, ASPHALT:.94, BANK:.24}.get(kind,.99)
-        up = (n[:,1] > limit*slope) & (n[:,1] > .001)
+        # The ramp check is angular. A short, upward cut in a signed
+        # carriageway still closes the seam even below 5 cm². Keep the
+        # area floor for decorative flecks on other surface families.
+        floor = 2e-6 if kind == ASPHALT else .001
+        up = (n[:,1] > limit*slope) & (n[:,1] > floor)
         match = up & np.isin(ink,[int(v,16) for v in values.split()]).all(axis=1)
         require(match.any() and not take[match].any(), part.node['name']+' finish not found or duplicated')
         take[match] = kind

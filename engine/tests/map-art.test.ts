@@ -246,3 +246,97 @@ test('art / a long mobile planting bed loads at its edges and reuses buffers acr
   assert.equal(root.children.length,0)
   base.dispose()
 })
+
+test('flight / reject old terrain, mixed captures and wrongly assigned endpoints even with matching WSP',async()=>{
+  const {readFileSync}=await import('node:fs')
+  const {staleFlight}=await import('../scripts/inspection/sitefit/flightSource')
+  const load=(key:string)=>JSON.parse(readFileSync('content/authoring/'+key+'.json','utf8'))
+  const base=load('overflight'),near=load('flight-regions')
+  assert.equal(staleFlight(def,base,near),undefined)
+  assert.equal(staleFlight(def,base),undefined) // An overview can be installed on its own.
+  const last=def.atlas!.layers!.at(-1)!.path
+  const changed={...base,layers:{...base.layers,[last]:'a'.repeat(64)}}
+  assert.equal(staleFlight(def,changed,near),'layers')
+  if(s.layers?.relief?.entries){
+    const changed=structuredClone(near)
+    const oldCode={...base.code,'huijing_pits.py':'a'.repeat(64)}
+    assert.equal(staleFlight(def,{...base,code:oldCode},near),'huijing_pits.py')
+    const [one,other]=changed.tiles
+    one.sha256=other.sha256;one.bytes=other.bytes
+    assert.equal(staleFlight(def,base,changed),'sector pair')
+    assert.equal(staleFlight(def,{...base,sha256:'a'.repeat(64)},near),'sector pair')
+    assert.equal(staleFlight(def,base,{...near,pair:undefined}),'sector pair')
+    const fields=['historyHall','inlays','channel','tributary','poyangTrim','zhuming','huijingPits','gradeJoins','roadWelds']
+    if(s.layers.relief.entries.sites.has('relief-steps-205495144'))fields.push('yuquanTrim')
+    const annex=s.layers.cuts?.sites.find(c=>c.site==='center-info-building'&&c.asset==='infobldg')
+    if(annex&&def.models.infobldg?.sha256===annex.sha256){
+      const {digest}=await import('../src/authoring/storage')
+      assert.equal(base.projection.infoLouvers,digest(annex.render))
+      fields.push('infoLouvers')
+    }
+    const dingying=s.layers.cuts?.sites.find(c=>c.site==='center-dingying'&&c.asset==='dingying')
+    if(dingying&&def.models.dingying?.sha256===dingying.sha256){
+      const {digest}=await import('../src/authoring/storage')
+      assert.equal(base.projection.dingyingRoof,digest(dingying.render))
+      fields.push('dingyingRoof')
+    }
+    for(const field of fields){
+      assert.match(base.projection[field],/^[a-f0-9]{64}$/)
+      const stale={...base,projection:{...base.projection,[field]:'a'.repeat(64)}}
+      assert.equal(staleFlight(def,stale,near),'projection')
+    }
+    assert.match(base.projection.adminHall,/^[a-f0-9]{64}$/)
+    const stale={...base,projection:{...base.projection,adminHall:'a'.repeat(64)}}
+    assert.equal(staleFlight(def,stale,near),'projection')
+  }
+  const altered=(file:string)=>({...base,inputs:{...base.inputs,[file]:'0'.repeat(64)}})
+  assert.equal(staleFlight(def,altered('scene/capture.json'),near),'ordered capture')
+  assert.equal(staleFlight(def,altered('scene/forest.f32'),near),'scene/forest.f32')
+  assert.equal(staleFlight(def,base,{...near,source:changed}),'sectors.layers')
+  assert.equal(staleFlight(def,base,{...near,source:altered('scene/visible.bin')}),'sectors.inputs')
+  const tiles=structuredClone(near.tiles)
+  tiles[0].places.push(tiles[1].places[0])
+  assert.match(staleFlight(def,base,{...near,tiles})!,/^sector destination /)
+  assert.match(staleFlight(def,base,{...near,tiles:near.tiles.slice(1)})!,/^missing destination /)
+})
+
+test('flight / both generated Qilin spans use the exact indexed roadway, rails and stripe pigments',async()=>{
+  if(!s.layers?.relief?.entries)return
+  const {flightInputs}=await import('../src/adapters/artSources')
+  const {addCrossings}=await import('../src/view/crossings')
+  const scene=new T.Scene(),paint=new T.ShaderMaterial()
+  addCrossings(s.roads!,scene,def.atlas,paint)
+  const {cells}=flightInputs(def)
+  assert.equal(scene.children.length,2)
+  const parts=scene.children.map(obj=>(obj as T.Mesh).geometry)
+  let at=cells.length-parts.reduce((n,g)=>n+g.index!.count/3*40,0)
+  assert.ok(at>0)
+  for(const g of parts){
+    const pos=g.getAttribute('position'),ink=g.getAttribute('ink')
+    let roads=0,edges=0
+    for(let i=0;i<g.index!.count;i++){
+      const k=g.index!.getX(i)
+      for(let j=0;j<3;j++,at+=4)assert.equal(cells.readFloatLE(at),pos.getComponent(k,j))
+      if(i%3!==2)continue
+      if(ink.array[4*k+3]===5)roads++
+      else edges++
+      for(let j=0;j<4;j++)assert.equal(cells[at++],ink.array[4*k+j])
+    }
+    assert.ok(roads>0&&edges>0)
+    g.dispose()
+  }
+  paint.dispose()
+  assert.equal(at,cells.length)
+})
+
+test('art / a dry asphalt reference resolves to the signed GLB nodes and shared road recipe',()=>{
+  const row=get({id:'path.asphalt'}).items[0]
+  assert(row&&row.assets.includes('zijingspan')&&row.assets.includes('hslane'))
+  assert.equal(row.uses.find(u=>u.id==='zijingspan')?.count,11436)
+  const bridge=get({id:'model.zijingspan'}).items[0]
+  const {street}=bridge.detail as {street:{sha256:string;sourceParts:{recipe:string;definition:string;sourceFaces:number}[]}}
+  assert.equal(street.sha256,def.models.zijingspan.sha256)
+  assert.equal(street.sourceParts.length,4)
+  assert(street.sourceParts.every(n=>n.recipe.endsWith('street_decks.py')&&n.definition.endsWith('streetDecks.json')))
+  assert.equal(street.sourceParts.reduce((n,p)=>n+p.sourceFaces,0),11436)
+})

@@ -1,6 +1,13 @@
 // SPDX-License-Identifier: MIT
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {mkdirSync,mkdtempSync,rmSync,writeFileSync} from 'node:fs'
+import {tmpdir} from 'node:os'
+import {dirname,join} from 'node:path'
+import {gzipSync} from 'node:zlib'
+import {drawingInputs} from './impact.sources.mjs'
+import {axes,roadImpact} from './impact.roads.mjs'
 import {compareLayer,compareRoads,resolveCorners} from './assembly-impact.mjs'
 import {plan,report,reuseImpact} from './impact.mjs'
 
@@ -96,4 +103,145 @@ test('a catalogue string, unknown path or ambient filename cannot inject CI comm
   const result=plan({...opts,models:[evil],paths:[build,'models/file\n::warning::x']})
   const memo=report(result)
   assert(!memo.includes('::')&&!memo.includes('<tag>'))
+})
+
+const digest=b=>createHash('sha256').update(b).digest('hex')
+const bytes=obj=>Buffer.from(JSON.stringify(obj))
+const geo='src/campus/terrain74/inputs/geo/base.json',nav='engine/public/campus/navigation.bin.gz'
+const entries='game/roads/huashan-entries.json'
+const box=[-1600,-1152,1600,832]
+
+function stage(roads=[],input={}){
+  const body=bytes({roads}),n=Buffer.alloc(4)
+  n.writeUInt32LE(body.length)
+  const packet=gzipSync(Buffer.concat([n,body]))
+  const registry={'engine/content/campus/atlas.json':{navigation:{sha256:digest(packet),bytes:packet.length}},...input}
+  return p=>p===nav?packet:Object.hasOwn(registry,p)?bytes(registry[p]):null
+}
+
+test('signed drawing inputs retain author and material evidence, not guessed same-name matches',t=>{
+  const root=mkdtempSync(join(tmpdir(),'impact-'))
+  t.after(()=>rmSync(root,{force:true,recursive:true}))
+  const write=(p,b)=>{mkdirSync(dirname(join(root,p)),{recursive:true});writeFileSync(join(root,p),b)}
+  const path='src/districts/a/east/ground.py',other='src/districts/b/west/ground.py'
+  const config='src/districts/a/east/config.py'
+  const input=digest('base'),payload=digest('model')
+  write(path,'changed');write(other,'base');write(config,'base')
+  const file='content/authoring/districts/east.json.gz'
+  const record={schema:1,id:'east',glbSHA256:payload,sources:{[config]:input},materials:['grass','stone'],
+    objects:['floor','floor'].map((role,i)=>({role,source:'ground.py',sha256:input,materials:[i],draw:[{faces:12}]}))}
+  const body=gzipSync(bytes(record))
+  write('engine/'+file,body)
+  const drawing={model:payload,role:'drawing',source:'author · src/districts/a/east',site:'east',
+    file:{path:file,bytes:body.length,sha256:digest(body)}}
+  const m=model('east',[1,2,3,4],null,payload)
+  m.detail.sourcePages=[drawing]
+  const paths=[path,other,config]
+  const links=drawingInputs(root,paths,[m])
+  const result=plan({...opts,paths,models:[m],drawings:links})
+  assert.deepEqual(result.unresolved,[other])
+  const [trial]=result.trials
+  assert.equal(trial.status,'source-only')
+  assert.deepEqual(trial.changedInputs,[path])
+  assert.equal(trial.evidence.find(e=>e.path===config).how,'sha256')
+  const proof=trial.evidence.find(e=>e.path===path).drawings[0]
+  assert.deepEqual([proof.sourceHash,proof.actual,proof.objects,proof.faces],[input,digest('changed'),2,24])
+  assert.deepEqual(proof.materials,['grass','stone'])
+  drawing.source='unscoped'
+  assert.deepEqual(drawingInputs(root,[other,path],[m]),[])
+  write('engine/'+file,bytes({}))
+  assert.throws(()=>drawingInputs(root,paths,[m]),/Stale drawing/)
+})
+
+test('same-way old and new declarations, active axis, neighbours and flight windows stay distinct',()=>{
+  const id='hs.walk.d02.1',line=[id,'',2,'footway',[[8,10],[10,12]]]
+  const input=x=>({[entries]:{walksEN:{'d02.1':[[x,-2],[x+1,-4]],unchanged:[[0,1],[2,3]]}}})
+  const files={prior:stage([line],input(-33)),latest:stage([line],input(61)),revision:'base'}
+  const roads=roadImpact(files,[entries],[],box)
+  const result=plan({...opts,paths:[entries],roads})
+  assert.equal(result.surfaces.length,1)
+  const [row]=result.surfaces
+  assert.equal(row.status,'source-only')
+  assert.deepEqual(row.previous,row.current)
+  assert.deepEqual(row.inputs,[{path:entries,previous:[-33,2,-32,4],current:[61,2,62,4]}])
+  assert.deepEqual(row.box,[-47,-12,76,27])
+  assert.deepEqual(row.trialArgs,['--box','-47','-12','76','27','--border','0'])
+  assert.deepEqual(row.sectors,['east','north'])
+  assert.deepEqual(row.neighbours,['corner','house'])
+  assert.equal(result.gaps[0].reason,'check-export')
+})
+
+test('a context tunnel and campus bridge can have the same way, without sharing a navigation axis',()=>{
+  const road=(x,tags,id=5)=>({id,part:0,xy:[[x,1],[x+4,3]],tags,width_m:2})
+  const survey={roads:[road(2,{bridge:'yes',layer:'1'})],
+    context_roads:[road(100,{tunnel:'yes',foot:'no',layer:'-1'}),road(12,{},400487951)]}
+  const roads=[['5.0','',2,'path',[[2,-1],[6,-3]]],['400487951.0','',2,'service',[[12,-1],[16,-3]]]]
+  const files={latest:stage(roads,{[geo]:survey}),prior:()=>null}
+  const [bridge,tunnel,tea]=roadImpact(files,[geo],[],box).surfaces
+  assert.equal(bridge.layer,'1')
+  assert.equal(bridge.scope,'roads')
+  assert.deepEqual(bridge.box,[-13,-18,21,14])
+  assert.equal(tunnel.scope,'context_roads')
+  assert.equal(tunnel.foot,'no')
+  assert.equal(tunnel.layer,'-1')
+  assert.equal(tunnel.current,null)
+  assert.deepEqual(tunnel.box,[85,-18,119,14])
+  assert.equal(tea.scope,'context_roads')
+  assert.deepEqual(tea.current,[11,-4,17,0])
+})
+
+test('Huashan bends and paths use EN, links and road cards use XZ; changed world signatures are rejected',()=>{
+  const d={ways:[7],pavement:{'7.0':4},lampsEN:{},detours:{},bendsEN:{'7.0':[[3,7],[6,8]]},
+    pathsEN:{s:['7.0',null,2,[[1,7],[3,8]]]},approaches:{t:['7.0',[[3,-8],[4,-2]]]}}
+  const result=axes('game/roads/huashan.json',bytes(d))
+  assert.deepEqual(result.get('way.7.0').bounds,[1,-10,8,-5])
+  assert.deepEqual(result.get('way.hs.path.s').bounds,[0,-9,4,-6])
+  assert.deepEqual(result.get('way.hs.link.t').bounds,[3,-8,4,-2])
+  const path='engine/content/authoring/roads/qnsouth.json'
+  const row={id:'road.qnsouth',kind:'road',detail:{way:'7.0',resources:['path.edge'],layers:{'campus/site.bin.gz':'test'}}}
+  const files={prior:()=>null,latest:stage([],{[path]:{id:'qnsouth',way:'7.0',width:2,straight:[[0,-2],[3,-4]]}})}
+  const [s]=roadImpact(files,[path],[row],box).surfaces
+  assert.deepEqual(s.box,[-15,-19,18,13])
+  assert.deepEqual(s.projections[0].resources,['path.edge'])
+  assert.deepEqual(s.projections[0].layers,['campus/site.bin.gz'])
+  const bad=p=>p===nav?Buffer.from('stale'):files.latest(p)
+  assert.throws(()=>roadImpact({...files,latest:bad},[path],[],box),/navigation/)
+})
+
+test('removed axis retains its old bounds, out-of-frame work cannot emit a trial command',()=>{
+  const before=stage([['3.0','',2,'path',[[1,2],[11,4]]]])
+  const after=stage([['8.0','',2,'path',[[11,7],[1700,4]]]])
+  const roads=roadImpact({prior:before,latest:after,revision:'base'},[nav],[],box)
+  const [old,unplaced]=plan({...opts,paths:[nav],roads}).surfaces
+  assert.equal(old.status,'retired')
+  assert.deepEqual(old.box,[-14,-13,26,19])
+  assert.equal(unplaced.trialArgs,null)
+  assert.equal(unplaced.reason,'outside-frame')
+  assert.equal(roads.gaps[0].reason,'grid-and-portals')
+})
+
+test('removed regions without an old catalogue are retained beside moved and unidentified layer entries',()=>{
+  const path='engine/public/campus/bank.bin.gz'
+  const delta=compareLayer(path,{regions:{house:[-36,0,-20,9],former:[31,1,36,3]},models:{missing:'old'}},
+    {regions:{house:[5,2,12,14]}})
+  const result=plan({...opts,paths:[path],delta})
+  assert.deepEqual(result.trials.map(r=>[r.asset,r.status,r.extent]),[
+    ['former','retired',[17,-13,50,17]],['house','assembled',[-50,-14,26,28]]])
+  assert.deepEqual(result.gaps,[{path,asset:'missing',reason:'unknown-model'}])
+})
+
+test('street palette and frontage recipes identify possible neighbours without claiming a new install',()=>{
+  const kit='engine/src/content/landscape-kit.json',recipe='scripts/inspection/sitefit/floor.py'
+  const models=[{kind:'road',id:'road.a',detail:{way:'3.0',resources:['path.edge']}},
+    {kind:'apron',id:'apron.a',detail:{recipe}}]
+  const street=colour=>stage([['3.0','',2,'service',[[1,2],[11,4]]]],{[kit]:{finishes:[],streets:[colour]}})
+  const files={prior:street('a'),latest:street('b'),revision:'base'}
+  const paths=[kit,'engine/'+recipe]
+  const roads=roadImpact(files,paths,models,box)
+  const result=plan({...opts,models,paths,roads})
+  assert.equal(result.surfaces.length,1)
+  assert.equal(result.surfaces[0].status,'source-only')
+  assert.deepEqual(result.surfaces[0].inputs.map(i=>i.path),paths)
+  assert.deepEqual(result.unresolved,[kit])
+  assert.equal(result.gaps[0].reason,'shared-palette')
 })

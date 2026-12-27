@@ -4,6 +4,7 @@
 import unittest
 from copy import deepcopy
 from pathlib import Path
+from tempfile import TemporaryDirectory
 
 import numpy as np
 from review_relief import changed_cells
@@ -11,7 +12,7 @@ from street_access import ties
 from street_clearance import constraints, lower
 from street_fixtures import bind, depot_lamp
 from street_grade import patch
-from survey import ROOT, read
+from survey import ROOT, read, write
 from west_course import ribbon
 
 
@@ -31,7 +32,64 @@ class Street(unittest.TestCase):
 
     def test_street_access_keeps_authored_bays_and_fails_on_changed_inputs(self):
         entrance = read(Path(__file__).with_name("west_course.json"))["entrance"]
-        content = ROOT / "engine/content"
+        # The ramp was retired; its signed checkpoint is still used by old
+        # saves. Re-create the pre-ramp input as in priorSurvey(), without
+        # applying a historical edit to the new 12/13 stair and apron.
+        current = ROOT / "engine/content"
+        (revision,) = [
+            row["reliefHistory"]["revision"]
+            for row in read(current / "campus/checkpoints.json")
+            if "revision" in row.get("reliefHistory", {})
+        ]
+        plan = revision["access"]
+        anchors = {p["id"]: p["p"] for p in plan["adjacent"]}
+        anchors[plan["arrival"]] = plan["before"][0]
+        units = {u["key"]: u for u in read(current / "vehicles/commuter.json")["units"]}
+        entities = [e for e in read(current / "packs/campus.hsroads.json")["entities"] if e["id"] in anchors]
+        self.assertEqual(
+            {e["id"]: e["p"] for e in entities},
+            {
+                "huashan.lowsteps": [-1106.4, -1.878, -388.32],
+                "huashan.westgarden": [-1116, -2.114, -405.56],
+                "huashan.shore": [-1109, -1.88174, -380.6],
+            },
+        )
+        self.assertTrue(all(e["anchor"]["travel"] and not e.get("body") for e in entities))
+        branches = [
+            r for r in read(current / "campus/parking.json")["branches"] if r["key"].startswith("hs-067-")
+        ]
+        self.assertEqual(["walk.fleet.commuter." + r["key"] for r in branches], plan["paths"])
+        # hs1113/install.py moved only the shared approach, then lowered
+        # the original aisle by 2.05 m. All sixteen boarding pairs remain.
+        approach = [
+            [-1112.54, -1.9595, -383.52],
+            [-1110.12, -1.922, -388.2],
+            [-1106.0217, -1.862, -388.34],
+            [-1102.2818, -1.802, -388.35],
+            [-1097.7006, -1.74, -388.35],
+            [-1092.15, -1.73, -388.1],
+            [-1089.2, -1.73, -384.4002],
+            [-1086.7, -0.53, -384.4065],
+            [-1085.53, -0.53, -384.4083],
+        ]
+        prior = []
+        for branch, key in zip(branches, plan["paths"], strict=True):
+            path = [revision["points"][i] for i in revision["paths"][key]]
+            self.assertEqual(path[:4], plan["after"][1:])
+            self.assertEqual(path[4], plan["before"][-1])
+            self.assertEqual(branch["points"], approach + [[x, round(y - 2.05, 3), z] for x, y, z in path[9:]])
+            bike = units[branch["key"]]
+            self.assertEqual(branch["points"][-2:], [bike["entry"], bike["approach"]])
+            prior.append(dict(branch, points=plan["before"][1:] + path[5:]))
+        tmp = TemporaryDirectory()
+        self.addCleanup(tmp.cleanup)
+        content = Path(tmp.name)
+        (content / "packs").mkdir()
+        (content / "campus").mkdir()
+        write(
+            content / "packs/campus.hsroads.json", {"entities": [dict(e, p=anchors[e["id"]]) for e in entities]}
+        )
+        write(content / "campus/parking.json", {"branches": prior})
 
         def original(points):
             return points[:, 1] - 0.013
@@ -39,7 +97,11 @@ class Street(unittest.TestCase):
         def active(points):
             return original(points) - np.arange(len(points))[::-1] * 0.13
 
+        with self.assertRaisesRegex(ValueError, "changed approach"):
+            ties(entrance, current, original, active)
         result = ties(entrance, content, original, active)
+        self.assertEqual(result["before"], plan["before"])
+        self.assertEqual(result["paths"], plan["paths"])
         self.assertEqual(len(result["paths"]), 16)
         self.assertEqual(len(result["after"]), len(result["before"]) - 1)
         self.assertEqual(result["after"][3][0], result["before"][0][0])

@@ -12,6 +12,7 @@ RASTER = (
     "overflight.cpp",
     "overflight.py",
     "grade_models.py",
+    "huijing_pits.py",
     "section.py",
     "fixed.py",
 )

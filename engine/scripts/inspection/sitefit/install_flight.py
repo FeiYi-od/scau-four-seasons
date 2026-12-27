@@ -11,6 +11,16 @@ def checked(cond,reason):
 def read(p):return json.loads(p.read_bytes())
 def digest(v):return sha256(v).hexdigest()
 
+def pair(plate,source,tiles):
+    """Bind the two outputs from one capture, including rows reused by content."""
+    inputs=plate['inputs']
+    # Arrays keep this encoding identical to flightSource.ts, independent of
+    # object key order and whitespace in either human-readable receipt.
+    rows=[[r[k] for k in ('file','box','places','bytes','sha256')] for r in tiles]
+    fields=[plate['sha256'],plate['scale'],source['scale'],
+            inputs['scene/capture.json'],inputs['scene/visible.bin'],rows]
+    return digest(json.dumps(fields,ensure_ascii=False,separators=(',',':')).encode())
+
 def verify(path,r,geometry):
     raw=path.read_bytes()
     checked(len(raw)==r['bytes'] and digest(raw)==r['sha256'],'Changed aerial output '+path.name)
@@ -21,7 +31,7 @@ def verify(path,r,geometry):
             n+4+h['heightBytes']+h['albedo']==len(d),'Invalid aerial payload '+path.name)
     return raw
 
-def install(base,detail,target):
+def plan(base,detail,target):
     book=target/'content/authoring'
     assets=target/'public/campus'
     atlas=read(target/'content/campus/atlas.json')
@@ -51,10 +61,14 @@ def install(base,detail,target):
         if file=='overflight':known[assets/'overflight.bin.gz']=data['sha256']
         else:
             for r in data['tiles']:known[assets/'flight'/r['file']]=r['sha256']
+    # The pre-entrance release has no signed building projection or pair.
+    if 'historyHall' in a['projection'] or 'pair' in d:
+        checked(d.get('pair')==pair(a,d['source'],d['tiles']),'Changed flight pair')
     ids=set()
     for r in d['tiles']:
         f=r['file']
-        checked(re.fullmatch(r'sector--?\d+--?\d+\.bin\.gz',f) and not ids.intersection(r['places']),'Bad sector '+f)
+        checked(re.fullmatch(r'sector--?\d+--?\d+\.bin\.gz',f) and r['places'] and
+                len(r['places'])==len(set(r['places'])) and not ids.intersection(r['places']),'Bad sector '+f)
         ids.update(r['places'])
         k=assets/'flight'/f
         checked(k not in edits,'Duplicate sector '+f)
@@ -65,14 +79,22 @@ def install(base,detail,target):
         if p.exists():checked(digest(p.read_bytes())in (known.get(p),digest(edits[p])),'Untracked edit '+str(p))
     edits[book/'overflight.json']=(base/'overflight.json').read_bytes()
     edits[book/'flight-regions.json']=(detail/'regions.json').read_bytes()
+    return edits,known.keys()-edits.keys()
+
+
+def install(base,detail,target):
+    edits,retired=plan(base,detail,target)
+    for p in edits:
+        checked(not p.with_suffix(p.suffix+'.part').exists(),'Interrupted write '+str(p))
     for p,v in edits.items():
         p.parent.mkdir(exist_ok=True,parents=True)
         if not p.exists()or p.read_bytes()!=v:
             temp=p.with_suffix(p.suffix+'.part')
             checked(not temp.exists(),'Interrupted write '+str(temp))
             temp.write_bytes(v);temp.replace(p)
-    print(len(d['tiles']),'sectors,',len(ids),'anchors,',sum(r['bytes']for r in d['tiles']),'bytes')
-    for p in known.keys()-edits.keys():print('Inspect retired sector:',p)
+    tiles=read(detail/'regions.json')['tiles']
+    print(len(tiles),'sectors,',sum(len(r['places']) for r in tiles),'anchors,',sum(r['bytes'] for r in tiles),'bytes')
+    for p in sorted(retired):print('Inspect retired sector:',p)
 
 if __name__=='__main__':
     p=argparse.ArgumentParser()

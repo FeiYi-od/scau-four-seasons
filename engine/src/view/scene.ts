@@ -84,7 +84,7 @@ import {VertexLight} from './vertexLight'
 import {Partitions} from './partitions'
 import {Precipitation} from './precipitation'
 import {Finish} from './finish'
-import {cornerScale} from './projection'
+import {cornerScale,witnessAtHead} from './projection'
 import {Sky} from './sky'
 import {createWater} from './water'
 import {BadmintonCamera} from './badmintonCamera'
@@ -1387,7 +1387,7 @@ export class View{
       cam.position.fromArray(eye);cam.lookAt(...target)
       if(this.witness.roll)cam.rotateZ(this.witness.roll)
       cam.fov=fov;cam.updateProjectionMatrix()
-      this.activePlayer.firstPerson(false);cam.updateMatrixWorld()
+      this.activePlayer.firstPerson(witnessAtHead(this.activePlayer.rig.head,cam));cam.updateMatrixWorld()
       return
     }
     if(this.orbit){
@@ -1464,6 +1464,7 @@ export class View{
         for(const child of this.scene.children)if(child.visible)child.updateMatrixWorld(true)
         this.scene.matrixWorldAutoUpdate=false
       }
+      this.water?.prepareReflection(this.renderer,this.camera)
       if(this.water?.throughWater)this.water.render(this.renderer,this.camera)
       else if(this.finish)this.finish.render(this.renderer,this.scene,this.camera,this.contactShading,this.sky)
       else this.renderer.render(this.scene,this.camera)

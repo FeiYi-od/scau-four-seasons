@@ -32,8 +32,8 @@ export function campus(trial:boolean){
   const pack=buildAscent()
   if(!inputs.some(r=>r.file===authorPack.file))inputs.push({...authorPack,data:pack.pack})
   const def=compile(inputs,'campus')
-  const assembled=def.atlas?.layers?.find(l=>l.path===pack.proof.ref.path)
-  if(assembled&&assembled.sha256!==pack.proof.ref.sha256)throw Error('ascent-stale')
+  const assembled=def.atlas?.layers?.find(l=>l.path===pack.mounted.path)
+  if(assembled&&assembled.sha256!==pack.mounted.sha256)throw Error('ascent-stale')
   if(!assembled){
     def.atlas={...def.atlas!,layers:pack.atlas.layers}
     registerSurface(def,pack.data)

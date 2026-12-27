@@ -1,0 +1,75 @@
+name: 五山单点试装
+run-name: 单点试装 · ${{ github.sha }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      kind:
+        description: 资产选 asset，旅行点选 at
+        type: choice
+        required: true
+        default: asset
+        options: [asset, at]
+      target:
+        description: 当前分支已装配的 ID，例如 eastapproach 或 campus.liuyi
+        type: string
+        required: true
+        default: eastapproach
+
+permissions:
+  contents: read
+
+# This manual job must never cancel a contribution or start the full QA chain.
+concurrency:
+  group: wushan-site-intake
+  cancel-in-progress: false
+
+jobs:
+  intake:
+    name: 试烘焙一处地点并核对道路来源
+    if: github.ref_type == 'branch' && !startsWith(github.ref, 'refs/heads/gh-readonly-queue/')
+    runs-on: ubuntu-24.04
+    timeout-minutes: 10
+    env:
+      OPENBLAS_NUM_THREADS: '1'
+      OMP_NUM_THREADS: '1'
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          ref: ${{ github.sha }}
+          persist-credentials: false
+          sparse-checkout-cone-mode: false
+          sparse-checkout: |
+            /engine/
+            /tools/ci/site_intake.py
+            /tools/ci/test_site_intake.py
+            /tools/site_patch/finish_tags.py
+            /src/campus/terrain74/requirements.txt
+            /src/campus/terrain74/inputs/geo/base.json
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - name: 核对本次提交和工件范围
+        run: |
+          test "$(git rev-parse HEAD)" = "$GITHUB_SHA"
+          python3 -IB tools/ci/test_site_intake.py
+      - run: npm --prefix engine ci --ignore-scripts --no-audit --no-fund
+      - name: 安装已锁定的地形工具依赖
+        run: |
+          python3 -I -m pip install --only-binary=:all: -r src/campus/terrain74/requirements.txt Pillow==13.0.0
+      - name: 复核本次装配
+        id: intake
+        run: python3 -IB tools/ci/site_intake.py
+      - name: 保存网页和可复查的来源
+        if: ${{ !cancelled() && steps.intake.outputs.ready == 'true' }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: site-intake-${{ github.sha }}-${{ github.run_attempt }}
+          path: ${{ runner.temp }}/site-intake/
+          retention-days: 3
+          compression-level: 3
+          if-no-files-found: error

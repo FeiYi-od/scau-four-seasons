@@ -4,12 +4,17 @@ import type {Roads} from '../content/roads'
 import {vadd,delta} from '../kernel/math'
 import type {Vec} from '../content/schema'
 import {Shape} from './grounds/shape'
+import {bridgeCuts} from './grounds/channel'
+import {crossingDeck,wearingCourse} from './grounds/crossingDeck'
+import type {Atlas} from '../content/surface'
 
 // Short missing asphalt spans only. The same survey samples generate the
 // side barriers, road-mask cut and geometry. No broad water exemption.
-export function addCrossings(roads:Roads,scene:T.Scene){
+export function addCrossings(roads:Roads,scene:T.Scene,atlas?:Atlas,paint?:T.Material){
   for(const {id,sides:[left,right],width} of roads.meta.crossings){
     const batch=new Shape()
+    const cuts=bridgeCuts(id,atlas)
+    if(cuts)crossingDeck(batch,left,right,width,cuts)
     const point=(i:number,t:number,lift:number):Vec=>
       vadd(vadd(left[i],delta(right[i],left[i]),t),[0,lift,0])
     for(let i=1;i<left.length;i++){
@@ -19,7 +24,7 @@ export function addCrossings(roads:Roads,scene:T.Scene){
         batch.quad(base,base+1,base+2,base+3)
       }
       // Split into strips to preserve crossfall, especially on the wider span.
-      for(let j=0;j<6;j++)ribbon(j/6,(j+1)/6,.009,.009,0x737876)
+      if(!cuts)for(let j=0;j<6;j++)ribbon(j/6,(j+1)/6,.009,.009,0x737876)
       for(const t of [0,1]){
         const d=(t?1:-1)/width
         ribbon(t,t,-.375,.078,0x90948f)
@@ -32,7 +37,22 @@ export function addCrossings(roads:Roads,scene:T.Scene){
         }
       }
     }
-    const mesh=new T.Mesh(batch.geometry(false),new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
+    const geometry=batch.geometry(false)
+    const shared=cuts&&paint
+    if(shared){
+      // Use the same weathered road shader and the same lamps all the
+      // way across. Road, kerbs and rails still share a single draw.
+      const shades=geometry.getAttribute('color'),ink=new Uint8Array(shades.count*4)
+      const colour=new T.Color()
+      for(let i=0;i<shades.count;i++){
+        const hex=colour.fromBufferAttribute(shades,i).getHex()
+        ink[i*4]=hex>>16;ink[i*4+1]=hex>>8;ink[i*4+2]=hex
+        ink[i*4+3]=hex===wearingCourse?5:0
+      }
+      geometry.deleteAttribute('color')
+      geometry.setAttribute('ink',new T.BufferAttribute(ink,4,true))
+    }
+    const mesh=new T.Mesh(geometry,shared??new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide}))
     mesh.name='campus.crossing.'+id
     mesh.receiveShadow=true
     scene.add(mesh)

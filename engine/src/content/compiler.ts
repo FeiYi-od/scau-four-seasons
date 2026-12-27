@@ -79,11 +79,11 @@ export function readPacks(inputs:Input[]){
 // A single additive relief layer may carry the parent map's approvals
 // forward. Recompute that exact parent from the current simulation first:
 // a new road, rule, entity or another layer must not inherit this route.
-type ApprovedCheckpoint=NonNullable<Input['upgrades']>[number]&{terracesOnly?:true}
+type ApprovedCheckpoint=NonNullable<Input['upgrades']>[number]&{terracesOnly?:true;entriesOnly?:true}
 function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,source?:SourceAccess):ApprovedCheckpoint[]{
   // A content row must prove its original map. It cannot select which
   // parts of the signed terrain revision to apply to that map.
-  if(rows.some(r=>Object.hasOwn(r,'terracesOnly')||Object.hasOwn(r,'bankOnly')))throw Error('invalid-checkpoint-mode')
+  if(rows.some(r=>['terracesOnly','bankOnly','entriesOnly'].some(k=>Object.hasOwn(r,k))))throw Error('invalid-checkpoint-mode')
   const routes=rows.filter(r=>r.relief!==undefined&&r.to===out.compatibility)
   if(!routes.length){
     if(rows.some(r=>r.priorRelief!==undefined&&r.to===out.compatibility))throw Error('missing-checkpoint-relief')
@@ -148,13 +148,33 @@ function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,sourc
   const priorKey=(access:SourceAccess,sha256:string,stack=layers)=>simulationKey({...out,...access,atlas:{...archive,layers:[
     ...stack,{...atlas.layers!.at(-1)!,sha256}
   ]}})
+  // Entries are additive to an already surveyed, terraced campus. The
+  // actual packet pins its predecessor. A checkpoint row cannot claim
+  // a finished court just by setting a mode flag or omitting a digest.
+  const previous=layer.spec.entries?.previous
+  if(layer.spec.entries&&(!inherited||!layer.spec.terraces||!previous||
+    rows.filter(r=>r.to===out.compatibility&&r.priorRelief===previous).length!==1))
+    throw Error('invalid-checkpoint-entry-parent')
   return rows.map(row=>{
     if(row.to===parent&&row.relief===undefined&&row.priorRelief===undefined)return {...row,to:route.to,relief:route.relief}
+    // The pre-resurvey playable save has the old parking layout AND
+    // the old steps. Its 16 bays were checked against priorSurvey above.
+    if(previous&&revision&&row.to===route.to&&row.from.length===1&&row.from[0]===revision.from)
+      return {...row,relief:route.relief,entriesOnly:true}
     if(row.priorRelief===undefined||row.to!==out.compatibility)return row
     if(row.relief!==undefined||!layer.spec.restoreBank?.length||typeof row.priorRelief!=='string'||
        !/^[0-9a-f]{64}$/.test(row.priorRelief)||!Array.isArray(row.from)||row.from.length!==1||
        inherited&&Object.keys(row).some(k=>!['from','to','priorRelief'].includes(k)))
       throw Error('invalid-checkpoint-previous-relief')
+    if(row.priorRelief===previous){
+      // A preceding entry packet belongs to the current survey, not the
+      // historic street reconstruction used for older bank-only releases.
+      const immediate=simulationKey({...out,atlas:{...atlas,layers:[
+        ...atlas.layers!.slice(0,-1),{...atlas.layers!.at(-1)!,sha256:previous}
+      ]}})
+      if(row.from[0]!==immediate)throw Error('invalid-checkpoint-entry-parent')
+      return {from:row.from,to:row.to,relief:route.relief,entriesOnly:true}
+    }
     if(row.from[0]===priorKey(before,row.priorRelief))return {...inherited,...row,relief:route.relief}
     if(inherited&&after&&row.from[0]===priorKey(after,row.priorRelief)){
       const approved={...inherited,to:row.to,from:row.from}
@@ -1106,7 +1126,8 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
     }
     out.upgrades??=[]
     out.upgrades.push({from:[...item.from],...item.relief&&{relief:item.relief},...item.priorRelief&&{bankOnly:true},
-      ...item.terracesOnly&&{terracesOnly:true},...item.bridgeRefit&&{bridgeRefit:item.bridgeRefit},...refit&&{refit:structuredClone(refit)},...added?.length&&{introduced:[...added]},...item.repark&&{repark:structuredClone(item.repark)},
+      ...item.terracesOnly&&{terracesOnly:true},...item.entriesOnly&&{entriesOnly:true},
+      ...item.bridgeRefit&&{bridgeRefit:item.bridgeRefit},...refit&&{refit:structuredClone(refit)},...added?.length&&{introduced:[...added]},...item.repark&&{repark:structuredClone(item.repark)},
       ...ground&&{onGroundChange:structuredClone(ground)},
       ...newPlayers&&{newPlayers:[...newPlayers]},...repost&&{repost:structuredClone(repost)},
       ...retired&&{retiredOffer:structuredClone(retired)},...room&&{retiredRoom:structuredClone(room)},

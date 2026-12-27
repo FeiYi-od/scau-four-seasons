@@ -138,6 +138,11 @@ class Roots:
         points = []
         for i, row in enumerate(self.rows):
             gap = self.dy[i]
+            if planter := row.get("planter"):
+                source = self.source[i]
+                if (not source or source[0] != "wsp" or source[1:5] != planter["address"]
+                        or not np.isfinite(gap) or abs(gap) > 0.001):
+                    raise ValueError("planter no longer on signed soil: " + row["id"])
             points.append(
                 {
                     "id": row["id"],
@@ -178,6 +183,14 @@ def matched(scene, index, fixed):
         or assets["layers"] != [q[0] for q in layers]
     ):
         raise ValueError("tree sources do not match the captured world")
+    # Captures with and without WestGrade share the same world and layer
+    # hashes. Verify the actual instance tape at tree-roots.ts precision.
+    rows = [r for r in data["rows"] if r["basis"] in ("forest", "boundary")]
+    forest = np.fromfile(scene / "forest.f32", "<f4").reshape(-1, 6).astype(float)
+    expected = [[*r["p"], r["scale"], r["height"], r["code"]] for r in rows]
+    if (len(rows) != data["summary"]["forest"] or [r["row"] for r in rows] != list(range(len(rows)))
+            or not np.array_equal(np.floor(forest * 10000 + .5) / 10000, expected)):
+        raise ValueError("tree instances do not match the captured grade")
     return data, assets
 
 

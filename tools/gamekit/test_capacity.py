@@ -118,7 +118,7 @@ class Pages(unittest.TestCase):
         return subprocess.check_output(["git", "-c", "user.name=Tests", "-c", "user.email=test@example.org",
                                         "-c", "commit.gpgSign=false", *args], cwd=self.root).decode().strip()
 
-    def publish(self, i):
+    def publish(self, i, compressed=False):
         script = b"never execute " + bytes([i])
         engine = "engine."+runtime.sha(script)[:12]+".js"
         self.write(engine, script)
@@ -130,15 +130,59 @@ class Pages(unittest.TestCase):
         version = str(i)*64
         path = "maps/campus."+version[:12]+"."+"f"*12+".json"
         world = json.dumps(dict(version=version, id="campus", atlas=dict(pages=[[0]*10+[len(raw), tag]]))).encode()
+        if compressed:
+            path, world = runtime.world_payload(json.loads(world), True)
         self.write(path, world)
         ref = {"bytes": len(world), "sha256": runtime.sha(world)}
         manifest = dict(schema=1, maps=dict(campus=dict(path=path, version=version)), files={path: ref})
         html = ('<script type="application/json" id="wushan-build">'+json.dumps(manifest)+'</script>'
                 +f'<script src="./{engine}" integrity="sha256-{sri}"></script>')
+        if compressed:
+            html += '<link rel="preload" href="./'+path+'">'
         self.write("play.html", html.encode())
         self.git("add", ".")
         self.git("commit", "-qm", str(i))
         return self.git("rev-parse", "HEAD"), {engine, tile, path}
+
+    def test_packed_map_keeps_wsp_selection_and_pack_authoring(self):
+        original = runtime.Release(self.root)
+        self.assertTrue(original.path.endswith(".json"))
+        revision, _ = self.publish(3, True)
+        release = runtime.Release(self.root)
+        self.assertIsNotNone(retire.MANAGED.fullmatch(release.path))
+        self.assertTrue(release.path.endswith(".json.gz"))
+        same, data, _ = release.assemble(release.world)
+        self.assertEqual((same, data), (release.path, (self.root / same).read_bytes()))
+        changed = dict(release.world, version="4"*64, title="华山 < 地图")
+        path, content, html = release.assemble(changed)
+        self.assertEqual((path, content), runtime.world_payload(changed, True))
+        self.assertNotIn(release.path, html.decode())
+        self.assertIn(f'href="./{path}"', html.decode())
+        self.assertEqual(runtime.GameIndex(html.decode(), lambda _: content).world, changed)
+        with self.assertRaisesRegex(ValueError, "完整性"):
+            runtime.GameIndex(html.decode(), lambda _: content[:-1])
+        info = dict(commit=revision, **release.verify())
+        with patch.object(runtime, "PROJECT", self.root.as_uri()):
+            folder = runtime.acquire(info, self.base/"packed")
+            self.assertEqual(runtime.Release(folder).verify(), release.verify())
+        self.assertEqual(set(release.pages), {s for s in release.files if s.startswith("campus/pages/")})
+
+    def test_packed_map_rejects_truncated_joined_or_excess_output(self):
+        v = "b"*64
+        m = {"id": "campus", "version": v}
+        path, content = runtime.world_payload(m, True)
+        self.assertEqual(runtime.read_world(path, content, v), m)
+        for b in (b"", b"invalid", content[:-1], content+content, content+b"tail"):
+            name = "maps/campus."+v[:12]+"."+runtime.sha(b)[:12]+".json.gz"
+            with self.assertRaises(ValueError):
+                runtime.read_world(name, b, v)
+        with self.assertRaisesRegex(ValueError, "路径"):
+            runtime.read_world(path, content, "c"*64)
+        with patch.object(runtime, "WORLD_LIMIT", 8):
+            with self.assertRaisesRegex(ValueError, "预算"):
+                runtime.read_world(path, content, v)
+            with self.assertRaisesRegex(ValueError, "预算"):
+                runtime.world_payload(m, True)
 
     def test_remote_cache_has_exact_files(self):
         with patch.object(runtime, "PROJECT", self.root.as_uri()):

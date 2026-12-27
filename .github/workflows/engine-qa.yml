@@ -12,7 +12,11 @@ on:
         type: boolean
         default: false
       terrain:
-        description: 验证装配版地表、门槛、落点与双向通行
+        description: 验证地形生成工具、装配版地表、门槛、落点与双向通行
+        type: boolean
+        default: false
+      pair:
+        description: 用同一坐标框比较合并前后的全校地面开口
         type: boolean
         default: false
       arena:
@@ -23,7 +27,9 @@ on:
       art:
         value: ${{ jobs.engine.outputs.art }}
       terrain:
-        value: ${{ jobs.engine.outputs.terrain }}
+        value: ${{ jobs.terrain.outputs.terrain }}
+      pair:
+        value: ${{ jobs.terrain.outputs.pair }}
       static:
         value: ${{ jobs.engine.outputs.static }}
       browser:
@@ -33,13 +39,80 @@ permissions:
   contents: read
 
 jobs:
+  # Run alongside the site build. No Blender scene, elevation archive or
+  # credentials are needed for the public geometry and installed-world tests.
+  terrain:
+    name: 地形生成、入口与通行
+    if: inputs.terrain || inputs.pair
+    runs-on: ubuntu-24.04
+    timeout-minutes: 25
+    outputs:
+      terrain: ${{ steps.terrain.outcome }}
+      pair: ${{ steps.pair.outcome }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1
+        with:
+          fetch-depth: 2
+          persist-credentials: false
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0
+        with:
+          python-version: '3.12'
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38
+        with:
+          node-version: '22'
+          package-manager-cache: false
+      - run: npm --prefix engine ci --ignore-scripts --no-audit --no-fund
+      - name: 安装公开几何测试所需依赖
+        run: |
+          python3 -I -m pip install --only-binary=:all: -r src/campus/terrain74/requirements.txt Pillow==13.0.0
+      - name: 验证地形生成器
+        id: geometry
+        run: python3 -I tools/ci/terrain.py geometry
+      - name: 从投稿后的实装原件试烘道路、草边和入口
+        if: inputs.pair
+        env:
+          OPENBLAS_NUM_THREADS: '1'
+        run: |
+          python3 -B tools/terrain_survey/rebuild_bindings.py \
+            --seed --verify --out "$RUNNER_TEMP/ground-seed"
+      - name: 检查新增开口、穿草、路网接点及近远景铺装
+        if: inputs.pair
+        id: pair
+        env:
+          BASE: ${{ inputs.art_base }}
+        run: |
+          set -euo pipefail
+          [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+          git cat-file -e "$BASE^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$BASE"
+          python3 -IB engine/scripts/inspection/sitefit/review_pair.py --base "$BASE" --head HEAD \
+            --out "$RUNNER_TEMP/ground-pair" --actions --streets
+      - name: 保留两版开口坐标和远景路面来源
+        if: ${{ !cancelled() && inputs.pair }}
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
+        with:
+          name: ground-pair-${{ github.sha }}
+          path: |
+            ${{ runner.temp }}/ground-seed/bindings.json
+            ${{ runner.temp }}/ground-pair/summary.json
+            ${{ runner.temp }}/ground-pair/overlap.json
+            ${{ runner.temp }}/ground-pair/before/voids.json
+            ${{ runner.temp }}/ground-pair/after/voids.json
+            ${{ runner.temp }}/ground-pair/after/course-survey.json
+            ${{ runner.temp }}/ground-pair/*/road-links.json
+            ${{ runner.temp }}/ground-pair/*/paving-colour.json
+          retention-days: 3
+          if-no-files-found: ignore
+      - name: 核对装配后的地面、门阶、落点及双向通行
+        id: terrain
+        if: ${{ !cancelled() && steps.geometry.outcome == 'success' && inputs.terrain }}
+        run: python3 -I tools/ci/terrain.py world
+
   engine:
     name: 从源码编译并实测桌面和触屏入口
     runs-on: ubuntu-24.04
     timeout-minutes: 20
     outputs:
       art: ${{ steps.art.outcome }}
-      terrain: ${{ steps.terrain.outcome }}
       static: ${{ steps.site.outcome }}
       browser: ${{ steps.browser.outcome }}
     steps:
@@ -63,10 +136,6 @@ jobs:
           node --test scripts/siteGzip.test.mjs scripts/inspection/library/preview-cache.test.mjs
           node --test scripts/qa/walk-report.test.mjs
           node --import tsx --test --test-concurrency=2 tests/{interaction,roots,map-zhanguan,event-addon,admission,admission-tuning,player-identity,workshop,contributions,sensor-order}.test.ts
-      - name: 已装配地形、落点、过桥和岸线回放
-        id: terrain
-        if: inputs.terrain
-        run: python3 -I tools/ci/terrain.py world
       - name: 美术来源、预览完整性与离线浏览
         id: art
         if: inputs.art

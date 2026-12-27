@@ -18,7 +18,7 @@ from runtime import GAME, GameIndex, Release, regular
 # Identities are a narrower set than all the files copied to the public site.
 # In particular, do not infer expiry from an extension, a timestamp or a directory.
 MANAGED = re.compile(
-    r"engine\.[a-f0-9]{12}\.js|maps/campus\.[a-f0-9]{12}\.[a-f0-9]{12}\.json"
+    r"engine\.[a-f0-9]{12}\.js|maps/campus\.[a-f0-9]{12}\.[a-f0-9]{12}\.json(?:\.gz)?"
     r"|motion/[A-Za-z0-9_.-]+\.[a-f0-9]{12}\.gz"
     r"|models/lights\.[a-f0-9]{16}\.bin\.gz"
     r"|models/[\w.-]+\.[a-f0-9]{12}\.(?:bin|gz)"

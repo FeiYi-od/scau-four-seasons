@@ -29,7 +29,7 @@ export const waterFragment=rainUniforms+rangeFog+/* glsl */`
 varying vec3 surface;
 uniform sampler2D waveMap,bedMap,reflectionMap;
 uniform vec3 sunDir,lightColor,zenith;
-uniform float lightPower,day,cloud,depth,carved;
+uniform float lightPower,day,cloud,depth,bedReach;
 uniform vec4 bedUV;
 uniform vec2 flow;
 uniform mat4 reflectionProjection;
@@ -128,7 +128,7 @@ void main(){
   float mu=clamp(dot(eye,n),0.,1.);
   float shadowing=shadow(d);
   vec3 ray=reflect(-eye,n);
-  float shallow=carved>.5?textureLod(bedMap,(p-bedUV.xy)*bedUV.zw,0.).r*6.375:depth;
+  float shallow=bedReach>0.?textureLod(bedMap,(p-bedUV.xy)*bedUV.zw,0.).r*6.375:depth;
   float shelf=exp(-max(.0,shallow+longWave.z*.062)*1.4);
   float edge=1.-smoothstep(.04,.25,shallow+midWave.z*.25);
   vec3 mud=vec3(.135,.206,.161);
@@ -148,6 +148,12 @@ void main(){
   // Transmission fades with the optical path. The actor and real objects
   // below the surface remain visible through shallow water.
   float transmission=(.10+.446*shelf)*smoothstep(.01,.46,mu)*(1.-fresnel)*(1.-foam);
+  // Only the local lake bed has geometry. Blend to the continuous depth
+  // field before the view ray can reach its moving edge, even at a slant.
+  if(bedReach>0.){
+    float path=d+depth/max(.001,eye.y);
+    transmission*=1.-smoothstep(.55*bedReach,bedReach,path);
+  }
   writeWater(water,transmission,rangeFog(d));
 }`
 

@@ -5,6 +5,9 @@ import {entityLayout} from '../systems/layout'
 import type {WorldDef,Entity,Vec,Activity,Quat} from '../content/schema'
 import {envelope} from '../content/lathe'
 import {strokeAt} from '../systems/swimming'
+import {onCoping} from './copingFoot'
+import {onCourtEdge} from './courtFoot'
+import {yuquanShoulder} from './yuquanUpgrade'
 import {playerSensorPoint} from './zones'
 import {History,matches,type Fact,type Origin} from './events'
 import {COURTYARD_CAR,DT,HZ,REST_TICKS,EYE,G,HEIGHT,RADIUS,checkCommand,rest,type Vehicle,type Cmd,type Request,type TravelState,type Save,type Position,type Recording} from './protocol'
@@ -47,6 +50,7 @@ import {advanceWeather,fairWeather,tractionLoss,type Climate,type Season} from '
 import {Rhythm} from '../systems/rhythm/session'
 import {actorDecision,actorState,type ActorContext} from '../systems/actor'
 import {upgrade,recoverApron,recoveryBay,refreshZones,type RestoreOptions} from './upgrade'
+import {parkAtEntries} from './entryUpgrade'
 import {Applications} from '../systems/apps'
 import {openingStride,stride} from '../systems/stride'
 import {advanceFacing,face,handYaw} from '../systems/facing'
@@ -229,6 +233,7 @@ export class World{
     if(initial)this.actor.water=initial
     for(const d of this.doors)this.state.gates[d.id]={fraction:0,mode:d.slide!.manual?'closed':'auto',until:-1,dir:0,blocked:null}
     for(const r of this.rides)this.state.vehicles[r.id]={...r.ride!.pedals&&{crank:0},yaw:r.yaw??0,speed:0,steer:0,odometer:0,wheelTravel:0,frontTravel:0,support:1,steerRate:0,roll:0,pitch:r.ride!.parkPitch??0,side:1,lastBell:-90}
+    parkAtEntries(this)
     if(def.packs.includes('campus.collection'))this.state.collection=startCollection(ents)
     // New game only. Treat these like parked vehicles already moved in
     // play. The saved transforms still win unconditionally in load().
@@ -991,7 +996,14 @@ export class World{
     const physics=this.physics
     physics.ensure(dest.p)
     const float=physics.waterAt(dest.p),off=a.device?.offhand
-    if(!physics.canStand(dest.p,a.held??undefined,0,off?[off.id]:[])||(!physics.support(dest.p,.28,.34)&&!(float&&float.depth>=1.035)))return 'landing-blocked'
+    if(!physics.canStand(dest.p,a.held??undefined,0,off?[off.id]:[]))return 'landing-blocked'
+    if(!physics.support(dest.p,.28,.34)&&!(float&&float.depth>=1.035)){
+      // Only a previously recorded stance can be supported by the
+      // narrow stone edge. A shared visit still requires a floor.
+      if(dest!==a.returnPoint&&dest!==s.lastSafe)return 'landing-blocked'
+      const ignore=['player',a.held??'',off?.id??'']
+      if(!onCourtEdge(this,dest.p,ignore)&&!yuquanShoulder(this,dest.p,ignore)&&!onCoping(this,dest.p,ignore))return 'landing-blocked'
+    }
     // The hand and its cargo travel as a single assembly. If the destination
     // can't fit both, leave the entire assembly at its original location.
     if(a.held){

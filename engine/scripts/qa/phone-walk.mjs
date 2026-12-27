@@ -155,6 +155,14 @@ async function visit(name,[width,height]){
       const editor=await frame(85,'atelier')
       assert(editor.page==='atelier'&&editor.paused&&!editor.walking)
       assert.equal(await p.evaluate(()=>document.activeElement?.shadowRoot?.activeElement?.dataset.cmd),'exit')
+      // Esc leaves the 3D preview first. Verify that this does not run a
+      // simulation tick before the second Esc takes us back to the closet.
+      const preview=p.locator('canvas.preview:visible')
+      await preview.focus()
+      await key('Escape')
+      assert.equal(await preview.evaluate(c=>c.getRootNode().activeElement?.dataset.cmd),'more')
+      const controls=await frame(3,'editor-controls')
+      assert(controls.page==='atelier'&&controls.paused&&!controls.walking&&controls.tick===editor.tick)
       await key('Escape')
       const after=await frame(20,'return')
       assert(after.page==='closet'&&!after.paused&&after.walking&&after.tick===editor.tick+20)

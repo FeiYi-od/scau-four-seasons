@@ -233,6 +233,25 @@ export class SiteFit{
     for(const [key,q]of edits)this.contact.set(key,q)
   }
   block(page:string,chunk:number){return this.pages.get(page)?.get(chunk)}
+  // A surveyed canopy may have been moved in a previous release. The
+  // fallback still needs that edit while the detailed model is streaming.
+  // Only a verified withdrawal on THIS decode supersedes its old moves.
+  private readonly withdrawn=new WeakMap<Int16Array,{block:Block;offsets:Set<number>}>()
+  withdraw(page:string,chunk:number,drop:Span[],p:Int16Array){
+    const block=this.block(page,chunk)
+    if(!block?.move?.length||!drop.length)return
+    let cursor=0,entry=this.withdrawn.get(p)
+    for(const [offset,source] of block.move){
+      const face=Math.floor(offset/9)
+      while(cursor<drop.length&&face>=drop[cursor][0]+drop[cursor][1])cursor++
+      if(cursor===drop.length)break
+      if(face<drop[cursor][0])continue
+      guard(p[offset]===source)
+      if(!entry)this.withdrawn.set(p,entry={block,offsets:new Set()})
+      guard(block===entry.block&&!entry.offsets.has(offset))
+      entry.offsets.add(offset)
+    }
+  }
   activeSpan([key,first,n]:[string,number,number]):[string,number,number]{
     let before=0
     for(const [i,len]of this.spec.contact.find(r=>r.page===key)?.omit??[]){
@@ -256,12 +275,22 @@ export class SiteFit{
     const b=this.pages.get(page)?.get(chunk)
     if(!b)return
     guard(b.fragment===start&&p.length===b.faces*9&&ink.length===b.faces*12)
-    changes(b.move??[],p.length,i=>p[i])
+    const retired=this.withdrawn.get(p)
+    if(retired){
+      guard(retired.block===b)
+      for(const offset of retired.offsets){
+        const j=offset-offset%9
+        for(let k=3;k<9;k++)guard(p[j+k]===p[j+k%3])
+      }
+      this.withdrawn.delete(p)
+    }
+    const active=retired?b.move!.filter(([i])=>!retired.offsets.has(i)):b.move??[]
+    changes(active,p.length,i=>p[i])
     for(const [first,n,style]of b.finish??[])for(let j=first*12+3;j<(first+n)*12;j+=4){
       guard(!ink[j])
       if(style>100)guard(ink[j-3]===174&&ink[j-2]===170&&ink[j-1]===153)
     }
-    for(const [k,,to]of b.move??[])p[k]=to
+    for(const [k,,to]of active)p[k]=to
     // Keep the face address of every surviving triangle and all parent
     // offsets. Degenerate at the first vertex, never at the page origin.
     for(const [first,n]of b.omit??[])for(let j=first*9;j<(first+n)*9;j+=9){

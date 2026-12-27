@@ -134,11 +134,13 @@ test('road profile / wet bank and both transverse kerbs carry vehicles on the vi
   try{
     const p=w.physics,s=p.stream!.data
     assert(s.alignRoad)
+    // The 2 m roadProfile strip still controls the underlying bank.
+    // On the bridge the tyres ride a separate slate profile (66 faces).
     let peak=0
     for(const z of [302,303,304]){
       for(let x=-366;x<=-304;x++){
         const h=s.roadHeight(x,z)
-        peak=Math.max(peak,Math.abs(h-s.roadHeight(x-1,z)))
+        peak=Math.max(peak,Math.abs(s.height(x,z)-s.height(x-1,z)))
         p.ensure([x,h,z])
         const top=p.support([x,h,z],.55,.6)
         assert(top&&Math.abs(top.y-h)<.015,JSON.stringify({x,z,h,top}))

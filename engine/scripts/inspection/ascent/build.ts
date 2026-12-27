@@ -11,7 +11,7 @@ import {qilinFlights} from './qilin'
 import {flights} from './flights'
 import {r78Flights} from './r78'
 import {encode} from './encode'
-import {SurfaceData} from '../../../src/content/surface'
+import {SurfaceData,type FileRef} from '../../../src/content/surface'
 import type {Pack,Vec} from '../../../src/content/schema'
 
 const geometry='e74b7c7ef72a54c369af5f9863853078583037fc7ad347261bf22000b94cd5f2'
@@ -34,6 +34,20 @@ export const authorPack={
 }
 const area=([a,b,c]:Vec[])=>(b[2]-a[2])*(c[0]-a[0])-(b[0]-a[0])*(c[2]-a[2])
 const sha=(data:Buffer)=>createHash('sha256').update(data).digest('hex')
+
+// Relief binds the exact ordered list of compressed assets. Different
+// gzip encoders can produce the same authored packet. In that case keep
+// the installed reference in its slot but mount the independently rebuilt
+// payload. A new or changed packet has no compatible downstream relief.
+export function ascentStack(base:FileRef[],derived:string|undefined,ref:FileRef,payload:Buffer,load:(r:FileRef)=>Buffer){
+  const prior=base.find(r=>r.path===ref.path)
+  const same=prior&&payload.equals(load(prior))
+  const mounted=same?prior:ref
+  const refs=base.filter(r=>same||r.path!==derived).map(r=>r===prior?mounted:r)
+  if(!prior)refs.push(mounted)
+  return {mounted,refs,packets:refs.map(r=>r===mounted?payload:load(r))}
+}
+
 export function buildAscent(root='.'){
   const apron=authorPack.data
   const {meta,surface}=compileAtlas('content/campus/atlas.json',root)
@@ -85,14 +99,13 @@ export function buildAscent(root='.'){
   const {rows,parts}=encode('ascent',tile,faces)
   const header=Buffer.from(JSON.stringify({schema:1,name:'ascent',contact,geometry,pages:rows,supports:['ascent-training','ascent-bridge',...(extra?['ascent-library','ascent-college','ascent-qilin','ascent-fifth']:[]),...(replacement?.supports??[])]}))
   const size=Buffer.alloc(4);size.writeUInt32LE(header.length)
-  const bytes=gzipSync(Buffer.concat([size,header,...parts]),{level:9})
+  const payload=Buffer.concat([size,header,...parts])
+  const bytes=gzipSync(payload,{level:9})
   const ref={path,bytes:bytes.length,sha256:sha(bytes)}
-  // This is an upstream preview. Relief is signed over the original
-  // ordered stack and cannot be reused after replacing/reordering ascent.
-  const derived=surface.layers.relief?.file.path
-  const refs=meta.layers.filter(l=>l.path!==path&&l.path!==derived)
-  const atlas={...meta,layers:[...refs,ref]}
-  const layers=new ContactLayers(atlas,[...refs.map(r=>gunzipSync(readSpatialAsset(r,root),{maxOutputLength:maxLayerBytes})),gunzipSync(bytes)])
+  const {mounted,refs,packets}=ascentStack(meta.layers,surface.layers.relief?.file.path,ref,payload,
+    r=>gunzipSync(readSpatialAsset(r,root),{maxOutputLength:maxLayerBytes}))
+  const atlas={...meta,layers:refs}
+  const layers=new ContactLayers(atlas,packets)
   // SiteFit installs the surveyed lanes and routing costs on first mount.
   // The cached world already owns them. Start this independent assembly
   // from the same signed navigation bytes so every patch applies once.
@@ -100,7 +113,7 @@ export function buildAscent(root='.'){
   const data=new SurfaceData(gunzipSync(readSpatialAsset(meta.contact,root),{maxOutputLength:96*1048576}),
     roads,surface.cover,surface.finishes,layers)
   const proof={schema:1,source:meta.source,geometry,contact,building,ref,ranges,rows,flights:extra?.evidence,qilin:south?.evidence,r78:replacement?.evidence}
-  return {atlas,data,faces,bytes,proof,pack}
+  return {atlas,data,faces,bytes,proof,pack,mounted}
 }
 if(process.argv[1]&&import.meta.url===pathToFileURL(realpathSync(process.argv[1])).href){
   const [out,root]=process.argv.slice(2)

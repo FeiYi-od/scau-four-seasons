@@ -58,7 +58,18 @@ export function quayVertex(s:SurfaceData,x:number,y:number,z:number,rgb:number){
   const l=rgb===74?h+.194+(y<old-.88?-1.638:y<old-.136?-.232:0):
     h+(rgb===154?.194:rgb===55||rgb===17?.124:rgb===64?.11:.102)
   const f=ease((k-4)/4)*ease((d+7.82)/1.52)
-  return y+(l-y)*f
+  // The contact strip ends at -5.96 m. The outside concrete courses
+  // run on the court grid between the first brick joint and the first
+  // covered bay. Bring the drains and both kerb returns with them.
+  const source=y+(l-y)*f
+  if(s.west?.court&&d< -6.3&&k>19.7&&k<43.7){
+    const edge=ease((-d-6.56)/.925),road=h+.016-.015*edge
+    const top=rgb===154||rgb===74?l-.194+.037:
+      road+(rgb===17?.011:rgb===55?.017:rgb===64?.006:0)
+    const join=ease((k-19.7)/.7)
+    return source+(top-source)*join
+  }
+  return source
 }
 function point(s:SurfaceData,k:number,d:number):P{
   const a=section(k),b=section(k-.33),c=section(k+.33)

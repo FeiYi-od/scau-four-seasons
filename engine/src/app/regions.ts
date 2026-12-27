@@ -90,7 +90,13 @@ export class RegionQueue<T>{
       await this.run(key,controller.signal)
       if(!controller.signal.aborted)this.completed++
     }catch(error){
-      if(!controller.signal.aborted){this.failed++;this.fail(key,error)}
+      if(!controller.signal.aborted){
+        // A page can own several concurrent reads. Promise.all rejects at
+        // the first fault. Cancel the rest before freeing the queue slot.
+        controller.abort()
+        this.failed++
+        this.fail(key,error)
+      }
     }finally{
       if(this.active.get(key)===controller){
         this.active.delete(key)

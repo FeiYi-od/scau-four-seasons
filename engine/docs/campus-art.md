@@ -80,6 +80,8 @@ node scripts/inspection/library/shelf-check.mjs "$out" "$out/proof" --districts
 
 ## 铺装和草地怎样共用一张边界
 
+使用[公共地面材质](../../tools/site_patch/FINISHES.md)导出由 Blender 与引擎共同识别的铺装。按[道路接入流程](../../.agents/skills/wushan-terrain/references/shared-roads.md)查看原件指纹、实装签名、接点和高差。保留既有店招、手绘砖纹与运动场的自有材质。
+
 华山东片的门厅、广场、桥面、西看台和湖岸使用[同一份面清单](../src/adapters/commonsDecks.json)。用[导出脚本](../scripts/inspection/sitefit/commons.py)从实际交付的模型取三角面。保留作者的拼花、砖缝、标线和底色，按面分类添加近处表面纹理，植被也用这些面筛去硬铺装内的草。新增建筑必须同时核对看得见的表面与脚下的碰撞，贴面本身不提供支撑。
 
 在美术库查询条目的 `detail.surfaceFaces` 可查看各材质的三角面数，`detail.definition` 指向定义文件。模型换序后先重做清单，再检查门槛两侧、拼花边界、透水铺装和相邻草坪，勿把一整块包围盒都标成禁草区。复建与偏差见[华山东片](../../docs/model-deviations/huashan-east.md)。

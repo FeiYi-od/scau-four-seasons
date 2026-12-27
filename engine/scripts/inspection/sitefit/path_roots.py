@@ -1,9 +1,9 @@
 # SPDX-License-Identifier: MIT
 """Bake signed, ground-level GLB road footprints for the grass pass.
 
-Supply the survey.ts fixed.json + capture.ts scene/ directory. Only the two
-ground strips emitted by tools/gamekit/road_mesh.py in -road_mesh- batches
-are eligible. Never infer a footprint from a model's rectangular bounds.
+Supply the survey.ts fixed.json + capture.ts scene/ directory. Use only
+the signed Huashan road strips and the two verified eastern pavements.
+Never infer a footprint from a model's rectangular bounds.
 """
 from pathlib import Path
 import argparse
@@ -12,6 +12,8 @@ import numpy as np
 import shapely as sh
 
 from fixed import Model, read
+from east_verges import FLOORS, paving
+from grade_models import apply_grade, mounted_grades
 from parcel_grades import Grade, digest, encode
 from roster import check, unpack
 
@@ -21,13 +23,38 @@ PUB = Path('public')
 APRON = .182
 STRIPS = ((32,36,38),(114,98,79))  # asphalt, footpath in linear RGB bytes
 
+# road_mesh._lake_court is split between two source parcels. Its full-width
+# courses and _observatory_apron's paving and side returns exclude inlays
+# and the vertical skirts below the finished surface.
+COURT = ((147,136,121),)
+FORECOURTS = {'hslake-road_mesh-0': COURT, 'hslane-road_mesh-0': COURT,
+              'hseast-road_mesh-0': ((100,91,77),(104,96,83),(115,106,92))}
 
-def panels(part):
-    if '-road_mesh-' not in part.node['name']:
+# huashan_entries.walk_meshes emits five bands in three colours.
+# squares() blends adjacent paving tiles across some triangles. Reject
+# seams, paint, isolated detailing and side skirts as footprint sources.
+ENTRIES = ((105,78,58),(97,35,23),(161,136,107),
+           (142,136,128),(146,139,128),(149,142,133),(154,142,124),(163,149,130))
+
+
+def panels(part, changes=None, *, court=False):
+    name=part.node['name']
+    if court:
+        palette=FORECOURTS.get(name)
+        if not palette:return
+    elif '-road_mesh-' in name:
+        palette=STRIPS
+    elif name.endswith('-entries-mesh'):
+        palette=ENTRIES
+    else:
         return
+    # Use the mounted walk at the downhill junction. The old pavers were
+    # over 60 cm above grade and would fail the ground-level footprint test.
+    if changes and (court or name.endswith('-entries-mesh')):
+        apply_grade(part,changes,part.resource.row['sha256'])
     check(not part.repeated,'Survey instanced road strips separately')
     ink = np.rint(part.attrib('COLOR_0')[:,:3]*255).astype('i2')
-    mask = np.logical_or.reduce([(ink==c).all(1) for c in STRIPS])
+    mask = np.logical_or.reduce([(ink==c).all(1) for c in palette])
     faces = part.index[mask[part.index].all(1)]
     if not len(faces):
         return
@@ -42,7 +69,11 @@ def outline(p, height):
     v = np.concatenate((p, p.mean(1,keepdims=True)),axis=1).reshape(-1,3)
     dy = (v[:,1]-height(v)).reshape(-1,4)
     keep = (dy.min(1)>-.091)&(dy.max(1)<.25)
-    planes = p[keep][:,:,[0,2]]
+    return pavement_stencil(p[keep])
+
+
+def pavement_stencil(p):
+    planes = p[:,:,[0,2]]
     if not len(planes):return sh.Polygon(), None
     # Import order can change after joining two Blender collections. Use
     # the same ring starts and diagonals when their geometry did not.
@@ -94,9 +125,10 @@ def live_grade(folder):
 
 def bake(folder):
     fixed,grid,layers = live_grade(folder)
+    grades = mounted_grades(read(ATLAS)['layers'],Path('.'))
     files = {r['asset']:r for r in fixed['files']}
     sites = {r['asset']:r for r in fixed['sites']}
-    groups = []
+    groups, courts = [], []
     total = area = 0
     for source in read('content/authoring/huashan/index.json')['sites']:
         key = source['asset']
@@ -106,16 +138,36 @@ def bake(folder):
               site['digest']==row['sha256']==source['glbSHA256'] and
               row['origins']==[site['p']]==[[0,0,0]], 'New placement for '+key)
         model = Model(row)
-        blocks = [p for part in model.parts() if (p:=panels(part)) is not None and len(p)]
-        if not blocks:continue
-        p = np.concatenate(blocks)
-        top, stencil = outline(p,grid.grade)
-        if not stencil:continue
+        changes = grades.get(key,{})
+        blocks = [p for part in model.parts()
+                  if (p:=panels(part,changes.get(part.node['name']))) is not None and len(p)]
+        # Keep stone masks separate. Regrading the co-packed original
+        # streets would remove valid root exclusions on unrelated bends.
+        stones = [p for part in model.parts() if part.node['name'] in FORECOURTS
+                  if (p:=panels(part,changes.get(part.node['name']),court=True)) is not None and len(p)]
+        for patches,target in ((blocks,groups),(stones,courts)):
+            if not patches:continue
+            p = np.concatenate(patches)
+            top, stencil = outline(p,grid.grade)
+            if not stencil:continue
+            total += len(p)
+            area += top.area
+            target.append(dict(site=site['id'],asset=key,sha256=row['sha256'],**stencil))
+    # east_verges checks every tile against the matching support, including
+    # the end of the red walk where the coarse ground grid rises above it.
+    for key in FLOORS:
+        if key not in sites:continue
+        site = sites[key]
+        pits = read('src/view/grounds/huijingPits.json') if key=='huijinggate' else None
+        p = paving(fixed,key,pits)
+        top, stencil = pavement_stencil(p)
+        check(stencil and site['region'],'Missing ground pavement '+key)
         total += len(p)
         area += top.area
-        groups.append(dict(site=site['id'],asset=key,sha256=row['sha256'],**stencil))
+        groups.append(dict(site=site['id'],asset=key,sha256=site['digest'],**stencil))
+    groups.extend(courts)
     check(groups,'Mark the new road materials in the exporter')
-    print(len(groups),'placed assets,',total,'input faces,',round(area,1),'m² before clearance (sum per asset),',
+    print(len(groups),'signed masks,',total,'input faces,',round(area,1),'m² before clearance (sum per asset),',
           sum(len(g['indices'])//3 for g in groups),'mask faces')
     return encode(dict(inset=APRON, roadbed=layers['campus/roadbed.bin.gz'],
                        fit=layers['campus/sitefit.bin.gz'], groups=groups))+b'\n'

@@ -4,6 +4,7 @@ import {createHash} from 'node:crypto'
 import {createWriteStream,mkdirSync,readFileSync,writeFileSync,renameSync,existsSync} from 'node:fs'
 import {once} from 'node:events'
 import {dirname} from 'node:path'
+import {gunzipSync} from 'node:zlib'
 import {siteGzip} from './siteGzip.mjs'
 import {register} from 'tsx/esm/api'
 register()
@@ -126,6 +127,11 @@ for(const map of maps){
   }
   const raw=def.atlas&&readSpatialAsset(def.atlas.geometry)
   const paths={},details={},presentation={},practicals={},surface=def.atlas&&campus(def.atlas,raw)
+  const courses=map==='campus'&&def.atlas?
+    (await import('./campus/roadCells.ts')).roadCells(def,data=>{
+      const bytes=siteGzip(data,{level:dev?2:9})
+      return payload('campus/courses.'+hash(bytes).slice(0,12)+'.gz',bytes)
+    }):undefined
   const profile='content/authoring/campus-art.json'
   const cards=map==='campus'&&existsSync(profile)?JSON.parse(readFileSync(profile,'utf8')):{}
   const vehicleDetails=[...new Set(def.entities.flatMap(e=>e.view?.detailAsset?[e.view.detailAsset]:[]))]
@@ -172,7 +178,7 @@ for(const map of maps){
   const regions=map==='campus'&&def.atlas?.layers?.length&&!process.argv.includes('--eager-sites')?
     (await import('./campus/model-regions.ts')).modelRegions(def)?.filter(r=>r.asset!=='huize'||!fine):undefined
   const mods=communityRules(sourced,map,disabled)
-  manifest.maps[map]={roomProtocol:2,...mods.length&&{mods},title:def.title,version:def.version,paths,details,path,surface,regions,...Object.keys(practicals).length&&{practicals},...Object.keys(presentation).length&&{presentation},
+  manifest.maps[map]={roomProtocol:2,courses,...mods.length&&{mods},title:def.title,version:def.version,paths,details,path,surface,regions,...Object.keys(practicals).length&&{practicals},...Object.keys(presentation).length&&{presentation},
     ...maps.length>1&&{portraits},...guestBodies&&{guestBodies},...vehicleDetails.length&&{vehicleDetails}}
   if(map==='campus'&&def.atlas?.cover){
     // Optional presentation only. Never put aerial art in the physics or save key.
@@ -181,20 +187,27 @@ for(const map of maps){
       const card=JSON.parse(readFileSync(receipt,'utf8'))
       if(card.schema!==1||card.geometry!==def.atlas.geometry.sha256||card.contact!==def.atlas.contact.sha256)
         throw Error('Re-export the relief plate after replacing the source terrain')
-      const aerial=readFileSync('public/campus/overflight.bin.gz')
-      if(aerial.length!==card.bytes||hash(aerial)!==card.sha256)throw Error('Corrupt relief plate')
-      manifest.maps[map].overflight=payload('campus/overflight.'+card.sha256.slice(0,12)+'.bin.gz',aerial)
       const sectors='content/authoring/flight-regions.json'
-      if(existsSync(sectors)){
-        const catalog=JSON.parse(readFileSync(sectors,'utf8'))
-        if(catalog.schema!==1||catalog.source.geometry!==card.geometry||catalog.source.contact!==card.contact)
-          throw Error('Aerial regions do not match the terrain')
-        manifest.maps[map].sectors=catalog.tiles.map(({box,file,bytes,sha256})=>{
-          if(!/^sector-[-0-9]+-[-0-9]+\.bin\.gz$/.test(file))throw Error('Invalid aerial sector')
-          const data=readFileSync('public/campus/flight/'+file)
-          if(data.length!==bytes||hash(data)!==sha256)throw Error('Corrupt aerial sector '+file)
-          return {box,path:payload('campus/flight/'+sha256.slice(0,16)+'.bin.gz',data)}
-        })
+      const catalog=existsSync(sectors)?JSON.parse(readFileSync(sectors,'utf8')):undefined
+      const {staleFlight}=await import('./inspection/sitefit/flightSource.ts')
+      const stale=staleFlight(def,card,catalog)
+      if(stale){
+        if(!dev)throw Error('Rebake campus aerial with the current map: '+stale)
+        console.warn('Omitting stale campus aerial from this development build: '+stale)
+      }else{
+        const aerial=readFileSync('public/campus/overflight.bin.gz')
+        if(aerial.length!==card.bytes||hash(aerial)!==card.sha256)throw Error('Corrupt relief plate')
+        manifest.maps[map].overflight=payload('campus/overflight.'+card.sha256.slice(0,12)+'.bin.gz',aerial)
+        if(catalog){
+          if(catalog.schema!==1||catalog.source.geometry!==card.geometry||catalog.source.contact!==card.contact)
+            throw Error('Aerial regions do not match the terrain')
+          manifest.maps[map].sectors=catalog.tiles.map(({box,file,bytes,sha256})=>{
+            if(!/^sector-[-0-9]+-[-0-9]+\.bin\.gz$/.test(file))throw Error('Invalid aerial sector')
+            const data=readFileSync('public/campus/flight/'+file)
+            if(data.length!==bytes||hash(data)!==sha256)throw Error('Corrupt aerial sector '+file)
+            return {box,path:payload('campus/flight/'+sha256.slice(0,16)+'.bin.gz',data)}
+          })
+        }
       }
     }
     const {bakeFields}=await import('./lighting/bake.ts')
@@ -233,6 +246,22 @@ const modular=maps.includes('campus')
 const nativeDirectory=compact||preview||movementWeb||modular?directory(preview):''
 const catalog=modular?await (await import('./mods.mjs')).buildMods({emit,manifest,def:campusDefinition,disabled}):[]
 const movementNotice=movementWeb?(await import('../next/tools/web.mjs')).webPack(manifest,emit):''
+// Static file hosts cannot be relied on to send Content-Encoding. The
+// resource loader already checks and inflates .gz assets. Give the web
+// directory the compressed identity only, after freezing the standalone
+// manifest. Gameplay, save versions and authoring files keep their IDs.
+if(compact&&!dev&&manifest.maps.campus){
+  const campus=manifest.maps.campus,original=campus.path
+  const data=readFileSync(out+original+'.gz')
+  const ref=manifest.files[original]
+  const restored=gunzipSync(data,{maxOutputLength:ref.bytes})
+  if(restored.length!==ref.bytes||hash(restored)!==ref.sha256)
+    throw Error('Corrupt compressed campus definition')
+  const path='maps/campus.'+campus.version.slice(0,12)+'.'+hash(data).slice(0,12)+'.json.gz'
+  manifest.files[path]=emit(path,data)
+  delete manifest.files[original]
+  campus.path=path
+}
 const worker=compact?await (await import('./contactDelivery.mjs')).contactDelivery(manifest,emit,out,hash):''
 // The same typed-array placement routine is included in the standalone
 // and web clients. File hosts without workers use the cooperative path.

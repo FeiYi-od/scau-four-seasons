@@ -45,7 +45,7 @@ def receipt(out,target,window,book,meta,plate,hits,models,installed):
     cap=meta['trialProjection']
     previous=installed['source']
     require(installed['schema']==1 and 'projection' not in meta,'Regional trial only')
-    report=dict(schema=1,trial=True,focus=target,window=window,geometry=book['geometry'],source=book['source'],
+    report=dict(schema=1,trial=True,world=meta.get('trialWorld'),focus=target,window=window,geometry=book['geometry'],source=book['source'],
                 contact=book['contact'],navigation=meta['navigation'],projection=cap,models=models,
                 layers={r['path']:r['sha256'] for r in meta['layers']},sectors=[])
     report['changes']={}

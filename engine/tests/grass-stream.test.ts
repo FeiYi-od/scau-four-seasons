@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import {GrassGrid} from '../src/view/botany/grass'
+import {GrassGrid,rootInset} from '../src/view/botany/grass'
 import type {SurfaceData} from '../src/content/surface'
 
 function patch(kind:number,rise=0){
@@ -55,4 +55,42 @@ test('grass stream / sliding cells reuse only fixed soil, preserving fresh roots
   assert.equal(collect(field)[0].length,0)
   soil.position.y=.089
   assert.equal(collect(field)[0].length,start[0].length)
+})
+
+test('grass stream / transferred paving preserves the half-weight edge and root clearance in either arrival order',()=>{
+  const data={shape:{tile:32,x:-64,z:-64,step:1},cols:129,pages:new Map(),cell:()=>0,
+    inBounds:()=>true,omitted:()=>false,isWet:()=>false,height:()=>0} as unknown as SurfaceData
+  const eye=new T.Vector3(),field=new GrassGrid(data,32,.25)
+  const view=new T.Frustum().setFromProjectionMatrix(new T.Matrix4().makeScale(.01,.01,.01))
+  const soil=patch(4),ground=patch(100),near=patch(100),road=patch(5)
+  function promote(mesh:T.Mesh){
+    const g=mesh.geometry
+    g.setAttribute('position',new T.BufferAttribute(new Float32Array(g.getAttribute('position').array),3))
+  }
+  for(const mesh of [ground,near]){
+    const p=mesh.geometry.getAttribute('position'),ink=mesh.geometry.getAttribute('ink')
+    for(let i=0;i<p.count;i++)ink.setW(i,p.getX(i)>0?103:100)
+  }
+  promote(ground)
+  promote(road)
+  function collect(...pieces:T.Mesh[]){
+    const out=new T.InstancedBufferAttribute(new Float32Array(4096),4)
+    field.reset(eye)
+    for(const mesh of pieces)field.sample(mesh,mesh!==soil)
+    field.finish()
+    const count=field.collect(out,view,eye)
+    return Array.from({length:count},(_,i)=>[out.getX(i),out.getZ(i)])
+  }
+  const all=collect(soil),verge=all.filter(([x])=>x>rootInset)
+  assert(verge.length>250&&verge.length<all.length*.5)
+  assert.deepEqual(collect(near,soil),verge)
+  assert.deepEqual(collect(soil,ground),verge)
+  assert.deepEqual(collect(ground,soil),verge)
+  assert.deepEqual(collect(ground,soil,near),verge)
+  assert.deepEqual(collect(soil,road),[])
+  assert.deepEqual(collect(soil,patch(103)),all)
+  assert.deepEqual(collect(ground),[])
+  ground.position.y=4
+  assert.deepEqual(collect(soil,ground),all)
+  assert.deepEqual(collect(soil),all)
 })

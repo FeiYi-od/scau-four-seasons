@@ -11,6 +11,7 @@ import {World} from '../src/kernel/world'
 import {ready} from '../src/kernel/physics'
 import {dist,look,vadd} from '../src/kernel/math'
 import {toVehicle,vehicleFoot,vehicleQ} from '../src/systems/riding'
+import {surfaceFor} from '../src/content/surface'
 import {matchesPlace,placeMatcher} from '../src/content/places'
 import {personalFleet} from '../src/ui/vehicles'
 import {designs} from '../scripts/qa/vehicle-designs'
@@ -56,17 +57,44 @@ test('parking / real entities expose the upstream unit, authored slope, asset an
     }
     assert.equal(w.physics.fleet.displaced.size,0)
     assert.equal(personalFleet(w).filter(e=>e.tags?.includes('shared')).length,0)
+    const corrected=new Set<string>()
+    if(surfaceFor(def)?.layers?.relief?.entries?.sites.has('relief-steps-205381523'))
+      for(const n of [84,85,86,87,88])corrected.add('fleet.stock.0'+n)
+    const library=new Set<string>()
+    if(surfaceFor(def)?.layers?.relief?.entries?.heights.has(938735))
+      for(const n of [119,120,121])library.add('fleet.stock.'+n)
     const ids=new Set<string>()
     for(const [i,u] of units.entries()){
       const e=w.defs.get(u.id)!,v=w.state.vehicles[u.id]
       assert.equal(e.view?.asset,u.asset)
-      assert.equal(v.pitch,u.pitch)
+      assert.equal(e.ride!.parkPitch,u.pitch)
+      assert(dist(u.p,vehicleFoot(e.p,e.ride!,u.yaw,u.pitch))<.001)
       assert.equal(v.yaw,u.yaw)
-      assert(dist(u.p,vehicleFoot(w.position(u.id),e.ride!,v.yaw,v.pitch))<.001)
+      const foot=vehicleFoot(w.position(u.id),e.ride!,v.yaw,v.pitch)
+      if(corrected.delete(u.id)){
+        assert.equal(v.pitch,0)
+        const origin=vehicleFoot(e.p,e.ride!,u.yaw,0)
+        assert(dist(foot,[origin[0],2.023,origin[2]])<.0001)
+        w.physics.ensure(foot)
+        assert.equal(w.physics.support(foot,.08,.09,[u.id])?.id,'surface.relief-steps-205381523.24.17')
+      }else if(library.delete(u.id)){
+        const edge=u.id==='fleet.stock.120'
+        if(edge)assert.ok(Math.abs(v.pitch-.014)<.0005)
+        else assert.equal(v.pitch,0)
+        const center=vehicleFoot(e.p,e.ride!,u.yaw,v.pitch)
+        assert(dist(foot,[center[0],edge?4.16048:4.153,center[2]])<.0005)
+        w.physics.ensure(foot)
+        assert.equal(w.physics.support(foot,.08,.09,[u.id])?.id,'surface.ground.-16.0')
+      }else{
+        assert.equal(v.pitch,u.pitch)
+        assert(dist(u.p,foot)<.001)
+      }
       assert(w.physics.fleet.near(u.p,1).includes(e))
       assert(!ids.has(u.id));ids.add(u.id)
       assert(JSON.stringify(def.index[u.id]).includes('stock.json#/units/'+i))
     }
+    assert.equal(corrected.size,0)
+    assert.equal(library.size,0)
     const sample=w.defs.get(units[0].id)!,other=structuredClone(sample)
     other.ride!.maxSpeed-=1
     assert.equal(designs([sample,structuredClone(sample),other]).length,2)
@@ -202,6 +230,9 @@ const beforeExpressPath='9255ffa0f23784923c453507cc04d23e40e7018678e90f57f2d3851
 // Ground-only upgrades start with the full Huashan fleet already in place.
 const beforeNorthField='0a202b9ef03bcd8531e41cf00b3526fd53b0c5d6b5ff106c5f8dcdf1969d4dc8'
 const beforeResurvey='36a715e9d7f9430d5971a453803c51c486bb1ddfff381e50bc84d239a166ba26'
+// This release already has the revised HS67 bays. The earlier survey
+// keeps the east lots but still needs the second HS67 move.
+const beforeEntries='2a3de9de61b2b36ef992ba6a3b558e9588110d349c4d8cfe07c77c63409d8903'
 const surveyParent=simulationKey({...def,atlas:{...def.atlas!,layers:def.atlas!.layers!.slice(0,-1)}})
 const alreadyParked=[beforeNorthField,'909770c39132b360c3b230f53824b2b86be44b943013943b8ac4d5fb21f3b05f',
   '469da498af1f8ce138239bbc5286c9e916f636bab4904b0a9e991c17e8e78643',beforePoolJoin,beforeBankJoin,firstCabinet,secondCabinet,beforeCollection,
@@ -220,6 +251,7 @@ const alreadyParked=[beforeNorthField,'909770c39132b360c3b230f53824b2b86be44b943
   'd4ede3b56ce501caa8d50b3c14219be9754d18a7fefe1beef5a708559ff0d3d3',
   'a4552a463cec274baccd9e7c55fc97a9b5da607b1b7a5d6e7120fcbffed9f2bc',
   '676b8c47cc582e4d02433248d964052439d02fc5356cc0d66c9fc50e61c96af1',
+  beforeEntries,
   '079bf67abba8265617555a2e6b07c0684a7300f158f97ff205c971933cdba6fc']
 const depotRoster=def.entities.filter(e=>e.tags?.includes('depot.parked')).map(e=>e.id)
 assert.equal(depotRoster.length,29)
@@ -330,7 +362,11 @@ test('checkpoints / the 16 former HS67 bays move as one set, without reclaiming 
   assert.equal(ids.length,16)
   const from='1f0bfd1fd73e0a82133f6e17244e6a5df3eb4bc82198c0020f5c8c782555ec5e'
   const rule=def.upgrades!.find(r=>r.from.includes(from))!
-  // Saves created after the HS67 move must keep all sixteen current bays.
+  const revision=def.upgrades!.find(r=>r.from.includes(beforeResurvey))!
+  const history=JSON.parse(readFileSync('content/campus/bay-history.json','utf8'))
+  assert.deepEqual(revision.repark,history['hs67-lower-court'])
+  assert.deepEqual(Object.keys(revision.repark!).sort(),[...ids].sort())
+  // Only the earlier survey needs another move from its lower court.
   for(const r of def.upgrades!)for(const id of ids){
     const entered=Number(!!r.parked?.includes(id))+Number(!!r.repark?.[id])
     assert.equal(entered,Number(![huashanEastBase,...alreadyParked,...afterHuashanEast,surveyParent].includes(r.from[0])),r.from[0]+' '+id)

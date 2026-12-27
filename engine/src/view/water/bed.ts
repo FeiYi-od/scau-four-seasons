@@ -27,7 +27,10 @@ export function basinBed(land:SurfaceData,floor:Int16Array,waveMap:T.Texture,day
   info.minFilter=info.magFilter=T.LinearFilter
   const uv=new T.Vector4(h.x-px*.5,h.z-px*.5,1/(px*c),1/(px*r))
   let baked=false
-  const span=32,n=span+1
+  const span=32,snap=4,n=span+1
+  // The eye can be half a snap from the centre. Leave the last cell for
+  // the sloping edge and the small inset under the physical floor.
+  const reach=((span-snap)*.5-1)*px
   const vertices=new T.BufferAttribute(new Float32Array(n*n*3),3).setUsage(T.DynamicDrawUsage)
   const index=new T.BufferAttribute(new Uint16Array(span*span*6),1).setUsage(T.DynamicDrawUsage)
   const g=new T.BufferGeometry()
@@ -41,9 +44,9 @@ export function basinBed(land:SurfaceData,floor:Int16Array,waveMap:T.Texture,day
   const mesh=new T.Mesh(g,mat)
   mesh.name='近岸 · 湖床';mesh.visible=false;mesh.frustumCulled=false
   let lastX=-1,lastZ=-1,count=0
-  function update(eye:T.Vector3,near:boolean){
-    mesh.visible=near&&count>0
-    if(!near)return
+  function update(eye:T.Vector3,visible:boolean,draw=true){
+    mesh.visible=visible&&draw&&count>0
+    if(!visible)return
     if(!baked){
       // WaterField.channel only changes survey samples marked wet. Dry
       // texels already start at zero, including whole bytes of dry land.
@@ -57,8 +60,9 @@ export function basinBed(land:SurfaceData,floor:Int16Array,waveMap:T.Texture,day
       }
       info.needsUpdate=true;baked=true
     }
-    const left=Math.round((eye.x-h.x)/(px*4))*4-span/2
-    const top=Math.round((eye.z-h.z)/(px*4))*4-span/2
+    if(!draw)return
+    const left=Math.round((eye.x-h.x)/(px*snap))*snap-span/2
+    const top=Math.round((eye.z-h.z)/(px*snap))*snap-span/2
     if(left===lastX&&top===lastZ)return
     lastX=left;lastZ=top;count=0
     for(let y=0;y<n;y++)for(let x=0;x<n;x++){
@@ -74,5 +78,5 @@ export function basinBed(land:SurfaceData,floor:Int16Array,waveMap:T.Texture,day
     index.needsUpdate=true;vertices.needsUpdate=true
     g.setDrawRange(0,count);mesh.visible=count>0
   }
-  return {mesh,info,uv,update,get triangles(){return mesh.visible?count/3:0}}
+  return {mesh,info,uv,reach,update,get triangles(){return mesh.visible?count/3:0}}
 }

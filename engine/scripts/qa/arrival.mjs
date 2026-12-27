@@ -21,7 +21,7 @@ for(const [name,width,height] of [['desktop',1440,810],['touch',390,844],['lands
     const path=new URL(r.request().url()).pathname
     if(name==='client'&&/engine\..*js$/.test(path))return r.abort()
     if(name==='missing'&&path.includes('/arrival/player.'))return r.abort()
-    if(path.includes('/maps/')&&path.endsWith('.json'))await barrier
+    if(path.includes('/maps/')&&/\.json(?:\.gz)?$/.test(path))await barrier
     return r.continue()
   })
   await p.addInitScript(()=>{
