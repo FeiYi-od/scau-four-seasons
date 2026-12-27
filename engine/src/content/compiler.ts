@@ -16,7 +16,7 @@ import {compileAtlas} from './compileAtlas'
 import {registerSurface,surfaceFor} from './surface'
 import {simulationKey} from './compatibility'
 import {applyStreetAccess,type SourceAccess} from './reliefAccess'
-import {priorSurvey,type ReliefRevision} from './reliefRevision'
+import {priorSurvey,priorApproaches,type PriorApproach,type ReliefRevision} from './reliefRevision'
 import {socketIssue} from '../systems/palmSockets'
 import {hasPort,type Port} from './addons'
 import {dist,plane} from '../kernel/math'
@@ -25,7 +25,7 @@ import type {CastUpdate,GroundChange,Match,Refit,Resurfacing,RetiredOffer,Retire
 import {publishes,unconditionalSignal} from './emissions'
 // Compiler-only receipt for a survey released on an earlier map. Null
 // means that the layer did not exist yet. These are never runtime assets.
-type ReliefHistory={parent:string;entities:string[];paths:string[];layers:Record<string,string|null>;revision?:ReliefRevision}
+type ReliefHistory={parent:string;entities:string[];paths:string[];layers:Record<string,string|null>;revision?:ReliefRevision;approaches?:PriorApproach[]}
 export type Input = {file:string;data:unknown;origins?:Record<string,string>;generated?:boolean;atlas?:string
   fragments?:import('./surface').Atlas['fragments']
   upgrades?:(CastUpdate&{relief?:string;priorRelief?:string;reliefHistory?:ReliefHistory;bridgeRefit?:'zijing';refit?:Refit;from:string[];to:string;introduced?:string[];parkedTag?:string|string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom;onGroundChange?:GroundChange[]})[]
@@ -169,7 +169,13 @@ function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,sourc
     if(row.priorRelief===previous){
       // A preceding entry packet belongs to the current survey, not the
       // historic street reconstruction used for older bank-only releases.
-      const immediate=simulationKey({...out,atlas:{...atlas,layers:[
+      const approach=priorApproaches(out,history?.approaches)
+      if(approach){
+        const base=simulationKey({...out,...approach,atlas:{...atlas,layers:atlas.layers!.slice(0,-1)}})
+        const archive=rows.find(r=>r.to===parent&&r.from.length===1&&r.from[0]===base)
+        if(!archive||Object.keys(archive).some(k=>!['from','to'].includes(k)))throw Error('invalid-checkpoint-entry-parent')
+      }
+      const immediate=simulationKey({...out,...approach,atlas:{...atlas,layers:[
         ...atlas.layers!.slice(0,-1),{...atlas.layers!.at(-1)!,sha256:previous}
       ]}})
       if(row.from[0]!==immediate)throw Error('invalid-checkpoint-entry-parent')

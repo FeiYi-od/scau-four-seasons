@@ -184,6 +184,8 @@ npm --prefix engine run check:campus
 
 发布后把 `BASE` 设为已发布的 `play.html` 网址再跑一次。可设 `EXPECT_SCRIPT=engine.<指纹>.js` 核对实际下载的脚本。测试使用默认网址和键盘、触屏输入，覆盖抓沿、悬挂、上顶、驾车、离车及 `?movement=0` 回退。房间另用两名玩家验证同乘、下车、双打和足球。
 
+发布前用 `python3 -IB tools/gamekit/campus_release.py _site --previous ../scau-pages` 核对实际入口。换路或移动传送点也可能改变存档校验值。新版须保留上一版及其已支持的所有来源，再用旧站真实导出的存档检查人物、物品和位置。
+
 ### 提交步骤
 
 [玩法指南](../game/README.md)中有投稿者和 Fork 的操作。普通 PR 只读检查，Game Preview 只提供下载和个人 Fork 部署。官网仍由维护者核对后从 `gh-pages` 发布，无需给投稿者仓库写权限或部署令牌。

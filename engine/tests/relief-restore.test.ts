@@ -104,6 +104,14 @@ test('relief / only the exact parent and its approved older saves are admitted',
   assert.throws(()=>compile(inputs,'campus'),/invalid-checkpoint-previous-relief/)
   oldTrial.priorRelief=previous
   const history=rule.reliefHistory!
+  const priorDoor=history.approaches!.find(p=>p.id==='campus.xy.stairdoor')!
+  const oldParent='d58d4fda65f70aea354ed79f8255bd5293be50d35ab351a13cc1a2fbfc58adc7'
+  assert(approvals.includes(oldParent))
+  assert.deepEqual(now.upgrades!.find(r=>r.from.includes(oldParent)),{from:[oldParent],relief:next.layers!.relief!.file.sha256})
+  const doorway=priorDoor.tail.at(-1)![0]
+  priorDoor.tail.at(-1)![0]=doorway+.01
+  assert.throws(()=>compile(inputs,'campus'),/invalid-checkpoint-entry-parent/)
+  priorDoor.tail.at(-1)![0]=doorway
   const revision=history.revision!
   assert.equal(revision.from,beforeResurvey)
   const repark=source.upgrades!.find(r=>r.from.includes(beforeResurvey))!.repark!
