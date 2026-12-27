@@ -20,6 +20,7 @@ import {loadTarget,loadingGuide,tailFocus} from '../systems/freight'
 import {basketGrip,basketLoad,basketPickup,relocateBasket} from '../systems/basket'
 import {parcelLift} from '../systems/parcelLift'
 import {advanceCollection,detachForRecovery,fallenInReach,liftBins,patrol,reverseTrain,startCollection,toggleTow,unload} from '../systems/collection'
+import {BinRide} from '../systems/binRide'
 import {advanceTraffic,reliefSlot} from '../systems/shuttleFoot'
 import {hailPoint} from '../systems/shuttleCall'
 import {boardService,dispatch,journey,services,startService,stopAt,requestPickup,cancelPickup,borrowWheel,returnWheel} from '../systems/shuttleService'
@@ -83,6 +84,8 @@ const briefingInputs=new Set<Cmd['type']>(['move','look','crouch','jump','appear
   'aim','reload','activate','drop','cancel','talk','use'])
 
 export class World{
+  readonly binRide=new BinRide(this)
+  get passengerSeat(){return this.binRide.seat??this.guestFleet?.seat}
   readonly rhythm:Rhythm
   readonly football:Football
   readonly society:Community
@@ -209,7 +212,7 @@ export class World{
   get pendingCommands(){return structuredClone(this.queue)}
   get eye(){
     const a=this.actor,s=a.seated
-    if(this.guestFleet?.seat)return this.guestFleet.seat.eye
+    if(this.passengerSeat)return this.passengerSeat.eye
     if(a.riding){
       const spec=this.defs.get(a.riding)!.ride!,v=this.state.vehicles[a.riding]
       if(spec.cart)return vadd(a.p,[0,v.cartSeat?spec.basket!.floor[1]+.788:actorEye(a),0])
@@ -329,7 +332,7 @@ export class World{
     const beat=this.rhythm.focus(this)
     const interaction=offer?'talk':bin?'right':beat?'rhythm':this.chooseSeat(focus,slot?.seat)?'sit':focus?.ride?'ride':focus?'grab':panel?'panel':talk?'talk':null
     const pushing=this.actor.riding&&!this.state.vehicles[this.actor.riding].cartSeat&&this.defs.get(this.actor.riding)?.ride?.cart?this.actor.riding:undefined
-    const description=actorState(this.controlState(),{active:this.challenge??null,focus:interaction,canLoad:!!this.loadingFocus(),...context,pushing,passenger:this.guestFleet?.seat?.id})
+    const description=actorState(this.controlState(),{active:this.challenge??null,focus:interaction,canLoad:!!this.loadingFocus(),...context,pushing,passenger:this.passengerSeat?.id})
     const storage=this.storageFocus(),retrieve=this.basketFocus()?.id
     const aim=offer?{id:offer.id,kind:'talk'}:bin?{id:bin,kind:'right'}:beat?{id:beat.e.id,kind:'rhythm',side:beat.side}:interaction==='sit'?{id:slot!.seat.host,kind:'sit'}:
       focus?{id:focus.id,kind:focus.ride&&this.state.vehicles[focus.id].fall?'right':interaction}:panel?{id:panel.id,kind:'panel'}:talk?{id:talk,kind:'talk'}:null
@@ -354,8 +357,11 @@ export class World{
     if(this.movement?.handsBusy?.()&&(c.type==='melee'||c.type==='grab'||c.type==='equip'||c.type==='order'||
       c.type==='parcel'&&c.op==='collect'))return 'actor-busy'
     // A passenger owns the camera, not the controls of the borrowed body.
-    if(this.guestFleet?.seat){
-      const rule=actorDecision(s,c,{passenger:this.guestFleet.seat.id})
+    if(this.binRide.seat&&(c.type==='use'||c.type==='dismount'||c.type==='cancel')){
+      this.binRide.use();return
+    }
+    if(this.passengerSeat){
+      const rule=actorDecision(s,c,{passenger:this.passengerSeat.id})
       if(!rule.ok||rule.effect==='ignore')return rule.reason
     }
     if(this.guestFleet&&'id' in c&&typeof c.id==='string'&&this.guestFleet.ids.has(c.id)&&
@@ -498,6 +504,7 @@ export class World{
           this.release();return
         }
         if(liftBins(s,p))return
+        if(this.binRide.use())return
         if(this.rhythm.open(this)){a.motion=rest();return}
         const target=this.focusCandidate()
         if(target?.ride&&s.vehicles[target.id].fall)return this.rightBike(target.id,false)
@@ -541,7 +548,24 @@ export class World{
         this.emit('equipment.stowed','player',a.helmet)
         delete a.helmet;return
       case 'summon':return this.summon(c.id,c.pickup,c.keepRoute)
-      case 'toggleTow':toggleTow(s);return
+      case 'toggleTow':{
+        // The campus solver owns the hitch, reversing contacts and the train.
+        // Hand it the current driver once, without starting an exit animation.
+        if(!a.riding){
+          const motor=this.movement,d=motor?.driver?.()
+          if(!d||!motor?.spillRide||motor.transfer?.()||a.transition)return 'not-riding'
+          const v=s.vehicles[d.id],spec=this.defs.get(d.id)?.ride
+          if(!spec||!v||v.service||v.coast||v.fall)return 'not-riding'
+          motor.spillRide(d.id)
+          this.motorTransfer=undefined
+          a.riding=d.id
+          v.speed=clamp(d.speed,-Math.max(2.55,spec.maxSpeed),Math.max(2.55,spec.maxSpeed))
+          v.steer=clamp(d.steer,-.62,.62)
+          a.p=pilot(vehicleFoot(this.physics.p(d.id),spec,v.yaw,v.pitch,v.roll),spec,v)
+          this.physics.setRiding(true,this.passengerHeight())
+        }
+        toggleTow(s);return
+      }
       case 'unhook':
         if(!a.riding||s.collection?.owner!==a.riding||!s.collection.train.length)return 'no-trailer'
         unload(s,this.emit.bind(this))
@@ -3136,7 +3160,7 @@ export class World{
       this.origin='physics'
       this.society.before(id=>this.supply(id),id=>this.grab(id),()=>this.release())
       this.football.before()
-      const guest=this.guestFleet?.seat
+      const guest=this.passengerSeat
       const motor=this.movement&&(this.travelled||!this.movement.campusStep?.())?this.movement:undefined
       if(!motor&&!guest)this.posture()
       if(a.loading)this.stepLoading()
@@ -3245,6 +3269,7 @@ export class World{
         const point=this.seats.resolve(a.seated.slot)!
         a.p=point.p;a.seated.yaw=point.yaw
       }else if(!a.seated&&!a.transition)a.p=p.foot()
+      this.binRide.follow()
       if(motor&&!guest)this.checkRider(motor)
       if(!guest&&!a.seated&&!a.transition&&!a.righting&&!a.riding&&a.grounded&&s.tick%200===0&&!p.waterAt(a.p)&&p.canStand(a.p))s.lastSafe=this.view
       // A low vehicle can be on a valid lower deck. Height alone must
@@ -3363,6 +3388,7 @@ export class World{
       }
     }
     this.guestFleet?.project(save)
+    this.binRide.project(save)
     return save
   }
   compatibility(input:Save){
@@ -3389,6 +3415,7 @@ export class World{
     if(this.stepping)throw Error('busy')
     const data=validateSave(this,input)
     this.guestFleet?.reset()
+    this.binRide.reset()
     const p=this.physics,s=data.state,a=s.actor
     for(const e of this.tools)if(capacity(e)){
       p.loadRounds(e,reading(s,e.id).spent)

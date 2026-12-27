@@ -141,7 +141,7 @@ export class Controls{
   private freeHands(){
     const s=this.w.state,a=s.actor
     return this.active&&!this.editing&&!this.view.phoneLens&&!this.replying()&&!this.shooting&&
-      !s.appearance?.reel&&!s.ragdoll&&!a.stumble&&!this.w.movement?.handsBusy?.()&&!this.w.guestFleet?.seat&&!s.badminton&&!s.training&&!s.football&&!s.social?.intro&&
+      !s.appearance?.reel&&!s.ragdoll&&!a.stumble&&!this.w.movement?.handsBusy?.()&&!this.w.passengerSeat&&!s.badminton&&!s.training&&!s.football&&!s.social?.intro&&
       !s.social?.match&&!s.collection?.lifting&&!a.held&&!a.racket&&!a.device&&!a.loading&&!a.dribble&&
       !a.riding&&!a.seated&&!a.transition&&!a.righting&&!a.tether&&!a.flight&&!a.water?.swimming&&a.grounded
   }
@@ -381,7 +381,7 @@ export class Controls{
       this.keys.add(e.code)
       if(this.onMovementKey?.(e.code)){e.preventDefault();return}
       this.footballKeys.begin(this.onPitch(),this.keys)
-      if(e.code==='KeyT'&&w.actor.riding&&w.state.collection){
+      if(e.code==='KeyT'&&(w.actor.riding||w.movement?.driver?.())&&w.state.collection){
         this.onAction('toggleTow');e.preventDefault();return
       }
       if(this.onPitch()&&e.code==='KeyT'){this.switchFootballKeys();e.preventDefault();return}
@@ -498,7 +498,7 @@ export class Controls{
   // active between shots, unless the player picks up a different item.
   get padSport(){
     const w=this.w,a=w.actor,s=w.state
-    if(a.riding||this.w.guestFleet?.seat||a.transition||a.loading||a.seated||a.water?.swimming||a.device)return
+    if(a.riding||this.w.passengerSeat||a.transition||a.loading||a.seated||a.water?.swimming||a.device)return
     if(this.onPitch())return 'football'
     if(s.badminton||a.racket)return 'badminton'
     const ball=a.held||(s.challenge&&w.challenge?.item)

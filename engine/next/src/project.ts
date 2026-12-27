@@ -107,9 +107,9 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    const p=runtime.game().p
    p.stride.reset();p.last=p.point()
  }
- function nativeSeat(){return !!(w.guestFleet?.seat||view.sharedRoom?.playing||w.state.ragdoll)}
+ function nativeSeat(){return !!(w.passengerSeat||view.sharedRoom?.playing||w.state.ragdoll)}
  function combatIntent(){return !!ui?.controls.meleeIntent}
- function campusControl(){return !!(w.guestFleet?.seat||activity.active||combatIntent())}
+ function campusControl(){return !!(w.passengerSeat||activity.active||combatIntent())}
  w.movement={
    transfer:()=>{
      const s=runtime.game(),id=s.vehicleId
@@ -129,7 +129,7 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    return !!(s.onBoard||s.shutting||s.p.climb||s.p.seat)
  },
  campusStep:()=>{
-   if(w.guestFleet?.seat)return true
+   if(w.passengerSeat)return true
    runtime.resumeRide()
    return !blocked()&&activity.begin(!!view.sharedRoom?.carry||combatIntent())
  },
