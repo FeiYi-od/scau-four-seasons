@@ -176,6 +176,8 @@ export class RoomStage{
       if(a.mode==='ride'&&!f.bins?.some(b=>b.rider===a.id)&&!f.vehicles?.some(v=>v.driver===a.id||v.passengers.includes(a.id)))
         people[i]={...a,mode:'foot'}
     }
+    const party=f.lobby?.party
+    this.peers.hideLabels=party&&party.phase!=='offer'&&party.phase!=='over'&&party.players.includes(id)?party.players:undefined
     this.peers.push(people,at,joining)
     if(this.local)this.anchor.push(this.local,at)
     if(g){

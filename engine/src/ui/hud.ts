@@ -24,7 +24,7 @@ import {radioHost} from '../view/vehicle/shuttleRadio'
 import {setPaper} from './homeWallpaper'
 import {Phone,type Page} from './phone'
 import {Atlas} from './map'
-import {Locator} from './locator'
+import {Locator,type Bearings} from './locator'
 import {CommunityHud} from './community'
 import type {ExchangeLine} from './exchange'
 import {PadMenu} from './padMenu'
@@ -304,6 +304,7 @@ export class HUD{
   }
   onRoom?:()=>void
   onRoomChoice?:(key:string)=>void
+  roomBearings?:Bearings
   roomRide?:()=>{text:string;seated:boolean}|undefined
   get inviting(){return this.community.inviting}
   get availableForInvitation(){
@@ -1531,7 +1532,7 @@ export class HUD{
     if(!show)this.lastMap=0
     else if(!this.lastMap||force||now-this.lastMap>=(inset?48:95)){
       const canvas=c.radar.querySelector('canvas')!
-      if(inset&&!w.state.football?.players.length)this.locator.draw(canvas,now,this.showRoute)
+      if(inset&&!w.state.football?.players.length)this.locator.draw(canvas,now,this.showRoute,this.roomBearings)
       else{
         this.locator.invalidate()
         if(w.state.football?.players.length)this.football.radar(canvas,w.state.football)

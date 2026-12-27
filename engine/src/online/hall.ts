@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
+import {outings} from './party'
 import {esc,ico} from '../ui/icons'
-import {canJoin,chooseRooms,isTopic,playing,queryRooms,topicNames,topics,type Filter} from './directory'
+import {canJoin,chooseRooms,isTopic,playing,quickSeat,queryRooms,topicNames,topics,type Filter} from './directory'
 import {btn,fill,pictogram} from './labels'
 import {endpoint,type CampusLink} from './link'
 import type {Listing,Topic} from './types'
@@ -9,11 +10,11 @@ const labels={all:'全部',...topicNames}
 const filters=(['all',...topics] as const).map(f=>btn('filter-'+f,labels[f])).join('')
 function row(r:Listing){
   const kind=playing(r)?r.activity as Topic:r.topic
-  const note=r.locked?'暂停加入':!canJoin(r)?'满员':playing(r)?'可观战':r.activity==='offer'?'正在约球':'等朋友'
+  const note=r.locked?'暂停加入':!canJoin(r)?'满员':r.outing?r.seeking?'等人一起玩':'下一局加入':playing(r)?'可观战':r.activity==='offer'?'正在约球':'等朋友'
   const reserved=r.seats-r.online
   return '<button type="button" class="wl-post" data-wl="go-'+esc(r.id)+'"'+(canJoin(r)?'':' disabled')+'>'+
-    (kind==='walk'?ico('compass'):pictogram(kind))+
-    '<span><strong>'+esc(r.title)+'</strong><small>'+topicNames[kind]+' · '+note+'</small></span>'+
+    (r.outing?ico(r.outing==='bloom'?'flower':r.outing==='fruit'?'leaf':'flag'):kind==='walk'?ico('compass'):pictogram(kind))+
+    '<span><strong>'+esc(r.title)+'</strong><small>'+(r.outing?outings[r.outing].title:topicNames[kind])+' · '+note+'</small></span>'+
     '<span>'+r.online+' / '+(r.capacity??6)+(reserved?'<small>留位 '+reserved+'</small>':'')+'</span>'+
     (r.locked?ico('lock'):!canJoin(r)?ico('friends'):ico('more'))+'</button>'
 }
@@ -75,7 +76,7 @@ export class Hall{
   }
   private draw(){
     for(const f of ['all',...topics])this.action('filter-'+f).setAttribute('aria-pressed',String(this.filter===f))
-    const list=chooseRooms(this.items,this.filter),available=list.filter(canJoin),target=available.find(r=>!playing(r))
+    const list=chooseRooms(this.items,this.filter),available=list.filter(canJoin),target=available.find(quickSeat)
     const waiting=!!this.request&&!this.items.length
     this.action('refresh').setAttribute('aria-busy',String(!!this.request))
     this.get('total').textContent=this.error?'大厅暂不可用':waiting?'寻找房间…':available.length+' 间可加入 · 共 '+list.length+' 间'
@@ -104,7 +105,7 @@ export class Hall{
       if(key==='create-public')this.dial({make:this.filter==='all'?'walk':this.filter})
       else{
         const rooms=chooseRooms(this.items,this.filter)
-        const row=rooms.find(r=>canJoin(r)&&(key==='quick'?!playing(r):r.id===key.slice(3)))
+        const row=rooms.find(r=>canJoin(r)&&(key==='quick'?quickSeat(r):r.id===key.slice(3)))
         if(row&&this.lastAddress===this.address())this.dial({listing:row.id})
         else this.query()
       }

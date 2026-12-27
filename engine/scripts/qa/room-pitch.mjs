@@ -96,7 +96,7 @@ try{
     const round=index===0?'first':index===1?'repeat':'repeat-'+(index+1)
     if(index>0)await open()
     await measure(round+'-entry',async()=>{
-      await click('drill')
+      await click('games');await click('court-ball');await click('drill')
       await page.waitForFunction(()=>{
         const r=window.wushan.room()
         return r.match&&r.frame?.game?.sport==='football'&&!document.querySelector('#view[aria-busy=true]')

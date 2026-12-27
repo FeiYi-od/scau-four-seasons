@@ -27,7 +27,7 @@ const panel=new RoomPanel(root,link,()=>panel.hide(),{
 root.classList.toggle('touch',matchMedia('(pointer:coarse)').matches)
 panel.open()
 window.six=(count)=>{
-  link.state='online';link.id='p1';link.supportsStudent=true;panel.change('room')
+  link.state='online';link.id='p1';link.supportsStudent=true;panel.change('room');panel.handle('crew')
   const labels=['赶车的紫荆桥车神·2','赶车的紫荆桥车神','刚刚下课的树木园长','刚刚下课的树木园长·2','溜走的木棉大队长','上课了的华山小肥啾']
   panel.sync({lobby:{title:'林风亭 · 590',topic:'walk',capacity:count,owner:'p1',locked:false,open:false},
     tick:6,events:[],actors:labels.slice(0,count).map((name,i)=>({
@@ -65,7 +65,7 @@ addEventListener('keydown',e=>{
   if(!e.isComposing)panel.cursor.keyboard(e,()=>panel.back(),k=>panel.handle(k))
 })
 `,resolveDir:process.cwd()},bundle:true,write:false})
-const style=['src/app/style.css','src/ui/football.css','src/online/rooms.css','src/online/hall.css','src/online/student.css'].map(n=>readFileSync(n,'utf-8')).join('\n')
+const style=['src/app/style.css','src/ui/football.css','src/online/rooms.css','src/online/hall.css','src/online/party.css','src/online/student.css'].map(n=>readFileSync(n,'utf-8')).join('\n')
 const doc='<!DOCTYPE html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+style+'</style><body><script>'+script.outputFiles[0].text+'</script>'
 const browser=await launch(),errors=[],report=[]
 const sizes=[[1440,900],[932,430],[667,375],[568,320],[320,568],[390,844],[520,330],[720,450],[1024,768]]
@@ -149,6 +149,7 @@ try{
   for(const n of [4,6]){
     await p.evaluate(n=>window.six(n),n)
     assert.equal(await p.locator('#wl-id-name').textContent(),'赶车的紫荆桥车神')
+    assert.ok(await p.locator('.wl-person strong').first().isVisible())
     assert.equal(await p.locator('.wl-person strong').first().textContent(),'赶车的紫荆桥车神·2')
     await shot('group'+n)
     const checkRows=await p.evaluate(()=>{

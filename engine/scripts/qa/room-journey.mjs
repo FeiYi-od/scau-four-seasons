@@ -78,10 +78,19 @@ export async function journey({a,url,openPage,openRoom,click,shot,snap,wait,stat
     await wait(b,'f?.actors.length===6')
     await a.waitForSelector('[data-wl=share]:disabled')
     await visibleControls(a)
-    await snap(a,'six-seats');await shot(a,'26-six')
+    await click(a,'crew')
+    await a.waitForSelector('#wl-friends .wl-person:nth-child(6):visible')
+    assert.equal(await a.locator('.wl-person:visible').count(),6)
+    await visibleControls(a);await snap(a,'six-seats');await shot(a,'26-six')
+    await click(a,'back')
     for(const size of ['932x430','844x390','740x360','568x320','320x568','390x844']){
       await screen(b,size);await visibleControls(b)
+      await click(b,'crew')
+      await b.waitForSelector('#wl-friends .wl-person:nth-child(6):visible')
+      assert.equal(await b.locator('.wl-person:visible').count(),6)
+      await visibleControls(b)
       await shot(b,'27-six-'+size)
+      await click(b,'back')
     }
     log('six seats visible, all actions within viewport')
   }finally{

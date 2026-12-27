@@ -48,12 +48,6 @@
 }
 #wl-panel :is(.wl-head,.wl-foot){margin:0 var(--gr) 0 var(--gx);display:flex;align-items:center;justify-content:space-between;gap:1em}
 .wl-head{height:clamp(42px,6.6vh,86px)}
-.wl-mark{width:clamp(138px,13vw,252px);margin-left:-1.4%;display:grid;place-items:center}
-.wl-mark>*{grid-area:1/1}
-.wl-mark>span{font-weight:800;letter-spacing:.1em;font-size:1.5em}
-#wl-script{width:100%;opacity:0;transition:opacity .35s}
-#wl-script.wl-visible{opacity:1;filter:drop-shadow(1px 3px 4px #10101b48)}
-#wl-script.wl-visible+span{display:none}
 #wl-state,.wl-key-guide,.wl-key-guide>span{display:flex;align-items:center;gap:.58em}
 #wl-state{font-size:.96em;font-weight:520;letter-spacing:.1em;text-shadow:0 1px 6px #000}
 #wl-state svg{width:1.2em;height:1.2em;color:var(--accent)}
@@ -69,8 +63,6 @@
 .wl-key-guide kbd+kbd{margin-left:-.28em}
 #wl-panel :is(h1,h2){line-height:1.14;letter-spacing:.015em;font-size:clamp(31px,min(3.4vw,6.1vh),66px);font-weight:720;text-wrap:balance}
 #wl-panel h1{font-size:clamp(58px,min(7.1vw,12.2vh),139px);font-weight:850;letter-spacing:.022em;margin-left:-.04em;transform:skewX(-7deg);text-shadow:0 3px 24px #08151d49}
-.wl-kicker{display:flex;align-items:center;gap:.84em;color:var(--accent);font-weight:640;letter-spacing:.24em;margin:0 0 .66em .12em}
-.wl-kicker:before{content:"";display:block;flex:none;width:2.55em;height:3px;transform:skewX(-28deg);background:linear-gradient(90deg,currentColor 0 71%,transparent 71% 78%,currentColor 78% 86%,transparent 86% 93%,currentColor 93%)}
 #wl-error{
   position:absolute;bottom:calc(max(var(--gy),env(safe-area-inset-bottom)) + 60px);
   right:var(--gr);max-width:min(28em,40vw);border-left:3px solid var(--accent);
@@ -93,8 +85,6 @@
   #wl-panel{--gy:6px;--spacing:12px;--gutter:5vw}
   #wl-panel .wl-foot{padding-top:0}
   #wl-panel .wl-head{height:36px}
-  #wl-panel .wl-mark{width:114px}
-  #wl-panel .wl-kicker{font-size:12px;margin-bottom:4px}
   #wl-panel .wl-foot button{min-height:40px}
   #wl-panel .wl-page h2{font-size:26px}
   #wl-panel h1{font-size:clamp(38px,11.8vh,60px)}

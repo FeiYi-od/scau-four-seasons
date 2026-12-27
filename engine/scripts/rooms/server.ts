@@ -21,6 +21,7 @@ convoyVersions.add('1.0.1')
 /** No client-provided player IDs, scene state, scripts or game assets cross this boundary. */
 export interface RoomSimulation {
   add(id: string): void
+  readonly parties?:unknown
   student?(id:string,name:unknown):boolean
   remove(id: string): void
   suspend?(id: string): void
@@ -73,6 +74,7 @@ type Client = {
   compact?:boolean
   streamV2?:boolean
   cues?:boolean
+  parties?:boolean
   bins?:boolean
   appearance?:Record<string,unknown>
   vehicle?:Pick<VehiclePose,'id'|'cart'>
@@ -343,6 +345,7 @@ export async function startServer(options: ServerOptions = {}) {
     const nextToken=token()
     const welcome=JSON.stringify({type: 'welcome', id: seat.id, invite:room.invite, resume: nextToken,
       ...(client.compact && {stream:2,cues:true}),
+      ...(client.compact && !!room.game.parties && {parties:1}),
       ...(client.compact && hasConvoy(room.mods) && {bins:true}),
       ...(client.compact && room.game.student && {student:true})})
     if(!traffic.take(charge(welcome)))return reject(client,traffic.exhausted()?'quota':'busy')
@@ -381,7 +384,8 @@ export async function startServer(options: ServerOptions = {}) {
     if (!msg || typeof msg !== 'object') return reject(client, 'invalid')
     if (!client.member) return hello(client, msg)
     if (msg.type==='stream' && msg.v===2 && client.compact && !client.streamV2 &&
-        Object.keys(msg).length===2+Number(msg.cues===true)+Number(msg.bins===true)) {
+        Object.keys(msg).length===2+Number(msg.cues===true)+Number(msg.bins===true)+Number(msg.parties===1)) {
+      client.parties=!!client.member.room.game.parties&&msg.parties===1
       if((msg.bins===true)!==hasConvoy(client.member.room.mods))return reject(client,'input')
       client.bins=msg.bins===true
       client.cues=msg.cues===true
@@ -404,6 +408,7 @@ export async function startServer(options: ServerOptions = {}) {
     client.seq = seq
     const {room, seat} = client.member
     const command = msg.input
+    if(!client.parties&&command&&typeof command==='object'&&'op' in command&&command.op==='party')return reject(client,'input')
     if(!client.bins&&command&&typeof command==='object'&&'op' in command&&
       (command.op==='bin'||command.op==='pose'&&'bins' in command))return reject(client,'input')
     if(!client.cues&&command&&typeof command==='object'&&'cue' in command)return reject(client,'input')

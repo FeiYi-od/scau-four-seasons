@@ -59,7 +59,7 @@ export function place(address:string,loc:Origin){
   if(address===sharedAddress)return '五山公共服务'
   try{
     const host=new URL(endpoint(address))
-    if(local(host.hostname))return loc.protocol==='file:'?'本机服务':'本机试玩'
+    if(local(host.hostname))return loc.protocol==='file:'?'本机服务':'仅本机'
     return host.protocol==='ws:'?'局域网':'自建服务'
   }catch{return '检查地址'}
 }

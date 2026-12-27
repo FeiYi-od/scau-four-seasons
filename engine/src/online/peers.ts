@@ -171,6 +171,7 @@ function label(actor:RoomActor){
   paint(actor.team)
   const map=new T.CanvasTexture(sheet)
   map.colorSpace=T.SRGBColorSpace
+  map.minFilter=T.LinearFilter;map.generateMipmaps=false
   const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,depthTest:true,toneMapped:false}))
   sprite.name='room-name'
   sprite.raycast=()=>{}
@@ -180,7 +181,7 @@ function label(actor:RoomActor){
     sport=row.mode==='football'||row.mode==='badminton'
     if(row.team!==team){team=row.team;paint(team);map.needsUpdate=true}
   },place(p:Vec,d:number,h:number){
-    const height=sport?clamp(d*.026,.075,.51):clamp(d*.033,.09,.65)
+    const height=sport?clamp(d*.026,.075,.51):clamp(d*.039,.12,.74)
     sprite.visible=d>1&&d<34
     sprite.position.set(p[0],p[1]+h+.12+height*.5,p[2])
     sprite.scale.set(height*sheet.width/sheet.height,height,1)
@@ -449,6 +450,7 @@ function player(id:string,peer:Peer,m:Motion,match:Participant['match'],ball?:Ve
 /** Full-roster snapshots are keyed by server id, never by array order.
  * Parent must be an untransformed layer in campus world coordinates. */
 export class PeerView{
+  hideLabels?:readonly string[]
   private readonly layer=new T.Scene()
   private readonly peers=new Map<string,Peer>()
   private readonly eye=new T.Vector3()
@@ -654,7 +656,7 @@ export class PeerView{
       }
       if(!peer.admitted){spare=false;peer.admitted=true}
       if(peer.title)peer.title.sprite.visible=false
-      if(behind||row.id===localId||!row.name||d<1||d>=34)continue
+      if(behind||row.id===localId||!row.name||d<1||d>=34||this.hideLabels?.includes(row.id))continue
       if(football){
         if(d<2.4||d>29)continue
         // Let the team shirts do most of the work. Retain just the

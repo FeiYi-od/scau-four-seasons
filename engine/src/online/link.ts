@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import type {RoomFrame,RoomInput,LobbyAction,Topic} from './types'
+import type {RoomActor,RoomFrame,RoomInput,LobbyAction,Topic} from './types'
 import {validBins} from './binProtocol'
 import {validCue} from './cue'
 import {isLobby,isTopic} from './directory'
@@ -44,6 +44,7 @@ export function validFrame(f:any):f is RoomFrame{
   if(!f||!Number.isSafeInteger(f.tick)||f.tick<0||!Array.isArray(f.actors)||f.actors.length>16||
      !Array.isArray(f.events)||f.events.length>12)return false
   if(f.lobby!==undefined&&!isLobby(f.lobby))return false
+  if(f.lobby?.party&&(f.offer||f.game||!f.lobby.party.players.every((id:string)=>f.actors.some((a:RoomActor)=>a?.id===id&&!a.bot))))return false
   const sport=(v:unknown)=>v==='badminton'||v==='football'
   const g=f.game,o=f.offer
   if(g&&(!sport(g.sport)||!pos(g.ball)||!pos(g.velocity)||(g.target!==undefined&&!pos(g.target))||
@@ -87,6 +88,8 @@ export class CampusLink{
   nickname=''
   supportsStudent=false
   private streamV2=false
+  private partyV1=false
+  get parties(){return this.state==='online'&&this.partyV1}
   private bodyCues=false
   private binStream=false
   get sharedBins(){return this.sharedVehicles&&this.binStream}
@@ -174,7 +177,7 @@ export class CampusLink{
     // Custom hosts and LAN packages need no subprotocol support.
     try{ws=this.endpoint===sharedAddress ? new WebSocket(this.endpoint,courtProtocol) : new WebSocket(this.endpoint)}catch{return this.fail('无法连接，请检查房间地址或改用 wss://')}
     this.ws=ws
-    this.streamV2=this.bodyCues=this.binStream=false
+    this.streamV2=this.bodyCues=this.binStream=this.partyV1=false
     this.sentPose=this.sentLook='';this.fullAt=-Infinity
     let base:RoomFrame|undefined
     const watch=()=>{
@@ -209,9 +212,10 @@ export class CampusLink{
         // A LAN host may not speak WebSocket subprotocols. Opt in only
         // after its welcome, before a name, pose or passenger input.
         if(msg.stream===2){
+          this.partyV1=msg.parties===1
           this.bodyCues=msg.cues===true
           this.binStream=hasConvoy(this.mods)&&msg.bins===true
-          ws.send(JSON.stringify({type:'stream',v:2,...this.bodyCues&&{cues:true},...this.binStream&&{bins:true}}))
+          ws.send(JSON.stringify({type:'stream',v:2,...this.partyV1&&{parties:1},...this.bodyCues&&{cues:true},...this.binStream&&{bins:true}}))
           this.streamV2=true
         }
         // Older v2 services do not accept a name input. Wait for a positive
@@ -266,6 +270,7 @@ export class CampusLink{
     // a silent network break, even when the OS still reports 'online'.
     if(this.down||performance.now()-this.lastPacket>900)return false
     if(ws.bufferedAmount>49152&&(input.op==='pose'||input.op==='play'&&!input.key))return false
+    if(input.op==='party'&&!this.parties)return false
     if(!this.sharedBins){
       if(input.op==='bin')return false
       if(input.op==='pose'&&input.bins)input={...input,bins:undefined}

@@ -39,7 +39,15 @@ async function finish(name,seats,bots){
  }
 }
 const button=(p,s)=>p.locator('[data-wl="'+s+'"]:visible,.exchange.passing [data-action="room-answer:'+s+'"]:visible').first()
-const click=async(p,s)=>{const element=button(p,s);if(p===b)await element.tap({timeout:6500});else await element.click({timeout:6500})}
+const click=async(p,s)=>{
+ const path=['bird','doubles','spar'].includes(s)?['games','court-bird']:
+   ['pair','duel','drill'].includes(s)?['games','court-ball']:
+   s==='wave'?['crew']:s==='west'&&!await button(p,s).count()?['games']:[]
+ for(const key of [...path,s]){
+   const element=button(p,key)
+   if(p===b)await element.tap({timeout:6500});else await element.click({timeout:6500})
+ }
+}
 async function leave(p){
  if(await button(p,'leave').count()===0)await click(p,'back')
  await click(p,'leave')
@@ -136,7 +144,10 @@ try{
  await tile.click({timeout:4000})
  await wait(a,'x.visible',3000)
  await shot(a,'01-invite')
- if(fieldMode==='conversation'){
+ if(fieldMode==='party'){
+  const {party}=await import('./room-party.mjs')
+  await party({a,url,openPage,openRoom,click,shot,wait,state,leave,log,metrics})
+ }else if(fieldMode==='conversation'){
   await conversation({a,url,openPage,openRoom,click,shot,wait,state,quitMatch,leave,log})
  }else if(fieldMode==='journey'){
   await journey({a,url,openPage,openRoom,click,shot,snap,wait,state,quitMatch,leave,log})

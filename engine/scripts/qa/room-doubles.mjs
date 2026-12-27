@@ -122,7 +122,7 @@ async function setup(){
   await connect(near,1.4);await connect(far,-1.4)
   await until('four seats',()=>seats.every(p=>p.frame?.actors.length===4))
   assert.equal(new Set(seats.map(p=>p.id)).size,4)
-  await desktop.click('doubles')
+  await desktop.click('games');await desktop.click('court-bird');await desktop.click('doubles')
   await until('offer',()=>near.frame.offer?.format==='doubles')
   // Order of acceptance chooses the team and diagonal service box.
   near.send({op:'accept'});near.send({op:'ready'})

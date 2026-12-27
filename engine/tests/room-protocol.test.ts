@@ -233,3 +233,33 @@ test('service budget is shared, time-based, survives restart and never retains a
   for(const bad of [{ROOM_KBPS:'90'},{ROOM_COMPACT_ONLY:'true'},{ROOM_MAX_ROOMS:'0'},
     {ROOM_DAILY_MIB:'1',ROOM_BUDGET_FILE:'relative'},{ROOM_BUDGET_FILE:file}])assert.throws(()=>serviceLimits(bad))
 })
+
+test('party / negotiated v2 intents coexist with complete frames for a roaming visitor',timeout,async t=>{
+  const open=await fixture(t,false)
+  const host=await open(hello)
+  assert.equal(host.reply.parties,1)
+  host.send({type:'stream',v:2,parties:1})
+  const visitor=await open({type:'hello',v:1,world,invite:host.reply.invite})
+  const input={op:'pose',p:[97,.1,467],speed:0,yaw:0,mode:'foot'}
+  const waitFor=async(check:(f:RoomFrame)=>boolean)=>{
+    for(let i=0;i<30;i++){
+      const packet=await visitor.read()
+      assert.equal(packet.type,'frame')
+      assert.ok(validFrame(packet.frame))
+      if(check(packet.frame))return packet.frame as RoomFrame
+    }
+    assert.fail('waiting for a whole room frame')
+  }
+  host.send({type:'input',seq:1,input})
+  visitor.send({type:'input',seq:1,input:{...input,p:[98,.1,468]}})
+  host.send({type:'input',seq:2,input:{op:'party',act:'ask',kind:'fruit'}})
+  const offer=await waitFor(f=>f.lobby?.party?.phase==='offer')
+  const s=offer.lobby!.party!
+  assert.deepEqual(s.players,[host.reply.id])
+  visitor.send({type:'input',seq:2,input:{...input,p:[100,.1,470]}})
+  await waitFor(f=>f.actors.some(a=>a.id===visitor.reply.id&&a.p[0]===100))
+  host.send({type:'input',seq:3,input:{op:'party',act:'drop',key:s.key}})
+  await waitFor(f=>!f.lobby?.party)
+  visitor.send({type:'input',seq:3,input:{op:'ask',sport:'badminton',format:'versus'}})
+  await waitFor(f=>f.offer?.host===visitor.reply.id)
+})

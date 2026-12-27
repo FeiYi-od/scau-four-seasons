@@ -5,16 +5,18 @@ import {RoomCursor} from './cursor'
 import {isTopic,topicNames,topics} from './directory'
 import {Hall} from './hall'
 import {btn,fill,place,row,startingAddress} from './labels'
-import {friends,presentGathering,parcelUI} from './layout'
+import {friends,presentGathering,parcelUI,handoff} from './layout'
 import {endpoint,readInvite,sharedAddress,type CampusLink} from './link'
+import {drawParty} from './partySheet'
+import {isOuting,type Outing} from './party'
 import {RoomShare} from './share'
 import {StudentCard} from './student'
-import {keepArt,type Page} from './shell'
+import type {Page} from './shell'
 import {enrollment} from './venues'
 import type {Lobby,RoomFrame} from './types'
 
 const quickStart='https://github.com/KevinYoung-Kw/scau-wushan/blob/main/engine/docs/room-quickstart.md'
-const live=(page:Page)=>['room','share','manage','leave'].includes(page)
+const live=(page:Page)=>['room','share','manage','leave','crew','games','rules','bird','ball'].includes(page)
 const helpLink='<a target="_blank" rel="noopener noreferrer" href="'+quickStart+'">联机指南'+ico('go')+'</a>'
 const secure=()=>location.protocol==='https:'
 const addressTip=()=>startingAddress(location)===sharedAddress?'官网已提供房间服务。使用自己的服务时，请填写 wss:// 地址。':secure()?'请填写房主提供的 wss:// 地址。':'各自打开游戏时，请填房主终端里的 ws:// 地址。'
@@ -33,7 +35,7 @@ export class RoomPanel{
   private get=<T extends HTMLElement=HTMLElement>(id:string)=>this.root.querySelector<T>('#wl-'+id)!
   private action=(key:string)=>this.root.querySelector<HTMLButtonElement>('#wl-panel [data-wl="'+key+'"]')!
   private address=startingAddress(location)
-  private reveal:()=>void
+  quiet=false
   private share:RoomShare
   private student:StudentCard
   private receipt=false
@@ -42,13 +44,15 @@ export class RoomPanel{
   private firstView=false
   private lastRoster=0
   private statusUntil=0
+  private pickAgain=false
+  private preview?:Outing
+  tracked?:string
   private rosterKey=''
   private get code(){return this.get<HTMLInputElement>('code')}
   private get field(){return this.get<HTMLInputElement>('address')}
   get visible(){return !this.get('glass').hidden}
   constructor(private root:HTMLElement,private link:CampusLink,private close:()=>void,admission:import('../ui/admission/print').StudentSource={}){
     this.student=new StudentCard(root,link,admission)
-    this.reveal=keepArt(root)
     this.cursor=new RoomCursor(this.get('panel'))
     this.share=new RoomShare(root,link,s=>this.note(s))
     this.hall=new Hall(root,()=>this.address,link,s=>this.note(s))
@@ -73,6 +77,8 @@ export class RoomPanel{
     this.change(this.link.state==='online'||this.link.state==='retry'?'room':this.receipt?'join':'home')
   }
   hide(){
+    this.pickAgain=false
+    this.preview=undefined
     this.hall.show(false)
     this.share.clear()
     if(this.page==='student')this.student.close()
@@ -84,7 +90,9 @@ export class RoomPanel{
   back(){
     switch(this.page){
       case 'home':case 'room':this.close();break
-      case 'share':case 'leave':case 'manage':this.change('room',this.page==='leave'?'leave':this.page);break
+      case 'rules':this.change('games','info-'+this.preview);break
+      case 'bird':case 'ball':this.change('games','court-'+this.page);break
+      case 'games':case 'crew':case 'share':case 'leave':case 'manage':this.change('room',this.page==='leave'?'leave':this.page);break
       case 'dial':this.link.leave();this.change(this.launch);break
       case 'student':this.change(this.origin,'student');break
       case 'connection':this.change(this.origin);break
@@ -115,15 +123,16 @@ export class RoomPanel{
     }
     this.page=next
     this.student.show(['home','join','public','room'].includes(next))
-    if(!live(next))this.reveal()
+    if(next==='games'){
+      this.get('outings').hidden=!this.link.parties
+      key??=this.link.parties?'info-bloom':'court-bird'
+    }
+    if(next==='crew')this.lastRoster=0
+    if(next!=='rules')this.preview=undefined
     const panel=this.get('panel')
     if(next==='home'){
       const cap=this.action('create').querySelector('small')!
       cap.textContent=this.address===sharedAddress?'最多 4 人':this.address===startingAddress(location)?'最多 6 人':'邀请好友'
-    }
-    if(next==='home'||next==='public'){
-      const heading=panel.querySelector<HTMLElement>('[data-sheet="'+next+'"] .wl-kicker')!
-      heading.textContent=this.address===sharedAddress?'在线联机':this.address.startsWith('wss:')?'自建联机':'局域网联机'
     }
     panel.dataset.page=next
     panel.dataset.mode=live(next)?'live':'entry'
@@ -138,13 +147,19 @@ export class RoomPanel{
     this.note('')
     this.label()
     this.get('content').scrollTop=0
+    this.get('content').inert=false
     this.cursor.start(key)
     if(next==='join'&&key!=='student'&&!this.receipt&&!this.root.matches('.touch,.pad'))this.code.focus({preventScroll:true})
   }
   private label(){
     const l=this.link
+    if(l.state==='online'&&this.page!=='room'){
+      const sport=this.page==='bird'||this.page==='ball'||this.page==='rules'
+      fill(this.get('state'),ico(sport?'game':'friends')+(sport?'一起玩':'五山同行'))
+      return
+    }
     const state=l.state==='retry'?'正在重连':l.state==='dial'?'连接中':l.state==='online'?'已连接':place(this.address,location)
-    const icon=l.state==='retry'||!this.address?'offline':state==='本机试玩'?'desktop':'wifi'
+    const icon=l.state==='retry'||!this.address?'offline':state==='仅本机'?'desktop':'wifi'
     fill(this.get('state'),ico(icon)+state)
   }
   changed(){
@@ -173,7 +188,8 @@ export class RoomPanel{
   handle(key:string,frame?:RoomFrame){
     if(!this.visible)return false
     const l=this.link,lobby=frame?.lobby
-    if(key==='back'){this.back();return true}
+    if(key==='back'||key==='resume-party'){this.back();return true}
+    if(key==='party-drop'&&lobby?.party?.phase==='over')this.pickAgain=true
     if(key==='stop'&&this.page==='dial'){this.back();return true}
     if(key==='leave'){
       const transfer=lobby?.owner===l.id&&frame!.actors.filter(v=>!v.bot).length>1
@@ -230,7 +246,37 @@ export class RoomPanel{
     }
     if(this.hall.handle(key))return true
     if(l.state!=='online')return true
-    if(key==='share'&&!lobby?.locked){this.change('share');return true}
+    if(key==='second'&&this.page==='share'){this.share.second();return true}
+    if(this.page==='room'&&key==='crew'){
+      this.change('crew','wave')
+      if(frame)this.sync(frame,frame.actors.find(a=>a.id===l.id)?.p??[0,0,0])
+      return true
+    }
+    if(this.page==='crew'&&key==='alerts'){
+      this.quiet=!this.quiet
+      this.action('alerts').querySelector('small')!.textContent=this.quiet?'仅角标':'开启'
+      return true
+    }
+    if(this.page==='room'&&key==='games'&&frame){
+      this.change('games')
+      this.sync(frame,frame.actors.find(a=>a.id===l.id)?.p??[0,0,0])
+      return true
+    }
+    if(this.page==='games'&&(key==='court-bird'||key==='court-ball')){
+      this.change(key==='court-bird'?'bird':'ball',key==='court-bird'?'bird':'pair')
+      return true
+    }
+    if(this.page==='games'&&frame&&key.startsWith('info-')){
+      const kind=key.slice(5)
+      if(isOuting(kind)&&l.parties&&!frame.game&&!frame.offer&&!lobby?.party){
+        this.preview=kind
+        drawParty(this.get('brief'),frame,l.id,kind)
+        this.change('rules','party-ask-'+kind)
+      }
+      return true
+    }
+    if(key==='all-games'){this.back();return true}
+    if((key==='share'||key==='party-share')&&!lobby?.locked){this.change('share');return true}
     if(key==='copy'&&this.page==='share'){void this.share.copy();return true}
     if(lobby?.owner===l.id){
       if(key==='manage'){this.change('manage');this.manage(lobby);this.cursor.start();return true}
@@ -256,33 +302,59 @@ export class RoomPanel{
       if(lobby.owner!==id)this.change('room')
       else this.manage(lobby)
     }
+    const party=lobby?.party,active=!!f.offer||!!f.game||!!party
+    if(this.pickAgain&&!party){
+      this.pickAgain=false
+      if(!active&&this.page==='room')this.change('games')
+    }
+    if(active&&['games','rules','bird','ball'].includes(this.page))this.change('room')
+    if(this.page==='games'){
+      fill(this.get('errand'),parcelUI(f,id,p))
+      this.get('content').inert=retry
+      return
+    }
+    if(this.page==='crew'){
+      const key=users.map(u=>u.id+':'+u.name).join('.')+'-'+lobby?.owner+'-'+f.missing?.join('.')+'-'+this.tracked
+      const now=performance.now()
+      if(!this.lastRoster||now-this.lastRoster>500||this.rosterKey!==key){
+        fill(this.get('friends'),friends(f,id,p,this.tracked));this.lastRoster=now;this.rosterKey=key
+      }
+      this.action('wave').disabled=retry
+      return
+    }
     if(this.page!=='room')return
+    this.student.show(true)
     const mode=(lobby?.open?'公开 · '+topicNames[lobby.topic]:'好友房')+(locked?' · 已锁定':'')
     const manage=lobby?.owner===id?btn('manage',ico('adjust')+'管理','wl-text'):''
-    fill(this.get('room-name'),'<div class="wl-kicker">'+mode+'</div><h2>'+esc(lobby?.title??'五山同行')+'</h2>'+
-      '<div class="wl-meta"><span>同伴　'+users.length+' / '+(lobby?.capacity??6)+'</span>'+manage+'</div>')
-    const key=users.map(u=>u.id+':'+u.name).join('.')+'-'+lobby?.owner+'-'+f.missing?.join('.')
-    const now=performance.now()
-    if(!this.lastRoster||now-this.lastRoster>500||this.rosterKey!==key){
-      this.student.show(true)
-      fill(this.get('friends'),friends(f,id,p));this.lastRoster=now;this.rosterKey=key
-    }
+    fill(this.get('room-name'),'<div class="wl-meta"><h2>'+esc(lobby?.title??'五山同行')+'</h2>'+manage+'</div>')
+    const crew=this.action('crew')
+    const count=users.length+' / '+(lobby?.capacity??6),capacity=crew.querySelector('small')!
+    if(capacity.textContent!==count)capacity.textContent=count
     const share=this.action('share')
-    const blocked=retry||locked||full
-    share.disabled=blocked
-    fill(share,locked?ico('lock')+'暂停加入':full?ico('friends')+'已满员':ico('invite')+'邀请朋友')
-    this.get('choices').hidden=!!f.offer||!!f.game
-    const nowPlaying=f.game?'正在比赛':f.offer?'场地邀请':'一起玩'
-    if(this.get('now').textContent!==nowPlaying)this.get('now').textContent=nowPlaying
+    share.disabled=retry||locked||full
+    const label=locked?'暂停加入':full?'已满员':'邀请朋友',caption=share.querySelector('strong')!
+    if(caption.textContent!==label)caption.textContent=label
+    share.hidden=!!party||!!f.game||!!f.offer&&f.offer.host!==id
+    this.action('games').hidden=active
+    crew.hidden=active
+    this.get('room-options').hidden=active&&share.hidden
     const session=this.get('session')
     presentGathering(session,f,id)
-    // Only opening the room may place focus on a waiting RSVP. A new
-    // request must never steal the focused action while somebody navigates.
-    if(this.firstView&&!retry&&session.querySelector('[data-wl=accept]'))this.cursor.start('accept')
+    drawParty(this.get('bulletin'),f,id)
+    fill(this.get('direct'),!active&&(handoff(f,id,p)||f.parcel?.holder===id)?parcelUI(f,id,p):'')
+    if(!retry)fill(this.get('state'),ico(locked?'lock':'friends')+mode)
+    if(this.firstView&&!retry){
+      if(session.querySelector('[data-wl=accept]'))this.cursor.start('accept')
+      else if(party){
+        const main=this.get('bulletin').querySelector<HTMLElement>('.wl-primary')
+        this.cursor.start(main?.dataset.wl??'back')
+      }
+      else if(f.game)this.cursor.start('watch')
+      else if(f.offer)this.cursor.start('cancel')
+      else if(users.length>1||share.disabled)this.cursor.start('games')
+    }
     this.firstView=false
-    fill(this.get('errand'),f.offer&&enrollment(f.offer).includes(id)?'':parcelUI(f,id,p))
-    for(const area of ['choices','session','errand','controls'])this.get(area).inert=retry
-    this.action('wave').disabled=retry
+    for(const area of ['session','direct','bulletin','controls'])this.get(area).inert=retry
   }
   update(now:number,gamepad:boolean){
     if(this.root.classList.contains('pad')!==gamepad){
