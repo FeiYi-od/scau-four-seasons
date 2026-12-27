@@ -42,6 +42,15 @@ export class Cover{
     }
     if(start!==size)throw Error('cover-trailing-bytes')
   }
+  /** A new survey can cut a portion of a long face. Share the immutable
+   * index and keep source addresses stable for unmodified parcels. */
+  private cut?:(x:number,y:number,z:number)=>boolean
+  withoutHorizontal(cut:(x:number,y:number,z:number)=>boolean){
+    const view=Object.create(this) as Cover
+    const prior=this.cut
+    view.cut=prior?(x,y,z)=>prior(x,y,z)||cut(x,y,z):cut
+    return view
+  }
   get count(){return this.faces.length/9}
   inspect(id:string){
     const label=/^surface\.cover\.(\d+)$/.exec(id)
@@ -75,7 +84,9 @@ export class Cover{
         const f=(gx*dx+gy*dy+gz*dz)/det
         if(f<-.0001||s+f>1.0001)continue
         const hit=(l*gx+m*gy+o*gz)/det
-        if(hit>.0001&&hit<t){face=j;t=hit}
+        if(hit<=.0001||hit>=t)continue
+        if(this.cut&&r===0&&m===0&&this.cut(x+hit*dx,y+hit*dy,z+hit*dz))continue
+        face=j;t=hit
       }
     }
     return face<0?null:{id:'surface.cover.'+face/9,distance:t*len}

@@ -31,6 +31,27 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
     // The historical garden layer, tree colliders and east fence are
     // one version. Keep these few authored poses out of the live street.
     const prior=structuredClone(sources)
+    // The historic surface must travel with its own Huashan entrances
+    // and approach paths. Reuse the signed pre-survey rows used by the
+    // checkpoint reader, before restoring the earlier individual bays.
+    const revision=prior.find(i=>i.atlas)?.upgrades?.find(q=>q.reliefHistory)?.reliefHistory?.revision
+    if(!revision)throw Error('Missing historic Huashan approaches')
+    for(const input of prior){
+      const pack=input.data as Pack
+      for(const e of pack.entities??[]){
+        const row=revision.entities[e.id]
+        if(!row)continue
+        e.p=[...row.p]
+        if(row.target&&e.anchor)e.anchor.target=[...row.target]
+        if(row.entry&&row.stand&&e.ride?.access){
+          e.ride.access.entry=[...row.entry];e.ride.access.stand=[...row.stand]
+        }
+      }
+      for(const path of pack.paths??[]){
+        const indices=revision.paths[path.id]
+        if(indices)path.points=indices.map(i=>[...revision.points[i]] as Vec)
+      }
+    }
     // The old court stood on one unbroken slab. Recreate the ten-activity
     // build with its original planting, driveway and fleet, including the
     // matching finishes.bin.gz page. The garage and its doors came later.

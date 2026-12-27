@@ -11,6 +11,8 @@ import {loadSources} from '../src/content/load'
 import {World} from '../src/kernel/world'
 import {ready} from '../src/kernel/physics'
 import {alignJoints} from '../src/view/joints'
+import type {Vec} from '../src/content/schema'
+import {driver} from '../scripts/qa/path-driver'
 
 for(const fitted of [false,true])test(fitted?
   'Xiyuan / cross the rebuilt plaza lip into the lakeside gradient without a jump or a hidden floor':
@@ -18,8 +20,7 @@ for(const fitted of [false,true])test(fitted?
   await ready()
   const d=compile(loadSources('campus'),'campus')
   if(!fitted){
-    // The original vertical cut is still a supported configuration. Use
-    // the same run for both the original parcel and the surveyed apron.
+    // The original vertical cut is still a supported configuration.
     const dir=mkdtempSync(join(tmpdir(),'wushan-original-plaza-'))
     try{
       const path=join(dir,'atlas.json')
@@ -44,13 +45,12 @@ for(const fitted of [false,true])test(fitted?
     w.run({type:'travel',id:'campus.xy.fan'})
     w.advance(35)
     const a=w.actor,base=a.p[1],start=a.p[2]
-    w.request({type:'look',yaw:177*Math.PI/180,pitch:-.085})
-    w.request({type:'move',forward:1,right:0,sprint:true})
     let wall=false,last=base,crest=base,checkedSlope=false
-    for(let i=0;i<386;i++){
+    const step=()=>{
       for(const e of w.step()){
         if(e.type==='actor.blocked'&&e.target?.startsWith('surface.retaining.'))wall=true
         assert.notEqual(e.type,'actor.recovered')
+        if(fitted)assert(!['actor.blocked','actor.travelled','command.rejected'].includes(e.type),e.target)
       }
       if(fitted){
         assert.ok(Math.abs(a.p[1]-last)<.052,'abrupt height change at the join')
@@ -69,12 +69,39 @@ for(const fitted of [false,true])test(fitted?
       assert.ok(a.p[1]>=base-.06,'fell beneath the slab')
     }
     if(fitted){
-      assert.ok(a.p[2]>start+22&&crest-base>1.5&&!wall)
+      // The old straight heading now runs into a planted bed. Walk the
+      // surviving east gap, then the published uphill lane past parked cars.
+      const surface=w.physics.stream!.data
+      const lane=surface.roads!.meta.roads.find(row=>row[0]==='613986273.0')![4]
+      const approach=[[-1118.1,-412.52],[-1118.1,-406.3],...lane.slice(7,32)]
+      const path:Vec[]=[[...a.p]]
+      for(const [x,z] of approach){
+        const floor=surface.levels(x,z).filter(s=>s.y<3.9&&s.y> -4.1).sort((a,b)=>b.y-a.y)[0]
+        assert(floor,'no walkable surface on surveyed road')
+        path.push([x,floor.y,z])
+      }
+      driver(w,'',(cmd,ticks)=>{
+        w.request(cmd,'agent')
+        for(let i=0;i<ticks;i++)step()
+      }).walk(path)
+      assert.ok(a.p[0]>path[0][0]+32&&crest-base>3.5&&!wall)
       assert.ok(checkedSlope,'exercise uphill capsule contact')
+    }else{
+      w.request({type:'look',yaw:177*Math.PI/180,pitch:-.085})
+      w.request({type:'move',forward:1,right:0,sprint:true})
+      for(let i=0;i<386;i++)step()
+      assert.ok(a.p[2]>start+3&&a.grounded&&wall)
     }
-    else assert.ok(a.p[2]>start+3&&a.grounded&&wall)
-    // A buried footing is not another accessible room under the plaza.
-    assert.equal(w.physics.stream!.data.levels(a.p[0],a.p[2]).filter(x=>Math.abs(x.y-a.p[1])<.24).length,1)
+    // The new return road has 10 cm of pavement above the terrain.
+    // It must support the player, and the subgrade must not admit another.
+    const floors=w.physics.stream!.data.levels(a.p[0],a.p[2]).filter(q=>Math.abs(q.y-a.p[1])<.24)
+    if(fitted){
+      const road=floors.find(q=>q.id.startsWith('surface.huashan-return-'))
+      const base=floors.find(q=>q.id.startsWith('surface.ground.'))
+      assert(road&&base&&road.y-base.y>.09&&road.y-base.y<.12)
+      assert.equal(w.physics.support(a.p,.16,.34)?.id,road.id)
+      assert(!w.physics.canStand([a.p[0],base.y+.012,a.p[2]]))
+    }else assert.equal(floors.length,1)
   }finally{w.dispose()}
 })
 

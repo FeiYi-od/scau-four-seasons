@@ -731,6 +731,19 @@ export class WestGrade{
     }
   }
 }
+// Survey frame in scripts/inspection/hs1113/west.py. The native cover
+// archive predates the lowered court and stairs. Only retire the old
+// pavement and base inside the rebuilt outline, leaving the continuation
+// underneath the tower and every upper gallery intact.
+const courtCos=Math.cos(.003),courtSin=Math.sin(.003)
+export function retiredCourtSlab(x:number,y:number,z:number){
+  if(y<1.04||y>3.11||x< -1108||x> -1041||z< -393||z> -376)return false
+  const u=(x+1106)*courtCos-(z+377.1)*courtSin-24*.935
+  const v=-(x+1106)*courtSin-(z+377.1)*courtCos-8*.935
+  if(u>=-.024&&u<41.79&&Math.abs(v)<7.48)return true
+  return u>=-14*.935&&u<0&&Math.abs(v-.17)<(u< -10.85*.935?1.75:5.32)&&y<=2.72
+}
+
 export function xiyuanWest(s:SurfaceData,attach:Attach){
   const fit=s.layers?.fit?.file.sha256
   const native=fit==='f6a67b4a91fccc5acc2ced915ce5b1cd79476bbebdeea723078ceb825d15da5b'

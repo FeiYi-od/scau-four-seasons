@@ -2,7 +2,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import * as T from 'three'
-import type {SurfaceData} from '../src/content/surface'
+import {SurfaceData} from '../src/content/surface'
 import {Forest,type TreeRoot} from '../src/view/forest'
 import type {Precipitation} from '../src/view/precipitation'
 import type {Sky} from '../src/view/sky'
@@ -15,7 +15,7 @@ function grove(compact:boolean,roots:TreeRoot[],survey:TreeRoot[]=[],authored:Co
     if(!index.has(key))index.set(key,[])
     index.get(key)!.push(6*i)
   })
-  const data={shape:{tile:32,trees:survey.length},trees:Float32Array.from(survey.flat()),forest:index,saplings:[]} as unknown as SurfaceData
+  const data={shape:{tile:32,trees:survey.length},cell:SurfaceData.prototype.cell,trees:Float32Array.from(survey.flat()),forest:index,saplings:[]} as unknown as SurfaceData
   const sky={season:'summer',leafTint:new T.Color(),sun:new T.DirectionalLight(),outdoorSun:1,overcast:0} as Sky
   const weather={uniforms:{skyTint:{value:new T.Color()},rainfall:{value:0},wetness:{value:0}}} as Precipitation
   // Only the atlas needs a canvas. The scene, camera, frustum and all
