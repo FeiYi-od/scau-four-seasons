@@ -5,6 +5,8 @@ import {stairs} from '../../kernel/stairs'
 import type {World} from '../../kernel/world'
 
 export interface FootSurface {
+  /** Toe contact inset from the legacy rigid shoe, in rig metres. */
+  toeInset?:number
   /** Ascent of the actor origin since the previous rendered pose. */
   rise:number
   /** Metres above the actor origin at a body-local horizontal point. */
@@ -146,6 +148,10 @@ export class SoleMotion {
       }
       minimum=Math.max(minimum,bottom(top,0,low))
     }
+    // A rounded toe stops supporting the body short of the tip. Preserve
+    // the actual pitch and the stair probes; only shift the bearing patch
+    // on a continuous walkable surface, never across a riser.
+    if(surface.toeInset&&planar&&pitch<0)minimum-=surface.toeInset*Math.min(.28,-Math.sin(pitch))
     const valid=Number.isFinite(minimum)
     let target=valid?minimum-base+.003:0
     if(history&&motion&&dt>0){
