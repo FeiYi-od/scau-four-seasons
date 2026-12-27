@@ -53,7 +53,7 @@ def _source(d, changes, moves, splits):
             yield int(slot), tri
 
 
-def _cuts(mesh, grade):
+def _cuts(mesh, grade, *, north_lip=True):
     owners = defaultdict(list)
     for tri in mesh:
         for a, b in zip(tri, np.roll(tri, -1, axis=0), strict=True):
@@ -73,7 +73,7 @@ def _cuts(mesh, grade):
     delta = bed - 0.012 - stations[:, :, 1]
     # The north turn has a planted return seated 38 mm below grade.
     # Catch its dry lip before the soil rises through the new bank.
-    lip = (edges[:, :, 2].min(1) > -393) & (delta.min(1) < -0.145)
+    lip = north_lip & (edges[:, :, 2].min(1) > -393) & (delta.min(1) < -0.145)
     active = ((abs(delta).max(1) > 0.19) | lip) & (abs(bend).max(1) > 0.05)
     cuts = {}
     for i in np.flatnonzero(active):
@@ -168,7 +168,12 @@ def seat(d, changes, moves, splits):
         data = np.memmap(d.folder / name, mode="r", dtype="u1")
         k = j * width + i
         need(not np.any(data[k >> 3] & (1 << (k & 7))), "wet or cut west bank")
-    cuts = _cuts(mesh, grade)
+    refine(mesh, slots, splits, grade, north_lip=True)
+
+
+def refine(mesh, slots, splits, grade, *, north_lip=False):
+    """Bend paired chords over the mounted contact, preserving the full outline."""
+    cuts = _cuts(mesh, grade, north_lip=north_lip)
     faces, owners = [], []
     for i, tri in enumerate(mesh):
         extra = []
@@ -178,6 +183,8 @@ def seat(d, changes, moves, splits):
             fan = _fan(tri, extra, grade)
             faces.extend(fan)
             owners.extend([i] * len(fan))
+    if not faces and not north_lip:
+        return
     need(faces, "missing west bank bends")
     output, ids = np.array(faces), np.array(owners)
     _limit(output, mesh[ids])

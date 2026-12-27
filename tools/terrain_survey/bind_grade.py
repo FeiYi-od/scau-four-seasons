@@ -20,6 +20,7 @@ import shapely as sh
 from scipy.optimize import linprog
 
 from canteen_grade import seat
+from grade_shoulders import seat as seat_shoulders
 from paved_walks import split
 from review_plantings import inside_box, overlap
 from street_clearance import constraints
@@ -204,7 +205,7 @@ def samples(args, work, patches):
 
 
 def targets(live, changes, args, work):
-    run_client("geometry", args, work)
+    run_client("terminal", args, work)
     manifest = read(work / "manifest.json")
     need(live.meta["authoringWorld"] == manifest["world"], "wrong GLB geometry")
     cuts = read(Path(__file__).with_name("planting_checks.json"))
@@ -397,6 +398,7 @@ def assemble(args, work):
     moves, splits, report = solve(client, changes, patches, samples(args, work, patches))
     seat(client, changes, moves, splits)
     seat_bank(client, changes, moves, splits)
+    seat_shoulders(client, changes, moves, splits, work)
     propagate(client, changes, moves)
     result = packet(client, changes, splits)
     print(

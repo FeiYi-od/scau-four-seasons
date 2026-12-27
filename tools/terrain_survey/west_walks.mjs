@@ -38,6 +38,9 @@ if(mode==='contacts'){
 }else{
   const cuts=read(spec),files=read(fixed).files
   const boxes=cuts.map(r=>r.bounds)
+  // The courtyard at the foot of the steps outlives the GLB's narrow
+  // registration. Include its actual mounted triangles for the soil fit.
+  if(mode==='terminal')boxes.push([-1158,-9,-311,-1145,4,-299],[-1112,-9,-299,-1098,4,-285])
   const meets=(a,b,c,x,y,z)=>boxes.some(v=>
     a<=v[3]&&b<=v[4]+1.6&&c<=v[5]&&x>=v[0]&&y>=v[1]&&z>=v[2])
   const pieces=[],info=[],decks=[],models=[]

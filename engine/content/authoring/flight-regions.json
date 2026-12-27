@@ -1,5 +1,5 @@
 {
-  "pair": "4c3eac8f9203829ddf27f77b4c200c0d69ad4106f7a207b6c06d196fa6c8295d",
+  "pair": "1730aa98d2aa51e36a58f7e55aaaeac5ee5de26c08d2a16fe48c19646011cd15",
   "schema": 1,
   "source": {
     "box": [
@@ -22,12 +22,12 @@
     "geometry": "e74b7c7ef72a54c369af5f9863853078583037fc7ad347261bf22000b94cd5f2",
     "inputs": {
       "fixed.json": "e1c18da8c9808d55feabe54e455d3102457504c8fe607fc6262f7c014b885be7",
-      "scene/capture.json": "fc4f13a90831501dfea6d02c3497db16231a4cf68a8a5c548923f7d9e97356da",
+      "scene/capture.json": "4a2fa9cacbf1ac211955285c345852c70f7c64663a787f1972c4add60cecc453",
       "scene/forest.f32": "807c630e8a5f51ed78770a0938dbeae6ce0b177889d9df35a2e08c85d1bf69ba",
       "scene/fronts.bin": "b49e47fb474cf0113c74cb258873c6d1e104a42b64e1040c787c3871ccac9138",
       "scene/plantings.f32": "6e022168a3f77d6de7ddfbb16a800ff06cd4477280e7e49adb14f785aeb15925",
       "scene/survey.i16": "a6b81cd5d82904d2d299e8697de35bca71c8bed425072320c3221551bea6628a",
-      "scene/visible.bin": "311be161413a222118a9baab543b61f7ba88b72809bf61be361b0e5b1fa8b868",
+      "scene/visible.bin": "84f949cf025b591a7efb5e59af2b05bb3eb310a34d68716e56459451972b4104",
       "scene/water.u8": "6713b01491d773d3ea392458a2f334c04191f943fd0c51bcc739b612b6741ac5"
     },
     "layers": {
@@ -157,7 +157,7 @@
       "dingyingRoof": "c578d26afce900eb671dbd7e74c03f6a99a92ce0b884eec7270d46926aeb7491",
       "fronts": "b49e47fb474cf0113c74cb258873c6d1e104a42b64e1040c787c3871ccac9138",
       "gate": "cf9b16e00fa51b2cb5b70433f7b16a151c04a75e077b81ff2335d1d846e9fa16",
-      "gradeJoins": "71ccdf21f7da8ffb13f84798a08eae4a2af1a7a2155b676e9c62357ecfff51c8",
+      "gradeJoins": "ce56182335b7c6605de6886e4c9b1c4c9fda2b8892f923902d9fa76a6f5e6508",
       "historyHall": "751a07c17b5a016493fb67cd0ba56834b1dab063637d399b780ec598e97980f3",
       "huijingPits": "080f5584cda5fd9958ac1d5a4b39825ae5259624017690bb551dbc194f6e28a9",
       "infoLouvers": "4ea0b680b1a29f271cf99ec97dade4deb5428c6bbf9308f7289307712c494483",
@@ -186,7 +186,7 @@
         -864,
         -172
       ],
-      "bytes": 1167214,
+      "bytes": 1167347,
       "file": "sector--1212--536.bin.gz",
       "places": [
         "campus.hs.d10-11.lobby",
@@ -234,7 +234,7 @@
         "huashan.yard",
         "huashan.yto"
       ],
-      "sha256": "49d923eae9126447719b6008ed13c67e3069efc322989daed2f6ea508bb81394"
+      "sha256": "65416ff00cb4504162fd6d3d62adc2b9cdf581f28d1059d159892a5ab80898c4"
     },
     {
       "box": [
@@ -367,7 +367,7 @@
         -964,
         -300
       ],
-      "bytes": 754165,
+      "bytes": 754186,
       "file": "sector--1296--564.bin.gz",
       "places": [
         "campus.cart",
@@ -383,7 +383,7 @@
         "huashan.watergate",
         "huashan.westgarden"
       ],
-      "sha256": "c9775d2a2e4e7c2dc90ceb7b8b0246b412025e9a9468f9d56d5e60856041a817"
+      "sha256": "b9662f3daba8b6cda4b199b10497a673cb600e991026a91aed112eb443679790"
     },
     {
       "box": [
@@ -644,7 +644,7 @@
         -1204,
         -100
       ],
-      "bytes": 671279,
+      "bytes": 671249,
       "file": "sector--1508--392.bin.gz",
       "places": [
         "huashan.pool",
@@ -652,7 +652,7 @@
         "huashan.stands",
         "huashan.track"
       ],
-      "sha256": "e66cf36b7b149dfc2d8182259315219e21beb1eca196deed6235127e74acc3ca"
+      "sha256": "587836d016522d9addc0f33e92c04f64abf4a18cf6870118f4d738e915496861"
     },
     {
       "box": [
@@ -905,12 +905,12 @@
         -1264,
         -32
       ],
-      "bytes": 339342,
+      "bytes": 339106,
       "file": "sector--1472--240.bin.gz",
       "places": [
         "campus.engineering"
       ],
-      "sha256": "12650cba49af1833f6ffc2855d61c1346e69399ccf14967323b2f57d66a5a976"
+      "sha256": "9e5112a5fbcead85ef2946ccf7222850bd3e90c39d6955c12a664d17e2a9c0cc"
     },
     {
       "box": [
@@ -1017,12 +1017,12 @@
         -1064,
         -80
       ],
-      "bytes": 412023,
+      "bytes": 412043,
       "file": "sector--1272--288.bin.gz",
       "places": [
         "campus.teach2"
       ],
-      "sha256": "6582bc4608ed4fad7275815aed5531b740da4cb47d2e98793565bcc0cde54bfe"
+      "sha256": "fca67bd83f1e4e630c80ebdee2bb3e414270f480fd9fdace17b5f813f09ccfb6"
     },
     {
       "box": [
@@ -1059,12 +1059,12 @@
         -1124,
         -272
       ],
-      "bytes": 304340,
+      "bytes": 304303,
       "file": "sector--1332--480.bin.gz",
       "places": [
         "huashan.bridge"
       ],
-      "sha256": "b61ccfc1aa96905dd793b11307a57525d5b23e265bedf66cc33c1eb330a91c01"
+      "sha256": "1848cdabf423cf10797e4b8e60052c2daee916b854059d3850fc084704cdd6b8"
     },
     {
       "box": [

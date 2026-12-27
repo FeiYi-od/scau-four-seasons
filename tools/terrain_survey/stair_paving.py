@@ -125,14 +125,14 @@ def on_chord(a, b, stations):
     return a + pick[:, None] * ((b - a) // step)
 
 
-def interior(edge):
+def interior(edge, *, inset=.043):
     lo, hi = edge.min(0), edge.max(0)
     grid = np.meshgrid(*(np.arange(np.ceil(a * 2), b * 2) * .5 for a, b in zip(lo, hi, strict=True)))
     xz = np.column_stack([v.ravel() for v in grid])
     v = np.roll(edge, -1, axis=0) - edge
     delta = (xz[:, None] - edge) / np.linalg.norm(v, axis=1)[None, :, None]
     dist = delta[:, :, 0] * v[:, 1] - delta[:, :, 1] * v[:, 0]
-    return xz[dist.min(1) > .043]
+    return xz[dist.min(1) > inset]
 
 
 def path_weld(deck, steps, q):

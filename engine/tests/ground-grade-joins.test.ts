@@ -64,6 +64,35 @@ test('Fitted terrain / every mounted corner and odd fan maps to its original sou
   assert(corners>500&&extra>=74)
 })
 
+test('Fitted terrain / the actual rear lawns and the track follow support, including between vertices',()=>{
+  const doors=stream('7997b193e9d3e16b')[1]!,track=stream('63a978b7546dacd5')[14]!
+  function check(block:typeof doors,parent:number,x:number,z:number){
+    const hits:number[]=[],{part,position,parents,ink}=block
+    const u=Math.round(x*2000),v=Math.round(z*2000)
+    for(let face=0;face<position.length/9;face++){
+      if(originalFace(face,part[0],parents)!==parent)continue
+      const [a,b,c]=[0,1,2].map(i=>block.xyz(3*face+i))
+      const bx=b[0]-a[0],bz=b[2]-a[2],cx=c[0]-a[0],cz=c[2]-a[2],den=bx*cz-cx*bz
+      if(!den)continue
+      const p=((u-a[0])*cz-(v-a[2])*cx)/den,q=((v-a[2])*bx-(u-a[0])*bz)/den
+      if(p<0||q<0||p+q>1+1e-10)continue
+      assert.deepEqual(Array.from(ink.subarray(12*face,12*face+4)),[153,183,97,4])
+      hits.push((a[1]+p*(b[1]-a[1])+q*(c[1]-a[1]))/2000)
+    }
+    const label='parent '+parent+' at '+[x,z]
+    assert(hits.length,'missing turf '+label)
+    assert(Math.max(...hits)-Math.min(...hits)<.0005,'split turf '+label)
+    const difference=s.height(x,z)-hits[0]
+    assert(difference>=-.008&&difference<.03,label+' differs from support by '+difference+' m')
+  }
+  for(const [x,z] of [[-1151.5,-305.5],[-1151.5,-305],[-1151.5,-304.5],
+    [-1151,-306],[-1151,-305.5],[-1151,-305]])check(doors,80,x,z)
+  check(doors,173,-1104.5,-291)
+  check(doors,162,-1105.5,-290.5)
+  check(doors,162,-1105,-289.5)
+  check(track,285,-1342,-237)
+})
+
 test('Fitted terrain / a stale parent, colour or corner never partially edits a page',()=>{
   const f=[1,0,0,0,.002,0] as [number,number,number,number,number,number]
   const p=new Int16Array([5,0,3, 5,0,8, 8,0,3])
