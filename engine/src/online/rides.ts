@@ -40,7 +40,7 @@ export class RoomRides{
   private available(){
     const {w}=this,a=w.actor,s=w.state
     return !a.riding&&!a.seated&&!a.held&&!a.loading&&!a.transition&&!a.tether&&!a.flight&&!a.righting&&
-      !a.water?.swimming&&!w.movement&&!s.football&&!s.training&&!s.badminton&&!s.social?.intro&&!s.social?.match&&
+      !a.water?.swimming&&!w.movement?.handsBusy?.()&&!s.football&&!s.training&&!s.badminton&&!s.social?.intro&&!s.social?.match&&
       !this.view.journey.pending&&!this.view.transit?.active
   }
   private nearest(){
@@ -123,6 +123,10 @@ export class RoomRides{
     for(const v of f.vehicles??[]){
       if(v.driver===self){this.shown.set(v.id,v);continue}
       const transfer=this.w.actor.transition
+      if(this.w.movement?.vehicle()===v.id&&this.w.movement.ridingLocal?.()){
+        conflict=v.id
+        if(this.clash!==v.id)this.tell('已经有同行在驾驶这辆车')
+      }
       if(this.w.actor.riding===v.id||transfer?.host===v.id){
         conflict=v.id
         if(this.clash!==v.id){
@@ -213,7 +217,7 @@ export class RoomRides{
   }
   inspect(){
     return [...this.shown.values()].map(v=>{
-      const mesh=this.view.bindings.get(v.id)?.mesh
+      const mesh=this.view.movementMesh?.(v.id)??this.view.bindings.get(v.id)?.mesh
       return {id:v.id,driver:v.driver,p:mesh?.position.toArray()??v.p,visible:!!mesh?.visible,
         aligned:!!mesh&&dist(mesh.position.toArray(),v.p)<.16}
     })

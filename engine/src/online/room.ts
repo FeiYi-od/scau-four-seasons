@@ -8,6 +8,7 @@ import {Soccer} from './soccer'
 import {stops,venues,capacity,enrollment,invitationLine} from './venues'
 import {VehicleBook} from './vehicleBook'
 import {validVehicle} from './vehicles'
+import {validCue} from './cue'
 
 const names=['榕风','木棉','青禾','晚樱','知夏','照野']
 const num=(x:unknown,max:number)=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=max
@@ -20,6 +21,7 @@ function intent(v:unknown):v is RoomInput {
       &&num(s.yaw,1e6)&&num(s.speed,300)&&Number(s.speed)>=0&&['foot','ride','sit','swim'].includes(s.mode as string)
       &&[s.look,s.hair,s.attire,s.dye].every(f=>f===undefined||typeof f==='string'&&/^[a-zA-Z0-9_.-]{1,30}$/.test(f))
       &&(s.height===undefined||num(s.height,220)&&Number(s.height)>120)
+      &&(s.cue===undefined||s.mode==='foot'&&validCue(s.cue))
       &&(s.vehicle===undefined||s.mode==='ride'&&validVehicle(s.vehicle))
     case 'board':return [s.id,s.driver].every(x=>typeof x==='string'&&x.length>0&&x.length<=100)
     case 'alight':return true
@@ -214,6 +216,8 @@ export class RoomGame {
             if(dist(v.vehicle.p,old.p)>reach)this.fleet.release(id)
           }
           a.p=[...v.p];a.yaw=Math.atan2(Math.sin(v.yaw),Math.cos(v.yaw));a.mode=v.mode;a.speed=v.speed
+          if(v.cue)a.cue=[...v.cue]
+          else delete a.cue
           this.fleet.drive(a,v.vehicle)
           if(this.fleet.get(id))this.lastDrive.set(id,this.tick)
           else this.lastDrive.delete(id)
@@ -230,6 +234,7 @@ export class RoomGame {
       case 'board':
         if(!playing&&this.posed.has(id)&&!this.missing.has(v.driver)&&this.allow(id,'board',RATE/5)){
           if(this.fleet.board(id,v.driver,v.id)){
+            delete a.cue
             this.lastDrive.set(v.driver,this.tick)
             this.unready(id)
           }

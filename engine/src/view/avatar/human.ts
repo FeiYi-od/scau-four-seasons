@@ -403,6 +403,13 @@ export function makeHuman(data:ArrayBuffer,beforeFit?:()=>void){
     }
     fitPortrait()
   }
+  // Transfer a live wardrobe attachment between the two existing rigs.
+  // The new owner, not the previous skeleton, keeps its texture lifetime.
+  function detachModel(){
+    const body=custom
+    if(body){root.remove(body.root);custom=null;setModel(model)}
+    return body
+  }
   function mountModel(adapter:ModelAdapter|null){
     if(custom===adapter)return
     if(custom){root.remove(custom.root);custom.dispose?.()}
@@ -470,7 +477,7 @@ export function makeHuman(data:ArrayBuffer,beforeFit?:()=>void){
     return ()=>{g.setDrawRange(start,length);helmet.visible=visor}
   })
   const foldStrap=(amount:number)=>{helmet.morphTargetInfluences![0]=amount}
-  return {root,rig,foldStrap,saddleHelmet,firstPerson,fitEye,sizes:target,ready,setModel,mountModel,personalHelmet,
+  return {root,rig,foldStrap,saddleHelmet,firstPerson,fitEye,sizes:target,ready,setModel,mountModel,detachModel,personalHelmet,
     setOutfit,setComplexion,setMask,setLine:kit.setLine,setPortrait,
     posePortrait(time:number,left:number,right:number,gear:number){
       // A fitted sleeve may own a manual matrix. Finalise the driver's

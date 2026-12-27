@@ -193,7 +193,8 @@ export class DriveLane{
     const w=this.w,s=this.spec,v=w.state.vehicles[this.id]
     const foot=vehicleFoot(w.physics.p(this.id),s,v.yaw,v.pitch,v.roll)
     const skip=['player',this.id,...(w.actor.held?[w.actor.held]:[])]
-    const speed=Math.abs(v.speed)
+    const driver=w.movement?.driver?.()
+    const speed=Math.abs(driver?.id===this.id?driver.speed:v.speed)
     const limit=Math.tan(s.cabin?steeringDemand(s,1,speed):cycleLock(s,speed))/s.wheelbase
     return {foot,skip,speed,limit,v}
   }

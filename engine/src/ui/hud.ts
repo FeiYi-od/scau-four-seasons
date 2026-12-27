@@ -302,7 +302,7 @@ export class HUD{
   get availableForInvitation(){
     return this.community.invitationReady&&this.controls.active&&!this.muted&&!this.paused&&!this.photo&&!this.editing&&
       !this.view.cinema&&!this.view.transit?.active&&!this.view.journey.pending&&!this.phone.open&&!this.worldMap.open&&
-      !this.w.actor.riding&&!this.w.actor.transition&&!this.subtitle&&!document.hidden
+      !this.w.actor.riding&&!this.w.movement?.ridingLocal?.()&&!this.w.actor.transition&&!this.subtitle&&!document.hidden
   }
   invite(line?:ExchangeLine){this.community.invitation=line}
   answerInvitation(code:string,repeat=false){return this.community.invitationKey(code,repeat)}
@@ -750,7 +750,7 @@ export class HUD{
       case 'autodrive':
         if(this.photo)break
         if(!c.active)this.close(false)
-        if(!c.driver.active&&a.riding&&!this.atlas.destination){this.open('map');break}
+        if(!c.driver.active&&(a.riding||w.movement?.driver?.())&&!this.atlas.destination){this.open('map');break}
         this.notice(c.toggleDrive(),'nav',2200)
         break
       case 'cinema':
@@ -773,10 +773,10 @@ export class HUD{
         break
       }
       case 'ride-reset':
-        if(a.riding&&!a.transition)p.show('rideReset')
+        if((a.riding||w.movement?.driver?.())&&!a.transition)p.show('rideReset')
         break
       case 'ride-reset-confirm':
-        if(p.page==='rideReset'&&a.riding===id&&!a.transition){
+        if(p.page==='rideReset'&&(a.riding??w.movement?.driver?.()?.id)===id&&!a.transition){
           c.driver.cancel()
           send({type:'recoverRide',id})
         }

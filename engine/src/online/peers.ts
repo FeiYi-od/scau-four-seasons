@@ -7,6 +7,7 @@ import {attire,basePortrait,dyes,isPortraitPatch,looks,resolvePortrait,styles,ty
 import type {Vec} from '../content/schema'
 import {clamp,look,wave} from '../kernel/math'
 import {roomDelayMs} from './timeline'
+import {blendCue,type BodyCue} from './cue'
 import {HZ} from '../kernel/protocol'
 import {racketGripRadius} from '../systems/racket'
 import {createAvatar,type AvatarFrame} from '../view/avatar'
@@ -25,7 +26,8 @@ import type {RoomActor,Sport} from './types'
 
 type Models={body:ArrayBuffer;atelier?:Cage}
 type Stamp={at:number;actor:RoomActor}
-type Motion={p:Vec;yaw:number;velocity:Vec;action?:RoomActor['action'];age:number}
+export type PeerContacts=(avatar:ReturnType<typeof createAvatar>,frame:AvatarFrame,cue:BodyCue,bodyFrame:number)=>boolean
+type Motion={p:Vec;yaw:number;velocity:Vec;cue?:BodyCue;action?:RoomActor['action'];age:number}
 /** Return the same seat transform used for this frame's displayed vehicle.
  * The driver can also set the local grip, pedals or seated pose on frame. */
 export type RidePose=(id:string,frame:AvatarFrame)=>{p:Vec;yaw:number;roll:number;pitch:number}|undefined
@@ -54,7 +56,7 @@ export class PeerMotion {
       this.repeatedUntil=-Infinity
     }else if(last&&old&&gap>0&&gap<170&&actor.mode===old.mode&&
       (actor.mode==='foot'||actor.mode==='ride'||actor.mode==='swim')&&
-      !actor.parcel&&!old.parcel&&actor.action===old.action&&actor.actionId===old.actionId&&
+      !actor.cue&&!old.cue&&!actor.parcel&&!old.parcel&&actor.action===old.action&&actor.actionId===old.actionId&&
       actor.speed>.2&&Math.abs(old.speed-actor.speed)<.08*actor.speed){
       // Walkers send roughly 12 poses/s. A busy room can publish 20 frames/s,
       // including a previous pose when only a *different* walker moved.
@@ -106,7 +108,8 @@ export class PeerMotion {
     const age=this.event?(t-this.event.time)/1000:Infinity
     const action=this.event?.action
     const active=action==='wave'?age>=0&&age<2.4:age<.5
-    return {p,yaw,velocity,action:active?action:undefined,age}
+    const cue=a.mode==='foot'&&b.mode==='foot'?blendCue(a.cue,b.cue,f):undefined
+    return {p,yaw,velocity,action:active?action:undefined,age,...(cue?{cue}:{})}
   }
 }
 
@@ -230,8 +233,12 @@ function pose(m:Motion,row:RoomActor,time:number,dt:number):AvatarFrame{
   const sit=row.mode==='sit',ride=row.mode==='ride',swim=row.mode==='swim',carry=parcel(row)
   const stroke=action==='smash'||action==='clear'||action==='drop'?action:undefined
   const at=stroke==='drop'?11:16,tick=stroke?swingTick(age,at):0
-  return {time,dt,yaw,speed:-vx*s-vz*c,strafe:vx*c-vz*s,vertical:vy,grounded:!swim,
-    action:ride?'ride':sit?'sit':carry?'carry':'free',contact:1,charge:0,release:0,steer:0,pitch:0,
+  const cue=row.mode==='foot'&&!carry?m.cue:undefined
+  const handset=cue?.[0]==='pose'?cue[2]/1000:0
+  const grounded=cue?.[0]==='air'?!!(cue[1]&1):!swim&&cue?.[0]!=='edge'
+  return {time,dt,yaw,speed:-vx*s-vz*c,strafe:vx*c-vz*s,vertical:cue?.[0]==='air'?cue[2]/100:vy,grounded,
+    crouch:cue?.[0]==='pose'?cue[1]/1000:undefined,handset,
+    action:ride?'ride':sit?'sit':carry?'carry':handset?'phone':'free',contact:1,charge:0,release:0,steer:0,pitch:0,
     carry,held:carry?supper:null,hailAge:action==='wave'&&!carry?age:undefined,strike:kick(m),
     sitting:sit?{height:.46,depth:.44,yaw:0}:undefined,
     water:swim?{id:'room',swimming:true,level:m.p[1]+1.19,depth:1.19}:undefined,
@@ -332,7 +339,7 @@ function fitting(who:Portrait,queue:ShapeQueue,compact:boolean,body:ArrayBuffer)
 
 // All non-football poses use the campus avatar's own two-bone solvers.
 // Attach the racket in palm space, so interpolation never leaves it behind.
-function visitor(models:Models,compact:boolean,id:string,loan:()=>ReturnType<typeof racket>){
+function visitor(models:Models,compact:boolean,id:string,loan:()=>ReturnType<typeof racket>,contacts?:PeerContacts){
   const source=template(models)
   const {avatar}=source
   const {root,rig}=avatar
@@ -390,12 +397,12 @@ function visitor(models:Models,compact:boolean,id:string,loan:()=>ReturnType<typ
       tool.visible=sports
       tool.scale.setScalar(1/root.scale.y)
     }
-    if(shade)shade.visible=!seat&&row.mode!=='swim'
+    if(shade)shade.visible=!seat&&row.mode!=='swim'&&(!frame||frame.grounded)
     root.position.fromArray(seat?.p??m.p)
     root.rotation.set(seat?.pitch??0,seat?.yaw??m.yaw,seat?.roll??0,'YXZ')
     if(!frame)return
     if(seat)frame.yaw=seat.yaw
-    avatar.update(frame)
+    if(!contacts||!m.cue||row.mode!=='foot'||row.parcel||d>25||!contacts(avatar,frame,m.cue,who.bodyFrame))avatar.update(frame)
     if(tool&&sports){
       // Keep the string bed facing the net, independently of wrist roll.
       // In palm space the handle lies on -Y and the strings face -Z.
@@ -457,7 +464,7 @@ export class PeerView{
   private loan=()=>(this.racket??=racket(0x35c1e2,this.compact)).clone()
   private last=-Infinity
   private closed=false
-  constructor(parent:T.Object3D,private models:Models,private compact=false){
+  constructor(parent:T.Object3D,private models:Models,private compact=false,private contacts?:PeerContacts){
     this.queue=new ShapeQueue(models.atelier)
     this.layer.name='room-visitors'
     parent.add(this.layer)
@@ -624,7 +631,7 @@ export class PeerView{
         rows.push(player(id,peer,m,{fullRate:id===localId||d<28,offscreen:behind,parts},ball))
       }else{
         const canFit=spare
-        if(!peer.body){peer.body=visitor(this.models,this.compact,id,this.loan);spare=false}
+        if(!peer.body){peer.body=visitor(this.models,this.compact,id,this.loan,this.contacts);spare=false}
         if(!peer.body.ready)continue
         if(peer.pending&&canFit){
           if(!peer.body.prepare(peer.pending)){spare=false;continue}

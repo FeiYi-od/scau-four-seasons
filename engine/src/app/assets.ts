@@ -1,3 +1,4 @@
+import {campusController} from './controller'
 import {readCage} from '../view/atelier/cage'
 import type {LightPage} from '../view/lighting/field'
 import {registerPractical} from '../view/lighting/practicals'
@@ -43,9 +44,9 @@ export const {manifest,resources}=open()
 export const params=new URLSearchParams(location.search)
 export const route=(location.hash.startsWith('#room=')?'':location.hash.substring(1))||manifest.preview?.arrival||''
 export const mapId=params.get('map')||(Object.hasOwn(manifest.maps,route)?route:Object.keys(manifest.maps)[0])
-// A copied URL may open in a stock build. Select the controller, room and
-// its optional scenery effects together, before creating any materials.
-export const movement=typeof __MOVEMENT__!=='undefined'&&__MOVEMENT__&&mapId==='campus'&&params.get('movement')==='1'
+// Builds without the motion pack (e.g. older offline copies) keep their
+// controller even if a copied link explicitly requests the new one.
+export const movement=campusController(typeof __MOVEMENT__!=='undefined'&&__MOVEMENT__,mapId,params)
 export function pathFor(file:FileRef){return file.path.replace('.gz','.'+file.sha256.slice(0,12)+'.gz')}
 export const inflate=resources.read
 
