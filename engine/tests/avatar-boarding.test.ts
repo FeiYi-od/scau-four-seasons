@@ -30,7 +30,7 @@ test('boarding / both doors, actual skin clears risers, other shoe and seat befo
       if(y>.135&&y<.84&&sleeve.getX(i)<.85)legs.push(i)
       if(y<.88&&sleeve.getX(i)>.95&&x*side>0)hand.push(i)
     }
-    const get=(i:number)=>mesh.applyBoneTransform(i,new V().fromBufferAttribute(p,i))
+    const get=(i:number)=>mesh.getVertexPosition(i,new V())
       .applyQuaternion(a.root.quaternion).add(a.root.position)
     const hits=[0,0,0]
     let hold=0

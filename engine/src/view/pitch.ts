@@ -4,18 +4,22 @@ import {axes,localPoint,worldPoint,type Field} from '../content/pitch'
 import type {World} from '../kernel/world'
 import {clamp,look,plane,wave} from '../kernel/math'
 import {HZ,type TravelState} from '../kernel/protocol'
-import type {Participant} from './participants'
+import type {Participant,ParticipantView} from './participants'
 import {footPoint,wallMotion} from '../systems/football/state'
 import {teamTalk} from '../systems/football/dialogue'
 import {goalFrame,scoreboard} from './groundBoard'
 import {strikePose,windUp} from './strikePose'
 
-export function teamRows(w:World,s:TravelState,rows:Participant[]){
+export function teamRows(w:World,s:TravelState,rows:Participant[],arrivals?:ParticipantView){
   const m=s.football,talk=teamTalk(m,w.football.current,s.tick)
   for(const {field,host} of w.football.fields){
-    if(!host||m?.field===field.id&&m.players.length||plane(s.actor.p,host.p)>63)continue
-    const e=host.footballer,a=s.actor
-    const talk=m?.field===field.id&&m.phase==='invite',d=plane(a.p,host.p)
+    if(!host||m?.field===field.id&&m.players.length)continue
+    const e=host.footballer,a=s.actor,d=plane(a.p,host.p)
+    if(d>63){
+      arrivals?.approach(host.id,e.appearance,d,63)
+      continue
+    }
+    const talk=m?.field===field.id&&m.phase==='invite'
     const waiting=host.yaw??0,face=look(host.p,a.p),pitch=(s.tick-(m?.since??0))/HZ
     const yaw=waiting+wave(face-waiting)*clamp((6-d)/3.4)
     const voice=talk?pitch:undefined
@@ -105,6 +109,16 @@ export class PitchView{
   private epoch=-1
   constructor(private world:World,scene:T.Scene){
     this.grounds=world.football.fields.map(({field})=>ground(field,scene))
+  }
+  // All pitches share panel, contact-shadow and net programs. A kickoff
+  // can expose all three at once. Borrow one real set without reparenting.
+  prepare(compile:(mesh:T.Object3D)=>void,ball:(id:string)=>T.Object3D|undefined){
+    const pitch=this.grounds[0]
+    if(!pitch)return
+    const panels=ball(pitch.field.pitch.ball)
+    if(panels)compile(panels)
+    compile(pitch.shadow)
+    compile(pitch.nets[0].mesh)
   }
   update(s:TravelState){
     if(!this.grounds.length)return

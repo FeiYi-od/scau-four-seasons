@@ -14,6 +14,7 @@ import {initJoints} from '../src/jolt'
 import R from '@dimforge/rapier3d-compat'
 import {compile} from '../../src/content/compiler'
 import {loadSources} from '../../src/content/load'
+import {sportsLanding} from '../../src/content/huashanSports'
 import {surfaceFor} from '../../src/content/surface'
 import {Ground,delta,dist,off,local,clamp,type Box} from '../src/ground'
 import {Game,blank} from '../src/sim'
@@ -37,7 +38,7 @@ type Start=[number,number,number,number]
 const parapet:Start=[554.5,3.505,474,pi]
 const deep:Start=[538,4.03,474.3,pi]
 const court:Start=[113.7071,.125,497.0071,pi]
-const narrow:Start=[-1334.08212,-6.38,-315.22988,-1.664925]
+const narrow:Start=[-1334.08212,sportsLanding,-315.22988,-1.664925]
 const ledge:Start=[701.5,-.10,489.06999,0]
 function arrive([x,y,z,yaw]:Start){
  const s=new Game(g,undefined,undefined,false),p=s.p
@@ -53,6 +54,25 @@ const settled=(s:Game)=>{
  assert(Math.abs(p.y-g.floor(p.x,p.z,p.y+.08))<.012)
  assert(!events(s).includes('support.recover'))
 }
+
+test('A recessed roof slab takes the soles while the hands stay on the lower lip',()=>{
+ const rims:[Start,number][]=[
+   [[202.25,22.21,517.14998,-pi],.09],[[200.2,22.21,514.85002,0],.07],
+   [[206.35,22.21,506.84999,0],.07],[[199.02,22.21,508,pi/2],.07],
+ ]
+ for(const [at,step] of rims){
+   const s=arrive(at),p=s.p
+   assert(!detect(g,p,true,'assist'),'automatic catch on a hollow fascia')
+   s.step({...blank(),actions:['jump']})
+   const t=p.climb
+   assert(t?.kind==='mount'&&!t.landing&&!t.airStart,'no route '+at)
+   assert(Math.abs(t.to.y-t.edge.y-step)<.002)
+   for(const grip of t.grips)assert(Math.abs(grip.y-t.edge.y)<.002)
+   for(let i=0;i<t.ticks+12;i++)s.step(blank())
+   settled(s)
+   assert(Math.abs(p.y-t.to.y)<.01,'left a shoe on the lip')
+ }
+})
 
 test('A rail over a stair seam transfers to one tread without sliding across the riser',()=>{
  const stairs:Start[]=[
@@ -288,7 +308,7 @@ test('Web run-ups catch a stone wall, hurdle, low rail or iron fence and stay in
    [[84.38,.6882,452.83,pi],-pi/2,'vault.clear'],
    [[90.3922,.13,497.555,0],-pi/2,'vault.clear'],
    [[155,.1,542.0935,pi],-pi/2,'mount.done'],
-   [[-1414.5,-6.38,-191.09,pi],-pi/2,'vault.clear'],
+   [[-1414.5,sportsLanding,-191.09,pi],-pi/2,'vault.clear'],
    [[712.16799,10.1,514.8947,1.57674],0,'vault.clear']
  ]
  for(const [at,offset,expected] of lanes){
@@ -329,7 +349,7 @@ test('Public player skin keeps continuous wrists, hips and shoes across the air,
  const bank=decodeClips(JSON.parse(gunzipSync(readFileSync('next/data/motions.bin')).toString()))
  const routes:[Start,number][]=[
    [[701.5,-.255,485.75,0],1.71],
-   [[-1414.5,-6.38,-191.09,pi],1.71],
+   [[-1414.5,sportsLanding,-191.09,pi],1.71],
    [[90.3922,.13,497.555,0],1.71],
    [[84.38,.6882,452.83,pi],1.71],
    [[155,.10,542.0935,pi],1.71],

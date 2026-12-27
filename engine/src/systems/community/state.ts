@@ -14,6 +14,7 @@ export type Team=typeof teams[number]
 export const intents=['rest','stroll','watch','greet','help','yield','check','cover','reload','play','recover','support','search','partner'] as const
 export type Intent=typeof intents[number]
 export type Person={
+  impact?:import('./impact').Impact
   appearance?:Partial<Portrait>
   p:Vec;v:Vec;yaw:number;pitch:number;intent:Intent;since:number;reason:string
   chats:number;step:number;restUntil:number;spent?:number;stride?:number

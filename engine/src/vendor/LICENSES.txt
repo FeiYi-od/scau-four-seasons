@@ -1,0 +1,82 @@
+Open Motion Project - ACCAD/The Ohio State University
+https://accad.osu.edu/research/motion-lab/mocap-system-and-data
+https://accad.osu.edu/sites/accad.osu.edu/files/Male2_bvh.zip
+Creative Commons Attribution 3.0 Unported (CC BY 3.0)
+https://creativecommons.org/licenses/by/3.0/
+Male 2 takes B1/B2/B3/B5, C1-C5, D1/D4, E1/E4/E14/E16 and G2/G18.
+Wushan trims, resamples, aligns and retargets these performances for
+walking, running, guard, transitions, punches and kicks. Strike paths
+are derived from the retargeted motion and adapted to contact timing.
+
+Thomas Chatagnon (2024), DeCIMo, version 1
+Full Body Motion Capture of Single Individuals Following External
+Perturbations from Different Directions
+https://zenodo.org/records/10512652
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+S12_NI PL90_1 and S11_NI PL0_1, PH90_1, PH135_1, PH0_1. Wushan filters
+and trims shoulder perturbation trials and synchronized force data,
+derives additive body and foot motion, and mirrors, retimes and blends
+the responses for characters recovering their balance.
+
+The 100STYLE Dataset - Ian Mason (Mason, Starke, Komura 2022)
+https://www.ianxmason.com/100style/
+https://zenodo.org/records/8127870
+Creative Commons Attribution 4.0 International (CC BY 4.0)
+https://creativecommons.org/licenses/by/4.0/
+Wushan trims, retargets, rephases, mirrors and blends the Crouched and
+Neutral BVH takes for crouching, turning, standing, jogging and sidesteps.
+See docs/combat.md for source intervals. Each licence above applies to
+the respective motion data.
+
+Kinema, eddcd29d7a0605803a6c26b76871b255e284f076
+src/renderer/AdaptiveResolution.ts, src/character/runLean.ts, src/creatures/ambient/ik.ts
+src/character/animation/AnimationController.ts, AnimationProfile.ts (adapted)
+https://github.com/2600th/Kinema
+
+MIT License
+
+Copyright (c) 2026 Pranshul Chandhok
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.
+
+LEONIDA, c09af18f0a19145930cfb7654498c3ae5e9cba91 (selected input, player, aim and camera routines adapted for this project)
+https://github.com/bridge-mind/leonida
+
+MIT License
+
+Copyright (c) 2026 BridgeMind
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.

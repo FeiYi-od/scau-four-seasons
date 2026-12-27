@@ -16,6 +16,7 @@ import {compileAtlas} from './compileAtlas'
 import {registerSurface,surfaceFor} from './surface'
 import {simulationKey} from './compatibility'
 import {applyStreetAccess,type SourceAccess} from './reliefAccess'
+import {priorSurvey,type ReliefRevision} from './reliefRevision'
 import {socketIssue} from '../systems/palmSockets'
 import {hasPort,type Port} from './addons'
 import {dist,plane} from '../kernel/math'
@@ -24,7 +25,7 @@ import type {CastUpdate,GroundChange,Match,Refit,Resurfacing,RetiredOffer,Retire
 import {publishes,unconditionalSignal} from './emissions'
 // Compiler-only receipt for a survey released on an earlier map. Null
 // means that the layer did not exist yet. These are never runtime assets.
-type ReliefHistory={parent:string;entities:string[];paths:string[];layers:Record<string,string|null>}
+type ReliefHistory={parent:string;entities:string[];paths:string[];layers:Record<string,string|null>;revision?:ReliefRevision}
 export type Input = {file:string;data:unknown;origins?:Record<string,string>;generated?:boolean;atlas?:string
   fragments?:import('./surface').Atlas['fragments']
   upgrades?:(CastUpdate&{relief?:string;priorRelief?:string;reliefHistory?:ReliefHistory;bridgeRefit?:'zijing';refit?:Refit;from:string[];to:string;introduced?:string[];parkedTag?:string|string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom;onGroundChange?:GroundChange[]})[]
@@ -93,20 +94,33 @@ function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,sourc
      route.relief!==layer.file.sha256||atlas.layers.at(-1)?.sha256!==route.relief)
     throw Error('invalid-checkpoint-relief')
   // Recreate only the exact original access paths signed by this packet.
-  const mounted=atlas.layers.slice(0,-1)
-  let layers=mounted
-  const parent=simulationKey({...out,...source,atlas:{...atlas,layers}})
+  const parent=simulationKey({...out,...source,atlas:{...atlas,layers:atlas.layers.slice(0,-1)}})
   if(!Array.isArray(route.from)||route.from.length!==1||route.from[0]!==parent)
     throw Error('invalid-checkpoint-relief-parent')
   // Reconstruct the earlier parent using only a previously approved upgrade.
   // Exclude its introduced vehicles from the digest but keep their original
   // upgrade rule, including the signed ground changes and occupied-bay checks.
   const history=route.reliefHistory
-  let before:SourceAccess=source??out,after:SourceAccess|undefined
+  const revision=history?.revision,prior=revision&&priorSurvey(out,revision)
+  if(revision&&prior){
+    // Each reconstructed map has exactly one destination. A playable
+    // save can only repark the original, single-precision body centres.
+    const direct=(from:string,to:string)=>rows.find(r=>r.to===to&&r.from.length===1&&r.from[0]===from)
+    const base=direct(revision.parent,parent),playable=direct(revision.from,route.to)
+    const bays=playable?.repark,moved=prior.after.entities.filter(e=>e.ride&&Object.hasOwn(revision.entities,e.id))
+    if(!base||Object.keys(base).some(k=>!['from','to'].includes(k))||
+       !playable||Object.keys(playable).some(k=>!['from','to','repark'].includes(k))||
+       !bays||Object.keys(bays).length!==moved.length||
+       moved.some(e=>e.p.some((n,i)=>Math.fround(n)!==bays[e.id]?.[i])))
+      throw Error('invalid-checkpoint-relief-revision')
+  }
+  const archive=prior?.atlas??atlas,mounted=prior?.mounted??atlas.layers.slice(0,-1)
+  const sourceMap=prior?.before??source,finished=prior?.after??out
+  let layers=mounted,before:SourceAccess=sourceMap??out,after:SourceAccess|undefined
   let inherited:typeof route|undefined
   if(history!==undefined){
     const invalid=()=>Error('invalid-checkpoint-relief-history')
-    if(!source||!history||!Array.isArray(history.entities)||!Array.isArray(history.paths)||
+    if(!sourceMap||!history||!Array.isArray(history.entities)||!Array.isArray(history.paths)||
        !history.layers||typeof history.layers!=='object'||Array.isArray(history.layers))throw invalid()
     inherited=rows.find(r=>r.to===parent&&r.from.includes(history.parent))
     if(!inherited||inherited.relief||inherited.priorRelief)throw invalid()
@@ -118,7 +132,7 @@ function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,sourc
       return result
     }
     const earlier=(map:SourceAccess)=>({entities:omit(map.entities,[...history.entities,...parked]),paths:omit(map.paths,history.paths)})
-    before=earlier(source);after=earlier(out)
+    before=earlier(sourceMap);after=earlier(finished)
     const revisions=new Map(Object.entries(history.layers))
     layers=layers.flatMap(file=>{
       const sha256=revisions.get(file.path)
@@ -127,11 +141,11 @@ function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,sourc
       if(typeof sha256!=='string'||!/^[0-9a-f]{64}$/.test(sha256))throw invalid()
       return [{...file,sha256}]
     })
-    if(revisions.size||simulationKey({...out,...before,atlas:{...atlas,layers}})!==history.parent)throw invalid()
+    if(revisions.size||simulationKey({...out,...before,atlas:{...archive,layers}})!==history.parent)throw invalid()
   }
   // The two survey previews used the original access paths. The finished
   // shore already has the revised paths, so must not receive a second lift.
-  const priorKey=(access:SourceAccess,sha256:string,stack=layers)=>simulationKey({...out,...access,atlas:{...atlas,layers:[
+  const priorKey=(access:SourceAccess,sha256:string,stack=layers)=>simulationKey({...out,...access,atlas:{...archive,layers:[
     ...stack,{...atlas.layers!.at(-1)!,sha256}
   ]}})
   return rows.map(row=>{
@@ -148,7 +162,7 @@ function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,sourc
     }
     // The playable release already includes every depot vehicle, route,
     // post and street layer. Only its terminal relief packet may differ.
-    if(inherited&&layer.spec.terraces&&row.from[0]===priorKey(out,row.priorRelief,mounted))
+    if(inherited&&layer.spec.terraces&&row.from[0]===priorKey(finished,row.priorRelief,mounted))
       return {from:row.from,to:row.to,relief:route.relief,terracesOnly:true}
     throw Error('invalid-checkpoint-previous-relief')
   })

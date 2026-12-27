@@ -4,7 +4,7 @@ import {Bone,Group,Matrix4,Mesh,MeshStandardMaterial,Skeleton,SkinnedMesh,Sphere
   type BufferGeometry,type Scene} from 'three'
 import type {Vec} from '../content/schema'
 import type {Cage} from './atelier/cage'
-import {PortraitRack,coveredByHair,portraitRig,type Looks} from './residentPortrait'
+import {PortraitRack,coveredByHair,portraitRig,type Looks,type ResidentArrivals} from './residentPortrait'
 import {HZ} from '../kernel/protocol'
 import type {BodyRig} from './avatar/identity'
 import {parts} from './avatar/model'
@@ -16,6 +16,7 @@ import {outfit} from './avatar/outfit'
 import {contact} from './props'
 import {residentHeadwear,residentKit} from './courtKit'
 import {builds,standing,type ResidentMotion} from './residentsPose'
+import {drop,offset as impactOffset} from '../systems/community/impact'
 
 export type Resident=Pick<Looks,'appearance'>&{id:string;p:Readonly<Vec>;yaw:number;outfit:keyof typeof builds;face?:string}
 
@@ -108,7 +109,7 @@ function resident(row:Resident,source:SkinnedMesh,geometry:BufferGeometry,portra
     else root.scale.set(build.width,build.height,build.width)
   }
   const animate=standing(rig,cloth,row.outfit,portrait.look),gesture=dialogue(rig,'arms')
-  return {root,
+  return {root,rig,digits,shade,
     fit(near:boolean,overlay?:Looks['overlay']){
       const changed=portrait.fit(row,overlay)
       if(changed||!style)dress()
@@ -147,8 +148,8 @@ export class ResidentView{
   private source:SkinnedMesh
   private slots:Slot[]
   private talking?:string|null
-  constructor(private scene:Scene,player:{rig:BodyRig},private compact:boolean,rows:readonly Resident[],cage?:Cage,bodies?:import('../app/bodyLibrary').ModelSource){
-    this.portraits=new PortraitRack(cage,compact,bodies)
+  constructor(private scene:Scene,player:{rig:BodyRig},private compact:boolean,rows:readonly Resident[],cage?:Cage,bodies?:import('../app/bodyLibrary').ModelSource,arrivals?:ResidentArrivals){
+    this.portraits=new PortraitRack(cage,compact,bodies,arrivals)
     this.source=player.rig.hip.parent as SkinnedMesh
     this.slots=rows.map(row=>({row,last:-Infinity,greeted:-Infinity}))
   }
@@ -161,6 +162,8 @@ export class ResidentView{
       const mounted=!!slot.body?.root.parent
       if(d2>(range+(mounted?4:0))**2){
         if(mounted)slot.body!.leave()
+        if(!slot.body&&this.portraits.arrivals?.scanning)
+          this.portraits.arrivals.consider(this.portraits,r.id,r.appearance,m?.appearance,d2,range)
         continue
       }
       if(!slot.body){
@@ -185,6 +188,11 @@ export class ResidentView{
       const changed=body.fit(d2<(this.compact?12:19)**2,m?.appearance)
       // The render root follows the collider even at a reduced pose rate.
       body.root.position.fromArray(at);body.root.rotation.y=yaw
+      if(body.shade)body.shade.material.opacity=.5*(1-drop(m?.impact,tick))
+      if(m?.impact){
+        const off=impactOffset(m.impact,tick)
+        body.root.position.x+=off[0];body.root.position.y+=off[1];body.root.position.z+=off[2]
+      }
       const interval=d2<64?1:m&&(m.v[0]||m.v[2])?3:d2<324?8:30
       if(!reset&&!changed&&tick-slot.last<interval)continue
       const speech=talkingId===r.id?(tick-(spoken??slot.greeted))/HZ:undefined
@@ -196,6 +204,11 @@ export class ResidentView{
   }
   visitMounted(visit:(root:Group,id:string)=>void){
     for(const slot of this.slots)if(slot.body?.root.parent)visit(slot.body.root,slot.row.id)
+  }
+  getRig(id:string){
+    const slot=this.slots.find(x=>x.row.id===id)
+    if(!slot?.body?.root.parent)return undefined
+    return {root:slot.body.root,rig:slot.body.rig,digits:slot.body.digits}
   }
   dispose(){
     for(const slot of this.slots)slot.body?.dispose()

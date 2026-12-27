@@ -5,7 +5,7 @@
 import {strict as assert} from 'node:assert'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import * as T from 'three'
-import {launch,cleanShot,wakeControls} from '../chrome.mjs'
+import {launch,cleanShot,settleCapture,wakeControls} from '../chrome.mjs'
 
 const url=new URL(process.env.WUSHAN_URL||'http://127.0.0.1:4187/')
 url.searchParams.set('capture','')
@@ -101,7 +101,7 @@ async function review(profile){
     if(mobile)await action.tap()
     else await action.click()
     assert.equal(await step(50),undefined,'Arrival must not start a match')
-    await page.evaluate(()=>window.wushan.warm())
+    await settleCapture(page)
     await step(34)
     const strip=page.locator('#ws-pitch .ws-strip'),cue=page.locator('#ws-pitch .ws-cue')
     assert.equal(await strip.count(),1)
@@ -128,7 +128,7 @@ async function review(profile){
     assert.equal(start?.level,'friendly')
     assert.equal(start?.phase,'serve')
     if(first)await page.keyboard.press('KeyC')
-    await page.evaluate(()=>window.wushan.warm())
+    await settleCapture(page)
     await step(53)
     const quit=strip.locator('.ws-exit')
     assert(await strip.isVisible())
@@ -211,12 +211,18 @@ async function review(profile){
       const command=async cmd=>page.evaluate(cmd=>{window.wushan.command(cmd)},cmd)
       await command({type:'travel',id:'liuyi.kickoff'})
       await step(15)
-      await page.evaluate(()=>window.wushan.warm())
+      await settleCapture(page)
       await step(70)
       await command({type:'football',op:'practice'})
       await step(12)
       await command({type:'football',op:'penalty'})
       await step(125)
+      // Moving to the penalty spot can start a second journey. The HUD
+      // stays covered until the first complete scene, even if the captured
+      // simulation has already reached play. Advance no extra match ticks.
+      await settleCapture(page)
+      const handover=await page.evaluate(()=>window.wushan.metrics().journey)
+      assert(!handover.pending&&!handover.timeouts&&!handover.failures,JSON.stringify(handover))
       assert(await quit.isVisible(),JSON.stringify(await page.evaluate(()=>{
         const w=window.wushan
         return {position:w.data().state.actor?.p,overlay:w.overlay(),rejected:w.events(0).events.filter(e=>e.type==='command.rejected').slice(-4),phase:w.football().match?.phase}
@@ -229,7 +235,7 @@ async function review(profile){
       assert(!await page.evaluate(()=>!!window.wushan.football().match))
       await command({type:'travel',id:'sport.bird.4'})
       await step(15)
-      await page.evaluate(()=>window.wushan.warm())
+      await settleCapture(page)
       await step(70)
       await page.keyboard.press('KeyE')
       await step(20)

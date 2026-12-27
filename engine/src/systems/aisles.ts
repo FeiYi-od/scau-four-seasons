@@ -16,14 +16,16 @@ const edge=(x:number,z:number,ax:number,az:number,bx:number,bz:number)=>{
 class Floor{
   readonly n:number
   readonly cells:Uint8Array
+  private readonly edgeBand:Uint8Array
   private parent?:Int32Array
   private seed=-1
   constructor(readonly x:number,readonly z:number,readonly y:number,w:number,h:number){
     this.n=Math.ceil(w/pitch)
     this.cells=new Uint8Array(this.n*Math.ceil(h/pitch))
+    this.edgeBand=new Uint8Array(this.cells.length)
   }
   private triangle(a:number,b:number,c:number,d:number,e:number,f:number,wall:boolean){
-    const n=this.n,cells=this.cells,r=wall?margin:0
+    const n=this.n,cells=this.cells,r=wall?margin+1.6*pitch:0
     const x0=Math.max(1,Math.ceil((Math.min(a,c,e)-r-this.x)/pitch))
     const x1=Math.min(n-2,Math.floor((Math.max(a,c,e)+r-this.x)/pitch))
     const z0=Math.max(1,Math.ceil((Math.min(b,d,f)-r-this.z)/pitch))
@@ -35,9 +37,12 @@ class Floor{
       if(cells[k]===2||!wall&&cells[k]===1)continue
       const x=this.x+i*pitch,z=this.z+j*pitch
       const u=(c-a)*(z-b)-(d-b)*(x-a),v=(e-c)*(z-d)-(f-d)*(x-c),w=(a-e)*(z-f)-(b-f)*(x-e)
-      if((area>0?Math.min(u,v,w)>=-1e-8:area<0&&Math.max(u,v,w)<=1e-8)||
-         wall&&(edge(x,z,a,b,c,d)<r*r||edge(x,z,c,d,e,f)<r*r||edge(x,z,e,f,a,b)<r*r))
-        cells[k]=wall?2:1
+      if(area>0?Math.min(u,v,w)>=-1e-8:area<0&&Math.max(u,v,w)<=1e-8)cells[k]=wall?2:1
+      else if(wall){
+        const gap=Math.min(edge(x,z,a,b,c,d),edge(x,z,c,d,e,f),edge(x,z,e,f,a,b))
+        if(gap<margin*margin)cells[k]=2
+        else if(gap<r*r)this.edgeBand[k]=1
+      }
     }
   }
   build(def:WorldDef,surface?:SurfaceData){
@@ -88,30 +93,45 @@ class Floor{
   private trace(root:number){
     if(root===this.seed)return this.parent!
     const cells=this.cells,parent=this.parent??=new Int32Array(cells.length)
-    const queue=new Int32Array(cells.length),dirs=[1,-1,this.n,-this.n]
+    // 5:7 approximates straight:diagonal distance. A soft cost near
+    // obstacles leaves room to round a bend without sealing narrow doors.
+    // Edge weights are at most 15, so 16 rotating buckets suffice.
+    const n=this.n,dirs=[1,-1,n,-n,n+1,1-n,n-1,-n-1]
+    const cost=new Int32Array(cells.length).fill(0x7fffffff)
+    const ring:number[][]=Array.from({length:16},()=>[])
     this.seed=root
-    parent.fill(-1);parent[root]=root;queue[0]=root
-    for(let i=0,end=1;i<end;i++){
-      const k=queue[i]
-      for(let j=0;j<4;j++){
-        const q=k+dirs[j]
-        if(cells[q]===1&&parent[q]<0){queue[end++]=q;parent[q]=k}
+    parent.fill(-1);parent[root]=root;cost[root]=0;ring[0].push(root)
+    for(let d=0,pending=1;pending;d++){
+      const todo=ring[d&15]
+      while(todo.length){
+        const k=todo.pop()!
+        pending--
+        if(cost[k]!==d)continue
+        for(let j=0;j<8;j++){
+          const q=k+dirs[j],next=d+(j<4?5:7)+8*this.edgeBand[q]
+          if(cells[q]!==1||next>=cost[q])continue
+          if(j>=4&&(cells[k+dirs[(j-4)>>1]]!==1||cells[k+dirs[2+(j&1)]]!==1))continue
+          cost[q]=next;parent[q]=k;ring[next&15].push(q);pending++
+        }
       }
     }
     return parent
   }
   private clear(a:Vec,b:Vec){
+    const preferSpace=!this.edgeBand[this.key(a)]&&!this.edgeBand[this.key(b)]
     const n=Math.ceil(plane(a,b)/(pitch*.42))
     for(let i=1;i<n;i++){
       const x=Math.round((a[0]-this.x+(b[0]-a[0])*i/n)/pitch)
       const z=Math.round((a[2]-this.z+(b[2]-a[2])*i/n)/pitch)
-      if(this.cells[x+this.n*z]!==1)return false
+      const k=x+this.n*z
+      if(this.cells[k]!==1||preferSpace&&this.edgeBand[k])return false
     }
     return true
   }
   path(start:Vec,goal:Vec){
     const from=this.open(start),to=this.open(goal)
     if(from<0||to<0)return
+    if(this.clear(start,goal))return [start,goal]
     const parent=this.trace(to)
     if(parent[from]<0)return
     const raw:Vec[]=[start]

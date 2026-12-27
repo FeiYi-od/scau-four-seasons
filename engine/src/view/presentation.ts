@@ -68,6 +68,7 @@ export class Presentation{
   private receiver:Vec=[0,0,0]
   private running:Vec=[0,0,0]
   private basis?:Facing
+  private contact?:number
   private bodies=new Map<string,Previous>()
   private fraction=1
   constructor(private w:World){}
@@ -78,6 +79,7 @@ export class Presentation{
     const w=this.w,p=w.physics
     this.tick=w.state.tick;this.epoch=w.events.epoch
     this.basis=w.actor.facing
+    this.contact=w.state.melee?.stop
     this.prior=copyActor(w.actor)
     const b=this.rally=w.state.badminton
     this.phase=b?.phase
@@ -100,6 +102,8 @@ export class Presentation{
     const w=this.w,s=w.state,a=s.actor,prev=this.prior
     this.fraction=1
     if(!prev||fraction>=1||!Number.isFinite(fraction)||this.tick+1!==s.tick||this.epoch!==w.events.epoch||
+      // Resolve the first contact at the exact tick before blending out.
+      (s.melee?.stop!==undefined&&s.melee.stop!==this.contact)||
       this.basis!==a.facing||a.transition?.kind!==prev.transition?.kind||a.transition?.host!==prev.transition?.host||
       a.riding!==prev.riding||a.seated?.slot!==prev.seated?.slot||dist(a.p,prev.p)>.65)return s
     const t=this.fraction=clamp(fraction)

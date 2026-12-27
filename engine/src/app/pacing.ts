@@ -37,13 +37,15 @@ export class Pacing{
         this.lastGpu=time-this.last
         this.peak=Math.max(this.peak,this.lastGpu)
       }
-      const a=w.actor,street=v.landscape?.metrics
+      const a=w.actor,street=v.landscape?.metrics,player=v.movementPlayer??v.player
       const key=[...a.p.map(x=>Math.round(x*200)),a.yaw,a.pitch,a.held,a.riding,a.destination,a.seated?.slot,
-        a.transition?.index,a.stance?.phase,w.state.badminton||w.state.benchReturn?w.state.tick:0,v.first,v.zoom,v.phone,v.handset,v.handsetTap?.phase,v.player.display.revision,v.debug,v.scale,w.events.seq,w.state.hour,
+        a.transition?.index,a.stance?.phase,w.state.badminton||w.state.benchReturn?w.state.tick:0,v.first,v.zoom,v.phone,v.handset,v.handsetTap?.phase,player.display.revision,v.debug,v.scale,w.events.seq,w.state.hour,
         innerWidth,innerHeight,street?.loaded,street?.waiting].join(',')
       const changed=this.key!==key
       if(changed){this.key=key;this.settle=time+280}
-      const moving=!paused&&(v.sharedRoom?.moving||!!w.rhythm.active||v.arcade.framing||w.state.weather.remaining||w.state.weather.rain>.001||v.weather.pending||v.water?.near&&time-this.last>84||
+      const moving=!paused&&(v.sharedRoom?.moving||w.state.melee||w.state.ragdoll||
+        w.state.social&&w.society.neighbours.some(e=>w.state.social?.people[e.id]?.impact)||
+        !!w.rhythm.active||v.arcade.framing||w.state.weather.remaining||w.state.weather.rain>.001||v.weather.pending||(a.water?.swimming||v.water?.near)&&time-this.last>84||
         a.facing?.pivot||a.held||w.rides.some(e=>{
           const bus=w.state.vehicles[e.id]
           return bus.coast||bus.service&&v.bindings.get(e.id)?.mesh.visible

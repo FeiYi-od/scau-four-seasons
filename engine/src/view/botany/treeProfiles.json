@@ -2,7 +2,7 @@
   "forest": [
     {
       "asset": "hscourts",
-      "sha256": "4e32bf6311ed539a2cb26a6a717884036dcd69cffa04e522694c0ff4bbd74b91",
+      "sha256": "c1c4dcf51f2f71eb1e48d4e1f8fab0d9ce2872805fe04264c9b76586666b4264",
       "source": "tools/gamekit/huashan_bank.py#verge",
       "trunks": [
         {"id":542, "x":-992.25, "z":-298.97, "radius":0.127, "height":7.61, "wash":1.337},

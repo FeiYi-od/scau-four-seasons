@@ -165,6 +165,16 @@ try{
     await press('#play')
     await page.waitForURL(link.href,{waitUntil:'domcontentloaded'})
     await page.waitForFunction(()=>!!window.wushan?.actor&&!document.querySelector('#boot'),null,{timeout:120000})
+    // Old pinned sites have no movement pack. When it is present, a
+    // normal trip from the atlas must activate it and retain room access.
+    const entry=await page.evaluate(()=>({
+      pack:!!JSON.parse(document.getElementById('wushan-build').textContent).movement,
+      active:!!window.wushanNext,room:!!window.wushan.room()
+    }))
+    if(entry.pack){
+      assert(entry.active,'the atlas opened a campus without movement')
+      assert(entry.room,'the campus lost access to rooms')
+    }
     assert.deepEqual(errors,[])
     console.log(label,'home, journal, album, atlas, live player',link.hash)
     await page.close()

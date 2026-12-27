@@ -3,24 +3,30 @@
 // Explicit allowlist: never publish workbench character meshes or raw captures.
 import {readFileSync,writeFileSync,readdirSync,mkdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
+import {gzipSync} from 'node:zlib'
 import {join} from 'node:path'
 export async function stage(out,artifacts){
- const web='local/v15/web/',models='local/v15/rebind/'
- function put(name,bytes){
+ collect((name,bytes)=>{
    const file=out+name
    mkdirSync(join(file,'..'),{recursive:true})
    writeFileSync(file,bytes)
    artifacts[name]={bytes:Buffer.byteLength(bytes),sha256:createHash('sha256').update(bytes).digest('hex')}
- }
+ })
+}
+// The development server and the public pack start from the same set of
+// measured vehicles, motion clips, physical surfaces and credits.
+export function collect(put){
+ const web='local/v15/web/',models='local/v15/rebind/'
  function copy(from,to){
-   for(const f of readdirSync(from,{withFileTypes:true})){
+   for(const f of readdirSync(from,{withFileTypes:true}).sort((a,b)=>a.name<b.name?-1:a.name>b.name?1:0)){
      if(f.isDirectory())copy(from+f.name+'/',to+f.name+'/')
      else if(f.isFile())put(to+f.name,readFileSync(from+f.name))
    }
  }
  for(const file of ['joints.wasm','motions.bin','motions.json'])put(file,readFileSync('next/data/'+file))
  for(const file of ['car.glb','car-binding.json','car-NOTICE.txt'])put(file,readFileSync(models+file))
- for(const file of ['apron.json','clearance.json'])put(file,readFileSync(web+file))
+ put('apron.json',readFileSync(web+'apron.json'))
+ put('clearance.json.gz',gzipSync(readFileSync(web+'clearance.json'),{level:9}))
  copy(web+'fx/','fx/')
  copy(web+'licenses/','licenses/')
  copy('next/licenses/','licenses/')

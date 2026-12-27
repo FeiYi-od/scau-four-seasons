@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Real controls, both with a capture clock (inspect the tiny screen) and
 // with the live loop (walkable pages keep moving, a save panel can settle).
-import {launch,cleanShot,wakeControls} from '../chrome.mjs'
+import {launch,cleanShot,enterWorld,wakeControls,rejectedDraw} from '../chrome.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import assert from 'node:assert/strict'
 const root=process.env.QA_OUT||'local/device-display'
@@ -14,6 +14,10 @@ async function check(live,touch){
   if(!live)u.searchParams.set('capture','')
   const page=await browser.newPage({viewport:touch?{width:390,height:844}:{width:1440,height:840},locale:'zh-CN',isMobile:touch,hasTouch:touch})
   page.on('pageerror',e=>errors.push(e.message))
+  page.on('console',m=>{
+    const issue=rejectedDraw(m.text())
+    if(issue&&!errors.includes(issue))errors.push(issue)
+  })
   const wait=ms=>page.waitForTimeout(ms)
   const act=async(name,area='#modal')=>{
     const b=page.locator(area+' [data-action="'+name+'"]:visible').first()
@@ -31,8 +35,8 @@ async function check(live,touch){
         image:capture?w.deviceImage():null}
     },!live)
     const {image,...stats}=info
-    if(image){
-      assert(image.length>4000,name+' too little detail')
+    if(!live){
+      assert(image&&image.length>4000,name+' missing handset surface or too little detail')
       assert.notEqual(image,last,name+' screen unchanged')
       last=image
       writeFileSync(root+'/'+label+'-'+name+'-glass.png',Buffer.from(image.split(',')[1],'base64'))
@@ -43,8 +47,9 @@ async function check(live,touch){
     return stats
   }
   try{
-    await page.goto(u.href)
+    await page.goto(u.href,{waitUntil:'domcontentloaded',timeout:120000})
     await page.waitForFunction(()=>!!window.wushan,null,{timeout:90000})
+    if(live)await enterWorld(page,touch)
     if(!live)await page.evaluate(()=>wushan.renderSteps(28))
     await wakeControls(page,touch)
     if(touch)await act('phone','#quick')

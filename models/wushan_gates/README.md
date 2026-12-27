@@ -30,7 +30,7 @@
 
 六款车辆直接读取 [主仓车型](../../engine/content/vehicles/identity.json) 在 `engine/public/models/` 的 sedan、fastback、hatch、wagon、cove、so7 压缩 GLB。相同车型共享网格，独立覆盖车漆。保留车窗、轮胎、驾驶舱及灯具。只在展示副本过滤量化重面和退化面，未改变主仓驾驶模型。请保留仓库车辆素材的原始许可和署名。
 
-在仓库根目录运行 `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P models/wushan_gates/east_lot_test.py`。检查带后视镜的轿车从校道转入停车场，再驶入南排第 7 位。用 5.2 米后轴中心转弯半径，每隔至多 2 厘米采样，覆盖车身包络、车轮避挡和四轮接地。该检查仅涵盖这条几何路径。正式接入须另测坡度、入口、碰撞和动态交通。合入游戏时请排除展示车、对街建筑、重复的 18 栋和绿化，对照[已装配的门区](../../engine/docs/gates.md)重新校正车道岛与原有广场。
+在仓库根目录运行 `blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P models/wushan_gates/east_lot_test.py`。检查带后视镜的轿车从校道转入停车场，分别驶入南排第 5、7、9 位。先确认每格左右轮挡均已纳入检测，再以 5.2 米后轴中心转弯半径、至多 2 厘米的采样间隔检查三条路径的车身包络、车轮避挡和四轮接地。日志中的 `south` 为从 1 开始的南排车位号，`bay` 为从 0 开始的数组下标。测试仅覆盖独立模型的入库几何，[已装配的门区](../../engine/docs/gates.md)仍需另测坡度、入口、碰撞和动态交通。
 
 ## 东门 · 门禁与取餐架
 

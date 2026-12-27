@@ -142,6 +142,8 @@ python3 -I tools/gamekit/capacity.py --site ../scau-pages --check
 python3 -I tools/gamekit/retire.py --pages ../scau-pages --plan ../expiry.json
 ~~~
 
+只核准过期引擎脚本时，生成清单和暂存两步都加 `--engines-only`。此时只检查有历史清单和完整指纹的旧 `engine.*.js`。保留版本的脚本、引用仍在的文件、地图、图册、模型和下载包均留在原处。
+
 核对 `remove` 内的路径、大小、最近来源和 SHA-256，检查站外引用及长时间打开的客户端。需要再等或有疑问就保留。确认后才执行下面的本地暂存。若基线或计划变化则重新核对。工具不提交、不推送。
 
 ~~~sh
@@ -153,6 +155,22 @@ python3 -I tools/gamekit/capacity.py --site ../scau-pages --check
 核对当前及保留入口、至少一个跨区场景、图册与历史下载，记录清理前提交。单独提交清理，正常发布并核验后再同步运行锁。回补时按记录从清理前提交恢复所需路径并复测，保留 Git 历史。共建预览只取锁定版本所需文件。仅官网存档变化且运行清单完全相同，可以沿用已有缓存。
 
 ## 更新游历五山的共建内容
+
+### 动作与驾驶的发布检查
+
+官网使用下方第 4 步的完整站点命令。它会在编译网页前生成关节、动作、攀爬接触面与车辆绑定，和地图一起写入 `play.html` 的资源目录。官网启动会读取动作和当前车所需的数据，其余车型在使用时加载。查看 `NOTICE.txt` 中的源件链接可下载车型测量数据和许可。固定运行版通过同一目录取得这些文件。
+
+在仓库根目录预览生成的站点。另开终端运行后两条命令，直接检查官网玩家的控制和真实落点。
+
+~~~sh
+python3 -I tools/gamekit/serve_site.py _site --port 4187
+node tools/landing/check.mjs http://127.0.0.1:4187/
+npm --prefix engine run check:campus
+~~~
+
+发布后把 `BASE` 设为已发布的 `play.html` 网址再跑一次。可设 `EXPECT_SCRIPT=engine.<指纹>.js` 核对实际下载的脚本。测试使用默认网址和键盘、触屏输入，覆盖抓沿、悬挂、上顶、驾车、离车及 `?movement=0` 回退。房间另用两名玩家验证同乘、下车、双打和足球。
+
+### 提交步骤
 
 [玩法指南](../game/README.md)中有投稿者和 Fork 的操作。普通 PR 只读检查，Game Preview 只提供下载和个人 Fork 部署。官网仍由维护者核对后从 `gh-pages` 发布，无需给投稿者仓库写权限或部署令牌。
 

@@ -45,25 +45,35 @@ function route(c:Motor,index:number,start:P,end:P,arrival:number,reverse:boolean
  const atDoor=c.yaw-side*.51
  const span=dist(from,station)
  const direct=Math.atan2(station.x-from.x,station.z-from.z)+(reverse?Math.PI:0)
- const directYaw=span<.10?atDoor:reverse&&span<.81?arrival:direct
+ // One short diagonal step should not turn away from the car and
+ // turn back at the handle. Use a side step and face the door early.
+ const short=1-ramp(span,.89,1.48)
+ const directYaw=reverse?(span<.81?arrival:direct):
+   direct+short*delta(arrival-direct)
+ const align=reverse?0:short*.72
  // Use a small curved lead-in to finish turning on the first real step.
  // Starting the stride directly on a large pivot unloads its planted heel.
  const bias=reverse?0:clamp(.67*delta(arrival-directYaw),-.56,.56)*ramp(span,.38,1.3)
  const face=directYaw+bias
- return {from,station,span,face,atDoor,directYaw,bias}
+ return {from,station,span,face,atDoor,directYaw,bias,align}
 }
-export function boardingStep(c:Motor,index:number,t:number,start:P,end:P,angle:number,reverse:boolean,enter:boolean,dt:number,keepOpen=false){
- const {span,face,atDoor,directYaw,bias}=route(c,index,start,end,angle,reverse)
+export function boardingTiming(c:Motor,index:number,start:P,end:P,angle:number,reverse:boolean,keepOpen=false){
+ const {span,face,atDoor,directYaw,bias,align}=route(c,index,start,end,angle,reverse)
  const tall=c.mount&&c.mount.seats[index].feet[0][1]>.55
- const seconds=tall?3.45:2.85
+ const seconds=tall?3.45:2.56
+ const long=ramp(span,.54,1.51)
  const marks=[0,.032,.166,.20,approachEnd,.343,.515,.662,.78,.955,1]
  const durations=[
-   (reverse?.48:.055)+Math.abs(delta(face-angle))/5.1,
-   reverse&&span<.81?.33+span*.97:.115+span*(1+.14*bias*bias)/1.49,
-   .079+Math.abs(delta(atDoor-directYaw))/5.1,
-   reverse?.23:.45,
-   keepOpen?.23:seconds*.134,keepOpen?.442:seconds*.205,seconds*.219,seconds*.187,seconds*.191,seconds*.064
+   (reverse?.058:.042)+Math.abs(delta(face-angle))/5.5,
+   reverse&&span<.81?.308+span*.78:.094+span*(1+.14*bias*bias)/1.49,
+   .06+(1-align)*Math.abs(delta(atDoor-directYaw))/5.1,
+   reverse?.214:mix(.155,.45,long),
+   keepOpen?.23:seconds*.132,keepOpen?.442:seconds*.20,seconds*.226,seconds*.197,seconds*.187,seconds*.058
  ]
+ return {durations,marks}
+}
+export function boardingStep(c:Motor,index:number,t:number,start:P,end:P,angle:number,reverse:boolean,enter:boolean,dt:number,keepOpen=false){
+ const {durations,marks}=boardingTiming(c,index,start,end,angle,reverse,keepOpen)
  let elapsed=0,total=0
  for(let i=0;i<durations.length;i++){
    elapsed+=durations[i]*clamp((t-marks[i])/(marks[i+1]-marks[i]))
@@ -80,7 +90,7 @@ export function boardingStep(c:Motor,index:number,t:number,start:P,end:P,angle:n
 // Trapezoidal velocity profile. Acceleration and braking take up 18% of
 // the walk each. The hips turn into the door only after both heels arrive.
 export function walkToDoor(c:Motor,index:number,t:number,start:P,end:P,angle:number,reverse:boolean){
- const {from,station,face,atDoor,directYaw,bias}=route(c,index,start,end,angle,reverse)
+ const {from,station,face,atDoor,directYaw,bias,align}=route(c,index,start,end,angle,reverse)
  const u=clamp((t-.032)/(.166-.032)),edge=.18
  const travel=(u<edge?u*u/(2*edge):u>1-edge?1-edge-(1-u)**2/(2*edge):u-edge/2)/(1-edge)
  // x(t) and z(t) share the same arc. Its derivative gives the facing
@@ -88,7 +98,7 @@ export function walkToDoor(c:Motor,index:number,t:number,start:P,end:P,angle:num
  const slope=Math.tan(bias)
  const lateral=slope*travel*(1-travel)**2*(1+2*travel)
  const tangent=Math.atan(slope*(1-9*travel**2+8*travel**3))
- const turn=angle+delta(face-angle)*ramp(t,0,.032)+tangent-bias+delta(atDoor-directYaw)*ramp(t,.166,.20)
+ const turn=angle+delta(face-angle)*ramp(t,0,.032)+tangent-bias+delta(atDoor-directYaw)*mix(ramp(t,.166,.20),ramp(t,.063,.171),align)
  const x=mix(from.x,station.x,travel)+(station.z-from.z)*lateral
  const z=mix(from.z,station.z,travel)-(station.x-from.x)*lateral
  return {point:{x,y:mix(from.y,station.y,travel),z},yaw:turn,station}
@@ -230,7 +240,10 @@ export function boardThrough(c:Motor,a:Person,t:number,index:number,start:P,land
   const clearance=clamp((door.hinge[2]-door.handle[2])*.14,.08,.16)
   const retreat=c.at(door.handle[0]+side*(.325+clearance),0,door.handle[2]-(high?.15:.262))
   retreat.y=landing.y
-  const release=keepOpen?0:ramp(t,.334,.447)
+  // Until the hand would return to the outer handle the two exits
+  // share a pose. Blend out the retreat over the returning step, so a
+  // deliberate walk-away cannot snap the pelvis by a quarter metre.
+  const release=keepOpen?(reverse?ramp(t,.433,.515):0):ramp(t,.334,.447)
   const outside=blend(walk.point,retreat,release)
   if(!keepOpen)outside.y-=clamp(1.01-door.handle[1],.02,.11)*weight(t,.241,.324,.409,.515)
   // Cross the doorway ahead of the rear wheel. Cap the pelvis height by

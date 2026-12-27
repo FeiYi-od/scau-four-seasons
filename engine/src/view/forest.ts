@@ -14,6 +14,7 @@ import {treeBand} from './stability'
 import {upload} from './attributeUpload'
 import {forestReach} from './lighting/rangeFog'
 
+type Branch=Pick<TrainedTree,'p'|'yaw'|'sprays'>
 type Batch={wood:T.InstancedMesh;leaves:T.InstancedMesh;capacity:number;ids:Int32Array;first:number;end:number
   depth?:T.InstancedBufferAttribute}
 function pair(wood:T.InstancedMesh,leaves:T.InstancedMesh,capacity:number,roots=false):Batch{
@@ -50,7 +51,7 @@ export type TreeRoot=[number,number,number,number,number,number]
  * and specimen attribute, even across the shadow pass. */
 export class Forest{
   private model:Batch[]=[]
-  private readonly boughs?:T.InstancedMesh
+  private readonly boughs:T.InstancedMesh[]=[]
   private indirect?:{root:T.Group;groups:Batch[];frustum:T.Frustum;clip:T.Matrix4}
 
   private last=new T.Vector3(Infinity,0,0)
@@ -72,7 +73,8 @@ export class Forest{
   visible=0
   constructor(private data:SurfaceData,private scene:T.Scene,roots:TreeRoot[],private compact:boolean,
               weather:Precipitation,noise:T.Texture,veil:T.IUniform<T.Vector4>,
-              authored:readonly {p:[number,number,number];radius:number;h:number;code:number;white:number}[]=[],pruned:readonly TrainedTree[]=[]){
+              authored:readonly {p:[number,number,number];radius:number;h:number;code:number;white:number}[]=[],
+              pruned:readonly Branch[]=[],local:readonly (readonly Branch[])[]=[]){
     this.wash=trunkPaint(data)
     this.reach=forestReach(compact)
     const paint=this.paint=materials(compact,noise,weather,veil)
@@ -81,15 +83,20 @@ export class Forest{
     authored.forEach((v,i)=>this.white[roots.length+i]=v.white)
     this.tiers=new Uint8Array((this.roots.length+data.trees.length)/6).fill(255)
     const shelter=Array.from(this.roots.subarray(roots.length*6))
-    if(pruned.length){
-      const count=pruned.reduce((n,t)=>n+t.sprays.length,0)
-      const tips=this.boughs=new T.InstancedMesh(branchCrown(compact),paint.canopy,count)
+    // Batch by host so a distant forecourt does not extend the shadow or
+    // visibility range of the existing courtyard. All use one twig template.
+    let template:T.BufferGeometry|undefined
+    for(const band of [pruned,...local]){
+      if(!band.length)continue
+      const count=band.reduce((n,t)=>n+t.sprays.length,0)
+      const tips=new T.InstancedMesh(template??=branchCrown(compact),paint.canopy,count)
+      this.boughs.push(tips)
       tips.name='五山 · 修剪树冠'
       tips.customDepthMaterial=paint.canopyDepth
       const roots:TrainedTree['p'][]=[]
       const hue=tips.instanceColor=new T.InstancedBufferAttribute(new Float32Array(count*3),3)
       const spin=new T.Matrix4()
-      for(const t of pruned){
+      for(const t of band){
         const [px,py,pz]=t.p
         let reach=0,top=0
         for(const [x,y,z,w,h,d] of t.sprays){
@@ -151,8 +158,7 @@ export class Forest{
   update(camera:T.PerspectiveCamera,frustum:T.Frustum,hidden:boolean,time:number,sky:Sky){
     this.paint.update(time,sky,camera.position)
     const eye=camera.position
-    const boughs=this.boughs
-    if(boughs){
+    for(const boughs of this.boughs){
       const dist=boughs.boundingSphere!.distanceToPoint(eye)
       boughs.visible=!hidden&&dist<this.reach
       boughs.castShadow=dist<32

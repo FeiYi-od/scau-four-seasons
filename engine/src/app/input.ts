@@ -1,14 +1,19 @@
 import type {World} from '../kernel/world'
+import {meleeCooldown,meleeDuration} from '../systems/strike'
+import type {MeleeOp} from '../systems/melee'
 import type {View} from '../view/scene'
 import {clamp,look,plane,wave} from '../kernel/math'
 import {walkStick} from '../systems/pace'
 import {AutoDrive} from '../systems/autodrive'
+import {driveTarget} from '../systems/riding'
 import {PadReader,connectedPads,neutral,type PadState} from './gamepad'
 import {drivingStick} from './drivingStick'
 import {crouchDepth} from '../systems/stance'
 import {screenDelta} from './display'
 import {FootballKeys,footballActions,type BallAction} from './footballKeys'
 import {MouseLook} from './mouseLook'
+import {CloseCombat} from './closeCombat'
+import {OnFoot} from '../vendor/leonida/OnFoot'
 import {FlightLook} from './flightLook'
 import {releaseInputs} from '../systems/actor'
 import {rest, type Motion} from '../kernel/protocol'
@@ -18,6 +23,8 @@ type ShotSource='key'|'mouse'|'touch'|'pad'
 
 export class Controls{
   keys=new Set<string>()
+  private readonly foot=new OnFoot(this.keys)
+  private readonly fight=new CloseCombat()
   active=true
   // The handset owns actions and the cursor. Only local travel and an
   // intentional turn may still reach the world while it is open.
@@ -70,12 +77,102 @@ export class Controls{
     return '自动驾驶 · 转向或刹车即可接管'
   }
   onMovementKey?:(code:string)=>boolean
-  motionSample(){
-    const {x,y}=this.thumb,dx=this.dx,dy=this.dy
+  // The campus route planner asks for a speed. The fitted motor accepts
+  // throttle instead, and remains the only system advancing the chassis.
+  motorGuide(manual:boolean){
+    if(!this.driver.active&&!this.safeStop)return
+    const w=this.w,d=w.movement?.driver?.(),spec=d&&w.defs.get(d.id)?.ride
+    if(!d||!spec||manual){
+      this.driver.cancel();this.safeStop=false;return
+    }
+    if(this.safeStop&&Math.abs(d.speed)<.02)this.safeStop=false
+    const auto=this.driver.sample(w,this.destination(),false)
+    if(auto){
+      this.safeStop=!this.driver.active&&auto.brake
+      const target=driveTarget(spec,{...rest(),...auto})
+      const sign=Math.sign(target)
+      const gas=sign*clamp((Math.abs(target)-d.speed*sign)*.72+.08)
+      return {move:auto.brake?0:gas,left:-auto.right,brake:auto.brake}
+    }
+    if(this.safeStop)return {move:0,left:0,brake:true}
+  }
+  private turnStick(dt:number){
+    // The phone suppresses walking and pedals, but still accepts aim.
+    const pad=this.pad
+    if(!pad.looking||!this.view.phoneLens&&pad.down('rs'))return
+    const {x,y}=pad.right,rate=dt*this.sensitivity*(.35+.65*Math.hypot(x,y))
+    this.dx+=x*3.15*rate;this.dy+=y*2.05*rate
+    this.lookTime=1.25
+  }
+  motionSample(driving=false,dt=0){
+    const pad=this.view.phoneLens?neutral:this.pad
+    this.turnStick(dt)
+    const dx=this.dx,dy=this.dy,zoom=this.view.zoom
     this.dx=this.dy=0
-    return {x,y,dx,dy,zoom:this.view.zoom,run:this.running||!this.strolling||this.pad.down('a')}
+    const run=this.running||!this.strolling||pad.down('a')
+    if(driving){
+      const stick=drivingStick(this.joystick.x,-this.joystick.y)
+      return {x:stick.right+pad.left.x,y:-stick.forward-pad.rt+pad.lt,dx,dy,zoom,run,brake:pad.down('rb')}
+    }
+    const {x,y}=this.thumb,k=pad.moving&&!run?.76:1
+    return {x:x*k,y:y*k,dx,dy,zoom,run,brake:false}
   }
   private drag:number|null=null
+  private meleeTap?:{id:number;x:number;y:number;button:number;down:number;touch:boolean}
+  // When backing away from someone within reach, stay on the existing
+  // bearing. Do not lock the camera or turn towards a passing pedestrian.
+  private stepAway(){
+    const s=this.w.state,a=s.actor
+    if(!s.social||!this.freeHands())return false
+    const sin=Math.sin(a.yaw),cos=Math.cos(a.yaw)
+    for(const e of this.w.society.neighbours){
+      const m=s.social.people[e.id]
+      if(!m||Math.abs(m.p[1]-a.p[1])>.56)continue
+      const x=m.p[0]-a.p[0],z=m.p[2]-a.p[2]
+      const ahead=-x*sin-z*cos
+      if(ahead>.24&&ahead<(this.last.orient==='view'?2.37:1.61)&&
+        Math.abs(x*cos-z*sin)<.18+ahead*.32)return true
+    }
+    return false
+  }
+  // The fitted motor does not normally poll campus actions. Hand over at
+  // the input edge, before the first contact or guard frame is simulated.
+  get meleeIntent(){return this.strokes.length>0||this.fight.pressed||this.fight.evading}
+  private freeHands(){
+    const s=this.w.state,a=s.actor
+    return this.active&&!this.editing&&!this.view.phoneLens&&!this.replying()&&!this.shooting&&
+      !s.appearance?.reel&&!s.ragdoll&&!a.stumble&&!this.w.movement?.handsBusy?.()&&!this.w.passengerSeat&&!s.badminton&&!s.training&&!s.football&&!s.social?.intro&&
+      !s.social?.match&&!s.collection?.lifting&&!a.held&&!a.racket&&!a.device&&!a.loading&&!a.dribble&&
+      !a.riding&&!a.seated&&!a.transition&&!a.righting&&!a.tether&&!a.flight&&!a.water?.swimming&&a.grounded
+  }
+  private strokes:{op:MeleeOp;expires:number}[]=[]
+  private stopGuard(){
+    this.fight.cancel()
+    this.view.guarding=false
+    this.view.evading=this.view.evadeSide=this.view.evadePhase=0
+  }
+  queueStrike(op:MeleeOp){
+    if(op==='flop'){
+      this.strokes.length=0
+      this.w.request({type:'melee',op})
+      return
+    }
+    // Three distinct taps can arrive in a single compositor frame. Keep
+    // one combination, including the recovery time of its earlier taps.
+    if(this.fight.evading)return
+    const s=this.w.state,queued=this.strokes.length
+    const busy=s.melee&&s.tick<s.melee.start+meleeCooldown(s.melee.kind)
+    if(queued<(busy?2:3))this.strokes.push({op,expires:s.tick+31+queued*meleeCooldown('punch')})
+  }
+  private strikeInput(){
+    const next=this.strokes[0]
+    if(!next)return
+    const s=this.w.state,m=s.melee
+    if(s.tick>next.expires||!this.freeHands()){this.strokes.length=0;return}
+    if(m&&s.tick+1<m.start+meleeCooldown(m.kind))return
+    this.strokes.shift()
+    this.w.request({type:'melee',op:next.op})
+  }
   private shot:number|null=null
   private lines=new Map<string,'left'|'right'>()
   private relay?:{start:number;hand:'left'|'right'}
@@ -120,10 +217,21 @@ export class Controls{
         }
         return
       }
-      if(e.pointerType==='mouse'){
-        if(e.button===0||e.button===2&&w.state.appearance?.reel)this.mouse.enter()
-        if(e.button===2&&!this.onPitch())this.lineDown('mouse')
-        if(e.button===0&&!w.actor.held&&!this.onPitch()&&!this.footballReady())this.leftWrist()
+      const mouse=e.pointerType==='mouse',wasLocked=this.mouse.locked,wasLooking=this.mouse.engaged
+      const bare=(e.button===0||mouse&&e.button===2)&&this.freeHands()&&!this.footballReady()
+      if(mouse){
+        if(e.button===0||e.button===2&&(w.state.appearance?.reel||bare))this.mouse.enter()
+        if(e.button===2&&bare)this.fight.press(w.state.tick,e.timeStamp)
+        else if(e.button===2&&!this.onPitch())this.lineDown('mouse')
+        if(e.button===0&&w.state.appearance?.reel&&!w.actor.held&&!this.onPitch()&&!this.footballReady())this.leftWrist()
+      }
+      // A swipe is always a camera gesture. Only a complete tap on the
+      // scene can strike. The joystick and handset never enter this path.
+      // Entering or resuming free look is not a punch. A second click
+      // works with either Pointer Lock or the in-window fallback.
+      if(bare&&e.button===0&&this.drag===null&&(!mouse||wasLooking)){
+        if(mouse&&wasLocked)this.onAction('melee:attack')
+        else this.meleeTap={id:e.pointerId,x:e.clientX,y:e.clientY,button:e.button,down:e.timeStamp,touch:!mouse}
       }
       if(e.pointerType==='mouse'&&e.button===0&&(w.actor.held||w.state.badminton||this.footballReady())){
         this.shot=e.pointerId;this.beginShot('mouse')
@@ -137,16 +245,36 @@ export class Controls{
     canvas.addEventListener('mousedown',e=>{
       if(view.phoneLens)return
       if(w.actor.device&&e.button===0&&e.buttons&2){this.beginShot();return}
+      if(e.button===2&&this.freeHands()&&!this.footballReady()){
+        this.fight.press(w.state.tick,e.timeStamp)
+        if(e.buttons&1){
+          this.fight.engage()
+          if(this.meleeTap){this.meleeTap=undefined;this.onAction('melee:attack')}
+        }
+        return
+      }
+      if(e.button===0&&e.buttons&2&&this.fight.pressed&&this.freeHands()){
+        this.fight.engage()
+        this.onAction('melee:attack')
+        return
+      }
       if(e.button===2&&!this.onPitch())this.lineDown('mouse')
       if(e.button===0&&e.buttons&2&&!w.actor.held&&!this.onPitch())this.leftWrist()
     })
     window.addEventListener('mouseup',e=>{
       if(e.button===0)this.lineUp('mouse-left')
-      if(e.button===2)this.lineUp('mouse')
+      if(e.button===2){
+        if(this.fight.release(w.state.tick,e.timeStamp)&&this.freeHands()&&!this.footballReady())this.onAction('melee:kick')
+        this.view.guarding=false
+        this.lineUp('mouse')
+      }
     })
     canvas.addEventListener('lostpointercapture',e=>{if(e.pointerType==='mouse'&&!(e.buttons&2))this.lineUp('mouse')})
     document.addEventListener('pointermove',e=>{
       if(!this.active)return
+      const tap=this.meleeTap
+      if(e.pointerType==='mouse'&&this.fight.pressed)this.fight.drag(e.movementX,e.movementY)
+      if(tap?.id===e.pointerId&&Math.hypot(e.clientX-tap.x,e.clientY-tap.y)>=(tap.touch?11:7))this.meleeTap=undefined
       if(this.mouse.follow(e))return
       if(e.pointerType==='mouse'&&(this.lines.has('key')||this.sight.has('key'))&&this.drag===null&&e.target===canvas){
         pointer(e.movementX,e.movementY);return
@@ -159,8 +287,16 @@ export class Controls{
     })
     const end=(e:PointerEvent)=>{
       if(e.pointerType==='mouse'){
+        if(e.type==='pointercancel')this.stopGuard()
         if(!(e.buttons&2)||e.type==='pointercancel')this.lineUp('mouse')
         if(!(e.buttons&1)||e.type==='pointercancel')this.lineUp('mouse-left')
+      }
+      const tap=this.meleeTap
+      if(tap?.id===e.pointerId){
+        this.meleeTap=undefined
+        if(e.type==='pointerup'&&e.button===tap.button&&this.freeHands()&&!this.footballReady()&&
+          Math.hypot(e.clientX-tap.x,e.clientY-tap.y)<(tap.touch?11:7))
+          this.onAction(tap.button===2||tap.touch&&e.timeStamp-tap.down>=320?'melee:kick':'melee:attack')
       }
       if(e.pointerId===this.drag)this.drag=null
       if(e.pointerId===this.shot){this.shot=null;this.endShot(e.type==='pointercancel','mouse')}
@@ -245,7 +381,7 @@ export class Controls{
       this.keys.add(e.code)
       if(this.onMovementKey?.(e.code)){e.preventDefault();return}
       this.footballKeys.begin(this.onPitch(),this.keys)
-      if(e.code==='KeyT'&&w.actor.riding&&w.state.collection){
+      if(e.code==='KeyT'&&(w.actor.riding||w.movement?.driver?.())&&w.state.collection){
         this.onAction('toggleTow');e.preventDefault();return
       }
       if(this.onPitch()&&e.code==='KeyT'){this.switchFootballKeys();e.preventDefault();return}
@@ -272,6 +408,7 @@ export class Controls{
         }
         case 'KeyJ':case 'KeyK':
           if(w.state.badminton||w.actor.racket)this.swing(e.code==='KeyJ'?'clear':'smash')
+          else if(e.code==='KeyK'&&w.actor.riding)this.view.shuttleRadio.press('key',w.actor,w.defs.get(w.actor.riding))
           break
         case 'KeyE':this.interact();break
         case 'KeyF':this.alternate();break
@@ -287,9 +424,17 @@ export class Controls{
             this.onAction('pace:'+pace)
           }
           break
-        case 'KeyB':if(this.soccer('reset'))break;this.onAction(w.state.badminton||w.actor.racket?'smash':w.actor.riding?'bell':'serve');break
+        case 'KeyB':
+          if(this.soccer('reset'))break
+          if(w.state.badminton||w.actor.racket)this.onAction('smash')
+          else if(w.actor.riding)this.onAction('bell')
+          else this.recallItem()
+          break
         case 'KeyR':if(this.soccer('through'))break;this.onAction(w.actor.device?'device-alt':w.state.badminton||w.actor.racket?'net-drop':'rotate');break
-        case 'KeyY':if(w.actor.riding&&w.state.collection?.train.length)this.onAction('unhook');else if(w.actor.device)this.onAction('device-swap');break
+        case 'KeyY':
+          if(w.actor.riding&&w.state.collection?.train.length)this.onAction('unhook')
+          else if(w.actor.device)this.onAction('device-swap')
+          break
         case 'KeyQ':
           if(this.soccer('find'))break
           if(w.actor.water?.swimming)break
@@ -304,7 +449,10 @@ export class Controls{
         case 'KeyZ':this.onAction('minimap');e.preventDefault();break
         case 'F3':this.onAction('inspect');e.preventDefault();break
         case 'Space':
-          if(w.actor.tether&&!w.actor.grounded)this.transfer()
+          if(this.fight.pressed&&this.freeHands()){
+            const axis=this.foot.moveAxis(this.foot.axis)
+            if(this.fight.evade(w,axis.x,axis.y))this.strokes.length=0
+          }else if(w.actor.tether&&!w.actor.grounded)this.transfer()
           else if(!w.actor.riding&&!w.actor.water?.submerged)this.onAction('jump')
           break
         case 'NumpadEnter':case 'Enter':
@@ -315,6 +463,7 @@ export class Controls{
       }
     })
     window.addEventListener('keyup',e=>{
+      if(e.code==='KeyK')this.view.shuttleRadio.release('key')
       if(this.editing)return
       this.keys.delete(e.code)
       if(e.code==='KeyQ')this.lineUp('key')
@@ -329,10 +478,17 @@ export class Controls{
     if(court)this.onAction('badminton:'+court.id)
     else if(!this.soccer('use'))this.onAction('use')
   }
+  // A shared key only recalls equipment inside an active challenge.
+  // Otherwise B beside a car produces a basketball warning on an empty street.
+  private recallItem(){
+    const game=this.w.challenge
+    if(game?.item&&(!game.zone||this.w.inside(game.zone)))this.onAction('serve')
+  }
   private alternate(){
     if(this.onRoomRide?.())return
     const w=this.w
     const cart=!w.actor.held&&!w.actor.riding&&!w.actor.transition&&!w.actor.seated?w.focus():undefined
+    if(w.actor.riding||cart?.ride&&!cart.ride.cart&&!w.actor.tether){this.onAction('use');return}
     const seat=w.seatChoice()?.seat
     if(!seat&&!cart?.ride&&!w.panelFocus()&&this.soccer('play'))return
     this.onAction(w.society.dialogue?.other?'other':w.panelFocus()?'panel':
@@ -342,7 +498,7 @@ export class Controls{
   // active between shots, unless the player picks up a different item.
   get padSport(){
     const w=this.w,a=w.actor,s=w.state
-    if(a.riding||this.w.guestFleet?.seat||a.transition||a.loading||a.seated||a.water?.swimming||a.device)return
+    if(a.riding||this.w.passengerSeat||a.transition||a.loading||a.seated||a.water?.swimming||a.device)return
     if(this.onPitch())return 'football'
     if(s.badminton||a.racket)return 'badminton'
     const ball=a.held||(s.challenge&&w.challenge?.item)
@@ -391,7 +547,7 @@ export class Controls{
     if(p.hit('down')&&a.held){this.onAction('drop');return}
     if(p.hit('y')){this.onAction('use');return}
     if(!a.held){
-      if(p.hit('a')||p.hit('left'))this.onAction('serve')
+      if(p.hit('a')||p.hit('left'))this.recallItem()
       return
     }
     if(p.hit('x'))this.chargePad('x')
@@ -422,7 +578,7 @@ export class Controls{
     this.pad=neutral;this.view.lookBehind=false
   }
   private losePad(){
-    if(this.w.actor.riding&&(this.usingPad||this.pad.used)){
+    if((this.w.actor.riding||this.w.movement?.driver?.())&&(this.usingPad||this.pad.used)){
       this.driver.cancel();this.safeStop=true
     }
     this.releasePad()
@@ -516,16 +672,16 @@ export class Controls{
     }
     if(p.hit('b')){this.onAction('cancel');return}
     if(p.hit('y')){this.interact();return}
-    if(a.riding){
+    if(a.riding||this.w.movement?.driver?.()){
       if(p.hit('ls'))this.onAction('bell')
       if(p.hit('right'))this.onAction('autodrive')
       if(p.hit('left'))this.onAction('cinema')
       return
     }
     if(a.transition||a.seated)return
-    if(p.hit('right'))this.alternate()
+    if(p.hit('right')&&!this.onMovementKey?.('KeyF'))this.alternate()
     if(p.hit('down'))this.onAction(a.held?'drop':'lift')
-    if(p.hit('left')&&!this.soccer('practice')&&this.w.challenge?.item)this.onAction('serve')
+    if(p.hit('left')&&!this.soccer('practice'))this.recallItem()
     if(p.hit('ls')&&!a.water?.swimming)this.onAction('crouch')
     if(p.hit('x')){
       if(a.tether&&!a.grounded)this.transfer()
@@ -533,6 +689,11 @@ export class Controls{
     }
     if(p.hit('lb')&&a.held)this.onAction(a.device?'device-swap':'reverse')
     if(p.hit('rb')&&a.held)this.onAction(a.device?'device-alt':'rotate')
+    if(this.freeHands()){
+      if(p.hit('rt'))this.onAction('melee:attack')
+      else if(p.hit('lt'))this.onAction('melee:kick')
+      return
+    }
     if(p.hit('lt'))this.lineDown('pad-left','left')
     if(p.hit('rt')){
       if(a.held||a.device)this.chargePad('rt')
@@ -597,6 +758,8 @@ export class Controls{
   // Handing the cursor back must not brake a moving vehicle or clear WASD.
   // A hidden page or a lost window focus still releases every input.
   private releaseMouse(){
+    this.stopGuard()
+    this.meleeTap=undefined
     this.lineUp('mouse')
     this.lineUp('mouse-left')
     if(this.shot!==null)this.endShot(true,'mouse')
@@ -605,6 +768,9 @@ export class Controls{
   }
   lock(){this.mouse.toggle()}
   reset(keepWalk=false){
+    this.view.shuttleRadio.reset()
+    this.stopGuard()
+    this.strokes.length=0;this.meleeTap=undefined
     this.releasePadHold()
     this.reader.reset();this.pad=neutral;this.padShot=undefined;this.shotSource=undefined;this.view.lookBehind=false
     if(keepWalk){
@@ -742,21 +908,24 @@ export class Controls{
   }
   tick(dt:number){
     if(!this.active&&!this.phoneWalk)return
+    if((this.fight.pressed||this.fight.evading)&&(!this.freeHands()||this.footballReady()))this.stopGuard()
+    const evade=this.fight.update(this.w.state.tick)
+    this.view.guarding=this.fight.guarding
+    this.view.evading=evade?.lean??0
+    this.view.evadeSide=evade?.side??0
+    this.view.evadePhase=evade?.phase??0
     const a=this.w.actor
     if(this.relay&&this.w.actor.tether?.start!==this.relay.start)this.syncRelay()
     this.lookTime-=dt
     const down=(s:string)=>this.keys.has(s)?1:0
     const field=this.active&&this.onPitch()
     this.footballKeys.begin(field,this.keys)
-    const {x:lateral,y:ahead,run}=this.footballKeys.axes(this.keys)
+    const football=field?this.footballKeys.axes(this.keys):undefined
+    const {x:lateral,y:ahead}=football??this.foot.moveAxis(this.foot.axis)
+    const run=football?.run
     const pad=this.view.phoneLens?neutral:this.pad,sport=pad.used?this.padSport:undefined
     const contain=sport==='football'&&pad.down('lt')
-    if(this.pad.looking&&!pad.down('rs')&&!(sport==='basketball'&&a.dribble&&!this.view.holding&&this.crossing(pad))){
-      const {x,y}=this.pad.right
-      const rate=dt*this.sensitivity*(.35+.65*Math.hypot(x,y))
-      this.dx+=x*3.15*rate;this.dy+=y*2.05*rate
-      this.lookTime=1.25
-    }
+    if(!(sport==='basketball'&&a.dribble&&!this.view.holding&&this.crossing(pad)))this.turnStick(dt)
     const force=!!(run||down('ShiftLeft')||down('ShiftRight')||this.running||pad.down(sport?'rt':'a'))
     // Leave the outer sprint band for the sprint button. Touch retains its full range.
     const thumb=pad.moving&&!force&&!a.riding&&!a.water?.swimming&&!a.tether&&!a.flight
@@ -808,11 +977,22 @@ export class Controls{
       x*=scale;y*=scale
       if(this.ballCarrier===1)this.alignBall=dt
     }
+    if(evade){
+      x=evade.x;y=evade.y;sprint=true
+    }else if(this.fight.guarding){
+      const scale=Math.min(1,(sprint?.88:.57)/(Math.hypot(x,y)||1))
+      x*=scale;y*=scale;sprint=false
+    }
     const phase=this.w.state.football?.phase
     if(this.w.state.football?.set||phase==='gather'||phase==='ready'||phase==='huddle'||phase==='lineup'||phase==='leave')x=y=0
     const vertical=a.water?.swimming?clamp(this.stroke+down('Space')-down('KeyQ')+Number(pad.down('x'))-Number(pad.down('ls')),-1,1):0
     const travel=!this.view.first&&!a.held&&!a.riding&&!a.transition&&!a.seated&&!a.water?.swimming
-    const orient=contain||this.w.state.badminton?'view':travel&&(x||y||this.last.orient==='travel'&&a.facing?.course)?'travel':undefined
+    const strike=this.w.state.melee
+    const guard=travel&&(this.fight.guarding||!!evade||!sprint&&(strike&&this.w.state.tick-strike.start<meleeDuration(strike.kind)+12||
+      // Only an intentional backstep keeps the previous bearing. A side
+      // step must not switch from strafe to travel at an NPC's cone edge.
+      y<-.08&&Math.abs(x)<-y*.5&&this.stepAway()))
+    const orient=contain||this.w.state.badminton||guard?'view':travel&&(x||y||this.last.orient==='travel'&&a.facing?.course)?'travel':undefined
     const changed=this.last.orient!==orient||this.last.forward!==y||this.last.right!==x||this.last.sprint!==sprint||
       this.last.brake!==brake||(this.last.vertical??0)!==vertical
     const resume=(y||x||brake||vertical)&&!a.transition&&(a.motion.forward!==y||a.motion.right!==x||
@@ -829,6 +1009,7 @@ export class Controls{
     const dx=dt*(turn*(flying?2.87:2.2)+bank*1.72)
     const dy=this.footballKeys.classic?0:(down('ArrowDown')-down('ArrowUp'))*dt*1.38
     let yaw=a.yaw-this.dx-dx
+    if(this.fight.guarding)yaw=this.fight.bearing(this.w,yaw,dt)
     if(this.alignBall>0){
       if(dx||dy||this.dx||this.dy)this.alignBall=0
       const c=this.w.football.context()
@@ -852,6 +1033,7 @@ export class Controls{
       this.w.request({type:'look',yaw,pitch:a.pitch-this.dy-dy+follow})
       this.dx=0;this.dy=0
     }
+    this.strikeInput()
     if(this.passBuffer){
       const c=this.w.football.context(),b=this.passBuffer
       if(!c||!c.available||c.field!==b.field||this.w.state.tick>b.until||!c.play&&c.phase!=='practice')this.passBuffer=undefined

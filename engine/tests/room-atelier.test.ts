@@ -14,8 +14,8 @@ import {torso} from '../src/view/atelier/torso'
 import {coiffure} from '../src/view/atelier/hair'
 import {ShapeQueue} from '../src/view/atelier/shapeQueue'
 import {packHead,unpackHead} from '../src/view/atelier/shapesWire'
-import {makeHuman} from '../src/view/avatar/human'
-import {studentPrograms} from '../src/view/playerPortrait'
+import {makeHuman,studentCollar,warmStudentCollar} from '../src/view/avatar/human'
+import {studentPrograms,wornProportion} from '../src/view/playerPortrait'
 import {basePortrait,type Portrait} from '../src/content/portrait'
 
 const read=(name:string)=>Uint8Array.from(gunzipSync(readFileSync('public/models/'+name+'.bin.gz'))).buffer
@@ -60,8 +60,56 @@ test('room / worker output matches every local attribute, including expression d
         assert.deepEqual(packHead(unpackHead(packet)).data,expected.data)
         assert.ok(packet.face.normals.length&&packet.face.fields.skinIndex)
       }
+      // A visiting student can ride, so the head uses the cockpit eye
+      // height and a moving collar. Compare the entire welded face against
+      // an independently fitted body, across both ends of the size range.
+      assert.equal(studentCollar(body),undefined)
+      player.setPortrait(cage,{...p,build:1.11},true)
+      const shared=studentCollar(body)!
+      assert.ok(shared)
+      for(const [who,fine] of [
+        [{...p,build:.84,height:145,neckLength:-1,headSize:.88},false],
+        [{...other,build:1.14,height:205,neckLength:1,headSize:1.15},true],
+        [{...p,height:176,neckLength:.7},true],[{...other,height:176,neckLength:-.7},false]
+      ] as const){
+        const source=body.slice(0),direct=makeHuman(source)
+        try{
+          const message=once(worker,'message')
+          worker.postMessage({portrait:who,fine,ring:shared,placement:wornProportion(who)})
+          direct.setPortrait(cage,who,fine)
+          const [packet]=await message
+          const face=(direct.root.getObjectByName('atelier-face') as Mesh).geometry
+          assert.deepEqual(packet.face,packHead({face,hair:coiffure(who,fine,cage)}).data.face)
+          assert.deepEqual(studentCollar(source),shared)
+          assert.notEqual(studentCollar(source),shared)
+        }finally{direct.dispose()}
+        assert.equal(studentCollar(source),undefined)
+      }
     }finally{cut.dispose();player.dispose()}
+    assert.equal(studentCollar(body),undefined)
   }finally{await worker.terminate()}
+})
+
+test('room / skipping admission primes the same post-grip cut without fitting the local actor',()=>{
+  const source=body.slice(0),host=makeHuman(source),guest=makeHuman(source),control=makeHuman(body.slice(0))
+  const skin=(avatar:typeof host)=>avatar.rig.hip.parent as SkinnedMesh
+  const uniform=skin(host).geometry
+  try{
+    warmStudentCollar(source,host.rig.hip)
+    const ring=studentCollar(source)
+    assert.ok(ring)
+    assert.equal(skin(host).geometry,uniform)
+    assert.equal(host.root.getObjectByName('atelier-face'),undefined)
+    guest.setPortrait(cage,other,true)
+    control.setPortrait(cage,other,true)
+    const outfit=skin(guest).geometry
+    for(const name of ['position','normal','skinIndex','skinWeight'])
+      assert.deepEqual(outfit.getAttribute(name).array,skin(control).geometry.getAttribute(name).array)
+    assert.deepEqual(neckRing(outfit),ring)
+    warmStudentCollar(source,guest.rig.hip)
+    assert.equal(studentCollar(source),ring)
+  }finally{host.dispose();guest.dispose();control.dispose()}
+  assert.equal(studentCollar(source),undefined)
 })
 
 test('room / pending changes cancel without crossing identities; an unavailable worker leaves a synchronous fit',()=>{

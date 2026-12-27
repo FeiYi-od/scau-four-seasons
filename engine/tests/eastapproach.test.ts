@@ -67,7 +67,7 @@ test('Zijing east / preserve lettering and road paint, illuminate only the sixte
   }
 })
 
-test('Zijing east / only the two raised tables affect wheels, including both ramps',()=>{
+test('Zijing east / two raised tables and three groups of four shallow transverse strips',()=>{
   const humps=speedHumpsFor(campus)
   for(const x of [628,746.8]){
     const hump=nearHump(humps,x,481,.03)!
@@ -80,7 +80,17 @@ test('Zijing east / only the two raised tables affect wheels, including both ram
     }
     assert.equal(humpHeight(hump,x,486),0)
   }
-  for(const x of [656,715,773.5])assert.equal(nearHump(humps,x,481,.3),undefined)
+  for(const [mid,first,last] of [[656,654.88,657.12],[715,713.98,716.02],[773.5,772.48,774.52]]){
+    const set=humps.filter(h=>h.id.startsWith('surface.hump.zijing-east.'+mid+'.'))
+    assert.equal(set.length,4)
+    for(const [i,h] of set.entries()){
+      const x=first+(last-first)*i/3
+      assert(Math.abs(x-h.center[0])<1e-6&&h.existingArt&&h.kind==='small')
+      assert(Math.abs(humpHeight(h,x,481)-.012)<1e-6)
+      assert.equal(humpHeight(h,x,486),0)
+      assert.equal(nearHump(set,x+.32,481,.03),undefined)
+    }
+  }
 })
 
 test('Zijing east / actual footways, planters, wall and gantry keep the carriageway clear',async()=>{

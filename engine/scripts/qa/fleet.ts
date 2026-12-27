@@ -17,7 +17,7 @@ import {garageFleet} from '../../src/adapters/arenaGarage'
 
 await ready()
 const def=compile(loadSources('campus'),'campus')
-const units=['stock','commuter','coach-parked','street-parked'].flatMap(group=>JSON.parse(readFileSync('content/vehicles/'+group+'.json','utf8')).units) as {id:string;key:string;p:Vec;entry:Vec;approach:Vec;exit:number;asset:string}[]
+const units=['stock','commuter','coach-parked','street-parked','depot'].flatMap(group=>JSON.parse(readFileSync('content/vehicles/'+group+'.json','utf8')).units) as {id:string;key:string;p:Vec;entry:Vec;approach:Vec;exit:number;asset:string}[]
 for(const {id,p,access,asset} of garageFleet())
   units.push({id,key:id.slice(6),p,asset,entry:access.entry,approach:access.stand,exit:1})
 const out=process.env.QA_OUT||'local/fleet'

@@ -2,6 +2,7 @@
 import * as T from 'three'
 import type {Entity,Vec} from '../../content/schema'
 import {patrol,bike,eyeHeight} from '../../systems/collection'
+import {binHandle} from '../../systems/binGeometry'
 import {HZ,type TravelState} from '../../kernel/protocol'
 import {towBracket} from './collection'
 import {resolvePortrait} from '../../content/portrait'
@@ -17,9 +18,11 @@ const segments=6
 export class TowView{
   private rider?:ReturnType<typeof createAvatar>
   private ropes:T.InstancedMesh
+  private lateral=new T.Vector3()
+  private span=new T.Vector3()
   private link=new T.Object3D()
-  private bracket?:ReturnType<typeof towBracket>
-  private host?:Entity
+  private brackets=new Map<string,ReturnType<typeof towBracket>>()
+  private lidAngle=new Map<string,{angle:number;vel:number}>()
   constructor(private scene:T.Scene,private data:ArrayBuffer,private cage:Cage|undefined,count:number){
     this.ropes=new T.InstancedMesh(new T.CylinderGeometry(.011,.011,1,8),
       new T.MeshStandardMaterial({color:0xe2a655,roughness:.78}),segments*(2*count+3))
@@ -42,13 +45,13 @@ export class TowView{
       from=end
     }
   }
-  update(s:TravelState,dt:number,bindings:ReadonlyMap<string,Binding>){
+  update(s:TravelState,dt:number,bindings:ReadonlyMap<string,Binding>,remote?:ReadonlyMap<string,string[]>){
     const c=s.collection!
     this.ropes.count=0
-    if(this.bracket)this.bracket.mesh.visible=false
+    for(const bracket of this.brackets.values())bracket.mesh.visible=false
     for(const id of [bike,patrol]){
       const rail=bindings.get(id)?.mesh.getObjectByName('Collection.Rail')
-      if(rail)rail.visible=id===patrol?c.duty.length>0:c.owner===id&&c.train.length>0
+      if(rail)rail.visible=id===patrol?c.duty.length>0:c.owner===id&&c.train.length>0||!!remote?.get(id)?.length
     }
     const draw=(id:string,train:string[])=>{
       if(!train.length)return
@@ -57,19 +60,15 @@ export class TowView{
       const rack=b.e.view?.kind==='collectionBike'
       let eyeZ=.824
       if(!rack){
-        if(!this.bracket||this.host!==b.e){
-          if(this.bracket){
-            this.scene.remove(this.bracket.mesh)
-            this.bracket.mesh.geometry.dispose()
-            this.bracket.mesh.material.dispose()
-          }
-          this.host=b.e
-          this.bracket=towBracket(b.e)
-          this.scene.add(this.bracket.mesh)
+        let bracket=this.brackets.get(id)
+        if(!bracket){
+          bracket=towBracket(b.e)
+          this.brackets.set(id,bracket)
+          this.scene.add(bracket.mesh)
         }
         // Use the same interpolated root as both clamp seats and the pin.
         // A world-up post peels away when the vehicle pitches or rolls.
-        const {mesh,z}=this.bracket
+        const {mesh,z}=bracket
         mesh.visible=true
         mesh.position.copy(b.mesh.position)
         mesh.quaternion.copy(b.mesh.quaternion)
@@ -77,18 +76,53 @@ export class TowView{
       }
       for(const [i,key] of train.entries()){
         const bin=bindings.get(key)!
-        if(!bin.mesh.visible)break
+        if(!bin?.mesh.visible)break
+        const across=this.lateral.set(1,0,0).applyQuaternion(bin.mesh.quaternion)
+        const centre=point(b,i?[0,.446,.321]:[0,eyeHeight,eyeZ])
+        const near=centre.sub(bin.mesh.position).dot(across)<0?-1:1
         for(const side of [-1,1]){
           const eye=i?point(b,[side*.19,.446,.321]):point(b,[side*(rack ? .085 : .034),eyeHeight,eyeZ])
-          this.rope(eye,point(bin,[side*.19,.529,-.303]))
+          const knot=point(bin,[side*binHandle.tieX,binHandle.y+.015,binHandle.z-.012])
+          // An oblique pickup loads the near strand first. Pay out the
+          // opposite strand once its line clears the fingers on the bar.
+          const span=this.span.subVectors(eye,knot)
+          if(side!==near&&-side*span.dot(across)>Math.max(binHandle.tieX,.58*span.length()))continue
+          this.rope(eye,knot)
         }
         b=bin
       }
     }
     if(c.owner)draw(c.owner,c.train)
+    if(remote)for(const [id,train] of remote)draw(id,train)
     draw(patrol,c.duty)
+    for(const [id,{mesh}] of this.brackets)if(!mesh.visible){
+      this.brackets.delete(id);mesh.removeFromParent()
+      mesh.geometry.dispose();mesh.material.dispose()
+    }
     this.ropes.visible=this.ropes.count>0
     if(this.ropes.visible)this.ropes.instanceMatrix.needsUpdate=true
+    // Physically swing hinged bin lids open under gravity/tilt when bins tumble!
+    const stepDt=Math.min(.05,Math.max(0,dt))
+    for(const [id,bin] of Object.entries(c.bins)){
+      const b=bindings.get(id)
+      const lid=b?.mesh.getObjectByName('BinLid')
+      if(!b||!lid)continue
+      const worldUp=new T.Vector3(0,1,0).applyQuaternion(b.mesh.quaternion)
+      const worldFwd=new T.Vector3(0,0,1).applyQuaternion(b.mesh.quaternion)
+      // When upright (worldUp.y≈1), lid rests shut (0). When tilted/inverted/tumbling,
+      // gravity pulls the hinged lid open up to ~1.95 rad!
+      const tilt=Math.max(0,1-worldUp.y)
+      const openBias=worldFwd.y<0?1.15:.75
+      const goal=bin.free||bin.down?Math.min(1.95,tilt*1.85*openBias):0
+      let st=this.lidAngle.get(id)
+      if(!st){st={angle:0,vel:0};this.lidAngle.set(id,st)}
+      const force=(goal-st.angle)*42-st.vel*5.2
+      st.vel+=force*stepDt
+      st.angle+=st.vel*stepDt
+      if(st.angle<0){st.angle=0;st.vel=Math.abs(st.vel)*.32}
+      if(st.angle>2.15){st.angle=2.15;st.vel=-Math.abs(st.vel)*.25}
+      lid.rotation.x=-st.angle
+    }
     // The optional demo rider has no binding in the playable plaza.
     // Always finish drawing the player's tethers before testing for it.
     const unit=c.duty.length?bindings.get(patrol)?.mesh:undefined

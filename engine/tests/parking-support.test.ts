@@ -50,6 +50,7 @@ test('revised surfaces leave every parked shell clear and every cabin aisle on i
 test('parking / Huashan: each of the 16 numbered bays keeps its supported west entrance and aisle',()=>{
   const w=new World(def,true),p=w.physics,nav=new Navigation(w)
   const checked=new Set<string>()
+  const landings=new Map([[6,-1.74],[7,-.54],[9,.66]])
   try{
     for(let n=1;n<=16;n++){
       const id='fleet.commuter.hs-067-'+String(n).padStart(2,'0')
@@ -58,14 +59,25 @@ test('parking / Huashan: each of the 16 numbered bays keeps its supported west e
       assert.equal(paths.length,1,id)
       const points=paths[0].points
       assert.deepEqual(points.slice(-2),[access.entry,access.stand],id)
-      assert.deepEqual(points[4],[-1097.7006,.9,-384.4647],id)
+      assert.deepEqual(points[0],[-1112.54,-1.9595,-383.52],id)
+      assert.deepEqual(points[4],[-1097.7006,-1.74,-388.35],id)
       for(const [i,b]of points.entries()){
         const a=points[i-1],key=JSON.stringify([a,b])
         if(checked.has(key))continue
         p.ensure(b)
         if(a)p.ensure(a)
-        assert(p.canStand(b)&&p.support(b,.05,.1),id+' ground '+b)
-        if(a)assert(nav.clear(a,b),id+' blocked '+key)
+        const support=p.support(b,.05,.1)
+        assert(p.canStand(b)&&support,id+' ground '+b)
+        const floor=landings.get(i)
+        if(floor!==undefined){
+          assert(support.id.startsWith('surface.hsreal-1113-west-floor.'),id+' landing '+b)
+          assert(Math.abs(support.y-floor)<.01,id+' landing height '+b)
+        }
+        if(i>=14)assert(support.id.startsWith('surface.hs17-floor.'),id+' aisle '+b)
+        if(a){
+          assert(nav.clear(a,b),id+' blocked '+key)
+          assert(nav.clear(b,a),id+' return blocked '+key)
+        }
         checked.add(key)
       }
     }
@@ -76,7 +88,7 @@ test('parking / Huashan: each of the 16 numbered bays keeps its supported west e
 test('parking / Huashan: follow the final navigation turns and board the actual vehicle',()=>{
   const bays:[string,Vec,string][]=[
     ['fleet.stock.139',[-953.14,1.5618,-189.04],'hsreal-east-paving'],
-    ['fleet.post',[-1013.01248,6.3,-380.29995],'floor']
+    ['fleet.post',[-1013.01248,6.3,-380.29995],'hsreal-1113-east-floor']
   ]
   for(const [id,foot,kind]of bays){
     const w=new World(def,true),s=w.defs.get(id)!.ride!,v=w.state.vehicles[id]

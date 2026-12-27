@@ -13,7 +13,7 @@ import {Partitions,sourceInstance} from '../src/view/partitions'
 const d=compile(loadSources('campus'),'campus'),s=surfaceFor(d)!
 test('HS17 / one regional replacement withdraws only the two authored wings',()=>{
   const model=d.models.hs17
-  assert.equal(model.triangles,17221081)
+  assert.equal(model.triangles,17223551)
   assert.equal(d.entities.filter(e=>e.view?.asset==='hs17').length,1)
   const sites=s.layers!.regionSites.filter(v=>v.asset==='hs17')
   assert.equal(sites.length,1)
@@ -28,14 +28,18 @@ test('HS17 / one regional replacement withdraws only the two authored wings',()=
   assert.equal(removed(/^surface\.(land|retaining)\./),233)
   assert.equal(group.grid.length,74)
   assert.equal(group.render.reduce((n,r)=>n+r.lower.length,0),3101)
-  for(const x of [-1059.78,-1034.48]){
+  // The west return now meets the lower court. The eastern flight still
+  // reaches the original B1, with a separate 1F above each landing.
+  for(const [x,basement,first] of [[-1059.78,.95,4.12],[-1034.48,3,6.6]]){
     for(const z of [-365.26,-365.7,-366.11]){
-      const hits=s.levels(x,z).filter(r=>r.y<5)
-      assert.ok(hits.some(r=>r.id.startsWith('surface.hs17-floor.')&&Math.abs(r.y-3)<.01))
-      assert.ok(hits.every(r=>r.y<=3.01),'grass over B1 at '+x+','+z)
+      const hits=s.levels(x,z)
+      for(const y of [basement,first])
+        assert.ok(hits.some(r=>r.id.startsWith('surface.hs17-floor.')&&Math.abs(r.y-y)<.01))
+      assert.ok(hits.every(r=>r.y<=basement+.01||
+        r.y>=first-.01&&r.id.startsWith('surface.hs17-')),'grass over B1 at '+x+','+z)
     }
   }
-  for(const [x,h,z]of [[-1052,24.4,-370],[-1041.51,24.4,-398.5],[-1095,17.4,-398.5]]){
+  for(const [x,h,z]of [[-1052,20.62,-370],[-1041.51,24.4,-398.5],[-1095,14.02,-398.5]]){
     assert.ok(s.levels(x,z).some(v=>v.id.startsWith('surface.hs17-roof-613986275.')&&Math.abs(v.y-h)<.01))
   }
   const cover=s.cover!

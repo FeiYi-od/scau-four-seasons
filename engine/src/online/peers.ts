@@ -7,9 +7,13 @@ import {attire,basePortrait,dyes,isPortraitPatch,looks,resolvePortrait,styles,ty
 import type {Vec} from '../content/schema'
 import {clamp,look,wave} from '../kernel/math'
 import {roomDelayMs} from './timeline'
+import {blendCue,type BodyCue} from './cue'
 import {HZ} from '../kernel/protocol'
 import {racketGripRadius} from '../systems/racket'
 import {createAvatar,type AvatarFrame} from '../view/avatar'
+import {studentCollar} from '../view/avatar/human'
+import {outfit} from '../view/avatar/outfit'
+import {studentShirtLayout,wornProportion} from '../view/playerPortrait'
 import {palmOffset} from '../view/avatar/palms'
 import type {Cage} from '../view/atelier/cage'
 import {ShapeQueue,type PortraitRequest} from '../view/atelier/shapeQueue'
@@ -22,7 +26,8 @@ import type {RoomActor,Sport} from './types'
 
 type Models={body:ArrayBuffer;atelier?:Cage}
 type Stamp={at:number;actor:RoomActor}
-type Motion={p:Vec;yaw:number;velocity:Vec;action?:RoomActor['action'];age:number}
+export type PeerContacts=(avatar:ReturnType<typeof createAvatar>,frame:AvatarFrame,cue:BodyCue,bodyFrame:number)=>boolean
+type Motion={p:Vec;yaw:number;velocity:Vec;cue?:BodyCue;action?:RoomActor['action'];age:number}
 /** Return the same seat transform used for this frame's displayed vehicle.
  * The driver can also set the local grip, pedals or seated pose on frame. */
 export type RidePose=(id:string,frame:AvatarFrame)=>{p:Vec;yaw:number;roll:number;pitch:number}|undefined
@@ -51,7 +56,7 @@ export class PeerMotion {
       this.repeatedUntil=-Infinity
     }else if(last&&old&&gap>0&&gap<170&&actor.mode===old.mode&&
       (actor.mode==='foot'||actor.mode==='ride'||actor.mode==='swim')&&
-      !actor.parcel&&!old.parcel&&actor.action===old.action&&actor.actionId===old.actionId&&
+      !actor.cue&&!old.cue&&!actor.parcel&&!old.parcel&&actor.action===old.action&&actor.actionId===old.actionId&&
       actor.speed>.2&&Math.abs(old.speed-actor.speed)<.08*actor.speed){
       // Walkers send roughly 12 poses/s. A busy room can publish 20 frames/s,
       // including a previous pose when only a *different* walker moved.
@@ -103,7 +108,8 @@ export class PeerMotion {
     const age=this.event?(t-this.event.time)/1000:Infinity
     const action=this.event?.action
     const active=action==='wave'?age>=0&&age<2.4:age<.5
-    return {p,yaw,velocity,action:active?action:undefined,age}
+    const cue=a.mode==='foot'&&b.mode==='foot'?blendCue(a.cue,b.cue,f):undefined
+    return {p,yaw,velocity,action:active?action:undefined,age,...(cue?{cue}:{})}
   }
 }
 
@@ -134,8 +140,8 @@ export function peerPortrait(row:RoomActor){
   return p
 }
 
-// One small, depth-tested sprite per visible name. Draw text only once,
-// never turn an alias into markup, never expose the connection identifier.
+// Keep the sprite through a change of activity. Repaint its team colour
+// only when sides change. A different name gets a new texture size.
 function label(actor:RoomActor){
   if(typeof document==='undefined')return
   const name=Array.from(actor.name).slice(0,12).join('').trim()
@@ -145,27 +151,35 @@ function label(actor:RoomActor){
   if(!ctx)return
   const font='600 38px system-ui, sans-serif'
   ctx.font=font
-  sheet.width=Math.min(600,Math.ceil(ctx.measureText(name).width+62))
+  const width=Math.min(600,Math.ceil(ctx.measureText(name).width+62))
   sheet.height=68
-  ctx.font=font
-  ctx.fillStyle='rgba(10,24,31,.74)'
-  ctx.beginPath()
-  ctx.roundRect(2,2,sheet.width-4,64,29)
-  ctx.fill()
-  ctx.fillStyle=actor.team===0?'#4dedb6':actor.team===1?'#ffa16e':'#f7dc8c'
-  ctx.beginPath()
-  ctx.arc(25,34,8,0,2*Math.PI)
-  ctx.fill()
-  ctx.fillStyle='#fafbfb'
-  ctx.textBaseline='middle'
-  ctx.fillText(name,43,35,sheet.width-57)
+  const paint=(team:RoomActor['team'])=>{
+    sheet.width=width
+    ctx.font=font
+    ctx.fillStyle='rgba(10,24,31,.74)'
+    ctx.beginPath()
+    ctx.roundRect(2,2,width-4,64,29)
+    ctx.fill()
+    ctx.fillStyle=team===0?'#4dedb6':team===1?'#ffa16e':'#f7dc8c'
+    ctx.beginPath()
+    ctx.arc(25,34,8,0,2*Math.PI)
+    ctx.fill()
+    ctx.fillStyle='#fafbfb'
+    ctx.textBaseline='middle'
+    ctx.fillText(name,43,35,width-57)
+  }
+  paint(actor.team)
   const map=new T.CanvasTexture(sheet)
   map.colorSpace=T.SRGBColorSpace
   const sprite=new T.Sprite(new T.SpriteMaterial({map,transparent:true,depthWrite:false,depthTest:true,toneMapped:false}))
   sprite.name='room-name'
   sprite.raycast=()=>{}
-  const sport=actor.mode==='football'||actor.mode==='badminton'
-  return {sprite,place(p:Vec,d:number,h:number){
+  let team=actor.team,sport=actor.mode==='football'||actor.mode==='badminton'
+  return {sprite,revise(row:RoomActor){
+    sprite.visible=false
+    sport=row.mode==='football'||row.mode==='badminton'
+    if(row.team!==team){team=row.team;paint(team);map.needsUpdate=true}
+  },place(p:Vec,d:number,h:number){
     const height=sport?clamp(d*.026,.075,.51):clamp(d*.033,.09,.65)
     sprite.visible=d>1&&d<34
     sprite.position.set(p[0],p[1]+h+.12+height*.5,p[2])
@@ -219,8 +233,12 @@ function pose(m:Motion,row:RoomActor,time:number,dt:number):AvatarFrame{
   const sit=row.mode==='sit',ride=row.mode==='ride',swim=row.mode==='swim',carry=parcel(row)
   const stroke=action==='smash'||action==='clear'||action==='drop'?action:undefined
   const at=stroke==='drop'?11:16,tick=stroke?swingTick(age,at):0
-  return {time,dt,yaw,speed:-vx*s-vz*c,strafe:vx*c-vz*s,vertical:vy,grounded:!swim,
-    action:ride?'ride':sit?'sit':carry?'carry':'free',contact:1,charge:0,release:0,steer:0,pitch:0,
+  const cue=row.mode==='foot'&&!carry?m.cue:undefined
+  const handset=cue?.[0]==='pose'?cue[2]/1000:0
+  const grounded=cue?.[0]==='air'?!!(cue[1]&1):!swim&&cue?.[0]!=='edge'
+  return {time,dt,yaw,speed:-vx*s-vz*c,strafe:vx*c-vz*s,vertical:cue?.[0]==='air'?cue[2]/100:vy,grounded,
+    crouch:cue?.[0]==='pose'?cue[1]/1000:undefined,handset,
+    action:ride?'ride':sit?'sit':carry?'carry':handset?'phone':'free',contact:1,charge:0,release:0,steer:0,pitch:0,
     carry,held:carry?supper:null,hailAge:action==='wave'&&!carry?age:undefined,strike:kick(m),
     sitting:sit?{height:.46,depth:.44,yaw:0}:undefined,
     water:swim?{id:'room',swimming:true,level:m.p[1]+1.19,depth:1.19}:undefined,
@@ -234,12 +252,10 @@ function pose(m:Motion,row:RoomActor,time:number,dt:number):AvatarFrame{
 // Keep the campus cloth, seam detail, chest crest and WUSHAN print.
 // Only the panels and the ink rectangle occupied by 07 change. Shared
 // textures are untouched and both teams use the same shader program.
-function shuttleShirt(avatar:Template['avatar']){
-  const skin=avatar.rig.hip.parent as T.SkinnedMesh
-  const material=skin.material as T.MeshStandardMaterial
-  const tailor=material.onBeforeCompile
+function shuttleShirt(material:T.MeshStandardMaterial){
+  const tailor=material.onBeforeCompile,base=material.customProgramCacheKey()
   const side=new T.Vector2()
-  material.customProgramCacheKey=()=>'room-shuttle-shirt'
+  material.customProgramCacheKey=()=>base+'|room-shuttle-shirt'
   material.onBeforeCompile=(shader,renderer)=>{
     tailor.call(material,shader,renderer)
     shader.uniforms.roomShirt={value:side}
@@ -287,6 +303,18 @@ function shuttleShirt(avatar:Template['avatar']){
   return side
 }
 
+/** Borrow only the atlas. The world can decorate the player's shader with
+ * street lamps and building shadows. A visiting rig does not bind those
+ * samplers, so compiling that decorated shader for the team loses bodies. */
+export function shuttleUniform(source:T.Object3D|null){
+  if(!(source instanceof T.SkinnedMesh)||!(source.material instanceof T.MeshStandardMaterial)||!source.material.map)return
+  const kit=outfit(source.material.map)
+  kit.setOutfit('court')
+  shuttleShirt(kit.material)
+  const geometry=studentShirtLayout()
+  return {skin:new T.SkinnedMesh(geometry,kit.material),dispose(){geometry.dispose();kit.dispose()}}
+}
+
 // The JPEG in player.bin is decoded asynchronously in browsers. Reuse its
 // decode window to spread rig creation and tailoring over separate frames.
 function template(models:Models){
@@ -299,16 +327,19 @@ type Template=ReturnType<typeof template>
 
 // The local driver keeps their grips and eyes at fixed world anchors.
 // A remote walker scales the whole skeleton. Keep head diameter in metres.
-function fitting(who:Portrait,queue:ShapeQueue,compact:boolean){
+function fitting(who:Portrait,queue:ShapeQueue,compact:boolean,body:ArrayBuffer){
   const rest={...who,height:176}
   rest.headSize*=proportion(who).ratio/(proportion(rest).ratio*(who.height/176))
-  const work:PortraitRequest|undefined=queue.request(rest,!compact)
+  // Until the first campus body has been fitted there is no reference
+  // collar. bindHead will then stitch this one face on the main thread.
+  const ring=studentCollar(body)
+  const work:PortraitRequest|undefined=queue.request(rest,!compact,ring,ring&&wornProportion(rest))
   return {rest,work}
 }
 
 // All non-football poses use the campus avatar's own two-bone solvers.
 // Attach the racket in palm space, so interpolation never leaves it behind.
-function visitor(models:Models,compact:boolean,id:string){
+function visitor(models:Models,compact:boolean,id:string,loan:()=>ReturnType<typeof racket>,contacts?:PeerContacts){
   const source=template(models)
   const {avatar}=source
   const {root,rig}=avatar
@@ -341,11 +372,11 @@ function visitor(models:Models,compact:boolean,id:string){
     const who=fitted!
     const sports=row.mode==='badminton'
     const next=sports?'court':who.attire==='authored'?'home':who.attire
-    if(sports)shirt??=shuttleShirt(avatar)
+    if(sports)shirt??=shuttleShirt((rig.hip.parent as T.SkinnedMesh).material as T.MeshStandardMaterial)
     if(shirt)shirt.set(!sports?0:row.team===1?-1:1,slot)
     if(kit!==next){avatar.setOutfit(next);kit=next;last=-Infinity}
     if(sports&&!tool){
-      tool=racket(0x35c1e2,compact)
+      tool=loan()
       palmOffset(racketGripRadius,1,'wrap',tool.position)
       // The source handle points up +Y. The player's grip points -Y.
       tool.rotation.x=Math.PI
@@ -366,12 +397,12 @@ function visitor(models:Models,compact:boolean,id:string){
       tool.visible=sports
       tool.scale.setScalar(1/root.scale.y)
     }
-    if(shade)shade.visible=!seat&&row.mode!=='swim'
+    if(shade)shade.visible=!seat&&row.mode!=='swim'&&(!frame||frame.grounded)
     root.position.fromArray(seat?.p??m.p)
     root.rotation.set(seat?.pitch??0,seat?.yaw??m.yaw,seat?.roll??0,'YXZ')
     if(!frame)return
     if(seat)frame.yaw=seat.yaw
-    avatar.update(frame)
+    if(!contacts||!m.cue||row.mode!=='foot'||row.parcel||d>25||!contacts(avatar,frame,m.cue,who.bodyFrame))avatar.update(frame)
     if(tool&&sports){
       // Keep the string bed facing the net, independently of wrist roll.
       // In palm space the handle lies on -Y and the strings face -Z.
@@ -382,7 +413,7 @@ function visitor(models:Models,compact:boolean,id:string){
     if(seat)return rig.head.getWorldPosition(head).toArray()
   },dispose(retain=false){
     root.removeFromParent()
-    if(tool){tool.removeFromParent();tool.geometry.dispose();tool.material.dispose()}
+    tool?.removeFromParent()
     if(shade){shade.removeFromParent();shade.geometry.dispose();shade.material.dispose()}
     if(retain){avatar.setPortrait(undefined);return source}
     avatar.dispose()
@@ -428,9 +459,12 @@ export class PeerView{
   private readonly tailoring=new Map<string,{who:Portrait;work:PortraitRequest}>()
   private squad?:ParticipantView
   private pattern?:Template
+  // A room has one racket design. Each palm owns only its transform.
+  private racket?:ReturnType<typeof racket>
+  private loan=()=>(this.racket??=racket(0x35c1e2,this.compact)).clone()
   private last=-Infinity
   private closed=false
-  constructor(parent:T.Object3D,private models:Models,private compact=false){
+  constructor(parent:T.Object3D,private models:Models,private compact=false,private contacts?:PeerContacts){
     this.queue=new ShapeQueue(models.atelier)
     this.layer.name='room-visitors'
     parent.add(this.layer)
@@ -474,10 +508,10 @@ export class PeerView{
       let peer=this.peers.get(row.id)
       if(peer){
         const prior=peer.track.actor
-        if(row.name!==prior.name||row.team!==prior.team||row.mode!==prior.mode){
+        if(row.name!==prior.name){
           peer.title?.dispose()
           peer.title=undefined
-        }
+        }else if(row.team!==prior.team||row.mode!==prior.mode)peer.title?.revise(row)
         const switching=(row.mode==='football')!==(prior.mode==='football')
         if(switching||row.look!==prior.look||row.bot!==prior.bot||row.hair!==prior.hair||
           row.height!==prior.height||row.dye!==prior.dye||row.attire!==prior.attire){
@@ -565,7 +599,7 @@ export class PeerView{
     visible.sort((a,b)=>Number(b.id===localId)-Number(a.id===localId)||Number(a.behind)-Number(b.behind)||a.d-b.d)
     for(const {peer,football} of visible){
       if(!football&&peer.body?.identity!==peer.who)
-        peer.pending??=fitting(peer.who,this.queue,this.compact)
+        peer.pending??=fitting(peer.who,this.queue,this.compact,this.models.body)
     }
     for(const {id,peer,m,row,d,football,behind} of visible){
       let seatedHead:Vec|undefined
@@ -597,7 +631,7 @@ export class PeerView{
         rows.push(player(id,peer,m,{fullRate:id===localId||d<28,offscreen:behind,parts},ball))
       }else{
         const canFit=spare
-        if(!peer.body){peer.body=visitor(this.models,this.compact,id);spare=false}
+        if(!peer.body){peer.body=visitor(this.models,this.compact,id,this.loan,this.contacts);spare=false}
         if(!peer.body.ready)continue
         if(peer.pending&&canFit){
           if(!peer.body.prepare(peer.pending)){spare=false;continue}
@@ -668,6 +702,8 @@ export class PeerView{
     if(this.closed)return
     this.push([],0)
     this.queue.dispose()
+    this.racket?.geometry.dispose();this.racket?.material.dispose()
+    this.racket=undefined
     this.layer.removeFromParent()
     this.closed=true
   }

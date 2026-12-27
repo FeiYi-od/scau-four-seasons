@@ -64,6 +64,22 @@ export class ContactStream{
   peakFaces=0
   constructor(readonly data:SurfaceData,private mount:Mount,private unmount:Unmount,
     private floor:Int16Array=data.grid){}
+  private fitted?:ReadonlyMap<string,Float32Array>
+  /** Optional per-world detail for signed non-supporting wall pages.
+   * Leave shared atlas data intact. A visit may already have made a
+   * matching page resident before an alternate controller is attached. */
+  fitWalls(walls:ReadonlyMap<string,Float32Array>){
+    if(this.fitted===walls)return
+    if(this.fitted)throw Error('Already fitted')
+    this.fitted=walls
+    for(const [id,v] of walls){
+      const row=this.active.get(id)
+      if(!row)continue
+      this.active.delete(id);this.pending.delete(row.c);this.faces-=row.faces
+      this.unmount(id,row.c)
+      this.mesh(id,v)
+    }
+  }
   /** Tree pages are generated from the trunk channel. Use that source
    * material even when the page has been evicted since the contact. */
   surfaceAt(id:string,point?:Vec){
@@ -143,7 +159,7 @@ export class ContactStream{
         for(const pages of this.data.pages.values()){
           const found=pages.find(page=>page.key===id)
           if(!found)continue
-          const v=this.data.triangles(found)
+          const v=this.fitted?.get(found.key)??this.data.triangles(found)
           if(v.length)shape=new R.TriMesh(v,Uint32Array.from({length:v.length/3},(_,i)=>i))
           break
         }
@@ -154,7 +170,7 @@ export class ContactStream{
     return norm(delta(point,vec(hit.point)))<=skin
   }
   private page(p:ContactPage){
-    if(!this.marked(p.key))this.mesh(p.key,this.data.triangles(p))
+    if(!this.marked(p.key))this.mesh(p.key,this.fitted?.get(p.key)??this.data.triangles(p))
   }
   ensure(point:Vec,range=9){
     const [x,,z]=point,h=this.data.shape

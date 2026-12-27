@@ -19,6 +19,7 @@ from runtime import GAME, GameIndex, Release, regular
 # In particular, do not infer expiry from an extension, a timestamp or a directory.
 MANAGED = re.compile(
     r"engine\.[a-f0-9]{12}\.js|maps/campus\.[a-f0-9]{12}\.[a-f0-9]{12}\.json"
+    r"|motion/[A-Za-z0-9_.-]+\.[a-f0-9]{12}\.gz"
     r"|models/lights\.[a-f0-9]{16}\.bin\.gz"
     r"|models/[\w.-]+\.[a-f0-9]{12}\.(?:bin|gz)"
     r"|campus/[\w.-]+\.[a-f0-9]{12,16}\.(?:bin\.)?gz"
@@ -117,7 +118,7 @@ def other_links(root, paths, candidates):
     return linked
 
 
-def plan(root, pinned, now):
+def plan(root, pinned, now, *, engines_only=False):
     head = clean_head(root)
     paths = inventory(root)
     live = Release(root)
@@ -155,6 +156,10 @@ def plan(root, pinned, now):
         if not hashlib.sha256(regular(root, name).read_bytes()).hexdigest().startswith(expected):
             raise ValueError("保留版本签名不符 " + name)
     candidates = (known.keys() & paths.keys()) - protected
+    # Files outside a scoped review are still live link sources, even if
+    # they would themselves have been eligible in a full review.
+    if engines_only:
+        candidates = {p for p in candidates if re.fullmatch(r"engine\.[a-f0-9]{12}\.js", p)}
     linked = other_links(root, paths, candidates)
     remove = []
     for name in sorted(candidates - linked):
@@ -188,6 +193,7 @@ def stage(root, report, current):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pages", required=True, type=Path)
+    parser.add_argument("--engines-only", action="store_true", help="仅复核已过期的引擎脚本，其余文件都保留")
     parser.add_argument("--keep", action="append", default=[], help="另保留一个固定 Pages 提交，可重复")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--plan", type=Path, help="在工作树外新建 JSON 清单")
@@ -196,7 +202,7 @@ def main():
     try:
         root = args.pages.resolve(strict=True)
         pinned = [json.loads((GAME / "runtime.lock.json").read_bytes())["commit"], *args.keep]
-        current = plan(root, pinned, time.time())
+        current = plan(root, pinned, time.time(), engines_only=args.engines_only)
         if args.plan:
             if args.plan.resolve().is_relative_to(root):
                 raise ValueError("请将清单放在 Pages 目录外")

@@ -19,16 +19,16 @@ import east_parking as lot
 import grounds
 from geometry import Geometry
 
-BAY = 6  # x=-30.15, between the two parked groups
+TEST_BAYS = (4, 6, 8)  # Zero-based indices for south-row spaces 5, 7 and 9.
 RADIUS = 5.2  # rear axle centreline, metres
 STEP = 0.02
 
 
-def route(centre_offset):
+def route(centre_offset, bay):
     """South on the campus road, right into the apron, then left into a free bay."""
     x0, y0 = -2.15, 31.0
     x1, y1 = x0 - RADIUS, lot.AISLE + RADIUS
-    tx, ty = lot.BAYS[BAY]
+    tx, ty = lot.BAYS[bay]
     x2, y2 = tx + RADIUS, lot.AISLE - RADIUS
 
     def samples(length):
@@ -56,7 +56,8 @@ def site():
     grounds.roadway(g, -10.0, 58.65)
     lot.parking(g)
     pavement, raised, low = [], [], []
-    for (name, _), (vertices, faces) in g.buffers.items():
+    stops = []
+    for (name, mat), (vertices, faces) in g.buffers.items():
         if name in ("CampusRoad", "Driveway", "Lot"):
             pavement.append(BVHTree.FromPolygons(vertices, faces))
             continue
@@ -68,10 +69,19 @@ def site():
             if max(z) <= 0.015 or min(z) > 1.6:
                 continue
             x, y, _ = zip(*v)
-            if min(x) > 0 or max(x) < -34 or min(y) > 34 or max(y) < 4:
+            left, bottom, right, top = min(x), min(y), max(x), max(y)
+            if left > 0 or right < lot.SIDE[0] - lot.WIDTH or bottom > 34 or top < 4:
                 continue
             boxes = low if name in ("LotStops", "LotStud") else raised
-            boxes.append((min(x), min(y), max(x), max(y)))
+            boxes.append((left, bottom, right, top))
+            if name == "LotStops" and mat == "park_stop":  # Ignore the yellow stripes.
+                stops.append(((left + right) / 2, (bottom + top) / 2))
+    # Check both wheel stops survived the spatial filter in every target bay.
+    for bay in TEST_BAYS:
+        x, y = lot.BAYS[bay]
+        for side in (-1, 1):
+            assert any(0 < side * (cx - x) < lot.WIDTH / 2 and 0 < y - cy < lot.DEPTH / 2
+                       for cx, cy in stops), ("missing wheel stop at south bay", bay + 1, side)
     assert len(pavement) == 3 and raised and low
     return pavement, raised, low
 
@@ -83,7 +93,7 @@ def parked(raised):
     records = east_cars.place(scene.collection, root, lot.vehicles())
     bpy.context.view_layer.update()
     slots = [i for i, _, _ in lot.DISPLAY]
-    assert len(slots) == len(set(slots)) and BAY not in slots
+    assert len(slots) == len(set(slots)) and set(TEST_BAYS).isdisjoint(slots)
     for (index, kind, _), record in zip(lot.DISPLAY, records, strict=True):
         x, y = lot.BAYS[index]
         a, b = np.asarray(record["bounds_m"])
@@ -95,7 +105,7 @@ def parked(raised):
     return next(o.children[0] for o in root.children if o["model"] == "sedan")
 
 
-def sweep(car, pavement, raised, low):
+def sweep(car, pavement, raised, low, bay):
     # Use exact bounds from the library sedan, including its mirrors. The
     # axle measurements match engine/content/vehicles/sedan.json. Calculate
     # the rear axle relative to the silhouette centre from its actual tyres.
@@ -132,7 +142,7 @@ def sweep(car, pavement, raised, low):
         obstacles.append(((box[:, :2]+box[:, 2:])/2, (box[:, 2:]-box[:, :2])/2,
                           offset, np.array([half_length, width/2])))
     clearance = float("inf")
-    for i, (x, y, angle) in enumerate(route(centre_offset), 1):
+    for i, (x, y, angle) in enumerate(route(centre_offset, bay), 1):
         c, s = cos(angle), sin(angle)
         basis = np.array([[c, s], [-s, c]])
         for centres, half, offset, dims in obstacles:
@@ -140,19 +150,21 @@ def sweep(car, pavement, raised, low):
             world = abs(delta) - half - dims @ abs(basis)
             local = abs(delta @ basis.T) - half @ abs(basis.T) - dims
             gap = np.maximum(world.max(1), local.max(1)).min()
-            assert gap > padding, (i, x, y, angle, gap, padding)
+            assert gap > padding, (bay + 1, i, x, y, angle, gap, padding)
             clearance = min(clearance, gap)
         for dx in (0, wheelbase):
             for dy in (-track / 2, track / 2):
                 at = (x + c * dx - s * dy, y + s * dx + c * dy, 0.20)
                 assert any(tree.ray_cast(at, (0, 0, -1), 0.202)[0] is not None
-                           for tree in pavement), (i, at)
-    assert np.allclose([x, y - centre_offset], lot.BAYS[BAY])
-    print(f"SEDAN OK bay={BAY} centre={tuple(round(a, 3) for a in lot.BAYS[BAY])} poses={i} contacts={4*i} "
+                           for tree in pavement), (bay + 1, i, at)
+    assert np.allclose([x, y - centre_offset], lot.BAYS[bay])
+    print(f"SEDAN OK bay={bay} south={bay + 1} centre={tuple(round(a, 3) for a in lot.BAYS[bay])} poses={i} contacts={4*i} "
           f"radius={RADIUS} m inner={degrees(inner):.2f} deg "
           f"clearance>={clearance-padding:.3f} m")
 
 
 if __name__ == "__main__":
     pavement, raised, low = site()
-    sweep(parked(raised), pavement, raised, low)
+    car = parked(raised)
+    for bay in TEST_BAYS:
+        sweep(car, pavement, raised, low, bay)

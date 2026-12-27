@@ -64,6 +64,27 @@ test('travel / 8 headings with turn anticipation, stationary bearing and legacy 
     }finally{a.dispose();b.dispose()}
   }
 })
+test('travel / matching requested speeds start, turn and stop together with free hands or a carried load',()=>{
+  const data:Pack={...pack,entities:[...pack.entities,
+    {id:'motion.ball',name:'软球',p:[0,.123,-.85],body:{mode:'dynamic',shape:'ball',radius:.12,mass:.4},grip:{reach:.68}}]}
+  const a=new World(floor),b=new World(compile([{file:'motion',data}],'motion'))
+  try{
+    b.advance(36);b.run({type:'grab',id:'motion.ball'});b.advance(100)
+    a.advance(b.state.tick)
+    assert.equal(b.actor.held,'motion.ball')
+    // Carrying caps the requested speed at 84%. Match it on the empty
+    // stick and compare complete trajectories, including the first step.
+    for(const [f,x] of [[.6,.45],[.3,-.8],[0,0],[-.5,.2],[0,0]]){
+      a.request(free(f*.84,x*.84));b.request(view(f,x))
+      for(let i=0;i<28;i++){
+        a.step();b.step()
+        assert.ok(dist(a.actor.p,b.actor.p)<.0001)
+        assert.ok(dist(a.actor.v,b.actor.v)<.0001)
+      }
+    }
+  }finally{a.dispose();b.dispose()}
+})
+
 test('travel / a short retreat stays square, a 180 degree turn at the wrap survives saves and replay',()=>{
   const a=new World(floor),b=new World(floor),c=new World(floor)
   try{

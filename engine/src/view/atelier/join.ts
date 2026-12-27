@@ -198,11 +198,11 @@ export function neckRing(body:BufferGeometry):NeckRing{
   }
   return ring
 }
-export function fitNeck(g:BufferGeometry,c:Cage,ring:NeckRing,ratio:number,vertical:number,lift:number){
+export function fitNeck(g:BufferGeometry,c:Cage,ring:NeckRing,ratio:number,vertical:number,lift:number,rise=0){
   const body=new BufferGeometry()
   for(const name of fitted)body.setAttribute(name,new BufferAttribute(ring[name],name==='position'||name==='normal'?3:4))
   seams.set(body,{count:0,indices:Array.from({length:ring.position.length/3},(_,i)=>i)})
-  return attachNeck(g,c,body,ratio,vertical,lift)
+  return attachNeck(g,c,body,ratio,vertical,lift,rise)
 }
 
 export function attachNeck(g:BufferGeometry,c:Cage,body:BufferGeometry,ratio:number,vertical=1,lift=0,rise=0){

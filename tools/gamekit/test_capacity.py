@@ -171,6 +171,18 @@ class Pages(unittest.TestCase):
                 stage.preflight(self.root, {"new": 11})
         self.assertFalse(self.git("status", "--porcelain"))
 
+    def test_scoped_retirement_preserves_all_maps_and_previews(self):
+        all_files = retire.plan(self.root, [self.latest], self.now)
+        scoped = retire.plan(self.root, [self.latest], self.now, engines_only=True)
+        old = {name for name in self.history[0][1] if name.startswith("engine.")}
+        self.assertTrue(old)
+        self.assertEqual({row["path"] for row in scoped["remove"]}, old)
+        with self.assertRaises(ValueError):
+            retire.stage(self.root, all_files, scoped)
+        retire.stage(self.root, scoped, scoped)
+        self.assertEqual(set(self.git("diff", "--cached", "--name-only").splitlines()), old)
+        runtime.Release(self.root).verify(self.lock)
+
     def test_retire_only_proven_unused_files_and_handle_stale_plan(self):
         report = retire.plan(self.root, [self.latest], self.now)
         self.assertEqual({r["path"] for r in report["remove"]}, self.history[0][1])

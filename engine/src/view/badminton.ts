@@ -77,6 +77,7 @@ function equipment(compact:boolean,data:ArrayBuffer){
 export class BadmintonView{
   private practice?:ReturnType<typeof shuttlecock>
   private kit?:ReturnType<typeof equipment>
+  private warming?:Promise<unknown>
   private drink=0
   private reach=0
   private lift=0
@@ -89,7 +90,7 @@ export class BadmintonView{
   private rotation=new T.Matrix4()
   private up=new T.Vector3(0,1,0)
   constructor(private scene:T.Scene,private playerData:ArrayBuffer,private compact:boolean,private home?:Vec,private seat?:SeatLocation|null,
-    private warm?:(objects:T.Group)=>void){}
+    private warm?:(objects:T.Group)=>Promise<unknown>|void){}
 
   private grip(obj:T.Object3D,hand:T.Object3D,center:T.Vector3,direction:number){
     hand.getWorldQuaternion(this.q)
@@ -103,6 +104,34 @@ export class BadmintonView{
     obj.quaternion.setFromRotationMatrix(this.rotation.makeBasis(edge,axis,normal))
   }
 
+  private nearSeat(p:Vec){
+    const home=this.home
+    return !!home&&!!this.seat&&Math.abs(p[1]-home[1])<=2.35&&Math.abs(p[0]-home[0])<=8.6&&Math.abs(p[2]-home[2])<=33.9
+  }
+  /** Prepare the same kit used by an ordinary visit, without showing the
+   * coach, reserving a seat, starting a game or changing simulation time. */
+  approach(at:Vec){
+    if(!this.nearSeat(at))return
+    this.prepare()
+    return this.warming
+  }
+  private prepare(){
+    if(this.kit)return this.kit
+    const kit=this.kit=equipment(this.compact,this.playerData)
+    kit.root.visible=false
+    this.scene.add(kit.root)
+    if(this.warm){
+      const {fixtures,shuttle,player,other,dot,landing,meet,trail,spark,bot}=kit
+      const group=new T.Group()
+      // A borrowed skin has the real program layout but no attached gear.
+      const skin=bot.rig.hip.parent as T.SkinnedMesh
+      group.children.push(...fixtures,shuttle,player,other,dot,landing,meet,trail,spark,
+        new T.SkinnedMesh(skin.geometry,skin.material))
+      const ready=this.warm(group)
+      if(ready)this.warming=ready.then(()=>{this.warming=undefined})
+    }
+    return kit
+  }
   update(b:Badminton|undefined,actor:Pick<Actor,'p'|'racket'>,tick:number,dt:number,playerRoot:T.Object3D,pause?:BenchReturn){
     const practice=actor.racket?.shuttle
     if(!b&&practice){
@@ -115,31 +144,19 @@ export class BadmintonView{
       mesh.quaternion.setFromUnitVectors(this.up,this.axis.normalize())
     }else if(this.practice)this.practice.visible=false
     const home=this.home
-    if(!b&&(!home||!this.seat||Math.abs(actor.p[1]-home[1])>2.35||Math.abs(actor.p[0]-home[0])>8.6||Math.abs(actor.p[2]-home[2])>33.9)){
+    if(!b&&!this.nearSeat(actor.p)){
       if(this.kit)this.kit.root.visible=false
       return
     }
-    if(!this.kit){
-      this.kit=equipment(this.compact,this.playerData)
-      this.scene.add(this.kit.root)
-      // The net, mat and cork used to compile/upload on the first serve.
-      // Prepare the borrowed meshes on arrival, without reparenting them.
-      if(this.warm){
-        const {fixtures,shuttle,player,other,dot,landing,meet,trail,spark}=this.kit
-        const group=new T.Group()
-        group.children.push(...fixtures,shuttle,player,other,dot,landing,meet,trail,spark)
-        this.warm(group)
-      }
-    }
-    const {root,tape,bot,shuttle,player,other,dot,foot,landing,meet,trail,spark}=this.kit
+    const kit=this.prepare()
+    const {root,tape,bot,shuttle,player,other,dot,foot,landing,meet,trail,spark,bottle}=kit
     const center=b?.center??home!,o=b?.opponent,seat=this.seat
     const returning=seat&&b?.entry?entryMotion(b.entry,seat,b.center,tick-b.since)
       :seat&&pause&&!b?benchMotion(pause,seat,tick):undefined
     const resting=!!seat&&(!b||b.phase==='invite'||!!b.entry)
     const contact=returning?.contact??(resting?1:0)
     const seated=resting&&contact>0
-    const {bottle}=this.kit
-    for(const part of this.kit.fixtures)part.visible=!!b&&b.phase!=='invite'
+    for(const part of kit.fixtures)part.visible=!!b&&b.phase!=='invite'
     shuttle.visible=dot.visible=!!b&&!resting
     root.visible=true;root.position.fromArray(center)
     const stowed=returning?.stowed??(resting?1:0)

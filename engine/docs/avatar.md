@@ -38,6 +38,14 @@ python3 scripts/avatar/pack.py /path/to/young-man-in-white-t-shirt.glb --output 
 - `setOutfit('campus')` 切换米色常服，`setOutfit('sport')` 切换深绿 07 球衣。切换只更新着色器参数。两套服装共享一张 512 × 512 印花图与人物原始材质，人物本体在颜色通道只需一次绘制。
 - 更换人物需同步调整 `scripts/avatar/pack.py` 中的内容校验值、`src/view/avatar/human.ts` 中的静止姿态和权重范围，以及 `src/view/avatar/outfit.ts` 的衣料区域。当前绑定专用于上述网格，不支持任意 GLB 自动套用。
 
+## 膝部形变
+
+[裤腿蒙皮](../src/view/avatar/trouserSkin.ts)在绑定姿态下分配大腿、膝盖和小腿的权重。屈膝时，膝窝的布料受三段骨骼牵拉，纵向的网格边即使没有反折，裤腿也可能变薄。[膝部修正](../src/view/avatar/trouserVolume.ts)为两腿各生成一组相对形变，按大腿和小腿骨轴的夹角分别混合。原地转向时绕腿轴的扭转不计入屈膝。上车时按每侧膝盖到方向盘轮缘的距离减弱修正，脚底接触点和关节轨迹保持不变。
+
+蹲下和蹲走时，髋部形变由左右大腿相对骨盆的前屈角分别驱动。裤腰和上衣下摆按相同绑定坐标计算，避免换装后接缝分离。坐下和骑乘时关闭这项修正，保留座椅间隙。
+
+量取裤腿厚度或座舱间隙时，用 `SkinnedMesh.getVertexPosition` 读取已应用形变和骨骼的顶点。直接对绑定坐标调用 `applyBoneTransform` 会跳过形变。[截面测试](../tests/trouser-volume.test.ts)在膝盖中心及上下多个位置切取三角网格，分别检查前后厚度和左右宽度。[折痕测试](../tests/trouser-skin.test.ts)检查膝窝的顶点顺序及贴图接缝。
+
 ## 动作回归
 
 安装项目依赖后执行 `./node_modules/.bin/tsx scripts/avatar/check.ts`。检查会解压当前交付人物，在 CPU 上读取变形后的顶点，覆盖步行、跑步、横移、跳跃与落地、手机显隐、低位与举高持球、出手转腕、转动箱体和长凳，并对照车辆配置校验不同转角下的握把、脚踏和头盔。该检查不需要打开浏览器。调整材质后仍需在引擎中检视正面、背面与侧面。

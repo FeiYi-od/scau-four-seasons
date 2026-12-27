@@ -3,8 +3,11 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {PerspectiveCamera,Scene,Vector3,ShaderLib,type Object3D,type Mesh,type MeshStandardMaterial,type WebGLRenderer} from 'three'
-import {PeerView,PeerMotion,peerPortrait} from '../src/online/peers'
+import {PerspectiveCamera,Scene,Vector3,ShaderLib,type Object3D,type Mesh,type Sprite,type MeshStandardMaterial,type WebGLRenderer} from 'three'
+import {PeerView,PeerMotion,peerPortrait,shuttleUniform} from '../src/online/peers'
+import {createAvatar} from '../src/view/avatar'
+import {StreetLights} from '../src/view/lighting/street'
+import {Skyline} from '../src/view/lighting/skyline'
 import {RoomStage} from '../src/online/stage'
 import {RoomGame} from '../src/online/room'
 import {venues} from '../src/online/venues'
@@ -287,6 +290,112 @@ test('room / doubles kits are stable across packet order and revert to personal 
     assert.equal(rig.userData.stature,175)
     assert.ok(hand.distanceTo(joint(rig,'handR'))>.25)
   }finally{view.dispose()}
+})
+
+test('room / a sunlit or street-lit host warms exactly the indoor visitor shader and its sampler layout',()=>{
+  for(const compact of [false,true]){
+    const {view,scene,draw}=stage()
+    const host=createAvatar(read('player'))
+    const lamps=new StreetLights(scene,compact,false,compact?undefined:new Skyline())
+    lamps.bind(host.root)
+    const owner=(host.rig.hip.parent as Mesh).material as MeshStandardMaterial
+    const warm=shuttleUniform(host.rig.hip.parent)!
+    const material=(root:Object3D)=>(root.getObjectByName('player-skin') as Mesh).material as MeshStandardMaterial
+    const shader=(m:MeshStandardMaterial)=>{
+      const s={...ShaderLib.standard,uniforms:{}} as Parameters<typeof m.onBeforeCompile>[0]
+      m.onBeforeCompile(s,{} as WebGLRenderer)
+      return s
+    }
+    try{
+      const outside=shader(owner)
+      assert.ok(outside.uniforms.streetGrid)
+      assert.equal(!!outside.uniforms.cityDepth,!compact)
+      view.push([actor('friend',{mode:'badminton',team:1})],0)
+      draw(0);draw(16)
+      const live=material(scene.getObjectByName('room:friend')!)
+      assert.equal(warm.skin.material.customProgramCacheKey(),live.customProgramCacheKey())
+      assert.notEqual(owner.customProgramCacheKey(),live.customProgramCacheKey())
+      const before=shader(warm.skin.material),after=shader(live)
+      assert.ok(before.vertexShader===after.vertexShader&&before.fragmentShader===after.fragmentShader)
+      assert.deepEqual(Object.keys(before.uniforms).sort(),Object.keys(after.uniforms).sort())
+      for(const s of [before,after]){
+        assert.equal(s.uniforms.sport.value,1)
+        assert.ok(s.uniforms.roomShirt)
+        assert.doesNotMatch(s.fragmentShader,/cityDepth|streetGrid/)
+      }
+      assert.ok(shader(owner).uniforms.streetGrid)
+    }finally{warm.dispose();view.dispose();host.dispose()}
+  }
+})
+
+test('room / rackets share a single room allocation but swing and retire independently',()=>{
+  const {view,scene,draw,joint}=stage()
+  const a=actor('a',{mode:'badminton'}),b=actor('b',{mode:'badminton',p:[1,0,-5]})
+  let geometry=0,material=0
+  try{
+    view.push([a,b],0)
+    draw(0);draw(17)
+    const held=(id:string)=>scene.getObjectByName('room:'+id)!.getObjectByName('singles-racket') as Mesh
+    const one=held('a'),two=held('b')
+    assert.notEqual(one,two)
+    assert.notEqual(one.parent,two.parent)
+    assert.equal(one.geometry,two.geometry)
+    assert.equal(one.material,two.material)
+    one.geometry.addEventListener('dispose',()=>geometry++)
+    const paint=one.material as MeshStandardMaterial
+    paint.addEventListener('dispose',()=>material++)
+    const before=joint(scene.getObjectByName('room:b')!,'singles-racket')
+    view.push([{...b,action:'clear',actionId:8}],40)
+    for(let t=40;t<=130;t+=10)draw(t)
+    assert.equal(one.parent,null)
+    assert.equal(held('b'),two)
+    assert.ok(before.distanceTo(two.getWorldPosition(new Vector3()))>.2)
+    view.push([],145)
+    assert.deepEqual([geometry,material],[0,0])
+    view.push([a],160)
+    draw(180)
+    assert.equal(held('a').geometry,two.geometry)
+  }finally{view.dispose();view.dispose()}
+  assert.deepEqual([geometry,material],[1,1])
+})
+
+test('room / activity changes reuse the name sprite, refresh only the team colour and retire on rename',()=>{
+  const {view,scene,draw}=stage()
+  const saved=Object.getOwnPropertyDescriptor(globalThis,'document')
+  const dots:string[]=[],words:string[]=[]
+  const context={fillStyle:'',measureText:()=>({width:94}),beginPath(){},roundRect(){},fill(){},
+    arc(){dots.push(this.fillStyle)},fillText(word:string){words.push(word)}}
+  const get=()=>scene.getObjectByName('room-name') as Sprite
+  let disposed=0
+  try{
+    const friend=actor('friend',{p:[0,0,-6]})
+    view.push([friend],0);draw(0)
+    Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement:()=>({getContext:()=>context})}})
+    draw(40)
+    const original=get(),sheet=original.material.map!
+    sheet.addEventListener('dispose',()=>disposed++)
+    const before=sheet.version,initial=original.scale.y
+    const enter=actor('friend',{...friend,mode:'badminton',team:0})
+    view.push([enter],100);draw(140)
+    assert.equal(get(),original)
+    assert.ok(original.visible&&original.scale.y<initial)
+    assert.equal(original.material.map,sheet)
+    assert.equal(sheet.version,before+1)
+    view.push([enter],160);draw(170)
+    assert.equal(sheet.version,before+1)
+    view.push([{...enter,team:1}],200);draw(220)
+    assert.equal(get(),original)
+    assert.deepEqual(dots,['#f7dc8c','#4dedb6','#ffa16e'])
+    assert.equal(disposed,0)
+    view.push([{...friend,name:'芷园'}],230);draw(250)
+    assert.notEqual(get(),original)
+    assert.equal(disposed,1)
+    assert.deepEqual(words,['同学','同学','同学','芷园'])
+  }finally{
+    if(saved)Object.defineProperty(globalThis,'document',saved)
+    else Reflect.deleteProperty(globalThis,'document')
+    view.dispose()
+  }
 })
 
 test('room / pitch labels favour people, spare the ball and omit the local marker',()=>{

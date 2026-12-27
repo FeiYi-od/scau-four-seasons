@@ -13,38 +13,53 @@ class Parts{
   private positions:number[]=[]
   private normals:number[]=[]
   private colors:number[]=[]
-  add(g:T.BufferGeometry,color:number){
-    const shade=new T.Color(color),pos=g.attributes.position,normal=g.attributes.normal
-    for(let i=0,n=g.index?.count??pos.count;i<n;i++){
-      const at=g.index?g.index.getX(i):i
-      this.positions.push(pos.getX(at),pos.getY(at),pos.getZ(at))
-      this.normals.push(normal.getX(at),normal.getY(at),normal.getZ(at))
+  private faces:number[]=[]
+  readonly accents:[number,number][]=[]
+  add(g:T.BufferGeometry,color:number|'accent'){
+    const shade=new T.Color(color==='accent'?0:color),pos=g.attributes.position,normal=g.attributes.normal
+    const offset=this.positions.length/3
+    if(color==='accent')this.accents.push([offset,offset+pos.count])
+    // Preserve the primitive's index, including duplicate vertices at hard
+    // edges. No need to upload every corner as a new vertex.
+    for(let i=0;i<pos.count;i++){
+      this.positions.push(pos.getX(i),pos.getY(i),pos.getZ(i))
+      this.normals.push(normal.getX(i),normal.getY(i),normal.getZ(i))
       this.colors.push(shade.r,shade.g,shade.b)
     }
+    const index=g.index
+    for(let i=0,n=index?.count??pos.count;i<n;i++)this.faces.push(offset+(index?index.getX(i):i))
     g.dispose()
   }
   box(p:Vec,size:Vec,color:number){
     this.add(new T.BoxGeometry(...size).translate(...p),color)
   }
-  rod(a:Vec,b:Vec,r:number,color:number,n=8,tip=r){
+  rod(a:Vec,b:Vec,r:number,color:number|'accent',n=8,tip=r){
     const start=new T.Vector3(...a),end=new T.Vector3(...b)
     const midpoint=end.clone().lerp(start,.5)
     const g=new T.CylinderGeometry(tip,r,start.distanceTo(end),n)
     const q=new T.Quaternion().setFromUnitVectors(new T.Vector3(0,1,0),end.sub(start).normalize())
     this.add(g.applyQuaternion(q).translate(midpoint.x,midpoint.y,midpoint.z),color)
   }
-  build(name:string,roughness=.65){
+  geometry(){
     const g=new T.BufferGeometry()
     for(const [key,a] of [['position',this.positions],['normal',this.normals],['color',this.colors]] as const)
       g.setAttribute(key,new T.Float32BufferAttribute(a,3))
-    const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness}))
-    mesh.name=name;mesh.castShadow=mesh.receiveShadow=true
-    return mesh
+    g.setIndex(this.faces)
+    return g
+  }
+  build(name:string,roughness=.65){
+    return equipmentMesh(this.geometry(),name,roughness)
   }
 }
 
-export function racket(accent:number,compact:boolean){
-  const kit=new Parts(),graphite=0x172337,lime=0xd4f162,grip=0x12344c
+function equipmentMesh(g:T.BufferGeometry,name:string,roughness:number){
+  const mesh=new T.Mesh(g,new T.MeshStandardMaterial({vertexColors:true,roughness}))
+  mesh.name=name;mesh.castShadow=mesh.receiveShadow=true
+  return mesh
+}
+
+function racketPattern(compact:boolean){
+  const kit=new Parts(),graphite=0x172337,lime=0xd4f162,grip=0x12344c,accent='accent'
   // The origin lies inside the hand, local Y towards the crown.
   kit.rod([0,-.075,0],[0,.094,0],racketGripRadius,grip,10,.012)
   for(let j=0;j<13;j++){
@@ -69,7 +84,21 @@ export function racket(accent:number,compact:boolean){
     kit.rod([rx*u,head-ry*k,0],[rx*u,head+ry*k,0],.0007,tint,3)
     kit.rod([-rx*k,head+ry*u,0],[rx*k,head+ry*u,0],.0007,tint,3)
   }
-  return kit.build('singles-racket',.37)
+  return {geometry:kit.geometry(),accents:kit.accents}
+}
+
+// Only two cuts exist. The world prop, the coach and the visitors can
+// pick arbitrary colours without rebuilding the hoop, strings and grip
+// or keeping a separate cached pattern for each colour.
+const patterns=new Map<boolean,ReturnType<typeof racketPattern>>()
+export function racket(accent:number,compact:boolean){
+  let pattern=patterns.get(compact)
+  if(!pattern){pattern=racketPattern(compact);patterns.set(compact,pattern)}
+  const g=pattern.geometry.clone(),color=g.getAttribute('color'),ink=new T.Color(accent)
+  for(const [start,end] of pattern.accents){
+    for(let i=start;i<end;i++)color.setXYZ(i,ink.r,ink.g,ink.b)
+  }
+  return equipmentMesh(g,'singles-racket',.37)
 }
 
 export function shuttlecock(){

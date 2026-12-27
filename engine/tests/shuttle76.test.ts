@@ -4,8 +4,11 @@ import {test} from 'node:test'
 import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
-import {DoubleSide,Mesh,Quaternion,Raycaster,Vector3 as V} from 'three'
+import {DoubleSide,Mesh,MeshStandardMaterial,Quaternion,Raycaster,Vector3 as V} from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
+import {mountCoach} from '../src/view/vehicle/coach'
+import {ShuttleRadio} from '../src/view/vehicle/shuttleRadio'
+import {HZ} from '../src/kernel/protocol'
 import {passengerKit} from '../src/view/vehicle/passengerKit'
 import {createAvatar} from '../src/view/avatar'
 import type {Vec} from '../src/content/schema'
@@ -111,6 +114,50 @@ test('shuttle / one belt per actual seat and independent microphone mechanisms a
     }
   }finally{w.dispose()}
 })
+test('shuttle / local PTT overrides arrival RX, releases without drift on both meshes',async()=>{
+  const w=start(),radio=new ShuttleRadio(),eye=new V(100,100,100)
+  try{
+    const actor={...w.actor,riding:id},state={...w.state,actor}
+    const service=state.vehicles[id].service!
+    service.phase='boarding';service.initial=false;service.since=state.tick
+    radio.press('key',w.actor,unit)
+    radio.press('touch',actor,{...unit,view:{...unit.view!,asset:'s76taishan'}})
+    assert(!radio.transmitting(id))
+    for(const key of ['s76zijing','s76zijing-near']){
+      const bytes=Uint8Array.from(gunzipSync(readFileSync('public/models/'+key+'.glb.gz'))).buffer
+      const {scene}=await new GLTFLoader().parseAsync(bytes,'')
+      const nodes=new Map<string,Mesh>()
+      scene.traverse(o=>{if(o instanceof Mesh)nodes.set(o.userData.ws_part,o)})
+      const ptt=nodes.get('RadioPTT')!,rest=ptt.position.clone()
+      const tx=nodes.get('RadioTX')!,rx=nodes.get('RadioRX')!,material=tx.material
+      const draw=mountCoach(scene,id,spec,radio)
+      assert.notEqual(tx.material,material)
+      assert(tx.material instanceof MeshStandardMaterial&&rx.material instanceof MeshStandardMaterial)
+      assert.equal(tx.material.emissive.getHex(),0xff2818)
+      assert.equal(rx.material.emissive.getHex(),0x15ed67)
+      draw(state,eye)
+      assert(rx.visible&&!tx.visible)
+      radio.press('key',actor,unit)
+      radio.press('touch',actor,unit)
+      draw(state,eye)
+      assert(tx.visible&&!rx.visible)
+      assert(ptt.position.distanceTo(rest.clone().add(new V(.0024,0,.0018)))<1e-7)
+      radio.release('key')
+      draw(state,eye)
+      assert(tx.visible&&!rx.visible)
+      radio.release('touch')
+      draw(state,eye)
+      assert(rx.visible&&!tx.visible&&ptt.position.distanceTo(rest)<1e-7)
+      radio.press('key',actor,unit)
+      draw(state,eye)
+      radio.check(w.actor)
+      draw({...state,tick:service.since+HZ},eye)
+      assert(!rx.visible&&!tx.visible&&ptt.position.distanceTo(rest)<1e-7)
+      draw.dispose()
+    }
+  }finally{w.dispose()}
+})
+
 test('shuttle / enter every physical row, face correct direction, save and return along that step',()=>{
   const w=start()
   try{

@@ -6,8 +6,10 @@ import {join,resolve} from 'node:path'
 import test from 'node:test'
 import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
-import {surfaceFor} from '../src/content/surface'
-import {applyStreetAccess} from '../src/content/reliefAccess'
+import {registerSurface,surfaceFor} from '../src/content/surface'
+import {lip} from '../src/content/huashanLake'
+import {applyStreetAccess,streetPaths} from '../src/content/reliefAccess'
+import {priorSurvey} from '../src/content/reliefRevision'
 import {World} from '../src/kernel/world'
 import {ready} from '../src/kernel/physics'
 import {plane} from '../src/kernel/math'
@@ -37,6 +39,7 @@ const previews=[
 ]
 const finishedShore='a4552a463cec274baccd9e7c55fc97a9b5da607b1b7a5d6e7120fcbffed9f2bc'
 const beforeCourts='676b8c47cc582e4d02433248d964052439d02fc5356cc0d66c9fc50e61c96af1'
+const beforeResurvey='36a715e9d7f9430d5971a453803c51c486bb1ddfff381e50bc84d239a166ba26'
 
 test('relief / only the exact parent and its approved older saves are admitted',()=>{
   const approvals=parent.upgrades!.flatMap(r=>r.from)
@@ -53,7 +56,11 @@ test('relief / only the exact parent and its approved older saves are admitted',
   assert.deepEqual(now.upgrades!.filter(r=>r.from.includes(finishedShore)),[{...base,from:[finishedShore],...courts}])
   const playable=now.upgrades!.filter(r=>r.from.includes(beforeCourts))
   assert.deepEqual(playable,patch.spec.terraces?[{from:[beforeCourts],...courts}]:[])
-  assert.equal(now.upgrades!.flatMap(r=>r.from).length,approvals.length+4+playable.length)
+  const previousWorld=now.upgrades!.filter(r=>r.from.includes(beforeResurvey))
+  assert.equal(previousWorld.length,1)
+  assert.equal(previousWorld[0].relief,undefined,'never lift the already surveyed campus twice')
+  assert.equal(Object.keys(previousWorld[0].repark!).length,16)
+  assert.equal(now.upgrades!.flatMap(r=>r.from).length,approvals.length+4+playable.length+previousWorld.length)
   for(const hash of [...approvals,parent.compatibility!]){
     const rules=now.upgrades!.filter(r=>r.from.includes(hash))
     assert.equal(rules.length,1)
@@ -67,6 +74,17 @@ test('relief / only the exact parent and its approved older saves are admitted',
   assert.throws(()=>compile(inputs,'campus'),/invalid-checkpoint-previous-relief/)
   oldTrial.priorRelief=previous
   const history=rule.reliefHistory!
+  const revision=history.revision!
+  assert.equal(revision.from,beforeResurvey)
+  const repark=source.upgrades!.find(r=>r.from.includes(beforeResurvey))!.repark!
+  const bay=repark['fleet.commuter.hs-067-01'],height=bay[1]
+  bay[1]+=.01
+  assert.throws(()=>compile(inputs,'campus'),/invalid-checkpoint-relief-revision/)
+  bay[1]=height
+  const first=revision.points[0][1]
+  revision.points[0][1]+=.01
+  assert.throws(()=>compile(inputs,'campus'),/invalid-checkpoint-relief-revision/)
+  revision.points[0][1]=first
   const layer=history.layers['campus/roadbed.bin.gz']
   history.layers['campus/roadbed.bin.gz']='0'.repeat(64)
   assert.throws(()=>compile(inputs,'campus'),/invalid-checkpoint-relief-history/)
@@ -332,6 +350,16 @@ test('relief / preserve XZ and carry a live ball through a surveyed slope in bot
   }finally{w.dispose();target.dispose()}
 })
 
+// Replay the signed relief edit against the saved pre-WestGrade contacts.
+// Bind independent world definitions so neither live atlas is mutated.
+function surveyStage(def:typeof now){
+  const stage={...def}
+  registerSurface(stage,surfaceFor(def)!.west!.survey)
+  return stage
+}
+const survey={parent:surveyStage(parent),now:surveyStage(now)}
+const live={parent,now}
+
 test('bank / only the last three dry road vertices are returned to their surveyed precursor',()=>{
   const relief=next.layers!.relief!
   assert.deepEqual(relief.spec.restoreBank,[629440,629441,629442])
@@ -344,15 +372,46 @@ test('bank / only the last three dry road vertices are returned to their surveye
   assert.equal(relief.at(126,138,'banks'),0)
   assert.ok(Math.abs(relief.at(126,138,'survey'))>2)
   const tree=4490*6
+  const before=surfaceFor(survey.parent)!,after=surfaceFor(survey.now)!
+  assert.equal(before.trees[tree],after.trees[tree])
+  assert.equal(before.trees[tree+2],after.trees[tree+2])
+  assert.ok(Math.abs(after.trees[tree+1]-after.height(after.trees[tree],after.trees[tree+2]))<.004)
+  // Tree 4490 now stands beyond the railing, rooted in the lip's turf.
   assert.equal(old.trees[tree],next.trees[tree])
   assert.equal(old.trees[tree+2],next.trees[tree+2])
-  assert.ok(Math.abs(next.trees[tree+1]-next.height(next.trees[tree],next.trees[tree+2]))<.004)
+  const [x,y,z]=lip(12,.643,.76,-.20)
+  for(const surface of [old,next]){
+    assert.ok(Math.abs(surface.trees[tree]-x)<.004&&Math.abs(surface.trees[tree+2]-z)<.004)
+    assert.ok(Math.abs(surface.trees[tree+1]-y)<.004)
+    assert.ok(surface.forest.get(surface.cell(x,z))!.includes(tree))
+    assert.ok(!surface.forest.get(surface.cell(after.trees[tree],after.trees[tree+2]))?.includes(tree))
+  }
 })
 
 test('bank / no buried travel level and no second correction when restoring an incline',()=>{
+  restoreIncline(survey,[[-1105.47,-365.99],[-1101.9,-366.25],[-1097.6,-328.6]])
+  restoreIncline(live,[[-1105.47,-365.99],[-1097.6,-328.6]])
+  // A new concrete deck covers the middle probe. The grid remains
+  // queryable below the deck only with sufficient headroom.
+  const x=-1101.9,z=-366.25
+  for(const surface of [old,next]){
+    const deck=surface.levels(x,z)
+    assert.equal(deck.length,1)
+    assert.match(deck[0].id,/^surface\.huashan-quay-deck\./)
+    const gap=deck[0].y-surface.height(x,z)
+    assert.ok(gap>0&&gap<1.76)
+    const lower=surface.levels(x,z,gap-.001)
+    assert.equal(lower.length,2)
+    assert.match(lower[0].id,/^surface\.ground\./)
+    assert.equal(lower[0].y,surface.height(x,z))
+    assert.deepEqual(lower[1],deck[0])
+  }
+})
+function restoreIncline({parent,now}:typeof live,points:number[][]){
+  const old=surfaceFor(parent)!,next=surfaceFor(now)!
   const w=new World(parent,true),target=new World(now,true)
   try{
-    for(const [x,z] of [[-1105.47,-365.99],[-1101.9,-366.25],[-1097.6,-328.6]]){
+    for(const [x,z] of points){
       const previous=old.levels(x,z).at(-1)!.y
       const current=next.levels(x,z)
       if(x===-1097.6){
@@ -388,13 +447,29 @@ test('bank / no buried travel level and no second correction when restoring an i
       assert.ok(!target.physics.standBlocker(target.actor.p,['player']))
     }
   }finally{w.dispose();target.dispose()}
-})
+}
 
 test('street / restore at a new post or transplanted trunk only as far as the free edge',()=>{
+  restoreFixtures(survey,[[-1120.5,-398.5,.52],[-1087.95,-428.32,.44],[-1100.64,-366.97,.44],
+    [-1119.66,-398.5,0]])
+  restoreFixtures(live,[[-1120.5,-398.5,0],[-1087.95,-428.32,.44],[-1091.14,-357.053,.44],
+    [-1091.14,-357.91,0],[-1119.66,-398.5,0]])
+})
+function restoreFixtures({parent,now}:typeof live,points:number[][]){
+  const old=surfaceFor(parent)!
   const w=new World(parent,true),target=new World(now,true)
   try{
-    for(const [x,z,shift] of [[-1120.5,-398.5,.52],[-1087.95,-428.32,.44],[-1100.64,-366.97,.44],
-      [-1119.66,-398.5,0]]){
+    if(now===live.now){
+      // Both current maps already have the tree off the turning lane.
+      const x=-1116.63,z=-398.51
+      for(const world of [w,target]){
+        const surface=world.physics.stream!.data
+        const y=surface.levels(x,z).at(-1)!.y+.013
+        world.physics.ensure([x,y,z])
+        assert.equal(world.physics.standBlocker([x,y,z],['player']),'surface.trunk.-35.-13')
+      }
+    }
+    for(const [x,z,shift] of points){
       const y=old.levels(x,z).at(-1)!.y
       const visit=w.run({type:'visit',p:[x,y+.013,z],yaw:0})
       assert.ok(!visit.some(e=>e.type==='command.rejected'),JSON.stringify({x,z,visit}))
@@ -415,7 +490,7 @@ test('street / restore at a new post or transplanted trunk only as far as the fr
       assert.ok(plane(q,target.actor.p)<.015)
     }
   }finally{w.dispose();target.dispose()}
-})
+}
 
 test('street / a refitted depot lamp moves only a foot inside its new footprint',()=>{
   const post=next.layers!.relief!.spec.posts!.find(p=>p.asset==='hscourts'&&p.post===1)!
@@ -490,15 +565,25 @@ test('street / repair a blocked return point or a carry at the depot, never a re
 })
 
 test('street / a ball retains the clearance of its own paving during the free part of a dribble',()=>{
+  restoreDribble(survey,[[-1124.73,-408.37,'land'],[-1117,-406,'ground']])
+  // The original sites now intersect the grove and parking bays. Play
+  // on both adjacent junction slabs, which already have the final grade.
+  restoreDribble(live,[[-1124,-404,'xiyuan-junction-0'],[-1117,-404,'xiyuan-junction-1']])
+})
+function restoreDribble({parent,now}:typeof live,points:[number,number,string][]){
+  const old=surfaceFor(parent)!,next=surfaceFor(now)!
   const w=new World(parent,true),target=new World(now,true)
   const blank=w.save(),id='sport.ball'
   try{
-    for(const [x,z,kind] of [[-1124.73,-408.37,'land'],[-1117,-406,'ground']] as const){
+    for(const [x,z,kind] of points){
       w.load(blank)
       const previous=old.levels(x,z).at(-1)!,current=next.levels(x,z)
       assert.ok(previous.id.startsWith('surface.'+kind+'.'))
-      assert.match(current.at(-1)!.id,/^surface\.relief-kerb\./)
-      assert.ok(!current.some(r=>r.id===previous.id))
+      if(kind.startsWith('xiyuan-junction-'))assert.deepEqual(current.at(-1),previous)
+      else{
+        assert.match(current.at(-1)!.id,/^surface\.relief-kerb\./)
+        assert.ok(!current.some(r=>r.id===previous.id))
+      }
       const amount=current.at(-1)!.y-previous.y
       w.run({type:'visit',p:[x,previous.y+.013,z],yaw:0})
       w.advance(15)
@@ -519,6 +604,7 @@ test('street / a ball retains the clearance of its own paving during the free pa
       const [u,h,v]=w.physics.p(id)
       const offset=next.levels(u,v).at(-1)!.y-old.levels(u,v).at(-1)!.y
       if(kind==='land')assert.ok(Math.abs(offset-amount)>.045)
+      if(kind.startsWith('xiyuan-junction-'))assert.equal(offset,0)
       assert.equal(target.resume(w.save()),'upgrade')
       assert.deepEqual(target.actor.dribble,w.actor.dribble)
       assert.ok(Math.abs(target.physics.p(id)[1]-h-offset)<.001)
@@ -529,25 +615,32 @@ test('street / a ball retains the clearance of its own paving during the free pa
       assert.equal(target.actor.held,id)
     }
   }finally{w.dispose();target.dispose()}
-})
+}
 
 
-test('street / keep the original XZ destinations and move only the shared run-up to the new ramp',()=>{
-  const access=next.layers!.relief!.spec.street!.access!
+test('street / the prior ramp stays reversible and its approach is never applied to the new survey twice',()=>{
+  const revision=loadSources('campus').find(p=>p.atlas)!.upgrades!.find(r=>r.reliefHistory)!.reliefHistory!.revision!
+  const {before,after}=priorSurvey(now,revision),access=revision.access
   const addresses=['huashan.lowsteps','huashan.westgarden','huashan.shore']
-  assert.deepEqual(now.entities.filter((e,i)=>e.p.some((n,k)=>parent.entities[i].p[k]!==n)).map(e=>e.id),addresses)
-  for(const id of addresses){
-    const a=parent.entities.find(e=>e.id===id)!,b=now.entities.find(e=>e.id===id)!
+  assert.deepEqual(after.entities.filter((e,i)=>e.p.some((n,k)=>before.entities[i].p[k]!==n)).map(e=>e.id),addresses)
+  assert.deepEqual(now.entities,parent.entities)
+  assert.deepEqual(now.paths,parent.paths)
+  assert.equal(applyStreetAccess(now,next),undefined)
+  for(const [i,id] of addresses.entries()){
+    const a=before.entities.find(e=>e.id===id)!,b=after.entities.find(e=>e.id===id)!
     assert.notEqual(a.p[1],b.p[1])
     assert.deepEqual({...b,p:a.p},a)
     assert.equal(plane(a.p,b.p),0)
-    assert.ok(Math.abs(next.levels(b.p[0],b.p[2]).at(-1)!.y+.014-b.p[1])<.001)
+    const [x,y,z]=now.entities.find(e=>e.id===id)!.p
+    const contact=next.levels(x,z).at(-1)!
+    assert.ok(contact.id.startsWith('surface.'+['hsreal-1113-west-floor','xiyuan-junction-1','huashan-quay-deck'][i]+'.'))
+    assert.ok(Math.abs(contact.y+[0,.014,0][i]-y)<.001)
   }
   const paths=new Set(access.paths)
   assert.equal(paths.size,16)
-  assert.equal(parent.paths.length,now.paths.length)
-  for(let i=0;i<parent.paths.length;i++){
-    const original=parent.paths[i],moved=now.paths[i]
+  assert.equal(before.paths.length,after.paths.length)
+  for(let i=0;i<before.paths.length;i++){
+    const original=before.paths[i],moved=after.paths[i]
     assert.equal(original.id,moved.id)
     if(!paths.delete(original.id)){
       assert.deepEqual(original,moved)
@@ -561,10 +654,10 @@ test('street / keep the original XZ destinations and move only the shared run-up
   assert.equal(paths.size,0)
   // Even the last bay must still own the original route. Validation is
   // atomic and cannot partially apply the earlier bays or travel points.
-  const source={...parent,paths:structuredClone(parent.paths)}
+  const source={...before,paths:structuredClone(before.paths)}
   source.paths.find(p=>p.id===access.paths.at(-1))!.points[2][0]+=.125
   const saved=source.paths
-  assert.throws(()=>applyStreetAccess(source,next),/Stale street waypoints/)
-  assert.equal(source.entities,parent.entities)
+  assert.throws(()=>streetPaths(source.paths,access),/Stale street waypoints/)
+  assert.equal(source.entities,before.entities)
   assert.equal(source.paths,saved)
 })

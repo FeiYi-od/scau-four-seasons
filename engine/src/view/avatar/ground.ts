@@ -5,6 +5,8 @@ import {stairs} from '../../kernel/stairs'
 import type {World} from '../../kernel/world'
 
 export interface FootSurface {
+  /** Toe contact inset from the legacy rigid shoe, in rig metres. */
+  toeInset?:number
   /** Ascent of the actor origin since the previous rendered pose. */
   rise:number
   /** Metres above the actor origin at a body-local horizontal point. */
@@ -69,13 +71,13 @@ export function soleHeight(height:number,pitch:number){
 
 /** Roll around the bearing patch even on the flat reference plane. The
  * brake needs the resulting ankle position before the surface is sampled. */
-export function rollSole(ankle:Vector3,height:number,bearing:number,pitch:number){
+export function rollSole(ankle:Vector3,height:number,bearing:number,pitch:number,weight=1){
   const s=Math.sin(pitch),c=Math.cos(pitch)
   const swing=Math.max(0,ankle.y-soleHeight(height,pitch))
   const pivot=pitch<0?toe:heel
   const rocker=(1-smooth(swing/.13))*(pivot*(1-c)+height*s)
   // The pivot is only meaningful once the toe or heel has taken weight.
-  const offset=rocker*smooth((Math.abs(s)-.013)/.073)
+  const offset=weight*rocker*smooth((Math.abs(s)-.013)/.073)
   ankle.x+=Math.sin(bearing)*offset;ankle.z+=Math.cos(bearing)*offset
 }
 
@@ -146,6 +148,10 @@ export class SoleMotion {
       }
       minimum=Math.max(minimum,bottom(top,0,low))
     }
+    // A rounded toe stops supporting the body short of the tip. Preserve
+    // the actual pitch and the stair probes; only shift the bearing patch
+    // on a continuous walkable surface, never across a riser.
+    if(surface.toeInset&&planar&&pitch<0)minimum-=surface.toeInset*Math.min(.28,-Math.sin(pitch))
     const valid=Number.isFinite(minimum)
     let target=valid?minimum-base+.003:0
     if(history&&motion&&dt>0){

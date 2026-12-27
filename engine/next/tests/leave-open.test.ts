@@ -48,3 +48,41 @@ test('Ordinary campus keeps independent doors after walking away, re-entry, or p
    }
  }
 })
+
+test('A stop, residual steering or an early tap never leaves the door open',()=>{
+ for(const rear of [false,true]){
+   for(const mode of ['neutral','throttle','reverse','steering','tap','drift','lateTap','afterClose','turnAway','releaseAndWalk']){
+     const s=new Game(ground,undefined,undefined,false)
+     use(s,rear?'rear':'use');finish(s)
+     const seat=s.seatIndex
+     assert(s.ride)
+     let entered=false,closing=false,last=0,across=0,tail=0
+     for(let n=0;n<450;n++){
+       const t=s.trip?.progress??1
+       const prev=s.p.point()
+       const move=mode==='afterClose'&&t<.344?1:mode==='throttle'?1:mode==='reverse'?-1:mode==='tap'&&n>5&&n<11?1:
+         mode==='drift'&&n>4?.32:mode==='lateTap'&&t<.525?1:
+         mode==='releaseAndWalk'&&(n<8||n>26)?1:mode==='turnAway'?(n<27?1:-1):0
+       s.step({...blank(),actions:n?[]:['use'],move,left:mode==='steering'?1:0})
+       const u=s.doors.angle(seat)
+       if(t>.49&&t<.54)across=Math.max(across,Math.hypot(prev.x-s.p.x,prev.z-s.p.z,prev.y-s.p.y))
+       if(entered&&u===0)tail++
+       if(u>.99)entered=true
+       if(u<last&&u>0)closing=true
+       assert(Math.abs(u-last)<.11,mode+' snapped the panel')
+       last=u
+       if(!s.onBoard)break
+     }
+     const events=s.events.map(e=>e.name)
+     const open=mode==='releaseAndWalk'||mode==='turnAway'
+     const msg=mode+' '+seat+' '+events.join(',')
+     assert(entered&&!s.onBoard,msg)
+     assert(across<.048,msg+' step '+across)
+     if(mode==='afterClose')assert(tail<25,msg+' tail '+tail)
+     assert.equal(last,+open,msg)
+     assert.equal(closing,!open,msg)
+     assert.equal(events.includes('door.leftOpen'),open,msg)
+     assert(!events.some(k=>k.endsWith('.recover')),msg)
+   }
+ }
+})

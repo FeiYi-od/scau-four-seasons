@@ -1,5 +1,8 @@
 import {World} from '../kernel/world'
 import {enterWorld} from './entry'
+import {walkIn} from './combatStations'
+import {fallContact} from '../systems/acoustics'
+import {courtyardLink} from './controller'
 import {isSeason} from '../systems/weather'
 import {vehicleDirectory,type VehicleFilter} from '../systems/vehicleDirectory'
 import {eventCatalog} from '../kernel/catalog'
@@ -13,7 +16,7 @@ import {ready} from '../kernel/physics'
 import {Playback} from '../kernel/replay'
 import {DT,type Cmd,type Recording} from '../kernel/protocol'
 import {View} from '../view/scene'
-import {assets,resources,params,route,manifest,inflate,mapId} from './assets'
+import {assets,resources,params,route,manifest,inflate,mapId,movement} from './assets'
 import {Transit} from '../view/transit'
 import {attachScreen} from './display'
 import {status,handOver,coverOpening} from './arrival'
@@ -48,31 +51,36 @@ async function start(){
   const [data]=await Promise.all([assets(),ready()])
   status(82,'准备场地')
   const w=new World(data.def,params.has('debug'))
-  const movement=__MOVEMENT__&&params.get('movement')==='1'&&w.def.id==='campus'
   const capture=params.has('capture'),initial=capture?w.save():undefined
   let playback:Playback|undefined
-  const student=capture||!data.atelier||w.def.id!=='campus'?{}:localStudent()
+  const demo=params.get('combat')
+  const student=capture||demo||!data.atelier||w.def.id!=='campus'?{}:localStudent()
   const preferred=personalStyle(data.art?.list)
   const chosen=params.get('character')??(capture||!preferred?manifest.preview?.character:undefined)
   const lead=chosen&&data.art?.list.flatMap(row=>row.clothes).find(o=>o.id===chosen||o.id===chosen+'-home')
   if(student.portrait)w.request({type:'portrait',id:'player',appearance:student.portrait,replace:true})
   if(lead)w.run({type:'appearance',model:'custom',asset:lead.asset})
-  else if(preferred&&!capture)w.request({type:'appearance',...preferred})
+  else if(preferred&&!capture&&!demo)w.request({type:'appearance',...preferred})
   w.events.subscribe(batch=>{
-    if(!capture&&w.state.appearance&&batch.some(e=>e.type==='appearance.changed'&&e.origin==='player'))
+    if(!capture&&!demo&&w.state.appearance&&batch.some(e=>e.type==='appearance.changed'&&e.origin==='player'))
       keepStyle(w.state.appearance)
   })
-  enterWorld(w,route)
+  // Use the ordinary campus simulation with an isolated practice slot.
+  const guest=walkIn(w,demo)
+  if(!guest)enterWorld(w,route)
   const season=params.get('season')
   if(!route.startsWith('here_')&&isSeason(season))w.run({type:'season',value:season})
   status(86,'绘制街景')
   attachScreen()
   const compact=matchMedia('(pointer: coarse)').matches||innerWidth<700
   const layer=__MOVEMENT__&&movement?await import('../../next/src/project'):undefined
-  const atLink=route.startsWith('here_')
-  if(!atLink)layer?.startAtCourtyard(w)
-  const view=new View(w,document.querySelector('canvas')!,data,compact)
-  const [control]=await Promise.all([layer?.connect(w,view,data,atLink),view.player.ready,view.landscape?.prime(w.actor.p),view.warmCast()])
+  const courtyard=!!layer&&!guest&&courtyardLink(params,route,location.hash)
+  if(courtyard)layer.startAtCourtyard(w)
+  // Reuse the existing lighter geometry, shadow maps and single pass path
+  // for the action preview without forcing touch controls on the desktop.
+  const fast=guest&&params.get('quality')!=='clear'||params.get('quality')==='fast'
+  const view=new View(w,document.querySelector('canvas')!,data,compact,!!fast)
+  const [control]=await Promise.all([layer?.connect(w,view,data,courtyard),view.player.ready,view.landscape?.prime(w.actor.p),view.warmCast()])
   status(95,'绘制街景')
   addEventListener('resize',()=>view.resize())
   const openingView=!capture&&view.landscape
@@ -81,12 +89,17 @@ async function start(){
     // layer. Do not start input, network clocks or simulation between draws.
     view.frame(.018)
     status(97,'载入周边')
-    await coverOpening(cover=>Promise.all([openingView.prepareOpening(cover),view.wardrobe.cast?.settle(),control&&view.warmApproach()]))
+    await coverOpening(cover=>Promise.all([openingView.prepareOpening(cover),view.wardrobe.cast?.settle(),view.warmApproach(cover)]))
     status(99,'准备出发')
   }
   const input=new Controls(w,view)
   const hud=new HUD(w,view,input,capture,()=>!!playback)
   control?.attach(hud,input)
+  view.onFallContact=(tick,at,impulse)=>hud.sound.remote(fallContact(w,tick,at,impulse))
+  if(guest){
+    hud.phone.slot+='.practice'
+    view.zoom=3.45
+  }
   const plate=manifest.maps[mapId].overflight
   if(__SPATIAL__&&plate&&(!capture||params.has('flight'))){
     const canvas=view.renderer.domElement
@@ -102,7 +115,7 @@ async function start(){
   }
   const portraits=attachAtelier(w,data,hud,()=>!!playback)
   const admission=attachAdmission(w,data,hud,student,route,capture,()=>!!playback)
-  const room=w.def.id==='campus'&&!capture&&!movement?new CampusRoom(w,view,hud,data,manifest.maps[mapId].version,manifest.maps[mapId].mods,studentPrint(student,view)):undefined
+  const room=w.def.id==='campus'&&!capture&&!guest?new CampusRoom(w,view,hud,data,manifest.maps[mapId].version,manifest.maps[mapId].mods,studentPrint(student,view)):undefined
   const audioReady=hud.sound.prepare(manifest.audio,resources.read)
   if(manifest.records&&w.rhythm.cabinets.length){
     hud.sound.library.records.attach(manifest.records,resources.read)
@@ -139,13 +152,13 @@ async function start(){
       else playback.advance(n)
     }else for(let i=0;i<n&&!hud.paused&&!view.transit?.hold;i++){
       if(fraction<1&&i===n-1)view.remember()
-      if(!movement)input.tick(DT);w.step();hud.afterStep()
+      if(!control||control.campusInput())input.tick(DT);w.step();hud.afterStep()
     }
     previousFraction=fraction
     const dt=Math.min(duration*DT,.117)
     if(orbit!==undefined)view.orbit=orbit
     hud.update(dt,true);view.frame(dt,fraction);hud.projectGuides()
-    const rig=view.player.rig,root=view.player.root
+    const rig=view.activePlayer.rig,root=view.activePlayer.root
     const id=w.actor.riding||w.actor.transition?.host
     const mesh=id&&view.bindings.get(id)?.mesh
     const screen:Record<string,number[]>={},bearing:Record<string,number>={}
@@ -182,11 +195,11 @@ async function start(){
       const o=view.bindings.get(w.actor.held)?.mesh
       if(o)screen.held=o.position.clone().project(view.camera).toArray()
     }
-    return {fixed:[...w.actor.p],root:root.position.toArray(),soles:view.player.soles.map(c=>({...c})),joints,cranks,bearing,screen,camera:{shot:view.cinemaShot,eye:view.camera.position.toArray(),q:view.camera.quaternion.toArray(),fov:view.camera.fov},tick:w.state.tick,metrics:view.metrics,paused:hud.paused,handset:view.handset,tap:view.handsetTap&&{...view.handsetTap},device:rig.phone.visible,
+    return {fixed:[...w.actor.p],root:root.position.toArray(),soles:view.activePlayer.soles.map(c=>({...c})),joints,cranks,bearing,screen,camera:{shot:view.cinemaShot,eye:view.camera.position.toArray(),q:view.camera.quaternion.toArray(),fov:view.camera.fov},tick:w.state.tick,metrics:view.metrics,paused:hud.paused,handset:view.handset,tap:view.handsetTap&&{...view.handsetTap},device:rig.phone.visible,
       image:image?view.renderer.domElement.toDataURL('image/jpeg',.925):undefined}
   }
   const api={
-    ...(capture?{renderSteps,deviceImage:()=>view.player.display.snapshot(),
+    ...(capture?{renderSteps,deviceImage:()=>view.activePlayer.display.snapshot(),
       devicePending:()=>hud.phone.displayPending,frameFrom:view.frameFrom.bind(view),audio:{ready:()=>audioReady,inspect:()=>hud.sound.inspect(),begin:()=>hud.sound.begin(),finish:()=>hud.sound.finish()},
       review:(record:Recording)=>{
       if(!input.active)throw Error('dismiss-phone')
@@ -230,6 +243,14 @@ async function start(){
     command:(cmd:Cmd)=>w.request(cmd,'agent'),...(w.debug?{debug:(cmd:Cmd)=>w.request(cmd,'debug')}:{})
   }
   let then=performance.now(),sim=then,acc=0,paintedPhone=false,lastWidth=0,lastHeight=0,lastLift=-1,lastDisplay=-1,lastTap=-1
+  // Draw the first contact at the end of this fixed step. A missed GPU
+  // submission must never stall the clock, the controls, or the next fall.
+  let pendingContact=-1
+  if(!capture)w.events.subscribe(events=>{
+    if(events.some(e=>e.type==='melee.hit'&&e.subject==='player')){
+      pendingContact=w.state.tick
+    }
+  })
   // CPU WebGL can hold a compositor frame much longer than an input tick.
   // Catch up on the same fixed-step clock between animation callbacks.
   function advance(displayTime?:number){
@@ -244,8 +265,9 @@ async function start(){
     acc+=seconds
     while(acc>=DT){
       if(acc<2*DT)view.remember()
-      if(!movement)input.tick(DT);w.step();hud.afterStep();acc-=DT
+      if(!control||control.campusInput())input.tick(DT);w.step();hud.afterStep();acc-=DT
       if(hud.paused||view.transit?.hold){acc=0;break}
+      if(pendingContact===w.state.tick)break
     }
     pacing.recordSim(performance.now()-now,w.state.tick-tick)
   }
@@ -263,10 +285,12 @@ async function start(){
     const canvas=view.renderer.domElement
     const tap=view.handsetTap?.phase??-1
     if(!hud.paused||view.journey.pending||!paintedPhone||view.handset!==lastLift||tap!==lastTap||
-      view.player.display.revision!==lastDisplay||canvas.width!==lastWidth||canvas.height!==lastHeight){
-      paintedPhone=pacing.draw(t,dt,hud.paused,acc/DT)&&hud.paused
+      view.activePlayer.display.revision!==lastDisplay||canvas.width!==lastWidth||canvas.height!==lastHeight){
+      const drawn=pacing.draw(t,dt,hud.paused,pendingContact===w.state.tick?1:acc/DT)
+      if(drawn)pendingContact=-1
+      paintedPhone=drawn&&hud.paused
       hud.projectGuides()
-      if(paintedPhone){lastLift=view.handset;lastTap=tap;lastDisplay=view.player.display.revision}
+      if(paintedPhone){lastLift=view.handset;lastTap=tap;lastDisplay=view.activePlayer.display.revision}
       lastWidth=canvas.width;lastHeight=canvas.height
     }
     requestAnimationFrame(frame)
@@ -278,12 +302,12 @@ async function start(){
   Object.assign(window,{wushan:api})
   if(route==='atelier')hud.onAtelier?.()
   else if(params.get('open')==='map')hud.enterMap()
-  else if(!movement&&opening(route,params,!!student.seen,!!manifest.preview))admission.start()
+  else if(!courtyard&&!guest&&opening(route,params,!!student.seen,!!manifest.preview))admission.start()
   handOver(capture)
   if(manifest.prints&&hud.phone.stamps){
     void loadJournal(inflate(manifest.prints)).then(ok=>{if(ok)hud.refreshPrints()})
   }
-  if(!capture){if(!movement&&!hud.editing)hud.introduceLook();requestAnimationFrame(frame)}
+  if(!capture){if(!courtyard&&!guest&&!hud.editing)hud.introduceLook();requestAnimationFrame(frame)}
 }
 start().catch(e=>{
   status(1,e?.message??String(e))

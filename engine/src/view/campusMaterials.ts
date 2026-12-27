@@ -20,6 +20,7 @@ import {distantShadow} from './lighting/skyline'
 import {imprint} from './lighting/imprint'
 import {street} from './lighting/streetShader'
 import {rainUniforms} from './precipitation'
+import {brushVertex} from './brushMaterial'
 import {beamVertex,beamFragment} from './vehicleBeam'
 
 export const vertex=/*glsl*/`
@@ -33,6 +34,7 @@ attribute vec4 ink;
 varying vec4 paint;
 varying vec3 point,relative;
 uniform vec3 sunDir;
+${brushVertex}
 void main(){
   paint=ink;
   #ifndef LABEL
@@ -54,6 +56,11 @@ ${latheVertex}
   // before uploading the chunk transform. Multiplying P*V first loses
   // the depth difference between millimetre grout and a distant tread.
   vec4 view=modelViewMatrix*localPoint;
+  #if defined(STREET_BRUSH) && !defined(USE_INSTANCING)
+    vec3 yieldOffset=pressFoliage(point);
+    point+=yieldOffset;
+    view.xyz+=mat3(viewMatrix)*yieldOffset;
+  #endif
   relative=view.xyz*mat3(viewMatrix);
   ${beamVertex}
   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0
@@ -210,6 +217,31 @@ ${laneColour}
   #ifndef LABEL
     if(lathe>.5){
 ${latheLighting}
+    }else if(k==107.){
+      // Worn cast concrete. Keep the fine aggregate under the larger
+      // clouding and avoid a glossy highlight in the tree shade.
+      tint*=.951+fleck.r*.072+scale.b*.046;
+      ambient+=vec3(.046,.042,.037)*day;
+      smoothness=.047+.22*wetness;
+    }else if(k>=104.&&k<=106.){
+      // Local Huashan frontage finishes. A sheltered service lane gets
+      // diffuse return from its opposite wall, including under the eaves.
+      if(k==104.){
+        tint*=.985+fleck.r*.146+scale.b*.095;
+        ambient+=vec3(.138,.12,.083)*day;
+        smoothness=.044+.12*wetness;
+      }else if(k==105.){
+        tint*=.987+fleck.g*.043;
+        ambient+=vec3(.166,.151,.123)*day;
+        smoothness=.47+.12*fine;
+        specular+=skyTint*(.013+.083*pow(facing,3.))*smoothness;
+      }else{
+        float seam=joints(uv,vec2(.206,.098),.0033,pixel);
+        tint*=.992+fleck.b*.034-(1.-seam)*.194;
+        ambient+=vec3(.235,.217,.171)*day;
+        smoothness=.24+.27*seam;
+        specular+=skyTint*(.019+.034*facing)*smoothness;
+      }
     }else if(k>=88.&&k<=95.){
       if(k==93.){
         // Translucence through leaves, using the same sky light as the stone.

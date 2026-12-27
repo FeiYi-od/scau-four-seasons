@@ -13,6 +13,8 @@ python3 -I tools/gamekit/build.py --source --out _site --serve 4287
 
 打开[本地首页](http://127.0.0.1:4287/)。`_site` 必须为空或还未创建。只临时试玩可省略 `--out _site`。只构建可省略 `--serve 4287`。若需引入全部演示，再加 `--example --duet --errand --props`。维护者更新纯基础版的步骤见[发布说明](../../docs/MAINTAINERS.md#更新游历五山的共建内容)。
 
+上面的命令会同时生成主角动作和车辆数据。打开[林风石](http://127.0.0.1:4287/play.html#here_1016_-4642_0_0_600)试跳，或另开终端运行 `BASE=http://127.0.0.1:4287/play.html npm --prefix engine run check:campus` 实测键盘和触屏。部署时一并保留 `motion/` 和 `NOTICE.txt`。
+
 ## 只改封面或地图目录
 
 ```sh

@@ -5,6 +5,7 @@ import {approach,clamp,delta,dist,dot,forward,look,plane,right,rot,vadd,wave,xyz
 import {DT,HZ,RADIUS} from '../../kernel/protocol'
 import type {World} from '../../kernel/world'
 import {feet,lift} from './bound'
+import {drop as impactDrop} from './impact'
 import {laceAt} from '../story/lace'
 import type {Emit,Intent,Person} from './state'
 
@@ -26,7 +27,7 @@ export function projectHeight(w:World,id:string,m:Person,t=w.state.tick){
   const depth=m.lace?laceAt((t-m.lace.at)/HZ)?.depth??0:0
   // Feet stay on the same support. Torso height follows the shared bend
   // curve fitted to the rig rather than changing to crouch in one tick.
-  const drop=Math.max(lowered(m),depth*(.523+.336*depth))
+  const drop=Math.max(lowered(m),depth*(.523+.336*depth),impactDrop(m.impact,t))
   w.physics.resizeResident(id,stature(w,id,m),drop)
 }
 /** Before accepting a validated height edit, test its standing headroom.
@@ -38,7 +39,7 @@ export function heightBlocker(w:World,id:string,cm?:number){
 }
 export function project(w:World,id:string,m:Person){
   const body=w.physics.object(id)
-  if(m.crouch!==undefined||m.lace)projectHeight(w,id,m)
+  if(m.crouch!==undefined||m.lace||m.impact)projectHeight(w,id,m)
   body.setNextKinematicTranslation(xyz(feet(m,w.state.tick)))
   body.setNextKinematicRotation(rot(yawQ(m.yaw)))
 }

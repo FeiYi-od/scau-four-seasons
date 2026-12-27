@@ -90,7 +90,7 @@ export class Phone{
     // hand until the finger reaches it. Beyond the active touch only
     // the newest queued page survives a fast sequence.
     this.pendingDisplay=this.taps.beforeContact
-    if(this.page&&!this.pendingDisplay)this.view.player.display.paint(canvas=>paintHandset(canvas,this.panel))
+    if(this.page&&!this.pendingDisplay)this.view.activePlayer.display.paint(canvas=>paintHandset(canvas,this.panel))
   }
   get open(){return !!this.page}
   constructor(readonly w:World,readonly view:View,readonly sound:AudioBus,readonly root:HTMLElement,private tracker:RouteTracker){
@@ -293,7 +293,7 @@ export class Phone{
       if(this.inFlight&&(this.inFlight!==this.taps.current||this.inFlight.phase>=.47)){
         const page=this.waitingGlass
         if(page&&this.inFlight===this.taps.current&&this.taps.beforeContact)
-          this.view.player.display.paint(c=>c.getContext('2d')!.drawImage(page,0,0,c.width,c.height))
+          this.view.activePlayer.display.paint(c=>c.getContext('2d')!.drawImage(page,0,0,c.width,c.height))
         this.inFlight=undefined
       }
       if(this.pendingDisplay&&!this.taps.beforeContact)this.syncDisplay()
@@ -326,11 +326,12 @@ export class Phone{
   }
   private shortcut(){
     const w=this.w,a=w.actor
+    const motor=w.movement?.driver?.(),ride=a.riding??motor?.id
     const pack=w.state.parcel
     if(pack)return row('gear','unbox',w.state.tick>=pack.arrival?'包裹已送达':'超市配送中',
       w.parcelPrompt()?'打开包裹':'距你 '+Math.round(dist(a.p,pack.p))+' 米')
     const entry=w.def.id==='campus'&&w.defs.get('arena.garage.entry')
-    if(entry&&dist(entry.p,a.p)<3.5&&!a.held&&!a.riding&&!a.seated&&!a.transition&&!a.righting&&
+    if(entry&&dist(entry.p,a.p)<3.5&&!a.held&&!ride&&!a.seated&&!a.transition&&!a.righting&&
        !this.tracker.mission&&!a.destination&&!w.challenge&&!w.state.football&&!w.state.badminton){
       const car=w.defs.get('fleet.so7')
       if(car&&car.ride?.summon){
@@ -338,10 +339,10 @@ export class Phone{
         if(!w.state.vehicles[car.id].odometer)return row('summon:'+car.id,'car','召车到地库入口',car.name+' · 体育馆北门')
       }
     }
-    if(a.returnPoint&&!a.held&&!a.riding&&!a.seated&&!a.transition&&!w.state.football&&!w.actions.some(e=>e.zone)&&!this.tracker.mission)
+    if(a.returnPoint&&!a.held&&!ride&&!a.seated&&!a.transition&&!w.state.football&&!w.actions.some(e=>e.zone)&&!this.tracker.mission)
       return row('back','revert','回到上次位置','快速返回')
     const focus=this.tracker.mission??this.tracker.missions()[0]
-    if(focus&&!a.righting&&!a.transition&&!a.seated&&!a.riding&&!w.state.badminton&&!w.challenge)
+    if(focus&&!a.righting&&!a.transition&&!a.seated&&!ride&&!w.state.badminton&&!w.challenge)
       return taskShortcut(w,focus)
     const quick=w.actions.find(e=>e.zone)??(w.rides.length?null:w.actions[0])
     const pending=a.destination?w.targetName(a.destination):null
@@ -349,9 +350,9 @@ export class Phone{
     if(a.righting)next=row('cancel','close','松手',w.defs.get(a.righting.id)!.name)
     else if(a.transition)next=row('cancel','close','取消动作','回到开始动作的位置')
     else if(a.seated)next=row('stand','up',w.defs.get(a.seated.host)?.ride?'下车':'从座位起身',w.defs.get(a.seated.host)!.name)
-    else if(a.riding){
-      const vehicle=w.defs.get(a.riding)!,cart=vehicle.ride?.cart
-      next=row('use',cart?'cart':'bike',w.state.vehicles[a.riding].cartSeat?'下车':cart?'松开推车':'下车',vehicle.name+' · '+(Math.abs(w.state.vehicles[a.riding].speed)*3.6).toFixed(0)+' km/h')
+    else if(ride){
+      const vehicle=w.defs.get(ride)!,cart=vehicle.ride?.cart,v=w.state.vehicles[ride]
+      next=row('use',cart?'cart':'bike',v.cartSeat?'下车':cart?'松开推车':'下车',vehicle.name+' · '+(Math.abs(motor?.speed??v.speed)*3.6).toFixed(0)+' km/h')
     }
     else if(w.state.badminton)next=row('dismiss','game','继续羽毛球单打',w.state.badminton.score.join('  ∶  '))
     else if(w.challenge){
@@ -374,7 +375,7 @@ export class Phone{
       football.host&&!football.canAsk?row('mark:'+football.host,'ball','找'+w.targetName(football.host)+'约球','队员在球门旁 · 导航'):
       row('football:invite','ball','约场球','五人制 · 你和四位同学组队')
     const court=w.courtPartner
-    if(court&&!a.riding&&!a.seated&&!a.held&&!a.transition&&!w.state.badminton&&!w.challenge)
+    if(court&&!ride&&!a.seated&&!a.held&&!a.transition&&!w.state.badminton&&!w.challenge)
       next='<div class="local-games">'+next+row('badminton:'+court.id,'game','约羽毛球','练习 · 友谊 · 挑战')+'</div>'
     return next
   }
@@ -538,12 +539,12 @@ export class Phone{
     this.syncDisplay()
   }
   garage(){
-    const ride=this.w.actor.riding
+    const ride=this.w.actor.riding??this.w.movement?.driver?.()?.id
     const drive=ride&&!this.w.defs.get(ride)?.ride?.cart
     return (drive?this.drivingTools():'')+this.fleet.html()
   }
   rideReset(){
-    const id=this.w.actor.riding,vehicle=id&&this.w.defs.get(id)
+    const id=this.w.actor.riding??this.w.movement?.driver?.()?.id,vehicle=id&&this.w.defs.get(id)
     if(!vehicle)return row('dismiss','back','返回游戏')
     const tow=this.w.state.collection
     const tail=tow?.owner===id&&tow.train.length?'拖挂的桶会留在原地。':''
@@ -622,8 +623,12 @@ export class Phone{
   }
   help(){
     const touch=this.view.compact
-    const tips=touch?[['轻触画面','唤回操作按钮'],['左手摇杆','推到边缘冲刺'],['六一足球','球旁点踢球，单练可选点球和任意球。找球门旁的阿潘约赛，开场点传球。按住射门时用摇杆选角度'],['右侧滑动','环顾四周'],['交互','靠近车辆、座椅或物件'],['长按投出','绿区松手'],['抱稳 / 运球','运球时点换手可变向'],['车筐','拿球或餐袋靠近筐口，轻触放入或取回'],['推车','左右转向，推到边缘快跑。空筐可坐进车，向前蹬地，向后脚刹'],['转向','搬运时旋转 90°'],['下车','行驶中也可离车'],['左索 / 右索','长按对应手，可两手同时牵引。松开单手换点，或点接索']]:
-    [['W A S D','步行或驾驶'],['T','步行 / 小跑，记住选择'],['Ctrl / N','蹲下或起身'],['移动鼠标','点击画面或开始走动后环顾四周'],['Shift / 空格','冲刺 / 跳跃或刹车'],['水中 Q / 空格','按住下潜 / 上浮，松开自然浮起'],['E / F','坐下起身、拿放物件、上下车'],['车筐','拿球或餐袋靠近筐口按 E 放入'],['购物车','E 推车或松手，Shift 推跑。空筐按 F 坐入，W 蹬地，A / D 拖脚转向，S 脚刹，停稳后再按 S 倒蹬'],['G','搬长凳、放下物件、从车筐取球'],['X','取消当前动作'],['长按左键 / 回车','蓄力，松开投出'],['持球 R / Q','运球或抱稳 / 换手'],['搬运 Q / R','旋转手中物件'],['双腕飞索','按住左键、右键分别牵引，松开对应手'],['连续接索','按住 Q，转向后按空格或左键接索'],['空中转向','A / D 转向，W 收索，S 放索。双索时按空格一起松开'],['B','回球或按车铃'],['六一足球','球旁按 1 单练，再按 2 练点球、3 练任意球。门边找阿潘约赛，开球按短传。T 切换键位'],['经典键位','方向键跑位，E 冲刺，S 短传或要球，W 直塞，A 高传，D 射门或抢断'],['校园键位','WASD 跑位，Shift 冲刺，J 短传或要球，I 直塞，O 高传，K 射门或抢断。也能用 E、R 和左键'],['射门','按住蓄力，左右选角，松开出脚。Q 看球，B 练球时回球，X 离场'],['羽毛球','场边按 1 开局。J 或回车高远，R 轻吊，K 或 B 扣杀。A / D 选边，X 离场'],['C / 滚轮','切换视角 / 拉近拉远'],['P / M','手机 / 地图'],['Tab / Shift + Tab','切换本地角色，未导入时切换服装'],['I / O','沿导航自动驾驶 / 电影跟拍。转向、油门或刹车接管，O 退出跟拍'],['Z','显示或隐藏小地图'],['Esc / L','释放鼠标，点击画面重新进入'],['U / F3','隐藏界面 / 碰撞调试']]
+    const tips=touch?[['轻触画面','唤回操作按钮'],['左手摇杆','推到边缘冲刺'],['六一足球','球旁点踢球，单练可选点球和任意球。找球门旁的阿潘约赛，开场点传球。按住射门时用摇杆选角度'],['右侧滑动','环顾四周'],['空手 · 点按画面','轻点出拳，连点接招，长按松开踢腿'],['交互','靠近车辆、座椅或物件'],['长按投出','绿区松手'],['抱稳 / 运球','运球时点换手可变向'],['车筐','拿球或餐袋靠近筐口，轻触放入或取回'],['推车','左右转向，推到边缘快跑。空筐可坐进车，向前蹬地，向后脚刹'],['转向','搬运时旋转 90°'],['下车','行驶中也可离车'],['左索 / 右索','长按对应手，可两手同时牵引。松开单手换点，或点接索']]:
+    [['W A S D','步行或驾驶'],['T','步行 / 小跑，记住选择'],['Ctrl / N','蹲下或起身'],['移动鼠标','点击画面或开始走动后环顾四周'],['Shift / 空格','冲刺 / 跳跃或刹车'],['空手 · 鼠标','左键出拳，连点接招，轻点右键踢腿'],['按住右键','锁定前方的人，A / D 绕行，S 后撤，空格闪避'],['水中 Q / 空格','按住下潜 / 上浮，松开自然浮起'],['E / F','坐下起身、拿放物件、上下车'],['小巴手咪','接管驾驶位后按住 K 发话，松开复位。仅车内灯光反馈'],['车筐','拿球或餐袋靠近筐口按 E 放入'],['购物车','E 推车或松手，Shift 推跑。空筐按 F 坐入，W 蹬地，A / D 拖脚转向，S 脚刹，停稳后再按 S 倒蹬'],['G','搬长凳、放下物件、从车筐取球'],['X','取消当前动作'],['长按左键 / 回车','蓄力，松开投出'],['持球 R / Q','运球或抱稳 / 换手'],['搬运 Q / R','旋转手中物件'],['双腕飞索','按住左键、右键分别牵引，松开对应手'],['连续接索','按住 Q，转向后按空格或左键接索'],['空中转向','A / D 转向，W 收索，S 放索。双索时按空格一起松开'],['B','回球或按车铃'],['六一足球','球旁按 1 单练，再按 2 练点球、3 练任意球。门边找阿潘约赛，开球按短传。T 切换键位'],['经典键位','方向键跑位，E 冲刺，S 短传或要球，W 直塞，A 高传，D 射门或抢断'],['校园键位','WASD 跑位，Shift 冲刺，J 短传或要球，I 直塞，O 高传，K 射门或抢断。也能用 E、R 和左键'],['射门','按住蓄力，左右选角，松开出脚。Q 看球，B 练球时回球，X 离场'],['羽毛球','场边按 1 开局。J 或回车高远，R 轻吊，K 或 B 扣杀。A / D 选边，X 离场'],['C / 滚轮','切换视角 / 拉近拉远'],['P / M','手机 / 地图'],['Tab / Shift + Tab','切换本地角色，未导入时切换服装'],['I / O','沿导航自动驾驶 / 电影跟拍。转向、油门或刹车接管，O 退出跟拍'],['Z','显示或隐藏小地图'],['Esc / L','释放鼠标，点击画面重新进入'],['U / F3','隐藏界面 / 碰撞调试']]
+    if(this.w.movement){
+      if(touch)tips.splice(2,0,['攀爬','朝边沿点跳跃。抓稳后点攀上，或点松手落地'])
+      else tips.splice(5,0,['攀爬','面向边沿按空格。抓稳后再按空格攀上，按 N 松手'])
+    }
     const pad=[['左 / 右摇杆','移动 / 环顾，按左摇杆蹲下'],['A / X','按住跑 / 跳跃，水中 X 上浮、按左摇杆下潜'],
       ['Y / B','交互、上下车 / 取消'],['→ / ↓','其他互动 / 搬起或放下'],['RT / LT','油门 / 减速，停稳后倒车'],
       ['RB / 左摇杆按下','手刹 / 鸣笛'],['驾驶 → / ←','自动驾驶 / 电影跟拍'],['视图 / 菜单','切换视角 / 地图，按住右摇杆回看'],
@@ -683,7 +688,7 @@ export class Phone{
       row('minimap','locate','小地图',view.compact?'':'Z',tag(this.minimap?'显示':'隐藏'))+
       row('interface','eye','界面提示','',tag(this.guided?'完整':'沉浸'))+
       row('help','keys','操作指南')+row('worlds','compass','选择世界')+
-      (this.w.actor.riding?row('ride-reset','undo','重置车辆'):row('recover','undo','回到安全位置'))+
+      (this.w.actor.riding||this.w.movement?.driver?.()?row('ride-reset','undo','重置车辆'):row('recover','undo','回到安全位置'))+
       row('inspect','axes','查看碰撞和性能')
   }
 }

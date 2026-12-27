@@ -23,6 +23,58 @@ function chassis(patch:Partial<RoomVehicle>={}):RoomVehicle{
 function close(a:Vec,b:Vec,eps=.0002){
   assert.ok(dist(a,b)<eps,JSON.stringify({a,b}))
 }
+
+test('a fitted driver saves a normal live ride without switching the current physics owner',()=>{
+  const w=new World(campus)
+  try{
+    let loaded=0
+    w.movement={
+      vehicle:()=>blue,driver:()=>({id:blue,speed:1.85,steer:.18}),riding:()=>({phase:'riding',speed:1.85}),
+      restored:()=>{loaded++},tick:()=>[0,0,0]
+    }
+    const initial=[...w.actor.p] as Vec
+    const save=w.save()
+    assert.equal(w.actor.riding,null)
+    assert.equal(w.state.vehicles[blue].speed,0)
+    close(w.actor.p,initial)
+    assert.equal(w.describeActor().control,'vehicle')
+    assert.equal(w.space.navigation.driverId,blue)
+    assert.equal(w.space.navigation.mode,'ride')
+    assert.equal(save.state.actor.riding,blue)
+    assert.equal(save.state.vehicles[blue].speed,1.85)
+    assert.equal(save.state.vehicles[blue].steer,.18)
+    assert(dist(save.state.actor.p,save.objects[blue].p)<2)
+    w.load(save)
+    assert.equal(loaded,1)
+    assert.equal(w.actor.riding,blue)
+    assert.equal(w.state.vehicles[blue].speed,1.85)
+  }finally{w.dispose()}
+})
+test('the fitted motor reports mount, interrupted exit and parking only on completed transitions',()=>{
+  const w=new World(campus)
+  try{
+    let driving=false,changing=true
+    w.movement={
+      vehicle:()=>blue,driver:()=>driving?{id:blue,speed:0,steer:0}:undefined,
+      riding:()=>({phase:changing?'transfer':driving?'riding':'parked',speed:0}),
+      transfer:()=>changing?{id:blue,side:1,duration:43,kind:driving?'dismount':'mount'}:undefined,
+      tick:()=>[0,0,0]
+    }
+    w.step();w.step()
+    driving=true;changing=false;w.step()
+    changing=true;w.step()
+    changing=false;w.step()
+    changing=true;w.step()
+    driving=false;changing=false;w.step()
+    const events=w.events.since().events.filter(e=>e.type.startsWith('transfer.')||
+      e.type==='vehicle.mounted'||e.type==='vehicle.parked'||e.type==='vehicle.dismounted')
+    assert.deepEqual(events.map(e=>e.type),[
+      'transfer.started','vehicle.mounted','transfer.started','transfer.cancelled',
+      'transfer.started','vehicle.dismounted','vehicle.parked'
+    ])
+  }finally{w.dispose()}
+})
+
 test('room vehicle history crosses ±pi and a wheel wrap but never blends between teleports or drivers',()=>{
   const a=chassis({yaw:3.12,crank:-3.1,travel:9999.7,speed:12})
   const b=chassis({yaw:-3.13,crank:3.13,travel:.3,p:[99,.111,477],speed:12})

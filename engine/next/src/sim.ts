@@ -1,17 +1,20 @@
 // SPDX-License-Identifier: MIT
-import {availability,approachSeat,seatName} from './fleet/access'
+import {availability,approachSeat,seatName,stepOffSpace} from './fleet/access'
+import {HZ} from '../../src/kernel/protocol'
+import {helmetBike,scooterClock,placeScooter} from './fleet/helmet'
 import {rider,seconds} from './fleet/rider'
 import type {Mount} from './fleet/schema'
 import {rig} from './hardpoints'
 import {Doors} from './doors'
 import {DoorPush} from './handle'
 import {Motor,step as dt} from './drive'
-import {controlDescent,detect,stepTraverse,type Traverse} from './traversal'
+import {controlDescent,detect,shoreExit,stepTraverse,type Traverse} from './traversal'
 import {Ground,off,local,dist,clamp,delta,approach,type P,type XZ} from './ground'
 import {site,h,seats as furniture,waypoints} from './court'
+import {gatherForJump,needsCatch,launchSpeed,gravity} from './flight'
 import {pace,steer,ease,type Dimensions} from './locomotion'
 import {Stride} from './stride'
-import {canStepOff,boardingStep,board,aperture,stancePoint} from './boarding'
+import {canStepOff,boardingTiming,boardingStep,board,aperture,stancePoint} from './boarding'
 import {Chauffeur} from './chauffeur'
 import {Passenger} from './passenger'
 import {Mind,type Intent} from './mind'
@@ -23,18 +26,19 @@ const blend=(a:number,b:number,t:number)=>a+(b-a)*t
 const smooth=(v:number)=>clamp(v)**2*(3-2*clamp(v))
 const direction=(a:XZ,b:XZ)=>Math.atan2(b.x-a.x,b.z-a.z)
 const mix=(a:P,b:P,t:number)=>({x:blend(a.x,b.x,t),y:blend(a.y,b.y,t),z:blend(a.z,b.z,t)})
-type Trip={initial?:number,keepOpen?:boolean,bail?:boolean,blocked?:number,start:P,end:P,progress:number,enter:boolean,angle:number}
+type Trip={scooter?:ReturnType<typeof scooterClock>,initial?:number,keepOpen?:boolean,driveInput?:XZ,walkTime?:number,bail?:boolean,blocked?:number,start:P,end:P,progress:number,enter:boolean,angle:number}
 type Seat=typeof furniture[number]
 export type Input={move:number,left:number,yaw:number,run:boolean,brake:boolean,actions:string[]}
 export const blank=():Input=>({move:0,left:0,yaw:0,run:false,brake:false,actions:[]})
 export class Person{
  dimensions?:Dimensions
  get scale(){return this.id?1-.033+(this.id*7%11)*.012:1}
+ support=1;helmet?:string
  y=h;vx=0;vz=0;vy=0;speed=0;travel=0;turn=0;look=0
  crouch=0;low=false;standPending=false;grounded=true;air=0;wave=0;kick=0;carry=0;vault=0;sit=0
  crouchPhase=0;windup=0
  pressing=0;falling=0;touch=0;departure=0;nextFoot=0
- takeoff?:number
+ takeoff?:number;runout=false;jumpFoot:0|1=0;nextJump:0|1=0
  descent?:{floor:number,treadAxis?:number}
  canCatch=false
  stride=new Stride();pause=0;landing=0;prepare=0;edge=0;clock=0;request=0
@@ -60,15 +64,17 @@ export class Game{
  guest=new Passenger(this)
  chauffeur=new Chauffeur(this)
  doors:Doors
+ get deck(){return this.g.deck}
  shutting?:DoorPush
  residents:()=>Person[]=()=>[]
  walkers(){
-   return this.practice?this.others.filter(a=>!(a===this.chauffeur.driver&&this.chauffeur.occupied||a===this.guest.guest&&this.guest.occupied)):this.residents()
+   return this.practice?this.others.filter(a=>!(a===this.chauffeur.driver&&this.chauffeur.occupied||a===this.guest.guest&&this.guest.occupied)):this.g.live?.people??this.residents()
  }
  vehicleId?:string
- parked?:{id:string,label:string,rear:boolean,driver:boolean}
+ parked?:{id:string,label:string,rear:boolean,driver:boolean,kind?:Mount['kind']}
  get mount(){return this.car.mount}
  select(car:Motor,doors:Doors,id?:string){
+   this.deck.clear(this.g)
    this.car=car;this.doors=doors;this.vehicleId=id
    this.side=1;this.rear=false;this.chosen=0;this.preferred=-1
    this.lastCar={x:car.x,y:car.y,z:car.z,yaw:car.yaw}
@@ -81,10 +87,12 @@ export class Game{
  preferred=-1
  rear=false
  fx(k:string,x:number,z:number){this.sound(k,x,z)}
+ private crashAt=-100
  tick=0;time=0;ride=false;trip?:Trip;side=1;horn=0;buffer=0
  events:{tick:number,name:string,who:number}[]=[]
  lastCar={x:this.car.x,z:this.car.z,y:h,yaw:this.car.yaw}
  constructor(public g:Ground,private sound:Sound=()=>{},mount?:Mount,readonly practice=true){
+   this.deck.clear(g)
    this.others=practice?site.pupils.map(([x,z,a],i)=>new Person(i+1,x,z,a)):[]
    this.seats=practice?furniture.map(s=>({...s})):[]
    if(mount){
@@ -110,6 +118,7 @@ export class Game{
  get onBoard(){return !!this.trip||this.ride}
  get seatIndex(){return this.mount?this.chosen:(this.rear?2:0)+(this.side<0?1:0)}
  get seatPoint(){
+   if(helmetBike(this.mount))return this.car.at(0,0,0)
    const [x,y,z]=(this.mount??rig).seats[this.seatIndex].hip
    return this.car.at(x,y-seatHipY,z)
  }
@@ -172,22 +181,38 @@ export class Game{
  nearbySeat(a:Person){
    return this.seats.find(s=>s.free&&dist(a,s)<1.33&&Math.abs(a.y-h)<.31&&local(s,s.yaw,a).z>.09)
  }
- hint(){
-   const p=this.p
-   if(this.shutting)return '取消'
-   if(p.climb)return p.climb.phase==='hang'?'攀上':'取消'
-   if(this.trip)return '取消'
-   if(this.ride)return this.exit(this.side,this.rear,this.chosen)?'下车':'门受阻'
-   if(p.seat)return '起身'
-   if(this.ball.held)return '放球'
-   if(this.parked)return this.parked.label
-   if(this.canEnter(p))return this.mount?seatName(this.mount,0):'驾驶'
-   if(this.canEnter(p,true))return this.mount?seatName(this.mount,this.passengerIndex(p)):'后排'
-   if(this.nearbySeat(p))return '坐下'
-   if(this.reachable(p))return '抱球'
-   return '招手'
+ private dismount(){
+   const side=this.side,end=this.exit(side,this.rear,this.chosen)
+   if(!helmetBike(this.mount))return end&&{side,end}
+   const people=this.walkers()
+   if(end&&stepOffSpace(this.g,this.car,end,side,people))return {side,end}
+   const other=this.exit(-side,this.rear,this.chosen)
+   if(other&&stepOffSpace(this.g,this.car,other,-side,people))return {side:-side,end:other}
  }
- interact(rear=false){
+ // Sample door clearance once per candidate, not once per HUD button.
+ // Input still rechecks the actual route at the instant of boarding.
+ prompt():{label:string,boarding?:boolean,passenger?:string,cycle?:boolean}{
+   const p=this.p
+   if(this.shutting||this.trip)return {label:'取消'}
+   if(p.climb)return {label:p.climb.phase==='hang'?'攀上':'取消'}
+   if(this.ride)return {label:this.dismount()?'下车':'门受阻'}
+   if(p.seat)return {label:'起身'}
+   if(this.ball.held)return {label:'放球'}
+   if(this.parked){
+     const {driver,rear,label}=this.parked
+     return {label,boarding:true,passenger:driver&&rear?'乘车':undefined}
+   }
+   if(p.grounded&&!p.prepare&&!p.kick){
+     const m=this.mount,driver=this.canEnter(p),seats=m?this.choices(p):[]
+     const pick=seats.includes(this.preferred)?this.preferred:seats[0]
+     const passenger=m?pick===undefined?undefined:seatName(m,pick):this.canEnter(p,true)?'后排':undefined
+     if(driver||passenger)return {boarding:true,cycle:seats.length>1,
+       label:driver?m?seatName(m,0):'驾驶':passenger!,passenger:driver?passenger:undefined}
+   }
+   return {label:this.nearbySeat(p)?'坐下':this.reachable(p)?'抱球':''}
+ }
+ hint(){return this.prompt().label}
+ interact(rear=false,driving?:Pick<Input,'left'|'move'>){
    const a=this.p
    if(this.shutting){this.shutting=undefined;return}
    if(a.climb){if(a.climb.phase==='hang')a.pull=true;else a.drop=true;return}
@@ -196,9 +221,16 @@ export class Game{
      this.event('transfer.interrupt');return
    }
    if(this.ride){
-     const end=this.exit(this.side,this.rear,this.chosen)
-     if(!end){this.event('exit.blocked');return}
-     this.trip={start:end,end,progress:1,enter:false,angle:this.car.yaw,bail:Math.abs(this.car.speed)>3}
+     const spot=this.dismount()
+     if(!spot){this.event('exit.blocked');return}
+     const {side,end}=spot
+     const swap=side!==this.side
+     this.side=side
+     // Record only the input accompanying the dismount request. A fresh
+     // step after a scripted or touch release is already walking input.
+     const driveInput=driving&&Math.hypot(driving.left,driving.move)>.22?{x:driving.left,z:driving.move}:undefined
+     this.trip={start:end,end,progress:1,enter:false,angle:this.car.yaw,bail:Math.abs(this.car.speed)>3,driveInput}
+     if(helmetBike(this.mount))this.trip.scooter=scooterClock(this,swap)
      return
    }
    if(a.seat){a.up=true;return}
@@ -213,6 +245,7 @@ export class Game{
        this.side=Math.sign(local(this.car,this.car.yaw,door).x)||1
      }
      this.trip={start:a.point(),end:door,progress:0,enter:true,angle:a.yaw,initial:this.doors.angle(this.seatIndex),keepOpen:this.doors.angle(this.seatIndex)>.001}
+     if(helmetBike(this.mount))this.trip.scooter=scooterClock(this)
      this.car.door=this.doors.angle(this.seatIndex)
      a.low=a.standPending=false;a.kick=0;a.wave=0;a.vx=a.vz=0
      return
@@ -223,24 +256,54 @@ export class Game{
    if(this.reachable(a)){
      this.ball.held=true;a.kick=0;a.wave=0
      this.event('ball.take')
-   }else a.wave=.001
+   }
+ }
+ // The keys that stopped or steered the car are not a request to
+ // abandon its door. Wait for neutral or a deliberate change of heading.
+ private walkAway(i:Input){
+   const f=this.trip!
+   if(!this.hinged||!this.ride||f.enter||f.bail)return false
+   const length=Math.hypot(i.left,i.move)
+   const held=f.driveInput
+   if(held&&length>.22&&(held.x*i.left+held.z*i.move)>.55*Math.hypot(held.x,held.z)*length)return false
+   f.driveInput=undefined
+   return length>.52
+ }
+ private transferDuration(){
+   const f=this.trip!
+   return f.scooter?f.scooter.duration/HZ:this.mount?seconds(this.mount,this.chosen,f.start,f.end):
+     this.ride?(Math.abs(this.car.speed)>3?.56:1.03):1.16+dist(f.start,f.end)*.185
+ }
+ get transferTicks(){
+   const f=this.trip!
+   // Publish the same planned duration as the approach and door clock.
+   // A later obstruction can still reverse or extend a live transfer.
+   const duration=this.ride&&f.bail&&!f.scooter?.89:!this.mount||this.mount.kind==='car'?
+     boardingTiming(this.car,this.seatIndex,f.start,f.end,f.angle,this.ride,f.keepOpen).durations.reduce((a,b)=>a+b):
+     this.transferDuration()
+   return Math.round(duration*HZ)
  }
  transfer(walking=false){
    const f=this.trip!,a=this.p,c=this.car
-   const duration=this.mount?seconds(this.mount,this.chosen,f.start,f.end):this.ride?(Math.abs(c.speed)>3?.56:1.03):1.16+dist(f.start,f.end)*.185
+   const duration=this.transferDuration()
    const before=a.point(),oldDoor=c.door,oldSit=a.sit
    const salon=!this.mount||this.mount.kind==='car'
    const bail=this.ride&&!!f.bail
    const seat=this.seatIndex,previous=f.progress
-   if(salon&&!f.enter&&!bail&&walking&&previous>=.515)f.keepOpen=true
+   // Decide exactly when the door would start its return arc. A tap
+   // while swinging the legs out does not latch a future action.
+   if(salon&&!bail&&this.ride)f.walkTime=walking&&!f.enter?(f.walkTime??0)+dt:0
    f.progress=salon&&!bail?boardingStep(c,this.seatIndex,f.progress,f.start,f.end,f.angle,this.ride,f.enter,dt,f.keepOpen):
-     clamp(f.progress+(f.enter?1:-1)*dt/(bail?.89:duration))
+     clamp(f.progress+(f.enter?1:-1)*dt/(bail&&!f.scooter ? .89:duration))
    let t=f.progress
    const exit=this.exit(this.side,this.rear,this.chosen)
-   if(!f.enter&&!exit&&this.ride&&!bail){
+   const check=f.scooter&&this.ride&&!f.enter&&(!bail||previous>.68)
+   const crowded=check&&exit&&!stepOffSpace(this.g,c,exit,this.side,this.walkers(),previous*duration)
+   if(!f.enter&&this.ride&&(!exit&&(!bail||check)||crowded)){
      f.enter=true;f.progress=previous;this.event('exit.recheck');return
    }
    if(exit)f.end=exit
+   if(previous>.515&&t<=.515&&(f.walkTime??0)>=.15&&Math.abs(c.speed)<.5)f.keepOpen=true
    // Resume a partly completed manual push by opening the remaining arc
    // during the approach. A reversed approach retraces that same arc.
    const target=f.keepOpen&&f.initial!==undefined&&t<.515?
@@ -260,18 +323,23 @@ export class Game{
    f.blocked=0
    c.door=target
    this.doors.set(seat,target)
-   if(this.mount)rider(c,a,t,this.chosen,f.start,f.end,f.angle,this.ride,f.keepOpen)
+   if(f.scooter)placeScooter(this)
+   else if(this.mount)rider(c,a,t,this.chosen,f.start,f.end,f.angle,this.ride,f.keepOpen)
    else board(c,a,t,this.side,f.start,f.end,f.angle,this.ride,this.rear,f.keepOpen)
    if(salon&&t<=.30)this.approachCar(a,before,t)
    if(!this.mount||this.mount.seats[this.chosen].door!==undefined)this.doorSound(oldDoor,c.door,a)
    else if(oldSit<.65&&a.sit>=.65||oldSit>.65&&a.sit<=.65)this.sound(a.sit>oldSit?'mount':'stand',a.x,a.z)
    if(this.mount?.kind!=='bus')a.crouch=approach(a.crouch,0,.065)
-   if(salon&&this.ride&&!f.enter&&!bail&&f.keepOpen&&canStepOff(this.g,c,a,t))t=0
+   // Once both soles are planted and the wrist is clear, a new walking
+   // command can take over without finishing the automatic sidestep.
+   if(salon&&this.ride&&!f.enter&&!bail&&(f.keepOpen||walking&&t<=.241)&&canStepOff(this.g,c,a,t))t=0
    if(t===0||t===1){
      this.trip=undefined;c.door=0
      if(f.keepOpen&&t===0)this.event('door.leftOpen')
      const moving=this.ride&&t===0
      const cancelled=this.ride===(t===1)
+     if(f.scooter?.swap&&cancelled)this.side=-this.side
+     if(f.scooter&&!cancelled)a.helmet=t===0&&f.scooter.rolling!==undefined?this.vehicleId??this.mount!.id:undefined
      this.ride=t===1
      if(moving){
        const [x,,z]=this.ridingSeat.exit
@@ -280,6 +348,7 @@ export class Game{
        if(Math.abs(c.speed)>3){a.vy=1.6;a.grounded=false;a.y+=.08}
      }
      a.speed=0
+     if(!moving)a.vx=a.vz=0
      if(this.rear&&!cancelled)this.event(this.ride?'rear.enter':'rear.leave')
      if(!this.ride){this.rear=false;this.side=1;this.chosen=0;a.sit=0}
      this.event(cancelled?'transfer.cancel':this.ride?'car.enter':'car.leave')
@@ -311,6 +380,7 @@ export class Game{
    if(t<=.235&&isFinite(ground))a.y=ground
    const d=dist(a,before)
    a.speed=d/dt
+   a.vx=(a.x-before.x)/dt;a.vz=(a.z-before.z)/dt
    a.stride.advance(a,this.g,d,i=>this.footstep(a,i))
  }
  onFootfall?:(a:Person,i:number)=>void
@@ -414,10 +484,23 @@ export class Game{
  }
  jump(a:Person){
    const route=a.grounded&&!a.carry?detect(this.g,a,Math.hypot(a.intent.vx,a.intent.vz)>.25,'jump'):undefined
-   if(route)this.startTraverse(a,route)
-   else if(a.grounded){a.windup=a.speed>1?pace.leap:pace.jump;a.prepare=.001}
-   else this.liftOff(a)
+   const gather=a.grounded?gatherForJump(this.g,a,route):undefined
+   if(route&&!gather?.free)this.startTraverse(a,route)
+   else{
+     a.windup=gather?.duration??0
+     a.jumpFoot=a.stride.supportForJump(a,a.windup)
+     if(a.grounded)a.prepare=.001
+     else this.liftOff(a)
+   }
    a.low=a.standPending=false;a.request=0
+ }
+ leaveWater(heading:number,level:number,deliberate:boolean){
+   const p=this.p,route=shoreExit(this.g,p,heading,level,deliberate)
+   if(!route)return false
+   p.low=p.standPending=false
+   this.startTraverse(p,route)
+   this.event('water.exit.begin')
+   return true
  }
  private startTraverse(a:Person,route:Traverse){
    a.pressing=0;a.canCatch=false;a.prepare=a.windup=a.request=a.edge=0
@@ -427,14 +510,16 @@ export class Game{
    this.event(route.kind==='mount'?'vault':route.kind+'.begin',a.id)
  }
  liftOff(a:Person){
+   a.nextJump=a.jumpFoot?0:1
    a.takeoff=a.y;a.canCatch=true
    a.touch=a.falling=a.departure=a.landing=0
-   a.prepare=0;a.vy=5.48;a.grounded=false;a.edge=0
+   a.prepare=0;a.vy=launchSpeed;a.grounded=false;a.edge=0
    this.sound('jump',a.x,a.z,a.id?.38:.72)
    this.event('jump',a.id)
  }
  pushCar(a:Person){
    this.doors.push(a,this.g)
+   if(this.deck.present)return
    const c=this.car
    const width=this.mount?this.mount.width/2+.209:1.222,length=this.mount?this.mount.length/2+.217:2.73
    if(a.y>c.y+(this.mount?.height??1.33)||a.y<c.y-1.48)return
@@ -493,7 +578,7 @@ export class Game{
    if(a.climb)return
    if(a.canCatch&&!a.grounded&&!a.carry&&!a.kick&&!a.low&&a.vy> -3.4&&this.tick%3===0){
      const edge=detect(g,a,true,'jump')
-     if(edge){this.startTraverse(a,edge);return}
+     if(edge&&needsCatch(g,a,edge)){this.startTraverse(a,edge);return}
    }
    a.request-=dt;a.edge-=dt;a.pause-=dt
    steer(a,b,dt)
@@ -505,7 +590,7 @@ export class Game{
      if(a.kick>1){a.kick=0;a.clock=0}
    }
    const x=a.x,z=a.z
-   g.slide(a,a.vx*dt,a.vz*dt,height,a.grounded)
+   g.slide(a,a.vx*dt,a.vz*dt,height,a.grounded,.235,a===this.p?a:undefined)
    this.pushCar(a)
    for(const o of this.others.concat(this.p)){
      if(o===a||o===this.chauffeur.driver&&this.chauffeur.occupied||o===this.guest.guest&&this.guest.occupied||o===this.p&&this.onBoard||Math.abs(o.y-a.y)>1.42)continue
@@ -541,10 +626,28 @@ export class Game{
      const ceiling=g.world.castRay(new R.Ray({x:a.x,y:a.y+height-.08,z:a.z},{x:0,y:1,z:0}),a.vy*dt+.1,false)
      if(ceiling)a.vy=0
    }
-   const floor=g.floor(a.x,a.z,a.y+(a.grounded?.292:.06),4)
    const prev=a.grounded
-   a.vy-=dt*15.3
+   a.vy-=dt*gravity
    const y=a.y+dt*a.vy
+   let floor=g.floor(a.x,a.z,a.y+(prev?.292:.06),4)
+   if(!prev){
+     const next={x:a.x,y:a.vy<=0?Math.max(y,floor):y,z:a.z}
+     if(g.recoverSide(next,height,false)){
+       a.x=next.x;a.z=next.z
+       floor=g.floor(a.x,a.z,a.y+.06,4)
+     }
+   }
+   if(!a.landing){
+     // The near side of a small shelf needs a two-foot landing. Keep the
+     // lead knee only if the runner has input and a level stride ahead.
+     a.runout=false
+     if(!a.grounded&&a.canCatch&&a.vy<0&&a.speed>2.46&&!a.falling&&
+       Math.abs(floor-(a.takeoff??floor))<.32&&a.vx*a.intent.vx+a.vz*a.intent.vz>a.speed*.64){
+       const d=.54/a.speed,x=a.x+a.vx*d,z=a.z+a.vz*d
+       const top=g.floor(x,z,floor+.25,.55)
+       a.runout=Number.isFinite(top)&&Math.abs(top-floor)<.19&&g.safe({x,y:top,z})
+     }
+   }
    if(a.vy<=0&&(y<=floor||prev&&y<floor+.225)){
      if(!prev&&(a.vy< -2.5||a.canCatch&&a.vy<-.4)){
        this.sound('land',a.x,a.z,.6);a.landing=pace.land;this.event('land',a.id)
@@ -574,8 +677,9 @@ export class Game{
      a.place(a.last);a.vx=a.vz=a.vy=0;this.event('support.recover',a.id)
    }
  }
- step(i:Input){
+ step(i:Input,external=false){
    this.tick++;this.time=this.tick*dt
+   this.g.live?.begin(this)
    const p=this.p,c=this.car
    if(this.tick%10===1)this.refresh()
    for(const k of i.actions){
@@ -586,7 +690,7 @@ export class Game{
        }
        continue
      }
-     if(k==='use')this.interact()
+     if(k==='use')this.interact(false,i)
      if(k==='rear'&&!this.onBoard&&!p.seat&&!this.ball.held)this.interact(true)
      if(k==='invite'&&this.ride&&!this.trip&&this.companion)(this.rear?this.chauffeur:this.guest).toggle()
      if(k==='lights')c.lights=!c.lights
@@ -600,9 +704,9 @@ export class Game{
        else if(p.climb){p.drop=true;p.request=0;this.event(p.climb.kind==='ledge'?'ledge.cancel':'vault.cancel')}
        p.prepare=p.wave=p.kick=0
      }
-     if(k==='wave'){
+     if(k==='horn'||this.practice&&k==='wave'){
        if(this.ride&&!this.rear){this.horn=.7;this.sound('horn',c.x,c.z)}
-       else if(!p.carry)p.wave=.001
+       else if(this.practice&&k==='wave'&&!p.carry)p.wave=.001
      }
      if(this.onBoard)continue
      if(p.climb){
@@ -628,17 +732,27 @@ export class Game{
    else if(auto)c.drive(this.g,auto.move,auto.left,auto.brake,true)
    else c.drive(this.g,control?i.move:0,control?i.left:0,control&&i.brake,control,
      this.onBoard||this.shutting||this.guest.guest||this.chauffeur.driver?undefined:p)
-   if(c.impact>2){this.sound('crash',c.x,c.z);this.event('car.hit')}
+   if(c.impact>2){
+     if(this.tick-this.crashAt>15){this.sound('crash',c.x,c.z);this.event('car.hit')}
+     this.crashAt=this.tick
+   }
    if(c.grounded===c.wheels.length&&this.tick%24===0)this.lastCar={x:c.x,y:c.y,z:c.z,yaw:c.yaw}
    if(c.y<this.lastCar.y-10&&c.grounded===0){
      Object.assign(c,this.lastCar,{speed:0,vy:0,side:0});this.event('car.recover')
    }
+   // At road level the doors and contact shell own approach clearance.
+   // Fit the upper surface before a launch (including a launch from an
+   // adjacent step), keep it through touchdown and relinquish it on
+   // returning to the road. It must never block its own entry or exit.
+   const elevated=p.y>c.y+.284||!p.grounded||!!p.climb||p.request>0||!!p.prepare
+   this.deck.update(this.g,c,p,elevated&&!this.onBoard&&!this.shutting&&!external)
    p.carry=approach(p.carry,+this.ball.held,dt*5)
+   if(helmetBike(this.mount))p.support=approach(p.support,clamp((1.26-Math.abs(c.speed))/1.1),dt*3.8)
    const walking=Math.hypot(i.move,i.left)>.22
    if(this.shutting&&!this.shutting.advance(walking||!!p.kick||p.low||p.request>0))this.shutting=undefined
-   if(this.trip)this.transfer(walking)
+   if(this.trip)this.transfer(this.walkAway(i))
    else if(this.ride){p.place(this.seatPoint);p.yaw=c.yaw+this.riderYaw;p.sit=this.mount?.kind==='board'||this.mount?.kind==='cart'&&!this.rear?0:1;p.wave=0}
-   else if(!this.shutting){
+   else if(!this.shutting&&!external){
      const v=(p.low?pace.low:i.run?pace.run:pace.walk)/Math.max(1,Math.hypot(i.left,i.move))
      const vel=off({x:0,z:0},i.yaw,i.left*v,i.move*v)
      if(p.seat&&Math.hypot(i.left,i.move)>.25)p.up=true

@@ -10,9 +10,12 @@ import type {Facing} from '../systems/facing'
 import type {Origin,Fact} from './events'
 import {isPace,type Pace} from '../systems/clock'
 import {isClimate,isSeason,type Season,type Climate,type Weather} from '../systems/weather'
+// The courtyard car publishes a named skin, without a second saved rigid body.
+export const COURTYARD_CAR='@courtyard'
 export const REST_TICKS=5
 export const HZ=90,DT=1/HZ, HEIGHT=1.76, RADIUS=.29,EYE=1.61,G=9.81
 export type Cmd =
+ | {type:'melee';op:'attack'|'punch'|'kick'|'flop'}
  | {type:'rhythm';op:'play'|'previous'|'next'|'level'|'pause'|'resume'|'menu'|'exit'|'down'|'up';lane?:number}
  | {type:'tether';op:'cast'|'transfer'|'release';aim?:Vec;hand?:'left'|'right'}
  | {type:'visit';p:Vec;yaw:number;pitch?:number}
@@ -64,7 +67,7 @@ export type Transition={
   cabin?:true; column?:true; passenger?:true; swing?:number; cart?:true; inCart?:true; flank?:Vec
   /** Signed launch speed when leaving a moving support. A rider returning
    * with a helmet can skip the saddle pickup. */
-  rolling?:number; equipped?:boolean; personal?:true
+  rolling?:number; tip?:true; equipped?:boolean; personal?:true
   side:number; yaw:number; initialYaw:number; initialBody?:number; initialPitch:number; index:number; duration:number; cause?:number; reversing:boolean; blocked?:string
 }
 export type Occupancy={host:string;slot:string;yaw:number;height:number;depth:number}
@@ -74,6 +77,10 @@ export type Immersion={id:string;level:number;depth:number;swimming:boolean;subm
 export type Actor=Position & {flight?:import('../systems/tether').Flight;tether?:import('../systems/tether').Tether;stance?:Stance;stride?:number;water?:Immersion;preferred?:string;helmet?:string;v:Vec;facing?:Facing;grounded:boolean;held:string|null;riding:string|null;seated:Occupancy|null;transition:Transition|null;turn:number;
   device?:import('../systems/handheld').Handheld
   loading?:import('../systems/freight').Loading
+  /** Normalized two-wheel rider disturbance and the short recovery after separation. */
+  sway?:number
+  weave?:import('../systems/riderBalance').Weave
+  stumble?:{since:number;side:number;host:string}
   righting?:import('../systems/rightBike').LiftBike
   reach?:import('../systems/reach').Reach
   racket?:import('../systems/racketPractice').PortableRacket
@@ -100,6 +107,8 @@ export type TravelState={collection?:import('../systems/collection').Collection;
   footRun?:import('../systems/football/state').RunUp&{spot:Vec}
   footwork?:import('../systems/football/state').Kick
   social?:import('../systems/community/state').Social
+  melee?:import('../systems/melee').MeleeState
+  ragdoll?:import('../systems/melee').RagdollState
   parcel?:Parcel
   appearance?:Persona
   playerPortrait?:Portrait
@@ -110,6 +119,7 @@ export type TravelState={collection?:import('../systems/collection').Collection;
 export type Save={format:1;version:string;compatibility?:string;map:string;seq:number;state:TravelState;objects:Record<string,Pose>;transient?:{jam:number;blocked:string|null;impacts:Record<string,number>;ruleFault:string|null;causes?:Causes;parents?:Fact[]}}
 export const rest=():Motion=>({forward:0,right:0,sprint:false,brake:false})
 export const specs={
+  melee:{op:'melee-op'},
   rhythm:{op:'rhythm',lane:'pad?'},
   tether:{op:'tether',aim:'vec3?',hand:'side?'},
   crouch:{low:'boolean'},
@@ -142,7 +152,8 @@ export function checkCommand(cmd:unknown,debug=false):string|null{
     const ok=t==='id'?typeof v==='string'&&/^[a-z][.a-zA-Z0-9_-]{0,99}$/.test(key==='track'?v.replace(/^badminton:/,''):v)
       :t==='portrait'?v===null||isPortraitPatch(v)
       :t==='model'?models.some(m=>m===v):t==='outfit'?outfits.some(m=>m===v):t==='sha256'?digestId(v)
-       :t==='rhythm'?typeof v==='string'&&['play','previous','next','level','pause','resume','menu','exit','down','up'].includes(v)
+      :t==='rhythm'?typeof v==='string'&&['play','previous','next','level','pause','resume','menu','exit','down','up'].includes(v)
+      :t==='melee-op'?v==='attack'||v==='punch'||v==='kick'||v==='flop'
       :t==='pad'?typeof v==='number'&&Number.isInteger(v)&&v>=0&&v<8
       :t==='parcel-op'?v==='collect'||v==='cancel'
       :t==='pinSide'?pinSides.some(m=>m===v):t==='hat'?headwear.some(m=>m===v):t==='tint'?headColors.some(m=>m===v)

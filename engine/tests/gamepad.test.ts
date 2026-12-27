@@ -4,6 +4,7 @@ import test,{type TestContext} from 'node:test'
 import {button,PadReader,PadState,type PadDevice} from '../src/app/gamepad'
 import {Controls} from '../src/app/input'
 import type {View} from '../src/view/scene'
+import {ShuttleRadio} from '../src/view/vehicle/shuttleRadio'
 import type {World} from '../src/kernel/world'
 import {DT,rest,type Cmd} from '../src/kernel/protocol'
 
@@ -51,7 +52,7 @@ function setup(t:TestContext){
   const d=controller()
   let pads:PadDevice[]=[d]
   const win=new EventTarget()
-  const globals={window:win,document:Object.assign(new EventTarget(),{hasFocus:()=>true}),navigator:{getGamepads:()=>pads}}
+  const globals={window:win,HTMLElement:class {},document:Object.assign(new EventTarget(),{hasFocus:()=>true}),navigator:{getGamepads:()=>pads}}
   for(const [name,value] of Object.entries(globals)){
     const original=Object.getOwnPropertyDescriptor(globalThis,name)
     Object.defineProperty(globalThis,name,{value,configurable:true})
@@ -61,7 +62,7 @@ function setup(t:TestContext){
   const world={actor,defs:new Map([['basket',{tags:['basketball']}]]),state:{actor,vehicles:{bike:{yaw:0,speed:2}}},football:{context:()=>undefined},
     request:(cmd:Cmd)=>{log.push(cmd);if(cmd.type==='move')actor.motion={...rest(),...cmd}}}
   const log:Cmd[]=[],actions:string[]=[]
-  const view={renderer:{domElement:new EventTarget()},holding:false,lookBehind:false}
+  const view={shuttleRadio:new ShuttleRadio(),renderer:{domElement:new EventTarget()},holding:false,lookBehind:false}
   const c=new Controls(world as unknown as World,view as unknown as View)
   c.onAction=id=>actions.push(id)
   const frame=()=>{c.pollPad(DT);c.tick(DT)}
@@ -70,6 +71,74 @@ function setup(t:TestContext){
   const tap=(key:keyof typeof button)=>{press(key);press(key,0)}
   return {d,actor,world,view,frame,press,tap,actions,log,c,setPads:(next:PadDevice[])=>{pads=next}}
 }
+test('empty hands / the triggers strike once and have no melee action behind the wheel',t=>{
+  const {actor,press,frame,actions}=setup(t)
+  press('rt');frame();frame();press('rt',0);press('lt');press('lt',0)
+  assert.deepEqual(actions,['melee:attack','melee:kick'])
+  actor.riding='bike'
+  press('rt');press('rt',0);press('lt');press('lt',0)
+  assert.equal(actions.length,2)
+})
+
+test('empty hands / buffered inputs are distinct and a context change drops pending swings',t=>{
+  const {actor,c,world,frame,log}=setup(t)
+  const state=Object.assign(world.state,{tick:44})
+  for(let i=0;i<3;i++)c.queueStrike('attack')
+  frame()
+  assert.equal(log.filter(e=>e.type==='melee').length,1)
+  Object.assign(state,{melee:{kind:'punch',start:45}})
+  state.tick++;frame()
+  actor.riding='bike';frame()
+  actor.riding='';state.tick+=22;frame()
+  assert.equal(log.filter(e=>e.type==='melee').length,1)
+})
+
+test('the fitted driver consumes the existing triggers, right stick, brake and bell without a second world tick',t=>{
+  const {d,c,world,view,actions}=setup(t)
+  Object.assign(world,{movement:{driver:()=>({id:'bike',speed:2,steer:0})}})
+  const sample=()=>{
+    c.pollPad(DT)
+    return c.motionSample(true,1/60)
+  }
+  d.buttons[button.rt].value=.84
+  d.axes[0]=.54;d.axes[1]=.93;d.axes[2]=.8;d.axes[3]=-.5
+  const on=sample()
+  assert(on.x>.3&&on.y<-.8)
+  assert(on.dx>0&&on.dy<0)
+  d.axes.fill(0);d.buttons[button.rt].value=0
+  d.buttons[button.lt].value=1
+  d.buttons[button.rb].value=1
+  d.buttons[button.ls].value=1
+  const back=sample()
+  assert.equal(back.y,1)
+  assert.equal(back.dx,0)
+  assert(back.brake)
+  assert.deepEqual(actions,['bell'])
+  d.axes[2]=.9;d.buttons[button.rs].value=1
+  assert.equal(sample().dx,0)
+  assert.equal(view.lookBehind,true)
+  Object.assign(view,{phoneLens:{side:'rear',zoom:1}})
+  d.buttons[button.rs].value=0;sample()
+  const photo=sample()
+  assert.ok(photo.dx>0&&photo.y===0&&!photo.brake,'photo aiming consumes the stick but never the pedal')
+})
+test('B recalls equipment only during play, with the bell and racket still taking priority',t=>{
+  const {actor,world,actions,tap}=setup(t)
+  const key=()=>window.dispatchEvent(Object.assign(new Event('keydown'),{code:'KeyB'}))
+  key()
+  assert.deepEqual(actions,[])
+  let onCourt=false
+  Object.assign(world,{challenge:{item:'basket',zone:'court'},inside:(zone:string)=>onCourt&&zone==='court'})
+  Object.assign(world.state,{challenge:{}})
+  key();tap('a')
+  assert.deepEqual(actions,[])
+  onCourt=true
+  key();tap('a')
+  assert.deepEqual(actions,['serve','serve'])
+  actor.riding='bike';key()
+  actor.riding='';Object.assign(actor,{racket:'racket'});key()
+  assert.deepEqual(actions,['serve','serve','bell','smash'])
+})
 test('live controls route GTA-style actions through normal commands without keyboard events',t=>{
   const {d,actor,view,frame,press,actions,log,c,setPads}=setup(t)
   d.axes=[0,-1,.65,-.5]

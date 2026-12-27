@@ -51,8 +51,11 @@ const def=compile(loadSources('campus'),'campus'),w=new World(def,true),base=w.s
 const road=w.space.navigation.outdoor!
 // These routes return to outdoor roads. Indoor departures use the garage
 // aisle in fleet.ts and the full ramp and stair trip in arena-garage.test.ts.
+// Depot departures use scripts/inspection/hsdepot/ride.ts --from-grade.
+// Keep those bays in the inventory check alongside the indoor garage.
+const depot:Unit[]=read('content/vehicles/depot.json').units
 assert.deepEqual(def.entities.filter(e=>e.tags?.includes('shared')).map(e=>e.id).sort(),
-  [...units,...garageFleet()].map(u=>u.id).sort())
+  [...units,...garageFleet(),...depot].map(u=>u.id).sort())
 
 const faults=new Set(['actor.blocked','actor.recovered','actor.travelled','transfer.blocked','transfer.cancelled',
   'vehicle.impact','vehicle.scraped','command.rejected','vehicle.summoned'])

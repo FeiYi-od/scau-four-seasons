@@ -46,7 +46,7 @@ export class Garage{
       this.picked=choice
       this.recent.set(this.category(w.defs.get(choice)!),choice)
     }
-    this.selected=choice??a.riding??vehicle(a.seated?.host)??vehicle(a.transition?.host)??vehicle(a.righting?.id)??
+    this.selected=choice??a.riding??w.movement?.driver?.()?.id??vehicle(a.seated?.host)??vehicle(a.transition?.host)??vehicle(a.righting?.id)??
       vehicle(a.destination)??vehicle(a.arrivalAim?.id)??vehicle(w.focus()?.id)??vehicle(w.seatChoice()?.seat.host)??
       vehicle(a.preferred)??vehicle(this.picked)??vehicle(a.helmet)??localRide(w)
   }
@@ -151,7 +151,8 @@ export class Garage{
     const e=bikes.find(b=>b.id===this.selected)
     if(!e)return bikes.length?'<h3>附近暂无可用车辆</h3>'+pill('rides','menu','全部车辆'):'<h3>这个世界暂无车辆</h3>'
     const id=e.id,v=w.state.vehicles[id],p=w.position(id)
-    const riding=id===a.riding,near=typeof w.boarding(id)!=='string',range=dist(p,a.p)
+    const driver=a.riding??w.movement?.driver?.()?.id
+    const riding=id===driver,near=typeof w.boarding(id)!=='string',range=dist(p,a.p)
     const bay=w.def.id==='campus'&&!riding&&!v.speed&&!e.ride?.cart?parkedInBay(p,v.yaw,!e.ride?.cabin):undefined
     const place=esc(bay?'体育馆地库 · '+bay.code+' 车位':w.locality.at(p).name)
     const contents=w.basketContents(id)
@@ -159,7 +160,7 @@ export class Garage{
     const aboard=a.seated?.host===id
     const bus=v.service&&journey(id,v.service)
     const state=bus?bus.label:aboard?'乘坐中':riding?v.cartSeat?'坐在车筐里':cart?'推行中':e.ride?.cabin?'驾驶中':'骑行中':v.fall?v.fall.phase==='loose'?'滑动中':'已倒地':v.coast?'滑行中':near?'就在身边':range<2.75?'换侧靠近':'已停放'
-    const blocked=!!(a.riding||a.seated||a.transition||a.righting)
+    const blocked=!!(driver||a.seated||a.transition||a.righting)
     const action=aboard?pill('stand','up',bus?.action??'下车',true):riding?pill('use',cart?'cart':'garage',cart&&!v.cartSeat?'松手':'下车',true):
       blocked?'':bus&&(!near||bus.moving)?pill('shuttle','bus',bus.pickup||bus.hail?'查看行程':'呼叫小八',true):v.fall&&range<2.7?pill('right:'+id,'bike','扶起',true):near?pill('ride:'+id,cart?'cart':e.ride?.cabin?'car':'bike',cart?'推车':e.ride?.cabin?e.seat?'驾驶':'上车':'骑上',true):e.ride?.summon?pill('summon:'+id,'bell','召到身边',true):''
     const sit=cart&&near&&!blocked&&!contents.length?pill('cart-seat:'+id,'bench','坐进车'):

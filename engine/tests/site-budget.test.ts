@@ -83,6 +83,26 @@ test('Boot, travel and capture drains do not wait for another animation frame',a
   assert.equal(budget.metrics.uploads,1)
 })
 
+test('A venue can link behind the arrival cover without waiting for a frame, driver or discarded load',async()=>{
+  let links=0
+  const {root,frame,budget,fresh}=fixture(()=>{links++;return new Promise<void>(()=>{})})
+  const signal=new AbortController().signal
+  await budget.prepare(root,empty(),signal)
+  assert.equal(links,0,'ordinary sites retain the cold-start budget')
+  await budget.prepare(root,empty(),signal,true)
+  assert.equal(links,1)
+  await frame()
+  let finish!:()=>void
+  const travel=budget.drain(new Promise<void>(r=>{finish=r}))
+  await budget.prepare(root,empty(),signal,true)
+  assert.equal(links,2)
+  await assert.rejects(budget.prepare(root,empty(),AbortSignal.abort(),true),{name:'AbortError'})
+  assert.equal(links,2)
+  finish();await travel
+  assert.equal(budget.metrics.uploads,0)
+  fresh()
+})
+
 test('A heavy partition generator yields to a displayed frame and closes on cancellation',async()=>{
   const {root,frame,budget,fresh}=fixture(),a=new AbortController()
   let count=0,closed=false

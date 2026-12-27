@@ -55,13 +55,18 @@ export function presentGathering(el:HTMLElement,f:RoomFrame,id:string){
 }
 export function handoff(f:RoomFrame,id:string,p:Vec){
  const a=f.parcel
+ // A disconnected player keeps their position and bag, but cannot exchange it.
+ const signed=f.offer&&enrollment(f.offer)
+ const available=(v:RoomActor)=>v.mode==='foot'&&!v.bot&&v.team==null&&!f.missing?.includes(v.id)&&!signed?.includes(v.id)
+ if(!f.actors.some(v=>v.id===id&&available(v)))return
  const at=(point:Vec,r=4)=>Math.abs(p[1]-point[1])<1.9&&dist(p,point)<=r
  if(!a)return at(stops.west.point)?'take':undefined
  if(a.delivered)return
+ const offered=a.offerUntil!==undefined&&a.offerUntil>f.tick
  if(a.holder===id){
    if(a.accepted)return at(stops.steps.point)?'deliver':undefined
-   if(f.actors.some(v=>v.id!==id&&!v.bot&&v.team==null&&at(v.p,3)))return a.offerUntil?'waiting':'offer'
- }else if(a.offerUntil&&f.actors.some(v=>v.id===a.holder&&at(v.p,3)))return 'receive'
+   if(f.actors.some(v=>v.id!==id&&available(v)&&at(v.p,3)))return offered?'waiting':'offer'
+ }else if(offered&&f.actors.some(v=>v.id===a.holder&&available(v)&&at(v.p,3)))return 'receive'
 }
 export function parcelUI(f:RoomFrame,id:string,p:Vec){
  const a=f.parcel,local=handoff(f,id,p)
@@ -71,9 +76,8 @@ export function parcelUI(f:RoomFrame,id:string,p:Vec){
    action=local==='take'?btn('take','接过饭袋','wl-primary'):btn('west','去西园','wl-secondary')
  }else if(a.holder===id){
     if(!a.accepted){
-      const near=local==='offer'||local==='waiting'
-      label=a.offerUntil?'等身边的朋友接过饭袋':near?'把饭递给身边的朋友':'和朋友碰头，交给对方跑下一段'
-      action=near&&!a.offerUntil?btn('offer','递饭袋','wl-primary'):''
+      label=local==='waiting'?'等身边的朋友接过饭袋':local==='offer'?'把饭递给身边的朋友':'和朋友碰头，交给对方跑下一段'
+      action=local==='offer'?btn('offer','递饭袋','wl-primary'):''
     }else{
       const near=local==='deliver'
       label=near?'阿禾就在台阶旁边':'送到体育馆门口，交给阿禾'

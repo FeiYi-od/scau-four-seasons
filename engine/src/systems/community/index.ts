@@ -23,6 +23,7 @@ import {hear,lookAtPlayer,project,projectHeight} from './motion'
 import {referee} from './referee'
 import {arrive,depart,done,finish,play,registerContact,start} from './game'
 import {isResident,spawnSocial,type Emit,type Person,type Resident,type MatchDefinition,type Social} from './state'
+import {spent} from './impact'
 
 export class Community{
   readonly rows:Resident[]
@@ -118,7 +119,7 @@ export class Community{
     const w=this.w,s=w.state.social
     if(!s||s.match||s.intro)return 'nothing-in-reach'
     const e=w.defs.get(id)
-    if(!e||!isResident(e)||e.resident.kit)return 'nothing-in-reach'
+    if(!e||!isResident(e)||e.resident.kit||s.people[id].impact)return 'nothing-in-reach'
     if(s.reply?.story)return this.stories.respond(id,choice)
     const turn=s.reply?.aside
     if(turn&&(turn.step==='reply'||choice&&turn.step==='open')){
@@ -174,6 +175,14 @@ export class Community{
     if(receiving)this.errands.before(release)
     for(const e of this.neighbours){
       const id=e.id,m=s.people[id]
+      if(m.impact){
+        const r=m.impact
+        if(!spent(r,t)){project(w,id,m);continue}
+        if(r.response==='fall')this.emit('ragdoll.recovered',id,undefined,{duration:(t-r.at)/HZ},r.cause)
+        delete m.impact
+        projectHeight(w,id,m)
+        project(w,id,m)
+      }
       if(id===receiving){project(w,id,m);continue}
       if(q?.host===id)continue
       if(m.homeward&&returnToDuty(w,this.games.get(e.resident.offer!)!.scrimmage,m,this.emit))continue
@@ -289,7 +298,7 @@ export class Community{
     const l=s.coaching
     return [...this.stories.causes(),...this.errands.causes(),l?.cause,l?.feedback,l?.assessment.flight?.throwId,l?.assessment.last?.throwId,s.reply?.cause,s.match?.cause,s.match?.call?.cause,s.result?.cause,s.intro?.cause,s.intro?.handoff?.cause,s.intro?.handoff?.receipt,s.loan?.cause,s.intro?.partner?.cause,s.intro?.signalCause,s.intro?.assemblyCause,
       ...Object.values(s.match?.shots??{}).map(v=>v.cause),
-      ...Object.values(s.people).flatMap(m=>[m.heard?.cause,m.approach?.cause,m.handling?.cause,m.jump?.cause,m.lace?.cause,m.homeward]),...(s.contacts?.map(v=>v.cause)??[])]
+      ...Object.values(s.people).flatMap(m=>[m.heard?.cause,m.approach?.cause,m.handling?.cause,m.jump?.cause,m.lace?.cause,m.homeward,m.impact?.cause]),...(s.contacts?.map(v=>v.cause)??[])]
   }
   restore(next?:Social,tick=this.w.state.tick){
     if(!next)return

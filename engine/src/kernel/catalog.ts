@@ -30,6 +30,12 @@ const command=input('player','entity?','cmd')
 const stroke=physics('player','court','side','shot','reason','speed','player','opponent','rally')
 const seat=event('player','slot','host')
 export const catalog:Readonly<Record<string,Descriptor>>={
+  'melee.swing':input('player',undefined,'kind','side'),
+  'melee.hit':physics('player','target','kind','speed','impulse','at','dir','response'),
+  'melee.blocked':physics('player','target','kind','at'),
+  'melee.missed':physics('player',undefined,'kind'),
+  'ragdoll.started':physics('actor','source','speed','impulse','at','vel'),
+  'ragdoll.recovered':event('actor',undefined,'duration'),
   'rhythm.opened':event('player','cabinet','side'),
   'rhythm.selected':event('player','cabinet','song','side','mode'),
   'rhythm.started':event('player','cabinet','song','side','bpm','count','mode'),

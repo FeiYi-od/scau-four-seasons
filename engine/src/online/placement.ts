@@ -8,7 +8,7 @@ import type {RoomActor} from './types'
  * separate idle newcomers at the default spawn on their first room frame. */
 export function canSeparateOnJoin(w:World){
   const a=w.actor,s=w.state,q=s.social
-  if(!a.grounded||a.held||a.seated||a.riding||a.transition||a.tether||a.flight||a.loading||a.righting||
+  if(!a.grounded||w.movement?.handsBusy?.()||a.held||a.seated||a.riding||a.transition||a.tether||a.flight||a.loading||a.righting||
     a.returnPoint||a.destination||s.mission||s.challenge||s.badminton||s.football||s.training||
     q?.match||q?.intro||q?.reply||q?.coaching||q?.errands?.exchange)return false
   return dist(a.p,w.defs.get(w.def.spawn)!.p)<.68&&Math.hypot(...a.v)<.35

@@ -8,7 +8,8 @@ import {disposePigment,type Cage} from './atelier/cage'
 import {CoverMarks} from './communityFocus'
 import {HZ,type TravelState} from '../kernel/protocol'
 import {clamp,look,plane,wave} from '../kernel/math'
-import {drillRoster} from '../systems/football/state'
+import {drillRoster,type Roster} from '../systems/football/state'
+import type {Player} from '../content/pitch'
 import {cue as courtCue} from '../systems/courtMentor/cue'
 import {gripTime} from '../systems/errands/receipt'
 import {passTicks} from '../systems/community/habits'
@@ -18,16 +19,23 @@ import {players,teamAt} from '../systems/community/squads'
 import {boundPose,feet} from '../systems/community/bound'
 import {residentProp,type HandProp} from './handStories'
 import {ResidentView} from './residents'
+import {ResidentArrivals} from './residentPortrait'
 import {teamRows} from './pitch'
 import {ParticipantView,type Participant} from './participants'
 import {participantGround} from './participantsGround'
 import type {BodyRig} from './avatar/identity'
 import type {Offer} from './equipmentOffer'
 
+const fieldKit=({id,footballer:r}:Player)=>({
+  id,outfit:'court',face:r.face,team:r.team===0?'jade':'amber',appearance:r.appearance
+} as const)
+
 export class Neighbours{
   private sight=new Sightlines()
   warmSight?:(objects:Group)=>void
   private marks:CoverMarks
+  private arrivals?:ResidentArrivals
+  private assembly?:{field:Roster;rows:ReturnType<typeof fieldKit>[]}
   private local:ResidentView
   private participants:ParticipantView
   private floor=(p:Vec)=>this.w.physics.support(p,.25,.31)?.y
@@ -55,8 +63,9 @@ export class Neighbours{
     })
     this.marks=new CoverMarks(scene)
     this.grass=participantGround(w,scene)
-    this.local=new ResidentView(scene,player,compact,locals,atelier,bodies)
-    this.participants=new ParticipantView(scene,player,compact,atelier,bodies,w.defs)
+    this.arrivals=atelier&&new ResidentArrivals()
+    this.local=new ResidentView(scene,player,compact,locals,atelier,bodies,this.arrivals)
+    this.participants=new ParticipantView(scene,player,compact,atelier,bodies,w.defs,this.arrivals)
   }
   warm(compile:(objects:Group,map:Texture,loan?:string)=>void){
     // Entering via a pitch anchor should warm the people about to play,
@@ -65,9 +74,7 @@ export class Neighbours{
     if(field){
       const group=drillRoster(field,'free-kick')
       if(field.host&&!group.includes(field.host))group.unshift(field.host)
-      this.participants.warm(group.map(({id,footballer:r})=>({
-        id,outfit:'court',face:r.face,team:r.team===0?'jade':'amber',appearance:r.appearance
-      })),compile)
+      this.participants.warm(group.map(fieldKit),compile)
       return
     }
     const distance=(host:string)=>plane(this.w.actor.p,this.w.defs.get(host)!.p)
@@ -87,9 +94,19 @@ export class Neighbours{
   update(s:TravelState,dt:number,offer?:Offer,shared?:{resident?:{id:string;elapsed:number;face?:Vec};onPitch:boolean}){
     this.marks.frame(this.w,s)
     const q=s.social,t=s.tick,observer=s.actor.p,rows:Participant[]=[]
-    if(!shared?.onPitch)teamRows(this.w,s,rows)
+    this.arrivals?.begin(t)
+    if(!shared?.onPitch)teamRows(this.w,s,rows,this.arrivals?.scanning?this.participants:undefined)
     const sharedLine=shared?.resident
-    if(!q){this.participants.update(observer,t,dt,rows);return}
+    const match=s.football
+    if(this.arrivals&&!shared?.onPitch&&match&&!match.players.length&&
+        (match.phase==='invite'||match.phase==='gather')){
+      const field=this.w.football.current
+      if(field&&(this.arrivals.scanning||match.phase==='gather')){
+        if(this.assembly?.field!==field)this.assembly={field,rows:field.players.map(fieldKit)}
+        this.participants.assemble(this.assembly.rows,match.phase==='gather')
+      }
+    }else this.assembly=undefined
+    if(!q){this.participants.update(observer,t,dt,rows);this.arrivals?.end();return}
     const b=q.match
     this.local.update(observer,t,dt,q.reply?.id,q.people,q.reply?.tick)
     const game=q.transit?.id??q.intro?.id??b?.id
@@ -134,6 +151,7 @@ export class Neighbours{
       rows.push(row)
     }
     this.participants.update(observer,t,dt,rows)
+    this.arrivals?.end()
   }
   protect(s:TravelState,eye:Vector3,dt:number,first:boolean){
     this.sight.begin(dt,this.warmSight)
@@ -149,8 +167,12 @@ export class Neighbours{
     this.local.visitMounted(visit)
     this.participants.visitMounted(visit)
   }
+  getRig(id:string){
+    return this.local.getRig(id)??this.participants.getRig(id)
+  }
   restore(){this.sight.end()}
   dispose(){
+    this.arrivals?.dispose()
     this.sight.dispose()
     this.marks.dispose();this.local.dispose();this.participants.dispose()
     if(this.atelier)disposePigment(this.atelier)

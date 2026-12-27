@@ -2,6 +2,9 @@
 // Signed finish profiles apply to a particular export only. Keep positions,
 // plant identity, pick triangles and all author-owned material slots intact.
 import * as T from 'three'
+import {paint19} from '../../content/huashanNineteen'
+import {paintStreetTrees14} from '../../content/huashanFront14'
+import {walkPaint} from '../../content/huashanLakeWalk'
 import profiles from './treeProfiles.json'
 import type {SurfaceData} from '../../content/surface'
 import type {materials} from './materials'
@@ -19,6 +22,18 @@ export function trunkPaint(s:SurfaceData){
     }
   }
   s.saplings.forEach(({wash},i)=>{if(wash)heights.set(s.shape.trees+i,wash)})
+  if(s.west&&Math.abs(s.trees[8533*6]+1116.63)<.001&&Math.abs(s.trees[8533*6+2]+398.51)<.001)heights.set(8533,1.26)
+  // The two original lake-facing trunks in frames 4–6 retain their
+  // measured collars after the western kerb correction.
+  if(s.west)for(const [id,x,z,h] of [[16263,-1176.1,-396.782,1.24],[16265,-1169.12,-400.341,1.17]]){
+    if(Math.hypot(s.trees[id*6]-x,s.trees[id*6+2]-z)<.012)heights.set(id,h)
+  }
+  walkPaint(s,heights)
+  paint19(s,heights)
+  paintStreetTrees14(s,heights)
+  if(s.west)for(const [id,x,z,h] of [[8581,-1049.6,-332.72,1.23],[4602,-1036.18,-304.4,1.1],[4551,-1050.106,-316.144,1.19],[16268,-1057.934,-325.882,1.25],[16267,-1046.618,-309.604,1.17]]){
+    if(Math.hypot(s.trees[id*6]-x,s.trees[id*6+2]-z)<.03)heights.set(id,h)
+  }
   return heights
 }
 

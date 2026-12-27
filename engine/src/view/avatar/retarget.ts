@@ -8,6 +8,8 @@ import {checkWardrobe} from './wardrobe'
 import {portrait} from './portrait'
 import {campusPalms} from './palms'
 import {fitHipSkin,fitPelvis} from './hipSkin'
+import {fitTrouserKnees} from './trouserSkin'
+import {trouserVolume} from './trouserVolume'
 import {reflectionPose} from '../reflection'
 import {expressions,transformMorphs} from './expressions'
 import type {prepareMorphs} from './morphBudget'
@@ -214,6 +216,7 @@ export function adapt(file:GLTF,plan:ReturnType<typeof prepareMorphs>,automatic=
   root.name='local-avatar'
   const face=expressions(file,plan.face,plan.retained)
   const geometries:BufferGeometry[]=[]
+  const fabric:ReturnType<typeof trouserVolume>[]=[]
   const eyes:Array<NonNullable<ReturnType<typeof portrait>>>=[]
   const retire:Array<()=>void>=[]
   for(const source of input){
@@ -230,8 +233,12 @@ export function adapt(file:GLTF,plan:ReturnType<typeof prepareMorphs>,automatic=
       if(native)rigs.push(native)
       const covered=native?.coverage??shared?.weights(g)??weights(source,g,nearest)
       if(pelvis&&(source.name==='lower'||source.name==='outer'))fitHipSkin(g,pelvis)
+      if(pelvis&&source.name==='lower')fitTrouserKnees(g,skeleton.boneInverses)
       const skinned=new SkinnedMesh(g,source.material)
       skinned.bind(native?.skin??skeleton,new Matrix4())
+      // Allow a little more calf volume for the looser campus garments.
+      if(pelvis&&(source.name==='lower'||source.name==='outer')&&!source.morphTargetInfluences?.length)
+        fabric.push(trouserVolume(skinned,source.name==='lower'?.036:0))
       if(appearance?.part==='body'&&source.name==='head'&&!Array.isArray(skinned.material)){
         // The body atlas is shared. Inject the eye pass on the head only.
         const material=skinned.material.clone()
@@ -264,11 +271,14 @@ export function adapt(file:GLTF,plan:ReturnType<typeof prepareMorphs>,automatic=
     root,appearance,kind:skeleton?'skinned':'rigid',title:[label,...plan.warnings].join(' · '),
     warnings:plan.warnings,
     setExpression(state){face.setExpression(state);for(const eye of eyes)eye.setExpression(state)},
-    update(rig){
-      if(!skeleton||rig===live)return
-      live=rig
-      for(const armature of rigs)armature.driver=rig
-      for(const [i,part] of parts.entries())skeleton.bones[i]=rig[part]
+    update(rig,rim){
+      if(!skeleton)return
+      if(rig!==live){
+        live=rig
+        for(const armature of rigs)armature.driver=rig
+        for(const [i,part] of parts.entries())skeleton.bones[i]=rig[part]
+      }
+      for(const pose of fabric)pose(rim)
     },
     firstPerson(yes){for(const cut of cuts)cut(yes)},
     dispose(){

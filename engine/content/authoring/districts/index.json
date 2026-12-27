@@ -377,11 +377,11 @@
         "district.hs17.open",
         "district.hs17.mixed"
       ],
-      "source": "Qiongkura / scau-four-seasons #37 @ 34a9ed1 / src/districts/huashan/dorm_12_13/six.py",
-      "sha256": "f1fa92e575eb80f34683e451ae257ac6f8ee96be4678cc7ff8f766333decc7b2",
-      "glbSHA256": "d6780b1b1fb80223bd9b30718cef369e1c8c2583b333db331a400a6a0493b018",
-      "digest": "d0c77e8fddeff34372f6d2827126a79c4315e49b82a42338b2d27e09e38633f2",
-      "bytes": 349858,
+      "source": "Qiongkura / scau-four-seasons #37 @ 34a9ed1 / src/districts/huashan/dorm_12_13/six.py · engine/scripts/inspection/hs1113/gallery.py",
+      "sha256": "b727593414510cb17f22041c973389b329739f88d024d7e073fa833fd0404ebe",
+      "glbSHA256": "d836ee0058899b3a2c79d7109b8839342442a5c46af11b556b8c315f2c9e10a6",
+      "digest": "6b3bffd7b0021cab7d5e9f11ddea63230df4d1852c5d2ac82f5ab2f9f7b3d639",
+      "bytes": 358385,
       "objects": 7909,
       "status": "installed",
       "bounds": [

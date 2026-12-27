@@ -25,7 +25,7 @@ export class TurnSteps {
   lift=0
   sway=0
 
-  advance(phase:number|undefined,rate:number,weight:number,delta:number,dt:number,canPlant:boolean){
+  advance(phase:number|undefined,rate:number,weight:number,delta:number,dt:number,canPlant:boolean,splitStance=false){
     const prev=this.phase
     this.phase=phase
     if(phase===undefined||!canPlant||prev===undefined||phase<prev-1e-4||phase-prev>1.55*pi){
@@ -42,7 +42,9 @@ export class TurnSteps {
       if(!this.active||this.index!==index||this.returning){
         // Lead into the turn, then alternate legs. If a following turn
         // starts during the closing step, keep that foot airborne.
-        const side=(rate||delta)>0?-1:1
+        // The low idle rests on the front (left) shoe, with the right
+        // heel already raised. Close that split before changing support.
+        const side=splitStance?1:(rate||delta)>0?-1:1
         const resume=this.active&&this.returning
         this.moving=!this.active?side:resume?this.moving:-this.moving
         this.from=this.angle(this.moving)

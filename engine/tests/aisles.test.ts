@@ -52,6 +52,19 @@ test('aisles / third-party level paths cannot cross a wall, void or different fl
   assert.deepEqual(aisle(sealed,undefined,a,b),open)
 })
 
+test('aisles / clearance is a preference and never closes the only usable door',()=>{
+  const near=(gap:number)=>room([1,-1].map((side):Entity=>({
+    id:side===1?'lab.north':'lab.south',name:'隔断',p:[2,1,side*(3+gap/4)],
+    body:{mode:'fixed',shape:'box',size:[.4,2,6-gap/2]}
+  })))
+  for(const side of [1,-1]){
+    const a:Vec=[2-1.1*side,0,-.09],b:Vec=[2+1.1*side,0,-.09]
+    const line=aisle(near(.8),undefined,a,b)
+    assert(line&&line.every(q=>Math.abs(q[2])<.2))
+    assert.equal(aisle(near(.52),undefined,a,b),undefined)
+  }
+})
+
 test('aisles / archive routes reach the dining floor without warming contacts, gaps retain their evidence',()=>{
   const sources=loadSources('campus'),w=new World(compile(sources,'campus'))
   try{

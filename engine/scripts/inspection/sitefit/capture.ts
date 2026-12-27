@@ -18,6 +18,8 @@ import {groundBackdrop} from '../../../src/view/groundBackdrop'
 import {alignJoints} from '../../../src/view/joints'
 import {drape,allowance} from '../../../src/view/botany/ground'
 import {roadSurfaces} from '../../../src/view/roads'
+import {sportsWsp} from '../../../src/view/huashanSportsView'
+import {avenueWsp} from '../../../src/content/huashanSetback'
 import {pavingUnder} from '../../../src/view/botany/paving'
 import {openSync,writeFileSync,writeSync,closeSync,mkdirSync} from 'node:fs'
 import {join} from 'node:path'
@@ -32,6 +34,9 @@ if(author)assert(!args.includes('--source-road')&&!args.includes('--trial'))
 const w=Math.ceil((x1-x0)/step),h=Math.ceil((z1-z0)/step)
 assert.ok(out&&x1>x0&&z1>z0&&step>=.05&&w*h<3000000)
 const d=compile(loadSources('campus'),'campus'),s=surfaceFor(d)!,atlas=d.atlas!
+// Signed road edits address the original relief. Match the client's
+// ordering, then project the local survey on the fitted triangles.
+const survey=s.west?.survey??s
 const overlay=args.includes('--source-road')?undefined:roadSurfaces(atlas)
 // A mounted packet addresses the exact client ordinals, after the road,
 // track and curb passes. Keep the pre-fit source tape unmodified.
@@ -97,10 +102,10 @@ for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
       overlay?.stitch(key,chunk,part,position)
       if(rendered)s.alignRoad?.(position,ox,oy,oz,q)
       const relief=s.layers?.relief,box=ref.bounds
-      if(relief?.touches(box[4],box[6],box[7],box[9]))relief.render(s,position,ink,ox,oy,oz,q)
+      if(relief?.touches(box[4],box[6],box[7],box[9]))relief.render(survey,position,ink,ox,oy,oz,q)
       const backdrop=groundBackdrop(key,chunk,part,position,ink)
       const covered=pavingUnder(atlas,key,chunk)
-      const fit=backdrop??drape(s,position,ink,ox,oy,oz,q,budget,s.layers?.roadbed?.protect(key,chunk,covered)??covered)
+      const fit=backdrop??drape(survey,position,ink,ox,oy,oz,q,budget,s.layers?.roadbed?.protect(key,chunk,covered)??covered)
       if(!backdrop)budget-=fit.added
       if(rendered){
         const final=trackBed(key,chunk,part,fit)
@@ -118,8 +123,13 @@ for(const ref of pages.near((x0+x1)/2,(z0+z1)/2,Math.max(x1-x0,z1-z0)/2)){
     const panels=overlay?.fit(key,chunk,part,position,ink,parents)
     if(panels){position=panels.position;ink=panels.ink;parents=panels.parents}
     if(rendered&&!plan&&band<=1){
-      const fine=soilFans(s,key,chunk,fragment,part,position,ink,parents)
+      const fine=soilFans(survey,key,chunk,fragment,part,position,ink,parents)
       if(fine){position=fine.position;ink=fine.ink;parents=fine.parents}
+    }
+    if(rendered&&!plan&&s.west){
+      s.west.drape(position,ink,ox,oy,oz,q,band)
+      avenueWsp(position,ink,ox,oy,oz,q,material)
+      sportsWsp(s.west,position,ink,ox,oy,oz,q,material,band)
     }
     const n=position.length/9,index=grove?.indices(key,chunk,size,n-size)
     // The second-stage planting index is applied later in the renderer.
