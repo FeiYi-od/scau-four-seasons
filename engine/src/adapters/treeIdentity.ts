@@ -26,7 +26,10 @@ function index(s:SurfaceData){
   const found=cache.get(s)
   if(found)return found
   const origins=new Map<number,Move>(),moved=new Map<string,number>()
-  const street=streetTreeHistory(s)
+  const relief=s.layers?.relief
+  const street=[...streetTreeHistory(s),...(relief?.spec.entries?.trees??[]).map(v=>({
+    ...v,asset:relief!.entries!.sites.get(v.kind)!.host,sha256:relief!.file.sha256
+  }))]
   const surveyed=new Set(street.map(r=>r.tree))
   const older=new Map<number,string>()
   const add=(row:number,x:number,y:number,z:number,owner:string,source:string,frontage=false)=>{

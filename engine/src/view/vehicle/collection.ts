@@ -301,7 +301,7 @@ export function wheelieBin(green:boolean){
     b.box([s*.171,-.492,.163],[.074,.056,.094],paint,.016)
   }
   const lidPart=part()
-  // Build lid around hinge pivot (0, .455, -.29) so negative X rotation swings it open!
+  // Local origin at the rear hinge. The lid moves independently of any tow gear.
   lidPart.box([0,.443-.455,.29],[.578,.044,.59],rim,.018)
   lidPart.box([0,.479-.455,.29],[.581,.055,.6],paint,.022)
   lidPart.box([0,.51-.455,.29],[.428,.047,.421],rim,.022)
@@ -313,10 +313,33 @@ export function wheelieBin(green:boolean){
   const body=b.mesh('Bin'),front=label(green)
   front.position.set(0,.12,.293);front.rotation.x=.021
   root.add(body,lid,front)
+  lids.set(root,{lid,angle:0,velocity:0})
   for(const s of [-1,1]){
     const side=label(green)
     side.rotation.set(.021,s*Math.PI/2,0,'YXZ')
     side.position.set(s*.288,.126,0);root.add(side)
   }
   return root
+}
+
+// A normal bin keeps its hinge without the optional ropes or rider.
+const lids=new WeakMap<T.Object3D,{lid:T.Object3D;angle:number;velocity:number}>()
+export function updateLid(mesh:T.Object3D,dt:number,loose:boolean,occupied:boolean){
+  const st=lids.get(mesh)
+  if(!st)return
+  if(occupied){
+    // The rider is already in the seat on receipt of a remote pose.
+    st.angle=2.74;st.velocity=0
+  }else if(loose||st.angle||st.velocity){
+    const {x,y,z,w}=mesh.quaternion
+    const tilt=2*(x*x+z*z),rearward=y*z<x*w
+    const target=loose?Math.min(1.95,tilt*1.85*(rearward?1.15:.75)):0
+    const h=Math.max(0,Math.min(.05,dt))
+    st.velocity+=((target-st.angle)*42-st.velocity*6.4)*h
+    st.angle+=st.velocity*h
+    if(st.angle<0){st.angle=0;st.velocity=-st.velocity*.32}
+    if(st.angle>2.78){st.angle=2.78;st.velocity=-Math.abs(st.velocity)*.25}
+    if(!target&&st.angle<.0004&&Math.abs(st.velocity)<.004){st.angle=0;st.velocity=0}
+  }else return
+  st.lid.rotation.x=-st.angle
 }

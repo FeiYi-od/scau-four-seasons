@@ -5,19 +5,20 @@ import type {World} from '../kernel/world'
 import {forward,right,vadd,clamp,dist,wave} from '../kernel/math'
 import type {OpticalFrame} from '../systems/handheld'
 
-export type PhoneLens={side:'rear'|'selfie';zoom:number}
+import {sensorAim,type PhoneLens} from '../systems/phoneAim'
+export type {PhoneLens} from '../systems/phoneAim'
 const up=new Vector3(0,1,0)
 
 /** The sensor is independent of the gameplay boom. A wall behind the
  * player can force first person but must not move a rear-facing sensor. */
 export function phoneFrame(w:World,lens:PhoneLens,head:Vec,bodyYaw:number,aspect:number,sensor?:Vec):OpticalFrame{
-  const a=w.actor,zoom=lens.zoom,self=lens.side==='selfie'
+  const a=w.actor,aimAt=sensorAim(lens,a),zoom=lens.zoom,self=lens.side==='selfie'
   let p:Vec,target:Vec,cone:number
   if(self){
     // The lens follows the shoulder rather than circling behind the head.
     // Allow a high angle and a modest tilt without losing the eye line.
-    const yaw=bodyYaw+clamp(wave(a.yaw-bodyYaw),-.78,.78)
-    const angle=clamp(-a.pitch*.54+.035,-.3,.55)
+    const yaw=bodyYaw+clamp(wave(aimAt.yaw-bodyYaw),-.78,.78)
+    const angle=clamp(-aimAt.pitch*.54+.035,-.3,.55)
     const seated=a.riding&&w.defs.get(a.riding)?.ride?.cabin
     const reach=seated?.5:.8
     const eye=vadd(head,[0,.046,0])
@@ -35,7 +36,7 @@ export function phoneFrame(w:World,lens:PhoneLens,head:Vec,bodyYaw:number,aspect
     if(sensor)cone=clamp(cone*.706/length,.51,1.29)
   }else{
     p=w.eye
-    target=vadd(p,forward(a.yaw,a.pitch))
+    target=vadd(p,forward(aimAt.yaw,aimAt.pitch))
     cone=clamp(.72/Math.min(aspect,1.21),.55,.9)
   }
   const aim=new Matrix4().lookAt(new Vector3(...p),new Vector3(...target),up)

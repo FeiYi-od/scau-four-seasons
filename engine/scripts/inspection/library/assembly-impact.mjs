@@ -9,9 +9,11 @@ import {isDeepStrictEqual as equal} from 'node:util'
 import {artFiles} from '../../art/inventory.mjs'
 
 const ledger='engine/content/campus/atlas.json',roads='engine/src/view/roadSurfaces.json'
+const joints='engine/src/view/grounds/huijingJoints.json',gate='engine/src/view/gateApron.json'
+export const projectionPath=p=>p===roads||p===joints||p===gate
 const binary=/^engine\/public\/campus\/[a-zA-Z0-9_-]+\.bin\.gz$/
 const max=96*1024*1024
-function header(bytes){
+export function header(bytes){
   if(!bytes)return {}
   const data=gunzipSync(bytes,{maxOutputLength:max})
   const end=4+data.readUInt32LE()
@@ -60,10 +62,11 @@ export function compareLayer(path,a,b){
   })
   pairs(a.fit?.contact,b.fit?.contact,v=>v.page,k=>contact.push(k))
   if(chunks.length||contact.length)surfaces.push({id:'sitefit',path,chunks,contact})
-  return {models:[...modelChanges].map(([asset,s])=>({path,asset,fields:[...s]})),surfaces}
+  return {models:[...modelChanges].map(([asset,s])=>({path,asset,fields:[...s],
+    previous:a.regions?.[asset],current:b.regions?.[asset]})),surfaces}
 }
 
-export function compareRoads(a,b){
+export function compareRoads(a,b,path=roads){
   const surfaces=[],rebound=[]
   pairs(a.parcels,b.parcels,v=>v.id,(id,x,y)=>{
     if(equal(x?.chunks,y?.chunks)&&x?.geometry===y?.geometry&&x?.way===y?.way){
@@ -80,9 +83,9 @@ export function compareRoads(a,b){
       }
       for(const [face] of c.marks??[])for(let k=0;k<3;k++)vertices.add(face*3+k)
       for(const [start,n] of c.covers??[])for(let k=start*3;k<(start+n)*3;k++)vertices.add(k)
-      chunks.push({page:c.page,chunk:c.chunk,frame:c.frame,vertices:[...vertices],extra})
+      chunks.push({page:c.page,chunk:c.chunk,frame:c.frame,vertices:[...vertices],extra,side:parcel===x?'previous':'current'})
     }
-    surfaces.push({id,path:roads,way:(y??x).way,chunks})
+    surfaces.push({id,path,way:(y??x).way,chunks})
   })
   return {surfaces,rebound}
 }
@@ -109,32 +112,51 @@ export function resolveCorners(surface,lookup,margin=8){
   return {vertices:touched,box:[Math.floor(left-margin),Math.floor(top-margin),Math.ceil(right+margin),Math.ceil(bottom+margin)]}
 }
 
-export function assembly(root,revision,paths,lookup){
-  if(!/^[0-9a-f]{40,64}$/.test(revision))throw Error('Use a resolved Git revision')
+export function revisionFiles(root,revision){
+  if(revision&&!/^[0-9a-f]{40,64}$/.test(revision))throw Error('Use a resolved Git revision')
   const source=artFiles(root)
   const git=(...args)=>execFileSync('git',['-c','core.fsmonitor=false','-C',root,...args],{maxBuffer:max})
-  const tracked=new Set(git('ls-tree','-r','--name-only','-z',revision,'--','engine/public/campus/',ledger,roads).toString().split('\0'))
+  const tracked=revision?new Set(git('ls-tree','-r','--name-only','-z',revision,'--',
+    'engine/public/campus/',ledger,roads,joints,gate,'engine/content/authoring/roads/',
+    'src/campus/terrain74/inputs/geo/base.json','game/roads/','engine/src/content/landscape-kit.json'
+  ).toString().split('\0')):new Set()
   const prior=p=>tracked.has(p)?git('cat-file','blob',revision+':'+p):null
   const latest=p=>source.regular(p)?readFileSync(join(root,p)):null
-  const json=b=>b?JSON.parse(b):{}
-  const old=json(prior(ledger)),current=json(latest(ledger))
+  return {prior,latest,revision}
+}
+const json=b=>b?JSON.parse(b):{}
+function parcels(path,data){
+  if(path===gate)return {parcels:data?[{...json(data),id:'gate'}]:[]}
+  return path===joints?{parcels:data?json(data):[]}:json(data)
+}
+
+export function assembly(root,revision,paths,lookup,files=revisionFiles(root,revision)){
+  const {prior,latest}=files
+  const current=json(latest(ledger)),old=revision?json(prior(ledger)):current
   const eligible=new Set([...(old.layers??[]),...(current.layers??[])].map(r=>'engine/public/'+r.path))
   const models=[],surfaces=[],rebound=[]
   for(const path of paths){
-    if(binary.test(path)&&eligible.has(path)){
+    if(revision&&binary.test(path)&&eligible.has(path)){
       const delta=compareLayer(path,header(prior(path)),header(latest(path)))
       models.push(...delta.models)
       surfaces.push(...delta.surfaces)
-    }else if(path===roads){
-      const delta=compareRoads(json(prior(path)),json(latest(path)))
+    }else if(projectionPath(path)){
+      const delta=compareRoads(parcels(path,prior(path)),parcels(path,latest(path)),path)
       surfaces.push(...delta.surfaces)
       rebound.push(...delta.rebound)
     }
   }
-  const matched=!!old.geometry&&old.geometry.sha256===current.geometry?.sha256
+  const matched=!!old.geometry&&old.geometry.sha256===current.geometry?.sha256&&old.source===current.source
   return {models,rebound,geometryMatched:matched,surfaces:surfaces.map(s=>{
+    const sides={}
+    if(matched&&lookup&&projectionPath(s.path)){
+      for(const side of ['previous','current']){
+        const chunks=s.chunks.filter(c=>c.side===side)
+        sides[side]=resolveCorners({chunks},lookup,0)?.box??null
+      }
+    }
     const bounds=matched&&lookup?resolveCorners(s,lookup):null
-    return {id:s.id,path:s.path,way:s.way,contact:s.contact,...bounds,
+    return {id:s.id,path:s.path,way:s.way,contact:s.contact,...bounds,...sides,
       chunks:s.chunks.map(({page,chunk})=>({page,chunk}))}
   })}
 }

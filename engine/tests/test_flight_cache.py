@@ -11,7 +11,7 @@ sys.path.insert(
     0, str(Path(__file__).resolve().parents[1] / "scripts/inspection/sitefit")
 )
 from flight_inputs import SAMPLES, capture_inputs, check_bake, intermediate, raster_code
-from install_flight import install
+from install_flight import install, pair
 
 
 class FlightCache(unittest.TestCase):
@@ -23,6 +23,7 @@ class FlightCache(unittest.TestCase):
                 (root / name).write_bytes(b"data")
             actual = {"code": raster_code(), "inputs": capture_inputs(root)}
             self.assertIn("grade_models.py", actual["code"])
+            self.assertIn("huijing_pits.py", actual["code"])
             stamp = {**actual, "intermediate": intermediate(root, detail=False)}
             check_bake(stamp, actual, root, detail=False)
             code = {**actual["code"], "grade_models.py": "prior"}
@@ -64,6 +65,16 @@ class FlightCache(unittest.TestCase):
                     with self.assertRaisesRegex(ValueError, issue):
                         install(root, root, root)
                     self.assertFalse((root / "public").exists())
+
+    def test_pair_binds_reused_bytes_and_rejects_a_transplanted_row(self):
+        plate = dict(sha256="plate", scale=1.25, inputs={
+            "scene/capture.json": "survey", "scene/visible.bin": "faces"})
+        source = dict(scale=8)
+        tile = dict(file="a", box=[1, 2, 3, 4], places=["stop"], bytes=9, sha256="tile")
+        stamp = pair(plate, source, [tile])
+        self.assertEqual(stamp, pair(plate, source, [dict(reversed(tile.items()))]))
+        self.assertNotEqual(stamp, pair(dict(plate, sha256="old"), source, [tile]))
+        self.assertNotEqual(stamp, pair(plate, source, [dict(tile, sha256="old", bytes=8)]))
 
     def test_only_matching_local_intermediates_can_be_reused(self):
         with tempfile.TemporaryDirectory() as tmp:

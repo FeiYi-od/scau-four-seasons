@@ -55,6 +55,16 @@
 
 [五山共建](../.github/workflows/contributions.yml)支持手动复测。按第一父提交比较文件差异，全量检查已登记分区、共建规则和引擎入口。草稿 PR 会跳过高成本检查，转为待审后再看结果。自动流程不渲染整校 Blender 工程。复测未完成、合并冲突和等待授权要单列。
 
+#### 按地点试装已审分支
+
+全量检查之外，可在 **Actions → [五山单点试装](../.github/workflows/site-intake.yml) → Run workflow** 选同仓已审阅的分支。先核对引擎代码、工作流和依赖。任务固定到点击运行时的提交，不能传入 PR、Fork 地址、文件路径或命令。核对运行页的 SHA 与已审版本，遇到更新重新审阅。普通 PR 和合并队列不会触发这个任务。
+
+1. 资产选 `asset` 并填已装配的资产 ID，如 `eastapproach`。旅行点选 `at` 并填落点 ID，如 `campus.liuyi`。每次只查一处。要指定坐标框、原始 GLB 或实走路线，用本地 [intake.py](../engine/scripts/inspection/sitefit/intake.py)。
+2. 下载保留 3 天的 `site-intake-…` 工件，解压后在目录内运行 `sha256sum -c SHA256SUMS`（macOS 用 `shasum -a 256 -c SHA256SUMS`）。`COMMIT` 和 `TARGET` 对应本次提交与选点。读 `README.md`，用浏览器打开 `trial/index.html` 查局部高度和相邻航拍图。沿 `roads.json` 复核接点的来源、层级和失败原因。
+3. 在另一已审版的 `engine/` 执行 `python3 -IB scripts/inspection/sitefit/intake.py /新输出目录 --asset eastapproach --against /已解压的工件目录`。保留原目录结构和 `trial/world.field`。这份工件可比较接点、地块、落点和两次实际覆盖交集的画面与高度。若范围发生移动，另查交集外的旧址与新址。
+
+试装只反映该提交已装配的地图。只有建模脚本变化时仍会看到旧件。接点判定是静态线索，合入前仍要双向实走并复核画面。此任务不部署站点，也不替代常规地形和新旧版检查。
+
 #### 分区结果怎么看
 
 - 教三 `history/jiaosan`、华山 12、13 栋 `huashan/dorm_12_13`、泰山 13 栋精装 `taishan/shop_super62` 已在 [分区检查脚本](../tools/ci/check_districts.py) 的 `NESTED_MANUAL` 中登记。CI 没有 Blender，摘要会把这些模块列为「需人工」。例如，`shop_test.py` 没有读取泰山 13 栋的精装模型，仍需用 Blender 运行 `shop_verify.py` 或 `facade78/assemble.py`。
@@ -136,11 +146,15 @@ python3 -I tools/gamekit/capacity.py --site ../scau-pages --check
 
 要给作者一份可离线试算的模型清单，在干净的官网副本上运行 `python3 -I tools/release/model_budget.py --pages ../scau-pages --out ../模型入库试算.html`。把生成的单文件发给共建者即可，包含本次容量和静态件指纹。选入本地 `.glb` 或 `.glb.gz` 后，页面按原始 GLB 核对重复，分别显示全部另存和共用相同文件的开销。模型不会上传。统计只覆盖美术库的静态模型，完全相同才能按整件复用。真实接入还要考虑材质、权限、衍生数据和场景身份。网页快照随发布刷新，生成物不放进仓库或官网。
 
+**地图和联机包。** `--contact-wire` 正式网页只发布一份 `maps/campus.<世界版本前缀>.<压缩内容指纹>.json.gz`。读取器先核对文件长度、摘要，再解压同一份地图定义。旧 `.json` 站点和离线 HTML 沿用原格式。不要把两种传输格式当成两个世界。用 `python3 -IB tools/gamekit/test_capacity.py` 检查两种入口、离线缓存和扩展包重装。按完整站点试算，给下一次更新留出余量。
+
 **旧资源单独复核。** 从最新、干净且历史完整的 `gh-pages` 副本开始。工具按游戏、出发点和两种图册入口分别保留当前与上一组不同资源、被替换未满 24 小时的版本及 `game/runtime.lock.json` 固定版。如需保留更早的回退点，两次命令都加 `--keep 完整提交号`。仅列出曾被清单声明、指纹仍匹配且未发现其他在用引用的受管文件。固定下载、历史存档、来源不明的文件另行人工复核。
 
 ~~~sh
 python3 -I tools/gamekit/retire.py --pages ../scau-pages --plan ../expiry.json
 ~~~
+
+仅更新游戏时，生成清单和暂存两步都可加 `--play-only`。它只复核 `play.html` 历史清单里的受管文件，保留出发点和美术库的全部历史预览。回退点、24 小时保护期、指纹及其他入口的引用检查仍然生效。两步选择的范围必须一致。
 
 只核准过期引擎脚本时，生成清单和暂存两步都加 `--engines-only`。此时只检查有历史清单和完整指纹的旧 `engine.*.js`。保留版本的脚本、引用仍在的文件、地图、图册、模型和下载包均留在原处。
 
@@ -169,6 +183,8 @@ npm --prefix engine run check:campus
 ~~~
 
 发布后把 `BASE` 设为已发布的 `play.html` 网址再跑一次。可设 `EXPECT_SCRIPT=engine.<指纹>.js` 核对实际下载的脚本。测试使用默认网址和键盘、触屏输入，覆盖抓沿、悬挂、上顶、驾车、离车及 `?movement=0` 回退。房间另用两名玩家验证同乘、下车、双打和足球。
+
+发布前用 `python3 -IB tools/gamekit/campus_release.py _site --previous ../scau-pages` 核对实际入口。换路或移动传送点也可能改变存档校验值。新版须保留上一版及其已支持的所有来源，再用旧站真实导出的存档检查人物、物品和位置。
 
 ### 提交步骤
 

@@ -6,10 +6,15 @@ import {Openings,type OpeningSpec} from './openings'
 import type {DeckProfile} from './roads'
 import type {RoadEdges} from './roadEdges'
 import {roadContacts,type RoadArcade} from './roadArcade'
+import {stairKind} from './entrance'
+import {validateNingyinRail} from './ningyinRail'
+import {glassKind,validateZhiyuanGlass} from './zhiyuanGlass'
 import {Relief,walkDeck,vergeKind,type ReliefSpec} from './relief'
 import {Roadbed,type RoadbedSpec} from './roadbed'
 import {SiteFit,paintBytes,type SiteFitSpec} from './siteFit'
 import {SiteCuts,type SiteCut,type Renewal} from './siteCuts'
+import {withDingyingRoof} from './dingyingRoof'
+import {withAnnexRoof} from './infoLouvers'
 import {Elevations,type ElevationSpec} from './elevation'
 import {Finishes,type FinishHeader} from './finishes'
 import {surfaces,type Surface} from './materials'
@@ -111,15 +116,21 @@ export class ContactLayers{
       const {header,data:bytes}=unpack<Header>(data[i])
       const section={ref:refs[i],header,bytes}
       const at=check(section,sources)
+      if(header.name==='central'&&Array.isArray(header.placements)){
+        header.placements=withAnnexRoof(section.ref.sha256,header.geometry,header.placements)
+        header.placements=withDingyingRoof(section.ref.sha256,header.geometry,header.placements)
+      }
       if(header.viaduct!==undefined){
         if(!header.viaduct||this.viaduct||!header.placements?.length||!header.supports.length||!sources.navigation)
           throw Error('Bridge routing needs one supported replacement')
         this.viaduct=header.viaduct
       }
       if(header.name==='relief'||header.relief!==undefined){
+        validateZhiyuanGlass(header,bytes)
+        const bearing=validateNingyinRail(header,bytes).filter(row=>row[2]!==glassKind)
         if(!header.relief||header.viaduct||this.relief||header.name!=='relief'||header.placements||header.roadbed||
            header.fit||header.elevation||header.regions||header.openings||header.renewal||header.finishBytes||
-           header.pages.some(row=>(row[2]!==walkDeck&&!vergeKind(row[2]))||!header.supports.includes(row[2])))
+           bearing.some(row=>(row[2]!==walkDeck&&!vergeKind(row[2])&&!stairKind(row[2]))||!header.supports.includes(row[2])))
           throw Error('Invalid relief layer')
         if(i!==refs.length-1)throw Error('Relief must be the final layer')
         const parents=[sources.cover,sources.finishes,...refs.slice(0,i)]
@@ -134,7 +145,7 @@ export class ContactLayers{
           if(!source||source.header.name!=='hsreal'||source.header.models?.[post.asset]!==post.sha256||
              header.models?.[post.asset]!==post.sha256)throw Error('Unbound post model')
         }
-        this.relief.checkSpan(sources.pages,header.pages)
+        this.relief.checkSpan(sources.pages,bearing)
       }
       if(header.fit!==undefined){
         if(header.name!=='sitefit'||this.fit||!sources.pages||!this.roadbed||header.placements||header.roadbed||
@@ -215,7 +226,7 @@ export class ContactLayers{
     if(placements.length||renewal){
       // SiteCuts rejects duplicate site, physical page and render-block owners
       // across packages. Resolve prerequisites only after reading all sections.
-      this.cuts=new SiteCuts(placements,sources.pages!,renewal,this.elevation)
+      this.cuts=new SiteCuts(placements,sources.pages!,renewal,this.elevation,this.fit)
       for(const {header:{placements:sites,parentLayer}}of this.sections){
         if(parentLayer!==undefined&&(!sites||typeof parentLayer!=='string'||
           !this.sections.some(s=>s.header.elevation&&s.ref.sha256===parentLayer)))
@@ -296,6 +307,7 @@ export class ContactLayers{
     if(!s)return
     const {name,geometry,contact}=s.header
     const apron=s.header.fit?.aprons?.find(a=>id.startsWith('surface.sitefit-'+a.id+'-'))
-    return {id,name,...(apron?{apron}:{}),path:s.ref.path,sha256:s.ref.sha256,geometry,contact,component:this.elevation?.owner(id.split('.')[1]),edge:this.edges?.source(id),arcade:this.arcade?.source(id)}
+    const entrance=this.relief?.entries?.sites.get(id.split('.')[1])
+    return {id,name,...(entrance?{entrance}:{}),...(apron?{apron}:{}),path:s.ref.path,sha256:s.ref.sha256,geometry,contact,component:this.elevation?.owner(id.split('.')[1]),edge:this.edges?.source(id),arcade:this.arcade?.source(id)}
   }
 }

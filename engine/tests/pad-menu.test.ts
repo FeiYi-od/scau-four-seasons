@@ -27,6 +27,19 @@ test('vertical motion retains the column across group headings, missing slots an
   assert.equal(padRow(weather,3,true),6)
   assert.equal(padRow(weather,6,true,weather[3].x),10)
 })
+test('launcher / every install count keeps the dock aligned across a partial final row',()=>{
+  for(let count=11;count<=16;count++){
+    const grid=Array.from({length:count},(_,i)=>row(Math.floor(i/4)*64,4)[i%4])
+    const cells=[...grid,...row(Math.ceil(count/4)*64+12,4)]
+    for(let col=0;col<4;col++){
+      let at=col
+      for(let i=0;i<Math.ceil(count/4);i++)at=padRow(cells,at,true,cells[col].x)
+      assert.equal(at,count+col)
+      for(let i=0;i<Math.ceil(count/4);i++)at=padRow(cells,at,false,cells[col].x)
+      assert.equal(at,col)
+    }
+  }
+})
 test('the two-column shop can include a secondary option inside a tall card',()=>{
   const cells=[{x:75,top:0,bottom:100},{x:75,top:100,bottom:136},
     {x:225,top:0,bottom:136},...row(155,2)]

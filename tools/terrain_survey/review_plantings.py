@@ -7,14 +7,17 @@ occur at vertices. Clip by zero to report actual exposed ground area, counting
 overlapping support triangles once. Only use an identified, single level.
 """
 
+import gzip
+import json
 import sys
+from hashlib import sha256
 from pathlib import Path
 
 import numpy as np
 import shapely as sh
 
 from game_relief import ENGINE, FACES, SOIL
-from survey import read
+from survey import read, sha
 
 
 def inside_box(points, lo, hi):
@@ -115,6 +118,68 @@ def overlap(deck, soil, lo, hi, label=None):
     }
 
 
+def retired_shed(base, client, checks, asset, root):
+    """The two ceramic primitives shared one retired soil parent. Verify it once."""
+    plan = read(Path(__file__).with_name("paved_walks.json"))
+    spec, = [e for e in plan["walks"] if e["id"] == "d11"]
+    if not spec.get("retiredBy"):
+        return
+    group = [c for c in checks if c["node"] in spec["parts"]]
+    if (len(group) != len(spec["parts"]) or {c["node"]: c["asset"] for c in group} != spec["parts"]
+            or not asset or asset["sha256"] != plan["sources"]["hsmosaic"]["sha256"]
+            or any(c["sha256"] != asset["sha256"] for c in group)):
+        raise ValueError("recheck retired shed paving source")
+    lo, hi = np.asarray(group[0]["bounds"], float).reshape(2, 3)
+    if (any(c["bounds"] != group[0]["bounds"] for c in group)
+            or [*lo[::2], *hi[::2]] != spec["bounds"]):
+        raise ValueError("retired shed bounds changed")
+    parts = [walk_mesh(asset, root, c["node"], lo, hi) for c in group]
+    deck = np.concatenate(parts)
+    old, = spec["soil"]
+    page, chunk, level, first, count = old["block"]
+    face, = old["faces"]
+    packet = root / "public/campus/sitefit.bin.gz"
+    if sha(packet) != spec["retiredBy"]:
+        raise ValueError("retired shed sitefit changed")
+    raw = gzip.decompress(packet.read_bytes())
+    display = json.loads(raw[4:4+int.from_bytes(raw[:4], "little")])["fit"]["display"]
+    claim, = [q for q in display if [q["page"], q["chunk"], q["fragment"], q["faces"]] ==
+              [page, chunk, first, count]]
+    if level or not any(i <= face < i+n for i, n in claim.get("omit", [])):
+        raise ValueError("shed parent not retired")
+    proof = {}
+    for frame, folder in (("before", base), ("after", client)):
+        layer, = [r for r in read(folder / "capture.json")["layers"] if r["path"] == "campus/sitefit.bin.gz"]
+        if not (folder / "buried-soil.json").is_file():
+            raise ValueError("shed controls require a signed --substrate capture")
+        buried = read(folder / "buried-soil.json")
+        if (layer != buried["layer"] or layer["sha256"] != spec["retiredBy"]
+                or layer["bytes"] != packet.stat().st_size):
+            raise ValueError("different shed control frame")
+        record, = [r for r in buried["buried"] if r[:5] == [page, chunk, first, face, 4]]
+        tri = np.array(record[5], float).reshape(1, 3, 3)
+        mm = np.rint(tri * 1000).astype("<i4").tobytes()
+        if sha256(mm + bytes.fromhex("99b76104") + mm).hexdigest() != old["sha256"]:
+            raise ValueError("different retired shed soil")
+        rows = read(folder / "visible.json")
+        k, = [i for i, b in enumerate(rows) if b[:5] == old["block"]]
+        start = sum(b[-1] for b in rows[:k])
+        tape = np.memmap(folder / "visible.bin", dtype=FACES, mode="r")
+        original = overlap(deck, tri, lo, hi)
+        if (face in tape["face"][start:start+rows[k][-1]] or original["status"] != "checked"
+                or abs(original["highestM"]*1000 - spec["peakMM"]) > 1.0 or original["aboveM2"] <= 0):
+            raise ValueError("retired shed parent visible or no longer matches old crossing")
+        # Missing geometry alone is never evidence. Both signed parts are
+        # checked as one footprint and the surviving soil must be disjoint.
+        soil, label = soil_scene(folder, lo, hi)
+        if overlap(deck, soil, lo, hi, label)["status"] != "disjoint":
+            raise ValueError("new soil on replacement shed paving")
+        proof[frame] = original
+    for c, part in zip(group, parts, strict=True):
+        c.update(status="clear", retired={"by": spec["retiredBy"], "parent": record[:4],
+                 "partFaces": len(part), "jointFaces": len(deck), "original": proof})
+
+
 def review(base, client, fixed, root=ENGINE):
     assets = read(fixed)
     data = {r["asset"]: r for r in assets["files"]}
@@ -135,4 +200,5 @@ def review(base, client, fixed, root=ENGINE):
             check[name] = overlap(deck, soil, lo, hi, label)
         result = check["after"]
         check["status"] = "clear" if result["status"] == "checked" and result["highestM"] < 0 else "review"
+    retired_shed(base, client, checks, data.get("hsmosaic"), root)
     return checks

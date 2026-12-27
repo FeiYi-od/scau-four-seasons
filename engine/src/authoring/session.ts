@@ -6,7 +6,7 @@ import {ensure,fields,isKey,limits,readTrial,rehearse} from './rehearse'
 
 type Stamp={map:string;version:string;epoch:number;tick:number;cursor:number}
 type Ticket={id:string;author:string;token:string;base:Stamp}
-type Pending={ticket:Ticket;before:Save;after:Save;queue:Request[]}
+type Pending={convoy?:symbol;tether:boolean;ticket:Ticket;before:Save;after:Save;queue:Request[]}
 const same=(a:unknown,b:unknown)=>JSON.stringify(a)===JSON.stringify(b)
 const reset=({cmd,origin}:Request)=>origin==='player'&&(
   cmd.type==='move'&&cmd.forward===0&&cmd.right===0&&!cmd.sprint||
@@ -42,10 +42,12 @@ export function createAuthoring(world:World,paused:()=>boolean){
     const before=world.save()
     const candidate=new World(world.def)
     try{
+      world.copyTetherTo(candidate)
+      world.convoy?.fork(candidate)
       candidate.load(before)
       const result=rehearse(candidate,trial,queue)
       if(plans.size>=4)plans.delete(plans.keys().next().value!)
-      plans.set(ticket.token,{ticket,before,queue,after:result.snapshot})
+      plans.set(ticket.token,{convoy:world.convoy?.token,tether:world.tetherEnabled,ticket,before,queue,after:result.snapshot})
       return structuredClone({...ticket,changes:result.changes,history:result.history,recording:result.recording,
         assertions:result.assertions})
     }finally{candidate.dispose()}
@@ -57,6 +59,7 @@ export function createAuthoring(world:World,paused:()=>boolean){
     ensure(typeof key==='string','invalid-ticket')
     const pending=rollback?undo:plans.get(key)
     ensure(pending&&pending.ticket.token===key,'unknown-ticket')
+    ensure(pending.convoy===world.convoy?.token&&pending.tether===world.tetherEnabled,'state-conflict')
     const {ticket,before,after,queue}=pending
     const submitted=value as Ticket
     ensure(submitted.author===ticket.author&&submitted.id===ticket.id&&same(submitted.base,ticket.base),'ticket-mismatch')
@@ -76,7 +79,7 @@ export function createAuthoring(world:World,paused:()=>boolean){
       world.recording.base=structuredClone(baseline)
       plans.clear()
       const receipt={id:ticket.id,author:ticket.author,token:'commit.'+scope+'.'+(++serial),base:stamp()}
-      undo=rollback?undefined:{ticket:receipt,before,after:baseline,queue}
+      undo=rollback?undefined:{convoy:world.convoy?.token,tether:world.tetherEnabled,ticket:receipt,before,after:baseline,queue}
       world.events.flush()
       return structuredClone({...receipt,event})
     }finally{busy=false}

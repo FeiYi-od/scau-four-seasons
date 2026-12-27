@@ -99,10 +99,14 @@ export class SpatialPages{
     if(found.length!==1)throw Error(found.length?'geometry-page-ambiguous':'geometry-page-unknown')
     return found[0]
   }
-  near(x:number,z:number,radius:number){
+  near(x:number,z:number,radius:number,extensions?:ReadonlyMap<string,[number,number,number,number]>){
     // Page keys are based on the triangle centroid. A long roof can
     // intersect this column even though its centroid is many cells away.
-    return this.refs.filter(({bounds:b})=>x>=b[4]-radius&&x<=b[7]+radius&&z>=b[6]-radius&&z<=b[9]+radius)
+    return this.refs.filter(({bounds:b,page})=>{
+      const e=extensions?.get(page)
+      return x>=b[4]-radius+(e?.[0]??0)&&x<=b[7]+radius+(e?.[2]??0)&&
+        z>=b[6]-radius+(e?.[1]??0)&&z<=b[9]+radius+(e?.[3]??0)
+    })
   }
   blocks(ref:PageRef){
     const hit=this.cache.get(ref)

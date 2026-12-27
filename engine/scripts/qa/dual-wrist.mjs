@@ -96,6 +96,7 @@ async function run(mode){
   try{
     await p.goto(url.href)
     await p.waitForFunction(()=>window.wushan?.actor,null,{timeout:90000})
+    await p.evaluate(async()=>{if(window.wushan.mods)await wushan.mods.install('campus.tether')})
     assert.equal(await p.evaluate(()=>!!wushan.renderSteps),!live)
     assert.ok(await p.evaluate(()=>wushan.events().events.some(e=>e.type==='actor.travelled'&&e.target===location.hash.slice(1))),
       'Missing campus travel point. Check that the URL addresses the current map build.')
@@ -112,12 +113,12 @@ async function run(mode){
       await cleanShot(p,join(dir,'00-outings.png'))
       await action('start:air.twins')
     }else{
-      await action('closet');await ready()
-      await action('outfit:weave');await ready()
+      await action('library');await action('powers');await ready()
+      await action('weave-kit');await ready()
       const reel=p.locator('#modal [data-action=equip-line]')
       if(await reel.getAttribute('aria-checked')!=='true'){await action('equip-line');await ready()}
       assert.equal(await reel.getAttribute('aria-checked'),'true')
-      await cleanShot(p,join(dir,'00-closet.png'))
+      await cleanShot(p,join(dir,'00-powers.png'))
       await action('wear')
     }
     if(addons){
@@ -140,6 +141,25 @@ async function run(mode){
     const start=await step(4,'01-start')
     assert.ok(start.grounded&&Math.hypot(start.p[0]-811.45,start.p[1]+11.9594,start.p[2]+298.78)<.09)
     await aim(first,start)
+    const modular=await p.evaluate(()=>!!window.wushan.mods)
+    if(modular&&!live){
+      await step(5)
+      const pin=p.locator('#line-aim:visible')
+      const distance=await pin.getAttribute('data-range')
+      assert.match(distance??'',/^[0-9]+ m$/)
+      assert(Number.parseInt(distance)<=72)
+      assert.equal(await p.locator('#goal>*,#keys kbd,#messages.show').count(),0,'immersive aiming line is clear')
+      assert.equal(await pin.evaluate(el=>getComputedStyle(el,'::after').display),'none')
+      const clear=await pin.evaluate(el=>{
+        const pin=el.getBoundingClientRect(),goal=document.querySelector('#goal')?.getBoundingClientRect()
+        const style=getComputedStyle(el,'::after')
+        const labelWidth=parseFloat(style.width)+parseFloat(style.paddingLeft)+parseFloat(style.paddingRight)
+        const x=el.dataset.edge?.includes('left')?pin.left-6-labelWidth:pin.right+6
+        return (style.display==='none'||x>=0&&x+labelWidth<=innerWidth)&&(!goal||!goal.width||pin.right<=goal.left||pin.left>=goal.right||pin.bottom<=goal.top||pin.top>=goal.bottom)
+      })
+      assert(clear,'the activity and distance must leave the aim marker unobstructed')
+      await take('01-aim')
+    }
     await button(first,true)
     const one=await step(3,'02-first')
     assert.equal(one.tether?.hand,first)
@@ -158,6 +178,16 @@ async function run(mode){
     assert.ok(!attached.grounded&&attached.p[1]>start.p[1]+.35)
     assert.notEqual(attached.tether.host,attached.tether.other.host)
     for(const cable of [attached.tether,attached.tether.other])assert.ok(attached.tick>=cable.start+cable.travel)
+    if(modular&&!live){
+      const session=await p.evaluate(()=>wushan.mods.status().apps.find(a=>a.id==='campus.tether').session)
+      assert.equal(session.strands,2)
+      for(const cable of [attached.tether,attached.tether.other]){
+        const hand=session.hands[cable.hand]
+        assert.equal(hand.host,cable.host)
+        assert.equal(hand.length,cable.length)
+        assert.equal(hand.state,cable.tension>2?'taut':'caught')
+      }
+    }
     await button(first,false)
     const solo=await step(3,'05-solo')
     assert.equal(solo.tether?.hand,second)
@@ -169,11 +199,13 @@ async function run(mode){
     if(!live)assert.ok(samples.some(s=>s.tick>=solo.tick&&s.tether?.tension>0),'no independent pull after first release')
     await button(second,false)
     const free=await step(3,'07-free')
+    if(modular&&!live)assert.deepEqual(await p.evaluate(()=>wushan.mods.status().apps.find(a=>a.id==='campus.tether').session.hands),{})
     assert.ok(!free.tether&&free.flight)
     if(outing||addons){
       await step(342,'08-landed')
       const settled=await p.evaluate(()=>wushan.data().state)
       assert.ok(!settled.challenge&&settled.actor.grounded)
+      if(outing)assert.equal(await p.locator('#messages.show,#goal>*,#score.show').count(),0,'landing leaves results in the phone')
       const facts=await getEvents()
       const arrival=facts.find(e=>e.type==='flight.landed')
       assert.ok(arrival?.data.paired)

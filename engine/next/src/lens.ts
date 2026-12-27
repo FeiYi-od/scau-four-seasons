@@ -2,6 +2,7 @@
 import {Vector3,type PerspectiveCamera} from 'three'
 import R from '@dimforge/rapier3d-compat'
 import type {Controls} from './controls'
+import {walkFrame} from '../../src/systems/walkFrame'
 import type {Game} from './sim'
 import {overTime,routeAhead} from './traversal'
 import type {Mount} from './fleet/schema'
@@ -72,7 +73,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
   const shoulder=new Spring(),height=new Spring(),zoom=new Spring(),boom=new Spring()
   const trackX=new Spring(),trackZ=new Spring(),overlook=new Spring(),lift=new Spring()
   let crossing:{x:number,z:number,y:number,angle:number,floor:number,grade?:number}|undefined
-  const lead=new Spring(),horizon=new Spring(),bank=new Spring(),tilt=new Spring(),glance=new Spring()
+  const lead=new Spring(),horizon=new Spring(),bank=new Spring(),glance=new Spring(),guard=new Spring(),tuckView=new Spring()
   const point=new Vector3(),arm=new Vector3(),pivot=new Vector3(),wish=new Vector3()
   const sphere=new R.Ball(.137),small=new R.Ball(.057)
   const future=new Vector3(),raised=new Vector3(),clearance=new Vector3()
@@ -104,9 +105,10 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
     }
     return t
   }
+  let trim=0
   let previous:Game|undefined,wasFirst=false,closet=false,lastAspect=0,free=0
   let lastX=0,lastY=0,lastZ=0,looked=-10,detour=false
-  return (s:Game,seconds:number,water?:WaterView,owner:Game=s)=>{
+  return (s:Game,seconds:number,water?:WaterView,owner:Game=s,defending=0)=>{
     const dt=clamp(seconds,0,2),p=s.p,c=s.car,m=s.mount,d=c.dims
     const close=input.closet&&!s.onBoard,first=input.first&&!close
     const progress=s.trip?.progress??Number(s.ride)
@@ -144,24 +146,20 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
     // the original heading without turning the body or changing aim.
     const rear=input.behind&&!close&&!s.trip&&!p.climb
     let yaw=rear?(s.ride?c.yaw:p.yaw)+Math.PI:input.yaw,pitch=input.pitch
-    // Keep the same sight line during a V cut. Cross a cabin wall only by
-    // switching mounts. The short dolly on the outside never enters a hull.
-    if(switched){
-      const oldPitch=-camera.rotation.x
-      tilt.set(oldPitch-pitch)
-    }
-    if(reset)tilt.set(0)
-    pitch+=tilt.to(0,dt,24)
-    const nearWalk=close||first?0:overShoulder*(1-wet)*(1-attach)
+    // A change of eye is an intentional cut. Animating the boom out of
+    // the skull or carrying a dashboard tilt into walking obscures input.
+    const portrait=camera.aspect<walkFrame.portrait
+    const lock=reset||switched||first||close?guard.set(0):guard.to(defending,dt,18)
+    const walkFov=portrait?walkFrame.tallFov:walkFrame.wideFov
     const fov=close?50:first?mix(70,s.rear?82:dash(m).fov,attach):
-      mix(50,bike?59:65,attach)+nearWalk*(camera.aspect<1?9:6)
+      mix(walkFov-.75*lock,(bike?59:65)+(portrait?10:0),attach)
     // The three cargo trikes have unusually wide bars. On phones the
     // horizontal field would crop both hands. Keep vertical FOV bounded.
     const narrow=first&&!s.rear&&m?.kind==='trike'?1-ease(camera.aspect,.47,.65):0
     const controls=narrow>0?dash(m):undefined
-    const goal=mix(Math.min(100,fov+(camera.aspect<1?10:0)),controls===mid?108:112,narrow*attach)
+    const goal=mix(Math.min(100,fov+(first&&portrait?10:0)),controls===mid?108:112,narrow*attach)
     pitch+=(controls===high?.118:controls===low?-.015:.018)*narrow*attach
-    const angle=reset?zoom.set(goal):zoom.to(goal,dt,switched?29:23)
+    const angle=reset||switched?zoom.set(goal):zoom.to(goal,dt,23)
     if(Math.abs(camera.fov-angle)>.008||lastAspect!==camera.aspect){
       camera.fov=angle;camera.updateProjectionMatrix();lastAspect=camera.aspect
     }
@@ -185,6 +183,10 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
     // At the crest the soles are tucked up and the torso is horizontal.
     // The collision capsule has already risen, the eye has not.
     const tuck=route?.tuck?.198*ease(passage,0,route.tuck.entry)*(1-ease(passage,route.tuck.exit-.11,1)):vault*.604
+    // Follow the lower torso over the lip. Ease the whole arm back to the
+    // chosen distance once the obstacle no longer separates runner and eye.
+    const retract=route||crossing?1:0
+    const parkour=reset||switched?tuckView.set(retract):tuckView.to(retract,dt,retract?17:8)
     if(first){
       // Smooth the height of the eye above steps and curbs, without head
       // bob or a periodic roll. Preserve horizontal control one-to-one.
@@ -239,16 +241,16 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
       const sideSpeed=clamp((p.vx*cz-p.vz*sx)/5.82,-1,1)
       const kick=p.kick?Math.sin(Math.PI*clamp(p.kick)):0
       const leaving=route?.landing?ease(passage,.565,.965):p.grounded?0:p.falling
-      const footY=.988-.235*leaving-.249*p.crouch+.053*moving+.084*p.sit+.09*climb-.068*kick-tuck
+      const walkY=walkFrame.height-walkFrame.crouch*p.crouch-.18*leaving+.022*moving-.06*p.sit-.04*kick
+      const tuckY=1-.235*leaving-.249*p.crouch+.053*moving+.084*p.sit+.09*climb-.068*kick
+      const footY=mix(walkY,tuckY,parkour)-tuck
       const vehicleY=bike?1.296+.096*overShoulder:1.085+.46*Math.max(0,d.height-1.72)
       const coping=route?.shore?clamp(route.edge.y+.246-p.y-footY,0,.54):0
       const surface=water?clamp(water.level+.295-p.y,1.31,1.615):1.554
       const pool=mix(surface,1.106,dive)
-      // The default full-body view and waterline stay on their original
-      // tracks. At the near stop, aim just below the head. Preserve room
-      // for the camera sphere under the lowest crouch clearance.
-      const high=overShoulder*(1-wet)*(.342-.114*p.crouch)
-      const footPivot=Math.max(footY+coping,mix(footY,pool,wet))+high
+      // The pivot is the same shoulder as a held item, even at full
+      // zoom. Tuck the focus down with the hips under a low overhang.
+      const footPivot=Math.max(footY+coping,mix(footY,pool,wet))
       const aimY=close?p.y+1.38:mix(p.y+footPivot,c.y+vehicleY,attach)
       const aimX=mix(p.x,c.x,attach),aimZ=mix(p.z,c.z,attach)
       const speed=Math.abs(c.speed),motion=ease(speed,1.1,15)
@@ -262,15 +264,16 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
       const extra=input.distance-3.1
       const chase=bike?clamp(4.19+extra*(extra<0?1.45:.89),Math.max(2.06,d.length*.84),7.75)+.29*motion:
         tail*(1-.268*orient*long*wide)+.46*motion
-      const onFoot=clamp(input.distance-.14+.21*moving*(1-overShoulder)+.22*climb+.125*kick,1.26,7)
+      const focal=input.distance*(portrait?walkFrame.portraitReach:1)
+      const walkArm=clamp(focal-.14*overShoulder+.12*moving*(1-overShoulder)+.16*climb+.09*kick-.18*lock*(1-overShoulder),1.26,9.6)
+      const tuckArm=clamp(Math.min(focal,3.1)-.14+.21*moving*(1-overShoulder)+.22*climb+.125*kick,1.26,9.6)
+      const onFoot=mix(walkArm,tuckArm,parkour)
       const distance=close?1.14:mix(onFoot*(1-.34*dive),chase,attach)
       // Let the near plane and the swimmer cross the surface together.
       // Manual pitch can always look up from beneath the water.
-      // The campus shoulder view aims 0.064 rad above its boom. At
-      // the near stop use the campus boom scaled to this body.
-      pitch+=.118*wet*(1-dive)-.165*dive+.025*nearWalk
-      const stroll=wide*(-.157+.153*sideSpeed-.074*climb)
-      const shoulderSide=mix(stroll,-Math.min(.24,.265*camera.aspect),overShoulder*(1-wet))
+      pitch+=.052*wet*(1-dive)-.165*dive
+      const stroll=mix(-walkFrame.shoulder+wide*(.094*sideSpeed-.04*lock),wide*(-.157+.153*sideSpeed-.074*climb),parkour)
+      const shoulderSide=mix(stroll,-Math.min(walkFrame.shoulder,.265*camera.aspect),overShoulder*(1-wet))
       const steering=wide*(recent?0:clamp(c.omega*c.speed*.021,-.28,.28))
       const offset=close?(camera.aspect>1.2?.2:0):mix(shoulderSide,
         steering-(bike?Math.min(.212,.21*camera.aspect)*overShoulder:0),attach)
@@ -278,8 +281,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
       if(reset||switched){
         height.set(aimY);lead.set(ahead);shoulder.set(offset)
         trackX.set(aimX);trackZ.set(aimZ)
-        const start=switched?mix(1.38,Math.max(2.06,.64*d.length+.37),attach):distance
-        boom.set(Math.min(distance,start));free=boom.value
+        free=boom.set(distance)
       }
       // Arms and feet stay in view on a ledge. Smooth root motion here,
       // before the collision query, never after a wall has been hit.
@@ -322,7 +324,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
         }
       }
       pitch+=overlook.to(down,dt,34)
-      const armPitch=pitch+.064*nearWalk
+      const armPitch=pitch+walkFrame.rise*(close?0:1-attach)*(1-parkour)
       const length=radius*Math.cos(armPitch)
       // Only the camera end of the arm lags the runner. The sweep must
       // start from today's clear body position, even after a sharp turn.
@@ -450,7 +452,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
         }
       }
       let orbit=reset?dodge.set(tangent):clamp(dodge.to(tangent,dt,tangent?20:9),old-4.4*dt,old+4.4*dt)
-      if(parking&&Math.abs(orbit)>.002){
+      if(parking&&(Math.abs(orbit)>.002||!manual&&!reset&&!switched&&limit<free-dt*6)){
         // A grazing post can close the last few centimetres as shoulder
         // lag settles. Slide the camera around that tangent within this
         // frame's angular budget before considering a hard retraction.
@@ -459,7 +461,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
         const target=Math.min(free-dt*6.3,norm-.011)
         if(gap<target){
           const sign=orbit<0?-1:1
-          outer:for(const off of [.018,.039,4.52*dt]){
+          outer:for(const off of [.011,.023,.039,2.65*dt]){
             for(const d of [sign,-sign]){
               const trial=old+off*d
               if(Math.abs(trial-old)>4.6*dt)continue
@@ -476,6 +478,29 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
         yaw+=orbit
         arm.applyAxisAngle(axis,orbit)
         limit=norm*limitOf(s,pivot,arm,parking)
+      }
+      // A fence cap can close an otherwise clear boom between two frames.
+      // Prefer a few centimetres of vertical travel over an abrupt pull-in.
+      if(reset||switched||!parking||manual)trim=0
+      const clear=Math.min(norm-.012,free-dt*7.6)
+      if(parking&&!manual&&!reset&&!switched&&(trim||limit<clear)&&clear>1.01){
+        const prior=trim
+        trim=0
+        const fit=(dy:number)=>{
+          if(Math.abs(dy)>0.45)return false
+          raised.copy(pivot);raised.y+=dy
+          const space=norm*limitOf(s,raised,arm,parking)
+          if(space<clear)return false
+          clearance.set(0,dy,0)
+          if(limitOf(s,pivot,clearance,parking)<1)return false
+          trim=dy;limit=space;return true
+        }
+        const eased=Math.abs(prior)<.002?0:prior*Math.exp(-dt*5)
+        if(!fit(eased)&&!(prior&&fit(prior))){
+          for(const n of [.026,.055,.094,.15,.21])if(fit(prior+n))break
+        }
+        pivot.y+=trim
+        up+=trim
       }
       // Retract at once, ease back out when a wall ends. A fixed-size
       // near-plane probe avoids popping around posts and tight doorways.
@@ -507,7 +532,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
           if(dy===floor-p.y)break
         }
       }
-      free=reset?limit:Math.min(limit,clamp(mix(free,wanted,rate(dt,wanted<free?25:12)),free-dt*8.4,free+dt*8.3))
+      free=reset||switched?limit:Math.min(limit,clamp(mix(free,wanted,rate(dt,wanted<free?25:12)),free-dt*8.4,free+dt*8.3))
       camera.position.copy(pivot).addScaledVector(arm,Math.max(.018,free)/norm)
       if(!close&&free<1.92&&attach<.45){
         // A wall immediately behind the player used to put the lens inside

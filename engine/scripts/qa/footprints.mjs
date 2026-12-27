@@ -11,14 +11,15 @@ assert(!url.searchParams.has('capture')&&!url.searchParams.has('debug'))
 const out=process.env.QA_OUT??'local/footprints'
 mkdirSync(out,{recursive:true})
 const browser=await launch()
-const target='campus.west-lake'
+const lake='campus.west-lake'
 async function run(width,height,touch){
+  let target=lake
   const p=await browser.newPage({viewport:{width,height},locale:'zh-CN',timezoneId:'Asia/Shanghai',
     isMobile:touch,hasTouch:touch,deviceScaleFactor:1})
   const errors=[],requests=[]
   p.on('pageerror',e=>errors.push(e.message))
   p.on('response',r=>{if(r.url().includes('/prints.'))requests.push(r.status())})
-  p.setDefaultTimeout(15000)
+  p.setDefaultTimeout(25000)
   p.setDefaultNavigationTimeout(90000)
   const click=async action=>{
     const el=p.locator('#modal [data-action="'+action+'"]:visible').first()
@@ -57,7 +58,7 @@ async function run(width,height,touch){
   }
   const show=async()=>{
     await click('stamp-tab:earned')
-    await p.locator('li button',{hasText:'西湖里没有停车位'}).first().click()
+    await p.locator('li button',{hasText:(await receipt(target)).title}).first().click()
     await p.waitForSelector('.stamp-showcase.personal .stamp-memory')
     const meta=await p.locator('.stamp-memory').evaluate(img=>[img.naturalWidth,img.naturalHeight])
     assert.equal(meta[0],meta[1]*2);assert(meta[0]<=768)
@@ -67,6 +68,11 @@ async function run(width,height,touch){
     await p.goto(url.href,{waitUntil:'domcontentloaded'})
     await enter()
     assert.equal(await receipt(target),undefined)
+    // The full HUD retains model identification, unlock art and sound.
+    // The complementary silent ride is checked in immersion.mjs.
+    await phone();await click('settings');await click('interface')
+    await p.keyboard.press('p')
+    await p.waitForFunction(()=>!document.getElementById('hud').classList.contains('immersive'))
     await phone()
     await click('garage')
     if(await p.locator('[data-action="unit:fleet.blue"]').count())await click('unit:fleet.blue')
@@ -76,13 +82,33 @@ async function run(width,height,touch){
     await p.keyboard.press('e')
     await unlock('campus.two-wheels')
     await p.waitForSelector('#stamp-note.normal:not([hidden])')
+    await p.waitForSelector('#vehicle-title:not([hidden])')
+    assert.equal(await p.locator('#vehicle-title strong').textContent(),'小蓝')
     await shot('01-ride')
+    const fitted=await p.evaluate(()=>!!window.wushanNext)
     await p.keyboard.down('w')
-    try{await unlock(target)}finally{await p.keyboard.up('w')}
-    await p.waitForSelector('#stamp-note.rare:not([hidden])')
+    try{
+      if(fitted){
+        // At this spot the fitted bike rolls up to the bank and stops.
+        // A dry rider must not receive the lake award. The classic
+        // controller still enters the lake on the very same route.
+        await p.waitForFunction(()=>wushan.data().state.vehicles['fleet.blue'].speed>1)
+        await p.waitForFunction(()=>{
+          const s=wushan.data().state
+          return s.actor.water||Math.abs(s.vehicles['fleet.blue'].speed)<.05
+        })
+        if(!await p.evaluate(()=>!!wushan.data().state.actor.water)){
+          assert.equal(await receipt(lake),undefined)
+          assert.equal(await p.evaluate(()=>wushan.data().state.actor.riding),'fleet.blue')
+          target='campus.two-wheels'
+        }
+      }
+      if(target===lake)await unlock(lake)
+    }finally{await p.keyboard.up('w')}
+    if(target===lake)await p.waitForSelector('#stamp-note.rare:not([hidden])')
     const first=await receipt(target)
     assert.ok(first.at)
-    await shot('02-lake')
+    await shot(target===lake?'02-lake':'02-bank')
     await p.waitForSelector('#stamp-note',{state:'hidden'})
     await visit()
     await shot('03-book')

@@ -4,8 +4,9 @@ import type {Profile} from '../../src/authoring/portraitDesk'
 import {openAtelier} from '../../src/ui/atelier'
 import {readCage} from '../../src/view/atelier/cage'
 import {offlinePortraits} from './storage'
+import {steps} from './sources'
 
-type Bundle={player:string,cage:string,roster:Profile[]}
+type Bundle={preview:string,player:string,cage:string,roster:Profile[]}
 const status=document.getElementById('loading')!
 const notice=document.getElementById('credits')!
 async function inflate(value:string){
@@ -23,16 +24,19 @@ async function start(){
   const models=new BodyLibrary()
   const {roster}=payload
   const desk=offlinePortraits(roster,()=>localStorage,show,id=>panel?.refresh(desk.api(id)[0]))
-  const wanted=new URLSearchParams(location.search).get('portrait')||location.hash.slice(1)
+  const wanted=new URLSearchParams(location.search).get('portrait')||location.hash.slice(1)||payload.preview
+  const crouch=wanted==='crouch.shallow'||wanted==='crouch.deep'
+  const movement=wanted==='motion'||crouch
   let panel:ReturnType<typeof openAtelier>|undefined
   function show(id?:string){
     if(panel){if(id)panel.select(id);return}
-    panel=openAtelier({player,cage,models,roster:desk.api(),initial:id??'town.qiao',fullBody:!wanted||wanted==='body',neckDetail:location.hash==='#neck',
+    panel=openAtelier({player,cage,models,steps,movement,roster:desk.api(),initial:id??'town.qiao',fullBody:!wanted||wanted==='body'||movement,neckDetail:location.hash==='#neck',
       onApply:desk.onApply,onUndo:desk.onUndo,canUndo:desk.canUndo})
   }
   show(roster.find(r=>r.id===wanted)?.id)
+  if(crouch)panel?.motion?.play(wanted)
   status.remove()
-  Object.assign(window,{wushan:{models:models.api,portraits:desk.api,credits:()=>notice.textContent,warning:desk.warning}})
+  Object.assign(window,{wushan:{motion:panel?.motion,models:models.api,portraits:desk.api,credits:()=>notice.textContent,warning:desk.warning}})
 }
 start().catch(error=>{
   status.setAttribute('role','alert')

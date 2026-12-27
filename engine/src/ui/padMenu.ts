@@ -96,10 +96,15 @@ export class PadMenu{
       const body=origin.closest('.phone-body')
       if(!vertical)this.column=undefined
       else if(origin.closest('.launcher-grid,.launch-dock')){
-        // The four-column launcher wraps from the dock to the first row.
+        // The dock starts its own row. A partially filled last row must
+        // not shift the dock by one to three columns after an install.
         const apps=buttons.filter(b=>b.closest('.launcher-grid,.launch-dock'))
-        const column=apps.indexOf(origin)+(forward?4:-4)
-        target=apps[column]??(forward?apps[column%4]:buttons[buttons.indexOf(apps[0])-1])??target
+        const cells=apps.map(cell),at=apps.indexOf(origin)
+        this.column??=cells[at].x
+        const next=padRow(cells,at,forward,this.column)
+        const wrap=forward?apps[at-apps.findIndex(b=>b.closest('.launch-dock'))]:buttons[buttons.indexOf(apps[0])-1]
+        target=apps[next]??wrap??target
+        if(next<0)this.column=undefined
       }else if(body){
         const options=buttons.filter(b=>body.contains(b))
         const cells=options.map(cell),at=options.indexOf(origin)

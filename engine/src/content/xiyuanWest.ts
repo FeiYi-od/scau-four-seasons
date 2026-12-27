@@ -129,6 +129,7 @@ export class WestGrade{
   // together. Only after that pass may the local survey move the surface.
   readonly survey:SurfaceData
   readonly edges=new Map<ContactPage,Float32Array>()
+  readonly streetWalls=new WeakMap<ContactPage,Float32Array>()
   readonly court:boolean
   readonly cycleRise:Rise
   readonly parking:ReturnType<typeof lakeParking>
@@ -299,13 +300,15 @@ export class WestGrade{
       data.trees[i+3]=radius;data.trees[i+4]=height
     }
     this.lamps=lampPoints.map(([x,z])=>this.delta(x,z))
-    const place=(kind:string,p:number[],support=false)=>{
+    const place=(kind:string,p:number[],support=false,street?:[number,number])=>{
       const xs=p.filter((_,j)=>j%3===0),zs=p.filter((_,j)=>j%3===2)
       const x0=Math.floor(Math.min(...xs)),x1=Math.ceil(Math.max(...xs))
       const z0=Math.floor(Math.min(...zs)),z1=Math.ceil(Math.max(...zs))
       const tx=Math.floor(x0/32),tz=Math.floor(z0/32)
       const row={key:'surface.'+kind+'.'+tx+'.'+tz,x:tx*32,z:tz*32,kind,length:p.length/9,offset:0,support}
-      this.edges.set(row,new Float32Array(p))
+      const vertices=new Float32Array(p)
+      this.edges.set(row,vertices)
+      if(street)this.streetWalls.set(row,vertices.subarray(...street))
       attach([tx,tz,kind,row.length,x0,z0,x1,z1],row)
     }
     const wall=(a:number,b:number,side:(s:number)=>number,height:(s:number)=>number,id:string)=>{
@@ -316,12 +319,13 @@ export class WestGrade{
           const ll=this.p(next,side(next),-.36),hh=this.p(next,side(next),height(next))
           p.push(...lo,...ll,...hh,...lo,...hh,...hi)
         }
-        place('xiyuan-'+id+'-'+Math.round(start),p)
+        place('xiyuan-'+id+'-'+Math.round(start),p,false,[0,p.length])
       }
     }
     wall(3.55,121.2,left,s=>stoneHeight(s)+1.45,'wall')
     wall(5.6,105.4,right,()=>1.17,'rail')
-    place('xiyuan-kitchen-projection',kitchenSideContact(xz))
+    const kitchen=kitchenSideContact(xz)
+    place('xiyuan-kitchen-projection',kitchen,false,[0,kitchen.length])
     const deck:number[]=[],rail:number[]=[]
     lakeSegments((i,a,b,guard)=>{
       if(i<2)return
@@ -374,7 +378,7 @@ export class WestGrade{
     const next=data.pages.get(data.cell(-1148.92,-402.18))
     if(lampPage&&next&&!next.includes(lampPage))next.push(lampPage)
     this.parking=lakeParking(data,this.edges)
-    this.parking.forEach((car,j)=>place('xiyuan-parked-'+j,car.hull))
+    this.parking.forEach((car,j)=>place('xiyuan-parked-'+j,car.hull,false,car.atCourt?[0,car.hull.length]:undefined))
     northContacts(data,place)
     gateContacts(place,(x,z)=>data.height(x,z))
     stadiumContacts(data,place)
@@ -680,7 +684,12 @@ export class WestGrade{
       }
       const lamp=band!==0&&(rgb===0x324a43||rgb===0x4f5a58)
       const soil=kind===4||kind===5||rgb===0x99b761||rgb===0xb5ad99||rgb===0xb3ab92||rgb===0x797b77||rgb===0xaeaa99
-      if(!soil&&!lamp)continue
+      // The dry outer bank of 860508658.0 shares original XYZ corners with
+      // the turf. Carry both by the same survey delta, preserving the recess
+      // at the retaining wall. Do not classify all kind 9 ground as lawn.
+      const bank=band===0&&kind===9&&rgb===0x89936f&&x> -1228&&x< -1200&&z> -520&&z< -372&&
+        !this.surface.isWet(x,z)&&!this.surface.roads?.bridge(x,z)&&!this.surface.roads?.nearDeck(x,z)
+      if(!soil&&!lamp&&!bank)continue
       // Cover only the obsolete grass wedges under the loading porch.
       // The native ground, collision levels and avenue grade stay intact.
       if(soil&&z< -510&&x> -1201.8&&x< -1181.9&&oy+q*p[k+1]<3.12){

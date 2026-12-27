@@ -18,6 +18,8 @@ export class Roads{
   readonly meta:Meta
   readonly cost:Uint8Array
   readonly portals:Uint8Array
+  walk?:{cells:Map<number,number>;centres:Map<number,number>;portals:Uint8Array;stairs?:Map<number,Vec>}
+  survey?:(x:number,z:number)=>{id:string;y:number;way:string;isBridge?:false}|undefined
   private spans:Span[]
   private deck:Vec[][]
   private narrow=new Map<number,number>()
@@ -95,10 +97,17 @@ export class Roads{
   }
   x(k:number){return k%this.meta.cols+this.meta.x}
   z(k:number){return Math.floor(k/this.meta.cols)+this.meta.z}
-  inNarrowLane(k:number){return this.narrow.has(k)}
-  sampleZ(k:number){return this.narrow.get(k)??this.z(k)}
+  inNarrowLane(k:number){return this.narrow.has(k)||!!this.walk?.centres.has(k)}
+  sampleZ(k:number){return this.narrow.get(k)??this.walk?.centres.get(k)??this.z(k)}
+  walkCost(k:number){return (this.cost[k]&63)||this.walk?.cells.get(k)||0}
   at(x:number,z:number){return this.cost[this.cell(x,z)]??0}
   footOnly(x:number,z:number){return !!(this.at(x,z)&128)}
+  // A signed road may also lie on an open court. Expose the way as
+  // a bridge only for real decks. This lookup never changes wet cells.
+  crossingAt(x:number,z:number){
+    const q=this.survey?.(x,z)
+    return q&&q.isBridge!==false?q.way:this.bridge(x,z)
+  }
   bridge(x:number,z:number){
     for(const b of this.spans){
       const u=x-b.x,v=z-b.z,along=u*b.dx+v*b.dz
@@ -113,6 +122,8 @@ export class Roads{
     return z>=row[0][2]-1-margin&&z<=row.at(-1)![2]+1+margin
   }
   upper(x:number,z:number){
+    const crossing=this.survey?.(x,z)
+    if(crossing)return crossing.y
     const road=this.deck
     if(!road.length)return
     const dx=x-road[0][0][0]

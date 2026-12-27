@@ -13,7 +13,7 @@ import { StridePose } from './avatar/stridePose'
 import { PalmClearance } from './avatar/clearance'
 import {socialGestures} from './avatar/socialGestures'
 import { RiderBalance } from './avatar/rider'
-import { BinBalance } from './vehicle/binBalance'
+import type { BinBalance } from './vehicle/binBalance'
 import { binFloorDepth,binHandle } from '../systems/binGeometry'
 import { forearmTrim,frameWeight } from './atelier/figure'
 import {BasketMotion,type BasketSeat} from './avatar/cartSeat'
@@ -91,7 +91,7 @@ export interface AvatarFrame {
   side?:number
   /** Contact for a shared seat. Other riders and regular chairs keep their own grips. */
   passengerHands?:'waist'|'lap'
-  inBin?:{id:string;center:Point;yaw:number;pitch:number;roll:number}
+  inBin?:{id:string;center:Point;yaw:number;pitch:number;roll:number;Balance:typeof BinBalance}
   still?:number
   /** Absolute support points transformed into the current actor frame. */
   transfer?:{via:Point;dock:Point;stage:number;gear?:number;rolling?:number;equipped?:boolean;tip?:true}
@@ -393,7 +393,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     }
     return [1-handset.free,touching] as const
   }
-  function update(f:AvatarFrame){
+  function update(f:AvatarFrame,poseLayer?:()=>void){
     // The phone UI can open on a frozen physics tick. Keep the same
     // wrist contacts while it is up, even if the view keeps redrawing.
     // Do not reach for a pocket while closing it during a descent.
@@ -414,7 +414,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     const dt=clamp(f.dt,0,.08),ride=f.action==='ride'?f.ride:null
     const bin=f.inBin
     if(!bin)binBalance=undefined
-    const binSway=bin?(binBalance??=new BinBalance()).sample(bin.id,bin.center,bin.yaw,f.suspended?0:f.dt):undefined
+    const binSway=bin?(binBalance??=new bin.Balance()).sample(bin.id,bin.center,bin.yaw,f.suspended?0:f.dt):undefined
     const seat=f.sitting,weight=f.contact??1,transfer=f.transfer,stage=transfer?.stage??1
     const basket=f.basketSeat?basketPose:undefined
     const door=ride?.cabin?.door
@@ -1914,7 +1914,10 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       shapeGrip[0](0,false,0,rig.handL.position,rig.handL.quaternion)
       shapeGrip[1](0,false,0,rig.handR.position,rig.handR.quaternion)
     }else if(hail){hail();hail=undefined}
-    strain.sample(hips,chest,rig.armL.quaternion,rig.armR.quaternion,breath,ride?.cabin?.rim)
+    // Animation layers run before cloth strain, fitted limbs and the portrait.
+    // A caller without a layer retains the gameplay pose and its exact timing.
+    poseLayer?.()
+    strain.sample(poseLayer?rig.hip.quaternion:hips,poseLayer?rig.thorax.quaternion:chest,rig.armL.quaternion,rig.armR.quaternion,breath,ride?.cabin?.rim)
     posePortrait(t,leftLoad,rightLoad,gear)
     leavingCabin=!!boarding&&stage<.21
     last=action

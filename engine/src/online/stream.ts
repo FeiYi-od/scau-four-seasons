@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import type {RoomFrame, RoomActor, RoomVehicle, VehiclePose,BinSample} from './types'
+import type {RoomFrame, RoomActor, RoomVehicle, VehiclePose, BinSample} from './types'
 import {validCue} from './cue'
 
 /** Ordered WebSocket stream. Indexes address the roster from the last keyframe.

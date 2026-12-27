@@ -16,11 +16,12 @@ function pack(header:object,...tail:Buffer[]){
 
 // An empty 16 m square. The cost table was generated before adding a wall
 // with a lintel, walkable sill and gap. The wall straddles a page boundary.
-function block(grade:number){
+function block(grade:number,axis=7.93,transpose=false){
   const road=new Roads(pack({schema:1,x:0,z:0,cols:17,rows:17,roads:[],crossings:[],viaduct:[]},
     Buffer.alloc(17*17+8,12)))
   const wall=(lo:number,hi:number,a:number,b:number)=>{
-    const p:Vec=[7.93,lo,a],q:Vec=[7.93,hi,a],r:Vec=[7.93,hi,b],s:Vec=[7.93,lo,b]
+    const point=(y:number,t:number):Vec=>transpose?[t,y,axis]:[axis,y,t]
+    const p=point(lo,a),q=point(hi,a),r=point(hi,b),s=point(lo,b)
     return [[p,q,r],[r,s,p]].map(triangle=>({kind:'wall',triangle}))
   }
   const {rows,parts}=encode('arcade',8,[...wall(-.4,.72,2,6),...wall(-.4,.72,10,14),
@@ -52,4 +53,20 @@ test('roads / bypass a signed wall after export without closing the gate or rewr
   // Move onto the upper storey. Now the lintel itself crosses the path.
   const roof=new RoadPlanner(block(260))
   assert(roof.allowed(k)&&!roof.allowed(gap))
+})
+
+test('roads / a wall beside any outer edge cannot borrow a neighbour from another row',()=>{
+  for(const flip of [false,true])for(const edge of [0,16])for(const warm of [false,true]){
+    const axis=edge===0?1:15
+    const s=block(0,axis,flip),g=s.roads!,p=new RoadPlanner(s)
+    const at=(x:number,z:number):Vec=>flip?[z,0,x]:[x,0,z]
+    if(warm)for(const [x,,z] of [at(axis,4),at(edge,8),at(16-edge,4)])p.allowed(g.cell(x,z))
+    for(let i=0;i<2;i++){
+      assert(!p.needsWallApproach(at(edge===0?-1:17,4)))
+      assert(!p.needsWallApproach(at(Number.NaN,4)))
+      assert(p.needsWallApproach(at(edge,4)))
+      assert(!p.needsWallApproach(at(edge,8)))
+      assert(!p.needsWallApproach(at(16-edge,4)))
+    }
+  }
 })

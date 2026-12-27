@@ -52,7 +52,10 @@ export function roadProfile(s:SurfaceData){
         const dy=.01*(offsets[a]+(offsets[a+1]-offsets[a])*u+(offsets[a+n]-offsets[a])*v+
           Math.max(0,u+v-1)*(offsets[a]-offsets[a+1]-offsets[a+n]+offsets[a+n+1]))
         const old=cy+p[k+1]*scale
-        if(Math.abs(old+dy-s.height(x,z))<.23)p[k+1]+=Math.round(dy/scale)
+        // Reading a later entry cut here would change which side of the
+        // 23 cm limit a previously signed road vertex falls on.
+        if(Math.abs(old+dy-s.height(x,z,s.grid,s.layers?.relief?.entries?.heights))<.23)
+          p[k+1]+=Math.round(dy/scale)
       }
     }
   }

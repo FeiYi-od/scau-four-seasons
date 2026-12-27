@@ -134,6 +134,9 @@ function indices(p:Int16Array,ink:Uint8Array,spans:Span[]){
   return out.slice(0,n)
 }
 
+// Ground strips keep entire surveyed triangles. Street fixtures can also
+// join corners across adjacent faces. Their picking addresses differ.
+export type DistanceSource=Span[]|Uint16Array
 export class FixtureDistance{
   readonly index:T.BufferAttribute
   readonly geometry=new T.BufferGeometry()
@@ -141,7 +144,7 @@ export class FixtureDistance{
   readonly bytes:number
   uploaded=false
   private readonly original:T.BufferGeometry
-  constructor(private mesh:T.Mesh,spans:Span[],foot?:T.BufferGeometry){
+  constructor(private mesh:T.Mesh,spans:DistanceSource,foot?:T.BufferGeometry){
     const g=this.original=mesh.geometry
     const p=g.getAttribute('position').array,ink=g.getAttribute('ink').array
     if(!(p instanceof Int16Array)||!(ink instanceof Uint8Array)||p.length/3>65535)
@@ -149,9 +152,11 @@ export class FixtureDistance{
     for(const [key,a] of Object.entries(g.attributes))this.geometry.setAttribute(key,a)
     this.geometry.boundingBox=g.boundingBox
     this.geometry.boundingSphere=g.boundingSphere
-    this.index=new T.BufferAttribute(indices(p,ink,spans),1)
+    const whole=spans instanceof Uint16Array
+    this.index=new T.BufferAttribute(whole?spans:indices(p,ink,spans),1)
     this.geometry.setIndex(this.index)
-    this.geometry.userData.sourceCorners=true
+    if(whole&&!g.userData.sourceCorners)this.geometry.userData.wholeFaces=true
+    else this.geometry.userData.sourceCorners=true
     this.count=this.index.count/3+(foot?foot.getAttribute('position').count/3:0)
     this.bytes=this.index.array.byteLength
   }

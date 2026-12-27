@@ -1,12 +1,30 @@
 // SPDX-License-Identifier: MIT
 import type {SurfaceData} from '../../content/surface'
+import {assembleEntrance} from './entrance'
+import {joinGroundEdges} from './groundEdges'
+import {zhumingTurf} from './zhuming'
 import {courtApron} from '../../content/courtBeds'
 import type {Fragment} from '../pageGeometry'
+import {signedPaving,edgeWeights} from '../../content/pavingBed'
+import {qilinPaint} from './qilinPaint'
 
 /** Reconstruct just the signed split decisions. Commands address the active
  * triangles after old tree, verge and track edits. Each split adds pairs,
  * so every pick still resolves to its original Blender triangle. */
 export function soilFans(s:SurfaceData,key:string,chunk:number,fragment:number,part:Fragment,
+    p:Int16Array,ink:Uint8Array,parents?:Uint32Array){
+  const soil=bakeSoil(s,key,chunk,fragment,part,p,ink,parents)
+  const entry=assembleEntrance(s,key,chunk,fragment,part,soil?.position??p,soil?.ink??ink,soil?.parents??parents)
+  if(entry)entry.extra+=soil?.extra??0
+  const base=entry??soil
+  const edges=joinGroundEdges(s,key,chunk,fragment,part,base?.position??p,base?.ink??ink,base?.parents??parents)
+  if(edges)edges.extra+=base?.extra??0
+  const active=edges??base
+  const skin=zhumingTurf(s,key,part,active?.position??p,active?.ink??ink)
+  return skin?{...skin,parents:active?.parents??parents,extra:active?.extra??0}:active
+}
+
+function bakeSoil(s:SurfaceData,key:string,chunk:number,fragment:number,part:Fragment,
     p:Int16Array,ink:Uint8Array,parents?:Uint32Array){
   const data=s.layers?.relief?.fan(key,chunk)
   if(!data)return
@@ -55,6 +73,8 @@ export function soilFans(s:SurfaceData,key:string,chunk:number,fragment:number,p
       colour.set(ink.subarray(paint,paint+12),12*t)
     }
   }
+  const approach=signedPaving(data,ink)
+  const paintTrim=qilinPaint(key,chunk,part,seams,ink)
   for(const [i,expected,patch,paving]of seams){
     const k=9*i,paint=12*i,code=ink[paint+3]
     // Surveyed shoreline cuts also own their untextured paving and
@@ -64,7 +84,7 @@ export function soilFans(s:SurfaceData,key:string,chunk:number,fragment:number,p
       ink.subarray(paint+4,paint+12).every((v,j)=>v===ink[paint+j%4])
     const court=code===0&&!apron&&!paving&&s.layers?.relief?.spec?.terraces&&
       courtApron(key,chunk,i,x,y,z,q,expected,patch,ink,paint)
-    if(!apron&&!court&&code!==4&&code!==7&&code!==8||!expected.every((v,j)=>p[k+j]===v))
+    if(!apron&&!court&&!paintTrim&&!approach?.has(i)&&code!==4&&code!==7&&code!==8||!expected.every((v,j)=>p[k+j]===v))
       throw Error('Stale seam '+key+'/'+chunk+'/'+i)
     const parent=i<n?i:parents![Math.floor((i-n)/2)]
     if(!patch.length){
@@ -79,6 +99,7 @@ export function soilFans(s:SurfaceData,key:string,chunk:number,fragment:number,p
       for(let a=0;a<9;a++)out[t*9+a]=patch[j+a]
       if(paving)colour.set([181,173,153,0,181,173,153,0,181,173,153,0],12*t)
       else if(j)colour.set(ink.subarray(paint,paint+12),12*t)
+      if(approach?.has(i))edgeWeights(expected,patch,j,ink,paint,colour,t)
       if(apron&&!paving&&ink[paint]===179){
         // Reuse the existing stone slab finish, including rain and light.
         for(let u=3;u<12;u+=4)colour[t*12+u]=88

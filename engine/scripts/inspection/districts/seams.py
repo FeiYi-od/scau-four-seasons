@@ -185,7 +185,13 @@ class Ledger:
             hit=np.union1d(hit,walls)
         legacy=None
         if site=='center-zhuyuan':legacy=site
-        if site=='center-info-building':legacy='center-lib-info'
+        if site=='center-info-building':
+            from info_louvers import roof_faces
+            legacy='center-lib-info'
+            vis=np.union1d(vis,roof_faces(self,record))
+        if site=='center-dingying':
+            from dingying_roof import roof_faces
+            vis=np.union1d(vis,roof_faces(self,record))
         if legacy:
             a,b=self.ranges[legacy]
             raw=self.labels[self.legacy]&0xffffff

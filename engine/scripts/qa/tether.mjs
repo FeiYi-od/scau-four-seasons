@@ -49,6 +49,7 @@ const step=async(n,label)=>{
 try{
   await p.goto(url.href)
   await p.waitForFunction(()=>window.wushan?.renderSteps,null,{timeout:60000})
+  await p.evaluate(async()=>{if(window.wushan.mods)await wushan.mods.install('campus.tether')})
   await step(30);await p.evaluate(()=>wushan.warm());await step(12)
   if(mobile){await wakeControls(p,true);await get('#play','phone').tap()}
   else await k.press('p')

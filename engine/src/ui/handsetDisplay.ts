@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {drawMark} from './appMarks'
-import {drawWallpaper} from '../view/deviceArt'
+import {clockColour,chosenPaper,drawWallpaper} from '../view/deviceArt'
 
 // This is the small glass in the actor's hand. Project only known, public
 // UI fields. No document cloning, file names, input contents, screenshot,
@@ -65,44 +65,95 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
   p.setTransform(canvas.width/224,0,0,canvas.height/480,0,0)
   box(0,0,224,480,0,'#f4f7f9')
   if(home){
+    const rows=Math.ceil(panel.querySelectorAll('.launcher-grid .app-tile').length/4)
+    const top=336-Math.max(0,rows-1)*59
     const scene=panel.querySelector<HTMLCanvasElement>('.device-wall')
     if(scene)p.drawImage(scene,0,0,224,480)
     else drawWallpaper(canvas)
-    p.shadowColor='#021c2d66';p.shadowBlur=5;p.shadowOffsetY=1
-    label(read('.home-locale'),112,74,11,paper)
-    label(time,112,118,41,paper)
-    label(read('.home-weather'),112,142,11,paper)
-    p.shadowColor='transparent'
+    const text=clockColour(chosenPaper())
+    const yClock=(top-6)*.39
+    label(time,19,yClock+8,39,text,'left',140)
+    label(read('.home-locale')+'  ·  '+read('.home-weather'),20,yClock+28,10,text,'left',143)
     const suggestion=read('.suggest b')
     if(suggestion){
-      box(13,200,198,50,14,'#173446be')
+      box(12,top-63,136,28,14,'#0b1f4abd')
       const first=q('.suggest .row')
-      if(first)icon(p,first,33,225,16,paper)
-      const room=q('.phone-companions')
-      label(suggestion,51,222,12,paper,'left',room?108:140)
-      label(read('.suggest small'),51,237,9,'#e4efef','left',room?108:140)
-      if(room){
-        box(164,202,45,46,12,'#fff2')
-        icon(p,room,186,217,16,'#ffdf96')
-        label('同行',186,239,10,paper)
-      }
+      if(first)icon(p,first,27,top-49,14,paper)
+      label(suggestion,42,top-45,11,paper,'left',97)
     }
     box(8,383,208,64,21,'#e4fffb33')
-    let i=0
+    let i=0,j=0
+    const columns=4
     for(const b of panel.querySelectorAll<HTMLElement>('.springboard .app-tile')){
-      const x=35+51*(i%4),dock=!!b.closest('.launch-dock'),y=dock?415:278+60*Math.floor(i/4);i++
+      const dock=!!b.closest('.launch-dock'),y=dock?415:top+59*Math.floor(i/columns)
+      const x=dock?35+51*j++:10+204*((i++%columns)+.5)/columns
       const printed=b.dataset.image==='footprints'&&medal(b,x,y,35)
       if(!printed&&!drawMark(p,b.dataset.image!,x,y,35)){
         const colors=tiles[b.dataset.action!]??['#46cdbb','#007957']
         box(x-17,y-17,34,34,9,gradient(y-17,y+17,...colors))
         if(!medal(b,x,y,31))icon(p,b,x,y,20,colors[0]==='#fcfcfc'||colors[0]==='#ebedf5'?ink:paper)
       }
-      if(!dock)label(b.textContent??'',x,y+31,9.5,paper,'center',46)
+      if(b.classList.contains('installing')){
+        const frac=Number(b.querySelector('.mod-meter')?.getAttribute('aria-valuenow'))/100
+        box(x-17,y-17,34,34,8,'#0d152699')
+        p.beginPath();p.arc(x,y,12,-Math.PI/2,(2*frac-.5)*Math.PI)
+        p.lineWidth=2.5;p.strokeStyle=paper;p.stroke()
+      }
+      if(b.classList.contains('sleeping')){
+        box(x+8,y+8,11,11,6,paper)
+        for(const dx of [11,14])box(x+dx,y+11,1.7,5,.5,ink)
+      }
+      if(b.classList.contains('pending')){
+        const count=b.dataset.count??'',width=12+Math.max(0,count.length-1)*4
+        box(x+21-width,y-20,width,12,6,'#eb4b40')
+        label(count,x+21-width/2,y-11,8,paper,'center',width-2)
+      }
+      if(!dock)label(b.textContent??'',x,y+31,9.5,paper,'center',39)
     }
   }else{
     const preview=panel.querySelector<HTMLCanvasElement>('.bike-preview,.model-stage')
     const climate=q('.weather-now')
-    if(page==='footprints'){
+    if(page==='mods'||page==='modInfo'){
+      const accent='#09604d'
+      if(page==='mods')for(const [i,b] of [...panel.querySelectorAll('.mod-space nav button')].entries()){
+        const on=b.getAttribute('aria-pressed')==='true'
+        box(10+i*102,61,101,26,9,on?paper:'#e3eae6')
+        label(b.textContent??'',60+i*102,78,11,on?accent:muted)
+      }
+      const entries=panel.querySelectorAll('.mod-list article,.mod-info header')
+      for(const [i,b] of [...entries].slice(0,5).entries()){
+        const y=page==='mods'?95+66*i:67
+        box(10,y,204,64,12,paper)
+        const badge=b.querySelector('.mod-mark')
+        drawMark(p,badge?.getAttribute('data-badge')??'mods',34,y+32,32)
+        label(b.querySelector('b')?.textContent??'',58,y+27,12,ink,'left',94)
+        label(b.querySelector('small')?.textContent??'',58,y+43,9,muted,'left',98)
+        const cta=b.querySelector('.mod-button')
+        if(cta){
+          const pct=cta.querySelector('.mod-meter')?.getAttribute('aria-valuenow')
+          box(158,y+21,47,22,11,'#e5f4ed');label(pct?pct+'%':cta.textContent??'',181,y+36,10,accent)
+        }
+      }
+      if(page==='modInfo'){
+        box(11,142,202,37,12,accent)
+        label(read('.mod-confirm b')||read('.mod-actions .main'),112,166,13,paper)
+        label(read('.mod-info h3'),14,210,12,ink,'left')
+        const text=read('h3+p')
+        for(let n=0;n<text.length;n+=17)label(text.slice(n,n+17),14,232+n,11,muted,'left')
+      }else if(!entries.length)label(read('.mod-empty b'),112,183,13,ink)
+    }else if(page==='wallpapers'){
+      const scenes=panel.querySelectorAll<HTMLCanvasElement>('.papers canvas')
+      for(const [i,c] of [...scenes].slice(0,4).entries()){
+        const x=i%2?118:12,y=66+198*Math.floor(i/2)
+        p.save()
+        box(x,y,94,156,13,paper);p.clip()
+        p.drawImage(c,x,y-7,94,191)
+        label(time,x+8,y+30,16,clockColour(c.dataset.design??''),'left',69)
+        for(const [j,key] of ['garage','gear','closet','missions'].entries())drawMark(p,key,x+14+j*22,y+80,17)
+        p.restore()
+        label(c.closest('button')?.getAttribute('aria-label')??'',x+47,y+175,11,ink)
+      }
+    }else if(page==='footprints'){
       box(0,60,224,393,0,'#f5f6f3')
       const story=q('.stamp-detail')
       if(story){
@@ -297,7 +348,8 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
         box(9,y,206,46,8,paper)
         const image=b.querySelector('canvas')
         if(image)picture(image,14,y+4,38,38)
-        else icon(p,b,31,y+22,18,'#227569')
+        else if(!medal(b,31,y+22,30)&&!drawMark(p,b.getAttribute('data-image')??'',31,y+22,30))
+          icon(p,b,31,y+22,18,'#227569')
         const name=b.querySelector('b')?.textContent??b.getAttribute('aria-label')??b.textContent??''
         const note=b.querySelector('small')?.textContent
         label(name,56,y+(note?21:28),12,ink,'left',144)
@@ -308,11 +360,11 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
     label(read('.phone-head b'),112,47,13)
     label('‹',19,48,21,ink)
   }
-  const tint=home?paper:ink
+  const tint=home?clockColour(chosenPaper()):ink
   if(!home)label(time,32,18,9.5,tint)
   box(89,5,46,16,8,'#080d10')
   for(let i=0;i<4;i++)box(175+i*3,16-i*1.7,2,2+i*1.7,.7,tint)
   box(191,11,15,7,2,tint);box(207,13,1,3,.5,tint)
-  box(81,467,62,3.5,2,tint)
+  box(81,467,62,3.5,2,home?paper:ink)
   p.restore()
 }

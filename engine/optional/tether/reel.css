@@ -1,0 +1,24 @@
+/* SPDX-License-Identifier: MIT */
+/* Distances appear only on a first, grounded cast. The marker itself stays
+   on the sampled surface when swinging, with no trail or floating labels. */
+#play #line-aim:not([hidden]){width:15px;height:15px;border:1.5px solid #fff;box-shadow:0 0 1px 1px #16242e99}
+#play #line-aim.hooking{width:10px;height:10px;border-color:#ccfff1}
+#play #line-aim[data-range]:not([data-range=""]):after{
+  content:attr(data-range);position:absolute;top:50%;left:calc(100% + 6px);transform:translateY(-50%);
+  padding:2px 6px;border-radius:7px;background:#102c34c9;color:#fff;white-space:nowrap;
+  font:620 12px/16px system-ui,sans-serif;font-variant-numeric:tabular-nums
+}
+#play #line-aim[data-edge~="left"]:after{left:auto;right:calc(100% + 6px)}
+#play #line-aim[data-edge~="top"]:after{transform:translateY(0)}
+#play #line-aim[data-edge~="bottom"]:after{transform:translateY(-100%)}
+/* Keep the projected point on the real surface. Range figures belong
+   to the optional full interface, never to a floating tutorial. */
+#hud.immersive #play #line-aim:not([hidden]){width:11px;height:11px;border:1px solid #fff9;box-shadow:0 0 2px #102327b0}
+#hud.immersive #play #line-aim:after{display:none}
+#hud.touch #touch-buttons [data-hold=tether-left]{color:#ffda98}
+#hud.touch #touch-buttons [data-hold=tether]{color:#bcfff1}
+#hud.touch #touch-buttons[data-left="fired"] [data-hold=tether-left]{border-color:#ffe5a6;background:#5f412ddd}
+#hud.touch #touch-buttons[data-left="caught"] [data-hold=tether-left]{box-shadow:0 0 0 2px #ffb355bc;border-color:#ffedc7}
+#hud.touch #touch-buttons[data-left="taut"] [data-hold=tether-left]{
+  background:#91410bdf;box-shadow:0 0 0 2px #ffbb66cf,inset 0 0 12px #ffd6837d;border-color:#fff6dc
+}

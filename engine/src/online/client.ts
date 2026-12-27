@@ -114,7 +114,7 @@ export class CampusRoom{
       renderedVehicles:ride?.inspect()??[]})
   }
   private keyboard(e:KeyboardEvent){
-    if(e.isComposing||this.hud.editing)return
+    if(e.isComposing||this.hud.editing||this.link.localActivity)return
     const press=e.type==='keydown'&&!e.repeat
     if(e.code==='F2'&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
       e.preventDefault();e.stopImmediatePropagation()
@@ -175,6 +175,14 @@ export class CampusRoom{
     if(want){c.mouse.suspend();c.reset();c.active=false;c.phoneWalk=false}
     else if(!this.hud.paused&&!this.hud.editing&&!this.view.transit?.active){c.active=true;c.reset()}
     document.body.classList.toggle('wl-busy',want)
+  }
+  get sharedLocked(){return this.link.sharedLocked}
+  // An agreed rule cannot be dropped while still advertising it to peers.
+  leaveOnSharedFailure(){if(this.link.sharedLocked)this.link.leave()}
+  setSharedMods(keys:import('./packs').Rules){this.link.setSharedMods(keys)}
+  acquireLocalActivity(){
+    if(this.panel)throw Error('请先关闭同行面板。')
+    return this.link.acquireLocalActivity()
   }
   withLocalActivity<T>(run:()=>Promise<T>){
     return this.link.withLocalActivity(run)
@@ -329,7 +337,7 @@ export class CampusRoom{
     // A resumed connection may receive one compatibility snapshot before
     // its v2 subscription gets back to the server. It contains riders but
     // omits all vehicles. An actual release always marks the guest on foot.
-    if(l.sharedVehicles&&this.stage?.rides?.passenger&&!f.vehicles&&
+    if(l.sharedVehicles&&this.stage?.rides?.passenger&&!f.vehicles&&!f.bins&&
        f.actors.some(a=>a.id===id&&a.mode==='ride'))return
     if(f.game&&!this.frame?.game)this.previewUntil=now+7800
     if(o&&!this.frame?.offer&&o.host!==id&&o.format!=='practice')this.chime('invite',now)

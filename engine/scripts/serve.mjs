@@ -15,7 +15,7 @@ if((staged||cloud)&&(dev||(!existsSync(root+'/index.html')&&!(staged&&existsSync
 if(!movement&&!staged&&(dev||!existsSync(root+'/index.html'))&&build()!==0)process.exit(1)
 if(dev){
  let timer
- for(const path of ['src','public','content',...(existsSync('../game/packs')?['../game/packs']:[])])watch(path,{recursive:true},()=>{
+ for(const path of ['src','public','content',...(existsSync('optional')?['optional']:[]),...(existsSync('../game/packs')?['../game/packs']:[])])watch(path,{recursive:true},()=>{
   clearTimeout(timer)
   timer=setTimeout(()=>{if(build())console.error('Build failed. Serving last successful bundle.')},180)
  })

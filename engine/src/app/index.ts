@@ -1,3 +1,8 @@
+import R from '@dimforge/rapier3d-compat'
+import {ModSpace} from '../mods/runtime'
+import * as gfx from '../mods/graphics'
+import {placement} from '../systems/acoustics'
+import {createAvatar} from '../view/avatar'
 import {World} from '../kernel/world'
 import {enterWorld} from './entry'
 import {walkIn} from './combatStations'
@@ -28,6 +33,7 @@ import {CampusRoom} from '../online/client'
 import {HUD} from '../ui/hud'
 import {loadJournal} from '../ui/stampArt'
 import './style.css'
+import '../ui/fieldControls.css'
 import '../ui/phone.css'
 import '../ui/football.css'
 import '../ui/worldMap.css'
@@ -44,6 +50,11 @@ import '../ui/mobility.css'
 import '../ui/viewfinder.css'
 import '../ui/footprints.css'
 import '../ui/rhythm.css'
+import '../ui/mods.css'
+import '../ui/phoneSurface.css'
+import '../ui/desk.css'
+
+declare const __MODULAR__:boolean,__MOD_CATALOG__:import('../mods/api').Listing[]
 
 declare const __SPATIAL__:boolean,__MOVEMENT__:boolean
 
@@ -113,9 +124,26 @@ async function start(){
       if(view.transit?.active){e.preventDefault();e.stopImmediatePropagation();view.transit.skip()}
     },true)
   }
-  const portraits=attachAtelier(w,data,hud,()=>!!playback)
+  const {portraits,motion:previewMotion}=attachAtelier(w,data,hud,()=>!!playback)
   const admission=attachAdmission(w,data,hud,student,route,capture,()=>!!playback)
   const room=w.def.id==='campus'&&!capture&&!guest?new CampusRoom(w,view,hud,data,manifest.maps[mapId].version,manifest.maps[mapId].mods,studentPrint(student,view)):undefined
+  const mods=__MODULAR__?new ModSpace(__MOD_CATALOG__.filter(r=>w.def.id==='campus'||r.mode==='gear'),{
+    world:w,view,hud,input,gfx,avatar:()=>createAvatar(data.body),placement,
+    notice:text=>hud.notice(text,'info',2800)
+  },R,room):undefined
+  if(mods){
+    hud.mods=mods
+    hud.phone.attachMods(mods)
+    await mods.restore()
+    addEventListener('pagehide',()=>mods.stop())
+  }
+  function stepCampus(){
+    if(!control||control.campusInput())input.tick(DT)
+    mods?.beforeStep()
+    const events=w.step()
+    mods?.afterStep(events)
+    hud.afterStep()
+  }
   const audioReady=hud.sound.prepare(manifest.audio,resources.read)
   if(manifest.records&&w.rhythm.cabinets.length){
     hud.sound.library.records.attach(manifest.records,resources.read)
@@ -152,12 +180,12 @@ async function start(){
       else playback.advance(n)
     }else for(let i=0;i<n&&!hud.paused&&!view.transit?.hold;i++){
       if(fraction<1&&i===n-1)view.remember()
-      if(!control||control.campusInput())input.tick(DT);w.step();hud.afterStep()
+      stepCampus()
     }
     previousFraction=fraction
     const dt=Math.min(duration*DT,.117)
     if(orbit!==undefined)view.orbit=orbit
-    hud.update(dt,true);view.frame(dt,fraction);hud.projectGuides()
+    mods?.update(dt);hud.update(dt,true);view.frame(dt,fraction);hud.projectGuides()
     const rig=view.activePlayer.rig,root=view.activePlayer.root
     const id=w.actor.riding||w.actor.transition?.host
     const mesh=id&&view.bindings.get(id)?.mesh
@@ -202,7 +230,7 @@ async function start(){
     ...(capture?{renderSteps,deviceImage:()=>view.activePlayer.display.snapshot(),
       devicePending:()=>hud.phone.displayPending,frameFrom:view.frameFrom.bind(view),audio:{ready:()=>audioReady,inspect:()=>hud.sound.inspect(),begin:()=>hud.sound.begin(),finish:()=>hud.sound.finish()},
       review:(record:Recording)=>{
-      if(!input.active)throw Error('dismiss-phone')
+      if(mods?.inActivity||!input.active)throw Error('dismiss-phone')
       playback=new Playback(w,record,initial)
       return {ticks:playback.remaining,base:w.state.tick}
     },shading:(on:boolean)=>{view.detail=on===true},profile:()=>view.profile(),warm:()=>Promise.all([view.landscape?.settle(),view.wardrobe.cast?.settle()]),record:()=>structuredClone(w.recording)}:{}),
@@ -232,13 +260,13 @@ async function start(){
         personal:w.personalDestination}
     },
     actor:()=>w.describeActor({view:view.first?'first':'third',phone:view.phone}),
-    apps:()=>w.apps.list(w.state),body:()=>view.wardrobe.inspect(),
-    portraits,admission:admission.open,models:view.wardrobe.api,
+    mods:mods?.api,apps:()=>w.apps.list(w.state),body:()=>view.wardrobe.inspect(),
+    portraits,motion:previewMotion,admission:admission.open,models:view.wardrobe.api,
     characters:()=>characterDirectory(view.wardrobe.cast?.list,w.def.entities),
     costumes:()=>view.wardrobe.cast?.inspect(),
     overlay:()=>admission.active()?'admission':w.rhythm.active?'rhythm':hud.editing?'atelier':hud.worldMap.open?'map':hud.phone.page,
     environment:()=>w.conditions,catalog:()=>eventCatalog(w.def),
-    author:createAuthoring(w,()=>!playback&&(hud.paused||capture)),
+    author:createAuthoring(w,()=>!mods?.inActivity&&!playback&&(hud.paused||capture)),
     metrics:()=>({...view.metrics,timing:pacing.metrics,resources:resources.metrics}),inspect:(id:string)=>w.explain(id),
     command:(cmd:Cmd)=>w.request(cmd,'agent'),...(w.debug?{debug:(cmd:Cmd)=>w.request(cmd,'debug')}:{})
   }
@@ -265,7 +293,7 @@ async function start(){
     acc+=seconds
     while(acc>=DT){
       if(acc<2*DT)view.remember()
-      if(!control||control.campusInput())input.tick(DT);w.step();hud.afterStep();acc-=DT
+      stepCampus();acc-=DT
       if(hud.paused||view.transit?.hold){acc=0;break}
       if(pendingContact===w.state.tick)break
     }
@@ -278,6 +306,7 @@ async function start(){
     if(hud.editing){sim=t;requestAnimationFrame(frame);return}
     advance(movement&&!view.software?t:undefined)
     room?.update()
+    mods?.update(dt)
     hud.update(dt)
     control?.overlays()
     // Only a paused panel may reuse a settled frame. A live phone still
@@ -300,7 +329,15 @@ async function start(){
   sim=then=performance.now()
   if(view.software&&!capture)setInterval(advance,24)
   Object.assign(window,{wushan:api})
-  if(route==='atelier')hud.onAtelier?.()
+  // Routes may display an entry already in this world's catalogue. They never
+  // install or start it, or pass unrecognised fragments to the action router.
+  if(mods&&route.startsWith('apps/')){
+    const app=mods.status().apps.find(a=>a.id===route.slice(5))
+    input.onAction(app?'mods-detail:'+app.id:'mods')
+  }else if(mods&&(['apps','market','extensions'].includes(route)||params.get('open')==='apps'))input.onAction('mods')
+  else if(route==='phone')input.onAction('home')
+  else if(route==='wallpapers'||route==='github')input.onAction(route)
+  else if(route==='atelier')hud.onAtelier?.()
   else if(params.get('open')==='map')hud.enterMap()
   else if(!courtyard&&!guest&&opening(route,params,!!student.seen,!!manifest.preview))admission.start()
   handOver(capture)

@@ -2,7 +2,7 @@
 import {strict as assert} from 'node:assert'
 import test from 'node:test'
 import {fixture} from './fixture'
-import {additions,h} from '../src/court'
+import {additions,h,site} from '../src/court'
 import {blank,Game} from '../src/sim'
 
 const g=await fixture(additions),nav=g.nav!
@@ -18,7 +18,8 @@ test('Detour changes its route as a parked car arrives, departs and returns',()=
 })
 test('Real courtyard obstacle and service bay wall are both in the navmesh',()=>{
  assert.ok(nav.path({x:761,z:549,y:h},{x:761,z:554}).some(p=>Math.abs(p.x-761)>1.5))
- assert.ok(nav.path({x:711,z:557.47,y:h},{x:711,z:552}).some(p=>Math.abs(p.x-711)>5))
+ const [x,z]=site.depot
+ assert.ok(nav.path({x,z,y:h},{x,z:z-5.47}).some(p=>Math.abs(p.x-x)>5))
 })
 test('NPCs actually request Detour routes when occluded on the campus',()=>{
  const s=new Game(g),before=nav.queries

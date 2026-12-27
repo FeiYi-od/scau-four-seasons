@@ -85,7 +85,7 @@ export function footprintPage(book:Milestones,tab:AlbumTab,selected:number|undef
     (contents||'<div class="stamp-empty">'+ico(tab==='earned'?'walk':'medal')+'<strong>'+
       (tab==='earned'?'还没有获得足迹':'本册已集齐')+'</strong>'+
       (tab==='earned'&&next?'<p>'+esc(next.hint)+'</p><button data-action="stamp-tab:locked">看看待发现的足迹</button>':'')+'</div>')+
-    (notice?'<button class="stamp-alerts" data-action="stamp-alerts">'+ico(notice.preference==='silent'?'mute':'bell')+
+    (notice?'<button class="stamp-alerts" data-action="stamp-alerts">'+ico(notice.quiet?'mute':'bell')+
       '<span>成就通知</span><b>'+modeName[notice.preference]+'</b>'+ico('more')+'</button>':'')+
     (frames===undefined?'':'<button class="stamp-alerts stamp-frames" data-action="stamp-frames" role="switch" aria-checked="'+frames+'">'+
       ico('camera')+'<span>解锁时留影</span><b>'+(frames?'已开启':'已关闭')+'</b><i></i></button>')+

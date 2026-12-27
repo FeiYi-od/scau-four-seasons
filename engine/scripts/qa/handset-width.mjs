@@ -20,10 +20,19 @@ try{
       const q=s=>document.querySelector(s),screen=q('#handset'),body=q('.phone-body')
       const cover=q('#radar')?.getBoundingClientRect(),tools=q('#quick')?.getBoundingClientRect()
       const box=screen.getBoundingClientRect()
-      const clips=[...document.querySelectorAll('.apps button,.suggest button,.bottom-apps button')].filter(el=>{
+      const clips=[...document.querySelectorAll('.launcher-grid button,.suggest button,.launch-dock button')].filter(el=>{
         const r=el.getBoundingClientRect()
         return r.left<box.left||r.top<box.top||r.right>box.right||r.bottom>box.bottom
       }).map(el=>el.dataset.action)
+      if(screen.dataset.page==='home'&&box.width&&q('#handset .phone-clock')?.offsetHeight){
+        const bottom=q('.home-weather').getBoundingClientRect().bottom
+        if(q('.suggest').getBoundingClientRect().top-bottom<3)clips.push('clock-gap')
+      }
+      if(screen.dataset.page==='gear'&&box.width){
+        const box=body.getBoundingClientRect()
+        const controls=[...body.querySelectorAll('.gear-item em')].slice(0,2)
+        if(controls.length!==2||controls.some(el=>el.getBoundingClientRect().bottom>box.bottom+1))clips.push('first-delivery')
+      }
       return {page:screen.dataset.page,w:box.width,h:box.height,scroll:body?body.scrollHeight-body.clientHeight:0,
         more:body?body.scrollWidth-body.clientWidth:0,gap:tools?.left-cover?.right,clips}
     })
@@ -58,6 +67,7 @@ try{
   assert.deepEqual(states.filter(a=>a.more>1),[])
   assert.deepEqual(states.filter(a=>a.name.endsWith('-play')&&a.gap<0),[])
   assert.deepEqual(states.filter(a=>a.name.endsWith('-home')&&(a.scroll>1||a.clips.length)),[])
+  assert.deepEqual(states.filter(a=>a.name.endsWith('-gear')&&a.clips.length),[])
 }finally{
   writeFileSync(out+'/pocket.json',JSON.stringify({errors,states},null,2))
   await b.close()

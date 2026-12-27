@@ -1,14 +1,22 @@
 // SPDX-License-Identifier: MIT
+import catalog from '../../optional/catalog.json' with {type:'json'}
 import { gamePage } from './game'
 import { allowance, isTopic, RoomLobby } from './lobby'
 import type { Listing,RoomFrame,VehiclePose } from '../../src/online/types'
-import {difference,validRules,type Difference,type Rules} from '../../src/online/packs'
+import {convoyId,hasConvoy,difference,validRules,type Difference,type Rules} from '../../src/online/packs'
 import {paceStream,RoomStream} from './stream'
 import {courtProtocol,withVehicleMotion} from '../../src/online/stream'
 import {Traffic,charge,type Limits} from './traffic'
 import { randomBytes } from 'node:crypto'
 import { createServer, type IncomingMessage } from 'node:http'
 import { WebSocket, WebSocketServer } from 'ws'
+
+// Current web and standalone builds share the same release declaration.
+// Legacy clients still speak the same transport but must play in their own
+// rooms. Never weaken the version and digest comparison on join or resume.
+const convoyVersions=new Set(catalog.filter(row=>row.mode==='room'&&row.id===convoyId).map(row=>row.version))
+convoyVersions.add('1.0.0')
+convoyVersions.add('1.0.1')
 
 /** No client-provided player IDs, scene state, scripts or game assets cross this boundary. */
 export interface RoomSimulation {
@@ -27,6 +35,8 @@ function supportsPause(game: RoomSimulation): game is Required<RoomSimulation> {
 
 export interface ServerOptions extends Limits {
   game?: boolean
+  /** Local site bundles use the same Host and Origin checks as --game. */
+  site?: Awaited<ReturnType<typeof gamePage>>
   host?: string
   port?: number
   origins?: string[]
@@ -62,8 +72,8 @@ type Client = {
   seq: number
   compact?:boolean
   streamV2?:boolean
-  bins?:boolean
   cues?:boolean
+  bins?:boolean
   appearance?:Record<string,unknown>
   vehicle?:Pick<VehiclePose,'id'|'cart'>
   received?:number
@@ -106,7 +116,7 @@ export async function startServer(options: ServerOptions = {}) {
   const seatsPerRoom=options.seatsPerRoom??6
   if(!Number.isInteger(seatsPerRoom)||seatsPerRoom<2||seatsPerRoom>6)throw Error('Invalid seatsPerRoom')
   const traffic=new Traffic(options)
-  const page = options.game ? await gamePage() : undefined
+  const page = options.site ?? (options.game ? await gamePage() : undefined)
   function pageHost(req: IncomingMessage) {
     const {localAddress, localPort} = req.socket
     return localPort === 80 ? localAddress : localAddress + ':' + localPort
@@ -209,8 +219,7 @@ export async function startServer(options: ServerOptions = {}) {
     const frame=room.lobby.frame(room.game.frame()) as RoomFrame
     const compact=listeners.some(c=>c.compact) && Array.isArray(frame.actors)
     const stream=compact ? room.stream.prepare(frame,listeners.some(c=>c.compact && c.received===undefined)) : undefined
-    let full:string|undefined,plain:string|undefined,legacy:string|undefined
-    let withBins:string|undefined,withoutBins:string|undefined
+    let full:string|undefined,plain:string|undefined,legacy:string|undefined,withBins:string|undefined,withoutBins:string|undefined
     let classic:RoomFrame|undefined
     function noBody(){
       // Other game adapters can return snapshots without a campus roster.
@@ -222,18 +231,16 @@ export async function startServer(options: ServerOptions = {}) {
     let cost=0
     for(const player of listeners){
       if(compact && player.compact && !stream)continue
-      const delta=player.bins ? (player.cues?stream?.bodyWithBins:stream?.withBins) :
+      const delta=player.bins ? (player.cues?stream?.bodyBins:stream?.withBins) :
         player.streamV2 ? (player.cues?stream?.body:undefined)??stream?.packed :
         player.ws.protocol===courtProtocol ? stream?.court ?? stream?.delta : stream?.delta
       let data=player.compact&&player.received===stream?.base&&delta
       if(!data){
-        if(!player.streamV2&&(frame.vehicles||frame.bins))
-          data=legacy??=JSON.stringify({type:'frame',frame:{...noBody(),vehicles:undefined,bins:undefined}})
-        else if(!player.bins&&frame.bins){
-          if(player.cues)data=withoutBins??=JSON.stringify({type:'frame',frame:{...frame,bins:undefined}})
-          else data=plain??=JSON.stringify({type:'frame',frame:{...noBody(),bins:undefined}})
-        }else if(player.cues)data=full??=JSON.stringify({type:'frame',frame})
-        else data=withBins??=JSON.stringify({type:'frame',frame:noBody()})
+        if(player.cues&&(!frame.bins||player.bins))data=full??=JSON.stringify({type:'frame',frame})
+        else if(player.bins)data=withBins??=JSON.stringify({type:'frame',frame:noBody()})
+        else if(player.cues)data=withoutBins??=JSON.stringify({type:'frame',frame:{...frame,bins:undefined}})
+        else if(!player.streamV2&&(frame.vehicles||frame.bins))data=legacy??=JSON.stringify({type:'frame',frame:{...noBody(),vehicles:undefined,bins:undefined}})
+        else data=plain??=JSON.stringify({type:'frame',frame:frame.bins?{...noBody(),bins:undefined}:noBody()})
       }
       cost+=charge(data)
       sends.push([player,data])
@@ -289,6 +296,7 @@ export async function startServer(options: ServerOptions = {}) {
         msg.v===1 && (options.compactOnly || 'mods' in msg)) return reject(client, 'version')
     const mods=msg.v===2 ? msg.mods : []
     if(!validRules(mods))return reject(client,'pack_invalid')
+    if(mods.some(([id,version])=>id===convoyId&&!convoyVersions.has(version)))return reject(client,'pack_version',convoyId)
     client.compact=msg.v===2
     if(traffic.exhausted())return reject(client,'quota')
     const {invite, world, resume, listing, make} = msg
@@ -334,7 +342,8 @@ export async function startServer(options: ServerOptions = {}) {
     // A short-lived traffic shortage must not destroy an existing reservation.
     const nextToken=token()
     const welcome=JSON.stringify({type: 'welcome', id: seat.id, invite:room.invite, resume: nextToken,
-      ...(client.compact && {stream:2,cues:true,bins:true}),
+      ...(client.compact && {stream:2,cues:true}),
+      ...(client.compact && hasConvoy(room.mods) && {bins:true}),
       ...(client.compact && room.game.student && {student:true})})
     if(!traffic.take(charge(welcome)))return reject(client,traffic.exhausted()?'quota':'busy')
     clearTimeout(seat.expires)
@@ -373,9 +382,10 @@ export async function startServer(options: ServerOptions = {}) {
     if (!client.member) return hello(client, msg)
     if (msg.type==='stream' && msg.v===2 && client.compact && !client.streamV2 &&
         Object.keys(msg).length===2+Number(msg.cues===true)+Number(msg.bins===true)) {
+      if((msg.bins===true)!==hasConvoy(client.member.room.mods))return reject(client,'input')
+      client.bins=msg.bins===true
       client.cues=msg.cues===true
       client.streamV2=true
-      client.bins=msg.bins===true
       // There may already be a legacy frame in flight. Start this reader
       // from a keyframe with the complete current vehicle roster.
       client.received=undefined
@@ -386,6 +396,7 @@ export async function startServer(options: ServerOptions = {}) {
       client.ws.close(1000)
       return
     }
+    if (!client.streamV2 && hasConvoy(client.member.room.mods)) return reject(client,'input')
     const {seq} = msg
     if (msg.type !== 'input' || Object.keys(msg).some(k => !inputKeys.includes(k)) ||
         typeof seq !== 'number' || !Number.isSafeInteger(seq) || seq < 1 || !('input' in msg)) return reject(client, 'invalid')

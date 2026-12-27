@@ -21,6 +21,8 @@ import {Game,blank} from '../src/sim'
 import {detect} from '../src/traversal'
 import type {Controls} from '../src/controls'
 import {createLens} from '../src/lens'
+import {World} from '../../src/kernel/world'
+import {walkFrame} from '../../src/systems/walkFrame'
 
 await R.init()
 const def=compile(loadSources('campus'),'campus'),boxes:Box[]=[]
@@ -34,6 +36,20 @@ const trim=get('clearance') as {boxes:Box[],panels:number[][]}
 const g=new Ground(data,boxes,get('apron'),false,trim)
 after(()=>g.world.free())
 const pi=Math.PI
+
+test('campus arrivals frame the destination without aiming up from below the player',t=>{
+ const anchors=def.entities.filter(e=>e.anchor?.travel)
+ assert(anchors.length>0)
+ let lowest=Infinity
+ for(const anchor of anchors){
+   const {pitch,yaw}=World.prototype.landing.call({def} as World,anchor)
+   const height=walkFrame.height+walkFrame.distance*Math.sin(walkFrame.drop-pitch)
+   assert(Number.isFinite(yaw)&&height>2,anchor.id+' '+height)
+   lowest=Math.min(lowest,height)
+ }
+ t.diagnostic(JSON.stringify({anchors:anchors.length,lowest}))
+})
+
 type Start=[number,number,number,number]
 const parapet:Start=[554.5,3.505,474,pi]
 const deep:Start=[538,4.03,474.3,pi]
@@ -444,9 +460,10 @@ test('An angled look across the entrance stair follows both the rising rail and 
  ]
  const target=new Vector3(),old=new Vector3()
  let worst=0,angular=0,closest=Infinity,views=0
+ for(const [distance,pitch0] of [[3.1,.196],[walkFrame.distance,.08],[walkFrame.distance,.196]])
  for(const start of stairs)for(const offset of [-1.57,-1.12,-.7511,-.55,0,.2146,.5365,.9657,1.12,1.57]){
    const s=arrive(start),p=s.p
-   const input={first:false,distance:3.1,yaw:p.yaw+offset,pitch:.196,lastLook:-10,closet:false} as Controls
+   const input={first:false,distance,yaw:p.yaw+offset,pitch:pitch0,lastLook:-10,closet:false} as Controls
    const camera=new PerspectiveCamera(50,16/9),update=createLens(camera,input)
    for(let i=-22;i<198;i++){
      const pitch=camera.rotation.x

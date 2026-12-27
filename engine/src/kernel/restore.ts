@@ -222,6 +222,12 @@ export function validateSave(w:World,input:Save){
       requireValid(body&&v&&!v.coast&&(v.service||!v.speed&&!v.axles?.air&&norm(body.v)<.11),'unstable-seat')
       return {...passengerFrame(slot,body),slot}
     }
+    // A fixed seat has no saved body. Use the same full XYZ frame as the
+    // transfer planner. Movable chairs must still use the incoming pose.
+    if(e.body?.mode==='fixed'){
+      const {p,yaw}=w.seats.resolve(key)!
+      return {p,yaw,slot}
+    }
     const base=body?.p??e.p
     let yaw=e.yaw??0
     if(body){

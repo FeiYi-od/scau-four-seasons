@@ -2,6 +2,7 @@
 import * as T from 'three'
 import type {View} from './scene'
 import {modelHit} from './modelSource'
+import {transferredFace} from './sourceRanges'
 import {sourceInstance} from './partitions'
 import {branchRoots} from './botany/branches'
 import {crownCode} from '../adapters/siteSprays'
@@ -93,16 +94,20 @@ export function pick(view:View,u:number,v:number){
     const batch=mesh.userData.sourceBatch
     const origin=batch&&mesh.parent?mesh.parent:mesh
     const page=atlas&&/^campus\.(\d+)\.(-?\d+)\.(-?\d+)\.(\d+)$/.exec(origin.name)
-    const slice=page&&atlas?.pages.find(q=>q[0]===+page[1]&&q[1]===+page[2]&&q[2]===+page[3])
-    const face=hit.faceIndex
+    // Indexed ground strips retain entire original faces, including paired
+    // returns. Resolve the full-batch ordinal before following its parent.
+    const face=mesh.geometry.userData.wholeFaces===true?Math.floor(hit.face.a/3):hit.faceIndex
+    const original=transferredFace(mesh.geometry,face)
+    const slice=original?atlas?.pages.find(q=>q[11]===original.page):
+      page&&atlas?.pages.find(q=>q[0]===+page[1]&&q[1]===+page[2]&&q[2]===+page[3])
     const split=mesh.userData.parents as Uint32Array|undefined
     // Coarse indexed triangles reference the original non-indexed vertices.
     // Keep their three exact corner addresses alongside the first source face.
     const corners=page&&mesh.geometry.userData.sourceCorners===true?[hit.face.a,hit.face.b,hit.face.c]:undefined
-    const index=corners?Math.floor(corners[0]/3):face!=null&&batch?batch.first[Math.floor(face/batch.per)] as number:face!=null&&split&&face>=mesh.userData.originalCount?
+    const index=original?original.sourceFace:corners?Math.floor(corners[0]/3):face!=null&&batch?batch.first[Math.floor(face/batch.per)] as number:face!=null&&split&&face>=mesh.userData.originalCount?
       split[Math.floor((face-mesh.userData.originalCount)/2)]:face
-    const tile=slice&&page?{page:slice[11],level:slice[0],x:slice[1],z:slice[2],
-      fragment:+page[4],revision:atlas?.source,chunk:origin.userData.chunk,sourceFace:index,
+    const tile=slice&&(page||original)?{page:slice[11],level:slice[0],x:slice[1],z:slice[2],
+      fragment:original?.fragment??+page![4],revision:atlas?.source,chunk:original?.chunk??origin.userData.chunk,sourceFace:index,
       ...(corners?{sourceCorners:corners}:{}),
       triangle:[hit.face.a,hit.face.b,hit.face.c].map(id=>new T.Vector3()
         .fromBufferAttribute(mesh.geometry.getAttribute('position'),id).applyMatrix4(mesh.matrixWorld).toArray())}:undefined
@@ -139,6 +144,10 @@ export function pick(view:View,u:number,v:number){
     }
     const component=tile&&index!=null?w.physics?.stream?.data.layers?.component(tile.page,tile.fragment+index):undefined
     if(!entity&&component&&w.defs.has(component.host))entity=component.host
+    if(!entity&&tile&&index!=null){
+      const host=w.physics?.stream?.data.layers?.relief?.entries?.owner(tile.page,tile.chunk,index)
+      if(host&&w.defs.has(host))entity=host
+    }
     const point=hit.point.toArray()
     hits.push({distance:hit.distance,point,path,entity,instance,slots,paint,tile,component,
       ...(mesh.userData.crossing&&{crossing:mesh.userData.crossing}),

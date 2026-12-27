@@ -3,7 +3,10 @@
 // genuine source assets. No mutation of the base WSP or cached contact file.
 import type {ContactRow,Page} from './surface'
 import type {WorldDef} from './schema'
+import type {SiteFit} from './siteFit'
 import type {BuildingPart,Elevations} from './elevation'
+import {taishanRemnant,verifyTaishanRemnant} from './taishanRemnant'
+import {veterinaryFootings,verifyVeterinaryFootings} from './veterinaryFootings'
 type Span=[first:number,count:number]
 type Edit=[vertex:number,before:number,after:number]
 type RootMove=[index:number,oldX:number,oldY:number,oldZ:number,x:number,y:number,z:number]
@@ -69,7 +72,9 @@ export class SiteCuts{
   private readonly chunks=new Map<string,Map<number,Chunk[]>>()
   readonly all:SiteCut[]
   private readonly permanent=new Set<Chunk>()
-  constructor(readonly sites:SiteCut[],pages:Page[],readonly renewal?:Renewal,elevation?:Elevations){
+  private readonly taishanSide?:Chunk
+  private readonly veterinary?:SiteCut
+  constructor(readonly sites:SiteCut[],pages:Page[],readonly renewal?:Renewal,elevation?:Elevations,private readonly fit?:SiteFit){
     const available=new Map(pages.map(p=>[p[11],p[3]]))
     check(Array.isArray(sites)&&sites.length<=128)
     // Keep signed placement records available to export tools. Public
@@ -95,6 +100,13 @@ export class SiteCuts{
       for(const b of r.physical)check(/^surface\.wall-ground\.-?\d+\.-?\d+$/.test(b.id)&&b.drop?.length)
       this.all.push({site:'r78-entries',asset:'wsp.ground',sha256:r.geometry,
         grid:[],physical:r.physical,render:r.render})
+      const old=taishanRemnant(r,elevation)
+      if(old){
+        this.taishanSide=old.render[0]
+        this.all.push(old)
+      }
+      this.veterinary=veterinaryFootings(r,elevation)
+      if(this.veterinary)this.all.push(this.veterinary)
     }
     check(this.all.length>0)
     const hosts=new Set<string>()
@@ -248,6 +260,8 @@ export class SiteCuts{
     if(!specs)return false
     for(const spec of specs){
       check(first===spec.fragment&&spec.faces*9===v.length)
+      if(spec===this.taishanSide)verifyTaishanRemnant(v)
+      if(this.veterinary?.render.includes(spec))verifyVeterinaryFootings(spec,v)
       for(const [i,before,after] of spec.lower){
         check(v[3*i+1]===before)
         v[3*i+1]=after
@@ -255,6 +269,7 @@ export class SiteCuts{
       // An old GLB shell remains visible while loading. Survey withdrawals
       // are unconditional because their replacement is in the base WSP.
       if(keepSource&&!this.permanent.has(spec))continue
+      this.fit?.withdraw(page,chunk,spec.drop,v)
       // Collapse in place to preserve all other source addresses.
       for(const [start,count] of spec.drop)for(let j=start*9;j<(start+count)*9;j+=9){
         v.copyWithin(j+3,j,j+3);v.copyWithin(j+6,j,j+3)

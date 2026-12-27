@@ -3,6 +3,7 @@
 // the corresponding vertical retaining, wall, threshold and floor contacts.
 import type {ContactPage,SurfaceData} from './surface'
 import {avenueFrame} from './huashanAvenue'
+import {settleEntranceGrass} from './xiyuanPortal'
 const d=Math.hypot(104.1,93.66),u=104.1/d,v=93.66/d
 const smooth=(a:number)=>a<=0?0:a>=1?1:a*a*(3-2*a)
 function setback(x:number,y:number,z:number){
@@ -26,6 +27,8 @@ export function avenueWsp(p:Int16Array,ink:Uint8Array|Float32Array,ox:number,oy:
     if(!h)continue
     if(material===0&&ink instanceof Uint8Array){
       const style=ink[j+3],color=ink[j]*65536+ink[j+1]*256+ink[j+2]
+      const garden=settleEntranceGrass(x-v*h,y,z+u*h,color)
+      if(garden!==y)p[i+1]=Math.round((garden-oy)/q)
       if(style===4||style===5||color===0x99b761||color===0xb5ad99||color===0xaeaa99||
          color===0x797b77||color===0x9c9685)continue
     }

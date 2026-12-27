@@ -67,7 +67,24 @@ def compare(release, sites, atlas, sectors, overview):
     return len(installed), len(layers), len(sectors)
 
 
-def check(release):
+def check_restores(world, approvals, previous=None):
+    """Every approved source must survive compilation into the selected map."""
+    target = world.get("compatibility")
+    sources = [value for row in world.get("upgrades", []) for value in row["from"]]
+    expected = {value for row in approvals for value in row["from"]}
+    if not target or target not in {row["to"] for row in approvals}:
+        raise ValueError("当前地图没有对应的存档迁移目标，请重新核准地图变更")
+    if len(set(sources)) != len(sources) or target in sources or set(sources) != expected:
+        raise ValueError("编译后存档迁移路径与源码不符，请检查校验值和历史入口")
+    if previous is not None:
+        needed = {previous["compatibility"]}
+        needed.update(value for row in previous.get("upgrades", []) for value in row["from"])
+        if needed - {target} - expected:
+            raise ValueError("新版无法承接上一版已支持的全部存档")
+    return len(sources)
+
+
+def check(release, previous=None):
     content = ROOT / "engine/content"
 
     def load(name):
@@ -76,12 +93,18 @@ def check(release):
     counts = compare(release, load("authoring/districts/index.json")["sites"],
                      load("campus/atlas.json"), load("authoring/flight-regions.json")["tiles"],
                      load("authoring/overflight.json"))
-    print("地图核对 · 已装配地点 %d · 地面层 %d · 航拍分区 %d" % counts)
+    paths = check_restores(release.world, load("campus/checkpoints.json"), previous)
+    print("地图核对 · 已装配地点 %d · 地面层 %d · 航拍分区 %d · 存档来源 %d" % (*counts, paths))
 
 
 if __name__ == "__main__":
     cli = argparse.ArgumentParser(description=__doc__)
     cli.add_argument("site", type=Path, help="已构建的完整试玩站或 gh-pages 工作树")
-    game = Release(cli.parse_args().site)
+    cli.add_argument("--previous", type=Path, help="核对更新前的站点及其历代存档来源")
+    args = cli.parse_args()
+    game = Release(args.site)
     game.verify()
-    check(game)
+    previous = Release(args.previous) if args.previous else None
+    if previous:
+        previous.verify()
+    check(game, previous.world if previous else None)

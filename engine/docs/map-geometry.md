@@ -71,11 +71,16 @@ python3 -B scripts/inspection/map-geometry-contacts.py "$OUT/stages" "$OUT/lab-s
 printf '%s\n' '{"schema":1,"contact":{"id":"surface.wall-urban.24.17","sourceFace":984}}' | npm run -s agent -- campus geometry
 printf '%s\n' '{"schema":1,"contact":{"id":"surface.wall-ground.31.15","activeFace":1}}' | npm run -s agent -- campus geometry
 printf '%s\n' '{"schema":1,"face":{"page":"f647a6b352435262","chunk":4,"sourceFace":0,"child":8}}' | npm run -s agent -- campus geometry
+printf '%s\n' '{"schema":1,"face":{"page":"2950f329a51f6197","chunk":15,"sourceFace":77,"child":1}}' | npm run -s agent -- campus geometry
 ```
 
 - `contact.id` 使用完整接触页键。原始 `sourceFace` 与压紧后的 `activeFace` 二选一，均从零起算。返回原始 `triangle` 和现行 `activeTriangle`，退役面保留原面号与放置来源，`activeFace` 和 `activeTriangle` 均为空。整页替换时仅在首次明确回查该页时读取已校验摘要的高程层目录。
 - 当前几何剖面排除所有退役的 WSP 面。明确输入旧 `face` 仍能取回原角点，`placement.status` 分别以 `retired` 和 `lowered` 标记替换和降高。附近受影响的数量按候选三角形平面包围盒统计。新 GLB、固定实体和原遮雨层分别核查，不把 WSP 剖面的空白直接解释为空房间。
 - 重新分片的远景底面共享一个原始面号。额外的 `tile.child` 和 `structural.triangle` 标记当前子面。屏幕拾取提供世界角点时可反推子面，原 WSP 不变。
+- 华山泳场这条命令可查到母面 77 的第一片补面。省略 `child` 可读母面及 `selected.rimChildren` 的起始编号和数量。补面排在已有铺装子面之后，奇数尾部的退化占位不编号。`rim.donor` 是补缝前的块内面序，`rim.index` 是该条命令内从零起算的三角面序，`rim.stamp` 与地形层摘要可用来核对来源。
+- 补面沿用母面宿主。降高面缺少直接登记时，仅当放置记录的模型摘要与当前资源一致且只有一个固定实体引用时，`hosts` 才补列该放置实体，如 `district.hsroads.pool`。
+- 按坐标查询时，补面出现在 `layers` 或 `walls`。可见面跨出母面时不外推原高度，物理支撑仍以 `levels` 和实走为准。
+- 修改跨页补面后，重采 `--authoring --seam-plan` 并重新封装地形层。`groundEdges.rimBounds` 仅记录越界页，六个数依次是向外取整到毫米的 XYZ 最小值和最大值。分区索引在首帧加载前合并这些边界。用 `node --import tsx --test tests/ground-rim-bounds.test.ts` 核对原 WSP、相邻落点、远景和清退重载。
 - 在完整试装目录执行 `node --import tsx scripts/inspection/map-geometry-audit.ts` 时还会检查每个裁切块与每个压紧的接触页。`placements[].retiredComponents[].orphan` 表示整组可视面已移除、附加支撑却仍生效，修复前应按构件 ID 和原始来源检查。窗面对照的 `active.placement` 单列刻意退役的旧窗面和不完整配对。
 
 ## 逐条定位待复核的窗边

@@ -2,14 +2,15 @@ import {ArcadeView} from './rhythm/arcade'
 import {serviceRange} from '../systems/shuttleCall'
 import {services} from '../systems/shuttleLines'
 import {liftReachTicks,liftTicks} from '../systems/collection'
-import {binDrop} from '../systems/binRide'
-import {binPose} from './vehicle/binPose'
+import {binDrop} from '../systems/binGeometry'
 import {RideDriver} from './vehicle/rideDriver'
 import {HumpMotion} from './vehicle/humpMotion'
 import {insideCabin,roofLift} from './vehicle/chase'
 import {TowView} from './vehicle/tow'
+import {updateLid} from './vehicle/collection'
 import {ShuttleCrew} from './vehicle/shuttleCrew'
 import {phoneFrame,type PhoneLens} from './phoneLens'
+import {walkFrame} from '../systems/walkFrame'
 import {DeliveryView} from './parcel'
 import {TravelShot} from './travelShot'
 import {PitchView} from './pitch'
@@ -83,7 +84,7 @@ import {VertexLight} from './vertexLight'
 import {Partitions} from './partitions'
 import {Precipitation} from './precipitation'
 import {Finish} from './finish'
-import {cornerScale} from './projection'
+import {cornerScale,witnessAtHead} from './projection'
 import {Sky} from './sky'
 import {createWater} from './water'
 import {BadmintonCamera} from './badmintonCamera'
@@ -122,6 +123,10 @@ export class View{
   readonly arcade:ArcadeView
   camera=new T.PerspectiveCamera(54,1,.055,330)
   scene=new T.Scene()
+  onCampusFrame?:(dt:number)=>void
+  activityController?:(borrow:boolean)=>void
+  activityVista?:number
+  activityPose?:()=>Pick<import('./avatar').AvatarFrame,'line'|'flight'>|undefined
   sky:Sky
   readonly weather:Precipitation
   readonly water:ReturnType<typeof createWater>
@@ -129,6 +134,7 @@ export class View{
   private singlesLens=new BadmintonCamera()
   private neighbours:Neighbours
   private tow?:TowView
+  showTow:(visible:boolean)=>void
   private towZoom=new Spring()
   private shuttle:ShuttleCrew
   private pitch:PitchView
@@ -201,7 +207,7 @@ export class View{
   holding=false
   assist=true
   debug=false
-  zoom=5.25
+  zoom:number=walkFrame.distance
   scale=1
   readonly software:boolean
   private lastSpeed=0
@@ -243,6 +249,10 @@ export class View{
   private fallView=new Spring()
   private chaseView=new Spring()
   private cables:Partial<Record<Wrist,Filament>>={}
+  clearTether(){
+    for(const cable of Object.values(this.cables))cable.dispose()
+    this.cables={}
+  }
   private handHeight=new Spring()
   private handCentre=new Spring()
   private bounceView=new Spring()
@@ -440,7 +450,12 @@ export class View{
       this.w.singlesHost?.court?.center,this.w.singlesSeat,objects=>this.warmPrograms(objects))
     this.player=createAvatar(data.body)
     this.rideDriver=new RideDriver(this.scene,this.player.root)
-    if(w.state.collection)this.tow=new TowView(this.scene,data.body,data.atelier,Object.keys(w.state.collection.bins).length)
+    const body=data.body,atelier=data.atelier
+    this.showTow=visible=>{
+      if(visible&&w.state.collection)this.tow??=new TowView(this.scene,body,atelier,Object.keys(w.state.collection.bins).length)
+      else if(this.tow){this.tow.dispose(this.bindings);this.tow=undefined}
+    }
+    this.showTow(!!w.convoy)
     this.shuttle=new ShuttleCrew(this.scene,data.body,data.atelier)
     const cast=(typeof __HAS_CAST__==='undefined'||__HAS_CAST__)&&data.art?new Cast(data.art.list,data.art.read,(compact?9:16)*1024**2):undefined
     this.wardrobe=new Wardrobe(this.player,data.body,cast,data.readBody)
@@ -535,12 +550,12 @@ export class View{
   private dressPlayer(s:TravelState){
     const p=s.playerPortrait??this.movementDefault
     this.wardrobe.follow(this.activePlayer)
-    this.wardrobe.sync(s.appearance??(p&&p.attire!=='authored'?{model:'human',outfit:p.attire,reel:false}:undefined))
+    this.wardrobe.sync(this.w.wornAppearance??(p&&p.attire!=='authored'?{model:'human',outfit:p.attire,reel:false}:undefined))
     this.fitStudent(this.player,p)
   }
   private placeBinding(id:string,{mesh,e}:Binding,s:TravelState){
     const p=this.w.physics,remote=this.w.guestFleet?.ids.has(id)||p.remoteBins.has(id)||p.occupiedBin===id||
-      e.view?.kind==='wheelieBin'&&this.w.binRide.shared?.occupied(id)
+      e.view?.kind==='wheelieBin'&&this.w.binRide?.shared?.occupied(id)
     const pos=remote?p.p(id):this.presentation.position(id,p.p(id)),v=s.vehicles[id]
     mesh.visible=id!==this.w.movement?.vehicle()&&!p.stored.has(id)&&(remote?dist(s.actor.p,pos)<(this.software?63:116):v?.service||v?.curb?.relief?plane(s.actor.p,pos)<serviceRange:
       dist(s.actor.p,pos)<(e.ride?(this.software?41:102):160))
@@ -575,8 +590,7 @@ export class View{
       const bin=s.collection?.bins[id]
       if(bin){
         mesh.position.y-=binDrop(bin)
-        const lid=mesh.getObjectByName('BinLid')
-        if(lid)lid.visible=p.occupiedBin!==id&&!w.binRide.shared?.occupied(id)
+        updateLid(mesh,dt,!!(bin.free||bin.down),p.occupiedBin===id||!!w.binRide?.shared?.occupied(id))
       }
       const vehicle=s.vehicles[id]
       const hail=vehicle?.service?.hail
@@ -708,6 +722,7 @@ export class View{
       const brace=landingBrace(w.physics,a.p,a.v)
       flight={bank:clamp(.84*x-.89*yaw-.21*(a.facing?.rate??0),-1,1),brace,seconds:(s.tick-a.flight.start)/HZ}
     }
+    const activityPose=this.activityPose?.()
     const activeLine=a.tether,secondLine=activeLine?.other??activeLine?.next
     const strand=(t:Cable,hand:Wrist)=>({aim:local(t.point),elapsed:(s.tick-t.start)/HZ,tension:t.tension,hand})
     const underShoe=seatedCart?(x:number,z:number)=>{
@@ -736,7 +751,7 @@ export class View{
         ?(s.tick-s.football.called)/HZ:undefined,
       kickoff,strike:!a.held&&!ride&&!a.seated&&!a.transition?playerStrike(w,s,angle,this.footballWind,kickoff):undefined,
       basketSeat:seatedCart?{origin:local(seatedCart.mesh.position.toArray()),stroke:vehicle!.cartSeat!,height:underShoe,air:vehicle!.axles?.air===3}:undefined,
-      suspended:this.suspended,handset:physical?this.handset:0,righting,flight,acquisition,
+      suspended:this.suspended,handset:physical?this.handset:0,righting,flight:flight??activityPose?.flight,acquisition,
       ...physical&&this.handsetTap&&{handsetTap:this.handsetTap},crouch:crouchDepth(a),
       crouchRoom:this.crouchRoom.sample(p,a,angle,s.tick,w.events.epoch,!this.first&&!a.held),
       strideRoom:this.crouchRoom.strideRoom,
@@ -750,7 +765,7 @@ export class View{
         held?.grip?.tool==='racket'&&size&&carry?{p:carry,height:size[1],
           q:new T.Quaternion().setFromAxisAngle(up,-angle).multiply(this.bindings.get(held.id)!.mesh.quaternion).toArray()}:undefined),
       line:activeLine?{...strand(activeLine,wrist(activeLine)),
-        ...(secondLine?{other:strand(secondLine,spare(activeLine))}:{})}:undefined,
+        ...(secondLine?{other:strand(secondLine,spare(activeLine))}:{})}:activityPose?.line,
       dribble:dribblePose(a),pickup:sample.pickup,
       ground:sample.grounded&&!seatedCart&&(!t||!!cartBody)&&!ride&&!seat&&!a.water?.swimming?this.footing.frame(a.p,angle,actual):undefined,
       contact,side:sample.side,still:ride?.cabin?0:sample.still,yaw:angle,rain:sample.rain,water:a.water,
@@ -773,8 +788,8 @@ export class View{
           held.view?.kind==='case'?size[1]*.199:undefined):undefined,
         slots:!!this.movement&&held.view?.kind==='crate',
         turn:new T.Euler().setFromQuaternion(this.bindings.get(held.id)!.mesh.quaternion,'YXZ').y-angle}:null})
-    const binId=w.binRide.seat?.id
-    const guest=binId?binPose(playerFrame,p.p(binId),s.collection!.bins[binId],a.yaw,binId):this.sharedRoom?.rides?.local(playerFrame)
+    const binId=w.binRide?.seat?.id
+    const guest=binId?w.convoy!.binPose(playerFrame,p.p(binId),s.collection!.bins[binId],a.yaw,binId):this.sharedRoom?.rides?.local(playerFrame)
     if(guest){
       root.position.fromArray(guest.p)
       root.rotation.set(guest.pitch,guest.yaw,guest.roll,'YXZ')
@@ -812,7 +827,7 @@ export class View{
   }
   private updateCamera(dt:number,s:TravelState){
     const w=this.w,a=s.actor,cam=this.camera
-    const portrait=cam.aspect<.95,t=a.transition
+    const portrait=cam.aspect<walkFrame.portrait,t=a.transition
     const sample=t?transferSample(t):null,phase=sample?.dock??1
     const seat=a.seated??(t&&seated(t)?w.seats.resolve(t.id):null)
     const id=t&&!seated(t)?t.host:a.riding
@@ -940,7 +955,7 @@ export class View{
     const tight=this.courtView.x*(1-place)*(1-ride)
     const left=toy?.side==='left'&&!toy.offhand
     this.aimSide.move(left?-1:1,16,dt,focus<.01)
-    const normalShift=(.24*(1-frame)+.23*this.carryView.x+.117*dive-.25*narrow*this.playView.x)*(1-ride)*(1-sit*.65)*(1-.36*place)
+    const normalShift=(walkFrame.shoulder*(1-frame)+.23*this.carryView.x+.117*dive-.25*narrow*this.playView.x)*(1-ride)*(1-sit*.65)*(1-.36*place)
     // At paired cover stay over the shoulder facing the open aisle.
     // Do not lean through the post behind the other shoulder.
     const lane=court?.entrance?.meet
@@ -986,15 +1001,14 @@ export class View{
     const eyeHeight=head.y+.054
     const lowPose=crouchDepth(a)
     const basket=vehicle?.cartSeat?cart:0
-    const targetHeight=1.42-.55*lowPose+this.crouchRoom.lift-.258*basket-.28*dive+ride*(cabin?Math.max(.04,mount!.offset[1]-.91):.032)+sit*((seat?.height??0)+.686-1.42)
+    const targetHeight=walkFrame.height-walkFrame.crouch*lowPose+this.crouchRoom.lift-.258*basket-.28*dive+ride*(cabin?Math.max(.04,mount!.offset[1]-.91):.032)+sit*((seat?.height??0)+.686-1.42)
     const guestSeat=w.passengerSeat
     const shoulder=guestSeat?guestSeat.eye[1]-a.p[1]:targetHeight+(eyeHeight-1.604)*(t?.48*(1-phase):0)
     this.boomHeight+=(shoulder-this.boomHeight)*factor
+    const ragdollCenter=this.ragdolls.playerPivot()
     // The feet swing towards the next bin as the towing rope lifts the
     // mouth. Start the chase sweep above the rim, clear of the next shell.
-    const ragdollCenter=this.ragdolls.playerPivot()
-    const pivot=ragdollCenter?[ragdollCenter[0],ragdollCenter[1]+.36,ragdollCenter[2]] as Vec:
-      w.binRide.seat?vadd(w.position(w.binRide.seat.id),[0,.77,0]):vadd(a.p,[0,this.boomHeight,0])
+    const pivot=ragdollCenter?[ragdollCenter[0],ragdollCenter[1]+.36,ragdollCenter[2]] as Vec:w.binRide?.seat?vadd(w.position(w.binRide?.seat.id),[0,.77,0]):vadd(a.p,[0,this.boomHeight,0])
     // In a cabin, the headrest blocks a rearward eye. Borrow the collision-
     // checked exterior boom until release, preserving the chosen view.
     const cockpit=this.first&&!(rearView&&cabin)
@@ -1035,12 +1049,12 @@ export class View{
       pivot[0]-=back[0]*this.towZoom.x*.52
       pivot[2]-=back[2]*this.towZoom.x*.52
     }
-    const boom=(this.zoom+this.towZoom.x*.85+singlesFrame*(portrait?.92:.67)+this.pitchWidth.x*matchFrame+matchFrame*(portrait?2.82:2.44)+(cabin?ride*mount!.wheelbase*1.22:0))*(portrait?1.13:1)*(1+.24*ride-.28*sit-.584*flank-.059*basket)*(1-.44*dive)*(1-framing)*(1+this.lineView.x*.14+this.chaseView.x*.072)
+    const boom=(this.zoom+this.towZoom.x*.85+singlesFrame*(portrait?.92:.67)+this.pitchWidth.x*matchFrame+matchFrame*(portrait?2.82:2.44)+(cabin?ride*mount!.wheelbase*1.22:0))*(portrait?walkFrame.portraitReach:1)*(1+.24*ride-.28*sit-.584*flank-.059*basket)*(1-.44*dive)*(1-framing)*(1+this.lineView.x*.14+this.chaseView.x*.072)
     const baseBoom=boom+frame*(Math.min(boom,2.82+.66*Number(portrait))-boom)+place*(Math.min(boom,2.46+.44*Number(portrait))-boom)+door*(Math.min(boom,4.45)-boom)
     const shoulderD=baseBoom-tight*Math.max(0,baseBoom-(1.65+.082*narrow)*clamp(this.zoom/5.25,.76,1.49))
     const reachD=shoulderD+focus*(Math.min(shoulderD,2.13+.76*narrow)-shoulderD)
     const horizontal=reachD+lock*(Math.min(reachD,3.56+.56*narrow)-reachD)
-    const armPitch=pitch-.205-Math.min(.23,this.towZoom.x*.065)-.037*singlesFrame-.24*matchFrame-.11*wideBall+.188*profileSeat-.128*flank+.084*focus+.177*dive+.124*this.lineView.x-.286*this.fallView.x+(cabin?.094*ride:0)
+    const armPitch=pitch-walkFrame.drop-Math.min(.23,this.towZoom.x*.065)-.037*singlesFrame-.24*matchFrame-.11*wideBall+.188*profileSeat-.128*flank+.084*focus+.177*dive+.124*this.lineView.x-.286*this.fallView.x+(cabin?.094*ride:0)
     const around=peek*(portrait?.59:.736),arm=horizontal*Math.cos(armPitch)
     // LEONIDA's camera looks down at positive pitch. Resolve this boom
     // with the same campus roof and wall sweeps as vehicles and free look.
@@ -1190,9 +1204,9 @@ export class View{
     const bars=.427-.043*narrow+.080*cart*(1-narrow)+Math.min(.106,.52*nearGrip)*(slope+.78*descent)+(.119+.115*narrow)*climb
     const cradlePitch=handPitch*carry+(!a.held?(restPitch-handPitch)*accepting:0)
     const lower=(ride*(cabin?.125:bars)+.044*sit+cradlePitch+.137*swim*(1-carry))*(1-low)
-    const angle=first?Math.max(-1.49,pitch-lower):orbitPitch+.064-.044*dive-(cabin?.043*ride:0)
+    const angle=first?Math.max(-1.49,pitch-lower):orbitPitch+walkFrame.rise-.044*dive-(cabin?.043*ride:0)
     const wet=first?this.activePlayer.diving*carry*narrow:0
-    let fov=(portrait?67:54)+(first?13+ride*(14+10.8*narrow+4*slope+(4.7+2.8*narrow)*climb)+carry*(20+4*narrow)+2*(1-ride)*(1-carry):2)+Math.abs(speed)*ride*.58
+    let fov=(portrait?walkFrame.tallFov:walkFrame.wideFov)+(first?11+ride*(14+10.8*narrow+4*slope+(4.7+2.8*narrow)*climb)+carry*(20+4*narrow)+2*(1-ride)*(1-carry):0)+Math.abs(speed)*ride*.58
     fov+=6.5*matchFrame
     if(first)fov+=9*cart*(1-narrow)
     fov+=this.lineView.x*(first?6:5.3)+this.chaseView.x*(first?2.4:5.2)
@@ -1340,17 +1354,17 @@ export class View{
         // Start at the cushion, then let the same animated collar and wall
         // sweeps as the driver's view correct the eye. A rear rider peeks
         // past one shoulder instead of staring into the driver's helmet.
-        const bike=!w.binRide.seat&&!w.defs.get(guestSeat.id)?.ride?.cabin
+        const bike=!w.binRide?.seat&&!w.defs.get(guestSeat.id)?.ride?.cabin
         const look=wave(yaw-guestSeat.yaw),ahead=Math.max(0,Math.cos(look))
         // A bin passenger holds the crossbar and keeps their eyes level as
         // the shell tips. Follow the animated head through the weight shift.
-        const anchor=w.binRide.seat?this.player.rig.head.localToWorld(new T.Vector3(0,.079,-.097)):vector(guestSeat.eye)
+        const anchor=w.binRide?.seat?this.player.rig.head.localToWorld(new T.Vector3(0,.079,-.097)):vector(guestSeat.eye)
         if(bike){
           const lean=.275*ahead*ahead-.161*Math.sin(look)
           anchor.add(vector([lean,.105+.023*ahead,.054-.088*Math.sin(look)**2])
             .applyQuaternion(this.player.root.quaternion))
         }
-        seatUp=w.binRide.seat?up:up.clone().applyQuaternion(this.player.root.quaternion)
+        seatUp=w.binRide?.seat?up:up.clone().applyQuaternion(this.player.root.quaternion)
         anchor.toArray(pos)
       }
       // The fitted jacket has a taller open collar than the base rig.
@@ -1373,7 +1387,7 @@ export class View{
       cam.position.fromArray(eye);cam.lookAt(...target)
       if(this.witness.roll)cam.rotateZ(this.witness.roll)
       cam.fov=fov;cam.updateProjectionMatrix()
-      this.activePlayer.firstPerson(false);cam.updateMatrixWorld()
+      this.activePlayer.firstPerson(witnessAtHead(this.activePlayer.rig.head,cam));cam.updateMatrixWorld()
       return
     }
     if(this.orbit){
@@ -1450,6 +1464,7 @@ export class View{
         for(const child of this.scene.children)if(child.visible)child.updateMatrixWorld(true)
         this.scene.matrixWorldAutoUpdate=false
       }
+      this.water?.prepareReflection(this.renderer,this.camera)
       if(this.water?.throughWater)this.water.render(this.renderer,this.camera)
       else if(this.finish)this.finish.render(this.renderer,this.scene,this.camera,this.contactShading,this.sky)
       else this.renderer.render(this.scene,this.camera)
@@ -1457,7 +1472,7 @@ export class View{
   }
   /** Project the physical launch axis after gravity, at a maximum of
    * 350 ms. An intervening wall shortens this reference, never the shot. */
-  bead(){
+  bead(velocity?:number){
     const w=this.w,d=w.actor.device
     if(!d||d.kind!=='blaster'||d.lift<.62||this.phone)return
     const target=actionTarget(w.defs,w.state)
@@ -1468,7 +1483,7 @@ export class View{
     let last=r.start
     const skip=[...eachHand(d),'player']
     for(let i=1;i<=5;i++){
-      const t=.07*i,at=vadd(r.start,r.velocity,t)
+      const t=.07*i,at=vadd(r.start,velocity===undefined?r.velocity:mul(r.axis,velocity),t)
       at[1]-=.5*G*t*t
       const hit=p.cast(last,at,radiusOf(e),skip)
       if(hit){
@@ -1595,7 +1610,7 @@ export class View{
       let line=this.cables[hand]
       if(cable&&!line){
         const sleeve=hand==='left'?this.activePlayer.rig.sleeveL:this.activePlayer.rig.sleeveR
-        line=this.cables[hand]=new Filament(sleeve.getObjectByName('line-outlet')!)
+        line=this.cables[hand]=new Filament(sleeve.getObjectByName('line-outlet')!,hand)
         line.root.userData.hand=hand
         this.scene.add(line.root)
       }
@@ -1604,6 +1619,7 @@ export class View{
     // Improve the precision of distant faces in follow view. Keep the
     // entire near rectangle inside the .185 m camera sweep. Close poses,
     // hands and cockpit views retain the original clipping plane.
+    this.onCampusFrame?.(dt)
     const cam=this.camera,tan=Math.tan(cam.fov*Math.PI/360)
     const near=this.looking?.035:(this.first||this.nearWall||this.orbit||this.witness) ? .055 :
       Math.max(.055,Math.min(.122,.174/cornerScale(cam)))
@@ -1616,6 +1632,8 @@ export class View{
     this.lamplight+=(lamp-this.lamplight)*(1-Math.exp(-dt*8))
     const enclosure=this.weather.enclosure(eye,cam.quaternion)
     this.sky.update(s.tick/HZ,s.hour,eye,this.roof,s.weather,w.def.sky,this.lamplight,enclosure)
+    if(this.activityVista)this.sky.fog.density*=1-.73*this.activityVista
+    if(this.landscape)this.landscape.aerialOverview=(this.activityVista??0)>.96
     this.practicals.update(this.sky.day)
     this.beam.update(s)
     this.weather.update(this.sky.fog.color)

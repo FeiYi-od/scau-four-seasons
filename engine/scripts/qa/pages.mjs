@@ -55,7 +55,7 @@ try{
    })
    const version=process.env.SCRIPT
    if(version)assert(early.script?.endsWith('/'+version),early.script)
-   assert.match(await p.title(),/游历五山/)
+   assert.match(await p.title(),/^游历(?:华南农业大学|五山)(?:$| · )/)
    if(['main','arena'].includes(fragment))assert(Math.hypot(early.at[0]-97,early.at[2]-467)<1.4)
    if(fragment==='here_-11299_4009_54_0_690')assert(Math.hypot(early.at[0]+1129.9,early.at[2]+400.9)<5.3)
    assert(Math.abs(early.hour-(fragment.startsWith('here_')?11.5:8))<.085,String(early.hour))
@@ -98,9 +98,9 @@ try{
    if(mobile&&!deterministic){
     await wakeControls(p,true)
     await p.locator('#play [data-action=phone]').tap()
-    await p.locator('.apps [data-action=gear]').waitFor({state:'visible'})
+    await p.locator('.launcher-grid [data-action=gear]').waitFor({state:'visible'})
     await p.waitForFunction(()=>document.querySelector('#modal').style.getPropertyValue('--lift')==='1.0000')
-    await p.locator('.apps [data-action=gear]').tap()
+    await p.locator('.launcher-grid [data-action=gear]').tap()
     await cleanShot(p,out+'/'+tag+'-equipment.png')
    }
    assert.equal(last.resources.failed,0)

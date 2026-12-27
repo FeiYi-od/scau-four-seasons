@@ -128,7 +128,8 @@ test('room / moving, occupied, far or untrusted bins cannot be claimed',()=>{
   send('p2',{op:'bin',bin:0})
   assert.equal(actor('p2').mode,'foot')
   const row=bin(0,106500,1)
-  send('p1',tow(108,[row],-3))
+  // The chassis is authoritative even if the walking speed is stale.
+  send('p1',{...tow(108,[row],-3),speed:0})
   send('p3',foot([106.5,.1,472.4]))
   send('p3',{op:'bin',bin:0});assert.equal(actor('p3').mode,'foot')
   const other=vehicle(blue,{p:[106,.65,473.3]})

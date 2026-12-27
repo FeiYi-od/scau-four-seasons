@@ -5,19 +5,13 @@ import {rest,type Save} from '../kernel/protocol'
 import {dist,plane,vadd,zero} from '../kernel/math'
 import {toVehicle} from './riding'
 import {face} from './facing'
-import {binFloorDepth} from './binGeometry'
+import {binDrop,binFloorDepth} from './binGeometry'
 
 type Tilt={yaw:number;pitch:number;roll:number}
 type Seat={id:string;p:Vec;eye:Vec;yaw:number}
 type Peer={id:string;p:Vec;mode:string}
 export const binReach=1.32
 
-// The visual shell sits a little below the conservative towing envelope.
-// A rider's shoe datum and camera must turn about the same axle as the mesh.
-export function binDrop({pitch,roll}:Tilt){
-  const a=Math.abs(pitch)
-  return (.102*Math.cos(a)+.126*Math.sin(a)-.101)*Math.cos(roll)+.006*Math.abs(Math.sin(roll))
-}
 export function binFloor(center:Vec,b:Tilt){
   const point=vadd(center,toVehicle([0,-binFloorDepth,0],b.yaw,b.pitch,b.roll))
   point[1]-=binDrop(b)
@@ -32,11 +26,20 @@ export class BinRide{
   shared?:{
     available:(id:string)=>boolean
     occupied:(id:string)=>boolean
+    trainFor:(id:string)=>readonly string[]|undefined
     interact:(id:string)=>void
     project:(save:Save)=>void
     reset:()=>void
   }
   constructor(private w:World){}
+  get place(){
+    const id=this.seat?.id
+    if(!id)return
+    const train=this.shared?.trainFor(id)??this.w.state.collection?.train
+    if(!train)return
+    const index=train.indexOf(id)
+    if(index>=0)return {position:index+1,total:train.length}
+  }
   target(){
     const w=this.w,s=w.state,a=s.actor,c=s.collection,p=w.physics
     if(!c||w.passengerSeat||w.movement?.handsBusy?.()||s.ragdoll||s.melee||c.lifting||a.riding||a.held||a.device||

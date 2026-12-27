@@ -86,14 +86,26 @@ def apply_grade(part, spec, digest):
         part.index = part.index.copy()
         part.index[:n, 1:] = part.index[:n, :1]
         return
+    # A path ending at the surveyed Huashan steps can have just an XYZ
+    # joint. It still needs the same source check as a vertical grade.
+    if not spec["rows"]:
+        require(
+            spec.get("weld") and spec["asset"] == "hsporch"
+            and spec["part"] == part.node["name"]
+            and spec["part"] in ("hsporch-road_mesh-0", "hsporch-entries-mesh"),
+            "Missing road grade",
+        )
     rows = np.asarray(spec["rows"], dtype=np.int64)
+    if not len(rows):
+        rows = rows.reshape((0, 5))
+    require(rows.shape == (len(rows), 5), "Corrupt grade rows")
     i = rows[:, 0]
     require(
         np.all((0 <= i) & (i < len(part.local))) and np.all(np.diff(i) > 0),
         "Corrupt grade indices",
     )
     require(
-        np.max(abs(part.local[i] * 1000 - rows[:, 1:4])) <= 0.501,
+        np.max(abs(part.local[i] * 1000 - rows[:, 1:4]), initial=0) <= 0.501,
         "Stale graded position",
     )
     part.local[i, 1] = rows[:, 4] * 0.001
@@ -101,8 +113,10 @@ def apply_grade(part, spec, digest):
         seam = np.asarray(spec["weld"], dtype=np.int64)
         k = seam[:, 0]
         require(
-            np.max(abs(part.local[k] * 1000 - seam[:, 1:4])) <= 0.501
+            seam.shape == (len(k), 7) and 0 < len(k) <= 512
+            and np.all((0 <= k) & (k < len(part.local))) and np.all(np.diff(k) > 0)
+            and np.max(abs(part.local[k] * 1000 - seam[:, 1:4])) <= 0.501
             and not np.intersect1d(i, k).size,
-            "Changed bank seam",
+            "Changed model seam",
         )
         part.local[k] = seam[:, 4:] * 1e-6
