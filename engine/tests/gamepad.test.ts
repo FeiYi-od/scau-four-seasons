@@ -4,6 +4,7 @@ import test,{type TestContext} from 'node:test'
 import {button,PadReader,PadState,type PadDevice} from '../src/app/gamepad'
 import {Controls} from '../src/app/input'
 import type {View} from '../src/view/scene'
+import {ShuttleRadio} from '../src/view/vehicle/shuttleRadio'
 import type {World} from '../src/kernel/world'
 import {DT,rest,type Cmd} from '../src/kernel/protocol'
 
@@ -61,7 +62,7 @@ function setup(t:TestContext){
   const world={actor,defs:new Map([['basket',{tags:['basketball']}]]),state:{actor,vehicles:{bike:{yaw:0,speed:2}}},football:{context:()=>undefined},
     request:(cmd:Cmd)=>{log.push(cmd);if(cmd.type==='move')actor.motion={...rest(),...cmd}}}
   const log:Cmd[]=[],actions:string[]=[]
-  const view={renderer:{domElement:new EventTarget()},holding:false,lookBehind:false}
+  const view={shuttleRadio:new ShuttleRadio(),renderer:{domElement:new EventTarget()},holding:false,lookBehind:false}
   const c=new Controls(world as unknown as World,view as unknown as View)
   c.onAction=id=>actions.push(id)
   const frame=()=>{c.pollPad(DT);c.tick(DT)}
