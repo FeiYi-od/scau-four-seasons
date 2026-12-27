@@ -67,6 +67,7 @@ import {FleetViews,parkedBikes} from './vehicle/fleet'
 import {VehicleDetails} from './vehicle/proximity'
 import {chassis} from './vehicle/models'
 import {mountCoach} from './vehicle/coach'
+import {ShuttleRadio} from './vehicle/shuttleRadio'
 import {cartContact,mountCart} from './vehicle/cart'
 import {WingMirror} from './vehicle/wingMirror'
 import {rimHandoff,steeringTurn, pilotLocal} from '../systems/cabin'
@@ -176,6 +177,7 @@ export class View{
   get eyeView(){return this.first||this.nearWall}
   first=false
   lookBehind=false
+  readonly shuttleRadio=new ShuttleRadio()
   cinema=false
   private roadShot=new TravelShot()
   get cinemaShot(){return this.cinema?this.roadShot.shot:undefined}
@@ -438,7 +440,7 @@ export class View{
   private attachRide(b:Binding,details:Assets['details']){
     const {e,mesh}=b,r=e.ride!,asset=e.view!.asset
     if(r.cart){b.cart=mountCart(mesh,r,contact());return}
-    if(__VEHICLE_RIG__)b.rig=r.cabin?mountCoach(mesh,e.id,r):mountRig(mesh,e.id,r.grip)
+    if(__VEHICLE_RIG__)b.rig=r.cabin?mountCoach(mesh,e.id,r,this.shuttleRadio):mountRig(mesh,e.id,r.grip)
     this.beam.attach(e.id,mesh)
     const leg=mesh.getObjectByName('SideStand')
     if(r.stand)b.stand=attachStand(mesh,r.stand)
@@ -1487,6 +1489,7 @@ export class View{
     this.lowPower?.update(this.sky)
     this.layer?.draw(this.camera,s.tick/HZ)
     this.water?.update(this.camera,this.renderer.domElement.height)
+    this.shuttleRadio.check(s.actor)
     for(const b of this.bindings.values())if(b.mesh.visible){
       if(__VEHICLE_RIG__)b.rig?.(s,eye)
       if(b.detail)b.detail(eye.distanceTo(b.mesh.position))
