@@ -5,7 +5,7 @@
     1600,
     832
   ],
-  "bytes": 2895439,
+  "bytes": 2895409,
   "code": {
     "fixed.py": "8bedfa39b2ab5252021d3a1326f1ce6863012c4f7ea00804a6490af64c97e5ae",
     "flight_detail.py": "49f6734221e6e240447efb2a00eb7df7885b3c3eb47da0ec6806d22475cf82bf",
@@ -21,12 +21,12 @@
   "height": 2480,
   "inputs": {
     "fixed.json": "ab5a6a2b544956ac6285f7a49acf1609e458889e5b4912432de25bc0181194d3",
-    "scene/capture.json": "b353fe97c71490180383c90dee3a1f7f7e1171e9a51f1911bb6b5d7cd38e148a",
+    "scene/capture.json": "6cc9c95bfdd472da30c9f0061a09c89d1db910f7c9dbdec5b4feb461ddc6ab5c",
     "scene/forest.f32": "d770b49e6e09927a18d746ba85969e053deb6b6f5fcd6b0a4dcfd226726a6078",
     "scene/fronts.bin": "b49e47fb474cf0113c74cb258873c6d1e104a42b64e1040c787c3871ccac9138",
     "scene/plantings.f32": "6e022168a3f77d6de7ddfbb16a800ff06cd4477280e7e49adb14f785aeb15925",
     "scene/survey.i16": "92366ff3affebfc063c6250cb0102ebba66803a2d964c93027cd91e5dc919a68",
-    "scene/visible.bin": "f0030baf45ad6ba7c61ab27d33e3e16df59d4c7a9b7d1e62a06a8bd74b63a67a",
+    "scene/visible.bin": "7b0d7f55ee71a1ba3c892b715210e5dec745334e556d1015c8a80507c9672d98",
     "scene/water.u8": "6713b01491d773d3ea392458a2f334c04191f943fd0c51bcc739b612b6741ac5"
   },
   "layers": {
@@ -163,7 +163,7 @@
     "dingyingRoof": "c578d26afce900eb671dbd7e74c03f6a99a92ce0b884eec7270d46926aeb7491",
     "fronts": "b49e47fb474cf0113c74cb258873c6d1e104a42b64e1040c787c3871ccac9138",
     "gate": "cf9b16e00fa51b2cb5b70433f7b16a151c04a75e077b81ff2335d1d846e9fa16",
-    "gradeJoins": "962e98acc30ef67b104bff016a158671388f1b98c4c6e2f9ca917f9c707d0ecd",
+    "gradeJoins": "29252777f18ad8e8e944edf787636dc1939b49a170c73458c9e7d471d7fc19fb",
     "historyHall": "751a07c17b5a016493fb67cd0ba56834b1dab063637d399b780ec598e97980f3",
     "huijingPits": "080f5584cda5fd9958ac1d5a4b39825ae5259624017690bb551dbc194f6e28a9",
     "infoLouvers": "4ea0b680b1a29f271cf99ec97dade4deb5428c6bbf9308f7289307712c494483",
@@ -182,7 +182,7 @@
   },
   "scale": 1.25,
   "schema": 1,
-  "sha256": "0d4f4e4b1b8c0dff669c3725d40f74d5261b57a5555914e1d889690e443fabee",
+  "sha256": "57c20a41edd66f5d9a53a7f1a5b9dd55853a5af74a34cf4d7f6b94d64e98d373",
   "source": "d6991615be2ba2b407329827e34f15ae2f6de513",
   "width": 4000
 }

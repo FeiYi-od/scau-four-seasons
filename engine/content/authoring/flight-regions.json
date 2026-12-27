@@ -1,5 +1,5 @@
 {
-  "pair": "ad4c2e3f0ec08e47921f2b277b827eb671db54c65e71b73d2494844247748fc9",
+  "pair": "e073ec1fd49e20115953d17379604040eb55ef8a674ff95780bb268cb37043e9",
   "schema": 1,
   "source": {
     "box": [
@@ -22,12 +22,12 @@
     "geometry": "e74b7c7ef72a54c369af5f9863853078583037fc7ad347261bf22000b94cd5f2",
     "inputs": {
       "fixed.json": "ab5a6a2b544956ac6285f7a49acf1609e458889e5b4912432de25bc0181194d3",
-      "scene/capture.json": "b353fe97c71490180383c90dee3a1f7f7e1171e9a51f1911bb6b5d7cd38e148a",
+      "scene/capture.json": "6cc9c95bfdd472da30c9f0061a09c89d1db910f7c9dbdec5b4feb461ddc6ab5c",
       "scene/forest.f32": "d770b49e6e09927a18d746ba85969e053deb6b6f5fcd6b0a4dcfd226726a6078",
       "scene/fronts.bin": "b49e47fb474cf0113c74cb258873c6d1e104a42b64e1040c787c3871ccac9138",
       "scene/plantings.f32": "6e022168a3f77d6de7ddfbb16a800ff06cd4477280e7e49adb14f785aeb15925",
       "scene/survey.i16": "92366ff3affebfc063c6250cb0102ebba66803a2d964c93027cd91e5dc919a68",
-      "scene/visible.bin": "f0030baf45ad6ba7c61ab27d33e3e16df59d4c7a9b7d1e62a06a8bd74b63a67a",
+      "scene/visible.bin": "7b0d7f55ee71a1ba3c892b715210e5dec745334e556d1015c8a80507c9672d98",
       "scene/water.u8": "6713b01491d773d3ea392458a2f334c04191f943fd0c51bcc739b612b6741ac5"
     },
     "layers": {
@@ -164,7 +164,7 @@
       "dingyingRoof": "c578d26afce900eb671dbd7e74c03f6a99a92ce0b884eec7270d46926aeb7491",
       "fronts": "b49e47fb474cf0113c74cb258873c6d1e104a42b64e1040c787c3871ccac9138",
       "gate": "cf9b16e00fa51b2cb5b70433f7b16a151c04a75e077b81ff2335d1d846e9fa16",
-      "gradeJoins": "962e98acc30ef67b104bff016a158671388f1b98c4c6e2f9ca917f9c707d0ecd",
+      "gradeJoins": "29252777f18ad8e8e944edf787636dc1939b49a170c73458c9e7d471d7fc19fb",
       "historyHall": "751a07c17b5a016493fb67cd0ba56834b1dab063637d399b780ec598e97980f3",
       "huijingPits": "080f5584cda5fd9958ac1d5a4b39825ae5259624017690bb551dbc194f6e28a9",
       "infoLouvers": "4ea0b680b1a29f271cf99ec97dade4deb5428c6bbf9308f7289307712c494483",
@@ -766,14 +766,14 @@
         -840,
         -16
       ],
-      "bytes": 773776,
+      "bytes": 773731,
       "file": "sector--1076--368.bin.gz",
       "places": [
         "campus.hs.d08-09.lobby",
         "district.hs030.arrival",
         "huashan.activity"
       ],
-      "sha256": "38d569c78b6ccd695c3b75efbc252fc4ced3fdae88ad1c6a3fbf5ff914ffdbd7"
+      "sha256": "2ed95c5f244a700410773bc986a5b70e0730951422ee18137f669161a63d6f25"
     },
     {
       "box": [
