@@ -61,7 +61,6 @@
   #wl-panel .wl-badge{font-size:14px}
 }
 @media(max-height:560px){
-  #wl-panel .wl-badge{min-height:36px}
   .wl-student-edit{--rhythm:11px}
   #wl-panel .wl-name-label label{font-size:20px}
   #wl-panel #wl-nick{margin-top:5px;min-height:42px;height:43px;font-size:17px}
@@ -87,7 +86,6 @@
 @media(max-height:360px) and (orientation:landscape){
   #wl-panel[data-page=student]{--gy:4px;grid-template-rows:1fr auto}
   #wl-panel[data-page=student] .wl-head{display:none}
-  #wl-panel .wl-badge{min-height:30px}
   #wl-panel[data-page=student] .wl-student-edit{--rhythm:7px}
   #wl-panel[data-page=student] .wl-pass-wrap{width:min(97%,52vh)}
 }

@@ -90,7 +90,8 @@ try{
     const shown=[...document.querySelectorAll('#wl-panel :is(button,input,#wl-print,.wl-head,.wl-foot)')].filter(a=>a.getClientRects().length)
     const overflow=shown.filter(a=>{
       const r=a.getBoundingClientRect()
-      return r.left<-.5||r.right>innerWidth+.5||a.scrollWidth>a.clientWidth+1
+      return r.left<-.5||r.right>innerWidth+.5||a.scrollWidth>a.clientWidth+1||
+        a.dataset.wl==='student'&&(r.height<44||r.width<44||!a.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))
     }).map(a=>a.id||a.dataset.wl||a.className)
     const sheet=document.querySelector('#wl-print')
     if(!sheet.hidden&&(sheet.width!==864||sheet.height!==1140))overflow.push('bad print')
