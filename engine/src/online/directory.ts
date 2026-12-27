@@ -4,7 +4,7 @@ import {isOuting,validParty} from './party'
 import {festivalKind,needsFestival} from './festival'
 import {helloFields,type Rules} from './packs'
 
-export const topicNames:Record<Topic,string>={walk:'漫游',badminton:'羽毛球',football:'足球',parcel:'送餐'}
+export const topicNames:Record<Topic,string>={walk:'漫游',badminton:'羽毛球',football:'足球',parcel:'饭点'}
 export const topics=Object.keys(topicNames) as Topic[]
 export type Filter=Topic|'all'
 export const isTopic=(x:unknown):x is Topic=>typeof x==='string'&&Object.hasOwn(topicNames,x)
@@ -40,7 +40,12 @@ export function playing(r:Listing){return r.activity==='badminton'||r.activity==
  * join promises something to do immediately, so it skips ongoing rounds. */
 export const quickSeat=(r:Listing)=>canJoin(r)&&!playing(r)&&(!r.outing||r.seeking===true)
 export function chooseRooms(list:Listing[],filter:Filter){
-  const visible=list.filter(r=>filter==='all'||(r.outing?'walk':playing(r)?r.activity:r.topic)===filter)
+  const topic=(r:Listing)=>{
+    if(r.outing==='milk'||r.outing==='cook')return 'parcel'
+    if(r.outing)return 'walk'
+    return playing(r)?r.activity:r.topic
+  }
+  const visible=list.filter(r=>filter==='all'||topic(r)===filter)
   // Keep listings with vacancies and open invitations first. Never shuffle
   // equal-rank buttons under a finger when the counts change mid-refresh.
   const rank=(r:Listing)=>!canJoin(r)?3:r.seeking||r.activity==='offer'?0:quickSeat(r)?1:2
