@@ -22,7 +22,7 @@ QUADS = {
     "campus": (635, (2405, 926), (3018, 988), (2980, 1247), (2368, 1210)),
     "safety": (635, (3147, 1001), (3643, 1054), (3584, 1283), (3101, 1256)),
     "drinks": (25, (1118, 889), (3493, 752), (3521, 956), (1100, 1028)),
-    "cups": (25, (1108, 1039), (3165, 979), (3174, 1183), (1091, 1183)),
+    "cups": (25, (1108, 1039), (3483, 969), (3494, 1183), (1091, 1183)),
     "chicken": (25, (2447, 1229), (3045, 1228), (3063, 1386), (2447, 1367)),
     "cola_left": (25, (1043, 640), (1484, 597), (1464, 833), (1018, 858)),
     "cola_right": (25, (2051, 524), (2699, 456), (2715, 757), (2046, 798)),
@@ -110,6 +110,10 @@ def projection(key):
 
     def uv(u, v, right_margin=False):
         x, y = project(u, v)
+        if key == "cups" and y > 1100:
+            # The refrigerator masks the lower-right corner of the lightbox.
+            edge = np.interp(x, [3174, 3402, 3494], [1183, 1133, 1123])
+            y = 1100 + (y - 1100) * (edge - 1100) / 83
         if key == "hours":
             # Re-use the narrow unprinted burgundy margin beside the silver rail.
             edge = np.interp(
