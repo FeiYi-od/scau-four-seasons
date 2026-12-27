@@ -217,7 +217,7 @@ export class Controls{
         }
         return
       }
-      const mouse=e.pointerType==='mouse',wasLocked=this.mouse.locked
+      const mouse=e.pointerType==='mouse',wasLocked=this.mouse.locked,wasLooking=this.mouse.engaged
       const bare=(e.button===0||mouse&&e.button===2)&&this.freeHands()&&!this.footballReady()
       if(mouse){
         if(e.button===0||e.button===2&&(w.state.appearance?.reel||bare))this.mouse.enter()
@@ -227,7 +227,9 @@ export class Controls{
       }
       // A swipe is always a camera gesture. Only a complete tap on the
       // scene can strike. The joystick and handset never enter this path.
-      if(bare&&e.button===0&&this.drag===null){
+      // Entering or resuming free look is not a punch. A second click
+      // works with either Pointer Lock or the in-window fallback.
+      if(bare&&e.button===0&&this.drag===null&&(!mouse||wasLooking)){
         if(mouse&&wasLocked)this.onAction('melee:attack')
         else this.meleeTap={id:e.pointerId,x:e.clientX,y:e.clientY,button:e.button,down:e.timeStamp,touch:!mouse}
       }
