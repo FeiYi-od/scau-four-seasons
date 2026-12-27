@@ -29,6 +29,7 @@ test('visitors / hidden handsets have no canvas, even if the material was warmed
   const old=['document','Path2D'].map(k=>[k,Object.getOwnPropertyDescriptor(globalThis,k)] as const)
   const gradient=()=>({addColorStop(){}})
   const context={createLinearGradient:gradient,createRadialGradient:gradient,save(){},restore(){},scale(){},
+    rect(){},clip(){},ellipse(){},translate(){},drawImage(){},
     fillRect(){},fillText(){},beginPath(){},arc(){},fill(){},stroke(){},moveTo(){},lineTo(){},setTransform(){}}
   let made=0,freed=0
   Object.defineProperty(globalThis,'document',{configurable:true,value:{createElement(){
