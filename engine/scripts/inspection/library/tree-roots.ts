@@ -20,7 +20,7 @@ type Reference={
   basis:'forest'|'site'|'box'|'boundary'
   addresses?:{before:string;current:string}
   planting?:{site:string;row:number}
-  row?:number;from?:number[];contact:string;reservedBy?:string;source?:string;alias?:string;earlier?:string;street?:boolean;baseY?:number;wash?:number
+  row?:number;from?:number[];contact:string;reservedBy?:string;source?:string;alias?:string;earlier?:string;priorStreet?:string;street?:boolean;baseY?:number;wash?:number
 }
 export function treeRoots(game:WorldDef){
   const s=surfaceFor(game),atlas=game.atlas
@@ -74,7 +74,7 @@ export function treeRoots(game:WorldDef){
     const host=planted?.asset??from?.owner??owners.get(row)??'campus'
     rows.push(record(from?.id??current,host,s.trees.subarray(i,i+6),
       {row,addresses,reservedBy:held.get(row),basis:boundary?'boundary':'forest',contact,
-        alias:from?.alias,earlier:from?.earlier,street:from?.street,from:from?.from,wash:brush.get(row),
+        alias:from?.alias,earlier:from?.earlier,priorStreet:from?.priorStreet,street:from?.street,from:from?.from,wash:brush.get(row),
         source:planted?game.models[planted.asset].sha256:from?.source,
         planting:planted&&{site:planted.site,row:planted.row}}))
   }
@@ -95,7 +95,7 @@ export function treeRoots(game:WorldDef){
     otherLevels:ordinary.filter(r=>r.support&&!r.support.startsWith('surface.ground.')).length,
     missing:ordinary.filter(r=>r.residual===null).length,
     over8cm:ordinary.filter(r=>r.residual!==null&&Math.abs(r.residual)>.08).length}
-  const addresses=rows.flatMap(r=>[r.id,r.alias,r.earlier].filter(Boolean))
+  const addresses=rows.flatMap(r=>[r.id,r.alias,r.earlier,r.priorStreet].filter(Boolean))
   if(new Set(addresses).size!==addresses.length)throw Error('Tree address collision')
   return {version:2,world:game.version,contact:atlas.contact.sha256,geometry:atlas.geometry.sha256,
     layers:atlas.layers?.map(v=>[v.path,v.sha256]),summary,rows,crowns}

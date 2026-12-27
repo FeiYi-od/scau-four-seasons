@@ -5,6 +5,9 @@ import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import {World} from '../src/kernel/world'
 import {ready} from '../src/kernel/physics'
+import {streetTreeHistory} from '../src/adapters/treeIdentity'
+import {lip} from '../src/content/huashanLake'
+import {streetY} from '../src/content/huashanFork'
 
 test('survey and planter trunks meet their own ground and block at shin height',async()=>{
   await ready()
@@ -40,23 +43,74 @@ test('survey and planter trunks meet their own ground and block at shin height',
       assert.deepEqual(moves?.map(([id])=>id).sort((x,y)=>x-y),ids,owner)
     }
     assert.equal(relocated.size,sites.reduce((n,e)=>n+(e.trees?.length??0),0))
-    const road=s.layers!.relief!.spec.transplants!
-    assert.deepEqual(road.map(r=>[r.tree,r.asset,r.before,r.target]),[
+    // Check the original two street addresses separately from the active
+    // transplant. The west palm is now placed directly in the site layer.
+    const relief=s.layers!.relief!,road=relief.spec.transplants!,survey=s.west!.survey
+    assert.deepEqual(streetTreeHistory(s).map(r=>[r.tree,r.asset,r.before,r.target]),[
       [8533,'hsyard',[-112200,-140,-39750],[-112050,-39850]],
       [15976,'hslane',[-110326,-248,-38005],[-110205,-38121]]
     ])
+    assert.deepEqual(road.map(r=>r.tree),[8533])
+    assert.deepEqual(sites.find(site=>site.asset==='hslane')?.trees?.find(t=>t[0]===15976),
+      [15976,-110330,-157,-38500,-109878,-243,-37782])
+    const cm=(v:number)=>Math.round(100*v)
     for(const site of sites)for(const [id,,,,x,y,z] of site.trees??[]){
-      const landed=Array.from(a.subarray(id*6,id*6+3),n=>Math.round(100*n))
+      const [u,v,t]=survey.trees.subarray(id*6,id*6+3)
+      const landed=[u,v,t].map(cm)
       const move=road.find(r=>r.tree===id)
       if(move){
         assert.equal(site.asset,move.asset)
         assert.deepEqual([x,y,z],move.before)
-        assert.deepEqual(landed,[move.target[0],Math.round(s.height(a[id*6],a[id*6+2])*100),move.target[1]])
-      }else assert.deepEqual(landed,[x,y,z],site.asset+' / '+id)
+        assert.deepEqual(landed,[move.target[0],cm(survey.height(u,t)),move.target[1]])
+      }else assert.deepEqual([cm(u),cm(v-relief.at(u,t)),cm(t)],[x,y,z],site.asset+' / '+id)
+      // The two terrace trees keep their signed heights above the cut.
+      // All other unchanged placements follow the local soil displacement,
+      // apart from the two measured beds at the drive and the east steps.
+      if(a[id*6]===u&&a[id*6+2]===t){
+        const grade=s.height(u,t)
+        const root=id===604||id===8636?v:id===543?grade-.08:id===544?
+          s.levels(u,t).find(l=>l.id.startsWith('surface.hsreal-east-steps.'))!.y-.104:
+          v+grade-survey.height(u,t)
+        assert.equal(cm(a[id*6+1]),cm(root),'live placement '+id)
+      }
     }
     for(const {tree} of road)relocated.add(tree)
     assert.equal(s.shape.trees,16537)
     assert.equal(a.length,6*(s.shape.trees+sites.reduce((n,e)=>n+(e.saplings?.length??0),0)))
+    // After signed placement, the fitted streets reuse existing trees.
+    // Lock every changed XZ and its root height in centimetres. The old
+    // forest cell must release the same row when a trunk crosses a tile.
+    const moved:number[][]=[]
+    for(let i=0;i<a.length;i+=6){
+      const [x,y,z]=a.subarray(i,i+3),[u,,t]=survey.trees.subarray(i,i+3)
+      if(x===u&&z===t)continue
+      const old=s.cell(u,t),cell=s.cell(x,z)
+      if(old!==cell)assert.ok(!s.forest.get(old)?.includes(i),'old cell '+i/6)
+      assert.equal(s.forest.get(cell)?.filter(j=>j===i).length,1,'live cell '+i/6)
+      moved.push([i/6,cm(x),cm(y),cm(z)])
+      relocated.add(i/6)
+    }
+    assert.deepEqual(moved,[
+      [178,-131649,-516,-28732],[223,-129908,-542,-36062],[224,-130442,-541,-36811],
+      [316,-120093,-479,-39173],[318,-120964,22,-51744],[319,-120019,87,-53644],
+      [320,-121086,-52,-52434],[371,-114634,-491,-32884],[372,-113956,213,-50259],
+      [424,-111485,-219,-38094],[481,-106335,369,-42258],[548,-100850,645,-41658],
+      [4333,-124480,-523,-37460],[4490,-111891,-219,-38549],[4492,-112732,224,-48708],
+      [4551,-105011,-89,-31614],[4553,-108497,-237,-30502],[4602,-103618,-47,-30440],
+      [4607,-104601,492,-41617],[8316,-131882,-576,-35939],[8404,-123953,-435,-32760],
+      [8448,-118093,-495,-32431],[8532,-109752,47,-40664],[8533,-111663,-128,-39851],
+      [8534,-110320,253,-46438],[8581,-104960,-153,-33272],[8583,-107080,317,-42534],
+      [8584,-105619,420,-41993],[8677,-97633,184,-28821],[11866,-116161,-486,-32902],
+      [11868,-129712,-543,-36775],[11911,-124804,-410,-32319],[11963,-127540,-398,-29190],
+      [11965,-120643,-45,-41361],[11966,-120523,-105,-40475],[12078,-114232,-479,-34096],
+      [12083,-112219,230,-47992],[12142,-106720,-54,-27810],[12144,-106195,358,-43550],
+      [12192,-103057,-4,-32192],[12198,-103424,541,-42693],[16252,-128878,-398,-29948],
+      [16253,-126509,-387,-31432],[16254,-127600,-385,-30738],[16255,-126695,-515,-36675],
+      [16257,-120868,-480,-33747],[16258,-125814,-518,-36825],[16259,-122816,-466,-33237],
+      [16260,-119836,-477,-33853],[16261,-119272,-476,-33883],[16262,-120344,-478,-33818],
+      [16263,-117610,-368,-39678],[16264,-118854,-447,-38934],[16265,-116912,-339,-40034],
+      [16266,-108647,-246,-30632],[16267,-104662,-60,-30960],[16268,-105793,-176,-32588]
+    ])
     for(const [i,source] of s.saplings.entries()){
       const record=sites.find(site=>site.site===source.site)!
       const [x,y,z,w,h,code,wash]=record.saplings![source.row]
@@ -64,6 +118,25 @@ test('survey and planter trunks meet their own ground and block at shin height',
         [x,y,z,w,h,100*code],source.site+' / '+source.row)
       assert.equal(source.wash,wash/100)
     }
+    // These trunks stand on the fitted verge, raised steps, deck or lawn.
+    // Only the listed rows may use an alternate support, with their own
+    // measured collar offset. The old survey still checks every soil root.
+    const fitted=new Map<number,[string,number]>()
+    for(const id of [481,4607,8583,8584])fitted.set(id,['hsreal-lower-paving.',-.079])
+    for(const id of [12144,12198])fitted.set(id,['hs14-parking-deck.',-.063])
+    for(const id of [8404,11911,12078,16252,16253,16254,16257,16259,16260,16261,16262])
+      fitted.set(id,['hs-lake-walk-',-.066])
+    fitted.set(544,['hsreal-east-steps.',-.104])
+    fitted.set(548,['xiyuan-junction-hill14-1.',-.059])
+    fitted.set(604,['hsreal-lower-paving.',-.048])
+    fitted.set(8533,['hsreal-1113-gallery-floor.',0])
+    fitted.set(12192,['huashan-east-walk.',.114])
+    // At No. 19 the soil grid was cut under the lawn after planting.
+    // The collar is 62 mm above the lawn, inside the original 10 cm bound.
+    fitted.set(16258,['d19-lawn.',.062])
+    const bank=new Map([[424,lip(13,.204,.83,-.20)[1]],[4490,lip(12,.643,.76,-.20)[1]]])
+    for(const id of [16263,16265])bank.set(id,streetY(s,a[id*6],a[id*6+2]-1.34)-.36)
+    bank.set(8532,s.height(a[8532*6],a[8532*6+2])-.125)
     for(let i=0;i<a.length;i+=6){
       const id=i/6,x=a[i],y=a[i+1],z=a[i+2],bed=beds.get(id)
       if(id>=s.shape.trees){
@@ -71,7 +144,18 @@ test('survey and planter trunks meet their own ground and block at shin height',
       }else if(bed){
         assert(relocated.has(id))
         assert(s.levels(x,z).some(l=>l.id.startsWith(bed)&&Math.abs(l.y-y)<.006),'planter '+id)
-      }else assert.ok(Math.abs(y-s.height(x,z))<=.1,'survey tree '+id)
+      }else{
+        const [u,v,t]=survey.trees.subarray(i,i+3)
+        assert.ok(Math.abs(v-survey.height(u,t))<=.1,'survey tree '+id)
+        const seat=fitted.get(id)
+        if(seat){
+          const [name,inset]=seat
+          const level=s.levels(x,z).find(l=>l.id.startsWith('surface.'+name))
+          assert.ok(level,'fitted surface '+id)
+          assert.ok(Math.abs(y-level.y-inset)<.006,'fitted tree '+id)
+        }else if(bank.has(id))assert.ok(Math.abs(y-bank.get(id)!)<.006,'bank '+id)
+        else assert.ok(Math.abs(y-s.height(x,z))<=.1,'live tree '+id)
+      }
     }
     for(const id of [10208,13964,14150,6048,9306,13134]){
       const [x,y,z]=a.subarray(id*6,id*6+3)
@@ -81,9 +165,15 @@ test('survey and planter trunks meet their own ground and block at shin height',
     }
     for(const id of [10208,13964,14150,...relocated]){
       const [x,y,z]=a.subarray(id*6,id*6+3)
-      const ground=beds.has(id)?y:s.height(x,z)
+      const ground=beds.has(id)||fitted.has(id)||bank.has(id)?y:s.height(x,z)
       p.ensure([x,ground,z])
-      const hit=p.cast([x-.48,ground+.54,z],[x+.23,ground+.54,z],.026,[],true)
+      let hit=p.cast([x-.48,ground+.54,z],[x+.23,ground+.54,z],.026,[],true)
+      if(id===16266){
+        // At the east door the wall is nearer from the west. Confirm
+        // both obstructions with the same shin-height sweep from each side.
+        assert.ok(hit?.id.startsWith('surface.hs-lakeside-edge-3-0.')&&hit.distance<.45)
+        hit=p.cast([x+.48,ground+.54,z],[x-.23,ground+.54,z],.026,[],true)
+      }
       assert.ok(hit?.id.startsWith('surface.trunk.')&&hit.distance<.45,JSON.stringify({id,hit}))
     }
   }finally{w.dispose()}

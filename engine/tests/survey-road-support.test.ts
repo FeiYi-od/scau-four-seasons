@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import test from 'node:test'
 import assert from 'node:assert/strict'
+import {createHash} from 'node:crypto'
+import {treePoint} from '../src/adapters/treeIdentity'
 import {gradeHit,roadSupport} from '../scripts/inspection/sitefit/roadSupport'
 import claims from '../scripts/inspection/library/terrain-owners.json'
 import {compile} from '../src/content/compiler'
@@ -57,7 +59,11 @@ test('survey / removing the optional packet restores the original hydrography an
     assert.equal(source.layers.pop().path,'campus/relief.bin.gz')
     const before=join(temp,'atlas.json')
     writeFileSync(before,JSON.stringify(source))
-    const a=compileAtlas(before).surface,b=compileAtlas(file).surface
+    const base=compileAtlas(before).surface,installed=compileAtlas(file).surface
+    assert(base.west&&installed.west)
+    // Relief owns the signed survey. The local streets, courts and tree
+    // beds are installed afterwards, whether or not relief is present.
+    const a=base.west.survey,b=installed.west.survey
     assert(a.layers?.viaduct&&b.layers?.viaduct)
     assert.deepEqual(a.layers.viaduct,b.layers.viaduct)
     // A replacement bridge can leave the base contact, WSP and navigation
@@ -101,11 +107,61 @@ test('survey / removing the optional packet restores the original hydrography an
     for(const index of a.saplings.keys())assert.ok(expected.has(a.shape.trees+index))
     // One east-approach tree stands at X=556.47, beyond the model's 557 m edge.
     assert.ok(reserved.includes(16627))
-    for(const k of reserved)assert.deepEqual(a.trees.slice(k*6,k*6+6),b.trees.slice(k*6,k*6+6))
+    // Tree 12192 stands outside its original depot parcel after the
+    // walk was built. Track ownership by source row, then check the
+    // relocated roots against the actual supports on both installations.
+    const depot=new Map([[8677,[-976.33,-288.21]],[8678,[-948.6,-314]],[12192,[-1030.569,-321.92]]])
+    for(const k of reserved){
+      const i=k*6
+      assert.deepEqual(a.trees.slice(i,i+6),b.trees.slice(i,i+6))
+      assert.deepEqual(base.trees.slice(i,i+6),installed.trees.slice(i,i+6))
+      const point=depot.get(k)
+      if(!point){
+        assert.deepEqual(a.trees.slice(i,i+6),base.trees.slice(i,i+6))
+        continue
+      }
+      for(const live of [base,installed]){
+        const [x,y,z]=live.trees.subarray(i,i+3)
+        assert.ok(Math.hypot(x-point[0],z-point[1])<.001,'depot root '+k)
+        assert.ok(live.forest.get(live.cell(x,z))?.includes(i))
+        const bed=k===12192?live.levels(x,z).find(hit=>hit.id.startsWith('surface.huashan-east-walk.'))!.y+.114:live.height(x,z)
+        assert.ok(Math.abs(y-bed)<.0051,'depot support '+k)
+      }
+      depot.delete(k)
+    }
+    assert.equal(depot.size,0)
     for(const id of [3492,7504,7592,15335,15336,15337,15338])assert.ok(reserved.includes(id))
     const layer=b.layers!.relief!,street=layer.spec.street!
+    // The west resurvey moved 30 vertices from the optional street
+    // revision into the site itself. Reassemble the complete 149-row
+    // table from the earlier relief (b0d486cb), then check both current
+    // installations at each of those same grid addresses, in centimetres.
+    // Columns are grid index, old before/after, new survey and live grade.
+    const resurveyed=street.sha256==='e6612b9fbc4f98edae6354d5a8369c80a104109ee8a633a960e5a18412485779'
+    const baked=resurveyed?[
+      [610225,-163,-190,-196,-187],[610226,-23,-45,-211,-200],[611826,-187,-191,-189,-186],
+      [611827,-98,-193,-211,-204],[611828,125,41,-208,-208],[613428,-207,-200,-211,-205],
+      [613429,-172,-207,-201,-200],[613430,-122,-207,-203,-203],[613431,-72,-206,-202,-202],
+      [613432,-21,-104,-199,-199],[613433,29,-1,-196,-196],[615029,-215,-206,-219,-198],
+      [615030,-172,-214,-226,-199],[615031,-122,-221,-232,-201],[615032,-72,-207,-242,-219],
+      [615033,-21,-104,-213,-212],[615034,29,-1,-196,-196],[616631,-194,-220,-236,-198],
+      [616632,-164,-226,-250,-199],[616633,-132,-230,-264,-200],[616634,-96,-145,-219,-209],
+      [616635,-46,-33,-219,-219],[618234,-252,-234,-246,-198],[618235,-252,-238,-246,-200],
+      [618236,-238,-239,-221,-211],[619838,-243,-245,-228,-215],[621440,-229,-233,-235,-203],
+      [623042,-228,-231,-240,-190],[624644,-233,-235,-245,-189],[629448,-302,-293,-306,-197]
+    ]:[]
+    const original=[...street.coarse,...baked.map(row=>row.slice(0,3))].sort((a,b)=>a[0]-b[0])
+    assert.equal(original.length,149)
+    assert.equal(createHash('sha256').update(JSON.stringify(original)).digest('hex'),
+      '7da7bb645f35b0f396dd7818627078c07050f4115ecd48d7951bd21c3050aaec')
     const ways=new Map(street.coarse.map(([k,x,y])=>[k,[x,y]]))
-    assert.equal(ways.size,149)
+    assert.equal(ways.size+baked.length,149)
+    assert.equal(baked.length,resurveyed?30:0)
+    for(const [k,,,survey,live] of baked){
+      assert(!ways.has(k))
+      assert.equal(a.wet[k>>3]&(1<<(k&7)),0)
+      assert.deepEqual([a.grid[k],b.grid[k],base.grid[k],installed.grid[k]],[survey,survey,live,live])
+    }
     const beds=layer.spec.terraces!
     assert.equal(beds.geometry,source.geometry.sha256)
     assert.equal(beds.fine.length,3880)
@@ -126,24 +182,53 @@ test('survey / removing the optional packet restores the original hydrography an
         assert.ok(Math.abs(level-cm*.01)<=.0051,'pitch '+[x,z])
         assert.ok(Math.abs(level-a.height(x,z)-layer.at(x,z,'terraces'))<.00001)
         assert.ok(!b.isWet(x,z))
+        assert.equal(base.height(x,z),a.height(x,z))
+        assert.equal(installed.height(x,z),level)
+        assert.ok(!installed.isWet(x,z))
       }
     }
     assert.equal(pitches,6)
     assert.equal(layer.at(-1100,-379,'terraces'),0)
     const bank=new Map([[629440,[-220,-577]],[629441,[-248,-495]],[629442,[-276,-421]]])
     const replanted=new Map(layer.spec.transplants!.map(r=>[r.tree,r]))
-    assert.deepEqual([...replanted.keys()],[8533,15976])
+    assert.deepEqual([...replanted.keys()],resurveyed?[8533]:[8533,15976])
+    if(resurveyed){
+      // The west palm was relocated once in hslane. Both of its previous
+      // road addresses must still resolve without a second transplant.
+      const i=15976*6
+      for(const surface of [a,b,base,installed]){
+        const p=[...surface.trees.slice(i,i+3)]
+        assert.deepEqual([p[0],p[2]].map(v=>Math.round(100*v)),[-109878,-37782])
+        assert.ok(surface.forest.get(surface.cell(p[0],p[2]))?.includes(i))
+        assert.ok(Math.abs(surface.height(p[0],p[2])-p[1])<=.0051)
+        for(const id of ['ground.tree.-11033.-3800','ground.tree.-11021.-3812'])
+          assert.deepEqual(treePoint(surface,id),p)
+      }
+      assert.deepEqual(base.trees.slice(i,i+6),installed.trees.slice(i,i+6))
+      assert.ok(Math.abs(a.trees[i+1]-b.trees[i+1])>.00001)
+    }
     let moved=0,roots=0
     for(let i=0;i<b.grid.length;i++){
-      if(a.grid[i]===b.grid[i])continue
+      if(a.grid[i]===b.grid[i]){
+        if(base.grid[i]!==installed.grid[i])assert.fail('unexpected grade change at '+i)
+        continue
+      }
       moved++
       assert.equal(a.wet[i>>3]&(1<<(i&7)),0)
       const signed=bank.get(i)??ways.get(i)??courts.get(i)
       if(signed){
         assert.deepEqual([a.grid[i],b.grid[i]],signed)
+        // At the lake a local road can replace a signed coarse sample.
+        // Check the composed height against each survey's own offset.
+        const x=a.shape.x+i%a.cols*a.shape.step,z=a.shape.z+Math.floor(i/a.cols)*a.shape.step
+        assert.equal(base.grid[i],signed[0]+Math.round(100*base.west.delta(x,z)))
+        assert.equal(installed.grid[i],signed[1]+Math.round(100*installed.west.delta(x,z)))
         bank.delete(i);ways.delete(i);courts.delete(i)
         moved--
-      }else assert.ok(Math.abs(a.grid[i]-b.grid[i])<=300)
+      }else{
+        assert.ok(Math.abs(a.grid[i]-b.grid[i])<=300)
+        assert.equal(base.grid[i]-installed.grid[i],a.grid[i]-b.grid[i])
+      }
     }
     assert.equal(bank.size,0)
     assert.equal(ways.size,0)
@@ -168,7 +253,9 @@ test('survey / removing the optional packet restores the original hydrography an
       assert.ok(Math.abs(y+change-b.trees[i+1])<.0001)
     }
     assert.equal(replanted.size,0)
-    assert.equal(roots,1260)
+    // The 1,260 other roots still follow the survey. The west palm
+    // now follows it too, in place of its former second transplant.
+    assert.equal(roots,1260+(resurveyed?1:0))
     assert.equal(a.roads?.meta.roads.length,637)
     assert.deepEqual(a.roads?.meta.roads,b.roads?.meta.roads)
   }finally{rmSync(temp,{recursive:true,force:true})}

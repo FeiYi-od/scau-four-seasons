@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict'
 import test from 'node:test'
+import * as T from 'three'
+import {limit,treeBed,type Section} from '../src/content/huashanFork'
 import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
@@ -19,12 +21,28 @@ const frame=(u:number,v:number,h:number)=>{
 }
 
 test('site fit / both lips and 58 graded forecourt strips stay continuously supported at survey resolution',()=>{
-  let n=0,paved=0,taper=0
+  const survey=s.west!.survey
+  // The signed shore predates the street overlay. Project its kerb and
+  // parent first, then check the exposed top at the same world position.
+  const edge:Section=[[-1190,-2.871],[-1188,-2.878],[-1186,-2.903],[-1182,-2.99],
+    [-1180,-3.026],[-1178,-3.028],[-1176,-2.992],[-1174,-2.91],[-1172,-2.874],
+    [-1170,-2.917],[-1168,-3.063],[-1167,-3.092]]
+  const ramp:Section=[[442,2.13],[443,2.137],[444,2.173],[445,2.22],
+    [447,2.284],[448,2.305],[449,2.34]]
+  const walk:Section=[[449.97,2.5],[450.6,2.564],[451.1,2.593],[452,2.603]]
+  // Raycast the rendered planter panels. The planting turns into paving
+  // at the rear, so a single interpolated grid height cannot describe it.
+  const vertices:number[]=[]
+  treeBed(s,(a,b,c,d)=>vertices.push(...a,...b,...c,...a,...c,...d))
+  const grove=new T.Mesh(new T.BufferGeometry().setAttribute('position',new T.Float32BufferAttribute(vertices,3)),
+    new T.MeshBasicMaterial({side:T.DoubleSide}))
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,-1,0))
+  let n=0,paved=0,taper=0,panels=0,planted=0
   function probe(u:number,v:number,h:number){
     const [x,y,z]=frame(u,v,h)
     // Check the exposed surface and the actual parent independently.
     // A shallow new apron should never add a second landing below it.
-    const levels=s.levels(x,z,1.76,true),live=s.levels(x,z)
+    const levels=survey.levels(x,z,1.76,true),live=survey.levels(x,z)
     const current=live.at(-1),prior=levels.at(-1)
     if(current?.id.startsWith('surface.relief-kerb.')){
       assert.ok((v===-14.05||v===-13.95)&&x>-1125.16&&x<-1112.5)
@@ -35,12 +53,38 @@ test('site fit / both lips and 58 graded forecourt strips stay continuously supp
     // The new bend follows the graded bank on the outside of the
     // terrace. Its paving is a separate contact above the clipped land.
     if(v===-14.05&&x>-1124){
-      assert.ok(levels.some(q=>q.id.startsWith('surface.land.')&&Math.abs(q.y-s.height(x,z))<.006))
+      assert.ok(levels.some(q=>q.id.startsWith('surface.land.')&&Math.abs(q.y-survey.height(x,z))<.006))
       if(x>-1121.3){
         assert.ok(levels.some(q=>q.id.startsWith('surface.hsreal-east-steps.')&&Math.abs(q.y+2.86)<.006))
         paved++
       }
     }else assert.ok(levels.some(q=>Math.abs(q.y-y)<.012),JSON.stringify({x,y,z,levels}))
+    const top=s.levels(x,z).at(-1)
+    assert.ok(top)
+    assert.deepEqual(top,s.levels(x,z,1.76,true).at(-1))
+    let expected=y,kind='floor'
+    if(u===72){
+      if(z< -449.96){kind='hs-avenue-walk';expected=limit(walk,-z)}
+      else expected=z< -449?2.37:limit(ramp,-z)
+    }else if(v===-14.05&&x< -1166.9){
+      kind='land';expected=limit(edge,x)
+    }else if(v===-14.05&&x< -1146){
+      kind='xiyuan-junction-porch'
+    }else if(v===-14.05||x> -1130){
+      ray.ray.origin.set(x,5,z)
+      const hit=ray.intersectObject(grove)[0]
+      if(hit){
+        kind='xiyuan-grove';expected=hit.point.y
+        panels++
+        if(expected> -2)planted++
+      }else{
+        assert.ok(x> -1112.8&&v===-14.05)
+        kind='xiyuan-junction-1';expected=-1.697+.074*(x+1112.663)
+      }
+    }
+    const tolerance=kind.startsWith('xiyuan-') ? .006 : .012
+    assert.ok(top.id.startsWith('surface.'+kind+'.')&&Math.abs(top.y-expected)<tolerance,
+      JSON.stringify({x,z,expected,kind,top}))
     n++
   }
   for(let i=0;i<621;i++)for(const v of [-14.05,-13.95])probe(-12.81+.125*i,v,-5)
@@ -48,6 +92,8 @@ test('site fit / both lips and 58 graded forecourt strips stay continuously supp
   assert.equal(n,1821)
   assert.equal(paved,71)
   assert.equal(taper,203)
+  assert.equal(panels,406)
+  assert.equal(planted,218)
   const [x,y,z]=d.entities.find(e=>e.id==='campus.xy.street')!.p
   assert.ok(s.levels(x,z).some(q=>Math.abs(y-q.y)<.005&&q.id.startsWith('surface.floor.')))
 })
@@ -69,13 +115,21 @@ test('site fit / the plaza and lab approach inserts attach to actual supports wi
 })
 
 test('site fit / live contact face maps to the unsigned parent index even across fan subdivision and original riser removal',()=>{
+  const cutPrefix=new Map([['surface.floor.-33.-13',21],['surface.floor.-32.-13',4]])
   for(const row of fit.spec.contact){
-    for(const [face]of row.divide??[]){
-      const child=lookup.contact({id:row.page,activeFace:row.faces})
-      assert.equal(child.sourceFace,face)
-      assert.equal(child.activeFace,row.faces)
-      assert.equal(child.placement?.site,'sitefit')
-      assert.ok(child.activeTriangle?.flat().every(Number.isFinite))
+    let next=row.faces
+    for(const [face,source,parts]of row.divide??[]){
+      const parent=lookup.contact({id:row.page,activeFace:face})
+      assert.equal(parent.sourceFace,face+(cutPrefix.get(row.page)??0))
+      assert.deepEqual(parent.triangle.flat().map(v=>Math.round(100*v)),source)
+      assert.equal(lookup.contact({id:row.page,sourceFace:parent.sourceFace}).activeFace,face)
+      for(let i=9;i<parts.length;i+=9,next++){
+        const child=lookup.contact({id:row.page,activeFace:next})
+        assert.equal(child.sourceFace,parent.sourceFace)
+        assert.equal(child.activeFace,next)
+        assert.equal(child.placement?.site,'sitefit')
+        assert.ok(child.activeTriangle?.flat().every(Number.isFinite))
+      }
     }
     for(const [first,n]of row.omit??[]){
       const cut=lookup.contact({id:row.page,sourceFace:first})
@@ -84,8 +138,20 @@ test('site fit / live contact face maps to the unsigned parent index even across
       const [,index]=fit.activeSpan([row.page,first+n,1])
       assert.equal(lookup.contact({id:row.page,activeFace:index}).sourceFace,first+n)
     }
-    if(row.move?.length)assert.equal(lookup.contact({id:row.page,sourceFace:Math.floor(row.move[0][0]/9)}).placement?.site,'sitefit')
+    if(row.move?.length){
+      // SiteFit moves index the surviving buffer after district cuts.
+      const activeFace=Math.floor(row.move[0][0]/9)
+      const hit=lookup.contact({id:row.page,activeFace})
+      assert.equal(hit.placement?.site,'sitefit')
+      assert.equal(hit.placement?.sha256,fit.file.sha256)
+      assert.equal(lookup.contact({id:row.page,sourceFace:hit.sourceFace}).activeFace,activeFace)
+    }
   }
+  const id='surface.retaining.-35.-13'
+  const cut=lookup.contact({id,sourceFace:0})
+  assert.equal(cut.placement?.site,'huashan-yard')
+  assert.equal(cut.activeFace,null)
+  assert.equal(lookup.contact({id,activeFace:0}).sourceFace,3)
 })
 test('site fit / source addresses, all page variants, material ownership and retirement stay aligned',()=>{
   let moved=0,removed=0,retiredPaint=0,retiredFinish=0,movedThenRemoved=0
@@ -160,35 +226,41 @@ test('site fit / source addresses, all page variants, material ownership and ret
     }
   }
   assert.equal(retiredPaint,27464)
-  assert.equal(retiredFinish,3885+159)
+  assert.equal(retiredFinish,4046)
   // Lower court and access roads replace the previous pavement. Count
   // every resolution and retain the original signed addresses for picking.
-  assert.equal(moved,24327)
-  assert.equal(movedThenRemoved,3435)
-  assert.equal(removed,21585)
+  assert.equal(moved,202327)
+  assert.equal(movedThenRemoved,4990)
+  assert.equal(removed,60698)
 })
 test('site fit / Huashan 13 north cut follows the basement plinth without raising the corridor',()=>{
   const r=.935,c=Math.cos(.003)*r,a=Math.sin(.003)*r
-  // The four western panels now descend to the bend. Each joins a
-  // surveyed point on z=-404 to the 2.88 m sill on the original diagonal.
-  const foot=[-2.14,-1.06,.10,1.49,2.82],run=[1.65,1.65,1.64,1.64,1.63]
-  let bank=0
-  for(let i=0;i<310;i++)for(const v of [27.16,27.65,28.31]){
-    const u=.25+i*.25,x=-1106+c*u-a*v,z=-377.1-a*u-c*v
-    const levels=s.levels(x,z)
-    let y=2.995-.119-.032*(v-27)
-    if(x<-1098){
-      const panel=(x+1106)/2,k=Math.floor(panel),t=panel-k,d=z+404
-      y=d<t*run[k+1]?
-        foot[k]*(1-t)+foot[k+1]*t+(2.88-foot[k+1])*d/run[k+1]:
-        foot[k]+(2.88-foot[k])*(d-t*(run[k+1]-run[k]))/run[k]
-      const floor=x<-1101?2.71:3
-      assert(y<floor&&levels.some(q=>q.id.startsWith('surface.hs17-floor.')&&Math.abs(q.y-floor)<.001))
-      bank++
+  // The four western panels join the bend at z=-404 to the lower court
+  // and corridor sills. Keep the original diagonal in each panel.
+  const run=[1.65,1.65,1.64,1.64,1.63]
+  for(const {surface,foot,sill} of [
+    {surface:s.west!.survey,foot:[-2.14,-1.06,.10,-.56,.77],sill:[.60,.60,.60,.60,.83]},
+    {surface:s,foot:[-1.32,-1.06,-.53,-.61,.77],sill:[-.891,-2.436,-2.285,-.442,.822]}
+  ]){
+    let bank=0
+    for(let i=0;i<310;i++)for(const v of [27.16,27.65,28.31]){
+      const u=.25+i*.25,x=-1106+c*u-a*v,z=-377.1-a*u-c*v
+      const levels=surface.levels(x,z)
+      // The 2.05 m cut returns to the upper plinth from x=-1046 to -1044.
+      let y=2.995-.119-.032*(v-27)-2.05*Math.min(1,Math.max(0,(-1044-x)/2))
+      if(x<-1098){
+        const panel=(x+1106)/2,k=Math.floor(panel),t=panel-k,d=z+404
+        y=d<t*run[k+1]?
+          foot[k]*(1-t)+foot[k+1]*t+(sill[k+1]-foot[k+1])*d/run[k+1]:
+          foot[k]*(1-t)+sill[k+1]*t+(sill[k]-foot[k])*(d-t*run[k+1])/run[k]
+        const floor=x< -1101 ? .66 : .95
+        assert(y<floor&&levels.some(q=>q.id.startsWith('surface.hs17-floor.')&&Math.abs(q.y-floor)<.001))
+        bank++
+      }
+      assert.ok(levels.some(q=>q.id.startsWith('surface.land.')&&Math.abs(q.y-y)<.013),JSON.stringify({x,z,y,levels}))
     }
-    assert.ok(levels.some(q=>q.id.startsWith('surface.land.')&&Math.abs(q.y-y)<.013),JSON.stringify({x,z,y,levels}))
+    assert.equal(bank,102)
   }
-  assert.equal(bank,102)
 })
 
 test('site fit / adjacent LOD origins agree on the terrain normal, preserving other paints and face IDs',()=>{

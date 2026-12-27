@@ -4,12 +4,13 @@ import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import {strict as assert} from 'node:assert'
 import {compile} from '../src/content/compiler'
+import {simulationKey} from '../src/content/compatibility'
 import {loadSources} from '../src/content/load'
 import type {Vec} from '../src/content/schema'
 import {World} from '../src/kernel/world'
 import {ready} from '../src/kernel/physics'
-import {dist,look} from '../src/kernel/math'
-import {vehicleFoot} from '../src/systems/riding'
+import {dist,look,vadd} from '../src/kernel/math'
+import {toVehicle,vehicleFoot,vehicleQ} from '../src/systems/riding'
 import {matchesPlace,placeMatcher} from '../src/content/places'
 import {personalFleet} from '../src/ui/vehicles'
 import {designs} from '../scripts/qa/vehicle-designs'
@@ -26,6 +27,33 @@ test('parking / real entities expose the upstream unit, authored slope, asset an
   const w=new World(def)
   try{
     assert.equal(units.length,220)
+    const bays=w.physics.stream!.data.west!.bikeBays
+    const moved=new Set([172,173,174,175,176,177,178,179,184,185,186,187].map(n=>'fleet.stock.'+n))
+    assert.equal(bays.length,moved.size)
+    assert.deepEqual(new Set(bays.map(b=>b.id)),moved)
+    const checkBays=(world:World)=>{
+      assert.deepEqual(world.physics.fleet.displaced,moved)
+      for(const bay of bays){
+        const u=units.find(u=>u.id===bay.id)!,e=world.defs.get(u.id)!,v=world.state.vehicles[u.id]
+        assert.deepEqual(bay.from,u.p)
+        assert.equal(bay.asset,u.asset)
+        assert.equal(v.pitch,bay.pitch)
+        assert.equal(v.yaw,bay.yaw??u.yaw)
+        assert(dist(bay.p,vehicleFoot(world.position(u.id),e.ride!,v.yaw,v.pitch))<.001,u.id)
+        assert(world.physics.fleet.near(bay.p,1).includes(e),u.id)
+        assert(!world.physics.fleet.near(u.p,1).includes(e),u.id)
+      }
+    }
+    checkBays(w)
+    const surveyed=w.save()
+    // The new-game layout must leave the upstream definitions intact.
+    // Return the twelve bikes to their original bays, then load both saves.
+    for(const bay of bays){
+      const e=w.defs.get(bay.id)!,v=w.state.vehicles[e.id]
+      v.yaw=e.yaw??0
+      v.pitch=e.ride!.parkPitch??0
+      w.physics.warp(e.id,e.p,vehicleQ(v.yaw,v.pitch))
+    }
     assert.equal(w.physics.fleet.displaced.size,0)
     assert.equal(personalFleet(w).filter(e=>e.tags?.includes('shared')).length,0)
     const ids=new Set<string>()
@@ -44,6 +72,8 @@ test('parking / real entities expose the upstream unit, authored slope, asset an
     assert.equal(designs([sample,structuredClone(sample),other]).length,2)
     const copy=new World(def)
     try{
+      copy.load(surveyed)
+      checkBays(copy)
       copy.load(w.save())
       assert.equal(copy.physics.fleet.displaced.size,0)
       assert.equal(copy.rides.length,w.rides.length)
@@ -90,15 +120,20 @@ test('parking / a dormant sensor is invalidated for both a warp and a return to 
 })
 
 test('parking / gaze picks a particular number and a moving exit clears the next staggered row',()=>{
-  for(const u of units.filter(e=>['023','025','026','147','174'].includes(e.id.slice(-3)))){
+  for(const u of units.filter(e=>['023','025','026','147','172','174'].includes(e.id.slice(-3)))){
     const w=new World(def,true)
     try{
-      w.run({type:'debug.pose',p:u.approach,yaw:look(u.approach,u.p)},'debug');w.advance(9)
+      // The new aisle is to the right of 174 (175 is on its left).
+      // The same local offset turns with 172 at the copy shop.
+      const bay=w.physics.stream!.data.west!.bikeBays.find(b=>b.id===u.id)
+      const foot=bay?.p??u.p
+      const approach=bay?vadd(foot,toVehicle([.655,.04,.12],bay.yaw??u.yaw,bay.pitch)):u.approach
+      w.run({type:'debug.pose',p:approach,yaw:look(approach,foot)},'debug');w.advance(9)
       assert.equal(w.focus()?.id,u.id)
       w.run({type:'use'});w.advance(w.actor.transition!.duration+2)
       assert.equal(w.actor.riding,u.id)
       w.run({type:'move',forward:u.exit,right:0})
-      for(let t=0;t<162&&Math.hypot(w.actor.p[0]-u.p[0],w.actor.p[2]-u.p[2])<1.45;t+=4)w.advance(4)
+      for(let t=0;t<162&&Math.hypot(w.actor.p[0]-foot[0],w.actor.p[2]-foot[2])<1.45;t+=4)w.advance(4)
       const before=w.state.vehicles[u.id].speed,at=w.events.seq
       assert(Math.abs(before)>1)
       w.run({type:'use'})
@@ -166,6 +201,8 @@ const beforeCollection='ae7e1ef8ded9b3d9149927a149bdac6c635b4e3b97140871200c51bf
 const beforeExpressPath='9255ffa0f23784923c453507cc04d23e40e7018678e90f57f2d385136f657044'
 // Ground-only upgrades start with the full Huashan fleet already in place.
 const beforeNorthField='0a202b9ef03bcd8531e41cf00b3526fd53b0c5d6b5ff106c5f8dcdf1969d4dc8'
+const beforeResurvey='36a715e9d7f9430d5971a453803c51c486bb1ddfff381e50bc84d239a166ba26'
+const surveyParent=simulationKey({...def,atlas:{...def.atlas!,layers:def.atlas!.layers!.slice(0,-1)}})
 const alreadyParked=[beforeNorthField,'909770c39132b360c3b230f53824b2b86be44b943013943b8ac4d5fb21f3b05f',
   '469da498af1f8ce138239bbc5286c9e916f636bab4904b0a9e991c17e8e78643',beforePoolJoin,beforeBankJoin,firstCabinet,secondCabinet,beforeCollection,
   'd37a4f990f2dde9ae5c8d2ddcdae2910003609b5300c11158757f1272e948832',
@@ -267,7 +304,7 @@ test('checkpoints / Huashan east and loop bays move only unclaimed vehicles',()=
   assert.deepEqual(Object.keys(rule.repark!).sort(),[...ids,...loopBays].sort())
   for(const r of def.upgrades!)for(const id of ids)
     assert.equal(Number(!!r.parked?.includes(id))+Number(!!r.repark?.[id]),
-      Number(![...alreadyParked,...afterHuashanEast].includes(r.from[0])),r.from[0]+' '+id)
+      Number(![...alreadyParked,...afterHuashanEast,beforeResurvey,surveyParent].includes(r.from[0])),r.from[0]+' '+id)
   const w=new World(def),copy=new World(def)
   try{
     const data=preGarage(w,huashanEastBase)
@@ -296,7 +333,7 @@ test('checkpoints / the 16 former HS67 bays move as one set, without reclaiming 
   // Saves created after the HS67 move must keep all sixteen current bays.
   for(const r of def.upgrades!)for(const id of ids){
     const entered=Number(!!r.parked?.includes(id))+Number(!!r.repark?.[id])
-    assert.equal(entered,Number(![huashanEastBase,...alreadyParked,...afterHuashanEast].includes(r.from[0])),r.from[0]+' '+id)
+    assert.equal(entered,Number(![huashanEastBase,...alreadyParked,...afterHuashanEast,surveyParent].includes(r.from[0])),r.from[0]+' '+id)
   }
   const w=new World(def),copy=new World(def)
   try{

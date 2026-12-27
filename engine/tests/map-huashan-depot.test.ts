@@ -69,10 +69,15 @@ test('Huashan depot / 29 independent rides link to their marks, ceiling, gate an
       assert(approach&&p.canStand(approach),m.id+' boarding space')
       assert(plane(m.origin.p as Vec,e.p)<1.34,m.id+' drift')
     }
-    const pos:Vec=[-990.4,1.8,-295.49]
+    // The parked trike stayed put. The stair moved 2.675 m east with
+    // Hall 10, so the original camera arm now reaches the wall behind it.
+    const pos:Vec=[-990.4,1.8,-295.49],target:Vec=[-987.4,4.74,-303.26]
     p.refresh(pos);p.ensure(pos);w.advance(2)
-    const hit=p.castCamera(pos,[-987.4,4.74,-303.26],.185,['player',canopy],true)
-    assert(hit?.id.startsWith('surface.hsreal-east-rail.')&&hit.distance<5.6,'stair pier')
+    const back=p.castCamera(pos,target,.185,['player',canopy],true)
+    assert(back?.id==='surface.hsreal-east-rail.-32.-10'&&Math.abs(back.distance-5.724)<.02,'wall behind stair')
+    const east=([x,y,z]:Vec):Vec=>[x+2.675,y,z]
+    const hit=p.castCamera(east(pos),east(target),.185,['player',canopy],true)
+    assert(hit?.id==='surface.hsreal-east-rail.-31.-10'&&hit.distance>5.43&&hit.distance<5.6,'stair pier')
     assert(w.defs.get(canopy)!.ride!.cabin!.canopy)
     assert.equal(p.sections(canopy)?.length,12,'canopy ribs and moving tailgate')
   }finally{w.dispose()}

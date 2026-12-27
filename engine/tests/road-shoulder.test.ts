@@ -8,6 +8,9 @@ import type {Vec} from '../src/content/schema'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {Rays,type Observation} from '../scripts/qa/support-pages'
+import {SpatialPages} from '../src/adapters/mapGeometryPages'
+import {alignJoints} from '../src/view/joints'
+import {Ray,Vector3} from 'three'
 
 await ready()
 test('road shoulder / the visible kerb, land cut, map pin, directions and footsteps use the same grade',()=>{
@@ -21,11 +24,33 @@ test('road shoulder / the visible kerb, land cut, map pin, directions and footst
       tick:i,part:'feet',p:[-1198,h,-472+2*i],faces:[]
     }))
     new Rays(d,taps,false).read()
-    for(const {faces,p:[x,y,z]} of taps){
+    // Keep the published survey checks, then measure the same five
+    // stations on the stone after the west service road has been graded.
+    const pages=new SpatialPages(d.atlas!,'.'),page='eae1f3c59df19bc3',chunk=15
+    const block=pages.blocks(pages.locate({page,chunk,sourceFace:0}))[chunk]
+    const {part,fragment}=block,[,ox,oy,oz,q]=part,pos=block.position.slice(),ink=block.ink.slice()
+    assert(ink instanceof Uint8Array)
+    s.layers?.elevation?.adjust(page,fragment,pos)
+    s.layers?.cuts?.render(page,chunk,fragment,pos)
+    s.layers?.roadbed?.render(page,chunk,fragment,pos)
+    alignJoints(s.shape.joins,pos,ox,oy,oz,q)
+    s.layers?.fit?.render(page,chunk,fragment,pos,ink)
+    s.west!.drape(pos,ink,ox,oy,oz,q,0)
+    const vertex=(j:number)=>new Vector3(ox+q*pos[j],oy+q*pos[j+1],oz+q*pos[j+2])
+    const current=[-.60,-.63,-.66,-.69,-.72]
+    for(const [i,{faces,p:[x,y,z]}] of taps.entries()){
       const top=faces.filter(f=>f.up>.7).sort((a,b)=>b.y-a.y)[0]
       assert.equal(top.rgb,0xb5ad99)
       assert.ok(Math.abs(top.y-y)<.006)
-      assert.ok(Math.abs(s.height(x,z)-y)<.001)
+      assert.ok(Math.abs(s.west!.survey.height(x,z)-y)<.001)
+      const ray=new Ray(new Vector3(x,1,z),new Vector3(0,-1,0)),hit=new Vector3()
+      let stone=-Infinity
+      for(let j=0,k=0;j<pos.length;j+=9,k+=12){
+        if(ink[k]!==181||ink[k+1]!==173||ink[k+2]!==153)continue
+        if(ray.intersectTriangle(vertex(j),vertex(j+3),vertex(j+6),false,hit))stone=Math.max(stone,hit.y)
+      }
+      assert.ok(Math.abs(stone-current[i])<.006,'graded kerb '+[x,z,stone])
+      assert.ok(Math.abs(s.height(x,z)-current[i])<.001)
       for(const u of [x-.75,x,x+.25]){
         const h=nav.outdoor!.surfaceAt(u,z),point:Vec=[u,h,z]
         const supports=s.levels(u,z)

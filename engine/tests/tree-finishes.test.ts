@@ -21,15 +21,48 @@ import {sourcePages} from '../scripts/inspection/library/catalog'
 test('tree kit / paint follows the two measured trunks and the rebuilt verge is free of faceted duplicates',()=>{
   const {surface}=compileAtlas('content/campus/atlas.json')
   const painted=trunkPaint(surface)
+  // The Huashan frontage uses existing survey rows, separate from the
+  // two parcel trunks and newly planted trees. Check the measured bands
+  // against their actual final positions and the live forest index.
+  const huashan=[
+    [8533,-1116.63,-398.51,1.26],[16263,-1176.1,-396.782,1.24],[16265,-1169.12,-400.341,1.17],
+    [16252,-1288.778,-299.479,1.13],[16254,-1276.005,-307.38,1.08],[16253,-1265.093,-314.322,1.16],
+    [11911,-1248.037,-323.188,1.25],[8404,-1239.527,-327.603,1.19],[16259,-1228.161,-332.369,1.10],
+    [16257,-1208.681,-337.469,1.16],[16262,-1203.437,-338.176,1.23],[16260,-1198.362,-338.526,1.09],
+    [16261,-1192.718,-338.835,1.27],[12078,-1142.321,-340.965,1.06],
+    [8316,-1318.82,-359.39,1.01],[223,-1299.08,-360.62,1.16],[16255,-1266.95,-366.75,1.04],
+    [16258,-1258.14,-368.25,1.11],[4333,-1244.8,-374.6,1.07],
+    [548,-1008.49551,-416.58478,1.18],[4607,-1046.012,-416.169,1.12],[8584,-1056.192,-419.935,1.08],
+    [481,-1063.354,-422.584,1.14],[8583,-1070.799,-425.338,1.07],
+    [8581,-1049.6,-332.72,1.23],[4602,-1036.18,-304.4,1.1],[4551,-1050.106,-316.144,1.19],
+    [16268,-1057.934,-325.882,1.25],[16267,-1046.618,-309.604,1.17]
+  ]
+  for(const [row,u,v,wash] of huashan){
+    const [x,,z,,height]=surface.trees.subarray(row*6,row*6+5)
+    assert.ok(Math.hypot(x-u,z-v)<.001&&wash>0&&wash<height,'trunk '+row)
+    assert.equal(surface.forest.get(surface.cell(x,z))?.filter(k=>k===row*6).length,1,'tree cell '+row)
+  }
   assert.deepEqual([...painted],[[542,1.337],[604,1.337],
-    ...surface.saplings.flatMap(({wash},i)=>wash?[[surface.shape.trees+i,wash]]:[])])
+    ...surface.saplings.flatMap(({wash},i)=>wash?[[surface.shape.trees+i,wash]]:[]),
+    ...huashan.map(([row,,,wash])=>[row,wash])])
   const model=survey('public/models/hsparcel.glb.gz')
   assert.deepEqual(model.review,[])
   const kit=profiles.forest[0]
   assert.equal(hash(readFileSync('public/models/'+kit.asset+'.glb.gz')),kit.sha256)
+  const surveyGround=surface.west!.survey
   for(const t of kit.trunks){
+    const [u,v,w0]=surveyGround.trees.subarray(6*t.id,6*t.id+3)
+    assert.ok(Math.abs(v-surveyGround.height(u,w0))<.006,'survey root '+t.id)
     const [x,y,z,w,h]=surface.trees.slice(6*t.id,6*t.id+5)
-    assert.ok(Math.abs(y-surface.height(x,z))<.006)
+    // The relocated stair cuts the coarse ground below the paved landing.
+    // Trunk 604 keeps its measured 48 mm inset into the walking surface.
+    let root=surface.height(x,z)
+    if(t.id===604){
+      const paving=surface.levels(x,z).find(p=>p.id.startsWith('surface.hsreal-lower-paving.'))
+      assert.ok(paving)
+      root=paving.y-.048
+    }
+    assert.ok(Math.abs(y-root)<.006,'fitted root '+t.id)
     assert.ok(Math.hypot(x-t.x,z-t.z)<.001&&Math.abs(.045*w-t.radius)<.001&&Math.abs(h-t.height)<.001)
   }
 })

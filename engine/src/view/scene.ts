@@ -66,6 +66,7 @@ import {detailDriver} from './detail'
 import {FleetViews,parkedBikes} from './vehicle/fleet'
 import {VehicleDetails} from './vehicle/proximity'
 import {chassis} from './vehicle/models'
+import {parkedAtLake} from './huashanParking'
 import {mountCoach} from './vehicle/coach'
 import {cartContact,mountCart} from './vehicle/cart'
 import {WingMirror} from './vehicle/wingMirror'
@@ -241,7 +242,7 @@ export class View{
   private drawFrame=0
   // A fixed witness camera can be replayed against a new build or a new
   // assembly. Only exposed during capture. It never teleports the player.
-  private witness?:{eye:Vec;target:Vec;fov:number}
+  private witness?:{eye:Vec;target:Vec;fov:number;roll:number}
   // Use the real lights, colour space and program cache. No hidden scene
   // draw, temporary framebuffer or per-program wait in the game loop.
   warmPrograms(objects:T.Object3D,textures=true){
@@ -308,13 +309,15 @@ export class View{
     }))
     return Promise.all([cast?.settle(),team])
   }
-  frameFrom(pose:{eye:Vec;target:Vec;fov?:number}|null){
+  frameFrom(pose:{eye:Vec;target:Vec;fov?:number;roll?:number}|null){
     if(pose===null){this.witness=undefined;return}
     const {eye,target,fov=51}=pose
     const vector=(v:Vec)=>Array.isArray(v)&&v.length===3&&v.every(Number.isFinite)
     if(!vector(eye)||!vector(target)||!Number.isFinite(fov)||fov<1||fov>=179||dist(eye,target)<.001)
       throw Error('invalid-camera')
-    this.witness={eye:[...eye],target:[...target],fov}
+    const roll=pose.roll??0
+    if(!Number.isFinite(roll)||Math.abs(roll)>Math.PI)throw Error('invalid-camera')
+    this.witness={eye:[...eye],target:[...target],fov,roll}
   }
   // Optional camera orbit for action review. It never changes the simulation.
   orbit?:{angle:number;radius:number;height:number;focus?:'head'|'thorax'|'handL'|'handR'|'footL'|'footR'}
@@ -362,6 +365,13 @@ export class View{
         this.lowPower?.add(group)},
       partition:group=>{this.lowPower?.add(group);this.partitions.add(group)}})
     const scheduled=new Set(data.regional?.entries.map(r=>r.entity))
+    const west=w.physics.stream?.data.west
+    if(west&&__GLB__){
+      const cars=parkedAtLake(west,data.models)
+      prepare(cars)
+      this.scene.add(cars)
+      this.lowPower?.add(cars)
+    }
     if(scheduled.size&&!this.landscape)throw Error('Missing regional presentation adapter')
     this.arcade=new ArcadeView(this.scene,w,compact)
     const stock=new Set(w.def.atlas?.stock?.units.map(row=>row[0]))
@@ -1258,6 +1268,7 @@ export class View{
     if(this.witness){
       const {eye,target,fov}=this.witness
       cam.position.fromArray(eye);cam.lookAt(...target)
+      if(this.witness.roll)cam.rotateZ(this.witness.roll)
       cam.fov=fov;cam.updateProjectionMatrix()
       this.activePlayer.firstPerson(false);cam.updateMatrixWorld()
       return

@@ -16,7 +16,7 @@ import {parcelWalk,walkSurface} from '../hs48/walkSurface'
 import index from '../../../content/authoring/huashan/index.json'
 
 const north:XZ=[-1228.5,-374.82],south:XZ=[-1217.6,-330.62]
-const ground=(w:World)=>([x,z]:XZ):Vec=>[x,w.physics.stream!.data.height(x,z),z]
+const ground=(w:World)=>([x,z]:XZ):Vec=>[x,w.physics.stream!.data.roadHeight(x,z),z]
 function place(w:World,p:Vec,yaw=0){
   if(w.run({type:'visit',p,yaw}).some(e=>e.type==='command.rejected'))return false
   w.advance(5)
@@ -107,7 +107,7 @@ function roads(w:World){
         const deck=w.physics.stream!.data.levels(...xz).find(v=>v.id.startsWith('surface.hsreal-bridge-deck.'))
         if(deck)at[1]=deck.y
       }
-      if(parcelWalk(key)||key==='hs.walk.d10-11.court'||key==='hs.link.d10-11.2'){
+      if(parcelWalk(key)||key==='hs.link.d10-11.2'){
         return walkSurface(w.physics.stream!.data,...xz)
       }
       if(key==='693294867.0'){
@@ -161,15 +161,16 @@ function roads(w:World){
     [[-1339.84,-230],[-1319.72,-230.76]],
     [[-1091.06,-284.43],[-1078.39,-279.73],[-1074.99,-287.56],[-1064.83,-291.52]],
     [[-1408,-129.92],[-1399,-130.53],[-1385,-130.53]],
-    [[-1306.746,-279.596],[-1304.53,-276.7]],
+    // Round the parked bike before stepping onto the new bookshop apron.
+    [[-1306.746,-279.596],[-1305,-278.25],[-1304.53,-276.7]],
     ...ways.filter(([key])=>/^hs\.path\.(chem-entry|agro-entry|quadrangle.*)$/.test(key)).map(r=>r[4])
   ]
   for(const [i,line]of spans.entries())live+=scan('local.'+i,line,true)
   assert.equal(ways.length,200)
-  // Includes both new walks, six realignments and all three lake ways.
-  assert.equal(ways.reduce((n,r)=>n+r[4].length-1,0),932)
-  assert.equal(surveyed,50342)
-  assert.equal(live,1670)
+  // Include the surveyed dormitory approaches and all three lake ways.
+  assert.equal(ways.reduce((n,r)=>n+r[4].length-1,0),997)
+  assert.equal(surveyed,50442)
+  assert.equal(live,1672)
   // Also test both sides of the bridge centre line in loaded tiles.
   const lake=ways.filter(([id])=>/^61398624[123]\.0$/.test(id))
   assert.equal(lake.length,3)
@@ -190,8 +191,10 @@ function roads(w:World){
 export function walk(w:World,full=false){
   const point=ground(w)
   const courses:[Vec,Vec][]=[
-    [[-1309.0312,-4.4294,-273.5378],[-1314.0712,-1.84,-268.6973]],
-    [[-1300.1256,-4.2472,-279.664],[-1294.3494,-1.84,-283.0058]],
+    // Both bookshop flights, from 50 cm before the first riser to 90 cm
+    // beyond the last one on each of the two cantilever landings.
+    [[-1306.90547,-4.732,-268.77448],[-1311.25788,-1.05,-264.58471]],
+    [[-1296.26095,-4.732,-276.18195],[-1291.45534,-1.05,-278.96416]],
     [[-1315.0898,.29,7.805],[-1308.85,-.9,7.665]],
     [[-1308.85,-.9,7.665],[-1308.98,-1.95,2.035]],
     [[-1344.1162,.29,-35.4373],[-1344.125,1.25,-31.815]],

@@ -15,6 +15,7 @@ import {RoadRefinement} from '../src/content/roadRefinement'
 import {StreetPosts,streetFaces,type StreetPost} from '../src/content/streetFixtures'
 import {Relief,type GradedPart} from '../src/content/relief'
 import {gradeParts} from '../src/view/grounds/gradedParts'
+import {eastMeshes} from '../src/view/huashanEastMeshes'
 import {registerModel,modelHit} from '../src/view/modelSource'
 import vergeProbes from '../scripts/inspection/sitefit/verge-probes.json'
 
@@ -22,18 +23,24 @@ const sha256='f'.repeat(64)
 
 test('street / actual footing stays close to the rendered verge on both sides of the turnout',async()=>{
   await ready()
-  const w=new World(compile(loadSources('campus'),'campus'),true)
+  const def=compile(loadSources('campus'),'campus'),w=new World(def,true)
   try{
     const p=w.physics,s=p.stream!.data
     const block=s.layers!.relief!.fan('7997b193e9d3e16b',5)!
     assert.equal(block[2],4717)
+    // The lower court now supplies the verge in the regional GLB.
+    // Keep every surveyed probe and cast against its graded triangles.
+    const raw=gunzipSync(readFileSync('public/'+def.models.hsapron.path))
+    const loader=new GLTFLoader().register(()=>({name:'no_browser_images',loadTexture:async()=>new T.Texture()}))
+    const glb=await loader.parseAsync(Uint8Array.from(raw).buffer,'')
+    eastMeshes(glb.scene,s.west!)
+    const cover=glb.scene.getObjectByName('hsapron-hs1113-west-groundcover')
+    assert(cover instanceof T.Mesh&&cover.visible)
+    const mesh=cover.geometry,index=mesh.index!,position=mesh.getAttribute('position')
+    assert.equal(index.count,552*3)
+    const point=(j:number)=>new T.Vector3().fromBufferAttribute(position,index.getX(j)).applyMatrix4(cover.matrixWorld)
     const triangles:T.Triangle[]=[]
-    for(const [i,,patch] of block[7]){
-      if(![0,1,2,4,6,7,8,9,47,60,61,64,65].includes(i))continue
-      // Int16 local millimetres in the signed WSP frame.
-      const point=(j:number)=>new T.Vector3(-1081+patch[j]*.001,-3+patch[j+1]*.001,-361+patch[j+2]*.001)
-      for(let j=0;j<patch.length;j+=9)triangles.push(new T.Triangle(point(j),point(j+3),point(j+6)))
-    }
+    for(let j=0;j<index.count;j+=3)triangles.push(new T.Triangle(point(j),point(j+1),point(j+2)))
     const ray=new T.Ray(new T.Vector3(),new T.Vector3(0,-1,0)),hit=new T.Vector3()
     assert.equal(vergeProbes.length,16)
     w.run({type:'weather',mode:'clear',seconds:0})
@@ -52,6 +59,7 @@ test('street / actual footing stays close to the rendered verge on both sides of
       for(const {a,b,c} of triangles){
         if(ray.intersectTriangle(a,b,c,false,hit))highest=Math.max(highest,hit.y)
       }
+      assert(Number.isFinite(highest),'missing verge at '+[u,v])
       assert(Math.abs(y-highest)<.04,'verge offset at '+[u,y,v]+' vs '+highest)
     }
   }finally{w.dispose()}

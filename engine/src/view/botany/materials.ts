@@ -4,6 +4,7 @@ import type {Season,Sky} from '../sky'
 import type {Precipitation} from '../precipitation'
 import {treeFog} from '../lighting/rangeFog'
 import {twigs} from './atlas'
+import {bend19} from './huashanNineteenBend'
 import {leafEdge} from './coverage'
 
 export const seasons:Record<Season,number>={spring:0,summer:1,autumn:2,winter:3}
@@ -27,6 +28,7 @@ vec3 gust(vec3 p){
     }
   #endif
   vec3 root=instanceMatrix[3].xyz;
+  ${bend19}
   // Crown habit varies per specimen. The lower bole remains at the
   // measured location, so the collision trunk and skirt still line up.
   // A negative wash height marks a cluster on an authored branch.

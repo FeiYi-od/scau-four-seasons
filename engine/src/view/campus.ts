@@ -27,10 +27,15 @@ import {pavingUnder} from './botany/paving'
 import {backdropReserve,groundBackdrop} from './groundBackdrop'
 import {drape,allowance} from './botany/ground'
 import {Forest,type TreeRoot} from './forest'
-import {spraysFor,type Sprays} from '../adapters/siteSprays'
+import {huashanCrowns,mountedSprays} from '../adapters/huashanCrowns'
+import {type Sprays} from '../adapters/siteSprays'
 import {plantingFor,type SitePlantings} from '../adapters/sitePlantings'
 import type {Precipitation} from './precipitation'
 import {ApronStream} from './aprons'
+import {sportsWsp} from './huashanSportsView'
+import {avenueWsp} from '../content/huashanSetback'
+import {yardGlass} from '../content/xiyuanYard'
+import {gradeFurnishings,stairSteel,westFrontages,westTrees} from './xiyuanWest'
 import {surfaceLibrary} from './sitePaint'
 import {vertex,fragment} from './campusMaterials'
 import {drawPriority} from './stability'
@@ -53,9 +58,9 @@ import {SiteBudget} from './siteBudget'
 import {Partitions} from './partitions'
 import {Lintels} from './lintel'
 
-type Chunk={mesh:T.Mesh;course?:boolean;box:T.Box3;count:number;distance:number;level:number;shown?:boolean;
+type Chunk={mesh:T.Mesh;course?:boolean;steel?:boolean;box:T.Box3;count:number;distance:number;level:number;shown?:boolean;
   material:number;bytes:number;uploaded?:boolean;foot?:T.BufferGeometry;span?:T.BufferGeometry;approach?:FixtureDistance;title?:InscriptionRange;fixtures?:ReturnType<typeof fixtures>}
-type Entry={row:Page;course?:number[];approach?:boolean;labels?:Inscription[];structure?:StructurePage[];ordinal:number;reserved:number;actual?:number;box:T.Box3;distance:number;
+type Entry={row:Page;course?:number[];steel?:number[];approach?:boolean;labels?:Inscription[];structure?:StructurePage[];ordinal:number;reserved:number;actual?:number;box:T.Box3;distance:number;
   resident?:Chunk[];last:number;failures:number;retry:number}
 type Failure={url:string;message:string;blocked:boolean;attempts:number}
 type Label={pending?:Promise<void>;ready:boolean;retry:number;failures:number}
@@ -79,6 +84,8 @@ export class Landscape{
       const stands=entity.view?.asset==='liuyiprops'
       const warm=stands&&this.pitchWarm
       if(warm&&!signal.aborted)warm(root)
+      // Validate and install the published mesh amendments first.
+      if(this.contacts.west)gradeFurnishings(root,this.contacts.west)
       // Private batches die with the model. Leave the original in place
       // until both partitioning and first vertex uploads have finished.
       const local=new Partitions(software,compact)
@@ -195,8 +202,9 @@ export class Landscape{
     if(contacts.roads)addCrossings(contacts.roads,scene)
     this.wear=new RoadWear(contacts.roads?.meta.roads??[],compact||software)
     this.planting=params.get('sitePlanting')==='0'?undefined:plantingFor(atlas)
-    this.boughs=this.planting&&spraysFor(atlas)
-    this.woods=new Forest(contacts,scene,grove,compact||software,weather,noise,this.colors.veil,this.planting?.trees,this.boughs?.trees)
+    this.boughs=this.planting&&mountedSprays(atlas,contacts)
+    const trees=contacts.west?[...(this.planting?.trees??[]),...westTrees(contacts.west)]:this.planting?.trees
+    this.woods=new Forest(contacts,scene,grove,compact||software,weather,noise,this.colors.veil,trees,this.boughs?.trees,this.planting?huashanCrowns(contacts).groups.map(group=>group.trees):[])
     this.jobs=new WorkQueue(software?1.7:compact?2:3)
     this.uploadBudget=(software?1.5:compact?2:4)*1048576
     this.requests=new RegionQueue(software?2:4,(e,signal)=>this.ensure(e,signal),
@@ -204,7 +212,7 @@ export class Landscape{
     const elevation=contacts.layers?.elevation
     const relief=contacts.layers?.relief
     this.index=new RegionIndex(atlas.pages.map((row,ordinal)=>({
-      ordinal,course:courseDetail(row[11]),approach:this.approach?.has(row[11]),labels:writing?.get(row[11]),structure:this.structures?.pages.get(row[11]),
+      ordinal,course:courseDetail(row[11]),steel:contacts.west?stairSteel(row[11]):undefined,approach:this.approach?.has(row[11]),labels:writing?.get(row[11]),structure:this.structures?.pages.get(row[11]),
       row,reserved:row[3]+(relief?.reserve(row[11])??0)+spanReserve(row[11],relief?.spec.span)+curbReserve(row[11])+bendReserve(row[11])+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
         (row[0]===0?allowance(row[3]):0),
       box:this.stock.bounds(row[11],new T.Box3(new T.Vector3(row[4],elevation?.height(row[11])?.[0]??row[5],row[6]),
@@ -233,7 +241,7 @@ export class Landscape{
       if(i===0&&this.finishes)mat.addEventListener('dispose',()=>this.finishes!.siteFinish.value.dispose())
       this.paints.push(mat)
     }
-    const records=contacts.layers?.fit?.frontages
+    const records=contacts.west?[...(contacts.layers?.fit?.frontages??[]),...westFrontages(contacts.west)]:contacts.layers?.fit?.frontages
     if(records?.length)this.aprons=new ApronStream(records,this.stage,this.paints[0],compact||software)
   }
   private url(e:Entry){return 'campus/pages/'+e.row[11]+'.gz'}
@@ -267,6 +275,7 @@ export class Landscape{
     })
   }
   private *assemble(e:Entry,header:Fragment[],data:Uint8Array){
+    const survey=this.contacts.west?.survey??this.contacts
     let at=0,n=0,added=0,bytes=0,plantRoom=allowance(e.row[3])
     const chunks:Chunk[]=[]
     for(const part of header){
@@ -289,10 +298,10 @@ export class Landscape{
         this.overlay?.stitch(e.row[11],chunks.length,part,position)
         this.contacts.alignRoad?.(position,x,y,z,step)
         const relief=this.contacts.layers?.relief,b=e.row
-        if(relief?.touches(b[4],b[6],b[7],b[9]))relief.render(this.contacts,position,ink,x,y,z,step)
+        if(relief?.touches(b[4],b[6],b[7],b[9]))relief.render(survey,position,ink,x,y,z,step)
         const background=groundBackdrop(e.row[11],chunks.length,part,position,ink)
         const covered=pavingUnder(this.atlas,e.row[11],chunks.length)
-        const fitted=background??drape(this.contacts,position,ink,x,y,z,step,plantRoom,
+        const fitted=background??drape(survey,position,ink,x,y,z,step,plantRoom,
           params.get('roadCover')==='0'?undefined:this.contacts.layers?.roadbed?.protect(e.row[11],chunks.length,covered)??covered)
         if(!background)plantRoom-=fitted.added
         const soil=trackBed(e.row[11],chunks.length,part,fitted)
@@ -315,11 +324,18 @@ export class Landscape{
         }
       }
       if(material===0&&ink instanceof Uint8Array&&e.row[0]<=1){
-        const fine=soilFans(this.contacts,e.row[11],chunks.length,n,part,position,ink,split)
+        const fine=soilFans(survey,e.row[11],chunks.length,n,part,position,ink,split)
         if(fine){
           position=fine.position;ink=fine.ink;split=fine.parents
           extra+=fine.extra;added+=fine.extra
         }
+      }
+      // Consume signed seam coordinates before applying a local grade.
+      if(material===0&&ink instanceof Uint8Array)this.contacts.west?.drape(position,ink,x,y,z,step,e.row[0])
+      if(material===1&&this.contacts.west&&ink instanceof Uint8Array)yardGlass(position,ink,x,y,z,step)
+      if(this.contacts.west){
+        avenueWsp(position,ink,x,y,z,step,material)
+        sportsWsp(this.contacts.west,position,ink,x,y,z,step,material,e.row[0])
       }
       const g=new T.BufferGeometry()
       const panes=ink instanceof Uint8Array?paneCorners(position,ink,x,y,z,step):undefined
@@ -359,7 +375,7 @@ export class Landscape{
       mesh.userData.chunk=chunks.length
       if(split){mesh.userData.parents=split;mesh.userData.originalCount=count}
       const box=bounds.box.clone().applyMatrix4(mesh.matrix)
-      const item:Chunk={mesh,box,course:e.course?.includes(chunks.length),count:count+extra,distance:0,level:e.row[0],material,
+      const item:Chunk={mesh,box,course:e.course?.includes(chunks.length),steel:e.steel?.includes(chunks.length),count:count+extra,distance:0,level:e.row[0],material,
         bytes:parked.byteLength+ink.byteLength+(corners?.byteLength??0)}
       if(foot){
         mesh.add(foot.mesh)
@@ -476,7 +492,7 @@ export class Landscape{
     for(const e of candidates){
       const band=e.row[0],d=e.box.distanceToPoint(at)
       const next=Math.min(d,e.box.distanceToPoint(this.aim)+3)
-      if(next>(e.approach?this.reach:this.range[band])+(e.resident?9:5)){
+      if(next>(e.approach?this.reach:this.range[e.steel?1:band])+(e.resident?9:5)){
         if(!frustum)continue
         const promoted=e.course&&next<this.range[0]+5&&frustum.intersectsBox(e.box)||e.structure?.some(p=>p.level===1&&p.root.visible(at,frustum,this.focal,true))
         if(!promoted&&!e.labels?.some(t=>t.readable(t.pixels(at,frustum,this.focal),true)))continue
@@ -652,7 +668,7 @@ export class Landscape{
       item.mesh.castShadow=cast
       item.mesh.visible=cast
       item.approach?.select(d,this.range[item.level],!!item.shown)
-      item.distance=drawPriority(d,item.level,item.approach?this.reach:this.range[item.course?0:item.level],!!item.shown)
+      item.distance=drawPriority(d,item.level,item.approach?this.reach:this.range[item.course?0:item.steel?1:item.level],!!item.shown)
       item.shown=false
       if(item.distance===Infinity||!this.frustum.intersectsBox(item.box))continue
       show.push(item)

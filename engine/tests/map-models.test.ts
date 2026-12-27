@@ -61,7 +61,7 @@ test('the original work register remains distinct when district assets are not i
 // registration bounds must not let a misplaced or empty building pass.
 const samples:Record<string,[x:number,y:number,z:number,role:string]>={
   house14:[-634,13.39058,91.6,'roof'],ys8:[-82,35.115,-605,'roof'],
-  hs17:[-1052,24.4,-370,'roof'],
+  hs17:[-1052,20.625,-370,'roof'],
   tianhe:[-522.82,44.15,-583.29,'roof'],
   liuyiprops:[-237.34488,-2.952,-656.52555,'other'],
   liuyi:[-235.67,-2.33,-626.66,'seat'],liuyistore:[-233.4022,-.325,-571.8546,'roof'],
@@ -167,7 +167,7 @@ test('district assets / every real GLB and source range resolves through the gam
   }
   // Shared prototypes are stored once. Each source placement references
   // the full prototype, even when the renderer streams only a subset.
-  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[119,29947,24309,9723857,115775617])
+  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[119,29947,24309,9735423,115778087])
 })
 test('holes, second wing and independent world',()=>{
   const outline:Parameters<typeof footprintDistance>[0]=[[[[0,0],[10,0],[10,10],[0,10]],[[3,3],[7,3],[7,7],[3,7]]],
