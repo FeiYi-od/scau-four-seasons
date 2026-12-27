@@ -37,7 +37,12 @@ NOTE='东门、首层门厅、美术馆、西中庭和二三楼连廊。接坡�
 
 
 def source_digest():
-    files=['geometry.py','params.py','interior_geometry.py','interior_params.py','campus.py','inscriptions.json.gz']
+    record=json.loads((SOURCE/'assembly-inputs.json').read_bytes())
+    files=record['ordered']
+    expected={'geometry.py','params.py','interior_geometry.py','interior_params.py','campus.py','inscriptions.json.gz'}
+    if (record['schema']!=1 or record['entry']!='campus.py' or not isinstance(files,list)
+            or len(files)!=len(expected) or set(files)!=expected):
+        raise ValueError('LS-027 needs the complete set of registered inputs')
     return digest(compact([[p,sha256((SOURCE/p).read_bytes()).hexdigest()] for p in files]))
 
 
