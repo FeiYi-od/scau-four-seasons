@@ -30,7 +30,9 @@ async function run(mode){
   if(classic)url.searchParams.set('movement','0')
   url.hash=fresh?'':drive?'here_7714_-5590_284_0_600':'here_1016_-4642_0_0_600'
   const capture=async name=>{
-    if(output)await cleanShot(page,join(output,mode+'-'+name+'.png'))
+    if(!output)return
+    if(name!=='failed')await page.locator('.look-intro').waitFor({state:'detached',timeout:10500})
+    await cleanShot(page,join(output,mode+'-'+name+'.png'))
   }
   const actor=()=>page.evaluate(()=>window.wushan.data().state.actor.p)
   const wait=(fn,arg,timeout=6000)=>page.waitForFunction(fn,arg,{timeout})
@@ -115,9 +117,13 @@ async function run(mode){
         await k.press('Space')
         release=()=>k.up('w')
       }
-      try{await event('ledge.hang')}
+      // Release on contact. Waiting until the end of the catch can hold
+      // forward long enough to start an automatic pull-up on slow frames.
+      try{await event('ledge.begin')}
       finally{await release()}
+      await event('ledge.hang')
       await capture('hang')
+      assert(!(await snap()).events.includes('ledge.done'),'missed the suspended phase')
       // Releasing the stick leaves a hanging player in control. Pull up
       // using the second jump, exactly as a player would.
       if(touch)await page.locator(jumpSelector).tap({timeout:2200})
@@ -125,7 +131,9 @@ async function run(mode){
       await event('ledge.done')
       await page.waitForTimeout(680)
       assert((await actor())[1]>2.45,'did not land on top')
-      assert(!(await snap()).events.includes('support.recover'))
+      const {events}=await snap()
+      assert(!events.includes('support.recover'))
+      assert(!events.slice(events.indexOf('ledge.done')+1).includes('jump'),'extra jump after climbing')
       await capture('crest')
     }
     const end=await actor(),final=await snap()
