@@ -126,7 +126,7 @@ def acquire(lock, cache):
     return ready
 
 
-def atlas_files(root):
+def atlas_index(root):
     """The atlas is data, never evaluate page scripts to discover artwork."""
     markup = regular(root, "explore.html").read_text(encoding="utf-8")
     found = re.findall(r'<script type="application/json" id="data">([^<]+)</script>', markup)
@@ -138,6 +138,11 @@ def atlas_files(root):
     points = [p["id"] for place in data["menu"] for p in place["points"]]
     if not points or len(set(points)) != len(points) or set(points) != data["photos"].keys():
         raise ValueError("起点或照片索引不一致")
+    return data
+
+
+def atlas_files(root):
+    data = atlas_index(root)
     paths = set()
     for pair in data["photos"].values():
         if not isinstance(pair, list) or len(pair) != 2:

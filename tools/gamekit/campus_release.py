@@ -12,7 +12,7 @@ from pathlib import Path
 import sys
 
 sys.path.insert(0, str(Path(__file__).resolve().parent))
-from runtime import ROOT, Release
+from runtime import ROOT, Release, atlas_index
 
 
 def compare(release, sites, atlas, sectors, overview):
@@ -33,7 +33,7 @@ def compare(release, sites, atlas, sectors, overview):
         if entities.get(owner, {}).get("view", {}).get("asset") != asset:
             errors.append(f"{name} 实体 {owner}")
         for key in site["anchors"]:
-            if key not in entities:
+            if entities.get(key, {}).get("anchor", {}).get("travel") is not True:
                 errors.append(f"{name} 出发点 {key}")
         if world["models"].get(asset, {}).get("sha256") != site["glbSHA256"]:
             errors.append(f"{name} 模型签名")
@@ -84,6 +84,27 @@ def check_restores(world, approvals, previous=None):
     return len(sources)
 
 
+def check_departures(world, source, published):
+    """The photo directory is a curated subset of the game's travel anchors."""
+    travel = {e["id"] for e in world["entities"] if e.get("anchor", {}).get("travel") is True}
+
+    def destinations(data):
+        return {p["id"]: (s["area"], s["name"], s["main"], p["label"])
+                for s in data["menu"] for p in s["points"]}
+
+    expected, actual = destinations(source), destinations(published)
+    changed = sorted(k for k in expected.keys() | actual.keys() if expected.get(k) != actual.get(k))
+    if changed:
+        raise ValueError("网站出发点与本版目录不一致 " + "、".join(changed))
+    for site in published["menu"]:
+        if not any(p["id"] == site["main"] for p in site["points"]):
+            raise ValueError(f'{site["name"]} 的默认入口不在本地点内')
+    missing = sorted(actual.keys() - travel)
+    if missing:
+        raise ValueError("选点页指向无法传送的实体 " + "、".join(missing))
+    return len(actual)
+
+
 def check(release, previous=None):
     content = ROOT / "engine/content"
 
@@ -94,7 +115,10 @@ def check(release, previous=None):
                      load("campus/atlas.json"), load("authoring/flight-regions.json")["tiles"],
                      load("authoring/overflight.json"))
     paths = check_restores(release.world, load("campus/checkpoints.json"), previous)
-    print("地图核对 · 已装配地点 %d · 地面层 %d · 航拍分区 %d · 存档来源 %d" % (*counts, paths))
+    source = json.loads((ROOT / "tools/landing/atlas/stops.json").read_bytes())
+    stops = check_departures(release.world, source, atlas_index(release.root))
+    print("地图核对 · 已装配地点 %d · 地面层 %d · 航拍分区 %d · 存档来源 %d · 网站出发点 %d" %
+          (*counts, paths, stops))
 
 
 if __name__ == "__main__":
