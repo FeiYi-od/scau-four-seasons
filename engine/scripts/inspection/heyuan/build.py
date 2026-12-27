@@ -4,7 +4,7 @@
 import argparse
 import json
 import sys
-from math import cos, sin
+from math import atan2, cos, hypot, sin
 from pathlib import Path
 
 import bpy
@@ -13,11 +13,18 @@ from mathutils import Vector
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 import court
 import entrance
+import escape
 import hall
+import lobby
+import lower_dining
+import outer_yard
 import posters
+import second_gate
 import shops
 import signage
 import stairs
+import third_dining
+import wings
 from common import group, obj, setfont
 
 if not bpy.app.background:
@@ -36,7 +43,7 @@ out = a.out.resolve()
 out.mkdir(exist_ok=True, parents=True)
 bpy.ops.wm.read_factory_settings(use_empty=True)
 s = bpy.context.scene
-s.name = "荷园 · 正门至中庭"
+s.name = "荷园 · 三层餐厅与双入口"
 s.unit_settings.system = "METRIC"
 s.render.engine = "CYCLES"
 s.render.resolution_x = a.width
@@ -62,8 +69,10 @@ if a.optix:
     c.device = "GPU"
 c.samples = a.samples
 c.use_adaptive_sampling = True
-c.adaptive_threshold = 0.015 if a.width > 3000 else 0.065
-c.adaptive_min_samples = min(14, a.samples)
+c.adaptive_threshold = (
+    0.026 if a.width >= 11000 else (0.015 if a.width > 3000 else 0.065)
+)
+c.adaptive_min_samples = min(16, a.samples)
 c.use_denoising = True
 c.denoiser = "OPENIMAGEDENOISE"
 c.denoising_use_gpu = a.optix
@@ -75,7 +84,12 @@ c.transparent_max_bounces = 11
 c.pixel_filter_type = "BLACKMAN_HARRIS"
 c.filter_width = 1.28
 c.sample_clamp_indirect = 3.8
-c.use_auto_tile = False
+c.use_auto_tile = a.width >= 11000
+if c.use_auto_tile:
+    c.tile_size = 2048
+    c.denoising_use_gpu = False
+if a.width >= 7680:
+    s.render.image_settings.color_depth = "16"
 setfont(a.font)
 posters.configure(a.posters)
 world = bpy.data.worlds.new("薄云")
@@ -115,6 +129,13 @@ for name, mod in [
     ("10  |  中庭", hall),
     ("13  |  中庭七跑楼梯", stairs),
     ("14  |  门厅服务铺位", shops),
+    ("15  |  外翼", wings),
+    ("16  |  另一面入口", second_gate),
+    ("18  |  应急通道", escape),
+    ("21  |  首层与二层", lower_dining),
+    ("22  |  展廊与留样", lobby),
+    ("41  |  三层", third_dining),
+    ("60  |  弧形厅至后场", outer_yard),
 ]:
     group(name)
     print("BUILD", name, flush=True)
@@ -138,6 +159,45 @@ views = {
     "628": (-4.24, -6.62, 1.60, -1.91, 0.12, -0.012, 16.4),
     "878": (-6.57, -9.28, 1.40, 1.47, -0.029, -0.01, 15.2),
 }
+# These are model inspection poses, not camera solves at exact video seconds.
+extra = {
+    "101": ("另一面入口", (49.95, 32.1, 1.74), (40.65, 35.38, 2.69), 20),
+    "103": ("临路高檐", (59.1, 33.9, 3.34), (41.35, 34.76, 7.83), 19),
+    "104": ("饮食风采", (32.23, 29.12, 1.66), (33.48, 37.8, 1.59), 16.6),
+    "105": ("食品留样", (34.53, 32.25, 1.47), (37.38, 31.54, 1.22), 30),
+    "106": ("麻辣烫与冷柜", (33.14, 33.1, 1.63), (37.17, 29.56, 1.47), 20),
+    "107": ("17、18 号窗口", (35.33, 32.68, 1.53), (36.34, 27.1, 1.58), 21),
+    "108": ("展墙与公示栏", (37.05, 34.45, 1.6), (30.27, 34.93, 1.73), 20),
+    "110": ("临路台阶与停车", (43.38, 35.26, 1.65), (54.72, 34.62, 0.16), 20),
+    "109": ("麻辣烫灯箱", (35.62, 31.93, 1.86), (36.64, 27.46, 2.299), 22),
+    "201": ("一楼转角档口", (15.15, 15.7, 1.59), (20.2, 22.62, 1.41), 20),
+    "202": ("弧厅餐桌", (-15.71, 12.01, 1.6), (-23, 15.75, 1.32), 18),
+    "203": ("后排餐区", (-8, 34, 1.65), (-4, 43, 1.5), 22),
+    "204": ("早餐取餐台", (18.1, 19.25, 1.53), (23.85, 17.03, 1.48), 21),
+    "211": ("二楼售餐", (28.2, 26.1, 6.47), (24, 22.6, 6.46), 21),
+    "212": ("二楼餐厅", (32.88, 17.1, 6.43), (32.88, 32, 6.23), 18),
+    "213": ("小份菜与热煲菜", (26.55, 23.6, 6.61), (24, 22.05, 7.11), 22),
+    "215": ("荷花灯箱与菜图", (26.92, 31.43, 6.6), (24.0, 32.3, 7.06), 17),
+    "214": ("绿椅与桌面", (32.79, 20.61, 6.13), (30.8, 21.31, 5.36), 22),
+    "301": ("三楼小炒", (0.85, 37.2, 11.2), (-6.2, 40.4, 11.22), 21),
+    "302": ("木桌餐厅", (13, 18.03, 11.19), (26, 16.66, 11.15), 18),
+    "303": ("收餐台", (-19.12, 17.38, 11.25), (-20.12, 24.48, 10.98), 18),
+    "304": ("屏风与临窗座", (20.23, 25.11, 11.23), (28.98, 34.71, 11.08), 21),
+    "305": ("特色汤饭", (-1.97, 36.56, 11.23), (-3.41, 40.09, 11.58), 26),
+    "306": ("曲木餐椅", (-19.137, 17.627, 10.765), (-20.389, 18.899, 10.163), 19.7),
+    "401": ("三楼安全出口", (17.29, 23.92, 11.16), (18.11, 26.82, 10.96), 25),
+    "402": ("楼梯间下行", (18.44, 27.42, 11.11), (18.14, 33.17, 7.77), 17),
+    "403": ("一楼小门", (34.05, 34.1, 1.62), (35.2, 38.84, 1.25), 19),
+    "404": ("下行至室外", (35.13, 39.21, 1.56), (35.23, 44.3, -1.01), 17),
+    "405": ("宣传廊", (11.49, 26.61, 11.23), (13.55, 31.04, 11.28), 19),
+    "604": ("后场双门", (-35.16, 50.67, 1.68), (-30.4, 51.19, 1.47), 22),
+    "601": ("弧面幕墙", (-39, 4, 3.1), (-25, 19, 5.4), 21),
+    "602": ("后场雨棚", (-42, 30, 2.4), (-31, 43, 3.6), 21),
+    "603": ("车棚通道", (-33.68, 39.4, 1.62), (-34.45, 49.5, 1.57), 18),
+}
+for key, (_, pos, target, focal) in extra.items():
+    dx, dy, dz = (a2 - a1 for a1, a2 in zip(pos, target))
+    views[key] = (*pos, atan2(dx, dy), atan2(dz, hypot(dx, dy)), 0, focal)
 cams = {}
 for num, values in views.items():
     x, y, z, yaw, pitch, roll, lens = values
@@ -146,7 +206,12 @@ for num, values in views.items():
     cam.lens = lens
     cam.clip_start = 0.035
     cam.clip_end = 250
-    ob = obj("正门全景 · 补充机位" if num == "005" else "录像 " + num + " s", cam)
+    ob = obj(
+        extra[num][0]
+        if num in extra
+        else ("正门全景 · 补充机位" if num == "005" else "录像 " + num + " s"),
+        cam,
+    )
     ob.location = (x, y, z)
     ob.rotation_euler = (
         Vector((sin(yaw) * cos(pitch), cos(yaw) * cos(pitch), sin(pitch)))
@@ -154,21 +219,24 @@ for num, values in views.items():
         .to_euler()
     )
     ob.rotation_euler.rotate_axis("Z", roll)
-    ob["video_second"] = -1 if num == "005" else int(num)
+    ob["video_second"] = -1 if num == "005" or num in extra else int(num)
     s.timeline_markers.new(ob.name, frame=int(num) + 1).camera = ob
     cams[num] = ob
 if a.posters:
-    s["poster_count"] = len(posters.QUADS)
+    s["poster_count"] = len(posters.loaded)
 s.frame_end = 880
 s.frame_set(7)
 s.camera = cams["006"]
 s["scope"] = (
-    "QN-006 | 205491391 | local | 00:00–00:33 · 02:25–02:41 · 10:12–10:35 · 14:30–14:50"
+    "QN-006 | 205491391 | local | 00:00–15:21 • sampled • two entrances and three floors"
 )
 print("OBJECTS", len(bpy.data.objects), flush=True)
 if not a.preview:
     bpy.context.view_layer.update()
     bpy.ops.wm.save_as_mainfile(filepath=str(out / "heyuan.blend"), compress=True)
+    (out / "tour.json").write_text(
+        json.dumps(extra, ensure_ascii=False), encoding="utf8"
+    )
     (out / "cameras.json").write_text(json.dumps(views, indent=2), encoding="utf8")
 for num in filter(None, a.views.split(",")):
     s.frame_set(int(num) + 1)

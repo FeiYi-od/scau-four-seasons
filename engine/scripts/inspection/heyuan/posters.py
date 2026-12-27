@@ -37,15 +37,109 @@ QUADS = {
     "lotus": (155, (323, 225), (680, 221), (744, 635), (354, 645)),
     "lower": (155, (1167, 218), (2355, 199), (2355, 606), (1196, 626)),
 }
+# The entrance release remains a valid input when the wing prints are absent.
+ENTRANCE = set(QUADS)
+QUADS.update(
+    {
+        "beef": (135, (181, 1308), (475, 1343), (451, 1458), (141, 1442)),
+        "broth": (225, (612, 604), (1217, 332), (1182, 722), (574, 871)),
+        "pepper": (225, (1232, 320), (1814, 94), (1810, 574), (1209, 715)),
+        "trio": (225, (1866, 336), (2916, 5), (2942, 244), (1866, 524)),
+        "lotus_l": (250, (630, 1126), (1170, 966), (1109, 1284), (591, 1346)),
+        "lotus_r": (250, (1197, 965), (2841, 419), (2941, 1062), (1148, 1280)),
+        "mala": (89, (2279, 379), (3734, -34), (3734, 333), (2274, 561)),
+        "mix": (89, (3116, 501), (3363, 469), (3364, 790), (3085, 795)),
+        "bun": (75, (1556, 403), (1916, 386), (1916, 479), (1555, 489)),
+        "pancake": (75, (1922, 386), (2206, 372), (2201, 470), (1922, 478)),
+        "wrap": (75, (2233, 369), (2694, 346), (2684, 456), (2230, 469)),
+        "small": (225, (1293, 803), (2939, 477), (2985, 1033), (1259, 1133)),
+        "soup": (225, (637, 933), (1284, 806), (1249, 1135), (597, 1172)),
+        "wokpair": (425, (1683, 802), (1822, 733), (1824, 843), (1684, 878)),
+        "customwok": (425, (1837, 729), (2094, 608), (2097, 768), (1837, 838)),
+        "souprice": (425, (2123, 596), (2777, 282), (2777, 574), (2123, 759)),
+    }
+)
+# Optional AI-redrawn sheets based on the same frames. Each row is sampled
+# through UVs. The source frames remain an alternative to the clean lettering.
+SHEETS = {
+    "dining5": (
+        (1254, 1254),
+        {
+            "broth": (2, 248),
+            "trio": (252, 499),
+            "large": (503, 750),
+            "lotus_l": (754, 1001),
+            "lotus_r": (1005, 1252),
+        },
+    ),
+    # Illustrative insets for the two exhibition walls. No personal photographs.
+    "dining4": (
+        (1536, 1024),
+        {
+            f"board{4 * j + i}": (
+                384 * i + 4,
+                256 * j + 4,
+                384 * i + 380,
+                256 * j + 252,
+            )
+            for j in range(4)
+            for i in range(4)
+        },
+    ),
+    "dining3": (
+        (1254, 1254),
+        {
+            "wokpair": (2, 3, 1252, 175),
+            "beef": (2, 182, 622, 367),
+            "dumplings": (632, 182, 1252, 367),
+            "pepper": (2, 375, 1252, 636),
+            "mix": (3, 646, 621, 1250),
+            "mala_front": (630, 749, 1252, 1140),
+        },
+    ),
+    "dining1": (
+        (1536, 1024),
+        {
+            "mala": (2, 251),
+            "pancake": (258, 504),
+            "wrap": (510, 762),
+            "bun": (769, 1021),
+        },
+    ),
+    "dining2": (
+        (1402, 1122),
+        {
+            "small": (3, 288),
+            "soup": (295, 564),
+            "customwok": (572, 809),
+            "souprice": (817, 1119),
+        },
+    ),
+}
+substitutes = {}
 directory = None
+loaded = set()
 
 
 def configure(folder):
     global directory
     directory = folder
+    loaded.clear()
+    substitutes.clear()
     if directory is not None:
-        for key in QUADS:
+        extended = any(
+            (directory / (key + ".png")).exists()
+            for key in (QUADS.keys() - ENTRANCE) | SHEETS.keys()
+        )
+        required = set(QUADS) if extended else set(ENTRANCE)
+        for name, (_, rows) in SHEETS.items():
+            if extended and (folder / (name + ".png")).is_file():
+                required.difference_update(rows)
+                required.add(name)
+                substitutes.update({k: name for k in rows})
+        for key in sorted(required):
             path = directory / (key + ".png")
+            loaded.add(key)
             with path.open("rb") as f:
                 header = f.read(24)
             if (
@@ -56,6 +150,8 @@ def configure(folder):
 
 
 def bounds(key):
+    if key in SHEETS:
+        return 0, 0, *SHEETS[key][0]
     xs, ys = zip(*QUADS[key][1:])
     x = max(min(xs) - 2, 0)
     y = max(min(ys) - 2, 0)
@@ -110,6 +206,10 @@ def projection(key):
 
     def uv(u, v, right_margin=False):
         x, y = project(u, v)
+        # The thin rim of the bowl goes out of shot at top right. Continue
+        # the same printed rim, without introducing lettering from another sign.
+        if key == "mala" and y < 2:
+            y = 4 - y
         if key == "cups" and y > 1100:
             # The refrigerator masks the lower-right corner of the lightbox.
             edge = np.interp(x, [3174, 3402, 3494], [1183, 1133, 1123])
@@ -139,7 +239,11 @@ def place(
     key, center, width, height, *, angle=0, tilt=0, glow=0.08, section=(0, 0, 1, 1)
 ):
     """The face normal points towards local -Y. section cuts out a UV subregion."""
-    if directory is None:
+    original = key
+    if key in substitutes:
+        key = substitutes[key]
+        glow = 0.08 if key == "dining4" else 0.48
+    if directory is None or key not in loaded:
         return False
     import bpy
     from common import mat, mesh
@@ -152,7 +256,8 @@ def place(
         # Packed payloads keep an independent extraction path in Blender.
         for packed in image.packed_files:
             packed.filepath = image.filepath_raw
-    m = mat("实拍印刷 · " + key, "ffffff", 0.64, glow=glow)
+    label = "重绘图样 · " if key in SHEETS else "实拍印刷 · "
+    m = mat(label + key, "ffffff", 0.64, glow=glow)
     m["poster_id"] = key
     t = m.node_tree
     shader = t.nodes.get("Principled BSDF")
@@ -168,6 +273,8 @@ def place(
     rotation = Euler((tilt, 0, angle)).to_matrix()
     u0, v0, u1, v1 = section
     nx, ny = (44, 32) if key == "hours" else (24, 18)
+    if key in SHEETS:
+        nx = ny = 1
     us = [u0 + (u1 - u0) * i / nx for i in range(nx + 1)]
     vs = [v0 + (v1 - v0) * j / ny for j in range(ny + 1)]
     if key == "stairmenu":
@@ -177,7 +284,19 @@ def place(
     coords = []
     faces = []
     texcoords = []
-    uv = projection(key)
+    if key in SHEETS:
+        (w, h), rows = SHEETS[key]
+        rect = rows[original]
+        if len(rect) == 4:
+            left, top, right, bottom = rect
+        else:
+            left, right = 2, w - 2
+            top, bottom = rect
+
+        def uv(u, v):
+            return (left + (right - left) * u) / w, 1 - (top + (bottom - top) * v) / h
+    else:
+        uv = projection(key)
     for j, v in enumerate(vs):
         for i, u in enumerate(us):
             coords.append(
@@ -188,7 +307,7 @@ def place(
             if i and j:
                 k = len(coords) - 1
                 faces.append((k - nx - 2, k - 1, k, k - nx - 1))
-    ob = mesh("实拍 · " + key, coords, faces, m)
+    ob = mesh(("重绘 · " if key in SHEETS else "实拍 · ") + original, coords, faces, m)
     layer = ob.data.uv_layers.new(name="UVMap")
     for poly, face in zip(ob.data.polygons, faces):
         # UV seam at the end of the plate. Interpolation across the dish

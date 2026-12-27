@@ -288,7 +288,39 @@ def check(path, source=None, expect_posters=None):
 
     require(used == set(posters), "Unreferenced poster texture")
     require(
-        {"01", "02", "03", "04", "05", "06", "11", "12", "13", "14"} <= groups,
+        {
+            "01",
+            "02",
+            "03",
+            "04",
+            "05",
+            "06",
+            "11",
+            "12",
+            "13",
+            "14",
+            "15",
+            "16",
+            "18",
+            "22",
+            "23",
+            "24",
+            "40",
+            "41",
+            "42",
+            "43",
+            "46",
+            "47",
+            "48",
+            "49",
+            "50",
+            "61",
+            "62",
+            "63",
+            "64",
+            "65",
+        }
+        <= groups,
         "Missing entrance, courtyard, hall, services or stairs",
     )
     wanted = {

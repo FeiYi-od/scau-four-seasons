@@ -24,17 +24,21 @@ def planting():
         (65.0, 10, 0.24),
         mat("浅棕砖", "#805745", 0.7, 0, 0.25),
     )
-    for i in range(56):
-        if i >= 44:
-            x, y, z = 39 + rng.random() * 9, -23 + (i - 44) * 4.2, -1.6
+    for i in range(84):
+        if i >= 70:
+            x, y, z = 17 + (i - 70) * 3.51, 59 + rng.uniform(-1.6, 1.6), -1.64
+        elif i >= 56:
+            x, y, z = 73 + rng.uniform(-2.5, 2.5), 5 + (i - 56) * 3.69, -1.47
+        elif i >= 44:
+            x, y, z = 51 + rng.random() * 7, -23 + (i - 44) * 4.2, -1.6
         elif i < 20:
             x, y, z = (
                 16 + (i % 4) * 5 + rng.uniform(-1.4, 1.2),
-                -20 + int(i / 4) * 7 + rng.uniform(-3.0, 3.0),
+                -22 + int(i / 4) * 4.4 + rng.uniform(-3.0, 3.0),
                 -1.60,
             )
         elif i < 30:
-            x, y, z = -18 - rng.random() * 7, -23 + 5.2 * (i - 20), -1.60
+            x, y, z = -39 - rng.random() * 5, -23 + 5.2 * (i - 20), -1.60
         else:
             x, y, z = -28 + 4.5 * (i - 30), -18 + rng.uniform(-1, 1), 1.23
         sc = rng.uniform(0.99, 1.82)

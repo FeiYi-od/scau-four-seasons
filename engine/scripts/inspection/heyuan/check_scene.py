@@ -62,14 +62,15 @@ if "poster_count" in scene:
 views = json.loads(
     Path(bpy.data.filepath).with_name("cameras.json").read_text(encoding="utf8")
 )
-require(len(scene.timeline_markers) == len(views) == 11, "lost viewpoints")
+require(len(scene.timeline_markers) == len(views) == 44, "lost viewpoints")
 require(scene.frame_current == 7 and scene.camera.data.name == "006", "opening view")
+matched = {"000", "002", "006", "010", "015", "018", "022", "028", "628", "878"}
 for marker in scene.timeline_markers:
     cam = marker.camera
     index = cam.data.name
     require(marker.frame == int(index) + 1, "camera timing " + index)
     require(
-        cam["video_second"] == (-1 if index == "005" else int(index)),
+        cam["video_second"] == (int(index) if index in matched else -1),
         "mislabelled view",
     )
     pose = views[index]
@@ -83,6 +84,11 @@ def matching(prefix):
 
 for prefix, expected in [
     ("悬垂软帘", 14),
+    ("背面金字", 4),
+    ("疏散梯级", 70),
+    ("留样盒贴", 18),
+    ("食品留样牌", 1),
+    ("入口摆帘", 11),
     ("帘夹", 14),
     ("帘扣", 28),
     ("门扇玻璃", 4),
@@ -124,7 +130,7 @@ for ob in scene.objects:
     )
 print(
     f"PASS {len(scene.objects)} objects, {vertices} mesh vertices before modifiers, "
-    "11 cameras, 14 curtains, 120 umbrella tubes, 105 treads, 16 lanterns"
+    f"{len(views)} cameras, 14 curtains, 120 umbrella tubes, 105 treads, 16 lanterns"
 )
 
 # Sample walking surfaces in the evaluated scene. The door curtains are
@@ -168,6 +174,37 @@ def samples():
             (7.8, 18.67, 9.6),
         ):
             yield side * x, y, z
+
+    for level in (0, 4.8):
+        for j in range(15):
+            yield 15.465, 28.9 + (j + 0.5) * 0.3, level + (j + 1) * 0.16
+            yield 18.535, 33.4 - (j + 0.5) * 0.3, level + 2.4 + (j + 1) * 0.16
+        for x in (15.465, 17, 18.535):
+            yield x, 34.4, level + 2.4
+    for h in (0, 4.8, 9.6):
+        yield 18.53, 27.82, h
+        yield 15.51, 27.82, h
+    for i in range(10):
+        yield 35.2, 40 + (i + 0.5) * 0.32, -i * 0.164
+    for i in range(22):
+        yield 35.2, 33.1 + 0.31 * i, 0
+    for i in range(8):
+        yield 35.2, 43.3 + 0.47 * i, -1.64
+    for i in range(9):
+        yield 12.81, 27.75 + i * 1.13, 0
+    for i in range(18):
+        yield 14.91, 36.9 + i, 0
+    # Other public entrance. The second landing descends toward the street.
+    import sys
+
+    sys.path.insert(0, str(Path(__file__).resolve().parent))
+    from wings import RIM, Bay
+
+    bay = Bay(RIM[2], RIM[1])
+    for i in range(10):
+        yield bay.point(1.9, -9.3 - (i + 0.5) * 0.34, -0.164 * (i + 1))
+    for i in range(32):
+        yield bay.point(1.9, -9.04 + i * 0.376, -0.004 if i < 24 else 0)
 
 
 probes = list(samples())
