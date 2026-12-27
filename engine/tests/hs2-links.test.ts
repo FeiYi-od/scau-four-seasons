@@ -225,6 +225,18 @@ test('West gate / the shallow apron feeds a cycle channel and two open walks bes
         assert.equal(w.space.trace(q,p,mode).status,'clear','outbound '+t+' at '+i)
       }
     }
+    // The entire walk is traversable across the former centre rail.
+    // The two roadside guards must block a crossing, except at the exit.
+    const cross=(u:number,a:number,b:number)=>{
+      const start=point(u,a)
+      w.physics.refresh(start)
+      w.physics.ensure(start)
+      return w.space.trace(start,point(u,b),'walk').status
+    }
+    assert.equal(cross(16,4.3,7.9),'clear')
+    for(const u of [15,16.5,21.5,24,28])
+      assert.equal(cross(u,2.46,4.52),'blocked','kerb guard at '+u)
+    assert.equal(cross(19,2.46,4.52),'clear')
     // Five housings, three openings, no passage between the two banks
     // or between the last cabinet and the right wall.
     for(const t of [5.88,7.664,7.834,8.004,9.126,10.248,10.33])

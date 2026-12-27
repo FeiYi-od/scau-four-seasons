@@ -229,7 +229,7 @@ function footway(m:Lot|undefined,f:Faces,at:At,end:number,west=false,start=west?
     const original=inner+Math.min(Math.abs(to-inner)*.69,1.59-.986*nearBeds)*sign
     const run=u+gateFoot
     const path=west&&run>11&&run<28?walkEdges(run):undefined
-    const lane=path?mix(original,path.rail,ease((run-11)/1.5)*ease((28-run)/3)):original
+    const lane=path?mix(original,path.joint,ease((run-11)/1.5)*ease((28-run)/3)):original
     const camber=.0065*from*Math.max(0,(-63-u)*.5)
     const q=(t:number,h=0)=>{
       if(tie){
@@ -239,7 +239,7 @@ function footway(m:Lot|undefined,f:Faces,at:At,end:number,west=false,start=west?
         return p
       }
       // Roll down only the cycle-side kerb, after the end of the booth.
-      const ramp=path?.101*ease((run-13.83)/1.7)*ease((20.68-run)/1.85)*
+      const ramp=path ? .101*cycleExit(u)*
         (1-ease((t-inner)/(lane-inner))):0
       return at(u,t,h+.11-ramp-cut*Math.min(1,(t-to)/(lane-to))-(t===from?0:camber))
     }
@@ -285,7 +285,7 @@ function footway(m:Lot|undefined,f:Faces,at:At,end:number,west=false,start=west?
         m.beam(lift(p.a,.003),lift(p.e,.003),.012,.007,0xaaa79e)
         m.beam(lift(p.e,.003),lift(p.c,.003),.012,.007,0xaaa79e)
       }
-      if(low&&!channel)m.beam(lift(p.e,.003),lift(q.e,.003),.052,.007,0x898c82)
+      if(channel||low)m.beam(lift(p.e,.003),lift(q.e,.003),channel?.076:.052,.007,channel?0xb59d67:0x898c82)
       if((start< -65&&i===start*2+1)||(end>0&&i===Math.ceil(end*2))){
         const q0=i===start*2+1?p:q
         m.quad(q0.a,q0.c,lift(q0.c,-.25),lift(q0.a,-.25),0xaca89e,105)
@@ -851,39 +851,67 @@ function walkEdges(u:number){
   const tangent=2.07*6*k*(1-k)/5
   const width=(1+.5*ease((u-18.12)/2.56))*Math.hypot(1,tangent)
   const edge=mix(10.33,side,ease((u-13.52)/2.16))
-  const rail=mix(7.834,side-width-.048,ease((u-12.68)/3))
-  return {edge,rail}
+  const joint=mix(7.834,side-width-.038,ease((u-12.68)/3))
+  return {edge,joint}
 }
+
+// Stations shared by the two ends of the kerb guards and the dropped kerb.
+// The walking strip has a flush paving joint, not a fence down its middle.
+const exitStart=-47.5,exitEnd=-44.5
+const cycleExit=(s:number)=>ease(s-exitStart)*ease(exitEnd-s)
 
 function gateWalk(m:Lot|undefined,f:Faces,at:At){
   const dark=0x344345
   const section=(u:number)=>{
-    const {edge,rail}=walkEdges(u)
+    const {edge,joint}=walkEdges(u)
     const s=u-gateFoot
     const cut=.069*ease((s+46)/3)
-    const q=(t:number,h=0)=>at(s,t,.11+h-cut*Math.min(1,(t-gateWall(u)-.13)/(rail-gateWall(u)-.13)))
-    return {rail:q(rail),lip:q(edge),rim:q(edge+.097),back:q(gateWall(u)+.05)}
+    const q=(t:number,h=0)=>at(s,t,.11+h-cut*Math.min(1,(t-gateWall(u)-.13)/(joint-gateWall(u)-.13)))
+    return {lip:q(edge),rim:q(edge+.097),back:q(gateWall(u)+.05)}
   }
-  // Append, so all pre-existing gate contacts keep their order. The
-  // outer rail separates the walk from the cycle exit to the carriageway.
+  // Match the kerb strip in footway, including every half-metre grade
+  // break. Keep the first post past the booth and stop at the old guard.
+  const guard=(a:number,b:number,join=false)=>{
+    const path:P[]=[]
+    const station=(s:number)=>{
+      const cut=.069*ease((s+46)/3)*ease((-26-s)/2.5)
+      const end=join&&s===b
+      const [u,t]=gateRails[0][0]
+      return end?at(u,t,0):at(s,gateT(s,1)+.1,.11-cut)
+    }
+    path.push(station(a))
+    for(let i=Math.floor(a*2)+1;i/2<b-.01;i++)path.push(station(i/2))
+    path.push(station(b))
+    const pole=(p:P)=>{
+      if(!m)return
+      m.pipe(lift(p,-.02),lift(p,1.025),.036,dark,8,true)
+      m.pipe(lift(p,-.006),lift(p,.076),.052,dark,8,true)
+    }
+    pole(path[0])
+    for(let i=1;i<path.length;i++){
+      const p=path[i-1],q=path[i]
+      if(!m){obstacle(f,p,q,1.025);continue}
+      const last=i===path.length-1
+      for(const h of [.135,.89,1.005])
+        m.pipe(lift(p,h),lift(q,h),h>.95?.026:.018,dark,7)
+      const count=Math.ceil(Math.hypot(q[0]-p[0],q[2]-p[2])/.17)
+      const full=i%3===0||last
+      if(full&&!(join&&last))pole(q)
+      for(let j=1;j<=(full?count-1:count);j++){
+        const v:P=[mix(p[0],q[0],j/count),mix(p[1],q[1],j/count),mix(p[2],q[2],j/count)]
+        m.pipe(lift(v,.135),lift(v,.89),.012,dark,5)
+      }
+    }
+  }
+  guard(-51.25,exitStart)
+  guard(exitEnd,gateRails[0][0][0],true)
   let p=section(12.68)
   for(let i=1;i<=80;i++){
     const u=12.68+i*.15,q=section(u)
     const bed=i>6&&i<=66
-    if(!m){
-      obstacle(f,p.rail,q.rail,1.005)
-      if(bed)obstacle(f,p.lip,q.lip,.154)
-    }else{
-      const pole=(a:P)=>{
-        m.pipe(lift(a,-.02),lift(a,.99),.036,dark,8,true)
-        m.pipe(lift(a,-.006),lift(a,.076),.048,dark,8,true)
-      }
-      if(i===1)pole(p.rail)
-      if(i%8===0)pole(q.rail)
-      else m.pipe(lift(q.rail,.137),lift(q.rail,.896),.012,dark,5)
-      for(const h of [.135,.89,.974])
-        m.pipe(lift(p.rail,h),lift(q.rail,h),h>.95?.026:.018,dark,7)
-      if(bed){
+    if(bed){
+      if(!m)obstacle(f,p.lip,q.lip,.154)
+      else{
         const a=lift(p.lip,.154),b=lift(q.lip,.154)
         const r=lift(p.rim,.154),s=lift(q.rim,.154)
         m.quad(p.lip,q.lip,b,a,0x91553b,105)
