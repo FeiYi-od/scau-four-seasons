@@ -187,6 +187,10 @@ export function crestPad(x:number,y:number,z:number){
 }
 export function parcelSlide(k:string,x:number,y:number,z:number){
   if(x< -1014||x> -981||z< -338.1||z> -296)return 0
+  // The turf at the foot of No. 10's east stair is a separate export.
+  // Its half-metre grid continues parcel-17 at Z -300. The matching
+  // hsreal-lower-paving vertices already received this same shift.
+  if(k==='hsreturns-bank-17'&&z>=-300&&x>=-986.17)return slideBank(x,z)
   if(k==='hscourts-entries-scene'||k==='hscourts-entries-mesh'){
     return z>=-327.24&&z<=-313.51&&x>=-1011.81&&x<=-985.58?courtShift(z):0
   }
@@ -458,7 +462,7 @@ export function parcelParking(s:SurfaceData,top:Quad,side:Quad){
       for(let i=1;i<row.length;i++){
         const joint=i===3,loading=u> -1031.597&&i>3
         const concrete=u> -986.3
-        top(last[i-1],last[i],row[i],row[i-1],joint?0xb9b3a8:loading?0xd7d3c9:0xe4dbd1,joint?104:concrete?107:80)
+        top(last[i-1],last[i],row[i],row[i-1],joint?0xb5b1ab:loading?0xd9d6cf:0xe3dfd9,joint?104:concrete?107:110)
       }
       last=row
     }
@@ -477,7 +481,7 @@ export function parcelParking(s:SurfaceData,top:Quad,side:Quad){
   for(let k=1;k<=44;k++){
     const row=end(-998.25+.25*k)
     for(let i=1;i<row.length;i++)
-      top(last[i-1],last[i],row[i],row[i-1],i<3?0xe4dbd1:0xd9d3c9,80)
+      top(last[i-1],last[i],row[i],row[i-1],i<3?0xe3dfd9:0xd9d6cf,110)
     last=row
   }
 }

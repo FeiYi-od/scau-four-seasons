@@ -589,8 +589,13 @@ function retireCollectionPatrol(data:Save){
   c.phase=c.distance=0
 }
 
+export function checkpointRule(def:World['def'],input:Save){
+  const match=(u:CheckpointUpgrade)=>u.from.includes(input.compatibility??'')
+  return def.upgrades?.find(match)??def.siteUpgrades?.find(match)
+}
+
 export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
-  const rule=sandbox.def.upgrades?.find(u=>u.from.includes(input.compatibility??''))
+  const rule=checkpointRule(sandbox.def,input)
   if(!rule||!input.objects||!input.state?.vehicles)throw Error('incompatible-save')
   const data=structuredClone(input),p=sandbox.physics
   data.version=sandbox.def.version;data.compatibility=sandbox.def.compatibility

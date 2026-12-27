@@ -14,6 +14,7 @@ import {dist,plane,vadd,delta,clamp,dot,inBox,right,forward,look,wave} from '../
 // Keep write-capable methods (ensure, canStand, step, request) outside the
 // navigation port. Neither a map preview nor an Agent should page in physics.
 export type NavigationSource=Readonly<Pick<World,'def'|'defs'|'actor'|'state'|'position'|'anchors'|'doors'|'zones'|'rides'>> & {
+  readonly space?:Pick<import('./space').Space,'trace'>
   readonly movement?:Pick<NonNullable<World['movement']>,'driver'>
   readonly seats:Pick<World['seats'],'resolve'>
   readonly physics:Readonly<Pick<World['physics'],'mutable'|'cast'|'support'|'outside'|'dryEdge'|'waterAt'|'standBlocker'|'contactBox'|'traceWalk'>> & {
@@ -460,11 +461,43 @@ export class Navigation{
     // An exact 3D landmark includes its own approach (stairs, gallery etc.).
     const anchor=this.w.anchors.find(e=>dist(e.p,goal)<.08)
     if(anchor)return this.to(anchor.id,start,mode)
-    if(mode==='walk'&&road&&plane(start,goal)<24&&this.supported(goal)){
-      const steps=this.walkProfile(start,goal)
+    if(mode==='walk'&&road){
+      const steps=this.shortWalk(start,goal)
       if(steps)return finish(steps,[])
     }
-    return this.plan(start,goal,mode)
+    const plan=this.plan(start,goal,mode)
+    // A turning stair can be narrower than a street cell even where the
+    // grid connects. Each leg must still pass the normal live walk checks.
+    if(mode==='walk'&&road){
+      const via=road.data.walkVia?.(start,goal)
+      if(via&&(plan.blocked==='road.gap'||plan.approach||
+          (plan.reachable&&'points' in via&&via.preferred))&&this.supported(start)){
+        const stops='points' in via?via.points:[via]
+        if(!stops.length)return plan
+        const points:Vec[]=[start]
+        for(const end of [...stops,goal]){
+          const leg=this.shortWalk(points.at(-1)!,end)
+          if(!leg){
+            // Beyond the last bend, a distant foot of the stair can be in
+            // a nonresident tile. Resume ordinary grid navigation there.
+            if(end===goal&&'points' in via&&via.preferred&&plan.reachable){
+              const check=this.w.space?.trace(goal,goal,'walk')
+              if(check?.status==='clear'&&check.evidence==='static'){
+                const tail=this.plan(points.at(-1)!,goal,mode)
+                if(tail.reachable&&!tail.approach)return finish([...points,...tail.points.slice(1)],tail.via)
+              }
+            }
+            return plan
+          }
+          points.push(...leg.slice(1))
+        }
+        return finish(points,[])
+      }
+    }
+    return plan
+  }
+  private shortWalk(a:Vec,b:Vec){
+    if(plane(a,b)<24&&this.supported(b))return this.walkProfile(a,b)
   }
   /** A pin on a nearby porch need not share the street's elevation or
    * its one-metre mask. Follow successive resident supports, one tread

@@ -14,6 +14,9 @@ const enamel={
 }
 function contactShade(grade:WestGrade,car:WestGrade['parking'][number]){
   const {x,y,z,yaw,width,length,w,axle}=car
+  // The forecourt slabs already supplied a fitted wheel plane.
+  const slab=car.slab
+  const slope=Math.tan(car.tilt),cross=Math.tan(car.roll)
   const pos:number[]=[],rgb:number[]=[],indices:number[]=[]
   const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
   const count=32
@@ -24,7 +27,8 @@ function contactShade(grade:WestGrade,car:WestGrade['parking'][number]){
       const shape=(x:number)=>Math.sign(x)*Math.pow(Math.abs(x),power)
       const s=u+l*shape(Math.cos(arg))*i/5,t=v+r*shape(Math.sin(arg))*i/5
       const a=dx*s-dz*t,b=dz*s+dx*t
-      const h=x===-1128.675&&z===-329.109?courtY([x+a,0,z+b]):paved(x+a,z+b)?streetY(grade.surface,x+a,z+b):grade.surface.height(x+a,z+b)+.114
+      const h=slab?y+s*slope+t*cross:
+        x===-1128.675&&z===-329.109?courtY([x+a,0,z+b]):paved(x+a,z+b)?streetY(grade.surface,x+a,z+b):grade.surface.height(x+a,z+b)+.114
       pos.push(a,h+.024-y,b)
       rgb.push(.007,.006,.005,opacity*[1,.968,.89,.77,.46,0][i])
       if(!i)continue

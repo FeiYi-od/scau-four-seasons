@@ -18,6 +18,7 @@ import {entrances,walk} from '../scripts/inspection/huashan/walk'
 import {parcelWalk,walkSurface} from '../scripts/inspection/hs48/walkSurface'
 import index from '../content/authoring/huashan/index.json'
 import grades from '../scripts/inspection/huashan/root-grades.json'
+import {checkTreeSeat,treeSeats,unplantedStock} from './fixtures/hs2-trees'
 import * as T from 'three'
 import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 
@@ -52,11 +53,24 @@ test('Huashan / source pointers, bounded regional GLBs and signed replacements',
   const survey=s.west!.survey
   const planted=new Set([318,371,543,4602,8581,11866,11963,12083,16266])
   const verge14=new Set([481,4607,8583,8584])
+  // Only these signed rows gained new planting beds in the second survey.
+  // Retain the original survey check, measured seats and tolerance below.
+  const beds=new Set([
+    222,307,328,365,374,420,545,4278,4330,4332,4381,4397,4441,4443,4482,4545,4662,4672,8476,
+    8530,8627,8633,8988,11912,11964,12012,12013,12014,12015,12018,12075,12076,12141,12272,12275,15967
+  ])
+  const replanted=new Map((s.west!.court?treeSeats:[]).filter(row=>beds.has(row[0])).map(row=>[row[0],row]))
+  assert.equal(replanted.size,s.west!.court?beds.size:0)
   for(const [id]of trees){
     const [u,v,w]=survey.trees.subarray(id*6,id*6+3)
     assert(Math.abs(v-survey.height(u,w))<=.0051,'signed root '+id)
     const [x,y,z]=s.trees.subarray(id*6,id*6+3)
-    assert(s.forest.get(s.cell(x,z))?.includes(id*6),'tree cell '+id)
+    const retired=!!s.west!.court&&unplantedStock.has(id)
+    if(retired){
+      assert.equal(id,4397,'only this signed tree is now a hedge')
+      assert(replanted.has(id),'archived root must retain its signed survey seat')
+    }
+    assert.equal(s.forest.get(s.cell(x,z))?.filter(i=>i===id*6).length??0,retired?0:1,'tree cell '+id)
     const support=(kind:string)=>{
       const level=s.levels(x,z).find(p=>p.id.startsWith('surface.'+kind+'.'))
       assert(level,'tree support '+id+' '+kind)
@@ -72,8 +86,13 @@ test('Huashan / source pointers, bounded regional GLBs and signed replacements',
     else if(id===12144)expected=support('hs14-parking-deck')-.063
     else if(id===12192)expected=support('huashan-east-walk')+.114
     else if(id===8636)expected=v
+    else if(replanted.has(id)){
+      expected=checkTreeSeat(s,replanted.get(id)!)
+      replanted.delete(id)
+    }
     assert(Math.abs(y-expected)<=.0051,'root '+id)
   }
+  assert.equal(replanted.size,0,'all second-survey beds must retain their signed tree IDs')
   // Pin the 14 long-distance transplants, including the fitted planter
   // beds and two real trunks replacing the parcel verge's baked crowns.
   assert.deepEqual(trees.filter(([,x,,z,a,,b])=>Math.hypot(a-x,b-z)>1000).sort((a,b)=>a[0]-b[0]),[

@@ -7,6 +7,8 @@ import type {Cover} from './cover'
 import {shallowKerb,shoreId,vergeId,walkDeck} from './relief'
 import {roadProfile} from './roadProfile'
 import {retiredCourtSlab,xiyuanWest} from './xiyuanWest'
+import {linkFootways} from './hs2FootLinks'
+import {seatBenchTree} from './hs2Rise45'
 import {edgeKind} from './roadEdges'
 import type {Roads} from './roads'
 import type {WorldDef,Vec} from './schema'
@@ -36,6 +38,7 @@ export function unpack<T>(bytes:Uint8Array){
 export class SurfaceData{
   readonly alignRoad?:ReturnType<typeof roadProfile>
   readonly west?:ReturnType<typeof xiyuanWest>
+  readonly walkVia?:(from:Vec,to:Vec)=>Vec|{points:Vec[];preferred?:boolean}|undefined
   readonly grid:Int16Array
   // The original tree count stays in the signed header. Appended rows share
   // the same six-float layout, physics pages, canopy batches and shade grid.
@@ -154,6 +157,10 @@ export class SurfaceData{
     // During assembly, a query can see an attached WestGrade page before
     // its runtime triangles are available. Drop any cached raw decode.
     if(this.west)supportFaces.delete(this)
+    if(this.west?.court){
+      seatBenchTree(this)
+      this.walkVia=linkFootways(this)
+    }
   }
   cell(x:number,z:number){return Math.floor(x/this.shape.tile)*65536+Math.floor(z/this.shape.tile)}
   omitted(k:number){return !!(this.gaps[k>>3]&(1<<(k&7)))}
@@ -250,7 +257,16 @@ export class SurfaceData{
       if(priorShore&&row.layer==='relief'&&shoreId(row.key))continue
       if(!row.support&&row.kind!=='floor'&&row.kind!=='deck'&&row.kind!=='land'&&row.kind!=='footing')continue
       this.project(row,x,z,y=>{
-        if(!hits.some(s=>Math.abs(s.y-y)<.005))hits.push({id:row.key,y})
+        const same=hits.find(s=>Math.abs(s.y-y)<.005)
+        if(!same)hits.push({id:row.key,y})
+        else if(same.id.startsWith('surface.ground.')&&
+            (row.kind.startsWith('hs2-boulevard-deck-')||row.kind.startsWith('hs2-hall-deck')||
+             row.kind.startsWith('hs2-teach-boulevard-deck'))){
+          // At a flush tie-in the last five millimetres of taper still
+          // belong to the road. Keep the top contact, with one level.
+          same.id=row.key
+          same.y=Math.max(same.y,y)
+        }
       })
     }
     // Foundations are exposed in sunken courtyards but continue underneath
@@ -259,6 +275,21 @@ export class SurfaceData{
     const hasKerb=hits.length>1&&hits.some(q=>q.id.startsWith('surface.relief-kerb.'))
     for(let i=hits.length-1;i>=0;i--){
       const bed=hits[i]
+      // At 45 the bank is filled up to the new flight and grass bench.
+      // No pedestrian layer remains underneath the new treads.
+      if(x>=-996&&x<=-977&&z>=-408&&z<=-384&&
+         (bed.id.startsWith('surface.ground.')||bed.id.startsWith('surface.hsreal-east-steps.'))&&
+         hits.some(q=>q.y>bed.y&&q.id.startsWith('surface.hs2-rise45-'))){
+        hits.splice(i,1)
+        continue
+      }
+      // The hospital forecourt is solid fill. Its retaining wall rises
+      // more than one storey above the old cut on the downhill side.
+      if(bed.id.startsWith('surface.ground.')&&hits.some(q=>q.y>bed.y&&
+          q.id.startsWith('surface.hs2-vet-')&&q.id.includes('-deck'))){
+        hits.splice(i,1)
+        continue
+      }
       if((bed.id.startsWith('surface.ground.')||bed.id.startsWith('surface.roadbed-edge.')||
           bed.id.startsWith('surface.xiyuan-shore.')||bed.id.startsWith('surface.relief-kerb.'))&&
           hits.some(q=>(q.id.startsWith('surface.xiyuan-approach.')||q.id.startsWith('surface.xiyuan-junction-'))&&

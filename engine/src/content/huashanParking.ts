@@ -56,7 +56,15 @@ function tyrePatch(p:Float32Array,x:number,z:number){
       return p[i+1]*(1-l-r)+p[i+4]*l+p[i+7]*r
   }
 }
-export function lakeParking(s:SurfaceData,edges?:ReadonlyMap<ContactPage,Float32Array>){
+// A surveyed bay can be derived from a road station. Keep the asset
+// vocabulary fixed while allowing positions measured along that edge.
+export type ParkedCar={
+  asset:typeof stalls[number][0]
+  x:number;y:number;z:number;color:number;yaw:number;tilt:number;roll:number
+  hull:number[];width:number;length:number;axle:number;w:number
+  slab?:boolean
+}
+export function lakeParking(s:SurfaceData,edges?:ReadonlyMap<ContactPage,Float32Array>):ParkedCar[]{
   const drive:Float32Array[]=[]
   if(edges)for(const [row,p] of edges){
     if(row.kind==='huashan-12-deck'||row.kind==='huashan-quay-deck')drive.push(p)

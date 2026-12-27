@@ -16,7 +16,7 @@ import {compileAtlas} from './compileAtlas'
 import {registerSurface,surfaceFor} from './surface'
 import {simulationKey} from './compatibility'
 import {applyStreetAccess,type SourceAccess} from './reliefAccess'
-import {priorSurvey,type ReliefRevision} from './reliefRevision'
+import {priorSurvey,siteReleases,type ReliefRevision} from './reliefRevision'
 import {socketIssue} from '../systems/palmSockets'
 import {hasPort,type Port} from './addons'
 import {dist,plane} from '../kernel/math'
@@ -79,7 +79,8 @@ export function readPacks(inputs:Input[]){
 // A single additive relief layer may carry the parent map's approvals
 // forward. Recompute that exact parent from the current simulation first:
 // a new road, rule, entity or another layer must not inherit this route.
-type ApprovedCheckpoint=NonNullable<Input['upgrades']>[number]&{terracesOnly?:true}
+const siteReceipt=Symbol('site receipt')
+type ApprovedCheckpoint=NonNullable<Input['upgrades']>[number]&{terracesOnly?:true;[siteReceipt]?:true}
 function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,source?:SourceAccess):ApprovedCheckpoint[]{
   // A content row must prove its original map. It cannot select which
   // parts of the signed terrain revision to apply to that map.
@@ -87,6 +88,9 @@ function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,sourc
   const routes=rows.filter(r=>r.relief!==undefined&&r.to===out.compatibility)
   if(!routes.length){
     if(rows.some(r=>r.priorRelief!==undefined&&r.to===out.compatibility))throw Error('missing-checkpoint-relief')
+    const parent=rows.find(r=>r.relief&&r.from.length===1&&r.from[0]===out.compatibility)
+    const alignment=parent?.reliefHistory?.revision?.alignment
+    if(alignment)return [...rows,{from:siteReleases(out,alignment,false),to:out.compatibility!,[siteReceipt]:true}]
     return rows
   }
   const {atlas}=out,route=routes[0],layer=surfaceFor(out)?.layers?.relief
@@ -148,7 +152,7 @@ function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,sourc
   const priorKey=(access:SourceAccess,sha256:string,stack=layers)=>simulationKey({...out,...access,atlas:{...archive,layers:[
     ...stack,{...atlas.layers!.at(-1)!,sha256}
   ]}})
-  return rows.map(row=>{
+  const approved:ApprovedCheckpoint[]=rows.map(row=>{
     if(row.to===parent&&row.relief===undefined&&row.priorRelief===undefined)return {...row,to:route.to,relief:route.relief}
     if(row.priorRelief===undefined||row.to!==out.compatibility)return row
     if(row.relief!==undefined||!layer.spec.restoreBank?.length||typeof row.priorRelief!=='string'||
@@ -166,6 +170,12 @@ function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,sourc
       return {from:row.from,to:row.to,relief:route.relief,terracesOnly:true}
     throw Error('invalid-checkpoint-previous-relief')
   })
+  const alignment=revision?.alignment
+  if(alignment){
+    approved.push({from:siteReleases(out,alignment,true),to:route.to,[siteReceipt]:true},
+      {from:[alignment.parent],to:route.to,relief:route.relief,[siteReceipt]:true})
+  }
+  return approved
 }
 export function compile(inputs:Input[],map:string,options:{root?:string;disabled?:string[]}={}):WorldDef{
   inputs=inputs.filter(i=>!(i.data&&typeof i.data==='object'&&'map' in i.data&&typeof i.data.map==='string'&&i.data.map!==map))
@@ -1104,8 +1114,10 @@ export function compile(inputs:Input[],map:string,options:{root?:string;disabled
         bases.add(base.id)
       }
     }
-    out.upgrades??=[]
-    out.upgrades.push({from:[...item.from],...item.relief&&{relief:item.relief},...item.priorRelief&&{bankOnly:true},
+    // Keep site-only releases separate from the original fleet and
+    // terrain approval chain. Both share the same source and data checks.
+    const upgrades=item[siteReceipt]?(out.siteUpgrades??=[]):(out.upgrades??=[])
+    upgrades.push({from:[...item.from],...item.relief&&{relief:item.relief},...item.priorRelief&&{bankOnly:true},
       ...item.terracesOnly&&{terracesOnly:true},...item.bridgeRefit&&{bridgeRefit:item.bridgeRefit},...refit&&{refit:structuredClone(refit)},...added?.length&&{introduced:[...added]},...item.repark&&{repark:structuredClone(item.repark)},
       ...ground&&{onGroundChange:structuredClone(ground)},
       ...newPlayers&&{newPlayers:[...newPlayers]},...repost&&{repost:structuredClone(repost)},

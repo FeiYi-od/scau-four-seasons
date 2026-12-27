@@ -105,7 +105,16 @@ export const cycleRow=Array.from({length:14},(_,i)=>[-1041.28+i*.658,-282.956-.0
 export function cyclePose(g:SurfaceData,i:number){
   const [x,z]=cycleRow[i],angle=.29+.093*Math.sin(i*11)
   const cs=Math.cos(angle),sn=Math.sin(angle)
-  const h=(d:number)=>g.height(x+sn*d,z+cs*d)+.099
+  const h=(d:number)=>{
+    const a=x+sn*d,b=z+cs*d
+    // The finished forecourt is attached after the original hulls.
+    // On this survey the two tyres meet its crossfall independently.
+    if(g.west?.court){
+      const tile=g.levels(a,b).find(q=>q.id.startsWith('surface.xiyuan-parcel-parking.'))
+      if(tile)return tile.y
+    }
+    return g.height(a,b)+.099
+  }
   const a=h(-.51),b=h(.51)
   return (u:number,t:number,y:number):Point=>[x+cs*u+sn*t,(a+b)*.5+(b-a)*t/1.02+y,z-sn*u+cs*t]
 }

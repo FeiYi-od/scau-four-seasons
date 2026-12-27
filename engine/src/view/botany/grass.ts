@@ -190,7 +190,7 @@ export class GrassGrid{
       for(let j=low(this.startZ);j<=high(this.startZ);j++){
         for(const row of this.data.pages.get(i*65536+j)??[]){
           if(!row.support||next.has(row))continue
-          if(row.layer?!groundCover.test(row.kind):!localPaving.test(row.kind))continue
+          if(!row.kind.startsWith('hs2-')&&(row.layer?!groundCover.test(row.kind):!localPaving.test(row.kind)))continue
           const points=this.paving.get(row)??this.data.triangles(row)
           next.set(row,points)
           this.raster(points,1,0,0,0,true)

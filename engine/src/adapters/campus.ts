@@ -3,6 +3,7 @@ import {garage as garageSite,garageEntities,garageFleet,flight} from './arenaGar
 import {installLockers,lockerParts} from './arenaLockers'
 import {arenaSeats,arenaParts,arenaInstances} from './arenaSeats'
 import {partReader} from '../content/parts'
+import {routeParcels} from '../content/hs2Route'
 import {gateObjects} from './gate'
 import {existsSync,readFileSync} from 'node:fs'
 import type {Pack,Entity,Vec} from '../content/schema'
@@ -288,6 +289,7 @@ export function campusInputs(options:{projectBays?:boolean}={}):Input[]{
   }
   for(const [i,raw] of read(plots).entries()){
     const {id,name,p,label,hits,...row}=raw
+    if(row.area==='huashan')for(const align of routeParcels)align(p,row)
     const entries:string[]=row.inventory.flatMap((uid:string)=>{
       const binding=links.bindings[uid]
       if(!binding||(binding.plot??binding.entity)!==id||binding.outline!==row.key)throw Error('Invalid binding '+uid)

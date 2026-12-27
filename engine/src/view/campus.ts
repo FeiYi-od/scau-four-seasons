@@ -35,6 +35,8 @@ import type {Precipitation} from './precipitation'
 import {ApronStream} from './aprons'
 import {sportsWsp} from './huashanSportsView'
 import {avenueWsp} from '../content/huashanSetback'
+import {wsp as engineeringWsp} from '../content/hs2Engineering'
+import {lamp as roundaboutLamp} from '../content/hs2East'
 import {yardGlass} from '../content/xiyuanYard'
 import {gradeFurnishings,stairSteel,westFrontages,westTrees} from './xiyuanWest'
 import {surfaceLibrary} from './sitePaint'
@@ -291,8 +293,10 @@ export class Landscape{
       this.contacts.layers?.roadbed?.render(e.row[11],chunks.length,n,position)
       const foot=this.gate?.fit(e.row[11],chunks.length,part,position,this.paints[material])??
         eastLabPlinth(this.contacts,e.row[11],chunks.length,part,this.paints[material])
-      if(e.row[0]===1&&material===0&&ink instanceof Uint8Array)
+      if(e.row[0]===1&&material===0&&ink instanceof Uint8Array){
+        if(this.contacts.west?.court)roundaboutLamp(position,ink,x,y,z,step,e.row[0])
         roadLamps(position,ink,x,y,z,step,'scene.wsp#1/'+e.row[1]+'/'+e.row[2]+'@'+e.row[11],n,this.street.add)
+      }
       if(material===0)alignJoints(this.contacts.shape.joins,position,x,y,z,step)
       if(material===0&&ink instanceof Uint8Array)this.contacts.layers?.fit?.render(e.row[11],chunks.length,n,position,ink)
       if(material===0&&ink instanceof Uint8Array)fitPitch(e.row[11],chunks.length,part,position,ink)
@@ -337,6 +341,7 @@ export class Landscape{
       if(material===1&&this.contacts.west&&ink instanceof Uint8Array)yardGlass(position,ink,x,y,z,step)
       if(this.contacts.west){
         avenueWsp(position,ink,x,y,z,step,material)
+        if(this.contacts.west.court)engineeringWsp(position,ink,x,y,z,step,material)
         sportsWsp(this.contacts.west,position,ink,x,y,z,step,material,e.row[0])
       }
       const g=new T.BufferGeometry()

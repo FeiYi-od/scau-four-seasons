@@ -78,16 +78,21 @@ export function fieldDrive(height:(x:number,z:number)=>number,m?:Lot,place?:Plac
       const verge=([,y,z]:P,r:number,k:number):P=>{
         const fend=sign<0?-284.43:-239.61
         const f=mix(z,fend,k),back=fx(f)
-        const curb=sign<0?-1328.075+.147*(f+284.59):Math.min(-1327.22,end(f))
+        // The south return meets 865860585.0 diagonally. Keep the
+        // planted bank and its contact triangles west of the wheel
+        // tracks. The last edge meets the paved walk from the pool.
+        const curb=sign<0?-1328.075+.147*(f+284.59):
+          Math.min(-1327.22,end(f),f< -259?-1329.943-.552*(f+259):-1337.66-.398*(f+239.61))
         const toe=mix(end(z),curb,sat(k*4))
         const x=mix(back,toe,r)
         const floor=height(x,f)-.014
         const blend=sat(k*(sign<0?5:12))
-        const cross=sign<0?r:sat(r*1.05)
+        const paved=sign>0?sat((f+255)/8):0
+        const cross=sign<0?r:mix(sat(r*1.05),r,paved)
         const slope=mix(wallY(f)+.033,height(toe,f)+.074,cross)
         const reach=sign<0?sat((1-k)*5):1
-        const shaped=mix(floor,Math.max(floor,slope+.045*Math.sin(Math.PI*r)),reach)
-        return [x,mix(y-.023,shaped-(m?0:.025),blend),f]
+        const shaped=mix(floor,Math.max(floor,slope+.045*(1-paved)*Math.sin(Math.PI*r)),reach)
+        return [x,mix(y-.023,shaped-(m?0:.025*(1-paved)),blend),f]
       }
       if(m)m.quad(a,b,up(b,-.85),up(a,-.85),0x9a9586)
       // Cap the cut across the last outside pier.
@@ -100,7 +105,8 @@ export function fieldDrive(height:(x:number,z:number)=>number,m?:Lot,place?:Plac
       const n=sign<0?10:46
       for(let j=0;j<n;j++){
         const l=j/n,r=(j+1)/n
-        panel(verge(a,u,l),verge(b,v,l),verge(b,v,r),verge(a,u,r),0x97a96c,true,true)
+        const paved=sign>0&&j>=26
+        panel(verge(a,u,l),verge(b,v,l),verge(b,v,r),verge(a,u,r),paved?0xb1b2a7:0x97a96c,true,!paved)
         if(m&&i===19){
           const p=verge(b,v,l),q=verge(b,v,r)
           m.quad(p,q,up(q,-.32),up(p,-.32),0x908b7b,105)

@@ -20,7 +20,8 @@ function plaque(m:Lot,write:Write,p:Plane,text:string,z:number,h:number){
   m.pipe(p(-.101,z,h),p(-.162,z,h),r,0xe7e7da,28,true)
   m.pipe(p(-.165,z,h),p(-.177,z,h),r-.034,0x354f84,28,true)
   const w=text==='10'?.229:text==='11'?.256:text.length===1?.435:.33
-  write(m,text,(a,b)=>p(-.183,z+(text==='7'?-1:1)*(a-(text.length-1)*.5)*w,h+(text==='10'?.168-b*.346:text==='11'?.199-b*.417:.242-b*.511)),ivory)
+  const d=text==='9'||text==='10'?-.201:-.183
+  write(m,text,(a,b)=>p(d,z+(text==='7'?-1:1)*(a-(text.length-1)*.5)*w,h+(text==='10'?.168-b*.346:text==='11'?.199-b*.417:text==='9'?.301-b*.634:.242-b*.511)),ivory)
 }
 // The lower original wall had a recessed blank panel in each bay. Fill
 // only up to its own piers. Preserve the floor, returns and roof slabs.
@@ -30,8 +31,44 @@ function gable(m:Lot,q:typeof walls[number],p:Plane,write:Write){
     m.quad(p(d,a,l),p(d,b,l),p(d,b,h),p(d,a,h),col,k)
   const stone=n===9?0xb68d7e:n===10?0xbc9581:0xb99182
   const end=lo+3.15*(levels-1)
-  pane(0,w,y-.72,end,-.062,stone)
-  pane(0,w,y-.68,y+.38,-.083,0x83897d,88)
+  pane(0,w,n===9?lo-.76:y-.72,end,-.062,stone)
+  pane(0,w,y-.68,n===9?y+.014:y+.38,-.083,0x83897d,88)
+  if(n===9){
+    // 11:34–11:38. The opaque west end below the number has pale gold
+    // infill panels and a dark clerestory. The width is fixed by the two
+    // existing jambs. Mullion spacing under the tree crowns is estimated.
+    const a=.607,b=w-.607,sill=y+.014,head=lo-.76
+    const frame=0x9e9986,dark=0x514c40
+    pane(a,b,sill,head,-.056,dark,105)
+    for(let j=0;j<8;j++){
+      const l=a+(b-a)*j/8,r=a+(b-a)*(j+1)/8
+      const tint=[0xb9a478,0xb39f74,0xbaa77e,0xbfaa80][j%4]
+      for(const [low,high] of [[sill+.042,1.558],[1.613,2.677]])
+        pane(l+.026,r-.026,low,high,-.069,tint,105)
+      pane(l+.026,r-.026,2.768,head-.043,-.071,j%3?0x585447:0x665f4e,105)
+      m.box(p(-.082,l,(sill+head)*.5),.046,head-sill,.043,frame)
+      pane(l+.004,l+.018,sill+.047,head-.046,-.111,0xcfcbba,105)
+    }
+    m.box(p(-.082,b,(sill+head)*.5),.046,head-sill,.043,frame)
+    for(const t of [sill+.019,1.586,2.719,head-.02]){
+      m.beam(p(-.101,a,t),p(-.101,b,t),.068,t===2.719?.084:.049,frame)
+      pane(a,b,t-.023,t-.008,-.138,dark,105)
+    }
+    // The deeper ceramic pier turns the corner under the open rails.
+    // A green notice and red cabinet are visible on its west face.
+    pane(-.052,.628,y-.26,lo-.398,-.242,ivory)
+    for(const t of [-.052,.628])m.quad(p(-.242,t,y-.26),p(.016,t,y-.26),
+      p(.016,t,lo-.398),p(-.242,t,lo-.398),plaster,106)
+    pane(.044,.531,1.866,2.159,-.249,0xe6e5db,105)
+    pane(.045,.532,2.028,2.159,-.255,0x387358,105)
+    pane(.043,.203,1.869,2.031,-.256,0x387358,105)
+    for(const h of [1.919,1.963])pane(.247,.493,h,h+.016,-.259,dark,105)
+    m.box(p(-.303,.289,.989),.136,.803,.517,0xaba89a)
+    pane(.061,.518,.62,1.36,-.376,0x9d342f,105)
+    m.box(p(-.385,.468,1.013),.022,.089,.024,steel)
+    m.pipe(p(-.29,.572,1.393),p(-.29,.572,3.372),.027,0xbbb5a5,6)
+    m.pipe(p(-.29,.572,3.372),p(-.29,.018,3.477),.027,0xbbb5a5,6)
+  }
   for(const a of [0,w-.6]){
     pane(a,a+.6,y-.57,end,-.097,ivory)
     for(const b of [a,a+.6])

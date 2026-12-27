@@ -6,7 +6,7 @@ import {digest} from '../authoring/storage'
 import {PackSchema,type Vec,type WorldDef} from '../content/schema'
 import type {XZ} from '../content/roads'
 import {surfaceFor} from '../content/surface'
-import {treeID,treeOrigins,treePoint} from './treeIdentity'
+import {treeID,treeOrigins,treePoint,registeredTree,retiredTrees} from './treeIdentity'
 import {WaterField} from '../content/water'
 import {spraysFor,crownCode} from './siteSprays'
 import {plantingFor} from './sitePlantings'
@@ -97,6 +97,8 @@ export function mapGround(def:WorldDef,input:unknown){
     // Preserve the catalogue identity a contributor saved before a verge
     // was rebuilt. The new position is also a valid alias within its cell.
     const transplants=treeOrigins(s)
+    const registered=single?registeredTree(s,single[0]):undefined
+    const retired=retiredTrees(s)
     const group=draw?draw[1]:undefined
     const valid=(x:number,y:number,z:number,code:number)=>{
       if(group&&families[family(code)]!==group)return false
@@ -104,21 +106,22 @@ export function mapGround(def:WorldDef,input:unknown){
       return (!hit?.treeContact||hit.treeContact===atlas.contact.sha256)&&
         (hit?.treeCode===undefined||hit.treeCode===code)&&Math.hypot(x-root[0],y-root[1],z-root[2])<.001
     }
-    function tile(ids:number[]|undefined){
+    function tile(ids:number[]|undefined,archive=false){
       if(!ids)return
       for(let j=0;j<ids.length;j++){
         const i=ids[j],x=a[i],y=a[i+1],z=a[i+2],code=a[i+5]
         const origin=transplants.get(i/6),location=treeID(x,z)
         const key=origin?.id??location,page='surface.trunk.'+Math.floor(x/t)+'.'+Math.floor(z/t)
-        if(target&&target!==key&&target!==location&&target!==origin?.alias&&target!==origin?.earlier&&
-          target!==origin?.priorStreet&&target!==page||!valid(x,y,z,code))continue
+        if(target&&target!==key&&target!==location&&target!==page&&registered!==i/6||!valid(x,y,z,code))continue
         const name=families[family(code)]
         offer('tree',key,name,xz&&nearby(xz,x,z),()=>{
           const width=a[i+3],height=a[i+4],base=Math.min(.32,Math.max(.067,width*.045))
           const planted=s.saplings[i/6-h.trees]
-          return {p:[round(x),round(y),round(z)],code,width:round(width),height:round(height),material:'wood',
+          const record={p:[round(x),round(y),round(z)] as Vec,code,width:round(width),height:round(height),material:'wood',
             source:planted?{channel:'saplings',...planted}:{channel:'contact',row:i/6,recipe:'scripts/campus/roots.py',
-              ...origin&&{transplant:{...origin,from:[...origin.from]},location}},
+              ...origin&&{transplant:{...origin,from:[...origin.from]},location}}}
+          if(archive)return {...record,capabilities:[],reason:'archived-trunk'}
+          return {...record,
             collision:{id:page,firstFace:j*16,faces:16,radius:round(base),topRadius:round(base*.69),
               bottom:round(y-.18),top:round(y+height*.69)},
             capabilities:['render','trunk-contact'],reason:'shared-trunk-page'}
@@ -127,8 +130,11 @@ export function mapGround(def:WorldDef,input:unknown){
     }
     if(stem)tile(s.forest.get(+stem[1]*65536+Number(stem[2])))
     else if(single){
-      const pos=treePoint(s,single[0])
-      if(pos)tile(s.forest.get(s.cell(pos[0],pos[2])))
+      if(registered!==undefined&&retired.has(registered))tile([6*registered],true)
+      else{
+        const pos=treePoint(s,single[0])
+        if(pos)tile(s.forest.get(s.cell(pos[0],pos[2])))
+      }
     }
     else if(!target){
       const focus=root?horizontal(root):xz
@@ -136,7 +142,12 @@ export function mapGround(def:WorldDef,input:unknown){
         const [x,z]=focus,reach=root ? .001 : radius
         for(let i=Math.floor((x-reach)/t);i<=Math.floor((x+reach)/t);i++)
           for(let j=Math.floor((z-reach)/t);j<=Math.floor((z+reach)/t);j++)tile(s.forest.get(i*65536+j))
-      }else for(const ids of s.forest.values())tile(ids)
+      }else{
+        for(const ids of s.forest.values())tile(ids)
+        // Global inventory and explicit saved addresses include archived
+        // records. Nearby, pick and contact-page queries only see live bins.
+        if(retired.size)tile(Array.from(retired,row=>row*6),true)
+      }
     }
     // Site palms and broadleaf trees keep the original site's narrow stem prisms.
     // A single support can cross a page edge. Keep all spans in its authoring record.

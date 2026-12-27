@@ -45,7 +45,7 @@ import {startCycle,tickSky,selectPace,forecast} from '../systems/clock'
 import {advanceWeather,fairWeather,tractionLoss,type Climate,type Season} from '../systems/weather'
 import {Rhythm} from '../systems/rhythm/session'
 import {actorDecision,actorState,type ActorContext} from '../systems/actor'
-import {upgrade,recoverApron,recoveryBay,refreshZones,type RestoreOptions} from './upgrade'
+import {checkpointRule,upgrade,recoverApron,recoveryBay,refreshZones,type RestoreOptions} from './upgrade'
 import {Applications} from '../systems/apps'
 import {openingStride,stride} from '../systems/stride'
 import {advanceFacing,face,handYaw} from '../systems/facing'
@@ -196,7 +196,7 @@ export class World{
   // that fact until a real drive or warp changes a physics transform.
   private waterParking?:Set<string>
   private spatial?:Space
-  get space(){return this.spatial??=new Space(this)}
+  get space():Space{return this.spatial??=new Space(this)}
   get actor(){return this.state.actor}
   lineTarget(){
     const a=this.actor
@@ -3369,7 +3369,7 @@ export class World{
     if(input?.format!==1||input.map!==this.def.id)return 'incompatible'
     if(input.version===this.def.version)return 'exact'
     if(this.def.compatibility&&input.compatibility===this.def.compatibility)return 'presentation'
-    if(this.def.upgrades?.some(u=>u.from.includes(input.compatibility??'')))return 'upgrade'
+    if(checkpointRule(this.def,input))return 'upgrade'
     return 'incompatible'
   }
   // Explicit player migration only. Transactions and recordings still

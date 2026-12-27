@@ -4,6 +4,7 @@
 // lakeside doorways. Retain the way IDs used by the navigation archive.
 import type {SurfaceData} from './surface'
 import type {XZ} from './roads'
+import {brickCourses,interpolate,local} from './hs2Survey'
 
 const walks:Record<string,XZ[]>={
   'hs.path.d17-court':[[-1175.9971,-522.6529],[-1165,-518],[-1155,-520.5],[-1152.5,-523],[-1154.3,-529.11]],
@@ -63,6 +64,19 @@ export function linkDormWalks(s:SurfaceData){
       line.splice(21,3,[-983.96,-283.429],[-983.96,-286.43],[-983.96,-288.41])
     }
     if(points)line.splice(0,line.length,...points.map(([x,z]):XZ=>[x,z]))
+    if(id==='hs.path.d17-court'&&
+        (s.west?.court??s.layers?.fit?.file.sha256==='de5e09c3a8095a6c2f332d2a9a5c59ab8fa8ecf42392033f1197da7b01cf70ba')){
+      // Stay on the nine surveyed treads, then round the glazed room.
+      // The high side of the apron meets the first retained stair at 4.83 m.
+      const at=(k:number,t:number):XZ=>{
+        const [x,,z]=local(k,t,0)
+        return [x,z]
+      }
+      const k=38.5,toe=interpolate(brickCourses.flat(),k,1)
+      line.splice(2,line.length-2,at(k,1.81),at(k,toe-.206),
+        ...Array.from({length:9},(_,i)=>at(k,toe+(i+.5)*3.7/9)),
+        at(k,8.5),at(31,9.04),at(31,14.5),at(37.8,14.5),[-1153.93,-529.065])
+    }
     // Mount after the 19 entrances and the avenue lanes have been fitted.
     // Restore only empty cells on the surveyed line, retaining old flags.
     const avenue=id==='1062376769.0'

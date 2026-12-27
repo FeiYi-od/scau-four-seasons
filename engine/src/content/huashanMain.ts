@@ -4,6 +4,7 @@
 import type {Lot} from '../view/xiyuanWest'
 import type {Place} from './huashanGate'
 import type {SurfaceData} from './surface'
+import {approach,local,roadLevel} from './hs2Survey'
 import {roadPoint} from './huashanAvenue'
 import {hall16Walk} from './huashanSixteen'
 import {returnRoad} from './huashanReturn'
@@ -43,6 +44,16 @@ export function avenueUnderlay(s:number,t:number,red:number){
 const access=(s:number)=>s<7.2||(s>16.47&&s<24.15)||(s>25.49&&s<36.51)||
   (s>53.99&&s<101.51)||
   (s>112.99&&s<127.51)||s>131.99
+// The contacts pass runs before SurfaceData.west is assigned. Limit the
+// amended pavement to the same authored courtyard release as WestGrade.
+const surveyed=(s:SurfaceData)=>s.west?.court??
+  s.layers?.fit?.file.sha256==='de5e09c3a8095a6c2f332d2a9a5c59ab8fa8ecf42392033f1197da7b01cf70ba'
+function withinBank(a:P,b:P,c:P,d:P){
+  const x=(a[0]+b[0]+c[0]+d[0])*.25,z=(a[2]+b[2]+c[2]+d[2])*.25
+  const [k,t]=approach(x,z)
+  return k>=-15&&k<=76.3&&(roadLevel(x,z)!==undefined||
+    t>=-10.35&&t<4.12&&k<=51.49||t>=-5.9&&t<4.12&&k<=72.95)
+}
 const pink=0xb68973
 const addedBoxes:[[number,number],...[number,number][]]=[
   [107.55,1.128],[113.64,1.184],[119.68,1.55],[125.05,2.01],
@@ -71,7 +82,7 @@ function avenueJoints(data:SurfaceData,start:Quad,end=start){
   }
   // Taper the first 111 mm over three metres to meet the original bed.
   const [x,,z]=edges(6)
-  band(start,(i,k)=>roadPoint(data,3+3*k,jointSection(6,i,x,z),.111*blend(k)),15,8,0xa6a29b)
+  band(start,(i,k)=>roadPoint(data,3+3*k,jointSection(6,i,x,z),.111*blend(k)),15,8,data.west?.court?0x626568:0xa6a29b)
   // Match the .325 m pitch and 22 transverse cuts of returnSlabs().
   const {main}=returnRoad(data),[l,,r]=edges(134)
   const near=(i:number)=>roadPoint(data,134,jointSection(134,i,l,r),.111)
@@ -92,7 +103,7 @@ function paving(data:SurfaceData,quad:Quad){
       for(let j=0;j<5;j++){
         const p=(k:number)=>at(a,lerp(x0,x1,k/5))
         const q=(k:number)=>at(b,lerp(z0,z1,k/5))
-        quad(p(j),p(j+1),q(j+1),q(j),0xa6a29b,104)
+        quad(p(j),p(j+1),q(j+1),q(j),data.west?.court?0x626568:0xa6a29b,104)
       }
     }
     for(const side of [-1,1]){
@@ -204,6 +215,7 @@ function pavement(data:SurfaceData,quad:Quad,contacts=false){
 function lines(m:Lot){
   const at=paver(m.grade.surface)
   const stripe=(a:number,b:number,t:number,v:number,w:number,c:number)=>{
+    if(m.grade.court&&a<79.66)return
     m.quad(at(a,t-w/2,.127),at(a,t+w/2,.127),at(b,v+w/2,.127),at(b,v-w/2,.127),c,105)
   }
   const yellow=0xf4d57f,white=0xefece3
@@ -244,6 +256,7 @@ function lines(m:Lot){
 function planters(m:Lot){
   const p=paver(m.grade.surface)
   for(const [s,t] of addedBoxes){
+    if(m.grade.court&&s<79.66)continue
     const h0=p(s,t)[1]+(t<0?.092:0)
     const q=(i:number,j:number,h:number):P=>{
       const [x,,z]=p(s+i,t+j);return [x,h0+h,z]
@@ -471,6 +484,11 @@ function square(data:SurfaceData,quad:Quad,wall:Quad,contacts=false){
       wall(p,q,up(q,-1.62),up(p,-1.62),pink,106)
     }
   }
+  // The complete measured flights and planted strip now come from
+  // hs2Origin.bankWorks. The long landing panels of the old pair span
+  // both banks, so a centre-point clip would leave an overhang across
+  // the new stair noses at 17/18. Retire only this pair, in both passes.
+  if(surveyed(data))return
   // A pair of short flights lead from the same brick verge to the old
   // covered entrance. Final paving meets the original terrace at the back.
   for(const [u,v]of [[17.04,20.11],[21.62,23.92]]){
@@ -683,7 +701,9 @@ function terraceObjects(data:SurfaceData,wall:Quad,m?:Lot){
 
 export function avenueWorks(m:Lot,write?:Ink){
   const old=m.finishKind
-  const quad:Quad=(a,b,c,d,col,k)=>m.quad(a,b,c,d,col,k)
+  const quad:Quad=(a,b,c,d,col,k)=>{
+    if(!m.grade.court||!withinBank(a,b,c,d))m.quad(a,b,c,d,col,k)
+  }
   paving(m.grade.surface,quad)
   pavement(m.grade.surface,quad)
   lines(m)
@@ -692,7 +712,7 @@ export function avenueWorks(m:Lot,write?:Ink){
   market(m,write)
   square(m.grade.surface,quad,quad)
   const base17=roadPoint(m.grade.surface,20.86,-3.64,.126)[1]
-  for(let i=0;i<34;i++){
+  if(!m.grade.court)for(let i=0;i<34;i++){
     const k=.38+(i%17)*.569,t=i<17?.44:1.08
     const [x,,z]=roadPoint(m.grade.surface,20.11+t+.135*k,-3.966-.364*k)
     m.plant([x,lerp(base17,3.066,k/10)+.452,z],.304+.053*Math.cos(i*7),2)
@@ -726,13 +746,43 @@ export function alignAvenueLanes(data:SurfaceData){
   const b=[130,123,119,116,112,108,104,100,96,92,88,83,78,74]
   out.splice(1,out.length-2,...a.map(s=>lane(s,1)))
   back.splice(1,0,...b.map(s=>lane(s,0)))
+  if(!surveyed(data))return
+  // Maintain the old graph endpoints. At the three intermediate entrances
+  // extend the branch to the new wheel track through its old connection.
+  const mid=(k:number,t:number):[number,number]=>{
+    const [x,,z]=local(k,t,0)
+    return [x,z]
+  }
+  const hub=back.slice(-4,-1)
+  const joins=hub.map(p=>mid(approach(...p)[0],.36))
+  for(let j=0;j<hub.length;j++){
+    const [x,z]=hub[j]
+    for(const way of ways){
+      if(!['hs.path.d17-s','1062376770.0','hs.path.d17-court'].includes(way[0]))continue
+      const path=way[4]
+      if(eq(path[0],x,z))path.unshift(joins[j].slice() as [number,number])
+      else if(eq(path[path.length-1],x,z))path.push(joins[j].slice() as [number,number])
+    }
+  }
+  const near=back.findIndex(p=>approach(...p)[0]>-17)
+  const far=out.findIndex(p=>approach(...p)[0]<-17)
+  if(near>0&&far>0){
+    back.splice(near,back.length-1-near,mid(-14.85,-4.19),mid(-8,-2.41),mid(0,-.46),
+      ...joins,mid(55.1,-.22),mid(59.2,-2.12),mid(62,-4.22))
+    out.splice(1,far-1,mid(59.3,-8.57),mid(56.3,-6.14),mid(53.1,-4.44),mid(50.4,-4.21),
+      mid(30,-4.06),mid(8,-4.07),mid(0,-4.31),mid(-7,-5.36),mid(-14.85,-8.19))
+  }
 }
 export function avenueWorksContacts(data:SurfaceData,place:Place){
   alignAvenueLanes(data)
   const panels:number[]=[],decks:number[]=[]
-  const put=(p:number[]):Quad=>(a,b,c,d)=>p.push(...a,...b,...c,...a,...c,...d)
+  const latest=surveyed(data)
+  const put=(p:number[]):Quad=>(a,b,c,d)=>{
+    if(!latest||!withinBank(a,b,c,d))p.push(...a,...b,...c,...a,...c,...d)
+  }
   const wall=put(panels),floor=put(decks)
   for(const [s,t]of addedBoxes){
+    if(latest&&s<79.66)continue
     const h=roadPoint(data,s,t)[1]
     const corner=(i:number,y:number):P=>{
       const [x,,z]=roadPoint(data,s+(i<2?-.441:.441),t+(i===0||i===3?-.222:.222))
@@ -758,6 +808,7 @@ export function avenueWorksContacts(data:SurfaceData,place:Place){
       const h=kerbTop(a,a+.25),k=kerbTop(b,a+.25)
       deck(at(a,l-marketWidth(a),h),at(a,l,h),at(b,r,k),at(b,r-marketWidth(b),k),0)
       const x0=a<12||a>=121?edges(a)[2]:2.04,x1=a<12||a>=121?edges(b)[2]:2.04
+      if(i===12&&latest)continue
       if(i===12||i===267){
         // Stitch the finely sampled joint to the two original panels.
         // Keep an unbroken shared edge on both sides of this last row.
