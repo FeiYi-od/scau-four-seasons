@@ -342,7 +342,7 @@ export class World{
     const s=this.state,a=s.actor,p=this.physics
     // The shared gear UI can be opened in a car or during an approach.
     // A delivery must not replace a hand already supporting the body.
-    if(this.movement?.handsBusy?.()&&(c.type==='grab'||c.type==='equip'||c.type==='order'||
+    if(this.movement?.handsBusy?.()&&(c.type==='melee'||c.type==='grab'||c.type==='equip'||c.type==='order'||
       c.type==='parcel'&&c.op==='collect'))return 'actor-busy'
     // A passenger owns the camera, not the controls of the borrowed body.
     if(this.guestFleet?.seat){

@@ -105,7 +105,7 @@ export class Parking{
    const m=this.byName.get(stockName(e)??'')
    if(m?.id==='hn001'||!m&&stockName(e)!=='so7')return
    const v=this.w.state.vehicles[e.id]
-   if(this.w.guestFleet?.ids.has(e.id)||!v||v.coast||v.service||v.fall||!resuming&&Math.abs(v.speed)>.1||this.w.physics.stored.has(e.id))return
+   if(this.w.guestFleet?.ids.has(e.id)||!v||v.coast||v.service||v.curb?.relief||v.fall||!resuming&&Math.abs(v.speed)>.1||this.w.physics.stored.has(e.id))return
    const known=this.units.get(e.id)
    const dz=known?.dz??rebase(e,m)
    const [x,y,z]=fromCampus(e,this.w.physics.p(e.id),v.yaw,v.pitch,v.roll,dz)
@@ -213,10 +213,12 @@ export class Parking{
  // A save may start on a moving vehicle. Until its fitted model is
  // ready, the campus controller owns both bodies. Re-read the CURRENT
  // transforms at the tick boundary, never the position at request time.
+ // The driver taking over a scheduled shuttle keeps its native service
+ // rig (platform crew, passenger kit and radio) until returning the wheel.
  private restorable(id:string){
    const w=this.w,a=w.actor,v=w.state.vehicles[id],e=w.defs.get(id)
    if(!e?.ride||a.riding!==id||a.transition||a.loading||a.held||w.guestFleet?.seat||
-      w.guestFleet?.ids.has(id)||!v||v.service||v.coast||v.fall||w.state.collection?.train.length||
+      w.guestFleet?.ids.has(id)||!v||v.service||v.curb?.relief||v.coast||v.fall||w.state.collection?.train.length||
       e.ride.basket&&w.basketContents(id).length||w.physics.stored.has(id))return
    const key=stockName(e)
    if(key&&key!=='hn001'&&(key==='so7'||this.byName.has(key)))return e

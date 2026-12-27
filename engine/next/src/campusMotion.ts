@@ -167,7 +167,7 @@ export function campusMotion(anchor:Group,skin:Skin,g:Ground){
        action:handset&&(view?.phone||composing)?'phone':'free',wearHelmet,handset,framing:aim,handsetTap,suspended:view?.suspended,time:s.time,dt:step,yaw:angle,turnRate:s.trip&&step?motion.yaw/step:a.turn,looking:s.trip?0:a.look,
        speed:measured?-motion.z/elapsed:-(sin*a.vx+cos*a.vz)/size,
        strafe:measured?motion.x/elapsed:(cos*a.vx-sin*a.vz)/size,
-       ground,grounded:a.grounded,vertical:a.vy,
+       ground,grounded:a.grounded,vertical:a.vy,locomotion:!riding&&!approaching&&!view?.first,
        stridePhase:(a.stride.phase+a.stride.contactShift)%1,
        pitch:0,charge:0,release:0,steer:0,carry:null,ride:null,held:null
      }

@@ -179,10 +179,13 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
   const {root,rig,foldStrap,saddleHelmet,firstPerson,fitEye,dispose:releaseHuman,sizes,mountModel:mount,setModel:changeModel,personalHelmet,setPortrait:fitPortrait,posePortrait,setOutfit,setComplexion,setLine,setMask,setEyes,setWet,setPocket,strain,grip:shapeGrip,ready}=human
   // The lap support follows the fitted trouser thickness. A queued torso
   // is still offstage, so retain the previous support until it is worn.
-  let lapHeight=.131
+  // The fitted knee fold restores about 14 mm of cloth at the resting
+  // palm. Measure along the solved thigh normal, not vertical world Y.
+  const lapSurface=.145
+  let lapHeight=lapSurface
   const setPortrait:typeof fitPortrait=(source,p,fine,stage)=>{
     fitPortrait(source,p,fine,stage)
-    if(stage!=='torso')lapHeight=source&&p ? .131+.11*(p.build-1)-.016*(1-p.bodyFrame) : .131
+    if(stage!=='torso')lapHeight=source&&p ? lapSurface+.11*(p.build-1)-.016*(1-p.bodyFrame) : lapSurface
   }
   const matrix=new Matrix4(),angles=new Euler()
   // Pose scratch space belongs to this actor. There are no shared animation clocks.

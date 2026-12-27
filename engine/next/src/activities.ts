@@ -18,7 +18,7 @@ export function activities(w:World,get:()=>Game,input:Controls){
  const free=(s:Game)=>!s.onBoard&&!s.shutting&&!s.p.seat&&!s.p.climb
  function hands(){
    const a=w.actor,b=w.state
-   return !!(a.held||a.loading||a.reach||a.device||a.dribble||a.racket||a.tether||a.flight||
+   return !!(b.melee||b.ragdoll||a.stumble||a.held||a.loading||a.reach||a.device||a.dribble||a.racket||a.tether||a.flight||
     a.righting||a.riding||a.seated||a.transition||b.badminton||b.collection?.lifting||b.social?.intro?.handoff||
     b.training||b.football||b.footRun)
  }
@@ -108,7 +108,10 @@ export function activities(w:World,get:()=>Game,input:Controls){
    const focus=w.focus()
    // The parking controller deliberately excludes fallen vehicles. Give
    // use/cancel and the existing touch action to the campus lift first.
-   if(focus?.ride&&w.state.vehicles[focus.id]?.fall)return true
+   if(focus?.ride){
+     const v=w.state.vehicles[focus.id]
+     if(v?.fall||v?.service||v?.curb?.relief)return true
+   }
    if(!atDoor(s)){
      const seat=w.seatChoice()?.seat
      if(seat&&(!w.state.vehicles[seat.host]||w.state.vehicles[seat.host].service)&&w.chooseSeat(focus,seat))return true

@@ -135,10 +135,13 @@ export class Controls{
     }
     return false
   }
+  // The fitted motor does not normally poll campus actions. Hand over at
+  // the input edge, before the first contact or guard frame is simulated.
+  get meleeIntent(){return this.strokes.length>0||this.fight.pressed||this.fight.evading}
   private freeHands(){
     const s=this.w.state,a=s.actor
     return this.active&&!this.editing&&!this.view.phoneLens&&!this.replying()&&!this.shooting&&
-      !s.appearance?.reel&&!s.ragdoll&&!s.badminton&&!s.training&&!s.football&&!s.social?.intro&&
+      !s.appearance?.reel&&!s.ragdoll&&!a.stumble&&!this.w.movement?.handsBusy?.()&&!this.w.guestFleet?.seat&&!s.badminton&&!s.training&&!s.football&&!s.social?.intro&&
       !s.social?.match&&!s.collection?.lifting&&!a.held&&!a.racket&&!a.device&&!a.loading&&!a.dribble&&
       !a.riding&&!a.seated&&!a.transition&&!a.righting&&!a.tether&&!a.flight&&!a.water?.swimming&&a.grounded
   }
