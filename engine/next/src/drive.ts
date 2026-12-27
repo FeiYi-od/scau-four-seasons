@@ -6,6 +6,8 @@ import {RunningGear} from './fleet/gear'
 import type {Mount} from './fleet/schema'
 import {Axles,tune} from './tyres'
 import {Parked,still} from './parked'
+import {rackShare,type roadCoupling} from './humpRide'
+import type {Weave} from '../../src/systems/riderBalance'
 import {spec} from './carview'
 export {spec}
 export const step=1/60
@@ -18,6 +20,8 @@ export class Motor{
   readonly centre:number
   crank=0
   private restTicks=0
+  road?:ReturnType<typeof roadCoupling>
+  weave?:Weave
   private jammed=0
   private parked?:Parked
   get sleeping(){return !!this.parked}
@@ -135,6 +139,9 @@ export class Motor{
     this.impact=0;this.kind=g.kind(this)
     const released=occupied||!!g.live?.rolling(this)
     this.brake=brake||gas*this.speed<-.18||!released&&Math.abs(this.speed)>.2
+    const road=this.road?.start(this)?this.road:undefined
+    const input=left
+    if(this.weave)left*=rackShare(this.weave)
     const lock=rig.limits.lock, geometry=spec.base/(spec.base/Math.tan(lock)+spec.track/2)
     const angle=this.axles instanceof RunningGear?this.axles.rack(left,this.speed):left*Math.atan(geometry/Math.sqrt(1+(this.speed**2/41)**2))
     this.steer=approach(this.steer,angle,(this.steer*angle<=0?5.9:4.95)*step)
@@ -143,6 +150,7 @@ export class Motor{
     for(let i=0;i<2;i++){
       for(const t of this.axles.patches)t.cast(g,this)
       this.axles.constrain(g,this)
+      road?.sample(this,i,step/2,occupied)
       this.axles.solve(this,gas,brake,this.steer,released,step/2)
       pushing=this.integrate(g,step/2,i,occupied,brake?0:gas)||pushing
     }
@@ -159,6 +167,8 @@ export class Motor{
     }
     for(const t of this.axles.patches)t.cast(g,this)
     this.axles.constrain(g,this)
+    road?.sample(this,2,step/2,occupied)
+    this.road?.balance(this,occupied,input,gas,brake,step)
     this.grounded=0;this.spin=0
     let rough=0,wet=0
     this.axles.patches.forEach((t,i)=>{

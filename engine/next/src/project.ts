@@ -117,7 +117,7 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    },
    driver:()=>{
      const s=runtime.game(),id=s.vehicleId,c=s.car
-     return id&&s.ride&&!s.rear?{id,speed:c.speed,steer:c.steer,
+     return id&&s.ride&&!s.rear?{id,speed:c.speed,steer:c.steer,weave:!s.trip?c.weave:undefined,
        ...(s.mount?.pedals?{crank:-c.crank}:{})}:undefined
    },
    ridingLocal:()=>runtime.game().onBoard,

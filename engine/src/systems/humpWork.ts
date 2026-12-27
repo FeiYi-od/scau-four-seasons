@@ -54,7 +54,7 @@ export function riderImpulse(e:Entity,rise:number,speed:number,grade:number,wet:
 // A tyre rolls up the tangent before the hub reaches the rise. Evaluate
 // the upper envelope of the tyre circle and the authored cross-section.
 // Points farther than reach from the hub cannot lift even a small wheel.
-function lift(h:SpeedHump,q:Vec,yaw:number,r:number){
+export function tyreLift(h:SpeedHump,q:Vec,yaw:number,r:number){
   const run=forward(yaw),a=Math.min(r,h.height)
   const reach=Math.sqrt(a*(2*r-a))
   let high=0
@@ -103,7 +103,7 @@ export function humpContact(humps:readonly SpeedHump[],s:Spec,foot:Vec,v:Pose):C
     // Adjacent gate strips can be under different axles on the same tick.
     const h=nearHump(humps,q[0],q[2],r)
     if(!h)continue
-    const y=lift(h,q,v.yaw+turn,r)
+    const y=tyreLift(h,q,v.yaw+turn,r)
     // Exclude a different deck crossing the same XZ, and wheels lifted
     // clear by the rest of the chassis when suspension travel runs out.
     if(Math.abs(q[1]-r-humpBase(h,q[0],q[2])-y)>.048)loose|=bit

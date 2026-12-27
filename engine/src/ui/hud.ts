@@ -19,6 +19,7 @@ import {touchFace,btn,ico,esc,distance,clock,timeLeft,type Icon} from './icons'
 import {WorldMap} from './worldMap'
 import {enRoute,platform} from '../systems/shuttleService'
 import {shuttleId} from './shuttle'
+import {intensity} from '../systems/riderBalance'
 import {radioHost} from '../view/vehicle/shuttleRadio'
 import {setPaper} from './homeWallpaper'
 import {Phone,type Page} from './phone'
@@ -1379,12 +1380,13 @@ export class HUD{
     if(!el)return
     const {actor:a,rhythm}=this.w,v=this.view
     // Keep the gauge through centre crossings, then retire it as the oscillation dies out.
-    if(!a.riding||!a.weave||(a.sway??0)<(el.hidden ? .2 : .1)||a.transition||this.paused||
+    const swing=a.weave??this.w.movement?.driver?.()?.weave
+    if(!swing||intensity(swing)<(el.hidden ? .2 : .1)||a.transition||this.paused||
        this.muted||this.photo||this.phone.open||v.cinema||v.transit?.active||rhythm.active||!this.controls.active){
       if(!el.hidden)el.hidden=true
       return
     }
-    const angle=a.weave.angle,left=angle>0,pad=this.controls.usingPad
+    const angle=swing.angle,left=angle>0,pad=this.controls.usingPad
     const steer=Math.abs(angle)<.015?'保持平衡':pad||v.compact
       ?left?'← 向左微调':'向右微调 →'
       :left?'← 轻点 A':'轻点 D →'

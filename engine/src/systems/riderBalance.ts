@@ -17,7 +17,8 @@ export function steeringShare(w:Weave){
   return 1-.82*clamp(amplitude(w)/.085)
 }
 
-export function rebalance(w:Weave|undefined,shock:number,v:Vehicle,m:Motion){
+type BalanceFrame=Pick<Vehicle,'speed'|'steer'|'roll'|'side'>&{axles?:{air:number}}
+export function rebalance(w:Weave|undefined,shock:number,v:BalanceFrame,m:Pick<Motion,'right'|'forward'|'brake'>,dt=DT){
   const speed=Math.abs(v.speed)
   if(speed<=2||!w&&!shock)return
   let {angle,rate,outside}=w??{angle:0,rate:0,outside:0}
@@ -43,8 +44,8 @@ export function rebalance(w:Weave|undefined,shock:number,v:Vehicle,m:Motion){
   const damping=1.14-1.04*demand+clamp((6-speed)/3)*4+(brake?7:0)+
     (air!==3&&!m.forward?1.5:0)+catchLean*(catchLean>0?6:4.8)
   const torque=turn*1.25*clamp(Math.abs(angle)/.06)
-  rate+=(torque-frequency*frequency*angle-damping*rate)*DT
-  angle+=rate*DT
+  rate+=(torque-frequency*frequency*angle-damping*rate)*dt
+  angle+=rate*dt
   const arc=Math.hypot(angle,rate/frequency)
   if(arc<.003&&!shock)return
   if(arc>limit){angle*=limit/arc;rate*=limit/arc}
@@ -52,7 +53,7 @@ export function rebalance(w:Weave|undefined,shock:number,v:Vehicle,m:Motion){
   // frame passes upright. A catch can still save a late outward swing.
   const unstable=arc>.168&&speed>4&&!brake
   const recovery=unstable?clamp(catchLean/.3):1
-  outside=clamp(outside+DT*(1-4*recovery),0,balanceWindow)
+  outside=clamp(outside+dt*(1-4*recovery),0,balanceWindow)
   return {angle,rate,outside}
 }
 

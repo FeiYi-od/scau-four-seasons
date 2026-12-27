@@ -18,6 +18,8 @@ import {vehicleView,disposeVehicle} from './fleet/view'
 import {seatName} from './fleet/access'
 import type {Mount} from './fleet/schema'
 import {rig} from './hardpoints'
+import {roadCoupling} from './humpRide'
+import {tractionLoss} from '../../src/systems/weather'
 import type {Game,Input} from './sim'
 
 type Model=Awaited<ReturnType<typeof vehicleView>>
@@ -117,6 +119,7 @@ export class Parking{
    }
    const motor=new Motor(x,y,z,wave(v.yaw+Math.PI),m)
    motor.pitch=-v.pitch;motor.roll=-v.roll
+   if(this.w.physics.speedHumps?.length)motor.road=roadCoupling(e,this.w.physics.speedHumps,()=>tractionLoss(this.w.state.weather))
    const unit:Unit={id:e.id,entity:e,motor,doors:new Doors(motor),dz}
    this.units.set(e.id,unit)
    return unit
@@ -255,6 +258,8 @@ export class Parking{
    s.ride=true;s.side=Math.sign(s.ridingSeat.exit[0])||1
    s.p.place(s.seatPoint);s.p.yaw=c.yaw+s.riderYaw;s.p.grounded=true
    s.p.sit=s.mount?.kind==='board'||s.mount?.kind==='cart'?0:1
+   c.weave=w.actor.weave
+   delete w.actor.weave;delete w.actor.sway
    v.speed=0;w.actor.riding=null;w.actor.motion=rest()
    w.physics.setRiding(false)
  }

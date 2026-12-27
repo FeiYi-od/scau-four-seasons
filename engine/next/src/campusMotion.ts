@@ -167,11 +167,11 @@ export function campusMotion(anchor:Group,skin:Skin,g:Ground){
        action:handset&&(view?.phone||composing)?'phone':'free',wearHelmet,handset,framing:aim,handsetTap,suspended:view?.suspended,time:s.time,dt:step,yaw:angle,turnRate:s.trip&&step?motion.yaw/step:a.turn,looking:s.trip?0:a.look,
        speed:measured?-motion.z/elapsed:-(sin*a.vx+cos*a.vz)/size,
        strafe:measured?motion.x/elapsed:(cos*a.vx-sin*a.vz)/size,
-       ground,grounded:a.grounded,vertical:a.vy,locomotion:!riding&&!approaching&&!view?.first,
+       ground,grounded:a.grounded,vertical:a.vy,locomotion:!riding&&!approaching&&!a.runout&&!a.landing&&!view?.first,
        stridePhase:(a.stride.phase+a.stride.contactShift)%1,
        pitch:0,charge:0,release:0,steer:0,carry:null,ride:null,held:null
      }
-     if(riding)scooter(s,anchor,size,free)
+     if(riding){scooter(s,anchor,size,free);if(s.car.weave)free.sway=s.car.weave.angle/.21}
      frame.position.copy(anchor.position).divideScalar(size)
      frame.rotation.set(-anchor.rotation.x,angle,-anchor.rotation.z,'YXZ')
      if(activity){

@@ -78,7 +78,7 @@ export class RunningGear extends Axles {
      const velocity=c.vy+this.rollRate*t.x-this.pitchRate*t.z-t.roadSpeed
      const f=t.load=m*fraction*clamp(9.81+rate*rate*compress-rate*1.59*velocity+Math.max(0,compress-.049)*291,0,45)
      down+=f;bank+=f*t.x;tip-=f*t.z
-     grade+=(t.bottom-c.y)*t.z*fraction
+     grade+=(t.bottom-t.rise-c.y)*t.z*fraction
      traction+=fraction
      const sn=Math.sin(t.angle),cs=Math.cos(t.angle)
      const left=u+w*t.z,forward=v-w*t.x,along=forward*cs+left*sn

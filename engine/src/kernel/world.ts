@@ -38,7 +38,7 @@ import {arrivalActive,focusTarget,BoardingHint} from '../systems/focus'
 import {pickupOptions} from '../systems/pickup'
 import {beginReach,reachTarget} from '../systems/reach'
 import {toVehicle,vehicleFoot,vehicleBody,vehicleQ,vehicleClearance,boardingSole,parkingOptions} from '../systems/riding'
-import type {Transition,Causes} from './protocol'
+import type {Actor,Transition,Causes} from './protocol'
 import {displacement,floatBody,immersion,splash,swimDraft,wade,type Splash} from '../systems/fluid'
 import {solar} from '../systems/solar'
 import {startCycle,tickSky,selectPace,forecast} from '../systems/clock'
@@ -3052,7 +3052,7 @@ export class World{
   }
   movement?:{vehicle:()=>string|undefined,
     transfer?:()=>{id:string;kind:'mount'|'dismount';side:number;duration:number}|undefined,
-    driver?:()=>{id:string;speed:number;steer:number;crank?:number}|undefined,
+    driver?:()=>{id:string;speed:number;steer:number;crank?:number;weave?:Actor['weave']}|undefined,
     ridingLocal?:()=>boolean,exitRide?:()=>void,
     // Room vehicles and passengers are projected on the existing world.
     // Relinquish a local motor before another driver borrows its body.
@@ -3315,6 +3315,7 @@ export class World{
       const v=save.state.vehicles[id],a=save.state.actor
       if(spec&&v&&save.objects[id]&&!v.service&&!v.coast&&!v.fall&&!a.riding&&!a.transition){
         a.riding=id
+        if(driver.weave){a.weave={...driver.weave};a.sway=intensity(a.weave)}
         v.speed=clamp(speed,-Math.max(2.55,spec.maxSpeed),Math.max(2.55,spec.maxSpeed))
         v.steer=clamp(steer,-.62,.62)
         a.p=pilot(vehicleFoot(save.objects[id].p,spec,v.yaw,v.pitch,v.roll),spec,v)
