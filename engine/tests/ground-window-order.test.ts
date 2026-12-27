@@ -20,7 +20,22 @@ test('Five / only the backing behind each of the four distant glass probes reser
     assert(ink instanceof Uint8Array)
     const p=position.slice()
     surface.layers?.elevation?.adjust(page,fragment,p)
-    surface.layers?.cuts?.render(page,chunk,fragment,p)
+    // One distant probe is from the old south wing of No. 7. Verify
+    // the original glass while streaming, then verify both faces retire
+    // together. All remaining probes must be identical in both states.
+    const live=p.slice()
+    surface.layers!.cuts!.render(page,chunk,fragment,live)
+    surface.layers!.cuts!.render(page,chunk,fragment,p,true)
+    if(page==='645cd4cf10077d6d'&&chunk===12){
+      for(const face of [glass,plate]){
+        const owners:import('../src/content/siteCuts').SiteCut[]=surface.layers!.cuts!.sites.filter((s):boolean=>s.render.some((r):boolean=>
+          r.page===page&&r.chunk===chunk&&r.drop.some(([start,n])=>start<=face&&face<start+n)))
+        assert.deepEqual(owners.map(s=>s.asset),['hs030'])
+        for(let j=3;j<9;j++)assert.equal(live[face*9+j],live[face*9+j%3])
+      }
+    }else for(const face of [glass,plate]){
+      assert.deepEqual(live.subarray(face*9,face*9+9),p.subarray(face*9,face*9+9))
+    }
     surface.layers?.roadbed?.render(page,chunk,fragment,p)
     const before=p.slice(),colours=ink.slice()
     const original=paneCorners(p,ink,x,y,z,q)

@@ -154,6 +154,7 @@ test('site fit / live contact face maps to the unsigned parent index even across
   assert.equal(lookup.contact({id,activeFace:0}).sourceFace,3)
 })
 test('site fit / source addresses, all page variants, material ownership and retirement stay aligned',()=>{
+  const withdrawn=new Map<string,number>()
   let moved=0,removed=0,retiredPaint=0,retiredFinish=0,movedThenRemoved=0
   // A later GLB may replace a *subset* of an older painted WSP chunk.
   // Split at each independently signed cut and verify both ends of
@@ -174,9 +175,35 @@ test('site fit / source addresses, all page variants, material ownership and ret
     alignJoints(s.shape.joins,prior,x,y,z,step)
     // Omission happens after all moves. The address stays valid but
     // every vertex of a retired triangle resolves to its fitted first one.
+    const intervals=cuts.filter(c=>c.page===part.page&&c.chunk===part.chunk)
+      .flatMap(c=>c.drop.map(([i,n])=>({first:i,last:i+n,asset:c.asset,sha256:c.sha256})))
+    // A fully loaded district may retire a previously graded face. In
+    // that case check both its pre-load move and the live degenerate
+    // triangle. It must never turn back into a slab at another elevation.
+    let fallback:Int16Array|undefined
     const omitted=new Set<number>()
     for(const [i,n]of part.omit??[])for(let j=i;j<i+n;j++)omitted.add(j)
     for(const [i,from,to]of part.move??[]){
+      const face=Math.floor(i/9)
+      const owner=intervals.find(r=>r.first<=face&&face<r.last)
+      if(owner){
+        if(!fallback){
+          fallback=b.position.slice()
+          s.layers!.elevation?.adjust(part.page,b.fragment,fallback)
+          s.layers!.cuts!.render(part.page,b.chunk,b.fragment,fallback,true)
+          s.layers!.roadbed?.render(part.page,b.chunk,b.fragment,fallback)
+          alignJoints(s.shape.joins,fallback,x,y,z,step)
+          assert(b.ink instanceof Uint8Array)
+          fit.render(part.page,b.chunk,b.fragment,fallback,b.ink.slice())
+        }
+        assert.equal(fallback[i],to)
+        const at=face*9
+        for(let j=0;j<9;j++)assert.equal(p[at+j],prior[at+j%3])
+        assert.equal(lookup.edit(b,face)?.placement.sha256,owner.sha256)
+        withdrawn.set(owner.asset,(withdrawn.get(owner.asset)??0)+1)
+        moved++
+        continue
+      }
       assert.equal(prior[i],from)
       prior[i]=to
       if(omitted.has(Math.floor(i/9)))movedThenRemoved++
@@ -188,8 +215,6 @@ test('site fit / source addresses, all page variants, material ownership and ret
       for(let j=0;j<9;j++)assert.equal(p[9*i+j],prior[9*i+j%3])
       removed++
     }
-    const intervals=cuts.filter(c=>c.page===part.page&&c.chunk===part.chunk)
-      .flatMap(c=>c.drop.map(([i,n])=>({first:i,last:i+n,asset:c.asset,sha256:c.sha256})))
     for(const [i,n,style]of part.finish??[]){
       const breaks=new Set([i,i+n])
       for(const [first,len]of part.omit??[]){
@@ -229,6 +254,7 @@ test('site fit / source addresses, all page variants, material ownership and ret
   assert.equal(retiredFinish,4046)
   // Lower court and access roads replace the previous pavement. Count
   // every resolution and retain the original signed addresses for picking.
+  assert.deepEqual(Object.fromEntries(withdrawn),{hs053:276})
   assert.equal(moved,202327)
   assert.equal(movedThenRemoved,4990)
   assert.equal(removed,60698)
