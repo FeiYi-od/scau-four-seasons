@@ -53,16 +53,16 @@ https://github.com/KevinYoung-Kw/scau-wushan#contributors
 
 ## 从源码启动
 
-安装 Node.js 22 或 24。运行游戏无需安装 Blender。
+用 Node.js 22 或 24 和 Python 3.10 以上版本，从源码启动和官网一样的校园。无需安装 Blender。
 
 ```sh
 git clone --depth 1 https://github.com/KevinYoung-Kw/scau-wushan.git
-cd scau-wushan/engine
-npm ci
-npm run dev
+cd scau-wushan
+npm --prefix engine ci
+python3 -I tools/gamekit/build.py --source --serve 4187
 ```
 
-打开 [本地游戏](http://127.0.0.1:4187/)。[五山引擎](engine/)使用 TypeScript、Three.js 和 Rapier。要同时预览首页和校园地图，请按[整站构建指南](tools/landing/)运行。
+打开[首页](http://127.0.0.1:4187/)选地点，或直接到[林风石](http://127.0.0.1:4187/play.html#here_1016_-4642_0_0_600)试试攀爬。修改 TypeScript、Three.js 或 Rapier 相关代码时，可按[五山引擎开发指南](engine/)启动开发服务器。发布步骤见[整站构建指南](tools/landing/)。
 
 ## Contributors
 
