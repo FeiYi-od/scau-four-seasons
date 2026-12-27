@@ -43,7 +43,8 @@ export class Pacing{
         innerWidth,innerHeight,street?.loaded,street?.waiting].join(',')
       const changed=this.key!==key
       if(changed){this.key=key;this.settle=time+280}
-      const moving=!paused&&(v.sharedRoom?.moving||w.state.melee||w.state.ragdoll||w.society.neighbours.some(e=>w.state.social?.people[e.id]?.impact)||
+      const moving=!paused&&(v.sharedRoom?.moving||w.state.melee||w.state.ragdoll||
+        w.state.social&&w.society.neighbours.some(e=>w.state.social?.people[e.id]?.impact)||
         !!w.rhythm.active||v.arcade.framing||w.state.weather.remaining||w.state.weather.rain>.001||v.weather.pending||(a.water?.swimming||v.water?.near)&&time-this.last>84||
         a.facing?.pivot||a.held||w.rides.some(e=>{
           const bus=w.state.vehicles[e.id]

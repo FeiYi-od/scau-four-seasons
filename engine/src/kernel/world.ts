@@ -56,7 +56,7 @@ import {landing as deliverySite,orderable,parcelReach,parcelCompatible} from '..
 import {bottoms,shoes,headwear,headColors,pinSides,hairPin} from '../systems/garments'
 import {wearing,initialPersona,models,outfits,personalHelmet} from '../systems/persona'
 import {footSpeed} from '../systems/pace'
-import {desiredVelocity,moveVelocity} from '../vendor/leonida/OnFoot'
+import {desiredVelocity} from '../vendor/leonida/OnFoot'
 import {actorHeight,actorEye,crouchDepth,advanceStance} from '../systems/stance'
 import {badmintonStart,returnToServe,createBadminton,swingBadminton,stepBadminton} from '../systems/badminton'
 import {basketPair,cargoDiameter} from '../content/basket'
@@ -2679,8 +2679,12 @@ export class World{
       if(a.flight&&!a.grounded&&!fluid)steerFlight(a)
       else if(ballistic&&!fluid){
         for(const i of [0,2])a.v[i]+=DT*(v[i]*.73-.068*a.v[i])
-      }else if(freeStep)moveVelocity(a.v,v,DT*traction,acceleration)
-      else for(const i of [0,2])a.v[i]=approachBall?.[i]??approach(a.v[i],v[i],deltaV)
+      }else{
+        // Use the campus motor for every gait. A different tangential
+        // brake when hands are empty changes the slide around a trunk,
+        // subsequent seat approaches and the phase of a stair contact.
+        for(const i of [0,2])a.v[i]=approachBall?.[i]??approach(a.v[i],v[i],deltaV)
+      }
     }
     const vertical=fluid?.vertical??Math.max(-32,a.v[1]-G*DT)
     a.v[1]=a.grounded&&vertical<=0?-.135:vertical

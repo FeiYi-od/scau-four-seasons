@@ -208,6 +208,15 @@ test('room pitch / a stationary campus player cannot put an active software-rend
     assert.equal(pace.draw(1407,.017,false),false)
     assert.equal(pace.draw(1490,.017,false),true)
     assert.equal(pace.draw(1590,.017,true),false)
+    // Rooms and small test worlds can run without campus residents. A
+    // resident's response must still wake a stationary view when present.
+    delete world.actor.water
+    const peer={impact:true}
+    Object.assign(world,{society:{neighbours:[{id:'student'}]}})
+    Object.assign(world.state,{social:{people:{student:peer}}})
+    assert.equal(pace.draw(1610,.017,false),true)
+    peer.impact=false
+    assert.equal(pace.draw(1627,.017,false),false)
   }finally{
     for(const [key,old] of sizes){
       if(old)Object.defineProperty(globalThis,key,old)
