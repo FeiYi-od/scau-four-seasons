@@ -3050,10 +3050,31 @@ export class World{
     if(!a.grounded)this.causes.jump=event.id
     if(!speed)this.emit('vehicle.parked',id,'player',data,event.id)
   }
+  // A fitted rider is not a second campus driver. Temporarily project
+  // the live contact pose for the same swept exit used by ordinary bikes.
+  // Commit the handoff only if the authored body has space to fall.
+  private checkRider(motor:NonNullable<World['movement']>){
+    const a=this.actor
+    if(!motor.spillRide||a.riding||a.transition||a.seated||this.state.collection?.train.length)return
+    const d=motor.driver?.()
+    if(!d?.weave||Math.abs(d.speed)<=3)return
+    const v=this.state.vehicles[d.id],spec=this.defs.get(d.id)?.ride
+    if(!spec||!v||spec.cabin||spec.cart||v.fall||v.coast||v.service||!losingBalance(d.weave,v.roll))return
+    const before=a.p,speed=v.speed
+    a.riding=d.id
+    v.speed=clamp(d.speed,-Math.max(2.55,spec.maxSpeed),Math.max(2.55,spec.maxSpeed))
+    a.p=pilot(vehicleFoot(this.physics.p(d.id),spec,v.yaw,v.pitch,v.roll),spec,v)
+    if(this.off(true)){
+      a.p=before;a.riding=null;v.speed=speed
+      return
+    }
+    this.motorTransfer=undefined
+    motor.spillRide(d.id)
+  }
   movement?:{vehicle:()=>string|undefined,
     transfer?:()=>{id:string;kind:'mount'|'dismount';side:number;duration:number}|undefined,
     driver?:()=>{id:string;speed:number;steer:number;crank?:number;weave?:Actor['weave']}|undefined,
-    ridingLocal?:()=>boolean,exitRide?:()=>void,
+    ridingLocal?:()=>boolean,exitRide?:()=>void,spillRide?:(id:string)=>void,
     // Room vehicles and passengers are projected on the existing world.
     // Relinquish a local motor before another driver borrows its body.
     yieldVehicle?:(id:string)=>boolean,passengerChanged?:()=>void,
@@ -3200,12 +3221,13 @@ export class World{
         // positions. A blocked rider stays aboard and regains control.
         if(a.weave&&losingBalance(a.weave,v.roll)){
           delete a.sway;delete a.weave
-          if(!this.movement&&!s.collection?.train.length&&Math.abs(v.speed)>3)this.off(true)
+          if(!motor&&!s.collection?.train.length&&Math.abs(v.speed)>3)this.off(true)
         }
       }else if(a.seated&&!a.transition&&s.vehicles[a.seated.host]?.service){
         const point=this.seats.resolve(a.seated.slot)!
         a.p=point.p;a.seated.yaw=point.yaw
       }else if(!a.seated&&!a.transition)a.p=p.foot()
+      if(motor&&!guest)this.checkRider(motor)
       if(!guest&&!a.seated&&!a.transition&&!a.righting&&!a.riding&&a.grounded&&s.tick%200===0&&!p.waterAt(a.p)&&p.canStand(a.p))s.lastSafe=this.view
       // A low vehicle can be on a valid lower deck. Height alone must
       // never eject its driver or send the vehicle home.

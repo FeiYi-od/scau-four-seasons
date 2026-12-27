@@ -255,6 +255,15 @@ async function run(){
      for(const print of prints[0])print.visible=false
    }
  }
+ // The ordinary world has validated a moving dismount on both sides
+ // and now owns the rider and bike. Do not start a second exit animation.
+ function spillRide(id:string){
+   if(s.vehicleId!==id||s.rear||s.trip||!s.ride)return
+   s.ride=false;s.p.sit=0;s.car.weave=undefined
+   s.p.stride.reset()
+   parking.giveBack(id)
+   presentation.reset()
+ }
  function yieldVehicle(id:string){
    if(s.vehicleId===id&&s.onBoard){
      if(s.trip?s.trip.enter:s.ride)s.interact()
@@ -264,7 +273,7 @@ async function run(){
    return true
  }
  const vehicleMesh=(id:string)=>s.vehicleId===id?car.root:undefined
- return {game:()=>s,resumeRide:()=>parking.resumeRide(),coast,campusFrame,actorVisible,yieldVehicle,vehicleMesh,peers:peerContacts(clips),portrait:actors[0].skin.base,avatar:motion.avatar,camera,input,step,frame:(dt:number,phase?:number)=>{draw(dt,paused?undefined:phase);frames++},restart,settle:()=>presentation.reset()}
+ return {game:()=>s,resumeRide:()=>parking.resumeRide(),coast,campusFrame,actorVisible,spillRide,yieldVehicle,vehicleMesh,peers:peerContacts(clips),portrait:actors[0].skin.base,avatar:motion.avatar,camera,input,step,frame:(dt:number,phase?:number)=>{draw(dt,paused?undefined:phase);frames++},restart,settle:()=>presentation.reset()}
 }
 return run()
 }

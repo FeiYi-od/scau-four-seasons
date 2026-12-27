@@ -122,7 +122,7 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    },
    ridingLocal:()=>runtime.game().onBoard,
    exitRide:()=>{const s=runtime.game();if(s.trip?s.trip.enter:s.ride)s.interact()},
-   yieldVehicle:runtime.yieldVehicle,passengerChanged:alignSeat,restored:reset,
+   yieldVehicle:runtime.yieldVehicle,spillRide:runtime.spillRide,passengerChanged:alignSeat,restored:reset,
    look(yaw,pitch){input.yaw=wave(yaw+Math.PI);input.pitch=-pitch;input.lastLook=runtime.game().time},
    handsBusy:()=>{
    const s=runtime.game()
