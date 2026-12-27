@@ -36,6 +36,13 @@ export async function cleanShot(page,path){
   await page.screenshot({path,animations:'disabled'})
 }
 
+// Rejected draws can be logged at warning level while the UI and game
+// continue normally. Collapse the per-context prefix on repeated warnings.
+export function rejectedDraw(message){
+  if(/GL_INVALID_(OPERATION|ENUM|VALUE|FRAMEBUFFER_OPERATION)|GL_OUT_OF_MEMORY|WebGLProgram: Shader Error|WebGL: INVALID_/i.test(message))
+    return message.replace(/\[\.WebGL-[^\]]*\]\s*/,'').slice(0,240)
+}
+
 // A captured scene has no requestAnimationFrame loop. Finish the same
 // terrain handover a real player sees before sending pointer input.
 // Each frame is zero simulated ticks so it cannot accelerate the test.

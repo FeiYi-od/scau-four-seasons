@@ -382,7 +382,12 @@ export class Controls{
             this.onAction('pace:'+pace)
           }
           break
-        case 'KeyB':if(this.soccer('reset'))break;this.onAction(w.state.badminton||w.actor.racket?'smash':w.actor.riding?'bell':'serve');break
+        case 'KeyB':
+          if(this.soccer('reset'))break
+          if(w.state.badminton||w.actor.racket)this.onAction('smash')
+          else if(w.actor.riding)this.onAction('bell')
+          else this.recallItem()
+          break
         case 'KeyR':if(this.soccer('through'))break;this.onAction(w.actor.device?'device-alt':w.state.badminton||w.actor.racket?'net-drop':'rotate');break
         case 'KeyY':
           if(w.actor.riding&&w.state.collection?.train.length)this.onAction('unhook')
@@ -429,6 +434,12 @@ export class Controls{
     const court=w.courtPartner
     if(court)this.onAction('badminton:'+court.id)
     else if(!this.soccer('use'))this.onAction('use')
+  }
+  // A shared key only recalls equipment inside an active challenge.
+  // Otherwise B beside a car produces a basketball warning on an empty street.
+  private recallItem(){
+    const game=this.w.challenge
+    if(game?.item&&(!game.zone||this.w.inside(game.zone)))this.onAction('serve')
   }
   private alternate(){
     if(this.onRoomRide?.())return
@@ -493,7 +504,7 @@ export class Controls{
     if(p.hit('down')&&a.held){this.onAction('drop');return}
     if(p.hit('y')){this.onAction('use');return}
     if(!a.held){
-      if(p.hit('a')||p.hit('left'))this.onAction('serve')
+      if(p.hit('a')||p.hit('left'))this.recallItem()
       return
     }
     if(p.hit('x'))this.chargePad('x')
@@ -627,7 +638,7 @@ export class Controls{
     if(a.transition||a.seated)return
     if(p.hit('right'))this.alternate()
     if(p.hit('down'))this.onAction(a.held?'drop':'lift')
-    if(p.hit('left')&&!this.soccer('practice')&&this.w.challenge?.item)this.onAction('serve')
+    if(p.hit('left')&&!this.soccer('practice'))this.recallItem()
     if(p.hit('ls')&&!a.water?.swimming)this.onAction('crouch')
     if(p.hit('x')){
       if(a.tether&&!a.grounded)this.transfer()

@@ -4,7 +4,7 @@ import assert from 'node:assert/strict'
 import {readFileSync} from 'node:fs'
 import {test} from 'node:test'
 import {gunzipSync} from 'node:zlib'
-import {Scene,SkinnedMesh,Vector3,type Object3D} from 'three'
+import {Mesh,Scene,SkinnedMesh,Vector3,type Object3D} from 'three'
 import kit from '../content/packs/campus.kit.json'
 import people from '../content/packs/campus.people.json'
 import {Wardrobe} from '../src/app/wardrobe'
@@ -102,8 +102,11 @@ test('portrait / a dressed runner survives warm-up, changes team kit and returns
     let prepared:SkinnedMesh|undefined
     view.warm([r],(stage,map)=>{
       prepared=face(stage)
+      const hair=stage.getObjectByName('atelier-hair')
+      assert(hair instanceof Mesh)
       warmParticipantShadows(stage,map,scene,pass=>{
         assert.ok(pass.children.some(o=>o instanceof SkinnedMesh&&o.geometry===prepared!.geometry))
+        assert.ok(pass.children.some(o=>o instanceof Mesh&&!(o instanceof SkinnedMesh)&&o.geometry===hair.geometry))
       })
     })
     assert.ok(prepared)

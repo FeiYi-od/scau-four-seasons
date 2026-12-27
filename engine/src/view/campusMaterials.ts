@@ -20,6 +20,7 @@ import {distantShadow} from './lighting/skyline'
 import {imprint} from './lighting/imprint'
 import {street} from './lighting/streetShader'
 import {rainUniforms} from './precipitation'
+import {brushVertex} from './brushMaterial'
 import {beamVertex,beamFragment} from './vehicleBeam'
 
 export const vertex=/*glsl*/`
@@ -33,6 +34,7 @@ attribute vec4 ink;
 varying vec4 paint;
 varying vec3 point,relative;
 uniform vec3 sunDir;
+${brushVertex}
 void main(){
   paint=ink;
   #ifndef LABEL
@@ -54,6 +56,11 @@ ${latheVertex}
   // before uploading the chunk transform. Multiplying P*V first loses
   // the depth difference between millimetre grout and a distant tread.
   vec4 view=modelViewMatrix*localPoint;
+  #if defined(STREET_BRUSH) && !defined(USE_INSTANCING)
+    vec3 yieldOffset=pressFoliage(point);
+    point+=yieldOffset;
+    view.xyz+=mat3(viewMatrix)*yieldOffset;
+  #endif
   relative=view.xyz*mat3(viewMatrix);
   ${beamVertex}
   #if defined(USE_SHADOWMAP) && NUM_DIR_LIGHT_SHADOWS > 0

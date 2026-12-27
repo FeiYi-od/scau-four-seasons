@@ -51,7 +51,7 @@ function setup(t:TestContext){
   const d=controller()
   let pads:PadDevice[]=[d]
   const win=new EventTarget()
-  const globals={window:win,document:Object.assign(new EventTarget(),{hasFocus:()=>true}),navigator:{getGamepads:()=>pads}}
+  const globals={window:win,HTMLElement:class {},document:Object.assign(new EventTarget(),{hasFocus:()=>true}),navigator:{getGamepads:()=>pads}}
   for(const [name,value] of Object.entries(globals)){
     const original=Object.getOwnPropertyDescriptor(globalThis,name)
     Object.defineProperty(globalThis,name,{value,configurable:true})
@@ -92,6 +92,23 @@ test('empty hands / buffered inputs are distinct and a context change drops pend
   assert.equal(log.filter(e=>e.type==='melee').length,1)
 })
 
+test('B recalls equipment only during play, with the bell and racket still taking priority',t=>{
+  const {actor,world,actions,tap}=setup(t)
+  const key=()=>window.dispatchEvent(Object.assign(new Event('keydown'),{code:'KeyB'}))
+  key()
+  assert.deepEqual(actions,[])
+  let onCourt=false
+  Object.assign(world,{challenge:{item:'basket',zone:'court'},inside:(zone:string)=>onCourt&&zone==='court'})
+  Object.assign(world.state,{challenge:{}})
+  key();tap('a')
+  assert.deepEqual(actions,[])
+  onCourt=true
+  key();tap('a')
+  assert.deepEqual(actions,['serve','serve'])
+  actor.riding='bike';key()
+  actor.riding='';Object.assign(actor,{racket:'racket'});key()
+  assert.deepEqual(actions,['serve','serve','bell','smash'])
+})
 test('live controls route GTA-style actions through normal commands without keyboard events',t=>{
   const {d,actor,view,frame,press,actions,log,c,setPads}=setup(t)
   d.axes=[0,-1,.65,-.5]

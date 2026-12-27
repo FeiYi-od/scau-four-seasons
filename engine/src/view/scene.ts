@@ -26,12 +26,13 @@ import {clamp,wave,forward,right,vadd,delta,dot,dist,plane,zero,mul} from '../ke
 import {G,HZ,type TravelState} from '../kernel/protocol'
 import {landingBrace} from './landing'
 import {Journey} from './journey'
+import {FirstUse} from './firstUse'
 import type {Transit} from './transit'
 import {frameHandset} from './handsetFrame'
 import {Presentation} from './presentation'
 import {profileDraws} from './drawProfile'
-import {mountLayer,type Layer} from './layers'
-import {createAvatar} from './avatar'
+import {maskExterior,mountLayer,type Layer} from './layers'
+import {createAvatar,type AvatarFrame} from './avatar'
 import {studentPattern,studentPrograms} from './playerPortrait'
 import {EquipmentDraw} from './equipmentDraw'
 import {equipmentOffer,OfferEye,receiveOffer} from './equipmentOffer'
@@ -135,6 +136,15 @@ export class View{
   private badminton:BadmintonView
   readonly wardrobe:Wardrobe
   player:ReturnType<typeof createAvatar>
+  movementPlayer?:ReturnType<typeof createAvatar>
+  /** Keep the world-space item, pickup and water frame on the visible skeleton. */
+  movementPose?:(frame:AvatarFrame,origin:Vec)=>void
+  movementBlend?:(dt:number,campus:boolean)=>void
+  movementLens=false
+  movementSeatView?:{yaw:number;room:number}
+  private campusCamera=false
+  /** The movement controller owns the visible body, including its display and lens. */
+  get activePlayer(){return this.movementPlayer??this.player}
   private readonly footing:Footing
   private shared?:FleetViews<Binding>
   private vehicleDetails?:VehicleDetails
@@ -163,6 +173,7 @@ export class View{
   phone=false
   suspended=false
   readonly journey=new Journey()
+  private readonly firstUse:FirstUse
   transit?:Transit
   handset=0
   handsetEdge?:number
@@ -250,7 +261,7 @@ export class View{
   private witness?:{eye:Vec;target:Vec;fov:number}
   // Use the real lights, colour space and program cache. No hidden scene
   // draw, temporary framebuffer or per-program wait in the game loop.
-  private warmPrograms(objects:T.Object3D,textures=true){
+  warmPrograms(objects:T.Object3D,textures=true){
     const renderer=this.renderer,previous=renderer.getRenderTarget()
     const face=renderer.getActiveCubeFace(),level=renderer.getActiveMipmapLevel()
     try{
@@ -269,7 +280,7 @@ export class View{
   }
   // Start nearby performances behind the arrival screen. Club equipment
   // and the shared base skin need no external character assets.
-  warmApproach(){
+  async warmApproach(cover:AbortSignal){
     const jobs:Promise<unknown>[]=[]
     if(this.shared)jobs.push(this.shared.prepareApproach(mesh=>this.warmPrograms(mesh,false)))
     // The chase camera sees water on boarding and fades the existing
@@ -277,7 +288,9 @@ export class View{
     const prepare=(mesh:T.Object3D)=>{jobs.push(this.warmPrograms(mesh,false))}
     if(this.water?.surface)prepare(this.water.surface)
     this.shuttle.prepareApproach(prepare)
-    return Promise.all(jobs)
+    this.pitch.prepare(prepare,id=>this.bindings.get(id)?.mesh)
+    await Promise.all(jobs)
+    await this.firstUse.opening(cover)
   }
   warmCast(){
     // Start the shared depth probe behind the loading screen. Its first
@@ -350,6 +363,7 @@ export class View{
     const info=gl.getExtension('WEBGL_debug_renderer_info')
     this.software=!!info&&/swiftshader|llvmpipe|software rasterizer/i.test(gl.getParameter(info.UNMASKED_RENDERER_WEBGL))
     const renderer=this.renderer=new T.WebGLRenderer({canvas,context:gl,alpha:false,powerPreference:'high-performance'})
+    this.firstUse=new FirstUse(renderer)
     this.scale=this.software?.72:1
     renderer.shadowMap.enabled=!this.software;renderer.shadowMap.type=T.PCFShadowMap
     renderer.toneMapping=T.ACESFilmicToneMapping;renderer.toneMappingExposure=1.10
@@ -575,7 +589,7 @@ export class View{
         this.contactShadow(b.shadow,pos,id,(x+(y-x)*turn)*1.76,z*1.63,(y+(x*.56-y)*turn)/2,vehicle?.yaw??new T.Euler().setFromQuaternion(mesh.quaternion,'YXZ').y)
       }
     }
-    if(this.movement||pitchCamera){
+    if(this.movement&&!this.movementPose||pitchCamera){
       // The room masks the campus body for the duration of a match.
       // Leave its visibility intact so exit and reconnection restore it.
       if(this.movement)this.player.root.visible=this.shade.visible=false
@@ -732,25 +746,30 @@ export class View{
       charge:sample.charge,release:sample.release,steer:sample.steer,pitch:sample.pitch,carry,ride,
       held:onlineTray?{round:false,takeaway:true,id:'room.supper',mass:.78,halfWidth:.098,halfHeight:.092,halfDepth:.07}:held?{...{id:held.id,mass:held.body?.mass},takeaway:held.view?.kind==='takeaway',round:!size,halfWidth:size?size[0]/2:radius,
         halfHeight:size?size[1]/2:radius,halfDepth:size?size[2]/2:radius,
+        // Visible surfaces differ from the full-height collision hull.
+        ledge:this.movement&&size?(held.view?.kind==='bench'?size[1]/2-.063:
+          held.view?.kind==='case'?size[1]*.199:undefined):undefined,
+        slots:!!this.movement&&held.view?.kind==='crate',
         turn:new T.Euler().setFromQuaternion(this.bindings.get(held.id)!.mesh.quaternion,'YXZ').y-angle}:null})
     const guest=this.sharedRoom?.rides?.local(playerFrame)
     if(guest){
       root.position.fromArray(guest.p)
       root.rotation.set(guest.pitch,guest.yaw,guest.roll,'YXZ')
     }
-    this.player.update(playerFrame)
+    if(this.movementPose)this.movementPose(playerFrame,a.p)
+    else this.player.update(playerFrame)
     this.badminton.update(s.badminton,a,s.tick,dt,root,s.benchReturn)
     this.ragdolls.update(s,dt,{root,rig:this.player.rig})
     this.shuttle.update(s,dt,this.bindings,this.transit)
     this.tow?.update(s,dt,this.bindings)
     this.pitch.update(s)
-    const rig=this.player.rig
+    const rig=this.activePlayer.rig
     this.draw.follow(acquisition,s,this.bindings,root,rig)
     const centreX=carry?(size?rig.handL.position.x+rig.handR.position.x:carry[0])*.5:0
     this.cargoCentre.move(clamp(centreX,-.12,.12),23,dt)
     if(a.helmet&&!ride&&!cartBody&&!this.player.personalHelmet())this.player.rig.helmet.visible=true
     const ragdollPelvis=this.ragdolls.playerPivot()
-    if(!a.water?.swimming&&(!vehicle||pushing||contact<.7)){
+    if(!this.movement&&!a.water?.swimming&&(!vehicle||pushing||contact<.7)){
       this.contactShadow(this.shade,ragdollPelvis??a.p,'player',1.12,.89,0,angle)
       if(!ragdollPelvis&&this.player.soles.some(c=>c.valid))this.shade.material.opacity*=.72
     }else this.shade.visible=false
@@ -829,7 +848,8 @@ export class View{
     const profileSeat=windowSide?ease(clamp((sample?.stage??1)/.52)):0
     // A held rear view must not turn the actor, steering or aim.
     const rearView=this.lookBehind&&!t&&!seat&&!a.held&&!a.tether&&!a.flight&&!this.phone&&!this.cinema
-    const yaw=rearView?(vehicle?.yaw??a.yaw)+Math.PI:a.yaw+this.ahead+this.doorYaw.x+place*.855+this.bikeAngle.x+flank*(vehicle?.cartSeat?.726:.562)+windowSide*1.26*profileSeat
+    const yaw=rearView?(vehicle?.yaw??a.yaw)+Math.PI:a.yaw+this.ahead+this.doorYaw.x+place*.855+this.bikeAngle.x+flank*(vehicle?.cartSeat?.726:.562)+windowSide*1.26*profileSeat+
+      (seat&&!this.first?this.movementSeatView?.yaw??0:0)
     const pitch=basePitch+door*(-.055-basePitch)+frame*(-.224-basePitch)
     const f=forward(yaw,pitch),side=right(yaw)
     // Ease round the shoulder only at arm's length. Frame both silhouettes
@@ -939,7 +959,7 @@ export class View{
     const shift=opening+matchFrame*(portrait?.76:1.15)+focus*((.738-.232*narrow)*focusSide-opening)
     // Blend crouch, sit and saddle height through the transfer. Use the
     // animated head for near views, damp only small footstep motion.
-    const head=vector(this.player.rig.head.position.toArray()).applyQuaternion(this.player.root.quaternion)
+    const head=vector(this.activePlayer.rig.head.position.toArray()).applyQuaternion(this.player.root.quaternion)
     const eyeHeight=head.y+.054
     const lowPose=crouchDepth(a)
     const basket=vehicle?.cartSeat?cart:0
@@ -1082,7 +1102,8 @@ export class View{
     // Keep a small reserve inside the swept distance. A seam can vary by a
     // centimetre between two adjoining slabs. Smooth that noise equally in
     // both directions while a real obstacle still shortens the arm at once.
-    const target=Math.max(0,max-.024*clamp((d-max)/.16))
+    const ahead=seat&&!this.first?this.movementSeatView?.room??Infinity:Infinity
+    const target=Math.min(ahead,Math.max(0,max-.024*clamp((d-max)/.16)))
     this.camD=Math.min(max,this.camD+(target-this.camD)*factor)
     const filming=this.cinema&&!this.first&&!t&&!this.phone&&!this.suspended&&!this.transit?.active&&!this.witness&&!this.orbit
     this.nearWall=!filming&&this.camD<(this.nearWall?1.13:.82)
@@ -1102,7 +1123,7 @@ export class View{
     // Descending rotates the entire cockpit. Treating the bank as a
     // manual downward glance would pull the eye in front of short grips.
     const tilt=clamp((-a.pitch-.12)/1.13),low=tilt*(.84+.16*tilt*(3-2*tilt))
-    const hands=this.player.rig
+    const hands=this.activePlayer.rig
     const dribble=a.dribble,cycle=dribble?.cycle
     // Frame the occupied side and the whole rebound. The ball's changing
     // height must never drive the lens once a run is underway.
@@ -1114,13 +1135,13 @@ export class View{
     if(cycle&&dribble.mode==='auto'&&!dribble.pending)
       palm+=(dribble.side-palm)*ease(clamp((cycle.phase-.92)/.08))
     this.bounceSide.move(palm,this.reducedMotion?11:15,dt)
-    const bounce=this.bounceView.x*(1-this.player.swimming)*tracking
+    const bounce=this.bounceView.x*(1-this.activePlayer.swimming)*tracking
     const liftHeight=(hands.handL.position.y+hands.handR.position.y)*.5+.57*lowPose
     this.handHeight.move(clamp((liftHeight-1.18)/.49),33,dt)
     const elevation=this.handHeight.x
     this.handCentre.move(clamp((hands.handL.position.x+hands.handR.position.x)*.33,-.136,.136),24,dt)
     const armBias=this.handCentre.x
-    const swim=this.player.swimming
+    const swim=this.activePlayer.swimming
     // Water raises the occupied hands to the surface. A shorter downward
     // glance keeps a carried object below the horizon and the lift in view.
     const cradle=.128+(.271+.035*(1-narrow)+.081*narrow*(1-lowPose))*(1-elevation)
@@ -1144,7 +1165,7 @@ export class View{
     const cradlePitch=handPitch*carry+(!a.held?(restPitch-handPitch)*accepting:0)
     const lower=(ride*(cabin?.125:bars)+.044*sit+cradlePitch+.137*swim*(1-carry))*(1-low)
     const angle=first?Math.max(-1.49,pitch-lower):orbitPitch+.064-.044*dive-(cabin?.043*ride:0)
-    const wet=first?this.player.diving*carry*narrow:0
+    const wet=first?this.activePlayer.diving*carry*narrow:0
     let fov=(portrait?67:54)+(first?13+ride*(14+10.8*narrow+4*slope+(4.7+2.8*narrow)*climb)+carry*(20+4*narrow)+2*(1-ride)*(1-carry):2)+Math.abs(speed)*ride*.58
     fov+=6.5*matchFrame
     if(first)fov+=9*cart*(1-narrow)
@@ -1198,7 +1219,7 @@ export class View{
       // Follow the physical support, not the existence of a transition.
       // At handoff the head is still absorbing the previous step. Switching
       // straight to the walking weight there jerks the eye back up.
-      const supported=clamp((ride+sit+this.player.swimming)*1.58)
+      const supported=clamp((ride+sit+this.activePlayer.swimming)*1.58)
       const follow=.24+.67*Math.max(lowPose,supported*supported*(3-2*supported))
       const back=(.207+.115*narrow)*ride+(.254+.014*narrow)*carry
       const heading=forward(vehicle?.yaw??yaw)
@@ -1265,7 +1286,7 @@ export class View{
         // rolls over into a dive, including when carrying an object.
         const floating=Math.max(pos[1],Math.min(a.water.level+.102,a.p[1]+1.61))
         const swimming=a.p[1]+eyeHeight+.007+.017*low
-        pos[1]=floating+this.player.diving*(swimming-floating)+wet*(.054-.076*elevation)
+        pos[1]=floating+this.activePlayer.diving*(swimming-floating)+wet*(.054-.076*elevation)
         // Track the supported grip, excluding a paddling arm from framing
         // so a sweeping hand cannot move the camera across the face.
         const lateral=(pos[0]-a.p[0])*transverse[0]+(pos[2]-a.p[2])*transverse[2]
@@ -1300,7 +1321,7 @@ export class View{
       // Reserve space below the frame during the two-handed approach.
       // This only moves the eye forward. The projection and ray stay put.
       const rim=inspect?(long?.341:.246)*Math.sqrt(clamp(toy?carry*(1-toy.lift):accepting)):0
-      this.player.fitEye(vector(pos),cam.quaternion,fov*Math.PI/360+rim,seatUp).toArray(pos)
+      this.activePlayer.fitEye(vector(pos),cam.quaternion,fov*Math.PI/360+rim,seatUp).toArray(pos)
       // Retain a safe eye point when the player looks around a pillar.
       const clip=w.physics.castCamera(pivot,pos,.115,skip)
       if(clip){
@@ -1315,7 +1336,7 @@ export class View{
       const {eye,target,fov}=this.witness
       cam.position.fromArray(eye);cam.lookAt(...target)
       cam.fov=fov;cam.updateProjectionMatrix()
-      this.player.firstPerson(false);cam.updateMatrixWorld()
+      this.activePlayer.firstPerson(false);cam.updateMatrixWorld()
       return
     }
     if(this.orbit){
@@ -1331,7 +1352,7 @@ export class View{
       cam.position.fromArray(obstruction?vadd(aim,delta(behind,aim),Math.max(0,obstruction.distance-.03)/dist(aim,behind)):behind)
       cam.lookAt(...aim)
       cam.fov=46;cam.updateProjectionMatrix()
-      this.player.firstPerson(false);cam.updateMatrixWorld()
+      this.activePlayer.firstPerson(false);cam.updateMatrixWorld()
       return
     }
     if(filming){
@@ -1339,7 +1360,7 @@ export class View{
       const center:Vec=[pivot[0],pivot[1]-(cabin?.48:id?.3:.36),pivot[2]]
       this.roadShot.frame(w,cam,center,vehicle?.yaw??a.yaw,id||'player',scale,
         vehicle?.speed??Math.hypot(a.v[0],a.v[2]),skip,dt,this.reducedMotion,turning)
-      this.player.firstPerson(false);return
+      this.activePlayer.firstPerson(false);return
     }else this.roadShot.reset()
     fov=this.singlesLens.frame(cam,fov,s.badminton,a,first,dt)
     if(toy)fov-=first?12*toy.lift:(this.reducedMotion?0:8.6*focus+tight*(1-focus)*(4.15-16.1*narrow))
@@ -1347,8 +1368,8 @@ export class View{
     if(Math.abs(fov-cam.fov)>.08){cam.fov=fov;cam.updateProjectionMatrix()}
     // A collision can shorten the boom after the pose was sampled.
     // Never flash a second display for one frame on entering a doorway.
-    if(first)this.player.rig.phone.visible=false
-    this.player.firstPerson(first)
+    if(first)this.activePlayer.rig.phone.visible=false
+    this.activePlayer.firstPerson(first)
     cam.updateMatrixWorld()
   }
   private diagnostics(){
@@ -1372,12 +1393,14 @@ export class View{
   private get contactShading(){
     return !this.water?.throughWater&&this.detail&&this.scale>.74&&!!this.finish
   }
-  sharedRoom?:Pick<import('../online/stage').RoomStage,'draw'|'mask'|'carry'|'resident'|'onPitch'|'pitchCamera'|'moving'|'exchangeYaw'|'rides'>
+  sharedRoom?:Pick<import('../online/stage').RoomStage,'draw'|'mask'|'carry'|'resident'|'onPitch'|'pitchCamera'|'moving'|'exchangeYaw'|'rides'|'courtWarming'>
   private renderScene(){
     const visible=this.player.root.visible
     if(this.arcade.hidePlayer)this.player.root.visible=false
-    const restore=this.sharedRoom?.mask([this.player.root,this.shade,...this.shoeShades])
+    const room=this.layer?.enclosure?.(this.camera.position)
+    const restore=this.sharedRoom?.mask([this.player.root,this.shade,...this.shoeShades],room?.courts)
     const auto=this.scene.matrixWorldAutoUpdate
+    const reset=room&&maskExterior(this.scene,room,this.bindings.values())
     try{
       this.shuttle.cover(this.w.state,this.bindings)
       // Three normally descends through every hidden parking slot,
@@ -1393,7 +1416,7 @@ export class View{
       if(this.water?.throughWater)this.water.render(this.renderer,this.camera)
       else if(this.finish)this.finish.render(this.renderer,this.scene,this.camera,this.contactShading,this.sky)
       else this.renderer.render(this.scene,this.camera)
-    }finally{this.scene.matrixWorldAutoUpdate=auto;this.shuttle.restore();restore?.();this.player.root.visible=visible}
+    }finally{reset?.();this.scene.matrixWorldAutoUpdate=auto;this.shuttle.restore();restore?.();this.player.root.visible=visible}
   }
   /** Project the physical launch axis after gravity, at a maximum of
    * 350 ms. An intervening wall shortens this reference, never the shot. */
@@ -1424,8 +1447,13 @@ export class View{
   frame(dt:number,fraction=1){
     const w=this.w,s=this.presentation.at(fraction)
     const staging=this.journey.sample(w.actor.p,(at,cover)=>{
+      const hall=this.layer?.enclosure?.(vector(at))
       const pitch=this.sharedRoom?.onPitch&&w.football.nearby()
-      return this.landscape?.prepareArrival(at,cover,pitch?objects=>this.warmPrograms(objects,false):undefined)
+      const terrain=this.landscape?.prepareArrival(at,cover,pitch?objects=>this.warmPrograms(objects,false):undefined)
+      // Use the existing interruptible journey. A cancellation, a stale
+      // destination or a slow device cannot hold the world indefinitely.
+      if(!hall)return terrain
+      return Promise.all([terrain,this.warmPrograms(hall.shell),this.badminton.approach(at),this.sharedRoom?.courtWarming])
     })
     const canvas=this.renderer.domElement
     if(staging!==canvas.hasAttribute('aria-busy')){
@@ -1454,19 +1482,37 @@ export class View{
     const pitchCamera=this.sharedRoom?.pitchCamera&&!staging&&!flight?.active&&!this.witness&&!this.orbit&&
       !s.actor.held&&!s.actor.device&&!s.actor.transition&&!s.actor.riding&&!this.phone&&!this.album.pending
     this.updatePose(dt,s,pitchCamera)
-    if(this.movement)this.movement(dt,fraction)
-    else if(pitchCamera)this.landscape?.focus(s.actor.p,0)
-    else this.updateCamera(dt,s)
+    if(this.movement&&(!this.movementPose||this.movementLens)){
+      // The campus collision camera can temporarily hide the face at a
+      // wall. Release that override even when the explicit view did not
+      // switch while the item was put away.
+      if(this.campusCamera){
+        this.nearWall=false
+        this.activePlayer.firstPerson(this.first&&this.phoneLens?.side!=='selfie')
+        this.campusCamera=false
+      }
+      this.movement(dt,fraction)
+    }else if(pitchCamera)this.landscape?.focus(s.actor.p,0)
+    else{
+      this.updateCamera(dt,s)
+      this.campusCamera=!!this.movement
+    }
+    if(!pitchCamera&&!this.witness&&!this.orbit)this.movementBlend?.(dt,this.campusCamera)
     if(s.parcel&&!this.delivery)this.scene.add((this.delivery=new DeliveryView()).root)
     this.delivery?.frame(s,dt)
     this.conversation.frame(w,s,this.camera,dt,
       !this.first&&!this.nearWall&&!this.phone&&!this.witness&&!this.orbit&&!this.reducedMotion&&!staging)
-    if(staging){frameHandset(this.camera,0,0);return}
+    if(staging){this.firstUse.coveredFrame();frameHandset(this.camera,0,0);return}
     const pending=this.album.pending,device=w.actor.device
+    const cameraHand=this.movementPlayer?.rig.phone
+    const sensor=this.phoneLens&&cameraHand?.visible?
+      cameraHand.localToWorld(new T.Vector3(0,.064,.009)).toArray() as Vec:undefined
+    if(this.phoneLens&&cameraHand)cameraHand.visible=false
     const mobile=this.phoneLens&&!pending&&!flight?.active?phoneFrame(w,this.phoneLens,
-      this.player.rig.head.getWorldPosition(new T.Vector3()).toArray() as Vec,this.player.root.rotation.y,this.camera.aspect):undefined
+      this.activePlayer.rig.head.getWorldPosition(new T.Vector3()).toArray() as Vec,
+      this.movementPlayer?(w.actor.facing?.yaw??w.actor.yaw):this.player.root.rotation.y,this.camera.aspect,sensor):undefined
     const selfie=!!mobile&&this.phoneLens?.side==='selfie'
-    if(selfie)this.player.firstPerson(false)
+    if(selfie)this.activePlayer.firstPerson(false)
     const lens=flight?.active?undefined:pending??mobile??(device?.kind==='camera'&&device.lift>.87&&device.raised&&!this.phone&&!this.witness&&!this.orbit?
       optic(w.physics,w.defs.get(device.id)!,reading(w.state,device.id).zoom):undefined)
     this.looking=!!lens
@@ -1491,7 +1537,7 @@ export class View{
       const cable=primary&&wrist(primary)===hand?primary:second
       let line=this.cables[hand]
       if(cable&&!line){
-        const sleeve=hand==='left'?this.player.rig.sleeveL:this.player.rig.sleeveR
+        const sleeve=hand==='left'?this.activePlayer.rig.sleeveL:this.activePlayer.rig.sleeveR
         line=this.cables[hand]=new Filament(sleeve.getObjectByName('line-outlet')!)
         line.root.userData.hand=hand
         this.scene.add(line.root)
@@ -1537,7 +1583,7 @@ export class View{
     this.aim(dt,this.holding,this.assist)
     this.diagnostics()
     if(lens){
-      const subject=this.player.root,visible=subject.visible,id=pending?.device??device?.id
+      const subject=this.activePlayer.root,visible=subject.visible,id=pending?.device??device?.id
       const body=id?this.bindings.get(id)?.mesh:undefined,shown=body?.visible
       const off=mobile&&device?.offhand?this.bindings.get(device.offhand.id)?.mesh:undefined,other=off?.visible
       subject.visible=selfie

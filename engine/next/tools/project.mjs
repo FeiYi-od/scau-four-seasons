@@ -3,6 +3,7 @@
 // Explicit allowlist: never publish workbench character meshes or raw captures.
 import {readFileSync,writeFileSync,readdirSync,mkdirSync} from 'node:fs'
 import {createHash} from 'node:crypto'
+import {gzipSync} from 'node:zlib'
 import {join} from 'node:path'
 export async function stage(out,artifacts){
  const web='local/v15/web/',models='local/v15/rebind/'
@@ -20,7 +21,8 @@ export async function stage(out,artifacts){
  }
  for(const file of ['joints.wasm','motions.bin','motions.json'])put(file,readFileSync('next/data/'+file))
  for(const file of ['car.glb','car-binding.json','car-NOTICE.txt'])put(file,readFileSync(models+file))
- for(const file of ['apron.json','clearance.json'])put(file,readFileSync(web+file))
+ put('apron.json',readFileSync(web+'apron.json'))
+ put('clearance.json.gz',gzipSync(readFileSync(web+'clearance.json'),{level:9}))
  copy(web+'fx/','fx/')
  copy(web+'licenses/','licenses/')
  copy('next/licenses/','licenses/')

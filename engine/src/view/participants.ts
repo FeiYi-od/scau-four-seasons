@@ -7,7 +7,7 @@ import {BackSide,Bone,BufferGeometry,Float32BufferAttribute,Group,Light,Matrix4,
 import type {Vec,Entity} from '../content/schema'
 import type {Cage} from './atelier/cage'
 import type {HeadParts} from './atelier/shapesWire'
-import {PortraitRack,coveredByHair,portraitRig,type Looks} from './residentPortrait'
+import {PortraitRack,coveredByHair,portraitRig,teamSlots,type Looks,type ResidentArrivals} from './residentPortrait'
 import {clamp,wave} from '../kernel/math'
 import {HZ} from '../kernel/protocol'
 import type {Lace} from '../systems/story/lace'
@@ -299,6 +299,10 @@ export function warmParticipantShadows(objects:Group,map:Texture,scene:Scene,com
   // A morph-enabled, skinned shadow is a distinct shader variant.
   const face=objects.getObjectByName('atelier-face')
   if(face instanceof SkinnedMesh)pass.add(new SkinnedMesh(face.geometry,plain))
+  // A haircut without morph targets uses a plain, unskinned depth pass.
+  // The shirt geometry above still has its own morph channels.
+  const hair=objects.getObjectByName('atelier-hair')
+  if(hair instanceof Mesh)pass.add(new Mesh(hair.geometry,plain))
   if(student)pass.add(new SkinnedMesh(student.shirt,cloth),new Mesh(student.hair,plain))
   const side=cloth.side,albedo=cloth.map
   try{
@@ -325,14 +329,51 @@ export class ParticipantView{
   private mounted=false
   private closed=false
   constructor(private scene:Scene,player:{rig:BodyRig},private compact:boolean,cage?:Cage,bodies?:import('../app/bodyLibrary').ModelSource,
-    defs?:ReadonlyMap<string,Entity>){
+    defs?:ReadonlyMap<string,Entity>,arrivals?:ResidentArrivals){
     this.rack=new ToyRack(defs)
-    this.portraits=new PortraitRack(cage,compact,bodies)
+    this.portraits=new PortraitRack(cage,compact,bodies,arrivals)
     this.source=player.rig.hip.parent as SkinnedMesh
   }
   private get capacity(){return this.compact?6:this.chosen.length}
+  private get sportsLimit(){return this.compact?teamSlots:this.capacity}
   private create(){return actor(this.shared??=pattern(this.source),this.rack,this.field,this.portraits)}
   collar(){return this.portraits.collar((this.shared??=pattern(this.source)).skin)}
+  approach(id:string,appearance:Looks['appearance'],distance:number,range:number){
+    if(!this.closed&&this.portraits.arrivals?.scanning&&!this.pool.has(id))
+      this.portraits.arrivals.consider(this.portraits,id,appearance,undefined,distance*distance,range)
+  }
+  private idleSlot(rows:readonly UniformRow[]){
+    if(this.pool.size<this.sportsLimit)return this.create()
+    // Travelling from another venue can leave the pool full of parked
+    // actors. Reuse those, keeping all live actors and this team's places.
+    for(const [id,slot] of this.pool)if(!slot.root.parent&&!rows.some(row=>row.id===id)){
+      this.pool.delete(id);this.reserved.delete(id)
+      return slot
+    }
+  }
+  /** Consider only future team members. After the player agrees, use one
+   * free slot per frame to bind an already finished portrait, off-scene.
+   * Never evict a live actor and never wait for the worker at kickoff. */
+  assemble(rows:readonly UniformRow[],confirmed:boolean){
+    const arrivals=this.portraits.arrivals
+    if(this.closed||!arrivals)return
+    let spare=confirmed
+    for(const row of rows){
+      const {id,appearance,overlay}=row
+      if(this.pool.has(id))continue
+      if(spare&&arrivals.ready(this.portraits,id,appearance,overlay)){
+        spare=false
+        const slot=this.idleSlot(rows)
+        if(slot){
+          slot.dress(row,false)
+          this.pool.set(id,slot)
+          this.reserved.add(id)
+          continue
+        }
+      }
+      if(arrivals.scanning)arrivals.expect(this.portraits,id,appearance,overlay)
+    }
+  }
   /** Prepare local heads, clothes and equipment. The actors stay parked and
    * do not enter the scene during this pass. */
   warm(rows:readonly (Pick<Participant,'id'|'outfit'|'toy'|'face'|'appearance'|'overlay'>&{team?:Participant['team']})[],compile:(objects:Group,map:Texture)=>void){
@@ -353,13 +394,15 @@ export class ParticipantView{
   }
   update(observer:Readonly<Vec>,tick:number,dt:number,rows:readonly Participant[]){
     if(this.closed||!rows.length&&!this.mounted)return
-    const range=this.compact?32:50,limit=this.compact&&rows.some(r=>r.sport)?9:this.capacity
+    const range=this.compact?32:50,limit=this.compact&&rows.some(r=>r.sport)?this.sportsLimit:this.capacity
     const {chosen,parked,standby}=this
     let count=0
     for(let index=0;index<rows.length;index++){
       const row=rows[index]
       const x=row.p[0]-observer[0],y=row.p[1]-observer[1],z=row.p[2]-observer[2]
       const d2=x*x+y*y+z*z
+      if(!row.sport&&d2>range**2&&this.portraits.arrivals?.scanning&&!this.pool.has(row.id))
+        this.portraits.arrivals.consider(this.portraits,row.id,row.appearance,row.overlay,d2,range)
       if(!row.sport&&d2>(range+3)**2)continue
       const live=!!this.pool.get(row.id)?.root.parent
       if(!row.sport&&!live&&d2>range**2)continue

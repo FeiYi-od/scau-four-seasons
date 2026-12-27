@@ -13,8 +13,9 @@ import {loadSources} from '../../src/content/load'
 import {surfaceFor} from '../../src/content/surface'
 import {Ground,off,dist,rot,type Box,type P} from '../src/ground'
 import {detect,stepTraverse} from '../src/traversal'
+import {arcSurvey} from './flight-audit'
 import {Person,Game} from '../src/sim'
-const output=process.env.OUTPUT||'local/v15',jump=process.argv.includes('--jump')
+const output=process.env.OUTPUT||'local/v15',jump=process.argv.includes('--jump')||process.argv.includes('--arcs')
 const sha=(s:Buffer|string)=>createHash('sha256').update(s).digest('hex')
 const fingerprint=(path:string)=>sha(readFileSync(path))
 const source=fingerprint('next/src/traversal.ts')
@@ -129,6 +130,7 @@ function supported(p:P,yaw:number){
 // this survey so both request modes sample exactly the same colliders.
 const game=jump?new Game(new Ground(data,[],[],false),undefined,undefined,false):undefined
 if(game){game.g.world.free();game.g=g}
+const survey=game&&process.argv.includes('--arcs')?arcSurvey(game):undefined
 let airborne=0,landed=0
 // Test a stable approach 48 cm out and the stop produced by Ground.slide.
 // Reject buried/occluded geometry before asking the traversal detector.
@@ -180,6 +182,7 @@ function trial(o:Sample){
     failures.push({id,view:variants[i],reason:state==='done'?'invalid landing':state,end:xyz(a),floorGap:gap})
   }
  }
+ survey?.check(id,lip,yaw,rise)
  rows[id]={tag,start:xyz(p),touch:xyz(tight),yaw:+yaw.toFixed(6),rise:+rise.toFixed(4),detected,done}
 }
 try{
@@ -206,5 +209,13 @@ if(process.env.BASELINE){
  const changes=(previous:boolean)=>variants.map((_,i)=>shared.filter(k=>
     (old[k][i]!=='-')===previous&&(rows[k].detected[i]!=='-')!==previous).length)
  console.log('matched',shared.length,'gained',changes(false),'lost',changes(true))
+}
+if(survey){
+ const {cases,...totals}=survey.summary()
+ console.log('Paired running jumps',totals)
+ const data=JSON.stringify({...totals,source,physics,flight:fingerprint('next/src/flight.ts'),cases},null,1)+'\n'
+ const archive=join(output,'flight-'+sha(data).slice(0,12)+'.json')
+ if(!existsSync(archive))writeFileSync(archive,data,{flag:'wx'})
+ if(!cases.length||totals.assisted||totals.missed)process.exitCode=1
 }
 if(failures.length||!total.count)process.exitCode=1

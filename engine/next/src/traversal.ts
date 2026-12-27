@@ -18,7 +18,7 @@ export type Traverse={
   tuck?:{vy:number,entry:number,exit:number,velocity:number}
   handline?:NonNullable<ReturnType<Ground['handline']>>
   forwardTicks?:number;queuedPull?:boolean
-  lead?:number;seatFront?:number;narrow?:boolean
+  deck?:number;brace?:number;shore?:boolean;lead?:number;seatFront?:number;narrow?:boolean
   from:P;to:P;grips:[P,P];reversing?:boolean
   edge:P;hangY?:number;front:number;length:number;angle:number;initial:number
   speed:number;frame:number;travel:number;release:number;strideEnd:number;stopping?:boolean
@@ -60,6 +60,23 @@ function feet(g:Ground,p:P,angle:number,narrow=false){
 // crossing needs hands. On a low step they define the usable width.
 function contacts(g:Ground,t:Traverse){
   const dir=direction(t.angle)
+  if(t.deck!==undefined){
+    if(t.brace!==undefined&&t.kind==='ledge'){
+      for(const x of [-.124,.124]){
+        const toe=point(t.edge,t.angle,x,-.22,t.edge.y-1.20)
+        const h=g.world.castRayAndGetNormal(new R.Ray(toe,dir),.34,false)
+        if(!h||h.collider.handle!==t.brace||h.timeOfImpact<.114||Math.abs(h.normal.y)>.44)return false
+      }
+    }
+    for(const grip of t.grips){
+      const top={...grip,y:grip.y+.089}
+      const hit=g.world.castRayAndGetNormal(new R.Ray(top,down),.148,true)
+      if(!hit||hit.collider.handle!==t.deck||hit.normal.y<.75||Math.abs(hit.timeOfImpact-.089)>.027)return false
+      const forearm=point(grip,t.angle,0,-.179,grip.y+.158)
+      if(!g.clear(forearm,top,.035))return false
+    }
+    return true
+  }
   if(t.kind==='ledge'){
     // A finger-width strip can pass the hand rays but cannot support a
     // climbing shoe. Require a continuous shelf beyond both shoulders and
@@ -95,7 +112,12 @@ function contacts(g:Ground,t:Traverse){
     }
     // On a bevel the first contact is sloped. Require a vertical face
     // just below that rounding, still under the same palm, on both sides.
-    if(!face(front.y)&&!face(front.y-.035))return false
+    if(t.shore){
+      // Sample the bearing surface AND the drop. An open mesh has no
+      // vertical face but a visually submerged island must be rejected.
+      const back=floor(g,point(p,t.angle,0,.082,p.y+.10),.18)
+      if(back===undefined||Math.abs(back-p.y)>.054||floor(g,{...front,y:p.y+.066},.19)!==undefined)return false
+    }else if(!face(front.y)&&!face(front.y-.035))return false
     if(!g.clear({...front,y:p.y+.055},{...p,y:p.y+.055},.035))return false
   }
   return true
@@ -110,7 +132,9 @@ export const overTime=(u:number)=>clamp(.30+(u-.62)*(.70/.38))
 function tuckArc(t:Traverse,u:number){
   const {entry,exit,vy}=t.tuck!,{front,edge,from,length,angle,to}=t
   const near=Math.max(0,front-.228),far=t.landing?front+(t.cap??0)+.226:length
-  const top=edge.y+.062
+  // A rounded bonnet can rise above the initial touch. End at the
+  // sampled support instead of snapping up on the last simulation tick.
+  const top=(t.landing?edge.y:Math.max(edge.y,to.y))+.062
   if(u<entry){
     const k=u/entry
     // Match incoming vertical speed and finish with a level foot path.
@@ -120,7 +144,7 @@ function tuckArc(t:Traverse,u:number){
   }
   if(u<exit){
     const k=(u-entry)/(exit-entry)
-    const h=top+.036*Math.sin(Math.PI*k)-(t.landing?0:.062*smooth(k))
+    const h=top+.036*Math.sin(Math.PI*k)-(t.landing?0:(top-to.y)*smooth(k))
     return point(from,angle,0,mix(near,far,k),h)
   }
   const k=clamp((u-exit)/(1-exit))
@@ -166,7 +190,7 @@ function pathAt(t:Traverse,u:number,crossing=false):P{
   // Gather on the planted foot before the hands take load. The capsule
   // must not lift a planted shoe just because the player pressed jump.
   const start=ledge?hold:vault&&!t.airStart?.087*(1-stepWeight(edge.y-from.y)):0
-  const crest=edge.y+(vault?.045:.042)
+  const crest=(t.deck!==undefined||t.kind==='mount'?Math.max(to.y,edge.y):edge.y)+(vault?.045:.042)
   const rise=mix(y,crest,smooth((u-start)/(cross-start)))
   const high=vault?rise+.046*Math.sin(Math.PI*smooth((u-cross)/(over-cross))):rise
   const fall=vault?.752:ledge?.859:.765
@@ -208,9 +232,14 @@ function direction(angle:number){return {x:Math.sin(angle),y:0,z:Math.cos(angle)
 // horizontal platform, can support both palms. Verify the same physical
 // face at two depths on both sides of the chest, and clear air above.
 function rim(g:Ground,p:P,angle:number,handle:number){
+  return rimDepth(g,p,angle,handle,.04,.14)||rimDepth(g,p,angle,handle,.025,.076)
+}
+function rimDepth(g:Ground,p:P,angle:number,handle:number,near:number,deep:number){
   const d=direction(angle)
   for(const x of [-.165,0,.165]){
-    for(const dy of [-.04,-.14,.055]){
+    // Horizontal rails can be narrower vertically than a palm. Require
+    // two real, aligned contacts below the lip and clear air above it.
+    for(const dy of [-near,-deep,.055]){
       const q=point(p,angle,x,-.12,p.y+dy)
       const h=g.world.castRayAndGetNormal(new R.Ray(q,d),.225,true)
       if(dy>0){if(h)return false;continue}
@@ -227,6 +256,36 @@ function rimTop(g:Ground,a:P,angle:number,front:number,handle:number){
   if(!h||h.collider.handle!==handle||h.normal1.y<.71)return
   const top=h.witness1.y
   if(top>a.y&&rim(g,{...p,y:top},angle,handle))return top
+}
+// A wall skin can be set back slightly above its plinth, taper or
+// straddle a quantisation seam. A sphere grazing a vertical triangle
+// reports a sideways normal. Find the top by bracketing the SAME face
+// with horizontal rays, then require the full three-column contact test.
+function profileRim(g:Ground,a:P,angle:number,front:number,handle:number){
+  const d=direction(angle)
+  const sample=(y:number)=>{
+    const q=point(a,angle,0,front-.135,y)
+    const h=g.world.castRayAndGetNormal(new R.Ray(q,d),.262,true)
+    if(!h||h.collider.handle!==handle||Math.abs(h.normal.y)>.33)return
+    return front+h.timeOfImpact-.135
+  }
+  const limit=a.y+2.378
+  if(sample(limit)!==undefined)return
+  const first=limit-.078
+  for(let y=first;y>a.y+.035;y-=.093){
+    const at=sample(y)
+    if(at===undefined)continue
+    let low=y,high=Math.min(limit,y+.093)
+    for(let j=0;j<7;j++){
+      const mid=(low+high)*.5
+      if(sample(mid)!==undefined)low=mid
+      else high=mid
+    }
+    const distance=sample(low-.027)??at
+    const edge=point(a,angle,0,distance,low)
+    if(rim(g,edge,angle,handle))return {distance,y:low}
+    return
+  }
 }
 // Sweep the whole column from the shoes at release to the reserved floor.
 // A clear vertical ray from the lip alone misses the horizontal drift that
@@ -284,14 +343,109 @@ function landingClear(g:Ground,t:Traverse){
   return feet(g,t.landing,t.angle)&&!g.world.intersectionWithShape(origin,id,shape)
 }
 
-type Request='assist'|'jump'
+type Request='assist'|'jump'|'shore'
 // Look a little below a rising shoe as well as above it. A thin rail can
 // disappear below the sole at the apex and still intercept the trail leg.
 function belowSole(a:Person){
   return clamp(a.y-(a.takeoff??a.y)-.327,0,.419)
 }
+// A roof is cambered and a rear window may rise through the entire
+// length of the first step. If the ordinary square lip failed, look for
+// a pair of *measured* palm supports followed by a broad shoe patch on
+// the same stopped chassis. Nothing about the model id authorizes a grip.
+function ontoVehicle(g:Ground,a:Person,angle:number,front:number,handle:number){
+  if(front<.217||front>1.04||!g.names.get(handle)?.startsWith('deck.'))return
+  const from=a.point(),air=!a.grounded,base=air?a.takeoff??from.y:from.y
+  const atDeck=(side:number,inset:number)=>{
+    const p=point(from,angle,side,front+inset,from.y+2.38)
+    const h=g.world.castRayAndGetNormal(new R.Ray(p,down),2.56,true)
+    if(!h||h.collider.handle!==handle||h.normal.y<.77)return
+    p.y-=h.timeOfImpact
+    return p
+  }
+  const speed=Math.max(0,a.vx*Math.sin(angle)+a.vz*Math.cos(angle))
+  for(const inset of [.073,.144,.235,.32,.395]){
+    const left=atDeck(.163,inset),right=atDeck(-.163,inset)
+    if(!left||!right||Math.abs(left.y-right.y)>.17)continue
+    const edge=point(from,angle,0,front,(left.y+right.y)/2)
+    const height=edge.y-from.y,rise=edge.y-base
+    if(height<.18||height>(air?1.96:2.27)||rise>2.78||height>1.48&&inset>.335)continue
+    const kind=rise>1.62?'ledge':'mount'
+    for(const d of [.355,.479,.622,.769,.888]){
+      if(d<inset+.19)continue
+      const to=atDeck(0,d)
+      if(!to||to.y-edge.y>.385||edge.y-to.y>.092||!feet(g,to,angle))continue
+      const timing=traversalTiming(kind,speed,front)
+      const t:Traverse={kind,phase:'approach',from,to,edge,grips:[left,right],angle,front,length:front+d,initial:a.yaw,
+        speed,frame:0,travel:0,release:0,strideEnd:0,...timing,deck:handle,airStart:air}
+      if(air)airTiming(t,base)
+      if(!contacts(g,t)||!clearPath(g,t))continue
+      return t
+    }
+  }
+}
+
+// Rounded tops have no single wall plane. Bind both palms and the load
+// under the two feet to one continuous upper mesh. The bracing wall below
+// must actually be present, including when the player hangs or lets go.
+function roundedTop(g:Ground,a:Person,angle:number,front:number,side:number){
+  if(front<.142||front>.94||!g.nearCrown(a))return
+  const from=a.point(),air=!a.grounded,base=air?a.takeoff??from.y:from.y
+  const speed=Math.max(0,a.vx*Math.sin(angle)+a.vz*Math.cos(angle))
+  const sample=(x:number,z:number)=>{
+    const p=point(from,angle,x,front+z,from.y+2.37)
+    const h=g.world.castRayAndGetNormal(new R.Ray(p,down),2.32,false)
+    if(!h||h.normal.y<.76||!g.names.get(h.collider.handle)?.startsWith('crown.'))return
+    p.y-=h.timeOfImpact
+    return {p,id:h.collider.handle}
+  }
+  for(const inset of [.061,.118,.172,.219,.263,.287,.31,.333]){
+    const l=sample(.163,inset),r=sample(-.163,inset)
+    if(!l||!r||l.id!==r.id||Math.abs(l.p.y-r.p.y)>.13)continue
+    const edge=point(from,angle,0,front,(l.p.y+r.p.y)/2),rise=edge.y-base,height=edge.y-from.y
+    if(height<.18||height>(air?1.965:2.27)||rise>2.78)continue
+    const kind=rise>1.62?'ledge':'mount'
+    for(const rest of [.236,.28,.333,.39,.466,.202,.179]){
+      const crown=sample(0,inset+rest)
+      if(crown?.id!==l.id)continue
+      const to=crown.p
+      if(to.y-edge.y>.28||edge.y-to.y>.098||!feet(g,to,angle))continue
+      const timing=traversalTiming(kind,speed,front)
+      const t:Traverse={kind,phase:'approach',from,to,edge,grips:[l.p,r.p],angle,front,length:front+inset+rest,initial:a.yaw,
+        speed,frame:0,travel:0,release:0,strideEnd:0,...timing,deck:l.id,brace:side,airStart:air}
+      if(air)airTiming(t,base)
+      if(contacts(g,t)&&clearPath(g,t))return t
+    }
+  }
+}
+
+function airTiming(t:Traverse,base:number){
+  t.takeoffY=base
+  const clock=t.progress
+  if(t.kind==='ledge'){
+    const gripTicks=Math.max(15,Math.round(8+t.front*17)),full=t.gripTicks,skip=full-gripTicks
+    t.gripTicks=gripTicks;t.ticks-=skip
+    t.progress=frame=>clock(frame<gripTicks?frame*full/gripTicks:frame+skip)
+    t.hangY=Math.max(t.edge.y-1.66,base+.06)
+  }else{
+    const skip=t.kind==='vault'?13:10
+    t.ticks-=skip
+    t.progress=frame=>clock(frame+skip*(1-(1-clamp(frame/12))**2))
+  }
+}
+
+function clearPath(g:Ground,t:Traverse){
+  let last=t.from
+  for(let i=1;i<=24;i++){
+    const p=at(t,i/24)
+    if(!sweep(g,last,p,t))return false
+    last=p
+  }
+  return true
+}
+
 function lip(g:Ground,a:Person,moving:boolean,angle:number,front:number,handle:number,request:Request,seatFront?:number):Traverse|undefined{
-  const from=a.point(),air=!a.grounded,explicit=request==='jump'
+  const from=a.point(),shore=request==='shore',air=!a.grounded,explicit=request!=='assist'
   const minHeight=air&&explicit?.027-belowSole(a):.235
   const above=(forward:number)=>floor(g,point(from,angle,0,forward,from.y+2.405),air?2.817:2.29)
   // A rounded or chamfered lip can reject the outermost downward ray.
@@ -300,12 +454,16 @@ function lip(g:Ground,a:Person,moving:boolean,angle:number,front:number,handle:n
   let face=above(front+.014)
   if(face===undefined)face=above(front+.034)??above(front+.061)
   const sheet=face===undefined||face<from.y+minHeight
-  const top=sheet&&explicit?rimTop(g,from,angle,front,handle):face
+  let top=sheet&&explicit?rimTop(g,from,angle,front,handle):face
+  if(top===undefined&&explicit&&sheet&&!shore){
+    const rim=profileRim(g,from,angle,front,handle)
+    if(rim){top=rim.y;front=rim.distance}
+  }
   if(top===undefined)return
   const height=top-from.y
   if(height<minHeight||height>2.35||front<.215&&height>.57)return
   const edge=point(from,angle,0,front,top)
-  const base=air?(a.takeoff??floor(g,{...from,y:from.y+.048},2.7)??a.last.y):from.y
+  const base=air&&!shore?(a.takeoff??floor(g,{...from,y:from.y+.048},2.7)??a.last.y):from.y
   const rise=top-base
   // Never turn a jump that clears a low obstacle into a second windup.
   // On an understory wall, catch only if the upward arc would hit it.
@@ -341,7 +499,7 @@ function lip(g:Ground,a:Person,moving:boolean,angle:number,front:number,handle:n
   // With a shoulder-high, deep wall there is room to plant a shoe,
   // and no clean stride to the far edge. A rail at that height is still
   // a straight vault. Measure usable depth before deciding.
-  const climb=overHead||!sheet&&rise>=1.435*scale&&depth>=.684
+  const climb=!shore&&(overHead||!sheet&&rise>=1.435*scale&&depth>=.684)
   const tuck=kneeReach&&!climb
   if(air&&height<peak-.042&&!overHead){
     // The head can clear a lip that the feet will hit on the way down.
@@ -349,8 +507,16 @@ function lip(g:Ground,a:Person,moving:boolean,angle:number,front:number,handle:n
     // by touchdown. Use the same semi-implicit step as Game.walk.
     const vy=a.vy-15.3/120
     const time=(vy+Math.sqrt(Math.max(0,vy*vy-30.6*height)))/15.3
-    const ahead=(a.vx*Math.sin(angle)+a.vz*Math.cos(angle))*time
-    if(!tuck||ahead<front-.095||ahead>front+(back||depth)+.225)return
+    const speed=a.vx*Math.sin(angle)+a.vz*Math.cos(angle)
+    const ahead=speed*time
+    // A sprint can carry the trailing shoe past the back and still drive
+    // the leading shin into the front on the way up. Sample the approach,
+    // too. Let gravity handle a jump that clears both ends unassisted.
+    // On a low, thin rail only the ankle has to clear the near face.
+    const toe=rise<=.57&&back&&back<.32?.065:.225
+    const arrive=Math.max(0,front-toe*scale)/Math.max(.001,speed)
+    const frontClear=vy*arrive-7.65*arrive*arrive>=height+.022
+    if(!tuck||ahead<front-.095||frontClear&&ahead>front+(back||depth)+.225)return
   }
   if(overHead&&sheet&&!explicit)return
   function plan(kind:Traverse['kind'],length:number,y:number,landing?:P){
@@ -380,6 +546,7 @@ function lip(g:Ground,a:Person,moving:boolean,angle:number,front:number,handle:n
     t.landing=landing;t.cap=back;t.over=kind==='ledge'&&!!landing
     t.sheet=sheet?handle:undefined
     if(t.over||kind==='vault'&&!tuck&&height>.77)t.handline=g.handline(handle,edge,angle)
+    if(shore)t.shore=true
     t.seatFront=seatFront;t.narrow=narrow
     if(height<=.57&&!air&&!landing)t.lead=a.nextFoot
     t.airStart=air
@@ -410,20 +577,7 @@ function lip(g:Ground,a:Person,moving:boolean,angle:number,front:number,handle:n
       t.ticks=first+inside+release
       t.tuck={vy:a.vy,entry:first/t.ticks,exit:(first+inside)/t.ticks,velocity}
       t.progress=frame=>clamp(frame/t.ticks)
-    }else if(air&&kind==='ledge'){
-      // A jumper is already in flight. Skip the ground windup and preserve
-      // the recorded hang / pull timing after the hands close.
-      const gripTicks=Math.max(15,Math.round(8+front*17))
-      const skip=timing.gripTicks-gripTicks
-      t.gripTicks=gripTicks;t.ticks-=skip
-      t.progress=frame=>timing.progress(frame<gripTicks?frame*timing.gripTicks/gripTicks:frame+skip)
-      t.hangY=Math.max(edge.y-1.66,base+.06)
-    }else if(air){
-      // A rising jumper already supplied the gathering step.
-      const skip=kind==='vault'?13:10
-      t.ticks-=skip
-      t.progress=frame=>timing.progress(frame+skip*(1-(1-clamp(frame/12))**2))
-    }
+    }else if(air)airTiming(t,base)
     if(landing&&!tuck){
       const source=t.progress
       let crest=1
@@ -435,13 +589,17 @@ function lip(g:Ground,a:Person,moving:boolean,angle:number,front:number,handle:n
     if(!contacts(g,t))return
     // Sweep the actual curved route. The landing test alone cannot protect
     // the head from a beam or the chest from a post above the near edge.
-    let last=from
-    for(let i=1;i<=24;i++){
-      const p=at(t,i/24)
-      if(!sweep(g,last,p,t))return
-      last=p
+    if(clearPath(g,t))return t
+  }
+  if(shore){
+    if(sheet||height>1.56||depth<.368)return
+    for(const inset of [.427,.342,.285]){
+      const y=above(front+inset)
+      if(y===undefined||Math.abs(y-top)>.071)continue
+      const t=plan('mount',front+inset,y)
+      if(t)return t
     }
-    return t
+    return
   }
   if(explicit&&!air&&seatFront===undefined&&up&&height<=.57&&depth<=.52&&front+depth<1.14){
     // A seat and its raised back form one obstacle. Locate a second
@@ -513,6 +671,20 @@ function lip(g:Ground,a:Person,moving:boolean,angle:number,front:number,handle:n
       }
     }
   }
+  if(explicit&&!tuck&&!climb&&back&&back<.87&&(moving||back<.32)&&rise<1.65){
+    // A narrow rail can stand on a broader low plinth. The first foot
+    // sample may be exactly on the seam or still against its back face.
+    // Search within one stride. Each alternative still needs both palms,
+    // five sole contacts, room for the head and a continuous body sweep.
+    for(const d of [.55,.731,.93,1.12,1.29]){
+      if(d+back>1.37||d> .95&&rise<.46)break
+      const length=front+back+d
+      const y=floor(g,point(from,angle,0,length,top+.105),rise+.65)
+      if(y===undefined||Math.abs(y-base)>.49||top-y<.154)continue
+      const crossing=top-y>1.21?plan('vault',length,top-.29,point(from,angle,0,length,y)):plan('vault',length,y)
+      if(crossing)return crossing
+    }
+  }
   if(explicit&&overHead&&back&&back<.47){
     // No room to stand. Pull up using both hands and a toe, then tuck
     // across the cap and let go above a surveyed landing on the far side.
@@ -543,11 +715,24 @@ function lip(g:Ground,a:Person,moving:boolean,angle:number,front:number,handle:n
     // for where the shoe lies relative to the hips in standing stance.
     return plan('mount',front+back*.5+.039,top)
   }
+  // A coping can sit a short step below the slab behind it. Keep the
+  // wrists on the near lip, and reserve a second surface for both feet.
+  // A hollow fascia cannot take a braced toe. Never offer this as a
+  // hanging climb, an air catch or an automatic step.
+  if(up&&explicit&&!air&&!shore&&!overHead&&depth>=.10&&depth<.36&&height>.78&&height<=1.51){
+    for(const inset of [.349,.41,.49]){
+      if(inset<=depth+.112)continue
+      const y=above(front+inset)
+      if(y===undefined||y-top<.047||y-top>.116)continue
+      const onto=plan('mount',front+inset,y)
+      if(onto)return onto
+    }
+  }
   if(sheet||back&&back<.32)return
   // An occupied far side is not a reason to miss a foot-sized step
   // directly ahead. Each inset still needs both soles and a clear sweep.
-  if(!climb&&height>.57&&(up||back&&moving&&!explicit))return
-  for(const inset of height<=.57?[.349,.30,.26,.22]:[.349]){
+  if(!climb&&height>.57&&!explicit&&(up||back&&moving))return
+  for(const inset of height<=.57?[.349,.30,.26,.22]:explicit?[.349,.288,.245,.207,.178]:[.349]){
     if(!climb&&inset+.09>depth)continue
     const length=front+inset,y=above(length)
     if(y===undefined||Math.abs(y-top)>.11)continue
@@ -556,6 +741,72 @@ function lip(g:Ground,a:Person,moving:boolean,angle:number,front:number,handle:n
   }
 }
 
+// Some pool decks end in an open mesh, with no triangle facing a
+// horizontal ray. Measure the discontinuity from above at two palms,
+// fit its normal, and reserve the sole patch behind both contacts.
+// Only wading/swimming can request this probe. A painted lane, smooth
+// bank, wall without a landing or a low ceiling must not pull anyone out.
+export function shoreExit(g:Ground,a:Person,heading:number,level:number,deliberate=false):Traverse|undefined{
+  const from=a.point(),reach=deliberate?.725:.475
+  if(from.y<level-1.49||from.y>level+.02||!g.safe(a,1.54,.207)&&!a.grounded)return
+  const find=(angle:number,side:number)=>{
+    const deck=(d:number)=>{
+      const p=point(from,angle,side,d,level+.55)
+      const y=floor(g,p,1.2)
+      if(y!==undefined&&y>level-.026&&y-from.y>.228)return y
+    }
+    let hi=0,lo=0
+    for(let d=.08;d<=reach+.075;d+=.075){
+      if(deck(d)!==undefined){hi=d;break}
+      lo=d
+    }
+    if(!hi||hi<.18)return
+    for(let j=0;j<7;j++){
+      const mid=(hi+lo)/2
+      if(deck(mid)===undefined)lo=mid
+      else hi=mid
+    }
+    return hi
+  }
+  const left=find(heading,.145),right=find(heading,-.145)
+  if(!left||!right)return
+  const angle=heading-Math.atan2(left-right,.29)
+  if(Math.abs(angle-heading)>.85)return
+  const front=find(angle,0)
+  if(!front||front<.201||front>reach)return
+  const h=floor(g,point(from,angle,0,front+.047,level+.55),.65)
+  if(h===undefined||h-from.y>1.56||h-from.y<.228)return
+  // Use the ordinary mount, timed and swept exactly like dry land. The
+  // surface of the water is the launch reference rather than the pool bed.
+  return lip(g,a,true,angle,front,-1,'shore')
+}
+
+// A knee wall, a bar on posts and its handrail can be separate meshes
+// or three bands of the same mesh. A full-height sweep sees only the
+// foremost band. Probe above it before rejecting the entire crossing.
+// Every alternative goes back through normal hand, head and landing
+// validation. No feature names or assumed sidewalk heights are used.
+function upperLip(g:Ground,a:Person,moving:boolean,angle:number,first:number,firstHandle:number){
+  const d=direction(angle)
+  const p=a.point()
+  let low=Math.max(.32,(floor(g,point(p,angle,0,first+.049,p.y+2.405),2.35)??p.y)-p.y+.068)
+  for(let trial=0;trial<3&&low<2.29;trial++){
+    const half=(2.32-low)/2
+    const h=g.world.castShape({...p,y:p.y+low+half},id,d,new R.Capsule(half,.012),.001,Math.min(first+.38,1.11),false)
+    if(!h||Math.abs(h.normal1.y)>.24)break
+    const forward=(h.witness1.x-p.x)*d.x+(h.witness1.z-p.z)*d.z
+    if(forward<first-.08||forward>first+.357)break
+    if(Math.abs(forward-first)>.012||h.collider.handle!==firstHandle){
+      const dir=Math.atan2(-h.normal1.x,-h.normal1.z)
+      if(Math.abs(delta(dir-angle))<.29){
+        const span=(h.witness1.x-p.x)*Math.sin(dir)+(h.witness1.z-p.z)*Math.cos(dir)
+        const next=lip(g,a,moving,dir,span,h.collider.handle,'jump')
+        if(next&&next.edge.y>=p.y+low-.021)return next
+      }
+    }
+    low+=.529
+  }
+}
 export function detect(g:Ground,a:Person,moving:boolean,request:Request='assist'):Traverse|undefined{
   const air=!a.grounded
   if(air&&(!moving||a.vy< -6.8))return
@@ -570,6 +821,7 @@ export function detect(g:Ground,a:Person,moving:boolean,request:Request='assist'
     const d=direction(mid+offset)
     const hit=g.world.castShape(origin,id,d,air?airProbe:probe,.001,reach,false)
     if(!hit||Math.abs(hit.normal1.y)>.26)continue
+    if(request==='assist'&&g.live&&!g.live.canStep(hit.collider.handle))continue
     const angle=Math.atan2(-hit.normal1.x,-hit.normal1.z)
     // Face the actual wall normal, even on a diagonal approach. Do not
     // turn an intentional strafe, retreat or near miss into a climb.
@@ -577,8 +829,22 @@ export function detect(g:Ground,a:Person,moving:boolean,request:Request='assist'
     const front=(hit.witness1.x-a.x)*Math.sin(angle)+(hit.witness1.z-a.z)*Math.cos(angle)
     if(front<.075||front>reach||checked.some(c=>Math.abs(delta(c.angle-angle))<.025&&Math.abs(c.front-front)<.02))continue
     checked.push({angle,front})
-    const route=lip(g,a,moving,angle,front,hit.collider.handle,request)
+    const route=lip(g,a,moving,angle,front,hit.collider.handle,request)??
+      (request==='jump'?ontoVehicle(g,a,angle,front,hit.collider.handle)??
+        roundedTop(g,a,angle,front,hit.collider.handle):undefined)
     if(route)return route
+    if(request==='jump'&&front<.88&&checked.length===1){
+      if(g.nearCrown(a))for(const turn of [.19,-.19,.38,-.38,.52,-.52]){
+        const yaw=angle+turn
+        if(Math.abs(delta(yaw-a.yaw))>.91||intent>.25&&Math.cos(yaw-heading)<.62)continue
+        const face=g.world.castRayAndGetNormal(new R.Ray({...a.point(),y:a.y+(air?.46:.68)},direction(yaw)),reach,true)
+        if(!face||face.collider.handle!==hit.collider.handle||Math.abs(face.normal.y)>.36)continue
+        const crown=roundedTop(g,a,yaw,face.timeOfImpact,face.collider.handle)
+        if(crown)return crown
+      }
+      const upper=upperLip(g,a,moving,angle,front,hit.collider.handle)
+      if(upper)return upper
+    }
   }
 }
 

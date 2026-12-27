@@ -10,6 +10,8 @@ import type {Facing} from '../systems/facing'
 import type {Origin,Fact} from './events'
 import {isPace,type Pace} from '../systems/clock'
 import {isClimate,isSeason,type Season,type Climate,type Weather} from '../systems/weather'
+// The courtyard car publishes a named skin, without a second saved rigid body.
+export const COURTYARD_CAR='@courtyard'
 export const REST_TICKS=5
 export const HZ=90,DT=1/HZ, HEIGHT=1.76, RADIUS=.29,EYE=1.61,G=9.81
 export type Cmd =

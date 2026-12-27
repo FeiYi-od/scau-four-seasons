@@ -15,7 +15,7 @@ import {ready} from '../kernel/physics'
 import {Playback} from '../kernel/replay'
 import {DT,type Cmd,type Recording} from '../kernel/protocol'
 import {View} from '../view/scene'
-import {assets,resources,params,route,manifest,inflate,mapId} from './assets'
+import {assets,resources,params,route,manifest,inflate,mapId,movement} from './assets'
 import {Transit} from '../view/transit'
 import {attachScreen} from './display'
 import {status,handOver,coverOpening} from './arrival'
@@ -50,7 +50,6 @@ async function start(){
   const [data]=await Promise.all([assets(),ready()])
   status(82,'准备场地')
   const w=new World(data.def,params.has('debug'))
-  const movement=__MOVEMENT__&&params.get('movement')==='1'&&w.def.id==='campus'
   const capture=params.has('capture'),initial=capture?w.save():undefined
   let playback:Playback|undefined
   const demo=movement?null:params.get('combat')
@@ -89,7 +88,7 @@ async function start(){
     // layer. Do not start input, network clocks or simulation between draws.
     view.frame(.018)
     status(97,'载入周边')
-    await coverOpening(cover=>Promise.all([openingView.prepareOpening(cover),view.wardrobe.cast?.settle(),control&&view.warmApproach()]))
+    await coverOpening(cover=>Promise.all([openingView.prepareOpening(cover),view.wardrobe.cast?.settle(),view.warmApproach(cover)]))
     status(99,'准备出发')
   }
   const input=new Controls(w,view)
@@ -152,13 +151,13 @@ async function start(){
       else playback.advance(n)
     }else for(let i=0;i<n&&!hud.paused&&!view.transit?.hold;i++){
       if(fraction<1&&i===n-1)view.remember()
-      if(!movement)input.tick(DT);w.step();hud.afterStep()
+      if(!control||control.campusInput())input.tick(DT);w.step();hud.afterStep()
     }
     previousFraction=fraction
     const dt=Math.min(duration*DT,.117)
     if(orbit!==undefined)view.orbit=orbit
     hud.update(dt,true);view.frame(dt,fraction);hud.projectGuides()
-    const rig=view.player.rig,root=view.player.root
+    const rig=view.activePlayer.rig,root=view.activePlayer.root
     const id=w.actor.riding||w.actor.transition?.host
     const mesh=id&&view.bindings.get(id)?.mesh
     const screen:Record<string,number[]>={},bearing:Record<string,number>={}
@@ -195,11 +194,11 @@ async function start(){
       const o=view.bindings.get(w.actor.held)?.mesh
       if(o)screen.held=o.position.clone().project(view.camera).toArray()
     }
-    return {fixed:[...w.actor.p],root:root.position.toArray(),soles:view.player.soles.map(c=>({...c})),joints,cranks,bearing,screen,camera:{shot:view.cinemaShot,eye:view.camera.position.toArray(),q:view.camera.quaternion.toArray(),fov:view.camera.fov},tick:w.state.tick,metrics:view.metrics,paused:hud.paused,handset:view.handset,tap:view.handsetTap&&{...view.handsetTap},device:rig.phone.visible,
+    return {fixed:[...w.actor.p],root:root.position.toArray(),soles:view.activePlayer.soles.map(c=>({...c})),joints,cranks,bearing,screen,camera:{shot:view.cinemaShot,eye:view.camera.position.toArray(),q:view.camera.quaternion.toArray(),fov:view.camera.fov},tick:w.state.tick,metrics:view.metrics,paused:hud.paused,handset:view.handset,tap:view.handsetTap&&{...view.handsetTap},device:rig.phone.visible,
       image:image?view.renderer.domElement.toDataURL('image/jpeg',.925):undefined}
   }
   const api={
-    ...(capture?{renderSteps,deviceImage:()=>view.player.display.snapshot(),
+    ...(capture?{renderSteps,deviceImage:()=>view.activePlayer.display.snapshot(),
       devicePending:()=>hud.phone.displayPending,frameFrom:view.frameFrom.bind(view),audio:{ready:()=>audioReady,inspect:()=>hud.sound.inspect(),begin:()=>hud.sound.begin(),finish:()=>hud.sound.finish()},
       review:(record:Recording)=>{
       if(!input.active)throw Error('dismiss-phone')
@@ -265,9 +264,9 @@ async function start(){
     acc+=seconds
     while(acc>=DT){
       if(acc<2*DT)view.remember()
-      if(!movement)input.tick(DT);w.step();hud.afterStep();acc-=DT
-      if(pendingContact===w.state.tick)break
+      if(!control||control.campusInput())input.tick(DT);w.step();hud.afterStep();acc-=DT
       if(hud.paused||view.transit?.hold){acc=0;break}
+      if(pendingContact===w.state.tick)break
     }
     pacing.recordSim(performance.now()-now,w.state.tick-tick)
   }
@@ -285,12 +284,12 @@ async function start(){
     const canvas=view.renderer.domElement
     const tap=view.handsetTap?.phase??-1
     if(!hud.paused||view.journey.pending||!paintedPhone||view.handset!==lastLift||tap!==lastTap||
-      view.player.display.revision!==lastDisplay||canvas.width!==lastWidth||canvas.height!==lastHeight){
+      view.activePlayer.display.revision!==lastDisplay||canvas.width!==lastWidth||canvas.height!==lastHeight){
       const drawn=pacing.draw(t,dt,hud.paused,pendingContact===w.state.tick?1:acc/DT)
       if(drawn)pendingContact=-1
       paintedPhone=drawn&&hud.paused
       hud.projectGuides()
-      if(paintedPhone){lastLift=view.handset;lastTap=tap;lastDisplay=view.player.display.revision}
+      if(paintedPhone){lastLift=view.handset;lastTap=tap;lastDisplay=view.activePlayer.display.revision}
       lastWidth=canvas.width;lastHeight=canvas.height
     }
     requestAnimationFrame(frame)

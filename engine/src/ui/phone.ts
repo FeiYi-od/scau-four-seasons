@@ -90,7 +90,7 @@ export class Phone{
     // hand until the finger reaches it. Beyond the active touch only
     // the newest queued page survives a fast sequence.
     this.pendingDisplay=this.taps.beforeContact
-    if(this.page&&!this.pendingDisplay)this.view.player.display.paint(canvas=>paintHandset(canvas,this.panel))
+    if(this.page&&!this.pendingDisplay)this.view.activePlayer.display.paint(canvas=>paintHandset(canvas,this.panel))
   }
   get open(){return !!this.page}
   constructor(readonly w:World,readonly view:View,readonly sound:AudioBus,readonly root:HTMLElement,private tracker:RouteTracker){
@@ -293,7 +293,7 @@ export class Phone{
       if(this.inFlight&&(this.inFlight!==this.taps.current||this.inFlight.phase>=.47)){
         const page=this.waitingGlass
         if(page&&this.inFlight===this.taps.current&&this.taps.beforeContact)
-          this.view.player.display.paint(c=>c.getContext('2d')!.drawImage(page,0,0,c.width,c.height))
+          this.view.activePlayer.display.paint(c=>c.getContext('2d')!.drawImage(page,0,0,c.width,c.height))
         this.inFlight=undefined
       }
       if(this.pendingDisplay&&!this.taps.beforeContact)this.syncDisplay()

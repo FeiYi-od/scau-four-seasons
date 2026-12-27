@@ -85,6 +85,14 @@ export class Handset{
     t.addScaledVector(this.at.set(0,0,1).applyQuaternion(hips),.019*Math.sin(Math.PI*this.leave))
     const rest=.0027*Math.sin(f.time*2.04)
     this.target.set(-.077,.46+rest,-.414).applyQuaternion(chest).add(hip)
+    if(f.framing){
+      // Use a real arm's reach. The lens is read from the fitted casing
+      // after the elbow solve, so a shorter forearm still owns the shot.
+      const {yaw,pitch,mix}=f.framing
+      const high=.023+.263*Math.sin(pitch)
+      this.at.set(-.092-.42*Math.sin(yaw),high,-.548+.35*(1-Math.cos(yaw))).add(head.position)
+      this.target.lerp(this.at,mix)
+    }
     this.around=0
     if(f.held&&f.carry){
       // A ball normally leaves the centre clear. Read on the near side

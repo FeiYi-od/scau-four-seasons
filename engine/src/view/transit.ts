@@ -9,6 +9,7 @@ import {plane} from '../kernel/math'
 import {blend,FlightClock,FlightPath,range} from './flightPath'
 import {overfly} from './flightCamera'
 import {FlightPlate,type Sector,type TileRead} from './flightPlate'
+import {discoverInputs} from './firstUse'
 
 type Trip={
   clock:FlightClock;command:Cmd;tick?:number;lift:T.PerspectiveCamera;roof:number
@@ -259,7 +260,7 @@ export class Transit{
       // Never force completion on drivers without the readiness extension.
       for(let i=0;i<2&&t.linked?.length;i++){
         const program=t.linked?.pop()
-        if(program?.program&&'isReady' in program&&typeof program.isReady==='function'&&program.isReady())program.getUniforms()
+        if(program)discoverInputs(program)
       }
     }
   }
