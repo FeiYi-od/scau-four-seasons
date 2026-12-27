@@ -66,6 +66,44 @@ def colours(mapping):
     return result
 
 
+# Preserve the original kind tags. The two transitions below are measured
+# paving-to-edging and paving-to-soil faces. They are not signed asphalt.
+# Match the whole triangle, irrespective of the exporter's first vertex.
+EDGE_PROFILES = {
+    frozenset((0xB3AB9200, 0x807C7158)): "stone-border",
+    frozenset((0xB5AD9900, 0x97A95B04)): "concrete-verge",
+}
+
+
+def edge_profiles(ids, corners, mesh, far, source, distant):
+    """Follow the actual clipped edge in WSP's normalised sRGB bytes."""
+    by_profile = {}
+    for face in ids:
+        inks = corners[face]
+        name = EDGE_PROFILES.get(frozenset(map(int, inks)))
+        if not name:
+            raise ValueError(f"Mixed top colours need an explicit edge profile: {source(face)} "
+                             f"{[f'{c:08x}' for c in inks]}")
+        by_profile.setdefault(name, []).append(face)
+
+    def line(face, side, t):
+        pair = corners[face, [side, (side + 1) % 3]]
+        x, y = ((pair[:, None] >> [24, 16, 8]) & 255).astype(float)
+        rgb = np.rint(x + np.asarray(t)[:, None] * (y - x)).clip(0, 255).astype("u1")
+        return [bytes(c).hex() for c in rgb]
+
+    def address(face):
+        return dict(source(face), cornerInks=[f"{c:08x}" for c in corners[face]])
+
+    batches, counts = [], {}
+    for name, group in sorted(by_profile.items()):
+        rows = np.asarray(group)
+        p = lattice(mesh.v["p"][rows]).astype(float) / SCALE
+        batches.append(Finish("wsp", "transition", "", p, rows, address, far[rows], gradient=line))
+        counts[name] = dict(near=len(rows), far=int(far[rows].sum()) if distant else None)
+    return batches, counts
+
+
 def wsp(mesh, box):
     folder = mesh.folder
     # Old capture.ts --authoring stores the near draw without ordinals.
@@ -92,12 +130,23 @@ def wsp(mesh, box):
         code = inks[start:start + BATCH]
         if not np.array_equal(corners[start:start + BATCH, 0], code):
             raise ValueError("Mismatched WSP corner stream")
-        ix = start + np.flatnonzero(active & np.isin(code, list(KINDS)))
+        # A shared edge may start on the unpainted side. Check all three
+        # corners of mixed faces, without expanding every uniform triangle.
+        tri = corners[start:start + BATCH]
+        known = np.isin(code, list(KINDS))
+        other = np.flatnonzero(~known & ((tri[:, 1] != code) | (tri[:, 2] != code)))
+        known[other] = np.isin(tri[other, 1:], list(KINDS)).any(axis=1)
+        ix = start + np.flatnonzero(active & known)
         p = lattice(mesh.v["p"][ix]).astype(float) / SCALE
         normal = np.cross(p[:, 1] - p[:, 0], p[:, 2] - p[:, 0])
         keep.append(ix[inside(p, box) & (normal[:, 1] > .68 * np.linalg.norm(normal, axis=1))])
     ids = np.concatenate(keep)
-    tops, batches = {}, []
+    mixed = np.any(corners[ids] != inks[ids, None], axis=1)
+    # Planted weights are already decoded as a single finish below.
+    profile = mixed & ~np.isin(inks[ids], list(range(0xAEAA9964, 0xAEAA9968)))
+    batches, transitions = edge_profiles(ids[profile], corners, mesh, far, source, order is not None)
+    ids = ids[~profile]
+    tops = {}
     for key, kind in KINDS.items():
         rows = ids[inks[ids] == key]
         if not len(rows):
@@ -105,13 +154,11 @@ def wsp(mesh, box):
         if kind == "blend":
             if not np.isin(corners[rows], list(range(0xAEAA9964, 0xAEAA9968))).all():
                 raise ValueError("Invalid planted corner weights")
-        elif not np.all(corners[rows] == key):
-            raise ValueError("Mixed top colours need an explicit edge profile")
         tops[f"{key:08x}"] = dict(kind=kind, near=len(rows), far=int(far[rows].sum()) if order is not None else None)
         if kind not in ("stripe", "blend"):
             p = lattice(mesh.v["p"][rows]).astype(float) / SCALE
             batches.append(Finish("wsp", kind, f"{key >> 8:06x}", p, rows, source, far[rows]))
-    return batches, tops
+    return batches, tops, transitions
 
 
 def category(a, b):
@@ -128,6 +175,8 @@ def contrast(col):
 
 def ends(batch, ref, t, mapping, tone):
     rgb = ([batch.rgb] * 2 if not batch.gradient else batch.gradient(int(ref[1]), int(ref[2]), t))
+    if batch.kind == "transition":
+        return rgb, rgb
     if batch.layer == "glb" and tone:
         # Kit membership is signed per primitive. The authoring colour
         # alone cannot promote an unlisted patch, ramp or private bridge.
@@ -242,11 +291,11 @@ def scan(folder, palette=None, box=None, detail=False, *, fixed=None, decks=None
         if (len(box) != 4 or not np.isfinite(box).all()
                 or not all(meta["rect"][i] <= box[i] < box[i + 2] <= meta["rect"][i + 2] for i in (0, 1))):
             raise ValueError("Expected box within capture")
-    batches, tops = wsp(mesh, box)
+    batches, tops, transitions = wsp(mesh, box)
     contract = (palette or {}).get("streets", {}).get("asphalt", {}).get("id")
     data = dict(schema=1, streetId=contract, world=meta["authoringWorld"], geometry=meta["geometry"],
                 source=meta.get("source"), rect=meta["rect"] if box is None else list(box),
-                palette=mapping, wspTops=tops, detail=detail,
+                palette=mapping, wspTops=tops, wspTransitions=transitions, detail=detail,
                 thresholdsMm=dict(fitted=FIT * 1000, near=NEAR * 1000, step=STEP * 1000))
     if fixed is not None:
         from paving_colour_glb import ENGINE, installed

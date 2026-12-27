@@ -108,6 +108,39 @@ class TestPavingColour(unittest.TestCase):
         self.assertEqual({r["profile"]: r["metres"] for r in groups},
                          {"fitted": 1, "step": 1, "separate": 2})
 
+    def test_verge_profiles_use_the_shared_subspan_and_all_corner_orders(self):
+        soil = "97a95b04"
+        for a, b in [(WALK, soil), (soil, WALK)]:
+            self.fixture(side(a), opposite(WALK, 1, 3))
+            (self.folder / "corners.bin").write_bytes(bytes.fromhex(a + b + a + WALK * 3))
+            result = scan(self.folder, {"b5ad99": "ff0000", "aeac8a": "ff0000"}, detail=True)
+            self.assertEqual(result["wspTransitions"], {"concrete-verge": {"near": 1, "far": 1}})
+            self.assertEqual(result["wspTops"][WALK]["near"], 1)
+            for mode in ("close", "distant"):
+                row, = result[mode]["sites"]
+                self.assertEqual((row["kind"], row["metres"]), ("road-edge", 2))
+                origin, = [o for o in row["origins"] if "cornerInks" in o]
+                self.assertEqual(origin["cornerInks"], [a, b, a])
+                self.assertEqual(origin["rgbEnds"], ["aeac8a", "9eaa6a"][::1 if a == WALK else -1])
+                # The red trial swatch changes the strongest contrast to
+                # the greener end. It must not recolour the transition.
+                self.assertCountEqual(row["rgb"], ["9eaa6a", "b5ad99"])
+                self.assertCountEqual(row["mapped"], ["aeac8a", "ff0000"])
+
+    def test_border_transition_keeps_draw_masks_and_rejects_unregistered_ink(self):
+        stone, rim = "b3ab9200", "807c7158"
+        self.fixture(side(rim, band=1), opposite(WALK))
+        path = self.folder / "corners.bin"
+        path.write_bytes(bytes.fromhex(rim + stone + rim + WALK * 3))
+        result = scan(self.folder, detail=True)
+        self.assertEqual(result["wspTransitions"], {"stone-border": {"near": 1, "far": 0}})
+        self.assertEqual(result["close"]["sites"][0]["metres"], 4)
+        self.assertEqual(result["distant"]["sites"], [])
+        for ink in [TAR, WALK, MARK, "aeaa9964"]:
+            path.write_bytes(bytes.fromhex(rim + ink + rim + WALK * 3))
+            with self.assertRaisesRegex(ValueError, "explicit edge profile.*source0"):
+                scan(self.folder)
+
     def test_kit_only_maps_signed_asphalt(self):
         street = {"kind": 5, "survey": "797b77", "aliases": ["747775", "727575", "777773"], "tone": "5f6361"}
         kit = {"streets": {"asphalt": street, "walk": {"concrete": "b5ad99"}}}
