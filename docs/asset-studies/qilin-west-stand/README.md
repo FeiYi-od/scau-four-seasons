@@ -1,6 +1,6 @@
 # 启林南运动场西侧主席台
 
-[模型源码与试装方法](https://github.com/FeiYi-od/scau-four-seasons/tree/7655746c7521535a03c20c820e379074376201d4/engine/scripts/inspection/qilinstand) · [定位与尺寸依据](https://github.com/FeiYi-od/scau-four-seasons/blob/7655746c7521535a03c20c820e379074376201d4/docs/model-deviations/qilin-south-stand.md) · [投稿进度](../PROGRESS.md)
+[模型源码与试装方法](https://github.com/FeiYi-od/scau-four-seasons/tree/69e14e1920b5b519813d653ab2af041de839d031/engine/scripts/inspection/qilinstand) · [定位与尺寸依据](https://github.com/FeiYi-od/scau-four-seasons/blob/69e14e1920b5b519813d653ab2af041de839d031/docs/model-deviations/qilin-south-stand.md) · [投稿进度](../PROGRESS.md)
 
 手持录像《启林南运动场一圈》约 00:59–01:10 能看到西直道紫红色校训墙、两边的蓝色台阶和金属栏杆。依照这些细节做了西直道中段约 40 米，保留对面原有东看台。下图均为本地校园源码构建截图。该试装尚未进入正式地图。
 
@@ -20,9 +20,15 @@
 
 ![正面校训墙、护栏、两端登台踏步](front.jpg)
 
-八个金字有独立轮廓和厚度。圆徽取自项目内的校徽矢量图。书法字形为近似。
+八个金字以 01:03–01:08 的实拍为依据，校正透视后按笔画边界生成金色正面和深铜色侧壁。圆徽取自项目内的校徽矢量图。
 
 ![金底绿徽及立体校训近景](relief.jpg)
+
+## 栏杆转角
+
+正面八跨顶管沿圆弧转向两侧，转角前后各一根立柱。两端再向下弯入底座。水平和末端的弯曲半径分别按 152 毫米和 88 毫米估算。
+
+![弯管、双柱和侧面下翻收口](bend.jpg)
 
 ## 试装落点
 
