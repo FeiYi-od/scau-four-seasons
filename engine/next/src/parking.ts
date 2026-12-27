@@ -101,7 +101,7 @@ export class Parking{
    const m=this.byName.get(stockName(e)??'')
    if(m?.id==='hn001'||!m&&stockName(e)!=='so7')return
    const v=this.w.state.vehicles[e.id]
-   if(!v||v.coast||v.service||v.fall||Math.abs(v.speed)>.1||this.w.physics.stored.has(e.id))return
+   if(this.w.guestFleet?.ids.has(e.id)||!v||v.coast||v.service||v.fall||Math.abs(v.speed)>.1||this.w.physics.stored.has(e.id))return
    const known=this.units.get(e.id)
    const dz=known?.dz??rebase(e,m)
    const [x,y,z]=fromCampus(e,this.w.physics.p(e.id),v.yaw,v.pitch,v.roll,dz)
@@ -143,10 +143,18 @@ export class Parking{
  handover(s:Game){
    this.pending=undefined
    const id=this.campusHost()
-   if(!id||!this.units.has(id))return
+   if(id)this.giveBack(id,s)
+ }
+ // A remote chassis or a successful summon replaces the parked collision
+ // shape immediately. A pending mesh request can finish after this handoff.
+ giveBack(id:string,s=this.game){
+   if(this.pending?.unit.id===id)this.pending=undefined
+   if(this.candidate?.unit.id===id){this.candidate=undefined;s.parked=undefined}
+   if(id===own||!this.units.has(id))return
    this.unbox(id);this.units.delete(id)
    this.candidate=undefined;s.parked=undefined
    if(id!==this.active.id)return
+   s.shutting=undefined
    const home=this.units.get(own)!
    this.unbox(own)
    s.select(home.motor,home.doors)
@@ -203,7 +211,7 @@ export class Parking{
    let model:Model|undefined
    try{
      model=unit.id===own?this.home:await vehicleView(unit.motor.mount)
-     if(this.pending!==job||this.w.actor.held||this.campusHost()||s.onBoard||s.shutting||!s.p.grounded||s.p.climb||s.p.seat)return
+     if(this.pending!==job||this.w.guestFleet?.ids.has(unit.id)||this.w.guestFleet?.seat||this.w.actor.held||this.campusHost()||s.onBoard||s.shutting||!s.p.grounded||s.p.climb||s.p.seat)return
      const old=this.active
      // Swap colliders before the clearance query. Only the approached
      // vehicle may leave the set of resting obstacles.
@@ -235,6 +243,7 @@ export class Parking{
      this.pending=undefined
      return
    }
+   if(this.w.guestFleet?.seat){this.pending=undefined;return}
    const key=i.actions.find(k=>k==='use'||k==='rear')
    if(this.pending&&key){
      this.pending=undefined;i.actions=i.actions.filter(k=>k!==key)

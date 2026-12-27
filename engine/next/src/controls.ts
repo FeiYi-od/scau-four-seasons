@@ -26,11 +26,17 @@ export class Controls{
    window.addEventListener('keydown',unlock,{capture:true})
    window.addEventListener('pointerdown',unlock,{capture:true})
    window.addEventListener('blur',()=>this.clear())
+   const shared=()=>!!hud.roomRide?.()
+   const roomUse=()=>!!native.onRoomRide?.()
+   const roomDriver=()=>!!view.w?.guestFleet
    native.onMovementKey=code=>{
      if(blocked())return false
      const s=game()
+     // F remains the single shared boarding key. A room seat can only
+     // be assigned by the server, before any local passenger shortcut.
+     if((code==='KeyF'||code==='KeyE'&&shared())&&roomUse())return true
      if(campus()||(['KeyE','KeyF','KeyG','KeyR','KeyB','KeyY','KeyX'].includes(code)&&activity(code==='KeyG')))return false
-     const common:Record<string,string>={KeyE:'use',KeyF:'rear',KeyB:'horn',KeyN:'low',
+     const common:Record<string,string>={KeyE:'use',KeyF:roomDriver()?'use':'rear',KeyB:'horn',KeyN:'low',
        KeyX:s.nearDoor!==undefined?'close':'cancel',Space:'jump',KeyY:'seat',KeyG:'lights'}
      const action=common[code]
      if(action==='horn'&&(!s.ride||s.rear))return false
@@ -42,13 +48,14 @@ export class Controls{
    }
    const original=native.onAction
    native.onAction=id=>{
+     if(!blocked()&&(id==='use'||id==='other')&&shared()&&roomUse())return
      if(!blocked()&&!campus()&&(!['use','other','cancel','bell'].includes(id)||!activity())){
        const action:Record<string,string>={jump:'jump',crouch:'low',use:'use',other:'rear',cancel:'cancel',bell:'horn'}
        if(action[id]){this.act(action[id],true);return}
      }
      original(id)
    }
-   hud.movement=()=>blocked()||activity()?undefined:this.describe(game())
+   hud.movement=()=>blocked()||shared()||activity()?undefined:this.describe(game(),roomDriver())
    this.sync=()=>{
      if(this.first!==view.first){
        this.first=view.first;this.pitch=this.first?.06:.205;this.lastLook=-10
@@ -67,7 +74,7 @@ export class Controls{
    }else if(id==='camera')this.native?.onAction('camera')
    else this.action.push(id)
  }
- private describe(s:Game):MovementHUD{
+ private describe(s:Game,sharedDriver=false):MovementHUD{
    const p=s.p,actions:MovementHUD['actions']=[]
    const car=s.onBoard
    // The second thumb starts a jump at contact. Waiting for a click
@@ -96,8 +103,8 @@ export class Controls{
          {id:'horn',key:'B',icon:'bell',label:'鸣笛'},{id:'lights',key:'G',icon:'day',label:'车灯'})
      }
    }else if(!car){
-     if(passenger)actions.push({id:'rear',key:'F',icon:'bench',label:passenger})
-     if(cycle)actions.push({id:'seat',key:'Y',icon:'switch',label:'换座'})
+     if(passenger&&!sharedDriver)actions.push({id:'rear',key:'F',icon:'bench',label:passenger})
+     if(cycle&&(!sharedDriver||!passenger))actions.push({id:'seat',key:'Y',icon:'switch',label:'换座'})
      if(s.nearDoor!==undefined)actions.push({id:'close',key:'X',icon:'door',label:'关门'})
      if(!s.shutting){
        actions.push({id:'jump',key:'空格',icon:'jump',hold:true,label:'跳跃',context:false})

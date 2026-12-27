@@ -129,6 +129,8 @@ export class View{
   readonly wardrobe:Wardrobe
   player:ReturnType<typeof createAvatar>
   movementPlayer?:ReturnType<typeof createAvatar>
+  movementDefault?:TravelState['playerPortrait']
+  movementMesh?:(id:string)=>T.Object3D|undefined
   /** Keep the world-space item, pickup and water frame on the visible skeleton. */
   movementPose?:(frame:AvatarFrame,origin:Vec)=>void
   movementBlend?:(dt:number,campus:boolean)=>void
@@ -491,7 +493,8 @@ export class View{
     model.setPortrait(this.neighbours.atelier,p,!this.compact)
   }
   private dressPlayer(s:TravelState){
-    const p=s.playerPortrait
+    const p=s.playerPortrait??this.movementDefault
+    this.wardrobe.follow(this.activePlayer)
     this.wardrobe.sync(s.appearance??(p&&p.attire!=='authored'?{model:'human',outfit:p.attire,reel:false}:undefined))
     this.fitStudent(this.player,p)
   }
@@ -1316,7 +1319,7 @@ export class View{
   private get contactShading(){
     return !this.water?.throughWater&&this.detail&&this.scale>.74&&!!this.finish
   }
-  sharedRoom?:Pick<import('../online/stage').RoomStage,'draw'|'mask'|'carry'|'resident'|'onPitch'|'pitchCamera'|'moving'|'exchangeYaw'|'rides'|'courtWarming'>
+  sharedRoom?:Pick<import('../online/stage').RoomStage,'draw'|'mask'|'carry'|'resident'|'onPitch'|'pitchCamera'|'playing'|'moving'|'exchangeYaw'|'rides'|'courtWarming'>
   private renderScene(){
     const visible=this.player.root.visible
     if(this.arcade.hidePlayer)this.player.root.visible=false

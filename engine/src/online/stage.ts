@@ -103,6 +103,7 @@ export class RoomStage{
   private arriving=false
   get onPitch(){return this.visibleGame?.sport==='football'||
     this.arriving&&!this.view.w.state.football&&!this.view.w.state.training}
+  get playing(){return !!this.local||this.spectator}
   get pitchCamera(){return !!(this.local||this.spectator)&&this.visibleGame?.sport==='football'}
   // The local campus body can stand still while a match or a remote
   // vehicle is moving. Software WebGL must keep submitting those frames.

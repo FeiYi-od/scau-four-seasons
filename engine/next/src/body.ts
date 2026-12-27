@@ -184,6 +184,7 @@ export function campusSkin(model:Group,data:CampusBody,id:number){
  // Fit after calibrating the feet. The atelier may swap between a
  // narrow and a broad frame, each with its own inverse-bind array.
  const home=kits[id%kits.length]
+ base.attire=home
  human.setPortrait(data.atelier,base,!id)
  rig.helmet.visible=false
  human.setOutfit(home)
@@ -221,7 +222,7 @@ export function campusSkin(model:Group,data:CampusBody,id:number){
      rig.helmet.visible=false
    }
  }
- return {human,fitting,customize,apply(f:PoseFrame){
+ return {human,fitting,customize,base,apply(f:PoseFrame){
    for(const j of links){
      j.updateMatrix()
      if(j===origin)j.matrixWorld.copy(j.matrix)

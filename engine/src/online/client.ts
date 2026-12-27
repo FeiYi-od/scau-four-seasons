@@ -221,7 +221,7 @@ export class CampusRoom{
   }
   private readyToTravel(){
     const s=this.w.state
-    if(this.w.actor.riding||this.stage?.rides?.passenger){this.message('先下车，才能使用场地传送。');return false}
+    if(this.w.actor.riding||this.w.movement?.ridingLocal?.()||this.stage?.rides?.passenger){this.message('先下车，才能使用场地传送。');return false}
     if(s.badminton||s.football||s.social?.match||s.training||this.w.actor.transition||this.view.transit?.active){
       this.message('先结束当前活动，再去赴约。');return false
     }
@@ -283,11 +283,11 @@ export class CampusRoom{
   }
   private pose(){
     if(this.stage?.rides?.passenger)return
-    const a=this.w.actor,u=this.w.state.playerPortrait
+    const a=this.w.actor,u=this.w.state.playerPortrait??this.view.movementDefault
     const vehicle=this.link.sharedVehicles?drivenPose(this.w):undefined
     this.link.send({op:'pose',p:a.p,yaw:a.facing?.yaw??a.yaw,
       look:u?.look,hair:u?.style,dye:u?.dye,height:u?.height,attire:this.w.state.appearance?.outfit??u?.attire,speed:Math.min(250,Math.hypot(a.v[0],a.v[2])),
-      mode:a.riding?'ride':a.seated?'sit':a.water?.swimming?'swim':'foot',...(vehicle?{vehicle}:{})})
+      mode:vehicle||a.riding?'ride':a.seated?'sit':a.water?.swimming?'swim':'foot',...(vehicle?{vehicle}:{})})
   }
   private gameplay(on:boolean,watching=false){
     if(this.active===on&&this.watching===watching)return

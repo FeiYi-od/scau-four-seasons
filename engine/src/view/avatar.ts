@@ -1584,6 +1584,6 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     last=action
   }
   function dispose(){handset.dispose();releaseHuman()}
-  return {root,ready,update,readInPose,resumeStride,saddleHelmet,mountModel,setModel,personalHelmet,setPortrait,setOutfit,setComplexion,setLine,setMask,firstPerson,fitEye,rig,dispose,
+  return {root,ready,update,detachModel:human.detachModel,readInPose,resumeStride,saddleHelmet,mountModel,setModel,personalHelmet,setPortrait,setOutfit,setComplexion,setLine,setMask,firstPerson,fitEye,rig,dispose,
     display:handset.display,soles:[soles[0].contact,soles[1].contact] as const,get swimming(){return water.swim},get diving(){return water.diving}}
 }

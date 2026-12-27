@@ -241,7 +241,26 @@ async function run(){
     },
     stop:(v:boolean)=>{paused=v},actors,advance:(n:number)=>{for(let j=0;j<n;j++)s.step(input.input(s));draw(n/60)}
  })
- return {game:()=>s,coast,campusFrame,avatar:motion.avatar,camera,input,step,frame:(dt:number,phase?:number)=>{draw(dt,paused?undefined:phase);frames++},restart,settle:()=>presentation.reset()}
+ // Gameplay can temporarily borrow the original room camera and actor.
+ // Suppress the fitted body and its contact shadows as one unit. Never
+ // remove an unrelated parked car, its lights or its collision surface.
+ function actorVisible(show:boolean){
+   actors[0].anchor.visible=show
+   if(!show){
+     shadows[0].visible=false
+     for(const print of prints[0])print.visible=false
+   }
+ }
+ function yieldVehicle(id:string){
+   if(s.vehicleId===id&&s.onBoard){
+     if(s.trip?s.trip.enter:s.ride)s.interact()
+     return false
+   }
+   parking.giveBack(id)
+   return true
+ }
+ const vehicleMesh=(id:string)=>s.vehicleId===id?car.root:undefined
+ return {game:()=>s,coast,campusFrame,actorVisible,yieldVehicle,vehicleMesh,portrait:actors[0].skin.base,avatar:motion.avatar,camera,input,step,frame:(dt:number,phase?:number)=>{draw(dt,paused?undefined:phase);frames++},restart,settle:()=>presentation.reset()}
 }
 return run()
 }
