@@ -1,5 +1,7 @@
 # 启林南运动场西侧主席台
 
+[全场 Blender 工程、GLB 导出与游戏踩沙入口](stadium/README.md)
+
 从西直道向西看，校训从左向右为「修德　博学　〔校徽〕　求实　创新」。[立体字及校徽来源](INSCRIPTION.md) · [实拍依据与接地偏差](../../../../docs/model-deviations/qilin-south-stand.md)
 
 这是独立的场地模型和试装脚本。保留 [原有东看台](../../../../src/campus/fields.py)，不改跑道、宿舍、树木、载具或玩法。生成器使用现有的 [Exterior](../exteriors/mesh.py) 分材质导出，用 [registry](../districts/registry.py) 保留部件名与面号。游戏内模型 ID 为 `qilinstand`，试装落点为 `district.qilinstand.track`。

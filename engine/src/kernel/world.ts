@@ -49,6 +49,8 @@ import {actorDecision,actorState,type ActorContext} from '../systems/actor'
 import {upgrade,recoverApron,recoveryBay,refreshZones,type RestoreOptions} from './upgrade'
 import {Applications} from '../systems/apps'
 import {openingStride,stride} from '../systems/stride'
+import {sandFor} from '../systems/sand'
+import {SandFooting,sandSupport} from '../systems/sandFooting'
 import {advanceFacing,face,handYaw} from '../systems/facing'
 import {Space} from '../systems/space'
 import {Locality} from '../systems/locality'
@@ -90,6 +92,7 @@ export class World{
   readonly football:Football
   readonly society:Community
   readonly physics:Physics
+  readonly sand?:SandFooting
   private readonly resident:TransferSpace
   private readonly boardingHint=new BoardingHint()
   readonly defs=new Map<string,Entity>()
@@ -166,6 +169,8 @@ export class World{
     this.recording={version:def.version,ticks:0,steps:[]}
     const spawn=this.landing(this.defs.get(def.spawn)!)
     this.physics=new Physics(def,spawn.p)
+    const bed=sandFor(this)
+    if(bed)this.sand=new SandFooting(bed,personMass,this.physics.world,c=>this.physics.id(c))
     this.resident=residentTransfers(this.physics)
     this.locality=new Locality(def,this.physics.stream?.data.roads)
     this.seats=new SeatIndex(ents,this.physics)
@@ -2534,6 +2539,10 @@ export class World{
     a.stride=next.phase
     if(next.foot!=='left'&&next.foot!=='right')return
     const point=vadd(a.p,right(yaw),next.foot==='left'?-.094:.094)
+    if(this.sand&&!a.riding&&!a.transition&&!a.seated&&!a.righting&&!a.water){
+      const patch=this.sand.probe(a.p[0],a.p[2],a.p[1])
+      if(patch&&!patch.rigid)this.sand.strike(point[0],point[2],yaw,speed)
+    }
     this.shoeContact(next.foot,point,speed,dot(forward(yaw),step)*HZ,dot(right(yaw),step)*HZ,a.facing?.rate??0,a.p)
   }
   /** An external stride solver owns both the planted shoe and the cue.
@@ -2548,9 +2557,10 @@ export class World{
     const a=this.actor
     const floor=this.physics.footprint(point,a.held)??(fallback&&this.physics.footprint(fallback,a.held))
     if(!floor)return
-    const at:Vec=[point[0],floor.y,point[2]]
+    const sand=!a.riding&&!a.transition&&!a.seated&&!a.water&&sandSupport(this,point,floor)
+    const at:Vec=[point[0],sand?sand.height:floor.y,point[2]]
     const depth=a.water?.depth??0
-    this.emit('actor.footstep','player',floor.id,{at,surface:this.surfaceAt(floor.id,at),foot,speed,
+    this.emit('actor.footstep','player',floor.id,{at,surface:sand?sand.rigid?'rubber':'soil':this.surfaceAt(floor.id,at),foot,speed,
       longitudinal,lateral,turnRate,
       depth,...(a.water?{water:a.water.id}:{}),
       wet:depth>0?1:this.state.weather.covered?0:this.state.weather.rain})
@@ -2678,11 +2688,13 @@ export class World{
   private walk(){
     const a=this.actor,m=a.stumble?rest():a.motion
     const q=this.physics.water.at(a.p[0],a.p[2],a.p[1]),fluid=q&&wade(a,q)
+    const sand=fluid?undefined:this.sand
+    const previousSand=a.grounded?sand?.probe(a.p[0],a.p[2],a.p[1]):undefined
     const match=this.state.football
     const approachBall=match?.set||this.state.footRun?this.football.restartVelocity():undefined
     const runUp=match&&(match.phase==='play'||match.phase==='out')||this.state.training&&!match?(m.sprint?1.31:1.51):1
     const low=crouchDepth(a)
-    const limitSpeed=footSpeed(m.sprint,low)*runUp*(a.held?.84:1)*(fluid?.speed??1)
+    const limitSpeed=footSpeed(m.sprint,low)*runUp*(a.held?.84:1)*(fluid?.speed??1)*(1-(previousSand?.drag??0))
     const speed=limitSpeed/Math.max(1,Math.hypot(m.forward,m.right))
     const line=this.cable()
     const ballistic=!a.grounded&&Math.hypot(a.v[0],a.v[2])>Math.max(6,speed+.15)
@@ -2733,6 +2745,31 @@ export class World{
     if(limit){a.v[0]=a.v[2]=d[0]=d[2]=0;this.obstruction(limit,'boundary')}
     const result=this.physics.move('player',d,a.held,this.blocked)
     for(const hit of result.impacts)if(hit.id!==this.blocked)this.impact(hit.id,'player',hit.relative,()=>hit)
+    // Keep the controller's horizontal sweep and impacts. A deforming top
+    // can stop a falling sole before it reaches the rigid ground underneath.
+    let finish:'soil'|'rubber'|undefined
+    if(sand&&a.v[1]<=0){
+      const x=a.p[0]+result.d[0],y=a.p[1]+result.d[1],z=a.p[2]+result.d[2]
+      const surface=sand.probe(x,z,y)
+      if(surface&&(a.grounded||y<=surface.height)){
+        const speed=Math.hypot(result.d[0],result.d[2])*HZ
+        const height=sand.support(surface,x,z,a.facing?.yaw??a.yaw,speed,a.grounded?0:-a.v[1])
+        result.d[1]=height-a.p[1]
+        this.physics.follow([x,height,z])
+        result.grounded=true
+        finish=surface.rigid?'rubber':'soil'
+      }else if(previousSand&&!result.grounded){
+        // The raised lip is within an ordinary step down. Only snap back
+        // to the same field, never to a lower deck or over a ledge.
+        const floor=this.physics.footprint([x,y,z],a.held)
+        if(floor&&sand.layer(floor.id,floor.y)){
+          result.d[1]=floor.y+.012-a.p[1]
+          this.physics.follow(vadd(a.p,result.d))
+          result.grounded=true
+        }
+      }
+    }
+    if(!finish)this.sand?.release()
     // A freshly resident floor can miss a single broad-phase sweep after
     // loading a save or crossing a tile seam. Resolve the actual support at
     // the new feet inside two controller skins, including pending triangles.
@@ -2764,7 +2801,7 @@ export class World{
       // Reload the stance foot on impact. An airborne stride frozen just
       // shy of toe-off must not trigger a second strike on the same tick.
       if(a.stride!==undefined)a.stride=a.stride<.5?0:.5
-      this.emit('actor.landed','player',floor?.id,{speed:-a.v[1],at,surface:this.surfaceAt(floor?.id,at)},this.causes.jump)
+      this.emit('actor.landed','player',floor?.id,{speed:-a.v[1],at,surface:finish??this.surfaceAt(floor?.id,at)},this.causes.jump)
     }
     // An actual support transition ends one traversal, even after a
     // soft touchdown. Travel, water, recovery and re-grips cannot mint
@@ -3477,6 +3514,8 @@ export class World{
     this.events.restore(data.seq,data.transient?.parents)
     this.events.retain([...this.society.causes(),s.football?.cause])
     this.wakes.clear()
+    this.sand?.release()
+    this.sand?.bed.reset()
     this.motorTransfer=undefined
     this.movement?.restored?.()
     this.recording.ticks=0;this.recording.steps=[];delete this.recording.truncated;this.recording.base=this.save()

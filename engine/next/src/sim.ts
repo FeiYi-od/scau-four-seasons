@@ -581,7 +581,9 @@ export class Game{
      if(edge&&needsCatch(g,a,edge)){this.startTraverse(a,edge);return}
    }
    a.request-=dt;a.edge-=dt;a.pause-=dt
-   steer(a,b,dt)
+   const sand=a===this.p&&!this.onBoard?g.sand:undefined
+   const contact=a.grounded?sand?.probe(a.x,a.z,a.y):undefined
+   steer(a,b,dt,contact?.drag)
    if(a.descent!==undefined)controlDescent(g,a)
    if(a.kick>0){
      if(a.kick<.12)a.clock=0
@@ -648,9 +650,16 @@ export class Game{
        a.runout=Number.isFinite(top)&&Math.abs(top-floor)<.19&&g.safe({x,y:top,z})
      }
    }
+   let onSand=false
    if(a.vy<=0&&(y<=floor||prev&&y<floor+.225)){
      if(!prev&&(a.vy< -2.5||a.canCatch&&a.vy<-.4)){
        this.sound('land',a.x,a.z,.6);a.landing=pace.land;this.event('land',a.id)
+     }
+     const surface=sand?.probe(a.x,a.z,floor)
+     if(surface&&sand){
+       // The fitted controller faces +Z. Shoe loads use the campus -Z yaw.
+       onSand=!surface.rigid
+       floor=sand.support(surface,a.x,a.z,a.yaw+Math.PI,a.speed,prev?0:-a.vy)
      }
      a.y=floor;a.vy=0;a.grounded=true;a.canCatch=false;a.takeoff=undefined;a.departure=0;a.descent=undefined
      if(this.tick%15===0&&g.safe(a,height))a.last=a.point()
@@ -661,7 +670,16 @@ export class Game{
      if(a.departure)a.falling=smooth(a.departure/.18)
      a.y=y;a.grounded=false
    }
-   a.stride.advance(a,g,d,i=>this.footstep(a,i))
+   if(!onSand)sand?.release()
+   a.stride.advance(a,g,d,i=>{
+     if(onSand&&sand&&prev){
+       const pin=a.stride.feet[i]
+       const shoe=off(pin,pin.yaw,0,.058)
+       const height=sand.strike(shoe.x,shoe.z,pin.yaw+Math.PI,a.speed)
+       if(height!==undefined)a.y=pin.y=height
+     }
+     this.footstep(a,i)
+   })
    if(!a.grounded&&a.vy< -5.5)a.falling=Math.max(a.falling,smooth((-a.vy-5.5)/1.92))
    if(a.falling||a.canCatch){
      // Anticipate contact from actual time-to-ground, not the length of

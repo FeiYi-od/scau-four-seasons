@@ -3,6 +3,7 @@
 // hidden surfaces or Blender names enter the generic player or simulator.
 import * as T from 'three'
 import {gradeParts} from '../view/grounds/gradedParts'
+import {SandView} from '../view/grounds/sand'
 import {humpMesh} from '../content/speedHumps'
 import {registerLayer,type Enclosure} from '../view/layers'
 import {modelOwner} from '../content/modelRegions'
@@ -80,6 +81,11 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
     new Landscape(w.def.atlas,w.physics.stream.data,scene,grounds.grove,sky,compact,software,weather,grounds.noise,street,w.def.entities,
       {lettering:gateInscription,structures:gateStructure,layers:gateLayers,shells,screen:renderer.domElement}):undefined
   const horizon=stream&&new SiteHorizon(stream.horizon,sky.fog.color,compact,software)
+  const jump=horizon&&w.sand&&new SandView(w.sand.bed,compact||software,horizon.reach,root=>{
+    street.bind(root)
+    horizon.bind(root)
+  })
+  if(jump)scene.add(jump.root)
   const promenade=horizon&&siteVisibility(grounds.root,horizon.reach)
   horizon?.bind(grounds.root)
   partition(grounds.root)
@@ -209,6 +215,7 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
     },
     draw(camera,seconds){
       const eye=camera.position
+      jump?.update(eye)
       for(const room of rooms)room(eye)
       street.update(eye,sky.day)
       exterior?.(camera)
