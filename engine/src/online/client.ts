@@ -37,6 +37,8 @@ export class CampusRoom{
   private lastChime=-Infinity
   private active=false
   private watching=false
+  private closingUntil=0
+  private openWhenFree=false
   private watchUntil=0
   private previewUntil=0
   private locked=false
@@ -117,6 +119,7 @@ export class CampusRoom{
     if(e.code==='F2'&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
       e.preventDefault();e.stopImmediatePropagation()
       if(press&&!this.active)this.panel?this.close():this.hud.openRoom()
+      else if(press&&performance.now()<this.closingUntil)this.openWhenFree=!this.openWhenFree
       return
     }
     if(this.panel){
@@ -221,7 +224,7 @@ export class CampusRoom{
   }
   private readyToTravel(){
     const s=this.w.state
-    if(this.w.actor.riding||this.stage?.rides?.passenger){this.message('先下车，才能使用场地传送。');return false}
+    if(this.w.actor.riding||this.w.movement?.ridingLocal?.()||this.stage?.rides?.passenger){this.message('先下车，才能使用场地传送。');return false}
     if(s.badminton||s.football||s.social?.match||s.training||this.w.actor.transition||this.view.transit?.active){
       this.message('先结束当前活动，再去赴约。');return false
     }
@@ -248,7 +251,11 @@ export class CampusRoom{
     if(action==='quit'&&this.match.confirm())return
     if(action==='quit-now')action='quit'
     if(action==='quit'&&this.watching){this.watchUntil=0;this.gameplay(false);this.sync();return}
-    if(action==='quit'){link.send({op:'exit'});if(link.state!=='online')link.leave();return}
+    if(action==='quit'){
+      if(link.send({op:'exit'}))this.closingUntil=performance.now()+3000
+      if(link.state!=='online')link.leave()
+      return
+    }
     if(link.state!=='online')return
     if(action==='wave'){link.send({op:'wave'});this.close();return}
     if(action==='again'){
@@ -283,12 +290,14 @@ export class CampusRoom{
   }
   private pose(){
     if(this.stage?.rides?.passenger)return
-    const a=this.w.actor,u=this.w.state.playerPortrait
+    const a=this.w.actor,u=this.w.state.playerPortrait??this.view.movementDefault
     const vehicle=this.link.sharedVehicles?drivenPose(this.w):undefined
     const bins=this.stage?.rides?.bins?.samples(!!vehicle)
+    const mode=vehicle||a.riding?'ride':a.seated?'sit':a.water?.swimming?'swim':'foot'
+    const cue=mode==='foot'?this.view.movementCue?.():undefined
     this.link.send({op:'pose',p:a.p,yaw:a.facing?.yaw??a.yaw,
       look:u?.look,hair:u?.style,dye:u?.dye,height:u?.height,attire:this.w.state.appearance?.outfit??u?.attire,speed:Math.min(250,Math.hypot(a.v[0],a.v[2])),
-      mode:a.riding?'ride':a.seated?'sit':a.water?.swimming?'swim':'foot',...(vehicle?{vehicle}:{}),...(bins?{bins}:{})})
+      mode,...(cue?{cue}:{}),...(vehicle?{vehicle}:{}),...(bins?{bins}:{})})
   }
   private gameplay(on:boolean,watching=false){
     if(this.active===on&&this.watching===watching)return
@@ -304,6 +313,11 @@ export class CampusRoom{
       this.close()
     }
     this.lock()
+    // The other client may already have received the end of a match.
+    // Honour F2 pressed while our own exit acknowledgement was in flight.
+    const reopen=!on&&this.openWhenFree&&performance.now()<this.closingUntil
+    this.closingUntil=0;this.openWhenFree=false
+    if(reopen&&this.link.state==='online')this.hud.openRoom()
   }
   private chime(kind:'arrival'|'invite',now:number){
     if(document.hidden||this.active||now-this.lastChime<420&&kind==='arrival')return
@@ -312,10 +326,16 @@ export class CampusRoom{
   }
   private receive(f:RoomFrame){
     const l=this.link,id=l.id,now=performance.now(),o=f.offer
+    // A resumed connection may receive one compatibility snapshot before
+    // its v2 subscription gets back to the server. It contains riders but
+    // omits all vehicles. An actual release always marks the guest on foot.
+    if(l.sharedVehicles&&this.stage?.rides?.passenger&&!f.vehicles&&
+       f.actors.some(a=>a.id===id&&a.mode==='ride'))return
     if(f.game&&!this.frame?.game)this.previewUntil=now+7800
     if(o&&!this.frame?.offer&&o.host!==id&&o.format!=='practice')this.chime('invite',now)
     const former=this.frame?.lobby,wasControlling=this.controlling
     const changedHold=!!this.frame?.missing?.length!==!!f.missing?.length
+    const changedPlay=this.frame?.game?.phase!==f.game?.phase||this.frame?.game?.owner!==f.game?.owner
     this.frame=f
     if(former&&f.lobby?.owner===id&&former.owner!==id)this.message('你接任了房主，可在同行里管理房间。')
     this.star=f.game?.players.includes(id)?f.actors.find(a=>a.id===id):undefined
@@ -386,9 +406,9 @@ export class CampusRoom{
         }
       }
     }
-    // A loss or return can arrive inside a UI throttle interval. The court
-    // must accept the first pad stroke even if the next idle frame is 400ms away.
-    if(changedHold||wasControlling!==this.controlling||now-this.lastUI>=80){this.sync();this.lastUI=now}
+    // MatchControls also reads the current service phase. Never spend
+    // the first input after a point or reconnect waiting for a HUD poll.
+    if(changedPlay||changedHold||wasControlling!==this.controlling||now-this.lastUI>=80){this.sync();this.lastUI=now}
   }
   private sync(){
     const l=this.link,id=l.id,f=this.frame,linked=l.state==='online'||l.state==='retry'

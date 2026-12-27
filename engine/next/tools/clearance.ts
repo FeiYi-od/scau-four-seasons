@@ -2,6 +2,7 @@
 // Bake verified gaps between rendered trim and signed contacts. The measured
 // asset data retain their original credits, see content/campus/CREDITS.md.
 // Run from engine/ with node --import tsx next/tools/clearance.ts
+import {sportsRise} from '../../src/content/huashanSports'
 import {storeCeilings} from './store-ceilings'
 import {venueParts} from './venue-parts'
 import {softStems} from './soft-stems'
@@ -252,6 +253,10 @@ const rails=strips.filter(r=>{
     &&sections.some(s=>r[4]-s[4]>.045&&r[4]-s[4]<.084)
 })
 assert(rails.length>=3&&rails.some(([a,b,c,d])=>a< -1414&&c> -1414&&Math.abs(b-d)<.01),'Check the Huashan crossbars after a model revision')
+// Track and pool meshes are raised rigidly by huashanSportsView. Their
+// top bars are extracted from the source GLBs, before that transform.
+// Translate the contacts once, after pairing upper and lower sections.
+for(const bar of rails)bar[4]=round(bar[4]+sportsRise)
 const crossrail=[{...roof,model:trackPath,sha256:digest(trackModel)},{...roof,model:poolPath,sha256:digest(poolModel)}]
 const {panels,geometry,surface,meta}=overhangs()
 const stems=softStems(meta,surface)

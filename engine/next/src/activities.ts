@@ -3,6 +3,7 @@
 // live viewfinders and water-relative locomotion. A single controller must
 // own the hands, their rigid bodies and the capsule for the whole action.
 import {actorHeight,crouchDepth} from '../../src/systems/stance'
+import {fallenInReach} from '../../src/systems/collection'
 import type {World} from '../../src/kernel/world'
 import type {Vec,PalmSocket} from '../../src/content/schema'
 import type {AvatarFrame} from '../../src/view/avatar'
@@ -18,7 +19,7 @@ export function activities(w:World,get:()=>Game,input:Controls){
  const free=(s:Game)=>!s.onBoard&&!s.shutting&&!s.p.seat&&!s.p.climb
  function hands(){
    const a=w.actor,b=w.state
-   return !!(a.held||a.loading||a.reach||a.device||a.dribble||a.racket||a.tether||a.flight||
+   return !!(b.melee||b.ragdoll||a.stumble||a.held||a.loading||a.reach||a.device||a.dribble||a.racket||a.tether||a.flight||
     a.righting||a.riding||a.seated||a.transition||b.badminton||b.collection?.lifting||b.social?.intro?.handoff||
     b.training||b.football||b.footRun)
  }
@@ -50,10 +51,10 @@ export function activities(w:World,get:()=>Game,input:Controls){
  }
  let lastX=NaN,lastZ=NaN
  function reset(){release=pushing=shoreUntil=0;active=false;lastX=lastZ=NaN;primary=secondary=undefined;droppedAt=-Infinity}
- function begin(){
+ function begin(shared=false){
    const s=get(),p=s.p,a=w.actor
    if(!free(s)){reset();return false}
-   const occupied=hands()
+   const occupied=shared||hands()
    if(a.held){primary=a.held;secondary=a.device?.offhand?.id}
    if(occupied)release=24
    else if(release>0){
@@ -101,14 +102,17 @@ export function activities(w:World,get:()=>Game,input:Controls){
  function prompt(pickup=false){
    const s=get()
    if(!free(s))return false
-   if(active||hands())return true
+   if(active||hands()||w.passengerSeat)return true
    if(s.p.prepare||!s.p.grounded)return false
-   if(w.parcelPrompt()||w.basketFocus()||w.courtPartner||w.football.context()?.available||
+   if(w.binRide.target()||fallenInReach(w.state,w.physics)||w.parcelPrompt()||w.basketFocus()||w.courtPartner||w.football.context()?.available||
       w.state.social?.intro||w.state.social?.reply||w.society.errands.target())return true
    const focus=w.focus()
    // The parking controller deliberately excludes fallen vehicles. Give
    // use/cancel and the existing touch action to the campus lift first.
-   if(focus?.ride&&w.state.vehicles[focus.id]?.fall)return true
+   if(focus?.ride){
+     const v=w.state.vehicles[focus.id]
+     if(v?.fall||v?.service||v?.curb?.relief)return true
+   }
    if(!atDoor(s)){
      const seat=w.seatChoice()?.seat
      if(seat&&(!w.state.vehicles[seat.host]||w.state.vehicles[seat.host].service)&&w.chooseSeat(focus,seat))return true

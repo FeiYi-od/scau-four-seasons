@@ -1,4 +1,5 @@
 import {StampNotice} from './stampNotice'
+import {AdaptiveResolution} from '../vendor/kinema/AdaptiveResolution'
 import {refreshPrints} from './stampArt'
 import {StampMoments} from './stampMoments'
 import {Milestones} from '../systems/milestones'
@@ -18,6 +19,8 @@ import {touchFace,btn,ico,esc,distance,clock,timeLeft,type Icon} from './icons'
 import {WorldMap} from './worldMap'
 import {enRoute,platform} from '../systems/shuttleService'
 import {shuttleId} from './shuttle'
+import {intensity} from '../systems/riderBalance'
+import {radioHost} from '../view/vehicle/shuttleRadio'
 import {setPaper} from './homeWallpaper'
 import {Phone,type Page} from './phone'
 import {Atlas} from './map'
@@ -132,9 +135,7 @@ export class HUD{
   private badge?:{id:string;start:number}
   private pointsUntil=0
   private fps=60
-  private samples:number[]=[]
-  private lastQuality=0
-  private headroom=0
+  private readonly resolution=new AdaptiveResolution()
   private moveId=-1
   private readonly catchGuide:CatchGuide
   private presence:Presence
@@ -166,6 +167,7 @@ export class HUD{
         <div id="stick" class="game-stick"><i></i></div>
         <div id="touch-buttons"></div>
         <section id="status"></section>
+        ${capture?'':'<div id="ride-balance" hidden></div>'}
         <div id="stamp-note" role="status" aria-live="polite" aria-atomic="true" hidden></div>
       </div>
       <div id="score"></div>
@@ -302,7 +304,7 @@ export class HUD{
   get availableForInvitation(){
     return this.community.invitationReady&&this.controls.active&&!this.muted&&!this.paused&&!this.photo&&!this.editing&&
       !this.view.cinema&&!this.view.transit?.active&&!this.view.journey.pending&&!this.phone.open&&!this.worldMap.open&&
-      !this.w.actor.riding&&!this.w.actor.transition&&!this.subtitle&&!document.hidden
+      !this.w.actor.riding&&!this.w.movement?.ridingLocal?.()&&!this.w.actor.transition&&!this.subtitle&&!document.hidden
   }
   invite(line?:ExchangeLine){this.community.invitation=line}
   answerInvitation(code:string,repeat=false){return this.community.invitationKey(code,repeat)}
@@ -437,6 +439,11 @@ export class HUD{
       }
       pad.setPointerCapture(e.pointerId)
       owners.set(hold,e.pointerId);sync()
+      if(hold==='ptt'){
+        if(e.isPrimary)heldPrimary=true
+        const a=this.w.actor
+        if(a.riding)this.view.shuttleRadio.press('touch',a,this.w.defs.get(a.riding))
+      }
       if(hold==='tether')c.lineDown('touch')
       if(hold==='tether-left')c.lineDown('touch-left','left')
       if(hold==='shoot')c.beginShot()
@@ -448,6 +455,7 @@ export class HUD{
         if(id!==e.pointerId)continue
         if(held.has(hold)){release(hold);break}
         owners.delete(hold);sync()
+        if(hold==='ptt')this.view.shuttleRadio.release('touch')
         if(hold==='tether')c.lineUp('touch')
         if(hold==='tether-left')c.lineUp('touch-left')
         if(hold==='shoot')c.endShot(e.type!=='pointerup','touch')
@@ -458,6 +466,7 @@ export class HUD{
     window.addEventListener('pointercancel',end)
     pad.addEventListener('lostpointercapture',end)
     this.releaseTouch=(keepWalk=false)=>{
+      this.view.shuttleRadio.release('touch')
       if(owners.has('tether'))c.lineUp('touch')
       if(owners.has('tether-left'))c.lineUp('touch-left')
       cancelTaps()
@@ -655,6 +664,9 @@ export class HUD{
     if(p.open&&p.studio.input(name,id))return
     switch(name){
       case 'pace':this.notice(id==='walk'?'步行':'小跑','walk',850);break
+      case 'melee':
+        if(id==='attack'||id==='punch'||id==='kick'||id==='flop')c.queueStrike(id)
+        break
       case 'escape':case 'phone-back':
         if(this.worldMap.open)this.close()
         else if(p.page==='footprints'&&p.stampOpen)p.albumAction('stamp-return')
@@ -744,13 +756,13 @@ export class HUD{
       case 'quality':
         if(p.automatic){p.automatic=false;v.scale=1}
         else if(v.scale>.96)v.scale=.7
-        else{p.automatic=true;v.scale=v.software?.72:1}
+        else{p.automatic=true;this.resolution.reset();v.scale=v.software?.72:1}
         v.resize();refresh();break
       case 'minimap':p.minimap=this.presence.toggleMap();this.lastMap=0;refresh();break
       case 'autodrive':
         if(this.photo)break
         if(!c.active)this.close(false)
-        if(!c.driver.active&&a.riding&&!this.atlas.destination){this.open('map');break}
+        if(!c.driver.active&&(a.riding||w.movement?.driver?.())&&!this.atlas.destination){this.open('map');break}
         this.notice(c.toggleDrive(),'nav',2200)
         break
       case 'cinema':
@@ -773,10 +785,10 @@ export class HUD{
         break
       }
       case 'ride-reset':
-        if(a.riding&&!a.transition)p.show('rideReset')
+        if((a.riding||w.movement?.driver?.())&&!a.transition)p.show('rideReset')
         break
       case 'ride-reset-confirm':
-        if(p.page==='rideReset'&&a.riding===id&&!a.transition){
+        if(p.page==='rideReset'&&(a.riding??w.movement?.driver?.()?.id)===id&&!a.transition){
           c.driver.cancel()
           send({type:'recoverRide',id})
         }
@@ -902,6 +914,10 @@ export class HUD{
           this.notice('小巴已到'+d?.stop,'garage',3500)
         break
       case 'shuttle.blocked':if(e.target==='player')this.notice(d?.reason?'踏步受阻，暂时无法下车':'前方受阻，已停车','garage');break
+      case 'vehicle.tipping':
+        if(e.target==='player'&&w.actor.stumble?.host===e.subject)
+          this.notice('过带失衡，等车停稳后靠近扶起','garage',2900)
+        break
       case 'vehicle.mounted':this.showModel(e.target,e.tick);break
       case 'toy.launched':{
         const aim=this.cache.sight
@@ -1045,9 +1061,11 @@ export class HUD{
     if(this.movementFrame)return this.movementInteraction(this.movementFrame)
     const w=this.w,a=w.actor,c=this.cache,v=this.view
     const item=a.held?w.defs.get(a.held)!:null,bike=a.riding?w.defs.get(a.riding)!:null
+    const mic=radioHost(a,bike),tx=!!mic&&v.shuttleRadio.transmitting(mic)
     const guided=this.presence.guided||this.controls.usingPad
     const greeting=w.society.errands.greeting()
-    const person=greeting?.id??w.society.touch()
+    const nearbyPerson=greeting?.id??w.society.touch()
+    const person=nearbyPerson&&!w.state.social?.people[nearbyPerson]?.impact?nearbyPerson:undefined
     // Teach the second interaction once, at the handle. No per-frame
     // boarding probe while exploring the rest of campus or in a match.
     const cartHint=!guided&&!v.compact&&!person&&!item&&!bike&&!a.transition&&!a.seated&&
@@ -1078,7 +1096,9 @@ export class HUD{
     const action=w.actions.find(x=>x.zone)
     const holding=v.holding&&item
     let label='',key='E',symbol:Icon='hand',cmd='use',commands:string[][]=[]
-    if(a.loading){
+    if(w.state.ragdoll){
+      label='起身';cmd='cancel';key='X';commands=[['X','立即起身']]
+    }else if(a.loading){
       label='取消装载';cmd='cancel';key='X';commands=[['X',label]]
     }else if(a.righting){
       label='松手';key='X';cmd='cancel';commands=[['X','松手']]
@@ -1106,6 +1126,7 @@ export class HUD{
       label=cart&&!vehicle.cartSeat?'松手':'下车';symbol=cart?'cart':'garage'
       commands=vehicle.cartSeat?[['W','蹬地'],['A D','拖脚转向'],['S','脚刹 / 倒蹬'],['空格','刹停'],['E','下车']]:
         cart?[['W S','推拉'],['A D','转向'],['Shift','推跑'],['空格','刹车'],['E','松手']]:[['W S','加减速'],['A D','转向'],['空格','刹车'],['B',bike.ride?.cabin?'鸣笛':'响铃'],['E','下车']]
+      if(mic)commands.push(['按住 K','手咪'])
       if(w.state.collection&&(bike.id===towBike||w.state.collection.enabled||w.state.collection.train.length))commands.push(['T',w.state.collection.enabled?'停止接桶':'开启接桶'])
       if(w.state.collection?.train.length)commands.push(['Y','松尾桶'])
     }else if(loading){
@@ -1210,10 +1231,11 @@ export class HUD{
       const lineReady=w.state.appearance?.reel&&!seatCart&&!passenger&&!a.righting&&!a.transition&&!a.seated&&!swim&&!vehicle&&!item&&!a.device
       const wrists=lineReady?touch('tether-left','go','左索','rise',true)+touch('tether','go','右索','alt',true):''
       const alt=a.loading||a.righting||a.transition||a.seated?'':seatCart?touch('cart-seat:'+focus.id,'bench','坐进车','alt'):passenger&&!canSit?touch('passenger:'+passenger.slot,'bench','乘坐','alt'):swim?touch('dive','down','下潜','alt',true):panel&&cmd!=='panel'?touch('panel','hand',panelLabel,'alt'):vehicle?touch('bell','horn',bike?.ride?.cabin?'鸣笛':'响铃','alt'):item&&!shooting?touch('rotate','right','转向','alt'):item&&shooting?touch('jump','jump','跳跃','alt'):''
+      const ptt=mic?touch('ptt','radio','手咪','rise',true):''
       const tow=w.state.collection
       const take=vehicle&&tow&&!a.transition&&(guided||bike?.id===towBike||tow.enabled||tow.train.length)?
-        touch('toggleTow','cart',tow.enabled?'停接':'接桶',tow.train.length?'ball-action':'rise',false,guided||tow.enabled?undefined:''):''
-      const lift=vehicle&&w.state.collection?.train.length?touch('unhook','down','松尾桶','rise'):swim&&item?touch('surface','up','上浮','rise',true):''
+        touch('toggleTow','cart',tow.enabled?'停接':'接桶',mic||tow.train.length?'ball-action':'rise',false,guided||tow.enabled?undefined:''):''
+      const lift=vehicle&&w.state.collection?.train.length?touch('unhook','down','松尾桶',mic?'ball-action swap':'rise'):swim&&item?touch('surface','up','上浮','rise',true):''
       const squat=a.righting||a.seated||a.transition||swim||vehicle||lineReady&&(minor||!a.grounded)?'':touch('crouch',a.stance?.low?'up':'down',a.stance?.low?'起身':'蹲下',lineReady?'minor':'rise')
       const dribble=a.dribble&&!swim?touch('dribble',a.dribble.mode==='hold'?'ball':'grab',a.dribble.mode==='hold'?'运球':'抱稳','ball-action')+
         touch('swap',a.dribble.side===1?'left':'right','换手','ball-action swap'):''
@@ -1246,10 +1268,14 @@ export class HUD{
         (foot.training&&foot.zone?touch('football:penalty','up','点球','rise'):playing||foot.kick?touch('foot:find','focus','看球','rise'):'')+
         (playing?touch('football:leave','close','离场','ball-action')+touch('foot:loft','up','高传','ball-action swap'):foot.kick?touch('lift','grab','抱球','ball-action')+touch('football:reset','ball','回球','ball-action swap'):''):''
       setHTML(c['touch-buttons'],ride?touch('room-ride',symbol,ride.text,'primary')+(ride.seated?'':rise):parcel?touch('parcel-collect','unbox','打开包裹','primary')+rise:sport||walkIn||(court&&!greeting?touch('badminton:'+court.id,'game','约球','primary')+rise:b?.phase==='finished'||b?.phase==='invite'||b?.entry?'':b?touch('clear','up',b.phase==='serve'&&b.server==='player'?'长发球':'高远','primary'+(b.ready?' ready':''))+
-        touch('net-drop','send',b.phase==='serve'&&b.server==='player'?'短发球':'吊球','minor')+touch('smash','down','扣杀','alt')+touch('jump','jump','跳跃','rise'):device||practice||main+minor+(wrists||alt)+take+lift+squat+dribble))
+        touch('net-drop','send',b.phase==='serve'&&b.server==='player'?'短发球':'吊球','minor')+touch('smash','down','扣杀','alt')+touch('jump','jump','跳跃','rise'):device||practice||main+minor+(wrists||alt)+ptt+take+lift+squat+dribble))
       // Use the existing controls as contact feedback. This is still
       // legible when the arms are outside a portrait first-person view.
       const group=c['touch-buttons'],reel=a.tether,other=reel?.other??reel?.next
+      if(mic){
+        const button=group.querySelector('[data-hold="ptt"]')
+        if(button&&button.getAttribute('aria-pressed')!==String(tx))button.setAttribute('aria-pressed',String(tx))
+      }
       for(const side of ['left','right'] as const){
         const cable=reel&&(wrist(reel)===side?reel:other&&(other.hand??spare(reel))===side?other:undefined)
         const state=cable?connected(cable,w.state.tick)?cable.tension>2?'taut':'caught':'fired':undefined
@@ -1275,6 +1301,7 @@ export class HUD{
     let output=''
     if(vehicle&&bike){
       if(guided)output=speedometer(vehicle.speed,vehicleTitle(bike).name)
+      if(tx)output+='<div data-radio="tx">'+ico('radio')+'手咪 · 发话中</div>'
       const tow=w.state.collection
       // A collection route is opt-in. In free play keep only a brief
       // acknowledgement of a real action, or a current safety warning.
@@ -1357,11 +1384,32 @@ export class HUD{
     this.catchGuide.frame()
     if(!this.showingSingles)this.football.project(this.controls.practiceAim())
   }
+  private rideBalance(){
+    const el=this.cache['ride-balance']
+    if(!el)return
+    const {actor:a,rhythm}=this.w,v=this.view
+    // Keep the gauge through centre crossings, then retire it as the oscillation dies out.
+    const swing=a.weave??this.w.movement?.driver?.()?.weave
+    if(!swing||intensity(swing)<(el.hidden ? .2 : .1)||a.transition||this.paused||
+       this.muted||this.photo||this.phone.open||v.cinema||v.transit?.active||rhythm.active||!this.controls.active){
+      if(!el.hidden)el.hidden=true
+      return
+    }
+    const angle=swing.angle,left=angle>0,pad=this.controls.usingPad
+    const steer=Math.abs(angle)<.015?'保持平衡':pad||v.compact
+      ?left?'← 向左微调':'向右微调 →'
+      :left?'← 轻点 A':'轻点 D →'
+    const slow=pad?'RB 减速':v.compact?'刹车减速':'空格减速'
+    setHTML(el,`<b>${steer}</b> ${slow}`)
+    el.style.setProperty('--lean',Math.round(50-46*clamp(angle/.21,-1,1))+'%')
+    if(el.hidden)el.hidden=false
+  }
   update(dt:number,force=false){
     const c=this.cache,w=this.w,a=w.actor,v=this.view
     this.phone.advance(dt)
     this.rhythm?.sync()
     this.sound.update(this.paused)
+    this.rideBalance()
     if(w.rhythm.active)return
     this.community.frame(!this.controls.active||this.muted||this.photo,v.eyeView,
       !this.phone.open&&!this.worldMap.open&&!c.messages.classList.contains('show'))
@@ -1374,17 +1422,11 @@ export class HUD{
       this.fps+=.05*(1/dt-this.fps)
       // Capture steps span arbitrary simulated time. Only a sustained deficit
       // in real presentation frames should ever resize the backbuffer.
-      if(!force&&!v.software&&!document.hidden&&this.phone.automatic){
-        this.samples.push(dt)
-        if(this.samples.length>=90){
-          const q=this.samples.sort((a,b)=>a-b)[64];this.samples=[]
-          const t=performance.now()
-          this.headroom=q<.018?this.headroom+1:0
-          const down=q>.026&&(v.scale>.77||q>.036)
-          if(t-this.lastQuality>(down?4200:12000)){
-            const scale=down?Math.max(.68,v.scale-.08):this.headroom>=5?Math.min(1,v.scale+.08):v.scale
-            if(v.scale!==scale){v.scale=scale;v.resize();this.lastQuality=t;this.headroom=0}
-          }
+      if(!force&&!document.hidden&&this.phone.automatic&&!v.transit?.active){
+        const next=this.resolution.update(dt*1000)
+        if(next!==null){
+          const scale=next*(v.software?.72:1)
+          if(v.scale!==scale){v.scale=scale;v.resize()}
         }
       }
     }

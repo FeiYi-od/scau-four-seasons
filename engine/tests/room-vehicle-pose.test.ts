@@ -76,6 +76,52 @@ test('room / steering forks, yoke, low saloons, trikes and coach handwheels use 
   }
 })
 
+test('room / the low car driver keeps both soles on the mat and both forearms clear of the knees',()=>{
+  // Exercise all six shell profiles. Sample the trousers and shoes, not
+  // just the bones: an apparently clear knee can still pierce a sleeve.
+  const avatar=createAvatar(body)
+  try{
+    const mesh=avatar.root.getObjectByName('player-skin') as SkinnedMesh
+    const {position,sleeve}=mesh.geometry.attributes,legs:number[]=[]
+    for(let i=0;i<position.count;i++)if(position.getY(i)<.814&&sleeve.getX(i)<.85)legs.push(i)
+    assert.ok(legs.length>100)
+    const shells=['wagon','sedan','fastback','hatch'].map(id=>'fleet.street.teaching-'+id)
+    const p=new Vector3(),r=new Vector3(),nearArm=new Vector3()
+    for(const id of [...shells,'fleet.so7','fleet.cove'])for(const speed of [0,7])for(const steer of [-.67,-.25,0,.25,.67]){
+      const {s,f,root}=occupant(id,-1,{p:[0,0,0],yaw:0,pitch:0,roll:0,speed,steer})
+      const origin=new Vector3(...root.p),floor=s.cabin!.steps[0][1]
+      const axis=new Vector3(...s.steeringAxis).normalize(),hub=new Vector3(...s.steeringPivot!)
+      const rim=f.ride!.cabin!.rim!
+      avatar.root.position.copy(origin);avatar.root.rotation.copy(rotation(root))
+      for(let t=0;t<20;t++){f.time+=f.dt;avatar.update(f)}
+      avatar.root.updateMatrixWorld(true)
+      const arms=(['L','R'] as const).map(k=>{
+        const h=avatar.rig[`hand${k}`],elbow=avatar.rig[`elbow${k}`]
+        const forearm=h.position.clone().sub(elbow.position)
+        assert.ok(forearm.angleTo(new Vector3(0,-1,0).applyQuaternion(h.quaternion))<.98,id+' wrist')
+        assert.ok(h.position.y-avatar.rig[`knee${k}`].position.y>.14,id+' hand height')
+        return new Line3(elbow.position.clone().add(origin),h.position.clone().add(origin))
+      })
+      let wheel=Infinity,arm=Infinity
+      const soles=[Infinity,Infinity]
+      for(const i of legs){
+        p.fromBufferAttribute(position,i)
+        const side=p.x<0?0:1
+        mesh.applyBoneTransform(i,p).add(origin)
+        soles[side]=Math.min(soles[side],p.y-floor)
+        if(p.y<hub.y-.26)continue
+        r.copy(p).sub(hub)
+        const along=r.dot(axis),radial=Math.sqrt(Math.max(0,r.lengthSq()-along*along))
+        wheel=Math.min(wheel,Math.hypot(radial-rim.radius,along)-rim.tube)
+        for(const a of arms)arm=Math.min(arm,a.closestPointToPoint(p,true,nearArm).distanceTo(p))
+      }
+      const where=JSON.stringify({id,speed,steer,soles,wheel,arm})
+      assert.ok(soles.every(y=>y>=-.002&&y<.009),where)
+      assert.ok(wheel>0&&arm>.057,where)
+    }
+  }finally{avatar.dispose()}
+})
+
 test('room / pedal position respects coasting, reverse travel and a zero crank angle',()=>{
   const cycle=(patch:Partial<RoomVehicle>)=>occupant('fleet.cycle',-1,patch).f.ride!
   const rest=cycle({crank:0}),rotated=cycle({crank:Math.PI/2})

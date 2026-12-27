@@ -44,8 +44,8 @@ function nearBelt(mesh:SkinnedMesh){
 }
 
 const bytes=Uint8Array.from(gunzipSync(readFileSync('public/models/player.bin.gz'))).buffer
-for(const entry of cast.characters.filter(p=>['cen','lin','qiao'].includes(p.id))){
-  test('garment / '+entry.id+' keeps a continuous moving hem through greeting, stride and deep crouch',async()=>{
+for(const entry of cast.characters.filter(p=>['cen','lin','qiao'].includes(p.id)))for(const locomotion of [false,true]){
+  test('garment / '+entry.id+' keeps a continuous moving hem through greeting, stride and deep crouch'+(locomotion?' with clips':''),async()=>{
     const actor=createAvatar(bytes),motion=socialGestures(actor.rig)
     const base=await load(entry.id),suit=wardrobe(base)
     actor.mountModel(suit);actor.setModel('custom')
@@ -82,7 +82,7 @@ for(const entry of cast.characters.filter(p=>['cen','lin','qiao'].includes(p.id)
         const rate=cadence(speed,Math.sin(angle),low?1:0)
         for(let i=26;i>=0;i--){
           const time=t-i/60
-          actor.update({dt:1/60,time:motionId*8+time+1,speed:speed*Math.cos(angle),strafe:speed*Math.sin(angle),grounded:true,vertical:0,
+          actor.update({locomotion,dt:1/60,time:motionId*8+time+1,speed:speed*Math.cos(angle),strafe:speed*Math.sin(angle),grounded:true,vertical:0,
             action:'free',stridePhase:walking?time*rate%1:0,crouch:low?1:0,pitch:0,looking:.06,
             charge:0,steer:0,release:0,held:null,carry:null,ride:null,ground:{height:()=>0,rise:0}})
           motion(motionId===1?'invite':motionId===2?'guide':motionId===3?'speak':undefined,time)

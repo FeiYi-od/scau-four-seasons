@@ -8,6 +8,7 @@ import {loadSources} from '../src/content/load'
 import {matchesPlace,placeMatcher} from '../src/content/places'
 import type {Vec} from '../src/content/schema'
 import {surfaceFor} from '../src/content/surface'
+import {gradeFurnishings} from '../src/view/xiyuanWest'
 import {mapLibrary} from '../src/adapters/mapLibrary'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
@@ -29,15 +30,14 @@ test('Huashan / source pointers, bounded regional GLBs and signed replacements',
   const cuts=layers.cuts!.sites.filter(p=>assets.has(p.asset))
   assert.equal(assets.size,24+11)
   assert.equal(new Set(index.sites.flatMap(s=>s.parcels)).size,29)
-  // #48 now exports 29 authored parking marks instead of parked bodies.
-  // The legacy carriageway loses 1091 faces inside the replacement.
-  // The apron, labels and new junction remove a further 518 net faces.
-  // 146 mirrored kerb quads, 283+123 covered guard joints and 44
-  // three-box ceramic fascias have become single exposed surfaces.
-  const retired=42776+1091+518+146*2+(283+123)*4+44*10
-  assert.equal(index.sites.reduce((n,s)=>n+s.triangles,0),1260597+146288+496743-retired)
-  assert.equal(cuts.flatMap(p=>p.render.flatMap(r=>r.drop)).reduce((n,r)=>n+r[1],0),262832+16+1152+196+1+658)
-  assert.equal(cuts.flatMap(p=>p.physical.flatMap(r=>r.drop)).reduce((n,r)=>n+r[1],0),14653+225+24+262)
+  // Pin each re-export as well as the full packet so changes cannot cancel.
+  const revised={hslane:116979,hscourts:98498,hsyard:95608,hscourtyard:93886,
+    hscanopy:97052,hsapron:71588,hsreturns:54568,hsmosaic:10179}
+  for(const [asset,n]of Object.entries(revised))assert.equal(index.sites.find(s=>s.asset===asset)?.triangles,n,asset)
+  assert.equal(index.sites.reduce((n,s)=>n+s.triangles,0),2_053_727)
+  assert.equal(cuts.length,21)
+  assert.equal(cuts.flatMap(p=>p.render.flatMap(r=>r.drop)).reduce((n,r)=>n+r[1],0),328631)
+  assert.equal(cuts.flatMap(p=>p.physical.flatMap(r=>r.drop)).reduce((n,r)=>n+r[1],0),16385)
   const trees=cuts.flatMap(p=>p.trees??[])
   const moved=trees.filter(([,x,,z,a,,b])=>x!==a||z!==b)
   const settled=trees.filter(([,x,,z,a,,b])=>x===a&&z===b)
@@ -47,9 +47,32 @@ test('Huashan / source pointers, bounded regional GLBs and signed replacements',
   assert.deepEqual(settled.sort((a,b)=>a[0]-b[0]),grades.filter(([id])=>![146,11870].includes(id))
     .map(([id,x,y,z,h])=>[id,x,y,z,x,id===12018?-165:h,z]).concat([[12141,-104650,-50,-28400,-104650,-52,-28400],
       [15983,-101710,529,-35850,-101710,153,-35850]]))
+  // Signed replacements sit on the original survey. The fitted streets
+  // additionally seat trunks in soil, planters or pavement above the grid.
+  const survey=s.west!.survey
+  const planted=new Set([318,371,543,4602,8581,11866,11963,12083,16266])
+  const verge14=new Set([481,4607,8583,8584])
   for(const [id]of trees){
+    const [u,v,w]=survey.trees.subarray(id*6,id*6+3)
+    assert(Math.abs(v-survey.height(u,w))<=.0051,'signed root '+id)
     const [x,y,z]=s.trees.subarray(id*6,id*6+3)
-    assert(Math.abs(y-s.height(x,z))<=.0051,'root '+id)
+    assert(s.forest.get(s.cell(x,z))?.includes(id*6),'tree cell '+id)
+    const support=(kind:string)=>{
+      const level=s.levels(x,z).find(p=>p.id.startsWith('surface.'+kind+'.'))
+      assert(level,'tree support '+id+' '+kind)
+      return level.y
+    }
+    let expected=s.height(x,z)
+    if(planted.has(id))expected-=.08
+    else if(id===223||id===8316)expected-=.073
+    else if(id===8532)expected-=.125
+    else if(verge14.has(id))expected=support('hsreal-lower-paving')-.079
+    else if(id===544)expected=support('hsreal-east-steps')-.104
+    else if(id===604)expected=support('hsreal-lower-paving')-.048
+    else if(id===12144)expected=support('hs14-parking-deck')-.063
+    else if(id===12192)expected=support('huashan-east-walk')+.114
+    else if(id===8636)expected=v
+    assert(Math.abs(y-expected)<=.0051,'root '+id)
   }
   // Pin the 14 long-distance transplants, including the fitted planter
   // beds and two real trunks replacing the parcel verge's baked crowns.
@@ -207,7 +230,7 @@ test('Huashan / new travel points and existing dormitory and Xiyuan landings',()
       assert.deepEqual(def.entities.filter(e=>e.anchor?.travel&&matchesPlace(def,e,match)).map(e=>e.id),[id])
     }
     assert.deepEqual(w.defs.get('huashan.activity')!.p,[-962,1.51,-184])
-    assert.deepEqual(w.defs.get('huashan.stands')!.p,[-1406,-6.36,-289])
+    assert.deepEqual(w.defs.get('huashan.stands')!.p,[-1406,-3.98,-289])
     for(const {id,p}of points){
       const route=w.space.route({id},'walk')
       assert(route.reachable&&dist(route.points.at(-1)!,p)<.06,id)
@@ -272,13 +295,14 @@ test('Huashan / all four stair flights keep their rises, the two B1 wall crossin
       if(hit.id.startsWith('surface.hsreal-east-steps.'))levels.add(Math.round(hit.y*100))
     }
     assert.deepEqual([...levels],Array.from({length:49},(_,i)=>-140+15*i))
-    for(const x of [-1047.53,-1027]){
+    // The west crossing now meets the gallery return before the old rail.
+    for(const [x,wall] of [[-1047.53,/^surface\.hsreal-1113-gallery-wall\./],[-1027,/^surface\.hsreal-east-rail\./]] as const){
       const a:Vec=[x,-1.54,-363.12]
       w.physics.refresh(a)
       const hit=w.space.trace(a,[x,-1.54,-365.1],'walk')
       assert.equal(hit.status,'blocked')
       assert.equal(hit.evidence,'live')
-      assert.match(hit.reason?.id??'',/^surface\.hsreal-east-rail\./)
+      assert.match(hit.reason?.id??'',wall)
     }
   }finally{w.dispose()}
 })
@@ -293,8 +317,7 @@ test('Huashan / every dormitory walk clears the remote street grid and the live 
     // memory. Loaded contacts alone cannot catch a blocked street cell.
     for(const evidence of ['static','live']){
       for(const [id,,,,line]of lines){
-        const onDeck=parcelWalk(id)||evidence==='live'&&id==='hs.walk.d10-11.court'
-        const point=(x:number,z:number):Vec=>onDeck?walkSurface(s,x,z):[x,s.height(x,z),z]
+        const point=(x:number,z:number):Vec=>parcelWalk(id)?walkSurface(s,x,z):[x,s.roadHeight(x,z),z]
         let from=point(...line[0])
         if(evidence==='live')w.physics.refresh(from)
         for(let i=1;i<line.length;i++){
@@ -337,8 +360,9 @@ test('Huashan / retained entrances, real stairs and lake crossing in both direct
 
 test('Huashan / each replaced roof follows its actual GLB, including the high laboratory and low link',async()=>{
   const s=surfaceFor(def)!,loader=new GLTFLoader()
-  const pages=new Set([...s.pages.values()].flat())
-  const casts=new Map<number,number>()
+  const checks=[s.west!.survey,s].map(surface=>({
+    surface,pages:new Set([...surface.pages.values()].flat()),casts:new Map<number,number>()
+  }))
   for(const site of s.layers!.cuts!.sites){
     if(!index.sites.some(s=>s.asset===site.asset)||!site.retire?.length)continue
     const blob=gunzipSync(readFileSync('public/'+def.models[site.asset].path))
@@ -360,38 +384,48 @@ test('Huashan / each replaced roof follows its actual GLB, including the high la
         }
       }
     }
-    for(const part of site.retire){
-      const key=Number(part.split('.')[2]),kind='hsreal-roof-'+key
-      assert(!casts.has(key))
-      const points:{p:T.Vector3;area:number}[]=[]
-      for(const row of pages){
-        assert(!['architecture-roof-'+key,'architecture-edge-'+key].includes(row.kind),part)
-        if(row.kind!==kind)continue
-        const data=s.triangles(row)
-        for(let i=0;i<data.length;i+=9){
-          const t=new T.Triangle(new T.Vector3().fromArray(data,i),
-            new T.Vector3().fromArray(data,i+3),new T.Vector3().fromArray(data,i+6))
-          points.push({p:t.getMidpoint(new T.Vector3()),area:t.getArea()})
+    // Check the unmodified GLB against its signed contacts first, then
+    // apply the scene's grade transform and raycast the live contacts.
+    for(const {surface,pages,casts}of checks){
+      if(surface===s){
+        gradeFurnishings(model.scene,s.west!)
+        model.scene.updateMatrixWorld(true)
+      }
+      for(const part of site.retire){
+        const key=Number(part.split('.')[2]),kind='hsreal-roof-'+key
+        assert(!casts.has(key))
+        const points:{p:T.Vector3;area:number}[]=[]
+        for(const row of pages){
+          assert(!['architecture-roof-'+key,'architecture-edge-'+key].includes(row.kind),part)
+          if(row.kind!==kind)continue
+          const data=surface.triangles(row)
+          for(let i=0;i<data.length;i+=9){
+            const t=new T.Triangle(new T.Vector3().fromArray(data,i),
+              new T.Vector3().fromArray(data,i+3),new T.Vector3().fromArray(data,i+6))
+            points.push({p:t.getMidpoint(new T.Vector3()),area:t.getArea()})
+          }
         }
-      }
-      const check=(p:T.Vector3)=>{
-        const ray=new T.Raycaster(p.clone().add(new T.Vector3(0,.02,0)),new T.Vector3(0,-1,0),0,.04)
-        return ray.intersectObject(model.scene,true).some(hit=>hit.object.name.startsWith(site.asset+'-'+key+'-')&&
-          Math.abs(hit.point.y-p.y)<.01)
-      }
-      const largest=points.sort((a,b)=>b.area-a.area).slice(0,4)
-      assert.equal(largest.length,4,part)
-      for(const {p}of largest)assert(check(p),part+' '+p.toArray().join(','))
-      casts.set(key,largest[0].p.y)
-      if(key===693341419){
-        const hit=s.levels(-1417.61319,-66.62144).find(v=>v.id.startsWith('surface.'+kind))
-        assert(hit&&check(new T.Vector3(-1417.61319,hit.y,-66.62144)))
+        const check=(p:T.Vector3)=>{
+          const ray=new T.Raycaster(p.clone().add(new T.Vector3(0,.02,0)),new T.Vector3(0,-1,0),0,.04)
+          return ray.intersectObject(model.scene,true).some(hit=>hit.object.name.startsWith(site.asset+'-'+key+'-')&&
+            Math.abs(hit.point.y-p.y)<.01)
+        }
+        const largest=points.sort((a,b)=>b.area-a.area).slice(0,4)
+        assert.equal(largest.length,4,part)
+        for(const {p}of largest)assert(check(p),(surface===s?'live ':'survey ')+part+' '+p.toArray().join(','))
+        casts.set(key,largest[0].p.y)
+        if(key===693341419){
+          const hit=surface.levels(-1417.61319,-66.62144).find(v=>v.id.startsWith('surface.'+kind))
+          assert(hit&&check(new T.Vector3(-1417.61319,hit.y,-66.62144)))
+        }
       }
     }
   }
-  assert.equal(casts.size,24)
-  assert(Math.abs(casts.get(8503652)!-13.89)<.006)
-  assert(Math.abs(casts.get(8503654)!-41.68)<.006)
+  for(const {casts}of checks){
+    assert.equal(casts.size,24)
+    assert(Math.abs(casts.get(8503652)!-13.89)<.006)
+    assert(Math.abs(casts.get(8503654)!-41.68)<.006)
+  }
 })
 
 test('Huashan / four threshold ties use the rendered stone grade and leave the path clear',()=>{

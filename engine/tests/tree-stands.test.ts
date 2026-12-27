@@ -21,7 +21,20 @@ test('tree visits / find a dry sight line at the bank, select an actual stop in 
   const def=compile(loadSources('campus'),'campus'),index=treeRoots(def),world=new World(def,true)
   try{
     const at=(id:string)=>index.rows.find(t=>t.id===id)!
-    const bank=index.rows.find(t=>t.row===424)!
+    // The retained tree by the rescue ring is now on a steeper bank.
+    // Its first viewpoint is blocked, while the longer offset is in water.
+    const ring=index.rows.find(t=>t.row===424)!
+    assert.equal(probe(world,ring,0,3.8),'blocked')
+    assert.equal(probe(world,ring,0,7.5),'wet')
+    const [view]=approaches(world,[ring])
+    assert.equal(view.prior,'blocked')
+    assert.ok('location' in view&&!view.nearby&&view.distance<=10)
+    const visit=replay(world,[{id:ring.id,approach:view}])
+    assert.equal(visit.direct,1)
+    assert.ok(visit.maxShift<.04)
+    // A second trunk on this shoreline keeps the original 3.8 m wet
+    // first attempt and the full dry, boundary and indoor replay.
+    const bank=index.rows.find(t=>t.row===8449)!
     const trees=[bank,at('ground.tree.-15993.-4825'),at('site.tree.js.trees.2'),at('ground.tree.-11033.-3800')]
     assert.equal(probe(world,bank,0,3.8),'wet')
     const placed=approaches(world,trees)

@@ -71,7 +71,7 @@ def category(path):
         return "地图分区"
     if path.startswith(("campus/flight/", "campus/overflight.")):
         return "传送画面"
-    if path.startswith("models/"):
+    if path.startswith(("models/", "motion/")):
         return "模型与媒体"
     if path.startswith(("campus/", "maps/")):
         return "地图与接触数据"

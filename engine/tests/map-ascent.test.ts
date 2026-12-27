@@ -26,6 +26,7 @@ test('HS17 supersedes the four interim openings without changing the bridge or t
   assert.equal(faces.filter(f=>['bridge','training','glass','threshold'].includes(f.kind)).length,132)
   assert.equal(faces.filter(f=>f.kind==='threshold').length,0)
   assert.equal(faces.filter(f=>f.kind.startsWith('r78-')).length,1419)
+  let survivors=0
   for(const [id,,start] of openings.boxes){
     for(let i=start;i<start+12;i++){
       const hit=index.contact({id,sourceFace:i})
@@ -35,10 +36,17 @@ test('HS17 supersedes the four interim openings without changing the bridge or t
     }
     // The neighbours can also be withdrawn by the complete wing
     // replacement. The remaining tower must retain reversible addresses.
-    const live=index.contact({id,activeFace:0})
-    assert.ok(live.activeTriangle)
-    assert.equal(index.contact({id,sourceFace:live.sourceFace}).activeFace,0)
+    const cuts=data.layers!.cuts!.all.flatMap(site=>site.physical.filter(row=>row.id===id))
+    const remaining=cuts[0].faces-cuts.flatMap(row=>row.drop).reduce((n,[,count])=>n+count,0)
+    assert.throws(()=>index.contact({id,activeFace:remaining}),/geometry-contact-out-of-range/)
+    for(let activeFace=0;activeFace<remaining;activeFace++){
+      const live=index.contact({id,activeFace})
+      assert.ok(live.activeTriangle)
+      assert.equal(index.contact({id,sourceFace:live.sourceFace}).activeFace,activeFace)
+      survivors++
+    }
   }
+  assert.equal(survivors,14)
   assert.equal(faces.filter(f=>f.kind==='bridge').length,52)
   assert.equal(faces.filter(f=>f.kind==='training').length,78)
   assert.ok(data.levels(251.4,557.78).some(l=>l.id.startsWith('surface.ascent-training.')))

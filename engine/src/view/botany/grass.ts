@@ -17,6 +17,21 @@ const hardscape=new Uint8Array(256)
 for(const kind of [0,3,5,8,9])hardscape[kind]=1
 for(const finish of finishes)if(finish.id.startsWith('path.')&&finish.kind!==undefined)hardscape[finish.kind]=1
 const groundCover=/-(?:floor|paving|parking|apron|steps|sand|strip|grate|base)$/
+// WestGrade adds ground contacts directly, without a streamed layer.
+// Limit these masks to the paved sheets so the raised tree beds stay green.
+const localPaving=/^(?:xiyuan-(?:junction-(?:bookshop|[012]|pad)|approach|shore|step-apron)|huashan-return-(?:walk|[0-9]+)|huashan-(?:entry|field-drive)|hs-lakeside-book-steps)$/
+// The track and pool are streamed as models, above a continuous
+// surveyed lawn. Suppress blades on the flat sports deck even when
+// a neighbouring mesh arrives first. Keep both outside banks green.
+function sportsDeck(x:number,z:number){
+  if(x< -1501||x> -1330||z< -381||z> -128)return false
+  if(z> -201&&x>=-1500&&x<=-1370)return true
+  if(z<=-327&&x>=-1473&&x<=-1437)return true
+  const a=x+1384,b=z+289.8
+  const u=.99558525*a+.09386164*b
+  const v=Math.max(0,Math.abs(.99558525*b-.09386164*a)-39.8)
+  return u*u+v*v<45.04**2
+}
 const scramble=(a:number)=>{
   a=Math.imul(a^(a>>>16),0x7feb352d)
   a=Math.imul(a^(a>>>15),0x846ca68b)
@@ -174,7 +189,8 @@ export class GrassGrid{
     for(let i=low(this.startX);i<=high(this.startX);i++){
       for(let j=low(this.startZ);j<=high(this.startZ);j++){
         for(const row of this.data.pages.get(i*65536+j)??[]){
-          if(!row.layer||!row.support||!groundCover.test(row.kind)||next.has(row))continue
+          if(!row.support||next.has(row))continue
+          if(row.layer?!groundCover.test(row.kind):!localPaving.test(row.kind))continue
           const points=this.paving.get(row)??this.data.triangles(row)
           next.set(row,points)
           this.raster(points,1,0,0,0,true)
@@ -202,7 +218,9 @@ export class GrassGrid{
       let keep=0
       for(let j=0;j<count;j++){
         const i=this.active[j]
-        if(this.covered[i]!==1)this.active[keep++]=i
+        if(this.covered[i]===1)continue
+        if(this.data.west&&sportsDeck(this.x[i],this.z[i]))continue
+        this.active[keep++]=i
       }
       count=keep
     }else this.paving.clear()

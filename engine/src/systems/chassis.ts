@@ -5,7 +5,8 @@ import type {Entity,Vec} from '../content/schema'
 import {nearHump} from '../content/speedHumps'
 import type {Physics} from '../kernel/physics'
 import {DT,type Motion,type Vehicle} from '../kernel/protocol'
-import {approach,dot,forward,rot,vadd,xyz} from '../kernel/math'
+import {steeringShare,type Weave} from './riderBalance'
+import {approach,clamp,dot,forward,rot,vadd,xyz} from '../kernel/math'
 import {advanceAxles,controls,fitWheels,vehicleBody,vehicleClearance,vehicleQ} from './riding'
 import {rollCorners} from './cabin'
 import {roadFit} from './suspension'
@@ -16,7 +17,7 @@ import {bikeWitness,graze,turnForkAtStop,type Scrape,type Witness} from './glanc
 import {cabinGraze,cabinRelease,cabinWitness,onSkid,settleAlongRail} from './cabinContact'
 import {perch,rollAxles} from './axles'
 import {rollOff,skid} from './skid'
-import {humpContact,humpRebound,humpSpeed,roadPitch} from './humpWork'
+import {humpContact,humpRebound,humpResponse,humpSpeed,riderImpulse,riderRise,roadPitch} from './humpWork'
 
 /** A parking ray can miss the lip of a curb under a round tyre. Check
  * equilibrium with the same contact solver that receives the throttle.
@@ -63,8 +64,8 @@ function contactSpeed(speed:number,yaw:number,mileage:number,contact?:Witness){
 }
 
 export function advanceChassis(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
-                               occupied:boolean,boundary:Boundary,passenger?:Passenger,trailer?:Trailer){
-  const result=integrate(p,e,v,from,m,wet,occupied,boundary,passenger,false,trailer)
+                               occupied:boolean,boundary:Boundary,passenger?:Passenger,trailer?:Trailer,weave?:Weave){
+  const result=integrate(p,e,v,from,m,wet,occupied,boundary,passenger,false,trailer,weave)
   const o=p.object(e.id)
   p.watchChassis(e.id)
   o.setNextKinematicRotation(rot(vehicleQ(v.yaw,v.pitch,v.roll)))
@@ -79,7 +80,7 @@ export function departingChassis(p:Physics,e:Entity,copy:Vehicle,from:Vec,m:Moti
 }
 
 function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
-                   occupied:boolean,boundary:Boundary,passenger:Passenger|undefined,forecast:boolean,trailer?:Trailer){
+                   occupied:boolean,boundary:Boundary,passenger:Passenger|undefined,forecast:boolean,trailer?:Trailer,weave?:Weave){
   const spec=e.ride!
   const payload=spec.basket&&(spec.cart||spec.cabin)&&p.baskets.frame(e.id)?
     basketLoad(p,e,v).reduce((kg,id)=>kg+p.object(id).mass(),0):0
@@ -94,7 +95,20 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   let contact=hump&&humpContact(p.speedHumps,spec,from,v)
   const grip=supported?{...v,axles:undefined}:v
   const drive=contact?{...grip,pitch:roadPitch(spec,v.pitch,contact)}:grip
+  const share=weave?steeringShare(weave):1
+  if(weave)m={...m,right:m.right*share}
   const next=v.cartSeat?scoot(p,e,drive,from,m,wet,depth):controls(drive,spec,m,wet,depth,occupied,payload/(e.body?.mass??14))
+  // Sweep the bank through the same clearance and tyre tests as a turn.
+  if(weave){
+    const bank=weave.angle+share*clamp(.43*Math.atan2(next.lateral,9.81),-.206,.206)
+    next.roll=approach(v.roll,clamp(bank,-.21,.21),DT*1.4)
+  }
+  // Ease from the powered solution toward the same vehicle's free roll
+  // only while loaded tyres cross a rise. Never substitute braking or
+  // alter the push stroke on a shopping cart.
+  const coast=hump&&occupied&&!spec.cart&&!m.brake&&m.forward*v.speed>0?
+    controls(drive,spec,{...m,forward:0},wet,depth,occupied).speed:v.speed
+  const gain=spec.cart?0:Math.max(0,Math.abs(next.speed)-Math.abs(coast))
   v.speed=next.speed
   const direction=Math.sign(next.speed)
   // A seated ball stays a load at rest as well as at speed. Other
@@ -114,6 +128,16 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   if(backing?.ids.length)passenger=backing.reserve
   const exempt=backing?[...loose,...backing.ids]:!occupied&&spec.cabin&&p.platform(p.foot(),1.6)===e.id?[...loose,'player']:loose
   const steps=Math.max(1,Math.ceil((Math.abs(next.speed)*DT+Math.abs(next.change)*(spec.cabin?spec.wheelbase*1.55:1.45))/.056))
+  const crossing=hump?{height:hump.height,response:humpResponse(e,hump,payload,occupied),drive:gain/steps}:undefined
+  const rider=hump&&!forecast&&occupied&&!passenger&&!spec.cabin&&!spec.cart
+  // Ground beneath the two hubs excludes the hump itself and remains
+  // stable when the front wheel is briefly unloaded on a downhill run.
+  let grade=Math.sin(drive.pitch)
+  if(rider&&hump.ground){
+    const half=spec.wheelbase*.5,dx=-Math.sin(v.yaw)*half,dz=-Math.cos(v.yaw)*half
+    grade=(hump.ground(from[0]+dx,from[2]+dz)-hump.ground(from[0]-dx,from[2]-dz))/spec.wheelbase
+  }
+  let shock=0
   let scrape:Scrape|undefined
   let foot=from,yaw=v.yaw,pitch=v.pitch,mileage=0,blocked:Stop|undefined
   const oldSteer=v.steer,oldRoll=v.roll
@@ -344,8 +368,9 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
     v.frontTravel+=pivot?pivot:spec.cabin?distance/Math.cos(steer):distance*next.frontRatio
     if(contact&&distance&&next.speed){
       const after=humpContact(p.speedHumps,spec,fit.p,{yaw:angle,pitch:fit.pitch,roll,steer,springs:v.springs,axles:fit.axles})
-      const speed=humpSpeed(spec,contact,after,next.speed,DT/steps)
-      if(load?.delayed)deferred=humpSpeed(spec,contact,after,deferred,DT/steps)
+      if(rider)shock+=riderImpulse(e,riderRise(contact,after),next.speed,grade,wet)
+      const speed=humpSpeed(spec,contact,after,next.speed,DT/steps,crossing)
+      if(load?.delayed)deferred=humpSpeed(spec,contact,after,deferred,DT/steps,crossing)
       fit.axles=after.axles=humpRebound(contact,after)
       const ratio=speed/next.speed
       next.change*=ratio;next.lateral*=ratio*ratio
@@ -373,5 +398,5 @@ function integrate(p:Physics,e:Entity,v:Vehicle,from:Vec,m:Motion,wet:number,
   v.support=approach(v.support,plant?1:0,DT*(plant?4.5:3.75))
   v.yaw=yaw;v.pitch=pitch
   if(!occupied&&!v.speed&&v.axles?.air!==3){v.steer=0;v.steerRate=0;if(!spec.cabin&&!spec.cart)v.roll=0;v.support=1}
-  return {foot,blocked,scrape}
+  return {foot,blocked,scrape,shock}
 }

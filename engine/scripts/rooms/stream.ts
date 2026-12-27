@@ -10,7 +10,8 @@ const signature = (frame:RoomFrame) => {
   return {
     tick, match,
     ball:game && [game.time, ...game.ball.map(mm), ...game.velocity.map(mm)],
-    roster:JSON.stringify(actors.map(({p, yaw, speed, action, actionId, ...other}) => other)),
+    roster:JSON.stringify(actors.map(({p, yaw, speed, action, actionId, cue, ...other}) => other)),
+    cues:actors.map(a=>a.cue?.join('|')),
     gestures:actors.map(a => [a.action ?? null, a.actionId ?? null] as const),
     events:frame.events.map(e => JSON.stringify(e)),
     poses:actors.map(motion),
@@ -40,7 +41,8 @@ export class RoomStream {
   prepare(frame:RoomFrame, force=false) {
     const prev = this.sent, next = signature(frame), {tick} = next
     const key = !prev || next.roster !== prev.roster || tick - this.keyAt >= 900
-    let delta:string|undefined, court:string|undefined,packed:string|undefined,withBins:string|undefined
+    let delta:string|undefined, court:string|undefined,packed:string|undefined,body:string|undefined
+    let withBins:string|undefined,bodyWithBins:string|undefined
     if (prev && !key) {
       const changes:[number,unknown][] = [], poses:number[][] = []
       let vehicles:unknown,bins:unknown
@@ -76,11 +78,17 @@ export class RoomStream {
           changes.push([i,next.ball])
       })
       const actions:unknown[] = []
+      let extra:unknown[]|undefined
       next.gestures.forEach(([action,id],i) => {
         const before = prev.gestures[i]
-        if (action !== before[0] || id !== before[1]) actions.push([i,action,id])
+        const changed = action !== before[0] || id !== before[1]
+        if (next.cues[i] !== prev.cues[i]) {
+          extra??=actions.slice()
+          extra.push([i,action,id,frame.actors[i].cue??null])
+        }else if(changed)extra?.push([i,action,id])
+        if(changed)actions.push([i,action,id])
       })
-      if (!force && !poses.length && !changes.length && !actions.length && vehicles===undefined && bins===undefined && tick - prev.tick < 24) return
+      if (!force && !poses.length && !changes.length && !actions.length && !extra && vehicles===undefined && bins===undefined && tick - prev.tick < 24) return
       // A legacy reader needs a keyframe for gestures. This must not force
       // every current reader to download the whole roster on every kick.
       if (!actions.length) delta = JSON.stringify(['d',prev.tick,tick,poses,changes])
@@ -99,14 +107,19 @@ export class RoomStream {
         if(delta)game[1]=[game[1][0],delta]
       }
       if(vehicles!==undefined)patches.push([fields.indexOf('vehicles'),vehicles])
-      const packet=['m',prev.tick,tick,packMotion(poses,prev.poses),patches,actions]
-      packed=JSON.stringify(packet)
+      // Older readers keep their three-field gestures. Moving fingers,
+      // reaching the lip or standing up never forces a full roster.
+      const movements=packMotion(poses,prev.poses)
+      packed = JSON.stringify(['m',prev.tick,tick,movements,patches,actions])
+      if(extra)body=JSON.stringify(['m',prev.tick,tick,movements,patches,extra])
       if(bins!==undefined){
         patches.push([fields.indexOf('bins'),bins])
-        withBins=JSON.stringify(packet)
+        withBins=JSON.stringify(['m',prev.tick,tick,movements,patches,actions])
+        if(extra)bodyWithBins=JSON.stringify(['m',prev.tick,tick,movements,patches,extra])
       }
     }
-    return {tick, base:prev?.tick, delta, court, packed, withBins:withBins??packed, commit:() => {
+    return {tick, base:prev?.tick, delta, court, packed, body, withBins:withBins??packed,
+      bodyWithBins:bodyWithBins??body??withBins??packed, commit:() => {
       this.sent = next
       if (key) this.keyAt = tick
     }}

@@ -9,6 +9,7 @@ import {stops,venues,capacity,enrollment,invitationLine} from './venues'
 import {VehicleBook} from './vehicleBook'
 import {validVehicle} from './vehicles'
 import {isBin,validSamples} from './binBook'
+import {validCue} from './cue'
 
 const names=['榕风','木棉','青禾','晚樱','知夏','照野']
 const num=(x:unknown,max:number)=>typeof x==='number'&&Number.isFinite(x)&&Math.abs(x)<=max
@@ -21,6 +22,7 @@ function intent(v:unknown):v is RoomInput {
       &&num(s.yaw,1e6)&&num(s.speed,300)&&Number(s.speed)>=0&&['foot','ride','sit','swim'].includes(s.mode as string)
       &&[s.look,s.hair,s.attire,s.dye].every(f=>f===undefined||typeof f==='string'&&/^[a-zA-Z0-9_.-]{1,30}$/.test(f))
       &&(s.height===undefined||num(s.height,220)&&Number(s.height)>120)
+      &&(s.cue===undefined||s.mode==='foot'&&validCue(s.cue))
       &&(s.vehicle===undefined||s.mode==='ride'&&validVehicle(s.vehicle))
       &&(s.bins===undefined||validSamples(s.bins))
     case 'bin':return isBin(s.bin)
@@ -217,6 +219,8 @@ export class RoomGame {
             if(dist(v.vehicle.p,old.p)>reach)this.fleet.release(id)
           }
           a.p=[...v.p];a.yaw=Math.atan2(Math.sin(v.yaw),Math.cos(v.yaw));a.mode=v.mode;a.speed=v.speed
+          if(v.cue)a.cue=[...v.cue]
+          else delete a.cue
           this.fleet.drive(a,v.vehicle,v.bins)
           if(v.bins)this.fleet.bins.update(a,this.fleet.get(id),v.bins)
           if(this.fleet.get(id))this.lastDrive.set(id,this.tick)
@@ -233,11 +237,15 @@ export class RoomGame {
         break
       case 'bin':
         if(!playing&&!carrying&&this.posed.has(id)&&!this.fleet.passenger(id)&&!this.fleet.get(id)&&
-          this.allow(id,'board',RATE/5)&&this.fleet.bins.board(id,v.bin))this.unready(id)
+          this.allow(id,'board',RATE/5)&&this.fleet.bins.board(id,v.bin)){
+          delete a.cue
+          this.unready(id)
+        }
         break
       case 'board':
         if(!playing&&this.posed.has(id)&&!this.missing.has(v.driver)&&this.allow(id,'board',RATE/5)){
           if(this.fleet.board(id,v.driver,v.id)){
+            delete a.cue
             this.lastDrive.set(v.driver,this.tick)
             this.unready(id)
           }

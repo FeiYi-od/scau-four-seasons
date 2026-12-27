@@ -346,13 +346,13 @@
         "HS-006",
         "HS-007"
       ],
-      "source": "Qiongkura · scau-four-seasons / 349aa44 + native thresholds",
-      "sha256": "81968a3191d663788c8da684ef6e856deaaaff69c11e064fcb7e04a24783417f",
-      "glbSHA256": "133b7e130aa8a930f1f05f48de63e3d9b6d788ee2c0af05b81986992e1953e8e",
-      "bytes": 1119,
-      "digest": "3bef597d5802caa3649d144036e7956eb5b481801b74da765b236592dd3ac7bb",
+      "source": "Qiongkura · scau-four-seasons / 349aa44 + native thresholds · 华山 11–13 栋实景校正",
+      "sha256": "18943cccd772c8d78f214741d03472ebdb1a0aba3f5df766ab5bc0da2e0ab222",
+      "glbSHA256": "e6612b9fbc4f98edae6354d5a8369c80a104109ee8a633a960e5a18412485779",
+      "bytes": 1152,
+      "digest": "3ac56850d22f1a0054317e699acf406df1e071f468e651db5e348b757e62a95a",
       "status": "installed",
-      "triangles": 117751,
+      "triangles": 116979,
       "bounds": [
         [
           -1203.1982421875,
@@ -377,18 +377,18 @@
       "owner": "district.hsroads.courts",
       "collection": "华山 8 至 11 栋",
       "codes": [],
-      "source": "Qiongkura · 349aa44 / 华山快递站 · 通行与共享车位",
-      "sha256": "0a9d87d270c49dcd4f32d1e7e48367abb19ee9a91bf066728e0756258274ca93",
-      "glbSHA256": "4e32bf6311ed539a2cb26a6a717884036dcd69cffa04e522694c0ff4bbd74b91",
-      "bytes": 1167,
-      "digest": "d81dfcf8934dd7e1e445a76671246c59db297163c5a3b367128893ebc4d07e65",
+      "source": "Qiongkura · 349aa44 / 华山快递站 · 通行与共享车位 · 华山 11–13 栋实景校正",
+      "sha256": "3d9387441afc3aa773350b1bc74eed75ea5a6d50b3458c691bb74dda625ffbfb",
+      "glbSHA256": "c1c4dcf51f2f71eb1e48d4e1f8fab0d9ce2872805fe04264c9b76586666b4264",
+      "bytes": 1209,
+      "digest": "0c75365b4a81a3afe9cf775f20122fa71258cfa873820830904a99daa588a81c",
       "status": "installed",
-      "triangles": 60379,
+      "triangles": 98498,
       "bounds": [
         [
           -1056.3065185546875,
           -2.9000000953674316,
-          -413.55059814453125
+          -424.583984375
         ],
         [
           -913.08837890625,
@@ -407,13 +407,13 @@
       "owner": "district.hsroads.yard",
       "collection": "华山 14 至 16 栋",
       "codes": [],
-      "source": "Qiongkura · scau-four-seasons / 349aa44 + native thresholds",
-      "sha256": "81968a3191d663788c8da684ef6e856deaaaff69c11e064fcb7e04a24783417f",
-      "glbSHA256": "607c9aa6a12c4ef8acd3cdc87320746c063856ef48093b9264ec0cd798044efb",
-      "bytes": 1672,
-      "digest": "433709c510bb36e494a78b1b07370516bfbd78965353be9fb96fb78423d5040b",
+      "source": "Qiongkura · scau-four-seasons / 349aa44 + native thresholds · 华山 11–13 栋实景校正",
+      "sha256": "18943cccd772c8d78f214741d03472ebdb1a0aba3f5df766ab5bc0da2e0ab222",
+      "glbSHA256": "5c6bef4414d7e6fae567da79cd884f176d7b2d016864d2a5c33394d733d98a19",
+      "bytes": 1684,
+      "digest": "551956552d4246ff772da00317db25d7f6c243ee2ee9f0965f705a7052a079eb",
       "status": "installed",
-      "triangles": 98289,
+      "triangles": 95608,
       "bounds": [
         [
           -1162.2115478515625,
@@ -423,7 +423,7 @@
         [
           -986.35791015625,
           27.98750114440918,
-          -379.29998779296875
+          -384.0
         ]
       ],
       "parcels": [
@@ -1068,12 +1068,12 @@
       "codes": [],
       "parcels": [],
       "status": "installed",
-      "glbSHA256": "2d47d18d186ccf2d535b3a45e860fbf8347bfd69887ac893cf85a023f7e28e60",
-      "triangles": 29994,
+      "glbSHA256": "d019a576eaa9d0db41ff19e7b58c68d4ab6646babcba73b6a66330faa85d5a54",
+      "triangles": 93886,
       "bounds": [
         [
-          -1084.029052734375,
-          -3.4800000190734863,
+          -1087.99267578125,
+          -3.680000066757202,
           -377.046630859375
         ],
         [
@@ -1082,10 +1082,10 @@
           -279.0
         ]
       ],
-      "source": "Qiongkura · scau-four-seasons / 349aa44 + native thresholds",
-      "sha256": "81968a3191d663788c8da684ef6e856deaaaff69c11e064fcb7e04a24783417f",
-      "bytes": 749,
-      "digest": "a0954e6debf5a4ce326a877928d343efc755920b86013d84b5d9043812eb0937"
+      "source": "Qiongkura · scau-four-seasons / 349aa44 + native thresholds · 华山 11–13 栋实景校正",
+      "sha256": "18943cccd772c8d78f214741d03472ebdb1a0aba3f5df766ab5bc0da2e0ab222",
+      "bytes": 946,
+      "digest": "97bc919db19f85ffc7df92798a21908a5e6ac05393506ba61f12720f8ba7961a"
     },
     {
       "id": "huashan-hall",
@@ -1122,12 +1122,12 @@
       "codes": [],
       "parcels": [],
       "status": "installed",
-      "glbSHA256": "1008f8b6b752a6a14e9b5ebe62eda63dae189f8e8bbb785cb6c01c7ed31fdfcc",
-      "triangles": 81276,
+      "glbSHA256": "606209058b5b5bfe3fc4327812bebc82a2bd6dfe565d58f3bef97c73f376bed5",
+      "triangles": 97052,
       "bounds": [
         [
-          -1072.3179931640625,
-          -1.5499999523162842,
+          -1083.85302734375,
+          -2.7119181156158447,
           -368.4957275390625
         ],
         [
@@ -1136,10 +1136,10 @@
           -300.22900390625
         ]
       ],
-      "source": "Qiongkura · 349aa44 / 华山快递站 · 通行与共享车位",
-      "sha256": "0a9d87d270c49dcd4f32d1e7e48367abb19ee9a91bf066728e0756258274ca93",
-      "bytes": 633,
-      "digest": "3c745600e273ad0698514824b747715198772f3e15a6ae50df797e156ff61655"
+      "source": "Qiongkura · 349aa44 / 华山快递站 · 通行与共享车位 · 华山 11–13 栋实景校正",
+      "sha256": "3d9387441afc3aa773350b1bc74eed75ea5a6d50b3458c691bb74dda625ffbfb",
+      "bytes": 804,
+      "digest": "fb6ad2de1131c71722619dc3007073994b81d0cdfc1e4cd52a7290a9146306e9"
     },
     {
       "id": "huashan-courier",
@@ -1176,24 +1176,24 @@
       "codes": [],
       "parcels": [],
       "status": "installed",
-      "glbSHA256": "395440822d71b61371c6c6ed7ed9fd4ecf25fde1c59f18532846986004a83dc4",
-      "triangles": 30489,
+      "glbSHA256": "393d547edaab05875ed9e8f0dbb293848235b96f9ff654fd4c96cdf54b3f44b6",
+      "triangles": 71588,
       "bounds": [
         [
-          -1085.6142578125,
-          1.8945151567459106,
+          -1116.0,
+          -5.83984375,
           -440.2233581542969
         ],
         [
           -936.4990234375,
-          6.761578559875488,
+          18.634765625,
           -281.40374755859375
         ]
       ],
-      "source": "Qiongkura · 349aa44 / 华山快递站 · 通行与共享车位",
-      "sha256": "0a9d87d270c49dcd4f32d1e7e48367abb19ee9a91bf066728e0756258274ca93",
-      "bytes": 539,
-      "digest": "c9d556d2b8d276a7101936e7f2bf745d967f006c41824f8ae34e2572b4301233"
+      "source": "Qiongkura · 349aa44 / 华山快递站 · 通行与共享车位 · 华山 11–13 栋实景校正",
+      "sha256": "3d9387441afc3aa773350b1bc74eed75ea5a6d50b3458c691bb74dda625ffbfb",
+      "bytes": 805,
+      "digest": "529b6c9ce991ca3ac1abaf0c12f74ec78bee9c024ad44c1086512478aa5efe83"
     },
     {
       "id": "huashan-gallery",
@@ -1257,12 +1257,12 @@
       "codes": [],
       "parcels": [],
       "status": "installed",
-      "glbSHA256": "66e03fb7a7bbc3655df63c5fe1266a61cfb0f80a1a203c7e31f5eccad16e3492",
-      "triangles": 13705,
+      "glbSHA256": "5c6b40fdbb90985baf0fbb0e6ed7f4e588a00be98ffd45beaba3d0559b9e777a",
+      "triangles": 54568,
       "bounds": [
         [
           -1120.78662109375,
-          -3.4800000190734863,
+          -4.150000095367432,
           -430.9599914550781
         ],
         [
@@ -1271,10 +1271,10 @@
           -240.09800720214844
         ]
       ],
-      "source": "Qiongkura · 349aa44 / 华山快递站 · 通行与共享车位",
-      "sha256": "0a9d87d270c49dcd4f32d1e7e48367abb19ee9a91bf066728e0756258274ca93",
-      "bytes": 1250,
-      "digest": "d88cefa229e6bfc3365e32e4d582c02dc94ebfe59f482028578a1d1df9836955"
+      "source": "Qiongkura · 349aa44 / 华山快递站 · 通行与共享车位 · 华山 11–13 栋实景校正",
+      "sha256": "3d9387441afc3aa773350b1bc74eed75ea5a6d50b3458c691bb74dda625ffbfb",
+      "bytes": 1432,
+      "digest": "35023ac9a6290ecb465b444bc28ee61108ee9a3f1bd19475f239467c19cd156d"
     },
     {
       "id": "huashan-mosaic",
@@ -1284,12 +1284,12 @@
       "codes": [],
       "parcels": [],
       "status": "installed",
-      "glbSHA256": "ebc22bb59a3627d4a675d4b33baef3b8992bb21075c9f152097efd79fceb78dc",
-      "triangles": 9635,
+      "glbSHA256": "6ad6f333fed2b834965b0e6ff781a052d977a7e2ee5fe04d550b0b5a71487224",
+      "triangles": 10179,
       "bounds": [
         [
-          -1087.99267578125,
-          -3.0880000591278076,
+          -1086.723876953125,
+          -2.8963050842285156,
           -440.2233581542969
         ],
         [
@@ -1298,10 +1298,10 @@
           -279.0
         ]
       ],
-      "source": "Qiongkura · 349aa44 / 华山快递站 · 通行与共享车位",
-      "sha256": "0a9d87d270c49dcd4f32d1e7e48367abb19ee9a91bf066728e0756258274ca93",
-      "bytes": 774,
-      "digest": "702fd6d5f7aeb62a862f43ab5fd02377afb51b95c6bf8a73add2143aa1250e3e"
+      "source": "Qiongkura · 349aa44 / 华山快递站 · 通行与共享车位 · 华山 11–13 栋实景校正",
+      "sha256": "3d9387441afc3aa773350b1bc74eed75ea5a6d50b3458c691bb74dda625ffbfb",
+      "bytes": 838,
+      "digest": "33e32d344e2930b400c605ee939161414f68d1240ca902973fb6353a618a4dd8"
     },
     {
       "id": "huashan-quay",

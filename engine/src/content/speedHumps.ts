@@ -113,8 +113,8 @@ export function speedHumpsFor(def:WorldDef):readonly SpeedHump[]{
       height,taper:.134,ground}
   }
   const humps=[bridge,gate(7.68,.318,.039),gate(9.205,.327,.043)]
-  // The east survey has five sets of yellow lines but just two raised
-  // tables. Their transverse limits are inset 2.55 m from either curb.
+  // Only install these contacts alongside the corresponding survey mesh.
+  // The two raised tables leave a clear channel along both kerbs.
   if(integrated&&def.models.eastapproach){
     const ground=(x:number,z:number)=>surface.roadHeight(x,z)
     for(const [x,north,south] of [[628,476.85,484.85],[746.8,476.3584,484.85]]){
@@ -122,6 +122,17 @@ export function speedHumpsFor(def:WorldDef):readonly SpeedHump[]{
       humps.push({id:'surface.hump.zijing-east.'+x,kind:'large',existingArt:true,ground,
         center:[x,ground(x,z),z],along:[1,0],halfLength:1.4,halfWidth:(south-north)/2,
         height:.036,rampLength:.45,taper:.10})
+    }
+    // Four individually painted ridges per set. Match the authored 12 mm
+    // relief and 360 mm stripe width. Do not bridge the gaps with a box.
+    for(const [mid,width,north,south] of [[656,2.6,476.75,484.85],[715,2.4,476.5,484.85],[773.5,2.4,476.25,484.9]]){
+      const z=(north+south)/2
+      for(let i=0;i<4;i++){
+        const x=mid+(i-1.5)*(width-.36)/3
+        humps.push({id:'surface.hump.zijing-east.'+mid+'.'+i,kind:'small',existingArt:true,ground,
+          center:[x,ground(x,z),z],along:[1,0],halfLength:.18,halfWidth:(south-north)/2,
+          height:.012,taper:.15})
+      }
     }
   }
   return humps

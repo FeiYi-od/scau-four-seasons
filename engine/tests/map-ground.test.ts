@@ -196,12 +196,15 @@ test('ground / prior site addresses follow the live row across pages without dup
     assert.equal(previous.total,1,old)
     assert.deepEqual(previous.items,current.items)
     const item=previous.items[0]
-    // The middle address of a twice-moved trunk is the one that was
-    // published. All three coordinates still resolve to one live item.
+    // The published ID must survive both street grading and the later
+    // change of the west palm's position in the signed site placement.
     const stable=row===15976?'ground.tree.-11033.-3800':id
     if(row===15976){
       assert.equal(old,'ground.tree.-11033.-3850')
-      assert.equal(id,'ground.tree.-11021.-3812')
+      assert.equal(id,'ground.tree.-10988.-3778')
+      const road='ground.tree.-11021.-3812'
+      assert.deepEqual(treePoint(s,road),p)
+      assert.deepEqual(query({kind:'tree',id:road}).items,current.items)
       assert.deepEqual(query({kind:'tree',id:stable}).items,current.items)
     }
     assert.equal(item.id,stable)
@@ -217,6 +220,13 @@ test('ground / prior site addresses follow the live row across pages without dup
     }
   }
   assert.ok(count>0&&across>0)
+  // The other published street transplant now stands by the new gallery.
+  const turn=root(8533*6)
+  assert.equal(treeID(turn),'ground.tree.-11166.-3985')
+  const oldTurn=query({kind:'tree',id:'ground.tree.-11205.-3985'})
+  assert.equal(oldTurn.total,1)
+  assert.equal(oldTurn.items[0].id,'ground.tree.-11220.-3975')
+  assert.deepEqual(oldTurn.items,query({kind:'tree',id:treeID(turn)}).items)
   // The decimal address of this trunk rounds onto its neighbouring page.
   const key=treeID(root(10805*6))
   assert.equal(query({id:key}).total,1,key)

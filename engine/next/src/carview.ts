@@ -5,6 +5,7 @@ import * as T from 'three'
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
 import {rig} from './hardpoints'
+import {motionBytes,onSite} from './web'
 
 type XYZ = [number, number, number]
 const point = (a:readonly [number,number,number]):XYZ=>[...a]
@@ -163,7 +164,8 @@ function contactMaterial() {
 }
 
 export async function carView() {
-  const { scene: car } = await new GLTFLoader().loadAsync('./car.glb')
+  const loader=new GLTFLoader()
+  const {scene:car}=onSite?await loader.parseAsync(await motionBytes('car.glb'),''):await loader.loadAsync('./car.glb')
   return bindCar(car)
 }
 

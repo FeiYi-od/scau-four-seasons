@@ -113,7 +113,7 @@ export function campusMotion(anchor:Group,skin:Skin,g:Ground){
  skin.fitting.before=()=>splice.apply(changing,elapsedStep)
  const motion={x:0,z:0,yaw:0,reset:true}
  let x=0,y=0,z=0,heading=0,cos=1,sin=0,previous:number|undefined
- let native:boolean|undefined
+ let native:boolean|undefined,recorded=false
  // Native joints face -Z. The simulation origin is at the soles and
  // faces +Z. Convert the actual displacement, including collision slides.
  const ground:FootSurface={rise:0,motion,height:(u,v)=>{
@@ -147,10 +147,17 @@ export function campusMotion(anchor:Group,skin:Skin,g:Ground){
    const elapsed=previous===undefined?0:s.time-previous
    const reset=previous===undefined||elapsed<0||elapsed>.24||Math.hypot(x-a.x,y-a.y,z-a.z)>.72
    const change=!reset&&use!==native
+   // A landing stride owns the lead foot until push-off. At that point
+   // the recorded gait can resume mid-swing without snapping the wrists.
+   const capture=use&&!activity&&!riding&&!approaching&&!a.runout&&!a.landing&&!view?.first
+   const switchTake=!reset&&!change&&use&&recorded!==capture
+   recorded=capture
+   ground.toeInset=capture?.021:0
    const step=reset?Math.min(.05,dt):clamp(elapsed,0,.08)
    if(reset)splice.reset()
    else if(change)splice.save(a.runout&&use?.148:a.climb?.phase==='hang'?.062:a.prepare||a.climb ? .115 : .176)
-   changing=change;elapsedStep=step
+   else if(switchTake)splice.save(.145)
+   changing=change||switchTake;elapsedStep=step
    previous=s.time
    const dx=a.x-x,dz=a.z-z,angle=a.yaw+Math.PI
    ground.rise=reset||change?0:(a.y-y)/size
@@ -167,11 +174,11 @@ export function campusMotion(anchor:Group,skin:Skin,g:Ground){
        action:handset&&(view?.phone||composing)?'phone':'free',wearHelmet,handset,framing:aim,handsetTap,suspended:view?.suspended,time:s.time,dt:step,yaw:angle,turnRate:s.trip&&step?motion.yaw/step:a.turn,looking:s.trip?0:a.look,
        speed:measured?-motion.z/elapsed:-(sin*a.vx+cos*a.vz)/size,
        strafe:measured?motion.x/elapsed:(cos*a.vx-sin*a.vz)/size,
-       ground,grounded:a.grounded,vertical:a.vy,
+       ground,grounded:a.grounded,vertical:a.vy,locomotion:capture,
        stridePhase:(a.stride.phase+a.stride.contactShift)%1,
        pitch:0,charge:0,release:0,steer:0,carry:null,ride:null,held:null
      }
-     if(riding)scooter(s,anchor,size,free)
+     if(riding){scooter(s,anchor,size,free);if(s.car.weave)free.sway=s.car.weave.angle/.21}
      frame.position.copy(anchor.position).divideScalar(size)
      frame.rotation.set(-anchor.rotation.x,angle,-anchor.rotation.z,'YXZ')
      if(activity){

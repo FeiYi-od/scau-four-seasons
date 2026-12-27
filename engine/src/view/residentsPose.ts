@@ -30,7 +30,7 @@ export function limbJoints(rig:BodyRig){
 
 /** The campus rig uses independent mesh-local joints. Rebuild each chain
  * from its socket so a repeated frame never rotates a previously posed arm. */
-export type ResidentMotion=Pick<Person,'p'|'v'|'yaw'>&Partial<Pick<Person,'intent'|'headYaw'|'seen'|'pitch'|'stride'|'wave'|'appearance'>>
+export type ResidentMotion=Pick<Person,'p'|'v'|'yaw'>&Partial<Pick<Person,'intent'|'headYaw'|'seen'|'pitch'|'stride'|'wave'|'appearance'|'impact'|'jump'>>
 export function standing(rig:BodyRig,cloth:ReturnType<typeof outfit>,style:keyof typeof builds,face?:(x:number,y:number,b:number)=>void){
   const build=builds[style],axis=new Vector3(),curl=new Quaternion()
   const sides=limbJoints(rig)

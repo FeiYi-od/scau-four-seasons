@@ -30,10 +30,10 @@ try{
    await p.goto(url.href,{waitUntil:'domcontentloaded'})
    await p.waitForFunction(()=>window.wushan?.room&&window.campusShaders.paint>0,null,{timeout:45000})
    const run=await p.evaluate(()=>({next:!!window.wushanNext,room:!!wushan.room(),...campusShaders}))
-   const enabled=!stock&&flag==='1'
+   const enabled=!stock&&flag!=='0'
    console.log(stock?'stock':'movement',flag??'default',run)
    assert.equal(run.next,enabled,'player controller')
-   assert.equal(run.room,!enabled,'online room')
+   assert.equal(run.room,true,'online room')
    assert.equal(run.brush>0,enabled,'foliage shader')
    assert.deepEqual(errors,[])
  }

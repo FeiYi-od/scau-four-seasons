@@ -4,6 +4,7 @@
 import * as T from 'three'
 import {GLTFLoader} from 'three/examples/jsm/loaders/GLTFLoader.js'
 import type {Mount,Vec,Wheel} from './schema'
+import {motionBytes,onSite} from '../web'
 
 export type MountFrame={
   steer:number;speed:number;first:boolean;brake:boolean;lights:boolean;doors:number[];crank:number
@@ -192,7 +193,8 @@ function caster(w:Wheel,swivel?:Part):Vec{
   return b.getCenter(v).toArray() as Vec
 }
 export async function loadMount(m:Mount){
-  const {scene}=await new GLTFLoader().loadAsync('fleet/'+m.id+'.glb')
+  const loader=new GLTFLoader(),key='fleet/'+m.id+'.glb'
+  const {scene}=onSite?await loader.parseAsync(await motionBytes(key),''):await loader.loadAsync(key)
   return bindMount(m,scene)
 }
 export function bindMount(m:Mount,scene:T.Group){

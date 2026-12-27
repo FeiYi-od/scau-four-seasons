@@ -228,7 +228,7 @@ function actor(source:ReturnType<typeof pattern>,rack:ToyRack,field:FieldCloth,p
     return refresh
   }
   let last=-Infinity,offset=0,identity='',settled=0,duck=0,room=1
-  return {root,dress,
+  return {root,rig,dress,
     park(){root.removeFromParent()},
     place(row:Participant,p:Readonly<Vec>,tick:number,dt:number,near:boolean,engage:boolean){
       const reset=identity!==row.id||!root.parent||tick<last||tick-last>HZ*.47
@@ -453,6 +453,11 @@ export class ParticipantView{
   visitMounted(visit:(root:Group,id:string)=>void){
     if(!this.mounted)return
     for(const [id,slot] of this.pool)if(slot.root.parent)visit(slot.root,id)
+  }
+  getRig(id:string){
+    const slot=this.pool.get(id)
+    if(!slot?.root.parent)return undefined
+    return {root:slot.root,rig:slot.rig}
   }
   dispose(){
     this.closed=true

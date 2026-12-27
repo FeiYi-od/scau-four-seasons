@@ -9,6 +9,7 @@ import {surfaceFor,type SurfaceData} from '../src/content/surface'
 import {SiteFit,type SiteFitSpec} from '../src/content/siteFit'
 import {roadSurfaces,roadParcels} from '../src/view/roads'
 import {RoadOverlay} from '../src/view/roadOverlay'
+import {forkSurvey} from '../src/content/xiyuanNavigation'
 
 const def=compile(loadSources('campus'),'campus'),atlas=def.atlas!
 const s=surfaceFor(def)!,fit=s.layers!.fit!,roads=s.roads!
@@ -78,7 +79,14 @@ test('junction / lake: a continuous centreline avoids the stair and only replace
   const overlay=roadSurfaces(atlas,false)
   // The new embankment owns the grass and upper lane. Only the stone
   // landing at the bottom remains from the original overlay.
-  assert.ok(line.some(([x,z])=>x===-1108.11&&z===-407.02))
+  const survey=forkSurvey(s)!
+  assert.equal(line.length,survey.length)
+  const anchor=survey.findIndex(([x,z])=>x===-1108.11&&z===-407.02)
+  assert.equal(anchor,13)
+  const [u,v]=line[anchor]
+  assert.ok(Math.abs(u+1107.914283)<.00001&&Math.abs(v+407.802773)<.00001)
+  assert.deepEqual(line[0],lane('852603772.0')[0])
+  assert.deepEqual(line[0],lane('613986274.0').at(-1))
   // Seven of the old twelve panels now belong to the quay cut. They
   // remain traceable at their original addresses but cannot repaint it.
   const patch=fit.spec.display.find(p=>p.page==='181bf4c80ada1e4e'&&p.chunk===8)!

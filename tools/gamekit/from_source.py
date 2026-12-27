@@ -34,7 +34,7 @@ def compile_site(target, sources, *, baseline=False):
     if baseline and sources:
         raise ValueError("纯基础版不应包含共建包")
     include = [] if baseline else ["--community", *examples]
-    subprocess.run(["node", "scripts/build.mjs", "--map=campus", "--contact-wire", *include],
+    subprocess.run(["node", "scripts/build.mjs", "--map=campus", "--contact-wire", "--movement-web", *include],
                    cwd=engine, check=True)
     result = subprocess.run(["node", "scripts/site.mjs"], cwd=engine, check=True, stdout=subprocess.PIPE)
     meta = json.loads(result.stdout)

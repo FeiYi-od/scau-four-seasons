@@ -12,7 +12,9 @@ import type {Mount} from './fleet/schema'
 import {spec} from './carview'
 import {Controls} from './controls'
 import {Foley} from './foley'
+import {motionBytes,onSite} from './web'
 import {contactFrame} from './scramble'
+import {peerContacts} from './partner'
 import {Ground,bytes,type Trim,clamp,off,delta} from './ground'
 import {site} from './court'
 import {campusSkin,makeControls,type CampusBody} from './body'
@@ -32,7 +34,9 @@ type Host={w:World,view:import('../../src/view/scene').View,student:CampusBody,s
 export async function createMovement(host:Host){
 const start=performance.now()
 const audio=new Foley(),input=new Controls(audio)
-const json=(path:string)=>fetch(path).then(r=>r.json())
+const json=(path:string)=>onSite
+ ?motionBytes(path).then(b=>JSON.parse(new TextDecoder().decode(b)))
+ :fetch(path).then(r=>r.json())
 const {scene,renderer}=host,canvas=renderer.domElement
 const camera=new T.PerspectiveCamera(52,1,.045,330)
 let clips:Awaited<ReturnType<typeof fetchMotions>>
@@ -226,7 +230,7 @@ async function run(){
  draw(1/60)
  ready=performance.now()-start
  ;(window as any).wushanNext={stats,snapshot}
- if(new URLSearchParams(location.search).has('qa'))Object.assign((window as any).wushanNext,{
+ if(!onSite&&new URLSearchParams(location.search).has('qa'))Object.assign((window as any).wushanNext,{
     game:()=>s,input,scene,camera,renderer,draw,
     // Read the displayed actor, not the hidden wardrobe or its controls.
     activity:()=>{
@@ -241,7 +245,35 @@ async function run(){
     },
     stop:(v:boolean)=>{paused=v},actors,advance:(n:number)=>{for(let j=0;j<n;j++)s.step(input.input(s));draw(n/60)}
  })
- return {game:()=>s,coast,campusFrame,avatar:motion.avatar,camera,input,step,frame:(dt:number,phase?:number)=>{draw(dt,paused?undefined:phase);frames++},restart,settle:()=>presentation.reset()}
+ // Gameplay can temporarily borrow the original room camera and actor.
+ // Suppress the fitted body and its contact shadows as one unit. Never
+ // remove an unrelated parked car, its lights or its collision surface.
+ function actorVisible(show:boolean){
+   actors[0].anchor.visible=show
+   if(!show){
+     shadows[0].visible=false
+     for(const print of prints[0])print.visible=false
+   }
+ }
+ // The ordinary world has validated a moving dismount on both sides
+ // and now owns the rider and bike. Do not start a second exit animation.
+ function spillRide(id:string){
+   if(s.vehicleId!==id||s.rear||s.trip||!s.ride)return
+   s.ride=false;s.p.sit=0;s.car.weave=undefined
+   s.p.stride.reset()
+   parking.giveBack(id)
+   presentation.reset()
+ }
+ function yieldVehicle(id:string){
+   if(s.vehicleId===id&&s.onBoard){
+     if(s.trip?s.trip.enter:s.ride)s.interact()
+     return false
+   }
+   parking.giveBack(id)
+   return true
+ }
+ const vehicleMesh=(id:string)=>s.vehicleId===id?car.root:undefined
+ return {game:()=>s,resumeRide:()=>parking.resumeRide(),coast,campusFrame,actorVisible,spillRide,yieldVehicle,vehicleMesh,peers:peerContacts(clips),portrait:actors[0].skin.base,avatar:motion.avatar,camera,input,step,frame:(dt:number,phase?:number)=>{draw(dt,paused?undefined:phase);frames++},restart,settle:()=>presentation.reset()}
 }
 return run()
 }

@@ -39,12 +39,12 @@ export class BinRide{
   constructor(private w:World){}
   target(){
     const w=this.w,s=w.state,a=s.actor,c=s.collection,p=w.physics
-    if(!c||this.seat||w.guestFleet?.seat||w.movement||c.lifting||a.riding||a.held||a.device||
+    if(!c||w.passengerSeat||w.movement?.handsBusy?.()||s.ragdoll||s.melee||c.lifting||a.riding||a.held||a.device||
       a.loading||a.seated||a.transition||a.righting||a.tether||a.flight||a.water?.swimming||
       !a.grounded||s.football||s.badminton||s.training||s.social?.match||s.social?.intro)return
     let best=binReach,id:string|undefined
     for(const [k,b] of Object.entries(c.bins)){
-      if(c.duty.includes(k)||b.down||Math.abs(b.roll)>.15||c.train.includes(k)&&
+      if(c.duty.includes(k)||b.free||b.down||Math.abs(b.roll)>.15||c.train.includes(k)&&
         (c.spill||!c.owner||Math.abs(s.vehicles[c.owner].speed)>.45)||this.shared&&!this.shared.available(k))continue
       const at=p.p(k),gap=plane(a.p,at)
       if(gap>best||Math.abs(b.floor-a.p[1])>.63||
@@ -74,6 +74,7 @@ export class BinRide{
     w.physics.setRiding(true,1.13)
     this.follow()
     a.facing=face(this.seat.yaw)
+    w.movement?.passengerChanged?.()
     return true
   }
   follow(){
@@ -114,6 +115,7 @@ export class BinRide{
     w.physics.occupiedBin=undefined
     a.p=[...at];a.motion=rest();a.v=zero();a.grounded=true;a.facing=face(a.yaw)
     w.physics.setRiding(false);w.physics.place(a.p)
+    w.movement?.passengerChanged?.()
   }
   project(save:Save){
     if(this.entry){

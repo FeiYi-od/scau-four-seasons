@@ -140,7 +140,10 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
     const wet=reset?float.set(reach):float.to(reach,dt,19)
     const dive=reset?submerge.set(submerged):submerge.to(submerged,dt,17)
     const wide=ease(camera.aspect,.67,1.46)
-    let yaw=input.yaw,pitch=input.pitch
+    // Looking back is a view offset only. Releasing the stick restores
+    // the original heading without turning the body or changing aim.
+    const rear=input.behind&&!close&&!s.trip&&!p.climb
+    let yaw=rear?(s.ride?c.yaw:p.yaw)+Math.PI:input.yaw,pitch=input.pitch
     // Keep the same sight line during a V cut. Cross a cabin wall only by
     // switching mounts. The short dolly on the outside never enters a hull.
     if(switched){
@@ -222,7 +225,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
         // not the centre of the vehicle. Interrupted transfers reverse in place.
         const seated=ease(progress,m?.kind==='bus'?.81:.56,.965)
         point.lerp(wish.set(eye.x,eye.y,eye.z),seated)
-        yaw=p.yaw+clamp(delta(yaw-p.yaw),-1.67,1.67)*seated+delta(yaw-p.yaw)*(1-seated)
+        if(!rear)yaw=p.yaw+clamp(delta(yaw-p.yaw),-1.67,1.67)*seated+delta(yaw-p.yaw)*(1-seated)
         roll=seated*clamp(c.roll*(bike?.29:.65),-.121,.121)
         nod=seated*clamp(c.pitch*Math.cos(s.riderYaw),-.32,.32)
       }

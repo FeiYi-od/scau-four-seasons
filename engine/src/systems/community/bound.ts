@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {residentPoint,stature} from './stature'
+import {offset} from './impact'
 import type {Vec} from '../../content/schema'
 import {clamp,dist,forward,vadd} from '../../kernel/math'
 import {DT,G,HZ} from '../../kernel/protocol'
@@ -17,7 +18,7 @@ export function lift(m:Person,t:number){
 }
 export function feet(m:Person,t:number):Vec{
   const h=lift(m,t)
-  return h?[m.p[0],m.p[1]+h,m.p[2]]:m.p
+  return m.impact?vadd(m.p,offset(m.impact,t)):h?[m.p[0],m.p[1]+h,m.p[2]]:m.p
 }
 export function boundPose(m:Person,t:number){
   if(!m.jump)return

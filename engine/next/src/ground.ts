@@ -9,6 +9,7 @@ import {ContactStream} from '../../src/kernel/stream'
 import {SurfaceData,type Atlas} from '../../src/content/surface'
 import {Roads} from '../../src/content/roads'
 import {Cover} from '../../src/content/cover'
+import {motionBytes,onSite} from './web'
 import {Finishes} from '../../src/content/finishes'
 import {ContactLayers,layerFiles} from '../../src/content/contactLayers'
 
@@ -32,6 +33,7 @@ export const delta=(x:number)=>Math.atan2(Math.sin(x),Math.cos(x))
 export const approach=(a:number,b:number,d:number)=>a+clamp(b-a,-d,d)
 const down={x:0,y:-1,z:0}, noRot=rot(0)
 export async function bytes(file:string){
+ if(onSite)return new Uint8Array(await motionBytes(file))
  const r=await fetch(file)
  if(!r.ok||!r.body)throw Error(file+' '+r.status)
  return new Uint8Array(await new Response(r.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer())

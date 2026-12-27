@@ -14,19 +14,29 @@ export class BrakingSteps {
   private elapsed=0
   private lead=0
   private tempo=1
+  private split=false
+  private measured=false
   active=false
+  get settling(){
+    return this.active&&this.elapsed<this.last[0].duration+(this.split?0:this.last[1].duration)+.022
+  }
 
-  advance(stopping:boolean,moving:boolean,dt:number,approach:number){
+  advance(stopping:boolean,moving:boolean,dt:number,approach:number,split=false,measured=false){
     if(!stopping)this.active=false
     if(stopping&&this.eligible&&dt>0){
       this.active=true;this.elapsed=0
+      this.measured=measured
       const [a,b]=this.last
       // A normal deceleration has already consumed a good part of the
       // recovery. Finish the two steps at a cadence appropriate to the
       // remaining momentum. A hard stop in mid-flight needs the full arc.
-      const duration=.214+.211*smooth((approach-1.13)/2)
+      const duration=measured?.396:.214+.211*smooth((approach-1.13)/2)
       this.tempo=Math.max(1,(a.duration+b.duration+.022)/duration)
-      this.lead=Math.abs(a.y-b.y)>.009?(a.y>b.y?0:1):(a.distance>b.distance?0:1)
+      // After a low pivot, the rear foot can go straight to the crouch
+      // target. Don't put it down under the hip and pick it up again.
+      this.split=split&&Math.abs(a.y-b.y)<.026&&a.distance<.13
+      this.lead=this.split?0:Math.abs(a.y-b.y)>.009?(a.y>b.y?0:1):(a.distance>b.distance?0:1)
+      if(this.split)b.duration=.22*this.tempo
     }
     if(dt>0)this.eligible=moving
     if(this.active)this.elapsed+=dt*this.tempo
@@ -53,7 +63,9 @@ export class BrakingSteps {
     const level=early?u:smooth(this.elapsed/.103)
     const pitch=from.pitch*(1-level)
     const heading=from.heading-(from.heading+s*stance.open)*u
-    const lift=Math.sin(Math.PI*u)*Math.min(.046,from.distance*.32)
+    const arc=Math.sin(Math.PI*u)
+    const lift=this.split&&!early?0:this.measured?
+      arc*arc*Math.min(.023,from.distance*.144):arc*Math.min(.046,from.distance*.32)
     p.set(from.x+(s*stance.width-from.x)*u,
       height+(from.y-height)*(1-level)+lift,
       from.z+(stance.back+s*stance.stagger-from.z)*u)

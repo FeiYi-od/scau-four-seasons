@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import type {Quaternion} from 'three'
+import {motionBytes,onSite} from './web'
 
 type Joints={
   memory:WebAssembly.Memory
@@ -9,11 +10,15 @@ type Joints={
 let loading:Promise<void>|undefined
 let active:{clamp:Joints['limit'],result:Float32Array}|undefined
 
-async function load(){
+async function wasmBytes(){
+  if(onSite)return motionBytes('joints.wasm')
   // Read bytes so that static hosts serving .wasm as octet-stream also work.
   const response=await fetch('./joints.wasm')
   if(!response.ok)throw Error('joints.wasm HTTP '+response.status)
-  const {instance}=await WebAssembly.instantiate(await response.arrayBuffer())
+  return response.arrayBuffer()
+}
+async function load(){
+  const {instance}=await WebAssembly.instantiate(await wasmBytes())
   const wasm=instance.exports as Joints
   if(typeof wasm.limit!=='function')throw Error('Missing Jolt joint limiter')
   active={clamp:wasm.limit,result:new Float32Array(wasm.memory.buffer,wasm.output(),4)}

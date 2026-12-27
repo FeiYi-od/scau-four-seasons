@@ -300,9 +300,19 @@ export function wheelieBin(green:boolean){
     b.rod([s*.305,-.419,-.196],[s*.316,-.419,-.196],.021,chrome)
     b.box([s*.171,-.492,.163],[.074,.056,.094],paint,.016)
   }
+  const lidPart=part()
+  // Build lid around hinge pivot (0, .455, -.29) so negative X rotation swings it open!
+  lidPart.box([0,.443-.455,.29],[.578,.044,.59],rim,.018)
+  lidPart.box([0,.479-.455,.29],[.581,.055,.6],paint,.022)
+  lidPart.box([0,.51-.455,.29],[.428,.047,.421],rim,.022)
+  lidPart.box([0,.486-.455,.292+.29],[.22,.044,.06],rim,.02)
+  const lid=new T.Group()
+  lid.name='BinLid'
+  lid.position.set(0,.455,-.29)
+  lid.add(lidPart.mesh('LidMesh'))
   const body=b.mesh('Bin'),front=label(green)
   front.position.set(0,.12,.293);front.rotation.x=.021
-  root.add(body,front)
+  root.add(body,lid,front)
   for(const s of [-1,1]){
     const side=label(green)
     side.rotation.set(.021,s*Math.PI/2,0,'YXZ')

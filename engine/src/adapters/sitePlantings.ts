@@ -87,6 +87,15 @@ export class SitePlantings extends PlantMask{
     })
     super(atlas,spec.pages,totals)
     this.byId=byId
-    this.trees=spec.trees
+    // The three palms use a separate canopy layer. Their geometric trunks,
+    // wells and contacts all follow the same 4.2 m shift on Huashan Road.
+    this.trees=spec.trees.map(tree=>{
+      if(!tree.source.startsWith('xy.palms.'))return tree
+      const [x,y,z]=tree.p,d=4.2/Math.hypot(104.1,93.66)
+      const p:Vec=[x-93.66*d,y,z+104.1*d]
+      const moved={...tree,p}
+      byId.set(tree.id,moved)
+      return moved
+    })
   }
 }

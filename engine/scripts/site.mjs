@@ -8,6 +8,7 @@ import {fileURLToPath} from 'node:url'
 import assert from 'node:assert/strict'
 import {randomUUID} from 'node:crypto'
 import {tsImport} from 'tsx/esm/api'
+import {siteMovement} from '../next/tools/web.mjs'
 const {siteRecords}=await tsImport('./audio/ripple-site.ts',import.meta.url)
 const {siteLights}=await tsImport('./lighting/delivery.ts',import.meta.url)
 const repo=fileURLToPath(new URL('../',import.meta.url))
@@ -74,8 +75,9 @@ const map=JSON.parse(check(campus.path))
 assert(map.id==='campus'&&map.version===campus.version&&map.atlas.pages.length)
 const records=siteRecords(map.entities,manifest.records,manifest.files,check)
 const lights=siteLights(mapInfo,manifest.files,check)
+const movers=siteMovement(manifest,check)
 for(const [path,ref] of Object.entries(manifest.files)){
-  assert(records.has(path)||flight.has(path)||lights.has(path)||cards.has(path)||/^(?:(?:models\/[A-Za-z0-9_-]+|campus\/[a-z0-9_-]+)(?:\.[a-z0-9_-]+)?\.[a-f0-9]{12}(?:[a-f0-9]{4})?\.gz|maps\/campus\.[a-f0-9]{12}(?:\.[a-f0-9]{12})?\.json)$/.test(path),path)
+  assert(movers.has(path)||records.has(path)||flight.has(path)||lights.has(path)||cards.has(path)||/^(?:(?:models\/[A-Za-z0-9_-]+|campus\/[a-z0-9_-]+)(?:\.[a-z0-9_-]+)?\.[a-f0-9]{12}(?:[a-f0-9]{4})?\.gz|maps\/campus\.[a-f0-9]{12}(?:\.[a-f0-9]{12})?\.json)$/.test(path),path)
   assert.deepEqual(artifacts[path],ref)
   if(path.endsWith('.gz')&&!flight.has(path)&&!lights.has(path))assert(ref.sha256.startsWith(path.split('.').at(-2)))
   emit(path,check(path))

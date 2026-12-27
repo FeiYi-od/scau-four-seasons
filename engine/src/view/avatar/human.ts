@@ -15,6 +15,10 @@ import {sockets} from './sockets'
 import {groom} from './groom'
 import {fingers} from './digits'
 import {fitHands} from './grip'
+import {fitTrouserKnees} from './trouserSkin'
+import {trouserVolume} from './trouserVolume'
+import type {Rim} from './rim'
+import {legSupport,oppositeLeg} from './hipSkin'
 import {headSlot} from './headwear'
 import type {Separates,HeadStyle} from '../../systems/garments'
 import { outfit,outfitId,type AvatarOutfit } from './outfit'
@@ -145,7 +149,7 @@ function skin(data:ArrayBuffer){
   const ids=Object.fromEntries(parts.map((p,i)=>[p,i])) as Record<Part,number>
   for(let i=0;i<n;i++){
     const side:Side=pos[3*i]<0?'L':'R'
-    const x=Math.abs(pos[3*i]),y=pos[3*i+1]
+    const y=pos[3*i+1]
     let k=i*4
     function add(part:Part,w:number){
       if(w<=0)return
@@ -165,15 +169,15 @@ function skin(data:ArrayBuffer){
       else if(y<1.04)pair(`wrist${side}`,`sleeve${side}`,ramp(y,.949,1.037))
       else joint(`arm${side}`,`elbow${side}`,`sleeve${side}`,y-1.105,.064)
     }else if(y<.32)pair(`foot${side}`,`shin${side}`,ramp(y,.113,.203))
-    else if(y<.66)joint(`thigh${side}`,`knee${side}`,`shin${side}`,y-.489,.102)
-    else if(y<.92){
-      const w=ramp(y,.654,.917)*(1-.55*ramp(x,.072,.189))+.55*ramp(x,.072,.189)*ramp(y,.79,.92)
-      const inner=.5*(1-ramp(x,.001,.068))*ramp(y,.671,.757)
-      add('hip',w)
-      add(`thigh${side}`,(1-w)*(1-inner))
-      add(side==='R'?'thighL':'thighR',(1-w)*inner)
-    }else if(y<1.037)pair('hip','spine',ramp(y,.918,1.037))
-    else if(y<1.154)pair('spine','thorax',ramp(y,1.037,1.154))
+    else if(y<.595)add(y<.489?`shin${side}`:`thigh${side}`,1)
+    else if(y<1.037){
+      const legs=legSupport(y-.90,pos[3*i+2]-.023),inner=oppositeLeg(pos[3*i],y-.90)
+      const upper=ramp(y,.918,1.037)
+      add('hip',(1-legs)*(1-upper))
+      add('spine',(1-legs)*upper)
+      add(`thigh${side}`,legs*(1-inner))
+      add(side==='R'?'thighL':'thighR',legs*inner)
+    }else if(y<1.154)pair('spine','thorax',ramp(y,1.037,1.154))
     else if(y<1.445){
       const w=sleeve[i],mid=1.33*w*(1-w)
       add('thorax',1-w-mid*.5)
@@ -220,7 +224,6 @@ function skin(data:ArrayBuffer){
     const shoulder:Point=[s*.192,1.365,.052],elbow:Point=[s*.251,1.105,.072],wrist:Point=[s*.293,.905,.028]
     bind[`thigh${k}`]=landmark(hip,sub(knee,hip),target.thigh)
     bind[`shin${k}`]=landmark(knee,sub(ankle,knee),target.shin)
-    bind[`knee${k}`]=landmark(knee,sub(ankle,hip))
     bind[`foot${k}`]=landmark(ankle,undefined,undefined,-s*.283)
     bind[`shoulder${k}`]=landmark(shoulder,sub(elbow,shoulder))
     bind[`arm${k}`]=landmark(shoulder,sub(elbow,shoulder),target.arm)
@@ -309,7 +312,9 @@ export function makeHuman(data:ArrayBuffer,beforeFit?:()=>void){
   mesh.customDepthMaterial=depth
   mesh.name='player-skin';mesh.castShadow=mesh.receiveShadow=true;mesh.frustumCulled=false
   const bones=parts.map(name=>{const b=new Bone();b.name=name;mesh.add(b);return b})
-  const hands=fitHands(mesh,bones,parts.map(name=>base.bind[name]?.clone()??new Matrix4()))
+  const inverse=parts.map(name=>base.bind[name]?.clone()??new Matrix4())
+  fitTrouserKnees(g,inverse)
+  const hands=fitHands(mesh,bones,inverse)
   const skeleton=new Skeleton(hands.bones,hands.bind)
   mesh.bind(skeleton,new Matrix4())
   const whole=g.index!,rest=g.getAttribute('position')
@@ -325,6 +330,7 @@ export function makeHuman(data:ArrayBuffer,beforeFit?:()=>void){
   const body=()=>portrait?mesh.geometry:g
   mesh.onBeforeShadow=()=>body().setDrawRange(0,visibleBody())
   mesh.onAfterShadow=()=>body().setDrawRange(0,count)
+  const trouserPose=trouserVolume(mesh)
   function firstPerson(yes:boolean){
     nearView=yes
     kit.firstPerson(yes)
@@ -403,6 +409,13 @@ export function makeHuman(data:ArrayBuffer,beforeFit?:()=>void){
     }
     fitPortrait()
   }
+  // Transfer a live wardrobe attachment between the two existing rigs.
+  // The new owner, not the previous skeleton, keeps its texture lifetime.
+  function detachModel(){
+    const body=custom
+    if(body){root.remove(body.root);custom=null;setModel(model)}
+    return body
+  }
   function mountModel(adapter:ModelAdapter|null){
     if(custom===adapter)return
     if(custom){root.remove(custom.root);custom.dispose?.()}
@@ -412,11 +425,12 @@ export function makeHuman(data:ArrayBuffer,beforeFit?:()=>void){
   }
   // avatar.update's final pose sample, after both hands and feet have
   // resolved. Changing a model never restarts an in-progress action.
-  const strain={sample(...args:Parameters<typeof shirt.sample>){
-    shirt.sample(...args)
+  const strain={sample(hip:Quaternion,chest:Quaternion,left:Quaternion,right:Quaternion,breath=0,rim?:Rim){
+    shirt.sample(hip,chest,left,right,breath)
+    trouserPose(rim)
     kit.sample()
     if(!portrait&&hats.explicit)headView(nearView)
-    if(custom?.root.visible)custom.update?.(rig)
+    if(custom?.root.visible)custom.update?.(rig,rim)
   }}
   const point=v(),plane=v()
   // The open collar must stay below the bottom frustum plane. Test the
@@ -470,7 +484,7 @@ export function makeHuman(data:ArrayBuffer,beforeFit?:()=>void){
     return ()=>{g.setDrawRange(start,length);helmet.visible=visor}
   })
   const foldStrap=(amount:number)=>{helmet.morphTargetInfluences![0]=amount}
-  return {root,rig,foldStrap,saddleHelmet,firstPerson,fitEye,sizes:target,ready,setModel,mountModel,personalHelmet,
+  return {root,rig,foldStrap,saddleHelmet,firstPerson,fitEye,sizes:target,ready,setModel,mountModel,detachModel,personalHelmet,
     setOutfit,setComplexion,setMask,setLine:kit.setLine,setPortrait,
     posePortrait(time:number,left:number,right:number,gear:number){
       // A fitted sleeve may own a manual matrix. Finalise the driver's

@@ -1,3 +1,4 @@
+import {amplitude,balanceWindow,intensity} from '../systems/riderBalance'
 import {validTraffic,reliefSlot} from '../systems/shuttleFoot'
 import {validService} from '../systems/shuttleService'
 import {gateTicks} from './vehicleShell'
@@ -19,6 +20,7 @@ import {actorIssue} from '../systems/actor'
 import {validDevices} from '../systems/handheld'
 import {validFootball} from '../systems/football/restore'
 import {validCommunity} from '../systems/community/restore'
+import {validMelee} from '../systems/melee'
 import {basketPair} from '../content/basket'
 import {validRighting} from '../systems/rightBike'
 import {arrivalActive} from '../systems/focus'
@@ -105,6 +107,7 @@ export function validateSave(w:World,input:Save){
   requireValid(validDevices(w.defs,data),'invalid-device')
   requireValid(validCommunity(w,data),'invalid-community')
   requireValid(validFootball(w,data),'invalid-football')
+  requireValid(validMelee(s,data.seq),'invalid-melee')
   const racket=!!a.held&&w.defs.get(a.held)?.grip?.tool==='racket'
   requireValid(racket?a.racket?.id===a.held&&validRacket(a.racket,s.tick,data.seq,!!s.badminton):
     a.racket===undefined,'invalid-racket')
@@ -230,6 +233,24 @@ export function validateSave(w:World,input:Save){
     return {yaw:wave(yaw+(slot.yaw??0)),p:[base[0]+x*Math.cos(yaw)+z*Math.sin(yaw),base[1]+y-slot.height,base[2]-x*Math.sin(yaw)+z*Math.cos(yaw)] as [number,number,number],slot}
   }
   const t=a.transition
+  const bike=(id:string)=>{
+    const e=w.defs.get(id)
+    return !!e?.ride&&!e.ride.cabin&&!e.ride.cart&&e.body?.shape==='box'
+  }
+  if(a.sway!==undefined)requireValid(a.riding&&!t&&bike(a.riding)&&num(a.sway,1)&&a.sway>0,'invalid-vehicle')
+  if(a.weave!==undefined){
+    const k=a.weave
+    requireValid(k&&exact(k,['angle','rate','outside'])&&num(k.angle,.211)&&num(k.rate,1.01)&&
+      num(k.outside,balanceWindow)&&k.outside>=0&&amplitude(k)<=.210001&&
+      a.sway!==undefined&&Math.abs(a.sway-intensity(k))<1e-10,'invalid-vehicle')
+  }
+  if(a.stumble!==undefined){
+    const k=a.stumble
+    requireValid(k&&exact(k,['since','side','host'])&&bike(k.host)&&tick(k.since)&&
+      k.since<=s.tick&&s.tick-k.since<HZ&&[1,-1].includes(k.side)&&!t&&!a.seated&&!a.riding&&!a.righting&&!a.held,'invalid-transfer')
+  }
+  if(t?.tip!==undefined)requireValid(t.tip===true&&t.kind==='dismount'&&t.rolling!==undefined&&
+    !!t.rolling&&bike(t.host),'invalid-transfer')
   if(a.seated!==null){
     const c=a.seated,b=seatAt(c.slot,c.host)
     requireValid(Math.abs(wave(b.yaw-c.yaw))<.01&&c.depth===b.slot.depth&&c.height===b.slot.height&&

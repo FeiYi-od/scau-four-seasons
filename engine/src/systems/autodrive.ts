@@ -52,7 +52,7 @@ export class AutoDrive{
     this.onEnd(message)
   }
   start(w:World,dest?:string|null){
-    const id=w.actor.riding
+    const id=w.space.navigation.driverId
     if(!id||w.actor.transition||w.defs.get(id)?.ride?.cart)return '请先坐到驾驶位'
     if(!dest)return '先在地图上设置导航'
     const plan=w.space.route({id:dest},'ride')
@@ -70,18 +70,19 @@ export class AutoDrive{
     const yaw=look(route[0],toward),angle=wave(yaw-v.yaw)
     this.trip={id,dest,state:w.state,requested:[...plan.requested],route,parking:!!park,
       lane:new DriveLane(w,id,route),last:tick,best:Infinity,i,previous:tick,tick:-Infinity,input:stop}
-    if(spec.cabin&&Math.abs(angle)>1.4&&Math.abs(v.speed)<.3)
+    if(spec.cabin&&Math.abs(angle)>1.4&&Math.abs(w.movement?.driver?.()?.speed??v.speed)<.3)
       this.trip.turn={yaw,out:Math.abs(angle)>2.55?2.29:1.22,sign:Math.sign(angle),phase:'out',since:tick}
   }
   sample(w:World,dest:string|null|undefined,manual:boolean):Input|undefined{
     const t=this.trip
     if(!t)return
-    const a=w.actor,id=a.riding,tick=w.state.tick
+    const a=w.actor,id=w.space.navigation.driverId,tick=w.state.tick
     if(manual||t.state!==w.state||tick<t.previous||id!==t.id||a.transition){
       this.cancel();return
     }
     t.previous=tick
-    const v=w.state.vehicles[id],spec=w.defs.get(id)!.ride!,speed=Math.abs(v.speed)
+    const v=w.state.vehicles[id],spec=w.defs.get(id)!.ride!
+    const velocity=w.movement?.driver?.()?.speed??v.speed,speed=Math.abs(velocity)
     const finish=(reason:string)=>{
       if(speed<.02)this.cancel(reason)
       else t.ending=reason
@@ -109,7 +110,7 @@ export class AutoDrive{
       if(u.phase==='out'&&error<u.out)u.phase='back'
       if(u.phase==='back'&&error<.87)u.phase='enter'
       const back=u.phase==='back'
-      if(u.phase==='enter'||(back?v.speed>.01:v.speed<-.01)){
+      if(u.phase==='enter'||(back?velocity>.01:velocity<-.01)){
         if(speed<.02&&u.phase==='enter'){delete t.turn;t.last=tick}
         return t.input=stop
       }

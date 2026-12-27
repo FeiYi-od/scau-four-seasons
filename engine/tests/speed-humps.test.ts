@@ -5,6 +5,7 @@ import {designs} from '../scripts/qa/vehicle-designs'
 import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import type {Entity,Pack,Vec} from '../src/content/schema'
+import {humpResponse} from '../src/systems/humpWork'
 import type {SpeedHump} from '../src/content/speedHumps'
 import {Physics,ready} from '../src/kernel/physics'
 import {HZ,rest,type Vehicle} from '../src/kernel/protocol'
@@ -24,29 +25,31 @@ const track=compile([{data,file:'test.json'}],'test')
 const wide:SpeedHump={id:'test.wide',kind:'large',center:[0,0,0],along:[1,0],height:.06,halfLength:.88,halfWidth:6.05,taper:1.1}
 const narrow:SpeedHump={...wide,id:'test.small',kind:'small',height:.039,halfLength:.16}
 
-function drive(p:Physics,e:Entity,at:Vec,end:number,speed:number,powered=false){
-  const yaw=Math.PI/2
+function drive(p:Physics,e:Entity,at:Vec,end:number,speed:number,powered=false,direction=1){
+  const yaw=direction*Math.PI/2
   const v:Vehicle={yaw,speed,support:0,roll:0,pitch:0,steer:0,steerRate:0,side:1,lastBell:-HZ,
     odometer:0,wheelTravel:0,frontTravel:0}
   const pose=parkingPose(p,e,at,yaw)
   assert(pose,e.id+' start')
   at=pose.p;v.pitch=pose.pitch;v.roll=pose.roll
-  const controls={...rest(),forward:powered?Math.sign(speed):0}
-  let up=-Infinity,down=Infinity,lift=0,upAt=0,downAt=0,bank=0
+  const controls={...rest(),forward:powered?Math.sign(speed):0,sprint:!!e.ride!.cart&&speed>2.28}
+  let up=-Infinity,down=Infinity,lift=0,upAt=0,downAt=0,bank=0,peak=Math.abs(speed),loss=0
   for(let i=0;i<HZ*4;i++){
     const before=at[0],speedBefore=v.speed
     const q=advanceChassis(p,e,v,at,controls,0,powered,()=>undefined)
     assert(!q.blocked,e.id+' '+q.blocked?.id+' at '+at)
     p.world.step()
     at=q.foot
+    peak=Math.max(peak,Math.abs(v.speed))
+    loss=Math.max(loss,peak-Math.abs(v.speed))
     if(v.pitch>up){up=v.pitch;upAt=at[0]}
     if(v.pitch<down){down=v.pitch;downAt=at[0]}
     if(Math.abs(v.roll)>Math.abs(bank))bank=v.roll
     lift=Math.max(lift,at[1]-.003)
-    if((at[0]-end)*speed<=0){
+    if((at[0]-end)*speed*direction<=0){
       // Interpolate the speed at the same exit plane, not the same tick.
       const exit=speedBefore+(v.speed-speedBefore)*(before-end)/(before-at[0])
-      return {exit,up,down,lift,upAt,downAt,bank}
+      return {exit,up,down,lift,upAt,downAt,bank,loss}
     }
   }
   assert.fail(e.id+' stalled at '+at)
@@ -145,4 +148,40 @@ test('speed humps / real Zijing west landing, both bypasses and the existing gat
     const r=drive(p,model('blue'),[966.4,-7.46,706.84],961.1,6.8)
     assert(r.exit>0&&r.up-r.down>.02)
   }finally{p.dispose()}
+})
+
+test('speed humps / isolation follows measured dimensions, mass and payload, not a vehicle name',()=>{
+  const bus=model('zijing'),bike=model('cycle'),coach=model('coach.yuehan')
+  const stripe={...narrow,height:.012,halfLength:.18}
+  assert(humpResponse(bike,stripe)>.7&&humpResponse(bus,stripe)<.08)
+  assert(humpResponse(bus,wide)>.5&&humpResponse(coach,wide)<.25)
+  assert(humpResponse(bus,wide,500)<humpResponse(bus,wide))
+  const longer={...bus,ride:{...bus.ride!,wheelbase:bus.ride!.wheelbase*1.2}}
+  assert(humpResponse(longer,wide)<humpResponse(bus,wide))
+  const heavier={...bus,body:{...bus.body!,mass:bus.body!.mass!*2}}
+  assert(humpResponse(heavier,wide)<humpResponse(bus,wide))
+})
+
+test('speed humps / under continuous throttle at all six campus crossings',()=>{
+  const full=process.env.WUSHAN_FULL_HUMPS==='1'
+  for(const e of full?models:[model('cycle'),model('zijing')]){
+    const p=new Physics(campus,[282,3,475])
+    try{
+      const max=e.ride!.maxSpeed,regular=Math.min(5.8,max)
+      const speeds=new Set(full?[regular,max]:[regular])
+      for(const mid of [282,628,656,715,746.8,773.5])for(const dir of full?[1,-1]:[1])for(const speed of speeds){
+        const h=p.speedHumps.find(h=>Math.abs(h.center[0]-mid)<1.2)!
+        const z=mid===282?(dir>0?481.94:485.4):(dir>0?479.9:482.1)
+        const x=mid+dir*(e.ride!.wheelbase/2+2.3)
+        const at:Vec=[x,h.ground!(x,z),z]
+        p.ensure(at);p.world.step()
+        const r=drive(p,e,at,2*mid-x,speed,true,dir)
+        // Compare peak to trough, since thrust resumes after the rear ramp.
+        const label=[e.id,mid,dir,speed,r.loss].join(' ')
+        assert(r.exit>0,label)
+        if(e.id==='fleet.cycle'||e.id==='fleet.zijing'&&h.kind==='large')assert(r.loss>.17,label)
+        if(e.id==='fleet.zijing'&&h.kind==='small')assert(r.loss<.03,label)
+      }
+    }finally{p.dispose()}
+  }
 })

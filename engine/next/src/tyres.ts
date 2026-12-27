@@ -16,7 +16,7 @@ export const tune={
 const id=rot(0),down={x:0,y:-1,z:0}
 export class Patch{
   contact=false;bottom=0;load=0;travel=0;slip=0;angle=0;rotation=0;mu=1;resistance=0
-  roadSpeed=0
+  roadSpeed=0;rise=0
   kind:ReturnType<Ground['kind']>='paved'
   private ball:R.Ball
   constructor(readonly x:number,readonly z:number,readonly radius:number=spec.radius){this.ball=new R.Ball(radius)}
@@ -131,7 +131,7 @@ export class Axles{
     const traction=count/4
     // Grade comes from road contacts, never from acceleration squat.
     const [fl,fr,rl,rr]=this.patches
-    const slope=count===4?clamp((fl.bottom+fr.bottom-rl.bottom-rr.bottom)/(2*spec.base),-.55,.55):0
+    const slope=count===4?clamp((fl.bottom+fr.bottom-rl.bottom-rr.bottom-fl.rise-fr.rise+rl.rise+rr.rise)/(2*spec.base),-.55,.55):0
     const accel=fz/m-.0098*v*abs
     this.longitudinal=accel;this.lateral=fx/m
     ch.speed+=dt*(accel-gravity*slope+w*u)

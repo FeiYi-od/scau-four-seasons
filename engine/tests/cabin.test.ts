@@ -131,14 +131,15 @@ for(const e of vehicles){
       // into the wall behind a nose-in car is a stop, not a glide.
       const group=e.tags?.includes('street')?'street':e.tags?.includes('coach')?'coach':undefined
       const bays=JSON.parse(readFileSync('content/vehicles/'+(group?group+'-parked':'parking')+'.json','utf8'))
-      const exit=e.ride!.access?.exit??(group?bays.units.find((u:{id:string})=>u.id===id)?.exit:
+      // The post tricycle now faces a surveyed wall. Reverse into the
+      // courtyard before testing the release of a moving vehicle.
+      const exit=id==='fleet.post'?-1:e.ride!.access?.exit??(group?bays.units.find((u:{id:string})=>u.id===id)?.exit:
         bays.cars.find((u:{asset:string})=>u.asset===e.view?.asset)?.exit)
       assert.ok(Math.abs(exit)===1)
-      // The parcel ramp faces a retaining rail 10.6 m away. Follow the
-      // right turn out of the loading bay before the moving dismount.
-      // The delivery trike faces the row opposite. Take the open lane
-      // beside the truck so the coasting test does not end in a parked bike.
-      const right=e.view?.asset==='hsparcel42'?1:e.view?.asset==='hsCanopyTrike'?.5:0
+      // The uphill side of the loading bay is now a parking apron.
+      // Use the westbound turn for the lorry. Pick the inner lane
+      // between the tree wells and the parked cycles for the trike.
+      const right=e.view?.asset==='hsparcel42'?-1:e.view?.asset==='hsCanopyTrike'?.65:0
       w.run({type:'move',forward:exit,right});w.advance(156)
       assert(plane(w.actor.p,here)>1.25&&get().speed*exit>2)
       const start=save(w)

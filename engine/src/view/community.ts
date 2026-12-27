@@ -167,6 +167,9 @@ export class Neighbours{
     this.local.visitMounted(visit)
     this.participants.visitMounted(visit)
   }
+  getRig(id:string){
+    return this.local.getRig(id)??this.participants.getRig(id)
+  }
   restore(){this.sight.end()}
   dispose(){
     this.arrivals?.dispose()

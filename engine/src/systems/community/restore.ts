@@ -21,6 +21,7 @@ import {validNotebook} from '../errands/restore'
 import {validateAssessment} from '../courtMentor/assessment'
 import {passTicks,passEndTicks} from './habits'
 import {intents,spawnSocial,type Handoff,type MatchDefinition,type Person,type Relief,type Resident,type Social,type SoftMatch} from './state'
+import {spent} from './impact'
 
 const record=(v:unknown)=>!!v&&typeof v==='object'&&!Array.isArray(v)&&Object.getPrototypeOf(v)===Object.prototype
 const fields=(v:unknown,allowed:string[])=>record(v)&&Object.keys(v!).every(k=>allowed.includes(k))
@@ -116,7 +117,7 @@ function person(w:World,data:Save,e:Resident,m:Person,cause:Cause,claimed:Set<st
   const court=r.offer&&w.society.games.get(r.offer)?.scrimmage
   const playing=social?.match?.relief?.in===e.id
   if(!fields(m,['p','v','yaw','pitch','intent','since','reason','chats','step','restUntil','spent','stride',
-    'seen','heard','wave','declined','handling','approach','retreat','headYaw','crouch','jump','lace','homeward','appearance'])||
+    'seen','heard','wave','declined','handling','approach','retreat','headYaw','crouch','jump','lace','homeward','appearance','impact'])||
     m.appearance!==undefined&&!isPortraitPatch(m.appearance)||
     !vec(m.p)||w.physics.outside(m.p)||!nearHome(w,e,m.p,travelling||!!court&&(playing||m.homeward!==undefined)&&onCourt(m.p,court))||!vec(m.v)||m.v[1]!==0||norm(m.v)>3.8||
     !finite(m.yaw,Math.max(Math.PI,Math.abs(e.yaw??0)))||!finite(m.pitch,.75)||
@@ -126,6 +127,15 @@ function person(w:World,data:Save,e:Resident,m:Person,cause:Cause,claimed:Set<st
     !count(m.chats,data.seq)||!count(m.step,r.walk?.length??0)||!count(m.restUntil,t+HZ*7)||
     m.wave!==undefined&&!count(m.wave,t)||m.declined!==undefined&&(typeof m.declined!=='boolean'||!r.offer))return false
 
+  if(m.impact!==undefined){
+    const hit=m.impact
+    if(!fields(hit,['at','cause','response','dir','side','from','to'])||e.resident.kit||m.lace||m.jump||
+      !count(hit.at,t)||!['flinch','stagger','fall'].includes(hit.response)||spent(hit,t)||
+      (hit.side!==1&&hit.side!==-1)||!vec(hit.dir)||hit.dir[1]!==0||Math.abs(norm(hit.dir)-1)>.001||
+      ![hit.from,hit.to].every(v=>vec(v)&&norm(v)<=1.18&&Math.abs(v[1])<=.121)||
+      !cause(hit.cause,f=>f.type==='melee.hit'&&f.tick===hit.at&&f.subject==='player'&&f.target===e.id&&
+        f.data?.response===hit.response))return false
+  }
   if(m.homeward!==undefined&&(!court||playing||court.host!==e.id||!promise(w,social!,r.offer!)||
     !cause(m.homeward,f=>f.type==='scrimmage.finished'&&f.subject===r.offer&&f.data?.substitute===e.id&&
       f.data.receipt===promise(w,social!,r.offer!)!.receipt&&f.tick<=t)))return false

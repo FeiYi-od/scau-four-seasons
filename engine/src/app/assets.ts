@@ -1,3 +1,4 @@
+import {campusController} from './controller'
 import {readCage} from '../view/atelier/cage'
 import type {LightPage} from '../view/lighting/field'
 import {registerPractical} from '../view/lighting/practicals'
@@ -15,9 +16,10 @@ import type {Group} from 'three'
 import {createResources,type Fingerprint} from './resources'
 import {canInflateSite,siteInflate} from './siteInflate'
 import {decodeTransfer,type ContactTransfer} from './contactTransport'
+import {campusMotionFiles,onSite} from '../../next/src/web'
 type Installation={title:string;roomProtocol?:number;mods?:import('../online/packs').Rules;overflight?:string;sectors?:{box:number[];path:string}[];version:string;guestBodies?:Record<string,string>;path:string;portraits?:boolean;paths:Record<string,string>;details:Record<string,string>
   practicals?:Record<string,string>;presentation?:Record<string,string>;vehicleDetails?:string[];regions?:ModelRegion[];lighting?:LightPage[];surface?:{contact:string;navigation?:string;cover?:string;finishes?:string;layers?:string[]}}
-type Manifest={schema:1;records?:Record<string,string>;player:string;prints?:string;atelier?:string;preview?:{character?:string;arrival?:string};characters?:import('../view/art/cast').Catalogue;audio?:import('../content/audioBank').SoundDirectory;transfer?:ContactTransfer;files:Record<string,Fingerprint>;maps:Record<string,Installation>}
+type Manifest={schema:1;records?:Record<string,string>;player:string;prints?:string;atelier?:string;preview?:{character?:string;arrival?:string};characters?:import('../view/art/cast').Catalogue;audio?:import('../content/audioBank').SoundDirectory;transfer?:ContactTransfer;files:Record<string,Fingerprint>;maps:Record<string,Installation>;movement?:Record<string,string>}
 declare const __SPATIAL__:boolean,__GLB__:boolean,__MOVEMENT__:boolean
 declare global{interface Window{__wushanContacts?:Promise<boolean>;__packed?:Record<string,string|WorldDef>}}
 
@@ -42,9 +44,9 @@ export const {manifest,resources}=open()
 export const params=new URLSearchParams(location.search)
 export const route=(location.hash.startsWith('#room=')?'':location.hash.substring(1))||manifest.preview?.arrival||''
 export const mapId=params.get('map')||(Object.hasOwn(manifest.maps,route)?route:Object.keys(manifest.maps)[0])
-// A copied URL may open in a stock build. Select the controller, room and
-// its optional scenery effects together, before creating any materials.
-export const movement=typeof __MOVEMENT__!=='undefined'&&__MOVEMENT__&&mapId==='campus'&&params.get('movement')==='1'
+// Builds without the motion pack (e.g. older offline copies) keep their
+// controller even if a copied link explicitly requests the new one.
+export const movement=campusController(typeof __MOVEMENT__!=='undefined'&&__MOVEMENT__,mapId,params)
 export function pathFor(file:FileRef){return file.path.replace('.gz','.'+file.sha256.slice(0,12)+'.gz')}
 export const inflate=resources.read
 
@@ -127,6 +129,8 @@ export async function assets(){
   const gallery=map.portraits===false?undefined:manifest.atelier
   const files=[map.path,manifest.player,...(gallery?[gallery]:[]),...pairs.flatMap(([key,path])=>map.presentation?.[key]?[path,map.presentation[key]]:[path]),
     ...pairs.flatMap(([key])=>map.practicals?.[key]?[map.practicals[key]]:[]),...(__GLB__?Object.values(map.details):[]),...(__SPATIAL__?Object.values(map.surface??{}).flat():[])]
+  const motion=__MOVEMENT__&&movement&&onSite?campusMotionFiles(manifest.movement,inflate,params.has('vehicle')):undefined
+  if(motion)files.push(...motion.paths)
   progress=startupMeter(manifest.files,files,pairs.length,status)
   status(8,'加载校园')
   const models:Record<string,Group>={},details:Record<string,Uint8Array>={}
@@ -135,7 +139,7 @@ export async function assets(){
   const world=definition(map)
   const [def,body,atelier,ground]=await Promise.all([world,inflate(manifest.player),
     gallery?inflate(gallery).then(readCage):undefined,
-    __SPATIAL__&&terrain(map.surface,world),__GLB__&&geometry(map,pairs,models,details)])
+    __SPATIAL__&&terrain(map.surface,world),__GLB__&&geometry(map,pairs,models,details),motion?.prepare()])
   progress=undefined
   status(80,'准备场地')
   if(ground)registerSurface(def,ground)

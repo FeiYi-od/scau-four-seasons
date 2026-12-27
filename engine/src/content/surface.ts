@@ -1,10 +1,12 @@
 // SPDX-License-Identifier: MIT
+import {mountEastLab,plinthFaces} from './eastLabPlinth'
 import {StreetPosts,streetFaces} from './streetFixtures'
 import type {ContactLayers} from './contactLayers'
 import type {Finishes} from './finishes'
 import type {Cover} from './cover'
 import {shallowKerb,shoreId,vergeId,walkDeck} from './relief'
 import {roadProfile} from './roadProfile'
+import {retiredCourtSlab,xiyuanWest} from './xiyuanWest'
 import {edgeKind} from './roadEdges'
 import type {Roads} from './roads'
 import type {WorldDef,Vec} from './schema'
@@ -16,7 +18,9 @@ export type Atlas={schema:1;source:string;contact:FileRef;geometry:FileRef;textu
   fragments?:Record<string,[chunk:number,first:number,count:number,host:string][]>
   totals:Record<string,number[]>;triangles:number;trees:number;navigation?:FileRef;cover?:FileRef;finishes?:FileRef;layers?:FileRef[]}
 export type ContactPage={key:string;x:number;z:number;offset:number;length:number;kind:string;layer?:string;support?:boolean;first?:number}
-const supportFaces=new WeakMap<ContactPage,Float32Array>()
+// WestGrade retains a signed survey with the same ContactPage identities.
+// Decoded vertices depend on which surface projects the page.
+const supportFaces=new WeakMap<SurfaceData,WeakMap<ContactPage,Float32Array>>()
 export type ContactRow=[number,number,string,number,number,number,number,number]
 type Header={schema:1;joins?:[number,number,number,number][];x:number;z:number;width:number;height:number;tile:number;step:number;trees:number;pages:ContactRow[]}
 
@@ -31,6 +35,7 @@ export function unpack<T>(bytes:Uint8Array){
  * the compressed contact table. Rapier colliders still belong to one world. */
 export class SurfaceData{
   readonly alignRoad?:ReturnType<typeof roadProfile>
+  readonly west?:ReturnType<typeof xiyuanWest>
   readonly grid:Int16Array
   // The original tree count stays in the signed header. Appended rows share
   // the same six-float layout, physics pages, canopy batches and shade grid.
@@ -137,12 +142,18 @@ export class SurfaceData{
     if(layers?.viaduct)roads!.replaceDeck(layers.viaduct)
     this.alignRoad=roadProfile(this)
     layers?.relief?.mount(this)
+    mountEastLab(this,attach)
     // Index the final tree positions after all authored transplants.
     for(let i=0;i<this.trees.length;i+=6){
       const key=this.cell(this.trees[i],this.trees[i+2])
       if(!this.forest.has(key))this.forest.set(key,[])
       this.forest.get(key)!.push(i)
     }
+    this.west=xiyuanWest(this,attach)
+    if(this.west?.court&&cover)this.cover=cover.withoutHorizontal(retiredCourtSlab)
+    // During assembly, a query can see an attached WestGrade page before
+    // its runtime triangles are available. Drop any cached raw decode.
+    if(this.west)supportFaces.delete(this)
   }
   cell(x:number,z:number){return Math.floor(x/this.shape.tile)*65536+Math.floor(z/this.shape.tile)}
   omitted(k:number){return !!(this.gaps[k>>3]&(1<<(k&7)))}
@@ -171,8 +182,10 @@ export class SurfaceData{
       Math.max(0,u+v-1)*(g[k]-g[k+1]-g[k+c]+g[k+c+1])+(this.layers?.roadbed?.grade?.offset(k,u,v)??0))*.01
   }
   triangles(row:ContactPage){
-    const assembled=streetFaces(row)??this.layers?.fit?.physical(row.key)
-    if(assembled)return assembled
+    const edge=this.west?.edges.get(row)
+    if(edge)return edge.slice()
+    const assembled=plinthFaces(row)??streetFaces(row)??this.layers?.fit?.physical(row.key)
+    if(assembled)return this.west?.contacts(row,assembled.slice())??assembled
     const raw=row.layer?this.layers!.data(row.key)!:this.raw,n=row.length,out=new Float32Array(n*9),at=row.offset
     for(let k=0;k<9;k++){
       const a=at+2*k*n,origin=k%3===0?row.x:k%3===2?row.z:0
@@ -184,11 +197,14 @@ export class SurfaceData{
     if(row.first!==undefined)this.layers?.elevation?.contact.apply(row.first,out,.01)
     if(row.kind==='land'&&!row.layer)this.layers?.roadbed?.land(row.key,out)
     if(this.layers?.openings?.pages.has(row.key))return this.layers.openings.physical(row.key,out)
-    return this.layers?.cuts?.physical(row.key,out)??out
+    const points=this.layers?.cuts?.physical(row.key,out)??out
+    return this.west?.contacts(row,points)??points
   }
   private project(row:ContactPage,x:number,z:number,hit:(y:number,face:number)=>void){
-    let v=supportFaces.get(row)
-    if(!v){v=this.triangles(row);supportFaces.set(row,v)}
+    let cache=supportFaces.get(this)
+    if(!cache){cache=new WeakMap();supportFaces.set(this,cache)}
+    let v=cache.get(row)
+    if(!v){v=this.triangles(row);cache.set(row,v)}
     for(let k=0;k<v.length;k+=9){
       const ax=v[k],az=v[k+2],bx=v[k+3],bz=v[k+5],cx=v[k+6],cz=v[k+8]
       if(x<Math.min(ax,bx,cx)||x>Math.max(ax,bx,cx)||z<Math.min(az,bz,cz)||z>Math.max(az,bz,cz))continue
@@ -215,6 +231,8 @@ export class SurfaceData{
     return edge
   }
   roadHeight(x:number,z:number){
+    const street=this.west?.pavement(x,z)
+    if(street!==undefined)return street
     const grade=this.height(x,z)
     return this.roadPages?this.roadEdge(x,z,grade)?.y??grade:grade
   }
@@ -241,6 +259,13 @@ export class SurfaceData{
     const hasKerb=hits.length>1&&hits.some(q=>q.id.startsWith('surface.relief-kerb.'))
     for(let i=hits.length-1;i>=0;i--){
       const bed=hits[i]
+      if((bed.id.startsWith('surface.ground.')||bed.id.startsWith('surface.roadbed-edge.')||
+          bed.id.startsWith('surface.xiyuan-shore.')||bed.id.startsWith('surface.relief-kerb.'))&&
+          hits.some(q=>(q.id.startsWith('surface.xiyuan-approach.')||q.id.startsWith('surface.xiyuan-junction-'))&&
+            q.y>=bed.y-.004&&q.y<bed.y+.37)){
+        hits.splice(i,1)
+        continue
+      }
       // A clipped roadside top above the shore is the walkable grade.
       // Do not offer the buried bank as a second teleport destination.
       if(shoreId(bed.id)&&hits.some(q=>q.id===bed.id&&q.y>bed.y&&q.y-bed.y<.24)||
@@ -255,11 +280,14 @@ export class SurfaceData{
       // A replacement bank can sit above both a buried shelf and the
       // source grid. Neither is a second floor inside a solid bank.
       if((bed.id.startsWith('surface.ground.')||bed.id.startsWith('surface.quay.')||
-          bed.id.startsWith('surface.roadbed-edge.'))&&hits.some(q=>q.y>bed.y&&shoreId(q.id))){
+          bed.id.startsWith('surface.roadbed-edge.'))&&hits.some(q=>q.y>bed.y&&(shoreId(q.id)||q.id.startsWith('surface.eastlab-')))){
         hits.splice(i,1)
         continue
       }
-      if(bed.id.startsWith('surface.ground.')&&hits.some(q=>(q.id.startsWith('surface.roadbed-edge.')||vergeId(q.id))&&
+      // The Huashan quay also covers a sloping grid. Offer the lower
+      // ground only where the requested clearance fits below the deck.
+      if(bed.id.startsWith('surface.ground.')&&hits.some(q=>
+        (q.id.startsWith('surface.roadbed-edge.')||vergeId(q.id)||q.id.startsWith('surface.huashan-quay-deck.'))&&
         q.y>bed.y&&q.y<bed.y+clearance))hits.splice(i,1)
       else if(bed.id.startsWith('surface.footing.')&&hits.some(q=>q!==bed&&q.y>bed.y&&q.y<bed.y+clearance))hits.splice(i,1)
     }

@@ -22,7 +22,7 @@ const floor=compile([{file:'room',data:{schema:1,id:'room',map:'room',title:'Tur
 ]}}],'room')
 await ready()
 
-test('weight / settle, step out and reverse the actual controller without dragging a planted sole',()=>{
+for(const locomotion of [false,true])test(`weight / ${locomotion?'third person':'base rig'} settles, steps out and reverses without dragging a planted sole`,()=>{
   for(const group of [1,3])for(const scale of [.5,1])for(const [forward,right] of [[1,0],[0,-1],[0,1],[-1,0]]){
     const w=new World(floor),actor=w.actor
     const avatar=createAvatar(bytes),ground=new Footing(w)
@@ -37,7 +37,7 @@ test('weight / settle, step out and reverse the actual controller without draggi
         previous=actor.p
         const sample=actorSample(w.state,{velocity:[d[0]/dt,d[1]/dt,d[2]/dt]})
         const yaw=sample.bodyYaw
-        avatar.update({...sample,yaw,stridePhase:actor.stride,dt,time:w.state.tick*DT,
+        avatar.update({...sample,locomotion,yaw,stridePhase:actor.stride,dt,time:w.state.tick*DT,
           ground:ground.frame(actor.p,yaw,d),carry:null,held:null,ride:null})
         const c=Math.cos(yaw),s=Math.sin(yaw)
         let slip=0
@@ -96,7 +96,7 @@ test('weight / a locked lateral walk keeps the measured pelvic recoil without tu
   }
 })
 
-test('weight / crouched turns release the trailing shoe without crossing feet or skipping support',()=>{
+for(const locomotion of [false,true])test(`weight / ${locomotion?'third person':'base rig'} releases the trailing shoe on crouched turns without crossing feet or skipping support`,()=>{
   // Use the actual movement controller. Mirroring local velocities misses
   // yaw wrapping, action reversals and the short braking sample at zero.
   const route=[
@@ -108,9 +108,9 @@ test('weight / crouched turns release the trailing shoe without crossing feet or
   for(const orient of ['view','travel'] as const)for(const group of [1,3])for(const sprint of [false,true]){
     const w=new World(floor),avatar=createAvatar(bytes),ground=new Footing(w),dt=group*DT
     const shoes=[avatar.rig.footL,avatar.rig.footR].map(bone=>({
-      bone,toe:new Vector3(),heel:new Vector3(),loaded:false
+      bone,toe:new Vector3(),heel:new Vector3(),ankle:new Vector3(),loaded:false
     }))
-    let previous=w.actor.p,peak=0,steady=0,air=0,steps=0,miss=0,contact=0,n=0
+    let previous=w.actor.p,peak=0,steady=0,air=0,steps=0,miss=0,contact=0,n=0,swing=0
     try{
       w.request({type:'look',yaw:0,pitch:-.05})
       w.advance(18)
@@ -127,7 +127,7 @@ test('weight / crouched turns release the trailing shoe without crossing feet or
           previous=actor.p
           const sample=actorSample(w.state,{velocity:[d[0]/dt,d[1]/dt,d[2]/dt]})
           const yaw=sample.bodyYaw
-          avatar.update({...sample,crouch:crouchDepth(actor),yaw,stridePhase:actor.stride,dt,time:w.state.tick*DT,
+          avatar.update({...sample,locomotion,crouch:crouchDepth(actor),yaw,stridePhase:actor.stride,dt,time:w.state.tick*DT,
             ground:ground.frame(actor.p,yaw,d),carry:null,held:null,ride:null})
           if(sound>=0){steps++;miss=Math.max(miss,avatar.soles[sound].clearance)}
           air=Math.max(air,Math.min(...avatar.soles.map(s=>s.clearance)))
@@ -135,6 +135,11 @@ test('weight / crouched turns release the trailing shoe without crossing feet or
           const offset=new Vector3(...actor.p)
           for(const [i,shoe] of shoes.entries()){
             const {bone}=shoe
+            // Measure the first airborne frame too. Projecting a planted
+            // toe and abruptly releasing it can hide a jump at lift-off.
+            const ankle=bone.position.clone().applyAxisAngle(vertical,yaw).add(offset)
+            if(n)swing=Math.max(swing,ankle.distanceTo(shoe.ankle)/dt)
+            shoe.ankle.copy(ankle)
             const patch=(z:number)=>new Vector3(0,-anatomy.ankle,z).applyQuaternion(bone.quaternion)
               .add(bone.position).applyAxisAngle(vertical,yaw).add(offset)
             const toe=patch(-.236),heel=patch(.054),loaded=avatar.soles[i].clearance<.005
@@ -152,9 +157,10 @@ test('weight / crouched turns release the trailing shoe without crossing feet or
           n++
         }
       }
-      const info=JSON.stringify({orient,sprint,group,peak,steady,air,steps,miss,contact,n})
+      const info=JSON.stringify({orient,sprint,group,peak,steady,air,steps,miss,contact,n,swing})
       assert(steps>60&&miss<.004,info)
       assert(steady<.005&&peak<(sprint?.014:.034),info)
+      if(locomotion)assert(swing<(sprint?9.5:8.5),info)
       // Do not "improve" slip by hovering over a turn.
       assert(air<(sprint?.03:.016)&&contact/n>(sprint?.56:.82),info)
     }finally{avatar.dispose();w.dispose()}

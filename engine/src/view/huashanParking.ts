@@ -1,0 +1,106 @@
+// SPDX-License-Identifier: MIT
+import * as T from 'three'
+import type {WestGrade} from '../content/xiyuanWest'
+import {paved,streetY} from '../content/huashanFork'
+import {stopMopeds} from '../content/huashanStop'
+import {chassis} from './vehicle/models'
+import {courtY} from '../content/huashanLakeside'
+
+// Each parking instance has its own paint and smoked windows. Keep the
+// shared wheel, lamp and cabin buffers and all motor pool templates.
+const enamel={
+  wagon:[25690,26804,26280],hatch:[6226,5767,5112],
+  sedan:[36896,37420,36175],fastback:[1245,5505,14811]
+}
+function contactShade(grade:WestGrade,car:WestGrade['parking'][number]){
+  const {x,y,z,yaw,width,length,w,axle}=car
+  const pos:number[]=[],rgb:number[]=[],indices:number[]=[]
+  const dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+  const count=32
+  const spot=(u:number,v:number,l:number,r:number,opacity:number,power:number)=>{
+    const first=pos.length/3
+    for(let i=0;i<=5;i++)for(let j=0;j<count;j++){
+      const arg=j*Math.PI*2/count
+      const shape=(x:number)=>Math.sign(x)*Math.pow(Math.abs(x),power)
+      const s=u+l*shape(Math.cos(arg))*i/5,t=v+r*shape(Math.sin(arg))*i/5
+      const a=dx*s-dz*t,b=dz*s+dx*t
+      const h=x===-1128.675&&z===-329.109?courtY([x+a,0,z+b]):paved(x+a,z+b)?streetY(grade.surface,x+a,z+b):grade.surface.height(x+a,z+b)+.114
+      pos.push(a,h+.024-y,b)
+      rgb.push(.007,.006,.005,opacity*[1,.968,.89,.77,.46,0][i])
+      if(!i)continue
+      const k=first+i*count+j,n=first+i*count+(j+1)%count
+      indices.push(k-count,k,n,n,n-count,k-count)
+    }
+  }
+  spot(0,0,length*.55,width*.597,.72,.41)
+  for(const a of [axle,-axle])for(const b of [w,-w])spot(a,b,.398,.25,.91,.88)
+  const g=new T.BufferGeometry()
+  g.setAttribute('position',new T.Float32BufferAttribute(pos,3))
+  g.setAttribute('color',new T.Float32BufferAttribute(rgb,4))
+  g.setIndex(indices)
+  const mesh=new T.Mesh(g,new T.MeshBasicMaterial({transparent:true,vertexColors:true,depthWrite:false,side:T.DoubleSide,toneMapped:false}))
+  mesh.name='路面 · 停车阴影'
+  return mesh
+}
+export function parkedAtLake(grade:WestGrade,sources:Record<string,T.Group>){
+  const root=new T.Group()
+  root.name='华山 · 湖边路侧停车'
+  for(const car of grade.parking){
+    const {asset,color,x,y,z,yaw,tilt}=car
+    if(!sources[asset])continue
+    const actual=chassis(sources[asset])
+    const paint=new T.Color(color)
+    actual.traverse(o=>{
+      if(!(o instanceof T.Mesh))return
+      if(o.name.startsWith('glass')&&o.material instanceof T.MeshStandardMaterial){
+        const glass=o.material.clone()
+        glass.color.setHex(0x303a3a)
+        glass.transparent=true;glass.opacity=.63;glass.depthWrite=false
+        o.material=glass
+      }
+      const c=o.geometry.getAttribute('color') as T.BufferAttribute
+      if(!c)return
+      const [r,g,b]=enamel[asset]
+      let changed:T.BufferAttribute|undefined
+      for(let k=0;k<c.count;k++){
+        if(Math.abs(c.getX(k)*65535-r)>.55||Math.abs(c.getY(k)*65535-g)>.55||Math.abs(c.getZ(k)*65535-b)>.55)continue
+        const d=changed??=c.clone()
+        d.setXYZ(k,paint.r,paint.g,paint.b)
+      }
+      if(changed)o.geometry.setAttribute('color',changed)
+    })
+    actual.position.set(x,y,z)
+    actual.rotation.set(tilt,yaw,car.roll,'YXZ')
+    const lod=new T.LOD()
+    lod.position.copy(actual.position)
+    actual.position.set(0,0,0)
+    const parked=new T.Group()
+    parked.add(actual,contactShade(grade,car))
+    lod.addLevel(parked,0)
+    lod.addLevel(new T.Group(),86)
+    root.add(lod)
+  }
+  if(sources.moped)for(const {color,x,y,z,yaw,tilt,trim} of stopMopeds(grade.surface)){
+    const actual=chassis(sources.moped),body=new T.Color(color),front=new T.Color(trim)
+    actual.traverse(o=>{
+      if(!(o instanceof T.Mesh))return
+      const paint=o.name==='Steering'?front:body
+      const c=o.geometry.getAttribute('color') as T.BufferAttribute
+      if(!c)return
+      let changed:T.BufferAttribute|undefined
+      for(let k=0;k<c.count;k++){
+        if(Math.abs(c.getX(k)*65535-10822)>.55||Math.abs(c.getY(k)*65535-17456)>.55||Math.abs(c.getZ(k)*65535-16920)>.55)continue
+        const d=changed??=c.clone()
+        d.setXYZ(k,paint.r,paint.g,paint.b)
+      }
+      if(changed)o.geometry.setAttribute('color',changed)
+    })
+    actual.rotation.set(tilt,yaw,0,'YXZ')
+    const lod=new T.LOD()
+    lod.position.set(x,y,z)
+    lod.addLevel(actual,0)
+    lod.addLevel(new T.Group(),66)
+    root.add(lod)
+  }
+  return root
+}
