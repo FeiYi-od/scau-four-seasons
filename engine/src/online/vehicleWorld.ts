@@ -34,10 +34,11 @@ export class VehicleWorld{
   accepts(id:string){
     const {w}=this,a=w.actor
     return !!w.defs.get(id)?.ride&&!!w.state.vehicles[id]&&!w.physics.stored.has(id)&&
-      a.riding!==id&&a.seated?.host!==id&&a.transition?.host!==id&&a.righting?.id!==id
+      w.movement?.vehicle()!==id&&a.riding!==id&&a.seated?.host!==id&&a.transition?.host!==id&&a.righting?.id!==id
   }
   apply(v:RoomVehicle){
     const {id}=v,{w}=this
+    if(!this.ids.has(id)&&w.movement?.yieldVehicle?.(id)===false)return false
     if(!this.accepts(id))return false
     const e=w.defs.get(id)!,p=w.physics
     let saved=this.borrowed.get(id)
@@ -124,7 +125,8 @@ export class VehicleWorld{
   follow(v:RoomVehicle,slot:number){
     const {w}=this,a=w.actor
     if(!this.ids.has(v.id))return false
-    if(!this.trip){
+    const boarding=!this.trip
+    if(boarding){
       this.entry={p:[...a.p],grounded:a.grounded}
       this.trip={id:v.id,driver:v.driver,slot}
       a.motion=rest();a.v=zero();a.grounded=true
@@ -138,6 +140,7 @@ export class VehicleWorld{
     this.seat={id:v.id,p,yaw:v.yaw,eye}
     if(dist(a.p,p)>.0001||dist(w.physics.foot(),p)>.001)w.physics.place(p)
     a.p=[...p]
+    if(boarding)w.movement?.passengerChanged?.()
     return true
   }
   drop(peers:readonly RoomActor[]=[],self=''){
@@ -151,6 +154,7 @@ export class VehicleWorld{
     a.p=[...p];a.v=zero();a.grounded=at?.grounded??true;a.motion=rest()
     a.facing=face(a.yaw)
     w.physics.setRiding(false);w.physics.place(a.p)
+    w.movement?.passengerChanged?.()
   }
   private originalActor(a:Actor){
     if(!this.entry)return

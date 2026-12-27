@@ -3,7 +3,7 @@
 // parking bay. The original fleet retains its index and its return pose.
 import R from '@dimforge/rapier3d-compat'
 import type {World} from '../../src/kernel/world'
-import {COURTYARD_CAR as own} from '../../src/kernel/protocol'
+import {COURTYARD_CAR as own,rest} from '../../src/kernel/protocol'
 import type {Entity,Vec} from '../../src/content/schema'
 import {vehicleBody,vehicleFoot,toVehicle,vehicleQ} from '../../src/systems/riding'
 import {wave,vadd} from '../../src/kernel/math'
@@ -50,6 +50,7 @@ export class Parking{
  private active:Unit
  private candidate?:Candidate
  private pending?:{unit:Unit,key:string}
+ private restoring?:{id:string,model?:Model}
  private previous?:Model
  private skin?:ReturnType<World['physics']['attachSkin']>
  private lastPose?:{x:number,y:number,z:number,yaw:number,pitch:number,roll:number}
@@ -77,6 +78,7 @@ export class Parking{
      if(entity&&g.live&&!g.live.traffic.includes(entity))g.live.traffic.push(entity)
    }
    this.scan(s)
+   if(w.actor.riding)void this.prepareRide(w.actor.riding)
  }
  private unbox(id:string){
    const box=this.boxes.get(id)
@@ -89,6 +91,8 @@ export class Parking{
    if(this.g.live){this.g.live.released=undefined;this.g.live.spare=undefined;this.g.live.mass=undefined;this.g.live.traffic=[]}
    this.skin?.dispose();this.skin=undefined
    this.pending=undefined
+   if(this.restoring?.model)disposeVehicle(this.restoring.model.root)
+   this.restoring=undefined
    for(const id of this.boxes.keys())this.unbox(id)
    if(this.previous)disposeVehicle(this.previous.root)
    this.previous=undefined
@@ -97,11 +101,11 @@ export class Parking{
    this.reset()
    disposeVehicle(this.home.root)
  }
- private read(e:Entity){
+ private read(e:Entity,resuming=false){
    const m=this.byName.get(stockName(e)??'')
    if(m?.id==='hn001'||!m&&stockName(e)!=='so7')return
    const v=this.w.state.vehicles[e.id]
-   if(!v||v.coast||v.service||v.fall||Math.abs(v.speed)>.1||this.w.physics.stored.has(e.id))return
+   if(this.w.guestFleet?.ids.has(e.id)||!v||v.coast||v.service||v.fall||!resuming&&Math.abs(v.speed)>.1||this.w.physics.stored.has(e.id))return
    const known=this.units.get(e.id)
    const dz=known?.dz??rebase(e,m)
    const [x,y,z]=fromCampus(e,this.w.physics.p(e.id),v.yaw,v.pitch,v.roll,dz)
@@ -143,10 +147,18 @@ export class Parking{
  handover(s:Game){
    this.pending=undefined
    const id=this.campusHost()
-   if(!id||!this.units.has(id))return
+   if(id)this.giveBack(id,s)
+ }
+ // A remote chassis or a successful summon replaces the parked collision
+ // shape immediately. A pending mesh request can finish after this handoff.
+ giveBack(id:string,s=this.game){
+   if(this.pending?.unit.id===id)this.pending=undefined
+   if(this.candidate?.unit.id===id){this.candidate=undefined;s.parked=undefined}
+   if(id===own||!this.units.has(id))return
    this.unbox(id);this.units.delete(id)
    this.candidate=undefined;s.parked=undefined
    if(id!==this.active.id)return
+   s.shutting=undefined
    const home=this.units.get(own)!
    this.unbox(own)
    s.select(home.motor,home.doors)
@@ -198,27 +210,79 @@ export class Parking{
    const a=this.candidate,m=a?.unit.motor.mount
    s.parked=a?{id:a.unit.id,kind:m?.kind??'car',label:a.driver?(m?seatName(m,0):'驾驶'):'乘车',rear:a.rear,driver:a.driver}:undefined
  }
+ // A save may start on a moving vehicle. Until its fitted model is
+ // ready, the campus controller owns both bodies. Re-read the CURRENT
+ // transforms at the tick boundary, never the position at request time.
+ private restorable(id:string){
+   const w=this.w,a=w.actor,v=w.state.vehicles[id],e=w.defs.get(id)
+   if(!e?.ride||a.riding!==id||a.transition||a.loading||a.held||w.guestFleet?.seat||
+      w.guestFleet?.ids.has(id)||!v||v.service||v.coast||v.fall||w.state.collection?.train.length||
+      e.ride.basket&&w.basketContents(id).length||w.physics.stored.has(id))return
+   const key=stockName(e)
+   if(key&&key!=='hn001'&&(key==='so7'||this.byName.has(key)))return e
+ }
+ private async prepareRide(id:string){
+   const e=this.restorable(id)
+   if(!e)return
+   const job:NonNullable<Parking['restoring']>={id}
+   this.restoring=job
+   try{
+     const model=await vehicleView(this.byName.get(stockName(e)!))
+     if(this.restoring===job)job.model=model
+     else disposeVehicle(model.root)
+   }catch{
+     // A missing optional model must leave the existing ride playable.
+     if(this.restoring===job){this.restoring=undefined;this.game.event('vehicle.loadError')}
+   }
+ }
+ resumeRide(){
+   const job=this.restoring
+   if(!job)return
+   const {id,model}=job,s=this.game,w=this.w
+   if(!model){
+     if(w.actor.riding!==id||w.actor.transition)this.restoring=undefined
+     return
+   }
+   this.restoring=undefined
+   const e=this.restorable(id),unit=e&&!s.onBoard&&this.read(e,true)
+   if(!unit){disposeVehicle(model.root);return}
+   const c=unit.motor,v=w.state.vehicles[id]
+   c.speed=v.speed;c.steer=v.steer;c.crank=-(v.crank??0)
+   this.select(s,unit)
+   this.present(s,unit,model)
+   s.ride=true;s.side=Math.sign(s.ridingSeat.exit[0])||1
+   s.p.place(s.seatPoint);s.p.yaw=c.yaw+s.riderYaw;s.p.grounded=true
+   s.p.sit=s.mount?.kind==='board'||s.mount?.kind==='cart'?0:1
+   v.speed=0;w.actor.riding=null;w.actor.motion=rest()
+   w.physics.setRiding(false)
+ }
+ private select(s:Game,unit:Unit){
+   this.unbox(unit.id);this.put(this.active);this.g.world.step()
+   s.select(unit.motor,unit.doors,unit.entity?.id)
+ }
+ private present(s:Game,unit:Unit,model:Model){
+   this.active=unit;this.candidate=undefined;s.parked=undefined
+   if(this.previous)disposeVehicle(this.previous.root)
+   this.previous=unit.id===own?undefined:model
+   this.show(model)
+ }
  private async take(s:Game,unit:Unit,key:string){
    const job=this.pending={unit,key}
    let model:Model|undefined
    try{
      model=unit.id===own?this.home:await vehicleView(unit.motor.mount)
-     if(this.pending!==job||this.w.actor.held||this.campusHost()||s.onBoard||s.shutting||!s.p.grounded||s.p.climb||s.p.seat)return
+     if(this.pending!==job||this.w.guestFleet?.ids.has(unit.id)||this.w.guestFleet?.seat||this.w.actor.held||this.campusHost()||s.onBoard||s.shutting||!s.p.grounded||s.p.climb||s.p.seat)return
      const old=this.active
      // Swap colliders before the clearance query. Only the approached
      // vehicle may leave the set of resting obstacles.
-     this.unbox(unit.id);this.put(old);this.g.world.step()
-     s.select(unit.motor,unit.doors,unit.entity?.id)
+     this.select(s,unit)
      const rear=key==='rear'||!s.canEnter(s.p)
      if(!s.canEnter(s.p,rear)){
        s.select(old.motor,old.doors,old.entity?.id)
        this.unbox(old.id);this.put(unit);this.g.world.step()
        s.event('boarding.blocked');return
      }
-     this.active=unit;this.candidate=undefined;s.parked=undefined
-     if(this.previous)disposeVehicle(this.previous.root)
-     this.previous=unit.id===own?undefined:model
-     this.show(model)
+     this.present(s,unit,model)
      model=undefined
      s.interact(rear)
      if(unit.entity&&s.trip)this.w.state.vehicles[unit.id].lastUsed=this.w.state.tick
@@ -235,6 +299,7 @@ export class Parking{
      this.pending=undefined
      return
    }
+   if(this.w.guestFleet?.seat){this.pending=undefined;return}
    const key=i.actions.find(k=>k==='use'||k==='rear')
    if(this.pending&&key){
      this.pending=undefined;i.actions=i.actions.filter(k=>k!==key)

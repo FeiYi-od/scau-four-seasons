@@ -14,7 +14,7 @@ import {site,h,seats as furniture,waypoints} from './court'
 import {gatherForJump,needsCatch,launchSpeed,gravity} from './flight'
 import {pace,steer,ease,type Dimensions} from './locomotion'
 import {Stride} from './stride'
-import {canStepOff,boardingStep,board,aperture,stancePoint} from './boarding'
+import {canStepOff,boardingTiming,boardingStep,board,aperture,stancePoint} from './boarding'
 import {Chauffeur} from './chauffeur'
 import {Passenger} from './passenger'
 import {Mind,type Intent} from './mind'
@@ -269,9 +269,23 @@ export class Game{
    f.driveInput=undefined
    return length>.52
  }
+ private transferDuration(){
+   const f=this.trip!
+   return f.scooter?f.scooter.duration/HZ:this.mount?seconds(this.mount,this.chosen,f.start,f.end):
+     this.ride?(Math.abs(this.car.speed)>3?.56:1.03):1.16+dist(f.start,f.end)*.185
+ }
+ get transferTicks(){
+   const f=this.trip!
+   // Publish the same planned duration as the approach and door clock.
+   // A later obstruction can still reverse or extend a live transfer.
+   const duration=this.ride&&f.bail&&!f.scooter?.89:!this.mount||this.mount.kind==='car'?
+     boardingTiming(this.car,this.seatIndex,f.start,f.end,f.angle,this.ride,f.keepOpen).durations.reduce((a,b)=>a+b):
+     this.transferDuration()
+   return Math.round(duration*HZ)
+ }
  transfer(walking=false){
    const f=this.trip!,a=this.p,c=this.car
-   const duration=f.scooter?f.scooter.duration/HZ:this.mount?seconds(this.mount,this.chosen,f.start,f.end):this.ride?(Math.abs(c.speed)>3?.56:1.03):1.16+dist(f.start,f.end)*.185
+   const duration=this.transferDuration()
    const before=a.point(),oldDoor=c.door,oldSit=a.sit
    const salon=!this.mount||this.mount.kind==='car'
    const bail=this.ride&&!!f.bail

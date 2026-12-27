@@ -57,7 +57,7 @@ function route(c:Motor,index:number,start:P,end:P,arrival:number,reverse:boolean
  const face=directYaw+bias
  return {from,station,span,face,atDoor,directYaw,bias,align}
 }
-export function boardingStep(c:Motor,index:number,t:number,start:P,end:P,angle:number,reverse:boolean,enter:boolean,dt:number,keepOpen=false){
+export function boardingTiming(c:Motor,index:number,start:P,end:P,angle:number,reverse:boolean,keepOpen=false){
  const {span,face,atDoor,directYaw,bias,align}=route(c,index,start,end,angle,reverse)
  const tall=c.mount&&c.mount.seats[index].feet[0][1]>.55
  const seconds=tall?3.45:2.56
@@ -70,6 +70,10 @@ export function boardingStep(c:Motor,index:number,t:number,start:P,end:P,angle:n
    reverse?.214:mix(.155,.45,long),
    keepOpen?.23:seconds*.132,keepOpen?.442:seconds*.20,seconds*.226,seconds*.197,seconds*.187,seconds*.058
  ]
+ return {durations,marks}
+}
+export function boardingStep(c:Motor,index:number,t:number,start:P,end:P,angle:number,reverse:boolean,enter:boolean,dt:number,keepOpen=false){
+ const {durations,marks}=boardingTiming(c,index,start,end,angle,reverse,keepOpen)
  let elapsed=0,total=0
  for(let i=0;i<durations.length;i++){
    elapsed+=durations[i]*clamp((t-marks[i])/(marks[i+1]-marks[i]))

@@ -34,7 +34,15 @@ export class Wardrobe extends BodyLibrary{
   private dressing:Dressing
   constructor(private player:Avatar,readonly body:ArrayBuffer,readonly cast?:Cast,shipped?:PackagedModels){
     super(shipped)
-    this.dressing=this.rack(player)
+    // Finish an asynchronous selection on whichever rig now has control.
+    this.dressing=new Dressing(body=>this.player.mountModel(body),this.cast,id=>this.load(id))
+  }
+  follow(player:Avatar){
+    if(player===this.player)return
+    const attachment=this.player.detachModel()
+    this.player=player
+    if(attachment)player.mountModel(attachment)
+    if(this.current) dress(player,this.current)
   }
   rack(actor:Avatar){
     return new Dressing(body=>actor.mountModel(body),this.cast,id=>this.load(id))

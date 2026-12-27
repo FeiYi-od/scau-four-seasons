@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import type {Vec} from '../content/schema'
+import type {BodyCue} from './cue'
 
 export type Side=0|1
 export type Topic='walk'|'badminton'|'football'|'parcel'
@@ -13,11 +14,11 @@ export type Mode='foot'|'ride'|'sit'|'swim'|Sport
  * ownership belongs to the room. Only the driver supplies motion. */
 export type VehiclePose={id:string;p:Vec;yaw:number;pitch:number;roll:number;speed:number;steer:number;travel:number;crank?:number;cart?:boolean}
 export type RoomVehicle=VehiclePose & {driver:string;passengers:string[]}
-export type RoomActor={id:string;name:string;p:Vec;yaw:number;speed:number;mode:Mode;team?:Side;bot?:boolean;action?:Action;actionId?:number;parcel?:'hold'|'offer';look?:string;hair?:string;attire?:string;height?:number;dye?:string}
+export type RoomActor={id:string;name:string;cue?:BodyCue;p:Vec;yaw:number;speed:number;mode:Mode;team?:Side;bot?:boolean;action?:Action;actionId?:number;parcel?:'hold'|'offer';look?:string;hair?:string;attire?:string;height?:number;dye?:string}
 export type Stroke='primary'|'short'|'power'|'call'|'through'
 export type CourtInput={op:'play';x:number;z:number;fast:boolean;key?:Stroke;power?:number}
 export type RoomInput=
-  | {op:'pose';p:Vec;yaw:number;speed:number;mode:'foot'|'ride'|'sit'|'swim';look?:string;hair?:string;attire?:string;height?:number;dye?:string;vehicle?:VehiclePose}
+  | {op:'pose';cue?:BodyCue;p:Vec;yaw:number;speed:number;mode:'foot'|'ride'|'sit'|'swim';look?:string;hair?:string;attire?:string;height?:number;dye?:string;vehicle?:VehiclePose}
   | {op:'board';id:string;driver:string}
   | {op:'alight'}
   | {op:'glance';turn:number}

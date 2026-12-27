@@ -10,9 +10,11 @@ import {onSite} from './web'
 import {clamp} from './ground'
 import {followInput} from './lens'
 import {site} from './court'
+import {motionHz} from './presentation'
 
 export class Controls{
  yaw=site.start[2];pitch=.225;distance=3.1;first=false;lastLook=-10;clock=0
+ behind=false
  kit=0;tail=1;face:Record<string,number>={};closet=false
  action:string[]=[]
  private native?:CampusInput
@@ -28,11 +30,17 @@ export class Controls{
    window.addEventListener('keydown',unlock,{capture:true})
    window.addEventListener('pointerdown',unlock,{capture:true})
    window.addEventListener('blur',()=>this.clear())
+   const shared=()=>!!hud.roomRide?.()
+   const roomUse=()=>!!native.onRoomRide?.()
+   const roomDriver=()=>!!view.w?.guestFleet
    native.onMovementKey=code=>{
      if(blocked())return false
      const s=game()
+     // F remains the single shared boarding key. A room seat can only
+     // be assigned by the server, before any local passenger shortcut.
+     if((code==='KeyF'||code==='KeyE'&&shared())&&roomUse())return true
      if(campus()||(['KeyE','KeyF','KeyG','KeyR','KeyB','KeyY','KeyX'].includes(code)&&activity(code==='KeyG')))return false
-     const common:Record<string,string>={KeyE:'use',KeyF:'rear',KeyB:'horn',KeyN:'low',
+     const common:Record<string,string>={KeyE:'use',KeyF:roomDriver()?'use':'rear',KeyB:'horn',KeyN:'low',
        KeyX:s.nearDoor!==undefined?'close':'cancel',Space:'jump',KeyY:'seat',KeyG:'lights'}
      const action=common[code]
      if(action==='horn'&&(!s.ride||s.rear))return false
@@ -44,14 +52,16 @@ export class Controls{
    }
    const original=native.onAction
    native.onAction=id=>{
+     if(!blocked()&&(id==='use'||id==='other')&&shared()&&roomUse())return
      if(!blocked()&&!campus()&&(!['use','other','cancel','bell'].includes(id)||!activity())){
        const action:Record<string,string>={jump:'jump',crouch:'low',use:'use',other:'rear',cancel:'cancel',bell:'horn'}
        if(action[id]){this.act(action[id],true);return}
      }
      original(id)
    }
-   hud.movement=()=>blocked()||activity()?undefined:this.describe(game())
+   hud.movement=()=>blocked()||shared()||activity()?undefined:this.describe(game(),roomDriver())
    this.sync=()=>{
+     this.behind=view.lookBehind
      if(this.first!==view.first){
        this.first=view.first;this.pitch=this.first?.06:.205;this.lastLook=-10
      }
@@ -69,7 +79,7 @@ export class Controls{
    }else if(id==='camera')this.native?.onAction('camera')
    else this.action.push(id)
  }
- private describe(s:Game):MovementHUD{
+ private describe(s:Game,sharedDriver=false):MovementHUD{
    const p=s.p,actions:MovementHUD['actions']=[]
    const car=s.onBoard
    // The second thumb starts a jump at contact. Waiting for a click
@@ -98,8 +108,8 @@ export class Controls{
          {id:'horn',key:'B',icon:'bell',label:'鸣笛'},{id:'lights',key:'G',icon:'day',label:'车灯'})
      }
    }else if(!car){
-     if(passenger)actions.push({id:'rear',key:'F',icon:'bench',label:passenger})
-     if(cycle)actions.push({id:'seat',key:'Y',icon:'switch',label:'换座'})
+     if(passenger&&!sharedDriver)actions.push({id:'rear',key:'F',icon:'bench',label:passenger})
+     if(cycle&&(!sharedDriver||!passenger))actions.push({id:'seat',key:'Y',icon:'switch',label:'换座'})
      if(s.nearDoor!==undefined)actions.push({id:'close',key:'X',icon:'door',label:'关门'})
      if(!s.shutting){
        actions.push({id:'jump',key:'空格',icon:'jump',hold:true,label:'跳跃',context:false})
@@ -111,7 +121,7 @@ export class Controls{
  input(game:Game):Input{
    this.clock=game.time
    const n=this.native
-   const sample=n?.motionSample()
+   const sample=n?.motionSample(game.ride&&!game.rear,1/motionHz)
    if(sample&&(sample.dx||sample.dy)){
      this.yaw-=sample.dx;this.pitch=clamp(this.pitch+sample.dy,-.6,1.14);this.lastLook=game.time
    }
@@ -119,8 +129,12 @@ export class Controls{
    const key=(...v:string[])=>Number(v.some(k=>n?.keys.has(k)))
    const x=sample?.x??0,y=sample?.y??0
    const left=key('KeyA','ArrowLeft')-key('KeyD','ArrowRight')-x,move=key('KeyW','ArrowUp')-key('KeyS','ArrowDown')-y
-   return {left:clamp(left,-1,1),move:clamp(move,-1,1),run:!!sample?.run||Math.hypot(x,y)>.79||!!key('ShiftLeft','ShiftRight'),
-     brake:this.brake||!!key('Space')||!!n?.braking,yaw:this.yaw,actions:this.action.splice(0)}
+   const brake=this.brake||!!sample?.brake||!!key('Space')||!!n?.braking
+   const actions=this.action.splice(0)
+   const manual=!!(left||move||brake||game.trip||actions.includes('use')||actions.includes('rear'))
+   const guide=n?.motorGuide?.(manual)
+   return {...(guide??{left:clamp(left,-1,1),move:clamp(move,-1,1),brake}),
+     run:!!sample?.run||Math.hypot(x,y)>.79||!!key('ShiftLeft','ShiftRight'),yaw:this.yaw,actions}
  }
  ui(game:Game,dt:number){this.sync();followInput(this,game,dt)}
 }

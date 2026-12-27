@@ -50,10 +50,10 @@ export function activities(w:World,get:()=>Game,input:Controls){
  }
  let lastX=NaN,lastZ=NaN
  function reset(){release=pushing=shoreUntil=0;active=false;lastX=lastZ=NaN;primary=secondary=undefined;droppedAt=-Infinity}
- function begin(){
+ function begin(shared=false){
    const s=get(),p=s.p,a=w.actor
    if(!free(s)){reset();return false}
-   const occupied=hands()
+   const occupied=shared||hands()
    if(a.held){primary=a.held;secondary=a.device?.offhand?.id}
    if(occupied)release=24
    else if(release>0){

@@ -2,6 +2,7 @@ import {World} from '../kernel/world'
 import {enterWorld} from './entry'
 import {walkIn} from './combatStations'
 import {fallContact} from '../systems/acoustics'
+import {courtyardLink} from './controller'
 import {isSeason} from '../systems/weather'
 import {vehicleDirectory,type VehicleFilter} from '../systems/vehicleDirectory'
 import {eventCatalog} from '../kernel/catalog'
@@ -52,7 +53,7 @@ async function start(){
   const w=new World(data.def,params.has('debug'))
   const capture=params.has('capture'),initial=capture?w.save():undefined
   let playback:Playback|undefined
-  const demo=movement?null:params.get('combat')
+  const demo=params.get('combat')
   const student=capture||demo||!data.atelier||w.def.id!=='campus'?{}:localStudent()
   const preferred=personalStyle(data.art?.list)
   const chosen=params.get('character')??(capture||!preferred?manifest.preview?.character:undefined)
@@ -73,13 +74,13 @@ async function start(){
   attachScreen()
   const compact=matchMedia('(pointer: coarse)').matches||innerWidth<700
   const layer=__MOVEMENT__&&movement?await import('../../next/src/project'):undefined
-  const atLink=route.startsWith('here_')
-  if(!atLink)layer?.startAtCourtyard(w)
+  const courtyard=!!layer&&!guest&&courtyardLink(params,route,location.hash)
+  if(courtyard)layer.startAtCourtyard(w)
   // Reuse the existing lighter geometry, shadow maps and single pass path
   // for the action preview without forcing touch controls on the desktop.
   const fast=guest&&params.get('quality')!=='clear'||params.get('quality')==='fast'
   const view=new View(w,document.querySelector('canvas')!,data,compact,!!fast)
-  const [control]=await Promise.all([layer?.connect(w,view,data,atLink),view.player.ready,view.landscape?.prime(w.actor.p),view.warmCast()])
+  const [control]=await Promise.all([layer?.connect(w,view,data,courtyard),view.player.ready,view.landscape?.prime(w.actor.p),view.warmCast()])
   status(95,'绘制街景')
   addEventListener('resize',()=>view.resize())
   const openingView=!capture&&view.landscape
@@ -114,7 +115,7 @@ async function start(){
   }
   const portraits=attachAtelier(w,data,hud,()=>!!playback)
   const admission=attachAdmission(w,data,hud,student,route,capture,()=>!!playback)
-  const room=w.def.id==='campus'&&!capture&&!movement&&!guest?new CampusRoom(w,view,hud,data,manifest.maps[mapId].version,manifest.maps[mapId].mods,studentPrint(student,view)):undefined
+  const room=w.def.id==='campus'&&!capture&&!guest?new CampusRoom(w,view,hud,data,manifest.maps[mapId].version,manifest.maps[mapId].mods,studentPrint(student,view)):undefined
   const audioReady=hud.sound.prepare(manifest.audio,resources.read)
   if(manifest.records&&w.rhythm.cabinets.length){
     hud.sound.library.records.attach(manifest.records,resources.read)
@@ -301,12 +302,12 @@ async function start(){
   Object.assign(window,{wushan:api})
   if(route==='atelier')hud.onAtelier?.()
   else if(params.get('open')==='map')hud.enterMap()
-  else if(!movement&&!guest&&opening(route,params,!!student.seen,!!manifest.preview))admission.start()
+  else if(!courtyard&&!guest&&opening(route,params,!!student.seen,!!manifest.preview))admission.start()
   handOver(capture)
   if(manifest.prints&&hud.phone.stamps){
     void loadJournal(inflate(manifest.prints)).then(ok=>{if(ok)hud.refreshPrints()})
   }
-  if(!capture){if(!movement&&!guest&&!hud.editing)hud.introduceLook();requestAnimationFrame(frame)}
+  if(!capture){if(!courtyard&&!guest&&!hud.editing)hud.introduceLook();requestAnimationFrame(frame)}
 }
 start().catch(e=>{
   status(1,e?.message??String(e))

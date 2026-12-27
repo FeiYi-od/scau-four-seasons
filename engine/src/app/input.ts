@@ -5,6 +5,7 @@ import type {View} from '../view/scene'
 import {clamp,look,plane,wave} from '../kernel/math'
 import {walkStick} from '../systems/pace'
 import {AutoDrive} from '../systems/autodrive'
+import {driveTarget} from '../systems/riding'
 import {PadReader,connectedPads,neutral,type PadState} from './gamepad'
 import {drivingStick} from './drivingStick'
 import {crouchDepth} from '../systems/stance'
@@ -76,10 +77,45 @@ export class Controls{
     return '自动驾驶 · 转向或刹车即可接管'
   }
   onMovementKey?:(code:string)=>boolean
-  motionSample(){
-    const {x,y}=this.thumb,dx=this.dx,dy=this.dy
+  // The campus route planner asks for a speed. The fitted motor accepts
+  // throttle instead, and remains the only system advancing the chassis.
+  motorGuide(manual:boolean){
+    if(!this.driver.active&&!this.safeStop)return
+    const w=this.w,d=w.movement?.driver?.(),spec=d&&w.defs.get(d.id)?.ride
+    if(!d||!spec||manual){
+      this.driver.cancel();this.safeStop=false;return
+    }
+    if(this.safeStop&&Math.abs(d.speed)<.02)this.safeStop=false
+    const auto=this.driver.sample(w,this.destination(),false)
+    if(auto){
+      this.safeStop=!this.driver.active&&auto.brake
+      const target=driveTarget(spec,{...rest(),...auto})
+      const sign=Math.sign(target)
+      const gas=sign*clamp((Math.abs(target)-d.speed*sign)*.72+.08)
+      return {move:auto.brake?0:gas,left:-auto.right,brake:auto.brake}
+    }
+    if(this.safeStop)return {move:0,left:0,brake:true}
+  }
+  private turnStick(dt:number){
+    // The phone suppresses walking and pedals, but still accepts aim.
+    const pad=this.pad
+    if(!pad.looking||!this.view.phoneLens&&pad.down('rs'))return
+    const {x,y}=pad.right,rate=dt*this.sensitivity*(.35+.65*Math.hypot(x,y))
+    this.dx+=x*3.15*rate;this.dy+=y*2.05*rate
+    this.lookTime=1.25
+  }
+  motionSample(driving=false,dt=0){
+    const pad=this.view.phoneLens?neutral:this.pad
+    this.turnStick(dt)
+    const dx=this.dx,dy=this.dy,zoom=this.view.zoom
     this.dx=this.dy=0
-    return {x,y,dx,dy,zoom:this.view.zoom,run:this.running||!this.strolling||this.pad.down('a')}
+    const run=this.running||!this.strolling||pad.down('a')
+    if(driving){
+      const stick=drivingStick(this.joystick.x,-this.joystick.y)
+      return {x:stick.right+pad.left.x,y:-stick.forward-pad.rt+pad.lt,dx,dy,zoom,run,brake:pad.down('rb')}
+    }
+    const {x,y}=this.thumb,k=pad.moving&&!run?.76:1
+    return {x:x*k,y:y*k,dx,dy,zoom,run,brake:false}
   }
   private drag:number|null=null
   private meleeTap?:{id:number;x:number;y:number;button:number;down:number;touch:boolean}
@@ -537,7 +573,7 @@ export class Controls{
     this.pad=neutral;this.view.lookBehind=false
   }
   private losePad(){
-    if(this.w.actor.riding&&(this.usingPad||this.pad.used)){
+    if((this.w.actor.riding||this.w.movement?.driver?.())&&(this.usingPad||this.pad.used)){
       this.driver.cancel();this.safeStop=true
     }
     this.releasePad()
@@ -631,14 +667,14 @@ export class Controls{
     }
     if(p.hit('b')){this.onAction('cancel');return}
     if(p.hit('y')){this.interact();return}
-    if(a.riding){
+    if(a.riding||this.w.movement?.driver?.()){
       if(p.hit('ls'))this.onAction('bell')
       if(p.hit('right'))this.onAction('autodrive')
       if(p.hit('left'))this.onAction('cinema')
       return
     }
     if(a.transition||a.seated)return
-    if(p.hit('right'))this.alternate()
+    if(p.hit('right')&&!this.onMovementKey?.('KeyF'))this.alternate()
     if(p.hit('down'))this.onAction(a.held?'drop':'lift')
     if(p.hit('left')&&!this.soccer('practice'))this.recallItem()
     if(p.hit('ls')&&!a.water?.swimming)this.onAction('crouch')
@@ -884,12 +920,7 @@ export class Controls{
     const run=football?.run
     const pad=this.view.phoneLens?neutral:this.pad,sport=pad.used?this.padSport:undefined
     const contain=sport==='football'&&pad.down('lt')
-    if(this.pad.looking&&!pad.down('rs')&&!(sport==='basketball'&&a.dribble&&!this.view.holding&&this.crossing(pad))){
-      const {x,y}=this.pad.right
-      const rate=dt*this.sensitivity*(.35+.65*Math.hypot(x,y))
-      this.dx+=x*3.15*rate;this.dy+=y*2.05*rate
-      this.lookTime=1.25
-    }
+    if(!(sport==='basketball'&&a.dribble&&!this.view.holding&&this.crossing(pad)))this.turnStick(dt)
     const force=!!(run||down('ShiftLeft')||down('ShiftRight')||this.running||pad.down(sport?'rt':'a'))
     // Leave the outer sprint band for the sprint button. Touch retains its full range.
     const thumb=pad.moving&&!force&&!a.riding&&!a.water?.swimming&&!a.tether&&!a.flight

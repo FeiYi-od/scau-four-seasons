@@ -10,11 +10,11 @@ const ms=(v:number)=>Math.round(v*1000)/1000
 /** Camera yaw follows the viewer. Wheel, chassis and both riders always
  * follow the vehicle's heading, including reverse and banking. */
 export function drivenPose(w:World):VehiclePose|undefined{
-  const id=w.actor.riding
+  const fitted=w.movement?.driver?.(),id=fitted?.id??w.actor.riding
   if(!id||!seatsFor(id))return
   const spec=w.defs.get(id)?.ride,v=w.state.vehicles[id]
   if(!v||!spec)return
-  const {yaw,pitch,roll,speed,steer,wheelTravel,crank}=v
+  const {yaw,pitch,roll,wheelTravel}=v,{speed,steer,crank}=fitted??v
   const at=vehicleFoot(w.physics.p(id),spec,yaw,pitch,roll)
   return {id,p:at.map(ms) as Vec,yaw:ms(wave(yaw)),pitch:ms(wave(pitch)),roll:ms(wave(roll)),
     speed:ms(speed),steer:ms(steer),travel:ms(wheelTravel%10000),

@@ -26,7 +26,7 @@ const mime={'.html':'text/html; charset=utf-8','.js':'text/javascript; charset=u
 const server=createServer((req,res)=>{
   try{
     const pathname=decodeURIComponent(new URL(req.url,'http://local/').pathname)
-    if(movement&&pathname==='/'){res.writeHead(302,{location:'/worlds/campus/?movement=1'});res.end();return}
+    if(movement&&pathname==='/'){res.writeHead(302,{location:'/worlds/campus/'+new URL(req.url,'http://local/').search});res.end();return}
     const file=resolve(root,'.'+(pathname.endsWith('/')?pathname+'index.html':pathname))
     if(!['GET','HEAD'].includes(req.method)){res.writeHead(405);return res.end()}
     if(!file.startsWith(root+sep)||/\.(part|tmp)$/.test(file)||!statSync(file).isFile())throw Error()

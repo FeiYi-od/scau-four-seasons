@@ -128,7 +128,7 @@ export interface AvatarFrame {
     deck?:{parkHeight:number}
     /** Weight on the original foot while changing sides on a stopped scooter. */
     otherStill?:number
-    cabin?:{steps:Point[];door?:Doorway;rim?:Rim;trike?:boolean;lowSeat?:boolean;yoke?:boolean}
+    cabin?:{steps:Point[];door?:Doorway;rim?:Rim;trike?:boolean;lowSeat?:boolean;pedalFloor?:number;yoke?:boolean}
     brake?:boolean
     bar?:BarShape
     stroke?:{up:number;aft:number;left:number;right:number;powered:boolean}
@@ -404,6 +404,8 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     const seat=f.sitting,weight=f.contact??1,transfer=f.transfer,stage=transfer?.stage??1
     const basket=f.basketSeat?basketPose:undefined
     const door=ride?.cabin?.door
+    const pedalFloor=ride?.cabin?.pedalFloor
+    const drivingLow=pedalFloor!==undefined&&!transfer
     const car=door?.opening&&transfer&&ride?.cabin?new SideEntry(door,ride.cabin.steps,transfer,f.side??1,door.opening):null
     const boarding=car??(door&&transfer&&ride?.cabin?new Boarding(door,ride.cabin.steps,transfer,f.side??1):null)
     push.advance(f,dt)
@@ -561,7 +563,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       pelvis.z+=(.018-.48*gait.compression)*(duckStep+guardStep)-.017*(freeHinge+guard)
     }
     if(ride){
-      pelvis.lerp(v(...ride.seat).add(v(0,.108,-.008)),settle)
+      pelvis.lerp(v(...ride.seat).add(v(0,.108,drivingLow?.026:-.008)),settle)
       // A stopped scooter is straddled with the support sole on the
       // road. Straighten the legs as that shoe comes up onto the deck.
       if(ride.deck)pelvis.y+=settle*(ride.deck.parkHeight-ride.seat[1])*(f.still??0)
@@ -704,7 +706,13 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
             }
             const close=land(nearFoot?.713:.621)
             ankle.lerp(rest,close);lift+=.085*Math.sin(Math.PI*close)
-            if(ride.cabin.lowSeat){
+            if(drivingLow){
+              // Rest the heel on the carpet with the toe just touching
+              // the pedal face. The entry arc lifts the shoe too high here.
+              ankle.y=pedalFloor+sizes.ankle+.004
+              ankle.z+=.04
+              roll=.14
+            }else if(ride.cabin.lowSeat){
               ankle.y+=.061
               ankle.z+=.021
               roll=-.304
@@ -903,7 +911,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     if(clips&&!melee)clips.balance(pelvis,hips,ankles,dt,soles)
     const landLean=-.158*brace-.12*duck+(seat?-.147*weight-(seat.desk?.228:.366)*shiftUp+.186*roundPost:car?car.lean:boarding?
       -.045-.211*ease(stage/.2)+.034*boarding.settle:ride?
-      ((ride.deck?-.095:-.222)-.016*Math.min(6,Math.abs(f.speed))+.009*(f.acceleration??0))*weight-(rolling?.143:ride.deck?.033:.303)*shiftUp
+      ((drivingLow?-.073:ride.deck?-.095:-.222)-.016*Math.min(6,Math.abs(f.speed))+.009*(f.acceleration??0))*weight-(rolling?.143:ride.deck?.033:.303)*shiftUp
       +rider.lean-.702*bow-(rolling?.027*(1-weight):0):
       walkingLean)
     const baseLean=lowLean(landLean,low)+(water.lean-landLean)*swim-lowFold
@@ -990,7 +998,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       if(boarding instanceof SideEntry)boarding.knee(s,pole)
       else if(boarding)pole.applyQuaternion(q(0,boarding.knee(s),0))
       else if(ride?.cabin?.yoke)pole.set(s*.028,.917,-.52)
-      else if(ride?.cabin?.lowSeat)pole.set(s*.368,.864,-.813)
+      else if(ride?.cabin?.lowSeat)pole.set(s*(drivingLow?.257:.368),.864,-.813)
       else if(gait.steps.active)pole.applyQuaternion(q(0,.58*gait.steps.angle(s),0))
       else if(!seat&&!ride)pole.applyQuaternion(q(0,(.92-.54*low)*gait.bearing(s)*walk,0))
       pole.x+=.157*s*pass
@@ -1291,6 +1299,16 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
         const rim=ride.cabin?.rim
         if(rim){
           rimContact=reach
+          if(drivingLow){
+            // A short column puts the lower forearm across the rising
+            // knee. Slide the grip up the same ring. The descending hand
+            // gives up more travel than the upper one near steering lock.
+            const height=rig[`knee${k}`].position.y-rim.centre.y
+            const tight=clamp(1.43+height/rim.radius)
+            const turn=s*rim.turn
+            const lift=tight*(.43-.69*turn+.15*turn*turn)
+            target.sub(rim.centre).applyAxisAngle(rim.normal,s*lift).add(rim.centre)
+          }
           const hold=rimWrist(rim,s,target,handle,dorsal,1-ease((travel-.789)/.211))
           if(reach)skew=hold.skew
           if(hold.release>0)unhook=v().copy(rim.normal).multiplyScalar(.044*ease(hold.release/.238)*reach)
@@ -1312,7 +1330,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
         aim.lerp(handle,reach).normalize()
         right.lerp(dorsal,reach)
         const open=near&&!rolling&&!boarding?ease((stage-.16)/.162)*(1-ease((stage-.633)/.245)):0
-        pole.lerp(ride.cabin?.yoke?v(.156*s,-1,.21):rim?v(.487*s,-1,.357):v(((ride.deck?.81:.43)-1.03*tuck+.94*open)*s,-1+.4*open,.55-1.65*open),rolling||boarding?reach:1)
+        pole.lerp(ride.cabin?.yoke?v(.156*s,-1,.21):rim?drivingLow?v(1.28*s,-1,.45):v(.487*s,-1,.357):v(((ride.deck?.81:.43)-1.03*tuck+.94*open)*s,-1+.4*open,.55-1.65*open),rolling||boarding?reach:1)
         if(holding>0){
           const rising=ease((gear-.306)/.271)
           const gripAxis=v(0,-.085+.94*rising,-1+.5*rising).normalize()
@@ -1840,6 +1858,6 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     last=action
   }
   function dispose(){movement?.dispose();combat.dispose();handset.dispose();releaseHuman()}
-  return {root,ready,update,readInPose,resumeStride,saddleHelmet,mountModel,setModel,personalHelmet,setPortrait,setOutfit,setComplexion,setLine,setMask,firstPerson,fitEye,rig,dispose,
+  return {root,human,ready,update,detachModel:human.detachModel,readInPose,resumeStride,saddleHelmet,mountModel,setModel,personalHelmet,setPortrait,setOutfit,setComplexion,setLine,setMask,firstPerson,fitEye,rig,dispose,
     display:handset.display,soles:[soles[0].contact,soles[1].contact] as const,get swimming(){return water.swim},get diving(){return water.diving}}
 }
