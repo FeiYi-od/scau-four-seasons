@@ -10,6 +10,8 @@ import {button,symbol,panel,paintRange} from './controls'
 import {tabs,modeName,skinSamples,irises,type Axis} from './catalogue'
 import {session,type Settings,equal} from './session'
 import {studio,type Motion,type Framing} from './stage'
+import {movementControls,movementCss,movementMarkup} from './movement'
+import type {StepLibrary} from '../../systems/clips/locomotion'
 import {css} from './skin'
 import {modelEditor,shelfButton,shelfCss,shelfMarkup} from './models'
 
@@ -20,7 +22,7 @@ const frames=['face','bust','whole','neck'] as const
 const lenses=['近景','半身','全身','颈肩'] as const
 const genders={female:'女',male:'男',any:'不限'}
 const keep={face:'脸型和五官',skin:'肤色和特征',hair:'发型和发色',body:'身形',attire:'衣装'}
-const markup=(game:boolean,models:boolean)=>`
+const markup=(game:boolean,models:boolean,steps:boolean)=>`
 <main>
  <section class="scene" aria-label="三维形象预览">
    <div class="foot"></div>
@@ -28,6 +30,7 @@ const markup=(game:boolean,models:boolean)=>`
    <header class="identity">${mark}<div><strong>五山</strong>人物工坊</div></header>
    <div class="camera">${[0,3,1,2].map(i=>button('view-'+i,lenses[i],lenses[i])).join('')}</div>
    <div class="toolbox">
+    ${steps?tool('lab-open','动作','play'):''}
     ${tool('clay','白模','clay')}${tool('bare','隐藏发型','hair')}${tool('spin','旋转','rotate')}${tool('light','灯光','light')}
    </div>
    <div class="corner">
@@ -39,7 +42,7 @@ const markup=(game:boolean,models:boolean)=>`
     ${angles.map(([a,d])=>button('angle-'+d,a,a)).join('')}
    </div>
    <label class="act">${icon('play',15)}<span></span>${icon('down',14)}
-    <select id="motion" aria-label="预览动作">${motions.map(key=>'<option value="'+key+'">'+clips[key]+'</option>').join('')}</select>
+    <select id="motion" aria-label="预览动作">${motions.filter(k=>steps||k!=='pivot').map(key=>'<option value="'+key+'">'+clips[key]+'</option>').join('')}</select>
    </label>
    <div class="take" hidden role="group" aria-label="动作检查">
     <button data-cmd="clip-previous" aria-label="上一帧">‹</button>
@@ -53,6 +56,7 @@ const markup=(game:boolean,models:boolean)=>`
    <div class="live" role="status"></div><div class="loader">正在准备人物…</div>
    <output class="state" aria-live="polite"></output>
  </section>
+ ${steps?movementMarkup():''}
  <aside class="edit" aria-label="人物造型编辑">
    <header class="topline">
     <h1>角色造型</h1>
@@ -104,12 +108,13 @@ const markup=(game:boolean,models:boolean)=>`
  </aside>
 </main>`
 
-export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:boolean,neckDetail?:boolean}){
+export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:boolean,neckDetail?:boolean,steps?:StepLibrary,loadSteps?:()=>Promise<StepLibrary>,movement?:boolean}){
   const s=session(o),host=document.createElement('div')
   host.dataset.workshop='wushan'
   const root=host.attachShadow({mode:'open'})
   const models=o.models?.canImport?o.models:undefined
-  root.innerHTML='<style>'+css+shelfCss+'</style>'+markup(!!o.onClose,!!models)
+  const canLoad=!!(o.steps?.length||o.loadSteps)
+  root.innerHTML='<style>'+css+shelfCss+(canLoad?movementCss:'')+'</style>'+markup(!!o.onClose,!!models,canLoad)
   const $=<T extends HTMLElement=HTMLElement>(q:string)=>root.querySelector<T>(q)!
   const buttons=(selector:string)=>Array.from(root.querySelectorAll<HTMLButtonElement>(selector))
   const btn=(action:string)=>$<HTMLButtonElement>('[data-cmd="'+action+'"]')
@@ -134,10 +139,11 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
     for(const [,x] of angles)active('angle-'+x,Math.abs(x)===Math.abs(d)&&(!x||x===180||x===d))
   }
   let stage:ReturnType<typeof studio>
-  try{stage=studio(canvas,o.player,o.cage,angle,reason=>say(reason,true),models,library?.state)}
+  try{stage=studio(canvas,o.player,o.cage,angle,reason=>say(reason,true),models,library?.state,o.steps)}
   catch(e){host.remove();throw e}
   const take=$('.take'),seek=$<HTMLInputElement>('#seek')
   stage.monitor((i,playing,side,lines)=>{
+    lab?.info()
     if(seek.valueAsNumber!==i)seek.value=String(i)
     const phase=$('#phase'),text=phaseLabel(stage.view.motion,i)+' '+String(i+1).padStart(3,'0')
     if(phase.textContent!==text)phase.textContent=text
@@ -189,6 +195,31 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
   }
   const draft=()=>comparing?s.saved:trial??s.p
   const view=stage.view
+  let lab=o.steps?.length?movementControls(root,stage,o.steps,toolbar):undefined
+  const pivot=motion.querySelector<HTMLOptionElement>('option[value=pivot]')
+  if(pivot&&!lab)pivot.hidden=pivot.disabled=true
+  let loading:Promise<ReturnType<typeof movementControls>>|undefined
+  async function openMotion(){
+    if(!lab){
+      if(!o.loadSteps||destroyed)throw Error('这里没有可供预览的动作库')
+      const key=btn('lab-open')
+      key.disabled=true;key.setAttribute('aria-busy','true')
+      try{
+        lab=await (loading??=o.loadSteps().then(sets=>{
+          if(destroyed)throw Error('工坊已关闭')
+          stage.installSteps(sets)
+          if(pivot)pivot.hidden=pivot.disabled=false
+          return movementControls(root,stage,sets,toolbar)
+        }))
+      }finally{
+        loading=undefined
+        key.disabled=false;key.removeAttribute('aria-busy')
+      }
+    }
+    if(destroyed)throw Error('工坊已关闭')
+    if(!lab.active)lab.open()
+    return lab.api
+  }
   let lastId=''
   function toolbar(){
     frames.forEach((v,i)=>active('view-'+i,view.framing===v))
@@ -197,7 +228,9 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
     scene.dataset.frame=view.framing
     motion.value=view.motion
     take.hidden=!timed(view.motion)
-    btn('clip-flip').hidden=view.motion!=='driver'&&view.motion!=='bike'
+    btn('clip-flip').hidden=view.motion!=='driver'&&view.motion!=='bike'&&view.motion!=='pivot'
+    btn('clip-flip').setAttribute('aria-label',view.motion==='pivot'?'切换起转方向':'切换上车方向')
+    lab?.sync()
     $('.act span').textContent=motion.selectedOptions[0].text
   }
   function historyButtons(){
@@ -335,6 +368,14 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
     const key=cut<0?cmd:cmd.slice(0,cut),value=cmd.slice(cut+1)
     s.end()
     switch(key){
+      case 'lab':
+        if(value==='prev'||value==='next'){pick(s.index+(value==='prev'?-1:1));return}
+        if(sheet)dismiss()
+        if(value==='open'){
+          void openMotion().catch(()=>{if(!destroyed)say('动作暂时没有加载好，请再试一次')})
+        }else lab?.command(key,value)
+        return
+      case 'move':case 'source':case 'rate':lab?.command(key,value);return
       case 'clip':
         if(value==='play'||value==='previous'||value==='next'||value==='flip'||value==='bones')stage.playback(value)
         return
@@ -515,6 +556,7 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
     const element=root.activeElement?.tagName
     if(e.key==='Escape'&&!e.repeat){
       e.preventDefault();e.stopPropagation()
+      if(lab?.active){lab.close();btn('lab-open').focus();return}
       if(!sheet&&(root.activeElement===canvas||!root.activeElement))btn('more').focus()
       else close()
       return
@@ -526,6 +568,10 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
       return
     }
     if(element==='INPUT'||element==='SELECT')return
+    if(lab?.active&&(element==='CANVAS'||!root.activeElement)&&!e.ctrlKey&&!e.metaKey&&!e.altKey){
+      const cmd=({Space:'play',Comma:'previous',Period:'next'} as Record<string,string>)[e.code]
+      if(cmd){e.preventDefault();if(cmd!=='play'||!e.repeat)change('clip-'+cmd);return}
+    }
     if(!sheet&&!e.ctrlKey&&!e.metaKey&&!e.altKey&&e.code==='Tab'&&(root.activeElement===canvas||!root.activeElement)){
       e.preventDefault();e.stopPropagation()
       if(e.repeat)return
@@ -582,7 +628,8 @@ export function openAtelier(o:Settings&{player:ArrayBuffer,cage:Cage,fullBody?:b
     section(4,0);stage.face(90)
   }else if(o.fullBody){section(4);stage.face(0)}
   else redraw(true)
-  return {refresh(profile:Settings['roster'][number]){
+  if(o.movement)lab?.open()
+  return {openMotion,get motion(){return lab?.api},refresh(profile:Settings['roster'][number]){
     if(destroyed)return
     const {active,conflict}=s.refresh(profile)
     if(active){

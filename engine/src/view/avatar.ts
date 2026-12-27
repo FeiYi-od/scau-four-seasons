@@ -393,7 +393,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     }
     return [1-handset.free,touching] as const
   }
-  function update(f:AvatarFrame){
+  function update(f:AvatarFrame,poseLayer?:()=>void){
     // The phone UI can open on a frozen physics tick. Keep the same
     // wrist contacts while it is up, even if the view keeps redrawing.
     // Do not reach for a pocket while closing it during a descent.
@@ -1914,7 +1914,10 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       shapeGrip[0](0,false,0,rig.handL.position,rig.handL.quaternion)
       shapeGrip[1](0,false,0,rig.handR.position,rig.handR.quaternion)
     }else if(hail){hail();hail=undefined}
-    strain.sample(hips,chest,rig.armL.quaternion,rig.armR.quaternion,breath,ride?.cabin?.rim)
+    // Animation layers run before cloth strain, fitted limbs and the portrait.
+    // A caller without a layer retains the gameplay pose and its exact timing.
+    poseLayer?.()
+    strain.sample(poseLayer?rig.hip.quaternion:hips,poseLayer?rig.thorax.quaternion:chest,rig.armL.quaternion,rig.armR.quaternion,breath,ride?.cabin?.rim)
     posePortrait(t,leftLoad,rightLoad,gear)
     leavingCabin=!!boarding&&stage<.21
     last=action

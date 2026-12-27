@@ -38,7 +38,7 @@ export function attachAtelier(w:World,data:Assets,hud:HUD,playing:()=>boolean){
     try{
       const roster=desk.api()
       const initial=id??roster.find(row=>row.id==='town.qiao')?.id??roster[0].id
-      panel=openAtelier({player:data.body,cage,roster,initial,models:hud.view.wardrobe,
+      panel=openAtelier({player:data.body,cage,roster,initial,models:hud.view.wardrobe,loadSteps:data.readSteps,
         onApply:desk.onApply,onUndo:desk.onUndo,canUndo:desk.canUndo,
         onClose:()=>{if(ticket===generation)close()}})
       addEventListener('keydown',escape)
@@ -57,5 +57,9 @@ export function attachAtelier(w:World,data:Assets,hud:HUD,playing:()=>boolean){
       else if(from==='#atelier')close()
     })
   }
-  return desk.api
+  return {portraits:desk.api,async motion(){
+    if(!data.readSteps)throw Error('这里没有可供预览的动作库')
+    open()
+    return panel!.openMotion()
+  }}
 }

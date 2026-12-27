@@ -118,6 +118,12 @@ for(const map of maps){
   const {shipCharacterFiles}=await import('./avatar/registry.ts')
   const guestBodies=shipCharacterFiles(def,payload,process.argv.includes('--builtin-avatars'))
   if(portraits)manifest.atelier=media('models/atelier.bin.gz')
+  // One content-addressed library shared by every workshop. No boot preload.
+  if(portraits&&!manifest.atelierSteps){
+    const {sources}=await import('./atelier/sources.ts')
+    const moves=siteGzip(JSON.stringify(sources),{level:9})
+    manifest.atelierSteps=payload('models/atelier-steps.'+hash(moves).slice(0,12)+'.gz',moves)
+  }
   const raw=def.atlas&&readSpatialAsset(def.atlas.geometry)
   const paths={},details={},presentation={},practicals={},surface=def.atlas&&campus(def.atlas,raw)
   const profile='content/authoring/campus-art.json'
@@ -262,6 +268,7 @@ const legal=[...outputFiles.filter(f=>f.path.endsWith('.LEGAL.txt')).map(f=>f.te
   ...(manifest.characters?.length||maps.includes('campus')?['art/NOTICE.md']:[]),
   ...(manifest.records?['art/ripple/NOTICE.md']:[]),
   ...(modular?['optional/NOTICE.md','optional/convoy/NOTICE.md','optional/art/NOTICE.md','optional/carry/NOTICE.md','optional/breakout/NOTICE.md','optional/bag/NOTICE.md']:[]),
+  ...(manifest.atelierSteps?['docs/hold-motion.md','docs/ual-motion.md','docs/style100-motion.md']:[]),
   ...(manifest.atelier?['art/atelier/NOTICE.md','art/atelier/upstream/LICENSE.ASSETS.md']:[]),
   // The trolley is rebuilt in the client. Both the file and HTTP edition
   // also carry its editable, unminified dimensions and component list.

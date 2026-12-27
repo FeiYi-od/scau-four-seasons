@@ -123,7 +123,7 @@ async function start(){
       if(view.transit?.active){e.preventDefault();e.stopImmediatePropagation();view.transit.skip()}
     },true)
   }
-  const portraits=attachAtelier(w,data,hud,()=>!!playback)
+  const {portraits,motion:previewMotion}=attachAtelier(w,data,hud,()=>!!playback)
   const admission=attachAdmission(w,data,hud,student,route,capture,()=>!!playback)
   const room=w.def.id==='campus'&&!capture&&!guest?new CampusRoom(w,view,hud,data,manifest.maps[mapId].version,manifest.maps[mapId].mods,studentPrint(student,view)):undefined
   const mods=__MODULAR__?new ModSpace(__MOD_CATALOG__.filter(r=>w.def.id==='campus'||r.mode==='gear'),{
@@ -260,7 +260,7 @@ async function start(){
     },
     actor:()=>w.describeActor({view:view.first?'first':'third',phone:view.phone}),
     mods:mods?.api,apps:()=>w.apps.list(w.state),body:()=>view.wardrobe.inspect(),
-    portraits,admission:admission.open,models:view.wardrobe.api,
+    portraits,motion:previewMotion,admission:admission.open,models:view.wardrobe.api,
     characters:()=>characterDirectory(view.wardrobe.cast?.list,w.def.entities),
     costumes:()=>view.wardrobe.cast?.inspect(),
     overlay:()=>admission.active()?'admission':w.rhythm.active?'rhythm':hud.editing?'atelier':hud.worldMap.open?'map':hud.phone.page,
