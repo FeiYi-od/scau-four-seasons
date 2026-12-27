@@ -4,7 +4,7 @@
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
-import {launch,enterWorld,wakeControls,cleanShot} from '../../scripts/chrome.mjs'
+import {launch,enterWorld,wakeControls,cleanShot,rejectedDraw} from '../../scripts/chrome.mjs'
 
 const base=new URL(process.env.BASE||'http://127.0.0.1:4187/play.html')
 const output=process.env.OUTPUT
@@ -20,7 +20,11 @@ async function run(mode){
   const errors=[],loaded=new Set()
   page.setDefaultTimeout(90000)
   page.on('pageerror',e=>errors.push(e.message))
-  page.on('console',m=>{if(m.text().includes('Audio clip unavailable'))errors.push(m.text())})
+  page.on('console',m=>{
+    const fault=rejectedDraw(m.text())
+    if(fault)errors.push(fault)
+    if(m.text().includes('Audio clip unavailable'))errors.push(m.text())
+  })
   page.on('response',r=>{
     const path=new URL(r.url()).pathname
     if(path.includes('/motion/'))loaded.add(path.split('/').pop())
@@ -64,6 +68,16 @@ async function run(mode){
       return
     }
     await wait(()=>window.wushanNext.stats().frames>10)
+    // Before boarding, a normal arrival needs just the shared rig, contact
+    // data, catalogue and current car. Never preload the fleet or source ZIP.
+    const initial=await page.evaluate(()=>{
+      const {movement,files}=JSON.parse(document.getElementById('wushan-build').textContent)
+      const paths=['joints.wasm','motions.bin','apron.json','clearance.json.gz','fleet/index.json','car.glb']
+        .map(key=>movement[key])
+      return {names:paths.map(path=>path.split('/').pop()).sort(),
+        bytes:paths.reduce((sum,path)=>sum+files[path].bytes,0)}
+    })
+    assert.deepEqual([...loaded].sort(),initial.names,'unexpected launch downloads')
     const start=await actor()
     const k=page.keyboard
     await page.waitForTimeout(480)
@@ -138,9 +152,9 @@ async function run(mode){
     }
     const end=await actor(),final=await snap()
     console.log(mode,'actor position',start,'→',end,final.events.join(' '),'motion assets',loaded.size)
-    assert(loaded.size>=6)
+    assert(![...loaded].some(name=>name.endsWith('.zip')))
     assert.deepEqual(errors,[])
-    report.push({mode,...state,start,end,final,loaded:[...loaded].sort(),errors})
+    report.push({mode,...state,start,end,final,initial,loaded:[...loaded].sort(),errors})
   }catch(e){
     console.error(mode,errors,await snap().catch(()=>null))
     await capture('failed').catch(()=>{})
