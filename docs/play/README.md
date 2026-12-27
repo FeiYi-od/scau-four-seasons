@@ -26,7 +26,7 @@
 
 触屏用左侧摇杆移动，右侧滑动环顾，靠近物件后点动作按钮。另见[手柄键位](../../engine/README.md#手柄操作)。
 
-试试[林风石正面](https://kevinyoung-kw.github.io/scau-wushan/play.html#here_1016_-4642_0_0_600)。左手把摇杆向前推，右手点跳跃。抓住石沿后松开摇杆，再点一次攀上。想试车可以直接去[东区实验楼南院](https://kevinyoung-kw.github.io/scau-wushan/play.html#here_7714_-5590_284_0_600)。
+试试[林风石边](https://kevinyoung-kw.github.io/scau-wushan/play.html#here_1016_-4630_0_0_600)或[东区石墙](https://kevinyoung-kw.github.io/scau-wushan/play.html#here_7015_-4891_180_0_600)。两个落点都已面向石沿，原地跳就能抓住。触屏点一下跳跃，抓稳后再点攀上。想试车可以直接去[东区实验楼南院](https://kevinyoung-kw.github.io/scau-wushan/play.html#here_7714_-5590_284_0_600)。
 
 ## 去哪里玩
 
