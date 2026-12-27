@@ -30,7 +30,7 @@
 
 ## 实现与验证
 
-玩法代码来自 Qiongkura 的 [#49](https://github.com/KevinYoung-Kw/scau-wushan/pull/49) 和 [#62](https://github.com/KevinYoung-Kw/scau-wushan/pull/62)（核对版本 `ebbbfcccf772920af72482ce73be5b6918a5c9d2`），遵循 MIT 许可。保留原有接桶、倒车、救援、独立巡班以及新增的一人一桶机制，改用按世界装配的[应用入口](../optional/convoy/index.ts)和新版角色控制。车辆、桶体、碰撞与普通驾驶留在校园。接桶、侧翻、乘桶、惯性控制和联机乘客控制随应用加载。
+玩法代码来自 Qiongkura 的 [#49](https://github.com/KevinYoung-Kw/scau-wushan/pull/49) 和 [#62](https://github.com/KevinYoung-Kw/scau-wushan/pull/62)（核对版本 `3046a61a9a8e9c410444aecd5b5c27e92e224291`），遵循 MIT 许可。保留原有接桶、倒车、救援、独立巡班以及新增的一人一桶机制，改用按世界装配的[应用入口](../optional/convoy/index.ts)和新版角色控制。车辆、桶体、碰撞与普通驾驶留在校园。接桶、侧翻、乘桶、惯性控制和联机乘客控制随应用加载。
 
 - 网页版可用 `await wushan.mods.install('campus.convoy')`、`wushan.mods.launch('campus.convoy')`。用 `wushan.mods.status().apps.find(a=>a.id==='campus.convoy').session` 读取玩法状态，未启用时为 `null`。其中 `enabled` 代表自动接桶，`train` 是前后顺序，`nearby` 和 `passenger` 分别指可进入的桶和正在乘坐的桶。无画面程序在建好世界后调用 [installConvoy(world)](../optional/convoy/install.ts)，返回值用于卸载。回放前也要在同一套规则下安装。
 

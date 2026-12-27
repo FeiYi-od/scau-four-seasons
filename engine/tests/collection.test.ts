@@ -178,6 +178,32 @@ test('releasing one stationary tail at a time leaves each loose bin upright',()=
     }
   }finally{w.dispose()}
 })
+test('a late passenger confirmation must not consume a punch or a fall',()=>{
+  const w=new World(campus,true),id='clean.bin0'
+  try{
+    installConvoy(w)
+    w.run({type:'debug.pose',p:[106.5,.114,472.35],yaw:Math.PI},'debug')
+    w.advance(8)
+    const bin=w.binRide!
+    assert.equal(bin.target(),id)
+    const at=w.actor.p.slice()
+    const tick=w.state.tick
+    w.state.melee={kind:'punch',side:1,start:tick,hit:false,combo:1}
+    assert.equal(bin.target(),undefined)
+    assert.equal(bin.enter(id),false)
+    assert.equal(w.state.melee.start,tick)
+    delete w.state.melee
+    w.state.ragdoll={start:tick,until:tick+60,impulse:[1,0,0]}
+    assert.equal(bin.target(),undefined)
+    assert.equal(bin.enter(id),false)
+    assert(!w.passengerSeat&&!w.physics.occupiedBin)
+    assert.deepEqual(w.actor.p,at)
+    delete w.state.ragdoll
+    assert.equal(bin.target(),id)
+    assert.equal(bin.enter(id),true)
+    assert.equal(w.physics.occupiedBin,id)
+  }finally{w.dispose()}
+})
 test('the bin has an open mouth, solid walls and a floor. A saved game resumes on foot',()=>{
   const w=new World(campus,true),id='clean.bin0',p=w.physics
   try{

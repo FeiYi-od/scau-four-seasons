@@ -975,13 +975,6 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       +.52*((hipTurn-reference.hips)-(twist-reachYaw-reference.yaw))
     const lowerSpine=q(lean-foldWaist-.029*hipHinge+rhythm*(reference.lumbarPitch-reference.pitchCycle),
       twist-.68*reachYaw+rhythm*lumbar,counter+lateral+rhythm*(reference.lumbarRoll-.68*reference.roll))
-    if(bin&&binSway){
-      // The hips stay inside the taper. Most of the counter-rotation and
-      // weight transfer belongs above the lip, where the shoulders are free.
-      const {back,side}=binSway,tilt=clamp(-bin.pitch,0,.8)
-      lowerSpine.copy(q(-.13-.091*tilt+.016*back,0,-.022*side))
-      chest.copy(q(.025+.26*tilt+(.133+.12*tilt)*back,.029*side,-.175*side-.16*clamp(bin.roll,-.27,.27)))
-    }
     clips?.trunk(chest,'thorax')
     clips?.trunk(lowerSpine,'spine')
     if(melee){
@@ -993,6 +986,13 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       lowerSpine.premultiply(q(.84*bend,0,0))
       combat.carry('thorax',undefined,chest)
       combat.carry('spine',undefined,lowerSpine)
+    }
+    if(bin&&binSway){
+      // The hips stay inside the taper. Most of the counter-rotation and
+      // weight transfer belongs above the lip, where the shoulders are free.
+      const {back,side}=binSway,tilt=clamp(-bin.pitch,0,.8)
+      lowerSpine.copy(q(-.13-.091*tilt+.016*back,0,-.022*side))
+      chest.copy(q(.025+.26*tilt+(.133+.12*tilt)*back,.029*side,-.175*side-.16*clamp(bin.roll,-.27,.27)))
     }
     if(landing){
       chest.slerp(entry[1].q,landing)

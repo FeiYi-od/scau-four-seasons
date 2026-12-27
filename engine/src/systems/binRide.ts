@@ -33,7 +33,7 @@ export class BinRide{
   constructor(private w:World){}
   target(){
     const w=this.w,s=w.state,a=s.actor,c=s.collection,p=w.physics
-    if(!c||this.seat||w.guestFleet?.seat||w.movement?.handsBusy?.()||c.lifting||a.riding||a.held||a.device||
+    if(!c||w.passengerSeat||w.movement?.handsBusy?.()||s.ragdoll||s.melee||c.lifting||a.riding||a.held||a.device||
       a.loading||a.seated||a.transition||a.righting||a.tether||a.flight||a.water?.swimming||
       !a.grounded||s.football||s.badminton||s.training||s.social?.match||s.social?.intro)return
     let best=binReach,id:string|undefined

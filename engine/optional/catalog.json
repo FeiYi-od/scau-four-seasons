@@ -1,6 +1,6 @@
 [
   {
-    "id":"campus.convoy","version":"1.0.0","entry":"convoy","mode":"room","requires":[],
+    "id":"campus.convoy","version":"1.0.1","entry":"convoy","mode":"room","requires":[],
     "title":"清运列车","icon":"convoy","label":"去清运点","author":"Qiongkura",
     "summary":"西北广场 · 可联机",
     "description":"骑上青柠清运车，把分类桶串成一列。朋友可以一人钻进一只桶，陪你绕广场兜风。",
