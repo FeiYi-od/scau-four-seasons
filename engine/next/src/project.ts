@@ -107,9 +107,9 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    const p=runtime.game().p
    p.stride.reset();p.last=p.point()
  }
- function nativeSeat(){return !!(w.guestFleet?.seat||view.sharedRoom?.playing||w.state.ragdoll)}
+ function nativeSeat(){return !w.movement||!!(w.passengerSeat||view.sharedRoom?.playing||w.state.ragdoll)}
  function combatIntent(){return !!ui?.controls.meleeIntent}
- function campusControl(){return !!(w.guestFleet?.seat||activity.active||combatIntent())}
+ function campusControl(){return !w.movement||!!(w.passengerSeat||activity.active||combatIntent())}
  w.movement={
    transfer:()=>{
      const s=runtime.game(),id=s.vehicleId
@@ -121,6 +121,12 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
        ...(s.mount?.pedals?{crank:-c.crank}:{})}:undefined
    },
    ridingLocal:()=>runtime.game().onBoard,
+   handOverDriver:id=>{
+     const s=runtime.game()
+     if(!s.ride||s.trip||s.rear||s.vehicleId!==id)return false
+     s.ride=false;s.p.sit=0;s.shutting=undefined
+     return runtime.yieldVehicle(id)
+   },
    exitRide:()=>{const s=runtime.game();if(s.trip?s.trip.enter:s.ride)s.interact()},
    yieldVehicle:runtime.yieldVehicle,spillRide:runtime.spillRide,passengerChanged:alignSeat,restored:reset,
    look(yaw,pitch){input.yaw=wave(yaw+Math.PI);input.pitch=-pitch;input.lastLook=runtime.game().time},
@@ -129,7 +135,7 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    return !!(s.onBoard||s.shutting||s.p.climb||s.p.seat)
  },
  campusStep:()=>{
-   if(w.guestFleet?.seat)return true
+   if(w.passengerSeat)return true
    runtime.resumeRide()
    return !blocked()&&activity.begin(!!view.sharedRoom?.carry||combatIntent())
  },
@@ -173,6 +179,14 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    view.movementPose=undefined;view.movementLens=false;view.movementSeatView=undefined
    view.player.root.visible=next
    input.clear();runtime.settle()
+ }
+ // Standalone activities using the kernel controller must also own the
+ // camera, rig and keyboard. Reattach before restoring the campus save.
+ const fitted=w.movement
+ view.activityController=borrow=>{
+   w.movement=borrow?undefined:fitted
+   runtime.vehicleVisible(!borrow)
+   present()
  }
  return {
    attach(hud:HUD,native:Controls){

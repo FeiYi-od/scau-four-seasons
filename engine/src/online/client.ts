@@ -110,11 +110,11 @@ export class CampusRoom{
     // exports and saved games. Observer access is read-only.
     const ride=this.stage?.rides
     return structuredClone({state:this.link.state,id:this.link.id,visible:this.panel,match:!!this.star,watching:this.watching,frame:this.frame,
-      sharedVehicles:this.link.sharedVehicles,passenger:ride?.passenger&&{...ride.passenger,p:this.w.actor.p,eye:this.w.eye},
+      sharedVehicles:this.link.sharedVehicles,sharedBins:this.link.sharedBins,passenger:ride?.passenger&&{...ride.passenger,p:this.w.actor.p,eye:this.w.eye},
       renderedVehicles:ride?.inspect()??[]})
   }
   private keyboard(e:KeyboardEvent){
-    if(e.isComposing||this.hud.editing)return
+    if(e.isComposing||this.hud.editing||this.link.localActivity)return
     const press=e.type==='keydown'&&!e.repeat
     if(e.code==='F2'&&!e.altKey&&!e.metaKey&&!e.ctrlKey){
       e.preventDefault();e.stopImmediatePropagation()
@@ -175,6 +175,12 @@ export class CampusRoom{
     if(want){c.mouse.suspend();c.reset();c.active=false;c.phoneWalk=false}
     else if(!this.hud.paused&&!this.hud.editing&&!this.view.transit?.active){c.active=true;c.reset()}
     document.body.classList.toggle('wl-busy',want)
+  }
+  get sharedLocked(){return this.link.sharedLocked}
+  setSharedMods(keys:import('./packs').Rules){this.link.setSharedMods(keys)}
+  acquireLocalActivity(){
+    if(this.panel)throw Error('请先关闭同行面板。')
+    return this.link.acquireLocalActivity()
   }
   withLocalActivity<T>(run:()=>Promise<T>){
     return this.link.withLocalActivity(run)
@@ -292,11 +298,12 @@ export class CampusRoom{
     if(this.stage?.rides?.passenger)return
     const a=this.w.actor,u=this.w.state.playerPortrait??this.view.movementDefault
     const vehicle=this.link.sharedVehicles?drivenPose(this.w):undefined
+    const bins=this.stage?.rides?.bins?.samples(!!vehicle)
     const mode=vehicle||a.riding?'ride':a.seated?'sit':a.water?.swimming?'swim':'foot'
     const cue=mode==='foot'?this.view.movementCue?.():undefined
     this.link.send({op:'pose',p:a.p,yaw:a.facing?.yaw??a.yaw,
       look:u?.look,hair:u?.style,dye:u?.dye,height:u?.height,attire:this.w.state.appearance?.outfit??u?.attire,speed:Math.min(250,Math.hypot(a.v[0],a.v[2])),
-      mode,...(cue?{cue}:{}),...(vehicle?{vehicle}:{})})
+      mode,...(cue?{cue}:{}),...(vehicle?{vehicle}:{}),...(bins?{bins}:{})})
   }
   private gameplay(on:boolean,watching=false){
     if(this.active===on&&this.watching===watching)return
@@ -328,7 +335,7 @@ export class CampusRoom{
     // A resumed connection may receive one compatibility snapshot before
     // its v2 subscription gets back to the server. It contains riders but
     // omits all vehicles. An actual release always marks the guest on foot.
-    if(l.sharedVehicles&&this.stage?.rides?.passenger&&!f.vehicles&&
+    if(l.sharedVehicles&&this.stage?.rides?.passenger&&!f.vehicles&&!f.bins&&
        f.actors.some(a=>a.id===id&&a.mode==='ride'))return
     if(f.game&&!this.frame?.game)this.previewUntil=now+7800
     if(o&&!this.frame?.offer&&o.host!==id&&o.format!=='practice')this.chime('invite',now)

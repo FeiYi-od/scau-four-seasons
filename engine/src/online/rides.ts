@@ -13,6 +13,7 @@ import {boardRange,passengerOf} from './vehicles'
 import {drivenPose,VehicleTrack} from './vehicleTrack'
 import {VehicleWorld} from './vehicleWorld'
 import {VehicleTrim} from './vehicleTrim'
+import type {BinTrain} from './binTrain'
 
 type Request={id:string;driver:string;at:number}
 
@@ -24,6 +25,7 @@ export class RoomRides{
   private trimmed=new Set<string>()
   private trim=new VehicleTrim()
   private bodies:VehicleWorld
+  readonly bins?:BinTrain
   private frame?:RoomFrame
   private request?:Request
   private leaving?:Request
@@ -35,11 +37,12 @@ export class RoomRides{
   constructor(private w:World,private view:View,private link:CampusLink,
     private emitPose:()=>void,private tell:(message:string)=>void){
     this.bodies=new VehicleWorld(w)
+    if(link.sharedBins&&w.convoy&&w.state.collection)this.bins=new w.convoy.Train(w,link,emitPose,tell)
   }
-  get passenger(){return this.bodies.trip}
+  get passenger(){return this.bodies.trip??this.bins?.passenger}
   private available(){
     const {w}=this,a=w.actor,s=w.state
-    return !a.riding&&!a.seated&&!a.held&&!a.loading&&!a.transition&&!a.tether&&!a.flight&&!a.righting&&
+    return !w.binRide?.seat&&!a.riding&&!a.seated&&!a.held&&!a.loading&&!a.transition&&!a.tether&&!a.flight&&!a.righting&&
       !a.water?.swimming&&!w.movement?.handsBusy?.()&&!s.football&&!s.training&&!s.badminton&&!s.social?.intro&&!s.social?.match&&
       !this.view.journey.pending&&!this.view.transit?.active
   }
@@ -56,6 +59,8 @@ export class RoomRides{
     return chosen
   }
   get hint(){
+    const bin=this.bins?.hint
+    if(bin)return bin
     if(this.passenger)return {text:'下车',seated:true}
     const near=this.nearest()
     if(!near||near.slot<0)return
@@ -71,7 +76,8 @@ export class RoomRides{
   }
   interact(){
     const now=performance.now()
-    if(this.passenger){this.alight(this.passenger,now);return true}
+    if(this.bodies.trip){this.alight(this.bodies.trip,now);return true}
+    if(this.bins&&!this.request&&!this.leaving&&this.w.binRide?.use())return true
     if(this.w.actor.riding&&!this.w.actor.transition){
       this.w.request({type:'dismount'})
       return true
@@ -95,7 +101,7 @@ export class RoomRides{
     this.frame=f
     const self=this.link.id
     const mine=passengerOf(f.vehicles,self)
-    const trip=this.passenger
+    const trip=this.bodies.trip
     if(trip&&(!mine||mine.v.driver!==trip.driver||mine.v.id!==trip.id||mine.slot!==trip.slot)){
       this.bodies.drop(f.actors,self)
       this.emitPose()
@@ -119,6 +125,7 @@ export class RoomRides{
       this.shown.delete(id)
       this.trim.reset(id);this.trimmed.delete(id)
     }
+    this.bins?.parkRescue(f,this.bodies)
     let conflict:string|undefined
     for(const v of f.vehicles??[]){
       if(v.driver===self){this.shown.set(v.id,v);continue}
@@ -140,6 +147,7 @@ export class RoomRides{
       track.push(v,at)
     }
     this.clash=conflict
+    this.bins?.push(f,at,now)
     this.bodies.checkParked()
     if(this.request){
       const req=this.request,v=f.vehicles?.find(x=>x.id===req.id&&x.driver===req.driver)
@@ -159,6 +167,7 @@ export class RoomRides{
       const previous=this.lastSeat?.v??this.request
       if(previous)this.alight(previous,now)
     }
+    this.bins?.update(now)
     if(!this.frame?.vehicles?.length){this.look.key='';return}
     for(const [id,track] of this.tracks){
       const v=track.sample(now-roomDelayMs-30)
@@ -185,6 +194,8 @@ export class RoomRides{
       this.look={key,angle,at:now}
   }
   pose=(id:string,frame:AvatarFrame)=>{
+    const bin=this.bins?.pose(id,frame)
+    if(bin)return bin
     for(const v of this.shown.values()){
       const slot=v.driver===id?-1:v.passengers.indexOf(id)
       if(slot===-1&&v.driver!==id)continue
@@ -223,6 +234,7 @@ export class RoomRides{
     })
   }
   dispose(){
+    this.bins?.dispose()
     this.trim.dispose();this.bodies.dispose()
     this.tracks.clear();this.shown.clear()
   }

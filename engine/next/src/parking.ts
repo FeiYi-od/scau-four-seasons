@@ -220,8 +220,8 @@ export class Parking{
  // rig (platform crew, passenger kit and radio) until returning the wheel.
  private restorable(id:string){
    const w=this.w,a=w.actor,v=w.state.vehicles[id],e=w.defs.get(id)
-   if(!e?.ride||a.riding!==id||a.transition||a.loading||a.held||w.guestFleet?.seat||
-      w.guestFleet?.ids.has(id)||!v||v.service||v.curb?.relief||v.coast||v.fall||w.state.collection?.train.length||
+   if(!e?.ride||a.riding!==id||a.transition||a.loading||a.held||w.passengerSeat||
+      w.guestFleet?.ids.has(id)||!v||v.service||v.curb?.relief||v.coast||v.fall||w.state.collection?.train.length||w.state.collection?.enabled||
       e.ride.basket&&w.basketContents(id).length||w.physics.stored.has(id))return
    const key=stockName(e)
    if(key&&key!=='hn001'&&(key==='so7'||this.byName.has(key)))return e
@@ -278,7 +278,7 @@ export class Parking{
    let model:Model|undefined
    try{
      model=unit.id===own?this.home:await vehicleView(unit.motor.mount)
-     if(this.pending!==job||this.w.guestFleet?.ids.has(unit.id)||this.w.guestFleet?.seat||this.w.actor.held||this.campusHost()||s.onBoard||s.shutting||!s.p.grounded||s.p.climb||s.p.seat)return
+     if(this.pending!==job||this.w.guestFleet?.ids.has(unit.id)||this.w.passengerSeat||this.w.actor.held||this.campusHost()||s.onBoard||s.shutting||!s.p.grounded||s.p.climb||s.p.seat)return
      const old=this.active
      // Swap colliders before the clearance query. Only the approached
      // vehicle may leave the set of resting obstacles.
@@ -306,7 +306,7 @@ export class Parking{
      this.pending=undefined
      return
    }
-   if(this.w.guestFleet?.seat){this.pending=undefined;return}
+   if(this.w.passengerSeat){this.pending=undefined;return}
    const key=i.actions.find(k=>k==='use'||k==='rear')
    if(this.pending&&key){
      this.pending=undefined;i.actions=i.actions.filter(k=>k!==key)

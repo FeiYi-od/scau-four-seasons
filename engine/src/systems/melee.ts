@@ -289,7 +289,7 @@ function resolveStrike(w:World,m:MeleeState,emit:Emit,id:string,at:Vec,yaw:numbe
   }
   const c=s.collection,bin=c?.bins[id]
   if(bin&&c){
-    if(c.duty.includes(id)||c.train.includes(id))return false
+    if(c.duty.includes(id)||c.train.includes(id)||p.remoteBins.has(id)||p.occupiedBin===id||w.binRide?.shared?.occupied(id))return false
     bin.free=true
     if(!p.looseBins.has(id))p.freeBin(id,true)
     const o=p.object(id)

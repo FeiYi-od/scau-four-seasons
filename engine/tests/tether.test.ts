@@ -8,7 +8,9 @@ import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import {replay} from '../src/kernel/replay'
 import {dist,norm} from '../src/kernel/math'
-import {flightTicks,lineSight,pickLine,pullLine,socket,validLine,type Tether} from '../src/systems/tether'
+import {WristDrive} from '../optional/tether/driver'
+import {lineSight,pickLine,pullLine} from '../optional/tether/dynamics'
+import {flightTicks,socket,validLine,type Tether} from '../src/systems/tether'
 import {cueFor} from '../src/systems/acoustics'
 import {releaseInputs} from '../src/systems/actor'
 
@@ -432,4 +434,51 @@ test('event selectors / an invalid hand cannot silently disable a rule',()=>{
     rules:[{id:'probe.hear',on:{type:'tether.attached',where:{hand}},do:[{op:'flag',key:'probe.seen',value:true}]}]}}],'probe')
   assert.throws(()=>make('lef'),/invalid-event-value|left or right/)
   assert.doesNotThrow(()=>make('right'))
+})
+
+test('optional wrists / disabled controls ignore old equipment, release both cables and preserve progress',()=>{
+  const w=yard(),offline=yard()
+  try{
+    w.run({type:'appearance',model:'human',outfit:'kapok',reel:true,mask:true})
+    w.request(left);w.request(right);w.step();w.advance(36)
+    const saved=w.save(),original=structuredClone(saved)
+    assert(saved.state.actor.flight?.launch?.paired)
+    w.request(left)
+    w.setTether()
+    assert.equal(w.tetherEnabled,false)
+    assert.equal(w.tetherReady,false)
+    assert.equal(w.lineTarget(),undefined)
+    assert.equal(w.pendingCommands.length,0)
+    assert.equal(w.actor.tether,undefined)
+    assert.equal(w.actor.flight,undefined)
+    assert.deepEqual(w.actor.v,saved.state.actor.v)
+    assert.equal(w.describeActor().permissions.tether.reason,'tether-disabled')
+    assert.equal(w.wornAppearance?.reel,false)
+    assert.equal(w.describeActor().appearance.reel,false)
+    assert.equal(w.wornAppearance?.mask,true)
+    assert(w.run(fire).some(e=>e.type==='command.rejected'&&e.data?.reason==='tether-disabled'))
+    w.advance(280)
+    assert(w.actor.grounded)
+    assert(!w.events.since(saved.seq).events.some(e=>e.type==='flight.landed'))
+    const invalid=structuredClone(saved)
+    invalid.state.actor.tether!.tension=NaN
+    assert.throws(()=>w.load(invalid),/invalid-tether/)
+    w.resume(saved)
+    assert.deepEqual(w.actor.p,saved.state.actor.p)
+    assert.deepEqual(w.actor.v,saved.state.actor.v)
+    assert.deepEqual(w.save().state.appearance,saved.state.appearance)
+    assert.equal(w.actor.tether,undefined)
+    assert.equal(w.actor.flight,undefined)
+    assert.deepEqual(saved,original)
+    w.copyTetherTo(offline)
+    assert(!offline.tetherEnabled)
+    w.setTether(WristDrive)
+    assert(w.tetherReady&&!offline.tetherEnabled)
+    w.resume(saved)
+    assert.deepEqual(w.actor.tether,saved.state.actor.tether)
+    assert.equal(w.wornAppearance?.outfit,'kapok')
+    w.run(detach)
+    w.advance(300)
+    assert.equal(w.events.since(saved.seq,{type:'flight.landed'}).events.length,1)
+  }finally{w.dispose();offline.dispose()}
 })

@@ -1,0 +1,83 @@
+# 手机 · 应用空间
+
+在浏览器里打开校园，按 **P** 或点手机。「应用空间」和「GitHub」都在第二排，亦可直接进入 [本地应用空间](http://127.0.0.1:4187/play.html#apps)。分享入口只会打开目录。首次进入、浏览列表、打开详情都不下载玩法包。
+
+## 选择玩法
+
+| 应用与标识 | 安装后 | 停用与退出 |
+| --- | --- | --- |
+| [清运列车](collection.md) `campus.convoy` | 去西北广场接桶、乘桶。朋友各占一只，跟着司机走 | 离开房间再改开关。释放桶列和座位，普通清运车、分类桶和倒车推桶留在校园 |
+| [五山突围](../optional/breakout/README.md) `wushan.breakout` | 单人彩弹。先选落点，再离机、开伞、搜集和撤离 | 还原位置、物品、镜头、控制器和操作记录。仓库与已结算成绩独立保留。中途刷新或卸载不续局，带入与当局物品会丢失 |
+| [双腕飞索](tether.md) `campus.tether` | 原地佩戴，或在「活动」选双腕试飞 | 释放绳索、输入和提示。保留服装、佩戴偏好和挑战成绩 |
+| [校园背包](../optional/bag/NOTICE.md) `campus.bag` | 19 处补给点。找相机、胶卷，存放沿途物品 | 联机或独立对局时暂停，回校后恢复。背包与突围仅共享物品组件，库存分开 |
+
+点名称看详情，点「安装」立即启用。可在下载时取消。安装后，桌面和底栏「应用」会同步增加同一枚图标。轻点打开，长按或右键进入详情，也可按 Shift + F10。暂停和停用的图标会显示暂停标记，点进详情可查看原因、启用或确认卸载。卸载后图标随即移除。桌面「GitHub」和应用空间的共建入口始终保留。
+
+在屏幕左缘右划返回，底部横条上划回桌面，侧键收起手机。默认壁纸「湖畔时光」随游戏里的日照和天气变化。设置中也能切回原有壁纸，或从相册选一张照片。
+
+「已安装」按压缩数据统计占用，共享组件仅计一次，浏览器自身开销与进度另计。已停用的应用仍保留下载内容。最后一个使用者卸载时自动释放共享组件。不需要账户、商店后台或收费服务。
+
+### 版本与存档
+
+- 数据按浏览器、站点来源和世界隔离。换端口、换浏览器或切换到 file 页面，会看到另一份本机安装记录。普通进度文件不携带代码。旧档可恢复原有偏好，未安装时不会因为偏好或任务自动下载。
+- 目录内版本、长度或指纹变动会提示更新，旧字节不执行。校验、网络或存储失败保留安装前记录。在另一标签页操作过时，刷新当前窗口再改，避免覆盖新选择。
+- 安装清单和压缩包按世界写入 IndexedDB 的 `wushan.mods.1`。背包存放在 `wushan.campus.bag.1`，首次启用发现旧手机存档内的背包会先校验迁移。突围资料存放在 `wushan.outing.profile.1`。清空整个网站数据会一并移除这些记录。
+- 普通房间继续沿用原有 JSON 规则。启用清运列车后，[房间](room-packs.md)额外比较同一标识、版本和完整 SHA-256。缺包、版本不同或房间不支持乘桶时会给出提示，禁止客户端根据房主提供的内容自动安装。上线乘桶需同步更新[房间程序](room-server.md)。单人资料、物品、安装列表与脚本均不经房间传递。
+
+## 构建和离线使用
+
+在仓库根目录安装引擎锁定的依赖。运行标准站点时，脚本和资源必须同源，.gz 本身就是要校验的文件，服务器不要替它加 Content-Encoding。使用的不透明 Blob 模块需浏览器允许加载 blob: 脚本。正式构建只接受仓库中的目录和源码。安装不接受 URL、作业代码、HTML 或房间脚本。
+
+```sh
+npm --prefix engine ci
+python3 -I tools/gamekit/build.py --source --out _site --serve 4187
+```
+
+同一次构建会生成 `engine/dist/worlds/campus/五山引擎.html` 和同级 `apps/`。保留这两项即可在断网电脑上使用。打开 HTML，在应用空间点「导入」，选同一版本的 `<应用标识>.wsmod`。每个文件已拼入所需组件，导入时按目录长度拆分并仅写入缺少的部分。错包或字节有变会拒收。网页发布不包含这些重复文件。
+
+要在本机从同一入口测试两端，可在根目录把网站生成到 `_local/site`，再运行以下命令。第二个窗口开独立浏览器档案。两端手机选「同行」创建房间和加入。
+
+```sh
+node engine/scripts/rooms/local-site.mjs _local/site _local/server.mjs
+node _local/server.mjs
+```
+
+默认仅监听 127.0.0.1 的 4396 端口。打开 [校园](http://127.0.0.1:4396/) 或 [应用空间](http://127.0.0.1:4396/play.html#apps)。替换网站内容后重新生成同级启动程序，其静态文件列表随构建固定。需要更改端口时设置 PORT。
+
+## 人与 Agent 共用的接口
+
+游戏载入后，浏览器控制台和自动化都使用 `window.wushan.mods`。旧的 `wushan.apps()` 继续返回 JSON 手机应用。以下操作会实际更改当前浏览器的安装状态。
+
+```js
+const api = window.wushan.mods
+const id = 'campus.tether'
+const lookup = () => api.status().apps.find(app => app.id === id)
+if (!lookup().installed || lookup().stale) await api.install(id)
+if (!lookup().enabled) await api.enable(id)
+api.launch(id)
+console.log(lookup().session)
+await api.disable(id)
+await api.uninstall(id)
+```
+
+`status()` 给出拷贝，可查看 apps、storageBytes、running、roomLocked、job 和 error。应用行包含 installed、enabled、active、stale、shared、downloadBytes、session。enabled 表示本机偏好，active 表示当前已挂载。联机和独立场景会暂停不适用的应用。下载可调用 `cancel()`，独立活动用 `stop()` 结束。离线版本用 `await api.importFile(id, file)` 导入用户选定的 Blob。清单外的标识和直接安装内部共享组件都被拒绝。
+
+## 在 GitHub 投稿
+
+1. 普通地标、任务、互动规则、活动入口沿用 [game/packs](../../game/README.md)。需要执行逻辑的选装应用走引擎 PR。可复用的驾驶、动作、音频、碰撞与存档能力留在核心。不要让核心导入应用入口或附带应用专属素材。联机标识 `campus.convoy` 已保留。
+2. 在 [catalog.json](../optional/catalog.json) 登记命名空间标识、语义版本、入口目录、玩法范围、同一构建内的共享组件与中文文案。一个目录对应一个入口。共享组件必须是无依赖的 library。gear 用于个人装备，local 用于联机时暂停的校园功能，solo 用于独占场景，room 需要先完成联机规则、服务端能力与兼容性测试。新增 room 能力不能只加清单。
+3. 在 `engine/optional/<entry>/index.ts` 导出 `activate(host)`，遵守 [ModHost 与 ModInstance](../src/mods/api.ts)。激活可注册可逆的世界钩子，打开时再创建大场景与界面。只从 host.shared 获取声明的依赖，使用现有渲染和物理。单人玩法主动离开时先清理，再调 host.exit。stop 处理外部中断，dispose 必须可重复清理事件、计时器、输入捕获、座位、场景、声音和资源。状态只给可复制的数据，不能含 DOM 或循环对象。可参考[飞索](../optional/tether/index.ts)和[突围](../optional/breakout/index.ts)。
+4. 同目录提交 NOTICE.md，列明作者、上游链接与固定版本、原件许可、改动和素材来源。将声明加入 [构建器](../scripts/build.mjs) 的许可清单。新增代码与自有素材分别按仓库规范授权。可执行内容随引擎评审，不通过下载中心、JSON 包、玩家输入或任意远程脚本增加执行权限。指纹用于确认内容与审过的构建一致，不能代替源码审查。
+5. 在 PR 中给出游玩路径、首包增量、安装字节、存档影响、启动前后截图和已测试的输入方式。携带真实地图与桌面、手机横竖屏证据。先跑下列测试，再按改动跑对局、真实双端和断网测试。引擎根目录下运行，BASE 指向本地完整网站。
+
+```sh
+npm run typecheck
+npm run test:mods
+BASE=http://127.0.0.1:4396/play.html node scripts/qa/mods.mjs
+BASE=http://127.0.0.1:4396/play.html node --import tsx scripts/qa/convoy.mjs
+BASE=http://127.0.0.1:4396/play.html node scripts/outing/play.mjs
+BASE=http://127.0.0.1:4396/play.html node scripts/outing/drop.mjs
+node scripts/qa/mod-offline.mjs
+```
+
+详细边界和验收见 [贡献指南](../../CONTRIBUTING.md)、[清运](collection.md)、[背包](../optional/bag/NOTICE.md)、[飞索](tether.md)、[突围](../optional/breakout/README.md)。

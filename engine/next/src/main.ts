@@ -128,7 +128,7 @@ async function run(){
       shadow.position.set(a.x,y+.008,a.z)
       shadow.material.opacity=.23*clamp(1-(a.y-y)*.88)
     }
-    view.skin.customize(input.first&&host.view.phoneLens?.side!=='selfie',input.kit,input.tail,input.face,host.w.state)
+    view.skin.customize(input.first&&host.view.phoneLens?.side!=='selfie',input.kit,input.tail,input.face,host.w.state,host.w.wornAppearance)
     anchor.position.set(a.x,a.y,a.z)
     const t=s.trip?.progress??1
     const carDoor=driving&&(!s.mount||s.mount.kind==='car')
@@ -264,6 +264,10 @@ async function run(){
    parking.giveBack(id)
    presentation.reset()
  }
+ function vehicleVisible(show:boolean){
+   car.root.visible=carShadow.visible=high.visible=show
+   home.root.visible=show
+ }
  function yieldVehicle(id:string){
    if(s.vehicleId===id&&s.onBoard){
      if(s.trip?s.trip.enter:s.ride)s.interact()
@@ -273,7 +277,7 @@ async function run(){
    return true
  }
  const vehicleMesh=(id:string)=>s.vehicleId===id?car.root:undefined
- return {game:()=>s,resumeRide:()=>parking.resumeRide(),coast,campusFrame,actorVisible,spillRide,yieldVehicle,vehicleMesh,peers:peerContacts(clips),portrait:actors[0].skin.base,avatar:motion.avatar,camera,input,step,frame:(dt:number,phase?:number)=>{draw(dt,paused?undefined:phase);frames++},restart,settle:()=>presentation.reset()}
+ return {game:()=>s,resumeRide:()=>parking.resumeRide(),coast,campusFrame,actorVisible,vehicleVisible,spillRide,yieldVehicle,vehicleMesh,peers:peerContacts(clips),portrait:actors[0].skin.base,avatar:motion.avatar,camera,input,step,frame:(dt:number,phase?:number)=>{draw(dt,paused?undefined:phase);frames++},restart,settle:()=>presentation.reset()}
 }
 return run()
 }

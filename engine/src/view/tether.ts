@@ -51,6 +51,16 @@ export class Filament{
     this.root.name='wrist-tether';this.root.visible=false
     this.root.add(line,this.end)
   }
+  dispose(){
+    this.root.removeFromParent()
+    for(const mesh of this.root.children){
+      if(mesh instanceof Mesh){
+        mesh.geometry.dispose()
+        mesh.material.dispose()
+      }
+    }
+    this.root.clear()
+  }
   frame(s:TravelState,cam:PerspectiveCamera,height:number,t?:Cable){
     const tick=s.tick
     if(!t&&!this.root.visible)return

@@ -2,8 +2,8 @@
 import {drawWallpaper,chosenPaper,wallKey,papers} from '../view/deviceArt'
 import {ico} from './icons'
 const custom='wushan.handset.image.1'
-export function homeWallpaper(canvas:HTMLCanvasElement,complete:()=>void){
-  drawWallpaper(canvas)
+export function homeWallpaper(canvas:HTMLCanvasElement,complete:()=>void,hour=8,weather:string='clear'){
+  drawWallpaper(canvas,undefined,chosenPaper(),hour,weather)
   if(chosenPaper()!=='custom')return
   const img=new Image()
   img.onload=()=>{
