@@ -1548,6 +1548,12 @@ export class View{
         this.campusCamera=false
       }
       this.movement(dt,fraction)
+      // The fitted chase camera shares the campus foreground cutout. Aim
+      // it at the shoulders, not the feet. Optical views reset it below.
+      const actor=s.actor,p=actor.p
+      const clear=this.first||this.witness||this.orbit||this.phoneLens||this.cinema
+      const shoulder=p[1]+walkFrame.height-walkFrame.crouch*(actor.stance?.phase??0)
+      this.landscape?.focus([p[0],shoulder,p[2]],clear?0:.59)
       // Draw the fitted body first. The campus travel camera can now
       // frame it without spawning a second player or claiming the motor.
       if(this.cinema&&!this.first&&!this.phone&&!this.suspended&&!this.transit?.active&&!this.witness&&!this.orbit){
