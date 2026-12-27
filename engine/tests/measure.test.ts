@@ -93,5 +93,51 @@ test('measure / an independent two-post map accepts an author challenge and two 
     assert.equal(attemptText(def.rules,defn,[{...path[0],tick:event.tick-90},...path.slice(1)]),undefined)
     assert.equal(attemptText(def.rules,defn,[{...path[0],data:{...path[0].data,rise:.4}},...path.slice(1)]),'0.4 米')
     assert.deepEqual(replay(def,w.recording).snapshot.state.flags,w.state.flags)
+    const score=w.state.flags['lines.peak']
+    w.setTether()
+    w.load(w.save())
+    assert.equal(w.state.flags['lines.peak'],score)
+  }finally{w.dispose()}
+})
+
+test('optional wrists / suspended activity drops only its own guidance, preserving other entries',async()=>{
+  const {WristDrive}=await import('../optional/tether/driver')
+  const pack={file:'content/packs/swing.json',data:{
+    schema:1,map:'test',id:'swing',requires:['post'],title:'双腕',entities:[],
+    actions:[{id:'swing.test',title:'试飞',description:'离地后松索',icon:'flag',
+      steps:[{label:'落地',on:{type:'flight.landed'}}]},
+      {id:'swing.walk',title:'散步',description:'走到操场',icon:'flag',
+      steps:[{label:'原地起跳',on:{type:'actor.jumped'}}]}],
+    apps:[{id:'swing.phone',title:'操场',icon:'flag',description:'选择活动',
+      entries:[{id:'fly',title:'试飞',icon:'flag',cmd:{type:'action',id:'swing.test'}},
+      {id:'walk',title:'散步',icon:'flag',cmd:{type:'action',id:'swing.walk'}}]}]}}
+  const w=new World(compile([input,pack],'test'))
+  try{
+    w.run({type:'appearance',model:'human',outfit:'varsity',reel:true})
+    w.run({type:'invoke',id:'swing.phone.fly'})
+    const old=w.save()
+    assert.equal(w.state.mission,'swing.test')
+    assert.equal(old.state.challenge?.id,'swing.test')
+    w.setTether()
+    assert.equal(w.state.mission,undefined)
+    assert.equal(w.state.challenge,null)
+    assert.deepEqual(w.actions.map(a=>a.id),['swing.walk'])
+    assert.deepEqual(w.apps.list(w.state)[0].entries.map(e=>e.id),['swing.phone.walk'])
+    assert(!w.apps.resolve(w.state,'swing.phone.fly'))
+    assert(w.run({type:'action',id:'swing.test'}).some(e=>e.data?.reason==='tether-disabled'))
+    w.load(old)
+    assert.equal(w.state.mission,undefined)
+    assert.equal(w.state.challenge,null)
+    assert.equal(w.wornAppearance?.outfit,'varsity')
+    const migrated=w.save()
+    w.load(migrated)
+    w.run({type:'invoke',id:'swing.phone.walk'})
+    assert.equal(w.state.mission,'swing.walk')
+    w.setTether(WristDrive)
+    assert(w.tetherReady)
+    assert.equal(w.apps.list(w.state)[0].entries.length,2)
+    w.setTether()
+    assert.equal(w.state.mission,'swing.walk')
+    assert(w.run({type:'jump'}).some(e=>e.type==='activity.completed'&&e.subject==='swing.walk'))
   }finally{w.dispose()}
 })

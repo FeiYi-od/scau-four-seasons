@@ -1,3 +1,5 @@
+import {AppShelf} from './mods'
+import type {ModSpace} from '../mods/runtime'
 import {albumTab,developPrint,footprintPage,type AlbumTab} from './footprints'
 import type {StampNotice} from './stampNotice'
 import type {StampMoments} from './stampMoments'
@@ -28,8 +30,8 @@ import {Studio,studioPage} from './studio'
 import {screenLift,stepHandset} from './handset'
 import {weatherIcon,skyPage,weatherName} from './weather'
 
-export type Page='footprints'|'github'|'shuttle'|'wallpapers'|'album'|'powers'|'library'|'missions'|'gear'|'weather'|'addon'|'home'|'garage'|'rideReset'|'seats'|'rides'|'activities'|'settings'|'help'|'saves'|'worlds'|'closet'|'models'
-const pages:Record<Page,string>={footprints:'五山足迹',shuttle:'紫荆小巴',wallpapers:'壁纸',album:'相册',powers:'能力装备',library:'应用',github:'GitHub',missions:'任务',gear:'超市',weather:'季节与天气',addon:'我的应用',home:'五山',garage:'紫荆出行',rideReset:'重置车辆',seats:'选择座位',rides:'全部车辆',activities:'场地活动',settings:'偏好设置',help:'操作指南',saves:'我的进度',worlds:'选择世界',closet:'衣柜',models:'人物模型'}
+export type Page='mods'|'modInfo'|'footprints'|'github'|'shuttle'|'wallpapers'|'album'|'powers'|'library'|'missions'|'gear'|'weather'|'addon'|'home'|'garage'|'rideReset'|'seats'|'rides'|'activities'|'settings'|'help'|'saves'|'worlds'|'closet'|'models'
+const pages:Record<Page,string>={mods:'应用空间',modInfo:'应用详情',footprints:'五山足迹',shuttle:'紫荆小巴',wallpapers:'壁纸',album:'相册',powers:'能力装备',library:'应用',github:'GitHub',missions:'任务',gear:'超市',weather:'季节与天气',addon:'我的应用',home:'五山',garage:'紫荆出行',rideReset:'重置车辆',seats:'选择座位',rides:'全部车辆',activities:'场地活动',settings:'偏好设置',help:'操作指南',saves:'我的进度',worlds:'选择世界',closet:'衣柜',models:'人物模型'}
 const cap=(v:string)=>'<h3>'+esc(v)+'</h3>'
 export type LocalSave={at:number;place:string;save:Save}
 export class Phone{
@@ -188,6 +190,8 @@ export class Phone{
   private stack:Page[]=[]
   get backPage(){return this.stack.at(-1)??'home'}
   show(page:Page,choice?:string){
+    if(page==='modInfo'&&choice)this.shelf?.detail(choice)
+    if(page==='mods'&&this.page!=='modInfo')this.shelf?.reset()
     if(page==='footprints'){
       this.stampIndex=undefined;this.stampScroll=0
       this.stamps?.refresh()
@@ -226,7 +230,7 @@ export class Phone{
       '<path d="M19 6q6-5 12 0m-10 3q4-4 8 0m-6 2q2-2 4 0" stroke-width="1.9" /><circle cx="25" cy="13" r=".9"/>'+
       '<rect x="34" y="4" width="17" height="9" rx="2"/><path d="M53 7v3"/><rect x="36" y="6" width="12" height="5" rx=".75" fill="currentColor"/></svg></span></div>'+
       '<div class="phone-head">'+(page==='home'?'':(page==='rides'||page==='seats'?btn('phone-back','less',this.shuttleSeats?'返回紫荆小巴':'返回紫荆出行'):page==='garage'&&this.fromList?
-        btn('phone-back','less','返回车辆列表'):page==='footprints'?btn('phone-back','less','返回'):btn(this.backPage==='home'?'home':'phone-back','less',this.backPage==='home'?'返回手机主页':'返回'+pages[this.backPage]))+'<b>'+pages[page]+'</b>')+
+        btn('phone-back','less','返回车辆列表'):page==='footprints'||page==='modInfo'?btn('phone-back','less','返回'):btn(this.backPage==='home'?'home':'phone-back','less',this.backPage==='home'?'返回手机主页':'返回'+pages[this.backPage]))+'<b>'+pages[page]+'</b>')+
       '</div>'
     this.sampled=w.state.tick-12;this.lastWeather=''
     if(page==='home'||page==='missions')this.tracker.missions(true)
@@ -461,21 +465,39 @@ export class Phone{
       '<span class="home-weather">'+ico(weatherIcon(sky,w.state.hour))+esc(weatherName(sky))+'</span></button>'+
       (w.def.id==='campus'?'<div class="suggest with-companions">'+next+
         '<button class="phone-companions" data-action="room" aria-label="同行 · 好友联机">'+ico('friends')+'同行</button></div>':'<div class="suggest">'+next+'</div>')+
-      '<div class="launcher-grid">'+garage+
+      '<div class="launcher-grid'+(this.shelf?' expanded':'')+'">'+garage+
       (w.tools.length?tile('gear','box','超市'):tile('weather',weatherIcon(sky,w.state.hour),'天气'))+
       tile('closet','shirt','衣柜')+tile('missions','flag','任务')+
+      (this.shelf?tile('saves','saves','进度'):'')+
       tile('activities','game','活动')+(this.stamps?tile('footprints','medal','五山足迹'):tile('album','camera','相册'))+
-      tile('saves','saves','进度')+tile('github','github','GitHub')+'</div>'+
+      (this.shelf?(this.stamps?tile('album','camera','相册'):tile('powers','ride','能力装备'))+
+        tile('mods','cube','应用空间'):tile('saves','saves','进度'))+tile('github','github','GitHub')+'</div>'+
       '<div class="launch-dock">'+(bus?tile('shuttle','bus','呼叫小八'):tile('help','keys','操作指南'))+
       tile('photo','camera','相机')+tile('library','list','应用','help')+tile('settings','settings','设置')+'</div></div>'
   }
+  private shelf?:AppShelf
+  attachMods(mods:ModSpace){
+    this.shelf=new AppShelf(mods,()=>{
+      if(this.page!=='mods'&&this.page!=='modInfo')return
+      const target=this.panel.querySelector<HTMLElement>('.phone-body')!
+      const y=target.scrollTop,confirm=!!target.querySelector('.mod-confirm'),focus=(document.activeElement as HTMLElement)?.dataset?.action
+      target.innerHTML=this[this.page]()
+      target.scrollTop=confirm!==!!target.querySelector('.mod-confirm')||target.querySelector('.mod-feedback p')?0:y
+      if(focus)Array.from(target.querySelectorAll('button')).find(b=>b.dataset.action===focus)?.focus({preventScroll:true})
+      this.syncDisplay()
+    })
+  }
+  mods(){return this.shelf?.page()??''}
+  modInfo(){return this.shelf?.info()??''}
+  modAction(action:string,id:string){this.shelf?.action(action,id)}
+  cancelRemoval(){return this.shelf?.cancelRemoval()}
   library(){
     const w=this.w,extra=w.apps.list(w.state)
-    return '<div class="app-directory">'+
+    return '<div class="app-directory">'+(this.shelf?.shortcuts()??'')+
       (w.def.id==='campus'?row('room','friends','五山同行','公共大厅、好友邀请和联机约球'):'')+
       extra.map(app=>row('addon:'+app.id,app.icon,app.title,app.description)).join('')+
       (this.stamps?row('footprints','medal','五山足迹',this.stamps.earned.length+' / '+this.stamps.list.length+' 枚校园成就'):'')+
-      row('powers','ride','能力装备','腕部飞索与面罩')+
+      row('powers','ride','能力装备',w.tetherEnabled?'腕部飞索与面罩':'面罩与套装')+
       row('album','picture','相册','查看照片和设置壁纸')+
       row('github','github','GitHub','查看开源项目')+
       row('wallpapers','phone','壁纸')+
@@ -582,7 +604,7 @@ export class Phone{
       const task=errands.describe(id)
       return task?.stage==='done'?-1:task?.focus?4:task?3:errands.offers.has(id)?1:0
     }
-    const list=w.def.actions.filter(a=>!a.story?.topic).sort((x,y)=>priority(y.id)-priority(x.id)||
+    const list=w.def.actions.filter(a=>!a.story?.topic&&w.actionAvailable(a)).sort((x,y)=>priority(y.id)-priority(x.id)||
       Number(w.actions.includes(y))-Number(w.actions.includes(x)))
     const current=w.football.nearby()?.field,contact=w.football.context()
     const football=w.state.football?row('football:leave','stop','结束约球',w.state.football.score.join(' ∶ ')):
@@ -625,6 +647,9 @@ export class Phone{
     const touch=this.view.compact
     const tips=touch?[['轻触画面','唤回操作按钮'],['左手摇杆','推到边缘冲刺'],['六一足球','球旁点踢球，单练可选点球和任意球。找球门旁的阿潘约赛，开场点传球。按住射门时用摇杆选角度'],['右侧滑动','环顾四周'],['交互','靠近车辆、座椅或物件'],['长按投出','绿区松手'],['抱稳 / 运球','运球时点换手可变向'],['车筐','拿球或餐袋靠近筐口，轻触放入或取回'],['推车','左右转向，推到边缘快跑。空筐可坐进车，向前蹬地，向后脚刹'],['转向','搬运时旋转 90°'],['下车','行驶中也可离车'],['左索 / 右索','长按对应手，可两手同时牵引。松开单手换点，或点接索']]:
     [['W A S D','步行或驾驶'],['T','步行 / 小跑，记住选择'],['Ctrl / N','蹲下或起身'],['移动鼠标','点击画面或开始走动后环顾四周'],['Shift / 空格','冲刺 / 跳跃或刹车'],['水中 Q / 空格','按住下潜 / 上浮，松开自然浮起'],['E / F','坐下起身、拿放物件、上下车'],['车筐','拿球或餐袋靠近筐口按 E 放入'],['购物车','E 推车或松手，Shift 推跑。空筐按 F 坐入，W 蹬地，A / D 拖脚转向，S 脚刹，停稳后再按 S 倒蹬'],['G','搬长凳、放下物件、从车筐取球'],['X','取消当前动作'],['长按左键 / 回车','蓄力，松开投出'],['持球 R / Q','运球或抱稳 / 换手'],['搬运 Q / R','旋转手中物件'],['双腕飞索','按住左键、右键分别牵引，松开对应手'],['连续接索','按住 Q，转向后按空格或左键接索'],['空中转向','A / D 转向，W 收索，S 放索。双索时按空格一起松开'],['B','回球或按车铃'],['六一足球','球旁按 1 单练，再按 2 练点球、3 练任意球。门边找阿潘约赛，开球按短传。T 切换键位'],['经典键位','方向键跑位，E 冲刺，S 短传或要球，W 直塞，A 高传，D 射门或抢断'],['校园键位','WASD 跑位，Shift 冲刺，J 短传或要球，I 直塞，O 高传，K 射门或抢断。也能用 E、R 和左键'],['射门','按住蓄力，左右选角，松开出脚。Q 看球，B 练球时回球，X 离场'],['羽毛球','场边按 1 开局。J 或回车高远，R 轻吊，K 或 B 扣杀。A / D 选边，X 离场'],['C / 滚轮','切换视角 / 拉近拉远'],['P / M','手机 / 地图'],['Tab / Shift + Tab','切换本地角色，未导入时切换服装'],['I / O','沿导航自动驾驶 / 电影跟拍。转向、油门或刹车接管，O 退出跟拍'],['Z','显示或隐藏小地图'],['Esc / L','释放鼠标，点击画面重新进入'],['U / F3','隐藏界面 / 碰撞调试']]
+    if(!this.w.tetherEnabled){
+      for(let i=tips.length-1;i>=0;i--)if(['左索 / 右索','双腕飞索','连续接索','空中转向'].includes(tips[i][0]))tips.splice(i,1)
+    }
     if(this.w.movement){
       if(touch)tips.splice(2,0,['攀爬','朝边沿点跳跃。抓稳后点攀上，或点松手落地'])
       else tips.splice(5,0,['攀爬','面向边沿按空格。抓稳后再按空格攀上，按 N 松手'])
@@ -635,7 +660,7 @@ export class Phone{
       ['↑','打开手机，方向键选项，A 确认，B 返回'],['列表与网格','右摇杆滚动，方向键上下按列移动。选项滚出画面后，按 A 先找回焦点'],
       ['地图','右摇杆平移，A 标记中心，LB / RB 缩放，X 地点'],
       ['手机相机','A 或 RT 拍摄，X 切镜头，LB / RB 变焦，Y 相册，B 退出'],
-      ['LT / RT','瞄准 / 使用或蓄力投出，空手佩戴飞索时分别控制双腕'],
+      ['LT / RT',this.w.tetherEnabled?'瞄准 / 使用或蓄力投出，空手佩戴飞索时分别控制双腕':'瞄准 / 使用或蓄力投出'],
       ['足球','← 单练。A 短传或要球，B 蓄力射门或近身抢断，X 高传，Y 直塞，LB 看球，LT 慢带或跟防'],
       ['足球练习','← 回球，→ 点球或切换练习，单练时靠近队长按 RB 约球'],
       ['篮球','按住 X 蓄力，绿区松手。LT 抱稳，右摇杆横拨换手，挑战中 A 回球、B 结束'],

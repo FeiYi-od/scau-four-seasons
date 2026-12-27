@@ -45,6 +45,7 @@ export const gitMark='<svg viewBox="0 0 24 24" fill="currentColor" stroke="none"
 export function mark(action:string){
   const cell=cells.indexOf(action)
   if(action==='footprints')return '<i class="app-mark stamp" aria-hidden="true">'+stampImage('app')+'</i>'
+  if(action==='mods')return '<i class="app-mark mods" aria-hidden="true"><svg viewBox="0 0 48 48"><g fill="#fff"><rect x="9" y="9" width="13" height="13" rx="4"/><rect x="9" y="26" width="13" height="13" rx="4"/><rect x="26" y="26" width="13" height="13" rx="4"/></g><path stroke="#ffed99" stroke-width="4" stroke-linecap="round" d="M28 15.5h10m-5-5v10"/></svg></i>'
   if(action==='github')return '<i class="app-mark code" aria-hidden="true">'+gitMark+'</i>'
   if(cell<0)return ''
   return '<i class="app-mark" aria-hidden="true" style="background-position:'+(cell%4*100/3)+'% '+(Math.floor(cell/4)*100/3)+'%"></i>'
@@ -57,6 +58,17 @@ export function appTile(action:string,symbol:Icon,title:string,image=action){
 }
 export function drawMark(ctx:CanvasRenderingContext2D,id:string,x:number,y:number,size:number){
   const cell=cells.indexOf(id)
+  if(id==='mods'){
+    ctx.save();ctx.translate(x-size/2,y-size/2);ctx.scale(size/48,size/48)
+    const fill=ctx.createLinearGradient(8,0,35,48)
+    fill.addColorStop(0,'#6cd6b8');fill.addColorStop(1,'#005846')
+    ctx.beginPath();ctx.roundRect(0,0,48,48,12);ctx.fillStyle=fill;ctx.fill()
+    ctx.fillStyle='white';ctx.beginPath()
+    for(const [a,b] of [[9,9],[9,26],[26,26]])ctx.roundRect(a,b,13,13,4)
+    ctx.fill();ctx.strokeStyle='#ffed99';ctx.lineCap='round';ctx.lineWidth=4
+    ctx.stroke(new Path2D('M28 15.5h10m-5-5v10'));ctx.restore()
+    return true
+  }
   if(id==='github'){
     ctx.save();ctx.translate(x-size/2,y-size/2);ctx.scale(size/24,size/24)
     ctx.beginPath();ctx.roundRect(0,0,24,24,5.9);ctx.fillStyle='#151824';ctx.fill()

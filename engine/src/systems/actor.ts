@@ -27,6 +27,8 @@ export type ActorContext={
   action?:Activity|null
   active?:Activity|null
   canLoad?:boolean
+  tetherEnabled?:boolean
+  convoyEnabled?:boolean
   holdingFootball?:boolean
   passenger?:string
   focus?:'right'|'ride'|'grab'|'sit'|'panel'|'talk'|'rhythm'|null
@@ -54,6 +56,7 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
   const type=typeof intent==='string'?intent:intent.type
   const a=s.actor,t=a.transition
   if(!Object.hasOwn(specs,type))return deny('unknown-command','inspect')
+  if(ctx.convoyEnabled===false&&(type==='toggleTow'||type==='unhook'))return deny('app-unavailable','inspect')
   if(ctx.passenger){
     if(type==='move'||type==='crouch')return {ok:true,effect:'ignore'}
     if(!['look','mark','unmark','track','untrack','pin','appearance','time','season','cycle','weather'].includes(type))
@@ -97,6 +100,7 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
     case 'move':return a.seated?{ok:true,effect:'buffer',reason:'seated',recover:'stand'}:allow()
     case 'crouch':return v?deny('dismount-first','dismount'):allow()
     case 'tether':
+      if(ctx.tetherEnabled===false)return deny('tether-disabled','campus.tether')
       if(!s.appearance?.reel)return deny('no-reel','appearance')
       if(v||a.held)return busy()
       if(a.tether&&typeof intent!=='string'&&intent.type==='tether'){

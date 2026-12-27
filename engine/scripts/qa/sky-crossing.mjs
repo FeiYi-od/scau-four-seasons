@@ -59,6 +59,7 @@ let start
 try{
   await p.goto(url.href)
   await p.waitForFunction(()=>window.wushan?.renderSteps,null,{timeout:90000})
+  await p.evaluate(async()=>{if(window.wushan.mods)await wushan.mods.install('campus.tether')})
   if(!outing)assert.ok(await p.evaluate(()=>wushan.events().events.some(e=>e.type==='actor.travelled'&&e.target===location.hash.slice(1))))
   await step(26);await p.evaluate(()=>wushan.warm());await step(15)
   await k.press('p')
@@ -67,7 +68,7 @@ try{
     await act('activities')
     await act('start:'+activity)
   }else{
-    await act('closet');await ready();await act('outfit:weave');await ready()
+    await act('library');await act('powers');await ready();await act('weave-kit');await ready()
     if(await p.locator('#modal [data-action=equip-line]').getAttribute('aria-checked')!=='true'){await act('equip-line');await ready()}
     await act('wear')
   }

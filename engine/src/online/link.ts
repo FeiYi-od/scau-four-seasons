@@ -1,10 +1,11 @@
 // SPDX-License-Identifier: MIT
 import type {RoomFrame,RoomInput,LobbyAction,Topic} from './types'
+import {validBins} from './binProtocol'
 import {validCue} from './cue'
 import {isLobby,isTopic} from './directory'
 import {validFleet} from './vehicles'
 import {courtProtocol,expandDelta,motion,vehicleMotion} from './stream'
-import {helloFields,packHint,type Rules} from './packs'
+import {hasConvoy,mergeSharedMods,helloFields,packHint,type Rules} from './packs'
 import {validNick} from '../content/studentName'
 
 export const sharedAddress='wss://game.kw-aigc.cn/wushan/room'
@@ -54,6 +55,7 @@ export function validFrame(f:any):f is RoomFrame{
     !Array.isArray(o.extra)||o.extra.length>4||!['practice','together','versus','doubles'].includes(o.format)))return false
   if(f.parcel&&!short(f.parcel.holder)||f.missing!==undefined&&!Array.isArray(f.missing))return false
   if(new Set(f.actors.map((a:any)=>a?.id)).size!==f.actors.length||!validFleet(f.vehicles,f.actors,f.game?.players))return false
+  if(!validBins(f))return false
   return f.actors.every((a:any)=>a&&short(a.id)&&short(a.name,24)&&pos(a.p)&&Number.isFinite(a.yaw)&&Number.isFinite(a.speed)&&
     (a.cue===undefined||validCue(a.cue))&&(a.look==null||short(a.look,30))&&(a.hair==null||short(a.hair,30))&&(a.attire==null||short(a.attire,30))&&
     (a.dye==null||short(a.dye,30))&&(a.height==null||Number.isFinite(a.height))&&
@@ -86,6 +88,8 @@ export class CampusLink{
   supportsStudent=false
   private streamV2=false
   private bodyCues=false
+  private binStream=false
+  get sharedBins(){return this.sharedVehicles&&this.binStream}
   /** Wait for both ends to negotiate vehicle updates on this socket. */
   get sharedVehicles(){return this.state==='online'&&this.streamV2}
   private pendingName=false
@@ -103,17 +107,35 @@ export class CampusLink{
   }
   /** For reviewed single-player activities. Installation alone has no effect.
    * Keep the reservation during retries. Never leave a room behind the player's back. */
-  async withLocalActivity<T>(run:()=>Promise<T>):Promise<T> {
+  acquireLocalActivity(){
     if(this.localOnly)throw Error('已有单人玩法在运行。')
     if(this.state!=='offline'&&this.state!=='failed')throw Error('请先离开房间，再启动单人玩法。')
     this.localOnly=true
-    try{return await run()}finally{this.localOnly=false}
+    let held=true
+    return ()=>{
+      if(!held)return
+      held=this.localOnly=false
+    }
+  }
+  async withLocalActivity<T>(run:()=>Promise<T>):Promise<T> {
+    const release=this.acquireLocalActivity()
+    try{return await run()}finally{release()}
   }
   get localActivity(){return this.localOnly}
   private sentPose=''
   private sentLook=''
   private fullAt=-Infinity
-  constructor(readonly world:string,readonly mods:Rules=[]){helloFields(world,mods)}
+  private rules:Rules
+  get mods(){return this.rules}
+  get sharedLocked(){return this.state!=='offline'&&this.state!=='failed'}
+  constructor(readonly world:string,private readonly base:Rules=[]){
+    helloFields(world,base)
+    this.rules=base
+  }
+  setSharedMods(keys:Rules){
+    if(this.sharedLocked)throw Error('请先离开房间，再更改联机玩法。')
+    this.rules=mergeSharedMods(this.base,keys)
+  }
   connect(address:string,invite?:string,opening?:{listing:string}|{make:Topic}){
     if(this.localOnly)throw Error('请先结束单人玩法，再加入房间。')
     if(opening&&invite)throw Error('请只选择一个房间')
@@ -152,7 +174,7 @@ export class CampusLink{
     // Custom hosts and LAN packages need no subprotocol support.
     try{ws=this.endpoint===sharedAddress ? new WebSocket(this.endpoint,courtProtocol) : new WebSocket(this.endpoint)}catch{return this.fail('无法连接，请检查房间地址或改用 wss://')}
     this.ws=ws
-    this.streamV2=this.bodyCues=false
+    this.streamV2=this.bodyCues=this.binStream=false
     this.sentPose=this.sentLook='';this.fullAt=-Infinity
     let base:RoomFrame|undefined
     const watch=()=>{
@@ -179,6 +201,8 @@ export class CampusLink{
       }
       if(msg?.type==='welcome'&&this.state!=='online'&&/^p[0-9a-z]{1,16}$/.test(msg.id)&&codePattern.test(msg.invite)&&codePattern.test(msg.resume)){
         if(this.invite&&msg.invite!==this.invite||this.id&&this.id!==msg.id)return this.fail('房间身份不一致')
+        if(hasConvoy(this.mods)&&(msg.stream!==2||msg.bins!==true))
+          return this.fail('房间服务不支持清运列车，请更换同版服务或在「应用空间」停用。')
         this.listing=this.make=undefined
         this.id=msg.id;this.invite=msg.invite;this.resume=msg.resume
         this.attempt=this.until=0;this.state='online';watch()
@@ -186,7 +210,8 @@ export class CampusLink{
         // after its welcome, before a name, pose or passenger input.
         if(msg.stream===2){
           this.bodyCues=msg.cues===true
-          ws.send(this.bodyCues?'{"type":"stream","v":2,"cues":true}':'{"type":"stream","v":2}')
+          this.binStream=hasConvoy(this.mods)&&msg.bins===true
+          ws.send(JSON.stringify({type:'stream',v:2,...this.bodyCues&&{cues:true},...this.binStream&&{bins:true}}))
           this.streamV2=true
         }
         // Older v2 services do not accept a name input. Wait for a positive
@@ -197,7 +222,7 @@ export class CampusLink{
       }
       if(this.state==='online'){
         const frame=msg?.type==='frame'?msg.frame:expandDelta(base,msg)
-        if(validFrame(frame)){
+        if((this.sharedBins||frame?.bins===undefined)&&validFrame(frame)){
           watch()
           if(this.pendingName)this.publishName()
           base=frame
@@ -241,6 +266,10 @@ export class CampusLink{
     // a silent network break, even when the OS still reports 'online'.
     if(this.down||performance.now()-this.lastPacket>900)return false
     if(ws.bufferedAmount>49152&&(input.op==='pose'||input.op==='play'&&!input.key))return false
+    if(!this.sharedBins){
+      if(input.op==='bin')return false
+      if(input.op==='pose'&&input.bins)input={...input,bins:undefined}
+    }
     if(!this.sharedVehicles){
       if(input.op==='board'||input.op==='alight'||input.op==='glance')return false
       if(input.op==='pose'&&input.vehicle)input={...input,vehicle:undefined}
@@ -249,19 +278,21 @@ export class CampusLink{
       const now=performance.now(),coords=motion(input),v=input.vehicle
       const chassis=v&&vehicleMotion(v)
       if(!this.bodyCues&&input.cue)input={...input,cue:undefined}
-      const pose=[...coords,input.mode,...(chassis??input.cue??[])].join('|')
+      const pose=[...coords,input.mode,...(chassis??input.cue??[]),input.bins?.join(';')].join('|')
       // A new socket, switch of car, cart interaction or dismount needs
       // the complete identity. Wheel motion alone needs only nine numbers.
       const look=JSON.stringify([input.look,input.hair,input.attire,input.height,input.dye,v?.id,v?.cart])
       if(look===this.sentLook && now-this.fullAt<2200){
         if(this.sentPose===pose)return true
-        ws.send(JSON.stringify(chassis?['v',++this.seq,...coords,chassis]:
-          ['p',++this.seq,...coords,input.mode,...(input.cue?[input.cue]:[])]))
-        this.sentPose=pose
-        return true
+        if(!input.bins){
+          ws.send(JSON.stringify(chassis?['v',++this.seq,...coords,chassis]:
+            ['p',++this.seq,...coords,input.mode,...(input.cue?[input.cue]:[])]))
+          this.sentPose=pose
+          return true
+        }
       }
       this.sentLook=look;this.sentPose=pose;this.fullAt=now
-    }else if(input.op==='play'||input.op==='alight'||input.op==='board')this.sentPose=''
+    }else if(input.op==='play'||input.op==='alight'||input.op==='board'||input.op==='bin')this.sentPose=''
     ws.send(JSON.stringify({type:'input',seq:++this.seq,input}))
     return true
   }
