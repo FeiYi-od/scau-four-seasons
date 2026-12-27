@@ -62,7 +62,7 @@ if "poster_count" in scene:
 views = json.loads(
     Path(bpy.data.filepath).with_name("cameras.json").read_text(encoding="utf8")
 )
-require(len(scene.timeline_markers) == len(views) == 44, "lost viewpoints")
+require(len(scene.timeline_markers) == len(views) == 54, "lost viewpoints")
 require(scene.frame_current == 7 and scene.camera.data.name == "006", "opening view")
 matched = {"000", "002", "006", "010", "015", "018", "022", "028", "628", "878"}
 for marker in scene.timeline_markers:

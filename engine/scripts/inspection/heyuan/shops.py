@@ -5,6 +5,8 @@ from itertools import pairwise
 from math import cos, pi, sin
 from random import Random
 
+import fire_cabinet
+import menu_art
 import posters
 from common import box, glass, label, mat, mesh, rod
 from hall import area
@@ -202,42 +204,45 @@ def _shop_right(p):
     f.b("饮品窗口横梃", 0, 0.06, 1.49, 7.08, 0.06, 0.048, p.edge)
     f.number(-2.86, 0.012, 1.73, "10", p)
     f.number(-0.57, 0.012, 1.73, "9", p)
-    posters.place("fresh", f.p(-1.72, 0.016, 1.73), 1.38, 0.354, angle=f.angle)
-    f.b("饮品窗口横画", 1.97, 0.026, 1.713, 1.92, 0.013, 0.36, p.soup)
-    if not posters.place(
-        "chicken", f.p(1.97, 0.018, 1.713), 1.916, 0.354, angle=f.angle
-    ):
-        f.sign("炸鸡", 2.45, 0.014, 1.705, 0.75, 0.288, p.waffle)
     f.b("饮品牌龙骨", 0, 0.31, 2.83, 7.13, 0.673, 1.75, p.steel, 0.017)
     for z in (2.225, 2.775):
         f.b("果饮灯片", 0, -0.033, z, 7.093, 0.017, 0.523, p.light)
-    if not posters.place(
-        "drinks", f.p(0, -0.043, 2.775), 7.085, 0.518, angle=f.angle, glow=0.4
-    ):
-        f.sign("新起點", -0.04, -0.055, 2.77, 1.32, 0.342, p.dark)
-        f.sign("水果奶茶", -1.438, -0.054, 2.795, 0.612, 0.159, p.rose)
     rng = Random(25)
-    if not posters.place(
-        "cups", f.p(0, -0.043, 2.225), 7.085, 0.518, angle=f.angle, glow=0.4
-    ):
-        f.sign("新起點", 3.081, -0.054, 2.299, 0.487, 0.119, p.dark)
-        for j, x in enumerate(
-            (-3.19, -2.95, -2.314, -2.08, -1.287, -0.82, 0.048, 0.663, 1.19, 2.055)
+    if posters.redraw_menu():
+        menu_art.drink_bar(f, p)
+    else:
+        posters.place("fresh", f.p(-1.72, 0.016, 1.73), 1.38, 0.354, angle=f.angle)
+        f.b("饮品窗口横画", 1.97, 0.026, 1.713, 1.92, 0.013, 0.36, p.soup)
+        if not posters.place(
+            "chicken", f.p(1.97, 0.018, 1.713), 1.916, 0.354, angle=f.angle
         ):
-            ink = (p.waffle, p.rose, p.red, p.peach, p.caramel)[j % 5]
-            k = rng.uniform(0.077, 0.152)
-            f.print(
-                "果饮侧影",
-                x,
-                -0.047,
-                2.21,
-                [(-k, 0.184), (-k * 0.62, -0.18), (k * 0.62, -0.18), (k, 0.184)],
-                ink,
-            )
-            f.dot(x, -0.049, 2.395, k, 0.022, p.white)
-            f.dot(x + 0.042, -0.051, 2.405, 0.038, 0.044, p.lemon)
-        for x in (-3.11, -2.57, 2.77, 3.147):
-            _plate(f, p, x, -0.045, 2.78, 0.208, rng)
+            f.sign("炸鸡", 2.45, 0.014, 1.705, 0.75, 0.288, p.waffle)
+        if not posters.place(
+            "drinks", f.p(0, -0.043, 2.775), 7.085, 0.518, angle=f.angle, glow=0.4
+        ):
+            f.sign("新起點", -0.04, -0.055, 2.77, 1.32, 0.342, p.dark)
+            f.sign("水果奶茶", -1.438, -0.054, 2.795, 0.612, 0.159, p.rose)
+        if not posters.place(
+            "cups", f.p(0, -0.043, 2.225), 7.085, 0.518, angle=f.angle, glow=0.4
+        ):
+            f.sign("新起點", 3.081, -0.054, 2.299, 0.487, 0.119, p.dark)
+            for j, x in enumerate(
+                (-3.19, -2.95, -2.314, -2.08, -1.287, -0.82, 0.048, 0.663, 1.19, 2.055)
+            ):
+                ink = (p.waffle, p.rose, p.red, p.peach, p.caramel)[j % 5]
+                k = rng.uniform(0.077, 0.152)
+                f.print(
+                    "果饮侧影",
+                    x,
+                    -0.047,
+                    2.21,
+                    [(-k, 0.184), (-k * 0.62, -0.18), (k * 0.62, -0.18), (k, 0.184)],
+                    ink,
+                )
+                f.dot(x, -0.049, 2.395, k, 0.022, p.white)
+                f.dot(x + 0.042, -0.051, 2.405, 0.038, 0.044, p.lemon)
+            for x in (-3.11, -2.57, 2.77, 3.147):
+                _plate(f, p, x, -0.045, 2.78, 0.208, rng)
     for i in range(4):
         u = (i - 1.5) * 1.78
         f.b(
@@ -634,17 +639,165 @@ def _planter(p):
     box("桌卡", (3.198, 12.253, 0.957), (0.238, 0.019, 0.268), p.peach, 0.002)
 
 
+def _reader(f, p, x):
+    """The dark screens in 00:32 hang from the sill, leaving the counter clear."""
+    polymer = mat("自选读卡器 · 哑光外壳", "#21252c", 0.36, 0.07, 0.046)
+    lcd = mat("自选读卡器 · 蓝灰屏", "#50678b", 0.231, 0.19, glow=0.098)
+    glassface = mat("自选读卡器 · 镜框", "#101720", 0.171, 0.262)
+    f.b("悬架底板", x, 0.017, 1.367, 0.226, 0.102, 0.016, p.steel)
+    f.b("悬架短颈", x, 0.021, 1.309, 0.049, 0.045, 0.117, p.steel)
+    f.b("读卡机壳", x, -0.041, 1.259, 0.246, 0.085, 0.171, polymer, 0.007)
+    f.b("读卡机框", x, -0.085, 1.26, 0.231, 0.006, 0.159, glassface, 0.002)
+    f.b("自选读卡屏", x - 0.018, -0.089, 1.275, 0.165, 0.005, 0.092, lcd, 0.002)
+    f.b("刷卡凹口", x - 0.018, -0.089, 1.205, 0.167, 0.004, 0.009, polymer)
+    f.b("读卡指示", x + 0.089, -0.09, 1.305, 0.019, 0.005, 0.008, p.lettuce)
+    for j in range(2):
+        f.b(
+            "侧键",
+            x + 0.089,
+            -0.09,
+            1.275 - 0.023 * j,
+            0.022,
+            0.006,
+            0.013,
+            p.steel,
+            0.001,
+        )
+
+
+def _rear_base(f, p, x):
+    # 00:32–33. Narrow foot joint, white tiled face and projecting black nosing.
+    grout = mat("门厅档口 · 瓷缝", "#c9c8c0", 0.51)
+    stone = mat("门厅档口 · 黑台板", "#221f21", 0.247, 0.069, 0.112)
+    f.b("后档口矮墙", x, 0.302, 0.421, 4.58, 0.664, 0.842, grout)
+    for j in range(8):
+        for k in range(2):
+            f.b(
+                "前墙釉砖",
+                x + (j - 3.5) * 0.571,
+                -0.035,
+                0.209 + k * 0.415,
+                0.568,
+                0.01,
+                0.412,
+                p.white,
+                0.001,
+            )
+    f.b("前墙底缝", x, -0.04, 0.009, 4.576, 0.005, 0.017, p.steel)
+    f.b("后档口台板", x, 0.245, 0.904, 4.624, 0.886, 0.124, stone, 0.009)
+    f.b("台板下沿", x, -0.181, 0.849, 4.597, 0.034, 0.023, p.dark, 0.002)
+    f.b("内缘挡水", x, 0.631, 0.998, 4.565, 0.034, 0.063, stone, 0.003)
+    if x > -8:
+        # Three white lines bend around the left corner below the self-service sill.
+        for j in range(3):
+            h = 0.715 + 0.041 * j
+            pts = [
+                (x - 2.252 + 0.03 * j, -0.06, 1.94),
+                (x - 2.252 + 0.03 * j, -0.06, h + 0.046),
+                (x - 2.239 + 0.03 * j, -0.06, h + 0.014),
+                (x - 2.209 + 0.03 * j, -0.06, h),
+                (x - 1.31, -0.06, h + 0.015),
+                (x + 2.232, -0.06, h),
+            ]
+            for a, b in pairwise(pts):
+                f.pipe("墙面线管", a, b, 0.012, p.white, 8)
+        for dx in (-1.93, -0.66, 0.66, 1.94):
+            f.b("管束扣", x + dx, -0.061, 0.765, 0.023, 0.049, 0.142, p.steel, 0.002)
+
+
+def _rear_frames(f, p, x):
+    # Four shuttered noodle sections, then three wider self-service bays.
+    n = 4 if x < -8 else 3
+    pitch = 4.438 / n
+    frame = mat("后档口 · 阳极铝", "#b3b8b4", 0.318, 0.47, 0.034)
+    shutter = mat("后档口 · 不锈钢滑板", "#a5aaa5", 0.37, 0.55, 0.086)
+    seal = mat("后档口 · 压条", "#465052", 0.56)
+    for j in range(n + 1):
+        a = x - 2.219 + j * pitch
+        f.b("后档口竖梃", a, 0.073, 1.428, 0.05, 0.135, 0.924, frame, 0.003)
+        f.b("玻璃胶缝", a, 0.002, 1.649, 0.019, 0.009, 0.459, seal)
+    f.b("后档口横梁", x, 0.032, 1.389, 4.478, 0.101, 0.055, frame, 0.003)
+    f.b("梁底压线", x, -0.018, 1.369, 4.474, 0.009, 0.008, p.edge)
+    f.b("内槽上框", x, 0.032, 1.872, 4.478, 0.098, 0.037, frame)
+    for i in range(n):
+        u = x + (i - (n - 1) / 2) * pitch
+        f.b("后档口玻璃", u, 0.062, 1.635, pitch - 0.05, 0.013, 0.437, p.glass)
+        f.b("玻璃槽", u, 0.058, 1.421, pitch - 0.05, 0.022, 0.01, seal)
+        if n == 4:
+            f.b("滑道下框", u, 0.019, 0.974, pitch - 0.05, 0.05, 0.016, frame)
+            for s in (-1, 1):
+                a = u + s * 0.251 * pitch
+                f.b(
+                    "闭合挡板",
+                    a,
+                    0.012,
+                    1.169,
+                    pitch * 0.5 - 0.035,
+                    0.025,
+                    0.38,
+                    shutter,
+                    0.003,
+                )
+                f.b(
+                    "挡板折边",
+                    a,
+                    0.001,
+                    0.996,
+                    pitch * 0.5 - 0.047,
+                    0.012,
+                    0.012,
+                    p.edge,
+                )
+                f.b("挡板拉片", a, -0.028, 1.298, 0.109, 0.014, 0.012, p.edge, 0.002)
+                for d in (-0.047, 0.047):
+                    f.b("拉片端脚", a + d, -0.012, 1.298, 0.011, 0.029, 0.012, p.steel)
+        else:
+            for s in (-1, 1):
+                _reader(f, p, u + s * (pitch / 2 - 0.166))
+            if i < 2:
+                f.number(u, -0.011, 1.665, str(5 + i), p)
+            # Only the two clearly visible labels and shallow metal pan rims.
+            for d in (-0.32, 0.32):
+                f.b("自选餐盆", u + d, 0.358, 0.99, 0.533, 0.425, 0.047, shutter, 0.004)
+                f.b(
+                    "自选餐盆折边",
+                    u + d,
+                    0.358,
+                    1.017,
+                    0.546,
+                    0.44,
+                    0.01,
+                    p.edge,
+                    0.002,
+                )
+                f.b("自选餐盆内沿", u + d, 0.358, 1.023, 0.512, 0.399, 0.003, shutter)
+        # Neutral stock cards on the inside of the glass, no invented pricing.
+        f.b("窗内纸卡", u + 0.323, 0.097, 1.521, 0.164, 0.009, 0.206, p.white)
+        f.b(
+            "纸卡题条",
+            u + 0.323,
+            0.091,
+            1.578,
+            0.139,
+            0.004,
+            0.031,
+            p.peach if n == 4 else p.steel,
+        )
+        f.b("纸卡底夹", u + 0.323, 0.105, 1.423, 0.18, 0.068, 0.013, frame)
+
+
 def _rear(p):
     # Visible between stair flights at 00:18, backed by views at 00:31–33.
     f = _Front(0, 23.8, 0)
     rng = Random(33)
     for x, title in ((-11.64, "重庆小面"), (-6.47, "精品自选")):
         f.b("后档口墙", x, 0.744, 1.798, 4.58, 0.122, 3.596, p.white)
-        f.b("后档口矮墙", x, 0.302, 0.421, 4.58, 0.664, 0.842, p.white)
-        f.b("后档口台板", x, 0.245, 0.904, 4.63, 0.886, 0.124, p.dark, 0.009)
+        _rear_base(f, p, x)
         f.b("后档口吊楣", x, 0.297, 2.652, 4.58, 0.687, 1.528, p.white, 0.009)
         f.b("后档口背光", x, -0.076, 2.23, 4.564, 0.078, 0.597, p.light)
-        real = posters.place(
+        if posters.redraw_menu():
+            menu_art.rear_counter(f, p, x)
+        real = posters.redraw_menu() or posters.place(
             "buffet" if x > -8 else "noodles",
             f.p(x, -0.116, 2.23),
             4.557,
@@ -664,7 +817,7 @@ def _rear(p):
                     rng,
                 )
         elif x <= -8:
-            for j, dish in enumerate(("肠粉", "招牌面", title, "鲜肉云吞")):
+            for j, dish in enumerate(("肠粉", "汤粉面", title, "鲜肉云吞")):
                 if not real:
                     f.sign(
                         dish,
@@ -675,52 +828,15 @@ def _rear(p):
                         0.252,
                         p.rose,
                     )
-                _plate(f, p, x + (j - 1.5) * 1.1, -0.118, 2.989, 0.29, rng)
+                if not posters.redraw_menu():
+                    _plate(f, p, x + (j - 1.5) * 1.1, -0.118, 2.989, 0.29, rng)
                 f.number(x + (j - 1.5) * 1.1, -0.011, 1.665, str(j + 1), p)
-                f.b(
-                    "闭合档板",
-                    x + (j - 1.5) * 1.1,
-                    0.005,
-                    1.17,
-                    1.087,
-                    0.021,
-                    0.39,
-                    p.steel,
-                    0.003,
-                )
-        for dx in (-2.235, -1.11, 0, 1.11, 2.235):
-            f.b("后档口竖梃", x + dx, 0.073, 1.43, 0.053, 0.135, 0.935, p.steel)
-        f.b("后档口玻璃", x, 0.062, 1.637, 4.461, 0.013, 0.474, p.glass)
-        f.b("后档口玻璃下框", x, 0.048, 1.389, 4.49, 0.055, 0.045, p.steel)
-        for offset in (-1.626, -0.56, 0.56, 1.626):
-            f.b(
-                "台前读卡器",
-                x + offset,
-                -0.047,
-                1.276,
-                0.24,
-                0.088,
-                0.161,
-                p.dark,
-                0.007,
-            )
-            f.b("读卡器屏", x + offset, -0.093, 1.294, 0.196, 0.005, 0.084, p.blue)
-            f.b("读卡器支架", x + offset, 0.026, 1.17, 0.051, 0.067, 0.414, p.steel)
-        if x > -8:
-            for i in (-1, 1):
-                f.number(x + i, -0.011, 1.665, "6", p)
+        _rear_frames(f, p, x)
     # 00:18, 00:30. The nearer column hides a cabinet in the rear plane.
     # Mount it to the front of the column and leave the masonry between stalls.
     f.b("后档口间墙", -9.055, 0.288, 1.98, 0.59, 0.744, 3.96, p.white)
     for x in (-9.32, 9.32):
-        column = _Front(x, 19.801, 0)
-        column.b("消火栓", 0, -0.092, 1.256, 0.554, 0.184, 0.836, p.red, 0.012)
-        column.b("栓箱窗", 0, -0.189, 1.264, 0.47, 0.012, 0.672, p.soup, 0.004)
-        column.b("栓箱门", 0, -0.199, 1.266, 0.445, 0.009, 0.639, p.red)
-        column.sign("消火栓", 0, -0.207, 1.441, 0.376, 0.101, p.white)
-        column.b("门扣", 0.196, -0.213, 1.232, 0.034, 0.024, 0.095, p.edge, 0.003)
-        column.b("栓箱上标", 0, -0.019, 1.924, 0.338, 0.032, 0.379, p.white, 0.004)
-        column.b("上牌红线", 0, -0.038, 1.998, 0.317, 0.005, 0.049, p.red)
+        fire_cabinet.install("lobby", x, 19.805)
     _rear_service(p)
 
 

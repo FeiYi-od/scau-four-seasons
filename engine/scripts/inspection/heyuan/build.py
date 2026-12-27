@@ -37,6 +37,9 @@ p.add_argument("--samples", type=int, default=192)
 p.add_argument("--optix", action="store_true")
 p.add_argument("--font", type=Path)
 p.add_argument("--posters", type=Path, help="Optional local print crops")
+p.add_argument(
+    "--screen", type=Path, help="Optional local PNG to fit on the atrium LED display"
+)
 p.add_argument("--preview", action="store_true")
 a = p.parse_args(sys.argv[sys.argv.index("--") + 1 :])
 out = a.out.resolve()
@@ -91,7 +94,7 @@ if c.use_auto_tile:
 if a.width >= 7680:
     s.render.image_settings.color_depth = "16"
 setfont(a.font)
-posters.configure(a.posters)
+posters.configure(a.posters, a.screen)
 world = bpy.data.worlds.new("薄云")
 s.world = world
 world.use_nodes = True
@@ -161,6 +164,12 @@ views = {
 }
 # These are model inspection poses, not camera solves at exact video seconds.
 extra = {
+    "111": ("中庭大屏", (0.02, 7.93, 3.59), (0, 14.0, 5.58), 36),
+    "112": ("楼梯餐牌全景", (0.03, 16.28, 4.4), (0, 19.43, 4.38), 13.8),
+    "113": ("饮品档全景", (-0.1, 5.2, 2.65), (5.2, 5.2, 2.65), 24),
+    "205": ("粉面与自选档", (-10.07, 20.96, 1.68), (-9.97, 23.8, 2.04), 9.85),
+    "206": ("消火栓与管线", (-13.65, 13.97, 1.478), (-14.7, 15.62, 1.075), 28),
+    "207": ("调料与餐具台", (20.73, 19.05, 1.45), (23.1, 18.38, 1.02), 33),
     "101": ("另一面入口", (49.95, 32.1, 1.74), (40.65, 35.38, 2.69), 20),
     "103": ("临路高檐", (59.1, 33.9, 3.34), (41.35, 34.76, 7.83), 19),
     "104": ("饮食风采", (32.23, 29.12, 1.66), (33.48, 37.8, 1.59), 16.6),
@@ -171,9 +180,11 @@ extra = {
     "110": ("临路台阶与停车", (43.38, 35.26, 1.65), (54.72, 34.62, 0.16), 20),
     "109": ("麻辣烫灯箱", (35.62, 31.93, 1.86), (36.64, 27.46, 2.299), 22),
     "201": ("一楼转角档口", (15.15, 15.7, 1.59), (20.2, 22.62, 1.41), 20),
-    "202": ("弧厅餐桌", (-15.71, 12.01, 1.6), (-23, 15.75, 1.32), 18),
+    "202": ("弧厅餐桌", (-19.14, 13.18, 1.49), (-9, 23.45, 1.44), 20),
     "203": ("后排餐区", (-8, 34, 1.65), (-4, 43, 1.5), 22),
     "204": ("早餐取餐台", (18.1, 19.25, 1.53), (23.85, 17.03, 1.48), 21),
+    "208": ("卷边餐盘与取餐口", (22.31, 17.98, 1.47), (23.8, 16.37, 1.01), 42),
+    "307": ("消防箱与结算台", (12.82, 6.32, 10.92), (13.79, 8.15, 10.568), 18.3),
     "211": ("二楼售餐", (28.2, 26.1, 6.47), (24, 22.6, 6.46), 21),
     "212": ("二楼餐厅", (32.88, 17.1, 6.43), (32.88, 32, 6.23), 18),
     "213": ("小份菜与热煲菜", (26.55, 23.6, 6.61), (24, 22.05, 7.11), 22),
@@ -185,6 +196,8 @@ extra = {
     "304": ("屏风与临窗座", (20.23, 25.11, 11.23), (28.98, 34.71, 11.08), 21),
     "305": ("特色汤饭", (-1.97, 36.56, 11.23), (-3.41, 40.09, 11.58), 26),
     "306": ("曲木餐椅", (-19.137, 17.627, 10.765), (-20.389, 18.899, 10.163), 19.7),
+    "308": ("木桌桌贴", (-13.964, 18.128, 10.773), (-13.834, 18.545, 10.362), 42),
+    "309": ("双拼餐桌", (-15.2505, 17.078, 11.148), (-15.081, 18.747, 10.361), 16.25),
     "401": ("三楼安全出口", (17.29, 23.92, 11.16), (18.11, 26.82, 10.96), 25),
     "402": ("楼梯间下行", (18.44, 27.42, 11.11), (18.14, 33.17, 7.77), 17),
     "403": ("一楼小门", (34.05, 34.1, 1.62), (35.2, 38.84, 1.25), 19),
@@ -222,7 +235,7 @@ for num, values in views.items():
     ob["video_second"] = -1 if num == "005" or num in extra else int(num)
     s.timeline_markers.new(ob.name, frame=int(num) + 1).camera = ob
     cams[num] = ob
-if a.posters:
+if a.posters or a.screen:
     s["poster_count"] = len(posters.loaded)
 s.frame_end = 880
 s.frame_set(7)
@@ -235,7 +248,12 @@ if not a.preview:
     bpy.context.view_layer.update()
     bpy.ops.wm.save_as_mainfile(filepath=str(out / "heyuan.blend"), compress=True)
     (out / "tour.json").write_text(
-        json.dumps(extra, ensure_ascii=False), encoding="utf8"
+        # The viewer already has aspect-aware versions of these views at #12–13.
+        json.dumps(
+            {k: v for k, v in extra.items() if k not in ("112", "113")},
+            ensure_ascii=False,
+        ),
+        encoding="utf8",
     )
     (out / "cameras.json").write_text(json.dumps(views, indent=2), encoding="utf8")
 for num in filter(None, a.views.split(",")):

@@ -12,7 +12,7 @@
 | 00:06 | 门前铺地、两座花箱、立牌、右侧卷口伞筒 | [court.py](court.py)、[entrance.py](entrance.py) |
 | 00:10 | 玻璃雨篷的点式连接件、红色题字、营业时间牌、透明软帘下缘 | [signage.py](signage.py)、[entrance.py](entrance.py) |
 | 00:15 | 中间两扇向内开启的门、拉手、三色条、地面导向纹 | [entrance.py](entrance.py)、[hall.py](hall.py) |
-| 00:18 | 入口左侧冰淇淋橱窗、右侧饮品铺、中央首跑、关屏和两排灯笼 | [shops.py](shops.py)、[stairs.py](stairs.py) |
+| 00:18 | 入口左侧冰淇淋橱窗、右侧饮品铺、中央首跑、中庭显示屏和两排灯笼 | [shops.py](shops.py)、[stairs.py](stairs.py) |
 | 00:22 | 回廊、挑空顶梁、转向梯、挂灯与展板背面 | [hall.py](hall.py)、[stairs.py](stairs.py) |
 | 01:15、02:15 | 一楼转角的早点、调料台、伸缩排队带和窗内可见的锅具、台面与餐具 | [lower_dining.py](lower_dining.py) |
 | 01:25–02:05 | 食品留样柜、17 和 18 号麻辣烫窗口、展墙、临路入口、外阶和停车处 | [lobby.py](lobby.py)、[second_gate.py](second_gate.py) |
@@ -35,22 +35,37 @@ python -B engine/scripts/inspection/heyuan/check_glb.py out/heyuan/heyuan.glb --
 
 - 只生成工程和机位，省去 `--views` 及其参数即可。没有 OptiX 的机器去掉 `--optix` 使用 CPU。草图可用 `--width 1280 --samples 8 --views 006,018 --preview`，不写工程和机位表。
 - 默认设置为 Cycles 原生 7680 × 4320、16 位 PNG、AgX、最高 192 样本、自适应阈值 0.015，间接光最多 9 次反弹。降噪使用反照率和法线辅助通道。使用 `--width 15360 --views 106` 可单独渲染 15360 × 8640 的麻辣烫与留样柜。此时使用 2048 像素分块、0.026 阈值与 CPU 降噪。显存和系统内存不足时请降低宽度。
-- 共 44 台相机。门口的 002、006、010、015、018、022 等机位按原片秒数编号。005 为补充全景。`tour.json` 中 33 个机位按区域编号，与录像秒数无关。时间线帧号为编号加一，工程打开时在第 7 帧。并非逐帧动画。
+- 共 54 台相机。门口的 002、006、010、015、018、022 等机位按原片秒数编号。005 为补充全景。`tour.json` 中 41 个机位按区域编号，与录像秒数无关。112、113 为楼梯餐牌和饮品档的出图相机，对应浏览页的 12 和 13。时间线帧号为编号加一，工程打开时在第 7 帧。并非逐帧动画。
 - `check_scene.py` 与工程同目录的 `cameras.json` 配合，检查相机、输入依赖、基本构造数量、踏面高度与有限坐标。另从室外宽阶、门内过道、全部踏面和转向平台选 390 个点，分别向下验支撑、向上验净空。此项不包含横向碰撞或游戏实走。独立运行 `check_glb.py` 需 Python 3.10 或更新版本和 NumPy。带 `--source` 时还会比对源工程摘要。
 - 三维预览为自包含 GLB，省去集合 90 中的环境参照和小于 5 毫米的细倒角，软帘用高度渐变代替程序材质。实时预览不含完整的 Cycles 玻璃、噪声节点与照明。检查质感请用 PNG。
 - [grove.py](grove.py) 沿用启林南运动场的树冠处理方式，直接复用仓库 [geometry.py](../../../../models/wushan_gates/geometry.py) 与 [trees.py](../../../../models/wushan_gates/trees.py)。场景的程序材质和几何工具见 [common.py](common.py)。脚本采用 GPL-3.0-only。请勿将原始录像、实拍对照图、本机字体和生成的二进制文件加入本目录。
 
-## 三种贴图方案
+## 近景复核
 
-[作者 Fork 的独立模型与浏览包](https://github.com/FeiYi-od/scau-four-seasons/releases/tag/qilin-heyuan-v2)可在本地检查。完整解压 `heyuan-viewer.zip`，打开「三维浏览.html」选择区域和机位。浏览页保留 14 个入口和细部视图，另加 33 个机位。「贴图对照.html」可比较同机位的两种模型渲染，均非原片截图。
+| 录像时间 | 可辨信息及复原取舍 | 实现 |
+| --- | --- | --- |
+| 00:32–00:33 | 肠粉、汤粉面、重庆小面与精品自选。只保留能读出的 1–6 号。第四栏的「老麻抄手」为推测。 | [shops.py](shops.py) |
+| 01:15、02:15 | 保温台与双层餐具车。食物、餐具细部、调料瓶和托盘排布参照画面补全。中间未拍清的灯箱保留空白。 | [service_detail.py](service_detail.py) |
+| 02:35–02:40 | 楼梯餐牌的 19 个菜名与云南小锅米线立牌在高清版用独立字形。立牌挡住的标题中段留空。 | [menu_art.py](menu_art.py) |
+| 02:55、04:35、07:30、07:55 | 一二楼桌心、三楼木桌外角。248、306、177 张桌贴共用一版。小字按文明用餐场景拟写，方纹没有编码。 | [table_print.py](table_print.py) |
+| 一楼门厅和三层餐厅 | 柜门、卷盘、阀件、玻璃与立管。箱内细部为估算，没有检查记录或人员信息。 | [fire_cabinet.py](fire_cabinet.py) |
+
+中庭显示屏默认待机。构建时给 `build.py` 增加 `--screen 海报.png`，原图会等比居中嵌入 4.606 m × 1.940 m 的显示区。输出工程和 GLB 各包含一份海报。校验时在下表的图片数上加 1。机位 111 可直接检查。GLB 屏幕背板使用 `extras.display_id = heyuanAtrium`。本地浏览页在「门厅中庭」「中庭大屏」支持临时选图，刷新后恢复工程内的内容。
+
+## 贴图方案
+
+[下载近景版模型和浏览包](https://github.com/FeiYi-od/scau-four-seasons/releases/tag/qilin-heyuan-v3) · [上一版](https://github.com/FeiYi-od/scau-four-seasons/releases/tag/qilin-heyuan-v2)
+
+完整解压 `heyuan-viewer.zip`。打开「三维浏览.html」选择区域和机位。浏览页保留 14 个入口和细部视图，另加 41 个机位。打开「贴图对照.html」可以在同一机位拖动分割线，前 12 组比较更新前后的模型，后 9 组保留上一版的印刷品与重绘图对照。两侧都是模型渲染。浏览包中的「重绘贴图」可直接作为本版 `--posters` 的输入目录。
 
 | 生成方式 | 依赖 | 回读参数 |
 | --- | --- | --- |
 | 默认几何 | 无需视频、图片或网络 | `--expect-posters 0` |
 | 实拍对照 | 入口 21 张和翼部 16 张局部印刷品裁片 | `--expect-posters 37` |
-| 重绘 | 入口 21 张和 `dining1.png` 至 `dining5.png` 五张图集 | `--expect-posters 26` |
+| 旧版重绘 | 入口 21 张和 `dining1.png` 至 `dining5.png` 五张图集 | `--expect-posters 26` |
+| 近景重绘 | `campus.png`、`fascia.png`、`notice.png`、`safety.png`，加 `dining1.png` 至 `dining9.png` 以及 `table.png` | `--expect-posters 14` |
 
-两个贴图版均用 `--posters 贴图目录`。可解包对应的 Blender 工程来取得输入，选择「文件 → 外部数据 → 解包资源」并使用当前目录。用实际解包出的 PNG 所在目录作为参数。同一目录同时有实拍和重绘时优先使用相应图集。只提供旧版入口 21 张裁片仍可建模，新增区域用几何示意。图片尺寸与 UV 分区见 [posters.py](posters.py)。
+各贴图版均用 `--posters 贴图目录`。可解包对应的 Blender 工程来取得输入，选择「文件 → 外部数据 → 解包资源」并使用当前目录。用实际解包出的 PNG 所在目录作为参数。同一目录同时有实拍和重绘时优先使用相应图集。只提供旧版入口 21 张裁片仍可建模，新增区域用几何示意。第 6 至 8 张图集应成套使用。缺少桌贴印刷图时，使用几何色带和方纹。图片尺寸与 UV 分区见 [posters.py](posters.py)。
 
 重绘版用生成式图像按现场印刷品重绘文字和菜图，按分区 UV 贴回三维灯箱。二楼「大份」旁的「菜」按相邻「小份菜」推测，不填编号。宣传廊的 16 张餐饮与农业图片仅用于表现展墙排版，并非现场活动记录。菜品照片、微小字形和配色不能当作考据资料。校园印刷品、广告和标识归各自权利人，复用请单独核实授权。
 

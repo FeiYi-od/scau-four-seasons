@@ -56,6 +56,8 @@ def material(src, texture=None):
         "roughnessFactor": max(src.roughness, 0.2),
     }
     result = {"name": name, "pbrMetallicRoughness": pbr, "doubleSided": True}
+    if "display_id" in src:
+        result["extras"] = {"display_id": src["display_id"]}
     if texture is not None:
         result["extras"] = {"poster_id": src["poster_id"]}
         pbr["baseColorFactor"] = [1.0] * 4

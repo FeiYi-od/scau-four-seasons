@@ -10,7 +10,9 @@ from collections import defaultdict
 from math import cos, pi, sin, tau
 from random import Random
 
+import fire_cabinet
 import posters
+import table_print
 from common import glass, group, label, mat, mesh, rgb
 from hall import area
 from mathutils import Vector
@@ -31,6 +33,7 @@ class Batch:
         self.name = name
         group(name)
         self.parts = defaultdict(lambda: ([], []))
+        self.tabletops = []
 
     def solid(self, m, points, faces):
         v, f = self.parts[m]
@@ -122,8 +125,11 @@ class Batch:
         )
 
     def end(self):
+        for finish, vertices, faces in table_print.corner_slips(self.tabletops):
+            self.solid(finish, vertices, faces)
         for m, (v, f) in self.parts.items():
             o = mesh(self.name.split("|")[-1].strip() + " · " + m.name, v, f, m)
+            table_print.bind_uv(o)
             o.location.z = BASE
 
 
@@ -334,7 +340,7 @@ def table(B, p, R, x, y, style=0):
             a = x + s * 0.331 + R.uniform(-0.026, 0.026)
             b = y + t * R.uniform(0.501, 0.61)
             chair(B, p, a, b, t, style)
-    box(p.wall, x + 0.554, y - 0.284, 0.762, 0.136, 0.094, 0.001)
+    B.tabletops.append((x, y, 0.761))
     if R.random() < 0.12:
         tray(B, p, x - 0.3, y + 0.1, 0.762)
         B.lathe(
@@ -527,21 +533,7 @@ def fire(B, p, x, y):
     box = B.block
     box(p.wall, x, y, 2.32, 0.68, 0.68, 4.64)
     box(p.ink, x, y, 0.075, 0.71, 0.71, 0.15)
-    box(p.drip, x, y - 0.425, 1.44, 0.648, 0.18, 0.808)
-    box(p.ruby, x, y - 0.53, 1.44, 0.592, 0.035, 0.74)
-    box(p.drip, x, y - 0.496, 0.232, 0.523, 0.294, 0.464)
-    box(p.iron, x + 0.213, y - 0.554, 1.4, 0.044, 0.015, 0.139)
-    legend("消火栓", x, y - 0.551, 1.52, 0.341, 0.096, p.wall)
-    B.pipe(p.drip, (x - 0.451, y - 0.21, 0), (x - 0.451, y - 0.21, 4.62), 0.072, 12)
-    B.pipe(p.drip, (x - 0.451, y - 0.21, 1.25), (x - 0.24, y - 0.437, 1.25), 0.059, 12)
-    for z in (0.32, 1.021, 1.709, 2.372, 3.53):
-        B.pipe(
-            p.drip,
-            (x - 0.451, y - 0.21, z),
-            (x - 0.451, y - 0.21, z + 0.056),
-            0.094,
-            10,
-        )
+    fire_cabinet.install("upper", x, y - 0.34, BASE)
 
 
 def screen(B, p, R, x, y, gate=True):

@@ -7,7 +7,9 @@
 from math import cos, pi, sin, tau
 from random import Random
 
+import fire_cabinet
 import posters
+import service_detail
 from common import group, mat, mesh, obj
 from hall import area
 from mathutils import Vector
@@ -270,6 +272,8 @@ def _fork(t, p, x, side):
 
 def table_set(p, variant, pose=0):
     """One linked four-place setting. Positive local Y is the back of a chair."""
+    import table_print
+
     t = Bay()
     top = p.aqua if variant == 1 else p.table
     trim = p.aqua_edge if variant == 1 else p.table_edge
@@ -286,21 +290,12 @@ def table_set(p, variant, pose=0):
     ]
     _sweep(t, rings, [trim, trim, trim, top], bottom=True, top=True)
     t.block(0, 0, 0.699, 1.037, 0.052, 0.057, p.table_frame)
-    # Plain centre sticker. No links, text or machine-readable codes.
-    for x, y, w, d, z, m in (
-        (0.02, 0.017, 0.124, 0.084, 0.7654, p.white),
-        (0.02, 0.04, 0.114, 0.021, 0.7658, p.mint),
-    ):
-        i = len(t.vertices)
-        t.vertices.extend(
-            (
-                (x - w / 2, y - d / 2, z),
-                (x + w / 2, y - d / 2, z),
-                (x + w / 2, y + d / 2, z),
-                (x - w / 2, y + d / 2, z),
-            )
-        )
-        t.face((i, i + 1, i + 2, i + 3), m)
+    # 02:55 and 04:35: smaller slip centred on the laminate top.
+    for finish, points, faces in table_print.slip(0, 0, 0.765, scale=0.78):
+        start = len(t.vertices)
+        t.vertices.extend(points)
+        for face in faces:
+            t.face(tuple(start + i for i in face), finish)
     rng = Random(175 + pose * 337 + variant)
     for direction in (-1, 1):
         x = 0.52 * direction
@@ -324,7 +319,9 @@ def table_set(p, variant, pose=0):
             for i in range(start, len(t.vertices)):
                 u, v, h = t.vertices[i]
                 t.vertices[i] = (cx + c * u - s * v, cy + s * u + c * v, h)
-    return t.finish("四人方台 · 双管弯脚与弧背餐椅")
+    table = t.finish("四人方台 · 双管弯脚与弧背餐椅")
+    table_print.bind_uv(table)
+    return table
 
 
 def tables(p, z, anchors):
@@ -341,100 +338,10 @@ def tables(p, z, anchors):
         ob.location = (x, y, z)
 
 
-def equipment(t, p, x, kind):
-    """One visible depth of serving equipment at 01:15, 03:45, 04:10."""
-    b = t.block
-    b(x, 1.94, 0.87, 2.18, 0.68, 0.078, p.steel)
-    for s in (-1, 1):
-        for y in (1.66, 2.2):
-            b(x + s, y, 0.416, 0.035, 0.035, 0.833, p.edge)
-        b(x + s * 0.79, 2.21, 1.49, 0.032, 0.033, 1.16, p.steel)
-    for z in (1.41, 1.99):
-        b(x, 2.065, z, 1.64, 0.36, 0.04, p.edge)
-    if kind == "steam":
-        b(x, 1.87, 1.275, 0.94, 0.63, 0.75, p.steel)
-        b(x, 1.541, 1.32, 0.85, 0.03, 0.49, p.rubber)
-        for k in range(4):
-            b(x, 1.512, 1.146 + k * 0.12, 0.78, 0.032, 0.04, p.edge)
-        b(x, 1.518, 1.592, 0.78, 0.026, 0.044, p.red)
-        for s in (-1, 1):
-            b(x + s * 0.36, 1.473, 1.352, 0.02, 0.025, 0.31, p.gray)
-        b(x, 2.06, 1.84, 0.49, 0.225, 0.23, p.white)
-        t.pipe("", (x, 1.913, 1.84), (x, 1.94, 1.84), 0.108, p.dark, 20)
-        t.pipe("", (x, 1.904, 1.84), (x, 1.913, 1.84), 0.093, p.white, 20)
-        t.pipe("", (x, 1.895, 1.84), (x - 0.051, 1.895, 1.89), 0.005, p.dark)
-        for s in (0, 0.057):
-            t.pipe(
-                "",
-                (x + 0.46 + s, 1.95, 1.74),
-                (x + 0.685 + s, 1.96, 1.5),
-                0.026,
-                p.rubber,
-            )
-            t.pipe(
-                "",
-                (x + 0.685 + s, 1.96, 1.5),
-                (x + 0.685 + s, 1.96, 0.91),
-                0.026,
-                p.rubber,
-            )
-    elif kind == "pans":
-        for dx in (-0.52, 0, 0.52):
-            for j in range(4):
-                z = 1.43 + 0.043 * j
-                b(x + dx, 2.05, z + 0.027, 0.43, 0.32, 0.045, p.steel)
-                b(x + dx, 2.05, z + 0.051, 0.45, 0.327, 0.014, p.edge)
-    else:
-        for dx in (-0.46, 0.17):
-            u = x + dx
-            t.pipe("", (u, 1.85, 0.91), (u, 1.85, 1.23), 0.215, p.steel, 18)
-            t.pipe("", (u, 1.85, 1.229), (u, 1.85, 1.253), 0.227, p.edge, 18)
-            b(u, 1.85, 1.272, 0.132, 0.043, 0.036, p.rubber)
-            for d in (-1, 1):
-                b(u + d * 0.237, 1.85, 1.16, 0.07, 0.12, 0.03, p.dark)
-
-
 def window(t, p, x, title, number=None, opened=False, gear=None, upper=False):
     # 2.8 m bay. Unknown menus and numbers intentionally remain blank.
     b = t.block
-    b(x, 0.184, 0.425, 2.8, 0.59, 0.85, p.white)
-    b(x, -0.121, 0.063, 2.798, 0.033, 0.126, p.rubber)
-    b(x, 0.065, 0.881, 2.799, 1.01, 0.074, p.steel)
-    b(x, -0.447, 0.85, 2.799, 0.023, 0.131, p.edge)
-    for u in (x - 1.38, x + 1.38):
-        b(u, 0, 1.837, 0.04, 0.082, 1.84, p.edge)
-    b(x, 0.02, 1.824, 2.754, 0.014, 0.661, p.glass)
-    b(x, -0.026, 1.514, 2.788, 0.062, 0.071, p.steel)
-    b(x, -0.026, 1.877, 2.788, 0.062, 0.111, p.gray)
-    for s in (-1, 1):
-        q = x + s * 0.695
-        if not opened or s == 1:
-            b(q, -0.04, 1.208, 1.375, 0.041, 0.574, p.steel)
-            b(q, -0.105, 1.408, 0.164, 0.016, 0.019, p.edge)
-            for a in (-0.07, 0.07):
-                b(q + a, -0.084, 1.408, 0.019, 0.054, 0.019, p.edge)
-        else:
-            # Service opening, warming bulbs and pan lips visible in the footage.
-            for a in (-0.45, 0, 0.45):
-                b(q + a, 0.08, 0.956, 0.408, 0.44, 0.075, p.steel)
-                b(q + a, 0.08, 0.996, 0.427, 0.453, 0.018, p.edge)
-                b(q + a, 0.08, 1.007, 0.39, 0.407, 0.006, p.caramel)
-                t.pipe("", (q + a, 0, 1.46), (q + a, 0, 1.486), 0.059, p.glow)
-            area(
-                "出餐保温灯",
-                t.p(q, 0.04, 1.385),
-                t.p(q, 0.04, 0.92),
-                1.1,
-                0.42,
-                73,
-                (1, 0.54, 0.18),
-            )
-    if number is not None:
-        t.number(x - 0.36, -0.046, 2.033, str(number), p)
-        b(x + 0.728, 0.071, 1.604, 0.279, 0.11, 0.173, p.rubber)
-        b(x + 0.728, 0.01, 1.604, 0.221, 0.012, 0.129, p.screen)
-        b(x + 0.74, -0.063, 1.974, 0.148, 0.016, 0.208, p.white)
-        b(x + 0.74, -0.075, 2.054, 0.13, 0.008, 0.021, p.red)
+    service_detail.counter(t, p, x, title, number, opened, upper)
     # Stainless fascia and the strip of recessed lights.
     b(x, 0.2, 2.446, 2.795, 0.688, 0.62, p.steel)
     b(x, -0.153, 2.455, 2.777, 0.019, 0.571, p.light if title else p.white)
@@ -506,18 +413,9 @@ def window(t, p, x, title, number=None, opened=False, gear=None, upper=False):
             else:
                 _plate(t, p, x + 0.871, -0.17, 2.458, 0.292, rng)
         if not upper:
-            t.sign(
-                "鸡蛋汉堡  酱香饼  生煎包" if title == "潮汕牛杂" else rows[-1],
-                x,
-                -0.124,
-                0.454,
-                2.29 if title == "潮汕牛杂" else min(2.16, 0.243 * len(rows[-1])),
-                0.21,
-                p.red,
-            )
-            b(x, -0.119, 0.254, 2.598, 0.014, 0.036, p.rose)
+            service_detail.advert(t, p, x, title, rows)
     if gear:
-        equipment(t, p, x, gear)
+        service_detail.equipment(t, p, x, gear)
 
 
 def service_run(p, origin, angle, windows, upper=False):
@@ -568,13 +466,7 @@ def breakfast(p):
         ],
     )
     t = Bay(15.34, 22.62)
-    b = t.block
-    for x in (0.49, 1.8, 3.69, 5.02, 6.22):
-        for y in (-3.6, -1.17):
-            t.pipe("", (x, y, 0), (x, y, 0.047), 0.166, p.steel, 16)
-            t.pipe("", (x, y, 0.04), (x, y, 0.96), 0.025, p.edge, 10)
-            t.pipe("", (x, y, 0.857), (x, y, 0.994), 0.046, p.edge, 10)
-        b(x, -2.385, 0.918, 0.012, 2.43, 0.064, p.rose)
+    service_detail.queue(t, p)
     t.finish("红色伸缩排队带")
     t = Bay(z=0)
     for i in range(11):
@@ -582,26 +474,7 @@ def breakfast(p):
     t.finish("一层转角 · 灰砖导向带")
     # The condiment/utensil stand in the right foreground of frame 075.
     t = Bay(23.85, 18.72, 0, -pi / 2)
-    b = t.block
-    for x in (-0.696, 0.696):
-        for y in (-0.487, -0.946):
-            b(x, y, 0.419, 0.03, 0.03, 0.837, p.edge)
-    for z in (0.142, 0.825):
-        b(0, -0.711, z, 1.447, 0.55, 0.035, p.steel)
-    b(0.392, -0.718, 1.036, 0.5, 0.437, 0.387, p.steel)
-    b(0.392, -0.718, 1.241, 0.516, 0.452, 0.036, p.edge)
-    for i in range(7):
-        t.pipe(
-            "",
-            (0.21 + i * 0.043, -0.68, 1.24),
-            (0.28 + i * 0.043, -0.68, 1.35),
-            0.016,
-            p.edge,
-        )
-    for x in (-0.48, -0.128):
-        t.pipe("", (x, -0.68, 0.845), (x, -0.68, 0.969), 0.15, p.steel, 16)
-        t.pipe("", (x, -0.68, 0.969), (x, -0.68, 0.99), 0.156, p.edge, 16)
-        t.pipe("", (x, -0.68, 0.99), (x + 0.061, -0.66, 1.12), 0.009, p.edge)
+    service_detail.condiments(t, p)
     t.finish("不锈钢调料台与餐具筒")
 
 
@@ -735,17 +608,7 @@ def columns(p, z, spots):
         b(x, y, 2.195, 0.571, 0.588, 4.39, p.white)
         b(x, y, 0.063, 0.592, 0.61, 0.126, p.dark)
         b(x, y, 4.078, 0.716, 0.744, 0.381, p.beam)
-        if i % 2:
-            b(x, y - 0.303, 1.51, 0.4, 0.021, 0.201, p.red)
-            t.sign("禁止吸烟", x, y - 0.319, 1.53, 0.327, 0.082, p.white)
-        else:
-            t.pipe("", (x + 0.354, y, 0.13), (x + 0.354, y, 3.969), 0.056, p.red)
-            for h in (0.589, 2.63, 3.61):
-                t.pipe("", (x + 0.354, y, h), (x + 0.354, y, h + 0.057), 0.069, p.steel)
-            b(x, y - 0.419, 1.119, 0.542, 0.261, 0.81, p.red)
-            b(x, y - 0.558, 1.122, 0.456, 0.027, 0.707, p.white)
-            b(x, y - 0.576, 1.13, 0.411, 0.021, 0.648, p.red)
-            t.sign("消火栓", x, y - 0.596, 1.17, 0.331, 0.088, p.white)
+        fire_cabinet.install("sign" if i % 2 else "lower", x, y - 0.294, z)
     t.finish("白瓷柱 · 踢脚、禁烟牌与消防立管")
 
 

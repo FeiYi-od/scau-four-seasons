@@ -9,6 +9,7 @@ import itertools
 from math import atan2, cos, hypot, pi, sin
 from random import Random
 
+import menu_art
 import posters
 from common import box, label, mat, mesh, rod
 
@@ -321,8 +322,7 @@ def _lamp(batch, p, x, y, z, on):
 
 
 def _menu(batch, p):
-    # 00:18、00:28、02:30。只抄可确认的文字，不从原片裁取菜图或价签。
-    # 用彩色浅浮雕近似菜单缩略图，避免卡片调用外链。
+    # Optional print layouts share the original lightbox and freestanding frame.
     ink = mat("餐牌 · 印墨", "#4C413D", 0.58)
     sheet = mat("餐牌 · 灯箱白", "#F6F9FC", 0.45, glow=0.64)
     colors = [
@@ -383,8 +383,9 @@ def _menu(batch, p):
         (3, 4, 7, 4),
         (6, 2, 7, 8),
     ]
-    real_menu = posters.place("stairmenu", (0, 19.439, 5.308), 3.736, 2.201, glow=0.63)
-    if real_menu:
+    if posters.redraw_menu():
+        menu_art.stair_board()
+    elif posters.place("stairmenu", (0, 19.439, 5.308), 3.736, 2.201, glow=0.63):
         posters.place("lotus", (-1.477, 19.439, 3.849), 0.782, 0.71, glow=0.63)
         posters.place("lower", (0.772, 19.439, 3.849), 2.192, 0.71, glow=0.63)
     else:
@@ -398,17 +399,16 @@ def _menu(batch, p):
         ):
             for k, x in enumerate(xs):
                 dish(x, 19.438, z, 0.204, palettes[(k + 2 * row) % 6])
-                for j in range(4):
-                    batch.brick(
-                        "模糊菜名排版位",
-                        ink,
-                        x + (j - 1.5) * 0.065,
-                        19.439,
-                        z - 0.22,
-                        0.047,
-                        0.002,
-                        0.025,
-                    )
+                word = menu_art.ROWS[row][k]
+                label(
+                    "楼梯餐牌 · " + word,
+                    word,
+                    (x, 19.433, z - 0.257),
+                    0.085 * len(word),
+                    0.079,
+                    ink,
+                    0.0008,
+                )
         label("二楼推荐 · 左", "二楼", (-1.322, 19.435, 3.91), 0.49, 0.226, p["tassel"])
         label("二楼推荐 · 右", "推荐", (-0.156, 19.435, 3.91), 0.52, 0.226, p["tassel"])
     # 02:30 半层左侧的窄展架，遮住了灯箱标题中间两字。
@@ -416,7 +416,9 @@ def _menu(batch, p):
         rod("餐牌展架", (xx, 19.23, HALF), (xx, 19.23, 4.124), 0.013, p["metal"])
         box("展架脚", (xx, 19.23, HALF + 0.014), (0.06, 0.30, 0.028), p["metal"], 0.005)
     box("米线展板", (-0.725, 19.227, 3.218), (0.699, 0.016, 1.613), p["pipe"], 0.006)
-    if not posters.place("rice", (-0.725, 19.218, 3.218), 0.695, 1.607, glow=0.17):
+    if posters.redraw_menu():
+        menu_art.rice_stand()
+    elif not posters.place("rice", (-0.725, 19.218, 3.218), 0.695, 1.607, glow=0.17):
         box("米线碗底色", (-0.725, 19.215, 2.93), (0.689, 0.006, 0.849), ink)
         dish(-0.725, 19.209, 2.94, 0.325, (1, 0, 1, 2, 5, 7))
         label("米线牌一", "最新推出", (-0.725, 19.212, 3.85), 0.509, 0.097, p["tassel"])
@@ -515,9 +517,37 @@ def build():
         # 长条照明管，位于后梯段内缘之下。
         _slope("梯下线灯", (a, 17.36, 2.01), (b, 17.36, 4.41), 0.044, 0.044, p["lit"])
 
-    screen = mat("楼梯 · 关屏深灰", "#504f53", 0.39, 0.08, noise=0.013)
+    screen = mat("楼梯 · 显示背板", "#202328", 0.54, 0.075, noise=0.009)
+    screen["display_id"] = "heyuanAtrium"
+    bezel = mat("大屏黑铝包边", "#16191c", 0.28, 0.62)
+    lamp = mat("大屏待机灯", "#62b789", 0.3, glow=1.15)
     box("中庭 · 大屏框", (0, 14.103, 5.615), (4.78, 0.151, 2.101), p["pipe"], 0.017)
     box("中庭 · 黑屏", (0, 14.019, 5.615), (4.666, 0.023, 1.991), screen, 0.006)
+    for sign in (-1, 1):
+        box(
+            "大屏框边",
+            (0, 14.005, 5.615 + sign * 0.985),
+            (4.666, 0.015, 0.023),
+            bezel,
+            0.003,
+        )
+        box(
+            "大屏框边",
+            (2.32 * sign, 14.005, 5.615),
+            (0.025, 0.015, 1.965),
+            bezel,
+            0.003,
+        )
+        for i in range(6):
+            rod(
+                "屏体螺丝",
+                (-2.29 + i * 0.916, 14.005, 5.615 + sign * 1.021),
+                (-2.29 + i * 0.916, 14.015, 5.615 + sign * 1.021),
+                0.006,
+                p["metal"],
+            )
+    box("屏幕指示灯", (2.247, 14.008, 4.593), (0.036, 0.009, 0.009), lamp)
+    posters.place("atrium", (0, 14.002, 5.615), 4.606, 1.94, glow=1.12)
     for s in (-1, 1):
         for z in (4.75, 6.36):
             box(

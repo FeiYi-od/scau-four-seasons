@@ -491,6 +491,28 @@ def hotpot(gold, dark):
     # 00:09–10. Copper chimney pot, overhead dishes and the small round seal.
     x = -3.81
     box("火锅海报", (x, -0.092, 2.8), (1.184, 0.024, 2.36), dark, 0.003)
+    if "dining9" in posters.loaded:
+        posters.place("hotpot", (x, -0.105, 2.80), 1.178, 2.35)
+        # Keep the headline separate from the illustration, even in close-ups.
+        label(
+            "火锅海报 · 文案", "陪你一起", (x, -0.109, 3.84), 0.435, 0.10, gold, 0.0008
+        )
+        label(
+            "火锅海报 · 文案",
+            "大快朵颐的日子",
+            (x, -0.109, 3.686),
+            0.805,
+            0.116,
+            gold,
+            0.0008,
+        )
+        seal = Print("火锅海报 · 印章", x - 0.592, 3.98, -0.107, 1.184, 2.36, 500, 1000)
+        seal.oval(GOLD, 1, 73, 678, 58, 58)
+        seal.oval(WHITE, 2, 73, 678, 53, 53)
+        seal.draw()
+        for s, v in [("麻辣", 660), ("鲜香", 697)]:
+            label("火锅海报 · 印章", s, seal.point(73, v, 6), 0.15, 0.068, dark, 0.0008)
+        return
     # A second camera sees the lower right behind the door curtain.
     print_area = ((x, -0.1049, 2.847), 1.178, 2.260)
     if posters.place("hotpot", *print_area, section=(0, 0, 1, 0.592)):

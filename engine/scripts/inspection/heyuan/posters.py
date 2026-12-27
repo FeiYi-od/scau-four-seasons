@@ -61,7 +61,82 @@ QUADS.update(
 )
 # Optional AI-redrawn sheets based on the same frames. Each row is sampled
 # through UVs. The source frames remain an alternative to the clean lettering.
+# The following set is atomic. These photos sit behind independent mesh
+# labels. Old packs retain their original quadrilaterals and layout.
+MENU_KEYS = {
+    "hours",
+    "stairmenu",
+    "lower",
+    "lotus",
+    "rice",
+    "noodles",
+    "buffet",
+    "drinks",
+    "cups",
+    "fresh",
+    "chicken",
+    "cola_left",
+    "cola_right",
+    "combo",
+    "plates",
+}
+MENU_PAGES = {"dining6", "dining7", "dining8"}
 SHEETS = {
+    "dining6": (
+        (1402, 1122),
+        {
+            f"dish{5 * r + c}": (x1, y1, x2, y2)
+            for r, (y1, y2) in enumerate(
+                ((36, 300), (310, 569), (581, 841), (846, 1112))
+            )
+            for c, (x1, x2) in enumerate(
+                ((4, 284), (286, 557), (562, 831), (835, 1107), (1111, 1399))
+            )
+        },
+    ),
+    "dining7": (
+        (1254, 1254),
+        {
+            "potRice": (12, 12, 313, 314),
+            "soupNoodle": (321, 12, 624, 314),
+            "redNoodle": (632, 12, 933, 314),
+            "wonton": (940, 12, 1242, 314),
+            "lily": (12, 326, 313, 625),
+            "reed": (321, 326, 624, 625),
+            "berry": (632, 326, 933, 625),
+            "wing": (941, 326, 1242, 625),
+            "tea": (12, 638, 510, 933),
+            "heart": (530, 647, 800, 838),
+            "orange": (802, 640, 1243, 935),
+            "juices": (12, 945, 1242, 1242),
+        },
+    ),
+    "dining8": (
+        (1254, 1254),
+        {
+            name: (4 + 627 * (i % 2), y + 4, 623 + 627 * (i % 2), y + 308)
+            for i, (name, y) in enumerate(
+                zip(
+                    (
+                        "cola_left",
+                        "combo",
+                        "cola_right",
+                        "plates",
+                        "steamRice",
+                        "clearSoup",
+                        "chiliOil",
+                        "dumplingSoup",
+                    ),
+                    (0, 0, 313, 313, 627, 627, 940, 940),
+                )
+            )
+        },
+    ),
+    "table": ((1020, 1116), {}),
+    "dining9": (
+        (887, 1774),
+        {"hotpot": (1, 1, 886, 1773), "hotpot_side": (1, 1, 886, 1773)},
+    ),
     "dining5": (
         (1254, 1254),
         {
@@ -118,20 +193,39 @@ SHEETS = {
 }
 substitutes = {}
 directory = None
+screen_image = None
 loaded = set()
 
 
-def configure(folder):
-    global directory
+def redraw_menu():
+    return MENU_PAGES <= loaded
+
+
+def configure(folder, screen=None):
+    global directory, screen_image
+    screen_image = screen
     directory = folder
     loaded.clear()
     substitutes.clear()
+    if screen_image is not None:
+        with screen_image.open("rb") as fp:
+            h = fp.read(24)
+        if h[:8] != b"\x89PNG\r\n\x1a\n" or not all(struct.unpack(">II", h[16:24])):
+            raise ValueError("Use a PNG image for the atrium screen")
+        loaded.add("atrium")
     if directory is not None:
         extended = any(
             (directory / (key + ".png")).exists()
             for key in (QUADS.keys() - ENTRANCE) | SHEETS.keys()
         )
         required = set(QUADS) if extended else set(ENTRANCE)
+        pages = {k for k in MENU_PAGES if (folder / (k + ".png")).is_file()}
+        if pages and pages != MENU_PAGES:
+            raise ValueError(
+                "The menu artwork requires dining6, dining7 and dining8 together"
+            )
+        if pages:
+            required.difference_update(MENU_KEYS)
         for name, (_, rows) in SHEETS.items():
             if extended and (folder / (name + ".png")).is_file():
                 required.difference_update(rows)
@@ -235,21 +329,13 @@ def projection(key):
     return uv
 
 
-def place(
-    key, center, width, height, *, angle=0, tilt=0, glow=0.08, section=(0, 0, 1, 1)
-):
-    """The face normal points towards local -Y. section cuts out a UV subregion."""
-    original = key
-    if key in substitutes:
-        key = substitutes[key]
-        glow = 0.08 if key == "dining4" else 0.48
-    if directory is None or key not in loaded:
-        return False
+def print_material(key, glow):
+    """Share a single packed image and shader between copies of the print."""
     import bpy
-    from common import mat, mesh
-    from mathutils import Euler, Vector
+    from common import mat
 
-    image = bpy.data.images.load(str(directory / (key + ".png")), check_existing=True)
+    source = screen_image if key == "atrium" else directory / (key + ".png")
+    image = bpy.data.images.load(str(source), check_existing=key != "atrium")
     if not image.packed_file:
         image.pack()
         image.filepath_raw = "//prints/" + key + ".png"
@@ -257,7 +343,9 @@ def place(
         for packed in image.packed_files:
             packed.filepath = image.filepath_raw
     label = "重绘图样 · " if key in SHEETS else "实拍印刷 · "
-    m = mat(label + key, "ffffff", 0.64, glow=glow)
+    if key == "atrium":
+        label = "中庭大屏 · "
+    m = mat(label + key, "ffffff", 0.245 if key == "table" else 0.64, glow=glow)
     m["poster_id"] = key
     t = m.node_tree
     shader = t.nodes.get("Principled BSDF")
@@ -270,10 +358,36 @@ def place(
         tex.location = (-370, 300)
         t.links.new(tex.outputs["Color"], shader.inputs["Base Color"])
         t.links.new(tex.outputs["Color"], shader.inputs["Emission Color"])
+    return label, m, tuple(image.size)
+
+
+def place(
+    key, center, width, height, *, angle=0, tilt=0, glow=0.08, section=(0, 0, 1, 1)
+):
+    """The face normal points towards local -Y. section cuts out a UV subregion."""
+    original = key
+    if key in substitutes:
+        key = substitutes[key]
+        glow = {
+            "dining4": 0.08,
+            "dining6": 0.44,
+            "dining7": 0.44,
+            "dining8": 0.21,
+            "dining9": 0.1,
+        }.get(key, 0.48)
+    if key not in loaded:
+        return False
+    from common import mesh
+    from mathutils import Euler, Vector
+
+    label, m, size = print_material(key, glow)
+    if key == "atrium":
+        scale = min(width / size[0], height / size[1])
+        width, height = size[0] * scale, size[1] * scale
     rotation = Euler((tilt, 0, angle)).to_matrix()
     u0, v0, u1, v1 = section
     nx, ny = (44, 32) if key == "hours" else (24, 18)
-    if key in SHEETS:
+    if key in SHEETS or key == "atrium":
         nx = ny = 1
     us = [u0 + (u1 - u0) * i / nx for i in range(nx + 1)]
     vs = [v0 + (v1 - v0) * j / ny for j in range(ny + 1)]
@@ -284,7 +398,11 @@ def place(
     coords = []
     faces = []
     texcoords = []
-    if key in SHEETS:
+    if key == "atrium":
+
+        def uv(u, v):
+            return u, 1 - v
+    elif key in SHEETS:
         (w, h), rows = SHEETS[key]
         rect = rows[original]
         if len(rect) == 4:
@@ -307,7 +425,7 @@ def place(
             if i and j:
                 k = len(coords) - 1
                 faces.append((k - nx - 2, k - 1, k, k - nx - 1))
-    ob = mesh(("重绘 · " if key in SHEETS else "实拍 · ") + original, coords, faces, m)
+    ob = mesh(label + original, coords, faces, m)
     layer = ob.data.uv_layers.new(name="UVMap")
     for poly, face in zip(ob.data.polygons, faces):
         # UV seam at the end of the plate. Interpolation across the dish

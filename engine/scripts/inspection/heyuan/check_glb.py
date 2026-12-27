@@ -135,6 +135,13 @@ def check(path, source=None, expect_posters=None):
     raw = path.read_bytes()
     doc, binary = unpack(raw)
     posters = poster_names(doc, binary)
+    displays = [
+        m
+        for m in doc["materials"]
+        if m.get("extras", {}).get("display_id") == "heyuanAtrium"
+    ]
+    require(len(displays) == 1, "Expected one atrium LED panel")
+    table_centers = []
     used = set()
     if expect_posters is not None:
         require(len(posters) == expect_posters, "Unexpected number of poster images")
@@ -229,6 +236,32 @@ def check(path, source=None, expect_posters=None):
                 np.any(np.abs(u[:, 0] * v[:, 1] - u[:, 1] * v[:, 0]) > 1e-10),
                 "Collapsed poster UVs",
             )
+            if poster == "table":
+                require(
+                    len(ids) % 6 == 0 and np.allclose(np.ptp(uv, axis=0), 1),
+                    "Table slip UV",
+                )
+                table_centers.extend(xyz[ids].reshape(-1, 6, 3).mean(axis=1))
+            if poster == "atrium":
+                view = doc["bufferViews"][
+                    doc["images"][posters.index(poster)]["bufferView"]
+                ]
+                offset = view["byteOffset"] + 16
+                w, h = struct.unpack(">II", binary[offset : offset + 8])
+                scale = min(4.606 / w, 1.94 / h)
+                require(
+                    len(ids) == 6
+                    and np.allclose(
+                        np.ptp(xyz, axis=0), [w * scale, h * scale, 0], atol=2e-5
+                    )
+                    and np.allclose(
+                        (xyz.min(axis=0) + xyz.max(axis=0)) / 2,
+                        [0, 5.615, -14.002],
+                        atol=2e-5,
+                    )
+                    and np.allclose(np.ptp(uv, axis=0), 1),
+                    "Cropped or misplaced screen poster",
+                )
             used.add(poster)
         else:
             require(
@@ -286,6 +319,14 @@ def check(path, source=None, expect_posters=None):
                 "Missing illuminated stair pendants",
             )
 
+    if "table" in posters:
+        # The first floor also includes six tables beside the side entrance.
+        centers = np.round(np.asarray(table_centers), 4)
+        _, counts = np.unique(centers[:, 1].round(3), return_counts=True)
+        require(
+            list(counts) == [248, 306, 177] and len(np.unique(centers, axis=0)) == 731,
+            f"Unexpected or duplicate table slips: {counts}",
+        )
     require(used == set(posters), "Unreferenced poster texture")
     require(
         {
