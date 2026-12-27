@@ -138,10 +138,10 @@ export async function party({a,url,openPage,openRoom,click,shot,wait,state,leave
   await click(b,'crew');await shot(b,'party-crew')
   await click(b,'alerts')
   await click(b,'back');await click(b,'games')
-  const layout=[]
+  const layout=[],shelves=['party','campus','cup','dining']
   for(const [w,h] of [[320,568],[568,320],[844,390],[390,844]]){
     await size(w,h)
-    for(const shelf of ['party','campus','dining']){
+    for(const shelf of shelves){
       const tab=b.locator('[data-wl=shelf-'+shelf+']:visible')
       if(await tab.isEnabled())await click(b,'shelf-'+shelf)
       assert.equal(await tab.getAttribute('aria-pressed'),'true')
@@ -150,7 +150,7 @@ export async function party({a,url,openPage,openRoom,click,shot,wait,state,leave
       await visibleSheet(b)
       const box=await b.evaluate(()=>{
         const content=document.getElementById('wl-content')
-        const rows=[...content.querySelectorAll('#wl-outings button,#wl-campus button,#wl-dining button')].filter(e=>e.offsetWidth)
+        const rows=[...content.querySelectorAll('#wl-outings button,#wl-campus button,#wl-cup button,#wl-dining button')].filter(e=>e.offsetWidth)
         const overflow=rows.filter(e=>e.scrollWidth>e.clientWidth+1||e.offsetHeight<40)
         const controls=[...document.querySelectorAll('#wl-panel button:enabled')].filter(e=>e.offsetWidth)
         return {n:rows.length,overflow:overflow.map(e=>e.dataset.wl),scroll:content.scrollHeight-content.clientHeight,
@@ -163,7 +163,7 @@ export async function party({a,url,openPage,openRoom,click,shot,wait,state,leave
       assert.equal(await b.locator('[data-wl=info-bloom]:visible').count(),0)
       assert.equal(box.n,3)
       assert.equal(box.lines,1,'one row of three illustrated options')
-      assert.equal(box.actions,6,'only three games, the two other categories and back')
+      assert.equal(box.actions,3+(shelves.length-1)+1,'three games, the other categories and back')
       assert.ok(box.height<=Math.min(216,h*.6),'the menu must leave the campus in view')
     }
   }
