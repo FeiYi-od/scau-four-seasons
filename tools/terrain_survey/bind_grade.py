@@ -21,6 +21,7 @@ from scipy.optimize import linprog
 
 from canteen_grade import seat
 from grade_shoulders import seat as seat_shoulders
+from seven_east import seat as seat_seven
 from paved_walks import split
 from review_plantings import inside_box, overlap
 from street_clearance import constraints
@@ -400,6 +401,7 @@ def assemble(args, work):
     seat_bank(client, changes, moves, splits)
     seat_shoulders(client, changes, moves, splits, work)
     propagate(client, changes, moves)
+    seat_seven(client, changes, splits)
     result = packet(client, changes, splits)
     print(
         json.dumps(
