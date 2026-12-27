@@ -7,7 +7,7 @@ import {Hall} from './hall'
 import {btn,fill,place,row,startingAddress} from './labels'
 import {friends,presentGathering,parcelUI,handoff} from './layout'
 import {endpoint,readInvite,sharedAddress,type CampusLink} from './link'
-import {drawParty} from './partySheet'
+import {drawParty,partyShelf} from './partySheet'
 import {isOuting,type Outing} from './party'
 import {RoomShare} from './share'
 import {StudentCard} from './student'
@@ -45,6 +45,7 @@ export class RoomPanel{
   private lastRoster=0
   private statusUntil=0
   private pickAgain=false
+  private campus=false
   private preview?:Outing
   tracked?:string
   private rosterKey=''
@@ -99,6 +100,18 @@ export class RoomPanel{
       default:this.change('home',this.page==='join'?'enter':'public')
     }
   }
+  private shelf(campus:boolean){
+    const available=this.link.parties
+    this.campus=available&&campus
+    const show=available&&!this.campus
+    this.get('shelves').hidden=!available
+    if(show)fill(this.get('outings'),partyShelf(this.link.discs))
+    this.get('outings').hidden=!show
+    this.get('campus').hidden=show
+    this.action('shelf-party').setAttribute('aria-pressed',String(show))
+    this.action('shelf-campus').setAttribute('aria-pressed',String(!show))
+    return show?(this.link.discs?'info-disc':'info-bloom'):'court-bird'
+  }
   private change(next:Page,key?:string){
     if(!this.visible)return
     const old=this.page
@@ -124,8 +137,8 @@ export class RoomPanel{
     this.page=next
     this.student.show(['home','join','public','room'].includes(next))
     if(next==='games'){
-      this.get('outings').hidden=!this.link.parties
-      key??=this.link.parties?'info-bloom':'court-bird'
+      const start=this.shelf(key?.startsWith('court-')?true:key?.startsWith('info-')?false:this.campus)
+      key??=start
     }
     if(next==='crew')this.lastRoster=0
     if(next!=='rules')this.preview=undefined
@@ -262,6 +275,13 @@ export class RoomPanel{
       this.sync(frame,frame.actors.find(a=>a.id===l.id)?.p??[0,0,0])
       return true
     }
+    if(this.page==='games'&&(key==='shelf-party'||key==='shelf-campus')){
+      const start=this.shelf(key==='shelf-campus')
+      if(frame)this.sync(frame,frame.actors.find(a=>a.id===l.id)?.p??[0,0,0])
+      this.get('content').scrollTop=0
+      this.cursor.start(start)
+      return true
+    }
     if(this.page==='games'&&(key==='court-bird'||key==='court-ball')){
       this.change(key==='court-bird'?'bird':'ball',key==='court-bird'?'bird':'pair')
       return true
@@ -305,11 +325,12 @@ export class RoomPanel{
     const party=lobby?.party,active=!!f.offer||!!f.game||!!party
     if(this.pickAgain&&!party){
       this.pickAgain=false
-      if(!active&&this.page==='room')this.change('games')
+      if(!active&&this.page==='room'){this.campus=false;this.change('games')}
     }
     if(active&&['games','rules','bird','ball'].includes(this.page))this.change('room')
     if(this.page==='games'){
-      fill(this.get('errand'),parcelUI(f,id,p))
+      if(!retry&&this.get('shelves').hidden===l.parties)this.cursor.start(this.shelf(this.campus))
+      if(!this.get('campus').hidden)fill(this.get('errand'),parcelUI(f,id,p))
       this.get('content').inert=retry
       return
     }

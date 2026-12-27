@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {printArt,type Print} from './partyArt'
 import {ico,esc,type Icon} from '../ui/icons'
 import {defaultEndpoint,endpoint,sharedAddress} from './link'
 import type {RoomFrame} from './types'
@@ -25,6 +26,9 @@ export function fill(el:HTMLElement,html:string){
   }
   el.hidden=!html
 }
+
+export const gameOption=(key:string,art:Print,title:string,detail:string,description?:string)=>btn(key,
+  printArt(art)+'<strong>'+esc(title)+'</strong><small>'+esc(detail)+'</small>','wl-option',description)
 
 export const row=(key:string,symbol:Icon,title:string,detail='',cls='')=>btn(key,
   ico(symbol)+'<strong>'+esc(title)+'</strong>'+(detail?'<small>'+esc(detail)+'</small>':'')+ico('more'),'wl-option '+cls)

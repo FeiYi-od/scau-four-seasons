@@ -9,11 +9,13 @@ import {fill,btn} from './labels'
 import type {Bearings} from '../ui/locator'
 import {atStart,beds,blossom,bloomRadius,desired,flowerNames,grove,horizontal,leader,lengthM,outings,
   progress,radius,startingSpot,target,trafficLight,validLane,finishX} from './party'
-import {flowerIcon,fruitIcon,shades} from './partyArt'
+import {canToss,catchZone,discGoal,discLane,nearDisc,windup} from './disc'
+import {flowerIcon,fruitIcon,discIcon,shades} from './partyArt'
 import {clockFor,result,stamps} from './partySheet'
 import {TrailArt} from './trailArt'
-import type {RoomFrame} from './types'
+import {RATE,type RoomFrame} from './types'
 
+const discArrow='<svg class="disc-arrow" aria-hidden="true" viewBox="0 0 28 28"><path d="M6 3l8 11-8 11 15-11Z" fill="currentColor"/></svg>'
 const tones={go:'绿灯 · 跑',slow:'黄灯 · 收脚',stop:'红灯 · 停'}
 const times=(n:number)=>Math.floor(n/60)+':'+String(n%60).padStart(2,'0')
 const way=(p:Vec,icon:string,caption:string,height=1.86)=>({p,icon,caption,height})
@@ -29,7 +31,7 @@ export function bearings(f:RoomFrame,id:string,track?:string):Bearings|undefined
   const result:Bearings={points:[]},dots=result.points
   const notes=(p:Vec,ink:string,target=false)=>dots.push({p,ink,target})
   const berry=active?.kind==='fruit'?active.players[active.carrier!]:undefined
-  if(active)result.span=active.kind==='still'?48:active.kind==='fruit'?34:26
+  if(active)result.span=active.kind==='disc'?84:active.kind==='still'?48:active.kind==='fruit'?34:26
   for(const a of f.actors){
     if(a.bot||a.team!=null||a.id===id||f.missing?.includes(a.id))continue
     if(active&&!active.players.includes(a.id))continue
@@ -37,6 +39,8 @@ export function bearings(f:RoomFrame,id:string,track?:string):Bearings|undefined
     else if(!active&&a.id===track)notes(a.p,'#ffda78',true)
     else notes(a.p,'#94f5d0')
   }
+  if(active?.kind==='disc'&&active.relay!.shot&&active.relay!.receiver===seat)
+    notes(catchZone(active,f.tick),'#ffda78',true)
   if(active?.kind==='bloom'&&leader(active)!==seat){
     beds[active.stage].forEach((p,i)=>{
       if(!active.called||i===target(active))notes(p,shades[blossom(active,i)],true)
@@ -58,9 +62,12 @@ export class TrailHUD{
   private slots:HTMLElement[]=[]
   private point=new Vector3()
   private sign?:{id:string;until:number;arrival:boolean}
+  private grip=new Vector3()
+  private tick=-1
+  private sampled=0
   private drawn=0
   private revision=''
-  constructor(private root:HTMLElement,private view:View){
+  constructor(private root:HTMLElement,private view:View,private palm?:(id:string,out:Vector3)=>boolean){
     this.strip=root.querySelector<HTMLElement>('#wl-strip')!
     this.art=new TrailArt(view.scene)
   }
@@ -69,7 +76,7 @@ export class TrailHUD{
   }
   clear(){
     this.art.clear();this.sign=undefined;this.root.hidden=true
-    this.revision='';this.drawn=0
+    this.revision='';this.drawn=0;this.tick=-1
     fill(this.strip,'')
     for(const slot of this.slots)fill(slot,'')
   }
@@ -102,6 +109,10 @@ export class TrailHUD{
     if(el.dataset.edge!==direction)el.dataset.edge=direction
     fill(el,w.icon+(w.caption?'<span>'+w.caption+'</span>':''))
   }
+  private offscreen(p:Vec){
+    const v=this.point.fromArray(p).project(this.view.camera)
+    return v.z>1||Math.abs(v.x)>.9||v.y<-.92||v.y>.92
+  }
   private markers(all:Way[]){
     all.forEach((v,i)=>this.pin(i,v))
     for(let j=all.length;j<this.slots.length;j++)this.slots[j].hidden=true
@@ -114,7 +125,19 @@ export class TrailHUD{
       if(!this.root.hidden){this.root.hidden=true;this.art.hide();this.revision=''}
       return
     }
-    const key=s?.key+'.'+s?.phase+'.'+s?.stage+'.'+s?.called+'.'+s?.carrier+'.'+s?.paused+'.'+retry+'.'+tracked
+    if(f.tick!==this.tick){this.tick=f.tick;this.sampled=now}
+    const tick=f.tick+Math.min(.1,(now-this.sampled)/1000)*RATE
+    // Animate the flight at the campus frame rate, independent of the HUD.
+    if(s?.kind==='disc'&&s.phase==='live'&&seat>=0&&!retry&&s.paused===undefined){
+      const holder=s.players[s.carrier!]
+      const p=holder===id?me:f.actors.find(a=>a.id===holder)?.p
+      const shot=s.relay!.shot
+      const palm=(!shot||tick<=shot.start+windup)&&this.palm?.(holder,this.grip)?this.grip:undefined
+      const receiver=s.players[s.relay!.receiver]
+      const other=receiver===id?me:f.actors.find(a=>a.id===receiver)?.p
+      this.art.render(s,seat,p,now,me,tick,palm,other)
+    }
+    const key=s?.key+'.'+s?.phase+'.'+s?.stage+'.'+s?.relay?.shot?.start+'.'+s?.called+'.'+s?.carrier+'.'+s?.paused+'.'+retry+'.'+tracked
     if(key===this.revision&&now-this.drawn<30)return
     this.revision=key;this.drawn=now
     this.root.hidden=false
@@ -151,8 +174,28 @@ export class TrailHUD{
       title=result(s,f,id);icon=ico('medal');text='查看成绩';clock=''
     }else{
       const carrier=s.carrier===undefined?undefined:seat===s.carrier?me:crew[s.carrier].p
-      this.art.render(s,seat,carrier,now,me)
-      if(s.kind==='bloom'){
+      if(s.kind!=='disc')this.art.render(s,seat,carrier,now,me)
+      if(s.kind==='disc'){
+        const r=s.relay!,mine=seat===s.carrier,receiving=r.receiver===seat,goal=catchZone(s,tick)
+        const caught=nearDisc(me,goal),ready=f.tick>=r.readyAt
+        icon=discIcon
+        text='已接 '+s.stage+' / '+discGoal
+        if(!ready){
+          title=r.miss?'差一点':'接住了！'
+          if(r.streak>1)title='连传 '+r.streak+' 次'
+        }else if(r.shot){
+          title=receiving?(caught?'站稳接盘':'跑向金圈'):mine?'飞盘已抛出':'等同伴接盘'
+          if(receiving){
+            if(caught)tone='go'
+            else if(this.offscreen(goal))marks.push(way(goal,discArrow,'',.6))
+          }
+        }else if(mine){
+          signal=canToss(s,seat,me,f.tick)
+          title=signal?'看准落点':'回到岸边'
+          if(signal&&nearDisc(crew[r.receiver].p,goal))tone='go'
+          if(!signal)marks.push(way(discLane(r.lanes[seat]),ico('revert'),'',.6))
+        }else title=receiving?'准备接盘':'等同伴传盘'
+      }else if(s.kind==='bloom'){
         const mine=leader(s)===seat,flower=desired(s),goal=beds[s.stage][target(s)]
         const here=(p:Vec)=>horizontal(p,goal)<=bloomRadius&&Math.abs(p[1]-goal[1])<.9
         const found=crew.find((a,i)=>i!==leader(s)&&here(a.p))
@@ -195,10 +238,10 @@ export class TrailHUD{
     this.markers(marks)
     if(this.strip.dataset.tone!==tone)this.strip.dataset.tone=tone
     // Clock text changes in place. A thumb held across a second boundary
-    // must still be able to send the flower to a friend.
+    // must still be able to pass to a friend.
     const label='<span>'+icon+'</span><span><strong>'+title+'</strong>'+(text?'<small>'+text+'</small>':'')+'</span>'
     fill(this.strip,btn('menu',label+(clock?'<time></time>':''),'hike-now','同行 · '+title)+
-      (signal?btn('party-signal',ico('send')+'传花讯<kbd>↵</kbd>','hike-signal'):''))
+      (signal?btn('party-signal',ico('send')+(s.kind==='disc'?'抛盘':'传花讯')+'<kbd>↵</kbd>','hike-signal'):''))
     const time=this.strip.querySelector('time')
     if(time&&time.textContent!==clock)time.textContent=clock
   }

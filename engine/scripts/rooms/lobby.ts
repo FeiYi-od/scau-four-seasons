@@ -78,7 +78,9 @@ export class RoomLobby {
     const sport = state.game?.sport
     this.activity = sport === 'badminton' || sport === 'football' ? sport : state.offer ? 'offer' : 'idle'
     const lobby: Lobby = {
-      ...(party&&{party}),
+      // A v1 party reader rejects unknown party kinds. Keep its roaming
+      // and lobby deltas intact by using a negotiated sibling field.
+      ...(party?.kind==='disc'?{disc:party}:party&&{party}),
       ...(this.capacity!==6 && {capacity:this.capacity}),
       title: this.title, topic: this.topic, open: !!this.publicId, owner: this.owner, locked: this.locked
     }
@@ -88,6 +90,7 @@ export class RoomLobby {
     if (!this.publicId || !online) return
     // Explicit public projection only. Do not spread the frame, client state or private room here.
     return {...(this.capacity!==6 && {capacity:this.capacity}), id: this.publicId, title: this.title, topic: this.topic, seats, online,
-      ...(this.outing&&{outing:this.outing}), ...(this.seeking&&{seeking:true as const}), activity: this.activity, locked: this.locked}
+      ...(this.outing==='disc'?{disc:this.seeking?'offer' as const:'live' as const}:
+        this.outing&&{outing:this.outing,...this.seeking&&{seeking:true as const}}), activity: this.activity, locked: this.locked}
   }
 }

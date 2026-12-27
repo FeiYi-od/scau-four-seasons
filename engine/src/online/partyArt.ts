@@ -26,7 +26,44 @@ const leaf='<path d="M0 0Q20-28 52-16Q31 4 0 0" fill="#1d6256"/><path d="M2-1Q24
 const fruit='<path d="M1-14L9-36" fill="none" stroke="#552c24" stroke-width="3"/><g transform="translate(7 -28) scale(.57 .62)">'+leaf+'</g>'+berry
 export const flowerIcon=(i:number)=>'<svg aria-hidden="true" viewBox="-30 -30 60 60">'+flowers[i]+'</svg>'
 export const fruitIcon='<svg aria-hidden="true" viewBox="-28 -40 68 68">'+fruit+'</svg>'
-const scenery:Record<Outing,string>={
+// A stamped enamel disc with the five-petal mark of a kapok flower.
+const glider='<g transform="rotate(-17)">'+
+  '<ellipse cy="5" rx="47" ry="15" fill="#b93625"/><ellipse rx="47" ry="15" fill="#ff7135"/>'+
+  '<ellipse rx="39" ry="11" fill="#fa502a" stroke="#fff3b7" stroke-width="3.4"/>'+
+  '<g transform="scale(.75 .24)" fill="#fff4be">'+Array.from({length:5},(_,i)=>
+    '<ellipse cy="-11" rx="7" ry="13" transform="rotate('+i*72+')"/>').join('')+'</g>'+
+  '<path d="M-29 10Q-12 16 12 14" fill="none" stroke="#ffc263" stroke-width="2.5" stroke-linecap="round"/></g>'
+export const discIcon='<svg aria-hidden="true" viewBox="-53 -50 106 100">'+
+  '<path d="M-45 1L-10-28M-47 21L-6-14" stroke="#fff6b4" stroke-width="4" stroke-linecap="round"/>'+glider+'</svg>'
+export type Print=Outing|'bird'|'ball'|'takeaway'
+const scenery:Record<Print,string>={
+  bird:'<path d="M0 0h156v80H0z" fill="#5691ce"/><circle cx="33" cy="23" r="15" fill="#fff1ad"/>'+
+    '<path d="M0 54l55-14 30 4 71-19v55H0z" fill="#11526e"/>'+
+    '<path d="M0 58h156v20H0z" fill="#37b394"/><path d="M0 70l90-11m34 0 24 19" stroke="#ffefa5" stroke-width="4"/>'+
+    '<path d="M0 33l156 22M0 40l156 22" stroke="#e7f1f2" stroke-width="2" opacity=".65"/>'+
+    '<g transform="translate(68 50) rotate(53)"><path d="M-14 0l-12-45 10-10 8 4 8-6 9 7 7-3 10 8-12 45Z" fill="#fff8da"/>'+
+    '<path d="M-16-53 -8-8M0-57V-8M17-53 8-8M-22-33H22" stroke="#9bc6c9" fill="none" stroke-width="3"/>'+
+    '<path d="M-15-6H15V3a15 15 0 0 1-30 0Z" fill="#fff9ee"/><path d="M-16-9H16v8h-32Z" fill="#f04433"/></g>'+
+    '<path d="M22 63l19-5M30 51l10-3" fill="none" stroke="#ffe075" stroke-width="3"/>',
+  ball:'<path d="M0 0h156v78H0z" fill="#8dd5da"/><path d="m0 37 32-19 49 12 27-13 48 16V60H0Z" fill="#197061"/>'+
+    '<path d="M0 39h156v39H0z" fill="#82c74b"/><path d="M0 44l43 1-36 33H0zm74-2h28l32 36H52z" fill="#55af4d"/>'+
+    '<path fill="none" d="M15 46V15h62v31M0 62h156M109 45l28 33" stroke="#fffadb" stroke-width="4"/>'+
+    '<circle cx="89" cy="40" r="33" fill="#fff6d4"/><path fill="#163c46" d="m77 34 14-8 13 11-5 16-18-1Zm8-26 12 7 7-4-12-5Zm-28 26 10-5 3-11-11 7Zm58-13-2 11 9 7-3-14ZM60 54l11 3 3 12-11-8Zm41 17 8-15 9-1-9 12Z"/>'+
+    '<path fill="none" d="m92 31 4-17m5 24 14-8M80 36l-15-9m18 23-14 9m27-9 14 8" stroke="#163c46" stroke-width="2.8"/>',
+  takeaway:'<path d="M0 0h156v78H0z" fill="#f7c869"/><path d="M0 8l70-8h86v23H0Z" fill="#ef7343"/>'+
+    '<path d="M0 0h22l-6 22H0zm41 0h21l-2 22H37zm41 0h20l3 22H81zm39 0h21l8 22h-23Z" fill="#fff1ce"/>'+
+    '<path d="M0 52l156-16v42H0Z" fill="#276c68"/>'+
+    '<g transform="rotate(-8 80 40)"><path d="M56 27q1-21 22-21t22 21" fill="none" stroke="#903a2a" stroke-width="7"/>'+
+    '<path d="M40 25h79l-5 45H45Z" fill="#fff0c6"/><path d="M36 24h86v11H36Zm8 26h71v9H44Z" fill="#d73826"/>'+
+    '<circle cx="80" cy="50" r="16" fill="#ff7844"/><path d="M69 49h22a11 11 0 0 1-22 0M75 47l7-9m0 9 7-9" stroke="#fff2bd" stroke-width="2.6" fill="#fff2bd"/></g>',
+  disc:'<path fill="#71c8cd" d="M0 0h156v96H0z"/><circle cx="38" cy="28" r="19" fill="#ffeca6"/>'+
+    '<path fill="#bcf3e4" d="M0 27l12-3 46 2-34 3H0zm29-13 25-4 25 2zm53 9 35-6 39 4z"/>'+
+    '<path fill="#259790" d="M0 43l34-10 14 6 24-8 49 11 35-18v50H0z"/>'+
+    '<path fill="#135a59" d="M0 43l16-4 45 10 45-10 50-2v20H0z"/>'+
+    '<path fill="#44b8bc" d="M0 53h156v43H0z"/><path fill="#fff2bd" d="M12 56h46l-22 2zm12 6h44l-32 2zm53-4h55l-37 2z"/>'+
+    '<path fill="#135a59" d="m0 57 51 9 51 6 54-14v38H0z"/><path fill="#b4d765" d="M0 63l58 6 72 9H0z"/>'+
+    '<path d="M9 56Q31 48 52 33M24 59L58 44M58 27L69 17" fill="none" stroke="#fff9dd" stroke-width="3.5" stroke-linecap="round"/>'+
+    '<g transform="translate(93 31) scale(1.08 1.05)">'+glider+'</g>',
   bloom:'<path fill="#80caba" d="M0 0h156v96H0z"/><circle cx="47" cy="26" r="18" fill="#fff0aa"/>'+
     '<path fill="#deefd0" d="m0 22 28-3 51 2-32 3-47 1Zm54 10 64-4v4z"/>'+
     '<path fill="#438f88" d="M0 31Q13 25 39 39L59 34L69 36L105 18L156 25V65H0Z"/>'+
@@ -52,4 +89,4 @@ const scenery:Record<Outing,string>={
     '<circle cx="13" cy="10" r="5.7" fill="#f57055"/><circle cx="13" cy="24" r="5.7" fill="#fcbe4d"/><circle cx="13" cy="38" r="7" fill="#8afd9f"/></g>'+
     '<path d="M8 5Q34 24 91 4" fill="none" stroke="#143546" stroke-width="2"/><path d="M13 8l5 17 10-13Z" fill="#ff7357"/><path d="M32 12l7 16 8-15ZM65 11l10 13 4-17Z" fill="#f9db6c"/><path d="M49 13l9 14 6-16Z" fill="#227b72"/>'
 }
-export const printArt=(kind:Outing)=>'<svg class="outing-print" viewBox="0 0 156 78" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+scenery[kind]+'</svg>'
+export const printArt=(kind:Print)=>'<svg class="outing-print" viewBox="0 0 156 78" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+scenery[kind]+'</svg>'

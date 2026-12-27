@@ -59,7 +59,28 @@
 .wl-shade{position:absolute;inset:0;z-index:-1;pointer-events:none}
 #wl-room-name .wl-meta button{margin-left:1em}
 #wl-room-name .wl-meta h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#wl-outings{display:grid}
+#wl-panel:is([data-page=games],[data-page=crew],[data-page=rules]) .wl-head{display:none}
+.wl-games-head{display:flex;align-items:center;justify-content:space-between;gap:.8em}
+#wl-shelves{display:flex;gap:clamp(6px,1.18vw,18px);align-items:center}
+#wl-panel #wl-shelves button{
+  position:relative;min-width:48px;min-height:44px;background:none;box-shadow:none;color:var(--quiet);
+  font-size:1.02em;font-weight:560;padding:0 .38em
+}
+#wl-panel #wl-shelves button:is(:hover,[aria-pressed=true]){color:var(--accent)}
+#wl-shelves [aria-pressed=true]:after{
+  content:"";position:absolute;inset:auto 18% 3px;height:3px;transform:skew(-22deg);background:currentColor
+}
+#wl-outings,#wl-campus{display:grid;gap:clamp(3px,.54vh,7px)}
+#wl-panel .wl-page[data-sheet=games] .wl-option{
+  min-height:clamp(54px,7.85vh,76px);padding-inline:.73em;gap:.8em;
+  box-shadow:none;background-color:#102a3342
+}
+#wl-panel :is(#wl-outings,#wl-campus) .wl-option .outing-print{
+  width:clamp(50px,17%,80px);height:auto;aspect-ratio:2;flex:none;border-radius:4px
+}
+#wl-panel :is(#wl-outings,#wl-campus) .wl-option small{margin-left:auto;white-space:nowrap}
+#wl-panel #wl-campus .wl-option.current,#wl-panel #wl-outings .wl-option.current{background-color:var(--accent)}
+#wl-panel #wl-shelves button:focus-visible{outline-offset:-1px}
 #wl-panel .wl-op{display:flex;align-items:center;gap:.75em;min-height:54px;margin-top:.48em}
 #wl-panel .wl-op div{flex:1}
 #wl-panel .wl-op small,#wl-panel .wl-op strong{display:block}
@@ -153,8 +174,8 @@
     width:min(510px,calc(100% - var(--rail-gap) * 2));margin:0 auto max(12px,env(safe-area-inset-bottom));
     max-height:calc(100% - max(6vh,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)))
   }
-  #wl-glass:has([data-page=connection],[data-page=share],[data-page=games],[data-page=crew],[data-page=public],[data-page=manage]){--rail:100%}
-  #wl-glass:has([data-page=connection],[data-page=share],[data-page=games],[data-page=crew],[data-page=public],[data-page=manage]):before{
+  #wl-glass:has([data-page=connection],[data-page=share],[data-page=crew],[data-page=public],[data-page=manage]){--rail:100%}
+  #wl-glass:has([data-page=connection],[data-page=share],[data-page=crew],[data-page=public],[data-page=manage]):before{
     background:linear-gradient(0deg,#04151bfe,#071d29eb 55%,#0a2330ba 75%,transparent)
   }
   #wl-panel .wl-option{min-height:clamp(47px,6.7vh,66px);font-size:16px;gap:.65em}
@@ -195,8 +216,11 @@
   #wl-panel #wl-controls .wl-nav,#wl-controls p{margin-block:.4em}
   #wl-panel:is([data-page=games],[data-page=crew],[data-page=share],[data-page=public],[data-page=connection],[data-page=manage],[data-page=rules]) .wl-head{display:none}
 }
+@media(orientation:landscape) and (max-height:480px){
+  #wl-panel .wl-page[data-sheet=games] .wl-option{min-height:clamp(44px,12.4vh,56px);gap:.64em}
+  #wl-panel :is(#wl-outings,#wl-campus) .wl-option .outing-print{width:48px}
+}
 @media(orientation:landscape) and (max-height:369px){
-  #wl-panel .wl-page[data-sheet=games] .wl-option{min-height:38px}
   #wl-panel .wl-page[data-sheet=games] .wl-op{min-height:42px;margin-top:3px}
   #wl-panel .wl-page[data-sheet=games] .wl-op small{display:none}
   #wl-panel .wl-page[data-sheet=games] h2{font-size:21px}

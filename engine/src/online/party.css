@@ -6,9 +6,10 @@
 #wl-panel[data-page=room]:has(#wl-bulletin [data-wl=resume-party]) .wl-foot [data-wl=back]{display:none}
 #wl-panel .outing-title h2{font-size:clamp(20px,1.95vw,32px);letter-spacing:.04em;line-height:1.46}
 #wl-panel .outing-title small{font-size:.94em;color:var(--pale)}
-:is(#wl-brief,#wl-bulletin) h3{font-size:1.32em;color:var(--pale);margin-top:.8em}
 :is(#wl-brief,#wl-bulletin) ol{padding:0;margin:.55em 0 0}
 :is(#wl-brief,#wl-bulletin) li{display:flex;gap:1em;align-items:center;justify-content:space-between;min-height:2.4em;border-bottom:1px solid var(--rule)}
+:is(#wl-brief,#wl-bulletin) li span{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:is(#wl-brief,#wl-bulletin) li b{flex:none;font-weight:620;font-variant-numeric:tabular-nums}
 :is(#wl-brief,#wl-bulletin) p{margin-top:.7em;color:var(--paper)}
 :is(#wl-brief,#wl-bulletin) p.outing-rule{color:var(--quiet);font-size:1.08em;line-height:1.7;text-wrap:pretty}
 :is(#wl-brief,#wl-bulletin) .outing-intents{margin-top:1.25em}
@@ -23,6 +24,29 @@
   #wl-panel .outing-intents{margin-top:.65em}
   #wl-panel .outing-rule,#wl-panel #wl-bulletin p{font-size:14px;line-height:1.5}
   #wl-panel .outing-intents button{padding-inline:.5em;font-size:13px}
+}
+
+/* A six-person result needs three lines on short screens. Keep the
+ * actions inside the viewport, also on a phone held sideways. */
+@media(orientation:landscape) and (max-height:580px){
+  #wl-glass:has([data-page=room] #wl-bulletin ol li:nth-child(4)){--rail:min(84vw,570px)}
+  #wl-bulletin ol:has(li:nth-child(4)){display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:0 1.5em}
+  #wl-bulletin ol:has(li:nth-child(4)) li{min-height:clamp(33px,10.45vh,46px);gap:.6em;font-size:14px}
+  #wl-bulletin:has(ol) .outing-title{padding-bottom:.38em}
+  #wl-bulletin:has(ol) .outing-title svg.outing-print{max-width:86px}
+  #wl-bulletin:has(ol) ol{margin-top:.54em}
+  #wl-bulletin:has(ol) h2{color:var(--pale);letter-spacing:.02em;line-height:1.3}
+}
+@media(orientation:landscape) and (max-height:360px){
+  #wl-bulletin:has(ol) .outing-intents{margin-top:.58em}
+  #wl-bulletin:has(ol) li{min-height:33px}
+  #wl-bulletin ol:has(li:nth-child(4)){column-gap:1.1em}
+  #wl-bulletin ol:has(li:nth-child(4)) li{gap:.36em}
+}
+@media(orientation:portrait){
+  #wl-glass:has([data-page=room] #wl-bulletin ol):before{
+    background:linear-gradient(0deg,#04151bfe,#071d29ec 40%,#0a2330b8 67%,transparent)
+  }
 }
 
 /* Reuse the campus compass edge. No centre banner for invitations or wins. */
@@ -46,7 +70,7 @@
 #wl-strip strong{display:block;color:var(--hue);max-width:11em;overflow:hidden;text-overflow:ellipsis}
 #wl-strip small{display:block;font-size:11px;margin-top:2px;color:#e1eee6}
 #wl-strip time{margin-left:auto;font-size:13px;font-weight:620;font-variant-numeric:tabular-nums}
-#wl-bulletin h3 .petals{float:right;display:flex;gap:3px;align-items:center;height:1.4em}
+#wl-bulletin>.petals{display:flex;gap:5px;align-items:center;height:1.4em;margin-top:.5em}
 #wl-bulletin .petals svg{width:1.14em;height:1.14em}
 #wl-strip .petals{display:inline-flex;gap:2px;vertical-align:middle;height:13px;align-items:center}
 #wushan-link #wl-strip .petals svg{width:13px;height:13px}
@@ -60,6 +84,11 @@
 }
 .hike-pin>svg{width:21px;height:21px;color:var(--field-sun);flex:none}
 .hike-pin:has(>svg:only-child){padding:5px;border-radius:50%}
+.hike-pin:has(.disc-arrow):after{display:none}
+.hike-pin:has(.disc-arrow){box-shadow:0 0 0 1px #ffdf8552}
+.hike-pin:has(.disc-arrow) .disc-arrow{width:21px;height:21px}
+.hike-pin[data-edge=left] .disc-arrow{transform:rotate(180deg)}
+.hike-pin[data-edge=""] .disc-arrow{transform:rotate(90deg)}
 .hike-pin span{max-width:10em;overflow:hidden;text-overflow:ellipsis}
 .hike-pin:after{content:"";position:absolute;width:0;height:0;border:5px solid transparent;left:50%;top:100%;margin-left:-5px;border-top-color:var(--field-sun)}
 .hike-pin[data-edge=left]:after{left:-5px;top:50%;margin-top:-5px;border-color:transparent var(--field-sun) transparent transparent}

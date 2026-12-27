@@ -6,6 +6,8 @@ import football from '../../content/packs/campus.football.json' with {type:'json
 import {attire,basePortrait,dyes,isPortraitPatch,looks,resolvePortrait,styles,type Portrait} from '../content/portrait'
 import type {Vec} from '../content/schema'
 import {clamp,look,wave} from '../kernel/math'
+import {discMotion} from './discMotion'
+import type {Party} from './party'
 import {roomDelayMs} from './timeline'
 import {blendCue,type BodyCue} from './cue'
 import {HZ} from '../kernel/protocol'
@@ -369,7 +371,7 @@ function visitor(models:Models,compact:boolean,id:string,loan:()=>ReturnType<typ
     root.userData.stature=who.height
     fitted=who
   },
-  update(m:Motion,row:RoomActor,now:number,d:number,slot:number,ridePose?:RidePose){
+  update(m:Motion,row:RoomActor,now:number,d:number,slot:number,ridePose?:RidePose,reach?:AvatarFrame['reach']){
     const who=fitted!
     const sports=row.mode==='badminton'
     const next=sports?'court':who.attire==='authored'?'home':who.attire
@@ -403,6 +405,7 @@ function visitor(models:Models,compact:boolean,id:string,loan:()=>ReturnType<typ
     root.rotation.set(seat?.pitch??0,seat?.yaw??m.yaw,seat?.roll??0,'YXZ')
     if(!frame)return
     if(seat)frame.yaw=seat.yaw
+    if(reach)frame.reach=reach
     if(!contacts||!m.cue||row.mode!=='foot'||row.parcel||d>25||!contacts(avatar,frame,m.cue,who.bodyFrame))avatar.update(frame)
     if(tool&&sports){
       // Keep the string bed facing the net, independently of wrist roll.
@@ -451,6 +454,8 @@ function player(id:string,peer:Peer,m:Motion,match:Participant['match'],ball?:Ve
  * Parent must be an untransformed layer in campus world coordinates. */
 export class PeerView{
   hideLabels?:readonly string[]
+  relay?:Party
+  relayTick=0
   private readonly layer=new T.Scene()
   private readonly peers=new Map<string,Peer>()
   private readonly eye=new T.Vector3()
@@ -576,7 +581,8 @@ export class PeerView{
       const m=peer.track.sample(nowMs),row=peer.track.actor
       const d=Math.hypot(m.p[0]-eye.x,m.p[1]+1.3-eye.y,m.p[2]-eye.z)
       const football=row.mode==='football'
-      const range=football?132:this.compact?39:65
+      // Only the current relay participants need to see the opposite bank.
+      const range=football?132:this.relay?.players.includes(id)?92:this.compact?39:65
       const absent=row.mode===hiddenSport||d>range+(peer.admitted?4:0)||d<.38
       // Keep nearby shadow casters, both sports and hand-off sockets active.
       // A broad margin warms arrivals just before they cross the screen edge.
@@ -651,7 +657,8 @@ export class PeerView{
         if(!behind){
           if(!peer.body.root.parent)this.layer.add(peer.body.root)
           peer.body.root.visible=true
-          seatedHead=peer.body.update(m,row,nowMs,d,peer.slot,ridePose)
+          const reach=this.relay?discMotion(this.relay,id,m.p,this.relayTick):undefined
+          seatedHead=peer.body.update(m,row,nowMs,d,peer.slot,ridePose,reach)
         }
       }
       if(!peer.admitted){spare=false;peer.admitted=true}

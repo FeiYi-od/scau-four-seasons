@@ -1,10 +1,13 @@
 // SPDX-License-Identifier: MIT
 import type {Vec} from '../content/schema'
 import type {RoomActor} from './types'
+import {discStart,discGoal,validRelay,type Relay} from './disc'
 
 /** One opt-in game in the existing campus. The arrival lanes, flower beds and
  * finish line are local definitions. A server cannot supply a visit position. */
 export const outings={
+  disc:{title:'湖畔飞盘',place:'鄱阳湖',time:75,style:'合作',id:'district.poyang.court',
+    point:[-324.9,-11.03,401.55] as Vec,rule:'隔湖传盘，合力接住六次。金圈对准同伴时会变绿，抛盘定点，跑进圈里自动接住。'},
   bloom:{title:'湖畔寻花',place:'鄱阳湖',time:100,style:'合作',id:'district.poyang.south',
     point:[-323.01,-11.14,432.27] as Vec,rule:'轮流传花讯。认花人和至少一位同伴站进同一个花圈，沿湖集齐四枚花印。'},
   fruit:{title:'烫手荔枝',place:'六一运动场',time:36,style:'追逐',id:'liuyi.kickoff',
@@ -30,6 +33,7 @@ export const tagRange=2.25
 export const pulses=[14,12,10]
 export const horizontal=(a:Vec,b:Vec)=>Math.hypot(a[0]-b[0],a[2]-b[2])
 export function startingSpot(kind:Outing,i:number,n:number){
+  if(kind==='disc')return discStart(i)
   const seat=i-(n-1)/2
   if(kind==='still'){
     const [x,y,z]=outings.still.point
@@ -49,6 +53,7 @@ export function atStart(a:RoomActor,s:Party){
 }
 export type PartyInput={op:'party';act:'ask';kind:Outing}|
   {op:'party';act:'join'|'drop'|'here'|'again';key:number}|
+  {op:'party';act:'toss';key:number;turn:number}|
   {op:'party';act:'signal';key:number;stage:number}
 export type Phase='offer'|'gather'|'count'|'live'|'over'
 export type Party={
@@ -57,6 +62,7 @@ export type Party={
   // All time values are absolute room ticks. No clock or changing positions
   // are repeated in the room metadata while someone is running.
   next?:number;carrier?:number;safe?:number;outside?:number[]
+  relay?:Relay
   seed:number;called?:boolean;back?:(number|null)[]
 }
 const integer=(n:unknown,min=0,max=Number.MAX_SAFE_INTEGER)=>Number.isSafeInteger(n)&&Number(n)>=min&&Number(n)<=max
@@ -65,6 +71,7 @@ export function partyInput(v:Record<string,unknown>):v is Record<string,unknown>
   const n=Object.keys(v).length
   if(v.act==='ask')return n===3&&isOuting(v.kind)
   if(!integer(v.key,1))return false
+  if(v.act==='toss')return n===4&&integer(v.turn,0,128)
   return v.act==='signal'?n===4&&integer(v.stage,0,beds.length-1):
     n===3&&['join','drop','again','here'].includes(v.act as string)
 }
@@ -83,6 +90,8 @@ export function validParty(s:any):s is Party{
   if(s.carrier!==undefined&&!integer(s.carrier,0,n-1))return false
   if(s.outside!==undefined&&(!Array.isArray(s.outside)||s.outside.length!==n||!Array.from(s.outside).every(x=>integer(x))))return false
   if(s.back!==undefined&&(!Array.isArray(s.back)||s.back.length!==n||!Array.from(s.back).every(x=>x===null||integer(x,0,lengthM*10))))return false
+  if(!validRelay(s))return false
+  if(s.kind==='disc')return true
   if(s.kind==='bloom')return s.stage<=beds.length&&(s.phase!=='live'||s.stage<beds.length)
   if(s.kind==='fruit'&&s.stage>pulses.length)return false
   if(s.phase!=='live')return true
@@ -96,6 +105,7 @@ export const trafficLight=(s:Party)=>(['go','slow','stop'] as const)[s.stage%3]
 export const progress=(p:Vec)=>p[0]-outings.still.point[0]
 export const validLane=(p:Vec)=>Math.abs(p[2]-outings.still.point[2])<=8&&Math.abs(p[1]-outings.still.point[1])<1.65
 export function winners(s:Party){
+  if(s.kind==='disc')return s.stage===discGoal?s.players:[]
   if(s.kind==='bloom')return s.stage===beds.length?s.players:[]
   const best=s.kind==='fruit'?Math.min(...s.score):1
   return s.players.filter((_,i)=>s.score[i]===best)

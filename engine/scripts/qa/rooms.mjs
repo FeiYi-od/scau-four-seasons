@@ -44,6 +44,10 @@ const click=async(p,s)=>{
    ['pair','duel','drill'].includes(s)?['games','court-ball']:
    s==='wave'?['crew']:s==='west'&&!await button(p,s).count()?['games']:[]
  for(const key of [...path,s]){
+   if(['court-bird','court-ball','west'].includes(key)&&!await button(p,key).count()&&await button(p,'shelf-campus').count()){
+     const tab=button(p,'shelf-campus')
+     if(p===b)await tab.tap();else await tab.click()
+   }
    const element=button(p,key)
    if(p===b)await element.tap({timeout:6500});else await element.click({timeout:6500})
  }
@@ -144,9 +148,10 @@ try{
  await tile.click({timeout:4000})
  await wait(a,'x.visible',3000)
  await shot(a,'01-invite')
- if(fieldMode==='party'){
-  const {party}=await import('./room-party.mjs')
-  await party({a,url,openPage,openRoom,click,shot,wait,state,leave,log,metrics})
+ if(fieldMode==='party'||fieldMode==='lake'){
+  const {party,lake}=await import('./room-party.mjs')
+  const run=fieldMode==='lake'?lake:party
+  await run({a,url,openPage,openRoom,click,shot,wait,state,leave,log,metrics})
  }else if(fieldMode==='conversation'){
   await conversation({a,url,openPage,openRoom,click,shot,wait,state,quitMatch,leave,log})
  }else if(fieldMode==='journey'){

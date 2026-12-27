@@ -62,6 +62,8 @@ export interface AvatarFrame {
   badminton?:BadmintonPose
   /** Grip a light prop during locomotion without enabling its swing pose. */
   propGrip?:{left?:number;right?:number;clearance?:number}
+  /** Shoulder-relative wrist goals for a lightweight hand-off without a world body. */
+  reach?:Partial<Record<'L'|'R',{x:number;y:number;z:number;weight:number;curl:number}>>
   line?:LineTarget
   flight?:AirMotion
   /** The simulation tick is held by an overlay, including a full-screen map. */
@@ -1798,6 +1800,14 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       }
       // When pointing down, bring the elbow up behind the wrist.
       if(split&&s===primary)pole.y+=split*1.12*clamp(-aim.y)
+      const targetArm=action==='free'&&!melee&&!f.handset&&!cast&&!grasp&&!tool&&!swim&&!release&&!f.badminton?f.reach?.[k]:undefined
+      if(targetArm){
+        const {x,y,z,weight}=targetArm
+        const delta=v(x,y,z).clampLength(0,(sizes.arm+sizes.sleeve)*.97)
+        wrist.lerp(delta.add(shoulder),weight)
+        pole.lerp(v(s*.71,-.89,.16),weight)
+        handPose.slerp(pointAt(v(-s*.32,-.08,-.94),v(.94,0,-s*.32)),weight)
+      }
       const guide=bend[handIndex]
       if(melee)combat.carryArm(k,shoulder,wrist,pole,handPose)
       if(!(grasp||release||opening||rolling||exit.balance||cast||f.flight||water.arms>.01||car||lifting))guide.set(0,0,0)
@@ -1863,6 +1873,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
         grasp?gripCurl*handling.reach-.152*Math.sin(Math.PI*handling.reach):restingCurl
       if(tool)curl=socketFit?.shape==='support'?.24:socketFit?.84*handling.reach:f.badminton?.serving?.17:restingCurl
       if(seat&&(f.passengerHands==='lap'||bin))curl=-.04
+      if(targetArm)curl+=(targetArm.curl-curl)*targetArm.weight
       if(heldLight)curl+=(.89-curl)*heldLight
       if(handoff)curl=passing.fingers(restingCurl,curl)
       if(refill)curl+=(supply.curl-curl)*refill

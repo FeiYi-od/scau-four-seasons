@@ -10,6 +10,7 @@ export const isTopic=(x:unknown):x is Topic=>typeof x==='string'&&Object.hasOwn(
 const title=(v:unknown)=>typeof v==='string'&&v.length>0&&v.length<42&&!/[\u0000-\u001f\u007f]/.test(v)
 const capacity=(n:unknown)=>n===undefined||typeof n==='number'&&Number.isInteger(n)&&n>=2&&n<=6
 export function isLobby(v:any):v is Lobby{
+  if(v?.disc!==undefined&&(v.party!==undefined||v.disc?.kind!=='disc'||!validParty(v.disc)))return false
   return v&&(v.party===undefined||validParty(v.party))&&capacity(v.capacity)&&title(v.title)&&isTopic(v.topic)&&typeof v.open==='boolean'&&typeof v.locked==='boolean'&&
     typeof v.owner==='string'&&/^p[0-9a-z]{1,16}$/.test(v.owner)
 }
@@ -21,8 +22,10 @@ export function parseListings(raw:unknown):Listing[]|undefined{
     if(!row||row.seeking!==undefined&&(row.seeking!==true||!row.outing)||row.outing!==undefined&&!isOuting(row.outing)||typeof row.id!=='string'||!/^[a-zA-Z0-9_-]{16}$/.test(row.id)||seen.has(row.id)||!title(row.title)||
        !isTopic(row.topic)||typeof row.locked!=='boolean'||!['idle','offer','badminton','football'].includes(row.activity)||
        !Number.isInteger(row.seats)||!Number.isInteger(row.online)||row.online<1||row.online>row.seats||!capacity(row.capacity)||row.seats>(row.capacity??6))return
+    if(row.disc!==undefined&&(row.outing!==undefined||row.seeking!==undefined||row.disc!=='live'&&row.disc!=='offer'))return
     const {id,title:name,topic,seats,online,activity,locked}=row
-    list.push({id,title:name,topic,seats,online,activity,locked,...(row.outing&&{outing:row.outing}),...(row.seeking&&{seeking:true as const}),...(row.capacity&&{capacity:row.capacity})})
+    const outing=row.disc?'disc':row.outing,seeking=row.disc==='offer'||row.seeking
+    list.push({id,title:name,topic,seats,online,activity,locked,...(outing&&{outing}),...(seeking&&{seeking:true as const}),...(row.capacity&&{capacity:row.capacity})})
     seen.add(row.id)
   }
   return list

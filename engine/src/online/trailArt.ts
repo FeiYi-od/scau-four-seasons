@@ -2,6 +2,7 @@
 import * as T from 'three'
 import type {Vec} from '../content/schema'
 import {beds,blossom,bloomRadius,finishX,grove,leader,outings,radius,target,trafficLight,type Party} from './party'
+import {DiscArt} from './discArt'
 import {shades} from './partyArt'
 
 const sun='#ffda79'
@@ -90,16 +91,18 @@ function footprints(){
 export class TrailArt{
   private root=new T.Group()
   private key=''
+  private disc?:DiscArt
   private berry?:T.Group
   private shoes?:T.Group
   private lights:T.Mesh<T.CircleGeometry,T.MeshBasicMaterial>[]=[]
   private stripe?:T.Mesh<T.BoxGeometry,T.MeshBasicMaterial>
   constructor(private scene:T.Scene){}
-  render(s:Party,seat:number,carrier:Vec|undefined,now:number,me:Vec){
+  render(s:Party,seat:number,carrier:Vec|undefined,now:number,me:Vec,tick=s.at,palm?:T.Vector3,other?:Vec){
     const key=[s.key,s.kind,s.kind==='bloom'?s.stage+':'+!!s.called:'',seat].join('.')
     if(this.key!==key){
       this.clear();this.key=key
-      if(s.kind==='bloom'){
+      if(s.kind==='disc')this.disc=new DiscArt(this.root)
+      else if(s.kind==='bloom'){
         if(leader(s)!==seat)beds[s.stage].forEach((p,i)=>{
           if(!s.called||i===target(s))ring(this.root,p,bloomRadius,shades[blossom(s,i)],[.217,.298,.142,.095][s.stage])
         })
@@ -125,6 +128,7 @@ export class TrailArt{
       this.scene.add(this.root)
     }
     this.root.visible=true
+    if(this.disc&&carrier)this.disc.draw(s,seat,carrier,me,tick,palm,other)
     if(this.berry){
       this.berry.visible=!!carrier
       if(carrier){
@@ -152,6 +156,6 @@ export class TrailArt{
       if(el instanceof T.InstancedMesh)el.dispose()
       if(el instanceof T.Mesh){el.geometry.dispose();el.material.dispose()}
     })
-    this.root.clear();this.berry=this.stripe=this.shoes=undefined;this.lights=[]
+    this.root.clear();this.disc=undefined;this.berry=this.stripe=this.shoes=undefined;this.lights=[]
   }
 }

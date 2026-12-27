@@ -4,6 +4,9 @@ import type {View} from '../view/scene'
 import type {Assets} from '../app/assets'
 import type {Vec} from '../content/schema'
 import {shuttlecock,mat,posts,net} from '../view/badmintonKit'
+import {discMotion} from './discMotion'
+import {RATE} from './types'
+import {palmOffset} from '../view/avatar/palms'
 import {football} from '../view/art/football'
 import {clamp} from '../kernel/math'
 import {PeerMotion,PeerView,shuttleUniform} from './peers'
@@ -81,6 +84,14 @@ export class RoomStage{
   private anchor=new PeerMotion()
   private samples:Sample[]=[]
   private self=''
+  private received=0
+  private get flightTick(){
+    return (this.f?.tick??0)+RATE*clamp((performance.now()-this.received)/1000,0,.1)
+  }
+  get reach(){
+    const s=this.peers.relay
+    if(s&&!this.view.phone)return discMotion(s,this.self,this.view.w.actor.p,this.flightTick)
+  }
   private tracking=false
   private spectator=false
   set watching(value:boolean){
@@ -107,7 +118,7 @@ export class RoomStage{
   get pitchCamera(){return !!(this.local||this.spectator)&&this.visibleGame?.sport==='football'}
   // The local campus body can stand still while a match or a remote
   // vehicle is moving. Software WebGL must keep submitting those frames.
-  get moving(){return !!this.visibleGame||!!this.f?.vehicles?.length}
+  get moving(){return !!this.visibleGame||!!this.f?.vehicles?.length||!!this.peers.relay}
   get resident(){
     const c=this.citizen
     if(!c)return
@@ -147,7 +158,7 @@ export class RoomStage{
     this.uniform?.dispose();this.uniform=undefined
   }
   push(f:RoomFrame,id:string,now:number){
-    this.self=id
+    this.self=id;this.received=now
     const g=f.game
     for(const e of f.events){
       if(e.id<=this.called)continue
@@ -178,6 +189,7 @@ export class RoomStage{
     }
     const party=f.lobby?.party
     this.peers.hideLabels=party&&party.phase!=='offer'&&party.phase!=='over'&&party.players.includes(id)?party.players:undefined
+    this.peers.relay=party?.kind==='disc'&&party.phase==='live'&&this.peers.hideLabels?party:undefined
     this.peers.push(people,at,joining)
     if(this.local)this.anchor.push(this.local,at)
     if(g){
@@ -282,8 +294,16 @@ export class RoomStage{
         }
       }
     }
+    if(this.peers.relay)this.peers.relayTick=this.flightTick
     this.peers.update(now,cam,g?this.ball.toArray():undefined,me?.id,g?undefined:this.f?.game?.sport,this.rides?.pose)
     this.serveLunch(now)
+  }
+  grip(id:string,out:T.Vector3){
+    if(id!==this.self)return this.peers.palm(id,out)
+    const body=this.view.activePlayer
+    if(!body.root.visible)return false
+    body.rig.handR.localToWorld(palmOffset(.012,1,'wrap',out))
+    return true
   }
   private serveLunch(now:number){
     const p=this.f?.parcel

@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {outings} from './party'
+import {discIcon} from './partyArt'
 import {esc,ico} from '../ui/icons'
 import {canJoin,chooseRooms,isTopic,playing,quickSeat,queryRooms,topicNames,topics,type Filter} from './directory'
 import {btn,fill,pictogram} from './labels'
@@ -13,7 +14,7 @@ function row(r:Listing){
   const note=r.locked?'暂停加入':!canJoin(r)?'满员':r.outing?r.seeking?'等人一起玩':'下一局加入':playing(r)?'可观战':r.activity==='offer'?'正在约球':'等朋友'
   const reserved=r.seats-r.online
   return '<button type="button" class="wl-post" data-wl="go-'+esc(r.id)+'"'+(canJoin(r)?'':' disabled')+'>'+
-    (r.outing?ico(r.outing==='bloom'?'flower':r.outing==='fruit'?'leaf':'flag'):kind==='walk'?ico('compass'):pictogram(kind))+
+    (r.outing==='disc'?discIcon:r.outing?ico(r.outing==='bloom'?'flower':r.outing==='fruit'?'leaf':'flag'):kind==='walk'?ico('compass'):pictogram(kind))+
     '<span><strong>'+esc(r.title)+'</strong><small>'+(r.outing?outings[r.outing].title:topicNames[kind])+' · '+note+'</small></span>'+
     '<span>'+r.online+' / '+(r.capacity??6)+(reserved?'<small>留位 '+reserved+'</small>':'')+'</span>'+
     (r.locked?ico('lock'):!canJoin(r)?ico('friends'):ico('more'))+'</button>'

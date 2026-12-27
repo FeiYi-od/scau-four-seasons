@@ -14,6 +14,7 @@ import {RoomPanel} from './panel'
 import {PartyTrip} from './partyClient'
 import {bearings,TrailHUD} from './trailHUD'
 import {leader} from './party'
+import {canToss} from './disc'
 import {roomOccupancy} from './labels'
 import {MatchHUD} from './match'
 import {buildDom} from './shell'
@@ -64,7 +65,7 @@ export class CampusRoom{
     this.pads=new MatchControls(this.get('move'),this.get('shots'),()=>this.controlling?this.star:undefined,value=>this.link.send(value))
     this.lounge=new RoomPanel(this.shell,this.link,()=>this.close(),admission)
     this.trip=new PartyTrip(this.link,this.lounge,w,view,()=>this.close(),()=>this.readyToTravel(),s=>this.message(s))
-    this.trail=new TrailHUD(this.get('hike'),view)
+    this.trail=new TrailHUD(this.get('hike'),view,(id,out)=>!!this.stage?.grip(id,out))
     this.match=new MatchHUD(this.shell,this.pads,view.compact)
     this.shell.classList.toggle('touch',view.compact)
     hud.controls.onRoomPad=p=>{
@@ -125,7 +126,9 @@ export class CampusRoom{
   }
   private canSignal(){
     const s=this.frame?.lobby?.party
-    return !this.panel&&this.hud.availableForInvitation&&!this.hud.inviting&&s?.kind==='bloom'&&s.phase==='live'&&
+    if(this.panel||!this.hud.availableForInvitation||this.hud.inviting)return false
+    if(s?.kind==='disc')return canToss(s,s.players.indexOf(this.link.id),this.w.actor.p,this.frame!.tick)
+    return s?.kind==='bloom'&&s.phase==='live'&&
       !s.called&&s.paused===undefined&&s.players[leader(s)]===this.link.id
   }
   private keyboard(e:KeyboardEvent){

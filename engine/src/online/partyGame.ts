@@ -1,14 +1,16 @@
 // SPDX-License-Identifier: MIT
 import type {Vec} from '../content/schema'
+import {startRelay,leaveRelay,playRelay,toss} from './disc'
 import {RATE,type RoomActor,type Say} from './types'
 import {atStart,beds,bloomRadius,grove,horizontal,leader,lengthM,outings,progress,pulses,radius,
   tagRange,target,trafficLight,validLane,type Party,type PartyInput} from './party'
 
-/** All three games read the same on-foot positions as free roaming. There
+/** All games read the same on-foot positions as free roaming. There
  * is never a second character controller, shared teleport or client score. */
 export class PartyGame{
   state?:Party
   private serial=0
+  private lastTick=0
   private held=0
   private contacts=new Set<number>()
   private feet:Vec[]=[]
@@ -45,7 +47,8 @@ export class PartyGame{
       this.previous.delete(id);this.held=0
       if(s.kind==='bloom'&&s.players[leader(s)]!==before)delete s.called
       if(s.kind==='still'&&rank)s.score=s.score.map(k=>k>rank?k-1:k)
-      if(s.carrier!==undefined){
+      if(s.kind==='disc')leaveRelay(s,i,s.paused??Math.max(this.lastTick,s.at))
+      else if(s.carrier!==undefined){
         if(s.carrier===i)s.carrier=i%s.players.length
         else if(s.carrier>i)s.carrier--
         this.resetContacts(s)
@@ -69,6 +72,7 @@ export class PartyGame{
     }
     if(!this.playing(id))return
     if(v.act==='here'&&s.phase==='gather'&&atStart(a,s)&&!s.ready.includes(id))s.ready.push(id)
+    if(v.act==='toss'&&s.kind==='disc'&&s.phase==='live')toss(s,a,v.turn,tick)
     if(v.act==='signal'&&s.phase==='live'&&s.kind==='bloom'&&v.stage===s.stage&&s.players[leader(s)]===id)s.called=true
     if(v.act==='again'&&s.phase==='over'&&!s.ready.includes(id)){
       s.ready.push(id)
@@ -90,6 +94,10 @@ export class PartyGame{
       s.until+=gap;s.at+=gap
       if(s.next)s.next+=gap
       if(s.safe)s.safe+=gap
+      if(s.relay){
+        s.relay.readyAt+=gap
+        if(s.relay.shot){s.relay.shot.start+=gap;s.relay.shot.end+=gap}
+      }
       if(s.outside)s.outside=s.outside.map(t=>t?t+gap:0)
       if(this.pauseFeet&&s.back){
         // A pause is not a green light. Do not let a runner win just by
@@ -105,6 +113,7 @@ export class PartyGame{
     return false
   }
   step(tick:number){
+    this.lastTick=tick
     const s=this.state
     if(!s||this.waiting(s,tick))return
     const crew=s.players.map(id=>this.people.get(id)!)
@@ -130,7 +139,8 @@ export class PartyGame{
       }
       if(tick<s.until)return
       this.phase(s,'live',tick,outings[s.kind].time)
-      if(s.kind==='fruit'){
+      if(s.kind==='disc')startRelay(s,tick)
+      else if(s.kind==='fruit'){
         s.carrier=s.seed%crew.length;s.safe=tick+RATE;s.next=tick+pulses[0]*RATE
         s.outside=crew.map(()=>0)
       }else if(s.kind==='still'){
@@ -148,7 +158,8 @@ export class PartyGame{
       }
       if(!old||old.p!==a.p||tick-old.tick>RATE/2)this.previous.set(a.id,{tick,p:a.p})
     }
-    if(s.kind==='bloom')this.bloom(s,crew,tick)
+    if(s.kind==='disc')playRelay(s,crew,tick)
+    else if(s.kind==='bloom')this.bloom(s,crew,tick)
     else if(s.kind==='fruit')this.fruit(s,crew,tick)
     else this.still(s,crew,tick)
     if(tick>=s.until)this.phase(s,'over',tick,35)

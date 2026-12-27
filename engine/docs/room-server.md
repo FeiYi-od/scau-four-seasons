@@ -133,11 +133,11 @@ v2 连接的 `welcome.student` 为 `true` 时，客户端可以先发送 `{"op":
 
 ### 大厅、可见范围和管理权
 
-新版房间服务对支持差量帧的连接在 `welcome` 里提供 `parties: 1`。客户端回送带 `parties: 1` 的 `stream` v2 后可发送派对操作。未协商的连接仍能漫游、约球。详见[一起玩 · 玩法与接入](room-party.md)。
+新版房间服务在 `welcome` 中声明 `parties: 1` 和 `disc: 1`。差量连接用 `stream` v2 确认已支持的能力，飞盘要求同时确认两项。只支持 `parties` 的客户端保留原有三种游戏，未协商的连接仍能漫游和约球。详见[一起玩 · 玩法与接入](room-party.md)。
 
 只查大厅不用占位。服务端只回传同世界、同联机包、主动公开且有人在线的房间。公开字段限制在 `id,title,topic,seats,online,activity,locked` 和可选的 `capacity`、`outing`、`seeking`。后两项只表示派对玩法的类型和是否还在应约，不含个人资料、分数或邀请。缺省容量为 6。在线人数不含掉线保留位，判断是否已满用 `seats`。公开 ID 和私邀是不同的随机值。标题由服务在限定的地名和编号内分配。列表是时间切片，实际加入仍须经服务验证，`gone` 表示入口失效，`locked` 表示暂停接纳。
 
-每个房内快照的 `lobby` 包含 `title,topic,open,owner,locked` 和可选的 `capacity`、`party`。客户端可按下面的格式发送指令。只有当前房主的指令生效，其他人不能替房主操作。
+每个房内快照的 `lobby` 包含 `title,topic,open,owner,locked` 和可选的 `capacity`。同一局只附带 `party` 或 `disc` 之一。飞盘局的公开列表只给 `disc` 标记，`offer` 可以应约，`live` 要等下一局。客户端可按下面的格式发送指令。只有当前房主的指令生效，其他人不能替房主操作。
 
 ```json
 {"type":"input","seq":4,"input":{"op":"lobby","kind":"publish","topic":"badminton"}}

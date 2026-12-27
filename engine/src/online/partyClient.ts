@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import type {World} from '../kernel/world'
 import type {View} from '../view/scene'
+import {canToss} from './disc'
 import type {CampusLink} from './link'
 import type {RoomPanel} from './panel'
 import type {RoomFrame} from './types'
@@ -46,7 +47,9 @@ export class PartyTrip{
       return true
     }
     if(s&&key==='party-signal'){
-      if(s.kind==='bloom'&&s.phase==='live'&&s.players[leader(s)]===id&&!s.called)
+      if(s.kind==='disc'&&canToss(s,s.players.indexOf(id),this.w.actor.p,f.tick))
+        this.link.send({op:'party',act:'toss',key:s.key,turn:s.relay!.turn})
+      else if(s.kind==='bloom'&&s.phase==='live'&&s.players[leader(s)]===id&&!s.called)
         this.link.send({op:'party',act:'signal',key:s.key,stage:s.stage})
       return true
     }

@@ -12,7 +12,7 @@ import {Traffic,serviceLimits} from '../scripts/rooms/traffic'
 import {RoomStream} from '../scripts/rooms/stream'
 import {courtProtocol,expandDelta,fields} from '../src/online/stream'
 import {invitation,startingAddress} from '../src/online/labels'
-import {sharedAddress,endpoint,validFrame} from '../src/online/link'
+import {sharedAddress,endpoint,validFrame,roomView} from '../src/online/link'
 import type {RoomFrame} from '../src/online/types'
 
 const origin='https://kevinyoung-kw.github.io'
@@ -262,4 +262,48 @@ test('party / negotiated v2 intents coexist with complete frames for a roaming v
   await waitFor(f=>!f.lobby?.party)
   visitor.send({type:'input',seq:3,input:{op:'ask',sport:'badminton',format:'versus'}})
   await waitFor(f=>f.offer?.host===visitor.reply.id)
+})
+
+test('party / disc support is negotiated separately and an older room visitor can continue walking',timeout,async t=>{
+  const open=await fixture(t,false)
+  const a=await open(hello)
+  assert.equal(a.reply.parties,1)
+  assert.equal(a.reply.disc,1)
+  a.send({type:'stream',v:2,parties:1,disc:1})
+  const guest=await open({type:'hello',v:1,world,invite:a.reply.invite})
+  const position={op:'pose',p:[97,.1,467],speed:0,yaw:0,mode:'foot'}
+  const until=async(check:(f:RoomFrame)=>boolean)=>{
+    for(let i=0;i<36;i++){
+      const raw=(await guest.read()).frame
+      assert.ok(validFrame(raw))
+      assert.equal(raw.lobby?.party,undefined)
+      if(check(raw))return raw
+    }
+    assert.fail('missing disc update')
+  }
+  a.send({type:'input',seq:1,input:position})
+  guest.send({type:'input',seq:1,input:{...position,p:[99,.1,467]}})
+  a.send({type:'input',seq:2,input:{op:'party',act:'ask',kind:'disc'}})
+  const offered=await until(f=>!!f.lobby?.disc)
+  const invite=roomView(offered,true)!.lobby!.party!
+  assert.equal(invite.kind,'disc')
+  assert.equal(invite.phase,'offer')
+  assert.deepEqual(invite.players,[a.reply.id])
+  guest.send({type:'input',seq:2,input:{...position,p:[100,.1,467]}})
+  await until(f=>f.actors.some(p=>p.id===guest.reply.id&&p.p[0]===100))
+  const old=await open({...hello,invite:a.reply.invite})
+  old.send({type:'stream',v:2,parties:1})
+  old.send({type:'input',seq:1,input:position})
+  old.send({type:'input',seq:2,input:{op:'party',act:'join',key:invite.key}})
+  old.send({type:'input',seq:3,input:{...position,p:[101,.1,467]}})
+  const after=await until(f=>f.actors.some(p=>p.id===old.reply.id&&p.p[0]===101))
+  assert.deepEqual(after.lobby!.disc!.players,[a.reply.id])
+  a.send({type:'input',seq:3,input:{op:'party',act:'drop',key:invite.key}})
+  await until(f=>!f.lobby?.disc)
+  old.send({type:'input',seq:4,input:{op:'party',act:'ask',kind:'disc'}})
+  for(let i=0;i<24;i++){
+    const response=await old.read()
+    if(response.code){assert.equal(response.code,'input');return}
+  }
+  assert.fail('a party-only client cannot start a disc relay')
 })

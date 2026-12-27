@@ -1,8 +1,7 @@
 // SPDX-License-Identifier: MIT
 import {ico} from '../ui/icons'
-import {partyShelf} from './partySheet'
 import {studentButton,studentPage} from './student'
-import {btn,row} from './labels'
+import {btn,gameOption,row} from './labels'
 
 export type Page='student'|'home'|'join'|'public'|'connection'|'dial'|'room'|'crew'|'games'|'rules'|'bird'|'ball'|'share'|'manage'|'leave'
 const title=(text:string)=>'<h2>'+text+'</h2>'
@@ -32,9 +31,12 @@ const pages:Record<Page,string>={
     row('share','invite','邀请朋友')+row('games','game','一起玩')+row('crew','friends','同伴','1 人')+'</div>',
   crew:title('同伴')+'<div id="wl-friends"></div>'+
     '<div class="wl-nav">'+row('wave','hand','招手')+row('alerts','bell','邀请提醒','开启')+'</div>',
-  games:title('一起玩')+'<div class="wl-nav"><div id="wl-outings" hidden>'+partyShelf+'</div>'+
-    row('court-bird','medal','羽毛球','综合体育馆')+row('court-ball','ball','五人制足球','六一运动场')+
-    '<div id="wl-errand"></div></div>',
+  games:'<div class="wl-games-head">'+title('一起玩')+
+    '<div id="wl-shelves" role="group" aria-label="选择玩法类别" hidden>'+
+    btn('shelf-party','派对')+btn('shelf-campus','校园')+'</div></div>'+
+    '<div class="wl-nav"><div id="wl-outings" hidden></div>'+
+    '<div id="wl-campus">'+gameOption('court-bird','bird','羽毛球','综合体育馆')+
+    gameOption('court-ball','ball','五人制足球','六一运动场')+'<div id="wl-errand"></div></div></div>',
   rules:'<section id="wl-brief" aria-label="玩法"></section>',
   bird:title('羽毛球')+
     '<div class="wl-nav">'+row('bird','person','单打','1 对 1')+row('doubles','friends','双打','缺人可补位')+row('spar','target','陪练','和阿澄练球')+'</div>',

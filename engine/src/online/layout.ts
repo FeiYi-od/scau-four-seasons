@@ -4,7 +4,7 @@ import {dist} from '../kernel/math'
 import type {Vec} from '../content/schema'
 import {venues,stops,capacity,enrollment} from './venues'
 import {RATE,type RoomFrame,type RoomActor} from './types'
-import {btn,fill,pictogram,row,seal} from './labels'
+import {btn,fill,gameOption,pictogram,seal} from './labels'
 
 export const who=(f:RoomFrame,id?:string)=>esc(f.actors.find(a=>a.id===id)?.name??'同学')
 
@@ -14,12 +14,12 @@ export function friends(f:RoomFrame,id:string,p:Vec,tracked?:string){
    const lost=f.missing?.includes(a.id)
    const host=a.id===f.lobby?.owner
    const target=tracked===a.id
-   const state=lost?'重连中':a.team!=null?'比赛中':f.lobby?.party?.players.includes(a.id)?'已参与':a.id===id?'在线':
+   const state=lost?'重连中':a.team!=null?'比赛中':f.lobby?.party?.players.includes(a.id)?'已参与':a.id===id?'我':
      a.mode==='ride'?'骑行中':a.mode==='swim'?'游泳中':dist(a.p,p)<5?'在身旁':distance(dist(a.p,p))
    const locate=a.id!==id&&!lost&&a.team==null
    const name=esc(a.name)
    const body='<span class="wl-seal">'+seal(a.name)+'</span><strong>'+name+'</strong>'+
-    (a.id===id?'<small>我</small>':'')+(host?'<span class="wl-owner" aria-label="房主">'+ico('crown')+'</span>':'')+
+    (host?'<span class="wl-owner" aria-label="房主">'+ico('crown')+'</span>':'')+
     '<small>'+state+'</small>'
    return locate?btn('find-'+a.id,body+ico(target?'close':'locate'),'wl-person wl-find'+(target?' wl-tracked':''),(target?'取消寻找':'找到')+a.name):
     '<div class="wl-person'+(lost?' wl-away':'')+'">'+body+'</div>'
@@ -78,7 +78,7 @@ export function parcelUI(f:RoomFrame,id:string,p:Vec){
  let label='',action=''
  if(a?.delivered){label='阿禾收到饭了，趁热！'}
  else if(!a){
-   if(local!=='take')return row('west','bag','顺路捎个饭','双人 · 去西园')
+   if(local!=='take')return gameOption('west','takeaway','顺路捎个饭',stops.west.name,'顺路捎个饭，双人接力，从西园出发')
    action=btn('take','接过饭袋','wl-primary')
  }else if(a.holder===id){
     if(!a.accepted){

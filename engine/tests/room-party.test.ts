@@ -10,7 +10,10 @@ import {beds,desired,finishX,grove,horizontal,leader,outings,pulses,radius,start
 import {RATE,type RoomFrame,type RoomInput} from '../src/online/types'
 import {stops} from '../src/online/venues'
 import {expandDelta} from '../src/online/stream'
-import {validFrame} from '../src/online/link'
+import {catchZone,discGoal,discLane,nearDisc} from '../src/online/disc'
+import {discMotion} from '../src/online/discMotion'
+import {partyShelf} from '../src/online/partySheet'
+import {roomView,validFrame} from '../src/online/link'
 import {bearings} from '../src/online/trailHUD'
 import {quickSeat,chooseRooms,parseListings} from '../src/online/directory'
 
@@ -51,6 +54,130 @@ function room(count=2){
   }
   return {game,step,pose,send,ids,ask,vote,start,hall,state,tick,frame}
 }
+
+test('party / disc can only be released by the holder, survives suspension and cannot score twice',()=>{
+  const {start,step,send,game,pose,tick,frame}=room()
+  const s=start('disc'),r=s.relay!
+  const toss={op:'party',act:'toss',turn:0,key:s.key} as const
+  assert.ok(!game.input('p1',{...toss,turn:-1}))
+  assert.ok(!game.input('p1',{...toss,x:-311}))
+  assert.ok(!game.input('p1',{...toss,score:1}))
+  send('p2',toss);send('p1',{...toss,turn:1})
+  assert.ok(!s.relay?.shot)
+  while(nearDisc(startingSpot('disc',1,2).p,catchZone(s,tick())))step()
+  send('p1',toss)
+  const shot={...r.shot!}
+  assert.ok(validParty(s))
+  step(10);send('p1',toss)
+  assert.deepEqual(r.shot,shot)
+  game.suspend('p2');step(5*RATE)
+  assert.ok(s.paused)
+  assert.equal(r.turn,0)
+  game.resume('p2');step()
+  assert.equal(r.shot!.end,shot.end+5*RATE)
+  assert.equal(r.shot!.offset,shot.offset)
+  assert.ok(validFrame(frame()))
+  step(r.shot!.end-tick()+RATE)
+  assert.equal(s.stage,0);assert.equal(s.carrier,1)
+  assert.ok(r.miss)
+  step(RATE)
+  send('p2',toss)
+  assert.equal(r.shot,undefined)
+  pose('p2',home);step()
+  assert.ok(!frame().lobby?.disc)
+})
+
+test('party / every player in teams of two to six takes a turn and the landing stays fixed in flight',()=>{
+  for(let n=2;n<=6;n++){
+    const {start,step,send,pose,tick,frame}=room(n)
+    const s=start('disc'),r=s.relay!,hands=new Set<number>()
+    for(let i=0;i<discGoal;i++){
+      step(r.readyAt-tick())
+      const next=r.receiver,from=s.carrier!,receiver=s.players[next]
+      assert.notEqual(r.lanes[from]%2,r.lanes[next]%2)
+      hands.add(next)
+      send(s.players[from],{op:'party',act:'toss',turn:i,key:s.key})
+      const goal=catchZone(s,tick()),end=r.shot!.end
+      const view=roomView(frame(),true)!
+      assert.equal(bearings(view,receiver)!.points.filter(p=>p.target).length,1)
+      const p=view.actors.find(a=>a.id===receiver)!.p
+      for(let j=1;j<=12;j++){
+        step(8)
+        pose(receiver,p.map((v,k)=>v+(goal[k]-v)*j/12) as Vec)
+        assert.deepEqual(catchZone(s,tick()),goal)
+      }
+      step(end-tick())
+      assert.equal(s.stage,i+1)
+      assert.equal(s.carrier,next)
+      assert.equal(r.turn,s.stage)
+      assert.ok(validFrame(frame()))
+    }
+    assert.equal(s.phase,'over')
+    assert.equal(hands.size,n)
+    assert.equal(s.score.reduce((a,b)=>a+b,0),discGoal)
+    assert.equal(r.best,discGoal)
+    assert.deepEqual(winners(s),s.players)
+  }
+})
+
+test('party / the approach and release use the ordinary avatar and never move a spectator',()=>{
+  const {start,frame,send,tick}=room(3)
+  const s=start('disc'),p=frame().actors[0].p
+  assert.equal(discMotion(s,'p3',p,tick()),undefined)
+  assert.ok(discMotion(s,'p1',p,tick()+14)?.R?.weight)
+  send('p1',{op:'party',act:'toss',turn:0,key:s.key})
+  const end=s.relay!.shot!.end,goal=catchZone(s,end)
+  assert.equal(discMotion(s,'p1',p,end-8),undefined)
+  assert.ok(discMotion(s,'p2',goal,end-8)?.L?.weight)
+  assert.equal(discMotion(s,'p2',p,end-8),undefined)
+  assert.equal(discMotion({...s,paused:tick()},'p2',goal,end-8),undefined)
+  assert.equal(discMotion({...s,phase:'over'},'p1',p,tick()),undefined)
+})
+
+test('party / seat departure cancels only the affected pass and a bad relay cannot become a visit',()=>{
+  const {start,frame,send,vote,step}=room(6)
+  const s=start('disc'),r=s.relay!
+  send('p1',{op:'party',act:'toss',turn:0,key:s.key})
+  for(const bad of [{receiver:0},{lanes:[0,1,1,3,4,5]},{turn:NaN},{shot:null},{shot:{...r.shot,offset:1e6}},
+    {shot:{...r.shot,p:null}},{shot:{...r.shot,end:s.until}},{shot:{...r.shot,p:[2,2,2]}}]){
+    assert.equal(validParty({...s,relay:{...r,...bad}}),false)
+  }
+  const raw=frame()
+  assert.ok(!raw.lobby!.party)
+  assert.deepEqual(roomView(raw,true)!.lobby!.party,raw.lobby!.disc)
+  assert.ok(!roomView(raw,false))
+  assert.ok(!validFrame({...raw,lobby:{...raw.lobby,party:s}}))
+  assert.ok(!validFrame({...raw,lobby:{...raw.lobby,disc:{...s,players:['p99',...s.players.slice(1)]}}}))
+  step(8)
+  vote('p5','drop');assert.ok(r.shot)
+  vote('p2','drop');assert.ok(!r.shot)
+  assert.equal(s.players[s.carrier!],'p1')
+  assert.deepEqual(r.lanes,[0,2,3,5])
+  assert.ok(validFrame(frame()))
+  vote('p1','drop')
+  assert.notEqual(r.receiver,s.carrier)
+  assert.ok(validFrame(frame()))
+})
+
+test('party / old and new rooms each have exactly three party choices',()=>{
+  for(const modern of [true,false]){
+    const html=partyShelf(modern)
+    assert.equal(html.split('data-wl=').length-1,3)
+    assert.equal(html.includes('湖畔飞盘'),modern)
+    assert.equal(html.includes('湖畔寻花'),!modern)
+  }
+  const {ask,frame,hall,vote,step}=room()
+  ask('disc');frame()
+  const waiting=hall.listing(2,2)!
+  assert.equal(waiting.disc,'offer')
+  assert.ok(!waiting.outing&&!waiting.seeking)
+  const entry=parseListings([waiting])![0]
+  assert.equal(entry.outing,'disc');assert.ok(quickSeat(entry))
+  assert.ok(!parseListings([{...waiting,disc:'bad'}]))
+  assert.ok(!parseListings([{...waiting,outing:'still'}]))
+  vote('p2','join');step();frame()
+  assert.ok(!quickSeat(parseListings([hall.listing(2,2)])![0]))
+})
 
 test('party / one opt-in, stale votes, arrival check and no implicit players',()=>{
   const {ask,frame,game,pose,send,state,step,ids,vote,tick}=room(3)
@@ -210,7 +337,7 @@ test('party / red light is measured from planted feet and cannot be bypassed by 
 })
 
 test('party / a spectator never holds the clock, a departed seat never takes down the other five',()=>{
-  for(const kind of ['still','fruit','bloom'] as const){
+  for(const kind of ['still','fruit','bloom','disc'] as const){
     const {start,frame,game,step,pose,vote}=room(6)
     const s=start(kind)
     const removed=s.players[s.carrier??0]
@@ -277,7 +404,7 @@ test('party / sparse lobby deltas clear correctly and the public list never cont
 
 // Exercise the actual campus colliders. Include the downhill crossovers:
 // checking only four flower centres misses the retaining edge and benches.
-test('party / all six arrivals and the 24 flower-to-flower approaches are walkable without jumping',async()=>{
+test('party / six arrivals, 12 bank runs and the 24 flower-to-flower approaches are walkable without jumping',async()=>{
   const {ready}=await import('../src/kernel/physics')
   const {compile}=await import('../src/content/compiler')
   const {loadSources}=await import('../src/content/load')
@@ -285,7 +412,7 @@ test('party / all six arrivals and the 24 flower-to-flower approaches are walkab
   await ready()
   const w=new World(compile(loadSources('campus'),'campus')),ph=w.physics
   try{
-    for(const kind of ['bloom','still','fruit'] as const){
+    for(const kind of ['bloom','still','fruit','disc'] as const){
       const stage=outings[kind],def=w.defs.get(stage.id)!
       assert.ok(def.anchor?.travel)
       assert.ok(horizontal(stage.point,w.landing(def).p)<.5)
@@ -298,6 +425,17 @@ test('party / all six arrivals and the 24 flower-to-flower approaches are walkab
           assert.ok(ph.canStand([p[0],floor.y+.016,p[2]]),kind+' seat '+i+' is clear')
           for(const q of starts.slice(i+1))assert.ok(horizontal(p,q)>.8)
         }
+      }
+    }
+    for(let i=0;i<6;i++){
+      for(const direction of [-1,1]){
+        const p=discLane(i,-5.5*direction),q=discLane(i,5.5*direction)
+        ph.ensure(p)
+        const y=ph.support(p,.38,.48)!.y+.016
+        w.run({type:'visit',p:[p[0],y,p[2]],yaw:direction===1?Math.PI:0,pitch:-.12})
+        w.run({type:'move',forward:1,right:0,sprint:true})
+        for(let t=0;t<200&&horizontal(w.actor.p,q)>.3;t++)w.step()
+        assert.ok(horizontal(w.actor.p,q)<.35&&Math.abs(w.actor.p[1]-q[1])<.22,'clear run on bank '+i)
       }
     }
     const rows=[Array.from({length:6},(_,i)=>startingSpot('bloom',i,6).p),...beds]
@@ -337,7 +475,7 @@ test('party / physical cues belong only to this outing and all geometries are re
   const {TrailArt}=await import('../src/online/trailArt')
   const scene=new Scene(),building=new Group(),art=new TrailArt(scene)
   scene.add(building)
-  for(const kind of ['fruit','still','bloom'] as const){
+  for(const kind of ['fruit','still','bloom','disc'] as const){
     const {start,frame}=room()
     const s=start(kind),me=frame().actors[1].p
     const render=()=>art.render(s,1,grove,1000,me)

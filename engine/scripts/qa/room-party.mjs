@@ -3,10 +3,30 @@
 // Two independent clients. Input uses keys and real pointer events only.
 // Read the public room snapshot to aim at a point, never to write a score.
 import assert from 'node:assert/strict'
+import {once} from 'node:events'
+import {WebSocket} from 'ws'
 import {setTimeout as delay} from 'node:timers/promises'
-import {beds,grove,pulses,startingSpot,target,trafficLight} from '../../src/online/party.ts'
+import {catchZone,discGoal} from '../../src/online/disc.ts'
+import {grove,pulses,startingSpot,trafficLight} from '../../src/online/party.ts'
 import {wakeControls} from '../chrome.mjs'
 import {watchRoom,readRoom} from './room-timing.mjs'
+
+// A grid can report zero internal scrolling even when its footer has
+// escaped the screen. Check the visible hit target as well as the content.
+async function visibleSheet(page){
+  const result=await page.evaluate(()=>{
+    const content=document.getElementById('wl-content')
+    const outside=[...document.querySelectorAll('#wl-panel button:enabled')].filter(e=>{
+      const r=e.getBoundingClientRect()
+      if(!r.height||!r.width)return false
+      return r.left<-.5||r.right>innerWidth+.5||r.top<-.5||r.bottom>innerHeight+.5||
+        !e.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+    }).map(e=>e.dataset.wl)
+    return {outside,scroll:content.scrollHeight-content.clientHeight}
+  })
+  assert.deepEqual(result,{outside:[],scroll:0})
+  return result
+}
 
 const read=page=>page.evaluate(()=>{
   const {p,yaw}=window.wushan.data().state.actor
@@ -115,10 +135,33 @@ export async function party({a,url,openPage,openRoom,click,shot,wait,state,leave
   await size(390,844);await shot(b,'party-room-mobile')
   await click(b,'crew');await shot(b,'party-crew')
   await click(b,'alerts')
+  await click(b,'back');await click(b,'games')
+  const layout=[]
+  for(const [w,h] of [[320,568],[568,320],[844,390],[390,844]]){
+    await size(w,h)
+    for(const shelf of ['party','campus']){
+      await click(b,'shelf-'+shelf)
+      await shot(b,'party-'+shelf+'-'+w)
+      await visibleSheet(b)
+      const box=await b.evaluate(()=>{
+        const content=document.getElementById('wl-content')
+        const rows=[...content.querySelectorAll('#wl-outings button,#wl-campus button')].filter(e=>e.offsetWidth)
+        const overflow=rows.filter(e=>e.scrollWidth>e.clientWidth+1||e.offsetHeight<40)
+        return {n:rows.length,overflow:overflow.map(e=>e.dataset.wl),scroll:content.scrollHeight-content.clientHeight}
+      })
+      layout.push({w,h,shelf,...box})
+      assert.deepEqual(box.overflow,[])
+      assert.equal(box.scroll,0,'three options fit without scrolling')
+      assert.equal(await b.locator('[data-wl=info-bloom]:visible').count(),0)
+      assert.equal(box.n,3)
+    }
+  }
+  metrics.layout=layout
+  log('shelf sizes',layout)
   await click(b,'back');await click(b,'back')
   await click(a,'games');await shot(a,'party-list')
-  await click(a,'info-bloom');await shot(a,'party-bloom-info')
-  await click(a,'party-ask-bloom')
+  await click(a,'info-disc');await shot(a,'party-disc-info')
+  await click(a,'party-ask-disc')
   await wait(b,'f?.lobby?.party?.phase==="offer"')
   await delay(720)
   assert.equal(await b.locator('.exchange.passing:visible').count(),0,'subtle invites are opt-in')
@@ -156,34 +199,63 @@ export async function party({a,url,openPage,openRoom,click,shot,wait,state,leave
   }
   const change=async()=>{
     await click(a,'party-drop')
-    await a.waitForSelector('[data-wl=info-bloom]:visible')
+    await a.waitForSelector('[data-wl=info-disc]:visible')
     await wait(b,'!f?.lobby?.party')
     if((await state(b)).visible)await click(b,'back')
     await a.keyboard.press('Escape')
     await click(a,'back')
   }
-  await live('bloom')
-  await shot(a,'party-recognise');await shot(b,'party-routes')
-  for(let i=0;i<beds.length;i++){
-    const s=(await read(a)).s
-    assert.equal(s.stage,i)
-    const goal=beds[i][target(s)],caller=players[i%2],guide=players[1-i%2]
-    assert.equal(await guide.locator('[data-wl=party-signal]:visible').count(),0)
-    if(i===1){await wakeControls(b,true);await shot(b,'party-signal-vertical')}
-    for(const p of players)await checkHUD(p)
-    if(caller===a)await a.keyboard.press('Enter')
+  await live('disc')
+  await wakeControls(b,true)
+  await shot(a,'party-thrower');await shot(b,'party-receiver')
+  for(const p of players)await checkHUD(p)
+  const pass=async(miss=false)=>{
+    const {s}=await read(a)
+    const from=players[s.carrier],to=players[s.relay.receiver],turn=s.relay.turn
+    assert.equal(await to.locator('[data-wl=party-signal]:visible').count(),0)
+    await from.waitForSelector('[data-wl=party-signal]:visible',{timeout:4000})
+    await sleepUntil(async()=>{
+      const {s,p,tick}=await read(to),d=away(p,catchZone(s,tick))
+      return miss?d>3.95:d>2.8&&d<5.1
+    },8000)
+    if(from===a)await a.keyboard.press('Enter')
     else await click(b,'party-signal')
-    await wait(guide,'f?.lobby?.party?.called')
-    await shot(guide,'party-flower-'+(i+1))
-    await Promise.all(players.map((p,j)=>walk(p,[goal[0],goal[1],goal[2]+(j===0?-.62:.62)],j===1)))
-    for(const p of players)await wait(p,'f?.lobby?.party?.stage>'+i,3500)
-    if(i===1){await size(844,390);await shot(b,'party-stamps')}
+    await wait(to,'!!f?.lobby?.party?.relay?.shot',1900)
+    const flight=await read(to),goal=catchZone(flight.s,flight.tick)
+    const d=away(flight.p,goal)
+    log('throw',turn,'distance',d.toFixed(2))
+    if(miss){
+      assert.ok(d>1.86)
+      await Promise.all([shot(a,'party-arc'),shot(b,'party-aim')])
+      await shot(a,'party-flight')
+      for(const p of players)await checkHUD(p)
+    }else{
+      await Promise.all([walk(to,goal,to===b,.9),s.stage===0?shot(from,'party-throw'):undefined])
+      if(s.stage===0||s.stage===1)await shot(to,'party-catch-'+s.stage)
+    }
+    for(const p of players)await wait(p,'f?.lobby?.party?.relay?.turn>'+turn,5300)
+    const next=(await read(from)).s
+    assert.equal(next.stage,s.stage+(miss?0:1))
+    assert.equal(!!next.relay.miss,miss)
+    assert.equal(next.carrier,s.relay.receiver)
+    return +d.toFixed(2)
   }
-  await end('bloom')
-  assert.deepEqual(metrics.bloom.score,[4,4])
+  await pass(true)
+  await shot(b,'party-recover')
+  await size(844,390)
+  for(const p of players)await checkHUD(p)
+  const moves=[]
+  await sample('flight',async()=>{
+    for(let i=0;i<discGoal;i++)moves.push(await pass())
+  })
+  metrics.flight.runs=moves
+  await end('disc')
+  assert.deepEqual(metrics.disc.score,[3,3])
+  assert.equal(metrics.disc.stage,discGoal)
+  assert.equal((await read(a)).s.relay.best,discGoal)
   await click(b,'party-again');await delay(800)
   assert.equal((await read(a)).s.phase,'over')
-  await click(a,'party-again');await live('bloom')
+  await click(a,'party-again');await live('disc')
   assert.equal((await read(a)).s.players[0],guest.id)
   await shot(b,'party-switched')
   await openRoom(b);await click(b,'party-drop')
@@ -268,4 +340,107 @@ export async function party({a,url,openPage,openRoom,click,shot,wait,state,leave
   await wait(a,'f?.actors.length===1&&!g&&!f?.lobby?.party')
   await openRoom(a);await leave(a)
   log('three social games, suspension, recovery, exit and cleanup passed')
+}
+
+// QA_MODE=lake. Match the six-seat room test with four additional light
+// clients. Each sends its own poses through the same public v2 stream.
+export async function lake({a,url,openPage,openRoom,click,shot,wait,state,leave,log,metrics}){
+  let world
+  a.on('websocket',ws=>ws.on('framesent',({payload})=>{
+    if(typeof payload==='string'&&payload.startsWith('{"type":"hello"'))world=JSON.parse(payload).world
+  }))
+  await click(a,'create');await wait(a,'f?.actors.length===1')
+  await click(a,'share');await click(a,'copy')
+  await a.waitForFunction(()=>document.getElementById('wl-error').innerText.includes('复制'))
+  const link=await a.evaluate(()=>navigator.clipboard.readText())
+  assert.ok(world&&link.startsWith(url+'#room='))
+  await click(a,'back')
+  const b=await openPage(true,link)
+  await b.setViewportSize({width:568,height:320})
+  await click(b,'join');await wait(b,'f?.actors.length===2')
+  const crew=[],pages=[a,b]
+  try{
+    for(let j=2;j<6;j++){
+      const ws=new WebSocket(url.replace('http:','ws:')+'room',{origin:new URL(url).origin})
+      await once(ws,'open')
+      const reply=once(ws,'message')
+      ws.send(JSON.stringify({type:'hello',v:2,mods:[],world,invite:new URL(link).hash.slice(6)}))
+      const welcome=JSON.parse((await reply)[0].toString())
+      assert.equal(welcome.disc,1)
+      ws.send(JSON.stringify({type:'stream',v:2,parties:1,disc:1}))
+      let seq=0
+      const send=input=>ws.send(JSON.stringify({type:'input',seq:++seq,input}))
+      const pose=p=>send({op:'pose',p,yaw:startingSpot('disc',j,6).yaw,mode:'foot',speed:0})
+      crew.push({ws,pose,send,id:welcome.id})
+      pose([100+j,.1,461+j])
+    }
+    await wait(a,'f?.actors.length===6')
+    await wait(b,'f?.actors.length===6')
+    await click(b,'crew');await shot(b,'lake-crew')
+    await click(b,'back');await click(b,'back')
+    await click(a,'games');await click(a,'info-disc');await click(a,'party-ask-disc')
+    await wait(b,'f?.lobby?.party?.phase==="offer"')
+    await openRoom(b);await click(b,'party-join')
+    await wait(a,'f?.lobby?.party?.players.length===2')
+    const {key}=(await read(a)).s
+    for(const [i,c] of crew.entries()){
+      c.send({op:'party',act:'join',key})
+      await wait(a,'f?.lobby?.party?.players.length==='+String(i+3))
+    }
+    await wait(a,'f?.lobby?.party?.phase==="gather"')
+    for(const [i,c] of crew.entries()){
+      c.p=startingSpot('disc',i+2,6).p
+      c.pose(c.p)
+      c.send({op:'party',act:'here',key})
+    }
+    for(const p of pages)await wait(p,'f?.lobby?.party?.phase==="live"',34000)
+    await shot(a,'lake-six');await shot(b,'lake-mobile')
+    const receivers=[]
+    for(let i=0;i<discGoal;i++){
+      await wait(a,'f?.tick>=f?.lobby?.party?.relay?.readyAt')
+      const {s}=await read(a),r=s.relay
+      assert.equal(s.carrier,i)
+      if(i===0)await a.keyboard.press('Enter')
+      else if(i===1)await click(b,'party-signal')
+      else crew[i-2].send({op:'party',act:'toss',turn:r.turn,key})
+      await wait(a,'!!f?.lobby?.party?.relay?.shot',2500)
+      const flight=await read(a),goal=catchZone(flight.s,flight.tick)
+      const j=r.receiver
+      receivers.push(j)
+      if(j<2)await walk(pages[j],goal,j===1,.86)
+      else{
+        const c=crew[j-2]
+        assert.equal(c.id,s.players[j])
+        for(let k=1;k<=16;k++){
+          await delay(75)
+          c.pose(c.p.map((v,n)=>v+(goal[n]-v)*k/16))
+        }
+        c.p=goal
+      }
+      if(i===2){await shot(a,'lake-watch');await checkHUD(b)}
+      for(const p of pages)await wait(p,'f?.lobby?.party?.stage>'+i,4800)
+    }
+    const result=(await read(b)).s
+    assert.deepEqual(result.score,[1,1,1,1,1,1]);assert.equal(result.phase,'over')
+    assert.deepEqual(receivers,[1,2,3,4,5,0])
+    await openRoom(a);await openRoom(b)
+    await shot(a,'lake-result')
+    const sizes=[]
+    for(const [width,height] of [[568,320],[844,390],[320,568],[390,844]]){
+      await b.setViewportSize({width,height});await delay(400)
+      await shot(b,'lake-result-'+width)
+      sizes.push({width,height,...await visibleSheet(b)})
+    }
+    metrics.lake={score:result.score,sizes,receivers}
+    log('six player relay',metrics.lake)
+    await b.setViewportSize({width:568,height:320})
+    await click(b,'party-again')
+    await wait(a,'f?.lobby?.party?.ready.length===1')
+    await click(a,'party-drop');await wait(b,'!f?.lobby?.party')
+  }finally{
+    for(const {ws} of crew){ws.send(JSON.stringify({type:'bye'}));ws.close()}
+  }
+  await wait(b,'f?.actors.length===2')
+  await openRoom(b);await leave(b)
+  await openRoom(a);await leave(a)
 }
