@@ -1,0 +1,11 @@
+{
+  "name": "wushan-flight",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT",
+  "devDependencies": {
+    "esbuild": "0.25.10",
+    "playwright": "1.57.0",
+    "three": "0.180.0"
+  }
+}

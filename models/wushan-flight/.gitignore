@@ -1,0 +1,10 @@
+__pycache__/
+/build/
+/modeling/tiles16k/
+/sim/node_modules/
+/sim/qa/
+/sim/crew_assets/campus.js
+/sim/*.bin.gz
+/sim/chart.json
+/sim/test.html
+/sim/ztest.html

@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>飞越五山 · 华南农业大学</title>
+<style>
+:root{--line:#ffffff3d;--glaze:rgba(14,32,37,.88);--honey:#f8cb72;--ink:#fffdf2}
+*{box-sizing:border-box}body{margin:0;overflow:hidden;background:#b2cfd9;color:var(--ink);font:14px "Microsoft YaHei UI","PingFang SC",sans-serif;font-weight:550;user-select:none}
+canvas#scene{position:absolute;inset:0;width:100%;height:100%;touch-action:none;cursor:grab}canvas#scene:active{cursor:grabbing}
+#hud{pointer-events:none;position:absolute;inset:0;background:linear-gradient(#071b252c,transparent 16%,transparent 77%,#071b2529)}
+#hud.hidden{visibility:hidden}#hud>*{pointer-events:auto}
+button,select{font:inherit;letter-spacing:inherit;border:none;color:inherit;border-radius:9px;background:transparent;cursor:pointer;padding:10px 15px;white-space:nowrap}
+button:hover,select:hover{background:#ffffff22}button:focus-visible,select:focus-visible{outline:2px solid var(--honey)}button.on{background:var(--honey);color:#26352f}button:disabled{opacity:.42;pointer-events:none}
+.wrap{display:flex;align-items:center;gap:3px;background:var(--glaze);border:1px solid var(--line);padding:5px;border-radius:14px;box-shadow:0 6px 26px #091c2026;backdrop-filter:blur(16px)}
+.top{position:absolute;top:24px}#brand{left:26px;gap:14px;padding:10px 16px 10px 12px}
+#brand strong{letter-spacing:3px;font-size:18px}#brand small{display:block;font:bold 9px 'Segoe UI';letter-spacing:2.1px;margin-top:3px;color:#b6ceca}
+#brand svg{color:var(--honey);width:42px}#brand select{font-weight:bold;font-size:14px;padding:7px;margin-left:2px;max-width:166px}option{color:white;background:#122d32}
+.sep{height:22px;width:1px;background:var(--line);margin:0 5px}#mode{right:26px}
+.mid{position:absolute;left:50%;transform:translateX(-50%)}#views{top:31px}
+#tele{position:absolute;left:26px;bottom:26px;flex-direction:column;align-items:stretch;width:215px;overflow:hidden;padding:0;gap:0}
+#map{width:215px;height:132px;display:block;cursor:crosshair}
+#tele select{padding:10px 12px;font-weight:bold;font-size:15px}
+#metrics{display:flex;justify-content:space-between;gap:13px;padding:9px 13px}
+#metrics b{font:600 19px 'Consolas',monospace}#metrics span{font:12px 'Segoe UI';color:#bdd2d1;margin-left:3px}#metrics label{font-size:10px;display:block;font-weight:400;color:#c4dbd6}
+#controls{position:absolute;right:26px;bottom:26px;flex-direction:column;gap:4px;padding:8px}#controls button{width:100%;text-align:left}#controls i{font:600 13px Consolas;color:var(--honey);display:inline-block;width:21px}#controls .on i{color:#435f52}
+#tools{bottom:27px}#deck{position:absolute;left:26px;bottom:26px;max-width:245px;padding:17px 20px;display:block}
+#deck b{font-size:17px}#deck p{color:#c1d5d0;font-size:13px;line-height:1.65;margin:8px 0 0;font-weight:400}
+#mark{bottom:89px;font-size:12px;background:#10292fde;padding:7px 15px;border-radius:16px;color:#fffcf2;white-space:nowrap}
+body.hangar .flying,body:not(.hangar) .parked,[hidden]{display:none!important}
+#curtain{position:absolute;inset:0;background:#10272b;display:grid;place-content:center;text-align:center;z-index:6;transition:opacity .4s}
+#curtain span{font-size:12px;letter-spacing:2px;color:#bdd6cf}#curtain strong{font-size:26px;letter-spacing:6px;margin-bottom:12px}
+#exit{position:absolute;right:20px;top:20px;background:#10272bcc;opacity:.4}
+#hint{position:absolute;top:106px;left:50%;transform:translateX(-50%);background:#0a262de6;padding:9px 20px;border-radius:22px;font-size:13px;text-align:center}
+@media(max-width:1200px){#views{top:101px}#hint{top:165px}#tools,#mark{left:54%}button{padding:10px 11px}}
+@media(max-width:790px){.top{top:10px}#brand{left:10px;gap:1px;padding:6px}#brand svg,#brand small,#deck,#controls i{display:none!important}#brand strong{font-size:14px;letter-spacing:1px}#brand select{font-size:12px;padding:5px;max-width:120px}button{padding:8px;font-size:12px}#mode{right:10px}#views{top:67px}#hint{top:120px}#tele{width:150px;left:10px;bottom:76px}#map{width:150px;height:91px}#tele select{padding:6px;font-size:12px}#metrics{padding:5px;gap:2px}#metrics b{font-size:14px}#controls{right:10px;bottom:76px}#tools{left:50%;bottom:12px}#mark{display:none}#fullscreen{display:none}}
+@media(max-height:530px){#tele #map,#metrics,#deck,#mark{display:none!important}#tele,#controls{bottom:13px}#tools{bottom:12px}#views{top:65px}#controls{gap:0}}
+@media(max-width:430px){#brand strong{display:none}#brand .sep{display:none}#controls button{padding:7px 8px}}
+@media(max-height:580px){#controls{flex-direction:row;flex-wrap:wrap;width:190px}#controls button{flex:1;width:auto;padding:5px}#controls i{display:none}}
+#hud .landmark{pointer-events:none;position:absolute;left:0;top:0;padding:5px 10px;font-size:13px;color:#fff;background:#10252cda;border-radius:6px;box-shadow:0 1px 8px #09172526;white-space:nowrap}
+.landmark::after{content:"";position:absolute;left:50%;top:100%;height:13px;border-left:1px solid #fff9dc}
+.landmark::before{content:"";position:absolute;top:calc(100% + 12px);left:calc(50% - 3px);width:6px;height:6px;background:#ffd46d;border:1px solid #fff8cc;border-radius:50%}
+
+#views button,#views select,#mode select{padding:10px 11px}
+#seat,#practice{color:#fae4b6;font-size:13px;max-width:126px}
+#readout{position:absolute;bottom:258px;left:26px;width:215px;padding:11px 14px;display:block}
+#phase{color:var(--honey);font-size:13px;line-height:1.5}
+#readout .status{font:600 13px Consolas,'Microsoft YaHei';display:flex;gap:8px;align-items:center;margin-top:7px;justify-content:space-between}
+#readout label{font-size:12px;color:#d0e2df}
+#readout .meter{height:5px;background:#ffffff38;flex:1;border-radius:2px}
+#bar{height:100%;background:#f4c474;border-radius:2px}
+#readout.hot #bar{background:#ff8357;box-shadow:0 0 9px #ff7146}#readout.hot #phase{color:#ffaf72}
+#keys{bottom:94px;display:block;width:min(390px,92vw);padding:14px 20px;background:#10292ff5;max-height:65vh;overflow:auto;z-index:3}
+#keys>div:first-child{display:flex;align-items:center;justify-content:space-between;color:var(--honey);font-size:16px}
+#credits{font:12px/1.5 'Segoe UI',sans-serif;color:#bbd2cc;margin-top:12px;padding-top:9px;border-top:1px solid #fff3}#credits a{color:#ffe1a1}
+#keys button{font-size:22px;padding:0 6px}
+#keys dl{display:grid;grid-template-columns:max-content 1fr;gap:10px 16px;font-size:13px;margin:12px 0 4px}
+#keys dt{font-weight:bold;color:#f9d897}#keys dd{margin:0}
+#hud #hint,#hud #readout,#hud #mark{pointer-events:none}
+#metrics{gap:7px}#tele{height:221px}#metrics b{font-size:17px}
+#tools{white-space:nowrap}
+
+body.piloting canvas#scene{cursor:default}
+body.mouseLocked canvas#scene{cursor:none}
+#hud #course{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#course svg{position:absolute;top:0;left:0;filter:drop-shadow(0 1px 1.4px #071922);will-change:transform}
+#coursePoint{width:36px;height:36px}#courseNose{width:42px;height:24px}
+#controls #lock{font-size:13px}
+@media(max-height:760px){#controls{gap:1px}#controls button{padding:6px 9px}}
+@media(max-height:640px){#controls button{font-size:12px;padding:4px 7px}}
+
+
+@media (max-width:1340px){#brand{left:16px;gap:7px}#mode{right:16px}#views button,#mode button,#views select,#mode select{padding:10px 8px}}
+@media (max-width:1200px){#views{top:98px}#mark{font-size:11px}}
+@media (max-width:920px){#tools button{padding:9px 6px}#mark{display:none}}
+@media (max-width:790px){#brand{left:8px}#mode{right:8px}#views{top:65px}#views button,#mode button,#views select,#mode select,#tools button{padding:8px 6px;font-size:12px}#views{max-width:98vw}#seat{max-width:100px}#tele{width:163px;height:auto}#map{width:100%}#metrics b{font-size:13px}#readout{left:10px;bottom:255px;width:163px;padding:9px}#readout .status{font-size:11px}#phase{font-size:11px}#keys{bottom:74px}}
+@media (max-width:540px){#brand strong,#brand .sep{display:none}#brand select{max-width:106px}#views button,#views select{padding:8px 5px}#views{gap:0}#tools{gap:0}#hint{width:max-content;max-width:90vw}#controls{padding:5px}#controls button{font-size:11px}#seat{max-width:83px}}
+@media (max-height:640px){#readout{bottom:auto;top:165px;width:175px}#tele #map{display:none}#tele{height:auto}#metrics{display:flex!important}#controls{gap:1px}#controls button{padding:6px 8px}}
+@media (max-height:530px){#readout{left:14px;top:auto;bottom:119px}#tele{left:14px;width:170px}#controls{right:14px;width:130px;flex-direction:column}#tools{bottom:10px;left:54%}#tools button{font-size:11px;padding:6px 5px}}
+#tele{height:auto}#tele #map{width:100%;height:auto;cursor:zoom-in}
+#where{display:flex;gap:6px;align-items:center;justify-content:space-between;padding:9px 12px;font-size:13px;letter-spacing:.3px;border-radius:0;width:100%;text-align:left}
+#where span{overflow:hidden;text-overflow:ellipsis}#where b{font:700 12px Consolas;color:var(--honey)}
+#tele .routeRow{display:flex;align-items:center;padding:3px 6px;gap:4px;border-bottom:1px solid var(--line)}
+#tele .routeRow select{flex:1;min-width:0;padding:7px 4px;color:#e6f7f1;font-size:13px}
+#tele .routeRow button{font-size:12px;padding:5px 9px;color:var(--honey);background:#ffffff12}#tele .routeRow .on{color:#182e33;background:var(--honey)}
+#atlas{color:#f9fff9;background:#0d252aee;width:min(96vw,1240px,calc((98vh - 134px)*1.61));min-width:min(410px,96vw);border:1px solid #ffffff3d;border-radius:16px;overflow:auto;padding:0;box-shadow:0 15px 95px #051c1e77}
+#atlas::backdrop{background:rgba(4,20,24,.48);backdrop-filter:blur(6px)}
+#atlas header,#atlas footer{display:flex;gap:6px;padding:11px 16px;align-items:center;flex-wrap:wrap}
+#atlas header strong{font-size:17px;letter-spacing:2px;margin-right:auto}
+#atlas footer{font-size:13px;color:#c2ddd5;justify-content:space-between;padding:15px 18px}
+#atlas footer b{color:#ffe1a7}#atlas header button{font-size:13px;padding:8px 12px}
+#bigMap{display:block;width:100%;cursor:crosshair}
+@media(min-width:791px) and (min-height:641px){#tele,#readout{width:248px}#readout{bottom:312px}}
+@media(max-width:790px){#readout{bottom:318px}#tele .routeRow button{padding:4px 6px}#where{font-size:11px;padding:6px}#atlas header{padding:9px}#atlas header strong{font-size:13px}#atlas header button{padding:6px}}
+@media(max-height:640px){#readout{top:145px;bottom:auto}#tele .routeRow{padding:0 4px}#where{padding:5px}}
+@media(max-height:520px){#readout{top:auto;bottom:150px}}
+#capture{display:flex;align-items:center;justify-content:space-between;width:100%;gap:1px}
+#capture #save8k{padding-right:4px}#quality{padding:7px 2px;font-size:13px;color:var(--honey)}
+#tele #map{display:block}
+@media(max-height:640px){#tele #map{display:none}}
+@media(min-width:791px) and (max-width:1040px){#tools button{padding:9px 7px;font-size:12px}#mark{font-size:11px}#tools,#mark{left:55%}}
+#hitPanel{display:none}
+.wrecked #hud #hitPanel{display:flex;position:absolute;bottom:100px;left:50%;transform:translateX(-50%);gap:13px;align-items:center;padding:11px 16px;border-radius:10px;background:#102329ed;border:1px solid #ffffff38;box-shadow:0 4px 18px #07191e44;white-space:nowrap;pointer-events:none}
+#hitLabel{color:#ffd598;font-size:17px;letter-spacing:.12em}#hitDetail{font-size:13px;font-weight:500}
+.wrecked #hud :is(#readout,#mark,#views,#tele,#controls,#deck,#pause,#reset,#rate,#guide){display:none!important}
+.wrecked #hud #tools{left:50%;bottom:37px}
+.wrecked #manual{background:var(--honey);color:#26352f}
+</style>
+<body>
+<canvas id="scene"></canvas>
+<div id="hud">
+<div id="course" hidden aria-hidden="true">
+<svg id="coursePoint" viewBox="0 0 36 36" fill="none">
+<circle cx="18" cy="18" r="13" stroke="#081f29" stroke-opacity=".59" stroke-width="3.6"/>
+<circle cx="18" cy="18" r="13" stroke="#fffef0" stroke-width="1.75"/>
+<circle cx="18" cy="18" r="1.65" fill="white"/></svg>
+<svg id="courseNose" viewBox="0 0 42 24" fill="none" stroke-linecap="round">
+<path id="noseMarks" d="M2 12H15M27 12H40M21 3V7M25 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0Z" stroke="#10242f" stroke-opacity=".8" stroke-width="4"/>
+<path d="M2 12H15M27 12H40M21 3V7M25 12a4 4 0 1 1-8 0a4 4 0 1 1 8 0Z" stroke="#ffcc5d" stroke-width="2"/></svg>
+</div>
+<div class="wrap top" id="brand">
+<svg viewBox="0 0 48 42" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"><path d="M3 16 18 12 24 3 30 12 45 16 45 20 29 19 27 31 33 35 33 38 24 36 15 38 15 35 21 31 19 19 3 20Z"/><path d="m5 29 7 2m24 0 7-2"/></svg>
+<div><strong>飞越五山</strong><small>SCAU · FLIGHT</small></div><div class="sep"></div>
+<select id="type" aria-label="选择机型"><option value="u">UH-1H 休伊</option><option value="f">F-16C 战隼</option></select>
+</div>
+<div class="wrap mid" id="views"><button data-view="out" class="on">机外</button><button data-view="pilot">驾驶舱</button><button data-view="cabin">客舱</button><button data-view="left">左窗</button><button data-view="right">右窗</button><button data-view="down" class="flying">俯瞰</button><select id="seat" aria-label="选择座位" title="选择座位"></select></div>
+<div class="wrap top" id="mode">
+<button id="tour" class="on">校园巡游</button><select id="practice" aria-label="飞行训练" title="飞行训练"><option value="" disabled selected>起降训练</option><option value="start">跑道起飞</option><option value="approach">自动着陆</option><option value="land">手动进近</option><option value="high">高空试飞</option><option value="impact">碰撞演示</option></select><button id="shop">机库</button>
+<button id="fullscreen" aria-label="全屏" title="全屏" style="padding:7px 10px"><svg width="18" height="18" viewBox="0 0 18 18" fill="none" stroke="currentColor" stroke-width="1.7"><path d="M7 2H2V7M11 2H16V7M16 11V16H11M2 11V16H7"/></svg></button>
+</div>
+<div class="wrap flying" id="tele">
+<button id="where" aria-label="展开校园地图"><span>华农五山校区</span><b>M ⤢</b></button>
+<canvas id="map" width="960" height="595" title="展开全景与路网地图 (M)"></canvas>
+<div class="routeRow"><select id="destination" title="选择地标" aria-label="前往地标"><option value="" disabled selected>飞往地标</option></select><button id="scenic" title="环校巡飞时降低速度，留出观景时间">慢飞</button></div>
+<div id="metrics"><div><label>飞行高度</label><b id="height">0</b><span>m</span></div><div><label>速度</label><b id="speed">0</b><span>km/h</span></div><div><label>航向</label><b id="bearing">0</b><span>°</span></div></div>
+</div>
+<div id="readout" class="flying wrap">
+<div id="phase"></div>
+<div class="status"><label id="powerTitle"></label><b id="power"></b><div class="meter"><div id="bar"></div></div></div>
+<div class="status"><label id="mach"></label><b id="vertical"></b></div>
+</div>
+<div class="wrap parked" id="deck"><b id="variant"></b><p id="about"></p></div>
+<div id="controls" class="wrap">
+<button hidden id="lock"><i>T</i><span>锁定鼠标</span></button>
+<button id="section" class="parked"><i>X</i>蒙皮透视</button>
+<button id="engine" class="parked"><i>R</i><span>旋翼</span></button>
+<button id="doors"><i>D</i><span>滑门</span></button>
+<button id="service" class="parked"><i>M</i><span>发动机舱</span></button>
+<button id="wing" class="parked"><i>B</i>机翼内构</button>
+<button id="gear"><i>G</i>收起轮架</button>
+<button id="flaps"><i>F</i>舵面演示</button>
+<button class="flying" id="poi"><i>L</i>校园地标</button>
+<button class="flying" id="audio"><i>N</i><span>开启声音</span></button><div id="capture"><button id="save8k" title="当前视角原生分区渲染"><i>P</i>留影</button><select id="quality" aria-label="留影分辨率"><option value="8">8K</option><option value="12">12K</option><option value="16">16K</option></select></div><button id="clean"><i>H</i>纯净画面</button>
+</div>
+<div class="mid" id="mark"></div>
+<div class="wrap mid" id="tools">
+<button class="flying" id="pause">Ⅱ　暂停</button>
+<button class="flying" id="rate">1× 速度</button>
+<button class="flying" id="manual">手动驾驶</button>
+<button id="reset">视角复位</button><button id="guide" class="flying" title="操作说明">按键</button>
+</div>
+<div id="keys" class="mid wrap" hidden><div><b>飞行操作</b><button id="closeKeys" aria-label="关闭">×</button></div><dl></dl><div id="credits" hidden>机炮录音节选自 Matthew Hecht 摄制的 <a href="https://www.dvidshub.net/video/360287/warren-grove-range-training" target="_blank" rel="noopener">Warren Grove Range Training</a>，177th Fighter Wing · DVIDS。<br>The appearance of U.S. Department of War (DoW) visual information does not imply or constitute DoW endorsement.</div></div>
+<div id="hitPanel" role="status"><b id="hitLabel"></b><span id="hitDetail"></span></div>
+<div id="hint" hidden></div>
+</div>
+<button id="exit" hidden>恢复界面</button>
+<dialog id="atlas" aria-label="五山飞行地图">
+<header><strong>华农五山</strong><button id="aerial">实景</button><button id="street">路网</button><button id="track">跟随机位</button><button id="closeAtlas" aria-label="关闭地图">✕</button></header>
+<canvas id="bigMap" width="1600" height="992"></canvas>
+<footer><b id="mapInfo"></b><span id="pickTip"></span></footer>
+</dialog>
+<div id="curtain"><strong>飞越五山</strong><span>正在装载机体与校园航拍数据</span></div>
+<script>/* SCRIPT */</script>
+</body></html>
