@@ -120,6 +120,41 @@ test('room UI / the handoff action follows the actual carrier and the location',
   assert.doesNotMatch(parcelUI(f,host.id,stops.steps.point),/data-wl="deliver"/)
   assert.match(parcelUI(f,guest.id,stops.steps.point),/data-wl="deliver"/)
 })
+test('room UI / a reserved seat cannot exchange food until its player reconnects',()=>{
+  const f=frame(),p=host.p
+  f.parcel={holder:host.id,first:host.id,since:0}
+  f.missing=[guest.id]
+  assert.doesNotMatch(parcelUI(f,host.id,p),/data-wl="offer"/)
+  assert.equal(passingPrompt(f,host.id,p,false),undefined)
+  f.missing=[host.id]
+  f.parcel.offerUntil=12*RATE
+  assert.doesNotMatch(parcelUI(f,guest.id,p),/data-wl="receive"/)
+  assert.equal(passingPrompt(f,guest.id,p,false),undefined)
+  f.missing=undefined
+  assert.match(parcelUI(f,guest.id,p),/data-wl="receive"/)
+  assert.equal(passingPrompt(f,guest.id,p,false)?.choices?.[0],'receive')
+  f.tick=f.parcel.offerUntil
+  assert.doesNotMatch(parcelUI(f,guest.id,p),/data-wl="receive"/)
+})
+test('room UI / only available walkers count, and a rider can still return the bag',()=>{
+  const f=frame(),p=host.p
+  f.parcel={holder:host.id,first:host.id,since:0}
+  f.offer={host:guest.id,sport:'football',format:'versus',ends:60*RATE,ready:[],extra:[]}
+  assert.doesNotMatch(parcelUI(f,host.id,p),/data-wl="offer"/)
+  f.actors.push({...guest,id:'p3'})
+  assert.match(parcelUI(f,host.id,p),/data-wl="offer"/)
+  f.offer=undefined
+  f.actors=[{...host,mode:'ride'},guest]
+  f.parcel.offerUntil=12*RATE
+  assert.equal(passingPrompt(f,guest.id,p,false),undefined)
+  assert.match(parcelUI(f,host.id,p),/data-wl="return"/)
+  f.actors=[host,{...guest,mode:'sit'}]
+  assert.doesNotMatch(parcelUI(f,guest.id,p),/data-wl="receive"/)
+  f.parcel={holder:guest.id,first:host.id,accepted:guest.id,since:0}
+  assert.doesNotMatch(parcelUI(f,guest.id,stops.steps.point),/data-wl="deliver"/)
+  f.parcel=undefined
+  assert.equal(passingPrompt(f,guest.id,p,false),undefined)
+})
 test('room UI / cancelling a shot never fires a stale key-up, both long-pass bindings work',()=>{
   const stick={classList:{toggle(){}},firstElementChild:{style:{}}} as unknown as HTMLElement
   const input:CourtInput[]=[]
