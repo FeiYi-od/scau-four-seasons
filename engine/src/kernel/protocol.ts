@@ -66,7 +66,7 @@ export type Transition={
   cabin?:true; column?:true; passenger?:true; swing?:number; cart?:true; inCart?:true; flank?:Vec
   /** Signed launch speed when leaving a moving support. A rider returning
    * with a helmet can skip the saddle pickup. */
-  rolling?:number; equipped?:boolean; personal?:true
+  rolling?:number; tip?:true; equipped?:boolean; personal?:true
   side:number; yaw:number; initialYaw:number; initialBody?:number; initialPitch:number; index:number; duration:number; cause?:number; reversing:boolean; blocked?:string
 }
 export type Occupancy={host:string;slot:string;yaw:number;height:number;depth:number}
@@ -76,6 +76,10 @@ export type Immersion={id:string;level:number;depth:number;swimming:boolean;subm
 export type Actor=Position & {flight?:import('../systems/tether').Flight;tether?:import('../systems/tether').Tether;stance?:Stance;stride?:number;water?:Immersion;preferred?:string;helmet?:string;v:Vec;facing?:Facing;grounded:boolean;held:string|null;riding:string|null;seated:Occupancy|null;transition:Transition|null;turn:number;
   device?:import('../systems/handheld').Handheld
   loading?:import('../systems/freight').Loading
+  /** Normalized two-wheel rider disturbance and the short recovery after separation. */
+  sway?:number
+  weave?:import('../systems/riderBalance').Weave
+  stumble?:{since:number;side:number;host:string}
   righting?:import('../systems/rightBike').LiftBike
   reach?:import('../systems/reach').Reach
   racket?:import('../systems/racketPractice').PortableRacket

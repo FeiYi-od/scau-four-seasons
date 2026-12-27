@@ -5,6 +5,23 @@ import type {AvatarFrame} from '../avatar'
 const clamp=(x:number)=>Math.min(1,Math.max(0,x))
 const smooth=(x:number)=>clamp(x)**2*(3-2*clamp(x))
 
+// Only an involuntary separation reaches this pose. Weight leaves the
+// handlebar before touchdown. The outside hand then takes the load while
+// the trailing leg folds under the hips. Use simulation age so restoring
+// the game mid-fall does not repeat the impact.
+export function spillPose(f:AvatarFrame){
+  const t=f.transfer
+  if(t?.tip&&t.rolling!==undefined&&f.action==='ride'){
+    const u=1-t.stage
+    return {side:f.side??1,arm:smooth((u-.14)/.64),fold:.36*smooth((u-.44)/.56),land:0}
+  }
+  const a=f.stumble
+  if(!a||f.action!=='free'||f.sitting||f.righting||f.water?.swimming)return
+  const rise=smooth((a.age-.33)/.65)
+  const land=smooth(a.age/.21)*(1-rise)
+  return {side:a.side,arm:1-smooth((a.age-.37)/.48),fold:.36*(1-rise)+.64*land,land}
+}
+
 /**
  * A moving support cannot be animated as a backwards mount. The outside
  * leg steps off first, the inside foot pushes on the deck, then the first

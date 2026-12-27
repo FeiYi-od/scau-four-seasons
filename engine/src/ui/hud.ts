@@ -167,6 +167,7 @@ export class HUD{
         <div id="stick" class="game-stick"><i></i></div>
         <div id="touch-buttons"></div>
         <section id="status"></section>
+        ${capture?'':'<div id="ride-balance" hidden></div>'}
         <div id="stamp-note" role="status" aria-live="polite" aria-atomic="true" hidden></div>
       </div>
       <div id="score"></div>
@@ -910,6 +911,10 @@ export class HUD{
           this.notice('小巴已到'+d?.stop,'garage',3500)
         break
       case 'shuttle.blocked':if(e.target==='player')this.notice(d?.reason?'踏步受阻，暂时无法下车':'前方受阻，已停车','garage');break
+      case 'vehicle.tipping':
+        if(e.target==='player'&&w.actor.stumble?.host===e.subject)
+          this.notice('过带失衡，等车停稳后靠近扶起','garage',2900)
+        break
       case 'vehicle.mounted':this.showModel(e.target,e.tick);break
       case 'toy.launched':{
         const aim=this.cache.sight
@@ -1364,11 +1369,31 @@ export class HUD{
     this.catchGuide.frame()
     if(!this.showingSingles)this.football.project(this.controls.practiceAim())
   }
+  private rideBalance(){
+    const el=this.cache['ride-balance']
+    if(!el)return
+    const {actor:a,rhythm}=this.w,v=this.view
+    // Keep the gauge through centre crossings, then retire it as the oscillation dies out.
+    if(!a.riding||!a.weave||(a.sway??0)<(el.hidden ? .2 : .1)||a.transition||this.paused||
+       this.muted||this.photo||this.phone.open||v.cinema||v.transit?.active||rhythm.active||!this.controls.active){
+      if(!el.hidden)el.hidden=true
+      return
+    }
+    const angle=a.weave.angle,left=angle>0,pad=this.controls.usingPad
+    const steer=Math.abs(angle)<.015?'保持平衡':pad||v.compact
+      ?left?'← 向左微调':'向右微调 →'
+      :left?'← 轻点 A':'轻点 D →'
+    const slow=pad?'RB 减速':v.compact?'刹车减速':'空格减速'
+    setHTML(el,`<b>${steer}</b> ${slow}`)
+    el.style.setProperty('--lean',Math.round(50-46*clamp(angle/.21,-1,1))+'%')
+    if(el.hidden)el.hidden=false
+  }
   update(dt:number,force=false){
     const c=this.cache,w=this.w,a=w.actor,v=this.view
     this.phone.advance(dt)
     this.rhythm?.sync()
     this.sound.update(this.paused)
+    this.rideBalance()
     if(w.rhythm.active)return
     this.community.frame(!this.controls.active||this.muted||this.photo,v.eyeView,
       !this.phone.open&&!this.worldMap.open&&!c.messages.classList.contains('show'))

@@ -76,6 +76,11 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
   }
   if(type==='cycle'||type==='time'||type==='weather'||type==='season')return allow()
   if(s.collection?.lifting&&type!=='move'&&type!=='look')return deny('in-transition','wait')
+  if(a.stumble){
+    if(type==='move')return {ok:true,effect:'buffer'}
+    if(type==='look')return allow()
+    return deny('in-transition','wait')
+  }
   if(a.righting){
     if(type==='cancel')return allow()
     if(type==='move')return {ok:true,effect:'buffer'}
@@ -84,7 +89,7 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
   }
   if(type==='invoke')return allow('target')
   if(t){
-    if(type==='cancel')return {ok:true,effect:t.reversing?'ignore':'reverse'}
+    if(type==='cancel')return {ok:true,effect:t.tip||t.reversing?'ignore':'reverse'}
     if(type==='move')return {ok:true,effect:'buffer'}
     if(type==='look'&&t.rolling!==undefined)return allow()
     if(type==='look')return {ok:true,effect:'ignore',reason:'camera-locked',recover:'wait'}

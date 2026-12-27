@@ -3,6 +3,7 @@ import {serviceRange} from '../systems/shuttleCall'
 import {services} from '../systems/shuttleLines'
 import {liftReachTicks,liftTicks} from '../systems/collection'
 import {RideDriver} from './vehicle/rideDriver'
+import {HumpMotion} from './vehicle/humpMotion'
 import {insideCabin,roofLift} from './vehicle/chase'
 import {TowView} from './vehicle/tow'
 import {ShuttleCrew} from './vehicle/shuttleCrew'
@@ -227,6 +228,7 @@ export class View{
   private doorYaw=new Spring()
   private camSlope=0
   private camRoll=0
+  private humpMotion=new HumpMotion()
   private boomHeight=1.42
   private prev:Vec=zero()
   private readonly presentation:Presentation
@@ -699,7 +701,8 @@ export class View{
       ground:sample.grounded&&!seatedCart&&(!t||!!cartBody)&&!ride&&!seat&&!a.water?.swimming?this.footing.frame(a.p,angle,actual):undefined,
       contact,side:sample.side,still:ride?.cabin?0:sample.still,yaw:angle,rain:sample.rain,water:a.water,
       transfer:t&&engage&&(!cartBody||!!seatedCart)?{via:local(t.via),dock:local(t.dock),stage:pose!.stage,gear:pose!.gear,
-        rolling:t.rolling,equipped:t.equipped||this.player.personalHelmet()}:undefined,
+        rolling:t.rolling,tip:t.tip,equipped:t.equipped||this.player.personalHelmet()}:undefined,
+      stumble:a.stumble&&{side:a.stumble.side,age:(s.tick-a.stumble.since)/HZ},sway:a.weave&&a.weave.angle/.21,
       acceleration:this.acceleration,looking:s.badminton?.entry&&!s.badminton.entry.manualLook&&
         !a.motion.forward&&!a.motion.right?0:sample.looking,hailAge,
       ...{turnRate:sample.turnRate,turnPhase:sample.turnPhase,pivotWeight:sample.pivotWeight},
@@ -1120,7 +1123,15 @@ export class View{
       }
     }
     const inward=first?0:.133*narrow*tight*this.courtSide.x
-    cam.rotation.set(angle+pitchKick,yaw+inward+(first?0:orbitYaw),this.camRoll*(first?.22:.065)+rollKick,'YXZ')
+    const lensYaw=yaw+inward+(first?0:orbitYaw)
+    const host=a.riding??a.seated?.host
+    const carrier=host&&s.vehicles[host]&&!t&&!a.held&&!a.device&&!this.reducedMotion&&!this.phone&&
+      !this.phoneLens&&this.handset<.01&&!filming&&!this.orbit&&!this.witness?w.defs.get(host):undefined
+    const jolt=this.humpMotion.frame(dt,lensYaw,first,w.physics.speedHumps,carrier?{
+      e:carrier,v:s.vehicles[carrier.id],body:this.presentation.position(carrier.id,w.position(carrier.id))
+    }:undefined)
+    if(jolt){pitchKick+=jolt.pitch;rollKick+=jolt.roll}
+    cam.rotation.set(angle+pitchKick,lensYaw,this.camRoll*(first?.22:.065)+rollKick,'YXZ')
     const pos=first?vadd(pivot,f,.056*(1-ride)):vadd(pivot,offset,this.camD/d)
     // Only a deliberate downward look at a reachable, resting item opens
     // the shoulder. No tracking of a thrown ball, a runner or a moving bike.

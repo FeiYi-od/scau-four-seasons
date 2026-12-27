@@ -79,6 +79,19 @@ export function imbalance(e:Entity,v:Vehicle,slide:Update){
   return {linear:mul(linear,scale),angular:omega,lateral,available,barrier}
 }
 
+// The rider clears one side of the saddle. Redirect part of the
+// remaining kinetic energy into roll away from that landing. Unlike a
+// parked bicycle, the moving frame has no kickstand barrier to clear.
+export function releasedBike(e:Entity,v:Vehicle,side:number){
+  const s=e.ride!,h=Math.max(.25,s.offset[1]),inertia=h*h+s.wheelbase**2/12
+  const speed=Math.abs(v.speed),available=.15*speed*speed
+  const rate=Math.min(5,Math.sqrt(available/inertia))
+  const lateral=-side*Math.min(.48,speed*.09)
+  const along=Math.sign(v.speed)*Math.sqrt(Math.max(0,speed*speed-lateral*lateral-inertia*rate*rate))
+  const linear=vadd(toVehicle([0,0,-along],v.yaw,v.pitch),right(v.yaw),lateral)
+  return {linear,angular:toVehicle([0,0,side*rate],v.yaw,v.pitch),lateral,available,barrier:0}
+}
+
 /** Exact Y-X-Z attitude of a freely rotating frame. */
 export function bikeAngles(q:Quat){
   const f=rotateBy([0,0,-1],q),u=rotateBy([0,1,0],q),r=rotateBy([1,0,0],q)

@@ -4,6 +4,7 @@
 import type {Entity,Vec} from '../content/schema'
 import {humpBase,humpHeight,nearHump,type SpeedHump} from '../content/speedHumps'
 import {clamp,forward,right,vadd} from '../kernel/math'
+import {chassisMass,personMass} from '../kernel/physics'
 import {G,type Corners,type Vehicle} from '../kernel/protocol'
 import {cornerSteer,hubX} from './cabin'
 import {forkPoint,toVehicle} from './riding'
@@ -13,6 +14,42 @@ type Pose=Pick<Vehicle,'yaw'|'pitch'|'roll'|'steer'|'axles'|'springs'>
 type Contact={heights:Corners;loose:number;axles?:Vehicle['axles']}
 const zeta=.45
 const release=Math.exp(-zeta*Math.PI/(2*Math.sqrt(1-zeta*zeta)))
+
+// Fraction of a road input felt at the body, independent of the true
+// tyre contact height. A long, heavy chassis isolates short wavelengths
+// most strongly. These reference dimensions tune the ride, not the map.
+export function humpResponse(e:Entity,h:SpeedHump,payload=0,occupied=true){
+  const s=e.ride!,mass=chassisMass(e,occupied)+payload
+  const radius=((s.frontRadius??s.wheelRadius)+s.wheelRadius)*.5
+  const inertia=mass*(s.wheelbase/3)*(radius/.31)
+  const body=1/(1+inertia/2100)
+  return h.kind==='small'?body/(1+inertia/85*(.18/h.halfLength)):body
+}
+
+// Instability is accumulated only over upward, load-bearing hub travel.
+// Two duplicated slots describe one tyre. A tyre leaving or landing
+// halfway up a hump must not contribute the entire height at once.
+export function riderRise(a:Contact,b:Contact){
+  let rise=0
+  for(const i of [0,2])if(!((a.loose|b.loose)&(1<<i)))
+    rise+=Math.max(0,b.heights[i]-a.heights[i])
+  return rise
+}
+
+/** Dimensionless demand on the rider's ability to rebalance. Scale the
+ * rise by the combined centre-of-mass lever and by excess specific kinetic
+ * energy. Use the signed roadway grade, not the tyre's climb up the paint.
+ * The recovery time and reserve are game parameters, not accident odds. */
+export function riderImpulse(e:Entity,rise:number,speed:number,grade:number,wet:number){
+  const s=e.ride!
+  if(!rise||s.cabin||s.cart||e.body?.shape!=='box'||Math.abs(speed)<=4)return 0
+  const mass=chassisMass(e,true),rider=personMass/mass
+  const height=s.offset[1]*(1-rider)+(s.seat[1]+.28)*rider
+  const leverage=clamp(height/s.wheelbase,.45,1.3)
+  const energy=(speed*speed-16)/(2*G)
+  const slope=clamp(1-10*grade*Math.sign(speed),.5,1.8)
+  return rise*energy*leverage*slope*(1+.35*wet)/.17
+}
 
 // A tyre rolls up the tangent before the hub reaches the rise. Evaluate
 // the upper envelope of the tyre circle and the authored cross-section.
@@ -97,15 +134,24 @@ export function humpRebound(before:Contact,after:Contact){
   return front===a.front&&rear===a.rear?a:{...a,front,rear}
 }
 
+// A short compression also excites the tyre/wheel mode above the sprung
+// body's 2–4 Hz band. Express the equivalent damper per unit carried mass
+// in s^-1. Limit the peak tyre load, including at the steep rubber edges.
+// These are game calibration values, not measured vehicle parameters.
+const compression=2*.85*2*Math.PI*14
+type Crossing={response:number;height:number;drive:number}
+
 /** In J/kg, gravity exchanges g dh with rolling kinetic energy. A
  * viscous suspension dissipates c/m * (dh/dt)^2 dt. Use an estimated
  * damping ratio 0.45 and natural frequencies of 2.0 / 3.0 / 4.0 Hz
  * (cabin, cycle, unsprung caster). No force while a wheel is airborne. */
-export function humpSpeed(s:Spec,before:Contact,after:Contact,speed:number,dt:number){
+export function humpSpeed(s:Spec,before:Contact,after:Contact,speed:number,dt:number,crossing?:Crossing){
   if(!speed||dt<=0)return speed
   const damping=2*zeta*2*Math.PI*(s.cabin?2:s.cart?4:3)
   const front=clamp(((s.rearHub?.[2]??s.wheelbase*.5)-s.offset[2])/s.wheelbase)
-  let work=0
+  let work=0,loaded=0
+  const u=clamp((Math.abs(speed)-1)/2)
+  const coupling=(crossing?.response??0)*u*u*(3-2*u)
   for(let i=0;i<4;i++){
     const bit=1<<i
     if(before.loose&bit)continue
@@ -125,6 +171,19 @@ export function humpSpeed(s:Spec,before:Contact,after:Contact,speed:number,dt:nu
     }
     const dh=after.heights[i]-before.heights[i]
     work+=share*(G*dh+damping*dh*dh/dt)
+    if(crossing&&coupling){
+      const rise=Math.max(0,dh)/dt
+      if(rise)work+=share*coupling*dh*Math.min(8*G,compression*rise)
+      // Unload the drive as the tyres take the impact. A complete axle
+      // can interrupt thrust, a lone tread or a tapered edge only partly.
+      loaded+=share*clamp(2*Math.max(before.heights[i],after.heights[i])/crossing.height)
+    }
+  }
+  if(crossing&&loaded&&crossing.drive){
+    // Withhold at most the extra drive above free roll this substep. No
+    // artificial braking, speed target or impulse on the flat approaches.
+    const loss=Math.min(Math.abs(speed),crossing.drive*clamp(2*loaded)*clamp(2*coupling))
+    work+=loss*(Math.abs(speed)-.5*loss)
   }
   if(!work)return speed
   const energy=speed*speed-2*work

@@ -16,7 +16,7 @@ import { Boarding,type Doorway } from './avatar/boarding'
 import { SideEntry } from './avatar/sideEntry'
 import { rimWrist,type Rim } from './avatar/rim'
 import type { BarShape } from './avatar/bars'
-import { Departure } from './avatar/departure'
+import { Departure, spillPose } from './avatar/departure'
 import { Handset } from './avatar/handset'
 import { ScreenTap } from './avatar/screenTap'
 import type { HandsetTap } from './handsetTouch'
@@ -83,7 +83,9 @@ export interface AvatarFrame {
   passengerHands?:'waist'|'lap'
   still?:number
   /** Absolute support points transformed into the current actor frame. */
-  transfer?:{via:Point;dock:Point;stage:number;gear?:number;rolling?:number;equipped?:boolean}
+  transfer?:{via:Point;dock:Point;stage:number;gear?:number;rolling?:number;equipped?:boolean;tip?:true}
+  stumble?:{age:number;side:number}
+  sway?:number
   acceleration?:number
   looking?:number
   /** Body heading in world space. Used for pivot steps, independent of camera look. */
@@ -391,6 +393,8 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     push.advance(f,dt)
     rider.advance(f,dt,bodyFrame.rotation.x,bodyFrame.rotation.z)
     exit.advance(f,dt,bodyFrame)
+    const spill=spillPose(f)
+    const swayRisk=ride&&!ride.cabin&&!transfer?Math.max(-1,Math.min(1,f.sway??0)):0
     const rolling=!ride?.cabin&&exit.active,brace=exit.balance*exit.energy
     const stowed=!!ride?.hat&&transfer&&transfer.rolling===undefined&&!transfer.equipped
     const gear=stowed?transfer.gear??1:1
@@ -535,7 +539,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       pelvis.y+=rider.lift-.151*bow
       pelvis.z+=rider.shift-.142*bow
       // Unweight the saddle and shift the hip over the planted leg first.
-      pelvis.x+=rider.sway+.041*(f.side??1)*((f.still??0)-(ride.otherStill??0))*weight-.022*drive
+      pelvis.x+=.028*swayRisk+rider.sway+.041*(f.side??1)*((f.still??0)-(ride.otherStill??0))*weight-.022*drive
       pelvis.z+=.0028*(f.acceleration??0)*weight
     }
     // On a tall seat move towards the front and rest on the balls of the
@@ -587,7 +591,10 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     if(recover)righting.pelvis(recover,pelvis)
     if(swim)water.pelvis(pelvis)
     if(landing)pelvis.lerp(entry[0].p,landing)
-    const ground=ride||seat||exit.balance||swim>.03||!f.grounded?undefined:f.ground
+    if(spill){
+      pelvis.lerp(v(.055*spill.side,.328,-.018),spill.fold)
+    }
+    const ground=ride||seat||exit.balance&&!spill||swim>.03||!f.grounded?undefined:f.ground
     for(const s of sides){
       freeInstep[s<0?0:1]=0
       const ankle=ankles[s===-1?0:1],b=rig[`foot${sideKey(s)}`]
@@ -732,6 +739,12 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       ankle.x-=(s<0?.204:.046)*kickoff
       ankle.z+=(s<0?-.09:.093)*kickoff
       if(f.strike)({pitch,heading}=stepBall(f.strike,s,ankle,sizes.ankle,pitch,heading))
+      if(spill){
+        const front=spill.side===s
+        ankle.lerp(v(.167*s,sizes.ankle,front?-.203:.296),spill.land)
+        pitch*=1-spill.land
+        heading+=(s*-.17-heading)*spill.land
+      }
       const correction=sole.foot(ground,dt,ankle,s,sizes.ankle,heading,pitch)
       b.quaternion.copy(q(correction.pitch,heading,correction.roll))
       const dx=ankle.x-pelvis.x-.09*s
@@ -745,7 +758,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     // running needs the pelvis timing of the run, not an inverted walk.
     // Reading redirects the gaze and holding arm. Both legs and the free
     // arm keep their original stride, even on the first step out of idle.
-    const rhythm=natural*walk*(1-low)*(1-line.weight)*(1-carrying)
+    const rhythm=natural*walk*(1-low)*(1-line.weight)*(1-carrying)*(1-(spill?.land??0))
     const freeStride=rhythm*Math.max(0,-vz)
     // A crossing step needs a sustained heading *and* the measured hip
     // recoil over each support. Keep the mean heading from the foot tracks.
@@ -794,7 +807,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       // outside of its foot as soon as a turn needs lateral support.
       pole.x-=s*freeStride*(.072+.119*run)*(1-ease(Math.abs(gait.turn)/.72))
       if(swim)water.knee(s,pole)
-      if(low){
+      if(low||spill?.land){
         // A low stance can put the heel behind the hip. Limit the knee's
         // drop on its true two-link hinge circle, moving outwards instead
         // of shortening the shin or raising a planted foot.
@@ -846,6 +859,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     // Recline into the bucket and keep both forearms above the sill.
     if(ride?.cabin?.yoke)lean+=(.129+.008*clamp(Math.abs(f.speed))-.048*rider.brace-lean)*ease((stage-.58)/.42)
     lean=basket?basket.lean:push.bend(lean,pelvis)
+    if(spill)lean+=(-1.19-lean)*spill.fold
     const spontaneous=gait.look*(1-active)*(1-swim)*(1-push.weight)
     // Stagger the shoulders when a forward support is well ahead of the
     // primary grip. Follow more of the gaze with the ribcage, keeping
@@ -864,12 +878,13 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       trunk.roll*(1-.58*natural)+.68*reference.roll*natural-.221*freeStride*reference.hipRoll-.038*gait.rest+water.roll+line.roll+bank+.026*leading+righting.roll*righting.weight
     // Share the non-cyclic turn between the pelvis and chest. Preserve the
     // lumbar motion recorded between them, including its own timing.
+    const counter=-.075*swayRisk-(spill?.side??0)*.237*(spill?.fold??0)
     const chest=q(lean+openChest+(f.strike?.lean??0),twist*(1-.58*push.weight)+(f.strike?.twist??0),
-      lateral*(1-.47*push.weight)+(basket?.tilt??0)+(f.strike?.roll??0)+.115*kickoff)
+      counter+lateral*(1-.47*push.weight)+(basket?.tilt??0)+(f.strike?.roll??0)+.115*kickoff)
     const lumbar=reference.lumbarYaw-reference.yaw
       +.52*((hipTurn-reference.hips)-(twist-reachYaw-reference.yaw))
     const lowerSpine=q(lean-foldWaist-.029*hipHinge+rhythm*(reference.lumbarPitch-reference.pitchCycle),
-      twist-.68*reachYaw+rhythm*lumbar,lateral+rhythm*(reference.lumbarRoll-.68*reference.roll))
+      twist-.68*reachYaw+rhythm*lumbar,counter+lateral+rhythm*(reference.lumbarRoll-.68*reference.roll))
     if(landing){
       chest.slerp(entry[1].q,landing)
       lowerSpine.slerp(entry[1].q,landing)
@@ -897,6 +912,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     else if(ride)gaze.slerp(q(-.458,.282*(f.side??1),0),shiftUp*(rolling?.34:1))
     gaze.slerp(q(-.66,.01,0),bow)
     if(recover)gaze.slerp(q(righting.look,-.159*recover.barSide,0),righting.weight)
+    if(spill)gaze.slerp(q(-.72,-.1*spill.side,-.14*spill.side),spill.fold)
     if(landing)gaze.slerp(entry[2].q,landing)
     const neck=torsoPoint(0,sizes.neck,.001)
     const cervical=q().slerpQuaternions(chest,gaze,.414)
@@ -1403,6 +1419,26 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
         wrist.x+=gap*.33
         aim.x+=gap*1.52
       }
+      if(spill){
+        const near=s===spill.side
+        const u=spill.arm*(near?1:.91)
+        const goal=v(.23*s,near?-.32:-.12,near?-.31:.32).add(shoulder)
+        let tilt=0
+        if(near&&spill.land){
+          // Palm lies ahead of the leading knee, parallel to the road.
+          const x=.418*s,z=-.61
+          const surface=f.ground?.height
+          const floor=clamp(surface?.(x,z)??0,-.13,.17)
+          const rise=(surface?.(x+.032*s,z-.163)??floor)-floor
+          tilt=clamp(rise/.163,-.17,.17)
+          goal.lerp(v(x,floor+.058+clamp(rise-.163*tilt,0,.075),z),spill.land)
+        }
+        wrist.lerp(goal,u)
+        pole.lerp(v(s,.14,.53),u)
+        aim.lerp(v(s*.2,near?-.42+(.35+tilt)*spill.land:-.72,near?-1:.38),u).normalize()
+        right.lerp(v(.04,s,0),u)
+        gripWeight*=1-u
+      }
       const handPose=pointAt(aim,right)
       // The shot solver targets the handle centre. Move only the wrist
       // outward so the strings still meet the cork on the contact frame.
@@ -1536,6 +1572,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       if(!tool&&!device&&!pointing&&(seat?.desk?.brace||seat?.desk?.post))curl+=(-.209-curl)*ease((stage-.084)/.223)
       if(basket)curl+=(.143-curl)*basket.load
       if(recover)curl+=(.284-curl)*lifting
+      if(spill)curl+=(-.046-curl)*spill.arm
       curl=line.curl(s,curl)
       if(device)curl=handset.curl(curl)
       if(pointing)curl+=(tap.curl-curl)*pointing
