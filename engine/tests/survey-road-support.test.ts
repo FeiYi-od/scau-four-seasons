@@ -274,6 +274,14 @@ test('survey / removing the optional packet restores the original hydrography an
         replanted.delete(i/6)
         continue
       }
+      if(i===5573*6){
+        // The sixth riser of the market now occupies the old root.
+        assert(Math.hypot(x+348.3,z-65.3)<.024)
+        const [u,h,v]=b.trees.subarray(i,i+3)
+        assert(Math.hypot(u+357.78,v-73.4)<.001&&Math.abs(b.height(u,v)-h)<.0001)
+        assert.deepEqual(b.trees.slice(i+3,i+6),a.trees.slice(i+3,i+6))
+        continue
+      }
       assert.ok(Math.abs(y+layer.at(x,z)-b.trees[i+1])<.00001)
       if(i===4490*6)assert.ok(Math.abs(b.trees[i+1]+4.4745)<.001)
       assert.deepEqual([x,z],[b.trees[i],b.trees[i+2]])

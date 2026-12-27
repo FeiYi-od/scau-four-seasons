@@ -9,7 +9,7 @@ import {loadSources} from '../src/content/load'
 import type {Vec} from '../src/content/schema'
 import {World} from '../src/kernel/world'
 import {ready} from '../src/kernel/physics'
-import {dist,look,vadd} from '../src/kernel/math'
+import {dist,look,plane,vadd} from '../src/kernel/math'
 import {toVehicle,vehicleFoot,vehicleQ} from '../src/systems/riding'
 import {surfaceFor} from '../src/content/surface'
 import {matchesPlace,placeMatcher} from '../src/content/places'
@@ -64,6 +64,7 @@ test('parking / real entities expose the upstream unit, authored slope, asset an
     if(surfaceFor(def)?.layers?.relief?.entries?.heights.has(938735))
       for(const n of [119,120,121])library.add('fleet.stock.'+n)
     const ids=new Set<string>()
+    const westEave=new Set(['001','002','097','098','099','100','101'].map(code=>'fleet.stock.'+code))
     for(const [i,u] of units.entries()){
       const e=w.defs.get(u.id)!,v=w.state.vehicles[u.id]
       assert.equal(e.view?.asset,u.asset)
@@ -71,7 +72,16 @@ test('parking / real entities expose the upstream unit, authored slope, asset an
       assert(dist(u.p,vehicleFoot(e.p,e.ride!,u.yaw,u.pitch))<.001)
       assert.equal(v.yaw,u.yaw)
       const foot=vehicleFoot(w.position(u.id),e.ride!,v.yaw,v.pitch)
-      if(corrected.delete(u.id)){
+      if(westEave.delete(u.id)){
+        const shift=u.id==='fleet.stock.097'||u.id==='fleet.stock.098'?-.27:0
+        const rest=w.physics.fleet.fittedBay(e.id)!
+        assert(rest&&v.pitch===rest.pitch)
+        assert(dist(w.position(u.id),rest.p)<.001)
+        assert(plane(rest.p,[e.p[0]+shift,e.p[1],e.p[2]])<.001)
+        w.physics.ensure(foot)
+        const top=w.physics.support(foot,.09,.09,[u.id])
+        assert(top?.id.startsWith('surface.songshan-market-floor.')&&Math.abs(top.y-foot[1])<.018)
+      }else if(corrected.delete(u.id)){
         assert.equal(v.pitch,0)
         const origin=vehicleFoot(e.p,e.ride!,u.yaw,0)
         assert(dist(foot,[origin[0],2.023,origin[2]])<.0001)
@@ -95,6 +105,7 @@ test('parking / real entities expose the upstream unit, authored slope, asset an
     }
     assert.equal(corrected.size,0)
     assert.equal(library.size,0)
+    assert.equal(westEave.size,0)
     const sample=w.defs.get(units[0].id)!,other=structuredClone(sample)
     other.ride!.maxSpeed-=1
     assert.equal(designs([sample,structuredClone(sample),other]).length,2)

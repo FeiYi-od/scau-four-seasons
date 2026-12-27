@@ -7,7 +7,7 @@ import {HEIGHT,RADIUS,rest} from './protocol'
 import {clearChangedFoot,courtTransfer,type MovedFixtures} from './streetUpgrade'
 import {besideEntry,courseFoot,entryFloor,entrySurface,gateSlab,priorBed,refitOnGrade,sameEntryFace,surveyFoot,thresholdFoot} from './entryUpgrade'
 import type {SurfaceData} from '../content/surface'
-import {songshanFoundation} from '../content/songshan'
+import {marketBay,songshanFoundation} from '../content/songshan'
 import {stairId} from '../content/entrance'
 import {lectureFace,lectureRiser,solidTerrace} from './lectureUpgrade'
 import {seatingFoot} from './seatingUpgrade'
@@ -903,12 +903,26 @@ export function upgrade(sandbox:World,input:Save,options?:RestoreOptions):Save{
   // already borrowed, called, in motion or touched in the user's save
   // stays exactly where the user left it. Validate before replacing any
   // old pose so that a corrupt vehicle cannot be repaired by omission.
-  if(rule.repark){
+  const vacant={...rule.repark}
+  const surface=p.stream?.data
+  if(surface&&rule.onGroundChange)for(const e of sandbox.rides){
+    const r=e.ride!
+    if(r.parkPitch===undefined||!p.fleet.fittedBay(e.id)||!groundAt(rule.onGroundChange,e.p))continue
+    // Use the same physical apron as the initial fit. A nearby destination
+    // or a renamed routing fallback cannot by itself move a saved vehicle.
+    if(marketBay(surface,e.id,e.p,vehicleFoot(e.p,r,e.yaw??0,r.parkPitch)))vacant[e.id]=e.p
+  }
+  if(Object.keys(vacant).length){
     validateSave(sandbox,data)
-    for(const [id,old] of Object.entries(rule.repark)){
+    for(const [id,old] of Object.entries(vacant)){
       const v=data.state.vehicles[id],a=data.state.actor
       if(v.lastUsed!==undefined||v.odometer||v.coast||v.speed||a.riding===id||
          a.transition?.host===id||dist(data.objects[id].p,old)>.001)continue
+      if(!rule.repark?.[id]){
+        const e=sandbox.defs.get(id)!
+        if(v.fall||v.steer||v.roll||v.pitch!==e.ride!.parkPitch||
+          v.yaw!==(e.yaw??0)||a.righting?.id===id)continue
+      }
       data.objects[id]=p.pose(id)
       data.state.vehicles[id]=structuredClone(sandbox.state.vehicles[id])
     }

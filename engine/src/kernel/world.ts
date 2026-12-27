@@ -164,14 +164,17 @@ export class World{
         return {id:a.destination,label:link.label}
     }
     if(!a.grounded)return
+    const outward=a.destination&&this.landings.length?
+      this.space.navigation.landingExit(a.p,this.position(a.destination)):undefined
     for(const point of this.landings){
       const link=point.anchor!.transfer!,pad=link.landing!
       const gate=this.defs.get(link.entrance)!
       // A direction check keeps the exit off screen when arriving, and
       // avoids taking over the interaction key while looking at a chair.
-      if(dist(a.p,point.p)<pad.radius&&dot(forward(a.yaw),forward(look(point.p,point.anchor!.target)))<-.5)
+      if(dist(a.p,point.p)<pad.radius&&(outward===point||
+        dot(forward(a.yaw),forward(look(point.p,point.anchor!.target)))<-.5))
         return {id:gate.id,label:pad.back}
-      if(dist(a.p,gate.p)<pad.radius&&dot(forward(a.yaw),forward(look(gate.p,gate.anchor!.target)))>.5)
+      if(!a.destination&&dist(a.p,gate.p)<pad.radius&&dot(forward(a.yaw),forward(look(gate.p,gate.anchor!.target)))>.5)
         return {id:point.id,label:link.label}
     }
   }
@@ -649,7 +652,10 @@ export class World{
         const loc=c.type==='recover'?s.lastSafe:c.type==='back'?a.returnPoint:point?.anchor?.travel?this.landing(point):null
         if(!loc)return 'not-a-destination'
         const arrival=point?.id&&point.id===a.destination&&point.id===this.floorTransfer?.id?this.causes.navigation:undefined
-        const error=this.travel(loc,point?.id??c.type,fromAction)
+        const onward=!!(point&&a.destination&&point.id!==a.destination&&
+          this.floorTransfer?.id===point.id&&
+          this.space.navigation.landingExit(a.p,this.position(a.destination))?.anchor?.transfer?.entrance===point.id)
+        const error=this.travel(loc,point?.id??c.type,fromAction,onward)
         if(!error&&arrival)this.emit('navigation.arrived','player',point!.id,undefined,arrival)
         return error
       }
@@ -1005,7 +1011,7 @@ export class World{
     delete this.causes.navigation
     return this.emit('navigation.cleared','player',from??undefined,undefined,parent).id
   }
-  private travel(dest:Position,id:string,fromAction=false){
+  private travel(dest:Position,id:string,fromAction=false,onward=false){
     const a=this.actor,s=this.state
     if(a.riding)return 'dismount-first'
     const physics=this.physics
@@ -1046,7 +1052,7 @@ export class World{
     this.football.clear('travel');delete s.footwork;delete s.footRun;delete s.training;delete s.melee
     const from=this.view
     this.reel?.detach('travel');delete a.flight
-    if(!fromAction||!this.personalRoute){
+    if(!onward&&(!fromAction||!this.personalRoute)){
       delete this.causes.navigation
       this.society.errands.relinquish()
       a.destination=null

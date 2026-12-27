@@ -7,7 +7,8 @@ import {exactArrival} from '../src/content/places'
 import {surfaceFor} from '../src/content/surface'
 import {diningTop} from '../src/content/songshan'
 import {simulationKey} from '../src/content/compatibility'
-import {look,plane} from '../src/kernel/math'
+import {dist,look,plane} from '../src/kernel/math'
+import {vehicleQ} from '../src/systems/riding'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {chairPath} from '../src/systems/chairStep'
@@ -76,6 +77,43 @@ test('Songshan / either landing is a deliberate action, with or without navigati
   }finally{w.dispose()}
 })
 
+test('Songshan / change destination upstairs and continue the marked journey via the lower door',()=>{
+  const w=new World(campus,true)
+  try{
+    for(const [from,to] of [[lobby,plaza],[plaza,lobby],[plaza,hall],[lobby,'campus.market']]){
+      const r=w.space.route({id:to},'walk',site(from).p)
+      assert(r.reachable&&!r.approach,from+' to '+to)
+      assert.equal(r.transfer?.destination,to===hall?hall:undefined)
+      assert(r.via.includes('walk.'+lobby))
+    }
+    for(const target of [plaza,'navigation.pin',lobby]){
+      w.run({type:'travel',id:hall});w.advance(20)
+      const pin:Vec=[-334.44,-.943,99.54]
+      const marker=w.run(target==='navigation.pin'?{type:'pin',p:pin}:{type:'mark',id:target})
+        .find(e=>e.type==='navigation.marked')!
+      w.advance(5)
+      assert(marker&&w.floorTransfer?.id===lobby)
+      const plan=w.space.route({id:target})
+      assert(plan.reachable&&plan.transfer?.destination===lobby)
+      assert(!w.space.progress(plan).arrived&&!w.space.arrived(target))
+      const events=w.run({type:'travel',id:lobby})
+      assert.equal(events.some(e=>e.type==='navigation.arrived'&&e.cause===marker.id),target===lobby)
+      w.advance(8)
+      assert.equal(w.actor.destination,target===lobby?null:target)
+      if(target!==lobby){
+        const last=w.space.route({id:target})
+        assert(!w.floorTransfer&&last.reachable&&!last.transfer&&!last.approach)
+        if(target==='navigation.pin')assert.deepEqual(w.state.pin,pin)
+        else assert(w.space.arrived(target,site(plaza).p))
+      }
+    }
+    w.run({type:'travel',id:hall});w.advance(20)
+    w.run({type:'mark',id:plaza})
+    w.run({type:'travel',id:'campus.dining'});w.advance(10)
+    assert.equal(w.actor.destination,null)
+  }finally{w.dispose()}
+})
+
 test('Songshan / every advertised seat has a real approach, including both ends of the room',()=>{
   const w=new World(campus,true)
   try{
@@ -97,6 +135,8 @@ test('Songshan / every advertised seat has a real approach, including both ends 
       w.run({type:'stand'});assert(phase(),id)
       w.advance(phase()!.duration+8)
       assert(!w.actor.seated&&!phase()&&w.actor.grounded&&Math.abs(w.actor.p[1]-diningTop)<.06,id)
+      const out=w.space.route({id:plaza})
+      assert(out.reachable&&out.transfer?.destination===lobby,id)
       sat++
     }
     assert.equal(checked,69)
@@ -104,10 +144,44 @@ test('Songshan / every advertised seat has a real approach, including both ends 
   }finally{w.dispose()}
 })
 
+test('Songshan / refit only unclaimed market bikes on a pre-apron save',()=>{
+  const w=new World(campus,true)
+  try{
+    const ids=['001','002','097','098','099','100','101'].map(n=>'fleet.stock.'+n)
+    const borrowed=ids[2]
+    assert(!w.run({type:'summon',id:borrowed}).some(e=>e.type==='command.rejected'))
+    w.advance(45)
+    const keep=w.physics.pose(borrowed)
+    for(const id of ids)if(id!==borrowed){
+      const e=w.defs.get(id)!,v=w.state.vehicles[id]
+      v.pitch=e.ride!.parkPitch!
+      v.roll=0
+      w.physics.warp(id,e.p,vehicleQ(v.yaw,v.pitch))
+    }
+    const save=w.save()
+    save.version='1'.repeat(64)
+    save.compatibility=simulationKey({...campus,entities:campus.entities.filter(e=>!own.includes(e)),
+      paths:campus.paths.filter(p=>campus.index[p.id]?.pack!=='campus.songshan')})
+    assert.equal(w.resume(save),'upgrade')
+    for(const id of ids){
+      const bay=w.physics.fleet.fittedBay(id)!
+      if(id===borrowed){
+        assert(dist(keep.p,bay.p)>1)
+        assert(dist(w.position(id),keep.p)<.001)
+        assert.deepEqual(w.state.vehicles[id],save.state.vehicles[id])
+      }else{
+        assert(dist(w.position(id),bay.p)<.001,id)
+        assert.equal(w.state.vehicles[id].pitch,bay.pitch)
+      }
+    }
+  }finally{w.dispose()}
+})
+
 test('Songshan / restore displaced pedestrians without accepting a buried terrain hit',()=>{
   const w=new World(campus,true)
   try{
-    const before=simulationKey({...campus,entities:campus.entities.filter(e=>!own.includes(e))})
+    const before=simulationKey({...campus,entities:campus.entities.filter(e=>!own.includes(e)),
+      paths:campus.paths.filter(p=>campus.index[p.id]?.pack!=='campus.songshan')})
     const cases:[number,number,string][]=[[-320,83.9,plaza],[-365.64,121,lobby],[-372.3,101.18,lobby]]
     for(const [x,z,gate] of cases){
       w.run({type:'travel',id:gate});w.advance(15)

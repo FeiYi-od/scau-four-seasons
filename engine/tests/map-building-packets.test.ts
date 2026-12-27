@@ -121,8 +121,20 @@ test('installed parcels / address history survives transplantation without dupli
 })
 
 test('installed parcels / exact predecessor, previous ground sets, no unsigned claim',()=>{
-  assert.deepEqual(groups.flatMap(g=>g.from),buildingParents)
+  const fixtures=source.find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.fixturesOnly)
+  assert.deepEqual([...groups,...fixtures].flatMap(g=>g.from),buildingParents)
   let current=d
+  for(const g of [...fixtures].reverse()){
+    const row=g.district!,key=g.from[0]
+    assert.equal(current.compatibility,g.to)
+    assert.throws(()=>priorDistrict(current,{...row,previousRelief:'a'.repeat(64)},key),/invalid-checkpoint-district/)
+    const paths=current.paths.map(p=>current.index[p.id]?.pack===row.pack?{...p,rideOnly:true}:p)
+    assert.throws(()=>priorDistrict({...current,paths},row,key),/invalid-checkpoint-district/)
+    current=priorDistrict(current,row,key).parent
+    assert.equal(current.compatibility,key)
+    assert(!current.paths.some(p=>current.index[p.id]?.pack===row.pack))
+    assert(!current.entities.some(e=>current.index[e.id]?.pack===row.pack))
+  }
   for(const g of [...groups].reverse()){
     const row=g.district!,key=g.from[0]
     const remove=(change:Partial<typeof row>)=>priorDistrict(current,{...row,...change},key).parent

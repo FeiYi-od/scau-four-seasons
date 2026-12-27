@@ -48,7 +48,10 @@ def assemble():
     anchor(HALL, '绿榕园 · 二楼餐厅', [-365.61, FLOOR, 118.965], [-365.7, 6.33, 126.8],
            '二楼餐厅', ['绿榕园二楼', '绿榕园西翼', '取餐窗口'],
            transfer=dict(entrance=ENTRY, room=ROOM, label='去二楼餐厅',
-                         landing=dict(back='回到门厅', radius=1.34)))
+                         landing=dict(back='回到门厅', radius=1.34),
+                         lanes=[[[-372.48, FLOOR, 135.838], [-365.61, FLOOR, 135.838]],
+                                [[-368.4275, FLOOR, 118.30], [-368.4275, FLOOR, 120.775],
+                                 [-365.61, FLOOR, 120.775]]]))
     items.append(dict(id=ROOM, name='绿榕园 · 二楼餐厅', p=[-367.73, 6.89, 127.05],
                       zone=dict(size=[10.46, 3.61, 18.2], place=True, priority=42),
                       tags=['campus', 'district.songshan']))
@@ -72,14 +75,35 @@ def assemble():
                     # also obstructs the outer shoe at three corner seats.
                     open_end = i != 2 and (n, side, i) not in {
                         (16, 'w', 3), (16, 'e', 3), (17, 'w', 3)}
+                    # Use a 310 mm collision core for these six seats to
+                    # leave a 613 mm aisle beside the closed north door.
+                    # The visible 396 mm pans and their centres stay put.
+                    neck = (n, side) in {(17, 'e'), (18, 'w')}
+                    attrs = {}
+                    if neck:
+                        attrs['yaw'] = seat['yaw']
+                        seat['yaw'] = 0
+                    if open_end:
+                        attrs['seat'] = dict(slots=[seat])
                     box(key, f'绿榕园 · {n} 号桌座椅',
-                        vec(x + offset*.611, FLOOR + .423, z + dz), [.396, .034, .396],
-                        **({'seat': dict(slots=[seat])} if open_end else {}))
+                        vec(x + offset*.611, FLOOR + .423, z + dz), [.396, .034, .31 if neck else .396],
+                        **attrs)
     for i in range(6):
         box(f'ss002.west.counter.{i+1}', f'绿榕园 · {i+1} 号窗口',
             vec(-364.19, FLOOR + .44825, 133.5 - 2.58*i), [1.222, .8965, 2.577])
+    # Meet the road graph on the street side of the plaza. In particular the
+    # lowered road surface below the R63 stair is not a usable last step.
+    paths = [
+        dict(id='walk.' + ENTRY, destination=ENTRY, site='ss002', walkOnly=True, points=[
+            [-379, -.435, 88], [-379.616, -.832, 94.637], [-376.77, -.485, 97.502],
+            [-373.896, -.257, 100.372], [-373.112, -.1, 101.14], [-372.699, .184, 101.565],
+            [-372.11, .211, 102.14], [-370.55, .211113, 103.7]]),
+        dict(id='walk.' + MARKET, destination=MARKET, site='ss001', walkOnly=True, points=[
+            [-334.42, -.943, 99.6], [-335.891, -.738, 93.633], [-336.361, -.426, 91.746],
+            [-336.84, .09, 89.933], [-337.309, .298, 88.015], [-338.7, .282, 82.15]])
+    ]
     return dict(schema=1, id=PACK, title='嵩山 · 三角市与绿榕园', map='campus',
-                requires=[], entities=items)
+                requires=[], entities=items, paths=paths)
 
 
 if __name__ == '__main__':

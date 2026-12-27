@@ -30,7 +30,8 @@ export function priorDistrict(out:WorldDef,row:DistrictRevision,expected:string,
     if(!tail||tail.path!=='campus/relief.bin.gz'||tail.sha256!==row.previousRelief||
       !hash(row.previousRelief)||!/^campus\.[a-z0-9-]+$/.test(row.pack)||row.pack!=='campus.'+row.asset||
       Object.keys(row).some(k=>!['pack','asset','previousRelief','fixturesOnly'].includes(k))||
-      !parts.length||out.paths.some(owns)||parts.some(e=>
+      !parts.length||out.paths.some(p=>owns(p)&&(!p.walkOnly||p.rideOnly||!p.destination||
+        !parts.some(e=>e.id===p.destination&&e.anchor?.travel)))||parts.some(e=>
         Object.keys(e).some(k=>!furniture.has(k))||e.body&&e.body.mode!=='fixed'||
         !e.body&&!e.anchor&&!e.zone))throw invalid()
     const parent={...out,...strip(out),compatibility:expected}

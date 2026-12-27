@@ -1393,7 +1393,7 @@ export class HUD{
     const stop=task?'untrack':'unmark',stopLabel=task?'停止跟踪':'取消导航'
     const a=w.actor
     if(guide&&this.showRoute){
-      const atDoor=guide.transfer&&guide.distance<2.35
+      const atDoor=guide.transfer&&guide.distance<(guide.transfer.radius??2.35)
       const turn=atDoor?0:guide.turn
       const upcoming=guide.bend,blocker=guide.blocked?w.defs.get(guide.blocked)?.name:undefined
       const parking=guide.parking??d?.distance

@@ -16,6 +16,18 @@ const pages=new WeakMap<ContactPage,Float32Array>()
 const stores=new WeakMap<SurfaceData,Map<number,Cellar>>()
 export const songshanFaces=(row:ContactPage)=>pages.get(row)
 export const songshanParts=(s:SurfaceData,chunk:number)=>stores.get(s)?.get(chunk)
+// The projecting shop lip occupies the front wheel of the two north bays.
+// Pull just these fixtures back within the same row. Keep the measured
+// street positions and the baked vehicle IDs unchanged in the source.
+export function marketBay(s:SurfaceData,id:string,body:Vec,sole:Vec){
+  const [x,y,z]=sole
+  if(!stores.has(s)||x<=-358||x>=-327||z<=66||z>=93)return
+  const shift=id==='fleet.stock.097'||id==='fleet.stock.098'?-.27:0
+  const floor=s.levels(x+shift,z).find(h=>h.id.startsWith('surface.songshan-market-floor.')&&Math.abs(h.y-y)<.18)
+  if(!floor)return
+  const center:Vec=[body[0]+shift,body[1],body[2]]
+  return {floor,center}
+}
 // These three foundations replace the old grade. The west dining room,
 // on the other hand, is a suspended floor and never buries the level below.
 export const songshanFoundation=(id:string)=>id.startsWith('surface.songshan-green-floor.')||
