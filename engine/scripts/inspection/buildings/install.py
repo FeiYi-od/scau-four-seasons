@@ -22,6 +22,7 @@ ROOT = Path(__file__).resolve().parents[3]
 sys.path[:0] = [str(ROOT/p) for p in ("scripts", "scripts/campus", "scripts/inspection")]
 from common import binary, compact, zipped
 from place_names import bind_district_entries
+from inspection.buildings.grade_claims import compatible
 from inspection.buildings.pack import ATLAS, BOOK, FOLDER, LAND, LAYER, compose, store, pretty
 from inspection.buildings.source import digest, read, require
 from inspection.gzip_stamp import pinned
@@ -73,12 +74,15 @@ def seal(out, atlas, header):
     atlas["layers"].append(current)
     store(out, target, packed)
     store(out, ATLAS, compact(atlas)+b"\n")
-    blocks = {(r["page"], r["chunk"]) for site in header["placements"] for r in site["render"]}
+    claims = defaultdict(list)
+    for site in header["placements"]:
+        for r in site["render"]:
+            claims[r["page"], r["chunk"]].append((site, r))
     moved = {t[0] for site in header["placements"] for t in site.get("trees", [])}
     for path in ("src/view/grounds/gradeJoins.json", "src/view/botany/westRoots.json"):
         raw = Path(path).read_bytes()
         data = json.loads(raw)
-        require(not any((q["page"],q["chunk"]) in blocks for q in data.get("rows", []))
+        require(all(compatible(q, claims.get((q["page"], q["chunk"]))) for q in data.get("rows", []))
                 and not moved.intersection(r["row"] for r in data.get("roots", [])),
                 "Recheck joins or roots against the new geometry: "+path)
         require(data["relief"] == before["sha256"], "Stale terrain join: "+path)

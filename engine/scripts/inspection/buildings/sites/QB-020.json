@@ -271,10 +271,10 @@
   "facade": {
     "site": "qilin-north-hall",
     "counts": [
-      1069,
+      1093,
       149
     ],
-    "seal": "ec31d77cfb96b1ed5a2feec41edfc61d6d1c534b9a5048e941049795a02da757"
+    "seal": "11e9d92d4180b1d8056fcaae3d6f2a810a882406cf059dcf993b0ceaf036c9eb"
   },
   "withdraw": "b9bc2fb9632457e165a4babb6f76bbcd777f0937b1260eb790466081cfa2fbbf",
   "group": "campusstudy",

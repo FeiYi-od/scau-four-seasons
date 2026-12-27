@@ -19,16 +19,93 @@ _PALETTE = (0x958e8100, 0xb5bbb400, 0xd8ceba00)
 _SOURCE = "369a2f4d06efc6095b9e13c76ff94821998e9690db74bf59b55c92625e505e0c"
 
 
+# The retired second landing cut two otherwise continuous paving faces.
+# The five lifted cut parts run 242..250 mm above these same planes.
+# Bind both originals, both removed landing tops and all five clipped faces.
+_CLIPS = "ca9625a31af65cdfb9f2556529006ae0eacde8d5afa9f2a702b7e97ee6e2f7d4"
+
+
+def _cutouts(survey, first, xyz, ink):
+    order = np.array([323, 324, 1928, 1929, *range(1932, 1937)])
+    ids = first + order
+    p = xyz[order]
+    record = np.c_[ids, ink[order], np.rint(p.reshape(-1, 9) * 2000)]
+    require(len(xyz) == 2348 and digest(record.astype("<i8").tobytes()) == _CLIPS,
+            "Changed gym landing or original paving")
+    starts, counts, owner = survey.owners.channels["mesh"]
+    i = np.searchsorted(starts, ids, side="right") - 1
+    taken = (i >= 0) & (ids < starts[i] + counts[i])
+    require(np.array_equal(np.flatnonzero(taken), [2, 3]) and
+            all(list(survey.owners.parts[j][:3]) == ["campus.plot.1091015028", "apron-2", "ground"]
+                for j in owner[i[taken]]), "Changed former stair ownership")
+    # A fractional millimetre at the quantised diagonal is allowed. The
+    # originals must cover all five clipped faces, not just their centres.
+    footprint = sh.union_all(sh.polygons(p[:2, :, ::2]))
+    add = sh.polygons(p[4:, :, ::2])
+    require(sh.covers(footprint.buffer(.001), add).all(), "Unbacked gym paving")
+    for tri, pieces in ((p[0], p[4:7]), (p[1], p[7:])):
+        w = np.linalg.solve(np.c_[tri[:, ::2], np.ones(3)], tri[:, 1])
+        gap = pieces[:, :, 1] - (pieces[:, :, ::2] @ w[:2] + w[2])
+        require(np.all((gap > .241) & (gap < .251)), "Changed pavement rebate")
+    return ids[4:]
+
+
+# The same apron was partitioned between the near and middle bands.
+# The starts below are local, post-indexing WSP ordinals, not source order
+# in the current filtered draw call.
+_SECONDARY = {
+    ("4b2b7a624f57779f", 25): (159, 170),
+    ("68fcc1489840a0a6", 2): (132, 140),
+}
+_BAND = "7f1a3192b2fdfda8b0bb727ecca984eab0a17b6d627215379f4573abb858bb2c"
+
+
+def _secondary(survey, base, pieces):
+    '''Bind the rest of the lifted wedges and all four old landing sides.'''
+    require(set(pieces) == set(_SECONDARY), "Missing former stair panel")
+    ids, xyz, ink = map(np.concatenate, zip(*(pieces[key] for key in _SECONDARY)))
+    record = np.c_[ids, ink, np.rint(xyz.reshape(-1, 9)*2000)]
+    require(digest(record.astype("<i8").tobytes()) == _BAND, "Changed former landing parts")
+    starts, counts, _ = survey.owners.channels["mesh"]
+    pos = np.searchsorted(starts, ids, side="right") - 1
+    require(not np.any((pos >= 0) & (ids < starts[pos]+counts[pos])), "Claimed gym apron detail")
+    # Every cut still lies 242..250 mm above the same two L0 backers.
+    footprint = sh.union_all(sh.polygons(base[:2, :, ::2]))
+    require(sh.covers(footprint.buffer(.001), sh.polygons(xyz[:11, :, ::2])).all(),
+            "Gym stair surface no longer backed")
+    for tri, wedge in ((base[0], xyz[:10]), (base[1], xyz[10:11])):
+        w = np.linalg.solve(np.c_[tri[:, ::2], np.ones(3)], tri[:, 1])
+        gap = wedge[:, :, 1] - (wedge[:, :, ::2] @ w[:2] + w[2])
+        require(np.all((gap > .241) & (gap < .251)), "Changed gym edge lift")
+    # Match the four upper corners of the eight sides to the two signed
+    # apron-2 tops. No other tread, road, wall or contact is selected.
+    sides = xyz[11:].reshape(-1, 3)
+    ring = np.unique(sides[sides[:, 1] > sides[:, 1].min()], axis=0)
+    known = np.unique(base[2:].reshape(-1, 3), axis=0)
+    dist, nearest = cKDTree(known).query(ring, p=np.inf)
+    require(len(ring) == len(known) == len(set(nearest)) == 4 and max(dist) <= .0015,
+            "Detached original stair sides")
+    return ids
+
+
 def _parts(survey, boxes):
-    rows = []
+    rows, clips, pieces = [], [], {}
     at = first = 0
     for page in survey.wsp["pages"]:
         n, x, _, z, right, _, bottom, size = page[3:11]
         if _near(boxes, x, z, right, bottom):
             data = binary(dict(pages=[page]), survey.buffer[at:at+size])
             start = first
-            for _, q, centre, step, rgb, ink in scene_frames(data):
+            for j, (_, q, centre, step, rgb, ink) in enumerate(scene_frames(data)):
                 colour = np.ascontiguousarray(np.column_stack((rgb[:, 0], ink))).view(">u4").ravel()
+                if page[11] == "9c6cfb3af80027ca" and j == 10:
+                    base = q * step + centre
+                    clips.append(_cutouts(survey, start, base, colour))
+                key = (page[11], j)
+                if key in _SECONDARY:
+                    a, b = _SECONDARY[key]
+                    require(page[0] == 1 and len(q) == b and key not in pieces, "Changed gym detail page")
+                    pieces[key] = start + np.arange(a, b), q[a:b]*step + centre, colour[a:b]
                 ids = np.flatnonzero(np.isin(colour, (*_PALETTE, 0x7e776a29)))
                 if len(ids):
                     rows.append((ids + start, q[ids]*step + centre, colour[ids]))
@@ -37,7 +114,9 @@ def _parts(survey, boxes):
         first += n
         at += size
     require(rows, "Missing R74 gym")
-    return tuple(map(np.concatenate, zip(*rows)))
+    require(len(clips) == 1, "Missing former gym stair")
+    secondary = _secondary(survey, base[[323, 324, 1928, 1929]], pieces)
+    return (*map(np.concatenate, zip(*rows)), np.union1d(clips[0], secondary))
 
 
 def supplement(survey, parcel):
@@ -46,7 +125,7 @@ def supplement(survey, parcel):
     shape = sh.Polygon(plot["shape"][0][0])
     deck = shape.minimum_rotated_rectangle
     boxes = np.asarray([deck.bounds]) + [-1.1, -1.1, 1.1, 1.1]
-    ids, xyz, ink = _parts(survey, boxes)
+    ids, xyz, ink, clips = _parts(survey, boxes)
     starts, counts, owner = survey.owners.channels["mesh"]
     i = np.searchsorted(starts, ids, side="right") - 1
     owned = (i >= 0) & (ids < starts[i] + counts[i])
@@ -83,4 +162,4 @@ def supplement(survey, parcel):
     record = np.c_[ids[take], ink[take], np.rint(xyz[take].reshape(-1, 9)*2000)]
     require(digest(record.astype("<i8").tobytes()) == _SOURCE, "Changed old gym geometry")
     walls = _contacts(survey, boxes, xyz[footing], np.ones(footing.sum(), dtype=np.int64))
-    return ids[take], walls
+    return np.union1d(ids[take], clips), walls
