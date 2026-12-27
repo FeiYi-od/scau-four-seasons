@@ -1,11 +1,9 @@
 # SPDX-License-Identifier: MIT
 """West stand, looking west from the track. Local +X faces the camera, +Y is right.
 
-letters.json contains eight simplified outlines from Ma Shan Zheng, Copyright
-2018 The Ma Shan Zheng Project Authors, SIL OFL 1.1. See INSCRIPTION.md for
-the font, licence and the university's separately credited crest.
+The eight wall-space outlines come from rectified video frames. The campus
+crest retains its SVG paths. See INSCRIPTION.md for sources and dimensions.
 """
-from hashlib import sha256
 import json
 from pathlib import Path
 import re
@@ -13,7 +11,6 @@ from xml.etree import ElementTree
 
 from fontTools.pens.basePen import BasePen
 from fontTools.svgLib.path import parse_path
-from fontTools.ttLib import TTFont
 import numpy as np
 import shapely as sh
 from shapely.affinity import rotate, translate
@@ -21,9 +18,9 @@ from shapely.affinity import rotate, translate
 HERE = Path(__file__).resolve().parent
 CREST = HERE.parents[2] / 'content/campus/scau-logo-green.svg'
 LETTERS = HERE / 'letters.json'
-FONT_SHA = '6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb'
 MOTTO = '修德博学求实创新'
-CENTRES = (-5.65, -4.35, -2.95, -1.45, 1.45, 2.95, 4.35, 5.65)
+SEAL = (-.01, .733)
+TOLERANCE = .0018
 
 
 class Outline(BasePen):
@@ -52,21 +49,18 @@ class Outline(BasePen):
     _endPath = _closePath
 
 
-def extract(font):
-    """Optional offline refresh. The normal game build reads no system fonts."""
-    if sha256(font.read_bytes()).hexdigest() != FONT_SHA:
-        raise ValueError('Expected the Ma Shan Zheng revision in INSCRIPTION.md')
-    with TTFont(font) as f:
-        glyphs, cmap = f.getGlyphSet(), f.getBestCmap()
-        letters = {}
-        for char in MOTTO:
-            pen = Outline(glyphs)
-            glyphs[cmap[ord(char)]].draw(pen)
-            shape = sh.set_precision(pen.shape.simplify(2.8), 1)
-            letters[char] = [[np.asarray(r.coords[:-1], int).tolist()
-                              for r in (p.exterior, *p.interiors)]
-                             for p in sh.get_parts(shape) if p.area > 2]
-    LETTERS.write_bytes((json.dumps(letters, ensure_ascii=False, separators=(',', ':')) + '\n').encode())
+def glyph(parts):
+    """Use measured YZ coordinates without translating or rescaling each glyph."""
+    original = sh.MultiPolygon([sh.Polygon(p[0], p[1:]) for p in parts])
+    if not original.is_valid:
+        raise ValueError('Invalid wall outline')
+    # A close pair of strokes (求) can exceed the tolerance in the reverse
+    # direction. Check both boundaries and retain more points if needed.
+    for factor in (1., .75, .5):
+        reduced = original.simplify(TOLERANCE*factor, preserve_topology=True)
+        if original.boundary.hausdorff_distance(reduced.boundary) <= TOLERANCE:
+            return reduced
+    return original
 
 
 def plate(shape, front, back=None):
@@ -116,22 +110,18 @@ def emblem():
             layer.append(shape.simplify(.13))
     for layer in (relief, lettering):
         shape = sh.union_all(layer, grid_size=.01)
-        yield sh.transform(shape, lambda xy: (xy-47.368)*[.0071, -.0071] + [0, .6])
+        yield sh.transform(shape, lambda xy: (xy-47.368)*[.0071, -.0071] + SEAL)
 
 
 def build(add):
     letters = json.loads(LETTERS.read_bytes())
-    for index, (char, centre) in enumerate(zip(MOTTO, CENTRES)):
-        shape = sh.MultiPolygon([sh.Polygon(p[0], p[1:]) for p in letters[char]])
-        x0, y0, x1, y1 = shape.bounds
-        mid = np.array([(x0+x1)/2, (y0+y1)/2])
-        shape = sh.transform(shape, lambda xy: (xy-mid)*(.45/(y1-y0)) + [centre, .6])
-        face, sides = plate(shape, .041, 0.)
+    for index, char in enumerate(MOTTO):
+        face, sides = plate(glyph(letters[char]), .046, 0.)
         key = f'motto-{index+1}'
         add(key, '立体校训 · '+char, '#edbf69', face)
         add(key+'-edge', '校训铜边 · '+char, '#805123', np.concatenate(sides))
 
-    disk = sh.Point(0, .6).buffer(.35, quad_segs=20)
+    disk = sh.Point(SEAL).buffer(.35, quad_segs=20)
     face, sides = plate(disk, .052, 0.)
     add('seal-edge', '校徽铜座', '#805123', np.concatenate(sides))
     add('seal-face', '校徽金色底盘', '#d9ae60', face)
@@ -142,12 +132,6 @@ def build(add):
 
 
 if __name__ == '__main__':
-    import argparse
-    cli = argparse.ArgumentParser(description=__doc__)
-    cli.add_argument('--extract', type=Path)
-    options = cli.parse_args()
-    if options.extract:
-        extract(options.extract)
     batches = {}
     build(lambda key, name, colour, triangles: batches.update({key: triangles}))
     print(len(batches), 'batches,', sum(map(len, batches.values())), 'triangles')

@@ -51,7 +51,10 @@ try{
     walk(p(-2.24,-y,1.2))
     walk(p(.8,-y))
   }
-  for(const [from,to] of [[p(.9,0),p(-1,0)], [p(-1,0,1.2),p(.6,0,1.2)]]){
+  const blockers=[[p(.9,0),p(-1,0)], [p(-1,0,1.2),p(.6,0,1.2)]]
+  // Test both short returns independently of the long front rail.
+  for(const side of [-1,1])blockers.push([p(-.75,side*5.4,1.2),p(-.75,side*7.28,1.2)])
+  for(const [from,to] of blockers){
     place(from,to)
     w.run({type:'move',forward:1,right:0})
     w.advance(90)
@@ -59,7 +62,7 @@ try{
     w.run({type:'move',forward:0,right:0})
     w.advance(15)
   }
-  console.log('West stand: track arrival, two crossings, wall and guard OK')
+  console.log('West stand: track arrival, two crossings, wall, front and side guards OK')
 }finally{w.dispose()}
 
 for(const sign of [-1,1]){

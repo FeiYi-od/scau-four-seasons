@@ -1,18 +1,27 @@
 # 启林南运动场西侧主席台的校训与校徽
 
-从跑道面向主席台，自左向右为「修德　博学」、圆形校徽、「求实　创新」。手持录像可见紫红墙、金字暗边和金底绿徽。文字采用近似的毛笔字形。按墙高 1.20 米估算，字高 45 厘米，字厚 4.1 厘米，徽盘直径 70 厘米。字距、金属色和浮雕厚度未经实测。
+从西直道面向主席台，自左向右为「修德　博学」、圆形校徽、「求实　创新」。校训金字的轮廓和间距取自共建者提供的手持录像《启林南运动场一圈》。根据墙面透视把各帧的金色正面投到同一平面，单独记录笔画边缘、断开的部件和字腔。仓库只收录轮廓数据。
 
-## 来源与许可
+| 录像时间 | 对应金字 |
+| --- | --- |
+| 01:08 | 修、德、博 |
+| 01:07 | 学 |
+| 01:05 | 求 |
+| 01:04 | 实、创 |
+| 01:03 | 新 |
 
-- [letters.json](letters.json) 只含八字的简化轮廓，保留字腔。字体为 [Ma Shan Zheng](https://github.com/googlefonts/mashanzheng)，Copyright 2018 The Ma Shan Zheng Project Authors。轮廓沿用 [SIL Open Font License 1.1](../../../content/authoring/districts/licenses/OFL-MaShanZheng.txt)。
-- 徽盘使用仓库[校徽与校名标准组合](../../../content/campus/scau-logo-green.svg)左侧圆徽。按原图的内圈裁剪五道线条，将双环、图案和文字铺在金色底盘上。校徽归华南农业大学所有，来源见[校园署名](../../../content/campus/CREDITS.md)。脚本的 MIT 许可仅适用于生成代码。
+## 模型坐标与尺寸
+
+[letters.json](letters.json) 按字存储多边形，每个多边形的第一个环是外轮廓，其余为内环。点坐标为局部 `[Y, Z]`，单位米。墙底中点为原点，面向墙体时向右为正 Y，向上为正 Z。正 X 朝向跑道。
+
+[生成脚本](inscription.py) 保留各字的原始位置和大小，导出时以 1.8 毫米为轮廓简化容差。若简化前后边界距离超过容差，脚本会保留更多折点。字高约 44–50 厘米，正面向外凸出 46 毫米，侧面用深铜色。透视、阴影和运动模糊会影响轮廓，墙高 1.20 米、凸出厚度和颜色按录像估算。
+
+校徽圆心位于 `[−0.010, 0.733]` 米。金色底盘直径 70 厘米、厚 52 毫米，上面是绿釉浮雕。图案取自仓库[校徽与校名标准组合](../../../content/campus/scau-logo-green.svg)左侧圆徽，按原图的内圈裁剪五道线条。校徽归华南农业大学所有，来源见[校园署名](../../../content/campus/CREDITS.md)。脚本的 MIT 许可仅适用于生成代码。
 
 ## 复建
 
-在 `engine/` 下执行，使用 NumPy 2.5.5、Shapely 2.2.0、fontTools 4.69.1。日常复建只读仓库里的轮廓与 SVG。
+在 `engine/` 下执行下列命令即可核对金字和校徽的几何批次。使用 NumPy 2.5.5、Shapely 2.2.0 和 fontTools 4.69.1。fontTools 只解析校徽的 SVG 路径。复建无需原录像或外部字体。
 
 ```sh
 python -B scripts/inspection/qilinstand/inscription.py
 ```
-
-从 [Google Fonts 的字体源文件](https://github.com/google/fonts/blob/main/ofl/mashanzheng/MaShanZheng-Regular.ttf) 重新提取轮廓时，在上述命令后加 `--extract /path/to/MaShanZheng-Regular.ttf`。脚本校验字体 SHA-256 后写入 `letters.json`。本次使用的字体摘要为 `6d2546bb189c732a8ca29af9e22457b152387d158aa459e4ac2ce1e51788b7fb`。

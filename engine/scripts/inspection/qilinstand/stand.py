@@ -112,29 +112,78 @@ def stand():
     return m
 
 
+def handrail(front, reach, turn, end, top):
+    """One tangent tube from the south foot, across the front, to the north foot."""
+    theta = np.arange(16)[:, None]*(2*np.pi/16)
+    u, v = .029*np.cos(theta), .029*np.sin(theta)
+
+    def half(sign):
+        # The first radial vector turns in plan. After that the second
+        # rotates down, so both circular elbows share their tangent frames.
+        rings = []
+        for a in np.linspace(0, np.pi/2, 13):
+            c, s = cos(a), sin(a)
+            centre = (front-turn+turn*c, sign*(reach+turn*s), top)
+            rings.append(centre + u*[c, sign*s, 0] + v*[0, 0, -1])
+        y, drop = sign*(reach+turn), .088
+        for a in np.linspace(0, np.pi/2, 9):
+            c, s = cos(a), sin(a)
+            centre = (end+drop-drop*s, y, top-drop+drop*c)
+            rings.append(centre + u*[0, sign, 0] + v*[s, 0, -c])
+        rings.append((end, y, HEIGHT+.06) + u*[0, sign, 0] + v*[1, 0, 0])
+        return rings
+
+    points = np.array(half(-1)[::-1]+half(1))
+    other = np.roll(points, -1, axis=1)
+    a, b = points[:-1], points[1:]
+    c, d = other[:-1], other[1:]
+    return np.concatenate([np.stack(t, axis=2).reshape(-1, 3, 3)
+                           for t in [(a, c, d), (a, d, b)]])
+
+
 def rails(model, part):
-    # The stainless guard turns the corner at both ends. Leave the back
-    # of each return clear so the landing connects to the deck.
+    front, reach, turn = -.127, HALF-.298, .152
+    end, top = -1.33, HEIGHT+1.096
+    part('handrail', '主席台 · 一体圆弧扶手', '#bfcccf',
+         handrail(front, reach, turn, end, top), 'steel', 'rail')
+
+    def barrier(a, b):
+        model.contact('rail', panel((*a, HEIGHT), (*b, HEIGHT), (*b, top+.029), (*a, top+.029)))
+
     def run(key, a, b, count):
         bays = np.linspace(a, b, count+1)
         steel = []
+
         def at(p, z):
             return (*p, z+HEIGHT)
-        # Both short returns share the front posts.
-        for p in (bays if key == "guard" else bays[1:]):
-            steel.extend([tube(at(p, -.002), at(p, .061), .068, 12, cap=True),
-                          tube(at(p, .061), at(p, 1.04), .029, 10, cap=True),
-                          tube(at(p, .053), at(p, .083), .044, 10, cap=True)])
-        for z, r in [(1.04, .033), (.88, .018), (.136, .021)]:
-            steel.append(tube(at(a, z), at(b, z), r, 12, cap=True))
-        for start, end in zip(bays, bays[1:]):
-            for p in np.linspace(start, end, 1+round(np.linalg.norm(end-start)/.136))[1:-1]:
-                steel.append(tube(at(p, .136), at(p, .88), .010, 6))
+
+        for i, p in enumerate(bays):
+            for low, high, radius in [(0, .012, .068), (.012, .065, .054), (.065, .078, .043)]:
+                steel.append(tube(at(p, low), at(p, high), radius, 12, cap=True))
+            # The top tube itself forms the last vertical of each return.
+            if count > 1 or i == 0:
+                steel.append(tube(at(p, .074), (*p, top), .025, 12))
+        for z, r in [(.92, .016), (.129, .018)]:
+            steel.append(tube(at(a, z), at(b, z), r, 12))
+        for start, finish in zip(bays, bays[1:]):
+            for p in np.linspace(start, finish, 13)[1:-1]:
+                steel.append(tube(at(p, .129), at(p, .92), .009, 8))
         part(key, '主席台 · 不锈钢护栏', '#bfcccf', np.concatenate(steel), 'steel', 'rail')
-        model.contact('rail', panel(at(a, 0), at(b, 0), at(b, 1.07), at(a, 1.07)))
-    run('guard', (-.10, -6.49), (-.10, 6.49), 9)
+        barrier(a, b)
+
+    run('guard', (front, -reach), (front, reach), 8)
     for sign, tag in [(-1, 's'), (1, 'n')]:
-        run(tag+'.arm', (-.10, sign*6.49), (-1.33, sign*6.49), 1)
+        y = sign*(reach+turn)
+        side = (front-turn-.057, y)
+        # Four chords per elbow keep the player barrier within 3 mm of
+        # the centreline. Stop it at the foot, leaving the landing clear.
+        last = (front, sign*reach)
+        for a in np.linspace(0, np.pi/2, 5)[1:]:
+            point = (front-turn+turn*cos(a), sign*(reach+turn*sin(a)))
+            barrier(last, point)
+            last = point
+        barrier(last, side)
+        run(tag+'.arm', side, (end, y), 1)
 
 
 def boundary(model, part):
