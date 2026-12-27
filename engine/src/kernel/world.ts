@@ -56,7 +56,7 @@ import {landing as deliverySite,orderable,parcelReach,parcelCompatible} from '..
 import {bottoms,shoes,headwear,headColors,pinSides,hairPin} from '../systems/garments'
 import {wearing,initialPersona,models,outfits,personalHelmet} from '../systems/persona'
 import {footSpeed} from '../systems/pace'
-import {desiredVelocity} from '../vendor/leonida/OnFoot'
+import {desiredVelocity,moveVelocity} from '../vendor/leonida/OnFoot'
 import {actorHeight,actorEye,crouchDepth,advanceStance} from '../systems/stance'
 import {badmintonStart,returnToServe,createBadminton,swingBadminton,stepBadminton} from '../systems/badminton'
 import {basketPair,cargoDiameter} from '../content/basket'
@@ -2657,7 +2657,8 @@ export class World{
     const match=this.state.football
     const approachBall=match?.set||this.state.footRun?this.football.restartVelocity():undefined
     const runUp=match&&(match.phase==='play'||match.phase==='out')||this.state.training&&!match?(m.sprint?1.31:1.51):1
-    const limitSpeed=footSpeed(m.sprint,crouchDepth(a))*runUp*(a.held?.84:1)*(fluid?.speed??1)
+    const low=crouchDepth(a)
+    const limitSpeed=footSpeed(m.sprint,low)*runUp*(a.held?.84:1)*(fluid?.speed??1)
     const speed=limitSpeed/Math.max(1,Math.hypot(m.forward,m.right))
     const line=this.cable()
     const ballistic=!a.grounded&&Math.hypot(a.v[0],a.v[2])>Math.max(6,speed+.15)
@@ -2688,12 +2689,16 @@ export class World{
       if(a.flight&&!a.grounded&&!fluid)steerFlight(a)
       else if(ballistic&&!fluid){
         for(const i of [0,2])a.v[i]+=DT*(v[i]*.73-.068*a.v[i])
-      }else{
-        // Use the campus motor for every gait. A different tangential
-        // brake when hands are empty changes the slide around a trunk,
-        // subsequent seat approaches and the phase of a stair contact.
-        for(const i of [0,2])a.v[i]=approachBall?.[i]??approach(a.v[i],v[i],deltaV)
-      }
+      }else if(low>0&&a.grounded&&!pushing&&!fluid&&!match&&!approachBall&&!this.state.badminton&&!this.state.training){
+        // Low steps have a shorter support arc. Blend in a radial limit
+        // so a reversal cannot pull the planted shoe along both axes.
+        const x=a.v[0],z=a.v[2]
+        moveVelocity(a.v,v,DT*traction,acceleration)
+        if(low<1){
+          a.v[0]+=(approach(x,v[0],deltaV)-a.v[0])*(1-low)
+          a.v[2]+=(approach(z,v[2],deltaV)-a.v[2])*(1-low)
+        }
+      }else for(const i of [0,2])a.v[i]=approachBall?.[i]??approach(a.v[i],v[i],deltaV)
     }
     const vertical=fluid?.vertical??Math.max(-32,a.v[1]-G*DT)
     a.v[1]=a.grounded&&vertical<=0?-.135:vertical

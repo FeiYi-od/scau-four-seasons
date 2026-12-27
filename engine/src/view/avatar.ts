@@ -989,7 +989,11 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     rig.hip.userData.crouch=low
     // Give a passing knee room when a change of direction brings one
     // ankle in under the opposite hip. Keep both shoe anchors intact.
-    const pass=natural*(1-low)*ease((.19-ankles[1].x+ankles[0].x)/.13)
+    const track=ankles[1].x-ankles[0].x
+    const pass=natural*(1-low)*ease((.19-track)/.13)
+    // When the trailing shoe is still planted across the new travel
+    // direction, guide the hinge out without sliding the planted sole.
+    const crossover=pass*ease((.075-track)/.105)
     for(const s of sides){
       const k=sideKey(s),foot=ankles[s<0?0:1],joint=v(.089*s,0,0).applyQuaternion(hips).add(pelvis)
       const base=v().copy(foot)
@@ -1009,6 +1013,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       // outside of its foot as soon as a turn needs lateral support.
       pole.x-=s*freeStride*(.072+.119*run)*(1-ease(Math.abs(gait.turn)/.72))
       clips?.knee(k,pole)
+      pole.x+=.029*s*crossover
       if(swim)water.knee(s,pole)
       if(melee?.kind==='kick'&&s===melee.side){
         pole.lerp(v(s*.12,.55*mKickChamber+.22*mKickThrust,-1).normalize(),mEnv)
