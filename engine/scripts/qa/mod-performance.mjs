@@ -5,7 +5,7 @@ import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync,readFileSync,readdirSync} from 'node:fs'
 import {join} from 'node:path'
 import {gzipSync} from 'node:zlib'
-import {launch,enterWorld,rejectedDraw} from '../chrome.mjs'
+import {launch,enterWorld,wakeControls,rejectedDraw} from '../chrome.mjs'
 const before=process.env.OLD_BASE,after=process.env.BASE,out=process.env.QA_OUT
 assert(before&&after&&out)
 mkdirSync(out,{recursive:true})
@@ -46,7 +46,10 @@ async function sample(group,url){
     }
     // Keep shader warmup and the first streaming burst out of the walk.
     await page.waitForTimeout(3400)
-    await page.keyboard.down('w')
+    // A parked cleaning tricycle blocks forward travel at clean.start.
+    // Walk to the right along the open pavement in both builds.
+    await wakeControls(page,false)
+    await page.keyboard.down('d')
     const walk=await page.evaluate(async()=>{
       const w=wushan,a=w.data().state.actor.p.slice(),f=w.metrics().frame,start=performance.now()
       await new Promise(resolve=>setTimeout(resolve,5250))
@@ -55,8 +58,8 @@ async function sample(group,url){
         software:m.software,render:m.timing.intervalMs,physics:m.timing.stepMs,draws:m.draws,triangles:m.triangles,
         bytes:w.mods?.status().storageBytes??0}
     })
-    await page.keyboard.up('w')
-    assert.ok(walk.metres>0.5&&walk.submitted>10)
+    await page.keyboard.up('d')
+    assert.ok(walk.metres>0.5&&walk.submitted>10,JSON.stringify({group,walk}))
     if(group!=='enabled')assert.deepEqual(requests,[])
     console.log(group,open.ms,walk.fps,walk.render?.p95,walk.metres)
     runs.push({group,open,walk,requests})
