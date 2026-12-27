@@ -2,12 +2,12 @@
 import type {Vec} from '../content/schema'
 import {esc,ico} from '../ui/icons'
 import {RoomCursor} from './cursor'
-import {isTopic,topicNames,topics} from './directory'
+import {currentTopic,isTopic,topicNames,topics} from './directory'
 import {Hall} from './hall'
 import {btn,fill,place,row,startingAddress} from './labels'
 import {friends,presentGathering,parcelUI,handoff} from './layout'
 import {endpoint,readInvite,sharedAddress,type CampusLink} from './link'
-import {drawParty,partyShelf} from './partySheet'
+import {drawParty,partyCaption,partyShelf} from './partySheet'
 import {isOuting,type Outing} from './party'
 import {festivalKind} from './festival'
 import {courses} from './courses'
@@ -223,10 +223,11 @@ export class RoomPanel{
   private manage(l:Lobby){
     const lock=l.locked?row('unlock','unlock','允许加入'):row('lock','lock','暂停加入')
     const hide=l.open?row('hide','eye','转为好友房'):''
-    const label=l.open?'更改公开玩法':'开放到公共大厅'
+    const label=l.open?'更改默认主题':'开放到公共大厅'
+    const hint=l.open?'开局后大厅显示当前玩法，散场后恢复默认主题。':'选定后，使用同一服务的人就能看到房间。'
     const methods=topics.map(t=>btn('publish-'+t,topicNames[t],l.open&&t===l.topic?'wl-selected':'')).join('')
     fill(this.get('controls'),'<div class="wl-nav">'+lock+hide+row('topics','friends',label,l.open?topicNames[l.topic]:'')+'</div>'+
-      '<div id="wl-topics" hidden><p>选定后，使用同一服务的人就能看到房间。</p><div class="wl-modes">'+methods+'</div></div>')
+      '<div id="wl-topics" hidden><p>'+hint+'</p><div class="wl-modes">'+methods+'</div></div>')
     this.get('topics').hidden=!this.publishing
     const toggle=this.action('topics')
     toggle.setAttribute('aria-controls','wl-topics')
@@ -403,7 +404,7 @@ export class RoomPanel{
       return
     }
     if(this.page!=='room')return
-    const mode=(lobby?.open?'公开 · '+topicNames[lobby.topic]:'好友房')+(locked?' · 已锁定':'')
+    const mode=(lobby?.open?'公开 · '+topicNames[currentTopic(lobby.topic,party?.kind,f.game?.sport)]:'好友房')+(locked?' · 已锁定':'')
     const manage=lobby?.owner===id?btn('manage',ico('adjust')+mode+' · 管理','wl-text','房间管理，'+mode):''
     const title=lobby?.title??'五山同行'
     if(this.get('title').textContent!==title)this.get('title').textContent=title
@@ -420,7 +421,7 @@ export class RoomPanel{
     if(caption.textContent!==label){caption.textContent=label;share.setAttribute('aria-label',label)}
     const overview=!!party&&this.overview===party.key
     const games=this.action('games'),selection=games.querySelector('strong')!
-    const captionGame=overview?(party.phase==='over'?'查看成绩':party.phase==='offer'?'查看邀请':'回到本局'):'一起玩'
+    const captionGame=overview?partyCaption(party,id):'一起玩'
     if(selection.textContent!==captionGame){selection.textContent=captionGame;games.setAttribute('aria-label',captionGame)}
     share.hidden=!!party&&!overview||!!f.game||!!f.offer&&f.offer.host!==id
     games.hidden=crew.hidden=active&&!overview

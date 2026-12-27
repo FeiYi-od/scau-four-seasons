@@ -24,6 +24,11 @@ export const partyShelf=(disc:boolean)=>([disc?'disc':'bloom','fruit','still'] a
 export function clockFor(s:Party,tick:number,until=s.until){
   return Math.max(0,Math.ceil((until-(s.paused??tick))/RATE))
 }
+export function partyCaption(s:Pick<Party,'phase'|'players'>,id:string){
+  if(s.phase==='over')return '查看成绩'
+  if(s.phase==='offer')return '查看邀请'
+  return s.players.includes(id)?'回到本局':'本局详情'
+}
 export function result(s:Party,f:RoomFrame,id:string){
   const best=winners(s)
   if(s.kind==='milk')return best.length?'酸奶送到了':'送到第 '+s.stage+' 站'

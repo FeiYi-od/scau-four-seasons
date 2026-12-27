@@ -14,7 +14,7 @@ import {catchZone,discGoal,discLane,nearDisc} from '../src/online/disc'
 import type {AvatarFrame} from '../src/view/avatar'
 import {perch,sitDown} from '../src/online/stoolMotion'
 import {discMotion} from '../src/online/discMotion'
-import {partyShelf} from '../src/online/partySheet'
+import {partyCaption,partyShelf} from '../src/online/partySheet'
 import {chairs,flipTicks,heat,line,menu,milkStops,supplies,wok} from '../src/online/festival'
 import {courseOf,courses,nextMark,racePoint} from '../src/online/courses'
 import {partyInput} from '../src/online/party'
@@ -23,6 +23,15 @@ import {bearings} from '../src/online/trailHUD'
 import {quickSeat,chooseRooms,parseListings} from '../src/online/directory'
 
 const home:Vec=[97,.1,467]
+test('a late visitor can read the bulletin but is never offered a return to a round they did not enter',()=>{
+  const players=['p1','p2']
+  for(const phase of ['gather','count','live'] as const){
+    assert.equal(partyCaption({phase,players},'p3'),'本局详情')
+    assert.equal(partyCaption({phase,players},'p1'),'回到本局')
+  }
+  assert.equal(partyCaption({phase:'offer',players},'p3'),'查看邀请')
+  assert.equal(partyCaption({phase:'over',players},'p3'),'查看成绩')
+})
 function room(count=2){
   const game=new RoomGame(),hall=new RoomLobby(new Set(),'walk')
   function send(id:string,v:RoomInput){assert.equal(game.input(id,v),true)}

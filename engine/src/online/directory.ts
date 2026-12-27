@@ -39,13 +39,15 @@ export function playing(r:Listing){return r.activity==='badminton'||r.activity==
 /** Guests may deliberately enter a busy room to meet friends. A quick
  * join promises something to do immediately, so it skips ongoing rounds. */
 export const quickSeat=(r:Listing)=>canJoin(r)&&!playing(r)&&(!r.outing||r.seeking===true)
+/** Both the room and the public filter follow the activity. The host's
+ * default topic is left intact for when the group returns to campus. */
+export function currentTopic(topic:Topic,outing?:Listing['outing'],activity?:Listing['activity']):Topic{
+  if(outing==='milk'||outing==='cook')return 'parcel'
+  if(outing)return 'walk'
+  return activity==='badminton'||activity==='football'?activity:topic
+}
 export function chooseRooms(list:Listing[],filter:Filter){
-  const topic=(r:Listing)=>{
-    if(r.outing==='milk'||r.outing==='cook')return 'parcel'
-    if(r.outing)return 'walk'
-    return playing(r)?r.activity:r.topic
-  }
-  const visible=list.filter(r=>filter==='all'||topic(r)===filter)
+  const visible=list.filter(r=>filter==='all'||currentTopic(r.topic,r.outing,r.activity)===filter)
   // Keep listings with vacancies and open invitations first. Never shuffle
   // equal-rank buttons under a finger when the counts change mid-refresh.
   const rank=(r:Listing)=>!canJoin(r)?3:r.seeking||r.activity==='offer'?0:quickSeat(r)?1:2
