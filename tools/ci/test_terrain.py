@@ -42,6 +42,27 @@ class GroundBindings(unittest.TestCase):
                     "gradeJoins")
         self.assertTrue(scope([("M", "engine/"+recipe)])["ground_inputs"])
 
+    def test_grade_stone_weights_and_parent_area(self):
+        recipe = "src/view/grounds/gradeJoins.json"
+
+        def change(doc, edit):
+            row = next(r for r in doc["rows"] if r.get("rebates"))
+            fan = next(f for f in row["fans"] if f[2] > 0xffffffff)
+            edit(row["rebates"], fan)
+
+        for edit in (
+            lambda r, f: f.__setitem__(2, f[2] ^ (1 << 24)),  # different RGB
+            lambda r, f: f.__setitem__(2, f[2] & ~255),      # bad edge weight
+            lambda r, f: f.__setitem__(3, f[3]+1),           # changed parent footprint
+            lambda r, f: r.append(r[0][:]),                 # duplicate address
+            lambda r, f: r[0].__setitem__(0, f[0]),         # not a uniform backer
+            lambda r, f: r[0].__setitem__(0, 999999),       # missing source
+            lambda r, f: r[0].__setitem__(1, 99),
+            lambda r, f: r[0].pop(),
+        ):
+            with self.subTest(case=edit.__code__.co_firstlineno):
+                self.reject(recipe, lambda d: change(d, edit), "gradeJoins")
+
     def test_west_root_fit_on_both_profiles(self):
         table = "src/view/botany/westRoots.json"
         for name in ("source", "fit", "relief"):

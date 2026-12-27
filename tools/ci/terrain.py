@@ -103,6 +103,30 @@ def page_directory(engine, geometry):
     raise ValueError("WSP 缺少分区目录")
 
 
+def valid_grade_fan(paint, points, rebate):
+    """Mirror settleFragment. A mix retains one RGB and three edge weights."""
+    if type(paint) is not int or paint < 0 or not 18 <= len(points) <= 128*9 or len(points) % 18:
+        return False
+    if any(type(v) is not int or not -32768 <= v <= 32767 for v in points):
+        return False
+    if rebate:
+        if paint != 0xaeaa9900:
+            return False
+    elif paint < 2**32:
+        return True
+    elif paint >> 24 != 0xaeaa99 or not all(100 <= (paint >> n & 255) <= 103 for n in (16, 8, 0)):
+        return False
+
+    # A vertical return projects to zero. All upward pieces must
+    # partition the original XZ extent in the same integer lattice.
+    def area(i):
+        x, _, z, a, _, b, u, _, v = points[i:i+9]
+        return (b-z)*(u-x) - (a-x)*(v-z)
+
+    pieces = [area(i) for i in range(9, len(points), 9)]
+    return area(0) > 0 and min(pieces) >= 0 and sum(pieces) == area(0)
+
+
 def bindings(engine):
     """The renderer intentionally ignores stale overlays. Never ship an unintended opt-out."""
     view = engine / "src/view"
@@ -207,12 +231,18 @@ def bindings(engine):
                   all(type(v) is int and -32768 <= v <= 32767 for v in (x, y, z, height)),
                   f"gradeJoins {addr} 共边角或来源无效")
             corners.add(i)
+        rebates = set()
+        for i, *weights in row.get("rebates", []):
+            check(type(i) is int and i >= 0 and i not in rebates and len(weights) == 3
+                  and all(type(w) is int and 100 <= w <= 103 for w in weights),
+                  f"gradeJoins {addr} 铺地接边权重或来源无效")
+            rebates.add(i)
         for i, parent, paint, *points in row["fans"]:
-            check(type(i) is int and i >= 0 and i not in fans and 0 <= parent < frame[0] and
-                  0 <= paint < 2**32 and 18 <= len(points) <= 128*9 and len(points) % 18 == 0 and
-                  all(type(v) is int and -32768 <= v <= 32767 for v in points),
+            check(type(i) is int and i >= 0 and i not in fans and type(parent) is int and 0 <= parent < frame[0]
+                  and valid_grade_fan(paint, points, i in rebates),
                   f"gradeJoins {addr} 分片与母面不匹配")
             fans.add(i)
+        check(rebates <= fans, f"gradeJoins {addr} 缺少接边母面")
         check(not fans.intersection(k//3 for k in corners), f"gradeJoins {addr} 重复写入同一面")
     check(targets, "gradeJoins 缺少高差接边表")
 
