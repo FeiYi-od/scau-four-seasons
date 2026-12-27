@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import type {Vec} from '../content/schema'
 import type {RoomActor} from './types'
+import {bottles,circuits,circuitSpot,deliveryGoal,isCircuit,validRuns,type Run} from './circuit'
 import {courseOf,validCourse} from './courses'
 import {festivalGames,festivalKind,festivalSpot,menu,milkStops,rounds,type RaceSeats} from './festival'
 import {discStart,discGoal,validRelay,type Relay} from './disc'
@@ -9,6 +10,7 @@ import {discStart,discGoal,validRelay,type Relay} from './disc'
  * finish line are local definitions. A server cannot supply a visit position. */
 export const outings={
   ...festivalGames,
+  ...circuits,
   disc:{title:'湖畔飞盘',place:'鄱阳湖',time:75,style:'合作',id:'district.poyang.court',
     point:[-324.9,-11.03,401.55] as Vec,rule:'隔湖传盘，合力接住六次。金圈对准同伴时会变绿，抛盘定点，跑进圈里自动接住。'},
   bloom:{title:'湖畔寻花',place:'鄱阳湖',time:100,style:'合作',id:'district.poyang.south',
@@ -44,6 +46,7 @@ export function outingInfo(kind:Outing,course?:number){
   return {...base,id:c.id,point:c.point,place:c.place,rule:start+'绿灯跑，黄灯收脚，红灯停。'+task+'先过线的人赢。'}
 }
 export function startingSpot(kind:Outing,i:number,n:number,course?:number){
+  if(isCircuit(kind))return circuitSpot(kind,i,n)
   if(kind==='disc')return discStart(i)
   const seat=i-(n-1)/2
   if(festivalKind(kind))return festivalSpot(kind,seat)
@@ -64,6 +67,7 @@ export function atStart(a:RoomActor,s:Party){
   return a.mode==='foot'&&Math.abs(a.p[1]-p[1])<.72&&horizontal(a.p,p)<1.25
 }
 export type PartyInput={op:'party';act:'ask';kind:Outing;course?:number}|
+  {op:'party';act:'drive';key:number;go:boolean;turn:number;pulse:boolean}|
   {op:'party';act:'serve';key:number;stage:number}|
   {op:'party';act:'join'|'drop'|'here'|'again';key:number}|
   {op:'party';act:'toss';key:number;turn:number}|
@@ -72,8 +76,8 @@ export type Phase='offer'|'gather'|'count'|'live'|'over'
 export type Party={
   key:number;kind:Outing;players:string[];phase:Phase;at:number;until:number;paused?:number
   ready:string[];stage:number;score:number[]
-  // All time values are absolute room ticks. No clock or changing positions
-  // are repeated in the room metadata while someone is running.
+  // Race rows use elapsed ticks with the pause time removed.
+  runs?:Run[];drops?:number
   next?:number;carrier?:number;safe?:number;outside?:number[]
   relay?:Relay
   course?:number;passed?:number[]
@@ -86,6 +90,7 @@ export function partyInput(v:Record<string,unknown>):v is Record<string,unknown>
   const n=Object.keys(v).length
   if(v.act==='ask')return n===3&&isOuting(v.kind)||n===4&&v.kind==='still'&&validCourse(v.course)
   if(!integer(v.key,1))return false
+  if(v.act==='drive')return n===6&&integer(v.turn,-1,1)&&typeof v.go==='boolean'&&typeof v.pulse==='boolean'
   if(v.act==='serve')return n===4&&integer(v.stage,0,milkStops.length-2)
   if(v.act==='toss')return n===4&&integer(v.turn,0,128)
   return v.act==='signal'?n===4&&integer(v.stage,0,beds.length-1):
@@ -126,7 +131,8 @@ export function validParty(s:any):s is Party{
     const taken=r.owners.filter((k:number)=>k>=0)
     if(new Set(taken).size!==taken.length)return false
   }else if(s.seating!==undefined)return false
-  if(!validRelay(s))return false
+  if(!validRelay(s)||!validRuns(s))return false
+  if(isCircuit(s.kind))return true
   if(festivalKind(s.kind)){
     const end=s.kind==='milk'?milkStops.length:s.kind==='cook'?menu.length:rounds
     return (!active?s.stage===0:s.stage<=end&&(s.phase!=='live'||s.stage<end))&&
@@ -149,6 +155,7 @@ export function validLane(p:Vec,s?:Party){
   return Math.abs(p[2]-c.point[2])<=c.half&&Math.abs(p[1]-c.point[1])<1.65
 }
 export function winners(s:Party){
+  if(s.kind==='tandem')return s.runs?.[0]?.[8]&&bottles(s)>=deliveryGoal?s.players:[]
   if(s.kind==='milk'||s.kind==='cook')return s.stage===(s.kind==='milk'?milkStops.length:menu.length)?s.players:[]
   if(s.kind==='chairs'){
     const high=Math.max(...s.score)

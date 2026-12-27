@@ -111,6 +111,7 @@ const wait=async(p,expr,ms=16000)=>p.waitForFunction('(()=>{const x=window.wusha
 async function openPage(touch,url){
  const c=await browser.newContext({hasTouch:touch,viewport:touch?(process.env.QA_NARROW?{width:770,height:354}:{width:932,height:430}):{width:1380,height:812},isMobile:touch,deviceScaleFactor:1,permissions:touch?[]:['clipboard-write','clipboard-read']})
  const p=await c.newPage()
+ if(fieldMode==='circuit'&&process.env.QA_GUIDED)await p.addInitScript(()=>localStorage.setItem('wushan.controls.guide','on'))
  if(fieldMode==='journey'&&!touch)await p.addInitScript(virtualPad)
  if(touch)b=p;else a=p
  p.setDefaultTimeout(50000)
@@ -148,7 +149,10 @@ try{
  await tile.click({timeout:4000})
  await wait(a,'x.visible',3000)
  await shot(a,'01-invite')
- if(fieldMode==='festival'||fieldMode==='courses'){
+ if(fieldMode==='circuit'){
+  const {circuit}=await import('./room-circuit.mjs')
+  await circuit({a,url,openPage,openRoom,click,shot,wait,state,leave,quitMatch,log,metrics})
+ }else if(fieldMode==='festival'||fieldMode==='courses'){
   const {festival}=await import('./room-festival.mjs')
   await festival({a,url,openPage,openRoom,click,shot,wait,state,leave,log,metrics,courses:fieldMode==='courses'})
  }else if(fieldMode==='party'||fieldMode==='lake'){

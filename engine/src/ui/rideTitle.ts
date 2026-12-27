@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import type {Entity} from '../content/schema'
+import {esc} from './icons'
 import {HZ} from '../kernel/protocol'
 
 /** A vehicle's model is stable across all of its assigned parking bays.
@@ -9,6 +10,8 @@ export function vehicleTitle(e:Entity){
   if(strap)return strap
   return {name:e.name,category:e.ride?.cabin?'汽车':e.ride?.pedals?'自行车':'电动车'}
 }
+export const speedometer=(speed:number,name:string)=>'<div class="speed"><b>'+Math.round(Math.abs(speed)*3.6)+'</b><span>km/h<small>'+esc(name)+'</small></span></div>'
+
 export function titleFrame(start:number,now:number){
   const seconds=(now-start)/HZ
   if(seconds<0||seconds>=4.2)return

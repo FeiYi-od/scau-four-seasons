@@ -13,6 +13,8 @@ import {football} from '../view/art/football'
 import {clamp} from '../kernel/math'
 import {PeerMotion,PeerView,shuttleUniform} from './peers'
 import type {RoomFrame,RoomActor,Sport} from './types'
+import {CircuitView} from './circuitView'
+import {racing} from './circuitHUD'
 import {ExchangePose} from './exchange'
 import {RoomTimeline,roomDelayMs,footballArc} from './timeline'
 import {court,enrollment,venues} from './venues'
@@ -72,6 +74,7 @@ export class RoomStage{
   private timeline=new RoomTimeline()
   private peers:PeerView
   private exchange=new ExchangePose()
+  private circuit?:CircuitView
   get exchangeYaw(){
     const a=this.view.w.actor
     if(a.riding||a.seated||a.held||a.water?.swimming||a.transition||a.device||this.view.phone||this.view.eyeView||Math.hypot(a.v[0],a.v[2])>.35)return
@@ -122,11 +125,11 @@ export class RoomStage{
   private arriving=false
   get onPitch(){return this.visibleGame?.sport==='football'||
     this.arriving&&!this.view.w.state.football&&!this.view.w.state.training}
-  get playing(){return !!this.local||this.spectator}
-  get pitchCamera(){return !!(this.local||this.spectator)&&this.visibleGame?.sport==='football'}
+  get playing(){return !!this.circuit||!!this.local||this.spectator}
+  get pitchCamera(){return !!this.circuit||!!(this.local||this.spectator)&&this.visibleGame?.sport==='football'}
   // The local campus body can stand still while a match or a remote
   // vehicle is moving. Software WebGL must keep submitting those frames.
-  get moving(){return !!this.visibleGame||!!this.f?.vehicles?.length||!!this.peers.relay}
+  get moving(){return !!this.circuit||!!this.visibleGame||!!this.f?.vehicles?.length||!!this.peers.relay}
   get resident(){
     const c=this.citizen
     if(!c)return
@@ -188,14 +191,21 @@ export class RoomStage{
     // Prepare only an accepted match. Put the local player first, even
     // when joining a host's team late in an existing room.
     const joining=this.arriving?f.actors.filter(a=>traveling!.includes(a.id)).sort((a,b)=>Number(b.id===id)-Number(a.id===id)):undefined
-    const people=this.exchange.sample(f,at).filter(a=>member||a.id!==id)
+    const party=f.lobby?.party
+    if(this.circuit&&(!racing(party,id)||this.circuit.key!==party.key||this.circuit.kind!==party.kind)){
+      this.circuit.dispose();this.circuit=undefined
+    }
+    if(racing(party,id)){
+      this.circuit??=new CircuitView(this.view,id,party.kind,party.key,party.seed)
+      this.circuit.push(party,f.tick,at)
+    }
+    const people=this.exchange.sample(f,at).filter(a=>member||this.circuit||a.id!==id)
     // Older rooms send no chassis. Never make an unsupported rider hover.
     for(let i=0;i<people.length;i++){
       const a=people[i]
       if(a.mode==='ride'&&!f.bins?.some(b=>b.rider===a.id)&&!f.vehicles?.some(v=>v.driver===a.id||v.passengers.includes(a.id)))
         people[i]={...a,mode:'foot'}
     }
-    const party=f.lobby?.party
     this.peers.hideLabels=party&&party.phase!=='offer'&&party.phase!=='over'&&party.players.includes(id)?party.players:undefined
     this.peers.relay=party&&['disc','milk','cook','chairs'].includes(party.kind)&&party.phase==='live'&&this.peers.hideLabels?party:undefined
     this.peers.push(people,at,joining)
@@ -303,7 +313,9 @@ export class RoomStage{
       }
     }
     if(this.peers.relay)this.peers.relayTick=this.flightTick
-    this.peers.update(now,cam,g?this.ball.toArray():undefined,me?.id,g?undefined:this.f?.game?.sport,this.rides?.pose)
+    this.circuit?.draw(now,dt)
+    this.peers.update(now,cam,g?this.ball.toArray():undefined,this.circuit?this.self:me?.id,
+      g?undefined:this.f?.game?.sport,this.circuit?.ride??this.rides?.pose,this.circuit?.actors)
     this.serveLunch(now)
   }
   grip(id:string,out:T.Vector3){
@@ -354,12 +366,13 @@ export class RoomStage{
   /** Restore all hidden solo meshes even if a renderer pass throws. */
   mask(solo:T.Object3D[],courts?:ReadonlyMap<string,T.Object3D[]>){
     const g=this.visibleGame
-    if(!g&&!this.f?.parcel)return
+    if(!g&&!this.f?.parcel&&!this.circuit)return
     const hidden:T.Object3D[]=[]
     const hide=(element?:T.Object3D)=>{
       if(element?.visible){element.visible=false;hidden.push(element)}
     }
-    if(this.local||this.spectator)solo.forEach(hide)
+    if(this.playing)solo.forEach(hide)
+    if(this.circuit)hide(this.view.activePlayer.root)
     const food=this.view.bindings.get('errand.supper')
     if(this.f?.parcel&&this.view.w.actor.held!=='errand.supper'){hide(food?.mesh);hide(food?.shadow)}
     if(g?.sport==='badminton'){
@@ -368,7 +381,7 @@ export class RoomStage{
       // all its original parts. Restore them on the same draw as we leave.
       courts?.get(venues.badminton.id)?.forEach(hide)
     }
-    else if(g?.sport==='football'){
+    else if(g?.sport==='football'||this.circuit?.kind==='vault'){
       const ball=this.view.bindings.get('liuyi.ball')
       hide(ball?.mesh);hide(ball?.shadow)
     }
@@ -377,6 +390,7 @@ export class RoomStage{
   dispose(){
     this.food?.removeFromParent()
     this.clearCourt()
+    this.circuit?.dispose();this.circuit=undefined
     this.peers.dispose()
     this.rides?.dispose()
     if(this.kit)release(this.kit.root)

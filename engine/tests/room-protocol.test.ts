@@ -346,3 +346,40 @@ test('party / new courses are opt-in and a disc-only visitor keeps walking',time
   }
   assert.fail('a disc-only client cannot start a milk delivery')
 })
+
+test('party / a previous room build can roam during a cup without joining it or driving',timeout,async t=>{
+  const open=await fixture(t,false),host=await open(hello)
+  assert.equal(host.reply.cup,1)
+  const stream={type:'stream',v:2,parties:1,disc:1,festival:1}
+  host.send({...stream,cup:1})
+  const wire=await open({type:'hello',v:1,world,invite:host.reply.invite})
+  const visitor=await open({...hello,invite:host.reply.invite})
+  visitor.send(stream)
+  const pose={op:'pose',p:[97,.1,467],speed:0,yaw:0,mode:'foot'}
+  for(const p of [visitor,host])p.send({type:'input',seq:1,input:pose})
+  const until=async(accept:(f:RoomFrame)=>boolean)=>{
+    for(let i=0;i<42;i++){
+      const f=(await wire.read()).frame
+      assert.ok(validFrame(f))
+      assert.ok(!f.lobby?.party&&!f.lobby?.disc&&!f.lobby?.festival)
+      if(accept(f))return f
+    }
+    assert.fail('missing room activity')
+  }
+  host.send({type:'input',seq:2,input:{op:'party',act:'ask',kind:'tandem'}})
+  const raw=await until(f=>!!f.lobby?.cup)
+  assert.equal(roomView(raw,true,true),undefined)
+  const offer=roomView(raw,true,true,true)!.lobby!.party!
+  const {key}=offer
+  assert.equal(offer.kind,'tandem')
+  visitor.send({type:'input',seq:2,input:{op:'party',act:'join',key}})
+  visitor.send({type:'input',seq:3,input:{...pose,p:[103,.1,467]}})
+  const moved=await until(f=>f.actors.some(a=>a.id===visitor.reply.id&&a.p[0]===103))
+  assert.deepEqual(moved.lobby!.cup!.players,[host.reply.id])
+  visitor.send({type:'input',seq:4,input:{op:'party',act:'drive',key,go:true,turn:1,pulse:true}})
+  for(let i=0;i<45;i++){
+    const response=await visitor.read()
+    if(response.code){assert.equal(response.code,'input');return}
+  }
+  assert.fail('a non-cup client cannot take the wheel')
+})

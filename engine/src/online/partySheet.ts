@@ -4,6 +4,7 @@ import {btn,fill,gameOption} from './labels'
 import {who} from './layout'
 import {discGoal} from './disc'
 import {beds,desired,outingInfo,outings,winners,type Outing,type Party} from './party'
+import {bottles,deliveryGoal,isCircuit,stopwatch} from './circuit'
 import {festivalKind,rounds} from './festival'
 import {courses} from './courses'
 import {flowerIcon,printArt} from './partyArt'
@@ -13,7 +14,9 @@ const details=(kind:Outing,s?:Party,headline?:string,course?:number)=>{
   const a=outingInfo(kind,s?.course??course)
   const note=headline?a.title+(s?.kind==='disc'&&s.relay?' · 最长连传 '+s.relay.best+' 次':''):a.place+' · '+a.time+' 秒'
   const scene=course!==undefined&&!s?courses[course]:undefined
-  const choice=scene?btn('course',a.place+' · 换场 '+ico('right'),'wl-text','换场，当前'+a.place+'，'+scene.length+' 米'+scene.style):''
+  const choice=scene?btn('course',a.place+' · 换场 '+ico('right'),'wl-text','换场，当前'+a.place+'，'+scene.length+' 米'+scene.style):
+    !s&&(kind==='kart'||kind==='tandem')?
+      btn('course',(kind==='kart'?'换双人奶车':'换方程式')+' '+ico('right'),'wl-text'):''
   return '<div class="outing-title">'+printArt(kind,s?.course??course)+'<div>'+(choice||'<small>'+note+'</small>')+'<h2>'+(headline??a.title)+'</h2></div></div>'
 }
 export const partyShelf=(disc:boolean)=>([disc?'disc':'bloom','fruit','still'] as Outing[]).map(k=>{
@@ -31,6 +34,8 @@ export function partyCaption(s:Pick<Party,'phase'|'players'>,id:string){
 }
 export function result(s:Party,f:RoomFrame,id:string){
   const best=winners(s)
+  if(s.kind==='tandem')return best.length?'合送 '+bottles(s)+' 瓶！':
+    bottles(s)>=deliveryGoal?'时间到，未冲线':'送到 '+bottles(s)+' / '+deliveryGoal+' 瓶'
   if(s.kind==='milk')return best.length?'酸奶送到了':'送到第 '+s.stage+' 站'
   if(s.kind==='cook')return best.length?'三道菜，开饭！':'做了 '+s.stage+' 道菜'
   if(s.kind==='chairs')return !best.length?'无人抢到':best.length>1?'并列第一':(best[0]===id?'你':who(f,best[0]))+'抢到最多'
@@ -51,9 +56,9 @@ function active(s:Party,f:RoomFrame,id:string){
   const clock='<time class="wl-seconds"></time> 秒'
   if(s.phase==='over'){
     const order=s.players.map((pid,i)=>({pid,n:s.score[i]})).sort((a,b)=>
-      festivalKind(s.kind)||s.kind==='bloom'||s.kind==='disc'?b.n-a.n:s.kind==='fruit'?a.n-b.n:(a.n||99)-(b.n||99))
+      s.kind==='tandem'?0:festivalKind(s.kind)||s.kind==='bloom'||s.kind==='disc'?b.n-a.n:s.kind==='fruit'?a.n-b.n:(a.n||99)-(b.n||99))
     const table=order.map(({pid,n})=>'<li><span>'+who(f,pid)+(pid===id?' · 我':'')+'</span><b>'+
-      (s.kind==='milk'?n+' 棒':s.kind==='cook'?n+' 次出力':s.kind==='chairs'?n+' 分':s.kind==='disc'?n+' 次':s.kind==='bloom'?n+' 枚':s.kind==='fruit'?'烫 '+n+' 次':n?'第 '+n+' 名':'未冲线')+'</b></li>').join('')
+      (s.kind==='tandem'?'递出 '+n+' 瓶':isCircuit(s.kind)&&n?'第 '+n+' 名 · '+stopwatch(s.runs![s.players.indexOf(pid)][8]):s.kind==='milk'?n+' 棒':s.kind==='cook'?n+' 次出力':s.kind==='chairs'?n+' 分':s.kind==='disc'?n+' 次':s.kind==='bloom'?n+' 枚':s.kind==='fruit'?'烫 '+n+' 次':n?'第 '+n+' 名':'未冲线')+'</b></li>').join('')
     const replay=s.ready.includes(id)?'<span>等同伴 · '+s.ready.length+' / '+n+'</span>':btn('party-again',s.course===undefined?'再来一局':'下一场 · '+courses[(s.course+1)%courses.length].place,'wl-primary')
     return (s.kind==='bloom'?stamps(s):'')+'<ol aria-label="'+(s.kind==='disc'?'个人接盘次数':'本局成绩')+'">'+table+'</ol>'+
       (joined?actionRow(replay+btn('party-drop','换个玩法')):'<p>等同伴结算 · '+clock+'</p>')

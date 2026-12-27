@@ -46,7 +46,7 @@ import {AudioBus} from '../app/sound'
 import {RhythmControls} from './rhythm'
 import {dist,clamp} from '../kernel/math'
 import {manifest} from '../app/assets'
-import {vehicleTitle,titleFrame} from './rideTitle'
+import {vehicleTitle,titleFrame,speedometer} from './rideTitle'
 import {bindTapActions,bindPhoneLook} from './tapActions'
 
 // Movement providers supply state, never markup. An absent frame restores
@@ -62,7 +62,6 @@ export type MovementHUD={
 const movementPrefix='movement:'
 const touchSlots=['primary','minor','alt','rise','ball-action','ball-action swap']
 const touch=(id:string,i:Icon,text:string,cls='',hold=false,caption=text)=>'<button data-'+(hold?'hold':'action')+'="'+esc(id)+'" class="'+cls+'" aria-label="'+esc(text)+'">'+(caption?touchFace(i,caption):ico(i))+'</button>'
-const speedometer=(speed:number,name:string)=>'<div class="speed"><b>'+Math.round(Math.abs(speed)*3.6)+'</b><span>km/h<small>'+esc(name)+'</small></span></div>'
 const hints=(pairs:string[][])=>pairs.map(([k,t])=>'<span><kbd>'+k+'</kbd>'+esc(t)+'</span>').join('')
 const reasons:Record<string,string>={
   'use-passenger-side':'走到小巴右侧踏步旁乘坐','unknown-stop':'这班车暂不接客','no-reservation':'行程已结束','hail-missed':'小巴已驶过，可以在手机上选站叫车',

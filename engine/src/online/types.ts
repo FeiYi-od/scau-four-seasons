@@ -5,8 +5,8 @@ import type {BodyCue} from './cue'
 
 export type Side=0|1
 export type Topic='walk'|'badminton'|'football'|'parcel'
-export type Lobby={festival?:Party;disc?:Party;party?:Party;capacity?:number;title:string;topic:Topic;open:boolean;owner:string;locked:boolean}
-export type Listing={festival?:{kind:Outing;seeking:boolean};disc?:'offer'|'live';outing?:Outing;seeking?:true;capacity?:number;id:string;title:string;topic:Topic;seats:number;online:number;activity:'idle'|'offer'|'badminton'|'football';locked:boolean}
+export type Lobby={cup?:Party;festival?:Party;disc?:Party;party?:Party;capacity?:number;title:string;topic:Topic;open:boolean;owner:string;locked:boolean}
+export type Listing={cup?:{kind:Outing;seeking:boolean};festival?:{kind:Outing;seeking:boolean};disc?:'offer'|'live';outing?:Outing;seeking?:true;capacity?:number;id:string;title:string;topic:Topic;seats:number;online:number;activity:'idle'|'offer'|'badminton'|'football';locked:boolean}
 export type LobbyAction={op:'lobby';kind:'publish'|'hide'|'lock'|'unlock';topic?:Topic}
 export type Sport='badminton'|'football'
 export type Action='kick'|'smash'|'drop'|'clear'|'wave'

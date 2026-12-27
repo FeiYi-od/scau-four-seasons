@@ -9,6 +9,8 @@ const signature = (frame:RoomFrame) => {
   const fleet = vehicles?.map(({p,yaw,pitch,roll,speed,steer,travel,crank,...identity})=>identity)
   return {
     tick, match,
+    circuit:frame.lobby?.cup?.runs&&frame.lobby.cup.phase==='live'?
+      JSON.stringify({...frame.lobby,cup:{...frame.lobby.cup,runs:undefined}}):undefined,
     ball:game && [game.time, ...game.ball.map(mm), ...game.velocity.map(mm)],
     roster:JSON.stringify(actors.map(({p, yaw, speed, action, actionId, cue, ...other}) => other)),
     cues:actors.map(a=>a.cue?.join('|')),
@@ -38,7 +40,7 @@ export class RoomStream {
   private keyAt = -1
   /** Build one delta for all listeners. A skipped publish must not advance the
    * baseline. No mutable actor, match or event is retained across ticks. */
-  prepare(frame:RoomFrame, force=false) {
+  prepare(frame:RoomFrame, force=false, circuits=false) {
     const prev = this.sent, next = signature(frame), {tick} = next
     const key = !prev || next.roster !== prev.roster || tick - this.keyAt >= 900
     let delta:string|undefined, court:string|undefined,packed:string|undefined,body:string|undefined,withBins:string|undefined,bodyBins:string|undefined
@@ -104,6 +106,13 @@ export class RoomStream {
       if(game&&Array.isArray(game[1])&&prev.ball){
         const delta=packOffsets(game[1].slice(1),prev.ball.slice(1))
         if(delta)game[1]=[game[1][0],delta]
+      }
+      // The same immutable baseline as normal movement. Only an entirely
+      // capable room can omit unchanged names, invitations and race metadata.
+      // Never mutate the full lobby patch retained by the older readers.
+      if(circuits&&next.circuit&&next.circuit===prev.circuit&&frame.lobby?.cup?.runs){
+        const {runs,key}=frame.lobby.cup
+        patches=patches.map(row=>fields[row[0]]==='lobby'?[row[0],[key,runs]]:row)
       }
       if(vehicles!==undefined)patches.push([fields.indexOf('vehicles'),vehicles])
       // Older readers keep their three-field gestures. Moving fingers,

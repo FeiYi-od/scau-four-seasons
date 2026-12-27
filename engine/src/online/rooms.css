@@ -230,6 +230,14 @@ body:has(#hud:is(.hearing-invitation,.in-dialogue,.unobstructed),#modal:not([hid
 #wushan-link .game-actions button.primary{width:calc(1.22 * var(--r));font-size:clamp(12px,3.2vmin,16px)}
 #wushan-link .game-actions .primary svg{width:1.9em;height:1.9em}
 #wl-shots [data-stroke=primary]{grid-area:2/2}
+/* Other sports borrow only the two court controls. In immersive mode
+ * the original outing strip is the only readout on the course. */
+#wl-match[data-sport=circuit]>:not(#wl-move,#wl-shots,#wl-speed){display:none}
+#wl-match[data-sport=circuit] #wl-shots{grid-template-columns:auto;gap:0}
+#wl-match[data-sport=circuit] [data-stroke=primary]{grid-area:auto}
+#wl-speed{position:absolute;right:var(--right);bottom:var(--bottom);text-shadow:var(--shadow)}
+.touch #wl-speed{bottom:auto;top:var(--top)}
+#wl-speed:empty{display:none}
 #wl-shots [data-stroke=short]{grid-area:2/1}
 #wl-shots [data-stroke=power]{grid-area:1/2}
 #wl-shots [data-stroke=through]{grid-area:1/1}

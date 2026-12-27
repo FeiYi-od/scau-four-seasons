@@ -8,6 +8,7 @@ import {btn,fill,place,row,startingAddress} from './labels'
 import {friends,presentGathering,parcelUI,handoff} from './layout'
 import {endpoint,readInvite,sharedAddress,type CampusLink} from './link'
 import {drawParty,partyCaption,partyShelf} from './partySheet'
+import {isCircuit} from './circuit'
 import {isOuting,type Outing} from './party'
 import {festivalKind} from './festival'
 import {courses} from './courses'
@@ -17,7 +18,7 @@ import {headings,type Page} from './shell'
 import {enrollment} from './venues'
 import type {Lobby,RoomFrame} from './types'
 
-type Shelf='party'|'campus'|'dining'
+type Shelf='party'|'campus'|'dining'|'cup'
 const quickStart='https://github.com/KevinYoung-Kw/scau-wushan/blob/main/engine/docs/room-quickstart.md'
 const live=(page:Page)=>['room','share','manage','leave','crew','games','rules','bird','ball'].includes(page)
 const helpLink='<a target="_blank" rel="noopener noreferrer" href="'+quickStart+'">联机指南'+ico('go')+'</a>'
@@ -107,7 +108,7 @@ export class RoomPanel{
     }
     switch(this.page){
       case 'home':case 'room':this.close();break
-      case 'rules':this.change('games','info-'+this.preview);break
+      case 'rules':this.change('games','info-'+(this.preview==='tandem'?'kart':this.preview));break
       case 'bird':case 'ball':this.change('games','court-'+this.page);break
       case 'games':case 'crew':case 'share':case 'leave':case 'manage':this.change('room',this.page==='leave'?'leave':this.page);break
       case 'dial':this.link.leave();this.change(this.launch);break
@@ -117,22 +118,23 @@ export class RoomPanel{
     }
   }
   private shelf(wanted:Shelf){
-    const {parties,festivals}=this.link
-    this.current=!parties||!festivals&&wanted==='dining'?'campus':wanted
+    const {parties,festivals,cups}=this.link
+    this.current=!parties||!cups&&wanted==='cup'||!festivals&&wanted==='dining'?'campus':wanted
     this.get('shelves').hidden=!parties
+    this.action('shelf-cup').hidden=!cups
     this.action('shelf-dining').hidden=!festivals
     this.action('shelf-campus').textContent=festivals?'运动':'校园'
     this.action('info-chairs').hidden=!festivals
     const meals=festivals?'dining':'campus'
     if(this.get('errand').parentElement!==this.get(meals))this.get(meals).append(this.get('errand'))
     if(this.current==='party')fill(this.get('outings'),partyShelf(this.link.discs))
-    for(const kind of ['party','campus','dining']){
+    for(const kind of ['party','campus','cup','dining']){
       this.get(kind==='party'?'outings':kind).hidden=kind!==this.current
       const tab=this.action('shelf-'+kind)
       tab.disabled=kind===this.current
       tab.setAttribute('aria-pressed',String(tab.disabled))
     }
-    return this.current==='dining'?'info-milk':this.current==='campus'?'court-bird':this.link.discs?'info-disc':'info-bloom'
+    return this.current==='cup'?'info-kart':this.current==='dining'?'info-milk':this.current==='campus'?'court-bird':this.link.discs?'info-disc':'info-bloom'
   }
   private change(next:Page,key?:string){
     if(!this.visible)return
@@ -319,14 +321,20 @@ export class RoomPanel{
       this.sync(frame,frame.actors.find(a=>a.id===l.id)?.p??[0,0,0])
       return true
     }
+    if(this.page==='rules'&&key==='course'&&frame&&l.cups&&(this.preview==='kart'||this.preview==='tandem')){
+      this.preview=this.preview==='kart'?'tandem':'kart'
+      drawParty(this.get('brief'),frame,l.id,this.preview)
+      this.cursor.start('course')
+      return true
+    }
     if(this.page==='rules'&&key==='course'&&this.preview==='still'&&frame&&l.festivals){
       this.course=(this.course+1)%courses.length
       drawParty(this.get('brief'),frame,l.id,'still',this.course)
       this.cursor.start('course')
       return true
     }
-    if(this.page==='games'&&(key==='shelf-party'||key==='shelf-campus'||key==='shelf-dining')){
-      const start=this.shelf(key==='shelf-campus'?'campus':key==='shelf-dining'?'dining':'party')
+    if(this.page==='games'&&(key==='shelf-party'||key==='shelf-campus'||key==='shelf-cup'||key==='shelf-dining')){
+      const start=this.shelf(key==='shelf-cup'?'cup':key==='shelf-campus'?'campus':key==='shelf-dining'?'dining':'party')
       if(frame)this.sync(frame,frame.actors.find(a=>a.id===l.id)?.p??[0,0,0])
       this.get('content').scrollTop=0
       this.cursor.start(start)
@@ -338,7 +346,7 @@ export class RoomPanel{
     }
     if(this.page==='games'&&frame&&key.startsWith('info-')){
       const kind=key.slice(5)
-      if(isOuting(kind)&&l.parties&&(!festivalKind(kind)||l.festivals)&&!frame.game&&!frame.offer&&!lobby?.party){
+      if(isOuting(kind)&&l.parties&&(!isCircuit(kind)||l.cups)&&(!festivalKind(kind)||l.festivals)&&!frame.game&&!frame.offer&&!lobby?.party){
         this.preview=kind
         drawParty(this.get('brief'),frame,l.id,kind,this.previewCourse)
         this.change('rules','party-ask-'+kind)
@@ -388,7 +396,7 @@ export class RoomPanel{
     }
     if(active&&['games','rules','bird','ball'].includes(this.page))this.change('room')
     if(this.page==='games'){
-      if(!retry&&(this.get('shelves').hidden===l.parties||this.action('shelf-dining').hidden===l.festivals))
+      if(!retry&&(this.get('shelves').hidden===l.parties||this.action('shelf-cup').hidden===l.cups||this.action('shelf-dining').hidden===l.festivals))
         this.cursor.start(this.shelf(this.current))
       if(this.current===(l.festivals?'dining':'campus'))fill(this.get('errand'),parcelUI(f,id,p))
       this.get('content').inert=retry

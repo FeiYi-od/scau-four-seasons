@@ -15,6 +15,7 @@ export function toWorld(a:RoomActor,x:number,y:number){
 }
 export class MatchControls{
   readonly guide=new CourtGuide()
+  event?:{move:(x:number,y:number)=>void;press:()=>void}
   private keys=new Set<string>()
   private stick={x:0,y:0}
   private gamepad={x:0,y:0,fast:false}
@@ -25,16 +26,18 @@ export class MatchControls{
     const move=(e:PointerEvent)=>{
       if(this.finger!==e.pointerId)return
       this.stick=stickVector(pad,e,.13)
+      this.event?.move(this.stick.x,this.stick.y)
       this.moveThumb()
     }
     const release=(e:PointerEvent)=>{
       if(this.finger!==e.pointerId)return
+      this.event?.move(0,0)
       this.finger=undefined;this.stick={x:0,y:0};this.moveThumb();this.push()
     }
     pad.onpointerdown=e=>{
       if(this.editing)return
       e.preventDefault()
-      if(this.finger!==undefined||!this.actor())return
+      if(this.finger!==undefined||!this.event&&!this.actor())return
       pad.setPointerCapture(e.pointerId);this.finger=e.pointerId;move(e);this.push()
     }
     pad.onpointermove=move;pad.onlostpointercapture=pad.onpointercancel=pad.onpointerup=release
@@ -49,6 +52,7 @@ export class MatchControls{
     const cancel=(e:PointerEvent)=>{if(this.hold?.source===e.pointerId)this.hold=undefined}
     padActions.onpointerdown=e=>{
       const button=(e.target as Element).closest<HTMLElement>('[data-stroke]')
+      if(button&&this.event&&!this.editing){e.preventDefault();this.event.press();return}
       if(button&&this.actor())start(e,padActions,button.dataset.stroke as Stroke)
     }
     padActions.onpointerup=end

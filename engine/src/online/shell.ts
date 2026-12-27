@@ -36,6 +36,8 @@ const pages:Record<Page,string>={
   games:'<div class="wl-nav"><div id="wl-outings" class="wl-prints" hidden></div>'+
     '<div id="wl-campus" class="wl-prints">'+gameOption('court-bird','bird','羽毛球','综合体育馆')+
     gameOption('court-ball','ball','五人制足球','六一运动场')+gameOption('info-chairs','chairs','抢板凳','北篮球场')+'<div id="wl-errand"></div></div>'+
+    '<div id="wl-cup" class="wl-prints" hidden>'+gameOption('info-kart','kart','五山方程式','东区 · 3 圈')+
+    gameOption('info-vault','vault','六一跨栏','六一 · 2 圈')+gameOption('info-duo','duo','五山两项','赛车 ＋ 跨栏')+'</div>'+
     '<div id="wl-dining" class="wl-prints" hidden>'+gameOption('info-milk','milk','送华农酸奶','酸奶文化馆')+
     gameOption('info-cook','cook','西园开饭','西园正门')+'</div></div>',
   rules:'<section id="wl-brief" aria-label="玩法"></section>',
@@ -60,7 +62,7 @@ function menu(){
     '<span id="wl-state" role="status"></span>'+studentButton+btn('leave',ico('leave')+'退出房间','wl-text')+'</header>'+
    '<div class="wl-games-head"><h2 id="wl-title"></h2>'+btn('room-info',ico('friends')+'房间','wl-text','打开房间，邀请和管理同伴')+
     '<div id="wl-shelves" role="group" aria-label="一起玩，切换类别" hidden>'+
-    btn('shelf-party','派对')+btn('shelf-campus','校园')+btn('shelf-dining','饭点')+'</div></div>'+
+    btn('shelf-party','派对')+btn('shelf-campus','校园')+btn('shelf-cup','竞速')+btn('shelf-dining','饭点')+'</div></div>'+
    '<div id="wl-content">'+all+'</div>'+
    '<footer class="wl-foot"><div class="wl-key-guide" aria-hidden="true"><span><kbd>↑</kbd><kbd>↓</kbd> 选择</span><span><kbd id="wl-key-ok">Enter</kbd> 确认</span></div>'+
     btn('back','<kbd id="wl-key-back">Esc</kbd>'+ico('back')+'<span>返回</span>','wl-back wl-text')+'</footer>'+
@@ -77,7 +79,7 @@ export function buildDom(){
      '<div id="wl-score"></div><div id="wl-call"><span id="wl-cue" aria-live="polite"></span><button type="button" data-wl="guide" aria-controls="wl-help"></button></div><canvas id="wl-pitch" width="228" height="338" hidden></canvas>'+
      '<div id="wl-timing" role="meter" aria-label="射门力度" hidden></div><div id="wl-help" hidden></div>'+
      '<div id="wl-move" class="game-stick"><i></i></div><div id="wl-shots" class="game-actions"></div>'+
-     '<div id="wl-exit"></div><div id="wl-result" hidden></div></div>'+menu()
+     '<div id="wl-exit"></div><div id="wl-result" hidden></div><section id="wl-speed"></section></div>'+menu()
  document.body.appendChild(root)
  return root
 }

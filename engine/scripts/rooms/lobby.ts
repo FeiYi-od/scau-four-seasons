@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { randomBytes, randomInt } from 'node:crypto'
 import type {Party,Outing} from '../../src/online/party'
+import {isCircuit} from '../../src/online/circuit'
 import {needsFestival} from '../../src/online/festival'
 import type { Listing, Lobby, Topic } from '../../src/online/types'
 
@@ -83,7 +84,7 @@ export class RoomLobby {
     const lobby: Lobby = {
       // A v1 party reader rejects unknown party kinds. Keep its roaming
       // and lobby deltas intact by using a negotiated sibling field.
-      ...(this.festival?{festival:party}:party?.kind==='disc'?{disc:party}:party&&{party}),
+      ...(isCircuit(party?.kind)?{cup:party}:this.festival?{festival:party}:party?.kind==='disc'?{disc:party}:party&&{party}),
       ...(this.capacity!==6 && {capacity:this.capacity}),
       title: this.title, topic: this.topic, open: !!this.publicId, owner: this.owner, locked: this.locked
     }
@@ -93,7 +94,7 @@ export class RoomLobby {
     if (!this.publicId || !online) return
     // Explicit public projection only. Do not spread the frame, client state or private room here.
     return {...(this.capacity!==6 && {capacity:this.capacity}), id: this.publicId, title: this.title, topic: this.topic, seats, online,
-      ...(this.festival&&this.outing?{festival:{kind:this.outing,seeking:this.seeking}}:this.outing==='disc'?{disc:this.seeking?'offer' as const:'live' as const}:
+      ...(isCircuit(this.outing)?{cup:{kind:this.outing,seeking:this.seeking}}:this.festival&&this.outing?{festival:{kind:this.outing,seeking:this.seeking}}:this.outing==='disc'?{disc:this.seeking?'offer' as const:'live' as const}:
         this.outing&&{outing:this.outing,...this.seeking&&{seeking:true as const}}), activity: this.activity, locked: this.locked}
   }
 }
