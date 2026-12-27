@@ -112,6 +112,45 @@ test('preserve the six serving windows, 18 table frames, 108 seats and two compl
   assert.ok(packet('shelves').faces>0)
 })
 
+test('an indoor packet downloads from the approach and draws only inside, even on a quick floor change',async()=>{
+  const ref=packet('west'),stage=new T.Group()
+  const hall=new T.Vector3(-365.61,5.123113,118.965)
+  const lobby=new T.Vector3(-370.55,.211113,103.7)
+  const street=new T.Vector3(-338.7,.282,82.15)
+  const changes:number[]=[]
+  let reads=0,finish!:(bytes:ArrayBuffer)=>void
+  const stream=new DetailStream({...catalog,packets:[ref]},meta,stage,paints,path=>{
+    assert.equal(path,ref.path)
+    reads++
+    return new Promise(resolve=>finish=resolve)
+  },()=>changes.push(1))
+  stream.focus(street)
+  assert.equal(reads,0)
+  stream.focus(lobby)
+  assert.equal(stream.waiting,1)
+  stream.focus(lobby.clone().add(new T.Vector3(0,2,-3.45)))
+  finish(raw(ref.path))
+  await stream.settle()
+  assert.equal(stream.metrics.failures,0)
+  assert.ok(stage.children.length>0)
+  assert.ok(stage.children.every(m=>!m.visible))
+  assert.equal(stream.metrics.faces,0)
+  assert.deepEqual(changes,[])
+  for(let i=0;i<2;i++){
+    stream.focus(hall)
+    assert.equal(stream.waiting,0)
+    assert.deepEqual(stream.metrics.visible,['west'])
+    assert.equal(stream.metrics.faces,ref.faces)
+    stream.focus(lobby)
+    assert.equal(stream.metrics.faces,0)
+  }
+  assert.equal(reads,1)
+  assert.deepEqual(changes,[1,1,1,1])
+  stream.focus(street)
+  assert.equal(stream.metrics.bytes,0)
+  assert.equal(stage.children.length,0)
+})
+
 test('optional parts never block entry; camera loads, mask activation and retirement are reversible',async()=>{
   const p=packet('fruit'),index={...catalog,packets:[p]}
   const stage=new T.Group(),bytes=raw(p.path)

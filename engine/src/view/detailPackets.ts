@@ -13,7 +13,7 @@ type Card={version:1;id:string;origin:number[];ink:number[][];spans:Span[];masks
 type Piece={mesh:T.Mesh;spans:Span[]}
 type Page={mesh:T.Mesh}[]
 type Loaded={pieces:Piece[];masks:Mask[];linked:Map<string,RenderMask[]>;shown:boolean;bytes:number}
-type Slot={ref:Packet;distance:number;pending?:Promise<void>;abort?:AbortController;loaded?:Loaded;retry:number}
+type Slot={ref:Packet;prefetch:number;distance:number;pending?:Promise<void>;abort?:AbortController;loaded?:Loaded;retry:number}
 type Read=(path:string,signal?:AbortSignal)=>Promise<ArrayBuffer>
 
 function check(ok:unknown):asserts ok{
@@ -124,7 +124,11 @@ export class DetailStream{
     for(const r of atlas.pages)this.sizes.set(r[11],r[3])
     this.slots=index.packets.map(ref=>{
       check(ref.bounds.length===6&&ref.bounds.every(Number.isSafeInteger)&&ref.radius>0&&ref.radius<=120)
-      return {ref,distance:Infinity,retry:0}
+      // Warm small interiors from their approach, including the chase camera,
+      // while keeping their short draw radius and original GPU budget.
+      // Keep at least 5 m of hysteresis before the existing 17 m release band.
+      const prefetch=Math.max(ref.radius+5,Math.min(20,ref.radius+12))
+      return {ref,prefetch,distance:Infinity,retry:0}
     })
   }
   private present({loaded,ref,distance:d}:Slot){
@@ -197,7 +201,7 @@ export class DetailStream{
         slot.abort?.abort()
         this.release(slot)
       }else if(slot.loaded)this.present(slot)
-      else if(!slot.pending&&d<slot.ref.radius+5&&performance.now()>=slot.retry)this.load(slot)
+      else if(!slot.pending&&d<slot.prefetch&&performance.now()>=slot.retry)this.load(slot)
     }
   }
   get waiting(){return this.slots.reduce((n,s)=>n+Number(!!s.pending),0)}
