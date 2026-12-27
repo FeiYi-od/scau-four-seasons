@@ -27,3 +27,49 @@ cmp content/authoring/detail-sources.json "$STAGE/content/authoring/detail-sourc
 ```
 
 若导出或地图变动，先比对来源和边界再更新对应映射。禁止直接更改散列绕过复核。用相同视角比较带 `?parts=0` 的基底和默认版，检查窗口、内街、转角、东翼近远景与遮挡。重新烘焙后必须保留同一桌椅组的脚、座、靠背以及完整的字形。玻璃须能透看已确认的陈设。
+
+## 共建时怎样防止模型只剩外壳
+
+先在上游确认原件，再检查装入游戏后的结果。模型的包围盒、面数、名字各自都不足以证明它完整。先看桌脚有没有到地面、座面上方有没有靠背、整段窗墙是否连续。退旧面时把楼板裁到新旧外墙的交线，避免用一个三角形的中心点决定整块楼板的去留。
+
+下列命令在 `engine` 下运行。Python 3.12 或更新版本需有 NumPy 和 SciPy。用独立工作目录存放两版的小报告，临时采样完成后即可回收。普通投稿与 CI 无需私有原稿。未对照原件时，只声明可见层检查的范围。
+
+### 一、核对原件和近景
+
+`SYNC` 指向已授权的 Blender 导出目录，`OUT` 为本次新目录。每个输入为同名 JSON 和网格二进制文件，格式见 [roster.py](roster.py)。新组可用 `--extra 名称` 追加，目录内的脚本不会被执行。旧导出器的 `selected.json` 每行包含组名、对象名、层级、三角数、包围盒两个端点。两级按叠加计算。
+
+```sh
+node --import tsx scripts/inspection/sitefit/survey.ts "$OUT/fixed.json"
+python3 -IB scripts/inspection/continuity/source_audit.py \
+  "$SYNC" "$OUT/fixed.json" "$OUT/sources.json"
+```
+
+再次导出后，追加 `--baseline "$PREVIOUS/sources.json"`。原有对象漏出两级、消失、近景替代失效、顶或脚缩短时，报告会列明对象并返回失败。每端缩短达到 15 cm 且超过或等于该轴原跨度的 20% 时记录。跨版本匹配使用来源、组、原名，允许调整行序。更名、移位、宿主改版或来源指纹变化时，应核对原始网格和替代件并更新凭据。东实、泰九使用独立资产，旧条目单列供复核。车辆、旧稿和单独生成的前庭、停车位不作为缺件统计。
+
+### 二、把反复出现的构件带回近景
+
+在删除小面之前按物件成组留存。下例只在本地生成可以回读的原件子集，供近景装配。选择表达式匹配整段对象名。
+
+```sh
+python3 -IB scripts/inspection/continuity/reserve.py "$SYNC" "$OUT/sources.json" \
+  SouthB dining '芷园 · (?:靠背椅|(?:午)?餐桌)(?:\.\d+)?' "$OUT/near"
+```
+
+工具保留每个物件的来源行号、材质与放置矩阵，同一个来源网格只写一次。回读 `near.json` 和 `near.bin` 后逐顶点、索引、材料核验，`receipt.json` 中分列存储面数与展开面数。这一步不会改动游戏。近景先按房间、可见范围和材质分批，确认相机、遮挡与碰撞后再绑定替代关系。复用网格节省文件空间，近景实际绘制的三角数仍需控制。远景保留体块，近景就绪后才隐藏匹配的旧面，卸载或读取失败时显示原件。不要把整份归档、私有参考影像、试烘焙副本一起提交。
+
+### 三、检查装配后的整段立面
+
+`SCRATCH` 为可回收的临时目录。用同一版本的固定模型清单、地形和分块。当前全图边界来自 `content/authoring/overflight.json` 的 `box`。
+
+```sh
+node --import tsx scripts/inspection/sitefit/capture.ts "$SCRATCH/scene" -1600 -1152 1600 832 4 --authoring
+python3 -IB scripts/inspection/continuity/facades.py "$SCRATCH/scene" \
+  "$OUT/fixed.json" "$OUT/perimeters.json"
+```
+
+改版时追加 `--baseline "$PREVIOUS/perimeters.json"` 检查新增缺口。报告中的 `before`、`after` 对比本版原底与近景替换，历史版本比较另由基线参数完成。每条外边按不超过 1 m 的间距采样，在 2.5 m 内找同向墙面，连续 6 m 缺少对应面就列出边号、长度、坐标。按站点核实架空层、玻璃、退界和旧底图偏移，不凭空封口。覆盖率反映轮廓匹配，不能代表房间、碰撞或可达性。去现场用同一相机比较，并保留门口、转角和远近切换的结果。
+
+```sh
+python3 -IB -m unittest discover -s tests -p test_map_continuity.py -v
+node --import tsx --test tests/detail-packets.test.ts
+```

@@ -291,6 +291,16 @@ class Terrain(unittest.TestCase):
             plan = scope([("D", path)])
             self.assertTrue(plan["terrain"] and plan["web"], path)
 
+    def test_near_detail_changes_and_deletions_receive_geometry_checks(self):
+        path = "engine/tests/detail-packets.test.ts"
+        self.assertEqual(planner["discovered_case"](path), "node")
+        for file in (path, "engine/scripts/inspection/continuity/facades.py",
+                     "engine/scripts/inspection/continuity/source_audit.py",
+                     "engine/content/authoring/detail-sources.json", "engine/src/view/detailPackets.ts",
+                     "engine/public/campus/parts/wing.bin.gz", "engine/tests/test_map_continuity.py"):
+            for change in ("M", "D"):
+                self.assertTrue(scope([(change, file)])["terrain"], file)
+
     def test_geometry_discovery_rejects_skips_and_separates_module_names(self):
         with TemporaryDirectory() as tmp, redirect_stdout(io.StringIO()):
             for value in (1, 2):
