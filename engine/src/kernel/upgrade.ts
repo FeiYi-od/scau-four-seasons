@@ -7,6 +7,7 @@ import {HEIGHT,RADIUS,rest} from './protocol'
 import {clearChangedFoot,courtTransfer,type MovedFixtures} from './streetUpgrade'
 import {besideEntry,courseFoot,entryFloor,entrySurface,gateSlab,priorBed,refitOnGrade,sameEntryFace,surveyFoot,thresholdFoot} from './entryUpgrade'
 import type {SurfaceData} from '../content/surface'
+import {songshanFoundation} from '../content/songshan'
 import {stairId} from '../content/entrance'
 import {lectureFace,lectureRiser,solidTerrace} from './lectureUpgrade'
 import {seatingFoot} from './seatingUpgrade'
@@ -1110,6 +1111,12 @@ function verifyRestore(sandbox:World,data:Save,rule:CheckpointUpgrade){
   const ignore=['player',...held]
   const standing=()=>{
     const restored=verifyPose(sandbox,data,fitted)
+    // A legacy capsule can fit entirely below a new foundation, with no
+    // collision at head height. Only invalidate retired ground in the
+    // signed upgrade area. Keep the real first floor under upper rooms.
+    const foot=p.support(a.p,.32,.52,ignore)
+    if(foot?.id.startsWith('surface.ground.')&&p.stream?.data.levels(a.p[0],a.p[2])
+      .some(q=>q.y>foot.y+.005&&songshanFoundation(q.id)))throw Error('changed-support')
     // A saved pose tolerates small differences at the sole and shoulders.
     // On rebuilt ground require the same space as an actual walking frame.
     const hit=p.standBlocker(a.p,ignore)

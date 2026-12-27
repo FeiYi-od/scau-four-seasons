@@ -4,6 +4,7 @@ Use the same world transform and retired-face filters as the runtime packer.
 Building names do not by themselves establish occupancy or indoor access."""
 from common import *
 from place_names import bind_corridors,bind_district_entries
+from songshan import bind_songshan
 from collections import defaultdict,Counter
 import shapely as sh
 
@@ -127,6 +128,7 @@ def main():
     bind_district_entries(links,book['sites'],lambda p:json.loads(Path(p).read_bytes()))
     candidates=links['candidates'];bindings=links['bindings']
     (SOURCE/'plots.json').write_text('[\n'+',\n'.join(compact(p).decode() for p in plots)+'\n]\n',encoding='utf8')
+    bind_songshan(links['bindings'])
     (SOURCE/'links.json').write_text(json.dumps(links,ensure_ascii=False,indent=2)+'\n',encoding='utf8')
     print('plots',len(plots),'with walls',sum(p['model']>=4 for p in plots),'bindings',len(bindings),'candidates',len(candidates),'no mesh',missing)
     print('by district',Counter(p['area'] for p in plots if p['inventory']))

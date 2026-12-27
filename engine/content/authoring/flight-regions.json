@@ -1,5 +1,5 @@
 {
-  "pair": "d44c04e3fc9716809bc4727d661dbe1db1a3ddff51b4fcccd796e9b74020d8cd",
+  "pair": "7d536f52015f4392817668400335bede3217f20951c85278ea3be60cfeeca92e",
   "schema": 1,
   "source": {
     "box": [
@@ -21,13 +21,13 @@
     "contact": "ace3d87bafe448da4038c346078cdb255c5dc60791b66d6b9aea1290c7592236",
     "geometry": "e74b7c7ef72a54c369af5f9863853078583037fc7ad347261bf22000b94cd5f2",
     "inputs": {
-      "fixed.json": "f657ca33a3521ee60c3c5c8b39f7ba0fb760c17510dae5b5033f60b108275d51",
-      "scene/capture.json": "be95a983e92a6aae10afd0f09e28c4d16cad347cf696fad565bac03ff31341e2",
-      "scene/forest.f32": "7b0cb834d5fe397b22dae0acffa8794c3e90cd3c45009bec13cc0f2eef135187",
+      "fixed.json": "d60a5a83a85863329ecbf4898dfdb3d523c705888cbeece1e2dcb39672bb0104",
+      "scene/capture.json": "de54365085ce9e245b1c73e22ce00c97a8b5cf16c2caaee2981533f0810fe845",
+      "scene/forest.f32": "3edda6407dfea533bdb3aa57ecbcd4efff3e7e49081a03b38137064d08a9a6e0",
       "scene/fronts.bin": "b49e47fb474cf0113c74cb258873c6d1e104a42b64e1040c787c3871ccac9138",
       "scene/plantings.f32": "6e022168a3f77d6de7ddfbb16a800ff06cd4477280e7e49adb14f785aeb15925",
       "scene/survey.i16": "92366ff3affebfc063c6250cb0102ebba66803a2d964c93027cd91e5dc919a68",
-      "scene/visible.bin": "3e8f740f6b58ebed9b53bb4c51c79e18f0ed5f7e7898d40f12d76a0f07e055d7",
+      "scene/visible.bin": "ffdd3be374dc137d43cbfbd2bcd2a4fd4efd6822d886cdaad75da0a8f47e9505",
       "scene/water.u8": "6713b01491d773d3ea392458a2f334c04191f943fd0c51bcc739b612b6741ac5"
     },
     "layers": {
@@ -185,7 +185,7 @@
       "roadWelds": "890a6e5d3c84a42f8b95a26b48c98b53449565a2b82009f8821af1411bbc1132",
       "roads": "cbe3057289695bc9db0c5c97830db1d1d4591cd34d46571fac56750ac2bf3a7f",
       "runhuaEaves": "ac67c1b34c7393c2c4472bd9d879599eccc2055044ea1fae4c178662e58f03f9",
-      "stations": "b302f0f5636c4fa16aa241806198d14ae636b427c0b62046fada5b1454807ab5",
+      "stations": "7fe1f50b49ea7c96fae5d75fba69a6393ade9c3b4a5aab1e30caf9240c661a18",
       "tributary": "1472e49ca49997ac682c40ee71bce677055ed648f348ae875a1e7c4193a8158d",
       "yuquanTrim": "2fc1faead64e9075b585210cb76872c2471d34a0d0f717117453fc798d097cb2",
       "zhuming": "7b518175e0045af8f9f42491569a63488c6b5b615832c662c1c564727814f2fc"
@@ -431,7 +431,7 @@
         -372,
         204
       ],
-      "bytes": 769767,
+      "bytes": 769264,
       "file": "sector--712--60.bin.gz",
       "places": [
         "campus.library",
@@ -445,7 +445,7 @@
         "district.infobldg.lobby",
         "district.ls017.arrival"
       ],
-      "sha256": "eb506131125f0742356a8792e0068ab0998b882c41fa45917cf681d1621b929d"
+      "sha256": "8609c8309ef61d39e64bbed29452ff56d36fb2f931e1d03b3fb439e8bd1dea8c"
     },
     {
       "box": [
@@ -535,6 +535,24 @@
     },
     {
       "box": [
+        -476,
+        -20,
+        -232,
+        264
+      ],
+      "bytes": 542734,
+      "file": "sector--476--20.bin.gz",
+      "places": [
+        "campus.dining",
+        "campus.market",
+        "district.ss001.entry",
+        "district.ss002.entry",
+        "district.ss002.hall"
+      ],
+      "sha256": "e58ec6dfedd9461265a5f826a95924651e7e2dbd4b8a8b27f65ab4504ffbb31d"
+    },
+    {
+      "box": [
         -404,
         -792,
         -132,
@@ -611,7 +629,7 @@
         -356,
         32
       ],
-      "bytes": 501476,
+      "bytes": 501486,
       "file": "sector--596--196.bin.gz",
       "places": [
         "campus.library-north",
@@ -619,7 +637,7 @@
         "district.archives.entry",
         "district.archives.gallery"
       ],
-      "sha256": "f34f87ea2bf584204963a9e8f45929f2b329ed37ae241fe138187d3f1011458e"
+      "sha256": "e86c48481a42cc65654d33b4dd5eccbfef19af997fb851856c4c7d64c3361d9c"
     },
     {
       "box": [
@@ -832,21 +850,6 @@
         "district.qb020.arrival"
       ],
       "sha256": "a51ed01f639e153f8a7440b971e7a88d83faaa0d45bcee9b458fc4b4825bb8c0"
-    },
-    {
-      "box": [
-        -456,
-        -4,
-        -232,
-        264
-      ],
-      "bytes": 463589,
-      "file": "sector--456--4.bin.gz",
-      "places": [
-        "campus.dining",
-        "campus.market"
-      ],
-      "sha256": "e04feba24fbac060fbfb8e63c3fcf88ec3c3a24e8385ae0905f67f9caa92ee39"
     },
     {
       "box": [

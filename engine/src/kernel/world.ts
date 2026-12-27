@@ -157,10 +157,23 @@ export class World{
   }
   get floorTransfer(){
     const a=this.actor
-    if(!a.destination||a.riding||a.seated||a.transition||a.righting||a.held||this.challenge||this.state.badminton)return
-    const link=this.defs.get(a.destination)?.anchor?.transfer
-    if(link&&dist(a.p,this.defs.get(link.entrance)!.p)<2.35)
-      return {id:a.destination,label:link.label}
+    if(a.riding||a.seated||a.transition||a.righting||a.held||this.challenge||this.state.badminton)return
+    if(a.destination){
+      const link=this.defs.get(a.destination)?.anchor?.transfer
+      if(link&&dist(a.p,this.defs.get(link.entrance)!.p)<2.35)
+        return {id:a.destination,label:link.label}
+    }
+    if(!a.grounded)return
+    for(const point of this.landings){
+      const link=point.anchor!.transfer!,pad=link.landing!
+      const gate=this.defs.get(link.entrance)!
+      // A direction check keeps the exit off screen when arriving, and
+      // avoids taking over the interaction key while looking at a chair.
+      if(dist(a.p,point.p)<pad.radius&&dot(forward(a.yaw),forward(look(point.p,point.anchor!.target)))<-.5)
+        return {id:gate.id,label:pad.back}
+      if(dist(a.p,gate.p)<pad.radius&&dot(forward(a.yaw),forward(look(gate.p,gate.anchor!.target)))>.5)
+        return {id:point.id,label:link.label}
+    }
   }
   get courtPartner(){
     const a=this.actor,seat=this.singlesSeat
@@ -174,6 +187,7 @@ export class World{
   get grabs(){return this.physics.stored.size?this.candidates.filter(e=>!this.physics.stored.has(e.id)):this.candidates}
   equipment(){return this.tools.map(e=>report(e,this.state,this.physics)!)}
   readonly anchors:Entity[]
+  private readonly landings:Entity[]
   readonly apps:Applications
   readonly locality:Locality
   readonly seats:SeatIndex
@@ -213,6 +227,7 @@ export class World{
     this.candidates=ents.filter(e=>e.grip)
     this.tools=this.candidates.filter(e=>e.grip?.tool)
     this.anchors=ents.filter(e=>e.anchor)
+    this.landings=this.anchors.filter(e=>e.anchor?.transfer?.landing)
     this.apps=new Applications(def,a=>this.actionAvailable(a))
     this.rules=new Rules(def)
     this.recording={version:def.version,ticks:0,steps:[]}
@@ -633,7 +648,7 @@ export class World{
         const point=c.type==='travel'?this.defs.get(c.id):null
         const loc=c.type==='recover'?s.lastSafe:c.type==='back'?a.returnPoint:point?.anchor?.travel?this.landing(point):null
         if(!loc)return 'not-a-destination'
-        const arrival=point?.id&&point.id===this.floorTransfer?.id?this.causes.navigation:undefined
+        const arrival=point?.id&&point.id===a.destination&&point.id===this.floorTransfer?.id?this.causes.navigation:undefined
         const error=this.travel(loc,point?.id??c.type,fromAction)
         if(!error&&arrival)this.emit('navigation.arrived','player',point!.id,undefined,arrival)
         return error

@@ -7,12 +7,36 @@ import type {WorldDef} from './schema'
 // one spatial file. A revision of that file names the exact previous digest.
 // Only the offline compiler needs the reconstruction. No legacy mesh is sent.
 export type DistrictRevision={pack:string;asset:string;previousRelief:string
-  members?:string[];previousLayer?:string}
+  members?:string[];previousLayer?:string;fixturesOnly?:true}
 
 export function priorDistrict(out:WorldDef,row:DistrictRevision,expected:string,source?:SourceAccess){
   const invalid=()=>Error('invalid-checkpoint-district')
   const hash=(s:string)=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s)
   const atlas=out.atlas,files=atlas?.layers,layer=files?.at(-2),tail=files?.at(-1)
+  const owns=(e:{id:string})=>out.index[e.id]?.pack===row.pack
+  const strip=(map:SourceAccess)=>({
+    entities:map.entities.filter(e=>!owns(e)).map(e=>{
+      if(!e.plot?.entries.some(id=>out.index[id]?.pack===row.pack))return e
+      const entries=e.plot.entries.filter(id=>out.index[id]?.pack!==row.pack)
+      return {...e,plot:{...e.plot,entries}}
+    }),paths:map.paths.filter(p=>!owns(p))
+  })
+  // A streamed detail packet may restore fixed furniture and a room
+  // without changing a single byte of either shared spatial archive.
+  // Verify the full parent simulation, never approve a source by name.
+  if(row?.fixturesOnly===true){
+    const furniture=new Set(['id','name','p','yaw','tags','anchor','zone','seat','body'])
+    const parts=out.entities.filter(owns)
+    if(!tail||tail.path!=='campus/relief.bin.gz'||tail.sha256!==row.previousRelief||
+      !hash(row.previousRelief)||!/^campus\.[a-z0-9-]+$/.test(row.pack)||row.pack!=='campus.'+row.asset||
+      Object.keys(row).some(k=>!['pack','asset','previousRelief','fixturesOnly'].includes(k))||
+      !parts.length||out.paths.some(owns)||parts.some(e=>
+        Object.keys(e).some(k=>!furniture.has(k))||e.body&&e.body.mode!=='fixed'||
+        !e.body&&!e.anchor&&!e.zone))throw invalid()
+    const parent={...out,...strip(out),compatibility:expected}
+    if(simulationKey(parent)!==expected)throw invalid()
+    return {parent,file:tail,source:source&&strip(source)}
+  }
   if(!atlas||!files||!layer||tail?.path!=='campus/relief.bin.gz'||
     !row||typeof row.pack!=='string'||!/^campus\.[a-z0-9-]+$/.test(row.pack)||
     typeof row.asset!=='string'||!/^[a-z0-9-]+$/.test(row.asset)||
@@ -25,7 +49,6 @@ export function priorDistrict(out:WorldDef,row:DistrictRevision,expected:string,
   const assets=row.members??[row.asset]
   if(!assets.length||assets.length>128||new Set(assets).size!==assets.length||
     assets.some(k=>typeof k!=='string'||!Object.hasOwn(out.models,k)||group&&!/^[a-z]{2}\d{3}$/.test(k)))throw invalid()
-  const owns=(e:{id:string})=>out.index[e.id]?.pack===row.pack
   // A site adds scenery, named arrivals, fixed seats and their approach
   // paths. A new game rule, moving body or vehicle needs its own migration.
   const site=out.entities.filter(owns),paths=out.paths.filter(owns)
@@ -34,13 +57,6 @@ export function priorDistrict(out:WorldDef,row:DistrictRevision,expected:string,
     site.some(e=>e.ride||e.body&&e.body.mode!=='fixed')||
     paths.some(p=>!p.walkOnly||!p.site||!assets.includes(p.site)||
       !site.some(e=>e.id===p.destination&&e.anchor?.travel)))throw invalid()
-  const strip=(map:SourceAccess)=>({
-    entities:map.entities.filter(e=>!owns(e)).map(e=>{
-      if(!e.plot?.entries.some(id=>out.index[id]?.pack===row.pack))return e
-      const entries=e.plot.entries.filter(id=>out.index[id]?.pack!==row.pack)
-      return {...e,plot:{...e.plot,entries}}
-    }),paths:map.paths.filter(p=>!owns(p))
-  })
   const file={...tail,sha256:row.previousRelief},layers=files.slice(0,-2)
   if(row.previousLayer)layers.push({...layer,sha256:row.previousLayer})
   const parent={...out,...strip(out),atlas:{...atlas,layers:[...layers,file]},compatibility:expected}

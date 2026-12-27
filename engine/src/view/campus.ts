@@ -50,6 +50,7 @@ import {plantingFor,type SitePlantings} from '../adapters/sitePlantings'
 import type {Precipitation} from './precipitation'
 import {ApronStream} from './aprons'
 import {gradeFragment} from './grounds/gradeFragment'
+import {fitSongshan,songshanReserve} from './grounds/songshan'
 import {settleGrade,gradeReserve} from './grounds/gradeJoins'
 import {gradeFurnishings,stairSteel,westFrontages,westTrees} from './xiyuanWest'
 import {surfaceLibrary} from './sitePaint'
@@ -255,7 +256,7 @@ export class Landscape{
     this.index=new RegionIndex(atlas.pages.map((row,ordinal)=>({
       ordinal,steel:contacts.west?stairSteel(row[11]):undefined,course:course(row[11],row[0]),returns:(!this.courses||this.courses.retained(ordinal))&&hasReturns(relief?.groundEdges,row[11],row[0]),
       approach:this.approach?.has(row[11]),labels:writing?.get(row[11]),structure:this.structures?.pages.get(row[11]),
-      row,reserved:row[3]+gradeReserve(atlas,contacts,row[11])+(this.courses?.reserve(row[11])??0)+(relief?.reserve(row[11])??0)+spanReserve(row[11],relief?.spec.span)+plinthReserve(row[11])+channelReserve(atlas,row[11])+curbReserve(row[11])+bendReserve(row[11])+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
+      row,reserved:row[3]+songshanReserve(contacts,row[11])+gradeReserve(atlas,contacts,row[11])+(this.courses?.reserve(row[11])??0)+(relief?.reserve(row[11])??0)+spanReserve(row[11],relief?.spec.span)+plinthReserve(row[11])+channelReserve(atlas,row[11])+curbReserve(row[11])+bendReserve(row[11])+backdropReserve(row[11])+(this.gate?.reserve(row[11])??0)+(this.overlay?.reserve(row[11])??0)+
         (this.hall?.reserve(row[11])??0)+(this.admin?.reserve(row[11])??0)+(this.parapets?.reserve(row[11])??0)+
         (this.screen?.reserve(row[11])??0)+(this.court?.reserve(row[11])??0)+(this.eaves?.reserve(row[11])??0)+(row[0]===0?allowance(row[3]):0),
       box:measured(row[11],encloseRims(this.stock.bounds(row[11],new T.Box3(new T.Vector3(row[4],elevation?.height(row[11])?.[0]??row[5],row[6]),
@@ -443,6 +444,13 @@ export class Landscape{
       if(joined){
         position=joined.position;ink=joined.ink;split=joined.parents
         extra+=joined.extra;added+=joined.extra
+      }
+      if(material===0&&ink instanceof Uint8Array){
+        const seated=fitSongshan(this.atlas,this.contacts,e.row[11],chunks.length,part,position,ink,split)
+        if(seated){
+          position=seated.position;ink=seated.ink;split=seated.parents
+          extra+=seated.extra;added+=seated.extra
+        }
       }
       const g=new T.BufferGeometry()
       const panes=ink instanceof Uint8Array?paneCorners(position,ink,x,y,z,step,band):undefined

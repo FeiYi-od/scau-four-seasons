@@ -445,5 +445,15 @@
         ]
       }
     }
+  ],
+  "songshan-ss002": [
+    {"bounds": [[-373.3, 4.8, 117.6], [-362.1, 8.68, 136.4]], "fallback": "district.ss002.hall"},
+    {"bounds": [[-390, -4.8, 95.1], [-358, 4.79, 142.5]], "fallback": "district.ss002.entry"},
+    {"bounds": [[-395, -4.8, 83.5], [-368, 1.5, 95.1]], "fallback": "district.ss002.entry"}
+  ],
+  "songshan-ss001": [
+    {"bounds": [[-364, -2.9, 27.55], [-324.08, 3.2, 66.82]], "fallback": "district.ss001.entry"},
+    {"bounds": [[-357.9, -3.15, 66.82], [-327.16, 3.3, 92.65]], "fallback": "district.ss001.entry"},
+    {"bounds": [[-328.51, -2.9, 79.39], [-287.9, 11.18, 87.25]], "fallback": "district.ss001.entry"}
   ]
 }

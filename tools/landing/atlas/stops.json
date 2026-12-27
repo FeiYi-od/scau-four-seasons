@@ -1064,6 +1064,36 @@
         }
       ],
       "main": "district.ys008.arrival"
+    },
+    {
+      "area": "songshan",
+      "name": "绿榕园",
+      "alias": "绿榕园饭堂 绿榕园食堂 启康店 SS-002",
+      "description": "走上红砖前坪，沿左侧缓坡进门。在门厅上二楼，红蓝餐椅旁就是一排取餐窗口。",
+      "points": [
+        {
+          "id": "district.ss002.entry",
+          "label": "正门厅"
+        },
+        {
+          "id": "district.ss002.hall",
+          "label": "二楼餐厅"
+        }
+      ],
+      "main": "district.ss002.entry"
+    },
+    {
+      "area": "songshan",
+      "name": "三角市",
+      "alias": "三角市综合楼 华宏 华农市场 校本部53号楼 SS-001",
+      "description": "从华宏超市门前出发。左边的台阶通往楼北侧，往右绕过面包店，沿着东翼的玻璃雨棚走。",
+      "points": [
+        {
+          "id": "district.ss001.entry",
+          "label": "南广场"
+        }
+      ],
+      "main": "district.ss001.entry"
     }
   ],
   "photos": {
@@ -1598,6 +1628,18 @@
     "district.ys008.arrival": [
       "./explore/8d4fedf11ba3605f02356991.webp",
       "./explore/2c2d389aca43f6d6a50880bd.webp"
+    ],
+    "district.ss001.entry": [
+      "./explore/7a1656de762912409212ee3f.webp",
+      "./explore/fda08557656028c2a730573d.webp"
+    ],
+    "district.ss002.entry": [
+      "./explore/b57e5526afacbc6e7547c39c.webp",
+      "./explore/fb28f8520d236192a5047764.webp"
+    ],
+    "district.ss002.hall": [
+      "./explore/05f1469dea64979f9247e8ef.webp",
+      "./explore/55bb17711c888bf161c49363.webp"
     ]
   },
   "game": "play.html",

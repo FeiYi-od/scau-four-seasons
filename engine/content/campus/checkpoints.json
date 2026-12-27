@@ -2985,5 +2985,21 @@
       "yanshan-ys002",
       "yanshan-ys008"
     ]
+  },
+  {
+    "from": [
+      "0ddda84b2da81e03c2196f9e29a9c22a94353b336a7a094580d1b12ec7c239a6"
+    ],
+    "to": "9920a650ac41695ffee8827d8e3e209ca9f46adf16020a5e3ca9c55033634007",
+    "district": {
+      "pack": "campus.songshan",
+      "asset": "songshan",
+      "fixturesOnly": true,
+      "previousRelief": "f3819dcfe985f0dc0b8ccde93b4adb40d82f273a833a391130d8e006429f38d2"
+    },
+    "groundSets": [
+      "songshan-ss002",
+      "songshan-ss001"
+    ]
   }
 ]
