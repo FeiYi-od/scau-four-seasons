@@ -312,7 +312,12 @@ test('room / a sunlit or street-lit host warms exactly the indoor visitor shader
       assert.equal(!!outside.uniforms.cityDepth,!compact)
       view.push([actor('friend',{mode:'badminton',team:1})],0)
       draw(0);draw(16)
-      const live=material(scene.getObjectByName('room:friend')!)
+      const friend=scene.getObjectByName('room:friend')!
+      const live=material(friend)
+      const posed=(friend.getObjectByName('player-skin') as Mesh).geometry
+      for(const key of ['position','normal'] as const){
+        assert.equal(warm.skin.geometry.morphAttributes[key]?.length,posed.morphAttributes[key]?.length)
+      }
       assert.equal(warm.skin.material.customProgramCacheKey(),live.customProgramCacheKey())
       assert.notEqual(owner.customProgramCacheKey(),live.customProgramCacheKey())
       const before=shader(warm.skin.material),after=shader(live)

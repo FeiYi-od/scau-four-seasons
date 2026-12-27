@@ -15,7 +15,7 @@ import {coiffure} from '../src/view/atelier/hair'
 import {ShapeQueue} from '../src/view/atelier/shapeQueue'
 import {packHead,unpackHead} from '../src/view/atelier/shapesWire'
 import {makeHuman,studentCollar,warmStudentCollar} from '../src/view/avatar/human'
-import {studentPrograms,wornProportion} from '../src/view/playerPortrait'
+import {passengerPrograms,studentPrograms,wornProportion} from '../src/view/playerPortrait'
 import {basePortrait,type Portrait} from '../src/content/portrait'
 
 const read=(name:string)=>Uint8Array.from(gunzipSync(readFileSync('public/models/'+name+'.bin.gz'))).buffer
@@ -147,6 +147,37 @@ test('room / pending changes cancel without crossing identities; an unavailable 
     queue.dispose()
     if(initial)Object.defineProperty(globalThis,'Worker',initial)
     else Reflect.deleteProperty(globalThis,'Worker')
+  }
+})
+
+test('room / passenger prewarm matches both first poses without disturbing a live rider',()=>{
+  for(const fitted of [false,true]){
+    const rider=makeHuman(body)
+    try{
+      if(fitted)rider.setPortrait(cage,p,true)
+      const {rig,root}=rider,skin=rig.hip.parent as SkinnedMesh
+      const before=skin.geometry.morphAttributes.position?.length??0
+      const worn=[...rig.helmet.children,root.getObjectByName('atelier-face'),root.getObjectByName('atelier-hair')]
+      const parents=worn.map(node=>node?.parent)
+      const layer=passengerPrograms(rider)!
+      const shirt=layer.children[0] as SkinnedMesh
+      assert.equal(layer.parent,null)
+      assert.equal(shirt.material,skin.material)
+      assert.equal(shirt.geometry.getAttribute('position').count,0)
+      assert.equal(skin.geometry.morphAttributes.position?.length??0,before)
+      assert.equal(layer.children.length,fitted?4:2)
+      worn.forEach((node,i)=>{
+        if(!node)return
+        assert.equal(node.parent,parents[i])
+        assert.ok(layer.children.some(part=>part!==node&&(part as Mesh).material===(node as Mesh).material
+          &&(part as Mesh).geometry===(node as Mesh).geometry))
+      })
+      rider.strain.sample(rig.hip.quaternion,rig.thorax.quaternion,rig.shoulderL.quaternion,rig.shoulderR.quaternion)
+      assert.ok(skin.geometry.morphAttributes.position!.length>before)
+      for(const key of ['position','normal'] as const){
+        assert.equal(shirt.geometry.morphAttributes[key]?.length,skin.geometry.morphAttributes[key]?.length)
+      }
+    }finally{rider.dispose()}
   }
 })
 

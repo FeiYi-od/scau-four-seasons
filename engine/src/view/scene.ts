@@ -37,7 +37,7 @@ import {Presentation} from './presentation'
 import {profileDraws} from './drawProfile'
 import {maskExterior,mountLayer,type Layer} from './layers'
 import {createAvatar,type AvatarFrame} from './avatar'
-import {studentPattern,studentPrograms} from './playerPortrait'
+import {passengerPrograms,studentPattern,studentPrograms} from './playerPortrait'
 import {EquipmentDraw} from './equipmentDraw'
 import {equipmentOffer,OfferEye,receiveOffer} from './equipmentOffer'
 import {barShape} from './avatar/bars'
@@ -308,6 +308,10 @@ export class View{
     // The chase camera sees water on boarding and fades the existing
     // queue on departure. Use the same render target before handing over.
     const prepare=(mesh:T.Object3D)=>{jobs.push(this.warmPrograms(mesh,false))}
+    // The first pillion ride switches to the campus body. Wait until the
+    // opening draw has resolved the active lights before warming it.
+    const passenger=this.movementPlayer&&passengerPrograms(this.player)
+    if(passenger)prepare(passenger)
     if(this.water?.surface)prepare(this.water.surface)
     this.shuttle.prepareApproach(prepare)
     this.pitch.prepare(prepare,id=>this.bindings.get(id)?.mesh)
