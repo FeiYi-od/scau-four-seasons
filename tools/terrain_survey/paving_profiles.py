@@ -15,6 +15,7 @@ from pathlib import Path
 import numpy as np
 import shapely as sh
 from game_relief import FACES, packed
+from paving_diagonals import ALTERNATE, stable_faces
 from rim_geometry import SCALE, Unbound
 from scipy.spatial import Delaunay
 from survey import read
@@ -190,7 +191,7 @@ def covered_crossings(tape, ids, unit, incident):
     return hidden, tapers
 
 
-def triangulate(p, unit, tape, box, corners, crossings):
+def triangulate(p, unit, tape, box, corners, crossings, block):
     # Integer half millimetres. Subdivide an undirected edge once, with
     # identical stations for both incident triangles, even across pages.
     boundary = []
@@ -251,6 +252,13 @@ def triangulate(p, unit, tape, box, corners, crossings):
     area = normal(xz[path])
     if (area <= 0).any() or area.sum() != normal(p[:, ::2]) or len(np.unique(path)) != len(xz):
         raise Unbound("incomplete paving tessellation")
+    frame = tape.frames[block]
+    origin = np.rint(np.asarray(frame[1:4:2]) * SCALE).astype("i8")
+    step = round(frame[4] * SCALE)
+    if np.any((xz - origin) % step):
+        raise Unbound("paving vertex off page grid")
+    alternate = ALTERNATE.get(tuple(tape.rows[block][:2]), ())
+    path = stable_faces((xz - origin) // step, path, alternate)
     path = np.take_along_axis(path, (path.argmin(1)[:, None] + np.arange(3)) % 3, axis=1)
     return xz, np.array(sorted(path.tolist())), edges, elevations
 
@@ -440,7 +448,7 @@ def skirt(points, low):
 
 def panel(tape, i, q, box, corners, crossings):
     p = tape.p[i]
-    xz, path, edges, elev = triangulate(p, q, tape, box, corners, crossings)
+    xz, path, edges, elev = triangulate(p, q, tape, box, corners, crossings, tape.chunk[i])
     target = tape.bed(xz)
     n = np.cross(p[1] - p[0], p[2] - p[0])
     y = p[0, 1] - (xz - p[0, ::2]) @ n[::2] / n[1]
