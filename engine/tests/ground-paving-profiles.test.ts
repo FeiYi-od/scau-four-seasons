@@ -269,10 +269,19 @@ test('Paving profiles / every installed cut partitions its own bed exactly with 
       const terminal=render?.(chunk,fragment,part,position.slice(),ink.slice())
       const r=targets.get(chunk)
       if(!r)continue
-      // None of these paving blocks is part of the West Lake regrade.
+      // Phase II shares three blocks with unrelated kerbs and walls.
+      // Compare every signed donor and its children on those blocks, and
+      // keep checking the entire address tape and all other blocks.
+      const shared=live.west?.court&&['45b12c1284970227/20','468c68157665a5e9/19','47e72438f3984a44/11'].includes(page+'/'+chunk)
+      const rendered=(start:number,end:number)=>{
+        if(!terminal)return
+        assert.deepEqual(terminal.position.subarray(start*9,end*9),now.position.subarray(start*9,end*9),page+'/'+chunk+' rendered corners '+start)
+        assert.deepEqual(terminal.ink.subarray(start*12,end*12),now.ink.subarray(start*12,end*12),page+'/'+chunk+' rendered colour '+start)
+      }
       if(terminal){
-        assert.deepEqual(terminal.position,now.position,page+'/'+chunk+' rendered corners')
-        assert.deepEqual(terminal.ink,now.ink,page+'/'+chunk+' rendered colour')
+        assert.equal(terminal.position.length,now.position.length)
+        assert.equal(terminal.ink.length,now.ink.length)
+        if(!shared)rendered(0,now.position.length/9)
         assert.deepEqual(terminal.parents,now.parents,page+'/'+chunk+' pick addresses')
       }
       remaining.delete(r)
@@ -293,6 +302,7 @@ test('Paving profiles / every installed cut partitions its own bed exactly with 
       for(const [at,id,stamp,patch]of r[6]){
         const first=next
         next+=2*Math.ceil(patch.length/18)
+        if(shared){rendered(id,id+1);rendered(first,next)}
         if(!ids.has(id))continue
         const tag=page+'/'+chunk+'/'+id,source=face(pre.position,id,part),area=side(...source)
         assert(at===id&&id<part[0]&&area>0,tag)

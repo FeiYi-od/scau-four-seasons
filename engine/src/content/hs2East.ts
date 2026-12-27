@@ -125,8 +125,6 @@ const abutment=[
 ]
 // Preserve the bridge, wet cells and the slopes beyond retaining faces.
 export function grade(x:number,z:number,old:number){
-  if(x>=-600&&x<=-592&&z>=-342&&z<=-330&&x%2===0&&z%2===0)
-    return abutment[(z+342)/2][(x+600)/2]*.01
   if(x> -880&&x< -840&&z> -558&&z< -516){
     const [s,t]=labFrame(x,z)
     const w=ease((s-55.47)/2.5)*ease((97.354-s)/3.76)*ease((t-4.019)/1.17)*ease((14.275-t)/2.916)
@@ -1265,7 +1263,7 @@ function bridgeWalk(s:SurfaceData,g:Site,write?:Write){
     }
   }
   // Append to the previous contact page, keeping all original face IDs.
-  landing()
+  if(!s.layers?.relief?.entries?.sites.has('relief-steps-693383709'))landing()
   g.end()
 }
 

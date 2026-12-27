@@ -36,13 +36,13 @@ const steel=0xb5b7b1
 // bank and the fork. Keep the open lower terrace next to the outer wall.
 // The steps are individual treads, never a ramp in the collision data.
 export function grade(x:number,z:number,base:number){
-  if(x< -998||x> -959||z< -412||z> -372)return base
+  if(x< -998||x> -966||z< -412||z> -372)return base
   const u=along(x,z),v=left(x,z)-turnIn(u)
   const south=smooth((-373-z)/7.6)*smooth((z+392)/6.4)
   const shoulder=smooth((x+994.72)/3.4)*south*smooth((-978-x)/6.6)
   const shelf=base+Math.max(0,8.13-base)*shoulder
   const west=smooth((x+991.9)/5.12),north=smooth((z+413)/12)
-  const east=smooth((-959-x)/17.4)
+  const east=smooth((-966-x)/10.4)
   const w=west*north*east*smooth((-382.5-z)/10.1)
   const ridge=9.849-.049*Math.max(0,-401-z)
   let ground=Math.max(shelf,base+Math.max(0,ridge-base)*w)

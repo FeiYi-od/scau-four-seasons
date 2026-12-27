@@ -254,7 +254,7 @@ export function tree(x:number,z:number):[number,number,number,number,number,numb
   if(Math.hypot(x+993.8,z+382)<.034)return [-991.5,-382.5,6.76,14.05,0,-.095]
   if(Math.hypot(x+989.7,z+395.7)<.034)return [-989.7,-395.7,4.97,12.53,1,2.035]
   if(x< -995||x> -970||z< -383||z> -340)return
-  for(const [a,b,r,h,c] of boles)if(Math.abs(x-a)+Math.abs(z-b)<.035)return [x,z,r,h,c,-.045]
+  for(const [a,b,r,h,c] of boles)if(Math.abs(x-a)+Math.abs(z-b)<.035)return [x,z,r,h,c,a===-987.07?0:-.045]
 }
 export function paint(s:SurfaceData,heights:Map<number,number>){
   for(const i of [544,545,605,607,4662,8633,12194,12258]){

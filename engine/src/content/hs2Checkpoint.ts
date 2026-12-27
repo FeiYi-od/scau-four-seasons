@@ -360,7 +360,12 @@ function stoneFace(m:Lot|undefined,f:Faces,at:At,data:SurfaceData){
       if(i%10===0)m.pipe(face(a,0,.043),face(a,1,.043),.024,0xa49d8a,4)
     }else panel(f,lift(l,-.18),lift(r,-.18),top(b),top(a))
     floor(m,f,top(a),top(b),back(b,0),back(a,0),0xc8c3b8)
-    for(let j=0;j<5;j++)floor(m,f,back(a,j),back(b,j),back(b,j+1),back(a,j+1),0x849555,4)
+    for(let j=0;j<5;j++){
+      const p0=back(a,j),p1=back(b,j),p2=back(b,j+1),p3=back(a,j+1)
+      const inVet=(q:P)=>q[0]> -1201&&q[0]< -1193&&q[2]> -588&&q[2]< -580
+      if(!m&&(inVet(p0)||inVet(p1)||inVet(p2)||inVet(p3)))continue
+      floor(m,f,p0,p1,p2,p3,0x849555,4)
+    }
     if(m)m.quad(back(a,5),back(b,5),lift(back(b,5),-.21),lift(back(a,5),-.21),0x777e4d,4)
     if(m){
       const p=back(a,0)

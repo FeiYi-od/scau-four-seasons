@@ -288,26 +288,8 @@ export function grade(x:number,z:number,old:number){
     const w=smooth(1-Math.abs(x+1328)*.5)*smooth((z+296)*.5)*smooth((-282-z)*.5)
     return mix(old,-4.871+.034*(z+284)+.024*smooth((-z-288)/5),w)
   }
-  if(x<=-1371||x>=-1335||z<=-254||z>=-174)return old
-  if(z< -204){
-    const west=smooth((x+1364)/4)*smooth((-1335-x)/3)
-    const north=smooth((z+254)/9)*smooth((-204-z)/3)
-    old=mix(old,Math.max(old,level-.026),west*north)
-  }
-  // Smooth rise along the wall, followed by the broad crest beyond
-  // the last pier. Cross-fall runs towards the track. Preserve both
-  // the first-phase gate and the level running surface behind the wall.
-  if(z> -239.6&&z< -201.5&&x< -1335){
-    const run=-.398*(x+1339.615)+.9174*(z+231.44)
-    const cross=-.9174*(x+1339.615)-.398*(z+231.44)
-    const w=smooth((run+6.4)/6.4)*smooth((31.6-run)/10.3)*
-      smooth((cross+8)/2.3)*smooth((5.68-cross)/2.05)*smooth((-1335-x)/2.5)
-    const climb=-3.57+.027*run+.019*(run+Math.hypot(run,2.8))*.5
-    const crest=climb-.066*(run-17.4+Math.hypot(run-17.4,3.4))*.5
-    old=mix(old,crest-.012*cross,w)
-  }
-  if(z<=-210||x>=-1350)return old
-  const w=smooth((x+1371)/2)*smooth((-1350-x)/4)*smooth((-174-z)/5)*smooth((z+210)/6)
+  if(x<=-1371||x>=-1350||z<=-205||z>=-174)return old
+  const w=smooth((x+1371)/2)*smooth((-1350-x)/4)*smooth((-174-z)/5)*smooth((z+205)/5)
   const tangent=z+185
   const road=-2.946+.041*(tangent+Math.hypot(tangent,2))*.5+.09*smooth((-188-z)/14)
   const back=-1361-7.045*smooth((z+198)/10)
@@ -380,7 +362,7 @@ export function meshes(root:T.Group,grade:WestGrade){
     if(!mesh.isMesh)return
     const pool=name==='hspool-921932536-2',rail=name==='hspool-verge-0'
     const porch=name==='hsporch-road_mesh-0'
-    if(!pool&&!rail&&!porch&&!/^(hspool|hsengineering|hssouth|hsfarm|hstrack)-road_mesh-0$/.test(name))return
+    if(!pool&&!rail&&!porch&&!/^(hsengineering|hssouth|hsfarm|hstrack)-road_mesh-0$/.test(name))return
     const g=mesh.geometry
     if(adjusted.has(g))return
     const p=g.getAttribute('position'),c=g.getAttribute('color'),idx=g.index
@@ -473,18 +455,10 @@ export function meshes(root:T.Group,grade:WestGrade){
         const far=porch&&z<=-237.9&&z> -265&&Math.abs(x+1339.84+.41*(z+230))<2.21
         const alley=far||porch&&z> -237.9&&z< -202.4&&x< -1334.4&&!(z> -232&&z< -228&&x> -1338.2)
         const cross=porch&&x> -1354&&x< -1346&&z< -199.3&&z> -204.28
-        const street=!porch&&x> -1368.18&&z> -205&&z< -93&&
-          (x< -1362.25||z< -179&&x< -1351&&name==='hspool-road_mesh-0')
-        const walk=name==='hspool-road_mesh-0'&&x> -1374.3&&x< -1351&&z< -195&&z> -205
-        if(!alley&&!cross&&!street&&!walk)continue
+        const street=!porch&&x> -1368.18&&z> -205&&z< -93&&x< -1362.25
+        if(!alley&&!cross&&!street)continue
         if(r===177||r===172){drop[i]=1;continue}
-        if(r===72||r===114||r===123){
-          if(walk){
-            p.setY(i,grade.surface.height(x,z)+(r===123?.067:r===114?.061:.056))
-            if(x> -1361.24)c.setXYZ(i,.265,.261,.247)
-          }
-          continue
-        }
+        if(r===72||r===114||r===123)continue
         if(r!==32&&r!==106&&r!==48&&r!==27&&r!==7)continue
         const h=grade.surface.height(x,z)
         const foot=r===48||r===106&&p.getY(i)-h<-.43
@@ -576,19 +550,6 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
       if(x< -1322||x> -1320.41||z< -267.39||z> -266.02)continue
       const h=Math.round((s.height(x,z)+(well?.068:.071)-oy)/q)
       if(h>=-32768&&h<32768)p[i+1]=Math.min(p[i+1],h)
-    }
-  }
-  // At the court entrance the old western curb crosses the concrete
-  // before the gate. Keep the masonry wall and the flush drain cover.
-  if(ox===-1363&&oy===3&&oz===-72&&band===1&&q===.0005){
-    for(let i=0,j=0;i<p.length;i+=3,j+=4){
-      const x=ox+p[i]*q,z=oz+p[i+2]*q
-      if(x< -1367.62||x> -1366.11||z< -88||z> -59)continue
-      const k=ink[j+3],rgb=ink[j]*65536+ink[j+1]*256+ink[j+2]
-      if(k===40&&rgb===0x99958a||k===41&&rgb===0x7e776a){
-        const h=Math.round((s.height(x,z)-.056-oy)/q)
-        if(h>=-32768&&h<32768)p[i+1]=Math.min(p[i+1],h)
-      }
     }
   }
   const extent=q*32768

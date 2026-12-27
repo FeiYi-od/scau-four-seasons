@@ -478,6 +478,20 @@ export class Navigation{
     const steps=this.shortWalk(start,goal)
     if(steps)return finish(steps,[])
     const plan=this.plan(start,goal,'walk')
+    // The destination tile may have streamed out on the return leg.
+    // Only shorten an ordinary road detour across verified bare ground.
+    const stream=this.w.physics.stream,road=this.outdoor,span=plane(start,goal)
+    if(road&&stream&&span<24&&plan.reachable&&!plan.approach&&plan.distance>span&&
+       plan.via.every(v=>v===this.w.def.id+'.roads')&&this.supported(start)){
+      const archive=bareGround(road.data,stream.active)
+      if(archive(goal)&&this.fits(start,goal,this.halfWidth(false))){
+        const path=this.walkProfile(start,goal,archive)
+        if(path&&!breaksGrade(path)){
+          const direct=finish(path,[])
+          if(direct.distance<plan.distance)return direct
+        }
+      }
+    }
     // A turning stair can be narrower than a street cell even where the
     // grid connects. Each leg must still pass the normal live walk checks.
     const via=this.outdoor?.data.walkVia?.(start,goal)

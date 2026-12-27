@@ -352,6 +352,13 @@ export class SurfaceData{
         hits.splice(i,1)
         continue
       }
+      // Where the rebuilt Huashan Road deck runs over the archived lower
+      // paving at the depot approach, expose only the top roadway contact.
+      if(bed.id.startsWith('surface.hsreal-lower-paving.')&&x> -960&&
+         hits.some(q=>q.id.startsWith('surface.hs2-lab-road-')&&q.y>bed.y&&q.y-bed.y<.12)){
+        hits.splice(i,1)
+        continue
+      }
       if((bed.id.startsWith('surface.ground.')||bed.id.startsWith('surface.roadbed-edge.')||
           bed.id.startsWith('surface.xiyuan-shore.')||bed.id.startsWith('surface.relief-kerb.'))&&
           hits.some(q=>(q.id.startsWith('surface.xiyuan-approach.')||q.id.startsWith('surface.xiyuan-junction-'))&&

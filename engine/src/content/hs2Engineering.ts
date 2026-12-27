@@ -107,12 +107,12 @@ export const engArea=(x:number,z:number)=>x< -1204&&x> -1260&&z> -192&&z< -155
 function roadWeight(x:number,z:number){
   const d=Math.abs(z-approachZ(x))
   const core=4.94+1.11*ease((-x-1204)/7)
-  return ease((x+1260)/5.7)*ease((core+4.6-d)/4.6)
+  return ease((x+1260)/5.7)*ease((-1218-x)/6)*ease((core+4.6-d)/4.6)
 }
 export function engFine(x:number,z:number,old:number){
   return Math.round(old*(1-roadWeight(x,z)))
 }
-const courseHeight=(x:number)=>.068*ease((-1204-x)/11)
+const courseHeight=(x:number)=>.068*ease((-1218-x)/8)
 const roadDatum=(x:number)=>2.89+.49*ease((-x-1206)/40)
 const roadGap=(x:number)=>.003+.052*ease((-1205.68-x)/2.4)
 const downhill=[
@@ -740,23 +740,34 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
     }
   }
   if(ox+span< -1283||ox-span> -1251||oz+span< -179||oz-span> -126)return
-  for(let i=0,j=0;i<p.length;i+=3,j+=4){
+  const isNorth=(i:number,j:number)=>{
     const x=ox+q*p[i],z=oz+q*p[i+2]
-    if(x< -1283||x> -1251||z< -179||z> -126)continue
+    if(x< -1283||x> -1251||z< -179||z> -126)return false
     const rgb=ink[j]*65536+ink[j+1]*256+ink[j+2]
-    if(ink[j+3]!==4&&rgb!==0xaeaa99&&rgb!==0xb5ad99&&rgb!==0x797b77&&rgb!==0x8d867a)continue
+    if(rgb!==0xaeaa99&&rgb!==0x8d867a)return false
     const a=angle(x,z),r=Math.hypot(x-cx,z-cz)
-    const north=(rgb===0xaeaa99||rgb===0x8d867a)&&a< -43&&a> -89&&r<31.2&&r>14
-    if(north){
-      ink[j]=0x7b;ink[j+1]=0x79;ink[j+2]=0x74
+    return a< -43&&a> -89&&r<31.2&&r>14
+  }
+  for(let t=0,u=0;t<p.length;t+=9,u+=12){
+    const allNorth=isNorth(t,u)&&isNorth(t+3,u+4)&&isNorth(t+6,u+8)
+    for(let v=0;v<3;v++){
+      const i=t+v*3,j=u+v*4
+      const x=ox+q*p[i],z=oz+q*p[i+2]
+      if(x< -1283||x> -1251||z< -179||z> -126)continue
+      const rgb=ink[j]*65536+ink[j+1]*256+ink[j+2]
+      if(ink[j+3]!==4&&rgb!==0xaeaa99&&rgb!==0xb5ad99&&rgb!==0x797b77&&rgb!==0x8d867a)continue
+      if(allNorth){
+        ink[j]=0x7b;ink[j+1]=0x79;ink[j+2]=0x74
+      }
+      const a=angle(x,z),r=Math.hypot(x-cx,z-cz)
+      if(r<14||a< -83||a>49.5||r>apronLimit(a)+.65)continue
+      // The recoloured paving is outside the automatic terrain pass.
+      // The still-native ground receives its height delta after this hook.
+      const delta=rgb===0x8d867a||allNorth&&ink[j+3]!==4?0:s.west?.delta(x,z)??0
+      const top=Math.min(s.height(x,z)-.04,apron(s,a,r)[1]-.113)
+      const cap=Math.round((top-delta-oy)/q)
+      if(cap>=-32768&&cap<p[i+1])p[i+1]=cap
     }
-    if(r<14||a< -83||a>49.5||r>apronLimit(a)+.65)continue
-    // The recoloured paving is outside the automatic terrain pass.
-    // The still-native ground receives its height delta after this hook.
-    const delta=rgb===0x8d867a||north&&ink[j+3]!==4?0:s.west?.delta(x,z)??0
-    const top=Math.min(s.height(x,z)-.04,apron(s,a,r)[1]-.113)
-    const cap=Math.round((top-delta-oy)/q)
-    if(cap>=-32768&&cap<p[i+1])p[i+1]=cap
   }
 }
 function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){

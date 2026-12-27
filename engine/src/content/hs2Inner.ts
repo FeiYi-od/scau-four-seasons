@@ -259,40 +259,8 @@ function courtBank(s:SurfaceData,g:Batch){
     }
   }
 }
-function courtBackfaces(s:SurfaceData,g:T.BufferGeometry){
-  const ix=g.getIndex(),p=g.getAttribute('position')
-  if(!ix||!p||done.has(g))return
-  done.add(g)
-  const rim=courtRim(s),seen=new Map<string,number>(),keep:number[]=[]
-  if(rim.length<2)return
-  for(let i=0;i<ix.count;i+=3){
-    const a=ix.getX(i),b=ix.getX(i+1),c=ix.getX(i+2)
-    const x=(p.getX(a)+p.getX(b)+p.getX(c))/3,z=(p.getZ(a)+p.getZ(b)+p.getZ(c))/3
-    if(z>=rim[0][2]&&z<=rim[rim.length-1][2]&&x< -1043&&x> -1071){
-      const j=rim.findIndex((v,j)=>j>0&&v[2]>=z),l=rim[j-1],r=rim[j]
-      const d=x-mix(l[0],r[0],(z-l[2])/(r[2]-l[2]))
-      const y=(p.getY(a)+p.getY(b)+p.getY(c))/3
-      if(d>=-.14&&d<=3.83&&y<Math.max(l[1],r[1])+.1){
-        const nx=(p.getY(b)-p.getY(a))*(p.getZ(c)-p.getZ(a))-(p.getZ(b)-p.getZ(a))*(p.getY(c)-p.getY(a))
-        const key=[a,b,c].map(k=>[p.getX(k),p.getY(k),p.getZ(k)].join(',')).sort().join('/')
-        const prev=seen.get(key)
-        if(prev!==undefined&&Math.abs(nx)>.001){
-          if(nx<0){keep[prev]=a;keep[prev+1]=b;keep[prev+2]=c}
-          continue
-        }
-        seen.set(key,keep.length)
-      }
-    }
-    keep.push(a,b,c)
-  }
-  if(keep.length<ix.count)g.setIndex(keep)
-}
 export function meshes(root:T.Group,west:WestGrade){
   root.traverse(node=>{
-    if(node.name==='hslane-streets-0'&&(node as T.Mesh).isMesh){
-      courtBackfaces(west.surface,(node as T.Mesh).geometry)
-      return
-    }
     if(!/^hs(porch|lane|lake)-(road_mesh-0|entries-mesh|verge-0)$/.test(node.name))return
     const g=(node as T.Mesh).geometry
     if(!g||done.has(g))return

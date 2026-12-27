@@ -217,11 +217,13 @@ function marker(s:SurfaceData,g:G){
 // HS-037. Respect the installed campus.js.north route through the middle.
 const side=(x:number)=>road(x)+4.95
 const recorded=(x:number)=>ease((x+695)/3.8)*ease((-675-x)/4.9)
+const parked=(x:number)=>ease((x+702)/2.5)*ease((-663-x)/2.5)
 const walkway=(s:SurfaceData,x:number,d:number,h=0):P=>{
   const z=side(x)+d
   const drop=ease((x+691.2)/1.45)*ease((-679.3-x)/1.45)*(1-ease(d/2.85))
   const lip=.025*ease((x+683)/1.8)*ease((-677-x)/1.8)*ease((d-4.7)/1.4)
-  const y=s.height(x,z)+.127-.099*recorded(x)*ease((d-1.27)/2.36)-.087*drop+lip
+  const bayDrop=.112*parked(x)*ease((d-3)/1.2)
+  const y=s.height(x,z)+.127-Math.max(.099*recorded(x)*ease((d-1.27)/2.36),bayDrop)-.087*drop+lip*(1-parked(x))
   return [x,y+h,z]
 }
 const trunks=[-740.9,-732.2,-723.5,-714.8,-706.1,-697.4,-688.7,-680,-671.3,-662.6,
@@ -298,14 +300,14 @@ function street(s:SurfaceData,g:G,u:number,v:number){
       const limit=x<start?mix(-112.18,padEnd(x),ease((x-start+1.7)/1.7)):
         x<last?padEnd(x):x< -637.72?mix(padEnd(x),planterZ(0),ease((x-last)/(-637.72-last))):
         x> -613.16?-116.046:planterZ((x+637.72)/24.56)
-      const reach=ease((x+739.3)/4.21)*(1-recorded(x))*ease((-609.73-x)/3.521)
+      const reach=ease((x+739.3)/4.21)*(1-parked(x))*ease((-609.73-x)/3.521)
       const end=mix(inner+1.14,limit,reach)
       const xb=mix(x,x-sn*(heelV-front),ease((x-start)/2.4)*ease((-637.72-x)/2.5))
       const zb=mix(mix(inner,end,.4),padEnd(x)-cs*(heelV-front),ease((x-start)/2.4)*ease((-637.72-x)/2.5))
       const px=onPad?(t<=.4?mix(x,xb,t/.4):mix(xb,x,(t-.4)/.6)):x
       const z=onPad?(t<=.4?mix(inner,zb,t/.4):mix(zb,end,(t-.4)/.6)):mix(inner,end,t)
       const apron=walkway(s,x,6.954,-.01)[1]-s.height(x,inner)
-      const h=s.height(px,z),y=h+mix(apron,.059,t)
+      const h=s.height(px,z),y=h+mix(apron,mix(.059,.012,parked(px)),t)
       const flat=onPad?ease((x-first+1.34)/1.34)*ease((last+1.34-x)/1.34)*ease(t/.4)*ease((.8-t)/.4):0
       return [px,mix(y,footY(s),flat),z]
     }

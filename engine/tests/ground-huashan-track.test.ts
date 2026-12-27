@@ -247,8 +247,13 @@ test('Huashan sports grade / decode the four mounted WSP blocks and preserve the
     }
     // Keep the final heightfield and stencils in both passes. The only
     // difference here is the oval exclusion around its southern end cap.
-    const bank=roots(Object.create(live,{west:{value:undefined}}))
-    const kept=roots(live)
+    // Phase-two decks are stored in west.edges. Hiding west must not
+    // decode those synthetic rows as unrelated survey triangles.
+    const pagesBefore=new Map([...live.pages].map(([key,rows])=>
+      [key,rows.filter(row=>!row.kind.startsWith('hs2-'))] as const))
+    const original=Object.create(live,{pages:{value:pagesBefore}})
+    const bank=roots(Object.create(original,{west:{value:undefined}}))
+    const kept=roots(original)
     // Levelling the former cut admits 257 more roots off the track.
     // The same 462 centres stay inside the running-surface exclusion.
     assert.equal(bank.length,1441)
@@ -256,6 +261,14 @@ test('Huashan sports grade / decode the four mounted WSP blocks and preserve the
     assert.deepEqual(kept,bank.filter(([x,,z])=>Math.hypot(x+1384+39.8*.09386164,z+289.8-39.8*.99558525)>=45.04))
     const blocked=pathRoots(live.layers!)!
     assert(kept.every(([x,,z])=>!blocked(x,z)))
+    // With the new walk installed, keep its actual contact geometry in
+    // both passes. Only the oval stencil should differ between them.
+    const all=roots(Object.create(live,{west:{value:undefined},triangles:{value:live.triangles.bind(live)}}))
+    const installed=roots(live)
+    assert.deepEqual(installed,all.filter(([x,,z])=>Math.hypot(x+1384+39.8*.09386164,z+289.8-39.8*.99558525)>=45.04))
+    assert.equal(installed.length,869)
+    const free=new Set(kept.map(p=>p.join(',')))
+    assert(installed.every(p=>free.has(p.join(','))))
   }finally{for(const mesh of meshes)mesh.geometry.dispose()}
 })
 
