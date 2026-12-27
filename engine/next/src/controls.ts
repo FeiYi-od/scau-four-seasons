@@ -22,11 +22,13 @@ export class Controls{
  private brake=false
  private muted=false
  private freeLook=()=>false
+ private canAim=()=>false
  private read?:()=>Game
  constructor(private audio:Foley){}
  clear(){this.action=[];this.brake=false}
  bind(native:CampusInput,hud:HUD,view:View,game:()=>Game,blocked:()=>boolean,activity=(_pickup=false)=>false,campus=()=>false){
    this.native=native;this.read=game;view.zoom=this.distance
+   this.canAim=()=>view.w?.tetherReady
    if(onSite)this.audio.library=hud.sound.library
    this.freeLook=()=>!!(view.phoneLens||view.phone||view.suspended||view.transit?.active)
    const unlock=()=>this.audio.unlock()
@@ -62,7 +64,19 @@ export class Controls{
      }
      original(id)
    }
-   hud.movement=()=>blocked()||shared()||activity()?undefined:this.describe(game(),roomDriver())
+   hud.movement=()=>{
+     if(blocked()||shared()||activity())return
+     const s=game(),frame=this.describe(s,roomDriver())
+     if(view.w?.convoy&&s.vehicleId&&s.ride&&!s.rear&&!s.trip){
+       const act=frame.act
+       frame.actions.push({id:'toggleTow',key:'T',icon:'cart',label:'接桶'})
+       frame.act=(id,down)=>{
+         if(id==='toggleTow'){if(down)original(id)}
+         else act(id,down)
+       }
+     }
+     return frame
+   }
    this.sync=()=>{
      this.behind=view.lookBehind
      if(this.first!==view.first){
@@ -130,8 +144,11 @@ export class Controls{
    const sample=n?.motionSample(game.ride&&!game.rear,1/motionHz)
    if(sample&&(sample.dx||sample.dy)){
      this.yaw-=sample.dx
+     // Tethers can target rooftops. Clamp the world aim before mapping
+     // back to the view, so changing lenses cannot lose the high target.
      const gaze=exchangePitch(this.pitch,this.first)-sample.dy
-     this.pitch=exchangePitch(clamp(gaze,-1.25,.74),this.first)
+     const upper=this.canAim()&&!game.onBoard?1.12:.74
+     this.pitch=exchangePitch(clamp(gaze,-1.25,upper),this.first)
      this.lastLook=game.time
    }
    if(sample)this.distance=sample.zoom

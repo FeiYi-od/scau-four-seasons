@@ -1,23 +1,9 @@
 // SPDX-License-Identifier: MIT
-// The HUD symbols stay monochrome. The launcher and the small physical
-// display in the player's hand use the very same 4×4 RGBA source.
+// A single vector source feeds both the clickable phone and the held display.
+import {appArt,paintArt} from './phoneArt'
 import {stampImage} from './stampArt'
 import {btn,esc,ico,type Icon} from './icons'
 import {repository} from '../../package.json'
-declare const __HANDSET_ICONS__:string
-let sheet:HTMLImageElement|undefined
-export function loadMarks(panel:HTMLElement,ready:()=>void){
-  if(typeof __HANDSET_ICONS__==='undefined')return
-  if(!sheet){
-    sheet=new Image()
-    sheet.decoding='async'
-    sheet.src=__HANDSET_ICONS__
-  }
-  panel.style.setProperty('--marks','url("'+sheet.src+'")')
-  if(!sheet.complete)sheet.addEventListener('load',ready,{once:true})
-}
-const cells=['garage','gear','photo','closet','missions','activities','powers','saves',
-  'shuttle','album','settings','help','phone','weather','wallpapers','mail']
 /*! Official GitHub mark, https://github.com/primer/octicons/blob/main/icons/mark-github-24.svg
 MIT License
 
@@ -43,11 +29,14 @@ SOFTWARE. */
 const git='M10.226 17.284c-2.965-.36-5.054-2.493-5.054-5.256 0-1.123.404-2.336 1.078-3.144-.292-.741-.247-2.314.09-2.965.898-.112 2.111.36 2.83 1.01.853-.269 1.752-.404 2.853-.404 1.1 0 1.999.135 2.807.382.696-.629 1.932-1.1 2.83-.988.315.606.36 2.179.067 2.942.72.854 1.101 2 1.101 3.167 0 2.763-2.089 4.852-5.098 5.234.763.494 1.28 1.572 1.28 2.807v2.336c0 .674.561 1.056 1.235.786 4.066-1.55 7.255-5.615 7.255-10.646C23.5 6.188 18.334 1 11.978 1 5.62 1 .5 6.188.5 12.545c0 4.986 3.167 9.12 7.435 10.669.606.225 1.19-.18 1.19-.786V20.63a2.9 2.9 0 0 1-1.078.224c-1.483 0-2.359-.808-2.987-2.313-.247-.607-.517-.966-1.034-1.033-.27-.023-.359-.135-.359-.27 0-.27.45-.471.898-.471.652 0 1.213.404 1.797 1.235.45.651.921.943 1.483.943.561 0 .92-.202 1.437-.719.382-.381.674-.718.944-.943'
 export const gitMark='<svg viewBox="0 0 24 24" fill="currentColor" stroke="none" aria-hidden="true"><path d="'+git+'"/></svg>'
 export function mark(action:string){
-  const cell=cells.indexOf(action)
   if(action==='footprints')return '<i class="app-mark stamp" aria-hidden="true">'+stampImage('app')+'</i>'
   if(action==='github')return '<i class="app-mark code" aria-hidden="true">'+gitMark+'</i>'
-  if(cell<0)return ''
-  return '<i class="app-mark" aria-hidden="true" style="background-position:'+(cell%4*100/3)+'% '+(Math.floor(cell/4)*100/3)+'%"></i>'
+  const art=appArt(action)
+  return art?'<i class="app-mark vector" aria-hidden="true">'+art+'</i>':''
+}
+export function appRow(action:string,image:string,title:string,subtitle=''){
+  return '<button class="row" data-action="'+esc(action)+'" data-image="'+esc(image)+'">'+(mark(image)||ico('cube'))+
+    '<span><b>'+esc(title)+'</b>'+(subtitle?'<small>'+esc(subtitle)+'</small>':'')+'</span>'+ico('more')+'</button>'
 }
 export function appTile(action:string,symbol:Icon,title:string,image=action){
   const art=mark(image)
@@ -56,17 +45,13 @@ export function appTile(action:string,symbol:Icon,title:string,image=action){
     art+'<i hidden>'+ico(symbol)+'</i><span>'+esc(title)+'</span></button>'
 }
 export function drawMark(ctx:CanvasRenderingContext2D,id:string,x:number,y:number,size:number){
-  const cell=cells.indexOf(id)
   if(id==='github'){
     ctx.save();ctx.translate(x-size/2,y-size/2);ctx.scale(size/24,size/24)
     ctx.beginPath();ctx.roundRect(0,0,24,24,5.9);ctx.fillStyle='#151824';ctx.fill()
     ctx.translate(3,3);ctx.scale(.75,.75);ctx.fillStyle='white';ctx.fill(new Path2D(git));ctx.restore()
     return true
   }
-  if(!sheet?.naturalWidth||cell<0)return false
-  const s=sheet.naturalWidth/4,width=size*1.1
-  ctx.drawImage(sheet,(cell%4)*s,Math.floor(cell/4)*s,s,s,x-width/2,y-width/2,width,width)
-  return true
+  return paintArt(ctx,id,x,y,size)
 }
 export function projectPage(){
   const link=(path:string,icon:Icon,text:string,description:string)=>

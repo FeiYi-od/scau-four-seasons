@@ -13,7 +13,7 @@ import {boardRange,passengerOf} from './vehicles'
 import {drivenPose,VehicleTrack} from './vehicleTrack'
 import {VehicleWorld} from './vehicleWorld'
 import {VehicleTrim} from './vehicleTrim'
-import {BinTrain} from './binTrain'
+import type {BinTrain} from './binTrain'
 
 type Request={id:string;driver:string;at:number}
 
@@ -21,7 +21,6 @@ type Request={id:string;driver:string;at:number}
  * Seat ownership is acknowledged by the room, never guessed by the HUD. */
 export class RoomRides{
   private tracks=new Map<string,VehicleTrack>()
-  private parked=new Set<string>()
   private shown=new Map<string,RoomVehicle>()
   private trimmed=new Set<string>()
   private trim=new VehicleTrim()
@@ -38,12 +37,12 @@ export class RoomRides{
   constructor(private w:World,private view:View,private link:CampusLink,
     private emitPose:()=>void,private tell:(message:string)=>void){
     this.bodies=new VehicleWorld(w)
-    if(link.sharedBins&&w.state.collection)this.bins=new BinTrain(w,link,emitPose,tell)
+    if(link.sharedBins&&w.convoy&&w.state.collection)this.bins=new w.convoy.Train(w,link,emitPose,tell)
   }
   get passenger(){return this.bodies.trip??this.bins?.passenger}
   private available(){
     const {w}=this,a=w.actor,s=w.state
-    return !w.binRide.seat&&!a.riding&&!a.seated&&!a.held&&!a.loading&&!a.transition&&!a.tether&&!a.flight&&!a.righting&&
+    return !w.binRide?.seat&&!a.riding&&!a.seated&&!a.held&&!a.loading&&!a.transition&&!a.tether&&!a.flight&&!a.righting&&
       !a.water?.swimming&&!w.movement?.handsBusy?.()&&!s.football&&!s.training&&!s.badminton&&!s.social?.intro&&!s.social?.match&&
       !this.view.journey.pending&&!this.view.transit?.active
   }
@@ -60,11 +59,8 @@ export class RoomRides{
     return chosen
   }
   get hint(){
-    if(this.bins){
-      if(this.w.binRide.seat)return {text:'钻出垃圾桶',seated:true}
-      const id=this.w.binRide.target()
-      if(id)return {text:this.bins.occupied(id)?'桶里有人':'钻进垃圾桶',seated:false}
-    }
+    const bin=this.bins?.hint
+    if(bin)return bin
     if(this.passenger)return {text:'下车',seated:true}
     const near=this.nearest()
     if(!near||near.slot<0)return
@@ -81,7 +77,7 @@ export class RoomRides{
   interact(){
     const now=performance.now()
     if(this.bodies.trip){this.alight(this.bodies.trip,now);return true}
-    if(this.bins&&!this.request&&!this.leaving&&this.w.binRide.use())return true
+    if(this.bins&&!this.request&&!this.leaving&&this.w.binRide?.use())return true
     if(this.w.actor.riding&&!this.w.actor.transition){
       this.w.request({type:'dismount'})
       return true
@@ -129,14 +125,7 @@ export class RoomRides{
       this.shown.delete(id)
       this.trim.reset(id);this.trimmed.delete(id)
     }
-    // A driver on foot can right a fallen train. Keep the chassis at its
-    // final transform for visitors who arrive halfway through the rescue.
-    const parked=new Set<string>()
-    for(const {parked:anchor,driver} of f.bins??[])if(anchor&&driver&&driver!==self){
-      if(this.bodies.apply({...anchor,driver,passengers:[]}))parked.add(anchor.id)
-    }
-    for(const id of this.parked)if(!parked.has(id))this.bodies.park(id)
-    this.parked=parked
+    this.bins?.parkRescue(f,this.bodies)
     let conflict:string|undefined
     for(const v of f.vehicles??[]){
       if(v.driver===self){this.shown.set(v.id,v);continue}

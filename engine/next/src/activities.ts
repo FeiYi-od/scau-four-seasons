@@ -3,7 +3,6 @@
 // live viewfinders and water-relative locomotion. A single controller must
 // own the hands, their rigid bodies and the capsule for the whole action.
 import {actorHeight,crouchDepth} from '../../src/systems/stance'
-import {fallenInReach} from '../../src/systems/collection'
 import type {World} from '../../src/kernel/world'
 import type {Vec,PalmSocket} from '../../src/content/schema'
 import type {AvatarFrame} from '../../src/view/avatar'
@@ -111,11 +110,17 @@ export function activities(w:World,get:()=>Game,input:Controls){
  function prompt(pickup=false){
    const s=get()
    if(!free(s))return false
-   if(active||hands()||w.passengerSeat)return true
+   // Keep both touch triggers available before the first shot. The
+   // movement rig still owns walking until a real cable is in flight.
+   if(active||hands()||w.binRide?.seat||w.tetherReady&&!atDoor(s))return true
    if(s.p.prepare||!s.p.grounded)return false
-   if(w.binRide.target()||fallenInReach(w.state,w.physics)||w.parcelPrompt()||w.basketFocus()||w.courtPartner||w.football.context()?.available||
+   if(w.parcelPrompt()||w.basketFocus()||w.courtPartner||w.football.context()?.available||
       w.state.social?.intro||w.state.social?.reply||w.society.errands.target())return true
    const focus=w.focus()
+   // A parked train must return to the same solver for righting or
+   // reversing. The optional action never takes over ordinary parking.
+   if(w.convoy&&(w.binRide?.target()||w.convoy.fallenInReach(w.state,w.physics)||
+       focus?.ride&&(focus.id==='clean.mint'||focus.id===w.state.collection?.owner)))return true
    // The parking controller deliberately excludes fallen vehicles. Give
    // use/cancel and the existing touch action to the campus lift first.
    if(focus?.ride){

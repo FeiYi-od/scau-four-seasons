@@ -22,6 +22,7 @@ const key='b'.repeat(64)
 test('room manifest includes active packs only, independent of input order, whitespace and float presentation',()=>{
   const p={id:'campus.demo',schema:1,map:'campus',entities:[]}
   const input={file:'game/packs/garden.json',data:p}
+  assert.throws(()=>communityRules([{...input,data:{...p,id:'campus.convoy'}}],'campus',[]),/保留/)
   const expected=communityRules([input],'campus',[])
   assert.equal(expected[0][0],p.id)
   assert.deepEqual(communityRules([input],'other',[]),[])

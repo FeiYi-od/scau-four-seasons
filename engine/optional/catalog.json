@@ -1,0 +1,35 @@
+[
+  {
+    "id":"campus.convoy","version":"1.0.1","entry":"convoy","mode":"room","requires":[],
+    "title":"清运列车","icon":"convoy","label":"去清运点","author":"Qiongkura",
+    "summary":"西北广场 · 可联机",
+    "description":"骑上青柠清运车，把分类桶串成一列。朋友可以一人钻进一只桶，陪你绕广场兜风。",
+    "controls":"T 接桶，Y 松尾桶。空手靠近按 E 进出或扶正，触屏点按提示。同房玩家需启用相同版本。"
+  },
+  {
+    "id":"wushan.breakout","version":"1.2.0","entry":"breakout","mode":"solo","requires":["wushan.inventory"],
+    "title":"五山突围","icon":"drop","label":"进入大厅","author":"yc5991",
+    "summary":"单人彩弹 · 24 人",
+    "description":"从空中选定落点，和 23 名电脑选手争夺物资。开车穿过校园，带着战利品撤离，或留在圈内争第一。快速局 11 分钟，标准局 24 分钟。",
+    "controls":"点按跳伞、开伞，或用空格操作。WASD 移动，E 搜索，B 整理，M 看地图，Esc 暂停。建议用键鼠完成对局。"
+  },
+  {
+    "id":"campus.tether","version":"1.0.0","entry":"tether","mode":"gear","requires":[],
+    "title":"双腕飞索","icon":"line","label":"佩戴飞索","author":"游历五山",
+    "summary":"双手交替摆荡",
+    "description":"瞄准高处，拉住建筑边沿荡过校道。在空中切换挂点，或同时抓住两侧。可以在能力装备里随时摘下。",
+    "controls":"按住鼠标左键或右键牵引，松开脱离。W 和 S 收放，A 和 D 转向。触屏按住左索或右索。"
+  },
+  {
+    "id":"campus.bag","version":"1.0.0","entry":"bag","mode":"local","requires":["wushan.inventory"],
+    "title":"校园背包","icon":"bag","label":"打开背包","author":"yc5991",
+    "summary":"19 处补给点",
+    "description":"沿途取用相机和胶卷，给今天的散步留一张照片。背包有 12 格，能装 12 公斤。物品和突围仓库分开保存。",
+    "controls":"打开背包选择补给点，跟随导航，到达后点按取用。联机和独立对局期间暂停。"
+  },
+  {
+    "id":"wushan.inventory","version":"1.0.0","entry":"inventory","mode":"library","requires":[],
+    "title":"随身物品","icon":"bag","label":"","author":"yc5991",
+    "summary":"共享组件","description":"物品、容量与收纳模型","controls":""
+  }
+]

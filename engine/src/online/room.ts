@@ -8,7 +8,7 @@ import {Soccer} from './soccer'
 import {stops,venues,capacity,enrollment,invitationLine} from './venues'
 import {VehicleBook} from './vehicleBook'
 import {validVehicle} from './vehicles'
-import {isBin,validSamples} from './binBook'
+import {isBin,validSamples} from './binProtocol'
 import {validCue} from './cue'
 
 const names=['榕风','木棉','青禾','晚樱','知夏','照野']
@@ -221,8 +221,7 @@ export class RoomGame {
           a.p=[...v.p];a.yaw=Math.atan2(Math.sin(v.yaw),Math.cos(v.yaw));a.mode=v.mode;a.speed=v.speed
           if(v.cue)a.cue=[...v.cue]
           else delete a.cue
-          this.fleet.drive(a,v.vehicle,v.bins)
-          if(v.bins)this.fleet.bins.update(a,this.fleet.get(id),v.bins)
+          if(this.fleet.drive(a,v.vehicle,v.bins)&&v.bins)this.fleet.bins.update(a,this.fleet.get(id),v.bins)
           if(this.fleet.get(id))this.lastDrive.set(id,this.tick)
           else this.lastDrive.delete(id)
           if(this.allow(id,'look',RATE*2)){
@@ -237,7 +236,8 @@ export class RoomGame {
         break
       case 'bin':
         if(!playing&&!carrying&&this.posed.has(id)&&!this.fleet.passenger(id)&&!this.fleet.get(id)&&
-          this.allow(id,'board',RATE/5)&&this.fleet.bins.board(id,v.bin)){
+          this.allow(id,'board',RATE/5)&&this.fleet.bins.board(id,v.bin,driver=>
+            !this.missing.has(driver)&&Math.abs(this.fleet.get(driver)?.speed??1)<=.45)){
           delete a.cue
           this.unready(id)
         }

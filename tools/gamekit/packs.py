@@ -351,6 +351,7 @@ class _Builder:
                    f"需要 schema 1，地图 {self.map}")
             _label(pack["title"])
             name = pack["id"]
+            _check(name != "campus.convoy", "校园联机玩法保留了 campus.convoy，请为 JSON 包另选 ID")
             self.reserve(name)
             packs[name] = (path, pack)
             for key, limit in _SECTIONS.items():

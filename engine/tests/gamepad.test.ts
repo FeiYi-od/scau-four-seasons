@@ -386,6 +386,7 @@ test('phone navigation continues without physics and never leaks its button into
 test('a pad disconnect releases only its own wrist and leaves keyboard ownership intact',t=>{
   const {c,world,press,setPads,frame,log}=setup(t)
   Object.assign(world.state,{appearance:{reel:true}})
+  Object.assign(world,{tetherReady:true})
   c.lineDown('key')
   press('lt')
   setPads([]);frame()

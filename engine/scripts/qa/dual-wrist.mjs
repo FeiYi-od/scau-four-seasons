@@ -96,6 +96,7 @@ async function run(mode){
   try{
     await p.goto(url.href)
     await p.waitForFunction(()=>window.wushan?.actor,null,{timeout:90000})
+    await p.evaluate(async()=>{if(window.wushan.mods)await wushan.mods.install('campus.tether')})
     assert.equal(await p.evaluate(()=>!!wushan.renderSteps),!live)
     assert.ok(await p.evaluate(()=>wushan.events().events.some(e=>e.type==='actor.travelled'&&e.target===location.hash.slice(1))),
       'Missing campus travel point. Check that the URL addresses the current map build.')
@@ -112,12 +113,12 @@ async function run(mode){
       await cleanShot(p,join(dir,'00-outings.png'))
       await action('start:air.twins')
     }else{
-      await action('closet');await ready()
-      await action('outfit:weave');await ready()
+      await action('library');await action('powers');await ready()
+      await action('weave-kit');await ready()
       const reel=p.locator('#modal [data-action=equip-line]')
       if(await reel.getAttribute('aria-checked')!=='true'){await action('equip-line');await ready()}
       assert.equal(await reel.getAttribute('aria-checked'),'true')
-      await cleanShot(p,join(dir,'00-closet.png'))
+      await cleanShot(p,join(dir,'00-powers.png'))
       await action('wear')
     }
     if(addons){

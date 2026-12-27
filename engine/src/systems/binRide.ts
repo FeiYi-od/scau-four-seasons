@@ -5,19 +5,13 @@ import {rest,type Save} from '../kernel/protocol'
 import {dist,plane,vadd,zero} from '../kernel/math'
 import {toVehicle} from './riding'
 import {face} from './facing'
-import {binFloorDepth} from './binGeometry'
+import {binDrop,binFloorDepth} from './binGeometry'
 
 type Tilt={yaw:number;pitch:number;roll:number}
 type Seat={id:string;p:Vec;eye:Vec;yaw:number}
 type Peer={id:string;p:Vec;mode:string}
 export const binReach=1.32
 
-// The visual shell sits a little below the conservative towing envelope.
-// A rider's shoe datum and camera must turn about the same axle as the mesh.
-export function binDrop({pitch,roll}:Tilt){
-  const a=Math.abs(pitch)
-  return (.102*Math.cos(a)+.126*Math.sin(a)-.101)*Math.cos(roll)+.006*Math.abs(Math.sin(roll))
-}
 export function binFloor(center:Vec,b:Tilt){
   const point=vadd(center,toVehicle([0,-binFloorDepth,0],b.yaw,b.pitch,b.roll))
   point[1]-=binDrop(b)
