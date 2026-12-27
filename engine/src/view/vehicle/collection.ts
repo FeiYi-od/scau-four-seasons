@@ -249,10 +249,8 @@ export function wheelieBin(green:boolean){
     b.box([side*.196,-.002,.278],[.081,.59,.076],paint,.017)
     b.box([side*.196,-.123,.311],[.079,.203,.018],tyre,.008)
   }
-  b.box([0,.443,0],[.578,.044,.59],rim,.018)
-  b.box([0,.479,0],[.581,.055,.6],paint,.022)
-  b.box([0,.51,0],[.428,.047,.421],rim,.022)
-  b.box([0,.486,.292],[.22,.044,.06],rim,.02)
+  // Dark hollow interior recess visible when the hinged lid flops open during tumbling.
+  b.box([0,.435,0],[.50,.03,.51],0x141719,.01)
   b.box([0,-.427,.226],[.157,.103,.021],tyre,.008)
   b.box([0,-.445,.248],[.126,.022,.055],chrome,.009)
   b.rod([-.256,.514,-.291],[.256,.514,-.291],.018,tyre)
@@ -267,9 +265,19 @@ export function wheelieBin(green:boolean){
     b.rod([s*.305,-.419,-.196],[s*.316,-.419,-.196],.021,chrome)
     b.box([s*.171,-.492,.163],[.074,.056,.094],paint,.016)
   }
+  const lidPart=part()
+  // Build lid around hinge pivot (0, .455, -.29) so negative X rotation swings it open!
+  lidPart.box([0,.443-.455,.29],[.578,.044,.59],rim,.018)
+  lidPart.box([0,.479-.455,.29],[.581,.055,.6],paint,.022)
+  lidPart.box([0,.51-.455,.29],[.428,.047,.421],rim,.022)
+  lidPart.box([0,.486-.455,.292+.29],[.22,.044,.06],rim,.02)
+  const lid=new T.Group()
+  lid.name='BinLid'
+  lid.position.set(0,.455,-.29)
+  lid.add(lidPart.mesh('LidMesh'))
   const body=b.mesh('Bin'),front=label(green)
   front.position.set(0,.12,.264);front.rotation.x=.055
-  root.add(body,front)
+  root.add(body,lid,front)
   for(const s of [-1,1]){
     const side=label(green)
     side.rotation.set(.054,s*Math.PI/2,0,'YXZ')

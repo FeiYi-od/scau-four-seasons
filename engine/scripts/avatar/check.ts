@@ -39,7 +39,8 @@ function step(frame:Partial<AvatarFrame>,frames=40){
 }
 const bone=(name:string)=>avatar.root.getObjectByName(name)!
 const p=new Vector3()
-const posed=(i:number)=>mesh.applyBoneTransform(i,p.fromBufferAttribute(position,i))
+// Sample the fitted shape before skinning, just as the vertex shader does.
+const posed=(i:number)=>mesh.getVertexPosition(i,p)
 const hands:number[][]=[[],[]],feet:number[][]=[[],[]]
 // Only the unposed mesh defines stature. An idle breath straightens
 // the spine and lifts the head while each shoe remains in contact.

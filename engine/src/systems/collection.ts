@@ -3,11 +3,13 @@ import R from '@dimforge/rapier3d-compat'
 import type {Entity,Vec} from '../content/schema'
 import type {Physics} from '../kernel/physics'
 import {DT,HZ,type TravelState} from '../kernel/protocol'
-import {approach,clamp,delta,dot,forward,look,plane,rot,vadd,vec,wave,xyz} from '../kernel/math'
+import {approach,clamp,delta,dot,forward,look,norm,plane,rot,vadd,vec,wave,xyz,yawQ} from '../kernel/math'
 import {toVehicle,vehicleBody,vehicleQ} from './riding'
+import {bikeAngles,calm} from './balance'
+import {rotateBy} from './handPose'
 
 export const bike='clean.mint',patrol='clean.patrol'
-type Bin={yaw:number;pitch:number;roll:number;down:number;floor:number}
+type Bin={yaw:number;pitch:number;roll:number;down:number;floor:number;free?:boolean}
 export type Collection={
   enabled?:boolean;owner?:string;parked?:boolean;bins:Record<string,Bin>;train:string[];pending:string[];duty:string[]
   phase:number;distance:number;lastYaw:number;load:number;cooldown:number
@@ -256,14 +258,25 @@ export function liftBins(s:TravelState,p:Physics){
   s.actor.v=[0,0,0]
   return true
 }
-function advanceLift(s:TravelState,emit:Emit){
+function advanceLift(s:TravelState,p:Physics,emit:Emit){
   const c=s.collection!,lift=c.lifting!
   const age=s.tick-lift.start
   if(age>=liftTicks)delete c.lifting
   if(age!==liftReachTicks)return
   const id=lift.id,linked=c.train.includes(id)
   for(const key of linked?c.train:[id]){
-    c.bins[key].down=0
+    const b=c.bins[key]
+    if(b.free){
+      const at=p.p(key)
+      const floor=p.support([at[0],Math.max(b.floor,at[1]),at[2]],.5,2.5,[key,'player'])
+      const y=(floor?.y??b.floor)+.535
+      p.freeBin(key,false)
+      p.warp(key,[at[0],y,at[2]],yawQ(b.yaw))
+      b.floor=y-.535
+      b.pitch=0;b.roll=0
+      delete b.free
+    }
+    b.down=0
     emit('tow.righted','player',key,{})
   }
   if(linked){
@@ -299,7 +312,7 @@ function collect(s:TravelState,p:Physics,head:Vec,yaw:number,emit:Emit,width:num
 }
 export function advanceCollection(s:TravelState,p:Physics,emit:Emit,vehicle?:Entity){
   const c=s.collection!,v=vehicle&&s.vehicles[vehicle.id]
-  if(c.lifting)advanceLift(s,emit)
+  if(c.lifting)advanceLift(s,p,emit)
   if(!vehicle||c.owner&&vehicle.id!==c.owner)delete c.enabled
   if(!c.enabled&&c.pending.length)c.pending=[]
   // Keep the bridle on the parked vehicle through the whole recovery,
@@ -350,6 +363,34 @@ export function advanceCollection(s:TravelState,p:Physics,emit:Emit,vehicle?:Ent
   }
   for(const [id,b] of Object.entries(c.bins)){
     if(c.train.includes(id)||c.duty.includes(id))continue
+    if(b.free){
+      if(!p.looseBins.has(id))p.freeBin(id,true)
+      const at=p.p(id),q=p.q(id),o=p.object(id)
+      p.ensure(at)
+      const lin=vec(o.linvel()),ang=vec(o.angvel())
+      const floor=p.support([at[0],at[1]+.2,at[2]],.6,3.2,[id,'player'])
+      if(floor)b.floor=floor.y
+      const up=rotateBy([0,1,0],q)
+      if(up[1]<.62)b.down=1
+      else if(up[1]>.86&&calm(lin,ang))b.down=0
+      b.yaw=bikeAngles(q).yaw
+      b.pitch=0;b.roll=0
+      // Real 3D domino chain reaction: a flying/tumbling bin knocks neighbor upright bins into dynamic physics too!
+      const hit=p.binHits.get(id)
+      if(hit&&hit.impulse>1.8&&Object.hasOwn(c.bins,hit.target)&&!c.duty.includes(hit.target)&&!c.bins[hit.target].free){
+        const other=c.bins[hit.target]
+        other.free=true
+        p.freeBin(hit.target,true)
+        const ob=p.object(hit.target)
+        const dir=delta(p.p(hit.target),at)
+        const hLen=Math.hypot(dir[0],dir[2])||1
+        const nx=dir[0]/hLen,nz=dir[2]/hLen
+        const spd=clamp(norm(lin)*.72+hit.impulse*.08,1.8,4.2)
+        ob.setLinvel(xyz([nx*spd,.55,nz*spd]),true)
+        ob.setAngvel(xyz([nz*spd*1.45,clamp(lin[0]*nz-lin[2]*nx,-1.1,1.1),-nx*spd*1.45]),true)
+      }
+      continue
+    }
     // A pushed loose bin already owns this tick's translation. Resume
     // settling once the bumper moves away.
     if(v&&v.speed<0&&plane(p.p(id),vec(p.object(id).nextTranslation()))>.00001)continue

@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import type {BufferGeometry,Vector3} from 'three'
+import type {BufferAttribute,BufferGeometry,InterleavedBufferAttribute,Vector3} from 'three'
 import {anatomy} from './identity'
 import {parts,type Part} from './model'
 
@@ -8,6 +8,35 @@ const trunk=parts.map(p=>/^(thigh|hip|spine|shin|thorax)/.test(p))
 function ramp(a:number,b:number,x:number){
   const t=Math.min(1,Math.max(0,(x-a)/(b-a)))
   return t*t*(3-2*t)
+}
+
+// Below the crotch the two inner surfaces can be only millimetres apart.
+// Ease their crossover along the leg before the panels join. A narrowing
+// horizontal blend alone pulls a whole row across on the longest stride.
+export function oppositeLeg(x:number,y:number){
+  return .5*ramp(-.305,-.12,y)*(1-ramp(0,.124,Math.abs(x)))
+}
+export function legSupport(y:number,z:number){
+  // The front crease rides higher when the knee comes up. Let the
+  // underside of the thigh turn with the femur as it settles on a seat.
+  const rise=.026*ramp(.004,-.108,z)+.014*ramp(.008,.093,z)
+  return 1-ramp(-.268,.018,y-rise)
+}
+
+type Channel=BufferAttribute|InterleavedBufferAttribute
+
+/** Merge coincident influences before truncating the fade into the
+ * neighbouring joint. The renderer expects four normalized weights. */
+export function blendSkin(j:Channel,w:Channel,i:number,mix:Float64Array,keep:number){
+  if(keep>0)for(let a=0;a<4;a++)mix[j.getComponent(i,a)]+=w.getComponent(i,a)*keep
+  let sum=0
+  for(let a=0;a<4;a++){
+    let best=0
+    for(let k=1;k<mix.length;k++)if(mix[k]>mix[best])best=k
+    j.setComponent(i,a,best);w.setComponent(i,a,mix[best])
+    sum+=mix[best];mix[best]=0
+  }
+  for(let a=0;a<4;a++)w.setComponent(i,a,w.getComponent(i,a)/sum)
 }
 
 /** The controller puts the pelvis midway between the two hip sockets.
@@ -39,12 +68,9 @@ export function fitHipSkin(g:BufferGeometry,base:Vector3){
     let support=0
     for(let a=0;a<4;a++)if(trunk[j.getComponent(i,a)])support+=w.getComponent(i,a)
     if(support<.9)continue
-    const factor=ramp(-.30,-.216,y)*(1-ramp(.185,.28,y))*(1-ramp(.195,.228,Math.abs(x)))
-    // Narrow the influence of the opposite leg toward the inseam.
-    const half=.007+.075*ramp(-.207,-.058,y)
-    const across=ramp(-half,half,x)
-    const middle=1-.24*ramp(-.24,-.097,y)
-    const legs=(1-ramp(-.225,.024,y))*(middle+(1-middle)*ramp(.002,half,Math.abs(x)))
+    const factor=ramp(-.30,-.25,y)*(1-ramp(.185,.28,y))*(1-ramp(.195,.228,Math.abs(x)))
+    const inner=oppositeLeg(x,y),across=x<0?inner:1-inner
+    const legs=legSupport(y,p.getZ(i)-base.z)
     const upper=ramp(.075,.244,y),chest=ramp(.169,.285,y)
     mix.fill(0)
     mix[ids.hip]=factor*(1-legs)*(1-upper)
@@ -52,15 +78,6 @@ export function fitHipSkin(g:BufferGeometry,base:Vector3){
     mix[ids.thorax]=factor*(1-legs)*upper*chest
     mix[ids.thighL]=factor*legs*(1-across)
     mix[ids.thighR]=factor*legs*across
-    if(factor<1)for(let a=0;a<4;a++)mix[j.getComponent(i,a)]+=w.getComponent(i,a)*(1-factor)
-    // Keep a standard four-channel skin. No allocations or per-frame work.
-    let sum=0
-    for(let a=0;a<4;a++){
-      let best=0
-      for(let k=1;k<mix.length;k++)if(mix[k]>mix[best])best=k
-      j.setComponent(i,a,best);w.setComponent(i,a,mix[best])
-      sum+=mix[best];mix[best]=0
-    }
-    for(let a=0;a<4;a++)w.setComponent(i,a,w.getComponent(i,a)/sum)
+    blendSkin(j,w,i,mix,1-factor)
   }
 }

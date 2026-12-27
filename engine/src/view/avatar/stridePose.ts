@@ -160,7 +160,7 @@ export class StridePose {
   /** Resolve the bone directions in the chest frame. A natural carrying
    * angle and minimum clearance compensate for different shoulder breadths.
    * Low passages here require a deeper squat than the captured walk. */
-  arm(s:number,g:Gait,upper:Vector3,lower:Vector3,empty=true){
+  arm(s:number,g:Gait,upper:Vector3,lower:Vector3,empty=true,room=1){
     const a=s<0?this.left:this.right,low=this.low
     // The jog and run already bring the forearms inward. Applying the
     // lateral take's narrowing a second time would cut through the shirt.
@@ -196,8 +196,10 @@ export class StridePose {
       // room for the inside cuff until the shuffle has taken over.
       outside+=.018*rest*this.side*(1-low)+(.151+.046*fast)*run*loop
       inward+=run*(.019+.097*sweep+.165*fast*loop)
-      u+=walk*(.047-.147*s*this.footfall.c)+run*(-.235+.252*sweep)
-      l+=walk*(.112-.063*s*this.footfall.c)+run*(-.065+.114*follow+.353*fast*ease((sweep+.08)/1.08))
+      // Let the elbow lead the swing, with the relaxed wrist a little
+      // behind it. Avoid the straight elbow at mid-stance on a slow walk.
+      u+=walk*(.072-.165*s*this.footfall.c)+run*(-.235+.252*sweep)
+      l+=walk*(.016-.096*s*this.footfall.c+.048*s*this.footfall.s)+run*(-.065+.114*follow+.353*fast*ease((sweep+.08)/1.08))
     }
     // A moving knee needs a little more elbow flexion. Keep the
     // resting wrists staggered with the feet instead of mirroring them.
@@ -212,9 +214,9 @@ export class StridePose {
       // Rotate into a retreat. Crossfading the two arm swings would
       // cancel on a rear diagonal. Let the wrist trail the elbow.
       const cycle=this.backward>.0001?this.counter:this.footfall
-      const sweep=-.276*step*s*cycle.c
-      u+=low*(.541+.135*this.side*this.lowWalk+.013*step+sweep)
-      l+=low*(.407+.064*step+1.36*sweep-.16*step*s*cycle.s-.159*s*(1-step))
+      const sweep=-(.276-.061*room)*step*s*cycle.c
+      u+=low*(.541-.184*room+(.135-.011*room)*this.side*this.lowWalk+(.013+.01*room)*step+sweep)
+      l+=low*(.407-.142*room+.064*step+(1.36-.18*room)*sweep-(.16-.04*room)*step*s*cycle.s-(.159-.038*room)*s*(1-step))
     }
     const lift=opening*(-.065*this.drive[2]+.007*this.drive[3])
     const x=Math.sin(outside),y=Math.sin(inward)

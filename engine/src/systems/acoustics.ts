@@ -60,6 +60,14 @@ export function placement(ear:Vec,yaw:number,source:Vec,occluded=false):PointMix
   const cutoff=occluded?880:Math.max(1950,(16600-7100*behind)/(1+.055*distance))
   return {pan,gain,cutoff,distance,occluded}
 }
+/** Short body transient with a softer cloth tail. Only the isolated fall
+ * simulation knows the landing impulse. It never creates gameplay facts. */
+export function fallContact(w:World,tick:number,at:Vec,impulse:number):Cue{
+  const weight=clamp(Math.sqrt(impulse/63),.42,1.35)
+  return {tick,id:tick,label:'ragdoll.landed',...placement(w.eye,w.actor.yaw,at),
+    parts:[tone(126,46,.29*weight,.152),noise(571,124,.26*weight,.131),
+      {...noise(1712,446,.09*weight,.209,.015),attack:.012}]}
+}
 function point(w:World,e:Fact):Vec{
   // Reel transients originate at the wrist, even if the catch was
   // outside the audible radius of a normal point source.
@@ -167,6 +175,37 @@ export function cueFor(w:World,e:Fact):Cue|undefined{
   const range=.952+seed*.096
   let parts:Pulse[],sole:Sole|undefined,liquid:Liquid|undefined,samples:Sample[]|undefined
   switch(e.type){
+    case 'melee.swing':{
+      const kick=d.kind==='kick'
+      // Cloth and air start before contact. An empty swing ends here.
+      parts=[{...noise(kick?910:1510,kick?295:480,kick?.079:.062,kick?.149:.094,kick?.051:.021),attack:kick?.069:.037}]
+      break
+    }
+    case 'melee.blocked':parts=[noise(2260*range,540,.123,.046),tone(199*range,88,.083,.075)];break
+    case 'melee.hit':{
+      const target=e.target?w.defs.get(e.target):undefined
+      const soft=target?.resident||d.response==='recoil',ball=target?.body?.shape==='ball'
+      const force=clamp(Math.sqrt(speed/6),.55,1.23)
+      if(soft){
+        // Differentiate the sharp palm contact, a low body impact and
+        // the jacket moving afterwards. Misses get only the air cue.
+        const kick=d.kind==='kick',heavy=d.response==='fall'
+        const mass=force*(heavy?1.14:d.response==='flinch'?.82:1)
+        const pitch=(kick?.78:1)*range
+        parts=[noise(1840*pitch,410,.138*force,.037),
+          tone(149*pitch,54*pitch,.235*mass,kick?.128:.083,.003),
+          noise(401*pitch,119,.115*mass,kick?.118:.074,.009)]
+        samples=[{group:'palm',gain:mass*(kick?.34:.41),speed:pitch*.90},
+          {group:'cloth',gain:.14*mass,speed:pitch*1.24,delay:.021}]
+        break
+      }
+      const grain=ball?2380:3770
+      parts=[noise(grain*range,grain*.27,.161*force,.058),
+        tone((ball?189:228)*range,77,.183*force,ball?.122:.089,.004)]
+      if(d.response==='topple')parts.push(noise(2650,742,.108,.109,.029))
+      break
+    }
+    case 'ragdoll.started':parts=[{...noise(1110,287,.109,.206),attack:.035}];break
     case 'football.kick':{
       // The ball owns the air resonance, the boot (or glove) the first slap.
       // Saves also emit a scoring fact; only the physical contact is played.

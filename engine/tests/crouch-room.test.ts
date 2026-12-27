@@ -5,6 +5,7 @@ import {compile} from '../src/content/compiler'
 import {ready} from '../src/kernel/physics'
 import {World} from '../src/kernel/world'
 import {CrouchRoom} from '../src/view/crouchRoom'
+import {box,lab} from '../scripts/qa/loose'
 
 await ready()
 function tunnel(){
@@ -49,6 +50,63 @@ test('the crouching head lowers before the brow enters a real low passage, and r
     assert.equal(sample(),1)
     assert.ok(Math.abs(w.eye[1]-w.actor.p[1]-1.04)<1e-6)
     assert.equal(w.describeActor().stance.height,1.17)
+  }finally{w.dispose()}
+})
+
+test('a vertical obstruction at the shoulder does not compress the pose or hide a real lintel',()=>{
+  for(const lintel of [false,true]){
+    const shapes=[box('upright',[0,.73,0],[3,1.46,.22])]
+    if(lintel)shapes.push(box('beam',[0,1.4,.48],[3,.32,.68]))
+    const w=new World(lab(shapes,[0,.012,1.6]))
+    try{
+      const room=new CrouchRoom()
+      w.advance(16)
+      w.run({type:'crouch',low:true});w.advance(34)
+      w.request({type:'move',forward:1,right:0,orient:'travel'})
+      for(let i=0;i<112;i++){
+        w.step()
+        room.sample(w.physics,w.actor,0,w.state.tick,w.events.epoch)
+        if(!lintel)assert.equal(room.room,1)
+      }
+      assert.ok(w.actor.p[2]>.39&&w.actor.p[2]<.46)
+      assert.equal(room.room,lintel?0:1)
+    }finally{w.dispose()}
+  }
+})
+
+test('a measured stride needs a separate clear slice and cannot raise the low passage or the camera',()=>{
+  const w=tunnel(),room=new CrouchRoom()
+  try{
+    w.advance(15)
+    w.run({type:'crouch',low:true});w.advance(36)
+    const sample=()=>room.sample(w.physics,w.actor,0,w.state.tick,w.events.epoch,true)
+    assert.equal(sample(),1)
+    assert.equal(room.strideRoom,1)
+    assert.equal(room.lift,.13)
+    w.request({type:'look',yaw:0,pitch:0})
+    w.request({type:'move',forward:1,right:0})
+    let last=1,under=false,risen=false
+    for(let tick=0;tick<375;tick++){
+      w.step()
+      sample()
+      const z=w.actor.p[2]
+      assert(Math.abs(room.strideRoom-last)<.2,'abrupt stride limit at '+z)
+      if(z<2.18&&z>-1.88){
+        assert.equal(room.strideRoom,0)
+        assert.equal(room.lift,0)
+        under=true
+      }
+      if(under&&room.strideRoom===1)risen=true
+      last=room.strideRoom
+    }
+    assert(under&&risen)
+    // A shelf at 1.4 m allows only the normal 13 cm of headroom.
+    const shelf={box:(p:number[],size:number[])=>p[1]+size[1]/2>1.4?'room.shelf':null}
+    assert.equal(room.sample(shelf,w.actor,0,600,5,true),1)
+    assert.equal(room.strideRoom,0)
+    assert.equal(room.lift,.13)
+    assert.equal(w.describeActor().stance.height,1.17)
+    assert.ok(Math.abs(w.eye[1]-w.actor.p[1]-1.04)<1e-6)
   }finally{w.dispose()}
 })
 

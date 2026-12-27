@@ -20,7 +20,7 @@ export interface ModelAdapter {
   readonly title:string
   readonly warnings?:readonly string[]
   setExpression?(input:FaceExpression):void
-  update?(rig:BodyRig):void
+  update?(rig:BodyRig,rim?:import('./rim').Rim):void
   firstPerson?(yes:boolean):void
   dispose?():void
 }

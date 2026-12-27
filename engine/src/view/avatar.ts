@@ -2,9 +2,13 @@
 import { Bone, Euler, Matrix4, Quaternion, Vector3 } from 'three'
 import { makeHuman } from './avatar/human'
 import { Gait } from './avatar/gait'
-import { crouchLift, roomToRise } from './avatar/crouch'
+import { crouchLift, roomToRise, strideLift } from './avatar/crouch'
 import { FootBalance, SoleMotion, type FootSurface } from './avatar/ground'
 import { UpperMotion } from './avatar/upper'
+import {CombatMotion} from './avatar/combatMotion'
+import {Locomotion} from './avatar/locomotion'
+import {solveElbow} from '../vendor/kinema/ik'
+import type {StrikeFrame} from '../systems/strike'
 import { StridePose } from './avatar/stridePose'
 import { PalmClearance } from './avatar/clearance'
 import {socialGestures} from './avatar/socialGestures'
@@ -12,6 +16,7 @@ import { RiderBalance } from './avatar/rider'
 import {BasketMotion,type BasketSeat} from './avatar/cartSeat'
 import {CartPush,type CartContact} from './avatar/cartPush'
 import {LegFrame} from './avatar/legFrame'
+import {FootPlant} from './avatar/footPlant'
 import { Boarding,type Doorway } from './avatar/boarding'
 import { SideEntry } from './avatar/sideEntry'
 import { rimWrist,type Rim } from './avatar/rim'
@@ -66,6 +71,8 @@ export interface AvatarFrame {
   vertical:number
   /** One cycle per pair of real support contacts. */
   stridePhase?:number
+  /** Requested pace before acceleration. Does not change world velocity. */
+  moveSpeed?:number
   /** A shared helmet may stay on after a rolling dismount. */
   wearHelmet?:boolean
   hailAge?:number
@@ -92,12 +99,18 @@ export interface AvatarFrame {
   yaw?:number
   /** Shared turning motion. Phase advances by pi per actual foot change. */
   turnRate?:number
+  guard?:number
+  evade?:number
+  evadeSide?:number
+  evadePhase?:number
+  locomotion?:boolean
   turnPhase?:number
   pivotWeight?:number
   /** Actual capsule compression, including blocked attempts to stand. */
   crouch?:number
   /** Overhead clearance, 0 under a beam to 1 in the open. Independent of the stance clock. */
   crouchRoom?:number
+  strideRoom?:number
   /** 0..1 from taking control of a nearby object to closing the palms. */
   pickup?:number
   /** 0 at the downward stroke. The ball itself remains a physics body. */
@@ -127,6 +140,7 @@ export interface AvatarFrame {
     rightRest:Point
   }|null
   held:{round:boolean;takeaway?:boolean;id?:string;mass?:number;ledge?:number;slots?:boolean;halfWidth:number;halfHeight?:number;halfDepth?:number;turn?:number}|null
+  melee?:StrikeFrame|null
 }
 
 const clamp=(n:number,a=0,b=1)=>Math.min(b,Math.max(a,n))
@@ -229,14 +243,13 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     // Allow a little sleeve stretch at full reach. Don't hyperextend the elbow.
     const scale=clamp(dist/(lenA+lenB-.002),1,1.085)
     const la=lenA*scale, lb=lenB*scale, d=clamp(dist,Math.abs(la-lb)+.0001,la+lb-.0001)
-    const along=(d*d+la*la-lb*lb)/(2*d)
-    const across=Math.sqrt(Math.max(0,la*la-along*along))
     const steer=!!guide&&guide.lengthSq()>0
     steerBasis(axis,pole,guide,dt)
     guide?.copy(pole)
-    const hinge=v().copy(base).addScaledVector(axis,along).addScaledVector(pole,across)
     target.copy(base).addScaledVector(axis,d)
+    const hinge=solveElbow(base,target,la,lb,pole,v())
     if(shoe){
+      const across=Math.max(0,v().subVectors(hinge,base).dot(pole))
       const right=legFrame.lateral(axis,pole,across,shoe)
       pose(a,base,pointAt(v().subVectors(hinge,base),right))
       pose(b,hinge,pointAt(v().subVectors(target,hinge),right))
@@ -249,6 +262,8 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     mid.scale.y=a.scale.y=b.scale.y=scale
   }
 
+  const combat=new CombatMotion()
+  let movement:Locomotion|undefined
   let gait=new Gait(),trunk=new UpperMotion(),reference=new StridePose()
   // A different controller may have owned the skeleton for several
   // seconds. Its stop must not replay this controller's last sprint.
@@ -282,6 +297,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
   let charge=0,dip=0
   let last:AvatarFrame['action']|undefined
   const ankles=[new Vector3(),new Vector3()],freeInstep=[0,0]
+  const plant=new FootPlant(),pitches=[0,0],bearings=[0,0]
   const armOrigin=[new Vector3(),new Vector3()]
   const protraction=[new Vector3(),new Vector3()]
   const bend=[new Vector3(),new Vector3()]
@@ -485,6 +501,15 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     const sight=tool?.kind==='camera'?ease(tool.progress??0):0
     const room=low?roomToRise(f.crouchRoom)*(1-sight):0
     const duckStep=hipHinge*natural*reference.lowWalk
+    // In the open, carry weight over the instep. Fold at the waist instead
+    // of sitting behind the heels. The low ceiling and carrying poses retain
+    // their original clearance, and neither supporting foot is translated.
+    // Looking down towards a low object tucks the hands in before reaching
+    // over its rim. Release the balance shift gradually as the grip closes.
+    const balanceRoom=room*(1-ease((-f.pitch-.17)/.28))
+    const mobileLow=hipHinge*natural*balanceRoom*(1-line.weight)*(1-glance)
+    const readyLow=mobileLow*(1-reference.lowWalk)
+    const sneaking=mobileLow*reference.lowWalk
     const referenceLean=clamp(reference.lean,-.52,-.027)-.059*Math.max(0,gait.push)
     // The captured low stride bends sharply for a lintel. In open space
     // unroll the trunk at the same time as the pelvis rises over stance.
@@ -496,8 +521,11 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     // Retain the measured rib motion that the low clearance clamp
     // filtered out. A small opposite movement at the waist absorbs it.
     const recoil=reference.ribMotion*(duckStep+.67*guardStep)
-    const foldWaist=.027*freeHinge+.071*guard+.022*duckStep+.145*guardStep+recoil
-    const openChest=.13*freeHinge+.117*guard+.064*duckStep-.048*guardStep+recoil
+    // Share the forward crouch between the pelvis and lumbar spine.
+    // Folding only at the belt pulls the hem across the raised thigh
+    // on side steps. The chest and low-ceiling pose stay independent.
+    const foldWaist=.027*freeHinge+.071*guard+.022*duckStep+.145*guardStep+recoil+.087*mobileLow+.117*sneaking
+    const openChest=.13*freeHinge+.117*guard+.064*duckStep-.048*guardStep+recoil-.025*mobileLow-.117*sneaking
     const pelvis=v(sway,sizes.hip+breath*.0026-gait.bounce-.042*charge-dip-handling.yielding+.022*extend-.56*crouch-.101*cushion
       -.009*Math.abs(gait.rest)-.021*pivot-.018*rain-.062*exit.cushion*exit.energy,-.019*gait.push-.073*handling.extension+handling.counter)
     pelvis.y-=.087*absorption
@@ -516,6 +544,9 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       const lift=crouchLift*low*room
       pelvis.y+=(.104-.068*room)*duckStep+.034*guardStep
       pelvis.y+=lift*(1-.92*handling.fold)*(1-handling.supporting)
+      pelvis.y+=.021*mobileLow-.007*readyLow+.071*sneaking
+      pelvis.z-=.019*mobileLow+.021*readyLow
+      pelvis.x-=.022*readyLow
       pelvis.z-=room*low*(.03+.026*walk)*(1-carrying*(1-guard))
       // The captured spine can still be upright when the capsule starts
       // to drop. Reserve the neck and crown before solving either leg.
@@ -588,6 +619,33 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
     pelvis.x-=sizes.shoulder*kickoff
     pelvis.y-=.028*kickoff
     if(f.strike)shiftWeight(f.strike,pelvis)
+    const melee=f.melee&&!ride&&!seat&&!grasp&&!tool&&swim<.2?f.melee:null
+    const strike=melee?combat.sample(melee,rig,f.time):undefined
+    const mEnv=strike?.env??0,mDip=strike?.low??0
+    const freeGuard=onFoot&&!ride&&!seat&&!grasp&&!tool&&!f.handset&&!recover
+    const readyGuard=freeGuard?clamp(f.guard??0)*(1-mEnv):0
+    const clips=f.locomotion&&freeGuard&&!f.strike&&!f.kickoff&&!f.callForPass&&
+      action==='free'&&!f.held&&!f.suspended?(movement??=new Locomotion(sizes)):undefined
+    clips?.update(f,phase,dt,low,(1-mEnv)*(1-brace)*(1-air),walk,room,gait.stepping)
+    clips?.crouch(pelvis)
+    const slip=freeGuard?clamp(f.evade??0)*(1-mEnv):0
+    const slipSide=slip*(f.evadeSide??0)
+    pelvis.y-=(.046*readyGuard+.103*slip)*(1-.76*low)
+    pelvis.x+=.054*slipSide
+    pelvis.z-=.014*readyGuard+.026*slip
+    const mPunchSnap=melee?.kind==='punch'?strike!.thrust:0
+    const mKickChamber=melee?.kind==='kick'?strike!.chamber:0
+    const mKickThrust=melee?.kind==='kick'?strike!.thrust:0
+    if(melee?.kind==='punch'){
+      pelvis.y-=(.052+.178*mDip)*strike!.chamber-.026*mPunchSnap
+      pelvis.z-=(.065+.062*mDip)*mPunchSnap
+      pelvis.x+=melee.side*.016*mPunchSnap
+    }else if(melee?.kind==='kick'){
+      pelvis.x-=melee.side*(.104-.03*mDip)*mKickChamber
+      pelvis.y-=(.034+.114*mDip-.062*low)*mKickChamber
+      pelvis.z-=(.057+.091*mDip+.063*low)*mKickThrust
+    }
+    if(melee)combat.carry('hip',pelvis)
     if(recover)righting.pelvis(recover,pelvis)
     if(swim)water.pelvis(pelvis)
     if(landing)pelvis.lerp(entry[0].p,landing)
@@ -724,7 +782,8 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
         if(landing)b.quaternion.slerp(from.q,landing)
         continue
       }
-      let pitch=gait.foot(s,ankle,sizes.ankle)
+      let pitch=gait.foot(s,ankle,sizes.ankle,clips?.foot(s<0?0:1),clips?.measured.feet[s<0?0:1])
+      if(clips)pitch=clips.lowFoot(s,ankle,pitch)
       if(extend>0){
         const roll=.179*extend
         pitch-=roll
@@ -745,8 +804,56 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
         pitch*=1-spill.land
         heading+=(s*-.17-heading)*spill.land
       }
+      if(readyGuard){
+        const shift=readyGuard*(1-walk)*(1-.6*low)
+        ankle.x+=s*.039*shift
+        ankle.z+=s*.099*shift
+        heading+=(s<0?.058:-.207)*shift
+      }
+      if(melee?.kind==='punch'){
+        // Keep one lead foot through the combination. Let the rear heel
+        // release under hip rotation instead of swapping feet on a jab.
+        const lead=s<0
+        const settle=strike!.continuing?1:ease(strike!.age/9)
+        const step=lead?.041*Math.sin(settle*Math.PI):.038*mPunchSnap
+        const stanceFoot=v(s*(lead?.132:.159),sizes.ankle+step,lead?-.088:.131)
+        ankle.lerp(stanceFoot,mEnv*settle*(.94-.45*walk))
+        heading+=(lead?.09:-.28)*mEnv*settle
+        if(!lead)pitch-=.21*mPunchSnap
+      }else if(melee?.kind==='kick'){
+        if(s===melee.side){
+          const swing=-.39*mKickChamber+(.61-.35*mDip)*mKickThrust
+          const lift=swing+(strike!.path.pitch-swing)*.58*mKickChamber*(1-mKickThrust)
+          const target=v(...strike!.point).sub(v(0,-.079,-.151).applyQuaternion(q(lift,0,0)))
+          ankle.lerp(target,mEnv)
+          pitch+=(lift-pitch)*mEnv
+          heading+=(-s*.035-heading)*mEnv
+        }else{
+          const plant=v(s*.129,sizes.ankle,-.074+.113*mKickThrust)
+          ankle.lerp(plant,mEnv*.85)
+          pitch*=(1-mEnv)
+          heading+=(-s*.35-heading)*mEnv
+        }
+      }
+      if(melee)combat.carry(`foot${sideKey(s)}`,ankle)
+      pitches[s<0?0:1]=pitch
+      bearings[s<0?0:1]=heading
+    }
+    const walking=freeGuard&&action==='free'&&!melee&&!slip&&!gait.steps.active&&!f.strike&&!f.kickoff
+    plant.solve(walking?ground?.motion:undefined,dt,sizes.ankle,ankles,pitches,bearings,readyGuard,!!clips&&low<.46,low,
+      clips?.recording.feet[0].weight)
+    if(clips){
+      const m=clips.measured
+      m.filter.apply(walking?clips.standing.weight*(1-readyGuard):0,dt,m.reset,sizes.ankle,
+        pelvis,ankles,pitches,bearings,m.feet,Math.hypot(f.speed,f.strafe),ground?.motion)
+    }
+    if(walking&&low>=.46)gait.recordPivot(ankles,sizes.ankle,pitches,bearings)
+    if(!ride&&!seat)for(const s of sides){
+      const i=s<0?0:1,sole=soles[i],ankle=ankles[i],b=rig[`foot${sideKey(s)}`]
+      const heading=bearings[i],pitch=pitches[i]
       const correction=sole.foot(ground,dt,ankle,s,sizes.ankle,heading,pitch)
       b.quaternion.copy(q(correction.pitch,heading,correction.roll))
+      if(melee)combat.carry(`foot${sideKey(s)}`,undefined,b.quaternion)
       const dx=ankle.x-pelvis.x-.09*s
       const maxY=Math.sqrt(Math.max(.01,((sizes.thigh+sizes.shin)*1.03)**2-dx*dx-(ankle.z-pelvis.z)**2))
       balance.span[s<0?0:1]=maxY
@@ -766,25 +873,109 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       +(.52*natural+.423*freeStride)*(1-Math.abs(vx))*(reference.hips-gait.hipYaw)
       +.73*rhythm*vx*vx*reference.hips
     const turnIn=aisle?-(f.side??1)*sideTurn(stage):0
-    const hipTurn=hipYaw-.142*gait.turn+.74*turnIn+line.hipTurn
-    const hips=q(ride?-.06*weight:water.lean*swim*(.64+.25*water.diving)-.218*low-.09*duckStep-.068*guardStep+line.hipPitch,hipTurn,
+    const meleeHipYaw=melee?.kind==='punch'?melee.side*.3*mPunchSnap:melee?.kind==='kick'?melee.side*.26*mKickThrust:0
+    const hipTurn=hipYaw-.142*gait.turn+.74*turnIn+line.hipTurn+meleeHipYaw-.094*readyLow
+    const hips=q(ride?-.06*weight:water.lean*swim*(.64+.25*water.diving)-.218*low-.09*duckStep-.08*sneaking-.068*guardStep+line.hipPitch,hipTurn,
       gait.hipRoll+.046*gait.rest+rider.hipRoll+.66*rhythm*(reference.hipRoll-gait.hipRoll)+line.hipRoll)
+    clips?.trunk(hips,'hip')
+    if(melee)combat.drive(hips,'hip',mEnv*(melee.kind==='kick'?.42:.77))
+    if(melee)combat.carry('hip',undefined,hips)
     if(landing)hips.slerp(entry[0].q,landing)
     // Both ankles were sampled against the live surface. Resolve the
     // supporting knee first, then fold the free limb beneath those hips.
-    if(rhythm){
+    const follow=rhythm*(1-(clips?.recording.turnWeight??0))*(1-(clips?.standing.weight??0))
+    if(follow){
       let shift=0
       for(const s of sides){
         const i=s<0?0:1
         shift+=gait.legs[i].support(s,pelvis,hips,ankles[i])
       }
-      pelvis.y+=shift*rhythm
+      pelvis.y+=shift*follow
       for(const s of sides){
         const i=s<0?0:1
-        gait.legs[i].lift(s,pelvis,hips,ankles[i],soles[i],rhythm)
+        // A turn can swap support before the sampled knee cycle does.
+        // Do not apply the old swing to the only shoe carrying weight.
+        const contact=soles[i].contact
+        if(clips&&walking&&contact.valid&&contact.clearance<.005&&soles[1-i].contact.clearance>.009)continue
+        gait.legs[i].lift(s,pelvis,hips,ankles[i],soles[i],follow)
       }
     }
+    if(clips&&!melee)clips.balance(pelvis,hips,ankles,dt,soles)
+    const landLean=-.158*brace-.12*duck+(seat?-.147*weight-(seat.desk?.228:.366)*shiftUp+.186*roundPost:car?car.lean:boarding?
+      -.045-.211*ease(stage/.2)+.034*boarding.settle:ride?
+      ((ride.deck?-.095:-.222)-.016*Math.min(6,Math.abs(f.speed))+.009*(f.acceleration??0))*weight-(rolling?.143:ride.deck?.033:.303)*shiftUp
+      +rider.lean-.702*bow-(rolling?.027*(1-weight):0):
+      walkingLean)
+    const baseLean=lowLean(landLean,low)+(water.lean-landLean)*swim-lowFold
+    // Swap only the locomotion layer. Reaching, unloading, landing and
+    // emerging from water may still be settling beneath the live stride.
+    const landReference=lowLean(-.027+trunk.lean,low)
+    // The measured jog folds further forward than a full sprint on
+    // this shorter rig. Keep the cycle and remove only its extra bias.
+    const relaxedJog=clamp(run/.4)*(1-clamp((run-.4)/.6))
+    let lean=(baseLean+.089*freeStride*relaxedJog+natural*(referenceLean-landReference)+line.lean-.157*absorption-.46*handling.fold*low-.49*handling.extension)
+      *(1-righting.weight)+righting.lean*righting.weight
+    // Recline into the bucket and keep both forearms above the sill.
+    if(ride?.cabin?.yoke)lean+=(.129+.008*clamp(Math.abs(f.speed))-.048*rider.brace-lean)*ease((stage-.58)/.42)
+    lean=basket?basket.lean:push.bend(lean,pelvis)
+    if(spill)lean+=(-1.19-lean)*spill.fold
+    const spontaneous=gait.look*(1-active)*(1-swim)*(1-push.weight)
+    // Stagger the shoulders when a forward support is well ahead of the
+    // primary grip. Follow more of the gaze with the ribcage, keeping
+    // the support elbow slightly bent on a turn to the other side.
+    const primary=tool?.primarySide==='left'?-1:1
+    const split=tool?.left&&!tool.offhand?clamp((tool.right.p[2]-tool.left.p[2]-.11)/.11)*handling.reach:0
+    const reachYaw=focus.shoulders*(1-glance)*attention+split*(-.24*primary+clamp(f.looking??0,-.58,.58)*.57)
+    const measuredYaw=reference.yaw-vx*gait.trackFacing*(.148*walk*(1-low)+.289*reference.crossing)
+      +(focus.motion?0:.055*gait.turn)
+    const twist=(boarding?hipYaw+turn*.57*boarding.settle:ride?rider.shoulder+turn*.57+.27*shiftUp*(f.side??1):(trunk.twist+natural*(measuredYaw-trunk.twist))*(1-.76*carrying)
+      +handling.yaw+.23*spontaneous+.024*gait.rest+water.yaw)+reachYaw+line.turn+righting.twist*righting.weight+.413*turnIn+.128*readyLow
+    const bank=rhythm*gait.bank,leading=rhythm*reference.lead
+    // Counter the loaded hip in the frontal plane without changing
+    // the recorded lumbar and chest rotations around the vertical.
+    const lateral=car?car.roll:ride?rider.counter+turn*.058+.061*drive-.135*shiftUp*(f.side??1):
+      trunk.roll*(1-.58*natural)+.68*reference.roll*natural-.221*freeStride*reference.hipRoll-.038*gait.rest+water.roll+line.roll+bank+.026*leading+righting.roll*righting.weight
+    // Share the non-cyclic turn between the pelvis and chest. Preserve the
+    // lumbar motion recorded between them, including its own timing.
+    const counter=-.075*swayRisk-(spill?.side??0)*.237*(spill?.fold??0)
+    const meleeLean=(melee?.kind==='punch'?-.16*mPunchSnap:melee?.kind==='kick'?.17*mKickThrust-.06*mKickChamber:0)-.066*readyGuard-.117*slip
+    const meleeTwist=(melee?.kind==='punch'?melee.side*.62*mPunchSnap:melee?.kind==='kick'?-melee.side*.24*mKickThrust:0)-.145*readyGuard
+    const meleeRoll=(melee?.kind==='punch'?-melee.side*.07*mPunchSnap:melee?.kind==='kick'?-melee.side*.14*mEnv:0)-.166*slipSide
+    const chest=q(lean+openChest+(f.strike?.lean??0)+meleeLean,twist*(1-.58*push.weight)+(f.strike?.twist??0)+meleeTwist,
+      counter+lateral*(1-.47*push.weight)+(basket?.tilt??0)+(f.strike?.roll??0)+.115*kickoff+meleeRoll)
+    const lumbar=reference.lumbarYaw-reference.yaw
+      +.52*((hipTurn-reference.hips)-(twist-reachYaw-reference.yaw))
+    const lowerSpine=q(lean-foldWaist-.029*hipHinge+rhythm*(reference.lumbarPitch-reference.pitchCycle),
+      twist-.68*reachYaw+rhythm*lumbar,counter+lateral+rhythm*(reference.lumbarRoll-.68*reference.roll))
+    clips?.trunk(chest,'thorax')
+    clips?.trunk(lowerSpine,'spine')
+    if(melee){
+      const kick=melee.kind==='kick'
+      combat.drive(chest,'thorax',mEnv*(kick?.66:.78))
+      combat.drive(lowerSpine,'spine',mEnv*(kick?.52:.72))
+      const bend=kick?-.23*mDip*mKickThrust:-mDip*(.25*strike!.chamber+.24*mPunchSnap)
+      chest.premultiply(q(bend,0,0))
+      lowerSpine.premultiply(q(.84*bend,0,0))
+      combat.carry('thorax',undefined,chest)
+      combat.carry('spine',undefined,lowerSpine)
+    }
+    if(landing){
+      chest.slerp(entry[1].q,landing)
+      lowerSpine.slerp(entry[1].q,landing)
+    }
+    if(clips&&low&&!melee){
+      // The mixer can open the chest during a passing step. Measure
+      // the final rib and neck rise before solving the legs. Under a
+      // lintel the crown must clear the same slice as the controller.
+      const rise=v(0,sizes.thorax,0).applyQuaternion(lowerSpine).y+
+        v(0,sizes.neck-sizes.thorax,.001).applyQuaternion(chest).y
+      const top=pelvis.y+.0037*breath+rise+(sizes.head-sizes.neck)+.208
+      const ceiling=HEIGHT-(HEIGHT-lowHeight-crouchLift*room-strideLift*clips.strideRoom)*low
+      pelvis.y-=ease(low/.2)*Math.max(0,top-ceiling)
+    }
     pose(rig.hip,pelvis,hips)
+    // A seated pelvis is supported by the seat and uses its fitted clearance.
+    rig.hip.userData.crouch=low
     // Give a passing knee room when a change of direction brings one
     // ankle in under the opposite hip. Keep both shoe anchors intact.
     const pass=natural*(1-low)*ease((.19-ankles[1].x+ankles[0].x)/.13)
@@ -793,7 +984,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       const base=v().copy(foot)
       // Narrow the knees through both strides of a low dribble. Bringing
       // only the active side in on contact would twitch at every bounce.
-      const stance=.146*low*(1-.44*walk-.24*duckStep)*(1-.75*handling.bounce.weight)
+      const stance=.146*low*(1-.44*walk-.24*duckStep)*(1-.75*handling.bounce.weight)-.052*mobileLow
       const pole=v(s*(ride?.22-.128*(rolling?1-weight:landing):.092+.044*natural*(1-low)+.34*crouch+.07*charge+stance),0,-1)
       if(seat?.desk?.post)pole.x+=2.5*kneeOffset(seat.desk.post)*settle
       if(boarding instanceof SideEntry)boarding.knee(s,pole)
@@ -806,7 +997,12 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       // A straight run tracks under the hips. Return the knee to the
       // outside of its foot as soon as a turn needs lateral support.
       pole.x-=s*freeStride*(.072+.119*run)*(1-ease(Math.abs(gait.turn)/.72))
+      clips?.knee(k,pole)
       if(swim)water.knee(s,pole)
+      if(melee?.kind==='kick'&&s===melee.side){
+        pole.lerp(v(s*.12,.55*mKickChamber+.22*mKickThrust,-1).normalize(),mEnv)
+        combat.leg(pole,.66*mEnv*(1-.71*mKickThrust))
+      }
       if(low||spill?.land){
         // A low stance can put the heel behind the hip. Limit the knee's
         // drop on its true two-link hinge circle, moving outwards instead
@@ -837,57 +1033,9 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       const footTurn=gait.bearing(s)*walk
       const shoe=rig[`foot${k}`].quaternion
       chain(rig[`thigh${k}`],rig[`knee${k}`],rig[`shin${k}`],joint,base,pole,sizes.thigh,sizes.shin,
-        undefined,0,.63*gait.hipYaw+.29*footTurn,.24*gait.hipYaw+.68*footTurn,ride||seat||line.freeLeg>.001?shoe:undefined)
+        undefined,0,.63*gait.hipYaw+.29*footTurn,.24*gait.hipYaw+.68*footTurn,ride||seat||line.freeLeg>.001||clips&&!melee?shoe:undefined)
       legFrame.trail(rig[`shin${k}`].quaternion,shoe,ride||seat?freeInstep[s<0?0:1]:line.freeLeg)
       rig[`foot${k}`].position.copy(base)
-    }
-
-    const landLean=-.158*brace-.12*duck+(seat?-.147*weight-(seat.desk?.228:.366)*shiftUp+.186*roundPost:car?car.lean:boarding?
-      -.045-.211*ease(stage/.2)+.034*boarding.settle:ride?
-      ((ride.deck?-.095:-.222)-.016*Math.min(6,Math.abs(f.speed))+.009*(f.acceleration??0))*weight-(rolling?.143:ride.deck?.033:.303)*shiftUp
-      +rider.lean-.702*bow-(rolling?.027*(1-weight):0):
-      walkingLean)
-    const baseLean=lowLean(landLean,low)+(water.lean-landLean)*swim-lowFold
-    // Swap only the locomotion layer. Reaching, unloading, landing and
-    // emerging from water may still be settling beneath the live stride.
-    const landReference=lowLean(-.027+trunk.lean,low)
-    // The measured jog folds further forward than a full sprint on
-    // this shorter rig. Keep the cycle and remove only its extra bias.
-    const relaxedJog=clamp(run/.4)*(1-clamp((run-.4)/.6))
-    let lean=(baseLean+.089*freeStride*relaxedJog+natural*(referenceLean-landReference)+line.lean-.157*absorption-.46*handling.fold*low-.49*handling.extension)
-      *(1-righting.weight)+righting.lean*righting.weight
-    // Recline into the bucket and keep both forearms above the sill.
-    if(ride?.cabin?.yoke)lean+=(.129+.008*clamp(Math.abs(f.speed))-.048*rider.brace-lean)*ease((stage-.58)/.42)
-    lean=basket?basket.lean:push.bend(lean,pelvis)
-    if(spill)lean+=(-1.19-lean)*spill.fold
-    const spontaneous=gait.look*(1-active)*(1-swim)*(1-push.weight)
-    // Stagger the shoulders when a forward support is well ahead of the
-    // primary grip. Follow more of the gaze with the ribcage, keeping
-    // the support elbow slightly bent on a turn to the other side.
-    const primary=tool?.primarySide==='left'?-1:1
-    const split=tool?.left&&!tool.offhand?clamp((tool.right.p[2]-tool.left.p[2]-.11)/.11)*handling.reach:0
-    const reachYaw=focus.shoulders*(1-glance)*attention+split*(-.24*primary+clamp(f.looking??0,-.58,.58)*.57)
-    const measuredYaw=reference.yaw-vx*gait.trackFacing*(.148*walk*(1-low)+.289*reference.crossing)
-      +(focus.motion?0:.055*gait.turn)
-    const twist=(boarding?hipYaw+turn*.57*boarding.settle:ride?rider.shoulder+turn*.57+.27*shiftUp*(f.side??1):(trunk.twist+natural*(measuredYaw-trunk.twist))*(1-.76*carrying)
-      +handling.yaw+.23*spontaneous+.024*gait.rest+water.yaw)+reachYaw+line.turn+righting.twist*righting.weight+.413*turnIn
-    const bank=rhythm*gait.bank,leading=rhythm*reference.lead
-    // Counter the loaded hip in the frontal plane without changing
-    // the recorded lumbar and chest rotations around the vertical.
-    const lateral=car?car.roll:ride?rider.counter+turn*.058+.061*drive-.135*shiftUp*(f.side??1):
-      trunk.roll*(1-.58*natural)+.68*reference.roll*natural-.221*freeStride*reference.hipRoll-.038*gait.rest+water.roll+line.roll+bank+.026*leading+righting.roll*righting.weight
-    // Share the non-cyclic turn between the pelvis and chest. Preserve the
-    // lumbar motion recorded between them, including its own timing.
-    const counter=-.075*swayRisk-(spill?.side??0)*.237*(spill?.fold??0)
-    const chest=q(lean+openChest+(f.strike?.lean??0),twist*(1-.58*push.weight)+(f.strike?.twist??0),
-      counter+lateral*(1-.47*push.weight)+(basket?.tilt??0)+(f.strike?.roll??0)+.115*kickoff)
-    const lumbar=reference.lumbarYaw-reference.yaw
-      +.52*((hipTurn-reference.hips)-(twist-reachYaw-reference.yaw))
-    const lowerSpine=q(lean-foldWaist-.029*hipHinge+rhythm*(reference.lumbarPitch-reference.pitchCycle),
-      twist-.68*reachYaw+rhythm*lumbar,counter+lateral+rhythm*(reference.lumbarRoll-.68*reference.roll))
-    if(landing){
-      chest.slerp(entry[1].q,landing)
-      lowerSpine.slerp(entry[1].q,landing)
     }
     const spine=v(0,.0037*breath,.002).add(pelvis)
     pose(rig.spine,spine,lowerSpine)
@@ -908,6 +1056,12 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
         -.41*handling.fold*clamp(1+f.pitch*.57),
       twist+clamp(headTurn+glanceYaw-twist,-1.09,1.09)+.012*Math.sin(t*1.23),
       rider.roll+.011*breath-.032*gait.rest-.106*drive-.032*focus.head+.64*loose*reference.headRoll)
+    clips?.look(gaze)
+    if(melee){
+      combat.drive(gaze,'head',mEnv*.22)
+      gaze.premultiply(q(-.33*mDip*mEnv,0,0))
+      combat.carry('head',undefined,gaze)
+    }
     if(car)gaze.slerp(q(-.63,hipYaw,car.roll*.88),car.bow)
     else if(ride)gaze.slerp(q(-.458,.282*(f.side??1),0),shiftUp*(rolling?.34:1))
     gaze.slerp(q(-.66,.01,0),bow)
@@ -1008,7 +1162,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
         // Retarget the captured headings to this body's actual bone lengths,
         // then pass the elbow plane to the same solver used by held objects.
         const humerus=v(),forearm=v()
-        reference.arm(s,gait,humerus,forearm,!grasp)
+        reference.arm(s,gait,humerus,forearm,!grasp,balanceRoom)
         // A relaxed arm swings towards the outside of a bend as the
         // supporting shoulder leans in. Keep the elbow plane with it.
         const frame=q(0,twist-.18*reachYaw,.79*bank)
@@ -1056,9 +1210,9 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
             // Relax the free hands at different heights. Leave the longer
             // counter-swing intact once the weight is moving foot to foot.
             const easy=room*sideLane*(1-.8*walk)
-            goal.x+=s*(outside*sideLane-.046*easy)
-            goal.y-=easy*(.058+.018*s)
-            goal.z+=easy*(.011-.019*s)
+            goal.x+=s*(outside*sideLane-.046*easy-.034*mobileLow)
+            goal.y-=easy*(.058+.018*s)-mobileLow*(.038-.019*s)+.062*sneaking
+            goal.z+=easy*(.011-.019*s)-mobileLow*(.042+.022*s)+.072*sneaking
             palmAxis.y-=easy*(.15+.057*s)
             palmAxis.normalize()
             // Keep the elbows over the moving knee lane as the hips shift.
@@ -1409,6 +1563,57 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
         pole.lerp(v(.96,-.35,.15),u)
       }
       if(f.strike)counterArm(f.strike,s,wrist)
+      clips?.arm(k,shoulder,wrist,pole,aim,right)
+      if(readyGuard){
+        const lead=s<0
+        const pt=v(s*(lead?.145:.166),shoulder.y+(lead?.026:.066),shoulder.z-(lead?.364:.284))
+        wrist.lerp(pt,readyGuard*(clips?.64-.24*slip-.42*clips.guardChange:1))
+        aim.lerp(v(-s*.19,lead?.54:.72,-.78).normalize(),readyGuard).normalize()
+        right.lerp(v(.94,s*.28,0).normalize(),readyGuard).normalize()
+        pole.lerp(v(s*.21,-.98,.17).normalize(),readyGuard)
+      }
+      if(melee?.kind==='punch'){
+        if(s===melee.side){
+          // Knuckles travel along the gameplay sweep. Keep the wrist behind
+          // them and let the shoulder blade glide over the rib cage.
+          combat.arm(s,shoulder,wrist,pole,mEnv*.32,sizes.arm,sizes.sleeve)
+          const point=v(...strike!.point)
+          const lineOfForce=v().subVectors(point,shoulder).normalize()
+          const goal=point.addScaledVector(lineOfForce,-.069)
+          const glide=clamp(shoulder.distanceTo(goal)-(sizes.arm+sizes.sleeve)*.972,0,.058)
+          shoulder.addScaledVector(lineOfForce,glide*mEnv)
+          wrist.lerp(goal,mEnv)
+          aim.lerp(lineOfForce,mEnv).normalize()
+          right.lerp(v(.75-.53*mPunchSnap,s*(.48+.5*mPunchSnap),0).normalize(),mEnv).normalize()
+          pole.lerp(v(s*(.21+.18*mPunchSnap),-.93,.18).normalize(),mEnv*(.24+.6*mPunchSnap))
+        }else{
+          const guardPt=v(s*.128,shoulder.y+.038,-.242)
+          const ready=strike!.continuing?mEnv:mEnv*ease((strike!.age+2)/10)
+          combat.arm(s,shoulder,wrist,pole,ready,sizes.arm,sizes.sleeve)
+          wrist.lerp(guardPt,.34*ready)
+          aim.lerp(v(-s*.26,.54,-.80).normalize(),ready).normalize()
+          right.lerp(v(.95,s*.22,0).normalize(),ready).normalize()
+          pole.lerp(v(s*.14,-.98,.14).normalize(),ready)
+        }
+      }else if(melee?.kind==='kick'){
+        if(s===melee.side){
+          // Counterbalance arm swings down & slightly back with elbow tucked naturally.
+          const counterPt=v(shoulder.x+s*.12,shoulder.y-.34,shoulder.z+.16*mKickThrust-.10*mKickChamber)
+          combat.arm(s,shoulder,wrist,pole,mEnv,sizes.arm,sizes.sleeve)
+          wrist.lerp(counterPt,mEnv*.23)
+          aim.lerp(v(s*.22,-.88,.40*mKickThrust-.22).normalize(),mEnv).normalize()
+          right.lerp(v(.92,s*.28,0).normalize(),mEnv).normalize()
+          pole.lerp(v(s*.24,-.88,.40).normalize(),mEnv)
+        }else{
+          // Guard arm stays tight in front of chest with elbow tucked down.
+          combat.arm(s,shoulder,wrist,pole,mEnv,sizes.arm,sizes.sleeve)
+          const guardPt=v(s*.16,shoulder.y-.04,-.245)
+          wrist.lerp(guardPt,mEnv*.42)
+          aim.lerp(v(-s*.24,.48,-.84).normalize(),mEnv).normalize()
+          right.lerp(v(.94,s*.24,0).normalize(),mEnv).normalize()
+          pole.lerp(v(s*.16,-.97,.16).normalize(),mEnv)
+        }
+      }
       if(push.weight)gripWeight=push.arm(s,shoulder,wrist,aim,right,pole)
       const lifting=recover?righting.hand(recover,s,shoulder,wrist,aim,right,pole):0
       const heldLight=clamp((s>0?f.propGrip?.right:f.propGrip?.left)??0)
@@ -1514,8 +1719,20 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       // When pointing down, bring the elbow up behind the wrist.
       if(split&&s===primary)pole.y+=split*1.12*clamp(-aim.y)
       const guide=bend[handIndex]
+      if(melee)combat.carryArm(k,shoulder,wrist,pole,handPose)
       if(!(grasp||release||opening||rolling||exit.balance||cast||f.flight||water.arms>.01||car||lifting))guide.set(0,0,0)
       chain(upper,rig[`elbow${k}`],lower,shoulder,wrist,pole,sizes.arm,sizes.sleeve,guide,dt,cast?.yaw,cast?.yaw)
+      if(clips&&low&&!melee){
+        const axis=v().subVectors(wrist,lower.position).normalize()
+        handPose.slerp(pointAt(axis,v(1,0,0).applyQuaternion(handPose)),.56*low*(1-readyGuard))
+      }
+      if(melee){
+        // A shortened swing can meet a torso before full extension. The
+        // knuckles still follow the forearm, not the shoulder-to-fist ray.
+        const axis=v().subVectors(wrist,lower.position).normalize()
+        const fist=pointAt(axis,v(1,0,0).applyQuaternion(handPose))
+        handPose.slerp(fist,mEnv*(melee.kind==='punch'&&s===melee.side?.95:.78))
+      }
       if(cast){
         // The reel is secured to the lower arm. Match palm roll to that
         // solved frame, leaving just a small, independent wrist flick.
@@ -1576,6 +1793,8 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       curl=line.curl(s,curl)
       if(device)curl=handset.curl(curl)
       if(pointing)curl+=(tap.curl-curl)*pointing
+      if(readyGuard)curl+=(1.365-curl)*readyGuard
+      if(melee)curl+=(1.48-curl)*mEnv
       const fingers=rig[`fingers${k}`],tips=rig[`tips${k}`]
       const clasp=f.acquisition?.from==='hip'?1:handling.reach
       const wrap=socketFit&&socketFit.shape!=='support'?clasp*(handoff?passing.wrap:1-refill):0
@@ -1598,7 +1817,7 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       if(touch)tips.position.addScaledVector(v(-s*.0018,-.0024,0).applyQuaternion(gripQ),touch)
       tips.quaternion.multiplyQuaternions(fingers.quaternion,q(0,0,-s*(b+touch*(1.02-.03*girth+.13*thin-b))))
       // Keep a fitted body's hand anchored while the arm narrows.
-      const load=Math.max(f.passengerHands?1:0,gripWeight,rimContact,lifting,holding,heldLight,basket?.load??0,
+      const load=Math.max(f.passengerHands?1:0,gripWeight,rimContact,lifting,holding,heldLight,melee?mEnv*.95:0,basket?.load??0,
         cast?.influence??0,pointing,device?1-handset.free:0,1-handling.recovery,
         grasp||socketFit||f.badminton&&(s>0||f.badminton.serving)?clasp:0)
       if(s<0)leftLoad=load
@@ -1615,12 +1834,12 @@ export function animateAvatar(human:ReturnType<typeof makeHuman>,bodyFrame=human
       shapeGrip[0](0,false,0,rig.handL.position,rig.handL.quaternion)
       shapeGrip[1](0,false,0,rig.handR.position,rig.handR.quaternion)
     }else if(hail){hail();hail=undefined}
-    strain.sample(hips,chest,rig.armL.quaternion,rig.armR.quaternion,breath)
+    strain.sample(hips,chest,rig.armL.quaternion,rig.armR.quaternion,breath,ride?.cabin?.rim)
     posePortrait(t,leftLoad,rightLoad,gear)
     leavingCabin=!!boarding&&stage<.21
     last=action
   }
-  function dispose(){handset.dispose();releaseHuman()}
+  function dispose(){movement?.dispose();combat.dispose();handset.dispose();releaseHuman()}
   return {root,ready,update,readInPose,resumeStride,saddleHelmet,mountModel,setModel,personalHelmet,setPortrait,setOutfit,setComplexion,setLine,setMask,firstPerson,fitEye,rig,dispose,
     display:handset.display,soles:[soles[0].contact,soles[1].contact] as const,get swimming(){return water.swim},get diving(){return water.diving}}
 }

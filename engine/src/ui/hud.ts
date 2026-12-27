@@ -1,4 +1,5 @@
 import {StampNotice} from './stampNotice'
+import {AdaptiveResolution} from '../vendor/kinema/AdaptiveResolution'
 import {refreshPrints} from './stampArt'
 import {StampMoments} from './stampMoments'
 import {Milestones} from '../systems/milestones'
@@ -133,9 +134,7 @@ export class HUD{
   private badge?:{id:string;start:number}
   private pointsUntil=0
   private fps=60
-  private samples:number[]=[]
-  private lastQuality=0
-  private headroom=0
+  private readonly resolution=new AdaptiveResolution()
   private moveId=-1
   private readonly catchGuide:CatchGuide
   private presence:Presence
@@ -664,6 +663,9 @@ export class HUD{
     if(p.open&&p.studio.input(name,id))return
     switch(name){
       case 'pace':this.notice(id==='walk'?'步行':'小跑','walk',850);break
+      case 'melee':
+        if(id==='attack'||id==='punch'||id==='kick'||id==='flop')c.queueStrike(id)
+        break
       case 'escape':case 'phone-back':
         if(this.worldMap.open)this.close()
         else if(p.page==='footprints'&&p.stampOpen)p.albumAction('stamp-return')
@@ -753,7 +755,7 @@ export class HUD{
       case 'quality':
         if(p.automatic){p.automatic=false;v.scale=1}
         else if(v.scale>.96)v.scale=.7
-        else{p.automatic=true;v.scale=v.software?.72:1}
+        else{p.automatic=true;this.resolution.reset();v.scale=v.software?.72:1}
         v.resize();refresh();break
       case 'minimap':p.minimap=this.presence.toggleMap();this.lastMap=0;refresh();break
       case 'autodrive':
@@ -1061,7 +1063,8 @@ export class HUD{
     const mic=radioHost(a,bike),tx=!!mic&&v.shuttleRadio.transmitting(mic)
     const guided=this.presence.guided||this.controls.usingPad
     const greeting=w.society.errands.greeting()
-    const person=greeting?.id??w.society.touch()
+    const nearbyPerson=greeting?.id??w.society.touch()
+    const person=nearbyPerson&&!w.state.social?.people[nearbyPerson]?.impact?nearbyPerson:undefined
     // Teach the second interaction once, at the handle. No per-frame
     // boarding probe while exploring the rest of campus or in a match.
     const cartHint=!guided&&!v.compact&&!person&&!item&&!bike&&!a.transition&&!a.seated&&
@@ -1091,7 +1094,9 @@ export class HUD{
     const action=w.actions.find(x=>x.zone)
     const holding=v.holding&&item
     let label='',key='E',symbol:Icon='hand',cmd='use',commands:string[][]=[]
-    if(a.loading){
+    if(w.state.ragdoll){
+      label='起身';cmd='cancel';key='X';commands=[['X','立即起身']]
+    }else if(a.loading){
       label='取消装载';cmd='cancel';key='X';commands=[['X',label]]
     }else if(a.righting){
       label='松手';key='X';cmd='cancel';commands=[['X','松手']]
@@ -1406,17 +1411,11 @@ export class HUD{
       this.fps+=.05*(1/dt-this.fps)
       // Capture steps span arbitrary simulated time. Only a sustained deficit
       // in real presentation frames should ever resize the backbuffer.
-      if(!force&&!v.software&&!document.hidden&&this.phone.automatic){
-        this.samples.push(dt)
-        if(this.samples.length>=90){
-          const q=this.samples.sort((a,b)=>a-b)[64];this.samples=[]
-          const t=performance.now()
-          this.headroom=q<.018?this.headroom+1:0
-          const down=q>.026&&(v.scale>.77||q>.036)
-          if(t-this.lastQuality>(down?4200:12000)){
-            const scale=down?Math.max(.68,v.scale-.08):this.headroom>=5?Math.min(1,v.scale+.08):v.scale
-            if(v.scale!==scale){v.scale=scale;v.resize();this.lastQuality=t;this.headroom=0}
-          }
+      if(!force&&!document.hidden&&this.phone.automatic&&!v.transit?.active){
+        const next=this.resolution.update(dt*1000)
+        if(next!==null){
+          const scale=next*(v.software?.72:1)
+          if(v.scale!==scale){v.scale=scale;v.resize()}
         }
       }
     }

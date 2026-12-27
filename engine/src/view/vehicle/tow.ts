@@ -20,6 +20,7 @@ export class TowView{
   private link=new T.Object3D()
   private bracket?:ReturnType<typeof towBracket>
   private host?:Entity
+  private lidAngle=new Map<string,{angle:number;vel:number}>()
   constructor(private scene:T.Scene,private data:ArrayBuffer,private cage:Cage|undefined,count:number){
     this.ropes=new T.InstancedMesh(new T.CylinderGeometry(.011,.011,1,8),
       new T.MeshStandardMaterial({color:0xe2a655,roughness:.78}),segments*(2*count+3))
@@ -89,6 +90,28 @@ export class TowView{
     draw(patrol,c.duty)
     this.ropes.visible=this.ropes.count>0
     if(this.ropes.visible)this.ropes.instanceMatrix.needsUpdate=true
+    // Physically swing hinged bin lids open under gravity/tilt when bins tumble!
+    const stepDt=Math.min(.05,Math.max(0,dt))
+    for(const [id,bin] of Object.entries(c.bins)){
+      const b=bindings.get(id)
+      const lid=b?.mesh.getObjectByName('BinLid')
+      if(!b||!lid)continue
+      const worldUp=new T.Vector3(0,1,0).applyQuaternion(b.mesh.quaternion)
+      const worldFwd=new T.Vector3(0,0,1).applyQuaternion(b.mesh.quaternion)
+      // When upright (worldUp.y≈1), lid rests shut (0). When tilted/inverted/tumbling,
+      // gravity pulls the hinged lid open up to ~1.95 rad!
+      const tilt=Math.max(0,1-worldUp.y)
+      const openBias=worldFwd.y<0?1.15:.75
+      const goal=bin.free||bin.down?Math.min(1.95,tilt*1.85*openBias):0
+      let st=this.lidAngle.get(id)
+      if(!st){st={angle:0,vel:0};this.lidAngle.set(id,st)}
+      const force=(goal-st.angle)*42-st.vel*5.2
+      st.vel+=force*stepDt
+      st.angle+=st.vel*stepDt
+      if(st.angle<0){st.angle=0;st.vel=Math.abs(st.vel)*.32}
+      if(st.angle>2.15){st.angle=2.15;st.vel=-Math.abs(st.vel)*.25}
+      lid.rotation.x=-st.angle
+    }
     // The optional demo rider has no binding in the playable plaza.
     // Always finish drawing the player's tethers before testing for it.
     const unit=c.duty.length?bindings.get(patrol)?.mesh:undefined

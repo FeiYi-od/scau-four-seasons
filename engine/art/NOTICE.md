@@ -2,9 +2,17 @@
 
 「初夏」的人物为项目设计的虚拟角色。岑阳、林澈、乔一的原画和替换装使用 ImageGen 辅助设计。角色网格、材质与原始绑定来自腾讯混元 HY 3D 和 HY Rigging 的项目生成任务。五山引擎将原始表面与权重重新配准，裁出可复用的头部、双手、下身和外衣。眼睑、视线与手部动作在运行时驱动。
 
-试衣间的环顾和招手使用项目通过 HY Motion 生成并重定向的动作。指路、谈话和部分校园手势使用 CMU 的人体动作数据。步行和蹲起由五山动作控制器合成。具体动作、原始 SHA-256 和署名见 art/takes、src/systems/clips/samples 和 docs/clip-import.md。
+试衣间的环顾和招手使用项目通过 HY Motion 生成并重定向的动作。指路、谈话和部分校园手势使用 CMU 的人体动作数据。第三人称步行和蹲起结合下方动作库、足底接触和场景净空调整。具体动作、原始 SHA-256 和署名见 art/takes、src/systems/clips/samples 和 docs/clip-import.md。
 
 The data used in this project was obtained from mocap.cs.cmu.edu. The database was created with funding from NSF EIA-0196217.
+
+步行、后退、冲刺、起停、变速、格斗架势和六种拳脚动作来自 ACCAD/The Ohio State University 的 [Open Motion Project](https://accad.osu.edu/research/motion-lab/mocap-system-and-data)，采用 [CC BY 3.0](https://creativecommons.org/licenses/by/3.0/) 许可。项目从 Male 2 的 17 份 BVH 实录裁出 18 段动作，重定向到人物骨架，重新采样、调整朝向与步相，从拳脚轨迹生成接触路径，运行时按命中时刻调整出招和收势。
+
+静立、慢跑、横移、转身和蹲姿使用 Ian Mason 的 [The 100STYLE Dataset](https://www.ianxmason.com/100style/)（Mason、Starke、Komura，2022）。[数据集原件](https://zenodo.org/records/8127870) 采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。项目选取 Neutral、Crouched 两种风格的 BVH 实录，裁剪、重定向、调整落脚相位及循环衔接，运行时按转向镜像、混合和贴地。转身和蹲姿的 12 段动作在 `src/systems/clips/100style`，另外三段与 ACCAD 的动作一起收录在 `src/systems/clips/performance`。
+
+受力后收身和踉跄使用 Thomas Chatagnon（2024）的 [DeCIMo 肩部扰动与平衡恢复实验](https://zenodo.org/records/10512652)，采用 [CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) 许可。原实验记录真人肩部受推后调整姿态、迈步站稳的过程。项目根据同步测力数据截取五次试验，滤波后提取关节转动和步态变化，按游戏中的碰撞方向镜像、变速并叠加到角色当前姿态。数据在 `src/systems/clips/performance/reactions.json`。各动捕的原始文件摘要保存在相应 JSON 中，帧范围及转换方法见[动作说明](../docs/combat.md)。
+
+左闪、右闪、后闪沿用 [Mesh2Motion 人形库](https://github.com/Mesh2Motion/mesh2motion-app/tree/342da14956893dab0d2a4687588c2ce09f423e01/static/assets/human/animations) 的 dodge-left、dodge-right、dodge-back。[CC0 1.0](https://github.com/Mesh2Motion/mesh2motion-app/blob/342da14956893dab0d2a4687588c2ce09f423e01/LICENSE-CC0.MD) 版本的三段闪避动作保留在 `src/systems/clips/movement`，骨架回归测试使用的 punch-jab 和 kick-front 保留在 `src/systems/clips/combat`。各文件的 source 字段记录原始文件地址、提交号、SHA-256 与重定向说明。代码授权另见 `src/vendor/LICENSES.txt`。
 
 原版学生基础网格使用 Mint 的 Young Man in White T-Shirt，来源与 CC0 记录见 docs/avatar.md。该记录仅对应原有基础资源。引擎代码许可不授予其他美术文件或动作的转载、转售与再许可权。使用这些资产时请保留来源和各自的生成、授权记录。
 

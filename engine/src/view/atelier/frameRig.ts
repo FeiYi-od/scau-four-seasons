@@ -3,6 +3,13 @@ import {Matrix4,Mesh,Quaternion,Vector3,type Object3D,type SkinnedMesh} from 'th
 import type {Portrait} from '../../content/portrait'
 import {frameMorph,frameOffset,frameWeight} from './figure'
 
+// A fitted shirt and the arm beneath it share adjusted matrices. An
+// external pose pass runs after the normal portrait pass. Refit from the
+// final bone channels without advancing expression or animation clocks.
+const fitted=new WeakMap<SkinnedMesh,{sample:()=>void;bind:Matrix4[]}>()
+export function refreshFit(skin:SkinnedMesh){fitted.get(skin)?.sample()}
+export function originalBind(skin:SkinnedMesh){return fitted.get(skin)?.bind??skin.skeleton.boneInverses}
+
 // Rigid details live on the thorax. They may be mounted before the first
 // fitting, cached under a different kit, or added during an outfit change.
 // Transform their local sockets only. Resident clones can share geometry.
@@ -295,8 +302,10 @@ export function frameRig(skin:SkinnedMesh,fitGrip=false){
       apply(true)
       skeleton.boneInverses=inverse
       for(const j of adjusted)j.bone.matrixAutoUpdate=false
+      fitted.set(skin,{bind:original,sample:()=>{apply(false);sleeves.pose()}})
       apply(false)
     }else{
+      fitted.delete(skin)
       skeleton.boneInverses=original
       for(const j of adjusted){
         j.bone.matrixAutoUpdate=j.auto

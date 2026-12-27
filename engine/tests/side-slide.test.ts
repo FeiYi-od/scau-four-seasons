@@ -59,3 +59,32 @@ test('a second wall still stops the slide and emits real obstruction events',()=
     assert.ok(w.actor.p[2]<.45)
   }finally{w.dispose()}
 })
+test('crouched turns along either flank stop at the cross wall and can back out without snagging',()=>{
+  const p:Vec=[-1048,-3.18,-437],yaw=-.865,f=forward(yaw),r=right(yaw)
+  for(const side of [-1,1])for(const moving of [false,true]){
+    const w=wall(p,yaw,moving,true)
+    try{
+      const start=vadd(vadd(p,r,.605*side),f,-1.4)
+      start[1]+=.012
+      w.run({type:'debug.pose',p:start,yaw:yaw+side*.2},'debug')
+      w.run({type:'crouch',low:true},'agent')
+      w.advance(22)
+      w.request({type:'move',forward:1,right:0,sprint:true})
+      let end=false
+      for(let i=0;i<100;i++){
+        if(w.step().some(e=>e.type==='actor.blocked'&&e.target==='lab.end'))end=true
+        const offset=delta(w.actor.p,p)
+        assert.ok(side*dot(offset,r)>=.3+RADIUS-.0002)
+        assert.ok(-dot(offset,f)>=.1+RADIUS-.0002)
+      }
+      assert.ok(end)
+      const stopped=w.actor.p
+      assert.ok(-dot(delta(stopped,p),f)<.45)
+      w.advance(18)
+      assert.ok(Math.hypot(...delta(w.actor.p,stopped))<.002)
+      w.request({type:'move',forward:-1,right:0})
+      w.advance(36)
+      assert.ok(dot(delta(w.actor.p,stopped),f)<-.4)
+    }finally{w.dispose()}
+  }
+})

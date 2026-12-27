@@ -20,6 +20,7 @@ import {actorIssue} from '../systems/actor'
 import {validDevices} from '../systems/handheld'
 import {validFootball} from '../systems/football/restore'
 import {validCommunity} from '../systems/community/restore'
+import {validMelee} from '../systems/melee'
 import {basketPair} from '../content/basket'
 import {validRighting} from '../systems/rightBike'
 import {arrivalActive} from '../systems/focus'
@@ -106,6 +107,7 @@ export function validateSave(w:World,input:Save){
   requireValid(validDevices(w.defs,data),'invalid-device')
   requireValid(validCommunity(w,data),'invalid-community')
   requireValid(validFootball(w,data),'invalid-football')
+  requireValid(validMelee(s,data.seq),'invalid-melee')
   const racket=!!a.held&&w.defs.get(a.held)?.grip?.tool==='racket'
   requireValid(racket?a.racket?.id===a.held&&validRacket(a.racket,s.tick,data.seq,!!s.badminton):
     a.racket===undefined,'invalid-racket')

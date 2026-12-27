@@ -35,7 +35,8 @@ if((!only||only==='campus')&&process.argv.includes('--community')){
 const maps=Array.from(new Set(sourced.map(input=>input.data.map))).sort()
 const offline={},manifest={schema:1,maps:{},player:'',files:{}},artifacts={}
 if(!maps.length)throw Error('No matching maps')
-const out=only?'dist/worlds/'+only+'/':'dist/'
+// Isolate local trials and QA builds from an already running preview.
+const out=process.env.WUSHAN_OUTPUT?process.env.WUSHAN_OUTPUT.replace(/[\\/]+$/,'')+'/':only?'dist/worlds/'+only+'/':'dist/'
 function emit(path,data,compress=false){
   const dest=out+path
   const bytes=Buffer.isBuffer(data)?data:Buffer.from(data)
@@ -239,7 +240,7 @@ const portraitWorker=maps.includes('campus')&&models?(await build({
 })).outputFiles[0].text:''
 const client=(decoder='',live=false)=>build({
   inject:maps.includes('campus')?['src/adapters/campusView.ts']:[],
-  entryPoints:['src/app/index.ts'],bundle:true,platform:'browser',format:'iife',outdir:'dist',write:false,
+  entryPoints:['src/app/index.ts'],bundle:true,platform:'browser',format:'iife',outdir:out,write:false,
   target:['es2022','safari17','chrome118'],minify:!dev,charset:'utf8',legalComments:'external',metafile:true,
   define:{__MOVEMENT__:String(movement||live),__MOVEMENT_WEB__:String(live),__PORTRAIT_WORKER__:JSON.stringify(portraitWorker),__PARTITION_WORKER__:JSON.stringify(partitionWorker),__FOOTPRINT_TILE__:JSON.stringify(tile),__HANDSET_ICONS__:JSON.stringify('data:image/webp;base64,'+readFileSync('art/handset/apps.webp','base64')),__CONTACT_DECODER__:JSON.stringify(decoder),__BUILTIN_AVATARS__:String(process.argv.includes('--builtin-avatars')),__HAS_CAST__:String(!!manifest.characters?.length),__VEHICLE_RIG__:String(vehicleRig),__SPATIAL__:String(spatial),__GLB__:String(models)},loader:{'.woff2':'dataurl'}
 })
@@ -247,6 +248,7 @@ const {outputFiles,metafile}=await client(worker,movementWeb)
 const js=outputFiles.find(f=>f.path.endsWith('.js')).text
 const css=outputFiles.find(f=>f.path.endsWith('.css'))?.text??''
 const legal=[...outputFiles.filter(f=>f.path.endsWith('.LEGAL.txt')).map(f=>f.text),...[
+  'src/vendor/LICENSES.txt',
   ...(maps.includes('campus')?['content/campus/CREDITS.md','content/campus/LICENSE-MIT','content/campus/LICENSE']:[]),
   ...(manifest.characters?.length||maps.includes('campus')?['art/NOTICE.md']:[]),
   ...(manifest.records?['art/ripple/NOTICE.md']:[]),

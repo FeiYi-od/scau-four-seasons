@@ -7,6 +7,7 @@ import {clamp,delta,dot,forward,mul,right,wave} from '../kernel/math'
 import {actorHeight,actorEye,crouchDepth} from './stance'
 import {turnSample,validFacing} from './facing'
 import {reachPhase} from './reach'
+import {meleeCooldown} from './strike'
 import {entering,seated,transferSample} from './transfer'
 
 type Intent=Cmd['type']
@@ -81,6 +82,11 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
     if(type==='look')return allow()
     return deny('in-transition','wait')
   }
+  if(s.ragdoll){
+    if(type==='cancel'||type==='look'||type==='mark'||type==='unmark'||type==='pin'||type.startsWith('debug.'))return allow()
+    if(type==='move')return {ok:true,effect:'buffer'}
+    return deny('in-transition','cancel')
+  }
   if(a.righting){
     if(type==='cancel')return allow()
     if(type==='move')return {ok:true,effect:'buffer'}
@@ -137,6 +143,18 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
     case 'drop':case 'throw':
       return a.held?allow():deny('empty-hands',v?'dismount':'grab')
     case 'talk':case 'panel':return v?busy():allow('reach')
+    case 'melee':{
+      if(v||a.seated||a.held||a.tether||a.water?.swimming||s.badminton||s.football)return busy()
+      const op=typeof intent!=='string'&&intent.type==='melee'?intent.op:'punch'
+      if(op!=='flop'){
+        if(!a.grounded)return deny('not-grounded','land')
+        if(s.melee){
+          const cd=meleeCooldown(s.melee.kind)
+          if(s.tick<s.melee.start+cd)return wait('cooldown',s.melee.start+cd)
+        }
+      }
+      return allow()
+    }
     case 'summon':return v?busy():allow('parking')
     case 'recoverRide':
       return v&&(typeof intent==='string'||intent.type==='recoverRide'&&intent.id===a.riding)
@@ -198,7 +216,7 @@ export function actorDecision(s:TravelState,intent:Intent|Cmd,ctx:ActorContext={
       if(!a.racket)return deny('not-playing','badminton')
       if(a.reach&&a.reach.age<a.reach.contact+15)return wait('racket-busy',s.tick+a.reach.contact+15-a.reach.age)
       return a.racket.stroke&&s.tick<a.racket.stroke.at+14?wait('racket-busy',a.racket.stroke.at+14):allow()
-    case 'cancel':return s.social?.intro||s.social?.reply||s.social?.coaching||s.social?.errands?.focus||a.tether||s.challenge||s.badminton||s.football||s.training||a.device?.pending||a.device?.raised||a.device?.feed?allow():{ok:true,effect:'ignore',reason:'nothing-active'}
+    case 'cancel':return s.ragdoll||s.social?.intro||s.social?.reply||s.social?.coaching||s.social?.errands?.focus||a.tether||s.challenge||s.badminton||s.football||s.training||a.device?.pending||a.device?.raised||a.device?.feed?allow():{ok:true,effect:'ignore',reason:'nothing-active'}
     case 'mark':case 'pin':case 'debug.place':case 'debug.gate':return allow('target')
     case 'debug.pose':return a.riding||a.held?busy():allow('target')
     case 'unmark':case 'look':return allow()

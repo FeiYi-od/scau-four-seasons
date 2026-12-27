@@ -45,7 +45,7 @@ for(const name of ['wagon','sedan','hatch','fastback','so7','cove']){
           if(p.getY(i)<1.03&&sleeve.getX(i)>.95)hands.push(i)
         }
         const v=new V(),r=new V()
-        const sample=(i:number)=>mesh.applyBoneTransform(i,v.fromBufferAttribute(p,i))
+        const sample=(i:number)=>mesh.getVertexPosition(i,v)
           .applyQuaternion(a.root.quaternion).add(a.root.position)
         let under=0,seatGap=1,tunnelGap=1,minHead=1,hubGap=1,sillGap=1,legGap=1,doorGap=1
         for(let j=0;j<=107;j++){

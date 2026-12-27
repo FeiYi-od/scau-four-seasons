@@ -56,6 +56,7 @@ import {landing as deliverySite,orderable,parcelReach,parcelCompatible} from '..
 import {bottoms,shoes,headwear,headColors,pinSides,hairPin} from '../systems/garments'
 import {wearing,initialPersona,models,outfits,personalHelmet} from '../systems/persona'
 import {footSpeed} from '../systems/pace'
+import {desiredVelocity,moveVelocity} from '../vendor/leonida/OnFoot'
 import {actorHeight,actorEye,crouchDepth,advanceStance} from '../systems/stance'
 import {badmintonStart,returnToServe,createBadminton,swingBadminton,stepBadminton} from '../systems/badminton'
 import {basketPair,cargoDiameter} from '../content/basket'
@@ -71,6 +72,7 @@ import {canDribble,chooseDribble,createDribble,deferThrow,isLoose,stepDribble} f
 
 import {Community} from '../systems/community'
 import {Football} from '../systems/football'
+import {startMelee,stepMelee,flopStep,strikeStep} from '../systems/melee'
 import {activeMission} from '../systems/mission'
 import {wearPlayerKit} from '../systems/playerPortrait'
 import {editPortrait} from '../systems/community/portraits'
@@ -459,6 +461,7 @@ export class World{
         return
       }
       case 'talk':return this.society.talk(c.id,id=>this.apply({type:'action',id}),c.choice)
+      case 'melee':return startMelee(this,c.op,(...args)=>this.emit(...args),this.current)
       case 'grab':return this.grab(c.id)
       case 'rhythm':return this.rhythm.command(c,s.tick)
       case 'use':{
@@ -661,6 +664,12 @@ export class World{
         return
       }
       case 'cancel':if(a.loading)this.stopLoading('cancelled')
+        else if(s.ragdoll){
+          const duration=Number(((s.tick-s.ragdoll.start)/HZ).toFixed(2))
+          const cause=s.ragdoll.cause
+          delete s.ragdoll;a.v=zero()
+          this.emit('ragdoll.recovered','player',undefined,{duration},cause)
+        }
         else if(s.football||s.training)this.football.leave()
         else if(s.social?.reply)this.society.decline()
         else if(s.social?.match)this.stopAction()
@@ -867,7 +876,7 @@ export class World{
       this.jam=0
     }
     if(this.challenge||s.badminton||s.social?.reply||s.social?.intro||s.social?.coaching)this.stopAction()
-    this.football.clear('travel');delete s.footwork;delete s.footRun;delete s.training
+    this.football.clear('travel');delete s.footwork;delete s.footRun;delete s.training;delete s.melee
     const from=this.view
     this.detach('travel');delete a.flight
     if(!fromAction||!this.personalRoute){
@@ -2622,11 +2631,23 @@ export class World{
     const match=this.state.football
     const approachBall=match?.set||this.state.footRun?this.football.restartVelocity():undefined
     const runUp=match&&(match.phase==='play'||match.phase==='out')||this.state.training&&!match?(m.sprint?1.31:1.51):1
-    const speed=footSpeed(m.sprint,crouchDepth(a))*runUp*(a.held?.84:1)*(fluid?.speed??1)/Math.max(1,Math.hypot(m.forward,m.right))
+    const limitSpeed=footSpeed(m.sprint,crouchDepth(a))*runUp*(a.held?.84:1)*(fluid?.speed??1)
+    const speed=limitSpeed/Math.max(1,Math.hypot(m.forward,m.right))
     const line=this.cable()
     const ballistic=!a.grounded&&Math.hypot(a.v[0],a.v[2])>Math.max(6,speed+.15)
-    const deltaV=(a.grounded?22*(1-.14*tractionLoss(this.state.weather)):7)*DT
-    const v=vadd(mul(forward(a.yaw),m.forward*speed),right(a.yaw),m.right*speed)
+    const traction=1-.14*tractionLoss(this.state.weather)
+    const acceleration=22
+    const deltaV=(a.grounded?acceleration*traction:7)*DT
+    // Facing only changes how the body is presented. Legacy moves omit
+    // orient, including a key release. Use one acceleration and braking
+    // curve across all three cases so switching view cannot move a foot.
+    // A trapped load feeds small sideways impulses back to the capsule.
+    // Cancel that drift independently of the force still pressing forward.
+    const pushing=this.blocked&&this.physics.object(this.blocked)?.isDynamic()
+    const freeStep=a.grounded&&!pushing&&!fluid&&!match&&!approachBall&&!this.state.badminton&&!this.state.training&&
+      !a.held&&!a.racket&&!a.device&&!a.dribble&&!a.righting&&!a.loading&&!a.transition
+    const v=freeStep?desiredVelocity(m.right,m.forward,a.yaw,limitSpeed):
+      vadd(mul(forward(a.yaw),m.forward*speed),right(a.yaw),m.right*speed)
     if(this.state.badminton&&!m.forward&&!m.right&&a.grounded&&!fluid)
       returnToServe(this.state.badminton,a.p,this.state.tick,v)
     if(fluid){v[0]+=fluid.driftX;v[2]+=fluid.driftZ}
@@ -2641,12 +2662,14 @@ export class World{
       if(a.flight&&!a.grounded&&!fluid)steerFlight(a)
       else if(ballistic&&!fluid){
         for(const i of [0,2])a.v[i]+=DT*(v[i]*.73-.068*a.v[i])
-      }else for(const i of [0,2])a.v[i]=approachBall?.[i]??approach(a.v[i],v[i],deltaV)
+      }else if(freeStep)moveVelocity(a.v,v,DT*traction,acceleration)
+      else for(const i of [0,2])a.v[i]=approachBall?.[i]??approach(a.v[i],v[i],deltaV)
     }
     const vertical=fluid?.vertical??Math.max(-32,a.v[1]-G*DT)
     a.v[1]=a.grounded&&vertical<=0?-.135:vertical
     if(line)pullLine(a,line,this.state.tick)
     const d=mul(a.v,DT)
+    if(this.state.melee)strikeStep(this.state,d)
     const limit=this.physics.outside(vadd(a.p,d))
     if(limit){a.v[0]=a.v[2]=d[0]=d[2]=0;this.obstruction(limit,'boundary')}
     const result=this.physics.move('player',d,a.held,this.blocked)
@@ -2670,9 +2693,10 @@ export class World{
       (!movable||pushRoom(this.physics,hit,'player',false,[d[0]/requested,0,d[2]/requested],requested+.002)!==undefined)
     if(impeded){
       this.obstruction(hit,'contact')
-      if(a.grounded&&movable){
-        // A pinned load receives the controller's impulse before stepping.
-        // Do not keep feeding it the free-running motor speed.
+      if(a.grounded&&(movable||freeStep&&!m.forward&&!m.right)){
+        // A pinned load has already received the controller impulse.
+        // When releasing against a wall, brake the sliding velocity only.
+        // The normal component was cancelled by the contact.
         a.v[0]=result.d[0]*HZ;a.v[2]=result.d[2]*HZ
       }
     }else if(!limit&&this.blocked&&!this.physics.pressing(this.blocked,v))this.blocked=null
@@ -3053,12 +3077,13 @@ export class World{
       }
       const depart=a.tether&&!a.flight?[...a.p] as Vec:undefined
       let step:Vec|undefined
-      const transferring=a.transition,lifting=a.righting
+      const transferring=a.transition,lifting=a.righting,previousFoot=a.p
       if(motor)step=motor.tick(!!this.travelled)
       else if(guest)p.follow(guest.p)
       else if(lifting)step=this.advanceLift(lifting)
       else if(transferring)this.animateTransfer(transferring)
       else if(a.riding)this.drive(a.riding)
+      else if(s.ragdoll)flopStep(this)
       else if(!a.seated&&!s.collection?.lifting)step=this.walk()
       // Resolve once both participants have proposed their next pose. A
       // newly displaced vehicle never also consumes one of this tick's steps.
@@ -3175,6 +3200,7 @@ export class World{
         a.destination=null;delete this.causes.navigation
       }
       this.rhythm.step(this)
+      stepMelee(this,(...args)=>this.emit(...args),previousFoot,before)
       const first=this.events.flush()
       const terminal=this.society.observe(first)
       this.origin='system'
@@ -3216,7 +3242,7 @@ export class World{
   save():Save{
     const objects=Object.fromEntries(this.physics.mutable.map(k=>[k,this.physics.pose(k)]))
     const s=this.state
-    const parents=this.events.ancestors([this.causes.rule?.event,s.actor.righting?.cause,s.actor.device?.pending?.cause,s.actor.device?.feed?.cause,s.actor.device?.pass?.cause,s.football?.cause,s.badminton?.cause,s.actor.racket?.cause,s.actor.stance?.cause,s.actor.tether?.cause,s.actor.tether?.next?.cause,s.actor.tether?.other?.cause,s.challenge?.cause,s.actor.transition?.cause,s.weather.cause,
+    const parents=this.events.ancestors([this.causes.rule?.event,s.actor.righting?.cause,s.actor.device?.pending?.cause,s.actor.device?.feed?.cause,s.actor.device?.pass?.cause,s.football?.cause,s.badminton?.cause,s.melee?.cause,s.ragdoll?.cause,s.actor.racket?.cause,s.actor.stance?.cause,s.actor.tether?.cause,s.actor.tether?.next?.cause,s.actor.tether?.other?.cause,s.challenge?.cause,s.actor.transition?.cause,s.weather.cause,
       s.actor.dribble?.cause,s.actor.dribble?.pending?.cause,s.actor.loading?.cause,s.badminton?.cause,s.benchReturn?.cause,
       ...this.society.causes(),...Object.values(s.vehicles).flatMap(v=>[v.coast?.cause??v.fall?.cause,v.tail?.cause,v.service?.cause]),
       this.causes.navigation,this.causes.jump,this.causes.stroke,this.causes.dive,...Object.values(this.causes.items),
@@ -3276,6 +3302,14 @@ export class World{
         p.balance(this.defs.get(k)!,drive.fall?.phase??'upright',drive.steer)
         p.warp(k,v.p,v.q,v.v,v.spin,v.sleep)
         continue
+      }
+      if(p.wheelieBins.has(k)){
+        const free=!!s.collection?.bins[k]?.free
+        if(free!==p.looseBins.has(k))p.freeBin(k,free)
+        if(free){
+          p.warp(k,v.p,v.q,v.v,v.spin,v.sleep)
+          continue
+        }
       }
       // Kinematic velocities are a consequence of consecutive poses.
       // A zero-time terrain refresh can clear those velocities. Avoid a

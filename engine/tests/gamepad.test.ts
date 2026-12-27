@@ -70,6 +70,28 @@ function setup(t:TestContext){
   const tap=(key:keyof typeof button)=>{press(key);press(key,0)}
   return {d,actor,world,view,frame,press,tap,actions,log,c,setPads:(next:PadDevice[])=>{pads=next}}
 }
+test('empty hands / the triggers strike once and have no melee action behind the wheel',t=>{
+  const {actor,press,frame,actions}=setup(t)
+  press('rt');frame();frame();press('rt',0);press('lt');press('lt',0)
+  assert.deepEqual(actions,['melee:attack','melee:kick'])
+  actor.riding='bike'
+  press('rt');press('rt',0);press('lt');press('lt',0)
+  assert.equal(actions.length,2)
+})
+
+test('empty hands / buffered inputs are distinct and a context change drops pending swings',t=>{
+  const {actor,c,world,frame,log}=setup(t)
+  const state=Object.assign(world.state,{tick:44})
+  for(let i=0;i<3;i++)c.queueStrike('attack')
+  frame()
+  assert.equal(log.filter(e=>e.type==='melee').length,1)
+  Object.assign(state,{melee:{kind:'punch',start:45}})
+  state.tick++;frame()
+  actor.riding='bike';frame()
+  actor.riding='';state.tick+=22;frame()
+  assert.equal(log.filter(e=>e.type==='melee').length,1)
+})
+
 test('B recalls equipment only during play, with the bell and racket still taking priority',t=>{
   const {actor,world,actions,tap}=setup(t)
   const key=()=>window.dispatchEvent(Object.assign(new Event('keydown'),{code:'KeyB'}))

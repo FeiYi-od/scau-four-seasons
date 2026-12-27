@@ -1,5 +1,7 @@
 import {World} from '../kernel/world'
 import {enterWorld} from './entry'
+import {walkIn} from './combatStations'
+import {fallContact} from '../systems/acoustics'
 import {isSeason} from '../systems/weather'
 import {vehicleDirectory,type VehicleFilter} from '../systems/vehicleDirectory'
 import {eventCatalog} from '../kernel/catalog'
@@ -50,18 +52,21 @@ async function start(){
   const w=new World(data.def,params.has('debug'))
   const capture=params.has('capture'),initial=capture?w.save():undefined
   let playback:Playback|undefined
-  const student=capture||!data.atelier||w.def.id!=='campus'?{}:localStudent()
+  const demo=movement?null:params.get('combat')
+  const student=capture||demo||!data.atelier||w.def.id!=='campus'?{}:localStudent()
   const preferred=personalStyle(data.art?.list)
   const chosen=params.get('character')??(capture||!preferred?manifest.preview?.character:undefined)
   const lead=chosen&&data.art?.list.flatMap(row=>row.clothes).find(o=>o.id===chosen||o.id===chosen+'-home')
   if(student.portrait)w.request({type:'portrait',id:'player',appearance:student.portrait,replace:true})
   if(lead)w.run({type:'appearance',model:'custom',asset:lead.asset})
-  else if(preferred&&!capture)w.request({type:'appearance',...preferred})
+  else if(preferred&&!capture&&!demo)w.request({type:'appearance',...preferred})
   w.events.subscribe(batch=>{
-    if(!capture&&w.state.appearance&&batch.some(e=>e.type==='appearance.changed'&&e.origin==='player'))
+    if(!capture&&!demo&&w.state.appearance&&batch.some(e=>e.type==='appearance.changed'&&e.origin==='player'))
       keepStyle(w.state.appearance)
   })
-  enterWorld(w,route)
+  // Use the ordinary campus simulation with an isolated practice slot.
+  const guest=walkIn(w,demo)
+  if(!guest)enterWorld(w,route)
   const season=params.get('season')
   if(!route.startsWith('here_')&&isSeason(season))w.run({type:'season',value:season})
   status(86,'绘制街景')
@@ -70,7 +75,10 @@ async function start(){
   const layer=__MOVEMENT__&&movement?await import('../../next/src/project'):undefined
   const atLink=route.startsWith('here_')
   if(!atLink)layer?.startAtCourtyard(w)
-  const view=new View(w,document.querySelector('canvas')!,data,compact)
+  // Reuse the existing lighter geometry, shadow maps and single pass path
+  // for the action preview without forcing touch controls on the desktop.
+  const fast=guest&&params.get('quality')!=='clear'||params.get('quality')==='fast'
+  const view=new View(w,document.querySelector('canvas')!,data,compact,!!fast)
   const [control]=await Promise.all([layer?.connect(w,view,data,atLink),view.player.ready,view.landscape?.prime(w.actor.p),view.warmCast()])
   status(95,'绘制街景')
   addEventListener('resize',()=>view.resize())
@@ -86,6 +94,11 @@ async function start(){
   const input=new Controls(w,view)
   const hud=new HUD(w,view,input,capture,()=>!!playback)
   control?.attach(hud,input)
+  view.onFallContact=(tick,at,impulse)=>hud.sound.remote(fallContact(w,tick,at,impulse))
+  if(guest){
+    hud.phone.slot+='.practice'
+    view.zoom=3.45
+  }
   const plate=manifest.maps[mapId].overflight
   if(__SPATIAL__&&plate&&(!capture||params.has('flight'))){
     const canvas=view.renderer.domElement
@@ -101,7 +114,7 @@ async function start(){
   }
   const portraits=attachAtelier(w,data,hud,()=>!!playback)
   const admission=attachAdmission(w,data,hud,student,route,capture,()=>!!playback)
-  const room=w.def.id==='campus'&&!capture&&!movement?new CampusRoom(w,view,hud,data,manifest.maps[mapId].version,manifest.maps[mapId].mods,studentPrint(student,view)):undefined
+  const room=w.def.id==='campus'&&!capture&&!movement&&!guest?new CampusRoom(w,view,hud,data,manifest.maps[mapId].version,manifest.maps[mapId].mods,studentPrint(student,view)):undefined
   const audioReady=hud.sound.prepare(manifest.audio,resources.read)
   if(manifest.records&&w.rhythm.cabinets.length){
     hud.sound.library.records.attach(manifest.records,resources.read)
@@ -229,6 +242,14 @@ async function start(){
     command:(cmd:Cmd)=>w.request(cmd,'agent'),...(w.debug?{debug:(cmd:Cmd)=>w.request(cmd,'debug')}:{})
   }
   let then=performance.now(),sim=then,acc=0,paintedPhone=false,lastWidth=0,lastHeight=0,lastLift=-1,lastDisplay=-1,lastTap=-1
+  // Draw the first contact at the end of this fixed step. A missed GPU
+  // submission must never stall the clock, the controls, or the next fall.
+  let pendingContact=-1
+  if(!capture)w.events.subscribe(events=>{
+    if(events.some(e=>e.type==='melee.hit'&&e.subject==='player')){
+      pendingContact=w.state.tick
+    }
+  })
   // CPU WebGL can hold a compositor frame much longer than an input tick.
   // Catch up on the same fixed-step clock between animation callbacks.
   function advance(displayTime?:number){
@@ -245,6 +266,7 @@ async function start(){
       if(acc<2*DT)view.remember()
       if(!control||control.campusInput())input.tick(DT);w.step();hud.afterStep();acc-=DT
       if(hud.paused||view.transit?.hold){acc=0;break}
+      if(pendingContact===w.state.tick)break
     }
     pacing.recordSim(performance.now()-now,w.state.tick-tick)
   }
@@ -263,7 +285,9 @@ async function start(){
     const tap=view.handsetTap?.phase??-1
     if(!hud.paused||view.journey.pending||!paintedPhone||view.handset!==lastLift||tap!==lastTap||
       view.activePlayer.display.revision!==lastDisplay||canvas.width!==lastWidth||canvas.height!==lastHeight){
-      paintedPhone=pacing.draw(t,dt,hud.paused,acc/DT)&&hud.paused
+      const drawn=pacing.draw(t,dt,hud.paused,pendingContact===w.state.tick?1:acc/DT)
+      if(drawn)pendingContact=-1
+      paintedPhone=drawn&&hud.paused
       hud.projectGuides()
       if(paintedPhone){lastLift=view.handset;lastTap=tap;lastDisplay=view.activePlayer.display.revision}
       lastWidth=canvas.width;lastHeight=canvas.height
@@ -277,12 +301,12 @@ async function start(){
   Object.assign(window,{wushan:api})
   if(route==='atelier')hud.onAtelier?.()
   else if(params.get('open')==='map')hud.enterMap()
-  else if(!movement&&opening(route,params,!!student.seen,!!manifest.preview))admission.start()
+  else if(!movement&&!guest&&opening(route,params,!!student.seen,!!manifest.preview))admission.start()
   handOver(capture)
   if(manifest.prints&&hud.phone.stamps){
     void loadJournal(inflate(manifest.prints)).then(ok=>{if(ok)hud.refreshPrints()})
   }
-  if(!capture){if(!movement&&!hud.editing)hud.introduceLook();requestAnimationFrame(frame)}
+  if(!capture){if(!movement&&!guest&&!hud.editing)hud.introduceLook();requestAnimationFrame(frame)}
 }
 start().catch(e=>{
   status(1,e?.message??String(e))

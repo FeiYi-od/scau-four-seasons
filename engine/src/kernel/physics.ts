@@ -51,6 +51,8 @@ export class Physics{
   readonly fleet=new VehicleIndex()
   readonly looseFrames=new Set<string>()
   readonly frameHits=new Map<string,{target:string;impulse:number;at?:Vec}>()
+  readonly looseBins=new Set<string>()
+  readonly binHits=new Map<string,{target:string;impulse:number;at?:Vec}>()
   readonly leaning=new Map<string,ReturnType<typeof bikeHull>>()
   private driving=new Map<string,R.RigidBody>()
   private kinematic:R.RigidBody[]=[]
@@ -96,6 +98,38 @@ export class Physics{
       o.setNextKinematicTranslation(o.translation());o.setNextKinematicRotation(o.rotation())
     }
     this.fleet.update(id,vec(o.translation()),quat(o.rotation()))
+  }
+  /** Switch a campus wheelie bin between kinematic towing/parking and full 6-DOF
+   * dynamic Rapier rigid-body physics (tumbling, bouncing, sliding, domino hits). */
+  freeBin(id:string,free:boolean){
+    if(!this.wheelieBins.has(id))return
+    const o=this.object(id),c=o.collider(0)
+    if(free){
+      this.ensure(vec(o.translation()))
+      c.setMass(11)
+      c.setFriction(.46)
+      c.setRestitution(.26)
+      c.setActiveEvents(R.ActiveEvents.COLLISION_EVENTS)
+      c.setCollisionGroups(groups(ITEM,65535))
+      o.setBodyType(R.RigidBodyType.Dynamic,true)
+      o.recomputeMassPropertiesFromColliders()
+      o.enableCcd(true)
+      o.setLinearDamping(.22)
+      o.setAngularDamping(.42)
+      o.setAdditionalSolverIterations(4)
+      this.looseBins.add(id)
+    }else{
+      this.looseBins.delete(id)
+      c.setActiveEvents(R.ActiveEvents.NONE)
+      c.setCollisionGroups(groups(1,65535))
+      o.setBodyType(R.RigidBodyType.KinematicPositionBased,true)
+      o.enableCcd(false)
+      o.setAdditionalSolverIterations(0)
+      o.setLinvel(xyz(zero()),true)
+      o.setAngvel(xyz(zero()),true)
+      o.setNextKinematicTranslation(o.translation())
+      o.setNextKinematicRotation(o.rotation())
+    }
   }
   readonly world=new R.World({x:0,y:-G,z:0})
   private names=new Map<number,string>()
@@ -233,7 +267,7 @@ export class Physics{
     }finally{this.world.timestep=dt}
   }
   refresh(p:Vec){
-    if(this.stream)this.stream.update([p,...this.dynamic.map(id=>this.p(id)),...Array.from(this.looseFrames,id=>this.p(id)),...Array.from(this.tracked,id=>this.p(id))])
+    if(this.stream)this.stream.update([p,...this.dynamic.map(id=>this.p(id)),...Array.from(this.looseFrames,id=>this.p(id)),...Array.from(this.looseBins,id=>this.p(id)),...Array.from(this.tracked,id=>this.p(id))])
   }
   ensure(p:Vec){this.stream?.ensure(p)}
   outside(p:Vec){
@@ -779,7 +813,26 @@ export class Physics{
           // component, never by increasing the requested speed.
           const push=clamp(this.walk.offset()-near.distance,inward,-inward)-inward
           step[0]+=x*push;step[2]+=z*push
-          if(!sweep(shell)&&!this.standBlocker(vadd(at,step),skipped))return {step,hit:this.id(hit.collider)}
+          const end=sweep(shell)
+          if(!end){
+            if(!this.standBlocker(vadd(at,step),skipped))return {step,hit:this.id(hit.collider)}
+            return
+          }
+          // The controller can exhaust its contact iterations on the
+          // grazing flank and floor alone. If our tangent meets another
+          // wall, stop at its skin and report the face opposing travel.
+          // Keep dynamic contacts, steps and sloped normals with Rapier.
+          if(end.collider.handle===hit.collider.handle||end.collider.shapeType()!==R.ShapeType.Cuboid||
+             end.collider.parent()?.isDynamic())return
+          const face=end.collider.contactShape(this.person,start,player.rotation(),this.walk.offset()+Math.hypot(step[0],step[2]))
+          if(!face||Math.abs(face.normal1.y)>.04)return
+          const nx=face.normal1.x,nz=face.normal1.z
+          const closing=-nx*step[0]-nz*step[2]
+          if(closing<=0)return
+          const fraction=clamp((face.distance-this.walk.offset())/closing,0,1)
+          step[0]*=fraction;step[2]*=fraction
+          const front=(nx-x)*desired[0]+(nz-z)*desired[2]<0?end:hit
+          if(!sweep(shell)&&!this.standBlocker(vadd(at,step),skipped))return {step,hit:this.id(front.collider)}
           return
         }
       }
@@ -1166,7 +1219,7 @@ export class Physics{
    * original solver budget. Turning upright capsules sweep no extra space. */
   private closingDistance(){
     this.sweptVehicles.length=0
-    if(this.stream?.pending.size||this.looseFrames.size)return Infinity
+    if(this.stream?.pending.size||this.looseFrames.size||this.looseBins.size)return Infinity
     for(const body of this.driving.values())if(!this.vehicleSweep(body))return Infinity
     for(const key of this.moved)if(!this.loose.get(key)?.foam)return Infinity
     let reach=0
@@ -1300,6 +1353,7 @@ export class Physics{
     const n=this.lastSlices=this.refinement
     this.refinement=1
     this.frameHits.clear()
+    this.binHits.clear()
     const solve=()=>{
       this.world.step(this.queue)
       // A grip may strike the same road on which the tyres are already
@@ -1311,6 +1365,15 @@ export class Physics{
           if(target===id||target==='player')return
           const {impulse,at}=this.strike(c.handle,other.handle)
           if(impulse>(this.frameHits.get(id)?.impulse??0))this.frameHits.set(id,{target,impulse,at})
+        })
+      }
+      for(const id of this.looseBins){
+        const c=this.object(id).collider(0)
+        this.world.contactPairsWith(c,other=>{
+          const target=this.id(other)
+          if(target===id||target==='player')return
+          const {impulse,at}=this.strike(c.handle,other.handle)
+          if(impulse>(this.binHits.get(id)?.impulse??0))this.binHits.set(id,{target,impulse,at})
         })
       }
       // Drain before another substep can retire the contact manifold.
