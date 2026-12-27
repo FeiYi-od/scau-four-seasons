@@ -38,7 +38,7 @@ python -B engine/scripts/inspection/heyuan/check_glb.py out/heyuan/heyuan.glb --
 
 [作者 Fork 的独立预览和机位图](https://github.com/FeiYi-od/scau-four-seasons/releases/tag/qilin-heyuan-v1)包含带贴图的模型。下载 `heyuan-viewer.zip` 并完整解压，打开 `三维浏览.html`。第 11 至 14 个机位可近看门头、铜锅海报、楼梯餐牌和饮品灯箱。浏览页使用简化材质，Cycles 渲染图单独打包。
 
-在 Blender 打开发布版工程，从「文件 → 外部数据 → 解包资源」选择使用当前目录的文件，可取得随工程内嵌的 `prints/` 目录。直接浏览无需解包。校园印刷品仅作为场景内的外观参考，图案、广告和标识归各自权利人。使用时请单独核对相应授权。
+在 Blender 打开发布版工程，从「文件 → 外部数据 → 解包资源」选择使用当前目录的文件，Blender 5.2.2 会将随工程内嵌的 21 张裁片写入同级 `textures/` 目录。复建时将 `--posters` 指向该目录。直接浏览无需解包。校园印刷品仅作为场景内的外观参考，图案、广告和标识归各自权利人。使用时请单独核对相应授权。
 
 ### 从本地素材复建
 
