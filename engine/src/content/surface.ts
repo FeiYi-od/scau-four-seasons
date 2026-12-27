@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {mountEastLab,plinthFaces} from './eastLabPlinth'
 import {StreetPosts,streetFaces} from './streetFixtures'
 import type {ContactLayers} from './contactLayers'
 import type {Finishes} from './finishes'
@@ -137,6 +138,7 @@ export class SurfaceData{
     if(layers?.viaduct)roads!.replaceDeck(layers.viaduct)
     this.alignRoad=roadProfile(this)
     layers?.relief?.mount(this)
+    mountEastLab(this,attach)
     // Index the final tree positions after all authored transplants.
     for(let i=0;i<this.trees.length;i+=6){
       const key=this.cell(this.trees[i],this.trees[i+2])
@@ -171,7 +173,7 @@ export class SurfaceData{
       Math.max(0,u+v-1)*(g[k]-g[k+1]-g[k+c]+g[k+c+1])+(this.layers?.roadbed?.grade?.offset(k,u,v)??0))*.01
   }
   triangles(row:ContactPage){
-    const assembled=streetFaces(row)??this.layers?.fit?.physical(row.key)
+    const assembled=plinthFaces(row)??streetFaces(row)??this.layers?.fit?.physical(row.key)
     if(assembled)return assembled
     const raw=row.layer?this.layers!.data(row.key)!:this.raw,n=row.length,out=new Float32Array(n*9),at=row.offset
     for(let k=0;k<9;k++){
@@ -255,7 +257,7 @@ export class SurfaceData{
       // A replacement bank can sit above both a buried shelf and the
       // source grid. Neither is a second floor inside a solid bank.
       if((bed.id.startsWith('surface.ground.')||bed.id.startsWith('surface.quay.')||
-          bed.id.startsWith('surface.roadbed-edge.'))&&hits.some(q=>q.y>bed.y&&shoreId(q.id))){
+          bed.id.startsWith('surface.roadbed-edge.'))&&hits.some(q=>q.y>bed.y&&(shoreId(q.id)||q.id.startsWith('surface.eastlab-')))){
         hits.splice(i,1)
         continue
       }

@@ -389,6 +389,31 @@ export function refreshZones(w:World,s:Save['state'],moved:Map<string,Vec>){
   }
 }
 
+/** An older campus save may be standing on grass under a formerly
+ * hollow apron. Only lift that sole, in place, on player resume. Keep
+ * exact replay and transaction loads unchanged. */
+export function recoverApron(w:World){
+  const p=w.physics,s=p.stream?.data,a=w.actor
+  if(!s||!a.grounded||a.riding||a.seated||a.transition||a.water||a.tether||a.flight||
+    a.stance||a.reach||a.righting||a.loading||a.dribble)return
+  const [x,y,z]=a.p
+  const deck=s.levels(x,z).find(h=>h.id.startsWith('surface.eastlab-'))
+  if(!deck||deck.y<=y+.025||Math.abs(y-s.height(x,z))>.25)return
+  const foot:Vec=[x,deck.y+.015,z],shift=delta(foot,a.p)
+  const held=[a.held,a.device?.offhand?.id].filter((id):id is string=>!!id)
+  if(!p.canStand(foot,undefined,0,held))return
+  const copy=w.save(),moved=new Map<string,Vec>([['player',playerSensorPoint(foot)]])
+  for(const id of held){
+    const o=copy.objects[id],target=vadd(o.p,shift)
+    if(p.blocked(target,p.object(id).collider(0).shape,['player',...held],o.q))return
+    o.p=target;moved.set(id,target)
+  }
+  if(dist(a.p,copy.state.lastSafe.p)<.03)copy.state.lastSafe.p=[...foot]
+  copy.state.actor.p=foot
+  refreshZones(w,copy.state,moved)
+  return copy
+}
+
 /** Bring in the extra bench without resetting an existing game or its
  * loose rounds. The compiler registers those rounds with introduced.
  * A walking post is checked against its old route before its move. */
