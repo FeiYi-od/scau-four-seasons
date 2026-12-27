@@ -100,20 +100,21 @@ def restore(rows):
 
 
 def clearance(planes, top, contours=None, record=None):
-    # Buffer arcs very close to the 4 mm simplification threshold differ
-    # between GEOS builds. Preserve reviewed kerbs, never baked triangles.
-    fresh = sh.set_precision(top.simplify(.003).buffer(APRON+.018,quad_segs=3).simplify(.004),.001)
-    if contours is None and record is None:
-        return fresh
-    key = source_key(planes)
+    # A sub-millimetre change near the 4 mm simplify threshold can close a
+    # narrow gap. Check a signed mask against the *unsimplified pavement*,
+    # never against a second platform's approximation of that gap.
+    key = source_key(planes) if contours is not None or record is not None else None
+    if record is None and contours is not None and key in contours:
+        region = restore(contours[key])
+        check(region.covers(top) and region.boundary.distance(top) >= APRON,
+              'Recheck verge contours '+key)
+        return region
+
+    # Unseen or edited roads, and explicit --contours surveys, author the
+    # whole footprint, including any islands, from the new GLB.
+    region = sh.set_precision(top.simplify(.003).buffer(APRON+.018,quad_segs=3).simplify(.004),.001)
     if record is not None:
-        record[key] = rings(fresh)
-        return fresh
-    if key not in contours:
-        return fresh
-    region = restore(contours[key])
-    check(sh.hausdorff_distance(fresh.boundary,region.boundary) <= .009,
-          'Recheck verge contours '+key)
+        record[key] = rings(region)
     return region
 
 
