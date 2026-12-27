@@ -7,6 +7,7 @@ import {random,Shape,type XYZ} from './shape'
 // Offsets from the centre of the long jump in qilinstand/stadium/build.py.
 const {width,length}=SAND_PIT,w=width/2,l=length/2
 const {left,right,front,back,start,end,deck,rimX,rimZ,lipY,capY,capAt,slopeAt}=sandRim
+const lines=[-1.22,0,1.22],halfLine=.045/2
 
 /** One static batch. Lane paint and take-off boards share edges with the
  * red rubber, so that the far end never flickers between painted layers. */
@@ -19,47 +20,53 @@ export function jumpStrip(){
   }
   const floor=(a:number,b:number,u:number,v:number,tint=red)=>
     quad([a,deck,u],[a,deck,v],[b,deck,v],[b,deck,u],tint)
-  function lanes(u:number,v:number){
-    let a=left
-    for(const x of [-2.135,-.915,.305,1.525]){
-      floor(a,x-.024,u,v)
-      floor(x-.024,x+.024,u,v,white)
-      a=x+.024
+  floor(left,lines[0]-halfLine,start,front)
+  floor(lines[2]+halfLine,right,start,front)
+  for(const x of lines)floor(x-halfLine,x+halfLine,start,front,white)
+  // Two independent lanes. Only the right lane has a second, distant board.
+  for(let i=0;i<2;i++){
+    const a=lines[i]+halfLine,b=lines[i+1]-halfLine
+    let z=start
+    for(const d of i===0?[2]:[8,2]){
+      const center=front-d
+      floor(a,b,z,center-.135)
+      floor(a,b,center-.135,center-.10,black)
+      floor(a,b,center-.10,center+.10,0xf6f3e8)
+      z=center+.10
     }
-    floor(a,right,u,v)
+    floor(a,b,z,front)
   }
-  let z=start
-  for(const d of [5.86,2.18]){
-    const board=front-d
-    lanes(z,board-.31)
-    floor(left,-2.155,board-.31,board)
-    floor(-2.155,1.545,board-.31,board-.23,black)
-    floor(-2.155,1.545,board-.23,board,white)
-    floor(1.545,right,board-.31,board)
-    z=board
-  }
-  lanes(z,front)
   floor(left,-w-rimX,front,back)
   floor(w+rimX,right,front,back)
   floor(left,right,back,end)
 
   const rect=(x:number,X:number,z:number,Z:number,y:number):XYZ[]=>
     [[x,y,z],[x,y,Z],[X,y,Z],[X,y,z]]
-  const join=(a:XYZ[],b:XYZ[],tint:number)=>{
-    for(let i=0;i<4;i++){
-      const j=(i+1)%4
-      quad(a[i],b[i],b[j],a[j],tint)
+  const join=(a:XYZ[],b:XYZ[],tint:number,paint=false)=>{
+    for(let i=0;i<3;i++)quad(a[i],b[i],b[i+1],a[i+1],tint)
+    // Split only the approach-facing edge. Every new vertex lies on its
+    // original ring, including the tapered return and bevel at the sand.
+    let inner=a[0],outer=b[0]
+    function across(x:number,color:number){
+      const u:XYZ=[x,inner[1],inner[2]],v:XYZ=[x,outer[1],outer[2]]
+      quad(u,v,outer,inner,color)
+      inner=u;outer=v
     }
+    if(paint)for(const x of lines){
+      across(x-halfLine,x===lines[0]?tint:red)
+      across(x+halfLine,white)
+    }
+    quad(a[3],b[3],outer,inner,tint)
   }
   join(rect(left,right,start,end,deck),rect(left,right,start,end,-.092),0x843934)
   // Recess the inner return below the deepest possible impression. Taper
   // the outer 17/14 cm strips to meet the approach, including all corners.
   const ring=(r:number,y:number)=>rect(-w-rimX*r,w+rimX*r,-l-rimZ*r,l+rimZ*r,y)
   const base=ring(0,-.06),lip=ring(0,lipY),cap=ring(capAt,capY),edge=ring(slopeAt,capY)
-  join(base,lip,0x262a2b)
-  join(lip,cap,0x56595a)
-  join(cap,edge,black)
-  join(edge,ring(1,deck),0x363b3c)
+  join(base,lip,0x262a2b,true)
+  join(lip,cap,0x56595a,true)
+  join(cap,edge,black,true)
+  join(edge,ring(1,deck),0x363b3c,true)
 
   // Scattered grains cling to the lip, thickest at the approach. Keep
   // them outside the moving grid so they never float over a footprint.

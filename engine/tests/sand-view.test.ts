@@ -6,7 +6,44 @@ import type {SurfaceData} from '../src/content/surface'
 import {SandBed} from '../src/systems/sand'
 import {onJumpStrip,sandRim,sandRimHeight} from '../src/systems/sandRim'
 import {GrassGrid,rootInset} from '../src/view/botany/grass'
+import {jumpStrip} from '../src/view/grounds/jumpStrip'
 import {SandView,sandSurface} from '../src/view/grounds/sand'
+
+test('sand / two lanes run over the front lip, two near boards and only one far board',()=>{
+  const geometry=jumpStrip(),mesh=new T.Mesh(geometry)
+  const color=geometry.getAttribute('color'),ray=new T.Raycaster()
+  const red=0xbc493c,line=0xe6e4d9,board=0xf6f3e8,dark=0x414748
+  const {cx,cz,baseY,yaw}=new SandBed(),c=Math.cos(yaw),s=Math.sin(yaw)
+  function paint(x:number,d:number){
+    const z=sandRim.front-d,y=sandRimHeight(cx+c*x+s*z,cz+c*z-s*x)!
+    ray.set(new T.Vector3(x,1,z),new T.Vector3(0,-1,0))
+    // Ignore loose grains and check the painted surface against shoe support.
+    const hit=ray.intersectObject(mesh).find(h=>Math.abs(h.point.y+baseY-y)<1e-5)
+    assert(hit?.face,'missing strip at '+[x,d])
+    return new T.Color().fromBufferAttribute(color,hit.face.a).getHex()
+  }
+  for(const d of [15,4,.01,-.04,-.12,-.137]){
+    for(const x of [-1.22,0,1.22])for(const side of [-1,1]){
+      assert.equal(paint(x+side*.022,d),line)
+      if(d>0||Math.abs(x+side*.023)<1.22)assert.equal(paint(x+side*.023,d),red)
+    }
+    for(const x of [-.915,.305,.61,-.61])assert.equal(paint(x,d),red)
+  }
+  for(const x of [-1.55,1.55]){
+    assert.equal(paint(x,-.04),0x363b3c)
+    assert.equal(paint(x,-.12),dark)
+    for(const d of [2,8,3])assert.equal(paint(x,d),red)
+  }
+  for(const [x,d] of [[-.61,2],[.61,2],[.61,8]]){
+    assert.equal(paint(x,d-.101),red)
+    for(const shift of [-.099,0,.099])assert.equal(paint(x,d+shift),board)
+    for(const shift of [.101,.134])assert.equal(paint(x,d+shift),dark)
+    assert.equal(paint(x,d+.136),red)
+    assert.equal(paint(0,d),line)
+  }
+  assert.equal(paint(-.61,8),red)
+  for(const d of [2.27,5.95])for(const x of [-.61,.61])assert.equal(paint(x,d),red)
+})
 
 test('sand / a footprint updates geometry, normals and colour once, including the rim',()=>{
   const bed=new SandBed(),{cx,cz,nx,nz}=bed

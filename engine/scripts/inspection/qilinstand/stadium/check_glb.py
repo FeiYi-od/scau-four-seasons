@@ -83,7 +83,9 @@ def check_ramp(ramp):
 def check_avenue(trees):
     """Allow the tree pairs in build.py but no outlying campus vegetation."""
     expected = {
-        -28.84 if y == -29 else -21.62 if y == -24 else y for y in range(-59, 81, 5) if y not in (-4, 1, 41)
+        -28.84 if y == -29 else -21.62 if y == -24 else y
+        for y in range(-59, 81, 5)
+        if y not in (11, 16, 41)
     }
     require(set(trees) == expected, "Unexpected east-side tree positions")
     for pair in trees.values():

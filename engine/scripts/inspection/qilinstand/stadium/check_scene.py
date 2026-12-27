@@ -57,6 +57,38 @@ def check():
         ("泵房", 0),
     ):
         ensure(sum(ob.name.startswith(key) for ob in objects) == count, key)
+    # Three longitudinal paint lines separate two lanes. The second,
+    # more distant board must not cross the track-side lane.
+    stripes = sorted(positions(ob)[:, 0].mean() for ob in objects if ob.name.startswith("助跑带白线"))
+    ensure(
+        len(stripes) == 3 and np.allclose(stripes, [97.595, 98.815, 100.035], atol=0.001),
+        "Runway stripe spacing",
+    )
+    boards = sorted(
+        (float(v[:, 1].mean()), float(v[:, 0].mean()), float(np.ptp(v[:, 0])))
+        for v in (positions(ob) for ob in objects if ob.name.startswith("起跳板"))
+    )
+    ensure(
+        len(boards) == 3
+        and np.allclose(
+            boards, [[-24.8, 98.205, 1.175], [-24.8, 99.425, 1.175], [-18.8, 99.425, 1.175]], atol=0.001
+        ),
+        "Takeoff board positions",
+    )
+    scene.frame_set(5)
+    screen = objects["东侧计分屏"]
+    hull = positions(screen)
+    mid = float(hull[:, 1].mean())
+    ensure(40.55 - mid < mid + 26.80, "Screen should be nearer to the floodlight than the sand")
+    projected = [
+        world_to_camera_view(scene, scene.camera, screen.matrix_world @ Vector(v)) for v in screen.bound_box
+    ]
+    u, v = np.array([pt[:2] for pt in projected]).T
+    # Reference frame at 1250 x 703: screen spans x=495..548, y=151..251.
+    ensure(
+        np.allclose([u.min(), u.max(), 1 - v.max(), 1 - v.min()], [0.396, 0.438, 0.215, 0.357], atol=0.009),
+        "Screen silhouette at 03:02",
+    )
     for frame in [1, 4, 5, 7, 8, 9, 14, 15, 16, 17, 18, 26, 27, 28, 60, 65, 68]:
         scene.frame_set(frame)
         label = f"视角 {frame:02d}" if frame < 60 else f"西直道 {frame} s"

@@ -11,6 +11,8 @@ import bpy
 import numpy as np
 
 X0, X1 = 96.80, 100.83
+LINES = (97.595, 98.815, 100.035)
+PAINT = 0.0225
 Y0, Y1 = -36.46, -26.94
 WIDTH, LENGTH = X1 - X0, Y1 - Y0
 TAU = math.tau
@@ -251,8 +253,9 @@ def particles(col, u, v, z):
             px = X0 + pos
             py = (Y1 + out) if side == 1 else (Y0 - out)
             if side == 1:
-                for a in (96.68, 97.90, 99.12, 100.34):
-                    height[(out >= lip) & (np.abs(px - a) < 0.024)] = 0.00115
+                for a in LINES:
+                    painted = np.abs(px - a) < PAINT
+                    height[painted] = np.where(out[painted] < lip, 0.01075, 0.00115)
         else:
             px = X0 - out if side == 2 else X1 + out
             py = Y0 + pos
@@ -304,6 +307,8 @@ def drifts(col, mat):
             ry = rng.uniform(0.014, 0.099)
             dz += rng.uniform(0.003, 0.011) * np.exp(-(((x - cx) / rx) ** 2) - ((y - cy) / ry) ** 2)
         dz += 0.0017 * rng.standard_normal(x.shape) - 0.0045
+        # The video exposes black shoulders on both sides of the painted runways.
+        dz[(x < LINES[0] - PAINT) | (x > LINES[-1] + PAINT)] = -0.005
         dz = np.clip(dz, -0.005, 0.014)
         verts = np.stack((x, y, dz + top), axis=-1)
         idx = np.arange(x.size, dtype="i").reshape(x.shape)[:-1, :-1].ravel()[:, None]

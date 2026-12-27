@@ -626,17 +626,31 @@ box("沙坑外红胶", 95.96, 96.63, sandLo, sandHi, -0.065, 0, rubber)
 box("沙坑内红胶", 101.0, 101.35, sandLo, sandHi, -0.065, 0, rubber)
 for a, b in [(96.63, 96.80), (100.83, 101.0)]:
     box("沙坑边条", a, b, sandLo, sandHi, -0.063, 0.01, tar, 0.006)
-for yy in [sandLo, sandHi - 0.14]:
-    box("沙坑端条", 96.80, 100.83, yy, yy + 0.14, -0.063, 0.01, tar, 0.006)
 import sand
 
+# 03:01 and 03:02 show three longitudinal stripes, not three runways.
+# Red rubber continues over the middle of the return up to the sand.
+lines = sand.LINES
+half_stripe = sand.PAINT
+box("沙坑端条", 96.80, 100.83, sandLo, sandLo + 0.14, -0.063, 0.01, tar, 0.006)
+for a, b, shoulder_mat in (
+    (96.80, lines[0] - half_stripe, tar),
+    (lines[0] - half_stripe, lines[2] + half_stripe, rubber),
+    (lines[2] + half_stripe, 100.83, tar),
+):
+    box("沙坑北肩", a, b, sandHi - 0.14, sandHi, -0.063, 0.01, shoulder_mat, 0.001)
 sand.build(col)
 rr = random.Random(372)
-for x in (96.68, 97.90, 99.12, 100.34):
-    box("助跑带白线", x - 0.024, x + 0.024, sandHi, 51.1, 0.0004, 0.001, pearl)
-for y in (sandHi + 2.18, sandHi + 5.86):
-    box("起跳板", 96.66, 100.36, y, y + 0.23, 0.0011, 0.006, pearl, 0.001)
-    box("橡胶垫", 96.66, 100.36, y + 0.23, y + 0.31, 0.0011, 0.006, tar, 0.001)
+for x in lines:
+    box("助跑带白线", x - half_stripe, x + half_stripe, sandHi, 51.1, 0.0004, 0.001, pearl)
+    box("端条白线", x - half_stripe, x + half_stripe, sandHi - 0.14, sandHi, 0.01, 0.0106, pearl)
+# Two separate near boards with a joint on the middle stripe, and one
+# farther away between the middle and the court-side stripe only.
+for distance, lane in ((2.0, 0), (2.0, 1), (8.0, 1)):
+    a, b = lines[lane] + half_stripe, lines[lane + 1] - half_stripe
+    y = sandHi + distance
+    box("起跳板", a, b, y - 0.10, y + 0.10, 0.0011, 0.005, pearl, 0.001)
+    box("板后压条", a, b, y + 0.10, y + 0.135, 0.0011, 0.005, tar, 0.001)
 soil = mat("林带 · 裸土", "#867965", 0.98, 0, 54, 0.72, 0.009, 0.45, 3.6)
 box("树池土带", 102.87, 105.96, -58.92, 78.72, -0.06, -0.006, soil)
 paver = mat("步道 · 米灰砖", "#c3b7a3", 0.83, 0, 89, 0.38, 0.0015, 0.17, 4.9)
@@ -656,27 +670,30 @@ for j in range(-132, 184):
             0.001,
         )
 
-# Two post LED display faces the track.
-for y in (-2.78, 2.78):
-    box("屏幕墩座", 102.90, 103.85, y - 0.52, y + 0.52, -0.09, 0.22, grey, 0.035)
-    rod("显示屏支柱", (103.36, y, 0.20), (103.36, y, 5), 0.22, basalt)
-box("东侧计分屏", 103.06, 103.68, -4.28, 4.28, 2.4, 6.92, basalt, 0.045)
-box("室外点阵屏", 103.03, 103.06, -4.15, 4.15, 2.54, 6.80, dark)
-for x in np.linspace(-4.08, 4.08, 19):
-    box("屏体检修缝", 103.68, 103.696, x - 0.009, x + 0.009, 2.58, 6.76, joint)
-for y in [-3.2, 3.2]:
-    rod("屏灯杆", (103.39, y, 6.81), (102.56, y, 7.28), 0.025, basalt, 12)
-    box("屏灯", 102.42, 102.61, y - 0.24, y + 0.24, 7.18, 7.34, basalt, 0.023)
-for z in (2.84, 4.58, 6.47):
-    box("计分屏侧板", 103.14, 103.59, -4.300, -4.281, z - 0.107, z + 0.107, joint, 0.006)
-    for dx in (103.18, 103.55):
-        rod("侧板螺栓", (dx, -4.301, z), (dx, -4.313, z), 0.012, grey, 8)
+# 03:02–03:03: use the nearby mast, board bottom and paired posts.
+# Dimensions are estimated from the projected silhouette in the video.
+screen_y, screen_half = 11.85, 3.17
+sy0, sy1 = screen_y - screen_half, screen_y + screen_half
+for y in (screen_y - 1.87, screen_y + 1.87):
+    box("屏幕墩座", 103.17, 104.01, y - 0.39, y + 0.39, -0.09, 0.068, grey, 0.016)
+    rod("显示屏支柱", (103.59, y, 0.05), (103.59, y, 2.23), 0.19, basalt)
+box("东侧计分屏", 103.25, 103.93, sy0, sy1, 2.08, 5.52, basalt, 0.034)
+box("室外点阵屏", 103.22, 103.25, sy0 + 0.095, sy1 - 0.095, 2.18, 5.42, dark)
+for seam in np.linspace(sy0 + 0.18, sy1 - 0.18, 14):
+    box("屏体检修缝", 103.93, 103.942, seam - 0.007, seam + 0.007, 2.19, 5.41, joint)
+for y in (screen_y - 2.58, screen_y, screen_y + 2.58):
+    rod("屏灯杆", (103.59, y, 5.49), (102.92, y, 5.95), 0.022, basalt, 12)
+    box("屏灯", 102.82, 103.01, y - 0.18, y + 0.18, 5.9, 6.03, basalt, 0.018)
+for z in (2.46, 4.78):
+    box("计分屏侧板", 103.36, 103.81, sy0 - 0.020, sy0 - 0.001, z - 0.105, z + 0.105, joint, 0.005)
+    for dx in (103.40, 103.77):
+        rod("侧板螺栓", (dx, sy0 - 0.021, z), (dx, sy0 - 0.035, z), 0.012, grey, 8)
 treeLib = [
     grove.sapling(i, grove.leaf_material(), mat("树皮", "#554236", 0.8, 0, 110, 0.52, 0.004), False)
     for i in (1, 2, 3, 4)
 ]
 for i, y in enumerate(range(-59, 81, 5)):
-    if abs(y) < 5 or abs(y - 41) < 1 or abs(y + 40) < 1:
+    if y in (11, 16, 41):
         continue
     y = {-24: -21.62, -29: -28.84}.get(y, y)
     a = rr.uniform(-pi, pi)
@@ -688,7 +705,7 @@ for i, y in enumerate(range(-59, 81, 5)):
         v.rotation_euler.z = a
         v.scale = (w, w, h)
 navy = mat("深蓝灯脚", "#25365c", 0.48, 0.29)
-for y in (-48, -37, -16, 13, 29, 45, 61, 75):
+for y in (-48, -37, -16, 4.5, 29, 45, 61, 75):
     x = 103.26
     rod("灯杆", (x, y, -0.06), (x, y, 6), 0.074, paint, 20)
     rod("防撞涂层", (x, y, -0.06), (x, y, 1.4), 0.082, navy)
@@ -1008,7 +1025,7 @@ extra = {
     "02": [(50, -147, 98), (51, -11, 0.5), 27],
     "03": [(17, 7, 2.3), (61, -9, 1.25), 27],
     "04": [(24, -76.82, 1.60), (67, -52.4, -1.89), 32],
-    "05": [(94.96, -32.98, 1.55), (107.71, 7.02, -1.26), 30],
+    "05": [(95.162, -32.771, 1.403), (105.785, 5.793, -1.655), 33.592],
     "06": [(97.45, -32.4, 2.55), (114, -10.4, 1.2), 23],
     "07": [(-14.5, 60.2, 3.0), (-2.38, 53.55, 1.25), 24],
     "08": [(1.08, 7.6, 2.87), (-0.33, 6.47, 2.22), 44],
@@ -1021,7 +1038,7 @@ extra = {
     "15": [(76, 79, 12), (54, 13, 1.7), 27],
     "16": [(66, -72, 2.45), (46, -52.5, 1.33), 32],
     "17": [(110.4, -28.6, 2.12), (119.7, -11.1, 1.28), 26],
-    "18": [(94.85, -30.89, 1.57), (98.13, -27.05, -0.03), 30],
+    "18": [(95.15, -33.725, 1.34), (99.33, -28.11, -0.38), 31.65],
     "19": [(2.37, 8.74, 2.64), (-0.39, 6.58, 2.14), 63],
     "20": [(3.08, 2.7, 1.25), (-0.1, 3.34, 0.82), 31],
     "21": [(105, -111, 3.20), (107, -72, 1.6), 34],
@@ -1043,6 +1060,9 @@ for key, (eye, focus, length) in extra.items():
     ob = obj("视角 " + key, cam)
     ob.location = eye
     ob.rotation_euler = (Vector(focus) - Vector(eye)).to_track_quat("-Z", "Y").to_euler()
+    # The hand-held camera has a small roll visible in the vertical masts.
+    if key in ("05", "18"):
+        ob.rotation_euler.rotate_axis("Z", -0.05271 if key == "05" else -0.0512)
     if key in ("08", "19", "27", "28"):
         cam.dof.use_dof = True
         cam.dof.focus_distance = (Vector(eye) - Vector(focus)).length
