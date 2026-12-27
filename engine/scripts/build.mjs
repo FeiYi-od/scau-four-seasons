@@ -15,6 +15,14 @@ const dev=process.argv.includes('--dev')
 const movement=process.argv.includes('--movement')
 if(movement&&!dev)throw Error('Movement preview requires an HTTP development build')
 const only=process.argv.find(arg=>arg.startsWith('--map='))?.slice(6)
+const movementWeb=process.argv.includes('--movement-web')
+if(movementWeb){
+  if(only!=='campus'||dev)throw Error('The public movement pack requires a production campus build')
+  // Rebuild from checked-in assets before creating the HTTP directory. Do
+  // not depend on a previous workbench run or a developer's local cache.
+  const {execFileSync}=await import('node:child_process')
+  for(const tool of ['bake','foley'])execFileSync(process.execPath,['next/tools/'+tool+'.mjs'],{stdio:'inherit'})
+}
 if(only&&!/^[a-z][a-z0-9_.-]{0,63}$/i.test(only))throw Error('Invalid map id')
 const disabled=process.argv.filter(arg=>arg.startsWith('--without=')).flatMap(arg=>arg.slice(10).split(','))
 const {communityRules}=await import('./rooms/rules.ts')
@@ -213,7 +221,8 @@ if(tile){
 }
 // Freeze the standalone manifest after every shared asset has been registered.
 // The HTTP transfer codec below then augments its own directory only.
-const nativeDirectory=compact||preview?directory(preview):''
+const nativeDirectory=compact||preview||movementWeb?directory(preview):''
+const movementNotice=movementWeb?(await import('../next/tools/web.mjs')).webPack(manifest,emit):''
 const worker=compact?await (await import('./contactDelivery.mjs')).contactDelivery(manifest,emit,out,hash):''
 // The same typed-array placement routine is included in the standalone
 // and web clients. File hosts without workers use the cooperative path.
@@ -228,13 +237,13 @@ const portraitWorker=maps.includes('campus')&&models?(await build({
   format:'iife',write:false,minify:!dev,target:['es2022','safari17','chrome118'],
   alias:{three:'three/src/Three.Core.js'}
 })).outputFiles[0].text:''
-const client=(decoder='')=>build({
+const client=(decoder='',live=false)=>build({
   inject:maps.includes('campus')?['src/adapters/campusView.ts']:[],
   entryPoints:['src/app/index.ts'],bundle:true,platform:'browser',format:'iife',outdir:'dist',write:false,
   target:['es2022','safari17','chrome118'],minify:!dev,charset:'utf8',legalComments:'external',metafile:true,
-  define:{__MOVEMENT__:String(movement),__PORTRAIT_WORKER__:JSON.stringify(portraitWorker),__PARTITION_WORKER__:JSON.stringify(partitionWorker),__FOOTPRINT_TILE__:JSON.stringify(tile),__HANDSET_ICONS__:JSON.stringify('data:image/webp;base64,'+readFileSync('art/handset/apps.webp','base64')),__CONTACT_DECODER__:JSON.stringify(decoder),__BUILTIN_AVATARS__:String(process.argv.includes('--builtin-avatars')),__HAS_CAST__:String(!!manifest.characters?.length),__VEHICLE_RIG__:String(vehicleRig),__SPATIAL__:String(spatial),__GLB__:String(models)},loader:{'.woff2':'dataurl'}
+  define:{__MOVEMENT__:String(movement||live),__MOVEMENT_WEB__:String(live),__PORTRAIT_WORKER__:JSON.stringify(portraitWorker),__PARTITION_WORKER__:JSON.stringify(partitionWorker),__FOOTPRINT_TILE__:JSON.stringify(tile),__HANDSET_ICONS__:JSON.stringify('data:image/webp;base64,'+readFileSync('art/handset/apps.webp','base64')),__CONTACT_DECODER__:JSON.stringify(decoder),__BUILTIN_AVATARS__:String(process.argv.includes('--builtin-avatars')),__HAS_CAST__:String(!!manifest.characters?.length),__VEHICLE_RIG__:String(vehicleRig),__SPATIAL__:String(spatial),__GLB__:String(models)},loader:{'.woff2':'dataurl'}
 })
-const {outputFiles,metafile}=await client(worker)
+const {outputFiles,metafile}=await client(worker,movementWeb)
 const js=outputFiles.find(f=>f.path.endsWith('.js')).text
 const css=outputFiles.find(f=>f.path.endsWith('.css'))?.text??''
 const legal=[...outputFiles.filter(f=>f.path.endsWith('.LEGAL.txt')).map(f=>f.text),...[
@@ -277,14 +286,14 @@ const contactHints=worker?(await import('./contactDelivery.mjs')).wireHints(hint
 const links=contactHints+[...hints].filter(p=>!manifest.transfer?.[p]).map(p=>'<link rel="preload" as="fetch" crossorigin="anonymous" href="./'+p+'">').join('')
 const fail="document.getElementById('boot').classList.add('failed');document.querySelector('#boot span').textContent='引擎脚本加载失败，请刷新页面或重新获取完整版本'"
 const start='<script src="./'+script+'" integrity="'+integrity+'" onerror="'+fail+'"></script>'
-emit('NOTICE.txt',legal)
+emit('NOTICE.txt',movementNotice?legal+'\n\n'+movementNotice:legal)
 if(!dev){
   const name='五山引擎.html',target=out+name
   const f=createWriteStream(target+'.tmp'),checksum=createHash('sha256')
   const write=async s=>{checksum.update(s);if(!f.write(s))await once(f,'drain')}
   const [top,bottom]=shell(true).split('<!--JS-->')
   // Keep the standalone byte-identical whether or not HTTP transport is enabled.
-  const packedJS=worker?(await client()).outputFiles.find(f=>f.path.endsWith('.js')).text:js
+  const packedJS=worker||movementWeb?(await client()).outputFiles.find(f=>f.path.endsWith('.js')).text:js
   await write(top+(nativeDirectory||webDirectory))
   await write('<script type="text/plain" id="wushan-notice">'+legal.replace(/<\/script/ig,'<\\/script')+'</script>')
   let i=0

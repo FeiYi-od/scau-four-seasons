@@ -12,6 +12,7 @@ import type {Mount} from './fleet/schema'
 import {spec} from './carview'
 import {Controls} from './controls'
 import {Foley} from './foley'
+import {motionBytes,onSite} from './web'
 import {contactFrame} from './scramble'
 import {Ground,bytes,type Trim,clamp,off,delta} from './ground'
 import {site} from './court'
@@ -32,7 +33,9 @@ type Host={w:World,view:import('../../src/view/scene').View,student:CampusBody,s
 export async function createMovement(host:Host){
 const start=performance.now()
 const audio=new Foley(),input=new Controls(audio)
-const json=(path:string)=>fetch(path).then(r=>r.json())
+const json=(path:string)=>onSite
+ ?motionBytes(path).then(b=>JSON.parse(new TextDecoder().decode(b)))
+ :fetch(path).then(r=>r.json())
 const {scene,renderer}=host,canvas=renderer.domElement
 const camera=new T.PerspectiveCamera(52,1,.045,330)
 let clips:Awaited<ReturnType<typeof fetchMotions>>
@@ -226,7 +229,7 @@ async function run(){
  draw(1/60)
  ready=performance.now()-start
  ;(window as any).wushanNext={stats,snapshot}
- if(new URLSearchParams(location.search).has('qa'))Object.assign((window as any).wushanNext,{
+ if(!onSite&&new URLSearchParams(location.search).has('qa'))Object.assign((window as any).wushanNext,{
     game:()=>s,input,scene,camera,renderer,draw,
     // Read the displayed actor, not the hidden wardrobe or its controls.
     activity:()=>{

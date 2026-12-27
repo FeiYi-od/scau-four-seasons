@@ -15,9 +15,10 @@ import type {Group} from 'three'
 import {createResources,type Fingerprint} from './resources'
 import {canInflateSite,siteInflate} from './siteInflate'
 import {decodeTransfer,type ContactTransfer} from './contactTransport'
+import {campusMotionFiles,onSite} from '../../next/src/web'
 type Installation={title:string;roomProtocol?:number;mods?:import('../online/packs').Rules;overflight?:string;sectors?:{box:number[];path:string}[];version:string;guestBodies?:Record<string,string>;path:string;portraits?:boolean;paths:Record<string,string>;details:Record<string,string>
   practicals?:Record<string,string>;presentation?:Record<string,string>;vehicleDetails?:string[];regions?:ModelRegion[];lighting?:LightPage[];surface?:{contact:string;navigation?:string;cover?:string;finishes?:string;layers?:string[]}}
-type Manifest={schema:1;records?:Record<string,string>;player:string;prints?:string;atelier?:string;preview?:{character?:string;arrival?:string};characters?:import('../view/art/cast').Catalogue;audio?:import('../content/audioBank').SoundDirectory;transfer?:ContactTransfer;files:Record<string,Fingerprint>;maps:Record<string,Installation>}
+type Manifest={schema:1;records?:Record<string,string>;player:string;prints?:string;atelier?:string;preview?:{character?:string;arrival?:string};characters?:import('../view/art/cast').Catalogue;audio?:import('../content/audioBank').SoundDirectory;transfer?:ContactTransfer;files:Record<string,Fingerprint>;maps:Record<string,Installation>;movement?:Record<string,string>}
 declare const __SPATIAL__:boolean,__GLB__:boolean,__MOVEMENT__:boolean
 declare global{interface Window{__wushanContacts?:Promise<boolean>;__packed?:Record<string,string|WorldDef>}}
 
@@ -127,6 +128,8 @@ export async function assets(){
   const gallery=map.portraits===false?undefined:manifest.atelier
   const files=[map.path,manifest.player,...(gallery?[gallery]:[]),...pairs.flatMap(([key,path])=>map.presentation?.[key]?[path,map.presentation[key]]:[path]),
     ...pairs.flatMap(([key])=>map.practicals?.[key]?[map.practicals[key]]:[]),...(__GLB__?Object.values(map.details):[]),...(__SPATIAL__?Object.values(map.surface??{}).flat():[])]
+  const motion=__MOVEMENT__&&movement&&onSite?campusMotionFiles(manifest.movement,inflate,params.has('vehicle')):undefined
+  if(motion)files.push(...motion.paths)
   progress=startupMeter(manifest.files,files,pairs.length,status)
   status(8,'加载校园')
   const models:Record<string,Group>={},details:Record<string,Uint8Array>={}
@@ -135,7 +138,7 @@ export async function assets(){
   const world=definition(map)
   const [def,body,atelier,ground]=await Promise.all([world,inflate(manifest.player),
     gallery?inflate(gallery).then(readCage):undefined,
-    __SPATIAL__&&terrain(map.surface,world),__GLB__&&geometry(map,pairs,models,details)])
+    __SPATIAL__&&terrain(map.surface,world),__GLB__&&geometry(map,pairs,models,details),motion?.prepare()])
   progress=undefined
   status(80,'准备场地')
   if(ground)registerSurface(def,ground)

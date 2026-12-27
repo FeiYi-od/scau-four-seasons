@@ -43,6 +43,17 @@ export class SoundLibrary{
       failed:audioPacks.filter(k=>this.failed.has(k)),pending:audioPacks.filter(k=>this.runs.has(k))}
   }
   group(name:string){return this.collections.get(name)}
+  // A movement cue can request an exact recorded take while the campus
+  // mix is still warming up. Wait for its bank, not unrelated ambience.
+  async recorded(id:string){
+    const find=()=>this.group(id.slice(0,id.lastIndexOf('-')))?.find(c=>c.id===id)
+    let clip=find()
+    while(!clip&&this.runs.size){
+      await Promise.race(this.runs.values())
+      clip=find()
+    }
+    return clip
+  }
   buffer(context:BaseAudioContext,clip:Clip){
     let buffers=this.buffers.get(context)
     if(!buffers)this.buffers.set(context,buffers=new Map())

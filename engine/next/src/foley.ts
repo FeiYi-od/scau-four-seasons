@@ -2,6 +2,7 @@
 // Sounds are driven by simulation contacts. No audio clock advances gameplay.
 // Original PCM provenance is preserved in content/audio/index.json.
 import {Combustion} from '../../src/app/audio/engine'
+import type {SoundLibrary} from '../../src/app/audio/library'
 import {PedalTrain} from '../../src/app/audio/pedals'
 import type {Layer as FilterLayer} from '../../src/app/audio/landscape'
 
@@ -148,6 +149,7 @@ export class Foley {
   private frame?:ListenerFrame
   private muted=false
   private bank=new Map<string,Promise<Sample|undefined>>()
+  library?:SoundLibrary
   private ready=new Map<string,Sample>()
   private previous=new Map<string,number>()
   private hits=new Map<string,{t:number;x:number;z:number}>()
@@ -219,13 +221,22 @@ export class Foley {
     const worker=async()=>{while(cursor<rest.length)await this.clip(rest[cursor++])}
     await Promise.all([loop('grit'),worker(),worker(),worker()])
   }
+  private async recording(name:string){
+    const c=this.ctx!
+    if(this.library){
+      const clip=await this.library.recorded(name)
+      if(!clip)throw Error('Missing campus recording '+name)
+      return this.library.buffer(c,clip)
+    }
+    const response=await fetch('./fx/'+name+'.wav')
+    if(!response.ok)throw Error(String(response.status))
+    return c.decodeAudioData(await response.arrayBuffer())
+  }
   private clip(name:string){
     let task=this.bank.get(name)
     if(!task){
-      const c=this.ctx!
-      task=fetch('./fx/'+name+'.wav').then(async r=>{
-        if(!r.ok)throw Error(String(r.status))
-        const s=sample(await c.decodeAudioData(await r.arrayBuffer()),name)
+      task=this.recording(name).then(pcm=>{
+        const s=sample(pcm,name)
         this.ready.set(name,s)
         return s
       }).catch(err=>{console.warn('Audio clip unavailable',name,err);return undefined})

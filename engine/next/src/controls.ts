@@ -6,6 +6,7 @@ import type {View} from '../../src/view/scene'
 import type {HUD,MovementHUD} from '../../src/ui/hud'
 import type {Game,Input} from './sim'
 import type {Foley} from './foley'
+import {onSite} from './web'
 import {clamp} from './ground'
 import {followInput} from './lens'
 import {site} from './court'
@@ -22,6 +23,7 @@ export class Controls{
  clear(){this.action=[];this.brake=false}
  bind(native:CampusInput,hud:HUD,view:View,game:()=>Game,blocked:()=>boolean,activity=(_pickup=false)=>false,campus=()=>false){
    this.native=native;this.read=game;view.zoom=this.distance
+   if(onSite)this.audio.library=hud.sound.library
    const unlock=()=>this.audio.unlock()
    window.addEventListener('keydown',unlock,{capture:true})
    window.addEventListener('pointerdown',unlock,{capture:true})
