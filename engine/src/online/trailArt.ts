@@ -1,8 +1,11 @@
 // SPDX-License-Identifier: MIT
 import * as T from 'three'
 import type {Vec} from '../content/schema'
-import {beds,blossom,bloomRadius,finishX,grove,leader,outings,radius,target,trafficLight,type Party} from './party'
+import {beds,blossom,bloomRadius,grove,leader,radius,target,trafficLight,type Party} from './party'
 import {DiscArt} from './discArt'
+import {festivalKind} from './festival'
+import {FestivalScene} from './festivalScene'
+import {courseOf,gateHalf} from './courses'
 import {shades} from './partyArt'
 
 const sun='#ffda79'
@@ -92,16 +95,19 @@ export class TrailArt{
   private root=new T.Group()
   private key=''
   private disc?:DiscArt
+  private festival?:FestivalScene
+  private flags:T.Group[]=[]
   private berry?:T.Group
   private shoes?:T.Group
   private lights:T.Mesh<T.CircleGeometry,T.MeshBasicMaterial>[]=[]
   private stripe?:T.Mesh<T.BoxGeometry,T.MeshBasicMaterial>
   constructor(private scene:T.Scene){}
-  render(s:Party,seat:number,carrier:Vec|undefined,now:number,me:Vec,tick=s.at,palm?:T.Vector3,other?:Vec){
-    const key=[s.key,s.kind,s.kind==='bloom'?s.stage+':'+!!s.called:'',seat].join('.')
+  render(s:Party,seat:number,carrier:Vec|undefined,now:number,me:Vec,tick=s.at,palm?:T.Vector3,other?:Vec,grip?:(id:string,out:T.Vector3)=>boolean){
+    const key=[s.key,s.kind,s.kind==='bloom'||s.kind==='cook'?s.stage+':'+!!s.called:'',s.course,seat].join('.')
     if(this.key!==key){
       this.clear();this.key=key
-      if(s.kind==='disc')this.disc=new DiscArt(this.root)
+      if(festivalKind(s.kind))this.festival=new FestivalScene(this.root,s,ring)
+      else if(s.kind==='disc')this.disc=new DiscArt(this.root)
       else if(s.kind==='bloom'){
         if(leader(s)!==seat)beds[s.stage].forEach((p,i)=>{
           if(!s.called||i===target(s))ring(this.root,p,bloomRadius,shades[blossom(s,i)],[.217,.298,.142,.095][s.stage])
@@ -111,15 +117,32 @@ export class TrailArt{
         this.berry=fruit()
         this.root.add(this.berry)
       }else{
-        const [x,,z]=outings.still.point
-        gate(this.root,finishX,z)
-        this.stripe=new T.Mesh(new T.BoxGeometry(.21,.026,16),paint('#72efb0'))
-        this.stripe.position.set(x,.456,z)
+        const c=courseOf(s),[x,y,z]=c.point,finishX=x+c.length
+        const end=new T.Group()
+        gate(end,0,0)
+        end.position.set(finishX,y-.395,z)
+        end.scale.z=c.half/8
+        this.root.add(end)
+        for(const mark of c.gates){
+          const g=new T.Group()
+          for(const side of [-1,1]){
+            const post=new T.Mesh(new T.CylinderGeometry(.048,.057,2.48,10),paint('#fbf4cd'))
+            post.position.set(0,1.24,gateHalf*side)
+            const banner=new T.Mesh(new T.BoxGeometry(.055,.81,.78),paint(sun))
+            banner.position.set(0,2.05,(gateHalf+.38)*side)
+            g.add(post,banner)
+          }
+          const tape=new T.Mesh(new T.BoxGeometry(.27,.047,gateHalf*2),paint(sun))
+          tape.position.y=.064;g.add(tape)
+          g.position.set(x+mark.x,y,z+mark.z);this.root.add(g);this.flags.push(g)
+        }
+        this.stripe=new T.Mesh(new T.BoxGeometry(.21,.026,2*c.half),paint('#72efb0'))
+        this.stripe.position.set(x,y+.058,z)
         this.shoes=footprints()
         this.root.add(this.stripe,this.shoes)
         for(const side of [-1,1]){
           const back=new T.Mesh(new T.CircleGeometry(.695,24),paint('#16252b'))
-          back.rotation.y=Math.PI/2;back.position.set(finishX-.095,3.79,z+8*side)
+          back.rotation.y=Math.PI/2;back.position.set(finishX-.095,y+3.385,z+c.half*side)
           const light=new T.Mesh(new T.CircleGeometry(.534,24),paint('#72efb0'))
           light.rotation.y=back.rotation.y;light.position.copy(back.position);light.position.x-=.052
           this.lights.push(light);this.root.add(back,light)
@@ -128,6 +151,7 @@ export class TrailArt{
       this.scene.add(this.root)
     }
     this.root.visible=true
+    this.festival?.draw(s,seat,now,tick,grip)
     if(this.disc&&carrier)this.disc.draw(s,seat,carrier,me,tick,palm,other)
     if(this.berry){
       this.berry.visible=!!carrier
@@ -139,12 +163,13 @@ export class TrailArt{
     if(this.stripe){
       const back=s.back?.[seat]
       const light=trafficLight(s)
-      this.stripe.position.x=outings.still.point[0]+(back??0)/10
+      const c=courseOf(s),[x,y,z]=c.point
+      this.stripe.position.x=x+(back??0)/10
+      for(const [i,g] of this.flags.entries())g.visible=i>=(s.passed?.[seat]??0)
       const ink=light==='stop'?'#ff5a45':light==='slow'?sun:'#57ecaa'
       this.stripe.material.color.set(back!=null?'#ff7154':ink)
       this.shoes!.visible=back!=null
-      const z=outings.still.point[2]
-      this.shoes!.position.set(this.stripe.position.x-.32,.49,Math.min(z+7.5,Math.max(z-7.5,me[2])))
+      this.shoes!.position.set(this.stripe.position.x-.32,y+.091,Math.min(z+c.half-.5,Math.max(z-c.half+.5,me[2])))
       for(const lamp of this.lights)lamp.material.color.set(ink)
     }
   }
@@ -156,6 +181,6 @@ export class TrailArt{
       if(el instanceof T.InstancedMesh)el.dispose()
       if(el instanceof T.Mesh){el.geometry.dispose();el.material.dispose()}
     })
-    this.root.clear();this.disc=undefined;this.berry=this.stripe=this.shoes=undefined;this.lights=[]
+    this.root.clear();this.festival=undefined;this.flags=[];this.disc=undefined;this.berry=this.stripe=this.shoes=undefined;this.lights=[]
   }
 }

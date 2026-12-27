@@ -4,7 +4,7 @@ import {dist} from '../kernel/math'
 import type {Answer,ExchangeLine} from '../ui/exchange'
 import type {RoomFrame} from './types'
 import {capacity,enrollment,invitationLine,stops,venues} from './venues'
-import {outings} from './party'
+import {outingInfo} from './party'
 import {handoff,remaining} from './layout'
 
 /** Player-facing prompts are derived from the same authoritative frame as the
@@ -14,7 +14,7 @@ const nameOf=(f:RoomFrame,id:string)=>f.actors.find(a=>a.id===id)?.name??'同学
 export function passingPrompt(f:RoomFrame,id:string,p:Vec,watch:boolean):Prompt|undefined{
   const o=f.offer,game=f.game,s=f.lobby?.party
   if(s?.phase==='offer'&&!s.players.includes(id)&&s.paused===undefined){
-    const name=nameOf(f,s.players[0]),game=outings[s.kind]
+    const name=nameOf(f,s.players[0]),game=outingInfo(s.kind,s.course)
     return {tag:'party.'+s.key,name,speakerId:s.players[0],text:'去'+game.place+'玩「'+game.title+'」吗？',
       invite:true,choices:['party-join','好，一起去。'],later:'等下一局。'}
   }
@@ -64,15 +64,25 @@ export class PassingDialogue{
   private line?:ExchangeLine
   private at?:number
   private duration=0
+  private covered?:number
   private serial=0
   private dismissed=false
   dismiss(){this.dismissed=true}
+  cover(now:number){
+    if(this.at!==undefined)this.covered??=now
+  }
   update(prompt:Prompt|undefined,now:number,available:boolean){
     if((prompt?.tag??'')!==this.tag){
-      this.tag=prompt?.tag??'';this.at=undefined;this.dismissed=false;this.line=undefined
+      this.tag=prompt?.tag??'';this.at=this.covered=undefined;this.dismissed=false;this.line=undefined
     }
-    if(!prompt||this.dismissed||!available)return
+    if(!prompt||this.dismissed)return
+    if(!available){this.cover(now);return}
     this.at??=now
+    if(this.covered!==undefined){
+      // Pause only the local reading time, never the room's actual RSVP.
+      this.at+=Math.max(0,now-this.covered)
+      this.covered=undefined
+    }
     if(!this.line){
       const answers:Answer[]=[]
       if(prompt.choices)answers.push({label:prompt.choices[1],action:'room-answer:'+prompt.choices[0],

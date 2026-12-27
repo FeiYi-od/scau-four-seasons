@@ -17,6 +17,7 @@ import {leader} from './party'
 import {canToss} from './disc'
 import {roomOccupancy} from './labels'
 import {MatchHUD} from './match'
+import {canServe} from './festival'
 import {buildDom} from './shell'
 import {MatchControls} from './input'
 import {PassingDialogue,passingPrompt} from './dialogue'
@@ -99,7 +100,9 @@ export class CampusRoom{
     addEventListener('keyup',e=>this.keyboard(e),true)
     const release=()=>{if(this.active){this.pads.reset();this.pads.push()}}
     addEventListener('blur',release)
-    document.addEventListener('visibilitychange',()=>{if(document.hidden)release()})
+    document.addEventListener('visibilitychange',()=>{
+      if(document.hidden){this.dialogue.cover(performance.now());release()}
+    })
     addEventListener('pagehide',()=>{
       if(this.panel)this.close()
       this.link.leave()
@@ -127,6 +130,7 @@ export class CampusRoom{
   private canSignal(){
     const s=this.frame?.lobby?.party
     if(this.panel||!this.hud.availableForInvitation||this.hud.inviting)return false
+    if(s&&canServe(s,s.players.indexOf(this.link.id),this.w.actor.p,this.frame!.tick))return true
     if(s?.kind==='disc')return canToss(s,s.players.indexOf(this.link.id),this.w.actor.p,this.frame!.tick)
     return s?.kind==='bloom'&&s.phase==='live'&&
       !s.called&&s.paused===undefined&&s.players[leader(s)]===this.link.id
@@ -280,6 +284,7 @@ export class CampusRoom{
     if(action==='menu'){this.hud.openRoom();return}
     this.hud.sound.click()
     if(this.lounge.handle(action,this.frame))return
+    if(action==='guide'&&this.active){this.match.help();return}
     if(action==='resume'){this.match.resume();return}
     if(action==='quit'&&this.match.confirm())return
     if(action==='quit-now')action='quit'
@@ -370,7 +375,9 @@ export class CampusRoom{
     if(!this.lounge.quiet&&(o&&!this.frame?.offer&&o.host!==id&&o.format!=='practice'||
        party?.phase==='offer'&&party.key!==prior?.key&&party.players[0]!==id))this.chime('invite',now)
     if(party?.players.includes(id)&&party.key===prior?.key&&
-        (party.phase!==prior.phase||party.stage!==prior.stage||party.carrier!==prior.carrier||party.called&&!prior.called))this.chime('arrival',now)
+        (party.phase!==prior.phase||party.stage!==prior.stage||party.carrier!==prior.carrier||party.called&&!prior.called||
+         party.seating?.mode==='dash'&&prior.seating?.mode!=='dash'||party.flipped!==undefined&&prior.flipped===undefined||
+         party.passed?.[party.players.indexOf(id)]!==prior.passed?.[prior.players.indexOf(id)]))this.chime('arrival',now)
     const former=this.frame?.lobby,wasControlling=this.controlling
     const changedHold=!!this.frame?.missing?.length!==!!f.missing?.length
     const changedPlay=this.frame?.game?.phase!==f.game?.phase||this.frame?.game?.owner!==f.game?.owner
@@ -457,7 +464,7 @@ export class CampusRoom{
     const l=this.link,id=l.id,f=this.frame,linked=l.state==='online'||l.state==='retry'
     const p=this.w.actor.p,now=performance.now()
     const prompt=l.state==='online'&&f&&!this.active?passingPrompt(f,id,p,now<this.previewUntil):undefined
-    const display=!this.panel&&this.hud.availableForInvitation
+    const display=!document.hidden&&!this.panel&&this.hud.availableForInvitation
     const line=this.dialogue.update(prompt,now,display&&!(this.lounge.quiet&&prompt?.invite))
     this.hud.invite(line)
     this.hud.roomShortcut(linked&&f?roomOccupancy(f):'',l.state==='retry',!!prompt?.invite&&!line)

@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {CourtGuide} from '../app/courtGuide'
 import type {CourtInput,RoomActor,Stroke} from './types'
 import {clamp} from '../kernel/math'
 import {paintStick,stickVector} from '../app/display'
@@ -13,6 +14,7 @@ export function toWorld(a:RoomActor,x:number,y:number){
   return a.mode==='football'?{x:s*x/n,z:s*y/n}:{x:s*y/n,z:-s*x/n}
 }
 export class MatchControls{
+  readonly guide=new CourtGuide()
   private keys=new Set<string>()
   private stick={x:0,y:0}
   private gamepad={x:0,y:0,fast:false}
@@ -143,6 +145,7 @@ export class MatchControls{
     const x=k('KeyD','ArrowRight')-k('KeyA','ArrowLeft')+this.stick.x+this.gamepad.x
     const y=k('KeyS','ArrowDown')-k('KeyW','ArrowUp')+this.stick.y+this.gamepad.y
     const move=toWorld(a,x,y)
+    if(key)this.guide.played()
     this.send({op:'play',...move,fast:this.gamepad.fast||this.keys.has('ShiftLeft')||this.keys.has('ShiftRight')||Math.hypot(this.stick.x,this.stick.y)>.83,key,power})
   }
 }

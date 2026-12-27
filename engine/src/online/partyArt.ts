@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 import type {Outing} from './party'
+import {gatherArt} from './gatherArt'
+import {festivalArt} from './festivalArt'
 
 /** Original travel-print motifs. The same small shapes appear on the
  * invitation, the physical waypoints and the stamps on a finished walk. */
@@ -35,8 +37,9 @@ const glider='<g transform="rotate(-17)">'+
   '<path d="M-29 10Q-12 16 12 14" fill="none" stroke="#ffc263" stroke-width="2.5" stroke-linecap="round"/></g>'
 export const discIcon='<svg aria-hidden="true" viewBox="-53 -50 106 100">'+
   '<path d="M-45 1L-10-28M-47 21L-6-14" stroke="#fff6b4" stroke-width="4" stroke-linecap="round"/>'+glider+'</svg>'
-export type Print=Outing|'bird'|'ball'|'takeaway'
+export type Print=Outing|keyof typeof gatherArt|'bird'|'ball'|'takeaway'
 const scenery:Record<Print,string>={
+  ...gatherArt,...festivalArt,
   bird:'<path d="M0 0h156v80H0z" fill="#5691ce"/><circle cx="33" cy="23" r="15" fill="#fff1ad"/>'+
     '<path d="M0 54l55-14 30 4 71-19v55H0z" fill="#11526e"/>'+
     '<path d="M0 58h156v20H0z" fill="#37b394"/><path d="M0 70l90-11m34 0 24 19" stroke="#ffefa5" stroke-width="4"/>'+
@@ -89,4 +92,25 @@ const scenery:Record<Print,string>={
     '<circle cx="13" cy="10" r="5.7" fill="#f57055"/><circle cx="13" cy="24" r="5.7" fill="#fcbe4d"/><circle cx="13" cy="38" r="7" fill="#8afd9f"/></g>'+
     '<path d="M8 5Q34 24 91 4" fill="none" stroke="#143546" stroke-width="2"/><path d="M13 8l5 17 10-13Z" fill="#ff7357"/><path d="M32 12l7 16 8-15ZM65 11l10 13 4-17Z" fill="#f9db6c"/><path d="M49 13l9 14 6-16Z" fill="#227b72"/>'
 }
-export const printArt=(kind:Print)=>'<svg class="outing-print" viewBox="0 0 156 78" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+scenery[kind]+'</svg>'
+// The start card, invitation and score show the same route. On the
+// switchback variant the near gate is left, then the far gate is right.
+const flag=(x:number,y:number,scale:number)=>
+  '<g transform="translate('+x+' '+y+') scale('+scale+')">'+
+  '<path fill="#fff6da" d="M-2 0v-49h4V0z"/><path fill="#fbba35" d="M0-48h26l-7 9 7 10H0z"/>'+
+  '<path fill="#fff2a0" d="M3-45h8v13H3z"/></g>'
+const routes=[
+  scenery.still,
+  '<path fill="#ffbb62" d="M0 0h156v78H0z"/><circle fill="#fff2bb" cx="111" cy="27" r="25"/>'+
+  '<path fill="#eb7151" d="M0 36L68 22l41 19 47-20v57H0Z"/><path fill="#205768" d="M0 53l67-12h89v37H0z"/>'+
+  '<path fill="#fff2b3" d="M0 69l108-27L23 71Zm55 12 62-39-48 39Zm84 0-14-38 22 38Z"/>'+
+  '<g fill="#173842" stroke="#fff3be" stroke-width="3"><path d="M40 22V7m-7 0h14m12 17 9-9"/><circle cx="40" cy="43" r="25"/></g>'+
+  '<path d="M40 25v18l13-8" stroke="#7cf5ae" stroke-width="5" fill="none" stroke-linecap="round"/>'+
+  '<path fill="#fff5c9" d="M67 48h32l-24 4H65zM64 58h20l-37 7zM3 13h14l-6 4H3z"/>',
+  '<path fill="#8bd1d7" d="M0 0h156v78H0z"/><path fill="#fff1c0" d="M96 17q5-7 11-6 10-14 23 1l21 4zM14 31l16-6 28 5Z"/>'+
+  '<path fill="#2c6c78" d="M0 29l27 6 36-8 49 8 44-14v57H0z"/>'+
+  '<path fill="#399779" d="M0 43l156-6v41H0Z"/><path fill="none" d="M49 84Q33 62 95 53T86 37" stroke="#f8e5a6" stroke-width="17"/>'+
+  '<path fill="none" d="M49 84Q33 62 95 53T86 37" stroke="#e66245" stroke-width="13"/>'+
+  flag(88,46,.54)+flag(123,46,.54)+flag(19,69,1)+flag(72,69,1)
+]
+export const printArt=(kind:Print,course?:number)=>'<svg class="outing-print" viewBox="0 0 156 78" preserveAspectRatio="xMidYMid slice" aria-hidden="true">'+
+  (kind==='still'?routes[course??0]:scenery[kind])+'</svg>'

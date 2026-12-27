@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import {outings} from './party'
 import {discIcon} from './partyArt'
+import {festivalKind} from './festival'
+import {festivalIcon} from './festivalArt'
 import {esc,ico} from '../ui/icons'
 import {canJoin,chooseRooms,isTopic,playing,quickSeat,queryRooms,topicNames,topics,type Filter} from './directory'
 import {btn,fill,pictogram} from './labels'
@@ -14,7 +16,7 @@ function row(r:Listing){
   const note=r.locked?'暂停加入':!canJoin(r)?'满员':r.outing?r.seeking?'等人一起玩':'下一局加入':playing(r)?'可观战':r.activity==='offer'?'正在约球':'等朋友'
   const reserved=r.seats-r.online
   return '<button type="button" class="wl-post" data-wl="go-'+esc(r.id)+'"'+(canJoin(r)?'':' disabled')+'>'+
-    (r.outing==='disc'?discIcon:r.outing?ico(r.outing==='bloom'?'flower':r.outing==='fruit'?'leaf':'flag'):kind==='walk'?ico('compass'):pictogram(kind))+
+    (festivalKind(r.outing)?festivalIcon(r.outing):r.outing==='disc'?discIcon:r.outing?ico(r.outing==='bloom'?'flower':r.outing==='fruit'?'leaf':'flag'):kind==='walk'?ico('compass'):pictogram(kind))+
     '<span><strong>'+esc(r.title)+'</strong><small>'+(r.outing?outings[r.outing].title:topicNames[kind])+' · '+note+'</small></span>'+
     '<span>'+r.online+' / '+(r.capacity??6)+(reserved?'<small>留位 '+reserved+'</small>':'')+'</span>'+
     (r.locked?ico('lock'):!canJoin(r)?ico('friends'):ico('more'))+'</button>'
@@ -42,10 +44,19 @@ export class Hall{
   show(visible:boolean){
     if(this.shown===visible)return
     this.shown=visible;this.stop()
+    if(!visible)this.collapse(false)
     if(visible){
       if(this.address()!==this.lastAddress)this.items=[]
       this.query()
     }
+  }
+  collapse(focus=true){
+    const filters=this.get('filters')
+    if(filters.hidden)return false
+    filters.hidden=true
+    this.action('filters').setAttribute('aria-expanded','false')
+    if(focus)this.action('filters').focus({preventScroll:true})
+    return true
   }
   private stop(){
     this.request?.abort()
@@ -79,14 +90,16 @@ export class Hall{
     for(const f of ['all',...topics])this.action('filter-'+f).setAttribute('aria-pressed',String(this.filter===f))
     const list=chooseRooms(this.items,this.filter),available=list.filter(canJoin),target=available.find(quickSeat)
     const waiting=!!this.request&&!this.items.length
+    fill(this.action('filters'),ico('adjust')+(this.filter==='all'?'全部活动':labels[this.filter]))
     this.action('refresh').setAttribute('aria-busy',String(!!this.request))
-    this.get('total').textContent=this.error?'大厅暂不可用':waiting?'寻找房间…':available.length+' 间可加入 · 共 '+list.length+' 间'
-    const hint=this.error||(waiting?'正在查询空位…':'暂时没有'+(this.filter==='all'?'':labels[this.filter])+'公开房')
+    this.get('total').textContent=this.error?'重试':waiting?'寻找房间…':list.length?available.length+' / '+list.length+' 间可加入':'刷新'
+    const hint=this.error||(waiting?'正在查询空位…':this.filter==='all'?'还没有公开房，开一间等同学吧。':'还没有'+labels[this.filter]+'房。')
     const board=this.get('halls')
     fill(board,list.length?list.map(row).join(''):'<div class="wl-empty">'+ico(this.error?'offline':'radio')+'<span>'+esc(hint)+'</span></div>')
     const title=this.filter==='all'?'创建公开房':'创建'+labels[this.filter]+'房'
+    const quick=target&&available.length>1
     fill(this.get('making'),this.error?btn('settings','检查房间服务','wl-secondary'):
-      (target?btn('quick','快速加入','wl-primary'):'')+btn('create-public',title,target?'wl-secondary':'wl-primary'))
+      (quick?btn('quick','快速加入','wl-primary'):'')+btn('create-public',title,list.length?'wl-secondary':'wl-primary'))
   }
   private dial(opening:{listing:string}|{make:Topic}){
     this.stop()
@@ -96,9 +109,18 @@ export class Hall{
   handle(key:string){
     if(!this.shown)return false
     if(key==='refresh'){this.query();return true}
+    if(key==='filters'){
+      if(!this.collapse()){
+        this.get('filters').hidden=false
+        this.action('filters').setAttribute('aria-expanded','true')
+        this.action('filter-'+this.filter).focus({preventScroll:true})
+      }
+      return true
+    }
     if(key.startsWith('filter-')){
       const filter=key.slice(7)
       if(filter==='all'||isTopic(filter))this.filter=filter
+      this.collapse()
       this.get('halls').scrollTop=0
       this.draw();return true
     }

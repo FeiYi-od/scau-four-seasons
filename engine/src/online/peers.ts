@@ -6,6 +6,7 @@ import football from '../../content/packs/campus.football.json' with {type:'json
 import {attire,basePortrait,dyes,isPortraitPatch,looks,resolvePortrait,styles,type Portrait} from '../content/portrait'
 import type {Vec} from '../content/schema'
 import {clamp,look,wave} from '../kernel/math'
+import {perch,sitDown} from './stoolMotion'
 import {discMotion} from './discMotion'
 import type {Party} from './party'
 import {roomDelayMs} from './timeline'
@@ -208,7 +209,9 @@ function placeNames(names:T.Sprite[],camera:T.Camera,ball?:Vec){
   if(play)taken.push(play)
   for(const label of names){
     const rect=zone(label.position,label.scale.x,label.scale.y,camera)
-    if(!rect||taken.some(b=>Math.abs(rect.x-b.x)<rect.w+b.w&&Math.abs(rect.y-b.y)<rect.h+b.h)){
+    // A partial name at the phone edge looks like an incoming message.
+    // Suppress only the label. Keep the companion and tracking pin visible.
+    if(!rect||Math.abs(rect.x)+rect.w>1||Math.abs(rect.y)+rect.h>1||taken.some(b=>Math.abs(rect.x-b.x)<rect.w+b.w&&Math.abs(rect.y-b.y)<rect.h+b.h)){
       label.visible=false
     }else taken.push(rect)
   }
@@ -371,7 +374,7 @@ function visitor(models:Models,compact:boolean,id:string,loan:()=>ReturnType<typ
     root.userData.stature=who.height
     fitted=who
   },
-  update(m:Motion,row:RoomActor,now:number,d:number,slot:number,ridePose?:RidePose,reach?:AvatarFrame['reach']){
+  update(m:Motion,row:RoomActor,now:number,d:number,slot:number,ridePose?:RidePose,reach?:AvatarFrame['reach'],stool?:ReturnType<typeof perch>){
     const who=fitted!
     const sports=row.mode==='badminton'
     const next=sports?'court':who.attire==='authored'?'home':who.attire
@@ -406,7 +409,7 @@ function visitor(models:Models,compact:boolean,id:string,loan:()=>ReturnType<typ
     if(!frame)return
     if(seat)frame.yaw=seat.yaw
     if(reach)frame.reach=reach
-    if(!contacts||!m.cue||row.mode!=='foot'||row.parcel||d>25||!contacts(avatar,frame,m.cue,who.bodyFrame))avatar.update(frame)
+    if(sitDown(stool,frame,root)||!contacts||!m.cue||row.mode!=='foot'||row.parcel||d>25||!contacts(avatar,frame,m.cue,who.bodyFrame))avatar.update(frame)
     if(tool&&sports){
       // Keep the string bed facing the net, independently of wrist roll.
       // In palm space the handle lies on -Y and the strings face -Z.
@@ -658,7 +661,8 @@ export class PeerView{
           if(!peer.body.root.parent)this.layer.add(peer.body.root)
           peer.body.root.visible=true
           const reach=this.relay?discMotion(this.relay,id,m.p,this.relayTick):undefined
-          seatedHead=peer.body.update(m,row,nowMs,d,peer.slot,ridePose,reach)
+          const stool=this.relay?.seating?perch(this.relay,id,this.relayTick):undefined
+          seatedHead=peer.body.update(m,row,nowMs,d,peer.slot,ridePose,reach,stool)
         }
       }
       if(!peer.admitted){spare=false;peer.admitted=true}

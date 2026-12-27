@@ -2,7 +2,10 @@
 import type {Vec} from '../content/schema'
 import {startRelay,leaveRelay,playRelay,toss} from './disc'
 import {RATE,type RoomActor,type Say} from './types'
-import {atStart,beds,bloomRadius,grove,horizontal,leader,lengthM,outings,progress,pulses,radius,
+import {courseOf,courses,gateHalf} from './courses'
+import {festivalKind,rounds} from './festival'
+import {beginFestival,festivalDrop,playFestival,serve} from './festivalGame'
+import {atStart,beds,bloomRadius,grove,horizontal,leader,outings,progress,pulses,radius,
   tagRange,target,trafficLight,validLane,type Party,type PartyInput} from './party'
 
 /** All games read the same on-foot positions as free roaming. There
@@ -22,9 +25,9 @@ export class PartyGame{
     s.phase=phase;s.at=tick;s.until=tick+RATE*seconds;s.ready=[]
     delete s.paused
   }
-  private open(kind:Party['kind'],players:string[],tick:number){
+  private open(kind:Party['kind'],players:string[],tick:number,course?:number){
     this.held=0;this.contacts.clear();this.previous.clear();this.feet=[];this.pauseFeet=undefined
-    this.state={key:++this.serial,kind,phase:'offer',players,ready:[],at:tick,until:tick+65*RATE,
+    this.state={key:++this.serial,kind,...(course!==undefined&&{course}),phase:'offer',players,ready:[],at:tick,until:tick+65*RATE,
       stage:0,score:players.map(()=>0),seed:Math.floor(Math.random()*65536)}
   }
   private end(message=''){
@@ -42,12 +45,16 @@ export class PartyGame{
       // shrink together; a joining visitor can never take over a score.
       const i=s.players.indexOf(id),before=s.players[leader(s)],rank=s.score[i]
       s.players.splice(i,1);s.score.splice(i,1)
-      s.back?.splice(i,1);s.outside?.splice(i,1)
+      s.back?.splice(i,1);s.outside?.splice(i,1);s.passed?.splice(i,1)
       this.feet.splice(i,1);this.pauseFeet?.splice(i,1)
       this.previous.delete(id);this.held=0
       if(s.kind==='bloom'&&s.players[leader(s)]!==before)delete s.called
       if(s.kind==='still'&&rank)s.score=s.score.map(k=>k>rank?k-1:k)
-      if(s.kind==='disc')leaveRelay(s,i,s.paused??Math.max(this.lastTick,s.at))
+      if(festivalKind(s.kind)){
+        festivalDrop(s,i,s.paused??Math.max(this.lastTick,s.at))
+        if(s.kind==='chairs'&&s.stage>=rounds)this.phase(s,'over',this.lastTick,35)
+      }
+      else if(s.kind==='disc')leaveRelay(s,i,s.paused??Math.max(this.lastTick,s.at))
       else if(s.carrier!==undefined){
         if(s.carrier===i)s.carrier=i%s.players.length
         else if(s.carrier>i)s.carrier--
@@ -58,7 +65,7 @@ export class PartyGame{
   handle(id:string,v:PartyInput,tick:number){
     const s=this.state
     if(v.act==='ask'){
-      if(!s)this.open(v.kind,[id],tick)
+      if(!s)this.open(v.kind,[id],tick,v.course)
       return
     }
     if(!s||v.key!==s.key)return
@@ -72,11 +79,18 @@ export class PartyGame{
     }
     if(!this.playing(id))return
     if(v.act==='here'&&s.phase==='gather'&&atStart(a,s)&&!s.ready.includes(id))s.ready.push(id)
+    if(v.act==='serve'&&s.phase==='live'&&v.stage===s.stage){
+      serve(s,a,tick)
+      if(tick>=s.until)this.phase(s,'over',tick,35)
+    }
     if(v.act==='toss'&&s.kind==='disc'&&s.phase==='live')toss(s,a,v.turn,tick)
     if(v.act==='signal'&&s.phase==='live'&&s.kind==='bloom'&&v.stage===s.stage&&s.players[leader(s)]===id)s.called=true
     if(v.act==='again'&&s.phase==='over'&&!s.ready.includes(id)){
       s.ready.push(id)
-      if(s.ready.length===s.players.length)this.open(s.kind,[...s.players.slice(1),s.players[0]],tick)
+      if(s.ready.length===s.players.length){
+        const course=s.course===undefined?undefined:(s.course+1)%courses.length
+        this.open(s.kind,[...s.players.slice(1),s.players[0]],tick,course)
+      }
     }
   }
   /** Freeze relative deadlines once, without sending a new deadline each tick. */
@@ -92,8 +106,9 @@ export class PartyGame{
     if(s.paused!==undefined){
       const gap=tick-s.paused
       s.until+=gap;s.at+=gap
-      if(s.next)s.next+=gap
+      if(s.next!==undefined)s.next+=gap
       if(s.safe)s.safe+=gap
+      if(s.flipped!==undefined)s.flipped+=gap
       if(s.relay){
         s.relay.readyAt+=gap
         if(s.relay.shot){s.relay.shot.start+=gap;s.relay.shot.end+=gap}
@@ -103,8 +118,8 @@ export class PartyGame{
         // A pause is not a green light. Do not let a runner win just by
         // sprinting while the other participant is reconnecting.
         for(const [i,p] of this.pauseFeet.entries()){
-          const at=progress(p),now=progress(this.people.get(s.players[i])!.p)
-          if(!s.score[i]&&s.back[i]===null&&now>at+.45)s.back[i]=Math.max(0,Math.min(lengthM*10,Math.round(10*at)))
+          const at=progress(p,s),now=progress(this.people.get(s.players[i])!.p,s)
+          if(!s.score[i]&&s.back[i]===null&&now>at+.45)s.back[i]=Math.max(0,Math.min(courseOf(s).length*10,Math.round(10*at)))
         }
         this.pauseFeet=undefined
       }
@@ -144,8 +159,10 @@ export class PartyGame{
         s.carrier=s.seed%crew.length;s.safe=tick+RATE;s.next=tick+pulses[0]*RATE
         s.outside=crew.map(()=>0)
       }else if(s.kind==='still'){
-        s.next=tick+RATE*2;s.back=crew.map(()=>null)
-      }
+        const c=courseOf(s)
+        s.next=tick+Math.round(RATE*(s.course===1?1.2:2));s.back=crew.map(()=>null)
+        if(c.gates.length)s.passed=crew.map(()=>0)
+      }else beginFestival(s,tick)
     }
     // Campus poses are trusted for ordinary roaming. Discontinuities from
     // travel, loading a save or boarding a vehicle cannot win a round.
@@ -161,7 +178,8 @@ export class PartyGame{
     if(s.kind==='disc')playRelay(s,crew,tick)
     else if(s.kind==='bloom')this.bloom(s,crew,tick)
     else if(s.kind==='fruit')this.fruit(s,crew,tick)
-    else this.still(s,crew,tick)
+    else if(s.kind==='still')this.still(s,crew,tick)
+    else playFestival(s,crew,tick)
     if(tick>=s.until)this.phase(s,'over',tick,35)
   }
   private bloom(s:Party,crew:RoomActor[],tick:number){
@@ -218,17 +236,18 @@ export class PartyGame{
     s.until=tick+pulses.slice(s.stage).reduce((a,b)=>a+b)*RATE
   }
   private still(s:Party,crew:RoomActor[],tick:number){
+    const c=courseOf(s)
     if(tick>=s.next!){
       s.stage++
       const light=trafficLight(s)
       if(light==='stop')this.feet=crew.map(a=>[...a.p])
-      const jitter=((s.seed>>(s.stage%10))%9)/7
-      s.next=tick+Math.round(RATE*(light==='go'?1.6+jitter:light==='slow'?.92:1.3+jitter))
+      const jitter=((s.seed>>(s.stage%10))%9)/7*c.jitter
+      s.next=tick+Math.round(RATE*(light==='go'?c.green+jitter:light==='slow'?c.yellow:c.red+jitter))
     }
     const red=trafficLight(s)==='stop'
     for(const [i,a] of crew.entries()){
       if(s.score[i])continue
-      const x=progress(a.p),lane=validLane(a.p),back=s.back![i]
+      const x=progress(a.p,s),lane=validLane(a.p,s),back=s.back![i]
       if(back!==null){
         if(lane&&x<=back/10+.26){
           s.back![i]=null
@@ -237,11 +256,17 @@ export class PartyGame{
         continue
       }
       if(!lane||red&&horizontal(a.p,this.feet[i])>.45){
-        const at=red?progress(this.feet[i]):x
-        s.back![i]=Math.min(lengthM-1,Math.max(0,Math.floor(at)-1))*10
+        const at=red?progress(this.feet[i],s):x
+        s.back![i]=Math.min(c.length-1,Math.max(0,Math.floor(at)-c.penalty))*10
         continue
       }
-      if(!red&&x>=lengthM){
+      const gate=c.gates[s.passed?.[i]??0]
+      if(!red&&gate&&x>=gate.x){
+        if(Math.abs(a.p[2]-c.point[2]-gate.z)<=gateHalf)s.passed![i]++
+        else s.back![i]=(gate.x-2)*10
+        continue
+      }
+      if(!red&&x>=c.length){
         s.score[i]=s.score.filter(Boolean).length+1
         s.until=Math.min(s.until,tick+8*RATE)
       }

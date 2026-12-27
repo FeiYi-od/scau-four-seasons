@@ -28,7 +28,6 @@
 }
 #wl-panel .wl-page{margin:0;animation-duration:.18s}
 #wl-panel .wl-page :is(h1,h2){color:var(--paper);font-size:clamp(30px,2.83vw,52px);font-weight:720;letter-spacing:.035em;line-height:1.28}
-#wl-panel .wl-page h1{font-size:clamp(39px,4.2vw,68px);font-weight:780}
 #wl-panel .wl-nav{display:grid;gap:0;margin-top:clamp(13px,2.3vh,28px)}
 #wl-panel .wl-option{
   width:100%;justify-content:flex-start;min-height:clamp(53px,7.3vh,72px);gap:.85em;
@@ -52,23 +51,35 @@
 #wl-panel:not([data-page=student]) .wl-foot button{padding-inline:0;color:#d1dce0;font-size:max(13px,.92em);font-weight:490}
 #wl-panel .wl-foot .wl-text:hover{color:var(--pale)}
 #wl-panel:not([data-page=student]) .wl-key-guide{display:none}
-#wl-panel:not([data-page=student]) #wl-error{
-  inset:auto 0 0;transform:none;max-width:none;box-shadow:0 4px 14px #0002;
-  border:0;background:#071920fa;color:var(--pale);padding:.8em
-}
 .wl-shade{position:absolute;inset:0;z-index:-1;pointer-events:none}
-#wl-room-name .wl-meta button{margin-left:1em}
-#wl-room-name .wl-meta h2{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-#wl-panel:is([data-page=games],[data-page=crew],[data-page=rules],[data-page=bird],[data-page=ball]) .wl-head{display:none}
+#wl-panel[data-page=rules] .wl-head,#wl-panel[data-tray] .wl-head{display:none}
+#wl-panel[data-tray]:is([data-page=home],[data-page=join],[data-page=room],[data-page=crew]) .wl-head{
+  grid-area:3/1;display:flex;height:auto;min-height:44px;gap:.75em
+}
+#wl-panel[data-tray] .wl-head .wl-text{color:var(--quiet);font-size:max(13px,.92em);padding:0;min-height:44px}
+#wl-panel[data-tray] .wl-head #wl-state{letter-spacing:.02em}
+#wl-panel[data-tray] .wl-head #wl-state button{font-size:inherit}
+#wl-panel[data-page=crew] #wl-state{display:none}
+#wl-panel[data-tray] .wl-head button:hover{color:var(--pale)}
+#wl-panel[data-tray] .wl-head svg{color:var(--accent)}
 /* One header, one row of three illustrations. The existing back button
  * stays in the header row, outside the scrolling portion of the sheet. */
 .wl-games-head{display:none}
-#wl-panel[data-page=games] .wl-games-head{
-  display:flex;align-items:center;grid-area:1/1;min-height:44px;margin-inline-end:6.4em
+#wl-panel[data-tray] .wl-games-head{
+  display:flex;align-items:center;grid-area:1/1;min-height:44px;margin-inline-end:6.45em;min-width:0
 }
-#wl-panel[data-page=games] .wl-foot{grid-area:1/1;justify-self:end;align-self:center;min-height:44px}
-#wl-panel[data-page=games] .wl-back{min-height:44px}
-#wl-panel[data-page=games] #wl-content{grid-column:1;padding-block:2px .72em}
+#wl-panel[data-tray] .wl-foot{grid-area:1/1;justify-self:end;align-self:center;min-height:44px}
+#wl-panel[data-tray] .wl-back{min-height:44px}
+#wl-panel[data-tray] #wl-content{grid-column:1;padding-block:2px .72em}
+#wl-panel[data-tray] #wl-title{
+  font-size:clamp(22px,2.1vw,35px);line-height:1.3;letter-spacing:.04em;
+  white-space:nowrap;overflow:hidden;text-overflow:ellipsis
+}
+#wl-panel[data-page=home] #wl-title{font-size:clamp(27px,2.65vw,46px);transform:skewX(-7deg);padding-inline:.1em}
+#wl-panel:not([data-page=student]) #wl-error{
+  position:static;grid-area:4/1;max-width:100%;min-width:0;transform:none;
+  background:none;box-shadow:none;padding:.46em 0;line-height:1.5;color:var(--pale)
+}
 #wl-panel .wl-games-head:has(#wl-shelves:not([hidden])) h2{display:none}
 #wl-shelves{display:flex;gap:clamp(16px,1.55vw,26px);align-items:center}
 #wl-panel #wl-shelves button{
@@ -80,34 +91,35 @@
 #wl-shelves [aria-pressed=true]:after{
   content:"";position:absolute;inset:auto 5% 0;height:3px;transform:skew(-22deg);background:var(--accent)
 }
-#wl-panel .wl-page[data-sheet=games] .wl-nav{margin-top:clamp(10px,1.55vh,22px)}
-#wl-outings,#wl-campus{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,.86vw,14px)}
-#wl-panel :is(#wl-outings,#wl-campus) .wl-option{
+#wl-panel :is(.wl-page[data-sheet=games] .wl-nav,.wl-nav.wl-prints){margin-top:clamp(10px,1.55vh,22px)}
+#wl-panel .wl-prints{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(8px,.86vw,14px)}
+#wl-panel .wl-prints .wl-option{
   flex-direction:column;justify-content:flex-start;align-items:center;gap:0;min-height:44px;
   padding:0;font-size:clamp(14px,1.3vw,22px);border-radius:5px;box-shadow:none
 }
-#wl-panel :is(#wl-outings,#wl-campus) .wl-option:not(.current){background:none}
-#wl-panel :is(#wl-outings,#wl-campus) .wl-option strong{letter-spacing:0;line-height:1.35;margin:10px 0}
-#wl-panel :is(#wl-outings,#wl-campus) .wl-option small{display:none}
-#wl-panel :is(#wl-outings,#wl-campus) .wl-option .outing-print{
+#wl-panel .wl-prints .wl-option:not(.current){background:none}
+#wl-panel .wl-prints .wl-option strong{letter-spacing:0;line-height:1.35;margin:10px 0}
+#wl-panel .wl-prints .wl-option small{display:none}
+#wl-panel .wl-prints .wl-option .outing-print{
   width:100%;height:auto;aspect-ratio:2;flex:none;border-radius:5px
 }
-#wl-panel :is(#wl-outings,#wl-campus) .wl-option.current .outing-print{border-radius:5px 5px 0 0}
+#wl-panel .wl-prints .wl-option.current .outing-print{border-radius:5px 5px 0 0}
+#wl-room-options [data-wl=crew] strong{display:flex;align-items:baseline;gap:.36em}
+#wl-room-options [data-wl=crew] strong:after{content:attr(data-count);font-size:.81em;font-weight:520}
+#wl-room-options.one .wl-option{grid-column:1/-1}
+#wl-panel #wl-room-options.one svg{display:none}
+#wl-panel .wl-prints .wl-option:disabled{opacity:.62}
+#wl-panel .wl-prints .wl-option:focus-visible{outline-offset:1px}
 /* A hand-off has a recipient and real actions. Give it its own line. */
-#wl-campus:has(.wl-op){grid-template-columns:repeat(2,minmax(0,1fr))}
+.wl-prints:has(.wl-op){grid-template-columns:repeat(2,minmax(0,1fr))}
 #wl-errand:has(.wl-op){grid-column:1/-1}
-#wl-panel #wl-campus:has(.wl-op) .wl-option .outing-print{max-width:130px}
+#wl-panel .wl-prints:has(.wl-op) .wl-option .outing-print{max-width:130px}
 @media(orientation:landscape){
-  #wl-glass:has([data-page=games]){--rail:clamp(264px,36vw,580px)}
+  #wl-glass:has([data-page=games],[data-page=home],[data-page=room]){--rail:clamp(264px,36vw,580px)}
 }
 @media(orientation:landscape) and (max-width:665px){
-  #wl-outings,#wl-campus{gap:6px}
-  #wl-panel :is(#wl-outings,#wl-campus) .wl-option{font-size:13px}
-}
-@media(orientation:portrait) and (max-width:840px){
-  #wl-glass:has([data-page=games]):before{
-    background:linear-gradient(0deg,#04151bfe,#051924eb 15%,#06212ac7 25%,#10252b50 40%,transparent 62%)
-  }
+  #wl-panel .wl-prints{gap:6px}
+  #wl-panel .wl-prints .wl-option{font-size:13px}
 }
 #wl-panel .wl-op{display:flex;align-items:center;gap:.75em;min-height:54px;margin-top:.48em}
 #wl-panel .wl-op div{flex:1}
@@ -190,8 +202,7 @@
 #wl-panel .wl-post:disabled{opacity:.71}
 #wl-making{margin-top:var(--spacing);gap:.75em}
 #wl-making button{flex:1}
-#wl-panel .wl-caption{font-size:.91em;margin-top:1em}
-.wl-empty{display:flex;gap:1.1em;justify-content:center;align-items:center;min-height:13vh;background:#09192485}
+.wl-empty{display:flex;gap:.7em;align-items:center;min-height:clamp(46px,7.2vh,80px);color:var(--quiet);line-height:1.6}
 .wl-empty svg{color:var(--accent)}
 
 
@@ -203,8 +214,15 @@
     max-height:calc(100% - max(6vh,env(safe-area-inset-top)) - max(12px,env(safe-area-inset-bottom)))
   }
   #wl-glass:has([data-page=connection],[data-page=share],[data-page=crew],[data-page=public],[data-page=manage]){--rail:100%}
-  #wl-glass:has([data-page=connection],[data-page=share],[data-page=crew],[data-page=public],[data-page=manage]):before{
-    background:linear-gradient(0deg,#04151bfe,#071d29eb 55%,#0a2330ba 75%,transparent)
+  /* Follow the actual sheet height. A two-person result should leave as
+   * much of the pitch and the other player in view as a short invitation. */
+  #wl-glass:has(#wl-panel:not([data-page=student])):before{content:none}
+  #wl-panel:not([data-page=student]):before{
+    --fade:clamp(116px,21vh,190px);
+    content:"";position:absolute;z-index:-1;pointer-events:none;left:calc(50% - 50vw);width:100vw;
+    top:calc(-1 * var(--fade));bottom:calc(-1 * max(12px,env(safe-area-inset-bottom)) - 2px);
+    background:linear-gradient(180deg,transparent,#09243238 calc(.36 * var(--fade)),
+      #071d29c7 var(--fade),#061924ed calc(var(--fade) + 7em),#04151bfc)
   }
   #wl-panel .wl-option{min-height:clamp(47px,6.7vh,66px);font-size:16px;gap:.65em}
   #wl-panel #wl-filters button{padding-inline:.25em}
@@ -231,10 +249,9 @@
   #wl-panel .wl-form strong{font-size:15px}
   #wl-panel .wl-form label{margin-bottom:6px}
   #wl-panel .wl-form{gap:7px}
-  #wl-panel .wl-caption{display:none}
   #wl-panel #wl-filters{margin-top:4px}
   #wl-panel #wl-filters button{min-height:36px}
-  #wl-halls{max-height:max(62px,calc(100vh - 283px))}
+  #wl-halls{max-height:max(62px,calc(100vh - 175px))}
   #wl-panel .wl-post{min-height:52px;padding-block:3px}
   #wl-panel #wl-making button{min-height:40px}
   #wl-panel #wl-making{margin-top:6px}
@@ -247,7 +264,7 @@
 @media(orientation:landscape) and (max-height:369px){
   #wl-panel .wl-page[data-sheet=games] .wl-op{min-height:42px;margin-top:3px}
   #wl-panel .wl-page[data-sheet=games] .wl-op small{display:none}
-  #wl-panel .wl-page[data-sheet=games] .wl-nav{margin-top:4px}
+  #wl-panel :is(.wl-page[data-sheet=games] .wl-nav,.wl-nav.wl-prints){margin-top:4px}
 }
 @media (max-width:374px){
   #wl-panel .wl-option{font-size:14px;gap:.55em}
@@ -276,4 +293,36 @@
   #wl-panel[data-page=crew] .wl-nav{grid-template-columns:minmax(0,2fr) minmax(0,3fr);gap:.3em}
   #wl-panel[data-page=crew] .wl-nav .wl-option{padding-inline:.55em;gap:.38em}
   #wl-panel[data-page=crew] .wl-nav .wl-option svg:last-child{display:none}
+}
+
+#wl-panel #wl-hall-tools{margin:0;border-bottom:1px solid var(--rule)}
+#wl-panel #wl-hall-tools button{padding:0;min-height:44px;font-size:max(13px,1em)}
+#wl-panel #wl-hall-tools [data-wl=filters]{color:var(--pale)}
+#wl-panel #wl-hall-tools [data-wl=refresh]{color:var(--quiet)}
+#wl-panel #wl-filters{margin:0}
+#wl-panel #wl-filters button{min-height:44px}
+#wl-panel #wl-share-view .wl-form{gap:.66em}
+#wl-panel #wl-qr[hidden]+.wl-form{width:100%;max-width:100%}
+#wl-panel #wl-share-view strong{font-size:1.05em;color:var(--pale)}
+#wl-panel #wl-share-view .wl-text{font-size:.96em;min-height:44px}
+#wl-panel #wl-manual label{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+#wl-panel #wl-received:empty{display:none}
+#wl-panel #wl-controls .wl-nav{margin-bottom:.4em}
+#wl-panel #wl-topics{padding-bottom:.6em}
+#wl-panel #wl-topics p{margin:.3em 0 0}
+#wl-panel #wl-topics button{min-width:0}
+@media (orientation:landscape) and (max-height:590px){
+  #wl-panel[data-page=home] #wl-title{font-size:24px}
+  #wl-panel[data-page=join] .wl-form{margin-top:.2em}
+  #wl-panel[data-tray] #wl-content{padding-bottom:.3em}
+}
+
+#wl-panel .outing-title [data-wl=course]{
+  min-height:44px;padding:0;font-size:max(.94em,13px);color:var(--pale);margin-top:-.48em
+}
+#wl-panel .outing-title [data-wl=course] svg{width:1.16em}
+#wl-panel #wl-shelves{gap:clamp(10px,1.5vw,25px)}
+@media(max-width:660px){
+  #wl-panel #wl-shelves button{font-size:18px;min-width:44px}
+  #wl-panel[data-page=games] .wl-games-head{margin-inline-end:5.4em}
 }

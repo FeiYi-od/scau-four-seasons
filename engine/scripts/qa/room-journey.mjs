@@ -20,7 +20,7 @@ async function sample(page,key=-1,axes=[0,0,0,0]){
   },{key,axes})
 }
 async function peer(url,world,invite,i){
-  const ws=new WebSocket(url.replace('http:','ws:')+'room',{origin:new URL(url).origin})
+  const ws=new WebSocket(new URL('/room',url).href.replace(/^http/,'ws'),{origin:new URL(url).origin})
   await once(ws,'open')
   const next=once(ws,'message')
   ws.send(JSON.stringify({type:'hello',v:1,world,invite}))
@@ -261,10 +261,13 @@ export async function conversation({a,url,openPage,openRoom,click,shot,wait,stat
   }
   await line(b).waitFor({state:'hidden',timeout:11500})
   await wait(b,'!!f?.offer&&!g&&!x.visible')
-  await wakeControls(b,true)
   const menu=b.locator('#quick [data-action=room].waiting-invite')
   await menu.waitFor({state:'visible',timeout:1800})
   await shot(b,'34-timeout')
+  assert.ok(await menu.evaluate(el=>{
+    const r=el.getBoundingClientRect()
+    return Number(getComputedStyle(el.parentElement).opacity)>.9&&el.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2))
+  }),'an unread invitation remains reachable with the rest of the HUD idle')
   await menu.tap();await wait(b,'x.visible')
   await click(b,'accept')
   await wait(a,'x.match&&g?.phase==="ready"',32000)

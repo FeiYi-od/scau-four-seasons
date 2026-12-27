@@ -4,6 +4,8 @@ import type {View} from '../view/scene'
 import type {Assets} from '../app/assets'
 import type {Vec} from '../content/schema'
 import {shuttlecock,mat,posts,net} from '../view/badmintonKit'
+import type {AvatarFrame} from '../view/avatar'
+import {perch,sitDown} from './stoolMotion'
 import {discMotion} from './discMotion'
 import {RATE} from './types'
 import {palmOffset} from '../view/avatar/palms'
@@ -91,6 +93,12 @@ export class RoomStage{
   get reach(){
     const s=this.peers.relay
     if(s&&!this.view.phone)return discMotion(s,this.self,this.view.w.actor.p,this.flightTick)
+  }
+  get rest(){
+    const s=this.peers.relay
+    if(!s?.seating||this.view.phone||this.view.eyeView)return
+    const slot=perch(s,this.self,this.flightTick)
+    if(slot)return (frame:AvatarFrame,root:T.Object3D,offset?:number,size?:number)=>sitDown(slot,frame,root,offset,size)
   }
   private tracking=false
   private spectator=false
@@ -189,7 +197,7 @@ export class RoomStage{
     }
     const party=f.lobby?.party
     this.peers.hideLabels=party&&party.phase!=='offer'&&party.phase!=='over'&&party.players.includes(id)?party.players:undefined
-    this.peers.relay=party?.kind==='disc'&&party.phase==='live'&&this.peers.hideLabels?party:undefined
+    this.peers.relay=party&&['disc','milk','cook','chairs'].includes(party.kind)&&party.phase==='live'&&this.peers.hideLabels?party:undefined
     this.peers.push(people,at,joining)
     if(this.local)this.anchor.push(this.local,at)
     if(g){

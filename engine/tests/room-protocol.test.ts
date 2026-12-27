@@ -307,3 +307,42 @@ test('party / disc support is negotiated separately and an older room visitor ca
   }
   assert.fail('a party-only client cannot start a disc relay')
 })
+
+test('party / new courses are opt-in and a disc-only visitor keeps walking',timeout,async t=>{
+  const open=await fixture(t,false)
+  const a=await open(hello)
+  assert.equal(a.reply.festival,1)
+  a.send({type:'stream',v:2,parties:1,disc:1,festival:1})
+  const guest=await open({type:'hello',v:1,world,invite:a.reply.invite})
+  const visitor=await open({...hello,invite:a.reply.invite})
+  visitor.send({type:'stream',v:2,parties:1,disc:1})
+  const position={op:'pose',p:[97,.1,467],speed:0,yaw:0,mode:'foot'}
+  const until=async(check:(f:RoomFrame)=>boolean)=>{
+    for(let i=0;i<42;i++){
+      const raw=(await guest.read()).frame
+      assert.ok(validFrame(raw))
+      assert.equal(raw.lobby?.party,undefined)
+      assert.equal(raw.lobby?.disc,undefined)
+      if(check(raw))return raw
+    }
+    assert.fail('missing negotiated frame')
+  }
+  for(const p of [visitor,a])p.send({type:'input',seq:1,input:position})
+  a.send({type:'input',seq:2,input:{op:'party',act:'ask',kind:'still',course:2}})
+  const offered=await until(f=>!!f.lobby?.festival)
+  const scene=roomView(offered,true,true)!.lobby!.party!
+  assert.equal(scene.course,2)
+  assert.equal(roomView(offered,true),undefined)
+  visitor.send({type:'input',seq:2,input:{op:'party',act:'join',key:scene.key}})
+  visitor.send({type:'input',seq:3,input:{...position,p:[103,.1,467]}})
+  const moved=await until(f=>f.actors.some(p=>p.id===visitor.reply.id&&p.p[0]===103))
+  assert.deepEqual(moved.lobby!.festival!.players,[a.reply.id])
+  a.send({type:'input',seq:3,input:{op:'party',act:'drop',key:scene.key}})
+  await until(f=>!f.lobby?.festival)
+  visitor.send({type:'input',seq:4,input:{op:'party',act:'ask',kind:'milk'}})
+  for(let i=0;i<40;i++){
+    const response=await visitor.read()
+    if(response.code){assert.equal(response.code,'input');return}
+  }
+  assert.fail('a disc-only client cannot start a milk delivery')
+})

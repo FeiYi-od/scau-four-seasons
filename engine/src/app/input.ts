@@ -365,6 +365,10 @@ export class Controls{
         if(!e.repeat)this.onAction(e.shiftKey?'skin:previous':'skin:next')
         return
       }
+      if(e.code==='KeyH'&&this.active&&document.querySelector('#ws-pitch:not([hidden]) [data-action=pitch-guide]')){
+        if(!e.repeat)this.onAction('pitch-guide')
+        e.preventDefault();return
+      }
       if(e.code==='Escape'||e.code==='KeyP'||e.code==='KeyM'||e.code==='KeyH'){
         if(!e.repeat)this.onAction(e.code==='Escape'?'escape':e.code==='KeyM'?'map':e.code==='KeyH'?'help':'phone')
         e.preventDefault();return
@@ -855,7 +859,10 @@ export class Controls{
     if(!c?.available||!c.play&&!c.training)return
     const aim=this.aimFor(op)
     this.passBuffer=undefined
-    if(c.kick)this.w.request({type:'football',op,power,...aim})
+    if(c.kick){
+      this.footballKeys.guide.played()
+      this.w.request({type:'football',op,power,...aim})
+    }
     else if(c.distance<6)this.passBuffer={until:this.w.state.tick+24,op,power,field:c.field,pad,...aim}
   }
   soccer(intent:string){
@@ -1058,6 +1065,7 @@ export class Controls{
       else if(c.kick){
         this.passBuffer=undefined
         const {op,power,heading,corner}=b
+        this.footballKeys.guide.played()
         this.w.request({type:'football',op,power,heading,corner})
       }
     }

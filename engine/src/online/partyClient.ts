@@ -1,11 +1,13 @@
 // SPDX-License-Identifier: MIT
 import type {World} from '../kernel/world'
 import type {View} from '../view/scene'
+import {courses} from './courses'
 import {canToss} from './disc'
+import {canServe} from './festival'
 import type {CampusLink} from './link'
 import type {RoomPanel} from './panel'
 import type {RoomFrame} from './types'
-import {atStart,isOuting,leader,outings,startingSpot,type Outing,type PartyInput} from './party'
+import {atStart,isOuting,leader,outingInfo,startingSpot,type Outing,type PartyInput} from './party'
 
 export function beforeWalk(w:World,frame:RoomFrame,id:string){
   const a=w.actor,s=w.state,q=s.social
@@ -20,7 +22,7 @@ export function beforeWalk(w:World,frame:RoomFrame,id:string){
  * local invitation/acceptance authorizes one visit to a local start mark.
  * Do not repeat that visit on a reconnect or after someone moves away. */
 export class PartyTrip{
-  private ticket?:{kind:Outing;key?:number;previous?:number;until:number}
+  private ticket?:{kind:Outing;course?:number;key?:number;previous?:number;until:number}
   private arrive?:{key:number;after:number;last:number}
   constructor(private link:CampusLink,private panel:RoomPanel,private w:World,private view:View,
     private close:()=>void,private check:()=>boolean,private note:(s:string)=>void){}
@@ -49,12 +51,15 @@ export class PartyTrip{
     if(s&&key==='party-signal'){
       if(s.kind==='disc'&&canToss(s,s.players.indexOf(id),this.w.actor.p,f.tick))
         this.link.send({op:'party',act:'toss',key:s.key,turn:s.relay!.turn})
+      else if(canServe(s,s.players.indexOf(id),this.w.actor.p,f.tick))
+        this.link.send({op:'party',act:'serve',key:s.key,stage:s.stage})
       else if(s.kind==='bloom'&&s.phase==='live'&&s.players[leader(s)]===id&&!s.called)
         this.link.send({op:'party',act:'signal',key:s.key,stage:s.stage})
       return true
     }
     let msg:PartyInput
-    if(ask&&!s&&!f.offer&&!f.game)msg={op:'party',act:'ask',kind}
+    const course=kind==='still'?this.panel.previewCourse:undefined
+    if(ask&&!s&&!f.offer&&!f.game)msg={op:'party',act:'ask',kind,...(course!==undefined&&{course})}
     else if(key==='party-join'&&s?.phase==='offer')msg={op:'party',act:'join',key:s.key}
     else if(key==='party-again'&&s?.phase==='over')msg={op:'party',act:'again',key:s.key}
     else return true
@@ -62,7 +67,8 @@ export class PartyTrip{
     const reason=beforeWalk(this.w,f,id)
     if(reason){this.note(reason);return true}
     if(!this.link.send(msg)){this.note('连接不稳，稍后再试。');return true}
-    this.ticket={kind,until:performance.now()+96000,
+    const agreed=msg.act==='ask'?msg.course:msg.act==='again'&&s?.course!==undefined?(s.course+1)%courses.length:s?.course
+    this.ticket={kind,course:agreed,until:performance.now()+96000,
       ...(msg.act==='again'?{previous:msg.key}:msg.act==='join'?{key:msg.key}:{})}
     this.arrive=undefined
     // When alone keep the invite action within reach.
@@ -73,10 +79,10 @@ export class PartyTrip{
     const s=f.lobby?.party,id=this.link.id,t=this.ticket
     if(this.panel.tracked&&!f.actors.some(a=>a.id===this.panel.tracked&&!a.bot&&a.team==null))this.panel.tracked=undefined
     if(!s||!s.players.includes(id)||s.paused!==undefined||!this.link.parties)return
-    if(t&&t.kind===s.kind&&s.key!==t.previous&&t.key===undefined)t.key=s.key
+    if(t&&t.kind===s.kind&&t.course===s.course&&s.key!==t.previous&&t.key===undefined)t.key=s.key
     if(s.phase!=='gather'||s.ready.includes(id)||document.hidden)return
     const index=s.players.indexOf(id)
-    if(t&&t.kind===s.kind&&t.key===s.key&&now<t.until){
+    if(t&&t.kind===s.kind&&t.course===s.course&&t.key===s.key&&now<t.until){
       if(this.view.journey.pending||this.view.transit?.active)return
       const reason=beforeWalk(this.w,f,id)
       this.ticket=undefined
@@ -85,11 +91,11 @@ export class PartyTrip{
         if(reason)this.note(reason)
         return
       }
-      const spot=startingSpot(s.kind,index,s.players.length),phys=this.w.physics
+      const spot=startingSpot(s.kind,index,s.players.length,s.course),phys=this.w.physics
       phys.ensure(spot.p)
       const ground=phys.support(spot.p,.38,.48)
       if(ground)spot.p[1]=ground.y+.016
-      if(!ground||!phys.canStand(spot.p)||!this.w.defs.get(outings[s.kind].id)?.anchor?.travel){
+      if(!ground||!phys.canStand(spot.p)||!this.w.defs.get(outingInfo(s.kind,s.course).id)?.anchor?.travel){
         this.link.send({op:'party',act:'drop',key:s.key})
         this.note('集合点暂时到不了。')
         return

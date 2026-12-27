@@ -12,6 +12,7 @@ const script=await build({stdin:{contents:`
 import {buildDom} from './src/online/shell'
 import {RoomPanel} from './src/online/panel'
 import {MatchHUD} from './src/online/match'
+import {MatchControls} from './src/online/input'
 import {CampusLink} from './src/online/link'
 import {localStudent,renameStudent} from './src/app/studentProfile'
 const root=buildDom(),link=new CampusLink('offline.sample')
@@ -37,7 +38,8 @@ window.six=(count)=>{
 window.scoreboard=(phase)=>{
   panel.hide()
   const touch=root.classList.contains('touch')
-  const hud=new MatchHUD(root,{reset(){},push(){}},touch)
+  const controls=new MatchControls(root.querySelector('#wl-move'),root.querySelector('#wl-shots'),()=>undefined,()=>{})
+  const hud=new MatchHUD(root,controls,touch)
   const game={sport:'badminton',phase,owner:'p2',players:['p1','p2'],score:[3,2],hits:12,velocity:[0,0,0],hint:'测试'}
   const actors=['刚刚下课的树木园园长','刚刚下课的树木园园长·2'].map((name,team)=>({id:'p'+(team+1),team,name}))
   hud.show(true,false,game)

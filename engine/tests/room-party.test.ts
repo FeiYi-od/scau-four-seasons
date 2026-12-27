@@ -11,8 +11,13 @@ import {RATE,type RoomFrame,type RoomInput} from '../src/online/types'
 import {stops} from '../src/online/venues'
 import {expandDelta} from '../src/online/stream'
 import {catchZone,discGoal,discLane,nearDisc} from '../src/online/disc'
+import type {AvatarFrame} from '../src/view/avatar'
+import {perch,sitDown} from '../src/online/stoolMotion'
 import {discMotion} from '../src/online/discMotion'
 import {partyShelf} from '../src/online/partySheet'
+import {chairs,flipTicks,heat,line,menu,milkStops,supplies,wok} from '../src/online/festival'
+import {courseOf,courses,nextMark,racePoint} from '../src/online/courses'
+import {partyInput} from '../src/online/party'
 import {roomView,validFrame} from '../src/online/link'
 import {bearings} from '../src/online/trailHUD'
 import {quickSeat,chooseRooms,parseListings} from '../src/online/directory'
@@ -29,21 +34,21 @@ function room(count=2){
   const frame=()=>JSON.parse(JSON.stringify(hall.frame(game.frame()))) as RoomFrame
   const ids=Array.from({length:count},(_,i)=>'p'+(i+1))
   for(const id of ids){game.add(id);hall.entered(id);pose(id,home)}
-  function ask(kind:Outing){
-    send(ids[0],{op:'party',act:'ask',kind})
+  function ask(kind:Outing,course?:number){
+    send(ids[0],{op:'party',act:'ask',kind,...(course!==undefined&&{course})})
     assert.equal(state().phase,'offer')
     return state().key
   }
   function vote(id:string,act:'join'|'here'|'again'|'drop',key=state().key){
     send(id,{op:'party',act,key})
   }
-  function start(kind:Outing){
-    ask(kind)
+  function start(kind:Outing,course?:number){
+    ask(kind,course)
     for(const id of ids.slice(1))vote(id,'join')
     step()
     assert.equal(state().phase,'gather')
     for(const [i,id] of ids.entries()){
-      pose(id,startingSpot(kind,i,count).p);vote(id,'here')
+      pose(id,startingSpot(kind,i,count,course).p);vote(id,'here')
     }
     step()
     assert.equal(state().phase,'count')
@@ -412,7 +417,7 @@ test('party / six arrivals, 12 bank runs and the 24 flower-to-flower approaches 
   await ready()
   const w=new World(compile(loadSources('campus'),'campus')),ph=w.physics
   try{
-    for(const kind of ['bloom','still','fruit','disc'] as const){
+    for(const kind of ['bloom','still','fruit','disc','milk','cook','chairs'] as const){
       const stage=outings[kind],def=w.defs.get(stage.id)!
       assert.ok(def.anchor?.travel)
       assert.ok(horizontal(stage.point,w.landing(def).p)<.5)
@@ -438,6 +443,30 @@ test('party / six arrivals, 12 bank runs and the 24 flower-to-flower approaches 
         assert.ok(horizontal(w.actor.p,q)<.35&&Math.abs(w.actor.p[1]-q[1])<.22,'clear run on bank '+i)
       }
     }
+    function run(from:Vec,to:Vec){
+      ph.ensure(from)
+      const p:Vec=[from[0],ph.support(from,.38,.48)!.y+.016,from[2]]
+      assert.ok(ph.canStand(p),'clear at '+p)
+      const yaw=Math.atan2(p[0]-to[0],p[2]-to[2])
+      w.run({type:'visit',p,yaw,pitch:-.1})
+      w.run({type:'move',forward:1,right:0,sprint:true})
+      const limit=Math.ceil(horizontal(p,to)*24+140)
+      for(let i=0;i<limit&&horizontal(w.actor.p,to)>.27;i++)w.step()
+      assert.ok(horizontal(w.actor.p,to)<.4&&Math.abs(w.actor.p[1]-to[1])<.58,p+' to '+to)
+    }
+    for(const [i,c] of courses.entries()){
+      assert.ok(w.defs.get(c.id)?.anchor?.travel)
+      const marks=[...c.gates.map(g=>racePoint(c,g.x,g.z)),racePoint(c,c.length)]
+      for(let n=0;n<6;n++)run(startingSpot('still',n,6,i).p,marks[0])
+      for(let k=1;k<marks.length;k++)run(marks[k-1],marks[k])
+    }
+    for(let n=0;n<6;n++){
+      run(startingSpot('milk',n,6).p,milkStops[0])
+      for(const q of chairs)run(startingSpot('chairs',n,6).p,q)
+      for(const q of supplies)run(startingSpot('cook',n,6).p,q)
+    }
+    for(const p of supplies){run(p,wok);run(wok,p)}
+    for(let k=1;k<milkStops.length;k++)run(milkStops[k-1],milkStops[k])
     const rows=[Array.from({length:6},(_,i)=>startingSpot('bloom',i,6).p),...beds]
     for(let i=0;i<rows.length-1;i++){
       for(const p of rows[i])for(const q of rows[i+1]){
@@ -475,7 +504,7 @@ test('party / physical cues belong only to this outing and all geometries are re
   const {TrailArt}=await import('../src/online/trailArt')
   const scene=new Scene(),building=new Group(),art=new TrailArt(scene)
   scene.add(building)
-  for(const kind of ['fruit','still','bloom','disc'] as const){
+  for(const kind of ['fruit','still','bloom','disc','milk','cook','chairs'] as const){
     const {start,frame}=room()
     const s=start(kind),me=frame().actors[1].p
     const render=()=>art.render(s,1,grove,1000,me)
@@ -497,5 +526,177 @@ test('party / physical cues belong only to this outing and all geometries are re
     art.clear();art.clear()
     assert.deepEqual(scene.children,[building])
     assert.equal(allocated,released)
+  }
+})
+
+function approach(r:ReturnType<typeof room>,id:string,dest:Vec){
+  const start=r.frame().actors.find(a=>a.id===id)!.p
+  const n=Math.ceil(horizontal(start,dest)/1.7)
+  for(let i=1;i<=n;i++){
+    r.pose(id,start.map((x,k)=>x+(dest[k]-x)*i/n) as Vec)
+    r.step(9)
+  }
+}
+test('party / every seat gets a real hand-off, no stock or directory data leaks',()=>{
+  for(const n of [2,3,4,5,6]){
+    const r=room(n),s=r.start('milk'),ids=r.ids
+    assert.equal(r.frame().lobby?.party,undefined)
+    assert.equal(r.frame().lobby?.disc,undefined)
+    const raw=r.frame()
+    assert.deepEqual(roomView(raw,true,true)!.lobby!.party,s)
+    assert.ok(!roomView(raw,true))
+    assert.ok(!validFrame({...raw,lobby:{...raw.lobby,party:s}}))
+    const listing=r.hall.listing(n,n)!
+    assert.deepEqual(listing.festival,{kind:'milk',seeking:false})
+    assert.ok(!('players' in listing.festival!))
+    assert.equal(parseListings([listing])?.[0].outing,'milk')
+    assert.ok(!parseListings([{...listing,disc:'live'}]))
+    for(const [stage,p] of milkStops.entries()){
+      const giver=ids[stage%n],receiver=ids[(stage+1)%n]
+      assert.equal(s.carrier,stage%n)
+      if(stage<milkStops.length-1){
+        const act={op:'party',act:'serve',key:s.key,stage} as const
+        r.send(receiver,act)
+        assert.equal(s.called,undefined,'cannot claim from another stop')
+        approach(r,receiver,p)
+        r.send(giver,act);assert.equal(s.called,undefined)
+        r.send(receiver,{...act,key:s.key+1});assert.equal(s.called,undefined)
+        r.send(receiver,act);assert.ok(s.called)
+        if(stage===0){
+          r.game.suspend(giver);r.step(10)
+          const f=r.frame();r.step(RATE)
+          assert.deepEqual(r.frame().lobby?.festival,f.lobby?.festival)
+          r.game.resume(giver);r.step()
+        }
+      }
+      approach(r,giver,p)
+      assert.equal(s.stage,stage+1)
+      assert.ok(validFrame(r.frame()))
+    }
+    assert.equal(s.phase,'over')
+    assert.deepEqual(winners(s),ids)
+    assert.ok(s.score.every(n=>n>0))
+    assert.equal(s.score.reduce((a,b)=>a+b),6)
+  }
+})
+test('party / a real pair must return both ingredients, protect the heat and plate once',()=>{
+  const r=room(6),s=r.start('cook')
+  for(const [k,item] of menu.entries()){
+    const first=r.ids[k*2],second=r.ids[k*2+1]
+    approach(r,first,supplies[item.items[1]])
+    assert.deepEqual(s.stock,[0,0])
+    approach(r,first,supplies[item.items[0]])
+    approach(r,first,wok)
+    assert.deepEqual(s.stock,[2,0])
+    approach(r,second,supplies[item.items[1]])
+    approach(r,second,wok)
+    assert.deepEqual(s.stock,[2,2])
+    const act={op:'party',act:'serve',stage:k,key:s.key} as const
+    r.send(second,act);assert.equal(s.stage,k)
+    r.game.suspend(first);r.step()
+    const saved=heat(s,s.paused!)
+    r.step(3*RATE);r.game.resume(first);r.step()
+    assert.equal(heat(s,r.tick()),saved)
+    r.step(Math.round(RATE*1.44))
+    r.send(first,act);r.send(second,act)
+    assert.equal(s.flipped,r.tick());assert.ok(validParty(s))
+    r.step(flipTicks-1);assert.equal(s.stage,k)
+    r.send(first,act);r.game.suspend(second);r.step()
+    assert.ok(validParty(s))
+    r.step(2*RATE);r.game.resume(second);r.step()
+    assert.equal(s.stage,k+1)
+    assert.ok(validParty(s))
+  }
+  assert.equal(s.phase,'over')
+  assert.deepEqual(s.score,[2,1,2,1,2,1])
+  assert.deepEqual(winners(s),r.ids)
+})
+test('party / stools require a start, no double score, no invisible slots after exits',()=>{
+  const r=room(6),s=r.start('chairs')
+  approach(r,r.ids[0],chairs[0])
+  r.step(s.next!-r.tick())
+  const seating=s.seating!
+  assert.equal(seating.armed[0],false)
+  assert.equal(seating.lit.length,5)
+  const goal=chairs[seating.lit[0]]
+  approach(r,r.ids[0],goal);assert.equal(s.score[0],0)
+  approach(r,r.ids[1],goal);approach(r,r.ids[2],goal)
+  assert.deepEqual(s.score,[0,1,0,0,0,0])
+  approach(r,r.ids[1],chairs[seating.lit[1]])
+  r.step(6)
+  assert.equal(s.score[1],1)
+  assert.ok(validParty(s))
+  r.vote(r.ids[2],'drop')
+  assert.ok(validParty(s))
+  assert.equal(s.seating?.mode,'line')
+  assert.equal(s.players.length,5)
+  for(const id of s.players)approach(r,id,line)
+  r.step(Math.max(0,s.next!-r.tick()))
+  assert.equal(s.seating?.lit.length,4)
+})
+test('party / sitting only animates a nearby winner and always releases before the start line',async()=>{
+  const {Group}=await import('three')
+  const r=room(),s=r.start('chairs')
+  r.step(s.next!-r.tick())
+  const goal=chairs[s.seating!.lit[0]]
+  approach(r,'p1',goal)
+  const at=s.next!-.88*RATE,slot=perch(s,'p1',at)
+  assert.equal(s.seating?.mode,'rest')
+  assert.ok(slot)
+  assert.equal(perch(s,'p2',at),undefined)
+  assert.equal(perch(s,'p1',s.next!),undefined)
+  assert.equal(perch({...s,paused:at},'p1',at),undefined)
+  const root=new Group(),frame={action:'free',grounded:true} as AvatarFrame
+  assert.ok(!sitDown(slot,frame,root))
+  root.position.fromArray(goal);root.position.z+=.56
+  assert.ok(!sitDown(slot,{...frame,action:'carry'},root))
+  const before=JSON.stringify(r.frame().actors)
+  assert.ok(sitDown(slot,frame,root))
+  assert.equal(frame.action,'sit')
+  assert.deepEqual(root.position.toArray(),goal)
+  assert.equal(JSON.stringify(r.frame().actors),before)
+  r.step(s.next!-r.tick()+1)
+  assert.equal(s.seating?.mode,'line')
+  assert.equal(perch(s,'p1',r.tick()),undefined)
+})
+test('party / flag gate misses, rotating courses and invalid scene ids',()=>{
+  const r=room(),s=r.start('still',2),c=courseOf(s)
+  assert.equal(c.gates.length,2)
+  assert.deepEqual(nextMark(s,0),racePoint(c,17,-3.65))
+  approach(r,'p1',racePoint(c,17))
+  assert.equal(s.back![0],150)
+  assert.deepEqual(nextMark(s,0),racePoint(c,15))
+  approach(r,'p1',racePoint(c,15,-3.65));r.step()
+  assert.equal(s.back![0],null)
+  while(trafficLight(s)!=='go')r.step()
+  approach(r,'p1',racePoint(c,18,-3.65))
+  assert.equal(s.passed![0],1)
+  assert.ok(validFrame(r.frame()))
+  r.step(s.until-r.tick())
+  assert.equal(s.phase,'over')
+  for(const id of r.ids)r.vote(id,'again')
+  assert.equal(r.state().course,0)
+  assert.equal(r.state().phase,'offer')
+  for(const course of [-1,3,'1',false,NaN,1.5,null,{}]){
+    assert.ok(!validParty({...s,course}))
+    assert.ok(!partyInput({op:'party',act:'ask',kind:'still',course}))
+  }
+  assert.ok(!validParty({...s,passed:[0,8]}))
+  assert.ok(!partyInput({op:'party',act:'ask',kind:'cook',course:0}))
+  assert.ok(!partyInput({op:'party',act:'serve',stage:-1,key:1}))
+  assert.ok(!partyInput({op:'party',act:'serve',stage:2,key:1,p:line}))
+})
+test('party / lost partners do not orphan any live food or seat role',()=>{
+  for(const k of ['milk','cook','chairs'] as const){
+    const r=room(3),s=r.start(k)
+    r.game.suspend('p2');r.step(10)
+    r.vote('p1','drop')
+    assert.equal(s.players.length,2)
+    assert.ok(validFrame(r.frame()))
+    r.game.resume('p2');r.step(5)
+    assert.equal(s.paused,undefined)
+    assert.ok(validFrame(r.frame()))
+    r.vote('p2','drop')
+    assert.ok(!r.frame().lobby?.festival)
   }
 })

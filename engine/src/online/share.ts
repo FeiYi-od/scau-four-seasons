@@ -18,13 +18,13 @@ export class RoomShare{
     const image=this.get('qr')
     image.hidden=!qr
     if(qr)image.innerHTML=renderSVG(value,{ecc:'M',border:4})
-    this.get('share-name').textContent=self?'在这台设备上':qr?'扫码加入房间':web?'分享邀请链接':'分享邀请码'
+    this.get('share-name').textContent=self?'仅限本机':qr?'扫码进房':web?'分享邀请链接':'分享邀请码'
     this.get('share-help').textContent=self?
-      '本机链接可在另一个窗口打开。想和朋友一起玩，请在联机包中选择「局域网发链接」。':
-      web&&this.link.endpoint===sharedAddress?'朋友可直接扫码或打开链接，在校园里点「加入房间」。':
-      web?'让朋友连上同一网络，打开邀请后点「加入房间」。':
-      '朋友打开自己的游戏，使用同一房间服务，在「加入好友房」里粘贴邀请码。'
-    this.copyButton.className=self?'wl-secondary':'wl-primary'
+      '换设备同玩，请用联机包的「局域网发链接」。':
+      web&&this.link.endpoint===sharedAddress?'朋友打开后，点「加入房间」。':
+      web?'朋友连上同一 Wi-Fi 后扫码，也可打开邀请链接。':
+      '使用同一房间服务，在「加入好友房」粘贴邀请码。'
+    this.copyButton.className=self?'wl-text':'wl-primary'
     this.copyButton.innerHTML=ico('copy')+(web?'复制邀请链接':'复制邀请码')
   }
   second(){

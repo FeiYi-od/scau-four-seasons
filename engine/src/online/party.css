@@ -1,7 +1,12 @@
 /* SPDX-License-Identifier: MIT */
 #wl-panel .outing-title{display:flex;gap:1.1em;align-items:center;padding-block:1em;border-block:1px solid var(--rule)}
 #wl-panel .outing-title svg.outing-print{width:35%;height:auto;aspect-ratio:2;display:block;flex:none;border-radius:5px}
-#wl-panel[data-page=room]:has(#wl-bulletin:not([hidden])) :is(.wl-head,#wl-room-name){display:none}
+#wl-panel [data-wl=room-info]{display:none}
+#wl-panel[data-tray][data-page=room]:has(#wl-bulletin:not([hidden])) :is(.wl-head,#wl-title){display:none}
+#wl-panel[data-page=room]:has(#wl-bulletin:not([hidden])) [data-wl=room-info]{
+  display:flex;min-height:44px;color:var(--quiet);font-size:max(13px,.92em);padding:0
+}
+#wl-panel [data-wl=room-info] svg{color:var(--accent)}
 #wl-panel:is([data-page=room],[data-page=rules]) .outing-title{border-top:none;padding-top:0}
 #wl-panel[data-page=room]:has(#wl-bulletin [data-wl=resume-party]) .wl-foot [data-wl=back]{display:none}
 #wl-panel .outing-title h2{font-size:clamp(20px,1.95vw,32px);letter-spacing:.04em;line-height:1.46}
@@ -42,11 +47,6 @@
   #wl-bulletin:has(ol) li{min-height:33px}
   #wl-bulletin ol:has(li:nth-child(4)){column-gap:1.1em}
   #wl-bulletin ol:has(li:nth-child(4)) li{gap:.36em}
-}
-@media(orientation:portrait){
-  #wl-glass:has([data-page=room] #wl-bulletin ol):before{
-    background:linear-gradient(0deg,#04151bfe,#071d29ec 40%,#0a2330b8 67%,transparent)
-  }
 }
 
 /* Reuse the campus compass edge. No centre banner for invitations or wins. */
@@ -111,3 +111,18 @@ body:has(#hud #play.no-minimap) #wushan-link.touch #wl-strip{--map-height:0px}
   .hike-pin>svg{width:17px;height:17px}
 }
 body:has(#wl-hike:not([hidden]) #wl-strip:not([hidden])) #wl-say{display:none}
+
+#wl-strip .hike-now:has(.hike-heat){padding-bottom:13px}
+.hike-heat{
+  position:absolute;bottom:5px;left:8px;right:8px;height:5px;border-radius:4px;
+  background:linear-gradient(90deg,#f4bd6c 0 43%,#74f0a4 43% 80%,#fc8469 80%)
+}
+#wushan-link #wl-strip[data-hot] .hike-signal{color:#0a2927;background:#94f5b4;box-shadow:0 0 0 1px #0c282798}
+.hike-heat:before{
+  content:"";position:absolute;top:-3px;left:var(--heat);width:3px;height:11px;
+  transform:translateX(-50%);border-radius:3px;background:white;box-shadow:0 0 0 1px #102a27c7
+}
+@media(max-width:360px){
+  #wushan-link.touch #wl-strip button{padding-inline:6px;gap:4px;font-size:12px}
+  #wushan-link.touch #wl-strip .hike-signal>svg{display:none}
+}

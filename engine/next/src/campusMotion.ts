@@ -123,14 +123,19 @@ export function campusMotion(anchor:Group,skin:Skin,g:Ground){
  }}
  let reading:AvatarFrame|undefined,raised=0,framing=0
  skin.fitting.device=blink=>reading?avatar.readInPose(reading,blink):undefined
- function draw(s:Game,dt:number,contacts:()=>void,view?:Pick<View,'handset'|'handsetTap'|'first'|'phoneLens'|'phone'|'suspended'>,activity?:AvatarFrame,look?:{yaw:number,pitch:number}){
+ function draw(s:Game,dt:number,contacts:()=>void,view?:Pick<View,'handset'|'handsetTap'|'first'|'phoneLens'|'phone'|'suspended'|'sharedRoom'>,activity?:AvatarFrame,look?:{yaw:number,pitch:number}){
    const a=s.p
    const riding=s.onBoard&&helmetBike(s.mount)
    const approaching=s.hinged&&!s.ride&&!!s.trip&&s.trip.progress<.174
    // Let the campus controller complete its pair of braking steps, then
    // return to the quieter fitted idle shared with crouching and gestures.
    const walking=a.stride.mode!=='idle'&&a.stride.mode!=='air'
-   const use=!!activity||riding||approaching||walking&&!s.onBoard&&!s.shutting&&!a.seat&&!a.sit&&!a.climb&&a.grounded&&!a.kick&&!a.carry&&
+   // The campus avatar owns palm contacts and the seated skeleton. Leave
+   // vehicles, climbing, handsets and held objects with their usual owner.
+   const room=!activity&&!s.onBoard&&!s.shutting&&!s.trip&&!a.seat&&!a.sit&&!a.climb&&a.grounded&&
+     !a.kick&&!a.carry&&!a.wave&&!a.prepare&&!a.falling&&!a.low&&!a.crouch&&!view?.phone?view?.sharedRoom:undefined
+   const reach=room?.reach,rest=room?.rest
+   const use=!!activity||!!reach||!!rest||riding||approaching||walking&&!s.onBoard&&!s.shutting&&!a.seat&&!a.sit&&!a.climb&&a.grounded&&!a.kick&&!a.carry&&
       !a.prepare&&(a.runout||!a.landing&&!a.air)&&!a.departure&&!a.falling&&!a.low&&!a.crouch&&!a.wave
    // The UI keeps moving while seat, map and inventory can pause the
    // world. Read its explicit reversible phase, never use the motor clock.
@@ -153,7 +158,7 @@ export function campusMotion(anchor:Group,skin:Skin,g:Ground){
    const change=!reset&&use!==native
    // A landing stride owns the lead foot until push-off. At that point
    // the recorded gait can resume mid-swing without snapping the wrists.
-   const capture=use&&!activity&&!riding&&!approaching&&!a.runout&&!a.landing&&!view?.first
+   const capture=use&&!rest&&walking&&!activity&&!riding&&!approaching&&!a.runout&&!a.landing&&!view?.first
    const switchTake=!reset&&!change&&use&&recorded!==capture
    recorded=capture
    ground.toeInset=capture?.021:0
@@ -178,13 +183,14 @@ export function campusMotion(anchor:Group,skin:Skin,g:Ground){
        action:handset&&(view?.phone||composing)?'phone':'free',wearHelmet,handset,framing:aim,handsetTap,suspended:view?.suspended,time:s.time,dt:step,yaw:angle,turnRate:s.trip&&step?motion.yaw/step:a.turn,looking:s.trip?0:a.look,
        speed:measured?-motion.z/elapsed:-(sin*a.vx+cos*a.vz)/size,
        strafe:measured?motion.x/elapsed:(cos*a.vx-sin*a.vz)/size,
-       ground,grounded:a.grounded,vertical:a.vy,locomotion:capture,
+       ground,reach,grounded:a.grounded,vertical:a.vy,locomotion:capture,
        stridePhase:(a.stride.phase+a.stride.contactShift)%1,
        pitch:0,charge:0,release:0,steer:0,carry:null,ride:null,held:null
      }
      if(riding){scooter(s,anchor,size,free);if(s.car.weave)free.sway=s.car.weave.angle/.21}
+     rest?.(free,anchor,Math.PI,size)
      frame.position.copy(anchor.position).divideScalar(size)
-     frame.rotation.set(-anchor.rotation.x,angle,-anchor.rotation.z,'YXZ')
+     frame.rotation.set(-anchor.rotation.x,rest?anchor.rotation.y+Math.PI:angle,-anchor.rotation.z,'YXZ')
      if(activity){
        activity.ground=activity.ground&&!activity.water?.swimming?ground:undefined
        activity.wearHelmet=wearHelmet

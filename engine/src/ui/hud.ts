@@ -673,6 +673,7 @@ export class HUD{
       if(c.active&&frame?.actions.some(a=>a.id===id&&!a.hold))frame.act(id,true)
       return
     }
+    if(c.active&&name==='pitch-guide'){c.footballKeys.guide.toggle();return}
     if(c.active&&this.community.action(name))return
     const refresh=()=>{
       this.buttons()
@@ -864,6 +865,7 @@ export class HUD{
         break
       }
       case 'football':
+        if(w.state.football?.phase==='play'&&(id==='challenge'||id==='call'))c.footballKeys.guide.played()
         if(w.state.football?.drill&&['leave','reset','penalty','free-kick'].includes(id)){
           this.releaseTouch();c.reset()
         }

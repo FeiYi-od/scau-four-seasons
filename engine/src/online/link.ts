@@ -3,6 +3,7 @@ import type {RoomActor,RoomFrame,RoomInput,LobbyAction,Topic} from './types'
 import {validBins} from './binProtocol'
 import {validCue} from './cue'
 import {isLobby,isTopic} from './directory'
+import {needsFestival} from './festival'
 import {validFleet} from './vehicles'
 import {courtProtocol,expandDelta,motion,vehicleMotion} from './stream'
 import {hasConvoy,mergeSharedMods,helloFields,packHint,type Rules} from './packs'
@@ -44,7 +45,7 @@ export function validFrame(f:any):f is RoomFrame{
   if(!f||!Number.isSafeInteger(f.tick)||f.tick<0||!Array.isArray(f.actors)||f.actors.length>16||
      !Array.isArray(f.events)||f.events.length>12)return false
   if(f.lobby!==undefined&&!isLobby(f.lobby))return false
-  const party=f.lobby?.party??f.lobby?.disc
+  const party=f.lobby?.party??f.lobby?.disc??f.lobby?.festival
   if(party&&(f.offer||f.game||!party.players.every((id:string)=>f.actors.some((a:RoomActor)=>a?.id===id&&!a.bot))))return false
   const sport=(v:unknown)=>v==='badminton'||v==='football'
   const g=f.game,o=f.offer
@@ -67,9 +68,14 @@ export function validFrame(f:any):f is RoomFrame{
 type State='offline'|'dial'|'online'|'retry'|'failed'
 // Keep the baseline used by expandDelta byte-for-byte in wire form.
 // Unknown sibling fields remain inert on pre-disc clients.
-export function roomView(raw:unknown,discs:boolean):RoomFrame|undefined{
+export function roomView(raw:unknown,discs:boolean,festivals=false):RoomFrame|undefined{
   if(!validFrame(raw))return
-  if(!raw.lobby?.disc)return raw.lobby?.party?.kind==='disc'?undefined:raw
+  if(raw.lobby?.festival){
+    if(!festivals)return
+    const {festival,...lobby}=raw.lobby
+    return {...raw,lobby:{...lobby,party:festival}}
+  }
+  if(!raw.lobby?.disc)return raw.lobby?.party?.kind==='disc'||needsFestival(raw.lobby?.party)?undefined:raw
   if(!discs)return
   const {disc,...lobby}=raw.lobby
   return {...raw,lobby:{...lobby,party:disc}}
@@ -101,6 +107,8 @@ export class CampusLink{
   private streamV2=false
   private partyV1=false
   private discV1=false
+  private festivalV1=false
+  get festivals(){return this.discs&&this.festivalV1}
   get discs(){return this.parties&&this.discV1}
   get parties(){return this.state==='online'&&this.partyV1}
   private bodyCues=false
@@ -190,7 +198,7 @@ export class CampusLink{
     // Custom hosts and LAN packages need no subprotocol support.
     try{ws=this.endpoint===sharedAddress ? new WebSocket(this.endpoint,courtProtocol) : new WebSocket(this.endpoint)}catch{return this.fail('无法连接，请检查房间地址或改用 wss://')}
     this.ws=ws
-    this.streamV2=this.bodyCues=this.binStream=this.partyV1=this.discV1=false
+    this.streamV2=this.bodyCues=this.binStream=this.partyV1=this.discV1=this.festivalV1=false
     this.sentPose=this.sentLook='';this.fullAt=-Infinity
     let base:RoomFrame|undefined
     const watch=()=>{
@@ -227,9 +235,10 @@ export class CampusLink{
         if(msg.stream===2){
           this.partyV1=msg.parties===1
           this.discV1=this.partyV1&&msg.disc===1
+          this.festivalV1=this.discV1&&msg.festival===1
           this.bodyCues=msg.cues===true
           this.binStream=hasConvoy(this.mods)&&msg.bins===true
-          ws.send(JSON.stringify({type:'stream',v:2,...this.partyV1&&{parties:1},...this.discV1&&{disc:1},...this.bodyCues&&{cues:true},...this.binStream&&{bins:true}}))
+          ws.send(JSON.stringify({type:'stream',v:2,...this.partyV1&&{parties:1},...this.discV1&&{disc:1},...this.festivalV1&&{festival:1},...this.bodyCues&&{cues:true},...this.binStream&&{bins:true}}))
           this.streamV2=true
         }
         // Older v2 services do not accept a name input. Wait for a positive
@@ -240,7 +249,7 @@ export class CampusLink{
       }
       if(this.state==='online'){
         const raw=msg?.type==='frame'?msg.frame:expandDelta(base,msg)
-        const frame=roomView(raw,this.discs)
+        const frame=roomView(raw,this.discs,this.festivals)
         if(frame&&(this.sharedBins||frame.bins===undefined)){
           watch()
           if(this.pendingName)this.publishName()
@@ -285,6 +294,7 @@ export class CampusLink{
     // a silent network break, even when the OS still reports 'online'.
     if(this.down||performance.now()-this.lastPacket>900)return false
     if(ws.bufferedAmount>49152&&(input.op==='pose'||input.op==='play'&&!input.key))return false
+    if(input.op==='party'&&!this.festivals&&(input.act==='serve'||input.act==='ask'&&needsFestival(input)))return false
     if(input.op==='party'&&(!this.parties||!this.discs&&(input.act==='toss'||input.act==='ask'&&input.kind==='disc')))return false
     if(!this.sharedBins){
       if(input.op==='bin')return false

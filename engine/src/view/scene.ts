@@ -795,6 +795,7 @@ export class View{
       root.position.fromArray(guest.p)
       root.rotation.set(guest.pitch,guest.yaw,guest.roll,'YXZ')
     }
+    if(!guest&&!this.movementPose)this.sharedRoom?.rest?.(playerFrame,root)
     if(this.movementPose)this.movementPose(playerFrame,a.p)
     else this.player.update(playerFrame)
     this.badminton.update(s.badminton,a,s.tick,dt,root,s.benchReturn)
@@ -1445,7 +1446,7 @@ export class View{
   private get contactShading(){
     return !this.water?.throughWater&&this.detail&&this.scale>.74&&!!this.finish
   }
-  sharedRoom?:Pick<import('../online/stage').RoomStage,'draw'|'mask'|'carry'|'reach'|'resident'|'onPitch'|'pitchCamera'|'playing'|'moving'|'exchangeYaw'|'rides'|'courtWarming'>
+  sharedRoom?:Pick<import('../online/stage').RoomStage,'draw'|'mask'|'carry'|'reach'|'rest'|'resident'|'onPitch'|'pitchCamera'|'playing'|'moving'|'exchangeYaw'|'rides'|'courtWarming'>
   private renderScene(){
     const visible=this.player.root.visible
     if(this.arcade.hidePlayer)this.player.root.visible=false

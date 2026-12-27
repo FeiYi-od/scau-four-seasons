@@ -46,7 +46,7 @@ function keys(page){
     for(const k of list)if(!held.has(k)){await page.keyboard.down(k);held.add(k)}
   }
 }
-async function walk(page,goal,touch=false,tolerance=.64){
+async function walk(page,goal,touch=false,tolerance=.64,timeout=6500){
   const down=keys(page)
   const session=touch?await page.context().newCDPSession(page):undefined
   const point=(type,...touchPoints)=>session.send('Input.dispatchTouchEvent',{type,touchPoints})
@@ -68,7 +68,7 @@ async function walk(page,goal,touch=false,tolerance=.64){
         if(Math.abs(forward)>.335)held.push(forward>0?'w':'s')
         await down(held)
       }
-    })
+    },timeout)
   }catch(e){
     const {p}=await read(page)
     throw Error('walk from '+p+' to '+goal+' timed out',{cause:e})
@@ -96,6 +96,8 @@ async function checkHUD(page){
   assert.ok(layout.rows>0)
   assert.deepEqual(layout.found,[])
 }
+
+export {read,keys,walk,checkHUD,visibleSheet,sleepUntil}
 
 export async function party({a,url,openPage,openRoom,click,shot,wait,state,leave,log,metrics}){
   // Record payload byte counts only. Invitations, credentials, player names
@@ -139,7 +141,7 @@ export async function party({a,url,openPage,openRoom,click,shot,wait,state,leave
   const layout=[]
   for(const [w,h] of [[320,568],[568,320],[844,390],[390,844]]){
     await size(w,h)
-    for(const shelf of ['party','campus']){
+    for(const shelf of ['party','campus','dining']){
       const tab=b.locator('[data-wl=shelf-'+shelf+']:visible')
       if(await tab.isEnabled())await click(b,'shelf-'+shelf)
       assert.equal(await tab.getAttribute('aria-pressed'),'true')
@@ -148,7 +150,7 @@ export async function party({a,url,openPage,openRoom,click,shot,wait,state,leave
       await visibleSheet(b)
       const box=await b.evaluate(()=>{
         const content=document.getElementById('wl-content')
-        const rows=[...content.querySelectorAll('#wl-outings button,#wl-campus button')].filter(e=>e.offsetWidth)
+        const rows=[...content.querySelectorAll('#wl-outings button,#wl-campus button,#wl-dining button')].filter(e=>e.offsetWidth)
         const overflow=rows.filter(e=>e.scrollWidth>e.clientWidth+1||e.offsetHeight<40)
         const controls=[...document.querySelectorAll('#wl-panel button:enabled')].filter(e=>e.offsetWidth)
         return {n:rows.length,overflow:overflow.map(e=>e.dataset.wl),scroll:content.scrollHeight-content.clientHeight,
@@ -161,7 +163,7 @@ export async function party({a,url,openPage,openRoom,click,shot,wait,state,leave
       assert.equal(await b.locator('[data-wl=info-bloom]:visible').count(),0)
       assert.equal(box.n,3)
       assert.equal(box.lines,1,'one row of three illustrated options')
-      assert.equal(box.actions,5,'only three games, one category change and back')
+      assert.equal(box.actions,6,'only three games, the two other categories and back')
       assert.ok(box.height<=Math.min(216,h*.6),'the menu must leave the campus in view')
     }
   }
@@ -383,7 +385,7 @@ export async function lake({a,url,openPage,openRoom,click,shot,wait,state,leave,
   const crew=[],pages=[a,b]
   try{
     for(let j=2;j<6;j++){
-      const ws=new WebSocket(url.replace('http:','ws:')+'room',{origin:new URL(url).origin})
+      const ws=new WebSocket(new URL('/room',url).href.replace(/^http/,'ws'),{origin:new URL(url).origin})
       await once(ws,'open')
       const reply=once(ws,'message')
       ws.send(JSON.stringify({type:'hello',v:2,mods:[],world,invite:new URL(link).hash.slice(6)}))

@@ -7,12 +7,15 @@ import {dist,clamp} from '../kernel/math'
 import {ico,esc,distance} from '../ui/icons'
 import {fill,btn} from './labels'
 import type {Bearings} from '../ui/locator'
-import {atStart,beds,blossom,bloomRadius,desired,flowerNames,grove,horizontal,leader,lengthM,outings,
-  progress,radius,startingSpot,target,trafficLight,validLane,finishX} from './party'
+import {atStart,beds,blossom,bloomRadius,desired,flowerNames,grove,horizontal,leader,outingInfo,
+  progress,radius,startingSpot,target,trafficLight,validLane} from './party'
 import {canToss,catchZone,discGoal,discLane,nearDisc,windup} from './disc'
 import {flowerIcon,fruitIcon,discIcon,shades} from './partyArt'
 import {clockFor,result,stamps} from './partySheet'
 import {TrailArt} from './trailArt'
+import {courseOf,nextMark} from './courses'
+import {festivalKind,heat,hot} from './festival'
+import {festivalCue,goals} from './festivalHUD'
 import {RATE,type RoomFrame} from './types'
 
 const discArrow='<svg class="disc-arrow" aria-hidden="true" viewBox="0 0 28 28"><path d="M6 3l8 11-8 11 15-11Z" fill="currentColor"/></svg>'
@@ -46,10 +49,8 @@ export function bearings(f:RoomFrame,id:string,track?:string):Bearings|undefined
       if(!active.called||i===target(active))notes(p,shades[blossom(active,i)],true)
     })
   }
-  if(active?.kind==='still'&&!active.score[seat]){
-    const [x,y,z]=outings.still.point,back=active.back![seat]
-    notes([back==null?finishX:x+back/10,y,z],back==null?'#ffda78':'#ff7551',true)
-  }
+  if(active?.kind==='still'&&!active.score[seat])notes(nextMark(active,seat),active.back![seat]==null?'#ffda78':'#ff7551',true)
+  if(active&&festivalKind(active.kind))for(const p of goals(active,seat))notes(p,'#ffda78',true)
   return dots.length?result:undefined
 }
 
@@ -78,6 +79,7 @@ export class TrailHUD{
     this.art.clear();this.sign=undefined;this.root.hidden=true
     this.revision='';this.drawn=0;this.tick=-1
     fill(this.strip,'')
+    this.strip.removeAttribute('data-hot')
     for(const slot of this.slots)fill(slot,'')
   }
   private lastX=0
@@ -121,10 +123,6 @@ export class TrailHUD{
     const s=f.lobby?.party,seat=s?.players.indexOf(id)??-1,me=this.view.w.actor.p
     if(this.sign&&this.sign.until<=now)this.sign=undefined
     if(!s||seat<0||s.phase!=='live')this.art.clear()
-    if(!visible||seat<0&&!tracked&&!this.sign){
-      if(!this.root.hidden){this.root.hidden=true;this.art.hide();this.revision=''}
-      return
-    }
     if(f.tick!==this.tick){this.tick=f.tick;this.sampled=now}
     const tick=f.tick+Math.min(.1,(now-this.sampled)/1000)*RATE
     // Animate the flight at the campus frame rate, independent of the HUD.
@@ -136,6 +134,15 @@ export class TrailHUD{
       const receiver=s.players[s.relay!.receiver]
       const other=receiver===id?me:f.actors.find(a=>a.id===receiver)?.p
       this.art.render(s,seat,p,now,me,tick,palm,other)
+    }
+    if(s&&festivalKind(s.kind)&&s.phase==='live'&&seat>=0&&!retry&&s.paused===undefined)
+      this.art.render(s,seat,undefined,now,me,tick,undefined,undefined,this.palm)
+    // A sheet hides UI hints, but a live hand-off or a seated classmate
+    // remains visible through the glass. Never leave a frozen throw in midair.
+    if(!visible||seat<0&&!tracked&&!this.sign){
+      if(!this.root.hidden){this.root.hidden=true;this.revision=''}
+      if(retry||s?.paused!==undefined)this.art.hide()
+      return
     }
     const key=s?.key+'.'+s?.phase+'.'+s?.stage+'.'+s?.relay?.shot?.start+'.'+s?.called+'.'+s?.carrier+'.'+s?.paused+'.'+retry+'.'+tracked
     if(key===this.revision&&now-this.drawn<30)return
@@ -156,7 +163,8 @@ export class TrailHUD{
     }
     const crew=s.players.map(pid=>f.actors.find(a=>a.id===pid)!)
     const marks:Way[]=[]
-    const game=outings[s.kind],remain=clockFor(s,f.tick)
+    const game=outingInfo(s.kind,s.course),remain=clockFor(s,f.tick)
+    let action='',meter=false
     let icon=ico('friends'),title:string=game.title,text='',clock=times(remain),signal=false,tone=''
     if(retry||s.paused!==undefined){
       title=retry?'正在重连':'等同伴回来';icon=ico('wifi');this.art.hide()
@@ -164,7 +172,7 @@ export class TrailHUD{
       title=s.players.length===1?'等朋友应约':'准备集合'
       text=game.title
     }else if(s.phase==='gather'){
-      const spot=startingSpot(s.kind,seat,s.players.length).p
+      const spot=startingSpot(s.kind,seat,s.players.length,s.course).p
       const arrived=atStart(crew[seat],s)
       title=arrived?'等同伴到齐':'回到起点';text=game.place
       if(!arrived&&horizontal(me,spot)<85)marks.push(way(spot,ico('flag'),'集合',.8))
@@ -174,8 +182,13 @@ export class TrailHUD{
       title=result(s,f,id);icon=ico('medal');text='查看成绩';clock=''
     }else{
       const carrier=s.carrier===undefined?undefined:seat===s.carrier?me:crew[s.carrier].p
-      if(s.kind!=='disc')this.art.render(s,seat,carrier,now,me)
-      if(s.kind==='disc'){
+      if(s.kind!=='disc'&&!festivalKind(s.kind))this.art.render(s,seat,carrier,now,me)
+      if(festivalKind(s.kind)){
+        const cue=festivalCue(s.kind,s,seat,me,f.tick)
+        title=cue.title;text=cue.text;icon=cue.icon;tone=cue.tone;meter=cue.heat
+        action=cue.action;signal=!!action
+        if(cue.mark&&(cue.mark.caption||this.offscreen(cue.mark.p)))marks.push(cue.mark)
+      }else if(s.kind==='disc'){
         const r=s.relay!,mine=seat===s.carrier,receiving=r.receiver===seat,goal=catchZone(s,tick)
         const caught=nearDisc(me,goal),ready=f.tick>=r.readyAt
         icon=discIcon
@@ -224,14 +237,19 @@ export class TrailHUD{
         text='第 '+(s.stage+1)+' 轮 · 烫到 '+s.score[seat]+' 次'
         if(outside)marks.push(way(grove,ico('revert'),'',.6))
       }else{
-        const back=s.back![seat],light=trafficLight(s),x=progress(me)
+        const c=courseOf(s),back=s.back![seat],light=trafficLight(s),x=progress(me,s)
+        const gate=c.gates[s.passed?.[seat]??0]
         tone=light;icon=ico(light==='go'?'walk':light==='slow'?'timer':'pause')
-        title=tones[light];text=Math.max(0,Math.ceil(lengthM-x-.01))+' 米'
+        title=tones[light];text=Math.max(0,Math.ceil(c.length-x-.01))+' 米'
         if(s.score[seat]){title='第 '+s.score[seat]+' 名';text='已冲线';tone='';icon=ico('medal')}
-        else if(back!=null||!validLane(me)){
+        else if(back!=null||!validLane(me,s)){
           tone='stop';icon=ico('revert')
-          title=validLane(me)?'退回脚印':'回到跑道'
-          text=validLane(me)?'后退 '+Math.max(1,Math.ceil(x-(back??0)/10-.01))+' 米':'沿红线回场'
+          title=validLane(me,s)?'退回脚印':'回到跑道'
+          text=validLane(me,s)?'后退 '+Math.max(1,Math.ceil(x-(back??0)/10-.01))+' 米':'沿红线回场'
+          if(gate&&back===(gate.x-2)*10)title='漏过旗门'
+        }else if(gate){
+          text='旗门 '+((s.passed?.[seat]??0)+1)+' / '+c.gates.length
+          marks.push(way(nextMark(s,seat),ico('flag'),Math.max(1,Math.ceil(gate.x-x))+' 米',2.42))
         }
       }
     }
@@ -240,8 +258,20 @@ export class TrailHUD{
     // Clock text changes in place. A thumb held across a second boundary
     // must still be able to pass to a friend.
     const label='<span>'+icon+'</span><span><strong>'+title+'</strong>'+(text?'<small>'+text+'</small>':'')+'</span>'
-    fill(this.strip,btn('menu',label+(clock?'<time></time>':''),'hike-now','同行 · '+title)+
-      (signal?btn('party-signal',ico('send')+(s.kind==='disc'?'抛盘':'传花讯')+'<kbd>↵</kbd>','hike-signal'):''))
+    const bar=meter?'<i class="hike-heat" aria-hidden="true"></i>':''
+    const verb=action||(s.kind==='disc'?'抛盘':'传花讯')
+    fill(this.strip,btn('menu',label+bar+(clock?'<time></time>':''),'hike-now','同行 · '+title)+
+      (signal?btn('party-signal',ico(action?'hand':'send')+verb+'<kbd>↵</kbd>','hike-signal'):''))
+    const level=meter?heat(s,tick):0
+    if(meter)this.strip.style.setProperty('--heat',(level*100).toFixed(1)+'%')
+    const ready=meter&&hot(level)&&f.tick>=(s.safe??0)
+    if(this.strip.hasAttribute('data-hot')!==ready)this.strip.toggleAttribute('data-hot',ready)
+    if(meter){
+      // Change the instruction in place. Never replace the button under
+      // a thumb the instant the timing window opens or closes.
+      const hint=this.strip.querySelector('strong')!,message=ready?'现在翻锅':title
+      if(hint.textContent!==message)hint.textContent=message
+    }
     const time=this.strip.querySelector('time')
     if(time&&time.textContent!==clock)time.textContent=clock
   }

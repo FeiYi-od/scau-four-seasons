@@ -54,7 +54,6 @@
 #wl-content{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#ffda922f transparent;padding:.5em var(--gr) .5em var(--gx);display:flex;flex-direction:column}
 .wl-page{width:min(100%,var(--stage));flex:none;margin:auto 0;animation:wl-sheet .32s var(--ease) both}
 .wl-foot{position:relative;border-top:1px solid var(--rule);padding-top:clamp(7px,1.7vh,28px)}
-#wl-utilities{margin-right:auto}
 #wl-panel .wl-foot button{color:var(--paper);min-width:66px}
 #wl-panel .wl-foot button:hover{color:var(--accent)}
 #wl-panel .wl-foot button>svg{color:var(--accent)}
@@ -102,7 +101,7 @@
 }
 
 /* In-world feedback yields to the campus dialogue and the phone. */
-#wl-say,#wl-exit,#wl-score,#wl-cue,#wl-help,#wl-result,#wl-pitch,#wl-timing{position:absolute}
+#wl-say,#wl-exit,#wl-score,#wl-call,#wl-help,#wl-result,#wl-pitch,#wl-timing{position:absolute}
 #wushan-link .wl-quit{
   padding:0 .92em;min-height:38px;background:#0a1929b8;box-shadow:inset 0 0 0 1px #ffffff26;
   border-radius:22px;font-size:.92em;font-weight:540;backdrop-filter:blur(9px)
@@ -120,7 +119,7 @@ body:has(#hud:is(.hearing-invitation,.in-dialogue,.unobstructed),#modal:not([hid
 
 /* On court. Keep the net, incoming ball and far goal clear. */
 #wl-match{--a:#71e8c1;--b:#ffac70;--mint:var(--a);--citrus:var(--b);--plate:#081523eb;--score-h:clamp(41px,5.35vh,74px)}
-#wl-score,#wl-cue{left:var(--x1);filter:drop-shadow(0 2px 5px #02111a35);transform-origin:top left}
+#wl-score,#wl-call{left:var(--x1);filter:drop-shadow(0 2px 5px #02111a35);transform-origin:top left}
 #wl-score{top:var(--y1);max-width:calc(100vw - var(--x1) - var(--x2) - 7em)}
 #wl-score>div,.wl-final{display:flex;align-items:center}
 #wl-score>div{
@@ -141,7 +140,22 @@ body:has(#hud:is(.hearing-invitation,.in-dialogue,.unobstructed),#modal:not([hid
 }
 #wl-score[data-side="1"] span:last-child:after{color:var(--citrus)}
 .wl-side i{font-style:normal;font-size:.76em;color:var(--side);font-weight:650}
-#wl-cue{top:calc(var(--y1) + var(--score-h) + 3px);padding:.44em .9em;background:#081623bf;font-size:.95em;font-weight:540;max-width:52vw}
+#wl-call{
+  top:calc(var(--y1) + var(--score-h) + 3px);display:flex;align-items:stretch;
+  font-size:.95em;font-weight:540;max-width:calc(100vw - var(--x1) - var(--x2));background:#081623ca
+}
+#wl-cue{padding:.44em .9em;max-width:min(52vw,34em);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#wushan-link #wl-call button{
+  gap:.43em;padding:0 .85em;min-width:50px;min-height:0;border-radius:0;
+  font-weight:540;background:#091d2985;box-shadow:inset 1px 0 #ffffff36;color:var(--pale)
+}
+#wl-call button:before{content:"";position:absolute;inset:0 0 -14px}
+#wl-call button:after{
+  content:"";height:.38em;width:.38em;transform:translateY(-.08em) rotate(45deg);
+  border:solid currentColor;border-width:0 1.5px 1.5px 0;margin-left:.05em
+}
+#wl-call button[aria-expanded=true]:after{transform:translateY(.1em) rotate(225deg)}
+#wushan-link #wl-call button:hover{background:#244454}
 #wl-cue.strike,#wl-match.reconnecting #wl-cue{background:var(--accent);font-weight:690;color:var(--ink)}
 #wl-cue.miss{color:var(--citrus);font-weight:680}
 #wl-exit{top:var(--y1);right:var(--x2)}
@@ -193,11 +207,10 @@ body:has(#hud:is(.hearing-invitation,.in-dialogue,.unobstructed),#modal:not([hid
 .wl-final .wl-side{color:var(--side)}
 #wl-result .wl-row button{min-width:8.2em}
 #wl-result .wl-row>span{color:var(--pale)}
-#wl-match.finished :is(#wl-score,#wl-exit,#wl-cue){display:none}
+#wl-match.finished :is(#wl-score,#wl-exit,#wl-call){display:none}
 
 /* Reachable two-thumb controls. Keep a stable button under a held finger. */
 #wushan-link:not(.touch) :is(#wl-move,#wl-shots),
-#wushan-link.touch #wl-match:not(.using-pad) #wl-help,
 #wushan-link.watching :is(#wl-move,#wl-shots),
 #wushan-link #wl-match:is(.finished,.using-pad,.reconnecting) :is(#wl-move,#wl-shots){display:none}
 #wl-move,#wl-shots{position:absolute;bottom:var(--y2);pointer-events:auto;touch-action:none}
@@ -232,7 +245,7 @@ body:has(#hud:is(.hearing-invitation,.in-dialogue,.unobstructed),#modal:not([hid
 @media(max-height:560px){
   #wushan-link{--hold:clamp(11px,2.2vw,18px)}
   #wl-match{--score-h:35px}
-  #wl-cue{font-size:12px}
+  #wl-call{font-size:12px}
   #wushan-link .wl-quit{min-height:34px;font-size:12px}
   #wushan-link .wl-op button{padding-inline:.82em}
   #wl-say{font-size:14px;bottom:var(--y2);max-width:calc(100vw - 315px)}
@@ -243,7 +256,7 @@ body:has(#hud:is(.hearing-invitation,.in-dialogue,.unobstructed),#modal:not([hid
 }
 @media(max-width:640px) and (orientation:portrait){
   #wl-match{--score-h:36px}
-  #wl-cue{max-width:89vw}
+  #wl-cue{max-width:calc(100vw - var(--x1) - var(--x2) - 7em)}
   #wl-pitch{top:calc(var(--y1) + 80px);bottom:auto}
   #wl-say{font-size:14px;bottom:calc(var(--y2) + 144px);max-width:85vw}
   #wushan-link:has(#wl-match[data-sport=badminton]:not([hidden])) #wl-say{bottom:calc(var(--y2) + 156px)}
@@ -280,4 +293,35 @@ body:has(#hud:is(.hearing-invitation,.in-dialogue,.unobstructed),#modal:not([hid
   #wl-score .ws-line span{padding-inline:.35em}
   #wushan-link #wl-exit .wl-quit{font-size:0;padding:0;width:40px;height:40px}
   #wushan-link #wl-exit .wl-quit svg{width:18px;height:18px}
+}
+
+/* A single touch-specific line, clear of both thumbs and the charge meter. */
+#wushan-link.touch #wl-match:not(.using-pad) #wl-help{
+  gap:0;padding:.58em 1.6em;max-width:96vw;display:flex;font-size:clamp(12px,1.48vw,16px);
+  bottom:calc(var(--y2) + 150px);white-space:normal;text-align:center;text-wrap:balance
+}
+@media(orientation:landscape){
+  #wushan-link.touch #wl-match:not(.using-pad) #wl-help{
+    bottom:var(--y2);max-width:calc(100vw - 312px);padding:.5em .8em
+  }
+}
+@media(max-width:680px){
+  #wl-match[data-sport=football] #wl-help{max-width:95vw;white-space:normal;flex-wrap:wrap;gap:.55em 1em;padding:.55em 1.35em}
+}
+
+/* Anchor touch help to the score so a teammate's call never replaces it. */
+@media(orientation:portrait),(min-height:650px){
+  #wushan-link.touch #wl-match[data-sport=football]:not(.using-pad) #wl-help{
+    top:calc(var(--y1) + var(--score-h) + 2.66em);left:var(--x1);bottom:auto;transform:none;
+    background:#081623ca;border-inline-start:3px solid var(--accent);padding:.45em .8em;
+    width:max-content;max-width:calc(100vw - var(--x1) - var(--x2));font-size:max(12px,.94em)
+  }
+  #wushan-link.touch #wl-match[data-sport=football]:not(.using-pad):has(#wl-help:not([hidden])) #wl-pitch{
+    top:calc(var(--y1) + var(--score-h) + 5.25em);bottom:auto
+  }
+}
+@media(orientation:landscape) and (max-height:649px){
+  #wushan-link:has(#wl-match[data-sport=football] #wl-help:not([hidden])) #wl-say{
+    bottom:calc(var(--y2) + 48px);max-width:calc(100vw - 272px);font-size:13px
+  }
 }

@@ -21,7 +21,7 @@ node local/playable/wushan-room.mjs --menu
 | 玩法 | 人员与场地 | 状态和中断 |
 | --- | --- | --- |
 | 漫游 | 局域网最多 6 名玩家，房内可看同伴形象、距离和招手 | 个人存档、单机任务、货物和道具留在本地 |
-| 一起玩 | 「派对」可选隔湖飞盘、传荔枝或木头人，2 至 6 人参与。「校园」里可以约球或送饭 | 只为应约者集合，场景里直接看落点、灯和路标。计时、记分、判定和再来一局由房间处理 |
+| 一起玩 | 「派对」可选湖畔飞盘、烫手荔枝或三场木头人。「运动」里可以约球、抢板凳。「饭点」里可以送华农酸奶、在西园开饭或顺路捎个饭 | 只为应约者集合，场景里直接看落点、灯和路标。计时、记分、判定和再来一局由房间处理 |
 | 同乘 | 走到同伴正在驾驶的车旁按 F，触屏点「乘坐」或「坐后座」。按 C 切视角，F 下车 | 房间分配座位，同一个座位同时只给一人。司机暂时断线时车辆停止，乘客仍能下车 |
 | [清运列车](collection.md) | 在游戏手机「应用空间」启用后再开房。西北广场清运点，空手靠近分类桶按 E 或点「钻进垃圾桶」，司机上车按 T 接桶 | 一人一桶，司机按 Y 只松开队尾。乘客保留原桶，再按 E 下车。中途加入也能看到桶序和救援中的车辆 |
 | 羽毛球 | 综合体育馆四楼 `sport.bird.4`。单打 1 对 1，双打前两名真人同队，对面可由另外两人或 NPC 上场。也可单人陪练 | 按对角区发接，判断落点、触网和出界，先到 5 分。双打中途退出可由 NPC 补位，单打真人退赛则结束 |
@@ -66,9 +66,9 @@ node local/playable/wushan-room.mjs --menu
 ## 共用界面与交互
 
 - [校园快捷栏](../src/ui/hud.ts) 用 `roomShortcut` 挂载一个原生按钮。人数只在房间与无障碍名称中更新，重连沿用该按钮。手机首页、应用列表和快捷栏共用 [friends 图标](../src/ui/icons.ts)。同伴加入时不要重建正在触摸的整排控件。
-- [房间层](../src/online/panel.ts) 管理返回、隐私、公开范围、重试与退出。[入口](../src/online/shell.ts) 引用现有开场素材。[邀请](../src/online/share.ts) 在本地生成二维码，离开分享页即清除。只有同源的可玩网址能生成链接，回环地址不显示扫码，独立服务只分享邀请码。不要把邀请放进日志、公开截图或 Agent 状态。
-- [场地邀请](../src/online/dialogue.ts) 和送餐交接复用校园的[共用对白](../src/ui/exchange.ts)。两处都从同一帧读取主办人和报名状态。让手机、剧情、操作反馈优先，玩家可以边走边回复。约球对白显示十秒后收起，保留快捷栏的提示点，直到场地招满或邀约结束。[房内详情](../src/online/layout.ts) 局部更新秒数，保持点击目标和焦点稳定。
-- 比赛复用 [scoreLine](../src/ui/sportHud.ts)、[触控外观](../src/app/style.css)、[强制横屏坐标与摇杆](../src/app/display.ts) 和声音总线。运动方向在 [MatchControls](../src/online/input.ts) 中换算为球场坐标，得分以房主服务为准。
+- [房间层](../src/online/panel.ts) 管理返回、隐私、公开范围、重试与退出。[入口](../src/online/shell.ts) 使用[同一套插画](../src/online/gatherArt.ts)，一排三项，只在需要时展开活动筛选和管理。[邀请](../src/online/share.ts) 在本地生成二维码，离开分享页即清除。只有同源的可玩网址能生成链接，回环地址不显示扫码，独立服务只分享邀请码。不要把邀请放进日志、公开截图或 Agent 状态。
+- [场地邀请](../src/online/dialogue.ts) 和送餐交接复用校园的[共用对白](../src/ui/exchange.ts)。两处都从同一帧读取主办人和报名状态。让手机、剧情、操作反馈优先，玩家可以边走边回复。约球对白累计显示十秒后收起，被地图、手机遮住时停止计算阅读时间。房间的截止时间照常推进。只保留同伴入口和提示点，直到场地招满或邀约结束。[房内详情](../src/online/layout.ts) 局部更新秒数，保持点击目标和焦点稳定。
+- 比赛复用 [scoreLine](../src/ui/sportHud.ts)、[触控外观](../src/app/style.css)、[强制横屏坐标与摇杆](../src/app/display.ts) 和声音总线。球场[操作提示](../src/app/courtGuide.ts)按角色累计可见时间，首次出手前不自动折叠，手动展开后持续显示到手动收起或下一局。运动方向在 [MatchControls](../src/online/input.ts) 中换算为球场坐标，得分以房主服务为准。
 
 ## 验证
 
@@ -94,6 +94,9 @@ QA_MODE=files npm run test:rooms:browser
 QA_MODE=stand npm run test:rooms:browser
 QA_MODE=journey npm run test:rooms:browser
 QA_MODE=conversation npm run test:rooms:browser
+QA_MODE=festival node --import tsx scripts/qa/rooms.mjs
+QA_MODE=courses node --import tsx scripts/qa/rooms.mjs
+node scripts/qa/football-guide.mjs
 QA_NARROW=1 npm run test:rooms:browser
 node scripts/qa/room-share.mjs
 node scripts/qa/room-student.mjs
