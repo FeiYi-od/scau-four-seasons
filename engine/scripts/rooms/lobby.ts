@@ -1,5 +1,7 @@
 // SPDX-License-Identifier: MIT
 import { randomBytes, randomInt } from 'node:crypto'
+import type {Party,Outing} from '../../src/online/party'
+import {needsFestival} from '../../src/online/festival'
 import type { Listing, Lobby, Topic } from '../../src/online/types'
 
 const campus = ['紫荆径', '榕树下', '宁荫湖', '林风亭', '竹园', '六一场', '洪泽湖', '树木园'] as const
@@ -29,6 +31,9 @@ export class RoomLobby {
   private owner = ''
   private publicId?: string
   private activity: Listing['activity'] = 'idle'
+  private outing?:Outing
+  private festival=false
+  private seeking=false
   locked = false
 
   constructor(titles: Set<string>, make?: Topic, private readonly capacity=6) {
@@ -67,10 +72,18 @@ export class RoomLobby {
   }
   // Discovery reads the last broadcast; it never drives game.frame() or simulation work.
   frame(raw: unknown) {
-    const state = raw as {game?: {sport?: unknown}, offer?: unknown}
+    // Keep sparse party changes on the existing ordered lobby channel. Old
+    // readers ignore the extra label without losing the next motion delta.
+    const {party,...state} = raw as {game?: {sport?: unknown}, offer?: unknown,party?:Party}
+    this.outing=party?.kind
+    this.festival=needsFestival(party)
+    this.seeking=party?.phase==='offer'&&party.paused===undefined
     const sport = state.game?.sport
     this.activity = sport === 'badminton' || sport === 'football' ? sport : state.offer ? 'offer' : 'idle'
     const lobby: Lobby = {
+      // A v1 party reader rejects unknown party kinds. Keep its roaming
+      // and lobby deltas intact by using a negotiated sibling field.
+      ...(this.festival?{festival:party}:party?.kind==='disc'?{disc:party}:party&&{party}),
       ...(this.capacity!==6 && {capacity:this.capacity}),
       title: this.title, topic: this.topic, open: !!this.publicId, owner: this.owner, locked: this.locked
     }
@@ -80,6 +93,7 @@ export class RoomLobby {
     if (!this.publicId || !online) return
     // Explicit public projection only. Do not spread the frame, client state or private room here.
     return {...(this.capacity!==6 && {capacity:this.capacity}), id: this.publicId, title: this.title, topic: this.topic, seats, online,
-      activity: this.activity, locked: this.locked}
+      ...(this.festival&&this.outing?{festival:{kind:this.outing,seeking:this.seeking}}:this.outing==='disc'?{disc:this.seeking?'offer' as const:'live' as const}:
+        this.outing&&{outing:this.outing,...this.seeking&&{seeking:true as const}}), activity: this.activity, locked: this.locked}
   }
 }

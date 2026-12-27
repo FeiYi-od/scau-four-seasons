@@ -1,15 +1,19 @@
 // SPDX-License-Identifier: MIT
 import type {Listing, Lobby, Topic} from './types'
+import {isOuting,validParty} from './party'
+import {festivalKind,needsFestival} from './festival'
 import {helloFields,type Rules} from './packs'
 
-export const topicNames:Record<Topic,string>={walk:'漫游',badminton:'羽毛球',football:'足球',parcel:'送餐'}
+export const topicNames:Record<Topic,string>={walk:'漫游',badminton:'羽毛球',football:'足球',parcel:'饭点'}
 export const topics=Object.keys(topicNames) as Topic[]
 export type Filter=Topic|'all'
 export const isTopic=(x:unknown):x is Topic=>typeof x==='string'&&Object.hasOwn(topicNames,x)
 const title=(v:unknown)=>typeof v==='string'&&v.length>0&&v.length<42&&!/[\u0000-\u001f\u007f]/.test(v)
 const capacity=(n:unknown)=>n===undefined||typeof n==='number'&&Number.isInteger(n)&&n>=2&&n<=6
 export function isLobby(v:any):v is Lobby{
-  return v&&capacity(v.capacity)&&title(v.title)&&isTopic(v.topic)&&typeof v.open==='boolean'&&typeof v.locked==='boolean'&&
+  if(v?.festival!==undefined&&(v.party!==undefined||v.disc!==undefined||!needsFestival(v.festival)||!validParty(v.festival)))return false
+  if(v?.disc!==undefined&&(v.party!==undefined||v.disc?.kind!=='disc'||!validParty(v.disc)))return false
+  return v&&(v.party===undefined||validParty(v.party))&&capacity(v.capacity)&&title(v.title)&&isTopic(v.topic)&&typeof v.open==='boolean'&&typeof v.locked==='boolean'&&
     typeof v.owner==='string'&&/^p[0-9a-z]{1,16}$/.test(v.owner)
 }
 export function parseListings(raw:unknown):Listing[]|undefined{
@@ -17,22 +21,36 @@ export function parseListings(raw:unknown):Listing[]|undefined{
   const seen=new Set<string>()
   const list:Listing[]=[]
   for(const row of raw){
-    if(!row||typeof row.id!=='string'||!/^[a-zA-Z0-9_-]{16}$/.test(row.id)||seen.has(row.id)||!title(row.title)||
+    if(!row||row.seeking!==undefined&&(row.seeking!==true||!row.outing)||row.outing!==undefined&&!isOuting(row.outing)||typeof row.id!=='string'||!/^[a-zA-Z0-9_-]{16}$/.test(row.id)||seen.has(row.id)||!title(row.title)||
        !isTopic(row.topic)||typeof row.locked!=='boolean'||!['idle','offer','badminton','football'].includes(row.activity)||
        !Number.isInteger(row.seats)||!Number.isInteger(row.online)||row.online<1||row.online>row.seats||!capacity(row.capacity)||row.seats>(row.capacity??6))return
+    if(row.festival!==undefined&&(row.disc!==undefined||row.outing!==undefined||row.seeking!==undefined||
+      !row.festival||!(festivalKind(row.festival.kind)||row.festival.kind==='still')||typeof row.festival.seeking!=='boolean'))return
+    if(row.disc!==undefined&&(row.outing!==undefined||row.seeking!==undefined||row.disc!=='live'&&row.disc!=='offer'))return
     const {id,title:name,topic,seats,online,activity,locked}=row
-    list.push({id,title:name,topic,seats,online,activity,locked,...(row.capacity&&{capacity:row.capacity})})
+    const outing=row.festival?.kind??(row.disc?'disc':row.outing),seeking=row.festival?.seeking??(row.disc==='offer'||row.seeking)
+    list.push({id,title:name,topic,seats,online,activity,locked,...(outing&&{outing}),...(seeking&&{seeking:true as const}),...(row.capacity&&{capacity:row.capacity})})
     seen.add(row.id)
   }
   return list
 }
 export function canJoin(r:Listing){return r.seats<(r.capacity??6)&&!r.locked}
 export function playing(r:Listing){return r.activity==='badminton'||r.activity==='football'}
+/** Guests may deliberately enter a busy room to meet friends. A quick
+ * join promises something to do immediately, so it skips ongoing rounds. */
+export const quickSeat=(r:Listing)=>canJoin(r)&&!playing(r)&&(!r.outing||r.seeking===true)
+/** Both the room and the public filter follow the activity. The host's
+ * default topic is left intact for when the group returns to campus. */
+export function currentTopic(topic:Topic,outing?:Listing['outing'],activity?:Listing['activity']):Topic{
+  if(outing==='milk'||outing==='cook')return 'parcel'
+  if(outing)return 'walk'
+  return activity==='badminton'||activity==='football'?activity:topic
+}
 export function chooseRooms(list:Listing[],filter:Filter){
-  const visible=list.filter(r=>filter==='all'||(playing(r)?r.activity:r.topic)===filter)
+  const visible=list.filter(r=>filter==='all'||currentTopic(r.topic,r.outing,r.activity)===filter)
   // Keep listings with vacancies and open invitations first. Never shuffle
   // equal-rank buttons under a finger when the counts change mid-refresh.
-  const rank=(r:Listing)=>!canJoin(r)?3:r.activity==='offer'?0:playing(r)?2:1
+  const rank=(r:Listing)=>!canJoin(r)?3:r.seeking||r.activity==='offer'?0:quickSeat(r)?1:2
   return visible.sort((l,r)=>rank(l)-rank(r))
 }
 

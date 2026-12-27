@@ -764,6 +764,7 @@ export class View{
         q:inverse.clone().multiply(this.bindings.get(held.id)!.mesh.quaternion).toArray(),
         primarySide:a.device.side,offhand,handoff:pass&&{...pass,half:mul(size,.5)},
         reload:loading&&exchange(loading,s),...palmSockets(a.device.kind,size,held.grip?.sockets)}:undefined,
+      reach:this.sharedRoom?.reach,
       propGrip:s.badminton?.entry&&!a.racket?{right:1,clearance:racketSize[0]/2}:undefined,
       badminton:badmintonPose(s.badminton,'player',s.tick,a.racket,
         held?.grip?.tool==='racket'&&size&&carry?{p:carry,height:size[1],
@@ -798,6 +799,7 @@ export class View{
       root.position.fromArray(guest.p)
       root.rotation.set(guest.pitch,guest.yaw,guest.roll,'YXZ')
     }
+    if(!guest&&!this.movementPose)this.sharedRoom?.rest?.(playerFrame,root)
     if(this.movementPose)this.movementPose(playerFrame,a.p)
     else this.player.update(playerFrame)
     this.badminton.update(s.badminton,a,s.tick,dt,root,s.benchReturn)
@@ -1448,7 +1450,7 @@ export class View{
   private get contactShading(){
     return !this.water?.throughWater&&this.detail&&this.scale>.74&&!!this.finish
   }
-  sharedRoom?:Pick<import('../online/stage').RoomStage,'draw'|'mask'|'carry'|'resident'|'onPitch'|'pitchCamera'|'playing'|'moving'|'exchangeYaw'|'rides'|'courtWarming'>
+  sharedRoom?:Pick<import('../online/stage').RoomStage,'draw'|'mask'|'carry'|'reach'|'rest'|'resident'|'onPitch'|'pitchCamera'|'playing'|'moving'|'exchangeYaw'|'rides'|'courtWarming'>
   private renderScene(){
     const visible=this.player.root.visible
     if(this.arcade.hidePlayer)this.player.root.visible=false

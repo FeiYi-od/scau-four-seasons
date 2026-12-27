@@ -47,7 +47,10 @@ export class RoomCursor{
     const down=key==='ArrowDown'
     const forward=key==='Tab'?!back:down||key==='ArrowRight'
     let next=(i+(forward?1:-1)+list.length)%list.length
-    if(down||key==='ArrowUp'){
+    const strip=list[i]?.closest('.wl-prints')
+    // Up / down remain usable for one-handed navigation of a single strip.
+    const sibling=strip&&list[next]?.closest('.wl-prints')===strip
+    if((down||key==='ArrowUp')&&!sibling){
       const cells=list.map(el=>{
         const r=screenBox(el)
         return {top:r.top,bottom:r.bottom,x:r.left+r.width/2}

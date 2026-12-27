@@ -3,7 +3,7 @@ import {clamp,dist,look,wave} from '../kernel/math'
 import type {RoomActor,RoomFrame} from './types'
 import {enrollment} from './venues'
 
-/** Turn two stationary people toward the bag for the exchange. This is a
+/** Let a stationary participant face the person at the other end of a hand-off. This is a
  * presentation layer, never input: it does not move the camera or save data. */
 export class ExchangePose {
   private pair?:[string,string]
@@ -27,13 +27,17 @@ export class ExchangePose {
     }else this.pair=undefined
     const [a,b]=this.pair?.map(find)??[]
     const together=a&&b&&nearby(a,b)
+    const s=f.lobby?.party
+    const relay=s?.phase==='live'&&s.paused===undefined?s.relay:undefined
+    const thrower=s&&relay?find(s.players[s.carrier!]):undefined
+    const catcher=s&&relay?find(s.players[relay.receiver]):undefined
     const speed=7.2*clamp((now-this.when)/1000,0,.09)
     this.when=now
     const previous=this.angles
     this.angles=new Map()
     return f.actors.map(row=>{
       if(!available(row))return row
-      const other=together?(row===a?b:row===b?a:undefined):undefined
+      const other=row===thrower?catcher:row===catcher?thrower:together?(row===a?b:row===b?a:undefined):undefined
       if(!other&&!previous.has(row.id))return row
       const goal=other?look(row.p,other.p):row.yaw
       const before=previous.get(row.id)??row.yaw
