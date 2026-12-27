@@ -196,7 +196,11 @@ test('ground / prior site addresses follow the live row across pages without dup
     published.set(id,treeID([Math.fround(x*.01),0,Math.fround(z*.01)]))
   }
   for(const site of s.layers!.cuts!.sites)for(const [row,ox,,oz] of site.trees??[]){
-    const p=root(6*row),old=treeID([ox/100,0,oz/100]),id=treeID(p)
+    // A second move starts at a previously published Float32 position.
+    // At half a decimetre (e.g. No. 899) rounding the cm twice changes its ID.
+    const inherited=site.inheritTrees?.some(([n])=>n===row)
+    const p=root(6*row),old=inherited?published.get(row)!:treeID([ox/100,0,oz/100]),id=treeID(p)
+    if(inherited&&row===899)assert.equal(old,'ground.tree.-7487.-2406')
     const previous=query({kind:'tree',id:old}),current=query({kind:'tree',id})
     assert.equal(previous.total,1,old)
     assert.deepEqual(previous.items,current.items)

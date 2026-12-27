@@ -114,3 +114,39 @@ test('Fitted terrain / a stale parent, colour or corner never partially edits a 
   settleFragment(item,18,f,p,c)
   assert.deepEqual([p[1],p[4]],[-1,1])
 })
+
+test('Fitted terrain / west of QB-020 the sloped lawn shares both edge controls and its native support',()=>{
+  const block=stream('c28f3d1f4df3b90f')[10]!
+  const {position:p,part,ink,parents}=block
+  assert.equal(p.length,1061*9)
+  const check=(z:number,y:number,count:number)=>{
+    const corners=[]
+    for(let k=0;k<p.length/3;k++){
+      const [a,b,c]=block.xyz(k)
+      if(a!==1276*2000||c!==Math.round(z*2000))continue
+      assert.equal(b,Math.round(y*2000))
+      assert.deepEqual(Array.from(ink.subarray(k*4,k*4+4)),[153,183,97,4])
+      corners.push(k)
+    }
+    assert.equal(corners.length,count)
+    assert(Math.abs(s.height(1276,z)-y)<.0085)
+  }
+  check(-352.2,-18.720,8)
+  check(-357.8,-18.065,19)
+  // Both sides meet at all three edge endpoints, with opposite winding.
+  assert.deepEqual(block.xyz(176*3),block.xyz(940*3+1))
+  assert.deepEqual(block.xyz(176*3+2),block.xyz(940*3+2))
+  assert.deepEqual(block.xyz(2*3),block.xyz(943*3))
+  assert.deepEqual(block.xyz(2*3+2),block.xyz(943*3+1))
+  assert.equal(originalFace(1052,part[0],parents),938)
+  assert.deepEqual(block.xyz(1052*3),block.xyz(1052*3+1))
+  // The east side has two interleaved T junctions on one line. Each
+  // station must be shared across the matching pair of opposite edges.
+  for(const [i,j] of [[847*3,1060*3+1],[1058*3+1,942*3],[889*3+1,1059*3+1],[1057*3+1,946*3+1]]){
+    const [a,b]=[i,j].map(k=>3*Math.floor(k/3)+(k+1)%3)
+    assert.deepEqual(block.xyz(i),block.xyz(b))
+    assert.deepEqual(block.xyz(a),block.xyz(j))
+  }
+  for(const [i,j] of [[1057,889],[1058,889],[1059,946],[1060,946]])
+    assert.equal(originalFace(i,part[0],parents),j)
+})

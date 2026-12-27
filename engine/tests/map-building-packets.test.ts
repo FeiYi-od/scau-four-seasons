@@ -7,6 +7,7 @@ import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
 import {priorDistrict} from '../src/content/districtRevision'
 import {matchesPlace,placeMatcher} from '../src/content/places'
+import {SpatialPages} from '../src/adapters/mapGeometryPages'
 import {mapModels} from '../src/adapters/mapModels'
 import {treeID,treeOrigins,treePoint} from '../src/adapters/treeIdentity'
 import {ready} from '../src/kernel/physics'
@@ -24,7 +25,11 @@ const fresh=sites.filter(r=>r.buildingGroup)
 const entities=new Map(d.entities.map(e=>[e.id,e]))
 const named:Record<string,string[]>={
   hs029:['一号楼','1号楼'],hs030:['七号楼','人文与法学学院'],
-  hs037:['食品学院'],hs053:['温氏楼','华山46号楼','22-2号楼']
+  hs037:['食品学院'],hs053:['温氏楼','华山46号楼','22-2号楼'],
+  hs031:['第一教学楼','教一','八号楼'],hs042:['第二教学楼','教二','35号楼'],
+  hs032:['十一号楼','音乐楼'],ls017:['十七号楼','公共管理学院'],
+  qb020:['温氏综合训练馆','第二风雨操场'],ss003:['生命科学学院','生科楼'],
+  ys002:['园艺楼','园艺学院'],ys008:['莘园','春晖园']
 }
 
 test('installed parcels / one host, one mesh and a signed path with distinct destination',()=>{
@@ -82,14 +87,30 @@ test('installed parcels / two directions on each road and stair run, no hidden r
 
 test('installed parcels / address history survives transplantation without duplicate trunks',()=>{
   const roots=treeOrigins(s),cut=s.layers!.cuts!
-  for(const row of [12249,753,966]){
+  const moves:Record<number,string>={
+    12249:'hs030',753:'hs053',966:'hs037',899:'hs032',
+    1028:'ls017',1113:'ls017',9045:'ls017',9083:'ls017',12680:'ls017',12760:'ls017',
+    2442:'ss003',10180:'ss003',14197:'ys002',14283:'ys002',
+    1960:'ys008',6010:'ys008',9718:'ys008',13613:'ys008',13701:'ys008'
+  }
+  const placements=cut.sites.filter(c=>named[c.asset]).flatMap(c=>(c.trees??[]).map(([id])=>[id,c.asset]))
+  assert.equal(placements.length,Object.keys(moves).length)
+  assert.deepEqual(Object.fromEntries(placements),moves)
+  for(const row of Object.keys(moves).map(Number)){
     const [x,y,z]=s.trees.subarray(6*row,6*row+3)
     const origin=roots.get(row)!
-    assert(!s.isWet(x,z)&&Math.abs(y-s.height(x,z))<.035)
+    // Four original trees now have the No. 17 upper court under their roots.
+    assert(!s.isWet(x,z),String(row))
+    if([1028,9045,9083,12680].includes(row)){
+      assert(s.levels(x,z).some(p=>p.id.startsWith('surface.buildings-ls017-walk.')&&Math.abs(y-p.y)<.006),String(row))
+    }else assert(Math.abs(y-s.height(x,z))<.035,String(row))
     assert.equal(s.forest.get(s.cell(x,z))!.filter(n=>n===6*row).length,1)
-    assert.equal(origin.owner,({12249:'hs030',753:'hs053',966:'hs037'} as Record<number,string>)[row])
+    assert.equal(origin.owner,moves[row])
     for(const k of [origin.id,origin.alias,origin.earlier,treeID(x,z)])if(k)assert.deepEqual(treePoint(s,k),[x,y,z])
   }
+  const college=roots.get(899)!
+  assert.equal(college.id,'ground.tree.-7487.-2406')
+  assert.equal(college.earlier,'ground.tree.-7500.-2428')
   const tree=roots.get(753)!
   assert.equal(tree.id,'ground.tree.-8827.-3688')
   assert.equal(tree.earlier,'ground.tree.-8794.-3688')
@@ -118,4 +139,33 @@ test('installed parcels / exact predecessor, previous ground sets, no unsigned c
   }
   assert.equal(current.atlas!.layers!.at(-2)!.path,'campus/art24.bin.gz')
   assert.equal(current.entities.filter(e=>e.id.startsWith('district.art24.')&&e.anchor?.travel).length,4)
+})
+
+test('installed parcels / old shed and louvres hand off only once the new shell is loaded',()=>{
+  const cuts=s.layers!.cuts!,pages=new SpatialPages(d.atlas!,'.')
+  const shed='9c6cfb3af80027ca'
+  const check=(page:string,chunk:number,first:number,n:number,retired:boolean)=>{
+    const block=pages.blocks(pages.locate({page,chunk,sourceFace:0}))[chunk]
+    const base=block.position.slice()
+    s.layers!.elevation!.adjust(page,block.fragment,base)
+    const active=base.slice(),waiting=base.slice()
+    assert(cuts.render(page,chunk,block.fragment,active))
+    assert(cuts.render(page,chunk,block.fragment,waiting,true))
+    for(let i=first;i<first+n;i++){
+      const offset=i*9
+      const live=(v:Int16Array)=>v.slice(offset+3,offset+9).some((q,k)=>q!==v[offset+k%3])
+      const key=page+'/'+chunk+'/'+i
+      assert(live(base),key)
+      assert(live(waiting),key)
+      assert.equal(live(active),!retired,key)
+    }
+  }
+  // The old hall followed a wider rectangle than the slanted parcel.
+  // The three sightlines hit an exposed panel and two overhanging ends.
+  for(const [chunk,face] of [[0,165],[4,25],[3,96]])check(shed,chunk,face,1,true)
+  // Keep the two paving slabs and the lawn alongside them.
+  for(const face of [52,57,990])check(shed,0,face,1,false)
+  check('1c64c88256b5b1be',0,8,4,true)
+  check('1c64c88256b5b1be',24,2,16,true)
+  check('90c640ded031edb6',0,0,12,true)
 })

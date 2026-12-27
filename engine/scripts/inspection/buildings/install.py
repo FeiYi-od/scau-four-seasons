@@ -11,6 +11,7 @@ from copy import deepcopy
 import gzip
 import json
 from pathlib import Path
+import re
 import subprocess
 import sys
 from tempfile import TemporaryDirectory
@@ -118,6 +119,10 @@ def migration(out, specs, rows, header):
 
 
 def assemble(work, specs):
+    for site in specs:
+        # A source directory may have underscores, a compiled geography id cannot.
+        require(re.fullmatch(r"[a-z][a-z0-9.-]{0,79}", site["site"]),
+                "Invalid placement id: "+site["site"])
     scene = measure(work, specs)
     out = work/"compiled"
     atlas, rows, header = compose(out, ROOT.parent, scene, specs)

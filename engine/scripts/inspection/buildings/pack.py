@@ -41,6 +41,8 @@ def adapt(model, parts, ground):
     require(omit <= {p.node for p in parts} and exclude <= {p.key for p in parts},
             "Unrecognised foreground crop")
     keep = [p for p in parts if p.node not in omit and p.key not in exclude]
+    from inspection.buildings.facade import fit, stairs
+    keep = fit(keep, ground, spec)
     from inspection.buildings.coplanar import resolve, resolve_seated
     original = {part.key: part for part in keep}
     keep, edits = resolve(keep, spec)
@@ -68,6 +70,9 @@ def adapt(model, parts, ground):
     fitted, seated = resolve_seated(fitted, spec)
     for item in fitted:
         model.collect(item)
+    for part, kind in stairs(model):
+        model.collect(part)
+        select(model, part, kind)
     return {**apron.audit, "cut": edits.get("counts", []), "seated": seated.get("counts", [])}
 
 
@@ -130,6 +135,8 @@ def register(out, pack, model, file, header, bodies, ground):
 def compose(out, sources, measurements, specs):
     require(not out.exists() and specs, "Provide an unused output directory and at least one source")
     fd = Survey(ROOT)
+    from .legacy_equipment import art_layer
+    store(out, "src/content/art24Roof.json", compact(art_layer(fd))+b"\n")
     atlas = fd.atlas
     base = read(BOOK)
     retired = {}

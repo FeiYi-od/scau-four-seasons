@@ -1,6 +1,6 @@
 # 独立楼栋装配
 
-在 `engine/` 运行。Python 环境按[地形工作台](../../../../.agents/skills/wushan-terrain/references/inspection.md#测试环境)配置，另需 NumPy、Shapely 2 和 Pillow。先完成引擎的 `npm ci`。下列两条命令可从已提交的独立输入检查复建与实走，无需原作者的整校工程。将 `JOB` 指向新建的空目录。
+在 `engine/` 运行。Python 环境按[地形工作台](../../../../.agents/skills/wushan-terrain/references/inspection.md#测试环境)配置，另需 NumPy、SciPy、Shapely 2.1 和 Pillow。先完成引擎的 `npm ci`。下列两条命令可从已提交的独立输入检查复建与实走，无需原作者的整校工程。将 `JOB` 指向新建的空目录。
 
 ```sh
 "$PY" -IB scripts/inspection/buildings/install.py --report "$JOB/buildings.json"
@@ -24,3 +24,9 @@ node --import tsx scripts/inspection/buildings/witness.ts "$JOB/routes.json"
 ```
 
 检查首尾落点、双向实走、旧入口、屋面支撑与地方搜索。屋面采点只证明该表面有支撑，通往屋面的路线另验。再跑干净副本的字节复建、地形检查、旧存档恢复与网页实机。按同机位观察远近和微动，核实门廊、砖面、铺装、树木与邻楼，保留变化前后的对照。若路口被截断或原名错配，保留原版，先查来源。
+
+## 替换边界
+
+1. 分区作者画出的立面、雨棚和屋顶设备可能超出旧建筑地块。先在原绘图器取出对应宿主，再凭源页、三角数、颜色和坐标签名核对。不得用矩形范围擦除背景。教一和教二用 `legacy_facades.py` 重建旧窗墙。温氏综合训练馆多出的斜切角由 `old_gym.py` 从实际连通的棚顶和梁找回。艺术学院的服务百叶仍由旧层签名绑定，生成 `art24Roof.json`，加载中保留旧壳。
+2. 检查新模型内的止滑条、踏面、窗框和楼板。把有依据的同面交叠按真实交界线切开，重新插值 UV。只有显示面需要修整时，沿用原件派生的支撑。门口与外路按两个方向各走一次，核对落脚高度和树号。相邻道路共享一个块并不代表修改了同一角点。
+3. 对照 `tests/map-building-packets.test.ts` 锁定每批的旧楼、暂未加载的新楼、实走和前驱恢复。测试脚本会检查旧面能否在等待时显示、接管后消失，以及相邻路面是否保留。换底图前应先复查原始地址，必要时重取 `tools/terrain_survey/bind_grade.py` 的相邻地面。

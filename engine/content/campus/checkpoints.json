@@ -2953,5 +2953,37 @@
       "huashan-hs037",
       "huashan-hs053"
     ]
+  },
+  {
+    "from": [
+      "772bce412be6bab7a8c12478181a44d487bd27bfa7a8c465c7b454ca99ba49ff"
+    ],
+    "to": "b90446d3692ed9bf1d55d3b764f0d8164305325eed1753afe39dd235fb970d2f",
+    "district": {
+      "pack": "campus.campusstudy",
+      "asset": "buildings",
+      "previousRelief": "e6046f6daf2e501a4ba678b9a7f5262de0918cd940cdfda62b6276a1e1903704",
+      "previousLayer": "1ba2efb45955aa515db6a52d7fae68f053d1709d429b454c8d01ceebdcd61483",
+      "members": [
+        "hs031",
+        "hs032",
+        "hs042",
+        "ls017",
+        "qb020",
+        "ss003",
+        "ys002",
+        "ys008"
+      ]
+    },
+    "groundSets": [
+      "huashan-hs031",
+      "huashan-hs032",
+      "huashan-hs042",
+      "history-ls017",
+      "qilin-north-qb020",
+      "songshan-ss003",
+      "yanshan-ys002",
+      "yanshan-ys008"
+    ]
   }
 ]
