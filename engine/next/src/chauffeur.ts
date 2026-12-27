@@ -27,11 +27,21 @@ function serviceLane(){
   const points:Lane[]=[]
   const line=(x:number,z:number,u:number,v:number,limit:number)=>{
     const n=Math.ceil(Math.hypot(x-u,z-v)/.25)
-    for(let i=0;i<n;i++)points.push({x:x+(u-x)*i/n,z:z+(v-z)*i/n,limit})
+    for(let i=0;i<n;i++){
+      const t=i/n
+      points.push({x:x+(u-x)*t,z:z+(v-z)*t*t*(3-2*t),limit})
+    }
   }
   const r=4.8,u=675.4,v=road+.8
-  line(site.car[0]+9,road,depot-12,road,8.4)
-  line(depot-12,road,u+9.6,v,7.7)
+  // The restored lecture stairs land on the south edge of the old lane.
+  // Stay on the open strip between their rail and the planting beds, in
+  // both directions. Finish shifting before either sill of the bay.
+  const [[east,zEast],[west,zWest]]=site.lectureBypass
+  const gate=depot-6.3
+  line(site.car[0]+9,road,gate,road,8.4)
+  line(gate,road,east,zEast,5.6)
+  line(east,zEast,west,zWest,6.4)
+  line(west,zWest,u+9.6,v,6.6)
   line(u+9.6,v,u,v,3.35)
   for(let i=0;i<96;i++){
     const a=i*Math.PI/64
@@ -41,8 +51,10 @@ function serviceLane(){
     const a=i*Math.PI/64
     points.push({x:u+r*(2-Math.cos(a)),z:v+r*(1-Math.sin(a)),limit:3.35})
   }
-  line(u+2*r,v,depot-9,road,7)
-  line(depot-9,road,site.car[0]+9,road,8.4)
+  line(u+2*r,v,west,zWest,6.6)
+  line(west,zWest,east,zEast,6.4)
+  line(east,zEast,gate,road,5.6)
+  line(gate,road,site.car[0]+9,road,8.4)
   return points
 }
 const lane=serviceLane()
