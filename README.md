@@ -62,7 +62,7 @@ npm --prefix engine ci
 python3 -I tools/gamekit/build.py --source --serve 4187
 ```
 
-打开[首页](http://127.0.0.1:4187/)选地点，或直接到[林风石](http://127.0.0.1:4187/play.html#here_1016_-4642_0_0_600)试试攀爬。修改 TypeScript、Three.js 或 Rapier 相关代码时，可按[五山引擎开发指南](engine/)启动开发服务器。发布步骤见[整站构建指南](tools/landing/)。
+打开[首页](http://127.0.0.1:4187/)选地点，或直接到[林风石](http://127.0.0.1:4187/play.html#here_1016_-4630_0_0_600)。原地按空格抓住石沿，再按一次爬上去。修改 TypeScript、Three.js 或 Rapier 相关代码时，可按[五山引擎开发指南](engine/)启动开发服务器。发布步骤见[整站构建指南](tools/landing/)。
 
 ## Contributors
 

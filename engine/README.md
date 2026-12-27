@@ -6,7 +6,7 @@
 
 ## 本地运行
 
-要运行与官网一致的校园，先在仓库根目录运行 `npm --prefix engine ci` 和 `python3 -I tools/gamekit/build.py --source --out _site --serve 4187`。浏览器打开 [游戏](http://127.0.0.1:4187/play.html)，或直接去[林风石](http://127.0.0.1:4187/play.html#here_1016_-4642_0_0_600)。操作和数据来源见[主角动作与驾驶](next/README.md)。下面的多世界开发服务器与双击离线包使用原控制器。
+要运行与官网一致的校园，先在仓库根目录运行 `npm --prefix engine ci` 和 `python3 -I tools/gamekit/build.py --source --out _site --serve 4187`。浏览器打开 [游戏](http://127.0.0.1:4187/play.html)，或直接去[林风石](http://127.0.0.1:4187/play.html#here_1016_-4630_0_0_600)按空格抓沿。操作和数据来源见[主角动作与驾驶](next/README.md)。下面的多世界开发服务器与双击离线包使用原控制器。
 
 安装 Node.js 22 或 24 后，在 `engine/` 目录执行以下命令。下文的 `npm` 命令均从这里运行。
 
