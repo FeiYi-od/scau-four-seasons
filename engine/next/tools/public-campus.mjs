@@ -2,6 +2,7 @@
 // Exercise the minified site with normal inputs, without QA globals, fixed
 // timesteps, injected actions or selecting the replacement controller.
 import assert from 'node:assert/strict'
+import {hands,radio} from './public-inputs.mjs'
 import {mkdirSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {launch,enterWorld,wakeControls,cleanShot,rejectedDraw} from '../../scripts/chrome.mjs'
@@ -13,9 +14,11 @@ const browser=await launch(),report=[]
 const formats={desktop:[1440,810],wide:[874,402],tall:[402,874]}
 const tests=process.argv.slice(2)
 async function run(mode){
-  const fresh=mode==='arrival',classic=mode==='classic',drive=mode==='drive',touch=mode==='wide'||mode==='tall'
-  assert(fresh||classic||drive||Object.hasOwn(formats,mode))
-  const [width,height]=formats[mode]||formats.desktop
+  const fresh=mode==='arrival',classic=mode==='classic',drive=mode==='drive'
+  const bus=mode==='radio',strike=mode==='hands'||mode==='tap'
+  const touch=mode==='wide'||mode==='tall'||bus||mode==='tap'
+  assert(fresh||classic||drive||strike||bus||Object.hasOwn(formats,mode))
+  const [width,height]=formats[mode]||(touch?formats.wide:formats.desktop)
   const page=await browser.newPage({viewport:{width,height},hasTouch:touch,isMobile:touch,locale:'zh-CN'})
   const errors=[],loaded=new Set()
   page.setDefaultTimeout(90000)
@@ -32,7 +35,7 @@ async function run(mode){
   })
   const url=new URL(base)
   if(classic)url.searchParams.set('movement','0')
-  url.hash=fresh?'':drive?'here_7714_-5590_284_0_600':'here_1016_-4642_0_0_600'
+  url.hash=bus?'shuttle.taishan9':strike?'here_7450_-5560_0_0_600':fresh?'':drive?'here_7714_-5590_284_0_600':'here_1016_-4642_0_0_600'
   const capture=async name=>{
     if(!output)return
     if(name!=='failed')await page.locator('.look-intro').waitFor({state:'detached',timeout:10500})
@@ -81,7 +84,10 @@ async function run(mode){
     const start=await actor()
     const k=page.keyboard
     await page.waitForTimeout(480)
-    if(fresh){
+    if(bus||strike){
+      state.inputs=bus?await radio(page):await hands(page,touch)
+      console.log(mode,'control handover',state.inputs)
+    }else if(fresh){
       await k.down('w')
       try{
         await wait(p=>{
@@ -162,6 +168,6 @@ async function run(mode){
   }finally{await page.close()}
 }
 try{
-  for(const mode of tests.length?tests:['arrival','desktop','wide','tall','drive','classic'])await run(mode)
+  for(const mode of tests.length?tests:['arrival','desktop','wide','tall','drive','radio','hands','tap','classic'])await run(mode)
   if(output)writeFileSync(join(output,'checks.json'),JSON.stringify(report,null,2)+'\n')
 }finally{await browser.close()}
