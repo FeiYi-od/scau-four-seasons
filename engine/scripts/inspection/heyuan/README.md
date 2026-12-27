@@ -34,7 +34,13 @@ python -B engine/scripts/inspection/heyuan/check_glb.py out/heyuan/heyuan.glb --
 - 三维预览为自包含 GLB，省去集合 90 中的环境参照和小于 5 毫米的细倒角，软帘用高度渐变代替程序材质。实时预览不含完整的 Cycles 玻璃、噪声节点与照明。检查质感请用 PNG。
 - [grove.py](grove.py) 沿用启林南运动场的树冠处理方式，直接复用仓库 [geometry.py](../../../../models/wushan_gates/geometry.py) 与 [trees.py](../../../../models/wushan_gates/trees.py)。场景的程序材质和几何工具见 [common.py](common.py)。脚本采用 GPL-3.0-only。请勿将原始录像、实拍对照图、本机字体和生成的二进制文件加入本目录。
 
-## 本地实拍贴图
+## 实拍贴图版
+
+[作者 Fork 的独立预览和机位图](https://github.com/FeiYi-od/scau-four-seasons/releases/tag/qilin-heyuan-v1)包含带贴图的模型。下载 `heyuan-viewer.zip` 并完整解压，打开 `三维浏览.html`。第 11 至 14 个机位可近看门头、铜锅海报、楼梯餐牌和饮品灯箱。浏览页使用简化材质，Cycles 渲染图单独打包。
+
+在 Blender 打开发布版工程，从「文件 → 外部数据 → 解包资源」选择使用当前目录的文件，可取得随工程内嵌的 `prints/` 目录。直接浏览无需解包。校园印刷品仅作为场景内的外观参考，图案、广告和标识归各自权利人。使用时请单独核对相应授权。
+
+### 从本地素材复建
 
 生成工程时追加 `--posters 贴图目录`。目录需包含 [posters.py](posters.py) 所列的 21 张原尺寸 PNG。未提供参数时，沿用几何图案，无需录像、FFmpeg 或网络。指定目录后，缺图或尺寸不符会在构建前报错。模型仍使用独立的牌框、软帘、支架和立牌。门楣上的金色字保留原有立体几何。
 
@@ -52,4 +58,4 @@ python -B engine/scripts/inspection/heyuan/posters.py frames out/prints
 blender -b --factory-startup --disable-autoexec --python-exit-code 1 -P engine/scripts/inspection/heyuan/build.py -- out/heyuan --posters out/prints --optix --views 010,018
 ```
 
-用上节命令检查和导出。实拍版在 `check_glb.py` 末尾加 `--expect-posters 21`，默认版可用 `--expect-posters 0`。两种工程都能离开素材目录使用。实拍版在 Blender 和 GLB 中嵌入裁片，按四角映射校正透视，在遮挡边缘使用局部 UV 分区。原片的光影、运动模糊和有限分辨率会保留。微小文字和被挡内容无法完整恢复。实拍裁片和含实拍的成品仅作本地对照，仓库只跟踪脚本和说明。
+用上节命令检查和导出。实拍版在 `check_glb.py` 末尾加 `--expect-posters 21`，默认版可用 `--expect-posters 0`。两种工程都能离开素材目录使用。实拍版在 Blender 和 GLB 中嵌入裁片，按四角映射校正透视，在遮挡边缘使用局部 UV 分区。原片的光影、运动模糊和有限分辨率会保留。微小文字和被挡内容无法完整恢复。仓库只跟踪脚本和说明。原片与包含现场人员的对照帧不在发布包内。

@@ -42,6 +42,14 @@ if "poster_count" in scene:
         used.add(m["poster_id"])
         images = [n.image for n in m.node_tree.nodes if n.type == "TEX_IMAGE"]
         require(len(images) == 1 and images[0].packed_file, "missing packed print")
+        require(
+            all(
+                packed.filepath.replace("\\", "/")
+                == "//prints/" + m["poster_id"] + ".png"
+                for packed in images[0].packed_files
+            ),
+            "unexpected extraction path: " + obj.name,
+        )
         uv = obj.data.uv_layers.active
         require(uv is not None and len(uv.data) > 0, "missing print UV")
         require(

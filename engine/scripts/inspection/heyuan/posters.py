@@ -149,6 +149,9 @@ def place(
     if not image.packed_file:
         image.pack()
         image.filepath_raw = "//prints/" + key + ".png"
+        # Packed payloads keep an independent extraction path in Blender.
+        for packed in image.packed_files:
+            packed.filepath = image.filepath_raw
     m = mat("实拍印刷 · " + key, "ffffff", 0.64, glow=glow)
     m["poster_id"] = key
     t = m.node_tree
