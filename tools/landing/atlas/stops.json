@@ -965,7 +965,7 @@
       "area": "huashan",
       "name": "艺术学院音乐楼",
       "alias": "华山十一号楼 十一号楼 11号楼 艺术学院音乐楼 音乐楼南门 HS-032",
-      "description": "沿华山的白石阶走到十一号楼，门廊上写着「艺术学院音乐楼」。美术馆在粤汉路二十四号楼。",
+      "description": "顺着树荫下的台阶往上走，红砖踏步上方就是「艺术学院音乐楼」。找美术馆请去粤汉路二十四号楼。",
       "points": [
         {
           "id": "district.hs032.arrival",
@@ -991,7 +991,7 @@
       "area": "huashan",
       "name": "第二教学大楼",
       "alias": "教二 第二教学楼 三十五号楼 35号楼 HS-042",
-      "description": "从花树下的小红亭旁经过，沿白墙走到三十五号楼南廊。",
+      "description": "从小红亭绕到三十五号楼南廊。花树后面，石碑上刻着「水利与土木工程学院」。",
       "points": [
         {
           "id": "district.hs042.arrival",
@@ -1560,24 +1560,24 @@
       "./explore/549e96032866428d8e1fd43f.webp"
     ],
     "district.hs037.arrival": [
-      "./explore/fc7bfc6d982878bcf2f1347a.webp",
-      "./explore/13cb22563ebb77177e82817f.webp"
+      "./explore/69e4d13750d48f3967cc65eb.webp",
+      "./explore/a96869a805c0a2d65de70885.webp"
     ],
     "district.hs053.arrival": [
       "./explore/5346200c18e7cf4c2f3614e7.webp",
       "./explore/deffc73e8a333409aea88092.webp"
     ],
     "district.hs032.arrival": [
-      "./explore/8dc21ecea4b4fc653060f795.webp",
-      "./explore/61e26e3de563fa1b553e4731.webp"
+      "./explore/01e7451362e4e334bd902da2.webp",
+      "./explore/dba759b03ecfa9ff62582393.webp"
     ],
     "district.hs031.arrival": [
       "./explore/961ac4e4d3e5e9d3ccebefe2.webp",
       "./explore/bad32011d8611c34f81ba2f4.webp"
     ],
     "district.hs042.arrival": [
-      "./explore/3a3e473ac31d2ed9d46c746d.webp",
-      "./explore/27940bc8a4ae616c40ef1571.webp"
+      "./explore/45d74c4b6c8081accf355649.webp",
+      "./explore/832e37ce2a48db2ff77f2a5c.webp"
     ],
     "district.ls017.arrival": [
       "./explore/e70492241cda151cfe0f00a2.webp",
@@ -1596,8 +1596,8 @@
       "./explore/8e267e960f67ee1e4750c14c.webp"
     ],
     "district.ys008.arrival": [
-      "./explore/8167b1423103a312dcfa1f19.webp",
-      "./explore/8a3831d4cae694c14665ad50.webp"
+      "./explore/8d4fedf11ba3605f02356991.webp",
+      "./explore/2c2d389aca43f6d6a50880bd.webp"
     ]
   },
   "game": "play.html",
