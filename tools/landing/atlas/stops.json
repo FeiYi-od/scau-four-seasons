@@ -300,11 +300,11 @@
       "area": "history",
       "name": "艺术学院",
       "alias": "二十四号楼 24号楼 陈瑞球林满珍伉俪大楼 湾区设计与艺术学院 粤汉路 LS-027",
-      "description": "沿粤汉路的台阶走进二十四号楼。穿过门厅是西中庭，往左可去弧形展厅，也可以上三楼看树梢。",
+      "description": "从粤汉路走进二十四号楼，左转去美术馆，直行是西中庭。三楼连廊与树梢齐平。",
       "points": [
         {
           "id": "district.art24.entry",
-          "label": "粤汉路正门"
+          "label": "东侧正门"
         },
         {
           "id": "district.art24.gallery",

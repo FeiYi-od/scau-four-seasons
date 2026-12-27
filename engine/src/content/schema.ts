@@ -281,6 +281,7 @@ const entity = z.strictObject({
     sockets:palmSockets.optional().describe('Replace the built-in palm contacts. Omit left for a one-handed tool.'),
   }).optional(),
   anchor:z.strictObject({target:vec,meet:id.optional(),travel:z.boolean().optional(),aliases:z.array(label).max(24).optional(),plan:plan.optional(),
+    shortLabel:label.max(18).optional().describe('Short name for the entrance picker. The map directory keeps the full place name.'),
     transfer:z.strictObject({entrance:id,room:id,label:label.max(18),
       lanes:z.array(z.array(vec).min(1).max(6)).max(8).optional()}).optional()
       .describe('Route to an accessible entrance outside the room. Confirm travel there. Optional waypoint polylines inside the room are checked against real obstacles.')

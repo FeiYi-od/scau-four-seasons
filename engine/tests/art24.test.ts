@@ -2,8 +2,9 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {compile} from '../src/content/compiler'
+import {simulationKey} from '../src/content/compatibility'
 import {loadSources} from '../src/content/load'
-import {matchesPlace,placeMatcher} from '../src/content/places'
+import {exactArrival,linkedEntrances,matchesPlace,placeMatcher} from '../src/content/places'
 import {surfaceFor} from '../src/content/surface'
 import {mapModels} from '../src/adapters/mapModels'
 import {catalog} from '../scripts/inspection/library/catalog'
@@ -22,6 +23,18 @@ const plot='campus.plot.613986253'
 test('LS-027 / one replacement, four playable arrivals, source register and real bench parts',()=>{
   const host=d.entities.find(e=>e.id===plot)!
   assert.deepEqual(host.plot!.entries,ids)
+  const defs=new Map(d.entities.map(e=>[e.id,e]))
+  const linked=linkedEntrances(host,defs)
+  assert.deepEqual(linked.map(e=>e.id),ids)
+  assert.equal(linked[0].anchor?.shortLabel,'东侧正门')
+  const renamed={...d,entities:d.entities.map(e=>e.id===ids[0]?{...e,anchor:{...e.anchor!,shortLabel:'正门'}}:e)}
+  assert.equal(simulationKey(d),simulationKey(renamed))
+  for(const query of ['艺术学院','24 号楼','二十四号楼','LS027','粤汉路正门','艺术学院正门']){
+    assert.deepEqual(linked.filter(exactArrival(query)).map(e=>e.id),[ids[0]])
+  }
+  assert.deepEqual(linked.filter(exactArrival('艺术学院中庭')).map(e=>e.id),[ids[2]])
+  defs.delete(ids[1])
+  assert.deepEqual(linkedEntrances(host,defs).map(e=>e.id),[ids[0],...ids.slice(2)])
   assert.equal(d.entities.filter(e=>e.view?.asset==='art24').length,1)
   const site=mapModels(d,{schema:1,layer:'sites',id:'LS-027'})
   assert(site.available)

@@ -34,15 +34,18 @@ def locations(survey, asset, model):
     for key,title,target,aliases in [
         ('entry',TITLE,world(7.4,AXIS,2.49),
          ['艺术学院','二十四号楼','24号楼','艺术学院主楼','湾区设计与艺术学院',
-          '陈瑞球林满珍伉俪大楼','陈瑞球林满珍伉儷大樓','陈瑞球楼','LS-027']),
+          '陈瑞球林满珍伉俪大楼','陈瑞球林满珍伉儷大樓','陈瑞球楼','LS-027',
+          '艺术学院正门','艺术学院东侧正门','粤汉路正门']),
         ('gallery','艺术学院 · 一楼美术馆',world(10,-21,2.29),['艺术学院美术馆','弧形展厅']),
         ('court','艺术学院 · 西中庭',world(5,AXIS,3.12),['艺术学院中庭']),
         ('terrace','艺术学院 · 三楼连廊',world(22,AXIS,10.4),['艺术学院外廊'])]:
         route=routes[key]
         anchor=OWNER+'.'+key
         anchors.append(anchor)
-        entities.append(dict(id=anchor,name=title,p=route[-1],tags=['district.history'],
-                             anchor=dict(travel=True,target=target,aliases=aliases)))
+        arrival=dict(travel=True,target=target,aliases=aliases)
+        if key=='entry':
+            arrival['shortLabel']='东侧正门'
+        entities.append(dict(id=anchor,name=title,p=route[-1],tags=['district.history'],anchor=arrival))
         paths.append(dict(id='walk.'+anchor,destination=anchor,site=ASSET,walkOnly=True,points=route))
     # Seats point back into the rooms. Geometry stays in its streamed batch,
     # each usable span has a stable source and a single physical host.
