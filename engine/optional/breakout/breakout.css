@@ -199,7 +199,7 @@
 .wo-routes .wo-map{cursor:crosshair}
 .wo-routes .wo-map-grid{grid-template-columns:minmax(0,1fr) minmax(253px,29%);gap:22px}
 .wo-routes .wo-map-panel p{margin-top:11px}
-.wo-routes .wo-map-panel .wo-map{max-height:56vh}
+.wo-routes .wo-map-panel .wo-map{max-height:min(54vh,calc(92vh - 334px))}
 .wo-routes .wo-map-panel .wo-switch{max-width:440px}
 .wo-routes .wo-map-grid h3{font-size:16px;line-height:34px;margin:0 0 8px}
 .wo-stops{max-height:56vh;overflow-y:auto;scrollbar-width:thin;overscroll-behavior:contain;margin:0}
@@ -209,7 +209,7 @@
 .wo-stops .wo-stop:hover{border-color:#39654d}
 .wo-left>div{max-width:30vw;text-overflow:ellipsis;overflow:hidden;white-space:nowrap}
 .wo-mini svg{pointer-events:none}
-@media(max-height:690px){.wo-atlas{min-height:407px}.wo-chart{inset:0}.wo-chart .wo-map{align-self:start}.wo-place{bottom:75px}.wo-place p{display:none}.wo-routes .wo-map-panel .wo-map,.wo-stops{max-height:49vh}}
+@media(max-height:690px){.wo-atlas{min-height:407px}.wo-chart{inset:0}.wo-chart .wo-map{align-self:start}.wo-place{bottom:75px}.wo-place p{display:none}.wo-routes .wo-map-panel .wo-map,.wo-stops{max-height:min(47vh,calc(92vh - 284px))}}
 @media(max-width:760px){
   .wo-routes .wo-map-grid{grid-template-columns:1fr;gap:4px}
   .wo-chart{inset:0 0 auto auto;width:53%}.wo-atlas{min-height:190px}
