@@ -18,7 +18,7 @@ import exhibits from './exhibits.json'
 import {dressExhibit} from '../view/surfaceExhibits'
 import {dressTrees} from '../view/botany/treeStyles'
 import {gardenFoliage} from '../view/botany/garden'
-import {dressWindows} from '../view/surfaceWindows'
+import {authoredGlass,dressWindows} from '../view/surfaceWindows'
 import windows from './apertures.json'
 import {dressDecks} from '../view/surfaceDecks'
 import stationDecks from './surfaceDecks.json'
@@ -120,7 +120,10 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
     orderSurfaces(root,asset,hash)
     if(stream)dressTrees(root,asset,hash,stream.grove)
     if(!software){
-      if(stream)dressWindows(root,asset,hash,windows,stream.windowLight,compact,grounds.noise)
+      if(stream){
+        if(Object.hasOwn(windows,asset))dressWindows(root,asset,hash,windows,stream.windowLight,compact,grounds.noise)
+        else authoredGlass(root,stream.windowLight,compact)
+      }
       gardenFoliage(root,weather,compact)
     }
     // Source-indexed adaptations must see the unsplit primitive first.
