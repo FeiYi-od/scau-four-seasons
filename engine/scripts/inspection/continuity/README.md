@@ -73,3 +73,18 @@ python3 -IB scripts/inspection/continuity/facades.py "$SCRATCH/scene" \
 python3 -IB -m unittest discover -s tests -p test_map_continuity.py -v
 node --import tsx --test tests/detail-packets.test.ts
 ```
+
+## 从原件核对到实际游玩
+
+绿榕园（SS-002）和三角市（SS-001）用同一批构件验证三个环节。修改任何一层后都要检查另外两层。
+
+1. 近景包保留绿榕园 R56 西翼的 18 张桌、108 张连座和六个档口。三角市沿用 R63 商铺，B56 东翼仅补回被裁掉的南段。保留 R76 隐藏旧菜档的选择。用相同机位切换正常模式与 `?parts=0`，检查玻璃前的旧楼板、双层扶手和远近切换。
+2. 在 `src/content/songshan.ts` 核对入口、阶梯、坡面和东翼支撑，用 `songshanLedger.json` 校验原片。西翼地砖顶为 5.123113 米。三角市露台高 7.935 米，三层屋面高 11.09 米，同一处不能把屋面下的楼板再当露台。更换底图后先重测接缝，再更新签名。
+3. 在 `scripts/campus/songshan.py` 维护可交互实体。座位从有净空的外侧接近，夹在桌间或被端墙挡住的位置只显示模型。到绿榕园正门厅面向入口按 E，楼上在落点转身可回到门厅。两端原作封闭门后仍有整墙。三角市南广场开放店前步行区，橱窗后没有室内入口。
+
+从 `engine/` 运行以下检查。修改后另用旧存档回到原路边落点，步行进入，确认游戏内搜索和选点页都能找到三个新位置。
+
+```sh
+python3 -IB scripts/campus/songshan.py --check
+node --import tsx --test tests/map-songshan.test.ts tests/detail-packets.test.ts tests/map-site-stream.test.ts
+```
