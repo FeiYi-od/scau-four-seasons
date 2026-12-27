@@ -9,9 +9,11 @@ import type {Foley} from './foley'
 import {clamp} from './ground'
 import {followInput} from './lens'
 import {site} from './court'
+import {motionHz} from './presentation'
 
 export class Controls{
  yaw=site.start[2];pitch=.225;distance=3.1;first=false;lastLook=-10;clock=0
+ behind=false
  kit=0;tail=1;face:Record<string,number>={};closet=false
  action:string[]=[]
  private native?:CampusInput
@@ -57,6 +59,7 @@ export class Controls{
    }
    hud.movement=()=>blocked()||shared()||activity()?undefined:this.describe(game(),roomDriver())
    this.sync=()=>{
+     this.behind=view.lookBehind
      if(this.first!==view.first){
        this.first=view.first;this.pitch=this.first?.06:.205;this.lastLook=-10
      }
@@ -116,7 +119,7 @@ export class Controls{
  input(game:Game):Input{
    this.clock=game.time
    const n=this.native
-   const sample=n?.motionSample()
+   const sample=n?.motionSample(game.ride&&!game.rear,1/motionHz)
    if(sample&&(sample.dx||sample.dy)){
      this.yaw-=sample.dx;this.pitch=clamp(this.pitch+sample.dy,-.6,1.14);this.lastLook=game.time
    }
@@ -124,8 +127,12 @@ export class Controls{
    const key=(...v:string[])=>Number(v.some(k=>n?.keys.has(k)))
    const x=sample?.x??0,y=sample?.y??0
    const left=key('KeyA','ArrowLeft')-key('KeyD','ArrowRight')-x,move=key('KeyW','ArrowUp')-key('KeyS','ArrowDown')-y
-   return {left:clamp(left,-1,1),move:clamp(move,-1,1),run:!!sample?.run||Math.hypot(x,y)>.79||!!key('ShiftLeft','ShiftRight'),
-     brake:this.brake||!!key('Space')||!!n?.braking,yaw:this.yaw,actions:this.action.splice(0)}
+   const brake=this.brake||!!sample?.brake||!!key('Space')||!!n?.braking
+   const actions=this.action.splice(0)
+   const manual=!!(left||move||brake||game.trip||actions.includes('use')||actions.includes('rear'))
+   const guide=n?.motorGuide?.(manual)
+   return {...(guide??{left:clamp(left,-1,1),move:clamp(move,-1,1),brake}),
+     run:!!sample?.run||Math.hypot(x,y)>.79||!!key('ShiftLeft','ShiftRight'),yaw:this.yaw,actions}
  }
  ui(game:Game,dt:number){this.sync();followInput(this,game,dt)}
 }

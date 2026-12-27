@@ -13,6 +13,7 @@ import {spec} from './carview'
 import {Controls} from './controls'
 import {Foley} from './foley'
 import {contactFrame} from './scramble'
+import {peerContacts} from './partner'
 import {Ground,bytes,type Trim,clamp,off,delta} from './ground'
 import {site} from './court'
 import {campusSkin,makeControls,type CampusBody} from './body'
@@ -260,7 +261,7 @@ async function run(){
    return true
  }
  const vehicleMesh=(id:string)=>s.vehicleId===id?car.root:undefined
- return {game:()=>s,coast,campusFrame,actorVisible,yieldVehicle,vehicleMesh,portrait:actors[0].skin.base,avatar:motion.avatar,camera,input,step,frame:(dt:number,phase?:number)=>{draw(dt,paused?undefined:phase);frames++},restart,settle:()=>presentation.reset()}
+ return {game:()=>s,resumeRide:()=>parking.resumeRide(),coast,campusFrame,actorVisible,yieldVehicle,vehicleMesh,peers:peerContacts(clips),portrait:actors[0].skin.base,avatar:motion.avatar,camera,input,step,frame:(dt:number,phase?:number)=>{draw(dt,paused?undefined:phase);frames++},restart,settle:()=>presentation.reset()}
 }
 return run()
 }

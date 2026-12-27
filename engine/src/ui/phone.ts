@@ -326,11 +326,12 @@ export class Phone{
   }
   private shortcut(){
     const w=this.w,a=w.actor
+    const motor=w.movement?.driver?.(),ride=a.riding??motor?.id
     const pack=w.state.parcel
     if(pack)return row('gear','unbox',w.state.tick>=pack.arrival?'包裹已送达':'超市配送中',
       w.parcelPrompt()?'打开包裹':'距你 '+Math.round(dist(a.p,pack.p))+' 米')
     const entry=w.def.id==='campus'&&w.defs.get('arena.garage.entry')
-    if(entry&&dist(entry.p,a.p)<3.5&&!a.held&&!a.riding&&!a.seated&&!a.transition&&!a.righting&&
+    if(entry&&dist(entry.p,a.p)<3.5&&!a.held&&!ride&&!a.seated&&!a.transition&&!a.righting&&
        !this.tracker.mission&&!a.destination&&!w.challenge&&!w.state.football&&!w.state.badminton){
       const car=w.defs.get('fleet.so7')
       if(car&&car.ride?.summon){
@@ -338,10 +339,10 @@ export class Phone{
         if(!w.state.vehicles[car.id].odometer)return row('summon:'+car.id,'car','召车到地库入口',car.name+' · 体育馆北门')
       }
     }
-    if(a.returnPoint&&!a.held&&!a.riding&&!a.seated&&!a.transition&&!w.state.football&&!w.actions.some(e=>e.zone)&&!this.tracker.mission)
+    if(a.returnPoint&&!a.held&&!ride&&!a.seated&&!a.transition&&!w.state.football&&!w.actions.some(e=>e.zone)&&!this.tracker.mission)
       return row('back','revert','回到上次位置','快速返回')
     const focus=this.tracker.mission??this.tracker.missions()[0]
-    if(focus&&!a.righting&&!a.transition&&!a.seated&&!a.riding&&!w.state.badminton&&!w.challenge)
+    if(focus&&!a.righting&&!a.transition&&!a.seated&&!ride&&!w.state.badminton&&!w.challenge)
       return taskShortcut(w,focus)
     const quick=w.actions.find(e=>e.zone)??(w.rides.length?null:w.actions[0])
     const pending=a.destination?w.targetName(a.destination):null
@@ -349,9 +350,9 @@ export class Phone{
     if(a.righting)next=row('cancel','close','松手',w.defs.get(a.righting.id)!.name)
     else if(a.transition)next=row('cancel','close','取消动作','回到开始动作的位置')
     else if(a.seated)next=row('stand','up',w.defs.get(a.seated.host)?.ride?'下车':'从座位起身',w.defs.get(a.seated.host)!.name)
-    else if(a.riding){
-      const vehicle=w.defs.get(a.riding)!,cart=vehicle.ride?.cart
-      next=row('use',cart?'cart':'bike',w.state.vehicles[a.riding].cartSeat?'下车':cart?'松开推车':'下车',vehicle.name+' · '+(Math.abs(w.state.vehicles[a.riding].speed)*3.6).toFixed(0)+' km/h')
+    else if(ride){
+      const vehicle=w.defs.get(ride)!,cart=vehicle.ride?.cart,v=w.state.vehicles[ride]
+      next=row('use',cart?'cart':'bike',v.cartSeat?'下车':cart?'松开推车':'下车',vehicle.name+' · '+(Math.abs(motor?.speed??v.speed)*3.6).toFixed(0)+' km/h')
     }
     else if(w.state.badminton)next=row('dismiss','game','继续羽毛球单打',w.state.badminton.score.join('  ∶  '))
     else if(w.challenge){
@@ -374,7 +375,7 @@ export class Phone{
       football.host&&!football.canAsk?row('mark:'+football.host,'ball','找'+w.targetName(football.host)+'约球','队员在球门旁 · 导航'):
       row('football:invite','ball','约场球','五人制 · 你和四位同学组队')
     const court=w.courtPartner
-    if(court&&!a.riding&&!a.seated&&!a.held&&!a.transition&&!w.state.badminton&&!w.challenge)
+    if(court&&!ride&&!a.seated&&!a.held&&!a.transition&&!w.state.badminton&&!w.challenge)
       next='<div class="local-games">'+next+row('badminton:'+court.id,'game','约羽毛球','练习 · 友谊 · 挑战')+'</div>'
     return next
   }
@@ -538,12 +539,12 @@ export class Phone{
     this.syncDisplay()
   }
   garage(){
-    const ride=this.w.actor.riding
+    const ride=this.w.actor.riding??this.w.movement?.driver?.()?.id
     const drive=ride&&!this.w.defs.get(ride)?.ride?.cart
     return (drive?this.drivingTools():'')+this.fleet.html()
   }
   rideReset(){
-    const id=this.w.actor.riding,vehicle=id&&this.w.defs.get(id)
+    const id=this.w.actor.riding??this.w.movement?.driver?.()?.id,vehicle=id&&this.w.defs.get(id)
     if(!vehicle)return row('dismiss','back','返回游戏')
     const tow=this.w.state.collection
     const tail=tow?.owner===id&&tow.train.length?'拖挂的桶会留在原地。':''
@@ -683,7 +684,7 @@ export class Phone{
       row('minimap','locate','小地图',view.compact?'':'Z',tag(this.minimap?'显示':'隐藏'))+
       row('interface','eye','界面提示','',tag(this.guided?'完整':'沉浸'))+
       row('help','keys','操作指南')+row('worlds','compass','选择世界')+
-      (this.w.actor.riding?row('ride-reset','undo','重置车辆'):row('recover','undo','回到安全位置'))+
+      (this.w.actor.riding||this.w.movement?.driver?.()?row('ride-reset','undo','重置车辆'):row('recover','undo','回到安全位置'))+
       row('inspect','axes','查看碰撞和性能')
   }
 }

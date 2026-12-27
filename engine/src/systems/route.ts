@@ -14,6 +14,7 @@ import {dist,plane,vadd,delta,clamp,dot,inBox,right,forward,look,wave} from '../
 // Keep write-capable methods (ensure, canStand, step, request) outside the
 // navigation port. Neither a map preview nor an Agent should page in physics.
 export type NavigationSource=Readonly<Pick<World,'def'|'defs'|'actor'|'state'|'position'|'anchors'|'doors'|'zones'|'rides'>> & {
+  readonly movement?:Pick<NonNullable<World['movement']>,'driver'>
   readonly seats:Pick<World['seats'],'resolve'>
   readonly physics:Readonly<Pick<World['physics'],'mutable'|'cast'|'support'|'outside'|'dryEdge'|'waterAt'|'standBlocker'|'contactBox'|'traceWalk'>> & {
     readonly stream?:Readonly<Pick<NonNullable<World['physics']['stream']>,'data'|'active'>>
@@ -164,11 +165,13 @@ export class Navigation{
     this.built=true
   }
   private prepare(id?:string){
-    this.ignoredAtRuntime=this.ignore.filter(k=>k==='player'||k===id||k===this.w.actor.held||k===this.w.actor.riding||
+    const driver=this.driverId
+    this.ignoredAtRuntime=this.ignore.filter(k=>k==='player'||k===id||k===this.w.actor.held||k===driver||
       (this.w.state.gates[k]?this.w.state.gates[k].mode!=='closed'&&!this.w.state.gates[k].blocked:this.w.defs.get(k)?.body?.shape==='ball'))
     this.checkRuntime=true
   }
-  get mode():RouteMode{return this.w.actor.riding?'ride':'walk'}
+  get driverId(){return this.w.actor.riding??this.w.movement?.driver?.()?.id}
+  get mode():RouteMode{return this.driverId?'ride':'walk'}
   to(id:string,start=this.w.actor.p,mode=this.mode):Itinerary{
     if(id==='navigation.pin'){
       const pin=this.w.state.pin
@@ -241,7 +244,7 @@ export class Navigation{
    * previews only read resident contacts and the immutable street graph. */
   private parked(e:Entity){
     const v=this.w.state.vehicles[e.id]
-    return !v.coast&&this.w.actor.riding!==e.id&&dist(this.w.position(e.id),e.p)<.09&&
+    return !v.coast&&this.driverId!==e.id&&dist(this.w.position(e.id),e.p)<.09&&
       Math.abs(wave(v.yaw-(e.yaw??0)))<.08
   }
   private vehicle(e:Entity,start:Vec):Itinerary{
@@ -651,7 +654,7 @@ export class Navigation{
   // for corridor planning. This never constrains the driving controls.
   private halfWidth(riding:boolean){
     if(!riding)return .308
-    const id=this.w.actor.riding
+    const id=this.driverId
     const b=id&&this.w.defs.get(id)?.body
     return b&&b.shape==='box'?Math.max(.364,b.size[0]/2+.014):.364
   }
@@ -685,8 +688,9 @@ export class Navigation{
   }
   private obstacles(id:string|undefined,width:number,loose?:Set<number>){
     const w=this.w,g=this.outdoor!.roads,mask=new Set<number>(width?this.fittingMask(width):undefined)
+    const driver=this.driverId
     for(const key of w.physics.mutable){
-      if(key===id||key===w.actor.riding||key===w.actor.held||w.state.gates[key])continue
+      if(key===id||key===driver||key===w.actor.held||w.state.gates[key])continue
       const e=w.defs.get(key)!,q=w.position(key)
       if(e.body?.shape!=='box')continue
       if(Math.abs(q[1]-this.outdoor!.surfaceAt(q[0],q[2]))>2.2)continue
@@ -838,7 +842,8 @@ export class Navigation{
     // A turn sweeps a corner beyond a straight vehicle's half-width.
     // Prefer cells clear of that arc, but keep narrow straight aisles and
     // tight destinations reachable. No control or throttle is affected.
-    const chassis=riding&&w.actor.riding&&w.defs.get(w.actor.riding)?.body
+    const driver=riding&&this.driverId
+    const chassis=driver&&w.defs.get(driver)?.body
     const sweep=chassis&&chassis.shape==='box'&&this.fittings.length?
       this.fittingMask(Math.hypot(chassis.size[0],chassis.size[2])*.5):undefined
     const wide=riding&&width>.5

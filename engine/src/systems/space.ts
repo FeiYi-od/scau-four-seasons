@@ -67,7 +67,8 @@ export class Space{
   }
   private ignore(mode:SpaceMode,extra?:string){
     const a=this.world.actor,out=['player']
-    if(mode!=='travel'&&a.riding)out.push(a.riding)
+    const driver=this.navigation.driverId
+    if(mode!=='travel'&&driver)out.push(driver)
     if(a.held)out.push(a.held)
     if(extra)out.push(extra)
     return out

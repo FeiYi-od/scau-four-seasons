@@ -5,6 +5,7 @@ import type {World} from '../../src/kernel/world'
 import {wave} from '../../src/kernel/math'
 import {traffic} from './encounters'
 import {activities} from './activities'
+import {bodyCue} from './partner'
 import {activityLens} from './activityLens'
 import {seatAngle} from './seatAngle'
 import {actorHeight} from '../../src/systems/stance'
@@ -37,6 +38,12 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
  view.movementDefault=runtime.portrait
  view.movementMesh=runtime.vehicleMesh
  const input=runtime.input,activity=activities(w,runtime.game,input)
+ view.peerContacts=runtime.peers
+ view.movementCue=()=>{
+   const s=runtime.game()
+   if(s.onBoard||s.p.seat||activity.active||view.sharedRoom?.playing)return
+   return bodyCue(s.p,view.handset)
+ }
  const clock=new MotionClock()
  let ui:HUD|undefined
  const blocked=()=>!!(ui&&!ui.controls.active&&!ui.walkingPhone||ui?.paused||ui?.editing||ui?.phone.open&&!ui.walkingPhone||ui?.worldMap.open||view.transit?.active)
@@ -113,13 +120,18 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
        ...(s.mount?.pedals?{crank:-c.crank}:{})}:undefined
    },
    ridingLocal:()=>runtime.game().onBoard,
+   exitRide:()=>{const s=runtime.game();if(s.trip?s.trip.enter:s.ride)s.interact()},
    yieldVehicle:runtime.yieldVehicle,passengerChanged:alignSeat,restored:reset,
    look(yaw,pitch){input.yaw=wave(yaw+Math.PI);input.pitch=-pitch;input.lastLook=runtime.game().time},
    handsBusy:()=>{
    const s=runtime.game()
    return !!(s.onBoard||s.shutting||s.p.climb||s.p.seat)
  },
- campusStep:()=>!!w.guestFleet?.seat||!blocked()&&activity.begin(!!view.sharedRoom?.carry),
+ campusStep:()=>{
+   if(w.guestFleet?.seat)return true
+   runtime.resumeRide()
+   return !blocked()&&activity.begin(!!view.sharedRoom?.carry)
+ },
  followCampus:()=>{
    activity.follow()
    clock.advance(runtime.coast)

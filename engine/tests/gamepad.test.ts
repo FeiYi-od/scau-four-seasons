@@ -70,6 +70,35 @@ function setup(t:TestContext){
   const tap=(key:keyof typeof button)=>{press(key);press(key,0)}
   return {d,actor,world,view,frame,press,tap,actions,log,c,setPads:(next:PadDevice[])=>{pads=next}}
 }
+test('the fitted driver consumes the existing triggers, right stick, brake and bell without a second world tick',t=>{
+  const {d,c,world,view,actions}=setup(t)
+  Object.assign(world,{movement:{driver:()=>({id:'bike',speed:2,steer:0})}})
+  const sample=()=>{
+    c.pollPad(DT)
+    return c.motionSample(true,1/60)
+  }
+  d.buttons[button.rt].value=.84
+  d.axes[0]=.54;d.axes[1]=.93;d.axes[2]=.8;d.axes[3]=-.5
+  const on=sample()
+  assert(on.x>.3&&on.y<-.8)
+  assert(on.dx>0&&on.dy<0)
+  d.axes.fill(0);d.buttons[button.rt].value=0
+  d.buttons[button.lt].value=1
+  d.buttons[button.rb].value=1
+  d.buttons[button.ls].value=1
+  const back=sample()
+  assert.equal(back.y,1)
+  assert.equal(back.dx,0)
+  assert(back.brake)
+  assert.deepEqual(actions,['bell'])
+  d.axes[2]=.9;d.buttons[button.rs].value=1
+  assert.equal(sample().dx,0)
+  assert.equal(view.lookBehind,true)
+  Object.assign(view,{phoneLens:{side:'rear',zoom:1}})
+  d.buttons[button.rs].value=0;sample()
+  const photo=sample()
+  assert.ok(photo.dx>0&&photo.y===0&&!photo.brake,'photo aiming consumes the stick but never the pedal')
+})
 test('B recalls equipment only during play, with the bell and racket still taking priority',t=>{
   const {actor,world,actions,tap}=setup(t)
   const key=()=>window.dispatchEvent(Object.assign(new Event('keydown'),{code:'KeyB'}))

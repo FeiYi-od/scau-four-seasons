@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import type {RoomFrame, RoomActor, RoomVehicle, VehiclePose} from './types'
+import {validCue} from './cue'
 
 /** Ordered WebSocket stream. Indexes address the roster from the last keyframe.
  * Only visual coordinates are rounded. Authority and scores stay in the simulator. */
@@ -148,13 +149,18 @@ export function expandDelta(base:RoomFrame|undefined, msg:unknown):RoomFrame|und
     if (!Array.isArray(gesturesInFrame) || gesturesInFrame.length > actors.length) return
     last = -1
     for (const row of gesturesInFrame) {
-      if (!Array.isArray(row) || row.length !== 3) return
-      const [i,action,id] = row
+      if (!Array.isArray(row) || row.length !== 3 && (!packed || row.length !== 4)) return
+      const [i,action,id,cue] = row
       if (!Number.isInteger(i) || i <= last || i >= actors.length ||
           (action !== null && !gestures.has(action)) ||
           (id !== null && (!Number.isSafeInteger(id) || id < 0))) return
       last = i
       const a = actors[i] = {...actors[i]}
+      if (row.length===4) {
+        if(cue===null)delete a.cue
+        else if(validCue(cue))a.cue=cue
+        else return
+      }
       if (action === null) delete a.action
       else a.action = action
       if (id === null) delete a.actionId

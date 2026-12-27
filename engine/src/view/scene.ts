@@ -130,6 +130,8 @@ export class View{
   player:ReturnType<typeof createAvatar>
   movementPlayer?:ReturnType<typeof createAvatar>
   movementDefault?:TravelState['playerPortrait']
+  movementCue?:()=>import('../online/cue').BodyCue|undefined
+  peerContacts?:import('../online/peers').PeerContacts
   movementMesh?:(id:string)=>T.Object3D|undefined
   /** Keep the world-space item, pickup and water frame on the visible skeleton. */
   movementPose?:(frame:AvatarFrame,origin:Vec)=>void
@@ -180,6 +182,7 @@ export class View{
   lookBehind=false
   cinema=false
   private roadShot=new TravelShot()
+  private travelCamera?:T.PerspectiveCamera
   get cinemaShot(){return this.cinema?this.roadShot.shot:undefined}
   holding=false
   assist=true
@@ -1417,6 +1420,26 @@ export class View{
         this.campusCamera=false
       }
       this.movement(dt,fraction)
+      // Draw the fitted body first. The campus travel camera can now
+      // frame it without spawning a second player or claiming the motor.
+      if(this.cinema&&!this.first&&!this.phone&&!this.suspended&&!this.transit?.active&&!this.witness&&!this.orbit){
+        const driver=this.w.movement?.driver?.(),id=driver?.id,a=s.actor
+        const spec=id&&this.w.defs.get(id)?.ride
+        const v=id&&s.vehicles[id]
+        const scale=spec&&spec.cabin?clamp(spec.wheelbase*.49,1.31,2.55):id?1.13:.89
+        // A seated character's origin can be below the tyres. Use the
+        // interpolated axle frame and keep the collision-tested chase
+        // view whenever an exterior shot would fit inside the vehicle.
+        const body=id?this.movementMesh?.(id)?.position:undefined
+        const height=spec&&spec.cabin?Math.max(.82,scale*.54):1.04
+        const center:Vec=body?[body.x,body.y+height,body.z]:[a.p[0],a.p[1]+.94,a.p[2]]
+        const turn=driver&&spec?clamp(driver.speed*Math.tan(driver.steer)/spec.wheelbase,-1.38,1.38):0
+        const lens=this.travelCamera??=new T.PerspectiveCamera()
+        lens.copy(this.camera,false)
+        this.roadShot.frame(this.w,lens,center,v?v.yaw:a.facing?.yaw??a.yaw,id||'player',scale,
+          driver?.speed??Math.hypot(a.v[0],a.v[2]),id?['player',id]:['player'],dt,this.reducedMotion,turn)
+        if(dist(center,lens.position.toArray())>(body?scale*1.96:.64))this.camera.copy(lens,false)
+      }else this.roadShot.reset()
     }else if(pitchCamera)this.landscape?.focus(s.actor.p,0)
     else{
       this.updateCamera(dt,s)

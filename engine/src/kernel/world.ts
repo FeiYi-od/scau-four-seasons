@@ -303,6 +303,12 @@ export class World{
       weather:{season:'spring',...structuredClone(this.state.weather)},roadWetness:tractionLoss(this.state.weather)}
   }
   private travelled?:number
+  private controlState(){
+    // A fitted driver has the same permissions as a campus driver.
+    // Project that seat for read-only decisions, never for both solvers.
+    const d=this.movement?.driver?.()
+    return d?{...this.state,actor:{...this.actor,riding:d.id}}:this.state
+  }
   describeActor(context:ActorContext={}){
     const focus=this.focus(),slot=this.seatChoice(),panel=this.panelFocus()
     const talk=this.society.touch()
@@ -311,11 +317,7 @@ export class World{
     const beat=this.rhythm.focus(this)
     const interaction=offer?'talk':bin?'right':beat?'rhythm':this.chooseSeat(focus,slot?.seat)?'sit':focus?.ride?'ride':focus?'grab':panel?'panel':talk?'talk':null
     const pushing=this.actor.riding&&!this.state.vehicles[this.actor.riding].cartSeat&&this.defs.get(this.actor.riding)?.ride?.cart?this.actor.riding:undefined
-    // The fitted driver owns the motor, not a second campus ride. Expose
-    // the same controls to observers without enabling the legacy drive step.
-    const fitted=this.movement?.driver?.()
-    const current=fitted?{...this.state,actor:{...this.actor,riding:fitted.id}}:this.state
-    const description=actorState(current,{active:this.challenge??null,focus:interaction,canLoad:!!this.loadingFocus(),...context,pushing,passenger:this.guestFleet?.seat?.id})
+    const description=actorState(this.controlState(),{active:this.challenge??null,focus:interaction,canLoad:!!this.loadingFocus(),...context,pushing,passenger:this.guestFleet?.seat?.id})
     const storage=this.storageFocus(),retrieve=this.basketFocus()?.id
     const aim=offer?{id:offer.id,kind:'talk'}:bin?{id:bin,kind:'right'}:beat?{id:beat.e.id,kind:'rhythm',side:beat.side}:interaction==='sit'?{id:slot!.seat.host,kind:'sit'}:
       focus?{id:focus.id,kind:focus.ride&&this.state.vehicles[focus.id].fall?'right':interaction}:panel?{id:panel.id,kind:'panel'}:talk?{id:talk,kind:'talk'}:null
@@ -365,7 +367,11 @@ export class World{
     if(this.rhythm.active&&(c.type==='cancel'||c.type==='use')){
       this.rhythm.close('exit');return
     }
-    const decision=actorDecision(s,c,{action,holdingFootball:c.type==='football'&&!!a.held&&this.football.fields.some(g=>g.field.pitch.ball===a.held),canLoad:c.type==='ride'&&!!a.held&&!!loadTarget(this,c.id),active:c.type==='serve'?this.challenge??null:undefined})
+    if((c.type==='use'||c.type==='dismount')&&this.movement?.ridingLocal?.()&&this.movement.exitRide){
+      this.movement.exitRide()
+      return
+    }
+    const decision=actorDecision(this.controlState(),c,{action,holdingFootball:c.type==='football'&&!!a.held&&this.football.fields.some(g=>g.field.pitch.ball===a.held),canLoad:c.type==='ride'&&!!a.held&&!!loadTarget(this,c.id),active:c.type==='serve'?this.challenge??null:undefined})
     if(!decision.ok)return decision.reason
     if(decision.effect==='reverse'){a.transition!.reversing=true;return}
     if(decision.effect==='ignore')return
@@ -529,7 +535,7 @@ export class World{
         return
       case 'recoverRide':return this.recoverRide(c.id)
       case 'bell':{
-        const id=c.id??a.riding
+        const id=c.id??a.riding??this.movement?.driver?.()?.id
         if(!id)return 'not-riding'
         if(!Object.hasOwn(s.vehicles,id))return 'not-a-vehicle'
         s.vehicles[id].lastBell=s.tick
@@ -1950,6 +1956,11 @@ export class World{
       this.blocked=null
       this.state.lastSafe={p:[...exit.walk],yaw,pitch:0}
       refreshZones(this,this.state,moved)
+      if(this.movement?.driver?.()?.id===id){
+        // The movement reset will adopt this validated seat exactly as
+        // on load. Until then the campus driver can safely resume here.
+        a.riding=id;p.setRiding(true,this.passengerHeight())
+      }
       this.travelled=this.emit('vehicle.recovered',id,'player',{close}).id
       return
     }
@@ -3003,7 +3014,7 @@ export class World{
   movement?:{vehicle:()=>string|undefined,
     transfer?:()=>{id:string;kind:'mount'|'dismount';side:number;duration:number}|undefined,
     driver?:()=>{id:string;speed:number;steer:number;crank?:number}|undefined,
-    ridingLocal?:()=>boolean,
+    ridingLocal?:()=>boolean,exitRide?:()=>void,
     // Room vehicles and passengers are projected on the existing world.
     // Relinquish a local motor before another driver borrows its body.
     yieldVehicle?:(id:string)=>boolean,passengerChanged?:()=>void,

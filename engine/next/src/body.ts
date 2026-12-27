@@ -56,6 +56,57 @@ export function campusSkin(model:Group,data:CampusBody,id:number){
  human.root.scale.setScalar(size)
  human.root.quaternion.copy(frame)
  rig.helmet.visible=rig.phone.visible=false
+ const project=bindContacts(model,human,id,fitting,true)
+ // Fit after calibrating the feet. The atelier may swap between a
+ // narrow and a broad frame, each with its own inverse-bind array.
+ const home=kits[id%kits.length]
+ base.attire=home
+ human.setPortrait(data.atelier,base,!id)
+ rig.helmet.visible=false
+ human.setOutfit(home)
+ let kit=0,first=false,shape=''
+ type Student=Pick<TravelState,'playerPortrait'|'appearance'>
+ let fitted:Portrait=base,worn:Student['appearance']
+ let suit:NonNullable<Student['appearance']>['outfit']=home
+ function customize(close:boolean,outfit:number,tail:number,morphs:Record<string,number>,state?:Student){
+   if(first!==close){human.firstPerson(first=close);rig.helmet.visible=false}
+   if(state){
+     // A committed wardrobe edit replaces the save object. A camera
+     // update must never re-create the face or undo a committed style.
+     const p=state.playerPortrait??base,clothes=state.appearance
+     const next=clothes?.outfit??(p.attire==='authored'?home:p.attire)
+     if(fitted!==p){
+       fitted=p
+       human.setPortrait(data.atelier,p,!id)
+       rig.helmet.visible=false
+     }
+     if(worn!==clothes||suit!==next){
+       worn=clothes;suit=next
+       human.setOutfit(next,clothes)
+       human.setLine(clothes?.reel??false)
+       human.setMask(clothes?masked(clothes):false,clothes?.maskStyle)
+       rig.helmet.visible=false
+     }
+     return
+   }
+   if(kit!==outfit)human.setOutfit((kit=outfit)?'varsity':'mist')
+   const key=[tail,...Object.values(morphs)].join('/')
+   if(data.atelier&&key!==shape){
+     shape=key
+     human.setPortrait(data.atelier,{...base,spacing:morphs.eyeSpan??0,browArch:morphs.browArch??0,
+       jaw:morphs.jawWidth??0,cheeks:morphs.cheekFullness??0,volume:tail-1})
+     rig.helmet.visible=false
+   }
+ }
+ return {human,fitting,customize,base,apply:(f:PoseFrame)=>project(f,fitted.bodyFrame)}
+}
+
+// A visitor already owns a fitted skeleton. Reuse this projection without
+// mounting another mesh, changing its wardrobe or adjusting its shoe binds.
+export function bindContacts(model:Group,human:ReturnType<typeof makeHuman>,id=0,
+ fitting:{device?:(blink:number)=>readonly [number,number]|undefined}={},calibrate=false){
+ const rig:BodyRig=human.rig
+ const size=calibrate?human.root.scale.x:1
  const driven=new Map<string,Bone>()
  model.traverse(j=>{if(j instanceof Bone)driven.set(j.name,j)})
  const source=(s:string)=>driven.get(s)!
@@ -100,13 +151,15 @@ export function campusSkin(model:Group,data:CampusBody,id:number){
    // Fit the Mint heel (-39 mm) and toe (+213 mm) to the contact hull
    // of the gait. Shift the skin in bind space, leaving both the ankle
    // and its tracked target fixed for pedals, seats and handoffs.
-   const shoe=rig[`foot${k}`],skeleton=(shoe.parent as SkinnedMesh).skeleton
-   const slot=skeleton.bones.indexOf(shoe)
-   const inverse=skeleton.boneInverses[slot].clone()
-   for(let j=2;j<16;j+=4)inverse.elements[j]*=.912
-   inverse.elements[14]+=.0245/size
-   skeleton.boneInverses[slot]=inverse
-   return (f:PoseFrame)=>{
+   if(calibrate){
+     const shoe=rig[`foot${k}`],skeleton=(shoe.parent as SkinnedMesh).skeleton
+     const slot=skeleton.bones.indexOf(shoe)
+     const inverse=skeleton.boneInverses[slot].clone()
+     for(let j=2;j<16;j+=4)inverse.elements[j]*=.912
+     inverse.elements[14]+=.0245/size
+     skeleton.boneInverses[slot]=inverse
+   }
+   return (f:PoseFrame,bodyFrame:number)=>{
      const thigh=write(`thigh${k}`,hip),calf=write(`shin${k}`,shin),shoe=write(`foot${k}`,foot)
      align(thigh,calf,human.sizes.thigh);align(calf,shoe,human.sizes.shin)
      bridge(rig[`knee${k}`],thigh,calf,calf)
@@ -117,7 +170,7 @@ export function campusSkin(model:Group,data:CampusBody,id:number){
        f.driving?(f.transfer??1)*7:0,Math.min(f.vault,1-f.vault)*8))
      // Use the receiving bind's actual acromion (1.365 - 1.154 m).
      // Do not bake a lowered shoulder into every atelier portrait.
-     const narrow=1-fitted.bodyFrame
+     const narrow=1-bodyFrame
      const hello=i?greeting(f.wave)*(1-load):0
      delta.set(sign*(.192+.003*narrow),.211+.004*narrow+.015*hello,.029-.022*hello).applyQuaternion(rig.thorax.quaternion)
        .add(rig.thorax.position).sub(upper.position)
@@ -181,48 +234,7 @@ export function campusSkin(model:Group,data:CampusBody,id:number){
      return touch
    }
  })
- // Fit after calibrating the feet. The atelier may swap between a
- // narrow and a broad frame, each with its own inverse-bind array.
- const home=kits[id%kits.length]
- base.attire=home
- human.setPortrait(data.atelier,base,!id)
- rig.helmet.visible=false
- human.setOutfit(home)
- let kit=0,first=false,shape=''
- type Student=Pick<TravelState,'playerPortrait'|'appearance'>
- let fitted:Portrait=base,worn:Student['appearance']
- let suit:NonNullable<Student['appearance']>['outfit']=home
- function customize(close:boolean,outfit:number,tail:number,morphs:Record<string,number>,state?:Student){
-   if(first!==close){human.firstPerson(first=close);rig.helmet.visible=false}
-   if(state){
-     // A committed wardrobe edit replaces the save object. A camera
-     // update must never re-create the face or undo a committed style.
-     const p=state.playerPortrait??base,clothes=state.appearance
-     const next=clothes?.outfit??(p.attire==='authored'?home:p.attire)
-     if(fitted!==p){
-       fitted=p
-       human.setPortrait(data.atelier,p,!id)
-       rig.helmet.visible=false
-     }
-     if(worn!==clothes||suit!==next){
-       worn=clothes;suit=next
-       human.setOutfit(next,clothes)
-       human.setLine(clothes?.reel??false)
-       human.setMask(clothes?masked(clothes):false,clothes?.maskStyle)
-       rig.helmet.visible=false
-     }
-     return
-   }
-   if(kit!==outfit)human.setOutfit((kit=outfit)?'varsity':'mist')
-   const key=[tail,...Object.values(morphs)].join('/')
-   if(data.atelier&&key!==shape){
-     shape=key
-     human.setPortrait(data.atelier,{...base,spacing:morphs.eyeSpan??0,browArch:morphs.browArch??0,
-       jaw:morphs.jawWidth??0,cheeks:morphs.cheekFullness??0,volume:tail-1})
-     rig.helmet.visible=false
-   }
- }
- return {human,fitting,customize,base,apply(f:PoseFrame){
+ return (f:PoseFrame,bodyFrame:number)=>{
    for(const j of links){
      j.updateMatrix()
      if(j===origin)j.matrixWorld.copy(j.matrix)
@@ -240,12 +252,12 @@ export function campusSkin(model:Group,data:CampusBody,id:number){
    neckBone.position.set(0,.302,.001).applyQuaternion(thorax.quaternion).add(thorax.position)
    const skull=write('head',head)
    skull.position.set(0,.105,-.014).applyQuaternion(neckBone.quaternion).add(neckBone.position)
-   const left=sides[0](f),right=sides[1](f)
+   const left=sides[0](f,bodyFrame),right=sides[1](f,bodyFrame)
    human.strain.sample(rig.hip.quaternion,thorax.quaternion,rig.armL.quaternion,rig.armR.quaternion,0)
    const blink=Math.max(0,1-Math.abs((f.time+id*.79)%4.3-2.4)*11)
    human.setEyes(-.12*f.look,0,blink)
    // Prevent the wardrobe's body fit from shortening a loaded forearm.
    const grip=fitting.device?.(blink)
    human.posePortrait(f.time,Math.max(left,grip?.[0]??0),Math.max(right,grip?.[1]??0),+rig.helmet.visible)
- }}
+ }
 }

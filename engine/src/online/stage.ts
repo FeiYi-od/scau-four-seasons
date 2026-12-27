@@ -126,7 +126,7 @@ export class RoomStage{
   private dest=new T.Vector3()
   private center=new T.Vector3()
   constructor(private view:View,data:Assets){
-    this.peers=new PeerView(view.scene,data,view.compact||view.software)
+    this.peers=new PeerView(view.scene,data,view.compact||view.software,view.peerContacts)
   }
   /** Only an enrolled player should pay for a court. Keep the assets off
    * the scene graph until the server actually starts the match. */
