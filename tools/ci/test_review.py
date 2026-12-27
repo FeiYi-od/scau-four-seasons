@@ -45,6 +45,10 @@ class Scope(unittest.TestCase):
         self.assertFalse(self.plan("engine/docs/arena-views.md")["web"])
         self.assertTrue(review["plan"]([("D", "engine/content/packs/old.json")])["web"])
 
+    def test_street_source_and_contours_rebuild_installed_bindings(self):
+        for filename in ("east_verges.py", "east_verges.faces.json", "path_roots.py", "path_roots.contours.json"):
+            self.assertTrue(self.plan("engine/scripts/inspection/sitefit/" + filename)["pair"], filename)
+
     def test_maintenance_and_manual_runs(self):
         for path in (".github/workflows/contributions.yml", ".agents/skills/wushan-maintain/SKILL.md",
                      "AGENTS.md", "tools/ci/check_contributions.py"):

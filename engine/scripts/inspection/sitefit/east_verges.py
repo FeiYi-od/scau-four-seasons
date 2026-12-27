@@ -100,7 +100,23 @@ def sides(mesh):
                    for a,b in zip(t,np.roll(t,1,axis=0),strict=True))
 
 
-def fit(source, origin, q, paving):
+def face_order(cells, approved=None):
+    """Qhull may rotate a face or visit neighbours in a different order.
+
+    Only accept the recorded stream if every oriented face is present with
+    the same multiplicity. A flipped edge or winding is a topology change.
+    """
+    def cycles(rows):
+        return sorted(min((a,b,c),(b,c,a),(c,a,b)) for a,b,c in rows)
+
+    actual = cycles(cells.tolist())
+    if approved is None:
+        return np.asarray(actual, dtype=np.intp)
+    require(cycles(approved)==actual, 'Changed verge topology')
+    return np.asarray(approved, dtype=np.intp)
+
+
+def fit(source, origin, q, paving, order=None):
     i,_,gap = overlaps(paving,source*q+origin)
     require(len(np.unique(i[gap>1e-6]))==len(source), 'Unconfirmed pavement overlap')
     edges = sides(source)
@@ -119,6 +135,7 @@ def fit(source, origin, q, paving):
         pts = np.array(points)
         if len(pts)>3:
             cells = Delaunay(pts[:,::2]*[1,-1]).simplices
+            cells = face_order(cells, order[i] if order else None)
             pts = np.rint(pts).astype(int)[cells]
         else:
             pts = t[None]
@@ -161,7 +178,8 @@ def parcel(e, frames, top, page, chunk, faces, sha):
     source = np.rint((rows['p'].astype(float)-origin)/q).astype(int)
     colours = rows['ink'].tolist()
     require(digest(encode([frame,e.scene[i][3],faces,colours,source.tolist()]))==sha, 'Stale road frame')
-    mesh, owners = fit(source,origin,q,top)
+    order = read(Path(__file__).with_suffix('.faces.json'))
+    mesh, owners = fit(source,origin,q,top,[order.get(f'{page}:{chunk}:{f}') for f in faces])
     panels = [[face,*source[j].ravel().tolist(),*colours[j],*mesh[owners==j].ravel().tolist()]
               for j,face in enumerate(faces)]
     print(page,chunk,len(faces),'parents,',len(mesh)-len(faces),'additional triangles')

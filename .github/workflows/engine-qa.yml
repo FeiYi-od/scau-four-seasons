@@ -119,6 +119,8 @@ jobs:
           name: ground-pair-${{ github.sha }}
           path: |
             ${{ runner.temp }}/ground-seed/bindings.json
+            ${{ runner.temp }}/ground-seed/engine/src/view/roadSurfaces.json
+            ${{ runner.temp }}/ground-seed/engine/src/view/botany/pathRoots.json
             ${{ runner.temp }}/ground-pair/summary.json
             ${{ runner.temp }}/ground-pair/overlap.json
             ${{ runner.temp }}/ground-pair/before/voids.json

@@ -4,6 +4,8 @@
 Supply the survey.ts fixed.json + capture.ts scene/ directory. Use only
 the signed Huashan road strips and the two verified eastern pavements.
 Never infer a footprint from a model's rectangular bounds.
+Use --contours NEW.json for a fresh set of clearance rings from the
+survey. Review changed outlines before replacing path_roots.contours.json.
 """
 from pathlib import Path
 import argparse
@@ -63,16 +65,59 @@ def panels(part, changes=None, *, court=False):
     return p[np.cross(b-a,c-a)[:,1]>1.e-5]
 
 
-def outline(p, height):
+def outline(p, height, *, contours=None, record=None):
     # A ramp, underpass or flyover can be above real grass. Only project
     # triangles which are on the measured soil, not merely above its XZ.
     v = np.concatenate((p, p.mean(1,keepdims=True)),axis=1).reshape(-1,3)
     dy = (v[:,1]-height(v)).reshape(-1,4)
     keep = (dy.min(1)>-.091)&(dy.max(1)<.25)
-    return pavement_stencil(p[keep])
+    return pavement_stencil(p[keep], contours=contours, record=record)
 
 
-def pavement_stencil(p):
+def source_key(planes):
+    # Independent of triangle order and cyclic vertex order. Use the same
+    # millimetre grid as the overlay. Elevation has already selected the
+    # panels touching the soil.
+    mm = np.rint(planes*1000).astype(np.int64).tolist()
+    return digest(encode(sorted(sorted(face) for face in mm)))
+
+
+def rings(region):
+    """Editable integer XZ rings. The first ring of each polygon is its shell."""
+    return [[np.rint(np.asarray(r.coords)[:-1]*1000).astype(np.int64).tolist()
+             for r in (p.exterior, *p.interiors)]
+            for p in sh.get_parts(sh.normalize(region))]
+
+
+def restore(rows):
+    parts = []
+    for polygon in rows:
+        shell, *holes = [np.asarray(ring)/1000 for ring in polygon]
+        parts.append(sh.Polygon(shell, holes))
+    region = sh.MultiPolygon(parts)
+    check(region.is_valid and not region.is_empty, 'Invalid verge contours')
+    return sh.set_precision(region,.001)
+
+
+def clearance(planes, top, contours=None, record=None):
+    # Buffer arcs very close to the 4 mm simplification threshold differ
+    # between GEOS builds. Preserve reviewed kerbs, never baked triangles.
+    fresh = sh.set_precision(top.simplify(.003).buffer(APRON+.018,quad_segs=3).simplify(.004),.001)
+    if contours is None and record is None:
+        return fresh
+    key = source_key(planes)
+    if record is not None:
+        record[key] = rings(fresh)
+        return fresh
+    if key not in contours:
+        return fresh
+    region = restore(contours[key])
+    check(sh.hausdorff_distance(fresh.boundary,region.boundary) <= .009,
+          'Recheck verge contours '+key)
+    return region
+
+
+def pavement_stencil(p, *, contours=None, record=None):
     planes = p[:,:,[0,2]]
     if not len(planes):return sh.Polygon(), None
     # Import order can change after joining two Blender collections. Use
@@ -83,14 +128,15 @@ def pavement_stencil(p):
     if top.is_empty:return top, None
     # Resolve root clearance before simplifying. A blade may lean across a
     # kerb. Preserve islands and holes, including narrow planted medians.
-    region = sh.set_precision(top.simplify(.003).buffer(APRON+.018,quad_segs=3).simplify(.004),.001)
+    region = clearance(planes, top, contours, record)
     pieces = sh.get_parts(sh.constrained_delaunay_triangles(sh.normalize(region)))
     # Exact integer millimetres give adjacent triangles identical edges.
     triangles = sorted(sorted((round(x*1000),round(z*1000)) for x,z in tri.exterior.coords[:-1])
                        for tri in pieces)
     packed = np.asarray(triangles)
     restored = sh.coverage_union_all(sh.polygons(packed*.001))
-    check(restored.is_valid and abs(restored.area-region.area)<1.e-4,'Lost an island')
+    check(restored.is_valid and abs(restored.area-region.area)<1.e-4
+          and sh.set_precision(restored,.001).equals(region),'Lost an island')
     check(top.buffer(APRON,quad_segs=8).difference(restored).area<1.e-5,'Narrow root mask')
     check(restored.difference(top.buffer(APRON+.03,quad_segs=8)).area<1.e-5,'Overgrown root mask')
     verts, idx = np.unique(packed.reshape(-1,2),axis=0,return_inverse=True)
@@ -123,7 +169,8 @@ def live_grade(folder):
     return fixed,grid,layers
 
 
-def bake(folder):
+def bake(folder, *, record=None):
+    contours = read(Path(__file__).with_suffix('.contours.json')) if record is None else None
     fixed,grid,layers = live_grade(folder)
     grades = mounted_grades(read(ATLAS)['layers'],Path('.'))
     files = {r['asset']:r for r in fixed['files']}
@@ -148,7 +195,7 @@ def bake(folder):
         for patches,target in ((blocks,groups),(stones,courts)):
             if not patches:continue
             p = np.concatenate(patches)
-            top, stencil = outline(p,grid.grade)
+            top, stencil = outline(p,grid.grade, contours=contours, record=record)
             if not stencil:continue
             total += len(p)
             area += top.area
@@ -160,7 +207,7 @@ def bake(folder):
         site = sites[key]
         pits = read('src/view/grounds/huijingPits.json') if key=='huijinggate' else None
         p = paving(fixed,key,pits)
-        top, stencil = pavement_stencil(p)
+        top, stencil = pavement_stencil(p, contours=contours, record=record)
         check(stencil and site['region'],'Missing ground pavement '+key)
         total += len(p)
         area += top.area
@@ -176,10 +223,17 @@ def bake(folder):
 if __name__=='__main__':
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('survey',type=Path)
-    parser.add_argument('--out',type=Path)
+    output = parser.add_mutually_exclusive_group()
+    output.add_argument('--out',type=Path)
+    output.add_argument('--contours',type=Path)
     args = parser.parse_args()
-    data = bake(args.survey)
-    if args.out:
+    record = {} if args.contours else None
+    data = bake(args.survey, record=record)
+    if args.contours:
+        with args.contours.open('xb') as f:
+            rows = [encode(k)+b': '+encode(v) for k,v in sorted(record.items())]
+            f.write(b'{\n  '+b',\n  '.join(rows)+b'\n}\n')
+    elif args.out:
         with args.out.open('xb') as f:f.write(data)
     else:
         check(OUT.read_bytes()==data,'Regenerate the changed path footprints with --out')

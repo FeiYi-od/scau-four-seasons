@@ -284,6 +284,7 @@ def plan(entries, full=False):
             "engine/scripts/inspection/sitefit/fixed.", "engine/scripts/inspection/sitefit/section.",
             "engine/scripts/inspection/sitefit/overflight.", "engine/scripts/inspection/sitefit/parcel_grades.",
             "engine/scripts/inspection/sitefit/flight_inputs.",
+            "engine/scripts/inspection/sitefit/east_verges.", "engine/scripts/inspection/sitefit/path_roots.",
         )))
         # Art previews read the compiled model, art cards and material recipes.
         # A shelf-only change should not re-run physics for every road.
