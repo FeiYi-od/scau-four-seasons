@@ -760,24 +760,49 @@ export class Phone{
   worlds(){
     return Object.entries(manifest.maps).map(([id,map])=>row('world:'+id,'compass',map.title,id===mapId?'当前世界':'保存当前进度后进入')).join('')
   }
+  private preferences(){
+    return {
+      sound:{on:this.sound.enabled},assist:{on:this.view.assist},
+      minimap:{on:this.minimap,yes:'显示',no:'隐藏'},
+      camera:{label:this.view.first?'第一人称':'第三人称'},
+      quality:{label:this.automatic?'自动':this.view.scale>.96?'清晰':'流畅'},
+      interface:{label:this.guided?'完整':'沉浸'}
+    }
+  }
+  // Keep the touched row mounted, including focus, scroll and switch motion.
+  refreshSettings(){
+    for(const [key,value] of Object.entries(this.preferences())){
+      const button=this.panel.querySelector<HTMLButtonElement>('.row[data-action="'+key+'"]')
+      if(!button)continue
+      if('on' in value)button.setAttribute('aria-pressed',String(value.on))
+      this.place(button.querySelector('em')!,this.preferenceLabel(value))
+    }
+    this.syncDisplay()
+  }
+  private preferenceLabel(value:{on:boolean;yes?:string;no?:string}|{label:string}){
+    return 'label' in value?value.label:value.on?value.yes??'开启':value.no??'关闭'
+  }
   settings(){
-    const view=this.view
-    const toggle=(id:string,icon:Icon,title:string,on:boolean,hint='',yes='开启',no='关闭')=>
-      '<button class="row" data-action="'+id+'" aria-pressed="'+on+'">'+ico(icon)+
-      '<span><b>'+title+'</b>'+(hint?'<small>'+hint+'</small>':'')+'</span>'+tag(on?yes:no)+'</button>'
+    const view=this.view,settings=this.preferences()
+    const setting=(id:keyof typeof settings,icon:Icon,title:string,hint='')=>{
+      const value=settings[id]
+      const pressed='on' in value?' aria-pressed="'+value.on+'"':''
+      return '<button class="row" data-action="'+id+'"'+pressed+'>'+ico(icon)+
+        '<span><b>'+title+'</b>'+(hint?'<small>'+hint+'</small>':'')+'</span>'+tag(this.preferenceLabel(value))+'</button>'
+    }
     return '<div class="system-options"><button data-action="wallpapers">'+mark('wallpapers')+'壁纸'+ico('more')+'</button>'+
       '<button data-action="powers">'+mark('powers')+'能力装备'+ico('more')+'</button></div><section class="time">'+cap('日照')+'<div>'+[[8,'sun','晨光'],[12,'day','午后'],[17.4,'evening','傍晚'],[20,'moon','夜间']].map(([t,i,label])=>tile('time:'+t,i as Icon,String(label))).join('')+'</div></section>'+
       (view.compact?row('orientation','turnScreen','屏幕方向','',tag(orientationLabel())):'')+
       (this.school?row('admission','camera','我的学生证','',tag('捏脸与拍照')):'')+
       row('models','person','人物模型',view.wardrobe.inspect().warning,tag(this.studio.name(this.w.state.appearance)))+
       row('closet','shirt','更换服装','',tag(this.studio.style(this.w.state.appearance)))+
-      row('camera','switch','镜头','',tag(view.first?'第一人称':'第三人称'))+
+      setting('camera','switch','镜头')+
       row('cinema','film','电影模式',view.compact?'轻触右下角退出':'O 开启或退出')+
-      toggle('sound','sound','音效',this.sound.enabled)+
-      toggle('assist','target','投篮瞄准辅助',view.assist)+
-      row('quality','monitor','画质','',tag(this.automatic?'自动':view.scale>.96?'清晰':'流畅'))+
-      toggle('minimap','locate','小地图',this.minimap,view.compact?'':'Z','显示','隐藏')+
-      row('interface','eye','界面提示','',tag(this.guided?'完整':'沉浸'))+
+      setting('sound','sound','音效')+
+      setting('assist','target','投篮瞄准辅助')+
+      setting('quality','monitor','画质')+
+      setting('minimap','locate','小地图',view.compact?'':'Z')+
+      setting('interface','eye','界面提示')+
       row('help','keys','操作指南')+row('worlds','compass','选择世界')+
       (this.w.actor.riding||this.w.movement?.driver?.()?row('ride-reset','undo','重置车辆'):row('recover','undo','回到安全位置'))+
       row('inspect','axes','查看碰撞和性能')

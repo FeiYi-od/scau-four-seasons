@@ -181,6 +181,20 @@ async function check(touch){
     for(const tab of ['github','library','saves','settings','weather','mods']){
       await press(tab,'.springboard')
       await inspect(tab,tab)
+      if(tab==='settings'){
+        for(const id of ['assist','minimap','sound']){
+          const b=p.locator('#handset .row[data-action="'+id+'"]')
+          await b.evaluate(el=>el.scrollIntoView({block:'center'}))
+          const before=await b.evaluate(el=>[el.getAttribute('aria-pressed'),el.closest('.phone-body').scrollTop])
+          const node=await b.elementHandle()
+          for(const expected of [String(before[0]!=='true'),before[0]]){
+            await tap(b)
+            const after=await node.evaluate(el=>[el.isConnected,el.getAttribute('aria-pressed'),el.closest('.phone-body')?.scrollTop])
+            assert.deepEqual(after,[true,expected,before[1]],id+' should stay in place')
+          }
+          await node.dispose()
+        }
+      }
       if(tab==='github')assert.equal(await p.locator('.project-app a').first().getAttribute('href'),
         'https://github.com/KevinYoung-Kw/scau-wushan')
       await press('home','.phone-head')

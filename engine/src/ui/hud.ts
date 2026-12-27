@@ -662,7 +662,11 @@ export class HUD{
       return
     }
     if(c.active&&this.community.action(name))return
-    const refresh=()=>{this.buttons();if(p.page)p.show(p.page)}
+    const refresh=()=>{
+      this.buttons()
+      if(p.page==='settings')p.refreshSettings()
+      else if(p.page)p.show(p.page)
+    }
     if(p.open&&name!=='dismiss')this.sound.click()
     if(name==='mods'){if(this.mods)this.open('mods');return}
     if(name==='mods-detail'){if(this.mods)this.open('modInfo',id);return}
