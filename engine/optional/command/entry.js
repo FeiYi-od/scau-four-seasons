@@ -1,5 +1,6 @@
 import {resolveGameMenu} from './src/save13.js';
 
+import {alignCampusGrade} from './src/campusGrade.js';
 import {unpackCampus} from './src/campusCodec.js';
 // First-party optional module. The original backpack owns world save/restore,
 // the single WebGL view and the integrity-checked installation.
@@ -44,6 +45,7 @@ export function launch(host,files,styles){
    table.clear();data.length=0;
    if(disposed)return;
    const bytes=unpackCampus(raw);
+   alignCampusGrade(bytes,host.view.landscape?.contacts??host.world.physics?.stream?.data);
 
    if(disposed)return;
    setPanel(root.shadowRoot,false);

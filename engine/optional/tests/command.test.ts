@@ -22,3 +22,7 @@ test('command / worker stalls, stale replies and actual timeouts',()=>{
 test('command / shared tickets, sector time bank and contested final objective',()=>{
   load('../command/src/verifyQuickBalance13.cjs')
 })
+
+test('command / campus grade follows the host before streaming, including obstacle vertices',()=>{
+  load('../command/src/verifyGrade13.cjs')
+})

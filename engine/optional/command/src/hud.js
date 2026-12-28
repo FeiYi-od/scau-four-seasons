@@ -789,7 +789,7 @@ export function ui(g,f,P,B,bytes){
   skyLabels(pen,g,f,P);if(f.rig.flight>=0)return;
   const campus=isCampus(g.s),range=Math.max(144,d*1.38);
   const near=u=>!campus||dist(u,f.rig)<range;
-  const proj=(x,z,add=.5)=>f.project(x,P.height(x,z)+add,z);
+  const proj=(x,z,add=.5)=>f.project(x,f.groundHeight(x,z)+add,z);
   for(const b of g.s.wg?.barrages||[]){
    if(b.kind!=='he'||b.done)continue;
    const ink=b.t===g.team?'#f4c969':'#ff735a';

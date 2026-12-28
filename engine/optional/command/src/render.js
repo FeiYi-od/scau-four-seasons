@@ -177,7 +177,7 @@ export function createField(view,P,{session,horizon}={}){
   let pitch=clamp(rig.tilt+lift,.115,1.545);
   if(framing>0)pitch+=(lookDown-pitch)*framing;
   if(fall)pitch+=Math.min(1,fall.q*3)*(.71+.19*fall.q-pitch);
-  const level=P.height(x,z),fresh=reset||floorY==null||followed!==rig.follow||changeWatch;
+  const level=ground.height(x,z),fresh=reset||floorY==null||followed!==rig.follow||changeWatch;
   if(fresh||fall||plane||Math.abs(level-floorY)>20)floorY=level;
   else floorY+=(level-floorY)*(1-Math.exp(-dt*18));
   if(fresh)boom=1;
@@ -192,7 +192,7 @@ export function createField(view,P,{session,horizon}={}){
    boom=lens.solve(target,eye,d,dt,s.damage,fresh||resetLens)
   }else{lens.reset();boom=1}
   resetLens=false;
-  eye.y=Math.max(P.height(eye.x,eye.z)+.8,eye.y);
+  eye.y=Math.max(ground.height(eye.x,eye.z)+.8,eye.y);
   // Subtle physical blast camera shake in 3D view
   if(!game.big&&d<140){
    for(const h0 of s.fx||[])if(h0.done&&(h0.blast||h0.raid)&&h0.n>lastBlast&&h0.b){
@@ -294,5 +294,5 @@ export function createField(view,P,{session,horizon}={}){
   if(saved.focus===undefined)delete view.commandFocus;else view.commandFocus=saved.focus;
   cam.far=saved.far;cam.fov=saved.fov;cam.updateProjectionMatrix();
  }
- return {rig,prepareInfantry:crowd.prepare,lightingReady:lamps.ready,airMaterial:aircraft.material,personnel:crowd.stats,draw,project,pick,go,stopZoom,zoomTo,dispose,camera:cam,get watched(){return watched},get aircraft(){return aircraft.state},get aerial(){return campus?.stats},grove:grove.stats,lighting:lamps.state,wrecks:fx.wreckStats}
+ return {rig,groundHeight:ground.height,prepareInfantry:crowd.prepare,lightingReady:lamps.ready,airMaterial:aircraft.material,personnel:crowd.stats,draw,project,pick,go,stopZoom,zoomTo,dispose,camera:cam,get watched(){return watched},get aircraft(){return aircraft.state},get aerial(){return campus?.stats},grove:grove.stats,lighting:lamps.state,wrecks:fx.wreckStats}
 }
