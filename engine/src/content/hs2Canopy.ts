@@ -552,6 +552,10 @@ function forkWalk(t:Strip){
   // Near ends of the bars in f0622/23. Their line descends 32 mm
   // per bay toward the blue lamp and runs obliquely across the mouth.
   const crossingZ=(x:number)=>-166.347+.167*(x+1064.113)
+  // The verge bends in front of 8520 before straightening downhill.
+  // Keep its lower rim and the edge of the carriageway on one curve.
+  const swell=(r:number)=>.664*fade(r/2.386)*fade((10.263-r)/5.083)
+  const rim=(z:number)=>-1073.1-.321*(z+165.16)+swell(z+165.08)
   const at=(x:number,z:number,h=0):P=>{
     const g=t.s.height(x,z),side=z-centre(x)
     const factor=fade((-x-1051)/8)*fade((x+1102)/16)*
@@ -561,7 +565,11 @@ function forkWalk(t:Strip){
     const lip=fade((-1061.74-x)/2.18)*fade((x+1076.48)/3.42)
     const shoulder=.144*lip*fade((dz+4.86)/4.46)*fade((4.06-dz)/3.67)
     const crest=.167*fade((-1064.8-x)/4.98)*fade((x+1079.3)/6.53)*fade(1-Math.abs(side)/4.31)
-    return [x,lerp(g,Math.max(g+.021,crown+Math.max(shoulder,crest)),factor)+h,z]
+    const top=lerp(g,Math.max(g+.021,crown+Math.max(shoulder,crest)),factor)
+    // The gutter falls away from the raised bars. Blend to the original
+    // branch grade before the join, leaving the main road untouched.
+    const gutter=.12*fade((z+164.68)/2.38)*fade((-154.13-z)/3.42)*fade((rim(z)+4.18-x)/3.49)
+    return [x,Math.max(g,top-gutter)+h,z]
   }
   // The same vertices supply the wheel surface and the visible pavement.
   const road=(point:(i:number,j:number)=>P,n:number,w:number)=>{
@@ -580,7 +588,7 @@ function forkWalk(t:Strip){
   }
   // Measured tangent at the south mouth turns 76 degrees away from
   // the westbound lane. The kerb-to-kerb span narrows beyond the bars.
-  const side=(s:number,u:number)=>lerp(-1062.5-.467*s,-1073.1-.321*s,u)
+  const side=(s:number,u:number)=>lerp(-1062.5-.467*s,rim(-165.16+s),u)
   road((i,j)=>at(side(i*.465,1-j/16),-165.16+i*.465),24,16)
   if(m){
     const mark=(x:number,z:number)=>at(x,z,.013)
@@ -591,7 +599,7 @@ function forkWalk(t:Strip){
       // asphalt where the road and the branch use different triangles.
       for(let j=0;j<(i===9?4:6);j++){
         const a=j*.48,c=a+.48
-        m.quad(stripe(.249,a),stripe(-.249,a),stripe(-.249,c),stripe(.249,c),0xc5c6c0,105)
+        m.quad(stripe(.249,a),stripe(-.249,a),stripe(-.249,c),stripe(.249,c),0xb9bab3,105)
       }
     }
     // The paint in f0620/21 and f0623/24 is pale and interrupted at
@@ -663,9 +671,10 @@ function forkWalk(t:Strip){
     }
   }
   if(m)for(let i=0;i<48;i++){
-    const a=garden(2+i*.39,4.1+.56*m.rand())
-    m.plant(a,.98+.46*m.rand(),3)
-    m.plant(raise(a,.79),.92+.32*m.rand(),3)
+    // f0618–20: the hedge stops behind the leaning whitewashed stem.
+    const a=garden(7.66+i*.286,4.61+.72*m.rand())
+    m.plant(a,.83+.31*m.rand(),3)
+    m.plant(raise(a,.647),.721+.341*m.rand(),3)
   }
   for(let i=0;i<16;i++){
     const l=i/16,r=(i+1)/16
@@ -740,7 +749,9 @@ function forkWalk(t:Strip){
   const bank=(x:number,r:number):P=>{
     const p=station(x,true)
     if(!r)return p
-    const z=p[2]+r,u=x-.321*r*fade((x+1096)/21)
+    const z=p[2]+r
+    if(x===-1073.1)return at(rim(z),z,.094*fade(r/.884)*fade((13.48-r)/2.53))
+    const u=x-.321*r*fade((x+1096)/21)+swell(r)*fade((x+1074.85)/.875)
     const g=t.s.height(u,z)
     const ridge=1.394+.417*fade((-1076-u)/13)
     const k=fade((u+1105)/10)*fade((-151.6-z)/6.88)*fade((13.48-r)/3.91)
@@ -748,6 +759,28 @@ function forkWalk(t:Strip){
     return [u,lerp(p[1],rise,fade(r/3.14)),z]
   }
   const cuts=[0,.396,1.062,2.386,3.674,5.18,6.91,8.583,10.263,11.9,13.48]
+  // f0622–23: the worn path enters the grass between the two rows.
+  // Clip to each bank triangle to follow its slope without a second deck.
+  const path=(a:P,b:P,c:P)=>{
+    if(!m)return
+    const offset=(p:P)=>.568*(p[0]+1074.8)+.823*(p[2]+159.1)
+    let shape=[a,b,c]
+    for(const side of [-1,1]){
+      const clipped:P[]=[]
+      for(let k=0;k<shape.length;k++){
+        const v=shape[k],w=shape[(k+1)%shape.length]
+        const l=side*offset(v)-.483,r=side*offset(w)-.483
+        if(l<=0)clipped.push(v)
+        if(l*r<0){
+          const f=l/(l-r)
+          clipped.push([lerp(v[0],w[0],f),lerp(v[1],w[1],f),lerp(v[2],w[2],f)])
+        }
+      }
+      shape=clipped
+    }
+    for(let i=2;i<shape.length;i++)
+      m.tri(raise(shape[0],.006),raise(shape[i-1],.006),raise(shape[i],.006),0x8e8974,107)
+  }
   for(let i=0;i<55;i++){
     const x=-1073.1-i*.875,y=Math.max(eastEnd,x-.875)
     const a=station(x,false),b=station(y,false),c=station(y,true),d=station(x,true)
@@ -760,12 +793,16 @@ function forkWalk(t:Strip){
     for(let j=1;j<cuts.length;j++){
       const q=bank(x,cuts[j-1]),r=bank(y,cuts[j-1]),s=bank(y,cuts[j]),p=bank(x,cuts[j])
       t.top(q,r,s,p,0x76834e,4)
+      if(m&&j>=5&&i<=12){
+        path(q,r,s)
+        path(q,s,p)
+      }
       if(!i){
-        // The grass bank stays high beyond the edge of the branch
-        // deck. Close the exposed kerb down to grade in f0620–23.
+        // In f0621–23 the pale face is one low kerb, with turf sloping
+        // up behind it. The last stone runs out against the old grade.
         const toe=(v:P)=>t.ground(v[0],v[2],-.041)
-        m?.quad(q,p,toe(p),toe(q),0xada99f)
-        m?.beam(raise(q,.019),raise(p,.019),.119,.088,0xc6c6bc)
+        m?.quad(q,p,toe(p),toe(q),0x96968f)
+        m?.beam(raise(q,-.009),raise(p,-.009),.119,.042,0xc5c6bd)
       }
       if(m&&j<=3){
         const v=m.rand(),w=m.rand(),root=bank(x-.875*v,lerp(cuts[j-1],cuts[j],w))

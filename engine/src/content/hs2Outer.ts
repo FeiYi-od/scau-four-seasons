@@ -2418,8 +2418,11 @@ export function parking(s:SurfaceData):ParkedCar[]{
 // between the plain black scooter and the cream headlamp open.
 // Station, distance from centreline, steering and body colour.
 const sevenBays=[
-  [287.86,1.853,1.803,0x34363b],[289.84,1.518,2.17,0x95c4ae],[292.97,1.847,1.707,0x3b3a40],
-  [296.421,2.963,-.72,0xf2e9ce],[297.414,2.711,2.781,0x313137],[298.128,2.711,2.764,0x27282d],
+  // F1022–26 and F1175–80. The first black scooter has a separate
+  // pillion pad, then the mint basket and the grey step-through.
+  // The round cream headlamp faces the oncoming rider from the west.
+  [285.624,1.875,1.722,0x282a30],[289.739,1.51,1.921,0x95c4ae],[292.922,1.906,1.614,0xa7aaa6],
+  [296.182,2.929,1.774,0xf2e9ce],[297.414,2.711,2.781,0x313137],[298.128,2.711,2.764,0x27282d],
   [298.864,2.732,2.717,0xd6d5ce],[299.593,2.525,2.766,0x71406e]
 ]
 function twoWheelers(s:SurfaceData,m:Lot|undefined,walls:number[],start:number,end:number){
@@ -2505,16 +2508,30 @@ function twoWheelers(s:SurfaceData,m:Lot|undefined,walls:number[],start:number,e
           const cream=index===3
           m.beam(p(-.101,.514,.866),p(.101,.514,.866),.091,.17,cream?0xddcba6:hue)
           m.pipe(p(0,.478,.689),p(0,.511,.889),.019,metal,5)
+          if(index<4){
+            // Rear reflector and plate below the passenger pad.
+            m.beam(p(-.093,.591,.596),p(.093,.591,.596),.025,.035,0xa42f28)
+            m.beam(p(-.092,.598,.52),p(.092,.598,.52),.021,.096,0xd8d7ca)
+            if(index!==1){
+              m.beam(p(0,.406,.737),p(0,.568,.747),.273,.064,cream?0xc9af8c:0x292b2e)
+              m.pipe(p(0,.493,.882),p(0,.541,.882),.097,cream?0xd2b794:0x292b2e,10,true)
+            }
+            if(index===0||index===2){
+              m.pipe(p(0,-.365,.889),p(0,-.405,.889),.092,0xe8e7dd,12,true)
+              m.pipe(p(0,-.405,.889),p(0,-.411,.889),.067,0x464b4e,12,true)
+            }
+          }
           if(cream){
+            m.beam(p(0,.095,.716),p(0,.338,.739),.281,.064,0xd8bc99)
             m.pipe(p(0,-.357,.897),p(0,-.431,.916),.12,0xcfb77f,12)
             m.pipe(p(0,-.431,.916),p(0,-.449,.921),.102,0xfff8d6,12,true)
           }
         }
       }
       m.beam(p(-.304,-.311,1),p(.304,-.311,1),.041,.037,tyre)
-      if(!bike&&(seven||j%3!==0))for(const sign of [-1,1]){
+      if(!bike&&(seven?index>=2:j%3!==0))for(const sign of [-1,1]){
         m.beam(p(.212*sign,-.315,1),p(.307*sign,-.346,1.206),.018,.025,metal)
-        m.beam(p(.264*sign,-.351,1.22),p(.366*sign,-.354,1.22),.045,.071,tyre)
+        m.beam(p(.264*sign,-.351,1.22),p(.366*sign,-.354,1.22),.045,.071,seven&&index===3?0xe6dbc6:tyre)
       }
     }
   }

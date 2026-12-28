@@ -543,6 +543,12 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
         !inPress(ox+q*p[i+6],oz+q*p[i+8]))continue
       const kind=ink[j+3]
       if(kind===3||kind===4||kind===5)continue
+      // The eastern yard paving shares its entire edge at x=-1078.5
+      // with the stationary slab outside the works. Keep this half on
+      // that edge. Moving it with the walls splits the original paving.
+      if(kind===0&&ink[j]===174&&ink[j+1]===170&&ink[j+2]===153&&
+        ox===-1086&&oz===-214&&q===.002&&p[i]===3750&&p[i+2]===5350&&
+        p[i+3]===1050&&p[i+5]===5250&&p[i+6]===3750&&p[i+8]===6250)continue
       const dz=Math.round(pressShift/q)
       if(Math.min(p[i+2],p[i+5],p[i+8])-dz< -32768){
         for(let k=i+3;k<i+9;k++)p[k]=p[i+k%3]
@@ -1907,7 +1913,14 @@ function teachTwo(s:SurfaceData,lot:Make,place?:Place,write?:Write){
     }
     for(const [a,b]of [[-1170.35,-1167.6],[-1167.6,-1163.816],
       [-1158.39,-1153.86],[-1153.86,-1150.39],[-1150.39,-1145.21],[-1145.21,-1143.96],[-1143.96,-1141.66],[-1141.66,-1136.95]]){
-      pane(a,b,.633,2.113,6.22,ivory,106)
+      // The west return is in the shadow of the overhang behind the
+      // condenser rack, with a separate lintel over the dark lights.
+      const shelter=a===-1170.35
+      pane(a,b,.633,2.113,6.22,shelter?0x8f877b:ivory,106)
+      if(shelter){
+        bar(a,b,.699,6.004,.156,.147,0x5c5348)
+        bar(a,b,.735,5.826,.051,.071,0x583731)
+      }
       const count=Math.ceil((b-a)/.66)
       for(let k=0;k<count;k++){
         const x=lerp(a+.153,b-.153,k/count),r=lerp(a+.153,b-.153,(k+1)/count)
@@ -1915,6 +1928,10 @@ function teachTwo(s:SurfaceData,lot:Make,place?:Place,write?:Write){
         pane(x+.026,r-.026,.688,3.183,6.032,[0x76897f,0x82968a,0x637871][k%3])
         pane(x+.028,r-.028,.699,5.403,6.017,k%2?0x9fae9e:0x687974)
         pane(x+.021,r-.021,.704,5.321,5.383,0xc5c5bb)
+        if(shelter){
+          pane(x+.026,r-.026,.705,3.183,5.32,k%2?0x364343:0x45514f)
+          pane(x+.026,r-.026,.705,5.393,5.778,0x384448)
+        }
         if(lobby){
           // The light through the entrance is visible between two
           // red piers in f0655–57. Keep the two glazed leaves clear.
@@ -1925,7 +1942,7 @@ function teachTwo(s:SurfaceData,lot:Make,place?:Place,write?:Write){
         }
         for(let j=0;j<5;j++){
           const l=lerp(x,r,.086+j*.161+.027*Math.sin(k*17+j))
-          pane(l,l+.025+.038*m.rand(),.722,3.25,5.294,j%2?0x97a69a:0xb8c1b4)
+          pane(l,l+.025+.038*m.rand(),.722,3.25,5.294,shelter?0x434d4b:j%2?0x97a69a:0xb8c1b4)
         }
       }
       if(a>=-1141.66){
@@ -2061,28 +2078,61 @@ function teachTwo(s:SurfaceData,lot:Make,place?:Place,write?:Write){
     if(!m)break
     // The central return is skew to its two neighbours. Both ends
     // of the projecting soffit are visible in f0654, 0656 and 0658.
-    const depth=(f:number)=>n===16?.16+.68*f+.11*Math.sin(Math.PI*f):
+    // f0655–56, checked against the side views in f0654 and f0657.
+    // The east bow turns out towards the red pier. Its outer lights
+    // are taller, while the soffit and coping run through unchanged.
+    // Leave room for the two wall-mounted units at the ends. The
+    // curve stops behind the red pier, before the east bracket.
+    const bulge=(f:number)=>.11*clamp(8*Math.abs(f-.75))+
+      .418*clamp(4*f)*clamp((.6875-f)/.081)
+    const depth=(f:number)=>n===16?.16+.68*f+bulge(f)*Math.sin(Math.PI*f):
       .84+(n===12?reach*(1-f**7)+.54*Math.sin(Math.PI*f):reach*4*f*(1-f))
     const level=(y:number,f:number)=>y-.172+(n===12?.265*clamp((7.55-y)/1.32)+.182*(1-f)**2:
       n===16?(.54-.24*f)*clamp(Math.min((y-6.23)/1.33,(10.83-y)/3.27)):0)
-    const bay=(k:number,y:number,d=0)=>point(lerp(x,u,k/n),depth(k/n)+d,level(y,k/n))
+    const bay=(k:number,y:number,d=0)=>{
+      const f=k/n,p=point(lerp(x,u,f),depth(f)+d,level(y,f))
+      const arc=Math.sin(Math.PI*f)
+      const turn=(1-(1-1.6*f)**2)*clamp((1-f)/.32)
+      const sill=n===16?-.252*turn:n===12?-.074*f**4:.098*arc-.051*f**4
+      const rail=n===16?.024*turn:n===12?.061*arc:.078*arc
+      const head=n===16?.459*turn:n===12?.136*arc+.072*(1-f):
+        -.254*clamp(1-f*3)-.105*f**4
+      const dy=y<=7.561?sill*clamp((y-6.23)/1.331):
+        y<=8.352?lerp(sill,rail,(y-7.561)/.791):
+        y<=9.692?lerp(rail,head,(y-8.352)/1.34):head*clamp((10.83-y)/1.138)
+      return up(p,dy)
+    }
     for(let i=0;i<n;i++){
       const panel=(a:number,b:number,d:number,ink:number)=>{
         m.quad(bay(i,a,d),bay(i+1,a,d),bay(i+1,b,d),bay(i,b,d),ink,105)
       }
       panel(6.231,7.561,0,ivory)
       panel(7.561,9.692,-.067,[0x47575b,0x655e56,0x7c8a89,0x536469][(i*3)%4])
+      if(n===16&&i<10){
+        // The bright panes stop at the pier. The lower lights have
+        // a separate frame with a dark gasket along the sill.
+        panel(8.392,9.652,-.061,i<2?0x788589:0xe5e9e7)
+        panel(7.59,8.308,-.06,i<3?0x637376:i%3?0xd6dcd9:0xa1b0ae)
+        panel(7.582,7.624,-.025,0x3d4948)
+        panel(9.594,9.675,-.024,0x504e4a)
+      }
       if(n===18){
         const bright=i>=8&&i<=15
         panel(8.423,9.651,-.061,bright?0x879892:0x576d70)
         panel(7.59,8.268,-.059,i%3===1?0x506668:0x9faca3)
+        // The fixed panes and curtain tracks meet at a dark paired
+        // transom, visible even where the left fan masks the sill.
+        panel(8.262,8.311,-.011,0x464e4a)
+        panel(8.383,8.411,-.009,0x898f89)
+        if(i%3===0)panel(7.604,8.246,-.053,0x3f545d)
       }
       if(n===12){
         panel(8.354,9.673,-.062,[0x806d66,0x948683,0x536360,0x516463][i%4])
         panel(8.381,8.94,-.059,0x465653)
         panel(9.127,9.633,-.061,[0x897f78,0x918780,0x77827b,0x687573][i%4])
-        panel(8.796,8.846,-.058,0xadb2a7)
-        panel(8.736,8.769,-.052,0xd7d5cf)
+        for(const y of [8.74,8.812,9.036]){
+          panel(y,y+.033,-.052,y>9?0xd7d5cf:0xadb2a7)
+        }
         panel(7.612,8.312,-.061,[0xad968e,0xdcded8,0x93736e,0x858b87][i%4])
       }
       // Short open lower sashes on the small bow, blue curtains
@@ -2125,7 +2175,8 @@ function teachTwo(s:SurfaceData,lot:Make,place?:Place,write?:Write){
           const k=i+(open?.048+.069*j:lerp(left,right,j/strips))
           const width=(open?.028:.045)+.071*m.rand(),lean=(m.rand()-.5)*.076
           const shade=[0x9ea9ae,0xc6cdc6,0x708486,0x526771,0xadbbb8,0xe3e4db]
-          const ink=shade[(j+2*i+(open?3:0))%shade.length]
+          const ink=n===16&&i<10?[0xbac6c5,0xcdd4d3,0xe4e7de][j%3]:
+            shade[(j+2*i+(open?3:0))%shade.length]
           m.quad(bay(k,7.631,-.046),bay(k+width,7.631,-.046),
             bay(k+width+lean,9.632,-.046),bay(k+lean,9.632,-.046),ink)
         }
@@ -2200,13 +2251,17 @@ function teachTwo(s:SurfaceData,lot:Make,place?:Place,write?:Write){
       for(const t of [.025,.975]){
         const a=mix(p,q,t)
         m.pipe(up(a,.068),rail(t,-.197),.024,black,4)
-        m.box(up(a,.136),.092,.104,.085,0x343637)
+        m.box(up(a,.136),.079,.083,.068,0x343637)
       }
       m.beam(up(b,.088),up(q,.649),.051,.049,black)
       m.beam(up(b,.187),up(q,.187),.05,.045,black)
       m.pipe(up(b,.083),up(b,.191),.023,black,5)
-      for(const a of [mix(p,q,.063),mix(p,q,.935)])
-        m.pipe([a[0],a[1]+.046,a[2]-.043],[a[0],a[1]+.046,a[2]+.043],.047,black,8,true)
+      // The rollers run behind the bottom tube; the low brace, not
+      // the wheel hub, forms the visible triangle in f0656–58.
+      for(const a of [mix(p,q,.063),mix(p,q,.935)]){
+        m.pipe([a[0],a[1]+.034,a[2]+.013],[a[0],a[1]+.034,a[2]+.064],.034,black,8,true)
+        m.box([a[0],a[1]+.082,a[2]+.035],.041,.06,.043,0x4b4e4a)
+      }
     }
   }
   grille(tileEnd,wicket,false)

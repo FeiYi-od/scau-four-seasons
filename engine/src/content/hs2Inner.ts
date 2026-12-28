@@ -414,6 +414,7 @@ export function meshes(root:T.Group,west:WestGrade){
 export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,_band:number){
   const r=32768*q
   if(ox+r< -1339||ox-r> -1066||oz+r< -319||oz-r> -220)return
+  const walkEnd=ox===-1286&&oy===1&&oz===-246&&q===.0005&&_band===0
   for(let i=0,j=0;i<p.length;i+=3,j+=4){
     const k=ink[j+3],rgb=(ink[j]<<16)|(ink[j+1]<<8)|ink[j+2]
     // Both bands carry a flat ochre duplicate of the original trail.
@@ -422,6 +423,18 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
     // source level. Seat the old fan beneath the actual tiled area.
     const turf=k===4&&rgb===0x99b761,oldPaving=k===0&&rgb===0xaeaa99
     if(!turf&&!oldPaving&&rgb!==0xaa947a&&k!==7&&k!==8)continue
+    if(walkEnd&&rgb===0xaa947a&&k===0){
+      // The two path edges under walk 2 meet at (-1284.1,-246.7).
+      // The split fan stops 49 cm short of their common toe. Return
+      // its two end corners to the original vertex before bedding it,
+      // and round the shared edge samples out by one half-mm unit.
+      const dx=p[i]-3800,dz=p[i+2]+1400
+      if((dx===525&&dz===821)||(dx===514&&dz===828)){
+        p[i]=3800;p[i+1]=-837;p[i+2]=-1400
+      }else if((dx===526&&dz===821)||(dx===532&&dz===830))p[i]++
+      else if((dx===518&&dz===835)||(dx===526&&dz===848))p[i]--
+      else if(dx===515&&dz===830)p[i+2]++
+    }
     const x=ox+p[i]*q,z=oz+p[i+2]*q
     if(!span(x,z)||x< -1336.6)continue
     const f=section(x),d=z-f.r
@@ -1297,7 +1310,21 @@ function lowGarden(s:SurfaceData,g:Batch,x:number,b:number){
   for(let i=0;i<9;i++){
     const a=sample(x,i/9),l=sample(x,(i+1)/9),d=sample(b,(i+1)/9),c=sample(b,i/9)
     const earth=i<3&&mid> -1155.45&&mid< -1136
-    g.floor(a,l,d,c,earth?(i===1?0x83715e:0x776350):0x76894a,earth?104:4)
+    // F1342–46. Low groundcover on the strip below the rail fades
+    // into the patch of exposed earth at the first white buttress.
+    const verge=earth&&mid< -1146.13
+    const soil=verge?(i?0x516031:0x5c7038):earth?(i===1?0x776451:0x66533f):0x76894a
+    g.floor(a,l,d,c,soil,earth&&!verge?104:4)
+    if(g.m&&i===0&&earth&&mid< -1143.51){
+      const n=Math.ceil((b-x)*(verge?39:13))
+      for(let k=0;k<n;k++){
+        const f=(k+.5)/n,t=.19+.157*Math.sin(2.4*k+mid)
+        // Follow the two actual deck triangles on the sloping bed.
+        const p=f<t?lerp(lerp(a,l,t),lerp(a,d,t),f/t):
+          lerp(lerp(a,c,f),lerp(a,d,f),t/f)
+        g.m.plant(up(p,-.009),.088+.048*Math.cos(k*4.12+mid),3)
+      }
+    }
     if(i===0)g.face(a,c,up(c,-.76),up(a,-.76),0x6e634c,104)
     if(x===-1183.2||x===canopy[0]||x===canopy[1]||x===-1161.7||x===-1155.45)
       g.face(a,l,up(l,-1.78),up(a,-1.78),0x7c725a,104)
@@ -1606,7 +1633,13 @@ function scooter(g:Batch,x:number,sign:number,variant:number,covered=false,insid
   }
   const tyre=0x1c1d20,vinyl=variant%5?0x272629:0x4e3e34,steel=0xa3a9ac
   const tints=[0x30353c,0x37424d,0xe7e7df,0x385365,0xeeeae8,0x768582,0x242529,0xceccba,0x1f252c,0xc58c78,0x72a8ab,0x888a8b]
-  const paint=bay?.paint??tints[variant%tints.length]
+  // F1336–40. The lone machine beside the New Year board is blue.
+  // F1344–48. An orange step-through faces the kerb at the near end
+  // of the dark rank. Keep all wheel and parking contact points.
+  const third=right&&!covered&&x>=-1145.21&&x< -1136.9
+  const color=x===-1164.28?0x438eb3:x===-1145.21?0xad4925:
+    third?[0x222627,0x28292d,0xeae8db,0x313537,0x534b46][variant%5]:undefined
+  const paint=bay?.paint??color??tints[variant%tints.length]
   if(bay?.cycle)return pedalCycle(m,p,variant,paint)
   const bar=(a:number,h:number,b:number,k:number,w:number,t:number,c:number)=>m.beam(p(0,a,h),p(0,b,k),w,t,c)
   for(const d of [-.502,.502]){
@@ -1623,7 +1656,7 @@ function scooter(g:Batch,x:number,sign:number,variant:number,covered=false,insid
     bar(d-.162,.381,d,.446,.153,.034,paint)
     bar(d,.446,d+.154,.385,.153,.034,paint)
   }
-  if(bay?.light)return stepThrough(m,p,paint,variant)
+  if(bay?.light||x===-1145.21)return stepThrough(m,p,paint,variant)
   bar(-.57,.219,.322,.197,.286,.098,paint)
   bar(-.284,.267,.313,.247,.271,.034,tyre)
   bar(-.38,.21,-.404,.627,.136,.104,steel)

@@ -132,9 +132,10 @@ test('Huashan 4–7 / both wheels of each parked two-wheeler stay below the foot
       assert(Math.abs(hits[0]-y)<.01,'tyre misses road at Five '+[u,v])
     }
   }
-  // F1176–79. Mint scooter near the stair, black one in the
-  // middle and the cream one at the head of the short parking bay.
-  for(const [x,z] of [[-1078.389,-244.479],[-1075.482,-243.44],[-1072.063,-243.028]]){
+  // F1022–26 / F1175–80. Black scooter, mint basket, grey scooter
+  // and cream headlamp, in outbound order on the road below Seven.
+  for(const [x,z] of [[-1082.068,-246.654],[-1078.482,-244.514],
+    [-1075.508,-243.518],[-1072.290,-243.099]]){
     const tyres=wheels.filter(([u,,v])=>Math.hypot(x-u,z-v)<.58)
     assert.equal(tyres.length,2,'missing pair of tyres at '+[x,z])
     for(const [u,y,v] of tyres){

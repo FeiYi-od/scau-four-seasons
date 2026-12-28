@@ -1525,9 +1525,15 @@ function bridgeWalk(s:SurfaceData,g:Site,write?:Write){
     m.pipe(p(4.158,5.765,.078),p(4.158,5.765,-.139),.421,0xb1323b,32,true)
     m.pipe(p(4.158,5.765,-.14),p(4.158,5.765,-.158),.347,0xf1f0e6,32,true)
     write?.(m,'30',(u,v)=>p(4.158+(u-.5)*.229,5.972-v*.436,-.171),0x1c201c)
-    for(const d of [1.96,2.664])m.pipe(p(d,5.78),p(d,4.729),.034,metal,6)
-    m.box(p(2.31,4.699),1.097,.842,.106,0x242b2b)
-    m.box(p(2.31,4.699,-.061),.932,.625,.036,0x18453d)
+    for(const d of [2.39,3.094])m.pipe(p(d,5.78),p(d,4.729),.034,metal,6)
+    m.box(p(2.74,4.699),1.097,.842,.106,0x242b2b)
+    m.box(p(2.74,4.699,-.061),.932,.625,.036,0x18453d)
+    // A0151–0156. Northbound traffic sees the other face of the same pole.
+    m.pipe(p(4.158,5.765,.079),p(4.158,5.765,.097),.347,0xf1f0e6,32,true)
+    write?.(m,'30',(u,v)=>p(4.158-(u-.5)*.229,5.972-v*.436,.11),0x1c201c)
+    m.box(p(2.74,4.699,.061),.932,.625,.036,0x296353)
+    for(const h of [4.496,4.902])m.pipe(p(.03,h),p(2.238,h),.024,silver,6)
+    m.pipe(p(1.146,4.496),p(1.146,4.902),.022,silver,6)
     for(const z of [-375.013,-346.143,-317.145]){
       const point=(d:number,y:number)=>at(5.299-d,z,y)
       for(const side of [-1,1]){
@@ -1764,6 +1770,12 @@ function art(s:SurfaceData,g:Site,write?:Write){
     // The front of each tread is clad in jointed grey stone (f0405).
     for(let i=0;i<risers;i++){
       const x=lerp(toe,top,i/risers),y=lerp(baseY,lo,(i+1)/risers)
+      // Stagger the exposed granite end joints up to the curved wall.
+      // Each return follows its own nosing; no sloping face under the run.
+      const back=lerp(toe,top,(i+1)/risers),end=-right-.009
+      m.quad(p(end,baseY-.17,x),p(end,baseY-.17,back),p(end,y,back),p(end,y,x),0x73736a,105)
+      m.beam(p(end,y-.006,x),p(end,y-.006,back),.028,.018,0xd3d3ca)
+      m.box(p(end-.009,(y+baseY)/2,x-.008),.013,y-baseY,.011,0x494f51)
       for(let j=0;j<11;j++){
         const z=lerp(-right,stairLeft,(j+.5*(i%2))/11)
         if(z<=-right)continue
@@ -1855,13 +1867,12 @@ function art(s:SurfaceData,g:Site,write?:Write){
       }
       m.finishKind=finish
     }
-    // f0402 / 403 / 405: the outer brick corner and canopy lip
-    // triangulate to x=-610.96. The white downpipe is on the return,
-    // 3.1 m behind that corner. The dark grille faces the stairs.
+    // f0402 / 403 / 405: the outer brick corner triangulates to
+    // x=-610.96. The downpipe and grille sit on the inner return.
     g.floor(landing(-right,top),landing(stairLeft,top),landing(stairLeft,courtEdge),landing(-right,courtEdge),0xa09f95,84)
     const reveal=()=>{
       const q=(d:number,h:number,r=0)=>p(cheek+r,h,d)
-      const width=2.28,stoneX=-611.12,pipeX=-614.17,end=-616.074
+      const width=2.28,stoneX=-611.12,pipeX=-613.935,end=-616.074
       const sill=1.724,base=-1.71,head=23.32
       const join=(h:number):P=>[end,h,-253.271]
       g.wall(q(stoneX,base),q(doorX,base),q(doorX,sill),q(stoneX,sill),0x6e6457,88)
@@ -1894,10 +1905,12 @@ function art(s:SurfaceData,g:Site,write?:Write){
       courses((u,y)=>q(stoneX-u,y,-.012),3.59,true)
       // Side window, recessed passage and rainwater leader. The leader
       // does not run across the window or the forward-facing brickwork.
-      const grilleX=stoneX-.744
-      m.box(q(grilleX,.817,-.029),.996,1.471,.036,0x171c1d)
-      for(let i=0;i<7;i++)m.box(q(grilleX-.459+i*.153,.817,-.067),.035,1.466,.035,0x363c3d)
-      m.box(q(grilleX,.12,-.061),1.041,.065,.092,0x323430)
+      // f0401–405. Narrow barred light with a short lower vent. Keep
+      // the full stone course between its sill and the top landing.
+      const grilleX=stoneX-.61
+      m.box(q(grilleX,.831,-.029),.654,1.168,.036,0x171c1d)
+      for(let i=0;i<6;i++)m.box(q(grilleX-.304+i*.1216,.831,-.063),.023,1.168,.03,0x363c3d)
+      for(const y of [.247,.429,1.414])m.box(q(grilleX,y,-.066),.683,.04,.082,0x323430)
       m.box(q(-615.51,1.139,-.023),1.72,3,.036,0x17191a)
       m.pipe(q(pipeX,lo,-.074),q(pipeX,7.69,-.074),.053,0xdad9d0,10,true)
       const elbow=[q(pipeX,4.978,-.074),q(pipeX,5.071,-.18),q(pipeX,5.071,-.322),q(pipeX,5.165,-.415),q(pipeX,5.545,-.415)]
@@ -1905,6 +1918,20 @@ function art(s:SurfaceData,g:Site,write?:Write){
       for(const h of [1.246,3.124,4.914,6.202])m.pipe(q(pipeX,h,-.074),q(pipeX,h+.04,-.074),.066,metal,8,true)
       m.beam(q(stoneX,sill,-.042),q(bridgeX,sill,-.042),.056,.062,0x7d786e)
       m.beam(q(stoneX+.045,sill),q(stoneX+.045,sill,width),.062,.062,0x8a8176)
+      // The pair above the datestone and the single unit inside the
+      // turn line up with the two exposed conduits in f0401–0405.
+      for(const h of [1.757,1.798]){
+        const bend=q(frontX+.022,h,-.038)
+        m.pipe(q(frontX+.022,h,width),bend,.012,metal,6)
+        m.pipe(bend,q(pipeX,h,-.038),.012,metal,6)
+      }
+      for(const [x,y,z] of [[-610.883,1.858,2.006],[-611.062,1.956,-.109],[-612.412,1.901,-.119]]){
+        const at=q(x,y,z),front=z>0
+        m.pipe(q(front?frontX:x,1.777,front?z:0),at,.021,metal,6)
+        const nose=lift(q(x+.063,y,z-.046),-.016)
+        m.box(at,.132,.076,.081,porcelain)
+        m.pipe(at,nose,.031,0x242b2e,8,true)
+      }
       // The cap overhangs the granite. Continue the brickwork down the
       // entire cheek to the door, then return it to the curved wing.
       const face:Plane=(r,h)=>q(frontX,h,r)
@@ -2021,10 +2048,10 @@ function art(s:SurfaceData,g:Site,write?:Write){
           m.pipe(port(z,h,x),port(z,h+.097,x),.549,porcelain,20,true)
       }
       // The upper balconies are deeper than the footbridge. Their left
-      // soffit triangulates near x=-612.8, behind the canopy and ahead
+      // soffit triangulates near x=-612.5, behind the canopy and ahead
       // of the white columns. Leave the opening below the beam clear.
-      const balconyX=-612.805
-      for(const h of [8.917,12.458]){
+      const balconyX=-612.608
+      for(const h of [8.858,12.458]){
         m.box(port(mid,h,(balconyX-619.91)/2),619.91+balconyX,.233,galleryWidth,porcelain)
         m.box(port(mid,h+.405,balconyX),.17,.613,galleryWidth,0x83403e)
         m.box(port(mid,h-.016,balconyX+.045),.175,.151,galleryWidth,0xe7e5dc)
@@ -2035,6 +2062,15 @@ function art(s:SurfaceData,g:Site,write?:Write){
       m.box(port(mid,6.552,(bridgeX-619.91)/2),619.91+bridgeX,.18,galleryWidth,porcelain)
       m.box(port(mid,6.147,x-.27),.252,.469,galleryWidth,0x713634)
       m.box(port(mid,5.927,x-.27),.31,.083,galleryWidth,porcelain)
+      // f0402–403. The white lintel is one full column depth back
+      // from the red LED strip. Its shadow ends before the open gallery.
+      const lintelX=x-1.009
+      m.box(port(mid,6.215,x-.883),1.438,.527,galleryWidth,0xd1cdbf)
+      m.box(port(mid,5.669,lintelX),.438,.517,galleryWidth,0xd8d4c7)
+      m.box(port(mid,5.393,lintelX),.456,.043,galleryWidth,0xaba597)
+      for(const z of [mid,-4.394,4.831]){
+        m.pipe(port(z,5.341,lintelX),port(z,5.376,lintelX),.089,metal,10,true)
+      }
       for(const z of [-5.33,...columns,cheek-.21])m.box(port(z,6.248,(x+doorX)/2),x-doorX,.301,.24,porcelain)
       // A narrow open gallery directly over the doors.
       m.box(port(mid,3.261,(bridgeX+doorX)/2),bridgeX-doorX,.169,galleryWidth,0xb2a79d)
@@ -2071,14 +2107,17 @@ function art(s:SurfaceData,g:Site,write?:Write){
           m.beam(port(z,y+.058,xx),port(z+bay,y+.058,xx),u===.504?.087:.135,.089,0xe9eae3)
         }
       }
-      for(const z of columns)m.pipe(port(z,y+.13,edge),port(z,8.046,x+.404),.024,granite,6)
+      for(const z of columns){
+        m.pipe(port(z,y+.13,edge),port(z,8.046,x+.404),.024,granite,6)
+        m.pipe(port(z,8.116,x),port(z,8.139,x),.458,0x474647,24)
+      }
       // Keep the opening between the piers clear all the way to the
       // signed court. The narrow display is suspended below the lintel.
-      const axis=.409
-      m.box(port(axis,6.225,x-.052),.212,.439,5.684,0x261f21)
-      m.box(port(axis,6.225,x+.065),.032,.35,5.61,0x49151a)
+      const axis=.445
+      m.box(port(axis,6.225,x-.052),.212,.439,5.878,0x261f21)
+      m.box(port(axis,6.225,x+.065),.032,.35,5.81,0x49151a)
       const theme='热烈欢迎中国文联副主席潘鲁生教授莅临学院指导'
-      write?.(m,theme,(u,v)=>port(axis+((theme.length-1)*.5-u)*5.541/theme.length,6.351-v*.252,x+.095),0xff9987)
+      write?.(m,theme,(u,v)=>port(axis+((theme.length-1)*.5-u)*5.74/theme.length,6.351-v*.252,x+.095),0xff9987)
     }
   }else if(m){
     m.finishKind=105
@@ -2683,13 +2722,20 @@ function artNorth(g:Site,recessed:boolean){
       const color=[0xc9c1ae,0xccc7b7,0xd6ccbb,0xc5bfac][(j+((i+(j%2))>>1))%4]
       m.quad(rounded(l,y,.015-offset),rounded(l,y+.273,.015-offset),rounded(r,y+.273,.015-offset),rounded(r,y,.015-offset),color,84)
     }
-    if(i===2||i===7){
+    if(!recessed&&(i===2||i===7)){
       const u=(a+b)/2
       m.pipe(rounded(u,2.54,.069-offset),rounded(u,2.568,.246-offset),.092,metal,8,true)
       m.pipe(rounded(u,2.568,.246-offset),rounded(u,2.571,.26-offset),.081,porcelain,8,true)
     }
     strip(2.81,23.57,red,89)
     m.quad(rounded(a,2.81),rounded(a,2.81,-.48),rounded(b,2.81,-.48),rounded(b,2.81),0xc3bcae)
+    if(recessed){
+      // f0402–403. The red tile apron drops to y=1.99 before the
+      // stone turns under it. The small conduit follows the radius.
+      strip(2.236,2.81,red,89)
+      m.quad(rounded(a,2.236),rounded(a,2.236,-offset),rounded(b,2.236,-offset),rounded(b,2.236),0xc3bcae)
+      m.pipe(rounded(a,2.785,.035),rounded(b,2.785,.035),.016,porcelain,6)
+    }
     strip(3.738,3.811,0xb37569,105,.048)
     if(recessed?i>3:i<3||i>8)continue
     for(let j=0;j<5;j++){
@@ -2702,6 +2748,18 @@ function artNorth(g:Site,recessed:boolean){
     }
   }
   if(recessed){
+    panel(m,front(.032),-275.58,cz,2.236,2.81,red,89)
+    const socket=rounded(1.015,2.676,.035)
+    m.pipe(rounded(1.015,2.785,.035),socket,.017,porcelain,6)
+    // The second unit sits on the straight return beside the downpipe.
+    const mount:P=[-614.166,2.11,-268.521]
+    m.pipe(rounded(pi/2,2.785,.035),[-614.166,2.539,-268.535],.016,porcelain,6)
+    for(const foot of [socket,mount]){
+      const [x,y,z]=foot
+      m.pipe(foot,[x,y,z+.139],.022,metal,6)
+      m.box([x,y,z+.155],.187,.082,.094,porcelain)
+      m.pipe([x+.06,y,z+.155],[x+.11,y-.018,z+.155],.034,0x222723,8,true)
+    }
     // In f0403 the glazing turns the corner and continues across the
     // street face. Its lower lights follow the sill around the bend.
     for(let j=0;j<5;j++){

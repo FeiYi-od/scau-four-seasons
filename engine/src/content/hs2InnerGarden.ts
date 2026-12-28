@@ -132,14 +132,45 @@ function rail(g:Batch,edge:Edge){
       g.barrier(a,b,up(b,.9),up(a,.9),steel)
       continue
     }
-    m.rubble(0,length,face,height,.621)
+    if(j===1)m.rubble(0,length,face,height,.499)
+    else{
+      // F1342–45. The battered stonework projects out of the brick
+      // return and ends half a metre beyond the final rail upright.
+      // Keep the existing vertical retaining wall behind the facing.
+      const stone=(s:number,t:number,d=0):P=>{
+        const f=s/length
+        return [mix(-1152.79,-1146.21,f),
+          mix(-.958,mix(-.121,-.029,f),t),
+          mix(-296.072,-295.743,f)-.282*(1-t)-d]
+      }
+      const back=(s:number,t:number)=>at(s,0,mix(-2.13,-1.143,t))
+      for(const s of [0,length])
+        m.quad(stone(s,0),stone(s,1),back(s,1),back(s,0),0x5f5242,104)
+      m.quad(stone(0,1),stone(length,1),back(length,1),back(0,1),0x594e3b,104)
+      m.quad(stone(0,0),stone(length,0),stone(length,1),stone(0,1),0x443928,104)
+      m.rubble(0,length,(s,h,d)=>stone(s,h/height(s),d),height,.473)
+      // Tufts growing out of the joints. Keep the toe off the kerb
+      // even at the narrow palm end of the bed.
+      for(let k=0;k<67;k++){
+        const s=(k+.5)*length/67,h=.78+.154*Math.sin(6.87*k)
+        if(Math.sin(k*1.87)>.49)continue
+        const [a,b,c]=stone(s,h,.019)
+        for(let i=0;i<9;i++){
+          const angle=i*2.4+k,r=.055+.049*Math.cos(i*5.47+k)
+          const x=r*Math.cos(angle),z=r*Math.sin(angle),y=.08+.071*Math.sin(i*.97+k*1.32)
+          const stem:P=[a,b,c],tip:P=[a+x,b+y,c+z]
+          m.quad(stem,[a+.45*x-.02,b+.64*y+.012,c+.45*z],tip,
+            [a+.48*x+.021,b+.66*y+.014,c+.48*z],i%3?0x42502b:0x62703e)
+        }
+      }
+    }
     // f1343–45. Three courses of narrow pink tiles above the stone.
     // The bottom course is shaded and stained by the planting.
     const n=Math.ceil(length/.063)
     for(let i=0;i<n;i++)for(let k=0;k<3;k++){
       const a=length*i/n+.003,b=length*(i+1)/n-.003
       const h=-1.139+k*.082
-      const ink=k===0?0x776356:k===1?0xac8572:i%5===3?0xccaa93:0xc5a38f
+      const ink=k===0?0x655445:k===1?0xab8876:i%5===3?0xccaa93:0xc5a38f
       m.quad(at(a,-.13,h),at(b,-.13,h),at(b,-.13,h+.075),at(a,-.13,h+.075),ink,106)
     }
     // The top handrail continues over the paired end tubes of each

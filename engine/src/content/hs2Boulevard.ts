@@ -254,11 +254,15 @@ export function tree(x:number,z:number):[number,number,number,number,number,numb
 // A short line of parked cars at the low side of the bend. Sample all
 // four wheel patches. The verge and the pockets use the same offsets.
 export function parking(s:SurfaceData):ParkedCar[]{
-  const row=[[-769.17,0x696b6d],[-774.52,0x242a31],[-784.12,0x56595b]]
-  return row.map(([x,color])=>{
-    const width=1.837,length=4.838,axle=1.36,w=.7735,z=axis(x)+5.99
-    // f0509–0512 show the plate at the east end and the bonnet to the west.
-    const yaw=Math.PI/2-Math.atan(3/72.86),dx=-Math.sin(yaw),dz=-Math.cos(yaw)
+  // f0509–0512. The grey saloon's mirror, rear hub and lamp stay fixed.
+  // The first three palms and yellow scooter tie its axle midpoint to
+  // this shorter frontage. The measured 2.87 m wheelbase favours the sedan.
+  const row=[[-769.17,0x696b6d,'fastback'],[-774.52,0x242a31,'fastback'],[-783.69,0x56595b,'sedan']] as const
+  return row.map(([x,color,asset])=>{
+    const sedan=asset==='sedan',z=axis(x)+5.99
+    const [width,length,axle,w]=sedan?[1.853,5.008,1.393,.7815]:[1.837,4.838,1.36,.7735]
+    // The plate faces east. The saloon's near hubs differ by 61 mm in Z.
+    const yaw=Math.PI/2-Math.atan(sedan ? .061/2.87 : 3/72.86),dx=-Math.sin(yaw),dz=-Math.cos(yaw)
     const tyre=(u:number,v:number)=>{
       const t=x+dx*u-dz*v
       return course(s,t,z+dz*u+dx*v-axis(t))
@@ -267,14 +271,15 @@ export function parking(s:SurfaceData):ParkedCar[]{
     const slope=(a+b-c-d)/(4*axle),roll=(b+d-a-c)/(4*w)
     const y=(a+b+c+d)/4
     const p=(u:number,v:number,h:number):P=>[x+dx*u-dz*v,y+u*slope+v*roll+h,z+dz*u+dx*v]
-    const ring=[[-2.29,-.62],[-2.04,-.88],[2.04,-.88],[2.29,-.62],[2.29,.62],[2.04,.88],[-2.04,.88],[-2.29,.62]]
+    const end=sedan?2.37:2.29,side=sedan ? .89 : .88,corner=sedan?2.12:2.04
+    const ring=[[-end,-.62],[-corner,-side],[corner,-side],[end,-.62],[end,.62],[corner,side],[-corner,side],[-end,.62]]
     const hull:number[]=[]
     for(let j=0;j<8;j++){
       const [u,v]=ring[j],[q,r]=ring[(j+1)%8]
       const a=p(u,v,-.12),b=p(q,r,-.12),c=p(q,r,1.27),d=p(u,v,1.27)
       hull.push(...a,...b,...c,...a,...c,...d)
     }
-    return {asset:'fastback',x,y,z,color,width,length,axle,w,yaw,tilt:Math.atan(slope),roll:Math.atan(roll),hull}
+    return {asset,x,y,z,color,width,length,axle,w,yaw,tilt:Math.atan(slope),roll:Math.atan(roll),hull}
   })
 }
 

@@ -289,6 +289,9 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
     for(let i=0,j=0;i<p.length;i+=3,j+=4){
       const y=oy+p[i+1]*q,kind=ink[j+3]
       if(y<9.86||kind!==0&&kind!==2&&kind!==6&&kind!==11)continue
+      // The yard pavers share material 0 with the shell. Their edges
+      // join the fixed survey ground, including below the garage deck.
+      if(kind===0&&ink[j]===0xae&&ink[j+1]===0xaa&&ink[j+2]===0x99)continue
       const v=vetPoint(ox+p[i]*q,y,oz+p[i+2]*q)
       if(!v)continue
       const a=Math.round((v[0]-ox)/q),b=Math.round((v[2]-oz)/q)
@@ -1376,6 +1379,48 @@ function parkingSurface(r:Road){
     return p
   }
 }
+// F0147–151. The dropped return is nearly flush. Its dark joint
+// curves around the tactile paving, with a metal cover beside the sign.
+function garageReturn(m:Lot,seat:(u:number,t:number)=>P){
+  const line=[
+    [148.87,6.46],[148.81,6.93],[148.75,7.45],[148.72,7.94],
+    [148.74,8.43],[148.81,8.94],[148.93,9.42],[149.09,9.88],
+    [149.32,10.26],[149.59,10.51],[149.92,10.65],[150.27,10.68],
+    [150.63,10.60],[151.02,10.47],[151.39,10.32],[151.78,10.21]
+  ]
+  const point=(i:number,d:number,h:number)=>{
+    const [u,t]=line[i],a=line[Math.max(i-1,0)],b=line[Math.min(i+1,line.length-1)]
+    const x=b[0]-a[0],z=b[1]-a[1],q=d/Math.hypot(x,z)
+    return lift(seat(u+z*q,t-x*q),h)
+  }
+  for(let i=1;i<line.length;i++){
+    const p=(d:number)=>point(i-1,d,.009),q=(d:number)=>point(i,d,.009)
+    m.quad(p(-.014),q(-.014),q(.014),p(.014),0x736e63,105)
+    m.quad(p(.014),q(.014),q(.157),p(.157),i%3?0xc7c4b9:0xbdbbb0,107)
+    m.beam(point(i,.015,.012),point(i,.157,.012),.012,.005,0x817f74)
+  }
+  // Use the two measured lid diagonals. Break the cover into courses
+  // so the edge sits on the same crossfall as the surrounding slabs.
+  const lid=(u:number,v:number)=>lift(seat(150.5+u-.34*v,6.74+.61*u+.63*v),.013)
+  for(let i=0;i<6;i++)for(let j=0;j<4;j++){
+    const a=i/6,b=(i+1)/6,c=j/4,d=(j+1)/4
+    m.quad(lid(a,c),lid(a,d),lid(b,d),lid(b,c),0x898579,105)
+    for(const v of j===0?[0,1]:[])
+      m.beam(lid(a,v),lid(b,v),.034,.012,0x676359)
+    for(const u of i===0?[0,1]:[])
+      m.beam(lid(u,c),lid(u,d),.034,.012,0x676359)
+  }
+  for(const u of [.105,.896])m.beam(lid(u,.41),lid(u,.59),.028,.009,0x564f47)
+  // The two dotted slabs flank the post. The third runs past the cover.
+  for(const [s,t] of [[149.84,7.049],[149.296,7.654],[151.706,7.026]]){
+    const tile=(u:number,v:number)=>lift(seat(s+.854*u-.52*v,t+.52*u+.854*v),.011)
+    m.quad(tile(-.19,-.19),tile(-.19,.19),tile(.19,.19),tile(.19,-.19),0xbab9ac,107)
+    for(let i=-2;i<=2;i++)for(let j=-2;j<=2;j++){
+      const p=tile(i*.073,j*.073)
+      m.pipe(lift(p,-.004),lift(p,.009),.021,0xb1aea0,6,true)
+    }
+  }
+}
 function layBy(s:SurfaceData,r:Road,k:Strip){
   const {m,floor,wall}=k,at=parkingSurface(r)
   const curb=(u:number)=>limit((u-149)/1.05)*limit((209-u)/1.05)
@@ -1448,21 +1493,30 @@ function layBy(s:SurfaceData,r:Road,k:Strip){
     m.pipe(lift(a,-.028),lift(a,.942),.021,0x858786,6)
     for(const h of [.116,.529,.924])m.pipe(lift(a,h),lift(b,h),.018,0xb7b8b2,6)
   }
-  // F0149–150. One low stone post sits beyond the blue sign. Its
-  // footprint stays behind the island and east of the garage opening.
-  const stone=at(149.85,7.76)
-  const rim=(i:number):P=>[stone[0]+.14*Math.cos(i*Math.PI/5),stone[1],stone[2]+.14*Math.sin(i*Math.PI/5)]
+  // F0147–150. Use the actual triangles on either side of the lowered
+  // lip. The sign and the garage opening stay where they were surveyed.
+  const seat=(u:number,t:number):P=>{
+    const a=143+.75*Math.floor((u-143)/.75),b=a+.75
+    const c=6.4+2*Math.floor((t-6.4)/2),d=c+2
+    const x=(u-a)/.75,z=(t-c)/2
+    const p=bay(a,c),q=at(b,d),v=x>z?bay(b,c):at(a,d)
+    const value=(i:number)=>p[i]*(1-Math.max(x,z))+q[i]*Math.min(x,z)+v[i]*Math.abs(x-z)
+    return [value(0),value(1),value(2)]
+  }
+  const stone=seat(149.52,7.26),radius=.135,top=.444
+  const rim=(i:number):P=>[stone[0]-radius*Math.sin(i*Math.PI/5),stone[1],stone[2]-radius*Math.cos(i*Math.PI/5)]
   for(let i=0;i<10;i++){
     const a=rim(i),b=rim(i+1)
-    wall(lift(a,-.022),lift(b,-.022),lift(b,.437),lift(a,.437),-1)
+    wall(lift(a,-.022),lift(b,-.022),lift(b,top+.007),lift(a,top+.007),-1)
   }
   if(!m)return
+  garageReturn(m,seat)
   const stem=at(154.89,15.75)
   m.pipe(lift(stem,-.035),lift(stem,.732),.087,0x962e29,10,true)
   for(const h of [.082,.465,.717])m.pipe(lift(stem,h),lift(stem,h+.048),.117,0xad3d31,10,true)
   m.pipe(lift(stem,.765),lift(stem,.824),.068,0x8f322c,8,true)
   m.pipe(lift(at(154.702,15.75),.592),lift(at(155.078,15.75),.592),.06,0x882d27,8,true)
-  nib(m,stone)
+  nib(m,lift(stone,-.012),top+.012,radius)
   nib(m,at(210,7.32))
 }
 

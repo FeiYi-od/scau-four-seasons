@@ -80,6 +80,27 @@ test('Huanghe West / retain water, bridge spans, unrelated barriers and changed 
   assert.equal(g.at(-721,z),36)
 })
 
+test('Huanghe West / the grey saloon stays on the lawn pullout and leaves the crossing clear',()=>{
+  const cars=s.west!.parking.filter(p=>p.x> -789&&p.x< -765&&Math.abs(p.z-axis(p.x)-6)<.2)
+  assert.deepEqual(cars.map(p=>p.asset),['fastback','fastback','sedan'])
+  const [,black,grey]=cars
+  const {x,y,z,yaw,tilt,roll}=grey
+  // f0509–0515. The axle midpoint is 3.94 m east of the first palm.
+  assert(Math.abs(x+787.63-3.94)<.05)
+  assert(black.x-x-(black.length+grey.length)/2>4)
+  const sn=Math.sin(yaw),cs=Math.cos(yaw)
+  assert(sn>.999&&cs>.015&&cs<.027)
+  // Wheel centres measured on the sedan mesh, in its local XZ frame.
+  for(const u of [-.7865,.7865])for(const v of [-1.3925,1.3925]){
+    const dx=u*Math.cos(roll),dy=u*Math.sin(roll)
+    const dz=dy*Math.sin(tilt)+v*Math.cos(tilt)
+    const a=x+dx*cs+dz*sn,b=z-dx*sn+dz*cs,h=y+dy*Math.cos(tilt)-v*Math.sin(tilt)
+    const deck=s.levels(a,b).find(l=>l.id.startsWith('surface.hs2-boulevard-deck-'))
+    assert(deck&&Math.abs(h-deck.y)<.006)
+    assert(b-axis(a)>half(a)+.2&&b-axis(a)<half(a)+1.96)
+  }
+})
+
 test('Huanghe West / both cycle lanes connect in both directions on loaded contact tiles',async()=>{
   await ready()
   const w=new World(def,true),planner=new RoadPlanner(s,def.entities)
