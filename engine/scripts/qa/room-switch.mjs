@@ -80,7 +80,8 @@ try{
   await app('activities')
   await p.waitForTimeout(300)
   assert.equal(await p.locator('#handset [data-action=room]').count(),0)
-  assert.ok((await p.locator('#near-0').innerText()).includes('继续顺路捎个饭'))
+  const resume=await p.locator('#near-0 [data-action=dismiss]').innerText()
+  assert.ok(resume.includes('继续游戏')&&resume.includes('顺路捎个饭'))
   const frozen=(await snapshot()).frame.tick
   await delay(400)
   assert.equal((await snapshot()).frame.tick,frozen)

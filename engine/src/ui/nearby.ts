@@ -10,7 +10,7 @@ import './nearby.css'
  * a shortcut into that same list, so a wheel, a stick or a swipe still works. */
 const pick=(key:string,art:Print,title:string,detail:string)=>gameOption(key,art,title,detail,undefined,'phone')
 export function nearbySheet(fields:string,campus:string,items:string,active:string,playing:string|undefined,online:boolean){
-  const live=playing?'<div class="activity-now">'+row('dismiss','flag','继续'+playing)+
+  const live=playing?'<div class="activity-now">'+row('dismiss','flag','继续游戏',playing)+
     row('solo','game','查看本局','规则与退出')+'</div>':active
   const picks='<div class="wl-prints">'+
     (online?pick('room-games','play','一起玩','查看房间里的玩法'):

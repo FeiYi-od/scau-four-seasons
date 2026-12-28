@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {test} from 'node:test'
+import {build} from 'esbuild'
 import assert from 'node:assert/strict'
 import type {Vec} from '../src/content/schema'
 import {canToss,catchZone,discGoal} from '../src/online/disc'
@@ -46,6 +47,14 @@ function finish(sim:SoloRound,input:(s:Party,i:number)=>void=()=>{}){
   assert.equal(sim.tick,last,'the player owns the result until replay or exit')
   return state
 }
+
+test('solo / convoy consumes shared motion without initializing local activities',async()=>{
+  const bundle=await build({entryPoints:['optional/convoy/index.ts'],bundle:true,platform:'browser',
+    external:['@dimforge/rapier3d-compat'],define:{__MODULAR__:'true'},treeShaking:true,
+    minify:true,write:false,metafile:true,outdir:'dist'})
+  for(const file of bundle.outputFiles)assert.ok(!file.text.includes('campus activity'))
+  assert.ok(!Object.keys(bundle.metafile.inputs).some(name=>/online\/solo/.test(name)))
+})
 
 test('solo / modes are offline, wire actions cannot impersonate a schoolmate or enter a local game',()=>{
   const link=new CampusLink('ws2.campus.offline')

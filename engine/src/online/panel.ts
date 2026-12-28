@@ -108,6 +108,7 @@ export class RoomPanel{
     this.solo=this.assessing||start==='solo'&&!this.link.sharedLocked
     if(this.assessing&&frame){
       const s=roundParty(frame)
+      if(s?.kind==='still'&&s.course!==undefined)this.course=s.course
       if(s)drawParty(this.get('brief'),frame,localPlayer)
       else fill(this.get('brief'),mealSheet(frame))
       this.change('rules',s?.phase==='over'||frame.parcel?.delivered?'party-again':'resume-party')

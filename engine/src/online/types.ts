@@ -42,7 +42,9 @@ export type LiveMatch={
 export type Parcel={holder:string;first:string;offerUntil?:number;accepted?:string;since:number;delivered?:number}
 // This key cannot arrive in JSON. A local activity shares the renderer and
 // controls without creating a lobby, a visitor, or a network reservation.
-export const localRound=Symbol('campus activity')
+// Modules that only read RATE (including the convoy Mod) must eliminate
+// this allocation entirely to keep their installed package digest stable.
+export const localRound=/* @__PURE__ */ Symbol('campus activity')
 export function roundParty(f?:RoomFrame){return f?.[localRound]?.party??f?.lobby?.party}
 export type RoomFrame={[localRound]?:{kind:string;party?:Party};tick:number;lobby?:Lobby;actors:RoomActor[];events:RoomEvent[];offer?:Offer;game?:LiveMatch;host?:string;parcel?:Parcel;missing?:string[];vehicles?:RoomVehicle[];bins?:RoomBin[]}
 export const RATE=60
