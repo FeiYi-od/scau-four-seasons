@@ -170,7 +170,20 @@ const shift=[-14.065,-.835,2.318]
 function clinicPost(x:number,z:number){
   return Math.abs(x+1078.935)<.36&&z> -579.44&&z< -578.19
 }
+// The 47 garage sightline (f0145–0150) runs through the old lamp.
+// Keep its base, arm and contacts together in the next tree gap.
+const garageShift=[7.974,-.068,-1.197]
+function garagePost(x:number,y:number,z:number){
+  return y>9.44&&y<15.71&&z> -574.04&&z< -573.55&&x> -1053.03&&x< -1051.76
+}
 export function contact(row:ContactPage,p:Float32Array){
+  if(row.key==='surface.wall-urban_near.-33.-18'){
+    for(let i=0;i<p.length;i+=3){
+      if(!garagePost(p[i],p[i+1],p[i+2]))continue
+      for(let a=0;a<3;a++)p[i+a]+=garageShift[a]
+    }
+    return
+  }
   if(row.key===socket){
     for(let i=0;i<p.length;i+=3){
       if(!clinicPost(p[i],p[i+2])||p[i+1]<8.60||p[i+1]>14.62)continue
@@ -206,6 +219,14 @@ export function contact(row:ContactPage,p:Float32Array){
 }
 export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number){
   const span=q*32768
+  if(band&&Math.abs(ox+1052.4)<span+.7&&Math.abs(oz+573.8)<span+.3){
+    for(let i=0,j=0;i<p.length;i+=3,j+=4){
+      if(!garagePost(ox+p[i]*q,oy+p[i+1]*q,oz+p[i+2]*q))continue
+      const rgb=ink[j]<<16|ink[j+1]<<8|ink[j+2]
+      if(rgb!==0x565e5f&&rgb!==0x868982&&rgb!==0xa9afad&&rgb!==0xf3f1e8)continue
+      for(let a=0;a<3;a++)p[i+a]+=Math.round(garageShift[a]/q)
+    }
+  }
   if(band&&Math.abs(ox+1079)<span+.4&&Math.abs(oz+579)<span+1.1){
     for(let i=0,j=0;i<p.length;i+=3,j+=4){
       const rgb=ink[j]<<16|ink[j+1]<<8|ink[j+2]
@@ -1055,7 +1076,7 @@ function hospitalFront(k:Strip,write?:Write){
   }
   ledge(m,clinic,28.71,31.39,12.63,.114,.553,.432,0x998977)
   // The short recess between the two wings is visible from the ramp.
-  face(m,corner,-.064,depth+.06,10.29,14.762,.427,0x8d7865,106)
+  face(m,corner,-.064,depth+.06,10.29,14.762,.427,0xb4a18b,106)
   ledge(m,corner,-.071,depth+.064,14.725,.414,.198,.963,0xd9bd9a)
   // Only the inside of the loading recess has a corrugated awning.
   ledge(m,corner,.49,depth-.05,13.78,.135,1.824,3.08,0xc3af94)
@@ -1066,8 +1087,10 @@ function hospitalFront(k:Strip,write?:Write){
   }
   for(const a of [.78,depth/2+.19]){
     const b=a+depth*.4
-    face(m,corner,a,b,10.48,13.403,.448,0x504841)
-    for(let i=0;i<11;i++)ledge(m,corner,a,b,10.73+i*.236,.021,.464,.04,0x62584c)
+    // Pale wall in the canopy shade. No continuous dark shutters are
+    // visible above the parked cars as the camera turns (f0136–0139).
+    face(m,corner,a,b,10.48,13.403,.438,0xafa18e)
+    ledge(m,corner,a,b,13.408,.117,.491,.116,0xc4b198)
     ledge(m,corner,a-.19,a,11.968,3.365,.517,.226,0xb6a18b)
   }
   // Bollard shields at the loading bays on the east wall (01:08–01:09).

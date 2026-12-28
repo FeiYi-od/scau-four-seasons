@@ -824,6 +824,20 @@ function furnishings(s:SurfaceData,g:Part,write?:Write){
     if(!m)continue
     m.pipe(p(x,t),p(x,t,2.218),.031,0x858581,7,true)
     const sign:Face=(u,h,d)=>p(x+.873*u+.487*d,t+.487*u-.873*d,h)
+    if(x> -649){
+      // f0459–0461: a dark P inside a white disc on the narrower sign.
+      // Keep the second sign's three rows separate from the cycle sign.
+      panel(m,sign,-.306,.306,1.438,2.398,.039,0x20518c)
+      const edge=(i:number)=>sign(.157*Math.cos(i*Math.PI/10),2.175+.157*Math.sin(i*Math.PI/10),.048)
+      for(let i=0;i<20;i++)m.tri(sign(0,2.175,.048),edge(i),edge(i+1),0xf2f3ed,105)
+      write?.(m,'P',(u,v)=>sign(u*.183,2.28-v*.209,.057),0x243240)
+      // The lettering is below legible resolution in the source frames.
+      for(let j=0;j<3;j++)for(let k=0;k<(j===2?5:4);k++){
+        const u=-.225+k*(j===2?.094:.119),y=1.883-.153*j
+        panel(m,sign,u,u+(j===2?.066:.081),y-.033,y+.032,.05,0xdfebe9)
+      }
+      continue
+    }
     panel(m,sign,-.385,.385,1.438,2.398,.031,white)
     panel(m,sign,-.37,.37,1.456,2.38,.039,0x20518c)
     write?.(m,'P',(u,v)=>sign(u*.606,2.353-v*.657,.05),0xf1f0ea)
@@ -1302,7 +1316,9 @@ export function build(s:SurfaceData,lot:Lots,place?:Place,write?:Write){
     const path=site(lot([(a+b)/2,3,-142],'黄河西路 · 食品学院步道'),place)
     walk(s,path,a,b)
     if(a<centre){
-      for(let j=0;j<7;j++)ball(path,apron(s,centre-11.8+j*1.556,1.094))
+      // f0469–0474: the five well-tracked ball centres are 6.30–6.68 m
+      // from the centreline. Keep the east end clear of HS-037's entry.
+      for(let j=0;j<7;j++)ball(path,apron(s,centre-11.8+j*1.556,1.49))
       westernCrossing(s,path,write)
     }
     path.finish(id)

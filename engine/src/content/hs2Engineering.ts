@@ -88,7 +88,8 @@ export function tree(x:number,z:number):[number,number,number,number,number,numb
   if(Math.abs(x+1243.4)<.03&&Math.abs(z+161)<.03)return [-1249.52,-154.78,8.81,13.52,0,-.04]
   if(Math.abs(x+1242.6)<.03&&Math.abs(z+153)<.03)return [-1248.43,-157.37,6.72,11.69,1,-.04]
   if(Math.abs(x+1243.2)<.03&&Math.abs(z+142.1)<.03)return [-1250.09,-147.67,7.34,13.67,0,-.04]
-  if(Math.abs(x+1263)<.03&&Math.abs(z+168.2)<.03)return [-1263.14,-168.33,7.24,15.72,1,-.04]
+  // f0687 and f0694: the return tree only overlaps the end lights.
+  if(Math.abs(x+1263)<.03&&Math.abs(z+168.2)<.03)return [-1263.14,-168.33,3.92,15.72,1,-.04]
 }
 export function paint(s:SurfaceData,heights:Map<number,number>){
   for(const [id,x,z,h] of [[8394,-1249.52,-154.78,1.26],[4322,-1248.43,-157.37,1.18],
@@ -840,6 +841,41 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
   for(let j=1;j<9;j++){
     const a=-85+j*12,u=a+12,door=j>=5
     const radius=door?15.83:18.59
+    // f0690/94/97: five lights above each pair of red spandrels and
+    // sidelights. Their mullions run independently of the four doors.
+    if(m)for(const start of [12.73,16.06])for(let k=0;k<5;k++){
+      const t=a+2.4*k,v=t+2.4,id=5*(j-1)+k,upper=start>14
+      // Looking across the curved facade: wine curtain, pale blinds,
+      // sheer drapes then the dark, open office behind the central pier.
+      const wine=!upper&&id===14
+      const blind=id>=15&&id<=18
+      const sheer=id===19||id===20||upper&&(id===13||id===14)
+      const shade=wine?0x744d5b:blind?0xe6e6e4:sheer?0xbec7c7:
+        id>=21&&id<=23?0x293035:[0x465255,0x525c59,0x646964,0x4d5555][id%4]
+      face(t,v,18.91,start,start+2.84,shade)
+      if(wine||sheer){
+        for(let n=0;n<4;n++){
+          const f=t+.09+.56*n
+          face(f,f+.23,18.923,start+.05,start+2.74,wine?0x976f81:0xe9eeed)
+          face(f+.25,f+.35,18.925,start+.05,start+2.74,wine?0x603848:0x9da8ac)
+        }
+      }else{
+        const sky=blind?0xf9f9f7:id>=21&&id<=23?0x414749:0x788581
+        face(t,v,18.925,start+(upper?1.65:1.1),start+2.19,sky)
+        face(t,v,18.925,start+.05,start+.57,blind?0xc7c8c6:0x384441)
+        if(!upper&&id>=21&&id<=23)
+          for(const h of [.26,.43])face(t,v,18.942,start+h,start+h+.027,steel)
+      }
+      m.pipe(polar(t,18.966,start),polar(t,18.966,start+2.84),.042,ivory,4)
+      for(const h of [.05,.57,1.1,1.65,2.19,2.74])beam(t,v,18.969,start+h,.064,.055,ivory)
+      // Projecting top-hung lights, identifiable again around the bend.
+      if(upper?id===13:id===12||id===22){
+        const lo=start+1.1,hi=start+1.65
+        m.quad(polar(t,19.19,lo),polar(v,19.19,lo),polar(v,18.98,hi),polar(t,18.98,hi),0x263236)
+        beam(t,v,19.2,lo,.07,.064,ivory)
+        for(const f of [t,v])m.pipe(polar(f,19.2,lo),polar(f,18.98,hi),.026,ivory,4)
+      }
+    }
     for(let k=0;k<4;k++){
       const t=a+k*3,v=t+3
       b.wall(polar(t,radius,3.19),polar(v,radius,3.19),5.77,door?0xdbcebc:brick,door?105:106)
@@ -856,6 +892,9 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
       if(deep){
         for(const y of [9.69,10.07,10.37,11.99])beam(t,v,18.66,y,.065,.05,steel)
         for(const f of [t+.26,v-.26])m.pipe(polar(f,18.65,9.51),polar(f,18.65,12.08),.023,ivory,4)
+        // The two halves catch different parts of the reflected trees and sky.
+        face(t+.29,t+1.47,18.628,10.4,11.96,k===0?0xbdc4c4:0x394346)
+        face(t+1.55,v-.29,18.628,10.4,11.96,k===0?0x657371:0x9da5a4)
         // Each narrow light beside a white pier is a pair of sashes.
         // The closely spaced lower rails stop below the opening lights.
         const mid=t+1.5
@@ -866,35 +905,15 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
         const l=k===0?v-.64:t,beg=k===0?v:t+.64
         face(l,beg,18.72,9.49,12.11,brick,106)
       }
-      for(const start of [12.73,16.06]){
-        // Tall casements catch much more sky on the outer bays. Closed
-        // curtains have narrow alternating folds behind the white grid.
-        const slot=4*j+k+(start>14?1:0)
-        const drawn=[11,12,13,16,17,18,19,22,23,26,27].includes(slot)
-        const pane=[0x909f9f,0x7d8f91,0xb4bab3,0xa8b1af,0xb6bdb6,0x758685][slot%6]
-        face(t,v,18.91,start,start+2.84,drawn?0xe6e5dd:pane)
-        if(drawn){
-          for(let i=0;i<5;i++){
-            const f=t+.115+i*.566
-            face(f,f+.274,18.922,start+.047,start+2.74,i%2?0xc7cbca:0xd2d4d2)
-            face(f+.289,f+.348,18.923,start+.047,start+2.74,ivory)
-          }
-        }else{
-          face(t,v,18.925,start+1.68,start+2.74,[0xbdcbc9,0xb3bfc1,0x869896][slot%3])
-          face(t,v,18.925,start+.05,start+.57,[0x85908a,0x74847d,0x58665c][slot%3])
-        }
-        m.pipe(polar(t,18.966,start),polar(t,18.966,start+2.84),.043,ivory,4)
-        for(const h of [.05,.57,1.1,1.65,2.19,2.74])beam(t,v,18.969,start+h,.064,.055,ivory)
-        // Partially open top-hung lights make a second reflection plane.
-        if((j*4+k+Math.round(start))%8===1){
-          m.quad(polar(t,19.19,start+1.12),polar(v,19.19,start+1.12),polar(v,18.98,start+1.65),polar(t,18.98,start+1.65),0x33434a)
-          beam(t,v,19.2,start+1.12,.07,.064,ivory)
-        }
-      }
       if(door){
         const r=15.91
         face(t,v,r,4.06,8.92,[0xe3ddd3,0xf1e6d4,0xe8dacb,0xd9d8cc][(j+k)%4])
         face(t,v,r+.01,7.31,8.68,[0xf4ece1,0xfff1e3,0xe8e2d8][(j+k)%3])
+        // Broken reflections cross the transoms; retain the frame in front.
+        const reflected=[0xb49b80,0xfaf3e0,0xd1bcab,0xb9ab96][(j+k)%4]
+        face(t+.08,v-.08,r+.013,6.51,7.27,reflected)
+        face(t+.46,t+.79,r+.018,6.52,8.63,0xfbf6e8)
+        face(t+.85,v-.28,r+.018,7.34,7.75,reflected)
         face(t,v,r+.01,8.68,8.92,0x8b5547)
         beam(t,v,r+.096,8.738,.16,.31,0x774339)
         for(const h of [4.12,6.47,7.28,7.78,8.28,8.78])beam(t,v,r+.028,h,.059,.061,bronze)
@@ -908,6 +927,8 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
           const frame=0x9a8367
           face(t+.12,v-.12,r+.051,4.18,6.36,[0x928771,0x6c7567,0xb0a797,0x998a78][k])
           face(t+.12,v-.12,r+.064,5.93,6.36,0xd7cbbc)
+          face(t+.26,t+.57,r+.068,4.27,6.34,k===1?0x363d32:0xeee8d8)
+          face(t+.64,v-.31,r+.068,5.66,5.92,k===0?0xd4cdc2:0x7f806c)
           for(const y of [4.21,6.375])beam(t+.12,v-.12,r+.077,y,.047,.066,frame)
           for(const a of [t+.14,v-.14])m.pipe(polar(a,r+.081,4.2),polar(a,r+.081,6.38),.024,frame,4)
           const pull=k%2?t+.41:v-.41
@@ -942,7 +963,12 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
         face(t,v,18.68,4.69,7.95,[0x686f68,0x80877a,0x66746e,0x536362][k])
         face(t,v,18.69,6.95,7.95,[0x8e9991,0xb1b6ae,0x7b8984,0x778679][k])
         for(const y of [4.72,5.95,6.45,6.95,7.45,7.93])beam(t,v,18.715,y,.07,.053,ivory)
-        for(const f of [t,t+1,t+2])m.pipe(polar(f,18.73,4.7),polar(f,18.73,f===t?7.95:5.93),f===t?.033:.012,steel,4)
+        face(t,v,18.704,4.75,5.92,0x373a35)
+        for(const y of [5.14,5.56])face(t,v,18.746,y,y+.022,steel)
+        for(let n=0;n<9;n++){
+          const f=t+n/3,w=n%3===0?.064:.022
+          face(f-w,f+w,18.754,4.7,n===0?7.95:5.93,n%3===0?ivory:steel)
+        }
       }
     }
     if(door){
@@ -953,7 +979,8 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
         // Glazed tiles on each radial return and a narrow foot course.
         beam(a-.805,a+.805,18.874,6.32,.074,5.229,0xfffdf3)
         beam(a-.824,a+.824,18.879,3.762,.088,.205,0xc8c3b6)
-        if(j===7){
+        beam(a-.824,a+.824,18.897,3.711,.095,.077,0x777163)
+        if(j===7||j===5){
           const arm=polar(a,19.047,6.075)
           m.pipe(polar(a,18.82,6.075),arm,.028,0x817964,5)
           m.beam(arm,lift(polar(a+.49,19.245,6.075),-.045),.13,.113,concrete)
@@ -992,9 +1019,10 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
     b.floor(polar(a,16.18,4.125),polar(u,16.18,4.125),polar(u,15.7,4.125),polar(a,15.7,4.125),concrete,104)
   }
   if(m&&write)for(const [i,glyph] of [...'工程学院'].entries()){
-    const text=(u:number,v:number,d:number)=>polar(-31.28-u*1.78,d,8.25-i*.977-v*.765)
+    const text=(u:number,v:number,d:number)=>polar(-31.34-u*1.56,d,8.164-i*.977-v*.661)
     write(m,glyph,(u,v)=>lift(text(u+.043,v,18.706),-.044),0x633d27)
-    write(m,glyph,(u,v)=>text(u,v,18.744),0xe9cc8d)
+    write(m,glyph,(u,v)=>text(u,v,18.733),0x966531)
+    write(m,glyph,(u,v)=>text(u-.018,v-.041,18.759),0xffedb3)
   }
   // The glazed entrance ends against a lower round room. f0721/24
   // show the outside edge of the eave above the two high condensers.
@@ -1067,7 +1095,7 @@ export function parking(s:SurfaceData):ParkedCar[]{
   const cars=[['fastback',polar(-32.8,22.25,0),237.2,0xe4e7e6,1.837,4.838,1.36,.7735,1.438],
     ['hatch',polar(-25.55,22.06,0),64.45,0x82242d,1.824,4.658,1.326,.767,1.536],
     ['hatch',polar(-14.5,21.47,0),165.5,0x73787a,1.824,4.658,1.326,.767,1.536],
-    ['wagon',[-1255.45,0,-151.65],189,0xc4cbce,1.938,4.841,1.3605,.8025,1.799],
+    ['wagon',[-1254.99,0,-151.08],189,0xbcc3c5,1.938,4.841,1.3605,.8025,1.799],
     ['wagon',[-1290.13,0,-90.67],180,0xf6f3ed,1.938,4.841,1.3605,.8025,1.799],
     ...forecourtCars.map(([x,z,a])=>['wagon',[x,yardY,z],a,0xf2f2ef,1.938,4.841,1.3605,.8025,1.799] as const)] as const
   return cars.map(([asset,[x,base,z],a,color,width,length,axle,w,height])=>{
@@ -1595,7 +1623,6 @@ function bend(s:SurfaceData,b:LotSurfaces,write?:Lettering){
 }
 
 const farm=(u:number,h:number,v:number):P=>[-1344.1+.999726*u+.02341*v,h,-31.4+.999726*v-.02341*u]
-const stone=(u:number,y:number,v:number):P=>[-1338.64+u+.061*v,y,-47.31+v-.061*u]
 function farmArcade(s:SurfaceData,b:LotSurfaces){
   const m=b.m
   const face=(z:number,y:number,d=0):P=>[arcadeX(z)+d,y,z]
@@ -1694,6 +1721,9 @@ function farmReturn(s:SurfaceData,b:LotSurfaces){
 }
 function farmWing(s:SurfaceData,b:LotSurfaces,write?:Lettering){
   const m=b.m,yard=yardY,top=2.675
+  // f0758–62. The lower posts sit 2.07 m out from the upper pair.
+  // End the paving at the very same riser used by the stair contacts.
+  const foot=-3.32,landing=-1.255,step=(landing-foot)/7,lo=-1.37,hi=1.67
   const lead=(u:number):P=>{
     const x=-1344.1+u,z=-52.95-.112687*(x+1363.36)+2.19
     return [x,s.height(x,z)+.095,z]
@@ -1704,10 +1734,10 @@ function farmWing(s:SurfaceData,b:LotSurfaces,write?:Lettering){
     const d=farm(a,yard+.18,-18.9),e=farm(c,yard+.18,-18.9)
     const f=farm(a,yard,-16.5),g=farm(c,yard,-16.5)
     if(a>=-2&&c<=2){
-      const l=farm(a,yard,-4.59),r=farm(c,yard,-4.59)
+      const l=farm(a,yard,foot),r=farm(c,yard,foot)
       b.floor(l,r,g,f,0xbab6a9,107)
-      if(a===-2)b.floor(p,farm(-1.64,yard,.12),farm(-1.64,yard,-4.59),l,0xbab6a9,107)
-      if(c===2)b.floor(farm(1.64,yard,.12),q,r,farm(1.64,yard,-4.59),0xbab6a9,107)
+      if(a===-2)b.floor(p,farm(lo,yard,.12),farm(lo,yard,foot),l,0xbab6a9,107)
+      if(c===2)b.floor(farm(hi,yard,.12),q,r,farm(hi,yard,foot),0xbab6a9,107)
     }else b.floor(p,q,g,f,0xbab6a9,107)
     b.floor(f,g,e,d,0xbab6a9,107)
     b.floor(d,e,lead(c),lead(a),0xa9a699,107)
@@ -1732,45 +1762,54 @@ function farmWing(s:SurfaceData,b:LotSurfaces,write?:Lettering){
   b.wall(farm(11.65,.33,-.16),farm(11.65,.33,15.96),8.82,0xc27960,106)
   b.wall(farm(-11.65,.33,-.16),farm(-11.65,.33,15.96),8.82,0xc27960,106)
   for(let i=0;i<7;i++){
-    const v=-4.59+i*.344,y=yard+.155*(i+1)
-    b.floor(farm(-1.64,y,v),farm(1.64,y,v),farm(1.64,y,v+.344),farm(-1.64,y,v+.344),0xc0b9a9,104)
-    b.quad(farm(-1.64,y,v),farm(1.64,y,v),farm(1.64,y-.155,v),farm(-1.64,y-.155,v),0x837c71,104)
+    const v=foot+i*step,w=foot+(i+1)*step,y=yard+.155*(i+1)
+    b.floor(farm(lo,y,v),farm(hi,y,v),farm(hi,y,w),farm(lo,y,w),0xc0b9a9,104)
+    b.quad(farm(lo,y,v),farm(hi,y,v),farm(hi,y-.155,v),farm(lo,y-.155,v),0x837c71,104)
   }
-  b.floor(farm(-1.64,top,-2.182),farm(1.64,top,-2.182),farm(1.64,top,-.1),farm(-1.64,top,-.1),concrete)
-  for(const sign of [-1,1]){
-    const t=sign*1.64,a=farm(t,yard,-4.59),c=farm(t,top,-2.182),d=farm(t,top,-.16)
-    const h=m ? .521 : .92
-    b.quad(a,lift(a,h),lift(c,h),farm(t,yard,-2.182),concrete,104,'wall')
-    b.wall(farm(t,yard,-2.182),farm(t,yard,-.16),top-yard+h,0xada794,104)
-    if(m)for(const [l,r] of [[a,c],[c,d]]){
-      m.beam(lift(l,.96),lift(r,.96),.194,.125,ivory)
-      m.beam(lift(l,.512),lift(r,.512),.184,.09,concrete)
-      for(const u of [1/3,2/3]){
-        const f=interpolate(l,r,u)
-        m.pipe(lift(f,.53),lift(f,.91),.063,concrete,6)
-        m.box(lift(f,.828),.122,.143,.19,concrete)
+  b.floor(farm(lo,top,landing),farm(hi,top,landing),farm(hi,top,-.1),farm(lo,top,-.1),concrete)
+  for(const t of [lo,hi]){
+    const a=farm(t,yard,foot),c=farm(t,top,landing),d=farm(t,top,-.16)
+    const l=lift(a,1.61),r=lift(c,1.155),e=lift(d,1.155)
+    const lip=m?-.42:0
+    b.quad(a,lift(l,lip),lift(r,lip),farm(t,yard,landing),concrete,104,'wall')
+    b.wall(farm(t,yard,landing),farm(t,yard,-.16),r[1]-yard+lip,0xada794,104)
+    if(m)for(const [u,v] of [[l,r],[r,e]]){
+      m.beam(u,v,.194,.125,ivory)
+      m.beam(lift(u,-.42),lift(v,-.42),.184,.09,concrete)
+      for(const f of [1/3,2/3]){
+        const p=interpolate(u,v,f)
+        m.pipe(lift(p,-.4),lift(p,-.05),.063,concrete,6)
+        m.box(lift(p,-.132),.122,.143,.19,concrete)
       }
     }
-    for(const p of [a,c,d])m?.box(lift(p,.42),.26,1.29,.26,ivory)
+    for(const [base,rail] of [[a,l],[c,r],[d,e]]){
+      const h=rail[1]+.336-base[1]
+      m?.box(lift(base,h/2),.26,h,.26,ivory)
+    }
   }
-  m?.beam(stone(-5.22,1.934,0),stone(5.22,1.934,0),1.945,.565,0xab9981)
-  m?.beam(stone(-5.29,2.236,0),stone(5.29,2.236,0),2.05,.079,0xe6dcc8)
+  // f0758–65. Both ends and the return of the cap fix the long axis
+  // across the drive. Negative v faces the approaching camera.
+  const ux=.192563,uz=.981285
+  const stone=(u:number,y:number,v:number):P=>[-1338.244+ux*u-uz*v,y,-48.071+uz*u+ux*v]
+  const half=4.276,depth=.984,base=half-.069,inset=depth-.06
+  m?.beam(stone(-base,1.924,0),stone(base,1.924,0),2*inset,.59,0xab9981)
+  m?.beam(stone(-half,2.258,0),stone(half,2.258,0),2*depth,.079,0xe6dcc8)
   const rim=(i:number,h:number):P=>{
     const t=i*Math.PI/19
-    return stone(6.39*Math.cos(t),h,-.41+2.55*Math.sin(t))
+    return stone(5.08*Math.cos(t),h,-.65+2.99*Math.sin(t))
   }
   for(let i=0;i<38;i++){
-    const a=rim(i,1.746),c=rim(i+1,1.746)
-    b.quad(a,c,lift(c,-.174),lift(a,-.174),0xbab4a6,104)
-    const center=stone(0,1.76,-.09)
+    const a=rim(i,1.804),c=rim(i+1,1.804)
+    b.quad(a,c,lift(c,-.244),lift(a,-.244),0xbab4a6,104)
+    const center=stone(0,1.82,-.09)
     if(m)m.tri(a,c,center,0x899461,4)
     else b.deck.push(...a,...c,...center)
     m?.beam(a,c,.169,.062,concrete)
   }
   if(!m)for(const sign of [-1,1]){
-    const a=sign*5.2
-    b.wall(stone(-5.2,1.47,sign*.962),stone(5.2,1.47,sign*.962),2.58,0xb29477)
-    b.wall(stone(a,1.47,-.962),stone(a,1.47,.962),1.26,0xb29477)
+    const a=sign*base
+    b.wall(stone(-base,1.47,sign*inset),stone(base,1.47,sign*inset),2.58,0xb29477)
+    b.wall(stone(a,1.47,-inset),stone(a,1.47,inset),1.26,0xb29477)
   }
   if(!m)return
   for(const [x,z] of forecourtCars)m.quad([x-2.16,yard+.01,z-.89],[x-2.16,yard+.01,z+.89],
@@ -1785,9 +1824,9 @@ function farmWing(s:SurfaceData,b:LotSurfaces,write?:Lettering){
   const rock=(j:number,t:number,rear=false):P=>{
     const i=Math.min(13,Math.floor(j/3)),u=j/3-i
     const y=mix(profile[i],profile[i+1],u*u*(3-2*u))+.035*Math.sin(1.4*j)+.022*Math.cos(3.6*j)
-    const x=-4.84+9.68*j/42,v=Math.max(0,(Math.abs(x)-3.57)/1.27)
-    const d=.559-.15*t*t*t+.038*Math.sin(Math.PI*t)-.22*v*v+.017*Math.cos(j*1.26+t)
-    return stone(x+.026*t*Math.cos(j*2.45),2.27+y*t,rear?d:-d)
+    const x=-3.98+7.85*j/42,v=Math.max(0,(Math.abs(x)-2.88)/1.1)
+    const d=.442-.114*t*t*t+.017*Math.sin(Math.PI*t)-.17*v*v+.011*Math.cos(j*1.26+t)
+    return stone(x+.026*t*Math.cos(j*2.45),2.292+.935*y*t,rear?d:-d)
   }
   const inks=[0xb18465,0xaf8466,0xad8060,0xb18668,0xa77c5d,0xab8062]
   for(let j=0;j<42;j++){
@@ -1807,18 +1846,18 @@ function farmWing(s:SurfaceData,b:LotSurfaces,write?:Lettering){
       const vein=(k:number)=>{
         const t=1-k/8
         const p=interpolate(rock(j,t),rock(j+1,t),.48+.33*Math.cos(j*3+k*1.6))
-        p[2]-=.018
+        p[0]+=uz*.018;p[2]-=ux*.018
         return p
       }
       for(let k=0;k<8;k++)m.pipe(vein(k),vein(k+1),.006+.01*m.rand(),0xd3b391,4)
     }
   }
   for(let j=0;j<89;j++){
-    const u=-4.8+.107*j
-    m.box(stone(u,2.28+.059*m.rand(),-.67-.21*m.rand()),.086+.055*m.rand(),.083+.075*m.rand(),.115,0xeae5dc)
+    const u=-3.96+.0885*j
+    m.box(stone(u,2.311+.059*m.rand(),-.56-.24*m.rand()),.086+.055*m.rand(),.083+.075*m.rand(),.115,0xeae5dc)
   }
-  write?.(m,'农业工程楼',(u,v)=>stone((2-u)*1.08+.021,3.71-.878*v,-.653),0xe5c9a8)
-  write?.(m,'农业工程楼',(u,v)=>stone((2-u)*1.08,3.724-.878*v,-.669),0xa32740)
+  write?.(m,'农业工程楼',(u,v)=>stone((2-u)*.68-.158,3.765-.878*v,-.475),0xe5c9a8)
+  write?.(m,'农业工程楼',(u,v)=>stone((2-u)*.68-.174,3.779-.878*v,-.49),0xa32740)
   for(let j=0;j<5;j++){
     const u=(j-2.5)*3.14
     const a=u+.34,c=u+2.78

@@ -406,7 +406,13 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,x:number,y:numbe
       const u=.494598*(a+1258.885)+.869122*(b+664.865)
       const t=-.869122*(a+1258.885)+.494598*(b+664.865)
       const verge=u>1.1&&u<59&&t>eastBase(u-65.031)-.87&&t<8.45+gateSetback(u)
-      const h=verge?gateY(u-65.031):roadLevel(a,b,.06)
+      let h=verge?gateY(u-65.031):roadLevel(a,b,.06)
+      // At the double stair the old lawn spans the kerb in single
+      // triangles. Seat their outer corners under the new walk too.
+      if(kind===4&&rgb===0x99b761){
+        const [k,side]=approach(a,b)
+        if(k>30&&k<53&&side>0&&side<crest(k)+1.12)h=entryY(k)
+      }
       if(h===undefined||y+q*p[i+1]>h+1.48)continue
       // Paint is held at its own elevation by the original WSP
       // pass. Only the terrain and paving receive a later grade delta.

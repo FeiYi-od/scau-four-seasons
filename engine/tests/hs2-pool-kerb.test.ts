@@ -55,7 +55,7 @@ test('Track / the stadium return clears the fixed fittings and shares its surfac
     return Math.hypot(x-a-u*t,z-b-v*t)
   }
   assert.deepEqual(feet.map(([[x,,z]])=>[x,z].map(t=>Math.round(t*1000))),[
-    [-1341861,-232545],[-1350506,-212813],[-1350700,-213425],[-1350899,-214054],[-1349517,-216082]])
+    [-1340811,-233266],[-1350506,-212813],[-1350700,-213425],[-1350899,-214054],[-1349517,-216082]])
   for(const [[x,,z],radius] of feet)for(const [[a,,b],[c,,d]] of kerb)
     assert(distance(x,z,a,b,c,d)>radius+.059+.04,'fitting at '+[x,z])
   // Check the 3.25 m mapped lane through the pinch, including the

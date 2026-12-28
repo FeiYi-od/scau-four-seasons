@@ -237,22 +237,35 @@ export function spurPaving(m:Lot){
       a=b
     }
   }
-  const strip=(a:number,b:number,n:number,edge:number[])=>{
-    let last=edge.map(t=>point(a,t))
+  // F1426–32. The square tiles continue across the foot of the
+  // incline. Keep the existing tyre bed and the rubber strip fixed.
+  // The white line turns away from the kerb at the grass nose.
+  const tileEnd=.14
+  const strip=(a:number,b:number,n:number,edge:number[],tiles=false)=>{
+    const section=(u:number)=>{
+      const bow=tiles?0:.184*Math.sin(Math.PI*Math.min(1,(u-tileEnd)/3.84))**2
+      return edge.map((t,i)=>point(u,i===1||i===2?t+bow:t))
+    }
+    let last=section(a)
     for(let j=1;j<=n;j++){
-      const u=a+(b-a)*j/n,row=edge.map(t=>point(u,t))
+      const u=a+(b-a)*j/n,row=section(u)
       for(let i=1;i<edge.length;i++){
+        if(tiles){
+          m.quad(last[i-1],last[i],row[i],row[i-1],0xe1dcd4,110)
+          continue
+        }
         // 11:53–12:01. The tile ends at the dark bitumen. A pale
         // edge line runs around the inside of the bend, the shop apron
         // has an open lip until the right grass shoulder starts.
-        const paint=i===2?u>-.97&&u<20.25:i===edge.length-2&&u>2.89&&u<21.57
+        const paint=i===2?u<20.25:i===edge.length-2&&u>6.95&&u<21.57
         m.quad(last[i-1],last[i],row[i],row[i-1],paint?(i===2?0xf1efdf:0xe6d5a2):0x727575,paint?105:5)
       }
       last=row
     }
   }
   // Match the sharper transverse fall at the mouth of the ramp.
-  strip(-1.12,2.24,32,fine)
+  strip(-1.12,tileEnd,12,fine,true)
+  strip(tileEnd,2.24,20,fine)
   strip(2.24,23.23,96,coarse)
   const draw=(a:P,b:P,c:P,d:P,ink:number,k:number)=>m.quad(a,b,c,d,ink,k)
   uphillDetail(s).build(draw,draw)

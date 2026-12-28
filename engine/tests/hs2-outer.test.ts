@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
+import {Lot} from '../src/view/xiyuanWest'
+import type {Point,WestGrade} from '../src/content/xiyuanWest'
 import {build,grade} from '../src/content/hs2Outer'
 import type {SurfaceData} from '../src/content/surface'
 
@@ -82,5 +84,50 @@ test('Huashan 7 / both opposing flights climb from the same court to the first g
       y=h
     }
     assert(Math.abs(y-2.67)<.001)
+  }
+})
+
+test('Huashan 4–7 / both wheels of each parked two-wheeler stay below the footway',()=>{
+  const wheels:number[][]=[]
+  // Collect the bottom edge of each ten-sided tread from the visual
+  // mesh independently of the contact triangles generated above.
+  class Probe extends Lot{
+    override tri(){}
+    override plant(){}
+    override beam(){}
+    private tread:Point[]=[]
+    override quad(a:Point,b:Point,c:Point,d:Point,ink:number){
+      if(ink!==0x252628||a[1]!==b[1]||c[1]!==d[1])return
+      this.tread.push([(a[0]+b[0])/2,a[1],(a[2]+b[2])/2])
+      if(this.tread.length===10){
+        wheels.push(this.tread.reduce((l,r)=>l[1]<r[1]?l:r))
+        this.tread=[]
+      }
+    }
+  }
+  const probe=new Probe({} as WestGrade,[0,0,0],1)
+  build(s,(_,name)=>name.includes('外路与路边停车带')?probe:undefined)
+  assert.equal(wheels.length,2*109)
+  for(const [x,y,z] of wheels){
+    const support=Math.max(...[...decks.values()].flatMap(p=>levels(p,x,z)))
+    assert(y-s.height(x,z)<.088,'wheel raised onto pavement at '+[x,y,z])
+    assert(Math.abs(support-y)<.025,'tyre off carriageway at '+[x,y,z]+' support '+support)
+  }
+})
+
+test('Huashan / f0996–1011 keeps one raised walk on the left and a low tree verge on the right',()=>{
+  const deck=decks.get('hs2-outer-4-deck')!
+  // Walk the two street tangents either side of the bend in the film.
+  for(const [x0,z0,x1,z1] of [[-1202.17,-254.04,-1164.45,-258.79],[-1164.45,-258.79,-1129.67,-255.88]]){
+    const dx=x1-x0,dz=z1-z0,l=Math.hypot(dx,dz)
+    for(let i=7;i<l-7;i+=.5){
+      const height=(left:number)=>{
+        const x=x0+(i*dx+left*dz)/l,z=z0+(i*dz-left*dx)/l
+        return Math.max(...levels(deck,x,z))
+      }
+      const middle=height(0),walk=height(3.44),verge=height(-4.04)
+      assert([middle,walk,verge].every(Number.isFinite),'missing street section at '+[x0,i])
+      assert(walk>middle+.065&&walk>verge+.055,'reversed cross-section at '+[x0,i])
+    }
   }
 })

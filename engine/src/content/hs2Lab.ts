@@ -165,6 +165,39 @@ function runningLane(s:SurfaceData,place:Place){
     prev=next
   }
   place('hs2-lab-road',faces,true)
+  // At the north bend the outside of the blacktop is not parallel to
+  // the survey. The old inlet ends inside the kerb. Share the measured
+  // edge of hsapron-streets-9, keeping the raised footway above it.
+  const seam:number[]=[]
+  const border=[
+    [-994.083,-370.423],[-994.194,-371.027],[-994.305,-371.632],
+    [-994.417,-372.240],[-994.528,-372.848],[-994.641,-373.458],
+    [-994.753,-374.070],[-994.867,-374.683],[-994.981,-375.297]
+  ]
+  const edge=(i:number):P[]=>{
+    const [x,z]=border[i]
+    // The outer course is 64 mm above the local terrain, dropping
+    // slightly towards the gutter. Keep the sidewalk step untouched.
+    return [0,.285].map((d):P=>{
+      const a=x+.002-d,b=z+.18*d
+      return [a,s.height(a,b)+.064+.006*d,b]
+    })
+  }
+  for(let i=1;i<border.length;i++){
+    const [a,b]=edge(i-1),[c,d]=edge(i)
+    seam.push(...b,...a,...c,...b,...c,...d)
+  }
+  // South flight: the tiled strip is above the blacktop, not part of
+  // the lane. Bridge only the outer edge of the existing running slab.
+  const walk=(u:number):P[]=>[2.024,2.36].map((v):P=>{
+    const [x,y,z]=road.at(u,v)
+    return [x,laneBed(road,u,v,y)+.183,z]
+  })
+  for(let i=0;i<16;i++){
+    const [a,b]=walk(106+i*.25),[c,d]=walk(106.25+i*.25)
+    seam.push(...a,...b,...d,...a,...d,...c)
+  }
+  place('hs2-lab-kerb-toe',seam,true)
 }
 // Across the activity-centre junction the last row of the archived
 // asphalt ends obliquely over coarse turf. Keep its surveyed plan line.
@@ -206,6 +239,8 @@ export function pavement(s:SurfaceData,x:number,z:number){
   if(joint&&lane)return Math.max(joint.y,lane.y)
   if(joint)return joint.y
   if(lane)return lane.y
+  const toe=hits.find(q=>q.id.startsWith('surface.hs2-lab-kerb-toe.'))
+  if(toe)return toe.y
   // levels() coalesces surfaces closer than 5 mm. South of the white
   // crossing pole the pre-existing plate then owns the same crown.
   if(u>=36&&u<=133&&v>=-9.17&&v<=2.024){
@@ -486,6 +521,12 @@ function tower(m:Lot,write?:Write){
     const a=15.17,b=17.814
     panel(m,vent,a,b,h,h+.471,.014,0x3d4342)
     for(let i=1;i<6;i++)panel(m,vent,a,b,h+.079*i,h+.079*i+.022,.036,0x858580)
+    // f1469–1472. A pale divider splits the two banks of louvres.
+    // The small dark return to the left stops below the top of the slot.
+    const centre=(a+b)/2
+    panel(m,vent,centre-.023,centre+.023,h,h+.471,.055,0xc4c3b7)
+    panel(m,vent,b+.054,b+.234,h+.02,h+.211,.025,0x393836)
+    beam(m,vent,a-.024,b+.024,h-.021,.062,.141,.039,0xb0a193)
     beam(m,vent,a-.044,b+.074,h+.486,.139,.32,.068,0xc9b8a8)
     panel(m,flank,.88,7.98,h-.71,h-.043,.017,0x203035)
     for(let i=1;i<7;i++)panel(m,flank,.88+i*1.014,.918+i*1.014,h-.71,h-.043,.043,0x596265)

@@ -133,7 +133,7 @@ export function pavement(s:SurfaceData,x:number,z:number){
     const shoulder=levels.find(q=>q.id.startsWith('surface.hs2-pool-1-deck'))
     if(shoulder)return shoulder.y
   }
-  if(road===undefined&&x< -1367.7&&z< -132&&z> -165){
+  if(road===undefined&&x< -1367.4&&z< -132&&z> -177.12){
     const h=s.height(x,z)
     return levels.find(q=>q.id.startsWith('surface.hs2-pool-0-deck')&&q.y<h+.084)?.y
   }
@@ -786,8 +786,11 @@ function poolEdge(s:SurfaceData,part:Strip){
     const f=smooth((-z-171)/13)
     // A narrow gutter separates the white tiles from the running face.
     // Preserve a full standing width at the engineering-side landmark.
-    const x=east(z)-2.41-.371*smooth((z+161)/15)-.128*smooth((-z-171)/9)
-      -1.652*smooth((z+156)/18)
+    // f0826–0829. The tiled rim overhangs the drain by 101 mm.
+    // Keep that lip clear of the walking strip even at the bend.
+    const depth=2.41+.371*smooth((z+161)/15)+.128*smooth((-z-171)/9)
+      +1.652*smooth((z+156)/18)
+    const x=east(z)-Math.max(depth,2.56+.025*sat((-z-162)/19.3))
     return [x,s.height(Math.max(x,-1368),z)+.478-.218*f,z]
   }
   const south=(x:number):P=>[x,coping(x,poolZ),poolZ]
@@ -860,12 +863,16 @@ function poolEdge(s:SurfaceData,part:Strip){
       bed(part,p,elbow,returnWall,a)
       bed(part,elbow,q,b,returnWall)
     }else bed(part,p,q,b,a)
-    if(p[2]> -161){
+    if(q[2]>=-177.12){
       const n=Math.ceil(length(p,q)/.59)
       const gutter=(k:number,r:number):P=>{
         // The 2 m ground cells fall sharply inside the planted bank.
         // Grade the drain from the outside edge of the running face.
-        const [v,,z]=between(p,q,k/n),lip=east(z)-2.325
+        const [v,,z]=between(p,q,k/n)
+        // Follow the widening drive. At the rounded corner continue
+        // the gutter to the bend instead of leaving a crescent of soil.
+        const lip=east(z)-2.325-.025*sat((-z-162)/19.3)
+          +.049*smooth(1-Math.abs(z+162)/4.4)
         return [mix(v,lip,r),s.height(lip,z)+.036+.022*r,z]
       }
       for(let k=0;k<n;k++)panel(part,gutter(k,0),gutter(k,1),gutter(k+1,1),gutter(k+1,0),
@@ -996,8 +1003,15 @@ function trackWalk(s:SurfaceData,part:Strip){
       // Every block follows the same cubic as the road slab and seams.
       if(i>=4&&i<=11){
         p[0]=trackSection(p[2],1)
-        const bed=i===11?trackBed(s,p[0],p[2]):s.height(p[0],p[2])
-        p[1]=bed+.183-(i===11?.106*smooth(u)*smooth((-237.95-p[2])/1.66):0)
+        const ground=s.height(p[0],p[2])
+        p[1]=ground+.183
+        if(i===11){
+          // Keep the surveyed fall on the fence side. Only the first
+          // third of the apron picks up the raised lip of the driveway.
+          const fall=.106*smooth(u)
+          const lip=trackBed(s,p[0],p[2])+.183-fall*smooth((-237.95-p[2])/1.66)
+          p[1]=mix(lip,p[1]-fall,smooth(3*v))
+        }
       }
       return between(p,between(d,c,u),v)
     }
@@ -1050,10 +1064,16 @@ function trackWalk(s:SurfaceData,part:Strip){
   const at=(i:number,u:number,v:number)=>between(
     between(curb[i-1],curb[i],u),between(up(posts[i-1],-.303),up(posts[i],-.303),u),v)
   const bin=at(2,.29,.344)
-  const sensor=at(10,.44,.32)
+  // F0910–15, F1265–68. The last white pole stands near the kerb,
+  // not near the fence. Use the same curved profile as the paving.
+  const sensorFoot=between(curb[9],curb[10],.60)
+  sensorFoot[0]=trackSection(sensorFoot[2],1)
+  sensorFoot[1]=s.height(sensorFoot[0],sensorFoot[2])+.183
+  const sensor=between(sensorFoot,up(between(posts[9],posts[10],.60),-.303),.108)
   if(m){
     m.pipe(up(sensor,-.09),up(sensor,5.39),.067,0xd8d8ce,12,true)
     m.pipe(up(sensor,-.06),up(sensor,.15),.118,0xa9a89f,12,true)
+    m.pipe(up(sensor,.145),up(sensor,1.033),.072,0xf3f3e8,12,true)
     m.box(up(sensor,2.69),.153,.426,.201,0xacaea4)
     const tip:P=[sensor[0]+.729,sensor[1]+5.53,sensor[2]+.31]
     m.beam(up(sensor,5.33),tip,.061,.057,0xe1dfd3)

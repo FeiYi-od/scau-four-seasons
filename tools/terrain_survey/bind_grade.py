@@ -410,6 +410,15 @@ def huashan_rows(fresh, prior):
         # them intact even though the parent mesh straddles the verge.
         if (row["page"], row["chunk"], row["fragment"]) == ("468c68157665a5e9", 19, 9671):
             return False
+        # The double stair at the west gate and the two east laboratory
+        # aprons share corners with tiles rooted beyond the curb survey.
+        # Restrict the update to these three surveyed fragments.
+        if (row["page"], row["chunk"], row["fragment"]) in {
+            ("3b1e156dbffcd536", 22, 6705),
+            ("68893366d528e7fa", 31, 794),
+            ("6914cbdeaac57835", 22, 473),
+        }:
+            return True
         _, x, _, z, _ = row["frame"]
         return (
             (-1340 <= x <= -1040 and -322 <= z <= -155)

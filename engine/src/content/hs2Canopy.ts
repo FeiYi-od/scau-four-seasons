@@ -9,12 +9,12 @@ import type {Place} from './huashanGate'
 import type {ParkedCar} from './huashanParking'
 import type {Lot} from '../view/xiyuanWest'
 
-// The five zebra crossings on 613986267.0 and 852603769.0 are
+// The zebra crossings on 613986267.0 and 852603769.0 are
 // free-standing paint in the activity GLB. Its old 97 mm lift (47 mm
 // for the centre dashes) was measured from the ground grid. The WSP
 // asphalt already agrees with the wheel surface here.
 const crossings=[
-  [-1071,-1067,-176,-169],[-1056,-1050,-170,-163],[-1019,-1016,-172,-165],
+  [-1056,-1050,-170,-163],[-1019,-1016,-172,-165],
   [-957,-952,-163,-156],[-928,-923,-157,-149]
 ]
 function centreStroke(s:SurfaceData,x:number,z:number){
@@ -33,14 +33,29 @@ export function meshes(root:Group,grade:WestGrade){
   const s=grade.surface
   root.traverse(o=>{
     const node=o as Mesh
-    if(!node.isMesh||(o.name!=='hsactivity-road_mesh-0'&&o.name!=='hslane-road_mesh-0'))return
+    const agro=o.name==='hsagro-road_mesh-0'
+    if(!node.isMesh)return
+    if(!agro&&o.name!=='hsactivity-road_mesh-0'&&o.name!=='hslane-road_mesh-0')return
     const g=node.geometry,p=g.getAttribute('position'),c=g.getAttribute('color')
     if(!p||!c)return
     let changed=false
+    const remove=new Set<number>()
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),z=p.getZ(i)
       if(x< -1122||x> -923||z< -182||z> -149)continue
       const rgb=Math.round(c.getX(i)*255)<<16|Math.round(c.getY(i)*255)<<8|Math.round(c.getZ(i)*255)
+      // f0620–624 show uninterrupted asphalt on both outgoing arms.
+      // The short white bars sit 97 mm above the bed. Keep the long
+      // edge lines of the same colour and the crossing east of the fork.
+      // The side-street bars straddle the activity/agro mesh seam.
+      if((agro||o.name==='hsactivity-road_mesh-0')&&rgb===0xb1ad90&&
+        ((x> -1071&&x< -1067&&z> -176&&z< -169)||
+         (x> -1069&&x< -1063&&z> -165&&z< -158))&&
+        Math.abs(p.getY(i)-s.height(x,z)-.097)<.008){
+        remove.add(i)
+        continue
+      }
+      if(agro)continue
       const stripe=rgb===0xb1ad90&&o.name==='hsactivity-road_mesh-0'&&
         crossings.some(([l,r,n,b])=>x>=l&&x<=r&&z>=n&&z<=b)
       if(!stripe&&!(rgb===0xd99732&&centreStroke(s,x,z)))continue
@@ -48,6 +63,14 @@ export function meshes(root:Group,grade:WestGrade){
       if(Math.abs(p.getY(i)-h-(stripe?.097:.047))>.0011)continue
       p.setY(i,h+.009)
       changed=true
+    }
+    if(remove.size&&g.index){
+      const idx=g.index,keep:number[]=[]
+      for(let i=0;i<idx.count;i+=3){
+        const a=idx.getX(i),b=idx.getX(i+1),c=idx.getX(i+2)
+        if(!remove.has(a)||!remove.has(b)||!remove.has(c))keep.push(a,b,c)
+      }
+      if(keep.length!==idx.count)g.setIndex(keep)
     }
     if(changed){
       p.needsUpdate=true
@@ -397,7 +420,69 @@ function verge(t:Strip){
   for(const side of [-1,1])m.pipe(t.ground(x+.643*side,z+.614),[x+side*.185,tip[1],z+.391],.034,0x245349,7)
   m.pipe([x-.311,tip[1],z+.371],[x+.311,tip[1],z+.371],.032,0x364635)
 }
+// f0620–623. Triangulated changes of curb direction near (-1069.76,
+// -166.21) and the sign near (-1074.96,-169.41). Retain the installed
+// road level and taper the raised apron to the two existing footways.
+function forkWalk(t:Strip){
+  const {m}=t
+  const panel=(a:P,b:P,c:P,d:P,color:number)=>{
+    t.top(a,b,c,d,color)
+    t.skirt(a,b)
+    t.skirt(d,c)
+    m?.beam(raise(a,.003),raise(b,.003),.104,.014,0xc7c9c4)
+    m?.beam(raise(a,.005),raise(d,.005),.015,.012,0x898984)
+  }
+  // Curved return on the inside of the turn. The paving changes
+  // from grey flags to brick as the footway enters the side street.
+  const corner=(u:number,back:boolean)=>{
+    const r=back?1.74:3.16,a=.18-1.31*u
+    return t.ground(-1059.18+r*Math.sin(a),-163.68-r*Math.cos(a),
+      (.115+(back?.013:0))*Math.min(1,5*u,5*(1-u)))
+  }
+  for(let i=0;i<14;i++){
+    const l=i/14,r=(i+1)/14
+    panel(corner(l,false),corner(r,false),corner(r,true),corner(l,true),
+      i<7?0xbcbdb9:0x9e7970)
+  }
+  // A triangular lawn rises behind the dropped nose. Its curb has
+  // a shallow diagonal ramp below the tree, not a sharp V in plan.
+  const stations=[
+    [-1064.49,-167.64,-166.82,.025,.025],[-1065.24,-167.94,-166.13,.071,.075],
+    [-1066.19,-168.23,-165.85,.103,.117],[-1067.34,-168.47,-165.92,.117,.136],
+    [-1068.56,-168.69,-166.05,.121,.143],[-1069.76,-168.89,-166.21,.123,.144],
+    [-1070.89,-169.08,-166.44,.128,.178],[-1071.96,-169.26,-166.62,.13,.207],
+    [-1072.91,-169.43,-166.74,.133,.22],[-1074.14,-169.63,-166.93,.126,.208],
+    [-1075.39,-169.84,-167.28,.128,.162],[-1076.58,-170.04,-167.62,.092,.109],
+    [-1077.84,-170.25,-167.97,.018,.018]
+  ]
+  const at=(i:number,inside:boolean)=>{
+    const [x,z,k,h,b]=stations[i]
+    return t.ground(x,inside?k:z,inside?b:h)
+  }
+  for(let i=1;i<stations.length;i++){
+    const a=at(i-1,false),b=at(i,false),c=at(i,true),d=at(i-1,true)
+    panel(a,b,c,d,i%2?0xbabcb9:0xbec0bc)
+    if(i>=3){
+      const bank=(p:P,j:number)=>t.ground(p[0],p[2]+1.48,
+        .213*Math.min(1,(j-2)/3,(stations.length-1-j)/3))
+      t.top(d,c,bank(c,i),bank(d,i-1),0x809258,4)
+    }
+  }
+  if(!m)return
+  const pole=t.ground(-1074.96,-169.41,.11)
+  m.pipe(pole,raise(pole,2.49),.038,0x939791,8,true)
+  m.box(raise(pole,2.174),.058,.586,.384,0xb9bbb7)
+  const blue=t.ground(-1059.761,-166.443,.111)
+  m.pipe(blue,raise(blue,1.037),.071,0x293f81,10)
+  m.pipe(raise(blue,1.037),raise(blue,5.82),.064,0xdadcd7,10)
+  const head:P=[blue[0]-.19,blue[1]+5.81,blue[2]-.93]
+  m.pipe(raise(blue,5.69),head,.038,0xdadcd7,8)
+  m.box(head,.286,.103,.52,0xaeb4b1)
+}
 export function build(s:SurfaceData,lot:Lots,place?:Place){
+  const fork=new Strip(s,lot([-1069.76,1,-166.21],'扬子江路 · 教二东侧岔口弯脚'))
+  forkWalk(fork)
+  fork.attach('fork',place)
   const [entry,works]=pads(s)
   const lab=new Strip(s,lot([-1039.71,3.118,-177.71],'扬子江路 · 36-1 号楼门前树池与砖围墙'))
   apron(lab,entry)
@@ -413,6 +498,6 @@ export function build(s:SurfaceData,lot:Lots,place?:Place){
   wood.attach('wood',place)
 }
 export function pavement(s:SurfaceData,x:number,z:number){
-  if(x< -1175||x> -1025||z> -172||z< -192)return
+  if(x< -1175||x> -1025||z> -163||z< -192)return
   return s.levels(x,z).find(v=>v.id.startsWith('surface.hs2-canopy-')&&v.id.includes('-deck'))?.y
 }

@@ -87,11 +87,13 @@ export function grade(x:number,z:number,old:number){
     const apron=-3.333+.05*(z+224)+.03*(x+1335)
     old=mix(old,Math.min(old,apron),w)
   }
-  if(x> -1075&&x< -1062&&z> -235.1&&z< -223.3){
-    // Flare the fill behind the short ramp into the existing bank.
-    const weight=ramp(x,-1075,-1062,4.12)*ramp(z,-235.1,-223.3,1.15)
-    const h=1.01+.567*sat((z+234.39)/3.88)*sat((-223.67-z)/4.16)
-    return mix(old,Math.max(old,h),weight)
+  if(x> -1075&&x< -1062&&z> -235.1&&z< -209.6){
+    // The bank continues beyond the landing. Taper the soil beneath
+    // the connector into the original approach, clear of the cabinets.
+    const axis=-1069.03+(z+238.27)*.083
+    const weight=fade((z+235.1)/1.15)*fade((4.12-Math.abs(x-axis))/2.64)
+    const h=1.01+.567*sat((z+234.39)/3.88)
+    return mix(old,Math.max(old,h),weight*(1-fade((z+227.65)/14.5)))
   }
   if(x> -1092&&x< -1068.8&&z> -261.4&&z< -247.37){
     // Cut the grass below Seven's white flight, down to the sheltered
@@ -488,11 +490,15 @@ const openAt=(t:number)=>Math.min(...[89.9,164.13,237.05].map(c=>Math.abs(t-c)))
 // F0991–1018 and F1209–1216. Both kerbs are visible between the
 // parked rows. Use the low end of the width inferred from the local
 // road plane. Ease back before the eastern stair and western bridge.
-// The bank walk moves out with its kerb. The building-side rail,
+// The bank verge moves out with its kerb. The building-side rail,
 // bridges and stairheads stay on their existing foundation line.
 const extraHalfWidth=(t:number,underlap=0)=>(.575+underlap)*ramp(t,144,281,13)
 const edgeWidth=(t:number)=>2.145+.046*fade((80-t)/6)+extraHalfWidth(t)
 const pathEnd=(t:number,side:number)=>side>0?shoulder(t):3.79+extraHalfWidth(t)
+// Outbound, the continuous flagstones are on the left, inside the
+// dormitory rail. Opposite them only the narrow kerb is hard surfaced.
+// Leave the track forecourt and the short brick apron at No. 35-1.
+const bankVerge=(t:number)=>fade((t-22)/5)*fade((Math.abs(t-301.57)-2.12)/2.26)
 // The nearest approach to Seven is just 1.35 m long. Start the dip on
 // the rear half of the footway instead of inserting an extra high riser.
 const backDrop=(t:number)=>.153*ramp(t,249.05,253.02,.61)+.062*ramp(t,205.62,209.58,.61)
@@ -503,6 +509,7 @@ const walkY=(s:SurfaceData,t:number,side=1)=>{
 }
 const flags=(s:SurfaceData,t:number,side:number)=>{
   const back=point(t,side*pathEnd(t,side),walkY(s,t,side)+.006)
+  if(side<0)back[1]=mix(back[1],terrain(s,back)+.018,bankVerge(t))
   if(side>0)back[1]-=backDrop(t)
   if(side>0&&t>296.3)back[1]=Math.max(back[1],terrain(s,back)+.057)
   return back
@@ -526,8 +533,12 @@ function walkway(s:SurfaceData,m:Lot|undefined,start:number,end:number,side:numb
       m.quad(a[0],b[0],b[1],a[1],0x87857d,104)
       m.quad(a[1],b[1],b[2],a[2],0xdddcd3,105)
       m.quad(a[2],b[2],b[3],a[3],curb,104)
-      const brick=side<0&&t>286.4
-      m.quad(a[3],b[3],b[4],a[4],brick?i%3===0?0xac8373:0xb28b7c:i%5===0?0xa4a196:0xada99e,80)
+      const verge=side<0&&bankVerge(t)>.5,brick=side<0&&!verge&&t>286.4
+      if(verge){
+        // Dip into the grass behind the coping, with the same section
+        // as the physical surface. The lamp bases remain in the verge.
+        m.quad(a[3],b[3],b[4],a[4],0x778450,4)
+      }else m.quad(a[3],b[3],b[4],a[4],brick?i%3===0?0xac8373:0xb28b7c:i%5===0?0xa4a196:0xada99e,80)
       if(brick){
         const n=row(t-.013)
         m.quad(up(n[3],.004),up(b[3],.004),up(b[4],.004),up(n[4],.004),0x816f64)
@@ -1738,17 +1749,20 @@ function access(s:SurfaceData,m:Lot|undefined,deck:number[],walls:number[],j:num
 }
 
 
-// Parked two-wheelers are small groups on the upper side of the lip.
-// The eight gaps in the row are services, stairs and through walks.
+// f0948–1021, f1198–1214. The paved walk and rail are behind the
+// wheels. Leave the cross streets, access bridges and stairheads open.
+// Each group is [station, count, spacing, side]. Positive is hall-side.
 const ranks=[
-  [16.64,2,1.59,1],[33.45,2,1.16,1],[64.15,4,1.13,1],[77.61,6,.958,1],
-  [95.43,4,1.05,1],[101.8,6,1.04,1],[96.54,3,1.13,-1],
-  [116.19,7,1.065,1],[127.22,7,1.046,1],[147.22,4,1.27,1],
-  [174.88,6,1.133,1],[184.56,4,1.04,1],
-  // f1011–12: leave the bank-side pavement open opposite the four
-  // scooters by hall 6. These rows also supply the barrier footprints.
-  [211.49,7,1.06,1],[223.17,4,1.048,1],
-  [241.91,5,1.02,1],[258.1,2,1.17,1],[306.42,3,1.156,1],[313.03,2,1.044,1]
+  [16.64,2,1.86,1],[33.45,2,1.82,1],[41.1,5,1.81,1],
+  [64.15,4,1.81,1],[76.3,5,1.81,1],
+  [95.43,7,1.82,1],[115.35,12,1.8,1],[145.81,5,1.84,1],
+  [170.56,9,1.128,1],[182.54,7,1.062,1],[194.99,10,1.014,1],
+  [210.13,10,1.052,1],[222.88,5,1.075,1],
+  // The short ranks against the planted bank run lengthwise. They
+  // disappear before the lamp and the open bend seen at f1011.
+  [186.62,5,2.04,-1],[198.33,5,2.18,-1],[211.84,3,2.13,-1],[219.13,2,2.13,-1],
+  [259.14,3,1.114,1],[267.53,3,1.15,1],[272.15,1,1.16,-1],
+  [306.42,2,1.83,1],[313.03,2,1.824,1]
 ]
 export function scooter(m:Lot,p:Plane,hue:number,rack:boolean,luggage:boolean){
   const tyre=0x272c2e,chassis=0x3b4042
@@ -1807,12 +1821,24 @@ function parking(s:SurfaceData,m:Lot|undefined,walls:number[],start:number,end:n
   for(const [a,count,space,side] of ranks){
     if(a<start||a>=end)continue
     for(let j=0;j<count;j++){
-      const t=a+j*space,offset=(edgeWidth(t)+pathEnd(t,side)+(side<0?.042:-.086))*.5
+      const t=a+j*space,across=side>0&&t>158&&t<270
       const reverse=(Math.floor(a)+j)%4===0?-1:1
-      const sin=Math.sin(.239*t+j*1.15)*.211+.153,cos=Math.sqrt(1-sin*sin)*reverse
+      const skew=Math.sin(.239*t+j*1.15)
+      const yaw=across?.33+.146*skew:Math.PI/2-.095-.061*skew
+      const sin=Math.sin(yaw)*reverse,cos=Math.cos(yaw)*reverse
+      // Both ten-sided tyres have a vertex at their lowest point. Take
+      // the two axle contacts from the crowned road, never the walk Y.
+      const inset=across?.888:.468
+      const xy=(u:number,v:number)=>{
+        const l=t+u*cos+v*sin
+        return point(l,side*(edgeWidth(l)-inset+v*cos-u*sin),0)
+      }
+      const axle=(v:number)=>terrain(s,xy(0,v))+bedLift(t+v*sin)
+      const front=axle(-.502),back=axle(.502)
       const p=(u:number,v:number,h:number)=>{
-        const l=t+u*cos+v*sin,r=side*(offset+v*cos-u*sin)
-        return point(l,r,walkY(s,l,side)+h+.004)
+        const pos=xy(u,v)
+        pos[1]=mix(front,back,(v+.502)/1.004)+h+.003
+        return pos
       }
       const c=[p(-.235,-.66,0),p(.235,-.66,0),p(.235,.66,0),p(-.235,.66,0)]
       for(let i=0;i<4;i++)barrier(c[i],c[(i+1)%4],.956,walls)
@@ -1985,26 +2011,45 @@ function eastWalk(s:SurfaceData,m:Lot|undefined,deck:number[],walls:number[]){
   strip(landing[0],landing[1],landing[2],landing[3],deck)
   const drive=(side:number,z:number):P=>{
     const x=-1069.03+(z+238.27)*.083+side*1.034
-    return [x,s.height(x,z)+.11,z]
+    return [x,s.height(x,z),z]
   }
-  const exit=[p(-1.026,1.71,top),p(1.026,1.71,top),drive(1,-223.726),drive(-1,-223.726)]
-  strip(exit[0],exit[1],exit[2],exit[3],deck)
+  // F1027–31 and F1168–70 show the level top of the four steps.
+  // Blend from this apron to both existing ground heights on the
+  // same footway. Far grades beyond the visible apron are interpolated.
+  const from=[p(-1.026,1.71,top),p(1.026,1.71,top)]
+  const to=[drive(-1,-209.6),drive(1,-209.6)]
+  let prev=from
+  for(let i=1;i<=32;i++){
+    const t=i/32
+    const row=from.map((a,k)=>{
+      const q=between(a,to[k],t)
+      // Follow the residual crossfall over the last two metres and
+      // feather the concrete down to zero reveal at the ground joint.
+      q[1]=Math.max(mix(top,to[k][1],fade(t)),terrain(s,q)+.012*fade((1-t)/.04))
+      return q
+    })
+    strip(prev[0],prev[1],row[1],row[0],deck)
+    if(m){
+      m.quad(prev[0],prev[1],row[1],row[0],0x928e85,80)
+      for(const k of [0,1])m.quad(prev[k],row[k],up(row[k],-.38),up(prev[k],-.38),0x8a867f)
+    }
+    prev=row
+  }
   if(!m)return
   m.solid(landing.map(a=>up(a,-.897)),.897,0xa49e92)
-  m.quad(exit[0],exit[1],exit[2],exit[3],0x928e85,80)
-  for(const [a,b] of [[exit[0],exit[3]],[exit[1],exit[2]]])m.quad(a,b,up(b,-.796),up(a,-.796),0x8a867f)
   const {p:q,length}=frame([-1099.42,-223.924],[-1072.653,-223.121])
   const h=terrain(s,q(length,0,0))
   m.solid([q(0,-.024,h-.625),q(length,-.024,h-.625),q(length,.175,h-.625),q(0,.175,h-.625)],4.243,0xd1ccba)
   m.beam(q(0,.192,h+3.607),q(length,.192,h+3.607),.337,.156,0x88877e)
   for(let j=0;j<9;j++){
     const x=length*(j+.531)/9,y=h+2.092
-    m.quad(q(x-.432,.184,y),q(x+.432,.184,y),q(x+.432,.184,y+.953),q(x-.432,.184,y+.953),0x3c403c)
-    m.beam(q(x-.49,.187,y),q(x+.49,.187,y),.162,.072,0x89887d)
-    for(let k=0;k<7;k++)m.box(q(x-.421+.139*k,.202,y+.474),.029,.97,.021,0x67665f)
+    // The approach sees the negative face of this wall (F1168–69).
+    m.quad(q(x-.432,-.035,y),q(x+.432,-.035,y),q(x+.432,-.035,y+.953),q(x-.432,-.035,y+.953),0x3c403c)
+    m.beam(q(x-.49,-.06,y),q(x+.49,-.06,y),.162,.072,0x89887d)
+    for(let k=0;k<7;k++)m.box(q(x-.421+.139*k,-.055,y+.474),.029,.97,.021,0x67665f)
     for(let k=0;k<5;k++){
       const u=x+(m.rand()-.5)*2.3,b=h-.341,l=.38+1.38*m.rand()
-      m.tri(q(u-.235,.187,b),q(u+.228,.187,b),q(u+.024,.187,b+l),k%3===0?0xa9a597:0xb5ad9c)
+      m.tri(q(u-.235,-.029,b),q(u+.228,-.029,b),q(u+.024,-.029,b+l),k%3===0?0xa9a597:0xb5ad9c)
     }
   }
   for(let k=0;k<3;k++){

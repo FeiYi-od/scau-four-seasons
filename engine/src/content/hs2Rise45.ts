@@ -322,7 +322,11 @@ export function build(s:Pick<SurfaceData,'height'|'levels'>,lot:(p:P,label:strin
   // Its south return then slopes down to the open turn of the stair.
   const heel=.685,head=(v:number)=>heel+(v-1.37)*.152
   const arris=(v:number,h:number)=>point(head(v),v,h)
-  const top=(v:number)=>10.57+.77*smooth((v-2.74)/5.82)-3.18*smooth((v-8)/7.5)
+  // F1477–82. Only the upper retaining corner sits higher against the
+  // trees. Keep the low guard, both stair flights and the fork fixed.
+  // Ease the estimated lift out before the existing high point.
+  const top=(v:number)=>10.57+.73*(1-smooth((v-1.37)/7.19))+
+    .77*smooth((v-2.74)/5.82)-3.18*smooth((v-8)/7.5)
   const seat=(u:number,v:number)=>{
     const low=8.72+.405*Math.max(0,u-1.36)
     const h=top(v)-(top(v)-Math.min(top(v),low))*smooth((v<1.37?1:1-(v-1.37)/3.12))*clamp((u-head(v))/2.17)
