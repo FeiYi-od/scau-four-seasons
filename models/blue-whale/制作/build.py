@@ -145,9 +145,9 @@ def project(img,target,origin,right,up,cols=28,rows=16,override=None,parent=None
 # Side battery case and the swept return into the floor.
 pod=loft('Whale fairing',[
  (.147,-.105,.098,.067),(.151,-.102,.121,.087),(.160,-.105,.136,.106),
- (.176,-.109,.143,.139),(.197,-.127,.147,.168),(.226,-.147,.149,.192),(.253,-.159,.15,.206),
- (.266,-.166,.15,.208),(.277,-.184,.149,.205),(.309,-.225,.149,.198),
- (.345,-.260,.15,.191),(.383,-.293,.153,.191),(.414,-.295,.155,.197),
+ (.176,-.114,.143,.134),(.197,-.140,.147,.155),(.226,-.188,.149,.151),(.253,-.226,.15,.139),
+ (.266,-.240,.15,.134),(.277,-.247,.149,.142),(.309,-.262,.149,.161),
+ (.345,-.273,.15,.177),(.383,-.293,.153,.191),(.414,-.295,.155,.197),
  (.462,-.292,.156,.2),(.568,-.287,.156,.2),(.603,-.286,.155,.197),
  (.621,-.286,.154,.195),(.634,-.286,.149,.191),(.641,-.286,.142,.185),(.646,-.286,.132,.18)],aqua,.371,tilt=-.045)
 # Clearance arches cut into the inboard side of the moulding.
@@ -156,10 +156,15 @@ for v in pod.data.vertices:
     if z<.418 and y<-.24:
         v.co.y=max(y,-.52934+sqrt(max(0,.226**2-(z-.19)**2)))
 pod.data.update()
-loft('Inner leg moulding',[(.246,-.035,.122,.077),(.264,-.045,.143,.09),(.276,-.048,.143,.086),(.30,-.07,.14,.075),(.338,-.087,.133,.062),(.395,-.102,.13,.058),(.489,-.117,.135,.066),(.596,-.128,.135,.075),(.635,-.158,.128,.092),(.643,-.17,.119,.096)],ink,.514)
+# A continuous kick panel below the seat frees the heel on either side.
+loft('Inner leg moulding',[
+ (.236,-.118,.131,.051),(.252,-.133,.143,.06),(.259,-.140,.143,.059),
+ (.269,-.146,.143,.056),(.282,-.148,.142,.054),(.305,-.146,.14,.054),
+ (.338,-.141,.133,.058),(.395,-.134,.13,.058),(.489,-.124,.135,.066),
+ (.596,-.128,.135,.075),(.635,-.158,.128,.092),(.643,-.17,.119,.096)],ink,.514)
 for a in (-1,1):
     project('WhaleLogo',pod,(a*.145,-.247,.565),(0,a*.233,-a*.009),(0,.002,.056))
-    project('WhaleBreach',pod,(a*.148,-.246,.409),(0,a*.275,-a*.087),(0,.056,.151),60,42)
+    project('WhaleBreach',pod,(a*.148,-.257,.409),(0,a*.275,-a*.087),(0,.056,.151),60,42)
 
 loft('Seat pan',[(.632,-.287,.139,.187),(.643,-.287,.149,.191),(.658,-.29,.152,.194),(.677,-.29,.144,.189)],piping,.535,tilt=-.089,narrow=.075)
 seat=loft('Saddle',[(.646,-.288,.143,.19),(.653,-.289,.152,.201),(.667,-.292,.161,.209),(.694,-.295,.164,.214),(.723,-.295,.162,.211),(.743,-.295,.156,.204),(.755,-.294,.148,.189),(.764,-.291,.132,.174),(.771,-.29,.110,.144),(.775,-.29,.082,.114),(.777,-.29,.057,.078),(.7774,-.29,.024,.035)],leather,.666,tilt=-.086,narrow=.128)
@@ -204,26 +209,58 @@ for dz in (-.008,.008):
         x=j*.003
         rod('Tail optic',(x,-.53095,.575+dz),(x,-.53095,.581+dz),.00042,tail,k=6)
 for a in (-1,1):stud('Tail anchor',(a*.105,-.512,.574),(0,-1,0),r=.004)
-# Sections follow the changing deck normal, in millimetres in the real assembly.
-profile=[(-.072,.248,0,.145,.079),(.025,.254,0,.15,.084),(.103,.254,0,.158,.082),(.179,.254,0,.156,.081),(.218,.257,.138,.152,.081),(.247,.267,.49,.15,.081),(.267,.289,.973,.149,.083),(.277,.323,1.415,.147,.086),(.279,.371,1.589,.146,.093),(.275,.426,1.674,.145,.104),(.267,.49,1.709,.146,.116),(.255,.564,1.817,.151,.13),(.232,.629,2.016,.164,.142),(.193,.686,2.226,.171,.167),(.145,.747,2.3,.17,.182),(.129,.775,2.18,.162,.217),(.124,.793,2.0,.159,.251),(.123,.807,1.89,.155,.265),(.127,.821,1.784,.151,.27),(.135,.837,1.67,.144,.258),(.152,.852,1.59,.128,.226),(.181,.858,1.57,.105,.169)]
+# A section connects the inner footwell to the outer shell in millimetres.
+# Their separate profiles keep the swept heel of the shield full and round
+# while the recessed wheel well clears the rotating mudguard and fork crown.
+# inner Y,Z   outer Y,Z   half-width   central recess depth, half-width
+profile=[
+    (-128,254,-128,169,145, 0,120),
+    (-46,254, -46,169,149, 0,120),
+    ( 25,254,  25,170,150, 0,120),
+    (103,254, 103,172,158, 0,120),
+    (180,254, 164,172,157, 0,120),
+    (209,254, 211,174,155, 0,120),
+    (221,256, 248,179,153, 0,120),
+    (228,260, 278,190,152, 1,120),
+    (232,269, 299,210,151, 3,120),
+    (234,284, 313,238,150, 8,120),
+    (236,305, 324,271,149,13,120),
+    (238,326, 333,304,148,17,120),
+    (239,351, 341,335,147,19,120),
+    (238,379, 348,365,146,18,135),
+    (237,408, 354,393,145,24,139),
+    (235,437, 360,421,145,32,140),
+    (232,465, 365,451,146,36,138),
+    (229,492, 370,476,147,36,123),
+    (226,519, 376,500,148,28,108),
+    (220,550, 380,532,151, 8, 96),
+    (213,582, 381,570,155, 0, 96),
+    (203,612, 380,610,161, 0, 96),
+    (189,644, 377,652,166, 0, 96),
+    (172,679, 374,692,170, 0, 96),
+    (151,718, 371,731,172, 0, 96),
+    (135,748, 370,758,170, 0, 96),
+    (126,774, 369,783,164, 0, 96),
+    (123,793, 368,798,159, 0, 96),
+    (123,807, 366,811,155, 0, 96),
+    (127,821, 364,822,151, 0, 96),
+    (135,837, 357,837,144, 0, 96),
+    (152,852, 342,852,128, 0, 96),
+    (181,858, 321,858,105, 0, 96),
+]
 def deck(n,mat,z0,z1,wide):
     rings=[]
-    for y,z,t,w,d in profile:
-        # Blend to a mostly vertical head tube with a rounded front cap.
-        v=[]
+    for y,z,outer,height,w,depth,reach in profile:
+        section=[]
         for i in range(144):
             a,b=oval(i*tau/144,.30)
-            offset=(z0+(z1-z0)*(1+b)*.5)*d
-            outer=y+offset*sin(t);height=z-offset*cos(t)
-            if height < .48:
-                outer=min(outer,.297+max(0,height-.323)*.434)
-            if z>=.49:
-                far=.381-max(0,z-.565)*.061
-                if z>.82:far-=.042*((z-.82)/.038)**2
-                outer=y+offset/d*(far-y)
-                height=z-offset*cos(t)*max(0,1-(z-.49)*4.12)
-            v.append((a*(w+wide),outer,height))
-        rings.append(v)
+            x=a*(w+1000*wide)
+            t=z0+(z1-z0)*(1+b)*.5
+            # Sink the wheel well only on the forward face of the moulding.
+            inset=depth*(1-min(1,abs(x)/reach)**4)**2
+            section.append((x*.001,(y+t*(outer-y)-inset*t*t)*.001,
+                            (z+t*(height-z))*.001))
+        rings.append(section)
     return skin(n,rings,mat)
 deck('Lower hull',aqua,.069,1,0)
 deck('Floor gasket',tide,.051,.145,.0007)
@@ -232,9 +269,18 @@ floor=deck('Treadboard',ink,-.034,.08,-.002)
 for y,h in ((.072,.151),(.167,.228)):
     project('DeckMark',floor,(0,y,.259),(0,-.048,0),(h,0,0),10,32)
 for a in (-1,1):
-    for y in (.037,.205):stud('Deck bolt',(a*.127,y,.257),(0,0,1),black,r=.0058)
+    for y in (.037,.192):stud('Deck bolt',(a*.127,y,.257),(0,0,1),black,r=.0058)
 project('Tag',floor,(0,.26,.477),(.043,0,0),(0,-.012,.079))
 
+
+# The turning fork ends at the lower race inside a fixed head tube.
+axis=Vector(steer['axis']).normalized()
+def race(h):
+    return steer.location+axis*h
+rod('Steerer spindle',race(.070),race(.139),.0225,chrome,steer,48,.001)
+rod('Lower dust seal',race(.079),race(.091),.041,grip,frame,64,.002)
+rod('Bearing race',race(.089),race(.098),.043,black,frame,64,.0015)
+rod('Lower neck',race(.097),race(.164),.045,aqua,frame,64,.0045)
 
 # Basket-mounted projector and under-side bracket, cool-white perimeter and main lens.
 box('Lamp bridge',(0,.479,.555),(.111,.206,.034),iron,.014)
@@ -276,7 +322,7 @@ q=Vector((0,.823,.568)).normalized()
 project('Console',cover,c,(.085,0,0),q*.126,40,60,bias=.0013)
 screen=project('DashFace',cover,c+q*.020,(.061,0,0),q*.035,32,18,lcd,bias=.00195)
 for side in (-1,1):
-    project('NameTab',bpy.data.objects['Lower hull'],(side*.147,.344,.563),(0,side*.027,0),(0,-.028,.082),12,24)
+    project('NameTab',bpy.data.objects['Lower hull'],(side*.147,.315,.551),(0,side*.027,0),(0,-.028,.082),12,24)
 for a in (-1,1):
     def axis(x):return (a*x,.224-(x-.198)*.16,1.018-(x-.198)*.043)
     def griprod(n,x,y,r,m,parent=steer,k=44,edge=.001):
@@ -332,7 +378,7 @@ def marker(n,pos,par):
     o=empty(n,pos,par);o.empty_display_type='SPHERE';o.empty_display_size=.009
 marker('PalmL',(-.268,.213,1.015),steer);marker('PalmR',(.268,.213,1.015),steer)
 marker('Sit',(0,-.28,.776),frame);marker('Beam',(0,.755,.545),frame)
-for i in (-1,1): marker('SoleL' if i<0 else 'SoleR',(i*.078,.115,.258),frame)
+for i in (-1,1): marker('SoleL' if i<0 else 'SoleR',(i*.078,.060,.258),frame)
 bpy.context.view_layer.update()
 if 'partial' not in sys.argv:
     bpy.ops.object.select_all(action='DESELECT')

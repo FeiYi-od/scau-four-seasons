@@ -49,7 +49,7 @@ OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN
 THE SOFTWARE.
 
 蓝鲸号模型、涂装复建脚本和实录铃声片段 © 2026 FeiYi-od，GPL-3.0-only。
-https://github.com/FeiYi-od/scau-four-seasons/tree/blue-whale-v1.0.0/models/blue-whale
+https://github.com/FeiYi-od/scau-four-seasons/tree/blue-whale-v1.1.0/models/blue-whale
 骑手沿用五山项目的人物。身体基础网格来自 Mint（CC0），头部基础拓扑来自 MakeHuman Community（CC0）。
 https://github.com/KevinYoung-Kw/scau-wushan/blob/062da711/engine/art/atelier/NOTICE.md
 https://creativecommons.org/publicdomain/zero/1.0/

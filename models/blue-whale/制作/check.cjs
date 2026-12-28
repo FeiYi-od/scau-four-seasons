@@ -1,6 +1,38 @@
 // SPDX-License-Identifier: MIT
 const {chromium}=require('playwright'),path=require('node:path'),{pathToFileURL}=require('node:url')
 const assert=require('node:assert/strict')
+// Optionally send the visible, posed rider to Blender for a surface overlap test.
+// getVertexPosition applies skinning. The inverse bike matrix removes course motion.
+async function captureLegs(page) {
+  return page.evaluate(() => {
+    const {actor,bike,rig,motion}=qa
+    rig.updateMatrixWorld(true)
+    const inv=bike.matrixWorld.clone().invert()
+    const v=bike.position.clone()
+    const meshes=[]
+    actor.root.traverseVisible(o=>{
+      if(!o.isMesh || !o.geometry.attributes.position)return
+      o.skeleton?.update()
+      const {attributes,index}=o.geometry
+      const n=attributes.position.count
+      const xyz=[]
+      for(let i=0;i<n;i++){
+        o.getVertexPosition(i,v).applyMatrix4(o.matrixWorld).applyMatrix4(inv)
+        xyz.push([v.x,-v.z,v.y]) // glTF Y-up to Blender Z-up
+      }
+      const faces=[]
+      for(let i=0;i<(index?.count??n);i+=3){
+        const face=[i,i+1,i+2].map(k=>index?index.getX(k):k)
+        if(face.some(k=>xyz[k][2]<.45))faces.push(face)
+      }
+      if(faces.length)meshes.push({name:o.name,xyz,faces})
+    })
+    return {speed:motion.speed,meshes}
+  })
+}
+
+const fit=process.argv.includes('--fit')
+const poses=[]
 ;(async()=>{
  const chrome=await chromium.launch({headless:true,channel:process.env.CHROME_CHANNEL||'chrome',args:['--enable-gpu','--mute-audio','--enable-webgl','--ignore-gpu-blocklist','--enable-unsafe-swiftshader']})
  try {
@@ -62,8 +94,14 @@ const assert=require('node:assert/strict')
  assert((await status()).lit)
  await click('trill')
  await p.waitForFunction(()=>qa.read().notes===3&&qa.read().sound==='running')
- await p.keyboard.down('w');await p.keyboard.down('d')
- await p.waitForFunction(()=>qa.motion.speed>=25/3.6-1e-4)
+ if(fit)poses.push(await captureLegs(p))
+ await p.keyboard.down('w')
+ if(fit){
+   await p.waitForFunction(()=>qa.motion.speed>=25/3.6-1e-4)
+   poses.push(await captureLegs(p))
+ }
+ await p.keyboard.down('d')
+ await p.waitForFunction(()=>qa.motion.speed>=25/3.6-1e-4&&qa.motion.yaw>0)
  await p.keyboard.up('d');await key('h');await key('e')
  const s=await p.evaluate(()=>({...qa.read(),speed:qa.motion.speed,yaw:qa.motion.yaw}))
  assert(s.yaw>0&&s.power&&s.strap&&s.speed<=25/3.6)
@@ -83,4 +121,10 @@ const assert=require('node:assert/strict')
  assert.notEqual(start,end);assert.deepEqual(errors,[])
  console.log('OK • dashboard zoom, click helmet, night interlock, bell triple, speed cap, steering, movement locks, auto daylight, braking, mobile touch, random plate',start,end)
  } finally {await chrome.close()}
+ if(fit){
+   require('node:child_process').execFileSync(process.env.BLENDER||'blender',[
+     '--factory-startup','-b',path.join(__dirname,'../蓝鲸号.blend'),
+     '--disable-autoexec','--python-exit-code','1','-P',path.join(__dirname,'check_steering.py'),'--','--fit'
+   ],{input:JSON.stringify(poses),stdio:['pipe','inherit','inherit'],windowsHide:true})
+ }
 })().catch(e=>{console.error(e);process.exitCode=1})

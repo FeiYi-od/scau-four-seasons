@@ -400,7 +400,8 @@ def _swing(mats,frame):
     g.rod((-.091,-.236,.215),(.091,-.236,.215),.018,'alloy',20)
     # Low-profile enclosed drive case on the right. Side cover screw heads
     # remain accessible from outboard of the suspension.
-    a,b = REAR+X*.068,CRANK+X*.068
+    # The drive cover rises to the crank, with its top below the footwell.
+    a,b = REAR+X*.068,CRANK+X*.068-Z*.016
     v = (b-a).normalized()
     g.box((a+b)*.5-.002*Z,((b-a).length+.088,.091,.021),
           'trim',.044,.0045,v,X.cross(v),6)
