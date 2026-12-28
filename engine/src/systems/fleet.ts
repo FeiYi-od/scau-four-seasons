@@ -24,12 +24,14 @@ export class VehicleIndex{
   }
   // Once, during construction only. A fitted survey bay is still
   // parked. Keep its pose independent of the immutable source entity.
-  fitBay(id:string,q:Quat,pitch:number){
-    const row=this.table.get(id)
-    if(!row||row.bay)throw Error('Invalid initial parking '+id)
+  fitBay(e:Entity,q:Quat,pitch:number){
+    const row=this.table.get(e.id)
+    if(!row||row.bay)throw Error('Invalid initial parking '+e.id)
+    // Nearby interactions must use the same fitted approach as World.defs.
+    row.e=e
     row.bay=[...row.p];row.bayPitch=pitch
     row.initial=[...q]
-    this.displaced.delete(id)
+    this.displaced.delete(e.id)
   }
   fittedBay(id:string){
     const row=this.table.get(id)

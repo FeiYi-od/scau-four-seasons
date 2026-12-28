@@ -272,7 +272,11 @@ export class World{
         foot[1]=yf+front*Math.sin(pitch)
         const p=vehicleBody(foot,ride,yaw,pitch)
         const live:Entity={...e,p,ride:{...ride,parkPitch:pitch,access:{...access,trail,entry:trail[trail.length-1]}}}
-        this.physics.warp(e.id,p,vehicleQ(yaw,pitch))
+        // This is the installed parking pose. Subsequent warps and saves
+        // are compared with it, including a return to the original stall.
+        const q=vehicleQ(yaw,pitch)
+        this.physics.warp(e.id,p,q)
+        this.physics.fleet.fitBay(live,q,pitch)
         this.rides[i]=live
         this.defs.set(e.id,live)
       }

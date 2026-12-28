@@ -4,6 +4,7 @@ import {wsp as engineeringWsp} from '../../content/hs2Engineering'
 import {avenueWsp} from '../../content/huashanSetback'
 import {yardGlass} from '../../content/xiyuanYard'
 import {sportsWsp} from '../huashanSportsView'
+import {capZhumingTurf} from './zhuming'
 import type {Fragment} from '../pageGeometry'
 
 // One terminal pass for the client, offline geometry reads and scene bakes.
@@ -14,7 +15,10 @@ export function gradeFragment(west:WestGrade|undefined,part:Fragment,band:number
   if(!west)return
   const [,x,y,z,q,material]=part
   if(ink instanceof Uint8Array){
-    if(material===0)west.drape(p,ink,x,y,z,q,band)
+    if(material===0){
+      west.drape(p,ink,x,y,z,q,band)
+      capZhumingTurf(p)
+    }
     if(material===1)yardGlass(p,ink,x,y,z,q)
   }
   avenueWsp(p,ink,x,y,z,q,material)

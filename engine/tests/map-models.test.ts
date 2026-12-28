@@ -131,6 +131,12 @@ test('district assets / every real GLB and source range resolves through the gam
       [['garden.ridge.soil','gardenland.soil',0,31612],
        ['way.853584769.return','gardenland.stone',0,132],
        ['way.856024876.approach','gardenland.stone',132,84]])
+    // HS-031's fitted forecourt retains 12 platform faces and adds 36
+    // two-triangle panels. The first 12 faces still belong to the main bar.
+    if(asset==='hs031')assert.deepEqual(
+      (page.objects as Source[]).flatMap(o=>o.draw.filter(r=>r.node==='hs031.part-16')
+        .map(r=>[o.id,r.firstFace,r.faces])),
+      [['huashan-hs031.1.13',0,12],['huashan-hs031.3.0',12,84]])
     const glb=await loader.parseAsync(Uint8Array.from(gunzipSync(bytes)).buffer,'')
     registerModel(asset,glb,false)
     glb.scene.position.fromArray(entity.p)
@@ -174,7 +180,7 @@ test('district assets / every real GLB and source range resolves through the gam
   }
   // Shared prototypes are stored once. Each source placement references
   // the full prototype, even when the renderer streams only a subset.
-  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[135,31447,24309,10562654,116605318])
+  assert.deepEqual([anchors.size,objects,instances,uniqueFaces,faces],[135,31447,24309,10562666,116605330])
 })
 test('holes, second wing and independent world',()=>{
   const outline:Parameters<typeof footprintDistance>[0]=[[[[0,0],[10,0],[10,10],[0,10]],[[3,3],[7,3],[7,7],[3,7]]],

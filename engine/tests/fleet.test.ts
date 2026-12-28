@@ -10,7 +10,7 @@ import type {Vec} from '../src/content/schema'
 import {World} from '../src/kernel/world'
 import {ready} from '../src/kernel/physics'
 import {dist,look,plane,vadd} from '../src/kernel/math'
-import {toVehicle,vehicleFoot,vehicleQ} from '../src/systems/riding'
+import {toVehicle,vehicleClearance,vehicleFoot,vehicleQ} from '../src/systems/riding'
 import {surfaceFor} from '../src/content/surface'
 import {matchesPlace,placeMatcher} from '../src/content/places'
 import {personalFleet} from '../src/ui/vehicles'
@@ -118,6 +118,60 @@ test('parking / real entities expose the upstream unit, authored slope, asset an
       assert.equal(copy.rides.length,w.rides.length)
     }finally{copy.dispose()}
   }finally{w.dispose()}
+})
+
+test('parking / Teaching II cars start in their fitted stalls and a saved move stays independent',()=>{
+  const street=JSON.parse(readFileSync('content/vehicles/street-parked.json','utf8')).units as
+    {id:string;asset:string;p:Vec;yaw:number;pitch:number}[]
+  const w=new World(def),copy=new World(def)
+  try{
+    const p=w.physics,fresh=w.save(),initial=new Set(p.fleet.displaced)
+    for(const asset of ['wagon','fastback','hatch','sedan']){
+      const id='fleet.street.teaching-'+asset,u=street.find(row=>row.id===id)!
+      const source=def.entities.find(e=>e.id===id)!,e=w.defs.get(id)!,r=e.ride!,v=w.state.vehicles[id]
+      assert.equal(u.asset,asset)
+      assert.equal(e.view?.asset,asset)
+      assert.equal(source.ride!.parkPitch,u.pitch)
+      assert(dist(vehicleFoot(source.p,source.ride!,u.yaw,u.pitch),u.p)<.001,id)
+      assert.equal(v.yaw,u.yaw)
+      assert.equal(v.pitch,r.parkPitch)
+      assert.deepEqual(p.fleet.fittedBay(id),{p:w.position(id),pitch:v.pitch})
+      assert(!initial.has(id),id)
+      assert(p.fleet.near(e.p,.01).includes(e),id)
+      const foot=vehicleFoot(w.position(id),r,v.yaw,v.pitch)
+      assert(plane(foot,u.p)<.001,id)
+      p.ensure(foot)
+      assert.equal(vehicleClearance(p,e,foot,v.yaw,v.pitch),null,id)
+      for(const hub of [r.frontHub!,r.rearHub!]){
+        const errors=[-.5,.5].map(side=>{
+          const tyre=vadd(foot,toVehicle([side*r.cabin!.track,0,hub[2]],v.yaw,v.pitch))
+          const hit=p.support(tyre,.08,.12,[id])
+          assert(hit&&hit.id.startsWith('surface.ground.'),id)
+          return tyre[1]-hit.y
+        })
+        assert(errors.every(d=>Math.abs(d)<.016),id)
+        assert(Math.abs(errors[0]+errors[1])<.0002,id)
+      }
+      // A changed position survives load. Returning to the fitted stall
+      // clears just this car without affecting independently moved bikes.
+      p.warp(id,vadd(e.p,[0,0,1]),vehicleQ(v.yaw,v.pitch))
+      const moved=w.save()
+      assert.equal(copy.resume(moved),'exact')
+      assert.deepEqual(copy.physics.fleet.displaced,new Set([...initial,id]))
+      assert.deepEqual(copy.position(id),moved.objects[id].p)
+      assert.deepEqual(copy.state.vehicles[id],moved.state.vehicles[id])
+      p.warp(id,e.p,vehicleQ(v.yaw,v.pitch))
+      assert.deepEqual(p.fleet.displaced,initial)
+    }
+    assert.equal(copy.resume(fresh),'exact')
+    assert.deepEqual(copy.physics.fleet.displaced,initial)
+    const restored=copy.save()
+    assert.deepEqual(restored.state.vehicles,fresh.state.vehicles)
+    for(const {id} of copy.rides){
+      assert.deepEqual(restored.objects[id].p,fresh.objects[id].p,id)
+      assert.deepEqual(restored.objects[id].q,fresh.objects[id].q,id)
+    }
+  }finally{w.dispose();copy.dispose()}
 })
 
 test('parking / explicit mobile number can ping, summon and replay without moving its neighbour',()=>{

@@ -15,7 +15,7 @@ const walk:XZ[]=[
 ]
 export function sevenApproach(s:SurfaceData){
   const g=s.roads
-  if(!g?.walk)return
+  if(!g)return
   const spur=g.meta.roads.find(r=>r[0]==='hs.link.d07.2')
   const street=g.meta.roads.find(r=>r[0]==='852603770.0')
   if(!street||!spur||spur[4].join('/')!=='-1094.5101,-249.4055/-1093.018,-257.508')return
@@ -27,6 +27,10 @@ export function sevenApproach(s:SurfaceData){
   const anchor:XZ=[-1082.30405,-244.685175]
   street[4].splice(i+1,0,anchor)
   spur[4]=[anchor,...walk]
+
+  // The court and the replacement flight also exist without relief.
+  // Only the extra walking cells and their portals belong to that layer.
+  if(!g.walk)return
 
   // Grid centres near the cheeks straddle two support levels. Sample
   // each cell on the path and close the sides of the flight. The grid
