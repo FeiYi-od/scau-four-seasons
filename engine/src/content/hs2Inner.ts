@@ -403,16 +403,22 @@ export function pavement(s:SurfaceData,x:number,z:number){
 
 // Way 346, 347 and 348 already carry the upper stair flights. Join
 // their first tread, retaining the remaining flight and the south path.
-// The other four links end immediately before the existing entry pages.
-type Link={start:Pair;end:Pair;half:number;top:number;side:1|-1}
+// At No. 5 the landings end 6–46 cm short of the oblique first risers.
+// Use the stone edges from 9d423765a82afe1c/0/115 and
+// 77693629f25a82ee/17/39, /45/101 (entries 5, 4, 3 of 693341426).
+type Link={start:Pair;end:Pair;half:number;top:number;side:1|-1;tread?:[Pair,Pair]}
 const links:Link[]=[
   {start:[-1285.82,-246.87],end:[-1281,-238],half:1.32,top:.882,side:1},
-  {start:[-1273.6,-255.26],end:[-1269.82,-249.82],half:1.06,top:1.565,side:1},
-  {start:[-1251,-267.97],end:[-1248.45,-262.26],half:1.06,top:1.586,side:1},
-  {start:[-1231.7,-276.62],end:[-1228.65,-269.8],half:1.06,top:1.765,side:1},
+  {start:[-1273.6,-255.26],end:[-1269.82,-249.82],half:1.06,top:1.565,side:1,
+    tread:[[-1270.676,-248.94],[-1268.665,-250.251]]},
+  {start:[-1251,-267.97],end:[-1248.45,-262.26],half:1.06,top:1.586,side:1,
+    tread:[[-1249.404,-261.479],[-1247.268,-262.573]]},
+  {start:[-1231.7,-276.62],end:[-1228.65,-269.8],half:1.06,top:1.765,side:1,
+    tread:[[-1229.747,-269.241],[-1227.424,-269.845]]},
   {start:[-1211.22,-284.72],end:[-1208.84,-276.65],half:1.34,top:1.078,side:1},
   {start:[-1131.31,-285.79],end:[-1130.90,-278.39],half:1.27,top:1.649,side:1},
-  {start:[-1109.6,-283.96],end:[-1109.69,-277.14],half:1.03,top:1.714,side:1},
+  {start:[-1109.6,-283.96],end:[-1109.69,-277.14],half:1.03,top:1.714,side:1,
+    tread:[[-1110.91,-277.03],[-1108.54,-276.69]]},
   {start:[-1242.8332,-271.6284],end:[-1256.8,-289.5],half:1.64,top:-1.954,side:-1},
   {start:[-1170,-290.17],end:[-1169.5,-316.91],half:1.75,top:-2.811,side:-1}
 ]
@@ -439,7 +445,7 @@ function flight(link:Link){
   const at=(l:number,d:number,y:number):P=>[x+u*l+v*d,y,z+v*l-u*d]
   const h=(l:number)=>mix(low,top,sat((l-foot)/(crest-foot)))
   const ends=[at(left,-outer,low)[0],at(right,outer,low)[0]]
-  return {x,z,u,v,low,top,half,side,outer,edge,start,at,length,n,step,foot,crest,h,
+  return {x,z,u,v,low,top,half,side,outer,edge,start,at,length,n,step,foot,crest,h,tread:link.tread,
     min:Math.min(...ends),max:Math.max(...ends)}
 }
 const flights=links.map(flight)
@@ -452,6 +458,11 @@ function stepBed(x:number,z:number,y:number){
     y+=w*Math.min(0,f.h(l)-.237-y)
   }
   return y
+}
+// The architecture contact pages store these stone corners in cm.
+function treadPoint(g:Batch,[x,z]:Pair,top:number):P{
+  const snap=(v:number)=>g.m?v:-Math.round(-v*100)/100
+  return [snap(x),top,snap(z)]
 }
 function stairs(g:Batch,f:ReturnType<typeof flight>){
   const {at,low,top,n,foot,crest,step,half,length,side,outer}=f
@@ -493,10 +504,8 @@ function stairs(g:Batch,f:ReturnType<typeof flight>){
     }
   }
   const cap=at(length,-half,top),end=at(length,half,top)
-  if(f.x===-1109.6){
-    // The signed centre of No. 7's landing ends 26 cm before the
-    // oblique first tread. Continue beneath its 136 mm riser.
-    const a:P=[-1110.91,top,-277.03],b:P=[-1108.54,top,-276.69]
+  if(f.tread){
+    const [a,b]=f.tread.map(p=>treadPoint(g,p,top))
     g.floor(cap,end,b,a,0xd9d7ce,110)
     g.face(cap,a,up(a,-1.16),up(cap,-1.16),0xbda894,106)
     g.face(b,end,up(end,-1.16),up(b,-1.16),0xbda894,106)
@@ -980,7 +989,19 @@ function bank(s:SurfaceData,g:Batch,x:number,b:number){
       return [u,mix(y+.078,Math.max(y+.046,s.height(u,a)+.066),ease(d*3)),a]
     }
     const stone=(d:number,t=0):P=>[u,mix(soil(1)[1]-.085,crest,d),wall+t+.084*d]
-    const bed=(d:number):P=>[u,mix(crest+.186,h+.036,d),mix(wall+.205,back,d)]
+    const bed=(d:number):P=>{
+      const p:P=[u,mix(crest+.186,h+.036,d),mix(wall+.205,back,d)]
+      // The 256 mm strip east of entry 4 crossed the last 12 cm of
+      // the landing. Share both ends of the splayed stone edge and
+      // turn the neighbouring row with it to keep the turf unfolded.
+      const stair=flights[2]
+      if(Math.abs(u+1247.4)<.001){
+        if(d===2/3)return stair.at(stair.length,stair.half,stair.top)
+        if(d===5/6)return treadPoint(g,stair.tread![1],stair.top)
+      }
+      if(Math.abs(u+1247.144)<.001&&d===5/6)p[2]=treadPoint(g,stair.tread![1],stair.top)[2]
+      return p
+    }
     return {soil,stone,bed,wall}
   }
   const mid=.5*(x+b)
