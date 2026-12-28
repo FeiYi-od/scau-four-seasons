@@ -1,25 +1,30 @@
-# 黄河路与粤汉路的近景路面
+# 近景道路与车辆环境反射
 
-纹理来自 Poly Haven 的 [Asphalt 01](https://polyhaven.com/a/asphalt_01)，Charlotte Baglioni 摄影，Dario Barresi 处理。[Poly Haven 资产许可](https://polyhaven.com/license)为 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/)。本演示使用公开下载的 1K 版本，保留现有校园道路、地形、标线和车辆碰撞数据。
+这两项贴图来自 Poly Haven，以 [CC0 1.0](https://creativecommons.org/publicdomain/zero/1.0/) 发布，见 [Poly Haven 资产许可](https://polyhaven.com/license)。选装包已经包含处理后的贴图，游戏运行期间直接读取本地资源。
 
-## 应用范围
+| 包内文件 | 来源 | 处理方式 |
+| --- | --- | --- |
+| `assets/asphalt-01-pbr.webp` | [Asphalt 01](https://polyhaven.com/a/asphalt_01)，Charlotte Baglioni 摄影，Dario Barresi 处理 | 将四张 1K PNG 合为 1024 × 1024 的 WebP 数据贴图 |
+| `assets/park-parking.hdr` | [Park Parking](https://polyhaven.com/a/park_parking)，Andreas Mischok | 1024 × 512 的 Radiance HDR 环境贴图，供车辆近景反射使用 |
 
-原引擎已标为沥青的向上表面，在镜头 24 米以内显示完整近景层，24 到 40 米平滑过渡到原有程序材质。地表采样沿世界坐标固定，以约 2.1 米为基本周期，叠加旋转后的较大尺度以减弱重复感。法线改变光照响应，粗糙度影响反射，接触阴影、修补带和路缘细节沿用原先的计算。图像只在本地读取。将链接参数设为 `surface=0` 可关闭新层，贴图缺失时自动使用原效果。
+[路面着色器](src/roadsPBR.js) 在已有沥青表面按世界坐标采样，基本周期为 2.1 米。24 米内显示完整近景层，24 至 40 米逐渐淡出。纹理的亮度混合漫反射和环境遮蔽，色差表示 OpenGL 切线法线的 X、Y 分量，Alpha 保存粗糙度。纹理采用有损压缩。地形、车道和碰撞数据保持原样。
 
-单张 `assets/asphalt-01-pbr.webp` 为 1024 × 1024 的数据贴图，约 696 KiB。它将漫反射亮度与环境遮蔽混合后存进亮度通道，用色差存储 OpenGL 切线法线 XY 分量，用未预乘的 Alpha 存储粗糙度。色相沿用校园路面。压缩会损失部分细小法线细节。纹理只增加一个采样器，带完整 mip 链时约占 5.33 MiB 显存。材质释放时同步释放贴图。
+[反射模块](src/reflections.js) 用宿主的 HDRLoader 读取环境贴图。需要核对原图时，在 [Park Parking 下载清单](https://api.polyhaven.com/files/park_parking) 中选取 1K HDR，并以包内文件名保存到独立目录。当前文件的 SHA-256 为 `5f9b4c3b59264bfcf3d4b0b31c430cf62519b3840fea6ed206a6ab85d42e9d08`。
 
-## 离线复建
+## 重建路面贴图
 
-游戏运行不需要原始 PNG 或处理工具。要重建贴图，可在新的临时工作目录中使用 Node 24 和 sharp 0.34.5。将 `$src` 设为本包 source 目录的绝对路径。以下文件来自该素材[公开下载列表](https://api.polyhaven.com/files/asphalt_01)。
+以下使用 PowerShell 7、Node.js 24 和 sharp 0.34.5。先将 `$commandRoot` 设为 `engine/optional/command/` 的绝对路径，再进入仓库外的新空目录。原图文件名来自 [Asphalt 01 下载清单](https://api.polyhaven.com/files/asphalt_01)。已有四张原图时，跳过下载循环。
 
 ```powershell
-Set-Content -Encoding utf8 package.json '{"name":"wushan-asphalt-tools","private":true}'
-npm install --ignore-scripts --save-exact --no-audit --no-fund sharp@0.34.5
+npm install --prefix . --ignore-scripts --no-audit --no-fund --no-save sharp@0.34.5
+if ($LASTEXITCODE) { throw 'sharp 安装失败' }
 foreach ($kind in 'diff','ao','nor_gl','rough') {
-  $name = "asphalt_01_${kind}_1k.png"
-  Invoke-WebRequest "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_01/$name" -OutFile $name
+    $name = "asphalt_01_${kind}_1k.png"
+    Invoke-WebRequest "https://dl.polyhaven.org/file/ph-assets/Textures/png/1k/asphalt_01/$name" -OutFile $name
 }
-node "$src/packAsphalt.cjs" ./asphalt-01-pbr.webp
+node "$commandRoot/tools/packAsphalt.cjs" ./asphalt-01-pbr.webp
+if ($LASTEXITCODE) { throw '路面贴图生成失败' }
+Get-FileHash ./asphalt-01-pbr.webp,"$commandRoot/assets/asphalt-01-pbr.webp" -Algorithm SHA256
 ```
 
-脚本校验原图尺寸、输出解码长度和主要通道的相关性，只写入新文件。将结果放到新构建的 assets 目录，由站点或选装包的资源清单提供。
+[转换脚本](tools/packAsphalt.cjs) 从当前目录读取四张 PNG，检查尺寸和解码长度，并计算亮度、法线与粗糙度的相关性。输出文件必须尚不存在。包内 WebP 为 712,266 字节。摘要不一致时先检查原图、sharp 和平台编码库版本，保留当前文件作对照。

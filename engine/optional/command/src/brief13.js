@@ -18,7 +18,8 @@ export function siegeBrief(s,team){
  '<p class="briefGoal">'+(team?'守住本区至少一个目标直到超时，或耗尽蓝方兵力票。':'全校都能调兵，依次稳固金圈目标，最后夺取 I。蓝方票数耗尽或任一区超时即失败。')+'</p>'+
  '<p>争夺会暂停稳固，失守会清零。已稳固的点无法夺回。蓝方每损失 1 人扣 1 票，每突破一区补 '+b.bonus+' 票，最多 '+b.capacity+' 票。</p>'+
  '<details><summary>查看梯队与时限</summary><p>'+(long?'双方首批各 135 人，余部分批进场。':'双方分批进场。')+(b.defence?'红方到各区为止累计最多入场 '+b.defence.join(' / ')+' 人。':'')+
- '提前突破可向下一区结转最多 '+(long?4:3)+' 分钟，总时限不变。</p></details>'+
+ '累计节省时间按 15 秒结转，'+(long?'每区最多 4 分钟。':'第二区最多 3 分钟，第三区起每区最多 '+r.sectorTime/60+' 分钟。')+'常规总时限 '+stages.length*r.sectorTime/60+' 分钟。'+
+ (long?'':'终点到时，蓝方仍在圈内有效争夺、推进或稳固，可加时一次，最多 60 秒。连续 3 秒未能维持即结束。')+'</p></details>'+
  '<p class="briefHelp">左键选部队，右键下令。开战后按 O 看实时全校。<kbd>?</kbd> 操作指南</p>'+
  '<footer><button id="allSectors">全线图　O</button><button id="back">手动部署</button><button class="primary" id="siegeGo">协同开战</button></footer></div>'
 }

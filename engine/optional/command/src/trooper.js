@@ -478,5 +478,3 @@ export function releaseTrooperAssets(){
  cache.clear();colours.clear();serial.fill(0);
  contactGeometry.dispose();flareGeo.dispose();flareMat.dispose()
 }
-
-

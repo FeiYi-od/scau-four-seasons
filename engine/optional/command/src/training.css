@@ -58,4 +58,3 @@
 #game.cinematic #view{cursor:grab}
 #cinemaTip{position:absolute;bottom:16px;left:50%;transform:translateX(-50%);border:1px solid #cfeafa36;border-radius:6px;background:#071720c9;color:#e8faff;font:12px 'Microsoft Yahei';padding:7px 14px;pointer-events:none;animation:tipAway 3s both}
 @keyframes tipAway{0%,70%{opacity:1}100%{opacity:0}}
-

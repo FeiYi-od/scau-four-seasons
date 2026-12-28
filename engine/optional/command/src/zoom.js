@@ -62,7 +62,7 @@ export function frameCampus(g,w,h){
  const scale=Math.min((w-64)/3200,(h-58)/1984)*g.mz;
  if(!(scale>0))return;
  const dx=Math.max(0,1600-(w*.5-25)/scale),dz=Math.max(0,992-(h*.5-22)/scale);
- g.mx=clamp(g.mx,-dx,dx);g.mz0=clamp(g.mz0,-160-dz,-160+dz)
+ g.mx=dx>0?clamp(g.mx,-dx,dx):0;g.mz0=clamp(g.mz0,-160-dz,-160+dz)
 }
 export function createMapZoom(g,isCampus){
  let target,anchor,last,flight;
@@ -103,7 +103,7 @@ export function createMapZoom(g,isCampus){
   if(target===1&&isCampus()&&old>1){
    // Leave both edges visible at minimum scale.
    const w=(1-1/g.mz)/(1-1/old);
-   g.mx*=w;g.mz0=(g.mz0+160)*w-160
+   g.mx=g.mz===1?0:g.mx*w;g.mz0=(g.mz0+160)*w-160
   }else if(anchor){
    const k=1-old/g.mz;
    g.mx=clamp(g.mx+(anchor.x-g.mx)*k,-1598,1598);
@@ -116,4 +116,41 @@ export function createMapZoom(g,isCampus){
  return {request,tick,cancel,frame,get whole(){
   return g.big&&(flight?flight.m===1:g.mz<=1.012&&Math.abs(g.mx)<10&&Math.abs(g.mz0+160)<9)
  }}
+}
+
+// Lifting a finger after pinching must never dispatch an order.
+export function pinchGesture(apply){
+ const fingers=new Map();
+ let multi=false,gap=0;
+ function begin(e){
+  if(e.pointerType!=='touch')return false;
+  fingers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(fingers.size<2)return multi;
+  multi=true;
+  if(fingers.size===2){
+   const [a,b]=fingers.values();
+   gap=Math.hypot(a[0]-b[0],a[1]-b[1])
+  }
+  return true
+ }
+ function move(e){
+  if(!fingers.has(e.pointerId))return false;
+  fingers.set(e.pointerId,[e.clientX,e.clientY]);
+  if(!multi)return false;
+  if(fingers.size===2){
+   const [a,b]=fingers.values(),next=Math.hypot(a[0]-b[0],a[1]-b[1]);
+   if(gap>=12&&next>=12)apply(clamp(gap/next,.35,2.8),(a[0]+b[0])/2,(a[1]+b[1])/2);
+   gap=next
+  }
+  return true
+ }
+ function end(e){
+  if(!fingers.delete(e.pointerId))return false;
+  const used=multi;
+  if(!fingers.size)multi=false;
+  gap=0;
+  return used
+ }
+ function clear(){fingers.clear();multi=false;gap=0}
+ return {begin,move,end,clear}
 }

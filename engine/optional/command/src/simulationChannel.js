@@ -25,7 +25,18 @@ export function simulationChannel({B,bytes,paths,nav,enabled,onFrame,onThread,on
   sent=queue.shift();const op=sent.op;
   const message={gen,id:sent.id,op};
   if(op.kind==='start'&&op.boot)message.op={...op,bytes,paths,nav};
-  timer=setTimeout(()=>fail('模拟线程未响应'),op.kind==='start'?20000:8000);
+  // Do not charge shader compilation, tab suspension or other main-thread
+  // stalls to the worker. Its reply may already be queued behind this timer.
+  const request=sent;
+  let remaining=op.kind==='start'?20000:8000,checked=performance.now();
+  function watch(){
+   if(sent!==request||message.gen!==gen||recovering||!active)return;
+   const now=performance.now();
+   remaining-=Math.min(1000,now-checked);checked=now;
+   if(remaining<=0)return fail('模拟线程未响应');
+   timer=setTimeout(watch,Math.min(1000,Math.max(1,remaining)))
+  }
+  timer=setTimeout(watch,1000);
   sent.when=performance.now();
   try{worker.postMessage(message)}catch(e){fail(e)}
  }
@@ -72,9 +83,10 @@ export function simulationChannel({B,bytes,paths,nav,enabled,onFrame,onThread,on
   const boot=!worker;
   if(boot)try{
    worker=new Worker(assetURL('engine13.worker.js'),{name:'wushan-r13'});
+   const owner=worker;
    worker.onmessage=receive;
-   worker.onerror=e=>{e.preventDefault();fail(e.message||'启动失败')};
-   worker.onmessageerror=()=>fail('传输失败')
+   worker.onerror=e=>{e.preventDefault();if(worker===owner)fail(e.message||'启动失败')};
+   worker.onmessageerror=()=>{if(worker===owner)fail('传输失败')}
   }catch(err){usable=false;console.warn('使用主线程推演',err);return false}
   config=cfg;backup=restore;active=true;onThread('starting');
   add({kind:'start',boot,config,restore});return true

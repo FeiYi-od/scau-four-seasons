@@ -8,7 +8,7 @@ import {saveGame,loadGame,resolveGameMenu} from './save13.js';
 import {simulationChannel} from './simulationChannel.js';
 import {checkpoint,resumeCheckpoint,setAutonomy} from './match13.js';
 import {campaignBrief,campaignEnd} from './campaign13.js';
-import {wheelScale,createMapZoom,frameCampus} from './zoom.js';
+import {wheelScale,createMapZoom,frameCampus,pinchGesture} from './zoom.js';
 import {frontIds,objectiveOpen,focusSector} from './breakthrough.js';
 import './r12.css';
 import {overview} from './overview.js';
@@ -937,12 +937,18 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
  }
  for(let el of [$('view'),$('radar')]){
   let map=el.id==='radar';
+  const pinch=pinchGesture((factor,x,y)=>{
+   if(map&&g.big)zoomMap(factor,x,y);
+   else if(!map)zoomField(factor,x,y)
+  });
+  listen(window,'blur',()=>{pinch.clear();g.drag=null});
   el.oncontextmenu=e=>e.preventDefault();
   el.onpointerdown=e=>{
    audio.unlock();
    if(map&&g.big)mapZoom.cancel();else f.stopZoom();
    el.setPointerCapture(e.pointerId);
-   g.drag={map,x:e.clientX,y:e.clientY,dx:0,dy:0,cx:r.x,cz:r.z,angle:r.angle,pitch:r.tilt,mx:g.mx,mz:g.mz0,
+   if(pinch.begin(e)){g.drag=null;g.pointer=null;g.ghost=null;g.lastPointClick=performance.now();return}
+   g.drag={map,pointer:e.pointerId,x:e.clientX,y:e.clientY,dx:0,dy:0,cx:r.x,cz:r.z,angle:r.angle,pitch:r.tilt,mx:g.mx,mz:g.mz0,
     line:map&&g.big&&g.air<0&&!g.lab&&g.selected.length>1&&(
      e.button===2&&!g.mode||e.button===0&&(g.mode==='move'||g.mode==='push')),
     box:(!map||g.big&&e.shiftKey)&&!g.mode&&e.button===0&&e.pointerType!=='touch'&&!e.altKey,
@@ -950,6 +956,7 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
   };
   el.onpointerleave=()=>{if(g.pointer?.map===map)g.pointer=null};
   el.onpointermove=e=>{
+   if(pinch.move(e)||g.drag&&g.drag.pointer!==e.pointerId)return;
    if(g.mode==='site'&&!g.drag)blueprint(e,map);
    if(aiming())g.pointer={map,x:e.clientX,y:e.clientY};
    const d=g.drag;if(!d)return;d.dx=e.clientX-d.x;d.dy=e.clientY-d.y;
@@ -969,6 +976,8 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
    else {r.flight=-1;r.follow=-1;const a=r.angle,k=r.d/innerHeight;r.x=d.cx+(d.dx*Math.cos(a)+d.dy*Math.sin(a))*k;r.z=d.cz+(-d.dx*Math.sin(a)+d.dy*Math.cos(a))*k}
   };
   el.onpointerup=e=>{
+   if(pinch.end(e)){g.lastPointClick=performance.now();return}
+   if(g.drag&&g.drag.pointer!==e.pointerId)return;
    const d=g.drag;g.drag=null;if(!d)return;
    if(Math.hypot(d.dx,d.dy)<5){if(e.button===0&&g.mode)g.lastPointClick=performance.now();return click(e,map)}
    if(d.line&&d.preview)return issue('line',d.preview,-1,e.shiftKey);
@@ -979,7 +988,10 @@ export function play({view,bytes,nav,paths,config,horizon,session=null}){
     if(ids.length)choose([...new Set(ids)],e.shiftKey&&!map)
    }
   };
-  el.onpointercancel=()=>g.drag=null;
+  el.onpointercancel=el.onlostpointercapture=e=>{
+   pinch.end(e);
+   if(g.drag?.pointer===e.pointerId)g.drag=null
+  };
   el.onwheel=e=>{
    e.preventDefault();
    const m=wheelScale(e);if(m===1||g.drag)return;

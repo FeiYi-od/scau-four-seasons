@@ -310,7 +310,8 @@ export function createHOI(g,api){
    $('plaPhase').textContent=(tickets!=null?'蓝方兵力票 '+tickets+'　':'攻防　')+(b.phase+1)+' / 5';
    $('mTitle').textContent=(t?'防守':'进攻')+'　'+ids.map(i=>'ABCDEFGHI'[i]).join('  /  ')+'　剩 '+Math.floor(seconds/60)+':'+String(seconds%60).padStart(2,'0');
    $('mTitle').textContent+='　'+(g.room?'联机':g.planning?'部署':g.auto?'自动协同':'手动指挥');
-   if(b.carried)$('mTitle').textContent+='　含结转 '+(b.carried%60?b.carried+'秒':b.carried/60+'分');
+   if(b.overtimeAt!=null)$('mTitle').textContent+='　终点加时';
+   else if(b.carried)$('mTitle').textContent+='　含结转 '+(b.carried%60?b.carried+'秒':b.carried/60+'分');
    const progress=ids.filter(i=>!s.zones[i].secured).map(i=>'ABCDEFGHI'[i]+' '+Math.floor(s.zones[i].held||0)+'/'+r.holdTime+'s').join(' · ');
    $('mGoal').textContent='蓝方稳固 '+own+'/'+ids.length+(progress?'　'+progress:'');
    $('mNext').textContent=b.op?'渗透 '+('ABCDEFGHI'[b.op.zone])+' · '+b.op.state+' '+Math.floor(b.op.progress)+'/8 秒':b.alarm>=0?'警报 · '+('ABCDEFGHI'[b.alarm])+' 信标异常':(t&&b.defence?'累计进场 '+b.arrived+'/'+b.defence[b.phase]+' 人　':'已进场 '+b.arrived+' 人　')+(b.queued?b.queued+' 队待补位':b.waiting?'下批约 '+b.next+' 秒':'后备 '+b.reserves+' 人');

@@ -1,37 +1,53 @@
-# R4 步兵地面导航
+# 校园地面导航数据
 
-## 运行边界
+选装包使用同一套校园碰撞、路网和步兵图。[入口](entry.js) 从包内取出三个文件，用 [unpackCampus](src/campusCodec.js) 还原地形和接触面，再交给模拟器。导航只覆盖可行走的地表。屋顶、室内和楼层之间的通路不在这张图中。
 
-全校版的步兵和车辆读取同一份 `campus-all.bin`。旧版湖区仍可使用 `physics.bin` 和 `infantry.bin`。步兵在可通行的地表上使用离线生成的多边形图，车辆继续按车宽、路面和坡度使用原有网格。这里只计算地表一层，未开放屋顶、楼内或楼层之间的道路。破坏墙体不会自动改变建筑内部的禁行格。
+| 文件 | 记录内容 | 当前数据 |
+| --- | --- | --- |
+| `assets/campus.dat` | 经过无损编码的校园采样，作为本次复建输入 | 3,201 × 1,985 个格点，1,623,997 个接触三角面 |
+| `assets/path.bin` | 由原始通行栅格生成的分层路网 | 7,032,368 字节 |
+| `assets/foot-campus.bin` | 步兵候选节点及邻接表 | 4,207,020 字节，100,252 个节点，650,730 条有向连接 |
+| [walkWalls.js](src/walkWalls.js) | 依据原始接触面修正步行栅格的格点索引 | 2,454 项 |
+| [walkLinks.js](src/walkLinks.js) | 按修正后的栅格复核，停用的候选边偏移 | 1,640 项 |
 
-`bakeInfantry.mjs` 按地形原来的对角线生成可走三角形，交给 Recast 划分多边形。游戏导出多边形中心点、必要的共享边通道和稀疏补点。补点用于较大的空地及体素腐蚀后消失的窄路。所有连接都需通过通行半径、坡度、地形网格超覆盖以及三条近地碰撞线段的检查。数据按水平 2 厘米精度量化。浏览器和 Node 服务端共用同一实现，运行时不加载 Recast、Detour 或额外的 WASM。
+数据来源和署名见 [NOTICE.md](NOTICE.md)。下面的工具以当前选装包内的 `campus.dat` 为起点。整校模型装配、原始碰撞采样和俯视图制作不在这组命令中。
 
-全校地图的 X 轴为 −1600 到 1600 米，Z 轴为 −1152 到 832 米。烘焙时分成 8 × 5 个区块，标准边长 400 米。每个区块向四周额外读取 12 米，按多边形中心所在区块确定归属。分界线与狭窄坡道补点后，再用原场景的碰撞检查跨区连接。启林的两处窄桥还按原版 `roads.meta.crossings` 的 694564812、896046315 两条桥面中线采样，避免把对角方向的过桥路线误删。桥面候选点和连线仍需通过相同的碰撞检查。
+## 生成顺序
 
-本次生成的 `foot-campus.bin` 为 4,207,020 字节，包含 100,252 个节点、325,365 条双向连接和 11,773 个邻近遮挡物的候选点。V2 对坐标、节点编号和邻接表使用 32 位无符号整数。区块内的 Recast 编号各自独立。运行时可同时识别旧版 V1 文件的 16 位存储格式。
+1. [路网工具](tools/bakePaths.cjs) 解码原始地形，用 [campusRoute.js](src/campusRoute.js) 计算 40、140、165 厘米三个通行阈值的分层路网。
+2. [步兵图工具](tools/bakeInfantry.mjs) 使用原始步行栅格。按 400 米划分 8 × 5 个区块，边缘额外采样 12 米。Recast 生成多边形中心与公共边通道，脚本补充窄路、区块边界和两处桥面上的候选连接。水平坐标精度为 2 厘米，V2 图使用 32 位节点索引。每条连接都要经过地表和近地射线检查。
+3. [墙面工具](tools/bakeWalkWalls.cjs) 从原始碰撞数据提取穿墙格点。[步行遮罩](src/walkMask.js) 对匹配的地图应用这些修正。
+4. [候选边工具](tools/bakeWalkLinks.cjs) 用修正后的地表复核步兵图。它通过 [physical.js](src/physical.js) 读取源码树中的 `src/walkWalls.js`，以及输入目录内的三个二进制文件。先核对墙面表和路网，再检查候选边。
 
-`installInfantry(P, bytes)` 检查数据格式、内容校验值、地图边界及离散地面样本。校验失败时原网格仍然可用。运行时的步兵路径先连到附近图节点，按距离、靠近静态遮挡物和本方拥堵代价搜索，再对合并后的路径逐段复查。11 米内符合通行条件且无拥堵的短途可直接走。超过 300 米的路线还会参考主连通区东南侧地标到各节点的实际图距离，减少沿河绕行时对直线距离的依赖。搜索设有访问节点数上限，路线不保证最短。出现断路或超出单次搜索预算时，队列会另计一次网格搜索。两种方法都未找到路时保持原地。
+## 用当前地图复建
 
-`P.footCover` 在组队目的地附近选择可直接到达、邻近竖向实体的候选点。未指定观察方向时，仅表示附近有实体，无法保证该点挡住所有来向。没有合适位置会返回空值。场景内的修补带和井盖均为装饰，不改变通行判定。
-
-## 复建
-
-测试使用 Node 24。离线烘焙采用 [Isaac Mason 的 recast-navigation-js](https://github.com/isaac-mason/recast-navigation-js) 0.44.0，[npm 发行包](https://www.npmjs.com/package/recast-navigation/v/0.44.0) 及其同版本 core、generators、wasm 使用 MIT 许可。底层 [Recast Navigation](https://github.com/recastnavigation/recastnavigation/blob/main/License.txt) 使用 zlib 许可。烘焙配置采用 [rcConfig 的参数单位](https://recastnav.com/structrcConfig.html)。本包只包含自己的脚本和由校园地表生成的数据。
-
-下面的命令在新的临时工具目录执行。将 `$src` 指向解压后的 source 绝对路径，将 `$site` 指向同一版本的 site 目录。只需重新生成数据时才需要安装工具依赖。
+使用 PowerShell 7 和 Node.js 24。将 `$commandRoot` 设为 `engine/optional/command/` 的绝对路径，进入仓库外新建的空目录。以下命令将新文件保存在当前目录。步骤相互独立的部分直接读取包内基线，省去复制校园数据。
 
 ```powershell
-Set-Content -Encoding utf8 package.json '{"name":"wushan-infantry-bake","private":true}'
-npm install --ignore-scripts --save-exact --no-audit --no-fund recast-navigation@0.44.0
-node "$src/bakeInfantry.mjs" "$site/campus-all.bin" ./foot-campus.bin
-node "$src/verifyInfantry.cjs" "$site/campus-all.bin" ./foot-campus.bin
+$tools = Join-Path $commandRoot 'tools'
+$assets = Join-Path $commandRoot 'assets'
+npm install --prefix . --ignore-scripts --no-audit --no-fund --no-save recast-navigation@0.44.0
+if ($LASTEXITCODE) { throw '导航工具安装失败' }
+node "$tools/bakePaths.cjs" "$assets/campus.dat" ./path.bin
+if ($LASTEXITCODE) { throw '路网生成失败' }
+node "$tools/bakeInfantry.mjs" "$assets/campus.dat" ./foot-campus.bin
+if ($LASTEXITCODE) { throw '步兵图生成失败' }
+node "$tools/bakeWalkWalls.cjs" "$assets/campus.dat" ./walkWalls.js
+if ($LASTEXITCODE) { throw '墙面表生成失败' }
+Get-FileHash ./path.bin,"$assets/path.bin",./foot-campus.bin,"$assets/foot-campus.bin"
+Get-FileHash ./walkWalls.js,"$commandRoot/src/walkWalls.js"
 ```
 
-验证通过后，在新的构建目录内将 `foot-campus.bin` 与对应的 `campus-all.bin` 和 `path.bin` 一同放入 site。直接验证交付包可在解压根目录执行 `node source/verifyInfantry.cjs`。验证脚本默认使用 `campusLayout.js`，也可在两个二进制文件参数之后追加布局 JSON 路径。若需要复建旧湖区图，把上述命令中的 `campus-all.bin`、`foot-campus.bin` 分别换成 `physics.bin`、`infantry.bin`。
+确认以上三个输出与包内文件一致后，使用这套已核对的基线复建候选边表。文本文件先排除 LF 和 CRLF 的差异。
 
-## 验证范围
+```powershell
+node "$tools/bakeWalkLinks.cjs" $assets ./walkLinks.js
+if ($LASTEXITCODE) { throw '候选边复核失败' }
+Get-FileHash ./walkLinks.js,"$commandRoot/src/walkLinks.js"
+```
 
-- 全校版按步兵半径从双方共 48 个出生位置分别计算到所属战线三个据点的路线。西线对应 A、B、C，中线对应 D、E、F，东线对应 G、H、I。定稿布局的 144 条路径都由步兵图求得，2,855 段通过完整检查。这里把每个出生位置都按步兵来测，实际对局中的车辆仍按其车宽单独寻路。
-- 从三教路口至十个片区的开放街道、华山至启林北和泰山、启林南北之间均能生成路线。另对启林两处桥面、紫荆桥及东侧通路检查长度，避免遗漏桥面后绕远。保留旧湖区 36 条固定路线、穿楼阻挡与绕行、拥堵代价、无效数据回退及模拟器下令测试。
-- 用固定种子从全校抽取 200 对地面网格连通点，195 对由步兵图直接生成并通过完整检查。余下 5 对由基础网格生成，均符合网格通行和坡度限制。其中 3 对各有一段未通过额外的近地三线检查。实际移动仍需逐步检查碰撞，可能停下或绕行。
-- 输出的是 Node 路径查询耗时，不含渲染、网络、其他游戏状态结算或烘焙时间。以上结果验证了路径数据和模拟器的命令入口，未对每条路线做实时行军演示。
+如改动地图或生成参数，请在独立工作树中同步更新三份数据和墙面表，再生成候选边表。不要把不同基线的输出拼到一起。[导航加载器](src/infantry.js) 核对范围、地表采样、长度和校验值。表与当前图不匹配时会跳过候选边修正，步兵图不可用时回退到基础栅格。能够进入游戏不能单独证明新图生效。
+
+## 工具来源
+
+离线生成使用 Isaac Mason 的 [recast-navigation-js](https://github.com/isaac-mason/recast-navigation-js) [0.44.0](https://www.npmjs.com/package/recast-navigation/v/0.44.0)（MIT）及底层 [Recast Navigation](https://github.com/recastnavigation/recastnavigation/blob/main/License.txt)（zlib）。生成参数见脚本中的 `cfg` 和 [rcConfig 参数单位](https://recastnav.com/structrcConfig.html)。选装包运行时读取生成的数据，无需加载 Recast、Detour 或相应的 WebAssembly。

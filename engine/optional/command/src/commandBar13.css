@@ -488,3 +488,9 @@ body.hoi-mode #hud>header #timebar #pause.primary:is(:hover,:focus-visible){
  background:var(--pla-red-hi)!important;border-color:var(--pla-gold-hi)!important
 }
 body.hoi-mode #hud>header #frontFlags13 [data-tone=red] b.counts{background:#562720}
+/* Reserve the lower right corner for the map grid readout. */
+@media(max-width:599px){
+ body.hoi-mode #hud:has(#tac.big) #log13{max-width:calc(100% - var(--edge) - 120px)}
+ body.hoi-mode #hud #log13 button{flex:none}
+ body.hoi-mode #hud #front13Hint{min-width:0}
+}

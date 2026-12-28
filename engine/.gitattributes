@@ -9,3 +9,5 @@
 *.mjs text eol=lf
 *.py text eol=lf
 *.csv -text
+# Windows checkouts must match the aerial receipt's source digest.
+scripts/inspection/sitefit/overflight.cpp text eol=lf

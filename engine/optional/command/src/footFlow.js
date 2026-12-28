@@ -183,6 +183,7 @@ export function footFlow(P,nav){
    if(!u.path.length){
     u.flowing=false;
     if(!retry||!(u.pending||task.retries))records.delete(u);
+    else old.retrying=true;
     continue
    }
    const end=nav.active(u)?.end||u.path.at(-1);
@@ -191,7 +192,10 @@ export function footFlow(P,nav){
    const same=old?.end===end,bay=same&&old.shoulder;
    u.flowing=!!link||bay===u.path[0];
    const since=old?.link&&same?old.since:s.time;
-   const last=(same||retry&&u.mode==='push')&&old.last;
+   // Carry a release across a real retry only after the file has waited
+   // long enough. A new turn or a replacement order earns no priority.
+   const resume=retry&&old.retrying&&u.mode==='push'&&s.time-old.last.at>=6.4;
+   const last=(same||resume)&&old.last;
    const mark=last&&sq(u.x-last.x,u.z-last.z)<1.3**2?last:{x:u.x,z:u.z,at:s.time};
    const a={path:u.path,end,until:s.time+.42+(u.i%5)*.053,epoch:s.terrainEpoch,
     samples,link,since,shoulder:bay,bayAt:same?old.bayAt:0,clearBy:same?old.clearBy:0,
@@ -201,10 +205,11 @@ export function footFlow(P,nav){
    // Keep the displacement clock while stationary, even if a few people
    // step outside the sample briefly and re-enter.
    if(a.merge){
-    a.mergeAt=(same||last===mark)&&old.merge?old.mergeAt:mark.at;
+    // A new route may enter a different queue. Credit only this stop.
+    a.mergeAt=same&&old.merge?old.mergeAt:mark.at;
     // Do not start a second contact queue during the first step granted
     // by the preserved clock. Narrow and evacuation traffic keep priority.
-    if(!same&&last===mark&&s.time-mark.at>=6.4&&!link&&!a.merge.exiting)
+    if(!same&&resume&&last===mark&&!link&&!a.merge.exiting)
      u.passUntil=Math.max(u.passUntil||0,s.time+1.5)
    }
    records.set(u,a);

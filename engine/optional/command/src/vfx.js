@@ -381,5 +381,3 @@ export function makeFX(view,P){
   };
   return drawEffects;
 }
-
-

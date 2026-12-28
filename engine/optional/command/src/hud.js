@@ -298,11 +298,13 @@ export function ui(g,f,P,B,bytes){
   c.fillStyle='#afd2e3';c.font='700 10px Consolas,monospace';c.textAlign='center';c.textBaseline='middle';
   c.fillText('格',leftX+barW*0.5,topY+barH*0.5+0.5);
   const coordText=hCol>=0&&hRow>=0?`坐标 ${GRID_COLS[hCol]}${hRow+1}${subKey} · ${Math.round(cw)}m/格`:`网格 A-${GRID_COLS[cols-1]} / 1-${rows} · ${Math.round(cw)}m/格`;
-  const bw=172,bh=22,bx=w-bw-12,by=h-bh-10;
+  const compact=w<600;
+  const text=compact?(hCol>=0?GRID_COLS[hCol]+(hRow+1)+subKey+' · ':'')+Math.round(cw)+'m/格':coordText;
+  const bw=compact?(hCol>=0?107:69):172,bh=22,bx=w-bw-(compact?7:12),by=h-bh-10;
   c.fillStyle='rgba(13,31,42,0.92)';c.fillRect(bx,by,bw,bh);
   c.strokeStyle=hCol>=0?'#afd2e3':'rgba(123,183,206,0.55)';c.strokeRect(bx+0.5,by+0.5,bw-1,bh-1);
   c.fillStyle=hCol>=0?'#f5efd8':'#c8d4c5';c.font='700 11px Consolas,"Microsoft YaHei",monospace';
-  c.textAlign='center';c.textBaseline='middle';c.fillText(coordText,bx+bw*0.5,by+bh*0.5+0.5);
+  c.textAlign='center';c.textBaseline='middle';c.fillText(text,bx+bw*0.5,by+bh*0.5+0.5);
   c.restore();
  }
  function drawMapBattle(c,pt,sc,s,bounds,full,w,h){
@@ -487,18 +489,25 @@ export function ui(g,f,P,B,bytes){
   fog.globalAlpha=1;
   mc.globalAlpha=isCampus(g.s)?big?.42:.3:.6;mc.drawImage(shade,0,0,w,h);mc.globalAlpha=1
  }
+ let previousMapWidth=0,previousMapHeight=0;
  function overview(){
   let [w,h]=ctx(radar,mc);if(!w||!h)return;
   let big=g.big;
   const mass=slots(g.s)>4,large=slots(g.s)>12,full=isCampus(g.s),radius=g.s.rules.radius??20;
   if(full){
-   lens.scale=big?Math.min((w-64)/3200,(h-58)/1984)*(g.mz||1):Math.min((w-2)/3200,(h-2)/1984);
-   if(big&&g.frameMap13&&lens.scale>0){
+   const base=Math.min((w-64)/3200,(h-58)/1984);
+   const resized=big&&previousMapWidth&&(previousMapWidth!==w||previousMapHeight!==h);
+   if(big){previousMapWidth=w;previousMapHeight=h}
+   if(big&&(g.frameMap13||resized)&&base>0){
+    // Keep the active sector inside the short viewport after an orientation change.
+    if(h<280&&w>h*2&&g.mz>=2&&g.mz<5.6)g.mz=Math.min(5.6,Math.max(g.mz,(w-50)/(base*1750)));
+    if(!g.frameMap13)g.frameMap13={};
     // One-time framing leaves manual pans, flag centering and zoom anchors alone.
     frameCampus(g,w,h)
     if(g.frameMap13.anchor)g.frameMap13.anchor.splice(0,3,g.mx,g.mz0,g.mz);
     g.frameMap13=null
    }
+   lens.scale=big?base*(g.mz||1):Math.min((w-2)/3200,(h-2)/1984);
    lens.x=big?g.mx:0;lens.z=big?g.mz0:-160
   }else{
    lens.scale=big?Math.min((w-64)/(mass?404:385),(h-58)/(mass?258:235))*g.mz:Math.min(w/(mass?366:300),h/(mass?248:190));
@@ -576,12 +585,20 @@ export function ui(g,f,P,B,bytes){
   const rally=g.s.rules.mode==='eliminate';
   const ops=big&&!g.lab?g.selected.map(i=>[g.s.plans?.[i],g.s.tasks[i]]).filter(([p])=>p):[];
   const objectives=g.lab?[]:(big?g.s.zones:zonesOf(g.s));
-  const badge=big?compact?16:22:full?9:15;
+  const overviewScale=full&&big&&sc<.15;
+  const badge=overviewScale?Math.max(10,Math.min(15,sc*138)):big?compact?16:22:full?9:15;
+  if(full&&big){
+   // Text and order hitboxes must stay clear of the rulers and message strip.
+   const gx=Math.max(0,ox-22),gy=Math.max(0,oy-20);
+   reserve(gx+11,h*.5,11,h*.5);reserve(w*.5,gy+10,w*.5,10);
+   reserve(w-94,h-21,91,14);
+   if(w>620)reserve(91,h-(g.hoiMode?.()&&h>300?64:19),64,16)
+  }
   for(const z of objectives){
     const [x,y]=pt(z.x,z.z);
     if(x<-badge||x>w+badge||y<-badge||y>h+badge)continue;
     reserve(x,y,badge/2+2,badge/2+2);
-    if(big)objectivePins.push({x,y,z,w:badge/2+3,h:badge/2+3})
+    if(big)objectivePins.push({x,y,z,w:badge/2+2,h:badge/2+2})
   }
   for(const z of objectives){
    const [x,y]=pt(z.x,z.z),on=!rally&&focusZone(g.s,z),col=on?colors[z.team<0?2:z.team]:z.secured?'#75d3f3':'#b2bfca';
@@ -593,15 +610,15 @@ export function ui(g,f,P,B,bytes){
    }
    if(x<-badge||x>w+badge||y<-badge||y>h+badge)continue;
     const inactive=g.s.battle&&!on,sz=inactive?Math.max(10,badge-4):badge;
-    box(mc,x,y,sz,sz,letters[z.i],col,on?'#172919':'#17251dd9',big?compact?11:inactive?12:13:full?8:10);
-   if(big&&z.work){
+    box(mc,x,y,sz,sz,letters[z.i],col,on?'#172919':'#17251dd9',big?overviewScale?9:compact?11:inactive?12:13:full?8:10);
+   if(big&&z.work&&!overviewScale){
     const a=z.work;
     box(mc,x,y+badge*.5+11,42,15,PROJECTS[a.kind].name.slice(0,2)+(a.built?'':a.paused?'停':'建'),col,'#122019',10)
    }
    const now=ops.filter(([,task])=>task?.zone===z.i);
    const next=ops.some(([p])=>p.phase===1&&p.second.kind!=='focus'&&p.second.zone===z.i);
    const stage=now.length?next?'Ⅰ → Ⅱ':now.every(([p])=>p.phase===2)?'Ⅱ 当前':now.every(([p])=>p.phase===1)?'Ⅰ 当前':'当前':next?'Ⅱ 后续':'';
-   if(!big)continue;
+   if(!big||overviewScale)continue;
    if(full&&(focused||stage||!compact||sc>.45)||!full&&stage&&w>=520){
     const prefix=z.secured?'✓ ':inactive&&!compact&&Math.floor(z.i/2)===g.s.battle.phase+1&&sc>.55?'下段 · ':'';
     const name=prefix+(full?z.name:'')+(full&&stage?'  ':'')+stage;
@@ -639,6 +656,7 @@ export function ui(g,f,P,B,bytes){
    }
    groups.sort((a,b)=>Number(b.singled)-Number(a.singled)||b.members.length-a.members.length||a.y-b.y||a.x-b.x);
    for(const p of groups){
+    if(overviewScale)break;
     const {x,y,i,members}=p,u=g.s.u[i],cluster=members.length>1;
     const half=cluster?compact?21:27:phone?14:w<670||large?19:24;
     if(massMap&&(labels.length>=12||!cluster&&!p.singled))continue;
@@ -661,7 +679,7 @@ export function ui(g,f,P,B,bytes){
     reserved.push(label);labels.push(label);
     line(mc,[x,y],[px,py],colors[u.t]+'c5',1.2)
    }
-   const features=full?sc<.55?districts:[...districts,...sites]:localSites;
+   const features=overviewScale?[]:full?sc<.55?districts:[...districts,...sites]:localSites;
    for(const [name,x,z] of features){
     if(full&&named.has(name))continue;
     const [X,Y]=pt(x,z),area=full&&districts.some(d=>d[0]===name);
@@ -705,7 +723,7 @@ export function ui(g,f,P,B,bytes){
   }
   if(big)drawMapBattle(mc,pt,sc,g.s,bounds,full,w,h);
   if(big&&g.s.battle)for(const z of g.s.zones)if(focusZone(g.s,z)){
-   const [x,y]=pt(z.x,z.z);ring(mc,x,y,21,'#ffe19d',2);
+   const [x,y]=pt(z.x,z.z);ring(mc,x,y,clamp(sc*96,6.4,21),'#ffe19d',overviewScale?1.2:2);
    if(g.mode==='infil')box(mc,x,y-34,48,17,z.team===g.team?'己方':'接入','#ffe19d','#1d2b21',11)
   }
   if(big&&g.s.sites)for(const b of g.s.sites){
@@ -723,7 +741,7 @@ export function ui(g,f,P,B,bytes){
   if(big&&g.s.battle)for(const {x,y,z} of objectivePins){
    if(!focusZone(g.s,z))continue;
    const center=pt(z.x,z.z);if(x!==center[0]||y!==center[1])continue;
-   box(mc,x,y,badge,badge,letters[z.i],colors[z.team<0?2:z.team],'#17271b',compact?11:14)
+   box(mc,x,y,badge,badge,letters[z.i],colors[z.team<0?2:z.team],'#17271b',overviewScale?9:compact?11:14)
   }
   if(big)for(const a of g.s.air||[])if(a.mode!=='down'){
    const [x,y]=pt(a.x,a.z);mapPins.push({x,y,plane:a.k,w:11,h:11})
@@ -739,9 +757,9 @@ export function ui(g,f,P,B,bytes){
    if(w>620){
      const lineY=h-(g.hoiMode?.()&&h>300?59:14);
      const span=[10,25,50,100,200,500,1000].find(v=>v*sc>=42)||1000;
-     line(mc,[20,lineY],[20+sc*span,lineY],'#e3eff5',2);
-     for(const x of [20,20+sc*span])line(mc,[x,lineY],[x,lineY-5],'#e3eff5');
-     mc.fillStyle='#ffffff';mc.font='12px Consolas';mc.textAlign='left';mc.fillText(span+' m',20,lineY-11)
+     line(mc,[32,lineY],[32+sc*span,lineY],'#e3eff5',2);
+     for(const x of [32,32+sc*span])line(mc,[x,lineY],[x,lineY-5],'#e3eff5');
+     mc.fillStyle='#ffffff';mc.font='12px Consolas';mc.textAlign='left';mc.fillText(span+' m',32,lineY-11)
    }
    const drag=g.drag;
    if(drag?.line)drawFront(mc,P,g,pt,drag);

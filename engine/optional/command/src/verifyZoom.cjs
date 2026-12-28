@@ -36,7 +36,7 @@ for(const dir of [-1,1]){
  for(let i=0;i<60;i++){map.tick(1/60);close((p.x-g.mx)*g.mz,70*5.35);close((p.z-g.mz0)*g.mz,-40*5.35)}
 }
 close(g.mz,5.35);close(g.mx,-800);
-map.request(100,p);for(let i=0;i<100;i++)map.tick(.02);close(g.mz,1);close(g.mx,0);close(g.mz0,-160);
+map.request(100,p);for(let i=0;i<100;i++)map.tick(.02);assert.deepEqual([g.mx,g.mz0,g.mz],[0,-160,1]);
 const x=g.mx;map.request(100,p);map.tick(.02);close(g.mx,x);
 map.request(.5,p);g.mx=11;map.tick(.02);close(g.mx,11);
 map.frame(-1190,-155,3.8);for(let i=0;i<75;i++)map.tick(.02);
@@ -45,3 +45,19 @@ map.frame(0,-160,1);assert(map.whole);for(let i=0;i<60;i++)map.tick(.02);
 close(g.mx,0);close(g.mz0,-160);close(g.mz,1);
 map.frame(-920,-134,4);map.tick(.01);g.mx=98;map.tick(.02);close(g.mx,98);
 console.log('PASS proportional wheel, reverse, stall cap, ramps, cursor, map limit, retarget, 24–240 Hz');
+{
+ const {pinchGesture}=require('./zoom.js');
+ const touch=(pointerId,clientX)=>({pointerType:'touch',pointerId,clientX,clientY:250});
+ const events=[],pair=pinchGesture((...event)=>events.push(event));
+ assert(!pair.begin(touch(10,110)));
+ assert(pair.begin(touch(20,210)));
+ assert(pair.move(touch(20,310)));
+ assert.deepEqual(events,[[.5,210,250]]);
+ assert(pair.end(touch(10,110)));
+ assert(pair.move(touch(20,212)));
+ assert(pair.end(touch(20,212)));
+ assert(!pair.begin(touch(30,90)));assert(!pair.end(touch(30,90)));
+ assert(!pair.begin({pointerType:'mouse',pointerId:1}));
+ pair.clear();assert.equal(events.length,1);
+ console.log('PASS pinch, release suppression and independent taps')
+}

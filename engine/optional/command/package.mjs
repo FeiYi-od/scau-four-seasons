@@ -33,11 +33,6 @@ export function commandPlugin(){
     name:'command-host',setup(b){
      b.onResolve({filter:/^three($|\/addons\/loaders\/HDRLoader\.js$)/},()=>({path:'graphics',namespace:'host'}))
      b.onLoad({filter:/.*/,namespace:'host'},()=>({contents:'const {'+all+'}=__hostGfx;export {'+all+'}'}))
-     b.onLoad({filter:/[\\/](campusLOD|fog)\.js$/},args=>({contents:read(args.path)
-       .replace('WorkerCtor=globalThis.Worker','WorkerCtor=null')
-       .replace('+horizon.meta.total','+(horizon?.meta.total||0)')
-       .replace('const facades=buildings(view,horizon,uniforms,stats,damage);','const facades=horizon?buildings(view,horizon,uniforms,stats,damage):{sync(){},dispose(){}};')
-       .replace('remote=visible&&span>=272','remote=!!horizon&&visible&&span>=272')}))
     }
    }]})
    const js=out.outputFiles.find(f=>f.path.endsWith('.js')).text

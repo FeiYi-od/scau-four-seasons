@@ -32,4 +32,4 @@ blender --factory-startup -b --python-exit-code 1 -P export.py -- --model Z-20 -
 
 机体网格、材质与仪表图案由本模块生成。上述图片和资料仅供外形参考，模型不嵌入原照片或其他游戏的资产。[finish.py](modeling/finish.py) 使用固定种子生成漆面和法线图，烘焙局部遮蔽。仪表底图 [panel.png](modeling/art/panel.png) 和 [glass.png](modeling/art/glass.png) 已随附，常规复建不需单独安装字体或 Pillow。若要编辑图案，可用带 Pillow 的 Python 依次运行 `python modeling/cabin.py --atlas` 和 `python modeling/zcabin.py --atlas`。该操作会替换两张底图，文字外观取决于本机可用字体。
 
-本模块的建模脚本和自绘仪表底图按 [GPL-3.0-only](../../LICENSE) 提供。原机体涂装和标识归相应权利人。
+本模块的建模脚本和自绘仪表底图按 [GPL-3.0-only](COPYING) 提供。原机体涂装和标识归相应权利人。

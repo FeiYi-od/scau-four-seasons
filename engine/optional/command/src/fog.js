@@ -1,4 +1,4 @@
-import {assetURL} from './assets.js';
+import {assetURL,hasAsset} from './assets.js';
 // The grid fallback and BVH worker sample the same angles and heights. Both
 // only provide a background tint. Enemy contacts always come from perspective().
 const directions=Array.from({length:80},(_,j)=>[Math.cos(j*Math.PI/40),Math.sin(j*Math.PI/40)]);
@@ -17,7 +17,7 @@ export function traceFans(P,points,cuts,count){
  return coords
 }
 
-export function createFog(P,eq,bytes,{query=globalThis.location?.search||'',WorkerCtor=globalThis.Worker}={}){
+export function createFog(P,eq,bytes,{query=globalThis.location?.search||'',WorkerCtor=hasAsset('fog.worker.js')?globalThis.Worker:null}={}){
  const params=new URLSearchParams(query);
  const stats={mode:'grid',buildMs:0,queryMs:0,roundTripMs:0,rays:0,batches:0,
   discarded:0,cache:0,worker:false,reason:'',lastRays:0,pending:false};

@@ -171,4 +171,3 @@ export function training(g,action,choose){
    }
  }
 }
-

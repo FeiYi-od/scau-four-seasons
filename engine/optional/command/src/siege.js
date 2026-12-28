@@ -16,8 +16,11 @@ const alphabet='ABCDEFGHI';
 export function initSiege(s,terrain){
  if(!siege(s.rules))return;
  const r=s.rules,stock=headcount(r)*r.cycles;
- const realistic=r.pace==='realism',capacity=realistic?1440:360;
- s.battle={tickets:capacity,capacity,defence:realistic?[510,930,1350,1770,2205]:[179,358,537,716,1074],bonus:realistic?780:270,spent:0,phase:0,hold:0,deadline:r.sectorTime,arrived:[0,0],reserves:[stock,stock],intel:[0,0],ops:[null,null],review:[0,0]};
+ const realistic=r.pace==='realism',capacity=realistic?1440:420;
+ // Hold half a company back from the two middle approaches for the
+ // last sector. Unused admissions carry over. The total stays unchanged.
+ const defence=realistic?[510,930,1350,1770,2205]:[179,358,448,626,1074];
+ s.battle={tickets:capacity,capacity,defence,bonus:realistic?780:315,spent:0,phase:0,hold:0,deadline:r.sectorTime,arrived:[0,0],reserves:[stock,stock],intel:[0,0],ops:[null,null],review:[0,0]};
  // Count approaches on the unmodified terrain once per match. A temporary
  // work, a passing unit or a new room cannot reshuffle the whole formation.
  if(terrain?.segment)s.battle.openGround=s.zones.map(z=>openSurface(terrain,z));
@@ -45,7 +48,7 @@ export function siegeView(s,t){
  const b=s.battle;if(!b)return;
  const a=b.ops[t],now=s.time,alert=b.ops[1-t];
  const wait=s.u.filter(u=>u.t===t&&u.dead&&!u.out).sort((a,b)=>a.dead-b.dead);
- return {ledger:ledger(s,t),defence:b.defence,tickets:b.tickets,capacity:b.capacity,bonus:b.bonus,spent:b.spent,phase:b.phase,hold:Math.floor(b.hold*10)/10,deadline:b.deadline,carried:b.carried||0,arrived:b.arrived[t],reserves:b.reserves[t],
+ return {ledger:ledger(s,t),defence:b.defence,tickets:b.tickets,capacity:b.capacity,bonus:b.bonus,spent:b.spent,phase:b.phase,hold:Math.floor(b.hold*10)/10,deadline:b.deadline,overtimeAt:b.overtimeAt,carried:b.carried||0,arrived:b.arrived[t],reserves:b.reserves[t],
   queued:wait.filter(u=>u.heldBack).length,waiting:wait.length,next:Math.ceil(wait.find(u=>!u.heldBack)?.dead||0),cool:Math.max(0,Math.ceil(b.intel[t]-now)),
   op:a?{zone:a.zone,id:a.id,progress:Math.floor(a.progress*10)/10,state:a.state}:null,alarm:alert?.progress>3?alert.zone:-1}
 }
@@ -224,7 +227,10 @@ export function battleResult(s,dt,finish,record){
   // Minutes earned by a fast breakthrough can cover part of a later crossing.
   // Recompute from elapsed game time, so no second is minted or spent twice.
   const bank=Math.max(0,b.phase*s.rules.sectorTime-s.time);
-  b.carried=15*Math.floor(Math.min(bank,s.rules.pace==='realism'?240:180)/15);
+  // The first transfer is short. The longer crossings after it may use
+  // at most one extra sector of time earned on earlier objectives.
+  const cap=s.rules.pace==='realism'?240:b.phase===1?180:s.rules.sectorTime;
+  b.carried=15*Math.floor(Math.min(bank,cap)/15);
   b.deadline=Math.min(s.rules.limit,s.time+s.rules.sectorTime+b.carried);
   // A captured sector brings up a finite number of fresh reserve squads,
   // only for positions already lost. These march from the new gate.
@@ -262,7 +268,26 @@ export function battleResult(s,dt,finish,record){
   const msg='第 '+(b.phase+1)+' 区开放 · '+frontIds(b.phase).map(i=>alphabet[i]).join(' / ')+(b.carried?' · 结转 '+b.carried+' 秒':'');
   record(s,msg);s.events.unshift({at:s.time,text:msg,t:-1});
   for(const e of s.engineers)e.supply=Math.min(120,e.supply+30)
- }else if(s.time>=b.deadline-1e-6)return finish(s,1,'防守方守住第 '+(b.phase+1)+' 区')
+ }else if(b.overtimeAt!=null||s.time>=b.deadline-1e-6){
+  // Only a live contest or capture of the final flag can trigger overtime.
+  // The bar alone may be stale. Occupation comes from the normal sight test.
+  const z=s.zones[ids[0]];
+  const pushing=s.rules.pace==='quick'&&ids.length===1&&!(z.closed>s.time)&&
+   (z.contest||z.present&&(z.team===0||z.bar> -1+1e-6))&&
+   s.u.some(u=>!u.t&&!u.dead&&!u.out&&!u.infil&&u.claimZone===z.i&&u.occupying>0);
+  if(b.overtimeAt==null&&pushing){
+   b.overtimeAt=s.time;b.deadline=s.time+60;
+   s.rules.limit=Math.max(s.rules.limit,b.deadline);
+   record(s,'终点争夺加时 · 最多 60 秒，停止争夺 3 秒即结束');
+   return
+  }
+  if(b.overtimeAt!=null){
+   if(pushing)delete b.lostAt;else b.lostAt??=s.time;
+   if(s.time<b.deadline-1e-6&&!(s.time-b.lostAt>=3-1e-6))return;
+   return finish(s,1,'防守方守住终点 · 加时结束')
+  }
+  return finish(s,1,'防守方守住第 '+(b.phase+1)+' 区')
+ }
 }
 // A failed automated relay run is a temporary detour. Manual infiltration
 // always belongs to the player, including the decision to abandon it.

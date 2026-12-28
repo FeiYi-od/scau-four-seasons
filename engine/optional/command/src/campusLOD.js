@@ -145,8 +145,9 @@ export function campusTerrain(view,P,image,horizon,damage){
  }
  const before={far:camera.far,near:camera.near,sky:sky.update,land:land?.update};
  let enabled=false,span=0,remote=false;
- const stats={polygons:buildingsLOD.count,triangles:terrain.index.count/3+horizon.meta.total,remote:false,visible:false};
- const facades=buildings(view,horizon,uniforms,stats,damage);
+ const stats={polygons:buildingsLOD.count,triangles:terrain.index.count/3+(horizon?.meta.total||0),remote:false,visible:false};
+ // The optional app keeps streaming native campus meshes when no offline atlas is supplied.
+ const facades=horizon?buildings(view,horizon,uniforms,stats,damage):null;
  // After native camera setup and the photographic grade, extend the dome,
  // relax distance fog and preserve depth precision on the long aerial lens.
  sky.update=function(...args){
@@ -169,7 +170,7 @@ export function campusTerrain(view,P,image,horizon,damage){
    // The native stream accepts an off-stage hint. This stops all-campus
    // requests from the long lens and re-plans on return to a street view.
    const result=before.land.call(this,eye,v,time,indoors||remote);
-   facades.sync(ground.visible,remote||indoors);
+   facades?.sync(ground.visible,remote||indoors);
    if(enabled&&!remote&&land.colors?.veil){
      const a=land.colors.veil.value,f=step(span,94,202);
      a.x*=1-f*.79;a.y*=1-f*.77;a.z*=1-f*.93
@@ -186,7 +187,7 @@ export function campusTerrain(view,P,image,horizon,damage){
      if(far!==camera.far){camera.far=far;camera.updateProjectionMatrix()}
    }
    const visible=enabled&&!!image.image;
-   remote=visible&&span>=272;
+   remote=!!horizon&&visible&&span>=272;
    ground.visible=visible;edge.visible=visible&&span>136&&!plane;
    uniforms.flying.value=plane?1:0;
    stats.visible=visible;stats.remote=remote;
@@ -196,7 +197,7 @@ export function campusTerrain(view,P,image,horizon,damage){
  }
  function dispose(){
    for(const o of items){o.removeFromParent();o.material.dispose();o.geometry.dispose()}
-   facades.dispose();shadows.map.dispose();sky.update=before.sky;
+   facades?.dispose();shadows.map.dispose();sky.update=before.sky;
    if(before.land)land.update=before.land;
    camera.far=before.far;camera.near=before.near;camera.updateProjectionMatrix()
  }

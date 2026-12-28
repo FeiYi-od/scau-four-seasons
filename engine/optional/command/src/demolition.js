@@ -71,16 +71,24 @@ void wsWound(vec3 p,inout vec3 rgb){
 `
 // Respect existing paint, lighting and weather material hooks. A zero count
 // bypasses the inner work. No extra draw or texture is needed for cracked paint.
-function bind(m,u,seen,page=false){
+function bind(m,u,seen,renderer,page=false){
   if(!m||seen.has(m))return
   const vertex=m.isShaderMaterial && m.fragmentShader.includes('gl_FragColor=vec4(shade,1.)')
   if(!page&&!vertex&&!m.isMeshStandardMaterial)return
+  // Three reuses the program on the next visit without re-running onBeforeCompile.
+  // Bind this match to both the material and its last renderer-owned uniform map.
+  const props=renderer?.properties?.get(m)
+  function attach(table){
+    if(table)Object.assign(table,u)
+  }
+  attach(m.uniforms);attach(props?.uniforms)
+  if(props)props.uniformsList=null
   const before=m.onBeforeCompile,key=m.customProgramCacheKey()
   const priorKey=m.customProgramCacheKey
   const program=m.customProgramCacheKey=()=>key+'-ws-cut-r2'
   const hook=m.onBeforeCompile=function(s,r){
     before.call(this,s,r)
-    Object.assign(s.uniforms,u)
+    attach(s.uniforms)
     if(page){
       s.fragmentShader=surface+s.fragmentShader.replace('float fog=rangeFog(d);','wsWound(point,lit); float fog=rangeFog(d);')
     }else if(vertex){
@@ -97,7 +105,10 @@ function bind(m,u,seen,page=false){
   function undo(){
     if(m.onBeforeCompile===hook)m.onBeforeCompile=before
     if(m.customProgramCacheKey===program)m.customProgramCacheKey=priorKey
-    if(m.uniforms)for(const k of Object.keys(u))if(m.uniforms[k]===u[k])delete m.uniforms[k]
+    for(const table of [m.uniforms,props?.uniforms]){
+      if(table)for(const k of Object.keys(u))if(table[k]===u[k])delete table[k]
+    }
+    if(props)props.uniformsList=null
     m.removeEventListener('dispose',undo)
     seen.delete(m)
     m.needsUpdate=true
@@ -255,7 +266,7 @@ export function makeDemolition(view,P){
   const arr=()=>({value:Array.from({length:U},()=>new T.Vector4())})
   const u={wsCount:{value:0},wsLow:{value:new V()},wsHigh:{value:new V()},wsCentre:arr(),wsAxis:arr()}
   const depth=cast(u)
-  for(const m of land?.paints??[])bind(m,u,seen,true)
+  for(const m of land?.paints??[])bind(m,u,seen,view.renderer,true)
   const rubble=new T.InstancedMesh(aggregate(),new T.MeshStandardMaterial({roughness:.95,flatShading:true}),U*430)
   const bars=new T.InstancedMesh(new T.CylinderGeometry(.017,.016,1,5),new T.MeshStandardMaterial({color:0x442e20,roughness:.68,metalness:.59}),U*180)
   for(const m of [rubble,bars]){
@@ -291,7 +302,7 @@ export function makeDemolition(view,P){
   }
   function refresh(sites){
     restore()
-    for(const m of land?.paints??[])bind(m,u,seen,true)
+    for(const m of land?.paints??[])bind(m,u,seen,view.renderer,true)
     for(const e of land?.loaded??[]){
       for(const ch of e.resident??[]){
         if(ch.level===0&&ch.material===0&&nearby.intersectsBox(ch.box))installDepth(ch.mesh)
@@ -304,7 +315,7 @@ export function makeDemolition(view,P){
       if(!sites.some(d=>d.x>=l-6&&d.x<=r+6&&d.z>=t-6&&d.z<=b+6))continue
       if(!bound.has(root)){
         root.traverse(o=>{
-          if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])bind(m,u,seen)
+          if(o.isMesh)for(const m of Array.isArray(o.material)?o.material:[o.material])bind(m,u,seen,view.renderer)
         })
         bound.add(root)
       }
@@ -439,7 +450,7 @@ export function makeDemolition(view,P){
     }
     for(const m of batches)flush(m.instanceMatrix,m.count)
   }
-  update.bindHorizon=m=>bind(m,u,seen,true)
+  update.bindHorizon=m=>bind(m,u,seen,view.renderer,true)
   update.reset=()=>{if(!disposed)reset()}
   update.dispose=()=>{
     if(disposed)return

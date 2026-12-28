@@ -438,5 +438,3 @@ def build(root):
     palette()
     for fn in (gearbox,mainrotor,tailrotor,fairing,engines):fn(root)
     return root
-
-

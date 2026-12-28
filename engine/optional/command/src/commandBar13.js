@@ -225,7 +225,9 @@ export function commandBar(g,api,flags,mission,feed){
   state('hoiViewMap',!!g.big);state('hoiView3D',!g.big);
   state('auto',g.auto);$('auto').setAttribute('aria-label',g.auto?'已开启自动协同，点击关闭':'自动协同未开启，点击开启');state('pickAll13',all&&!air);
   visible('replay13',!g.room&&!g.planning);
-  const hint=lookup()||(g.planning?(g.auto?'协同已开 · 空格开战，可单独改派':!first?'左键选择部队 · Shift 加选或框选':g.room?'右键下令 · 部署后点确认':'右键下令 · 空格开战 · ? 操作指南')
+  const touch=innerWidth<600||window.matchMedia?.('(pointer:coarse)')?.matches;
+  const touchHint=touch&&(g.planning?(g.auto?'点开战 · 可单独改派':!first?'点选部队 · 双指缩放':'点机动再点地图 · 开战'):g.paused?'已暂停 · 点继续':g.wholeMap&&b?'金圈可争夺 · 点前线返回':'');
+  const hint=lookup()||touchHint||(g.planning?(g.auto?'协同已开 · 空格开战，可单独改派':!first?'左键选择部队 · Shift 加选或框选':g.room?'右键下令 · 部署后点确认':'右键下令 · 空格开战 · ? 操作指南')
    :g.paused?'已暂停 · 可下令，空格继续':g.wholeMap&&b?'金圈可争夺 · 灰标待开放 · O 返回前线':'');
   visible('front13Hint',!!hint);if(hint)label('front13Hint',hint);
   const whole=new Set();
