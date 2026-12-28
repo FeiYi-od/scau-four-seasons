@@ -34,7 +34,7 @@ def discovered_case(path):
             "map-*.test.ts", "historic-*.test.ts", "ground-*.test.ts", "entry-*.test.ts", "*-steps.test.ts",
             "*-bank.test.ts", "*-bed.test.ts", "*-contour.test.ts", "*-grade.test.ts", "*-plaza.test.ts", "*-driveway.test.ts", "*-porch.test.ts",
             "*-root.test.ts", "*-road.test.ts", "*-parapets.test.ts", "*-rim.test.ts", "*-junction.test.ts", "*-walls.test.ts", "*-deck.test.ts", "road-*.test.ts", "library-screen.test.ts", "library-stairs.test.ts",
-            "authored-finishes.test.ts", "mounted-finishes.test.ts",
+            "authored-finishes.test.ts", "mounted-finishes.test.ts", "detail-packets.test.ts",
             "qilin-*.test.ts", "poyang-*.test.ts", "observatory-*.test.ts", "history-hall.test.ts", "admin-hall.test.ts", "witness-head.test.ts",
         )):
             return "node"
@@ -160,7 +160,7 @@ def terrain_scope(path):
         "engine/src/content/compiler.", "engine/src/content/load.", "engine/src/content/modelRefs.", "engine/src/kernel/upgrade.",
         "engine/src/content/retiredSides.", "engine/src/kernel/retiredFoot.",
         "engine/src/content/schema.", "engine/src/kernel/world.", "engine/src/systems/fleet.",
-        "engine/src/view/libraryScreen.", "engine/src/view/scene.", "engine/tests/shuttle-service.",
+        "engine/src/view/detailPackets.", "engine/src/view/libraryScreen.", "engine/src/view/scene.", "engine/tests/shuttle-service.",
         "engine/tests/library-screen.", "engine/scripts/build.mjs", "engine/src/app/assets.ts",
         "engine/src/content/speedHumps.", "engine/src/kernel/stairs.", "engine/src/kernel/stream.",
         "engine/src/adapters/siteSprays.", "engine/src/adapters/gate.", "engine/src/adapters/apertures.",
@@ -229,7 +229,7 @@ def terrain_scope(path):
         # Authoring a replacement can change the cooked geometry before a new
         # atlas is checked in. Keep unrelated asset viewers out of this list.
         runtime |= path.split("/")[3] in {
-            "adminHall", "ascent", "eastlab", "exteriors", "gates", "historyHall", "hs17", "hs48", "hsdepot", "huize",
+            "adminHall", "ascent", "continuity", "eastlab", "exteriors", "gates", "historyHall", "hs17", "hs48", "hsdepot", "huize",
             "liuyi", "northEast", "northfield", "perimeter", "relief", "terraces", "tianhe",
             "ts13", "tsexpress", "walks", "walls", "zhanguan", "zijing", "zijingeast",
         }

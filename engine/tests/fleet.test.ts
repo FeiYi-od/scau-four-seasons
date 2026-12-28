@@ -4,12 +4,12 @@ import {readFileSync} from 'node:fs'
 import test from 'node:test'
 import {strict as assert} from 'node:assert'
 import {compile} from '../src/content/compiler'
-import {simulationKey} from '../src/content/compatibility'
+import {beforeArt,buildingParents,beforeRelief as surveyParent} from './fixtures/preArt'
 import {loadSources} from '../src/content/load'
 import type {Vec} from '../src/content/schema'
 import {World} from '../src/kernel/world'
 import {ready} from '../src/kernel/physics'
-import {dist,look,vadd} from '../src/kernel/math'
+import {dist,look,plane,vadd} from '../src/kernel/math'
 import {toVehicle,vehicleFoot,vehicleQ} from '../src/systems/riding'
 import {surfaceFor} from '../src/content/surface'
 import {matchesPlace,placeMatcher} from '../src/content/places'
@@ -64,6 +64,7 @@ test('parking / real entities expose the upstream unit, authored slope, asset an
     if(surfaceFor(def)?.layers?.relief?.entries?.heights.has(938735))
       for(const n of [119,120,121])library.add('fleet.stock.'+n)
     const ids=new Set<string>()
+    const westEave=new Set(['001','002','097','098','099','100','101'].map(code=>'fleet.stock.'+code))
     for(const [i,u] of units.entries()){
       const e=w.defs.get(u.id)!,v=w.state.vehicles[u.id]
       assert.equal(e.view?.asset,u.asset)
@@ -71,7 +72,16 @@ test('parking / real entities expose the upstream unit, authored slope, asset an
       assert(dist(u.p,vehicleFoot(e.p,e.ride!,u.yaw,u.pitch))<.001)
       assert.equal(v.yaw,u.yaw)
       const foot=vehicleFoot(w.position(u.id),e.ride!,v.yaw,v.pitch)
-      if(corrected.delete(u.id)){
+      if(westEave.delete(u.id)){
+        const shift=u.id==='fleet.stock.097'||u.id==='fleet.stock.098'?-.27:0
+        const rest=w.physics.fleet.fittedBay(e.id)!
+        assert(rest&&v.pitch===rest.pitch)
+        assert(dist(w.position(u.id),rest.p)<.001)
+        assert(plane(rest.p,[e.p[0]+shift,e.p[1],e.p[2]])<.001)
+        w.physics.ensure(foot)
+        const top=w.physics.support(foot,.09,.09,[u.id])
+        assert(top?.id.startsWith('surface.songshan-market-floor.')&&Math.abs(top.y-foot[1])<.018)
+      }else if(corrected.delete(u.id)){
         assert.equal(v.pitch,0)
         const origin=vehicleFoot(e.p,e.ride!,u.yaw,0)
         assert(dist(foot,[origin[0],2.023,origin[2]])<.0001)
@@ -95,6 +105,7 @@ test('parking / real entities expose the upstream unit, authored slope, asset an
     }
     assert.equal(corrected.size,0)
     assert.equal(library.size,0)
+    assert.equal(westEave.size,0)
     const sample=w.defs.get(units[0].id)!,other=structuredClone(sample)
     other.ride!.maxSpeed-=1
     assert.equal(designs([sample,structuredClone(sample),other]).length,2)
@@ -233,10 +244,9 @@ const beforeResurvey='36a715e9d7f9430d5971a453803c51c486bb1ddfff381e50bc84d239a1
 // This release already has the revised HS67 bays. The earlier survey
 // keeps the east lots but still needs the second HS67 move.
 const beforeEntries='2a3de9de61b2b36ef992ba6a3b558e9588110d349c4d8cfe07c77c63409d8903'
-const surveyParent=simulationKey({...def,atlas:{...def.atlas!,layers:def.atlas!.layers!.slice(0,-1)}})
 // Moving the Xiyuan entrance changes the unmounted map hash, never a parking bay.
 const beforeDoorApproach='d58d4fda65f70aea354ed79f8255bd5293be50d35ab351a13cc1a2fbfc58adc7'
-const alreadyParked=[beforeDoorApproach,beforeNorthField,'909770c39132b360c3b230f53824b2b86be44b943013943b8ac4d5fb21f3b05f',
+const alreadyParked=[...buildingParents,beforeArt,beforeDoorApproach,beforeNorthField,'909770c39132b360c3b230f53824b2b86be44b943013943b8ac4d5fb21f3b05f',
   '469da498af1f8ce138239bbc5286c9e916f636bab4904b0a9e991c17e8e78643',beforePoolJoin,beforeBankJoin,firstCabinet,secondCabinet,beforeCollection,
   'd37a4f990f2dde9ae5c8d2ddcdae2910003609b5300c11158757f1272e948832',
   '08ae0e7bb4d69c74aa02e182ee4b05d0282e3169d08401b693166aa78b1dd780',
@@ -341,7 +351,8 @@ test('checkpoints / before and after the Xiyuan edit the same survey keeps the s
     const input=player.save()
     for(const hash of [beforeDoorApproach,surveyParent]){
       const rule=def.upgrades!.find(r=>r.from.includes(hash))!
-      assert.deepEqual(Object.keys(rule).sort(),['from','relief'])
+      assert.deepEqual(Object.keys(rule).sort(),['from','onGroundChange','relief'])
+      assert.deepEqual(rule.onGroundChange,def.upgrades!.find(r=>r.from.includes(beforeArt))!.onGroundChange)
       const data=structuredClone(input)
       data.version=data.compatibility=hash
       assert.equal(copy.resume(data),'upgrade')

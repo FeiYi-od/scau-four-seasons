@@ -12,6 +12,7 @@ import {tsImport} from 'tsx/esm/api'
 import {siteMovement} from '../next/tools/web.mjs'
 const {siteRecords}=await tsImport('./audio/ripple-site.ts',import.meta.url)
 const {siteLights}=await tsImport('./lighting/delivery.ts',import.meta.url)
+const {siteDetails}=await tsImport('./inspection/continuity/delivery.ts',import.meta.url)
 const repo=fileURLToPath(new URL('../',import.meta.url))
 const root=realpathSync(resolve(repo,'dist/worlds/campus'))
 const {schema,dev,artifacts,manifest,script,arrival}=JSON.parse(readFileSync(resolve(root,'meta.json'),'utf8'))
@@ -78,9 +79,12 @@ const map=JSON.parse(packedWorld?gunzipSync(worldFile,{maxOutputLength:32*104857
 assert(map.id==='campus'&&map.version===campus.version&&map.atlas.pages.length)
 const records=siteRecords(map.entities,manifest.records,manifest.files,check)
 const lights=siteLights(mapInfo,manifest.files,check)
+const ledger=resolve(repo,'content/authoring/detail-packets.json')
+const details=siteDetails(existsSync(ledger)?JSON.parse(readFileSync(ledger,'utf8')):undefined,
+  mapInfo.architectural,map.atlas.geometry.sha256,manifest.files)
 const movers=siteMovement(manifest,check)
 for(const [path,ref] of Object.entries(manifest.files)){
-  assert((packedWorld&&path===campus.path)||movers.has(path)||records.has(path)||flight.has(path)||lights.has(path)||cards.has(path)||/^(?:(?:models\/[A-Za-z0-9_-]+|campus\/[a-z0-9_-]+)(?:\.[a-z0-9_-]+)?\.[a-f0-9]{12}(?:[a-f0-9]{4})?\.gz|maps\/campus\.[a-f0-9]{12}(?:\.[a-f0-9]{12})?\.json)$/.test(path),path)
+  assert((packedWorld&&path===campus.path)||movers.has(path)||records.has(path)||flight.has(path)||lights.has(path)||cards.has(path)||details.has(path)||/^(?:(?:models\/[A-Za-z0-9_-]+|campus\/[a-z0-9_-]+)(?:\.[a-z0-9_-]+)?\.[a-f0-9]{12}(?:[a-f0-9]{4})?\.gz|maps\/campus\.[a-f0-9]{12}(?:\.[a-f0-9]{12})?\.json)$/.test(path),path)
   assert.deepEqual(artifacts[path],ref)
   if(path!==campus.path&&path.endsWith('.gz')&&!flight.has(path)&&!lights.has(path))assert(ref.sha256.startsWith(path.split('.').at(-2)))
   emit(path,check(path))

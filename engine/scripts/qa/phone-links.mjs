@@ -91,6 +91,11 @@ async function check(hash,name,mobile){
       await cmd('home','.phone-head')
       await shown('home')
     }else{
+      if(name==='missions'||name==='saves'){
+        assert.equal(await page.locator('#modal.field').count(),1)
+        assert.equal(await page.evaluate(()=>localStorage.getItem('wushan.save.campus')),null)
+        assert.equal(await page.evaluate(()=>wushan.missions().items.length),0)
+      }
       await cmd('home','.phone-head')
       await shown('home')
     }
@@ -105,6 +110,8 @@ try{
   await check('phone','home',false)
   await check('wallpapers','wallpapers',true)
   await check('github','github',false)
+  await check('missions','missions',true)
+  await check('saves','saves',false)
   await check('apps/campus.bag:launch','mods',true)
   assert.deepEqual(faults,[])
   console.log('手机入口、应用详情、GitHub 返回、按需下载通过',checks.length)

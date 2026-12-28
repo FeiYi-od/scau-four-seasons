@@ -9,10 +9,16 @@ import {dirname,join} from 'node:path'
 import {launch,cleanShot} from '../../chrome.mjs'
 
 const [file,out]=process.argv.slice(2),html=readFileSync(file,'utf8')
-const {menu,photos,web,game}=JSON.parse(html.match(/<script type="application\/json" id="data">(.*?)<\/script>/)[1])
+const {menu,photos,web,game,style}=JSON.parse(html.match(/<script type="application\/json" id="data">(.*?)<\/script>/)[1])
 assert.ok(web&&!html.includes('data:image/'))
 assert.ok(Buffer.byteLength(html)<65536)
 const prefix='/campus/',assets=new Map(),first=menu[0].main
+if(style!==undefined){
+  assert.match(style,/^\.\/explore\/[a-f0-9]{24}\.css$/)
+  const bytes=readFileSync(join(dirname(file),style))
+  assert.equal(style,'./explore/'+createHash('sha256').update(bytes).digest('hex').slice(0,24)+'.css')
+  assets.set(prefix+style.slice(2),bytes)
+}
 for(const pair of Object.values(photos))for(const url of pair){
   assert.match(url,/^\.\/explore\/[a-f0-9]{24}\.webp$/)
   const bytes=readFileSync(join(dirname(file),url))
@@ -22,7 +28,7 @@ for(const pair of Object.values(photos))for(const url of pair){
 const server=createServer((req,res)=>{
   const {pathname}=new URL(req.url,'http://127.0.0.1')
   if(pathname===prefix+'explore.html')res.writeHead(200,{'content-type':'text/html;charset=utf-8'}).end(html)
-  else if(assets.has(pathname))res.writeHead(200,{'content-type':'image/webp'}).end(assets.get(pathname))
+  else if(assets.has(pathname))res.writeHead(200,{'content-type':pathname.endsWith('.css')?'text/css':'image/webp'}).end(assets.get(pathname))
   else if(pathname===prefix+game||pathname===prefix)res.writeHead(200,{'content-type':'text/html'}).end('<title>Destination</title>')
   else res.writeHead(404).end()
 })
@@ -45,10 +51,15 @@ try{
       const el=document.getElementById('photo')
       return el?.dataset.id===id&&el.naturalWidth>0&&!el.hasAttribute('aria-busy')
     },id)
-    await p.goto(url+'?quality=clear')
+    // A cached shared URL may have a stale version. Never forward it to the player.
+    await p.goto(url+'?quality=clear&v=old&debug=1')
+    const build=await p.locator('html').getAttribute('data-build')
+    const target=game+'?quality=clear'+(build?'&v='+build:'')+'#'
     await image(first)
     await p.waitForLoadState('networkidle')
-    const bytes=requests.reduce((n,path)=>n+assets.get(path).length,Buffer.byteLength(html))
+    const css=style?assets.get(prefix+style.slice(2)).length:0
+    if(style)assert.ok(await p.evaluate(url=>[...document.styleSheets].some(sheet=>sheet.href===url),base+style.slice(2)))
+    const bytes=requests.reduce((n,path)=>n+assets.get(path).length,Buffer.byteLength(html)+css)
     const heroes=new Set(Object.values(photos).map(([path])=>prefix+path.slice(2)))
     assert.equal(requests.filter(path=>heroes.has(path)).length,1)
     assert.ok(requests.length>1&&requests.length<menu.length&&bytes<1024*1024)
@@ -59,7 +70,7 @@ try{
     await click('#choices button:nth-child(2)')
     await image(nextPoint)
     await click('#play')
-    await p.waitForURL(base+game+'?quality=clear#'+nextPoint)
+    await p.waitForURL(base+target+nextPoint)
     await p.goBack();await image(nextPoint)
     await p.goBack();await image(first)
     await p.goForward();await image(nextPoint)
@@ -83,7 +94,7 @@ try{
       for(const src of photos[missing])await p.route(base+src.slice(2),r=>r.fulfill({status:503}))
       await p.evaluate(id=>location.hash=id,missing)
       await p.locator('#retry').waitFor({state:'visible'})
-      assert.equal(await p.locator('#play').getAttribute('href'),game+'?quality=clear#'+missing)
+      assert.equal(await p.locator('#play').getAttribute('href'),target+missing)
       await p.unrouteAll()
       await click('#retry')
       await image(missing)
@@ -116,7 +127,7 @@ try{
       await image(menu.find(site=>site.main.startsWith('district.qilin32.')).main)
       await p.goto(url+'#'+first)
       await image(first)
-      assert.equal(await p.locator('#play').getAttribute('href'),game+'#'+first)
+      assert.equal(await p.locator('#play').getAttribute('href'),game+(build?'?v='+build:'')+'#'+first)
       await p.keyboard.press('ArrowRight')
       await image(nextPoint)
     }

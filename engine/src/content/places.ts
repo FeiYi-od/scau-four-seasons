@@ -21,6 +21,26 @@ export function placeMatcher(raw:string){
   return (s?:string)=>!!s&&(s.normalize('NFKC').toLowerCase().includes(q)||!!key&&folded(s).includes(key))
 }
 
+/** An exact name or number can identify a particular entrance even when
+ * another floor in the same building is closer to the player. */
+export function exactArrival(raw:string){
+  const key=folded(raw)
+  const same=(name:string)=>folded(name)===key
+  return (e:Entity)=>!!(key&&e.anchor?.travel&&
+    (same(e.name)||same(e.id)||e.anchor.aliases?.some(same)))
+}
+
+/** Keep survey outlines and their playable entrances distinct. A linked
+ * lobby or corridor stays in the directory, not in the exterior shortcuts. */
+export function linkedEntrances(e:Entity,defs:ReadonlyMap<string,Entity>){
+  const entries:Entity[]=[]
+  for(const id of e.plot?.entries??[]){
+    const target=defs.get(id)
+    if(target?.anchor?.travel&&!target.tags?.includes('interior')&&!entries.includes(target))entries.push(target)
+  }
+  return entries
+}
+
 type Match=ReturnType<typeof placeMatcher>
 type Reference={alias:PlaceAlias;outline:string}
 const registry=new WeakMap<WorldDef,Map<string,Reference>>()

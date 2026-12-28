@@ -58,7 +58,7 @@ function ao(size:number,depth:number,opacity:number){
  const m=new T.Mesh(new T.PlaneGeometry(size,depth).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:new T.CanvasTexture(surface),transparent:true,depthWrite:false,color:0x182147,opacity}))
  scene.add(m);return m
 }
-const cameraView=createLens(camera,input)
+const cameraView=createLens(camera,input,!!host.view.landscape)
 async function run(){
  const motions=fetchMotions()
  const catalog:Mount[]=await json('fleet/index.json')
@@ -151,6 +151,7 @@ async function run(){
      kick:a.kick,carry:a.carry,wave:a.wave,look:a.look,feet,wheel:[spec.wheel[0]-spec.seat[0],seatHipY+spec.wheel[1]-spec.seat[1],spec.wheel[2]-spec.seat[2]],
      gait:!walking||a.kick||a.climb||!a.grounded?undefined:a.stride,
      sole:!walking||a.kick||a.climb||!a.grounded?undefined:(i,x,z)=>a.stride.solve(a,ground,i,x,z,anchor.scale.x),tail:input.tail,...leg}),host.view,activity,input)
+    if(shadow.visible&&campus){shadow.position.x=anchor.position.x;shadow.position.z=anchor.position.z}
     if(!seated&&a.grounded&&!activity?.water?.swimming){
       for(let i=0;i<2;i++){
         const j=campus?campusFeet[i]:view.ankles[i],m=marks[i]

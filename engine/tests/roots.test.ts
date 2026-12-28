@@ -19,6 +19,8 @@ test('survey and planter trunks meet their own ground and block at shin height',
     const beds=new Map<number,string>()
     for(const id of [1438,5489,5490,5491,13217])beds.set(id,'surface.districts-ruyuan-terrace.')
     for(const id of [1603,16075,16468])beds.set(id,'surface.districts-poyang-court.')
+    // Keep these four trees at their surveyed XZ on the raised No. 17 walks.
+    for(const id of [1028,9045,9083,12680])beds.set(id,'surface.buildings-ls017-walk.')
     beds.set(13462,'surface.central-zhuyuan-floor.')
     beds.set(7504,'surface.tsexpress-bed.')
     beds.set(15335,'surface.tsexpress-tent.')
@@ -42,7 +44,18 @@ test('survey and planter trunks meet their own ground and block at shin height',
       const moves=sites.find(site=>site.asset===owner)?.trees
       assert.deepEqual(moves?.map(([id])=>id).sort((x,y)=>x-y),ids,owner)
     }
-    assert.equal(relocated.size,sites.reduce((n,e)=>n+(e.trees?.length??0),0))
+    // A successor proves the predecessor by site, asset hash and all three
+    // previous coordinates. No other duplicate forest rows are allowed.
+    const handed=new Map<number,string>()
+    for(const cut of sites)for(const [id,site,sha] of cut.inheritTrees??[]){
+      const before=sites.find(c=>c.site===site)!
+      assert(before&&before.sha256===sha&&sites.indexOf(before)<sites.indexOf(cut))
+      const old=before.trees!.find(t=>t[0]===id)!,current=cut.trees!.find(t=>t[0]===id)!
+      assert.deepEqual(current.slice(1,4),old.slice(4))
+      assert(!handed.has(id))
+      handed.set(id,site)
+    }
+    assert.equal(relocated.size+handed.size,sites.reduce((n,e)=>n+(e.trees?.length??0),0))
     // Check the original two street addresses separately from the active
     // transplant. The west palm is now placed directly in the site layer.
     const relief=s.layers!.relief!,road=relief.spec.transplants!,survey=s.west!.survey
@@ -55,6 +68,7 @@ test('survey and planter trunks meet their own ground and block at shin height',
       [15976,-110330,-157,-38500,-109878,-243,-37782])
     const cm=(v:number)=>Math.round(100*v)
     for(const site of sites)for(const [id,,,,x,y,z] of site.trees??[]){
+      if(handed.get(id)===site.site)continue // exact intermediate state checked above
       const [u,v,t]=survey.trees.subarray(id*6,id*6+3)
       const landed=[u,v,t].map(cm)
       const move=road.find(r=>r.tree===id)

@@ -21,6 +21,7 @@
 | 想做的事 | 先看已有能力 | 新内容通常放哪里 |
 | --- | --- | --- |
 | 选地点、注册物件、手机发任务 | [实体和入口](../game/base.json) · [玩法包规范](../tools/gamekit/PACKS.md) · [跨包示例](../game/examples/air-duet.json) | [玩法包](../game/packs/) 内声明稳定 ID 与 `requires` |
+| 给手机加应用或操作 | [任务与进度](../engine/docs/app-space.md#手机里的任务与进度) · [手机页面](../engine/src/ui/phone.ts) · [同行列表与分组](../engine/src/ui/nearby.ts) | 沿用桌面入口、标题、返回和选中行为。长列表共用滚动区，保留摇杆位置与手柄焦点 |
 | 与角色交谈、选择分支 | [共用对话](../engine/src/ui/exchange.ts) · [校园人物](../engine/src/ui/community.ts) · [字幕通道](../engine/src/ui/subtitles.ts) | 写登场条件、说话人、台词和选项对应的命令。参见[六一场边对话](../engine/src/systems/football/dialogue.ts) |
 | 给朋友发起一场联机活动 | [同行接入](../engine/docs/multiplayer.md#接入新活动) · [场地邀请](../engine/src/online/dialogue.ts) · [房间对局](../engine/src/online/room.ts) | 复用校园快捷栏、对白、摇杆与比分牌。邀请只展示一次，房内保留报名入口，结算由房间服务判定 |
 | 球友从座位走到场上，再回原座 | [坐起与步行](../engine/src/systems/benchReturn.ts) · [单打入口](../engine/docs/badminton-singles.md) · [中途取消与读档](../engine/tests/bench-return.test.ts) | 在地图登记座位、场心和球友，按实际位置推进对局阶段 |

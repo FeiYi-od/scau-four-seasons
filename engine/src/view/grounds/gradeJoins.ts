@@ -1,9 +1,10 @@
 // SPDX-License-Identifier: GPL-3.0-only
 import type {Atlas,SurfaceData} from '../../content/surface'
 import type {Fragment} from '../pageGeometry'
+import {edgeWeights} from '../../content/pavingBed'
 import built from './gradeJoins.json'
 
-type Join={page:string;chunk:number;fragment:number;frame:number[];corners:number[][];fans:number[][]}
+type Join={page:string;chunk:number;fragment:number;frame:number[];corners:number[][];fans:number[][];rebates?:number[][]}
 const lookup=new Map<string,Map<number,Join>>()
 const reserve=new Map<string,number>()
 for(const item of built.rows as Join[]){
@@ -50,12 +51,44 @@ export function settleFragment(item:Join,fragment:number,part:Fragment,
   for(const [k,id,x,y,z,paint,v] of item.corners)
     if(p[k*3]!==x||p[k*3+1]!==y||p[k*3+2]!==z||source(Math.floor(k/3))!==id||
        ink(k)!==paint||v<-32768||v>32767||!Number.isInteger(v))stale()
+  // A backer exposed by removing an old stair has no stored verge.
+  // Only uniform stone may receive its three signed continuation weights.
+  const blends=new Map<number,Uint8Array>()
+  for(const [i,...weights] of item.rebates??[]){
+    if(blends.has(i)||weights.length!==3||weights.some(w=>!Number.isInteger(w)||w<100||w>103)||
+       !item.fans.some(f=>f[0]===i&&f[2]===0xaeaa9900))stale()
+    const pigment=c.slice(i*12,i*12+12)
+    for(let j=0;j<3;j++)pigment[4*j+3]=weights[j]
+    blends.set(i,pigment)
+  }
   let added=0
   for(const fan of item.fans){
     const [i,id,paint]=fan
     const extra=(fan.length-21)/9
-    if(extra<0||extra>126||extra%2||source(i)!==id||ink(3*i)!==paint||
-      ink(3*i+1)!==paint||ink(3*i+2)!==paint)stale()
+    if(extra<0||extra>126||extra%2||source(i)!==id)stale()
+    if(paint>0xffffffff){
+      // The same exact 48-bit RGB + three alpha signature as pavingBed.
+      let stamp=0xaeaa99
+      for(let j=0;j<3;j++){
+        const tone=ink(i*3+j),a=tone&255
+        if(tone>>>8!==0xaeaa99||a<100||a>103)stale()
+        stamp=stamp*256+a
+      }
+      if(stamp!==paint)stale()
+      blends.set(i,c.slice(i*12,i*12+12))
+    }else if(ink(3*i)!==paint||ink(3*i+1)!==paint||ink(3*i+2)!==paint)stale()
+    if(blends.has(i)){
+      const projected=(k:number)=>(fan[k+5]-fan[k+2])*(fan[k+6]-fan[k])-
+        (fan[k+3]-fan[k])*(fan[k+8]-fan[k+2])
+      const area=projected(3)
+      let sum=0
+      for(let j=12;j<fan.length;j+=9){
+        const a=projected(j)
+        if(a<0)stale()
+        sum+=a
+      }
+      if(area<=0||sum!==area)stale()
+    }
     for(let j=0;j<9;j++)if(p[i*9+j]!==fan[j+3])stale()
     added+=extra
   }
@@ -68,6 +101,7 @@ export function settleFragment(item:Join,fragment:number,part:Fragment,
   let at=before
   for(const fan of item.fans){
     const [i,id]=fan
+    const blend=blends.get(i),tri=blend&&fan.slice(3,12)
     // Preserve the original face and add only pairs. This is the same
     // source mapping used by the surveyed soil fans and ray queries.
     for(let j=12;j<fan.length;j+=9){
@@ -76,6 +110,10 @@ export function settleFragment(item:Join,fragment:number,part:Fragment,
       if(j>12){
         colour.set(c.subarray(i*12,i*12+12),target*12)
         map[(target-n)>>1]=id
+      }
+      if(blend&&tri){
+        colour.set(blend,target*12)
+        edgeWeights(tri,fan,j,blend,0,colour,target)
       }
     }
   }

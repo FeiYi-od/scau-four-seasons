@@ -85,6 +85,22 @@ test('room UI / a spoken invitation waits for dialogue space, expires once and c
   assert.equal(passingPrompt(f,guest.id,guest.p,false),undefined)
   assert.equal(passingPrompt(f,'p3',guest.p,false),undefined)
 })
+test('room UI / returning from the phone preserves unread seconds but never revives a closed invitation',()=>{
+  const f=frame(),call=new PassingDialogue()
+  f.offer={host:host.id,ends:60*RATE,format:'versus',sport:'football',ready:[],extra:[]}
+  const prompt=passingPrompt(f,guest.id,guest.p,false)
+  const text=call.update(prompt,0,true)
+  assert.ok(text)
+  assert.equal(call.update(prompt,2200,false),undefined)
+  call.cover(4000)
+  assert.equal(call.update(prompt,17000,true),text)
+  assert.equal(call.update(prompt,24799,true),text)
+  assert.equal(call.update(prompt,24800,true),undefined)
+  call.cover(26000)
+  assert.equal(call.update(prompt,28000,true),undefined)
+  call.update(undefined,29000,false)
+  assert.equal(call.update(undefined,31000,true),undefined)
+})
 test('room UI / another player can receive a parcel only while nearby and the handoff is live',()=>{
   const f=frame()
   f.parcel={holder:host.id,first:host.id,since:0}

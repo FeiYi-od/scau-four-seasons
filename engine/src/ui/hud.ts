@@ -24,7 +24,7 @@ import {radioHost} from '../view/vehicle/shuttleRadio'
 import {setPaper} from './homeWallpaper'
 import {Phone,type Page} from './phone'
 import {Atlas} from './map'
-import {Locator} from './locator'
+import {Locator,type Bearings} from './locator'
 import {CommunityHud} from './community'
 import type {ExchangeLine} from './exchange'
 import {PadMenu} from './padMenu'
@@ -46,7 +46,7 @@ import {AudioBus} from '../app/sound'
 import {RhythmControls} from './rhythm'
 import {dist,clamp} from '../kernel/math'
 import {manifest} from '../app/assets'
-import {vehicleTitle,titleFrame} from './rideTitle'
+import {vehicleTitle,titleFrame,speedometer} from './rideTitle'
 import {bindTapActions,bindPhoneLook} from './tapActions'
 
 // Movement providers supply state, never markup. An absent frame restores
@@ -62,7 +62,6 @@ export type MovementHUD={
 const movementPrefix='movement:'
 const touchSlots=['primary','minor','alt','rise','ball-action','ball-action swap']
 const touch=(id:string,i:Icon,text:string,cls='',hold=false,caption=text)=>'<button data-'+(hold?'hold':'action')+'="'+esc(id)+'" class="'+cls+'" aria-label="'+esc(text)+'">'+(caption?touchFace(i,caption):ico(i))+'</button>'
-const speedometer=(speed:number,name:string)=>'<div class="speed"><b>'+Math.round(Math.abs(speed)*3.6)+'</b><span>km/h<small>'+esc(name)+'</small></span></div>'
 const hints=(pairs:string[][])=>pairs.map(([k,t])=>'<span><kbd>'+k+'</kbd>'+esc(t)+'</span>').join('')
 const reasons:Record<string,string>={
   'use-passenger-side':'走到小巴右侧踏步旁乘坐','unknown-stop':'这班车暂不接客','no-reservation':'行程已结束','hail-missed':'小巴已驶过，可以在手机上选站叫车',
@@ -270,9 +269,9 @@ export class HUD{
       const el=e.target as HTMLInputElement,f=el.files?.[0];el.value=''
       if(!f)return
       try{
-        if(f.size>4*1024*1024)throw Error('oversize')
-        this.restoreSave(JSON.parse(await f.text()))
-      }catch{this.notice('无法恢复，文件无效或世界版本不同','info')}
+        if(f.size>4*1024*1024){this.saveNotice('import','文件超过 4 MB，当前进度未变');return}
+        this.restoreSave(JSON.parse(await f.text()),'import')
+      }catch{this.saveNotice('import','无法读取这个文件，当前进度未变')}
     })
     w.events.subscribe(list=>list.forEach(e=>this.receive(e)))
     if(w.def.milestones?.length){
@@ -302,8 +301,10 @@ export class HUD{
     this.buttons()
     this.update(0)
   }
-  onRoom?:()=>void
+  onRoom?:(start?:'solo'|'games',back?:()=>void)=>void
   onRoomChoice?:(key:string)=>void
+  roomBearings?:Bearings
+  roomHandoff?:()=>string|undefined
   roomRide?:()=>{text:string;seated:boolean}|undefined
   get inviting(){return this.community.inviting}
   get availableForInvitation(){
@@ -331,10 +332,11 @@ export class HUD{
       button.classList.toggle('waiting-invite',pending)
     }
   }
-  openRoom(){
+  openRoom(start?:'solo'|'games'){
     if(!this.onRoom||this.modPaused||this.mods?.inActivity||this.editing||this.view.transit?.active||this.photo)return
+    const restore=this.phone.rememberActivity(start==='games'?'room-games':start??'room')
     if(this.phone.open||this.worldMap.open)this.close(false,false)
-    this.onRoom()
+    this.onRoom(start,restore?()=>{this.open('activities');restore()}:undefined)
   }
   onAtelier?:()=>void
   onAdmission?:()=>void
@@ -395,7 +397,7 @@ export class HUD{
   private bindTouch(cancelTaps:()=>void){
     const stick=this.cache.stick,c=this.controls
     const reset=()=>{
-      paintStick(stick,{x:0,y:0});c.releaseStick();stick.classList.remove('pressed');this.moveId=-1
+      paintStick(stick,{x:0,y:0});c.releaseStick();stick.classList.remove('pressed','field-grip','preview-grip');this.moveId=-1
     }
     const steer=(e:PointerEvent)=>{
       if(e.pointerId!==this.moveId)return
@@ -405,6 +407,10 @@ export class HUD{
     stick.addEventListener('pointerdown',e=>{
       if(!(c.active||c.phoneWalk)||this.moveId!==-1)return
       this.moveId=e.pointerId;stick.setPointerCapture(e.pointerId)
+      // Hold the initial thumb position even when another finger changes pages.
+      const sheet=c.phoneWalk&&this.cache.modal.classList.contains('field')
+      stick.classList.toggle('field-grip',sheet)
+      stick.classList.toggle('preview-grip',sheet&&this.cache.modal.classList.contains('preview'))
       stick.classList.add('pressed');steer(e)
     })
     stick.addEventListener('pointermove',steer)
@@ -553,7 +559,7 @@ export class HUD{
     addEventListener('pointerdown',respond)
   }
   private allowWalk(page:Page|'map'){
-    return page!=='map'&&page!=='saves'&&this.onFoot()&&(this.w.actor.grounded||this.walkingPhone)
+    return !(page==='activities'&&this.phone.outings)&&page!=='map'&&page!=='saves'&&this.onFoot()&&(this.w.actor.grounded||this.walkingPhone)
   }
   private suspend(walk=false){
     const c=this.controls
@@ -597,7 +603,11 @@ export class HUD{
     else this.presence.fade()
     this.buttons()
   }
-  private restoreSave(input:Save,park=false){
+  private saveNotice(action:string,message:string,ok=false){
+    if(!this.phone.saveFeedback(action,message,ok))this.notice(message,ok?'check':'info')
+  }
+  private restoreSave(input:Save,source:'restore'|'import'|'parking'='restore'){
+    const park=source==='parking'
     if(this.mods?.inActivity)return
     try{
       if(park&&this.phone.recovery)this.w.resume(input,{recover:'parking',vehicle:this.phone.recovery.vehicle})
@@ -613,7 +623,7 @@ export class HUD{
         const withDriver=actor.riding===error.vehicle||actor.transition?.host===error.vehicle
         this.phone.recovery={input,vehicle:error.vehicle,withDriver}
         this.open('saves')
-      }else this.notice('无法恢复，文件无效或世界版本不同','info')
+      }else this.saveNotice(source,'文件无效或版本不匹配，当前进度未变')
       return
     }
     this.close();this.atlas.update(true)
@@ -624,7 +634,7 @@ export class HUD{
     try{
       localStorage.setItem(this.phone.slot,JSON.stringify({at:Date.now(),place:this.w.place,save:this.w.save()}))
       return true
-    }catch{this.notice('浏览器未允许本地保存，可以导出文件','info');return false}
+    }catch{this.saveNotice('save','本机保存失败，可到「文件」导出进度');return false}
   }
   private priorShot?:{muted:boolean;first:boolean}
   private showInterface(muted:boolean){
@@ -672,6 +682,7 @@ export class HUD{
       if(c.active&&frame?.actions.some(a=>a.id===id&&!a.hold))frame.act(id,true)
       return
     }
+    if(c.active&&name==='pitch-guide'){c.footballKeys.guide.toggle();return}
     if(c.active&&this.community.action(name))return
     const refresh=()=>{
       this.buttons()
@@ -755,8 +766,14 @@ export class HUD{
       case 'fleet-group':case 'unit':p.vehicle(id);break
       case 'seats':p.show('seats',id);break
       case 'locate-bike':send({type:'bell',id});break
+      case 'activity-tab':p.activityNav?.go(Number(id));break
+      case 'solo':this.openRoom('solo');break
+      case 'room-games':this.openRoom('games');break
       case 'room':this.openRoom();break
       case 'room-answer':if(this.inviting&&c.active)this.onRoomChoice?.(id);break
+      case 'room-handoff':
+        if(c.active&&this.roomHandoff?.()===id)this.onRoomChoice?.('party-signal')
+        break
       case 'room-ride':if(c.active)c.onRoomRide?.();break
       case 'admission':this.onAdmission?.();break
       case 'atelier':this.onAtelier?.();break
@@ -804,7 +821,7 @@ export class HUD{
         this.close(this.walkingPhone,false);c.mouse.suspend()
         this.finder.enter();this.cache.play.hidden=true;break
       case 'save':
-        if(this.save()){p.show('saves');this.notice('已保存到当前浏览器','check')}
+        if(this.save()){p.show('saves');this.saveNotice('save','已保存到当前浏览器',true)}
         break
       case 'restore':{
         const stored=p.saved()
@@ -821,12 +838,12 @@ export class HUD{
         }
         break
       case 'recover-vehicle':
-        if(p.page==='saves'&&p.recovery&&!p.recovery.failed)this.restoreSave(p.recovery.input,true)
+        if(p.page==='saves'&&p.recovery&&!p.recovery.failed)this.restoreSave(p.recovery.input,'parking')
         break
       case 'cancel-recovery':
         p.recovery=undefined;p.show('saves')
         break
-      case 'outdated':this.notice('请使用匹配的地图版本打开','info');break
+      case 'outdated':this.saveNotice('outdated','请使用匹配的地图版本打开，旧档已保留');break
       case 'export':fileJson('五山状态',w.save());break
       case 'record':fileJson('五山操作',w.recording);break
       case 'import':this.cache['restore-file'].click();break
@@ -863,6 +880,7 @@ export class HUD{
         break
       }
       case 'football':
+        if(w.state.football?.phase==='play'&&(id==='challenge'||id==='call'))c.footballKeys.guide.played()
         if(w.state.football?.drill&&['leave','reset','penalty','free-kick'].includes(id)){
           this.releaseTouch();c.reset()
         }
@@ -1087,6 +1105,24 @@ export class HUD{
     }
   }
   private interaction(){
+    // A gift and a conversation share the same interaction, never two
+    // competing prompts for the same student. Keep the usual jump key.
+    const exchange=this.roomHandoff?.()
+    if(exchange){
+      const c=this.cache
+      c.interaction.classList.remove('signal')
+      setHTML(c.interaction,'');setHTML(c.keys,'')
+      if(this.view.compact){
+        this.presence.wake()
+        const jump=this.movementFrame?.actions.find(a=>a.id==='jump')
+        this.releaseMovement(jump?[jump]:[])
+        setHTML(c['touch-buttons'],touch('room-handoff:'+exchange,'hand',exchange,'primary')+
+          (jump?touch(movementPrefix+jump.id,jump.icon,jump.label,'minor',jump.hold):
+            this.movementFrame?'':touch('jump','jump','跳跃','minor')))
+        c.stick.hidden=false
+      }
+      return
+    }
     if(this.movementFrame)return this.movementInteraction(this.movementFrame)
     const w=this.w,a=w.actor,c=this.cache,v=this.view
     const item=a.held?w.defs.get(a.held)!:null,bike=a.riding?w.defs.get(a.riding)!:null
@@ -1390,7 +1426,7 @@ export class HUD{
     const stop=task?'untrack':'unmark',stopLabel=task?'停止跟踪':'取消导航'
     const a=w.actor
     if(guide&&this.showRoute){
-      const atDoor=guide.transfer&&guide.distance<2.35
+      const atDoor=guide.transfer&&guide.distance<(guide.transfer.radius??2.35)
       const turn=atDoor?0:guide.turn
       const upcoming=guide.bend,blocker=guide.blocked?w.defs.get(guide.blocked)?.name:undefined
       const parking=guide.parking??d?.distance
@@ -1500,7 +1536,9 @@ export class HUD{
       const active=frame?frame.active||frame.speed!==undefined||!frame.boarding&&frame.actions.some(a=>a.id==='use'):
         w.state.training||w.state.football?.drill||w.state.football?.set||w.floorTransfer||
         w.courtPartner&&!this.showingSingles||w.state.badminton?.entry||w.state.badminton?.phase==='serve'
-      if(active)this.presence.wake()
+      // After restore the phone may finish lowering before the destination
+      // is visible. Never spend the touch controls' idle time behind it.
+      if(active||v.journey.pending||!c.modal.hidden)this.presence.wake()
     }
     this.presence.frame()
     this.atlas.update()
@@ -1531,7 +1569,7 @@ export class HUD{
     if(!show)this.lastMap=0
     else if(!this.lastMap||force||now-this.lastMap>=(inset?48:95)){
       const canvas=c.radar.querySelector('canvas')!
-      if(inset&&!w.state.football?.players.length)this.locator.draw(canvas,now,this.showRoute)
+      if(inset&&!w.state.football?.players.length)this.locator.draw(canvas,now,this.showRoute,this.roomBearings)
       else{
         this.locator.invalidate()
         if(w.state.football?.players.length)this.football.radar(canvas,w.state.football)

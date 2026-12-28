@@ -180,6 +180,15 @@ class Survey:
         faces = np.union1d(faces, steps)
         contacts = np.union1d(contacts, footings)
         print(site, 'retire', len(faces), len(contacts), 'accessories', len(steps), len(footings))
+        return self.mount(parcel, site, model, faces, contacts, lower, self.trees_for(parcel))
+
+    def mount(self, parcel, site, model, faces, contacts, lower, trees):
+        """Bind reviewed global source indices to pages shared by multiple lots."""
+        host = 'campus.plot.' + parcel
+        old = self.owners
+        for indices in (faces, contacts):
+            if indices.ndim != 1 or not len(indices) or indices[0] < 0 or np.any(indices[1:] <= indices[:-1]):
+                raise ValueError('Unordered or repeated source indices for '+host)
         render, physical = [], []
         first = byte = 0
         for page in self.wsp['pages']:
@@ -210,4 +219,4 @@ class Survey:
             if index in old.owned[host] and old.parts[index][1] != 'roof':
                 physical.append(dict(id=f'surface.{kind}.{i}.{j}', faces=count, drop=[[0, count]]))
         return dict(site=site, asset=model['asset'], sha256=model['sha256'], retire=[host+'.roof'],
-                    grid=[], render=render, physical=physical, trees=self.trees_for(parcel))
+                    grid=[], render=render, physical=physical, trees=trees)

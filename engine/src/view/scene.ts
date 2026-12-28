@@ -37,7 +37,7 @@ import {Presentation} from './presentation'
 import {profileDraws} from './drawProfile'
 import {maskExterior,mountLayer,type Layer} from './layers'
 import {createAvatar,type AvatarFrame} from './avatar'
-import {studentPattern,studentPrograms} from './playerPortrait'
+import {passengerPrograms,studentPattern,studentPrograms} from './playerPortrait'
 import {EquipmentDraw} from './equipmentDraw'
 import {equipmentOffer,OfferEye,receiveOffer} from './equipmentOffer'
 import {barShape} from './avatar/bars'
@@ -308,6 +308,10 @@ export class View{
     // The chase camera sees water on boarding and fades the existing
     // queue on departure. Use the same render target before handing over.
     const prepare=(mesh:T.Object3D)=>{jobs.push(this.warmPrograms(mesh,false))}
+    // The first pillion ride switches to the campus body. Wait until the
+    // opening draw has resolved the active lights before warming it.
+    const passenger=this.movementPlayer&&passengerPrograms(this.player)
+    if(passenger)prepare(passenger)
     if(this.water?.surface)prepare(this.water.surface)
     this.shuttle.prepareApproach(prepare)
     this.pitch.prepare(prepare,id=>this.bindings.get(id)?.mesh)
@@ -760,6 +764,7 @@ export class View{
         q:inverse.clone().multiply(this.bindings.get(held.id)!.mesh.quaternion).toArray(),
         primarySide:a.device.side,offhand,handoff:pass&&{...pass,half:mul(size,.5)},
         reload:loading&&exchange(loading,s),...palmSockets(a.device.kind,size,held.grip?.sockets)}:undefined,
+      reach:this.sharedRoom?.reach,
       propGrip:s.badminton?.entry&&!a.racket?{right:1,clearance:racketSize[0]/2}:undefined,
       badminton:badmintonPose(s.badminton,'player',s.tick,a.racket,
         held?.grip?.tool==='racket'&&size&&carry?{p:carry,height:size[1],
@@ -794,6 +799,7 @@ export class View{
       root.position.fromArray(guest.p)
       root.rotation.set(guest.pitch,guest.yaw,guest.roll,'YXZ')
     }
+    if(!guest&&!this.movementPose)this.sharedRoom?.rest?.(playerFrame,root)
     if(this.movementPose)this.movementPose(playerFrame,a.p)
     else this.player.update(playerFrame)
     this.badminton.update(s.badminton,a,s.tick,dt,root,s.benchReturn)
@@ -1444,7 +1450,7 @@ export class View{
   private get contactShading(){
     return !this.water?.throughWater&&this.detail&&this.scale>.74&&!!this.finish
   }
-  sharedRoom?:Pick<import('../online/stage').RoomStage,'draw'|'mask'|'carry'|'resident'|'onPitch'|'pitchCamera'|'playing'|'moving'|'exchangeYaw'|'rides'|'courtWarming'>
+  sharedRoom?:Pick<import('../online/stage').RoomStage,'draw'|'mask'|'carry'|'reach'|'rest'|'resident'|'onPitch'|'pitchCamera'|'playing'|'moving'|'exchangeYaw'|'rides'|'courtWarming'>
   private renderScene(){
     const visible=this.player.root.visible
     if(this.arcade.hidePlayer)this.player.root.visible=false
@@ -1544,6 +1550,12 @@ export class View{
         this.campusCamera=false
       }
       this.movement(dt,fraction)
+      // The fitted chase camera shares the campus foreground cutout. Aim
+      // it at the shoulders, not the feet. Optical views reset it below.
+      const actor=s.actor,p=actor.p
+      const clear=this.first||this.witness||this.orbit||this.phoneLens||this.cinema
+      const shoulder=p[1]+walkFrame.height-walkFrame.crouch*(actor.stance?.phase??0)
+      this.landscape?.focus([p[0],shoulder,p[2]],clear?0:.59)
       // Draw the fitted body first. The campus travel camera can now
       // frame it without spawning a second player or claiming the motor.
       if(this.cinema&&!this.first&&!this.phone&&!this.suspended&&!this.transit?.active&&!this.witness&&!this.orbit){

@@ -248,6 +248,32 @@ test('A grazing triangle at the East Lab bicycle row does not brake a departing 
  }finally{clear()}
 })
 
+test('Both landing actions keep walking in the movement rig but give E and touch to the campus',()=>{
+ const {s,w,p,clear}=setup()
+ try{
+   const prompt=activities(w,()=>s,{} as Parameters<typeof activities>[2])
+   const lobby='district.ss002.entry',hall='district.ss002.hall'
+   function arrive(id:string){
+     w.run({type:'travel',id});w.advance(18)
+     const [x,y,z]=w.actor.p
+     p.place({x,y,z});p.last=p.point();p.grounded=w.actor.grounded;s.refresh()
+     assert(p.grounded)
+   }
+   arrive(lobby)
+   assert.equal(w.floorTransfer?.id,hall)
+   assert(prompt.prompt()&&!prompt.active)
+   arrive(hall)
+   assert.equal(w.floorTransfer,undefined)
+   w.run({type:'mark',id:'district.ss001.entry'});w.advance(2)
+   const transfer=()=>w.floorTransfer
+   assert.equal(transfer()?.id,lobby)
+   assert(prompt.prompt()&&!prompt.active)
+   arrive(lobby)
+   assert.equal(w.actor.destination,'district.ss001.entry')
+   assert.equal(transfer(),undefined)
+ }finally{clear()}
+})
+
 // Initial poses captured after front-corner contact on the East Lab row.
 // The wheel track is trapped against the adjacent bike. A straight lift
 // would collide with it. Reacquire this same frame after setting it down.

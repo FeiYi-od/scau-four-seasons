@@ -2,6 +2,8 @@
 // Presentation policy for this export only. No scene-specific coordinates,
 // hidden surfaces or Blender names enter the generic player or simulator.
 import * as T from 'three'
+import {vehicleFoot} from '../systems/riding'
+import type {StockProjection} from '../content/surface'
 import {gradeParts} from '../view/grounds/gradedParts'
 import {joinRoadMarkings} from '../view/grounds/roadMarkings'
 import {fitHuijingPits} from '../view/grounds/huijingPits'
@@ -18,7 +20,7 @@ import exhibits from './exhibits.json'
 import {dressExhibit} from '../view/surfaceExhibits'
 import {dressTrees} from '../view/botany/treeStyles'
 import {gardenFoliage} from '../view/botany/garden'
-import {dressWindows} from '../view/surfaceWindows'
+import {authoredGlass,dressWindows} from '../view/surfaceWindows'
 import windows from './apertures.json'
 import {dressDecks} from '../view/surfaceDecks'
 import stationDecks from './surfaceDecks.json'
@@ -81,8 +83,20 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
   street.model(grounds.root)
   street.bind(grounds.root)
   if(!compact&&!software)indirectGeometry(grounds.root)
-  const stream=w.def.atlas&&w.physics.stream?
-    new Landscape(w.def.atlas,w.physics.stream.data,scene,grounds.grove,sky,compact,software,weather,grounds.noise,street,w.def.entities,
+  // Reproject the low-detail parked shell too. Crossing the detail boundary
+  // must not return a corrected bike to its pre-survey position.
+  const atlas=w.def.atlas
+  const stock=atlas?.stock
+  const projection:StockProjection|undefined=stock&&{...stock,units:stock.units.map(row=>{
+    const [id,,,yaw]=row,bay=w.physics.fleet.fittedBay(id),ride=w.defs.get(id)?.ride
+    if(!bay||!ride)return row
+    const unit:StockProjection['units'][number]=[...row]
+    unit[1]=vehicleFoot(bay.p,ride,yaw,bay.pitch)
+    unit[4]=bay.pitch
+    return unit
+  })}
+  const stream=atlas&&w.physics.stream?
+    new Landscape({...atlas,stock:projection},w.physics.stream.data,scene,grounds.grove,sky,compact,software,weather,grounds.noise,street,w.def.entities,
       {lettering:gateInscription,structures:gateStructure,layers:gateLayers,shells,screen:renderer.domElement}):undefined
   const horizon=stream&&new SiteHorizon(stream.horizon,sky.fog.color,compact,software)
   const promenade=horizon&&siteVisibility(grounds.root,horizon.reach)
@@ -120,7 +134,10 @@ registerLayer('campus',({world:w,scene,renderer,sky,weather,compact,software,par
     orderSurfaces(root,asset,hash)
     if(stream)dressTrees(root,asset,hash,stream.grove)
     if(!software){
-      if(stream)dressWindows(root,asset,hash,windows,stream.windowLight,compact,grounds.noise)
+      if(stream){
+        if(Object.hasOwn(windows,asset))dressWindows(root,asset,hash,windows,stream.windowLight,compact,grounds.noise)
+        else authoredGlass(root,stream.windowLight,compact)
+      }
       gardenFoliage(root,weather,compact)
     }
     // Source-indexed adaptations must see the unsplit primitive first.

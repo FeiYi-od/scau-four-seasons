@@ -37,6 +37,30 @@ test('Library / reverse NQ-017 Blender source, instance and prototype through ex
   assert.equal(searchLibrary(library,campus,{schema:1,prototype:row.prototype,shared:false}).total,0)
 })
 
+test('Library / building finishes retain signed UV transforms, specular tint and refraction after extraction',()=>{
+  const seen=new Set<string>()
+  for(const asset of ['hs029','hs030','hs037','hs053']){
+    const model=new Model(gunzipSync(readFileSync('public/models/'+asset+'.glb.gz')))
+    for(const [i] of model.g.meshes.entries()){
+      const {signature,exportGLB}=model.isolate(i,true)
+      const copy=new Model(exportGLB([{name:'local'}],{}))
+      assert.deepEqual(copy.isolate(0).signature,signature,asset)
+      for(const ext of copy.g.extensionsUsed??[])seen.add(ext)
+      const name='KHR_texture_transform'
+      if(!copy.g.extensionsUsed?.includes(name))continue
+      assert(copy.g.extensionsRequired?.includes(name))
+      const t=copy.g.materials!.map(m=>m.normalTexture as {extensions?:Record<string,{offset?:number[]}>}|undefined)
+        .find(slot=>slot?.extensions?.[name]?.offset)?.extensions?.[name]
+      assert(t?.offset)
+      t.offset[0]+=.1
+      assert.notEqual(copy.isolate(0).signature.material,signature.material)
+      t.offset=[0,0,0]
+      assert.throws(()=>copy.isolate(0),/library-texture-transform/)
+    }
+  }
+  for(const name of ['KHR_materials_ior','KHR_materials_specular','KHR_texture_transform'])assert(seen.has(name))
+})
+
 test('Library / moving or renaming an object does not collapse different material, color or UV data',()=>{
   const model=surface(),node=model.g.nodes.find(n=>n.name==='court')!,mesh=node.mesh!
   const before=model.isolate(mesh).signature

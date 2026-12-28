@@ -15,6 +15,8 @@ node --import tsx scripts/inspection/library/tree-roots.ts "$JOB/trees.json"
 - 同一条路在挂高程前后都要做共边校验。在 `engine/` 执行 `node --import tsx scripts/inspection/sitefit/bakeRoadWelds.ts`，从两套原始支撑分别重算。两次的原面归属、折点、量化结果和反向边必须一致。若只有成品启用了拼缝，预留区即使只差 1 mm 也会报变动。此时回到原路面检查投影顺序，保留逐面检查和预留边界。
 - 现场模型缺失时，从[共用地形工作台](../../../../tools/terrain_survey/README.md)按授权的旧图和底本查 `impact.py`、`job.py`、`site_studio.py check`、`section.py`。记录门槛、路肩和转角的锚点、宿主与高程。私有底图、路径和 Blender 母工程留在本机。
 
+接入独立楼栋时先查 [楼栋装配与实走](../../../../engine/scripts/inspection/buildings/README.md)。按地块核对旧壳与旧梯归属，试烘焙门口至既有道路。保留旧传送名与树号，分别核对旧屋顶存档、新屋面支撑和抵达路线。
+
 ## 对照同一片现场
 
 同时要查模型重导、接点和不同楼层时，优先走[接入现有路网](shared-roads.md#在投稿前试烘焙)。它会调用下方同一套试烘焙，已生成的 `trial/` 直接复用。

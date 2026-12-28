@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {fitRetiredSides,type RetiredSide} from './retiredSides'
+import {songshanSides} from './songshanLedger'
 import {lectureKind,lectureWall} from './lectureSteps'
 import type {ContactPage,SurfaceData} from './surface'
 import type {EntryPlan} from './entrance'
@@ -64,6 +65,7 @@ export function fitEntranceWalls(s:SurfaceData,sites:ReadonlyMap<string,{fillCM?
   fitYanshanFootings(s,changes)
   fitYanshanPorch(s,plan,changes)
   fitRetiredSides(s,changes,retiredSides)
+  fitRetiredSides(s,changes,retiredSides,songshanSides(s))
   // Publish only once all source checks have succeeded.
   for(const [page,data] of changes)aligned.set(page,data)
 }

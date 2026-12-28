@@ -48,6 +48,12 @@ async function visit(name,[width,height]){
     if(live)await enterWorld(p,touch)
     else await settleCapture(p)
     await frame(38,'before')
+    if(name==='landscape'){
+      // Exercise the first touch after a real HUD timeout even on fast runs.
+      await p.waitForTimeout(3300)
+      await frame(1,'idle')
+      assert.equal(await p.locator('#hud.resting').count(),1)
+    }
     await wakeControls(p,touch)
     if(live){
       await keys.down('w')
@@ -120,6 +126,15 @@ async function visit(name,[width,height]){
       assert.equal(await p.locator('#handset .home-locale').textContent(),end.location)
       await keys.up('Shift')
       await shot('crossing')
+      await button('weather').click()
+      const sky=p.locator('#handset .sky-choices h3 small').first()
+      const beforeSky=await sky.innerText()
+      const weather=await frame(118,'weather')
+      assert(weather.walking&&weather.page==='weather'&&distance(weather,end)>1)
+      assert.match(beforeSky,/秒后/)
+      assert.notEqual(await sky.innerText(),beforeSky)
+      assert((await p.locator('#handset .weather-now p').textContent()).startsWith(weather.location))
+      await button('home').click()
       await key('p')
       if(before.lock)await p.waitForFunction(()=>document.pointerLockElement?.id==='view')
       const closed=await frame(44,'closed')
@@ -229,6 +244,20 @@ async function visit(name,[width,height]){
       await button('home').tap()
       const returned=await frame(18,'return')
       assert(stopped(returned)&&returned.walking&&!returned.pressed&&returned.tick===prior.tick+18)
+      // A new grip starts higher over a reading sheet. Going through the
+      // launcher to a taller preview must not steal or displace the thumb.
+      await tap(button('missions'));await frame(12)
+      const readingStick=await point(p.locator('#stick'),1)
+      await event('Start',readingStick);await event('Move',axis(readingStick,0,-38))
+      const task=await frame(18,'reading-grip')
+      assert(task.page==='missions'&&task.pressed&&task.motion.forward>.35)
+      await tap(button('home'));await frame(12)
+      await tap(button('garage'))
+      const fleet=await frame(15,'preview-grip')
+      assert(fleet.page==='garage'&&fleet.pressed&&fleet.motion.forward>.35)
+      assert.deepEqual(await point(p.locator('#stick'),1),readingStick)
+      await event('End')
+      assert(stopped(await frame(25,'free-grip')))
     }
     const start=rows.find(r=>r.stage==='pickup')??rows[0]
     const extra=await p.evaluate(tick=>window.wushan.events(0,{type:'command.requested'}).events

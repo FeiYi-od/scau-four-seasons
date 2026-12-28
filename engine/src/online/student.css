@@ -61,7 +61,6 @@
   #wl-panel .wl-badge{font-size:14px}
 }
 @media(max-height:560px){
-  #wl-panel .wl-badge{min-height:36px}
   .wl-student-edit{--rhythm:11px}
   #wl-panel .wl-name-label label{font-size:20px}
   #wl-panel #wl-nick{margin-top:5px;min-height:42px;height:43px;font-size:17px}
@@ -79,7 +78,6 @@
   #wl-panel .wl-page[data-sheet=student]{width:min(100%,510px);grid-template-columns:minmax(0,1fr);row-gap:clamp(14px,4vh,32px)}
   #wl-panel[data-page=student] .wl-pass-wrap{width:min(95%,clamp(128px,59vh - 275px,31vh));justify-self:center}
   #wl-panel[data-page=student] .wl-shade{background:linear-gradient(#071c29bc,#061726f7 46%)}
-  #wl-panel .wl-head:has(.wl-badge:not([hidden])) .wl-mark{display:none}
   #wl-panel .wl-head:has(.wl-badge:not([hidden])) #wl-state{margin:0}
   #wl-panel #wl-picks button{font-size:14px}
   #wl-panel .wl-student-actions button{font-size:1em}
@@ -88,7 +86,6 @@
 @media(max-height:360px) and (orientation:landscape){
   #wl-panel[data-page=student]{--gy:4px;grid-template-rows:1fr auto}
   #wl-panel[data-page=student] .wl-head{display:none}
-  #wl-panel .wl-badge{min-height:30px}
   #wl-panel[data-page=student] .wl-student-edit{--rhythm:7px}
   #wl-panel[data-page=student] .wl-pass-wrap{width:min(97%,52vh)}
 }
@@ -112,37 +109,18 @@
 }
 /* A 12-character room label includes the duplicate suffix. Always wrap
    inside its own row, including the dense six-seat landscape layout. */
-#wl-panel .wl-party,#wl-friends .wl-person{min-width:0}
-#wl-panel #wl-friends .wl-person{container-type:inline-size;gap:.46em;height:auto;min-height:clamp(38px,6vh,76px)}
+#wl-friends .wl-person{min-width:0;container-type:inline-size}
+#wl-panel #wl-friends .wl-person{gap:.44em;height:auto;min-height:clamp(44px,6vh,76px)}
 #wl-panel #wl-friends .wl-person strong{white-space:normal;overflow:visible;overflow-wrap:anywhere;text-wrap:balance;line-height:1.24}
 #wl-panel #wl-friends .wl-person small{flex:none}
 #wl-panel #wl-friends .wl-person .wl-owner{line-height:1}
 @container (max-width:310px){
-  #wl-friends .wl-person>svg{display:none}
   #wl-panel #wl-friends .wl-person strong{font-size:14px;letter-spacing:0}
   #wl-panel #wl-friends .wl-person small{font-size:12px}
 }
-@media(orientation:landscape) and (max-height:560px){
-  #wl-panel .wl-page[data-sheet=room]{grid-template-columns:minmax(218px,32%) minmax(288px,34%)}
-  #wl-panel #wl-friends .wl-person{min-height:31px}
-  #wl-panel .wl-party:has(.wl-person:nth-child(5)) #wl-friends{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:9px}
-  #wl-panel .wl-party:has(.wl-person:nth-child(5)) #wl-friends .wl-person{
-    display:block;min-height:38px;align-content:center;line-height:1.15
-  }
-  #wl-panel .wl-party:has(.wl-person:nth-child(5)) #wl-friends .wl-person strong{display:inline;font-size:13px}
-  #wl-panel #wl-friends .wl-person .wl-owner svg{width:14px;height:14px}
-}
-@media(orientation:landscape) and (max-width:750px){
-  #wl-panel .wl-page[data-sheet=room]{grid-template-columns:minmax(0,43%) minmax(226px,44%);gap:.85em}
-  #wl-panel #wl-friends .wl-person{gap:.28em;min-height:27px}
-}
-@media(orientation:portrait){
-  #wl-panel .wl-party:has(.wl-person:nth-child(4)) #wl-friends{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:10px}
-  #wl-panel .wl-party:has(.wl-person:nth-child(4)) #wl-friends .wl-person{min-height:39px;gap:.28em}
-}
-@container (max-width:185px){
+@container (max-width:235px){
   #wl-panel #wl-friends .wl-person strong{font-size:13px}
-  #wl-panel #wl-friends .wl-person small:last-child{display:none}
+  #wl-panel #wl-friends .wl-person .wl-seal{display:none}
 }
 @media(prefers-reduced-motion:reduce){
   #wushan-link #wl-panel button:enabled:active{transform:none}

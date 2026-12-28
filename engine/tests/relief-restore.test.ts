@@ -35,6 +35,8 @@ import {dist,look,plane,vadd,yawQ,zero} from '../src/kernel/math'
 import {planTransfer,transferSample} from '../src/systems/transfer'
 import {courtyardCabin} from '../src/kernel/gradedCabin'
 import {toVehicle,vehicleClearance,vehicleFoot} from '../src/systems/riding'
+import {beforeArtSources,beforeArt,beforeRelief,buildingParents} from './fixtures/preArt'
+import {priorDistrict} from '../src/content/districtRevision'
 import {preDepot} from './fixtures/preGarage'
 
 await ready()
@@ -46,10 +48,12 @@ function unmounted(){
   try{
     const file='content/campus/atlas.json',atlas=JSON.parse(readFileSync(file,'utf8'))
     assert.equal(atlas.layers.pop().path,'campus/relief.bin.gz')
+    assert.equal(atlas.layers.pop().path,'campus/buildings.bin.gz')
+    assert.equal(atlas.layers.pop().path,'campus/art24.bin.gz')
     mkdirSync(join(dir,'content/campus'),{recursive:true})
     symlinkSync(resolve('public'),join(dir,'public'),'junction')
     writeFileSync(join(dir,file),JSON.stringify(atlas))
-    return compile(loadSources('campus'),'campus',{root:dir})
+    return compile(beforeArtSources(),'campus',{root:dir})
   }finally{rmSync(dir,{recursive:true,force:true})}
 }
 const parent=unmounted(),now=compile(loadSources('campus'),'campus')
@@ -66,11 +70,17 @@ const courtBikes=next.layers?.relief?.entries?.sites.has('relief-steps-205381523
   [84,85,86,87,88].map(n=>'fleet.stock.0'+n):[]
 const libraryBikes=next.layers?.relief?.entries?.heights.has(938735)?
   [119,120,121].map(n=>'fleet.stock.'+n):[]
+// Pitch in milliradians, independently measured against the new apron.
+const marketPitch=new Map(['001','002','097','098','099','100','101'].map((n,i)=>
+  ['fleet.stock.'+n,[14.06,13.18,-6.31,-6.44,-5.17,4.59,13.92][i]] as const))
 const beforeEntries='2a3de9de61b2b36ef992ba6a3b558e9588110d349c4d8cfe07c77c63409d8903'
 
 test('relief / only the exact parent and its approved older saves are admitted',()=>{
   const approvals=parent.upgrades!.flatMap(r=>r.from)
-  const base=parent.upgrades!.find(r=>r.from.includes(eastGate))!
+  assert.equal(parent.compatibility,beforeRelief)
+  const local=now.upgrades!.find(r=>r.from.includes(beforeArt))!.onGroundChange!
+  const prior=parent.upgrades!.find(r=>r.from.includes(eastGate))!
+  const base={...prior,onGroundChange:[...prior.onGroundChange!,...local]}
   assert.equal(base.parked?.length,29)
   // All three contain the survey and predate the depot, north field and
   // east approach. Only the two earlier ones need the bank correction.
@@ -82,24 +92,24 @@ test('relief / only the exact parent and its approved older saves are admitted',
   const courts=patch.spec.terraces?{relief:patch.file.sha256,terracesOnly:true}:{}
   assert.deepEqual(now.upgrades!.filter(r=>r.from.includes(finishedShore)),[{...base,from:[finishedShore],...courts}])
   const playable=now.upgrades!.filter(r=>r.from.includes(beforeCourts))
-  assert.deepEqual(playable,patch.spec.terraces?[{from:[beforeCourts],...courts}]:[])
+  assert.deepEqual(playable,patch.spec.terraces?[{from:[beforeCourts],...courts,onGroundChange:local}]:[])
   const previousWorld=now.upgrades!.filter(r=>r.from.includes(beforeResurvey))
   assert.equal(previousWorld.length,1)
   assert.equal(previousWorld[0].relief,patch.entries?patch.file.sha256:undefined)
   assert.equal(previousWorld[0].entriesOnly,patch.entries?true:undefined,'never lift the already surveyed campus twice')
   const currentSurvey=now.upgrades!.filter(r=>r.from.includes(beforeEntries))
-  assert.deepEqual(currentSurvey,patch.entries?[{from:[beforeEntries],relief:patch.file.sha256,entriesOnly:true,
+  assert.deepEqual(currentSurvey,patch.entries?[{from:[beforeEntries],onGroundChange:local,relief:patch.file.sha256,entriesOnly:true,
     arrivals:[{id:'campus.xy.stairdoor',p:[-1112.3108,2.39734,-453.1434],target:[-1115.7495,3.707,-456.6591]}]}]:[])
   assert.equal(Object.keys(previousWorld[0].repark!).length,16)
-  assert.equal(now.upgrades!.flatMap(r=>r.from).length,approvals.length+4+playable.length+previousWorld.length+currentSurvey.length)
+  assert.equal(now.upgrades!.flatMap(r=>r.from).length,approvals.length+5+buildingParents.length+playable.length+previousWorld.length+currentSurvey.length)
   for(const hash of [...approvals,parent.compatibility!]){
     const rules=now.upgrades!.filter(r=>r.from.includes(hash))
     assert.equal(rules.length,1)
     assert.equal(rules[0].relief,next.layers!.relief!.file.sha256)
   }
   const inputs=loadSources('campus'),source=inputs.find(p=>p.atlas)!
-  const rule=source.upgrades!.find(r=>r.to===now.compatibility&&r.relief)!
-  const oldTrial=source.upgrades!.find(r=>r.to===now.compatibility&&r.priorRelief)!
+  const rule=source.upgrades!.find(r=>r.to===beforeArt&&r.relief)!
+  const oldTrial=source.upgrades!.find(r=>r.to===beforeArt&&r.priorRelief)!
   const previous=oldTrial.priorRelief!
   oldTrial.priorRelief='a'.repeat(64)
   assert.throws(()=>compile(inputs,'campus'),/invalid-checkpoint-previous-relief/)
@@ -108,7 +118,7 @@ test('relief / only the exact parent and its approved older saves are admitted',
   const priorDoor=history.approaches!.find(p=>p.id==='campus.xy.stairdoor')!
   const oldParent='d58d4fda65f70aea354ed79f8255bd5293be50d35ab351a13cc1a2fbfc58adc7'
   assert(approvals.includes(oldParent))
-  assert.deepEqual(now.upgrades!.find(r=>r.from.includes(oldParent)),{from:[oldParent],relief:next.layers!.relief!.file.sha256})
+  assert.deepEqual(now.upgrades!.find(r=>r.from.includes(oldParent)),{from:[oldParent],onGroundChange:local,relief:next.layers!.relief!.file.sha256})
   const doorway=priorDoor.tail.at(-1)![0]
   priorDoor.tail.at(-1)![0]=doorway+.01
   assert.throws(()=>compile(inputs,'campus'),/invalid-checkpoint-entry-parent/)
@@ -141,7 +151,7 @@ test('relief / only the exact parent and its approved older saves are admitted',
 
 test('relief / a content row cannot claim a completed bank or survey',()=>{
   const inputs=loadSources('campus'),source=inputs.find(p=>p.atlas)!
-  const rules=source.upgrades!,k=rules.findIndex(r=>r.to===now.compatibility&&r.from.includes(finishedShore))
+  const rules=source.upgrades!,k=rules.findIndex(r=>r.to===beforeArt&&r.from.includes(finishedShore))
   assert.notEqual(k,-1)
   const original=rules[k]
   for(const key of ['terracesOnly','bankOnly','entriesOnly']){
@@ -149,9 +159,9 @@ test('relief / a content row cannot claim a completed bank or survey',()=>{
     assert.throws(()=>compile(inputs,'campus'),/invalid-checkpoint-mode/)
   }
   rules[k]=original
-  const playable=rules.find(r=>r.to===now.compatibility&&r.from.includes(beforeCourts))
+  const playable=rules.find(r=>r.to===beforeArt&&r.from.includes(beforeCourts))
   if(next.layers!.relief!.spec.entries){
-    const j=rules.findIndex(r=>r.to===now.compatibility&&r.from.includes(beforeEntries))
+    const j=rules.findIndex(r=>r.to===beforeArt&&r.from.includes(beforeEntries))
     assert.notEqual(j,-1)
     const approved=rules[j]
     assert.equal(approved.priorRelief,next.layers!.relief!.spec.entries.previous)
@@ -406,7 +416,7 @@ test('terraces / the playable release keeps all 341 vehicles including an alread
     const restored=target.save()
     assert.equal(Object.keys(restored.state.vehicles).length,341)
     const expected=structuredClone(input.state.vehicles)
-    // The signed podium and library changes affect only their original
+    // The signed podium, library and market changes affect only their original
     // parking rows. Compare the complete state of all 341 vehicles.
     for(const key of courtBikes){
       assert.ok(expected[key].pitch>.046&&expected[key].pitch<.064)
@@ -416,6 +426,11 @@ test('terraces / the playable release keeps all 341 vehicles including an alread
       const pitch=restored.state.vehicles[key].pitch
       if(key==='fleet.stock.120')assert.ok(Math.abs(pitch-.014)<.0005)
       else assert.equal(pitch,0)
+      expected[key].pitch=pitch
+    }
+    for(const [key,mrad] of marketPitch){
+      const pitch=restored.state.vehicles[key].pitch
+      assert(Math.abs(1000*pitch-mrad)<.1,key)
       expected[key].pitch=pitch
     }
     assert.deepEqual(restored.state.vehicles,expected)
@@ -905,11 +920,18 @@ function restoreDribble({parent,now}:typeof live,points:[number,number,string][]
 
 test('street / the prior ramp stays reversible and its approach is never applied to the new survey twice',()=>{
   const revision=loadSources('campus').find(p=>p.atlas)!.upgrades!.find(r=>r.reliefHistory)!.reliefHistory!.revision!
-  const {before,after}=priorSurvey(now,revision),access=revision.access
+  const chain=loadSources('campus').find(p=>p.atlas)!.upgrades!.filter(r=>r.district)
+  const prior=chain.reverse().reduce((d,r)=>{
+    assert.equal(d.compatibility,r.to)
+    return priorDistrict(d,r.district!,r.from[0]).parent
+  },now)
+  assert.equal(prior.compatibility,beforeArt)
+  const {before,after}=priorSurvey(prior,revision),access=revision.access
   const addresses=['huashan.lowsteps','huashan.westgarden','huashan.shore']
   assert.deepEqual(after.entities.filter((e,i)=>e.p.some((n,k)=>before.entities[i].p[k]!==n)).map(e=>e.id),addresses)
-  assert.deepEqual(now.entities,parent.entities)
-  assert.deepEqual(now.paths,parent.paths)
+  // Removing each district also restores the original plot links.
+  assert.deepEqual(prior.entities,parent.entities)
+  assert.deepEqual(prior.paths,parent.paths)
   assert.equal(applyStreetAccess(now,next),undefined)
   for(const [i,id] of addresses.entries()){
     const a=before.entities.find(e=>e.id===id)!,b=after.entities.find(e=>e.id===id)!
@@ -1082,7 +1104,7 @@ test('entries / retain a moving held ball when it meets a column first or the ne
 })
 
 
-test('entries / East Court and library initial and restored bikes agree without moving a recalled cycle',()=>{
+test('entries / East Court, library and market initial and restored bikes agree without moving a recalled cycle',()=>{
   if(!courtBikes.length)return
   // No WestGrade means no displaced bikes. On the playable map the
   // copy shop and Hall 2 placements already exist on both sides of restore.
@@ -1121,6 +1143,19 @@ function restoreEntryBikes({parent,now}:typeof live,bays:string[]){
         assert.equal(vehicleClearance(physics,e,foot,v.yaw,v.pitch,0,true),null)
         continue
       }
+      if(now===live.now&&marketPitch.has(id)){
+        const v=fresh.state.vehicles[id],r=e.ride!,p=target.physics
+        const dx=id==='fleet.stock.097'||id==='fleet.stock.098'?-.27:0
+        assert(Math.abs(upright.p[0]-body.p[0]-dx)<.001,id)
+        assert.equal(upright.p[2],body.p[2],id)
+        assert(Math.abs(v.pitch*1000-marketPitch.get(id)!)<.1,id)
+        assert.deepEqual(v,{...original.state.vehicles[id],pitch:v.pitch})
+        const foot=vehicleFoot(after.p,r,v.yaw,v.pitch,v.roll)
+        p.ensure(foot)
+        assert(p.support(foot,.08,.09,[id])?.id.startsWith('surface.songshan-market-floor.'),id)
+        assert.equal(vehicleClearance(p,e,foot,v.yaw,v.pitch,0,true),null,id)
+        continue
+      }
       if(!courtBikes.includes(id)){
         assert.deepEqual(upright.p,body.p,id)
         assert.deepEqual(fresh.state.vehicles[id],original.state.vehicles[id],id)
@@ -1138,8 +1173,13 @@ function restoreEntryBikes({parent,now}:typeof live,bays:string[]){
       assert.equal(p.support(foot,.08,.09,[id])?.id,'surface.relief-steps-205381523.24.17')
       assert.equal(vehicleClearance(p,e,foot,v.yaw,v.pitch,0,true),null)
     }
-    for(const id of [courtBikes[0],...libraryBikes,...bays.slice(0,1)]){
+    for(const id of [courtBikes[0],...libraryBikes,...bays.slice(0,1),...(now===live.now?['fleet.stock.097']:[])]){
       w.load(original)
+      if(marketPitch.has(id)){
+        // Exercise a long-distance call even for bikes near the default start.
+        assert(!w.run({type:'travel',id:'campus.arcade'}).some(e=>e.type==='command.rejected'))
+        w.advance(24)
+      }
       assert.ok(!w.run({type:'summon',id}).some(e=>e.type==='command.rejected'))
       w.advance(24)
       const loan=w.save()

@@ -68,7 +68,7 @@ class Spring{
   }
 }
 type WaterView={depth:number,level:number,swimming?:boolean}
-export function createLens(camera:PerspectiveCamera,input:Controls){
+export function createLens(camera:PerspectiveCamera,input:Controls,treeScreen=false){
   const float=new Spring(),submerge=new Spring()
   const shoulder=new Spring(),height=new Spring(),zoom=new Spring(),boom=new Spring()
   const trackX=new Spring(),trackZ=new Spring(),overlook=new Spring(),lift=new Spring()
@@ -82,8 +82,15 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
   const dodge=new Spring(),axis=new Vector3(0,1,0)
   const saddles=new WeakMap<Mount,R.RoundCuboid>()
   const parked=new Vector3(),zero=new Vector3(),escape=new Vector3()
+  // Only a host with a foliage pass may look through a streamed trunk.
+  // Repeat that sweep against the rest of the scene: a wall or a parked
+  // car behind the tree still has to stop the camera.
+  let screenTrees=false
   const limitOf=(s:Game,from:Vector3,v:Vector3,parking:boolean,probe=sphere)=>{
-    const hit=s.g.world.castShape(from,still,v,probe,.018,1,false)
+    let hit=s.g.world.castShape(from,still,v,probe,.018,1,false)
+    if(screenTrees&&hit&&s.g.names.get(hit.collider.handle)?.startsWith('surface.trunk.'))
+      hit=s.g.world.castShape(from,still,v,probe,.018,1,false,undefined,undefined,undefined,undefined,
+        (c)=>!s.g.names.get(c.handle)?.startsWith('surface.trunk.'))
     let t=hit?clamp(hit.time_of_impact):1
     // The driven vehicle is swept manually by the motor, so it is absent
     // from world.castShape. While on foot it is still a camera obstacle.
@@ -105,12 +112,29 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
     }
     return t
   }
+  // A translational preview cannot see around a stationary player. Sample
+  // the upcoming arc during a drag, using the wider probe between samples.
+  // Only the spring target changes. The current sweep always has final say.
+  let lastYaw=0,spin=0
+  const orbitLimit=(s:Game,arm:Vector3,norm:number)=>{
+    let limit=norm
+    const speed=Math.abs(spin)
+    const step=Math.min(.068,.095/speed)
+    for(let i=1;i<=5;i++){
+      const time=i*step
+      wish.copy(arm).applyAxisAngle(axis,spin*time)
+      const room=norm*limitOf(s,pivot,wish,true,cushion)
+      limit=Math.min(limit,room+time*4.9)
+    }
+    return limit
+  }
   let trim=0
   let previous:Game|undefined,wasFirst=false,closet=false,lastAspect=0,free=0
   let lastX=0,lastY=0,lastZ=0,looked=-10,detour=false
   return (s:Game,seconds:number,water?:WaterView,owner:Game=s,defending=0)=>{
     const dt=clamp(seconds,0,2),p=s.p,c=s.car,m=s.mount,d=c.dims
     const close=input.closet&&!s.onBoard,first=input.first&&!close
+    screenTrees=treeScreen&&!first&&!close&&!s.onBoard
     const progress=s.trip?.progress??Number(s.ride)
     const attach=ease(progress,.42,.96)
     const bike=m?.kind==='bike'||m?.kind==='board'
@@ -124,6 +148,11 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
     const recent=s.time-input.lastLook<.97
     if(reset||switched){dodge.set(0);detour=false}
     const manual=s.time-input.lastLook<.24
+    if(reset||switched||first||close||!manual||s.onBoard)spin=0
+    else if(dt>0){
+      const speed=clamp(delta(input.yaw-lastYaw)/dt,-6,6)
+      spin=mix(spin,speed,rate(dt,48))
+    }
     const dragged=input.lastLook!==looked&&s.time-looked>.24&&recent
     looked=input.lastLook
     if(!first&&!close&&!s.onBoard&&Math.abs(dodge.value)>.001&&
@@ -134,6 +163,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
       dodge.set(0)
       detour=false
     }
+    lastYaw=input.yaw
     // A swimmer faces the same pointer and shoulder boom on the bank, on
     // the surface and during a pull-up. Keep its pivot above the coping
     // until the hips have followed the hands over it.
@@ -532,7 +562,11 @@ export function createLens(camera:PerspectiveCamera,input:Controls){
           if(dy===floor-p.y)break
         }
       }
-      free=reset||switched?limit:Math.min(limit,clamp(mix(free,wanted,rate(dt,wanted<free?25:12)),free-dt*8.4,free+dt*8.3))
+      const turning=parking&&!route&&Math.abs(spin)>.13
+      if(turning)wanted=Math.min(wanted,orbitLimit(s,arm,norm))
+      const retreat=turning?Math.min(32,12+Math.abs(spin)*8.2):8.4
+      const stiffness=wanted<free?(turning?35:25):12
+      free=reset||switched?limit:Math.min(limit,clamp(mix(free,wanted,rate(dt,stiffness)),free-dt*retreat,free+dt*8.3))
       camera.position.copy(pivot).addScaledVector(arm,Math.max(.018,free)/norm)
       if(!close&&free<1.92&&attach<.45){
         // A wall immediately behind the player used to put the lens inside

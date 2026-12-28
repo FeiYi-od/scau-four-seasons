@@ -32,7 +32,7 @@ function icon(p:Painter,source:Element,x:number,y:number,size:number,tint:string
 
 /** Fixed handset coordinates in portrait, even when the accessible
  * controls have reflowed to landscape. No client box or style reads. */
-export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
+export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement,worldTime=''){
   const p=canvas.getContext('2d')!
   const q=(selector:string)=>panel.querySelector<HTMLElement>(selector)
   const read=(selector:string)=>q(selector)?.textContent?.trim()??''
@@ -60,7 +60,7 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
     p.drawImage(img,x-size/2,y-size/2,size,size)
     return true
   }
-  const time=read('.device-line time')
+  const time=read('.device-line time')||worldTime
   p.save()
   p.setTransform(canvas.width/224,0,0,canvas.height/480,0,0)
   box(0,0,224,480,0,'#f4f7f9')
@@ -264,7 +264,13 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
           box(16,248,192,38,11,'#235552')
           label(read('article .task-button'),112,271,12,paper)
         }
-      }else label(read('h2'),112,167,14,ink)
+      }else{
+        label(read('h2')||read('.task-discover p'),112,106,12,ink)
+        panel.querySelectorAll('.encounter b').forEach((title,i)=>{
+          box(12,128+55*i,200,46,6,i===0?'#ffda8a':'#e1eceb')
+          label(title.textContent??'',26,156+55*i,13,ink,'left',174)
+        })
+      }
     }else if(preview&&page==='garage'){
 
       const sun=q('.mobility.sunflower'),bus=q('.mobility.coach')
@@ -357,7 +363,7 @@ export function paintHandset(canvas:HTMLCanvasElement,panel:HTMLElement){
       }
       if(!rows.length)label(read('.fleet-empty')||read('.phone-body h3'),112,166,13,muted)
     }
-    label(read('.phone-head b'),112,47,13)
+    label(read('.phone-head b')||panel.getAttribute('aria-label')||'',112,47,13)
     label('‹',19,48,21,ink)
   }
   const tint=home?clockColour(chosenPaper()):ink

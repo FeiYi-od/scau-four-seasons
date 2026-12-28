@@ -4,6 +4,7 @@
 import type {ContactRow,Page} from './surface'
 import type {WorldDef} from './schema'
 import type {SiteFit} from './siteFit'
+import type {RoadCorrection} from './roadbed'
 import type {BuildingPart,Elevations} from './elevation'
 import {taishanRemnant,verifyTaishanRemnant} from './taishanRemnant'
 import {veterinaryFootings,verifyVeterinaryFootings} from './veterinaryFootings'
@@ -19,7 +20,7 @@ type TreeSize=[index:number,oldWidth:number,oldHeight:number,width:number,height
 export type Sapling=[x:number,y:number,z:number,radius:number,height:number,code:number,wash:number]
 type Contact={id:string;faces:number;drop:Span[]}
 type Chunk={page:string;chunk:number;fragment:number;faces:number;drop:Span[];lower:Edit[]}
-export type SiteCut={fallback?:false;site:string;asset:string;sha256:string;retire?:string[];grid:Edit[];survey?:{road:string;grid:Edit[]};trees?:RootMove[];treeSizes?:TreeSize[];saplings?:Sapling[];physical:Contact[];render:Chunk[]}
+export type SiteCut={fallback?:false;site:string;asset:string;sha256:string;retire?:string[];grid:Edit[];survey?:{road:string;grid:Edit[]};trees?:RootMove[];inheritTrees?:[row:number,site:string,sha256:string][];retainRootSplits?:true;treeSizes?:TreeSize[];saplings?:Sapling[];physical:Contact[];render:Chunk[]}
 // A newer survey can already be present in the signed WSP. Its replaced
 // entrance pieces belong to source rows, never to an optional GLB.
 export type Renewal={schema:1;geometry:string;contact:string;ledger:string;
@@ -172,6 +173,25 @@ export class SiteCuts{
   // Only retire added supports with a declared component owner. Legacy
   // contacts still require exact source spans. A parcel alone is insufficient.
   supersedes(id?:string){return !!id&&this.retired.has(id)}
+  // A WSP chunk can contain a whole road and part of the adjacent building.
+  // The renderer collapses retired triangles in place, so only edits that
+  // share a face (including a protected paving face) are incompatible.
+  verifyRoadbed(rows:readonly RoadCorrection[]){
+    for(const b of rows){
+      const sites=this.chunks.get(b.page)?.get(b.chunk)
+      if(!sites)continue
+      const road=new Set(b.protect)
+      for(const [v] of b.lower)road.add(Math.floor(v/3))
+      for(const part of sites){
+        if(part.fragment!==b.fragment||part.faces!==b.faces||
+          part.lower.some(([v])=>road.has(Math.floor(v/3)))||
+          part.drop.some(([start,n])=>{
+            for(let i=start;i<start+n;i++)if(road.has(i))return true
+            return false
+          }))throw Error('Conflicting roadbed render block '+b.page+'/'+b.chunk)
+      }
+    }
+  }
   validateModels(d:WorldDef){
     for(const s of this.sites)check(d.models[s.asset]?.sha256===s.sha256&&
       d.entities.some(e=>e.view?.kind==='model'&&e.view.asset===s.asset))
@@ -190,7 +210,7 @@ export class SiteCuts{
   // specific road revision. It cannot silently override a later resurvey.
   projected(grid:Int16Array,trees:Float32Array,road?:string){
     const used=new Set(this.sites.flatMap(s=>s.grid.map(([k])=>k)))
-    const roots=new Set<number>()
+    const roots=new Map<number,{site:SiteCut;row:RootMove}>()
     for(const s of this.sites){
       if(s.survey!==undefined){
         check(s.survey&&road&&s.survey.road===road)
@@ -200,16 +220,38 @@ export class SiteCuts{
           used.add(k)
         }
       }
+      // Moves authored after the relief bake keep its original soil triangle ids.
+      if(s.retainRootSplits!==undefined)check(s.retainRootSplits===true&&!!s.trees?.length)
+      // A newer site may have to take over an existing planting. Require
+      // the exact former owner, model and centimetre target. An unsigned
+      // duplicate, an out-of-order packet or a third owner still fails.
+      const inherited=new Map<number,[string,string]>()
+      if(s.inheritTrees!==undefined){
+        check(s.retainRootSplits&&Array.isArray(s.inheritTrees)&&s.inheritTrees.length>0&&s.inheritTrees.length<=s.trees!.length)
+        for(const entry of s.inheritTrees){
+          check(Array.isArray(entry)&&entry.length===3&&!inherited.has(entry[0]))
+          inherited.set(entry[0],[entry[1],entry[2]])
+        }
+      }
       if(s.trees!==undefined){
         check(Array.isArray(s.trees)&&s.trees.length<=trees.length/6)
         for(const row of s.trees){
           check(Array.isArray(row)&&row.length===7&&row.every(Number.isSafeInteger))
           const [k,...v]=row
-          check(k>=0&&k<trees.length/6&&!roots.has(k))
-          for(let j=0;j<3;j++)check(Math.round(trees[k*6+j]*100)===v[j]&&Math.abs(v[j]-v[j+3])<=4000)
-          roots.add(k)
+          const prior=roots.get(k),from=inherited.get(k)
+          check(k>=0&&k<trees.length/6)
+          if(prior){
+            check(from&&prior.site.site===from[0]&&prior.site.sha256===from[1]&&!prior.site.retainRootSplits)
+            inherited.delete(k)
+          }
+          for(let j=0;j<3;j++){
+            const value=prior?prior.row[4+j]:Math.round(trees[k*6+j]*100)
+            check(value===v[j]&&Math.abs(v[j]-v[j+3])<=4000)
+          }
+          roots.set(k,{site:s,row})
         }
       }
+      check(!inherited.size)
       if(s.treeSizes!==undefined){
         const local=new Set(s.trees?.map(([i])=>i))
         check(Array.isArray(s.treeSizes)&&s.treeSizes.length<=local.size)

@@ -28,7 +28,22 @@ test('District models have unique live owners and correctly grouped travel desti
       areas.set(s.area,(areas.get(s.area)??0)+1)
     }
   }
-  assert.deepEqual(Object.fromEntries(areas),{south:17,center:17,taishan:30,qilin_south:32,history:4,yanshan:14,huashan:5})
+  // A detail packet enriches a single existing atlas building. Register
+  // its entrances here without listing a second GLB owner for that plot.
+  const details=JSON.parse(readFileSync('content/authoring/detail-packets.json','utf8'))
+  const counts:Record<string,number>={'campus.plot.317102400':2,'campus.plot.205503559':1}
+  assert.deepEqual(new Set(details.packets.map((p:{host:string})=>p.host)),new Set(Object.keys(counts)))
+  for(const [host,n] of Object.entries(counts)){
+    const ids=world.get(host)!.plot!.entries.filter(k=>d.index[k].pack==='campus.songshan')
+    assert.equal(ids.length,n)
+    for(const id of ids){
+      const a=world.get(id)
+      assert.ok(!points.has(id)&&a?.anchor?.travel&&a.tags?.includes('district.songshan'),id)
+      points.add(id)
+      areas.set('songshan',(areas.get('songshan')??0)+1)
+    }
+  }
+  assert.deepEqual(Object.fromEntries(areas),{south:17,center:17,taishan:30,qilin_south:32,history:9,yanshan:16,huashan:12,qilin_north:1,songshan:4})
   assert.deepEqual(new Set(d.entities.filter(e=>e.anchor?.travel&&/^(garden|district)\./.test(e.id)).map(e=>e.id)),points)
 })
 test('Both native pools resolve from original water mesh and runtime entity',()=>{

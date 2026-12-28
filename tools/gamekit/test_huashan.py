@@ -1197,7 +1197,14 @@ class Roads(unittest.TestCase):
         if "campus.hsroads" in site.world["packs"]:
             layer = next(row for row in atlas["layers"] if row["path"] == "campus/hsreal.bin.gz")
             placements = _read(site, layer)[0]["placements"]
-            moves = [t for row in placements for t in row["trees"]]
+            # The depot apron is paving only. All surveyed plots must still
+            # declare their tree list, even an empty one.
+            moves = []
+            for row in placements:
+                if row["site"] == "huashan-apron" and row["asset"] == "hsapron":
+                    self.assertEqual(row.get("trees", []), [])
+                    continue
+                moves.extend(row["trees"])
             self.assertEqual(len(moves), len({t[0] for t in moves}))
             if native_east(site):
                 # The road survey keeps trunk IDs and original coordinates.
@@ -1216,6 +1223,10 @@ class Roads(unittest.TestCase):
         offset = 1601*993*2+math.ceil(1601*993/8)+1600*992//8
         raised = {idx:y for idx,_,y in base["roots"]}
         lamps = [(x,-y) for arr in PLAN["lampsEN"].values() for x,y,_ in arr]
+        apron = "hsapron" in site.world["models"]
+        if apron:
+            fit_layer = next(row for row in atlas["layers"] if row["path"] == "campus/sitefit.bin.gz")
+            fitted = {k: dst for k, _, dst in _read(site, fit_layer)[0]["fit"]["grid"]}
         for idx,x,y,z,u,v,w in assigned:
             original = []
             for j in range(3):
@@ -1226,7 +1237,19 @@ class Roads(unittest.TestCase):
             self.assertEqual(original,[x,y,z])
             q = (u/100,w/100)
             self.assertFalse(ground.lake(*q))
-            self.assertLessEqual(abs(ground.height(*q)-v/100),.00501,idx)
+            height = ground.height(*q)
+            if apron and -1075 <= q[0] <= entries.lakeside.FOOT and 360 <= -q[1] <= 367:
+                # hs48/generate.py: two planters sit on the charging
+                # forecourt beneath the old coarse hillside.
+                height = entries.basement.CHARGING_BED
+            elif apron and idx == 15976 and (u,w) == (-109878,-37782):
+                # hs1113/layers.py: the palm was moved onto the fitted
+                # kerb. Sample its signed 2 m triangle, not the old grid.
+                a,b = (q[0]+1600)/2,(q[1]+1152)/2
+                k = int(a)+1601*int(b)
+                corners = [fitted.get(i,ground.grid[i]) for i in (k,k+1,k+1601,k+1602)]
+                height = hs.interp(a%1,b%1,*corners)/100
+            self.assertLessEqual(abs(height-v/100),.00501,idx)
             self.assertGreater(min(math.dist(q,p) for p in lamps),2.35)
 
     def test_clearance(self):
@@ -1267,6 +1290,7 @@ class Roads(unittest.TestCase):
         meta, before = navigation(site)
         ways = hs.check(PLAN)
         native = "campus.hsroads" in site.world["packs"]
+        has_parcel = "huashan.parcel" in site.world["index"]
         rebuilt = meta["roads"] if native else hs.rebuild(meta["roads"], PLAN)
         lines = {key: line for key, _, _, _, line in rebuilt}
         if native:
@@ -1280,7 +1304,9 @@ class Roads(unittest.TestCase):
                 for lane in _read(site,fit)[0]["fit"]["lanes"]:
                     self.assertEqual(lines[lane["id"]], lane["before"])
                     lines[lane["id"]] = lane["after"]
-                for name, path in entries.walks().items():
+                # On campuses with the parcel station, check both the
+                # covered arcade and stairs against the authored polylines.
+                for name, path in entries.walks(parcel=has_parcel).items():
                     key = "hs.walk." + name
                     expected.add(key)
                     self.assertEqual(authored[key], [[x,-y] for x,y in path])
@@ -1317,7 +1343,12 @@ class Roads(unittest.TestCase):
             self.assertAlmostEqual(ground.height(-1223, -354), -4.38, places=2)
         if native:
             pavement = {key: width for key, _, width, _, _ in rebuilt}
-            for key, expected_width in PLAN["pavement"].items():
+            widths = dict(PLAN["pavement"])
+            if has_parcel:
+                # The signed shore road and depot approach replaced two
+                # narrow plan sections (streets.navigation, bank.routing).
+                widths.update({"852603772.0": streets.SHORE_WIDTH, "693383719.0": 5.52})
+            for key, expected_width in widths.items():
                 self.assertEqual(pavement[key], expected_width, key)
         else:
             for old, new in zip(meta["roads"], rebuilt):
@@ -1326,6 +1357,11 @@ class Roads(unittest.TestCase):
                 if old[0] not in ways:
                     self.assertEqual(old, new)
         for name, (parent, _) in PLAN["approaches"].items():
+            if has_parcel and name == "d08-09.4":
+                # bank.routing reattaches this entrance to the ramp.
+                self.assertEqual(lines["hs.link."+name][0], lines["865860595.0"][-4])
+                self.assertIn(lines["865860595.0"][-1], lines["1062376768.0"])
+                continue
             self.assertIn(lines["hs.link."+name][0], lines[parent])
         for name, (parent, last, _, _) in PLAN["pathsEN"].items():
             self.assertIn(lines["hs.path."+name][0], lines[parent])

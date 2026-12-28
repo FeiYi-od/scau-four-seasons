@@ -1,0 +1,273 @@
+{
+  "schema": 1,
+  "id": "campus.huashancore",
+  "title": "五山 · huashancore",
+  "map": "campus",
+  "requires": [],
+  "models": {
+    "hs029": "models/hs029.glb.gz",
+    "hs030": "models/hs030.glb.gz",
+    "hs037": "models/hs037.glb.gz",
+    "hs053": "models/hs053.glb.gz"
+  },
+  "entities": [
+    {
+      "id": "district.hs029",
+      "name": "一号楼",
+      "p": [
+        -1212.6465,
+        -3.234,
+        19.9875
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hs029"
+      }
+    },
+    {
+      "id": "district.hs029.arrival",
+      "name": "一号楼 · 南门",
+      "p": [
+        -1215.5595,
+        -3.3433,
+        33.2734
+      ],
+      "tags": [
+        "district.huashan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -1211.9447,
+          -1.484,
+          28.4585
+        ],
+        "aliases": [
+          "华山一号楼",
+          "1号楼",
+          "一号楼",
+          "HS-029"
+        ]
+      }
+    },
+    {
+      "id": "district.hs030",
+      "name": "七号楼（人文与法学学院）",
+      "p": [
+        -971.34,
+        1.4557,
+        -136.6492
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hs030"
+      }
+    },
+    {
+      "id": "district.hs030.arrival",
+      "name": "七号楼（人文与法学学院） · 南门",
+      "p": [
+        -970.9081,
+        1.4027,
+        -121.2727
+      ],
+      "tags": [
+        "district.huashan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -971.6847,
+          3.7057,
+          -129.5865
+        ],
+        "aliases": [
+          "华山七号楼",
+          "人文与法学学院",
+          "七号楼",
+          "7号楼",
+          "HS-030"
+        ]
+      }
+    },
+    {
+      "id": "district.hs037",
+      "name": "食品学院楼",
+      "p": [
+        -672.0492,
+        2.27,
+        -175.0057
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hs037"
+      }
+    },
+    {
+      "id": "district.hs037.arrival",
+      "name": "食品学院楼 · 弧面南门",
+      "p": [
+        -672.5568,
+        2.6422,
+        -151.061
+      ],
+      "tags": [
+        "district.huashan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -672.3673,
+          4.2,
+          -155.848
+        ],
+        "aliases": [
+          "食品学院",
+          "食品学院南门",
+          "食品学院楼",
+          "HS-037"
+        ]
+      }
+    },
+    {
+      "id": "district.hs053",
+      "name": "温氏楼",
+      "p": [
+        -882.785,
+        5.59,
+        -379.994
+      ],
+      "view": {
+        "kind": "model",
+        "asset": "hs053"
+      }
+    },
+    {
+      "id": "district.hs053.arrival",
+      "name": "温氏楼 · 南门",
+      "p": [
+        -878.7882,
+        5.4436,
+        -367.1212
+      ],
+      "tags": [
+        "district.huashan"
+      ],
+      "anchor": {
+        "travel": true,
+        "target": [
+          -882.5251,
+          7.89,
+          -374.2098
+        ],
+        "aliases": [
+          "动科温氏楼",
+          "动物科学学院温氏楼",
+          "华山46号楼",
+          "22-2号楼",
+          "温氏楼",
+          "HS-053"
+        ]
+      }
+    }
+  ],
+  "paths": [
+    {
+      "id": "walk.district.hs029.arrival",
+      "destination": "district.hs029.arrival",
+      "site": "hs029",
+      "walkOnly": true,
+      "points": [
+        [
+          -1214.7,
+          -3.735,
+          48.98
+        ],
+        [
+          -1215.08,
+          -3.404,
+          43.5
+        ],
+        [
+          -1215.69,
+          -3.35,
+          37.3
+        ],
+        [
+          -1215.5595,
+          -3.3433,
+          33.2734
+        ]
+      ]
+    },
+    {
+      "id": "walk.district.hs030.arrival",
+      "destination": "district.hs030.arrival",
+      "site": "hs030",
+      "walkOnly": true,
+      "points": [
+        [
+          -971.004,
+          1.04,
+          -112.343
+        ],
+        [
+          -970.85,
+          1.272,
+          -118.3
+        ],
+        [
+          -970.9081,
+          1.4027,
+          -121.2727
+        ]
+      ]
+    },
+    {
+      "id": "walk.district.hs037.arrival",
+      "destination": "district.hs037.arrival",
+      "site": "hs037",
+      "walkOnly": true,
+      "points": [
+        [
+          -672.855,
+          3.697,
+          -130.641
+        ],
+        [
+          -672.65,
+          2.94,
+          -146
+        ],
+        [
+          -672.5568,
+          2.6422,
+          -151.061
+        ]
+      ]
+    },
+    {
+      "id": "walk.district.hs053.arrival",
+      "destination": "district.hs053.arrival",
+      "site": "hs053",
+      "walkOnly": true,
+      "points": [
+        [
+          -878.066,
+          5.38,
+          -363.119
+        ],
+        [
+          -878.5,
+          5.382,
+          -365.8
+        ],
+        [
+          -878.7882,
+          5.4436,
+          -367.1212
+        ]
+      ]
+    }
+  ]
+}

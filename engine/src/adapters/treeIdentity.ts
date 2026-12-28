@@ -30,6 +30,15 @@ function index(s:SurfaceData){
   const street=[...streetTreeHistory(s),...(relief?.spec.entries?.trees??[]).map(v=>({
     ...v,asset:relief!.entries!.sites.get(v.kind)!.host,sha256:relief!.file.sha256
   }))]
+  // A successor district inherits the published address and still resolves
+  // both the survey address and the live one. Older owners remain auditable.
+  const inherited=new Set<number>()
+  for(const site of s.layers?.cuts?.sites??[])for(const [tree] of site.inheritTrees??[]){
+    if(street.some(r=>r.tree===tree))throw Error('Conflicting tree succession '+tree)
+    const [,x,y,z,u,,v]=site.trees!.find(row=>row[0]===tree)!
+    inherited.add(tree)
+    street.push({tree,asset:site.asset,sha256:site.sha256,before:[x,y,z],target:[u,v]})
+  }
   const surveyed=new Set(street.map(r=>r.tree))
   const older=new Map<number,string>()
   const add=(row:number,x:number,y:number,z:number,owner:string,source:string,frontage=false)=>{
@@ -50,7 +59,7 @@ function index(s:SurfaceData){
   for(const {spec} of s.layers?.fit?.frontages??[])for(const [row,x,y,z] of spec.transplants??[])
     add(row,x,y,z,'apron.'+spec.id,spec.source,true)
   for(const site of s.layers?.cuts?.sites??[])for(const [row,x,y,z] of site.trees??[])
-    add(row,x,y,z,site.asset,site.sha256)
+    if(!site.inheritTrees?.some(r=>r[0]===row))add(row,x,y,z,site.asset,site.sha256)
   for(const {tree:row,before,target,asset,sha256} of street){
     // The site had already published its second address when the road
     // was widened. Keep that public ID, plus both geographic aliases.
@@ -62,7 +71,7 @@ function index(s:SurfaceData){
     // can round to a different ID if read straight from centimetres.
     const prior=treeID(Math.fround(target[0]*.01),Math.fround(target[1]*.01))
     const priorStreet=prior!==id&&prior!==current&&prior!==earlier?prior:undefined
-    origins.set(row,{id,from,alias,earlier,priorStreet,owner:asset,street:true,source:sha256})
+    origins.set(row,{id,from,alias,earlier,priorStreet,owner:asset,...!inherited.has(row)&&{street:true},source:sha256})
     for(const address of [id,alias,earlier,priorStreet])if(address){
       if(moved.has(address))throw Error('Ambiguous street tree '+address)
       moved.set(address,row)

@@ -1,3 +1,4 @@
+import {bindNearby,nearbySheet,guideSheet,shelves} from './nearby'
 import {AppShelf} from './mods'
 import type {ModSpace} from '../mods/runtime'
 import {albumTab,developPrint,footprintPage,type AlbumTab} from './footprints'
@@ -10,7 +11,7 @@ import {measureText} from './attempt'
 import {Gear} from './gear'
 import {appTile as tile,loadMarks,appRow,projectPage,mark,gitMark} from './appMarks'
 import type {RouteTracker} from './navigation'
-import {taskPage,taskShortcut,updateDistances} from './tasks'
+import {progressPrint,taskPage,taskShortcut,updateDistances} from './tasks'
 import {Gallery} from './gallery'
 import {ShuttlePage,shuttleId} from './shuttle'
 import {chosenPaper,drawWallpaper} from '../view/deviceArt'
@@ -21,6 +22,7 @@ import {Garage} from './garage'
 import {FleetList} from './fleetList'
 import {row,pill,tag} from './controls'
 import type {World} from '../kernel/world'
+import type {PhoneApp} from '../content/schema'
 import type {View} from '../view/scene'
 import type {AudioBus} from '../app/sound'
 import {manifest,mapId} from '../app/assets'
@@ -29,7 +31,7 @@ import {dist} from '../kernel/math'
 import type {Save} from '../kernel/protocol'
 import {Studio,studioPage} from './studio'
 import {screenLift,stepHandset} from './handset'
-import {weatherIcon,skyPage,weatherName} from './weather'
+import {weatherIcon,skyPage,updateSky,weatherName} from './weather'
 
 export type Page='mods'|'modInfo'|'footprints'|'github'|'shuttle'|'wallpapers'|'album'|'powers'|'library'|'missions'|'gear'|'weather'|'addon'|'home'|'garage'|'rideReset'|'seats'|'rides'|'activities'|'settings'|'help'|'saves'|'worlds'|'closet'|'models'
 const pages:Record<Page,string>={mods:'应用空间',modInfo:'应用详情',footprints:'五山足迹',shuttle:'紫荆小巴',wallpapers:'壁纸',album:'相册',powers:'能力装备',library:'应用',github:'GitHub',missions:'任务',gear:'超市',weather:'季节与天气',addon:'我的应用',home:'五山',garage:'紫荆出行',rideReset:'重置车辆',seats:'选择座位',rides:'全部车辆',activities:'场地活动',settings:'偏好设置',help:'操作指南',saves:'我的进度',worlds:'选择世界',closet:'衣柜',models:'人物模型'}
@@ -44,6 +46,20 @@ export class Phone{
   get stampOpen(){return this.stampIndex!==undefined}
   private filter:AlbumTab='all'
   private stampRevision=-1
+  outings?:()=>{playing?:string;online:boolean}
+  activityNav?:ReturnType<typeof bindNearby>
+  rememberActivity(action:string){
+    if(this.page!=='activities'||!this.fieldGuide)return
+    const stack=this.stack.slice()
+    return ()=>{
+      if(this.page!=='activities'||!this.fieldGuide)return
+      this.stack=stack
+      this.panel.querySelector<HTMLButtonElement>('[data-action="'+CSS.escape(action)+'"]')?.focus({preventScroll:true})
+    }
+  }
+  private get fieldGuide():boolean{
+    return this.page==='activities'?!!this.outings:!!this.page&&this.page!=='home'&&this.w.def.id==='campus'
+  }
   school=false
   autoDriving=()=>false
   padActive=()=>false
@@ -84,7 +100,7 @@ export class Phone{
       const c=this.waitingGlass=document.createElement('canvas')
       c.width=224;c.height=480
     }
-    paintHandset(this.waitingGlass,this.panel)
+    paintHandset(this.waitingGlass,this.panel,clock(this.w.state.hour))
     this.inFlight=f
   }
   private syncDisplay(){
@@ -93,11 +109,15 @@ export class Phone{
     // hand until the finger reaches it. Beyond the active touch only
     // the newest queued page survives a fast sequence.
     this.pendingDisplay=this.taps.beforeContact
-    if(this.page&&!this.pendingDisplay)this.view.activePlayer.display.paint(canvas=>paintHandset(canvas,this.panel))
+    if(this.raised&&!this.pendingDisplay)this.view.activePlayer.display.paint(canvas=>paintHandset(canvas,this.panel,clock(this.w.state.hour)))
   }
   get open(){return !!this.page}
   constructor(readonly w:World,readonly view:View,readonly sound:AudioBus,readonly root:HTMLElement,private tracker:RouteTracker){
-    this.gallery=new Gallery(view.album)
+    this.gallery=new Gallery(view.album,open=>{
+      if(!this.fieldGuide||this.page!=='album')return
+      root.classList.toggle('preview',open)
+      this.panel.querySelector('.near-back')?.setAttribute('aria-label',open?'返回相册':'返回')
+    })
     this.studio=new Studio(view)
     this.fleet=new Garage(w,view)
     this.station=new ShuttlePage(w)
@@ -108,7 +128,9 @@ export class Phone{
     // offsetLeft is local to the untransformed phone overlay. A hand
     // animation or a virtual landscape rotation must not swing the camera.
     const measureDock=new ResizeObserver(()=>{
-      if(this.panel.offsetWidth)this.view.handsetEdge=this.panel.offsetLeft
+      // A bottom sheet occupies no horizontal camera space. Only the actual
+      // home-screen bezel should push the walker to one side in portrait.
+      if(this.panel.offsetWidth)this.view.handsetEdge=this.fieldGuide?this.root.clientWidth:this.panel.offsetLeft
     })
     measureDock.observe(root);measureDock.observe(this.panel)
     // While dragging a 3D preview, let the large panel respond at once.
@@ -120,7 +142,7 @@ export class Phone{
     }
     const point=(event:MouseEvent)=>{
       const a=this.w.actor
-      if(!this.open||this.reduced.matches||this.view.handset<1||a.held||a.riding||a.transition||a.tether||a.water?.swimming||
+      if(!this.raised||this.reduced.matches||this.view.handset<1||a.held||a.riding||a.transition||a.tether||a.water?.swimming||
         this.w.state.badminton||this.w.state.appearance?.model==='custom'&&!this.view.wardrobe.cast?.find(this.w.state.appearance.asset)||!a.grounded&&!a.seated||
         !(event.target instanceof Element))return
       const b=event.target.closest<HTMLElement>('button:not([disabled]),a[href],input[type="search"],canvas[tabindex="0"]')
@@ -179,7 +201,8 @@ export class Phone{
     this.panel.addEventListener('fleetpaint',settle)
     root.addEventListener('keydown',e=>{
       if(e.code!=='Tab'||!this.open)return
-      const options=[...this.panel.querySelectorAll<HTMLElement>('button:not([disabled]),a[href],input:not([disabled]),canvas[tabindex="0"]')]
+      const options=[...this.panel.querySelectorAll<HTMLElement>('button:enabled,a[href],input:enabled,canvas[tabindex="0"],.phone-body[tabindex="0"]')]
+        .filter(el=>!el.closest('[hidden],[inert]')&&el.getClientRects().length)
       if(!options.length)return
       const at=options.indexOf(document.activeElement as HTMLButtonElement)
       if(at<0||at===0&&e.shiftKey||!e.shiftKey&&at===options.length-1){
@@ -195,9 +218,11 @@ export class Phone{
   private homeHold(){
     let hold:{key:number,x:number,y:number,id:string}|undefined
     let timer=0,consumed=false
-    // Touch browsers may synthesize a click on the *replacement* screen
-    // under the finger. Suppress only that click, never a new tap/key.
-    this.panel.addEventListener('click',event=>{
+    // A long press replaces the phone with a shorter field sheet. On lift
+    // the browser may click the exposed campus (#glass), a sibling of the
+    // panel. Catch that compatibility click across both surfaces. A fresh
+    // pointerdown or a keyboard activation always works.
+    this.root.addEventListener('click',event=>{
       if(consumed&&event.detail){
         consumed=false;event.preventDefault();event.stopImmediatePropagation()
       }
@@ -209,7 +234,7 @@ export class Phone{
         consumed=true;this.show(id?'modInfo':'wallpapers',id);this.sound.click()
       }
     }
-    this.panel.addEventListener('pointerdown',event=>{
+    this.root.addEventListener('pointerdown',event=>{
       if(event.isPrimary)consumed=false
       clear()
       const b=(event.target as Element).closest<HTMLElement>('.installed[data-mod],.phone-clock')
@@ -237,7 +262,7 @@ export class Phone{
   show(page:Page,choice?:string){
     if(page==='modInfo'&&choice)this.shelf?.detail(choice)
     const back=this.stack.at(-1)===page
-    if(this.page==='mods'||this.page==='modInfo'){
+    if(this.page&&(this.page==='mods'||this.page==='modInfo'||this.fieldGuide)){
       const body=this.panel.querySelector<HTMLElement>('.phone-body')!
       this.shelfPositions.set(this.page,{top:body.scrollTop,action:(document.activeElement as HTMLElement)?.dataset.action})
     }
@@ -277,29 +302,43 @@ export class Phone{
       this.fleet.open(choice??(this.page==='rides'?this.fleet.current:undefined))
     }
     if(page!=='garage'&&(page!=='rides'||this.page!=='garage'))this.directory.reset()
-    this.page=page;this.view.phone=true
+    const previousGuide=this.fieldGuide,wasRaised=this.raised
+    this.page=page;this.view.phone=this.raised
+    this.root.classList.toggle('nearby',this.fieldGuide)
+    this.root.classList.toggle('field',this.fieldGuide&&page!=='activities')
+    this.root.classList.toggle('preview',this.fieldGuide&&['closet','models','powers','garage','rides','shuttle'].includes(page))
     const w=this.w
-    const header='<div class="device-line">'+(page==='home'?'<button class="compact-weather" aria-label="季节与天气" data-action="weather"><time>'+clock(w.state.hour)+'</time></button>':'<time>'+clock(w.state.hour)+'</time>')+'<i aria-hidden="true"></i>'+
+    const app=page==='addon'?w.apps.list(w.state).find(a=>a.id===this.application):undefined
+    const title=page==='activities'?'附近活动':app?.title??pages[page]
+    this.panel.setAttribute('aria-label',this.fieldGuide?title:'随身手机')
+    const contribute=page==='mods'||page==='modInfo'?'<button class="mod-contribute" data-action="github" title="在 GitHub 参与共建" aria-label="在 GitHub 参与共建">'+gitMark+'</button>':''
+    const nested=['footprints','modInfo','seats','rides','album'].includes(page)||page==='garage'&&this.fromList
+    const backKey=this.backPage==='home'&&!nested&&!this.recovery?'home':'phone-back'
+    const header=this.fieldGuide?'':'<div class="device-line">'+(page==='home'?'<button class="compact-weather" aria-label="季节与天气" data-action="weather"><time>'+clock(w.state.hour)+'</time></button>':'<time>'+clock(w.state.hour)+'</time>')+'<i aria-hidden="true"></i>'+
       '<span><svg viewBox="0 0 54 16"><path d="M1 13v-2h2v2zM5 13V9h2v4zM9 13V6h2v7zM13 13V3h2v10z" fill="currentColor" stroke="none"/>'+
       '<path d="M19 6q6-5 12 0m-10 3q4-4 8 0m-6 2q2-2 4 0" stroke-width="1.9" /><circle cx="25" cy="13" r=".9"/>'+
       '<rect x="34" y="4" width="17" height="9" rx="2"/><path d="M53 7v3"/><rect x="36" y="6" width="12" height="5" rx=".75" fill="currentColor"/></svg></span></div>'+
       '<div class="phone-head">'+(page==='home'?'':(page==='rides'||page==='seats'?btn('phone-back','less',this.shuttleSeats?'返回紫荆小巴':'返回紫荆出行'):page==='garage'&&this.fromList?
         btn('phone-back','less','返回车辆列表'):page==='footprints'||page==='modInfo'?btn('phone-back','less','返回'):btn(this.backPage==='home'?'home':'phone-back','less',this.backPage==='home'?'返回手机主页':'返回'+pages[this.backPage]))+'<b>'+pages[page]+'</b>')+
-      (page==='mods'||page==='modInfo'?'<button class="mod-contribute" data-action="github" title="在 GitHub 参与共建" aria-label="在 GitHub 参与共建">'+gitMark+'</button>':'')+
-      '</div>'
+      contribute+'</div>'
     this.sampled=w.state.tick-12;this.lastWeather=''
     if(page==='home'||page==='missions')this.tracker.missions(true)
-    const html=this[page]()
-    this.panel.innerHTML='<i class="side-keys" aria-hidden="true"></i><div class="handset-glass">'+header+
-      '<div class="phone-body">'+html+'</div><button aria-label="'+(page==='home'?'收起手机':'返回')+'" data-action="phone-back" class="phone-foot"><i></i></button></div>'+
+    const html=page==='addon'?this.addon(app):this[page]()
+    const foot='<button aria-label="'+(page==='home'?'收起手机':'返回')+'" data-action="phone-back" class="phone-foot"><i></i></button>'
+    this.panel.innerHTML=this.fieldGuide?
+      page==='activities'?html:guideSheet(title,html,backKey,contribute)+(this.view.compact?foot:''):
+      '<i class="side-keys" aria-hidden="true"></i><div class="handset-glass">'+header+
+      '<div class="phone-body">'+html+'</div>'+foot+'</div>'+
       '<button type="button" class="phone-sleep" data-action="dismiss" aria-label="侧键收起手机" aria-keyshortcuts="P Escape"></button>'
     this.panel.dataset.page=page
-    loadMarks(this.panel,()=>this.syncDisplay())
+    this.activityNav?.dispose()
+    this.activityNav=this.fieldGuide?bindNearby(this.panel):undefined
+    if(!this.fieldGuide||this.panel.querySelector('.app-mark'))loadMarks(this.panel,()=>this.syncDisplay())
     const pageBody=this.panel.querySelector<HTMLElement>('.phone-body')!
     const position=back?this.shelfPositions.get(page):undefined
     if(position)pageBody.scrollTop=position.top
     if(last&&page!==last&&this.reduced.matches)pageBody.animate([{opacity:.6},{opacity:1}],{duration:110})
-    if(last&&page!==last&&!this.reduced.matches){
+    if(last&&page!==last&&!this.reduced.matches&&!this.fieldGuide){
       const returning=page==='home'
       const from=this.origin
       const start=returning?'scale(1.025)':from?'scale(.98)':back?'translateX(-12px)':'translateX(14px)'
@@ -335,10 +374,16 @@ export class Phone{
     if(page==='models'||page==='closet'||page==='powers')this.studio.mount(this.panel,page)
     else if(this.studio.mode)this.studio.dispose()
     this.syncDisplay()
-    if(starting){this.syncLift();this.onMotion?.()}
+    if(starting||wasRaised!==this.raised){
+      this.taps.cancel();this.inFlight=undefined
+      this.syncLift();this.onMotion?.()
+    }else if(previousGuide!==this.fieldGuide)this.syncLift()
     if(!this.root.inert){
       const previous=position?.action&&this.panel.querySelector<HTMLElement>('[data-action="'+CSS.escape(position.action)+'"]')
-      ;(previous||this.panel).focus({preventScroll:true})
+      // Preserve the gamepad's existing defaults (for example, summon in
+      // the garage) and its remembered launcher item.
+      const chosen=this.fieldGuide&&!this.padActive()&&(page==='help'?pageBody:pageBody.querySelector<HTMLElement>('button:enabled:not([hidden]),a[href]'))
+      ;(previous||chosen||this.panel).focus({preventScroll:true})
     }
   }
   close(){
@@ -349,16 +394,21 @@ export class Phone{
     if(this.pendingDisplay)this.syncDisplay()
     this.studio.dispose();this.gallery.dispose();this.kit?.dispose();this.fleet.dispose();this.directory.dispose();this.directory.reset()
     this.recovery=undefined
+    this.activityNav?.dispose()
+    this.activityNav=undefined
     this.page=null;this.view.phone=false
     this.root.classList.add('stowing')
     document.body.classList.remove('modal')
     if(this.previous?.isConnected)this.previous.focus({preventScroll:true})
     this.syncLift();this.onMotion?.()
   }
-  get moving(){return this.view.handset!==(this.open?1:0)}
+  // Choosing a game puts the device away. Reading, browsing or changing
+  // apps keeps the hand and its existing touch animation on the glass.
+  private get raised(){return this.open&&!(this.page==='activities'&&this.fieldGuide)}
+  get moving(){return this.view.handset!==(this.raised?1:0)}
   get animating(){return this.moving||!!this.taps.current}
   advance(dt:number){
-    if(this.page)this.live()
+    if(this.raised)this.live()
     if(this.taps.current){
       this.taps.advance(dt,this.reduced.matches)
       this.view.handsetTap=this.taps.current
@@ -371,12 +421,12 @@ export class Phone{
       if(this.pendingDisplay&&!this.taps.beforeContact)this.syncDisplay()
     }
     if(!this.moving)return
-    this.view.handset=stepHandset(this.view.handset,dt,this.open,this.reduced.matches)
+    this.view.handset=stepHandset(this.view.handset,dt,this.raised,this.reduced.matches)
     this.sound.handset(this.view.handset)
     this.syncLift()
   }
   private syncLift(){
-    const t=screenLift(this.view.handset),root=this.root
+    const t=this.fieldGuide?1:screenLift(this.view.handset),root=this.root
     if(!this.open&&t===0){
       if(!root.hidden){root.hidden=true;this.panel.replaceChildren()}
       return
@@ -390,10 +440,9 @@ export class Phone{
     root.classList.toggle('steady',this.reduced.matches)
     root.classList.toggle('lifting',this.moving)
   }
-  addon(){
-    const app=this.w.apps.list(this.w.state).find(a=>a.id===this.application)
+  private addon(app?:PhoneApp){
     if(!app)return '<p>当前位置没有可用的操作。</p>'
-    return cap(app.title)+'<p>'+esc(app.description)+'</p>'+app.entries.map(e=>
+    return (this.fieldGuide?'':cap(app.title))+'<p>'+esc(app.description)+'</p>'+app.entries.map(e=>
       row('invoke:'+e.id,e.icon,e.title,e.description)).join('')
   }
   private shortcut(){
@@ -468,6 +517,7 @@ export class Phone{
     const {hour,weather}=this.w.state
     return Math.floor(hour*4)+'/'+weather.mode
   }
+  private shownTime=''
   /** The game clock, weather, position and jobs advance while this is open.
    * Update the live parts in place, leaving pointer capture, scroll and
    * focus alone. Refresh the tiny 3D texture at most twice per second. */
@@ -476,11 +526,12 @@ export class Phone{
     if(!page||this.root.inert||t>=this.sampled&&t-this.sampled<12)return
     this.sampled=t
     const panel=this.panel,time=clock(s.hour)
-    const status=panel.querySelector('.device-line time')!
-    let changed=status.textContent!==time
-    this.place(status,time)
+    const status=panel.querySelector('.device-line time')
+    let changed=this.shownTime!==time
+    this.shownTime=time
+    if(status)this.place(status,time)
     if(page==='wallpapers'&&changed)for(const label of panel.querySelectorAll('.paper-screen time'))this.place(label,time)
-    if(page==='weather')this.place(panel.querySelector('.weather-now time')!,time)
+    if(page==='weather')updateSky(panel,s.weather,s.hour,w.place,w.def.sky?.cycle)
     if(page==='gear'&&this.kit?.live())changed=true
     if(page==='shuttle'&&this.station.live(panel))changed=true
     if(page==='home'){
@@ -543,7 +594,7 @@ export class Phone{
     icon.setAttribute('aria-label',label)
     return true
   }
-  missions(){return taskPage(this.tracker)}
+  missions(){return taskPage(this.tracker,this.fieldGuide)}
   home(){
     const w=this.w,sky=w.state.weather,night=w.state.hour<6||w.state.hour>=18.8
     const next=this.lastShortcut=this.shortcut()
@@ -719,11 +770,11 @@ export class Phone{
     const live=w.challenge
     const active=live?'<section class="activity-now">'+row('dismiss',live.icon,'继续'+live.title,w.objective?.label??live.description)+
       row('cancel','stop','结束'+live.title)+'</section>':''
-    return active+football+(w.state.badminton?row('cancel','stop','结束羽毛球单打',w.state.badminton.score.join(' ∶ ')):'')+
+    const fields=football+(w.state.badminton?row('cancel','stop','结束羽毛球单打',w.state.badminton.score.join(' ∶ ')):'')+
       (court&&!w.state.badminton?(w.singlesHost&&!w.courtPartner?
         row('travel:'+court.id,'game','羽毛球 · 找阿澄','四楼 4 号场 · 场边长凳',tag('去场边')):
-        row('badminton:'+court.id,'game','羽毛球 · 约球','练习 / 友谊 / 挑战',tag('交谈'))):'')+
-      list.filter(a=>a.id!==live?.id).map(a=>{
+        row('badminton:'+court.id,'game','羽毛球 · 约球','练习 / 友谊 / 挑战',tag('交谈'))):'')
+    const activity=(a:typeof list[number])=>{
         const story=stories.describe(a.id)
         if(story)return row('start:'+a.id,a.icon,a.title,story.label,tag(
           story.stage==='new'?'去见面':story.stage==='done'?'回访':story.stage==='walking'?'回到身边':'继续'))+
@@ -744,9 +795,18 @@ export class Phone{
         const detail=metric&&typeof personal==='number'&&(personal!==0||metric.unit!=='count')?
           metric.label+' '+measureText(metric,personal):''
         return row(target,a.icon,a.title,a.description,tag(ok?a.at?'直达开局':'开始':'前往'),detail)
-      }).join('')+(list.length||w.courts.length?'':'<p>暂无活动。你可以自由探索。</p>')+cap('附近可用物件')+
-      w.grabs.slice().sort((x,y)=>dist(w.actor.p,w.position(x.id))-dist(w.actor.p,w.position(y.id))).map(e=>
-        row('mark:'+e.id,e.body?.shape==='ball'?'ball':'cube',e.name,'',tag(distance(dist(w.actor.p,w.position(e.id)))))).join('')
+    }
+    const items=w.grabs.slice().sort((x,y)=>dist(w.actor.p,w.position(x.id))-dist(w.actor.p,w.position(y.id))).map(e=>
+      row('mark:'+e.id,e.body?.shape==='ball'?'ball':'cube',e.name,'',tag(distance(dist(w.actor.p,w.position(e.id)))))).join('')
+    const available=list.filter(a=>a.id!==live?.id)
+    if(this.outings){
+      const {playing,online}=this.outings()
+      const sport=(a:typeof list[number])=>a.id.startsWith('sport.')
+      return nearbySheet(fields+available.filter(sport).map(activity).join(''),
+        available.filter(a=>!sport(a)).map(activity).join(''),items,active,playing,online)
+    }
+    return active+fields+available.map(activity).join('')+(list.length||w.courts.length?'':'<p>暂无活动。你可以自由探索。</p>')+
+      cap('附近可用物件')+items
   }
   help(){
     const touch=this.view.compact
@@ -771,9 +831,36 @@ export class Phone{
       ['篮球','按住 X 蓄力，绿区松手。LT 抱稳，右摇杆横拨换手，挑战中 A 回球、B 结束'],
       ['羽毛球','左摇杆选方向，A 发球，Y 高远，B 吊球，X 扣杀，RB 跳跃'],
       ['球类运动','RT 冲刺，↓ 离场或放下器材'],['圆廊对抗赛','LT 瞄准，RT 发射，RB 装填，← 取回器材，B 退出']]
-    const guide=(title:string,rows:string[][])=>cap(title)+'<div class="tips">'+rows.map(([a,b])=>'<div><b>'+a+'</b><span>'+b+'</span></div>').join('')+'</div>'
+    const guide=(title:string,rows:string[][])=>(title?cap(title):'')+'<div class="tips">'+rows.map(([a,b])=>'<div><b>'+a+'</b><span>'+b+'</span></div>').join('')+'</div>'
+    const basket='<p>走进场馆即可拿球。打开手机能从罚球线开始，也能选择限时挑战。按住投球，指示线到达绿色区间时松手。</p>'
+    if(this.fieldGuide){
+      const groups:string[][][]=[[],[],[]]
+      for(const tip of tips){
+        const drive=['小巴手咪','车筐','购物车','推车','下车','I / O'].includes(tip[0])
+        const sports=['六一足球','经典键位','校园键位','射门','羽毛球','长按投出','抱稳 / 运球','B','长按左键 / 回车','持球 R / Q'].includes(tip[0])
+        groups[drive?1:sports?2:0].push(tip)
+      }
+      const local=[['日常',guide('',groups[0])],['出行',guide('',groups[1])],['球场',guide('',groups[2])+basket]]
+      const control=['手柄',guide('Xbox 键位',pad)]
+      return shelves(this.padActive()?[control,...local]:[...local,control])
+    }
     const controller=guide('手柄 · Xbox 键位',pad),local=guide(touch?'触屏':'键盘和鼠标',tips)
-    return (this.padActive()?controller+local:local+controller)+'<p>走进场馆即可拿球。打开手机能从罚球线开始，也能选择限时挑战。按住投球，指示线到达绿色区间时松手。</p>'
+    return (this.padActive()?controller+local:local+controller)+basket
+  }
+  // World notices are hidden behind an open phone. Keep the outcome on
+  // the action the player chose until the next attempt or page change.
+  saveFeedback(action:string,message:string,ok:boolean){
+    if(this.page!=='saves'||!this.fieldGuide)return false
+    const button=this.panel.querySelector<HTMLButtonElement>('[data-action="'+CSS.escape(action)+'"]')
+    const line=button?.querySelector('small')
+    if(!button||!line)return false
+    line.setAttribute('role',ok?'status':'alert')
+    line.className=ok?'stored':'file-error'
+    line.textContent=message
+    const icon=button.querySelector('svg')
+    if(icon)icon.outerHTML=ico(ok?'check':'info')
+    this.syncDisplay()
+    return true
   }
   saves(){
     if(this.recovery){
@@ -790,12 +877,21 @@ export class Phone{
     }
     const s=this.saved(),ok=!!s&&this.w.compatibility(s.save)!=='incompatible'
     const date=s?new Date(s.at).toLocaleString('zh-CN',{hour12:false}):''
+    const files=row('export','json','导出当前世界状态','保留物件、车辆与活动进度')+
+      row('import','load','导入状态文件','载入当前地图的兼容存档')+row('record','history','下载本次操作记录')
+    const stats='<div class="tips"><div>进球 <b>'+Object.values(this.w.state.points).reduce((n,m)=>n+m,0)+'</b></div><div>世界版本 <b>'+esc(this.w.def.version.slice(0,10))+'</b></div></div>'
+    if(this.fieldGuide){
+      const {hour,weather}=this.w.state
+      const {art,caption}=progressPrint(this.tracker.mission)
+      const here='<div class="save-place">'+art+'<div><b>'+esc(this.w.place)+'</b><span>'+
+        ico(weatherIcon(weather,hour))+esc(weatherName(weather))+' · '+clock(hour)+'</span>'+caption+'</div></div>'
+      const local=here+row('save','save',s?'更新本机存档':'保存进度',s?'替换上次保存的进度':'存到当前浏览器')+
+        (s?row(ok?'restore':'outdated','load',ok?'读取存档 · '+s.place:s.place,ok?date:'地图版本已变化，保留旧档'):'')
+      return shelves([['我的进度','<div class="save-overview">'+local+'</div>'],['文件',files+stats]])
+    }
     return cap('本机存档')+row('save','save',s?'保存并更新进度':'保存进度',this.w.place)+
       (s?row(ok?'restore':'outdated','load',s.place,ok?date:'地图版本已变化，保留旧档'):'')+
-      cap('文件')+row('export','json','导出当前世界状态','保留物件、车辆与活动进度')+
-      row('import','load','导入状态文件','载入当前地图的兼容存档')+
-      row('record','history','下载本次操作记录')+cap('统计')+
-      '<div class="tips"><div>进球 <b>'+Object.values(this.w.state.points).reduce((n,m)=>n+m,0)+'</b></div><div>世界版本 <b>'+esc(this.w.def.version.slice(0,10))+'</b></div></div>'
+      cap('文件')+files+cap('统计')+stats
   }
   closet(){return studioPage(this.studio.hasAtelier)}
   models(){return studioPage()}
@@ -832,21 +928,24 @@ export class Phone{
       return '<button class="row" data-action="'+id+'"'+pressed+'>'+ico(icon)+
         '<span><b>'+title+'</b>'+(hint?'<small>'+hint+'</small>':'')+'</span>'+tag(this.preferenceLabel(value))+'</button>'
     }
-    return '<div class="system-options"><button data-action="wallpapers">'+mark('wallpapers')+'壁纸'+ico('more')+'</button>'+
-      '<button data-action="powers">'+mark('powers')+'能力装备'+ico('more')+'</button></div><section class="time">'+cap('日照')+'<div>'+[[8,'sun','晨光'],[12,'day','午后'],[17.4,'evening','傍晚'],[20,'moon','夜间']].map(([t,i,label])=>tile('time:'+t,i as Icon,String(label))).join('')+'</div></section>'+
-      (view.compact?row('orientation','turnScreen','屏幕方向','',tag(orientationLabel())):'')+
-      (this.school?row('admission','camera','我的学生证','',tag('捏脸与拍照')):'')+
+    const personal='<div class="system-options"><button class="row" data-action="wallpapers">'+mark('wallpapers')+'壁纸'+ico('more')+'</button>'+
+      '<button class="row" data-action="powers">'+mark('powers')+'能力装备'+ico('more')+'</button></div>'
+    const day='<section class="time">'+(this.fieldGuide?'':cap('日照'))+'<div>'+[[8,'sun','晨光'],[12,'day','午后'],[17.4,'evening','傍晚'],[20,'moon','夜间']].map(([t,i,label])=>tile('time:'+t,i as Icon,String(label))).join('')+'</div></section>'
+    const orientation=view.compact?row('orientation','turnScreen','屏幕方向','',tag(orientationLabel())):''
+    const looks=(this.school?row('admission','camera','我的学生证','',tag('捏脸与拍照')):'')+
       row('models','person','人物模型',view.wardrobe.inspect().warning,tag(this.studio.name(this.w.state.appearance)))+
-      row('closet','shirt','更换服装','',tag(this.studio.style(this.w.state.appearance)))+
-      setting('camera','switch','镜头')+
+      row('closet','shirt','更换服装','',tag(this.studio.style(this.w.state.appearance)))
+    const options=setting('camera','switch','镜头')+
       row('cinema','film','电影模式',view.compact?'轻触右下角退出':'O 开启或退出')+
       setting('sound','sound','音效')+
       setting('assist','target','投篮瞄准辅助')+
       setting('quality','monitor','画质')+
       setting('minimap','locate','小地图',view.compact?'':'Z')+
-      setting('interface','eye','界面提示')+
-      row('help','keys','操作指南')+row('worlds','compass','选择世界')+
+      setting('interface','eye','界面提示')
+    const more=row('help','keys','操作指南')+row('worlds','compass','选择世界')+
       (this.w.actor.riding||this.w.movement?.driver?.()?row('ride-reset','undo','重置车辆'):row('recover','undo','回到安全位置'))+
       row('inspect','axes','查看碰撞和性能')
+    return this.fieldGuide?shelves([['常用',day+orientation+options],['装扮',personal+looks],['其他',more]]):
+      personal+day+orientation+looks+options+more
   }
 }
