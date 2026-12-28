@@ -146,6 +146,10 @@ const seaVertex=common+`
     float drive=smoothstep(.0,11.,thrust);
     float bow=exp(-.68*pow(abs((side-.1*u)/(.54+.021*abs(u))),2.))*exp(-.032*abs(u));
     float edge=exp(-side*side*.93)*smoothstep(-1.,8.,u)*(1.-smoothstep(63.,118.,u));
+    #ifdef HONGZE
+      total *= .21;
+      drive *= .42;
+    #endif
     point.y=total.x*(1.-smoothstep(95.,490.,length(point.xz)))
            +drive*(.74*bow*smoothstep(-.42,2.1,u)+.13*edge);
     slopes=total.yz;
@@ -153,6 +157,10 @@ const seaVertex=common+`
   }
 `;
 const seaFragment=common+`
+  #ifdef HONGZE
+    uniform sampler2D lakeMask;
+    uniform vec4 lakeBounds;
+  #endif
   uniform vec3 seaEye;
   uniform sampler2D trail;
   uniform vec2 trailOffset;
@@ -160,6 +168,11 @@ const seaFragment=common+`
     float dist=length(seaEye-point);
     vec3 toEye=(seaEye-point)/dist;
     vec2 w=world(point.xz),p=w+positionXZ;
+    #ifdef HONGZE
+      vec2 uvLake=(p-lakeBounds.xy)*lakeBounds.zw;
+      if(any(lessThan(uvLake,vec2(0.))) || any(greaterThan(uvLake,vec2(1.))) ||
+         texture2D(lakeMask,uvLake).a<.5) discard;
+    #endif
     vec2 t=seconds*vec2(.23,.77);
     vec2 a=texture2D(detail,(p+t*1.17)/43.).rg-.5;
     vec2 b=texture2D(detail,(p.yx-t*.64)/13.6).gr-.5;
@@ -376,7 +389,7 @@ function spray(uniforms){
   return p;
 }
 
-export function createVoyage(scene){
+export function createVoyage(scene,trial){
   const group=new T.Group();
   group.name='Voyage';
   group.visible=false;
@@ -390,7 +403,13 @@ export function createVoyage(scene){
     headingCS:{value:new T.Vector2(1,0)},
     seconds:{value:0},thrust:{value:0}
   };
+  if(trial){
+    group.add(trial.frame);
+    uniforms.lakeMask={value:trial.mask};
+    uniforms.lakeBounds={value:trial.bounds};
+  }
   const sea=new T.Mesh(seaGrid(),new T.ShaderMaterial({
+    defines:trial?{HONGZE:1}:{},
     uniforms,vertexShader:seaVertex,fragmentShader:seaFragment,side:T.DoubleSide
   }));
   const sky=new T.Mesh(new T.SphereGeometry(56000,44,20),new T.ShaderMaterial({
@@ -409,7 +428,7 @@ export function createVoyage(scene){
   sea.renderOrder=48;sky.renderOrder=49;
   const mist=spray(uniforms);
   group.add(sea,sky,mist);
-  const updateMarks=marks(group);
+  const updateMarks=trial?null:marks(group);
   let priorBackground,priorFog;
   function show(on){
     if(group.visible===!!on)return;
@@ -417,7 +436,7 @@ export function createVoyage(scene){
     if(on){
       priorBackground=scene.background;priorFog=scene.fog;
       scene.background=new T.Color(0xd5e4e7);
-      scene.fog=new T.FogExp2(0xadd4f2,.0016);
+      scene.fog=new T.FogExp2(0xadd4f2,trial?.0036:.0016);
     }else{
       scene.background=priorBackground;
       scene.fog=priorFog;
@@ -436,7 +455,8 @@ export function createVoyage(scene){
     uniforms.thrust.value=speed;
     mist.visible=speed>2;
     wash.update(state);
-    updateMarks(state);
+    if(trial)trial.update(state);
+    else updateMarks(state);
   }
   return {show,update};
 }

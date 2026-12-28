@@ -1,51 +1,79 @@
 // SPDX-License-Identifier: MIT
-const {chromium}=require('playwright'),fs=require('fs'),path=require('path')
-const layout=path.resolve(process.argv[2]||path.join(__dirname,'../湖上列阵/build/fleet.json'))
-const survey=JSON.parse(fs.readFileSync(layout,'utf8'))
+const {chromium}=require('playwright')
+const fs=require('node:fs'), path=require('node:path'), assert=require('node:assert/strict')
+const assets=path.resolve(process.argv[2]||path.join(__dirname,'../湖上试航/build'))
+const lake=JSON.parse(fs.readFileSync(path.join(assets,'lake.json'),'utf8'))
 const port=Number(process.argv[3]||4187)
-assertPort(port)
-function assertPort(n){if(!Number.isInteger(n)||n<1||n>65535)throw Error('Invalid port')}
-const assert=require('node:assert/strict')
-;(async()=>{
- const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--ignore-gpu-blocklist','--mute-audio']})
- try{
- const triangles={}
- for(const test of ['zhaoyang','hongze-actual','none']){
-  const [id,mode='fit']=test.split('-')
-  const p=await browser.newPage({viewport:{width:1580,height:940}})
-  const errors=[],ship=[]
-  p.on('pageerror',err=>{console.error('page',err.message);errors.push(err.message)})
-  p.on('console',msg=>{if(msg.type()==='error')console.error('console',msg.text().slice(0,100))})
-  p.on('response',r=>{if(r.url().endsWith('yukikaze.glb'))ship.push(r.status())})
+assert(Number.isInteger(port)&&port>0&&port<65536)
+const base='http://127.0.0.1:'+port+'/'
+const {x,z,yaw}=lake.start
+const a=Math.cos(yaw),b=Math.sin(yaw)
+const pose={eye:[x-46*a+96*b,lake.level+80,z+46*b+96*a],target:[x,lake.level+6,z],fov:38}
+
+async function visit(browser,mode) {
+  const play=mode==='ride', enabled=mode!=='off'
+  const p=await browser.newPage({viewport:{width:1520,height:890}})
+  const errors=[],ships=[]
+  p.on('pageerror',e=>errors.push(e.message))
+  p.on('response',res=>{if(res.url().endsWith('yukikaze.glb'))ships.push(res.status())})
   p.setDefaultTimeout(110000)
-  await p.goto('http://127.0.0.1:'+port+'/?capture&size='+mode+(id==='none'?'':'&yukikaze=all'))
-  await p.waitForFunction(()=>!!window.wushan?.frameFrom)
-  const lake=survey.lakes.find(v=>v.key===(id==='none'?'zhaoyang':id))
-  const data=lake[mode]||lake.fit
-  const {centers,yaw}=data
-  const [x,z]=centers.reduce((t,p)=>t.map((v,i)=>v+p[i]/centers.length),[0,0])
-  const target=[x,lake.level+4,z],a=Math.cos(yaw),b=Math.sin(yaw)
-  const eye=[x-44*a+99*b,lake.level+94,z+44*b+99*a]
-  const result=await p.evaluate(async pose=>{
-   const w=window.wushan
-   w.frameFrom(pose)
-   for(let i=0;i<12;i++){
-    w.renderSteps(1)
-    if(i===1||i===6)await w.warm()
-    await new Promise(r=>setTimeout(r,150))
-   }
-   const {camera,metrics}=w.renderSteps(1)
-   return [camera.eye,metrics.triangles,metrics.campus?.errors]
-  },{target,eye,fov:41})
-  console.log(test,result,ship)
-  await p.screenshot({path:path.join(path.dirname(layout),'map-'+test+'.jpg'),quality:96})
+  await p.goto(base+(play?'?yukikaze=1#here_-7090_-2650_15_0_830':'?capture'+(enabled?'&yukikaze=1':'')))
+  await p.waitForFunction(()=>!!window.wushan?.data)
+  let triangles=0
+  if(play){
+    const board=p.locator('#lake-board')
+    await board.waitFor()
+    const trip=p.frameLocator('#lake-trip iframe')
+    const back=trip.locator('#campusReturn')
+    await board.click()
+    await back.waitFor()
+    const tick=()=>p.evaluate(()=>window.wushan.data().state.tick)
+    const start=await tick()
+    await p.keyboard.down('w')
+    await trip.locator('#distance').filter({hasText:/^[1-9]/}).waitFor({state:'attached'})
+    await p.keyboard.up('w')
+    assert.equal(await tick(),start,'background simulation should pause while aboard')
+    await p.screenshot({path:path.join(assets,'helm.jpg'),quality:92})
+    await back.click()
+    await p.waitForFunction(t=>window.wushan.data().state.tick>t,start)
+    assert.equal(await p.evaluate(()=>document.activeElement.id),'view')
+    await p.keyboard.press('p')
+    await back.waitFor()
+    const url=new URL(p.frames().find(frame=>frame.url().includes('lake.html')).url())
+    const [u,v]=['x','z'].map(k=>Number(url.searchParams.get(k)))
+    assert(Math.hypot(u-x,v-z)>.4,'ship centre did not update on return')
+    await back.click()
+  } else {
+    const result=await p.evaluate(async pose=>{
+      const w=window.wushan
+      w.frameFrom(pose)
+      for(let i=0;i<12;i++){
+        w.renderSteps(1)
+        if(i===1||i===6)await w.warm()
+        await new Promise(r=>setTimeout(r,150))
+      }
+      const {metrics}=w.renderSteps(1)
+      return [metrics.triangles,metrics.campus?.errors]
+    },pose)
+    triangles=result[0]
+    assert.deepEqual(result[1],[])
+    await p.screenshot({path:path.join(assets,'map-'+mode+'.jpg'),quality:95})
+    assert.equal(await p.locator('#lake-board').isVisible(),enabled)
+  }
+  assert.deepEqual(ships,enabled?[200]:[])
   assert.deepEqual(errors,[])
-  assert.deepEqual(ship,id==='none'?[]:[200])
-  assert.deepEqual(result[2],[])
-  triangles[id]=result[1]
   await p.close()
- }
- assert(triangles.zhaoyang > triangles.none + 900000 * survey.lakes.find(l=>l.key==='zhaoyang').fit.centers.length)
- assert(triangles.hongze > 900000 * survey.lakes.find(l=>l.key==='hongze').actual.centers.length)
- }finally{await browser.close()}
+  console.log(mode,ships,triangles)
+  return triangles
+}
+
+;(async()=>{
+  const browser=await chromium.launch({channel:process.env.CHROME_CHANNEL||'chrome',headless:true,
+    args:['--enable-gpu','--ignore-gpu-blocklist','--mute-audio']})
+  try{
+    const delta=await visit(browser,'hongze')-await visit(browser,'off')
+    // Difference includes the model (924,090 triangles) and minor variations in terrain streaming.
+    assert(delta>890000&&delta<1040000,'expected exactly one fully detailed model')
+    await visit(browser,'ride')
+  }finally{await browser.close()}
 })().catch(e=>{console.error(e);process.exitCode=1})

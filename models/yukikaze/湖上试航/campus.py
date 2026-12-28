@@ -80,15 +80,16 @@ class Terrain:
             raise ValueError("Campus scene checksum mismatch")
         return data
 
-    def fragments(self, sites, max_level=1, all_materials=False):
-        """Decode the colour layers around the lake districts."""
+    def fragments(self, center, max_level=1, all_materials=False):
+        """Decode only the scene pages near Hongze Lake."""
+        cx, cz = center
         header, pages = unpack(self.geometry())
         offset = 0
         for level, _, _, _, x0, _, z0, x1, _, z1, length, _ in header["pages"]:
             blob = pages[offset : offset + length]
             offset += length
-            if level > max_level or not any(
-                x0 - 460 < x < x1 + 460 and z0 - 460 < z < z1 + 460 for x, z in sites
+            if level > max_level or not (
+                x0 - 460 < cx < x1 + 460 and z0 - 460 < cz < z1 + 460
             ):
                 continue
             chunks, raw = unpack(gzip.decompress(blob))
@@ -115,54 +116,33 @@ class Terrain:
                     )
                 yield level, verts, rgb
 
-    def above_water(self, surfaces):
-        """Find overhanging WSP geometry even when a grid sample missed it."""
-        # A shore margin already protects the outer 3 m. Keep a 2 m
-        # interior for intersection tests so tiny edge meshes can be skipped.
-        interior = [shape.buffer(-2) for shape, level in surfaces]
-        sites = [p.centroid.coords[0] for p in interior]
-        boxes = [shape.bounds for shape in interior]
-        result = [[] for _ in surfaces]
-        for shape in interior:
-            sh.prepare(shape)
-        for _, v, _ in self.fragments(sites, max_level=2, all_materials=True):
+    def overhangs(self, lake, level):
+        """Project all three detail levels, including textured walls and decks."""
+        x0, z0, x1, z1 = lake.bounds
+        center = lake.centroid.coords[0]
+        sh.prepare(lake)
+        for _, v, _ in self.fragments(center, max_level=2, all_materials=True):
             low, high = v.min(1), v.max(1)
-            lo, hi = low.min(0), high.max(0)
-            for i, (_, level) in enumerate(surfaces):
-                x0, z0, x1, z1 = boxes[i]
-                if (
-                    hi[0] < x0
-                    or lo[0] > x1
-                    or hi[2] < z0
-                    or lo[2] > z1
-                    or hi[1] < level + 0.17
-                ):
-                    continue
-                near = (
-                    (low[:, 0] <= x1)
-                    & (high[:, 0] >= x0)
-                    & (low[:, 2] <= z1)
-                    & (high[:, 2] >= z0)
-                    & (high[:, 1] > level + 0.17)
-                )
-                if not np.any(near):
-                    continue
-                faces = sh.convex_hull(sh.polygons(v[near, :, 0::2]))
-                result[i].extend(faces[sh.intersects(interior[i], faces)])
-        # Include vertical walls, whose projections are only line segments.
-        return [sh.union_all(sh.buffer(parts, 0.025, quad_segs=2)) for parts in result]
-
-    def scenery(self, lakes):
-        """Keep trees, relief and the coloured building/shore mesh around each row."""
-        sites = [
-            np.mean(lake["fit"]["centers"], axis=0) for lake in lakes if lake["fit"]
-        ]
-        vertices, colors = [], []
-        for level, v, rgb in self.fragments(sites):
-            center = v.mean(1)
-            distance2 = np.minimum.reduce(
-                [(center[:, 0] - x) ** 2 + (center[:, 2] - z) ** 2 for x, z in sites]
+            near = (
+                (low[:, 0] <= x1)
+                & (high[:, 0] >= x0)
+                & (low[:, 2] <= z1)
+                & (high[:, 2] >= z0)
+                & (high[:, 1] > level + 0.17)
             )
+            if not np.any(near):
+                continue
+            # Degenerate projections, e.g. vertical walls, become lines or points.
+            faces = sh.convex_hull(sh.polygons(v[near, :, 0::2]))
+            yield faces[sh.intersects(lake, faces)]
+
+    def scenery(self, lake, level):
+        """Keep the terrain, trees and nearby building mesh for the preview."""
+        cx, cz = lake.centroid.coords[0]
+        vertices, colors = [], []
+        for _, v, rgb in self.fragments((cx, cz)):
+            center = v.mean(1)
+            distance2 = (center[:, 0] - cx) ** 2 + (center[:, 2] - cz) ** 2
             area = (
                 np.linalg.norm(np.cross(v[:, 1] - v[:, 0], v[:, 2] - v[:, 0]), axis=1)
                 / 2
@@ -192,18 +172,13 @@ class Terrain:
             np.rint(v.reshape(-1, 9) * 100).astype("<i4").view("u1").reshape(-1, 36)
         )
         tree_x, tree_z = self.trees[:, 0] * 0.1, self.trees[:, 2] * 0.1
-        trees = self.trees[
-            np.minimum.reduce([(tree_x - x) ** 2 + (tree_z - z) ** 2 for x, z in sites])
-            < 420**2
-        ]
+        trees = self.trees[(tree_x - cx) ** 2 + (tree_z - cz) ** 2 < 420**2]
         ground = self.height.copy()
-        # Recess wet samples in the preview only. Deck and dry grid samples
-        # remain unchanged, and the source hydrology triangles form the top.
-        for lake in lakes:
-            poly = sh.union_all(sh.polygons(np.asarray(lake["faces"])[:, :, [0, 2]]))
-            region = sh.contains_xy(poly, self.x[None, :], self.z[:, None])
-            wet = region & (self.wet > 0) & (ground < (lake["level"] + 0.17) * 100)
-            ground[wet] = np.minimum(ground[wet], round(lake["level"] * 100) - 60)
+        # Only recess wet samples in the viewing copy. The original grid,
+        # dry banks and decks are left alone.
+        region = sh.contains_xy(lake, self.x[None, :], self.z[:, None])
+        wet = region & (self.wet > 0) & (ground < (level + 0.17) * 100)
+        ground[wet] = np.minimum(ground[wet], round(level * 100) - 60)
         shape = {
             "origin": [int(self.x[0]), int(self.z[0])],
             "step": self.cell,

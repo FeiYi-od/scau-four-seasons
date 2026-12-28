@@ -1,4 +1,5 @@
 // SPDX-License-Identifier: MIT
+import {lakeTrial} from './lakeside.mjs';
 import {sailing} from './sail.js';
 import * as T from 'three';
 import {readRigs,createRig} from './rig.js';
@@ -96,7 +97,7 @@ function shadows({target},override=0){
   renderer.shadowMap.needsUpdate=true;
 }
 // Local GLB payloads use gzip. No fetch, file server, CDN or worker needed.
-async function unpack(id){
+async function inflate(id){
   const str=byId(id).textContent;
   let bytes;
   if(Uint8Array.fromBase64)bytes=Uint8Array.fromBase64(str);
@@ -108,7 +109,10 @@ async function unpack(id){
     }
   }
   const stream=new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-  const glb=await new Response(stream).arrayBuffer();
+  return new Response(stream).arrayBuffer();
+}
+async function unpack(id){
+  const glb=await inflate(id);
   const data=await new GLTFLoader().parseAsync(glb,'');
 
   const seen=new Set(),weather=paintFinish();
@@ -138,10 +142,11 @@ async function load(){
     const rigs=readRigs(body);
     model=body;scene.add(model);
     rig.enable(rigs);
-    sail=sailing({scene,model,rig,rigs,view,controls,renderer,shadows,redraw:invalidate,press,lake,wet:()=>wet,cancel:()=>{tween=null}});
+    const trial=byId('survey')?await lakeTrial(inflate):null;
+    sail=sailing({trial,scene,model,rig,rigs,view,controls,renderer,shadows,redraw:invalidate,press,lake,wet:()=>wet,cancel:()=>{tween=null}});
     if(__CHECK__)window.inspectModel={sail,rigs,model,camera,controls,scene,renderer,rig,ray:new T.Raycaster()};
     if(!lost)notice(null);
-    if(location.hash==='#chase')sail.setMode('chase');
+    if(location.hash==='#chase'||(trial&&!location.hash))sail.setMode('chase');
     if(location.hash==='#helm')sail.setMode('helm');
     if(location.hash==='#aboard')sail.setMode('walk');
     if(location.hash==='#ensign')rig.show('ensign');

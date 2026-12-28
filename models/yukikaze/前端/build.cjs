@@ -9,12 +9,17 @@ const esbuild = require('esbuild');
 const modules = path.dirname(path.dirname(path.dirname(require.resolve('three'))));
 const root = path.dirname(frontend);
 const editions={mosaic:'打码版',original:'原旗版',red:'教官团红旗版',white:'教官团白旗版'};
-const asked=process.argv.slice(2).filter(x=>Object.hasOwn(editions,x.slice(2))&&x.startsWith('--'));
-if(asked.length>1||process.argv.slice(2).some(x=>x!=='--check'&&!asked.includes(x)))throw Error('使用 --mosaic / --original / --red / --white 之一');
+const args=process.argv.slice(2);
+const option=args.indexOf('--lake');
+const site=option<0?null:path.resolve(args[option+1]||path.join(root,'湖上试航','build'));
+if(site)args.splice(option,2);
+const asked=args.filter(x=>Object.hasOwn(editions,x.slice(2))&&x.startsWith('--'));
+if(asked.length>1||args.some(x=>x!=='--check'&&!asked.includes(x)))throw Error('使用 --mosaic / --original / --red / --white 之一');
 const choice=asked[0]?.slice(2)||'mosaic',label=editions[choice];
+if(site&&choice!=='mosaic')throw Error('湖上试航只使用默认打码版。');
 const dir=choice==='mosaic'?root:path.join(root,label);
 const check=process.argv.includes('--check');
-const dest = check?path.join(frontend,'巡检.tmp.html'):path.join(dir,'雪风号.html');
+const dest = site?path.join(site,check?'试航巡检.html':'雪风号湖上试航.html'):check?path.join(frontend,'巡检.tmp.html'):path.join(dir,'雪风号.html');
 const source = file => fs.readFileSync(path.join(frontend,file),'utf8');
 const bundle = esbuild.buildSync({
   entryPoints: [path.join(frontend,'viewer.js')],
@@ -49,7 +54,21 @@ function pack(file) {
   return result.toString('base64');
 }
 const license = fs.readFileSync(path.join(modules,'three/LICENSE'),'utf8');
-const template = source('viewer.html');
+let template = source('viewer.html');
+if(site){
+  const load=name=>fs.readFileSync(path.join(site,name));
+  const lake=JSON.parse(load('lake.json')),shape=JSON.parse(load('shape.json'));
+  const hash=require('node:crypto').createHash('sha256').update(fs.readFileSync(path.join(root,'雪风号.glb'))).digest('hex');
+  if(lake.key!=='hongze'||lake.shipSHA256!==hash)throw Error('请用当前打码版 GLB 重建洪泽湖数据');
+  const payload=(id,type,data)=>'<script type="'+type+'" id="'+id+'">'+data+'</script>';
+  const extra=payload('survey','application/json',JSON.stringify({lake,shape}).replaceAll('<','\\u003c'))
+    +['scenery','plate'].map(id=>payload(id,'application/octet-stream',load(id+'.bin.gz').toString('base64'))).join('');
+  const credit=load('CREDITS.txt').toString('utf8').replaceAll('&','&amp;').replaceAll('<','&lt;');
+  template=template.replace('<script>/* PROGRAM */',()=>extra+'<script>/* PROGRAM */')
+    .replace('<title>雪风号','<title>雪风号 · 洪泽湖试航')
+    .replace('海上试航使用独立虚拟海域。远岛和浮标用于观察航向。','洪泽湖仅有一艘原大打码舰。默认航向可直行约 55 米。接近岸边自动停车，可挂反向车钟驶离。')
+    .replace('</dialog>',()=>'<details><summary>地图与素材署名</summary><pre style="white-space:pre-wrap">'+credit+'</pre></details></dialog>');
+}
 const [modes,hud]=source('aboard.html').split('<!-- HUD -->');
 const html = template.replace('<title>雪风号','<title>雪风号 · '+label).replace('1945 年春</div>','1945 年春 · '+label+'</div>').replace('/* STYLES */',()=>source('viewer.css')+'\n'+source('aboard.css'))
     .replace('<!-- MODES -->',()=>modes).replace('<!-- CONTROLS -->',()=>hud)

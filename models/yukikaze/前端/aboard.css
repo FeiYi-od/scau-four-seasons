@@ -212,3 +212,12 @@
  #seaRange{font-size:1rem}
  #shellTravel,#watch{font-size:.72rem}
 }
+#lakeChart {display:block;width:100%;height:6.25rem;border-top:1px solid #fff3;margin-top:.25rem;padding-top:.24rem}
+#lakeChart[hidden]{display:none}
+#campusReturn{background:var(--pine);color:var(--paper);border-radius:9px;white-space:nowrap;font-weight:600}
+#credits details{padding:1rem}
+#credits details pre{overflow-wrap:anywhere}
+@media (max-width:900px){#lakeChart{height:4.6rem}}
+@media (max-height:540px),(max-width:640px){#lakeChart{display:none}}
+@media (max-width:1040px){.tools:has(#campusReturn) #info{display:none}}
+@media (max-width:379px){#campusReturn{font-size:.76rem;padding:0 .3rem}}

@@ -11,6 +11,9 @@ def bounds(data):
         raise ValueError("Expected a glTF binary")
     end = 20 + int.from_bytes(data[12:16], "little")
     gltf = json.loads(data[20:end])
+    ensigns = [n for n in gltf["nodes"] if n.get("name") == "Ensign"]
+    if len(ensigns) != 1 or ensigns[0].get("extras", {}).get("edition") != "mosaic":
+        raise ValueError("Hongze Lake uses the mosaic-flag Yukikaze GLB")
     buf = memoryview(data)[end + 8 :]
     low = np.full(3, np.inf)
     high = -low

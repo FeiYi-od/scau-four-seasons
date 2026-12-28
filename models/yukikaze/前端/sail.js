@@ -17,10 +17,12 @@ const text=(id,s)=>{const a=$(id);if(a.textContent!==s)a.textContent=s};
 const fromBow=(ang,pitch)=>vec(-cos(ang)*cos(pitch),sin(pitch),sin(ang)*cos(pitch));
 const zero=()=>({x:0,z:0,speed:0,heading:0,turn:0,time:0,telegraph:0,rudder:0,shaft:0,odometer:0,roll:0,trim:0,heave:0,bank:0,sway:0});
 const stopKey=e=>e.altKey||e.ctrlKey||e.metaKey||$('#credits').open||!$('#progress').hidden;
-export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,redraw,press,lake,wet,cancel}){
+export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,redraw,press,lake,wet,cancel,trial}){
  const get=n=>model.getObjectByName(n);
  const state=zero(),sound=shipSounds(),deck=makeDeck(model,sound.cue),p=deck.p;
- const ambient=shipAmbience(),sea=createVoyage(scene),trails=makeTrails(scene,ambient.impact),camera=new T.PerspectiveCamera(74,1,.032,56000);
+ const ambient=shipAmbience(),sea=createVoyage(scene,trial),trails=makeTrails(scene,ambient.impact),camera=new T.PerspectiveCamera(74,1,.032,56000);
+ const shore=trial?.shore;
+ trial?.connect(state);
  const post=makePost({rigs,rig,deck,play:sound.cue});
  const rescue=makeRescue({model,deck,state,camera,play:sound.cue,hint});
  const hud=$('#aboard'),keys=new Set(),ray=new T.Raycaster();
@@ -59,14 +61,19 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
    port.rotation.x=shaft;star.rotation.x=-shaft;
    rudder.rotation.y=r*.61;helm.rotation.x=-r*4.88;needle.rotation.x=-r*1.21;
  }
+ function followView(){
+   pan=trial?1.09:.264;
+   tilt=trial?.59:.24;
+   dist=trial?126:99;
+ }
  function reset(){
-  post.exit();rescue.reset();rig.reset();Object.assign(state,zero());
+  post.exit();rescue.reset();rig.reset();Object.assign(state,zero());shore?.reset(state);drift=0;
   engineParts();forget();
   deck.locate(-19.46,1.76,true);
   for(const d of deck.doors){
     d.goal=d.t=0;if(d.slide)d.node.position.x=d.x+.51;else d.node.rotation.y=0;
   }
-  pan=.264;tilt=.24;dist=99;trails.tick(0,state,true);
+  followView();trails.tick(0,state,true);
   if(active())setMode('walk');
  }
  function setMode(next){
@@ -91,7 +98,7 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
    if(on&&seat){if(!p.seat?.helm)deck.sit(deck.chairs[0]);p.yaw=0;p.pitch=-.241}
    hud.dataset.mode=mode;
 
-   if(mode==='chase'&&old==='studio'){pan=.264;tilt=.24;dist=99}
+   if(mode==='chase'&&old==='studio')followView();
    if(mode==='gun'){pitchZoom=1}
    if(on&&old==='studio'){
     lake.show(false);sea.show(true);start=0;
@@ -175,15 +182,19 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
      right=0;
    }
    s.rudder=damp(s.rudder,right,right===0?2.06:1.48,dt);
-   const target=17.8*s.telegraph;
-   const force=clamp((target-s.speed)*(s.telegraph===0?.41:.22),-1.54,1.18);
-   s.speed+=dt*(force-.00035*s.speed*abs(s.speed)*s.rudder*s.rudder);
-   if(abs(s.speed)<.018&&s.telegraph===0)s.speed=0;
-   s.turn=damp(s.turn,-s.rudder*s.speed*.00585,.73,dt);
-   const a=s.heading+s.turn*dt*.5;
-   s.heading+=s.turn*dt;s.odometer+=abs(s.speed)*dt;
-   drift=damp(drift,s.turn*7.3,1.1,dt);
-   s.x-=dt*(s.speed*cos(a)+drift*sin(a));s.z+=dt*(s.speed*sin(a)-drift*cos(a));
+   if(shore){
+     if(shore.step(s,dt))hint('接近岸边，已停车 · 反向车钟驶离');
+   }else{
+     const target=17.8*s.telegraph;
+     const force=clamp((target-s.speed)*(s.telegraph===0?.41:.22),-1.54,1.18);
+     s.speed+=dt*(force-.00035*s.speed*abs(s.speed)*s.rudder*s.rudder);
+     if(abs(s.speed)<.018&&s.telegraph===0)s.speed=0;
+     s.turn=damp(s.turn,-s.rudder*s.speed*.00585,.73,dt);
+     const a=s.heading+s.turn*dt*.5;
+     s.heading+=s.turn*dt;s.odometer+=abs(s.speed)*dt;
+     drift=damp(drift,s.turn*7.3,1.1,dt);
+     s.x-=dt*(s.speed*cos(a)+drift*sin(a));s.z+=dt*(s.speed*sin(a)-drift*cos(a));
+   }
    s.shaft=(s.shaft+dt*(s.speed*.73+s.telegraph*6.1))%(2*PI);
    s.time+=dt;
    const wave=s.time,underway=abs(s.speed)/17.8,scale=reduced.matches?0:1;
@@ -191,6 +202,7 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
    s.roll=scale*(s.bank+(.014+.006*underway)*sin(.91*wave)+.0068*sin(1.32*wave+1.16));
    s.trim=scale*(.0037*sin(1.04*wave)+.0019*sin(1.65*wave+.6)+underway*.0026);
    s.heave=scale*(.092*cos(1.19*wave)+.048*sin(1.65*wave));
+   if(shore){s.roll*=.27;s.trim*=.27;s.heave*=.24}
    lag=damp(lag,underway,1.26,dt);
    headingLag=damp(headingLag,s.turn*1.38,.98,dt);
    engineParts();animateFlag(s);
@@ -216,9 +228,11 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
    let fov=asp<1?86:73;
    if(mode==='chase'){
      fov=clamp(49+(1.54-asp)*15,48,72)+lag*3;
-     const arm=dist*Math.max(1,.71/asp)+lag*4;
-     const bearing=pan+headingLag;
-     camera.position.set(arm*cos(tilt)*cos(bearing),6+arm*sin(tilt),arm*cos(tilt)*sin(bearing));
+     const narrow=trial?clamp((1.14-asp)*1.7,0,1):0;
+     const arm=dist*Math.max(1,.71/asp)/(1+.49*narrow)+lag*4;
+     const bearing=pan+headingLag-.88*narrow;
+     const elevation=clamp(tilt+narrow*.37,.039,1.53);
+     camera.position.set(arm*cos(elevation)*cos(bearing),6+arm*sin(elevation),arm*cos(elevation)*sin(bearing));
      camera.position.z+=state.roll*camera.position.y*.72;
      camera.lookAt(-4,5.9+lag,0);
      camera.rotateZ(state.roll*.68);
@@ -260,8 +274,9 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
  function hudUpdate(){
    const s=state,drive=steering(),g=mode==='gun';
    text('#kt',(s.speed*1.94384).toFixed(1));
-   text('#course',String(((Math.round(-radToDeg(s.heading))%360)+360)%360).padStart(3,'0')+'°');
-   const bearing=(-radToDeg(s.heading)%360+360)%360;
+   const bearing=(((shore?270:0)-radToDeg(s.heading))%360+360)%360;
+   text('#course',String(Math.round(bearing)%360).padStart(3,'0')+'°');
+   if(trial)$('#lakeChart').hidden=!drive;
    text('#degrees',String(Math.round(bearing)%360).padStart(3,'0')+'°');
    $('#band').style.transform='translateX('+(-bearing*4)+'px)';
    const ang=Math.round(s.rudder*35);
@@ -302,7 +317,7 @@ export function sailing({scene,model,rig,rigs,view,controls,renderer,shadows,red
      }
    }
    $('#reticle').hidden=g?!seated||flight?.watching:mode!=='walk'||!!p.seat||rescue.seated;
-   text('#where',g?(seated?post.gun.title:post.gun.title+' · '+post.prompt()):rescue.seated?'小艇':mode==='chase'?'舰外跟航':mode==='helm'?'驾驶座':p.seat?.title??deck.room());
+   text('#where',g?(seated?post.gun.title:post.gun.title+' · '+post.prompt()):rescue.seated?'小艇':mode==='chase'?(trial?'洪泽湖 · 舰外跟航':'舰外跟航'):mode==='helm'?(trial?'洪泽湖 · 驾驶座':'驾驶座'):p.seat?.title??deck.room());
    const back=deck.backingDown;
    const climbing=back?'S  继续下梯　 W  返回':'W  继续攀爬　 S  退回';
    text('#legend',drive?'W S  调速　 A D  转舵　 C  切换视角　 2  步行':p.seat||rescue.seated?'拖动环视　 E  起身':deck.jumping?'跳下中':deck.moving?climbing:a?.down?'W  朝梯口前进　 E  下梯':'WASD 移动　 面向梯子前进攀爬　 E 互动');
