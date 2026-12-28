@@ -18,7 +18,8 @@ export class MousePan{
   take(){
     const n=Math.hypot(this.x,this.y)
     if(!n)return
-    const step=.36
+    // A delayed packet must not swing the camera 20+ degrees at once.
+    const step=.18
     const scale=Math.min(1,step/n)
     const x=this.x*scale,y=this.y*scale
     // Never keep more than three frames of stale motion after a stall.
@@ -63,12 +64,18 @@ export class MouseLook{
     // Listening to both relative pointermove and mousemove doubles the angle.
     document.addEventListener('mousemove',e=>{
       if(!this.locked)return
-      // Cursor recentering can arrive as a single half-screen warp.
-      if(Math.abs(e.movementX)>=Math.max(480,window.innerWidth*.48)||
-        Math.abs(e.movementY)>=Math.max(320,window.innerHeight*.48))return
-      this.move(e.movementX,e.movementY)
+      this.relative(e.movementX,e.movementY)
     })
     canvas.addEventListener('pointerleave',()=>{this.previous=undefined})
+  }
+  private relative(dx:number,dy:number){
+    // Recentering, monitor changes and a missed pointerleave can all
+    // generate a single half-screen jump. Rebase window coordinates even
+    // when discarding it so the next small movement works immediately.
+    if(!Number.isFinite(dx)||!Number.isFinite(dy)||
+      Math.abs(dx)>=Math.min(480,Math.max(240,window.innerWidth*.48))||
+      Math.abs(dy)>=Math.min(320,Math.max(180,window.innerHeight*.48)))return
+    this.move(dx,dy)
   }
   // The lock can already belong to the canvas when the browser is still
   // queuing pointerlockchange. Accept relative input in that interval,
@@ -108,7 +115,7 @@ export class MouseLook{
     if(e.target!==this.canvas){this.previous=undefined;return false}
     const old=this.previous
     this.previous=[e.clientX,e.clientY]
-    if(old)this.move(e.clientX-old[0],e.clientY-old[1])
+    if(old)this.relative(e.clientX-old[0],e.clientY-old[1])
     return true
   }
   toggle(){

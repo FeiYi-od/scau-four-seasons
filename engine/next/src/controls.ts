@@ -38,6 +38,13 @@ export class Controls{
    const shared=()=>!!hud.roomRide?.()
    const roomUse=()=>!!native.onRoomRide?.()
    const roomDriver=()=>!!view.w?.guestFleet
+   // Mouse motion belongs to the displayed frame. Waiting for a 60 Hz
+   // motor tick stacks two or more turns on high refresh displays.
+   native.onMovementLook=(dx,dy)=>{
+     if(blocked()||campus()||this.freeLook())return false
+     this.turn(game(),dx,dy)
+     return true
+   }
    native.onMovementKey=code=>{
      if(blocked())return false
      const s=game()
@@ -140,19 +147,19 @@ export class Controls{
    }
    return {actions,boarding,speed:s.ride?s.car.speed:undefined,vehicle:s.ride?s.mount?.name??'So7':undefined,act:this.act}
  }
+ private turn(game:Game,dx:number,dy:number){
+   this.yaw-=dx
+   // Both lenses use the same world aim, including rooftop tethers.
+   const gaze=exchangePitch(this.pitch,this.first)-dy
+   const upper=this.canAim()&&!game.onBoard?1.12:.74
+   this.pitch=exchangePitch(clamp(gaze,-1.25,upper),this.first)
+   this.lastLook=game.time
+ }
  input(game:Game):Input{
    this.clock=game.time
    const n=this.native
    const sample=n?.motionSample(game.ride&&!game.rear,1/motionHz)
-   if(sample&&(sample.dx||sample.dy)){
-     this.yaw-=sample.dx
-     // Tethers can target rooftops. Clamp the world aim before mapping
-     // back to the view, so changing lenses cannot lose the high target.
-     const gaze=exchangePitch(this.pitch,this.first)-sample.dy
-     const upper=this.canAim()&&!game.onBoard?1.12:.74
-     this.pitch=exchangePitch(clamp(gaze,-1.25,upper),this.first)
-     this.lastLook=game.time
-   }
+   if(sample&&(sample.dx||sample.dy))this.turn(game,sample.dx,sample.dy)
    if(sample)this.distance=sample.zoom
    const key=(...v:string[])=>Number(v.some(k=>n?.keys.has(k)))
    const x=sample?.x??0,y=sample?.y??0

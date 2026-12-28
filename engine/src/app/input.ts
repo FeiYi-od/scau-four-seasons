@@ -79,6 +79,7 @@ export class Controls{
     return '自动驾驶 · 转向或刹车即可接管'
   }
   onMovementKey?:(code:string)=>boolean
+  onMovementLook?:(dx:number,dy:number)=>boolean
   // The campus route planner asks for a speed. The fitted motor accepts
   // throttle instead, and remains the only system advancing the chassis.
   motorGuide(manual:boolean){
@@ -935,7 +936,7 @@ export class Controls{
   sampleMouse(){
     if(!this.active||this.view.phoneLens){this.mousePan.clear();return}
     const turn=this.mousePan.take()
-    if(turn)this.pan(turn.x,turn.y)
+    if(turn&&!this.onMovementLook?.(turn.x,turn.y))this.pan(turn.x,turn.y)
   }
   phoneLook(dx:number,dy:number,touch:boolean){
     if(this.phoneWalk)this.turnBy(dx,dy,touch)

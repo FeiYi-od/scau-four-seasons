@@ -6,7 +6,7 @@ import {readFileSync} from 'node:fs'
 import {gunzipSync} from 'node:zlib'
 import {PerspectiveCamera,type Vector3} from 'three'
 import {canStepOff,doorStation,supports} from '../src/boarding'
-import type {Controls} from '../src/controls'
+import {Controls} from '../src/controls'
 import type {Mount} from '../src/fleet/schema'
 import {delta,dist} from '../src/ground'
 import {rig} from '../src/hardpoints'
@@ -81,6 +81,63 @@ test('full zoom frames the right shoulder and keeps the forward sightline free',
    assert(Math.abs(camera.fov-(aspect<1?69:56))<.02)
  }
 })
+test('mouse turns on every displayed frame, even between movement ticks, and yields to campus actions',t=>{
+ const before=Object.getOwnPropertyDescriptor(globalThis,'window')
+ Object.defineProperty(globalThis,'window',{value:new EventTarget(),configurable:true})
+ t.after(()=>{if(before)Object.defineProperty(globalThis,'window',before);else Reflect.deleteProperty(globalThis,'window')})
+ const s=new Game(g,undefined,vehicle('clean.mint'),false)
+ const input=new Controls({} as ConstructorParameters<typeof Controls>[0])
+ type Binding=Parameters<Controls['bind']>
+ const native={keys:new Set(),motionSample:()=>({dx:0,dy:0,zoom:3})} as unknown as Binding[0]
+ const hud={sound:{enabled:true}} as Binding[1],view={first:false} as Binding[2]
+ let campus=false
+ input.bind(native,hud,view,()=>s,()=>false,undefined,()=>campus)
+ for(const riding of [false,true]){
+   s.ride=riding
+   for(let j=0;j<120;j++){
+     const yaw=input.yaw
+     assert(native.onMovementLook?.(.11,0))
+     if(j%2){input.input(s);s.time+=1/60}
+     input.ui(s,1/120)
+     near(input.yaw,yaw-.11)
+   }
+ }
+ campus=true
+ const yaw=input.yaw
+ assert.equal(native.onMovementLook?.(.04,0),false)
+ near(input.yaw,yaw)
+})
+
+test('a first-person drag through the rear seam keeps the same shoulder during boarding and exit',()=>{
+ for(const sign of [-1,1]){
+   const s=new Game(g,undefined,vehicle('clean.mint'),false)
+   enter(s,0)
+   while(s.trip&&s.trip.progress<.75)s.transfer()
+   assert(s.trip)
+   const input=look(s.p.yaw+sign*(Math.PI-.01)),camera=new PerspectiveCamera(50,16/9)
+   input.first=true
+   const draw=createLens(camera,input)
+   draw(s,dt)
+   const prior=camera.rotation.y
+   input.yaw+=sign*.04
+   draw(s,dt)
+   assert(Math.abs(delta(camera.rotation.y-prior))<.05)
+   input.yaw-=sign*.03
+   draw(s,dt)
+   near(delta(camera.rotation.y-prior),-sign*.03)
+   finish(s,()=>draw(s,dt))
+   s.interact()
+   assert(s.trip)
+   while(s.trip){
+     const last=camera.rotation.y
+     s.transfer()
+     input.yaw+=sign*.04
+     draw(s,dt)
+     assert(Math.abs(delta(camera.rotation.y-last))<.22)
+   }
+ }
+})
+
 test('seated free look stops on either side and responds immediately when the mouse reverses',()=>{
  for(const sign of [-1,1]){
    const s=new Game(g,undefined,vehicle('clean.mint'),false)

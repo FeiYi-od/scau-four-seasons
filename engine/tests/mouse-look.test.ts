@@ -10,12 +10,12 @@ test('mouse / ordinary aim is immediate, batched events are bounded and reversin
   turn.add(.07,0);turn.add(-.07,0)
   assert.equal(turn.take(),undefined)
   turn.add(.25,0);turn.add(.35,0)
-  assert.equal(turn.take()!.x,.36)
-  assert(Math.abs(turn.take()!.x-.24)<1e-8)
+  for(let i=0;i<3;i++)assert(Math.abs(turn.take()!.x-.18)<1e-8)
+  assert(Math.abs(turn.take()!.x-.06)<1e-8)
   assert.equal(turn.take(),undefined)
   turn.add(3,2)
   const {x,y}=turn.take()!
-  assert(Math.hypot(x,y)<=.361)
+  assert(Math.hypot(x,y)<=.181)
   turn.add(-.01,-.02)
   assert.deepEqual(turn.take(),{x:-.01,y:-.02})
   turn.add(1,0);turn.clear()
@@ -60,4 +60,16 @@ test('mouse / first relative frame belongs to the player, even before pointerloc
   assert.equal(dx,21)
   assert.equal(releases,1)
   assert(!mouse.engaged)
+  // A new session without capture must never compare absolute coordinates
+  // across two different visits to the canvas or replay a cursor warp.
+  const fallback=new EventTarget() as HTMLCanvasElement
+  let pan=0
+  const free=new MouseLook(fallback,x=>pan+=x,()=>{})
+  free.enter()
+  const drag=(x:number)=>free.follow({clientX:x,clientY:20,pointerType:'mouse',target:fallback} as unknown as PointerEvent)
+  drag(13);drag(23);drag(801);drag(796)
+  assert.equal(pan,5)
+  fallback.dispatchEvent(new Event('pointerleave'))
+  drag(760);drag(774)
+  assert.equal(pan,19)
 })

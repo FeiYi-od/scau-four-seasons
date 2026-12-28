@@ -131,6 +131,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls,treeScreen=fa
     return limit
   }
   let trim=0
+  let neck:number|undefined
   let previous:Game|undefined,wasFirst=false,closet=false,lastAspect=0,free=0
   let lastX=0,lastY=0,lastZ=0,looked=-10,detour=false
   return (s:Game,seconds:number,water?:WaterView,owner:Game=s,defending=0)=>{
@@ -148,6 +149,7 @@ export function createLens(camera:PerspectiveCamera,input:Controls,treeScreen=fa
     const reset=owner!==previous||close!==closet||Math.hypot(p.x-lastX,p.y-lastY,p.z-lastZ)>4
     const switched=first!==wasFirst&&!reset
     const recent=s.time-input.lastLook<.97
+    if(reset||switched||!first||!s.onBoard)neck=undefined
     if(reset||switched){dodge.set(0);detour=false}
     const manual=s.time-input.lastLook<.24
     if(reset||switched||first||close||!manual||s.onBoard)spin=0
@@ -157,8 +159,8 @@ export function createLens(camera:PerspectiveCamera,input:Controls,treeScreen=fa
     }
     const dragged=input.lastLook!==looked&&s.time-looked>.24&&recent
     looked=input.lastLook
-    if(!first&&!close&&!s.onBoard&&Math.abs(dodge.value)>.001&&
-       (dragged||!manual&&detour&&p.grounded&&!p.climb&&p.speed<.04&&Math.hypot(p.intent.vx,p.intent.vz)<.04)){
+    if(!first&&!close&&Math.abs(dodge.value)>.001&&
+       (s.onBoard||dragged||!manual&&detour&&p.grounded&&!p.climb&&p.speed<.04&&Math.hypot(p.intent.vx,p.intent.vz)<.04)){
       // A post can separate two clear views. Hand the bearing the player
       // actually sees to the next gesture or stride; never yaw a held run.
       input.yaw+=dodge.value
@@ -259,12 +261,16 @@ export function createLens(camera:PerspectiveCamera,input:Controls,treeScreen=fa
         // not the centre of the vehicle. Interrupted transfers reverse in place.
         const seated=ease(progress,m?.kind==='bus'?.81:.56,.965)
         point.lerp(wish.set(eye.x,eye.y,eye.z),seated)
-        if(!rear){
-          // Stop the input at the neck limit too. An invisible overshoot
-          // past ±π used to flip the rendered view to the opposite side.
-          const relative=delta(yaw-p.yaw),limited=clamp(relative,-1.67,1.67)
-          yaw=p.yaw+mix(relative,limited,seated)
-          if(seated===1)input.yaw+=limited-relative
+        if(!seated)neck=undefined
+        else if(!rear){
+          // Keep the same shoulder across the ±π seam as the rider turns
+          // into the seat. Limit the input throughout the transfer too,
+          // so reversing a drag never has to unwind a hidden overshoot.
+          const prior=neck??0
+          const relative=prior+delta(yaw-p.yaw-prior)
+          const range=mix(Math.PI,1.67,seated)
+          neck=clamp(relative,-range,range)
+          yaw=input.yaw+=neck-relative
         }
         roll=seated*clamp(c.roll*(bike?.29:.65),-.121,.121)
         nod=seated*clamp(c.pitch*Math.cos(s.riderYaw),-.32,.32)
