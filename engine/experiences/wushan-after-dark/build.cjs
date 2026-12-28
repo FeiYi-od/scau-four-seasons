@@ -15,18 +15,24 @@ async function main(){
  const {outputFiles}=await build({absWorkingDir:engine,entryPoints:['src/app/index.ts'],bundle:true,platform:'browser',format:'iife',write:false,inject:['src/adapters/campusView.ts'],outdir:out,minify:!process.env.NIGHT_PROFILE,target:'es2022',charset:'utf8',legalComments:'external',define,loader:{'.woff2':'dataurl'},nodePaths:[P.join(engine,'node_modules')],plugins:[{name:'wushan-night',setup(ctx){
  require('./speed.cjs')(ctx,engine,__dirname)
  require('./fit.cjs')(ctx,engine,__dirname)
+ ctx.onResolve({filter:/^night-scenery$/},()=>({path:P.join(source,'scenery.ts')}))
+ ctx.onResolve({filter:/^night-zones$/},()=>({path:P.join(source,'zones.ts')}))
  ctx.onResolve({filter:/^night-cast$/},()=>({path:P.join(source,'cast.ts')}))
  ctx.onResolve({filter:/^night-entry$/},()=>({path:P.join(source,'main.ts')}))
  ctx.onResolve({filter:/^ws\//},r=>({path:P.join(engine,'src',r.path.slice(3)+'.ts')}))
  ctx.onLoad({filter:/[/\\]src[/\\]app[/\\]index\.ts$/},()=>{
- let s=text('src/app/index.ts')
+ let s=text('src/app/index.ts').replace(/\r\n/g,'\n')
  s=hack(s,'const w=new World(data.def', "data.def.entities.push({id:'night.stranger',name:'陌生人',p:[910,-70,480],yaw:0,resident:{outfit:'varsity',lines:['你听见了吗？'],voice:null,face:'he',appearance:{height:176}}});const w=new World(data.def")
  s=hack(s,'if(!guest)enterWorld(w,route)',"initWorld(w)")
  s=hack(s,"const fast=guest&&params.get('quality')!=='clear'||params.get('quality')==='fast'","const fast=params.get('quality')==='fast'")
+ s=hack(s,"if(params.get('quality')==='clear')","if(!fast)")
  s=hack(s,"const chosen=params.get('character')??(capture||!preferred?manifest.preview?.character:undefined)","const chosen=undefined")
  s=hack(s,'if(student.portrait)','if(false&&student.portrait)')
  s=hack(s,'else if(preferred&&!capture&&!demo)','else if(false&&preferred&&!capture&&!demo)')
  s=hack(s,"if(openingView){","if(openingView&&!view.fast){")
+ // The native opening sample computes the streaming region, camera and
+ // lighting before input starts. Only the later story frame is presented.
+ s=hack(s,'view.frame(.018)\n    status(97', 'view.nightPlanning=true;try{view.frame(.018)}finally{view.nightPlanning=false}\n    status(97')
  s=hack(s,'const [control]=await','const actors=prepareCast(view,data);const [control]=await')
  s=hack(s,'const room=w.def.id', 'const room=false&&w.def.id')
  s=hack(s,'function stepCampus(){', 'const night=await initNight(w,view,input,hud,data,await actors);function stepCampus(){if(night.paused())return;night.before()')
@@ -48,6 +54,9 @@ async function main(){
   let s=hack(text('src/view/community.ts'),'=>!live.has(id)',"=>id!=='night.stranger'&&!live.has(id)")
   s=hack(s,'return this.local.getRig(id)??',"if(id==='night.stranger')return this.nightRig;return this.local.getRig(id)??")
   s=hack(s,'if(this.still.has(e.id)||',"if(e.id==='night.stranger'||this.still.has(e.id)||")
+  // A remote scrimmage is not part of the departure camera. Its
+  // participants still use the original native visibility/arrival path.
+  s=hack(s,'if(!event)return','if(!event||distance(event.scrimmage.host)>150)return')
   return {contents:s,loader:'ts'}
  })
  ctx.onLoad({filter:/[/\\]src[/\\]view[/\\]vehicle[/\\]shuttleCrew\.ts$/},()=>{
@@ -71,7 +80,10 @@ async function main(){
    loader:'ts',contents:hack(text('src/view/ragdoll.ts'),'function withDigits(','export function withDigits(')
  }))
  ctx.onLoad({filter:/[/\\]src[/\\]view[/\\]scene\.ts$/},()=>{
-  let s=text('src/view/scene.ts')
+  let s="import {sceneryTransforms} from 'night-scenery'\n"+text('src/view/scene.ts')
+  s=hack(s,'this.scene.add(cars)','this.scene.add(cars);this.nightParked=cars')
+  s=hack(s,'for(const child of this.scene.children)if(child.visible)child.updateMatrixWorld(true)','this.nightRefresh??=sceneryTransforms(this.nightParked,this.landscape?.stage);for(const child of this.scene.children)if(child.visible)this.nightRefresh(child)')
+  s=hack(s,'private renderScene(){','private renderScene(){if(this.nightPlanning)return;')
   s=hack(s,'if(view.detailAsset)this.vehicleDetails?.bind',"if(view.detailAsset&&e.id!=='fleet.zijing')this.vehicleDetails?.bind")
   s=hack(s,'renderer.shadowMap.enabled=!this.software;','renderer.shadowMap.enabled=!this.software&&!fast;')
   s=hack(s,'if(file)b.detail=detailDriver',"if(file&&e.id!=='fleet.zijing')b.detail=detailDriver")
@@ -81,7 +93,13 @@ async function main(){
   return {loader:'ts',contents:s}
  })
  ctx.onLoad({filter:/[/\\]src[/\\]kernel[/\\]world.ts$/},()=>{
- let s=text('src/kernel/world.ts')
+ let s=text('src/kernel/world.ts').replace(/\r\n/g,'\n')
+ // A subject with an existing membership still runs the complete ordered
+ // exit/settling scan. Otherwise only zones crossing its grid cell can enter.
+ s="import {indexZones} from 'night-zones'\n"+s
+ s=hack(s,'private sensorList?:string[]','private nightZones;private sensorList?:string[]')
+ s=hack(s,'if(!this.sensorList){','if(!this.sensorList){this.nightZones=indexZones(this.zones);')
+ s=hack(s,'for(const z of this.zones){\n        const was=prior?', 'for(const z of prior?this.zones:this.nightZones(pos)){\n        const was=prior?')
  s=hack(s,"const result=this.physics.move('player',d,a.held,this.blocked)","this.nightSpacing?.(d);const result=this.physics.move('player',d,a.held,this.blocked)")
  s=hack(s,'for(const id of services.keys()){','for(const id of services.keys()){\n if(id==="fleet.zijing"&&(this as any).nightReserved)continue;')
  return {contents:s,loader:'ts'}
@@ -89,8 +107,13 @@ async function main(){
  }}]})
  let html=fs.readFileSync(P.join(site,'play.html'),'utf8')
  html=html.replace(/<script src="\.\/engine\.[^"]+" integrity="[^"]+"/,'<script src="./night.js"').replace(/<title>.*?<\/title>/,'<title>五山怪谈 · 五卷夜班档案</title>')
+ // Give the engine bundle a head start alongside the map fetches. A
+ // content-specific URL lets static hosts invalidate an old script too.
+ const code=outputFiles.find(f=>f.path.endsWith('.js'))
+ const script='./night.js?v='+require('node:crypto').createHash('sha256').update(code.contents).digest('hex').slice(0,16)
+ html=html.replace('src="./night.js"','src="'+script+'"').replace('<title>', '<link rel="preload" as="script" href="'+script+'" fetchpriority="high"><title>')
  html=html.replace('</head>','<style>'+fs.readFileSync(P.join(source,'style.css'),'utf8')+'</style></head>')
- if(!html.includes('src="./night.js"'))throw Error('script')
+ if(!html.includes('src="'+script+'"'))throw Error('script')
  fs.writeFileSync(P.join(out,'index.html'),html)
  for(const file of outputFiles){if(file.path.endsWith('.js'))fs.writeFileSync(P.join(out,'night.js'),file.contents);if(file.path.endsWith('LEGAL.txt'))fs.writeFileSync(P.join(out,'night.NOTICE.txt'),file.contents)}
  console.log('Live campus built at',out)

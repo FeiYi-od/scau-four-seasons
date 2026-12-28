@@ -1,3 +1,4 @@
+import {preparePrograms} from './programs'
 import {resolvePortrait} from 'ws/content/portrait'
 import {haunting} from './haunting'
 import * as T from 'three'
@@ -58,6 +59,13 @@ export async function prepareCast(view,data){
  ink(man)
  const girl=native({look:'ning',height:165,style:'tail',dye:'darkTea',attire:'sprig'})
  const xu=native({look:'qiao',height:162,style:'bob',dye:'ink',attire:'scholar',tone:.4})
+ // Sample each private portrait once so the native knee and lap morphs
+ // are attached before the renderer chooses a skinning program.
+ for(const actor of [girl,man,xu]){
+   pose(actor,[0,0,0],0,0,0)
+   actor.root.visible=false
+ }
+ preparePrograms(view,[hero,girl,man])
  const ghost=createAvatar(data.body)
  ghost.root.visible=false;view.scene.add(ghost.root)
  const spectral=fetch('./assets/ghost-woman-in-white-dress.glb').then(r=>r.arrayBuffer()).then(buf=>importModel(faceForward(buf),'automatic'))
