@@ -1,3 +1,4 @@
+import {nightTouch} from './touch'
 import {resumeChapter} from './volumes'
 import {driveGuide} from './driveGuide'
 import {album} from './album'
@@ -69,6 +70,7 @@ export async function initNight(w,view,input,hud,data,models){
  const route=driveGuide(w,view,ui,hud,stops)
  let entry=0,stopped=0,wrong=0,violation=''
  function go(name,lock=false){
+  touch.reset()
   route.hide(name==='routeBook')
   phase=name;since=w.state.tick;stamp=clock;held=lock;button=[]
   view.frameFrom(null);ui.menu('','','','');ui.el.dataset.phase=name;options()
@@ -227,7 +229,7 @@ export async function initNight(w,view,input,hud,data,models){
   if((k==='g'||k==='r')&&chapters.active()&&chapters.help(k))return true
   if(phase==='watchRules'&&k==='g'&&controlRoom.help())return true
   if(k==='r'&&(phase==='stop'||(phase==='drive'||phase==='start')&&a.riding===bus&&!a.transition)){routeBook();return true}
-  if(k==='t'&&(phase==='return'||phase==='drive'||phase==='walk')&&!a.riding&&!a.transition){
+  if(k==='t'&&(phase==='start'||phase==='return'||phase==='drive'||phase==='walk')&&!a.riding&&!a.transition){
     towards(phase==='walk'?wheelPoint():nearEntry());return true
   }
   if(button.length){
@@ -254,7 +256,10 @@ export async function initNight(w,view,input,hud,data,models){
   if(phase==='drive'&&k==='q'&&shiver&&!past){backward();return true}
   if(k==='f'||k==='e'){
     if(['start','return','drive'].includes(phase)&&!a.riding&&!a.transition){
-      if(plane(nearEntry(),a.p)<2.3)w.request({type:'ride',id:bus});return true
+      const door=nearEntry()
+      if(plane(door,a.p)<2.3)w.request({type:'ride',id:bus})
+      else towards(door)
+      return true
     }
     if(phase!=='drive'||shiver)return true
   }
@@ -265,13 +270,24 @@ export async function initNight(w,view,input,hud,data,models){
    let k=e.key.toLowerCase()
    if((e.repeat&&(held||nights.active()&&['1','2','3','4',' ','f'].includes(k)||['h','n','q','j','k','e','r','t','g'].includes(k)))||key(k)){e.stopImmediatePropagation();e.preventDefault()}
  },true)
- ui.el.addEventListener('click',e=>{let b=(e.target as HTMLElement).closest('button');if(b)key(b.dataset.key)})
+ ui.el.addEventListener('click',e=>{if(!touch.allowClick(e))return;let b=(e.target as HTMLElement).closest('button');if(b)key(b.dataset.key)})
  for(let type of ['mousedown','pointerdown','touchstart'])ui.el.addEventListener(type,e=>e.stopPropagation())
 
+ const touch=nightTouch(input,hud,ui,()=>({
+   phase,choosing:phase==='caseMenu'&&chapters.choosing,riding:a.riding===bus,transition:!!a.transition,shiver:shiver&&!past,
+   site:ui.el.dataset.site||'',prompt:ui.prompt,
+   watch:phase==='watch'?controlRoom.state:null,patrol:phase==='patrol'?chapters.state:null
+ }),id=>{
+   if(!started||hud.paused)return
+   A.init()
+   if(id==='c')input.onAction('camera')
+   else if(!key(id)&&id==='f')input.onAction('use')
+ })
  const current=()=>w.state.tick
  const tickAge=()=>(current()-since)/HZ
  let extraction=-1
  function before(){
+   touch.before()
    if(phase==='fight'){w.nightFinisher=hits>=2;fight.step()}
  }
  function control(){
@@ -532,5 +548,5 @@ export async function initNight(w,view,input,hud,data,models){
   }
  }
  if(__NIGHT_QA__&&new URLSearchParams(location.search).has('qa'))(window as any).testNight={w,view,input,hud,models,services,rider,fight,controlRoom,nights,chapters,at,nearEntry,wheelPoint,route,key,get state(){return [phase,held,a.p,a.riding,a.transition?.kind,m.p,hits,hurt,clock-stamp,w.state.tick]},debug:{dispatch,restart,go,startFight,escape,haunt,stopStory,setTime(t){stamp=clock-t}}}
- return {ready,paused:()=>held||document.hidden,before,control,after,frame(dt){frame(dt);weather(at,clock,phase,v)}}
+ return {ready,paused:()=>held||document.hidden,before,control,after,frame(dt){frame(dt);touch.refresh();weather(at,clock,phase,v)}}
 }

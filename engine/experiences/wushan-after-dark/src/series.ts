@@ -388,7 +388,7 @@ export function series({w,view,A,ui,models,menu,go,notify,focus,phase,soft,clock
    const retreat=place==='supper'&&index===2&&from>routes.supper[2][0]
    notify(heading(),task,hint,retreat||close||mode!=='walk'?null:target,targetName())
  }
- return {start,key,frame,help,get reading(){return reading},active:()=>!!place,clear(){decision=null;level=0;room?.clear();room=null;badges=[];reading=false;place='';mode='';note.mesh.visible=false;view.first=false},
+ return {start,key,frame,help,get choosing(){return !!decision&&!reading},get reading(){return reading},active:()=>!!place,clear(){decision=null;level=0;room?.clear();room=null;badges=[];reading=false;place='';mode='';note.mesh.visible=false;view.first=false},
   aim(){
      if(!feet||mode!=='walk')return
      const bearing=look(a.p,feet),leave=place==='supper'&&index===2

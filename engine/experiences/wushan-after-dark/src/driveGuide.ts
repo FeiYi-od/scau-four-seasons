@@ -140,7 +140,7 @@ export function driveGuide(w,view,ui,hud,stops){
    pen.save();pen.translate(29,29);pen.rotate(v.yaw)
    stroke(pen,[[-7,6],[0,-9],[7,6]],'#faf4ca',3);pen.restore()
    pen.font='bold 17px sans-serif';pen.textAlign='center';pen.fillStyle='#ffefc8';pen.fillText('N',29,58)
-   const footer='<b>'+Math.round(Math.abs(v.speed)*3.6)+' <i>km/h</i></b><span>R　线路簿</span>'
+   const footer='<b>'+Math.round(Math.abs(v.speed)*3.6)+' <i>km/h</i></b><span>'+(document.body.classList.contains('night-mobile')?'线路簿':'R　线路簿')+'</span>'
    if(strip.dataset.label!==footer){strip.dataset.label=footer;strip.innerHTML=footer}
  }
  function show(i,p,v,t){

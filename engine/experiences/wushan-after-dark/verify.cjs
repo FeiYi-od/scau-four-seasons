@@ -5,6 +5,7 @@ const engine = path.resolve(process.env.ENGINE_ROOT || path.join(__dirname, '../
 const {buildSync} = require(path.join(engine,'node_modules/esbuild'))
 const source = `export {Group,Mesh} from 'three'
 export {pages} from './src/casebook'
+export {fieldActions,touchCopy} from './src/touchLabels'
 export {advice,retry} from './src/hints'
 export {lane} from './src/shuttleRoute'
 export {services} from 'ws/systems/shuttleLines'
@@ -164,3 +165,27 @@ assert.ok(advice('parcel',{exit:-1,outlets:2})[1].includes('退底联'))
 assert.ok(advice('parcel',{exit:12,back:true,inside:true})[1].includes('S'))
 assert.notEqual(retry('scale',{outside:true}),retry('scale',{shoe:true}))
 console.log('Navigation and casebook passed:',samples,'lane positions, 8 bends, 4 stops and 24 two-stage hints')
+const {fieldActions,touchCopy}=m.exports
+const actions=(site,prompt)=>{
+ const layout=fieldActions(site,prompt)
+ return Object.fromEntries([...layout.primary,...layout.choices])
+}
+for(const [id,verb,expected] of [
+ ['parcel','E　拿蓝线盒　·　Q　看红线盒',{e:'拿蓝盒',q:'看红盒'}],
+ ['parcel','E / Q　放回红线盒',{e:'放回红盒',q:'放回红盒'}],
+ ['scale','E 拿走号纸　·　Q 跺脚　·　1 继续道谢',{'1':'继续道谢',e:'拿走号纸',q:'跺脚'}],
+ ['hotel','E 敲柜门　·　Q 翻牌　·　1 挂牌　·　2 拧锁',{1:'挂牌',2:'拧锁',e:'敲柜门',q:'翻牌'}],
+ ['switchboard','E 敲一下　·　2 至 5 下　·　Q 放带',{e:'敲一下',q:'放带'}],
+ ['shadow','E 换灯　·　Q 让林夏动一下　·　影子跟谁　1 林夏　2 许禾',{e:'换灯',q:'叫林夏动',1:'林夏',2:'许禾'}],
+ ['names','等一等　·　别替她答到',{e:'记下'}],
+ ['carbon','Q 翻面　·　1 / 2 选行　·　E 抽底纸',{q:'翻面',e:'抽底纸',1:'上一行',2:'下一行'}],
+ ['deposition','Q 听原话　·　1、2、3 换联　·　E 交还',{q:'听原话',e:'交还',1:'第一联',2:'第二联',3:'第三联'}]
+])assert.deepEqual(actions(id,verb),expected,id)
+assert.equal(fieldActions('jetty','').aim,'朝桥尾')
+assert.equal(fieldActions('feedback','').aim,'换音箱')
+for(const words of ['读完按 R 或 Esc 回去','五秒内按 E 拉人','按 W 起步','走到左前门，按 F 坐进驾驶位','T 转向　·　E 查看　·　R 守则　·　G 提示','W + Shift 沿坡跑']){
+ assert.equal(touchCopy(words,false),words)
+ assert.doesNotMatch(touchCopy(words,true),/\b[A-Z]\b|WASD|Esc|Shift/)
+}
+assert.equal(touchCopy('<b>登记 04</b>　2 至 5 下',true),'<b>登记 04</b>　2 至 5 下')
+console.log('Touch controls, alternate choices and keyboard prompts passed')

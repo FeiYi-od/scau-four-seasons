@@ -1,3 +1,4 @@
+import {touchCopy} from './touchLabels'
 import {washline,seats,sheets,garage,blossom,register} from './lastShift'
 import {stacks,picture,rollcall} from './classroom'
 import {relay,soundcheck,fieldLights} from './broadcast'
@@ -26,7 +27,7 @@ export function site(c,S,ctx,token){
  ui.el.appendChild(panel)
  ui.el.dataset.site=c.id
  const [slip,line,guide]=Array.from(panel.children) as HTMLElement[]
- const setText=(el,s)=>{if(el.dataset.content!==s){el.dataset.content=s;el.innerHTML=s}}
+ const setText=(el,s)=>{if(el.dataset.content!==s){el.dataset.content=s;el.innerHTML=touchCopy(s)}}
  setText(guide,'T 转向线索　　R 守则和笔记　　G 提示')
  const notes:string[]=[],seen=new Set<string>()
  let t=0,expiry=-1,lead=null,pin=null,pinTime=-1,sunset=0,tail='',complete=false

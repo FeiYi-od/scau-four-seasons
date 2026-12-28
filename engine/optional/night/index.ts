@@ -73,7 +73,8 @@ export function activate(host:ModHost):ModInstance{
       '<div id="boot"><div class="ws-state"><span role="status">接过值班钥匙</span><progress max="100"></progress><em>0%</em></div></div>'
     const out=doc.createElement('button')
     out.type='button'
-    out.textContent='返回校园 · P'
+    out.className='night-exit'
+    out.textContent=win.matchMedia('(pointer: coarse)').matches?'返回校园':'返回校园 · P'
     out.style.cssText='position:fixed;right:max(12px,env(safe-area-inset-right));top:max(10px,env(safe-area-inset-top));z-index:2147483510;padding:0 14px;height:44px;border:1px solid #ede1bf5c;border-radius:22px;background:#0e2025e6;color:#f3e7cd;cursor:pointer;font:14px system-ui'
     const exit=()=>{if(current===session){stop();host.exit()}}
     out.addEventListener('pointerdown',e=>e.stopPropagation())
