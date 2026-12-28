@@ -42,16 +42,16 @@ export function half(x:number){
 // Tie the measured relative grades into both existing junction datums.
 // The food college and Teaching 3 have independent raised landings.
 const reachStart=-750,reachEnd=-616
+// Cubic Hermite stations in metres (X, elevation, longitudinal slope).
+function station(x:number,a:number,y:number,m:number,b:number,h:number,n:number){
+  const t=clamp((x-a)/(b-a))
+  return y+(h-y)*ease(t)+(b-a)*t*(1-t)*(m*(1-t)-n*t)
+}
 function eastBed(x:number){
-  // Cubic Hermite stations in metres (X, elevation, longitudinal slope).
-  const at=(a:number,y:number,m:number,b:number,h:number,n:number)=>{
-    const t=clamp((x-a)/(b-a))
-    return y+(h-y)*ease(t)+(b-a)*t*(1-t)*(m*(1-t)-n*t)
-  }
-  if(x< -718)return at(-750,1.475,.006,-718,1.591,.001)
-  if(x< -680)return at(-718,1.591,.001,-680,1.603,.002)
-  if(x< -642)return at(-680,1.603,.002,-642,2.052,0)
-  return at(-642,2.052,0,-616,1.513,-.026)
+  if(x< -718)return station(x,-750,1.475,.006,-718,1.591,.001)
+  if(x< -680)return station(x,-718,1.591,.001,-680,1.603,.002)
+  if(x< -642)return station(x,-680,1.603,.002,-642,2.052,0)
+  return station(x,-642,2.052,0,-616,1.513,-.026)
 }
 function eastWeight(x:number,z:number){
   if(x<=reachStart||x>=reachEnd||z< -152||z> -112)return 0
@@ -65,18 +65,39 @@ function eastWeight(x:number,z:number){
   const edge=16.8-6.4*pad
   return run*ease(clamp((edge-d)/(edge-7.2+pad*1.5)))
 }
+// F0498–0558. Tie Hongze Road and the western intersection together
+// through the stair landing. The long island in the old terrain model
+// used to drag the middle of this road down by another 1.3 m.
+function teachingWeight(x:number,z:number){
+  if(x<=-906||x>=-754||z< -172||z> -110)return 0
+  const run=ease(clamp(Math.min((x+906)/8,(-754-x)/8)))
+  const d=z-axis(x)
+  // The lawn drops away behind the railing. On the building side
+  // keep the 19-bay block and its service lane on their own datum.
+  const w=d<0?(18+d)/8:(23-d)/12
+  return run*ease(clamp(w))
+}
+function teachingBed(x:number){
+  if(x< -879)return station(x,-906,-.355,-.012,-879,-.427,-.001)
+  if(x< -854)return station(x,-879,-.427,-.001,-854,-.446,0)
+  if(x< -815)return station(x,-854,-.446,0,-815,-.006,.011)
+  if(x< -805)return station(x,-815,-.006,.011,-805,.101,.016)
+  if(x< -768)return station(x,-805,.101,.016,-768,1.297,.022)
+  return station(x,-768,1.297,.022,-754,1.457,.006)
+}
 export function grade(x:number,z:number,old:number){
-  const w=eastWeight(x,z)
+  const teaching=teachingWeight(x,z)
+  const w=teaching||eastWeight(x,z)
   if(!w)return old
   // Crossfall to the kerbs, with a narrow, gently rising verge. The
   // contact grid and the cycle shoulder carry the same eased section.
   const d=Math.abs(z-axis(x))
-  const y=eastBed(x)-.004*Math.min(d,4.95)+.012*Math.max(0,d-4.95)
+  const y=(teaching?teachingBed(x):eastBed(x))-.004*Math.min(d,4.95)+.012*Math.max(0,d-4.95)
   return old+w*(y-old)
 }
-export function eastArea(x:number,z:number){return eastWeight(x,z)>0}
-export function eastFine(x:number,z:number,old:number){
-  return Math.round(old*(1-eastWeight(x,z)))
+export function avenueArea(x:number,z:number){return teachingWeight(x,z)>0||eastWeight(x,z)>0}
+export function avenueFine(x:number,z:number,old:number){
+  return Math.round(old*(1-(teachingWeight(x,z)||eastWeight(x,z))))
 }
 
 // Low-pass the centimetre-quantised relief along the path of each tyre,
@@ -89,7 +110,12 @@ function course(s:SurfaceData,x:number,d:number){
   // Fade the outer lip into the side road as the two cycle lanes end.
   const mouth=ease(clamp((x+612.2)/2.47))
   const shoulder=ease(clamp((half(x)-Math.abs(d))/.91))
-  return base+mix*(1-mouth*(1-shoulder))*(.024+y-base)
+  // At the west splay the two shoulders cross onto the open junction
+  // before the kerbs begin. Lose the 24 mm lip across the shoulder
+  // here too, but keep a small reveal over the underlying triangles.
+  const splay=ease(clamp((-902-x)/1.44))*(1-shoulder)
+  const surface=(1-mouth*(1-shoulder))*(.024+y-base)
+  return base+mix*((1-splay)*surface+splay*.003)
 }
 
 // The existing near and far lamp meshes are encoded separately. Use a
@@ -111,7 +137,7 @@ const sockets=[
 ]
 // Keep each pole rigid, including its wall contact and both lamp meshes.
 for(const r of sockets){
-  if(r[3]>reachStart&&r[3]<reachEnd){
+  if(avenueArea(r[3],r[4])){
     const foot=grade(r[3],r[4],r[5]-.124)
     r[5]=foot+.124
   }

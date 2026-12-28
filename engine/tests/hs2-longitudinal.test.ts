@@ -2,6 +2,7 @@
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {compileAtlas} from '../src/content/compileAtlas'
+import {axis} from '../src/content/hs2Boulevard'
 import {onRoad} from '../src/content/huashanAvenue'
 
 const {surface}=compileAtlas('content/campus/atlas.json')
@@ -139,5 +140,69 @@ test('Food college / no false crest on the avenue or suspended entry over the cy
     assert(Math.abs(slab.y-surface.height(x,z))<.06,'floating approach at '+z)
     if(last!==undefined)assert(Math.abs(slab.y-last)<.038,'disconnected entry at '+z)
     last=slab.y
+  }
+})
+
+// Survey the teaching frontage on the live kerb alignment. The western
+// bridge and the flight approach share a quiet run. Only the eastern
+// tie to Hongze Road has a sustained grade. Keep its transverse strips.
+test('Teaching 1 / through lanes, bridge and three stair approaches',()=>{
+  const street=(x:number,d:number)=>surface.roadHeight(x,axis(x)+d)
+  for(const d of [-3.85,-.58,0,.58,3.85]){
+    const h:number[]=[]
+    let travel=0
+    for(let x=-900;x<=-758;x+=.25){
+      const y=street(x,d),n=h.length
+      if(n){
+        const step=Math.abs(y-h[n-1])
+        assert(step<.021,'unexpected ledge at '+[x,d,step])
+        travel+=step
+      }
+      if(n>=4){
+        const grade=Math.abs(y-h[n-4])
+        assert(grade<(x<=-805?.022:.046),'pitch at '+[x,d,grade])
+      }
+      h.push(y)
+    }
+    assert(travel-Math.abs(h.at(-1)!-h[0])<.15,'false dip on teaching frontage '+d)
+    assert(Math.max(...h)-Math.min(...h)<2)
+  }
+  // Left, middle and right of the clear opening (before the grass return) must each clear the kerb,
+  // and all must meet the same bottom step without a drop.
+  for(const x of [-819,-813,-808]){
+    const edge=axis(x)-4.95
+    let previous=street(x,-4.97)
+    for(let i=1;i<=23;i++){
+      const z=edge-i*.2
+      const top=surface.levels(x,z).find(q=>q.id.startsWith('surface.hs2-teach-one-deck-'))
+      assert(top&&top.y>=surface.height(x,z)-.002,'missing entry at '+[x,z])
+      assert(Math.abs(top.y-previous)<.025,'abrupt entry at '+[x,z,previous,top.y])
+      previous=top.y
+    }
+    assert(Math.abs(previous-.227)<.025,'toe of stairs at '+x)
+  }
+})
+
+// Both outer tyre traces just graze the asphalt before the kerbs
+// begin. Check the span across the edge as well as the join along it.
+test('Teaching 1 / western shoulder meets the through junction',()=>{
+  for(const [x,z] of [[-903.37387,-151.83736],[-903.35113,-144.27264]]){
+    const d=z-axis(x),side=Math.sign(d)
+    const profile=[]
+    for(let i=-10;i<=10;i++){
+      const v=z+side*.04*i
+      profile.push(surface.roadHeight(x,v))
+    }
+    for(let i=1;i<profile.length;i++)
+      assert(Math.abs(profile[i]-profile[i-1])<.009,'shoulder ledge at '+[x,z,i,profile[i],profile[i-1]])
+  }
+})
+
+test('Teaching 1 / the near lamp stands in the grass return at F0521',()=>{
+  const x=-804.862,z=-140.603
+  for(const [u,v] of [[0,0],[.12,0],[-.12,0],[0,.12],[0,-.12]]){
+    const ground=surface.levels(x+u,z+v).find(q=>q.id.startsWith('surface.hs2-teach-one-deck-'))
+    assert(ground&&Math.abs(ground.y-.368)<.012,'pole collar at '+[u,v,ground?.y])
+    assert(ground.y>surface.height(x+u,z+v),'buried turf around lamp')
   }
 })

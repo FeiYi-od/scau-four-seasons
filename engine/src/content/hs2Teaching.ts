@@ -24,7 +24,7 @@ const A:Frame=(u,d,h)=>[-820.26+c*u+sn*d,h,-143.35+sn*u-c*d]
 const door=5.673*c-35.633*sn,face=35.633*c+5.673*sn
 // W04K, f0517–0526. Keep the window fit independent of the three
 // flights, statue and display. Both end stones constrain the 15 m span.
-const west=.142,first=1.27,foot=-.43,upper=2.566,sill=4.31
+const west=.142,first=1.27,foot=.227,upper=2.566,sill=4.31
 const eastRail=west+15,bed=1.12,courtWest=-4.1,statueU=5.49,statueD=17.82
 const noteU=16.575,noteD=3.845,roundU=2.56,roundD=22.41
 const run=2.014,rest=3.946,end=first+run*3+rest*2,third=(upper-foot)/3,courtEnd=21.18
@@ -35,9 +35,10 @@ const flight:Frame=(u,d,h)=>A(u+drift(d),d,h)
 const westEdge=(d:number)=>lerp(west+drift(d),courtWest,Math.max(0,Math.min(1,(d-end)/(courtEnd-end))))
 const frontRail=(x:number,y:number,z:number)=>x>=-816.64&&x<=-812.665&&
   y>4.15&&y<5.31&&z> -176.91&&z< -176.61
-// In 04:21 the pole is centred in front of the east end of the stair.
-// It has passed out of view by 04:22. Keep the same offset from the kerb.
-const lampX=-805.22,lampZ=-141.26,lampY=-.542
+const noteBase=foot+third+.391
+// F0520–0522. Intersect the three mid-height sight lines at the
+// grass return. The near pole leaves the image by F0523.
+const lampX=-804.862,lampZ=-140.603,lampY=.368
 const lampShift:P=[lampX+817.545,lampY+1.466,lampZ+139.145]
 const lampPoint=(x:number,y:number,z:number)=>x> -817.762&&x< -817.392&&
   z> -139.263&&z< -138.034&&y>=-1.493&&y<=4.632
@@ -790,9 +791,12 @@ function approach(site:Site){
   const turf=[0,0,.146,.137,.088,0,0],grassStart=-807.248
   const strip=(x:number,j:number)=>{
     const z=-135.18+3*(x+826.36)/72.86-4.95
-    const outer=site.ground([x,0,z-drops[j]],lip[j])
+    // Wrap the narrow grass nose around the base, keeping both ends
+    // fixed at the adjoining footway section.
+    const inset=drops[j]-(j===2?.19*clamp(1-Math.abs(x-lampX)/1.5):0)
+    const outer=site.ground([x,0,z-inset],lip[j])
     const toe=A((x+820.26-sn*first)/c,first,foot)
-    const inner=mix(site.ground([x,0,z],.129),toe,drops[j]/4.69)
+    const inner=mix(site.ground([x,0,z],.129),toe,inset/4.69)
     const q=mix(outer,inner,Math.min(1,(x+822)/.64,(-803-x)/1.21))
     // A narrow grass return surrounding the lamp socket, 04:18–04:20.
     return up(q,turf[j]*clamp((x-grassStart)/1.82)*clamp((-803-x)/1.75))
@@ -916,13 +920,14 @@ function approach(site:Site){
   }
   m?.quad(a,b,corner,d,0x6f713f,4)
   hedge(mix(a,d,.123),mix(b,corner,.123),mix(b,corner,.872),mix(a,d,.872),.691)
-  const front=A(join,first,.158),endBed=A(18.87,first,.158)
-  const back=flight(join,4.28,.964),rear=A(18.87,4.28,.964)
+  const hedgeFoot=foot+.588,hedgeBack=foot+third+.395
+  const front=A(join,first,hedgeFoot),endBed=A(18.87,first,hedgeFoot)
+  const back=flight(join,4.28,hedgeBack),rear=A(18.87,4.28,hedgeBack)
   site.top(front,endBed,rear,back,0x8a955b,4)
   site.skirt(front,endBed)
   site.skirt(endBed,rear)
   if(!m){
-    const l=A(noteU-.338,noteD,.846),r=A(noteU+.338,noteD,.846)
+    const l=A(noteU-.338,noteD,noteBase-.114),r=A(noteU+.338,noteD,noteBase-.114)
     site.wall(l,r,up(r,1.244),up(l,1.244))
   }
 }
@@ -2611,7 +2616,7 @@ function monument(site:Site,write?:Write){
     limb([x,-.218-.058*Math.cos(10*x),3.88],[x+.027,-.153,3.978-.029*Math.abs(j-3)],.021,j%2?1:5)
   }
   // Freestanding burgundy information panel in the right-hand bed.
-  const note=(x:number,d:number,y:number)=>A(noteU+.645*x,noteD-d,.96+(y-1.04)*1.032)
+  const note=(x:number,d:number,y:number)=>A(noteU+.645*x,noteD-d,noteBase+(y-1.04)*1.032)
   for(const x of [-.524,.524]){
     m.pipe(note(x,0,.784),note(x,0,2.136),.026,0xcccdc6,6)
     m.beam(note(-.509,0,1.563+x),note(.509,0,1.563+x),.042,.036,0x632338)

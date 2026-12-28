@@ -405,11 +405,16 @@ def huashan_rows(fresh, prior):
         need(fresh[name] == prior[name], f"stale Huashan base: {name}")
 
     def here(row):
+        # The HS-031 upper entrance was cut by the building apron pass.
+        # Its stair fans lie at Z=-178, beyond the street survey. Keep
+        # them intact even though the parent mesh straddles the verge.
+        if (row["page"], row["chunk"], row["fragment"]) == ("468c68157665a5e9", 19, 9671):
+            return False
         _, x, _, z, _ = row["frame"]
         return (
             (-1340 <= x <= -1040 and -322 <= z <= -155)
             or (-610 <= x <= -575 and -435 <= z <= -335)
-            or (-770 <= x <= -595 and -174 <= z <= -98)
+            or (-914 <= x <= -595 and -174 <= z <= -98)
         )
 
     def index(rows):
@@ -421,7 +426,7 @@ def huashan_rows(fresh, prior):
     need(any(here(row) for row in new.values()), "empty Huashan capture")
     for key, row in new.items():
         if not here(row):
-            need(row == old.get(key), "change outside Huashan")
+            need(row == old.get(key), f"change outside Huashan {key} at {row['frame']}")
         elif key in old:
             need(row["frame"] == old[key]["frame"], "moved Huashan block")
     for key, row in old.items():
