@@ -150,7 +150,15 @@ test('installed parcels / exact predecessor, previous ground sets, no unsigned c
     assert.throws(()=>bad({aisle:[[-1216,-181,3.1,2.993094]]}),/invalid-checkpoint-district/)
     current=priorDistrict(current,row,key).parent
     assert.equal(current.compatibility,key)
-    if(row.entrance!.site==='art24'){
+    if(row.entrance!.site==='js'){
+      const junction=row.entrance!.points.length===13?2.82:3.79
+      assert.deepEqual(current.entities.find(e=>e.id==='campus.js.north')!.p,[-685.0251,junction===2.82?2.82:3.7906,-122.4055])
+      const routes=current.paths.filter(r=>r.site==='js')
+      assert.equal(routes.length,6)
+      for(const path of routes)assert.deepEqual(path.points[0],[-685,junction,-122])
+      assert.equal(routes.find(r=>r.destination==='campus.js.hall')!.points.length,6)
+      assert.equal(routes.find(r=>r.destination==='campus.js.west')!.points.length,17)
+    }else if(row.entrance!.site==='art24'){
       assert.deepEqual(current.entities.find(e=>e.id==='district.art24.entry')!.p,[-614.55,1.84,-263.15])
       assert.deepEqual(current.entities.find(e=>e.id==='district.hs031.arrival')!.p,[-827.9978,1.2601,-175.6806])
       const paths=current.paths.filter(p=>p.site==='art24')

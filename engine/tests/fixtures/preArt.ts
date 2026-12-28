@@ -1,6 +1,7 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict'
 import {loadSources} from '../../src/content/load'
+import {priorJiaosan} from '../../src/content/districtRevision'
 import type {Pack} from '../../src/content/schema'
 
 // Real published simulation immediately before LS-027. The removed
@@ -12,7 +13,9 @@ export const buildingParents=[
   '7c0157538c6269b850f4c02459ceac2e802d2cb0892c6bb61b5f778b53830b89',
   '58a678f7264b63d18aec40e70b174d6825996985b0323719264b583a4ba2d72a',
   '2ad5948aeeedb24da1aece6d09ba6e9cf0d0a5035bedd436d43bf0d3714da971',
-  'dc820f7f6a6342d9aefc870d46e0aaf2903a2b7218119ee2484fdd20cb1f9683'
+  'dc820f7f6a6342d9aefc870d46e0aaf2903a2b7218119ee2484fdd20cb1f9683',
+  '34da64d51f20a3eeb35f6c3ad5c92df42699c42a8cc15f4dae1726eb7f12d456',
+  '8bbf9a6d0869131101baed133010d30173a64445ed5bfbf353384b1b130ddea7'
 ]
 
 export function beforeArtSources(){
@@ -28,6 +31,10 @@ export function beforeArtSources(){
   }
   const packs=new Set(['campus.art24'])
   const world=source.data as Pack
+  for(const rule of [...source.upgrades!].reverse()){
+    const entrance=rule.district?.entrance
+    if(entrance?.site==='js')Object.assign(world,priorJiaosan({entities:world.entities,paths:world.paths!},entrance))
+  }
   const plot=world.entities.find(e=>e.id==='campus.plot.613986253')!.plot!
   assert.equal(plot.entries.length,4)
   for(const r of source.upgrades!)

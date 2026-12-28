@@ -11,6 +11,43 @@ export type DistrictRevision={pack:string;asset:string;previousRelief:string
   aisle?:[x:number,z:number,before:number,after:number][]
   entrance?:{site:string;target:Vec;points:Vec[]}}
 
+// Each published Jiaosan approach shares all six destinations, the installed
+// models and the terrain. Rebuild only the changed prefix of each route.
+// The second survey separates the north portal from its uphill junction and
+// runs clear of parked vehicles along the western leg.
+export function priorJiaosan(map:SourceAccess,entrance:NonNullable<DistrictRevision['entrance']>):SourceAccess{
+  const invalid=()=>Error('invalid-checkpoint-district')
+  const vec=(p:Vec)=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)
+  const same=(a:Vec,b:Vec)=>a.every((v,i)=>v===b[i])
+  const {points,target}=entrance
+  if(!vec(target)||!Array.isArray(points)||![2,13].includes(points.length)||!points.every(vec)||
+      Object.keys(entrance).some(k=>!['site','target','points'].includes(k)))throw invalid()
+  const [p,join]=points,detour=points.length===13
+  const id='campus.js.north',entry=map.entities.find(e=>e.id===id)
+  if(!entry?.anchor?.travel||entry.body||!same(entry.anchor.target,target)||
+      !same(entry.p,[-685.0251,2.82,-122.4055])||entry.p[0]!==p[0]||entry.p[2]!==p[2])throw invalid()
+  const branches=new Set(['north','hall','tree','second','sixth','west'].map(k=>'campus.js.'+k))
+  const paths=map.paths.map(r=>{
+    if(r.site!=='js')return r
+    const to=r.destination
+    if(!to||!branches.delete(to)||r.id!=='walk.'+to||!r.walkOnly||r.rideOnly||
+        !same(r.points[0],[-685,detour?2.975:2.82,-122]))throw invalid()
+    if(to===id){
+      if(r.points.length!==2||!same(r.points[1],entry.p))throw invalid()
+      return {...r,points:[join,p]}
+    }
+    if(detour&&to==='campus.js.west'){
+      if(r.points.length!==22||!same(r.points[16],[-742.8,2.41,-116.8]))throw invalid()
+      return {...r,points:[...points.slice(1),...r.points.slice(17)]}
+    }
+    const hall=detour&&to==='campus.js.hall'
+    if(hall&&(r.points.length!==7||!same(r.points[1],[-685,3.77,-120])))throw invalid()
+    return {...r,points:[join,...r.points.slice(hall?2:1)]}
+  })
+  if(branches.size)throw invalid()
+  return {entities:map.entities.map(e=>e===entry?{...e,p}:e),paths}
+}
+
 export function priorDistrict(out:WorldDef,row:DistrictRevision,expected:string,source?:SourceAccess){
   const invalid=()=>Error('invalid-checkpoint-district')
   const hash=(s:string)=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s)
@@ -23,6 +60,15 @@ export function priorDistrict(out:WorldDef,row:DistrictRevision,expected:string,
       return {...e,plot:{...e.plot,entries}}
     }),paths:map.paths.filter(p=>!owns(p))
   })
+  if(row?.entrance?.site==='js'){
+    if(!tail||tail.path!=='campus/relief.bin.gz'||tail.sha256!==row.previousRelief||
+        row.pack!=='campus.world'||row.asset!=='jsrf'||!Object.hasOwn(out.models,'jsrf')||
+        Object.keys(row).some(k=>!['pack','asset','previousRelief','entrance'].includes(k))||
+        out.index['campus.js.north']?.pack!==row.pack)throw invalid()
+    const parent={...out,...priorJiaosan(out,row.entrance),compatibility:expected}
+    if(simulationKey(parent)!==expected)throw invalid()
+    return {parent,file:tail,source:source&&priorJiaosan(source,row.entrance)}
+  }
   // A surveyed entrance can move within one installed parcel. Keep the
   // owner's other lots, plot links, and every unrelated route intact.
   // Reconstruct the published predecessor and check its full simulation.
