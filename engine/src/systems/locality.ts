@@ -65,6 +65,10 @@ export class Locality{
     }
     const key=area(zone)??area(landing)??(nearest<=150?area(closest):undefined)??roads.district(p[0],p[2])[0]
     const region=this.labels.get(key)!
+    // At a two-way door, share the location reference with the marker.
+    // Farther inside the named room still takes precedence.
+    if(zone&&landing?.anchor?.transfer?.room===zone.id&&best<(landing.anchor.transfer.landing?.radius??0))
+      return {name:landing.name,kind:'landing',region,area:key,reference:landing.id}
     if(zone)return {name:zone.name,kind:'zone',region,area:key,reference:zone.id}
     if(landing)return {name:landing.name,kind:'landing',region,area:key,reference:landing.id}
     const street=this.street(p)

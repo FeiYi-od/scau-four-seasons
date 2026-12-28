@@ -1,6 +1,6 @@
 # 五山同行
 
-先读[开房速查](room-quickstart.md)。进校后按 F2，或从游戏手机的快捷栏与应用列表打开「同行」。浏览公共大厅需要房间服务，普通单机不会自动联网找人。
+先读[开房速查](room-quickstart.md)和[一起玩 · 玩法与接入](room-party.md)。进校后按 F2，或从游戏手机的快捷栏与应用列表打开「同行」。浏览公共大厅需要房间服务，普通单机不会自动联网找人。
 
 ## 本地复现
 
@@ -21,14 +21,15 @@ node local/playable/wushan-room.mjs --menu
 | 玩法 | 人员与场地 | 状态和中断 |
 | --- | --- | --- |
 | 漫游 | 局域网最多 6 名玩家，房内可看同伴形象、距离和招手 | 个人存档、单机任务、货物和道具留在本地 |
+| 一起玩 | 「派对」可选湖畔飞盘、烫手荔枝或三场木头人。「运动」里可以约球、抢板凳。「饭点」里可以送华农酸奶、在西园开饭或顺路捎个饭 | 只为应约者集合，场景里直接看落点、灯和路标。计时、记分、判定和再来一局由房间处理 |
 | 同乘 | 走到同伴正在驾驶的车旁按 F，触屏点「乘坐」或「坐后座」。按 C 切视角，F 下车 | 房间分配座位，同一个座位同时只给一人。司机暂时断线时车辆停止，乘客仍能下车 |
-| [清运队](collection.md) | 空手靠近停稳的分类桶，按 E 进出，触屏点「钻进垃圾桶」或「钻出垃圾桶」。司机按 T 开启接桶，按 Y 松开尾桶 | 每桶一人，可先蹲进桶再让同伴拖走。松绳后乘客留在原桶。房主和参与者都需使用支持清运桶同步的版本 |
+| [清运列车](collection.md) | 在游戏手机「应用空间」启用后再开房。西北广场清运点，空手靠近分类桶按 E 或点「钻进垃圾桶」，司机上车按 T 接桶 | 一人一桶，司机按 Y 只松开队尾。乘客保留原桶，再按 E 下车。中途加入也能看到桶序和救援中的车辆 |
 | 羽毛球 | 综合体育馆四楼 `sport.bird.4`。单打 1 对 1，双打前两名真人同队，对面可由另外两人或 NPC 上场。也可单人陪练 | 按对角区发接，判断落点、触网和出界，先到 5 分。双打中途退出可由 NPC 补位，单打真人退赛则结束 |
 | 足球 | 六一运动场 `liuyi.kickoff`。选同队或对阵，1–6 名真人加 NPC 组成两支五人队 | 传球、直塞、叫球、铲抢、蓄力射门和出界重开。沿用校园球场的 3 分钟、3 球赛制。人走后由同位置 NPC 接手 |
 | 西园接力 | 小宁 `town.ning` 和阿禾 `town.he`。一位玩家在西园领饭，另一位靠近接过，送到体育馆门口 | 只有一个持有者。交接窗口 12 秒，限距 3 米，先确认者接到。可以退回，长时间未送达会收回 |
 | 中途观战 | 比赛中进房，点「观战」 | 羽毛球固定全场，足球跟球。观众占房间席位，不占球员位置，也不能发球。结束观战不影响比赛 |
 
-游戏里每个房间同时进行一场正式比赛。有人约球，其他人可以应约，也可以留在原处。多于两人时，双打及足球会短暂等候余下报名者。参赛者抵达同一高度的场地后才开局。未报名者不随队传送。场内按 X 或 Esc 可确认离场，继续留在房间。回到校园后，原快捷栏多一个双人图标。打开同行，再确认退出才会释放座位。
+游戏里每个房间同时进行一场正式比赛。有人约球，其他人可以应约，也可以留在原处。多于两人时，双打及足球会短暂等候余下报名者。参赛者抵达同一高度的场地后才开局。未报名者不随队传送。球场内按 X 或 Esc 可确认离场，继续留在房间。回到校园后，原快捷栏多一个双人图标。打开同行，再确认退出才会释放座位。
 
 网络中断时保留 30 秒的席位。仅当场上真人离线，暂停相应比赛，普通观众掉线不暂停。重连恢复原角色并轮换票据。房主主动退出或保留期满后，服务把管理权交给最早仍在线的人。最后一人离开后回收房间。进程不保存世界数据库或跨场历史。
 
@@ -39,6 +40,8 @@ node local/playable/wushan-room.mjs --menu
 [房间](../src/online/vehicleBook.ts)分配司机与乘客，不接受客户端指定座位。乘客可以环顾和独立下车，不能控制司机的油门、转向或镜头。驾驶端负责行驶，其他端用同一份插值结果更新车体、人物和视角。司机下车、退房或跨区读档会释放座位。乘客读档也会主动离座。正常下车先检查车门、墙体、落脚面和同行位置。
 
 在浏览器控制台用 `window.wushan.room()` 读取 `sharedVehicles`、`frame.vehicles`、自己的 `passenger` 和 `renderedVehicles`。后两项可核对车、座位与实际渲染位置。借用的车和座位不会写进个人存档。服务版本协商见[房间协议](room-server.md#球场与载具的紧凑同步)。
+
+清运列车需要同版房间服务和双方启用同一份选装包。运行时可查 `sharedBins` 和 `frame.bins`。牵引解除后乘客仍在各自桶里，跳转读档或离房会清理临时借用的桶和座位。未启用的玩家仍可驾驶青柠清运车。旧版服务继续支持普通房间，启用了列车时请先切到新版服务，或停用列车再连接旧服务。
 
 双打按 J 高发、R 短发。回合中 J 轻点小挑，按住后松开打深挑、高远或极限高远，R 吊球，K 按触球高度切换扣杀、平抽或挡网。空挥只播挥拍，主接提示不限制队友补位。击球时机与选球参考任天堂的轻吊与扣杀说明及 Pure Badminton 的站位设计。[Nintendo Switch Sports](https://play.nintendo.com/news-tips/tips-tricks/tips-tricks-nintendo-switch-sports/) · [Pure Badminton](https://store.steampowered.com/app/2591310/Pure_Badminton/)
 
@@ -63,9 +66,9 @@ node local/playable/wushan-room.mjs --menu
 ## 共用界面与交互
 
 - [校园快捷栏](../src/ui/hud.ts) 用 `roomShortcut` 挂载一个原生按钮。人数只在房间与无障碍名称中更新，重连沿用该按钮。手机首页、应用列表和快捷栏共用 [friends 图标](../src/ui/icons.ts)。同伴加入时不要重建正在触摸的整排控件。
-- [房间层](../src/online/panel.ts) 管理返回、隐私、公开范围、重试与退出。[入口](../src/online/shell.ts) 引用现有开场素材。[邀请](../src/online/share.ts) 在本地生成二维码，离开分享页即清除。只有同源的可玩网址能生成链接，回环地址不显示扫码，独立服务只分享邀请码。不要把邀请放进日志、公开截图或 Agent 状态。
-- [场地邀请](../src/online/dialogue.ts) 和送餐交接复用校园的[共用对白](../src/ui/exchange.ts)。两处都从同一帧读取主办人和报名状态。让手机、剧情、操作反馈优先，玩家可以边走边回复。约球对白显示十秒后收起，保留快捷栏的提示点，直到场地招满或邀约结束。[房内详情](../src/online/layout.ts) 局部更新秒数，保持点击目标和焦点稳定。
-- 比赛复用 [scoreLine](../src/ui/sportHud.ts)、[触控外观](../src/app/style.css)、[强制横屏坐标与摇杆](../src/app/display.ts) 和声音总线。运动方向在 [MatchControls](../src/online/input.ts) 中换算为球场坐标，得分以房主服务为准。
+- [房间层](../src/online/panel.ts) 管理返回、隐私、公开范围、重试与退出。[入口](../src/online/shell.ts) 使用[同一套插画](../src/online/gatherArt.ts)，一排三项，只在需要时展开活动筛选和管理。[邀请](../src/online/share.ts) 在本地生成二维码，离开分享页即清除。只有同源的可玩网址能生成链接，回环地址不显示扫码，独立服务只分享邀请码。不要把邀请放进日志、公开截图或 Agent 状态。
+- [场地邀请](../src/online/dialogue.ts) 和送餐交接复用校园的[共用对白](../src/ui/exchange.ts)。两处都从同一帧读取主办人和报名状态。让手机、剧情、操作反馈优先，玩家可以边走边回复。约球对白累计显示十秒后收起，被地图、手机遮住时停止计算阅读时间。房间的截止时间照常推进。只保留同伴入口和提示点，直到场地招满或邀约结束。[房内详情](../src/online/layout.ts) 局部更新秒数，保持点击目标和焦点稳定。
+- 比赛复用 [scoreLine](../src/ui/sportHud.ts)、[触控外观](../src/app/style.css)、[强制横屏坐标与摇杆](../src/app/display.ts) 和声音总线。球场[操作提示](../src/app/courtGuide.ts)按角色累计可见时间，首次出手前不自动折叠，手动展开后持续显示到手动收起或下一局。运动方向在 [MatchControls](../src/online/input.ts) 中换算为球场坐标，得分以房主服务为准。
 
 ## 验证
 
@@ -91,6 +94,9 @@ QA_MODE=files npm run test:rooms:browser
 QA_MODE=stand npm run test:rooms:browser
 QA_MODE=journey npm run test:rooms:browser
 QA_MODE=conversation npm run test:rooms:browser
+QA_MODE=festival node --import tsx scripts/qa/rooms.mjs
+QA_MODE=courses node --import tsx scripts/qa/rooms.mjs
+node scripts/qa/football-guide.mjs
 QA_NARROW=1 npm run test:rooms:browser
 node scripts/qa/room-share.mjs
 node scripts/qa/room-student.mjs

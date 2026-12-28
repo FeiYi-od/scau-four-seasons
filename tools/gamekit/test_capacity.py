@@ -18,6 +18,13 @@ import stage
 
 
 class Capacity(unittest.TestCase):
+    def test_only_content_addressed_architectural_packets_are_managed(self):
+        match = retire.MANAGED.fullmatch
+        self.assertIsNotNone(match("campus/parts/west.bin.03e1e3fe7fa7.gz"))
+        for name in ("west.bin.gz", "west.03e1e3fe7fa7.gz", "draft/west.bin.03e1e3fe7fa7.gz",
+                     "west.bin.03e1e3fe7fa7.gz.bak", "west.bin.zzzzzzzzzzzz.gz"):
+            self.assertIsNone(match("campus/parts/" + name))
+
     def test_replacement_inherits_previous_urls_and_archives(self):
         base = {"models/new.bin": 4, "models/old.bin": 9, "archive/old.zip": 100, "index.html": 5}
         build = {"models/new.bin": 4, "index.html": 2, "models/extra.bin": 20}
@@ -118,7 +125,7 @@ class Pages(unittest.TestCase):
         return subprocess.check_output(["git", "-c", "user.name=Tests", "-c", "user.email=test@example.org",
                                         "-c", "commit.gpgSign=false", *args], cwd=self.root).decode().strip()
 
-    def publish(self, i):
+    def publish(self, i, compressed=False):
         script = b"never execute " + bytes([i])
         engine = "engine."+runtime.sha(script)[:12]+".js"
         self.write(engine, script)
@@ -130,15 +137,59 @@ class Pages(unittest.TestCase):
         version = str(i)*64
         path = "maps/campus."+version[:12]+"."+"f"*12+".json"
         world = json.dumps(dict(version=version, id="campus", atlas=dict(pages=[[0]*10+[len(raw), tag]]))).encode()
+        if compressed:
+            path, world = runtime.world_payload(json.loads(world), True)
         self.write(path, world)
         ref = {"bytes": len(world), "sha256": runtime.sha(world)}
         manifest = dict(schema=1, maps=dict(campus=dict(path=path, version=version)), files={path: ref})
         html = ('<script type="application/json" id="wushan-build">'+json.dumps(manifest)+'</script>'
                 +f'<script src="./{engine}" integrity="sha256-{sri}"></script>')
+        if compressed:
+            html += '<link rel="preload" href="./'+path+'">'
         self.write("play.html", html.encode())
         self.git("add", ".")
         self.git("commit", "-qm", str(i))
         return self.git("rev-parse", "HEAD"), {engine, tile, path}
+
+    def test_packed_map_keeps_wsp_selection_and_pack_authoring(self):
+        original = runtime.Release(self.root)
+        self.assertTrue(original.path.endswith(".json"))
+        revision, _ = self.publish(3, True)
+        release = runtime.Release(self.root)
+        self.assertIsNotNone(retire.MANAGED.fullmatch(release.path))
+        self.assertTrue(release.path.endswith(".json.gz"))
+        same, data, _ = release.assemble(release.world)
+        self.assertEqual((same, data), (release.path, (self.root / same).read_bytes()))
+        changed = dict(release.world, version="4"*64, title="华山 < 地图")
+        path, content, html = release.assemble(changed)
+        self.assertEqual((path, content), runtime.world_payload(changed, True))
+        self.assertNotIn(release.path, html.decode())
+        self.assertIn(f'href="./{path}"', html.decode())
+        self.assertEqual(runtime.GameIndex(html.decode(), lambda _: content).world, changed)
+        with self.assertRaisesRegex(ValueError, "完整性"):
+            runtime.GameIndex(html.decode(), lambda _: content[:-1])
+        info = dict(commit=revision, **release.verify())
+        with patch.object(runtime, "PROJECT", self.root.as_uri()):
+            folder = runtime.acquire(info, self.base/"packed")
+            self.assertEqual(runtime.Release(folder).verify(), release.verify())
+        self.assertEqual(set(release.pages), {s for s in release.files if s.startswith("campus/pages/")})
+
+    def test_packed_map_rejects_truncated_joined_or_excess_output(self):
+        v = "b"*64
+        m = {"id": "campus", "version": v}
+        path, content = runtime.world_payload(m, True)
+        self.assertEqual(runtime.read_world(path, content, v), m)
+        for b in (b"", b"invalid", content[:-1], content+content, content+b"tail"):
+            name = "maps/campus."+v[:12]+"."+runtime.sha(b)[:12]+".json.gz"
+            with self.assertRaises(ValueError):
+                runtime.read_world(name, b, v)
+        with self.assertRaisesRegex(ValueError, "路径"):
+            runtime.read_world(path, content, "c"*64)
+        with patch.object(runtime, "WORLD_LIMIT", 8):
+            with self.assertRaisesRegex(ValueError, "预算"):
+                runtime.read_world(path, content, v)
+            with self.assertRaisesRegex(ValueError, "预算"):
+                runtime.world_payload(m, True)
 
     def test_remote_cache_has_exact_files(self):
         with patch.object(runtime, "PROJECT", self.root.as_uri()):
@@ -170,6 +221,70 @@ class Pages(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "未写入"):
                 stage.preflight(self.root, {"new": 11})
         self.assertFalse(self.git("status", "--porcelain"))
+
+    def test_play_only_keeps_the_entire_gallery_and_requires_matching_approval(self):
+        previews = set()
+        for stamp in [b"old", b"next", b"latest"]:
+            name = runtime.sha(stamp)[:24] + ".webp"
+            previews.add("art/preview/" + name)
+            self.write("art/preview/" + name, stamp)
+            self.write("art/index.html", ("<img src=\"preview/" + name + "\">").encode())
+            self.git("add", ".")
+            self.git("commit", "-qm", "gallery")
+        all_files = retire.plan(self.root, [self.latest], self.now)
+        scoped = retire.plan(self.root, [self.latest], self.now, play_only=True)
+        self.assertEqual(scoped["scope"], "play")
+        self.assertEqual({r["path"] for r in scoped["remove"]}, self.history[0][1])
+        self.assertEqual(len(all_files["remove"]), len(scoped["remove"]) + 1)
+        with self.assertRaises(ValueError):
+            retire.stage(self.root, {**scoped, "scope": "all"}, scoped)
+        with self.assertRaises(ValueError):
+            retire.plan(self.root, [], self.now, engines_only=True, play_only=True)
+        retire.stage(self.root, scoped, scoped)
+        self.assertTrue(all((self.root / n).is_file() for n in previews))
+        runtime.Release(self.root).verify(self.lock)
+
+    def test_latest_engine_only_retires_recoverable_unreferenced_clients(self):
+        old, previous, latest = [next(s for s in paths if s.startswith("engine.")) for _, paths in self.history]
+        unknown = "engine.0123456789ab.js"
+        self.write(unknown, b"not in any manifest")
+        self.git("add", ".")
+        self.git("commit", "-qm", "other public files")
+        now = self.root.stat().st_mtime
+        report = retire.plan(self.root, [self.latest], now, latest_engine=True)
+        self.assertEqual({r["path"] for r in report["remove"]}, {old, previous})
+        pinned = retire.plan(self.root, [self.latest, self.history[1][0]], now, latest_engine=True)
+        self.assertEqual([r["path"] for r in pinned["remove"]], [old])
+        normal = retire.plan(self.root, [self.latest], now, engines_only=True)
+        self.assertFalse(normal["remove"])
+        with self.assertRaises(ValueError):
+            retire.stage(self.root, report, normal)
+        retire.stage(self.root, report, report)
+        self.git("commit", "-qm", "store old clients at their exact historical commits")
+        self.assertTrue((self.root / latest).exists() and (self.root / unknown).exists())
+        self.assertFalse(retire.plan(self.root, [self.latest], now)["remove"])
+        runtime.Release(self.root).verify(self.lock)
+        self.assertTrue(self.git("show", self.history[1][0]+":"+previous))
+        with self.assertRaisesRegex(ValueError, "保留版本已缺件"):
+            retire.plan(self.root, [self.history[1][0]], now)
+
+    def test_latest_engine_keeps_direct_links_and_checks_archive_bytes(self):
+        old = next(s for s in self.history[0][1] if s.startswith("engine."))
+        self.write("other.html", ('<script src="./'+old+'"></script>').encode())
+        self.git("add", ".")
+        self.git("commit", "-qm", "direct link")
+        report = retire.plan(self.root, [self.latest], self.now, latest_engine=True)
+        self.assertIn(old, report["linked"])
+        self.assertNotIn(old, {r["path"] for r in report["remove"]})
+        original = retire.git
+
+        def corrupt(root, *args):
+            if args == ("show", self.history[0][0]+":"+old):
+                return b"bad archive"
+            return original(root, *args)
+
+        with patch.object(retire, "git", corrupt), self.assertRaises(ValueError):
+            retire.plan(self.root, [self.latest], self.now, latest_engine=True)
 
     def test_scoped_retirement_preserves_all_maps_and_previews(self):
         all_files = retire.plan(self.root, [self.latest], self.now)

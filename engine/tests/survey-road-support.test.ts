@@ -1,7 +1,6 @@
 // SPDX-License-Identifier: MIT
 import test from 'node:test'
 import assert from 'node:assert/strict'
-import {createHash} from 'node:crypto'
 import {treePoint} from '../src/adapters/treeIdentity'
 import {gradeHit,roadSupport} from '../scripts/inspection/sitefit/roadSupport'
 import claims from '../scripts/inspection/library/terrain-owners.json'
@@ -10,6 +9,7 @@ import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
 import {compileAtlas} from '../src/content/compileAtlas'
 import {checkCourtBeds} from '../src/content/courtBeds'
+import {createHash} from 'node:crypto'
 import {mkdtempSync,readFileSync,rmSync,writeFileSync} from 'node:fs'
 import {join} from 'node:path'
 import {tmpdir} from 'node:os'
@@ -207,55 +207,102 @@ test('survey / removing the optional packet restores the original hydrography an
       assert.deepEqual(base.trees.slice(i,i+6),installed.trees.slice(i,i+6))
       assert.ok(Math.abs(a.trees[i+1]-b.trees[i+1])>.00001)
     }
+    // Replay the entrance amendments separately. A local edit can also
+    // restore a measured node to the original value. Counting only the net
+    // changes would miss it and overcount the newly authored supports.
+    const entry=layer.spec.entries
+    const survey=b.grid.slice()
+    for(const [i,old,next] of entry?.coarse??[]){
+      assert.equal(b.grid[i],next)
+      assert.equal(a.wet[i>>3]&(1<<(i&7)),0)
+      assert(!bank.has(i)&&!ways.has(i)&&!courts.has(i))
+      assert.equal(layer.entries?.heights.get(i),next-old)
+      survey[i]=old
+    }
+    const changes=Buffer.alloc(2*survey.length)
     let moved=0,roots=0
-    for(let i=0;i<b.grid.length;i++){
-      if(a.grid[i]===b.grid[i]){
-        if(base.grid[i]!==installed.grid[i])assert.fail('unexpected grade change at '+i)
+    for(let i=0;i<survey.length;i++){
+      if(a.grid[i]===survey[i]){
+        if(base.grid[i]+(b.grid[i]-survey[i])!==installed.grid[i])assert.fail('unexpected grade change at '+i)
         continue
       }
-      moved++
       assert.equal(a.wet[i>>3]&(1<<(i&7)),0)
       const signed=bank.get(i)??ways.get(i)??courts.get(i)
       if(signed){
-        assert.deepEqual([a.grid[i],b.grid[i]],signed)
+        assert.deepEqual([a.grid[i],survey[i]],signed)
         // At the lake a local road can replace a signed coarse sample.
         // Check the composed height against each survey's own offset.
         const x=a.shape.x+i%a.cols*a.shape.step,z=a.shape.z+Math.floor(i/a.cols)*a.shape.step
         assert.equal(base.grid[i],signed[0]+Math.round(100*base.west.delta(x,z)))
-        assert.equal(installed.grid[i],signed[1]+Math.round(100*installed.west.delta(x,z)))
+        assert.equal(installed.grid[i],signed[1]+(b.grid[i]-survey[i])+Math.round(100*installed.west.delta(x,z)))
         bank.delete(i);ways.delete(i);courts.delete(i)
-        moved--
       }else{
-        assert.ok(Math.abs(a.grid[i]-b.grid[i])<=300)
+        const delta=survey[i]-a.grid[i]
+        assert.ok(Math.abs(delta)<=300)
         assert.equal(base.grid[i]-installed.grid[i],a.grid[i]-b.grid[i])
+        changes.writeInt16LE(delta,2*i)
+        moved++
       }
     }
+    // Generated from the accepted pre-entry grid, independent of the
+    // candidate's receipt. One wrong node must fail even if totals match.
+    assert.equal(createHash('sha256').update(changes).digest('hex'),
+      '8412a6848bcd10c750c271da3ea363396f514b9e1cbff8a7586dcbc77feab109')
     assert.equal(bank.size,0)
     assert.equal(ways.size,0)
     assert.equal(courts.size,0)
     assert.equal(moved,59638)
+    const local=new Map(entry?.trees.map(r=>[r.tree,r]))
+    if(entry)assert.deepEqual([...local.keys()].sort((u,v)=>u-v),[662,3077,10675,15988,15989,16060])
     for(let i=0;i<b.trees.length;i+=6){
       const [x,y,z]=a.trees.subarray(i,i+3)
-      const plant=replanted.get(i/6)
+      const plant=replanted.get(i/6)??local.get(i/6)
+      const baseline=Math.fround(y+layer.at(x,z)-layer.at(x,z,'entries'))
+      if(!replanted.has(i/6)&&i!==4490*6&&Math.abs(baseline-y)>=.00001)roots++
       if(plant){
         assert.deepEqual([x,y,z].map(n=>Math.round(100*n)),plant.before)
         const [u,h,v]=b.trees.subarray(i,i+3)
         assert.deepEqual([u,v].map(n=>Math.round(100*n)),plant.target)
-        assert.ok(Math.abs(b.height(u,v)-h)<.0001)
+        if(i===10675*6){
+          const seat=local.get(10675)!.planter
+          assert.deepEqual(seat?.address,['928831d579b90848',15,14163,2105])
+          assert.equal(seat?.y,-1766)
+          assert.equal(h,Math.fround(-1.766))
+        }else assert.ok(Math.abs(b.height(u,v)-h)<.0001)
+        if(local.has(i/6))assert(!replanted.has(i/6))
+        local.delete(i/6)
         replanted.delete(i/6)
         continue
       }
-      if(Math.abs(y-b.trees[i+1])<.00001)continue
+      if(i===5573*6){
+        // The sixth riser of the market now occupies the old root.
+        assert(Math.hypot(x+348.3,z-65.3)<.024)
+        const [u,h,v]=b.trees.subarray(i,i+3)
+        assert(Math.hypot(u+357.78,v-73.4)<.001&&Math.abs(b.height(u,v)-h)<.0001)
+        assert.deepEqual(b.trees.slice(i+3,i+6),a.trees.slice(i+3,i+6))
+        continue
+      }
+      assert.ok(Math.abs(y+layer.at(x,z)-b.trees[i+1])<.00001)
       if(i===4490*6)assert.ok(Math.abs(b.trees[i+1]+4.4745)<.001)
-      else roots++
       assert.deepEqual([x,z],[b.trees[i],b.trees[i+2]])
       const change=b.height(x,z)-a.height(x,z)
       assert.ok(Math.abs(y+change-b.trees[i+1])<.0001)
     }
+    assert.equal(local.size,0)
     assert.equal(replanted.size,0)
     // The 1,260 other roots still follow the survey. The west palm
     // now follows it too, in place of its former second transplant.
-    assert.equal(roots,1260+(resurveyed?1:0))
+    // No.17 moved one tree from level ground to the surveyed court edge.
+    // Count its measured delta separately from the pre-existing roots.
+    const tree=12760,k=6*tree
+    const move=b.layers!.cuts!.sites.find(row=>row.asset==='ls017')!.trees!.find(t=>t[0]===tree)!
+    assert.deepEqual(move,[tree,-61020,41,5740,-61670,33,6040])
+    assert.deepEqual([...a.trees.slice(k,k+3)].map(v=>Math.round(100*v)),move.slice(4))
+    assert.equal(layer.at(move[1]/100,move[3]/100),0)
+    const dz=layer.at(move[4]/100,move[6]/100)
+    assert(Math.abs(dz-.0175)<1e-6)
+    assert(Math.abs(b.trees[k+1]-a.trees[k+1]-dz)<.00001)
+    assert.equal(roots-1,1260+(resurveyed?1:0))
     assert.equal(a.roads?.meta.roads.length,637)
     assert.deepEqual(a.roads?.meta.roads,b.roads?.meta.roads)
   }finally{rmSync(temp,{recursive:true,force:true})}

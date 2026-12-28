@@ -3,6 +3,11 @@ import {Triangle,Vector3} from 'three'
 import type {Vec,WorldDef} from '../content/schema'
 import type {Atlas} from '../content/surface'
 import {groundBackdrop} from '../view/groundBackdrop'
+import {approachPanels} from './mapStairPaving'
+import {surveyPanels} from './mapSurveyPanels'
+import {pickedRim,rimHost,rimMargins,rimPanels,type RimFace} from './mapGroundRims'
+import {gateJointParcels,roadParcels} from '../view/roads'
+import {hash} from '../content/compiler'
 import type {GeometryPlacements,Placement} from './mapGeometryPlacement'
 import type {BuildingPart} from '../content/elevation'
 import type {GeometryQuery,GeometryTile} from './mapGeometry'
@@ -11,10 +16,66 @@ import type {Block,SpatialPages} from './mapGeometryPages'
 const aperture=1.2
 const directions=Array.from({length:8},(_,i)=>[Math.cos(i*Math.PI/4),Math.sin(i*Math.PI/4)])
 const rounded=(n:number)=>Math.round(n*10000)/10000
-type Face={block:Block;index:number;t:Triangle;normal:Vector3;component?:BuildingPart;raw?:Triangle;placement?:Placement;finish?:number;child?:number}
-const subdivision=(block:Block)=>groundBackdrop(block.ref.page,block.chunk,block.part,block.position,block.ink)
-type Subdivision=NonNullable<ReturnType<typeof subdivision>>
-function face(block:Block,index:number,placements?:GeometryPlacements,split?:Subdivision,child=0):Face{
+type Face={block:Block;index:number;owner?:string;t:Triangle;normal:Vector3;component?:BuildingPart;raw?:Triangle;placement?:Placement;finish?:number;child?:number;rim?:RimFace['source']}
+type Subdivision={position:Int16Array;added:number;placement?:Placement;owner?:string}
+// Only signed panels without repaints, removals, source ties or existing
+// drape splits are directly addressable as stand-alone subdivisions.
+const verges=roadParcels.filter(r=>gateJointParcels.includes(r)||['eastapproach','huijing-square','huijing-parking'].includes(r.id))
+const gateSHA=hash(JSON.stringify(gateJointParcels)+'\n')
+type Panels=Map<number,Subdivision>
+const projections=new WeakMap<Atlas,Map<string,Map<number,Panels>>>()
+function subdivisions(store:SpatialPages,block:Block,placements?:GeometryPlacements):Panels|undefined{
+  const atlas=store.atlas
+  const {ref:{page},chunk,part,position,ink}=block
+  const backdrop=groundBackdrop(page,chunk,part,position,ink)
+  if(backdrop)return new Map([[0,backdrop]])
+  let pages=projections.get(atlas)
+  if(!pages){
+    const active=new Map(atlas.layers?.map(r=>[r.path,r.sha256]))
+    pages=new Map()
+    for(const r of verges){
+      if(atlas.geometry.sha256!==r.geometry||Object.entries(r.layers).some(([k,h])=>!h||h!==active.get(k)))continue
+      for(const c of r.chunks){
+        const chunks=pages.get(c.page)??new Map<number,Panels>()
+        const panels:Panels=new Map()
+        const joint=gateJointParcels.includes(r)
+        for(const row of c.panels??[]){
+          const position=Int16Array.from(row.slice(14))
+          let added=position.length/9-1
+          if(joint){
+            // The final collapsed slot of a paired child is not geometry.
+            const j=9*added
+            if(added>0&&position.subarray(j+3).every((v,k)=>v===position[j+k%3]))added--
+            panels.set(row[0],{position,added,owner:'campus.plot.205502450',placement:{
+              site:r.id,asset:'src/view/grounds/huijingJoints.json',sha256:gateSHA,status:'fitted',
+              recipe:'scripts/inspection/sitefit/huijing_joints.py'
+            }})
+          }else panels.set(row[0],{position,added})
+        }
+        chunks.set(c.chunk,panels)
+        pages.set(c.page,chunks)
+      }
+    }
+    projections.set(atlas,pages)
+  }
+  const parcel=pages.get(page)?.get(chunk)
+  const approach=approachPanels(placements?.surface.layers?.relief,page,chunk)
+  const survey=surveyPanels(store,placements?.surface,block)
+  if(survey){
+    if(!parcel&&!approach)return survey
+    const result=new Map([...parcel??[],...approach??[]])
+    for(const [i,panel]of survey){
+      if(result.has(i))throw Error('geometry-survey-conflict')
+      result.set(i,panel)
+    }
+    return result
+  }
+  if(!approach||!parcel)return approach??parcel
+  const joined=new Map(parcel)
+  for(const [i,panel]of approach)joined.set(i,panel)
+  return joined
+}
+function face(block:Block,index:number,placements?:GeometryPlacements,split?:Subdivision,child=0,rim?:RimFace):Face{
   const {part:[count,x,y,z,step],position:p}=block
   if(index>=count)throw Error('geometry-face-out-of-range')
   function corner(i:number){
@@ -25,12 +86,13 @@ function face(block:Block,index:number,placements?:GeometryPlacements,split?:Sub
   const elevation=placements?.surface.layers?.elevation
   const ordinal=block.fragment+index,component=elevation?.component(block.ref.page,ordinal)
   const edit=placements?.edit(block,index)
+  const owner=split?.owner??placements?.surface.layers?.relief?.entries?.owner(block.ref.page,block.chunk,index)
   let raw:Triangle|undefined
-  if(split){
+  if(split||rim){
     raw=t.clone()
-    const v=split.position
+    const v=rim?.position??split!.position
     for(const [j,point] of [t.a,t.b,t.c].entries()){
-      const k=child*9+j*3
+      const k=(rim?.offset??child*9)+j*3
       point.set(x+step*v[k],y+step*v[k+1],z+step*v[k+2])
     }
   }else if(edit?.position){
@@ -51,7 +113,8 @@ function face(block:Block,index:number,placements?:GeometryPlacements,split?:Sub
       point.set(x+step*local[k],y+step*local[k+1],z+step*local[k+2])
     }
   }
-  return {block,index,t,normal:t.getNormal(new Vector3()),component,raw,placement:edit?.placement,finish:edit?.finish,child:split?child:undefined}
+  return {block,index,owner,t,normal:t.getNormal(new Vector3()),component,raw,placement:split?.placement??edit?.placement,
+    finish:edit?.finish,child:split||rim?child:undefined,rim:rim?.source}
 }
 const vertices=(t:Triangle)=>[t.a,t.b,t.c].map(v=>v.toArray())
 function selectedFace(pages:SpatialPages,t:GeometryTile,placements?:GeometryPlacements){
@@ -60,7 +123,15 @@ function selectedFace(pages:SpatialPages,t:GeometryTile,placements?:GeometryPlac
   if(t.fragment!==undefined&&t.fragment!==block.fragment)throw Error('geometry-fragment-mismatch')
   const c=t.sourceCorners
   if(c&&(Math.floor(c[0]/3)!==t.sourceFace||c.some(n=>n>=block.part[0]*3)))throw Error('geometry-corner-mismatch')
-  const split=subdivision(block)
+  const split=subdivisions(pages,block,placements)?.get(t.sourceFace)
+  const rims=rimPanels(placements?.surface.layers?.relief,block)?.get(t.sourceFace)
+  // Existing child numbers (including zero for the original panel) stay
+  // stable. An explicit parent-only query must still return that WSP face.
+  if(rims){
+    const first=(split?.added??0)+1
+    const index=t.child!==undefined?t.child-first:t.triangle&&!c?pickedRim(block,rims,t.triangle):-1
+    if(index>=0&&rims[index])return face(block,t.sourceFace,placements,split,first+index,rims[index])
+  }
   if(t.child!==undefined){
     if(!split||t.child>split.added)throw Error('geometry-child-out-of-range')
     return face(block,t.sourceFace,placements,split,t.child)
@@ -74,10 +145,28 @@ function selectedFace(pages:SpatialPages,t:GeometryTile,placements?:GeometryPlac
     }
     if(closest)return closest
   }
-  return face(block,t.sourceFace,placements)
+  const parent=face(block,t.sourceFace,placements,split?.added===0?split:undefined)
+  // A post shares the permanent address of its rail. Recover a child
+  // only from the signed local frame, never from an arbitrary hit mesh.
+  if(t.triangle&&parent.owner&&parent.raw){
+    const plan=placements?.surface.layers?.relief?.entries?.at(t.page,t.chunk)
+    const [,x,y,z,q]=block.part
+    if(plan?.parents)for(let i=0;i<plan.extension.length;i++){
+      if(plan.parents[i>>1]!==t.sourceFace)continue
+      const v=plan.extension[i]
+      const [a,b,c]=[0,3,6].map(k=>new Vector3(x+v[k]*q,y+v[k+1]*q,z+v[k+2]*q))
+      if([a,b,c].every((pt,k)=>pt.distanceTo(new Vector3(...t.triangle![k]))<.0002)){
+        parent.t.set(a,b,c)
+        parent.t.getNormal(parent.normal)
+        break
+      }
+    }
+  }
+  return parent
 }
 
-function summary(atlas:Atlas,{block,index,normal,t,component,placement,finish,child}:Face){
+function summary(def:WorldDef,{block,index,normal,t,component,placement,finish,child,owner,rim}:Face){
+  const atlas=def.atlas!
   const {ref:{page,level,x,z},chunk,fragment,part,ink}=block
   const tile={page,level,x,z,chunk,fragment,sourceFace:index,child,revision:atlas.source}
   const group=part[5]
@@ -85,17 +174,22 @@ function summary(atlas:Atlas,{block,index,normal,t,component,placement,finish,ch
     {group,texture:atlas.textures[group-2].path,uv:[0,4,8].map(i=>[ink[index*12+i],ink[index*12+i+1]])}
   const hosts=(atlas.fragments?.[page]??[]).filter(([k,start,n])=>k===chunk&&index>=start&&index<start+n).map(row=>row[3])
   if(component)hosts.push(component.host)
+  if(owner)hosts.push(owner)
   const stock=atlas.stock,tag=stock?.pages.indexOf(page)??-1
   if(stock&&tag>=0)for(const unit of stock.units){
     const spans=unit[8]
     for(let i=0;i<spans.length;i+=4)if(spans[i]===tag&&spans[i+1]===chunk&&
         index>=spans[i+2]&&index<spans[i+2]+spans[i+3])hosts.push(unit[0])
   }
+  if(!hosts.length&&placement){
+    const entity=rimHost(def,block,index,placement)
+    if(entity)hosts.push(entity)
+  }
   const inclination=rounded(Math.acos(Math.min(1,Math.abs(normal.y)))*180/Math.PI)
-  return {tile,hosts:[...new Set(hosts)],component,placement,material,normal:normal.toArray().map(rounded),inclination,area:rounded(t.getArea())}
+  return {tile,hosts:[...new Set(hosts)],component,placement,rim,material,normal:normal.toArray().map(rounded),inclination,area:rounded(t.getArea())}
 }
 
-function inspect(pages:SpatialPages,f:Face,requested?:GeometryTile,placements?:GeometryPlacements){
+function inspect(def:WorldDef,pages:SpatialPages,f:Face,requested?:GeometryTile,placements?:GeometryPlacements){
   const {ref,part}=f.block
   const ranges=pages.ranges(ref),rawTriangle=f.raw??f.t,triangle=vertices(rawTriangle)
   const corners=requested?.sourceCorners
@@ -115,9 +209,11 @@ function inspect(pages:SpatialPages,f:Face,requested?:GeometryTile,placements?:G
   const rendered=requestedTriangle&&{triangle:requestedTriangle,
     distanceToSource:distances(rawTriangle,sourceCorners),distanceToStructure:distances(f.t,structuralCorners)}
   const structural=f.raw&&{triangle:vertices(f.t),corners:structuralCorners}
-  const {tile,...rest}=summary(pages.atlas,f)
+  const {tile,...rest}=summary(def,f)
+  const rims=rimPanels(placements?.surface.layers?.relief,f.block)?.get(f.index)
+  const rimChildren=rims&&{first:(subdivisions(pages,f.block,placements)?.get(f.index)?.added??0)+1,count:rims.length}
   return {...rest,tile:corners?{...tile,sourceCorners:corners}:tile,triangle,quantization:part[4],
-    ranges,sourceFaces,sourceCorners,rendered,structural}
+    ranges,sourceFaces,sourceCorners,rendered,structural,rimChildren}
 }
 
 // Project to XZ and clip a spoke against each triangle edge (the sign of
@@ -200,7 +296,7 @@ export function geometrySection(def:WorldDef,pages:SpatialPages,placements:Geome
   const [x,z]='xz' in q?q.xz:[point![0],point![2]]
   const atlas=pages.atlas,limit=q.limit??10
   const elevation=placements.surface.layers?.elevation
-  const refs=pages.near(x,z,aperture+.05+(elevation?.maximumMargin??0))
+  const refs=pages.near(x,z,aperture+.05+(elevation?.maximumMargin??0),rimMargins(surface.layers?.relief))
   const p=point&&new Vector3(...point)
   const near:Face[]=[],layers:{y:number;f:Face}[]=[],walls:{f:Face;distance:number;closest:Vec}[]=[]
   const tmp=new Vector3()
@@ -208,38 +304,46 @@ export function geometrySection(def:WorldDef,pages:SpatialPages,placements:Geome
   const nearby=new Map<string,{site:string;asset:string;sha256:string;retired:number;lowered:number;fitted:number}>()
   for(const ref of refs)for(const block of pages.blocks(ref)){
     const {part:[count,bx,,bz,step]}=block
-    const split=subdivision(block),v=split?.position??placements?.fitted(block)??block.position
+    const panels=subdivisions(pages,block,placements),source=placements.fitted(block)??block.position
+    const groups=rimPanels(surface.layers?.relief,block)
     const radius=aperture+(elevation?.margin(ref.page)??0)
     const left=(x-radius-bx)/step,right=(x+radius-bx)/step
     const top=(z-radius-bz)/step,bottom=(z+radius-bz)/step
-    for(let i=0;i<count+(split?.added??0);i++){
-      const k=i*9
-      if(Math.min(v[k],v[k+3],v[k+6])>right||Math.max(v[k],v[k+3],v[k+6])<left||
-         Math.min(v[k+2],v[k+5],v[k+8])>bottom||Math.max(v[k+2],v[k+5],v[k+8])<top)continue
-      const f=face(block,split?0:i,placements,split,i)
-      if(f.placement){
-        const {status,...host}=f.placement
-        const record=nearby.get(host.site)??{...host,retired:0,lowered:0,fitted:0}
-        record[status]++
-        nearby.set(host.site,record)
-        if(status==='retired')continue
-      }
-      if(!f.normal.lengthSq())continue
-      if(p){
-        const d=f.t.closestPointToPoint(p,tmp).distanceTo(p)
-        if(d<best){nearest=f;best=d}
-      }
-      if(Math.abs(f.normal.y)<.25){
-        if(p){
-          const d=tmp.distanceTo(p)
-          if(d<=aperture)walls.push({f,distance:d,closest:tmp.toArray()})
-        }else{
-          const at=closestXZ(f.t,x,z)
-          if(at.distance<=aperture)walls.push({f,...at})
+    for(let i=0;i<count;i++){
+      const split=panels?.get(i),base=(split?.added??0)+1,rims=groups?.get(i)
+      // A signed replacement leaves its source available for direct
+      // inspection, but cannot provide a second surface in a section.
+      const first=rims?.[0]?.replacement?base:0
+      for(let child=first;child<base+(rims?.length??0);child++){
+        const rim=child>=base?rims![child-base]:undefined
+        const v=rim?.position??split?.position??source,k=rim?.offset??(split?child:i)*9
+        if(Math.min(v[k],v[k+3],v[k+6])>right||Math.max(v[k],v[k+3],v[k+6])<left||
+           Math.min(v[k+2],v[k+5],v[k+8])>bottom||Math.max(v[k+2],v[k+5],v[k+8])<top)continue
+        const f=face(block,i,placements,split,child,rim)
+        if(f.placement&&!rim){
+          const {status,...host}=f.placement
+          const record=nearby.get(host.site)??{...host,retired:0,lowered:0,fitted:0}
+          record[status]++
+          nearby.set(host.site,record)
         }
-      }else{
-        near.push(f)
-        if(clip(f,x,z,0,0))layers.push({y:planeY(f,x,z),f})
+        if(f.placement?.status==='retired')continue
+        if(!f.normal.lengthSq())continue
+        if(p){
+          const d=f.t.closestPointToPoint(p,tmp).distanceTo(p)
+          if(d<best){nearest=f;best=d}
+        }
+        if(Math.abs(f.normal.y)<.25){
+          if(p){
+            const d=tmp.distanceTo(p)
+            if(d<=aperture)walls.push({f,distance:d,closest:tmp.toArray()})
+          }else{
+            const at=closestXZ(f.t,x,z)
+            if(at.distance<=aperture)walls.push({f,...at})
+          }
+        }else{
+          near.push(f)
+          if(clip(f,x,z,0,0))layers.push({y:planeY(f,x,z),f})
+        }
       }
     }
   }
@@ -254,7 +358,7 @@ export function geometrySection(def:WorldDef,pages:SpatialPages,placements:Geome
   const stats={pages:refs.length,triangles:refs.reduce((n,r)=>n+r.bounds[3],0),
     compressedBytes:refs.reduce((n,r)=>n+r.bytes,0),layers:layers.length,walls:walls.length}
   return {point:point??(highest?[x,highest.y,z]:null),xz:[x,z],plots,levels,stats,contact,placements:[...nearby.values()],
-    selected:selected&&inspect(pages,selected,tile,placements),
+    selected:selected&&inspect(def,pages,selected,tile,placements),
     layers:layers.slice(0,limit).map(({y,f})=>{
       const reach=coverage(f,x,z,near)
       const closest=levels.reduce<typeof levels[number]|undefined>((best,l)=>
@@ -262,14 +366,14 @@ export function geometrySection(def:WorldDef,pages:SpatialPages,placements:Geome
       const cover=surface.cover?.cast([x,y+.1,z],[x,y-.1,z],true)
       const upper=highest.y-y<=.005
       const broad=Math.min(...reach)>=1.19&&Math.abs(f.normal.y)>=.8
-      const roofCandidate=upper&&broad&&f.normal.y>=.8&&f.block.ref.level===0&&plots.some(site=>y>site.base+2)
-      return {...summary(atlas,f),y,rawY:f.raw&&planeY(face(f.block,f.index),x,z),upper,reach,broad,roofCandidate,
+      const roofCandidate=!f.rim&&upper&&broad&&f.normal.y>=.8&&f.block.ref.level===0&&plots.some(site=>y>site.base+2)
+      return {...summary(def,f),y,rawY:f.raw&&!f.rim?planeY(face(f.block,f.index),x,z):undefined,upper,reach,broad,roofCandidate,
         cover:cover?.id,nearestLevel:closest&&{...closest,delta:rounded(y-closest.y)}}
     }),
     walls:walls.slice(0,limit).map(({f,distance,closest})=>{
       const min=Math.min(f.t.a.y,f.t.b.y,f.t.c.y),max=Math.max(f.t.a.y,f.t.b.y,f.t.c.y)
       const height=max-min
       const shape=height>=2?'tall-panel':height>=.075&&height<=.32?'riser-size':'vertical'
-      return {...summary(atlas,f),distance:rounded(distance),closest,range:[min,max],shape}
+      return {...summary(def,f),distance:rounded(distance),closest,range:[min,max],shape}
     })}
 }

@@ -14,6 +14,7 @@ import {medium} from './medium'
 import {cornerScale} from '../projection'
 import {basinBed} from './bed'
 import {WaterFootprint} from './footprint'
+import {waterPrograms} from './programs'
 import {waterFragment,waterVertex} from './material'
 import {spray} from './spray'
 import {slopes} from './waves'
@@ -76,7 +77,7 @@ export function createWater(scene:T.Scene,w:World,sky:Sky,weather:Precipitation,
       include:o=>o!==root&&o.userData.reflect!==false&&footprint.include(o)})
     const uniforms={
       ...T.UniformsUtils.clone(T.UniformsLib.lights),...shared,...reflection.uniforms,
-      flow:{value:new T.Vector2(...body.flow)},depth:{value:body.depth},carved:{value:body.carve&&bed?1:0},
+      flow:{value:new T.Vector2(...body.flow)},depth:{value:body.depth},bedReach:{value:body.carve&&bed?bed.reach:0},
       splashes:{value:Array.from({length:count},()=>new T.Vector4())},wakeCount:{value:0}
     }
     const mat=new T.ShaderMaterial({lights:true,defines:{MAX_WAKES:count},uniforms,transparent:true,
@@ -95,6 +96,8 @@ export function createWater(scene:T.Scene,w:World,sky:Sky,weather:Precipitation,
   const frustum=new T.Frustum(),clip=new T.Matrix4()
   let visible=0,active=0,near=false,submerged=0,waterline=0,throughWater=false
   const mirrorRange=compact?36:73
+  const programs=compact&&!software?waterPrograms(scene,root,mirrorRange):undefined
+  let approach=Infinity,plane=0,candidate:T.Mesh|undefined
   function update(camera:T.PerspectiveCamera,height:number){
     const eye=camera.position,tick=w.state.tick,entries=w.wakes.samples
     const hit=water.at(eye.x,eye.z,eye.y)??water.at(eye.x,eye.z)
@@ -111,7 +114,8 @@ export function createWater(scene:T.Scene,w:World,sky:Sky,weather:Precipitation,
     shared.sunDir.value.subVectors(sky.sun.position,sky.sun.target.position).normalize()
     shared.lightPower.value=sky.outdoorSun*.39
     visible=active=0;near=false;selected=undefined
-    let closest=mirrorRange
+    let closest=mirrorRange,drawBed=throughWater
+    approach=programs?.limit??0;candidate=undefined
     for(const {body,box,parts,flat,mesh,uniforms:u} of sheets){
       mesh.visible=false
       u.wakeCount.value=0
@@ -121,8 +125,11 @@ export function createWater(scene:T.Scene,w:World,sky:Sky,weather:Precipitation,
       let distance=Infinity
       for(const part of parts)if(frustum.intersectsBox(part))distance=Math.min(distance,part.distanceToPoint(eye))
       if(distance>reach)continue
-      if(flat&&!software&&distance<closest&&eye.y>box.max.y+.003&&footprint.inView(frustum,mesh.geometry)){
-        selected=body;closest=distance
+      if(body.carve&&bed&&distance<bed.reach)drawBed=true
+      const coming=distance<approach&&programs?.wants(mesh)
+      if(flat&&!software&&(distance<closest||coming)&&eye.y>box.max.y+.003&&footprint.inView(frustum,mesh.geometry)){
+        if(distance<closest){selected=body;closest=distance}
+        if(coming){approach=distance;plane=(box.max.y+box.min.y)*.5;candidate=mesh}
       }
       mesh.visible=true;visible++
       if(distance<50)near=true
@@ -140,11 +147,14 @@ export function createWater(scene:T.Scene,w:World,sky:Sky,weather:Precipitation,
       active+=u.wakeCount.value
     }
     // Looking straight down underwater culls the free surface, not the bed.
-    bed?.update(eye,visible>0||throughWater)
+    bed?.update(eye,visible>0||throughWater,drawBed)
     drops.update(entries,tick,height,eye)
   }
   // One shared surface program, independent of basin depth and visibility.
   return {update,receiver,surface:sheets[0]?.mesh,get near(){return near},get submerged(){return submerged},get throughWater(){return throughWater},
+    prepareReflection(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera){
+      programs?.prepare(renderer,camera,throughWater?undefined:candidate,plane,approach)
+    },
     render(renderer:T.WebGLRenderer,camera:T.PerspectiveCamera){underwater(renderer,scene,camera,waterline)},
     get metrics(){
     const probe=sheets.find(s=>s.body===selected)?.guard

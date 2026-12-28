@@ -7,7 +7,7 @@ import {resolve} from 'node:path'
 import {compile} from '../../../src/content/compiler'
 import {loadSources} from '../../../src/content/load'
 import {surfaceFor} from '../../../src/content/surface'
-import {dist,plane} from '../../../src/kernel/math'
+import {dist,look,plane} from '../../../src/kernel/math'
 import {ready} from '../../../src/kernel/physics'
 import {World} from '../../../src/kernel/world'
 import {Rays,type Observation} from '../../qa/support-pages'
@@ -16,7 +16,11 @@ import edges from './edges.json'
 
 await ready()
 const def=compile(loadSources('campus'),'campus')
-const installed=surfaceFor(def)!.shape.pages.some(p=>p[2]==='wall-site')
+const surface=surfaceFor(def)!
+const installed=surface.shape.pages.some(p=>p[2]==='wall-site')
+// The fitted west bank replaces the original exposed lip with a walkable
+// incline. Keep the original downhill-only check for archive replays.
+const graded=!!surface.west&&[...surface.west.edges.keys()].some(r=>r.kind==='hs-avenue-walk')
 const directory=resolve(process.env.QA_OUT||'local/xy-walks','returns')
 mkdirSync(directory,{recursive:true})
 const trials=[...edges,...[191.4,200,210,220,230,240,250,260,270].map(yaw=>
@@ -47,7 +51,7 @@ for(const {yaw,name,place} of trials){
     // A standing capsule could already hit the upper slab. Also sweep a
     // small sphere below its underside, from the actual landing point.
     let lowSide
-    if(!atDoor&&yaw<=180){
+    if(!atDoor&&!graded&&yaw<=180){
       const sample=samples.find(s=>s.tick>=(events.find(e=>e.type==='actor.landed')?.tick??Infinity))
       if(sample){
         const [x,y,z]=sample.p,d=yaw*Math.PI/180
@@ -56,10 +60,31 @@ for(const {yaw,name,place} of trials){
       }
     }
     if(!atDoor)walk(yaw-180)
+    const drift=dist(start,w.actor.p)
+    if(graded&&!atDoor){
+      // A constant heading back up the bank covers less ground. Record
+      // its error independently, then walk the last metres under input.
+      assert(drift<1.5,name+' open-loop drift')
+      let stopping=0
+      for(let i=0;i<100;i++){
+        const d=plane(w.actor.p,start)
+        if(stopping||d<.06||i>=80){
+          stopping++
+          w.request({type:'move',forward:0,right:0})
+        }
+        else{
+          w.request({type:'look',yaw:look(w.actor.p,start),pitch:-.135})
+          w.request({type:'move',forward:Math.min(1,d*4),right:0,sprint:false,orient:'travel'})
+        }
+        for(const e of w.step())assert(!/^(command\.rejected|actor\.(blocked|landed|travelled|recovered))$/.test(e.type),name+' return')
+        samples.push({tick:w.state.tick,part:'feet',p:[...w.actor.p],air:!w.actor.grounded||undefined,faces:[]})
+        if(stopping===20)break
+      }
+    }
     const section=new Section(samples)
     new Rays(def,samples,false,undefined,section).read()
     const end=w.actor.p,error=dist(start,end)
-    rows.push({name,yaw,start,far,end,error,lowSide,events,hits:section.hits})
+    rows.push({name,yaw,start,far,end,error,drift,graded,lowSide,events,hits:section.hits})
     writeFileSync(resolve(directory,name+'.recording.json'),JSON.stringify(w.recording))
     writeFileSync(resolve(directory,name+'.samples.json'),JSON.stringify(samples))
     console.log(name,'far',far.map(v=>+v.toFixed(2)),'end',end.map(v=>+v.toFixed(2)),
@@ -70,6 +95,17 @@ for(const {yaw,name,place} of trials){
     if(atDoor){
       assert(plane(start,end)>8&&Math.abs((end[1]-start[1])-.04)<.02,name+' end wall')
       assert(events.some(e=>e.type==='actor.blocked')&&!events.some(e=>e.type==='actor.landed'),name)
+    }else if(graded){
+      assert(!samples.some(s=>s.air),name+' lost grade')
+      assert(error<.25&&Math.abs(start[1]-end[1])<.05,name+' did not regain the forecourt')
+      if(yaw<=230){
+        assert(plane(start,far)>19&&far[1]<start[1]-.25,name+' fitted slope')
+        assert.equal(events.length,0,name+' interrupted on the slope')
+      }else{
+        assert(plane(start,far)>18&&far[1]>start[1]-.15,name+' paved return')
+        assert(events.every(e=>e.type==='actor.blocked'&&
+          /^surface\.huashan-(return-pots|planters)\./.test(e.target??'')),name+' unexpected obstruction')
+      }
     }else{
       assert(plane(start,far)>19,name+' outward travel')
       if(yaw<=180){

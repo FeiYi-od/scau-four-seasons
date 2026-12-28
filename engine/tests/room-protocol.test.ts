@@ -12,7 +12,7 @@ import {Traffic,serviceLimits} from '../scripts/rooms/traffic'
 import {RoomStream} from '../scripts/rooms/stream'
 import {courtProtocol,expandDelta,fields} from '../src/online/stream'
 import {invitation,startingAddress} from '../src/online/labels'
-import {sharedAddress,endpoint,validFrame} from '../src/online/link'
+import {sharedAddress,endpoint,validFrame,roomView} from '../src/online/link'
 import type {RoomFrame} from '../src/online/types'
 
 const origin='https://kevinyoung-kw.github.io'
@@ -232,4 +232,154 @@ test('service budget is shared, time-based, survives restart and never retains a
   assert.deepEqual(JSON.parse(readFileSync(file,'utf8')),{day:1,bytes:1048576})
   for(const bad of [{ROOM_KBPS:'90'},{ROOM_COMPACT_ONLY:'true'},{ROOM_MAX_ROOMS:'0'},
     {ROOM_DAILY_MIB:'1',ROOM_BUDGET_FILE:'relative'},{ROOM_BUDGET_FILE:file}])assert.throws(()=>serviceLimits(bad))
+})
+
+test('party / negotiated v2 intents coexist with complete frames for a roaming visitor',timeout,async t=>{
+  const open=await fixture(t,false)
+  const host=await open(hello)
+  assert.equal(host.reply.parties,1)
+  host.send({type:'stream',v:2,parties:1})
+  const visitor=await open({type:'hello',v:1,world,invite:host.reply.invite})
+  const input={op:'pose',p:[97,.1,467],speed:0,yaw:0,mode:'foot'}
+  const waitFor=async(check:(f:RoomFrame)=>boolean)=>{
+    for(let i=0;i<30;i++){
+      const packet=await visitor.read()
+      assert.equal(packet.type,'frame')
+      assert.ok(validFrame(packet.frame))
+      if(check(packet.frame))return packet.frame as RoomFrame
+    }
+    assert.fail('waiting for a whole room frame')
+  }
+  host.send({type:'input',seq:1,input})
+  visitor.send({type:'input',seq:1,input:{...input,p:[98,.1,468]}})
+  host.send({type:'input',seq:2,input:{op:'party',act:'ask',kind:'fruit'}})
+  const offer=await waitFor(f=>f.lobby?.party?.phase==='offer')
+  const s=offer.lobby!.party!
+  assert.deepEqual(s.players,[host.reply.id])
+  visitor.send({type:'input',seq:2,input:{...input,p:[100,.1,470]}})
+  await waitFor(f=>f.actors.some(a=>a.id===visitor.reply.id&&a.p[0]===100))
+  host.send({type:'input',seq:3,input:{op:'party',act:'drop',key:s.key}})
+  await waitFor(f=>!f.lobby?.party)
+  visitor.send({type:'input',seq:3,input:{op:'ask',sport:'badminton',format:'versus'}})
+  await waitFor(f=>f.offer?.host===visitor.reply.id)
+})
+
+test('party / disc support is negotiated separately and an older room visitor can continue walking',timeout,async t=>{
+  const open=await fixture(t,false)
+  const a=await open(hello)
+  assert.equal(a.reply.parties,1)
+  assert.equal(a.reply.disc,1)
+  a.send({type:'stream',v:2,parties:1,disc:1})
+  const guest=await open({type:'hello',v:1,world,invite:a.reply.invite})
+  const position={op:'pose',p:[97,.1,467],speed:0,yaw:0,mode:'foot'}
+  const until=async(check:(f:RoomFrame)=>boolean)=>{
+    for(let i=0;i<36;i++){
+      const raw=(await guest.read()).frame
+      assert.ok(validFrame(raw))
+      assert.equal(raw.lobby?.party,undefined)
+      if(check(raw))return raw
+    }
+    assert.fail('missing disc update')
+  }
+  a.send({type:'input',seq:1,input:position})
+  guest.send({type:'input',seq:1,input:{...position,p:[99,.1,467]}})
+  a.send({type:'input',seq:2,input:{op:'party',act:'ask',kind:'disc'}})
+  const offered=await until(f=>!!f.lobby?.disc)
+  const invite=roomView(offered,true)!.lobby!.party!
+  assert.equal(invite.kind,'disc')
+  assert.equal(invite.phase,'offer')
+  assert.deepEqual(invite.players,[a.reply.id])
+  guest.send({type:'input',seq:2,input:{...position,p:[100,.1,467]}})
+  await until(f=>f.actors.some(p=>p.id===guest.reply.id&&p.p[0]===100))
+  const old=await open({...hello,invite:a.reply.invite})
+  old.send({type:'stream',v:2,parties:1})
+  old.send({type:'input',seq:1,input:position})
+  old.send({type:'input',seq:2,input:{op:'party',act:'join',key:invite.key}})
+  old.send({type:'input',seq:3,input:{...position,p:[101,.1,467]}})
+  const after=await until(f=>f.actors.some(p=>p.id===old.reply.id&&p.p[0]===101))
+  assert.deepEqual(after.lobby!.disc!.players,[a.reply.id])
+  a.send({type:'input',seq:3,input:{op:'party',act:'drop',key:invite.key}})
+  await until(f=>!f.lobby?.disc)
+  old.send({type:'input',seq:4,input:{op:'party',act:'ask',kind:'disc'}})
+  for(let i=0;i<24;i++){
+    const response=await old.read()
+    if(response.code){assert.equal(response.code,'input');return}
+  }
+  assert.fail('a party-only client cannot start a disc relay')
+})
+
+test('party / new courses are opt-in and a disc-only visitor keeps walking',timeout,async t=>{
+  const open=await fixture(t,false)
+  const a=await open(hello)
+  assert.equal(a.reply.festival,1)
+  a.send({type:'stream',v:2,parties:1,disc:1,festival:1})
+  const guest=await open({type:'hello',v:1,world,invite:a.reply.invite})
+  const visitor=await open({...hello,invite:a.reply.invite})
+  visitor.send({type:'stream',v:2,parties:1,disc:1})
+  const position={op:'pose',p:[97,.1,467],speed:0,yaw:0,mode:'foot'}
+  const until=async(check:(f:RoomFrame)=>boolean)=>{
+    for(let i=0;i<42;i++){
+      const raw=(await guest.read()).frame
+      assert.ok(validFrame(raw))
+      assert.equal(raw.lobby?.party,undefined)
+      assert.equal(raw.lobby?.disc,undefined)
+      if(check(raw))return raw
+    }
+    assert.fail('missing negotiated frame')
+  }
+  for(const p of [visitor,a])p.send({type:'input',seq:1,input:position})
+  a.send({type:'input',seq:2,input:{op:'party',act:'ask',kind:'still',course:2}})
+  const offered=await until(f=>!!f.lobby?.festival)
+  const scene=roomView(offered,true,true)!.lobby!.party!
+  assert.equal(scene.course,2)
+  assert.equal(roomView(offered,true),undefined)
+  visitor.send({type:'input',seq:2,input:{op:'party',act:'join',key:scene.key}})
+  visitor.send({type:'input',seq:3,input:{...position,p:[103,.1,467]}})
+  const moved=await until(f=>f.actors.some(p=>p.id===visitor.reply.id&&p.p[0]===103))
+  assert.deepEqual(moved.lobby!.festival!.players,[a.reply.id])
+  a.send({type:'input',seq:3,input:{op:'party',act:'drop',key:scene.key}})
+  await until(f=>!f.lobby?.festival)
+  visitor.send({type:'input',seq:4,input:{op:'party',act:'ask',kind:'milk'}})
+  for(let i=0;i<40;i++){
+    const response=await visitor.read()
+    if(response.code){assert.equal(response.code,'input');return}
+  }
+  assert.fail('a disc-only client cannot start a milk delivery')
+})
+
+test('party / a previous room build can roam during a cup without joining it or driving',timeout,async t=>{
+  const open=await fixture(t,false),host=await open(hello)
+  assert.equal(host.reply.cup,1)
+  const stream={type:'stream',v:2,parties:1,disc:1,festival:1}
+  host.send({...stream,cup:1})
+  const wire=await open({type:'hello',v:1,world,invite:host.reply.invite})
+  const visitor=await open({...hello,invite:host.reply.invite})
+  visitor.send(stream)
+  const pose={op:'pose',p:[97,.1,467],speed:0,yaw:0,mode:'foot'}
+  for(const p of [visitor,host])p.send({type:'input',seq:1,input:pose})
+  const until=async(accept:(f:RoomFrame)=>boolean)=>{
+    for(let i=0;i<42;i++){
+      const f=(await wire.read()).frame
+      assert.ok(validFrame(f))
+      assert.ok(!f.lobby?.party&&!f.lobby?.disc&&!f.lobby?.festival)
+      if(accept(f))return f
+    }
+    assert.fail('missing room activity')
+  }
+  host.send({type:'input',seq:2,input:{op:'party',act:'ask',kind:'tandem'}})
+  const raw=await until(f=>!!f.lobby?.cup)
+  assert.equal(roomView(raw,true,true),undefined)
+  const offer=roomView(raw,true,true,true)!.lobby!.party!
+  const {key}=offer
+  assert.equal(offer.kind,'tandem')
+  visitor.send({type:'input',seq:2,input:{op:'party',act:'join',key}})
+  visitor.send({type:'input',seq:3,input:{...pose,p:[103,.1,467]}})
+  const moved=await until(f=>f.actors.some(a=>a.id===visitor.reply.id&&a.p[0]===103))
+  assert.deepEqual(moved.lobby!.cup!.players,[host.reply.id])
+  visitor.send({type:'input',seq:4,input:{op:'party',act:'drive',key,go:true,turn:1,pulse:true}})
+  for(let i=0;i<45;i++){
+    const response=await visitor.read()
+    if(response.code){assert.equal(response.code,'input');return}
+  }
+  assert.fail('a non-cup client cannot take the wheel')
 })

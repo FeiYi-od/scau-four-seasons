@@ -48,6 +48,7 @@ export function groundProbe(d:WorldDef,s:SurfaceData,water:WaterField,[x,z]:XZ,y
   const omitted=bounds&&s.omitted(cell)
   const groundY=bounds?s.height(x,z,water.floor):undefined
   const slot=bounds?r?.cell(x,z):undefined,flags=r?.at(x,z)??0
+  const deck=bounds?r?.survey?.(x,z):undefined,upper=bounds?deck?.y??r?.upper(x,z):undefined
   const sample=bounds?water.at(x,z):undefined
   const edge=bounds?s.roadEdge(x,z):undefined
   const origin=edge&&s.layers?.source(edge.id)
@@ -69,8 +70,9 @@ export function groundProbe(d:WorldDef,s:SurfaceData,water:WaterField,[x,z]:XZ,y
   const nearest=y===undefined?undefined:layers.slice().sort((a,b)=>Math.abs(a.dy!)-Math.abs(b.dy!))[0]
   return {xz:[x,z] as XZ,bounds,layers,nearest,
     terrain:groundY===undefined?undefined:{cell,omitted,rawY:round(s.height(x,z)),bedY:round(groundY),wet:s.isWet(x,z)},
-    navigation:r&&slot!==undefined&&slot>=0?{cell:slot,cost:flags&63,pedestrian:!!(flags&128),nearEdge:!!(flags&64),
-      bridge:r.bridge(x,z),upper:r.upper(x,z),y:round(r.upper(x,z)??s.roadHeight(x,z)),pavement}:undefined,
+    navigation:r&&slot!==undefined&&slot>=0?{cell:slot,cost:flags&63,walkCost:r.walk?.cells.get(slot)??(flags&63),
+      pedestrian:!!(flags&128)||!!r.walk?.cells.has(slot),nearEdge:!!(flags&64),
+      bridge:deck&&deck.isBridge!==false?deck.way:r.bridge(x,z),upper,y:round(upper??s.roadHeight(x,z)),pavement}:undefined,
     water:sample?{id:sample.body.id,level:round(sample.level),depth:sample.body.depth,carve:sample.body.carve}:undefined,
     reason:!bounds?'outside-survey':!layers.length?'no-support-at-xz':undefined}
 }

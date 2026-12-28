@@ -3,6 +3,8 @@ name: 五山共建
 on:
   pull_request:
     types: [opened, synchronize, reopened, ready_for_review, converted_to_draft]
+  merge_group:
+    types: [checks_requested]
   push:
     branches: [main]
   workflow_dispatch:
@@ -35,6 +37,7 @@ jobs:
       # older planners omit new flags. Exercise new checks in active jobs.
       art: ${{ steps.scope.outputs.art || 'true' }}
       terrain: ${{ steps.scope.outputs.terrain || 'true' }}
+      pair: ${{ steps.scope.outputs.pair || steps.scope.outputs.terrain || 'true' }}
       ground_inputs: ${{ steps.scope.outputs.ground_inputs || 'true' }}
       note: ${{ steps.scope.outputs.note }}
     steps:
@@ -48,7 +51,8 @@ jobs:
       - name: 比较合并预览并选择复测范围
         id: scope
         env:
-          BASE: ${{ github.event.pull_request.base.sha || github.event.before }}
+          BASE: ${{ github.event.pull_request.base.sha || github.event.merge_group.base_sha || github.event.before }}
+          GROUP_HEAD: ${{ github.event.merge_group.head_sha }}
           HEAD_REPO: ${{ github.event.pull_request.head.repo.full_name }}
         run: |
           set -euo pipefail
@@ -57,6 +61,13 @@ jobs:
           case "$GITHUB_EVENT_NAME" in
             pull_request)
               test "$(git rev-parse HEAD^1)" = "$BASE"
+              source_rev="$BASE" ;;
+            merge_group)
+              # A queue can contain several PRs. Compare the entire group
+              # against the trusted target branch, not just its last parent.
+              test "$(git rev-parse HEAD)" = "$GROUP_HEAD"
+              [[ "$BASE" =~ ^[0-9a-f]{40}$ ]]
+              git cat-file -e "$BASE^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$BASE"
               source_rev="$BASE" ;;
             push)
               if [[ "$BASE" =~ ^0+$ ]]; then
@@ -115,7 +126,8 @@ jobs:
           python3 -I tools/ci/test_terrain.py -v
           python3 -I tools/ci/test_skills.py -v
           python3 -I .agents/skills/wushan-site-edit/scripts/test_record.py -v
-          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+          if [[ "$GITHUB_EVENT_NAME" = pull_request || "$GITHUB_EVENT_NAME" = merge_group ]]; then
+            git cat-file -e "$BASE^{commit}" 2>/dev/null || git fetch --no-tags --depth=1 origin "$BASE"
             python3 -I tools/ci/check_contributions.py --base "$BASE" --head HEAD
           fi
       - name: 检查地形源数据和回装工具
@@ -163,6 +175,7 @@ jobs:
       arena: ${{ needs.check.outputs.arena == 'true' }}
       art: ${{ needs.check.outputs.art == 'true' }}
       terrain: ${{ needs.check.outputs.terrain == 'true' }}
+      pair: ${{ needs.check.outputs.pair == 'true' }}
       art_base: ${{ needs.check.outputs.base }}
 
   preview:

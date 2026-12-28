@@ -19,6 +19,8 @@ test('survey and planter trunks meet their own ground and block at shin height',
     const beds=new Map<number,string>()
     for(const id of [1438,5489,5490,5491,13217])beds.set(id,'surface.districts-ruyuan-terrace.')
     for(const id of [1603,16075,16468])beds.set(id,'surface.districts-poyang-court.')
+    // Keep these four trees at their surveyed XZ on the raised No. 17 walks.
+    for(const id of [1028,9045,9083,12680])beds.set(id,'surface.buildings-ls017-walk.')
     beds.set(13462,'surface.central-zhuyuan-floor.')
     beds.set(7504,'surface.tsexpress-bed.')
     beds.set(15335,'surface.tsexpress-tent.')
@@ -42,7 +44,18 @@ test('survey and planter trunks meet their own ground and block at shin height',
       const moves=sites.find(site=>site.asset===owner)?.trees
       assert.deepEqual(moves?.map(([id])=>id).sort((x,y)=>x-y),ids,owner)
     }
-    assert.equal(relocated.size,sites.reduce((n,e)=>n+(e.trees?.length??0),0))
+    // A successor proves the predecessor by site, asset hash and all three
+    // previous coordinates. No other duplicate forest rows are allowed.
+    const handed=new Map<number,string>()
+    for(const cut of sites)for(const [id,site,sha] of cut.inheritTrees??[]){
+      const before=sites.find(c=>c.site===site)!
+      assert(before&&before.sha256===sha&&sites.indexOf(before)<sites.indexOf(cut))
+      const old=before.trees!.find(t=>t[0]===id)!,current=cut.trees!.find(t=>t[0]===id)!
+      assert.deepEqual(current.slice(1,4),old.slice(4))
+      assert(!handed.has(id))
+      handed.set(id,site)
+    }
+    assert.equal(relocated.size+handed.size,sites.reduce((n,e)=>n+(e.trees?.length??0),0))
     // Check the original two street addresses separately from the active
     // transplant. The west palm is now placed directly in the site layer.
     const relief=s.layers!.relief!,road=relief.spec.transplants!,survey=s.west!.survey
@@ -55,6 +68,7 @@ test('survey and planter trunks meet their own ground and block at shin height',
       [15976,-110330,-157,-38500,-109878,-243,-37782])
     const cm=(v:number)=>Math.round(100*v)
     for(const site of sites)for(const [id,,,,x,y,z] of site.trees??[]){
+      if(handed.get(id)===site.site)continue // exact intermediate state checked above
       const [u,v,t]=survey.trees.subarray(id*6,id*6+3)
       const landed=[u,v,t].map(cm)
       const move=road.find(r=>r.tree===id)
@@ -75,6 +89,12 @@ test('survey and planter trunks meet their own ground and block at shin height',
       }
     }
     for(const {tree} of road)relocated.add(tree)
+    const entries=s.layers!.relief!.spec.entries!.trees
+    const raised=entries.filter(t=>t.planter)
+    assert.deepEqual(raised.map(t=>[t.tree,t.kind,t.target,t.planter?.address,t.planter?.y]),[
+      [10675,'relief-steps-205495147',[74647,44015],['928831d579b90848',15,14163,2105],-1766]
+    ])
+    for(const {tree} of entries)relocated.add(tree)
     assert.equal(s.shape.trees,16537)
     assert.equal(a.length,6*(s.shape.trees+sites.reduce((n,e)=>n+(e.saplings?.length??0),0)))
     // After signed placement, the fitted streets reuse existing trees.
@@ -141,6 +161,10 @@ test('survey and planter trunks meet their own ground and block at shin height',
       const id=i/6,x=a[i],y=a[i+1],z=a[i+2],bed=beds.get(id)
       if(id>=s.shape.trees){
         assert.ok(s.levels(x,z).some(l=>Math.abs(l.y-y)<=.1),'new planting '+JSON.stringify(s.saplings[id-s.shape.trees]))
+      }else if(id===10675){
+        // The rendered planter is bounded by walls, not a walkable level.
+        assert.deepEqual([x,y,z],[746.47,-1.766,440.15].map(Math.fround))
+        assert.ok(y-s.height(x,z)>.7&&y-s.height(x,z)<.85)
       }else if(bed){
         assert(relocated.has(id))
         assert(s.levels(x,z).some(l=>l.id.startsWith(bed)&&Math.abs(l.y-y)<.006),'planter '+id)
@@ -165,7 +189,7 @@ test('survey and planter trunks meet their own ground and block at shin height',
     }
     for(const id of [10208,13964,14150,...relocated]){
       const [x,y,z]=a.subarray(id*6,id*6+3)
-      const ground=beds.has(id)||fitted.has(id)||bank.has(id)?y:s.height(x,z)
+      const ground=beds.has(id)||id===10675||fitted.has(id)||bank.has(id)?y:s.height(x,z)
       p.ensure([x,ground,z])
       let hit=p.cast([x-.48,ground+.54,z],[x+.23,ground+.54,z],.026,[],true)
       if(id===16266){

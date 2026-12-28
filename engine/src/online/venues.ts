@@ -7,6 +7,13 @@ export const venues:Record<Sport,{id:string;point:Vec;title:string;host:string;a
  badminton:{id:'sport.bird.4',point:[210.67,11.47,545.13],title:'综合体育馆 · 四楼 4 号场',host:'阿澄',actor:'sport.bird.chen'},
  football:{id:'liuyi.kickoff',point:[-280.37655,-2.858,-587.55477],title:'六一运动场',host:'阿潘',actor:'liuyi.team.pan'}
 }
+// One identity per classmate across the sports hall and campus activities.
+export const reserves=[
+  {id:'sport.bird.ning',name:'小宁',look:'ning'},
+  {id:'sport.bird.chen',name:'阿澄',look:'lin'},
+  {id:'sport.bird.yang',name:'阿扬',look:'jun'},
+  {id:'sport.bird.yu',name:'小雨',look:'qiao'}
+]
 export const court:Vec=[204.55,11.47,543.67]
 export const stops={
  west:{id:'errand.west',point:[-1142.23834,2.202,-441.76488] as Vec,who:'小宁',name:'西园二楼',actor:'town.ning'},

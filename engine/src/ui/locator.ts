@@ -4,6 +4,11 @@ import {personalFleet} from './vehicles'
 import type {Vec} from '../content/schema'
 import type {Atlas} from './map'
 
+/** The room provides positions only. The inset owns projection, scale and
+ * clipping, so a bearing cannot drift from the roads when the camera turns. */
+export type Bearing={p:Vec;ink:string;target?:boolean}
+export type Bearings={points:Bearing[];span?:number}
+
 /** Local bearing at a glance. The north-up phone and the heading-up inset
  * share the same geometry and route tracker. A stationary observer can turn
  * without rasterizing the campus again. No world mutations or route search. */
@@ -17,11 +22,11 @@ export class Locator{
   private canvas?:HTMLCanvasElement
   private vehicles:{x:number;y:number;fill:string}[]=[]
   private drawn?:{width:number;height:number;x:number;z:number;theta:number;heading:number;
-    riding:boolean;scale:number;path:Atlas['path'];mission:boolean}
+    riding:boolean;scale:number;dots:string;path:Atlas['path'];mission:boolean}
   // The north-up map and match radar can paint into this same canvas.
   invalidate=()=>{this.drawn=undefined}
   constructor(private atlas:Atlas){}
-  draw(canvas:HTMLCanvasElement,now:number,guide:boolean){
+  draw(canvas:HTMLCanvasElement,now:number,guide:boolean,room?:Bearings){
     const w=this.atlas.w,a=w.actor,p=a.p,riding=a.riding?w.state.vehicles[a.riding]:undefined
     const width=canvas.clientWidth,height=canvas.clientHeight
     if(width<10||height<10)return
@@ -37,7 +42,7 @@ export class Locator{
     }
     const speed=riding?Math.abs(riding.speed):0
     const under=!!this.atlas.paper?.underground
-    const span=under?riding?76:54:this.atlas.viewport.small?24:riding?98+speed*9.5:86
+    const span=under?riding?76:54:room?.span??(this.atlas.viewport.small?24:riding?98+speed*9.5:86)
     const target=width/span
     const d=now-this.last
     this.zoom=this.zoom&&d<300?this.zoom+(target-this.zoom)*(1-Math.exp(-d/230)):target
@@ -77,10 +82,16 @@ export class Locator{
     if(vehicles.length!==count){vehicles.length=count;changed=true}
     // RouteTracker replaces the polyline when replanning. No rounding or
     // time gate: a subpixel move, a zoom step or a new path paints now.
+    const points=room?.points
+    let dots=''
+    if(points)for(const dot of points){
+      const [x,y]=project(dot.p)
+      dots+=Math.round(x)+','+Math.round(y)+dot.ink+(dot.target?'!':'')
+    }
     const last=this.drawn
     if(!changed&&last&&last.width===width&&last.height===height&&last.x===p[0]&&last.z===p[2]&&
       last.theta===theta&&last.heading===heading&&last.riding===!!riding&&last.scale===s&&
-      last.path===path&&last.mission===mission)return
+      last.path===path&&last.mission===mission&&last.dots===dots)return
     const pen=canvas.getContext('2d')!
     pen.setTransform(canvas.width/width,0,0,canvas.height/height,0,0)
     pen.save()
@@ -114,6 +125,24 @@ export class Locator{
         pen.fillStyle='#553a19';pen.fillRect(-1.5,-1.5,3,3);pen.restore()
       }
     }
+    if(points)for(const dot of points){
+      const [x,y]=project(dot.p),dx=x-cx,dy=y-cy,d=Math.hypot(dx,dy)
+      const clip=Math.max(1,Math.abs(dx)/(cx-10),Math.abs(dy)/((dy>0?height-cy:cy)-10))
+      if(d<1||!dot.target&&clip>1)continue
+      const scale=Math.max(1/clip,Math.min(11,10/d))
+      const px=cx+dx*scale,py=cy+dy*scale
+      if(!dot.target){marker(px,py,3.3,dot.ink);continue}
+      pen.save();pen.translate(px,py)
+      pen.beginPath()
+      if(clip>1){
+        pen.rotate(Math.atan2(dy,dx))
+        pen.moveTo(7,0);pen.lineTo(-4,-5);pen.lineTo(-2,0);pen.lineTo(-4,5)
+      }else{
+        pen.moveTo(0,-6);pen.lineTo(5.4,0);pen.lineTo(0,6);pen.lineTo(-5.4,0)
+      }
+      pen.closePath();pen.lineWidth=2;pen.strokeStyle='#11252c';pen.stroke()
+      pen.fillStyle=dot.ink;pen.fill();pen.restore()
+    }
     if(under){
       const [gx,gy]=project([garage.stair,garage.level,garage.landing+garage.steps*garage.tread])
       const dx=gx-cx,dy=gy-cy,k=Math.max(1,Math.abs(dx)/(cx-13),Math.abs(dy)/((dy>0?height-cy:cy)-10))
@@ -142,6 +171,6 @@ export class Locator{
     pen.textAlign='center';pen.font='700 10px system-ui'
     pen.fillStyle='#0b1a1bc4';pen.beginPath();pen.arc(nx,ny,8,0,Math.PI*2);pen.fill()
     pen.fillStyle='#f7f9ee';pen.fillText('N',nx,ny+3.5)
-    this.drawn={width,height,x:p[0],z:p[2],theta,heading,riding:!!riding,scale:s,path,mission}
+    this.drawn={dots,width,height,x:p[0],z:p[2],theta,heading,riding:!!riding,scale:s,path,mission}
   }
 }

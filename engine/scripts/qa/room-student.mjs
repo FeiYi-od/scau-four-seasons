@@ -12,6 +12,7 @@ const script=await build({stdin:{contents:`
 import {buildDom} from './src/online/shell'
 import {RoomPanel} from './src/online/panel'
 import {MatchHUD} from './src/online/match'
+import {MatchControls} from './src/online/input'
 import {CampusLink} from './src/online/link'
 import {localStudent,renameStudent} from './src/app/studentProfile'
 const root=buildDom(),link=new CampusLink('offline.sample')
@@ -27,7 +28,7 @@ const panel=new RoomPanel(root,link,()=>panel.hide(),{
 root.classList.toggle('touch',matchMedia('(pointer:coarse)').matches)
 panel.open()
 window.six=(count)=>{
-  link.state='online';link.id='p1';link.supportsStudent=true;panel.change('room')
+  link.state='online';link.id='p1';link.supportsStudent=true;panel.change('room');panel.handle('crew')
   const labels=['赶车的紫荆桥车神·2','赶车的紫荆桥车神','刚刚下课的树木园长','刚刚下课的树木园长·2','溜走的木棉大队长','上课了的华山小肥啾']
   panel.sync({lobby:{title:'林风亭 · 590',topic:'walk',capacity:count,owner:'p1',locked:false,open:false},
     tick:6,events:[],actors:labels.slice(0,count).map((name,i)=>({
@@ -37,7 +38,8 @@ window.six=(count)=>{
 window.scoreboard=(phase)=>{
   panel.hide()
   const touch=root.classList.contains('touch')
-  const hud=new MatchHUD(root,{reset(){},push(){}},touch)
+  const controls=new MatchControls(root.querySelector('#wl-move'),root.querySelector('#wl-shots'),()=>undefined,()=>{})
+  const hud=new MatchHUD(root,controls,touch)
   const game={sport:'badminton',phase,owner:'p2',players:['p1','p2'],score:[3,2],hits:12,velocity:[0,0,0],hint:'测试'}
   const actors=['刚刚下课的树木园园长','刚刚下课的树木园园长·2'].map((name,team)=>({id:'p'+(team+1),team,name}))
   hud.show(true,false,game)
@@ -65,7 +67,7 @@ addEventListener('keydown',e=>{
   if(!e.isComposing)panel.cursor.keyboard(e,()=>panel.back(),k=>panel.handle(k))
 })
 `,resolveDir:process.cwd()},bundle:true,write:false})
-const style=['src/app/style.css','src/ui/football.css','src/online/rooms.css','src/online/hall.css','src/online/student.css'].map(n=>readFileSync(n,'utf-8')).join('\n')
+const style=['src/app/style.css','src/ui/football.css','src/online/rooms.css','src/online/hall.css','src/online/party.css','src/online/student.css'].map(n=>readFileSync(n,'utf-8')).join('\n')
 const doc='<!DOCTYPE html><html lang="zh-CN"><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>'+style+'</style><body><script>'+script.outputFiles[0].text+'</script>'
 const browser=await launch(),errors=[],report=[]
 const sizes=[[1440,900],[932,430],[667,375],[568,320],[320,568],[390,844],[520,330],[720,450],[1024,768]]
@@ -88,7 +90,8 @@ try{
     const shown=[...document.querySelectorAll('#wl-panel :is(button,input,#wl-print,.wl-head,.wl-foot)')].filter(a=>a.getClientRects().length)
     const overflow=shown.filter(a=>{
       const r=a.getBoundingClientRect()
-      return r.left<-.5||r.right>innerWidth+.5||a.scrollWidth>a.clientWidth+1
+      return r.left<-.5||r.right>innerWidth+.5||a.scrollWidth>a.clientWidth+1||
+        a.dataset.wl==='student'&&(r.height<44||r.width<44||!a.contains(document.elementFromPoint(r.left+r.width/2,r.top+r.height/2)))
     }).map(a=>a.id||a.dataset.wl||a.className)
     const sheet=document.querySelector('#wl-print')
     if(!sheet.hidden&&(sheet.width!==864||sheet.height!==1140))overflow.push('bad print')
@@ -149,6 +152,7 @@ try{
   for(const n of [4,6]){
     await p.evaluate(n=>window.six(n),n)
     assert.equal(await p.locator('#wl-id-name').textContent(),'赶车的紫荆桥车神')
+    assert.ok(await p.locator('.wl-person strong').first().isVisible())
     assert.equal(await p.locator('.wl-person strong').first().textContent(),'赶车的紫荆桥车神·2')
     await shot('group'+n)
     const checkRows=await p.evaluate(()=>{

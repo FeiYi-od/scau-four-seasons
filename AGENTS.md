@@ -26,6 +26,8 @@
 
 ## 地形拼接、共享美术与道路通行
 
+新楼、改道或 Blender 重导时，按[道路接入流程](.agents/skills/wushan-terrain/references/shared-roads.md)认领边界、复用公共铺装。用同一范围试烘焙改动前后的已装配模型，对照原件指纹、邻区、远景、桥上桥下和双向通行。共用地形或材质改动再跑全校对照。
+
 先按地点或文件查询[校园美术库](engine/docs/campus-art.md)，核对引用与来源。[地表装配](engine/docs/map-assembly.md)记录了宿主、源调查、贴面与传送底图的顺序。
 
 看[地形与通行 Skill](.agents/skills/wushan-terrain/SKILL.md)。接缝、门槛、平台压路、地面塌陷和传送落点先按坐标查原模型、可见面、支撑与导航。报告分开写源文件修改、已装配版本和实测路线。只有建模源改动时，网页入口通过也无法证明新模型已装入游戏。

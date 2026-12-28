@@ -6,7 +6,7 @@ import type {World} from '../kernel/world'
 import type {Atlas} from './map'
 import {routeHint,routeLevel,floorName} from './navigation'
 import type {Entity,Vec} from '../content/schema'
-import {matchesPlace,namedPlot,placeEvidence,placeMatcher} from '../content/places'
+import {exactArrival,linkedEntrances,matchesPlace,namedPlot,placeEvidence,placeMatcher} from '../content/places'
 import {dist} from '../kernel/math'
 import {btn,ico,clock,distance,esc,type Icon} from './icons'
 import {row,tag,pill} from './controls'
@@ -35,6 +35,7 @@ export class WorldMap{
         const onButton=e.target instanceof HTMLButtonElement&&!e.target.classList.contains('map-surface')
         if(!onButton&&e.key==='Enter'&&!e.repeat&&this.chosen!=='player'&&!this.aiming){
           const command=panel.querySelector<HTMLButtonElement>('.map-actions .solid,.map-actions button[data-action=unmark],.map-actions button[data-action=untrack]')
+            ??panel.querySelector<HTMLButtonElement>('.map-entries button')
           if(command){e.preventDefault();command.click();return}
         }
         if(!onButton&&e.key==='Enter'&&e.target===panel){
@@ -100,7 +101,9 @@ export class WorldMap{
   private renderChoice(){
     const player=this.chosen==='player'
     this.panel.classList.toggle('has-choice',!player)
-    this.panel.querySelector<HTMLElement>('.map-choice')!.innerHTML=this.mapChoice()
+    const card=this.panel.querySelector<HTMLElement>('.map-choice')!
+    card.innerHTML=this.mapChoice()
+    card.scrollTop=0
   }
   private setList(open:boolean,focus=false){
     this.panel.classList.toggle('searching',open)
@@ -193,15 +196,18 @@ export class WorldMap{
       if(this.filter)return group(e)===this.filter
       return !e.plot
     })
-    const sorted=matches.map(e=>({e,d:dist(w.position(e.id),w.actor.p)}))
-      .sort((a,b)=>Number(!!a.e.plot)-Number(!!b.e.plot)||a.d-b.d)
+    const exact=query?exactArrival(query):undefined
+    const sorted=matches.map(e=>({e,d:dist(w.position(e.id),w.actor.p),rank:e.plot?2:exact?.(e)?0:1}))
+      .sort((a,b)=>a.rank-b.rank||a.d-b.d)
     const pin=w.state.pin,marked=pin&&(!query&&!this.filter||query&&('地图标记 '+w.locality.at(pin).name).includes(query))?
       row('select:navigation.pin','pin','地图标记',w.locality.at(pin).name,tag(distance(dist(pin,w.actor.p)))):''
     if(!marked&&!sorted.length)return '<div class="no-location">没找到匹配的地点。试试楼名、片区或编号。</div>'
     return marked+sorted.map(({e,d})=>{
       const area=labels.get(group(e)),ref=e.plot?.inventory.join(' / '),note=this.placeNote(e,match)
+      const count=e.plot?.entries.length?linkedEntrances(e,w.defs).length:0
+      const outline=ref?ref+' · '+(count>1?count+' 个出发点':'楼外'):undefined
       const context=!this.atlas.paper?'':e.ride?w.locality.at(w.position(e.id)).name+' · 实时位置':
-        [area,note??(ref?ref+' · 楼外':e.tags?.includes('interior')?'楼内':'可直达')].filter(Boolean).join(' · ')
+        [area,note??outline??(e.tags?.includes('interior')?'楼内':'可直达')].filter(Boolean).join(' · ')
       return row('select:'+e.id,e.ride?.cart?'cart':e.ride?.cabin?(e.tags?.includes('coach')?'bus':'car'):e.ride?'bike':e.plot?'places':'pin',e.name,context,
         id===e.id?ico('check'):tag(distance(d)))
     }).join('')
@@ -339,7 +345,8 @@ export class WorldMap{
     const hint=valid?routeHint(w,path):'超出地图范围'
     const title=pin?'地图标记':w.targetName(id)
     const ride=w.actor.riding?w.defs.get(w.actor.riding)?.ride:undefined
-    const leg=(path.mode==='ride'?ride?.cart?w.state.vehicles[w.actor.riding!].cartSeat?'滑行':'推行':ride?.cabin?'驾车':'骑行':'步行')+' '+distance(path.distance)
+    const landing=path.mode==='walk'&&path.transfer&&path.distance<(path.transfer.radius??2.35)?path.transfer:undefined
+    const leg=landing?.label??((path.mode==='ride'?ride?.cart?w.state.vehicles[w.actor.riding!].cartSeat?'滑行':'推行':ride?.cabin?'驾车':'骑行':'步行')+' '+distance(path.distance))
     const alt=path.alternative&&w.defs.get(path.alternative)
     const can=valid&&path.reachable
     const active=!this.draft&&this.atlas.destination===id
@@ -365,14 +372,27 @@ export class WorldMap{
     }
     if(travel&&!travel.allowed&&travel.blocked!=='dismount-first')info.push(routeHint(w,travel)??'暂不能直达')
     const level=routeLevel(w,path)
-    if(level&&(!floorName(title)||level.includes('→')))info.unshift(level)
+    if(level&&!landing&&(path.transfer||!floorName(title)||level.includes('→')))info.unshift(level)
     const floors=e&&floorName(title)?w.anchors.filter(a=>a.id!==id&&a.anchor?.travel&&floorName(a.name)&&
       Math.hypot(a.p[0]-e.p[0],a.p[2]-e.p[2])<1.5&&Math.abs(a.p[1]-e.p[1])>2):[]
     const changes=floors.map(a=>btn('select:'+a.id,'places','切换至'+a.name,esc(floorName(a.name)),'map-level')).join('')
-    const entry=e?.plot?.entries.map(k=>w.defs.get(k)).find(k=>k?.anchor?.travel&&!k.tags?.includes('interior'))
-    const related=entry?btn('select:'+entry.id,'pin','查看关联地点 '+entry.name,entry.tags?.includes('entry')?'查看入口':'看关联地点','light'):''
-    const actions=(guide||direct||changes||related)?'<div class="map-actions">'+guide+direct+changes+related+'</div>':''
-    return btn('paper:clear','close','收起地点','', 'clear-place')+'<div class="map-title"><b>'+(tracking?'<span class="map-task">'+ico('flag')+'任务</span>':'')+esc(title)+'</b><small>'+esc(can?leg:hint)+'</small></div>'+
+    const linked=e?.plot?linkedEntrances(e,w.defs):[],entry=linked[0]
+    const related=linked.length===1?btn('select:'+entry.id,'pin','查看关联地点 '+entry.name,entry.tags?.includes('entry')?'查看入口':'看关联地点','light'):''
+    const choices=linked.length>1?'<div class="map-actions map-entries" role="group" aria-label="选择出发点">'+linked.map(place=>{
+      const [site,...suffix]=place.name.split(' · ')
+      const label=place.anchor?.shortLabel??(suffix.length&&title.includes(site)?suffix.join(' · '):place.name)
+      const description=place.anchor?.shortLabel?place.name+' · '+label:place.name
+      return btn('select:'+place.id,'pin','查看'+description,esc(label),'light')
+    }).join('')+'</div>':''
+    // An outline represents an entire building. Ask which entrance first
+    // instead of offering a walking route to a blank wall. Keep an active
+    // route, vehicle arrival and parking guidance available.
+    const close=btn('paper:clear','close','收起地点','', 'clear-place')
+    if(choices&&!ride&&!active&&!direct&&!path.parking){
+      return close+'<div class="map-title"><b>'+esc(title)+'</b></div>'+choices
+    }
+    const actions=((guide||direct||changes||related)?'<div class="map-actions">'+guide+direct+changes+related+'</div>':'')+choices
+    return close+'<div class="map-title"><b>'+(tracking?'<span class="map-task">'+ico('flag')+'任务</span>':'')+esc(title)+'</b><small>'+esc(can?leg:hint)+'</small></div>'+
       (info.length?'<small class="route-detail">'+info.map(esc).join('　')+'</small>':'')+details.join('')+actions
   }
   map(){

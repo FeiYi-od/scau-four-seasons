@@ -6,10 +6,16 @@ import {Openings,type OpeningSpec} from './openings'
 import type {DeckProfile} from './roads'
 import type {RoadEdges} from './roadEdges'
 import {roadContacts,type RoadArcade} from './roadArcade'
+import {stairKind} from './entrance'
+import {validateNingyinRail} from './ningyinRail'
+import {glassKind,validateZhiyuanGlass} from './zhiyuanGlass'
 import {Relief,walkDeck,vergeKind,type ReliefSpec} from './relief'
 import {Roadbed,type RoadbedSpec} from './roadbed'
 import {SiteFit,paintBytes,type SiteFitSpec} from './siteFit'
 import {SiteCuts,type SiteCut,type Renewal} from './siteCuts'
+import {withDingyingRoof} from './dingyingRoof'
+import {withAnnexRoof,withRoofSpans} from './infoLouvers'
+import art24Roof from './art24Roof.json'
 import {Elevations,type ElevationSpec} from './elevation'
 import {Finishes,type FinishHeader} from './finishes'
 import {surfaces,type Surface} from './materials'
@@ -24,9 +30,56 @@ type Header={schema:1;name:string;geometry:string;contact:string;supports:string
 type Section={ref:FileRef;header:Header;bytes:Uint8Array}
 const MiB=1048576
 export const maxLayerBytes=32*MiB
-// Give independent districts manifest slots without raising the 48 MiB
-// combined decoded budget or the per-file limit.
 export const maxLayers=32
+
+// A subarray retains its entire ArrayBuffer, including the JSON directory
+// and temporary authoring tapes. Decode each arrival immediately. Only keep
+// the bytes queried by SurfaceData. Large, dense geometry stays zero-copy.
+export class ContactPacket{
+  readonly header:Header
+  readonly bytes:Uint8Array
+  readonly metadata:number
+  readonly workspace:number
+  constructor(raw:Uint8Array){
+    if(raw.byteLength>maxLayerBytes)throw Error('Contact layer over budget')
+    if(raw.length<4)throw Error('Bad page header')
+    const {header,data}=unpack<Header>(raw)
+    this.header=header
+    // Count the directory itself. Optional compressed edit tapes are
+    // expanded by unpack() and released along with the temporary buffer.
+    this.metadata=4+new DataView(raw.buffer,raw.byteOffset,4).getUint32(0,true)
+    const dense=raw.byteLength===raw.buffer.byteLength&&data.length>4*MiB&&this.metadata<MiB
+    this.bytes=dense?data:new Uint8Array(data)
+    this.workspace=dense?0:raw.byteLength
+  }
+}
+
+// Both the browser and the compiler admit packets as they finish. Reject
+// an oversized aggregate before decoding further directories. Count the
+// actual allocation even when the visible view is a short subarray.
+export class ContactReader{
+  private retained=0
+  private workspace=0
+  private metadata=0
+  private count=0
+  read(input:Uint8Array|ContactPacket){
+    const invalid=()=>Error('Contact layer count or budget mismatch')
+    if(this.count>=maxLayers)throw invalid()
+    if(input instanceof Uint8Array){
+      if(input.length>maxLayerBytes)throw Error('Contact layer over budget')
+      if(this.retained+input.length>48*MiB)throw invalid()
+    }
+    const packet=input instanceof ContactPacket?input:new ContactPacket(input)
+    const retained=this.retained+packet.bytes.buffer.byteLength
+    const workspace=Math.max(this.workspace,packet.workspace)
+    const metadata=this.metadata+packet.metadata
+    if(retained+workspace>48*MiB||metadata>16*MiB)throw invalid()
+    this.retained=retained;this.workspace=workspace;this.metadata=metadata
+    this.count++
+    return packet
+  }
+  usage(){return {retained:this.retained,workspace:this.workspace,metadata:this.metadata}}
+}
 
 export function layerFiles(atlas:Sources){
   if(atlas.layers===undefined)return []
@@ -100,26 +153,36 @@ export class ContactLayers{
   private readonly edges?:RoadEdges
   private readonly arcade?:RoadArcade
   readonly openings?:Openings
-  constructor(sources:Sources,data:Uint8Array[]){
+  constructor(sources:Sources,data:(Uint8Array|ContactPacket)[]){
     const refs=layerFiles(sources)
-    if(refs.length!==data.length||data.reduce((n,b)=>n+b.byteLength,0)>48*MiB)
-      throw Error('Contact layer count or budget mismatch')
+    if(refs.length!==data.length)throw Error('Contact layer count or budget mismatch')
+    const reader=new ContactReader()
+    const packets=data.map(raw=>reader.read(raw))
     const names=new Set<string>(),placements:SiteCut[]=[]
     let renewal:Renewal|undefined
     for(let i=0;i<data.length;i++){
-      if(data[i].length>maxLayerBytes)throw Error('Contact layer over budget')
-      const {header,data:bytes}=unpack<Header>(data[i])
+      const {header,bytes}=packets[i]
       const section={ref:refs[i],header,bytes}
       const at=check(section,sources)
+      if(header.name==='art24'&&Array.isArray(header.placements)){
+        header.placements=withRoofSpans(section.ref.sha256,header.geometry,header.placements,
+          art24Roof,'history-art-college-24','art24','613986253')
+      }
+      if(header.name==='central'&&Array.isArray(header.placements)){
+        header.placements=withAnnexRoof(section.ref.sha256,header.geometry,header.placements)
+        header.placements=withDingyingRoof(section.ref.sha256,header.geometry,header.placements)
+      }
       if(header.viaduct!==undefined){
         if(!header.viaduct||this.viaduct||!header.placements?.length||!header.supports.length||!sources.navigation)
           throw Error('Bridge routing needs one supported replacement')
         this.viaduct=header.viaduct
       }
       if(header.name==='relief'||header.relief!==undefined){
+        validateZhiyuanGlass(header,bytes)
+        const bearing=validateNingyinRail(header,bytes).filter(row=>row[2]!==glassKind)
         if(!header.relief||header.viaduct||this.relief||header.name!=='relief'||header.placements||header.roadbed||
            header.fit||header.elevation||header.regions||header.openings||header.renewal||header.finishBytes||
-           header.pages.some(row=>(row[2]!==walkDeck&&!vergeKind(row[2]))||!header.supports.includes(row[2])))
+           bearing.some(row=>(row[2]!==walkDeck&&!vergeKind(row[2])&&!stairKind(row[2]))||!header.supports.includes(row[2])))
           throw Error('Invalid relief layer')
         if(i!==refs.length-1)throw Error('Relief must be the final layer')
         const parents=[sources.cover,sources.finishes,...refs.slice(0,i)]
@@ -134,7 +197,7 @@ export class ContactLayers{
           if(!source||source.header.name!=='hsreal'||source.header.models?.[post.asset]!==post.sha256||
              header.models?.[post.asset]!==post.sha256)throw Error('Unbound post model')
         }
-        this.relief.checkSpan(sources.pages,header.pages)
+        this.relief.checkSpan(sources.pages,bearing)
       }
       if(header.fit!==undefined){
         if(header.name!=='sitefit'||this.fit||!sources.pages||!this.roadbed||header.placements||header.roadbed||
@@ -215,7 +278,7 @@ export class ContactLayers{
     if(placements.length||renewal){
       // SiteCuts rejects duplicate site, physical page and render-block owners
       // across packages. Resolve prerequisites only after reading all sections.
-      this.cuts=new SiteCuts(placements,sources.pages!,renewal,this.elevation)
+      this.cuts=new SiteCuts(placements,sources.pages!,renewal,this.elevation,this.fit)
       for(const {header:{placements:sites,parentLayer}}of this.sections){
         if(parentLayer!==undefined&&(!sites||typeof parentLayer!=='string'||
           !this.sections.some(s=>s.header.elevation&&s.ref.sha256===parentLayer)))
@@ -232,9 +295,7 @@ export class ContactLayers{
     }
     if(this.roadbed&&this.cuts){
       this.arcade?.verifyCuts(this.cuts.all)
-      const used=new Set(this.cuts.all.flatMap(s=>s.render.map(b=>b.page+'/'+b.chunk)))
-      for(const b of this.roadbed.spec.render??[])if(used.has(b.page+'/'+b.chunk))
-        throw Error('Conflicting roadbed render block '+b.page+'/'+b.chunk)
+      this.cuts.verifyRoadbed(this.roadbed.spec.render??[])
     }
   }
   /** Streamed physics and read-only inspection use the same lookup.
@@ -296,6 +357,7 @@ export class ContactLayers{
     if(!s)return
     const {name,geometry,contact}=s.header
     const apron=s.header.fit?.aprons?.find(a=>id.startsWith('surface.sitefit-'+a.id+'-'))
-    return {id,name,...(apron?{apron}:{}),path:s.ref.path,sha256:s.ref.sha256,geometry,contact,component:this.elevation?.owner(id.split('.')[1]),edge:this.edges?.source(id),arcade:this.arcade?.source(id)}
+    const entrance=this.relief?.entries?.sites.get(id.split('.')[1])
+    return {id,name,...(entrance?{entrance}:{}),...(apron?{apron}:{}),path:s.ref.path,sha256:s.ref.sha256,geometry,contact,component:this.elevation?.owner(id.split('.')[1]),edge:this.edges?.source(id),arcade:this.arcade?.source(id)}
   }
 }

@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import type {ContactPage,SurfaceData} from '../content/surface'
-import type {Entity} from '../content/schema'
+import type {Entity,Vec} from '../content/schema'
 
 // The one metre road lattice predates some signed contact layers. Intersect
 // solid walls with a knee-height plane above each candidate cell, in the
@@ -28,7 +28,8 @@ export class StreetWalls{
   private seen=new Set<number>()
   private groves=new Set<number>()
   private scanned=new WeakSet<ContactPage>()
-  constructor(private data:SurfaceData,private close:(k:number)=>void,private blockWalk:(k:number)=>void){}
+  constructor(private data:SurfaceData,private close:(k:number)=>void,private blockWalk:(k:number)=>void,
+    private probes?:Map<number,Vec>){}
   inspect(x:number,z:number){
     const tile=this.data.cell(x,z)
     if(this.seen.has(tile))return
@@ -42,20 +43,23 @@ export class StreetWalls{
         const s=this.data,g=s.roads!,a=s.trees
         for(const i of s.forest.get(key)??[]){
           const radius=Math.min(.32,Math.max(.067,a[i+3]*.045))+.58
-          for(let x=Math.ceil(a[i]-radius);x<=a[i]+radius;x++)for(let z=Math.ceil(a[i+2]-radius);z<=a[i+2]+radius;z++){
-            if((x-a[i])**2+(z-a[i+2])**2>radius*radius)continue
-            const k=g.cell(x,z)
-            if(k<0||!(g.cost[k]&63))continue
-            const y=g.upper(x,z)??s.roadHeight(x,z)
+          const margin=radius+(this.probes ? .5 : 0)
+          for(let x=Math.ceil(a[i]-radius);x<=a[i]+radius;x++)for(let j=Math.ceil(a[i+2]-margin);j<=a[i+2]+margin;j++){
+            const k=g.cell(x,j),point=this.probes?.get(k),z=point?.[2]??j
+            if(this.probes&&!point||k<0||!g.walkCost(k)||(x-a[i])**2+(z-a[i+2])**2>radius*radius)continue
+            const y=point?.[1]??g.upper(x,z)??s.roadHeight(x,z)
             if(a[i+1]<y+1.74&&a[i+1]+a[i+4]*.69>y+.24)this.blockWalk(k)
           }
         }
       }
       if(!rows)continue
-      for(const row of rows)if(row.layer&&!this.scanned.has(row)){
+      for(const row of rows){
+        if(this.scanned.has(row))continue
+        const walls=this.data.west?.streetWalls.get(row)
+        if(!row.layer&&!walls)continue
         this.scanned.add(row)
         if(row.support)this.raised(this.data.triangles(row))
-        else this.project(this.data.triangles(row))
+        else this.project(walls??this.data.triangles(row))
       }
     }
   }
@@ -68,14 +72,15 @@ export class StreetWalls{
       const area=(bx-ax)*(cz-az)-(cx-ax)*(bz-az)
       if(Math.abs(area)<1e-7)continue
       const x0=Math.ceil(Math.min(ax,bx,cx)),x1=Math.max(ax,bx,cx)
-      const z0=Math.ceil(Math.min(az,bz,cz)),z1=Math.max(az,bz,cz)
-      for(let x=x0;x<=x1;x++)for(let z=z0;z<=z1;z++){
-        const k=g.cell(x,z)
-        if(k<0||!(g.cost[k]&63))continue
+      const margin=this.probes ? .5 : 0
+      const z0=Math.ceil(Math.min(az,bz,cz)-margin),z1=Math.max(az,bz,cz)+margin
+      for(let x=x0;x<=x1;x++)for(let j=z0;j<=z1;j++){
+        const k=g.cell(x,j),point=this.probes?.get(k),z=point?.[2]??j
+        if(this.probes&&!point||k<0||!g.walkCost(k))continue
         const u=((x-ax)*(cz-az)-(z-az)*(cx-ax))/area
         const t=((z-az)*(bx-ax)-(x-ax)*(bz-az))/area
         if(u<0||t<0||t+u>1)continue
-        const height=(1-u-t)*v[i+1]+u*v[i+4]+t*v[i+7]-(g.upper(x,z)??s.roadHeight(x,z))
+        const height=(1-u-t)*v[i+1]+u*v[i+4]+t*v[i+7]-(point?.[1]??g.upper(x,z)??s.roadHeight(x,z))
         if(height>.235&&height<1.76)this.blockWalk(k)
       }
     }
@@ -93,13 +98,13 @@ export class StreetWalls{
       const x0=Math.ceil(Math.min(ax,bx,cx)-reach),x1=Math.max(ax,bx,cx)+reach
       // A signed narrow walkway may sit half a cell off the lattice.
       const shifted=g.nearDeck(ax,az)||g.nearDeck(bx,bz)||g.nearDeck(cx,cz)
-      const margin=shifted?reach+.5:reach
+      const margin=shifted||this.probes?reach+.5:reach
       const z0=Math.ceil(Math.min(az,bz,cz)-margin),z1=Math.max(az,bz,cz)+margin
       for(let x=x0;x<=x1;x++)for(let j=z0;j<=z1;j++){
-        const k=g.cell(x,j)
-        if(k<0||!(g.cost[k]&63))continue
-        const z=shifted?g.sampleZ(k):j
-        const y=(g.upper(x,z)??s.roadHeight(x,z))+knee
+        const k=g.cell(x,j),point=this.probes?.get(k)
+        if(this.probes&&!point||k<0||!g.walkCost(k))continue
+        const z=point?.[2]??(shifted?g.sampleZ(k):j)
+        const y=(point?.[1]??g.upper(x,z)??s.roadHeight(x,z))+knee
         if(y>lo&&y<=hi&&crosses(v,i,x,y,z)){this.close(k);continue}
         // An inclined stair stringer can clear the knee and still cut
         // straight through a walker's torso. Keep the old road costs intact.
@@ -124,12 +129,13 @@ export function streetFurniture(s:SurfaceData,entities:readonly Entity[]){
     if(Math.min(w,d)>2.5&&h<.35)continue
     const c=Math.cos(yaw),t=Math.sin(yaw)
     const dx=(Math.abs(c)*w+Math.abs(t)*d)/2+reach,dz=(Math.abs(t)*w+Math.abs(c)*d)/2+reach
-    for(let x=Math.ceil(u-dx);x<=u+dx;x++)for(let z=Math.ceil(v-dz);z<=v+dz;z++){
-      const k=g.cell(x,z)
-      if(k<0||!(g.cost[k]&63))continue
+    const probes=g.walk?.stairs,margin=dz+(probes ? .5 : 0)
+    for(let x=Math.ceil(u-dx);x<=u+dx;x++)for(let j=Math.ceil(v-margin);j<=v+margin;j++){
+      const k=g.cell(x,j),point=probes?.get(k),z=point?.[2]??j
+      if(k<0||!g.walkCost(k)||z<v-dz||z>v+dz)continue
       const a=(x-u)*c-(z-v)*t,r=(x-u)*t+(z-v)*c
       if(Math.abs(a)>w/2+reach||Math.abs(r)>d/2+reach)continue
-      const grade=g.upper(x,z)??s.roadHeight(x,z),mid=y+a*roll-r*pitch
+      const grade=point?.[1]??g.upper(x,z)??s.roadHeight(x,z),mid=y+a*roll-r*pitch
       if(mid+h/2>grade+.235&&mid-h/2<grade+1.76)mask.add(k)
     }
   }

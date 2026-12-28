@@ -28,6 +28,20 @@ test('quick join prefers recruiting rooms, shows live play under its actual spor
   assert.deepEqual(chooseRooms(rows,'badminton'),[])
   assert.deepEqual(rows.filter(canJoin),[active,open,seeking,fresh])
 })
+test('the dining filter follows a relay or cookout and returns to the original topic afterwards',()=>{
+  const home=listing(10,{topic:'football'})
+  const [relay,stove]=parseListings([
+    {...home,festival:{kind:'milk',seeking:true}},
+    {...listing(12),festival:{kind:'cook',seeking:false}}
+  ])!
+  const seat=listing(11,{outing:'chairs'})
+  const dinner=listing(13,{topic:'parcel'})
+  const rows=[seat,stove,dinner,relay]
+  assert.deepEqual(chooseRooms(rows,'parcel'),[relay,dinner,stove])
+  assert.deepEqual(chooseRooms(rows,'walk'),[seat])
+  assert.deepEqual(chooseRooms(rows,'football'),[])
+  assert.deepEqual(chooseRooms([home],'football'),[home])
+})
 test('both LAN entry points detect a silent seat within the client timeout without altering hosted rooms',()=>{
   for(const mode of ['--files','--game']){
     const probe=serverOptions([mode],{}).heartbeatMs!

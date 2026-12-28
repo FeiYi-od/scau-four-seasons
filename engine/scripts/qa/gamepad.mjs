@@ -55,6 +55,17 @@ async function open(route,mobile=false){
   await sample()
   return {page,sample,tap,overlay,focus,choose}
 }
+// The fitted controller publishes vehicle focus directly and has no
+// keyboard popover in immersive play. Both engines still need a real
+// target, the pad input source and a successful boarding transition.
+async function canBoard(page,id){
+  await page.waitForFunction(id=>{
+    const f=wushan.actor().focus
+    if(!document.querySelector('#hud.using-pad')||f?.id!==id||f.kind!=='ride')return false
+    return window.wushanNext?!!wushanNext.snapshot().hint:!!document.querySelector('#interaction [data-action=use]')
+  },id)
+  assert.equal(await page.locator('#hud.immersive #interaction kbd:visible').count(),0)
+}
 async function campus(){
   const {page:p,tap,sample,overlay,focus}=await open('admission')
   try{
@@ -71,7 +82,19 @@ async function campus(){
     await tap('up');await overlay('home');await focus('garage')
     await shot(p,'launcher')
     await tap('down');await focus('activities')
+    await tap('down');await focus('saves')
     await tap('down');await focus('shuttle')
+    await tap('down');await focus('garage')
+    for(let i=0;i<3;i++)await tap('right')
+    await focus('missions')
+    await tap('down');await focus('github')
+    await tap('down');await focus('room')
+    await tap('down');await focus('settings')
+    await tap('up');await focus('room')
+    await tap('up');await focus('github')
+    await tap('down');await tap('down');await focus('settings')
+    for(let i=0;i<3;i++)await tap('left')
+    await focus('shuttle')
     await tap('right');await focus('photo')
     await tap('a')
     await p.waitForSelector('#camera:not([hidden])')
@@ -107,7 +130,7 @@ async function campus(){
     const id=summon.split(':')[1]
     await tap('a');await overlay(null)
     if(summon.startsWith('summon:')){
-      await p.waitForFunction(()=>document.querySelector('#interaction [data-action=use]'))
+      await canBoard(p,id)
       await tap('y')
     }
     await p.waitForFunction(id=>wushan.data().state.actor.riding===id,id)
@@ -141,11 +164,18 @@ async function grids(mobile=false){
     await focus('season:winter')
     await tap('b');await overlay('home')
     await choose('settings');await overlay('settings')
-    await choose('wallpapers');await overlay('wallpapers');await focus('wall:jade')
-    await tap('right');await focus('wall:orchid')
-    await tap('down');await focus('wall:ink')
+    await choose('wallpapers');await overlay('wallpapers');await focus('wall:daybreak')
+    await tap('right');await focus('wall:delta')
+    await tap('down');await focus('wall:courtyard')
+    await tap('left');await focus('wall:eclipse')
+    await tap('up');await focus('wall:daybreak')
     await tap('b');await overlay('settings')
     await tap('b');await overlay('home')
+    await choose('github');await overlay('github')
+    await p.waitForFunction(()=>document.activeElement?.matches('.project-app a:first-of-type'))
+    await tap('down')
+    await p.waitForFunction(()=>document.activeElement?.matches('.project-app a:nth-of-type(2)'))
+    await tap('b');await overlay('home');await focus('github')
     await choose('activities');await overlay('activities')
     await p.waitForFunction(()=>!!document.activeElement?.closest('.phone-body'))
     const original=await p.evaluate(()=>document.activeElement.dataset.action)
@@ -158,7 +188,7 @@ async function grids(mobile=false){
       return el.contains(document.elementFromPoint(r.x+r.width/2,r.y+r.height/2))}))
     await tap('b');await focus('activities')
     await tap('b');await overlay(null)
-    console.log(mobile?'touch':'desktop','weather 4/3/4 columns, wallpaper 2 columns, right-stick reveal, launcher restore')
+    console.log(mobile?'touch':'desktop','weather 4/3/4 columns, wallpaper 3 columns, GitHub links, right-stick reveal, launcher restore')
   }finally{await p.close()}
 }
 async function touchGrids(){await grids(true)}
@@ -170,7 +200,7 @@ async function car(){
     await choose('fleet-group:fleet.so7')
     await choose('summon:fleet.so7')
     await overlay(null)
-    await p.waitForFunction(()=>document.querySelector('#interaction [data-action=use]'))
+    await canBoard(p,'fleet.so7')
     await tap('y')
     await p.waitForFunction(()=>wushan.data().state.actor.riding==='fleet.so7')
     await tap('view')
@@ -313,12 +343,21 @@ async function touch(){
     const rect=await stick.boundingBox()
     assert(rect)
     const input=await p.context().newCDPSession(p)
+    const origin=await p.evaluate(()=>wushan.data().state.actor.p)
     const point={x:rect.x+rect.width/2,y:rect.y+rect.height/2}
     await input.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[point]})
     await input.send('Input.dispatchTouchEvent',{type:'touchMove',touchPoints:[{...point,y:point.y-rect.height*.30}]})
-    await p.waitForFunction(()=>wushan.data().state.actor.motion.forward>.4)
+    await p.waitForFunction(([x,,z])=>{
+      const a=wushan.data().state.actor
+      const moving=window.wushanNext?Math.hypot(a.v[0],a.v[2])>.4:a.motion.forward>.4
+      return moving&&!!document.querySelector('#stick.pressed')&&Math.hypot(a.p[0]-x,a.p[2]-z)>.24
+    },origin)
     await input.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
-    await p.waitForFunction(()=>!wushan.data().state.actor.motion.forward)
+    await p.waitForFunction(()=>{
+      const a=wushan.data().state.actor
+      return !document.querySelector('#stick.pressed')&&!a.motion.forward&&Math.hypot(a.v[0],a.v[2])<.08
+    })
+    await input.detach()
     await p.locator('#quick [data-action=phone]').tap();await overlay('home')
     await p.locator('#handset [data-action=dismiss]').tap();await overlay(null)
     console.log('touch handoff, settings, stick, phone')

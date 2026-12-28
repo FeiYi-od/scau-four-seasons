@@ -39,7 +39,19 @@ async function finish(name,seats,bots){
  }
 }
 const button=(p,s)=>p.locator('[data-wl="'+s+'"]:visible,.exchange.passing [data-action="room-answer:'+s+'"]:visible').first()
-const click=async(p,s)=>{const element=button(p,s);if(p===b)await element.tap({timeout:6500});else await element.click({timeout:6500})}
+const click=async(p,s)=>{
+ const path=['bird','doubles','spar'].includes(s)?['games','court-bird']:
+   ['pair','duel','drill'].includes(s)?['games','court-ball']:
+   s==='wave'?['crew']:s==='west'&&!await button(p,s).count()?['games']:[]
+ for(const key of [...path,s]){
+   if(['court-bird','court-ball','west'].includes(key)&&!await button(p,key).count()&&await button(p,'shelf-campus').count()){
+     const tab=button(p,key==='west'&&await button(p,'shelf-dining').count()?'shelf-dining':'shelf-campus')
+     if(p===b)await tab.tap();else await tab.click()
+   }
+   const element=button(p,key)
+   if(p===b)await element.tap({timeout:6500});else await element.click({timeout:6500})
+ }
+}
 async function leave(p){
  if(await button(p,'leave').count()===0)await click(p,'back')
  await click(p,'leave')
@@ -99,6 +111,7 @@ const wait=async(p,expr,ms=16000)=>p.waitForFunction('(()=>{const x=window.wusha
 async function openPage(touch,url){
  const c=await browser.newContext({hasTouch:touch,viewport:touch?(process.env.QA_NARROW?{width:770,height:354}:{width:932,height:430}):{width:1380,height:812},isMobile:touch,deviceScaleFactor:1,permissions:touch?[]:['clipboard-write','clipboard-read']})
  const p=await c.newPage()
+ if(fieldMode==='circuit'&&process.env.QA_GUIDED)await p.addInitScript(()=>localStorage.setItem('wushan.controls.guide','on'))
  if(fieldMode==='journey'&&!touch)await p.addInitScript(virtualPad)
  if(touch)b=p;else a=p
  p.setDefaultTimeout(50000)
@@ -136,14 +149,24 @@ try{
  await tile.click({timeout:4000})
  await wait(a,'x.visible',3000)
  await shot(a,'01-invite')
- if(fieldMode==='conversation'){
+ if(fieldMode==='circuit'){
+  const {circuit}=await import('./room-circuit.mjs')
+  await circuit({a,url,openPage,openRoom,click,shot,wait,state,leave,quitMatch,log,metrics})
+ }else if(fieldMode==='festival'||fieldMode==='courses'){
+  const {festival}=await import('./room-festival.mjs')
+  await festival({a,url,openPage,openRoom,click,shot,wait,state,leave,log,metrics,courses:fieldMode==='courses'})
+ }else if(fieldMode==='party'||fieldMode==='lake'){
+  const {party,lake}=await import('./room-party.mjs')
+  const run=fieldMode==='lake'?lake:party
+  await run({a,url,openPage,openRoom,click,shot,wait,state,leave,log,metrics})
+ }else if(fieldMode==='conversation'){
   await conversation({a,url,openPage,openRoom,click,shot,wait,state,quitMatch,leave,log})
  }else if(fieldMode==='journey'){
   await journey({a,url,openPage,openRoom,click,shot,snap,wait,state,quitMatch,leave,log})
  }else if(fieldMode==='stand'){
   await click(a,'public')
   await a.waitForFunction(()=>document.querySelector('[data-wl=refresh]').getAttribute('aria-busy')==='false')
-  await click(a,'filter-badminton')
+  await click(a,'filters');await click(a,'filter-badminton')
   await click(a,'create-public')
   await wait(a,'f?.lobby?.open&&f.actors.length===1')
   await click(a,'spar')
@@ -189,6 +212,10 @@ try{
    await p.locator('#wl-address').fill(remote)
    await click(p,'save-address')
   }
+  let world
+  a.on('websocket',s=>s.on('framesent',({payload})=>{
+    if(typeof payload==='string'&&payload.startsWith('{"type":"hello"'))world=JSON.parse(payload).world
+  }))
   if(files)await configure(a)
   await click(a,'create')
   await wait(a,'x.id===f?.lobby?.owner&&!f.lobby.open')
@@ -196,24 +223,24 @@ try{
   b=await openPage(true,url);await openRoom(b)
   if(files)await configure(b)
   await click(b,'public')
-  await b.waitForFunction(()=>document.querySelector('#wl-total').innerText.includes('共 0 间'))
+  await b.waitForFunction(()=>document.querySelector('#wl-halls .wl-empty')?.innerText.includes('还没有'))
   assert.equal(await b.locator('.wl-post').count(),0)
-  await click(a,'manage');await click(a,'publish-badminton')
+  await click(a,'manage');await click(a,'topics');await click(a,'publish-badminton')
   await wait(a,'f?.lobby?.open&&f.lobby.topic==="badminton"')
   await shot(a,'17-open')
   await refresh(b)
   assert.equal(await b.locator('.wl-post').count(),1)
-  await click(b,'filter-football')
+  await click(b,'filters');await click(b,'filter-football')
   assert.equal(await b.locator('.wl-post').count(),0)
-  await click(b,'filter-badminton');await shot(b,'18-browse')
+  await click(b,'filters');await click(b,'filter-badminton');await shot(b,'18-browse')
   await click(a,'lock');await wait(a,'f?.lobby?.locked')
   // A stale listing cannot bypass a lock acquired after discovery.
-  await click(b,'quick');await wait(b,'x.state==="failed"')
+  assert.equal(await button(b,'quick').count(),0);await b.locator('button.wl-post').first().tap({timeout:4000});await wait(b,'x.state==="failed"')
   await wait(a,'f?.actors.length===1')
   await b.waitForFunction(()=>!!document.querySelector('button.wl-post:disabled'))
   await shot(b,'19-locked')
   await click(a,'unlock');await wait(a,'!f?.lobby?.locked')
-  await refresh(b);await click(b,'quick')
+  await refresh(b);assert.equal(await button(b,'quick').count(),0);await b.locator('button.wl-post').first().tap({timeout:4000})
   await wait(b,'x.state==="online"&&f?.actors.length===2')
   await wait(a,'f?.actors.length===2')
   await snap(b,'joined');assert.equal(await b.locator('[data-wl=manage]').count(),0)
@@ -222,19 +249,66 @@ try{
   await snap(b,'owner');await shot(b,'20-host')
   await click(b,'manage');await click(b,'hide')
   await wait(b,'!f?.lobby?.open')
-  await openRoom(a);await click(a,'public');await a.waitForFunction(()=>document.querySelector('#wl-total').innerText.includes('共 0 间'))
-  await click(a,'filter-football');await click(a,'create-public')
+  await openRoom(a);await click(a,'public');await a.waitForFunction(()=>document.querySelector('#wl-halls .wl-empty')?.innerText.includes('还没有'))
+  await click(a,'filters');await click(a,'filter-football');await click(a,'create-public')
   await wait(a,'f?.lobby?.owner===x.id&&f.lobby.open&&f.lobby.topic==="football"')
   await leave(b)
   await openRoom(b);await click(b,'public')
   await b.waitForFunction(()=>document.querySelector('[data-wl=refresh]').getAttribute('aria-busy')==='false')
-  await click(b,'filter-all')
+  await click(b,'filters');await click(b,'filter-all')
   await b.setViewportSize({width:393,height:852});await b.waitForTimeout(760)
   await shot(b,'21-portrait')
   await b.locator('button.wl-post').first().tap({timeout:4400})
   await wait(b,'f?.actors.length===2&&f?.lobby?.topic==="football"')
   await shot(b,'22-team-portrait');await snap(b,'return')
-  await leave(b);await leave(a)
+  await leave(b)
+  if(!files){
+    // A second real room unlocks quick join. An unclaimed invitation wins
+    // over an empty walk, but nobody is enrolled without opting in.
+    const {WebSocket}=await import('ws')
+    const guest=new WebSocket(remote,{origin:new URL(url).origin})
+    try{
+      await once(guest,'open')
+      const reply=once(guest,'message')
+      guest.send(JSON.stringify({type:'hello',v:2,world,mods:[],make:'walk'}))
+      const welcome=JSON.parse((await reply)[0].toString())
+      assert.equal(welcome.festival,1)
+      guest.send(JSON.stringify({type:'stream',v:2,parties:1,disc:1,festival:1}))
+      await click(a,'games');await click(a,'shelf-dining');await click(a,'info-milk');await click(a,'party-ask-milk')
+      await wait(a,'f?.lobby?.party?.phase==="offer"')
+      await openRoom(b);await click(b,'public')
+      await button(b,'quick').waitFor({timeout:4000})
+      assert.equal(await b.locator('button.wl-post').count(),2)
+      assert.match(await b.locator('button.wl-post').first().innerText(),/送华农酸奶/)
+      await shot(b,'23-hall-pick')
+      await click(b,'filters');await click(b,'filter-parcel')
+      assert.equal(await b.locator('button.wl-post').count(),1)
+      assert.match(await b.locator('button.wl-post').innerText(),/送华农酸奶/)
+      assert.equal(await button(b,'quick').count(),0)
+      await shot(b,'23-dining')
+      await click(b,'filters');await click(b,'filter-all')
+      await click(b,'quick')
+      await wait(b,'f?.actors.length===2 && f?.lobby?.party?.kind==="milk"')
+      await shot(b,'24-visitor')
+      await click(b,'room-info')
+      await b.waitForFunction(()=>document.querySelector('#wl-state')?.textContent.includes('公开 · 饭点'))
+      assert.equal(await button(b,'games').getAttribute('aria-label'),'查看邀请')
+      await click(b,'crew');await click(b,'back')
+      await click(b,'games');await click(b,'room-info')
+      await click(b,'leave');await click(b,'stay')
+      await wait(a,'f?.lobby?.party?.players.length===1 && f.actors.length===2')
+      await leave(b)
+      await wait(a,'f?.actors.length===1')
+      await click(a,'party-drop');await wait(a,'!f?.lobby?.party')
+      await openRoom(a)
+      await button(a,'leave').waitFor({timeout:4100})
+      await a.waitForFunction(()=>document.querySelector('#wl-state')?.textContent.includes('公开 · 足球'))
+    }finally{
+      if(guest.readyState===1)guest.send(JSON.stringify({type:'bye'}))
+      guest.close()
+    }
+  }
+  await leave(a)
   assert.equal((await state(a)).state,'offline')
  }else{
  await click(a,'create')

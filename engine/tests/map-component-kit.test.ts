@@ -6,6 +6,8 @@ import {join} from 'node:path'
 import {tmpdir} from 'node:os'
 import {compile,hash} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
+import {gunzipSync} from 'node:zlib'
+import {Model} from '../scripts/inspection/library/glb'
 import {catalog} from '../scripts/inspection/library/catalog'
 import {selection,candidates,partsFor,writeSelection} from '../scripts/inspection/library/components'
 import recipes from '../scripts/inspection/library/components.json'
@@ -67,4 +69,25 @@ test('Component book / export both layers of one chair, never the nearby seats o
     }
     assert.throws(()=>writeSelection(out,recipes,['xy-tree']),/EEXIST/)
   }finally{rmSync(root,{recursive:true,force:true})}
+})
+
+
+test('Component book / exported facade keeps its linear material and individual UV transforms',()=>{
+  const model=new Model(gunzipSync(readFileSync('public/models/hs053.glb.gz')))
+  const part=model.occurrences().find(n=>n.node==='hs053.part-2')!
+  const iso=model.isolate(part.mesh,true)
+  const local=new Model(iso.exportGLB([{name:part.node}],{source:'hs053'}))
+  assert.deepEqual(local.isolate(0).signature,iso.signature)
+  for(const ext of ['KHR_texture_transform','KHR_materials_ior','KHR_materials_specular'])
+    assert.ok(local.g.extensionsUsed!.includes(ext))
+  const material=local.g.materials![0]
+  const ext=material.extensions as {KHR_materials_ior:{ior:number}}
+  const slot=material.normalTexture as {extensions:{KHR_texture_transform:{scale:number[]}}}
+  assert.deepEqual(slot.extensions.KHR_texture_transform.scale,[Math.fround(.35),Math.fround(.35)])
+  const ior=ext.KHR_materials_ior.ior
+  ext.KHR_materials_ior.ior=.9
+  assert.throws(()=>local.isolate(0),/library-material-factor/)
+  ext.KHR_materials_ior.ior=ior
+  slot.extensions.KHR_texture_transform.scale=[1,2,3]
+  assert.throws(()=>local.isolate(0),/library-texture-transform/)
 })

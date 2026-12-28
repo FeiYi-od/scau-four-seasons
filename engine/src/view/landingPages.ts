@@ -31,6 +31,9 @@ export class LandingPages{
     return this.status
   }
   has(path:string){return this.status==='ready'&&this.data.has(path)}
+  // A shared payload can serve several landing cells. Unlike the native
+  // page it is never mutated by the caller and stays until release().
+  shared(path:string){return this.has(path)?this.data.get(path):undefined}
   take(path:string){
     if(!this.has(path))return
     const bytes=this.data.get(path)

@@ -19,16 +19,17 @@ function atSite(data:SurfaceData,x:number,z:number){
 /** Match the same triangular support field used by a planted trunk and
  * the player's feet. Keep original banks, road decks, cutouts, water and
  * authored elevated beds. No mutation of the survey or collision table. */
-export function soilHeight(data:SurfaceData,x:number,z:number){
+export function soilHeight(data:SurfaceData,x:number,z:number,without?:ReadonlyMap<number,number>){
   if(!data.inBounds(x,z,.01)||atSite(data,x,z))return
   const h=data.shape,i=Math.floor((x-h.x)/h.step),j=Math.floor((z-h.z)/h.step)
   if(data.omitted(j*(data.cols-1)+i)||data.isWet(x,z)||data.roads?.bridge(x,z)||data.roads?.nearDeck(x,z))return
-  return data.height(x,z)
+  return data.height(x,z,data.grid,without)
 }
 export function earth(data:SurfaceData,x:number,y:number,z:number){
-  const ground=soilHeight(data,x,z)
-  if(ground===undefined||Math.abs(ground-y)>2.4)return
-  return ground
+  // The later entrance pass addresses the post-drape face ordinals.
+  // Never let its support changes re-triangulate this earlier tape.
+  const h=soilHeight(data,x,z,data.layers?.relief?.entries?.heights)
+  if(h!==undefined&&Math.abs(h-y)<=2.4)return h
 }
 
 // A packed Int16 triple fits exactly in an integer Number (48 bits).
@@ -98,6 +99,44 @@ function fitInterior(data:SurfaceData,p:Int16Array,ink:Uint8Array,x:number,y:num
   return valid
 }
 
+// The pre-fit drape consumes the planting layout from the first bake.
+// A later stair transplant may cross a tile and would otherwise change
+// both the number and order of triangles in the source tape. Cache only
+// the affected cells. Rendering, collision and tools use the live forest.
+type PriorRoots={cells:Map<number,number[]>;roots:Map<number,number[]>}
+const priorRoots=new WeakMap<SurfaceData,PriorRoots>()
+function sourceRoots(data:SurfaceData){
+  const cached=priorRoots.get(data)
+  if(cached)return cached
+  const edits=new Map<number,readonly number[]>()
+  for(const row of data.layers?.relief?.spec?.entries?.trees??[])edits.set(row.tree,row.before)
+  // New building packets can relocate an existing tree after its trunk
+  // was used to triangulate the road verge. Replay only that earlier
+  // split with its survey position. Never create a second live tree.
+  for(const site of data.layers?.cuts?.sites??[])if(site.retainRootSplits)
+    for(const [i,x,y,z] of site.trees!)edits.set(i,[x,y,z])
+  const cells=new Map<number,number[]>(),roots=new Map<number,number[]>()
+  const cell=(k:number)=>{
+    if(!cells.has(k))cells.set(k,data.forest.get(k)?.slice()??[])
+    return cells.get(k)!
+  }
+  for(const [tree,before] of edits){
+    const i=tree*6,p=before.map(cm=>Math.fround(cm*.01)),old=data.cell(p[0],p[2])
+    const next=data.cell(data.trees[i],data.trees[i+2])
+    roots.set(i,p)
+    if(old===next)continue
+    const src=cell(next)
+    const id=src.indexOf(i)
+    if(id<0)throw Error('Stale entry tree index')
+    src.splice(id,1)
+    cell(old).push(i)
+  }
+  for(const ids of cells.values())ids.sort((a,b)=>a-b)
+  const index={cells,roots}
+  priorRoots.set(data,index)
+  return index
+}
+
 // The stream reserves a fixed upper bound before any asynchronous work.
 export const allowance=(n:number)=>2*Math.floor(n/48)
 
@@ -107,6 +146,7 @@ export const allowance=(n:number)=>2*Math.floor(n/48)
  * so neighbouring pages can stream independently. */
 export function drape(data:SurfaceData,p:Int16Array,ink:Uint8Array,x:number,y:number,z:number,step:number,limit:number,covered?:readonly number[]){
   const tile=data.shape.tile,trees=data.trees,extra:number[]=[],colour:number[]=[],parents:number[]=[]
+  const prior=sourceRoots(data)
   const valid=fitInterior(data,p,ink,x,y,z,step,covered)
   for(let k=0,i=3;k<p.length&&extra.length+18<=limit*9;k+=9,i+=12){
     if(!valid[k/9])continue
@@ -118,15 +158,15 @@ export function drape(data:SurfaceData,p:Int16Array,ink:Uint8Array,x:number,y:nu
     const zs=Math.floor(Math.min(z0,z1,z2)/tile),ze=Math.floor(Math.max(z0,z1,z2)/tile)
     if(xe-xs>2||ze-zs>2)continue
     placed:for(let ti=xs;ti<=xe;ti++)for(let tj=zs;tj<=ze;tj++){
-      const ids=data.forest.get(ti*65536+tj)
+      const ids=prior?.cells.get(ti*65536+tj)??data.forest.get(ti*65536+tj)
       if(!ids)continue
       for(const j of ids){
-        const a=trees[j],b=trees[j+2],dx=a-x0,dz=b-z0
+        const pt=prior?.roots.get(j),a=pt?.[0]??trees[j],b=pt?.[2]??trees[j+2],dx=a-x0,dz=b-z0
         const m=(dx*s-dz*r)/det,h=(u*dz-v*dx)/det
         if(Math.min(m,h,1-m-h)<.005)continue
         const old=y+step*(p[k+1]*(1-m-h)+p[k+4]*m+p[k+7]*h)
         const ground=earth(data,a,old,b)
-        if(ground===undefined||Math.abs(ground-trees[j+1])>.05)continue
+        if(ground===undefined||Math.abs(ground-(pt?.[1]??trees[j+1]))>.05)continue
         const dy=Math.abs(ground-old)
         if(dy<.018||dy>.48)continue
         const px=Math.round((a-x)/step),py=Math.round((ground-y-.005)/step),pz=Math.round((b-z)/step)

@@ -4,9 +4,9 @@ import {esc} from './icons'
 import {medallion,rankName,type Rank} from './stampArt'
 
 type Mode='all'|'special'|'silent'
-const modes=['all','special','silent'] as const
+const modes=['auto','all','special','silent'] as const
 const setting='wushan.footprints.alerts.1'
-export const modeName={all:'全部提醒',special:'仅稀有与隐藏',silent:'静默收藏'}
+export const modeName={auto:'跟随界面',all:'全部提醒',special:'仅稀有与隐藏',silent:'静默收藏'}
 const priority=(item:Milestone)=>item.rarity==='legendary'?3:item.rarity==='rare'?2:item.secret?1:0
 
 /** A receipt is stored immediately. Its presentation can wait for an unoccupied
@@ -15,23 +15,40 @@ export class StampNotice{
   private backlog:{item:Milestone;others:number}[]=[]
   private live?:{item:Milestone;others:number;until:number;left?:number}
   private gap=0
-  private mode:Mode='all'
-  get preference(){return this.mode}
+  private choice:Mode|'auto'='auto'
+  private fresh=0
+  get preference(){return this.choice}
+  private get mode():Mode{return this.choice==='auto'?this.guided?'all':'silent':this.choice}
+  get quiet(){return this.mode==='silent'}
+  get unread(){return this.fresh}
+  acknowledge(){this.fresh=0}
   get busy(){return !!this.live||!!this.backlog.length}
-  constructor(private node:HTMLElement,private chime:(rank:Rank)=>void){
+  constructor(private node:HTMLElement,private chime:(rank:Rank)=>void,private guided=true){
     try{
       const saved=localStorage.getItem(setting)
-      this.mode=modes.find(m=>m===saved)??'all'
+      this.choice=modes.find(m=>m===saved)??'auto'
     }catch{/* Private browsing still allows a session choice. */}
   }
+  follow(guided:boolean){
+    this.guided=guided
+    if(this.choice!=='auto'||guided)return
+    // A switch to immersion retires a visible toast immediately. Never
+    // replay a collection of old celebrations after returning to full HUD.
+    for(const row of this.backlog)this.fresh+=row.others+1
+    this.backlog=[]
+    if(this.live)this.clear()
+  }
   cycle(){
-    this.mode=modes[(modes.indexOf(this.mode)+1)%modes.length]
-    try{localStorage.setItem(setting,this.mode)}catch{/* session only */}
+    this.choice=modes[(modes.indexOf(this.choice)+1)%modes.length]
+    try{localStorage.setItem(setting,this.choice)}catch{/* session only */}
     this.backlog=this.backlog.filter(a=>this.wanted(a.item))
     if(this.live&&!this.wanted(this.live.item))this.clear()
   }
   private wanted(item:Milestone){return this.mode==='all'||this.mode==='special'&&priority(item)>0}
   push(rows:readonly Milestone[]){
+    // Old explicit preferences still win. Only the implicit immersive
+    // presentation collects a count on the phone instead of a pop-up.
+    if(this.choice==='auto'&&!this.guided){this.fresh+=rows.length;return}
     for(const item of rows){
       if(!this.wanted(item))continue
       // Imported packs can all listen to the same fact. Keep the celebration

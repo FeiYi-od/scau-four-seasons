@@ -46,6 +46,21 @@ def inspect(capture, atlas, engine, frame, grid, delta, excluded, faces):
         end += size
     if end != len(mesh):
         raise ValueError("shore geometry truncated")
+    buried = {}
+    if (capture / "buried-soil.json").exists():
+        source = read(capture / "buried-soil.json")
+        ref, = [r for r in atlas["layers"] if r["path"] == "campus/sitefit.bin.gz"]
+        if source["layer"] != ref or sha(engine / "public" / ref["path"]) != ref["sha256"]:
+            raise ValueError("retired bank belongs to another placement")
+        raw = gzip.decompress((engine / "public" / ref["path"]).read_bytes())
+        table = json.loads(raw[4:4 + int.from_bytes(raw[:4], "little")])["fit"]["display"]
+        removals = {(r["page"], r["chunk"], r["fragment"]): r["omit"] for r in table if r.get("omit")}
+        for pg, slot, first, face, ink, xyz in source["buried"]:
+            key = (pg, slot, first)
+            if (ink not in SOIL or (*key, face) in buried or
+                    not any(a <= face < a + n for a, n in removals.get(key, []))):
+                raise ValueError("unowned or repeated buried face")
+            buried[*key, face] = np.asarray(xyz, float).reshape(1, 3, 3)
     protected = reservations()
     out = {}
     step = frame["cell"]
@@ -77,14 +92,20 @@ def inspect(capture, atlas, engine, frame, grid, delta, excluded, faces):
             a, b = pieces[page, chunk, first]
             part = mesh[a:b]
             eligible = part[(part["face"] == face) & np.isin(part["ink"][:, 3], SOIL)]
-            _, level = hit(eligible["p"].astype(float)[:, :, (0, 2, 1)], x, z)
+            source = eligible["p"].astype(float)
+            retired = buried.get((page, chunk, first, face))
+            if retired is not None:
+                if len(source):
+                    raise ValueError("the retired bank is still drawn")
+                source = retired
+            _, level = hit(source[:, :, (0, 2, 1)], x, z)
             if len(level) != 1:
                 raise ValueError("missing or ambiguous bank witness")
             prior = approved_height(*road[k], int(grid[i, j]), float(level[0]))
             out[k] = {
                 "xz": [x, z],
                 "soil": [page, chunk, first, face],
-                "visibleM": round(float(level[0]), 5),
+                ("visibleM" if retired is None else "retiredM"): round(float(level[0]), 5),
                 "priorCM": prior,
                 "roadCM": road[k][1],
             }

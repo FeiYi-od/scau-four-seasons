@@ -10,7 +10,7 @@ export function simulationKey(def:WorldDef){
     ({view,name,plot,seat,court,...rest})=>({
     // Art-only screen placement, lettering and conversation must not
     // invalidate a player's save. Match rules and physics still do.
-    ...rest,...rest.pitch&&{pitch:{...rest.pitch,talk:undefined,board:undefined,teams:undefined}},...(rest.anchor?{anchor:{...rest.anchor,aliases:undefined,plan:undefined}}:{}),...(seat?{seat:seat.slots.map(({source,...slot})=>slot)}:{})
+    ...rest,...rest.pitch&&{pitch:{...rest.pitch,talk:undefined,board:undefined,teams:undefined}},...(rest.anchor?{anchor:{...rest.anchor,aliases:undefined,plan:undefined,shortLabel:undefined}}:{}),...(seat?{seat:seat.slots.map(({source,...slot})=>slot)}:{})
   }))
   const actions=def.actions.map(({title,description,icon,steps,...rest})=>({
     ...rest,steps:steps?.map(({label,...goal})=>goal)

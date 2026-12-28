@@ -4,6 +4,7 @@ import {execFileSync} from 'node:child_process'
 import {createHash} from 'node:crypto'
 import {readFileSync,realpathSync} from 'node:fs'
 import {join} from 'node:path'
+import {fileURLToPath} from 'node:url'
 import {assetId,artFiles} from '../../art/inventory.mjs'
 
 const base='src/districts'
@@ -16,6 +17,12 @@ const coverNames={
   'yanshan/hospital':'west.jpg','yanshan/tianhe_archives':'front.jpg'
 }
 const hash=body=>createHash('sha256').update(body).digest('hex')
+const packedBuilding=/^src\/districts\/[\w-]+\/buildings\/[A-Z]{2}-\d{3}\.glb\.xz$/
+function glbReceipt(bytes){
+  const script=fileURLToPath(new URL('./glb_digest.py',import.meta.url))
+  const python=process.platform==='win32'?'python':'python3'
+  return JSON.parse(execFileSync(python,['-IB',script],{input:bytes,timeout:15000,maxBuffer:8192}))
+}
 const text=s=>typeof s==='string'?s.trim().slice(0,180):''
 const cmp=(a,b)=>a<b?-1:a>b?1:0
 
@@ -66,7 +73,7 @@ export function districtSources(checkout,catalogue){
 export function indexDistricts(root,tracked,catalogue){
   const guard=artFiles(root)
   const inputs=[...new Set(tracked)].filter(p=>p.startsWith(base+'/')&&!/[\x00-\x1f\\]/.test(p)
-    &&/\.(?:md|txt|py|json(?:\.gz)?|jpg|jpeg|png|webp|html|c?js|ps1|glb|blend)$/i.test(p)
+    &&(/\.(?:md|txt|py|json(?:\.gz)?|jpg|jpeg|png|webp|html|c?js|ps1|glb|blend)$/i.test(p)||packedBuilding.test(p))
     &&guard.regular(p)).sort(cmp)
   const read=p=>readFileSync(join(root,p))
   if(!inputs.includes(base+'/regions.json'))throw Error('Missing tracked src/districts/regions.json')
@@ -81,6 +88,7 @@ export function indexDistricts(root,tracked,catalogue){
     const group=groups.get(dir)
     const bytes=read(path),sha256=hash(bytes)
     const file={path,id:assetId(path),bytes:bytes.length,sha256}
+    if(packedBuilding.test(path))file.unpacked=glbReceipt(bytes)
     group.files.push(file)
     byPath.set(path,{group,file})
     if(!digests.has(sha256))digests.set(sha256,[])
@@ -127,6 +135,31 @@ export function indexDistricts(root,tracked,catalogue){
       sourceHash:entry.sha256,...record,parts:parts.map(f=>f.path),...(changed.length?{changed}:{})
     })
   }
+  // Keep the tracked file hash intact. Some drawings sign an unwrapped GLB
+  // or a complete ordered input set, never the compressed file or entry alone.
+  function directLink({file,group},row,page,attach){
+    const path=file.path
+    const name=path.slice(path.lastIndexOf('/')+1)
+    const dir=path.slice(0,-name.length)
+    const manifest=dir+'assembly-inputs.json'
+    const record=byPath.has(manifest)?JSON.parse(read(manifest)):null
+    let digest=file.sha256,proof
+    if(file.unpacked){
+      digest=file.unpacked.sha256
+      proof={basis:'glb'}
+    }else if(record?.entry===name){
+      const files=record.ordered
+      if(record.schema!==1||!Array.isArray(files)||!files.includes(name)||files.length!==new Set(files).size||
+          !files.every(f=>typeof f==='string'&&/^[\w-]+\.(?:py|json(?:\.gz)?)$/.test(f)))
+        throw Error('Invalid assembly inputs '+manifest)
+      const inputs=files.map(f=>dir+f)
+      const missing=inputs.filter(p=>!byPath.has(p))
+      proof={basis:'ordered',inputs,manifest,...(missing.length?{changed:missing}:{})}
+      digest=missing.length?null:hash(JSON.stringify(files.map(f=>[f,byPath.get(dir+f).file.sha256])))
+    }
+    const installed=!proof||row.files?.some(f=>f.path.startsWith('public/models/')&&f.sha256===page.model)
+    attach(group,path,installed&&digest===page.sha256?'sha256':'revision',proof)
+  }
   const bound=new Map()
   const rank={site:0,revision:1,export:2,sha256:3}
   for(const row of catalogue.rows){
@@ -147,7 +180,7 @@ export function indexDistricts(root,tracked,catalogue){
         group.matches.push(record)
       }
       exportMatch(row,page,attach)
-      if(direct&&page.sha256)attach(direct.group,declared,direct.file.sha256===page.sha256?'sha256':'revision')
+      if(direct&&page.sha256)directLink(direct,row,page,attach)
       else if(match&&!declared.startsWith(base+'/'))attach(match.group,match.path,'sha256')
       for(const group of groups.values()){
         const source=group.sites.find(s=>s.id===page.site)

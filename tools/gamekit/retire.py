@@ -18,16 +18,18 @@ from runtime import GAME, GameIndex, Release, regular
 # Identities are a narrower set than all the files copied to the public site.
 # In particular, do not infer expiry from an extension, a timestamp or a directory.
 MANAGED = re.compile(
-    r"engine\.[a-f0-9]{12}\.js|maps/campus\.[a-f0-9]{12}\.[a-f0-9]{12}\.json"
+    r"engine\.[a-f0-9]{12}\.js|maps/campus\.[a-f0-9]{12}\.[a-f0-9]{12}\.json(?:\.gz)?"
     r"|motion/[A-Za-z0-9_.-]+\.[a-f0-9]{12}\.gz"
     r"|models/lights\.[a-f0-9]{16}\.bin\.gz"
     r"|models/[\w.-]+\.[a-f0-9]{12}\.(?:bin|gz)"
     r"|campus/[\w.-]+\.[a-f0-9]{12,16}\.(?:bin\.)?gz"
     r"|campus/pages/[a-f0-9]{16}\.gz|campus/flight/[a-f0-9]{16}\.bin\.gz"
     r"|campus/art/[\w.-]+\.[a-f0-9]{12}\.gz"
+    r"|campus/parts/[a-z0-9][a-z0-9_-]*\.bin\.[a-f0-9]{12}\.gz"
     r"|arrival/[\w-]+\.[a-f0-9]{12}\.webp"
     r"|(?:explore|art/preview|art/components)/[a-f0-9]{24}\.(?:webp|jpg)", re.ASCII)
 GRACE = 24 * 60 * 60
+ENGINE = re.compile(r"engine\.[a-f0-9]{12}\.js")
 ENTRIES = ("play.html", "explore.html", "art/index.html", "art/components/index.html")
 LINKS = re.compile(rb"[A-Za-z0-9_.-]+\.(?:js|json|gz|bin|webp|jpg)\b")
 
@@ -118,13 +120,16 @@ def other_links(root, paths, candidates):
     return linked
 
 
-def plan(root, pinned, now, *, engines_only=False):
+def plan(root, pinned, now, *, engines_only=False, play_only=False, latest_engine=False):
+    if sum((engines_only, play_only, latest_engine)) > 1:
+        raise ValueError("一次只选一种清理范围")
     head = clean_head(root)
     paths = inventory(root)
     live = Release(root)
     live.verify()
     protected = set(live.files)
     advertised, known, retained = {}, {}, {}
+    archived = set()
 
     def protect(refs):
         if not refs:
@@ -138,8 +143,25 @@ def plan(root, pinned, now, *, engines_only=False):
         if entry not in paths:
             continue
         keep, seen, versions = collect(history(root, entry), now)
+        # A previous client may live only at the exact Pages commit that
+        # advertised it. Verify that copy before retiring it, and again on
+        # subsequent audits. Never relax live, pinned or non-script checks.
+        if entry == "play.html":
+            for name, (digest, rev) in seen.items():
+                if not ENGINE.fullmatch(name) or name in protected:
+                    continue
+                if (latest_engine and name in paths) or (name in keep and name not in paths):
+                    if hashlib.sha256(git(root, "show", rev + ":" + name)).hexdigest() != digest:
+                        raise ValueError("历史版本无法原样恢复 " + name)
+                    keep.pop(name, None)
+                    archived.add(name)
         protect(keep)
-        known.update(seen)
+        # All four entries still protect shared files. A gameplay release
+        # may only retire paths proven to come from the play manifest.
+        if not play_only or entry == "play.html":
+            known.update(seen)
+        else:
+            protected.update(seen.keys() & paths.keys())
         retained[entry] = versions
     for rev in sorted(set(pinned)):
         if not re.fullmatch("[0-9a-f]{40}", rev):
@@ -151,16 +173,19 @@ def plan(root, pinned, now, *, engines_only=False):
                 protect(references(entry, html, lambda name: git(root, "show", rev + ":" + name)))
     protected.update(advertised)
     if not protected.issubset(paths):
-        raise ValueError("保留版本已缺件，暂停清理 " + str(sorted(protected - paths)[:3]))
+        raise ValueError("保留版本已缺件，暂停清理 " + str(sorted(protected - paths.keys())[:3]))
     for name, expected in advertised.items():
         if not hashlib.sha256(regular(root, name).read_bytes()).hexdigest().startswith(expected):
             raise ValueError("保留版本签名不符 " + name)
     candidates = (known.keys() & paths.keys()) - protected
     # Files outside a scoped review are still live link sources, even if
     # they would themselves have been eligible in a full review.
-    if engines_only:
-        candidates = {p for p in candidates if re.fullmatch(r"engine\.[a-f0-9]{12}\.js", p)}
-    linked = other_links(root, paths, candidates)
+    if engines_only or latest_engine:
+        candidates = {p for p in candidates if ENGINE.fullmatch(p)}
+    missing = archived - paths.keys()
+    linked = other_links(root, paths, candidates | missing)
+    if missing & linked:
+        raise ValueError("仍有公开入口指向已归档的脚本")
     remove = []
     for name in sorted(candidates - linked):
         expected, rev = known[name]
@@ -170,7 +195,8 @@ def plan(root, pinned, now, *, engines_only=False):
         remove.append(dict(path=name, bytes=paths[name], sha256=digest, lastSeen=rev))
     if clean_head(root) != head:
         raise ValueError("分析期间 Pages 发生变化")
-    return dict(schema=1, head=head, live=live.game, graceSeconds=GRACE, pinned=sorted(set(pinned)),
+    scope = "latest-engine" if latest_engine else "play" if play_only else "engines" if engines_only else "all"
+    return dict(schema=1, scope=scope, head=head, live=live.game, graceSeconds=GRACE, pinned=sorted(set(pinned)),
                 retained=retained, linked=sorted(linked), total=sum(paths.values()), remove=remove)
 
 
@@ -193,7 +219,11 @@ def stage(root, report, current):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--pages", required=True, type=Path)
-    parser.add_argument("--engines-only", action="store_true", help="仅复核已过期的引擎脚本，其余文件都保留")
+    scope = parser.add_mutually_exclusive_group()
+    scope.add_argument("--engines-only", action="store_true", help="仅复核已过期的引擎脚本，其余文件都保留")
+    scope.add_argument("--latest-engine", action="store_true",
+                       help="换版且旧网页缓存过期后，只下架已在历史提交核过的旧引擎脚本，保留固定版本和公开引用")
+    scope.add_argument("--play-only", action="store_true", help="仅复核游戏入口曾引用的过期资源，保留出发点和图册资源")
     parser.add_argument("--keep", action="append", default=[], help="另保留一个固定 Pages 提交，可重复")
     action = parser.add_mutually_exclusive_group()
     action.add_argument("--plan", type=Path, help="在工作树外新建 JSON 清单")
@@ -202,7 +232,8 @@ def main():
     try:
         root = args.pages.resolve(strict=True)
         pinned = [json.loads((GAME / "runtime.lock.json").read_bytes())["commit"], *args.keep]
-        current = plan(root, pinned, time.time(), engines_only=args.engines_only)
+        current = plan(root, pinned, time.time(), engines_only=args.engines_only, play_only=args.play_only,
+                       latest_engine=args.latest_engine)
         if args.plan:
             if args.plan.resolve().is_relative_to(root):
                 raise ValueError("请将清单放在 Pages 目录外")

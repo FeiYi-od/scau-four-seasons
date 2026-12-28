@@ -32,14 +32,16 @@ export function padRow(cells:readonly Cell[],index:number,down:boolean,column=ce
   return best
 }
 
-function cell(button:HTMLButtonElement):Cell{
+type Control=HTMLButtonElement|HTMLAnchorElement
+
+function cell(button:Control):Cell{
   const r=screenBox(button),nav=button.closest('nav')
   return {top:r.top,bottom:r.bottom,x:r.left+r.width/2,rail:!!nav&&getComputedStyle(nav).position==='sticky'}
 }
 
 /** The right stick scrolls independently from focus. A first confirmation
  * on a covered or off-screen button should only reveal the selection. */
-export function confirmPad(button:HTMLButtonElement){
+export function confirmPad(button:Control){
   const r=button.getBoundingClientRect()
   const hit=button.ownerDocument.elementFromPoint(r.left+r.width/2,r.top+r.height/2)
   if(button.contains(hit))button.click()
@@ -51,7 +53,7 @@ export function confirmPad(button:HTMLButtonElement){
 export class PadMenu{
   private direction=''
   private repeatAt=0
-  private current?:HTMLButtonElement
+  private current?:Control
   private scope=''
   private launcher?:string
   private column?:number
@@ -76,8 +78,8 @@ export class PadMenu{
       const scroll=root.querySelector<HTMLElement>('.fleet-results,#place-list')??root.querySelector<HTMLElement>('.phone-body')
       if(scroll)scroll.scrollTop+=p.right.y*650*dt
     }
-    if(!step&&!p.hit('a')&&same&&this.current&&!this.current.disabled&&this.current===document.activeElement&&root.contains(this.current))return
-    const buttons=[...root.querySelectorAll<HTMLButtonElement>('button:enabled:not(.map-surface)')]
+    if(!step&&!p.hit('a')&&same&&this.current&&!this.current.matches(':disabled')&&this.current===document.activeElement&&root.contains(this.current))return
+    const buttons=[...root.querySelectorAll<Control>('button:enabled:not(.map-surface),.phone-body a[href]')]
       .filter(b=>!b.closest('[hidden],[inert],[aria-disabled=true]')&&b.getClientRects().length)
     if(!buttons.length)return
     const focused=buttons.find(b=>b===document.activeElement)
@@ -96,10 +98,15 @@ export class PadMenu{
       const body=origin.closest('.phone-body')
       if(!vertical)this.column=undefined
       else if(origin.closest('.launcher-grid,.launch-dock')){
-        // The four-column launcher wraps from the dock to the first row.
+        // The dock starts its own row. A partially filled last row must
+        // not shift the dock by one to three columns after an install.
         const apps=buttons.filter(b=>b.closest('.launcher-grid,.launch-dock'))
-        const column=apps.indexOf(origin)+(forward?4:-4)
-        target=apps[column]??(forward?apps[column%4]:buttons[buttons.indexOf(apps[0])-1])??target
+        const cells=apps.map(cell),at=apps.indexOf(origin)
+        this.column??=cells[at].x
+        const next=padRow(cells,at,forward,this.column)
+        const wrap=forward?apps[at-apps.findIndex(b=>b.closest('.launch-dock'))]:buttons[buttons.indexOf(apps[0])-1]
+        target=apps[next]??wrap??target
+        if(next<0)this.column=undefined
       }else if(body){
         const options=buttons.filter(b=>body.contains(b))
         const cells=options.map(cell),at=options.indexOf(origin)

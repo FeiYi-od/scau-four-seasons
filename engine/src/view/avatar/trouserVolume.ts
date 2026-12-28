@@ -78,6 +78,10 @@ function thighRoot(mesh:SkinnedMesh,side:Side){
   return delta
 }
 
+// Two hip and two knee channels on a playable campus body. Imported
+// garments without knee correction only use the hip pair.
+export const trouserMorphCount=4
+
 function attach(mesh:SkinnedMesh,depth:number){
   const g=mesh.geometry,previous=mesh.morphTargetInfluences
   const positions=(g.morphAttributes.position??=[]),normals=g.morphAttributes.normal

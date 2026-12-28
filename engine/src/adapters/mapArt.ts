@@ -6,7 +6,7 @@ import {join} from 'node:path'
 import {z} from 'zod'
 import {lightingPlan} from '../../scripts/lighting/schedule'
 import {assetId,mapDocuments} from '../../scripts/art/inventory.mjs'
-import {roadParcels} from '../view/roads'
+import {gateJointParcels,roadParcels} from '../view/roads'
 import gate from '../view/gateApron.json'
 import {sourcePages} from '../../scripts/inspection/library/catalog'
 import {modelRegions} from '../../scripts/campus/model-regions'
@@ -29,6 +29,7 @@ import apertureData from './apertures.json'
 import type {WindowBook} from '../view/surfaceWindows'
 import floors from './surfaceDecks.json'
 import commons from './commonsDecks.json'
+import streetDecks from './streetDecks.json'
 import arena from './arenaInstances.json'
 
 const category=z.enum(['model','tree','cover','finish','apron','road','atlas','flight'])
@@ -79,6 +80,9 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
   const registry=sourcePages(root,docs,true)
   const regions=campus?modelRegions(d,root)??[]:[]
   const decks:Record<string,typeof floors.archives>=campus?{...floors,...commons}:{}
+  const roads:Record<string,typeof floors.archives>=campus?streetDecks:{}
+  const roadPath='src/adapters/streetDecks.json'
+  const asphalt=kit.streets.asphalt
   const exhibitsPath='src/adapters/exhibits.json'
   const show:Record<string,Exhibit>=campus?exhibits:{}
   const apertures:WindowBook=campus?apertureData:{}
@@ -154,6 +158,23 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
         track(id,asset,'faces',n*repeat);used.add(id)
       }
     }
+    // A source mesh can have both a surveyed commons layer and additional
+    // nodes in the street survey. Keep the base material record for editors.
+    const extra=roads[asset]
+    if(extra&&(extra.sha256!==model.sha256||extra.parts.some(p=>
+      deck?.parts.some(d=>d.name===p.name)||p.runs.some(r=>r[2]!==asphalt.deck))))stale(roadPath,asset)
+    const streetParts=[deck,extra].flatMap((b,i)=>b&&b.sha256===model.sha256?b.parts.flatMap(p=>{
+      const faces=p.runs.reduce((n,[,count,slot,,repeat=1])=>n+(slot===asphalt.deck?count*repeat:0),0)
+      return faces?[{node:p.name,sourceFaces:faces,definition:i?roadPath:deckPath(asset),
+        recipe:'scripts/inspection/sitefit/'+(i?'street_decks':'commons')+'.py'}]:[]
+    }):[])
+    const street=streetParts.length?{finish:asphalt.id,sourceParts:streetParts,sha256:model.sha256,
+      adjustments:s?.layers?.relief?.spec.graded?.filter(q=>q.asset===asset&&q.asphalt).map(q=>({
+        node:q.part,regradedVertices:q.asphalt!.length}))}:undefined
+    if(street){
+      track(asphalt.id,asset,'faces',streetParts.reduce((n,p)=>n+p.sourceFaces,0))
+      used.add(asphalt.id)
+    }
     const circuit='content/lighting/'+asset+'.json'
     let illumination
     if(existsSync(join(root,circuit))){
@@ -195,7 +216,7 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
     const region=regions.find(r=>r.asset===asset)
     rows.push({kind:'model',id:'model.'+asset,name:hosts[0].name??asset,hosts:hosts.map(e=>e.id),
       assets:[asset],uses:hosts.map(e=>({id:e.id,count:model.instances,unit:'instances'})),files,
-      detail:{origin,sourcePages:ref,illumination,exhibition,
+      detail:{origin,sourcePages:ref,illumination,exhibition,street,
         facade:shell?{definition:aperturePath,recipe:'scripts/inspection/sitefit/apertures.py',faces:windowFaces}:undefined,
         surfaceFaces:deck?surfaceFaces:undefined,definition:deck?deckPath(asset):undefined,
         recipe:builders[asset]??(deck?'scripts/inspection/sitefit/'+(Object.hasOwn(commons,asset)?'commons':'decks')+'.py':undefined),blend:asset==='arena'&&arena.modelSha256===model.sha256?
@@ -208,6 +229,7 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
   for(const asset of Object.keys(show))if(!known.has(asset))stale(exhibitsPath,asset)
   for(const asset of Object.keys(apertures))if(!known.has(asset))stale(aperturePath,asset)
   for(const asset of Object.keys(decks))if(!known.has(asset))stale(deckPath(asset),asset)
+  for(const asset of Object.keys(roads))if(!known.has(asset))stale(roadPath,asset)
   if(campus&&s){
     const trees=(code:number)=>kit.trees[family(code)].id
     for(const ids of s.forest.values())for(const i of ids)track(trees(s.trees[i+5]),'surface.trunk','trees')
@@ -259,6 +281,11 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
         detail:{...r,definition,support,resources:[...items],recipe:'scripts/inspection/sitefit/'+path+'.py'}})
     }
     const fields:Record<string,[string,string[],string]>={
+      eastapproach:['紫荆桥东引道 · 南侧红砖人行道',['district.eastapproach.street'],'east_verges'],
+      'ts5-porch':['泰山 5 栋 · 南门草坪',['campus.plot.205502450','district.huijinggate'],'huijing_joints'],
+      'ts5-east':['泰山 5 栋 · 东梯铺砖与沥青',['campus.plot.205502450','district.huijinggate'],'huijing_joints'],
+      'huijing-square':['汇景北门 · 东门广场',['district.huijinggate'],'east_verges'],
+      'huijing-parking':['汇景北门 · 泰山一路停车场',['district.huijinggate'],'east_verges'],
       'xinghu-north':['星湖桥 · 北岸步道与沿湖路',['district.hsroads.bank','district.hsroads.lake','district.hsroads.arch'],'xinghu_shoulders'],
       'xinghu-south':['星湖桥 · 南岸步道与沿湖路',['district.hsroads.lake','district.hsroads.arch'],'xinghu_shoulders'],
       lake:['西园湖侧 · 台阶弯道',['district.hsroads.yard'],'lake_verge'],
@@ -275,13 +302,13 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
     addRoad('gate','校门 · 井盖与路面标线','scripts/campus/gate_apron.py',[],
       {definition:'src/view/gateApron.json'},gate.chunks.map(c=>c.page))
     for(const r of roadParcels){
-      const path='src/view/roadSurfaces.json'
+      const path=gateJointParcels.includes(r)?'src/view/grounds/huijingJoints.json':'src/view/roadSurfaces.json'
       if(r.geometry!==atlas.geometry.sha256||!s.roads?.meta.roads.some(w=>w[0]===r.way))stale(path,r.id)
       for(const [key,digest]of Object.entries(r.layers))if(!digest||live.get(key)!==digest)stale(path,r.id+' / '+key)
       const [name,hosts,tool]=fields[r.id]??[r.way,[],'project_roads']
       const n=(slot:number)=>r.chunks.reduce((n,c)=>n+(c.coats??[]).reduce((s,list)=>s+list.slice(1).filter(i=>i===slot).length,0),0)
       const materials:string[]=[]
-      for(const [id,count]of [['path.edge',n(2)],['path.stone',n(3)+r.chunks.reduce((s,c)=>s+(c.paving?.length??0),0)]] as const){
+      for(const [id,count]of [[asphalt.id,n(1)],['path.edge',n(2)],['path.stone',n(3)+r.chunks.reduce((s,c)=>s+(c.paving?.length??0),0)]] as const){
         if(count){track(id,'road.'+r.id,'faces',count);materials.push(id)}
       }
       addRoad(r.id,name,'scripts/inspection/sitefit/'+tool+'.py',hosts,
@@ -305,6 +332,7 @@ export function artDirectory(d:WorldDef,root='.',audit=false){
     for(const item of kit.trees)append('tree',item,'src/view/botany/forms.ts')
     for(const item of kit.groundcover)append('cover',item,'src/view/botany/understory.ts')
     for(const item of kit.finishes)append('finish',item,item.map?'src/view/sitePaint.ts':'src/view/campusMaterials.ts')
+    if(instanced.has(asphalt.id))append('finish',asphalt,'src/view/groundPaint.ts')
     if(instanced.has('exhibit.prints'))append('finish',{id:'exhibit.prints',name:'门厅印刷、木作与室内花盆'},'src/view/art/printshop.ts')
     if(instanced.has('lighting.practical'))append('finish',{id:'lighting.practical',name:'原模型灯具、顶灯与局部照明'},'scripts/lighting/practicals.ts')
     if(instanced.has('facade.authored'))append('finish',{id:'facade.authored',name:'建筑窗玻璃、外墙砖与马赛克'},'src/view/surfaceWindows.ts')

@@ -96,7 +96,9 @@ try{
     const round=index===0?'first':index===1?'repeat':'repeat-'+(index+1)
     if(index>0)await open()
     await measure(round+'-entry',async()=>{
-      await click('drill')
+      await click('games')
+      if(await page.locator('[data-wl=shelf-campus]:enabled:visible').count())await click('shelf-campus')
+      await click('court-ball');await click('drill')
       await page.waitForFunction(()=>{
         const r=window.wushan.room()
         return r.match&&r.frame?.game?.sport==='football'&&!document.querySelector('#view[aria-busy=true]')
@@ -106,7 +108,21 @@ try{
     if(round==='first'){
       if(process.env.QA_CAPTURE!=='0')await cleanShot(page,out+'/kickoff.png')
       await measure('kickoff',()=>page.waitForTimeout(3000))
+      // Reading the opening instruction never counts as taking a shot.
+      // Test both touch and H while the same 10 avatars stay on the pitch.
+      await page.waitForTimeout(4100)
+      const guide=page.locator('#wl-help')
+      const toggle=async open=>{
+        if(touch)await click('guide')
+        else await page.keyboard.press('h')
+        await guide.waitFor({state:open?'visible':'hidden',timeout:1800})
+        assert.equal(await page.locator('[data-wl=guide]').getAttribute('aria-expanded'),String(open))
+      }
+      assert.ok(await guide.isVisible(),'no reading timeout after 10s')
+      if(process.env.QA_CAPTURE!=='0')await cleanShot(page,out+'/reading.png')
+      await toggle(false);await toggle(true)
       assert.ok((await measure('play',run)).hits>0)
+      assert.ok(await guide.isVisible(),'manual help stays through a real kick and possession change')
       if(process.env.QA_CAPTURE!=='0')await cleanShot(page,out+'/play.png')
     }
     await click('quit');await click('quit-now')

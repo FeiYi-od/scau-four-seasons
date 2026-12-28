@@ -36,7 +36,10 @@ export class MouseLook{
     })
     canvas.addEventListener('pointerleave',()=>{this.previous=undefined})
   }
-  get locked(){return this.mode==='locked'&&document.pointerLockElement===this.canvas}
+  // The lock can already belong to the canvas when the browser is still
+  // queuing pointerlockchange. Accept relative input in that interval,
+  // but stop immediately on a modal or a manual release.
+  get locked(){return this.engaged&&document.pointerLockElement===this.canvas}
   get engaged(){return this.intent&&!this.suspended}
   private set(mode:typeof this.mode){
     window.clearTimeout(this.timer)
@@ -66,7 +69,7 @@ export class MouseLook{
   // Absolute positions are local to a single continuous visit to the canvas.
   follow(e:PointerEvent){
     if(e.pointerType!=='mouse'||!this.engaged)return false
-    if(this.mode==='locked')return true
+    if(this.locked||this.mode==='locked')return true
     if(this.mode==='request')return false
     if(e.target!==this.canvas){this.previous=undefined;return false}
     const old=this.previous

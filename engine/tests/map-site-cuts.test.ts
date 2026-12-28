@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {SiteCuts,type SiteCut} from '../src/content/siteCuts'
 import {ContactLayers} from '../src/content/contactLayers'
+import {SiteFit} from '../src/content/siteFit'
 import {SurfaceData,type Page,type ContactRow} from '../src/content/surface'
 import type {WorldDef} from '../src/content/schema'
 
@@ -13,6 +14,38 @@ function sample():SiteCut{return {site:'survey',asset:'shop',sha256:sha,grid:[[2
   physical:[{id,faces:5,drop:[[0,1],[2,2]]}],
   render:[{page:key,chunk:1,fragment:1,faces:4,drop:[[1,2]],lower:[[1,4,1]]}]}}
 function array(n:number){return Array.from({length:n},(_,i)=>i)}
+test('placement / a withdrawn canopy can retain signed fallback grading without reopening retired triangles',()=>{
+  const fit=new SiteFit({schema:1,roadbed:sha,grid:[],roots:[],contact:[],display:[{
+    page:key,chunk:1,fragment:1,faces:4,move:[[9,9,69],[16,16,-20],[21,21,38],[31,31,56]],omit:[[2,1]]
+  }]},[page],sha,{path:'campus/test.bin.gz',bytes:1,sha256:sha})
+  const cuts=new SiteCuts([sample()],[page],undefined,undefined,fit)
+  const decode=()=>new Int16Array(array(36))
+  const grade=(p:Int16Array)=>fit.render(key,1,1,p,new Uint8Array(48))
+  const detailed=decode(),fallback=decode()
+  cuts.render(key,1,1,detailed)
+  cuts.render(key,1,1,fallback,true)
+  grade(fallback)
+  grade(detailed)
+  assert.deepEqual([...fallback.slice(9,18)],[69,10,11,12,13,14,15,-20,17])
+  assert.deepEqual([...detailed.slice(9,18)],[9,10,11,9,10,11,9,10,11])
+  for(const q of [detailed,fallback]){
+    assert.deepEqual([...q.slice(18,27)],[18,19,20,18,19,20,18,19,20])
+    assert.equal(q[31],56)
+  }
+  const wrong=decode()
+  wrong[16]++
+  assert.throws(()=>cuts.render(key,1,1,wrong),/Stale/)
+  const reopened=decode()
+  cuts.render(key,1,1,reopened)
+  reopened[12]++
+  assert.throws(()=>grade(reopened),/Stale/)
+  const neighbour=decode()
+  cuts.render(key,1,1,neighbour)
+  neighbour[31]++
+  assert.throws(()=>grade(neighbour),/Stale/)
+  assert.throws(()=>grade(detailed.slice()),/Stale/)
+})
+
 test('placement / stable face numbers, untouched siblings, explicit grade and exact asset',()=>{
   const cuts=new SiteCuts([sample()],[page])
   const grid=new Int16Array([0,10,41,54])

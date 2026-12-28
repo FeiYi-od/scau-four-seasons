@@ -36,8 +36,6 @@ export class FootballHud{
   private lastEnded=-Infinity
   private active=false
   private practiceGoal=-Infinity
-  private practiceSince=-Infinity
-  private practicing=false
   constructor(private hud:SportHud,private w:World,private v:View,private keys:FootballKeys){
     const el=hud.el
     el.insertAdjacentHTML('beforeend','<div class="ws-target" hidden></div><div class="ws-ball" hidden><i></i><b></b></div><div class="ws-power" hidden><i></i></div>')
@@ -81,7 +79,6 @@ export class FootballHud{
     this.track=undefined
     this.target.hidden=this.edge.hidden=this.power.hidden=this.veil.hidden=true
     this.outside=true
-    this.practicing=false
   }
   frame(hidden:boolean,pad=false,carrier?:number){
     const s=this.w.state,m=s.football,t=s.tick
@@ -113,15 +110,21 @@ export class FootballHud{
     this.power.hidden=!this.v.footballWind
     if(!this.power.hidden)this.power.style.setProperty('--power',String(clamp(this.v.footballWind+.22)))
     this.edge.hidden=true
-    if(!this.practicing&&soccer.training)this.practiceSince=t
-    this.practicing=soccer.training
     const classic=this.keys.classic,switched=t-this.keys.changed<4.5*HZ
-    const map=classic?'<kbd>方向键</kbd> 移动　<kbd>S</kbd> 传球 / 要球　<kbd>W</kbd> 直塞　<kbd>A</kbd> 高传　<kbd>D</kbd> 射门　<kbd>E</kbd> 冲刺':
-      '<kbd>WASD</kbd> 移动　<kbd>J</kbd> 传球 / 要球　<kbd>I</kbd> 直塞　<kbd>O</kbd> 高传　<kbd>K</kbd> 射门'
+    const map=classic?'<kbd>方向键</kbd> 移动　<kbd>S</kbd> 传球 / 要球　<kbd>W</kbd> 直塞　<kbd>A</kbd> 高传　<kbd>D</kbd> 蓄力射门　<kbd>E</kbd> 冲刺':
+      '<kbd>WASD</kbd> 移动　<kbd>J</kbd> 传球 / 要球　<kbd>I</kbd> 直塞　<kbd>O</kbd> 高传　<kbd>K</kbd> 蓄力射门'
     const toggle=this.keys.pending?'　<kbd>↑</kbd> 经典键位':'　<kbd>T</kbd> 换键位'
+    const guide=this.keys.guide
+    const coach=(keys:string,touch:string)=>{
+      guide.select([match,match&&carrier===1,this.v.compact,classic].join())
+      const open=guide.update(1000*t/HZ,!hidden)
+      return (open?'<span>'+(this.v.compact?touch:keys)+'</span>':'')+
+        '<button type="button" data-action="pitch-guide" aria-expanded="'+open+'" aria-label="'+
+        (open?'收起':'查看')+'操作提示">'+(this.v.compact?'':'<kbd>H</kbd>')+(open?'收起':'操作')+'</button>'
+    }
     let message='',hint='',score=''
     if(m&&f){
-      const age=duration(m,t),spec=f.pitch
+      const spec=f.pitch
       if(phase==='result'){
         const [l,r]=m.score,title=l===r?'握手言和':(l>r?home:away)+'获胜'
         const stat=(nums:number[],label:string)=>'<div><b>'+nums[0]+'</b><small>'+label+'</small><b>'+nums[1]+'</b></div>'
@@ -158,8 +161,11 @@ export class FootballHud{
           else if(pad)hint=(carrier===1?'<kbd>LT</kbd> 跟防　<kbd>B</kbd> 近身抢断':
             '<kbd>A</kbd> '+(carrier===0?'要球':'短传')+'　<kbd>Y</kbd> 直塞　<kbd>X</kbd> 高传　<kbd>B</kbd> 蓄力射门')+
             '　<kbd>RT</kbd> 冲刺　<kbd>LB</kbd> 看球　<kbd>↓</kbd> 离场'
-          else if(!this.v.compact&&(switched||age<7&&m.elapsed<HZ*7))hint=map+toggle
-          else if(!this.v.compact&&age<10&&m.elapsed<HZ*10)hint='<kbd>Q</kbd> 看球　按住 '+(classic?'D':'K')+' 蓄力，按左或右选角度，松开射门'
+          else if(carrier===1){
+            const defend=classic?'<kbd>方向键</kbd> 跟防　<kbd>E</kbd> 冲刺　<kbd>D</kbd> 近身抢断':
+              '<kbd>WASD</kbd> 跟防　<kbd>Shift</kbd> 冲刺　<kbd>K</kbd> 近身抢断'
+            hint=coach(defend+'　<kbd>Q</kbd> 看球'+toggle,'靠近对手，点抢断')
+          }else hint=coach(map+toggle,carrier===0&&!soccer.kick?'跑到空位，点要球':'摇杆选角 · 长按射门，松开踢出')
         }
       }
     }else if(t-this.practiceGoal<HZ*1.7)message=whistle('好球')
@@ -173,11 +179,12 @@ export class FootballHud{
         hint=askForGame(soccer.host?this.w.targetName(soccer.host):'队长',pad?'Y':classic?'F':'E')
       }else if(!soccer.training&&desktop&&(soccer.carrying||soccer.distance<1.82)){
         hint='<kbd>'+(pad?'←':'1')+'</kbd> 踢足球'+(soccer.carrying?'':'　<kbd>'+(pad?'↓':'G')+'</kbd> 抱起')
-        if(soccer.zone&&!soccer.carrying&&soccer.host&&t-this.entered<7*HZ)
+        if(soccer.zone&&!soccer.carrying&&soccer.host)
           hint+='　找门边的'+esc(this.w.targetName(soccer.host))+'约球'
-      }else if(soccer.training&&desktop&&(switched||t-this.practiceSince<9*HZ)){
-        hint=switched?map+toggle:'<kbd>'+(classic?'方向键':this.keys.pending?'方向键 / WASD':'WASD')+'</kbd> 带球　<kbd>'+(classic?'D':'K')+'</kbd> 蓄力射门　'+
-          (soccer.zone?'<kbd>B</kbd> 回球　<kbd>2</kbd> 点球　<kbd>3</kbd> 任意球　':'')+'<kbd>X</kbd> 结束'+toggle
+      }else if(soccer.training){
+        hint=coach(switched?map+toggle:'<kbd>'+(classic?'方向键':this.keys.pending?'方向键 / WASD':'WASD')+'</kbd> 带球　<kbd>'+(classic?'D':'K')+'</kbd> 蓄力射门　'+
+          (soccer.zone?'<kbd>B</kbd> 回球　<kbd>2</kbd> 点球　<kbd>3</kbd> 任意球　':'')+'<kbd>X</kbd> 结束'+toggle,
+          soccer.distance<2.9?'摇杆选角 · 长按射门，松开踢出':'跟随球标，或点回球')
       }
       if(soccer.distance>6&&soccer.distance<84&&(soccer.training||t-this.entered<8*HZ))this.track=soccer.ball
     }

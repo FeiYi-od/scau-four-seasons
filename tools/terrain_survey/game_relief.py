@@ -5,7 +5,6 @@ is needed by the client. All source paths are read-only. Output goes to staging.
 """
 
 import argparse
-import gzip
 import hashlib
 import json
 import struct
@@ -14,6 +13,8 @@ from pathlib import Path
 import numpy as np
 from claims import FILE as CLAIMS
 from claims import reservations, tree_rows
+from entry_tape import encode_entries, packet_bytes
+from fan_tape import encode_fans
 from ground import SHAPE, height
 from scipy import ndimage as nd
 from scipy.spatial.transform import Rotation
@@ -236,24 +237,22 @@ def assemble(survey, capture, bodies, dest, span=None, mesh=None):
         bank.ravel()[k] = record["priorCM"]
     from grade_surface import Grade
     from street_grade import apply as apply_street
-    from west_course import Course
+    from west_site import load as west_source
+    from street_fixtures import bind, boxes, poles
 
-    course = Course(ENGINE, atlas)
-    course.verify_sill(capture)
+    course = west_source(atlas)
     bank, active, street, courts = apply_street(course, capture, bank, f, excluded, delta, undo)
-    from street_fixtures import bind, boxes, depot_lamp, poles, replant
-    from street_front import frontage, weld
-    pieces = list(course.revised_parts(active))
-    pieces.extend(frontage(course, capture, active))
-    weld(course,pieces)
-    pieces.append(depot_lamp(course, active))
-    posts,lamps = bind(poles(ENGINE,atlas,pieces),boxes(capture))
+    road, *pieces = course["graded"]
+    posts, lamps = bind(poles(ENGINE, atlas, course["graded"]), boxes(capture))
+    if posts != course["posts"]:
+        raise ValueError("west posts and native support boxes disagree")
     forest = np.fromfile(capture / "forest.f32", "<f4").reshape(-1, 6)
-    plants=replant(ENGINE, course, forest)
+    plants = course["transplants"]
+    for row in plants:
+        if np.max(np.abs(forest[row["tree"], :3] * 100 - row["before"])) > .011:
+            raise ValueError("tree already belongs to a different west grade")
     y = forest[:, 1]
-    from street_access import ties
     source_grade = Grade(capture, f, grid)
-    street["access"] = ties(course.entrance, ENGINE / "content", source_grade, active)
     original = source_grade(forest)
     shift = (active(forest) - original) * 100
     if np.any(abs((y - original)[abs(shift) > 1e-6]) > .04):
@@ -264,6 +263,8 @@ def assemble(survey, capture, bodies, dest, span=None, mesh=None):
     if np.any(abs(shift[protected]) > 1e-6):
         raise ValueError("reserved root changed")
     payload, runs = encode(grid, delta)
+    if digest(payload) != course["core"]:
+        raise ValueError("elevation and protected cells differ from the approved parent")
     spec = {
         "schema": 1,
         "reservedRows": protected,
@@ -275,7 +276,7 @@ def assemble(survey, capture, bodies, dest, span=None, mesh=None):
         "transplants": plants,
         "frame": [f[k] for k in ("x", "z", "cols", "rows", "cell")],
         "navigation": meta["navigation"],
-        "source": sha(survey),
+        "source": course["source"],
         "parents": [
             [row["path"], row["sha256"]]
             for row in (atlas.get("cover"), atlas.get("finishes"), *atlas["layers"])
@@ -294,6 +295,8 @@ def assemble(survey, capture, bodies, dest, span=None, mesh=None):
         "supports": [],
         "relief": spec,
     }
+    if mesh is None:
+        pieces.insert(0, road)
     if span is not None:
         from walkway import attach
 
@@ -304,17 +307,69 @@ def assemble(survey, capture, bodies, dest, span=None, mesh=None):
         from verges import contact_bytes
 
         spec["fans"], fine, details, verges, road = build_plan(mesh, bank, delta, atlas,course,pieces,capture)
-        # These arrivals depend on the finished kerb, which is absent
-        # from the intermediate sample used to triangulate the lawn.
-        street["access"]["adjacent"] = course.entrance["adjacent"]
         pieces.insert(0,road)
         at = len(payload) - spec["bytes"]
-        payload = payload[:at] + contact_bytes(header, verges) + payload[at:]
+        from entrance_bake import assemble_entries
+        from ground_edges import assemble_edges, pack_edges
+        from grade_lawns import fit_lawns
+        from huijing_earth import fit as fit_huijing_earth
+        from huijing_verge import fit as fit_huijing_verge
+        from ruyuan_road import close as close_ruyuan
+        from teaching5_bed import fit_bed as fit_teaching5_bed
+        from folded_paving import assemble_folded
+        from huashan_bed import fit_bed as fit_huashan_bed
+        from taishan_driveway import fit_driveway
+        from huashan_slope import fit_slope
+        from zhiyuan_bank import fit_zhiyuan
+        from zijing_sides import fit as fit_zijing_sides
+        from qilin_bank import fit_bank as fit_qilin_bank
+        from taishan_steps import fit_steps as fit_taishan_steps
+
+        land = contact_bytes(header, verges)
+        from arena_plaza import fit_plaza
+        fine["seams"]["arenaPlaza"] = fit_plaza(mesh, spec)
+        steps = assemble_entries(header, mesh)
+        from observatory_apron import fit_observatory
+        from yanshan_verge import fit_yanshan
+        from yanshan_asphalt import fit_asphalt
+        from yanshan_bed import fit_bed
+        from road_openings import fit as fit_openings
+        from songshan_junction import fit_songshan_junction
+        from ningyin_verge import fit as fit_ningyin_verge
+        from walk_lips import fit_bed as fit_walk_lips
+        from yanshan_porch_bed import fit_bed as fit_yanshan_porch
+        from zhuyuan_court import fit as fit_zhuyuan_court
+
+        fine["seams"]["observatory"] = fit_observatory(atlas, mesh, spec, active)
+        fine["seams"]["yanshan"] = fit_yanshan(mesh, spec)
+        fine["seams"]["yanshanAsphalt"] = fit_asphalt(mesh, spec)
+        fine["seams"]["yanshanBed"] = fit_bed(mesh, spec)
+        fine["seams"]["huashanBed"] = fit_huashan_bed(atlas, mesh, spec)
+        fine["seams"]["taishanSteps"] = fit_taishan_steps(mesh, spec)
+        fine["seams"]["teaching5Bed"] = fit_teaching5_bed(mesh, spec)
+        fine["seams"]["taishanDriveway"] = fit_driveway(mesh, spec)
+        fine["seams"]["groundEdges"] = assemble_edges(header, mesh)
+        fine["seams"]["zijingSides"] = fit_zijing_sides(mesh, spec)
+        fine["seams"]["huijingVerge"] = fit_huijing_verge(mesh, spec)
+        fine["seams"]["huijingEarth"] = fit_huijing_earth(mesh, spec)
+        fine["seams"]["ruyuanRoad"] = close_ruyuan(mesh, spec)
+        fine["seams"]["roadOpenings"] = fit_openings(mesh, spec)
+        fine["seams"]["walkLips"] = fit_walk_lips(mesh, spec)
+        fine["seams"]["yanshanPorch"] = fit_yanshan_porch(mesh, spec)
+        fine["seams"]["songshanJunction"] = fit_songshan_junction(mesh, spec)
+        fine["seams"]["ningyinVerge"] = fit_ningyin_verge(mesh, spec)
+        fine["seams"]["gradeLawns"] = fit_lawns(mesh, spec)
+        fine["seams"]["zhiyuanBank"] = fit_zhiyuan(mesh, spec)
+        fine["seams"]["qilinBank"] = fit_qilin_bank(mesh, spec)
+        fine["seams"]["huashanSlope"] = fit_slope(atlas, mesh, spec)
+        fine["seams"]["zhuyuanCourt"] = fit_zhuyuan_court(mesh, spec)
+        payload = payload[:at] + land + steps + payload[at:]
+        payload += pack_edges(spec)
+        spec["groundEdges"]["folded"] = assemble_folded(header, mesh)
     header["models"] = {part["asset"]: part["sha256"] for part in pieces+posts}
-    h = packed(header)
-    packet = gzip.compress(
-        struct.pack("<I", len(h)) + h + payload, compresslevel=9, mtime=0
-    )
+    transport, tape = encode_entries(header)
+    transport, vertices = encode_fans(transport)
+    packet = packet_bytes(packed(transport), payload + tape + vertices)
     ref = {"path": TARGET, "bytes": len(packet), "sha256": digest(packet)}
     atlas["layers"].append(ref)
     dest.mkdir(parents=True)

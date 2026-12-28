@@ -4,16 +4,13 @@
 // model data or mount any additional physics pages during a run.
 import {gunzipSync} from 'node:zlib'
 import {Mesh,Scene} from 'three'
+import {groundProjection,originalFace} from '../../src/adapters/mapGroundProjection'
 import {addCrossings} from '../../src/view/crossings'
 import {readSpatialAsset} from '../../src/content/compileAtlas'
 import {surfaceFor,unpack,type Page,type SurfaceData} from '../../src/content/surface'
 import type {WorldDef} from '../../src/content/schema'
 import {checkLayout,decodeFragment,type Fragment} from '../../src/view/pageGeometry'
-import {alignJoints} from '../../src/view/joints'
-import {trackBed} from '../../src/view/botany/trackBed'
-import {pavingUnder} from '../../src/view/botany/paving'
-import {groundBackdrop} from '../../src/view/groundBackdrop'
-import {allowance,drape} from '../../src/view/botany/ground'
+import {laneBatch} from '../../src/view/grounds/lanes'
 import type {Tap} from './support-tracks'
 import type {Section} from './support-section'
 
@@ -69,16 +66,17 @@ export class Rays{
   // Off-diagonal interior samples avoid duplicate edge hits at cell corners.
   x(k:number){return this.h.x+(k%this.nx+.375)*this.h.step}
   z(k:number){return this.h.z+(Math.floor(k/this.nx)+.5)*this.h.step}
-  private project(pos:Int16Array|Float32Array,ink:Uint8Array,part:Fragment,page:number,chunk:number,crossing?:string,backdrop=false){
+  private project(pos:Int16Array|Float32Array,ink:Uint8Array,part:Fragment,page:number,chunk:number,crossing?:string,backdrop=false,
+      parents?:Uint32Array,swatches?:Uint8Array){
     const [n,x,y,z,step]=part,{h,nx,nz,slot,link,taps}=this
-    for(let i=0,f=0;i<pos.length;i+=9,f++){
-      const kind=ink[12*f+3]
+    for(let i=0,index=0;i<pos.length;i+=9,index++){
+      const f=originalFace(index,n,parents),kind=ink[12*index+3]
       if(kind===3)continue // horizontal source water is discarded by the fragment shader
       const ax=x+pos[i]*step,az=z+pos[i+2]*step,bx=x+pos[i+3]*step,bz=z+pos[i+5]*step
       const cx=x+pos[i+6]*step,cz=z+pos[i+8]*step
       const u=bx-ax,v=bz-az,r=cx-ax,s=cz-az,det=u*s-v*r
       const ay=y+pos[i+1]*step,ab=(pos[i+4]-pos[i+1])*step,ac=(pos[i+7]-pos[i+1])*step
-      const face=backdrop?0:f,child=backdrop?f:undefined,extra=!backdrop&&f>=n||undefined
+      const face=backdrop?0:f,child=backdrop?index:undefined,extra=!backdrop&&index>=n||undefined
       this.section?.project(ax,ay,az,bx,ay+ab,bz,cx,ay+ac,cz,()=>
         provenance(this.def.atlas!.pages[page],{chunk,face,backdrop:child,extra,crossing}))
       if(Math.abs(det)<1e-7)continue
@@ -109,7 +107,10 @@ export class Rays{
           if(m< -1e-6||t< -1e-6||m+t>1.000001)continue
           const yy=ay+rx*dx+rz*dz
           if(Math.abs(yy-tap.p[1])>12)continue
-          const rgb=(ink[12*f]<<16)|(ink[12*f+1]<<8)|ink[12*f+2]
+          // Keep the source swatch used to identify Liuyi rubber and
+          // concrete after the renderer applies the field palette.
+          const paint=swatches&&index<n&&kind===0?swatches:ink
+          const rgb=(paint[12*index]<<16)|(paint[12*index+1]<<8)|paint[12*index+2]
           tap.faces.push({page,chunk,face,backdrop:child,extra,kind,rgb,area:Math.abs(det)*.5,up,y:yy,
             vertices:[ax,ay,az,bx,ay+ab,bz,cx,ay+ac,cz],crossing})
         }
@@ -120,42 +121,36 @@ export class Rays{
     const atlas=this.def.atlas!,{header,data}=unpack<{pages:Page[]}>(readSpatialAsset(atlas.geometry))
     let offset=0
     for(const [p,row] of header.pages.entries()){
-      const [band,,,count,minX,,minZ,maxX,,maxZ,length]=row,start=offset
+      const [,,,count,minX,,minZ,maxX,,maxZ,length]=row,start=offset
       offset+=length
       const pad=this.section?2:0
       if(!this.grid&&!this.taps.some(t=>t.p[0]>=minX-pad&&t.p[0]<=maxX+pad&&t.p[2]>=minZ-pad&&t.p[2]<=maxZ+pad))continue
       const {header:parts,data:bytes}=unpack<Fragment[]>(gunzipSync(data.subarray(start,offset),{maxOutputLength:32*1024*1024}))
       checkLayout(parts,bytes.length,count,atlas.textures.length+2)
-      let at=0,budget=allowance(count),first=0
+      const apply=groundProjection(atlas,this.data,row)
+      let at=0,first=0
       this.pages++;this.triangles+=count
       for(const [chunk,part] of parts.entries()){
-        const [,x,y,z,step,material]=part
+        const material=part[5]
         const stream=decodeFragment(bytes,at,part)
-        let row=stream.next()
-        while(!row.done)row=stream.next()
-        const {position,ink,at:next}=row.value
+        let decoded=stream.next()
+        while(!decoded.done)decoded=stream.next()
+        const {position,ink,at:next}=decoded.value
         at=next
-        this.data.layers?.roadbed?.render(header.pages[p][11],chunk,first,position)
+        const fragment=first
         first+=part[0]
         if(material!==0||!(ink instanceof Uint8Array))continue
-        alignJoints(this.data.shape.joins,position,x,y,z,step)
-        if(band===0){
-          const key=header.pages[p][11],backdrop=groundBackdrop(key,chunk,part,position,ink)
-          const covered=pavingUnder(atlas,key,chunk)
-          const fitted=backdrop??drape(this.data,position,ink,x,y,z,step,budget,
-            this.data.layers?.roadbed?.protect(key,chunk,covered)??covered)
-          if(!backdrop)budget-=fitted.added
-          const mesh=trackBed(key,chunk,part,fitted)
-          this.added+=mesh.added
-          this.project(mesh.position,mesh.ink,part,p,chunk,undefined,!!backdrop)
-        }else this.project(position,ink,part,p,chunk)
+        const swatches=laneBatch(row[11],chunk)?ink.slice():undefined
+        const mesh=apply(chunk,fragment,part,position,ink)
+        this.added+=mesh.position.length/9-part[0]
+        this.project(mesh.position,mesh.ink,part,p,chunk,undefined,mesh.backdrop,mesh.parents,swatches)
       }
     }
     // Bridge ribbons are constructed by the view from authored crossfall.
     // Reading the atlas alone would label the occupied spans as holes.
     if(this.data.roads){
       const scene=new Scene()
-      addCrossings(this.data.roads,scene)
+      addCrossings(this.data.roads,scene,atlas)
       for(const [i,mesh] of scene.children.entries())if(mesh instanceof Mesh){
         const g=mesh.geometry.index?mesh.geometry.toNonIndexed():mesh.geometry
         const position=g.getAttribute('position').array as Float32Array,count=position.length/9

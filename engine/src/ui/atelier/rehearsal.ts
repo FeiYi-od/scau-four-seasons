@@ -4,7 +4,7 @@ import type {AvatarFrame} from '../../view/avatar'
 import type {Point} from '../../view/avatar/geometry'
 
 export const clips={idle:'待机',speak:'交谈',turn:'转头点头',walk:'步行',pose:'定格',blink:'闭眼',run:'跑步',
-  crouch:'蹲走',bench:'坐下起身',bike:'骑乘上下车',driver:'进出驾驶座',carry:'抱球',phone:'掏手机',flight:'飞索落地'}
+  crouch:'蹲走',pivot:'转身',bench:'坐下起身',bike:'骑乘上下车',driver:'进出驾驶座',carry:'抱球',phone:'掏手机',flight:'飞索落地'}
 export type Motion=keyof typeof clips
 export const duration=240
 export const timed=(key:Motion)=>!['idle','pose','blink','speak'].includes(key)
@@ -12,6 +12,7 @@ const clamp=(n:number)=>Math.min(1,Math.max(0,n))
 const ease=(n:number)=>{const t=clamp(n);return t*t*(3-2*t)}
 export function phaseLabel(key:Motion,i:number){
   const t=i/duration
+  if(key==='pivot')return t<.045?'预备':t<.39?'迈步':t<.545?'站稳':t<.89?'转回':'归位'
   if(key==='turn')return t<.245?'左看':t<.465?'右看':t<.55?'回正':t<.752?'低头':t<.937?'抬头':'回正'
   if(key==='flight')return t<.10?'起跳':t<.35?'牵引':t<.56?'换手':t<.74?'松索':t<.88?'落地':'回稳'
   if(key==='driver'||key==='bike'||key==='bench')return t<.18?'移重':t<.4?'入座':t<.6?'坐稳':t<.82?'起身':'站稳'

@@ -4,7 +4,7 @@
 // injected commands or simulated player motion. CDP owns two real pointers.
 import assert from 'node:assert/strict'
 import {mkdirSync,writeFileSync} from 'node:fs'
-import {launch,cleanShot,settleCapture,wakeControls} from '../chrome.mjs'
+import {launch,cleanShot,enterWorld,settleCapture,wakeControls} from '../chrome.mjs'
 
 const browser=await launch(),out=process.env.QA_OUT||'local/phone-walk'
 const cases={keys:[1340,760],landscape:[844,390],portrait:[390,844],turned:[390,844],supper:[1320,788],live:[1366,800]}
@@ -26,7 +26,7 @@ async function visit(name,[width,height]){
     const a=await p.evaluate(n=>{
       const w=window.wushan,f=w.renderSteps?.(n)
       const s=w.data().state,a=s.actor,r=document.querySelector('#stick')
-      return {tick:s.tick,p:a.p,yaw:a.yaw,motion:a.motion,held:a.held,charge:a.charge,destination:a.destination,
+      return {tick:s.tick,p:a.p,yaw:a.yaw,speed:Math.hypot(a.v[0],a.v[2]),fitted:!!window.wushanNext,motion:a.motion,held:a.held,charge:a.charge,destination:a.destination,
         page:w.overlay(),paused:f?.paused??w.author.status().paused,walking:document.body.classList.contains('phone-walk'),
         pressed:r.classList.contains('pressed'),lock:document.pointerLockElement?.id,
         location:w.space.describe(a.p).location.name,device:f?.device,handset:f?.handset,
@@ -45,8 +45,15 @@ async function visit(name,[width,height]){
   try{
     await p.goto(u.href)
     await p.waitForFunction(()=>window.wushan?.data().state.tick>=0,undefined,{timeout:80000})
-    if(!live)await settleCapture(p)
+    if(live)await enterWorld(p,touch)
+    else await settleCapture(p)
     await frame(38,'before')
+    if(name==='landscape'){
+      // Exercise the first touch after a real HUD timeout even on fast runs.
+      await p.waitForTimeout(3300)
+      await frame(1,'idle')
+      assert.equal(await p.locator('#hud.resting').count(),1)
+    }
     await wakeControls(p,touch)
     if(live){
       await keys.down('w')
@@ -54,9 +61,14 @@ async function visit(name,[width,height]){
       const a=await frame(0,'open')
       await p.waitForFunction(t=>window.wushan.data().state.tick>t+63,a.tick)
       const b=await frame(0,'walk')
-      assert(walking(a)&&walking(b)&&distance(a,b)>.88)
+      const walkingNow=sample=>sample.fitted?
+        sample.page==='home'&&!sample.paused&&sample.walking&&sample.speed>.35:walking(sample)
+      assert(walkingNow(a)&&walkingNow(b)&&distance(a,b)>.88)
       await keys.up('w')
-      await p.waitForFunction(()=>!window.wushan.data().state.actor.motion.forward)
+      await p.waitForFunction(()=>{
+        const a=window.wushan.data().state.actor
+        return !a.motion.forward&&Math.hypot(a.v[0],a.v[2])<.08
+      })
       await button('saves').click()
       const pause=await frame(0,'author')
       await p.waitForTimeout(420)
@@ -64,14 +76,20 @@ async function visit(name,[width,height]){
       await button('save').click()
       await button('home').click()
       await keys.down('s')
-      await p.waitForFunction(t=>window.wushan.data().state.tick>t+53,pause.tick)
+      // The fitted avatar pivots before walking back. Wait for the
+      // displacement itself and bound the turn in simulation time.
+      await p.waitForFunction(({tick,p})=>{
+        const s=wushan.data().state
+        return s.tick-tick>180||Math.hypot(s.actor.p[0]-p[0],s.actor.p[2]-p[2])>.60
+      },pause)
       await keys.up('s')
       const moved=await frame(0,'moved')
-      assert(distance(moved,pause)>.5)
+      assert(moved.walking&&distance(moved,pause)>.5&&moved.tick-pause.tick<=190)
       await button('saves').click();await button('restore').click()
       await p.waitForFunction(t=>!window.wushan.overlay()&&window.wushan.data().state.tick>t+12,pause.tick)
       assert(distance(pause,await frame(0,'restored'))<.13)
-      assert(stopped(await frame(0,'released')))
+      const released=await frame(0,'released')
+      assert(stopped(released)&&released.speed<.08)
     }else if(name==='supper'){
       await key('e')
       const bag=await frame(75,'pickup')
@@ -108,6 +126,15 @@ async function visit(name,[width,height]){
       assert.equal(await p.locator('#handset .home-locale').textContent(),end.location)
       await keys.up('Shift')
       await shot('crossing')
+      await button('weather').click()
+      const sky=p.locator('#handset .sky-choices h3 small').first()
+      const beforeSky=await sky.innerText()
+      const weather=await frame(118,'weather')
+      assert(weather.walking&&weather.page==='weather'&&distance(weather,end)>1)
+      assert.match(beforeSky,/秒后/)
+      assert.notEqual(await sky.innerText(),beforeSky)
+      assert((await p.locator('#handset .weather-now p').textContent()).startsWith(weather.location))
+      await button('home').click()
       await key('p')
       if(before.lock)await p.waitForFunction(()=>document.pointerLockElement?.id==='view')
       const closed=await frame(44,'closed')
@@ -142,6 +169,15 @@ async function visit(name,[width,height]){
       await button('closet').click();await button('atelier').click()
       const editor=await frame(85,'atelier')
       assert(editor.page==='atelier'&&editor.paused&&!editor.walking)
+      assert.equal(await p.evaluate(()=>document.activeElement?.shadowRoot?.activeElement?.dataset.cmd),'exit')
+      // Esc leaves the 3D preview first. Verify that this does not run a
+      // simulation tick before the second Esc takes us back to the closet.
+      const preview=p.locator('canvas.preview:visible')
+      await preview.focus()
+      await key('Escape')
+      assert.equal(await preview.evaluate(c=>c.getRootNode().activeElement?.dataset.cmd),'more')
+      const controls=await frame(3,'editor-controls')
+      assert(controls.page==='atelier'&&controls.paused&&!controls.walking&&controls.tick===editor.tick)
       await key('Escape')
       const after=await frame(20,'return')
       assert(after.page==='closet'&&!after.paused&&after.walking&&after.tick===editor.tick+20)
@@ -208,6 +244,20 @@ async function visit(name,[width,height]){
       await button('home').tap()
       const returned=await frame(18,'return')
       assert(stopped(returned)&&returned.walking&&!returned.pressed&&returned.tick===prior.tick+18)
+      // A new grip starts higher over a reading sheet. Going through the
+      // launcher to a taller preview must not steal or displace the thumb.
+      await tap(button('missions'));await frame(12)
+      const readingStick=await point(p.locator('#stick'),1)
+      await event('Start',readingStick);await event('Move',axis(readingStick,0,-38))
+      const task=await frame(18,'reading-grip')
+      assert(task.page==='missions'&&task.pressed&&task.motion.forward>.35)
+      await tap(button('home'));await frame(12)
+      await tap(button('garage'))
+      const fleet=await frame(15,'preview-grip')
+      assert(fleet.page==='garage'&&fleet.pressed&&fleet.motion.forward>.35)
+      assert.deepEqual(await point(p.locator('#stick'),1),readingStick)
+      await event('End')
+      assert(stopped(await frame(25,'free-grip')))
     }
     const start=rows.find(r=>r.stage==='pickup')??rows[0]
     const extra=await p.evaluate(tick=>window.wushan.events(0,{type:'command.requested'}).events

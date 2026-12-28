@@ -1,6 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {createHash} from 'node:crypto'
-import {isDigest, maxEntries, packKey, type PackKey, type Rules} from '../../src/online/packs'
+import {convoyId, isDigest, maxEntries, packKey, type PackKey, type Rules} from '../../src/online/packs'
 import type {Input} from '../../src/content/compiler'
 
 const digest = (bytes: Uint8Array | string) => createHash('sha256').update(bytes).digest('hex')
@@ -39,6 +39,7 @@ export function communityRules(inputs: Input[], map: string, disabled: string[])
     if (!/^game\/(?:packs|examples)\//.test(file)) continue
     const p = data as {map:string, id:string, schema:number}
     if (p.map !== map || disabled.includes(p.id)) continue
+    if(p.id===convoyId)throw Error('校园联机玩法保留了 '+convoyId+'，请为 JSON 包另选 ID')
     keys.push([p.id, p.schema + '.0.0', packDigest(data)])
   }
   return sharedRules(keys)

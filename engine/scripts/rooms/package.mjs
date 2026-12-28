@@ -37,6 +37,10 @@ if errorlevel 1 pause
 `
 await copyFile(resolve(root,'dist/worlds/campus/五山引擎.html'),output('wushan.html.next'))
 await rename(output('wushan.html.next'),output('wushan.html'))
+const {artifacts}=JSON.parse(await readFile(resolve(root,'dist/worlds/campus/meta.json'),'utf8'))
+await mkdir(output('apps'),{recursive:true})
+for(const key of Object.keys(artifacts))if(/^apps\/[a-z0-9.-]+\.wsmod$/.test(key))
+  await copyFile(resolve(root,'dist/worlds/campus',key),output(key))
 await copyFile(resolve(root,'dist/worlds/campus/NOTICE.txt'),output('NOTICE.txt'))
 await writeFile(output('Mac.command'),mac)
 await chmod(output('Mac.command'),0o755)

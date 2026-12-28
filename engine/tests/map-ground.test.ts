@@ -190,15 +190,24 @@ test('ground / no campus dependency, no out-of-bounds clamping or ambiguous loca
 
 test('ground / prior site addresses follow the live row across pages without duplicating a trunk',()=>{
   let count=0,across=0
+  const published=new Map<number,string>()
+  for(const cut of s.layers!.cuts!.sites)for(const [id] of cut.inheritTrees??[]){
+    const [,x,,z]=cut.trees!.find(t=>t[0]===id)!
+    published.set(id,treeID([Math.fround(x*.01),0,Math.fround(z*.01)]))
+  }
   for(const site of s.layers!.cuts!.sites)for(const [row,ox,,oz] of site.trees??[]){
-    const p=root(6*row),old=treeID([ox/100,0,oz/100]),id=treeID(p)
+    // A second move starts at a previously published Float32 position.
+    // At half a decimetre (e.g. No. 899) rounding the cm twice changes its ID.
+    const inherited=site.inheritTrees?.some(([n])=>n===row)
+    const p=root(6*row),old=inherited?published.get(row)!:treeID([ox/100,0,oz/100]),id=treeID(p)
+    if(inherited&&row===899)assert.equal(old,'ground.tree.-7487.-2406')
     const previous=query({kind:'tree',id:old}),current=query({kind:'tree',id})
     assert.equal(previous.total,1,old)
     assert.deepEqual(previous.items,current.items)
     const item=previous.items[0]
     // The published ID must survive both street grading and the later
     // change of the west palm's position in the signed site placement.
-    const stable=row===15976?'ground.tree.-11033.-3800':id
+    const stable=row===15976?'ground.tree.-11033.-3800':published.get(row)??id
     if(row===15976){
       assert.equal(old,'ground.tree.-11033.-3850')
       assert.equal(id,'ground.tree.-10988.-3778')

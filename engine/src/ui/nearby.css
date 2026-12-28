@@ -1,0 +1,79 @@
+/* SPDX-License-Identifier: MIT */
+/* The phone owns history, controls and accessible actions. Lower it while
+ * choosing activities. hall.css owns the ink, scrim, tabs and printed cards. */
+#hud #modal.nearby,#hud.touch #modal.nearby{
+  position:absolute;inset:0;z-index:4;justify-content:flex-start;padding:0;pointer-events:auto;
+  --rail:clamp(316px,36vw,580px)
+}
+#hud #modal.nearby #glass{background:none}
+#hud #modal.nearby #handset{
+  --line:clamp(67px,8.7vh,80px);--font-muted:#d2dfe2;
+  width:min(var(--rail),calc(100% - var(--rail-gap)*2));max-width:none;height:auto;max-height:94%;
+  container:normal;flex:none;border:0;border-radius:0;background:none;box-shadow:none;overflow:visible;
+  margin-left:max(var(--rail-gap),env(safe-area-inset-left));color:var(--paper);font-size:inherit;
+  transform:none;animation:wl-sheet .18s var(--ease) both
+}
+#hud #modal.nearby #handset::before{height:auto;box-shadow:none;border-radius:0}
+@media(orientation:landscape),(min-width:841px){#hud #modal.nearby #handset::before{display:none}}
+#hud #modal.nearby #handset .activity-head{border:0;padding:0;display:flex;align-items:center;justify-content:space-between;min-height:44px;gap:5px}
+#hud #modal.nearby #handset .activity-head button{width:auto;border-radius:0;padding:0}
+#hud #modal.nearby #handset .near-back{margin-left:auto;min-width:54px;justify-content:flex-end;height:44px;color:var(--quiet);white-space:nowrap;font-size:max(13px,.92em);gap:.5em}
+#hud #modal.nearby #handset .near-back svg{display:none;color:var(--accent)}
+#handset .near-back kbd{color:var(--paper);font:600 12px/1.75 system-ui;border:1px solid #fffcf4bc;border-radius:4px;padding:0 5px}
+#handset .near-list{position:relative;min-height:0;margin:clamp(10px,1.55vh,22px) 0 12px}
+#handset .near-list>i{
+  position:absolute;right:-7px;width:2px;border-radius:2px;background:var(--accent);opacity:.84;pointer-events:none
+}
+#hud #modal.nearby #handset .phone-body{
+  position:relative;flex:none;padding:0;max-height:min(66vh,calc(var(--line)*3));scrollbar-width:none;
+  margin:0;overscroll-behavior:contain;overflow:auto;
+  overflow-anchor:none;touch-action:pan-y
+}
+#hud #modal.nearby .phone-body>.field-group{
+  min-height:min(66vh,calc(var(--line)*3));margin:0;padding:0
+}
+#hud #modal.nearby .phone-body>.field-group:first-child:has(.wl-prints,.activity-now){min-height:0;margin-bottom:14px}
+#hud #modal.nearby #handset[data-page=activities] .phone-body[data-section="0"]{
+  max-height:var(--covers,140px)
+}
+#hud #modal.nearby #handset .wl-option{border:0;width:100%;color:inherit;transition:color .14s}
+#hud #modal.nearby #handset .wl-option.current{color:#10222a}
+#hud #modal.nearby #handset .wl-option strong{font-weight:610}
+#hud #modal.nearby #handset .row{
+  min-height:var(--line);padding:7px 10px;gap:.75em;border-radius:2px;border:0;
+  color:var(--paper);box-shadow:inset 0 -1px 0 #e9f6ff22;background:linear-gradient(90deg,#0d212bb0,#0a1b2352)
+}
+#hud #modal.nearby .row b{font-size:clamp(15px,1.19vw,21px);font-weight:610}
+#hud #modal.nearby .row :is(small,em){font-size:clamp(12px,.94vw,16px);line-height:1.4}
+#hud #modal.nearby .row em{flex:none;color:var(--pale)}
+#hud #modal.nearby .row .personal-best{color:inherit}
+#hud #modal.nearby .row>svg:first-child{color:var(--accent);flex:none;background:none;padding:0;height:22px;width:22px}
+#hud #modal.nearby .row em{background:none;color:var(--pale);padding:0}
+#hud #modal.nearby .row.current em{color:inherit}
+#hud #modal.nearby #handset .row.current:enabled{
+  color:#10222a;--font-muted:#304448;background:linear-gradient(100deg,#ffdfa0,#ffd27b);
+  clip-path:polygon(0 0,100% 0,100% calc(100% - 9px),calc(100% - 9px) 100%,0 100%)
+}
+#hud #modal.nearby .row.current :is(svg,em){color:inherit}
+#hud #modal.nearby .row>span{gap:1px}
+#hud #modal.nearby .phone-body .row small{
+  display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;overflow:hidden;line-height:1.32
+}
+#hud #modal.nearby .phone-body .row{padding-block:4px}
+#hud #modal.nearby .phone-body .row b{line-height:1.25}
+#hud #modal.nearby .phone-body .row em{font-size:clamp(12px,.9vw,16px);font-weight:560}
+#hud #modal.nearby .activity-now{box-shadow:none;background:none;margin:0;padding:0}
+#hud #modal.nearby #handset .activity-now .row{border:0;border-radius:2px}
+#hud #modal.nearby button:focus-visible{outline:2px solid var(--accent);outline-offset:-2px}
+@media(pointer:coarse),(max-width:1000px){
+  #handset .near-back kbd{display:none}
+  #hud #modal.nearby #handset .near-back svg{display:block;width:1.1em}
+}
+@media(orientation:portrait) and (max-width:840px){
+  #hud #modal.nearby #handset{--rail:510px;margin:0 auto max(12px,env(safe-area-inset-bottom));--line:75px}
+}
+@media(orientation:landscape) and (max-height:490px){
+  #hud #modal.nearby #handset{--line:69px}
+  #handset .near-list{margin:5px 0 4px}
+}
+@media(prefers-reduced-motion:reduce){#hud #modal.nearby #handset{animation:none}}

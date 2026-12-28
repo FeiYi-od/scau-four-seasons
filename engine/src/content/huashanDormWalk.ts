@@ -4,6 +4,12 @@
 // lakeside doorways. Retain the way IDs used by the navigation archive.
 import type {SurfaceData} from './surface'
 import type {XZ} from './roads'
+import type {Vec} from './schema'
+import {back,beds,lowerGallery,treeBox} from './huashanGarden'
+
+const gardenSteps:XZ[]=[[-1034.11,-320.6],[-1031.53,-321.84],[-1031.53,-319.255],[-1030.72,-318.76],[-1029.62,-318.88],[-1029.62,-320.79]]
+
+const northTurn:XZ=[-1029.62,-324.63]
 
 const walks:Record<string,XZ[]>={
   'hs.path.d17-court':[[-1175.9971,-522.6529],[-1165,-518],[-1155,-520.5],[-1152.5,-523],[-1154.3,-529.11]],
@@ -12,7 +18,7 @@ const walks:Record<string,XZ[]>={
   'd03.1':[[-1170,-309],[-1163,-306.14],[-1151,-305.6],[-1148.98,-306.4]],
   'd03.2':[[-1113,-284],[-1110,-288],[-1105.3,-292.8],[-1103.2,-293.71]],
   'd07.3':[[-1069.03,-238.27],[-1065.6,-244.2],[-1068.4,-254.7],[-1070.11,-259.37]],
-  'd10-11.3':[[-1048.44,-320.35],[-1042,-320.6],[-1034.11,-320.6],[-1031.53,-321.84],[-1031.53,-319.255],[-1030.72,-318.76],[-1029.62,-318.88],[-1029.62,-320.79],[-1029.62,-324.63],[-1030.12,-326.35],[-1030.69,-327.43]],
+  'd10-11.3':[[-1048.44,-320.35],[-1042,-320.6],...gardenSteps,northTurn,[-1030.12,-326.35],[-1030.69,-327.43]],
   'd10-11.4':[[-1029.62,-320.79],[-1029.62,-318.88],[-1029.58,-315.73],[-1029.015,-314.703],[-1027.35,-314.6]],
   'd10-11.court':[[-1029.62,-320.79],[-1022.963,-320.765],[-1016.495,-320.813],[-1012.032,-320.836]],
   'd17-18.3':[[-1118.13,-509.4],[-1117.65,-506.48],[-1103,-512],[-1094.85,-513],[-1094.85,-521],[-1093,-527.8],[-1100.1,-530.1],[-1119.5,-528],[-1118.97,-524.61]],
@@ -74,5 +80,46 @@ export function linkDormWalks(s:SurfaceData){
         if(k>=0&&!(roads.cost[k]&63)&&!s.isWet(a,b))roads.cost[k]|=avenue?10:(128|14)
       }
     }
+  }
+}
+
+// The metre grid shortcuts over the raised tree bed. At that crossing
+// keep the measured footway around its end and over the five steps.
+// Return the first turn so a driver may stop before entering the footway.
+export function gardenPassage(s:SurfaceData,line:Vec[],clear:(a:Vec,b:Vec)=>boolean){
+  const [x,X,z,Z]=treeBox,mid=(x+X)*.5
+  for(let i=1;i<line.length;i++){
+    const a=line[i-1],b=line[i]
+    if(Math.min(a[0],b[0])>mid||Math.max(a[0],b[0])<mid||a[0]===b[0])continue
+    const t=(mid-a[0])/(b[0]-a[0]),v=a[2]+(b[2]-a[2])*t
+    if(v<z||v>Z||Math.abs(a[1]+(b[1]-a[1])*t-lowerGallery)>.15)continue
+    const dir=Math.sign(b[0]-a[0])
+    const turns=gardenSteps.map(([x,z]):Vec=>[x,s.roadHeight(x,z),z])
+    if(dir<0)turns.reverse()
+    const first=turns[0],last=turns.at(-1)!
+    let from=i-1,to=i
+    while(from>0&&(line[from][0]-first[0])*dir>0)from--
+    while(to<line.length-1&&(line[to][0]-last[0])*dir<0)to++
+    if((line[from][0]-first[0])*dir>.15||(last[0]-line[to][0])*dir>.15)continue
+    const path=[line[from],...turns,line[to]]
+    if(!path.every((q,j)=>!j||clear(path[j-1],q)))continue
+    if(first[0]===line[from][0]&&first[2]===line[from][2])turns.shift()
+    if(last[0]===line[to][0]&&last[2]===line[to][2])turns.pop()
+    line.splice(from+1,to-from-1,...turns)
+    return turns[0]===first?first:line[from]
+  }
+}
+
+// Dismounting beside the bed often puts both feet in the vehicle's coarse
+// road mask. Keep that mask. Join the apron only along a complete, live
+// pedestrian sweep past the parked body, the tree and the five treads.
+export function gardenDeparture(s:SurfaceData,p:Vec,to:Vec,clear:(a:Vec,b:Vec)=>boolean){
+  const [x,y,z]=p,[toe,head]=gardenSteps,entry=gardenSteps.at(-1)!
+  if(x<entry[0]||x>beds[0][1]||z<beds[0][3]||z>beds[1][2]||Math.abs(y-lowerGallery)>.12)return
+  if(to[0]>=toe[0]&&to[0]<=back&&to[2]>=beds[0][2]&&to[2]<=beds[1][3])return
+  const north:XZ[]=[[entry[0],head[1]],northTurn,[head[0],northTurn[1]],head,toe]
+  for(const side of [gardenSteps.slice().reverse(),north]){
+    const path=side.map(([u,v]):Vec=>[u,s.roadHeight(u,v),v])
+    if(path.every((q,i)=>clear(path[i-1]??p,q)))return path
   }
 }

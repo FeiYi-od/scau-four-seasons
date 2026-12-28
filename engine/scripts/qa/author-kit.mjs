@@ -7,7 +7,7 @@ import {join} from 'node:path'
 // the shared player, pose and sound banks. Campus inspection tools have their
 // own source portraits and site surveys and are not part of an empty project.
 const files=[
-  'package.json','package-lock.json','tsconfig.json','src',
+  'package.json','package-lock.json','tsconfig.json','src','optional/tether','optional/convoy',
   'scripts/agent.ts','scripts/arrival.mjs','scripts/build.mjs','scripts/detail.mjs',
   'scripts/siteGzip.mjs','scripts/siteGzip.d.mts',
   'scripts/contactDelivery.mjs','scripts/serve.mjs','scripts/stage.mjs','scripts/chrome.mjs',

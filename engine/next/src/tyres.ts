@@ -35,7 +35,15 @@ export class Patch{
     const ray=g.world.castRayAndGetNormal(new R.Ray({...q,y:hub+.29},down),1.6,false,R.QueryFilterFlags.EXCLUDE_SENSORS,drivingQuery)
     const axis=ray?hub+.29-ray.timeOfImpact:-Infinity
     const profile=sweep&&sweep.normal1.y>.46?top-sweep.time_of_impact-this.radius:-Infinity
-    this.bottom=profile>axis+.0017?profile:axis
+    // A conservative sphere sweep can stop millimetres above a coplanar
+    // triangle seam. Use the exact centre height only when the contact
+    // point is on that same horizontal face. A raised lip or another collider
+    // still needs the full tyre profile ahead of the axle.
+    // Ground mounts its triangle meshes directly in campus coordinates.
+    const raised=profile>axis+.0017&&!(ray&&sweep&&ray.normal.y>.9999999&&
+      ray.collider.handle===sweep.collider.handle&&sweep.collider.shapeType()===R.ShapeType.TriMesh&&
+      Math.abs(sweep.witness1.y-axis)<.0002)
+    this.bottom=raised?profile:axis
     // The damper measures relative motion along the contact normal.
     // Rolling along a ramp does not extend the suspension. Accept the
     // local tangent only if the spherical tread and centre ray agree on
@@ -54,7 +62,7 @@ export class Patch{
       }
     }
     this.project(ch)
-    const host=profile>axis+.0017?sweep?.collider:ray?.collider
+    const host=raised?sweep?.collider:ray?.collider
     const k=this.kind=g.kind(q,host?.handle)
     this.mu=k==='grass'?.56:k==='water'?.31:1.06
     // Soft ground resists speed without acting like a locked brake

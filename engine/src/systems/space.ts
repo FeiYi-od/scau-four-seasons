@@ -279,8 +279,8 @@ export class Space{
     if(!plan.arrival||!plan.reachable||!valid(at))return miss
     const id='id' in plan.target?plan.target.id:undefined
     const target=id?this.world.defs.get(id):undefined
-    if(plan.transfer&&dist(at,plan.arrival)<2.35)return {arrived:false,offRoute:false,distance:0,parking:null}
-    const arrived=target&&zoneDestination(target)?playerInZone(at,target):plan.boarding?this.atVehicle(at,plan):plan.interaction?this.interactionReached(at,plan):plan.mode==='travel'?dist(plan.arrival,at)<.28:
+    if(plan.transfer&&dist(at,plan.arrival)<(plan.transfer.radius??2.35))return {arrived:false,offRoute:false,distance:0,parking:null}
+    const arrived=plan.transfer?false:target&&zoneDestination(target)?playerInZone(at,target):plan.boarding?this.atVehicle(at,plan):plan.interaction?this.interactionReached(at,plan):plan.mode==='travel'?dist(plan.arrival,at)<.28:
       this.near(at,plan.arrival,id)
     if(arrived)return {arrived:true,offRoute:false,distance:0,parking:null}
     if(plan.mode==='travel')return {arrived:false,offRoute:false,distance:0,parking:null}
@@ -323,7 +323,7 @@ export class Space{
       if(plane(at,goal)>reach)return false
       const plan=this.route({id},this.navigation.mode,at)
       if(plan.boarding)return this.atVehicle(at,plan)
-      return !!plan.arrival&&this.near(at,plan.arrival,id)
+      return !plan.transfer&&!!plan.arrival&&this.near(at,plan.arrival,id)
     }
     const gap=plane(at,goal)
     if(e?.plot?.entries.length){
@@ -342,6 +342,6 @@ export class Space{
       if(gap>this.nearestHint!.gap+5)return false
     }
     const plan=this.route({id},this.navigation.mode,at)
-    return !!plan.arrival&&this.near(at,plan.arrival,id)
+    return !plan.transfer&&!!plan.arrival&&this.near(at,plan.arrival,id)
   }
 }

@@ -3,6 +3,7 @@ import assert from 'node:assert/strict'
 import {test} from 'node:test'
 import {ContactLayers} from '../src/content/contactLayers'
 import {Roadbed,type RoadbedSpec} from '../src/content/roadbed'
+import {SiteCuts} from '../src/content/siteCuts'
 import {SurfaceData} from '../src/content/surface'
 import {RoadRefinement} from '../src/content/roadRefinement'
 const sha='a'.repeat(64)
@@ -55,6 +56,32 @@ test('roadbed / limit render edits to signed vertices, preserving face identity'
   p[7]=12
   y.render('test-page',2,3,p)
   assert.deepEqual([...p],[1,1,5,6,9,3,4,10,1])
+})
+
+test('roadbed / shared street and building block has distinct face owners before and after streaming',()=>{
+  const address={page:'street',chunk:1,fragment:2,faces:4}
+  const pages:import('../src/content/surface').Page[]=[[0,0,0,6,0,0,0,0,0,0,0,'street']]
+  const cuts=new SiteCuts([{site:'classroom',asset:'hall',sha256:sha,grid:[],physical:[],
+    render:[{...address,drop:[[1,1]],lower:[[6,19,13]]}]}],pages)
+  const row:import('../src/content/roadbed').RoadCorrection={...address,lower:[[2,7,5]],protect:[3]}
+  const road=new Roadbed({...sample(),render:[row]},sha,{path:'campus/roadbed.bin.gz',bytes:100,sha256:sha},pages)
+  cuts.verifyRoadbed([row])
+  for(const keep of [true,false]){
+    const p=Int16Array.from({length:36},(_,i)=>i)
+    cuts.render('street',1,2,p,keep)
+    road.render('street',1,2,p)
+    assert.equal(p[7],5)
+    assert.equal(p[19],13)
+    assert.equal(p[13],keep?13:10)
+    assert.deepEqual([...p.slice(27)],[27,28,29,30,31,32,33,34,35])
+  }
+  // Even a different vertex on the same face conflicts. Protect-only
+  // spans and stale source geometry must fail before the first frame.
+  for(const v of [3,4,5,6,7,8])
+    assert.throws(()=>cuts.verifyRoadbed([{...row,lower:[[v,7,2]]}]),/Conflicting roadbed/)
+  for(const protect of [[1],[2]])assert.throws(()=>cuts.verifyRoadbed([{...row,protect}]),/Conflicting roadbed/)
+  for(const stale of [{fragment:1},{faces:5}])
+    assert.throws(()=>cuts.verifyRoadbed([{...row,...stale}]),/Conflicting roadbed/)
 })
 
 function land(){
