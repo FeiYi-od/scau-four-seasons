@@ -38,7 +38,11 @@ try{
     assert.equal(await page.locator('#repository').getAttribute('href'),'https://github.com/KevinYoung-Kw/scau-wushan')
     assert.match(await page.locator('#startPlace').textContent(),/体育馆广场/)
     assert.equal(await page.title(),'游历华南农业大学')
-    assert.equal(new URL(await page.locator('#go').getAttribute('href'),home).pathname,new URL('play.html',home).pathname)
+    const build=await page.locator('html').getAttribute('data-build')
+    const play=new URL(await page.locator('#go').getAttribute('href'),home)
+    assert.equal(play.pathname,new URL('play.html',home).pathname)
+    assert.match(build||'',/^(?:[a-f0-9]{16})?$/)
+    assert.equal(play.searchParams.get('v'),build||null)
     await frame('cover')
     await press('#gameGuide')
     await page.waitForSelector('#contributors dt')
@@ -64,12 +68,20 @@ try{
     await page.keyboard.press('Escape')
     await press('#explore')
     await page.waitForURL(/explore\.html\?quality=clear/)
+    assert.equal(new URL(page.url()).searchParams.get('v'),build||null)
+    assert.equal(await page.locator('html').getAttribute('data-build'),build)
     await page.waitForFunction(()=>document.querySelector('#photo')?.naturalWidth>0)
     assert((await page.locator('#places button').count())>=39)
     assert(await page.evaluate(()=>{
       const tabs=document.querySelector('#tabs')
-      return tabs.scrollWidth<=tabs.clientWidth+1&&[...tabs.children].every((t,i,all)=>
-        !i||t.getBoundingClientRect().left>=all[i-1].getBoundingClientRect().right-.5)
+      const buttons=[...tabs.children]
+      return tabs.scrollWidth<=tabs.clientWidth+1&&buttons.every((t,i)=>{
+        const a=t.getBoundingClientRect()
+        return t.scrollWidth<=t.clientWidth+1&&a.height>=32&&buttons.slice(0,i).every(other=>{
+          const b=other.getBoundingClientRect()
+          return a.top>=b.bottom-.5||a.left>=b.right-.5
+        })
+      })
     }),'area tabs overlap or clip')
     await page.waitForFunction(()=>{
       const list=document.querySelector('#places').getBoundingClientRect()
@@ -77,6 +89,26 @@ try{
       return images.length>0&&images.every(i=>i.complete&&i.naturalWidth>0)
     })
     await frame('atlas')
+    // A query in the wrong district can be broadened without retyping it.
+    await press('#tabs button:text-is("华山")')
+    await page.fill('#find','紫荆桥东')
+    assert.match(await page.locator('#empty button').textContent(),/全校/)
+    if(touch)await press('#empty button')
+    else{
+      await page.keyboard.press('Enter')
+      assert(await page.locator('#empty button').evaluate(el=>el===document.activeElement))
+      await page.keyboard.press('Enter')
+    }
+    assert.equal(await page.locator('#find').inputValue(),'紫荆桥东')
+    assert.equal(new URL(await page.locator('#play').getAttribute('href'),home).hash,'#campus.east-bank')
+    await page.fill('#find','一处不存在的出发点')
+    await press('#empty button')
+    assert.equal(await page.locator('#find').inputValue(),'')
+    await press('#tabs button:text-is("历史建筑区")')
+    for(const id of ['district.twelve.entry','district.thirteen.entry','district.house14.arrival','district.art24.entry']){
+      assert.equal(await page.locator('#places img[data-id="'+id+'"]').count(),1)
+    }
+    await press('#tabs button:text-is("全部")')
     await page.fill('#find','足球')
     await page.waitForFunction(()=>document.querySelector('#title')?.textContent.includes('六一'))
     assert.equal(new URL(await page.locator('#play').getAttribute('href'),home).hash,'#liuyi.kickoff')
@@ -95,6 +127,10 @@ try{
     assert.equal(await page.locator('#places button').count(),2)
     for(const [term,title,points,shot] of [
       ['华农档案馆','华农档案馆',['district.archives.entry'],''],
+      ['体育教研部','十二号楼',['district.twelve.entry'],''],
+      ['艺术学院','艺术学院',['district.art24.entry','district.art24.gallery','district.art24.court','district.art24.terrace'],'art'],
+      ['校友会','十三号楼',['district.thirteen.entry'],''],
+      ['14 号楼','十四号楼',['district.house14.arrival','district.house14.east'],'history'],
       ['天河档案馆','天河区国家档案馆',['district.tianhe.arrival','district.tianhe.gallery','district.tianhe.lobby'],'archives'],
       ['华山十二栋','华山 12 栋',['district.hs17.open'],''],
       ['华山13栋','华山 13 栋',['district.hs17.mixed'],'room'],
@@ -103,6 +139,10 @@ try{
       ['紫金桥','紫荆桥',['campus.zijing'],'zijing'],
       ['清运','西北广场清运点',['clean.start','hn001.start'],'clean'],
       ['华山下院','华山下院',['huashan.shedwalk','huashan.shedtop'],'lower'],
+      ['华山一号楼','一号楼',['district.hs029.arrival'],''],
+      ['七号楼','七号楼（人文与法学学院）',['district.hs030.arrival'],''],
+      ['食品学院','食品学院楼',['district.hs037.arrival'],''],
+      ['温氏楼','温氏楼',['district.hs053.arrival'],''],
       ['蓝色厢式轻卡','华山快递站',['huashan.shelves','huashan.driver'],'van'],
       ['华山9栋快递站','华山快递站',['huashan.shelves'],''],
       ['华山9栋','华山 8、9 栋',['campus.hs.d08-09.lobby'],''],
@@ -133,6 +173,16 @@ try{
     // play target before any manual click on a door, vehicle or bridge bank.
     for(const [query,id] of [
       ['东区篮球场','district.northfield.court'],['单杠','district.northfield.fitness'],['东区记分牌','district.northfield.board'],
+      ['十二号楼','district.twelve.entry'],['LS-011','district.thirteen.entry'],
+      ['24 号楼','district.art24.entry'],['二十四号楼','district.art24.entry'],
+      ['1 号楼','district.hs029.arrival'],['人文与法学学院','district.hs030.arrival'],
+      ['HS-037','district.hs037.arrival'],['食品学院南门','district.hs037.arrival'],
+      ['22-2 号楼','district.hs053.arrival'],['动物科学学院温氏楼','district.hs053.arrival'],
+      ['陈瑞球林满珍伉俪大楼','district.art24.entry'],['湾区设计与艺术学院','district.art24.entry'],
+      ['LS-027','district.art24.entry'],['一楼美术馆','district.art24.gallery'],
+      ['西中庭','district.art24.court'],['三楼连廊','district.art24.terrace'],
+      ['艺术学院美术馆','district.art24.gallery'],['艺术学院外廊','district.art24.terrace'],
+      ['十四号楼东门','district.house14.east'],['14号楼西门','district.house14.arrival'],
       ['东门','district.huijinggate.entry'],['东门停车场','district.huijinggate.parking'],
       ['东校门停车场','district.huijinggate.parking'],['汇景北门','district.huijinggate.entry'],
       ['林下停车场','district.huijinggate.parking'],['东广场','district.huijinggate.square'],
@@ -160,6 +210,7 @@ try{
     const link=new URL(await page.locator('#play').getAttribute('href'),home)
     assert.equal(link.pathname,new URL('play.html',home).pathname)
     assert.equal(link.searchParams.get('quality'),'clear')
+    assert.equal(link.searchParams.get('v'),build||null)
     assert.match(link.hash,/^#[a-z][a-z0-9_.-]+$/)
     assert(!requests.some(url=>/\/engine\.[a-f0-9]+\.js|\/play\.html/.test(url)), 'home unexpectedly downloaded the game')
     await press('#play')

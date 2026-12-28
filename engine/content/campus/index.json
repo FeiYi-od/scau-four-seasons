@@ -15,9 +15,9 @@
   "plots": 574,
   "coverage": {
     "bindingScope": {
-      "exterior-model": 220,
+      "exterior-model": 219,
       "model-corridor": 2,
-      "indoor-model": 2,
+      "indoor-model": 3,
       "playable-slice": 1
     },
     "pending": {
@@ -890,12 +890,22 @@
             "map": "campus",
             "entity": "campus.plot.613986253",
             "outline": "613986253",
-            "entries": [],
-            "status": "exterior-model",
+            "entries": [
+              "district.art24.entry",
+              "district.art24.gallery",
+              "district.art24.court",
+              "district.art24.terrace"
+            ],
+            "status": "indoor-model",
             "evidence": [
               "content/campus/plots.json#/86",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.art24.json",
+              "content/authoring/districts/index.json"
+            ],
+            "site": "art24",
+            "scope": "东门、首层门厅、美术馆、西中庭和二三楼连廊。接坡及折返梯按游戏地形与层高适配。三楼博物馆具体翼段与 603 所在楼层待核。",
+            "pack": "campus.art24"
           }
         },
         "LS-028": {
@@ -1422,12 +1432,19 @@
             "map": "campus",
             "entity": "campus.plot.875393863",
             "outline": "875393863",
-            "entries": [],
+            "entries": [
+              "district.hs029.arrival"
+            ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/182",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.huashancore.json",
+              "content/authoring/districts/index.json"
+            ],
+            "site": "hs029",
+            "pack": "campus.huashancore",
+            "scope": "二层外廊，彩钢顶与西南平顶。足迹按 875393863，航拍及南、西立面有照片，背立面及东段细节待核。南广场按安装高程重新分格，不开放封闭办公室。两根原有车挡之间至田边的窄径为游戏衔接。"
           }
         },
         "HS-030": {
@@ -1438,12 +1455,19 @@
             "map": "campus",
             "entity": "campus.plot.693341414",
             "outline": "693341414",
-            "entries": [],
+            "entries": [
+              "district.hs030.arrival"
+            ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/126",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.huashancore.json",
+              "content/authoring/districts/index.json"
+            ],
+            "site": "hs030",
+            "pack": "campus.huashancore",
+            "scope": "主体依据 693341414 的双翼与中部连廊。航拍及多面实拍支持入口、石饰面及退台屋顶，未测室内留在原封闭围护内。接到原有东西向步道，门前树移至西翼绿地。"
           }
         },
         "HS-031": {
@@ -1555,12 +1579,19 @@
             "map": "campus",
             "entity": "campus.plot.8504759",
             "outline": "8504759",
-            "entries": [],
+            "entries": [
+              "district.hs037.arrival"
+            ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/175",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.huashancore.json",
+              "content/authoring/districts/index.json"
+            ],
+            "site": "hs037",
+            "pack": "campus.huashancore",
+            "scope": "食品学院楼。8504759 对应六层中塔、南弧双翼和两内院。门廊依原弧线保留三道石阶，前坪取原石材铺面中央一段，沿现地收口，不覆校园道路。北面与西低层部分依窗列推断，玻璃门内未测，不作通道。门前铺装仅延伸至黄河西路人行道，原树移至步道东侧。"
           }
         },
         "HS-038": {
@@ -1828,12 +1859,19 @@
             "map": "campus",
             "entity": "campus.plot.613986268",
             "outline": "613986268",
-            "entries": [],
+            "entries": [
+              "district.hs053.arrival"
+            ],
             "status": "exterior-model",
             "evidence": [
               "content/campus/plots.json#/158",
-              "scripts/campus/plots.py"
-            ]
+              "scripts/campus/plots.py",
+              "content/packs/campus.huashancore.json",
+              "content/authoring/districts/index.json"
+            ],
+            "site": "hs053",
+            "pack": "campus.huashancore",
+            "scope": "独立地块 613986268，旧 22-2 号，现 46 号。南门七阶外廊与原雨棚步道保留，后立面及西侧依据有限，绝对层高未测。与启林北综合训练馆分别登记。"
           }
         },
         "HS-054": {

@@ -22,7 +22,7 @@ import {detect} from '../src/traversal'
 import type {Controls} from '../src/controls'
 import {createLens} from '../src/lens'
 import {World} from '../../src/kernel/world'
-import {walkFrame} from '../../src/systems/walkFrame'
+import {walkFrame,exchangePitch} from '../../src/systems/walkFrame'
 
 await R.init()
 const def=compile(loadSources('campus'),'campus'),boxes:Box[]=[]
@@ -48,6 +48,38 @@ test('campus arrivals frame the destination without aiming up from below the pla
    lowest=Math.min(lowest,height)
  }
  t.diagnostic(JSON.stringify({anchors:anchors.length,lowest}))
+})
+
+test('history road / look through screened foliage, keep a physical trunk and ease in before masonry',t=>{
+ const entry=def.entities.find(e=>e.id==='district.twelve.entry')!
+ const at=World.prototype.landing.call({def} as World,entry)
+ const run=(aspect:number,spin:boolean,screen:boolean)=>{
+   const s=new Game(g,undefined,undefined,false),p=s.p
+   p.x=at.p[0];p.z=at.p[2];p.yaw=delta(at.yaw+pi);s.refresh()
+   p.y=g.floor(p.x,p.z,at.p[1]+.12,1);p.last=p.point()
+   const camera=new PerspectiveCamera(50,aspect),prior=new Vector3()
+   const input={first:false,distance:walkFrame.distance,yaw:p.yaw,
+     pitch:exchangePitch(at.pitch,false),lastLook:-10,closet:false} as Controls
+   const frame=createLens(camera,input,screen)
+   let jump=0,closest=Infinity
+   for(let i=-38;i<(spin?260:187);i++){
+     if(i>=0&&spin){input.yaw-=.02415;input.lastLook=s.time}
+     s.step({...blank(),yaw:input.yaw,left:i>=0&&!spin?-1:0})
+     prior.copy(camera.position);frame(s,1/60)
+     if(i<0)continue
+     jump=Math.max(jump,prior.distanceTo(camera.position))
+     closest=Math.min(closest,Math.hypot(camera.position.x-p.x,camera.position.z-p.z))
+   }
+   return {jump,closest,x:p.x,z:p.z}
+ }
+ for(const aspect of [16/9,390/844]){
+   const tree=run(aspect,false,false),walk=run(aspect,false,true),turn=run(aspect,true,true)
+   t.diagnostic(JSON.stringify({aspect,tree,walk,turn}))
+   assert(tree.closest<1&&walk.closest>4,'opt-in cutout must be scoped to the rendered campus')
+   assert.deepEqual([walk.x,walk.z],[tree.x,tree.z],'camera filtering changed contacts')
+   assert(walk.jump<.08,'trunk pulled the chase view into the player')
+   assert(turn.closest<2&&turn.closest>1.2&&turn.jump<.58,'corner must ease in and still block the boom')
+ }
 })
 
 type Start=[number,number,number,number]

@@ -3,7 +3,7 @@
 Use the same world transform and retired-face filters as the runtime packer.
 Building names do not by themselves establish occupancy or indoor access."""
 from common import *
-from place_names import bind_corridors
+from place_names import bind_corridors,bind_district_entries
 from collections import defaultdict,Counter
 import shapely as sh
 
@@ -123,6 +123,8 @@ def main():
     links=dict(schema=1,upstream='https://github.com/KevinYoung-Kw/scau-wushan',ref=SOURCE_ID,
                bindings=dict(sorted(bindings.items())),candidates=dict(sorted(candidates.items())))
     bind_corridors(plots,links,survey,catalog,json.loads((SOURCE/'corridors.json').read_bytes()))
+    book=json.loads(Path('content/authoring/districts/index.json').read_bytes())
+    bind_district_entries(links,book['sites'],lambda p:json.loads(Path(p).read_bytes()))
     candidates=links['candidates'];bindings=links['bindings']
     (SOURCE/'plots.json').write_text('[\n'+',\n'.join(compact(p).decode() for p in plots)+'\n]\n',encoding='utf8')
     (SOURCE/'links.json').write_text(json.dumps(links,ensure_ascii=False,indent=2)+'\n',encoding='utf8')

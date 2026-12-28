@@ -1,5 +1,5 @@
 // SPDX-License-Identifier: MIT
-import {ContactLayers,layerFiles,maxLayerBytes} from './contactLayers'
+import {ContactLayers,ContactReader,layerFiles,maxLayerBytes} from './contactLayers'
 import {Finishes} from './finishes'
 import {Cover} from './cover'
 import {Roads} from './roads'
@@ -114,7 +114,8 @@ export function compileAtlas(file:string,root='.'){
     {geometry:atlas.geometry.sha256,contact:atlas.contact.sha256}):undefined
   const cover=atlas.cover?new Cover(gunzipSync(other[i+Number(!!atlas.finishes)],{maxOutputLength:8*1048576})):undefined
   const first=i+Number(!!atlas.finishes)+Number(!!atlas.cover)
-  const layers=extra.length?new ContactLayers(atlas,extra.map((_,j)=>gunzipSync(other[first+j],{maxOutputLength:maxLayerBytes}))):undefined
+  const reader=new ContactReader()
+  const layers=extra.length?new ContactLayers(atlas,extra.map((_,j)=>reader.read(gunzipSync(other[first+j],{maxOutputLength:maxLayerBytes})))):undefined
   const surface=new SurfaceData(gunzipSync(land,{maxOutputLength:96*1048576}),roads,cover,finish,layers)
   if(surface.shape.trees!==atlas.trees||atlas.triangles!==surface.shape.pages.reduce((n,p)=>n+p[3],0))
     throw Error('Physical counts changed')

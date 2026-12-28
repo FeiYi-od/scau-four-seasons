@@ -523,7 +523,10 @@ function openRow(r,append=true){
     const stale=d.matches.filter(m=>m.via==='revision')
     if(!d.matches.length)item('p',a,'已收录工程。当前装配页中没有可核对的源文件指纹或站点编号。','info')
     references(a,verified.map(m=>m.id),'源文件指纹一致')
-    for(const path of new Set(verified.map(m=>m.path)))item('p',a,path,'source')
+    for(const m of new Map(verified.map(m=>[m.path,m])).values()){
+      const how=m.basis==='glb'?' · 已核对解压后的 GLB':m.basis==='ordered'?' · 已核对 '+m.inputs.length+' 份输入文件':''
+      item('p',a,m.path+how,'source')
+    }
     references(a,exported.map(m=>m.id),'已核对建模脚本与导出件')
     for(const m of exported){
       const rev=m.revision?m.revision.slice(0,7):'装配基线 '+m.baseRevision.slice(0,7)

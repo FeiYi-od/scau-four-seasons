@@ -311,7 +311,7 @@ export function shuttleUniform(source:T.Object3D|null){
   const kit=outfit(source.material.map)
   kit.setOutfit('court')
   shuttleShirt(kit.material)
-  const geometry=studentShirtLayout()
+  const geometry=studentShirtLayout('fitted')
   return {skin:new T.SkinnedMesh(geometry,kit.material),dispose(){geometry.dispose();kit.dispose()}}
 }
 

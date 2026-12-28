@@ -2,6 +2,7 @@
   "zones": {
     "south": "南区",
     "center": "中心区",
+    "history": "历史建筑区",
     "taishan": "泰山",
     "qilin_south": "启林南",
     "yanshan": "燕山",
@@ -294,6 +295,74 @@
         }
       ],
       "main": "clean.start"
+    },
+    {
+      "area": "history",
+      "name": "艺术学院",
+      "alias": "二十四号楼 24号楼 陈瑞球林满珍伉俪大楼 湾区设计与艺术学院 粤汉路 LS-027",
+      "description": "从粤汉路走进二十四号楼，左转去美术馆，直行是西中庭。三楼连廊与树梢齐平。",
+      "points": [
+        {
+          "id": "district.art24.entry",
+          "label": "东侧正门"
+        },
+        {
+          "id": "district.art24.gallery",
+          "label": "一楼美术馆"
+        },
+        {
+          "id": "district.art24.court",
+          "label": "西中庭"
+        },
+        {
+          "id": "district.art24.terrace",
+          "label": "三楼连廊"
+        }
+      ],
+      "main": "district.art24.entry"
+    },
+    {
+      "area": "history",
+      "name": "十二号楼",
+      "alias": "12号楼",
+      "description": "从体育教研部南阶出发，沿窗下的花坛往东走，去看隔壁的十三号楼。",
+      "points": [
+        {
+          "id": "district.twelve.entry",
+          "label": "南阶"
+        }
+      ],
+      "main": "district.twelve.entry"
+    },
+    {
+      "area": "history",
+      "name": "十三号楼",
+      "alias": "13号楼",
+      "description": "从校友会门前拾级而上，穿过树荫，抬头能看见绿瓦下的红廊柱。",
+      "points": [
+        {
+          "id": "district.thirteen.entry",
+          "label": "前廊"
+        }
+      ],
+      "main": "district.thirteen.entry"
+    },
+    {
+      "area": "history",
+      "name": "十四号楼",
+      "alias": "14号楼",
+      "description": "西门的红台阶旁有一道镂空花墙。沿楼外的林荫路往东，另一侧是通向东门的小径。",
+      "points": [
+        {
+          "id": "district.house14.arrival",
+          "label": "西门台阶"
+        },
+        {
+          "id": "district.house14.east",
+          "label": "东门小径"
+        }
+      ],
+      "main": "district.house14.arrival"
     },
     {
       "area": "taishan",
@@ -837,6 +906,58 @@
         }
       ],
       "main": "huashan.shelves"
+    },
+    {
+      "area": "huashan",
+      "name": "一号楼",
+      "alias": "华山一号楼 1号楼 HS-029",
+      "description": "一号楼的蓝色屋顶下是两层外廊。从南广场穿过两根车挡，沿窄径走到田边。",
+      "points": [
+        {
+          "id": "district.hs029.arrival",
+          "label": "南门"
+        }
+      ],
+      "main": "district.hs029.arrival"
+    },
+    {
+      "area": "huashan",
+      "name": "七号楼（人文与法学学院）",
+      "alias": "华山七号楼 人文与法学学院 七号楼 7号楼 HS-030",
+      "description": "人文与法学学院就在七号楼。沿林荫道走上南门石阶，抬头能看到双翼之间的连廊。",
+      "points": [
+        {
+          "id": "district.hs030.arrival",
+          "label": "南门"
+        }
+      ],
+      "main": "district.hs030.arrival"
+    },
+    {
+      "area": "huashan",
+      "name": "食品学院楼",
+      "alias": "食品学院 食品学院南门 HS-037",
+      "description": "从黄河西路沿石板路走到弧形门廊。上三道石阶，回望路边的树荫。",
+      "points": [
+        {
+          "id": "district.hs037.arrival",
+          "label": "弧面南门"
+        }
+      ],
+      "main": "district.hs037.arrival"
+    },
+    {
+      "area": "huashan",
+      "name": "温氏楼",
+      "alias": "动物科学学院温氏楼 动科温氏楼 华山46号楼 22-2号楼 HS-053",
+      "description": "沿雨棚下的步道走到动物科学学院。温氏楼南门有七级台阶，旧楼号是 22-2。",
+      "points": [
+        {
+          "id": "district.hs053.arrival",
+          "label": "南门"
+        }
+      ],
+      "main": "district.hs053.arrival"
     }
   ],
   "photos": {
@@ -1291,6 +1412,54 @@
     "district.eastapproach.crossing": [
       "./explore/a4f071c141d1ec3326e89668.webp",
       "./explore/ef1dde56c18ad657a862efd6.webp"
+    ],
+    "district.twelve.entry": [
+      "./explore/772407b0f6919b2111a5c97c.webp",
+      "./explore/7c2e7f0b25b696aacfcad8c3.webp"
+    ],
+    "district.thirteen.entry": [
+      "./explore/621b63ea78b16b87b4ca1127.webp",
+      "./explore/9087dab6503a634d43a9306f.webp"
+    ],
+    "district.house14.arrival": [
+      "./explore/d7586cf3934fe41419d94504.webp",
+      "./explore/c5e50c45588274e16205d8f4.webp"
+    ],
+    "district.house14.east": [
+      "./explore/30f37262bc6f98a396302309.webp",
+      "./explore/70f784a19c0f9141dc7f544c.webp"
+    ],
+    "district.art24.entry": [
+      "./explore/f5151089fb3806e847b821de.webp",
+      "./explore/becc168b2bc1139455c4d53b.webp"
+    ],
+    "district.art24.gallery": [
+      "./explore/43ba43a171e2075cd8ee059e.webp",
+      "./explore/ba842ea42c34d921bcc7a3ff.webp"
+    ],
+    "district.art24.court": [
+      "./explore/70db44c9513a1a6e6c2c1742.webp",
+      "./explore/d214f39194de57a839ad70b0.webp"
+    ],
+    "district.art24.terrace": [
+      "./explore/9e0c27ff44917ad97b929c0b.webp",
+      "./explore/a84381af9815258b4cf439d5.webp"
+    ],
+    "district.hs029.arrival": [
+      "./explore/6c56dc8f714bcc80bb4403fc.webp",
+      "./explore/e148f5b2880a19b5b2de4016.webp"
+    ],
+    "district.hs030.arrival": [
+      "./explore/52f8cdf4539e587fea117528.webp",
+      "./explore/549e96032866428d8e1fd43f.webp"
+    ],
+    "district.hs037.arrival": [
+      "./explore/fc7bfc6d982878bcf2f1347a.webp",
+      "./explore/13cb22563ebb77177e82817f.webp"
+    ],
+    "district.hs053.arrival": [
+      "./explore/5346200c18e7cf4c2f3614e7.webp",
+      "./explore/deffc73e8a333409aea88092.webp"
     ]
   },
   "game": "play.html",

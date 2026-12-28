@@ -6,7 +6,7 @@ import {registerPractical} from '../view/lighting/practicals'
 import {registerArt} from '../view/modelArt'
 import {registerModel} from '../view/modelSource'
 import {fitWestGate} from '../view/hs2WestGate'
-import {ContactLayers,layerFiles,maxLayers} from '../content/contactLayers'
+import {ContactLayers,ContactReader,layerFiles,maxLayers} from '../content/contactLayers'
 import {Finishes} from '../content/finishes'
 import {Cover} from '../content/cover'
 import {SurfaceData,registerSurface,type FileRef} from '../content/surface'
@@ -82,9 +82,10 @@ async function terrain(files:Installation['surface'],world:Promise<WorldDef>){
   if(!files)return
   const extra=files.layers??[]
   if(!Array.isArray(extra)||extra.length>maxLayers||new Set(extra).size!==extra.length)throw Error('附加接触层重复或超限')
-  const [contact,nav,cover,finishes,...raw]=await Promise.all([inflate(files.contact),
+  const reader=new ContactReader()
+  const [contact,nav,cover,finishes,packets]=await Promise.all([inflate(files.contact),
     files.navigation&&inflate(files.navigation),files.cover&&inflate(files.cover),files.finishes&&inflate(files.finishes),
-    ...extra.map(file=>inflate(file))])
+    Promise.all(extra.map(async file=>reader.read(new Uint8Array(await inflate(file)))))])
   const {atlas}=await world
   // Only spatial builds can have this decoder. esbuild inlines the import
   // into the same offline script. An unconditional import retains the
@@ -93,7 +94,7 @@ async function terrain(files:Installation['surface'],world:Promise<WorldDef>){
   return new SurfaceData(new Uint8Array(contact),roads,
     cover?new Cover(new Uint8Array(cover)):undefined,
     finishes&&atlas?new Finishes(new Uint8Array(finishes),{geometry:atlas.geometry.sha256,contact:atlas.contact.sha256}):undefined,
-    raw.length&&atlas?new ContactLayers(atlas,raw.map(data=>new Uint8Array(data))):undefined)
+    packets.length&&atlas?new ContactLayers(atlas,packets):undefined)
 }
 async function readModel(loader:GLTFLoader,key:string,path:string,presentation?:string,signal?:AbortSignal){
   const light=manifest.maps[mapId].practicals?.[key]

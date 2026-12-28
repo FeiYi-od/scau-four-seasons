@@ -15,6 +15,8 @@ import {PackSchema,type Pack,type Asset,type WorldDef,type Memory,type SourceRef
 import {compileAtlas} from './compileAtlas'
 import {registerSurface,surfaceFor} from './surface'
 import {simulationKey} from './compatibility'
+import {priorDistrict,type DistrictRevision} from './districtRevision'
+import type {Relief} from './relief'
 import {applyStreetAccess,type SourceAccess} from './reliefAccess'
 import {priorSurvey,siteReleases,sitePositions,priorApproaches,type PriorApproach,type ReliefRevision} from './reliefRevision'
 import {socketIssue} from '../systems/palmSockets'
@@ -28,7 +30,7 @@ import {publishes,unconditionalSignal} from './emissions'
 type ReliefHistory={parent:string;entities:string[];paths:string[];layers:Record<string,string|null>;revision?:ReliefRevision;approaches?:PriorApproach[]}
 export type Input = {file:string;data:unknown;origins?:Record<string,string>;generated?:boolean;atlas?:string
   fragments?:import('./surface').Atlas['fragments']
-  upgrades?:(CastUpdate&{relief?:string;priorRelief?:string;reliefHistory?:ReliefHistory;bridgeRefit?:'zijing';refit?:Refit;from:string[];to:string;introduced?:string[];parkedTag?:string|string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom;onGroundChange?:GroundChange[]})[]
+  upgrades?:(CastUpdate&{relief?:string;priorRelief?:string;reliefHistory?:ReliefHistory;district?:DistrictRevision;bridgeRefit?:'zijing';refit?:Refit;from:string[];to:string;introduced?:string[];parkedTag?:string|string[];repark?:Record<string,Vec>;resurfaced?:Resurfacing[];retiredOffer?:RetiredOffer;retiredRoom?:RetiredRoom;onGroundChange?:GroundChange[]})[]
   mount?:{source:string;ports:Record<string,Port>;bindings:Record<string,string>}}
 export type Issue={code:string;message:string;objects:string[];files:string[]}
 export class CompileError extends Error {
@@ -81,7 +83,34 @@ export function readPacks(inputs:Input[]){
 // a new road, rule, entity or another layer must not inherit this route.
 const siteReceipt=Symbol('site receipt')
 type ApprovedCheckpoint=NonNullable<Input['upgrades']>[number]&{terracesOnly?:true;entriesOnly?:true;arrivals?:import('./schema').CheckpointUpgrade['arrivals'];[siteReceipt]?:true}
-function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,source?:SourceAccess):ApprovedCheckpoint[]{
+function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,source?:SourceAccess,
+    layer:Pick<Relief,'file'|'spec'>|undefined=surfaceFor(out)?.layers?.relief):ApprovedCheckpoint[]{
+  if(!rows.length)return []
+  const sites=rows.filter(r=>r.to===out.compatibility&&r.district!==undefined)
+  if(sites.length){
+    const [row]=sites
+    if(sites.length!==1||!layer||row.from.length!==1||out.atlas?.layers?.at(-1)?.sha256!==layer.file.sha256||
+      rows.some(r=>r!==row&&r.to===row.to)||Object.keys(row).some(k=>!['from','to','district','onGroundChange'].includes(k)))
+      throw Error('invalid-checkpoint-district')
+    const {parent,file,source:access}=priorDistrict(out,row.district!,row.from[0],source)
+    // Validate *all* historical receipts before extending the accepted set.
+    // Saves made on the immediate predecessor have already received every
+    // street, parking and entrance change. Only apply the local rebuild.
+    const older=checkpointInputs(parent,rows.filter(r=>r!==row),access,{file,spec:layer.spec})
+      .filter(r=>r.to===parent.compatibility)
+    if(!older.some(r=>r.relief===file.sha256))throw Error('missing-checkpoint-relief')
+    // The same district was released on main with the old Huashan
+    // anchor positions. Recompute that exact simulation only after the
+    // parent chain has verified the site survey and its allowed edits.
+    const alignment=rows.find(r=>r.reliefHistory?.revision?.alignment)?.reliefHistory?.revision?.alignment
+    const parallel:ApprovedCheckpoint[]=[]
+    if(alignment&&older.some(r=>r[siteReceipt]&&r.from.includes(alignment.from))){
+      const key=simulationKey({...out,entities:sitePositions(out,alignment.positions)})
+      if(key!==row.to)parallel.push({from:[key],to:row.to,[siteReceipt]:true})
+    }
+    return [...older.map(r=>({...r,to:row.to,...r.relief&&{relief:layer.file.sha256},
+      ...row.onGroundChange&&{onGroundChange:[...r.onGroundChange??[],...row.onGroundChange]}})),row,...parallel]
+  }
   // A content row must prove its original map. It cannot select which
   // parts of the signed terrain revision to apply to that map.
   if(rows.some(r=>['terracesOnly','bankOnly','entriesOnly','arrivals'].some(k=>Object.hasOwn(r,k))))throw Error('invalid-checkpoint-mode')
@@ -93,7 +122,7 @@ function checkpointInputs(out:WorldDef,rows:NonNullable<Input['upgrades']>,sourc
     if(alignment)return [...rows,{from:siteReleases(out,alignment,false),to:out.compatibility!,[siteReceipt]:true}]
     return rows
   }
-  const {atlas}=out,route=routes[0],layer=surfaceFor(out)?.layers?.relief
+  const {atlas}=out,route=routes[0]
   if(routes.length!==1||!layer||!atlas?.layers?.length||
      route.relief!==layer.file.sha256||atlas.layers.at(-1)?.sha256!==route.relief)
     throw Error('invalid-checkpoint-relief')

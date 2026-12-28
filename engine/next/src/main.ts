@@ -58,7 +58,7 @@ function ao(size:number,depth:number,opacity:number){
  const m=new T.Mesh(new T.PlaneGeometry(size,depth).rotateX(-Math.PI/2),new T.MeshBasicMaterial({map:new T.CanvasTexture(surface),transparent:true,depthWrite:false,color:0x182147,opacity}))
  scene.add(m);return m
 }
-const cameraView=createLens(camera,input)
+const cameraView=createLens(camera,input,!!host.view.landscape)
 async function run(){
  const motions=fetchMotions()
  const catalog:Mount[]=await json('fleet/index.json')

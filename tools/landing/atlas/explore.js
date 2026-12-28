@@ -3,7 +3,11 @@ const $=s=>document.querySelector(s)
 const {zones,menu,photos,game,web}=JSON.parse($('#data').textContent)
 $('#data').remove()
 $('#home').hidden=!web
-const play=game+(web&&new URLSearchParams(location.search).get('quality')==='clear'?'?quality=clear':'')
+const options=new URLSearchParams()
+const build=document.documentElement.dataset.build
+if(web&&new URLSearchParams(location.search).get('quality')==='clear')options.set('quality','clear')
+if(web&&build)options.set('v',build)
+const play=game+(options.toString()?'?'+options:'')
 const field=$('#find'),list=$('#places'),choices=$('#choices'),go=$('#play'),tabs=$('#tabs')
 const button=(parent,text,fn)=>{
   const b=document.createElement('button')
@@ -93,18 +97,24 @@ function choose(site,id,push=true){
 function filter(anchor,push=false){
   needle=norm(field.value)
   for(const [id,b]of tabsById)b.setAttribute('aria-pressed',area===id)
-  hits=menu.filter(s=>(!area||area===s.area)&&(!needle||
+  const matches=menu.filter(s=>!needle||
     norm(zones[s.area]+s.name+s.alias).includes(needle)||s.points.some(p=>
-      norm(s.name+p.label).includes(needle)||aliases.get(p.id).some(a=>a.includes(needle)))))
+      norm(s.name+p.label).includes(needle)||aliases.get(p.id).some(a=>a.includes(needle))))
+  hits=area?matches.filter(s=>area===s.area):matches
   thumbs?.disconnect()
   list.replaceChildren()
   $('#total').textContent=hits.length+' 处地点'
   $('#points').textContent=hits.reduce((n,s)=>n+s.points.length,0)+' 个出发点'
   $('#panel').hidden=!hits.length
   if(!hits.length){
-    const empty=text(list,'div','没有找到匹配的地点')
+    const elsewhere=area&&matches.length
+    const empty=text(list,'div',elsewhere?zones[area]+'没有匹配的地点':'没有找到匹配的地点')
     empty.id='empty'
-    button(empty,'查看全部',()=>{area='';field.value='';filter()})
+    button(empty,elsewhere?'全校搜索（'+matches.length+'）':'查看全部',()=>{
+      area=''
+      if(!elsewhere)field.value=''
+      filter()
+    })
     $('#controls').style.display='none'
     return
   }
@@ -151,7 +161,11 @@ field.oninput=()=>filter()
 document.addEventListener('keydown',e=>{
   if(e.isComposing||e.metaKey||e.altKey||e.ctrlKey)return
   if(e.target===field){
-    if(e.key==='Enter'&&hits.length){e.preventDefault();field.blur();go.focus({preventScroll:true})}
+    if(e.key==='Enter'){
+      e.preventDefault()
+      const next=hits.length?go:$('#empty button')
+      next.focus({preventScroll:true})
+    }
     if(e.key==='Escape'){field.value='';field.blur();filter()}
     return
   }

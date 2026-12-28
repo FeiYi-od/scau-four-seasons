@@ -1,0 +1,49 @@
+// SPDX-License-Identifier: MIT
+import {simulationKey} from './compatibility'
+import type {SourceAccess} from './reliefAccess'
+import type {WorldDef} from './schema'
+
+// A source package adds a self-contained site or independent sites sharing
+// one spatial file. A revision of that file names the exact previous digest.
+// Only the offline compiler needs the reconstruction. No legacy mesh is sent.
+export type DistrictRevision={pack:string;asset:string;previousRelief:string
+  members?:string[];previousLayer?:string}
+
+export function priorDistrict(out:WorldDef,row:DistrictRevision,expected:string,source?:SourceAccess){
+  const invalid=()=>Error('invalid-checkpoint-district')
+  const hash=(s:string)=>typeof s==='string'&&/^[0-9a-f]{64}$/.test(s)
+  const atlas=out.atlas,files=atlas?.layers,layer=files?.at(-2),tail=files?.at(-1)
+  if(!atlas||!files||!layer||tail?.path!=='campus/relief.bin.gz'||
+    !row||typeof row.pack!=='string'||!/^campus\.[a-z0-9-]+$/.test(row.pack)||
+    typeof row.asset!=='string'||!/^[a-z0-9-]+$/.test(row.asset)||
+    layer.path!=='campus/'+row.asset+'.bin.gz'||
+    !hash(row.previousRelief)||tail.sha256===row.previousRelief||
+    Object.keys(row).some(k=>!['pack','asset','previousRelief','members','previousLayer'].includes(k)))throw invalid()
+  const group=row.asset==='buildings'
+  if(group!==Array.isArray(row.members)||!group&&row.pack!=='campus.'+row.asset||
+     row.previousLayer!==undefined&&(!group||!hash(row.previousLayer)||row.previousLayer===layer.sha256))throw invalid()
+  const assets=row.members??[row.asset]
+  if(!assets.length||assets.length>128||new Set(assets).size!==assets.length||
+    assets.some(k=>typeof k!=='string'||!Object.hasOwn(out.models,k)||group&&!/^[a-z]{2}\d{3}$/.test(k)))throw invalid()
+  const owns=(e:{id:string})=>out.index[e.id]?.pack===row.pack
+  // A site adds scenery, named arrivals, fixed seats and their approach
+  // paths. A new game rule, moving body or vehicle needs its own migration.
+  const site=out.entities.filter(owns),paths=out.paths.filter(owns)
+  const models=site.flatMap(e=>e.view?.kind==='model'?[e.view.asset]:[])
+  if(models.length!==assets.length||assets.some(k=>!models.includes(k)||!paths.some(p=>p.site===k))||
+    site.some(e=>e.ride||e.body&&e.body.mode!=='fixed')||
+    paths.some(p=>!p.walkOnly||!p.site||!assets.includes(p.site)||
+      !site.some(e=>e.id===p.destination&&e.anchor?.travel)))throw invalid()
+  const strip=(map:SourceAccess)=>({
+    entities:map.entities.filter(e=>!owns(e)).map(e=>{
+      if(!e.plot?.entries.some(id=>out.index[id]?.pack===row.pack))return e
+      const entries=e.plot.entries.filter(id=>out.index[id]?.pack!==row.pack)
+      return {...e,plot:{...e.plot,entries}}
+    }),paths:map.paths.filter(p=>!owns(p))
+  })
+  const file={...tail,sha256:row.previousRelief},layers=files.slice(0,-2)
+  if(row.previousLayer)layers.push({...layer,sha256:row.previousLayer})
+  const parent={...out,...strip(out),atlas:{...atlas,layers:[...layers,file]},compatibility:expected}
+  if(simulationKey(parent)!==expected)throw invalid()
+  return {parent,file,source:source&&strip(source)}
+}

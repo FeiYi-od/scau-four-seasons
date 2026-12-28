@@ -7,6 +7,7 @@ import {tmpdir} from 'node:os'
 import {fileURLToPath} from 'node:url'
 import {compile} from '../../src/content/compiler'
 import {loadSources} from '../../src/content/load'
+import {beforeArtSources} from './preArt'
 import type {Pack,Vec} from '../../src/content/schema'
 import parkway from './ten/parkway.json'
 
@@ -146,7 +147,7 @@ export function compileTen(sources:ReturnType<typeof loadSources>){
 
 export function beforeStories(){
   const added=['story','visits','cart','northbank','shuttle76','fleet76','hsroads','gates','community','football','liuyi','liuyiprops','hs17','tianhe','shuttles','exteriors','footprints','ripple','collection','hn001','parcel42','zijing','tsexpress','northfield','eastapproach'].map(k=>'content/packs/campus.'+k+'.json')
-  const sources=loadSources('campus').filter(s=>!added.includes(s.file))
+  const sources=beforeArtSources().filter(s=>!added.includes(s.file))
   // The pre-story vehicle package predates the walkable roof profiles.
   for(const source of sources)for(const entity of (source.data as Pack).entities??[])
     if(entity.ride?.cabin)delete entity.ride.cabin.deck

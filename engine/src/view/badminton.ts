@@ -7,6 +7,7 @@ import type {SeatLocation} from '../systems/transfer'
 import {shuttleDrag} from '../systems/badmintonFlight'
 import {clamp} from '../kernel/math'
 import {createAvatar} from './avatar'
+import {studentShirtLayout} from './playerPortrait'
 import {benchMotion,entryMotion,type BenchReturn} from '../systems/benchReturn'
 import {badmintonPose} from './avatar/badminton'
 import {palmOffset} from './avatar/palms'
@@ -126,7 +127,7 @@ export class BadmintonView{
       // A borrowed skin has the real program layout but no attached gear.
       const skin=bot.rig.hip.parent as T.SkinnedMesh
       group.children.push(...fixtures,shuttle,player,other,dot,landing,meet,trail,spark,
-        new T.SkinnedMesh(skin.geometry,skin.material))
+        new T.SkinnedMesh(studentShirtLayout('uniform'),skin.material))
       const ready=this.warm(group)
       if(ready)this.warming=ready.then(()=>{this.warming=undefined})
     }

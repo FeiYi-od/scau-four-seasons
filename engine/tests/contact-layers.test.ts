@@ -9,7 +9,7 @@ import {gzipSync} from 'node:zlib'
 import {compile} from '../src/content/compiler'
 import {compileAtlas} from '../src/content/compileAtlas'
 import {simulationKey} from '../src/content/compatibility'
-import {ContactLayers,layerFiles} from '../src/content/contactLayers'
+import {ContactLayers,ContactPacket,ContactReader,layerFiles,maxLayerBytes,maxLayers} from '../src/content/contactLayers'
 import {SurfaceData,registerSurface,type ContactRow} from '../src/content/surface'
 import {Physics,ready} from '../src/kernel/physics'
 
@@ -158,4 +158,50 @@ test('contact layers / independent source meshes must match the compiled GLB ide
   assert.throws(()=>layers({shelter:'invalid'}),/Invalid contact model/)
   assert.throws(()=>layers({'../shelter':digest}),/Invalid contact model/)
   assert.throws(()=>layers([]),/Invalid contact model/)
+})
+
+
+test('contact layers / directory lifetime, tight buffers and independent wire order',()=>{
+  const {raw,body}=fixture()
+  const padded=Buffer.alloc(raw.length+97)
+  padded.set(raw,57)
+  const stream=new ContactReader()
+  const small=stream.read(padded.subarray(57,57+raw.length))
+  assert.equal(small.bytes.buffer.byteLength,body.length)
+  assert.deepEqual(Buffer.from(small.bytes),body)
+  padded.fill(0)
+  assert.deepEqual(Buffer.from(small.bytes),body)
+  assert.deepEqual(stream.usage(),{retained:body.length,metadata:raw.length-body.length,workspace:raw.length})
+  // Dense geometry gets a tight allocation with no second copy. A pooled
+  // view into a larger input must never hold an unrelated packet alive.
+  const dense=Uint8Array.from(pack({name:'site'},new Uint8Array(5*1048576)))
+  const large=stream.read(dense)
+  assert.equal(large.bytes.buffer,dense.buffer)
+  const reversed=new ContactReader()
+  reversed.read(large);reversed.read(small)
+  assert.deepEqual(reversed.usage(),stream.usage())
+  assert.equal(stream.usage().retained,dense.length+body.length)
+  const slab=new Uint8Array(dense.length+1)
+  slab.set(dense,1)
+  const part=new ContactPacket(slab.subarray(1))
+  assert.notEqual(part.bytes.buffer,slab.buffer)
+  assert.equal(part.bytes.length,large.bytes.length)
+  assert.throws(()=>new ContactPacket(new Uint8Array(3)),/header/)
+})
+
+test('contact layers / decoded directories cannot bypass count or memory limits',()=>{
+  const {raw}=fixture(),one=new ContactPacket(raw),reader=new ContactReader()
+  for(let i=0;i<maxLayers;i++)reader.read(one)
+  assert.throws(()=>reader.read(one),/budget/)
+  const guard=new ContactReader()
+  assert.throws(()=>guard.read(new Uint8Array(maxLayerBytes+1)),/over budget/)
+  const full=guard.read(Uint8Array.from(pack({},new Uint8Array(6*1048576))))
+  for(let j=1;j<7;j++)guard.read(full)
+  const before=guard.usage()
+  assert.throws(()=>guard.read(full),/budget/)
+  assert.deepEqual(guard.usage(),before)
+  const directory=new ContactPacket(pack({note:'x'.repeat(600000)},new Uint8Array(0)))
+  const headerLimit=new ContactReader()
+  for(let j=0;j<27;j++)headerLimit.read(directory)
+  assert.throws(()=>headerLimit.read(directory),/budget/)
 })

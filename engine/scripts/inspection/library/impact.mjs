@@ -45,7 +45,13 @@ function references(row,links){
       for(const item of q.parts??[])add(item.path,'part')
     }
   }
-  for(const m of links)if(m.id===row.id)add(m.path,m.via)
+  for(const m of links)if(m.id===row.id){
+    add(m.path,m.via)
+    if(m.basis==='ordered'){
+      add(m.manifest,'definition')
+      for(const path of m.inputs)add(path,m.via)
+    }
+  }
   return refs
 }
 

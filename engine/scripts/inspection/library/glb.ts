@@ -22,6 +22,9 @@ export type Signature={geometry:string;material:string;uv:string|null;triangles:
 // Only named fields below are copied. The cloth clearcoat normal has its
 // own texture slot even when it samples the same image as the base normal.
 const factors=new Map([
+  ['KHR_materials_ior',['ior']],
+  ['KHR_materials_specular',['specularFactor','specularColorFactor']],
+  ['KHR_materials_transmission',['transmissionFactor']],
   ['KHR_materials_emissive_strength',['emissiveStrength']],
   ['KHR_materials_clearcoat',['clearcoatFactor','clearcoatRoughnessFactor','clearcoatNormalTexture']],
   ['KHR_materials_sheen',['sheenColorFactor','sheenRoughnessFactor']]
@@ -60,7 +63,7 @@ export class Model {
     ensure(g.asset.version==='2.0'&&g.buffers.length===1&&!g.buffers[0].uri&&
       !g.images?.some(i=>i.uri)&&!g.animations?.length&&!g.skins?.length,'library-static-embedded-only')
     for(const ext of [...g.extensionsUsed??[],...g.extensionsRequired??[]]){
-      ensure(['KHR_mesh_quantization','EXT_mesh_gpu_instancing'].includes(ext)||factors.has(ext),'library-extension',{ext})
+      ensure(['KHR_mesh_quantization','EXT_mesh_gpu_instancing','KHR_texture_transform'].includes(ext)||factors.has(ext),'library-extension',{ext})
     }
     const size=g.buffers[0].byteLength
     ensure(Number.isSafeInteger(size)&&size>0&&align(size)===raw.length-end-8,'library-buffer')
@@ -189,8 +192,14 @@ export class Model {
                 Object.keys(info).every(k=>k==='index'||k==='scale'||k==='texCoord')&&
                 (info.texCoord===undefined||info.texCoord===0)&&
                 (info.scale===undefined||Number.isFinite(info.scale)),'library-material-texture',{name,key})
-            }else if(key==='sheenColorFactor'){
-              ensure(Array.isArray(value)&&value.length===3&&value.every(v=>Number.isFinite(v)&&v>=0&&v<=1),
+            }else if(key==='ior'){
+              ensure(typeof value==='number'&&Number.isFinite(value)&&(value===0||value>=1),
+                'library-material-factor',{name,key})
+            }else if(key==='sheenColorFactor'||key==='specularColorFactor'){
+              // KHR_materials_specular permits linear RGB above one. Sheen
+              // still has a unit bound; preserve the source factors exactly.
+              ensure(Array.isArray(value)&&value.length===3&&value.every(v=>
+                Number.isFinite(v)&&v>=0&&(key==='specularColorFactor'||v<=1)),
                 'library-material-factor',{name,key})
             }else ensure(typeof value==='number'&&Number.isFinite(value)&&value>=0&&
               (key==='emissiveStrength'||value<=1),'library-material-factor',{name,key})
@@ -209,6 +218,18 @@ export class Model {
         }
         const field=slot(copy)
         if(!field)continue
+        if(field.extensions!==undefined){
+          // UV transforms belong to the binding, not the image. Two slots
+          // sharing pixels may have different transforms in the same GLB.
+          const ext=field.extensions as Dict
+          const tr=ext?.KHR_texture_transform as Dict
+          const vec2=(v:unknown)=>Array.isArray(v)&&v.length===2&&v.every(Number.isFinite)
+          ensure(g.extensionsUsed?.includes('KHR_texture_transform')&&ext&&Object.keys(ext).length===1&&
+            tr&&typeof tr==='object'&&!Array.isArray(tr)&&Object.entries(tr).every(([name,v])=>
+              name==='offset'||name==='scale'?vec2(v):name==='rotation'?Number.isFinite(v):name==='texCoord'&&v===0),
+            'library-texture-transform',{key})
+          extensions.add('KHR_texture_transform')
+        }
         const entry=texture(field.index as number)
         field.index=entry.index
         slot(signature)!.index=entry.signature

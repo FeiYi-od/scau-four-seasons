@@ -2995,5 +2995,38 @@
     ],
     "to": "5929d25abc816a3d94b20406a5d61c9b39fe432388a1fc78418dbabf5a0d73d7",
     "priorRelief": "8bf8ffb1cad92bce953a5f25b1599554afd121c47811f757fff106f08ca8c715"
+  },
+  {
+    "from": ["5929d25abc816a3d94b20406a5d61c9b39fe432388a1fc78418dbabf5a0d73d7"],
+    "to": "0ddbcfc4e0cf0b9ab89f85beb98f1e15e4f5e630ac8933e417ad5c5fd29efbad",
+    "district": {
+      "pack": "campus.art24",
+      "asset": "art24",
+      "previousRelief": "bb17a03fd2e313adbf7b06de8024ae319fe70eeae0a52ba1b179ffca8aad13d9"
+    },
+    "groundSets": ["history-art-college-24"]
+  },
+  {
+    "from": [
+      "0ddbcfc4e0cf0b9ab89f85beb98f1e15e4f5e630ac8933e417ad5c5fd29efbad"
+    ],
+    "to": "7c0157538c6269b850f4c02459ceac2e802d2cb0892c6bb61b5f778b53830b89",
+    "district": {
+      "pack": "campus.huashancore",
+      "asset": "buildings",
+      "previousRelief": "d0b5fc372bcd1ffe34427ec19c7e4cea4aebc0a672e56f3abade56f01b846607",
+      "members": [
+        "hs029",
+        "hs030",
+        "hs037",
+        "hs053"
+      ]
+    },
+    "groundSets": [
+      "huashan-hs029",
+      "huashan-hs030",
+      "huashan-hs037",
+      "huashan-hs053"
+    ]
   }
 ]

@@ -159,7 +159,6 @@ export async function connect(w:World,view:View,student:CampusBody,courtyard=fal
    view.camera.copy(runtime.camera)
    view.camera.updateProjectionMatrix()
    view.camera.updateMatrixWorld()
-   view.landscape?.focus(w.actor.p,0)
  }
  view.movement=render
  let roomBody=false

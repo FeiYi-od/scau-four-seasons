@@ -211,8 +211,13 @@ test('tree kit / root index uses the Agent address, preserving planters and tran
     const i=tree.row!*6
     assert.equal(current,treeID(surface.trees[i],surface.trees[i+2]))
     assert.equal(before,treeID(tree.from![0],tree.from![2]))
-    assert.equal(tree.id,tree.street||tree.host.startsWith('apron.')?before:current)
+    assert.equal(tree.id,tree.street||tree.inherited||tree.host.startsWith('apron.')?before:current)
   }
+  const handoff=rows[753]
+  assert.equal(handoff.inherited,true)
+  assert.equal(handoff.host,'hs053')
+  assert.equal(handoff.id,'ground.tree.-8827.-3688')
+  assert.equal(handoff.earlier,'ground.tree.-8794.-3688')
   assert.equal(new Set(rows.map(r=>r.id)).size,rows.length)
   assert.ok(summary.transplants>0&&summary.arena>0&&summary.planted>0&&summary.crownOnly>0)
   assert.ok(rows.filter(r=>r.basis==='box').every(r=>r.inset===-.006))

@@ -28,6 +28,18 @@ const recipes={sources:{native:{sha256:'a'.repeat(64)}},components:[
 const opts={models:[house,corner,far],projects:[project],recipes,flight:[
   {file:'east',box:[6,0,45,25]},{file:'north',box:[-5,5,10,20]}]}
 
+test('ordered sources / a changed interior or list selects the installed owner, not nearby drawings',()=>{
+  const manifest='src/districts/a/assembly-inputs.json'
+  const interior='src/districts/a/room.py'
+  const record={id:house.id,path:build,via:'sha256',basis:'ordered',manifest,inputs:[build,interior]}
+  const projects=[{...project,matches:[record]}]
+  for(const path of [manifest,interior]){
+    const out=plan({...opts,projects,paths:[path]})
+    assert.deepEqual(out.trials.map(t=>t.asset),['house'])
+    assert.deepEqual(out.unresolved,[])
+  }
+})
+
 test('export recipe selects the owner, leaves nearby models alone and flags actual compiler drift',()=>{
   for(const path of [build,'src/districts/a/window.py',shared,'game/roads/a.ply.gz']){
     const impact=plan({...opts,paths:[path]})

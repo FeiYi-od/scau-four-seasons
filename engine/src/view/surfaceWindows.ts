@@ -62,12 +62,24 @@ export function windowTags(g:T.BufferGeometry,part:Part){
   return slots
 }
 
-function bind(o:T.Mesh,p:Part,u:Lighting,compact:boolean){
+function bind(o:T.Mesh,p:Part,u:Lighting,compact:boolean,declared=false){
   const base=o.material
   if(installed.has(o)||o instanceof T.InstancedMesh||!(base instanceof T.MeshStandardMaterial)||
-    base.name!==p.material||base.map||p.runs.some(row=>(row[2]===3)!==base.transparent))return false
+    base.name!==p.material||!declared&&base.map||p.runs.some(row=>(row[2]===3)!==base.transparent))return false
   const slots=windowTags(o.geometry,p)
   if(!slots)return false
+  if(declared&&p.runs[0][2]===1){
+    // A Blender primitive can share vertices across neighbouring panes.
+    // Keep the reflection but omit room parallax for a connected sheet.
+    const a=o.geometry.index!.array
+    for(let i=0;i<a.length;i+=3){
+      const kind=(j:number)=>slots[a[j]]<8?slots[a[j]]:slots[a[j]]&~3
+      if(kind(i)!==kind(i+1)||kind(i)!==kind(i+2)){
+        slots.fill(1)
+        break
+      }
+    }
+  }
   o.geometry.setAttribute('aperture',new T.BufferAttribute(slots,1))
   const m=base.clone(),old=base.onBeforeCompile,key=base.customProgramCacheKey()+'-aperture-v1-'+Number(compact)
   m.customProgramCacheKey=()=>key
@@ -84,6 +96,28 @@ function bind(o:T.Mesh,p:Part,u:Lighting,compact:boolean){
   o.material=m
   installed.add(o)
   return true
+}
+
+/** A new GLB may identify whole indexed glass primitives by material.
+ * Never infer glass from how dark a surface is, its mesh name or a texture.
+ * Use the same sun, tree shadows and weather response as the older city. */
+export function authoredGlass(root:T.Object3D,u:Lighting,compact:boolean){
+  let count=0
+  root.traverse(o=>{
+    if(!(o instanceof T.Mesh)||o instanceof T.SkinnedMesh||o instanceof T.InstancedMesh||
+      !(o.material instanceof T.MeshStandardMaterial))return
+    const m=o.material,g=o.geometry,role=m.userData.wushanGlass
+    const style=role==='pane'?1:role==='smoked'?2:role==='clear'?3:0
+    if(!style||m instanceof T.MeshPhysicalMaterial||m.userData.wushanFinish!==undefined||
+      m.alphaTest||m.alphaHash||m.wireframe||m.transparent!==(style===3)||
+      !g.index||g.index.count%3||!g.index.count||!g.getAttribute('normal')||
+      !g.getAttribute('position')||g.getAttribute('aperture')||g.groups.length||
+      Object.keys(g.morphAttributes).length)return
+    const faces=g.index.count/3,vertices=g.getAttribute('position').count
+    const p:Part={name:o.name,material:m.name,vertices,faces,runs:[[0,faces,style]]}
+    if(bind(o,p,u,compact,true))count++
+  })
+  return count
 }
 
 export function dressWindows(root:T.Object3D,asset:string,hash:string,book:WindowBook,u:Lighting,compact:boolean,noise?:T.Texture){
