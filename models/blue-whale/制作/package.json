@@ -1,0 +1,17 @@
+{
+  "name": "wushan-blue-whale",
+  "version": "1.0.0",
+  "private": true,
+  "license": "MIT AND GPL-3.0-only",
+  "scripts": {
+    "build": "node pack.cjs",
+    "test": "node --test motion.test.mjs",
+    "test:browser": "node review.cjs && node check.cjs"
+  },
+  "devDependencies": {
+    "@napi-rs/canvas": "0.1.100",
+    "esbuild": "0.25.12",
+    "playwright": "1.57.0",
+    "three": "0.187.0"
+  }
+}

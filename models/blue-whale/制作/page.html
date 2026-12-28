@@ -1,0 +1,52 @@
+<!-- SPDX-License-Identifier: MIT -->
+<!doctype html><html lang="zh-CN"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1.0,viewport-fit=cover">
+<title>蓝鲸号 · 五山试骑</title><style>
+:root{--panel:#ffffffea;--ink:#122e42;--dim:#546d7e;--edge:#2459861a;--soft:#e8f1f8;--blue:#007dbd;--shine:#00bbff;--raised:0 5px 18px #092d4812,0 1px 2px #16324b10;}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none}body,html{font-family:Inter,"Segoe UI","Microsoft YaHei",sans-serif;margin:0;width:100%;height:100%;overflow:hidden;color:var(--ink);background:#dde9ef}body.night{--ink:#f0fbff;--dim:#b7ccdf;--soft:#263b52;--panel:#101e30ee;--edge:#8fc3ff28;--raised:0 6px 17px #0002;--blue:#0099dc}
+canvas{width:100%;height:100%;display:block;cursor:grab;touch-action:none}canvas:active{cursor:grabbing}
+button{font:inherit;font-size:14px;font-weight:600;min-height:39px;cursor:pointer;color:inherit;background:none;padding:0 14px;border:0;border-radius:11px;display:inline-flex;align-items:center;justify-content:center;gap:7px;white-space:nowrap;transition:background .15s,transform .15s;touch-action:manipulation}
+button:hover{background:var(--soft)}button:active{transform:scale(.96)}button.on,button.main{color:#fff;background:var(--blue);box-shadow:inset 0 1px #fff2,0 3px 6px #005e9921}
+button.main:hover{background:#008dd1}button:disabled{opacity:.45;cursor:default}button:focus-visible{outline:3px solid var(--shine)}
+kbd{font:600 11px/17px "Segoe UI",sans-serif;min-width:19px;text-align:center;background:var(--soft);border:1px solid var(--edge);border-radius:5px;display:inline-block}
+.on kbd,.main kbd{background:#ffffff26;border-color:#ffffff33}svg{width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.85;stroke-linejoin:round;stroke-linecap:round}
+header,footer,.stack,.views,#notice,#pad{position:fixed;z-index:2}header{top:22px;left:25px;right:25px;display:flex;justify-content:space-between;align-items:center;pointer-events:none}
+.panel{background:var(--panel);border:1px solid var(--edge);box-shadow:var(--raised);border-radius:16px;backdrop-filter:blur(16px);padding:5px;display:flex;align-items:center;gap:3px;pointer-events:auto}
+.title{gap:12px;padding:9px 15px 10px 10px}.title b{display:block;font-size:20px;line-height:1.3;letter-spacing:.07em}.title small{display:block;font:600 10px/1.4 "Segoe UI";letter-spacing:.19em;color:var(--dim)}.title svg{color:white;background:linear-gradient(149deg,#1fc4ee,#075bc0);width:43px;height:43px;border-radius:13px;padding:5px;stroke:none;fill:white}
+.line{height:21px;border-left:1px solid var(--edge);margin:0 6px}
+.views{top:27px;left:50%;transform:translateX(-50%)}.stack{left:25px;bottom:28px;align-items:stretch;flex-direction:column;padding:14px 18px;width:172px;gap:9px;border-radius:20px}
+#speed{font:650 51px/1 "Segoe UI",sans-serif;font-variant-numeric:tabular-nums;letter-spacing:-.045em}.rate{display:flex;gap:9px;align-items:baseline}.rate small{font-size:13px;color:var(--dim);font-weight:600}
+.bar{height:4px;border-radius:8px;background:var(--soft);overflow:hidden}.bar i{display:block;height:100%;background:linear-gradient(90deg,#12bdd4,#007ecd);width:0;border-radius:8px}
+.status{display:flex;font-size:12px;align-items:center;gap:5px;font-weight:600;color:var(--dim);line-height:1.4}.status svg{height:16px;width:16px}#state i{display:block;background:#92a6b4;width:7px;height:7px;border-radius:50%;margin-right:3px}#state.ready i{background:#1ac288;box-shadow:0 0 0 3px #00b78622}
+#odo{margin-left:auto;font:600 12px "Segoe UI";font-variant-numeric:tabular-nums}
+footer{bottom:27px;left:50%;transform:translateX(-50%);display:flex;align-items:center;flex-direction:column;gap:9px}
+#tools{padding:7px;gap:4px}#tools button{height:45px}#tools button svg{width:20px;height:20px}
+#help{font-size:12px;color:var(--dim);background:var(--panel);line-height:25px;padding:1px 13px;border-radius:30px;white-space:nowrap}
+#notice{left:50%;top:104px;transform:translate(-50%,-5px);font-size:14px;background:#112f46e8;color:white;box-shadow:var(--raised);border-radius:24px;padding:11px 19px;transition:.25s;opacity:0;pointer-events:none;white-space:nowrap}
+#notice.show{transform:translate(-50%,0);opacity:1}#reset{width:40px;padding:0}
+#pad{left:14px;right:14px;bottom:108px;justify-content:space-between;pointer-events:none;display:none}
+#pad button{pointer-events:auto;touch-action:none;border-radius:22px;box-shadow:var(--raised);min-width:60px;min-height:60px;font-size:19px;background:var(--panel);margin:3px}
+#pad button.down{background:var(--blue);color:white}
+#loader{position:fixed;inset:0;display:grid;place-items:center;background:#eaf2f7;color:#234660;z-index:6;font-weight:600;letter-spacing:.08em}
+[hidden]{display:none!important}
+@media(pointer:coarse){.powered #pad{display:flex}kbd{display:none}}
+@media(max-width:970px){header{left:12px;right:12px;top:12px}.stack{bottom:auto;top:92px;left:12px;width:135px;padding:10px 12px;gap:6px}.views{top:auto;bottom:125px;right:13px;left:auto;transform:none}.views button{padding:0 9px;font-size:13px}#speed{font-size:35px}.title b{font-size:17px}.title svg{width:34px;height:34px}.title{padding:7px 11px 7px 7px}.title small{font-size:8px}.status{font-size:11px}.panel{border-radius:14px}footer{bottom:15px}}
+@media(max-width:650px){header{align-items:start}.stack{top:74px;width:113px;padding:8px;gap:4px}.views{top:70px;bottom:auto;right:12px;flex-direction:column;gap:0;padding:3px}.views button{font-size:12px;min-height:31px}.rate{gap:5px}.rate small{font-size:10px}#speed{font-size:27px}#tools{padding:5px;gap:0}button,#tools button{padding:0 9px;font-size:13px;min-height:34px;gap:4px}kbd,.line,#tools button svg{display:none}.title{gap:5px}.title small{letter-spacing:.05em}.title b{font-size:15px}.title svg{width:29px;height:29px;padding:3px}.status svg{width:14px}.views button svg{display:none}#notice{top:23%;font-size:12px}#help{font-size:10px}#pad{left:5px;right:5px}#pad button{min-width:52px;min-height:51px;font-size:15px;margin:2px}#tools button{height:40px}#reset{width:33px}#tools #reset svg{display:block}.light button{font-size:12px;min-height:33px;padding:0 8px}.light button svg{display:none}#odo{font-size:10px}}
+@media(max-height:520px){header{top:5px}.title svg,.title small,.line,.status:last-child,#help,kbd{display:none}.stack{top:65px;padding:6px;width:110px}.views{bottom:auto;top:54px;right:12px}footer{bottom:4px}#pad{bottom:56px}.views button,button{min-height:28px;font-size:12px;padding:0 8px}.views button svg{display:none}#tools button{height:32px;font-size:12px}#speed{font-size:26px}}
+#magnify{position:fixed;inset:0;background:#05162b88;z-index:5;display:grid;place-items:center;cursor:zoom-out}#magnify canvas{width:min(69vw,63vh);height:min(69vw,63vh);image-rendering:pixelated;border:8px solid white;box-shadow:0 15px 60px #0004;cursor:zoom-out}
+#details{z-index:2;position:fixed;top:88px;left:50%;transform:translateX(-50%);gap:0;padding:3px}#details button{min-height:30px;font-size:12px;padding:0 11px}
+@media(max-width:970px){#details{top:78px}}@media(max-width:650px){#details{top:auto;bottom:122px}}@media(pointer:coarse){.powered #details{bottom:186px;top:auto}}
+</style></head><body>
+<header><div class="title panel"><svg viewBox="0 0 44 44"><path d="M3 20Q9 12 17 17L22 19C18 12 19 9 24 6Q25 14 29 17Q26 25 34 22Q39 20 38 16Q35 15 34 12Q38 12 39 14Q40 10 43 9Q44 14 41 17Q41 33 21 35Q1 33 3 20ZM9 22 A1.7 1.7 0 1 0 12.4 22 A1.7 1.7 0 1 0 9 22" fill-rule="evenodd"/></svg><div><b>蓝鲸号</b><small>五山 · 试骑场</small></div></div>
+<div class="panel light" aria-label="环境光"><button id="auto">自动</button><button id="day" data-icon="sun">白天</button><button id="night" data-icon="moon">夜间</button></div></header>
+<div class="views panel"><button id="orbit" class="on" data-icon="orbit">环看</button><button id="near" data-icon="focus">车头</button><button id="first" data-icon="view">第一视角</button><button id="follow" data-icon="bike">跟车</button></div>
+<div id="details" class="panel" hidden><button id="cluster">仪表</button><button id="plate">车牌</button><button id="graphic">侧贴</button><button id="rear">后轮</button></div><div class="stack panel"><div id="state" class="status"><i></i><span id="powerText">未启动</span><span id="odo">0 m</span></div><div class="rate"><span id="speed">0</span><small>km/h</small></div><div class="bar"><i></i></div><div class="status" id="helmet" data-icon="helmet"><span>头盔在前篮</span></div><div class="status" id="lamp" data-icon="lamp"><span>自动灯 · 关闭</span></div></div>
+<div id="notice" role="status"></div>
+<div id="pad"><div><button data-key="KeyA">←</button><button data-key="KeyD">→</button></div><div><button data-key="KeyS">制动</button><button data-key="KeyW">加速</button></div></div>
+<footer><div class="panel" id="tools">
+<button class="main" id="equip" data-icon="helmet"><span>取头盔</span><kbd>H</kbd></button>
+<button id="store" hidden>放回前篮</button><button id="power" data-icon="power"><span>启动</span><kbd>E</kbd></button>
+<i class="line"></i><button id="bell" data-icon="bell">响铃<kbd>B</kbd></button><button id="trill">连响</button>
+<i class="line"></i><button id="reset" data-icon="reset" aria-label="复位" title="复位 · R"></button></div>
+<div id="help">拖动环看 · 滚轮缩放 · 点选头盔或按 H 取盔</div></footer>
+<div id="magnify" hidden><canvas id="qr" width="784" height="784"></canvas></div><div id="loader">正在装配蓝鲸号…</div>
+<script>/*PACK*/</script></body></html>

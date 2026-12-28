@@ -1,0 +1,10 @@
+/*.blend*
+/*.glb
+/*.html
+/*.zip
+/蓝鲸号-*.png
+/制作/__pycache__/
+/制作/node_modules/
+/制作/*.log
+/制作/*.jpg
+/制作/*.png
