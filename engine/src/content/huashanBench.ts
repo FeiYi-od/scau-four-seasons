@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import {avenueFrame} from './huashanAvenue'
+import {atEntry} from './hs2Survey'
 import {hall16Area,hall16Ground,hall16Road} from './huashanSixteen'
 import type {WestGrade} from './xiyuanWest'
 const ease=(k:number)=>k<=0?0:k>=1?1:k*k*(3-2*k)
@@ -67,14 +68,17 @@ const den=Math.hypot(104.1,93.66),a=104.1/den,b=93.66/den
 function move(x:number,y:number,z:number,ds:number,dt:number,dy:number):[number,number,number]{
   return [x+a*ds-b*dt,y+dy,z+b*ds+a*dt]
 }
+// f0010–13: the junction survey's post was less than 0.3 m from
+// the yellow centre line. Seat the whole WSP kit, including its eight
+// wall triangles, on the right footway of the installed entrance.
+const entryPost=atEntry(58.8,3.75,.135)
 export function avenueLamp(x:number,y:number,z:number,urban=false){
   if(x< -1187||x> -1105||z< -532||z> -466)return
   const [s,t]=avenueFrame(x,z)
   if(urban){
-    // WSP post and its eight wall-urban_near contacts. Clear the
-    // dotted centre line while keeping the whole source light.
-    if(s>4.69&&s<6.13&&t>2.69&&t<3.79&&y>.93&&y<7.39)
-      return move(x,y,z,0,-6.496,.212)
+    if(s>4.69&&s<6.13&&t>2.69&&t<3.79&&y>.93&&y<7.39){
+      return [entryPost[0]+(x+1183.475),entryPost[1]+(y-1.16),entryPost[2]+(z+525.30)] as [number,number,number]
+    }
     return
   }
   if(t< -3.68||t> -1.04)return

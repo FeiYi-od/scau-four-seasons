@@ -415,12 +415,15 @@ export function pavement(s:SurfaceData,x:number,z:number){
 // At No. 5 the landings end 6–46 cm short of the oblique first risers.
 // Use the stone edges from 9d423765a82afe1c/0/115 and
 // 77693629f25a82ee/17/39, /45/101 (entries 5, 4, 3 of 693341426).
-type Link={start:Pair;end:Pair;half:number;top:number;side:1|-1;tread?:[Pair,Pair]}
+type Link={start:Pair;end:Pair;half:number;top:number;side:1|-1;landing?:number;tread?:[Pair,Pair]}
 const links:Link[]=[
   {start:[-1285.82,-246.87],end:[-1281,-238],half:1.32,top:.882,side:1},
   {start:[-1273.6,-255.26],end:[-1269.82,-249.82],half:1.06,top:1.565,side:1,
     tread:[[-1270.676,-248.94],[-1268.665,-250.251]]},
   {start:[-1251,-267.97],end:[-1248.45,-262.26],half:1.06,top:1.586,side:1,
+    // The middle portal needs a level turn between the two flights.
+    // Keep the street toe, upper stone edge, rise and number of steps.
+    landing:.82,
     tread:[[-1249.404,-261.479],[-1247.268,-262.573]]},
   {start:[-1231.7,-276.62],end:[-1228.65,-269.8],half:1.06,top:1.765,side:1,
     tread:[[-1229.747,-269.241],[-1227.424,-269.845]]},
@@ -449,7 +452,7 @@ function flight(link:Link){
   const n=Math.max(1,Math.round(Math.abs(top-low)/.151))
   const run=Math.min(.347,Math.max(.18,(to-from)/n))
   const foot=side<0?from+1.19:Math.max(from,to-run*n-1.01)
-  const step=Math.min(run,(to-foot)/n)
+  const step=Math.min(run,(length-(link.landing??.12)-foot)/n)
   const crest=foot+n*step
   const at=(l:number,d:number,y:number):P=>[x+u*l+v*d,y,z+v*l-u*d]
   const h=(l:number)=>mix(low,top,sat((l-foot)/(crest-foot)))

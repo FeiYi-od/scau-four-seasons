@@ -830,7 +830,10 @@ function sides(m:Lot,d:Dorm,westFive=false){
   panel(.235,length-.257,height-.027,height+.245,.449,0x899e9c)
   m.beam(p(-.015,.373,height+.421),p(length+.015,.373,height+.421),.258,.241,enamel)
   if(!westFive)roofReturns(m,d)
-  numberPlate(m,p,n,length*(n===4?.386:n===5?.469:.51),.454,y+2.103)
+  // f0975–1007 and f1206–1211. The end-wall numbers are offset
+  // toward the street corner. The west end of 5 is a different face.
+  const fraction=n===4?.386:n===5?(westFive?.469:.29):n===6?.63:n===7?.74:.51
+  numberPlate(m,p,n,length*fraction,.454,y+2.103)
   if(n===5&&!westFive)sides(m,d,true)
   if(n===6){
     const {p,length}=frame(parts[1].a,parts[1].b)
@@ -974,6 +977,17 @@ function flight(s:SurfaceData,m:Lot|undefined,deck:number[],walls:number[],a:XZ,
       const x=p(lo,sign*half,y),z=p(hi,sign*half,h)
       m.quad(up(x,-.195),up(z,-.195),up(z,.081),up(x,.081),enamel)
       if(h>y)m.tri(up(x,.079),up(x,h-y),up(z,.079),enamel)
+      if(light){
+        // F1022–24 and F1178–82: small white tiles wrap both strings
+        // and the landing below the stainless rail. Joint pitch estimated.
+        const tile=(t:number,f:number)=>p(mix(lo,hi,t),sign*(half+.004),mix(y,h,t)+f)
+        const count=Math.ceil((hi-lo)/.098)
+        for(let j=0;j<count;j++){
+          const a=j/count,b=a+.006/(hi-lo)
+          m.quad(tile(a,-.193),tile(b,-.193),tile(b,.078),tile(a,.078),0xa39f96,106)
+        }
+        for(const f of [-.108,-.016])m.quad(tile(0,f),tile(1,f),tile(1,f+.006),tile(0,f+.006),0xb5b0a7,106)
+      }
     }
   }
   const screen=(a:P,b:P)=>{
@@ -1595,6 +1609,13 @@ function sevenCourt(s:SurfaceData,m:Lot|undefined,deck:number[],walls:number[]){
     if(!m)continue
     m.box(p(0,3.109),.368,5.194,.451,enamel)
     m.box(p(0,.867),.383,.463,.468,0xc8c8be)
+    // F1176–80: square tile courses on the six gallery piers.
+    const tile=(u:number,h:number):P=>[x+u,h,p(0,h)[2]+.23]
+    for(let j=0;j<34;j++){
+      const h=1.112+j*.133
+      m.quad(tile(-.184,h),tile(.184,h),tile(.184,h+.006),tile(-.184,h+.006),0xc6c1b6,106)
+    }
+    for(const u of [-.065,.06])m.quad(tile(u,1.108),tile(u+.005,1.108),tile(u+.005,5.617),tile(u,5.617),0xc6c1b6,106)
     if(i<piers.length-1){
       const length=piers[i+1]-x
       const q=(u:number,h:number,d=.012)=>service(x+u,h,d)
@@ -1624,6 +1645,15 @@ function sevenCourt(s:SurfaceData,m:Lot|undefined,deck:number[],walls:number[]){
       }
       const offset=i>=1?.281:0
       panel(.031,length-.031,2.328,2.682,.042+offset,enamel)
+      if(i===0){
+        // The west stair faces a short, high opening beside the first
+        // full-height office window, clearly exposed in F1180 and F1182.
+        panel(.029,length-.019,2.682,5.348,.031,0xbe9185)
+        panel(.029,length-.019,5.348,5.628,.039,enamel)
+        panel(length-1.076,length-.403,4.424,4.994,.048,0xd4c7b9)
+        panel(length-1.026,length-.453,4.467,4.953,.054,0x343438)
+        m.beam(q(length-1.094,4.421,.094),q(length-.386,4.421,.094),.128,.046,0xd2c4b9)
+      }
       if(i>=1){
         // Project the tiled window wall past the original corner post.
         // The top of the service recess forms its continuous soffit.
@@ -1715,7 +1745,9 @@ const ranks=[
   [95.43,4,1.05,1],[101.8,6,1.04,1],[96.54,3,1.13,-1],
   [116.19,7,1.065,1],[127.22,7,1.046,1],[147.22,4,1.27,1],
   [174.88,6,1.133,1],[184.56,4,1.04,1],
-  [211.49,7,1.06,1],[223.17,4,1.048,1],[225.44,4,1.12,-1],
+  // f1011–12: leave the bank-side pavement open opposite the four
+  // scooters by hall 6. These rows also supply the barrier footprints.
+  [211.49,7,1.06,1],[223.17,4,1.048,1],
   [241.91,5,1.02,1],[258.1,2,1.17,1],[306.42,3,1.156,1],[313.03,2,1.044,1]
 ]
 export function scooter(m:Lot,p:Plane,hue:number,rack:boolean,luggage:boolean){

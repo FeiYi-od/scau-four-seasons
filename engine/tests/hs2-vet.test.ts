@@ -28,7 +28,7 @@ test('Ziwei West / both banks leave the 7.2 m carriageway open',()=>{
         assert((c-z)*(u-x)-(a-x)*(w-z)>1e-7,'folded floor in '+name)
         supports++
       }else{
-        assert(!(q.s>134.5&&q.s<141&&q.t<0&&q.t> -12),'blocked clinic entrance')
+        assert(!(q.s>126.25&&q.s<133.46&&q.t<0&&q.t> -12),'blocked clinic entrance')
         assert(!(q.s>143&&q.s<146&&q.t>0&&q.t<17),'blocked veterinary garage')
         edges++
       }
@@ -38,7 +38,7 @@ test('Ziwei West / both banks leave the 7.2 m carriageway open',()=>{
 })
 
 test('Ziwei West / hospital, garage and shared court ramps reach the street',()=>{
-  for(const [u,end] of [[33,-12],[67,-18],[135,-12],[137.75,-12],[140,-12],[144,17.9],[146,17.9],[220.76,38.6]]){
+  for(const [u,end] of [[33,-12],[67,-18],[126.75,-12],[128,-12],[130,-12],[131.5,-12],[133,-12],[144,17.9],[146,17.9],[220.76,38.6]]){
     let last=0
     for(let i=34;i<=Math.round(Math.abs(end)*10);i++){
       const [x,,z]=road.at(u,Math.sign(end)*i*.1)
@@ -46,7 +46,7 @@ test('Ziwei West / hospital, garage and shared court ramps reach the street',()=
       if(i>34)assert(Math.abs(y-last)<.055,'step at '+u+', offset '+i/10)
       last=y
     }
-    if(u>=135&&u<=140)assert(Math.abs(last-10.56)<.006)
+    if(u>=126.75&&u<=133)assert(Math.abs(last-10.56)<.006)
   }
 })
 

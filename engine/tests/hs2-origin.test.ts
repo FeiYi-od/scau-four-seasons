@@ -76,6 +76,20 @@ test('Huashan Road / the fence return and street furniture leave the surveyed fo
   assert(corner>0&&pole>0,'missing wall return or camera pole')
 })
 
+test('West entrance / the white pole clears the centre line and sits on the right pavement',()=>{
+  const [x,y,z]=atEntry(58.8,3.75,.135)
+  assert(s.levels(x,z).some(hit=>hit.id.includes('hs2-origin-deck')&&Math.abs(hit.y-y)<.003))
+  const page=s.pages.get(s.cell(x,z))?.find(r=>r.key==='surface.wall-urban_near.-37.-17')
+  assert(page)
+  const post=s.triangles(page)
+  let count=0
+  for(let j=0;j<post.length;j+=3){
+    assert(Math.hypot(post[j]+1179.13,post[j+2]+530.13)>.16)
+    if(Math.hypot(post[j]-x,post[j+2]-z)<.14)count++
+  }
+  assert.equal(count,24)
+})
+
 test('Ziwei West / the old fork lamp and its collision faces share a seat behind the kerb',()=>{
   const x=-1184.819,z=-549.704
   const row=s.pages.get(s.cell(x,z))?.find(page=>page.key==='surface.wall-urban_near.-38.-18')

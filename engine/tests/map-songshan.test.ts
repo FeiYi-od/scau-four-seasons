@@ -19,8 +19,8 @@ import type {Vec} from '../src/content/schema'
 const campus=compile(loadSources('campus'),'campus'),s=surfaceFor(campus)!
 const lobby='district.ss002.entry',hall='district.ss002.hall',plaza='district.ss001.entry'
 function beforeSongshan(){
-  const g=loadSources('campus').find(p=>p.atlas)!.upgrades!.find(r=>r.district?.entrance)!
-  const {parent}=priorDistrict(campus,g.district!,g.from[0])
+  const refits=loadSources('campus').find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.entrance)
+  const parent=refits.reverse().reduce((d,g)=>priorDistrict(d,g.district!,g.from[0]).parent,campus)
   const other=(r:{id:string})=>parent.index[r.id]?.pack!=='campus.songshan'
   const key=simulationKey({...parent,entities:parent.entities.filter(other),paths:parent.paths.filter(other)})
   assert.equal(key,'58a678f7264b63d18aec40e70b174d6825996985b0323719264b583a4ba2d72a')

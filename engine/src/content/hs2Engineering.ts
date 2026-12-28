@@ -856,6 +856,11 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
       if(deep){
         for(const y of [9.69,10.07,10.37,11.99])beam(t,v,18.66,y,.065,.05,steel)
         for(const f of [t+.26,v-.26])m.pipe(polar(f,18.65,9.51),polar(f,18.65,12.08),.023,ivory,4)
+        // Each narrow light beside a white pier is a pair of sashes.
+        // The closely spaced lower rails stop below the opening lights.
+        const mid=t+1.5
+        m.pipe(polar(mid,18.685,10.37),polar(mid,18.685,12.03),.024,ivory,4)
+        for(const y of [9.82,9.95,10.2])beam(t+.28,v-.28,18.684,y,.033,.022,steel)
         if(k===0)beam(t,t+.66,18.75,10.79,.22,2.59,ivory)
         if(k===3)beam(v-.66,v,18.75,10.79,.22,2.59,ivory)
         const l=k===0?v-.64:t,beg=k===0?v:t+.64
@@ -891,16 +896,38 @@ function roundHall(s:SurfaceData,b:LotSurfaces,write?:Lettering){
         face(t,v,r,4.06,8.92,[0xe3ddd3,0xf1e6d4,0xe8dacb,0xd9d8cc][(j+k)%4])
         face(t,v,r+.01,7.31,8.68,[0xf4ece1,0xfff1e3,0xe8e2d8][(j+k)%3])
         face(t,v,r+.01,8.68,8.92,0x8b5547)
+        beam(t,v,r+.096,8.738,.16,.31,0x774339)
         for(const h of [4.12,6.47,7.28,7.78,8.28,8.78])beam(t,v,r+.028,h,.059,.061,bronze)
         beam(t,v,r+.072,4.113,.171,.092,0x975946)
         for(const h of [6.52,7.33,7.83,8.33])beam(t+.08,v-.08,r+.054,h,.021,.032,0xfffdfa)
         m.pipe(polar(t,r+.04,4.05),polar(t,r+.04,8.9),.039,bronze,4)
-        if(j===6||j===7){
-          face(t+.13,v-.13,r+.059,4.18,6.37,[0x949d92,0xc6c3ad,0xbab9a7,0xb6b8ac][(j+2*k)%4])
-          face(t+.13,v-.13,r+.066,5.83,6.37,[0xe5dece,0xded6c8,0xf0e8d8][(j+k)%3])
-          if(k===1||k===3)face(t+.39,t+.62,r+.075,4.26,6.28,0xe5dac5)
-          for(const y of [4.21,6.375])beam(t+.12,v-.12,r+.077,y,.047,.066,bronze)
-          m.pipe(polar(t+.52,r+.155,4.85),polar(t+.52,r+.155,5.72),.035,bronze)
+        // f0694, 0696 and 0699. The clear entrance is in the first
+        // recessed bay next to the name. The two bays beyond it carry
+        // a continuous red skyline on the lower panes of fixed glass.
+        if(j===5){
+          const frame=0x9a8367
+          face(t+.12,v-.12,r+.051,4.18,6.36,[0x928771,0x6c7567,0xb0a797,0x998a78][k])
+          face(t+.12,v-.12,r+.064,5.93,6.36,0xd7cbbc)
+          for(const y of [4.21,6.375])beam(t+.12,v-.12,r+.077,y,.047,.066,frame)
+          for(const a of [t+.14,v-.14])m.pipe(polar(a,r+.081,4.2),polar(a,r+.081,6.38),.024,frame,4)
+          const pull=k%2?t+.41:v-.41
+          m.pipe(polar(pull,r+.157,4.85),polar(pull,r+.157,5.72),.025,bronze)
+          for(const y of [4.85,5.72])m.pipe(polar(pull,r+.08,y),polar(pull,r+.157,y),.021,frame,5)
+          if(k===2){
+            face(t+.46,v-.46,r+.096,4.34,5.75,0xefd9c0)
+            face(t+.53,v-.53,r+.104,5.45,5.71,0x426060)
+          }
+        }else if(j===6||j===7){
+          const index=(j-6)*4+k
+          const top=[5.44,5.27,5.14,5.38,5.06,5.04,5.36,5.43][index]
+          face(t+.11,v-.11,r+.046,4.18,6.38,[0xd6c8b4,0xc9b89b,0xded8c6,0xd7c9b3][k])
+          face(t+.11,v-.11,r+.057,4.69,5.46,0xaaa982)
+          face(t+.11,v-.11,r+.071,4.39,top,0x954d49)
+          beam(t+.11,v-.11,r+.086,top,.047,.068,0x4b735b)
+          for(let n=0;n<4;n++){
+            const a=t+.32+n*.65
+            face(a,a+.29,r+.082,4.59,top-.094,0xd6af93)
+          }
         }else{
           face(t+.13,v-.13,r+.059,4.31,4.88,0xa35e50)
           face(t+.13,v-.13,r+.059,4.88,4.995,0x92a489)

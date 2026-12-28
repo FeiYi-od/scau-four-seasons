@@ -9,6 +9,7 @@ import type {Lot} from '../view/xiyuanWest'
 import type {Place} from './huashanGate'
 import type {lakeParking} from './huashanParking'
 import {onRoad} from './huashanAvenue'
+import {clinicKerb} from './hs2StreetGrade'
 
 type Address=(pivot:P,label:string)=>Lot|undefined
 type Write=(m:Lot,text:string,at:(u:number,v:number)=>P,ink:number,vertical?:boolean)=>void
@@ -24,9 +25,8 @@ const wallFrame=(x:number,z:number,dx:number,dz:number):Face=>{
   return (u,h,d=0)=>[x+u*a-d*b,h,z+u*b+d*a]
 }
 const oldClinic=wallFrame(-1105.07,-586.753,46.387,-9.636)
-// W01Q, f0121–0138. The two independent canopy controls are at
-// d=-8.80 and -8.65. The fascia projects 2.11 m past the main doors.
-// Keep the service wing and north wall fixed. Recess just this front.
+// The main door plane is recessed from the old district shell. Keep
+// the service wing fixed, and locate the two signs independently.
 const setback=10.72
 const clinic:Face=(u,y,d=0)=>oldClinic(u,y,d-setback)
 const [cx,,cz]=oldClinic(0,0,0)
@@ -57,7 +57,7 @@ const pad=10.56
 // Fit along the existing eastbound kerb. These anchors are on the
 // installed road, spaced at 8 m intervals from station 144 to 216.
 // The gauge is only used to recess the bank below the parking surface.
-const apronFit=[9.63,9.59,9.48,9.26,8.97,8.62,8.26,7.91,7.64,7.5]
+const apronFit=Array.from({length:10},(_,i)=>clinicKerb(144+i*8))
 function apron(t:number,kerb:number){
   const island=limit((t-3.6)/2.8)
   return kerb+.068+island*Math.min(.314,(10.81-kerb)*.175)+Math.max(0,t-6.4)*.046
@@ -329,63 +329,63 @@ const replanted=[
   [-939.2,-630,-939.2,-630,5.03,13.12,0],
   [-930.2,-549.8,-930.2,-549.8,2.69,6.84,2],
   [-937.3,-551.2,-937.3,-551.2,2.96,7.11,2],
-  [-970.06,-607.55,-959.319,-597.155,6.15,14.78,1,.304],
-  [-965.26,-613.45,-950.352,-598.528,6.33,15.19,1,.311],
+  [-970.06,-607.55,-959.319,-597.155,6.15,14.78,1,.231],
+  [-965.26,-613.45,-950.352,-598.528,6.33,15.19,1,.282],
   // Small trees stand on the wedge, not in the 47–48 approach lanes.
-  [-971.3,-572.6,-970.406,-573.431,1.03,2.14,2,.503],
-  [-962.2,-566.5,-964.592,-582.616,.79,1.91,0,.528],
+  [-971.3,-572.6,-970.406,-573.431,1.03,2.14,2,.499],
+  [-962.2,-566.5,-964.592,-582.616,.79,1.91,0,.374],
   [-970,-564,-987.659,-560.37,.73,1.44,1],
   [-965.1,-558.1,-986.705,-555.392,.79,1.42,0],
   [-957.67,-559.04,-985.668,-549.769,.76,1.42,0],
-  [-982.9,-570.8,-982.851,-576.837,.94,2.04,2,.193],
+  [-982.9,-570.8,-982.851,-576.837,.94,2.04,2,.22],
   [-981.5,-562.2,-984.636,-544.105,.88,1.69,0],
   [-982.2,-555,-981.836,-544.029,.93,1.68,2,.38],
-  [-960.73,-576.99,-973.1,-578.329,.73,1.51,2,.331],
+  [-960.73,-576.99,-973.1,-578.329,.73,1.51,2,.243],
   [-971.6,-545.1,-971.6,-545.1,1.41,2.74,0,.405],
   [-954.4,-548.1,-954.4,-548.1,1.05,2.22,0,.269],
   [-963,-546.6,-963,-546.6,1.17,2.53,0,.395],
-  [-960.8,-584.6,-960.8,-584.6,5.3,11.57,2,.227],
-  [-1132.6,-559,-1132.6,-559,3.13,7.45,0,.21],
-  [-1031.7,-588.9,-1031.7,-588.9,6.1,11.83,2,.14],
+  [-960.8,-584.6,-960.8,-584.6,5.3,11.57,2,.161],
+  [-1132.6,-559,-1132.6,-559,3.13,7.45,0,.309],
+  [-1031.7,-588.9,-1031.7,-588.9,6.1,11.83,2,.157],
   [-914.7,-605.3,-914.7,-605.3,8.26,17.8,1,.226],
   [-1140.1,-577.5,-1140.1,-577.5,3.28,7.27,3,1],
-  [-937.1,-602.3,-939.56,-599.92,6.11,14.22,1,.269],
-  [-928.5,-603.6,-932.54,-600.995,5.72,13.59,1,.28],
-  [-920.8,-611.4,-926.035,-601.991,5.63,13.19,1,.276],
-  [-1064.1,-570.4,-1064.1,-570.4,4.28,11.07,0,.23],
-  [-1098.4,-564.7,-1098.4,-564.7,5,11.05,1,.88],
-  [-1072.7,-568.9,-1072.7,-568.9,8.32,15.48,1,.84],
+  [-937.1,-602.3,-939.56,-599.92,6.11,14.22,1,.256],
+  [-928.5,-603.6,-932.54,-600.995,5.72,13.59,1,.293],
+  [-920.8,-611.4,-926.035,-601.991,5.63,13.19,1,.269],
+  [-1064.1,-570.4,-1064.1,-570.4,4.28,11.07,0,.244],
+  [-1098.4,-564.7,-1098.4,-564.7,5,11.05,1,1.157],
+  [-1072.7,-568.9,-1072.7,-568.9,8.32,15.48,1,.913],
   [-1143.7,-571.1,-1143.7,-571.1,6.98,12.1,1,.91],
-  [-1115.6,-561.9,-1115.6,-561.9,6.41,11.66,1,.7],
-  [-1107,-563.3,-1107,-563.3,7.33,16.17,1,.87],
-  [-1117.8,-575.5,-1117.8,-575.5,4.32,10.24,0,.99],
-  [-1109.3,-577,-1109.3,-577,3.76,10.1,0,.54],
-  [-1074.9,-582.6,-1087.7,-582.66,4.08,11.92,0,.973],
-  [-1152.2,-569.5,-1152.2,-569.5,5.66,11.92,2,.88],
-  [-1089.8,-566.1,-1089.8,-566.1,4.28,7.34,2,.83],
-  [-1126.4,-574.1,-1126.4,-574.1,5.06,10.59,1,.9],
-  [-1040.3,-587.8,-1040.3,-587.8,4.14,7.34,2,.63],
-  [-1124.2,-560.4,-1124.2,-560.4,4.81,10.79,3,.63],
-  [-1081.3,-567.5,-1081.3,-567.5,4.24,10.02,0,.83],
-  [-1100.7,-578.4,-1100.7,-578.4,4.09,10.4,0,.975],
+  [-1115.6,-561.9,-1115.6,-561.9,6.41,11.66,1,1.018],
+  [-1107,-563.3,-1107,-563.3,7.33,16.17,1,1.149],
+  [-1117.8,-575.5,-1117.8,-575.5,4.32,10.24,0,1.516],
+  [-1109.3,-577,-1109.3,-577,3.76,10.1,0,.937],
+  [-1074.9,-582.6,-1087.7,-582.66,4.08,11.92,0,1.038],
+  [-1152.2,-569.5,-1152.2,-569.5,5.66,11.92,2,.906],
+  [-1089.8,-566.1,-1089.8,-566.1,4.28,7.34,2,1.111],
+  [-1126.4,-574.1,-1126.4,-574.1,5.06,10.59,1,1.242],
+  [-1040.3,-587.8,-1040.3,-587.8,4.14,7.34,2,.622],
+  [-1124.2,-560.4,-1124.2,-560.4,4.81,10.79,3,.883],
+  [-1081.3,-567.5,-1081.3,-567.5,4.24,10.02,0,.977],
+  [-1100.7,-578.4,-1100.7,-578.4,4.09,10.4,0,1.318],
   // Inferred refuge behind the left reader. The old trunk was across
   // the middle of the approach to the arm in f0094–0098.
   [-1168.45,-565.52,-1172,-570.477,6.3,13.8,1,.488],
   [-1160.8,-568,-1160.48,-568.14,7.6,15.75,1,.86],
-  [-1092.1,-579.8,-1093.4,-581.35,4.84,12.8,0,1.317],
-  [-1083.5,-581.2,-1076.676,-582.641,8.03,17.22,1,1.057],
+  [-1092.1,-579.8,-1093.4,-581.35,4.84,12.8,0,1.307],
+  [-1083.5,-581.2,-1066.11,-586.974,8.03,17.22,1,.45],
   [-1066.3,-584,-1055.413,-586.239,5.27,13.8,1,.804],
-  [-1057.8,-585.4,-1057.7,-586.07,7.32,15.9,1,.76],
+  [-1057.8,-585.4,-1063.55,-586.505,7.32,15.9,1,.614],
   [-1048.9,-586.6,-1047.7,-586.9,5.51,13.4,1,.66],
-  [-1047.1,-572.9,-1047.64,-574.05,6.43,15.1,1,.226],
-  [-1038.5,-574,-1038.65,-575.28,7.2,16.4,1,.27],
-  [-1029.9,-575.2,-1030.15,-576.44,6.05,13.8,0,.29],
-  [-1021.2,-576.3,-1021.36,-577.47,7.28,16.3,1,.32],
-  [-1012.6,-577.4,-1012.76,-578.69,6.2,14.7,1,.30],
-  [-1004,-578.6,-1004.2,-579.77,6.1,14.8,0,.33],
-  [-995.3,-579.7,-995.59,-581.72,5.15,13.77,1,.262],
+  [-1047.1,-572.9,-1047.64,-574.05,6.43,15.1,1,.237],
+  [-1038.5,-574,-1038.65,-575.28,7.2,16.4,1,.283],
+  [-1029.9,-575.2,-1030.15,-576.44,6.05,13.8,0,.314],
+  [-1021.2,-576.3,-1021.36,-577.47,7.28,16.3,1,.37],
+  [-1012.6,-577.4,-1012.76,-578.69,6.2,14.7,1,.405],
+  [-1004,-578.6,-1004.2,-579.77,6.1,14.8,0,.447],
+  [-995.3,-579.7,-995.59,-581.72,5.15,13.77,1,.31],
   [-984.2,-579.4,-985.49,-582.42,4.73,12.8,0],
-  [-972.7,-581.2,-972.78,-584.99,5.6,13.9,1,.102],
+  [-972.7,-581.2,-972.78,-584.99,5.6,13.9,1,.092],
   [-952.2,-586,-951.66,-587.22,5.35,13.75,1,.056],
   [-943.6,-587.3,-943.9,-588.74,6.1,15.1,0]
 ]
@@ -400,9 +400,9 @@ export function paint(s:SurfaceData,heights:Map<number,number>){
   const r=onRoad(s,'871350035.0')
   for(let i=0;i<s.trees.length;i+=6){
     const x=s.trees[i],z=s.trees[i+2]
-    if(x< -1064||x> -914||z< -606||z> -563)continue
+    if(x< -1066.2||x> -914||z< -606||z> -563)continue
     const {s:u,d}=r.project(x,z)
-    if(u<141.35||u>289||d>8.8||s.trees[i+4]<5.4)continue
+    if(u<135||u>289||d>(u<141.35?10.1:8.8)||s.trees[i+4]<5.4)continue
     heights.set(i/6,1.162+.079*Math.sin(z*.9))
   }
 }
@@ -471,8 +471,11 @@ export function meshes(root:T.Group,grade:WestGrade){
         // over the centre line. The fitted WSP under these strokes peaks
         // 9 mm above the support grid. Leave clearance for its triangles
         // and for the centre stroke crossing the western set of bars.
-        if(u>=59.5&&u<288){
-          const base=grade.surface.height(x,z),offset=pos.getY(i)-base
+        if(u<288){
+          const base=grade.surface.height(x,z)
+          // The marking vertices still use the archived bed. Identify
+          // them there before transferring each stripe to the new grade.
+          const offset=pos.getY(i)-grade.survey.height(x,z)
           if(key===0xb1ad90&&d<2.96&&Math.abs(offset-.097)<.004)
             pos.setY(i,base+.014)
           if(key===0xd99732&&d<.065&&Math.abs(offset-.047)<.004)
@@ -677,8 +680,9 @@ function westDrive(s:SurfaceData,road:Road,k:Strip,west:P[],east:P[]){
 function northBank(s:SurfaceData,r:Road,k:Strip,lo:number,hi:number){
   const {m,floor,wall}=k
   const cross=(u:number)=>{
-    // The stall row and the eastern loading recess share a clear ramp.
-    const drive=1-ease((Math.abs(u-136.67)-4.92)/2.11)
+    // f0133 + f0137 put the coping end at station 125. The two
+    // whitewashed trunks at 135.2 and 137.8 stand east of the ramp.
+    const drive=ease((u-125.06)/1.19)*(1-ease((u-133.46)/1.21))
     const west=ease((u-28)/.238)*(1-ease((u-35.37)/2.68))
     const down=Math.max(drive,west,1-ease((Math.abs(u-65.26)-5.693)/1.32))
     const foot=(t:number)=>r.at(u,-t,mix(.11,.028,down))
@@ -755,6 +759,7 @@ function northBank(s:SurfaceData,r:Road,k:Strip,lo:number,hi:number){
   const count=Math.ceil((hi-lo)/.75)
   const stations=Array.from({length:count},(_,i)=>mix(lo,hi,(i+1)/count))
   if(lo===28)stations.push(28.2,28.255,29.862,33.422,33.57,35.37,36.2,38.05)
+  if(lo<125&&hi>135)stations.push(125.06,126.25,133.46,134.67)
   stations.sort((a,b)=>a-b)
   for(let i=1;i<=stations.length;i++){
     const u=stations[i-1],next=cross(u)
@@ -765,7 +770,7 @@ function northBank(s:SurfaceData,r:Road,k:Strip,lo:number,hi:number){
     if(a.rise+b.rise>.009){
       wall(a.c,b.c,b.d,a.d,0x989791)
       if(m){
-        if(a.rise>.3&&b.rise>.3&&u<122.6)rubble(m,a.c,b.c,b.d,a.d,2,1)
+        if(a.rise>.3&&b.rise>.3&&u<102.7)rubble(m,a.c,b.c,b.d,a.d,2,1)
         if(a.rise>.068&&b.rise>.068)m.beam(lift(a.d,-.023),lift(b.d,-.023),.132,.046,0xc4c1b4)
       }
     }
@@ -807,6 +812,31 @@ function northBank(s:SurfaceData,r:Road,k:Strip,lo:number,hi:number){
     prev=b
   }
   if(m&&hi>136){
+    // f0137–139. The two separate trunks share a buttressed base.
+    // Reuse the registered trees and their actual planting elevations.
+    for(const id of [428,492]){
+      const i=id*6,x=s.trees[i],y=s.trees[i+1],z=s.trees[i+2]
+      if(Math.abs(x+1065)>1.8||Math.abs(z+586.72)>.72)continue
+      for(let j=0;j<13;j++){
+        const t=j*Math.PI*2/13+.113*id
+        const at=(r:number,h:number,f=0):P=>[x+r*Math.cos(t+f),y+h,z+r*Math.sin(t+f)]
+        const base=at(.61+.094*Math.sin(j*9),-.088)
+        const lower=at(.478,1.102+.065*Math.cos(t*4),-.062)
+        const fork=at(.386+.169*Math.sin(j*11),2.314+.142*(j%4),.197)
+        const root=at(.965+.122*Math.cos(2*j),-.197,.193)
+        const ink=[0x584537,0x69584a,0x483b34,0x877567][j%4]
+        m.pipe(root,base,.079,0x999385,5)
+        m.pipe(base,lower,.124,0xcac7bb,6)
+        m.pipe(lower,fork,.102,ink,6)
+        const upper=at(.19,4.327+.12*(j%5),.27)
+        m.pipe(fork,upper,.079,ink,6)
+        if(j%3===0){
+          const knot=at(.593,3.11,.088)
+          m.pipe(at(.688,.033),knot,.024,ink,5)
+          m.pipe(knot,upper,.026,ink,5)
+        }
+      }
+    }
     // The four stalls and the loading aisle share the entrance datum.
     for(let i=0;i<=4;i++){
       const u=116.929+2.428*i
@@ -874,7 +904,7 @@ function hospitalFront(k:Strip,write?:Write){
     for(let u=.7;u<w-2.75;u+=4.78){
       if(at===clinic&&u<39.48-portalShift)continue
       face(m,at,u,u+3.06,11.5,13.32,.356,0x514f46)
-      face(m,at,u+.06,u+3,11.56,13.25,.371,0x677983,6)
+      face(m,at,u+.06,u+3,11.56,13.25,.371,at===clinic?0x465252:0x677983,6)
       for(const d of [1.03,2.04])face(m,at,u+d,u+d+.042,11.52,13.27,.389,0xaaa9a1)
       face(m,at,u,u+3.06,12.9,12.96,.396,0xb0b1a8)
       ledge(m,at,u-.04,u+3.1,11.48,.087,.397,.197,0xddd1bc)
@@ -892,11 +922,12 @@ function hospitalFront(k:Strip,write?:Write){
     for(const [p,q] of [[a,f],[b,c]])wall(lift(p,pad-h),lift(q,pad-h),q,p,0xc5c0b5)
     m?.beam(lift(a,-.013),lift(b,-.013),.042,.029,0xedeadf)
   }
-  const top=18.12,base=14.41
-  const ga=portal(25.05,top,-2.174),gb=portal(34.116,top,-2.174)
-  const gc=portal(34.116,top,-5.84),gd=portal(25.05,top,-5.84)
+  // f0134–138: the white upper room ends just before the roof sign.
+  const top=19.04,base=14.842
+  const ga=clinic(11.32,top,-5.1),gb=clinic(26.08,top,-5.1)
+  const gc=clinic(26.08,top,-9.18),gd=clinic(11.32,top,-9.18)
   for(const [a,b] of [[ga,gb],[gb,gc],[gc,gd],[gd,ga]])
-    wall(lift(a,base-top),lift(b,base-top),b,a,0x77878b,6)
+    wall(lift(a,base-top),lift(b,base-top),b,a,0xe5e1d5)
   floor(ga,gb,gc,gd,0xe3e2d6)
   const [ex,,ez]=clinic(47.38,0),[ax,,az]=annex(0,0)
   const corner=wallFrame(ex,ez,ax-ex,az-ez),depth=Math.hypot(ax-ex,az-ez)
@@ -911,16 +942,35 @@ function hospitalFront(k:Strip,write?:Write){
   for(const [a,b] of [[frontA,frontB],[frontB,backB],[backA,frontA]])
     wall(lift(a,-4.12),lift(b,-4.12),b,a,0xc7ad8e,106)
   if(!m)return
-  // The first-floor windows sit behind a projecting open white eave.
-  for(let i=0;i<=6;i++){
-    const u=25.05+i*1.511
-    face(m,portal,u-.042,u+.042,base,top,-2.093,0xecebe2)
-    m.beam(portal(u,top,-2.658),portal(u,top,-.851),.098,.138,0xf0ece1)
-    if(i<6)face(m,portal,u+.734,u+.779,base,top,-2.096,0xc5cecb)
+  // f0136–0138. The service windows sit below a continuous pale hood.
+  // A recessed strip with dark dividers separates it from the parapet.
+  const serviceStart=39.48-portalShift
+  face(m,clinic,serviceStart,47.33,14.062,14.49,.483,0x66655d)
+  for(let j=0;j<14;j++){
+    const u=serviceStart+j*1.535
+    face(m,clinic,u+.038,u+1.514,14.098,14.443,.496,0xb7b5a8)
+    m.beam(clinic(u,14.065,.522),clinic(u,14.473,.522),.036,.045,0x67675e)
   }
-  for(const h of [14.94,16.236,16.692,17.745])ledge(m,portal,25.01,34.16,h,.079,-2.092,.14,0xe1dfd4)
-  ledge(m,portal,24.83,34.49,top,.125,-1.721,1.849,0xe4e1d6)
-  ledge(m,portal,24.83,34.49,top+.044,.152,-.798,.076,0xf4f1e9)
+  ledge(m,clinic,serviceStart,47.33,14.038,.079,.677,.696,0xe3d9c3)
+  ledge(m,clinic,serviceStart,47.33,14.449,.071,.686,.721,0xefe7d5)
+  // The small elevated plant room is separated from the white window pair.
+  ledge(m,clinic,14.71,19.73,17.146,3.795,-5.903,1.853,0xddd9cb)
+  for(const h of [17.46,17.89,18.32]){
+    m.pipe(clinic(15.1,h,-4.854),clinic(19.72,h,-4.854),.037,0xa9a79d,6)
+  }
+  for(const u of [20.49,22.99]){
+    face(m,clinic,u,u+2.204,16.23,18.46,-5.075,0x484b48)
+    face(m,clinic,u+.074,u+2.13,16.31,18.39,-5.056,0x545a58,6)
+    for(const d of [0,1.076,2.155])face(m,clinic,u+d,u+d+.049,16.23,18.46,-5.014,0xc5c6bc)
+    for(const h of [16.23,17.88,18.44])ledge(m,clinic,u,u+2.204,h,.065,-5.011,.11,0xd2d1c8)
+  }
+  ledge(m,clinic,11.02,26.35,top,.219,-4.654,1.39,0xf1eee3)
+  ledge(m,clinic,11.02,26.35,top+.117,.076,-3.997,.145,0xf6f5ed)
+  for(let j=0;j<=8;j++){
+    const u=11.46+j*1.676
+    m.pipe(clinic(u,19.12,-4.32),clinic(u,19.83,-4.32),.022,0xa4a7a3,5)
+  }
+  for(const y of [19.47,19.81])m.pipe(clinic(11.46,y,-4.32),clinic(24.868,y,-4.32),.024,0xb6b9b5,6)
   // The sight line from the west crosses the lower entrance fascia.
   // Keep it above the drive, separate from the larger sign behind it.
   const at:Face=(u,h,d)=>portal(19.95+u,h,d)
@@ -951,25 +1001,31 @@ function hospitalFront(k:Strip,write?:Write){
     ledge(m,at,a-.11,a+.11,12.14,3.14,.68,.88,0xd9c3a4)
     ledge(m,at,a-.13,a+.13,10.78,.42,.69,.887,0xb8a993)
   }
-  ledge(m,at,5.85,19.238,13.75,.88,1.02,2.18,0xd1b896)
-  ledge(m,at,5.79,19.287,13.27,.078,1.025,2.26,0xe3d9c5)
-  ledge(m,at,5.79,19.287,14.21,.08,1.033,2.27,0xe3d9c5)
+  // Two separate control lines from the right-hand pass. The smaller
+  // lettering stands on the entrance canopy, 12 m in front of the roof.
+  ledge(m,at,5.85,19.78,13.52,.5,3.917,7.33,0xc9b08c)
+  ledge(m,at,5.79,19.83,13.25,.077,3.933,7.398,0xe8dac3)
+  ledge(m,at,5.79,19.83,13.797,.067,3.941,7.405,0xe7d5b8)
   for(let j=0;j<4;j++){
     const u=6.28+j*3.203
-    ledge(m,at,u,u+2.791,13.212,.027,1.185,.114,0xf5efdc)
+    ledge(m,at,u,u+2.791,13.196,.027,4.954,.114,0xf5efdc)
+    m.beam(at(u,13.17,.51),at(u,13.17,7.52),.115,.095,0xc8b79f)
   }
-  // The wide roof letters sit behind the separate door fascia.
   const chars='华南农业大学动物医院'
-  ledge(m,portal,39.989,64.231,14.814,.731,-9.552,.485,0xd4c5a5)
-  ledge(m,portal,39.922,64.259,15.183,.074,-9.571,.55,0xe1d8c3)
+  // Continuous roof return closes the view under the rear parapet.
+  ledge(m,clinic,26.05,47.49,15.319,1.122,-2.111,5.571,0xd9c8aa)
+  ledge(m,clinic,26.05,47.51,15.904,.101,.474,.412,0xede4cf)
+  ledge(m,clinic,26.05,51.86,15.864,2.257,-4.971,.58,0xeadfc7)
+  ledge(m,clinic,26.02,51.89,16.99,.101,-4.935,.734,0xf2ebd7)
   for(let i=0;i<chars.length;i++){
-    m.pipe(at(6.56+i*1.14,14.2,1.97),at(6.56+i*1.14,15.208,1.97),.027,0x48504e,5)
-    m.pipe(portal(40.97+i*2.475,15.154,-9.428),portal(40.97+i*2.475,18.188,-9.428),.029,0x88877f,5)
+    const u=7.48+i*1.06,x=27.2+i*2.68
+    m.pipe(at(u,13.81,7.569),at(u,14.688,7.569),.027,0x48504e,5)
+    m.pipe(clinic(x,16.977,-4.787),clinic(x,18.242,-4.787),.033,0x85857a,5)
+    write?.(m,chars[i],(a,b)=>clinic(x+a*1.35,18.51-1.24*b,-4.55),0x706f61)
   }
-  write?.(m,chars,(a,b)=>at(6.56+a*1.14,15.19-.963*b,2.04),0x183439)
-  write?.(m,chars,(a,b)=>portal(40.97+a*2.475,18.381-1.278*b,-9.35),0x848078)
+  write?.(m,chars,(a,b)=>at(7.48+a*1.06,14.78-.941*b,7.73),0x1e2c32)
   const line='SOUTH CHINA AGRICULTURAL UNIVERSITY VETERINARY HOSPITAL'
-  write?.(m,line,(u,v)=>at(6.31+u*.216,13.986-v*.426,2.133),0x233d40)
+  write?.(m,line,(u,v)=>at(6.98+u*.203,13.69-v*.367,7.666),0x273537)
   // Dark return at the right of the glazed clinic entrance. The short
   // railing guards only the stair cheek, leaving the outer drive open.
   for(const [h,ink] of [[.355,0xa4a69d],[.588,0x7a8584],[.927,0xc8cbc2]] as const){
@@ -990,9 +1046,30 @@ function hospitalFront(k:Strip,write?:Write){
     face(m,annex,u-.452,u+.452,15.08,16.04,.165,0x6d7474)
     for(let i=0;i<8;i++)face(m,annex,u-.422,u+.422,15.16+i*.11,15.174+i*.11,.178,0xaeb3ad)
   }
+  // High transom and dark service door immediately before the side windows.
+  face(m,clinic,28.81,31.25,10.587,13.674,.482,0x383734)
+  face(m,clinic,28.95,31.11,12.696,13.574,.503,0x87938e,6)
+  for(let i=0;i<=7;i++){
+    const u=28.914+.318*i
+    face(m,clinic,u,u+.033,12.662,13.604,.534,0xd3cdc1)
+  }
+  ledge(m,clinic,28.71,31.39,12.63,.114,.553,.432,0x998977)
   // The short recess between the two wings is visible from the ramp.
-  face(m,corner,-.064,depth+.06,10.29,14.762,.427,0xbda388,106)
+  face(m,corner,-.064,depth+.06,10.29,14.762,.427,0x8d7865,106)
   ledge(m,corner,-.071,depth+.064,14.725,.414,.198,.963,0xd9bd9a)
+  // Only the inside of the loading recess has a corrugated awning.
+  ledge(m,corner,.49,depth-.05,13.78,.135,1.824,3.08,0xc3af94)
+  ledge(m,corner,.49,depth-.05,13.724,.201,3.348,.099,0xd1bba1)
+  for(let i=0;i<=20;i++){
+    const u=mix(.52,depth-.08,i/20)
+    m.beam(corner(u,13.681,.45),corner(u,13.681,3.316),.053,.071,0x887b6e)
+  }
+  for(const a of [.78,depth/2+.19]){
+    const b=a+depth*.4
+    face(m,corner,a,b,10.48,13.403,.448,0x504841)
+    for(let i=0;i<11;i++)ledge(m,corner,a,b,10.73+i*.236,.021,.464,.04,0x62584c)
+    ledge(m,corner,a-.19,a,11.968,3.365,.517,.226,0xb6a18b)
+  }
   // Bollard shields at the loading bays on the east wall (01:08–01:09).
   for(const [at,a] of [[clinic,40.748],[clinic,42.59],[annex,6.06]] as const){
     face(m,at,a,a+1.776,10.682,11.29,.473,0xe3af2f)
@@ -1287,6 +1364,14 @@ function scienceFront(k:Strip,write?:Write){
       for(const [p,q] of [[a,d],[d,c],[c,b]])m.beam(p,q,.019,.021,0xe8e7d9)
     }
   }
+  // f0186–0188 show a second set of square openings around the corner,
+  // on the north face of the stair bay. Only the lower rows are visible.
+  const flank:Face=(u,h,d=0)=>endWall(-d,h,u)
+  for(const h of [14.66,18.14,21.62])for(const u of [-1.208,-1.988,-2.768]){
+    face(m,flank,u,u+.428,h,h+.415,.053,0xdddace)
+    face(m,flank,u+.043,u+.385,h+.037,h+.37,.064,0x354044)
+    ledge(m,flank,u-.015,u+.443,h-.008,.038,.094,.134,0xaaa99c)
+  }
   const name='动物科学学院'
   write?.(m,name,(a,b)=>stair(3.84+1.41*a,32.26-2.07*b,.215),0x613e2b,true)
   write?.(m,name,(a,b)=>stair(3.79+1.41*a,32.35-2.07*b,.244),0xe7cd90,true)
@@ -1387,6 +1472,24 @@ function vetFront(k:Strip){
     wall(vet(u,7.417,.016),pier(u,7.417),pier(u,41.986),vet(u,41.986,.016),0x945f59,106)
   if(!m)return
   ribbon(m,vet,7,7.614,11.83)
+  // f0143–0149. The last two window stacks above the garage have
+  // aluminium condenser trays and screened openings below the sill.
+  // Keep the visible dark openings between the two end supports.
+  for(let row=1;row<=5;row++){
+    const y=11.83+3.48*row
+    for(const [a,b] of [[42.73,45.49],[46.32,49.49]]){
+      face(m,vet,a,b,y-.879,y-.092,.192,0x4e5452)
+      ledge(m,vet,a-.025,b+.025,y-.066,.079,.301,.47,0xe4dfd2)
+      ledge(m,vet,a-.025,b+.025,y-.891,.061,.271,.406,0xb5b4a8)
+      for(const u of [a,b])face(m,vet,u-.034,u+.034,y-.888,y-.074,.436,0xe5e3d6)
+      const left=a+.086,right=a+1.273
+      face(m,vet,left,right,y-.814,y-.139,.288,0x777c78)
+      for(let j=0;j<9;j++){
+        const h=y-.785+.074*j
+        face(m,vet,left,right,h,h+.028,.303,0xc9c9bd)
+      }
+    }
+  }
   ledge(m,vet,.008,7.63,41.964,.115,.32,.649,0xcdbeb4)
   // f0161–0169, both ends of the exposed fascia triangulate on the
   // same vertical line. Keep the head, return the thicker lower soffit.

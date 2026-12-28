@@ -415,6 +415,9 @@ def huashan_rows(fresh, prior):
             (-1340 <= x <= -1040 and -322 <= z <= -155)
             or (-610 <= x <= -575 and -435 <= z <= -335)
             or (-914 <= x <= -595 and -174 <= z <= -98)
+            # Ziwei West (hospital and lower court), then lab 45.
+            or (-1180 <= x <= -910 and -613 <= z <= -539)
+            or (-1016 <= x <= -934 and -396 <= z <= -280)
         )
 
     def index(rows):

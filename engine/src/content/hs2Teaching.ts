@@ -25,8 +25,8 @@ const door=5.673*c-35.633*sn,face=35.633*c+5.673*sn
 // W04K, f0517–0526. Keep the window fit independent of the three
 // flights, statue and display. Both end stones constrain the 15 m span.
 const west=.142,first=1.27,foot=.227,upper=2.566,sill=4.31
-const eastRail=west+15,bed=1.12,courtWest=-4.1,statueU=5.49,statueD=17.82
-const noteU=16.575,noteD=3.845,roundU=2.56,roundD=22.41
+const eastRail=west+15,bed=1.12,courtWest=-4.1,statueU=5.585,statueD=17.798
+const noteU=16.601,noteD=3.75,roundU=2.56,roundD=22.41
 const run=2.014,rest=3.946,end=first+run*3+rest*2,third=(upper-foot)/3,courtEnd=21.18
 // The two rails are parallel. Their common bearing is just over two
 // degrees off the normal to the entrance. Keep the clear width at 15 m.
@@ -35,7 +35,7 @@ const flight:Frame=(u,d,h)=>A(u+drift(d),d,h)
 const westEdge=(d:number)=>lerp(west+drift(d),courtWest,Math.max(0,Math.min(1,(d-end)/(courtEnd-end))))
 const frontRail=(x:number,y:number,z:number)=>x>=-816.64&&x<=-812.665&&
   y>4.15&&y<5.31&&z> -176.91&&z< -176.61
-const noteBase=foot+third+.391
+const noteBase=foot+third+.475
 // F0520–0522. Intersect the three mid-height sight lines at the
 // grass return. The near pole leaves the image by F0523.
 const lampX=-804.862,lampZ=-140.603,lampY=.368
@@ -1278,12 +1278,15 @@ function teachTwo(s:SurfaceData,lot:Make,place?:Place,write?:Write){
       m.quad(point(x,d,y),point(r,d,y),point(r,d,h),point(x,d,h),ink,k)
     // Red fins run from sill to parapet. The central door and apron
     // stay in the surveyed gap, lower glazing is recessed under the bays.
-    for(const [x,d]of [[-1184.17,1],[-1180.19,1],[-1176.21,1],[-1172.23,1.738],[-1166.81,2.408],
+    // f0653–663: the last two bays share one red fin. Keep the
+    // measured 1.192 span ratio in the sill, pane and header layout.
+    const westFin=-1180.54
+    for(const [x,d]of [[-1184.17,1],[westFin,1],[-1176.21,1],[-1172.23,1.738],[-1166.81,2.408],
       [-1160.93,.814],[-1155.19,.93],[-1153.45,.96],[-1149.86,2.258],[-1145.21,1],[-1141.08,1]]){
       const low=x===-1160.93?point(x,d,5.846):site.ground(point(x,d,0),-.082)
       m.pipe(low,point(x,d,10.704),.169,maroon,11,true)
     }
-    for(const [a,b]of [[-1184.17,-1180.19],[-1180.19,-1176.21],[-1176.21,-1172.23],[-1172.23,-1170.35],[-1170.35,-1166.81],[-1166.81,-1163.816],
+    for(const [a,b]of [[-1184.17,westFin],[westFin,-1176.21],[-1176.21,-1172.23],[-1172.23,-1170.35],[-1170.35,-1166.81],[-1166.81,-1163.816],
       [-1159.02,-1155.19],[-1155.19,-1153.45],[-1153.45,-1149.86],[-1149.86,-1145.21],[-1145.21,-1141.08],[-1141.08,-1136.95]]){
       pane(a,b,.633,2.113,6.22,ivory,106)
       const count=Math.ceil((b-a)/.66)
@@ -2526,7 +2529,10 @@ function seven(s:SurfaceData,lot:Make,place?:Place,write?:Write){
 // Use faceted bronze volumes rather than a portrait texture.
 function monument(site:Site,write?:Write){
   const {m}=site
-  const p=(u:number,v:number,h:number)=>A(statueU+.88*u,statueD+v,upper+.908*h+.149*Math.max(0,h-2.18))
+  // F0520–0525. Keep the plinth on the landing. The top course
+  // rises 242 mm, carrying the bust without stretching the figure.
+  const p=(u:number,v:number,h:number)=>A(statueU+.88*u,statueD+v,
+    upper+.908*h+.149*Math.max(0,h-2.18)+.242*Math.max(0,Math.min(1,(h-.415)/1.69)))
   const slab=(w:number,t:number,y:number,h:number,ink:number)=>{
     const q=[p(-w,-t,y),p(w,-t,y),p(w,t,y),p(-w,t,y)]
     const rise=p(0,0,y+h)[1]-q[0][1]
@@ -2618,7 +2624,7 @@ function monument(site:Site,write?:Write){
   // Freestanding burgundy information panel in the right-hand bed.
   const note=(x:number,d:number,y:number)=>A(noteU+.645*x,noteD-d,noteBase+(y-1.04)*1.032)
   for(const x of [-.524,.524]){
-    m.pipe(note(x,0,.784),note(x,0,2.136),.026,0xcccdc6,6)
+    m.pipe(note(x,0,.697),note(x,0,2.136),.026,0xcccdc6,6)
     m.beam(note(-.509,0,1.563+x),note(.509,0,1.563+x),.042,.036,0x632338)
   }
   m.beam(note(-.488,0,1.563),note(.488,0,1.563),.046,1.046,0x70243d)

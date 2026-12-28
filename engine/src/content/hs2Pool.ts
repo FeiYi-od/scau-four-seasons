@@ -127,6 +127,12 @@ export function pavement(s:SurfaceData,x:number,z:number){
   if(gap>.85&&!lake&&!(z>=-239.61&&z<=-205.74&&x>=-1353.6&&x<=-1334.1))return
   const levels=s.levels(x,z)
   const road=levels.find(q=>q.id.startsWith('surface.hs2-pool-drive-deck'))?.y
+  if(road===undefined&&z>=-239.61&&z<=-235.16&&Math.abs(x-trackSection(z,1))<.38){
+    // Outside the concrete drive, report the installed path, not the
+    // buried bank. The sidewalk is a separate physical strip.
+    const shoulder=levels.find(q=>q.id.startsWith('surface.hs2-pool-1-deck'))
+    if(shoulder)return shoulder.y
+  }
   if(road===undefined&&x< -1367.7&&z< -132&&z> -165){
     const h=s.height(x,z)
     return levels.find(q=>q.id.startsWith('surface.hs2-pool-0-deck')&&q.y<h+.084)?.y
@@ -169,6 +175,12 @@ function inspectionCover(s:SurfaceData,m:Lot,x:number,z:number,offset=0){
   for(const d of [-.189,.189])m.quad(p(d-.012,-.049,.016),p(d-.012,.049,.016),
     p(d+.012,.049,.016),p(d+.012,-.049,.016),0x353633,5)
 }
+// f0916–20: the road and the curb must cross the same survey cell.
+// At the inside of the bend the original bank is below both surfaces.
+function trackBed(s:SurfaceData,x:number,z:number){
+  const join=smooth((z+240)/1.2)*smooth((-235.5-z)/1.2)
+  return mix(s.height(x,z),s.height(Math.max(-1338,x),z),join)
+}
 function driveStrip(s:SurfaceData,place?:Place,back?:Lot,pool?:Lot,south?:Lot){
   const grateRows:P[][]=[]
   const deck:number[]=[]
@@ -190,14 +202,16 @@ function driveStrip(s:SurfaceData,place?:Place,back?:Lot,pool?:Lot,south?:Lot){
         // Increasing d goes towards the stadium (west). Use the same
         // samples for visible pavement, joints and collision triangles.
         const w=trackBlend(cz),v=mix(z,cz,w)
-        const u=mix(x,mix(trackSection(v,2),trackSection(v,d<0?3:1)+(d<0?.14:-.064),Math.abs(d)),w)
+        const edge=trackSection(v,d<0?3:1)+(d<0?.14:-.064)
+        const lane=mix(x,mix(trackSection(v,2),edge,Math.abs(d)),w)
+        // Keep the final strip under the kerb while the centre eases
+        // back toward the surveyed line. Otherwise a 4 cm seam opens.
+        const u=d===1&&v>=-239.61&&v< -235.16?Math.min(lane,edge):lane
         // F0916–20. Near the south return the outer sample used to
         // fall into the 2 m bank cell beside the track. Extend the
         // carriageway cross-section across its last few centimetres.
         // Do not lift the planted slope, landing or existing track.
-        const join=smooth((v+240)/1.2)*smooth((-235.5-v)/1.2)
-        const bed=mix(s.height(u,v),s.height(Math.max(-1338,u),v),join)
-        return [u,bed+coat(v,u)+.012*w,v] as P
+        return [u,trackBed(s,u,v)+coat(v,u)+.012*w,v] as P
       }
       return [x,s.height(x,z)+coat(z,x),z] as P
     })
@@ -982,7 +996,8 @@ function trackWalk(s:SurfaceData,part:Strip){
       // Every block follows the same cubic as the road slab and seams.
       if(i>=4&&i<=11){
         p[0]=trackSection(p[2],1)
-        p[1]=s.height(p[0],p[2])+.183-(i===11?.106*smooth(u):0)
+        const bed=i===11?trackBed(s,p[0],p[2]):s.height(p[0],p[2])
+        p[1]=bed+.183-(i===11?.106*smooth(u)*smooth((-237.95-p[2])/1.66):0)
       }
       return between(p,between(d,c,u),v)
     }

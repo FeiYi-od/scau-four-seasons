@@ -26,6 +26,33 @@ export function priorDistrict(out:WorldDef,row:DistrictRevision,expected:string,
   // A surveyed entrance can move within one installed parcel. Keep the
   // owner's other lots, plot links, and every unrelated route intact.
   // Reconstruct the published predecessor and check its full simulation.
+  // LS-027 shares its forecourt across four routes. Only the entry
+  // elevation and their common approach change. Rebuild the complete
+  // predecessor, including the original first point inside the lobby.
+  if(row?.entrance?.site==='art24'){
+    const {target,points}=row.entrance
+    const vector=(p:Vec)=>Array.isArray(p)&&p.length===3&&p.every(Number.isFinite)
+    if(!tail||tail.path!=='campus/relief.bin.gz'||tail.sha256!==row.previousRelief||
+      row.asset!=='art24'||row.pack!=='campus.art24'||!vector(target)||
+      !Array.isArray(points)||points.length!==9||!points.every(vector)||
+      Object.keys(row.entrance).some(k=>!['site','target','points'].includes(k))||
+      Object.keys(row).some(k=>!['pack','asset','previousRelief','entrance'].includes(k)))throw invalid()
+    const restore=(map:SourceAccess):SourceAccess=>{
+      const id='district.art24.entry',arrival=map.entities.find(e=>e.id===id)
+      const routes=map.paths.filter(owns)
+      if(!arrival?.anchor?.travel||!owns(arrival)||arrival.p[0]!==points[6][0]||arrival.p[2]!==points[6][2]||
+        !arrival.anchor.target.every((v,i)=>v===target[i])||routes.length!==4||
+        routes.some(r=>!r.walkOnly||r.rideOnly||r.site!=='art24'||!r.destination||
+          !r.destination.startsWith('district.art24.')||r.points.length<(r.destination===id?7:15)))throw invalid()
+      return {
+        entities:map.entities.map(e=>e===arrival?{...e,p:points[6]}:e),
+        paths:map.paths.map(r=>!owns(r)?r:{...r,points:r.destination===id?points.slice(0,7):[...points,...r.points.slice(14)]})
+      }
+    }
+    const parent={...out,...restore(out),compatibility:expected}
+    if(simulationKey(parent)!==expected)throw invalid()
+    return {parent,file:tail,source:source&&restore(source)}
+  }
   if(row?.entrance){
     const {site,target,points}=row.entrance
     const vector=(q:Vec)=>Array.isArray(q)&&q.length===3&&q.every(Number.isFinite)

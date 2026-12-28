@@ -27,8 +27,9 @@ test('tree kit / paint follows the two measured trunks and the rebuilt verge is 
   // The original 436 surveyed slots plus two newly identified source
   // trees. The checkpoint's 328 has an explicit natural bark finish.
   assert.equal(second.length,surface.west?.court?438:0)
-  assert.equal(second.filter(row=>row[4]!==null).length,surface.west?.court?347:0)
-  assert.equal(second.filter(row=>row[4]!==null&&row[4]>0).length,surface.west?.court?346:0)
+  // f0137–0139 show the pair of white collars beside the hospital ramp.
+  assert.equal(second.filter(row=>row[4]!==null).length,surface.west?.court?348:0)
+  assert.equal(second.filter(row=>row[4]!==null&&row[4]>0).length,surface.west?.court?347:0)
   assert.deepEqual([...unplantedStock.keys()],[323,327,4397])
   assert.equal(second.filter(([id])=>!unplantedStock.has(id)).length,surface.west?.court?435:0)
   assert.equal(second.filter(([id])=>!unplantedStock.has(id)&&id!==328&&id!==4441).length,surface.west?.court?433:0)

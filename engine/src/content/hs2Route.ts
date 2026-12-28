@@ -7,6 +7,7 @@ import type {Point,WestGrade} from './xiyuanWest'
 import type {Place} from './huashanGate'
 import type {ParkedCar} from './huashanParking'
 import type {Lot} from '../view/xiyuanWest'
+import {surveyedBed,surveyedFine} from './hs2StreetGrade'
 import * as origin from './hs2Origin'
 import * as checkpoint from './hs2Checkpoint'
 import * as vet from './hs2Vet'
@@ -77,7 +78,7 @@ const transfers=sections.flatMap(part=>part.tree?[part.tree]:[])
 
 // Fine samples are signed residuals in centimetres on the original 50 cm
 // grid. Use the same bounds for modifying them and moving the old skin.
-export function routeCorrection(x:number,z:number){
+export function routeCorrection(data:SurfaceData,x:number,z:number){
   if(boulevard.avenueArea(x,z))return boulevard.avenueFine
   if(bays.returnArea(x,z))return bays.returnFine
   if(east.approachArea(x,z))return east.approachFine
@@ -85,10 +86,11 @@ export function routeCorrection(x:number,z:number){
   if(outer.outerArea(x,z))return outer.outerFine
   if(engineering.engArea(x,z))return engineering.engFine
   if(teaching.teachArea(x,z))return teaching.teachFine
+  return surveyedFine(data,x,z)
 }
-export function routeLevel(x:number,z:number,h:number){
+export function routeLevel(data:SurfaceData,x:number,z:number,h:number){
   for(const f of changes)h=f(x,z,h)
-  return h
+  return surveyedBed(data,x,z,h)
 }
 export function routeTree(x:number,z:number){
   if(x< -1420||x> -550||z< -650||z>22)return

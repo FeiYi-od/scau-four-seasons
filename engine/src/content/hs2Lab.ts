@@ -2,7 +2,7 @@
 // 45 号楼 · south return, equipment well and west scarp (12:07–12:20).
 // The original survey keeps the rear entrance and roof. Distances u and v
 // follow the west wall towards 14 栋 and outwards towards the carriageway.
-import type {SurfaceData} from './surface'
+import type {ContactPage,SurfaceData} from './surface'
 import type {Point as P,WestGrade} from './xiyuanWest'
 import type {BufferGeometry,Group,Mesh} from 'three'
 import {onRoad} from './huashanAvenue'
@@ -30,7 +30,9 @@ function seatSouth(s:SurfaceData){
   const {step,x:x0,z:z0}=s.shape
   for(let z=-356;z<=-334;z+=step)for(let x=-990;x<=-962;x+=step){
     const u=component(x,z),v=out(x,z)
-    const weight=blend((u+16.5)/3.1)*blend((-2.7-u)/2.4)*blend((v+13.25)/3.2)*blend((10.18-v)/.79)
+    // End the bank cut just beyond the 9.22 m stair toe. The next
+    // terrain sample is already shared by the outbound wheel track.
+    const weight=blend((u+16.5)/3.1)*blend((-2.7-u)/2.4)*blend((v+13.25)/3.2)*blend((9.55-v)/.52)
     if(!weight)continue
     const k=(z-z0)/step*s.cols+(x-x0)/step
     if(s.wet[k>>3]&(1<<(k&7))||s.roads?.bridge(x,z))continue
@@ -105,29 +107,33 @@ function streetAxis(s:SurfaceData){
   if(!road){road=onRoad(s,'613986269.0');axes.set(s,road)}
   return road
 }
+// A local crown in the old grass cuts across the slab east of the
+// bend. Use a single crossfall for the tyre strip, the archived slabs
+// and their paint. Keep the section of each kerb above that bed.
+function laneBed(road:ReturnType<typeof onRoad>,u:number,v:number,y:number){
+  const ease=(t:number)=>blend(t)**2*(3-2*blend(t))
+  const same=ease((u-100)/3.2)*ease((122-u)/3.4)*ease((v+1.8)/1.68)*ease((3-v)/.92)
+  if(!same)return y
+  const bed=road.at(u,-1.88)[1]+(v+1.88)*.00125
+  return y+(bed-y)*same
+}
 function runningLane(s:SurfaceData,place:Place){
   const road=streetAxis(s),faces:number[]=[]
   // At 126–132.5 the archived contact tapers to earth but the asphalt
   // stays 116 mm above it. Run out on its first full-height row.
   const ease=(v:number)=>{const t=blend(v);return t*t*(3-2*t)}
-  // Follow both surveyed travel lines through the bend. The old cut
-  // missed the outer tyre on the return and ran under the asphalt on
-  // the outbound side. Stop inside the raised path at v=1.65.
-  const cut=(u:number)=>-8.13-.48*ease((u-103)/4)-.27*ease((u-109)/3)+.56*ease((u-125)/7.5)
-    -.32*ease((u-85)/5)*ease((107-u)/4)
+  // The return axis draws away by up to 7 m at the bend. Carry
+  // both 4.1 m lanes to the shoulder, then meet the junction inlet.
+  const cut=(u:number)=>-8.13-1.04*ease((u-66)/11)+.65*ease((u-121)/12)
   const row=(u:number):P[]=>{
     const left=cut(u)
-    const right=2.024-.37*ease((u-70)/7)-.104*ease((u-108)/3.2)
+    const right=2.024
     const result:P[]=[]
     for(let i=0;i<=16;i++){
       const v=left+(right-left)*i/16
       const [x,y,z]=road.at(u,v)
       const crown=.066+.05*ease((u-39+2.4*ease((-v-1.7)/4.7))/12)
-      // A local crown in the old grass cuts across the straight slab
-      // east of the bend. The slab itself shares one crossfall here.
-      const same=ease((u-100)/3.2)*ease((122-u)/3.4)*ease((v+1.8)/1.68)
-      const bed=same?road.at(u,-1.88)[1]+(v+1.88)*.00125:y
-      result.push([x,y+crown+(bed-y)*same,z])
+      result.push([x,laneBed(road,u,v,y)+crown,z])
     }
     return result
   }
@@ -202,7 +208,13 @@ export function pavement(s:SurfaceData,x:number,z:number){
   if(lane)return lane.y
   // levels() coalesces surfaces closer than 5 mm. South of the white
   // crossing pole the pre-existing plate then owns the same crown.
-  if(u>=36&&u<=133&&v>=-8.88&&v<=2.024){
+  if(u>=36&&u<=133&&v>=-9.17&&v<=2.024){
+    // At the last metre the inlet and the lane coincide. When the
+    // lane has coalesced, do not climb the upper sidewalk plate.
+    if(u>130){
+      const inlet=hits.find(q=>q.id.startsWith('surface.xiyuan-junction-hill14-inlet.'))
+      if(inlet&&Math.abs(inlet.y-s.height(x,z)-.116)<.008)return inlet.y
+    }
     const base=s.height(x,z)
     // A second, lower plate of the planted verge passes below the
     // airborne survey strip at the turn. Use the asphalt at +116 mm.
@@ -220,13 +232,29 @@ export function pavement(s:SurfaceData,x:number,z:number){
     }
   }
 }
+// hsapron-streets-9 and hsreal-lower-paving were measured against
+// the same original road bed. Transfer their offsets just once.
+function slabShift(grade:WestGrade,x:number,z:number){
+  if(x< -1016||x> -934||z< -396||z> -280)return 0
+  const s=grade.surface,road=streetAxis(s),{s:u,t:v}=road.project(x,z)
+  if(u<58||u>154||v< -11.6||v>4.5)return 0
+  const w=Math.min(blend((u-58)/6),blend((154-u)/6),blend((11.6+v)/2),blend((4.5-v)/1.5))
+  return w*(laneBed(road,u,v,s.height(x,z))-grade.survey.height(x,z))
+}
+export function contact(row:ContactPage,p:Float32Array,grade:WestGrade){
+  if(row.kind!=='hsreal-lower-paving')return
+  for(let i=0;i<p.length;i+=3)p[i+1]+=slabShift(grade,p[i],p[i+2])
+}
 // The red brick edging at the lower service entrance extends over
 // the yellow lane paint. Return only that buried end below the asphalt.
 const seated=new WeakSet<BufferGeometry>()
 export function meshes(root:Group,grade:WestGrade){
   const s=grade.surface
   root.traverse(o=>{
-    if(o.name!=='hscourts-entries-mesh')return
+    // The narrow tile returns on the median share the same contact
+    // and must keep their authored kerb height through the grade change.
+    const road=o.name==='hsapron-streets-9'||o.name==='hsmosaic-streets-18'
+    if(!road&&o.name!=='hscourts-entries-mesh')return
     const g=(o as Mesh).geometry
     if(!g||seated.has(g))return
     seated.add(g)
@@ -234,6 +262,11 @@ export function meshes(root:Group,grade:WestGrade){
     if(!p)return
     for(let i=0;i<p.count;i++){
       const x=p.getX(i),y=p.getY(i),z=p.getZ(i)
+      if(road){
+        const dy=slabShift(grade,x,z)
+        if(dy)p.setY(i,y+dy)
+        continue
+      }
       if(x< -993||x> -978||z< -332||z> -313||y<4.9||y>6.1)continue
       const {s:u,t:v}=streetAxis(s).project(x,z)
       if(u<88||u>104||v< -9.66||v> -5.9)continue
@@ -363,6 +396,14 @@ function bays(m:Lot,w:Wall,start:number,end:number,n:number){
         pipe(m,w,a+.16,8.71,13.31,.201,.036,0xa6a397)
         m.pipe(w(a+.16,13.31,.201),w(a+.107,13.48,.145),.037,0xc0bcb2,7)
         m.pipe(w(a+.107,13.48,.145),w(a-.091,13.48,.076),.037,0xc0bcb2,7)
+        // f1472–1475. The two low condensers have a return into the
+        // transom jamb. The blue riser is on the side nearest the tower.
+        const conduit=[w(a+.323,10.19,.313),w(a+.281,10.44,.279),
+          w(a+.28,12.61,.22),w(a+.22,12.795,.215),
+          w(a+.092,12.908,.204),w(a-.079,12.942,.078)]
+        for(let j=1;j<conduit.length;j++)
+          m.pipe(conduit[j-1],conduit[j],.026,0xd4d1c2,7)
+        if(i===1)pipe(m,w,a+.078,8.235,12.918,.211,.023,0x507295)
       }
     }
     const shade=northBays?[0x416d4d,0x426949,0x35573e,0x719365]:[0x325748,0x37594b,0x395948,0x546963]
@@ -374,9 +415,19 @@ function bays(m:Lot,w:Wall,start:number,end:number,n:number){
       for(let win=0;win<panes;win++){
         const d=l+k*win
         panel(m,w,d,d+k-.028,lo,hi,.056,j?[0x344544,0x263c39,0x39504b,0x273c39][(win+i+j)%4]:shade[(i*3+win)%4])
-        if(!j&&northBays&&i===3&&win===0)
-          for(let n=0;n<5;n++)panel(m,w,d+.08+n*.134,d+.095+n*.134,lo,hi,.085,0x969888)
-        panel(m,w,d,d+.043,lo,hi,.078,0xe2dfd0)
+        if(!j&&northBays){
+          // Four sliding lights under two wider, dark fanlights.
+          if(win===1||win===2)
+            panel(m,w,d+.048,d+k-.035,lo+.034,hi-.89,.064,win===1?0x263d35:0x233832)
+          if(i===3&&win===0)
+            for(let n=0;n<5;n++)panel(m,w,d+.08+n*.134,d+.095+n*.134,lo,hi-.468,.085,0x969888)
+          panel(m,w,d,d+(win===2?.092:.043),lo,hi-.468,.078,0xd3d1c4)
+        }else panel(m,w,d,d+.043,lo,hi,.078,0xe2dfd0)
+      }
+      if(!j&&northBays){
+        const centre=(l+r)*.5
+        panel(m,w,l,r,hi-.456,hi-.018,.069,0x222f2c)
+        for(const u of [l,centre])panel(m,w,u,u+.043,hi-.468,hi,.078,0xaaa99f)
       }
       for(const y of [lo,hi-.468,hi])panel(m,w,l,r,y-.026,y+.026,.079,0xd3d6cb)
       panel(m,w,r-.049,r,lo,hi,.082,cream)
@@ -386,6 +437,13 @@ function bays(m:Lot,w:Wall,start:number,end:number,n:number){
         beam(m,w,a-.008,a+.347,(hi+lo)/2-.23,.158,.4,3.232,cream)
         if(i===n-1)beam(m,w,b-.35,b,(hi+lo)/2-.23,.158,.4,3.232,cream)
         beam(m,w,a,b,lo-.412,.068,.258,.652,0xaf786a)
+        // Narrow louvres between the two tiled gallery bands. Only
+        // the first row above the projecting lintel is clear of foliage.
+        if(northBays&&j===1){
+          panel(m,w,l,r,hi+.328,hi+.509,.055,0x323834)
+          for(const h of [.37,.421,.472])panel(m,w,l,r,hi+h,hi+h+.016,.07,0x919087)
+          panel(m,w,(l+r)/2-.015,(l+r)/2+.015,hi+.328,hi+.509,.078,cream)
+        }
       }
     }
     if(northBays){

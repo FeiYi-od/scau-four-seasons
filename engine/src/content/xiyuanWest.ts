@@ -1,6 +1,8 @@
 // SPDX-License-Identifier: MIT
+import {artApproach} from './hs2East'
 import {inReturn,returnBlend,returnLevel,returnContacts} from './huashanReturn'
 import {routeContacts,routeCorrection,routeLevel,routeTree,sections} from './hs2Route'
+import {clinicSkin} from './hs2StreetGrade'
 import {contacts as poolContacts} from './hs2Pool'
 import {teachRim} from './hs2Teaching'
 
@@ -185,7 +187,7 @@ export class WestGrade{
       const from=data.grid[k],old=from*.01
       const base=original?sportsGrade(x,z,old,x<=-1346?old:approachGround(x,z,design(x,z,old))):old
       const datum=original?Math.round(100*base):from
-      const y=this.court?Math.round(100*routeLevel(x,z,datum*.01)):datum
+      const y=this.court?Math.round(100*routeLevel(data,x,z,datum*.01)):datum
       if(y===from||data.wet[k>>3]&(1<<(k&7))||data.roads?.bridge(x,z))continue
       if(y!==datum){
         const cell=cols*j+i
@@ -208,7 +210,7 @@ export class WestGrade{
       const rows:Refinement[]=[],changes:[number,number,number][]=[]
       for(const [k,delta] of bed.spec.refine){
         const x=h.x+(k%width)*step,z=h.z+Math.floor(k/width)*step
-        const refine=this.court&&routeCorrection(x,z)
+        const refine=this.court&&routeCorrection(data,x,z)
         if(!refine&&!eastArea(x,z)&&!inReturn(x,z)&&!avenueArea(x,z)&&!approachMask(x,z)){
           if(!revision.revised)rows.push([k,delta])
           continue
@@ -228,6 +230,7 @@ export class WestGrade{
       else if(changes.length)bed.grade=revision.revised(data,changes).grade
     }
     hall14Grade(data)
+    const roadRoots=new Set<number>()
     for(let k=0;k<data.trees.length;k+=6){
       const t=data.trees,x=t[k],z=t[k+2]
       // Match the original trunks at halls 11, 10, 9 and 7 to the
@@ -246,6 +249,7 @@ export class WestGrade{
         Math.hypot(x+1032.22,z+287.54)<.04?[x,z,2.08,7.78,t[k+5]]:
         Math.hypot(x+1069.90,z+282.30)<.04?[-1067.2,-278.1,3.28,8.21,t[k+5]]:null)
       if(shoreTree){
+        if(revised)roadRoots.add(k/6)
         const [a,b,r,h,code]=shoreTree,old=data.cell(x,z),key=data.cell(a,b)
         data.forest.set(old,(data.forest.get(old)??[]).filter(i=>i!==k))
         t[k]=a;t[k+2]=b;t[k+1]=data.height(a,b)+(revised?(revised[5]??0):-.08)
@@ -304,6 +308,7 @@ export class WestGrade{
         data.forest.set(key,[...(data.forest.get(key)??[]),k])
       }else t[k+1]+=this.delta(x,z)
     }
+    data.layers?.cuts?.relocateRoadRoots(roadRoots,data.trees)
     // The two films look both ways along these rows. Resize only mapped
     // trees identifiable against the pinned lamps and corners.
     for(const [id,radius,height] of [
@@ -430,7 +435,7 @@ export class WestGrade{
     const i=(x-x0)/2,j=(z-z0)/2,k=Math.floor(i)+Math.floor(j)*cols
     const a=i%1,b=j%1,d=this.offsets
     let dy=d[k]+a*(d[k+1]-d[k])+b*(d[k+cols]-d[k])+Math.max(0,a+b-1)*(d[k]-d[k+1]-d[k+cols]+d[k+cols+1])
-    if(this.previous&&(eastArea(x,z)||inReturn(x,z)||avenueArea(x,z)||approachMask(x,z)||(this.court&&routeCorrection(x,z)))){
+    if(this.previous&&(eastArea(x,z)||inReturn(x,z)||avenueArea(x,z)||approachMask(x,z)||(this.court&&routeCorrection(this.surface,x,z)))){
       const {shape,cols,layers}=this.surface
       const cell=Math.floor((x-shape.x)/2)+Math.floor((z-shape.z)/2)*cols
       dy+=(layers?.roadbed?.grade?.offset(cell,a,b)??0)-this.previous.offset(cell,a,b)
@@ -486,6 +491,10 @@ export class WestGrade{
     return streetY(this.surface,x,z)-.003
   }
   contacts(row:ContactPage,p:Float32Array){
+    if(this.court&&row.kind.startsWith('art24-')){
+      const revised=artApproach(row,p)
+      if(revised)return revised
+    }
     if(this.court)for(const part of sections)part.contact?.(row,p,this)
     hall14Contact(row,p)
     avenuePosts(row.kind,p)
@@ -661,6 +670,13 @@ export class WestGrade{
     for(let k=0,j=0;k<p.length;k+=3,j+=4){
       const x=ox+q*p[k],z=oz+q*p[k+2]
       const kind=ink[j+3],rgb=(ink[j]<<16)+(ink[j+1]<<8)+ink[j+2]
+      if(this.court&&kind===5){
+        const y=clinicSkin(this.surface,x,z)
+        if(y!==undefined&&Math.abs(oy+q*p[k+1]-y)<.23){
+          const to=Math.round((y-oy)/q)
+          if(to>=-32768&&to<=32767){p[k+1]=to;continue}
+        }
+      }
       // Only the survey ground follows a new cut. A balcony or a roof
       // sharing its footprint must stay on the building's own datum.
       // The sports overlay owns the whole transition including its graded fringe.

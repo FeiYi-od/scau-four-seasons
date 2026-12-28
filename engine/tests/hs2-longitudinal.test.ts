@@ -12,6 +12,10 @@ const {surface}=compileAtlas('content/campus/atlas.json')
 // can be invisible on the centreline. Keep kerbs and the three transverse
 // strips at the No. 7 junction outside the level-run measurement.
 const runs=[
+  {name:'laboratory outbound',id:'613986269.0',start:72,end:141,outer:1.84,grade:.035,reversal:.012},
+  {name:'laboratory return',id:'1062376768.0',start:127,end:191,outer:1.84,grade:.04,reversal:.015},
+  {name:'hospital approach',id:'871350035.0',start:33,end:144,outer:3.4,grade:.09,reversal:.012},
+  {name:'lower yard descent',id:'871350035.0',start:150,end:280,outer:3.4,grade:.078,reversal:.012},
   // The east junction tie slopes away from the avenue. Measure its
   // reversal separately so a second rise cannot cancel the first.
   {name:'Food college avenue',id:'858352690.0',start:14,end:111.5,outer:3.82,grade:.023,reversal:.044},
@@ -40,6 +44,14 @@ for(const {name,id,start,end,outer,grade,reversal} of runs){
         }
         if(i>=4)assert(Math.abs(y-heights[i-4])<grade,'one-metre pitch at '+label)
         heights.push(y)
+      }
+      // The two overlapping video windows show a continuous climb,
+      // even where the earlier terrain grid flattened at station 66.
+      if(id==='871350035.0'&&start===33){
+        for(let m=54;m<=86;m++){
+          const i=(m-start)*4
+          assert(heights[i]-heights[i-4]>.061,'false shelf at '+[m,track])
+        }
       }
       if(id==='614119191.0'){
         // The mapped path cuts across the crown. Even its most oblique
@@ -98,13 +110,14 @@ test('Huashan longitudinal profile / tile centre and both tyre lines',()=>{
 // Both ways are lane axes. A tyre can leave one of the narrow contact
 // strips while the centre and the other tyre still see smooth asphalt.
 for(const [id,start,end] of [
-  ['613986269.0',86,132],
-  ['1062376768.0',153,181],
+  ['613986269.0',72,141],
+  ['1062376768.0',127,191],
   ['865860594.0',28,79]
 ] as const){
   test('Huashan longitudinal profile / continuous paved support '+id,()=>{
     const road=onRoad(surface,id)
-    for(const offset of [-1.312,-1.1,-.58,0,.58,1.1,1.312]){
+    const outer=id==='865860594.0'?[]:[-1.84,1.84]
+    for(const offset of [-1.312,-1.1,-.58,0,.58,1.1,1.312,...outer]){
       let previous:number|undefined
       for(let m=start;m<=end;m+=.25){
         const [x,h,z]=road.at(m,offset)
@@ -205,4 +218,18 @@ test('Teaching 1 / the near lamp stands in the grass return at F0521',()=>{
     assert(ground&&Math.abs(ground.y-.368)<.012,'pole collar at '+[u,v,ground?.y])
     assert(ground.y>surface.height(x+u,z+v),'buried turf around lamp')
   }
+})
+
+test('Track turn / f0918 paving and curb share the edge without exposing the old bank',()=>{
+  for(let j=0;j<=218;j++){
+    const z=-239.56+j*.02
+    for(let i=-10;i<=10;i++){
+      const x=-1337.66-.456*(z+239.61)+i*.02
+      const y=surface.roadHeight(x,z)
+      assert(surface.levels(x,z).some(q=>q.id.startsWith('surface.hs2-pool-')&&Math.abs(q.y-y)<.005),
+        'edge gap at '+[x,z,y])
+    }
+  }
+  const h=surface.roadHeight(-1338.5,-238.031)-surface.roadHeight(-1338.26,-238.031)
+  assert(h>.07&&h<.13,'wrong curb reveal '+h)
 })
