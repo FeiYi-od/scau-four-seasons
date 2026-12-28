@@ -19,7 +19,7 @@ import {witnesses} from '../scripts/inspection/buildings/witness'
 
 await ready()
 const source=loadSources('campus'),d=compile(source,'campus'),s=surfaceFor(d)!
-const groups=source.find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.asset==='buildings')
+const groups=source.find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.asset==='buildings'&&!r.district.entrance)
 const sites=JSON.parse(readFileSync('content/authoring/districts/index.json','utf8')).sites as
   {id:string;buildingGroup?:string;asset:string;owner:string;name:string;codes:string[];parcel:string;anchors:string[]}[]
 const fresh=sites.filter(r=>r.buildingGroup)
@@ -126,8 +126,20 @@ test('installed parcels / address history survives transplantation without dupli
 
 test('installed parcels / exact predecessor, previous ground sets, no unsigned claim',()=>{
   const fixtures=source.find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.fixturesOnly)
-  assert.deepEqual([...groups,...fixtures].flatMap(g=>g.from),buildingParents)
+  const refits=source.find(p=>p.atlas)!.upgrades!.filter(r=>r.district?.entrance)
+  assert.deepEqual([...groups,...fixtures,...refits].flatMap(g=>g.from),buildingParents)
   let current=d
+  for(const g of [...refits].reverse()){
+    const row=g.district!,key=g.from[0]
+    assert.equal(current.compatibility,g.to)
+    const bad=(change:Partial<typeof row>)=>priorDistrict(current,{...row,...change},key)
+    assert.throws(()=>bad({previousLayer:'f'.repeat(64)}),/invalid-checkpoint-district/)
+    assert.throws(()=>bad({entrance:{...row.entrance!,target:[0,0,0]}}),/invalid-checkpoint-district/)
+    assert.throws(()=>bad({aisle:[[-1216,-181,3.1,2.993094]]}),/invalid-checkpoint-district/)
+    current=priorDistrict(current,row,key).parent
+    assert.equal(current.compatibility,key)
+    assert.deepEqual(current.entities.find(e=>e.id==='district.hs031.arrival')!.p,[-828.1622,1.1363,-169.8629])
+  }
   for(const g of [...fixtures].reverse()){
     const row=g.district!,key=g.from[0]
     assert.equal(current.compatibility,g.to)

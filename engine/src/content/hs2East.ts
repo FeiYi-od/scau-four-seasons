@@ -123,8 +123,21 @@ const abutment=[
   [-151,-149,-146,-145,-145],[-150,-149,-148,-148,-149],
   [-149,-149,-149,-149,-150]
 ]
+// F0365–0381. The straight approaches the bridge on a shallow grade.
+// Keep the signed stone landing and both ends of the wet bank fixed.
+// The bed rises once, without a second crest in front of the abutment.
+export const approachArea=(x:number,z:number)=>x> -604&&x< -589&&z> -432&&z< -346
+function approachWeight(x:number,z:number){
+  const edge=ease((6.49-Math.abs(x-lakeAxis(z)))/2.5)
+  return edge*ease((z+432)/8)*ease((-346-z)/7)
+}
+export const approachFine=(x:number,z:number,h:number)=>Math.round(h*(1-approachWeight(x,z)))
 // Preserve the bridge, wet cells and the slopes beyond retaining faces.
 export function grade(x:number,z:number,old:number){
+  if(approachArea(x,z)){
+    const road=-2.04+.505*ease((z+414)/61)
+    return lerp(old,road,approachWeight(x,z))
+  }
   if(x> -880&&x< -840&&z> -558&&z< -516){
     const [s,t]=labFrame(x,z)
     const w=ease((s-55.47)/2.5)*ease((97.354-s)/3.76)*ease((t-4.019)/1.17)*ease((14.275-t)/2.916)
@@ -1227,9 +1240,11 @@ function bridgeWalk(s:SurfaceData,g:Site,write?:Write){
       }
     }
   }
-  // The speed head stands beyond the stone bridge. Its camera rail
-  // clears the carriageway by more than five metres.
-  const z=-314.437,t=4.672,base=at(t,z,.083)
+  // f0362–0380 place the speed post about 3.4 m north of the gate seam.
+  // At the stone landing the dry shoulder ends before the bank drops.
+  // Seat the collar on its own patch of ground, clear of the wheel run.
+  const z=midGate-3.41,postX=lakeAxis(z)+4.04
+  const base:P=[postX,s.height(postX,z),z]
   const p=(d:number,y:number,b=0):P=>[base[0]-d,base[1]+y,z+b]
   for(let j=0;j<8;j++){
     const foot=(k:number)=>p(.154*Math.cos(k*pi/4),-.1,.154*Math.sin(k*pi/4))

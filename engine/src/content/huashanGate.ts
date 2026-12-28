@@ -44,7 +44,20 @@ export function gateReturn(side:number):Point[]{
 export function gateApron(t:number,height:(x:number,z:number)=>number):Point{
   const z=gatePoint(toe,t)[2]
   const x=curbX(z)
-  return [x,height(x,z),z]
+  // F0892–93. Three matching joints expose about 100 mm above the
+  // finished road. The driving deck already sits 68 mm above grade.
+  return [x,height(x,z)+.068+.102,z]
+}
+// F0896–97. The tubes level off at the last riser, then continue
+// alongside the landing. Share the two spans with the side barriers.
+export const gateRailHeights=[.18,.37,.56,.75,.94] as const
+export function gateRail(side:number):[Point,Point,Point]{
+  const {a,b,n,half,floor,top}=flights[0],d=side*(half-.084)
+  const run=(b-a)/n,rise=(top-floor)/n
+  const foot=gatePoint(a+.082,d),bend=gatePoint(b-run+.082,d)
+  foot[1]=floor+rise+.055
+  bend[1]=top+.055
+  return [foot,bend,gatePoint(8.28,d,.055)]
 }
 const fade=(z:number)=>smooth((z+334)/14)*smooth((-260-z)/15)
 export function gateLevel(x:number,z:number,old:number){
@@ -65,18 +78,14 @@ export function gateContacts(place:Place,height:(x:number,z:number)=>number){
   const deck:number[]=[],rails:number[]=[],piers:number[]=[]
   for(let j=0;j<32;j++){
     const a=-4.04+j*.2525,b=a+.2525
-    const l=gateApron(a,height),r=gateApron(b,height),u=gatePoint(toe,a),v=gatePoint(toe,b)
+    const l=gateApron(a,height),r=gateApron(b,height),u=gatePoint(toe,a,.055),v=gatePoint(toe,b,.055)
     deck.push(...l,...r,...u,...u,...r,...v)
   }
   const spans=[[toe,top,4.04],[top,8.28,4.04]]
   for(const [a,b,w] of spans){
-    const l=gatePoint(a,-w),r=gatePoint(a,w),u=gatePoint(b,-w),v=gatePoint(b,w)
+    const lip=a===toe?.055:0
+    const l=gatePoint(a,-w,lip),r=gatePoint(a,w,lip),u=gatePoint(b,-w),v=gatePoint(b,w)
     deck.push(...l,...r,...u,...u,...r,...v)
-    for(const side of [-1,1]){
-      const t=w*side,lo=gatePoint(a,t,-.23),hi=gatePoint(a,t,.965)
-      const end=gatePoint(b,t,-.23),top=gatePoint(b,t,.965)
-      rails.push(...lo,...end,...top,...lo,...top,...hi)
-    }
   }
   const a=innerApron(-4.04,0),b=innerApron(4.04,0),c=innerApron(-4.04,1),d=innerApron(4.04,1)
   deck.push(...a,...b,...c,...c,...b,...d)
@@ -89,6 +98,11 @@ export function gateContacts(place:Place,height:(x:number,z:number)=>number){
     }
   }
   for(const side of [-1,1]){
+    const rail=gateRail(side),h=gateRailHeights[gateRailHeights.length-1]+.027
+    for(let i=1;i<rail.length;i++){
+      const [x,y,z]=rail[i-1],[u,v,w]=rail[i]
+      rails.push(x,y-.35,z,u,v-.35,w,u,v+h,w,x,y-.35,z,u,v+h,w,x,y+h,z)
+    }
     const path=gateReturn(side)
     for(let i=1;i<path.length;i++){
       const [x,,z]=path[i-1],[u,,v]=path[i]

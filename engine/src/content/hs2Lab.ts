@@ -110,10 +110,14 @@ function runningLane(s:SurfaceData,place:Place){
   // At 126–132.5 the archived contact tapers to earth but the asphalt
   // stays 116 mm above it. Run out on its first full-height row.
   const ease=(v:number)=>{const t=blend(v);return t*t*(3-2*t)}
+  // Follow both surveyed travel lines through the bend. The old cut
+  // missed the outer tyre on the return and ran under the asphalt on
+  // the outbound side. Stop inside the raised path at v=1.65.
   const cut=(u:number)=>-8.13-.48*ease((u-103)/4)-.27*ease((u-109)/3)+.56*ease((u-125)/7.5)
+    -.32*ease((u-85)/5)*ease((107-u)/4)
   const row=(u:number):P[]=>{
     const left=cut(u)
-    const right=2.024-.37*ease((u-70)/7)-.58*ease((u-108)/3.2)+.476*ease((u-123)/5)
+    const right=2.024-.37*ease((u-70)/7)-.104*ease((u-108)/3.2)
     const result:P[]=[]
     for(let i=0;i<=16;i++){
       const v=left+(right-left)*i/16
@@ -121,7 +125,7 @@ function runningLane(s:SurfaceData,place:Place){
       const crown=.066+.05*ease((u-39+2.4*ease((-v-1.7)/4.7))/12)
       // A local crown in the old grass cuts across the straight slab
       // east of the bend. The slab itself shares one crossfall here.
-      const same=ease((u-100)/3.2)*ease((117-u)/3.4)*ease((v+1.8)/1.68)
+      const same=ease((u-100)/3.2)*ease((122-u)/3.4)*ease((v+1.8)/1.68)
       const bed=same?road.at(u,-1.88)[1]+(v+1.88)*.00125:y
       result.push([x,y+crown+(bed-y)*same,z])
     }

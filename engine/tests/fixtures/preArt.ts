@@ -10,11 +10,21 @@ export const beforeRelief='d9d95c55b42964ad2d440b2eabb057e72a4d8f4489c63d8019f50
 export const buildingParents=[
   '0ddbcfc4e0cf0b9ab89f85beb98f1e15e4f5e630ac8933e417ad5c5fd29efbad',
   '7c0157538c6269b850f4c02459ceac2e802d2cb0892c6bb61b5f778b53830b89',
-  '58a678f7264b63d18aec40e70b174d6825996985b0323719264b583a4ba2d72a'
+  '58a678f7264b63d18aec40e70b174d6825996985b0323719264b583a4ba2d72a',
+  '2ad5948aeeedb24da1aece6d09ba6e9cf0d0a5035bedd436d43bf0d3714da971'
 ]
 
 export function beforeArtSources(){
   const inputs=loadSources('campus'),source=inputs.find(r=>r.atlas)!
+  // Remove post-release road corrections as well as the district packets.
+  const aisle=source.upgrades!.find(g=>g.district?.entrance)!.district!.aisle!
+  for(const pack of inputs)for(const e of (pack.data as Pack).entities??[]){
+    if(!e.id.startsWith('fleet.street.'))continue
+    for(const v of e.ride?.access?.trail??[]){
+      const old=aisle.find(([x,z,,h])=>v[0]===x&&v[2]===z&&v[1]===h)
+      if(old)v[1]=old[2]
+    }
+  }
   const packs=new Set(['campus.art24'])
   const world=source.data as Pack
   const plot=world.entities.find(e=>e.id==='campus.plot.613986253')!.plot!

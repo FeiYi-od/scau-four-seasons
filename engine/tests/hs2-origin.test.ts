@@ -1,11 +1,18 @@
 // SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict'
 import {test} from 'node:test'
+import {readFileSync} from 'node:fs'
+import {gunzipSync} from 'node:zlib'
+import {Mesh} from 'three'
+import {GLTFLoader} from 'three/addons/loaders/GLTFLoader.js'
 import {compile} from '../src/content/compiler'
 import {loadSources} from '../src/content/load'
 import {surfaceFor} from '../src/content/surface'
 import {onRoad,roadPoint} from '../src/content/huashanAvenue'
-import {approach,atEntry,entryY,entryT} from '../src/content/hs2Survey'
+import {approach,atEntry,entryY,entryT,roadLevel} from '../src/content/hs2Survey'
+import {build} from '../src/content/hs2Origin'
+import {drape as dressGate} from '../src/content/hs2Checkpoint'
+import {gradeFurnishings} from '../src/view/xiyuanWest'
 import type {Vec} from '../src/content/schema'
 import {look} from '../src/kernel/math'
 import {ready} from '../src/kernel/physics'
@@ -18,6 +25,74 @@ const west=onRoad(s,'871201137.0'),east=onRoad(s,'1062376769.0'),hill=onRoad(s,'
 function surface([x,,z]:Vec):Vec{
   return [x,s.roadHeight(x,z),z]
 }
+
+test('Huashan Road / both approach lamps and their collision boxes stand on the right walk',async()=>{
+  const bytes=gunzipSync(readFileSync('public/models/hsnorth.glb.gz'))
+  const {scene}=await new GLTFLoader().parseAsync(Uint8Array.from(bytes).buffer,'')
+  gradeFurnishings(scene,s.west!)
+  const lamps=scene.getObjectByName('hsnorth-lamp-0')
+  assert(lamps instanceof Mesh)
+  const p=lamps.geometry.getAttribute('position')
+  for(const [station,side] of [[26.63,3.26],[51.53,3.11]]){
+    const [x,y,z]=atEntry(station,side,.135)
+    const row=s.pages.get(s.cell(x,z))?.find(row=>{
+      if(row.kind!=='hsreal-lamp')return false
+      const [a,,b]=s.triangles(row)
+      return Math.hypot(a-x,b-z)<.25
+    })
+    assert(row,'lamp contact not indexed at '+station)
+    const faces=s.triangles(row)
+    for(let i=0;i<faces.length;i+=3){
+      assert(Math.hypot(faces[i]-x,faces[i+2]-z)<.19)
+      const [u,t]=approach(faces[i],faces[i+2])
+      assert(t>entryT(u,1))
+    }
+    let foot=0,head=0
+    for(let i=0;i<p.count;i++){
+      const [u,t]=approach(p.getX(i),p.getZ(i))
+      if(Math.abs(u-station)>2||t<entryT(u,-1))continue
+      if(p.getY(i)<y+4.5){
+        assert(t>entryT(u,1),'lamp intrudes into the road at '+[u,t])
+        if(Math.hypot(p.getX(i)-x,p.getZ(i)-z)<.35&&Math.abs(p.getY(i)-y)<.01)foot++
+      }else if(p.getY(i)>y+5.5)head++
+    }
+    assert(foot>0&&head>0,'incomplete approach lamp at '+station)
+  }
+})
+
+test('Huashan Road / the fence return and street furniture leave the surveyed fork open',()=>{
+  let corner=0,pole=0
+  build(s,()=>undefined,(_key,points,deck)=>{
+    if(deck)return
+    for(let i=0;i<points.length;i+=3){
+      const [x,y,z]=points.slice(i,i+3)
+      if(x< -1192||x> -1170||z< -555||z> -543)continue
+      const road=roadLevel(x,z)
+      assert(road===undefined||y<=road+.18,'obstruction in the turn at '+[x,y,z])
+      if(Math.hypot(x+1183.92,z+545.76)<.24&&y>3.8)corner++
+      if(Math.hypot(x+1183.68,z+543.34)<.13&&y>5.1)pole++
+    }
+  })
+  assert(corner>0&&pole>0,'missing wall return or camera pole')
+})
+
+test('Ziwei West / the old fork lamp and its collision faces share a seat behind the kerb',()=>{
+  const x=-1184.819,z=-549.704
+  const row=s.pages.get(s.cell(x,z))?.find(page=>page.key==='surface.wall-urban_near.-38.-18')
+  assert(row)
+  const p=s.triangles(row)
+  let count=0
+  for(let i=0;i<p.length;i+=3){
+    assert(Math.hypot(p[i]+1191.187,p[i+2]+550.497)>.13)
+    if(Math.hypot(p[i]-x,p[i+2]-z)<.13)count++
+  }
+  assert.equal(count,24)
+  const post=Int16Array.of(0,1741,0,0,7721,0,-870,7750,360)
+  const ink=Uint8Array.of(86,94,95,0,86,94,95,0,169,175,173,0)
+  dressGate(s,post,ink,-1191.187,0,-550.497,.001,1)
+  assert.deepEqual([...post],[6368,1925,793,6368,7905,793,5498,7934,1153])
+  assert.equal(roadLevel(x,z),undefined)
+})
 
 test('Huashan Road / both carriageways stay on the joined paving across the bank pages',()=>{
   // At m=37.002 the old height query switched from the buried roadbed

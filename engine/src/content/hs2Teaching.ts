@@ -41,6 +41,12 @@ const lampX=-805.22,lampZ=-141.26,lampY=-.542
 const lampShift:P=[lampX+817.545,lampY+1.466,lampZ+139.145]
 const lampPoint=(x:number,y:number,z:number)=>x> -817.762&&x< -817.392&&
   z> -139.263&&z< -138.034&&y>=-1.493&&y<=4.632
+// HS-031's west approach now runs under the old streetlight. Seat its
+// 13 cm shaft on the strip between the landing edge and road 884012014,
+// retaining the measured longitude, arm span and height above the street.
+const entryLampZ=.588
+const entryLamp=(x:number,y:number,z:number)=>Math.abs(x+819.385)<.174&&
+  z> -175.46&&z< -174.29&&y>1.19&&y<7.29
 // Match the pillar footprints and four slab corners in plan. The
 // registered entry fit moves the display shell west 2.14 and south .14
 // before draping. Contacts can already be in either coordinate set.
@@ -85,7 +91,7 @@ export function teachFine(x:number,z:number,old:number){
 // Cross sections in centimetres, westwards from the level approach
 // at x=-1176.  Match the original crest then run out into the T at
 // x=-1204.  The old north tree bank stays up behind the kerb.
-const crest=[277,279,283,287,290,291,291,290,290,289,289,289,289,289,289]
+const crest=[277,279,281,283,285,286,287,288,289,289,289,289,289,289,289]
 function crossSection(x:number,z:number){
   const i=(-1176-x)*.5,j=Math.floor(i),h=lerp(crest[j],crest[j+1]??crest[j],i-j)
   return h+clamp(Math.min(i,10-i))*clamp((cornerAxis(x)-z)/3)
@@ -207,6 +213,11 @@ function openHall(p:Float32Array){
 // Retain the lateral steps of 614119192, including both longitudinal
 // rails. Only the short, crosswise barrier in front of the door goes.
 export function contact(row:ContactPage,p:Float32Array){
+  if(row.key==='surface.wall-urban_near.-26.-6'){
+    for(let i=0;i<p.length;i+=3)
+      if(entryLamp(p[i],p[i+1],p[i+2]))p[i+2]+=entryLampZ
+    return
+  }
   if(row.key==='surface.wall-urban_near.-26.-5'){
     for(let i=0;i<p.length;i+=3)if(lampPoint(p[i],p[i+1],p[i+2])){
       p[i]+=lampShift[0];p[i+1]+=lampShift[1]+(p[i+1]>4.31?.46:0);p[i+2]+=lampShift[2]
@@ -429,6 +440,11 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
   if(band>2||ox+span< -828||ox-span> -812||oz+span< -178||oz-span> -138)return
   for(let i=0,j=0;i<p.length;i+=9,j+=12){
     const rgb=ink[j]*65536+ink[j+1]*256+ink[j+2]
+    if((rgb===0x565e5f||rgb===0xa9afad||rgb===0xf3f1e8)&&
+      entryLamp(ox+p[i]*q,oy+p[i+1]*q,oz+p[i+2]*q)){
+      for(let k=i+2;k<i+9;k+=3)p[k]+=Math.round(entryLampZ/q)
+      continue
+    }
     // In 04:21–04:23 there is a single, flush soffit over all door
     // leaves. The narrow survey canopy projected 26 cm below it.
     // Lift only that slab inside the new canopy, clear of the columns.
@@ -2322,23 +2338,27 @@ function seven(s:SurfaceData,lot:Make,place?:Place,write?:Write){
   const m=lot([-935,4,-149],'扬子江路 · 七号楼东山墙与折梯')
   if(m)m.finishKind=105
   const site=new Site(s,m,'teach-seven')
-  const q:Frame=(u,d,h)=>[-932-d,h,-150.25-u-.223*d]
-  const lo=.244,hi=1.12,width=2.18,turn=2.05,back=4.52
+  // f0560–0568. The outer coping follows the curb past the turn
+  // for about 6.1 m. Keep its front face outside the 7.2 m road.
+  // The inner edge still meets the old flight and the planted bank.
+  const q:Frame=(u,d,h)=>[-932.154-d,h,-150.688-u-.223*d]
+  const lo=.244,hi=1.236,turn=1.896,back=4.366
+  const coping=.438-.223*.154,width=2.18+coping
   const a=q(0,0,lo),b=q(0,turn,hi),c=q(0,back,hi)
   const e=q(-width,turn,hi),f=q(-width,back,hi)
   site.stair(q,-width,0,0,turn,lo,hi,6)
   site.panel(e,b,c,f,3,3)
-  const front=(u:number,y:number):P=>[-932+u,y,-150.25+.223*u]
-  const rail=(l:P,r:P)=>{
+  const front=(u:number,y:number):P=>q(0,-u,y)
+  const rail=(l:P,r:P,left=.954,right=left)=>{
     const n=Math.ceil(Math.hypot(r[0]-l[0],r[2]-l[2])/.137)
     if(m){
-      m.pipe(up(l,.954),up(r,.954),.036,0xaaa99d,7,true)
+      m.pipe(up(l,left),up(r,right),.036,0xaaa99d,7,true)
       m.pipe(up(l,.119),up(r,.119),.022,0x92938d,6)
       for(let i=0;i<=n;i++){
         const p=mix(l,r,i/n)
-        m.pipe(up(p,i%7?.114:-.038),up(p,.949),i%7?.014:.028,0x979a96,6)
+        m.pipe(up(p,i%7?.114:-.038),up(p,lerp(left,right,i/n)-.005),i%7?.014:.028,0x979a96,6)
       }
-    }else site.wall(l,r,up(r,.968),up(l,.968))
+    }else site.wall(l,r,up(r,right+.014),up(l,left+.014))
   }
   const rough=(l:P,r:P)=>{
     site.skirt(l,r,0,0x9f988b)
@@ -2348,15 +2368,24 @@ function seven(s:SurfaceData,lot:Make,place?:Place,write?:Write){
     else facing(site,l,r)
   }
   rough(a,b);rough(b,c)
-  rail(a,b);rail(b,c)
+  rail(a,b,.918,.762);rail(b,c,.762)
   site.skirt(q(-width,0,lo),e)
-  site.skirt(c,f)
-  const toe=B(19.44,-4.16,.876),rear=B(19.44,-6.414,hi)
-  rough(toe,c)
-  site.top(c,toe,rear,f,0x89965b,4)
-  site.skirt(rear,f)
+  // The last part of the rail runs across the front of a tree bed.
+  // The stair turns into the building before the end post. Give the
+  // narrow masonry cap its own return, leaving the soil under tree 8675.
+  const toe=B(19.44,-4.16,.876),rear=B(19.44,-6.414,1.12)
+  const lip=B(19.44,-3.768,1.296),heel=up(toe,lip[1]-toe[1])
+  const inner=q(-coping,back,hi),soil=q(-coping,back,1.12),root=up(f,1.12-hi)
+  site.skirt(inner,f)
+  rough(c,lip)
+  rail(c,lip,.762)
+  site.top(c,lip,heel,inner,0xc1bab1)
+  site.wall(soil,toe,heel,inner,0x9f988b)
+  site.skirt(lip,heel)
+  site.top(soil,toe,rear,root,0x89965b,4)
+  site.skirt(rear,root)
   if(m)for(let k=0;k<25;k++){
-    const p=mix(mix(c,toe,.13+.75*m.rand()),mix(f,rear,.09+.795*m.rand()),.08+.80*m.rand())
+    const p=mix(mix(soil,toe,.13+.75*m.rand()),mix(root,rear,.09+.795*m.rand()),.08+.80*m.rand())
     m.plant(p,.206+.132*m.rand(),k%2?0:3)
   }
   // 04:44–04:47. The white guard is on a second wall, uphill of
@@ -2392,8 +2421,8 @@ function seven(s:SurfaceData,lot:Make,place?:Place,write?:Write){
       m.plant(mix(mix(a,b,q),mix(p,r,q),.12+.785*m.rand()),.179+.157*m.rand(),j%3?0:1)
     }
   }
-  const g:P=[-934.05,hi,-142.87],h:P=[-936.99,hi,-142.87]
-  const i:P=[-934.05,hi,-140.03],j:P=[-936.82,hi,-140.03]
+  const g:P=[-934.05,1.12,-142.87],h:P=[-936.99,1.12,-142.87]
+  const i:P=[-934.05,1.12,-140.03],j:P=[-936.82,1.12,-140.03]
   // Approach the surviving east flight on its 1.12 m bottom tread.
   site.panel(e,f,h,g,3,6)
   site.panel(g,h,j,i,3,3)
@@ -2402,15 +2431,15 @@ function seven(s:SurfaceData,lot:Make,place?:Place,write?:Write){
   const outer=(r:number)=>site.ground(front(r,0),.83)
   const wall=(u:number):P=>{const [x,y,z]=outer(u);return [x,y,z+width]}
   const turf=(u:number):P=>{const [x,,z]=wall(u);return site.ground([x,0,z+2.64],.05)}
-  const strip:P=[e[0],hi,e[2]+2.64]
-  site.top(wall(0),e,strip,turf(0),0x83924f,4)
+  const strip:P=[e[0],1.12,e[2]+2.64]
+  site.top(wall(0),up(e,1.12-hi),strip,turf(0),0x83924f,4)
   rough(e,wall(0))
   if(m)for(let i=0;i<19;i++)m.plant(mix(mix(e,wall(0),m.rand()),mix(strip,turf(0),m.rand()),m.rand()),.216+.077*m.rand(),0)
-  const length=9.46
+  const length=9.614
   for(let k=0;k<11;k++){
     const a=length*k/11,b=length*(k+1)/11
     const verge=(u:number,t:number)=>{
-      const x=-932+u,z=-150.25+.223*u+t*width
+      const [x,,z]=q(-t*width,-u,0)
       const y=s.height(x,z)+.144
       return [x,lerp(lo,y,Math.min(1,u/2.8)),z] as P
     }

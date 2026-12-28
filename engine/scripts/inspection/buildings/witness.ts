@@ -26,8 +26,9 @@ export function witnesses(w:World,only:string[]=[]){
     sites:{asset:string;buildingGroup?:string}[]}
   const specs=sites.filter(r=>r.buildingGroup).map(({asset:k})=>{
     const id=k.slice(0,2).toUpperCase()+'-'+k.slice(2)
-    const spec=JSON.parse(readFileSync(new URL('sites/'+id+'.json',import.meta.url),'utf8')) as Spec
+    const spec=JSON.parse(readFileSync(new URL('sites/'+id+'.json',import.meta.url),'utf8')) as Spec & {portalSurvey?:Partial<Spec>}
     if(spec.id!==id||spec.asset!==k)throw Error('Wrong parcel '+id)
+    if(spec.portalSurvey)Object.assign(spec,spec.portalSurvey)
     return spec
   }).filter(q=>!only.length||only.includes(q.id))
   if(!specs.length||only.some(id=>!specs.some(q=>q.id===id)))throw Error('Missing source')

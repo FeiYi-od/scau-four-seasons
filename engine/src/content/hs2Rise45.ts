@@ -23,14 +23,15 @@ const smooth=(u:number)=>{const t=clamp(u);return t*t*(3-2*t)}
 // Increase only the first terrace, keeping the top fork on its old grade.
 export const benchLift=.36
 export const wallHeight=1.252+benchLift
-const datum=7.87+benchLift,upper=10.464,mid=9.632
-// The two inclined rails seen at 12:18–12:21 have unequal lengths,
-// separated by a metre of level rail. They turn into the hill above
-// the surviving straight flight. Retain the lower datum and upper fork.
-const first=2.656,last=3.706,end=5.64
+const datum=7.87+benchLift,upper=10.464,mid=9.615
+// f1477–1482. The round caps mark the low return. The far rail has a
+// short level break, then a shorter second climb. Use the surveyed rise
+// for scale and keep the existing landing, route corners and fork fixed.
+// The exact number of risers is obscured by the bank.
+const start=.536,first=2.69,last=3.62,end=5.04,fork=5.64,railOffset=.69
 const turnIn=(u:number)=>1.086*clamp(u/first)+.334*clamp((u-last)/(end-last))
-const slope=(u:number)=>datum+(mid-datum)*clamp(u/first)+(upper-mid)*clamp((u-last)/(end-last))
-const steel=0xb5b7b1
+const slope=(u:number)=>datum+(mid-datum)*clamp((u-start)/(first-start))+(upper-mid)*clamp((u-last)/(end-last))
+const steel=0xa5a8a4
 
 // Grade the bench as a continuous piece of ground under the wall, the
 // bank and the fork. Keep the open lower terrace next to the outer wall.
@@ -109,12 +110,14 @@ export function contact(row:ContactPage,p:Float32Array){
     if(u<=0||u>5.75||Math.abs(left(x,z))>1.012)continue
     for(let i=k;i<k+9;i+=3){
       const t=along(p[i],p[i+2])
-      if(t>.01)p[i+1]=slope(t)-.367
+      // The first archived face spans two metres in one triangle. A
+      // rising chord from u=0 would stand above the new level return.
+      if(t>.01)p[i+1]=Math.min(slope(t)-.367,datum-.25+.42*Math.max(0,t-2))
     }
   }
 }
 
-export function pavement(s:SurfaceData,x:number,z:number){
+export function pavement(s:Pick<SurfaceData,'levels'>,x:number,z:number){
   if(x< -997.75||x> -978||z< -399||z> -384)return
   const u=along(x,z),v=left(x,z)-turnIn(u)
   if(u< -7.26||u>5.96||Math.abs(v)>1.012){
@@ -122,11 +125,13 @@ export function pavement(s:SurfaceData,x:number,z:number){
   }
   const hits=s.levels(x,z)
   return hits.find(h=>h.id.startsWith('surface.hs2-rise45-treads'))?.y??
-    (Math.abs(v)<=1.012&&u<=.003?hits.find(h=>h.id.startsWith('surface.hsreal-east-steps.'))?.y:undefined)??
+    // levels() merges contacts within 5 mm, retaining the older ID.
+    (Math.abs(v)<=1.012&&u<=start?hits.find(h=>h.id.startsWith('surface.hsreal-east-steps.')&&
+      (u<=.003||Math.abs(h.y-datum)<.005))?.y:undefined)??
     (u< -5.26?hits.find(h=>h.id.startsWith('surface.hsreal-lower-paving.'))?.y:undefined)
 }
 
-export function build(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?:Place){
+export function build(s:Pick<SurfaceData,'height'|'levels'>,lot:(p:P,label:string)=>Lot|undefined,place?:Place){
   const m=lot([-988,9,-395],'45 号楼北梯 · 石墙平台和坡顶岔道')
   const deck:number[]=[],wall:number[]=[],earth:number[]=[]
   if(m)m.finishKind=105
@@ -178,16 +183,28 @@ export function build(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?
     floor(l,r,b,a,0xb4b2a8)
     m?.quad(l,r,down(r,h-.066),down(l,h-.066),0x76736c,104)
   }
-  // The short return at the end of the solid cheek wraps the outside
-  // of the platform. Both rails stay clear of the turning space.
+  // Extend the flat turn past the toe of the former ramp. Two rounded
+  // finials cap the open ends where the solid lower cheeks stop.
+  const cap=(p:P)=>{
+    if(!m)return
+    const ring=(j:number,i:number):P=>{
+      const t=i*Math.PI/4,h=j*Math.PI/6,r=.052*Math.cos(h)
+      return [p[0]+r*Math.cos(t),p[1]+.954+.052*Math.sin(h),p[2]+r*Math.sin(t)]
+    }
+    for(let i=0;i<8;i++){
+      m.tri(ring(-3,i),ring(-2,i),ring(-2,i+1),0x939693)
+      for(let j=-2;j<2;j++)
+        m.quad(ring(j,i),ring(j+1,i),ring(j+1,i+1),ring(j,i+1),j<0?0xaaada7:0xd4d5cb)
+      m.tri(ring(2,i),ring(3,i),ring(2,i+1),0xe1e1da)
+    }
+  }
   for(const side of [-1,1]){
-    const l=point(-1.124,side*.962,datum+.078),r=point(-.036,side*.962,datum+.078)
+    const l=point(-1.52,side*railOffset,datum+.078),r=point(0,side*railOffset,datum+.078)
     rail(l,r,true)
-    rail(r,point(0,side*.804,datum+.078),false)
-    m?.pipe(down(l,l[1]+.94),down(l,l[1]+.988),.045,0xdbdad0,8,true)
+    cap(l)
   }
   let previous=datum
-  for(const [a,b,y,n] of [[0,first,mid,9],[first,last,mid,1],[last,end,upper,6]]){
+  for(const [a,b,y,n] of [[0,start,datum,1],[start,first,mid,9],[first,last,mid,1],[last,end,upper,6],[end,fork,upper,1]]){
     const y0=previous
     for(let i=0;i<n;i++){
       const u=a+(b-a)*i/n,t=a+(b-a)*(i+1)/n,h=y0+(y-y0)*(i+1)/n
@@ -204,7 +221,7 @@ export function build(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?
       previous=h
     }
     for(const side of [-1,1]){
-      const line=(u:number,y:number)=>point(u,side*.804,y+.078)
+      const line=(u:number,y:number)=>point(u,side*railOffset,y+.078)
       rail(line(a,y0),line(b,y),false)
       const strip=(u:number,y:number,d:number)=>point(u,side*d,y+.164)
       m?.quad(strip(a,y0,.986),strip(a,y0,1.119),strip(b,y,1.119),strip(b,y,.986),0xb0ac9f,104)
@@ -215,7 +232,7 @@ export function build(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?
 
   // A bevel rather than overlapping rectangular slabs at the change of
   // heading. Beyond the steps the path turns north to the two footways.
-  const pivot=point(end,0,upper)
+  const pivot=point(fork,0,upper)
   const run=Math.hypot(-979.50-pivot[0],-397.27-pivot[2])
   const tx=(-979.50-pivot[0])/run,tz=(-397.27-pivot[2])/run
   const turn=(u:number,t:number,h=0):P=>{
@@ -224,14 +241,14 @@ export function build(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?
     const mix=smooth((u-1.62)/(run-1.62))
     return [x,y+(s.height(x,z)+.028-y)*mix+h,z]
   }
-  let [l,r]=span(end,upper)
+  let [l,r]=span(fork,upper)
   for(let i=1;i<=14;i++){
     const u=i*run/14,ll=turn(u,1),rr=turn(u,-1)
     floor(l,r,rr,ll,0xa8a398)
     edge(l,ll,0x858276);edge(rr,r,0x858276)
     if(i<=7){
       for(const side of [-1,1]){
-        const a=i===1?point(end,side*.804,upper+.078):turn((i-1)*run/14,side*.858,.078)
+        const a=i===1?point(fork,side*railOffset,upper+.078):turn((i-1)*run/14,side*.858,.078)
         const b=turn(u,side*.858,.078)
         rail(a,b,false)
       }
@@ -258,10 +275,13 @@ export function build(s:SurfaceData,lot:(p:P,label:string)=>Lot|undefined,place?
   // fill is closed to the flight cheek and tapers back to the surveyed
   // grade along the shaded north wall of the lab.
   for(let flip=0;flip<2;flip++){
-    const a=flip?0:-5.28,b=flip?end:0,n=35
+    const a=flip?0:-5.28,b=flip?fork:0,n=35
     const bank=(u:number,t:number):P=>{
       const shoulder=flip?.031+.234*(1-smooth(u/.96)):.265+.07*smooth((u+4.6)/2.3)*smooth(-u/1.5)
-      const y=(flip?slope(u):low(u))+shoulder
+      // The planted slope under the existing trunks has a longer run
+      // than the stair. Blend only the inner shoulder down to the edge.
+      const hillside=datum+(9.632-datum)*clamp(u/2.656)+(upper-9.632)*clamp((u-3.706)/(fork-3.706))
+      const y=(flip?slope(u)+(hillside-slope(u))*smooth(t/.42):low(u))+shoulder
       const v=-1.105-t*(flip?Math.max(1.18,2.82-.441*u+turnIn(u)):2.82)
       const p=point(u,v,y),h=s.height(p[0],p[2])
       const waves=.041*Math.sin(2*u+6*t)+.023*Math.sin(3*u-8*t)

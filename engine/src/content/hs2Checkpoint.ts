@@ -71,10 +71,13 @@ export function paint(s:SurfaceData,heights:Map<number,number>){
 // Keep the original lamp sockets, poles, lenses and contacts. Only the
 // four dark WSP posts beside the booth and corner were painted white.
 const posts=[[-1235.185,-631.938,6.736],[-1220.357,-605.869,7.365],[-1206.072,-580.386,7.433],[-1191.187,-550.497,7.721]]
-// The first lamp now lies in the outbound lane. Translate its four
-// original WSP components and all eight contact triangles as one unit.
-// Old and new points share the same 32 m content page.
-const lampShift=[4.013131,.15765-gateDrop(-24.69),-2.283786]
+// Move each complete WSP lamp and its eight contact faces on the same
+// 32 m page. f0018–0023 leave the fork clear: the replacement position
+// for the last stock lamp is estimated 52 cm behind the bend kerb.
+const lampMoves=[
+  {page:'surface.wall-urban_near.-39.-20',post:posts[0],delta:[4.013131,.15765-gateDrop(-24.69),-2.283786]},
+  {page:'surface.wall-urban_near.-38.-18',post:posts[3],delta:[6.36818,.184,.79339]}
+]
 export function contact(row:ContactPage,p:Float32Array){
   if(row.kind==='gates-west-shell'||row.kind==='gates-west-floor'||row.kind==='gates-west-roof'){
     // Long, unsplit faces in the archived plinth, railing and cap have
@@ -104,10 +107,13 @@ export function contact(row:ContactPage,p:Float32Array){
     }
     return
   }
-  if(row.key!=='surface.wall-urban_near.-39.-20')return
+  if(row.kind!=='wall-urban_near')return
+  const move=lampMoves.find(m=>m.page===row.key)
+  if(!move)return
+  const [x,z]=move.post
   for(let i=0;i<p.length;i+=3){
-    if(Math.abs(p[i]+1235.185)>.1||Math.abs(p[i+2]+631.938)>.1)continue
-    for(let d=0;d<3;d++)p[i+d]+=lampShift[d]
+    if(Math.abs(p[i]-x)>.1||Math.abs(p[i+2]-z)>.1)continue
+    for(let d=0;d<3;d++)p[i+d]+=move.delta[d]
   }
 }
 export function drape(data:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number){
@@ -136,13 +142,14 @@ export function drape(data:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:
     }
     return
   }
-  if(Math.abs(ox+1235.185)<span+1&&Math.abs(oz+631.938)<span+1){
-    const shift=lampShift.map(d=>Math.round(d/q))
+  for(const {post:[a,b,top],delta} of lampMoves){
+    if(Math.abs(ox-a)>=span+1||Math.abs(oz-b)>=span+1)continue
+    const shift=delta.map(d=>Math.round(d/q))
     for(let i=0,j=0;i<p.length;i+=3,j+=4){
       const rgb=ink[j]*65536+ink[j+1]*256+ink[j+2]
       if(rgb!==0x565e5f&&rgb!==0x868982&&rgb!==0xa9afad&&rgb!==0xf3f1e8)continue
-      const x=ox+q*p[i]+1235.185,z=oz+q*p[i+2]+631.938,h=oy+q*p[i+1]
-      if(x< -1.01||x>.19||z< -.19||z>.67||h<.59||h>6.84)continue
+      const x=ox+q*p[i]-a,z=oz+q*p[i+2]-b,h=oy+q*p[i+1]-top
+      if(x< -1.01||x>.19||z< -.19||z>.67||h< -6.146||h>.104)continue
       if(shift.some((v,k)=>p[i+k]+v< -32768||p[i+k]+v>32767))continue
       for(let d=0;d<3;d++)p[i+d]+=shift[d]
       if(rgb===0x565e5f){ink[j]=221;ink[j+1]=221;ink[j+2]=212}

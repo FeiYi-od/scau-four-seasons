@@ -8,6 +8,7 @@ import type {Point as P,WestGrade} from './xiyuanWest'
 import type {Lot} from '../view/xiyuanWest'
 import type {Place} from './huashanGate'
 import {sportsLanding as level,fenceX} from './huashanSports'
+import {stadiumRoadX} from './huashanStadium'
 
 const sat=(t:number)=>Math.max(0,Math.min(1,t))
 const smooth=(t:number)=>{t=sat(t);return t*t*(3-2*t)}
@@ -98,7 +99,8 @@ function laneGap(x:number,z:number){
 // Carry the running surface through the bookshop kerb return at Z -294.18.
 // The landward edge of that apron is 88 mm over ground. Blend its last
 // 20 mm out across the outer metre, keeping the two wheel paths level.
-const coat=(z:number,x=-1326)=>.068*smooth((z+300.6)/4.6)+
+// Continue on the 66 mm running course of the existing hstrack mesh.
+const coat=(z:number,x=-1326)=>.066+.002*smooth((z+300.6)/4.6)+
   .020*smooth((x+1325.05)/.96)*smooth((-292.1-z)/1.75)*smooth((z+295.83)/1.65)
 // The third arm at the track mouth heads towards the bookshop. Only the
 // throat of 613986272.0 is part of this reach. Ease its support back onto
@@ -113,6 +115,13 @@ function lakeMouth(x:number,z:number){
   if(u>=0&&u<=turnEnd+3&&Math.abs(d)<2.155)return {u,d}
 }
 export function pavement(s:SurfaceData,x:number,z:number){
+  if(z<=-300.6&&z>=-344&&Math.abs(x-stadiumRoadX(z))<2.31){
+    const hits=s.levels(x,z)
+    const base=s.height(x,z)
+    const street=hits.find(q=>q.id.startsWith('surface.hs2-pool-track-course'))?.y
+    const junction=hits.find(q=>q.id.startsWith('surface.huashan-stadium-verge.'))?.y
+    if(street!==undefined)return Math.max(street,junction??base)
+  }
   const gap=laneGap(x,z)
   const lake=lakeMouth(x,z)
   if(gap>.85&&!lake&&!(z>=-239.61&&z<=-205.74&&x>=-1353.6&&x<=-1334.1))return
@@ -224,6 +233,26 @@ function driveStrip(s:SurfaceData,place?:Place,back?:Lot,pool?:Lot,south?:Lot){
       a=b
     }
     place('hs2-pool-drive-deck',deck,true)
+    // The signed contact for the old concrete ended 43 m before the
+    // stadium return. Keep the same 66 mm concrete thickness along
+    // the alignment without re-painting the slab or filling the kerb.
+    const slab:number[]=[]
+    const cross=(z:number):P[]=>{
+      const centre=stadiumRoadX(z)
+      return Array.from({length:13},(_,i)=>{
+        const x=centre+2.3*(i/6-1)
+        return [x,s.height(x,z)+.066,z]
+      })
+    }
+    let before=cross(-300.6)
+    for(let i=0;i<=86;i++){
+      const after=cross(-301-i*.5)
+      for(let j=1;j<after.length;j++){
+        slab.push(...before[j-1],...after[j],...after[j-1],...before[j-1],...before[j],...after[j])
+      }
+      before=after
+    }
+    place('hs2-pool-track-course',slab,true)
   }
   if(pool){
     inspectionCover(s,pool,-1366.71,-137.45)

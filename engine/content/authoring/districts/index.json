@@ -563,9 +563,9 @@
       ],
       "source": "src/districts/huashan/buildings/HS-031.glb.xz",
       "sha256": "b8582307b10a9fa254326ba785612cf68c967b0f8bfd53e1e206644d57d215bc",
-      "glbSHA256": "4a16760a74be7ae078b0471ea12e751da7a10db7280200116f3efc9fb0388fa0",
-      "digest": "2a1cd9b65cb90a55d917639c0430d190e1f86848ca13492ca248c509bfe76dc2",
-      "bytes": 3003,
+      "glbSHA256": "743fb6e8a0feb84c902aa2b537fb1d0aa1a305f58b9df4081a1981425344c2bb",
+      "digest": "9d253d41f64076f3e82536f259205d374a87ad2e53b5436b1fec604e235ddcee",
+      "bytes": 2996,
       "objects": 51,
       "status": "installed",
       "bounds": [
@@ -581,7 +581,7 @@
         ]
       ],
       "parcel": "614119192",
-      "note": "入口按第一教学楼（八号楼）南门原件。中央双扇通浅门厅，内梯后段无贯通净高。七阶向门廊内收1.40米，级高和进深不变。按既有地面裁接花岗岩前坪，避开884012014车道、884012015外阶与现树。保留既有广场远端和外阶，未叠加像座，北面和西面局部依窗列推断。",
+      "note": "教一南门依实拍共视门徽及窗列复位，原门洞改回窗列。保留七阶、浅门厅和既有外阶。下坪向西接地，避开884012014车道。北面和西面局部依窗列推断。",
       "buildingGroup": "campusstudy",
       "occupancy": "exterior-model"
     },

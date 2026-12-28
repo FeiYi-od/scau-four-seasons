@@ -42,7 +42,7 @@ import {front14View,front14Meshes} from './huashanFront14View'
 import {bookPavement} from './huashanBookPaving'
 import {bookshopStop} from './huashanStopView'
 import {entryShoulder,stadiumSteel,stadiumTrees,stadiumVerge} from './huashanStadiumView'
-import {nearGate,fenceX,flights,gateReturn,gatePoint,gateApron,innerApron} from '../content/huashanGate'
+import {nearGate,fenceX,flights,gateReturn,gatePoint,gateApron,innerApron,gateRail,gateRailHeights} from '../content/huashanGate'
 import {avenueFrame,longBank,onRoad} from '../content/huashanAvenue'
 import {northTurn} from './huashanNorthTurn'
 import {avenueUnderlay,avenueWorks} from '../content/huashanMain'
@@ -907,10 +907,14 @@ function gateSign(m:Lot){
   plate(-2.83,1.027,1.61,.805,0xb7d1bb,7.21)
   plate(-2.83,1.022,1.61,.248,0x699154,7.207)
   const panel=(d:number,y:number)=>q(7.192,d-2.83,1.65+y)
+  // Keep the printed ring in the plane of the left sign. A beam
+  // aimed vertically collapses when frontage coordinates are packed.
+  const ring=(angle:number,inset:number)=>
+    panel(.19+(.215-inset)*Math.cos(angle),.24+(.155-inset)*Math.sin(angle))
   for(let j=0;j<19;j++){
     const a=j*Math.PI*2/19,b=(j+1)*Math.PI*2/19
     m.tri(panel(-.28,.555),panel(-.28+.077*Math.cos(a),.555+.077*Math.sin(a)),panel(-.28+.077*Math.cos(b),.555+.077*Math.sin(b)),0xe1c44c)
-    m.beam(panel(.19+.21*Math.cos(a),.24+.15*Math.sin(a)),panel(.19+.21*Math.cos(b),.24+.15*Math.sin(b)),.01,.021,0xfdf9dc)
+    m.quad(ring(a,0),ring(b,0),ring(b,.012),ring(a,.012),0xfdf9dc)
   }
   for(const h of [.11,.16,.21])m.beam(panel(-.5,h),panel(.49,h+.174),.013,.016,0xe4f1d3)
   // F0893–0895. The timetable hangs on the rear leaf, not on the fascia.
@@ -926,13 +930,25 @@ function athletics(m:Lot){
   const q=gatePoint
   const sheet=(a:number,b:number,u:number,v:number,c:number,h=.055)=>
     m.quad(q(a,u,h),q(a,v,h),q(b,v,h),q(b,u,h),c,88)
-  const lip=(t:number)=>lift(gateApron(t,(x,z)=>m.grade.surface.height(x,z)),.113)
+  const lip=(t:number)=>gateApron(t,(x,z)=>m.grade.surface.height(x,z))
   for(let j=0;j<32;j++){
     const a=-4.04+j*.2525,b=a+.2525,l=lip(a),r=lip(b)
     const u=q(flights[0].a,a,.055),v=q(flights[0].a,b,.055)
-    m.quad(l,r,v,u,0xb2aea0,88)
-    m.quad(l,r,lift(r,-.42),lift(l,-.42),0x929287,105)
-    m.beam(l,r,.084,.032,shade(0xaea99a,.93+m.rand()*.12))
+    // A flush row of kerbstones along the patterned approach. Each
+    // joint in F0892–93 runs from the top down to the asphalt.
+    const ledge=(p:P,w:P)=>lerp(p,w,.132/Math.hypot(w[0]-p[0],w[2]-p[2]))
+    const c=ledge(l,u),d=ledge(r,v)
+    m.quad(c,d,v,u,0xb2aea0,88)
+    const ink=shade(0xc7c3b7,.94+m.rand()*.06)
+    const edge=(p:P,w:P,s:P,t:P,color:number)=>{
+      m.quad(p,w,t,s,color,105)
+      m.quad(p,w,lift(w,-.42),lift(p,-.42),shade(color,.88),105)
+    }
+    if(j%2){
+      const p=lerp(l,r,.97),w=lerp(c,d,.97)
+      edge(l,p,c,w,ink)
+      edge(p,r,w,d,0x655f54)
+    }else edge(l,r,c,d,ink)
     if(j===0||j===31){
       const p=j? r:l,w=j?v:u
       m.quad(p,w,lift(w,-.58),lift(p,-.58),0x82847b)
@@ -978,17 +994,35 @@ function athletics(m:Lot){
       }
       for(const side of [-half,half]){
         m.quad(t(lo,side),t(hi,side),t(hi,side,-1.54),t(lo,side,-1.54),0x868576,88)
+        const l=side<0?side:side-.167,r=l+.167
+        m.quad(t(lo,l,.006),t(lo,r,.006),t(hi,r,.006),t(hi,l,.006),0xc3c1b7,88)
       }
     }
-    // The installed handrail is retained and follows the new treads.
-    for(const sign of [-1,1]){
-      const d=sign*(half-.038)
-      m.beam(q(a,d,.097),q(b,d,.097),.156,.22,0xbbbbaf)
-      for(const h of [.34,.631,.99])m.pipe(q(a,d,h),q(b,d,h),h>.8?.033:.021,0xd9dbd4,8,true)
-      for(let j=0;j<=4;j++){
-        const u=a+(b-a)*j/4
-        m.pipe(q(u,d,.14),q(u,d,1),.026,0xcbcec3,7,true)
-      }
+  }
+  // F0896–97. A double upright at mid-flight and four small tubes
+  // beneath the continuous top rail. The last two posts stand level.
+  for(const sign of [-1,1]){
+    const [foot,bend,end]=gateRail(sign)
+    for(const h of gateRailHeights){
+      const r=h>.8?.027:.014
+      m.pipe(lift(foot,h),lift(bend,h),r,0xd9dbd4,8,true)
+      m.pipe(lift(bend,h),lift(end,h),r,0xd9dbd4,8,true)
+    }
+    const top=gateRailHeights[gateRailHeights.length-1]
+    const post=(p:P,base:P)=>{
+      m.pipe(lift(base,-.037),lift(p,top),.025,0xcbcec3,8,true)
+      m.pipe(lift(base,.003),lift(base,.028),.048,0xa9aca6,8,true)
+    }
+    post(foot,foot)
+    const fourth=(flights[0].floor+flights[0].top)*.5+.055
+    for(const u of [.473,.527]){
+      const p=lerp(foot,bend,u)
+      post(p,[p[0],fourth,p[2]])
+    }
+    post(bend,bend)
+    for(const u of [.5,1]){
+      const p=lerp(bend,end,u)
+      post(p,p)
     }
   }
   for(const sign of [-1,1]){

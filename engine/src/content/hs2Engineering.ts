@@ -107,12 +107,12 @@ export const engArea=(x:number,z:number)=>x< -1204&&x> -1260&&z> -192&&z< -155
 function roadWeight(x:number,z:number){
   const d=Math.abs(z-approachZ(x))
   const core=4.94+1.11*ease((-x-1204)/7)
-  return ease((x+1260)/5.7)*ease((-1218-x)/6)*ease((core+4.6-d)/4.6)
+  return ease((x+1260)/5.7)*ease((-1204-x)/5)*ease((core+4.6-d)/4.6)
 }
 export function engFine(x:number,z:number,old:number){
   return Math.round(old*(1-roadWeight(x,z)))
 }
-const courseHeight=(x:number)=>.068*ease((-1218-x)/8)
+const courseHeight=(x:number)=>.068*ease((-1207-x)/23)
 const roadDatum=(x:number)=>2.89+.49*ease((-x-1206)/40)
 const roadGap=(x:number)=>.003+.052*ease((-1205.68-x)/2.4)
 const downhill=[

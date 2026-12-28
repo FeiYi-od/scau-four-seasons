@@ -43,33 +43,37 @@ const span=(x:number,z:number)=>x> -1343&&x< -1064&&z> -321&&z< -220
 // X, left and right kerbs (world Z), driving level, crossfall. The
 // section rises from the lower bookshop face, continues below 4–7 and
 // falls back to the existing lakeside road. Never grade a floor slab.
+// Keep the bookshop climb to the west. From the landing eastwards
+// the shop aprons and the stair beds step independently of the lane.
+// X, both kerb positions, carriageway level, uphill offset, low kerb.
+// The last column is tied independently to the three signed door walks.
 const profile=[
-  [-1334,-234.60,-227.52,-3.26,.09],
-  [-1328,-234.16,-227.57,-2.77,.06],
-  [-1321,-234.13,-227.91,-2.09,.05],
-  [-1316,-234.78,-228.55,-1.57,.04],
-  [-1311,-240.19,-229.98,-1.18,.09],
-  [-1305,-245.18,-231.86,-.99,.14],
-  [-1297,-250.91,-235.84,-.92,.22],
-  [-1286,-257.34,-244.54,-.89,.28],
-  [-1271,-266.15,-254.83,-.83,.32],
-  [-1255,-274.48,-263.95,-.76,.32],
-  [-1244,-279.82,-269.06,-.69,.32],
-  [-1236,-285.37,-272.58,-.73,.38],
-  [-1220,-292.78,-279.43,-.89,.5],
-  [-1207,-295.41,-283.78,-1.06,.56],
-  [-1194,-298.67,-286.34,-1.03,.54],
-  [-1177,-300.22,-287.21,-1.02,.56],
-  [-1168,-299.86,-287.29,-1.05,.54],
-  [-1157,-298.60,-286.54,-1.14,.56],
-  [-1145,-296.74,-284.78,-1.12,.53],
-  [-1131,-294.48,-282.72,-.92,.49],
-  [-1121,-292.02,-280.73,-.86,.5],
-  [-1111,-289.65,-280.89,-.76,.56],
-  [-1102,-288.02,-280.13,-.69,.45],
-  [-1094,-287.26,-280.95,-.46,.23],
-  [-1089,-286.86,-281.10,-.23,.08],
-  [-1085,-285.38,-279.85,-.124,0]
+  [-1334,-234.60,-227.52,-3.26,.09,-3.35],
+  [-1328,-234.16,-227.57,-2.77,.06,-2.83],
+  [-1321,-234.13,-227.91,-2.09,.05,-2.14],
+  [-1316,-234.78,-228.55,-1.57,.04,-1.61],
+  [-1311,-240.19,-229.98,-1.18,.09,-1.27],
+  [-1305,-245.18,-231.86,-.99,.14,-1.13],
+  [-1297,-250.91,-235.84,-.947,.18,-1.127],
+  [-1286,-257.34,-244.54,-.932,.21,-1.142],
+  [-1271,-266.15,-254.83,-.927,.22,-1.147],
+  [-1255,-274.48,-263.95,-.925,.23,-1.155],
+  [-1244,-279.82,-269.06,-.926,.24,-1.166],
+  [-1236,-285.37,-272.58,-.932,.25,-1.23],
+  [-1220,-292.78,-279.43,-.953,.26,-1.39],
+  [-1207,-295.41,-283.78,-.974,.27,-1.62],
+  [-1194,-298.67,-286.34,-.986,.27,-1.57],
+  [-1177,-300.22,-287.21,-.993,.27,-1.58],
+  [-1168,-299.86,-287.29,-.997,.26,-1.59],
+  [-1157,-298.60,-286.54,-.997,.25,-1.7],
+  [-1145,-296.74,-284.78,-.979,.24,-1.65],
+  [-1131,-294.48,-282.72,-.948,.23,-1.41],
+  [-1121,-292.02,-280.73,-.913,.2,-1.36],
+  [-1111,-289.65,-280.89,-.878,.16,-1.32],
+  [-1102,-288.02,-280.13,-.856,.11,-1.14],
+  [-1094,-287.26,-280.95,-.844,.06,-.915],
+  [-1089,-286.86,-281.10,-.833,.02,-.845],
+  [-1085,-285.38,-279.85,-.828,0,-.828]
 ]
 function section(x:number){
   let i=0
@@ -77,11 +81,15 @@ function section(x:number){
   const b=profile[i],c=profile[i+1],a=profile[i-1]??b,d=profile[i+2]??c
   const w=c[0]-b[0],t=sat((x-b[0])/w)
   const at=(j:number)=>{
-    const m=w*(c[j]-a[j])/(c[0]-a[0]),n=w*(d[j]-b[j])/(d[0]-b[0])
+    // Leave the exit tangent of the last door walk unchanged. The
+    // parking rim above it now eases out at the junction datum.
+    const tangent=(k:number)=>j===5&&profile[k][0]===-1102?.63/17:undefined
+    const m=w*(tangent(i)??(c[j]-a[j])/(c[0]-a[0]))
+    const n=w*(tangent(i+1)??(d[j]-b[j])/(d[0]-b[0]))
     return mix(b[j],c[j],ease(t))+t*(1-t)*(m*(1-t)-n*t)
   }
   const l=at(1),r=at(2),y=at(3),roll=at(4)
-  return {l,r,y,roll}
+  return {l,r,y,roll,low:at(5)}
 }
 type Section=ReturnType<typeof section>
 function level(f:Section,t:number){
@@ -90,10 +98,11 @@ function level(f:Section,t:number){
   // Keep both kerbs and the central crown fixed. Roll the parking bays
   // back to their original levels over a continuous change in gradient.
   const half=(f.r-f.l)*.5,u=2*t-1,d=Math.abs(u)
-  const through=Math.min(f.roll,half*.033)
+  const through=Math.min(f.roll,half*.014)
   const knee=Math.min(.355,1.58/half),w=.165
   const m=Math.max(0,d-knee),arc=m<w?m*m/(2*w):m-w*.5
-  const bank=(f.roll-through)*arc/(1-knee-w*.5)
+  const offset=u<0?f.y-f.low:f.roll
+  const bank=(offset-through)*arc/(1-knee-w*.5)
   return f.y+through*u+Math.sign(u)*bank+.031*(1-d)
 }
 function point(x:number,t:number,h=0):P{
@@ -146,7 +155,7 @@ export function grade(x:number,z:number,old:number){
   if(x> -1085){
     const d=exitOffset(x,z)
     if(d>5.64||x> -1069)return old
-    return old+ease((5.64-d)/2.06)*ease((-1069-x)/3)*Math.min(0,exitHeight(x)-.235-old)
+    return old+ease((5.64-d)/2.06)*ease((-1069-x)/3)*Math.min(0,exitHeight()-.235-old)
   }
   const f=section(x),gap=Math.max(f.l-z,z-f.r)
   if(gap>10.4)return stepBed(x,z,old)
@@ -847,7 +856,9 @@ function exitOffset(x:number,z:number){
   }
   return dist
 }
-const exitHeight=(x:number)=>mix(-.124,-.828,ease((x+1084)/14))
+// The parked row and the exit are on the same bench (f1343–1366).
+// Do not raise the turning fan to the old bank, then drop it again.
+const exitHeight=()=>profile[profile.length-1][3]
 function turn(s:SurfaceData,g:Batch){
   // F1364–73. Continue the grass shoulder behind the north kerb. The
   // utility apron is lower than the turn. At the straight-to-bend seam
@@ -877,7 +888,7 @@ function turn(s:SurfaceData,g:Batch){
     const u=bend[i],v=bend[i+1]
     const x=mix(mix(u[0],u[2],d),mix(v[0],v[2],d),t)
     const z=mix(mix(u[1],u[3],d),mix(v[1],v[3],d),t)
-    const y=exitHeight(x)+.031*(1-Math.abs(2*d-1))
+    const y=exitHeight()+.031*(1-Math.abs(2*d-1))
     const h=s.height(x,z)+.119
     const deck=Math.max(h,mix(y,h,ease((x+1073)/4)))
     // Blend both ends of each cross-section into the crossing, so a

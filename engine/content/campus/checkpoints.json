@@ -3076,5 +3076,120 @@
       "songshan-ss002",
       "songshan-ss001"
     ]
+  },
+  {
+    "from": [
+      "2ad5948aeeedb24da1aece6d09ba6e9cf0d0a5035bedd436d43bf0d3714da971"
+    ],
+    "to": "dc820f7f6a6342d9aefc870d46e0aaf2903a2b7218119ee2484fdd20cb1f9683",
+    "district": {
+      "pack": "campus.campusstudy",
+      "asset": "buildings",
+      "previousRelief": "f3819dcfe985f0dc0b8ccde93b4adb40d82f273a833a391130d8e006429f38d2",
+      "previousLayer": "123e8368a458bba665d765269b4ecd78923e2bba6002ede0b1bc9e89df621fba",
+      "entrance": {
+        "site": "hs031",
+        "target": [
+          -827.8834,
+          5.28,
+          -179.7289
+        ],
+        "points": [
+          [
+            -824.73,
+            1.179,
+            -172.22
+          ],
+          [
+            -825.588,
+            1.138,
+            -169.79
+          ],
+          [
+            -828.1622,
+            1.1363,
+            -169.8629
+          ]
+        ]
+      },
+      "aisle": [
+        [
+          -1216,
+          -180,
+          3.1,
+          2.993094
+        ],
+        [
+          -1218,
+          -180,
+          3.22,
+          3.031785
+        ],
+        [
+          -1215,
+          -180,
+          3.05,
+          2.973967
+        ],
+        [
+          -1215,
+          -186,
+          2.69,
+          2.8
+        ],
+        [
+          -1216,
+          -187,
+          2.665,
+          2.71
+        ],
+        [
+          -1214,
+          -180,
+          3,
+          2.95558
+        ],
+        [
+          -1214,
+          -187,
+          2.655,
+          2.72
+        ],
+        [
+          -1209,
+          -188,
+          2.655,
+          2.705
+        ]
+      ]
+    },
+    "onGroundChange": [
+      {
+        "bounds": [
+          [
+            -836,
+            -0.5,
+            -182
+          ],
+          [
+            -805,
+            9,
+            -166
+          ]
+        ],
+        "fallback": "district.hs031.arrival",
+        "regrade": {
+          "layer": "buildings",
+          "cover": [
+            "buildings-hs031-steps",
+            "buildings-hs031-walk"
+          ],
+          "band": [
+            0.66,
+            2.58
+          ]
+        }
+      }
+    ]
   }
 ]

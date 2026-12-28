@@ -78,6 +78,8 @@ const transfers=sections.flatMap(part=>part.tree?[part.tree]:[])
 // Fine samples are signed residuals in centimetres on the original 50 cm
 // grid. Use the same bounds for modifying them and moving the old skin.
 export function routeCorrection(x:number,z:number){
+  if(bays.returnArea(x,z))return bays.returnFine
+  if(east.approachArea(x,z))return east.approachFine
   if(origin.originArea(x,z))return origin.originFine
   if(outer.outerArea(x,z))return outer.outerFine
   if(engineering.engArea(x,z))return engineering.engFine

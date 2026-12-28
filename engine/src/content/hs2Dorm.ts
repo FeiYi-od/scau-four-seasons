@@ -627,7 +627,7 @@ const moves=[
   [-1135.9,-307,-1161.23,-285.17,5.7,12.57,1,.028],
   [-1120.72,-301.19,-1169.01,-285.56,7.36,15.39,1,.086],
   [-1112.72,-298.59,-1097.5,-278.78,5.12,13.03,1,.073],
-  [-1106.9,-295.02,-1087.76,-279.06,4.42,11.84,0,.123]
+  [-1106.9,-295.02,-1087.76,-279.06,4.42,11.84,0,.055]
 ]
 export function tree(x:number,z:number):[number,number,number,number,number,number]|undefined{
   if(x< -1300||x> -1106||z< -312||z> -252)return
@@ -911,7 +911,9 @@ const stems:Stem[]=[
   [0,-1046.72,-276.19,4.03,11.35,0,1.04]
 ]
 function root(s:SurfaceData,[part,x,z,,,code,,grade]:Stem):P{
-  const y=grade??s.height(x,z)
+  const tile=part!==0&&grade!==undefined?
+    s.levels(x,z).find(h=>h.id.startsWith('surface.hs2-inner-walk')):undefined
+  const y=tile?.y??grade??s.height(x,z)
   const embed=part===0&&code===5?.221:y< -1.5?.146:.071
   return [x,y-embed,z]
 }

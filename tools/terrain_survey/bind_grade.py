@@ -399,6 +399,39 @@ def packet(live, changes, splits):
     }
 
 
+def huashan_rows(fresh, prior):
+    """Refresh Huashan and Yuehan joins without regenerating the other sites."""
+    for name in ("geometry", "sitefit", "relief"):
+        need(fresh[name] == prior[name], f"stale Huashan base: {name}")
+
+    def here(row):
+        _, x, _, z, _ = row["frame"]
+        return (-1340 <= x <= -1040 and -322 <= z <= -155) or (
+            -610 <= x <= -575 and -435 <= z <= -335
+        )
+
+    def index(rows):
+        result = {(r["page"], r["chunk"], r["fragment"]): r for r in rows}
+        need(len(result) == len(rows), "duplicate grade block")
+        return result
+
+    old, new = index(prior["rows"]), index(fresh["rows"])
+    need(any(here(row) for row in new.values()), "empty Huashan capture")
+    for key, row in new.items():
+        if not here(row):
+            need(row == old.get(key), "change outside Huashan")
+        elif key in old:
+            need(row["frame"] == old[key]["frame"], "moved Huashan block")
+    for key, row in old.items():
+        if key in new:
+            continue
+        if here(row):
+            need(not row["fans"] and not row.get("rebates"), "missing Huashan split")
+        else:
+            fresh["rows"].append(row)
+    return fresh
+
+
 def assemble(args, work):
     sys.path.insert(0, str(args.root / "scripts/inspection/sitefit"))
     client = Draw(args.client, True)
@@ -418,6 +451,8 @@ def assemble(args, work):
     seat_shoulders(client, changes, moves, splits, work)
     propagate(client, changes, moves)
     seat_seven(client, changes, splits)
+    if getattr(args, "huashan_from", None):
+        return huashan_rows(packet(client, changes, splits), read(args.huashan_from))
     seat_gym(client, changes, splits)
     seat_apron(client, changes, splits)
     seat_slope(client, changes, splits, sweep)
@@ -443,9 +478,14 @@ def main():
     parser = argparse.ArgumentParser(description=__doc__)
     for name in ("root", "client", "survey", "fixed", "out"):
         parser.add_argument("--" + name, required=True, type=Path)
+    parser.add_argument(
+        "--huashan-from", type=Path,
+        help="update only the Huashan and Yuehan blocks of an existing signed gradeJoins.json",
+    )
     args = parser.parse_args()
     for k, v in vars(args).items():
-        setattr(args, k, v.absolute())
+        if v is not None:
+            setattr(args, k, v.absolute())
     with tempfile.TemporaryDirectory(dir=os.environ.get("WUSHAN_SCRATCH")) as tmp:
         result = assemble(args, Path(tmp))
     with args.out.open("x") as file:

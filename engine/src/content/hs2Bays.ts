@@ -63,6 +63,20 @@ const turn=[
   [-1070.496,-339.348,-1065.504,-344.812,-2.278,0]
 ] as const
 const mix=(a:number,b:number,t:number)=>a+(b-a)*t
+// The narrow north return is one continuous climb. A single bank
+// sample leaked across the wheel track at the change of bearing.
+export const returnArea=(x:number,z:number)=>x> -1058&&x< -1044&&z> -272&&z< -254
+function returnWeight(x:number,z:number){
+  const ease=(k:number)=>{const t=Math.max(0,Math.min(1,k));return t*t*(3-2*t)}
+  const axis=-1050.28+(z+263.62)*(z< -263.62?.435:.064)
+  return ease((4.19-Math.abs(x-axis))/1.95)*ease((z+272)/4)*ease((-254-z)/4)
+}
+export function grade(x:number,z:number,h:number){
+  if(!returnArea(x,z))return h
+  const t=z+264
+  return mix(h,.089+.052*t-.00034*t*t,returnWeight(x,z))
+}
+export const returnFine=(x:number,z:number,h:number)=>Math.round(h*(1-returnWeight(x,z)))
 // At the entry, two separately archived roads intersect. The western
 // end of the first pour stood 64 mm proud of the through street. Seat
 // its first three rows on that street, retaining the centre joint.

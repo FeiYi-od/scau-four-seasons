@@ -404,7 +404,13 @@ export function meshes(root:Group,grade:WestGrade){
         if(r===172||r===177)hide.add(i)
         if(r===32||r===106&&Math.abs(d)>1.88){
           const f=fade((t-4.23)/5.6)
-          const [u,v]=fillet(x,z)
+          // Widen the original concrete in place, including its narrow
+          // edge strip. Do not pull the old door spurs out of the wall.
+          // The imported grid and the filleted kerb sample a bend at
+          // different intervals. Tuck the last 65 mm under the upstand.
+          const gain=Math.abs(d)<2.18?extraHalfWidth(t,.065)/2.15:0
+          const [cx,,cz]=gain?point(t,0,0):[x,0,z]
+          const [u,v]=fillet(x+gain*(x-cx),z+gain*(z-cz))
           c.setXYZ(i,mix(.219,.161,f),mix(.213,.171,f),mix(.202,.186,f))
           const y=grade.surface.height(u,v)
           if(r===32||p.getY(i)>y-.42)p.setXYZ(i,u,y+bedLift(t)+(r===106?.003:0),v)
@@ -479,8 +485,14 @@ export function pavement(s:SurfaceData,x:number,z:number){
 }
 
 const openAt=(t:number)=>Math.min(...[89.9,164.13,237.05].map(c=>Math.abs(t-c)))
-const edgeWidth=(t:number)=>2.145+.046*fade((80-t)/6)
-const pathEnd=(t:number,side:number)=>side>0?shoulder(t):3.79
+// F0991–1018 and F1209–1216. Both kerbs are visible between the
+// parked rows. Use the low end of the width inferred from the local
+// road plane. Ease back before the eastern stair and western bridge.
+// The bank walk moves out with its kerb. The building-side rail,
+// bridges and stairheads stay on their existing foundation line.
+const extraHalfWidth=(t:number,underlap=0)=>(.575+underlap)*ramp(t,144,281,13)
+const edgeWidth=(t:number)=>2.145+.046*fade((80-t)/6)+extraHalfWidth(t)
+const pathEnd=(t:number,side:number)=>side>0?shoulder(t):3.79+extraHalfWidth(t)
 // The nearest approach to Seven is just 1.35 m long. Start the dip on
 // the rear half of the footway instead of inserting an extra high riser.
 const backDrop=(t:number)=>.153*ramp(t,249.05,253.02,.61)+.062*ramp(t,205.62,209.58,.61)
@@ -1814,7 +1826,7 @@ function parking(s:SurfaceData,m:Lot|undefined,walls:number[],start:number,end:n
 function equipment(s:SurfaceData,m:Lot|undefined,walls:number[],j:number){
   for(const t of j===1?[72.61]:[93.57,156.91]){
     const h=walkY(s,t)+.002,side=t<100?1:-1
-    const p=(x:number,d:number,y:number)=>point(t+x,2.518+d,h+y)
+    const p=(x:number,d:number,y:number)=>point(t+x,2.518+extraHalfWidth(t)+d,h+y)
     barrier(p(-.116,0,0),p(.116,0,0),4.71,walls)
     barrier(p(0,-.104,0),p(0,.104,0),4.71,walls)
     if(side<0){
@@ -1898,20 +1910,36 @@ function eastWalk(s:SurfaceData,m:Lot|undefined,deck:number[],walls:number[]){
     const a=origin(d)
     return [mix(a[0],-1068.416+d,f),h,mix(a[2],-230.51,f)]
   }
+  // F1027–1031: successive grass-side nosings are .71, .68 and .72 m
+  // apart. The return shows a level apron beyond the fourth tread.
+  // Measure each run from the angled toe, not the upper landing line.
+  const step=(d:number,i:number,h:number):P=>{
+    const a=origin(d),b=p(d,1,top)
+    return p(d,.70*i/Math.hypot(b[0]-a[0],b[2]-a[2]),h)
+  }
+  const head=(d:number)=>step(d,4,top)
   const left=origin(-.97),right=origin(.97)
-  strip(left,right,p(.97,1,top),p(-.97,1,top),deck)
-  m?.quad(left,right,p(.97,1,top),p(-.97,1,top),0xd1cfc3,80)
+  strip(left,right,head(.97),head(-.97),deck)
+  m?.quad(left,right,head(.97),head(-.97),0xd1cfc3,80)
+  for(const [a,b] of [[-1.981,-.97],[-.97,.97],[.97,1.981]]){
+    const u=head(a),v=head(b),w=p(b,1,top),q=p(a,1,top)
+    strip(u,v,w,q,deck)
+    m?.quad(u,v,w,q,0xd5d1c8,80)
+  }
   for(const side of [-1,1]){
     const a=side*.97,b=side*1.981
     for(let i=0;i<4;i++){
-      const l=i/4,r=l+.25,h=base+i*rise/4,k=h+rise/4
-      strip(i?p(a,l,h):origin(a),i?p(b,l,h):origin(b),p(b,r,k),p(a,r,k),deck)
+      const h=base+i*rise/4,k=h+rise/4
+      const lo=i?step(a,i,h):origin(a),hi=i?step(b,i,h):origin(b)
+      const u=step(a,i,k),v=step(b,i,k),w=step(b,i+1,k),q=step(a,i+1,k)
+      strip(lo,hi,w,q,deck)
       if(!m)continue
-      m.quad(p(a,l,h),p(b,l,h),p(b,l,k),p(a,l,k),0xb8b6ad,104)
-      m.quad(p(a,l,k),p(b,l,k),p(b,r,k),p(a,r,k),0xd5d1c8,80)
-      m.quad(p(a,l,k),p(b,l,k),p(b,l+.013,k+.003),p(a,l+.013,k+.003),0xeeeae0)
-      for(const d of [a,b])m.quad(p(d,l,k),p(d,r,k),p(d,r,base-.31),p(d,l,base-.31),0xaba9a1)
+      m.quad(lo,hi,v,u,0xb8b6ad,104)
+      m.quad(u,v,w,q,0xd5d1c8,80)
+      m.quad(u,v,up(between(v,w,.07),.003),up(between(u,q,.07),.003),0xeeeae0)
+      for(const d of [a,b])m.quad(step(d,i,k),step(d,i+1,k),step(d,i+1,base-.31),step(d,i,base-.31),0xaba9a1)
     }
+    m?.quad(head(b),p(b,1,top),p(b,1,base-.31),step(b,4,base-.31),0xaba9a1)
     const a0=p(1.776*side,1,top),a1=up(a0,.342)
     barrier(p(1.523*side,1,top),p(1.926*side,1,top),.369,walls)
     if(m){

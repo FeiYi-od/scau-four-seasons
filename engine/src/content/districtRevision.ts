@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: MIT
 import {simulationKey} from './compatibility'
 import type {SourceAccess} from './reliefAccess'
-import type {WorldDef} from './schema'
+import type {Vec,WorldDef} from './schema'
 
 // A source package adds a self-contained site or independent sites sharing
 // one spatial file. A revision of that file names the exact previous digest.
 // Only the offline compiler needs the reconstruction. No legacy mesh is sent.
 export type DistrictRevision={pack:string;asset:string;previousRelief:string
-  members?:string[];previousLayer?:string;fixturesOnly?:true}
+  members?:string[];previousLayer?:string;fixturesOnly?:true
+  aisle?:[x:number,z:number,before:number,after:number][]
+  entrance?:{site:string;target:Vec;points:Vec[]}}
 
 export function priorDistrict(out:WorldDef,row:DistrictRevision,expected:string,source?:SourceAccess){
   const invalid=()=>Error('invalid-checkpoint-district')
@@ -21,6 +23,57 @@ export function priorDistrict(out:WorldDef,row:DistrictRevision,expected:string,
       return {...e,plot:{...e.plot,entries}}
     }),paths:map.paths.filter(p=>!owns(p))
   })
+  // A surveyed entrance can move within one installed parcel. Keep the
+  // owner's other lots, plot links, and every unrelated route intact.
+  // Reconstruct the published predecessor and check its full simulation.
+  if(row?.entrance){
+    const {site,target,points}=row.entrance
+    const vector=(q:Vec)=>Array.isArray(q)&&q.length===3&&q.every(Number.isFinite)
+    if(!atlas||!files||layer?.path!=='campus/buildings.bin.gz'||tail?.path!=='campus/relief.bin.gz'||
+      row.asset!=='buildings'||!row.previousLayer||!hash(row.previousLayer)||row.previousLayer===layer.sha256||
+      !hash(row.previousRelief)||row.previousRelief===tail.sha256||!/^[a-z]{2}\d{3}$/.test(site)||
+      !Object.hasOwn(out.models,site)||!vector(target)||!Array.isArray(points)||points.length<2||!points.every(vector)||
+      Object.keys(row.entrance).some(k=>!['site','target','points'].includes(k))||
+      Object.keys(row).some(k=>!['pack','asset','previousRelief','previousLayer','entrance','aisle'].includes(k)))throw invalid()
+    const id='district.'+site+'.arrival',p=points[points.length-1]
+    const restore=(map:SourceAccess):SourceAccess=>{
+      const anchor=map.entities.find(e=>e.id===id),routes=map.paths.filter(r=>r.site===site)
+      const [route]=routes
+      if(!anchor?.anchor?.travel||!owns(anchor)||routes.length!==1||!owns(route)||route.destination!==id||
+        !route.walkOnly||route.rideOnly||!map.entities.some(e=>owns(e)&&e.view?.kind==='model'&&e.view.asset===site))throw invalid()
+      const entities=map.entities.map(e=>e===anchor?{...e,p,anchor:{...anchor.anchor!,target}}:e)
+      // Teaching car park. Only adjust the height of a registered
+      // trail point. No vehicle, door, target or XZ may move.
+      const aisle=row.aisle
+      if(aisle!==undefined){
+        if(!Array.isArray(aisle)||!aisle.length||aisle.some(v=>!Array.isArray(v)||v.length!==4||
+          !v.every(Number.isFinite)||v[2]===v[3]||Math.abs(v[2]-v[3])>.5))throw invalid()
+        const used=new Set<number>()
+        for(const [i,e] of entities.entries()){
+          const ride=e.ride,access=ride?.access
+          if(!e.id.startsWith('fleet.street.')||!ride?.cabin||!access?.trail)continue
+          const trail=access.trail.map((p,j):Vec=>{
+            const k=aisle.findIndex(([x,z,,y])=>p[0]===x&&p[2]===z&&p[1]===y)
+            if(k<0)return p
+            if(j===access.trail!.length-1)throw invalid()
+            used.add(k)
+            return [p[0],aisle[k][2],p[2]]
+          })
+          entities[i]={...e,ride:{...ride,access:{...access,trail}}}
+        }
+        if(used.size!==aisle.length)throw invalid()
+      }
+      return {
+        entities,
+        paths:map.paths.map(r=>r===route?{...r,points}:r)
+      }
+    }
+    const file={...tail,sha256:row.previousRelief}
+    const layers=[...files.slice(0,-2),{...layer,sha256:row.previousLayer},file]
+    const parent={...out,...restore(out),atlas:{...atlas,layers},compatibility:expected}
+    if(simulationKey(parent)!==expected)throw invalid()
+    return {parent,file,source:source&&restore(source)}
+  }
   // A streamed detail packet may restore fixed furniture and a room
   // without changing a single byte of either shared spatial archive.
   // Verify the full parent simulation, never approve a source by name.

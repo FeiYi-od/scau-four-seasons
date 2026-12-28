@@ -7,7 +7,7 @@ import {approach,atEntry,brickCourses,eastBase,entryEdges,entryT,entryY,forestTr
   inApproach,interpolate,local,roadLevel,seatTrees,sheets,streetTrees,turn} from './hs2Survey'
 import {scooter} from './hs2Outer'
 import {gateSetback} from './hs2GateDatum'
-import type {SurfaceData} from './surface'
+import type {ContactPage,SurfaceData} from './surface'
 import type {Point as P,WestGrade} from './xiyuanWest'
 import type {Group,Mesh,BufferGeometry} from 'three'
 import type {Place} from './huashanGate'
@@ -304,17 +304,52 @@ export function pavement(s:SurfaceData,x:number,z:number){
   }
 }
 
-// Round the stock road edge rather than stacking another stripe on
-// the point where the three GLB lines stop. Work by signed offsets,
-// not by vertex index, so lower-resolution pages can be used as well.
+// The two white poles in f0000–0011 stand behind the right kerb. These
+// are the centres of the existing bases after the avenue pass, in metres.
+const entryLamps=[
+  {key:'surface.hsreal-lamp.-37.-16',tile:[-1159.12,-511.74],x:-1154.124,z:-508.577,y:1.720,seat:atEntry(26.63,3.26,.135)},
+  {key:'surface.hsreal-lamp.-36.-16',tile:[-1136.09,-490.96],x:-1172.55,z:-525.41,y:1.611,seat:atEntry(51.53,3.11,.135)}
+]
+export function contact(row:ContactPage,p:Float32Array){
+  if(row.kind!=='hsreal-lamp'||row.length!==12)return
+  const lamp=entryLamps.find(l=>l.key===row.key)
+  if(!lamp)return
+  // Each signed page is one closed box. Keep all twelve triangles and
+  // their winding, including the portion below the new paving.
+  const [x,y,z]=lamp.seat
+  let a=Infinity,b=Infinity,c=Infinity
+  for(let i=0;i<p.length;i+=3){
+    a=Math.min(a,p[i]);b=Math.min(b,p[i+1]);c=Math.min(c,p[i+2])
+  }
+  for(let i=0;i<p.length;i+=3){
+    p[i]+=x-.125-a;p[i+1]+=y-.12-b;p[i+2]+=z-.125-c
+  }
+}
 const aligned=new WeakSet<BufferGeometry>()
 export function meshes(root:Group,grade:WestGrade){
   root.traverse(obj=>{
-    if(obj.name!=='hsnorth-road_mesh-0')return
+    const lamps=obj.name==='hsnorth-lamp-0'
+    if(!lamps&&obj.name!=='hsnorth-road_mesh-0')return
     const g=(obj as Mesh).geometry
     if(!g||aligned.has(g))return
     const p=g.getAttribute('position'),ink=g.getAttribute('color')
-    if(!p||!ink)return
+    if(!p)return
+    if(lamps){
+      for(let i=0;i<p.count;i++){
+        const x=p.getX(i),z=p.getZ(i)
+        const lamp=entryLamps.find(l=>Math.abs(x-l.x)<2&&Math.abs(z-l.z)<2)
+        if(!lamp)continue
+        const [a,b,c]=lamp.seat
+        p.setXYZ(i,a+x-lamp.x,b+p.getY(i)-lamp.y,c+z-lamp.z)
+      }
+      p.needsUpdate=true
+      g.computeBoundingBox()
+      g.computeBoundingSphere()
+      aligned.add(g)
+      return
+    }
+    if(!ink)return
+    // Bring the three GLB edge lines round the existing bend.
     const at=shoulder(grade.surface)
     const da=Math.hypot(4.93,10.98),db=Math.hypot(17.33,3.14),dc=Math.hypot(6.97,11.83)
     for(let i=0;i<p.count;i++){
@@ -449,17 +484,26 @@ function returnPanel(s:SurfaceData,m:Lot|undefined,walls:number[],deck:number[])
   }
 }
 
+// Perpendicular to the measured edge of the bend. Use the same samples
+// for the walking strip, the bollards and the street furniture.
+function bendWalk(i:number,d:number,h=0):P{
+  const a=turn[Math.max(0,i-1)],b=turn[Math.min(turn.length-1,i+1)],p=turn[i]
+  const u=b[0]-a[0],v=b[2]-a[2],m=Math.hypot(u,v)
+  return [p[0]-v*d/m,p[1]+(i===turn.length-1?.11:.135)+h,p[2]+u*d/m]
+}
 function railing(at:At,m:Lot|undefined,walls:number[]){
   // From the tiled corner post to the camera cabinet and the high lawn
   // at 00:39–00:41. The service path at station 48 remains fully open.
-  const pier=[19.15,22.42,27.76,31.48,35.32,39.22,43.12,47.02,50.92]
+  // f0013–0017: the first pier meets the end of the pink wall. The old
+  // three-bay return crossed the planters and the carriageway beyond.
+  const pier=[27.76,31.48,35.32,39.22,43.12,47.02,50.92]
   const pt=(u:number,h=0):P=>{
-    const q=at(u,2.148,h)
-    if(u>27.76){
-      const b=at(u,3.81+.92*smooth((u-30.01)/3.25),h)
-      return between(q,b,smooth((u-27.76)/1.12))
+    if(u<=31.48){
+      const a=atEntry(72.95,5.81,h),b=bendWalk(4,2.16,h-.135)
+      return between(a,b,(u-27.76)/(31.48-27.76))
     }
-    return q
+    if(u<35.32)return between(bendWalk(4,2.16,h-.135),at(35.32,4.73,h),(u-31.48)/3.84)
+    return at(u,4.73,h)
   }
   for(const [i,u] of pier.entries()){
     const a=pt(u),base=curb(u)+lip(u)
@@ -486,15 +530,16 @@ function railing(at:At,m:Lot|undefined,walls:number[]){
   }
 }
 
-function utility(s:SurfaceData,at:At,m:Lot|undefined,walls:number[],write?:Label){
-  const j=onRoad(s,'871201136.0').at,r=onRoad(s,'871350035.0').at
-  // The original white lamp sits on the radius at (-1191.187,-550.497).
+function utility(s:SurfaceData,m:Lot|undefined,walls:number[],write?:Label){
+  const j=onRoad(s,'871201136.0').at
+  // The checkpoint pass seats the old white lamp on the new bend.
   // Both CCTV poles are separate, with the cabinets below the crossarms.
-  const left=j(72.16,4.82,.11),right=at(21.87,.565,.11)
+  const left=j(72.16,4.82,.11),right=atEntry(71.14,4.19,.135)
   for(const [i,p] of [left,right].entries()){
-    const d=i?-1:1
-    if(!m){hull(walls,p,.058,.058,4.94);continue}
-    const q=(t:number,h:number,z=0):P=>[p[0]+d*(.896*t+.447*z),p[1]+h,p[2]+d*(-.447*t+.896*z)]
+    // f0015–0018: the right camera's arm is 3.36 m above the walk.
+    const d=i?-1:1,k=i?3.36/4.563:1
+    if(!m){hull(walls,p,.058,.058,4.94*k);continue}
+    const q=(t:number,h:number,z=0):P=>[p[0]+d*(.896*t+.447*z),p[1]+h*k,p[2]+d*(-.447*t+.896*z)]
     m.pipe(p,q(0,4.985),.055,post,8,true)
     m.pipe(p,q(0,.132),.078,0xb2b2a9,8,true)
     m.box(q(-.136,3.215),.324,.473,.318,0xcccac0)
@@ -508,9 +553,11 @@ function utility(s:SurfaceData,at:At,m:Lot|undefined,walls:number[],write?:Label
     }
     for(const h of [2.875,3.562,4.575])m.pipe(q(0,h),q(0,h+.034),.067,slate,7)
   }
-  const cabinet=r(10.03,6.537)
-  const lamp=r(16.12,4.173,.11),sign=r(23.28,4.427,.11)
-  for(const p of [j(70.86,4.019,.11),j(71.27,5.247,.11),at(22.79,.87,.11),at(24.66,1.367,.11),
+  // The cabinet is set back behind the kerb in the reverse pass. The
+  // lamp and sign follow the measured bend at the 8th and 11th stations.
+  const cabinet:P=[-1183.49,s.height(-1183.49,-547.56),-547.56]
+  const lamp=bendWalk(8,1.10),sign=bendWalk(11,.48)
+  for(const p of [j(70.86,4.019,.11),j(71.27,5.247,.11),atEntry(74.7,4.82,.135),bendWalk(4,1.16),
     atEntry(50.84,-6.58,.135),atEntry(16.04,3.46,.135)]){
     if(!m){hull(walls,p,.119,.119,.401);continue}
     m.pipe(up(p,-.018),up(p,.381),.144,0xa8a89f,10,true)
@@ -529,8 +576,8 @@ function utility(s:SurfaceData,at:At,m:Lot|undefined,walls:number[],write?:Label
   // Three fine service cables tracked above the approach in both directions.
   const old:P=[-1168.938,7.891,-537.88]
   for(const k of [0,.235,.403]){
-    wire(up(left,4.937-k),up(right,4.937-k),.146+k*.19)
-    wire(up(right,4.937-k),up(old,-k),.372+.18*k)
+    wire(up(left,4.937-k),up(right,3.636-k),.146+k*.19)
+    wire(up(right,3.636-k),up(old,-k),.372+.18*k)
   }
   m.box(up(cabinet,.983),1.414,1.93,.921,0xbab9ad)
   m.box(up(cabinet,1.993),1.497,.109,.992,0xd0cec3)
@@ -540,13 +587,12 @@ function utility(s:SurfaceData,at:At,m:Lot|undefined,walls:number[],write?:Label
     for(let j=0;j<4;j++)m.box([x+d,y+1.691-.043*j,z-.497],.28,.016,.028,slate)
     m.box([x+d,y+.742,z-.497],.089,.101,.023,0x2d6396)
   }
-  const cone=at(26.12,.813,.11)
+  const cone=bendWalk(6,.81)
   m.box(up(cone,.03),.338,.06,.338,0x313736)
   for(let i=0;i<8;i++)m.pipe(up(cone,.05+.093*i),up(cone,.146+.093*i),.107-.008*i,i%2?0x353535:0xf7db85,7,true)
   // The southbound light is across from the stock north-side lamp.
   const q=(t:number,h:number):P=>{
-    const [x,,z]=r(16.12,4.173-t)
-    return [x,lamp[1]+h,z]
+    return bendWalk(8,1.10-t,h)
   }
   m.pipe(lamp,q(0,5.78),.061,post,8)
   m.pipe(lamp,q(0,.16),.089,0xc8c7bc,8,true)
@@ -556,8 +602,7 @@ function utility(s:SurfaceData,at:At,m:Lot|undefined,walls:number[],write?:Label
   m.beam(q(1.42,5.993),q(1.935,6.077),.179,.083,0xc7c7bc)
   m.beam(q(1.471,5.953),q(1.905,6.023),.13,.02,0x7c827b)
   const face=(t:number,h:number,k=0):P=>{
-    const [x,,z]=r(23.28-k,4.427+t)
-    return [x,sign[1]+h,z]
+    return [sign[0]+.178*t-.984*k,sign[1]+h,sign[2]+.984*t+.178*k]
   }
   m.pipe(sign,face(0,2.845),.041,slate,6,true)
   const disk=(j:number,d:number,k:number)=>face(d*Math.cos(j*Math.PI/12),2.528+d*Math.sin(j*Math.PI/12),k)
@@ -842,12 +887,9 @@ function uphill(s:SurfaceData,m:Lot|undefined,walls:number[],write?:Label){
     p[1]=(roadLevel(p[0],p[2],.52)??p[1]-h)+h
     return p
   }
-  const sign=r(15.04,4.443,.11)
+  const sign=bendWalk(7,1.12)
   if(!m){hull(walls,sign,.043,.043,2.63);return}
-  const board=(t:number,h:number,d=0):P=>{
-    const [x,,z]=r(15.04-d,4.443+t)
-    return [x,sign[1]+h,z]
-  }
+  const board=(t:number,h:number,d=0):P=>[sign[0]+.178*t-.984*d,sign[1]+h,sign[2]+.984*t+.178*d]
   m.pipe(sign,board(0,2.728),.04,slate,7,true)
   m.pipe(board(0,2.082),board(0,2.395),.044,0x375582,7)
   m.beam(board(-.639,2.58,.059),board(.639,2.58,.059),.044,.433,0x344960)
@@ -1030,15 +1072,10 @@ function bankWorks(m:Lot|undefined,deck:number[],walls:number[]){
   }
   // The measured inside arc has a shared tangent and elevation with Ziwei
   // West at station 28. Its retained walk on the east starts at u=47.5.
-  const edge=(i:number,d:number):P=>{
-    const a=turn[Math.max(0,i-1)],b=turn[Math.min(turn.length-1,i+1)],p=turn[i]
-    const u=b[0]-a[0],v=b[2]-a[2],m=Math.hypot(u,v)
-    return [p[0]-v*d/m,p[1]+(i===turn.length-1?.11:.135),p[2]+u*d/m]
-  }
   for(let i=1;i<turn.length;i++){
-    const a=edge(i-1,0),b=edge(i,0),c=edge(i,.181),d=edge(i-1,.181)
+    const a=bendWalk(i-1,0),b=bendWalk(i,0),c=bendWalk(i,.181),d=bendWalk(i-1,.181)
     strip(a,b,c,d,0xbab8ac,104)
-    strip(c,d,edge(i-1,1.63),edge(i,1.63),0xc6c1b6)
+    strip(c,d,bendWalk(i-1,1.63),bendWalk(i,1.63),0xc6c1b6)
     m?.quad(a,b,up(b,-.205),up(a,-.205),0x949388,104)
   }
 }
@@ -1084,6 +1121,12 @@ function markedRoad(s:SurfaceData,lot:Lots,place?:Place){
 
 export function build(s:SurfaceData,lot:Lots,place?:Place,write?:Label){
   const walls:number[]=[],deck:number[]=[]
+  if(place)for(const {key,tile:[u,v],seat:[x,,z]} of entryLamps){
+    // The replacement walk crosses a tile boundary on both lamps.
+    const lamp=s.pages.get(s.cell(u,v))?.find(p=>p.key===key)
+    const cells=s.pages.get(s.cell(x,z))
+    if(lamp&&cells&&!cells.includes(lamp))cells.push(lamp)
+  }
   const street=lot([-1156,2,-512],'西园旧窗和华山路树池')
   if(street)street.finishKind=105
   garden(s,street,walls)
@@ -1154,7 +1197,7 @@ export function build(s:SurfaceData,lot:Lots,place?:Place,write?:Label){
   if(rail)rail.finishKind=105
   returnPanel(s,rail,walls,deck)
   railing(at,rail,walls)
-  utility(s,at,rail,walls,write)
+  utility(s,rail,walls,write)
   uphill(s,rail,walls,write)
   const dom=lot([-1145,9,-538],'华山18栋外廊和白砖转角')
   if(dom){northGallery(dom,write);southGallery(dom,write)}
