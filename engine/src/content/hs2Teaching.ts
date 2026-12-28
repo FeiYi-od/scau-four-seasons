@@ -10,6 +10,7 @@ import type {Place} from './huashanGate'
 import type {Lot} from '../view/xiyuanWest'
 import type {lakeParking} from './huashanParking'
 import {scooter} from './hs2Outer'
+import {pavingFaces} from './hs2Paving'
 import type {Group,Mesh,BufferGeometry} from 'three'
 
 type Make=(pivot:P,label:string)=>Lot|undefined
@@ -608,15 +609,16 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
     }
   }
   if(ox+span> -981&&ox-span< -912&&oz+span> -170&&oz-span< -146){
+    pavingFaces(p,ink,ox,oz,q,(x,z,source)=>{
+      if(source!=='asphalt')return
+      const u=station(x,z)
+      if(u> -4&&u<57&&Math.abs(offset(x,z))<3.851){
+        const k=Math.min(clamp((u+4)/8),clamp((57-u)/10))
+        return [Math.round(85+35*k),Math.round(90+34*k),Math.round(95+31*k),5]
+      }
+    })
     for(let i=0,j=0;i<p.length;i+=3,j+=4){
       const x=ox+p[i]*q,z=oz+p[i+2]*q,dy=inset(x,z)
-      if(ink[j+3]===5&&ink[j]===121&&ink[j+1]===123&&ink[j+2]===119){
-        const u=station(x,z)
-        if(u> -4&&u<57&&Math.abs(offset(x,z))<3.851){
-          const k=Math.min(clamp((u+4)/8),clamp((57-u)/10))
-          ink[j]=Math.round(85+35*k);ink[j+1]=Math.round(90+34*k);ink[j+2]=Math.round(95+31*k)
-        }
-      }
       if(!dy)continue
       const kind=ink[j+3],y=oy+p[i+1]*q
       const rgb=ink[j]*65536+ink[j+1]*256+ink[j+2]

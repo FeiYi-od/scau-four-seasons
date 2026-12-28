@@ -10,6 +10,7 @@ import type {ParkedCar} from './huashanParking'
 import type {Group,Mesh,BufferGeometry} from 'three'
 import type {WestGrade} from './xiyuanWest'
 import {onRoad} from './huashanAvenue'
+import {pavingFaces,type PavingSource} from './hs2Paving'
 import {scooter} from './hs2Outer'
 
 type Lots=(pivot:P,label:string)=>Lot|undefined
@@ -697,32 +698,46 @@ const ziweiFrames=new WeakMap<SurfaceData,ReturnType<typeof onRoad>>()
 function concrete(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number){
   let route=ziweiFrames.get(s)
   if(!route)ziweiFrames.set(s,route=onRoad(s,'613986261.0'))
-  for(let i=0,j=0;i<p.length;i+=3,j+=4){
-    const x=ox+p[i]*q,z=oz+p[i+2]*q
-    if(x< -914.9||x>=-707||z< -608||z> -441)continue
-    const rgb=ink[j]*65536+ink[j+1]*256+ink[j+2],kind=ink[j+3]
-    if(rgb!==0x797b77&&rgb!==0xe2dfa9&&rgb!==0xb5ad99)continue
-    const {s:u,d}=route.project(x,z)
+  const {project}=route
+  const finish=(x:number,z:number,source:PavingSource)=>{
+    if(x< -914.9||x>=-707||z< -608||z> -441)return
+    const {s:u,d}=project(x,z)
     const a=(x+901.65)*.99205-(z+600.31)*.12585,b=(x+901.65)*.12585+(z+600.31)*.99205
     const entry=a> -12.98&&a<1.04&&Math.abs(b)<3.883
-    if(!entry&&d>4.802)continue
-    if(kind===5&&rgb===0x797b77||rgb===0xb5ad99&&u<91.68&&(d<3.604||entry&&Math.abs(b)<3.57)){
-      if(Math.hypot(x+900.9,z+594)<.018||Math.hypot(x+898.8,z+591.5)<.018){
-        const v=Math.round((s.height(x,z)-(s.west?.delta(x,z)??0)-oy)/q)
-        if(Math.abs(v)<32768)p[i+1]=v
-      }
-      const value=161+Math.round((1-ease((x+716)/9))*2.48*Math.sin(x*.43+z*.31))
-      ink[j]=value;ink[j+1]=value;ink[j+2]=value-4;ink[j+3]=5
-    }
-    if(rgb===0xe2dfa9&&(entry||u<198.25&&d<2.688)){
-      const y=Math.round((s.height(x,z)-.102-oy)/q)
-      if(y>=-32768&&y<32768)p[i+1]=y
-      ink[j]=161;ink[j+1]=161;ink[j+2]=157;ink[j+3]=5
-    }else if(rgb===0xe2dfa9&&x> -716&&d<.75){
-      const w=ease((x+716)/9)
-      ink[j]=Math.round(226-3*w);ink[j+1]=Math.round(223-w);ink[j+2]=Math.round(169+35*w)
+    if(!entry&&d>4.802)return
+    if(source==='asphalt'||source==='walk'&&u<91.68&&(d<3.604||entry&&Math.abs(b)<3.57))return 'road'
+    if(source==='stripe'){
+      if(entry||u<198.25&&d<2.688)return 'buried'
+      if(x> -716&&d<.75)return 'paint'
     }
   }
+  // Position the shared kerb vertices and recess the old painted line
+  // before choosing one finish for each of the adjoining triangles.
+  for(let i=0,j=0;i<p.length;i+=3,j+=4){
+    const x=ox+p[i]*q,z=oz+p[i+2]*q
+    const rgb=ink[j]*65536+ink[j+1]*256+ink[j+2]
+    if(rgb===0xe2dfa9&&finish(x,z,'stripe')==='buried'){
+      const y=Math.round((s.height(x,z)-.102-oy)/q)
+      if(y>=-32768&&y<32768)p[i+1]=y
+    }else if((rgb===0xb5ad99||rgb===0x797b77&&ink[j+3]===5)&&
+      (Math.hypot(x+900.9,z+594)<.018||Math.hypot(x+898.8,z+591.5)<.018)&&
+      finish(x,z,rgb===0xb5ad99?'walk':'asphalt')==='road'){
+      const v=Math.round((s.height(x,z)-(s.west?.delta(x,z)??0)-oy)/q)
+      if(Math.abs(v)<32768)p[i+1]=v
+    }
+  }
+  pavingFaces(p,ink,ox,oz,q,(x,z,source)=>{
+    const use=finish(x,z,source)
+    if(use==='road'){
+      const value=161+Math.round((1-ease((x+716)/9))*2.48*Math.sin(x*.43+z*.31))
+      return [value,value,value-4,5]
+    }
+    if(use==='buried')return [161,161,157,5]
+    if(use==='paint'){
+      const w=ease((x+716)/9)
+      return [Math.round(226-3*w),Math.round(223-w),Math.round(169+35*w),0]
+    }
+  })
 }
 export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number){
   const span=q*32768

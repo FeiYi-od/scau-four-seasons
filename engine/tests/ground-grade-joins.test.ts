@@ -31,6 +31,23 @@ test('Fitted terrain / both sides of the west dining court share the final world
   assert(a.xyz(315)[1]<-6000)
 })
 
+test('Fitted terrain / veterinary asphalt and hall lawn keep one material per triangle and a welded rim',()=>{
+  const vet=stream('3b1e156dbffcd536')[18]!,hall=stream('45b12c1284970227')[6]!
+  function finish(block:typeof vet,face:number,colour:number){
+    assert.equal(originalFace(face,block.part[0],block.parents),face)
+    const pixels=new DataView(block.ink.buffer,block.ink.byteOffset+12*face,12)
+    for(let i=0;i<12;i+=4)assert.equal(pixels.getUint32(i),colour)
+  }
+  finish(vet,418,0x797b7705)
+  finish(hall,766,0x99b76104)
+  finish(hall,770,0xaa947a00)
+  // Shared X/Y/Z in half-millimetres. Both colours must survive the final drape.
+  for(const [a,b,y] of [[1,0,4936],[2,2,4804]]){
+    assert.deepEqual(hall.xyz(766*3+a),hall.xyz(770*3+b))
+    assert.equal(hall.xyz(770*3+b)[1],y)
+  }
+})
+
 test('Fitted terrain / every mounted corner and odd fan maps to its original source and pigment',()=>{
   assert.equal(joins.geometry,atlas.geometry.sha256)
   assert.equal(joins.relief,s.layers!.relief!.file.sha256)

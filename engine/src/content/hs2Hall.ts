@@ -9,6 +9,7 @@ import type {Point as P,WestGrade} from './xiyuanWest'
 import type {Lot} from '../view/xiyuanWest'
 import type {Place} from './huashanGate'
 import {scooter} from './hs2Outer'
+import {pavingFaces} from './hs2Paving'
 import {condenser,drying} from './hs2OuterDorm'
 
 type Lots=(pivot:P,label:string)=>Lot|undefined
@@ -1342,12 +1343,21 @@ export function drape(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:num
   if(band<=1&&ox> -983&&ox< -876&&oz> -266&&oz< -188){
     // The old terracotta path is also present as a coarse ground
     // patch under the GLB. Return those faces to the adjoining lawn.
-    for(let i=0,j=0;i<p.length;i+=3,j+=4){
-      if(ink[j]!==170||ink[j+1]!==148||ink[j+2]!==122)continue
-      const x=ox+p[i]*q,z=oz+p[i+2]*q
-      if(x< -966.53||x> -914||Math.abs(z-axis(x,registered))>2.52)continue
-      ink[j]=153;ink[j+1]=183;ink[j+2]=97;ink[j+3]=4
-    }
+    const lawn=(x:number,z:number)=>x>=-966.53&&x<=-914&&Math.abs(z-axis(x,registered))<=2.52
+    pavingFaces(p,ink,ox,oz,q,(x,z,source,first)=>{
+      if(source!=='trail')return
+      const grass=lawn(x,z)
+      // WestGrade moves grass but not terracotta. Keep the original
+      // per-vertex grade at the shared rim when a triangle straddles it.
+      if(s.west)for(let k=first;k<first+9;k+=3){
+        const a=ox+p[k]*q,b=oz+p[k+2]*q
+        if(lawn(a,b)===grass)continue
+        const step=Math.round(s.west.delta(a,b)/q)
+        const y=p[k+1]+(grass?-step:step)
+        if(y>=-32768&&y<=32767&&Math.abs(oy+(grass?p[k+1]:y)*q-s.height(a,b))<.95)p[k+1]=y
+      }
+      if(grass)return [153,183,97,4]
+    })
   }
   if(band!==0||ox< -1042||ox> -982||oz< -249||oz> -211)return
   for(let i=0,j=0;i<p.length;i+=3,j+=4){
