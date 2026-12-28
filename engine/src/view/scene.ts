@@ -300,6 +300,25 @@ export class View{
       renderer.setRenderTarget(previous,face,level)
     }
   }
+  // A mouse turn can expose the nearby cast and props behind the spawn
+  // point in a single frame. Submit those links before the first draw,
+  // when the light rig and world matrices are known. Borrow just the
+  // meshes, without reparenting the actors or compiling distant scenery.
+  private warmOrbit(){
+    const batch=new T.Group(),seen=new Set<T.Material|T.Material[]>()
+    const [x,,z]=this.w.actor.p
+    batch.traverse=batch.traverseVisible=visit=>{for(const mesh of batch.children)visit(mesh)}
+    this.scene.traverseVisible(o=>{
+      if(!(o instanceof T.Mesh)||!o.layers.test(this.camera.layers)||o.geometry.drawRange.count===0||
+        o instanceof T.InstancedMesh&&!o.count||seen.has(o.material)||this.renderer.properties.has(o.material))return
+      const m=o.matrixWorld.elements
+      if((m[12]-x)**2+(m[14]-z)**2>30**2)return
+      seen.add(o.material)
+      if(o instanceof T.SkinnedMesh)batch.children.unshift(o)
+      else batch.children.push(o)
+    })
+    if(batch.children.length)void this.warmPrograms(batch,false)
+  }
   // Start nearby performances behind the arrival screen. Club equipment
   // and the shared base skin need no external character assets.
   async warmApproach(cover:AbortSignal){
@@ -313,8 +332,21 @@ export class View{
     const passenger=this.movementPlayer&&passengerPrograms(this.player)
     if(passenger)prepare(passenger)
     if(this.water?.surface)prepare(this.water.surface)
+    // The first sweep away from the parking bays reveals two grass
+    // batches and the textured cargo. Compile the actual meshes with
+    // the opening lights, even if they start outside the frustum.
+    if(!this.software){
+      const edge=this.scene.getObjectByName('NQ · lawn edge')
+      const meadow=this.scene.getObjectByName('林下草叶')
+      const crate=this.bindings.get('freight.crate')?.mesh
+      if(edge)prepare(edge)
+      if(meadow)prepare(meadow)
+      if(crate)prepare(crate)
+    }
     this.shuttle.prepareApproach(prepare)
     this.pitch.prepare(prepare,id=>this.bindings.get(id)?.mesh)
+    // Use completed programs while the remaining links are still pending.
+    await this.firstUse.opening(cover)
     await Promise.all(jobs)
     await this.firstUse.opening(cover)
   }
@@ -1470,6 +1502,7 @@ export class View{
         for(const child of this.scene.children)if(child.visible)child.updateMatrixWorld(true)
         this.scene.matrixWorldAutoUpdate=false
       }
+      if(!this.drawFrame&&this.landscape&&!this.software)this.warmOrbit()
       this.water?.prepareReflection(this.renderer,this.camera)
       if(this.water?.throughWater)this.water.render(this.renderer,this.camera)
       else if(this.finish)this.finish.render(this.renderer,this.scene,this.camera,this.contactShading,this.sky)

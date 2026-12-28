@@ -1509,6 +1509,11 @@ export class HUD{
         }
       }
     }
+    if(this.presence.ride(!!(a.riding||w.movement?.ridingLocal?.()||w.passengerSeat))){
+      this.phone.guided=this.guided
+      this.phone.stampNotice?.follow(this.guided)
+      force=true
+    }
     this.optics()
     this.rideLabel()
     if(v.first)c['mark-center'].style.top=v.reticle.toFixed(2)+'%'

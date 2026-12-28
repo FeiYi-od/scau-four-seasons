@@ -161,6 +161,21 @@ test('eight bins tolerate sustained normal turns and a brief full deflection, bu
     assert(!w.state.collection!.spill)
   }finally{w.dispose()}
 })
+test('an unhitched hollow bin tips when punched or kicked from the side',()=>{
+  const w=new World(campus,true),id='clean.bin0'
+  try{
+    const saved=w.save(),[x,,z]=w.physics.p(id)
+    for(const [op,yaw] of [['attack',0],['kick',Math.PI/2]] as const){
+      w.load(saved)
+      w.run({type:'debug.pose',p:[x+Math.sin(yaw),.114,z+Math.cos(yaw)],yaw},'debug')
+      w.advance(8)
+      w.run({type:'melee',op})
+      w.advance(150)
+      assert.equal(w.state.collection!.bins[id].down,1,op)
+      assert(Math.abs(w.physics.object(id).mass()-11)<.01)
+    }
+  }finally{w.dispose()}
+})
 test('releasing one stationary tail at a time leaves each loose bin upright',()=>{
   const w=mount()
   try{

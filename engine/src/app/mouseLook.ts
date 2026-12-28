@@ -1,4 +1,34 @@
 // SPDX-License-Identifier: MIT
+// Consume a coalesced mouse burst once per displayed frame, even if several
+// simulation ticks run to catch up. Ordinary deltas pass through unchanged.
+export class MousePan{
+  private x=0
+  private y=0
+  private carried=false
+  add(x:number,y:number){
+    if(!Number.isFinite(x)||!Number.isFinite(y))return
+    if(this.carried){
+      if(this.x*x<0)this.x=0
+      if(this.y*y<0)this.y=0
+      this.carried=false
+    }
+    this.x+=x;this.y+=y
+  }
+  clear(){this.x=this.y=0;this.carried=false}
+  take(){
+    const n=Math.hypot(this.x,this.y)
+    if(!n)return
+    const step=.36
+    const scale=Math.min(1,step/n)
+    const x=this.x*scale,y=this.y*scale
+    // Never keep more than three frames of stale motion after a stall.
+    const left=Math.min(1-scale,3*scale)
+    this.x*=left;this.y*=left
+    this.carried=left>0
+    return {x,y}
+  }
+}
+
 /**
  * One relative mouse stream for the game. Only direct play gestures start a
  * session. A modal temporarily hands the cursor back. A manual unlock ends it.
@@ -32,7 +62,11 @@ export class MouseLook{
     // Under Pointer Lock Chromium and WebKit need only agree on mousemove.
     // Listening to both relative pointermove and mousemove doubles the angle.
     document.addEventListener('mousemove',e=>{
-      if(this.locked)this.move(e.movementX,e.movementY)
+      if(!this.locked)return
+      // Cursor recentering can arrive as a single half-screen warp.
+      if(Math.abs(e.movementX)>=Math.max(480,window.innerWidth*.48)||
+        Math.abs(e.movementY)>=Math.max(320,window.innerHeight*.48))return
+      this.move(e.movementX,e.movementY)
     })
     canvas.addEventListener('pointerleave',()=>{this.previous=undefined})
   }

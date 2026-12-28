@@ -33,8 +33,10 @@ export function followInput(input:Controls,s:Game,dt:number){
     if(s.ride&&!s.trip)input.yaw+=c.omega*Math.min(dt,.06)
     if(s.rear)return
     const seated=ease(s.trip?.progress??1,.34,.94)
-    input.yaw+=delta(c.yaw+s.riderYaw-input.yaw)*rate(dt,14*seated)
-    input.pitch+=rate(dt,8.5*seated)*(dash(s.mount).pitch-input.pitch)
+    const step=Math.min(.06,Math.max(0,dt))*seated*ease(s.time-input.lastLook,.97,1.42)
+    const correction=delta(c.yaw+s.riderYaw-input.yaw)*rate(step,8)
+    input.yaw+=clamp(correction,-3*step,3*step)
+    input.pitch+=rate(step,6)*(dash(s.mount).pitch-input.pitch)
     return
   }
   // Boarding shifts the pivot and boom only. A parked driver, every
@@ -257,7 +259,13 @@ export function createLens(camera:PerspectiveCamera,input:Controls,treeScreen=fa
         // not the centre of the vehicle. Interrupted transfers reverse in place.
         const seated=ease(progress,m?.kind==='bus'?.81:.56,.965)
         point.lerp(wish.set(eye.x,eye.y,eye.z),seated)
-        if(!rear)yaw=p.yaw+clamp(delta(yaw-p.yaw),-1.67,1.67)*seated+delta(yaw-p.yaw)*(1-seated)
+        if(!rear){
+          // Stop the input at the neck limit too. An invisible overshoot
+          // past ±π used to flip the rendered view to the opposite side.
+          const relative=delta(yaw-p.yaw),limited=clamp(relative,-1.67,1.67)
+          yaw=p.yaw+mix(relative,limited,seated)
+          if(seated===1)input.yaw+=limited-relative
+        }
         roll=seated*clamp(c.roll*(bike?.29:.65),-.121,.121)
         nod=seated*clamp(c.pitch*Math.cos(s.riderYaw),-.32,.32)
       }

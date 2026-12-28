@@ -12,7 +12,7 @@ import {drivingStick} from './drivingStick'
 import {crouchDepth} from '../systems/stance'
 import {screenDelta} from './display'
 import {FootballKeys,footballActions,type BallAction} from './footballKeys'
-import {MouseLook} from './mouseLook'
+import {MouseLook,MousePan} from './mouseLook'
 import {CloseCombat} from './closeCombat'
 import {wokeControls} from '../ui/presence'
 import {OnFoot} from '../vendor/leonida/OnFoot'
@@ -191,6 +191,7 @@ export class Controls{
   private lastY=0
   private dx=0
   private dy=0
+  private mousePan=new MousePan()
   private running=false
   // This is an input preference, never a speed multiplier in the simulation.
   // Recorded movement, analogue sticks and vehicles keep their original units.
@@ -782,12 +783,14 @@ export class Controls{
     this.lineUp('mouse-left')
     if(this.shot!==null)this.endShot(true,'mouse')
     this.shot=this.drag=null
+    this.mousePan.clear()
     this.dx=this.dy=0
   }
   endViewfinder(){
     // Escape can arrive before pointerup. End just that drag, leaving
     // the walking keys and joystick in the player's hands.
     this.drag=null;this.dx=this.dy=0
+    this.mousePan.clear()
     this.pad=neutral;this.reader.reset()
   }
   lock(){this.mouse.toggle()}
@@ -805,6 +808,7 @@ export class Controls{
     this.clearTether();this.sight.clear()
     this.braking=false;this.running=false;this.stroke=0
     this.drag=null;this.shot=null;this.dx=0;this.dy=0
+    this.mousePan.clear()
     this.releasedAim=undefined
     if(!keepWalk)this.joystick={x:0,y:0}
     this.view.holding=false;this.heldTime=0
@@ -924,7 +928,14 @@ export class Controls{
   }
   private turnBy(dx:number,dy:number,touch:boolean){
     const d=screenDelta(dx,dy)
-    this.pan(d.x*(touch?.0063:.00345)*this.sensitivity,d.y*(touch?.0038:.0026)*this.sensitivity)
+    const x=d.x*(touch?.0063:.00345)*this.sensitivity,y=d.y*(touch?.0038:.0026)*this.sensitivity
+    if(touch||this.view.phoneLens)this.pan(x,y)
+    else this.mousePan.add(x,y)
+  }
+  sampleMouse(){
+    if(!this.active||this.view.phoneLens){this.mousePan.clear();return}
+    const turn=this.mousePan.take()
+    if(turn)this.pan(turn.x,turn.y)
   }
   phoneLook(dx:number,dy:number,touch:boolean){
     if(this.phoneWalk)this.turnBy(dx,dy,touch)

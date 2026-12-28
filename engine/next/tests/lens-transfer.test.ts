@@ -81,6 +81,28 @@ test('full zoom frames the right shoulder and keeps the forward sightline free',
    assert(Math.abs(camera.fov-(aspect<1?69:56))<.02)
  }
 })
+test('seated free look stops on either side and responds immediately when the mouse reverses',()=>{
+ for(const sign of [-1,1]){
+   const s=new Game(g,undefined,vehicle('clean.mint'),false)
+   const camera=new PerspectiveCamera(50,16/9),input=look(3.1)
+   s.p.yaw=s.car.yaw=input.yaw;s.ride=true;input.first=true
+   const update=createLens(camera,input)
+   for(let i=1;i<=68;i++){
+     input.yaw+=sign*.1;input.lastLook=s.time
+     update(s,dt)
+     near(delta(camera.rotation.y-Math.PI-s.p.yaw),sign*Math.min(i*.1,1.67))
+   }
+   input.yaw-=sign*.04;update(s,dt)
+   near(delta(camera.rotation.y-Math.PI-s.p.yaw),sign*1.63)
+   const held=input.yaw
+   input.behind=true;update(s,dt);near(input.yaw,held)
+   input.behind=false;update(s,dt)
+   near(delta(camera.rotation.y-Math.PI-held),0)
+   input.lastLook=s.time-1.5
+   followInput(input,s,.12)
+   assert(sign*(held-input.yaw)>0&&Math.abs(held-input.yaw)<=.181)
+ }
+})
 test('the same zoom control gives two wheelers a close, road and wide view',()=>{
  for(const id of ['cycle','blue','yellow']){
    const s=new Game(g,undefined,vehicle(id),false)

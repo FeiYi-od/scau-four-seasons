@@ -260,7 +260,9 @@ export function looseBins(c:Collection,p:Physics){
   for(const id of p.looseBins){
     const b=c.bins[id]
     if(!b?.free||p.remoteBins.has(id))continue
-    const at=p.p(id),q=p.q(id),o=p.object(id)
+    const o=p.object(id)
+    if(o.isSleeping())continue
+    const at=p.p(id),q=p.q(id)
     p.ensure(at)
     const lin=vec(o.linvel()),ang=vec(o.angvel())
     const floor=p.support([at[0],at[1]+.2,at[2]],.6,3.2,[id,'player'])
