@@ -37,6 +37,48 @@ export function half(x:number){
   return 3.56+1.39*ease(clamp(Math.min((x-west)/11,(east-x)/8.23)))
 }
 
+// F0456–0504. In the two overlapping camera tracks the gate is
+// downhill of the east turn, followed by a nearly level run to Hongze.
+// Tie the measured relative grades into both existing junction datums.
+// The food college and Teaching 3 have independent raised landings.
+const reachStart=-750,reachEnd=-616
+function eastBed(x:number){
+  // Cubic Hermite stations in metres (X, elevation, longitudinal slope).
+  const at=(a:number,y:number,m:number,b:number,h:number,n:number)=>{
+    const t=clamp((x-a)/(b-a))
+    return y+(h-y)*ease(t)+(b-a)*t*(1-t)*(m*(1-t)-n*t)
+  }
+  if(x< -718)return at(-750,1.475,.006,-718,1.591,.001)
+  if(x< -680)return at(-718,1.591,.001,-680,1.603,.002)
+  if(x< -642)return at(-680,1.603,.002,-642,2.052,0)
+  return at(-642,2.052,0,-616,1.513,-.026)
+}
+function eastWeight(x:number,z:number){
+  if(x<=reachStart||x>=reachEnd||z< -152||z> -112)return 0
+  const d=z-axis(x)
+  const run=ease(clamp(Math.min((x-reachStart)/8,(reachEnd-x)/8)))
+  if(d<0)return run*ease(clamp((19.6+d)/11.6))
+  // Behind the planted strip the original double row of bikes shares
+  // the Teaching 3 forecourt. Keep the entire pad and its tyre patches
+  // level. Transition through the green verge, away from the entrance.
+  const pad=ease(clamp((x+713)/11))*ease(clamp((-676-x)/11))
+  const edge=16.8-6.4*pad
+  return run*ease(clamp((edge-d)/(edge-7.2+pad*1.5)))
+}
+export function grade(x:number,z:number,old:number){
+  const w=eastWeight(x,z)
+  if(!w)return old
+  // Crossfall to the kerbs, with a narrow, gently rising verge. The
+  // contact grid and the cycle shoulder carry the same eased section.
+  const d=Math.abs(z-axis(x))
+  const y=eastBed(x)-.004*Math.min(d,4.95)+.012*Math.max(0,d-4.95)
+  return old+w*(y-old)
+}
+export function eastArea(x:number,z:number){return eastWeight(x,z)>0}
+export function eastFine(x:number,z:number,old:number){
+  return Math.round(old*(1-eastWeight(x,z)))
+}
+
 // Low-pass the centimetre-quantised relief along the path of each tyre,
 // preserving the crown and the long grades. At both ends the asphalt
 // comes back to the inherited roadbed with zero relative slope.
@@ -67,6 +109,13 @@ const sockets=[
   [-632.14,-134.195,2.09,-638.32,-135.485,2.47],
   [-606.075,-133.965,1.28,-619.149,-120.92,1.824]
 ]
+// Keep each pole rigid, including its wall contact and both lamp meshes.
+for(const r of sockets){
+  if(r[3]>reachStart&&r[3]<reachEnd){
+    const foot=grade(r[3],r[4],r[5]-.124)
+    r[5]=foot+.124
+  }
+}
 function socket(x:number,z:number){
   for(const r of sockets)if(Math.abs(x-r[0])<1.09&&Math.abs(z-r[1])<1.12)return r
 }

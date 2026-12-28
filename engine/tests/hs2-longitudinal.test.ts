@@ -11,6 +11,10 @@ const {surface}=compileAtlas('content/campus/atlas.json')
 // can be invisible on the centreline. Keep kerbs and the three transverse
 // strips at the No. 7 junction outside the level-run measurement.
 const runs=[
+  // The east junction tie slopes away from the avenue. Measure its
+  // reversal separately so a second rise cannot cancel the first.
+  {name:'Food college avenue',id:'858352690.0',start:14,end:111.5,outer:3.82,grade:.023,reversal:.044},
+  {name:'Teaching 3 return',id:'858352690.0',start:111.5,end:130,outer:3.82,grade:.033,reversal:.024},
   {name:'inner dormitory bench',id:'614119191.0',start:47,end:271,outer:1.02,grade:.012,reversal:.41},
   {name:'engineering approach',id:'852603769.0',start:12,end:69,outer:1.72,grade:.029,reversal:.05},
   {name:'Ningyin approach',id:'857432471.0',start:15,end:90,outer:2.3,grade:.019,reversal:.06},
@@ -113,3 +117,27 @@ for(const [id,start,end] of [
     }
   })
 }
+
+test('Food college / no false crest on the avenue or suspended entry over the cycle lane',()=>{
+  const lane=onRoad(surface,'858352690.0')
+  for(const d of [-3.82,-.58,0,.58,3.82]){
+    const heights:number[]=[]
+    for(let i=22;i<=78;i++){
+      const [x,,z]=lane.at(i,d)
+      heights.push(surface.roadHeight(x,z))
+    }
+    assert(Math.max(...heights)-Math.min(...heights)<.125,'level approach at '+d)
+  }
+  // From the active asphalt to the original front steps. Read the
+  // installed contacts directly, independently of navigation waypoints.
+  let last:number|undefined
+  for(let i=0;i<=160;i++){
+    const x=-672.855+.014*i/8,z=-130.641-i/8
+    const slab=surface.levels(x,z).find(hit=>hit.id.startsWith('surface.buildings-hs037-apron.')||
+      hit.id.startsWith('surface.hs2-boulevard-deck-'))
+    assert(slab,'no paved contact at '+z)
+    assert(Math.abs(slab.y-surface.height(x,z))<.06,'floating approach at '+z)
+    if(last!==undefined)assert(Math.abs(slab.y-last)<.038,'disconnected entry at '+z)
+    last=slab.y
+  }
+})

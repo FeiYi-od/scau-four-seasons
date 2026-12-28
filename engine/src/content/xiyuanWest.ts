@@ -486,7 +486,7 @@ export class WestGrade{
     return streetY(this.surface,x,z)-.003
   }
   contacts(row:ContactPage,p:Float32Array){
-    if(this.court)for(const part of sections)part.contact?.(row,p)
+    if(this.court)for(const part of sections)part.contact?.(row,p,this)
     hall14Contact(row,p)
     avenuePosts(row.kind,p)
     eastContact(row,p)

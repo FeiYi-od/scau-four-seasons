@@ -406,8 +406,10 @@ def huashan_rows(fresh, prior):
 
     def here(row):
         _, x, _, z, _ = row["frame"]
-        return (-1340 <= x <= -1040 and -322 <= z <= -155) or (
-            -610 <= x <= -575 and -435 <= z <= -335
+        return (
+            (-1340 <= x <= -1040 and -322 <= z <= -155)
+            or (-610 <= x <= -575 and -435 <= z <= -335)
+            or (-770 <= x <= -595 and -174 <= z <= -98)
         )
 
     def index(rows):

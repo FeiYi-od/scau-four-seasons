@@ -5,6 +5,8 @@
 // and retain its two light wells, rear entrances, parapet and roof.
 // https://spxy.scau.edu.cn/2020/0610/c10914a240935/page.htm (south wing)
 // https://www.gzgs.edu.cn/gxy/info/1213/1917.htm (portal and glass canopy)
+import type {BufferGeometry,Group,Mesh} from 'three'
+import type {WestGrade} from './xiyuanWest'
 import type {ContactPage,SurfaceData} from './surface'
 import type {Point as P} from './xiyuanWest'
 import type {Place} from './huashanGate'
@@ -61,7 +63,33 @@ function backing(p:Float32Array|Int16Array,i:number,ox:number,oz:number,q:number
   for(let j=i;j<i+9;j+=3)if(Math.abs(p[j]+u)>32767||Math.abs(p[j+2]+v)>32767)return
   for(let j=i;j<i+9;j+=3){p[j]+=u;p[j+2]+=v}
 }
-export function contact(row:ContactPage,p:Float32Array){
+// Only the two ground primitives of the signed HS-037 model run out
+// across the new grade. Shift its paving and edge skirt together; its
+// doorway, indoor flights and the canopy retain their building datum.
+const seated=new WeakSet<BufferGeometry>()
+export function meshes(root:Group,grade:WestGrade){
+  const {x,z}=root.position
+  if(Math.abs(x+672.0492)>.001||Math.abs(z+175.0057)>.001)return
+  root.traverse(obj=>{
+    const m=obj as Mesh
+    if(!m.isMesh||m.userData.siteZone!=='ground'||seated.has(m.geometry))return
+    const p=m.geometry.getAttribute('position')
+    for(let i=0;i<p.count;i++){
+      const shift=grade.delta(x+p.getX(i),z+p.getZ(i))
+      if(shift)p.setY(i,p.getY(i)+shift)
+    }
+    p.needsUpdate=true
+    m.geometry.computeVertexNormals()
+    m.geometry.computeBoundingBox()
+    m.geometry.computeBoundingSphere()
+    seated.add(m.geometry)
+  })
+}
+export function contact(row:ContactPage,p:Float32Array,grade:WestGrade){
+  if(row.key.startsWith('surface.buildings-hs037-apron.')){
+    for(let i=0;i<p.length;i+=3)p[i+1]+=grade.delta(p[i],p[i+2])
+    return
+  }
   if(row.kind!=='wall-walls'||row.x< -736||row.x> -640||row.z< -224||row.z> -160)return
   for(let i=0;i<p.length;i+=9)backing(p,i,0,0,1)
 }

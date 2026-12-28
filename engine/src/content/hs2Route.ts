@@ -41,7 +41,7 @@ export interface Section{
   paint?:(s:SurfaceData,heights:Map<number,number>)=>void
   crowns?:(s:SurfaceData,trees:{p:Point;radius:number;h:number;code:number;white:number}[])=>void
   meshes?:(root:Group,grade:WestGrade)=>void
-  contact?:(row:ContactPage,p:Float32Array)=>void
+  contact?:(row:ContactPage,p:Float32Array,grade:WestGrade)=>void
   drape?:(s:SurfaceData,p:Int16Array,ink:Uint8Array,ox:number,oy:number,oz:number,q:number,band:number)=>void
   pavement?:(s:SurfaceData,x:number,z:number)=>number|undefined
   parking?:(s:SurfaceData)=>ParkedCar[]
@@ -78,6 +78,7 @@ const transfers=sections.flatMap(part=>part.tree?[part.tree]:[])
 // Fine samples are signed residuals in centimetres on the original 50 cm
 // grid. Use the same bounds for modifying them and moving the old skin.
 export function routeCorrection(x:number,z:number){
+  if(boulevard.eastArea(x,z))return boulevard.eastFine
   if(bays.returnArea(x,z))return bays.returnFine
   if(east.approachArea(x,z))return east.approachFine
   if(origin.originArea(x,z))return origin.originFine

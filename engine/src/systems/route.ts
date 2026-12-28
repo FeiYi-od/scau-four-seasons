@@ -7,6 +7,7 @@ import {cabinEntries,pilot} from './cabin'
 import {vehicleFoot} from './riding'
 import {bareGround} from './bareGround'
 import {gardenDeparture} from '../content/huashanDormWalk'
+import {foodApproach} from '../content/hs2BoulevardLinks'
 import {RoadPlanner} from './roadPlanner'
 import {deskLandings,seatPassage,seatApproach,seatEntries,seatReach} from './transfer'
 import {chairPath} from './chairStep'
@@ -101,7 +102,8 @@ export class Navigation{
       }
     }
     for(const p of w.def.paths){
-      if(p.destination)this.corridors.set(p.destination,p)
+      if(p.destination)this.corridors.set(p.destination,p.site==='hs037'&&surface?
+        {...p,points:foodApproach(surface,p.points)}:p)
       else for(const v of p.points)add(v,p.id,p.rideOnly)
     }
     // Atlas landmarks use the outdoor graph. A local stop belongs to an

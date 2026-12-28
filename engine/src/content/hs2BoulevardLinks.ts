@@ -1,5 +1,6 @@
 // SPDX-License-Identifier: MIT
 import type {SurfaceData} from './surface'
+import type {Vec} from './schema'
 import {axis,half,surveyAxis} from './hs2Boulevard'
 
 // The signed metre grid still has the sockets of the old north lamps.
@@ -19,6 +20,22 @@ function replaceable(x:number,z:number,value:number){
     x===-826&&(z===-139||z===-138)
   if(value!==64&&value!==93&&value!==117)return false
   return formerLamps.some(([l,r,a,b])=>x>=l&&x<=r&&z>=a&&z<=b)
+}
+
+// The published HS-037 connector still starts on the former crest.
+// Project just its approach onto the local road and plaza. Preserve
+// the last indoor point and the archived coordinates for older worlds.
+export function foodApproach(s:SurfaceData,points:Vec[]):Vec[]{
+  if(!s.west?.court||points.length!==3)return points
+  const [a,b,door]=points
+  if(a[0]!==-672.855||a[2]!==-130.641||b[0]!==-672.65||b[2]!==-146)return points
+  const line:Vec[]=[]
+  for(let i=0;i<=12;i++){
+    const t=i/12,x=a[0]+(b[0]-a[0])*t,z=a[2]+(b[2]-a[2])*t
+    const slab=s.levels(x,z).find(q=>q.id.startsWith('surface.buildings-hs037-apron.'))
+    line.push([x,slab?.y??s.roadHeight(x,z),z])
+  }
+  return [...line,door]
 }
 
 export function linkBoulevard(s:SurfaceData){
