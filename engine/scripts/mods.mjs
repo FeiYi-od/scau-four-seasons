@@ -40,10 +40,13 @@ export async function buildMods({emit,manifest,def,defines={},disabled=[]}){
         entryPoints:['optional/'+entry+'/index.ts'],bundle:true,format:'iife',globalName:'pack',platform:'browser',
         target:['es2022','safari17','chrome118'],charset:'utf8',minify:true,write:false,metafile:true,
         outdir:scratch,define:{...define,__MODULAR__:'true'},legalComments:'inline',
-        plugins:[{name:'shared-physics',setup(ctx){
-          ctx.onResolve({filter:/^@dimforge\/rapier3d-compat$/},()=>({path:'physics',namespace:'engine'}))
-          ctx.onLoad({filter:/.*/,namespace:'engine'},()=>({contents:'export default hostPhysics'}))
-        }}]
+        plugins:[
+          ...(entry==='command'?[(await import('../optional/command/package.mjs')).commandPlugin()]:[]),
+          {name:'shared-physics',setup(ctx){
+            ctx.onResolve({filter:/^@dimforge\/rapier3d-compat$/},()=>({path:'physics',namespace:'engine'}))
+            ctx.onLoad({filter:/.*/,namespace:'engine'},()=>({contents:'export default hostPhysics'}))
+          }}
+        ]
       })
       if(Object.keys(metafile.inputs).some(k=>k.includes('node_modules/three/')||k.includes('node_modules/@dimforge/'))||
         Object.values(metafile.outputs).some(f=>f.imports.length)||outputFiles.some(f=>!/[.](js|css)$/.test(f.path)))

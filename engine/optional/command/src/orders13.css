@@ -1,0 +1,28 @@
+#hud #hoiDeck .sTitle #ordersOpen13{height:23px;padding:0 5px;color:#ffe4a0;border:1px solid #c9ad6e7d;background:#383b25;font-size:12px;letter-spacing:.5px;white-space:nowrap}
+#hud #hoiDeck .sTitle #ordersOpen13:is(:hover,:focus-visible){background:#665425;color:#fff}
+#modal section:has(>#orders13){width:min(574px,96vw);max-height:94dvh;padding:17px 20px;background:linear-gradient(155deg,#243629 0%,#101e18 80%)!important;border:1px solid #e2c58266;border-top:3px solid #d6b36c!important}
+#orders13{line-height:1.6;font-size:14px;text-align:left;color:#eef2e7}
+#modal #orders13 button{margin:0;padding:6px 10px;color:#f5e9cd;min-height:31px;height:auto;font-size:13px;background:#22372a;border:1px solid #bea06075;white-space:nowrap}
+#orders13 .ordHead,#orders13 .ordRow,#orders13 .ordFoot{display:flex;gap:16px;align-items:center;justify-content:space-between}
+#modal #orders13 h2{margin:0}
+#orders13 small{font-size:12px;color:#bdcdbf}
+#orders13 .ordHead small{margin-right:auto}
+#orders13 .ordTask{margin:13px 0;color:#f6d486;padding:9px 12px;background:#131e19;border-left:2px solid #dbb767}
+#orders13 .ordTask span,#orders13 .ordRow small{display:block;color:#d7e0d6;font-size:13px;margin-top:1px}
+#orders13 .ordTabs{display:grid;grid-template-columns:repeat(3,1fr);gap:4px;margin-bottom:5px}
+#modal #orders13 .ordTabs button[aria-pressed=true],#modal #orders13 button:hover:not(:disabled),#modal #orders13 button:focus-visible{color:#19251d;background:#e3c67f;border-color:#f1d993}
+#modal #orders13 button:disabled{opacity:.6;cursor:default}
+#orders13 .ordRow{border-bottom:1px solid #ddc88938;padding:10px 0}
+#orders13 .ordRow span{min-width:0}
+#orders13 .ordRow button{flex:0 0 94px;margin-left:auto}
+#orders13 kbd{font:12px Consolas;padding:0 4px;margin-left:7px;background:#334638;color:#f4d791;border:1px solid #bfaf6c60;border-radius:3px}
+#orders13 .ordFoot{margin-top:12px}
+@media(max-height:680px),(max-width:550px){
+ #modal section:has(>#orders13){padding:11px 12px}
+ #orders13 .ordRow{padding:6px 0;gap:6px}
+ #orders13 .ordTask{margin:7px 0}
+ #orders13 .ordRow button{flex-basis:79px}
+ #modal #orders13 button{padding:5px 6px;font-size:12px}
+ #orders13 .ordFoot small{font-size:11px}
+}
+@media(max-width:1090px){#hud #hoiDeck .sTitle #hoiAirStat{display:none}}

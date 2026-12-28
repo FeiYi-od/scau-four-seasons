@@ -1,0 +1,29 @@
+﻿#reports{position:relative;gap:4px}
+#reports svg{width:15px;height:15px}
+#reports b{position:absolute;right:-3px;top:-5px;border:1px solid #152631;background:#ffce7c;color:#1b2331;border-radius:10px;min-width:15px;padding:0 3px;font:600 10px/14px Consolas}
+#hud #journal{position:absolute;z-index:44;right:var(--edge);top:calc(var(--top) + 44px);bottom:150px;width:min(308px,calc(100% - var(--edge)*2));display:flex;flex-direction:column;gap:9px;max-height:630px;overflow-y:auto;scrollbar-width:thin;border:1px solid #b2d2de50;border-radius:8px;padding:13px;background:linear-gradient(130deg,#102838f9,#0a1822f9);box-shadow:0 12px 33px #0a111d52}
+#journal header{display:flex;gap:10px;align-items:center}
+#journal header strong{font-size:15px}
+#journal header span{font-size:12px;color:var(--cyan);margin-left:auto}
+#journal header button{border:none;background:transparent;font:20px/1 sans-serif;padding:1px 5px;color:#d5e9ed}
+#journal small{letter-spacing:1px;color:#a8c4ce;font-size:11px}
+#postings{display:grid;gap:4px}
+#postings button{display:grid;grid-template-columns:auto 1fr auto;gap:3px 10px;align-items:center;text-align:left;padding:7px 9px;font-size:12px;background:#6ca8b510;border-color:#6ca8b538}
+#postings button:hover{background:#75daff21}
+#postings button strong{color:var(--cyan);font-weight:500}
+#postings button em{grid-column:1/-1;font-size:11px;color:#f3d292;font-style:normal}
+#dispatchLog{font-size:12px;color:#c1d8e2;line-height:1.65;overflow:auto;min-height:105px;scrollbar-width:thin;scrollbar-color:#517689 #112635}
+#dispatchLog button{display:flex;align-items:flex-start;justify-content:flex-start;gap:10px;text-align:left;white-space:normal;border:none;border-top:1px solid #c5e6f516;border-radius:0;padding:7px 3px;width:100%;background:none}
+#dispatchLog button.recon span{color:#ffda96}
+#dispatchLog button:hover{background:#86d9f419}
+#dispatchLog time{font:12px/1.6 Consolas;color:#95b7c6}
+@media(max-width:1260px){#hud .tabs #reports span{display:none}}
+@media(max-height:770px){#postings button{padding:4px 6px}#hud #journal{gap:6px}}
+@media(max-width:740px){#hud #journal{top:81px;bottom:120px}#hud #reports{padding:4px}#hud #reports svg{width:13px}}
+@media(max-width:540px){#hud #journal{top:113px;bottom:118px}}
+@media(max-width:740px){
+ #hud #hq #subjectRow.touchDeploy{display:flex;position:absolute;bottom:calc(100% + 6px);left:4px;right:4px;z-index:3;justify-content:center;pointer-events:none}
+ #hud #hq .touchDeploy strong{display:none}
+ #hud #hq .touchDeploy button{background:#143444;color:#b7e7fc;pointer-events:auto;padding:5px 12px}
+ #hud #hq .touchDeploy button.selected{background:#78dcf0;color:#082332}
+}

@@ -1,0 +1,17 @@
+.sysLedger13{display:grid;gap:6px;background:#0e1a1280;border-left:2px solid #cbaa61;padding:10px 12px;font-size:13px}
+.sysLedger13>div{display:flex;align-items:center;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.sysLedger13 span{color:#c8d1c1;font-size:11px}.sysLedger13 span b{display:block;color:#f6d991;font:600 18px Consolas,monospace}
+#sysPanel13{color:#ebeada;display:grid;gap:11px;min-width:min(370px,76vw)}
+#sysPanel13>header,#sysPanel13>footer,#sysPanel13 .sysRow13,#sysPanel13 .sysSlot13{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#sysPanel13>header{position:static;background:none;height:auto;padding:0 0 10px;border:none;border-bottom:1px solid #a59d654d;box-shadow:none;justify-content:space-between}
+#sysPanel13>header strong{font:700 21px 'Microsoft YaHei';letter-spacing:2px;color:#ffdc90}
+#sysPanel13 .sysRow13 b{width:58px;font-size:13px}
+#sysPanel13 button{margin:0;padding:7px 12px;font-size:13px}
+#sysPanel13 button[aria-pressed=true]{border-color:#efce7c;background:#43543c;color:#ffe7a4}
+#sysPanel13 small{font-size:11px;color:#c6cdba;font-weight:400}
+#sysPanel13 .sysSlot13{border-top:1px solid #a59d6538;padding-top:12px}
+#sysPanel13 .sysSlot13 div{flex:1;display:grid;gap:3px;min-width:136px;font-size:13px}
+#sysPanel13 #sysFeed13{color:#e3ca90;margin:0;font-size:12px;min-height:38px}
+#sysPanel13>footer{justify-content:flex-end;padding-top:2px}
+#system13{white-space:nowrap;font-weight:600}
+@media(max-width:570px){#sysPanel13{gap:9px}#sysPanel13 button{padding:7px 9px}#sysPanel13 .sysRow13 b{width:40px}}

@@ -1,0 +1,33 @@
+﻿#planSheet{position:absolute;z-index:90;inset:0;background:#06142099;display:grid;place-items:center;padding:10px;backdrop-filter:blur(3px)}
+#planSheet section{width:min(510px,100%);padding:22px 25px;color:#e8f6fb;background:linear-gradient(148deg,#152f3d,#0b1924 73%);border:1px solid #8ebacf61;box-shadow:0 22px 58px #06101b91;border-radius:10px;max-height:calc(100dvh - 20px);overflow:auto;scrollbar-width:thin}
+#planSheet header,#planSheet footer,.planMeta{display:flex;align-items:center;justify-content:space-between;gap:6px}
+#planSheet small{color:var(--cyan);font-size:12px;letter-spacing:2px}
+#planSheet h2{font-weight:500;letter-spacing:2px;margin:4px 0 8px;font-size:24px}
+#planSheet #closePlan{font:21px/1 Arial;padding:3px 7px;border-color:transparent;background:transparent}
+#planSheet .planMeta{color:#adcad6;margin-bottom:20px}
+#planSheet .stage{display:grid;grid-template-columns:auto 1.2fr 1fr;gap:7px 13px;align-items:center;padding:13px 15px;border:1px solid #adcfdd4d;background:#83cee90c;border-radius:6px}
+#planSheet .stage b,#planSheet .stage strong{display:block}
+#planSheet .stage b{color:var(--cyan);font:600 19px Consolas;margin-bottom:2px}
+#planSheet .stage strong{color:#c9dfe8;font-size:12px;font-weight:500}
+#planSheet .stage label{color:#a7bfce;font-size:11px;min-width:0}
+#planSheet .stage p{grid-column:2/-1;color:#a3bfce;font-size:11px;margin:0;line-height:1.6}
+#planSheet select,#planSheet input{font:13px/1.5 inherit;font-family:inherit;color:#e2f3f8;background:#0a1e2b;border:1px solid #88b2c05e;border-radius:4px;cursor:pointer;padding:7px 6px}
+#planSheet select:focus,#planSheet input:focus{outline:1px solid var(--cyan)}
+#planSheet .stage select{display:block;width:100%;margin-top:4px;font-size:13px}
+#planSheet .trigger{position:relative;display:flex;align-items:center;gap:10px;min-height:62px;padding:10px 0 10px 17px}
+#planSheet .trigger:before{content:"";position:absolute;left:6px;top:0;bottom:0;border-left:1px solid #f4c57866}
+#planSheet .trigger span{color:#f5d79e}
+#planSheet #atPlan{width:66px;font-size:14px;font-family:Consolas;padding:5px}
+#planSheet #planRead{padding:15px 1px;line-height:1.8;color:#b5eaf5;font-size:12px}
+#planSheet #planRead.bad{color:#ffb9a4}
+#planSheet footer{border-top:1px solid #9bcada38;padding-top:14px;justify-content:end}
+#planSheet footer button{min-height:36px;padding:6px 18px}
+#planSheet #signPlan{min-width:140px;font-size:14px}
+#hud:has(#planSheet:not([hidden])) #training{display:none}
+@media(max-width:520px){
+ #planSheet section{padding:16px 13px}#planSheet .stage{padding:9px;grid-template-columns:1fr 1fr;gap:5px 8px}
+ #planSheet .stage div,#planSheet .stage p{grid-column:1/-1}#planSheet .stage div{display:flex;align-items:center;gap:8px}
+ #planSheet .trigger{flex-wrap:wrap;padding-left:13px;gap:6px}#planSheet .trigger span{font-size:11px}
+ #planSheet .stage select,#planSheet select{font-size:12px;padding:7px 3px}
+ #planSheet .planMeta{margin-bottom:12px}#planSheet #atPlan{width:54px}
+}

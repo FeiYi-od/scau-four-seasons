@@ -1,0 +1,20 @@
+.revisiting13 #hud,.revisiting13 #overlay,.revisiting13 #cinemaTip{visibility:hidden!important}
+#plaFeed[data-review]{pointer-events:none}
+#plaFeed[data-review]:focus-visible:before{outline:2px solid #ffc751;outline-offset:2px}
+#plaFeed[data-review]:before{cursor:pointer;pointer-events:auto;content:'▷　近景回看　F7';width:fit-content;padding:4px 10px 3px;background:#111c16dd;color:#ffe49b;border:1px solid #bdad723f;font-weight:bold;font-size:11px;letter-spacing:1px}
+#plaFeed[data-review]:hover:before{background:#ac2821;color:white}
+#echo13[hidden]{display:none}
+#echo13{position:absolute;inset:0;z-index:82;cursor:grab;touch-action:none;color:#f9f0d2;background:linear-gradient(#07150d68,transparent 12%,transparent 80%,#07150dbb);user-select:none}
+#echo13:active{cursor:grabbing}
+#echo13 .echoCaption,#echo13 .echoBar{position:absolute;left:50%;transform:translateX(-50%);display:flex;align-items:center;gap:12px;background:#14251dda;box-shadow:0 5px 22px #0004;backdrop-filter:blur(8px);border:1px solid #e7cb782e}
+#echo13 .echoCaption{top:4%;padding:9px 16px;max-width:95%;width:max-content;border-left:3px solid #cf4031;pointer-events:none}
+#echo13 .echoCaption b{color:#e7cb78;white-space:nowrap}
+#echo13 .echoBar{box-sizing:border-box;padding:10px 14px;bottom:4%;width:min(588px,96%);flex-direction:column;gap:6px;cursor:default}
+#echo13 .echoBar div{display:flex;gap:6px;align-items:center;width:100%}
+#echo13 output{margin:0 7px;color:#edd494;font:13px Consolas,monospace;white-space:nowrap}
+#echo13 input{flex:1;min-width:30px;accent-color:#ebcb74;cursor:pointer}
+#echo13 span,#echo13 small{color:#c0d0c6;font-size:12px}
+#echo13 span{margin-left:10px}
+#echo13 button{padding:6px 11px;font-size:13px;white-space:nowrap}
+#echo13 #echoExit{margin-left:auto}
+@media(max-width:600px){#echo13 span,#echo13 small{display:none}#echo13 .echoCaption{font-size:12px}#echo13 button{padding:5px 8px}#echo13 output{font-size:11px;margin:0}}

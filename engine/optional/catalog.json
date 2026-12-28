@@ -31,6 +31,13 @@
     "controls":"打开背包选择补给点，跟随导航，到达后点按取用。联机和独立对局期间暂停。"
   },
   {
+    "id":"wushan.command","version":"1.0.0","entry":"command","mode":"solo","requires":[],
+    "title":"五山兵棋","icon":"missions","label":"进入备战","author":"Qiongkura",
+    "summary":"校园推演 · 单人指挥",
+    "description":"在五山校园指挥分队攻守据点。从作战地图部署兵力，切到三维实景跟随队员，在战报中回看交锋。",
+    "controls":"选中分队后右键地面机动。M 切换地图和实景，F 跟随所选分队。点「部队详情」查看任务和队员，F1 打开帮助。"
+  },
+  {
     "id":"wushan.inventory","version":"1.1.0","entry":"inventory","mode":"library","requires":[],
     "title":"随身物品","icon":"bag","label":"","author":"yc5991",
     "summary":"共享组件","description":"物品、容量与收纳模型","controls":""
