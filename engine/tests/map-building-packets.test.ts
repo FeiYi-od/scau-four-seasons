@@ -78,6 +78,18 @@ test('installed parcels / two directions on each road and stair run, no hidden r
         assert(level.offset!=null&&Math.abs(level.offset)<.012,q.id+' '+level.q)
         assert(level.kind?.startsWith('surface.buildings-')||level.kind?.startsWith('surface.sitefit-'),q.id+' '+level.kind)
       }
+      if(q.id==='HS-042'){
+        // The north roof moved with the recessed frontage. The last
+        // three survey points still cover the retained south slab.
+        // Check the new third storey directly above all three as well.
+        assert.equal(q.roof.length,6)
+        assert.equal(q.stops.length,6)
+        for(const level of q.roof)assert(level.kind?.startsWith('surface.buildings-hs042-roof.'))
+        for(const {q:[x,,z],levels} of q.roof.slice(3)){
+          assert(levels.some(p=>p.id.startsWith('surface.hs2-teach-two-deck-')&&Math.abs(p.y-14.173)<.012),
+            'HS-042 third storey '+[x,z])
+        }
+      }
       const paths=runs.filter(r=>r.name.startsWith(q.id+'/'))
       assert(paths.length>=4&&paths.filter(r=>r.back).length*2===paths.length)
     }
