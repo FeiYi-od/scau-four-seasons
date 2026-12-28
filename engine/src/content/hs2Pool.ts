@@ -161,6 +161,7 @@ function inspectionCover(s:SurfaceData,m:Lot,x:number,z:number,offset=0){
     p(d+.012,.049,.016),p(d+.012,-.049,.016),0x353633,5)
 }
 function driveStrip(s:SurfaceData,place?:Place,back?:Lot,pool?:Lot,south?:Lot){
+  const grateRows:P[][]=[]
   const deck:number[]=[]
   for(let j=0;j<stretches.length;j++){
     const a=borders[j],b=borders[j+1],n=Math.ceil(stretches[j].l/(j>=12&&j<=18?.26:.633))
@@ -198,6 +199,7 @@ function driveStrip(s:SurfaceData,place?:Place,back?:Lot,pool?:Lot,south?:Lot){
       if(m&&a.z<=-86&&a.z>=-259&&j!==11&&to[2][2]>=-262){
         if(track&&to[2][2]> -239.61&&to[2][2]< -205.74){
           for(let k=1;k<to.length;k++){
+            if(k===1&&Math.abs(to[0][2]+232.26)<.8)grateRows.push(to,from)
             const ink=k<3?0x92908b:0x93918d
             m.quad(from[k-1],to[k-1],to[k],from[k],ink,5)
           }
@@ -230,13 +232,22 @@ function driveStrip(s:SurfaceData,place?:Place,back?:Lot,pool?:Lot,south?:Lot){
   if(south){
     inspectionCover(s,south,-1339.66,-224.37,.012)
     inspectionCover(s,south,-1339.25,-232.23,.012)
+    // Seat the grate in the road strip, whose crossfall differs from the terrain grid.
     const edge=trackSection(-232.18,1),bed=(x:number,z:number):P=>[x,s.height(x,z)+.087,z]
+    const grate=(x:number,z:number):P=>{
+      const i=grateRows.findIndex((row,i)=>i%2===0&&row[0][2]<=z&&grateRows[i+1][0][2]>=z)
+      if(i<0)return bed(x,z)
+      const a=grateRows[i],b=grateRows[i+1],t=(z-a[0][2])/(b[0][2]-a[0][2])
+      const n=a.length-1,l=between(a[n],b[n],t),r=between(a[n-1],b[n-1],t)
+      return [x,mix(l[1],r[1],sat((x-l[0])/(r[0]-l[0])))-.001,z]
+    }
     for(let i=0;i<18;i++){
       const x=edge+.091+i*.024,z=-232.26
-      south.beam(bed(x,z-.187),bed(x,z+.187),.017,.012,0x55554e)
+      south.beam(grate(x,z-.187),grate(x,z+.187),.017,.012,0x55554e)
     }
+    const jointStart=trackSection(-232.18,1,true)
     for(let i=0;i<14;i++){
-      const x=edge+i*.32,z=-231.91+.414*(x-edge)
+      const x=jointStart+i*.32,z=-231.91+.414*(x-jointStart)
       const p=up(bed(x,z),-.005),q=up(bed(x+.32,z+.13248),-.005)
       south.beam(p,q,.032,.008,0x60615c)
     }
@@ -246,32 +257,39 @@ function driveStrip(s:SurfaceData,place?:Place,back?:Lot,pool?:Lot,south?:Lot){
 // F0912–26: position both sides independently at the side-street opening.
 // The expansion joint runs through the two survey covers rather than
 // following the middle of a flared intersection.
+// Last column: stadium kerb X correction from the shared F0916–20 fit.
+// Ease back before the lamp base and the first bollard at the gate.
 const laneSections=[
-  [-239.61,-1337.66,-1335.91,-1334.17],
-  [-235.16,-1339.69,-1337.49,-1335.57],
-  [-232,-1341.15,-1338.27,-1336.96],
-  [-230.39,-1341.91,-1338.58,-1337.47],
-  [-228,-1343.04,-1339.01,-1337.89],
-  [-225.843,-1344.025,-1339.4,-1338.08],
-  [-224.78,-1344.55,-1339.61,-1337.69],
-  [-222.36,-1345.833,-1340.15,-1335.37],
-  [-221.43,-1346.35,-1340.44,-1337.35],
-  [-220,-1347.064,-1340.96,-1339.22],
-  [-217.4,-1348.32,-1342.14,-1340.95],
-  [-214.9,-1349.4,-1343.47,-1342.58],
-  [-212.82,-1350.22,-1344.75,-1343.72],
-  [-210.9,-1350.96,-1345.99,-1344.48],
-  [-208.21,-1352.12,-1347.99,-1345.22],
-  [-205.74,-1353.45,-1350.94,-1345.1]
+  [-239.61,-1337.66,-1335.91,-1334.17,0],
+  [-235.16,-1339.69,-1337.49,-1335.57,0],
+  [-232,-1341.15,-1338.27,-1336.96,.19],
+  [-230.39,-1341.91,-1338.58,-1337.47,.25],
+  [-228,-1343.04,-1339.01,-1337.89,.17],
+  [-225.843,-1344.025,-1339.4,-1338.08,0],
+  [-224.78,-1344.55,-1339.61,-1337.69,-.14],
+  [-222.36,-1345.833,-1340.15,-1335.37,-.32],
+  [-221.43,-1346.35,-1340.44,-1337.35,-.39],
+  [-220,-1347.064,-1340.96,-1339.22,-.45],
+  [-217.4,-1348.32,-1342.14,-1340.95,-.43],
+  [-214.9,-1349.4,-1343.47,-1342.58,-.26],
+  [-212.82,-1350.22,-1344.75,-1343.72,-.06],
+  [-210.9,-1350.96,-1345.99,-1344.48,0],
+  [-208.21,-1352.12,-1347.99,-1345.22,0],
+  [-205.74,-1353.45,-1350.94,-1345.1,0]
 ]
-function trackSection(z:number,c:number){
+function trackSection(z:number,c:number,survey=false){
   let i=1
   while(i<laneSections.length-1&&laneSections[i][0]<z)i++
   const a=laneSections[i-1],b=laneSections[i]
   const d=b[0]-a[0],t=sat((z-a[0])/d)
   const u=laneSections[Math.max(0,i-2)],v=laneSections[Math.min(laneSections.length-1,i+1)]
   const l=(b[c]-u[c])/(b[0]-u[0]),r=(v[c]-a[c])/(v[0]-a[0])
-  return mix(a[c],b[c],smooth(t))+d*t*(1-t)*((1-t)*l-t*r)
+  const x=mix(a[c],b[c],smooth(t))+d*t*(1-t)*((1-t)*l-t*r)
+  if(c!==1||survey||z<=-235.16||z>=-210.9)return x
+  // Zero end slopes leave the old road unchanged outside the bend.
+  const dl=a[0]===-235.16?0:(b[4]-u[4])/(b[0]-u[0])
+  const dr=b[0]===-210.9?0:(v[4]-a[4])/(v[0]-a[0])
+  return x+mix(a[4],b[4],smooth(t))+d*t*(1-t)*((1-t)*dl-t*dr)
 }
 function trackBlend(z:number){
   return smooth((z+239.61)/3.6)*smooth((-205.74-z)/3.4)
@@ -915,7 +933,9 @@ const shoulder=[
 function trackWalk(s:SurfaceData,part:Strip){
   const m=part.m
   const curb=shoulder.map(([, ,x,z],i):P=>{
-    if(i>=3&&i<=10)x=trackSection(z,1)
+    // Keep wall footings, lamp and bollards on their surveyed anchors.
+    // Only the carriageway edge of the tiles follows the corrected bend.
+    if(i>=3&&i<=10)x=trackSection(z,1,true)
     const lane=i===0?-2.936:s.height(x+(i<2?.66:0),z)
     return [x,lane+(i===11?.077:i>2?.183:.163),z]
   })
